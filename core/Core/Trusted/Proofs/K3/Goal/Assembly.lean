@@ -152,7 +152,12 @@ theorem k3_goal_legs_of
     subst hp0
     obtain ⟨hcat, hdur, hlen, hentry, hbdd, hcl, htail, hjump, hbranch, hlast⟩ :=
       p0_accepted_bundle
-    exact ⟨hcat, hdur, hlen, hsr p0 hp, hentry, hbdd, hcl, htail, hjump, hbranch, hlast,
+    have hnoalloc : ∀ pc k size label kind purpose layout exec,
+        (M0.code p0).instr pc ≠ some (.alloc k size label kind purpose layout exec) := by
+      intro pc k size label kind purpose layout exec hi
+      obtain (⟨-, hcontra⟩ | ⟨-, hcontra⟩) := p0_code_instr_cases pc _ hi <;>
+        cases hcontra
+    exact ⟨hcat, hdur, hlen, hsr p0 hp, hentry, hbdd, hcl, hnoalloc, htail, hjump, hbranch, hlast,
       m0_site_pin⟩
 
 end Gabbro.Core.Goal

@@ -16,7 +16,7 @@ open Gabbro.Core.Goal.M1.RefAB
     with only the first context's tick and touch and the jump between them). -/
 theorem k3m1_nv228_j10 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts r10 = false) :
-    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧
+    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
       ∃ es u, ReachesBy (M.step p h) (M.init p) es u ∧
         ¬ (M.AList p h es).getD 10 True := by
   obtain ⟨h, hplat, _, _, _, hblind, hpage, _, _, _, _, _, _, _, _, _, _, _, hholds⟩ :=
@@ -43,7 +43,7 @@ theorem k3m1_nv228_j10 {M : CodeModel} (hE : M.elaborate = elaborateText)
       hreach1, hes1, hlen17, hreach2, hfull⟩ :=
     r10_run_b hE hpage
   refine ⟨r10, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
-    r10_wellFormed, hrowsH, es1 ++ (r10Evs2 dP cellP wP visS1 dS1 cellS1 wS1 dJ cellJ wJ
+    r10_wellFormed, hrowsH, (hholds 3 List.mem_cons_self), es1 ++ (r10Evs2 dP cellP wP visS1 dS1 cellS1 wS1 dJ cellJ wJ
       visS0 dS0 cellS0 wS0), b, reachesBy_append hreach1 hreach2, ?_⟩
   intro hg
   have h10 : RaceFree (M.start r10)

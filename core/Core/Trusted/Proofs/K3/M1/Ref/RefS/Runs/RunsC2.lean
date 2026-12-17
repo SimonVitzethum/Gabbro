@@ -29,6 +29,7 @@ theorem ref232_21 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       M.hwOkS (rText [.switch 10021 10021]) hw ∧
       S.OsOk (M.scontract (rText [.switch 10021 10021])) os ∧ S.Runs (M.simage (rText [.switch 10021 10021])) os hw tr ∧
       S.SRun (M.simage (rText [.switch 10021 10021])) os hw (S.SState.start os) tr s ∧
+      S.OutsideKeeps tr (M.simage (rText [.switch 10021 10021])) hw hw.confined ∧
       ¬ (sRunList tr (M.simage (rText [.switch 10021 10021])) hw s).getD 21 True := by
   obtain ⟨hw, hhw, -, -, -, -, -⟩ := hw_switch hE hforms hT
     (by simp only [List.length_cons, List.length_nil]; omega)
@@ -179,7 +180,7 @@ theorem ref232_21 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       (s3, .exec 0 3), (s4, .exec 0 4),
       (s5, .call 0 (t5.reg .rax) t5.args 0 [])], s6,
     by rw [hacc]; exact Bool.false_ne_true,
-    (wellFormed_rText_switch (n := 10021) (by omega)), hhw, osOk_switch, ⟨⟨s6, hrun⟩, hkeep⟩, hrun, ?_⟩
+    (wellFormed_rText_switch (n := 10021) (by omega)), hhw, osOk_switch, ⟨⟨s6, hrun⟩, hkeep⟩, hrun, hkeep, ?_⟩
   intro hget
   change S.ReleasesDeclared [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1),
       (s2, .exec 0 2), (s3, .exec 0 3), (s4, .exec 0 4),

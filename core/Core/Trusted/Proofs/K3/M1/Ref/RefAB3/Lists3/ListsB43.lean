@@ -57,12 +57,20 @@ theorem threadRaceB14_0 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw :
     rw [ht1def]
     simp only [TCtl.next, TCtl.atJoin, TCtl.put, ↓reduceIte,
       show (512 : Nat) % 2 ^ 64 = 512 from rfl]
+  have hlab0 : (t1.atJoin (M.code rB14).joinAt).lab 0 = 0 := by
+    rw [ht1def]
+    simp only [TCtl.next, TCtl.atJoin, TCtl.put, ↓reduceIte, TCtl.init, TCtl.ctlLab,
+      List.filter_nil, List.foldl_nil]
+  have hctlLab1 : (t1.atJoin (M.code rB14).joinAt).ctlLab = 0 := by
+    rw [ht1def]
+    simp only [TCtl.next, TCtl.atJoin, TCtl.put, TCtl.ctlLab, TCtl.init,
+      List.filter_nil, List.foldl_nil]
   set t2 : TCtl := ({ (t1.atJoin (M.code rB14).joinAt) with
     cap := fun r => if r = 1 then (⟨0, 0, true⟩ : Handle)
       else (t1.atJoin (M.code rB14).joinAt).cap r,
     capLab := fun r => if r = 1 then
-        joinLabel ((t1.atJoin (M.code rB14).joinAt).lab 0)
-          ((t1.atJoin (M.code rB14).joinAt).ctlLab)
+        joinLabel (joinLabel ((t1.atJoin (M.code rB14).joinAt).lab 0)
+          ((t1.atJoin (M.code rB14).joinAt).ctlLab)) (xRaceB14.shapeAt 2)
       else (t1.atJoin (M.code rB14).joinAt).capLab r,
     pc := (t1.atJoin (M.code rB14).joinAt).pc + 1 }).put 3 1
     (joinLabel (joinLabel ((t1.atJoin (M.code rB14).joinAt).lab 0)

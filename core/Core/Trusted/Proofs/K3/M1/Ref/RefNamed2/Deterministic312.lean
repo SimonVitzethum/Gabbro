@@ -100,7 +100,7 @@ def r286EsBD : List Ev :=
   [.tick 0 0 false,
     .access ⟨0, 0, false⟩ ⟨0, .write, 0, .rlx, 1, none, 8, 0, 0⟩ none 0, .tick 0 0 false,
     .access ⟨0, 0, false⟩ ⟨0, .read, 0, .rlx, 9, none, 8, 0, 0⟩ none 0, .tick 0 0 false,
-    .send 0 ⟨1, 0, 9⟩ 0 false none, .tick 0 0 false, .endCtx 0, .tick 0 0 false]
+    .send 0 ⟨1, 1 <<< 64, 9⟩ 0 false none, .tick 0 0 false, .endCtx 0, .tick 0 0 false]
 
 /-- The invariant and the step at index `k` of a fault-free trace. -/
 theorem inv312_trace_step {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
@@ -347,7 +347,7 @@ theorem k3m1_nv312 {M : CodeModel} (hE : M.elaborate = elaborateText)
   have hfilX : r286EsBD.filter (fun e => e.isSend || e.isRecv || e.isAccessWrite ||
       e.isEffect) =
       [.access ⟨0, 0, false⟩ ⟨0, .write, 0, .rlx, 1, none, 8, 0, 0⟩ none 0,
-        .send 0 ⟨1, 0, 9⟩ 0 false none, .endCtx 0] := by
+        .send 0 ⟨1, 1 <<< 64, 9⟩ 0 false none, .endCtx 0] := by
     simp only [r286EsBD, List.filter_cons, List.filter_nil, Ev.isSend, Ev.isRecv,
       Ev.isAccessWrite, Ev.isEffect, AccessKind.writes, Bool.or_false, Bool.false_or,
       ↓reduceIte, Bool.false_eq_true]
@@ -359,23 +359,23 @@ theorem k3m1_nv312 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (dur := durableOfText r286) 0
   have heqfil := (hcomp 0 r286EsBD es' hxBD hthY).2
     (fun i e hi _ => by rw [hdetX i] at hi; cases hi)
-  have hsendmem : Ev.send 0 ⟨1, 0, 9⟩ 0 false none ∈ es'.filter
+  have hsendmem : Ev.send 0 ⟨1, 1 <<< 64, 9⟩ 0 false none ∈ es'.filter
       (fun e => e.isSend || e.isRecv || e.isAccessWrite || e.isEffect) := by
     rw [← heqfil, hfilX]
     exact List.mem_cons_of_mem _ List.mem_cons_self
-  have hsendes' : Ev.send 0 ⟨1, 0, 9⟩ 0 false none ∈ es' :=
+  have hsendes' : Ev.send 0 ⟨1, 1 <<< 64, 9⟩ 0 false none ∈ es' :=
     (List.mem_filter.mp hsendmem).1
   obtain ⟨isY, -, hiffY, hmapY⟩ := hthY
-  have hsomesend : some (Ev.send 0 ⟨1, 0, 9⟩ 0 false none) ∈
+  have hsomesend : some (Ev.send 0 ⟨1, 1 <<< 64, 9⟩ 0 false none) ∈
       isY.map (fun i => ((Execution.ofList
         (AB.readRun (M.start r286) [] (emitted CEv.emit esY)) (M.initDom r286)
         (durableOfText r286)).event i).map Ev.untimed) := by
     rw [hmapY]
-    exact List.mem_map.mpr ⟨Ev.send 0 ⟨1, 0, 9⟩ 0 false none, hsendes', rfl⟩
+    exact List.mem_map.mpr ⟨Ev.send 0 ⟨1, 1 <<< 64, 9⟩ 0 false none, hsendes', rfl⟩
   obtain ⟨i0, -, hi0ev⟩ := List.mem_map.mp hsomesend
   have hevi0 : ∃ e, (Execution.ofList (AB.readRun (M.start r286) [] (emitted CEv.emit esY))
       (M.initDom r286) (durableOfText r286)).event i0 = some e ∧
-      e.untimed = Ev.send 0 ⟨1, 0, 9⟩ 0 false none := by
+      e.untimed = Ev.send 0 ⟨1, 1 <<< 64, 9⟩ 0 false none := by
     cases h0 : (Execution.ofList (AB.readRun (M.start r286) [] (emitted CEv.emit esY))
         (M.initDom r286) (durableOfText r286)).event i0 with
     | none => simp only [h0, Option.map_none, reduceCtorEq] at hi0ev
@@ -383,7 +383,7 @@ theorem k3m1_nv312 {M : CodeModel} (hE : M.elaborate = elaborateText)
       refine ⟨e, rfl, ?_⟩
       simp only [h0, Option.map_some, Option.some.injEq] at hi0ev
       exact hi0ev
-  have hsendstep : ∃ m' auth, AB.toMessage m' = ⟨1, 0, 9⟩ ∧
+  have hsendstep : ∃ m' auth, AB.toMessage m' = ⟨1, 1 <<< 64, 9⟩ ∧
       Step.send 0 m' 0 false auth ∈ emitted CEv.emit esY := by
     obtain ⟨e0, hev0, huntu0⟩ := hevi0
     have hmemE : e0 ∈ AB.readRun (M.start r286) [] (emitted CEv.emit esY) :=

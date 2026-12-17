@@ -170,12 +170,22 @@ theorem act_ctEq86 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
   have hcellLabel1 : cellLabel u.ref ((((u.ctl 0).atJoin (elaborateText p_big))).cap 1) = 0 := by
     have hcell' : u.ref.cells (((u.ctl 0).atJoin (elaborateText p_big)).cap 1).loc = some cell1 :=
       hcell1
-    simp only [cellLabel, hcell']
+    have hgen : cell1.gen = ((((u.ctl 0).atJoin (elaborateText p_big))).cap 1).gen := by
+      obtain ⟨-, cellu, hcellu, -, hgenu⟩ := husable1
+      have hcc : cellu = cell1 := Option.some.inj (hcellu.symm.trans hcell1)
+      rw [← hcc]
+      exact hgenu.symm
+    simp only [cellLabel, hcell', Option.elim_some, if_pos hgen]
     exact hlabel1
   have hcellLabel4 : cellLabel u.ref ((((u.ctl 0).atJoin (elaborateText p_big))).cap 4) = 0 := by
     have hcell' : u.ref.cells (((u.ctl 0).atJoin (elaborateText p_big)).cap 4).loc = some cell4 :=
       hcell4
-    simp only [cellLabel, hcell']
+    have hgen : cell4.gen = ((((u.ctl 0).atJoin (elaborateText p_big))).cap 4).gen := by
+      obtain ⟨-, cellu, hcellu, -, hgenu⟩ := husable4
+      have hcc : cellu = cell4 := Option.some.inj (hcellu.symm.trans hcell4)
+      rw [← hcc]
+      exact hgenu.symm
+    simp only [cellLabel, hcell', Option.elim_some, if_pos hgen]
     exact hlabel4
   have hcapLab1 : (((u.ctl 0).atJoin (elaborateText p_big))).capLab 1 = 0 := (hu.labs 0 1).2.1
   have hcapLab4 : (((u.ctl 0).atJoin (elaborateText p_big))).capLab 4 = 0 := (hu.labs 0 4).2.1

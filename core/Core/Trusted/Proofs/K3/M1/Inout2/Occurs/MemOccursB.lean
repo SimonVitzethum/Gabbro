@@ -10,6 +10,12 @@ namespace Gabbro.Core.Goal.M1.Inout
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
+/-!
+  Occurrences over machine B for `p_mem` (assignment K3-W2b), continued from
+  `MemOccursA`: the allocation, store and load events occur in the B execution
+  read from the same A trace.
+-/
+
 /-- NV:488 instance for `p_mem`: an allocation event occurs in B. -/
 theorem k3m1_nv488_alloc {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts p_mem) :
@@ -119,14 +125,13 @@ theorem k3m1_nv488_store {M : CodeModel} (hE : M.elaborate = elaborateText)
         some (.act 0 (some (.alloc 0 0 512 0 .data 0 d2 (fun _ => some (0, 1)) false 0))
           (visibleTo v1.ref (some (.alloc 0 0 512 0 .data 0 d2 (fun _ => some (0, 1)) false 0)))
           d2 cell2 w2 false),
-        some (.act 0 none false d25 cell25 w25 false),
-        some (.act 0 none false d3 cell3 w3 false),
+            some (.act 0 none false d25 cell25 w25 false),
+            some (.act 0 none false d3 cell3 w3 false),
         some (.act 0 none false d4 cell4 w4 false),
         some (.act 0 (some (.access 0 hh5 ea5 au5 dd5))
           (visibleTo v4.ref (some (.access 0 hh5 ea5 au5 dd5))) dd5 cell5 w5 false)] v5 :=
-    ReachesBy.cons _ hstep1 (ReachesBy.cons _ hstep2 (ReachesBy.cons _ hstep25
-      (ReachesBy.cons _ hstep3 (ReachesBy.cons _ hstep4
-        (ReachesBy.cons _ hstep5 (ReachesBy.refl _))))))
+    ReachesBy.cons _ hstep1 (ReachesBy.cons _ hstep2 (ReachesBy.cons _ hstep25 (ReachesBy.cons _ hstep3
+      (ReachesBy.cons _ hstep4 (ReachesBy.cons _ hstep5 (ReachesBy.refl _))))))
   have hxA : M.execsA p_mem h
       (Execution.ofList (AB.readRun (M.start p_mem) [] (emitted CEv.emit
         [some (.act 0 none false d1 cell1 w1 false),
@@ -134,8 +139,8 @@ theorem k3m1_nv488_store {M : CodeModel} (hE : M.elaborate = elaborateText)
             (visibleTo v1.ref
               (some (.alloc 0 0 512 0 .data 0 d2 (fun _ => some (0, 1)) false 0)))
             d2 cell2 w2 false),
-          some (.act 0 none false d25 cell25 w25 false),
-          some (.act 0 none false d3 cell3 w3 false),
+            some (.act 0 none false d25 cell25 w25 false),
+            some (.act 0 none false d3 cell3 w3 false),
           some (.act 0 none false d4 cell4 w4 false),
           some (.act 0 (some (.access 0 hh5 ea5 au5 dd5))
             (visibleTo v4.ref (some (.access 0 hh5 ea5 au5 dd5))) dd5 cell5 w5 false)]))
@@ -169,8 +174,8 @@ theorem k3m1_nv488_store {M : CodeModel} (hE : M.elaborate = elaborateText)
             (visibleTo v1.ref
               (some (.alloc 0 0 512 0 .data 0 d2 (fun _ => some (0, 1)) false 0)))
             d2 cell2 w2 false),
-          some (.act 0 none false d25 cell25 w25 false),
-          some (.act 0 none false d3 cell3 w3 false),
+            some (.act 0 none false d25 cell25 w25 false),
+            some (.act 0 none false d3 cell3 w3 false),
           some (.act 0 none false d4 cell4 w4 false),
           some (.act 0 (some (.access 0 hh5 ea5 au5 dd5))
             (visibleTo v4.ref (some (.access 0 hh5 ea5 au5 dd5))) dd5 cell5 w5 false)]) := by
@@ -242,17 +247,16 @@ theorem k3m1_nv488_load {M : CodeModel} (hE : M.elaborate = elaborateText)
         some (.act 0 (some (.alloc 0 0 512 0 .data 0 d2 (fun _ => some (0, 1)) false 0))
           (visibleTo v1.ref (some (.alloc 0 0 512 0 .data 0 d2 (fun _ => some (0, 1)) false 0)))
           d2 cell2 w2 false),
-        some (.act 0 none false d25 cell25 w25 false),
-        some (.act 0 none false d3 cell3 w3 false),
+            some (.act 0 none false d25 cell25 w25 false),
+            some (.act 0 none false d3 cell3 w3 false),
         some (.act 0 none false d4 cell4 w4 false),
         some (.act 0 (some (.access 0 hh5 ea5 au5 dd5))
           (visibleTo v4.ref (some (.access 0 hh5 ea5 au5 dd5))) dd5 cell5 w5 false),
         some (.act 0 (some (.access 0 hh6 ea6 au6 dd6))
           (visibleTo v5.ref (some (.access 0 hh6 ea6 au6 dd6))) dd6 cell6 w6 false)] v6 :=
-    ReachesBy.cons _ hstep1 (ReachesBy.cons _ hstep2 (ReachesBy.cons _ hstep25
-      (ReachesBy.cons _ hstep3 (ReachesBy.cons _ hstep4
-        (ReachesBy.cons _ hstep5 (ReachesBy.cons _ hstep6
-          (ReachesBy.refl _)))))))
+    ReachesBy.cons _ hstep1 (ReachesBy.cons _ hstep2 (ReachesBy.cons _ hstep25 (ReachesBy.cons _ hstep3
+      (ReachesBy.cons _ hstep4 (ReachesBy.cons _ hstep5 (ReachesBy.cons _ hstep6
+        (ReachesBy.refl _)))))))
   have hxA : M.execsA p_mem h
       (Execution.ofList (AB.readRun (M.start p_mem) [] (emitted CEv.emit
         [some (.act 0 none false d1 cell1 w1 false),
@@ -260,8 +264,8 @@ theorem k3m1_nv488_load {M : CodeModel} (hE : M.elaborate = elaborateText)
             (visibleTo v1.ref
               (some (.alloc 0 0 512 0 .data 0 d2 (fun _ => some (0, 1)) false 0)))
             d2 cell2 w2 false),
-          some (.act 0 none false d25 cell25 w25 false),
-          some (.act 0 none false d3 cell3 w3 false),
+            some (.act 0 none false d25 cell25 w25 false),
+            some (.act 0 none false d3 cell3 w3 false),
           some (.act 0 none false d4 cell4 w4 false),
           some (.act 0 (some (.access 0 hh5 ea5 au5 dd5))
             (visibleTo v4.ref (some (.access 0 hh5 ea5 au5 dd5))) dd5 cell5 w5 false),
@@ -301,8 +305,8 @@ theorem k3m1_nv488_load {M : CodeModel} (hE : M.elaborate = elaborateText)
             (visibleTo v1.ref
               (some (.alloc 0 0 512 0 .data 0 d2 (fun _ => some (0, 1)) false 0)))
             d2 cell2 w2 false),
-          some (.act 0 none false d25 cell25 w25 false),
-          some (.act 0 none false d3 cell3 w3 false),
+            some (.act 0 none false d25 cell25 w25 false),
+            some (.act 0 none false d3 cell3 w3 false),
           some (.act 0 none false d4 cell4 w4 false),
           some (.act 0 (some (.access 0 hh5 ea5 au5 dd5))
             (visibleTo v4.ref (some (.access 0 hh5 ea5 au5 dd5))) dd5 cell5 w5 false),
@@ -338,5 +342,6 @@ theorem k3m1_nv488_load {M : CodeModel} (hE : M.elaborate = elaborateText)
     exact mem_readRun_cons_mem
   obtain ⟨i, hi⟩ := List.mem_iff_getElem?.mp hmem
   exact ⟨h, hacc, hrows, _, i, _, hxB, hi, by simp only [AB.readStep, Ev.ctorIdx]⟩
+
 
 end Gabbro.Core.Goal.M1.Inout

@@ -50,7 +50,7 @@ def xCtEqB1 : Execution := Execution.ofList [ctEqEvB1, tickEvN, touchEvN] (fun _
     no cell was created for. -/
 theorem k3m1_nv230_j1 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts rB1 = false) :
-    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧
+    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
       ∃ x, M.execsB p h x ∧ ¬ (M.BList p h x).getD 1 True := by
   obtain ⟨h, hplat, _, _, _, hblind, hpage, _, _, _, _, _, hdurE, htouchE, _, htcellE, _,
       hmcaE, hholds⟩ :=
@@ -76,7 +76,7 @@ theorem k3m1_nv230_j1 {M : CodeModel} (hE : M.elaborate = elaborateText)
   have hu : xCtEqB1.uarchAt 1 (h.timingCell 0) = 0 := by
     rw [tcell 0]
     rfl
-  have hcell : xCtEqB1.CellLabel noHandle 0 :=
+  have hcell : xCtEqB1.CellLabel noHandle (1 <<< 64) :=
     Or.inr ⟨fun a s o l kd pu => not_created_three hclass, rfl⟩
   have hreads : ReadsAt xCtEqB1 0 0 none 0 := by
     refine ⟨rfl, fun u _ hb _ => ?_⟩
@@ -86,14 +86,14 @@ theorem k3m1_nv230_j1 {M : CodeModel} (hE : M.elaborate = elaborateText)
       ((TCtl.init (M.code rB1) 0).atJoin (M.code rB1).joinAt) (.ctEq 0 0 0) ctEqEvB1
       ((((TCtl.init (M.code rB1) 0).atJoin (M.code rB1).joinAt).putRel 0
         (if 0 = 0 then 1 else 0)
-        (joinLabel (joinLabel (joinLabel 0 0)
+        (joinLabel (joinLabel (joinLabel (1 <<< 64) (1 <<< 64))
           (joinLabel (((TCtl.init (M.code rB1) 0).atJoin (M.code rB1).joinAt).capLab 0)
             (((TCtl.init (M.code rB1) 0).atJoin (M.code rB1).joinAt).capLab 0)))
           (((TCtl.init (M.code rB1) 0).atJoin (M.code rB1).joinAt).ctlLab))).next) := by
     convert Emits.ctEq (x := xCtEqB1) (hw := h)
       (dur := fun ins' => h.dur ins' 0 ((TCtl.init (M.code rB1) 0).view ins')) (c := 0) (i := 0)
       (t := ((TCtl.init (M.code rB1) 0).atJoin (M.code rB1).joinAt))
-      0 0 0 0 0 0 0 none none hcell hcell hreads hreads using 2
+      0 0 0 0 0 (1 <<< 64) (1 <<< 64) none none hcell hcell hreads hreads using 2
     simp only [ctEqEvB1, hdur, TCtl.atJoin, TCtl.init]
   have hthread : Thread xCtEqB1 (M.code rB1) h 0 (TCtl.init (M.code rB1) 0)
       (idxFrom 0 [ctEqEvB1, tickEvN, touchEvN]) :=
@@ -118,7 +118,7 @@ theorem k3m1_nv230_j1 {M : CodeModel} (hE : M.elaborate = elaborateText)
   have hexecs : M.execsB rB1 h xCtEqB1 :=
     execsB_of_three hmcaE hdoms hdurable hout0 hclass rfl rfl hthread
   refine ⟨rB1, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
-    rB1_wellFormed, hrowsH, xCtEqB1, hexecs, ?_⟩
+    rB1_wellFormed, hrowsH, (hholds 3 List.mem_cons_self), xCtEqB1, hexecs, ?_⟩
   intro hg
   have h1 : Spatial xCtEqB1 := hg
   obtain ⟨n, size, owner, label, kind, purpose, hcreated, -, -⟩ :=
@@ -148,7 +148,7 @@ theorem rB2_wellFormed : WellFormedText rB2 :=
     rcases hst with h | ⟨r, h⟩ <;> cases h)
 
 /-- The free event of the temporal refuter: the empty handle at duration `1`. -/
-def freeEvB2 : Ev := .free 0 noHandle 1 0
+def freeEvB2 : Ev := .free 0 noHandle 1 (1 <<< 64)
 
 /-- The execution of the free of `rB2`. -/
 def xFreeB2 : Execution := Execution.ofList [freeEvB2, tickEvN, touchEvN] (fun _ => 0) none
@@ -157,7 +157,7 @@ def xFreeB2 : Execution := Execution.ofList [freeEvB2, tickEvN, touchEvN] (fun _
     which context `0` does not hold. -/
 theorem k3m1_nv230_j2 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts rB2 = false) :
-    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧
+    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
       ∃ x, M.execsB p h x ∧ ¬ (M.BList p h x).getD 2 True := by
   obtain ⟨h, hplat, _, _, _, hblind, hpage, _, _, _, _, _, hdurE, htouchE, _, htcellE, _,
       hmcaE, hholds⟩ :=
@@ -182,7 +182,7 @@ theorem k3m1_nv230_j2 {M : CodeModel} (hE : M.elaborate = elaborateText)
   have hu : xFreeB2.uarchAt 1 (h.timingCell 0) = 0 := by
     rw [tcell 0]
     rfl
-  have hcell : xFreeB2.CellLabel noHandle 0 :=
+  have hcell : xFreeB2.CellLabel noHandle (1 <<< 64) :=
     Or.inr ⟨fun a size owner l kind purpose hc => by
       obtain ⟨c, dur, ly, shp, he⟩ := hc
       exact three_no_alloc hclass he, rfl⟩
@@ -192,7 +192,7 @@ theorem k3m1_nv230_j2 {M : CodeModel} (hE : M.elaborate = elaborateText)
       (((TCtl.init (M.code rB2) 0).atJoin (M.code rB2).joinAt).next) := by
     have h0 := Emits.free (x := xFreeB2) (hw := h)
       (dur := fun ins' => h.dur ins' 0 ((TCtl.init (M.code rB2) 0).view ins')) (c := 0) (i := 0)
-      (t := ((TCtl.init (M.code rB2) 0).atJoin (M.code rB2).joinAt)) 0 0 hcell
+      (t := ((TCtl.init (M.code rB2) 0).atJoin (M.code rB2).joinAt)) 0 (1 <<< 64) hcell
     convert h0 using 2
     simp only [freeEvB2, hdur, TCtl.atJoin, TCtl.init, TCtl.ctlLab, List.filter_nil,
       List.foldl_nil, joinLabel, Nat.or_zero, Nat.zero_or]
@@ -219,7 +219,7 @@ theorem k3m1_nv230_j2 {M : CodeModel} (hE : M.elaborate = elaborateText)
   have hexecs : M.execsB rB2 h xFreeB2 :=
     execsB_of_three hmcaE hdoms hdurable hout0 hclass rfl rfl hthread
   refine ⟨rB2, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
-    rB2_wellFormed, hrowsH, xFreeB2, hexecs, ?_⟩
+    rB2_wellFormed, hrowsH, (hholds 3 List.mem_cons_self), xFreeB2, hexecs, ?_⟩
   intro hg
   have h2 : Temporal xFreeB2 := hg
   exact not_holds_three_zero ((h2.1 0 freeEvB2 0 noHandle rfl ⟨rfl, rfl⟩).1)

@@ -124,8 +124,9 @@ theorem keepsAt_iff (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Nat}
       keyFlowsInto (lastKeyAt evs b u) (allocKey evs[u]?)) = true
     rw [hu', hlast]
     show (decide (b = b) && decide (some n = some n) &&
-      (decide (Flows l' label) && decide ((o', k') = (owner, kind)))) = true
-    rw [decide_eq_true rfl, decide_eq_true rfl, decide_eq_true hfl, decide_eq_true (by rw [hown, hkind])]
+      (decide (Flows l' label) && decide ((o', k') = (owner, kind)) && decide (k' = kind))) = true
+    rw [decide_eq_true rfl, decide_eq_true rfl, decide_eq_true hfl, decide_eq_true (by rw [hown, hkind]),
+      decide_eq_true hkind]
     rfl
   · intro h
     rcases dR with _ | ⟨b, n⟩
@@ -169,10 +170,12 @@ theorem keepsAt_iff (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Nat}
                   rw [ha]
                   rfl
                 rw [hlab] at hf
-                change (decide (Flows l' label) && decide ((o', k') = (owner, kind))) = true at hf
-                rw [Bool.and_eq_true, decide_eq_true_eq, decide_eq_true_eq, Prod.mk.injEq] at hf
+                change (decide (Flows l' label) && decide ((o', k') = (owner, kind)) &&
+                  decide (k' = kind)) = true at hf
+                rw [Bool.and_eq_true, Bool.and_eq_true, decide_eq_true_eq, decide_eq_true_eq,
+                  decide_eq_true_eq, Prod.mk.injEq] at hf
                 refine ⟨c, b', _, gen, owner, label, kind, purpose, d, ly, shp, rfl, by rw [hx u (Nat.le_refl _), hu'],
-                  a, c', s', g', o', l', k', p', d', y', shp', hau, by rw [hx a (by omega), ha], hf.1, hf.2.1, hf.2.2,
+                  a, c', s', g', o', l', k', p', d', y', shp', hau, by rw [hx a (by omega), ha], hf.1.1, hf.1.2.1, hf.2,
                   fun a' c'' s'' g'' o'' l'' k'' p'' d'' y'' q'' h1 h2 hev => ?_⟩
                 rw [hx a' (by omega)] at hev
                 have hfa := hno a' h1 h2

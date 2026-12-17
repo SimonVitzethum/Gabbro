@@ -46,11 +46,17 @@ structure Taint where
   /-- The label of the quotient and remainder the core keeps of the last division (`SState.quot`), which a
       faulting division of any thread may read transiently; a crash keeps it, as the core does. -/
   quot : Nat
+  /-- The label of the memory shape, as A's `State.shapeLab` and B's `Execution.shapeAt`: the labels of
+      every successful mapping (its call's arguments and control) and of every region end (its base
+      register's label and the thread's control) so far, in every thread; a crash keeps it. Whether a
+      later mapping succeeds depends on which ranges are already mapped, so the result register of a
+      mapping call carries it. -/
+  shape : Nat
 
 /-- No label anywhere. -/
 def Taint.zero : Taint :=
   ⟨fun _ _ => 0, fun _ => 0, fun _ => [], fun _ => [], fun _ => 0, fun _ => 0, fun _ _ => false, fun _ => false,
-    fun _ => false, fun _ _ => [], fun _ => [], fun _ => [], fun _ => [], fun _ => [], fun _ _ => none, 0, 0⟩
+    fun _ => false, fun _ _ => [], fun _ => [], fun _ => [], fun _ => [], fun _ => [], fun _ _ => none, 0, 0, 0⟩
 
 /-- The label of the control of thread `k`: of every conditional jump it has not joined since. -/
 def Taint.pc (τ : Taint) (k : Nat) : Nat := (τ.pcs k).foldl (fun l e => l ||| e.1) 0
@@ -164,7 +170,10 @@ thread, and a value loaded or stored at an address also the label of the address
      buffers, and clears every register but `rsp`, the flags and the quotient); the result of a system call, and what
      the operating system stores with it, carries the arguments
     and control of the call, the range of memory the call reads and, for an input, the label the text
-    declares for its question; a thread the call starts begins with the labels of the whole register file,
+     declares for its question, and for a mapping call that maps also the memory shape before it
+     (`τ.shape`, to which the call's arguments and control then contribute, as do the arguments of a
+     call that unmaps a window and the base register and control of an instruction ending a region);
+     a thread the call starts begins with the labels of the whole register file,
     the flags and the control of the starting thread (`Taint.whole`: the host may copy any register); a flush or a
     write-back gives durable memory the labels and answers of memory     (a fault
     byte carries the phantom label `1 <<< 64` and the phantom answer `(0, now)`, which no take of any thread produces
@@ -275,7 +284,9 @@ noncomputable def Taint.step0 (img : SImage) (τ : Taint) : SState × SEv → Ta
         let keep : Bool := decide (t.reg d < 256)
         { τ with reg := setR d (τ.flag k ||| τ.reg k d ||| c), rel := setV d (rr && keep),
                  ans := setA d (τ.flagAns k ++ τ.ans k d ++ ca) }
-      | _ => τ
+      | _ => match img.ann rip with
+        | some (.finishRegion b _) => { τ with shape := τ.shape ||| τ.reg k b ||| c }
+        | _ => τ
     | _, _ => τ
   | (_, .drain k p) =>
     { τ with mem := fun x => if p.addr ≤ x ∧ x < p.addr + p.bytes.length then (τ.buf k).headD 0 else τ.mem x,
@@ -286,7 +297,9 @@ noncomputable def Taint.step0 (img : SImage) (τ : Taint) : SState × SEv → Ta
     let lr := match s.threads k, img.io.reads n args with
       | some t, some (a, len) => τ.range t k a len
       | _, _ => 0
-    let l := ((img.io.input n args).map img.decl.qlabel).getD 0 ||| τ.args k ||| lr
+    let isMap : Bool := (img.io.maps n args r).isSome
+    let l := (((img.io.input n args).map img.decl.qlabel).getD 0 ||| τ.args k ||| lr) |||
+      (if isMap then τ.shape else 0)
     let ra := match s.threads k, img.io.reads n args with
       | some t, some (a, len) => τ.rangeAns t k a len
       | _, _ => []
@@ -311,8 +324,9 @@ noncomputable def Taint.step0 (img : SImage) (τ : Taint) : SState × SEv → Ta
       | some (a, len) => fun x => if a ≤ x ∧ x < a + len ∧ Taint.inDurable img x = false then []
           else applyA (applyA memAns1 callerA) (ps.map fun p => (p, as)) x
       | none => memAns1
-    let isMap : Bool := (img.io.maps n args r).isSome
-    { τ with reg := fun k' q => if k' = k ∧ q = .rax then l else if k' = k ∧ q = .rcx then τ.pc k
+    { τ with shape := τ.shape ||| (if isMap then τ.args k ||| τ.pc k else 0) |||
+                 (if (img.io.revokes n args).isSome then τ.args k else 0),
+             reg := fun k' q => if k' = k ∧ q = .rax then l else if k' = k ∧ q = .rcx then τ.pc k
                else if k' = k ∧ q = .r11 then τ.flag k ||| τ.pc k
                else if (k' = k ∧ img.io.keeps q = false) ∨ (s.threads k').isNone then τ.whole k
                else τ.reg k' q,
@@ -345,7 +359,7 @@ noncomputable def Taint.step0 (img : SImage) (τ : Taint) : SState × SEv → Ta
              durAns := fun x => if w * 8 ≤ x ∧ x < w * 8 + 8 ∧ Taint.inDurable img x then τ.memAns x else τ.durAns x }
   | (_, .crash) => { Taint.zero with
       mem := fun x => if Taint.inDurable img x then τ.dur x else 0, dur := τ.dur,
-      quot := τ.quot, now := τ.now, memAns := Taint.memAnsCrash img τ.durAns,
+      quot := τ.quot, shape := τ.shape, now := τ.now, memAns := Taint.memAnsCrash img τ.durAns,
       durAns := Taint.memAnsCrash img τ.durAns }
   | (_, .fault a _) =>
     { τ with mem := fun x => if x = a then τ.mem x ||| (1 <<< 64) else τ.mem x,

@@ -11,7 +11,7 @@ theorem Exec.allocFail_erfuellbar :
     ∃ (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (Ctx × Nat)) (k size : Reg) (label kind purpose : Nat)
       (layout : Nat → Option (Nat × Nat)) (exec : Bool),
       Exec hw s c l d tl (.alloc k size label kind purpose layout exec)
-        (some (.allocFail c (l.reg size) label (kindOf kind) purpose d layout exec)) ((l.withCap k noCap).withCapLab k (joinLabel (l.lab size) l.ctlLab)) := by
+        (some (.allocFail c (l.reg size) label (kindOf kind) purpose d layout exec)) ((l.withCap k noCap).withCapLab k (joinLabel (joinLabel (l.lab size) l.ctlLab) s.shapeLab)) := by
   refine ⟨hwZero,
     { State.empty (fun _ => 0) none with
         cells := fun b => if b = 0 then some ⟨2 ^ 64, 0, 0, 0, .data, 0, .live, fun _ => none, false⟩ else none },
@@ -25,7 +25,7 @@ theorem Exec.allocS_erfuellbar :
       Exec hw s c l d tl (.allocS k st size label kind purpose layout exec)
         (some (.alloc c base (l.reg size) label (kindOf kind) purpose d layout exec
           (joinLabel (l.lab size) l.ctlLab)))
-        (((l.withCap k ⟨base, (s.cells base).elim 0 fun cell => cell.gen + 1, true⟩).withCapLab k (joinLabel (l.lab size) l.ctlLab)).set st 1 (joinLabel (joinLabel (l.lab size) l.ctlLab) s.shapeLab)) := by
+        (((l.withCap k ⟨base, (s.cells base).elim 0 fun cell => cell.gen + 1, true⟩).withCapLab k (joinLabel (joinLabel (l.lab size) l.ctlLab) s.shapeLab)).set st 1 (joinLabel (joinLabel (l.lab size) l.ctlLab) s.shapeLab)) := by
   refine ⟨hwZero,
     State.empty (fun _ => 0) none,
     0, { Ctl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 }, 0, [],
@@ -50,7 +50,7 @@ theorem Exec.allocSFail_erfuellbar :
       (layout : Nat → Option (Nat × Nat)) (exec : Bool),
       Exec hw s c l d tl (.allocS k st size label kind purpose layout exec)
         (some (.allocFail c (l.reg size) label (kindOf kind) purpose d layout exec))
-        (((l.withCap k noCap).withCapLab k (joinLabel (l.lab size) l.ctlLab)).set st 0 (joinLabel (joinLabel (l.lab size) l.ctlLab) s.shapeLab)) := by
+        (((l.withCap k noCap).withCapLab k (joinLabel (joinLabel (l.lab size) l.ctlLab) s.shapeLab)).set st 0 (joinLabel (joinLabel (l.lab size) l.ctlLab) s.shapeLab)) := by
   refine ⟨hwZero,
     { State.empty (fun _ => 0) none with
         cells := fun b => if b = 0 then some ⟨2 ^ 64, 0, 0, 0, .data, 0, .live, fun _ => none, false⟩ else none },
@@ -62,7 +62,7 @@ theorem Exec.allocFail_zero_erfuellbar :
     ∃ (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (Ctx × Nat)) (k size : Reg) (label kind purpose : Nat)
       (layout : Nat → Option (Nat × Nat)) (exec : Bool),
       Exec hw s c l d tl (.alloc k size label kind purpose layout exec)
-        (some (.allocFail c 0 label (kindOf kind) purpose d layout exec)) ((l.withCap k noCap).withCapLab k (joinLabel (l.lab size) l.ctlLab)) ∧
+        (some (.allocFail c 0 label (kindOf kind) purpose d layout exec)) ((l.withCap k noCap).withCapLab k (joinLabel (joinLabel (l.lab size) l.ctlLab) s.shapeLab)) ∧
       l.reg size = 0 := by
   refine ⟨hwZero, State.empty (fun _ => 0) none, 0,
     { Ctl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 0 }, 0, [],
@@ -83,15 +83,18 @@ theorem Exec.preempt_erfuellbar :
 /-- The page allocation is inhabited: in an empty address space, on hardware with 512 words per page, one page at
     base zero admits it, and the cell it creates is not empty. -/
 theorem Exec.allocP_erfuellbar :
-    ∃ (hw : Hw) (s : State) (c : Ctx) (l l' : Ctl) (d : Nat) (tl : List (Ctx × Nat)) (k st pages : Reg)
+    ∃ (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (Ctx × Nat)) (k st pages : Reg)
       (label purpose base : Nat),
       Exec hw s c l d tl (.allocP k st pages label purpose)
         (some (.alloc c base (l.reg pages * hw.pageWords) label .data purpose d
-          (rawLayout (l.reg pages * hw.pageWords)) false (l.lab pages))) l' ∧ 0 < l.reg pages * hw.pageWords := by
+          (rawLayout (l.reg pages * hw.pageWords)) false (joinLabel (l.lab pages) l.ctlLab)))
+        (((l.withCap k ⟨base, (s.cells base).elim 0 fun cell => cell.gen + 1, true⟩).withCapLab k
+          (joinLabel (joinLabel (l.lab pages) l.ctlLab) s.shapeLab)).set st 1
+          (joinLabel (joinLabel (l.lab pages) l.ctlLab) s.shapeLab)) ∧ 0 < l.reg pages * hw.pageWords := by
   have hx : ({ Ctl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 } : Ctl).reg 0 *
       hwZero.pageWords = 512 := rfl
   refine ⟨hwZero, State.empty (fun _ => 0) none, 0,
-    { Ctl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 }, _, 0, [],
+    { Ctl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 }, 0, [],
     0, 0, 0, 0, 0, 0, Exec.allocP 0 0 0 0 0 0 ?_ ?_ ?_ ?_ ?_ ?_, ?_⟩
   · show (0 : Nat) < 1
     omega
@@ -109,15 +112,17 @@ theorem Exec.allocP_erfuellbar :
 
 /-- The failure form of the page allocation is inhabited: the provider may refuse it. -/
 theorem Exec.allocPFail_erfuellbar :
-    ∃ (hw : Hw) (s : State) (c : Ctx) (l l' : Ctl) (d : Nat) (tl : List (Ctx × Nat)) (k st pages : Reg)
+    ∃ (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (Ctx × Nat)) (k st pages : Reg)
       (label purpose : Nat),
       Exec hw s c l d tl (.allocP k st pages label purpose)
         (some (.allocFail c (l.reg pages * hw.pageWords) label .data purpose d
-          (rawLayout (l.reg pages * hw.pageWords)) false)) l' := by
+          (rawLayout (l.reg pages * hw.pageWords)) false))
+        (((l.withCap k noCap).withCapLab k (joinLabel (joinLabel (l.lab pages) l.ctlLab) s.shapeLab)).set st 0
+          (joinLabel (joinLabel (l.lab pages) l.ctlLab) s.shapeLab)) := by
   refine ⟨hwZero,
     { State.empty (fun _ => 0) none with
         cells := fun b => if b = 0 then some ⟨2 ^ 64, 0, 0, 0, .data, 0, .live, fun _ => none, false⟩ else none },
-    0, { Ctl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 }, _, 0, [],
+    0, { Ctl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 }, 0, [],
     0, 0, 0, 0, 0, Exec.allocPFail 0 0 0 0 0⟩
 
 /-- Counterprobe: under empty open control, a size of label `0` and an empty memory shape before it, a successful

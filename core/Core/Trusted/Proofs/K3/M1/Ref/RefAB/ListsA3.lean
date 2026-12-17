@@ -41,13 +41,13 @@ theorem r25_wellFormed : WellFormedText r25 :=
 /-- NV:228 index `25` (`SharesConfinedRun`): the shared handle is not usable. -/
 theorem k3m1_nv228_j25 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts r25 = false) :
-    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧
+    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
       ∃ es u, ReachesBy (M.step p h) (M.init p) es u ∧
         ¬ (M.AList p h es).getD 25 True := by
   obtain ⟨h, hplat, _, _, _, hblind, _, _, _, _, _, _, _, _, _, _, _, _, hholds⟩ :=
     refHwExists
   refine ⟨r25, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
-    r25_wellFormed, rowsHold_printNil hE r25_textOk r25_ne hplat hblind hholds, ?_⟩
+    r25_wellFormed, rowsHold_printNil hE r25_textOk r25_ne hplat hblind hholds, (hholds 3 List.mem_cons_self), ?_⟩
   have hcode : M.code r25 = elaborateText r25 :=
     code_eq_elaborate hE (devices_printNil r25_textOk r25_ne)
   have hpc0 : ((M.init r25).ctl 0).pc = 0 := by
@@ -127,13 +127,13 @@ theorem r1_wellFormed : WellFormedText r1 :=
     question `0`, which context `0` never received. -/
 theorem k3m1_nv228_j1 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts r1 = false) :
-    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧
+    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
       ∃ es u, ReachesBy (M.step p h) (M.init p) es u ∧
         ¬ (M.AList p h es).getD 1 True := by
   obtain ⟨h, hplat, _, _, _, hblind, _, _, _, _, _, _, _, _, _, _, _, _, hholds⟩ :=
     refHwExists
   refine ⟨r1, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
-    r1_wellFormed, rowsHold_printNil hE r1_textOk r1_ne hplat hblind hholds, ?_⟩
+    r1_wellFormed, rowsHold_printNil hE r1_textOk r1_ne hplat hblind hholds, (hholds 3 List.mem_cons_self), ?_⟩
   have hcode : M.code r1 = elaborateText r1 :=
     code_eq_elaborate hE (devices_printNil r1_textOk r1_ne)
   have hpc0 : ((M.init r1).ctl 0).pc = 0 := by

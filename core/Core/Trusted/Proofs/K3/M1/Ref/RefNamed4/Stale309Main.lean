@@ -18,7 +18,7 @@ open Gabbro.Core.Axiomatic
 /-- NV:309: a refused well-formed text breaking current answers over A. -/
 theorem k3m1_nv309 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts r309stale = false) :
-    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧
+    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
       ¬ AnswersCurrent (M.step p h) (M.code p) (M.init p) := by
   obtain ⟨h0, hplat, -, -, -, hblindH, -, -, -, -, -, -, hdurEq, htouchEq, -, htcellEq,
     hholds⟩ := refHwExists
@@ -34,7 +34,7 @@ theorem k3m1_nv309 {M : CodeModel} (hE : M.elaborate = elaborateText)
     · rw [r309stale_os (M := M)]
       exact hblindH
   refine ⟨r309stale, h0, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
-    r309stale_wellFormed, hrows, ?_⟩
+    r309stale_wellFormed, hrows, (hholds 3 List.mem_cons_self), ?_⟩
   intro hcur
   have htr : Trace (M.step r309stale h0) (M.init r309stale) (r309staleTr (M := M)) :=
     r309stale_trace hE hdurEq htouchEq htcellEq

@@ -128,7 +128,6 @@ theorem pBig_noDownFlowAt_formX {h : Hw} {s : State} {r : Step} (hf : PBigFormX 
     obtain ⟨hc, ha, hUs, hcellEx, hwrite, hbound⟩ := pBig_access_formX hf
     obtain ⟨cell, hcell, hkind, hsize, hlabel, hexec, hlayout, hloc, hty, hwidth, horder,
       hevlab, hval, hdur⟩ := hcellEx
-    subst hc
     intro _
     rw [hevlab, hcell]
     simp only [Flows, Nat.zero_and]

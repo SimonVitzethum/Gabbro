@@ -33,10 +33,13 @@ def MemoryWithin (x : Execution) (limit : Nat → Option Nat) : Prop :=
         (x.LiveAt i base gen ∨ a = i) ∧ ¬ x.CrashBetween a i) →
     (cs.map x.allocSize).sum ≤ lim
 
-/-- `lb` is the label of the cell of handle `h`: the label its creation gave it, or zero when no event created it. -/
+/-- `lb` is the label of the cell of handle `h`: the label its creation gave it, or the top label
+    (`1 <<< 64`) when no event created a cell of its generation at its base, as on A (`cellLabel`): a
+    stale or empty handle names no cell of its generation, so what it touches is labelled as by nothing
+    known, never by zero. -/
 def Execution.CellLabel (x : Execution) (h : Handle) (lb : Nat) : Prop :=
   (∃ a size owner kind purpose, x.Created a h.base size h.gen owner lb kind purpose) ∨
-  ((∀ a size owner l kind purpose, ¬ x.Created a h.base size h.gen owner l kind purpose) ∧ lb = 0)
+  ((∀ a size owner l kind purpose, ¬ x.Created a h.base size h.gen owner l kind purpose) ∧ lb = 1 <<< 64)
 
 /-- No write stores data of a higher label than the label of its cell. -/
 def StoresWithinLabel (x : Execution) : Prop :=

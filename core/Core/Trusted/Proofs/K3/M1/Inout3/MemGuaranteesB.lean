@@ -154,7 +154,7 @@ theorem k3m1_memFam_bGuarantees {M : CodeModel} {txt : String} {base : Nat}
         · cases heq3
         · cases heq3
       · rw [hlb0]
-        show (0 : Nat) &&& 0 = 0
+        show (0 : Nat) &&& (1 <<< 64) = 0
         rfl
     · cases heq
       cases hwrites

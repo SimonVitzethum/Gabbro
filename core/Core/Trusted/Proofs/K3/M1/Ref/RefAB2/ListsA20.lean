@@ -15,7 +15,7 @@ open Gabbro.Core.Goal.M1.RefAB
     is against the empty cell's `0`). -/
 theorem k3m1_nv228_j24 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts r24 = false) :
-    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧
+    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
       ∃ es u, ReachesBy (M.step p h) (M.init p) es u ∧
         ¬ (M.AList p h es).getD 24 True := by
   obtain ⟨h, hplat, _, _, _, hblind, _, _, _, _, _, _, _, _, _, _, _, _, hholds⟩ :=
@@ -37,7 +37,7 @@ theorem k3m1_nv228_j24 {M : CodeModel} (hE : M.elaborate = elaborateText)
       hholds hrow hos
   obtain ⟨es, d4, u, hreach, hidx, hcells8⟩ := r24_run hE (h := h)
   refine ⟨r24, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
-    r24_wellFormed, hrowsH, es, u, hreach, ?_⟩
+    r24_wellFormed, hrowsH, (hholds 3 List.mem_cons_self), es, u, hreach, ?_⟩
   intro hg
   have h24 : StoresWithinLabelRun (M.start r24) (emitted CEv.emit _) := hg
   have h0 : Flows 1 ((((M.start r24).after (List.take 8 (emitted CEv.emit es))).cells 0).elim 0 Cell.label) :=

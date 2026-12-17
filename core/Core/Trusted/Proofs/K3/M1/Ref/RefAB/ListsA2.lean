@@ -41,13 +41,13 @@ theorem r7_wellFormed : WellFormedText r7 :=
 /-- NV:228 index `7` (`LockDiscipline`): releasing a lock nobody holds. -/
 theorem k3m1_nv228_j7 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts r7 = false) :
-    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧
+    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
       ∃ es u, ReachesBy (M.step p h) (M.init p) es u ∧
         ¬ (M.AList p h es).getD 7 True := by
   obtain ⟨h, hplat, _, _, _, hblind, _, _, _, _, _, _, _, _, _, _, _, _, hholds⟩ :=
     refHwExists
   refine ⟨r7, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
-    r7_wellFormed, rowsHold_printNil hE r7_textOk r7_ne hplat hblind hholds, ?_⟩
+    r7_wellFormed, rowsHold_printNil hE r7_textOk r7_ne hplat hblind hholds, (hholds 3 List.mem_cons_self), ?_⟩
   have hcode : M.code r7 = elaborateText r7 :=
     code_eq_elaborate hE (devices_printNil r7_textOk r7_ne)
   have hpc0 : ((M.init r7).ctl 0).pc = 0 := by
@@ -116,13 +116,13 @@ theorem r4_wellFormed : WellFormedText r4 :=
 /-- NV:228 index `4` (`CryptoHygienic`): the key handle names no key cell. -/
 theorem k3m1_nv228_j4 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts r4 = false) :
-    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧
+    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
       ∃ es u, ReachesBy (M.step p h) (M.init p) es u ∧
         ¬ (M.AList p h es).getD 4 True := by
   obtain ⟨h, hplat, _, _, _, hblind, _, _, _, _, _, _, _, _, _, _, _, _, hholds⟩ :=
     refHwExists
   refine ⟨r4, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
-    r4_wellFormed, rowsHold_printNil hE r4_textOk r4_ne hplat hblind hholds, ?_⟩
+    r4_wellFormed, rowsHold_printNil hE r4_textOk r4_ne hplat hblind hholds, (hholds 3 List.mem_cons_self), ?_⟩
   have hcode : M.code r4 = elaborateText r4 :=
     code_eq_elaborate hE (devices_printNil r4_textOk r4_ne)
   have hpc0 : ((M.init r4).ctl 0).pc = 0 := by
@@ -240,13 +240,13 @@ theorem r6_step {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw} :
 /-- NV:228 index `6` (`Confinement`): spawning context `0`, which already runs. -/
 theorem k3m1_nv228_j6 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts r6 = false) :
-    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧
+    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
       ∃ es u, ReachesBy (M.step p h) (M.init p) es u ∧
         ¬ (M.AList p h es).getD 6 True := by
   obtain ⟨h, hplat, _, _, _, hblind, _, _, _, _, _, _, _, _, _, _, _, _, hholds⟩ :=
     refHwExists
   refine ⟨r6, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
-    r6_wellFormed, rowsHold_printNil hE r6_textOk r6_ne hplat hblind hholds, ?_⟩
+    r6_wellFormed, rowsHold_printNil hE r6_textOk r6_ne hplat hblind hholds, (hholds 3 List.mem_cons_self), ?_⟩
   obtain ⟨es, u, hreach, rfl⟩ := r6_step hE (h := h)
   refine ⟨_, u, hreach, ?_⟩
   intro hg
@@ -260,13 +260,13 @@ theorem k3m1_nv228_j6 {M : CodeModel} (hE : M.elaborate = elaborateText)
 /-- NV:228 index `23` (`SpawnOnceRun`): spawning context `0`, which already runs. -/
 theorem k3m1_nv228_j23 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts r6 = false) :
-    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧
+    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
       ∃ es u, ReachesBy (M.step p h) (M.init p) es u ∧
         ¬ (M.AList p h es).getD 23 True := by
   obtain ⟨h, hplat, _, _, _, hblind, _, _, _, _, _, _, _, _, _, _, _, _, hholds⟩ :=
     refHwExists
   refine ⟨r6, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
-    r6_wellFormed, rowsHold_printNil hE r6_textOk r6_ne hplat hblind hholds, ?_⟩
+    r6_wellFormed, rowsHold_printNil hE r6_textOk r6_ne hplat hblind hholds, (hholds 3 List.mem_cons_self), ?_⟩
   obtain ⟨es, u, hreach, rfl⟩ := r6_step hE (h := h)
   refine ⟨_, u, hreach, ?_⟩
   intro hg

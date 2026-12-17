@@ -229,8 +229,10 @@ theorem cstep_mem_act {M : CodeModel} {txt : String} {base : Nat}
       exact Nat.mod_eq_of_lt (Nat.lt_of_lt_of_le (Nat.lt_add_of_pos_right (show (0:Nat) < 512 by omega)) hb512)
     have hwordb : u.ref.word b = 7 := hword7 (by omega)
     have hcellLabel : cellLabel u.ref ⟨b, g, true⟩ = 0 := by
-      show (u.ref.cells b).elim 0 Cell.label = 0
+      unfold cellLabel
       rw [hcellsb]
+      dsimp only
+      rw [if_pos hgenb]
       exact (hr6 b cellb hcellsb).2.2.1
     have hlabel : joinLabel (joinLabel (cellLabel u.ref ⟨b, g, true⟩)
         (((u.ctl 0).atJoin (M.code txt)).lab 4))
