@@ -160,7 +160,7 @@ theorem no305_sw : ∀ i j, ¬ Sw x305 i j := by
       rcases hc with hcase | hcase | hcase <;>
         simp only [sendEv305, tickEv305, touchEv305, reduceCtorEq] at hcase
     · obtain ⟨c, hh, d, sz, a, c2, b, s2, g, o, l, k, p2, du, ly, -, -, -, hj, -⟩ := h
-      obtain ⟨-, -, -, -, -, -, -, -, hj1, -⟩ := hj
+      obtain ⟨c', o', l', k', p', d', shp', ly', hj1, -⟩ := hj
       exact no305_alloc hj1
     · obtain ⟨c, q, m, hi, -⟩ := h
       have hc := evs305_cases hi
