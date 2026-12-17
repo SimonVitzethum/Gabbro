@@ -357,7 +357,7 @@ theorem r5_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
             (ctlView (v6.ctl 0) (.store 1 2 2 .sc 0 1 none)))
           v6.wallTimeline (.store 1 2 2 .sc 0 1 none)
           (some (.access 0 ⟨0, 0, true⟩
-            ⟨0, .write, 7, .sc, 7, none, 1 ||| (1 <<< 64), 0, 1⟩ none d5))
+            ⟨0, .write, 7, .sc, 7, none, 1, 0, 1 ||| (1 <<< 64)⟩ none d5))
           ((((v6.ctl 0).atJoin (M.code r5)).next)) := by
         have h0 := Exec.store (hw := h) (s := v6.ref) (c := 0)
           (l := (v6.ctl 0).atJoin (M.code r5))
@@ -409,7 +409,7 @@ theorem r5_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
       have hstart7 : v6.ref.started 0 = true := hstart6
       obtain ⟨v7, hstep7, hvctl7, -, href7⟩ := act_from (M := M) (p := r5) (h := h)
         (u := v6) (c := 0) (instr := .store 1 2 2 .sc 0 1 none)
-        (r := some (.access 0 ⟨0, 0, true⟩ ⟨0, .write, 7, .sc, 7, none, 1 ||| (1 <<< 64), 0, 1⟩ none d5))
+        (r := some (.access 0 ⟨0, 0, true⟩ ⟨0, .write, 7, .sc, 7, none, 1, 0, 1 ||| (1 <<< 64)⟩ none d5))
         (l := (((v6.ctl 0).atJoin (M.code r5)).next))
         (not_codeFinal_of hstart6 hend6 hout0) hout0 hstart6 hend6 hinstr5 hexec5
       have hstart7' : v7.ref.started 0 = true := by rw [href7]; exact hstart6
@@ -447,7 +447,7 @@ theorem r5_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
       have hdom7 : v7.ref.dom 0 = 0 := by
         rw [href7]
         show (Step.apply (Step.apply v6.ref
-          (.access 0 ⟨0, 0, true⟩ ⟨0, .write, 7, .sc, 7, none, 1 ||| (1 <<< 64), 0, 1⟩ none d5))
+          (.access 0 ⟨0, 0, true⟩ ⟨0, .write, 7, .sc, 7, none, 1, 0, 1 ||| (1 <<< 64)⟩ none d5))
           (.tick 0 _ _)).dom 0 = 0
         rw [(apply_tick_fields _ 0 _ _).2.2.2.2.1]
         show v6.ref.dom 0 = 0
@@ -458,7 +458,7 @@ theorem r5_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
       have hsw7 : v7.ref.secretWrites = [(0, 7, 0, 0)] := by
         rw [href7]
         show (Step.apply (Step.apply v6.ref
-          (.access 0 ⟨0, 0, true⟩ ⟨0, .write, 7, .sc, 7, none, 1 ||| (1 <<< 64), 0, 1⟩ none d5))
+          (.access 0 ⟨0, 0, true⟩ ⟨0, .write, 7, .sc, 7, none, 1, 0, 1 ||| (1 <<< 64)⟩ none d5))
           (.tick 0 _ _)).secretWrites = [(0, 7, 0, 0)]
         rw [apply_tick_secretWrites]
         show (v6.ref.dom 0, 7, 0, 0) :: v6.ref.secretWrites = [(0, 7, 0, 0)]
@@ -480,7 +480,7 @@ theorem r5_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
           (.tick 0 (h.dur (.msgPayload 2 4) (v5.uarch (h.timingCell (v5.ref.dom 0)))
             (ctlView (v5.ctl 0) (.msgPayload 2 4))) (Instr.msgPayload 2 4).readsArrival) := href6
       have href7' : v7.ref = Step.apply (Step.apply v6.ref
-          (.access 0 ⟨0, 0, true⟩ ⟨0, .write, 7, .sc, 7, none, 1 ||| (1 <<< 64), 0, 1⟩ none d5))
+          (.access 0 ⟨0, 0, true⟩ ⟨0, .write, 7, .sc, 7, none, 1, 0, 1 ||| (1 <<< 64)⟩ none d5))
           (.tick 0 (h.dur (.store 1 2 2 .sc 0 1 none) (v6.uarch (h.timingCell (v6.ref.dom 0)))
             (ctlView (v6.ctl 0) (.store 1 2 2 .sc 0 1 none)))
             (Instr.store 1 2 2 .sc 0 1 none).readsArrival) := href7
@@ -523,7 +523,7 @@ theorem r5_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
                       (((v5.ctl 0).atJoin (M.code r5)).msgLab 4))
                       (((v5.ctl 0).atJoin (M.code r5)).ctlLab))).next
                   (.msgPayload 2 4)))), (.access 0 ⟨0, 0, true⟩
-              ⟨0, .write, 7, .sc, 7, none, 1 ||| (1 <<< 64), 0, 1⟩ none d5),
+              ⟨0, .write, 7, .sc, 7, none, 1, 0, 1 ||| (1 <<< 64)⟩ none d5),
             (.tick 0 (h.dur (.store 1 2 2 .sc 0 1 none) (v6.uarch (h.timingCell (v6.ref.dom 0)))
               (ctlView (v6.ctl 0) (.store 1 2 2 .sc 0 1 none))) (Instr.store 1 2 2 .sc 0 1 none).readsArrival),
             (.touch 0 (h.timingCell (v6.ref.dom 0))
