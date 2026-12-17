@@ -72,12 +72,12 @@ theorem two_steps {p : Step → Bool} {run : Run} {i j : Nat} {a b : Step} (hij 
 theorem raceFree_of_cells {init : State} {run : Run} (h : (run.filter Step.touchesCell).length ≤ 1) :
     RaceFree init run := by
   refine ⟨?_, fun i f c cap e hi _ he _ _ hfi => ?_, fun i c d' z cz e hi hz hzi _ => ?_,
-    fun w z c v ev a d cz e hw _ hz hwz _ _ _ => ?_⟩
+    fun w z c v ev a d cz e hw _ hz hwz _ _ _ => ?_, fun i f c d' cap e hi _ he _ _ hfi => ?_⟩
   rotate_left 3
   · exfalso
     have := two_steps (p := Step.touchesCell) (Nat.ne_of_lt hwz) hw hz rfl rfl
     omega
-  rotate_left
+  rotate_left 2
   · exfalso
     cases hrf : run[f]? with
     | none => rw [hrf] at he; cases he
@@ -88,6 +88,13 @@ theorem raceFree_of_cells {init : State} {run : Run} (h : (run.filter Step.touch
   · exfalso
     have := two_steps (p := Step.touchesCell) (Nat.ne_of_lt hzi) hz hi rfl rfl
     omega
+  · exfalso
+    cases hrf : run[f]? with
+    | none => rw [hrf] at he; cases he
+    | some rf =>
+      rw [hrf] at he
+      have := two_steps (p := Step.touchesCell) (Nat.ne_of_lt hfi) hrf hi (capEnded_touches he) rfl
+      omega
   rintro i j (⟨c1, v1, e1, a1, d1, c2, v2, e2, a2, d2, ha, hb, ⟨_, hctx, _⟩, _, _, _⟩ | ⟨u, e, hu, he, _, _, hij, _⟩ |
     ⟨cw, key, dest, e, hw, he, _, hij, _⟩ | ⟨ca, va, eva, aa, da, ce, ee, hacc, here, _, _, _, _⟩ |
     ⟨ri, l, c2, v2, e2, a2, d2, hri, htouch, hj5, _, _, _, _⟩ | ⟨ri, rj, l, hri, hrj, hw6, ht6, hne6, _, _⟩ |
