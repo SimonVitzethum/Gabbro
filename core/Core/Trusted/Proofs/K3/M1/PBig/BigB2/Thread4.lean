@@ -102,7 +102,7 @@ theorem genB_silent_1 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
            · exact Or.inr (Or.inr (Or.inr rfl))
          rcases hK4 with rfl | rfl | rfl | rfl
          all_goals first
-           | (exfalso; change GenCapRangeB pBigBase _ _ at h; unfold GenCapRangeB at h; rcases hnv with hnv | ⟨off, hnv⟩; omega)
+           | (exfalso; rcases hpcpre with hpre | ⟨k2, hpre⟩; rw [hpre] at h; try unfold TCtl.branched at hpre; try unfold TCtl.next at hpre; try unfold TCtl.put at hpre; try unfold TCtl.atJoin at hpre; dsimp only at hpre; change GenCapRangeB pBigBase _ _ at h; unfold GenCapRangeB at h; rcases hnv with hnv | ⟨off, hnv⟩; omega)
            | (refine hgenB _ (Or.inr ⟨8, ?_, ?_⟩) lb hl
               unfold LinkPair LinkPairB
               rw [hpc]
@@ -129,7 +129,7 @@ theorem genB_silent_1 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
               rw [hpc]
               decide
               assumption)
-           | (exfalso; change LinkPairB pBigBase _ K st at hpp; unfold LinkPairB at hpp; rcases hnv with hnv | ⟨off, hnv⟩; omega))
+           | (exfalso; rcases hpcpre with hpre | ⟨k2, hpre⟩; rw [hpre] at hpp; try unfold TCtl.branched at hpre; try unfold TCtl.next at hpre; try unfold TCtl.put at hpre; try unfold TCtl.atJoin at hpre; dsimp only at hpre; change LinkPairB pBigBase _ K st at hpp; unfold LinkPairB at hpp; rcases hnv with hnv | ⟨off, hnv⟩; omega))
 
 theorem genB_silent_2 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     {c : Ctx} {n : Nat} {t t' : TCtl} {ins : Instr}
@@ -218,7 +218,7 @@ theorem genB_silent_2 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
            · exact Or.inr (Or.inr (Or.inr rfl))
          rcases hK4 with rfl | rfl | rfl | rfl
          all_goals first
-           | (exfalso; change GenCapRangeB pBigBase _ _ at h; unfold GenCapRangeB at h; rcases hnv with hnv | ⟨off, hnv⟩; omega)
+           | (exfalso; rcases hpcpre with hpre | ⟨k2, hpre⟩; rw [hpre] at h; try unfold TCtl.branched at hpre; try unfold TCtl.next at hpre; try unfold TCtl.put at hpre; try unfold TCtl.atJoin at hpre; dsimp only at hpre; change GenCapRangeB pBigBase _ _ at h; unfold GenCapRangeB at h; rcases hnv with hnv | ⟨off, hnv⟩; omega)
            | (refine hgenB _ (Or.inr ⟨8, ?_, ?_⟩) lb hl
               unfold LinkPair LinkPairB
               rw [hpc]
@@ -245,7 +245,7 @@ theorem genB_silent_2 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
               rw [hpc]
               decide
               assumption)
-           | (exfalso; change LinkPairB pBigBase _ K st at hpp; unfold LinkPairB at hpp; rcases hnv with hnv | ⟨off, hnv⟩; omega))
+           | (exfalso; rcases hpcpre with hpre | ⟨k2, hpre⟩; rw [hpre] at hpp; try unfold TCtl.branched at hpre; try unfold TCtl.next at hpre; try unfold TCtl.put at hpre; try unfold TCtl.atJoin at hpre; dsimp only at hpre; change LinkPairB pBigBase _ K st at hpp; unfold LinkPairB at hpp; rcases hnv with hnv | ⟨off, hnv⟩; omega))
 
 theorem genB_silent_3 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     {c : Ctx} {n : Nat} {t t' : TCtl} {ins : Instr}
@@ -334,7 +334,7 @@ theorem genB_silent_3 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
            · exact Or.inr (Or.inr (Or.inr rfl))
          rcases hK4 with rfl | rfl | rfl | rfl
          all_goals first
-           | (exfalso; change GenCapRangeB pBigBase _ _ at h; unfold GenCapRangeB at h; rcases hnv with hnv | ⟨off, hnv⟩; omega)
+           | (exfalso; rcases hpcpre with hpre | ⟨k2, hpre⟩; rw [hpre] at h; try unfold TCtl.branched at hpre; try unfold TCtl.next at hpre; try unfold TCtl.put at hpre; try unfold TCtl.atJoin at hpre; dsimp only at hpre; change GenCapRangeB pBigBase _ _ at h; unfold GenCapRangeB at h; rcases hnv with hnv | ⟨off, hnv⟩; omega)
            | (refine hgenB _ (Or.inr ⟨8, ?_, ?_⟩) lb hl
               unfold LinkPair LinkPairB
               rw [hpc]
@@ -361,7 +361,7 @@ theorem genB_silent_3 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
               rw [hpc]
               decide
               assumption)
-           | (exfalso; change LinkPairB pBigBase _ K st at hpp; unfold LinkPairB at hpp; rcases hnv with hnv | ⟨off, hnv⟩; omega))
+           | (exfalso; rcases hpcpre with hpre | ⟨k2, hpre⟩; rw [hpre] at hpp; try unfold TCtl.branched at hpre; try unfold TCtl.next at hpre; try unfold TCtl.put at hpre; try unfold TCtl.atJoin at hpre; dsimp only at hpre; change LinkPairB pBigBase _ K st at hpp; unfold LinkPairB at hpp; rcases hnv with hnv | ⟨off, hnv⟩; omega))
 
 theorem genB_silent_4 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     {c : Ctx} {n : Nat} {t t' : TCtl} {ins : Instr}
@@ -450,7 +450,7 @@ theorem genB_silent_4 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
            · exact Or.inr (Or.inr (Or.inr rfl))
          rcases hK4 with rfl | rfl | rfl | rfl
          all_goals first
-           | (exfalso; change GenCapRangeB pBigBase _ _ at h; unfold GenCapRangeB at h; rcases hnv with hnv | ⟨off, hnv⟩; omega)
+           | (exfalso; rcases hpcpre with hpre | ⟨k2, hpre⟩; rw [hpre] at h; try unfold TCtl.branched at hpre; try unfold TCtl.next at hpre; try unfold TCtl.put at hpre; try unfold TCtl.atJoin at hpre; dsimp only at hpre; change GenCapRangeB pBigBase _ _ at h; unfold GenCapRangeB at h; rcases hnv with hnv | ⟨off, hnv⟩; omega)
            | (refine hgenB _ (Or.inr ⟨8, ?_, ?_⟩) lb hl
               unfold LinkPair LinkPairB
               rw [hpc]
@@ -477,6 +477,6 @@ theorem genB_silent_4 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
               rw [hpc]
               decide
               assumption)
-           | (exfalso; change LinkPairB pBigBase _ K st at hpp; unfold LinkPairB at hpp; rcases hnv with hnv | ⟨off, hnv⟩; omega))
+           | (exfalso; rcases hpcpre with hpre | ⟨k2, hpre⟩; rw [hpre] at hpp; try unfold TCtl.branched at hpre; try unfold TCtl.next at hpre; try unfold TCtl.put at hpre; try unfold TCtl.atJoin at hpre; dsimp only at hpre; change LinkPairB pBigBase _ K st at hpp; unfold LinkPairB at hpp; rcases hnv with hnv | ⟨off, hnv⟩; omega))
 
 end Gabbro.Core.Goal.M1.BigB
