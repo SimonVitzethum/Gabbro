@@ -34,7 +34,7 @@ theorem bigCallTable_num_lt {a n : Nat} (hp : (a, n) ∈ bigCallTable) : n < 2 ^
   omega
 
 /-- The exit call site is the only call site with number `4`. -/
-theorem bigCallTable_num4 {a n : Nat} (hp : (a, n) ∈ bigCallTable) (hn : n = 4) : a = 440 := by
+theorem bigCallTable_num4 {a n : Nat} (hp : (a, n) ∈ bigCallTable) (hn : n = 4) : a = 438 := by
   simp only [bigCallTable, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hp
   rcases hp with hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp |
     hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp <;> injection hp with h1 h2 <;>
@@ -45,7 +45,7 @@ theorem bigCallTable_num4 {a n : Nat} (hp : (a, n) ∈ bigCallTable) (hn : n = 4
       bigOffAuth, bigOffTail] at h1 <;> omega
 
 /-- The input call site is the only call site with number `0`. -/
-theorem bigCallTable_num0 {a n : Nat} (hp : (a, n) ∈ bigCallTable) (hn : n = 0) : a = 429 := by
+theorem bigCallTable_num0 {a n : Nat} (hp : (a, n) ∈ bigCallTable) (hn : n = 0) : a = 427 := by
   simp only [bigCallTable, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hp
   rcases hp with hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp |
     hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp <;> injection hp with h1 h2 <;>
@@ -70,8 +70,8 @@ theorem bigCallTable_fst_pos {a n : Nat} (hp : (a, n) ∈ bigCallTable) : 0 < a 
 theorem bigCallTable_fst_cases {a n : Nat} (hp : (a, n) ∈ bigCallTable) :
     a = 15 ∨ a = 32 ∨ a = 49 ∨ a = 71 ∨ a = 88 ∨ a = 93 ∨ a = 115 ∨ a = 140 ∨ a = 157 ∨
     a = 177 ∨ a = 197 ∨ a = 218 ∨ a = 238 ∨ a = 257 ∨ a = 261 ∨ a = 279 ∨ a = 283 ∨
-    a = 301 ∨ a = 305 ∨ a = 309 ∨ a = 325 ∨ a = 377 ∨ a = 384 ∨ a = 429 ∨ a = 438 ∨
-    a = 440 := by
+    a = 301 ∨ a = 303 ∨ a = 307 ∨ a = 323 ∨ a = 375 ∨ a = 382 ∨ a = 427 ∨ a = 436 ∨
+    a = 438 := by
   simp only [bigCallTable, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hp
   rcases hp with hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp |
     hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp <;> injection hp with h1 _ <;>
@@ -93,9 +93,9 @@ theorem bigCallTable_succ_not_mem {a n : Nat} (hp : (a, n) ∈ bigCallTable) :
       rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> omega
 
 /-- Every jump target is below the template length, not the division address `8` and not the
-    input call site `429`. -/
+    input call site `427`. -/
 theorem bigTargets_facts {t : Nat} (ht : t ∈ bigJumpTargets) :
-    t < 439 ∧ t ≠ 8 ∧ t ≠ 429 := by
+    t < 439 ∧ t ≠ 8 ∧ t ≠ 427 := by
   simp only [bigJumpTargets, List.mem_cons, List.mem_singleton, List.not_mem_nil,
     or_false] at ht
   rcases ht with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
@@ -121,12 +121,12 @@ theorem big_hwOkS_facts {M : CodeModel} {hw : S.SHw} (hhw : M.hwOkS p_big hw) :
 
 /-- The reachable-state invariant for runs of the image of `p_big`: only thread `0`, entry `0`,
     at a template address other than `8`, `.rax` staged at call sites while not done, blocked
-    only at the input call `429`, and word-aligned flushes of thread `0`. -/
+    only at the input call `427`, and word-aligned flushes of thread `0`. -/
 def bigInv (s : S.SState) : Prop :=
   (∀ j, j ≠ 0 → s.threads j = none) ∧
   (∀ t, s.threads 0 = some t → t.entry = 0 ∧ t.rip ≤ 439 ∧ t.rip ≠ 8 ∧
     (t.done = false → ∀ p ∈ bigCallTable, t.rip = p.1 → t.reg .rax = p.2) ∧
-    (t.blocked = true → t.rip = 429) ∧
+    (t.blocked = true → t.rip = 427) ∧
     (t.done = true → t.rip = 439 ∨ ((∀ r, r ≠ .rsp → t.reg r = 0) ∧ t.buf = []))) ∧
   (∀ x ∈ s.flushing, x.1 = 0 ∧ x.2 % 8 = 0)
 
