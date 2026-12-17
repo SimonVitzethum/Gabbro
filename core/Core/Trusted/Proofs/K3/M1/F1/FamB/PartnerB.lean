@@ -87,13 +87,19 @@ theorem recvMap_event_preimage {φ : Nat → Ev → Ev} {x : Execution} {i : Nat
     simp only [recvMap, hxi, Option.map_some, Option.some.injEq] at hi
     exact ⟨e, rfl, hi.symm⟩
 
-/-- A non-answer event of a partner is the same event of the original, and conversely. -/
 /-- The allocation requests of a partner execution are those of the original: a `recvOnly` map
     fixes every allocation event and sends answers to answers. -/
 theorem allocRequests_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x : Execution) :
     (recvMap φ x).allocRequests = x.allocRequests := by
   unfold Execution.allocRequests
-  apply List.filterMap_congr rfl
+  have hcong : ∀ (l : List Nat) (f g : Nat → Option ((Ctx × Nat × Nat × Nat) × (Bool × Nat))),
+      (∀ k ∈ l, f k = g k) → l.filterMap f = l.filterMap g := by
+    intro l f g h
+    induction l with
+    | nil => rfl
+    | cons a l ih =>
+      simp only [List.filterMap_cons, h a (by simp), ih (fun x hx => h x (List.mem_cons_of_mem _ hx))]
+  apply hcong
   intro k _
   cases hk : x.event k with
   | none => rfl
@@ -106,6 +112,7 @@ theorem allocRequests_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x : 
     · rw [h1]
     · rw [h2]
 
+/-- A non-answer event of a partner is the same event of the original, and conversely. -/
 theorem recvMap_event_eq_of_not_recv {φ : Nat → Ev → Ev} (hφ : recvOnly φ) {x : Execution}
     {i : Nat} {e : Ev} (h : ∀ c m, e ≠ .recv c m) :
     (recvMap φ x).event i = some e ↔ x.event i = some e := by
