@@ -129,7 +129,7 @@ theorem pmInv_init : PmInv (codeInit (elaborateText p_preempt)
   · intro h
     exfalso
     have hpc0' : ((codeInit (elaborateText p_preempt) (domainsOfText p_preempt) none).ctl 0).pc
-        = 1 := hpc0
+        = 4 := hpc0
     rw [hpc0'] at h
     rcases h with h | h | h <;> omega
   · intro _
@@ -137,7 +137,7 @@ theorem pmInv_init : PmInv (codeInit (elaborateText p_preempt)
   · intro h
     exfalso
     have hpc0' : ((codeInit (elaborateText p_preempt) (domainsOfText p_preempt) none).ctl 0).pc
-        = 1 := hpc0
+        = 4 := hpc0
     rw [hpc0'] at h
     rcases h with h | h | h | h <;> omega
   · exact Or.inl rfl
@@ -148,11 +148,11 @@ theorem pmInv_init : PmInv (codeInit (elaborateText p_preempt)
   · intro c r
     have hreg : (Ctl.init (elaborateText p_preempt) c).reg r = 0 := rfl
     refine ⟨?_, ?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-    · show (0 : Nat) = if c = 0 ∧ r = 0 ∧ ((Ctl.init (elaborateText p_preempt) 0).pc = 8 ∨
-          (Ctl.init (elaborateText p_preempt) 0).pc = 9 ∨ (Ctl.init (elaborateText p_preempt) 0).pc = 7)
+    · show (0 : Nat) = if c = 0 ∧ r = 0 ∧ ((Ctl.init (elaborateText p_preempt) 0).pc = 5 ∨
+          (Ctl.init (elaborateText p_preempt) 0).pc = 6 ∨ (Ctl.init (elaborateText p_preempt) 0).pc = 7)
         then 2 else 0
-      by_cases hcond : c = 0 ∧ r = 0 ∧ ((Ctl.init (elaborateText p_preempt) 0).pc = 8 ∨
-          (Ctl.init (elaborateText p_preempt) 0).pc = 9 ∨ (Ctl.init (elaborateText p_preempt) 0).pc = 7)
+      by_cases hcond : c = 0 ∧ r = 0 ∧ ((Ctl.init (elaborateText p_preempt) 0).pc = 5 ∨
+          (Ctl.init (elaborateText p_preempt) 0).pc = 6 ∨ (Ctl.init (elaborateText p_preempt) 0).pc = 7)
       · exfalso
         rw [hpc0] at hcond
         rcases hcond.2.2 with h1 | h1 | h1 <;> omega
@@ -167,7 +167,7 @@ theorem pmInv_init : PmInv (codeInit (elaborateText p_preempt)
   · intro h
     exfalso
     have hpc0' : ((codeInit (elaborateText p_preempt) (domainsOfText p_preempt) none).ctl 0).pc
-        = 1 := hpc0
+        = 4 := hpc0
     rw [hpc0'] at h
     rcases h with h | h | h | h <;> omega
 
@@ -322,7 +322,7 @@ theorem pm_ctx_started {u : CSys} (hu : PmInv u) {c : Ctx} (hst : u.ref.started 
 theorem pm_started_zero {u : CSys} (hu : PmInv u) : u.ref.started 0 = true := hu.1.1
 
 /-- Context `0` has not ended in an invariant state at an address before its `stop`. -/
-theorem pm_not_ended_zero {u : CSys} (hu : PmInv u) (hpc : (u.ctl 0).pc ≠ 7) :
+theorem pm_not_ended_zero {u : CSys} (hu : PmInv u) (hpc : (u.ctl 0).pc ≠ 10) :
     u.ref.ended 0 = false := by
   rcases hu.2.2.2.2.2.2.1 with h | h
   · exact h
