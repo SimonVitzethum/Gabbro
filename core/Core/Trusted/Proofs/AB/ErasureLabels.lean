@@ -214,8 +214,10 @@ theorem agree_erasure_labels {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
       (readX dom dR run).DomainAt e.ctx w d → w < i →
         (∃ z, ((∃ c h, (readX dom dR run).event z = some (.erase c h) ∧ (readX dom dR run).Covers h e.loc) ∧
             Hb (readX dom dR run) w z ∧ Hb (readX dom dR run) z i) ∨
-          (((∃ c base size gen owner label kind purpose d ly shp, (readX dom dR run).event z = some (.alloc c base size
-                                                                                                      gen owner label kind purpose d ly shp) ∧ base ≤ e.loc ∧ e.loc < base + size ∧
+          (((∃ c base size gen owner label kind purpose d ly shp,
+            (readX dom dR run).event z =
+              some (.alloc c base size gen owner label kind purpose d ly shp) ∧
+              base ≤ e.loc ∧ e.loc < base + size ∧
               ¬ (readX dom dR run).KeepsAt z) ∨
             ∃ v, (readX dom dR run).Faults z e.loc v ∧ v = 0) ∧ w < z ∧ z < i)) ∨
         ((readX dom dR run).CrashBetween w i ∧
