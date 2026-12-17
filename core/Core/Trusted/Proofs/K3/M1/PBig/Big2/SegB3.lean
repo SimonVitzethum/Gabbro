@@ -92,7 +92,6 @@ theorem act_crypto10 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
         · intro _
           refine hu.capLive1.2.2.2.1 (Or.inl ⟨?_, ?_⟩)
           · rw [hpc]
-            exact Nat.le_refl _
           · rw [hpc]
             exact Nat.add_le_add_left (by decide) _
       · exact ⟨fun _ => hu.capDistinct.1 (by omega), fun h => absurd h (by omega),
