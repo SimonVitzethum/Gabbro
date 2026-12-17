@@ -93,7 +93,7 @@ def occursEvs : List Ev :=
     .free 0 occursH1 0 0,
     .free 0 occursHe 0 0,
     .free 0 ⟨196, 0, true⟩ 0 0,
-    .free 0 occursHp 0 0,
+    .free 0 ⟨212, 0, false⟩ 0 0,
     .free 0 occursHkey 0 0,
     .free 0 ⟨500, 0, true⟩ 0 0,
     .switchDomain 0 1,
@@ -188,7 +188,7 @@ theorem uniqQuarantine : ∀ i c h, occursEvs[i]? = some (.quarantine c h) →
 theorem uniqFree : ∀ i c h d shp, occursEvs[i]? = some (.free c h d shp) →
     (i = 20 ∧ c = 0 ∧ h = occursHf ∧ d = 0) ∨ (i = 42 ∧ c = 0 ∧ h = occursH0 ∧ d = 0) ∨
     (i = 43 ∧ c = 0 ∧ h = occursH1 ∧ d = 0) ∨ (i = 44 ∧ c = 0 ∧ h = occursHe ∧ d = 0) ∨
-    (i = 45 ∧ c = 0 ∧ h = ⟨196, 0, true⟩ ∧ d = 0) ∨ (i = 46 ∧ c = 0 ∧ h = occursHp ∧ d = 0) ∨
+    (i = 45 ∧ c = 0 ∧ h = ⟨196, 0, true⟩ ∧ d = 0) ∨ (i = 46 ∧ c = 0 ∧ h = ⟨212, 0, false⟩ ∧ d = 0) ∨
     (i = 47 ∧ c = 0 ∧ h = occursHkey ∧ d = 0) ∨ (i = 48 ∧ c = 0 ∧ h = ⟨500, 0, true⟩ ∧ d = 0) := by
   intro i c h d shp h
   have hb := occursEvLt i _ h

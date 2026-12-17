@@ -204,7 +204,7 @@ theorem sim_emit {code : Code} {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Na
       exact newestReceived_some_of rfl hto.1
     have hE := Emits.grant (x := Execution.ofList evs domB dR) (hw := hw) (dur := fun ins => hw.dur ins w (ctlView l ins)) (c := c) (i := τ)
       (t := t.atJoin code.joinAt) k dst auth ((authMsg s c l auth).bind (answerIndex pre c)) (authIdx_take hrel E hτ rfl rfl auth hreal)
-    rw [← hrel.reg, ← hrel.cap k, ← hrel.capLab, E.createdLab] at hE
+    rw [← hrel.reg, ← hrel.cap k, ← hrel.capLab, ← hctl, E.createdLab] at hE
     exact hE
   | quarantine k =>
     refine ⟨(t.atJoin code.joinAt).next, ?_, hnext⟩
@@ -334,7 +334,7 @@ theorem sim_emit {code : Code} {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Na
     refine ⟨(t.atJoin code.joinAt).next, ?_, hnext⟩
     have hE := Emits.share (x := Execution.ofList evs domB dR) (hw := hw) (dur := fun ins => hw.dur ins w (ctlView l ins)) (c := c) (i := τ)
       (t := t.atJoin code.joinAt) k dst
-    rw [← hrel.cap k, ← hrel.reg, ← hrel.capLab, E.createdLab] at hE
+    rw [← hrel.cap k, ← hrel.reg, ← hrel.capLab, ← hctl, E.createdLab] at hE
     exact hE
 
 end Gabbro.Core.AB

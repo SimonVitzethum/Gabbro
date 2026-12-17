@@ -284,4 +284,173 @@ theorem holdsHrRevoke : occursX.Holds 0 occursHr 21 := by
   · intro l hsl hli hlos
     exact absurd hlos (noLosesHr l hsl hli)
 
+
+theorem holdsH0at42 : occursX.Holds 0 occursH0 42 := by
+  refine ⟨1, ?_, ?_, ?_⟩
+  · exact Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩
+  · exact Or.inl ⟨1, 0, 0, .data, 0, 0, _, _, rfl, rfl⟩
+  · intro l hsl hli hlos
+    exact absurd hlos (noLosesH0 l (Nat.lt_of_le_of_lt (Nat.zero_le _)
+      (occursHbForward _ _ hsl)) (by have b := occursHbForward _ _ hli; omega))
+
+theorem holdsHeAt44 : occursX.Holds 0 occursHe 44 := by
+  refine ⟨6, ?_, ?_, ?_⟩
+  · exact Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩
+  · exact Or.inl ⟨1, 0, 0, .data, 0, 0, _, _, rfl, rfl⟩
+  · intro l hsl hli hlos
+    have hf1 := occursHbForward _ _ hsl
+    have hf2 := occursHbForward _ _ hli
+    rcases hlos with ⟨d, a, _, hg⟩ | ⟨d, shp, hf⟩ | hq | hr | hp | he | hcr | ⟨_, _, hpe⟩ | ⟨d, hsw⟩
+    · obtain ⟨_, _, _, hh, _⟩ := uniqGrant l 0 d occursHe a _ hg
+      cases hh
+    · rcases uniqFree l 0 occursHe d shp hf with⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ |
+      ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ |
+      ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ <;> cases hh <;> cases hh <;> first | (cases hh; omega) | cases hh
+    · obtain ⟨_, _, hh⟩ := uniqQuarantine l 0 occursHe hq
+      cases hh
+    · obtain ⟨_, _, hh⟩ := uniqRevoke l 0 occursHe hr
+      cases hh
+    · obtain ⟨_, _, hh⟩ := uniqProtect l 0 occursHe hp
+      cases hh
+    · rcases uniqEndCtx l 0 he with ⟨_, hc⟩ | ⟨_, hc⟩ <;> cases hc
+    · have := uniqCrash l hcr
+      omega
+    · exact absurd (uniqPreempt _ _ _ _ hpe).2.2.1 (by decide)
+    · obtain ⟨rfl, _, _⟩ := uniqSwitchDomain l 0 d hsw
+      omega
+
+
+theorem holds196At45 : occursX.Holds 0 ⟨196, 0, true⟩ 45 := by
+  refine ⟨7, ?_, ?_, ?_⟩
+  · exact Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩
+  · exact Or.inl ⟨1, 0, 0, .data, 0, 0, _, _, rfl, rfl⟩
+  · intro l hsl hli hlos
+    have hf1 := occursHbForward _ _ hsl
+    have hf2 := occursHbForward _ _ hli
+    rcases hlos with ⟨d, a, _, hg⟩ | ⟨d, shp, hf⟩ | hq | hr | hp | he | hcr | ⟨_, _, hpe⟩ | ⟨d, hsw⟩
+    · obtain ⟨_, _, _, hh, _⟩ := uniqGrant l 0 d ⟨196, 0, true⟩ a _ hg
+      cases hh
+    · rcases uniqFree l 0 ⟨196, 0, true⟩ d shp hf with⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ |
+      ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ |
+      ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ <;> cases hh <;> cases hh <;> first | (cases hh; omega) | cases hh
+    · obtain ⟨_, _, hh⟩ := uniqQuarantine l 0 ⟨196, 0, true⟩ hq
+      cases hh
+    · obtain ⟨_, _, hh⟩ := uniqRevoke l 0 ⟨196, 0, true⟩ hr
+      cases hh
+    · obtain ⟨_, _, hh⟩ := uniqProtect l 0 ⟨196, 0, true⟩ hp
+      cases hh
+    · rcases uniqEndCtx l 0 he with ⟨_, hc⟩ | ⟨_, hc⟩ <;> cases hc
+    · have := uniqCrash l hcr
+      omega
+    · exact absurd (uniqPreempt _ _ _ _ hpe).2.2.1 (by decide)
+    · obtain ⟨rfl, _, _⟩ := uniqSwitchDomain l 0 d hsw
+      omega
+
+
+theorem holdsHkeyAt47 : occursX.Holds 0 occursHkey 47 := by
+  refine ⟨9, ?_, ?_, ?_⟩
+  · exact Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩
+  · exact Or.inl ⟨1, 0, 0, .key, 5, 0, _, _, rfl, rfl⟩
+  · intro l hsl hli hlos
+    have hf1 := occursHbForward _ _ hsl
+    have hf2 := occursHbForward _ _ hli
+    rcases hlos with ⟨d, a, _, hg⟩ | ⟨d, shp, hf⟩ | hq | hr | hp | he | hcr | ⟨_, _, hpe⟩ | ⟨d, hsw⟩
+    · obtain ⟨_, _, _, hh, _⟩ := uniqGrant l 0 d occursHkey a _ hg
+      cases hh
+    · rcases uniqFree l 0 occursHkey d shp hf with⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ |
+      ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ |
+      ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ <;> cases hh <;> cases hh <;> first | (cases hh; omega) | cases hh
+    · obtain ⟨_, _, hh⟩ := uniqQuarantine l 0 occursHkey hq
+      cases hh
+    · obtain ⟨_, _, hh⟩ := uniqRevoke l 0 occursHkey hr
+      cases hh
+    · obtain ⟨_, _, hh⟩ := uniqProtect l 0 occursHkey hp
+      cases hh
+    · rcases uniqEndCtx l 0 he with ⟨_, hc⟩ | ⟨_, hc⟩ <;> cases hc
+    · have := uniqCrash l hcr
+      omega
+    · exact absurd (uniqPreempt _ _ _ _ hpe).2.2.1 (by decide)
+    · obtain ⟨rfl, _, _⟩ := uniqSwitchDomain l 0 d hsw
+      omega
+
+
+theorem holds500At48 : occursX.Holds 0 ⟨500, 0, true⟩ 48 := by
+  refine ⟨10, ?_, ?_, ?_⟩
+  · exact Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩
+  · exact Or.inl ⟨1, 0, 0, .data, 0, 0, _, _, rfl, rfl⟩
+  · intro l hsl hli hlos
+    have hf1 := occursHbForward _ _ hsl
+    have hf2 := occursHbForward _ _ hli
+    rcases hlos with ⟨d, a, _, hg⟩ | ⟨d, shp, hf⟩ | hq | hr | hp | he | hcr | ⟨_, _, hpe⟩ | ⟨d, hsw⟩
+    · obtain ⟨_, _, _, hh, _⟩ := uniqGrant l 0 d ⟨500, 0, true⟩ a _ hg
+      cases hh
+    · rcases uniqFree l 0 ⟨500, 0, true⟩ d shp hf with⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ |
+      ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ |
+      ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ <;> cases hh <;> cases hh <;> first | (cases hh; omega) | cases hh
+    · obtain ⟨_, _, hh⟩ := uniqQuarantine l 0 ⟨500, 0, true⟩ hq
+      cases hh
+    · obtain ⟨_, _, hh⟩ := uniqRevoke l 0 ⟨500, 0, true⟩ hr
+      cases hh
+    · obtain ⟨_, _, hh⟩ := uniqProtect l 0 ⟨500, 0, true⟩ hp
+      cases hh
+    · rcases uniqEndCtx l 0 he with ⟨_, hc⟩ | ⟨_, hc⟩ <;> cases hc
+    · have := uniqCrash l hcr
+      omega
+    · exact absurd (uniqPreempt _ _ _ _ hpe).2.2.1 (by decide)
+    · obtain ⟨rfl, _, _⟩ := uniqSwitchDomain l 0 d hsw
+      omega
+
+
+theorem holdsH1at43 : occursX.Holds 0 occursH1 43 := by
+  refine ⟨14, ?_, ?_, ?_⟩
+  · exact Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩
+  · exact Or.inr (Or.inl ⟨0, none, 0, rfl⟩)
+  · intro l hsl hli hlos
+    have hf1 := occursHbForward _ _ hsl
+    have hf2 := occursHbForward _ _ hli
+    rcases hlos with ⟨d, a, _, hg⟩ | ⟨d, shp, hf⟩ | hq | hr | hp | he | hcr | ⟨_, _, hpe⟩ | ⟨d, hsw⟩
+    · obtain ⟨rfl, _, _, _, _, _⟩ := uniqGrant l 0 0 occursH1 a _ hg
+      omega
+    · rcases uniqFree l 0 occursH1 d shp hf with⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ |
+      ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ |
+      ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ <;> cases hh <;> cases hh <;> first | (cases hh; omega) | cases hh
+    · obtain ⟨_, _, hh⟩ := uniqQuarantine l 0 occursH1 hq
+      cases hh
+    · obtain ⟨_, _, hh⟩ := uniqRevoke l 0 occursH1 hr
+      cases hh
+    · obtain ⟨_, _, hh⟩ := uniqProtect l 0 occursH1 hp
+      cases hh
+    · rcases uniqEndCtx l 0 he with ⟨_, hc⟩ | ⟨_, hc⟩ <;> cases hc
+    · have := uniqCrash l hcr
+      omega
+    · exact absurd (uniqPreempt _ _ _ _ hpe).2.2.1 (by decide)
+    · obtain ⟨rfl, _, _⟩ := uniqSwitchDomain l 0 d hsw
+      omega
+
+theorem holdsHpAt46 : occursX.Holds 0 ⟨212, 0, false⟩ 46 := by
+  refine ⟨17, ?_, ?_, ?_⟩
+  · exact Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩
+  · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨occursHp, rfl, rfl, rfl, rfl⟩)))
+  · intro l hsl hli hlos
+    have hf1 := occursHbForward _ _ hsl
+    have hf2 := occursHbForward _ _ hli
+    rcases hlos with ⟨d, a, _, hg⟩ | ⟨d, shp, hf⟩ | hq | hr | hp | he | hcr | ⟨_, _, hpe⟩ | ⟨d, hsw⟩
+    · obtain ⟨_, _, _, hh, _⟩ := uniqGrant l 0 d ⟨212, 0, false⟩ a _ hg
+      cases hh
+    · rcases uniqFree l 0 ⟨212, 0, false⟩ d shp hf with⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ |
+      ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ |
+      ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ <;> cases hh <;> cases hh <;> first | (cases hh; omega) | cases hh
+    · obtain ⟨_, _, hh⟩ := uniqQuarantine l 0 ⟨212, 0, false⟩ hq
+      cases hh
+    · obtain ⟨_, _, hh⟩ := uniqRevoke l 0 ⟨212, 0, false⟩ hr
+      cases hh
+    · obtain ⟨rfl, _, _⟩ := uniqProtect l 0 ⟨212, 0, true⟩ hp
+      omega
+    · rcases uniqEndCtx l 0 he with ⟨_, hc⟩ | ⟨_, hc⟩ <;> cases hc
+    · have := uniqCrash l hcr
+      omega
+    · exact absurd (uniqPreempt _ _ _ _ hpe).2.2.1 (by decide)
+    · obtain ⟨rfl, _, _⟩ := uniqSwitchDomain l 0 d hsw
+      omega
+
 end Gabbro.Core.Axiomatic

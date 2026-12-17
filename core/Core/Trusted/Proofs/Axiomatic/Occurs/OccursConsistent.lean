@@ -92,10 +92,19 @@ theorem occursTemporal : Temporal occursX := by
     | preempt _ _ _ => cases huses
     | free cf hf df shp =>
       obtain ⟨h1, h2⟩ := huses
-      obtain ⟨rfl, rfl, rfl, rfl⟩ := uniqFree i cf hf df shp hev
-      subst h1
-      subst h2
-      exact ⟨holdsHfFree, liveHfAt20⟩
+      rcases uniqFree i cf hf df shp hev with ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩ |
+        ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩ |
+        ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩ <;>
+        subst h1 <;> subst h2 <;>
+        first
+          | exact ⟨holdsHfFree, liveHfAt20⟩
+          | exact ⟨holdsH0at42, liveH0at42⟩
+          | exact ⟨holdsH1at43, liveH1at43⟩
+          | exact ⟨holdsHeAt44, liveHeAt44⟩
+          | exact ⟨holds196At45, live196At45⟩
+          | exact ⟨holdsHpAt46, liveHpAt46⟩
+          | exact ⟨holdsHkeyAt47, liveHkeyAt47⟩
+          | exact ⟨holds500At48, live500At48⟩
     | access hh ee aa dd =>
       obtain ⟨h1, h2⟩ := huses
       obtain ⟨rfl, rfl, rfl, rfl, rfl⟩ := uniqAccess i hh ee aa dd hev
