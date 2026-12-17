@@ -122,7 +122,7 @@ theorem allocS_act {M : CodeModel} {p : String} {h : Hw} {u : CSys}
       (joinLabel (joinLabel (((u.ctl 0).atJoin (M.code p)).lab 0)
         (((u.ctl 0).atJoin (M.code p)).ctlLab)) u.ref.shapeLab))).set st 1
       (joinLabel (joinLabel (((u.ctl 0).atJoin (M.code p)).lab 0)
-          (((u.ctl 0).atJoin (M.code p)).ctlLab)) u.ref.shapeLab))))
+          (((u.ctl 0).atJoin (M.code p)).ctlLab)) u.ref.shapeLab)))
     hfin hout0 hstart hend (by rw [hpc]; exact hinstr) hexec
   refine ⟨v, _, _, hstep, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · rw [hvctl]
