@@ -132,7 +132,7 @@ theorem pick_couple_f1 {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : 
     have ha2 : (newEvent (M.initDom p) hs (A hs)).bind glitchOfB = none := by
       rw [ha]
       exact glitchOfB_none_of_f1form hformE
-    have h5 := hpm.2.2.2.2 ha1 ha2
+    have h5 := hpm.2.2.2.2.1 ha1 ha2
     rw [ha, hb] at h5
     simp only [Option.map_some] at h5
     have hpm_pick : pickB (M.decl p) ℓ (A hs) e = pickB (M.decl p) ℓ (A' hs') e' :=
