@@ -120,7 +120,7 @@ theorem monitor_protocol (normalDom secureDom : Nat) :
     before it polls, reads the status only after the device signalled with acquire order, and reports
     success only when the status is below the bound and failure only on a timeout or a bad status. -/
 theorem driver_protocol (size device label cmd limit bound : Nat) :
-    entersOnlyFrom (driverSetupProgram size device label) 4 4 [3] = true ∧
+    entersOnlyFrom (driverSetupProgram size device label) 6 6 [4] = true ∧
     (driverCommandProgram cmd limit bound)[7]? = some (.store 0 0 4 .rel 0 1 none) ∧
     entersOnlyFrom (driverCommandProgram cmd limit bound) 8 8 [7] = true ∧
     (driverCommandProgram cmd limit bound)[9]? = some (.load 6 0 1 .acq 0 1) ∧

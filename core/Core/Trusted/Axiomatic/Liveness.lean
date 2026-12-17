@@ -135,7 +135,10 @@ context that has not ended since the last crash and waits for the outside; or to
 asked since the last crash (and has taken every answer to it since), so a device that merely asked a question and then
 waits on the program over memory excuses no poller; or it is at a forced exit whose victim holds a lock or a ticket for
 one at the end of `x` and itself waits for the outside, so the guard of the exit blocks it. Every context of the chain
-has not ended. A cycle of waits is no waiting for the outside: it is a deadlock. -/
+has not ended. A cycle of waits is no waiting for the outside: it is a deadlock. In the poll cases, the clause
+`∀ f, x.Ends f h.base h.gen → f < n`, where `n` is the creation index the existential names, says the polled cell is
+live at the end of `x`: no end of that base and generation lies at or after its creation (an end before the creation
+belongs to an earlier incarnation and ends nothing here), and no crash lies at or after the creation either. -/
 inductive Execution.WaitingB (x : Execution) (code : Code) (hw : Hw) (device : Ctx → Bool) : Ctx → Prop where
   | answer {c : Ctx} {evs : List (Nat × Ev)} {u : TCtl} {m q : Reg} :
       x.NotEnded c → x.EventsOf c evs → Visits x code hw c (TCtl.init code c) evs u [] → u.owed = none →

@@ -113,7 +113,7 @@ inductive ShadowVisits (x : Execution) (code : Code) (hw : Hw) (c : Ctx) :
       x.DomainAt c (nextIndex x evs) dm →
       ShadowVisits x code hw c { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell dm, w, false⟩ }
         (ShadowVisits.clearFor x (nextIndex x evs) dm ((Shadow.applyFaults x (nextIndex x evs) sh).step t.pc ins
-          (code.joinAt t.pc) t'.lab (fun m => ((t.msg m).map Prod.fst).toList) (tookB t t' ins)
+          (code.joinAt t.pc) t'.lab t'.capLab (fun m => ((t.msg m).map Prod.fst).toList) (tookB t t' ins)
           (ins.memWords (fun r => (t.cap r).base) t.addr) (x.size + 1) (2 ^ 64)) ins t t')
         evs u sh' rest →
       ShadowVisits x code hw c t sh evs u sh' rest
@@ -122,7 +122,8 @@ inductive ShadowVisits (x : Execution) (code : Code) (hw : Hw) (c : Ctx) :
       t.owed = none → code.instr t.pc = some ins →
       Emits x hw (fun ins' => hw.dur ins' w (t.view ins')) c i (t.atJoin code.joinAt) ins e t' → x.DomainAt c i dm →
       ShadowVisits x code hw c { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell dm, w, false⟩ }
-        (ShadowVisits.clearForEv x i dm ((Shadow.applyFaults x i sh).step t.pc ins (code.joinAt t.pc) t'.lab (fun m =>
+        (ShadowVisits.clearForEv x i dm ((Shadow.applyFaults x i sh).step t.pc ins (code.joinAt t.pc)
+          t'.lab t'.capLab (fun m =>
           ((t.msg m).map Prod.fst).toList) (tookB t t' ins)
           (ins.memWords (fun r => (t.cap r).base) t.addr) (x.size + 1) (2 ^ 64)) e ins t t')
         evs u sh' rest →

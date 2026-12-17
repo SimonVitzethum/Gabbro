@@ -15,7 +15,7 @@ theorem Emits.allocFail_erfuellbar :
       Emits x hw dur c i t (.alloc k size label kind purpose layout exec)
         (.allocFail c (t.reg size) label ((cellKindOf kind).withExec exec) purpose
           (dur (.alloc k size label kind purpose layout exec)) layout exec)
-        { t with cap := fun r => if r = k then noHandle else t.cap r, capLab := fun r => if r = k then joinLabel (t.lab size) t.ctlLab else t.capLab r, pc := t.pc + 1 } := by
+        { t with cap := fun r => if r = k then noHandle else t.cap r, capLab := fun r => if r = k then joinLabel (joinLabel (t.lab size) t.ctlLab) (x.shapeAt i) else t.capLab r, pc := t.pc + 1 } := by
   refine ⟨Execution.ofList [.alloc 0 0 (2 ^ 64) 0 0 0 .data 0 0 (fun _ => none) 0] (fun _ => 0),
     hwZero,
     fun _ => 0, 0, 1,
@@ -30,7 +30,7 @@ theorem Emits.allocS_erfuellbar :
         (.alloc c base (t.reg size) gen owner label ((cellKindOf kind).withExec exec) purpose
           (dur (.allocS k st size label kind purpose layout exec)) layout
           (joinLabel (t.lab size) t.ctlLab))
-        (({ t with cap := fun r => if r = k then ⟨base, gen, true⟩ else t.cap r, capLab := fun r => if r = k then joinLabel (t.lab size) t.ctlLab else t.capLab r, pc := t.pc + 1 }).put st 1 (joinLabel (joinLabel (t.lab size) t.ctlLab) (x.shapeAt i))) := by
+        (({ t with cap := fun r => if r = k then ⟨base, gen, true⟩ else t.cap r, capLab := fun r => if r = k then joinLabel (joinLabel (t.lab size) t.ctlLab) (x.shapeAt i) else t.capLab r, pc := t.pc + 1 }).put st 1 (joinLabel (joinLabel (t.lab size) t.ctlLab) (x.shapeAt i))) := by
   refine ⟨Execution.ofList [] (fun _ => 0),
     hwZero,
     fun _ => 0, 0, 0,
@@ -58,7 +58,7 @@ theorem Emits.allocSFail_erfuellbar :
       Emits x hw dur c i t (.allocS k st size label kind purpose layout exec)
         (.allocFail c (t.reg size) label ((cellKindOf kind).withExec exec) purpose
           (dur (.allocS k st size label kind purpose layout exec)) layout exec)
-        (({ t with cap := fun r => if r = k then noHandle else t.cap r, capLab := fun r => if r = k then joinLabel (t.lab size) t.ctlLab else t.capLab r, pc := t.pc + 1 }).put st 0 (joinLabel (joinLabel (t.lab size) t.ctlLab) (x.shapeAt i))) := by
+        (({ t with cap := fun r => if r = k then noHandle else t.cap r, capLab := fun r => if r = k then joinLabel (joinLabel (t.lab size) t.ctlLab) (x.shapeAt i) else t.capLab r, pc := t.pc + 1 }).put st 0 (joinLabel (joinLabel (t.lab size) t.ctlLab) (x.shapeAt i))) := by
   refine ⟨Execution.ofList [.alloc 0 0 (2 ^ 64) 0 0 0 .data 0 0 (fun _ => none) 0] (fun _ => 0),
     hwZero,
     fun _ => 0, 0, 1,
@@ -72,7 +72,7 @@ theorem Emits.allocFail_zero_erfuellbar :
       Emits x hw dur c i t (.alloc k size label kind purpose layout exec)
         (.allocFail c 0 label ((cellKindOf kind).withExec exec) purpose
           (dur (.alloc k size label kind purpose layout exec)) layout exec)
-        { t with cap := fun r => if r = k then noHandle else t.cap r, capLab := fun r => if r = k then joinLabel (t.lab size) t.ctlLab else t.capLab r, pc := t.pc + 1 } ∧
+        { t with cap := fun r => if r = k then noHandle else t.cap r, capLab := fun r => if r = k then joinLabel (joinLabel (t.lab size) t.ctlLab) (x.shapeAt i) else t.capLab r, pc := t.pc + 1 } ∧
       t.reg size = 0 := by
   refine ⟨Execution.ofList [] (fun _ => 0), hwZero, fun _ => 0, 0, 0,
     { TCtl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 0 },
@@ -105,16 +105,21 @@ theorem Emits.preempt_erfuellbar :
 /-- The page allocation is inhabited on B: in the empty execution, on hardware with 512 words per page, one page at
     base zero admits it, and the cell it creates is not empty. -/
 theorem Emits.allocP_erfuellbar :
-    ∃ (x : Execution) (hw : Hw) (dur : Instr → Nat) (c i : Nat) (t t' : TCtl) (k st pages : Reg)
+    ∃ (x : Execution) (hw : Hw) (dur : Instr → Nat) (c i : Nat) (t : TCtl) (k st pages : Reg)
       (label purpose base gen owner : Nat),
       Emits x hw dur c i t (.allocP k st pages label purpose)
         (.alloc c base (t.reg pages * hw.pageWords) gen owner label ((cellKindOf 0).withExec false) purpose
-          (dur (.allocP k st pages label purpose)) (rawLayout (t.reg pages * hw.pageWords)) (t.lab pages)) t' ∧
+          (dur (.allocP k st pages label purpose)) (rawLayout (t.reg pages * hw.pageWords))
+          (joinLabel (t.lab pages) t.ctlLab))
+        (({ t with cap := fun r => if r = k then ⟨base, gen, true⟩ else t.cap r,
+            capLab := fun r => if r = k then joinLabel (joinLabel (t.lab pages) t.ctlLab) (x.shapeAt i)
+              else t.capLab r, pc := t.pc + 1 }).put st 1
+          (joinLabel (joinLabel (t.lab pages) t.ctlLab) (x.shapeAt i))) ∧
       0 < t.reg pages * hw.pageWords := by
   have hx : ({ TCtl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 } : TCtl).reg 0 *
       hwZero.pageWords = 512 := rfl
   refine ⟨Execution.ofList [] (fun _ => 0), hwZero, fun _ => 0, 0, 0,
-    { TCtl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 }, _,
+    { TCtl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 },
     0, 0, 0, 0, 0, 0, 0, 0, Emits.allocP 0 0 0 0 0 0 0 0 ?_ ?_ ?_ ?_ ?_ rfl, ?_⟩
   · refine Or.inr ⟨?_, Or.inr ⟨?_, rfl⟩⟩
     · intro s c0 d' he
@@ -133,13 +138,17 @@ theorem Emits.allocP_erfuellbar :
 
 /-- The failure form of the page allocation is inhabited on B: the provider may refuse it. -/
 theorem Emits.allocPFail_erfuellbar :
-    ∃ (x : Execution) (hw : Hw) (dur : Instr → Nat) (c i : Nat) (t t' : TCtl) (k st pages : Reg)
+    ∃ (x : Execution) (hw : Hw) (dur : Instr → Nat) (c i : Nat) (t : TCtl) (k st pages : Reg)
       (label purpose : Nat),
       Emits x hw dur c i t (.allocP k st pages label purpose)
         (.allocFail c (t.reg pages * hw.pageWords) label ((cellKindOf 0).withExec false) purpose
-          (dur (.allocP k st pages label purpose)) (rawLayout (t.reg pages * hw.pageWords)) false) t' := by
+          (dur (.allocP k st pages label purpose)) (rawLayout (t.reg pages * hw.pageWords)) false)
+        (({ t with cap := fun r => if r = k then noHandle else t.cap r,
+            capLab := fun r => if r = k then joinLabel (joinLabel (t.lab pages) t.ctlLab) (x.shapeAt i)
+              else t.capLab r, pc := t.pc + 1 }).put st 0
+          (joinLabel (joinLabel (t.lab pages) t.ctlLab) (x.shapeAt i))) := by
   refine ⟨Execution.ofList [.alloc 0 0 (2 ^ 64) 0 0 0 .data 0 0 (fun _ => none) 0] (fun _ => 0), hwZero,
-    fun _ => 0, 0, 1, { TCtl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 }, _,
+    fun _ => 0, 0, 1, { TCtl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 },
     0, 0, 0, 0, 0, Emits.allocPFail 0 0 0 0 0⟩
 
 /-- Counterprobe on B: under empty open control, a size of label `0` and an empty memory shape before the event, a
