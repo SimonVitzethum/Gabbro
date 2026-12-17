@@ -57,8 +57,8 @@ theorem bigAnns_pair (off label kind purpose : Nat)
     bigAnns (pairSegT off label kind purpose memOps failOps tailOps) =
       [S.SOp.alloc .rbp .rdi label kind purpose] ++ bigAnns memOps ++
       bigAnns failOps ++ bigAnns tailOps ++ [S.SOp.finishRegion .rbp true] := by
-  simp only [pairSegT, bigAnns_append, bigAnns_guard, bigAnns, List.filterMap_cons,
-    List.filterMap_nil]
+  simp only [pairSegT, bigAnns_append, bigAnns_guard, bigAnns, List.filterMap_append,
+    List.filterMap_cons, List.filterMap_nil, List.append_assoc]
   rfl
 
 theorem bigAnns_op (off label kind purpose : Nat)
@@ -66,8 +66,8 @@ theorem bigAnns_op (off label kind purpose : Nat)
     bigAnns (opSegT off label kind purpose memOps failOps tailOps) =
       [S.SOp.alloc .rbp .rdi label kind purpose] ++ bigAnns memOps ++
       bigAnns failOps ++ bigAnns tailOps := by
-  simp only [opSegT, bigAnns_append, bigAnns_guard, bigAnns, List.filterMap_cons,
-    List.filterMap_nil]
+  simp only [opSegT, bigAnns_append, bigAnns_guard, bigAnns, List.filterMap_append,
+    List.filterMap_cons, List.filterMap_nil, List.append_assoc]
   rfl
 
 theorem bigAnns_page (off label purpose : Nat)
@@ -75,8 +75,8 @@ theorem bigAnns_page (off label purpose : Nat)
     bigAnns (pageSegT off label purpose memOps failOps tailOps) =
       [S.SOp.alloc .rbp .rdi label 0 purpose] ++ bigAnns memOps ++
       bigAnns failOps ++ bigAnns tailOps := by
-  simp only [pageSegT, bigAnns_append, bigAnns_guard, bigAnns, List.filterMap_cons,
-    List.filterMap_nil]
+  simp only [pageSegT, bigAnns_append, bigAnns_guard, bigAnns, List.filterMap_append,
+    List.filterMap_cons, List.filterMap_nil, List.append_assoc]
   rfl
 
 theorem bigAnns_allocFree (off : Nat) :
@@ -138,12 +138,10 @@ theorem bigAnns_mac (off : Nat) :
 theorem bigAnns_released (off : Nat) :
     bigAnns (bigReleasedSegT off) = [S.SOp.released] := by
   simp only [bigAnns, bigReleasedSegT, List.filterMap_cons, List.filterMap_nil]
-  rfl
 
 theorem bigAnns_auth (off : Nat) :
     bigAnns (bigAuthSegT off) = [S.SOp.use 0 .r12] := by
   simp only [bigAnns, bigAuthSegT, List.filterMap_cons, List.filterMap_nil]
-  rfl
 
 theorem bigAnns_tail (off : Nat) : bigAnns (bigTailSegT off) = [] := by
   simp only [bigAnns, bigTailSegT, List.filterMap_cons, List.filterMap_nil]
@@ -159,5 +157,6 @@ theorem big_not_scOnly {M : CodeModel} (hM : M.elaborate = elaborateText) :
   have hinstr := pBig_instr_at hM h95
   have h := hsc (pBigBase + 95) _ hinstr
   simp only [pBigFenceSeg, elaborateStmt, Instr.scOnly] at h
+  cases h
 
 end Gabbro.Core.Goal.M1
