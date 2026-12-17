@@ -301,7 +301,7 @@ theorem xErase_noEffectLeak : Current xErase ∧ NoLeak xErase ∧ Confined xEra
     · intro i c m ch r a hi
       have hc := xErase_cases i _ hi
       rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-    · intro i c d h a hi
+    · intro i c d h a shp hi
       have hc := xErase_cases i _ hi
       rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · refine ⟨?_, ?_, ?_, ?_, ?_⟩
@@ -353,7 +353,7 @@ theorem xErase_noEffectLeak : Current xErase ∧ NoLeak xErase ∧ Confined xEra
       · intro w hw hwi
         have hc := xErase_cases i _ hi
         rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · intro i c d h a hi
+  · intro i c d h a shp hi
     have hc := xErase_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 /-- The erasure run keeps locks, provenance, time and flows. -/

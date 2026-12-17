@@ -213,7 +213,7 @@ theorem xKey_noEffectLeak : Current xKey ∧ NoLeak xKey ∧ Confined xKey := by
     · intro i c m ch r a hi
       have hc := xKey_cases i _ hi
       rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-    · intro i c d h a hi
+    · intro i c d h a shp hi
       have hc := xKey_cases i _ hi
       rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · refine ⟨?_, ?_, ?_, ?_, ?_⟩
@@ -247,7 +247,7 @@ theorem xKey_noEffectLeak : Current xKey ∧ NoLeak xKey ∧ Confined xKey := by
       · intro w hw hwi
         have hc := xKey_cases i _ hi
         rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · intro i c d h a hi
+  · intro i c d h a shp hi
     have hc := xKey_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 /-- The key run keeps locks, provenance, phases, time, barriers, jumps and flows. -/

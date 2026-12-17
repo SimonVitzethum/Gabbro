@@ -164,7 +164,7 @@ theorem xAF_current : Current xAF := by
     rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
   · intro i c m ch r a hi
     rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
-  · intro i c d h a hi
+  · intro i c d h a shp hi
     rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
 
 /-- The allocation-failure run leaks nothing: it ends no context. -/
@@ -195,7 +195,7 @@ theorem xAF_noLeak : NoLeak xAF := by
 
 /-- Confinement of the allocation-failure run: it grants nothing. -/
 theorem xAF_confined : Confined xAF := by
-  intro i c d h a hi
+  intro i c d h a shp hi
   rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
 
 /-- Lock discipline of the allocation-failure run: it acquires and releases no lock. -/

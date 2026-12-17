@@ -87,7 +87,7 @@ theorem lockish_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} (h : lockishOk evs
     have := hs hi
     cases this
   · show Current (Execution.ofList evs dom)
-    refine ⟨fun i hh e a du hi => ?_, fun i c m ch r a hi => ?_, fun i c d hh a hi => ?_⟩ <;>
+    refine ⟨fun i hh e a du hi => ?_, fun i c m ch r a hi => ?_, fun i c d hh a shp hi => ?_⟩ <;>
       (have := hs hi; cases this)
   · show NoLeak (Execution.ofList evs dom)
     refine ⟨?_, ?_, ?_, ?_, ?_⟩
@@ -107,7 +107,7 @@ theorem lockish_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} (h : lockishOk evs
       have := hs hi
       cases this
   · show Confined (Execution.ofList evs dom)
-    intro i c d hh a hi
+    intro i c d hh a shp hi
     have := hs hi
     cases this
   · show LockDiscipline (Execution.ofList evs dom)
