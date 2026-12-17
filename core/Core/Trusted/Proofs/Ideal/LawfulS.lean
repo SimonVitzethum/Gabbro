@@ -239,7 +239,7 @@ theorem callState_equiv {os : Os} {hw : SHw} {a b : SState} (h : equivS a b) {k 
           · simp only [callState]; exact hflush
           · simp only [callState, hrng]; rw [hmapped]
           · simp only [callState, hoffer]
-                    · simp only [callState, hsa, hsb, hrng, hhist]
+          · simp only [callState, hsa, hsb, hrng, hhist]
           · simp only [callState, hsa, hsb, hrng, hstopping]
           · simp only [callState, hsa, hsb, hrng]; exact hd2.2
   | some ju =>
@@ -275,7 +275,7 @@ theorem callState_equiv {os : Os} {hw : SHw} {a b : SState} (h : equivS a b) {k 
           · simp only [callState]; exact hflush
           · simp only [callState, hrng]; rw [hmapped]
           · simp only [callState, hoffer]
-                    · simp only [callState, hsa, hsb, hrng, hhist]
+          · simp only [callState, hsa, hsb, hrng, hhist]
           · simp only [callState, hsa, hsb, hrng, hstopping]
           · simp only [callState, hsa, hsb, hrng]; exact hd2.2
 
