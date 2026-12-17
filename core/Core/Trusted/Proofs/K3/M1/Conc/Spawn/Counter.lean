@@ -19,7 +19,7 @@ open Gabbro.Core.Ref
 -/
 
 /-- Some hardware satisfies the rows of `p_preempt` under an elaboration pinning: the `p0`
-    witness transported along the shared rows `[7, 3]` and generic host contract. -/
+    witness transported along the shared rows `[7, 3, 18]` and generic host contract. -/
 theorem pm_rowsHold_witness {M : CodeModel} (hE : M.elaborate = elaborateText) :
     ∃ h, M.rowsHold p_preempt h ∧ h.faults = false ∧ h.cpuFaults = false := by
   obtain ⟨h, hh⟩ := p0_rowsHold_witness
@@ -30,9 +30,11 @@ theorem pm_rowsHold_witness {M : CodeModel} (hE : M.elaborate = elaborateText) :
     · intro i hi
       rw [pPreempt_rowsOf hE] at hi
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-      rcases hi with rfl | rfl
+      rcases hi with rfl | rfl | rfl
       · exact hh.1 7 (by rw [p0_rowsOf]; exact List.mem_cons_self)
       · exact hh.1 3 (by rw [p0_rowsOf]; exact List.mem_cons_of_mem _ List.mem_cons_self)
+      · exact hh.1 18 (by rw [p0_rowsOf]
+          exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))
     · rw [hh.2.2, hos, hos0]
   exact ⟨h, hrows, p0_rowsHold_faultfree hh⟩
 
