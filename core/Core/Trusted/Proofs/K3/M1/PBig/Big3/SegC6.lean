@@ -153,7 +153,12 @@ theorem act_swap33 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
     ctlLab_eq_zero_of_all_zero (fun e he => (hu.labs 0 0).2.2.2 e (atJoin_ctl_subset he))
   have hcellLabel : cellLabel u.ref ((((u.ctl 0).atJoin (elaborateText p_big))).cap 1) = 0 := by
     have hcell' : u.ref.cells (((u.ctl 0).atJoin (elaborateText p_big)).cap 1).loc = some cell := hcell
-    simp only [cellLabel, hcell']
+    have hgen : cell.gen = ((((u.ctl 0).atJoin (elaborateText p_big))).cap 1).gen := by
+      obtain ⟨-, cellu, hcellu, -, hgenu⟩ := husable
+      have hcc : cellu = cell := Option.some.inj (hcellu.symm.trans hcell)
+      rw [← hcc]
+      exact hgenu.symm
+    simp only [cellLabel, hcell', if_pos hgen]
     exact hlabel
   have hlb : (joinLabel (joinLabel (cellLabel u.ref ((((u.ctl 0).atJoin (elaborateText p_big))).cap 1))
       ((((u.ctl 0).atJoin (elaborateText p_big))).lab 3)) (joinLabel
