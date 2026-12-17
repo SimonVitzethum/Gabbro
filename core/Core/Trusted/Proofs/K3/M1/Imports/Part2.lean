@@ -236,3 +236,6 @@ public import Core.Trusted.Proofs.K3.M1.PBig.BigB.Seg2b
 public import Core.Trusted.Proofs.K3.M1.PBig.BigB.Seg3
 public import Core.Trusted.Proofs.K3.M1.PBig.BigB.Seg4
 public import Core.Trusted.Proofs.K3.M1.PBig.BigB.Seg5
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Seg6
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Seg6b
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Seg7
