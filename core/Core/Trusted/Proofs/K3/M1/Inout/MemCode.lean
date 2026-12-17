@@ -329,7 +329,7 @@ theorem memFacts_p_mem {M : CodeModel} (hE : M.elaborate = elaborateText) :
   · intro c
     show (Decl.ofText (printTextOf pMemD pMemS)).terminates c = false
     rw [decl_terminates_printTextOf pMem_declPrintable pMem_textOk pMem_ne]
-    simp only [pMemD, List.any_cons, List.any_nil]
+    simp only [pMemD, List.any_cons, List.any_nil, Bool.false_or]
   · intro c
     show (Decl.ofText (printTextOf pMemD pMemS)).expected c = none
     rw [decl_expected_printTextOf pMem_declPrintable pMem_textOk pMem_ne]
