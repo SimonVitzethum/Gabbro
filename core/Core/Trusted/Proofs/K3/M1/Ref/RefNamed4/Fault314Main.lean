@@ -394,7 +394,7 @@ theorem k3m1_nv314 {M : CodeModel} (hE : M.elaborate = elaborateText)
       fun i l hi => (no314_writeBack hi).elim, ?_, rfl⟩,
       r314mark_durable_none.symm, ?_, ?_,
       fun i l v hi => (no314_fault hi).elim,
-      fun i c b s g o l kk p du ly hi => (no314_alloc hi).elim⟩
+      fun i c b s g o l kk p du ly shp hi => (no314_alloc hi).elim⟩
     · funext c
       exact (r314mark_domains (M := M) c).symm
     · intro c

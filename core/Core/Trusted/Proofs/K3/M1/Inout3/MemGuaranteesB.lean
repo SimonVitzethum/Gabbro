@@ -215,7 +215,7 @@ theorem k3m1_memFam_bGuarantees {M : CodeModel} {txt : String} {base : Nat}
       exact (hno_free i c hh d hi).elim
     · intro i c hh hi
       exact (hno_erase i c hh hi).elim
-    · intro i c base size gen owner label kind purpose dur ly hi b2 n hdur
+    · intro i c base size gen owner label kind purpose dur ly shp hi b2 n hdur
       rw [hdurEq, hdurable] at hdur
       cases hdur
   · intro ch ts hts

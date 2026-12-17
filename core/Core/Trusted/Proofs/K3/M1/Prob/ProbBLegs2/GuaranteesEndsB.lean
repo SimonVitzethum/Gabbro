@@ -39,7 +39,7 @@ theorem k3m1_pEnds_bGuaranteesB {M : CodeModel} (hE : M.elaborate = elaborateTex
       ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> cases heq
   have hno_alloc : ∀ i c base size gen owner label kind purpose dur ly shp,
       x.event i ≠ some (.alloc c base size gen owner label kind purpose dur ly shp) := by
-    intro i c base size gen owner label kind purpose dur ly hi
+    intro i c base size gen owner label kind purpose dur ly shp hi
     rcases hform i _ hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ |
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨m, heq, -, -⟩ | heq | heq | ⟨l, v, heq⟩ |
       ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> cases heq
@@ -270,7 +270,7 @@ theorem k3m1_pEnds_bGuaranteesB {M : CodeModel} (hE : M.elaborate = elaborateTex
   · refine ⟨fun i hh e a d hi => (hno_access i hh e a d hi).elim,
       fun i c hh d hi => (hno_free i c hh d hi).elim,
       fun i c hh hi => (hno_erase i c hh hi).elim, ?_⟩
-    intro i c base size gen owner label kind purpose dur ly hi
+    intro i c base size gen owner label kind purpose dur ly shp hi
     exact (hno_alloc i c base size gen owner label kind purpose dur ly hi).elim
   · intro ch ts hts
     have hts' : (Decl.ofText p_ends).protocol ch = some ts := hts

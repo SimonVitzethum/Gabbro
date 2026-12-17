@@ -323,7 +323,7 @@ theorem k3m1_nv230_j34 {M : CodeModel} (hE : M.elaborate = elaborateText)
       (fun i c c' hs hi => evsSw31_no_preempt hi)
       (fun i c m hi => (evsSw31_no_recv hi).elim)
       (fun i hh e a d hi _ => (evsSw31_no_access hi).elim)
-      (fun i c base size gen owner label kind purpose du ly hi _ =>
+      (fun i c base size gen owner label kind purpose du ly shp hi _ =>
         (evsSw31_no_alloc hi).elim)
   refine ⟨r31, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
     r31_wellFormed, hrowsH, xSw31, hexecs, ?_⟩

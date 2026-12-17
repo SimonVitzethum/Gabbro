@@ -300,7 +300,7 @@ theorem k3m1_nv230_j6 {M : CodeModel} (hE : M.elaborate = elaborateText)
       (fun i c c' hs hi => hnoPreempt hi)
       (fun i c m hi => (hnoRecv hi).elim)
       (fun i hh e a d hi _ => (hnoAccess hi).elim)
-      (fun i c base size gen owner label kind purpose du ly hi hout =>
+      (fun i c base size gen owner label kind purpose du ly shp hi hout =>
         absurd hout (by
           have houtall : (M.decl r2).outside c = false := by
             show (Decl.ofText (printTextOf [] r2S)).outside c = false

@@ -263,7 +263,7 @@ theorem execsB_ask8 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
     rfl, fun i c m hi => (evsAsk8_no_recv hi).elim,
     fun i hh e a d hi => (evsAsk8_no_access hi).elim,
     fun i l v hi => (evsAsk8_no_fault hi).elim,
-    fun i c base size gen owner label kind purpose du ly hi =>
+    fun i c base size gen owner label kind purpose du ly shp hi =>
       (evsAsk8_no_alloc hi).elim⟩
   · funext c
     show (0 : Nat) = domainsOfText r8 c
@@ -326,7 +326,7 @@ theorem execsB_spawn6 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : H
     rfl, fun i c m hi => (evsSpawn6_no_recv hi).elim,
     fun i hh e a d hi => (evsSpawn6_no_access hi).elim,
     fun i l v hi => (evsSpawn6_no_fault hi).elim,
-    fun i c base size gen owner label kind purpose du ly hi =>
+    fun i c base size gen owner label kind purpose du ly shp hi =>
       (evsSpawn6_no_alloc hi).elim⟩
   · funext c
     show (0 : Nat) = domainsOfText r6 c

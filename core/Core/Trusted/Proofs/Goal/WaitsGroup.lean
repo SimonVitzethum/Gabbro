@@ -285,7 +285,7 @@ theorem waitsGroupWitnessB_erfuellbar : ∃ M : CodeModel, M.WaitsGroupWitnessB 
     refine ⟨?_, rfl, fun i c m hi => (ofList_nil_event_false hi).elim,
       fun i hh e a d hi => (ofList_nil_event_false hi).elim,
       fun i l v hi => (ofList_nil_event_false hi).elim,
-      fun i c base size gen owner label kind purpose dur ly hi =>
+      fun i c base size gen owner label kind purpose dur ly shp hi =>
         (ofList_nil_event_false hi).elim⟩
     exact AB.readX_executionOf (dR := durableOfText ([waitTextA, waitTextB].getD k ""))
       (dom := waitModel.initDom ([waitTextA, waitTextB].getD k ""))

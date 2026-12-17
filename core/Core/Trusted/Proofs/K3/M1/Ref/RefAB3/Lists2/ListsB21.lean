@@ -397,7 +397,7 @@ theorem k3m1_nv230_j31 {M : CodeModel} (hE : M.elaborate = elaborateText)
       (fun i c c' hs hi => hnoPreempt hi)
       (fun i c m hi => (hnoRecv hi).elim)
       (fun i hh e a d hi _ => (hnoAccess hi).elim)
-      (fun i c base size gen owner label kind purpose du ly hi _ =>
+      (fun i c base size gen owner label kind purpose du ly shp hi _ =>
         (hnoAlloc hi).elim)
   refine ⟨rB9, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
     rB9_wellFormed, hrowsH, xLockB9, hexecs, ?_⟩

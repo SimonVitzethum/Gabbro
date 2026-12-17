@@ -444,7 +444,7 @@ theorem k3m1_nv230_j33 {M : CodeModel} (hE : M.elaborate = elaborateText)
     · intro i c m hi; exact (crashB11_no_recv hi).elim
     · intro i hh e a d hi _; exact (crashB11_no_access hi).elim
     · intro i l v hi; exact (crashB11_no_fault hi).elim
-    · intro i c base size gen owner label kind purpose du ly hi hout
+    · intro i c base size gen owner label kind purpose du ly shp hi hout
       have hc0 : c = 0 := by
         have hc := evsCrashB11_cases hi
         rcases hc with ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
