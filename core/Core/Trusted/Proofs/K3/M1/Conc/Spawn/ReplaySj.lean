@@ -40,9 +40,9 @@ theorem replay_sj {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
       obtain ⟨d, cell, w, he, hpc⟩ := h1
       subst he
       rcases hpc with hpc1 | hpc1
-      · have hpcval : (v0.ctl 0).pc = 2 := sj_act_const_pc hf hc hu hstep hpc1
+      · have hpcval : (v0.ctl 0).pc = 5 := sj_act_const_pc hf hc hu hstep hpc1
         have hendedv : v0.ref.ended 1 = s0.ref.ended 1 := sj_act_none_ended hstep
-        have hpc'0 : (u'.ctl 0).pc = 1 := by rw [← hpcEq]; exact hpc1
+        have hpc'0 : (u'.ctl 0).pc = 4 := by rw [← hpcEq]; exact hpc1
         obtain ⟨d', cell', w', v1', hstep1', hinv1', hpc1', hended1'⟩ :=
           const_step_sj hf' hc' hu' hpc'0
         obtain ⟨es'', v', hr', hinv', hpcEq', hstartedEq', hendedEq', hcorr⟩ :=
@@ -63,9 +63,9 @@ theorem replay_sj {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
           (SjCorrSteps.keep (Or.inr (Or.inr ⟨0, cell, w, cell', w', rfl, rfl⟩))
             SjCorrSteps.nil)
       · rcases hpc1 with hpc1 | hpc1
-        · have hpcval : (v0.ctl 0).pc = 9 := sj_act_jump_pc hf hc hu hstep (Or.inl hpc1)
+        · have hpcval : (v0.ctl 0).pc = 12 := sj_act_jump_pc hf hc hu hstep (Or.inl hpc1)
           have hendedv : v0.ref.ended 1 = s0.ref.ended 1 := sj_act_none_ended hstep
-          have hpc'0 : (u'.ctl 0).pc = 7 ∨ (u'.ctl 0).pc = 10 := by
+          have hpc'0 : (u'.ctl 0).pc = 13 ∨ (u'.ctl 0).pc = 13 := by
             rw [← hpcEq]; exact Or.inl hpc1
           obtain ⟨d', cell', w', v1', hstep1', hinv1', hpc1'⟩ :=
             jump_step_sj hf' hc' hu' hpc'0
@@ -87,8 +87,8 @@ theorem replay_sj {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
           exact SjCorrSteps.keep (Or.inr (Or.inl ⟨0, d, d', false, rfl, rfl⟩))
             (SjCorrSteps.keep (Or.inr (Or.inr ⟨0, cell, w, cell', w', rfl, rfl⟩))
               SjCorrSteps.nil)
-        · have hpcval : (v0.ctl 0).pc = 9 := sj_act_jump_pc hf hc hu hstep (Or.inr hpc1)
-          have hpc'0 : (u'.ctl 0).pc = 7 ∨ (u'.ctl 0).pc = 10 := by
+        · have hpcval : (v0.ctl 0).pc = 12 := sj_act_jump_pc hf hc hu hstep (Or.inr hpc1)
+          have hpc'0 : (u'.ctl 0).pc = 13 ∨ (u'.ctl 0).pc = 13 := by
             rw [← hpcEq]; exact Or.inr hpc1
           obtain ⟨d', cell', w', v1', hstep1', hinv1', hpc1'⟩ :=
             jump_step_sj hf' hc' hu' hpc'0
@@ -115,8 +115,8 @@ theorem replay_sj {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
         obtain ⟨d, cell, w, he, hpc⟩ := h2
         subst he
         obtain ⟨hpcval, hendedv⟩ := sj_act_send_pc_ended hu hstep
-        have hpc'0 : (u'.ctl 0).pc = 2 ∨ (u'.ctl 0).pc = 4 ∨ (u'.ctl 0).pc = 6 ∨
-            (u'.ctl 0).pc = 9 := by
+        have hpc'0 : (u'.ctl 0).pc = 8 ∨ (u'.ctl 0).pc = 10 ∨ (u'.ctl 0).pc = 12 ∨
+            (u'.ctl 0).pc = 12 := by
           rw [← hpcEq]; exact hpc
         obtain ⟨d', cell', w', v1', hstep1', hinv1', hpc1', hended1'⟩ :=
           send_step_sj hf' hc' hu' hpc'0
@@ -144,7 +144,7 @@ theorem replay_sj {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
           obtain ⟨d, cell, w, he, hpc3, -⟩ := h3
           subst he
           obtain ⟨hpcval, hendedv⟩ := sj_act_spawn_pc_ended hu hstep
-          have hpc'0 : (u'.ctl 0).pc = 3 := by rw [← hpcEq]; exact hpc3
+          have hpc'0 : (u'.ctl 0).pc = 6 := by rw [← hpcEq]; exact hpc3
           obtain ⟨d', cell', w', v1', hstep1', hinv1', hpc1', -, hended1'⟩ :=
             spawn_step_sj hf' hc' hu' hpc'0
           obtain ⟨es'', v', hr', hinv', hpcEq', hstartedEq', hendedEq', hcorr⟩ :=
@@ -169,8 +169,8 @@ theorem replay_sj {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
           · -- join of context 0
             obtain ⟨d, cell, w, he, hpc5, hended1⟩ := h4
             subst he
-            have hpcval : (v0.ctl 0).pc = 6 := sj_act_join_pc hf hc hu hstep
-            have hpc'0 : (u'.ctl 0).pc = 5 := by rw [← hpcEq]; exact hpc5
+            have hpcval : (v0.ctl 0).pc = 9 := sj_act_join_pc hf hc hu hstep
+            have hpc'0 : (u'.ctl 0).pc = 8 := by rw [← hpcEq]; exact hpc5
             have hended1' : u'.ref.ended 1 = true := by rw [← hendedEq]; exact hended1
             obtain ⟨d', cell', w', v1', hstep1', hinv1', hpc1'⟩ :=
               join_step_sj hf' hc' hu' hpc'0 hended1'
@@ -282,12 +282,12 @@ theorem replay_sj {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
                       (Decl.ofText p_spawnjoin) h' u' (some (.env .crash)) v' :=
                     ⟨_, CStep.env (Or.inr (Or.inl rfl)) hout'⟩
                   have hinv1' : SjInv v1' := (cstep_sj_class hf' hc' hu' hstep1').1
-                  have hpcv : (v0.ctl 0).pc = 1 := by
+                  have hpcv : (v0.ctl 0).pc = 4 := by
                     cases hstep with
                     | env _ _ =>
                       simp only [afterOutside, Ctl.init, pSpawnJoin_entry_all,
                         show ¬ ((0 : Nat) = 1) by omega, ↓reduceIte]
-                  have hpcv' : (v1'.ctl 0).pc = 1 := by
+                  have hpcv' : (v1'.ctl 0).pc = 4 := by
                     cases hstep1' with
                     | env _ _ =>
                       simp only [afterOutside, Ctl.init, pSpawnJoin_entry_all,

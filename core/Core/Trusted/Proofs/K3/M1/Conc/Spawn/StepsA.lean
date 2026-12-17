@@ -41,10 +41,10 @@ theorem sj_instr_send_at {n : Nat} (hn : n = 2 ∨ n = 4 ∨ n = 6 ∨ n = 9) :
 
 /-- The `const` step of context `0` from an invariant state at address `1`. -/
 theorem const_step_sj {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
-    {u : CSys} (hu : SjInv u) (hpc : (u.ctl 0).pc = 1) :
+    {u : CSys} (hu : SjInv u) (hpc : (u.ctl 0).pc = 4) :
     ∃ d cell w v, CStep (elaborateText p_spawnjoin) (Decl.ofText p_spawnjoin) h u
         (some (.act 0 none false d cell w false)) v ∧
-      SjInv v ∧ (v.ctl 0).pc = 2 ∧ v.ref.ended 1 = u.ref.ended 1 := by
+      SjInv v ∧ (v.ctl 0).pc = 8 ∧ v.ref.ended 1 = u.ref.ended 1 := by
   obtain ⟨href, hpcDisj, hcorr1, hcorr2, hcorr3, hpc1, hpcOther, hctlInv⟩ := hu
   have haj := ctl_atJoin_fields (hctlInv 0 0).2.2.2.2.2.2.2.2 (elaborateText p_spawnjoin)
   have hinstr : (elaborateText p_spawnjoin).instr (u.ctl 0).pc = some (.const 0 1) := by
@@ -66,7 +66,7 @@ theorem const_step_sj {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false
   refine ⟨_, _, _, _, hstep0,
     (cstep_sj_class hf hc ⟨href, hpcDisj, hcorr1, hcorr2, hcorr3, hpc1, hpcOther, hctlInv⟩ hstep0).1, ?_, ?_⟩
   · simp only [upd, ↓reduceIte]
-    show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).pc + 1 = 2
+    show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).pc + 1 = 5
     rw [haj.1, hpc]
   · rfl
 
@@ -75,7 +75,7 @@ theorem const_step_sj {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false
     without authority. -/
 theorem send_step_sj {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     {u : CSys} (hu : SjInv u)
-    (hpcmem : (u.ctl 0).pc = 2 ∨ (u.ctl 0).pc = 4 ∨ (u.ctl 0).pc = 6 ∨ (u.ctl 0).pc = 9) :
+    (hpcmem : (u.ctl 0).pc = 8 ∨ (u.ctl 0).pc = 10 ∨ (u.ctl 0).pc = 12 ∨ (u.ctl 0).pc = 12) :
     ∃ d cell w v, CStep (elaborateText p_spawnjoin) (Decl.ofText p_spawnjoin) h u
         (some (.act 0 (some (.send 0 ⟨1, 0, 1⟩ 0 false none)) true d cell w false)) v ∧
       SjInv v ∧ (v.ctl 0).pc = (u.ctl 0).pc + 1 ∧ v.ref.ended 1 = u.ref.ended 1 := by
@@ -144,10 +144,10 @@ theorem send_step_sj {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
 
 /-- The spawn step of context `0` at address `3`: it spawns context `1` in domain `0`. -/
 theorem spawn_step_sj {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
-    {u : CSys} (hu : SjInv u) (hpc : (u.ctl 0).pc = 3) :
+    {u : CSys} (hu : SjInv u) (hpc : (u.ctl 0).pc = 6) :
     ∃ d cell w v, CStep (elaborateText p_spawnjoin) (Decl.ofText p_spawnjoin) h u
         (some (.act 0 (some (.spawn 0 1 0)) true d cell w false)) v ∧
-      SjInv v ∧ (v.ctl 0).pc = 4 ∧ v.ref.started 1 = true ∧
+      SjInv v ∧ (v.ctl 0).pc = 10 ∧ v.ref.started 1 = true ∧
         v.ref.ended 1 = u.ref.ended 1 := by
   obtain ⟨href, hpcDisj, hcorr1, hcorr2, hcorr3, hpc1, hpcOther, hctlInv⟩ := hu
   have haj := ctl_atJoin_fields (hctlInv 0 0).2.2.2.2.2.2.2.2 (elaborateText p_spawnjoin)
@@ -180,17 +180,17 @@ theorem spawn_step_sj {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false
   refine ⟨_, _, _, _, hstep0,
     (cstep_sj_class hf hc ⟨href, hpcDisj, hcorr1, hcorr2, hcorr3, hpc1, hpcOther, hctlInv⟩ hstep0).1, ?_, ?_, ?_⟩
   · simp only [upd, ↓reduceIte]
-    show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).pc + 1 = 4
+    show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).pc + 1 = 7
     rw [haj.1, hpc]
   · rfl
   · rfl
 
 /-- The join step of context `0` at address `5`, when context `1` has ended. -/
 theorem join_step_sj {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
-    {u : CSys} (hu : SjInv u) (hpc : (u.ctl 0).pc = 5) (hended1 : u.ref.ended 1 = true) :
+    {u : CSys} (hu : SjInv u) (hpc : (u.ctl 0).pc = 8) (hended1 : u.ref.ended 1 = true) :
     ∃ d cell w v, CStep (elaborateText p_spawnjoin) (Decl.ofText p_spawnjoin) h u
         (some (.act 0 (some (.join 0 1)) true d cell w false)) v ∧
-      SjInv v ∧ (v.ctl 0).pc = 6 := by
+      SjInv v ∧ (v.ctl 0).pc = 9 := by
   obtain ⟨href, hpcDisj, hcorr1, hcorr2, hcorr3, hpc1, hpcOther, hctlInv⟩ := hu
   have haj := ctl_atJoin_fields (hctlInv 0 0).2.2.2.2.2.2.2.2 (elaborateText p_spawnjoin)
   have hpcne : (u.ctl 0).pc ≠ 1 := by rw [hpc]; omega
@@ -223,7 +223,7 @@ theorem join_step_sj {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
   refine ⟨_, _, _, _, hstep0,
     (cstep_sj_class hf hc ⟨href, hpcDisj, hcorr1, hcorr2, hcorr3, hpc1, hpcOther, hctlInv⟩ hstep0).1, ?_⟩
   simp only [upd, ↓reduceIte]
-  show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).pc + 1 = 6
+  show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).pc + 1 = 9
   rw [haj.1, hpc]
 
 /-- The stop step of context `1` from an invariant state where it has started and not ended. -/
@@ -231,7 +231,7 @@ theorem stop_step_sj {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     {u : CSys} (hu : SjInv u) (hst1 : u.ref.started 1 = true) (hend1 : u.ref.ended 1 = false) :
     ∃ d cell w v, CStep (elaborateText p_spawnjoin) (Decl.ofText p_spawnjoin) h u
         (some (.act 1 (some (.endCtx 1)) true d cell w false)) v ∧
-      SjInv v ∧ (v.ctl 1).pc = 8 ∧ v.ref.ended 1 = true ∧ (v.ctl 0) = (u.ctl 0) := by
+      SjInv v ∧ (v.ctl 1).pc = 14 ∧ v.ref.ended 1 = true ∧ (v.ctl 0) = (u.ctl 0) := by
   obtain ⟨href, hpcDisj, hcorr1, hcorr2, hcorr3, hpc1, hpcOther, hctlInv⟩ := hu
   have hinstr : (elaborateText p_spawnjoin).instr (u.ctl 1).pc = some .stop := by
     rw [hpc1, pSpawnJoin_instr]
@@ -256,12 +256,12 @@ theorem stop_step_sj {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
 
 /-- The jump step of context `0` from an invariant state at address `7` or `10` to the tail. -/
 theorem jump_step_sj {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
-    {u : CSys} (hu : SjInv u) (hpc : (u.ctl 0).pc = 7 ∨ (u.ctl 0).pc = 10) :
+    {u : CSys} (hu : SjInv u) (hpc : (u.ctl 0).pc = 13 ∨ (u.ctl 0).pc = 13) :
     ∃ d cell w v, CStep (elaborateText p_spawnjoin) (Decl.ofText p_spawnjoin) h u
         (some (.act 0 none false d cell w false)) v ∧
-      SjInv v ∧ (v.ctl 0).pc = 9 := by
+      SjInv v ∧ (v.ctl 0).pc = 12 := by
   obtain ⟨href, hpcDisj, hcorr1, hcorr2, hcorr3, hpc1, hpcOther, hctlInv⟩ := hu
-  have hinstr : (elaborateText p_spawnjoin).instr (u.ctl 0).pc = some (.jump 9) := by
+  have hinstr : (elaborateText p_spawnjoin).instr (u.ctl 0).pc = some (.jump 12) := by
     rw [pSpawnJoin_instr]
     rcases hpc with h1 | h1 <;> rw [h1] <;>
       simp only [show ¬ ((7 : Nat) = 1) by omega, show ¬ ((7 : Nat) = 2) by omega,
@@ -274,10 +274,10 @@ theorem jump_step_sj {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
         show ¬ ((10 : Nat) = 6) by omega, show ¬ ((10 : Nat) = 7) by omega,
         show ¬ ((10 : Nat) = 8) by omega, show ¬ ((10 : Nat) = 9) by omega, ↓reduceIte]
   have hexec : Exec h u.ref 0 ((u.ctl 0).atJoin (elaborateText p_spawnjoin))
-      (h.dur (.jump 9) (u.uarch (h.timingCell (u.ref.dom 0)))
-        (ctlView (u.ctl 0) (.jump 9))) u.wallTimeline
-      (.jump 9) none { ((u.ctl 0).atJoin (elaborateText p_spawnjoin)) with pc := 9 } :=
-    Exec.jump 9
+      (h.dur (.jump 12) (u.uarch (h.timingCell (u.ref.dom 0)))
+        (ctlView (u.ctl 0) (.jump 12))) u.wallTimeline
+      (.jump 12) none { ((u.ctl 0).atJoin (elaborateText p_spawnjoin)) with pc := 12 } :=
+    Exec.jump 12
   have hstep0 := CStep.act (sj_not_codeFinal ⟨href, hpcDisj, hcorr1, hcorr2, hcorr3, hpc1, hpcOther,
       hctlInv⟩) (sj_not_outside 0)
     (sj_started_zero ⟨href, hpcDisj, hcorr1, hcorr2, hcorr3, hpc1, hpcOther, hctlInv⟩)

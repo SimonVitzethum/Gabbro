@@ -46,8 +46,8 @@ theorem k3m1_nv485_spawnjoin_spawn {M : CodeModel} (hE : M.elaborate = elaborate
   refine ⟨h, hrows, ?_⟩
   rw [sj_init_of hE, sj_step_of hE]
   have hpc0 : ((codeInit (elaborateText p_spawnjoin) (domainsOfText p_spawnjoin)
-      none).ctl 0).pc = 1 := by
-    show (Ctl.init (elaborateText p_spawnjoin) 0).pc = 1
+      none).ctl 0).pc = 4 := by
+    show (Ctl.init (elaborateText p_spawnjoin) 0).pc = 4
     simp only [Ctl.init, pSpawnJoin_entry_all, show ¬ ((0 : Nat) = 1) by omega, ↓reduceIte]
   obtain ⟨d1, c1, w1, v1, hs1, hinv1, hpc1, he1⟩ :=
     const_step_sj hf hc sjInv_init hpc0
@@ -66,8 +66,8 @@ theorem k3m1_nv485_spawnjoin_endctx {M : CodeModel} (hE : M.elaborate = elaborat
   refine ⟨h, hrows, ?_⟩
   rw [sj_init_of hE, sj_step_of hE]
   have hpc0 : ((codeInit (elaborateText p_spawnjoin) (domainsOfText p_spawnjoin)
-      none).ctl 0).pc = 1 := by
-    show (Ctl.init (elaborateText p_spawnjoin) 0).pc = 1
+      none).ctl 0).pc = 4 := by
+    show (Ctl.init (elaborateText p_spawnjoin) 0).pc = 4
     simp only [Ctl.init, pSpawnJoin_entry_all, show ¬ ((0 : Nat) = 1) by omega, ↓reduceIte]
   obtain ⟨d1, c1, w1, v1, hs1, hinv1, hpc1, he1⟩ :=
     const_step_sj hf hc sjInv_init hpc0
@@ -93,8 +93,8 @@ theorem k3m1_nv485_spawnjoin_join {M : CodeModel} (hE : M.elaborate = elaborateT
   refine ⟨h, hrows, ?_⟩
   rw [sj_init_of hE, sj_step_of hE]
   have hpc0 : ((codeInit (elaborateText p_spawnjoin) (domainsOfText p_spawnjoin)
-      none).ctl 0).pc = 1 := by
-    show (Ctl.init (elaborateText p_spawnjoin) 0).pc = 1
+      none).ctl 0).pc = 4 := by
+    show (Ctl.init (elaborateText p_spawnjoin) 0).pc = 4
     simp only [Ctl.init, pSpawnJoin_entry_all, show ¬ ((0 : Nat) = 1) by omega, ↓reduceIte]
   obtain ⟨d1, c1, w1, v1, hs1, hinv1, hpc1, he1⟩ :=
     const_step_sj hf hc sjInv_init hpc0
@@ -111,7 +111,7 @@ theorem k3m1_nv485_spawnjoin_join {M : CodeModel} (hE : M.elaborate = elaborateT
     send_step_sj hf hc hinv4 (Or.inr (Or.inl (by rw [hctl4]; exact hpc3)))
   obtain ⟨d6, c6, w6, v6, hs6, -, -⟩ :=
     join_step_sj hf hc hinv5
-      (by rw [hpc5, show (v4.ctl 0).pc = 4 from by rw [hctl4]; exact hpc3])
+      (by rw [hpc5, show (v4.ctl 0).pc = 7 from by rw [hctl4]; exact hpc3])
       (by rw [he5]; exact hend4)
   exact ⟨v5, v6, d6, c6, w6,
     Reaches.cons _ hs1 (Reaches.cons _ hs2 (Reaches.cons _ hs3

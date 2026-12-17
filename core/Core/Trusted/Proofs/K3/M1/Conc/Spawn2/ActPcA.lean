@@ -18,7 +18,7 @@ open Gabbro.Core.Axiomatic
 
 /-- The send step emitted at context `0` at address `2` of `p_preempt` in the form the
     execution rule produces. -/
-theorem pm_send2_step_eq {u : CSys} (hu : PmInv u) (hpc : (u.ctl 0).pc = 2) :
+theorem pm_send2_step_eq {u : CSys} (hu : PmInv u) (hpc : (u.ctl 0).pc = 5) :
     (some (.send 0 ⟨2, 0, 2⟩ 0 false none) : Option Step) =
       some (.send 0 ⟨((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0,
         joinLabel (joinLabel (joinLabel 0
@@ -32,7 +32,7 @@ theorem pm_send2_step_eq {u : CSys} (hu : PmInv u) (hpc : (u.ctl 0).pc = 2) :
   have hctlInv := hu.2.2.2.2.2.2.2.2.2.1
   have haj := ctl_atJoin_fields (hctlInv 0 0).2.2.2.2.2.2.2.2 (elaborateText p_preempt)
   have hlabA0 : ((u.ctl 0).atJoin (elaborateText p_preempt)).lab 0 = 0 := by
-    rw [haj.2.2.1 0, pm_lab_zero hu, if_neg (by omega : ¬ (u.ctl 0).pc = 5)]
+    rw [haj.2.2.1 0, pm_lab_zero hu, if_neg (by omega : ¬ (u.ctl 0).pc = 8)]
   have hrelA : ((u.ctl 0).atJoin (elaborateText p_preempt)).rel 0 = false :=
     (haj.2.2.2.1 0).trans (hctlInv 0 0).2.2.1
   have hctlLabA0 : ((u.ctl 0).atJoin (elaborateText p_preempt)).ctlLab = 0 := by
@@ -44,7 +44,7 @@ theorem pm_send2_step_eq {u : CSys} (hu : PmInv u) (hpc : (u.ctl 0).pc = 2) :
 
 /-- The send step emitted at context `0` at address `6` of `p_preempt` in the form the
     execution rule produces. -/
-theorem pm_send6_step_eq {u : CSys} (hu : PmInv u) (hpc : (u.ctl 0).pc = 6) :
+theorem pm_send6_step_eq {u : CSys} (hu : PmInv u) (hpc : (u.ctl 0).pc = 9) :
     (some (.send 0 ⟨0, 0, 0⟩ 0 false none) : Option Step) =
       some (.send 0 ⟨((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0,
         joinLabel (joinLabel (joinLabel 0
@@ -58,7 +58,7 @@ theorem pm_send6_step_eq {u : CSys} (hu : PmInv u) (hpc : (u.ctl 0).pc = 6) :
   have hctlInv := hu.2.2.2.2.2.2.2.2.2.1
   have haj := ctl_atJoin_fields (hctlInv 0 0).2.2.2.2.2.2.2.2 (elaborateText p_preempt)
   have hlabA0 : ((u.ctl 0).atJoin (elaborateText p_preempt)).lab 0 = 0 := by
-    rw [haj.2.2.1 0, pm_lab_zero hu, if_neg (by omega : ¬ (u.ctl 0).pc = 5)]
+    rw [haj.2.2.1 0, pm_lab_zero hu, if_neg (by omega : ¬ (u.ctl 0).pc = 8)]
   have hrelA : ((u.ctl 0).atJoin (elaborateText p_preempt)).rel 0 = false :=
     (haj.2.2.2.1 0).trans (hctlInv 0 0).2.2.1
   have hctlLabA0 : ((u.ctl 0).atJoin (elaborateText p_preempt)).ctlLab = 0 := by
@@ -104,7 +104,7 @@ theorem pm_act_send2_pc {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
     (hu : PmInv u)
     (hs : CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h u
       (some (.act 0 (some (.send 0 ⟨2, 0, 2⟩ 0 false none)) true d cell w rd)) v) :
-    (v.ctl 0).pc = 3 ∧ (v.ctl 2).pc = (u.ctl 2).pc ∧ v.ref.spawner 2 = u.ref.spawner 2 ∧
+    (v.ctl 0).pc = 9 ∧ (v.ctl 2).pc = (u.ctl 2).pc ∧ v.ref.spawner 2 = u.ref.spawner 2 ∧
       v.ref.ended 0 = u.ref.ended 0 := by
   cases hs with
   | act hfin hout hstarted hended hinstr hexec =>
@@ -152,7 +152,7 @@ theorem pm_act_send2_pc {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
       cases hexec
       refine ⟨?_, rfl, rfl, rfl⟩
       simp only [upd, ↓reduceIte]
-      show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = 3
+      show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = 6
       rw [haj.1, hpc']
     · cases hexec
     · exfalso

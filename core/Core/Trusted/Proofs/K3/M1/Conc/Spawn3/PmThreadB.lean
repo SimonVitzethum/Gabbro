@@ -25,24 +25,24 @@ open Gabbro.Core.Axiomatic
 /-- The control invariant of a context-`0`-shaped thread of `p_preempt`. -/
 def PmBInv0 (t : TCtl) : Prop :=
   (∀ r, r ≠ 0 → t.reg r = 0) ∧
-  (∀ r, t.lab r = if r = 0 ∧ t.pc = 5 then 1 <<< 64 else 0) ∧
+  (∀ r, t.lab r = if r = 0 ∧ t.pc = 8 then 1 <<< 64 else 0) ∧
   (∀ r, t.rel r = false) ∧
   (∀ r, t.cap r = noHandle) ∧ (∀ r, t.capLab r = 0) ∧
   (∀ r, t.msg r = none) ∧ (∀ r, t.msgLab r = 0) ∧ t.ctl = [] ∧
-  ((t.pc = 2 ∨ t.pc = 3 ∨ t.pc = 4) → t.reg 0 = 2) ∧
+  ((t.pc = 8 ∨ t.pc = 9 ∨ t.pc = 7) → t.reg 0 = 2) ∧
   ((t.pc ≠ 2 ∧ t.pc ≠ 3 ∧ t.pc ≠ 4 ∧ t.pc ≠ 5) → t.reg 0 = 0) ∧
-  ((t.owed = none ∧ (t.pc = 1 ∨ t.pc = 2 ∨ t.pc = 3 ∨ t.pc = 4 ∨ t.pc = 5 ∨ t.pc = 6 ∨
-      t.pc = 7)) ∨
+  ((t.owed = none ∧ (t.pc = 7 ∨ t.pc = 8 ∨ t.pc = 9 ∨ t.pc = 10 ∨ t.pc = 11 ∨ t.pc = 12 ∨
+      t.pc = 10)) ∨
    (∃ p, t.owed = some p ∧ p.ticked = false ∧
-     ((p.ins = .const 0 2 ∧ t.pc = 2) ∨
-      (p.ins = .send 0 0 0 0 false none ∧ (t.pc = 3 ∨ t.pc = 7)) ∨
-      (p.ins = .spawn 0 0 ∧ t.pc = 4) ∨ (p.ins = .preempt 0 ∧ t.pc = 5) ∨
-      (p.ins = .const 0 0 ∧ t.pc = 6))) ∨
+     ((p.ins = .const 0 2 ∧ t.pc = 5) ∨
+      (p.ins = .send 0 0 0 0 false none ∧ (t.pc = 9 ∨ t.pc = 10)) ∨
+      (p.ins = .spawn 0 0 ∧ t.pc = 7) ∨ (p.ins = .preempt 0 ∧ t.pc = 8) ∨
+      (p.ins = .const 0 0 ∧ t.pc = 9))) ∨
    (∃ p, t.owed = some p ∧ p.ticked = true ∧
-     ((p.ins = .const 0 2 ∧ t.pc = 2) ∨
-      (p.ins = .send 0 0 0 0 false none ∧ (t.pc = 3 ∨ t.pc = 7)) ∨
-      (p.ins = .spawn 0 0 ∧ t.pc = 4) ∨ (p.ins = .preempt 0 ∧ t.pc = 5) ∨
-      (p.ins = .const 0 0 ∧ t.pc = 6))))
+     ((p.ins = .const 0 2 ∧ t.pc = 5) ∨
+      (p.ins = .send 0 0 0 0 false none ∧ (t.pc = 9 ∨ t.pc = 10)) ∨
+      (p.ins = .spawn 0 0 ∧ t.pc = 7) ∨ (p.ins = .preempt 0 ∧ t.pc = 8) ∨
+      (p.ins = .const 0 0 ∧ t.pc = 9))))
 
 /-- An event of a context-`0`-shaped thread of `p_preempt`. -/
 def PmAllowedB0Ev (c : Ctx) (e : Ev) : Prop :=
@@ -53,16 +53,16 @@ def PmAllowedB0Ev (c : Ctx) (e : Ev) : Prop :=
   (∃ m, e = .recv c m) ∨
   e = .crash ∨
   ∃ pc n cell w sc ds, e = .spec c pc n cell w sc ds ∧
-    (pc = 1 ∨ pc = 2 ∨ pc = 3 ∨ pc = 4 ∨ pc = 5 ∨ pc = 6 ∨ pc = 7)
+    (pc = 4 ∨ pc = 5 ∨ pc = 6 ∨ pc = 7 ∨ pc = 8 ∨ pc = 9 ∨ pc = 7)
 
 /-- The starting control of a context entering at `1` keeps `PmBInv0`. -/
 theorem pmBInv0_init_gen {C : Code} {c : Ctx} (hentry : C.entry c = 1) :
     PmBInv0 (TCtl.init C c) := by
-  have hpcinit : (TCtl.init C c).pc = 1 := hentry
+  have hpcinit : (TCtl.init C c).pc = 4 := hentry
   refine ⟨fun _ _ => rfl, ?_, fun _ => rfl, fun _ => rfl, fun _ => rfl, fun _ => rfl,
     fun _ => rfl, rfl, ?_, fun _ => rfl, Or.inl ⟨rfl, Or.inl hpcinit⟩⟩
   · intro r'
-    show (0 : Nat) = if r' = 0 ∧ (TCtl.init C c).pc = 5 then 1 <<< 64 else 0
+    show (0 : Nat) = if r' = 0 ∧ (TCtl.init C c).pc = 8 then 1 <<< 64 else 0
     rw [if_neg (by intro hh; rw [hpcinit] at hh; cases hh.2)]
   · intro hh
     rw [hpcinit] at hh
@@ -83,7 +83,7 @@ theorem pmBInv0_atJoin_ctlLab {C : Code} {t : TCtl} (ht : PmBInv0 t) :
 /-- Register `0` of a `PmBInv0` control at the send, spawn and preempt addresses
     holds `2`. -/
 theorem pmBInv0_reg_two {t : TCtl} (ht : PmBInv0 t)
-    (hpc : t.pc = 2 ∨ t.pc = 3 ∨ t.pc = 4) : t.reg 0 = 2 ∧ t.lab 0 = 0 := by
+    (hpc : t.pc = 8 ∨ t.pc = 9 ∨ t.pc = 7) : t.reg 0 = 2 ∧ t.lab 0 = 0 := by
   obtain ⟨-, hlab, -, -, -, -, -, -, hreg2, -, -⟩ := ht
   refine ⟨hreg2 hpc, ?_⟩
   rw [hlab 0]
@@ -120,8 +120,8 @@ theorem pm_thread0_class {C : Code} (hInstr : PmInstrTable C)
       · rw [rins] at hs
         cases hs with
         | const r v =>
-          have hpc' : ((t.atJoin C.joinAt).put 0 2 (t.atJoin C.joinAt).ctlLab).next.pc = 2 := by
-            show t.pc + 1 = 2
+          have hpc' : ((t.atJoin C.joinAt).put 0 2 (t.atJoin C.joinAt).ctlLab).next.pc = 5 := by
+            show t.pc + 1 = 5
             rw [hpc]
           refine ih ⟨?_, ?_, ?_, hcap, hcapLab, hmsg, hmsgLab, pmBInv0_atJoin_ctl htInv, ?_, ?_,
             Or.inr (Or.inl ⟨_, rfl, rfl, Or.inl ⟨rins, hpc'⟩⟩)⟩ q hq
@@ -131,7 +131,7 @@ theorem pm_thread0_class {C : Code} (hInstr : PmInstrTable C)
             exact hregne r' hr'
           · intro r'
             show (if r' = 0 then (t.atJoin C.joinAt).ctlLab else t.lab r') =
-              if r' = 0 ∧ ((t.atJoin C.joinAt).put 0 2 (t.atJoin C.joinAt).ctlLab).next.pc = 5
+              if r' = 0 ∧ ((t.atJoin C.joinAt).put 0 2 (t.atJoin C.joinAt).ctlLab).next.pc = 8
                 then 1 <<< 64 else 0
             by_cases hr' : r' = 0
             · subst hr'
@@ -159,8 +159,8 @@ theorem pm_thread0_class {C : Code} (hInstr : PmInstrTable C)
       · rw [rins] at hs
         cases hs with
         | const r v =>
-          have hpc' : ((t.atJoin C.joinAt).put 0 0 (t.atJoin C.joinAt).ctlLab).next.pc = 6 := by
-            show t.pc + 1 = 6
+          have hpc' : ((t.atJoin C.joinAt).put 0 0 (t.atJoin C.joinAt).ctlLab).next.pc = 9 := by
+            show t.pc + 1 = 9
             rw [hpc]
           refine ih ⟨?_, ?_, ?_, hcap, hcapLab, hmsg, hmsgLab, pmBInv0_atJoin_ctl htInv, ?_, ?_,
             Or.inr (Or.inl ⟨_, rfl, rfl, Or.inr (Or.inr (Or.inr (Or.inr ⟨rins, hpc'⟩)))⟩)⟩ q hq
@@ -170,7 +170,7 @@ theorem pm_thread0_class {C : Code} (hInstr : PmInstrTable C)
             exact hregne r' hr'
           · intro r'
             show (if r' = 0 then (t.atJoin C.joinAt).ctlLab else t.lab r') =
-              if r' = 0 ∧ ((t.atJoin C.joinAt).put 0 0 (t.atJoin C.joinAt).ctlLab).next.pc = 5
+              if r' = 0 ∧ ((t.atJoin C.joinAt).put 0 0 (t.atJoin C.joinAt).ctlLab).next.pc = 8
                 then 1 <<< 64 else 0
             by_cases hr' : r' = 0
             · subst hr'
@@ -185,9 +185,9 @@ theorem pm_thread0_class {C : Code} (hInstr : PmInstrTable C)
               rw [if_pos rfl]
             · rw [if_neg hr']
               exact hrel r'
-          · show (((t.atJoin C.joinAt).put 0 0 (t.atJoin C.joinAt).ctlLab).next.pc = 2 ∨
-              ((t.atJoin C.joinAt).put 0 0 (t.atJoin C.joinAt).ctlLab).next.pc = 3 ∨
-              ((t.atJoin C.joinAt).put 0 0 (t.atJoin C.joinAt).ctlLab).next.pc = 4) → _
+          · show (((t.atJoin C.joinAt).put 0 0 (t.atJoin C.joinAt).ctlLab).next.pc = 8 ∨
+              ((t.atJoin C.joinAt).put 0 0 (t.atJoin C.joinAt).ctlLab).next.pc = 9 ∨
+              ((t.atJoin C.joinAt).put 0 0 (t.atJoin C.joinAt).ctlLab).next.pc = 7) → _
             intro hh
             rw [hpc'] at hh
             rcases hh with h | h | h <;> cases h
@@ -222,8 +222,8 @@ theorem pm_thread0_class {C : Code} (hInstr : PmInstrTable C)
         have hreg0 : (t.atJoin C.joinAt).reg 0 = 2 := hreg01.1
         have hlab0 : (t.atJoin C.joinAt).lab 0 = 0 := hreg01.2
         have hrel0 : (t.atJoin C.joinAt).rel 0 = false := hrel 0
-        have hpc1 : (t.atJoin C.joinAt).pc + 1 = 3 := by
-          show t.pc + 1 = 3
+        have hpc1 : (t.atJoin C.joinAt).pc + 1 = 6 := by
+          show t.pc + 1 = 6
           rw [hpc]
         cases hem with
         | send q0 ppay lb ch0 rel auth ai hA =>
@@ -240,7 +240,7 @@ theorem pm_thread0_class {C : Code} (hInstr : PmInstrTable C)
               exact hregne r' hr'
             · intro r'
               show t.lab r' =
-                if r' = 0 ∧ (t.atJoin C.joinAt).pc + 1 = 5 then 1 <<< 64 else 0
+                if r' = 0 ∧ (t.atJoin C.joinAt).pc + 1 = 8 then 1 <<< 64 else 0
               rw [hlab r', if_neg (fun hh => by rw [hpc] at hh; cases hh.2),
                 if_neg (fun hh => by rw [hpc1] at hh; cases hh.2)]
             · intro _
@@ -251,8 +251,8 @@ theorem pm_thread0_class {C : Code} (hInstr : PmInstrTable C)
       · rw [rins] at hem
         have hreg01 := pmBInv0_reg_two htInv (Or.inr (Or.inl hpc))
         have hreg0 : (t.atJoin C.joinAt).reg 0 = 2 := hreg01.1
-        have hpc1 : (t.atJoin C.joinAt).pc + 1 = 4 := by
-          show t.pc + 1 = 4
+        have hpc1 : (t.atJoin C.joinAt).pc + 1 = 7 := by
+          show t.pc + 1 = 7
           rw [hpc]
         cases hem with
         | spawn r d =>
@@ -267,7 +267,7 @@ theorem pm_thread0_class {C : Code} (hInstr : PmInstrTable C)
               exact hregne r' hr'
             · intro r'
               show t.lab r' =
-                if r' = 0 ∧ (t.atJoin C.joinAt).pc + 1 = 5 then 1 <<< 64 else 0
+                if r' = 0 ∧ (t.atJoin C.joinAt).pc + 1 = 8 then 1 <<< 64 else 0
               rw [hlab r', if_neg (fun hh => by rw [hpc] at hh; cases hh.2),
                 if_neg (fun hh => by rw [hpc1] at hh; cases hh.2)]
             · intro _
@@ -278,8 +278,8 @@ theorem pm_thread0_class {C : Code} (hInstr : PmInstrTable C)
       · rw [rins] at hem
         have hreg01 := pmBInv0_reg_two htInv (Or.inr (Or.inr hpc))
         have hreg0 : (t.atJoin C.joinAt).reg 0 = 2 := hreg01.1
-        have hpc1 : (t.atJoin C.joinAt).pc + 1 = 5 := by
-          show t.pc + 1 = 5
+        have hpc1 : (t.atJoin C.joinAt).pc + 1 = 8 := by
+          show t.pc + 1 = 8
           rw [hpc]
         cases hem with
         | preempt r hne hsp hfound hlocks =>
@@ -298,7 +298,7 @@ theorem pm_thread0_class {C : Code} (hInstr : PmInstrTable C)
             · intro r'
               show (if r' = 0 then joinLabel (1 <<< 64) (t.atJoin C.joinAt).ctlLab
                 else t.lab r') =
-                if r' = 0 ∧ (t.atJoin C.joinAt).pc + 1 = 5 then 1 <<< 64 else 0
+                if r' = 0 ∧ (t.atJoin C.joinAt).pc + 1 = 8 then 1 <<< 64 else 0
               by_cases hr' : r' = 0
               · subst hr'
                 rw [if_pos rfl, pmBInv0_atJoin_ctlLab htInv, if_pos ⟨rfl, hpc1⟩]
@@ -312,8 +312,8 @@ theorem pm_thread0_class {C : Code} (hInstr : PmInstrTable C)
                 rw [if_pos rfl]
               · rw [if_neg hr']
                 exact hrel r'
-            · show ((t.atJoin C.joinAt).pc + 1 = 2 ∨ (t.atJoin C.joinAt).pc + 1 = 3 ∨
-                (t.atJoin C.joinAt).pc + 1 = 4) → _
+            · show ((t.atJoin C.joinAt).pc + 1 = 5 ∨ (t.atJoin C.joinAt).pc + 1 = 6 ∨
+                (t.atJoin C.joinAt).pc + 1 = 7) → _
               intro hh
               rw [hpc1] at hh
               rcases hh with h | h | h <;> cases h
@@ -327,8 +327,8 @@ theorem pm_thread0_class {C : Code} (hInstr : PmInstrTable C)
         have hreg0 : (t.atJoin C.joinAt).reg 0 = 0 := hreg01.1
         have hlab0 : (t.atJoin C.joinAt).lab 0 = 0 := hreg01.2
         have hrel0 : (t.atJoin C.joinAt).rel 0 = false := hrel 0
-        have hpc1 : (t.atJoin C.joinAt).pc + 1 = 7 := by
-          show t.pc + 1 = 7
+        have hpc1 : (t.atJoin C.joinAt).pc + 1 = 10 := by
+          show t.pc + 1 = 10
           rw [hpc]
         cases hem with
         | send q0 ppay lb ch0 rel auth ai hA =>
@@ -345,11 +345,11 @@ theorem pm_thread0_class {C : Code} (hInstr : PmInstrTable C)
               exact hregne r' hr'
             · intro r'
               show t.lab r' =
-                if r' = 0 ∧ (t.atJoin C.joinAt).pc + 1 = 5 then 1 <<< 64 else 0
+                if r' = 0 ∧ (t.atJoin C.joinAt).pc + 1 = 8 then 1 <<< 64 else 0
               rw [hlab r', if_neg (fun hh => by rw [hpc] at hh; cases hh.2),
                 if_neg (fun hh => by rw [hpc1] at hh; cases hh.2)]
-            · show ((t.atJoin C.joinAt).pc + 1 = 2 ∨ (t.atJoin C.joinAt).pc + 1 = 3 ∨
-                (t.atJoin C.joinAt).pc + 1 = 4) → _
+            · show ((t.atJoin C.joinAt).pc + 1 = 5 ∨ (t.atJoin C.joinAt).pc + 1 = 6 ∨
+                (t.atJoin C.joinAt).pc + 1 = 7) → _
               intro hh
               rw [hpc1] at hh
               rcases hh with h | h | h <;> cases h
@@ -402,7 +402,7 @@ theorem pm_thread0_class {C : Code} (hInstr : PmInstrTable C)
       have hsucc : PmBInv0 { t with owed := none } := by
         refine ⟨hregne, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl, hreg2, hreg0,
           Or.inl ⟨rfl, ?_⟩⟩
-        show t.pc = 1 ∨ t.pc = 2 ∨ t.pc = 3 ∨ t.pc = 4 ∨ t.pc = 5 ∨ t.pc = 6 ∨ t.pc = 7
+        show t.pc = 7 ∨ t.pc = 8 ∨ t.pc = 9 ∨ t.pc = 10 ∨ t.pc = 11 ∨ t.pc = 12 ∨ t.pc = 10
         rcases hdisj with ⟨-, hpc⟩ | ⟨-, hpc⟩ | ⟨-, hpc⟩ | ⟨-, hpc⟩ | ⟨-, hpc⟩ <;> omega
       simp only [List.mem_cons] at hq
       rcases hq with rfl | hq

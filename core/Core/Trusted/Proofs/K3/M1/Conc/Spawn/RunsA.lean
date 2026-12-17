@@ -32,15 +32,15 @@ def SJRefInv (s : State) : Prop :=
 /-- The invariant of control states reachable at `p_spawnjoin`. -/
 def SjInv (u : CSys) : Prop :=
   SJRefInv u.ref ∧
-  ((u.ctl 0).pc = 1 ∨ (u.ctl 0).pc = 2 ∨ (u.ctl 0).pc = 3 ∨ (u.ctl 0).pc = 4 ∨
-    (u.ctl 0).pc = 5 ∨ (u.ctl 0).pc = 6 ∨ (u.ctl 0).pc = 7 ∨ (u.ctl 0).pc = 9 ∨
-    (u.ctl 0).pc = 10) ∧
-  ((u.ctl 0).pc = 1 ∨ (u.ctl 0).pc = 2 ∨ (u.ctl 0).pc = 3 → u.ref.started 1 = false) ∧
-  ((u.ctl 0).pc = 6 ∨ (u.ctl 0).pc = 7 ∨ (u.ctl 0).pc = 9 ∨ (u.ctl 0).pc = 10 →
+  ((u.ctl 0).pc = 7 ∨ (u.ctl 0).pc = 8 ∨ (u.ctl 0).pc = 9 ∨ (u.ctl 0).pc = 10 ∨
+    (u.ctl 0).pc = 11 ∨ (u.ctl 0).pc = 12 ∨ (u.ctl 0).pc = 13 ∨ (u.ctl 0).pc = 15 ∨
+    (u.ctl 0).pc = 13) ∧
+  ((u.ctl 0).pc = 7 ∨ (u.ctl 0).pc = 8 ∨ (u.ctl 0).pc = 6 → u.ref.started 1 = false) ∧
+  ((u.ctl 0).pc = 12 ∨ (u.ctl 0).pc = 13 ∨ (u.ctl 0).pc = 15 ∨ (u.ctl 0).pc = 13 →
     u.ref.ended 1 = true) ∧
-  ((u.ctl 0).pc = 4 ∨ (u.ctl 0).pc = 5 ∨ (u.ctl 0).pc = 6 ∨ (u.ctl 0).pc = 7 ∨
-    (u.ctl 0).pc = 9 ∨ (u.ctl 0).pc = 10 → u.ref.started 1 = true) ∧
-  (u.ctl 1).pc = 8 ∧ (∀ c, c ≠ 0 ∧ c ≠ 1 → (u.ctl c).pc = 1) ∧
+  ((u.ctl 0).pc = 10 ∨ (u.ctl 0).pc = 11 ∨ (u.ctl 0).pc = 12 ∨ (u.ctl 0).pc = 13 ∨
+    (u.ctl 0).pc = 15 ∨ (u.ctl 0).pc = 13 → u.ref.started 1 = true) ∧
+  (u.ctl 1).pc = 14 ∧ (∀ c, c ≠ 0 ∧ c ≠ 1 → (u.ctl c).pc = 4) ∧
   ∀ c r, (u.ctl c).reg r = (if c = 0 ∧ r = 0 ∧ (u.ctl 0).pc ≠ 1 then 1 else 0) ∧
     (u.ctl c).lab r = 0 ∧ (u.ctl c).rel r = false ∧ (u.ctl c).cap r = noCap ∧
     (u.ctl c).msg r = none ∧ (u.ctl c).capLab r = 0 ∧ (u.ctl c).msgLab r = 0 ∧
@@ -55,7 +55,7 @@ def SjAllowedStep (r : Step) : Prop :=
   (∃ c m, r = .recv c m ∧ (c = 0 ∨ c = 1) ∧ m.label = 0 ∧ m.payload < 2 ^ 64) ∨
   r = .crash ∨ (∃ l, r = .writeBack l) ∨
   (∃ c pc n cell w sc ds, r = .spec c pc n cell w sc ds ∧
-    ((c = 0 ∧ (pc = 1 ∨ pc = 2 ∨ pc = 3 ∨ pc = 4 ∨ pc = 5 ∨ pc = 6 ∨ pc = 7 ∨ pc = 9 ∨
+    ((c = 0 ∧ (pc = 4 ∨ pc = 5 ∨ pc = 6 ∨ pc = 7 ∨ pc = 8 ∨ pc = 9 ∨ pc = 10 ∨ pc = 12 ∨
       pc = 10)) ∨ (c = 1 ∧ pc = 8))) ∨
   ∃ cell w, r = .noise cell w
 
@@ -65,20 +65,20 @@ def SjAllowedStep (r : Step) : Prop :=
     started (the control correlation of `SjInv`). -/
 def SjEvForm (u : CSys) (e : Option CEv) : Prop :=
   (∃ d cell w, e = some (.act 0 none false d cell w false) ∧
-    ((u.ctl 0).pc = 1 ∨ (u.ctl 0).pc = 7 ∨ (u.ctl 0).pc = 10)) ∨
+    ((u.ctl 0).pc = 7 ∨ (u.ctl 0).pc = 13 ∨ (u.ctl 0).pc = 13)) ∨
   (∃ d cell w, e = some (.act 0 (some (.send 0 ⟨1, 0, 1⟩ 0 false none)) true d cell w false) ∧
-    ((u.ctl 0).pc = 2 ∨ (u.ctl 0).pc = 4 ∨ (u.ctl 0).pc = 6 ∨ (u.ctl 0).pc = 9)) ∨
+    ((u.ctl 0).pc = 8 ∨ (u.ctl 0).pc = 10 ∨ (u.ctl 0).pc = 12 ∨ (u.ctl 0).pc = 12)) ∨
   (∃ d cell w, e = some (.act 0 (some (.spawn 0 1 0)) true d cell w false) ∧
-    (u.ctl 0).pc = 3 ∧ u.ref.started 1 = false) ∨
+    (u.ctl 0).pc = 9 ∧ u.ref.started 1 = false) ∨
   (∃ d cell w, e = some (.act 0 (some (.join 0 1)) true d cell w false) ∧
-    (u.ctl 0).pc = 5 ∧ u.ref.ended 1 = true) ∨
+    (u.ctl 0).pc = 11 ∧ u.ref.ended 1 = true) ∨
   (∃ d cell w, e = some (.act 1 (some (.endCtx 1)) true d cell w false) ∧
-    (u.ctl 1).pc = 8) ∨
+    (u.ctl 1).pc = 11) ∨
   (∃ c m, e = some (.env (.recv c m)) ∧ (c = 0 ∨ c = 1) ∧ m.label = 0 ∧
     m.payload < 2 ^ 64) ∨
   e = some (.env .crash) ∨ (∃ l, e = some (.env (.writeBack l))) ∨
   (∃ c pc n cell w sc ds, e = some (.spec c pc n cell w sc ds) ∧
-    ((c = 0 ∧ (pc = 1 ∨ pc = 2 ∨ pc = 3 ∨ pc = 4 ∨ pc = 5 ∨ pc = 6 ∨ pc = 7 ∨ pc = 9 ∨
+    ((c = 0 ∧ (pc = 4 ∨ pc = 5 ∨ pc = 6 ∨ pc = 7 ∨ pc = 8 ∨ pc = 9 ∨ pc = 10 ∨ pc = 12 ∨
       pc = 10)) ∨ (c = 1 ∧ pc = 8))) ∨
   ∃ cell w, e = some (.noise cell w)
 
@@ -101,9 +101,9 @@ theorem sjInv_init : SjInv (codeInit (elaborateText p_spawnjoin)
     (domainsOfText p_spawnjoin) none) := by
   obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hdomains, -⟩ :=
     pSpawnJoin_declAt
-  have hpc0 : (Ctl.init (elaborateText p_spawnjoin) 0).pc = 1 := by
+  have hpc0 : (Ctl.init (elaborateText p_spawnjoin) 0).pc = 4 := by
     simp only [Ctl.init, pSpawnJoin_entry_all, show ¬ ((0 : Nat) = 1) by omega, ↓reduceIte]
-  have hpc1 : (Ctl.init (elaborateText p_spawnjoin) 1).pc = 8 := by
+  have hpc1 : (Ctl.init (elaborateText p_spawnjoin) 1).pc = 11 := by
     simp only [Ctl.init, pSpawnJoin_entry_all, ↓reduceIte]
   refine ⟨?_, ?_, ?_, ?_, ?_, hpc1, ?_, ?_⟩
   · show SJRefInv (State.empty (domainsOfText p_spawnjoin) none)
@@ -115,17 +115,17 @@ theorem sjInv_init : SjInv (codeInit (elaborateText p_spawnjoin)
   · intro h
     exfalso
     have hpc0' : ((codeInit (elaborateText p_spawnjoin) (domainsOfText p_spawnjoin)
-        none).ctl 0).pc = 1 := hpc0
+        none).ctl 0).pc = 4 := hpc0
     rw [hpc0'] at h
     rcases h with h | h | h | h <;> omega
   · intro h
     exfalso
     have hpc0' : ((codeInit (elaborateText p_spawnjoin) (domainsOfText p_spawnjoin)
-        none).ctl 0).pc = 1 := hpc0
+        none).ctl 0).pc = 4 := hpc0
     rw [hpc0'] at h
     rcases h with h | h | h | h | h | h <;> omega
   · intro c hc
-    show (Ctl.init (elaborateText p_spawnjoin) c).pc = 1
+    show (Ctl.init (elaborateText p_spawnjoin) c).pc = 4
     simp only [Ctl.init, pSpawnJoin_entry_all, hc.2, ↓reduceIte]
   · intro c r
     have hreg : (Ctl.init (elaborateText p_spawnjoin) c).reg r = 0 := rfl

@@ -23,11 +23,11 @@ open Gabbro.Core.Axiomatic
 /-- The instruction table of the `p_preempt` shape, as a hypothesis on a code. -/
 def PmInstrTable (C : Code) : Prop :=
   ∀ pc i, C.instr pc = some i →
-    (pc = 1 ∧ i = .const 0 2) ∨ (pc = 2 ∧ i = .send 0 0 0 0 false none) ∨
-    (pc = 3 ∧ i = .spawn 0 0) ∨ (pc = 4 ∧ i = .preempt 0) ∨
-    (pc = 5 ∧ i = .const 0 0) ∨ (pc = 6 ∧ i = .send 0 0 0 0 false none) ∨
-    (pc = 7 ∧ i = .stop) ∨ (pc = 8 ∧ i = .send 0 0 0 0 false none) ∨
-    (pc = 9 ∧ i = .jump 8)
+    (pc = 4 ∧ i = .const 0 2) ∨ (pc = 5 ∧ i = .send 0 0 0 0 false none) ∨
+    (pc = 6 ∧ i = .spawn 0 0) ∨ (pc = 7 ∧ i = .preempt 0) ∨
+    (pc = 8 ∧ i = .const 0 0) ∨ (pc = 9 ∧ i = .send 0 0 0 0 false none) ∨
+    (pc = 10 ∧ i = .stop) ∨ (pc = 11 ∧ i = .send 0 0 0 0 false none) ∨
+    (pc = 12 ∧ i = .jump 11)
 
 /-- The control invariant of a context-`2`-shaped thread of `p_preempt`: every
     register, label, flag, handle and message register empty and zero, no open
@@ -37,11 +37,11 @@ def PmBInv2 (t : TCtl) : Prop :=
   (∀ r, t.reg r = 0) ∧ (∀ r, t.lab r = 0) ∧ (∀ r, t.rel r = false) ∧
   (∀ r, t.cap r = noHandle) ∧ (∀ r, t.capLab r = 0) ∧
   (∀ r, t.msg r = none) ∧ (∀ r, t.msgLab r = 0) ∧ t.ctl = [] ∧
-  ((t.owed = none ∧ (t.pc = 8 ∨ t.pc = 9)) ∨
-   (∃ p, t.owed = some p ∧ p.ins = .send 0 0 0 0 false none ∧ p.ticked = false ∧ t.pc = 9) ∨
-   (∃ p, t.owed = some p ∧ p.ins = .send 0 0 0 0 false none ∧ p.ticked = true ∧ t.pc = 9) ∨
-   (∃ p, t.owed = some p ∧ p.ins = .jump 8 ∧ p.ticked = false ∧ t.pc = 8) ∨
-   ∃ p, t.owed = some p ∧ p.ins = .jump 8 ∧ p.ticked = true ∧ t.pc = 8)
+  ((t.owed = none ∧ (t.pc = 14 ∨ t.pc = 12)) ∨
+   (∃ p, t.owed = some p ∧ p.ins = .send 0 0 0 0 false none ∧ p.ticked = false ∧ t.pc = 12) ∨
+   (∃ p, t.owed = some p ∧ p.ins = .send 0 0 0 0 false none ∧ p.ticked = true ∧ t.pc = 12) ∨
+   (∃ p, t.owed = some p ∧ p.ins = .jump 11 ∧ p.ticked = false ∧ t.pc = 11) ∨
+   ∃ p, t.owed = some p ∧ p.ins = .jump 11 ∧ p.ticked = true ∧ t.pc = 11)
 
 /-- An event of a context-`2`-shaped thread of `p_preempt`: the send of its context,
     the tick and touch each instruction owes, an answer, a crash, or a transient run
@@ -52,7 +52,7 @@ def PmAllowedB2Ev (c : Ctx) (e : Ev) : Prop :=
   (∃ cell w, e = .touch c cell w) ∨
   (∃ m, e = .recv c m) ∨
   e = .crash ∨
-  ∃ pc n cell w sc ds, e = .spec c pc n cell w sc ds ∧ (pc = 8 ∨ pc = 9)
+  ∃ pc n cell w sc ds, e = .spec c pc n cell w sc ds ∧ (pc = 11 ∨ pc = 9)
 
 /-- The starting control of a context entering at `8` keeps `PmBInv2`. -/
 theorem pmBInv2_init_gen {C : Code} {c : Ctx} (hentry : C.entry c = 8) :
@@ -123,8 +123,8 @@ theorem pm_thread2_class {C : Code} (hInstr : PmInstrTable C) {x : Execution} {h
         have hrel0 : (t.atJoin C.joinAt).rel 0 = false := hrel 0
         have hctlLab : (t.atJoin C.joinAt).ctlLab = 0 := by
           simp only [TCtl.ctlLab, hctl', List.foldl_nil]
-        have hpc1 : (t.atJoin C.joinAt).pc + 1 = 9 := by
-          show t.pc + 1 = 9
+        have hpc1 : (t.atJoin C.joinAt).pc + 1 = 12 := by
+          show t.pc + 1 = 12
           rw [hpc]
         cases hem with
         | send q0 p0 lb ch rel auth ai hA =>
