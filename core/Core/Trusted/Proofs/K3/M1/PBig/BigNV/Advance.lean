@@ -15,7 +15,7 @@ open Gabbro.Core.Goal
   Acting-step existence at `p_big` (assignment K3-NV): from an invariant state whose
   instruction satisfies the register conditions of `Cond0a` to `Cond3b`, context `0`
   executes it, the invariant is kept, and the counter advances by one, except at the
-  branch at offset `1`, taken to address `9`. Relative to `pBigBase` throughout.
+  branch at offset `1`, taken to address `7`. Relative to `pBigBase` throughout.
 -/
 
 /-- The next acting step at `p_big` from an invariant state at body offset at most
@@ -36,7 +36,7 @@ theorem pBig_act_next {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
       ((u.ctl 0).atJoin (M.code p_big)).reg pg = 0 ∨
         ((u.ctl 0).atJoin (M.code p_big)).reg pg = 1)
     (hbranch : ∀ r t, i = .branch r t →
-      ((u.ctl 0).atJoin (M.code p_big)).reg r ≠ 0 ∧ t = 9 ∧
+      ((u.ctl 0).atJoin (M.code p_big)).reg r ≠ 0 ∧ t = 7 ∧
         (u.ctl 0).pc = pBigBase + 1)
     (hlock96 : ∀ lk rk, i = .lock lk rk → (u.ctl 0).pc = pBigBase + 96)
     (hjump : ∀ t, i ≠ .jump t) (hjoin : ∀ r, i ≠ .join r)
@@ -47,7 +47,7 @@ theorem pBig_act_next {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
       PBigInv t ∧ (t.ctl 0).pc = l'.pc ∧
       Exec h u.ref 0 ((u.ctl 0).atJoin (M.code p_big)) d u.wallTimeline i r l' ∧
       (((u.ctl 0).pc ≠ pBigBase + 1 → (t.ctl 0).pc = (u.ctl 0).pc + 1) ∧
-        ((u.ctl 0).pc = pBigBase + 1 → (t.ctl 0).pc = 9)) := by
+        ((u.ctl 0).pc = pBigBase + 1 → (t.ctl 0).pc = 7)) := by
   have hb : pBigBase = 6 := pBigBase_eq
   have hpc109 : (u.ctl 0).pc ≠ pBigBase + 109 := by omega
   by_cases hpc1eq : (u.ctl 0).pc = pBigBase + 1

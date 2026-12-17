@@ -35,7 +35,7 @@ theorem pBig_cond_1a {M : CodeModel} (hM : M.elaborate = elaborateText) {u : CSy
       (((u.ctl 0).atJoin (M.code p_big)).reg pg = 0 ∨
         ((u.ctl 0).atJoin (M.code p_big)).reg pg = 1)) ∧
     (∀ r t, (M.code p_big).instr (u.ctl 0).pc = some (.branch r t) →
-      ((u.ctl 0).atJoin (M.code p_big)).reg r ≠ 0 ∧ t = 9 ∧
+      ((u.ctl 0).atJoin (M.code p_big)).reg r ≠ 0 ∧ t = 7 ∧
         (u.ctl 0).pc = pBigBase + 1) ∧
     (∀ lk rk, (M.code p_big).instr (u.ctl 0).pc = some (.lock lk rk) →
       (u.ctl 0).pc = pBigBase + 96) ∧
@@ -120,7 +120,7 @@ theorem pBig_cond_1a {M : CodeModel} (hM : M.elaborate = elaborateText) {u : CSy
       Instr.join.injEq, Instr.preempt.injEq,       reduceCtorEq] at h
     · intro h1c
       first
-        | exact ⟨5, 9, by rw [hpcE']; exact hi⟩
+        | exact ⟨5, 7, by rw [hpcE']; exact hi⟩
         | (exfalso; omega)
   ·
     have hs : pBigS[8]? = some (.crypto (.num 1) (some (.num 2)) 3 none) := by
@@ -193,7 +193,7 @@ theorem pBig_cond_1a {M : CodeModel} (hM : M.elaborate = elaborateText) {u : CSy
       Instr.join.injEq, Instr.preempt.injEq,       reduceCtorEq] at h
     · intro h1c
       first
-        | exact ⟨5, 9, by rw [hpcE']; exact hi⟩
+        | exact ⟨5, 7, by rw [hpcE']; exact hi⟩
         | (exfalso; omega)
   ·
     have hs : pBigS[9]? = some (.wrap (.num 1) (.num 3)) := by
@@ -266,7 +266,7 @@ theorem pBig_cond_1a {M : CodeModel} (hM : M.elaborate = elaborateText) {u : CSy
       Instr.join.injEq, Instr.preempt.injEq,       reduceCtorEq] at h
     · intro h1c
       first
-        | exact ⟨5, 9, by rw [hpcE']; exact hi⟩
+        | exact ⟨5, 7, by rw [hpcE']; exact hi⟩
         | (exfalso; omega)
 
 end Gabbro.Core.Goal.M1
