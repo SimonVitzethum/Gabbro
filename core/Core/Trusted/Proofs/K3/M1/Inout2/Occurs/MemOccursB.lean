@@ -25,7 +25,7 @@ theorem k3m1_nv488_alloc {M : CodeModel} (hE : M.elaborate = elaborateText)
   obtain ⟨h, hrows⟩ := rowsHold_mem_witness hE
   have F := memFacts_p_mem hE
   obtain ⟨hf, hc⟩ := F.rowsFF h hrows
-  have hpc0 : ((M.init p_mem).ctl 0).pc = 0 := F.entryEq 0
+  have hpc0 : ((M.init p_mem).ctl 0).pc = 3 := F.entryEq 0
   obtain ⟨d1, cell1, w1, v1, hstep1, hinv1, hpc1⟩ :=
     const0_step_mem F hf hc (memInv_init F) hpc0
   obtain ⟨d2, cell2, w2, v2, hstep2, hinv2, hpc2, hreg82⟩ :=
@@ -96,7 +96,7 @@ theorem k3m1_nv488_store {M : CodeModel} (hE : M.elaborate = elaborateText)
   obtain ⟨h, hrows⟩ := rowsHold_mem_witness hE
   have F := memFacts_p_mem hE
   obtain ⟨hf, hc⟩ := F.rowsFF h hrows
-  have hpc0 : ((M.init p_mem).ctl 0).pc = 0 := F.entryEq 0
+  have hpc0 : ((M.init p_mem).ctl 0).pc = 3 := F.entryEq 0
   obtain ⟨d1, cell1, w1, v1, hstep1, hinv1, hpc1⟩ :=
     const0_step_mem F hf hc (memInv_init F) hpc0
   obtain ⟨d2, cell2, w2, v2, hstep2, hinv2, hpc2, hreg82⟩ :=
@@ -216,7 +216,7 @@ theorem k3m1_nv488_load {M : CodeModel} (hE : M.elaborate = elaborateText)
   obtain ⟨h, hrows⟩ := rowsHold_mem_witness hE
   have F := memFacts_p_mem hE
   obtain ⟨hf, hc⟩ := F.rowsFF h hrows
-  have hpc0 : ((M.init p_mem).ctl 0).pc = 0 := F.entryEq 0
+  have hpc0 : ((M.init p_mem).ctl 0).pc = 3 := F.entryEq 0
   obtain ⟨d1, cell1, w1, v1, hstep1, hinv1, hpc1⟩ :=
     const0_step_mem F hf hc (memInv_init F) hpc0
   obtain ⟨d2, cell2, w2, v2, hstep2, hinv2, hpc2, hreg82⟩ :=
