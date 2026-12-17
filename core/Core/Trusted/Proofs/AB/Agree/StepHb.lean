@@ -224,7 +224,7 @@ theorem freeAlloc_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
       injection ha' with hb' hs'
       have heA : (readX dom dR run).event a = some (.alloc c' b' sz'
           ((((State.empty dom dR).after (run.take a)).cells b').elim 0 fun cell => cell.gen + 1)
-          (((State.empty dom dR).after (run.take a)).dom c') label (toCellKind kind exec) purpose dur layout) :=
+          (((State.empty dom dR).after (run.take a)).dom c') label (toCellKind kind exec) purpose dur layout shp) :=
         ev_of_run hra
       rw [hb', hs', ← hcg] at heA
       cases hrj : run[j]? with
@@ -232,26 +232,26 @@ theorem freeAlloc_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
       | some rj =>
         rw [hrj] at hJ
         cases rj with
-        | alloc c2 b2 s2 label2 kind2 purpose2 dur2 layout2 exec2 shp =>
+        | alloc c2 b2 s2 label2 kind2 purpose2 dur2 layout2 exec2 shp2 =>
           have hJ' : (b2, s2) = (b, s) := Option.some.inj hJ
           injection hJ' with hb2 hs2
           rw [← hb2] at h1
           rw [← hb2, ← hs2] at h2
           refine Hb.sw (Or.inr (Or.inl ⟨hij, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-            ⟨c, toHandle cap, d, asz, a, c2, b2, s2, _, _, _, _, _, _, _, ev_of_run hI', hai,
-              ⟨c', _, _, _, _, _, _, heA, ?_⟩, ev_of_run hrj, h1, h2⟩)))))⟩))
-          intro a' c'' sz'' o'' l'' k'' p'' d'' ly'' haa' hai' heq'
+            ⟨c, toHandle cap, d, asz, a, shp, c2, b2, s2, _, _, _, _, _, _, _, ev_of_run hI', hai,
+              ⟨c', _, _, _, _, _, _, _, heA, ?_⟩, shp2, ev_of_run hrj, h1, h2⟩)))))⟩))
+          intro a' c'' sz'' o'' l'' k'' p'' d'' shp'' ly'' haa' hai' heq'
           have ha'l : a' < run.length := (reading_at heq').1
           have heq'' : (readRun (State.empty dom dR) [] run)[a']? =
-              some (.alloc c'' cap.loc sz'' cap.gen o'' l'' k'' p'' d'' ly'' shp) := heq'
+              some (.alloc c'' cap.loc sz'' cap.gen o'' l'' k'' p'' d'' ly'' shp'') := heq'
           have hstep := reading_at_step (s₀ := State.empty dom dR) (List.getElem?_eq_getElem ha'l)
           rw [heq''] at hstep
           have hinj := Option.some.inj hstep
           cases hr : run[a'] with
-          | alloc cₐ bₐ szₐ lb kd pp du lay ex =>
+          | alloc cₐ bₐ szₐ lb kd pp du lay ex shpₐ =>
             rw [hr] at hinj
             simp only [readStep] at hinj
-            injection hinj with hcc hbb hss _ _ _ _ _ _ _
+            injection hinj with hcc hbb hss _ _ _ _ _ _ _ _
             exact hno a' haa' hai' sz'' (by rw [List.getElem?_eq_getElem ha'l, hr, hbb, hss]; rfl)
           | _ =>
             rw [hr] at hinj
@@ -265,7 +265,7 @@ theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     {i j : Nat} (h : stepSync run i j) : Hb (readX dom dR run) i j := by
   obtain ⟨hij, h⟩ := h
   rcases h with ⟨c, c', l, r, hI, hJ, hno⟩ | ⟨c, c', d, s, hI, hJ, hs⟩ | ⟨c, c', hI, hJ, hnoc⟩ | ⟨⟨s, hI⟩, hJ⟩ |
-    ⟨hI, s, hJ⟩ | ⟨c, q, m, hI, hJ, hq⟩ | ⟨c, cap, d, b, s, a, asz, hI, hJ, hai, ha, hno, h1, h2⟩ |
+    ⟨hI, s, hJ⟩ | ⟨c, q, m, hI, hJ, hq⟩ |     ⟨c, cap, d, shp, b, s, a, asz, hI, hJ, hai, ha, hno, h1, h2⟩ |
     ⟨c, c', l, hI, hJ⟩ | ⟨c1, v1, e1, a1, d1, c2, v2, e2, a2, d2, hI, hJ, hw, hrel, hacq, _, hk, hloc, hblk⟩ |
     ⟨c, c', s, hJ, hI, hgive, hnoc⟩ | ⟨c, c', c'', hI, hJ, hnoc⟩
   · exact Hb.sw (Or.inr (Or.inl ⟨hij, Or.inl ⟨c, c', l, r, ev_of_run hI, ev_of_run hJ,
