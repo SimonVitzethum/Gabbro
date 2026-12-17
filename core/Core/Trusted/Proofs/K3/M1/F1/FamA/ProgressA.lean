@@ -219,14 +219,14 @@ theorem k3m1_p_blind_progresses {M : CodeModel} (hE : ∀ q, M.elaborate q = ela
 theorem k3m1_p_share_sharesKept {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateText q)
     {h : Hw} (_hrows : M.rowsHold p_share h) (hc : h.cpuFaults = false) :
     SharesKept (M.code p_share) (M.decl p_share) h (M.init p_share) (deviceCtx p_share) := by
-  have hF : F1Facts (M.code p_share) (M.decl p_share) 1 0 0 :=
+  have hF : F1Facts (M.code p_share) (M.decl p_share) 4 0 0 :=
     f1Facts_mk hE pShare_devices pShare_instr pShare_entry pShare_declFacts.1
-  have hu0 : F1Inv (M.decl p_share) 1 (M.init p_share) :=
+  have hu0 : F1Inv (M.decl p_share) 4 (M.init p_share) :=
     f1Inv_init hF.entry pShare_domains pShare_text.2.2.2.2
   have hshare0 : (M.decl p_share).share 0 = some 3 := pShare_decl.1
   refine ⟨?_, ?_⟩
   · intro es u c n hreach hstarted _ _ _ hshare _
-    have hinv : F1Inv (M.decl p_share) 1 u :=
+    have hinv : F1Inv (M.decl p_share) 4 u :=
       (f1_class hF.cases hF.entry hF.outside hc hu0 hreach).1
     have hc0 : c = 0 := f1_ctx_eq_zero hinv hstarted
     subst hc0
@@ -259,7 +259,7 @@ theorem k3m1_p_share_sharesKept {M : CodeModel} (hE : ∀ q, M.elaborate q = ela
           fun l v hcon => by simp only [Option.some.injEq, reduceCtorEq] at hcon,
           fun c' pc r v cap hcon => by simp only [Option.some.injEq, reduceCtorEq] at hcon⟩
   · intro k state label hinf hbounded hk _ _ i c n hstarted _ _ _ hshare _
-    have hinv_all : ∀ m, F1Inv (M.decl p_share) 1 (state m) := by
+    have hinv_all : ∀ m, F1Inv (M.decl p_share) 4 (state m) := by
       intro m
       induction m with
       | zero =>
