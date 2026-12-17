@@ -213,7 +213,7 @@ theorem cstep_mem_act_prolog {M : CodeModel} {txt : String} {base : Nat}
             ((u.ctl 0).atJoin (M.code txt)).ctlLab, cell, w,
           by simp only [visibleTo, hr25, kindOf, List.contains, List.elem,
             Instr.readsArrival], hpc, hbound⟩)
-    · rename_i hfail
+    · trace_state
       rcases hfail with hzero | hno
       · rw [hreg0AJ] at hzero
         omega
