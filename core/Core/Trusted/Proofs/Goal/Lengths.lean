@@ -171,7 +171,7 @@ theorem hwOkS_erfuellbar : ∃ (M : CodeModel) (p : String) (hw : S.SHw), M.hwOk
       rw [hrowsS] at hi
       simp only [List.mem_singleton] at hi
       subst hi
-      exact absurd hm.1 (by omega)
+      exact absurd hm (by omega)
 
 /-- Every program selects row 7 (`reliableCompute`): its registers and execution units do not fault. -/
 theorem CodeModel.rowsOf_mem_seven (M : CodeModel) (p : String)
@@ -238,7 +238,6 @@ theorem rowsHold_erfuellbar : ∃ (M : CodeModel) (p : String) (h : Hw), M.rowsH
   · intro i hi
     rw [hrows] at hi
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-    simp only [List.mem_singleton] at hi
     subst hi
     refine ⟨?_, ?_, rfl⟩
     · intro ins w v v' _ _ _ _ _ _ _ _ _ _
@@ -292,16 +291,12 @@ theorem rowsHold_faulty_erfuellbar : ∃ (M : CodeModel) (p : String) (h : Hw), 
   have hf : (M.decl "declare faults 1\n").faults = some (1, none) := rfl
   have hfne : ¬ (M.decl "declare faults 1\n").faults = none := by rw [hf]; intro hh; cases hh
   have htext0 : rowsOfText "declare faults 1\n" = [] := rfl
-  have hrows : M.rowsOf "declare faults 1\n" = [7] := by
-    simp only [CodeModel.rowsOf, htext0, if_neg hmac, if_neg hct, if_neg hblind, if_neg hfne,
-      List.append_nil, List.nil_append]
+  have hrows : M.rowsOf "declare faults 1\n" = [] := by
+    simp only [CodeModel.rowsOf, htext0]
   refine ⟨M, "declare faults 1\n", h, ⟨?_, ?_, rfl⟩, ⟨1, none, hf⟩, rfl, rfl⟩
   · intro i hi
     rw [hrows] at hi
-    simp only [List.mem_singleton] at hi
-    subst hi
-    show h.cpuFaults = false
-    rfl
+    simp only [List.not_mem_nil] at hi
   · refine ⟨hh0, ⟨9, by decide, rfl⟩, fun _ _ _ => Nat.zero_lt_one, rfl, ?_, rfl, rfl, rfl⟩
     intro tl x
     show tl.foldl (fun acc p => acc + p.2) 0 + x.2 ≤ (tl ++ [x]).foldl (fun acc p => acc + p.2) 0
