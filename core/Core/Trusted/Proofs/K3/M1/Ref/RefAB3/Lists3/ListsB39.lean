@@ -56,6 +56,14 @@ theorem heventsEraseOther {c : Nat} (hc0 : c ≠ 0) (hc1 : c ≠ 1) :
         exact absurd hctx.symm hc0
       · simp only [touchEvN, reduceCtorEq] at hcrash
     · rcases hdisj with ⟨hctx, -⟩ | hcrash
+      · simp only [tickEvN, Ev.ctx] at hctx
+        exact absurd hctx.symm hc0
+      · simp only [tickEvN, reduceCtorEq] at hcrash
+    · rcases hdisj with ⟨hctx, -⟩ | hcrash
+      · simp only [touchEvN, Ev.ctx] at hctx
+        exact absurd hctx.symm hc0
+      · simp only [touchEvN, reduceCtorEq] at hcrash
+    · rcases hdisj with ⟨hctx, -⟩ | hcrash
       · simp only [spawnEvB11, Ev.ctx] at hctx
         exact absurd hctx.symm hc0
       · simp only [spawnEvB11, reduceCtorEq] at hcrash
@@ -257,6 +265,8 @@ theorem k3m1_nv230_j32 {M : CodeModel} (hE : M.elaborate = elaborateText)
         obtain ⟨rfl, -⟩ := hcase
         rw [houtall 0] at hout
         cases hout
+      · simp only [tickEvN, reduceCtorEq] at hcase
+      · simp only [touchEvN, reduceCtorEq] at hcase
       · simp only [tickEvN, reduceCtorEq] at hcase
       · simp only [touchEvN, reduceCtorEq] at hcase
       · simp only [tickEvN, reduceCtorEq] at hcase
