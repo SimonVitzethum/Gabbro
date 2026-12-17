@@ -28,7 +28,7 @@ open Gabbro.Core.Axiomatic
     nothing gives one (no allocation, grant, share, protect or forced exit occurs). -/
 theorem sj_holds_none {M : CodeModel} {p : String} {qlab : Nat → Nat}
     (hInstr : SjInstrTable (M.code p))
-    (hentry0 : ∀ c, c ≠ 1 → (M.code p).entry c = 1) (hentry1 : (M.code p).entry 1 = 8)
+    (hentry0 : ∀ c, c ≠ 1 → (M.code p).entry c = 4) (hentry1 : (M.code p).entry 1 = 11)
     (hout : ∀ c, (M.decl p).outside c = false)
     (hlabel : ∀ q, labelOfText p q = qlab q) {h : Hw} (hcpu : h.cpuFaults = false)
     {x : Execution} (hx : M.execsB p h x) (c : Ctx) (hh : Handle) (i : Nat) :
@@ -121,7 +121,7 @@ theorem sj_table_step {C : Code} (hInstr : SjInstrTable C) :
     (`sj_bGuarantees`). -/
 theorem sj_bGuarantees {M : CodeModel} {p : String} {qlab : Nat → Nat}
     (hInstr : SjInstrTable (M.code p))
-    (hentry0 : ∀ c, c ≠ 1 → (M.code p).entry c = 1) (hentry1 : (M.code p).entry 1 = 8)
+    (hentry0 : ∀ c, c ≠ 1 → (M.code p).entry c = 4) (hentry1 : (M.code p).entry 1 = 11)
     (hout : ∀ c, (M.decl p).outside c = false)
     (hlabel : ∀ q, labelOfText p q = qlab q) {h : Hw} (hcpu : h.cpuFaults = false)
     (hbudget : ∀ d, (M.decl p).budget d = none)

@@ -30,7 +30,7 @@ open Gabbro.Core.Axiomatic
     (`pm_bGuarantees`). -/
 theorem pm_bGuarantees {M : CodeModel} {p : String} {qlab : Nat → Nat}
     (hInstr : PmInstrTable (M.code p))
-    (hentry0 : ∀ c, c ≠ 2 → (M.code p).entry c = 1) (hentry2 : (M.code p).entry 2 = 8)
+    (hentry0 : ∀ c, c ≠ 2 → (M.code p).entry c = 4) (hentry2 : (M.code p).entry 2 = 11)
     (hout : ∀ c, (M.decl p).outside c = false)
     (hlabel : ∀ q, labelOfText p q = qlab q) {h : Hw} (hcpu : h.cpuFaults = false)
     (hbudget : ∀ d, (M.decl p).budget d = none)
