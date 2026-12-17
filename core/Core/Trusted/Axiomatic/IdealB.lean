@@ -8,8 +8,8 @@ open Gabbro.Core.Ref
 /-- A share, grant or forced exit among `evs` passed on the cell at `loc`, as A's `sharedCells`. -/
 def sharedIn (evs : List Ev) (loc : Nat) : Bool :=
   evs.any fun e => match e with
-    | .share _ _ h => h.base == loc
-    | .grant _ _ h _ => h.base == loc
+    | .share _ _ h _ => h.base == loc
+    | .grant _ _ h _ _ => h.base == loc
     | .preempt _ _ hs => hs.any fun h => h.base == loc
     | _ => false
 /-- The word `l` lies in the durable region `dur`, as A's `State.inDurable`. -/
@@ -20,11 +20,13 @@ def inDurableB (dur : Option (Nat × Nat)) (l : Nat) : Bool :=
 /-- As A's `visibleTo` after `evs` (durable stores count): an access, or a creation, free, erasure,
     quarantine, revoke or protection of a cell that was ever shared, a wrap into a shared cell, a constant-time
     check on shared cells and a cryptographic step on shared cells are visible; those on cells only their
-    context holds are private, as on A; a tick is visible exactly when its instruction reads. -/
+    context holds are private, as on A; a creation and a free are always visible, as on A (`readsOthers`),
+    since either changes the memory shape every other context's allocation reads; a tick is visible exactly
+    when its instruction reads. -/
 def visibleAfter (dur : Option (Nat × Nat)) (evs : List Ev) : Ev → Bool
   | .access h e _ _ => e.order.atomic || sharedIn evs h.base || (e.kind.writes && inDurableB dur e.loc)
-  | .alloc _ base _ _ _ _ _ _ _ _ _ => sharedIn evs base
-  | .free _ h _ _ => sharedIn evs h.base
+  | .alloc _ base _ _ _ _ _ _ _ _ _ => true
+  | .free _ h _ _ => true
   | .erase _ h => sharedIn evs h.base
   | .quarantine _ h => sharedIn evs h.base
   | .revoke _ h => sharedIn evs h.base
@@ -53,8 +55,8 @@ def Ev.readsAnswer : Ev → Bool
   | .access _ _ none _ => false
   | .send _ _ _ _ (some _) => true
   | .send _ _ _ _ none => false
-  | .grant _ _ _ (some _) => true
-  | .grant _ _ _ none => false
+  | .grant _ _ _ (some _) _ => true
+  | .grant _ _ _ none _ => false
   | .crypto _ _ _ _ (some _) _ _ => true
   | .crypto _ _ _ _ none _ _ => false
   | _ => false
@@ -83,7 +85,7 @@ def Ev.touchesAt (e : Ev) (a : Nat) : Bool :=
   match e with
   | .alloc _ base size .. => decide (base ≤ a ∧ a < base + size)
   | .free _ h _ _ | .erase _ h | .persist _ h | .quarantine _ h | .revoke _ h | .protect _ h
-    | .grant _ _ h _ | .share _ _ h => h.base ≤ a
+    | .grant _ _ h _ _ | .share _ _ h _ => h.base ≤ a
   | .access _ ev _ _ => ev.loc == a
   | .crypto _ key nonce .. => key.base ≤ a ||
       (match nonce with | some (l, _) => l == a | none => false)
@@ -98,7 +100,7 @@ def Ev.probeTouchesEv (p x : Ev) : Bool :=
   match p with
   | .spec c .. => match x with
     | .recv d _ | .glitch d .. | .protect d _ | .switchDomain d _ | .endCtx d => d == c
-    | .grant _ d _ _ | .share _ d _ | .spawn _ d _ => d == c
+    | .grant _ d _ _ _ | .share _ d _ _ | .spawn _ d _ => d == c
     | .access _ e .. => e.kind.writes
     | .alloc .. | .free .. | .erase .. | .persist .. | .quarantine .. | .revoke .. | .crypto ..
       | .wrap .. | .fault .. | .writeBack .. | .preempt .. | .tick .. | .touch .. | .noise ..

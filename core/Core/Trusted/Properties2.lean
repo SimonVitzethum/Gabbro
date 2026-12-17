@@ -37,8 +37,8 @@ not started in this start (a crash leaves
     context that has ended (by its own end or a
     forced exit, both setting `ended`). -/
 def confinementAt (s : State) : Step → Prop
-  | .grant c _ cap _ => Usable s c cap
-  | .share c _ cap => Usable s c cap
+  | .grant c _ cap _ _ => Usable s c cap
+  | .share c _ cap _ => Usable s c cap
   | .spawn _ c' _ => s.started c' = false
   | .preempt c c' => s.spawner c' = some c
   | .join _ c' => s.ended c' = true
@@ -187,7 +187,7 @@ def LockDiscipline (init : State) (steps : Run) : Prop := AllSteps init steps lo
 def askProvenanceAt (s : State) : Step → Prop
   | .ask c qid => s.askedBy.count (c, qid) ≤ s.received.countP (fun p => p.1 == c && p.2.qid == qid)
   | .send c _ _ _ (some a) => (c, a) ∈ s.prompted
-  | .grant c _ _ (some a) => (c, a) ∈ s.prompted
+  | .grant c _ _ (some a) _ => (c, a) ∈ s.prompted
   | .access c _ _ (some a) _ => (c, a) ∈ s.prompted
   | .crypto c _ _ _ (some a) _ => (c, a) ∈ s.prompted
   | _ => True

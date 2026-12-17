@@ -139,8 +139,8 @@ def CodeModel.NonVacuousRest (M : CodeModel) : Prop :=
   (∃ p h es u, M.accepts p ∧ M.rowsHold p h ∧ h.cpuFaults = false ∧ ReachesBy (M.step p h) (M.init p) es u ∧
     AnswersAsked (emitted CEv.emit es) ∧ (∃ (i : Nat) (c : Ctx) (m : Msg), (emitted CEv.emit es)[i]? = some (Step.recv c
       m)) ∧
-    (∀ c d cap a, (M.decl p).outside c = true → Step.grant c d cap a ∉ emitted CEv.emit es) ∧
-    (∀ c d cap, (M.decl p).outside c = true → Step.share c d cap ∉ emitted CEv.emit es)) ∧
+    (∀ c d cap a shp, (M.decl p).outside c = true → Step.grant c d cap a shp ∉ emitted CEv.emit es) ∧
+    (∀ c d cap shp, (M.decl p).outside c = true → Step.share c d cap shp ∉ emitted CEv.emit es)) ∧
   (∃ p h c n pr r, ∃ A : Adversary, M.accepts p ∧ M.rowsHold p h ∧ (c, n, pr, r) ∈ (M.decl p).ends ∧ 0 < pr ∧
     (pr : ℚ) < (r : ℚ) ∧ A.Valid (M.code p) (M.decl p) h (M.init p) ∧ A.OncePerAsk (M.decl p) (M.init p) ∧
     (∃ hs, Reached (M.decl p) (M.init p) A hs ∧ 0 < actsCount c (beforeHw hs)) ∧

@@ -60,7 +60,11 @@ def CodeModel.execsB (M : CodeModel) (p : String) (h : Hw) : Execution → Prop 
     (∀ i l v, x.event i = some (.fault l v) → v < 2 ^ 64) ∧
     ∀ i c base size gen owner label kind purpose dur ly shp, x.event i = some (.alloc c base size gen owner label kind
       purpose dur ly shp) →
-      (M.decl p).outside c = true → label = (M.decl p).clearance c ∧ owner = M.initDom p c
+      (M.decl p).outside c = true → label = (M.decl p).clearance c ∧ owner = M.initDom p c ∧
+    (∀ i c d h a shp, x.event i = some (.grant c d h a shp) → (M.decl p).outside c = true →
+      shp = (M.decl p).clearance c) ∧
+    ∀ i c d h shp, x.event i = some (.share c d h shp) → (M.decl p).outside c = true →
+      shp = (M.decl p).clearance c
 /-- The runs of A of program `p` under hardware choice `h`, each read event by event as an execution. -/
 def CodeModel.execsA (M : CodeModel) (p : String) (h : Hw) : Execution → Prop := fun x =>
   ∃ es u, ReachesBy (M.step p h) (M.init p) es u ∧
@@ -223,7 +227,7 @@ def Step.touchesAt (r : Step) (a : Nat) : Bool :=
   match r with
   | .alloc _ base size .. => decide (base ≤ a ∧ a < base + size)
   | .free _ via _ _ | .erase _ via | .persist _ via | .quarantine _ via | .revoke _ via | .protect _ via
-    | .grant _ _ via _ | .share _ _ via => via.loc ≤ a
+    | .grant _ _ via _ _ | .share _ _ via _ => via.loc ≤ a
   | .access _ _ ev _ _ => ev.loc == a
   | .crypto _ key nonce .. => key.loc ≤ a || (match nonce with | some l => l == a | none => false)
   | .wrap _ key dest => key.loc ≤ a || dest == a
@@ -245,8 +249,8 @@ def probeTouchesA : CEv → CEv → Bool
   | .spec c _ _ cell _ _ _, .act c' none .. => c' == c
   | .spec c _ _ cell _ _ _, .env r => match r with
     | .recv c' _ => c' == c
-    | .grant _ d _ _ => d == c
-    | .share _ d _ => d == c
+    | .grant _ d _ _ _ => d == c
+    | .share _ d _ _ => d == c
     | .fault .. | .writeBack _ | .access _ _ _ _ _ | .alloc .. | .crash => true
     | _ => false
   | .spec _ _ _ cell _ _ _, .spec _ _ _ cell' _ _ _ => cell == cell'

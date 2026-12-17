@@ -88,7 +88,8 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
   | ask (q : Reg) : Emits x hw dur c i t (.ask q) (.ask c (t.reg q)) t.next
   | grant (k dst : Reg) (auth : Option Reg) (ai : Option Nat) :
       AuthIdx x c i t auth ai →
-      Emits x hw dur c i t (.grant k dst auth) (.grant c (t.reg dst) (t.cap k) ai) t.next
+      Emits x hw dur c i t (.grant k dst auth) (.grant c (t.reg dst) (t.cap k) ai (joinLabel (joinLabel
+        (x.createdLabelAt (t.cap k) i) (t.capLab k)) t.ctlLab)) t.next
   | quarantine (k : Reg) : Emits x hw dur c i t (.quarantine k) (.quarantine c (t.cap k)) t.next
   | revoke (k : Reg) : Emits x hw dur c i t (.revoke k) (.revoke c (t.cap k)) t.next
   | erase (k : Reg) : Emits x hw dur c i t (.erase k) (.erase c (t.cap k)) t.next
@@ -123,7 +124,8 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
   | mark (p : Nat) : Emits x hw dur c i t (.mark p) (.mark c p) t.next
   | require (p : Nat) : Emits x hw dur c i t (.require p) (.require c p) t.next
   | assert (r : Reg) : Emits x hw dur c i t (.assert r) (.clause c (decide (t.reg r ≠ 0))) t.next
-  | share (k dst : Reg) : Emits x hw dur c i t (.share k dst) (.share c (t.reg dst) (t.cap k)) t.next
+  | share (k dst : Reg) : Emits x hw dur c i t (.share k dst) (.share c (t.reg dst) (t.cap k) (joinLabel
+      (joinLabel (x.createdLabelAt (t.cap k) i) (t.capLab k)) t.ctlLab)) t.next
   | mac (r key data : Reg) (purpose : Nat) :
       Emits x hw dur c i t (.mac r key data purpose)
         (.crypto c (t.cap key) none purpose none (dur (.mac r key data purpose)) none)
@@ -457,9 +459,9 @@ def ExecutionOf (code : Code) (hw : Hw) (outside device : Ctx → Bool) (dom0 : 
         (∀ b n, x.durRegion = some (b, n) → base + size ≤ b ∨ b + n ≤ base) ∧
         0 < size ∧ base % hw.pageWords = 0 ∧ size % hw.pageWords = 0 ∧ base + size ≤ 2 ^ 64 ∧
         gen = ((x.cellsAt p.1 base).elim 0 fun c => c.2.1 + 1)) ∨
-      (∃ d h, p.2 = .grant c d h none ∧ outside d = false ∧ device d = false ∧ x.Holds c h p.1 ∧
+      (∃ d h shp, p.2 = .grant c d h none shp ∧ outside d = false ∧ device d = false ∧ x.Holds c h p.1 ∧
         x.LiveAt p.1 h.base h.gen) ∨
-      (∃ d h, p.2 = .share c d h ∧ outside d = false ∧ device d = false ∧ x.Holds c h p.1 ∧
+      (∃ d h shp, p.2 = .share c d h shp ∧ outside d = false ∧ device d = false ∧ x.Holds c h p.1 ∧
         x.LiveAt p.1 h.base h.gen))) ∧
   x.handoff = canonicalHandoff x.event
 

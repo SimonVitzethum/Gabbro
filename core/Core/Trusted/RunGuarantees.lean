@@ -163,12 +163,12 @@ def SpawnOnceRun (init : State) (run : Run) : Prop := AllSteps init run fun s r 
 
 /-- Every write stores data within the label of its cell. -/
 def StoresWithinLabelRun (init : State) (run : Run) : Prop := AllSteps init run fun s r => match r with
-  | .access _ via ev _ _ => ev.kind.writes = true → Flows ev.label ((s.cells via.loc).elim 0 Cell.label)
+  | .access _ via ev _ _ => ev.kind.writes = true → Flows ev.label (cellLabel s via)
   | _ => True
 
 /-- Every share passes a usable handle of its context. -/
 def SharesConfinedRun (init : State) (run : Run) : Prop := AllSteps init run fun s r => match r with
-  | .share c _ cap => Usable s c cap
+  | .share c _ cap _ => Usable s c cap
   | _ => True
 
 /-- Every access that names a write it reads from names an earlier write to its address, with its value. -/

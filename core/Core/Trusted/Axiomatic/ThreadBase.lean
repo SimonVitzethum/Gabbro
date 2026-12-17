@@ -158,12 +158,12 @@ def ReadsAt (x : Execution) (i l : Nat) : Option Nat → Nat → Prop
 def heldStep (c : Ctx) (hs : List Handle) : Ev → List Handle
   | .alloc c' base _ gen .. => if c' = c then ⟨base, gen, true⟩ :: hs else hs
   | .free c' h _ _ => if c' = c then hs.filter fun h' => h' ≠ h else hs
-  | .grant c' d h _ => if d = c then h :: hs else if c' = c then hs.filter fun h' => h' ≠ h else hs
+  | .grant c' d h _ _ => if d = c then h :: hs else if c' = c then hs.filter fun h' => h' ≠ h else hs
   | .quarantine c' h => if c' = c then hs.filter fun h' => h' ≠ h else hs
   | .revoke c' h => if c' = c then hs.filter fun h' => h' ≠ h else hs
   | .protect c' h => if c' = c then hs.map fun h' => if h' = h then { h' with write := false } else h'
       else hs
-  | .share _ d h => if d = c then h :: hs else hs
+  | .share _ d h _ => if d = c then h :: hs else hs
   | .endCtx c' => if c' = c then [] else hs
   | .switchDomain c' _ => if c' = c then [] else hs
   | .crash => []
@@ -314,7 +314,7 @@ inductive Silent (x : Execution) (hashf : Nat → Nat → Nat) (c : Ctx) (n : Na
         j' = j ∨ Hb x j' j) →
       Silent x hashf c n t (.take m q) { t with
         msg := fun r => if r = m then some (j, msg) else t.msg r,
-        msgLab := fun r => if r = m then joinLabel (t.lab q) t.ctlLab else t.msgLab r,
+        msgLab := fun r => if r = m then joinLabel (joinLabel (t.lab q) msg.label) t.ctlLab else t.msgLab r,
         pc := t.pc + 1 }
   | takeNone (m q : Reg) :
       (∀ j msg, x.event j = some (.recv c msg) → msg.qid = t.reg q → Hb x j n → x.CrashBetween j n) →
@@ -334,7 +334,7 @@ inductive Silent (x : Execution) (hashf : Nat → Nat → Nat) (c : Ctx) (n : Na
   | pick (k i : Reg) :
       Silent x hashf c n t (.pick k i)
         { t with cap := fun r => if r = k then ((x.heldList c n)[t.reg i]?).getD noHandle else t.cap r, capLab := fun r
-          => if r = k then joinLabel (t.lab i) t.ctlLab else t.capLab r, pc := t.pc + 1 }
+          => if r = k then joinLabel (joinLabel (t.lab i) t.ctlLab) (x.shapeAt n) else t.capLab r, pc := t.pc + 1 }
   | flushTiming : Silent x hashf c n t .flushTiming t.next
 /-- The index of the next event of a list, or the size of the run when there is none. -/
 def nextIndex (x : Execution) : List (Nat × Ev) → Nat

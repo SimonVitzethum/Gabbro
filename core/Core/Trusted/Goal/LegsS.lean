@@ -30,8 +30,8 @@ def CodeModel.sdeclOf (M : CodeModel) (p : String) : S.SDecl :=
     device := fun c => (devicesOfText p).any fun dv => dv.2.1 == c }
 
 /-- The host contract program `p` selects, with the durable region the text declares as the memory the host
-    backs persistently (every other byte is lost at a crash); a program that names no contract of the catalogue
-    is refused (`GabbroGoal`), so the default never applies to an accepted program. -/
+    backs persistently (every other byte is lost at a crash); a text that names no contract selects index `0`
+    (`osOfText` folds from `0`), which is the generic contract, so the default does apply to such a text. -/
 def CodeModel.scontract (_ : CodeModel) (p : String) : S.OsContract :=
   { (S.osCatalogue (osOfText p)).getD S.genericContract with
     persistent := fun x => match durableOfText p with
@@ -221,8 +221,8 @@ def CodeModel.SRealises (M : CodeModel) (p : String) : Prop :=
       (∀ c, (M.decl p).outside c = false → (M.sdeclOf p).device c = false →
         sMarksOf (M.simage p) tr c = aMarksOf (emitted CEv.emit es) c) ∧ M.EndRel p tr s u) ∧
   (∀ h es u, M.rowsHold p h → ReachesBy (M.step p h) (M.init p) es u → AnswersAsked (emitted CEv.emit es) →
-    (∀ c d cap a, (M.decl p).outside c = true → Step.grant c d cap a ∉ emitted CEv.emit es) →
-    (∀ c d cap, (M.decl p).outside c = true → Step.share c d cap ∉ emitted CEv.emit es) →
+    (∀ c d cap a shp, (M.decl p).outside c = true → Step.grant c d cap a shp ∉ emitted CEv.emit es) →
+    (∀ c d cap shp, (M.decl p).outside c = true → Step.share c d cap shp ∉ emitted CEv.emit es) →
     h.cpuFaults = false →
     ∀ hw : S.SHw, M.hwOkS p hw → hw.keyOf = h.keyOf →
     hw.hash = h.hash → hw.mac = h.mac → hw.crashes = h.crashes → hw.faults = h.faults → hw.cpuFaults = h.cpuFaults →

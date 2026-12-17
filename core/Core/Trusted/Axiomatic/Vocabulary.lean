@@ -62,7 +62,7 @@ inductive Ev where
   /-- A message arrives from the outside. -/
   | recv (c : Ctx) (m : Message)
   /-- The handle moves from `c` to `d`. -/
-  | grant (c d : Ctx) (h : Handle) (auth : Option Nat)
+  | grant (c d : Ctx) (h : Handle) (auth : Option Nat) (shape : Nat)
   /-- The cell of the handle is quarantined: no further use. -/
   | quarantine (c : Ctx) (h : Handle)
   /-- A context ends. -/
@@ -110,7 +110,7 @@ inductive Ev where
   /-- The context reaches a point where a declared clause must hold; `holds` is its value. -/
   | clause (c : Ctx) (holds : Bool)
   /-- `d` gets a copy of the handle; `c` keeps it. -/
-  | share (c d : Ctx) (h : Handle)
+  | share (c d : Ctx) (h : Handle) (shape : Nat)
   /-- A fault of the memory: the word `l` and its durable contents become `v`; it is in no program order. -/
   | fault (l v : Nat)
   /-- Context `c` starts waiting for lock `l`. -/

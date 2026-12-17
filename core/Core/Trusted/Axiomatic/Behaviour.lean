@@ -22,7 +22,7 @@ def Ev.untimed : Ev → Ev
   | .free c h _ shp => .free c h 0 shp
   | .access h e _ _ => .access h { e with rf := none } none 0
   | .send c m ch r _ => .send c m ch r none
-  | .grant c d h _ => .grant c d h none
+  | .grant c d h _ shp => .grant c d h none shp
   | .crypto c k n p _ _ _ => .crypto c k n p none 0 none
   | .ctEq c a b _ _ _ => .ctEq c a b 0 none none
   | .tick c _ rd => .tick c 0 rd
@@ -106,8 +106,8 @@ noncomputable def Execution.startOf (x : Execution) (i : Nat) : Nat :=
 
 /-- The event gives a handle to context `c`: a grant or a share to it. -/
 def Ev.GivesTo (c : Ctx) : Ev → Prop
-  | .grant _ d _ _ => d = c
-  | .share _ d _ => d = c
+  | .grant _ d _ _ _ => d = c
+  | .share _ d _ _ => d = c
   | _ => False
 
 /-- Event `i` brings data from outside its start: an answer, an allocation of any context (success or
@@ -189,7 +189,7 @@ def Ev.renamed (θ : Nat → Nat) : Ev → Ev
   | .access h e a d => .access (h.renamed θ)
       { e with loc := if h.base ≤ e.loc then instBase θ h.base h.gen + (e.loc - h.base)
         else addrRenamed θ e.loc } a d
-  | .grant c d' h a => .grant c d' (h.renamed θ) a
+  | .grant c d' h a shp => .grant c d' (h.renamed θ) a shp
   | .quarantine c h => .quarantine c (h.renamed θ)
   | .crypto c k n p a d f => .crypto c (k.renamed θ) (n.map fun q => (addrRenamed θ q.1, q.2)) p a d f
   | .wrap c k dest => .wrap c (k.renamed θ) (addrRenamed θ dest)
@@ -198,7 +198,7 @@ def Ev.renamed (θ : Nat → Nat) : Ev → Ev
   | .revoke c h => .revoke c (h.renamed θ)
   | .erase c h => .erase c (h.renamed θ)
   | .persist c h => .persist c (h.renamed θ)
-  | .share c d' h => .share c d' (h.renamed θ)
+  | .share c d' h shp => .share c d' (h.renamed θ) shp
   | .fault l v => .fault (addrRenamed θ l) v
   | .writeBack l => .writeBack (addrRenamed θ l)
   | .glitch c pc r v h => .glitch c pc r v (h.renamed θ)
