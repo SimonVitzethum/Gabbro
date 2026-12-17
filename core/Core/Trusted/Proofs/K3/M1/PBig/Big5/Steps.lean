@@ -38,8 +38,9 @@ theorem pBig_access_formX {h : Hw} {s : State} {c : Ctx} {via : Cap} {ev : Event
     ⟨o, heq, -⟩ | heq | heq | heq | heq | heq | heq | ⟨heq, -⟩ | ⟨heq, -⟩ | heq |
     ⟨m, ch, heq, -⟩ | ⟨m, heq, -⟩ | heq | ⟨dd, cap, aa, heq, -⟩ | ⟨dd, cap, heq, -⟩ <;>
     cases heq
-  exact ⟨rfl, ha, hUs, cell, hcell, hkind, hsize, hlabel, hexec, hlayout, hloc, hty, hwidth,
-    horder, hevlab, hval, hdur, hf.2.1.1, hf.2.1.2.1⟩
+  refine ⟨rfl, ha, hUs, ?_, hf.2.1.1, hf.2.1.2.1⟩
+  exact ⟨cell, hcell, hkind, hsize.1, hsize.2, hlabel, hexec, hlayout, hloc, hty, hwidth,
+    horder, hevlab, hval, hdur⟩
 
 /-- The components of an allocation step in classified form at `p_big`. -/
 theorem pBig_alloc_formX {h : Hw} {s : State} {c : Ctx} {base size label : Nat} {kind : Kind}
@@ -67,7 +68,8 @@ theorem pBig_alloc_formX {h : Hw} {s : State} {c : Ctx} {base size label : Nat} 
     ⟨o, heq, -⟩ | heq | heq | heq | heq | heq | heq | ⟨heq, -⟩ | ⟨heq, -⟩ | heq |
     ⟨m, ch, heq, -⟩ | ⟨m, heq, -⟩ | heq | ⟨dd, cap, aa, heq, -⟩ | ⟨dd, cap, heq, -⟩ <;>
     cases heq
-  exact ⟨rfl, hlabel, hexec, hsize, hlayout, hfit, hkindord, hdisj, hfree, hdur, hf.2.1⟩
+  exact ⟨rfl, hlabel, hexec, hsize.1, hsize.2, hlayout, hfit, hkindord, hdisj, hfree, hdur,
+    hf.2.1⟩
 
 /-- The components of a cryptographic step in classified form at `p_big`. -/
 theorem pBig_crypto_formX {h : Hw} {s : State} {c : Ctx} {key : Cap} {nonce : Option Loc}
@@ -95,14 +97,18 @@ theorem pBig_crypto_formX {h : Hw} {s : State} {c : Ctx} {key : Cap} {nonce : Op
     ⟨key', dest', dcell, dcap, heq, -⟩ | ⟨aa, bb, dd', heq, -⟩ |
     ⟨o, heq, -⟩ | heq | heq | heq | heq | heq | heq | ⟨heq, -⟩ | ⟨heq, -⟩ | heq |
     ⟨m, ch, heq, -⟩ | ⟨m, heq, -⟩ | heq | ⟨dd, cap, aa, heq, -⟩ | ⟨dd, cap, heq, -⟩ <;>
-    cases heq <;>
-    first
-      | exact ⟨rfl, hpurp, halg, hUsK, fun n hn => by
-          cases hn
-          exact ⟨⟨ncell, hcellN, hkindN, hsizeN.1⟩, ⟨ncap, hUsN, hlocN⟩, hnonce⟩,
-          hkeysOnce, fun hn => by cases hn, ⟨cell, hcellK, hkindK, hpurpK, hsizeK.1⟩⟩
-      | exact ⟨rfl, hpurp, rfl, hf.2.1, fun n hn => by cases hn, hkeysOnce,
-          fun _ => hkeysUsed, ⟨cell, hcellK, hkindK, hpurpK, hsizeK.1⟩⟩
+    cases heq
+  · refine ⟨rfl, hpurp, halg, hUsK, ?_, hkeysOnce, ?_,
+      ⟨cell, hcellK, hkindK, hpurpK, hsizeK.1⟩⟩
+    · intro n hn
+      cases hn
+      exact ⟨⟨ncell, hcellN, hkindN, hsizeN.1⟩, ⟨ncap, hUsN, hlocN⟩, hnonce⟩
+    · intro hn
+      cases hn
+  · refine ⟨rfl, hpurp, rfl, hf.2.1, ?_, hkeysOnce, fun _ => hkeysUsed,
+      ⟨cell, hcellK, hkindK, hpurpK, hsizeK.1⟩⟩
+    intro n hn
+    cases hn
 
 /-- The components of a wrap step in classified form at `p_big`. -/
 theorem pBig_wrap_formX {h : Hw} {s : State} {c : Ctx} {key : Cap} {dest : Loc}
@@ -131,8 +137,8 @@ theorem pBig_wrap_formX {h : Hw} {s : State} {c : Ctx} {key : Cap} {dest : Loc}
     cases heq
   obtain ⟨cell2, hcell2, hlive, hexec⟩ := hf.2.1.2
   have hcd : cell2 = dcell := Option.some.inj (hcell2.symm.trans hcellD)
-  subst hcd
-  exact ⟨rfl, hf.2.1.1, hkeyex, dcell, hcellD, hkindD, hsizeD, hlive, hexec, hdurD,
+  rw [hcd] at hlive hexec
+  exact ⟨rfl, hf.2.1.1, hkeyex, dcell, hcellD, hkindD, hsizeD.1, hsizeD.2, hlive, hexec, hdurD,
     dcap, hUsD, hlocD, hwriteD⟩
 
 /-- The components of a comparison step in classified form at `p_big`. -/
