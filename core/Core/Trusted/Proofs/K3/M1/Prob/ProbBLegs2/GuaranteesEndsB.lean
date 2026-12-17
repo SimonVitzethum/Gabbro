@@ -37,7 +37,7 @@ theorem k3m1_pEnds_bGuaranteesB {M : CodeModel} (hE : M.elaborate = elaborateTex
     rcases hform i _ hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ |
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨m, heq, -, -⟩ | heq | heq | ⟨l, v, heq⟩ |
       ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> cases heq
-  have hno_alloc : ∀ i c base size gen owner label kind purpose dur ly,
+  have hno_alloc : ∀ i c base size gen owner label kind purpose dur ly shp,
       x.event i ≠ some (.alloc c base size gen owner label kind purpose dur ly shp) := by
     intro i c base size gen owner label kind purpose dur ly hi
     rcases hform i _ hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ |
@@ -114,7 +114,7 @@ theorem k3m1_pEnds_bGuaranteesB {M : CodeModel} (hE : M.elaborate = elaborateTex
     rcases hform i _ hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ |
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨m, heq, -, -⟩ | heq | heq | ⟨l, v, heq⟩ |
       ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> cases heq
-  have hno_free : ∀ i c hh d, x.event i ≠ some (.free c hh d shp) := by
+  have hno_free : ∀ i c hh d shp, x.event i ≠ some (.free c hh d shp) := by
     intro i c hh d hi
     rcases hform i _ hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ |
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨m, heq, -, -⟩ | heq | heq | ⟨l, v, heq⟩ |

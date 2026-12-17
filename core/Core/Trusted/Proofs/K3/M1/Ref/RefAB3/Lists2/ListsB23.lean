@@ -297,7 +297,7 @@ theorem k3m1_nv230_j6 {M : CodeModel} (hE : M.elaborate = elaborateText)
         simp only [show xLeak2.event 3 = some tickEvN from rfl,
           show xLeak2.event 4 = some touchEvN from rfl, tickEvN, touchEvN,
           Option.some.injEq, reduceCtorEq] at he
-  have hcond : ∀ n c' size o lb kd pu du ly,
+  have hcond : ∀ n c' size o lb kd pu du ly shp,
       xLeak2.event n = some (.alloc c' 0 size 0 o lb kd pu du ly shp) →
         c' = 0 ∨ ∃ s c₀ d, xLeak2.event s = some (.spawn c₀ c' d) ∧ s < 5 ∧
           ∀ k, s < k → k < 5 → xLeak2.event k ≠ some .crash := by
