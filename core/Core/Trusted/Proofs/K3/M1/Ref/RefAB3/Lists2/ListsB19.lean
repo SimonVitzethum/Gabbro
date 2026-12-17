@@ -25,7 +25,7 @@ open Gabbro.Core.Goal.M1.RefAB
     access, crash or join. -/
 theorem runtime_of_classified_lock {x : Execution} {rk : Nat} (hx : x.WellFormed)
     (hHb : Hb x 0 3) (hwaitEv : x.event 0 = some (.lockWait 0 0))
-    (hnoAlloc : ∀ {k c base size gen owner label purpose du : Nat}
+    (hnoAlloc : ∀ {k c base size gen owner label purpose du shp : Nat}
       {kind : CellKind} {ly : Nat → Option (Nat × Nat)},
       x.event k = some (.alloc c base size gen owner label kind purpose du ly shp) →
       False)

@@ -29,7 +29,7 @@ theorem runtime_of_classified_alloc {x : Execution} {k0 : Nat} (hx : x.WellForme
     (hnoWait : ∀ {k c l : Nat}, x.event k = some (.lockWait c l) → False)
     (hnoJoin : ∀ {k c c' : Nat}, x.event k = some (.join c c') → False)
     (hnoAcq : ∀ {k c l r : Nat}, x.event k = some (.lockAcquire c l r) → False)
-    (halloc : ∀ {k c base size gen owner label purpose du : Nat}
+    (halloc : ∀ {k c base size gen owner label purpose du shp : Nat}
       {kind : CellKind} {ly : Nat → Option (Nat × Nat)},
       x.event k = some (.alloc c base size gen owner label kind purpose du ly shp) →
         k = k0 ∧ 0 < size ∧ base + size ≤ 2 ^ 64) :

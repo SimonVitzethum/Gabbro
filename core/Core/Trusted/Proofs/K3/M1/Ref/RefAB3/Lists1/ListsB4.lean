@@ -21,7 +21,7 @@ open Gabbro.Core.Goal.M1.RefAB
 /-- Runtime consistency of an execution with no allocation, access, crash,
     lock wait, join or lock acquisition: every runtime field is vacuous. -/
 theorem runtime_of_classified {x : Execution}
-    (hnoAlloc : ∀ {k c base size gen owner label purpose du : Nat}
+    (hnoAlloc : ∀ {k c base size gen owner label purpose du shp : Nat}
       {kind : CellKind} {ly : Nat → Option (Nat × Nat)},
       x.event k = some (.alloc c base size gen owner label kind purpose du ly shp) →
       False)
