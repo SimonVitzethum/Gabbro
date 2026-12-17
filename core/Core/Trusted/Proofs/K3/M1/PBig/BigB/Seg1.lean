@@ -322,4 +322,20 @@ theorem test_b0_cases {M : CodeModel} (hM : M.elaborate = elaborateText)
         owed := some ⟨.const 5 1, v, tc, cell, w, false⟩ } : TCtl).pc) (by omega)
     exact ⟨ins2, hex2, hf2 v tc cell w⟩
 
+/-- Test: instruction existence at the successor address, term-mode range proof. -/
+theorem test_b0_hex3 {M : CodeModel} (hM : M.elaborate = elaborateText) {t : TCtl}
+    {v : View} {tc : Touch} {cell w : Nat} (hpc : t.pc = pBigBase + 0) :
+    ∃ ins, (M.code p_big).instr ({ ((t.atJoin (M.code p_big).joinAt).put 5 1
+        ((t.atJoin (M.code p_big).joinAt).ctlLab)).next with
+      owed := some ⟨.const 5 1, v, tc, cell, w, false⟩ } : TCtl).pc = some ins := by
+  have hsuccpc : ({ ((t.atJoin (M.code p_big).joinAt).put 5 1
+        ((t.atJoin (M.code p_big).joinAt).ctlLab)).next with
+      owed := some ⟨.const 5 1, v, tc, cell, w, false⟩ } : TCtl).pc = t.pc + 1 := rfl
+  obtain ⟨ins2, hex2⟩ := pBig_instr_exists hM (pc := ({ ((t.atJoin (M.code p_big).joinAt).put 5 1
+        ((t.atJoin (M.code p_big).joinAt).ctlLab)).next with
+      owed := some ⟨.const 5 1, v, tc, cell, w, false⟩ } : TCtl).pc)
+    ⟨hsuccpc.symm ▸ (by omega : pBigBase ≤ t.pc + 1),
+     hsuccpc.symm ▸ (by omega : t.pc + 1 ≤ pBigBase + 109)⟩
+  exact ⟨ins2, hex2⟩
+
 end Gabbro.Core.Goal.M1.BigB
