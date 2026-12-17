@@ -67,7 +67,7 @@ def occursEvs : List Ev :=
     .fence 0 .na,
     .protect 0 occursHp,
     .quarantine 0 occursHq,
-    .free 0 occursHf 0,
+    .free 0 occursHf 0 0,
     .revoke 0 occursHr,
     .fence 0 .na,
     .send 0 ⟨0, 0, 0⟩ 0 false none,
