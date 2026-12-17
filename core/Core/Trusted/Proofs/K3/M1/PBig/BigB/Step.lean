@@ -69,8 +69,7 @@ theorem pcFacts_put_next {pc r v lb : Nat} {t : TCtl} {ins : Instr}
       (t.put r v lb).next.reg 5 = 1) :
     PBigPcFacts (pc + 1)
       { (t.put r v lb).next with owed := some ⟨ins, vv, tc, cell, w, false⟩ } := by
-  obtain ⟨hlab, hcapLab, hmsgLab, hctl, hrel, -, -, -, -, -, -, -, -, -, -, -, -, -, -,
-    hmsg, -, hcapall⟩ := ht
+  obtain ⟨hlab, hcapLab, hmsgLab, hctl, hrel, -, -, -, -, -, -, -, -, -, -, -, -, -, hmsg, -, hcapall⟩ := ht
   refine ⟨?_, hcapLab, hmsgLab, hctl, ?_, hrel6, h0z, h0s, h0t, h2, h30, h31, h5,
     ?_, ?_, ?_, ?_, ?_, hmsg, ?_, hcapall⟩
   · intro q hq
@@ -143,8 +142,7 @@ theorem pcFacts_putRel_next {pc r v lb : Nat} {t : TCtl} {ins : Instr}
       (t.putRel r v lb).next.reg 5 = 1) :
     PBigPcFacts (pc + 1)
       { (t.putRel r v lb).next with owed := some ⟨ins, vv, tc, cell, w, false⟩ } := by
-  obtain ⟨hlab, hcapLab, hmsgLab, hctl, hrel, -, -, -, -, -, -, -, -, -, -, -, -, -, -,
-    hmsg, -, hcapall⟩ := ht
+  obtain ⟨hlab, hcapLab, hmsgLab, hctl, hrel, -, -, -, -, -, -, -, -, -, -, -, -, -, hmsg, -, hcapall⟩ := ht
   refine ⟨?_, hcapLab, hmsgLab, hctl, ?_, hrel6, h0z, h0s, h0t, h2, h30, h31, h5,
     ?_, ?_, ?_, ?_, ?_, hmsg, ?_, hcapall⟩
   · intro q hq
@@ -216,8 +214,7 @@ theorem pcFacts_next {pc : Nat} {t : TCtl} {ins : Instr}
       t.next.reg 5 = 1) :
     PBigPcFacts (pc + 1)
       { t.next with owed := some ⟨ins, vv, tc, cell, w, false⟩ } := by
-  obtain ⟨hlab, hcapLab, hmsgLab, hctl, hrel, -, -, -, -, -, -, -, -, -, -, -, -, -, -,
-    hmsg, -, hcapall⟩ := ht
+  obtain ⟨hlab, hcapLab, hmsgLab, hctl, hrel, -, -, -, -, -, -, -, -, -, -, -, -, -, hmsg, -, hcapall⟩ := ht
   refine ⟨hlab, hcapLab, hmsgLab, hctl, hrel, hrel6, h0z, h0s, h0t, h2, h30, h31, h5,
     ?_, ?_, ?_, ?_, ?_, hmsg, ?_, hcapall⟩
   · intro _

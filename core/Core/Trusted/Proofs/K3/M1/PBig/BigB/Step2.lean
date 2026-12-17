@@ -82,8 +82,7 @@ theorem pcFacts_alloc_next {pc k sz : Nat} {capv : Handle} {t : TCtl} {ins : Ins
       { { t with cap := fun q => if q = k then capv else t.cap q,
           capLab := fun q => if q = k then joinLabel (t.lab sz) t.ctlLab else t.capLab q,
           pc := pc + 1 } with owed := some ⟨ins, vv, tc, cell, w, false⟩ } := by
-  obtain ⟨hlab, hcapLab, hmsgLab, hctl, hrel, -, -, -, -, -, -, -, -, -, -, -, -, -, -,
-    hmsg, -, hcapall⟩ := ht
+  obtain ⟨hlab, hcapLab, hmsgLab, hctl, hrel, -, -, -, -, -, -, -, -, -, -, -, -, -, hmsg, -, hcapall⟩ := ht
   have hcapR : ∀ R : Nat, ∃ b g w,
       ({ t with cap := fun q => if q = k then capv else t.cap q,
         capLab := fun q => if q = k then joinLabel (t.lab sz) t.ctlLab else t.capLab q,
@@ -194,8 +193,7 @@ theorem pcFacts_allocP_next {pc k pg st pv : Nat} {capv : Handle} {t : TCtl} {in
           capLab := fun q => if q = k then joinLabel (t.lab pg) t.ctlLab else t.capLab q,
           pc := pc + 1 }).put st pv (joinLabel (1 <<< 64) t.ctlLab) with
         owed := some ⟨ins, vv, tc, cell, w, false⟩ } := by
-  obtain ⟨hlab, hcapLab, hmsgLab, hctl, hrel, -, -, -, -, -, -, -, -, -, -, -, -, -, -,
-    hmsg, -, hcapall⟩ := ht
+  obtain ⟨hlab, hcapLab, hmsgLab, hctl, hrel, -, -, -, -, -, -, -, -, -, -, -, -, -, hmsg, -, hcapall⟩ := ht
   have hcapR : ∀ R : Nat, ∃ b g w,
       (({ t with cap := fun q => if q = k then capv else t.cap q,
         capLab := fun q => if q = k then joinLabel (t.lab pg) t.ctlLab else t.capLab q,

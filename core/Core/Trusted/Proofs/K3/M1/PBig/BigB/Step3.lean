@@ -53,8 +53,7 @@ theorem pcFacts_branched {r k : Nat} {t : TCtl} {ins : Instr}
     (h5 : (k = pBigBase + 1 ∨ k = pBigBase + 102) → (t.branched r k).reg 5 = 1) :
     PBigPcFacts k
       { t.branched r k with owed := some ⟨ins, vv, tc, cell, w, false⟩ } := by
-  obtain ⟨hlab, hcapLab, hmsgLab, hctl, hrel, -, -, -, -, -, -, -, -, -, -, -, -, -, -,
-    hmsg, -, hcapall⟩ := ht
+  obtain ⟨hlab, hcapLab, hmsgLab, hctl, hrel, -, -, -, -, -, -, -, -, -, -, -, -, -, hmsg, -, hcapall⟩ := ht
   refine ⟨hlab, hcapLab, hmsgLab, ?_, hrel, hrel6, h0z, h0s, h0t, h2, h30, h31, h5,
     ?_, ?_, ?_, ?_, ?_, hmsg, ?_, hcapall⟩
   · intro e he
@@ -148,8 +147,7 @@ theorem pcFacts_take_next {pc m q j : Nat} {msg : Message} {t : TCtl} {ins : Ins
       { { t with msg := fun q0 => if q0 = m then some (j, msg) else t.msg q0,
           msgLab := fun q0 => if q0 = m then joinLabel (t.lab q) t.ctlLab else t.msgLab q0,
           pc := pc + 1 } with owed := some ⟨ins, vv, tc, cell, w, false⟩ } := by
-  obtain ⟨hlab, hcapLab, hmsgLab, hctl, hrel, -, -, -, -, -, -, -, -, -, -, -, -, -, -,
-    hmsg, -, hcapall⟩ := ht
+  obtain ⟨hlab, hcapLab, hmsgLab, hctl, hrel, -, -, -, -, -, -, -, -, -, -, -, -, -, hmsg, -, hcapall⟩ := ht
   refine ⟨hlab, hcapLab, ?_, hctl, hrel, hrel6, h0z, h0s, h0t, h2, h30, h31, h5,
     ?_, ?_, ?_, ?_, ?_, ?_, ?_, hcapall⟩
   · intro q0
@@ -255,8 +253,7 @@ theorem pcFacts_takeNone_next {pc m q : Nat} {t : TCtl} {ins : Instr}
       { { t with msg := fun q0 => if q0 = m then none else t.msg q0,
           msgLab := fun q0 => if q0 = m then joinLabel (t.lab q) t.ctlLab else t.msgLab q0,
           pc := pc + 1 } with owed := some ⟨ins, vv, tc, cell, w, false⟩ } := by
-  obtain ⟨hlab, hcapLab, hmsgLab, hctl, hrel, -, -, -, -, -, -, -, -, -, -, -, -, -, -,
-    hmsg, -, hcapall⟩ := ht
+  obtain ⟨hlab, hcapLab, hmsgLab, hctl, hrel, -, -, -, -, -, -, -, -, -, -, -, -, -, hmsg, -, hcapall⟩ := ht
   refine ⟨hlab, hcapLab, ?_, hctl, hrel, hrel6, h0z, h0s, h0t, h2, h30, h31, h5,
     ?_, ?_, ?_, ?_, ?_, ?_, ?_, hcapall⟩
   · intro q0
