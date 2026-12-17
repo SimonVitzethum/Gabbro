@@ -483,13 +483,13 @@ theorem thread_big_class {M : CodeModel} (F : PBigFacts M)
     intro _ _ q hq hqN
     exact thread_big_stop htail q hq hqN
   | @stopCrash t i k evs rest dm hown hins hdom htail _ ih =>
-    intro _ hincr q hq hqN
+    intro hincr _ q hq hqN
     exact thread_big_stopCrash F htail ih hincr q hq hqN
   | @answer t i m evs _ ih =>
     intro hincr ht q hq hqN
     exact thread_big_answer (x := x) ht ih hincr q hq hqN
   | @crash t i evs _ ih =>
-    intro _ hincr q hq hqN
+    intro hincr _ q hq hqN
     exact thread_big_crash (x := x) F ih hincr q hq hqN
   | @glitch t i r v h evs hg hown _ ih =>
     rw [hc] at hg
