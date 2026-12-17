@@ -99,7 +99,7 @@ theorem endsHistInv_preserved_spec
       (h ++ [S.pickS (M.simage p_ends) os hw A h d]))) := by
     rw [hbefore, hlast, hgen2, hst']
     exact endsInv_step hE hf ht hos0 hhw hinv0'
-      (S.SStep.spec ht0' hdonex hblockedx htrans)
+      (S.SStep.spec ht0' hdonex hblockedx htrans (by rw [hinv0'.2.2.2]; exact List.not_mem_nil))
   have hfa : S.firstAnswerS (M.simage p_ends) 0
       (S.beforeHwS (h ++ [S.pickS (M.simage p_ends) os hw A h d])) =
       S.firstAnswerS (M.simage p_ends) 0 (S.beforeHwS h) := by

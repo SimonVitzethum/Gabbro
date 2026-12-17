@@ -115,7 +115,7 @@ theorem endsHistInv_preserved_call_nodraw
   obtain ⟨t'', ht''0, -, hrip'', hdone'', hblocked'', -, hflags'', hrax'', hregq,
     honly''⟩ :=
     call_props hos hio hinv0'.1 ht0' (hsys hcodei)
-      (S.SStep.call ht0' hdonex hcodei hstops hspawn hbuflim hblocks hrbound hbytes hans)
+      (S.SStep.call ht0' hdonex hcodei hstops hspawn hbuflim hblocks hrbound hbytes hans (by rw [hinv0'.2.2.2]; exact List.not_mem_nil))
   have ht'0 : (S.pickS (M.simage p_ends) os hw A h d).2.threads 0 = some t'' := by
     rw [hgen2, hst']
     exact ht''0
@@ -130,7 +130,7 @@ theorem endsHistInv_preserved_call_nodraw
       (h ++ [S.pickS (M.simage p_ends) os hw A h d]))) := by
     rw [hbefore, hlast, hgen2, hst']
     exact endsInv_step hE hf ht hos0 hhw hinv0'
-      (S.SStep.call ht0' hdonex hcodei hstops hspawn hbuflim hblocks hrbound hbytes hans)
+      (S.SStep.call ht0' hdonex hcodei hstops hspawn hbuflim hblocks hrbound hbytes hans (by rw [hinv0'.2.2.2]; exact List.not_mem_nil))
   · have hrip8or15 : t.rip = 8 ∨ t.rip = 15 := by
       rcases hrip27 with h8 | h8 | h8
       · exfalso
