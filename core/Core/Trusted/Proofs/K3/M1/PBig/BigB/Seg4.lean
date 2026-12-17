@@ -297,7 +297,7 @@ theorem obl_a22 {M : CodeModel} (hM : M.elaborate = elaborateText)
       (joinLabel ((t.atJoin (M.code p_big).joinAt).capLab 1)
         ((t.atJoin (M.code p_big).joinAt).ctlLab)) = 0 := by
     simp only [hlab2A, hlab3A, hcapLabA 1, hctlLabA, joinLabel_zero_zero]
-  obtain ⟨b, g, w, hcap1, hb⟩ := hc1aA (by omega)
+  obtain ⟨b, g, wr, hcap1, hb⟩ := hc1aA (by omega)
   have haddr : (t.atJoin (M.code p_big).joinAt).addr 1 3 = b := by
     show wrapLoc (((t.atJoin (M.code p_big).joinAt).cap 1).base +
       (t.atJoin (M.code p_big).joinAt).reg 3) = b
@@ -316,7 +316,7 @@ theorem obl_a22 {M : CodeModel} (hM : M.elaborate = elaborateText)
         owed := some ⟨.store 1 3 2 .sc 0 1 none, v, tc, cell, w, false⟩ } : TCtl).pc =
         t.pc + 1 := rfl
       refine ⟨Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-        ⟨b, g, w, dur (.store 1 3 2 .sc 0 1 none), by
+        ⟨b, g, wr, dur (.store 1 3 2 .sc 0 1 none), by
           rw [hcap1, haddr, hreg2A, hlabEq, hai]⟩)))), ?_⟩
       refine bInv_of_pc_range hM
         (hsuccpc.symm ▸ (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 109 from
@@ -361,7 +361,7 @@ theorem obl_a23 {M : CodeModel} (hM : M.elaborate = elaborateText)
   have hctlLabA : (t.atJoin (M.code p_big).joinAt).ctlLab = 0 := ctlLab_zero hctlA
   have hreg3A : (t.atJoin (M.code p_big).joinAt).reg 3 = 0 := h30A (by omega)
   have hlab3A : (t.atJoin (M.code p_big).joinAt).lab 3 = 0 := hlabA 3 (by intro h; cases h)
-  obtain ⟨b, g, w, hcap1, hb⟩ := hc1aA (by omega)
+  obtain ⟨b, g, wr, hcap1, hb⟩ := hc1aA (by omega)
   have haddr : (t.atJoin (M.code p_big).joinAt).addr 1 3 = b := by
     show wrapLoc (((t.atJoin (M.code p_big).joinAt).cap 1).base +
       (t.atJoin (M.code p_big).joinAt).reg 3) = b
@@ -387,7 +387,7 @@ theorem obl_a23 {M : CodeModel} (hM : M.elaborate = elaborateText)
         owed := some ⟨.load 3 1 3 .sc 0 1, v, tc, cell, w, false⟩ } : TCtl).pc =
         t.pc + 1 := rfl
       refine ⟨Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-        ⟨b, g, w, rf, vv, dur (.load 3 1 3 .sc 0 1), by rw [hcap1, haddr]⟩)))), ?_⟩
+        ⟨b, g, wr, rf, vv, dur (.load 3 1 3 .sc 0 1), by rw [hcap1, haddr]⟩))))), ?_⟩
       refine bInv_of_pc_range hM
         (hsuccpc.symm ▸ (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 109 from
           ⟨by omega, by omega⟩))
@@ -442,7 +442,7 @@ theorem obl_a24 {M : CodeModel} (hM : M.elaborate = elaborateText)
         (hsuccpc.symm ▸ (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 109 from
           ⟨by omega, by omega⟩))
         (pcFacts_next (pc := t.pc) htA rfl (by show v.pc ≤ t.pc + 1; omega)
-          ?_ ?_ ?_ ?_ ?_ ?_ ?_)
+          ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_)
       · intro h
         exact absurd h (by omega)
       · intro h
