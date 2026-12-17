@@ -148,10 +148,12 @@ theorem readStep_preempt_inv {s : State} {evs : List Ev} {r : Step} {c c' : Ctx}
   | preempt a b => cases hr; exact ⟨rfl, rfl⟩
   | _ => cases hr
 
-theorem readStep_grant_inv {s : State} {evs : List Ev} {r : Step} {c d : Ctx} {h : Handle} {a : Option Nat}
-    (hr : readStep s evs r = .grant c d h a) : ∃ cap auth, r = .grant c d cap auth ∧ h = toHandle cap := by
+theorem readStep_grant_inv {s : State} {evs : List Ev} {r : Step} {c d : Ctx} {h : Handle}
+    {a : Option Nat} {shp : Nat}
+    (hr : readStep s evs r = .grant c d h a shp) : ∃ cap auth, r = .grant c d cap auth shp ∧
+      h = toHandle cap := by
   cases r with
-  | grant c' d' cap auth => cases hr; exact ⟨cap, auth, rfl, rfl⟩
+  | grant c' d' cap auth shp' => cases hr; exact ⟨cap, auth, rfl, rfl⟩
   | _ => cases hr
 
 theorem readStep_persist_inv {s : State} {evs : List Ev} {r : Step} {c : Ctx} {h : Handle}
