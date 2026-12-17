@@ -53,7 +53,7 @@ theorem obl_b0 {M : CodeModel} (hM : M.elaborate = elaborateText)
           ((t.atJoin (M.code p_big).joinAt).ctlLab)).next with
         owed := some ⟨.const 5 1, v, tc, cell, w, false⟩ } : TCtl).pc = t.pc + 1 := rfl
       refine bInv_of_pc_range hM
-        (hsuccpc.symm ▸ (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 109 from
+        (hsuccpc.symm ▸ (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 147 from
           ⟨by omega, by omega⟩)) ?_
       refine ⟨?_, hcapLabA, hmsgLabA, hctlA, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
         ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
@@ -177,7 +177,7 @@ theorem obl_b1 {M : CodeModel} (hM : M.elaborate = elaborateText)
         owed := some ⟨.branch 5 (pBigBase + 3), v, tc, cell, w, false⟩ } : TCtl).pc =
         pBigBase + 3 := rfl
       refine bInv_of_pc_range hM
-        (hsuccpc.symm ▸ (show pBigBase ≤ pBigBase + 3 ∧ pBigBase + 3 ≤ pBigBase + 109 from
+        (hsuccpc.symm ▸ (show pBigBase ≤ pBigBase + 3 ∧ pBigBase + 3 ≤ pBigBase + 147 from
           ⟨by omega, by omega⟩)) (pcFacts_branched (r := 5) (k := pBigBase + 3) htA
         hlab5A (by show v.pc ≤ pBigBase + 3; omega) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_)
       · intro h
@@ -239,7 +239,7 @@ theorem obl_b2 {M : CodeModel} (hM : M.elaborate = elaborateText)
         owed := some ⟨.arith .div 6 5 5, v, tc, cell, w, false⟩ } : TCtl).pc =
         t.pc + 1 := rfl
       refine bInv_of_pc_range hM
-        (hsuccpc.symm ▸ (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 109 from
+        (hsuccpc.symm ▸ (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 147 from
           ⟨by omega, by omega⟩)) (pcFacts_put_next (pc := t.pc) htA rfl (Or.inr hlbA)
         (by show v.pc ≤ t.pc + 1; omega) ?_ ?_ ?_ ?_
         ?_ ?_ ?_ ?_)
@@ -299,7 +299,7 @@ theorem obl_b3 {M : CodeModel} (hM : M.elaborate = elaborateText)
         owed := some ⟨.arith .add 6 5 5, v, tc, cell, w, false⟩ } : TCtl).pc =
         t.pc + 1 := rfl
       refine bInv_of_pc_range hM
-        (hsuccpc.symm ▸ (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 109 from
+        (hsuccpc.symm ▸ (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 147 from
           ⟨by omega, by omega⟩)) (pcFacts_put_next (pc := t.pc) htA rfl (Or.inr hlbA)
         (by show v.pc ≤ t.pc + 1; omega) ?_ ?_ ?_ ?_
         ?_ ?_ ?_ ?_)
