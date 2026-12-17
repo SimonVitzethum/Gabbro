@@ -45,7 +45,7 @@ theorem yFormMem_to_bform {base : Nat} {e : Ev} (h : YEvFormMem e) :
     ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | rfl
   · exact Or.inl ⟨b, gen, owner, d, rfl, hb⟩
   · exact Or.inr (Or.inr (Or.inl ⟨b, g, d, rfl⟩))
-  · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨b, g, rf, v, dd, rfl⟩)))
+  · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨b, g, rf, v, d, rfl⟩)))
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, _rd, rfl⟩))))
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩)))))
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))
@@ -53,32 +53,32 @@ theorem yFormMem_to_bform {base : Nat} {e : Ev} (h : YEvFormMem e) :
 /-- A classified event of `p_mem` is no spawn. -/
 theorem bformMem_not_spawn {base : Nat} {e : Ev} (h : BEventFormMem base e)
     {c0 c d : Nat} (heq : e = .spawn c0 c d) : False := by
-  rcases h with ⟨b, gen, owner, dd, rfl, -⟩ | ⟨b, g, dd, rfl⟩ |
-    ⟨b, g, rf, v, dd, rfl⟩ | ⟨dd, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | rfl |
+  rcases h with ⟨b, gen, owner, dd, rfl, -⟩ | ⟨dd, rfl⟩ | ⟨b, g, dd, rfl⟩ |
+    ⟨b, g, rf, v, d, rfl⟩ | ⟨dd, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | rfl |
     ⟨m, rfl, -, -⟩ | rfl | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ |
     ⟨l, rfl⟩ <;> cases heq
 
 /-- A classified event of `p_mem` is no domain switch. -/
 theorem bformMem_not_switch {base : Nat} {e : Ev} (h : BEventFormMem base e)
     {c d : Nat} (heq : e = .switchDomain c d) : False := by
-  rcases h with ⟨b, gen, owner, dd, rfl, -⟩ | ⟨b, g, dd, rfl⟩ |
-    ⟨b, g, rf, v, dd, rfl⟩ | ⟨dd, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | rfl |
+  rcases h with ⟨b, gen, owner, dd, rfl, -⟩ | ⟨dd, rfl⟩ | ⟨b, g, dd, rfl⟩ |
+    ⟨b, g, rf, v, d, rfl⟩ | ⟨dd, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | rfl |
     ⟨m, rfl, -, -⟩ | rfl | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ |
     ⟨l, rfl⟩ <;> cases heq
 
 /-- A classified event of `p_mem` is no end of a context. -/
 theorem bformMem_not_endCtx {base : Nat} {e : Ev} (h : BEventFormMem base e)
     {c : Nat} (heq : e = .endCtx c) : False := by
-  rcases h with ⟨b, gen, owner, dd, rfl, -⟩ | ⟨b, g, dd, rfl⟩ |
-    ⟨b, g, rf, v, dd, rfl⟩ | ⟨dd, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | rfl |
+  rcases h with ⟨b, gen, owner, dd, rfl, -⟩ | ⟨dd, rfl⟩ | ⟨b, g, dd, rfl⟩ |
+    ⟨b, g, rf, v, d, rfl⟩ | ⟨dd, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | rfl |
     ⟨m, rfl, -, -⟩ | rfl | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ |
     ⟨l, rfl⟩ <;> cases heq
 
 /-- A classified event of `p_mem` is no forced exit. -/
 theorem bformMem_not_preempt {base : Nat} {e : Ev} (h : BEventFormMem base e)
     {c0 c : Nat} {hs : List Handle} (heq : e = .preempt c0 c hs) : False := by
-  rcases h with ⟨b, gen, owner, dd, rfl, -⟩ | ⟨b, g, dd, rfl⟩ |
-    ⟨b, g, rf, v, dd, rfl⟩ | ⟨dd, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | rfl |
+  rcases h with ⟨b, gen, owner, dd, rfl, -⟩ | ⟨dd, rfl⟩ | ⟨b, g, dd, rfl⟩ |
+    ⟨b, g, rf, v, d, rfl⟩ | ⟨dd, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | rfl |
     ⟨m, rfl, -, -⟩ | rfl | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ |
     ⟨l, rfl⟩ <;> cases heq
 
@@ -92,16 +92,16 @@ theorem yFormMem_not_fault {e : Ev} (h : YEvFormMem e)
 theorem yFormMem_ne {e : Ev} (h : YEvFormMem e) :
     (∀ c d, e ≠ Ev.switchDomain c d) ∧ ∀ c c' d, e ≠ Ev.spawn c c' d := by
   refine ⟨fun c d heq => ?_, fun c c' d heq => ?_⟩ <;>
-    rcases h with ⟨b, gen, owner, dd, rfl, -⟩ | ⟨b, g, dd, rfl⟩ |
-      ⟨b, g, rf, v, dd, rfl⟩ | ⟨dd, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | rfl <;>
+    rcases h with ⟨b, gen, owner, dd, rfl, -⟩ | ⟨dd, rfl⟩ | ⟨b, g, dd, rfl⟩ |
+      ⟨b, g, rf, v, d, rfl⟩ | ⟨dd, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | rfl <;>
     cases heq
 
 /-- A classified event of `p_mem` is no domain switch and no spawn. -/
 theorem bformMem_ne {base : Nat} {e : Ev} (h : BEventFormMem base e) :
     (∀ c d, e ≠ Ev.switchDomain c d) ∧ ∀ c c' d, e ≠ Ev.spawn c c' d := by
   refine ⟨fun c d heq => ?_, fun c c' d heq => ?_⟩ <;>
-    rcases h with ⟨b, gen, owner, dd, rfl, -⟩ | ⟨b, g, dd, rfl⟩ |
-      ⟨b, g, rf, v, dd, rfl⟩ | ⟨dd, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | rfl |
+    rcases h with ⟨b, gen, owner, dd, rfl, -⟩ | ⟨dd, rfl⟩ | ⟨b, g, dd, rfl⟩ |
+      ⟨b, g, rf, v, d, rfl⟩ | ⟨dd, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | rfl |
       ⟨m, rfl, -, -⟩ | rfl | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ |
       ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;> cases heq
 
