@@ -116,10 +116,11 @@ theorem occursTemporal : Temporal occursX := by
     | grant _ _ _ _ => cases huses
     | quarantine cq hq =>
       obtain ⟨h1, h2⟩ := huses
-      obtain ⟨rfl, rfl, rfl⟩ := uniqQuarantine i cq hq hev
-      subst h1
-      subst h2
-      exact ⟨holdsHqQuar, liveHqat19⟩
+      rcases uniqQuarantine i cq hq hev with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ <;>
+        subst h1 <;> subst h2 <;>
+        first
+          | exact ⟨holdsHqQuar, liveHqat19⟩
+          | exact ⟨holdsHpAt46, liveHpAt46⟩
     | endCtx _ => cases huses
     | spawn _ _ _ => cases huses
     | join _ _ => cases huses
@@ -236,7 +237,7 @@ theorem occursNoLeak : NoLeak occursX := by
         | exact ⟨21, Or.inr (Or.inr ⟨0, occursHr, rfl, hb.symm, hg0.symm⟩), Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
         | exact ⟨44, Or.inl ⟨0, occursHe, 0, 0, rfl, hb.symm, hg0.symm⟩, Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
         | exact ⟨45, Or.inl ⟨0, ⟨196, 0, true⟩, 0, 0, rfl, hb.symm, hg0.symm⟩, Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
-        | exact ⟨46, Or.inl ⟨0, ⟨212, 0, false⟩, 0, 0, rfl, hb.symm, hg0.symm⟩, Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
+        | exact ⟨46, Or.inr (Or.inl ⟨0, ⟨212, 0, false⟩, rfl, hb.symm, hg0.symm⟩), Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
         | exact ⟨47, Or.inl ⟨0, occursHkey, 0, 0, rfl, hb.symm, hg0.symm⟩, Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
         | exact ⟨48, Or.inl ⟨0, ⟨500, 0, true⟩, 0, 0, rfl, hb.symm, hg0.symm⟩, Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
     · obtain ⟨_, _, _, rfl, _, _⟩ := uniqGrant s d' 0 h a' _ hev2
@@ -244,7 +245,7 @@ theorem occursNoLeak : NoLeak occursX := by
         Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
     · exact (occursNoShare s d' 0 _ h hev2).elim
     · obtain ⟨_, _, rfl⟩ := uniqProtect s 0 h0 hev2
-      exact ⟨46, Or.inl ⟨0, ⟨212, 0, false⟩, 0, 0, rfl, hb, hg2⟩,
+      exact ⟨46, Or.inr (Or.inl ⟨0, ⟨212, 0, false⟩, rfl, hb, hg2⟩),
         Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
     · obtain ⟨_, _, _, rfl⟩ := uniqPreempt s 0 c' hs hev2
       cases hh2

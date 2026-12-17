@@ -24,14 +24,13 @@ theorem liveH0at11 : occursX.LiveAt 11 100 0 := by
     · obtain ⟨c, h, d, shp, hev, hb1, _⟩ := hf
       rcases uniqFree f c h d shp hev with ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ |
         ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ |
-        ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ <;>
+        ⟨rfl, _, rfl, _⟩ <;>
         first
           | (cases hb1; exact Or.inl rfl)
           | (cases hb1; exact Or.inr (Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩))
           | cases hb1
     · obtain ⟨c, h, hev, hb1, _⟩ := hf
-      obtain ⟨rfl, rfl, rfl⟩ := uniqQuarantine f c h hev
-      cases hb1
+      rcases uniqQuarantine f c h hev with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ <;> cases hb1
     · obtain ⟨c, h, hev, hb1, _⟩ := hf
       obtain ⟨rfl, rfl, rfl⟩ := uniqRevoke f c h hev
       cases hb1
@@ -46,14 +45,13 @@ theorem liveH0at12 : occursX.LiveAt 12 100 0 := by
     · obtain ⟨c, h, d, shp, hev, hb1, _⟩ := hf
       rcases uniqFree f c h d shp hev with ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ |
         ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ |
-        ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ <;>
+        ⟨rfl, _, rfl, _⟩ <;>
         first
           | (cases hb1; exact Or.inl rfl)
           | (cases hb1; exact Or.inr (Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩))
           | cases hb1
     · obtain ⟨c, h, hev, hb1, _⟩ := hf
-      obtain ⟨rfl, rfl, rfl⟩ := uniqQuarantine f c h hev
-      cases hb1
+      rcases uniqQuarantine f c h hev with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ <;> cases hb1
     · obtain ⟨c, h, hev, hb1, _⟩ := hf
       obtain ⟨rfl, rfl, rfl⟩ := uniqRevoke f c h hev
       cases hb1
@@ -68,14 +66,13 @@ theorem liveH0at15 : occursX.LiveAt 15 100 0 := by
     · obtain ⟨c, h, d, shp, hev, hb1, _⟩ := hf
       rcases uniqFree f c h d shp hev with ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ |
         ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ |
-        ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ <;>
+        ⟨rfl, _, rfl, _⟩ <;>
         first
           | (cases hb1; exact Or.inl rfl)
           | (cases hb1; exact Or.inr (Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩))
           | cases hb1
     · obtain ⟨c, h, hev, hb1, _⟩ := hf
-      obtain ⟨rfl, rfl, rfl⟩ := uniqQuarantine f c h hev
-      cases hb1
+      rcases uniqQuarantine f c h hev with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ <;> cases hb1
     · obtain ⟨c, h, hev, hb1, _⟩ := hf
       obtain ⟨rfl, rfl, rfl⟩ := uniqRevoke f c h hev
       cases hb1
@@ -90,14 +87,13 @@ theorem liveH0at34 : occursX.LiveAt 34 100 0 := by
     · obtain ⟨c, h, d, shp, hev, hb1, _⟩ := hf
       rcases uniqFree f c h d shp hev with ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ |
         ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ |
-        ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ <;>
+        ⟨rfl, _, rfl, _⟩ <;>
         first
           | (cases hb1; exact Or.inl rfl)
           | (cases hb1; exact Or.inr (Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩))
           | cases hb1
     · obtain ⟨c, h, hev, hb1, _⟩ := hf
-      obtain ⟨rfl, rfl, rfl⟩ := uniqQuarantine f c h hev
-      cases hb1
+      rcases uniqQuarantine f c h hev with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ <;> cases hb1
     · obtain ⟨c, h, hev, hb1, _⟩ := hf
       obtain ⟨rfl, rfl, rfl⟩ := uniqRevoke f c h hev
       cases hb1
@@ -112,14 +108,13 @@ theorem liveHeAt13 : occursX.LiveAt 13 180 0 := by
     · obtain ⟨c, h, d, shp, hev, hb1, _⟩ := hf
       rcases uniqFree f c h d shp hev with ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ |
         ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ |
-        ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ <;>
+        ⟨rfl, _, rfl, _⟩ <;>
         first
           | (cases hb1; exact Or.inl rfl)
           | (cases hb1; exact Or.inr (Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩))
           | cases hb1
     · obtain ⟨c, h, hev, hb1, _⟩ := hf
-      obtain ⟨rfl, rfl, rfl⟩ := uniqQuarantine f c h hev
-      cases hb1
+      rcases uniqQuarantine f c h hev with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ <;> cases hb1
     · obtain ⟨c, h, hev, hb1, _⟩ := hf
       obtain ⟨rfl, rfl, rfl⟩ := uniqRevoke f c h hev
       cases hb1
@@ -134,14 +129,13 @@ theorem liveH1at14 : occursX.LiveAt 14 116 0 := by
     · obtain ⟨c, h, d, shp, hev, hb1, _⟩ := hf
       rcases uniqFree f c h d shp hev with ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ |
         ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ |
-        ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ <;>
+        ⟨rfl, _, rfl, _⟩ <;>
         first
           | (cases hb1; exact Or.inl rfl)
           | (cases hb1; exact Or.inr (Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩))
           | cases hb1
     · obtain ⟨c, h, hev, hb1, _⟩ := hf
-      obtain ⟨rfl, rfl, rfl⟩ := uniqQuarantine f c h hev
-      cases hb1
+      rcases uniqQuarantine f c h hev with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ <;> cases hb1
     · obtain ⟨c, h, hev, hb1, _⟩ := hf
       obtain ⟨rfl, rfl, rfl⟩ := uniqRevoke f c h hev
       cases hb1
@@ -156,14 +150,13 @@ theorem liveHkeyAt15 : occursX.LiveAt 15 300 0 := by
     · obtain ⟨c, h, d, shp, hev, hb1, _⟩ := hf
       rcases uniqFree f c h d shp hev with ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ |
         ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ |
-        ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ <;>
+        ⟨rfl, _, rfl, _⟩ <;>
         first
           | (cases hb1; exact Or.inl rfl)
           | (cases hb1; exact Or.inr (Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩))
           | cases hb1
     · obtain ⟨c, h, hev, hb1, _⟩ := hf
-      obtain ⟨rfl, rfl, rfl⟩ := uniqQuarantine f c h hev
-      cases hb1
+      rcases uniqQuarantine f c h hev with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ <;> cases hb1
     · obtain ⟨c, h, hev, hb1, _⟩ := hf
       obtain ⟨rfl, rfl, rfl⟩ := uniqRevoke f c h hev
       cases hb1
@@ -178,14 +171,13 @@ theorem liveHkeyAt16 : occursX.LiveAt 16 300 0 := by
     · obtain ⟨c, h, d, shp, hev, hb1, _⟩ := hf
       rcases uniqFree f c h d shp hev with ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ |
         ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ |
-        ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ <;>
+        ⟨rfl, _, rfl, _⟩ <;>
         first
           | (cases hb1; exact Or.inl rfl)
           | (cases hb1; exact Or.inr (Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩))
           | cases hb1
     · obtain ⟨c, h, hev, hb1, _⟩ := hf
-      obtain ⟨rfl, rfl, rfl⟩ := uniqQuarantine f c h hev
-      cases hb1
+      rcases uniqQuarantine f c h hev with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ <;> cases hb1
     · obtain ⟨c, h, hev, hb1, _⟩ := hf
       obtain ⟨rfl, rfl, rfl⟩ := uniqRevoke f c h hev
       cases hb1
@@ -200,14 +192,13 @@ theorem liveHpAt18 : occursX.LiveAt 18 212 0 := by
     · obtain ⟨c, h, d, shp, hev, hb1, _⟩ := hf
       rcases uniqFree f c h d shp hev with ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ |
         ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ |
-        ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ <;>
+        ⟨rfl, _, rfl, _⟩ <;>
         first
           | (cases hb1; exact Or.inl rfl)
           | (cases hb1; exact Or.inr (Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩))
           | cases hb1
     · obtain ⟨c, h, hev, hb1, _⟩ := hf
-      obtain ⟨rfl, rfl, rfl⟩ := uniqQuarantine f c h hev
-      cases hb1
+      rcases uniqQuarantine f c h hev with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ <;> cases hb1
     · obtain ⟨c, h, hev, hb1, _⟩ := hf
       obtain ⟨rfl, rfl, rfl⟩ := uniqRevoke f c h hev
       cases hb1
@@ -222,14 +213,15 @@ theorem liveHqat19 : occursX.LiveAt 19 132 0 := by
     · obtain ⟨c, h, d, shp, hev, hb1, _⟩ := hf
       rcases uniqFree f c h d shp hev with ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ |
         ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ |
-        ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ <;>
+        ⟨rfl, _, rfl, _⟩ <;>
         first
           | (cases hb1; exact Or.inl rfl)
           | (cases hb1; exact Or.inr (Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩))
           | cases hb1
     · obtain ⟨c, h, hev, _, _⟩ := hf
-      obtain ⟨rfl, _, _⟩ := uniqQuarantine f c h hev
-      exact Or.inl rfl
+      rcases uniqQuarantine f c h hev with ⟨rfl, _, _⟩ | ⟨rfl, _, _⟩
+      · exact Or.inl rfl
+      · exact Or.inr (Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩)
     · obtain ⟨c, h, hev, hb1, _⟩ := hf
       obtain ⟨rfl, rfl, rfl⟩ := uniqRevoke f c h hev
       cases hb1
@@ -244,13 +236,12 @@ theorem liveHfAt20 : occursX.LiveAt 20 148 0 := by
     · obtain ⟨c, h, d, shp, hev, _, _⟩ := hf
       rcases uniqFree f c h d shp hev with ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ |
         ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ |
-        ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ <;>
+        ⟨rfl, _, rfl, _⟩ <;>
         first
           | exact Or.inl rfl
           | exact Or.inr (Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩)
     · obtain ⟨c, h, hev, hb1, _⟩ := hf
-      obtain ⟨rfl, rfl, rfl⟩ := uniqQuarantine f c h hev
-      cases hb1
+      rcases uniqQuarantine f c h hev with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ <;> cases hb1
     · obtain ⟨c, h, hev, hb1, _⟩ := hf
       obtain ⟨rfl, rfl, rfl⟩ := uniqRevoke f c h hev
       cases hb1
@@ -265,14 +256,13 @@ theorem liveHrAt21 : occursX.LiveAt 21 164 0 := by
     · obtain ⟨c, h, d, shp, hev, hb1, _⟩ := hf
       rcases uniqFree f c h d shp hev with ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ |
         ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ |
-        ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ <;>
+        ⟨rfl, _, rfl, _⟩ <;>
         first
           | (cases hb1; exact Or.inl rfl)
           | (cases hb1; exact Or.inr (Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩))
           | cases hb1
     · obtain ⟨c, h, hev, hb1, _⟩ := hf
-      obtain ⟨rfl, rfl, rfl⟩ := uniqQuarantine f c h hev
-      cases hb1
+      rcases uniqQuarantine f c h hev with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ <;> cases hb1
     · obtain ⟨c, h, hev, _, _⟩ := hf
       obtain ⟨rfl, _, _⟩ := uniqRevoke f c h hev
       exact Or.inl rfl
@@ -288,7 +278,7 @@ theorem occursEndsOnce : ∀ f g base gen, occursX.Ends f base gen → occursX.E
     rcases hf with ⟨c, h, d, shp, hev, hb, _⟩ | ⟨c, h, hev, hb, _⟩ | ⟨c, h, hev, hb, _⟩
     · rcases uniqFree f c h d shp hev with ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ |
         ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ |
-        ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ <;>
+        ⟨rfl, _, rfl, _⟩ <;>
         first
           | exact Or.inl ⟨rfl, hb.symm⟩
           | exact Or.inr (Or.inl ⟨rfl, hb.symm⟩)
@@ -362,14 +352,13 @@ theorem liveH0at42 : occursX.LiveAt 42 100 0 := by
     · obtain ⟨c, h, d, shp, hev, hb1, _⟩ := hf
       rcases uniqFree f c h d shp hev with ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ |
         ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ |
-        ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ <;>
+        ⟨rfl, _, rfl, _⟩ <;>
         first
           | (cases hb1; exact Or.inl rfl)
           | (cases hb1; exact Or.inr (Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩))
           | cases hb1
     · obtain ⟨c, h, hev, hb1, _⟩ := hf
-      obtain ⟨rfl, rfl, rfl⟩ := uniqQuarantine f c h hev
-      cases hb1
+      rcases uniqQuarantine f c h hev with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ <;> cases hb1
     · obtain ⟨c, h, hev, hb1, _⟩ := hf
       obtain ⟨rfl, rfl, rfl⟩ := uniqRevoke f c h hev
       cases hb1
@@ -384,14 +373,13 @@ theorem liveH1at43 : occursX.LiveAt 43 116 0 := by
     · obtain ⟨c, h, d, shp, hev, hb1, _⟩ := hf
       rcases uniqFree f c h d shp hev with ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ |
         ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ |
-        ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ <;>
+        ⟨rfl, _, rfl, _⟩ <;>
         first
           | (cases hb1; exact Or.inl rfl)
           | (cases hb1; exact Or.inr (Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩))
           | cases hb1
     · obtain ⟨c, h, hev, hb1, _⟩ := hf
-      obtain ⟨rfl, rfl, rfl⟩ := uniqQuarantine f c h hev
-      cases hb1
+      rcases uniqQuarantine f c h hev with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ <;> cases hb1
     · obtain ⟨c, h, hev, hb1, _⟩ := hf
       obtain ⟨rfl, rfl, rfl⟩ := uniqRevoke f c h hev
       cases hb1
@@ -406,14 +394,13 @@ theorem liveHeAt44 : occursX.LiveAt 44 180 0 := by
     · obtain ⟨c, h, d, shp, hev, hb1, _⟩ := hf
       rcases uniqFree f c h d shp hev with ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ |
         ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ |
-        ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ <;>
+        ⟨rfl, _, rfl, _⟩ <;>
         first
           | (cases hb1; exact Or.inl rfl)
           | (cases hb1; exact Or.inr (Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩))
           | cases hb1
     · obtain ⟨c, h, hev, hb1, _⟩ := hf
-      obtain ⟨rfl, rfl, rfl⟩ := uniqQuarantine f c h hev
-      cases hb1
+      rcases uniqQuarantine f c h hev with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ <;> cases hb1
     · obtain ⟨c, h, hev, hb1, _⟩ := hf
       obtain ⟨rfl, rfl, rfl⟩ := uniqRevoke f c h hev
       cases hb1
@@ -428,14 +415,13 @@ theorem live196At45 : occursX.LiveAt 45 196 0 := by
     · obtain ⟨c, h, d, shp, hev, hb1, _⟩ := hf
       rcases uniqFree f c h d shp hev with ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ |
         ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ |
-        ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ <;>
+        ⟨rfl, _, rfl, _⟩ <;>
         first
           | (cases hb1; exact Or.inl rfl)
           | (cases hb1; exact Or.inr (Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩))
           | cases hb1
     · obtain ⟨c, h, hev, hb1, _⟩ := hf
-      obtain ⟨rfl, rfl, rfl⟩ := uniqQuarantine f c h hev
-      cases hb1
+      rcases uniqQuarantine f c h hev with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ <;> cases hb1
     · obtain ⟨c, h, hev, hb1, _⟩ := hf
       obtain ⟨rfl, rfl, rfl⟩ := uniqRevoke f c h hev
       cases hb1
@@ -450,14 +436,15 @@ theorem liveHpAt46 : occursX.LiveAt 46 212 0 := by
     · obtain ⟨c, h, d, shp, hev, hb1, _⟩ := hf
       rcases uniqFree f c h d shp hev with ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ |
         ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ |
-        ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ <;>
+        ⟨rfl, _, rfl, _⟩ <;>
         first
           | (cases hb1; exact Or.inl rfl)
           | (cases hb1; exact Or.inr (Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩))
           | cases hb1
     · obtain ⟨c, h, hev, hb1, _⟩ := hf
-      obtain ⟨rfl, rfl, rfl⟩ := uniqQuarantine f c h hev
-      cases hb1
+      rcases uniqQuarantine f c h hev with ⟨_, _, rfl⟩ | ⟨rfl, _, _⟩
+      · cases hb1
+      · exact Or.inl rfl
     · obtain ⟨c, h, hev, hb1, _⟩ := hf
       obtain ⟨rfl, rfl, rfl⟩ := uniqRevoke f c h hev
       cases hb1
@@ -472,14 +459,13 @@ theorem liveHkeyAt47 : occursX.LiveAt 47 300 0 := by
     · obtain ⟨c, h, d, shp, hev, hb1, _⟩ := hf
       rcases uniqFree f c h d shp hev with ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ |
         ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ |
-        ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ <;>
+        ⟨rfl, _, rfl, _⟩ <;>
         first
           | (cases hb1; exact Or.inl rfl)
           | (cases hb1; exact Or.inr (Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩))
           | cases hb1
     · obtain ⟨c, h, hev, hb1, _⟩ := hf
-      obtain ⟨rfl, rfl, rfl⟩ := uniqQuarantine f c h hev
-      cases hb1
+      rcases uniqQuarantine f c h hev with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ <;> cases hb1
     · obtain ⟨c, h, hev, hb1, _⟩ := hf
       obtain ⟨rfl, rfl, rfl⟩ := uniqRevoke f c h hev
       cases hb1
@@ -494,14 +480,13 @@ theorem live500At48 : occursX.LiveAt 48 500 0 := by
     · obtain ⟨c, h, d, shp, hev, hb1, _⟩ := hf
       rcases uniqFree f c h d shp hev with ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ |
         ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ |
-        ⟨rfl, _, rfl, _⟩ | ⟨rfl, _, rfl, _⟩ <;>
+        ⟨rfl, _, rfl, _⟩ <;>
         first
           | (cases hb1; exact Or.inl rfl)
           | (cases hb1; exact Or.inr (Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩))
           | cases hb1
     · obtain ⟨c, h, hev, hb1, _⟩ := hf
-      obtain ⟨rfl, rfl, rfl⟩ := uniqQuarantine f c h hev
-      cases hb1
+      rcases uniqQuarantine f c h hev with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ <;> cases hb1
     · obtain ⟨c, h, hev, hb1, _⟩ := hf
       obtain ⟨rfl, rfl, rfl⟩ := uniqRevoke f c h hev
       cases hb1

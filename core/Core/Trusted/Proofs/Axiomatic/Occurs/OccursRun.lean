@@ -93,7 +93,7 @@ def occursEvs : List Ev :=
     .free 0 occursH1 0 0,
     .free 0 occursHe 0 0,
     .free 0 ⟨196, 0, true⟩ 0 0,
-    .free 0 ⟨212, 0, false⟩ 0 0,
+    .quarantine 0 ⟨212, 0, false⟩,
     .free 0 occursHkey 0 0,
     .free 0 ⟨500, 0, true⟩ 0 0,
     .switchDomain 0 1,
@@ -180,15 +180,18 @@ theorem uniqProtect : ∀ i c h, occursEvs[i]? = some (.protect c h) →
   interval_cases i <;> cases h <;> exact ⟨rfl, rfl, rfl⟩
 
 theorem uniqQuarantine : ∀ i c h, occursEvs[i]? = some (.quarantine c h) →
-    i = 19 ∧ c = 0 ∧ h = occursHq := by
+    (i = 19 ∧ c = 0 ∧ h = occursHq) ∨ (i = 46 ∧ c = 0 ∧ h = ⟨212, 0, false⟩) := by
   intro i c h h
   have hb := occursEvLt i _ h
-  interval_cases i <;> cases h <;> exact ⟨rfl, rfl, rfl⟩
+  interval_cases i <;> cases h <;>
+    first
+      | exact Or.inl ⟨rfl, rfl, rfl⟩
+      | exact Or.inr ⟨rfl, rfl, rfl⟩
 
 theorem uniqFree : ∀ i c h d shp, occursEvs[i]? = some (.free c h d shp) →
     (i = 20 ∧ c = 0 ∧ h = occursHf ∧ d = 0) ∨ (i = 42 ∧ c = 0 ∧ h = occursH0 ∧ d = 0) ∨
     (i = 43 ∧ c = 0 ∧ h = occursH1 ∧ d = 0) ∨ (i = 44 ∧ c = 0 ∧ h = occursHe ∧ d = 0) ∨
-    (i = 45 ∧ c = 0 ∧ h = ⟨196, 0, true⟩ ∧ d = 0) ∨ (i = 46 ∧ c = 0 ∧ h = ⟨212, 0, false⟩ ∧ d = 0) ∨
+    (i = 45 ∧ c = 0 ∧ h = ⟨196, 0, true⟩ ∧ d = 0) ∨
     (i = 47 ∧ c = 0 ∧ h = occursHkey ∧ d = 0) ∨ (i = 48 ∧ c = 0 ∧ h = ⟨500, 0, true⟩ ∧ d = 0) := by
   intro i c h d shp h
   have hb := occursEvLt i _ h
@@ -200,8 +203,7 @@ theorem uniqFree : ∀ i c h d shp, occursEvs[i]? = some (.free c h d shp) →
       | exact Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl, rfl, rfl⟩)))
       | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl, rfl, rfl⟩))))
       | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl, rfl, rfl⟩)))))
-      | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl, rfl, rfl⟩))))))
-      | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, rfl, rfl, rfl⟩))))))
+      | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, rfl, rfl, rfl⟩)))))
 
 theorem uniqRevoke : ∀ i c h, occursEvs[i]? = some (.revoke c h) → i = 21 ∧ c = 0 ∧ h = occursHr := by
   intro i c h h

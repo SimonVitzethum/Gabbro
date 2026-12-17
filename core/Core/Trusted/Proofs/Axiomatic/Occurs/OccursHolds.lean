@@ -22,9 +22,8 @@ theorem noLosesH0 : ∀ l, 0 < l → l < 42 → ¬ occursX.Loses 0 occursH0 l :=
     cases hh
   · rcases uniqFree l 0 occursH0 d shp hf with ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ |
       ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ |
-      ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ <;> cases hh <;> omega
-  · obtain ⟨_, _, hh⟩ := uniqQuarantine l 0 occursH0 hq
-    cases hh
+      ⟨hi, _, hh, _⟩ <;> cases hh <;> omega
+  · rcases uniqQuarantine l 0 occursH0 hq with ⟨_, _, hh⟩ | ⟨_, _, hh⟩ <;> cases hh
   · obtain ⟨_, _, hh⟩ := uniqRevoke l 0 occursH0 hr
     cases hh
   · obtain ⟨_, _, hh⟩ := uniqProtect l 0 occursH0 hp
@@ -44,9 +43,8 @@ theorem noLosesHe : ∀ l, 0 < l → l < 42 → ¬ occursX.Loses 0 occursHe l :=
     cases hh
   · rcases uniqFree l 0 occursHe d shp hf with ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ |
       ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ |
-      ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ <;> cases hh <;> omega
-  · obtain ⟨_, _, hh⟩ := uniqQuarantine l 0 occursHe hq
-    cases hh
+      ⟨hi, _, hh, _⟩ <;> cases hh <;> omega
+  · rcases uniqQuarantine l 0 occursHe hq with ⟨_, _, hh⟩ | ⟨_, _, hh⟩ <;> cases hh
   · obtain ⟨_, _, hh⟩ := uniqRevoke l 0 occursHe hr
     cases hh
   · obtain ⟨_, _, hh⟩ := uniqProtect l 0 occursHe hp
@@ -66,9 +64,8 @@ theorem noLosesHkey : ∀ l, 0 < l → l < 42 → ¬ occursX.Loses 0 occursHkey 
     cases hh
   · rcases uniqFree l 0 occursHkey d shp hf with ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ |
       ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ |
-      ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ <;> cases hh <;> omega
-  · obtain ⟨_, _, hh⟩ := uniqQuarantine l 0 occursHkey hq
-    cases hh
+      ⟨hi, _, hh, _⟩ <;> cases hh <;> omega
+  · rcases uniqQuarantine l 0 occursHkey hq with ⟨_, _, hh⟩ | ⟨_, _, hh⟩ <;> cases hh
   · obtain ⟨_, _, hh⟩ := uniqRevoke l 0 occursHkey hr
     cases hh
   · obtain ⟨_, _, hh⟩ := uniqProtect l 0 occursHkey hp
@@ -88,10 +85,9 @@ theorem noLosesH1 : ∀ l, Hb occursX 2 l → Hb occursX l 14 → ¬ occursX.Los
     exact (Nat.lt_irrefl 14) (occursHbForward 14 14 hli)
   · rcases uniqFree l 0 occursH1 d shp hf with ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ |
       ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ |
-      ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ <;> cases hh <;>
+      ⟨hi, _, hh, _⟩ <;> cases hh <;>
         first | omega | (have hf2 := occursHbForward _ _ hli; omega)
-  · obtain ⟨_, _, hh⟩ := uniqQuarantine l 0 occursH1 hq
-    cases hh
+  · rcases uniqQuarantine l 0 occursH1 hq with ⟨_, _, hh⟩ | ⟨_, _, hh⟩ <;> cases hh
   · obtain ⟨_, _, hh⟩ := uniqRevoke l 0 occursH1 hr
     cases hh
   · obtain ⟨_, _, hh⟩ := uniqProtect l 0 occursH1 hp
@@ -112,10 +108,11 @@ theorem noLosesHq : ∀ l, Hb occursX 3 l → Hb occursX l 19 → ¬ occursX.Los
     cases hh
   · rcases uniqFree l 0 occursHq d shp hf with ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ |
       ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ |
-      ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ <;> cases hh <;>
+      ⟨hi, _, hh, _⟩ <;> cases hh <;>
         first | omega | (have hf2 := occursHbForward _ _ hli; omega)
-  · obtain ⟨rfl, _, _⟩ := uniqQuarantine l 0 occursHq hq
-    exact (Nat.lt_irrefl 19) (occursHbForward 19 19 hli)
+  · rcases uniqQuarantine l 0 occursHq hq with ⟨rfl, _, _⟩ | ⟨_, _, hh⟩
+    · exact (Nat.lt_irrefl 19) (occursHbForward 19 19 hli)
+    · cases hh
   · obtain ⟨_, _, hh⟩ := uniqRevoke l 0 occursHq hr
     cases hh
   · obtain ⟨_, _, hh⟩ := uniqProtect l 0 occursHq hp
@@ -136,10 +133,9 @@ theorem noLosesHf : ∀ l, Hb occursX 4 l → Hb occursX l 20 → ¬ occursX.Los
     cases hh
   · rcases uniqFree l 0 occursHf d shp hf with ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ |
       ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ |
-      ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ <;> cases hh <;>
+      ⟨hi, _, hh, _⟩ <;> cases hh <;>
         first | omega | (have hf2 := occursHbForward _ _ hli; omega)
-  · obtain ⟨_, _, hh⟩ := uniqQuarantine l 0 occursHf hq
-    cases hh
+  · rcases uniqQuarantine l 0 occursHf hq with ⟨_, _, hh⟩ | ⟨_, _, hh⟩ <;> cases hh
   · obtain ⟨_, _, hh⟩ := uniqRevoke l 0 occursHf hr
     cases hh
   · obtain ⟨_, _, hh⟩ := uniqProtect l 0 occursHf hp
@@ -160,10 +156,9 @@ theorem noLosesHr : ∀ l, Hb occursX 5 l → Hb occursX l 21 → ¬ occursX.Los
     cases hh
   · rcases uniqFree l 0 occursHr d shp hf with ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ |
       ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ |
-      ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ <;> cases hh <;>
+      ⟨hi, _, hh, _⟩ <;> cases hh <;>
         first | omega | (have hf2 := occursHbForward _ _ hli; omega)
-  · obtain ⟨_, _, hh⟩ := uniqQuarantine l 0 occursHr hq
-    cases hh
+  · rcases uniqQuarantine l 0 occursHr hq with ⟨_, _, hh⟩ | ⟨_, _, hh⟩ <;> cases hh
   · obtain ⟨rfl, _, _⟩ := uniqRevoke l 0 occursHr hr
     exact (Nat.lt_irrefl 21) (occursHbForward 21 21 hli)
   · obtain ⟨_, _, hh⟩ := uniqProtect l 0 occursHr hp
@@ -184,10 +179,9 @@ theorem noLosesHp : ∀ l, Hb occursX 8 l → Hb occursX l 18 → ¬ occursX.Los
     cases hh
   · rcases uniqFree l 0 occursHp d shp hf with ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ |
       ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ |
-      ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ <;> cases hh <;>
+      ⟨hi, _, hh, _⟩ <;> cases hh <;>
         first | omega | (have hf2 := occursHbForward _ _ hli; omega)
-  · obtain ⟨_, _, hh⟩ := uniqQuarantine l 0 occursHp hq
-    cases hh
+  · rcases uniqQuarantine l 0 occursHp hq with ⟨_, _, hh⟩ | ⟨_, _, hh⟩ <;> cases hh
   · obtain ⟨_, _, hh⟩ := uniqRevoke l 0 occursHp hr
     cases hh
   · obtain ⟨rfl, _, _⟩ := uniqProtect l 0 occursHp hp
@@ -305,7 +299,7 @@ theorem holdsHeAt44 : occursX.Holds 0 occursHe 44 := by
       cases hh
     · rcases uniqFree l 0 occursHe d shp hf with⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ |
       ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ |
-      ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ <;> first | omega | (cases hh; omega) | cases hh
+      ⟨hi, _, hh, _⟩ <;> first | omega | (cases hh; omega) | cases hh
     · obtain ⟨_, _, hh⟩ := uniqQuarantine l 0 occursHe hq
       cases hh
     · obtain ⟨_, _, hh⟩ := uniqRevoke l 0 occursHe hr
@@ -332,7 +326,7 @@ theorem holds196At45 : occursX.Holds 0 ⟨196, 0, true⟩ 45 := by
       cases hh
     · rcases uniqFree l 0 ⟨196, 0, true⟩ d shp hf with⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ |
       ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ |
-      ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ <;> first | omega | (cases hh; omega) | cases hh
+      ⟨hi, _, hh, _⟩ <;> first | omega | (cases hh; omega) | cases hh
     · obtain ⟨_, _, hh⟩ := uniqQuarantine l 0 ⟨196, 0, true⟩ hq
       cases hh
     · obtain ⟨_, _, hh⟩ := uniqRevoke l 0 ⟨196, 0, true⟩ hr
@@ -359,7 +353,7 @@ theorem holdsHkeyAt47 : occursX.Holds 0 occursHkey 47 := by
       cases hh
     · rcases uniqFree l 0 occursHkey d shp hf with⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ |
       ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ |
-      ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ <;> first | omega | (cases hh; omega) | cases hh
+      ⟨hi, _, hh, _⟩ <;> first | omega | (cases hh; omega) | cases hh
     · obtain ⟨_, _, hh⟩ := uniqQuarantine l 0 occursHkey hq
       cases hh
     · obtain ⟨_, _, hh⟩ := uniqRevoke l 0 occursHkey hr
@@ -386,7 +380,7 @@ theorem holds500At48 : occursX.Holds 0 ⟨500, 0, true⟩ 48 := by
       cases hh
     · rcases uniqFree l 0 ⟨500, 0, true⟩ d shp hf with⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ |
       ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ |
-      ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ <;> first | omega | (cases hh; omega) | cases hh
+      ⟨hi, _, hh, _⟩ <;> first | omega | (cases hh; omega) | cases hh
     · obtain ⟨_, _, hh⟩ := uniqQuarantine l 0 ⟨500, 0, true⟩ hq
       cases hh
     · obtain ⟨_, _, hh⟩ := uniqRevoke l 0 ⟨500, 0, true⟩ hr
@@ -413,7 +407,7 @@ theorem holdsH1at43 : occursX.Holds 0 occursH1 43 := by
       omega
     · rcases uniqFree l 0 occursH1 d shp hf with⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ |
       ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ |
-      ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ <;> first | omega | (cases hh; omega) | cases hh
+      ⟨hi, _, hh, _⟩ <;> first | omega | (cases hh; omega) | cases hh
     · obtain ⟨_, _, hh⟩ := uniqQuarantine l 0 occursH1 hq
       cases hh
     · obtain ⟨_, _, hh⟩ := uniqRevoke l 0 occursH1 hr
@@ -439,7 +433,7 @@ theorem holdsHpAt46 : occursX.Holds 0 ⟨212, 0, false⟩ 46 := by
       cases hh
     · rcases uniqFree l 0 ⟨212, 0, false⟩ d shp hf with⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ |
       ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ |
-      ⟨hi, _, hh, _⟩ | ⟨hi, _, hh, _⟩ <;> first | omega | (cases hh; omega) | cases hh
+      ⟨hi, _, hh, _⟩ <;> first | omega | (cases hh; omega) | cases hh
     · obtain ⟨_, _, hh⟩ := uniqQuarantine l 0 ⟨212, 0, false⟩ hq
       cases hh
     · obtain ⟨_, _, hh⟩ := uniqRevoke l 0 ⟨212, 0, false⟩ hr
