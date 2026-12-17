@@ -135,7 +135,7 @@ theorem sj_readOf_secretsZero {M : CodeModel} (hE : M.elaborate = elaborateText)
   have hform : ∀ ev ∈ AB.readRun (M.start p_spawnjoin) [] (emitted CEv.emit (tr.map Prod.fst)),
       SjReadForm ev :=
     fun ev hev => sj_readRun_form hallowed hev
-  refine ⟨?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro i c m hev hnot
     have hmem : Ev.recv c m ∈
         AB.readRun (M.start p_spawnjoin) [] (emitted CEv.emit (tr.map Prod.fst)) :=
@@ -145,6 +145,21 @@ theorem sj_readOf_secretsZero {M : CodeModel} (hE : M.elaborate = elaborateText)
     rw [hl]
     simp only [Flows, Nat.zero_and]
   · intro i hh e a d hev _ _ _
+    have hmem : Ev.access hh e a d ∈
+        AB.readRun (M.start p_spawnjoin) [] (emitted CEv.emit (tr.map Prod.fst)) :=
+      List.mem_of_getElem? hev
+    exact ((hform _ hmem).2 hh e a d rfl).elim
+  · intro i c b sz g o l k pu du ly shp hev hout _
+    have hmem : Ev.access hh e a d ∈
+        AB.readRun (M.start p_spawnjoin) [] (emitted CEv.emit (tr.map Prod.fst)) :=
+      List.mem_of_getElem? hev
+    exact ((hform _ hmem).2 hh e a d rfl).elim
+  · intro i c d hh a hev hout _ _
+    have hmem : Ev.access hh e a d ∈
+        AB.readRun (M.start p_spawnjoin) [] (emitted CEv.emit (tr.map Prod.fst)) :=
+      List.mem_of_getElem? hev
+    exact ((hform _ hmem).2 hh e a d rfl).elim
+  · intro i c d hh hev hout _
     have hmem : Ev.access hh e a d ∈
         AB.readRun (M.start p_spawnjoin) [] (emitted CEv.emit (tr.map Prod.fst)) :=
       List.mem_of_getElem? hev

@@ -371,7 +371,7 @@ theorem secretsZero_ofList_append_recv {E E' : List Ev}
       | _ => True)
     (hE' : ∀ e ∈ E', ∃ c m, e = .recv c m ∧ m.label = 1 ∧ m.payload = 0) :
     (Execution.ofList (E ++ E') (fun _ => 0) none).SecretsZero declIso.outside declIso.clearance 0 := by
-  refine ⟨?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro i c m hi _
     by_cases hiE : i < E.length
     · have hEv : E[i]? = some (.recv c m) := by
@@ -387,6 +387,45 @@ theorem secretsZero_ofList_append_recv {E E' : List Ev}
       cases heq
       exact hpayload
   · intro i h e a d hi hout _ _
+    by_cases hiE : i < E.length
+    · have hEv : E[i]? = some (.access h e a d) := by
+        have h1' : (E ++ E')[i]? = some (.access h e a d) := hi
+        rw [List.getElem?_append_left hiE] at h1'
+        exact h1'
+      exact False.elim (hE _ (List.mem_of_getElem? hEv))
+    · have hEv : E'[i - E.length]? = some (.access h e a d) := by
+        have h1' : (E ++ E')[i]? = some (.access h e a d) := hi
+        rw [List.getElem?_append_right (by omega)] at h1'
+        exact h1'
+      obtain ⟨c, m, heq, -, -⟩ := hE' _ (List.mem_of_getElem? hEv)
+      cases heq
+  · intro i c b sz g o l k pu du ly shp hi hout _
+    by_cases hiE : i < E.length
+    · have hEv : E[i]? = some (.access h e a d) := by
+        have h1' : (E ++ E')[i]? = some (.access h e a d) := hi
+        rw [List.getElem?_append_left hiE] at h1'
+        exact h1'
+      exact False.elim (hE _ (List.mem_of_getElem? hEv))
+    · have hEv : E'[i - E.length]? = some (.access h e a d) := by
+        have h1' : (E ++ E')[i]? = some (.access h e a d) := hi
+        rw [List.getElem?_append_right (by omega)] at h1'
+        exact h1'
+      obtain ⟨c, m, heq, -, -⟩ := hE' _ (List.mem_of_getElem? hEv)
+      cases heq
+  · intro i c d hh a hi hout _ _
+    by_cases hiE : i < E.length
+    · have hEv : E[i]? = some (.access h e a d) := by
+        have h1' : (E ++ E')[i]? = some (.access h e a d) := hi
+        rw [List.getElem?_append_left hiE] at h1'
+        exact h1'
+      exact False.elim (hE _ (List.mem_of_getElem? hEv))
+    · have hEv : E'[i - E.length]? = some (.access h e a d) := by
+        have h1' : (E ++ E')[i]? = some (.access h e a d) := hi
+        rw [List.getElem?_append_right (by omega)] at h1'
+        exact h1'
+      obtain ⟨c, m, heq, -, -⟩ := hE' _ (List.mem_of_getElem? hEv)
+      cases heq
+  · intro i c d hh hi hout _
     by_cases hiE : i < E.length
     · have hEv : E[i]? = some (.access h e a d) := by
         have h1' : (E ++ E')[i]? = some (.access h e a d) := hi

@@ -127,7 +127,7 @@ theorem secretsZero_zeroRecvMap {M : CodeModel} {p : String} {head lbl ch : Nat}
   have hformz : ∀ i e, (recvMap (fun _ e => zeroEv ℓ e) x).event i = some e →
       f1BEventForm head lbl ch qlab e :=
     fun i e hi => f1BEventForm_recvMap (zeroEv_recvOnly ℓ) hform hi
-  refine ⟨?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro i c m' hi hnot
     obtain ⟨m, hi0, hqid, hlab⟩ := recvMap_event_recv_elim (zeroEv_recvOnly ℓ) hi
     by_cases hf : Flows m.label ℓ
@@ -140,6 +140,15 @@ theorem secretsZero_zeroRecvMap {M : CodeModel} {p : String} {head lbl ch : Nat}
       cases hi
       rfl
   · intro i hh e a d hev _ _ _
+    rcases hformz i _ hev with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
+      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> cases heq
+  · intro i c b sz g o l k pu du ly shp hev hout _
+    rcases hformz i _ hev with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
+      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> cases heq
+  · intro i c d hh a hev hout _ _
+    rcases hformz i _ hev with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
+      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> cases heq
+  · intro i c d hh hev hout _
     rcases hformz i _ hev with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> cases heq
 

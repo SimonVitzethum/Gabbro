@@ -123,7 +123,7 @@ theorem readOf_secretsZero_mem {M : CodeModel} {txt : String} {base : Nat}
     rcases readRun_mem_form hallowed hev with hmem | hform
     · cases hmem
     · exact hform
-  refine ⟨?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro i c m hev hnot
     have hmem : Ev.recv c m ∈
         AB.readRun (M.start txt) [] (emitted CEv.emit (tr.map Prod.fst)) :=
@@ -133,6 +133,27 @@ theorem readOf_secretsZero_mem {M : CodeModel} {txt : String} {base : Nat}
     rw [hl]
     simp only [Flows, Nat.zero_and]
   · intro i hh e a d hev hout _ _
+    have hmem : Ev.access hh e a d ∈
+        AB.readRun (M.start txt) [] (emitted CEv.emit (tr.map Prod.fst)) :=
+      List.mem_of_getElem? hev
+    have hctx : e.ctx = 0 := (hform _ hmem).2 hh e a d rfl
+    rw [hctx, F.outsideF 0] at hout
+    cases hout
+  · intro i c b sz g o l k pu du ly shp hev hout _
+    have hmem : Ev.access hh e a d ∈
+        AB.readRun (M.start txt) [] (emitted CEv.emit (tr.map Prod.fst)) :=
+      List.mem_of_getElem? hev
+    have hctx : e.ctx = 0 := (hform _ hmem).2 hh e a d rfl
+    rw [hctx, F.outsideF 0] at hout
+    cases hout
+  · intro i c d hh a hev hout _ _
+    have hmem : Ev.access hh e a d ∈
+        AB.readRun (M.start txt) [] (emitted CEv.emit (tr.map Prod.fst)) :=
+      List.mem_of_getElem? hev
+    have hctx : e.ctx = 0 := (hform _ hmem).2 hh e a d rfl
+    rw [hctx, F.outsideF 0] at hout
+    cases hout
+  · intro i c d hh hev hout _
     have hmem : Ev.access hh e a d ∈
         AB.readRun (M.start txt) [] (emitted CEv.emit (tr.map Prod.fst)) :=
       List.mem_of_getElem? hev
