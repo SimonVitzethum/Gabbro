@@ -135,7 +135,7 @@ theorem ticket_convert {s : State} {old new : Nat}
     fun h => (hold.2.2.1 (h99c.mp h)).elim
       (fun hh => Or.inl ⟨h99.mpr hh.1, hh.2⟩) (fun hh => Or.inr ⟨h100.mpr hh.1, hh.2⟩),
     fun h => hold.2.2.2.1 (h101.mp h), fun h => hold.2.2.2.2.1 (h101'.mp h),
-    fun h => hold.2.2.2.2.2 ⟨fun ho => h.1 (h101'.mpr ho), fun ho => h.2 (h100.mpr ho)⟩⟩
+    fun h => hold.2.2.2.2.2 ⟨fun ho => h.1 (h101'.mpr ho), fun ho => h.2 (h99.mpr ho)⟩⟩
 
 /-- A numeral below `512` is itself modulo `2 ^ 64`. -/
 theorem mod_two_pow64_of_lt512 {n : Nat} (h : n < 512) : n % 2 ^ 64 = n := by
@@ -237,7 +237,7 @@ theorem pBigPhase_intro {v : CSys} {q : Nat} (hpc : (v.ctl 0).pc = q)
             v.ref.nextTicket 0 = v.ref.serving 0 + 1 ∧ v.ref.locks 0 = some (0, 0)))))) ∧
       (pBigBase + 136 ≤ q → v.ref.ticket 0 0 = none) ∧
       (q = pBigBase + 136 → v.ref.locks 0 = some (0, 0)) ∧
-      (q ≠ pBigBase + 136 ∧ q ≠ pBigBase + 135 → v.ref.locks 0 = none))
+      (q ≠ pBigBase + 136 ∧ q ≠ pBigBase + 135 → v.ref.locks 0 = none)))
     (hfail : PBigFailAt q v := by
       unfold PBigFailAt
       refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> intro h <;>
