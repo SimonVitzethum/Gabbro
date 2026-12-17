@@ -121,7 +121,8 @@ theorem pBig_raceFree_of_reaches {M : CodeModel} {h : Hw}
         rcases hstep hi with ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | hfi
         · exact ⟨rfl, rfl⟩
         · exact ⟨rfl, rfl⟩
-        · rcases hfi.1 with ⟨c', dd', rd', heq, hc⟩ | ⟨c', cell', w', heq, hc⟩ | ⟨c', pc, n, cell', w', sc, ds, heq, hc⟩ |
+        · rcases hfi.1 with ⟨c', dd', rd', heq, hc⟩ | ⟨c', cell', w', heq, hc⟩ | ⟨c', pc, n, cell', w', sc, ds, heq,
+          hc⟩ |
             ⟨cell', w', heq⟩ | ⟨m', heq, -⟩ | heq | ⟨l', heq⟩ | ⟨cap', ev', aa', dd'', cell'', heq, -⟩ |
             ⟨base', size', label', kind', purpose', dd'', layout', exec', heq, -⟩ |
             ⟨label', kind', purpose', dd'', layout', exec', heq⟩ | ⟨cap', dd'', heq, -⟩ | ⟨cap', heq, -⟩ |
@@ -153,7 +154,8 @@ theorem pBig_raceFree_of_reaches {M : CodeModel} {h : Hw}
         rcases hstep hi with ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | hfi
         · exact ⟨rfl, rfl⟩
         · exact ⟨rfl, rfl⟩
-        · rcases hfi.1 with ⟨c', dd', rd', heq, hc⟩ | ⟨c', cell', w', heq, hc⟩ | ⟨c', pc, n, cell', w', sc, ds, heq, hc⟩ |
+        · rcases hfi.1 with ⟨c', dd', rd', heq, hc⟩ | ⟨c', cell', w', heq, hc⟩ | ⟨c', pc, n, cell', w', sc, ds, heq,
+          hc⟩ |
             ⟨cell', w', heq⟩ | ⟨m', heq, -⟩ | heq | ⟨l', heq⟩ | ⟨cap', ev', aa', dd'', cell'', heq, -⟩ |
             ⟨base', size', label', kind', purpose', dd'', layout', exec', heq, -⟩ |
             ⟨label', kind', purpose', dd'', layout', exec', heq⟩ | ⟨cap', dd'', heq, -⟩ | ⟨cap', heq, -⟩ |
@@ -170,7 +172,8 @@ theorem pBig_raceFree_of_reaches {M : CodeModel} {h : Hw}
         rcases hstep hj with ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | hfj
         · exact ⟨rfl, rfl⟩
         · exact ⟨rfl, rfl⟩
-        · rcases hfj.1 with ⟨c', dd', rd', heq, hc⟩ | ⟨c', cell', w', heq, hc⟩ | ⟨c', pc, n, cell', w', sc, ds, heq, hc⟩ |
+        · rcases hfj.1 with ⟨c', dd', rd', heq, hc⟩ | ⟨c', cell', w', heq, hc⟩ | ⟨c', pc, n, cell', w', sc, ds, heq,
+          hc⟩ |
             ⟨cell', w', heq⟩ | ⟨m', heq, -⟩ | heq | ⟨l', heq⟩ | ⟨cap', ev', aa', dd'', cell'', heq, -⟩ |
             ⟨base', size', label', kind', purpose', dd'', layout', exec', heq, -⟩ |
             ⟨label', kind', purpose', dd'', layout', exec', heq⟩ | ⟨cap', dd'', heq, -⟩ | ⟨cap', heq, -⟩ |
@@ -225,7 +228,8 @@ theorem pBig_raceFree_of_reaches {M : CodeModel} {h : Hw}
         rcases hstep hi with ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | hfi
         · exact ⟨rfl, rfl⟩
         · exact ⟨rfl, rfl⟩
-        · rcases hfi.1 with ⟨c', dd', rd', heq, hc⟩ | ⟨c', cell', w', heq, hc⟩ | ⟨c', pc, n, cell', w', sc, ds, heq, hc⟩ |
+        · rcases hfi.1 with ⟨c', dd', rd', heq, hc⟩ | ⟨c', cell', w', heq, hc⟩ | ⟨c', pc, n, cell', w', sc, ds, heq,
+          hc⟩ |
             ⟨cell', w', heq⟩ | ⟨m', heq, -⟩ | heq | ⟨l', heq⟩ | ⟨cap', ev', aa', dd'', cell'', heq, -⟩ |
             ⟨base', size', label', kind', purpose', dd'', layout', exec', heq, -⟩ |
             ⟨label', kind', purpose', dd'', layout', exec', heq⟩ | ⟨cap', dd'', heq, -⟩ | ⟨cap', heq, -⟩ |

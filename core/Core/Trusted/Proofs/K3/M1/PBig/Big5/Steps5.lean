@@ -14,7 +14,8 @@ open Gabbro.Core.Goal
 -/
 
 /-- Constant-time durations at a classified step of `p_big`. -/
-theorem pBig_ctEqDurAt_formX {M : CodeModel} (F : PBigDeclFacts M) {h : Hw} {s : State} {r : Step} (hf : PBigFormX h s r) :
+theorem pBig_ctEqDurAt_formX {M : CodeModel} (F : PBigDeclFacts M)
+    {h : Hw} {s : State} {r : Step} (hf : PBigFormX h s r) :
     ctEqDurAt (M.decl p_big).constDuration s r := by
   cases r with
   | ctEq c a b d =>
@@ -177,7 +178,8 @@ theorem pBig_faithfulAt_formX {M : CodeModel} {h : Hw} {s : State} {r : Step} (h
   | allocFail x1 x2 x3 x4 x5 x6 x7 x8 => exact True.intro
 
 /-- Outside clearance at a classified step of `p_big`. -/
-theorem pBig_outsideClearAt_formX {M : CodeModel} {h : Hw} (F : PBigFacts M h) {s : State} {r : Step} (hf : PBigFormX h s r) :
+theorem pBig_outsideClearAt_formX {M : CodeModel}
+    {h : Hw} (F : PBigFacts M h) {s : State} {r : Step} (hf : PBigFormX h s r) :
     outsideClearAt (M.decl p_big) h s r := by
   cases r with
   | grant c dst cap a =>
