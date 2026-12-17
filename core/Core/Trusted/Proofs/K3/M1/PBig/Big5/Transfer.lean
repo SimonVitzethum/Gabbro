@@ -76,12 +76,12 @@ theorem pBig_allSteps_emit {M : CodeModel} {h : Hw} (hclass : PBigStepClass (M :
         rw [hemit]
         exact pBig_allSteps_cons (hP (hform _ (show r ∈ CEv.emit (some (.env r)) by
           rw [hemit]; exact List.mem_cons_self))) pBig_allSteps_nil
-      | spec pc n cell w sc ds =>
-        have hemit : CEv.emit (some (.spec pc n cell w sc ds)) =
-            [Step.spec pc n cell w sc ds] := rfl
+      | spec c pc n cell w sc ds =>
+        have hemit : CEv.emit (some (.spec c pc n cell w sc ds)) =
+            [Step.spec c pc n cell w sc ds] := rfl
         rw [hemit]
-        exact pBig_allSteps_cons (hP (hform _ (show Step.spec pc n cell w sc ds ∈ CEv.emit
-          (some (.spec pc n cell w sc ds)) by rw [hemit]; exact List.mem_cons_self)))
+        exact pBig_allSteps_cons (hP (hform _ (show Step.spec c pc n cell w sc ds ∈ CEv.emit
+          (some (.spec c pc n cell w sc ds)) by rw [hemit]; exact List.mem_cons_self)))
           pBig_allSteps_nil
       | noise cell w =>
         have hemit : CEv.emit (some (.noise cell w)) = [Step.noise cell w] := rfl
@@ -144,7 +144,7 @@ theorem pBig_run_step {M : CodeModel} {h : Hw} (hclass : PBigStepClass (M := M) 
     have hafter := pBig_ref_after_emit hstep'
     simp only [emitted, List.flatMap_cons] at hk ⊢
     by_cases hklen : k < (CEv.emit e).length
-    · rw [pBig_take_append_of_le hklen]
+    · rw [pBig_take_append_of_le (Nat.le_of_lt hklen)]
       rcases hclass hs hstep' with ⟨hinv, hform⟩ | ⟨r, heq, henv, hinv⟩
       · cases e with
         | none =>
@@ -208,9 +208,9 @@ theorem pBig_run_step {M : CodeModel} {h : Hw} (hclass : PBigStepClass (M := M) 
             show PBigFormX h s.ref r
             exact hform _ (show r ∈ CEv.emit (some (.env r)) by
               rw [hemit]; exact List.mem_cons_self)
-          | spec pc n cell w sc ds =>
-            have hemit : CEv.emit (some (.spec pc n cell w sc ds)) =
-                [Step.spec pc n cell w sc ds] := rfl
+          | spec c pc n cell w sc ds =>
+            have hemit : CEv.emit (some (.spec c pc n cell w sc ds)) =
+                [Step.spec c pc n cell w sc ds] := rfl
             rw [hemit] at hk hklen
             simp only [List.length_singleton] at hklen
             have hk0 : k = 0 := by omega
@@ -218,9 +218,9 @@ theorem pBig_run_step {M : CodeModel} {h : Hw} (hclass : PBigStepClass (M := M) 
             simp only [List.getElem?_cons_zero, Option.some.injEq] at hk
             subst hk
             refine Or.inr (Or.inr (Or.inl ?_))
-            show PBigFormX h s.ref (Step.spec pc n cell w sc ds)
-            exact hform _ (show Step.spec pc n cell w sc ds ∈ CEv.emit
-              (some (.spec pc n cell w sc ds)) by rw [hemit]; exact List.mem_cons_self)
+            show PBigFormX h s.ref (Step.spec c pc n cell w sc ds)
+            exact hform _ (show Step.spec c pc n cell w sc ds ∈ CEv.emit
+              (some (.spec c pc n cell w sc ds)) by rw [hemit]; exact List.mem_cons_self)
           | noise cell w =>
             have hemit : CEv.emit (some (.noise cell w)) = [Step.noise cell w] := rfl
             rw [hemit] at hk hklen
