@@ -72,9 +72,9 @@ theorem linkPairB_succ {base pc K st : Nat} (h : LinkPairB base (pc + 1) K st) :
     (pc + 1 = base + 102 ∧ K = 1 ∧ st = 9) ∨ (pc + 1 = base + 109 ∧ K = 1 ∧ st = 8) ∨
     (pc + 1 = base + 112 ∧ K = 4 ∧ st = 8) ∨ (pc + 1 = base + 129 ∧ K = 1 ∧ st = 8) := by
   unfold LinkPairB at h
-  unfold LinkPairB
   omega
 /-- The successor address of a silent step of `p_big` advances by one, or jumps to a
+    body address (a jump or a taken branch). -/
 theorem silent_pc_big {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     {c : Ctx} {n : Nat} {t t' : TCtl} {ins : Instr}
     (hins : (M.code p_big).instr t.pc = some ins)
