@@ -90,9 +90,16 @@ theorem act_crypto9 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
           fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
         intro _
         exact hu.capLive1.2.1 (Or.inl ⟨by rw [hpc], by rw [hpc]; exact Nat.add_le_add_left (by decide) _⟩)
-      · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
-          fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
-      · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
+      · intro h
+        have ha : ((upd u.ctl 0 ((((((u.ctl 0).atJoin (elaborateText p_big))).withCap 2 noCap).withCapLab 2 (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).set 8 0 (joinLabel (1 <<< 64) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))) 0).pc) = pBigBase + 9 := by
+          rw [updAtSelf]
+          exact hpcnewF.trans (by rw [hpc])
+        omega
+      · refine ⟨fun h => absurd h (by omega), ?_⟩
+        intro h
+        have hreg0 : ((upd u.ctl 0 ((((((u.ctl 0).atJoin (elaborateText p_big))).withCap 2 noCap).withCapLab 2 (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).set 8 0 (joinLabel (1 <<< 64) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))) 0).reg 8) = 0 := by
+          simp only [Ctl.set, updAtSelf, Nat.zero_mod]
+        omega
       · intro h
         have ha : ((upd u.ctl 0 ((((((u.ctl 0).atJoin (elaborateText p_big))).withCap 2 noCap).withCapLab 2 (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).set 8 0 (joinLabel (1 <<< 64) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))) 0).pc) = pBigBase + 9 := by
           rw [updAtSelf]
@@ -351,7 +358,13 @@ theorem act_cryptoBranch2 {M : CodeModel} (hM : M.elaborate = elaborateText) {h 
           have hceq : cell1 = cell2 := Option.some.inj (hcell1.symm.trans hcell2)
           rw [hceq] at hkind1
           exact absurd (hkind1.symm.trans hkind2) (by decide)
-      · exact ⟨fun h => absurd h (by omega), fun _ => hu.content.2 (by omega)⟩
+      · refine ⟨fun h => absurd h (by omega), ?_⟩
+        intro _
+        have hreg8 : (((u.ctl 0).atJoin (elaborateText p_big))).reg 8 = 1 := by
+          rcases hu.failCase.2.2.2.2.2.2.2.2.1 (by omega) with h | h
+          · exact absurd h hregn
+          · exact h
+        exact hu.content.2 ⟨⟨by omega, by omega⟩, hreg8⟩
       · intro h
         omega
       · exact fun _ => hu.askedCount (by omega)

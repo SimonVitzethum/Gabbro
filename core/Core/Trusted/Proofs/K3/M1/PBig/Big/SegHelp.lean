@@ -81,9 +81,8 @@ def PBigPhase (u : CSys) : Prop :=
   (((pBigBase + 117 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 118) →
       u.ref.word ((u.ctl 0).cap 1).loc = 7 ∧
         ((u.ctl 0).pc = pBigBase + 118 → u.ref.word ((u.ctl 0).cap 4).loc = 7)) ∧
-    (((u.ctl 0).pc = pBigBase + 9 ∨ (u.ctl 0).pc = pBigBase + 10 ∨
-      (u.ctl 0).pc = pBigBase + 11 ∨ (u.ctl 0).pc = pBigBase + 12 ∨ (u.ctl 0).pc = pBigBase + 13 ∨
-      (u.ctl 0).pc = pBigBase + 14) → u.ref.word ((u.ctl 0).cap 2).loc = 0)) ∧
+    (((pBigBase + 9 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 14) ∧
+      (u.ctl 0).reg 8 = 1) → u.ref.word ((u.ctl 0).cap 2).loc = 0)) ∧
   (pBigBase + 138 ≤ (u.ctl 0).pc → 0 ∈ u.ref.marked) ∧
   ((u.ctl 0).pc ≤ pBigBase + 143 → u.ref.askedBy.count (0, 0) = 0) ∧
   (pBigBase + 119 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 121 → (u.ctl 0).rel 6 = true ∧ (u.ctl 0).reg 6 < 2 ^ 64) ∧
@@ -227,8 +226,7 @@ theorem inv_branch {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {rn t d w : Nat
     {rd : Bool} (hu : PBigInv u) (hc0 : c = 0) (hl0 : l0 = (u.ctl c).atJoin code)
     (hpcge : (u.ctl 0).pc ≤ t)
     (hphase : PBigPhase ⟨Step.apply u.ref (.tick c d rd), upd u.ctl c (l0.branched rn t),
-      upd u.uarch c w, u.timeline ++ [(c, u.ref.dom c, d)]⟩)
-    (hrn9 : rn ≠ 9 := by decide) :
+      upd u.uarch c w, u.timeline ++ [(c, u.ref.dom c, d)]⟩) :
     PBigInv ⟨Step.apply u.ref (.tick c d rd), upd u.ctl c (l0.branched rn t),
       upd u.uarch c w, u.timeline ++ [(c, u.ref.dom c, d)]⟩ := by
   subst hc0
