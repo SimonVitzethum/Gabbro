@@ -175,7 +175,8 @@ theorem inv_allocSStepGen {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {st : Na
         (.alloc 0 base sz label (kindOf kind) purpose d layout execFlag (joinLabel (l0.lab sizeR) l0.ctlLab))).cells b =
         some cell := hb
     have hb2' : (Step.apply u.ref
-        (.alloc 0 base sz label (kindOf kind) purpose d layout execFlag (joinLabel (l0.lab sizeR) l0.ctlLab))).cells b' =
+        (.alloc 0 base sz label (kindOf kind) purpose d layout execFlag (joinLabel (l0.lab sizeR)
+          l0.ctlLab))).cells b' =
         some cell' := hb'
     rw [hcells] at hb1' hb2'
     by_cases hb1 : b = base
@@ -230,7 +231,8 @@ theorem inv_allocSStepGen {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {st : Na
       omega
     · intro b cell hb hst
       have hb' : (Step.apply u.ref
-          (.alloc 0 base sz label (kindOf kind) purpose d layout execFlag (joinLabel (l0.lab sizeR) l0.ctlLab))).cells b =
+          (.alloc 0 base sz label (kindOf kind) purpose d layout execFlag (joinLabel (l0.lab sizeR)
+            l0.ctlLab))).cells b =
           some cell := hb
       rw [hcells] at hb'
       by_cases hb1 : b = base
