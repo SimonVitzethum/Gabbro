@@ -29,7 +29,7 @@ theorem linkPair_ge {pc K st : Nat} (h : LinkPair pc K st) : pBigBase + 1 ≤ pc
     | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ <;> omega
 
 theorem genB_init_entry {M : CodeModel} (F : PBigFacts M) {x : Execution} (c : Ctx) :
-    GenB x (M.code p_big).entry c (TCtl.init (M.code p_big) c) := by
+    GenB x ((M.code p_big).entry c) (TCtl.init (M.code p_big) c) := by
   rw [pBig_entry F.elaborateEq c]
   intro K hK lb _
   exfalso
@@ -43,13 +43,42 @@ theorem genB_init {M : CodeModel} (F : PBigFacts M) {x : Execution} (c : Ctx) :
     GenB x (TCtl.init (M.code p_big) c).pc (TCtl.init (M.code p_big) c) :=
   genB_init_entry F c
 
+theorem genCapRange_succ {pc K : Nat} (h : GenCapRange (pc + 1) K) :
+    GenCapRange pc K ∨ (pc + 1 = pBigBase + 8 ∧ K = 1) ∨
+    (pc + 1 = pBigBase + 11 ∧ K = 2) ∨ (pc + 1 = pBigBase + 14 ∧ K = 3) ∨
+    (pc + 1 = pBigBase + 20 ∧ K = 1) ∨ (pc + 1 = pBigBase + 20 ∧ K = 2) ∨
+    (pc + 1 = pBigBase + 26 ∧ K = 1) ∨ (pc + 1 = pBigBase + 33 ∧ K = 1) ∨
+    (pc + 1 = pBigBase + 42 ∧ K = 1) ∨ (pc + 1 = pBigBase + 51 ∧ K = 1) ∨
+    (pc + 1 = pBigBase + 56 ∧ K = 1) ∨ (pc + 1 = pBigBase + 64 ∧ K = 1) ∨
+    (pc + 1 = pBigBase + 73 ∧ K = 1) ∨ (pc + 1 = pBigBase + 82 ∧ K = 1) ∨
+    (pc + 1 = pBigBase + 90 ∧ K = 1) ∨ (pc + 1 = pBigBase + 98 ∧ K = 1) ∨
+    (pc + 1 = pBigBase + 104 ∧ K = 1) ∨ (pc + 1 = pBigBase + 111 ∧ K = 1) ∨
+    (pc + 1 = pBigBase + 114 ∧ K = 4) ∨ (pc + 1 = pBigBase + 122 ∧ K = 1) ∨
+    (pc + 1 = pBigBase + 131 ∧ K = 1) := by
+  rcases h with ⟨rfl, h⟩ | ⟨rfl, h⟩ | ⟨rfl, h⟩ | ⟨rfl, h⟩ <;> omega
+
+theorem linkPair_succ {pc K st : Nat} (h : LinkPair (pc + 1) K st) :
+    LinkPair pc K st ∨ (pc + 1 = pBigBase + 6 ∧ K = 1 ∧ st = 8) ∨
+    (pc + 1 = pBigBase + 9 ∧ K = 2 ∧ st = 8) ∨ (pc + 1 = pBigBase + 12 ∧ K = 3 ∧ st = 8) ∨
+    (pc + 1 = pBigBase + 24 ∧ K = 1 ∧ st = 8) ∨ (pc + 1 = pBigBase + 31 ∧ K = 1 ∧ st = 8) ∨
+    (pc + 1 = pBigBase + 40 ∧ K = 1 ∧ st = 8) ∨ (pc + 1 = pBigBase + 49 ∧ K = 1 ∧ st = 8) ∨
+    (pc + 1 = pBigBase + 54 ∧ K = 1 ∧ st = 8) ∨ (pc + 1 = pBigBase + 62 ∧ K = 1 ∧ st = 8) ∨
+    (pc + 1 = pBigBase + 71 ∧ K = 1 ∧ st = 8) ∨ (pc + 1 = pBigBase + 80 ∧ K = 1 ∧ st = 8) ∨
+    (pc + 1 = pBigBase + 88 ∧ K = 1 ∧ st = 8) ∨ (pc + 1 = pBigBase + 96 ∧ K = 1 ∧ st = 9) ∨
+    (pc + 1 = pBigBase + 102 ∧ K = 1 ∧ st = 9) ∨ (pc + 1 = pBigBase + 109 ∧ K = 1 ∧ st = 8) ∨
+    (pc + 1 = pBigBase + 112 ∧ K = 4 ∧ st = 8) ∨ (pc + 1 = pBigBase + 129 ∧ K = 1 ∧ st = 8) := by
+  rcases h with ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
+    | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
+    | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
+    | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ <;> omega
+
 /-- The successor address of a silent step of `p_big` advances by one, or jumps to a
     body address (a jump or a taken branch). -/
 theorem silent_pc_big {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     {c : Ctx} {n : Nat} {t t' : TCtl} {ins : Instr}
     (hins : (M.code p_big).instr t.pc = some ins)
     (hs : Silent x hw.hash c n (t.atJoin (M.code p_big).joinAt) ins t') :
-    t'.pc = t.pc + 1 ∨ ∃ m, t'.pc = pBigBase + m := by
+    t'.pc = t.pc + 1 ∨ ∃ k, t'.pc = k ∧ (ins = .jump k ∨ ∃ r, ins = .branch r k) := by
   rcases F.instrCases t.pc ins hins with ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
     | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
     | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
@@ -70,11 +99,10 @@ theorem silent_pc_big {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
   all_goals cases hs
   all_goals first
     | exact Or.inl rfl
-    | exact Or.inr ⟨_, rfl⟩
+    | exact Or.inr ⟨_, rfl, Or.inl rfl⟩
+    | exact Or.inr ⟨_, rfl, Or.inr ⟨_, rfl⟩⟩
 
-/-- A silent step of `p_big` keeps the generation facts: the step does not write a
-    handle register (there is no `pick` in `p_big`), so a used handle at the successor
-    address was used at the current one, or its allocation just succeeded. -/
+/-- A silent step of `p_big` keeps the generation facts (address half a$). -/
 theorem genB_silent_a {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     {c : Ctx} {n : Nat} {t t' : TCtl} {ins : Instr}
     (hgenB : GenB x t.pc t) (hins : (M.code p_big).instr t.pc = some ins)
@@ -103,27 +131,52 @@ theorem genB_silent_a {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
   all_goals have hpc' := silent_pc_big F hins hs
   all_goals cases hs
   all_goals intro K hK lb hl
-  all_goals rcases hpc' with hpc' | ⟨nn, hpc'⟩
-  all_goals rcases hK with ⟨rfl, hr⟩ | ⟨rfl, hr⟩ | ⟨rfl, hr⟩ | ⟨rfl, hr⟩ | ⟨st, hpp, hreg⟩
   all_goals first
-    | exact absurd hr (by omega)
-    | exact absurd hpp (by omega)
-    | (refine hgenB _ (Or.inl ?_) lb hl
-       unfold GenCapRange
-       omega)
-    | (refine hgenB _ (Or.inr ⟨8, ?_, ?_⟩) lb hl
-       unfold LinkPair
-       omega
-       assumption)
-    | (refine hgenB _ (Or.inr ⟨9, ?_, ?_⟩) lb hl
-       unfold LinkPair
-       omega
-       assumption)
+    | (rcases hpc' with hpc' | ⟨k, hpc', hk2⟩
+       · rw [hpc'] at hK
+         rcases hK with h | ⟨st, hpp, hreg⟩
+         · rcases genCapRange_succ h with h1 | ⟨h1, rfl⟩ | ⟨h1, rfl⟩ | ⟨h1, rfl⟩
+             | ⟨h1, rfl⟩ | ⟨h1, rfl⟩ | ⟨h1, rfl⟩ | ⟨h1, rfl⟩ | ⟨h1, rfl⟩ | ⟨h1, rfl⟩
+             | ⟨h1, rfl⟩ | ⟨h1, rfl⟩ | ⟨h1, rfl⟩ | ⟨h1, rfl⟩ | ⟨h1, rfl⟩ | ⟨h1, rfl⟩
+             | ⟨h1, rfl⟩ | ⟨h1, rfl⟩ | ⟨h1, rfl⟩ | ⟨h1, rfl⟩ | ⟨h1, rfl⟩
+           all_goals first
+             | exact hgenB _ (Or.inl h1) lb hl
+             | exact absurd h1 (by omega)
+         · rcases linkPair_succ hpp with h1 | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩
+             | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩
+             | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩
+             | ⟨h1, -, -⟩ | ⟨h1, -, -⟩
+           all_goals first
+             | exact absurd h1 (by omega)
+             | exact hgenB _ (Or.inr ⟨st, h1, hreg⟩) lb hl)
+    | (rcases hpc' with hpc' | ⟨k, hpc', hk2⟩
+       · rcases hk2 with hkk | ⟨r, hkk⟩
+         · injection hkk with hkk
+           subst hkk
+           rw [hpc'] at hK
+           rcases hK with h | ⟨st, hpp, hreg⟩
+           · first
+               | exact absurd h (by omega)
+               | exact hgenB _ (Or.inl (by unfold GenCapRange; omega)) lb hl
+           · exact absurd hpp (by omega)
+         · injection hkk with hkk
+           subst hkk
+           rw [hpc'] at hK
+           rcases hK with h | ⟨st, hpp, hreg⟩
+           · first
+               | exact absurd h (by omega)
+               | exact hgenB _ (Or.inl (by unfold GenCapRange; omega)) lb hl
+               | (refine hgenB _ (Or.inr ⟨8, ?_, ?_⟩) lb hl
+                  unfold LinkPair
+                  omega
+                  assumption)
+               | (refine hgenB _ (Or.inr ⟨9, ?_, ?_⟩) lb hl
+                  unfold LinkPair
+                  omega
+                  assumption)
+           · exact absurd hpp (by omega))
 
-/-- An emitting step of `p_big` keeps the generation facts: a successful allocation
-    creates its handle at the emitting index (label `0` by `hall0`), a failed one
-    leaves the empty handle unused, and every other step writes no handle register. -/
-
+/-- A silent step of `p_big` keeps the generation facts (address half b$). -/
 theorem genB_silent_b {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     {c : Ctx} {n : Nat} {t t' : TCtl} {ins : Instr}
     (hgenB : GenB x t.pc t) (hins : (M.code p_big).instr t.pc = some ins)
@@ -152,26 +205,50 @@ theorem genB_silent_b {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
   all_goals have hpc' := silent_pc_big F hins hs
   all_goals cases hs
   all_goals intro K hK lb hl
-  all_goals rcases hpc' with hpc' | ⟨nn, hpc'⟩
-  all_goals rcases hK with ⟨rfl, hr⟩ | ⟨rfl, hr⟩ | ⟨rfl, hr⟩ | ⟨rfl, hr⟩ | ⟨st, hpp, hreg⟩
   all_goals first
-    | exact absurd hr (by omega)
-    | exact absurd hpp (by omega)
-    | (refine hgenB _ (Or.inl ?_) lb hl
-       unfold GenCapRange
-       omega)
-    | (refine hgenB _ (Or.inr ⟨8, ?_, ?_⟩) lb hl
-       unfold LinkPair
-       omega
-       assumption)
-    | (refine hgenB _ (Or.inr ⟨9, ?_, ?_⟩) lb hl
-       unfold LinkPair
-       omega
-       assumption)
-
-/-- An emitting step of `p_big` keeps the generation facts: a successful allocation
-    creates its handle at the emitting index (label `0` by `hall0`), a failed one
-    leaves the empty handle unused, and every other step writes no handle register. -/
+    | (rcases hpc' with hpc' | ⟨k, hpc', hk2⟩
+       · rw [hpc'] at hK
+         rcases hK with h | ⟨st, hpp, hreg⟩
+         · rcases genCapRange_succ h with h1 | ⟨h1, rfl⟩ | ⟨h1, rfl⟩ | ⟨h1, rfl⟩
+             | ⟨h1, rfl⟩ | ⟨h1, rfl⟩ | ⟨h1, rfl⟩ | ⟨h1, rfl⟩ | ⟨h1, rfl⟩ | ⟨h1, rfl⟩
+             | ⟨h1, rfl⟩ | ⟨h1, rfl⟩ | ⟨h1, rfl⟩ | ⟨h1, rfl⟩ | ⟨h1, rfl⟩ | ⟨h1, rfl⟩
+             | ⟨h1, rfl⟩ | ⟨h1, rfl⟩ | ⟨h1, rfl⟩ | ⟨h1, rfl⟩ | ⟨h1, rfl⟩
+           all_goals first
+             | exact hgenB _ (Or.inl h1) lb hl
+             | exact absurd h1 (by omega)
+         · rcases linkPair_succ hpp with h1 | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩
+             | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩
+             | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩
+             | ⟨h1, -, -⟩ | ⟨h1, -, -⟩
+           all_goals first
+             | exact absurd h1 (by omega)
+             | exact hgenB _ (Or.inr ⟨st, h1, hreg⟩) lb hl)
+    | (rcases hpc' with hpc' | ⟨k, hpc', hk2⟩
+       · rcases hk2 with hkk | ⟨r, hkk⟩
+         · injection hkk with hkk
+           subst hkk
+           rw [hpc'] at hK
+           rcases hK with h | ⟨st, hpp, hreg⟩
+           · first
+               | exact absurd h (by omega)
+               | exact hgenB _ (Or.inl (by unfold GenCapRange; omega)) lb hl
+           · exact absurd hpp (by omega)
+         · injection hkk with hkk
+           subst hkk
+           rw [hpc'] at hK
+           rcases hK with h | ⟨st, hpp, hreg⟩
+           · first
+               | exact absurd h (by omega)
+               | exact hgenB _ (Or.inl (by unfold GenCapRange; omega)) lb hl
+               | (refine hgenB _ (Or.inr ⟨8, ?_, ?_⟩) lb hl
+                  unfold LinkPair
+                  omega
+                  assumption)
+               | (refine hgenB _ (Or.inr ⟨9, ?_, ?_⟩) lb hl
+                  unfold LinkPair
+                  omega
+                  assumption)
+           · exact absurd hpp (by omega))
 
 theorem genB_silent {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     {c : Ctx} {n : Nat} {t t' : TCtl} {ins : Instr}
@@ -182,6 +259,9 @@ theorem genB_silent {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
   · exact genB_silent_a F hgenB hins hs h
   · exact genB_silent_b F hgenB hins hs (by omega)
 
+/-- An emitting step of `p_big` keeps the generation facts: a successful allocation
+    creates its handle at the emitting index (label `0` by `hall0`), a failed one
+    leaves the empty handle unused, and every other step writes no handle register. -/
 theorem genB_emit {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     {dur : Instr → Nat} {c : Ctx} {i : Nat} {e : Ev} {t t' : TCtl} {ins : Instr}
     (hgenB : GenB x t.pc t) (hins : (M.code p_big).instr t.pc = some ins)
@@ -207,34 +287,45 @@ theorem genB_emit {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
     | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
     | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-  all_goals have hpc' : t'.pc = t.pc + 1 ∨ t'.pc = t.pc ∨ ∃ n, t'.pc = pBigBase + n := by
-    cases hem <;> first
+  all_goals have hpc' : t'.pc = t.pc + 1 ∨ t'.pc = t.pc := by
+    cases hem
+    all_goals first
       | exact Or.inl rfl
-      | exact Or.inr (Or.inl rfl)
+      | exact Or.inr rfl
   all_goals cases hem
   all_goals intro K hK lb hl
-  all_goals rcases hpc' with hpc' | hpc' | ⟨nn, hpc'⟩
-  all_goals rcases hK with ⟨rfl, hr⟩ | ⟨rfl, hr⟩ | ⟨rfl, hr⟩ | ⟨rfl, hr⟩ | ⟨st, hpp, hreg⟩
   all_goals first
-    | exact absurd hr (by omega)
-    | exact absurd hpp (by omega)
-    | (refine hgenB _ (Or.inl ?_) lb hl
-       unfold GenCapRange
-       omega)
-    | (refine hgenB _ (Or.inr ⟨8, ?_, ?_⟩) lb hl
-       unfold LinkPair
-       omega
-       assumption)
-    | (refine hgenB _ (Or.inr ⟨9, ?_, ?_⟩) lb hl
-       unfold LinkPair
-       omega
-       assumption)
-    | (rcases hl with ⟨a, size, owner, kind, purpose, hcr⟩ | ⟨hnocr, -⟩
-       <;> first
-         | exact hall0 a _ size _ owner lb kind purpose hcr
-         | (exfalso
-            exact hnocr i _ _ _ _ _ _ ⟨_, _, _, _, hev⟩))
-    | exact absurd rfl hreg
+    | (rcases hpc' with hpc' | hpc'
+       · rw [hpc'] at hK
+         rcases hK with h | ⟨st, hpp, hreg⟩
+         · rcases genCapRange_succ h with h1 | ⟨h1, rfl⟩ | ⟨h1, rfl⟩ | ⟨h1, rfl⟩
+             | ⟨h1, rfl⟩ | ⟨h1, rfl⟩ | ⟨h1, rfl⟩ | ⟨h1, rfl⟩ | ⟨h1, rfl⟩ | ⟨h1, rfl⟩
+             | ⟨h1, rfl⟩ | ⟨h1, rfl⟩ | ⟨h1, rfl⟩ | ⟨h1, rfl⟩ | ⟨h1, rfl⟩ | ⟨h1, rfl⟩
+             | ⟨h1, rfl⟩ | ⟨h1, rfl⟩ | ⟨h1, rfl⟩ | ⟨h1, rfl⟩ | ⟨h1, rfl⟩
+           all_goals first
+             | exact hgenB _ (Or.inl h1) lb hl
+             | exact absurd h1 (by omega)
+         · rcases linkPair_succ hpp with h1 | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩
+             | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩
+             | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩
+             | ⟨h1, -, -⟩ | ⟨h1, -, -⟩
+           all_goals first
+             | exact absurd h1 (by omega)
+             | exact hgenB _ (Or.inr ⟨st, h1, hreg⟩) lb hl
+             | (rcases hl with ⟨a, size, owner, kind, purpose, hcr⟩ | ⟨hnocr, -⟩
+                <;> first
+                  | exact hall0 a _ size _ owner lb kind purpose hcr
+                  | (exfalso
+                     exact hnocr i _ _ _ _ _ _ ⟨_, _, _, _, hev⟩)))
+       · exact absurd hpc' (by omega))
+    | (rcases hpc' with hpc' | hpc'
+       · exact absurd hpc' (by omega)
+       · rw [hpc'] at hK
+         rcases hK with h | ⟨st, hpp, hreg⟩
+         · exact hgenB _ (Or.inl h) lb hl
+         · exact hgenB _ (Or.inr ⟨st, hpp, hreg⟩) lb hl)
+
+
 
 /-- The silent step of the thread classification for `p_big`. -/
 theorem thread_big_silent {M : CodeModel} (F : PBigFacts M)
