@@ -438,7 +438,7 @@ theorem r10_run_a {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
               (M.code r10)).2.2.1 6, hlab2all 6]
             simp only [show ¬ ((6 : Nat) = 7) from by omega, ↓reduceIte]
             exact (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields hctl1 (M.code r10)).2.2.1 6 |>.trans
-              (hlab1 6))))
+              (hlab1 6)))))
   have hcapLab1a7 : ((a7.ctl 0).atJoin (M.code r10)).capLab 1 = 0 :=
     (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields_gen (M.code r10)).2.2.2.2.2.2.1 1 |>.trans (by
       rw [hvctl7, hvctl6]
