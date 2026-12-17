@@ -59,28 +59,28 @@ def termInv (t : TCtl) : Prop :=
   (∀ r, r ≠ 1 → t.msg r = none) ∧
   (∀ r, r ≠ 2 → r ≠ 3 → r ≠ 4 → r ≠ 5 → r ≠ 6 → t.reg r = 0) ∧
   (t.reg 4 = 10 ∨ t.pc ≤ 10) ∧
-  ((t.owed = none ∧ t.pc = 15 ∧ (∀ r, t.reg r = 0) ∧ t.msg 1 = none) ∨
+  ((t.owed = none ∧ t.pc = 7 ∧ (∀ r, t.reg r = 0) ∧ t.msg 1 = none) ∨
    (∃ p, t.owed = some p ∧ p.ins = .ask 0 ∧ t.pc = 8 ∧ (∀ r, t.reg r = 0) ∧
      t.msg 1 = none) ∨
-   (t.owed = none ∧ t.pc = 16 ∧ (∀ r, t.reg r = 0) ∧ t.msg 1 = none) ∨
+   (t.owed = none ∧ t.pc = 8 ∧ (∀ r, t.reg r = 0) ∧ t.msg 1 = none) ∨
    (∃ p, t.owed = some p ∧ p.ins = .const 3 0 ∧ t.pc = 9 ∧ (∀ r, t.reg r = 0) ∧
      t.msg 1 = none) ∨
-   (t.owed = none ∧ t.pc = 17 ∧ (∀ r, t.reg r = 0) ∧ t.msg 1 = none) ∨
+   (t.owed = none ∧ t.pc = 9 ∧ (∀ r, t.reg r = 0) ∧ t.msg 1 = none) ∨
    (∃ p, t.owed = some p ∧ p.ins = .const 4 10 ∧ t.pc = 10 ∧ t.reg 3 = 0 ∧
      t.reg 4 = 10 ∧ t.reg 2 = 0 ∧ t.reg 5 = 0 ∧ t.reg 6 = 0 ∧ t.msg 1 = none) ∨
-   (t.owed = none ∧ t.pc = 14 ∧ t.reg 3 = 0 ∧ t.reg 4 = 10 ∧ t.reg 2 = 0 ∧
+   (t.owed = none ∧ t.pc = 10 ∧ t.reg 3 = 0 ∧ t.reg 4 = 10 ∧ t.reg 2 = 0 ∧
      t.reg 5 = 0 ∧ t.reg 6 = 0 ∧ t.msg 1 = none) ∨
    (∃ p, t.owed = some p ∧ p.ins = .const 5 1 ∧ t.pc = 11 ∧ t.reg 3 = 0 ∧
      t.reg 4 = 10 ∧ t.reg 5 = 1 ∧ t.reg 2 = 0 ∧ t.reg 6 = 0 ∧ t.msg 1 = none) ∨
-   (t.owed = none ∧ t.pc = 15 ∧ t.reg 3 < 10 ∧ t.reg 4 = 10 ∧ t.reg 5 = 1 ∧
+   (t.owed = none ∧ t.pc = 11 ∧ t.reg 3 < 10 ∧ t.reg 4 = 10 ∧ t.reg 5 = 1 ∧
      t.reg 2 = 0 ∧ termMsg1 t) ∨
    (∃ p, t.owed = some p ∧ p.ins = .take 1 0 ∧ t.pc = 12 ∧ t.reg 3 < 10 ∧
      t.reg 4 = 10 ∧ t.reg 5 = 1 ∧ t.reg 2 = 0 ∧ termMsg1 t) ∨
-   (t.owed = none ∧ t.pc = 16 ∧ t.reg 3 < 10 ∧ t.reg 4 = 10 ∧ t.reg 5 = 1 ∧
+   (t.owed = none ∧ t.pc = 12 ∧ t.reg 3 < 10 ∧ t.reg 4 = 10 ∧ t.reg 5 = 1 ∧
      t.reg 2 = 0 ∧ termMsg1 t) ∨
    (∃ p, t.owed = some p ∧ p.ins = .msgPayload 2 1 ∧ t.pc = 13 ∧ t.reg 3 < 10 ∧
      t.reg 4 = 10 ∧ t.reg 5 = 1 ∧ t.reg 2 = termPayload t ∧ termMsg1 t) ∨
-   (t.owed = none ∧ t.pc = 17 ∧ t.reg 3 < 10 ∧ t.reg 4 = 10 ∧ t.reg 5 = 1 ∧
+   (t.owed = none ∧ t.pc = 13 ∧ t.reg 3 < 10 ∧ t.reg 4 = 10 ∧ t.reg 5 = 1 ∧
      t.reg 2 = termPayload t ∧ termMsg1 t) ∨
    (∃ p, t.owed = some p ∧ p.ins = .branch 2 17 ∧ t.pc = 14 ∧ t.reg 3 < 10 ∧
      t.reg 4 = 10 ∧ t.reg 5 = 1 ∧ t.reg 2 = 0 ∧ termMsg1 t) ∨
