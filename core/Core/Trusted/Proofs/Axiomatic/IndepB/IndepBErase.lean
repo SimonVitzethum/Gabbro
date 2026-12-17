@@ -184,7 +184,7 @@ theorem xErase_temporal : Temporal xErase := by
           fun f hf => by
             obtain ⟨hf2, -, -⟩ := xErase_ends f 0 0 hf
             subst hf2
-            exact Or.inr ((Hb.po xErase_po01).trans (Hb.po xErase_po12))⟩
+            exact Or.inr (Hb.po xErase_po12)⟩
     · cases he2
       have hu' : c = 0 ∧ h = hE := hu
       obtain ⟨hctx, hHh⟩ := hu'
@@ -201,7 +201,7 @@ theorem xErase_temporal : Temporal xErase := by
           fun f hf => by
             obtain ⟨hf2, -, -⟩ := xErase_ends f 0 0 hf
             subst hf2
-            exact Or.inr ((Hb.po xErase_po01).trans (Hb.po xErase_po12))⟩
+            exact Or.inl rfl⟩
     · exact (hu : False).elim
   · intro i c key dest hev
     rcases xErase_cases i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
@@ -330,7 +330,7 @@ theorem xErase_noEffectLeak : Current xErase ∧ NoLeak xErase ∧ Confined xEra
         · rcases xErase_cases s _ hev with ⟨rfl, he2⟩ | ⟨-, he2⟩ | ⟨-, he2⟩ | ⟨-, he2⟩
           · have hb0 : h.base = 0 ∧ h.gen = 0 := by
               simp only [Ev.alloc.injEq] at he2
-              exact ⟨he2.2.1, he2.2.2.1⟩
+              exact ⟨he2.2.1, he2.2.2.2.1⟩
             exact ⟨2, Or.inl ⟨0, hE, 0, 0, rfl, hb0.1.symm, hb0.2.symm⟩, Hb.po xErase_po23⟩
           · cases he2
           · cases he2
