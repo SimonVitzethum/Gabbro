@@ -177,7 +177,7 @@ theorem r10_run_a {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
   have hstart3 : a3.ref.started 0 = true := by rw [href3]; exact hstartB
   have hend3 : a3.ref.ended 0 = false := by rw [href3]; exact hendB
   have hend3_1 : a3.ref.ended 1 = false := by rw [href3]; exact hendB_1
-  have hctl1_3 : (a3.ctl 1) = (a2.ctl 1) := hoth3 1 (show (1 : Nat) ≠ 0 by omega)
+  have hctl1_3 : (a3.ctl 1) = (aB.ctl 1) := hoth3 1 (show (1 : Nat) ≠ 0 by omega)
   have hinstr3 : (M.code r10).instr 6 = some (.spawn 3 0) := by
     have h0 := r10_instr hE (i := 5) (s := .spawn (.num 3) 0)
       (by simp only [r10S, List.getElem?_cons_succ, List.getElem?_cons_succ,
@@ -286,9 +286,9 @@ theorem r10_run_a {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
       exact (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields_gen (M.code r10)).2.2.2.1 1 |>.trans (by
         rw [hvctl4, hvctl3]
         exact (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields_gen (M.code r10)).2.2.2.1 1 |>.trans (by
-          rw [hcapB 1, (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields_gen (l := a2.ctl 0)
-            (M.code r10)).2.2.2.1 1]
-          exact hcap2))
+          exact hcapB 1 |>.trans
+            ((Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields_gen (l := a2.ctl 0)
+              (M.code r10)).2.2.2.1 1 |>.trans hcap2)))
   have hexec6 : Exec h a5.ref 0 ((a5.ctl 0).atJoin (M.code r10))
       (h.dur (.grant 1 4 none) (a5.uarch (h.timingCell (a5.ref.dom 0)))
         (ctlView (a5.ctl 0) (.grant 1 4 none)))
