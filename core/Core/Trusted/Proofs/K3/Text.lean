@@ -45,13 +45,23 @@ theorem stmtTextOk_p0Send : StmtTextOk p0Send := by
   · exact wordOk_numWord 0
   · exact wordOk_numWord 0
 
+/-- The jump form of `p0` is fit for a printed line. -/
+theorem stmtTextOk_jump3 : StmtTextOk (.jump 3) := by
+  refine ⟨?_, ?_⟩
+  · exact True.intro
+  · intro w hw
+    simp only [printStmt, List.mem_cons, List.not_mem_nil, or_false] at hw
+    rcases hw with rfl | rfl
+    · exact wordOk_jump_word
+    · exact wordOk_numWord 3
+
 /-- Every form of `p0` is fit for a printed line. -/
 theorem p0Stmts_textOk : ∀ s ∈ p0Stmts, StmtTextOk s := by
   intro s hs
   simp only [p0Stmts, List.mem_cons, List.not_mem_nil, or_false] at hs
   rcases hs with rfl | rfl
   · exact stmtTextOk_p0Send
-  · exact stmtTextPrintable_jump
+  · exact stmtTextOk_jump3
 
 /-- No character of a printed text of printable forms is a comment or literal starter. -/
 theorem no_bad_chars_joinLines_print {ss : List Stmt} (hss : ∀ s ∈ ss, StmtTextOk s) :
@@ -142,7 +152,7 @@ theorem mem_p0SendLine : 's' ∈ p0SendLine := by
 /-- The character `j` stands in the printed jump line. -/
 theorem mem_p0JumpLine : 'j' ∈ p0JumpLine := by
   have hj : p0JumpLine =
-      "jump".toList ++ (' ' :: joinWords (printStmt (.jump 0)).tail) := by
+      "jump".toList ++ (' ' :: joinWords (printStmt (.jump 3)).tail) := by
     simp only [p0JumpLine, printStmt, List.tail_cons, joinWords, List.isEmpty_cons,
       Bool.false_eq_true, ite_false]
   rw [hj]
@@ -190,17 +200,17 @@ theorem headerLine_p0SendLine : headerLine p0SendLine = false := by
 /-- The jump line is no header line: its head word is not `declare`. -/
 theorem headerLine_p0JumpLine : headerLine p0JumpLine = false := by
   have hno : p0JumpLine.contains '=' = false :=
-    contains_printStmt_false stmtTextPrintable_jump (c := '=') rfl
+    contains_printStmt_false stmtTextOk_jump3 (c := '=') rfl
       (char_ne_of_toNat_ne (by decide))
   have hhead : isAssignHead p0JumpLine = false := by
     simp only [isAssignHead, hno, Bool.false_and]
   have hwords : wordsOf p0JumpLine = printStmt (.jump 3) :=
-    wordsOf_printStmt stmtTextPrintable_jump
+    wordsOf_printStmt stmtTextOk_jump3
   simp only [headerLine, hhead, ↓reduceIte, hwords, printStmt, beq_jump_declare_false,
     Bool.false_and, Bool.false_eq_true, ite_false]
 
-/-- The text, header and declaration facts of `p0` itself (its header selects rows
-    `7`, `3` and `18`) are in `M1.TextOf`, where the printed-text transport for a
-    header/body text lives. -/
+/- The text, header and declaration facts of `p0` itself (its header selects rows
+   `7`, `3` and `18`) are in `M1.TextOf`, where the printed-text transport for a
+   header/body text lives. -/
 
 end Gabbro.Core.Goal

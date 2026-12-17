@@ -43,7 +43,7 @@ theorem p0_stripSome : (stripText? 0 p0.toList).isSome = true := by
 /-- The sending line reads back as the sending form, the jump line as the jump form. -/
 theorem p0_classify : classifyLine p0SendLine = .atom p0Send ∧
     classifyLine p0JumpLine = .atom (.jump 3) :=
-  ⟨classifyLine_printStmt stmtTextOk_p0Send, classifyLine_printStmt stmtTextPrintable_jump⟩
+  ⟨classifyLine_printStmt stmtTextOk_p0Send, classifyLine_printStmt stmtTextOk_jump3⟩
 
 /-- The effects the head word `send` names. -/
 theorem effectsOfWord_send : effectsOfWord "send".toList = [.send] := rfl
@@ -61,7 +61,7 @@ theorem lineSites_p0SendLine : lineSites p0SendLine = [[Effect.send]] := by
 /-- The sites of the jump line: none. -/
 theorem lineSites_p0JumpLine : lineSites p0JumpLine = [] := by
   have hwords : splitChars (fun ch => !isWordChar ch) p0JumpLine = printStmt (.jump 3) :=
-    splitChars_joinWords stmtTextPrintable_jump.2
+    splitChars_joinWords stmtTextOk_jump3.2
   simp only [lineSites, p0_classify.2, hwords, printStmt, List.map_cons, List.map_nil,
     effectsOfWord_jump, List.map_nil]
 
@@ -212,7 +212,7 @@ theorem p0_declsWellFormed : DeclsWellFormed p0 := by
     have hsend : declareLine p0SendLine = false := by
       simp only [declareLine, wordsOf_printStmt stmtTextOk_p0Send, p0Send, printStmt]; rfl
     have hjump : declareLine p0JumpLine = false := by
-      simp only [declareLine, wordsOf_printStmt stmtTextPrintable_jump, printStmt]; rfl
+      simp only [declareLine, wordsOf_printStmt stmtTextOk_jump3, printStmt]; rfl
     rcases hl with rfl | rfl
     · exact Or.inl hsend
     · exact Or.inl hjump
