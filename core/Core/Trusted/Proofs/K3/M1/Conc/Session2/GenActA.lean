@@ -98,14 +98,14 @@ theorem cstep_sessGen_act {M : CodeModel} {txt : String} {outFirst : Bool}
       · show SessGenRefInv true (Step.apply u.ref (.tick 0 _ false))
         exact sessGenRefInv_tick href _ _ false
       · refine Or.inr (Or.inl ?_)
-        show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 2
+        show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 5
         rw [haj.1, hpc]
       · intro c hcne
         simp only [upd, hcne, ↓reduceIte]
         exact hpcOther c hcne
       · exact sessGenCtlInv_atJoin_next hctlInvFull (M.code txt)
       · intro hbad
-        change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 1 at hbad
+        change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 4 at hbad
         rw [haj.1, hpc] at hbad
         omega
       · intro _
@@ -114,13 +114,13 @@ theorem cstep_sessGen_act {M : CodeModel} {txt : String} {outFirst : Bool}
       · exact hmsgMem
       · intro hbad
         rcases hbad with (hbad | hbad) | ⟨-, hbad⟩
+        · change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 7 at hbad
+          rw [haj.1, hpc] at hbad
+          omega
+        · change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 8 at hbad
+          rw [haj.1, hpc] at hbad
+          omega
         · change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 4 at hbad
-          rw [haj.1, hpc] at hbad
-          omega
-        · change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 5 at hbad
-          rw [haj.1, hpc] at hbad
-          omega
-        · change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 1 at hbad
           rw [haj.1, hpc] at hbad
           omega
       · have hlabA2 : ((u.ctl 0).atJoin (M.code txt)).lab 2 = 0 := by
@@ -154,14 +154,14 @@ theorem cstep_sessGen_act {M : CodeModel} {txt : String} {outFirst : Bool}
         exact sessGenRefInv_tick (sessGenRefInv_ask href
           ⟨(hbaseCorr hpc).2.1, (hbaseCorr hpc).1⟩) _ _ false
       · refine Or.inr (Or.inl ?_)
-        show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 2
+        show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 5
         rw [haj.1, hpc]
       · intro c hcne
         simp only [upd, hcne, ↓reduceIte]
         exact hpcOther c hcne
       · exact sessGenCtlInv_atJoin_next hctlInvFull (M.code txt)
       · intro hbad
-        change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 1 at hbad
+        change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 4 at hbad
         rw [haj.1, hpc] at hbad
         omega
       · intro _
@@ -176,10 +176,10 @@ theorem cstep_sessGen_act {M : CodeModel} {txt : String} {outFirst : Bool}
       · exact hmsgMem
       · intro hbad
         rcases hbad with (hbad | hbad) | ⟨ho3, -⟩
-        · change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 4 at hbad
+        · change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 7 at hbad
           rw [haj.1, hpc] at hbad
           omega
-        · change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 5 at hbad
+        · change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 8 at hbad
           rw [haj.1, hpc] at hbad
           omega
         · cases ho3
@@ -217,7 +217,7 @@ theorem cstep_sessGen_act {M : CodeModel} {txt : String} {outFirst : Bool}
       allowed_emit_sessGen (outFirst := outFirst) (u := u) ?_⟩
     · exact sessGenRefInv_tick href _ _ true
     · refine Or.inr (Or.inr (Or.inl ?_))
-      show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 3
+      show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 6
       rw [haj.1, hpc]
     · intro c hcne
       simp only [upd, hcne, ↓reduceIte]
@@ -263,7 +263,7 @@ theorem cstep_sessGen_act {M : CodeModel} {txt : String} {outFirst : Bool}
           rw [updAtOther _ _ hr]
           exact htakenInv r hr⟩
     · intro hbad
-      change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 1 at hbad
+      change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 4 at hbad
       rw [haj.1, hpc] at hbad
       omega
     · intro hle
@@ -279,13 +279,13 @@ theorem cstep_sessGen_act {M : CodeModel} {txt : String} {outFirst : Bool}
       exact (hnew m hm2).2.2.2
     · intro hbad
       rcases hbad with (hbad | hbad) | ⟨-, hbad⟩
+      · change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 7 at hbad
+        rw [haj.1, hpc] at hbad
+        omega
+      · change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 8 at hbad
+        rw [haj.1, hpc] at hbad
+        omega
       · change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 4 at hbad
-        rw [haj.1, hpc] at hbad
-        omega
-      · change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 5 at hbad
-        rw [haj.1, hpc] at hbad
-        omega
-      · change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 1 at hbad
         rw [haj.1, hpc] at hbad
         omega
     · simp only [visibleTo, Instr.readsArrival]
@@ -320,7 +320,7 @@ theorem cstep_sessGen_act {M : CodeModel} {txt : String} {outFirst : Bool}
       allowed_emit_sessGen (outFirst := outFirst) (u := u) ?_⟩
     · exact sessGenRefInv_tick href _ _ false
     · refine Or.inr (Or.inr (Or.inr (Or.inl ?_)))
-      show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 4
+      show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 7
       rw [haj.1, hpc]
     · intro c hcne
       simp only [upd, hcne, ↓reduceIte]
@@ -369,7 +369,7 @@ theorem cstep_sessGen_act {M : CodeModel} {txt : String} {outFirst : Bool}
         fun m hm => hmsg1Inv m (by rw [← hmsgA 1]; exact hm),
         fun r hr => htakenInv r hr⟩
     · intro hbad
-      change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 1 at hbad
+      change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 4 at hbad
       rw [haj.1, hpc] at hbad
       omega
     · intro hle
@@ -407,14 +407,14 @@ theorem cstep_sessGen_act {M : CodeModel} {txt : String} {outFirst : Bool}
     · show SessGenRefInv outFirst (Step.apply u.ref (.tick 0 _ false))
       exact sessGenRefInv_tick href _ _ false
     · refine Or.inr (Or.inr (Or.inr (Or.inr ?_)))
-      show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 5
+      show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 8
       rw [haj.1, hpc]
     · intro c hcne
       simp only [upd, hcne, ↓reduceIte]
       exact hpcOther c hcne
     · exact sessGenCtlInv_atJoin_next hctlInvFull (M.code txt)
     · intro hbad
-      change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 1 at hbad
+      change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 4 at hbad
       rw [haj.1, hpc] at hbad
       omega
     · intro hle

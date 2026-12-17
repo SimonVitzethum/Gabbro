@@ -66,7 +66,7 @@ theorem sessC_rowsHold_exists {M : CodeModel} (hE : M.elaborate = elaborateText)
       h.specFollowsCode = true ∧ h.dur = (fun _ _ _ => 1) ∧ h.touch = (fun _ _ _ => 0) := by
   obtain ⟨h, hplat, hf, hcf, hcr, hbh, hpage, hspec, hbypass, hbsamp, hbar, hsf, hdur,
     htch, -, -, hholds⟩ := Gabbro.Core.Goal.M1.RefNamed.refHwExists
-  have key : ∀ {txt : String}, M.rowsOf txt = [7, 3] → osOfText txt = 0 →
+  have key : ∀ {txt : String}, M.rowsOf txt = [7, 3, 18] → osOfText txt = 0 →
       M.rowsHold txt h := by
     intro txt hrows hos
     refine ⟨fun i hi => ?_, hplat, ?_⟩
