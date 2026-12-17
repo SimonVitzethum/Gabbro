@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.PBig.BigS.Class3
+public import Core.Trusted.Proofs.K3.M1.PBig.Big.Code
 
 @[expose] public section
 
@@ -11,13 +12,14 @@ open Gabbro.Core.Axiomatic
 open Gabbro.Core.S
 
 /-!
-  Counterexample schemas for the S legs of `p_big` (assignment K3-W4): the `Confined` leg
-  against a give to context `1` (the `Grant` and `Share` segments give to `1`, which no thread
-  of the image ever runs and which is neither outside nor a device), and the `MemSafe` leg
-  against an end of a region followed by its free (the `Quarantine` and `Revoke` segments, and
-  likewise `Protect`/`Grant` against the write right at the free). Both are stated
-  conditionally on the operations occurring in a trace: exhibiting the reaching traces (the
-  straight-line runs through the segment templates) is the remaining instantiation work.
+  Counterexample schemas for the S legs of `p_big` (assignment K3-W4), retained for the
+  current text: the conditional `if` both stated schemas occur in a trace. On the current
+  text neither instantiation is available: `p_big` declares no outside party and gives no
+  handle away, and the `Quarantine`, `Protect`, `Revoke`, `Grant` and `Share` segments
+  carry no trailing free, so no end-then-finish pair arises from them. The `MemSafe`
+  schema is kept as the precise shape a double end would
+  have to take; the remaining legs of `SRealises` are the straight-line runs through the
+  segment templates.
 -/
 
 /-- Happens-before on S only goes forward in the trace. -/

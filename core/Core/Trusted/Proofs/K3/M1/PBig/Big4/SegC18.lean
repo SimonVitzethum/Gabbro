@@ -9,7 +9,7 @@ open Gabbro.Core.Ref
 open Gabbro.Core.Goal
 /-!
   Act classification of the grant segment of `p_big` (addresses `70` to `73`): the
-  size constant, the allocation, the destination constant and the grant.
+  size constant, the allocation, and the two destination constants.
 -/
 /-- Act classification at program counter `70` of `p_big`: the page count `1` in register `3`. -/
 theorem act_grant70 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
@@ -310,7 +310,7 @@ theorem act_grant72 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
     · exact ⟨fun _ => hu.ticketLocks.1 (by omega), fun _ => hu.ticketLocks.2.1 (by omega),
         fun h => absurd h (by omega), fun h => absurd h (by omega),
         fun h => absurd h (by omega), fun _ => hu.ticketLocks.2.2.2.2.2 (by omega)⟩
-/-- Act classification at program counter `73` of `p_big`: the grant. -/
+/-- Act classification at program counter `73` of `p_big`: the final constant, register `3` set to `1` again. -/
 theorem act_grant73 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
     {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
     {tl : List (Ctx × Nat)} (hu : PBigInv u) (hc0 : c = 0)
@@ -323,10 +323,10 @@ theorem act_grant73 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
   subst hc0
   rw [pBig_code_eq hM] at hinstr hexec
   rw [hpc] at hinstr
-  have hs : pBigS[70]? = some (.grant (.num 1) (.num 3) none) := by
+  have hs : pBigS[70]? = some (.const (.num 3) 1) := by
     rw [pBigS_grant (show (3 : Nat) < 4 by omega)]
     simp only [pBigGrantSeg, List.getElem?_cons_succ, List.getElem?_cons_zero]
-  have hi : (elaborateText p_big).instr (pBigBase + 70) = some (.grant 1 3 none) := by
+  have hi : (elaborateText p_big).instr (pBigBase + 70) = some (.const 3 1) := by
     have hh := pBig_instr_at hM hs
     simp only [pBig_code_eq hM, elaborateStmt, elaborateOperand] at hh
     exact hh
@@ -334,14 +334,16 @@ theorem act_grant73 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
   simp only [Option.some.injEq] at hinstr
   subst hinstr
   cases hexec
-  have hpcnew : (((((u.ctl 0).atJoin (elaborateText p_big))).next)).pc = (u.ctl 0).pc + 1 := rfl
-  have hcapdata := hu.capLive1.1 (by omega)
-  obtain ⟨husable, hwrite, cellq, hcellq, hkindq, hpurpq, hsizeq⟩ := hcapdata
-  have hreg3 : (((u.ctl 0).atJoin (elaborateText p_big))).reg 3 = 1 := hu.regVals.2.2.1 (by omega)
-  have hpcge : (u.ctl 0).pc ≤ (((((u.ctl 0).atJoin (elaborateText p_big))).next)).pc := by omega
-  refine ⟨?_, ?_⟩
-  · refine inv_nextStep hu rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl hpcge ?_
-    refine pBigPhase_intro (q := pBigBase + 71) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+  have hpcnew : (((((u.ctl 0).atJoin (elaborateText p_big))).set 3 1 (((u.ctl 0).atJoin
+      (elaborateText p_big))).ctlLab).next).pc = (u.ctl 0).pc + 1 := rfl
+  refine ⟨?_, fun st hst => by cases hst⟩
+  refine inv_setStep hu rfl rfl ?_ ?_ ?_
+  · exact ctlLab_eq_zero_of_all_zero
+      (fun e he => (hu.labs 0 0).2.2.2 e (atJoin_ctl_subset he))
+  · show (u.ctl 0).pc ≤ (((((u.ctl 0).atJoin (elaborateText p_big))).set 3 1 (((u.ctl 0).atJoin
+      (elaborateText p_big))).ctlLab).next).pc
+    omega
+  · refine pBigPhase_intro (q := pBigBase + 71) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     · exact hpcnew.trans (by omega)
     · exact ended_convert hu.ended (by omega) (by omega)
     · refine ⟨by omega, by omega, ?_⟩
@@ -368,13 +370,6 @@ theorem act_grant73 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
     · exact ⟨fun _ => hu.ticketLocks.1 (by omega), fun _ => hu.ticketLocks.2.1 (by omega),
         fun h => absurd h (by omega), fun h => absurd h (by omega),
         fun h => absurd h (by omega), fun _ => hu.ticketLocks.2.2.2.2.2 (by omega)⟩
-  · intro st hst
-    simp only [Option.some.injEq] at hst
-    subst hst
-    refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ?_))))))))))))))))
-    exact ⟨(((u.ctl 0).atJoin (elaborateText p_big))).reg 3,
-      (((u.ctl 0).atJoin (elaborateText p_big))).cap 1, none, rfl, hreg3, rfl, husable⟩
 /-- Act classification at the grant segment of `p_big`. -/
 theorem act_grant {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
     {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}

@@ -101,8 +101,6 @@ theorem act_lock99 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
           refine Or.inr ?_
           refine Or.inr ?_
           refine Or.inr ?_
-          refine Or.inr ?_
-          refine Or.inr ?_
           exact Or.inl rfl
     | lockWait lk rank hwait =>
       rcases htix with ⟨hticket, htnext, htlocks⟩ | ⟨hticket, -, -⟩
@@ -145,8 +143,6 @@ theorem act_lock99 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
         · intro st hst
           simp only [Option.some.injEq] at hst
           subst hst
-          refine Or.inr ?_
-          refine Or.inr ?_
           refine Or.inr ?_
           refine Or.inr ?_
           refine Or.inr ?_
@@ -271,8 +267,6 @@ theorem act_lock100 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
         refine Or.inr ?_
         refine Or.inr ?_
         refine Or.inr ?_
-        refine Or.inr ?_
-        refine Or.inr ?_
         exact Or.inl rfl
     · exfalso
       rw [hticket] at hwait
@@ -343,8 +337,6 @@ theorem act_unlock101 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
   · intro st hst
     simp only [Option.some.injEq] at hst
     subst hst
-    refine Or.inr ?_
-    refine Or.inr ?_
     refine Or.inr ?_
     refine Or.inr ?_
     refine Or.inr ?_
