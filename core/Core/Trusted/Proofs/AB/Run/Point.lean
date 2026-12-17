@@ -117,7 +117,8 @@ theorem takeFacts_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
     exact hcross j hjτ (hrf j m'' hjτ (by rw [List.getElem?_eq_getElem hjl, hr'']) (by rw [← hq, hmsg]; rfl))
 
 /-- The shape label of the state after a prefix of a run is the shape of its reading before that point: both
-    union the shape fields of the allocation and free steps of the prefix, which the reading preserves. -/
+    union the shape fields of the allocation, free, grant and share steps of the prefix, which the reading
+    preserves. -/
 theorem shapeLab_after_take {dom : Ctx → Domain} {run : Run} :
     ∀ τ, τ ≤ run.length →
       ((State.empty dom dR).after (run.take τ)).shapeLab =
@@ -145,6 +146,16 @@ theorem shapeLab_after_take {dom : Ctx → Domain} {run : Run} :
       rw [ih (by omega)]
       rfl
     | free c via dur shp =>
+      show ((State.empty dom dR).after (run.take τ)).shapeLab ||| shp =
+        joinLabel ((Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).shapeAt τ) shp
+      rw [ih (by omega)]
+      rfl
+    | grant c d cap auth shp =>
+      show ((State.empty dom dR).after (run.take τ)).shapeLab ||| shp =
+        joinLabel ((Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).shapeAt τ) shp
+      rw [ih (by omega)]
+      rfl
+    | share c d cap shp =>
       show ((State.empty dom dR).after (run.take τ)).shapeLab ||| shp =
         joinLabel ((Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).shapeAt τ) shp
       rw [ih (by omega)]

@@ -365,7 +365,7 @@ theorem sim_transient {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
     cases r with
     | none =>
       obtain ⟨t', hs, hrel'⟩ := sim_silent hx hrel (takeFacts_of hR (Nat.le_of_lt hτl) hev)
-        (heldList_read dom dom run c (Nat.le_of_lt hτl))
+        (heldList_read dom dom run c (Nat.le_of_lt hτl)) (shapeLab_after_take τ (Nat.le_of_lt hτl))
       refine TransientB.silent l'.lab hins' htrans hpass hs ?_
       have h1 := ih _ hrel'.lab'
       rw [touchOf_rel hrel hrel' i, view_rel hrel i] at h1
