@@ -126,26 +126,6 @@ theorem pBig_branch_form {M : CodeModel} (F : PBigFacts M) {pc r k : Nat} {ins :
         | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
             Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
             Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (⟨h1, rfl⟩)))))))))))))))))
-        Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩))))))))))
-| exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
-        Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩)))))))))))
-| exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
-        Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩))))))))))))
-| exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
-        Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
-        Or.inr (Or.inl ⟨h1, rfl⟩)))))))))))))
-| exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
-        Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
-        Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩))))))))))))))
-| exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
-        Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
-        Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩)))))))))))))))
-| exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
-        Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
-        Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩))))))))))))))))
-| exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
-        Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
-        Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (⟨h1, rfl⟩)))))))))))))))))
 
 /-- The jumps of `p_big` are the allocation-failure jumps and segment jumps. -/
 theorem pBig_jump_form {M : CodeModel} (F : PBigFacts M) {pc k : Nat} {ins : Instr}
@@ -213,29 +193,6 @@ theorem pBig_jump_form {M : CodeModel} (F : PBigFacts M) {pc k : Nat} {ins : Ins
         | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
             Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
             Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (⟨h1, rfl⟩))))))))))))))))))
-        Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩))))))))))
-| exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
-        Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩)))))))))))
-| exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
-        Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩))))))))))))
-| exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
-        Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
-        Or.inr (Or.inl ⟨h1, rfl⟩)))))))))))))
-| exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
-        Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
-        Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩))))))))))))))
-| exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
-        Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
-        Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩)))))))))))))))
-| exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
-        Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
-        Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩))))))))))))))))
-| exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
-        Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
-        Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, rfl⟩)))))))))))))))))
-| exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
-        Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
-        Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (⟨h1, rfl⟩))))))))))))))))))
 
 /-- Every plain allocation instruction of `p_big` has label `0` (vacuously:
     `p_big` has none). -/
