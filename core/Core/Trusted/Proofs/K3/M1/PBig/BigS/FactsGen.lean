@@ -221,7 +221,8 @@ theorem allocOneT_facts {off : Nat} {h : S.GReg} {kind purpose : Nat}
     · injection ht with ht'
       exact ht'.symm
   · refine ⟨?_, fun t ht => by injection ht, fun cc t ht => by injection ht⟩
-    simp only [S.SInstr.encodable]
+    simp only [S.SInstr.encodable, decide_eq_true_eq]
+    omega
 
 
 end Gabbro.Core.Goal.M1
