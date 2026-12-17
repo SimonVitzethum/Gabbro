@@ -48,8 +48,11 @@ theorem act_mac96 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u
     ctlLab_mem_of_mem (fun e he => (hu.labs 0 0).2.2.2 e (atJoin_ctl_subset he))
   have hlb : (joinLabel (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 2)
       ((((u.ctl 0).atJoin (elaborateText p_big))).capLab 1))
-      ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)) = 0 := by
-    simp only [hl2, hcapLab1, hctlLab0, joinLabel_zero_zero]
+      ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)) = 0 ∨
+    (joinLabel (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 2)
+      ((((u.ctl 0).atJoin (elaborateText p_big))).capLab 1))
+      ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)) = 1 <<< 64 :=
+    joinLabel_mem (joinLabel_mem hl2 hcapLab1) hctlLab0
   have hnotOnce : ((((u.ctl 0).atJoin (elaborateText p_big)).cap 1).loc,
       (((u.ctl 0).atJoin (elaborateText p_big)).cap 1).gen) ∉ u.ref.keysOnce := by
     intro hmem
