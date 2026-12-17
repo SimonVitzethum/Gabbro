@@ -11,10 +11,9 @@ open Gabbro.Core.Goal
   steps.
 -/
 
-/--  -/
+/-- The TOCTOU predicate at a classified step of `p_big`. -/
 theorem pBig_toctouFreeAt_formX {h : Hw} {s : State} {r : Step} (hf : PBigFormX h s r) :
     toctouFreeAt s r := by
-The TOCTOU predicate at a classified step of `p_big`.
   cases r with
   | access c via ev a d =>
     obtain ⟨hc, ha, hUs, hcellEx, hwrite, hbound⟩ := pBig_access_formX hf
@@ -52,10 +51,9 @@ The TOCTOU predicate at a classified step of `p_big`.
   | preempt x1 x2 => exact True.intro
   | allocFail x1 x2 x3 x4 x5 x6 x7 x8 => exact True.intro
 
-/--  -/
+/-- Leak freedom at a classified step of `p_big`. -/
 theorem pBig_leakFreeAt_formX {h : Hw} {s : State} {r : Step} (hf : PBigFormX h s r) :
     leakFreeAt s r := by
-Leak freedom at a classified step of `p_big`.
   cases r with
   | endCtx c =>
     exact hf.2.1
@@ -64,8 +62,7 @@ Leak freedom at a classified step of `p_big`.
       ⟨c', pc, n, cell', w', sc, ds, heq, -⟩ | ⟨cell', w', heq⟩ |
       ⟨m', heq, -⟩ | heq |
       ⟨l', heq⟩ | ⟨cap', ev', aa', dd'', cell'', heq, -⟩ |
-      ⟨base', size', label', kind', purpose', dd'', layout', exec', heq, -⟩ |
-      ⟨label', kind', purpose', dd'', layout', exec', heq⟩ |
+      ⟨base', size', label', kind', purpose', dd'', layout', exec', heq, -⟩ | ⟨label', kind', purpose', dd'', layout', exec', heq⟩ |
       ⟨cap', dd'', heq, -⟩ | ⟨cap', heq, -⟩ |
       ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ |
       ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ |
@@ -105,10 +102,9 @@ Leak freedom at a classified step of `p_big`.
   | glitch x1 x2 x3 x4 x5 => exact True.intro
   | allocFail x1 x2 x3 x4 x5 x6 x7 x8 => exact True.intro
 
-/--  -/
+/-- No downward flow at a classified step of `p_big`. -/
 theorem pBig_noDownFlowAt_formX {h : Hw} {s : State} {r : Step} (hf : PBigFormX h s r) :
     noDownFlowAt s r := by
-No downward flow at a classified step of `p_big`.
   cases r with
   | send c m ch rl a =>
     rcases pBig_send_formX hf with ⟨hc, hch, -, -, -, hlab⟩ | ⟨hc, hch, -, -, -, hlab⟩ <;>
@@ -146,10 +142,9 @@ No downward flow at a classified step of `p_big`.
   | preempt x1 x2 => exact True.intro
   | allocFail x1 x2 x3 x4 x5 x6 x7 x8 => exact True.intro
 
-/--  -/
+/-- Cryptographic hygiene at a classified step of `p_big`. -/
 theorem pBig_cryptoHygienicAt_formX {h : Hw} {s : State} {r : Step} (hf : PBigFormX h s r) :
     cryptoHygienicAt s r := by
-Cryptographic hygiene at a classified step of `p_big`.
   cases r with
   | access c via ev a d =>
     obtain ⟨hc, ha, hUs, hcellEx, hwrite, hbound⟩ := pBig_access_formX hf
@@ -213,10 +208,9 @@ Cryptographic hygiene at a classified step of `p_big`.
   | preempt x1 x2 => exact True.intro
   | allocFail x1 x2 x3 x4 x5 x6 x7 x8 => exact True.intro
 
-/--  -/
+/-- Erasure at a classified step of `p_big`. -/
 theorem pBig_erasureAt_formX {h : Hw} {s : State} {r : Step} (hf : PBigFormX h s r) :
     erasureAt (Decl.ofText p_big).outside s r := by
-Erasure at a classified step of `p_big`.
   cases r with
   | switchDomain c d =>
     exact hf.2.1
@@ -245,10 +239,9 @@ Erasure at a classified step of `p_big`.
   | preempt x1 x2 => exact True.intro
   | allocFail x1 x2 x3 x4 x5 x6 x7 x8 => exact True.intro
 
-/--  -/
+/-- Confinement at a classified step of `p_big`. -/
 theorem pBig_confinementAt_formX {h : Hw} {s : State} {r : Step} (hf : PBigFormX h s r) :
     confinementAt s r := by
-Confinement at a classified step of `p_big`.
   cases r with
   | grant c dst cap a =>
     rcases pBig_grant_formX hf with ⟨hc, -, -, hUs⟩ | ⟨hc, -, -, hUs⟩ <;> subst hc <;>
@@ -260,8 +253,7 @@ Confinement at a classified step of `p_big`.
       ⟨c', pc, n, cell', w', sc, ds, heq, -⟩ | ⟨cell', w', heq⟩ |
       ⟨m', heq, -⟩ | heq |
       ⟨l', heq⟩ | ⟨cap', ev', aa', dd'', cell'', heq, -⟩ |
-      ⟨base', size', label', kind', purpose', dd'', layout', exec', heq, -⟩ |
-      ⟨label', kind', purpose', dd'', layout', exec', heq⟩ |
+      ⟨base', size', label', kind', purpose', dd'', layout', exec', heq, -⟩ | ⟨label', kind', purpose', dd'', layout', exec', heq⟩ |
       ⟨cap', dd'', heq, -⟩ | ⟨cap', heq, -⟩ |
       ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ |
       ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ |
@@ -282,8 +274,7 @@ Confinement at a classified step of `p_big`.
       ⟨c', pc, n, cell', w', sc, ds, heq, -⟩ | ⟨cell', w', heq⟩ |
       ⟨m', heq, -⟩ | heq |
       ⟨l', heq⟩ | ⟨cap', ev', aa', dd'', cell'', heq, -⟩ |
-      ⟨base', size', label', kind', purpose', dd'', layout', exec', heq, -⟩ |
-      ⟨label', kind', purpose', dd'', layout', exec', heq⟩ |
+      ⟨base', size', label', kind', purpose', dd'', layout', exec', heq, -⟩ | ⟨label', kind', purpose', dd'', layout', exec', heq⟩ |
       ⟨cap', dd'', heq, -⟩ | ⟨cap', heq, -⟩ |
       ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ |
       ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ |
@@ -304,8 +295,7 @@ Confinement at a classified step of `p_big`.
       ⟨c', pc, n, cell', w', sc, ds, heq, -⟩ | ⟨cell', w', heq⟩ |
       ⟨m', heq, -⟩ | heq |
       ⟨l', heq⟩ | ⟨cap', ev', aa', dd'', cell'', heq, -⟩ |
-      ⟨base', size', label', kind', purpose', dd'', layout', exec', heq, -⟩ |
-      ⟨label', kind', purpose', dd'', layout', exec', heq⟩ |
+      ⟨base', size', label', kind', purpose', dd'', layout', exec', heq, -⟩ | ⟨label', kind', purpose', dd'', layout', exec', heq⟩ |
       ⟨cap', dd'', heq, -⟩ | ⟨cap', heq, -⟩ |
       ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ |
       ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ |
@@ -344,10 +334,9 @@ Confinement at a classified step of `p_big`.
   | glitch x1 x2 x3 x4 x5 => exact True.intro
   | allocFail x1 x2 x3 x4 x5 x6 x7 x8 => exact True.intro
 
-/--  -/
+/-- Lock discipline at a classified step of `p_big`. -/
 theorem pBig_lockDisciplineAt_formX {h : Hw} {s : State} {r : Step} (hf : PBigFormX h s r) :
     lockDisciplineAt s r := by
-Lock discipline at a classified step of `p_big`.
   cases r with
   | lockAcquire c l rk =>
     exact hf.2.1
@@ -378,10 +367,9 @@ Lock discipline at a classified step of `p_big`.
   | preempt x1 x2 => exact True.intro
   | allocFail x1 x2 x3 x4 x5 x6 x7 x8 => exact True.intro
 
-/--  -/
+/-- Answer provenance at a classified step of `p_big`. -/
 theorem pBig_askProvenanceAt_formX {h : Hw} {s : State} {r : Step} (hf : PBigFormX h s r) :
     askProvenanceAt s r := by
-Answer provenance at a classified step of `p_big`.
   cases r with
   | ask c q =>
     exact hf.2.1
