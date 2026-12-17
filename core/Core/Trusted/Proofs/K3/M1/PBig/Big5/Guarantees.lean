@@ -106,8 +106,7 @@ theorem pBig_crashConsistentAt_formX {M : CodeModel} (F : PBigDeclFacts M) {h : 
 /-- Reach keeping at a classified step of `p_big`: no context declares a reach. -/
 theorem pBig_reachAt_formX {M : CodeModel} (F : PBigDeclFacts M) {h : Hw} {s : State}
     {r : Step} (_ : PBigFormX h s r) :
-    reachAt { (M.decl p_big) with outside := fun c => (M.decl p_big).outside c ||
-      deviceCtx p_big c } s r := by
+    reachAt { (M.decl p_big) with outside := fun c => (M.decl p_big).outside c || deviceCtx p_big c } s r := by
   cases r with
   | send c m ch rl a =>
     intro rr hr
@@ -206,18 +205,18 @@ theorem k3m1_pBigFam_aGuarantees {M : CodeModel} (hE : M.elaborate = elaborateTe
   · exact hall (pBig_crashConsistentAt_formX F.decl)
   · intro k _ img _
     exact F.decl.recoverAll img
-  · exact hall pBig_clausesHoldAt_formX
+  · exact hall (pBig_clausesHoldAt_formX (M := M))
   · exact hall (fun hf => pBig_boundsMetAt_any F.decl)
-  · exact hall pBig_faithfulAt_formX
+  · exact hall (pBig_faithfulAt_formX (M := M))
   · exact hall (pBig_outsideClearAt_formX F)
   · exact pBig_disjointRun_of_reaches F.stepClass hE hr
   · exact hrun.2.2.2.2.2
-  · exact hall pBig_typedRun_formX
-  · exact hall pBig_askOnceRun_formX
-  · exact hall pBig_spawnOnceRun_formX
-  · exact hall pBig_storesWithinLabelRun_formX
-  · exact hall pBig_sharesConfinedRun_formX
-  · exact hall pBig_readsFromRealRun_formX
+  · exact hall (pBig_typedRun_formX (M := M))
+  · exact hall (pBig_askOnceRun_formX (M := M))
+  · exact hall (pBig_spawnOnceRun_formX (M := M))
+  · exact hall (pBig_storesWithinLabelRun_formX (M := M))
+  · exact hall (pBig_sharesConfinedRun_formX (M := M))
+  · exact hall (pBig_readsFromRealRun_formX (M := M))
   · exact hall (pBig_releaseDeclaredAt_formX F.decl)
   · intro ch ts hch
     rw [F.decl.protocolNone ch] at hch
