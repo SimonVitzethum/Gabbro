@@ -17,7 +17,6 @@ theorem act_crypto9 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
       u.timeline ++ [(c, (applyOpt u.ref r).dom c, d)]⟩ ∧
     (∀ st, r = some st → PBigForm u.ref st) := by
   subst hc0
-  have hbase : pBigBase = 4 := pBigBase_eq
   rw [pBig_code_eq hM] at hinstr hexec
   rw [hpc] at hinstr
   have hs : pBigS[8]? = some (.allocS (.num 2) (.num 8) (.num 0) 0 2 0 false) := by
@@ -101,9 +100,7 @@ theorem act_crypto9 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
         intro h
         simp only [CSys.ctl, Ctl.set, updAtSelf, Nat.zero_mod] at h
         exact absurd h.2 (by decide)
-      · intro h
-        have h1 : pBigBase + 138 ≤ pBigBase + 9 := ha9 ▸ h
-        omega
+      · exact fun h => absurd h (by omega)
       · exact fun _ => hu.askedCount (by omega)
       · exact fun h => absurd h (by omega)
       · exact noncesStrict_convert hu.noncesStrict (by omega) (by omega)
@@ -305,7 +302,6 @@ theorem act_cryptoBranch2 {M : CodeModel} (hM : M.elaborate = elaborateText) {h 
       u.timeline ++ [(c, (applyOpt u.ref r).dom c, d)]⟩ ∧
     (∀ st, r = some st → PBigForm u.ref st) := by
   subst hc0
-  have hbase : pBigBase = 4 := pBigBase_eq
   rw [pBig_code_eq hM] at hinstr hexec
   rw [hpc] at hinstr
   have hs : pBigS[9]? = some (.branch (.num 8) (pBigBase + 11)) := by
@@ -419,26 +415,26 @@ theorem act_cryptoBranch2 {M : CodeModel} (hM : M.elaborate = elaborateText) {h 
         intro c' hc'
         exact pcRange_other hu hc'
       · exact dom_convert hu.dom (by omega) (by omega)
-      · exact ⟨fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega), fun _ => hu.reg0.2.1 (by omega),
-          fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega)⟩
-      · exact ⟨fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega), fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega),
-          fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega)⟩
-      · exact fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega)
-      · exact ⟨fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega), fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega),
-          fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega), fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega),
-          fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega)⟩
-      · exact ⟨fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega), fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega),
-          fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega), fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega)⟩
-      · exact ⟨fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega), fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega)⟩
-      · exact fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega)
+      · exact ⟨fun h => absurd h (by omega), fun _ => hu.reg0.2.1 (by omega),
+          fun h => absurd h (by omega)⟩
+      · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
+          fun h => absurd h (by omega)⟩
+      · exact fun h => absurd h (by omega)
+      · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
+          fun h => absurd h (by omega), fun h => absurd h (by omega),
+          fun h => absurd h (by omega)⟩
+      · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
+          fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
+      · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
+      · exact fun h => absurd h (by omega)
       · exact fun _ => hu.askedCount (by omega)
-      · exact fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega)
+      · exact fun h => absurd h (by omega)
       · exact noncesStrict_convert hu.noncesStrict (by omega) (by omega)
       · exact keysUsedStrict_convert hu.keysUsedStrict (by omega) (by omega)
       · exact keysOnceStrict_convert hu.keysOnceStrict (by omega) (by omega)
       · exact ⟨fun _ => hu.ticketLocks.1 (by omega), fun _ => hu.ticketLocks.2.1 (by omega),
-          fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega), fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega),
-          fun h => absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega), fun _ => hu.ticketLocks.2.2.2.2.2 (by omega)⟩
+          fun h => absurd h (by omega), fun h => absurd h (by omega),
+          fun h => absurd h (by omega), fun _ => hu.ticketLocks.2.2.2.2.2 (by omega)⟩
 
 /-- Act classification at program counter `29` of `p_big`: the jump past the alloc-free
     segment on allocation failure. -/
@@ -452,7 +448,6 @@ theorem act_cryptoJump2 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
       u.timeline ++ [(c, (applyOpt u.ref r).dom c, d)]⟩ ∧
     (∀ st, r = some st → PBigForm u.ref st) := by
   subst hc0
-  have hbase : pBigBase = 4 := pBigBase_eq
   rw [pBig_code_eq hM] at hinstr hexec
   rw [hpc] at hinstr
   have hs : pBigS[10]? = some (.jump (pBigBase + 21)) := by
@@ -513,25 +508,25 @@ theorem act_cryptoJump2 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
       intro c' hc'
       exact pcRange_other hu hc'
     · exact dom_convert hu.dom (by omega) (by omega)
-    · exact ⟨fun h => absurd h (by intro hh; try simp only [CSys.ctl, updAtSelf] at hh; try dsimp only [] at hh; omega), fun _ => hu.reg0.2.1 (by omega),
-        fun h => absurd h (by intro hh; try simp only [CSys.ctl, updAtSelf] at hh; try dsimp only [] at hh; omega)⟩
-    · exact ⟨fun h => absurd h (by intro hh; try simp only [CSys.ctl, updAtSelf] at hh; try dsimp only [] at hh; omega), fun h => absurd h (by intro hh; try simp only [CSys.ctl, updAtSelf] at hh; try dsimp only [] at hh; omega),
-        fun h => absurd h (by intro hh; try simp only [CSys.ctl, updAtSelf] at hh; try dsimp only [] at hh; omega)⟩
-    · exact fun h => absurd h (by intro hh; try simp only [CSys.ctl, updAtSelf] at hh; try dsimp only [] at hh; omega)
-    · exact ⟨fun h => absurd h (by intro hh; try simp only [CSys.ctl, updAtSelf] at hh; try dsimp only [] at hh; omega), fun h => absurd h (by intro hh; try simp only [CSys.ctl, updAtSelf] at hh; try dsimp only [] at hh; omega),
-        fun h => absurd h (by intro hh; try simp only [CSys.ctl, updAtSelf] at hh; try dsimp only [] at hh; omega), fun h => absurd h (by intro hh; try simp only [CSys.ctl, updAtSelf] at hh; try dsimp only [] at hh; omega),
-        fun h => absurd h (by intro hh; try simp only [CSys.ctl, updAtSelf] at hh; try dsimp only [] at hh; omega)⟩
-    · exact ⟨fun h => absurd h (by intro hh; try simp only [CSys.ctl, updAtSelf] at hh; try dsimp only [] at hh; omega), fun h => absurd h (by intro hh; try simp only [CSys.ctl, updAtSelf] at hh; try dsimp only [] at hh; omega),
-        fun h => absurd h (by intro hh; try simp only [CSys.ctl, updAtSelf] at hh; try dsimp only [] at hh; omega), fun h => absurd h (by intro hh; try simp only [CSys.ctl, updAtSelf] at hh; try dsimp only [] at hh; omega)⟩
-    · exact ⟨fun h => absurd h (by intro hh; try simp only [CSys.ctl, updAtSelf] at hh; try dsimp only [] at hh; omega), fun h => absurd h (by intro hh; try simp only [CSys.ctl, updAtSelf] at hh; try dsimp only [] at hh; omega)⟩
-    · exact fun h => absurd h (by intro hh; try simp only [CSys.ctl, updAtSelf] at hh; try dsimp only [] at hh; omega)
+    · exact ⟨fun h => absurd h (by omega), fun _ => hu.reg0.2.1 (by omega),
+        fun h => absurd h (by omega)⟩
+    · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
+        fun h => absurd h (by omega)⟩
+    · exact fun h => absurd h (by omega)
+    · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
+        fun h => absurd h (by omega), fun h => absurd h (by omega),
+        fun h => absurd h (by omega)⟩
+    · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
+        fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
+    · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
+    · exact fun h => absurd h (by omega)
     · exact fun _ => hu.askedCount (by omega)
-    · exact fun h => absurd h (by intro hh; try simp only [CSys.ctl, updAtSelf] at hh; try dsimp only [] at hh; omega)
+    · exact fun h => absurd h (by omega)
     · exact noncesStrict_convert hu.noncesStrict (by omega) (by omega)
     · exact keysUsedStrict_convert hu.keysUsedStrict (by omega) (by omega)
     · exact keysOnceStrict_convert hu.keysOnceStrict (by omega) (by omega)
     · exact ⟨fun _ => hu.ticketLocks.1 (by omega), fun _ => hu.ticketLocks.2.1 (by omega),
-        fun h => absurd h (by intro hh; try simp only [CSys.ctl, updAtSelf] at hh; try dsimp only [] at hh; omega), fun h => absurd h (by intro hh; try simp only [CSys.ctl, updAtSelf] at hh; try dsimp only [] at hh; omega),
-        fun h => absurd h (by intro hh; try simp only [CSys.ctl, updAtSelf] at hh; try dsimp only [] at hh; omega), fun _ => hu.ticketLocks.2.2.2.2.2 (by omega)⟩
+        fun h => absurd h (by omega), fun h => absurd h (by omega),
+        fun h => absurd h (by omega), fun _ => hu.ticketLocks.2.2.2.2.2 (by omega)⟩
 
 end Gabbro.Core.Goal.M1
