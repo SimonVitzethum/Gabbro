@@ -343,19 +343,19 @@ theorem priv_instr_elab : ∀ pc, (elaborateText p_priv).instr pc =
                                                         h11, h12, h13, h14, h15, h16, h17,
                                                         h18, h19, h20, h21, h22, h23, h24,
                                                         h25, h26, h27, h28, h29, ↓reduceIte]
-                                                      by_cases hlt : pc < 4
-                                                      · have hdlen : pPrivD.length = 4 := rfl
+                                                      by_cases hlt : pc < 10
+                                                      · have hdlen : pPrivD.length = 10 := rfl
                                                         have h :=
                                                           elaborateText_printTextOf_instr_header
                                                           (ds := pPrivD) (ss := pPrivS)
                                                           pPriv_textOk pPriv_ne (j := pc)
                                                           (by rw [hdlen]; exact hlt)
                                                         exact h
-                                                      · have hge : 30 ≤ pc := by omega
+                                                      · have hge : 36 ≤ pc := by omega
                                                         have hlen : (placed p_priv).length =
-                                                            30 := by
+                                                            36 := by
                                                           show (placed (printTextOf pPrivD
-                                                            pPrivS)).length = 30
+                                                            pPrivS)).length = 36
                                                           rw [placed_printTextOf
                                                             pPriv_textOk pPriv_ne]
                                                           simp only [List.length_map,
@@ -371,11 +371,11 @@ theorem priv_instr_elab : ∀ pc, (elaborateText p_priv).instr pc =
                                                         rw [hnone]
                                                         rfl
 
-/-- Every context enters `p_priv` at its first body address `4`. -/
+/-- Every context enters `p_priv` at its first body address `10`. -/
 theorem priv_entry_elab : ∀ c, (elaborateText p_priv).entry c = 10 := by
   intro c
   have h := entry_printTextOf_default pPriv_declPrintable pPriv_textOk pPriv_ne c (by rfl)
-  have hdlen : pPrivD.length = 4 := rfl
+  have hdlen : pPrivD.length = 10 := rfl
   rw [hdlen] at h
   exact h
 
