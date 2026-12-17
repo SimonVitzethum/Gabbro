@@ -24,8 +24,8 @@ theorem thread_mem_silent_branch {M : CodeModel} {txt : String} {base : Nat}
     (hinstr : (t.pc = base + 2 ∧ ins = .branch 8 (base + 4)) ∨
       (t.pc = base + 3 ∧ ins = .jump (base + 9)))
     (hs : Silent x hw.hash c (nextIndex x evs) (t.atJoin (M.code txt).joinAt) ins t')
-    {hdm : x.DomainAt c (nextIndex x evs) dm}
-    {hown : t.owed = none} {hins : (M.code txt).instr t.pc = some ins} :
+    (hdm : x.DomainAt c (nextIndex x evs) dm)
+    (hown : t.owed = none) (hins : (M.code txt).instr t.pc = some ins) :
     MemBInv base { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins,
         hw.timingCell dm, w, false⟩ } ∧
       ({ t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins,
