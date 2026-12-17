@@ -289,3 +289,4 @@ public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Class
 public import Core.Trusted.Proofs.K3.M1.PBig.Big4.SegC21b
 public import Core.Trusted.Proofs.K3.M1.PBig.Big4.SegC22b
 public import Core.Trusted.Proofs.K3.M1.PBig.Big4.SegC23b
+public import Core.Trusted.Proofs.K3.M1.PBig.Big4.SegC26b
