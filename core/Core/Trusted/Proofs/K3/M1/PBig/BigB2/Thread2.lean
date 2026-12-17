@@ -28,16 +28,20 @@ theorem linkPair_ge {pc K st : Nat} (h : LinkPair pc K st) : pBigBase + 1 ≤ pc
     | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩
     | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ <;> omega
 
-theorem genB_init {M : CodeModel} (F : PBigFacts M) {x : Execution} (c : Ctx) :
-    GenB x (TCtl.init (M.code p_big) c).pc (TCtl.init (M.code p_big) c) := by
+theorem genB_init_entry {M : CodeModel} (F : PBigFacts M) {x : Execution} (c : Ctx) :
+    GenB x (M.code p_big).entry c (TCtl.init (M.code p_big) c) := by
+  rw [pBig_entry F.elaborateEq c]
   intro K hK lb _
   exfalso
-  have hge : pBigBase + 1 ≤ (TCtl.init (M.code p_big) c).pc := by
+  have hge : pBigBase + 1 ≤ pBigBase := by
     rcases hK with h | ⟨st, hp, -⟩
     · exact genCapRange_ge h
     · exact linkPair_ge hp
-  rw [pBig_init_pc F.elaborateEq c] at hge
   exact Nat.not_succ_le_self _ hge
+
+theorem genB_init {M : CodeModel} (F : PBigFacts M) {x : Execution} (c : Ctx) :
+    GenB x (TCtl.init (M.code p_big) c).pc (TCtl.init (M.code p_big) c) :=
+  genB_init_entry F c
 
 /-- The successor address of a silent step of `p_big` advances by one, or jumps to a
     body address (a jump or a taken branch). -/
