@@ -61,7 +61,7 @@ theorem sess_thread_append_takeRecvStop {M : CodeModel} {txt : String} (F : Sess
   have hreg0 : (u.atJoin (M.code txt).joinAt).reg 0 = 0 :=
     hreg 0 (fun hh => Nat.succ_ne_zero 1 hh.symm)
   have hpc1 : u1.pc = 6 := by
-    show u.pc + 1 = 3
+    show u.pc + 1 = 6
     rw [hpc]
   have hL' : ∀ e ∈ L ++ [.recv 0 ⟨0, 0, vv⟩, tickEv, touchEv], SessBEventForm e := by
     intro e he

@@ -116,7 +116,7 @@ theorem sess_thread_append_ask_gen {M : CodeModel} {txt : String} (F : SessFacts
   have htouch0 := sessBInv_touch htick rfl rfl
   have hu1 : SessBInv u1 := htouch0
   have hpc1 : u1.pc = 5 := by
-    show u.pc + 1 = 2
+    show u.pc + 1 = 5
     rw [hpc]
   have hL' : ∀ e ∈ L ++ [.ask 0 0, tickEv, touchEv], SessBEventForm e := by
     intro e he
