@@ -139,13 +139,14 @@ theorem k3m1_p_fault_siteReached {M : CodeModel} (hE : ∀ q, M.elaborate q = el
       ∃ h, M.rowsHold p_fault h ∧
         SiteReached (M.step p_fault h) (M.init p_fault) (M.siteOf p_fault) (deviceCtx p_fault) s := by
   have hwit : ∃ h, M.rowsHold p_fault h ∧ h.faults = false ∧ h.cpuFaults = false := by
-    obtain ⟨h, hplat, hf, hcpu, -, hb, h5, h15, h7⟩ := f1_hw_witness false false
+    obtain ⟨h, hplat, hf, hcpu, -, hb, h5, h15, h7, h18⟩ := f1_hw_witness false false
     refine ⟨h, ⟨?_, hplat, ?_⟩, hf, hcpu⟩
     · intro i hi
       rw [pFault_rowsOf hE] at hi
-      simp only [List.mem_singleton] at hi
-      subst hi
-      exact h7
+      simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
+      rcases hi with rfl | rfl
+      · exact h7
+      · exact h18
     · rw [hb, f1_blind_false_of_os_zero pFault_text.2.2.1]
   exact f1_siteReached (f1Facts_mk hE pFault_devices pFault_instr pFault_entry pFault_declFacts.1)
     (f1Inv_init (f1Facts_mk hE pFault_devices pFault_instr pFault_entry pFault_declFacts.1).entry
