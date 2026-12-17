@@ -319,10 +319,12 @@ theorem pBig_init_fields {M : CodeModel} (hM : M.elaborate = elaborateText) :
     ¬ CodeFinal (M.decl p_big) (M.init p_big) ∧ (M.init p_big).ref.started 0 = true ∧
       (M.init p_big).ref.ended 0 = false ∧ (M.decl p_big).outside 0 = false := by
   have hu := pBigInv_init hM
-  have hstarted0 : (M.init p_big).ref.started 0 = true := by rw [hu.started 0]
+  have hstarted0 : (M.init p_big).ref.started 0 = true := by
+    rw [hu.started 0]
+    rfl
   have hended0 : (M.init p_big).ref.ended 0 = false :=
     hu.ended.2.1 (by rw [pBig_init_pc hM]; omega)
-  have hout0 : (M.decl p_big).outside 0 = false := pBig_declAt.1.2 0 (by omega)
+  have hout0 : (M.decl p_big).outside 0 = false := pBig_declAt.1.2 0 (by decide)
   refine ⟨?_, hstarted0, hended0, hout0⟩
   intro hfin
   have hend := hfin 0 hstarted0 hout0
@@ -339,7 +341,7 @@ theorem k3m1_nv485_big_recv {M : CodeModel} (hM : M.elaborate = elaborateText)
   obtain ⟨-, hstarted0, -, -⟩ := pBig_init_fields hM
   have hout : OutsideStep (M.decl p_big) h h.confined h.faults h.crashes
       (M.init p_big).ref (.recv 0 ⟨0, 0, 7⟩) :=
-    ⟨hstarted0, (pBig_declAt.2.1 0).symm, by omega⟩
+    ⟨hstarted0, (pBig_declAt.2.1 0).symm, by show (7 : Nat) < 2 ^ 64; omega⟩
   have hstep : CStep (M.code p_big) (M.decl p_big) h (M.init p_big)
       (some (.env (.recv 0 ⟨0, 0, 7⟩)))
       ⟨Step.apply (M.init p_big).ref (.recv 0 ⟨0, 0, 7⟩),
