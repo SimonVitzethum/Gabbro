@@ -24,6 +24,7 @@ theorem k3m1_nv230 {M : CodeModel} (hE : M.elaborate = elaborateText)
     ∀ j, j < (M.BList "" hwZero (Execution.ofList [] fun _ => 0)).length →
       j ∉ bBuiltIn →
       ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
+        h.cpuFaults = false ∧
         ∃ x, M.execsB p h x ∧ ¬ (M.BList p h x).getD j True := by
   intro j hjlen hjbuilt
   have hj35 : j < 35 := hjlen
