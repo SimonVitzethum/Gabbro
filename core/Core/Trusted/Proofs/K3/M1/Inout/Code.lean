@@ -263,7 +263,7 @@ theorem rowsOf_inout {M : CodeModel} (hE : M.elaborate = elaborateText)
       | cons d ds ih =>
         obtain ⟨ch, q, side, ts, rfl⟩ := hd d List.mem_cons_self
         simp only [List.filterMap_cons, Option.toList_none, List.nil_append]
-        exact ih (fun d hd => hd d (List.mem_cons_of_mem _ hd))
+        exact ih (fun d hd' => hd d (List.mem_cons_of_mem _ hd'))
     exact key ds hsess
   simp only [CodeModel.rowsOf, hrowstext]
 
