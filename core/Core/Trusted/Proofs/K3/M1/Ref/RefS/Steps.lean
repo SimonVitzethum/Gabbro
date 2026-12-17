@@ -297,8 +297,8 @@ theorem step_call {img : S.SImage} {os : S.Os} {hw : S.SHw} {s : S.SState} {k : 
     (hblocks : os.blocks (t.reg .rax) t.args = true →
       t.blocked = true ∧ (k, t.reg .rax) ∈ s.offer)
     (hr : r < 2 ^ 64) (hbytes : ∀ p ∈ ps, ∀ b ∈ p.bytes, b < 256)
-    (hstopn : k ∉ s.stopping)
-    (hans : os.answer s.hist (t.reg .rax) t.args (t.view s.mem) s.mapped r ps) :
+    (hans : os.answer s.hist (t.reg .rax) t.args (t.view s.mem) s.mapped r ps)
+    (hstopn : k ∉ s.stopping) :
     S.SStep img.code os hw s (.call k (t.reg .rax) t.args r ps)
       (S.callState os hw s k t r ps) :=
   S.SStep.call hk hdone hcode hstop hspawn hbuf hblocks hr hbytes hans hstopn
