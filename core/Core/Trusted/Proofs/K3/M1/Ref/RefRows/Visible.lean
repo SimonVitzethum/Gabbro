@@ -29,7 +29,7 @@ theorem visible_row7_refuted :
     rw [rowsOfText_printTextOf r277_declPrintable r277_textOk r277_ne]
     rfl
   exact ⟨r277, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
-    by rw [hrows]; exact List.not_mem_nil 7⟩
+    by rw [hrows]; exact List.not_mem_nil⟩
 
 /-- A text with a declared random question but without row `17` is refused: `r433`
     declares question `0` random, selects rows `7` and `3` only, and is refused. -/
@@ -37,40 +37,40 @@ theorem visible_row17_refuted :
     ∃ p, ¬ M1.accepts p ∧ (∃ q, (M1.decl p).random q ≠ []) ∧ 17 ∉ rowsOfText p := by
   have hnotmem : r433 ∉ L := by
     intro h
-    have hd := congrArg declLines h
-    rw [r433_text.1] at hd
     simp only [L, List.mem_cons, List.not_mem_nil, or_false] at h
     rcases h with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h
-    · rw [p0_declLines] at hd; cases hd
-    · rw [pDet_text.1] at hd; cases hd
-    · rw [pFault_text.1] at hd; cases hd
-    · rw [pShare_text.1] at hd; cases hd
-    · rw [pSecret_text.1] at hd; cases hd
-    · rw [pBlind_text.1] at hd; cases hd
-    · rw [pInout_text.1] at hd; cases hd
-    · rw [pMem_text.1] at hd; cases hd
-    · rw [pBig_text.1] at hd; cases hd
-    · rw [pSpawnJoin_text.1] at hd; cases hd
-    · rw [pPreempt_text.1] at hd; cases hd
-    · rw [pSessA_text.1] at hd; cases hd
-    · rw [pSessB_text.1] at hd; cases hd
-    · rw [Session2.pSessC_text.1] at hd; cases hd
-    · rw [pEnds_text.1] at hd; cases hd
-    · rw [pTerm_text.1] at hd; cases hd
-    · rw [pPriv_text.1] at hd; cases hd
-    · rw [pGuess_text.1] at hd; cases hd
-    · rw [pOut_text.1] at hd; cases hd
+    · have hd := congrArg declLines h; rw [r433_text.1, p0_declLines] at hd; cases hd
+    · have hd := congrArg declLines h; rw [r433_text.1, pDet_text.1] at hd; cases hd
+    · have hd := congrArg declLines h; rw [r433_text.1, pFault_text.1] at hd; cases hd
+    · have hd := congrArg declLines h; rw [r433_text.1, pShare_text.1] at hd; cases hd
+    · have hd := congrArg declLines h; rw [r433_text.1, pSecret_text.1] at hd; cases hd
+    · have hd := congrArg declLines h; rw [r433_text.1, pBlind_text.1] at hd; cases hd
+    · have hd := congrArg declLines h; rw [r433_text.1, pInout_text.1] at hd; cases hd
+    · have hd := congrArg declLines h; rw [r433_text.1, pMem_text.1] at hd; cases hd
+    · have hd := congrArg declLines h; rw [r433_text.1, pBig_text.1] at hd; cases hd
+    · have hd := congrArg declLines h; rw [r433_text.1, pSpawnJoin_text.1] at hd; cases hd
+    · have hd := congrArg declLines h; rw [r433_text.1, pPreempt_text.1] at hd; cases hd
+    · have hd := congrArg declLines h; rw [r433_text.1, pSessA_text.1] at hd; cases hd
+    · have hd := congrArg declLines h; rw [r433_text.1, pSessB_text.1] at hd; cases hd
+    · have hd := congrArg declLines h; rw [r433_text.1, Session2.pSessC_text.1] at hd; cases hd
+    · have hd := congrArg declLines h; rw [r433_text.1, pEnds_text.1] at hd; cases hd
+    · have hd := congrArg declLines h; rw [r433_text.1, pTerm_text.1] at hd; cases hd
+    · have hd := congrArg declLines h; rw [r433_text.1, pPriv_text.1] at hd; cases hd
+    · have hd := congrArg declLines h; rw [r433_text.1, pGuess_text.1] at hd; cases hd
+    · have hd := congrArg declLines h; rw [r433_text.1, pOut_text.1] at hd; cases hd
   have hacc : M1.accepts r433 = false := m1_accepts_false_of_not_mem hnotmem
   have hrand : (M1.decl r433).random 0 = [1, 1] := by
     show (Decl.ofText (printTextOf r433D r433S)).random 0 = [1, 1]
     rw [decl_random_printTextOf r433_declPrintable r433_textOk r433_ne]
     simp only [r433D, List.foldl_cons, List.foldl_nil]
     rfl
-  exact ⟨r433, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
-    ⟨0, by rw [hrand]; exact List.cons_ne_nil _ _⟩,
-    by rw [r433_text.2.1]; intro hm
+  have h17 : 17 ∉ rowsOfText r433 := by
+    rw [r433_text.2.1]
+    intro hm
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
-    rcases hm with h | h <;> omega⟩
+    rcases hm with h | h <;> omega
+  exact ⟨r433, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
+    ⟨0, by rw [hrand]; exact List.cons_ne_nil _ _⟩, h17⟩
 
 /-- A hardware choice without row `17` breaks a probabilistic leg: the `NV:292`
     kind-`0` refuter over B, at hardware whose `freshRandom` field is unset. -/
