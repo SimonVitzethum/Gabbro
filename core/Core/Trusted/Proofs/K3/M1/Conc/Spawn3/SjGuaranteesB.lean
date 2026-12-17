@@ -62,7 +62,7 @@ theorem sj_holds_none {M : CodeModel} {p : String} {qlab : Nat → Nat}
 
 /-- The table of a `p_spawnjoin`-shaped code spawns only at address `3`. -/
 theorem sj_table_spawn {C : Code} (hInstr : SjInstrTable C) :
-    ∀ pc i, C.instr pc = some i → (∃ r d, i = .spawn r d) → pc = 3 := by
+    ∀ pc i, C.instr pc = some i → (∃ r d, i = .spawn r d) → pc = 6 := by
   intro pc i hi hsp
   rcases hInstr pc i hi with ⟨hpc, hi2⟩ | ⟨hpc, hi2⟩ | ⟨hpc, -⟩ | ⟨hpc, hi2⟩ | ⟨hpc, hi2⟩ |
     ⟨hpc, hi2⟩ | ⟨hpc, hi2⟩ | ⟨hpc, hi2⟩ | ⟨hpc, hi2⟩ | ⟨hpc, hi2⟩
@@ -100,10 +100,10 @@ theorem sj_table_spawn {C : Code} (hInstr : SjInstrTable C) :
     `4, 5, 6, 7, 9, 10` from the spawn on. -/
 theorem sj_table_step {C : Code} (hInstr : SjInstrTable C) :
     ∀ pc i, C.instr pc = some i → ∀ pc', PcNext i pc pc' →
-      ((pc = 4 ∨ pc = 5 ∨ pc = 3) ∧ pc ≠ 3 → pc' = 1 ∨ pc' = 2 ∨ pc' = 3) ∧
-      (pc = 3 → pc' = 4 ∨ pc' = 5 ∨ pc' = 6 ∨ pc' = 7 ∨ pc' = 9 ∨ pc' = 10) ∧
-      ((pc = 7 ∨ pc = 8 ∨ pc = 9 ∨ pc = 10 ∨ pc = 12 ∨ pc = 10) →
-        pc' = 4 ∨ pc' = 5 ∨ pc' = 6 ∨ pc' = 7 ∨ pc' = 9 ∨ pc' = 10) := by
+      ((pc = 4 ∨ pc = 5 ∨ pc = 6) ∧ pc ≠ 6 → pc' = 4 ∨ pc' = 5 ∨ pc' = 6) ∧
+      (pc = 6 → pc' = 7 ∨ pc' = 8 ∨ pc' = 9 ∨ pc' = 10 ∨ pc' = 12 ∨ pc' = 13) ∧
+      ((pc = 7 ∨ pc = 8 ∨ pc = 9 ∨ pc = 10 ∨ pc = 12 ∨ pc = 13) →
+        pc' = 7 ∨ pc' = 8 ∨ pc' = 9 ∨ pc' = 10 ∨ pc' = 12 ∨ pc' = 13) := by
   intro pc i hi pc' hpcn
   rcases hInstr pc i hi with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
     ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
