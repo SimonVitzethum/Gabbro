@@ -107,7 +107,7 @@ theorem obl_c8 {M : CodeModel} (hM : M.elaborate = elaborateText)
         dur (.allocS 2 8 0 0 2 0 (fun _ => some (0, 1)) false),
         (cellKindOf 2).withExec false, 0,
         joinLabel ((t.atJoin (M.code p_big).joinAt).lab 0)
-          ((t.atJoin (M.code p_big).joinAt).ctlLab), ?_, ?_, hb512, Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩))⟩, ?_⟩
+          ((t.atJoin (M.code p_big).joinAt).ctlLab), ?_, ?_, hb512, Or.inr (Or.inr ⟨rfl, rfl⟩)⟩, ?_⟩
       · simp only [hreg0A, cellKindOf, CellKind.withExec]
       · simp only [hlab0A, hctlLabA, joinLabel_zero_zero]
       · refine bInv_of_pc_range hM
@@ -139,7 +139,7 @@ theorem obl_c8 {M : CodeModel} (hM : M.elaborate = elaborateText)
       refine ⟨Or.inr (Or.inr (Or.inl ⟨512, (cellKindOf 2).withExec false, 0,
           dur (.allocS 2 8 0 0 2 0 (fun _ => some (0, 1)) false), ?_, ?_⟩)), ?_⟩
       · simp only [hreg0A, cellKindOf, CellKind.withExec]
-      · exact Or.inl ⟨rfl, Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩))⟩
+      · exact Or.inl ⟨rfl, Or.inr (Or.inr ⟨rfl, rfl⟩)⟩
       · refine bInv_of_pc_range hM
           (hsuccpc.symm ▸ (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 147 from
             ⟨by omega, by omega⟩))
