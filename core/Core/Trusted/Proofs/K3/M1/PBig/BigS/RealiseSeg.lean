@@ -185,17 +185,14 @@ theorem bigAnns_fence (off : Nat) : bigAnns (bigFenceSegT off) = [] := by
 theorem bigAnns_lock (off : Nat) :
     bigAnns (bigLockSegT off) = [S.SOp.acquire 0 0, S.SOp.release 0] := by
   simp only [bigAnns, bigLockSegT, List.filterMap_cons, List.filterMap_nil]
-  rfl
 
 theorem bigAnns_mark (off : Nat) :
     bigAnns (bigMarkSegT off) = [S.SOp.mark 0, S.SOp.require 0] := by
   simp only [bigAnns, bigMarkSegT, List.filterMap_cons, List.filterMap_nil]
-  rfl
 
 theorem bigAnns_assert (off : Nat) :
     bigAnns (bigAssertSegT off) = [S.SOp.clause .r15] := by
   simp only [bigAnns, bigAssertSegT, List.filterMap_cons, List.filterMap_nil]
-  rfl
 
 theorem bigAnns_switch (off : Nat) :
     bigAnns (bigSwitchSegT off) = [S.SOp.switchDomain 1, S.SOp.switchDomain 0] := by
