@@ -105,12 +105,9 @@ theorem k3m1_nv491_big_step {M : CodeModel} (hM : M.elaborate = elaborateText)
   have htrans : ∃ w' ds', Transient (M.code p_big) h u.ref 0 u.wallTimeline [] [] 1
       {u.ctl 0 with pc := (u.ctl 0).pc}
       (u.uarch (h.timingCell (u.ref.dom 0))) w' ds' [.step] := by
-    refine ⟨_, _, Transient.step hinstr ?_ ?_ ?_ ?_ Transient.stop⟩
-    · rfl
-    · rfl
-    · intro hc
-      cases hc
-    · exact @Exec.const h u.ref 0 _ _ u.wallTimeline 5 1
+    refine ⟨_, _, ?_⟩
+    exact Transient.step hinstr (by rfl) (by rfl) (by intro hc; cases hc)
+      (@Exec.const h u.ref 0 _ _ u.wallTimeline 5 1) Transient.stop
   obtain ⟨w', ds', htrans⟩ := htrans
   have hstep : CStep (M.code p_big) (M.decl p_big) h u
       (some (.spec 0 (u.ctl 0).pc 1 (h.timingCell (u.ref.dom 0)) w' [.step] ds'))
@@ -176,19 +173,15 @@ theorem k3m1_nv491_big_redirect {M : CodeModel} (hM : M.elaborate = elaborateTex
       {u.ctl 0 with pc := (u.ctl 0).pc}
       (u.uarch (h.timingCell (u.ref.dom 0))) w' ds'
       [.redirect ((u.ctl 0).pc + 1), .step] := by
-    refine ⟨_, _, Transient.redirect _ ?_ ?_⟩
-    · intro _
-      refine Or.inl ⟨5, 9, ?_, Or.inr rfl⟩
-      exact hinstr1
-    · refine Transient.step ?_ ?_ ?_ ?_ ?_ Transient.stop
-      · show (M.code p_big).instr ((u.ctl 0).pc + 1) = some (.arith .div 6 5 5)
-        rw [hpcu]
-        exact hinstr2
-      · rfl
-      · rfl
-      · intro hc
-        cases hc
-      · exact @Exec.arith h u.ref 0 _ _ u.wallTimeline .div 6 5 5
+    have hinstr2' : (M.code p_big).instr ((u.ctl 0).pc + 1) =
+        some (.arith .div 6 5 5) := by
+      rw [hpcu]
+      exact hinstr2
+    refine ⟨_, _, ?_⟩
+    exact Transient.redirect ((u.ctl 0).pc + 1)
+      (by intro _; exact Or.inl ⟨5, 9, hinstr1, Or.inr rfl⟩)
+      (Transient.step hinstr2' (by rfl) (by rfl) (by intro hc; cases hc)
+        (@Exec.arith h u.ref 0 _ _ u.wallTimeline .div 6 5 5) Transient.stop)
   obtain ⟨w', ds', htrans⟩ := htrans
   have hstep : CStep (M.code p_big) (M.decl p_big) h u
       (some (.spec 0 (u.ctl 0).pc 1 (h.timingCell (u.ref.dom 0)) w'
@@ -292,18 +285,14 @@ theorem k3m1_nv491_big_forward {M : CodeModel} (hM : M.elaborate = elaborateText
   have htrans : ∃ w' ds', Transient (M.code p_big) h u.ref 0 u.wallTimeline [] [] 2
       {u.ctl 0 with pc := (u.ctl 0).pc}
       (u.uarch (h.timingCell (u.ref.dom 0))) w' ds' [.step, .forward 0] := by
-    refine ⟨_, _, Transient.step hinstr22 ?_ ?_ ?_ ?_ ?_⟩
-    · rfl
-    · rfl
-    · intro hc
-      cases hc
-    · exact @Exec.store h u.ref 0 _ _ u.wallTimeline 1 3 2 .sc 0 1 none
-    · refine Transient.forward 0 ?_ ?_ ?_ Transient.stop
-      · show (M.code p_big).instr ((u.ctl 0).pc + 1) = some (.load 3 1 3 .sc 0 1)
-        rw [hpcu]
-        exact hinstr23
-      · rfl
-      · exact Or.inl rfl
+    have hinstr23' : (M.code p_big).instr ((u.ctl 0).pc + 1) =
+        some (.load 3 1 3 .sc 0 1) := by
+      rw [hpcu]
+      exact hinstr23
+    refine ⟨_, _, ?_⟩
+    exact Transient.step hinstr22 (by rfl) (by rfl) (by intro hc; cases hc)
+      (@Exec.store h u.ref 0 _ _ u.wallTimeline 1 3 2 .sc 0 1 none)
+      (Transient.forward 0 hinstr23' rfl (Or.inl rfl) Transient.stop)
   obtain ⟨w', ds', htrans⟩ := htrans
   have hstep : CStep (M.code p_big) (M.decl p_big) h u
       (some (.spec 0 (u.ctl 0).pc 2 (h.timingCell (u.ref.dom 0)) w'
