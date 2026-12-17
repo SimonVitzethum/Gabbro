@@ -196,7 +196,7 @@ theorem cellLabel_agrees {dom : Ctx → Domain} {run : Run} {n : Nat} (hn : n �
     (hg : cap.gen = cell.gen) :
     (Execution.ofList (readRun (State.empty dom dR) [] run) domB dR).CellLabel (toHandle cap)
       (cellLabel ((State.empty dom dR).after (run.take n)) cap) := by
-  obtain ⟨a, c', o, k, p, du, shp, he⟩ := cells_created dom run n hn cap.loc cell hc
+  obtain ⟨a, c', o, k, p, du, shp, _, he⟩ := cells_created dom run n hn cap.loc cell hc
   have hl : cellLabel ((State.empty dom dR).after (run.take n)) cap = cell.label := by
     unfold cellLabel
     rw [hc]
