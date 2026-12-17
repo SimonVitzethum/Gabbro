@@ -296,7 +296,10 @@ theorem inv_crash {u : CSys}
     rw [hentry 0]
     refine ⟨fun h => absurd h.1 (by omega), fun h => absurd h.1 (by omega),
       fun h => absurd h.1 (by omega), fun h => absurd h.1 (by omega),
+      fun h => absurd h.1 (by omega), fun h => absurd h.1 (by omega),
+      fun h => absurd h (by omega), fun h => absurd h.1 (by omega),
       fun h => absurd h.1 (by omega), fun h => absurd h (by omega),
-      fun h => absurd h.1 (by omega), fun h => absurd h.1 (by omega)⟩
+      fun h => absurd h (by omega), fun h => absurd h (by omega),
+      fun h => absurd h (by omega)⟩
 
 end Gabbro.Core.Goal.M1
