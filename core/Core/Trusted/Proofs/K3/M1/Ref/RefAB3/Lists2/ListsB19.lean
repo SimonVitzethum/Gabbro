@@ -248,10 +248,10 @@ theorem k3m1_nv230_j24 {M : CodeModel} (hE : M.elaborate = elaborateText)
     · exact Or.inr (Or.inr (Or.inr rfl))
     · exact Or.inr (Or.inl rfl)
     · exact Or.inr (Or.inr (Or.inl rfl))
-  have hnoAlloc : ∀ {i c b s g o l p du : Nat} {kd : CellKind}
+  have hnoAlloc : ∀ {i c b s g o l p du shp : Nat} {kd : CellKind}
       {ly : Nat → Option (Nat × Nat)},
       evsLockB8[i]? = some (.alloc c b s g o l kd p du ly shp) → False := by
-    intro i c b s g o l p du kd ly hi
+    intro i c b s g o l p du shp kd ly hi
     have hc := hno hi
     rcases hc with hcase | hcase | hcase | hcase <;>
       simp only [lockWaitEvB8, lockAcqEvB8, tickEvN, touchEvN, reduceCtorEq] at hcase

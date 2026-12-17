@@ -126,10 +126,10 @@ theorem k3m1_nv230_j20 {M : CodeModel} (hE : M.elaborate = elaborateText)
       (by simp only [rB7S, List.getElem?_cons_succ, List.getElem?_cons_zero])
     simpa only [rB7, elaborateStmt, elaborateOperand, List.length_nil, Option.map_none]
       using h0
-  have hnoAlloc : ∀ {i c b s g o l p du : Nat} {kd : CellKind}
+  have hnoAlloc : ∀ {i c b s g o l p du shp : Nat} {kd : CellKind}
       {ly : Nat → Option (Nat × Nat)},
       evsClkB7[i]? = some (.alloc c b s g o l kd p du ly shp) → False := by
-    intro i c b s g o l p du kd ly hi
+    intro i c b s g o l p du shp kd ly hi
     have hc := evsClkB7_cases hi
     rcases hc with hcase | hcase | hcase | hcase <;>
       simp only [clockEvB7, storeEvB7, tickEvN, touchEvN, reduceCtorEq] at hcase
