@@ -248,11 +248,11 @@ theorem act_allocFail20 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
   subst hc0
   rw [pBig_code_eq hM] at hinstr hexec
   rw [hpc] at hinstr
-  have hs : pBigS[28]? = some (.alloc (.num 1) (.num 0) 0 0 0 false) := by
+  have hs : pBigS[28]? = some (.allocS (.num 1) (.num 8) (.num 0) 0 0 0 false) := by
     rw [pBigS_allocFail (show (1 : Nat) < 2 by omega)]
     simp only [pBigAllocFailSeg, List.getElem?_cons_succ, List.getElem?_cons_zero]
   have hi : (elaborateText p_big).instr (pBigBase + 28) =
-      some (.alloc 1 0 0 0 0 (fun _ => some (0, 1)) false) := by
+      some (.allocS 1 8 0 0 0 0 (fun _ => some (0, 1)) false) := by
     have hh := pBig_instr_at hM hs
     simp only [pBig_code_eq hM, elaborateStmt, elaborateOperand] at hh
     exact hh
@@ -261,23 +261,61 @@ theorem act_allocFail20 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
   subst hinstr
   have hreg0 : (((u.ctl 0).atJoin (elaborateText p_big))).reg 0 = 0 := hu.reg0.1 (by omega)
   cases hexec with
-  | alloc k sizeR label kind purpose layout exec base hpos halign hdisj hfreebase hfit hdur =>
+  | allocS k st sizeR label kind purpose layout exec base hpos halign hdisj hfreebase hfit hdur =>
     exfalso
     rw [hreg0] at hpos
     exact absurd hpos (by omega)
-  | allocFail k sizeR label kind purpose layout execFlag hfail =>
+  | allocSFail k st sizeR label kind purpose layout exec =>
     have hpcnew : (((((u.ctl 0).atJoin (elaborateText p_big))).withCap 1 noCap).withCapLab 1
         (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0)
         ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).pc = (u.ctl 0).pc + 1 := rfl
     have hpcge : (u.ctl 0).pc ≤ (((((u.ctl 0).atJoin (elaborateText p_big))).withCap 1
         noCap).withCapLab 1 (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0)
         ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).pc := by omega
+    have hlbF : joinLabel (1 <<< 64) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab) = 0 ∨
+        joinLabel (1 <<< 64) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab) = 1 <<< 64 :=
+      joinLabel_mem (Or.inr rfl) (ctlLab_mem_of_mem
+        (fun e he => (hu.labs 0 0).2.2.2 e (atJoin_ctl_subset he)))
+    have hfailF : PBigFailAt (pBigBase + 29)
+        ⟨Step.apply u.ref (.tick 0 d rd), upd u.ctl 0 ((((((u.ctl 0).atJoin (elaborateText p_big))).withCap 1 noCap).withCapLab 1 (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).set 8 0 (joinLabel (1 <<< 64) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))),
+        upd u.uarch 0 w, u.timeline ++ [(0, u.ref.dom 0, d)]⟩ := by
+      unfold PBigFailAt
+      refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+      · intro h
+        exact absurd h (by omega)
+      · intro h
+        exact absurd h (by omega)
+      · intro h
+        exact absurd h (by omega)
+      · intro h
+        exact absurd h (by omega)
+      · intro h
+        exact absurd h (by omega)
+      · intro h
+        exact absurd h (by omega)
+      · intro _
+        refine ⟨?_, ?_⟩
+        · show upd ((((((u.ctl 0).atJoin (elaborateText p_big))).withCap 1 noCap).withCapLab 1 (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)))).reg 8 (0 % 2 ^ 64) 8 = 0
+          rw [updAtSelf]
+        · show upd ((((u.ctl 0).atJoin (elaborateText p_big))).cap) 1 noCap 1 = noCap
+          rw [updAtSelf]
+      · intro h
+        exact absurd h.1 (by omega)
+      · intro h
+        exact absurd h (by omega)
+      · intro h
+        exact absurd h (by omega)
+      · intro h
+        exact absurd h (by omega)
+      · intro h
+        exact absurd h (by omega)
     have hphase : PBigPhase ⟨Step.apply u.ref (.tick 0 d rd),
-      upd u.ctl 0 (((((u.ctl 0).atJoin (elaborateText p_big))).withCap 1 noCap).withCapLab 1
+      upd u.ctl 0 ((((((u.ctl 0).atJoin (elaborateText p_big))).withCap 1 noCap).withCapLab 1
       (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0)
-      ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))), upd u.uarch 0 w,
+      ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).set 8 0
+      (joinLabel (1 <<< 64) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))), upd u.uarch 0 w,
       u.timeline ++ [(0, u.ref.dom 0, d)]⟩ := by
-      refine pBigPhase_intro (q := pBigBase + 29) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+      refine pBigPhase_intro (q := pBigBase + 29) (hfail := hfailF) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
       · exact hpcnew.trans (by omega)
       · exact ended_convert hu.ended (by omega) (by omega)
       · refine ⟨by omega, by omega, ?_⟩
@@ -307,14 +345,14 @@ theorem act_allocFail20 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
           fun h => absurd h (by omega), fun h => absurd h (by omega),
           fun h => absurd h (by omega), fun _ => hu.ticketLocks.2.2.2.2.2 (by omega)⟩
     refine ⟨?_, ?_⟩
-    · exact inv_allocFailStep (label := 0) (kind := 0) (purpose := 0)
-        (layout := fun _ => some (0, 1)) (execFlag := false) hu rfl rfl hpcge hphase
+    · exact inv_allocSFailStepGen (label := 0) (kind := 0) (purpose := 0)
+        (layout := fun _ => some (0, 1)) (execFlag := false) hu rfl rfl hpcge hlbF hphase
     · intro st hst
       simp only [Option.some.injEq] at hst
       subst hst
       refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ?_)))))))))
-      refine ⟨0, kindOf 0, 0, d, (fun _ => some (0, 1)), false, ?_⟩
-      rw [hreg0]
+      exact ⟨({L}).reg 0, 0, kindOf 0, 0, d, (fun _ => some (0, 1)), false, rfl, by omega,
+        rfl, rfl, fun _ _ => rfl, Or.inl ⟨rfl, rfl⟩⟩
 /-- Act classification at the alloc-fail segment of `p_big`. -/
 theorem act_allocFailSeg {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
     {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
