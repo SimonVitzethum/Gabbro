@@ -28,7 +28,7 @@ theorem k3m1_nv485_big_alloc {M : CodeModel} (hM : M.elaborate = elaborateText)
       r' ∈ CEv.emit e ∧ r'.ctorIdx =
         (Step.alloc 0 0 512 0 .data 0 0 (fun _ => some (0, 1)) false).ctorIdx := by
   obtain ⟨h, hrows, hf, hc, hpw, -, -, -⟩ := pBig_hw_witness (M := M)
-  have hb : pBigBase = 6 := pBigBase_eq
+  have hb := pBigBase_eq
   obtain ⟨u, hu, hreach, hpcu⟩ := pBig_reaches_pc hM hpw hf hc 5 (by omega) (by have hb := pBigBase_eq; omega)
   have hs : pBigS[5]? = some (.alloc (.num 1) (.num 0) 0 1 3 false) := by
     rw [pBigS_cryptoWrap (show (1 : Nat) < 9 by omega)]

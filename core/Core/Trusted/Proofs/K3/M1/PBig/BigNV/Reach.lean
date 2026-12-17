@@ -62,7 +62,7 @@ theorem pBig_reaches_pc {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
   induction n using Nat.strong_induction_on with
   | _ n ih =>
     intro hn24 hnhyp
-    have hb : pBigBase = 6 := pBigBase_eq
+    have hb := pBigBase_eq
     by_cases hn0 : n = 0
     · subst hn0
       exact ⟨M.init p_big, pBigInv_init hM, Reaches.refl _, by

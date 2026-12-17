@@ -48,7 +48,7 @@ theorem pBig_act_next {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
       Exec h u.ref 0 ((u.ctl 0).atJoin (M.code p_big)) d u.wallTimeline i r l' ∧
       (((u.ctl 0).pc ≠ pBigBase + 1 → (t.ctl 0).pc = (u.ctl 0).pc + 1) ∧
         ((u.ctl 0).pc = pBigBase + 1 → (t.ctl 0).pc = 7)) := by
-  have hb : pBigBase = 6 := pBigBase_eq
+  have hb := pBigBase_eq
   have hpc109 : (u.ctl 0).pc ≠ pBigBase + 109 := by omega
   by_cases hpc1eq : (u.ctl 0).pc = pBigBase + 1
   · obtain ⟨rb, tb, hi_eq⟩ := hpc1 hpc1eq
