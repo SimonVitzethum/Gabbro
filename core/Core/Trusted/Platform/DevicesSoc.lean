@@ -25,30 +25,36 @@ open Gabbro.Core.Ref
     the nonce it answers and the key never leaves the unit; that an old quote cannot pass for a new one is the
     hardware's keyed hash being unforgeable (`Hw.mac`, a named assumption of the rows that select it). A keyed
     hash is deterministic, so under cryptographic hygiene a key without a nonce serves one operation: an
-    attestation key gives one quote, and a program that quotes again needs a unit with a fresh key. -/
+    attestation key gives one quote, and a program that quotes again needs a unit with a fresh key.
+    The unit creates its two cells with a status (register `10`); when the provider refuses one, the unit stays
+    idle at that point and never uses the empty handle. -/
 def tpmProgram (purpose : Nat) : List Instr :=
   [ .const 0 0, .const 1 1, .const 3 3, .const 5 4,
     .pick 0 0,
-    .alloc 1 1 0 1 purpose (fun _ => some (0, 1)) false,
-    .alloc 2 1 0 0 0 (fun _ => some (0, 1)) false,
-    .load 6 0 0 .acq 0 1,
-    .branch 6 10,
+    .allocS 1 10 1 0 1 purpose (fun _ => some (0, 1)) false,
+    .branch 10 8,
     .jump 7,
+    .allocS 2 10 1 0 0 0 (fun _ => some (0, 1)) false,
+    .branch 10 11,
+    .jump 10,
+    .load 6 0 0 .acq 0 1,
+    .branch 6 14,
+    .jump 11,
     .arith .eq 7 6 1,
-    .branch 7 19,
+    .branch 7 23,
     .load 8 2 0 .na 0 1,
     .load 9 0 3 .na 0 1,
     .hash 8 8 9,
     .mac 8 1 8 purpose,
     .store 0 5 8 .na 0 1 none,
     .store 0 0 0 .rel 0 1 none,
-    .jump 7,
+    .jump 11,
     .load 8 2 0 .na 0 1,
     .load 9 0 1 .na 0 1,
     .hash 8 8 9,
     .store 2 0 8 .na 0 1 none,
     .store 0 0 0 .rel 0 1 none,
-    .jump 7 ]
+    .jump 11 ]
 
 /-- A memory scrubber (ECC): it compares each data word with its check word (read relaxed: the row names that
     the scrubbed region is accessed atomically) and logs a mismatching index (word `1` of its log cell) only

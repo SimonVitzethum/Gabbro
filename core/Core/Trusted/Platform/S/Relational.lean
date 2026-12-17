@@ -412,14 +412,16 @@ noncomputable def behaviourIn (θ : Nat → Nat) (tr : STrace) (c n : Nat) :
 open Classical in
 /-- What context `c` is told in the start `n` under `θ`: call answers and the operating system's stores
     (addresses renamed), and words loaded with a byte from outside the start (address renamed, word as
-    read). A mapping call that brings no input tells `0`: its base is no input, its success is course. -/
+    read). A mapping call that brings no input tells whether it succeeded (`1`) or failed (`0`): the host chooses
+    that, so it is input; its base is no input. -/
 noncomputable def toldIn (θ : Nat → Nat) (tr : STrace) (c n : Nat) :
     List (Nat × List Nat × Nat × List Pending) :=
   (List.range tr.length).filterMap fun i => if tr.startOf i = n then match tr[i]? with
     | some (s, SEv.call k m args r ps) =>
       if (s.threads k).bind (fun t => img.decl.ctxOf t.entry) = some c then
         some (0, [], if img.io.spawns m = true then 0
-          else if (img.io.input m args).isNone ∧ img.io.mapsKind m args then 0 else r,
+          else if (img.io.input m args).isNone ∧ img.io.mapsKind m args then
+            (if (img.io.maps m args r).isSome then 1 else 0) else r,
           ps.map fun p => ⟨θ p.addr, p.bytes⟩) else none
     | some (s, SEv.exec k rip) => match s.threads k, img.code rip with
       | some t, some (.load _ o) =>

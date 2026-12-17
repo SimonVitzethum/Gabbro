@@ -42,7 +42,7 @@ def Instr.keepsAuthorityButSwitches : Instr → Bool
 
 /-- The instruction keeps authority except that it may create a cell and share a handle. -/
 def Instr.keepsAuthorityButSetsUp : Instr → Bool
-  | .alloc .. | .share .. => true
+  | .alloc .. | .allocS .. | .allocP .. | .share .. => true
   | i => Instr.keepsAuthority i
 
 /-- The instruction talks to no outside party. -/
@@ -53,6 +53,8 @@ def Instr.quiet : Instr → Bool
 /-- The handle registers an instruction uses. -/
 def Instr.handles : Instr → List Reg
   | .alloc k .. => [k]
+  | .allocS k .. => [k]
+  | .allocP k .. => [k]
   | .free k => [k]
   | .load _ k .. => [k]
   | .store k .. => [k]
