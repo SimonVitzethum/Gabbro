@@ -384,26 +384,27 @@ theorem systemKept_oneCrash_erfuellbar :
 /-- Satisfiable: a crash at the very start is `Broken` once, and every later step lies after the last
     `Broken`, so the liveness conjuncts speak from the stretch after it (the canonical `t0 = 1`). -/
 theorem systemKept_afterBroken_erfuellbar :
-    ∃ (w : Wiring) (n : Nat) (label : Nat → Nat → Option CEv) (t0 m : Nat),
-      Broken w n label 0 ∧ t0 ≤ m ∧ (∀ s, t0 ≤ s → s < m → ¬ Broken w n label s) ∧
-      (∀ s, s < m → Broken w n label s → s < t0) ∧ (t0 = 0 ∨ Broken w n label (t0 - 1)) ∧
-      (∀ s, t0 ≤ s → ¬ Broken w n label s) := by
+    ∃ (w : Wiring) (n : Nat) (state : Nat → (Nat → CSys) × Buffer)
+      (label : Nat → Nat → Option CEv) (t0 m : Nat),
+      Broken w n state label 0 ∧ t0 ≤ m ∧ (∀ s, t0 ≤ s → s < m → ¬ Broken w n state label s) ∧
+      (∀ s, s < m → Broken w n state label s → s < t0) ∧
+      (t0 = 0 ∨ Broken w n state label (t0 - 1)) ∧
+      (∀ s, t0 ≤ s → ¬ Broken w n state label s) := by
   have hnb : ∀ s, 1 ≤ s →
-      ¬ Broken [] 1 (fun t k => if t = 0 ∧ k = 0 then some (.env .crash) else none) s := by
+      ¬ Broken [] 1 (fun _ => (fun _ => default, []))
+        (fun t k => if t = 0 ∧ k = 0 then some (.env .crash) else none) s := by
     intro s hs hb
     obtain ⟨k, hk, hor⟩ := hb
     have hk0 : k = 0 := by omega
     subst hk0
-    rcases hor with hor | ⟨j, c, m, hdeliv, -⟩
+    rcases hor with hor | ⟨j, c, m, hmem, -, -⟩
     · change (if s = 0 ∧ (0 : Nat) = 0 then some (CEv.env .crash) else none) =
         some (CEv.env .crash) at hor
       rw [if_neg (fun hc => absurd hc.1 (by omega))] at hor
       cases hor
-    · change deliver (Wiring.out [] 0)
-          (if s = 0 ∧ (0 : Nat) = 0 then some (CEv.env .crash) else none) = some (j, c, m) at hdeliv
-      rw [if_neg (fun hc => absurd hc.1 (by omega))] at hdeliv
-      cases hdeliv
-  refine ⟨[], 1, fun t k => if t = 0 ∧ k = 0 then some (.env .crash) else none, 1, 2,
+    · cases hmem
+  refine ⟨[], 1, fun _ => (fun _ => default, []),
+    fun t k => if t = 0 ∧ k = 0 then some (.env .crash) else none, 1, 2,
     ⟨0, by decide, Or.inl rfl⟩, by decide, fun s hs1 _ => hnb s hs1, ?_,
     Or.inr ⟨0, by decide, Or.inl rfl⟩, fun s hs1 => hnb s hs1⟩
   intro s hs hb
