@@ -80,7 +80,7 @@ theorem genB_emit {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
   | inl hpc' =>
     rw [hpc'] at hK
     rcases hK with h | ⟨st, hpp, hreg⟩
-    · unfold GenCapRangeB at h
+    · unfold GenCapRange GenCapRangeB at h
       rcases h with ⟨rfl, h⟩ | ⟨rfl, h⟩ | ⟨rfl, h⟩ | ⟨rfl, h⟩
       · rcases genCapRangeB_succ1 h with h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1
           | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1
