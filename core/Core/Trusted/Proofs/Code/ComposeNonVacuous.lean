@@ -391,7 +391,7 @@ theorem systemKept_afterBroken_erfuellbar :
       (t0 = 0 ∨ Broken w n state label (t0 - 1)) ∧
       (∀ s, t0 ≤ s → ¬ Broken w n state label s) := by
   have hnb : ∀ s, 1 ≤ s →
-      ¬ Broken [] 1 (fun _ => (fun _ => default, []))
+      ¬ Broken [] 1 (fun _ => (fun _ => (⟨{ State.empty (fun _ => 0) with started := fun _ => true }, fun c => Ctl.init { instr := fun _ => none, entry := fun _ => 0 } c, fun _ => 0, []⟩ : CSys), []))
         (fun t k => if t = 0 ∧ k = 0 then some (.env .crash) else none) s := by
     intro s hs hb
     obtain ⟨k, hk, hor⟩ := hb
@@ -403,7 +403,7 @@ theorem systemKept_afterBroken_erfuellbar :
       rw [if_neg (fun hc => absurd hc.1 (by omega))] at hor
       cases hor
     · cases hmem
-  refine ⟨[], 1, fun _ => (fun _ => default, []),
+  refine ⟨[], 1, fun _ => (fun _ => (⟨{ State.empty (fun _ => 0) with started := fun _ => true }, fun c => Ctl.init { instr := fun _ => none, entry := fun _ => 0 } c, fun _ => 0, []⟩ : CSys), []),
     fun t k => if t = 0 ∧ k = 0 then some (.env .crash) else none, 1, 2,
     ⟨0, by decide, Or.inl rfl⟩, by decide, fun s hs1 _ => hnb s hs1, ?_,
     Or.inr ⟨0, by decide, Or.inl rfl⟩, fun s hs1 => hnb s hs1⟩
@@ -460,12 +460,12 @@ def sendState : CSys :=
   { ref := { State.empty (fun _ => 0) with started := fun _ => true },
     ctl := fun c => Ctl.init sendCode c, uarch := fun _ => 0, timeline := [] }
 
-/-- Satisfiable: a send on a linked channel is delivered by `SysStep.send` to a receiving context that has
-    not ended (an ended receiver takes the `drop` case instead, so no session step is counted for it). -/
+/-- Satisfiable: a send on a linked channel is put into the buffer by `SysStep.sendIns`, addressed to a
+    receiving context that has not ended and deliverable from there. -/
 theorem sysStep_sendLive_erfuellbar :
     ∃ (codes : Nat → Code) (decls : Nat → Decl) (hws : Nat → Hw) (n : Nat) (w : Wiring)
-      (u : Nat → CSys) (e : Nat → Option CEv) (v : Nat → CSys),
-      SysStep codes decls hws n w u e v ∧ ∃ k j c, k < n ∧ j < n ∧ (u j).ref.ended c = false ∧
+      (u : (Nat → CSys) × Buffer) (e : Nat → Option CEv) (v : (Nat → CSys) × Buffer),
+      SysStep codes decls hws n w u e v ∧ ∃ k j c, k < n ∧ j < n ∧ (u.1 j).ref.ended c = false ∧
         (deliver (w.out k) (e k)).isSome := by
   have hfin : ∀ (u : CSys), u = sendState → ¬ CodeFinal (probDecl []) u := by
     intro u hu hfin
@@ -479,9 +479,8 @@ theorem sysStep_sendLive_erfuellbar :
     (show OutsideStep (probDecl []) plainHw plainHw.confined plainHw.faults plainHw.crashes
       sendState.ref (.recv 0 ⟨0, 0, 0⟩) from ⟨rfl, rfl, Nat.pow_pos (show (0 : Nat) < 2 by decide)⟩)
   exact ⟨fun _ => sendCode, fun _ => probDecl [], fun _ => plainHw, 2,
-    [⟨0, 1, 0, 0, 0, 0, 0, 0⟩], fun _ => sendState, _, _,
-    SysStep.send (k := 0) (j := 1) (c := 0) (m := ⟨0, 0, 0⟩) (by decide) (by decide) (by decide)
-      hsender rfl rfl hrecv,
+    [⟨0, 1, 0, 0, 0, 0, 0, 0⟩], (fun _ => sendState, []), _, _,
+    SysStep.sendIns (k := 0) (j := 1) (c := 0) (m := ⟨0, 0, 0⟩) (by decide) hsender rfl,
     0, 1, 0, by decide, by decide, rfl, rfl⟩
 
 end Gabbro.Core.Ref
