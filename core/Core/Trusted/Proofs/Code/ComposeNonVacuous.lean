@@ -555,7 +555,9 @@ theorem swapWire_refutable {codes : Nat → Code} {decls : Nat → Decl} {hws : 
       show ¬ ((4 + 1 : Nat) = 0) by decide, show ¬ ((4 + 1 : Nat) = 1) by decide,
       show ¬ ((4 + 1 : Nat) = 2) by decide, show ¬ ((4 + 1 : Nat) = 3) by decide,
       show ¬ ((4 + 1 : Nat) = 4) by decide, ↓reduceIte]
-    refine SysStep.deliverBuf (u := upd (upd (upd (upd u0 0 v1) 0 v2) 0 v3) 0 v4)
+    refine SysStep.deliverBuf (codes := fun k => if k = 0 then swapCode else sendCode)
+      (decls := fun _ => probDecl []) (hws := fun _ => plainHw) (n := 2)
+      (w := [⟨0, 1, 0, 0, 0, 0, 0, 0⟩]) (u := upd (upd (upd (upd u0 0 v1) 0 v2) 0 v3) 0 v4)
       (buf := [(1, 0, ⟨0, 0, 0⟩), (1, 0, ⟨0, 0, 1⟩)]) (buf' := [(1, 0, ⟨0, 0, 0⟩)])
       (j := 1) (c := 0) (m := ⟨0, 0, 1⟩) (show (1 : Nat) < 2 by decide)
       (List.mem_cons_of_mem _ (List.mem_singleton_self _)) rfl ?_ ?_ ?_
@@ -570,7 +572,9 @@ theorem swapWire_refutable {codes : Nat → Code} {decls : Nat → Decl} {hws : 
       show ¬ ((5 + 1 : Nat) = 1) by decide, show ¬ ((5 + 1 : Nat) = 2) by decide,
       show ¬ ((5 + 1 : Nat) = 3) by decide, show ¬ ((5 + 1 : Nat) = 4) by decide,
       show ¬ ((5 + 1 : Nat) = 5) by decide, ↓reduceIte]
-    refine SysStep.deliverBuf (u := upd (upd (upd (upd (upd u0 0 v1) 0 v2) 0 v3) 0 v4) 1 r1)
+    refine SysStep.deliverBuf (codes := fun k => if k = 0 then swapCode else sendCode)
+      (decls := fun _ => probDecl []) (hws := fun _ => plainHw) (n := 2)
+      (w := [⟨0, 1, 0, 0, 0, 0, 0, 0⟩]) (u := upd (upd (upd (upd u0 0 v1) 0 v2) 0 v3) 0 v4) 1 r1)
       (buf := [(1, 0, ⟨0, 0, 0⟩)]) (buf' := [])
       (j := 1) (c := 0) (m := ⟨0, 0, 0⟩) (show (1 : Nat) < 2 by decide)
       (List.mem_singleton_self _) rfl ?_ hr1en ?_
