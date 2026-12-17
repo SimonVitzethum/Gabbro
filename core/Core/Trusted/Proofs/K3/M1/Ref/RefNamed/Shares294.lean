@@ -178,10 +178,10 @@ theorem r294_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
 
 /-- A hardware choice satisfying the rows of `r294`. -/
 theorem r294_rowsHold {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    ∃ h, M.rowsHold r294 h := by
-  obtain ⟨h, hplat, -, -, -, hblindH, -, -, -, -, -, -, -, -, -, -, hholds⟩ :=
+    ∃ h, M.rowsHold r294 h ∧ h.cpuFaults = false := by
+  obtain ⟨h, hplat, -, hcpuF, -, hblindH, -, -, -, -, -, -, -, -, -, -, hholds⟩ :=
     refHwExists
-  refine ⟨h, ⟨?_, hplat, ?_⟩⟩
+  refine ⟨h, ⟨?_, hplat, ?_⟩, hcpuF⟩
   · intro i hi
     rw [r294_rowsOf hE] at hi
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
@@ -211,11 +211,11 @@ theorem r294_entry_all {M : CodeModel} (hE : M.elaborate = elaborateText) :
 /-- NV:294: a refused well-formed text breaking the shares leg over A at its start. -/
 theorem k3m1_nv294 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts r294 = false) :
-    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧
+    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.cpuFaults = false ∧
       ¬ SharesKept (M.code p) (M.decl p) h (M.init p) (deviceCtx p) := by
-  obtain ⟨h, hrows⟩ := r294_rowsHold hE
+  obtain ⟨h, hrows, hcpuF⟩ := r294_rowsHold hE
   refine ⟨r294, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
-    r294_wellFormed, hrows, ?_⟩
+    r294_wellFormed, hrows, hcpuF, ?_⟩
   intro hsk
   have hpcAll : ∀ c, ((M.init r294).ctl c).pc = 1 := by
     intro c

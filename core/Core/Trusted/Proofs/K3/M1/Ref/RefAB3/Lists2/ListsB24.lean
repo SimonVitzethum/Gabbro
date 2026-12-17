@@ -89,6 +89,7 @@ theorem evsAskB10_cases {i : Nat} {e : Ev} (h : evsAskB10[i]? = some e) :
 theorem k3m1_nv230_j9 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts rB10 = false) :
     ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
+      h.cpuFaults = false ∧
       ∃ x, M.execsB p h x ∧ ¬ (M.BList p h x).getD 9 True := by
   obtain ⟨h, hplat, _, _, _, hblind, hpage, _, _, _, _, _, hdurE, htouchE, _, htcellE, _,
       hmcaE, hholds⟩ :=
@@ -292,7 +293,8 @@ theorem k3m1_nv230_j9 {M : CodeModel} (hE : M.elaborate = elaborateText)
       (fun i c base size gen owner label kind purpose du ly shp hi _ =>
         (hnoAlloc hi).elim)
   refine ⟨rB10, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
-    rB10_wellFormed, hrowsH, (hholds 3 List.mem_cons_self), xAskB10, hexecs, ?_⟩
+    rB10_wellFormed, hrowsH, (hholds 3 List.mem_cons_self),
+    (hholds 7 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))), xAskB10, hexecs, ?_⟩
   intro hg
   have h9 : AskProvenance xAskB10 := hg
   obtain ⟨-, -, q, hev, -, -, -⟩ :=

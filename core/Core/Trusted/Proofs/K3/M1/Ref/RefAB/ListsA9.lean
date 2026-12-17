@@ -87,12 +87,14 @@ theorem r2_wellFormed : WellFormedText r2 :=
 theorem k3m1_nv228_j2 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts r2 = false) :
     ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
+      h.cpuFaults = false ∧
       ∃ es u, ReachesBy (M.step p h) (M.init p) es u ∧
         ¬ (M.AList p h es).getD 2 True := by
   obtain ⟨h, hplat, _, _, _, hblind, hpage, _, _, _, _, _, _, _, _, _, _, _, hholds⟩ :=
     refHwExists
   refine ⟨r2, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
-    r2_wellFormed, rowsHold_printNil hE r2_textOk r2_ne hplat hblind hholds, (hholds 3 List.mem_cons_self), ?_⟩
+    r2_wellFormed, rowsHold_printNil hE r2_textOk r2_ne hplat hblind hholds, (hholds 3 List.mem_cons_self),
+    (hholds 7 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))), ?_⟩
   have hcode : M.code r2 = elaborateText r2 :=
     code_eq_elaborate hE (devices_printNil r2_textOk r2_ne)
   have hpc0 : ((M.init r2).ctl 0).pc = 0 := by
