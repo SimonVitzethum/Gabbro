@@ -43,8 +43,8 @@ theorem sjBInv0_pres_touch {t : TCtl} {p : Pending} (hown : t.owed = some p)
   · have hpp : qd = p := Option.some.inj (h0.symm.trans hown)
     subst hpp
     refine ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl, Or.inl ⟨rfl, ?_⟩⟩
-    show t.pc = 1 ∨ t.pc = 2 ∨ t.pc = 3 ∨ t.pc = 4 ∨ t.pc = 5 ∨ t.pc = 6 ∨ t.pc = 7 ∨
-      t.pc = 9 ∨ t.pc = 10
+    show t.pc = 4 ∨ t.pc = 5 ∨ t.pc = 6 ∨ t.pc = 7 ∨ t.pc = 8 ∨ t.pc = 9 ∨ t.pc = 10 ∨
+      t.pc = 12 ∨ t.pc = 13
     rcases hdisj with ⟨-, hpc⟩ | ⟨-, hpc⟩ | ⟨-, hpc⟩ | ⟨-, hpc⟩ | ⟨-, hpc⟩ <;> omega
 
 /-- `SjBInv1` admits no silent step at the `p_spawnjoin` table: its control
@@ -57,9 +57,9 @@ theorem sjBInv1_pres_silent {C : Code} (hInstr : SjInstrTable C) {hw : Hw}
       SjBInv1 { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins,
         hw.timingCell dm, w, false⟩ } := by
   intro t t' ins dm w hown hins hs ht
-  have hpc8 : t.pc = 8 := ht.2.2.2.2.2.2.2.2.1
+  have hpc8 : t.pc = 11 := ht.2.2.2.2.2.2.2.2.1
   rw [hpc8] at hins
-  rcases hInstr 8 ins hins with ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ |
+  rcases hInstr 11 ins hins with ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ |
     ⟨h, -⟩ | ⟨-, h⟩ | ⟨h, -⟩ | ⟨h, -⟩
   · omega
   · omega
@@ -82,9 +82,9 @@ theorem sjBInv1_pres_emit {C : Code} (hInstr : SjInstrTable C) {hw : Hw}
       SjBInv1 { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins,
         hw.timingCell dm, w, false⟩ } := by
   intro t t' ins e i dm w hown hins hem ht
-  have hpc8 : t.pc = 8 := ht.2.2.2.2.2.2.2.2.1
+  have hpc8 : t.pc = 11 := ht.2.2.2.2.2.2.2.2.1
   rw [hpc8] at hins
-  rcases hInstr 8 ins hins with ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ |
+  rcases hInstr 11 ins hins with ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ |
     ⟨h, -⟩ | ⟨-, h⟩ | ⟨h, -⟩ | ⟨h, -⟩
   · omega
   · omega
