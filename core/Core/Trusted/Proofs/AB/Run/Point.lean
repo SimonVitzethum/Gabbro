@@ -224,8 +224,8 @@ theorem youngestAllocLabel_after_take {dom : Ctx → Domain} {run : Run} :
         exact ih (by omega) b
     | crash =>
       cases hc : ((State.empty dom dR).after (run.take τ)).cells b <;>
-        simp only [readStep, Step.apply, hc, Option.map_some] <;>
-        exact ih (by omega) b
+        simp only [readStep, Step.apply, hc, Option.map_some, Option.map_none] <;>
+        (have ih' := ih (by omega) b; rw [hc] at ih'; exact ih')
     | _ =>
       exact ih (by omega) b
 
@@ -239,15 +239,25 @@ theorem createdLabelAt_after_take {dom : Ctx → Domain} {run : Run} :
         cellLabel ((State.empty dom dR).after (run.take τ)) cap := by
   intro τ hτ cap
   unfold Execution.createdLabelAt
+  show (match (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).cellsAt
+        τ cap.loc with
+      | some (_, g, st) =>
+          if g = cap.gen ∧ st ≠ .freed then
+            (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).youngestAllocLabel
+              cap.loc τ
+          else 1 <<< 64
+      | none => 1 <<< 64) = cellLabel ((State.empty dom dR).after (run.take τ)) cap
   rw [cellsAt_after dom dom run τ hτ cap.loc]
   cases hc : ((State.empty dom dR).after (run.take τ)).cells cap.loc with
   | none =>
-    simp only [cellLabel, hc]
-    rfl
+    simp only [cellLabel, hc, Option.map_none]
   | some cell =>
-    simp only [cellLabel, hc, Option.map_some, toHandle]
+    simp only [cellLabel, hc, Option.map_some]
     by_cases hg : cell.gen = cap.gen ∧ cell.state ≠ .freed
-    · rw [if_pos hg, if_pos hg, youngestAllocLabel_after_take τ hτ cap.loc, hc]
+    · rw [if_pos hg, if_pos hg]
+      have hy := youngestAllocLabel_after_take τ hτ cap.loc
+      rw [hc] at hy
+      exact hy
     · rw [if_neg hg, if_neg hg]
 
 /-- The facts of an event-producing step of a started context `c` at `τ`. -/
