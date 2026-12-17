@@ -88,7 +88,7 @@ theorem thread_done_append_term {M : CodeModel} (hE : M.elaborate = elaborateTex
           hcase <;> simp only [reduceCtorEq] at hcase
   have hreg0 : (t.atJoin (M.code p_term).joinAt).reg 0 = 0 :=
     hregout 0 (by decide) (by decide) (by decide) (by decide) (by decide)
-  have hAskOfPc : ∀ {n : Nat}, t.pc = n → n ≠ 3 → ∃ j, y.event j = some (.ask 0 0) := by
+  have hAskOfPc : ∀ {n : Nat}, t.pc = n → n ≠ 7 → ∃ j, y.event j = some (.ask 0 0) := by
     intro n hpc hn
     rcases hAsk with ha | ⟨hpc3, -⟩
     · exact ha
