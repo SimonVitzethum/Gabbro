@@ -53,6 +53,7 @@ theorem thread_mem_emit {M : CodeModel} {txt : String} {base : Nat}
           (fun _ => some (0, 1)) shp) ∧ a < i ∧ b + 512 ≤ 2 ^ 64 ∧
           ∀ k, x.event k = some .crash → k ≤ a ∨ i ≤ k) ∧
       AllowedBEvMem base c e := by
+  have ht0 : MemBInv base t := ht
   obtain ⟨hlab, hrel, hcapLab, hmsgLab, hmsg, hctl, hcap, howed, hregp⟩ := ht
   obtain ⟨hpcbase, hreg0ge, hreg2le, hreg2ge, hreg3le, hreg4, hcapge, hreg3lt⟩ := hregp
   have hctlA : ∀ e ∈ (t.atJoin (M.code txt).joinAt).ctl, e.1 = 0 :=
@@ -97,7 +98,7 @@ theorem thread_mem_emit {M : CodeModel} {txt : String} {base : Nat}
                   ((t.atJoin (M.code txt).joinAt).ctlLab)) (x.shapeAt i))))
                   (.allocS 1 8 0 0 0 0 (fun _ => some (0, 1)) false),
                 hw.timingCell dm, w, false⟩ } :=
-          thread_mem_emit_allocS_inv hup ht hpc hbound
+          thread_mem_emit_allocS_inv hup ht0 hpc hbound
         refine ⟨hsucc, ?_, ?_, ?_⟩
         · intro hle
           exfalso
@@ -138,7 +139,7 @@ theorem thread_mem_emit {M : CodeModel} {txt : String} {base : Nat}
                   ((t.atJoin (M.code txt).joinAt).ctlLab)) (x.shapeAt i))))
                   (.allocS 1 8 0 0 0 0 (fun _ => some (0, 1)) false),
                 hw.timingCell dm, w, false⟩ } :=
-          thread_mem_emit_allocSFail_inv hup ht hpc
+          thread_mem_emit_allocSFail_inv hup ht0 hpc
         refine ⟨hsucc, ?_, ?_, ?_⟩
         · intro hle
           exfalso
@@ -189,7 +190,7 @@ theorem thread_mem_emit {M : CodeModel} {txt : String} {base : Nat}
               owed := some ⟨.store 1 4 2 .sc 0 1 none, t.view (.store 1 4 2 .sc 0 1 none),
                 t.touchOf ((t.atJoin (M.code txt).joinAt).next)
                   (.store 1 4 2 .sc 0 1 none), hw.timingCell dm, w, false⟩ } :=
-          thread_mem_emit_store_inv ht hpc hcap1 hreg8eq1 hbound
+          thread_mem_emit_store_inv ht0 hpc hcap1 hreg8eq1 hbound
         refine ⟨hsucc, ?_, ?_, ?_⟩
         · intro hle
           exfalso
@@ -241,7 +242,7 @@ theorem thread_mem_emit {M : CodeModel} {txt : String} {base : Nat}
                     (joinLabel ((t.atJoin (M.code txt).joinAt).capLab 1)
                       ((t.atJoin (M.code txt).joinAt).ctlLab)))).next)
                   (.load 3 1 4 .sc 0 1), hw.timingCell dm, w, false⟩ } :=
-          thread_mem_emit_load_inv ht hpc hcap1 hreg8eq1 hbound
+          thread_mem_emit_load_inv ht0 hpc hcap1 hreg8eq1 hbound
         refine ⟨hsucc, ?_, ?_, ?_⟩
         · intro hle
           exfalso
@@ -275,7 +276,7 @@ theorem thread_mem_emit {M : CodeModel} {txt : String} {base : Nat}
                 t.view (.send 0 0 0 0 false none),
                 t.touchOf ((t.atJoin (M.code txt).joinAt).next)
                   (.send 0 0 0 0 false none), hw.timingCell dm, w, false⟩ } :=
-          thread_mem_emit_send_inv ht hpc
+          thread_mem_emit_send_inv ht0 hpc
         refine ⟨hsucc, ?_, ?_, ?_⟩
         · intro hle
           exfalso
