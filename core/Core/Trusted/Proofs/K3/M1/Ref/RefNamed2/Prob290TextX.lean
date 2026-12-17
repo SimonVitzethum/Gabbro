@@ -33,7 +33,7 @@ theorem r290x_decls : DeclsWellFormed r290x := by
       List.length_cons, List.length_nil, exists_false, false_and, and_false, not_false_eq_true,
       List.filterMap_cons, List.filterMap_nil, DeclLine.key, Option.toList_some,
       List.append_nil, List.nodup_cons, List.nodup_nil, and_true] <;>
-      (try simp only [Domain, Ctx, Lock]) <;> try omega) <;>
+      (try simp only [Domain, Ctx, Lock]) <;> (try rcases ‹_ ∧ _› with ⟨rfl, rfl⟩) <;> try omega) <;>
     (try simp only [List.filterMap_nil, List.nodup_nil, List.foldl_nil]) <;>
     (try refine ⟨by omega, fun o h => h.elim⟩)
 
@@ -146,7 +146,7 @@ theorem r290x_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
     rw [hblindgetd]
     exact Bool.false_ne_true
   have hrowsText : rowsOfText r290x = [7, 3] := by
-    show rowsOfText (printTextOf r290xD r290S) = []
+    show rowsOfText (printTextOf r290xD r290S) = [7, 3]
     rw [rowsOfText_printTextOf r290x_declPrintable r290_textOk r290x_ne]
     simp only [r290xD, List.filterMap_cons, List.filterMap_nil, List.append_nil,
       List.foldl_nil]
