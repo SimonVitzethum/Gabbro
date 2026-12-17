@@ -509,47 +509,52 @@ theorem swapWire_refutable :
   have hfin0 : ¬ CodeFinal (probDecl []) swapState := by
     intro hfin
     exact Bool.false_ne_true (hfin 0 rfl rfl)
-  obtain ⟨v1, d0, c0, w0, hv1⟩ : ∃ v d cell w,
+  obtain ⟨v1, d0, c0, w0, hv1, hv1pc, hv1st, hv1en⟩ : ∃ v d cell w,
       CStep swapCode (probDecl []) plainHw swapState
-        (some (.act 0 (some (.send 0 ⟨0, 0, 0⟩ 0 false none)) true d cell w false)) v :=
+        (some (.act 0 (some (.send 0 ⟨0, 0, 0⟩ 0 false none)) true d cell w false)) v ∧
+      (v.ctl 0).pc = 1 ∧ v.ref.started 0 = true ∧ v.ref.ended 0 = false :=
     ⟨_, _, _, _, CStep.act (code := swapCode) (decl := probDecl []) (hw := plainHw)
       (u := swapState) (c := 0) (i := .send 0 1 0 0 false none) hfin0 rfl rfl rfl rfl
-      (Exec.send 0 1 0 0 false none)⟩
+      (Exec.send 0 1 0 0 false none), rfl, rfl, rfl⟩
   have hfin1 : ¬ CodeFinal (probDecl []) v1 := by
     intro hfin
-    exact Bool.false_ne_true (hfin 0 (by cases hv1; rfl) (by cases hv1; rfl))
-  obtain ⟨v2, d1, c1, w1, hv2⟩ : ∃ v d cell w,
+    exact Bool.false_ne_true (hv1en.symm.trans (hfin 0 hv1st rfl))
+  obtain ⟨v2, d1, c1, w1, hv2, hv2pc, hv2st, hv2en, hv2reg⟩ : ∃ v d cell w,
       CStep swapCode (probDecl []) plainHw v1
-        (some (.act 0 none false d cell w true)) v :=
+        (some (.act 0 none false d cell w true)) v ∧
+      (v.ctl 0).pc = 2 ∧ v.ref.started 0 = true ∧ v.ref.ended 0 = false ∧ (v.ctl 0).reg 0 = 1 :=
     ⟨_, _, _, _, CStep.act (code := swapCode) (decl := probDecl []) (hw := plainHw)
-      (u := v1) (c := 0) (i := .const 0 1) hfin1 rfl rfl rfl rfl (Exec.const 0 1)⟩
+      (u := v1) (c := 0) (i := .const 0 1) hfin1 (by rw [hv1pc]) hv1st hv1en rfl
+      (Exec.const 0 1), rfl, rfl, rfl, rfl⟩
   have hfin2 : ¬ CodeFinal (probDecl []) v2 := by
     intro hfin
-    exact Bool.false_ne_true (hfin 0 (by cases hv2; rfl) (by cases hv2; rfl))
+    exact Bool.false_ne_true (hv2en.symm.trans (hfin 0 hv2st rfl))
   obtain ⟨v3, d2, c2, w2, hv3⟩ : ∃ v d cell w,
       CStep swapCode (probDecl []) plainHw v2
         (some (.act 0 (some (.send 0 ⟨1, 0, 0⟩ 0 false none)) true d cell w false)) v :=
     ⟨_, _, _, _, CStep.act (code := swapCode) (decl := probDecl []) (hw := plainHw)
-      (u := v2) (c := 0) (i := .send 0 1 0 0 false none) hfin2 rfl rfl rfl rfl
+      (u := v2) (c := 0) (i := .send 0 1 0 0 false none) hfin2 (by rw [hv2pc]) hv2st hv2en rfl
       (Exec.send 0 1 0 0 false none)⟩
-  have hfinR : ¬ CodeFinal (probDecl []) swapState := hfin0
   have houtside : ∀ (m : Msg) (u : CSys), u = swapState →
       OutsideStep (probDecl []) plainHw plainHw.confined plainHw.faults plainHw.crashes
         swapState.ref (.recv 0 m) := by
     intro m u hu
     subst hu
     exact ⟨rfl, rfl, Nat.pow_pos (show (0 : Nat) < 2 by decide)⟩
-  obtain ⟨r1, hr1⟩ : ∃ v, CStep sendCode (probDecl []) plainHw swapState
-      (some (.env (.recv 0 ⟨1, 0, 0⟩))) v :=
+  obtain ⟨r1, hr1, hr1en⟩ : ∃ v, CStep sendCode (probDecl []) plainHw swapState
+      (some (.env (.recv 0 ⟨1, 0, 0⟩))) v ∧ v.ref.ended 0 = false :=
     ⟨_, CStep.env (code := sendCode) (decl := probDecl []) (hw := plainHw)
-      (u := swapState) (r := .recv 0 ⟨1, 0, 0⟩) (Or.inl hfinR)
-      (houtside ⟨1, 0, 0⟩ swapState rfl)⟩
+      (u := swapState) (r := .recv 0 ⟨1, 0, 0⟩) (Or.inl hfin0)
+      (houtside ⟨1, 0, 0⟩ swapState rfl), rfl⟩
+  have hfinR : ¬ CodeFinal (probDecl []) r1 := by
+    intro hfin
+    exact Bool.false_ne_true (hr1en.symm.trans (hfin 0 (by
+      cases hr1
+      rfl) rfl))
   obtain ⟨r2, hr2⟩ : ∃ v, CStep sendCode (probDecl []) plainHw r1
       (some (.env (.recv 0 ⟨0, 0, 0⟩))) v :=
     ⟨_, CStep.env (code := sendCode) (decl := probDecl []) (hw := plainHw)
-      (u := r1) (r := .recv 0 ⟨0, 0, 0⟩) (Or.inl (by
-        intro hfin
-        exact Bool.false_ne_true (hfin 0 (by cases hr1; rfl) (by cases hr1; rfl))))
+      (u := r1) (r := .recv 0 ⟨0, 0, 0⟩) (Or.inl hfinR)
       (by cases hr1; exact ⟨rfl, rfl, Nat.pow_pos (show (0 : Nat) < 2 by decide)⟩)⟩
   refine ⟨fun t => if t = 0 then ((fun _ => swapState), [])
       else if t = 1 then (upd (fun _ => swapState) 0 v1, [(1, 0, ⟨0, 0, 0⟩)])
@@ -566,7 +571,8 @@ theorem swapWire_refutable :
       else fun _ => none,
     rfl, ?_, rfl, rfl, rfl⟩
   intro t
-  interval_cases t
+  rcases (by omega : t = 0 ∨ t = 1 ∨ t = 2 ∨ t = 3 ∨ t = 4 ∨ 5 ≤ t) with
+    rfl | rfl | rfl | rfl | rfl | ht5
   · simp only []
     refine SysStep.sendIns (by decide) hv1 ?_
     exact rfl
@@ -583,11 +589,9 @@ theorem swapWire_refutable :
     intro h
     cases h
   · simp only []
-    refine SysStep.deliverBuf (by decide) (List.mem_singleton_self _) rfl ?_ ?_ hr2
-    · intro h
-      cases h
-    · cases hr1
-      rfl
+    refine SysStep.deliverBuf (by decide) (List.mem_singleton_self _) rfl ?_ hr1en hr2
+    intro h
+    cases h
   · simp only [show ¬ ((t : Nat) = 0) by omega, show ¬ ((t : Nat) = 1) by omega,
       show ¬ ((t : Nat) = 2) by omega, show ¬ ((t : Nat) = 3) by omega,
       show ¬ ((t : Nat) = 4) by omega, ↓reduceIte]
