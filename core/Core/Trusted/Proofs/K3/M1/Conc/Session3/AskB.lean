@@ -49,7 +49,7 @@ theorem thread_ask_props {M : CodeModel} {txt : String} (F : SessFacts M txt)
       m.label = 0 ∧ m.payload < 2 ^ 64) {c : Ctx} :
     ∀ {t : TCtl} {evs : List (Nat × Ev)}, Thread x (M.code txt) hw c t evs →
       SessBInv t →
-      (∀ p ∈ evs, p.2 = .ask c 0 → (t.pc = 1 ∧ t.owed = none) ∨
+      (∀ p ∈ evs, p.2 = .ask c 0 → (t.pc = 4 ∧ t.owed = none) ∨
         ∃ pre suf qq, evs = pre ++ qq :: suf ∧ qq.2 = .crash ∧ p ∈ suf) ∧
       (∀ p ∈ evs, p.2 = .ask c 0 → ∃ pre t2 evs2, evs = pre ++ p :: evs2 ∧
         Thread x (M.code txt) hw c t2 evs2 ∧ SessBInv t2 ∧ t2.owed ≠ none) := by
@@ -70,7 +70,7 @@ theorem thread_ask_props {M : CodeModel} {txt : String} (F : SessFacts M txt)
         (some ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell dm, w, false⟩)} : TCtl)),
         (∀ p ∈ evs, p.2 = .ask c 0 →
           (({t' with owed := (some ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell dm,
-            w, false⟩)} : TCtl).pc = 1 ∧
+            w, false⟩)} : TCtl).pc = 4 ∧
             ({t' with owed := (some ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell dm,
               w, false⟩)} : TCtl).owed = none) ∨
           ∃ pre suf qq, evs = pre ++ qq :: suf ∧ qq.2 = .crash ∧ p ∈ suf) ∧
@@ -83,11 +83,11 @@ theorem thread_ask_props {M : CodeModel} {txt : String} (F : SessFacts M txt)
       · cases hleft.2
       · exact Or.inr hright
     have htr : ∀ {u : TCtl}, u.owed ≠ none →
-        ((∀ p ∈ evs, p.2 = .ask c 0 → (u.pc = 1 ∧ u.owed = none) ∨
+        ((∀ p ∈ evs, p.2 = .ask c 0 → (u.pc = 4 ∧ u.owed = none) ∨
           ∃ pre suf qq, evs = pre ++ qq :: suf ∧ qq.2 = .crash ∧ p ∈ suf) ∧
         (∀ p ∈ evs, p.2 = .ask c 0 → ∃ pre t2 evs2, evs = pre ++ p :: evs2 ∧
           Thread x (M.code txt) hw c t2 evs2 ∧ SessBInv t2 ∧ t2.owed ≠ none)) →
-        (∀ p ∈ evs, p.2 = .ask c 0 → (t.pc = 1 ∧ t.owed = none) ∨
+        (∀ p ∈ evs, p.2 = .ask c 0 → (t.pc = 4 ∧ t.owed = none) ∨
           ∃ pre suf qq, evs = pre ++ qq :: suf ∧ qq.2 = .crash ∧ p ∈ suf) ∧
         (∀ p ∈ evs, p.2 = .ask c 0 → ∃ pre t2 evs2, evs = pre ++ p :: evs2 ∧
           Thread x (M.code txt) hw c t2 evs2 ∧ SessBInv t2 ∧ t2.owed ≠ none) := by
