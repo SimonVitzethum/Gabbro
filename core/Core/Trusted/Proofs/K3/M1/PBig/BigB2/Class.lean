@@ -29,11 +29,12 @@ theorem allowed_ne_spawn {pw : Nat} {c : Ctx} {e : Ev}
   intro hspawn
   subst hspawn
   unfold AllowedBEvBig at hform
-  rcases hform with ⟨_, _, _, _, _, _, hh, _, _⟩ | ⟨_, _, _, _, hh, _⟩ | ⟨_, _, _, _, hh, _⟩ | ⟨_, hh⟩ | ⟨_, _, _, _,
+  rcases hform with ⟨_, _, _, _, _, _, _, hh, _, _, _⟩ | ⟨_, _, _, _, _, hh, _, _⟩ | ⟨_, _, _, _, hh, _⟩ | ⟨_, hh⟩ 
+    | ⟨_, _, _, _,
     hh, _⟩ | ⟨_, _, _, _, _, _, hh, _⟩ | ⟨_, _, _, _, _, hh, _⟩ | ⟨_, _, hh⟩ | ⟨_, hh⟩ | ⟨_, hh⟩ | ⟨_, hh⟩ | ⟨_, hh⟩
     | ⟨_, hh⟩ | ⟨_, _, _, _, _, hh⟩ | ⟨_, _, hh⟩ | ⟨_, _, hh⟩ | ⟨_, _, _, _, _, hh⟩ | hh | hh | hh | hh | hh | hh |
     hh | ⟨_, hh, _⟩ | hh | ⟨_, hh, _⟩ | ⟨_, hh⟩ | ⟨_, _, hh⟩ | ⟨_, _, hh⟩ | ⟨_, hh⟩ | hh | ⟨_, _, _, _, _, _, hh, _⟩
-    | hh <;> cases hh
+    | hh | ⟨_, hh, _⟩ <;> cases hh
 
 /-- An allowed event of context `0` has the classified form of an execution,
     with the answer condition discharged by the caller. -/
@@ -42,19 +43,21 @@ theorem allowed_to_bevent {pw : Nat} {e : Ev} (hform : AllowedBEvBig pw 0 e)
     BEventFormBig pw e := by
   unfold AllowedBEvBig at hform
   unfold BEventFormBig
-  rcases hform with ⟨b, gen, owner, d, ki, pu, hh, hb, hd⟩ | ⟨b, gen, owner, d, hh, hb⟩ | ⟨sz, ki, pu, d, hh, hd⟩ |
-    ⟨d, hh⟩ | ⟨b, g, w, d, hh, hb⟩ | ⟨b, g, w, rf, v, d, hh, hb⟩ | ⟨b, g, w, rf, d, hh, hb⟩ | ⟨h, d, hh⟩ | ⟨h, hh⟩ |
+  rcases hform with ⟨b, gen, owner, d, ki, pu, shp, hh, hshp, hb, hd⟩ | ⟨b, gen, owner, d, shp, hh, hshp, hb⟩ 
+    | ⟨sz, ki, pu, d, hh, hd⟩ |
+    ⟨d, hh⟩ | ⟨b, g, w, d, hh, hb⟩ | ⟨b, g, w, rf, v, d, hh, hb⟩ | ⟨b, g, w, rf, d, hh, hb⟩ | ⟨h, d, shp, hh, hshp⟩ 
+      | ⟨h, hh⟩ |
     ⟨h, hh⟩ | ⟨h, hh⟩ | ⟨h, hh⟩ | ⟨h, hh⟩ | ⟨k, l, v, d, nf, hh⟩ | ⟨k, d, hh⟩ | ⟨k, dest, hh⟩ | ⟨a, b, d, fa, fb, hh⟩
     | hh | hh | hh | hh | hh | hh | hh | ⟨d, hh, hd⟩ | hh | ⟨v, hh, hb⟩ | ⟨v, hh⟩ | ⟨d, rd, hh⟩ | ⟨cell, w, hh⟩ | ⟨m,
-    hh⟩ | hh | ⟨pc, n, cell, w, sc, ds, hh, hr⟩ | hh
-  · exact Or.inl ⟨b, gen, owner, d, ki, pu, hh, hb, hd⟩
-  · exact Or.inr (Or.inl ⟨b, gen, owner, d, hh, hb⟩)
+    hh⟩ | hh | ⟨pc, n, cell, w, sc, ds, hh, hr⟩ | hh | ⟨v, hh, hb⟩
+  · exact Or.inl ⟨b, gen, owner, d, ki, pu, shp, hh, hshp, hb, hd⟩
+  · exact Or.inr (Or.inl ⟨b, gen, owner, d, shp, hh, hshp, hb⟩)
   · exact Or.inr (Or.inr (Or.inl ⟨sz, ki, pu, d, hh, hd⟩))
   · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨d, hh⟩)))
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨b, g, w, d, hh, hb⟩))))
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨b, g, w, rf, v, d, hh, hb⟩)))))
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨b, g, w, rf, d, hh, hb⟩))))))
-  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h, d, hh⟩)))))))
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h, d, shp, hh, hshp⟩)))))))
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h, hh⟩))))))))
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h, hh⟩)))))))))
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h, hh⟩))))))))))
@@ -115,6 +118,11 @@ theorem allowed_to_bevent {pw : Nat} {e : Ev} (hform : AllowedBEvBig pw 0 e)
     (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
     (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hh)))))))))))))))))))))))))))))))))
 
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+    Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+    Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+      Or.inr (Or.inl ⟨v, hh, hb⟩))))))))))))))))))))))))))))))))))
+
 /-- Every cell created in an execution of `p_big` has label `0`. -/
 theorem pBig_cellLabel_zero {M : CodeModel} (F : PBigFacts M)
     {h : Hw} (hc : h.cpuFaults = false) {x : Execution}
@@ -122,16 +130,54 @@ theorem pBig_cellLabel_zero {M : CodeModel} (F : PBigFacts M)
     ∀ (hh : Handle) (lb : Nat), x.CellLabel hh lb → lb = 0 := by
   intro hh lb hl
   rcases hl with ⟨a, size, owner, kind, purpose, ha⟩ | ⟨_, hlb⟩
-  · obtain ⟨c, dur, ly, hev⟩ := ha
+  · obtain ⟨c, dur, ly, shp, hev⟩ := ha
     obtain ⟨hexec, -, -, -, -, -⟩ := hx
     obtain ⟨-, -, -, -, -, -, -, -, hctxs, -⟩ := hexec
     obtain ⟨evs, hevOf, hcInfo⟩ := hctxs c
-    have hmem : (a, .alloc c hh.base size hh.gen owner lb kind purpose dur ly) ∈ evs :=
+    have hmem : (a, .alloc c hh.base size hh.gen owner lb kind purpose dur ly shp) ∈ evs :=
       hevOf.1 a _ hev (Or.inl ⟨rfl, rfl⟩)
     exact pBig_thread_alloc_label F hc (hcInfo.1 (F.outsideF c)).1
-      (a, .alloc c hh.base size hh.gen owner lb kind purpose dur ly)
-      hh.base size hh.gen owner lb purpose dur kind ly hmem rfl
+      (a, .alloc c hh.base size hh.gen owner lb kind purpose dur ly shp)
+      hh.base size hh.gen owner lb purpose dur shp kind ly hmem rfl
   · exact hlb
+
+/-- The shape of an allocation event in classified form is `0`. -/
+theorem bevent_alloc_shape {pw : Nat} {e : Ev} (hf : BEventFormBig pw e)
+    {c base size gen owner lb purpose d shp : Nat} {kind' : CellKind}
+    {ly : Nat → Option (Nat × Nat)}
+    (heq : e = .alloc c base size gen owner lb kind' purpose d ly shp) : shp = 0 := by
+  subst heq
+  rcases hf with ⟨_, _, _, _, _, _, _, hh, hshp, _, _⟩ | ⟨_, _, _, _, _, hh, hshp, _⟩ | ⟨_, _, _, _, hh, _⟩
+    | ⟨_, hh⟩ | ⟨_, _, _, _, hh, _⟩ | ⟨_, _, _, _, _, _, hh, _⟩ | ⟨_, _, _, _, _, hh, _⟩
+    | ⟨_, _, _, hh, hshp⟩ | ⟨_, hh⟩ | ⟨_, hh⟩ | ⟨_, hh⟩ | ⟨_, hh⟩ | ⟨_, hh⟩
+    | ⟨_, _, _, _, _, hh⟩ | ⟨_, _, hh⟩ | ⟨_, _, hh⟩ | ⟨_, _, _, _, _, hh⟩ | hh | hh | hh | hh
+    | hh | hh | hh | ⟨_, hh, _⟩ | hh | ⟨_, hh, _⟩ | ⟨_, hh⟩ | ⟨_, _, hh⟩ | ⟨_, _, hh⟩
+    | ⟨_, hh, _, _⟩ | hh | ⟨_, _, _, _, _, _, hh, _, _⟩ | hh | ⟨_, hh, _⟩ | ⟨_, _, hh⟩ | ⟨_, hh⟩
+    <;> cases hh <;> try exact hshp
+
+/-- The shape of a free event in classified form is `0`. -/
+theorem bevent_free_shape {pw : Nat} {e : Ev} (hf : BEventFormBig pw e)
+    {c d shp : Nat} {h : Handle} (heq : e = .free c h d shp) : shp = 0 := by
+  subst heq
+  rcases hf with ⟨_, _, _, _, _, _, _, hh, hshp, _, _⟩ | ⟨_, _, _, _, _, hh, hshp, _⟩ | ⟨_, _, _, _, hh, _⟩
+    | ⟨_, hh⟩ | ⟨_, _, _, _, hh, _⟩ | ⟨_, _, _, _, _, _, hh, _⟩ | ⟨_, _, _, _, _, hh, _⟩
+    | ⟨_, _, _, hh, hshp⟩ | ⟨_, hh⟩ | ⟨_, hh⟩ | ⟨_, hh⟩ | ⟨_, hh⟩ | ⟨_, hh⟩
+    | ⟨_, _, _, _, _, hh⟩ | ⟨_, _, hh⟩ | ⟨_, _, hh⟩ | ⟨_, _, _, _, _, hh⟩ | hh | hh | hh | hh
+    | hh | hh | hh | ⟨_, hh, _⟩ | hh | ⟨_, hh, _⟩ | ⟨_, hh⟩ | ⟨_, _, hh⟩ | ⟨_, _, hh⟩
+    | ⟨_, hh, _, _⟩ | hh | ⟨_, _, _, _, _, _, hh, _, _⟩ | hh | ⟨_, hh, _⟩ | ⟨_, _, hh⟩ | ⟨_, hh⟩
+    <;> cases hh <;> try exact hshp
+
+/-- No classified event of `p_big` is a spawn. -/
+theorem bevent_ne_spawn {pw : Nat} {e : Ev} (hf : BEventFormBig pw e)
+    (c c' d : Nat) (hspawn : e = .spawn c c' d) : False := by
+  subst hspawn
+  rcases hf with ⟨_, _, _, _, _, _, _, hh, _, _, _⟩ | ⟨_, _, _, _, _, hh, _, _⟩ | ⟨_, _, _, _, hh, _⟩
+    | ⟨_, hh⟩ | ⟨_, _, _, _, hh, _⟩ | ⟨_, _, _, _, _, _, hh, _⟩ | ⟨_, _, _, _, _, hh, _⟩
+    | ⟨_, _, _, hh, _⟩ | ⟨_, hh⟩ | ⟨_, hh⟩ | ⟨_, hh⟩ | ⟨_, hh⟩ | ⟨_, hh⟩
+    | ⟨_, _, _, _, _, hh⟩ | ⟨_, _, hh⟩ | ⟨_, _, hh⟩ | ⟨_, _, _, _, _, hh⟩ | hh | hh | hh | hh
+    | hh | hh | hh | ⟨_, hh, _⟩ | hh | ⟨_, hh, _⟩ | ⟨_, hh⟩ | ⟨_, _, hh⟩ | ⟨_, _, hh⟩
+    | ⟨_, hh, _, _⟩ | hh | ⟨_, _, _, _, _, _, hh, _, _⟩ | hh | ⟨_, hh, _⟩ | ⟨_, _, hh⟩ | ⟨_, hh⟩
+    <;> cases hh
 
 /-- Execution classification for `p_big` (`b_class_big`). -/
 theorem b_class_big {M : CodeModel} (F : PBigFacts M) {h : Hw}
@@ -150,48 +196,89 @@ theorem b_class_big {M : CodeModel} (F : PBigFacts M) {h : Hw}
     rw [hl, hlab]
     exact ⟨rfl, hp⟩
   obtain ⟨-, -, -, hfaultExec, -, -, -, -, hctxs, -⟩ := hexec
-  have hspawn : ∀ (s : Nat) (c0 c' d : Nat), x.event s ≠ some (.spawn c0 c' d) := by
-    intro s c0 c' d hs
-    obtain ⟨evs, hevOf, hcInfo⟩ := hctxs c0
-    have hmem : (s, .spawn c0 c' d) ∈ evs :=
-      hevOf.1 s _ hs (Or.inl ⟨rfl, rfl⟩)
-    have hform := thread_big_class F hcpu hpw0 hcell0 hrecv0
-      (hcInfo.1 (F.outsideF c0)).1 (pBigBInv_init F.elaborateEq c0)
-      (s, .spawn c0 c' d) hmem
-    exact allowed_ne_spawn hform c' d rfl
-  intro i e hi
-  unfold BEventFormBig
-  by_cases hof : e.ofHw = true
-  · cases e <;> simp only [Ev.ofHw, Bool.false_eq_true, reduceCtorEq] at hof
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))))))))))))))))))))))))
-    · exact absurd (hfaultExec i _ _ hi) (by rw [hfaults]; exact Bool.false_ne_true)
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩))))))))))))))))))))))))))))))))))
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, rfl⟩))))))))))))))))))))))))))))))))))
-  · have hofF : e.ofHw = false := by
-      cases h2 : e.ofHw with
-      | false => rfl
-      | true => exact absurd h2 hof
-    obtain ⟨evs, hevOf, hcInfo⟩ := hctxs e.ctx
-    have hmem : (i, e) ∈ evs := hevOf.1 i e hi (Or.inl ⟨rfl, hofF⟩)
-    by_cases hc0 : e.ctx = 0
-    · have hform := thread_big_class F hcpu hpw0 hcell0 hrecv0
-        (hcInfo.1 (F.outsideF e.ctx)).1 (pBigBInv_init F.elaborateEq e.ctx) (i, e) hmem
-      rw [hc0] at hform
-      exact allowed_to_bevent hform (fun m hm => hrecv0 i 0 m (by rw [← hm]; exact hi))
-    · by_cases hcrash : e = .crash
-      · rw [hcrash]
-        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-    (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-    (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))))))))))))))))))))))))
-      · obtain ⟨s, c0, d, hs, -, -⟩ :=
-          (hcInfo.1 (F.outsideF e.ctx)).2.1 hc0 (i, e) hmem
-            (fun hcontra => hcrash hcontra)
-        exact absurd hs (hspawn s c0 e.ctx d)
+  have hwf : x.WellFormed := hexec.1
+  have hshape : ∀ i, (∀ j e, j < i → x.event j = some e →
+      BEventFormBig h.pageWords e) → x.shapeAt i = 0 := by
+    intro i
+    induction i with
+    | zero => intro _; rfl
+    | succ i ih =>
+      intro hclass
+      have hi0 : x.shapeAt i = 0 := ih (fun j e hj he => hclass j e (by omega) he)
+      cases hev : x.event i with
+      | none =>
+        have hstep : x.shapeAt (i + 1) = x.shapeAt i := by
+          simp only [Execution.shapeAt, hev]
+        rw [hstep]
+        exact hi0
+      | some e =>
+        have hform := hclass i e (by omega) hev
+        cases e with
+        | alloc c1 base size gen owner lb kind purpose d ly shp =>
+          have hstep : x.shapeAt (i + 1) = joinLabel (x.shapeAt i) shp := by
+            simp only [Execution.shapeAt, hev]
+          rw [hstep, bevent_alloc_shape hform hev, hi0]
+          exact joinLabel_zero_zero
+        | free c1 h1 d shp =>
+          have hstep : x.shapeAt (i + 1) = joinLabel (x.shapeAt i) shp := by
+            simp only [Execution.shapeAt, hev]
+          rw [hstep, bevent_free_shape hform hev, hi0]
+          exact joinLabel_zero_zero
+        | _ =>
+          have hstep : x.shapeAt (i + 1) = x.shapeAt i := by
+            simp only [Execution.shapeAt, hev]
+          rw [hstep]
+          exact hi0
+  intro i
+  induction i using Nat.strong_induction_on with
+  | _ i ih =>
+    intro e hi
+    have hshape_lt : ∀ k, k < i + 1 → x.shapeAt k = 0 := by
+      intro k hk
+      by_cases hki : k = i
+      · subst hki
+        exact hshape i (fun j e' hj he' => ih j hj e' he')
+      · exact hshape k (fun j e' hj he' => ih j (by omega) e' he')
+    unfold BEventFormBig
+    by_cases hof : e.ofHw = true
+    · cases e <;> simp only [Ev.ofHw, Bool.false_eq_true, reduceCtorEq] at hof
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))))))))))))))))))))))))
+      · exact absurd (hfaultExec i _ _ hi) (by rw [hfaults]; exact Bool.false_ne_true)
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+        Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+        Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+          Or.inr ((Or.inl ⟨_, _, rfl⟩))))))))))))))))))))))))))))))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+        Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+        Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+          Or.inr (⟨_, rfl⟩))))))))))))))))))))))))))))))))))))
+    · have hofF : e.ofHw = false := by
+        cases h2 : e.ofHw with
+        | false => rfl
+        | true => exact absurd h2 hof
+      obtain ⟨evs, hevOf, hcInfo⟩ := hctxs e.ctx
+      have hmem : (i, e) ∈ evs := hevOf.1 i e hi (Or.inl ⟨rfl, hofF⟩)
+      by_cases hc0 : e.ctx = 0
+      · have hincr : evs.Pairwise (fun p q => p.1 < q.1) :=
+          hevOf.2.2.imp (fun h => hwf.hbForward _ _ h)
+        have hform := thread_big_class F hcpu hpw0 hcell0 hrecv0 hshape_lt
+          (hcInfo.1 (F.outsideF e.ctx)).1 hincr (pBigBInv_init F.elaborateEq e.ctx) (i, e) hmem
+          (Nat.lt_succ_self i)
+        rw [hc0] at hform
+        exact allowed_to_bevent hform (fun m hm => hrecv0 i 0 m (by rw [← hm]; exact hi))
+      · by_cases hcrash : e = .crash
+        · rw [hcrash]
+          exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+          Or.inr (Or.inr
+        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))))))))))))))))))))))))
+        · obtain ⟨s, c0, d, hs, hsp, -⟩ :=
+            (hcInfo.1 (F.outsideF e.ctx)).2.1 hc0 (i, e) hmem
+              (fun hcontra => hcrash hcontra)
+          have hslt : s < i := hwf.hbForward s i hsp
+          have hspawnform := ih s hslt _ hs
+          exact False.elim (bevent_ne_spawn hspawnform c0 e.ctx d hs)
 
 end Gabbro.Core.Goal.M1.BigB
