@@ -78,7 +78,7 @@ theorem evs310_cases {i : Nat} {e : Ev} (h : evs310[i]? = some e) :
 
 theorem no310_alloc {i c b s g o l p du : Nat} {k : CellKind}
     {ly : Nat → Option (Nat × Nat)}
-    (hi : evs310[i]? = some (.alloc c b s g o l k p du ly)) : False := by
+    (hi : evs310[i]? = some (.alloc c b s g o l k p du ly shp)) : False := by
   have hc := evs310_cases hi
   rcases hc with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h <;>
     simp only [tickEv310, tickTEv310, touchEv310, askEv310, recvAEv310, recvBEv310,
@@ -284,7 +284,7 @@ theorem no310_sc {k : Nat} (hk : x310.IsSc k) : False := by
 theorem runtime310 : Runtime x310 := by
   have hnoAlloc : ∀ {k : Nat} {c b s g o l p du : Nat} {kk : CellKind}
       {ly : Nat → Option (Nat × Nat)},
-      x310.event k = some (.alloc c b s g o l kk p du ly) → False :=
+      x310.event k = some (.alloc c b s g o l kk p du ly shp) → False :=
     fun hk => no310_alloc hk
   have hnoCrash : ∀ {k : Nat}, x310.event k = some .crash → False :=
     fun hk => no310_crash hk

@@ -188,7 +188,7 @@ theorem sessB_forms_runtime {evs : List Ev} {dom : Ctx → Nat}
     Runtime (Execution.ofList evs dom dur) := by
   have hnoAlloc : ∀ {k : Nat} {c b s g o l p du : Nat} {kk : CellKind}
       {ly : Nat → Option (Nat × Nat)},
-      (Execution.ofList evs dom dur).event k = some (.alloc c b s g o l kk p du ly) →
+      (Execution.ofList evs dom dur).event k = some (.alloc c b s g o l kk p du ly shp) →
       False :=
     fun hk => sessB_not_alloc (hforms _ (List.mem_of_getElem? hk)) rfl
   have hnoAcc : ∀ {k : Nat} {hh : Handle} {e : Event} {a : Option Nat} {d : Nat},

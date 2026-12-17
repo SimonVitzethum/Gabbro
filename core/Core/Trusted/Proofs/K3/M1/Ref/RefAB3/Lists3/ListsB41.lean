@@ -98,7 +98,7 @@ theorem raceB14_no_switch {i c d : Nat} : evsRaceB14[i]? ≠ some (Ev.switchDoma
     `512` words at base `0`. -/
 theorem raceB14_allocEv {i c b s g o l p du : Nat} {kd : CellKind}
     {ly : Nat → Option (Nat × Nat)}
-    (hi : evsRaceB14[i]? = some (.alloc c b s g o l kd p du ly)) :
+    (hi : evsRaceB14[i]? = some (.alloc c b s g o l kd p du ly shp)) :
     i = 2 ∧ s = 512 ∧ b = 0 := by
   have hc := evsRaceB14_cases hi
   rcases hc with ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨rfl, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |

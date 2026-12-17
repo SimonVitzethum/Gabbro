@@ -45,7 +45,7 @@ theorem execsB_of_classified_ctx0 {M : CodeModel} {p : String} {hw : Hw}
       e.value < 2 ^ 64)
     (hAlloc : ∀ (i c base size gen owner label purpose du : Nat)
       (kind : CellKind) (ly : Nat → Option (Nat × Nat)),
-      evs[i]? = some (.alloc c base size gen owner label kind purpose du ly) →
+      evs[i]? = some (.alloc c base size gen owner label kind purpose du ly shp) →
       (M.decl p).outside c = true →
       label = (M.decl p).clearance c ∧ owner = M.initDom p c) :
     M.execsB p hw (Execution.ofList evs (fun _ => 0) none) := by

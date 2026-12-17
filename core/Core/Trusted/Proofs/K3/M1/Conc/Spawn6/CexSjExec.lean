@@ -53,7 +53,7 @@ theorem evsSjCex_cases {i : Nat} {e : Ev} (h : evsSjCex[i]? = some e) :
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr rfl)))))
 
 theorem evsSjCex_no_alloc {i : Nat} {c b s g o l p du : Nat} {k : CellKind}
-    {ly : Nat → Option (Nat × Nat)} (hi : evsSjCex[i]? = some (.alloc c b s g o l k p du ly)) :
+    {ly : Nat → Option (Nat × Nat)} (hi : evsSjCex[i]? = some (.alloc c b s g o l k p du ly shp)) :
     False := by
   have hc := evsSjCex_cases hi
   rcases hc with hcase | hcase | hcase | hcase | hcase | hcase | hcase <;>
@@ -155,7 +155,7 @@ theorem sjCex_uarchAt_zero : ∀ j, xSjCex.uarchAt j 0 = 0 := by
 theorem sjCex_runtime : Runtime xSjCex := by
   have hnoAlloc : ∀ {k : Nat} {c b s g o l p du : Nat} {kk : CellKind}
       {ly : Nat → Option (Nat × Nat)},
-      xSjCex.event k = some (.alloc c b s g o l kk p du ly) → False :=
+      xSjCex.event k = some (.alloc c b s g o l kk p du ly shp) → False :=
     fun hk => evsSjCex_no_alloc hk
   have hnoAcc : ∀ {k : Nat} {hh : Handle} {e : Event} {a : Option Nat} {d : Nat},
       xSjCex.event k = some (.access hh e a d) → False :=

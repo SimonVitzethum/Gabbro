@@ -82,7 +82,7 @@ theorem execsB_append_one {M : CodeModel} {p : String} {h : Hw}
                   some (.revoke c' h') → ¬ (h'.base = hh.base ∧ h'.gen = hh.gen)) ∧
               ∃ n c' size o lb k pu du ly,
                 (Execution.ofList (evList y ++ tail) (M.initDom p) none).event n =
-                  some (.alloc c' hh.base size hh.gen o lb k pu du ly) ∧
+                  some (.alloc c' hh.base size hh.gen o lb k pu du ly shp) ∧
                 OnPages h hh.base size e.loc ∧
                 (hh.base ≤ e.loc → e.loc < hh.base + size →
                   ly (e.loc - hh.base) = some (e.ty, e.width)))) ∨

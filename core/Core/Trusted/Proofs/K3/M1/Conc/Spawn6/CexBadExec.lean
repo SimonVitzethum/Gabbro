@@ -58,7 +58,7 @@ theorem evsSjBad_cases {i : Nat} {e : Ev} (h : evsSjBad[i]? = some e) :
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr rfl)))))))))
 
 theorem evsSjBad_no_alloc {i : Nat} {c b s g o l p du : Nat} {k : CellKind}
-    {ly : Nat → Option (Nat × Nat)} (hi : evsSjBad[i]? = some (.alloc c b s g o l k p du ly)) :
+    {ly : Nat → Option (Nat × Nat)} (hi : evsSjBad[i]? = some (.alloc c b s g o l k p du ly shp)) :
     False := by
   have hc := evsSjBad_cases hi
   rcases hc with hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase <;>
@@ -147,7 +147,7 @@ theorem sjBad_uarchAt_values (j : Nat) (hj : j ≤ 11) :
 theorem sjBad_runtime : Runtime xSjBad := by
   have hnoAlloc : ∀ {k : Nat} {c b s g o l p du : Nat} {kk : CellKind}
       {ly : Nat → Option (Nat × Nat)},
-      xSjBad.event k = some (.alloc c b s g o l kk p du ly) → False :=
+      xSjBad.event k = some (.alloc c b s g o l kk p du ly shp) → False :=
     fun hk => evsSjBad_no_alloc hk
   have hnoAcc : ∀ {k : Nat} {hh : Handle} {e : Event} {a : Option Nat} {d : Nat},
       xSjBad.event k = some (.access hh e a d) → False :=

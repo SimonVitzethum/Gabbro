@@ -143,7 +143,7 @@ theorem x34_event_cases {v n i : Nat} {e : Ev} (hi : (x34 v n).event i = some e)
 
 theorem no34_alloc {v n i c b s g o l p du : Nat} {k : CellKind}
     {ly : Nat → Option (Nat × Nat)}
-    (hi : (x34 v n).event i = some (.alloc c b s g o l k p du ly)) : False := by
+    (hi : (x34 v n).event i = some (.alloc c b s g o l k p du ly shp)) : False := by
   obtain ⟨-, he⟩ := x34_event_cases hi
   rcases ev34val_cases5 v i with h | h | h | h | h | h <;> rw [h] at he <;>
     simp only [askEv34, tickEv34, touchEv34, recvEv34, tickTEv34, sendEv34,
@@ -332,7 +332,7 @@ theorem x34_wellFormed (v n : Nat) : (x34 v n).WellFormed := by
 theorem runtime34 (v n : Nat) : Runtime (x34 v n) := by
   have hnoAlloc : ∀ {k c b s g o l p du : Nat} {kk : CellKind}
       {ly : Nat → Option (Nat × Nat)},
-      (x34 v n).event k = some (.alloc c b s g o l kk p du ly) → False :=
+      (x34 v n).event k = some (.alloc c b s g o l kk p du ly shp) → False :=
     fun hk => no34_alloc hk
   have hnoCrash : ∀ {k : Nat}, (x34 v n).event k = some .crash → False :=
     fun hk => no34_crash hk

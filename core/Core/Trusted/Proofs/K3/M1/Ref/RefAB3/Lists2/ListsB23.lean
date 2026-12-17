@@ -88,7 +88,7 @@ theorem k3m1_nv230_j6 {M : CodeModel} (hE : M.elaborate = elaborateText)
     · exact Or.inr (Or.inl rfl)
   have hnoAllocEv : ∀ {i c b s g o l p du : Nat} {kd : CellKind}
       {ly : Nat → Option (Nat × Nat)},
-      evsLeak2[i]? = some (.alloc c b s g o l kd p du ly) →
+      evsLeak2[i]? = some (.alloc c b s g o l kd p du ly shp) →
         i = 2 ∧ 0 < s ∧ b + s ≤ 2 ^ 64 := by
     intro i c b s g o l p du kd ly hi
     have hc := evsLeak2_cases hi
@@ -298,7 +298,7 @@ theorem k3m1_nv230_j6 {M : CodeModel} (hE : M.elaborate = elaborateText)
           show xLeak2.event 4 = some touchEvN from rfl, tickEvN, touchEvN,
           Option.some.injEq, reduceCtorEq] at he
   have hcond : ∀ n c' size o lb kd pu du ly,
-      xLeak2.event n = some (.alloc c' 0 size 0 o lb kd pu du ly) →
+      xLeak2.event n = some (.alloc c' 0 size 0 o lb kd pu du ly shp) →
         c' = 0 ∨ ∃ s c₀ d, xLeak2.event s = some (.spawn c₀ c' d) ∧ s < 5 ∧
           ∀ k, s < k → k < 5 → xLeak2.event k ≠ some .crash := by
     intro n c' size o lb kd pu du ly he

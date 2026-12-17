@@ -59,7 +59,7 @@ theorem no305_access {i : Nat} {h : Handle} {e : Event} {a : Option Nat} {d : Na
 
 theorem no305_alloc {i c b s g o l p du : Nat} {k : CellKind}
     {ly : Nat → Option (Nat × Nat)}
-    (hi : evs305[i]? = some (.alloc c b s g o l k p du ly)) : False := by
+    (hi : evs305[i]? = some (.alloc c b s g o l k p du ly shp)) : False := by
   have hc := evs305_cases hi
   rcases hc with hcase | hcase | hcase <;>
     simp only [sendEv305, tickEv305, touchEv305, reduceCtorEq] at hcase
@@ -186,7 +186,7 @@ theorem no305_sw : ∀ i j, ¬ Sw x305 i j := by
 theorem runtime305 : Runtime x305 := by
   have hnoAlloc : ∀ {k : Nat} {c b s g o l p du : Nat} {kk : CellKind}
       {ly : Nat → Option (Nat × Nat)},
-      x305.event k = some (.alloc c b s g o l kk p du ly) → False :=
+      x305.event k = some (.alloc c b s g o l kk p du ly shp) → False :=
     fun hk => no305_alloc hk
   have hnoAcc : ∀ {k : Nat} {hh : Handle} {e : Event} {a : Option Nat} {d : Nat},
       x305.event k = some (.access hh e a d) → False :=

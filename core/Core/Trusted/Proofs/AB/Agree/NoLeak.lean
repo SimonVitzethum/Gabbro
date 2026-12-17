@@ -21,7 +21,7 @@ variable {dR : Option (Nat × Nat)}
 /-- After its allocation a cell of A stays live in its place, or a later step ends it. -/
 theorem alloc_fate {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
     {a : Nat} {c : Ctx} {base size lb : Nat} {kd : Kind} {p du : Nat} {ly : Nat → Option (Nat × Nat)} {ex : Bool}
-    (ha : run[a]? = some (.alloc c base size lb kd p du ly ex)) :
+    (ha : run[a]? = some (.alloc c base size lb kd p du ly ex shp)) :
     ∀ d, a + 1 + d ≤ run.length →
       (∃ cell, ((State.empty dom dR).after (run.take (a + 1 + d))).cells base = some cell ∧
         cell.gen = (((State.empty dom dR).after (run.take a)).cells base).elim 0 (fun cell => cell.gen + 1) ∧
@@ -145,7 +145,7 @@ theorem apply_creator (s : State) (r : Step) (base g : Nat) :
 /-- After a creation at step `a`, its creator stays recorded for its base and generation, unless a later step
     creates a cell at that base with that generation. -/
 theorem creator_until {s₀ : State} {run : Run} {a : Nat} {c : Ctx} {base size lb : Nat} {kd : Kind} {p du : Nat}
-    {ly : Nat → Option (Nat × Nat)} {ex : Bool} (ha : run[a]? = some (.alloc c base size lb kd p du ly ex)) :
+    {ly : Nat → Option (Nat × Nat)} {ex : Bool} (ha : run[a]? = some (.alloc c base size lb kd p du ly ex shp)) :
     ∀ d, a + 1 + d ≤ run.length →
       (s₀.after (run.take (a + 1 + d))).creator base
           (((s₀.after (run.take a)).cells base).elim 0 (fun cell => cell.gen + 1)) = c ∨

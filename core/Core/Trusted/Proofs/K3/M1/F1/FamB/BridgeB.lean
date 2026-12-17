@@ -127,7 +127,7 @@ theorem f1_execsAB {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Nat 
     exact f1_allowed_fault_payload hall hrstep
   · intro i c base size gen owner label kind purpose dur ly hi _
     have hR : (AB.readRun (M.start p) [] (emitted CEv.emit es))[i]? =
-        some (.alloc c base size gen owner label kind purpose dur ly) := hi
+        some (.alloc c base size gen owner label kind purpose dur ly shp) := hi
     obtain ⟨hk, hstep⟩ := AB.reading_at hR
     obtain ⟨label', kind', layout, exec, hrstep, -⟩ := AB.readStep_alloc_inv hstep.symm
     have hall : f1AllowedStep lbl ch qlab (emitted CEv.emit es)[i] :=

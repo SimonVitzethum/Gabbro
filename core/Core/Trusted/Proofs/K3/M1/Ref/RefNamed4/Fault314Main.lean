@@ -44,7 +44,7 @@ theorem evs314_cases {i : Nat} {e : Ev} (h : evs314[i]? = some e) :
 
 theorem no314_alloc {i c b s g o l p du : Nat} {k : CellKind}
     {ly : Nat → Option (Nat × Nat)}
-    (hi : evs314[i]? = some (.alloc c b s g o l k p du ly)) : False := by
+    (hi : evs314[i]? = some (.alloc c b s g o l k p du ly shp)) : False := by
   have hc := evs314_cases hi
   rcases hc with h | h | h <;>
     simp only [markEv314, tickEv314, touchEv314, reduceCtorEq] at h
@@ -183,7 +183,7 @@ theorem y314_wellFormed : y314.WellFormed :=
 theorem runtime314 : Runtime y314 := by
   have hnoAlloc : ∀ {k : Nat} {c b s g o l p du : Nat} {kk : CellKind}
       {ly : Nat → Option (Nat × Nat)},
-      y314.event k = some (.alloc c b s g o l kk p du ly) → False :=
+      y314.event k = some (.alloc c b s g o l kk p du ly shp) → False :=
     fun hk => no314_alloc hk
   have hnoAcc : ∀ {k : Nat} {hh : Handle} {e : Event} {a : Option Nat} {d : Nat},
       y314.event k = some (.access hh e a d) → False :=

@@ -30,7 +30,7 @@ variable {dR : Option (Nat × Nat)}
 theorem cell_fields_keeps {dom : Ctx → Domain} {run : Run} {base m l : Nat} {cell : Cell}
     (hl0 : base ≤ l) (hl1 : l < base + cell.size) :
     ∀ d, m + d ≤ run.length → ((State.empty dom dR).after (run.take m)).cells base = some cell →
-      (∀ k, m ≤ k → k < m + d → ∀ c size lb kd p du ly ex, run[k]? = some (.alloc c base size lb kd p du ly ex) →
+      (∀ k, m ≤ k → k < m + d → ∀ c size lb kd p du ly ex, run[k]? = some (.alloc c base size lb kd p du ly ex shp) →
         ((State.empty dom dR).after (run.take k)).keeps c base size lb kd ex = true ∧ l < base + size) →
       ∃ cell', ((State.empty dom dR).after (run.take (m + d))).cells base = some cell' ∧
         cell'.owner = cell.owner ∧ Flows cell.label cell'.label ∧ l < base + cell'.size := by
@@ -121,13 +121,13 @@ theorem agree_erasure_cells {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
       decl.outside e.ctx = false → w < i →
       (∃ n size label kind purpose, (readX dom dR run).Created n h.base size h.gen d label kind purpose ∧ 0 < label) →
       (∀ u c' size' gen' o' l' k' p' d'' ly', w < u → u < i →
-        (readX dom dR run).event u = some (.alloc c' h.base size' gen' o' l' k' p' d'' ly') →
+        (readX dom dR run).event u = some (.alloc c' h.base size' gen' o' l' k' p' d'' ly' shp) →
           e.loc < h.base + size' → (readX dom dR run).KeepsAt u) →
       (∃ u c' size' gen' o' l' k' p' d'' ly', u < i ∧
-        (readX dom dR run).event u = some (.alloc c' h.base size' gen' o' l' k' p' d'' ly') ∧
+        (readX dom dR run).event u = some (.alloc c' h.base size' gen' o' l' k' p' d'' ly' shp) ∧
         e.loc < h.base + size' ∧ o' = d ∧ 0 < l' ∧
         ∀ u' c'' size'' gen'' o'' l'' k'' p'' d''' ly'', u < u' → u' < i →
-          (readX dom dR run).event u' ≠ some (.alloc c'' h.base size'' gen'' o'' l'' k'' p'' d''' ly'')) →
+          (readX dom dR run).event u' ≠ some (.alloc c'' h.base size'' gen'' o'' l'' k'' p'' d''' ly'' shp)) →
       (∃ z, ((readX dom dR run).Zeroes z e.loc ∨ ∃ v, (readX dom dR run).Faults z e.loc v ∧ v = 0) ∧ w < z ∧ z < i) ∨
       ((∃ k, (readX dom dR run).event k = some .crash ∧ w < k ∧ k < i) ∧
         ∀ b n, (readX dom dR run).durRegion = some (b, n) → ¬ (b ≤ e.loc ∧ e.loc < b + n)) := by

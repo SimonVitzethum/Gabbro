@@ -119,7 +119,7 @@ theorem k3m1_sessFam_execsAB {M : CodeModel} {txt : String}
     exact (allowed_ne_fault hall hrstep).elim
   · intro i c base size gen owner label kind purpose dur ly hi _
     have hR : (AB.readRun (M.start txt) [] (emitted CEv.emit es))[i]? =
-        some (.alloc c base size gen owner label kind purpose dur ly) := hi
+        some (.alloc c base size gen owner label kind purpose dur ly shp) := hi
     obtain ⟨hk, hstep⟩ := AB.reading_at hR
     obtain ⟨label', kind', layout, exec, hrstep, -⟩ := AB.readStep_alloc_inv hstep.symm
     have hall : AllowedStepSess (emitted CEv.emit es)[i] :=

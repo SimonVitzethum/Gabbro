@@ -79,7 +79,7 @@ theorem mem4_no_access {evs : List Ev}
 theorem mem4_no_alloc {evs : List Ev}
     (hmem : ∀ (i : Nat) (e : Ev), evs[i]? = some e → e = sendEvN ∨ e = noiseEvN ∨ e = tickEvN ∨ e = touchEvN)
     {i c b s g o l p du : Nat} {k : CellKind} {ly : Nat → Option (Nat × Nat)}
-    (hi : evs[i]? = some (.alloc c b s g o l k p du ly)) : False := by
+    (hi : evs[i]? = some (.alloc c b s g o l k p du ly shp)) : False := by
   have hc := hmem i _ hi
   rcases hc with hcase | hcase | hcase | hcase <;> simp only [sendEvN, noiseEvN, tickEvN,
     touchEvN, reduceCtorEq] at hcase
@@ -251,7 +251,7 @@ theorem mem4_runtime {evs : List Ev}
   have hnoAlloc : ∀ {k : Nat} {c b s g o l p du : Nat} {kk : CellKind}
       {ly : Nat → Option (Nat × Nat)},
       (Execution.ofList evs (fun _ => 0) none).event k =
-        some (.alloc c b s g o l kk p du ly) → False :=
+        some (.alloc c b s g o l kk p du ly shp) → False :=
     fun hk => mem4_no_alloc hmem hk
   have hnoAcc : ∀ {k : Nat} {hh : Handle} {e : Event} {a : Option Nat} {d : Nat},
       (Execution.ofList evs (fun _ => 0) none).event k = some (.access hh e a d) → False :=

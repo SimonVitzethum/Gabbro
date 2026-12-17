@@ -23,7 +23,7 @@ open Gabbro.Core.Goal.M1.RefAB
 theorem runtime_of_classified {x : Execution}
     (hnoAlloc : ∀ {k c base size gen owner label purpose du : Nat}
       {kind : CellKind} {ly : Nat → Option (Nat × Nat)},
-      x.event k = some (.alloc c base size gen owner label kind purpose du ly) →
+      x.event k = some (.alloc c base size gen owner label kind purpose du ly shp) →
       False)
     (hnoAccess : ∀ {k : Nat} {hh : Handle} {e : Event} {a : Option Nat} {d : Nat},
       x.event k = some (.access hh e a d) → False)
@@ -83,7 +83,7 @@ theorem evsSw31_cases {i : Nat} {e : Ev} (h : evsSw31[i]? = some e) :
 /-- No allocation stands in the switch list. -/
 theorem evsSw31_no_alloc {i : Nat} {c b s g o l p du : Nat} {k : CellKind}
     {ly : Nat → Option (Nat × Nat)}
-    (hi : evsSw31[i]? = some (.alloc c b s g o l k p du ly)) : False := by
+    (hi : evsSw31[i]? = some (.alloc c b s g o l k p du ly shp)) : False := by
   have hc := evsSw31_cases hi
   rcases hc with hcase | hcase | hcase <;>
     simp only [switchEv31, tickEvN, touchEvN, reduceCtorEq] at hcase

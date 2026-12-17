@@ -123,19 +123,19 @@ theorem after_tick_touch (s : State) (c d cell w : Nat) (rd : Bool) :
     remembers the base as allocated in this start, and names its creator. -/
 theorem apply_alloc_fields (s : State) (c base size label : Nat) (kind : Kind)
     (purpose dur : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool) :
-    (Step.apply s (.alloc c base size label kind purpose dur layout exec)).cells =
+    (Step.apply s (.alloc c base size label kind purpose dur layout exec 0)).cells =
       upd s.cells base (some
         { size := size, owner := s.dom c,
           gen := (s.cells base).elim 0 fun cell => cell.gen + 1, label := label,
           kind := kind, purpose := purpose, state := .live, layout := layout,
           exec := exec }) ∧
-    (Step.apply s (.alloc c base size label kind purpose dur layout exec)).held =
+    (Step.apply s (.alloc c base size label kind purpose dur layout exec 0)).held =
       upd s.held c
         ({ loc := base, gen := (s.cells base).elim 0 fun cell => cell.gen + 1,
            write := true } :: s.held c) ∧
-    (Step.apply s (.alloc c base size label kind purpose dur layout exec)).sinceStart =
+    (Step.apply s (.alloc c base size label kind purpose dur layout exec 0)).sinceStart =
       base :: s.sinceStart ∧
-    (Step.apply s (.alloc c base size label kind purpose dur layout exec)).creator =
+    (Step.apply s (.alloc c base size label kind purpose dur layout exec 0)).creator =
       fun l g => if l = base ∧ g = (s.cells base).elim 0 fun cell => cell.gen + 1
         then c else s.creator l g :=
   ⟨rfl, rfl, rfl, rfl⟩
@@ -169,9 +169,9 @@ theorem apply_spawn_fields (s : State) (c c' : Ctx) (d : Nat) :
 
 /-- A free marks the cell freed and drops the handle from its context. -/
 theorem apply_free_fields (s : State) (c : Ctx) (via : Cap) (dur : Nat) :
-    (Step.apply s (.free c via dur)).cells =
+    (Step.apply s (.free c via dur 0)).cells =
       upd s.cells via.loc ((s.cells via.loc).map fun cell => { cell with state := .freed }) ∧
-    (Step.apply s (.free c via dur)).held =
+    (Step.apply s (.free c via dur 0)).held =
       upd s.held c ((s.held c).filter fun x => x ≠ via) :=
   ⟨rfl, rfl⟩
 

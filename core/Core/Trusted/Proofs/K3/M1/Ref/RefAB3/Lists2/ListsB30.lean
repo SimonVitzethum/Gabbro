@@ -104,7 +104,7 @@ theorem crashB11_no_switch {i c d : Nat} :
     `0` and index `13` generation `1`, both `512` words at base `0`. -/
 theorem crashB11_allocEv {i c b s g o l p du : Nat} {kd : CellKind}
     {ly : Nat → Option (Nat × Nat)}
-    (hi : evsCrashB11[i]? = some (.alloc c b s g o l kd p du ly)) :
+    (hi : evsCrashB11[i]? = some (.alloc c b s g o l kd p du ly shp)) :
     ((i = 2 ∧ g = 0) ∨ (i = 13 ∧ g = 1)) ∧ s = 512 ∧ b = 0 := by
   have hc := evsCrashB11_cases hi
   rcases hc with ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨rfl, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |

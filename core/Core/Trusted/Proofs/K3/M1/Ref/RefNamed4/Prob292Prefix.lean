@@ -64,7 +64,7 @@ theorem loopEvs_cases {n i : Nat} {e : Ev} (h : (loopEvs n)[i]? = some e) :
 
 theorem noLoop_alloc {n i c b s g o l p du : Nat} {k : CellKind}
     {ly : Nat → Option (Nat × Nat)}
-    (hi : (loopEvs n)[i]? = some (.alloc c b s g o l k p du ly)) : False := by
+    (hi : (loopEvs n)[i]? = some (.alloc c b s g o l k p du ly shp)) : False := by
   have hc := loopEvs_cases hi
   rcases hc with h | h <;> simp only [reduceCtorEq] at h
 
@@ -186,7 +186,7 @@ theorem prefixExec_wellFormed (n : Nat) : (prefixExec n).WellFormed :=
 theorem runtimePrefix (n : Nat) : Runtime (prefixExec n) := by
   have hnoAlloc : ∀ {k : Nat} {c b s g o l p du : Nat} {kk : CellKind}
       {ly : Nat → Option (Nat × Nat)},
-      (prefixExec n).event k = some (.alloc c b s g o l kk p du ly) → False :=
+      (prefixExec n).event k = some (.alloc c b s g o l kk p du ly shp) → False :=
     fun hk => noLoop_alloc hk
   have hnoAcc : ∀ {k : Nat} {hh : Handle} {e : Event} {a : Option Nat} {d : Nat},
       (prefixExec n).event k = some (.access hh e a d) → False :=

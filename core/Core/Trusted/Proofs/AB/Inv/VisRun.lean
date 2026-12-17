@@ -22,8 +22,8 @@ variable {dR : Option (Nat × Nat)}
 /-- The size of a cell from its one allocation among the events. -/
 theorem cellSizeIn_of_unique {h : Handle} {sz : Nat} :
     ∀ (evs : List Ev) (a : Nat) (c o lb pu du : Nat) (k : CellKind) (ly : (Nat → Option (Nat × Nat))),
-      evs[a]? = some (.alloc c h.base sz h.gen o lb k pu du ly) →
-      (∀ i c' sz' o' lb' k' pu' du' ly', evs[i]? = some (.alloc c' h.base sz' h.gen o' lb' k' pu' du' ly') → i = a) →
+      evs[a]? = some (.alloc c h.base sz h.gen o lb k pu du ly shp) →
+      (∀ i c' sz' o' lb' k' pu' du' ly', evs[i]? = some (.alloc c' h.base sz' h.gen o' lb' k' pu' du' ly' shp) → i = a) →
       cellSizeIn evs h = some sz := by
   intro evs
   induction evs with
@@ -36,7 +36,7 @@ theorem cellSizeIn_of_unique {h : Handle} {sz : Nat} :
     | zero =>
       have hx : x = .alloc c h.base sz h.gen o lb k pu du ly := Option.some.inj ha
       subst hx
-      have hs : allocSize h (.alloc c h.base sz h.gen o lb k pu du ly) = some sz := if_pos ⟨rfl, rfl⟩
+      have hs : allocSize h (.alloc c h.base sz h.gen o lb k pu du ly 0) = some sz := if_pos ⟨rfl, rfl⟩
       rw [hs]
     | succ a =>
       have hx : allocSize h x = none := by

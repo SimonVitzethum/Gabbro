@@ -200,7 +200,7 @@ theorem ctx_of_run {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
 
 /-- A free of A hands its memory, in the reading, to an allocation that reuses it. -/
 theorem freeAlloc_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
-    {i j : Nat} (hij : i < j) {c : Ctx} {cap : Cap} {d b s a asz : Nat} (hI : run[i]? = some (.free c cap d))
+    {i j : Nat} (hij : i < j) {c : Ctx} {cap : Cap} {d b s a asz : Nat} (hI : run[i]? = some (.free c cap d shp))
     (hJ : (run[j]?).bind Step.allocExtent = some (b, s)) (hai : a < i)
     (ha : (run[a]?).bind Step.allocExtent = some (cap.loc, asz))
     (hno : ∀ k, a < k → k < i → ∀ sz, (run[k]?).bind Step.allocExtent ≠ some (cap.loc, sz))
@@ -213,7 +213,7 @@ theorem freeAlloc_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
   have hg := gen_last_alloc (dR := dR) (dom := dom) ha (i - (a + 1)) (by omega) (fun k k1 k2 => hno k k1 (by omega))
   rw [show a + 1 + (i - (a + 1)) = i by omega, hcell] at hg
   have hcg := hgen.trans (Option.some.inj hg)
-  have hI' : run[i]? = some (.free c cap d) := by rw [List.getElem?_eq_getElem hil, hI]
+  have hI' : run[i]? = some (.free c cap d shp) := by rw [List.getElem?_eq_getElem hil, hI]
   cases hra : run[a]? with
   | none => rw [hra] at ha; cases ha
   | some ra =>
@@ -243,7 +243,7 @@ theorem freeAlloc_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
           intro a' c'' sz'' o'' l'' k'' p'' d'' ly'' haa' hai' heq'
           have ha'l : a' < run.length := (reading_at heq').1
           have heq'' : (readRun (State.empty dom dR) [] run)[a']? =
-              some (.alloc c'' cap.loc sz'' cap.gen o'' l'' k'' p'' d'' ly'') := heq'
+              some (.alloc c'' cap.loc sz'' cap.gen o'' l'' k'' p'' d'' ly'' shp) := heq'
           have hstep := reading_at_step (s₀ := State.empty dom dR) (List.getElem?_eq_getElem ha'l)
           rw [heq''] at hstep
           have hinj := Option.some.inj hstep

@@ -47,7 +47,7 @@ theorem gives_grant_of {x : Execution} {c : Ctx} {h : Handle} {s d : Nat} {a : O
 /-- An allocation hands a writable handle of its cell to the allocating context. -/
 theorem gives_alloc_of {x : Execution} {c : Ctx} {h : Handle} {s : Nat}
     {size owner label : Nat} {kind : CellKind} {purpose dur : Nat} {ly : Nat → Option (Nat × Nat)}
-    (hev : x.event s = some (.alloc c h.base size h.gen owner label kind purpose dur ly))
+    (hev : x.event s = some (.alloc c h.base size h.gen owner label kind purpose dur ly shp))
     (hw : h.write = true) : x.Gives c h s :=
   Or.inl (Exists.intro size (Exists.intro owner (Exists.intro label (Exists.intro kind
     (Exists.intro purpose (Exists.intro dur (Exists.intro ly (And.intro hev hw))))))))
@@ -55,7 +55,7 @@ theorem gives_alloc_of {x : Execution} {c : Ctx} {h : Handle} {s : Nat}
 /-- An allocation event creates its cell. -/
 theorem created_of {x : Execution} {a base size gen owner label : Nat} {kind : CellKind}
     {purpose : Nat} {c dur : Nat} {ly : Nat → Option (Nat × Nat)}
-    (hev : x.event a = some (.alloc c base size gen owner label kind purpose dur ly)) :
+    (hev : x.event a = some (.alloc c base size gen owner label kind purpose dur ly shp)) :
     x.Created a base size gen owner label kind purpose :=
   Exists.intro c (Exists.intro dur (Exists.intro ly hev))
 
