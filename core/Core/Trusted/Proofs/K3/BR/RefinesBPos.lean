@@ -41,15 +41,14 @@ theorem path_of_map_untimed {E : Execution → Prop} {outside : Ctx → Bool}
   intro ls
   induction ls generalizing s s' with
   | nil =>
-    rename_i hss
     intro t hp
-    cases hp
-    exact ⟨s', hss.symm, Path.nil s'⟩
-  | cons l ls ih =>
-    rename_i hss
-    intro t hp
-    rcases Path.inv hp with ⟨-, rfl⟩ | ⟨l', u, -, hls, hstep, hP, hprest⟩
+    rcases Path.inv hp with ⟨rfl, rfl⟩ | ⟨l', u, -, hls, -, -, -⟩
+    · exact ⟨s', (by assumption).symm, Path.nil s'⟩
     · cases hls
+  | cons l ls ih =>
+    intro t hp
+    rcases Path.inv hp with ⟨h1, -⟩ | ⟨l', u, -, hls, hstep, hP, hprest⟩
+    · cases h1
     · injection hls with hl1 hls2
       subst hl1
       subst hls2
@@ -627,11 +626,8 @@ theorem refinesB_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
               rw [List.any_append, hnoans]
               rfl
             have hlen'' : [].length + ls'.length + 1 = N := by
-              have e2 : (((some (e.untimed, e.shown (fun _ => false) none s) :
-                  Option (MB0 h).Label) :: ls').length = ls'.length + 1 :=
-                List.length_cons
-              simp only [List.length_nil]
-              omega
+              simp only [List.length_nil, List.length_cons] at hlen ⊢
+              exact hlen
             obtain ⟨t', obs, hrun, hequiv, hhoist⟩ :=
               seg_auxB hf hc ihmain ls' hup0 hphase hφu
                 (by intro hcontra; cases hcontra) hopen_u hnoans' hlen'' hpathrest'
