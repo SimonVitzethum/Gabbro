@@ -85,7 +85,7 @@ theorem branch_taken_mem {M : CodeModel} {txt : String} {base : Nat}
     have hlivev : ∃ cell, v.ref.cells 0 = some cell ∧ cell.state = .live := by
       generalize hev : (some (.act 0 none false d cell w false) : Option CEv) = e at hstep
       cases hstep with
-      | @act u₀ c₀ i r₀ l₀ hfin hout hstarted hended hinstr hexec =>
+      | @act c₀ i r₀ l₀ hfin hout hstarted hended hinstr hexec =>
         have hi : i = .branch 8 (base + 4) := by
           rw [hpc] at hinstr
           exact Option.some.inj (hinstr.symm.trans F.instrBranch)
@@ -138,7 +138,7 @@ theorem alloc_live_mem {M : CodeModel} {txt : String} {base : Nat}
       (visibleTo u.ref (some (.alloc 0 0 512 0 .data 0 d (fun _ => some (0, 1)) false 0)))
       d cell w false) : Option CEv) = e at hstep
   cases hstep with
-  | @act u₀ c₀ i r₀ l₀ hfin hout hstarted hended hinstr hexec =>
+  | @act c₀ i r₀ l₀ hfin hout hstarted hended hinstr hexec =>
     have hi : i = .allocS 1 8 0 0 0 0 (fun _ => some (0, 1)) false := by
       rw [hpc] at hinstr
       exact Option.some.inj (hinstr.symm.trans F.instrAlloc)
