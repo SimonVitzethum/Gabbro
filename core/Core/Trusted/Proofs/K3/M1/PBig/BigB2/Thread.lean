@@ -254,11 +254,33 @@ theorem allowed_spec {pw : Nat} {c : Ctx} {pc n cell w : Nat} {sc : List TChoice
     AllowedBEvBig pw c (.spec c pc n cell w sc ds) :=
   Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨pc, n, cell, w, sc, ds, rfl, hrange⟩))))))))))))))))))))))))))))))))
 
+/-- The last seventeen allowed forms, ending a context among them. -/
+theorem allowed_endCtx_tail {pw : Nat} {c : Ctx} :
+    (  .endCtx c = .fence c .sc ∨
+  .endCtx c = .lockAcquire c 0 0 ∨
+  .endCtx c = .lockWait c 0 ∨
+  .endCtx c = .lockRelease c 0 ∨
+  .endCtx c = .mark c 0 ∨
+  .endCtx c = .require c 0 ∨
+  .endCtx c = .clause c true ∨
+  (∃ d, .endCtx c = .switchDomain c d ∧ (d = 0 ∨ d = 1)) ∨
+  .endCtx c = .ask c 0 ∨
+  (∃ v, .endCtx c = .send c ⟨512, 0, v⟩ 0 true none ∧ v < 2 ^ 64) ∨
+  (∃ v, .endCtx c = .send c ⟨0, 0, v⟩ 0 false none) ∨
+  (∃ d rd, .endCtx c = .tick c d rd) ∨
+  (∃ cell w, .endCtx c = .touch c cell w) ∨
+  (∃ m, .endCtx c = .recv c m) ∨
+  .endCtx c = .crash ∨
+  (∃ pc n cell w sc ds, .endCtx c = .spec c pc n cell w sc ds ∧
+    pBigBase ≤ pc ∧ pc ≤ pBigBase + 109) ∨
+  .endCtx c = .endCtx c) :=
+  Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+  (Or.inr (Or.inr (rfl))))))))))))))))
+
 /-- Ending a context is allowed. -/
 theorem allowed_endCtx {pw : Nat} {c : Ctx} :
-    AllowedBEvBig pw c (.endCtx c) := by
-  unfold AllowedBEvBig
-  exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (rfl)))))))))))))))))))))))))))))))))
+    AllowedBEvBig pw c (.endCtx c) :=
+  Or.inr Or.inr Or.inr Or.inr Or.inr Or.inr Or.inr Or.inr Or.inr Or.inr Or.inr Or.inr Or.inr Or.inr Or.inr Or.inr Or.inr allowed_endCtx_tail
 
 /-- The tick step of the thread classification for `p_big`. -/
 theorem thread_big_tick {M : CodeModel} {x : Execution} {hw : Hw} {c : Ctx}
@@ -366,7 +388,7 @@ theorem thread_big_answer {M : CodeModel} {x : Execution} {hw : Hw} {c : Ctx}
 /-- The crash step of the thread classification for `p_big`. -/
 theorem thread_big_crash {M : CodeModel} (F : PBigFacts M)
     {x : Execution} {hw : Hw} {c : Ctx}
-    {t : TCtl} {i : Nat} {evs : List (Nat × Ev)}
+    {i : Nat} {evs : List (Nat × Ev)}
     (ih : BInv (M.code p_big) PBigPcFacts (TCtl.init (M.code p_big) c) →
       ∀ q ∈ evs, AllowedBEvBig hw.pageWords c q.2) :
     ∀ q ∈ (i, .crash) :: evs, AllowedBEvBig hw.pageWords c q.2 := by
