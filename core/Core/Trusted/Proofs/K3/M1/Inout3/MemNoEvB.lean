@@ -148,7 +148,7 @@ theorem mem_no_erase {base : Nat} {x : Execution}
 theorem mem_no_free {base : Nat} {x : Execution}
     (hform : ∀ i e, x.event i = some e → BEventFormMem base e) :
     ∀ i c hh d shp, x.event i ≠ some (.free c hh d shp) := by
-    intro i c hh d hi
+    intro i c hh d shp hi
     rcases hform i _ hi with ⟨b, gen, owner, dd, heq, -⟩ | ⟨dd, heq⟩ | ⟨b, g, dd, heq⟩ |
       ⟨b, g, rf, v, dd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq | ⟨m, heq, -, -⟩ |
       heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> cases heq
