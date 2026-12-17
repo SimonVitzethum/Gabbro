@@ -63,7 +63,7 @@ theorem agree_storesWithinLabel {dom : Ctx → Domain} {run : Run} (hms : Memory
     have hcl : cellLabel ((State.empty dom dR).after (run.take i)) via =
         cell.label := by
       simp only [cellLabel, hcell,
-        if_pos (show cell.gen = cap.gen ∧ cell.state ≠ .freed from ⟨hgen.symm, by rw [hstL]; decide⟩)]
+        if_pos (show cell.gen = via.gen ∧ cell.state ≠ .freed from ⟨hgen.symm, by rw [hstL]; decide⟩)]
     rw [hcl] at hf
     rw [cellLabel_read (Nat.le_of_lt hk) hcell hgen (by rw [hstL]; decide) lb hlb]
     exact hf
