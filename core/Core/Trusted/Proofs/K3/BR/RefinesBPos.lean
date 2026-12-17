@@ -15,6 +15,101 @@ theorem openInstr_snoc_send {s : List Ev} {m : Message} {ch : Nat} {r : Bool}
   rw [openInstr_append]
   simp only [List.foldl_cons, List.foldl_nil]
   rfl
+
+/-- Continuing a run untimedly depends only on the untimed lists. -/
+theorem startsWithUntimed_of_map_eq {x : Execution} {l l' : List Ev}
+    (h : x.StartsWithUntimed l) (hm : l.map Ev.untimed = l'.map Ev.untimed) :
+    x.StartsWithUntimed l' := by
+  intro i hi
+  have hlen : l.length = l'.length := by
+    have hh := congrArg List.length hm
+    simpa only [List.length_map] using hh
+  have hi2 : i < l.length := by omega
+  have h2 : (l[i]?.map Ev.untimed) = (l'[i]?.map Ev.untimed) := by
+    have hh := congrArg (fun L => L[i]?) hm
+    simpa only [List.getElem?_map] using hh
+  rw [h i hi2, h2]
+
+/-- A path over `implB` from a list can be replayed from an untimed-equal list, ending in an
+    untimed-equal list. -/
+theorem path_of_map_untimed {E : Execution → Prop} {outside : Ctx → Bool}
+    {dur : Option (Nat × Nat)} {P : List Ev → Option (Ev × Bool) → Prop} {s s' : List Ev}
+    (hss : s.map Ev.untimed = s'.map Ev.untimed) :
+    ∀ {ls : List (Option (Ev × Bool))} {t : List Ev},
+      Path (implB E outside dur) P s ls t →
+      ∃ t', t'.map Ev.untimed = t.map Ev.untimed ∧ Path (implB E outside dur) P s' ls t' := by
+  intro ls t hp
+  induction hp generalizing s' with
+  | nil s => exact ⟨s', hss.symm, Path.nil s'⟩
+  | cons hstep hP _ ih =>
+    obtain ⟨e, x, hx, hstart, rfl, rfl⟩ := hstep
+    have hm : (s ++ [e]).map Ev.untimed = (s' ++ [e]).map Ev.untimed := by
+      simp only [List.map_append, List.map_cons, List.map_nil, hss]
+    obtain ⟨t', ht', hp'⟩ := ih hm
+    refine ⟨t', ht', Path.cons ?_ hP hp'⟩
+    exact ⟨e, x, hx, startsWithUntimed_of_map_eq hstart hm, rfl,
+      by rw [shown_eq_of_map_untimed hss rfl]⟩
+
+/-- Equivalence over `implB` depends only on the untimed second list. -/
+theorem equiv_of_map_untimed {E : Execution → Prop} {outside : Ctx → Bool}
+    {dur : Option (Nat × Nat)} {a b b' : List Ev}
+    (h : (implB E outside dur).equiv a b) (hm : b.map Ev.untimed = b'.map Ev.untimed) :
+    (implB E outside dur).equiv a b' := by
+  obtain ⟨hperm, hctx, hcont1, hcont2⟩ := h
+  have hlen : b.length = b'.length := by
+    have hh := congrArg List.length hm
+    simpa only [List.length_map] using hh
+  have hfilter : ∀ {l l' : List Ev} (c : Ctx), l.map Ev.untimed = l'.map Ev.untimed →
+      (l.filter fun e => e.ctx == c).map Ev.untimed = (l'.filter fun e => e.ctx == c).map Ev.untimed := by
+    intro l l' c hl
+    induction l generalizing l' with
+    | nil =>
+      cases l' with
+      | nil => rfl
+      | cons e' l' => simp at hl
+    | cons e l ih =>
+      cases l' with
+      | nil => simp at hl
+      | cons e' l' =>
+        simp only [List.map_cons, Option.some.injEq] at hl
+        obtain ⟨heu, hlmap⟩ := hl
+        have hctxe : e.ctx = e'.ctx := by rw [← ctx_untimed, ← ctx_untimed, heu]
+        simp only [List.filter_cons, hctxe, ih hlmap]
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · rw [← hm]
+    exact hperm
+  · intro c
+    exact (hctx c).trans (hfilter c hm)
+  · intro x hx hstart
+    obtain ⟨y, hy, hystart, h1, h2⟩ :=
+      hcont1 x hx (startsWithUntimed_of_map_eq hstart hm.symm)
+    refine ⟨y, hy, startsWithUntimed_of_map_eq hystart (by simp only [List.map_append, hm]), ?_, ?_⟩
+    · intro k
+      rw [← hlen]
+      exact h1 k
+    · intro k e₁ e₂ hx1 hx2
+      have hseen : e₂.shown outside dur (b' ++ (List.range k).filterMap
+          (fun j => y.event (b'.length + j))) =
+          e₂.shown outside dur (b ++ (List.range k).filterMap (fun j => y.event (b.length + j))) := by
+        rw [← hlen]
+        exact shown_eq_of_map_untimed (by simp only [List.map_append, hm.symm]) rfl outside dur
+      rw [hseen]
+      exact h2 k e₁ e₂ hx1 hx2
+  · intro x hx hstart
+    obtain ⟨y, hy, hystart, h1, h2⟩ :=
+      hcont2 x hx (startsWithUntimed_of_map_eq hstart hm)
+    refine ⟨y, hy, startsWithUntimed_of_map_eq hystart (by simp only [List.map_append, hm.symm]), ?_, ?_⟩
+    · intro k
+      rw [hlen]
+      exact h1 k
+    · intro k e₁ e₂ hx1 hx2
+      have hseen : e₁.shown outside dur (b' ++ (List.range k).filterMap
+          (fun j => x.event (b'.length + j))) =
+          e₁.shown outside dur (b ++ (List.range k).filterMap (fun j => x.event (b.length + j))) := by
+        rw [← hlen]
+        exact shown_eq_of_map_untimed (by simp only [List.map_append, hm.symm]) rfl outside dur
+      rw [hseen]
+      exact h2 k e₁ e₂ hx1 hx2
 def SegResultB (h : Hw) (s0 s : List Ev) (acc : List (Option (MB0 h).Label)) (e : Ev)
     (ls : List (Option (MB0 h).Label)) (t : List Ev) : Prop :=
   ∃ t' obs, IRun (MB0 h) (fun c => ¬ Done (MB0 h) c t') [] s0 obs t' ∧
@@ -461,36 +556,68 @@ theorem refinesB_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
                 rw [← ctx_untimed, hsend]
                 rfl
               exact hh
-            have hstepS : (MB0 h).step s
-                (some (Ev.send 0 ⟨0, 0, 0⟩ 0 false none, true)) (s ++ [e]) := by
-              rw [hsend, hv] at hstep
-              exact hstep
             have hactorS' : (MB0 h).actor s
                 (some (Ev.send 0 ⟨0, 0, 0⟩ 0 false none, true)) = some 0 := by
               rw [hsend, hv] at hactorS
               exact hactorS
+            obtain ⟨evx, hevx, heu⟩ : ∃ evx, x.event s.length = some evx ∧
+                e.untimed = evx.untimed := by
+              have hlen_e : (s ++ [e])[s.length]?.map Ev.untimed = some e.untimed := by
+                rw [List.getElem?_append_right (Nat.le_refl _), Nat.sub_self, List.getElem?_cons_zero]
+                rfl
+              have hh2 := hstart s.length (by
+                simp only [List.length_append, List.length_singleton]; omega)
+              rw [hlen_e] at hh2
+              cases hevx : x.event s.length with
+              | none =>
+                rw [hevx] at hh2
+                cases hh2
+              | some evx =>
+                refine ⟨evx, rfl, ?_⟩
+                rw [hevx] at hh2
+                exact (Option.some.inj hh2).symm
+            have hevxsend : evx = Ev.send 0 ⟨0, 0, 0⟩ 0 false none := by
+              have hform_evx : BEventForm evx :=
+                b_class0 (hw := {h with isolated := fun _ => false, wall := w}) hf hc hx _ _ hevx
+              rcases hform_evx with rfl | ⟨d, rd, rfl⟩ | ⟨cell, wv, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl |
+                ⟨pc, nw, cell, wv, sc, ds, rfl, -⟩ | ⟨cell, wv, rfl⟩ | ⟨lv, rfl⟩
+              · rfl
+              all_goals
+                rw [heu] at hsend
+                simp only [Ev.untimed, reduceCtorEq] at hsend
+            subst hevxsend
+            have hmap : (s ++ [e]).map Ev.untimed =
+                (s ++ [Ev.send 0 ⟨0, 0, 0⟩ 0 false none]).map Ev.untimed := by
+              simp only [List.map_append, List.map_cons, List.map_nil, heu]
+            obtain ⟨t'', ht'', hpathrest'⟩ := path_of_map_untimed hmap hpathrest
+            have hstepS : (MB0 h).step s
+                (some (Ev.send 0 ⟨0, 0, 0⟩ 0 false none, true))
+                (s ++ [Ev.send 0 ⟨0, 0, 0⟩ 0 false none]) :=
+              ⟨Ev.send 0 ⟨0, 0, 0⟩ 0 false none, x, hx,
+                startsWithUntimed_of_map_eq hstart hmap, rfl, by rw [shown_send]⟩
             have hup0 : UnitPath (MB0 h) 0 (unitPredB (MB0 h) 0) s
-                [some (Ev.send 0 ⟨0, 0, 0⟩ 0 false none, true)] (s ++ [e]) 1 :=
+                [some (Ev.send 0 ⟨0, 0, 0⟩ 0 false none, true)]
+                (s ++ [Ev.send 0 ⟨0, 0, 0⟩ 0 false none]) 1 :=
               UnitPath.cons hstepS (Or.inl ⟨hactorS', error_label_send true⟩) (.nil _)
-            have hφu : phaseOf (s ++ [e]) = .ps1 := by
-              rw [phaseOf_append_one, hphase, ← phaseStep_untimed, hsend]
+            have hφu : phaseOf (s ++ [Ev.send 0 ⟨0, 0, 0⟩ 0 false none]) = .ps1 := by
+              rw [phaseOf_append_one, hphase, ← phaseStep_untimed]
               exact phaseStep_send_p0
-            have hopen_u : openInstr (fun _ => false) (s ++ [e]) 0 = true := by
-              cases e with
-              | send c m ch r a =>
-                have hcc : c = 0 := congrArg Ev.ctx hsend
-                subst hcc
-                exact openInstr_snoc_send
-              | _ => simp only [Ev.untimed, reduceCtorEq] at hsend
-            rw [hsend, hv]
-            refine seg_auxB hf hc ihmain ls' hup0 hphase hφu
-              (by intro hcontra; cases hcontra) hopen_u (hnoans_snoc (by cases e <;> simp only [Ev.untimed, Ev.readsAnswer, reduceCtorEq, Bool.and_false] at hsend ⊢)) ?_ hpathrest
-            have e2 : (((some (e.untimed, e.shown (fun _ => false) none s) : Option (MB0 h).Label) :
-                Option (MB0 h).Label) :: ls').length =
-                ls'.length + 1 :=
-              List.length_cons
-            simp only [List.length_nil]
-            omega
+            have hopen_u : openInstr (fun _ => false)
+                (s ++ [Ev.send 0 ⟨0, 0, 0⟩ 0 false none]) 0 = true :=
+              openInstr_snoc_send
+            have hnoans' : ((s ++ [Ev.send 0 ⟨0, 0, 0⟩ 0 false none]).any
+                fun x => x.ctx == 0 && x.readsAnswer) = false := by
+              rw [List.any_append, hnoans]
+              rfl
+            obtain ⟨t', obs, hrun, hequiv, hhoist⟩ :=
+              seg_auxB hf hc ihmain ls' hup0 hphase hφu
+                (by intro hcontra; cases hcontra) hopen_u hnoans' (by
+                  have e2 : (((some (e.untimed, e.shown (fun _ => false) none s) :
+                      Option (MB0 h).Label) :: ls').length = ls'.length + 1 :=
+                    List.length_cons
+                  simp only [List.length_nil]
+                  omega) hpathrest'
+            exact ⟨t', obs, hrun, equiv_of_map_untimed hequiv ht'', hhoist⟩
           · exact env_case hrecv rfl
               (by rw [phaseOf_append_one, hphase, ← phaseStep_untimed, hrecv]; rfl)
               (hnoans_snoc (by cases e <;> simp only [Ev.untimed, Ev.readsAnswer, reduceCtorEq, Bool.and_false] at hrecv ⊢))
