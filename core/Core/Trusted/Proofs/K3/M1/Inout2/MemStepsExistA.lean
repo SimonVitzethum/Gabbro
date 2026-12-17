@@ -96,7 +96,7 @@ theorem alloc_step_mem {M : CodeModel} {txt : String} {base : Nat}
         (visibleTo u.ref (some (.alloc 0 0 512 0 .data 0 d (fun _ => some (0, 1)) false
           (joinLabel (((u.ctl 0).atJoin (M.code txt)).lab 0)
             (((u.ctl 0).atJoin (M.code txt)).ctlLab))))
-        d cell w false)) v ∧
+        d cell w false))) v ∧
       MemInv base v ∧ (v.ctl 0).pc = base + 2 := by
   have hinstr : (M.code txt).instr (u.ctl 0).pc =
       some (.allocS 1 8 0 0 0 0 (fun _ => some (0, 1)) false) := by
