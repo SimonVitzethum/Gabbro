@@ -52,7 +52,7 @@ theorem act_crypto11 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
       · intro _
         exact hu.capLive1.2.1 (Or.inl ⟨by omega, by omega⟩)
       · intro _
-        exact hu.capLive1.2.2.2.1 ⟨by omega, by omega⟩
+        exact hu.capLive1.2.2.2.1 (Or.inl ⟨by omega, by omega⟩)
       · intro _
         exact hu.capLive1.2.2.2.2 ⟨by omega, by omega⟩
     · exact ⟨fun _ => hu.capDistinct.1 (by omega), fun _ => hu.capDistinct.2.1 (by omega),
@@ -136,7 +136,7 @@ theorem act_crypto12 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
       · intro _
         exact hu.capLive1.2.1 (Or.inl ⟨by omega, by omega⟩)
       · intro _
-        exact hu.capLive1.2.2.2.1 ⟨by omega, by omega⟩
+        exact hu.capLive1.2.2.2.1 (Or.inl ⟨by omega, by omega⟩)
       · intro _
         exact hu.capLive1.2.2.2.2 ⟨by omega, by omega⟩
     · exact ⟨fun _ => hu.capDistinct.1 (by omega), fun _ => hu.capDistinct.2.1 (by omega),
