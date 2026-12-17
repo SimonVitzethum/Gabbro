@@ -35,23 +35,23 @@ def PMRefInv (s : State) : Prop :=
 /-- The invariant of control states reachable at `p_preempt`. -/
 def PmInv (u : CSys) : Prop :=
   PMRefInv u.ref ∧
-  ((u.ctl 0).pc = 7 ∨ (u.ctl 0).pc = 8 ∨ (u.ctl 0).pc = 9 ∨ (u.ctl 0).pc = 10 ∨
-    (u.ctl 0).pc = 11 ∨ (u.ctl 0).pc = 12 ∨ (u.ctl 0).pc = 10) ∧
-  ((u.ctl 0).pc = 7 ∨ (u.ctl 0).pc = 8 ∨ (u.ctl 0).pc = 6 → u.ref.started 2 = false) ∧
-  ((u.ctl 0).pc = 11 ∨ (u.ctl 0).pc = 12 ∨ (u.ctl 0).pc = 10 → u.ref.ended 2 = true) ∧
-  ((u.ctl 0).pc = 7 ∨ (u.ctl 0).pc = 8 ∨ (u.ctl 0).pc = 9 ∨ (u.ctl 0).pc = 7 →
+  ((u.ctl 0).pc = 4 ∨ (u.ctl 0).pc = 5 ∨ (u.ctl 0).pc = 6 ∨ (u.ctl 0).pc = 7 ∨
+    (u.ctl 0).pc = 8 ∨ (u.ctl 0).pc = 9 ∨ (u.ctl 0).pc = 10) ∧
+  ((u.ctl 0).pc = 4 ∨ (u.ctl 0).pc = 5 ∨ (u.ctl 0).pc = 6 → u.ref.started 2 = false) ∧
+  ((u.ctl 0).pc = 8 ∨ (u.ctl 0).pc = 9 ∨ (u.ctl 0).pc = 10 → u.ref.ended 2 = true) ∧
+  ((u.ctl 0).pc = 4 ∨ (u.ctl 0).pc = 5 ∨ (u.ctl 0).pc = 6 ∨ (u.ctl 0).pc = 7 →
     u.ref.ended 2 = false) ∧
-  ((u.ctl 0).pc = 10 ∨ (u.ctl 0).pc = 11 ∨ (u.ctl 0).pc = 12 ∨ (u.ctl 0).pc = 10 →
+  ((u.ctl 0).pc = 7 ∨ (u.ctl 0).pc = 8 ∨ (u.ctl 0).pc = 9 ∨ (u.ctl 0).pc = 10 →
     u.ref.started 2 = true) ∧
   (u.ref.ended 0 = false ∨ (u.ctl 0).pc = 10) ∧
-  ((u.ctl 2).pc = 14 ∨ (u.ctl 2).pc = 12) ∧ (∀ c, c ≠ 0 ∧ c ≠ 2 → (u.ctl c).pc = 4) ∧
+  ((u.ctl 2).pc = 11 ∨ (u.ctl 2).pc = 12) ∧ (∀ c, c ≠ 0 ∧ c ≠ 2 → (u.ctl c).pc = 4) ∧
   (∀ c r, (u.ctl c).reg r =
-      (if c = 0 ∧ r = 0 ∧ ((u.ctl 0).pc = 8 ∨ (u.ctl 0).pc = 9 ∨ (u.ctl 0).pc = 7) then 2 else 0) ∧
+      (if c = 0 ∧ r = 0 ∧ ((u.ctl 0).pc = 5 ∨ (u.ctl 0).pc = 6 ∨ (u.ctl 0).pc = 7) then 2 else 0) ∧
     (u.ctl c).lab r = (if c = 0 ∧ r = 0 ∧ (u.ctl 0).pc = 8 then 1 <<< 64 else 0) ∧
     (u.ctl c).rel r = false ∧ (u.ctl c).cap r = noCap ∧
     (u.ctl c).msg r = none ∧ (u.ctl c).capLab r = 0 ∧ (u.ctl c).msgLab r = 0 ∧
     (u.ctl c).taken r = 0 ∧ (u.ctl c).ctl = []) ∧
-  ((u.ctl 0).pc = 10 ∨ (u.ctl 0).pc = 11 ∨ (u.ctl 0).pc = 12 ∨ (u.ctl 0).pc = 10 →
+  ((u.ctl 0).pc = 7 ∨ (u.ctl 0).pc = 8 ∨ (u.ctl 0).pc = 9 ∨ (u.ctl 0).pc = 10 →
     u.ref.spawner 2 = some 0)
 
 /-- A reference step of a run at `p_preempt`. -/
