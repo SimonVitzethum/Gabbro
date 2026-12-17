@@ -248,7 +248,8 @@ def allocWords (pw : Nat) (ins : Instr) (v : View) : Nat := match ins with
     TSA-L1), register-file leaks (RFDS, Zenbleed), load value injection (LVI), load-address and load-value
     prediction (SLAP, FLOP) and forwarding stale data of another context; kind 16 bounds the page size of the
     hardware by `2 ^ arg` words, which a program that allocates whole pages for an outside party selects so
-    that a page allocation of it has room in the address word. Kinds 17 to 31 are no rows yet. -/
+    that a page allocation of it has room in the address word. Kinds 17 to 31 are no rows yet: `DeclsWellFormed`
+    refuses a text that selects one. -/
 def catalogue (i : Nat) : Row :=
   match i % 32 with
   | 0 => ⟨"confined", fun h => h.confined (i / 32) = true ∧ h.pageWords ≠ 0 ∧ h.iommuFlushOnRevoke = true⟩
