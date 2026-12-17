@@ -146,7 +146,7 @@ theorem obl_b0 {M : CodeModel} (hM : M.elaborate = elaborateText)
         omega
       · intro k
         exact hcapallA k
-  · intro e t' hem
+  · intro e t' v tc cell w hem hv
     cases hem
 
 /-- Obligation at `pBigBase + 1`: `branch 5 (pBigBase + 3)`. -/
@@ -199,7 +199,7 @@ theorem obl_b1 {M : CodeModel} (hM : M.elaborate = elaborateText)
     | @branchNext r0 k0 hr =>
       rw [hreg5A] at hr
       cases hr
-  · intro e t' hem
+  · intro e t' v tc cell w hem hv
     cases hem
 
 /-- Obligation at `pBigBase + 2`: `arith div 6 5 5`. -/
@@ -259,7 +259,7 @@ theorem obl_b2 {M : CodeModel} (hM : M.elaborate = elaborateText)
         exact absurd h (by omega)
       · intro h
         exact absurd h (by omega)
-  · intro e t' hem
+  · intro e t' v tc cell w hem hv
     cases hem
 
 /-- Obligation at `pBigBase + 3`: `arith add 6 5 5`. -/
@@ -319,7 +319,7 @@ theorem obl_b3 {M : CodeModel} (hM : M.elaborate = elaborateText)
         exact absurd h (by omega)
       · intro h
         exact absurd h (by omega)
-  · intro e t' hem
+  · intro e t' v tc cell w hem hv
     cases hem
 
 end Gabbro.Core.Goal.M1.BigB
