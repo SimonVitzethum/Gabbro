@@ -199,6 +199,13 @@ def allocBaseB : Ev → Option Nat
   | .alloc _ base .. => some base
   | _ => none
 
+/-- Whether an allocation event succeeds (`true`) or is refused (`false`), if it is one: the provider decides it,
+    so it is the adversary's choice. -/
+def allocOutcomeB : Ev → Option Bool
+  | .alloc .. => some true
+  | .allocFail .. => some false
+  | _ => none
+
 /-- The generation of the allocation an event makes. -/
 def allocGenB : Ev → Option Nat
   | .alloc _ _ _ gen .. => some gen
@@ -213,7 +220,8 @@ def glitchOfB : Ev → Option (Ctx × Nat × Nat × Handle)
   | _ => none
 
 /-- Two events an adversary adds are the same at level `ℓ`, as A's `PickMatch`: an event of the program is the
-    choice of its context (of the base and generation when both allocate: in B the generation is the
+    choice of its context (of the outcome when both try to allocate: the provider grants or refuses; of the
+    base and generation when both allocate: in B the generation is the
     adversary's to choose and a key's identity rests on it), never of what the program does there or of a
     value it reads, compares or takes as a nonce there (a blind adversary cannot choose those, so asking them
     equal would leave no blind adversary for a program that reads a secret), and never of an event index;
@@ -225,7 +233,8 @@ def PickMatchB (decl : Decl) (ℓ : Nat) (x x' : Execution) (a b : Option Ev) : 
     (∀ p q, a.bind allocBaseB = some p → b.bind allocBaseB = some q → p = q) ∧
     (∀ p q, a.bind allocGenB = some p → b.bind allocGenB = some q → p = q) ∧
     a.bind glitchOfB = b.bind glitchOfB ∧
-    (a.bind (progCtx decl) = none → a.bind glitchOfB = none → a.map (pickB decl ℓ x) = b.map (pickB decl ℓ x'))
+    (a.bind (progCtx decl) = none → a.bind glitchOfB = none → a.map (pickB decl ℓ x) = b.map (pickB decl ℓ x')) ∧
+    (∀ p q, a.bind allocOutcomeB = some p → b.bind allocOutcomeB = some q → p = q)
 
 /-- The adversary decides at level `ℓ` from what the observer sees (`obs`): on chains it reaches with the
     same observation, the events it adds look the same at `ℓ`. -/
