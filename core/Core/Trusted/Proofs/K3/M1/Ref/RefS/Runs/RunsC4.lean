@@ -48,7 +48,7 @@ theorem ref232_22 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   set t0 : S.Thread := S.Thread.start S.genericOs.startRegs S.genericOs.startFlags with ht0def
   have ht0 : (S.SState.start S.genericOs).threads 0 = some t0 := rfl
   have hstep0 := step_movRI (os := S.genericOs) (hw := hw) ht0 thread_start_facts.2.1
-    thread_start_facts.2.2.1 hcode0 (by omega)
+    thread_start_facts.2.2.1 hcode0 (by omega) (by decide)
     (fun n hn => by
       have hb : ((t0.set .rdi 0).next).buf = [] := rfl
       rw [hb]
@@ -64,7 +64,7 @@ theorem ref232_22 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     ⟨rfl, thread_start_facts.2.1, thread_start_facts.2.2.1, rfl, thread_start_facts.2.2.2.2⟩
   have hstep1 := step_movRI (os := S.genericOs) (hw := hw) ht1 ht1facts.2.1 ht1facts.2.2.1 (by
     rw [ht1facts.1]
-    exact hcode1) (by omega)
+    exact hcode1) (by omega) (by decide)
     (fun n hn => by
       have hb : ((t1.set .rsi 0).next).buf = [] := rfl
       rw [hb]
@@ -79,7 +79,7 @@ theorem ref232_22 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     ⟨rfl, ht1facts.2.1, ht1facts.2.2.1, rfl, ht1facts.2.2.2.2⟩
   have hstep2 := step_movRI (os := S.genericOs) (hw := hw) ht2 ht2facts.2.1 ht2facts.2.2.1 (by
     rw [ht2facts.1]
-    exact hcode2) (by omega)
+    exact hcode2) (by omega) (by decide)
     (fun n hn => by
       have hb : ((t2.set .rax 3).next).buf = [] := rfl
       rw [hb]
@@ -111,7 +111,7 @@ theorem ref232_22 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     simp only [ht3, Option.isSome_some]
   have hstep3 := step_call (os := S.genericOs) (hw := hw) ht3 ht3facts.2.1 (by
     rw [ht3facts.1]
-    exact hcode3)
+    exact hcode3) (by decide)
     (by
       intro h
       rw [hrax3] at h
@@ -240,7 +240,7 @@ theorem ref232_23 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   set t0 : S.Thread := S.Thread.start S.genericOs.startRegs S.genericOs.startFlags with ht0def
   have ht0 : (S.SState.start S.genericOs).threads 0 = some t0 := rfl
   have hstep0 := step_movRI (os := S.genericOs) (hw := hw) ht0 thread_start_facts.2.1
-    thread_start_facts.2.2.1 hcode0 (by omega)
+    thread_start_facts.2.2.1 hcode0 (by omega) (by decide)
     (fun n hn => by
       have hb : ((t0.set .rdi 999).next).buf = [] := rfl
       rw [hb]
@@ -256,7 +256,7 @@ theorem ref232_23 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     ⟨rfl, thread_start_facts.2.1, thread_start_facts.2.2.1, rfl, thread_start_facts.2.2.2.2⟩
   have hstep1 := step_movRI (os := S.genericOs) (hw := hw) ht1 ht1facts.2.1 ht1facts.2.2.1 (by
     rw [ht1facts.1]
-    exact hcode1) (by omega)
+    exact hcode1) (by omega) (by decide)
     (fun n hn => by
       have hb : ((t1.set .rsi 0).next).buf = [] := rfl
       rw [hb]
@@ -271,7 +271,7 @@ theorem ref232_23 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     ⟨rfl, ht1facts.2.1, ht1facts.2.2.1, rfl, ht1facts.2.2.2.2⟩
   have hstep2 := step_movRI (os := S.genericOs) (hw := hw) ht2 ht2facts.2.1 ht2facts.2.2.1 (by
     rw [ht2facts.1]
-    exact hcode2) (by omega)
+    exact hcode2) (by omega) (by decide)
     (fun n hn => by
       have hb : ((t2.set .rax 3).next).buf = [] := rfl
       rw [hb]
@@ -303,7 +303,7 @@ theorem ref232_23 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     simp only [ht3, Option.isSome_some]
   have hstep3 := step_call (os := S.genericOs) (hw := hw) ht3 ht3facts.2.1 (by
     rw [ht3facts.1]
-    exact hcode3)
+    exact hcode3) (by decide)
     (by
       intro h
       rw [hrax3] at h

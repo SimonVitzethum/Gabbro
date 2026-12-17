@@ -44,7 +44,7 @@ theorem ref232_0 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   have haddr : t0.addr ⟨.rbx, 0⟩ = 0 := by
     simp only [S.Thread.addr, hreg0, Nat.add_zero, word_zero]
   have hstep := step_load (os := S.genericOs) (hw := hw) ht0 thread_start_facts.2.1 thread_start_facts.2.2.1 hcode0
-    (by simp only [S.Mem.encodable, decide_eq_true_eq]; exact Or.inl (by omega))
+    (by simp only [S.Mem.encodable, decide_eq_true_eq]; exact Or.inl (by omega)) (by decide)
     (fun n hn => by
       have hb : ((t0.set .rax (S.read64 (t0.view (S.SState.start S.genericOs).mem)
           (t0.addr ⟨.rbx, 0⟩))).next).buf = [] := rfl
@@ -120,7 +120,7 @@ theorem ref232_1 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   have ht0 : (S.SState.start S.genericOs).threads 0 = some t0 := rfl
   have hreg0 : ∀ q, t0.reg q = 0 := fun q => start_reg q
   have hstep := step_movRI (os := S.genericOs) (hw := hw) ht0 thread_start_facts.2.1 thread_start_facts.2.2.1 hcode0
-    (by omega)
+    (by omega) (by decide)
     (fun n hn => by
       have hb : ((t0.set .rax 0).next).buf = [] := rfl
       rw [hb]
@@ -183,7 +183,7 @@ theorem ref232_3 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   set t0 : S.Thread := S.Thread.start S.genericOs.startRegs S.genericOs.startFlags with ht0def
   have ht0 : (S.SState.start S.genericOs).threads 0 = some t0 := rfl
   have hstep0 := step_movRI (os := S.genericOs) (hw := hw) ht0 thread_start_facts.2.1 thread_start_facts.2.2.1 hcode0
-    (by omega)
+    (by omega) (by decide)
     (fun n hn => by
       have hb : ((t0.set .rax 0).next).buf = [] := rfl
       rw [hb]
@@ -199,7 +199,7 @@ theorem ref232_3 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     ⟨rfl, thread_start_facts.2.1, thread_start_facts.2.2.1, rfl⟩
   have hstep1 := step_movRI (os := S.genericOs) (hw := hw) ht1 ht1facts.2.1 ht1facts.2.2.1 (by
     rw [ht1facts.1]
-    exact hcode1) (by omega)
+    exact hcode1) (by omega) (by decide)
     (fun n hn => by
       have hb : ((t1.set .rax 0).next).buf = [] := rfl
       rw [hb]
@@ -267,7 +267,7 @@ theorem ref232_4 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   set t0 : S.Thread := S.Thread.start S.genericOs.startRegs S.genericOs.startFlags with ht0def
   have ht0 : (S.SState.start S.genericOs).threads 0 = some t0 := rfl
   have hstep0 := step_movRI (os := S.genericOs) (hw := hw) ht0 thread_start_facts.2.1 thread_start_facts.2.2.1 hcode0
-    (by omega)
+    (by omega) (by decide)
     (fun n hn => by
       have hb : ((t0.set .rax 0).next).buf = [] := rfl
       rw [hb]
@@ -283,7 +283,7 @@ theorem ref232_4 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     ⟨rfl, thread_start_facts.2.1, thread_start_facts.2.2.1, rfl⟩
   have hstep1 := step_movRI (os := S.genericOs) (hw := hw) ht1 ht1facts.2.1 ht1facts.2.2.1 (by
     rw [ht1facts.1]
-    exact hcode1) (by omega)
+    exact hcode1) (by omega) (by decide)
     (fun n hn => by
       have hb : ((t1.set .rax 0).next).buf = [] := rfl
       rw [hb]

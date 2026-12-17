@@ -119,7 +119,7 @@ theorem ref232_7 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
         Nat.mod_eq_of_lt (show (1 : Nat) < 256 by omega),
       Nat.zero_mod, zero_mul, pow_zero, mul_one, Nat.add_zero]
   have hstep1 := step_load (os := S.genericOs) (hw := hw) ht1 ht1facts.2.1 ht1facts.2.2.1 hcode0
-    (by simp only [S.Mem.encodable, decide_eq_true_eq]; exact Or.inl (by omega))
+    (by simp only [S.Mem.encodable, decide_eq_true_eq]; exact Or.inl (by omega)) (by decide)
     (fun n hn => by
       have hb : ((t0.set .rax (S.read64 (t0.view s1.mem) (t0.addr ⟨.rbx, 0⟩))).next).buf = [] :=
         rfl
@@ -136,7 +136,7 @@ theorem ref232_7 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     ⟨rfl, ht1facts.2.1, ht1facts.2.2.1, rfl, ht1facts.2.2.2.2⟩
   have hstep2 := step_movRI (os := S.genericOs) (hw := hw) ht2 ht2facts.2.1 ht2facts.2.2.1 (by
     rw [ht2facts.1]
-    exact hcode1) (by omega)
+    exact hcode1) (by omega) (by decide)
     (fun n hn => by
       have hb : ((t2.set .rbx 0).next).buf = [] := rfl
       rw [hb]

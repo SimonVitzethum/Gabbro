@@ -129,7 +129,7 @@ theorem ref232_25 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   have ht1facts : t0.rip = 0 ∧ t0.done = false ∧ t0.blocked = false ∧ t0.buf = [] ∧ t0.entry = 0 :=
     ⟨rfl, thread_start_facts.2.1, thread_start_facts.2.2.1, rfl, thread_start_facts.2.2.2.2⟩
   have hstep1 := step_load (os := S.genericOs) (hw := hw) ht1 ht1facts.2.1 ht1facts.2.2.1 hcode0
-    (by simp only [S.Mem.encodable, decide_eq_true_eq]; exact Or.inl (by omega))
+    (by simp only [S.Mem.encodable, decide_eq_true_eq]; exact Or.inl (by omega)) (by decide)
     (fun n hn => by
       have hb : ((t0.set .rsi (S.read64 (t0.view s1.mem) (t0.addr ⟨.rbx, 0⟩))).next).buf = [] :=
         rfl
@@ -146,7 +146,7 @@ theorem ref232_25 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     ⟨rfl, ht1facts.2.1, ht1facts.2.2.1, rfl, ht1facts.2.2.2.2⟩
   have hstep2 := step_movRI (os := S.genericOs) (hw := hw) ht2 ht2facts.2.1 ht2facts.2.2.1 (by
     rw [ht2facts.1]
-    exact hcode1) (by omega)
+    exact hcode1) (by omega) (by decide)
     (fun n hn => by
       have hb : ((t2.set .rbx 4096).next).buf = [] := rfl
       rw [hb]
@@ -161,7 +161,7 @@ theorem ref232_25 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     ⟨rfl, ht2facts.2.1, ht2facts.2.2.1, rfl, ht2facts.2.2.2.2⟩
   have hstep3 := step_movRI (os := S.genericOs) (hw := hw) ht3 ht3facts.2.1 ht3facts.2.2.1 (by
     rw [ht3facts.1]
-    exact hcode2) (by omega)
+    exact hcode2) (by omega) (by decide)
     (fun n hn => by
       have hb : ((t3.set .rcx 8).next).buf = [] := rfl
       rw [hb]
@@ -176,7 +176,7 @@ theorem ref232_25 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     ⟨rfl, ht3facts.2.1, ht3facts.2.2.1, rfl, ht3facts.2.2.2.2⟩
   have hstep4 := step_movRI (os := S.genericOs) (hw := hw) ht4 ht4facts.2.1 ht4facts.2.2.1 (by
     rw [ht4facts.1]
-    exact hcode3) (by omega)
+    exact hcode3) (by omega) (by decide)
     (fun n hn => by
       have hb : ((t4.set .rax 0).next).buf = [] := rfl
       rw [hb]
@@ -191,7 +191,7 @@ theorem ref232_25 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     ⟨rfl, ht4facts.2.1, ht4facts.2.2.1, rfl, ht4facts.2.2.2.2⟩
   have hstep5 := step_store (os := S.genericOs) (hw := hw) ht5 ht5facts.2.1 ht5facts.2.2.1 (by
     rw [ht5facts.1]
-    exact hcode4)
+    exact hcode4) (by decide)
     (by simp only [S.Mem.encodable, decide_eq_true_eq]; exact Or.inl (by omega))
     (fun n hn => by
       have hb : t5.buf = [] := ht5facts.2.2.2.1

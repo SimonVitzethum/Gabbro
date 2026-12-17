@@ -381,24 +381,24 @@ theorem cStepAt_spec {M : CodeModel} {hw : S.SHw} (hbuf : hw.bufLimit = some 0)
   · interval_cases i
     · show S.SStep (M.simage p_sessC).code S.genericOs hw cS0 (.exec 0 0) cS1
       exact step_exec_movRI hbuf (by omega) rfl cT0_facts.2.1 cT0_facts.2.2.1
-        cT0_facts.2.2.2.1 (by rw [cT0_facts.1]; exact hc0) (by simp only [cS5, cS4, cS3, cS2, cS1, cS0, stepState, S.callState, S.SState.stopped, S.genericOs, ↓reduceIte, List.not_mem_nil, not_false_eq_true])
+        cT0_facts.2.2.2.1 (by rw [cT0_facts.1]; exact hc0) (by simp only [cS5, cS4, cS3, cS2, cS1, cS0, stepState, S.callState, S.SState.stopped, S.genericOs, S.Thread.next, S.Thread.set, S.word, ↓reduceIte, List.not_mem_nil, not_false_eq_true, show (1 : Nat) % S.wordMod = 1 from Nat.mod_eq_of_lt (by rw [S.wordMod]; omega), show ¬ ((1 : Nat) % S.wordMod = 8) from by rw [Nat.mod_eq_of_lt (show (1 : Nat) < S.wordMod by rw [S.wordMod]; omega)]; omega])
     · show S.SStep (M.simage p_sessC).code S.genericOs hw cS1 (.exec 0 1) cS2
       exact step_exec_movRI hbuf (by omega) (cS_threads0 hw).1 cT1_facts.2.1
-        cT1_facts.2.2.1 cT1_facts.2.2.2 (by rw [cT1_facts.1]; exact hc1) (by simp only [cS5, cS4, cS3, cS2, cS1, cS0, stepState, S.callState, S.SState.stopped, S.genericOs, ↓reduceIte, List.not_mem_nil, not_false_eq_true])
+        cT1_facts.2.2.1 cT1_facts.2.2.2 (by rw [cT1_facts.1]; exact hc1) (by simp only [cS5, cS4, cS3, cS2, cS1, cS0, stepState, S.callState, S.SState.stopped, S.genericOs, S.Thread.next, S.Thread.set, S.word, ↓reduceIte, List.not_mem_nil, not_false_eq_true, show (1 : Nat) % S.wordMod = 1 from Nat.mod_eq_of_lt (by rw [S.wordMod]; omega), show ¬ ((1 : Nat) % S.wordMod = 8) from by rw [Nat.mod_eq_of_lt (show (1 : Nat) < S.wordMod by rw [S.wordMod]; omega)]; omega])
     · show S.SStep (M.simage p_sessC).code S.genericOs hw cS2 (.exec 0 2) cS3
       exact step_exec_movRI hbuf (by omega) (cS_threads0 hw).2.1 cT2_facts.2.1
-        cT2_facts.2.2.1 cT2_facts.2.2.2 (by rw [cT2_facts.1]; exact hc2) (by simp only [cS5, cS4, cS3, cS2, cS1, cS0, stepState, S.callState, S.SState.stopped, S.genericOs, ↓reduceIte, List.not_mem_nil, not_false_eq_true])
+        cT2_facts.2.2.1 cT2_facts.2.2.2 (by rw [cT2_facts.1]; exact hc2) (by simp only [cS5, cS4, cS3, cS2, cS1, cS0, stepState, S.callState, S.SState.stopped, S.genericOs, S.Thread.next, S.Thread.set, S.word, ↓reduceIte, List.not_mem_nil, not_false_eq_true, show (1 : Nat) % S.wordMod = 1 from Nat.mod_eq_of_lt (by rw [S.wordMod]; omega), show ¬ ((1 : Nat) % S.wordMod = 8) from by rw [Nat.mod_eq_of_lt (show (1 : Nat) < S.wordMod by rw [S.wordMod]; omega)]; omega])
     · show S.SStep (M.simage p_sessC).code S.genericOs hw cS3 (.exec 0 3) cS4
       exact step_exec_movRI hbuf (by omega) (cS_threads0 hw).2.2.1 cT3_facts.2.1
-        cT3_facts.2.2.1 cT3_facts.2.2.2 (by rw [cT3_facts.1]; exact hc3) (by simp only [cS5, cS4, cS3, cS2, cS1, cS0, stepState, S.callState, S.SState.stopped, S.genericOs, ↓reduceIte, List.not_mem_nil, not_false_eq_true])
+        cT3_facts.2.2.1 cT3_facts.2.2.2 (by rw [cT3_facts.1]; exact hc3) (by simp only [cS5, cS4, cS3, cS2, cS1, cS0, stepState, S.callState, S.SState.stopped, S.genericOs, S.Thread.next, S.Thread.set, S.word, ↓reduceIte, List.not_mem_nil, not_false_eq_true, show (1 : Nat) % S.wordMod = 1 from Nat.mod_eq_of_lt (by rw [S.wordMod]; omega), show ¬ ((1 : Nat) % S.wordMod = 8) from by rw [Nat.mod_eq_of_lt (show (1 : Nat) < S.wordMod by rw [S.wordMod]; omega)]; omega])
     · show S.SStep (M.simage p_sessC).code S.genericOs hw cS4 (.exec 0 4) cS5
       exact step_exec_movRI hbuf (by omega) (cS_threads0 hw).2.2.2.1 cT4_facts.2.1
-        cT4_facts.2.2.1 cT4_facts.2.2.2 (by rw [cT4_facts.1]; exact hc4) (by simp only [cS5, cS4, cS3, cS2, cS1, cS0, stepState, S.callState, S.SState.stopped, S.genericOs, ↓reduceIte, List.not_mem_nil, not_false_eq_true])
+        cT4_facts.2.2.1 cT4_facts.2.2.2 (by rw [cT4_facts.1]; exact hc4) (by simp only [cS5, cS4, cS3, cS2, cS1, cS0, stepState, S.callState, S.SState.stopped, S.genericOs, S.Thread.next, S.Thread.set, S.word, ↓reduceIte, List.not_mem_nil, not_false_eq_true, show (1 : Nat) % S.wordMod = 1 from Nat.mod_eq_of_lt (by rw [S.wordMod]; omega), show ¬ ((1 : Nat) % S.wordMod = 8) from by rw [Nat.mod_eq_of_lt (show (1 : Nat) < S.wordMod by rw [S.wordMod]; omega)]; omega])
     · show S.SStep (M.simage p_sessC).code S.genericOs hw cS5
         (.call 0 (cT5.reg .rax) cT5.args 0 []) (cS6 hw)
       exact step_call_out hbuf (cS_threads0 hw).2.2.2.2.1 cT5_facts.2.1
         (by rw [cT5_facts.1]; exact hc5) cT5_facts.2.2.2.2.1 cT5_facts.2.2.2.2.2.1
-        cT5_facts.2.2.2.2.2.2.1 cT5_facts.2.2.2.2.2.2.2.1 cT5_facts.2.2.2.1 (by simp only [cS5, cS4, cS3, cS2, cS1, cS0, stepState, S.callState, S.SState.stopped, S.genericOs, ↓reduceIte, List.not_mem_nil, not_false_eq_true])
+        cT5_facts.2.2.2.2.2.2.1 cT5_facts.2.2.2.2.2.2.2.1 cT5_facts.2.2.2.1 (by simp only [cS5, cS4, cS3, cS2, cS1, cS0, stepState, S.callState, S.SState.stopped, S.genericOs, S.Thread.next, S.Thread.set, S.word, ↓reduceIte, List.not_mem_nil, not_false_eq_true, show (1 : Nat) % S.wordMod = 1 from Nat.mod_eq_of_lt (by rw [S.wordMod]; omega), show ¬ ((1 : Nat) % S.wordMod = 8) from by rw [Nat.mod_eq_of_lt (show (1 : Nat) < S.wordMod by rw [S.wordMod]; omega)]; omega])
   have hroundstop : ∀ r, (cRoundState hw r).stopping = [] := by
     intro r
     induction r with
