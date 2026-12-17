@@ -1,0 +1,175 @@
+module
+
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread5
+public import Core.Trusted.Axiomatic.Memory
+
+@[expose] public section
+
+namespace Gabbro.Core.Goal.M1.BigB
+
+open Gabbro.Core.Ref
+open Gabbro.Core.Axiomatic
+
+/-!
+  Generation facts across an index interval for `p_big` over machine B: a cell
+  recorded alive at index `i` stays recorded alive at a later index `j` when
+  no event in between frees or quarantines it at its base, crashes, or
+  allocates at its base; a handle used at a success-path address is alive at
+  the current index, by its generation fact at the previous index. The
+  interval between two consecutive thread events has no ending event of the
+  thread's cell: classified events of other contexts are hardware events or
+  crashes, and thread events of this context are exactly the thread's events.
+-/
+
+/-- A cell recorded alive at `i` stays recorded alive at `j` when no event in
+    `[i, j)` frees it at its base, crashes, or allocates at its base. -/
+theorem cellsAt_alive_of_alive {x : Execution} :
+    ∀ (j i base size gen : Nat) (st : CellState), i ≤ j →
+      x.cellsAt i base = some (size, gen, st) → st ≠ CellState.freed →
+      (∀ f e, x.event f = some e → i ≤ f → f < j →
+        (∀ c h d shp, e = .free c h d shp → h.base ≠ base) ∧ e ≠ .crash ∧
+        (∀ c sz gn ow lb kd pu du ly shp, e = .alloc c base sz gn ow lb kd pu du ly shp →
+          False)) →
+      ∃ st', x.cellsAt j base = some (size, gen, st') ∧ st' ≠ CellState.freed := by
+  intro j
+  induction j with
+  | zero =>
+    intro i base size gen st hij hi hst _
+    have hi0 : i = 0 := by omega
+    subst hi0
+    simp only [Execution.cellsAt] at hi
+    cases hi
+  | succ j ih =>
+    intro i base size gen st hij hi hst hends
+    by_cases hij' : i ≤ j
+    · obtain ⟨st', hst', hst'ne⟩ := ih i base size gen st hij' hi hst
+        (fun f e hf hf1 hf2 => hends f e hf hf1 (lt_trans hf2 (Nat.lt_succ_self j)))
+      cases hev : x.event j with
+      | none =>
+        refine ⟨st', ?_, hst'ne⟩
+        simp only [Execution.cellsStep, hev]
+        exact hst'
+      | some e0 =>
+        have hstep0 := hends j e0 hev hij' (Nat.lt_succ_self j)
+        cases e0 with
+        | alloc c b2 sz2 gn2 ow2 lb2 kd2 pu2 du2 ly2 shp2 =>
+          by_cases hb : base = b2
+          · subst hb
+            exact absurd rfl (hstep0.2.2 c sz2 gn2 ow2 lb2 kd2 pu2 du2 ly2 shp2)
+          · refine ⟨st', ?_, hst'ne⟩
+            simp only [Execution.cellsStep, hev, hb, ↓reduceIte]
+            exact hst'
+        | free c h d shp =>
+          have hh := hstep0.1 c h d shp rfl
+          have hb' : ¬ (base = h.base) := fun hh2 => hh hh2.symm
+          refine ⟨st', ?_, hst'ne⟩
+          simp only [Execution.cellsStep, hev, hb', ↓reduceIte]
+          exact hst'
+        | quarantine c h =>
+          by_cases hb : base = h.base
+          · subst hb
+            refine ⟨CellState.quarantined, ?_, fun hh => by cases hh⟩
+            simp only [Execution.cellsStep, hev, ↓reduceIte, hst', Option.map_some]
+          · refine ⟨st', ?_, hst'ne⟩
+            simp only [Execution.cellsStep, hev, hb, ↓reduceIte]
+            exact hst'
+        | revoke c h =>
+          by_cases hb : base = h.base
+          · subst hb
+            refine ⟨CellState.quarantined, ?_, fun hh => by cases hh⟩
+            simp only [Execution.cellsStep, hev, ↓reduceIte, hst', Option.map_some]
+          · refine ⟨st', ?_, hst'ne⟩
+            simp only [Execution.cellsStep, hev, hb, ↓reduceIte]
+            exact hst'
+        | crash => exact absurd rfl hstep0.2.1
+        | _ =>
+          refine ⟨st', ?_, hst'ne⟩
+          simp only [Execution.cellsStep, hev]
+          exact hst'
+    · have hjeq : i = j + 1 := by omega
+      subst hjeq
+      exact ⟨st, hi, hst⟩
+
+/-- A cell allocated at `a` is recorded alive at the next index. -/
+theorem cellsAt_alloc_succ {x : Execution} {a base size gen : Nat}
+    {c owner lb kind purpose dur ly shp : Nat} {kind' : CellKind} {ly' : Nat → Option (Nat × Nat)}
+    (hev : x.event a = some (.alloc c base size gen owner lb kind' purpose dur ly' shp)) :
+    x.cellsAt (a + 1) base = some (size, gen, CellState.live) := by
+  show Execution.cellsStep (x.event a) (x.cellsAt a) base = some (size, gen, CellState.live)
+  simp only [Execution.cellsStep, hev, ↓reduceIte]
+
+/-- Between two consecutive events of the thread in `evs` no classified event
+    ends a cell at a given base, crashes, or allocates at that base. -/
+theorem noEnds_between {x : Execution} {pw : Nat} {evs : List (Nat × Ev)} {i j base : Nat}
+    (hev2 : ∀ f e, x.event f = some e →
+      ((e.ctx = 0 ∧ e.ofHw = false) ∨ e = .crash) → (f, e) ∈ evs)
+    (hmin : ∀ p ∈ evs, j ≤ p.1)
+    (hbform : ∀ f e, f < j → x.event f = some e → BEventFormBig pw e) :
+    ∀ f e, x.event f = some e → i < f → f < j →
+      (∀ c h d shp, e = .free c h d shp → h.base ≠ base) ∧ e ≠ .crash ∧
+      (∀ c sz gn ow lb kd pu du ly shp, e = .alloc c base sz gn ow lb kd pu du ly shp →
+        False) := by
+  intro f e hf hif hfj
+  have hnotmem : (f, e) ∉ evs := fun hmem => by
+    have hle := hmin (f, e) hmem
+    simp only at hle
+    omega
+  have hcond : ¬ ((e.ctx = 0 ∧ e.ofHw = false) ∨ e = .crash) :=
+    fun hc => hnotmem (hev2 f e hf hc)
+  have hform := hbform f e hfj hf
+  rcases hform with ⟨_, _, _, _, _, _, _, hh, _, _, _⟩ | ⟨_, _, _, _, _, hh, _, _⟩ | ⟨_, hh, _⟩
+    | ⟨_, hh⟩ | ⟨_, _, _, _, hh, _⟩ | ⟨_, _, _, _, _, _, hh, _⟩ | ⟨_, _, _, _, _, hh, _⟩
+    | ⟨_, _, _, hh, _⟩ | ⟨_, hh⟩ | ⟨_, hh⟩ | ⟨_, hh⟩ | ⟨_, hh⟩ | ⟨_, hh⟩
+    | ⟨_, _, _, _, _, hh⟩ | ⟨_, _, hh⟩ | ⟨_, _, hh⟩ | ⟨_, _, _, _, _, hh⟩ | hh | hh | hh | hh
+    | hh | hh | hh | ⟨_, hh, _⟩ | hh | ⟨_, hh, _⟩ | ⟨_, hh⟩ | ⟨_, _, hh⟩ | ⟨_, _, hh⟩
+    | ⟨_, hh, _, _⟩ | hh | ⟨_, _, _, _, _, _, hh, _, _⟩ | hh | ⟨_, hh, _⟩ | ⟨_, hh⟩
+    <;> first
+      | exact (hcond (Or.inl ⟨by rw [hh], by rw [hh]⟩)).elim
+      | exact (hcond (Or.inr hh)).elim
+      | refine ⟨fun c h d shp hcon => by rw [hh] at hcon; cases hcon,
+          fun hcon => by rw [hh] at hcon; cases hcon,
+          fun c sz gn ow lb kd pu du ly shp hcon => by rw [hh] at hcon; cases hcon⟩
+
+/-- A handle used at a success-path address or just after a successful
+    allocation is recorded alive at the current index. -/
+theorem genB_alive {x : Execution} {i pc : Nat} {t : TCtl} (hgenB : GenB x i pc t) {K : Nat}
+    (hK : GenCapRange pc K ∨ ∃ st, LinkPair pc K st ∧ t.reg st ≠ 0) :
+    ∃ a sz own l kd pu st, x.Created a (t.cap K).base sz (t.cap K).gen own l kd pu ∧
+      x.cellsAt i (t.cap K).base = some (sz, (t.cap K).gen, st) ∧
+      st ≠ CellState.freed := by
+  by_cases hex : ∃ a sz own l kd pu st, x.Created a (t.cap K).base sz (t.cap K).gen own l kd pu ∧
+      x.cellsAt i (t.cap K).base = some (sz, (t.cap K).gen, st) ∧
+      st ≠ CellState.freed
+  · exact hex
+  · exfalso
+    have htop : x.CellLabel i (t.cap K) (1 <<< 64) :=
+      Or.inr ⟨fun a sz own l kd pu st hpair => hex ⟨a, sz, own, l, kd, pu, st, hpair⟩, rfl⟩
+    have h00 := hgenB K hK (1 <<< 64) htop
+    omega
+
+/-- The generation facts transfer over an index interval on which the control
+    (registers, handles and address) does not change and no cell ends. -/
+theorem genB_transfer {x : Execution} {i j pc : Nat} {t t' : TCtl}
+    (hall0 : ∀ a base size gen owner l kind purpose,
+      x.Created a base size gen owner l kind purpose → l = 0)
+    (hij : i ≤ j) (hgenB : GenB x i pc t)
+    (hcap : ∀ K, t'.cap K = t.cap K) (hpc' : t'.pc = pc) (hreg : ∀ r, t'.reg r = t.reg r)
+    (hends : ∀ (base : Nat) (f : Nat) (e : Ev), x.event f = some e → i ≤ f → f < j →
+      (∀ c h d shp, e = .free c h d shp → h.base ≠ base) ∧ e ≠ .crash ∧
+      (∀ c sz gn ow lb kd pu du ly shp, e = .alloc c base sz gn ow lb kd pu du ly shp →
+        False)) :
+    GenB x j t'.pc t' := by
+  intro K hK lb hl
+  rw [hpc'] at hK
+  rcases hl with ⟨a2, sz2, ow2, kd2, pu2, st2, hcr2, hcell2, hne2⟩ | ⟨hnocr, htop⟩
+  · exact hall0 a2 _ sz2 _ ow2 lb kd2 pu2 hcr2
+  · exfalso
+    obtain ⟨a3, sz3, own3, l3, kd3, pu3, st3, hcr3, hcell3, hst3ne⟩ := genB_alive hgenB hK
+    obtain ⟨st4, hcell4, hst4ne⟩ := cellsAt_alive_of_alive j i (t.cap K).base sz3
+      (t.cap K).gen st3 hij hcell3 hst3ne
+      (fun f e hf hf1 hf2 => hends (t.cap K).base f e hf hf1 hf2)
+    refine hnocr a3 sz3 own3 l3 kd3 pu3 st4 ⟨?_, ?_, hst4ne⟩
+    · rw [hcap K]; exact hcr3
+    · rw [hcap K]; exact hcell4
+
+end Gabbro.Core.Goal.M1.BigB

@@ -201,8 +201,8 @@ theorem enabledChangesB_zeroExec_top :
 
 /-- Every zeroed prefix has all its secrets zero: its only answer carries payload `0`, and it has no write
     of an outside party. -/
-theorem zeroExec_secretsZero (j : Nat) : (zeroExec j).SecretsZero (fun _ => false) 0 := by
-  refine ⟨?_, ?_⟩
+theorem zeroExec_secretsZero (j : Nat) : (zeroExec j).SecretsZero (fun _ => false) (fun _ => 0) 0 := by
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro i c m hi _
     change zeroEvs[i]? = some (Ev.recv c m) at hi
     obtain ⟨hlt, _⟩ := List.getElem?_eq_some_iff.mp hi
@@ -219,11 +219,17 @@ theorem zeroExec_secretsZero (j : Nat) : (zeroExec j).SecretsZero (fun _ => fals
       cases Option.some.inj hi
   · intro i h e a d _ hout
     exact (Bool.false_ne_true hout).elim
+  · intro i c _ _ _ _ _ _ _ _ _ _ _ hout
+    exact (Bool.false_ne_true hout).elim
+  · intro i c _ _ _ _ hout
+    exact (Bool.false_ne_true hout).elim
+  · intro i c _ _ _ hout
+    exact (Bool.false_ne_true hout).elim
 
 /-- Timed inputs agree over the ten prefixes (both empty). -/
 theorem secZeroE_lowInputs_eq {a b : Execution} (ha : secZeroE a) (hb : secZeroE b) :
-    a.lowInputs (fun _ => false) secWall (fun _ => false) 0 =
-      b.lowInputs (fun _ => false) secWall (fun _ => false) 0 := by
+    a.lowInputs (fun _ => false) (fun _ => 0) secWall (fun _ => false) 0 =
+      b.lowInputs (fun _ => false) (fun _ => 0) secWall (fun _ => false) 0 := by
   rw [secZeroE_lowInputs ha, secZeroE_lowInputs hb]
 
 /-- Transient starts agree over the ten prefixes (both empty). -/

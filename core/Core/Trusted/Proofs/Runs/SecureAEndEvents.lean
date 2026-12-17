@@ -53,14 +53,14 @@ theorem aReadEndZ_events :
 
 /-- No timed input at level `0` in the ending secret run. -/
 theorem aReadEndS_lowInputs :
-    (aReadOf aTrEndS).lowInputs declIso.outside hwEnd.wall hwEnd.isolated 0 = [] := by
+    (aReadOf aTrEndS).lowInputs declIso.outside declIso.clearance hwEnd.wall hwEnd.isolated 0 = [] := by
   unfold aReadOf
   rw [aReadEndS_events]
   rfl
 
 /-- No timed input at level `0` in the ending zeroed run. -/
 theorem aReadEndZ_lowInputs :
-    (aReadOf aTrEndZ).lowInputs declIso.outside hwEnd.wall hwEnd.isolated 0 = [] := by
+    (aReadOf aTrEndZ).lowInputs declIso.outside declIso.clearance hwEnd.wall hwEnd.isolated 0 = [] := by
   unfold aReadOf
   rw [aReadEndZ_events]
   rfl
@@ -87,8 +87,8 @@ theorem aReadEndZ_lowOutputs :
   rfl
 
 /-- The zeroed ending run has zero secrets at level `0`. -/
-theorem aReadEndZ_secretsZero : (aReadOf aTrEndZ).SecretsZero declIso.outside 0 := by
-  refine ⟨?_, ?_⟩
+theorem aReadEndZ_secretsZero : (aReadOf aTrEndZ).SecretsZero declIso.outside declIso.clearance 0 := by
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro i c m hi _
     unfold aReadOf at hi
     rw [aReadEndZ_events] at hi
@@ -96,6 +96,12 @@ theorem aReadEndZ_secretsZero : (aReadOf aTrEndZ).SecretsZero declIso.outside 0 
     have hlt24 : i < 24 := hlt
     interval_cases i <;> cases hi <;> rfl
   · intro i h e a d _ hout
+    exact (Bool.false_ne_true hout).elim
+  · intro i c b sz g o l k pu du ly shp hev hout _
+    exact (Bool.false_ne_true hout).elim
+  · intro i c d hh a hev hout _ _
+    exact (Bool.false_ne_true hout).elim
+  · intro i c d hh hev hout _
     exact (Bool.false_ne_true hout).elim
 
 /-- No transient start or register fault in the ending secret run. -/

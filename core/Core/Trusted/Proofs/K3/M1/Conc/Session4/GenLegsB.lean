@@ -22,10 +22,10 @@ open Gabbro.Core.Goal.M1.Session
 theorem sessGen_execsB_secretsZero {M : CodeModel} {txt : String} {outFirst : Bool}
     (F : SessGenFacts outFirst M txt)
     {h : Hw} (hc : h.cpuFaults = false) (ℓ : Nat) {x : Execution}
-    (hx : M.execsB txt h x) : x.SecretsZero (M.decl txt).outside ℓ := by
+    (hx : M.execsB txt h x) : x.SecretsZero (M.decl txt).outside (M.decl txt).clearance ℓ := by
   have hform : ∀ i e, x.event i = some e → SessBEventForm e :=
     sessGen_b_class F hc hx
-  refine ⟨?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro i c m hev hnot
     rcases hform i _ hev with heq | ⟨v, heq, -⟩ | ⟨d, _rd, heq⟩ | ⟨cell, w, heq⟩ |
       ⟨m2, heq, hl, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ |
@@ -44,6 +44,18 @@ theorem sessGen_execsB_secretsZero {M : CodeModel} {txt : String} {outFirst : Bo
     · cases heq
     · cases heq
   · intro i hh e a d hev _ _ _
+    rcases hform i _ hev with heq | ⟨v, heq, -⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ |
+      ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ |
+      ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> cases heq
+  · intro i c b sz g o l k pu du ly shp hev hout _
+    rcases hform i _ hev with heq | ⟨v, heq, -⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ |
+      ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ |
+      ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> cases heq
+  · intro i c d hh a hev hout _ _
+    rcases hform i _ hev with heq | ⟨v, heq, -⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ |
+      ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ |
+      ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> cases heq
+  · intro i c d hh hev hout _
     rcases hform i _ hev with heq | ⟨v, heq, -⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ |
       ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ |
       ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> cases heq

@@ -251,7 +251,9 @@ theorem f1_probe_label_spec {M : CodeModel} {p : String} {h : Hw}
 
 theorem f1_midCan_label_recv {M : CodeModel} {p : String} {h : Hw}
     (s : List Ev) (m : Message) (v : Bool) :
-    (f1MB M p h).midCan s (some (.recv 0 m, v)) 0 = openInstr (fun _ => false) s 0 := rfl
+    (f1MB M p h).midCan s (some (.recv 0 m, v)) 0 =
+      (openInstr (fun _ => false) s 0 &&
+        !(s.any fun e => e.ctx == 0 && e.readsAnswer)) := rfl
 
 theorem f1_midCan_label_noise {M : CodeModel} {p : String} {h : Hw}
     (s : List Ev) (cell w : Nat) (v : Bool) :

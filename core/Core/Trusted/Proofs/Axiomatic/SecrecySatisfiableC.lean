@@ -32,9 +32,9 @@ theorem not_extends_of_event0 {c s : Execution} (hc : c.event 0 = some (Ev.recv 
 /-- Every extension of a secret prefix, over the ten prefixes, is matched by an extension of its zeroed
     counter-prefix. -/
 theorem secMatch1 {j : Nat} (hj : j ≤ 5) : ∀ z, secZeroE z → (secExec j).Extends z →
-    ∃ z', secZeroE z' ∧ (zeroCounter j).Extends z' ∧ z'.SecretsZero (fun _ => false) 0 ∧
-      z'.lowInputs (fun _ => false) secWall (fun _ => false) 0 =
-        z.lowInputs (fun _ => false) secWall (fun _ => false) 0 ∧
+    ∃ z', secZeroE z' ∧ (zeroCounter j).Extends z' ∧ z'.SecretsZero (fun _ => false) (fun _ => 0) 0 ∧
+      z'.lowInputs (fun _ => false) (fun _ => 0) secWall (fun _ => false) 0 =
+        z.lowInputs (fun _ => false) (fun _ => 0) secWall (fun _ => false) 0 ∧
       z'.noiseList = z.noiseList ∧
       z'.lowOutputs hwZero (fun _ => false) (fun _ => true) (fun _ => 0) (fun _ _ => false) (fun _ => 0)
           (fun _ => false) 0 =
@@ -76,8 +76,8 @@ theorem secMatch1 {j : Nat} (hj : j ≤ 5) : ∀ z, secZeroE z → (secExec j).E
 /-- Every extension of a zeroed counter-prefix is matched by an extension of the secret prefix. -/
 theorem secMatch2 {j : Nat} (hj : j ≤ 5) : ∀ z', secZeroE z' → (zeroCounter j).Extends z' →
     ∃ z, secZeroE z ∧ (secExec j).Extends z ∧
-      z'.lowInputs (fun _ => false) secWall (fun _ => false) 0 =
-        z.lowInputs (fun _ => false) secWall (fun _ => false) 0 ∧
+      z'.lowInputs (fun _ => false) (fun _ => 0) secWall (fun _ => false) 0 =
+        z.lowInputs (fun _ => false) (fun _ => 0) secWall (fun _ => false) 0 ∧
       z'.noiseList = z.noiseList ∧
       z'.lowOutputs hwZero (fun _ => false) (fun _ => true) (fun _ => 0) (fun _ _ => false) (fun _ => 0)
           (fun _ => false) 0 =
@@ -110,9 +110,9 @@ theorem secMatch2 {j : Nat} (hj : j ≤ 5) : ∀ z', secZeroE z' → (zeroCounte
 
 /-- Every extension of a zeroed prefix matches itself. -/
 theorem zeroMatch {j : Nat} (hj : j ≤ 3) : ∀ w, secZeroE w → (zeroExec j).Extends w →
-    ∃ w', secZeroE w' ∧ (zeroExec j).Extends w' ∧ w'.SecretsZero (fun _ => false) 0 ∧
-      w'.lowInputs (fun _ => false) secWall (fun _ => false) 0 =
-        w.lowInputs (fun _ => false) secWall (fun _ => false) 0 ∧
+    ∃ w', secZeroE w' ∧ (zeroExec j).Extends w' ∧ w'.SecretsZero (fun _ => false) (fun _ => 0) 0 ∧
+      w'.lowInputs (fun _ => false) (fun _ => 0) secWall (fun _ => false) 0 =
+        w.lowInputs (fun _ => false) (fun _ => 0) secWall (fun _ => false) 0 ∧
       w'.noiseList = w.noiseList ∧
       w'.lowOutputs hwZero (fun _ => false) (fun _ => true) (fun _ => 0) (fun _ _ => false) (fun _ => 0)
           (fun _ => false) 0 =
@@ -146,7 +146,7 @@ theorem zeroMatch {j : Nat} (hj : j ≤ 3) : ∀ w, secZeroE w → (zeroExec j).
 theorem noninterferentAt_secretSteps_erfuellbar :
     NoninterferentAt secZeroE hwZero (fun _ => false) (fun _ => true) (fun _ => 0) (fun _ _ => false)
         (fun _ => 0) (fun _ => false) (fun _ => false) secWall 0 ∧
-      (secExec 4).size ≠ (zeroExec 2).size ∧ ¬ (secExec 4).SecretsZero (fun _ => false) 0 ∧
+      (secExec 4).size ≠ (zeroExec 2).size ∧ ¬ (secExec 4).SecretsZero (fun _ => false) (fun _ => 0) 0 ∧
       (secExec 4).enabledChangesB secZeroE (fun _ => false) secWall (fun _ => false) (fun _ => 0) 0 =
         (zeroExec 2).enabledChangesB secZeroE (fun _ => false) secWall (fun _ => false) (fun _ => 0) 0 := by
   refine ⟨?_, ?_, ?_, ?_⟩

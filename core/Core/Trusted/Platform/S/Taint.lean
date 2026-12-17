@@ -150,6 +150,7 @@ def Taint.stepLabel (τ : Taint) (ch : SpecStep) : Nat :=
   | .divFault qs vs => τ.srcLabel qs ||| τ.srcLabel vs
   | _ => 0
 
+open Classical in
 /-- The labels after one step. A value carries the labels of everything it was computed from and the control of its
 thread, and a value loaded or stored at an address also the label of the address register
     (where a secret index points tells the secret); a register holds the result of a release function when
@@ -170,8 +171,9 @@ thread, and a value loaded or stored at an address also the label of the address
      buffers, and clears every register but `rsp`, the flags and the quotient); the result of a system call, and what
      the operating system stores with it, carries the arguments
     and control of the call, the range of memory the call reads and, for an input, the label the text
-     declares for its question, and for a mapping call that maps also the memory shape before it
-     (`τ.shape`, to which the call's arguments and control then contribute, as do the arguments of a
+     declares for its question, and for a call of a mapping kind (`img.io.mapsKind n args`, whether it maps
+     or fails) also the memory shape before it
+     (`τ.shape`, to which the call's arguments and control then contribute when it maps, as do the arguments of a
      call that unmaps a window and the base register and control of an instruction ending a region);
      a thread the call starts begins with the labels of the whole register file,
     the flags and the control of the starting thread (`Taint.whole`: the host may copy any register); a flush or a
@@ -299,7 +301,7 @@ noncomputable def Taint.step0 (img : SImage) (τ : Taint) : SState × SEv → Ta
       | _, _ => 0
     let isMap : Bool := (img.io.maps n args r).isSome
     let l := (((img.io.input n args).map img.decl.qlabel).getD 0 ||| τ.args k ||| lr) |||
-      (if isMap then τ.shape else 0)
+      (if img.io.mapsKind n args then τ.shape else 0)
     let ra := match s.threads k, img.io.reads n args with
       | some t, some (a, len) => τ.rangeAns t k a len
       | _, _ => []

@@ -41,8 +41,9 @@ open Classical in
 theorem k3m1_nv290_k0 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts r290e = false) :
     ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ ProbOnly (M.decl p) 0 ∧
+      h.cpuFaults = false ∧
       ¬ ProbGuarantees (M.code p) (M.decl p) h (M.init p) 0 := by
-  obtain ⟨h0, hplat, -, -, hcrashes0, hblindH, -, -, -, -, -, -, -, -, -, -, hholds⟩ := refHwExists
+  obtain ⟨h0, hplat, -, hcpuF, hcrashes0, hblindH, -, -, -, -, -, -, -, -, -, -, hholds⟩ := refHwExists
   have hrows : M.rowsHold r290e h0 :=
     rowsHold_r290 (r290e_rowsOf hE) (r290e_os (M := M)) hplat hholds hblindH
   have ht : ∀ c, (M.decl r290e).terminates c = false := by
@@ -74,7 +75,7 @@ theorem k3m1_nv290_k0 {M : CodeModel} (hE : M.elaborate = elaborateText)
   have hnotprog : ¬ ProgressEnabled (M.code r290e) (M.decl r290e) h0 (M.init r290e) 0 :=
     notProgressEnabled_r290 (r290e_code hE) r290e_outside hcrashes0 (r290e_entry hE)
   refine ⟨r290e, h0, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
-    r290e_wellFormed, hrows, honly, ?_⟩
+    r290e_wellFormed, hrows, honly, hcpuF, ?_⟩
   intro hPG
   obtain ⟨-, hpos⟩ := hPG
   obtain ⟨hendsB, -⟩ := hpos (waitAdversary (M.init r290e))
@@ -95,8 +96,9 @@ open Classical in
 theorem k3m1_nv290_k1 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts r290t = false) :
     ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ ProbOnly (M.decl p) 1 ∧
+      h.cpuFaults = false ∧
       ¬ ProbGuarantees (M.code p) (M.decl p) h (M.init p) 0 := by
-  obtain ⟨h0, hplat, -, -, hcrashes0, hblindH, -, -, -, -, -, -, -, -, -, -, hholds⟩ := refHwExists
+  obtain ⟨h0, hplat, -, hcpuF, hcrashes0, hblindH, -, -, -, -, -, -, -, -, -, -, hholds⟩ := refHwExists
   have hrows : M.rowsHold r290t h0 :=
     rowsHold_r290 (r290t_rowsOf hE) (r290t_os (M := M)) hplat hholds hblindH
   have hends : (M.decl r290t).ends = [] := by
@@ -127,7 +129,7 @@ theorem k3m1_nv290_k1 {M : CodeModel} (hE : M.elaborate = elaborateText)
   have hnotprog : ¬ ProgressEnabled (M.code r290t) (M.decl r290t) h0 (M.init r290t) 0 :=
     notProgressEnabled_r290 (r290t_code hE) r290t_outside hcrashes0 (r290t_entry hE)
   refine ⟨r290t, h0, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
-    r290t_wellFormed, hrows, honly, ?_⟩
+    r290t_wellFormed, hrows, honly, hcpuF, ?_⟩
   intro hPG
   obtain ⟨-, hpos⟩ := hPG
   obtain ⟨-, htermB, -⟩ := hpos (waitAdversary (M.init r290t))

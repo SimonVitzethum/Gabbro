@@ -196,7 +196,8 @@ def SystemKept (codes : Nat → Code) (decls : Nat → Decl) (hws : Nat → Hw) 
         (∀ t k, m ≤ t → t < m' → (∀ l v, label' t k ≠ some (.env (.fault l v))) ∧
           ∀ c pc r v cap, label' t k ≠ some (.glitch c pc r v cap)) ∧
         ∃ p ∈ g, ∃ t st v d cell w' rd, m ≤ t ∧ t < m' ∧ label' t p.1 = some (.act p.2 (some st) v d cell w' rd) ∧
-          st.synchronizes (decls p.1).outside = true ∧ st.givesFresh (state' t p.1).ref)
+          st.synchronizes (fun d => (decls p.1).outside d && !(decls p.1).device d) = true ∧
+            st.givesFresh (state' t p.1).ref)
 
 /-- The links connect dual session declarations of distinct programs among the `n` whose receiving contexts are no
 outside parties, with at most one wire out of each program on each channel, a deterministic session (one next state per

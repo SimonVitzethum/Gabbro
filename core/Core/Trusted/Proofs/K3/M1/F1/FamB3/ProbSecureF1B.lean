@@ -283,8 +283,8 @@ theorem lowObsB_eq_of_chainEqvZ_f1 {M : CodeModel} {p : String} {head lbl ch : N
     (lowOutputs_recvMap hInstr hentry hout hlabel hcpu hxE (zeroEv_recvOnly ℓ)).symm.trans
       ((lowOutputs_agree_f1 hlastz hformz).trans
         (lowOutputs_recvMap hInstr hentry hout hlabel hcpu hxE' (zeroEv_recvOnly ℓ)))
-  have h4 : (lastExec (M.initDom p) hs).lowInputs (M.decl p).outside h.wall h.isolated ℓ =
-      (lastExec (M.initDom p) hs').lowInputs (M.decl p).outside h.wall h.isolated ℓ :=
+  have h4 : (lastExec (M.initDom p) hs).lowInputs (M.decl p).outside (M.decl p).clearance h.wall h.isolated ℓ =
+      (lastExec (M.initDom p) hs').lowInputs (M.decl p).outside (M.decl p).clearance h.wall h.isolated ℓ :=
     (lowInputs_recvMap hInstr hentry hout hlabel hcpu hxE (zeroEv_recvOnly ℓ)
       (fun i c m _ hf => zeroEv_recv_of_flows hf)).symm.trans
       ((lowInputs_agree_f1 hlastz hformz).trans

@@ -59,6 +59,10 @@ theorem k3m1_spawnjoin_aGuarantees {M : CodeModel} (hE : M.elaborate = elaborate
               cap.gen = cell.gen → s.started (s.creator cap.loc cap.gen) = true →
               cell.state ≠ .live) ∧ (∀ l r, s.locks l ≠ some (c, r)) ∧
             (∀ l, s.ticket c l = none)
+          | .switchDomain c _ => (∀ cap ∈ s.held c, ∀ cell, s.cells cap.loc = some cell →
+              cap.gen = cell.gen → s.started (s.creator cap.loc cap.gen) = true →
+              cell.state ≠ .live) ∧ (∀ l r, s.locks l ≠ some (c, r)) ∧
+            (∀ l, s.ticket c l = none)
           | .preempt _ c' => (∀ l r, s.locks l ≠ some (c', r)) ∧ (∀ l, s.ticket c' l = none)
           | _ => True) (u.ref.after ((CEv.emit e).take k)) st := by
     intro u hu e v hstep k st hk
@@ -351,7 +355,9 @@ theorem k3m1_spawnjoin_aGuarantees {M : CodeModel} (hE : M.elaborate = elaborate
         fun i c d' z cz e hi _ _ =>
           absurd rfl (sj_allowed_ne_switchDomain (hallowed _ (List.mem_of_getElem? hi))),
         fun i j c v ev a d cz e hi _ _ _ _ _ =>
-          absurd rfl (sj_allowed_ne_access (hallowed _ (List.mem_of_getElem? hi)))⟩
+          absurd rfl (sj_allowed_ne_access (hallowed _ (List.mem_of_getElem? hi))),
+        fun i f c d' cap e hi _ _ _ _ _ =>
+          absurd rfl (sj_allowed_ne_switchDomain (hallowed _ (List.mem_of_getElem? hi)))⟩
       rcases hrace with (⟨c₁, v₁, e₁, a₁, d₁, c₂, v₂, e₂, a₂, d₂, hi, -, -, -, -, -⟩ |
         ⟨u', e', hu, -, -, -, -, -⟩ | ⟨c, key, dest, e', hi, -, -, -, -⟩ |
         ⟨c, v, ev, a, d, c', e', hi, -, -, -, -, -⟩ |

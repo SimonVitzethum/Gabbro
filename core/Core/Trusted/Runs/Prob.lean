@@ -247,7 +247,7 @@ def ProgressEnabled (code : Code) (decl : Decl) (hw : Hw) (u : CSys) (c : Ctx) :
     (∀ e ∈ es, e ≠ some (.env .crash) ∧ (∀ l v, e ≠ some (.env (.fault l v))) ∧
       ∀ c' pc r v' cap, e ≠ some (.glitch c' pc r v' cap)) ∧
     CStep code decl hw u' (some (.act c (some st) v d cell w rd)) t ∧
-      st.synchronizes decl.outside = true ∧ st.givesFresh u'.ref
+      st.synchronizes (fun d => decl.outside d && !decl.device d) = true ∧ st.givesFresh u'.ref
 
 /-- Context `c` has not ended in `h` and is counted as not ended: it has taken `n` steps, was forced out
     (a context forced out before its own stop counts as not ended in time), or is deadlocked in the last

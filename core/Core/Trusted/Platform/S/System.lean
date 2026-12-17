@@ -228,7 +228,7 @@ def AdvancesAt (img : SImage) (os : Os) (hw : SHw) (tr : STrace) (i t : Nat) : P
   (∃ s n args r ps, tr[i]? = some (s, SEv.call t n args r ps) ∧ ((img.io.output n args).isSome ∨
     (img.io.input n args).isSome ∨ (os.spawn n args).isSome ∨ os.exits n = true)) ∨
   ∃ o, tr.thread i = some t ∧ tr.op img i = some o ∧
-    o.synchronizes img.decl.outside = true ∧
+    o.synchronizes (fun pt => img.decl.outside pt && !img.decl.device pt) = true ∧
     ∀ pt base keep w, o = .give pt base keep w → ¬ WindowOpen tr img hw pt base i false
 
 /-- Thread `t` of program `k` stands as `th` at the end of its trace: in the state after the trace's last step

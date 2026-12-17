@@ -318,7 +318,5 @@ public import Core.Trusted.Proofs.K3.M1.Inout3.MemUpToAllocB
 public import Core.Trusted.Proofs.K3.M1.Inout2.Transient.MemTransientDet
 public import Core.Trusted.Proofs.K3.M1.Inout3.MemThreadEmitAllocB
 public import Core.Trusted.Proofs.K3.M1.Inout3.MemThreadEmitStepsB
-public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread2
-public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread3
-public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread4
-public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread5
+public import Core.Trusted.Proofs.K3.M1.Ref.RefAB3.Lists3.ListsB36a
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread6

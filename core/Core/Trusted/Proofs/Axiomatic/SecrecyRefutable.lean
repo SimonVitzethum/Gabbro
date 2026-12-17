@@ -36,8 +36,8 @@ theorem noninterferent_satisfiable (hw : Hw) :
       rfl
     · intro i j _ _
       exact ⟨Iff.rfl, Iff.rfl⟩
-  have hzero : (secretAnswer 0).SecretsZero (fun _ => false) 0 := by
-    refine ⟨?_, ?_⟩
+  have hzero : (secretAnswer 0).SecretsZero (fun _ => false) (fun _ => 0) 0 := by
+    refine ⟨?_, ?_, ?_, ?_, ?_⟩
     · intro i c m hi _
       cases i with
       | zero =>
@@ -51,6 +51,12 @@ theorem noninterferent_satisfiable (hw : Hw) :
         rw [List.getElem?_cons_succ, List.getElem?_nil] at hi
         cases hi
     · intro i h e a d hi hout
+      cases hout
+    · intro i c b s g o l k pu du ly shp _ hout
+      cases hout
+    · intro i c d h a _ hout
+      cases hout
+    · intro i c d h _ hout
       cases hout
   refine ⟨⟨_, rfl⟩, fun x hx => ?_⟩
   subst hx
@@ -67,8 +73,8 @@ theorem specDuration_erfuellbar :
     NoninterferentAt (fun x => x = specExec) hwZero (fun _ => false) (fun _ => true) (fun _ => 0)
         (fun _ _ => false) (fun _ => 0) (fun _ => false) (fun _ => false) (fun _ => 0) 0 ∧
       specExec.noiseList = [.spec 0 0 3 0 0 [] 0] := by
-  have hz : specExec.SecretsZero (fun _ => false) 0 := by
-    refine ⟨?_, ?_⟩
+  have hz : specExec.SecretsZero (fun _ => false) (fun _ => 0) 0 := by
+    refine ⟨?_, ?_, ?_, ?_, ?_⟩
     · intro i c m hi _
       change [Ev.spec 0 0 3 0 0 [] 0][i]? = some _ at hi
       cases i with
@@ -79,6 +85,12 @@ theorem specDuration_erfuellbar :
         rw [List.getElem?_cons_succ, List.getElem?_nil] at hi
         cases hi
     · intro i h e a d hi hout
+      cases hout
+    · intro i c b s g o l k pu du ly shp _ hout
+      cases hout
+    · intro i c d h a _ hout
+      cases hout
+    · intro i c d h _ hout
       cases hout
   have hrefl : specExec.Extends specExec :=
     ⟨Nat.le_refl _, rfl, fun i _ => rfl, fun i j _ _ => ⟨Iff.rfl, Iff.rfl⟩⟩

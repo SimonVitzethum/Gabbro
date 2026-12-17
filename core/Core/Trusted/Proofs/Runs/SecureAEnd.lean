@@ -64,9 +64,9 @@ theorem lastState_aTrEndZ_end : (aTrEndZ.getLast?.map Prod.snd).getD aU0 = aEndZ
     cannot see), since its last state is final and the hardware has no crashes. -/
 theorem secureAEnd_extension_erfuellbar :
     ∃ tr tr', Trace (CStep aEndCode declIso hwEnd) aU0 tr ∧ Trace (CStep aEndCode declIso hwEnd) aU0 tr' ∧
-      (aReadOf tr').SecretsZero declIso.outside 0 ∧
-      (aReadOf tr').lowInputs declIso.outside hwEnd.wall hwEnd.isolated 0 =
-        (aReadOf tr).lowInputs declIso.outside hwEnd.wall hwEnd.isolated 0 ∧
+      (aReadOf tr').SecretsZero declIso.outside declIso.clearance 0 ∧
+      (aReadOf tr').lowInputs declIso.outside declIso.clearance hwEnd.wall hwEnd.isolated 0 =
+        (aReadOf tr).lowInputs declIso.outside declIso.clearance hwEnd.wall hwEnd.isolated 0 ∧
       noiseOf tr' = noiseOf tr ∧
       (aReadOf tr').lowOutputs hwEnd declIso.outside hwEnd.confined declIso.clearance declIso.release
           declIso.level hwEnd.isolated 0 =
@@ -76,9 +76,9 @@ theorem secureAEnd_extension_erfuellbar :
       enabledChanges aEndCode declIso hwEnd aU0 0 tr' = enabledChanges aEndCode declIso hwEnd aU0 0 tr ∧
       (∀ z, Trace (CStep aEndCode declIso hwEnd) aU0 z → (∃ suf, tr ++ suf = z) →
         ∃ z', Trace (CStep aEndCode declIso hwEnd) aU0 z' ∧ (∃ suf', tr' ++ suf' = z') ∧
-          (aReadOf z').SecretsZero declIso.outside 0 ∧
-          (aReadOf z').lowInputs declIso.outside hwEnd.wall hwEnd.isolated 0 =
-            (aReadOf z).lowInputs declIso.outside hwEnd.wall hwEnd.isolated 0 ∧
+          (aReadOf z').SecretsZero declIso.outside declIso.clearance 0 ∧
+          (aReadOf z').lowInputs declIso.outside declIso.clearance hwEnd.wall hwEnd.isolated 0 =
+            (aReadOf z).lowInputs declIso.outside declIso.clearance hwEnd.wall hwEnd.isolated 0 ∧
           noiseOf z' = noiseOf z ∧
           (aReadOf z').lowOutputs hwEnd declIso.outside hwEnd.confined declIso.clearance declIso.release
               declIso.level hwEnd.isolated 0 =
@@ -88,8 +88,8 @@ theorem secureAEnd_extension_erfuellbar :
           enabledChanges aEndCode declIso hwEnd aU0 0 z' = enabledChanges aEndCode declIso hwEnd aU0 0 z) ∧
       (∀ z', Trace (CStep aEndCode declIso hwEnd) aU0 z' → (∃ suf', tr' ++ suf' = z') →
         ∃ z, Trace (CStep aEndCode declIso hwEnd) aU0 z ∧ (∃ suf, tr ++ suf = z) ∧
-          (aReadOf z').lowInputs declIso.outside hwEnd.wall hwEnd.isolated 0 =
-            (aReadOf z).lowInputs declIso.outside hwEnd.wall hwEnd.isolated 0 ∧
+          (aReadOf z').lowInputs declIso.outside declIso.clearance hwEnd.wall hwEnd.isolated 0 =
+            (aReadOf z).lowInputs declIso.outside declIso.clearance hwEnd.wall hwEnd.isolated 0 ∧
           noiseOf z' = noiseOf z ∧
           (aReadOf z').lowOutputs hwEnd declIso.outside hwEnd.confined declIso.clearance declIso.release
               declIso.level hwEnd.isolated 0 =
@@ -114,7 +114,7 @@ theorem secureAEnd_extension_erfuellbar :
       | succ n => rfl
     obtain ⟨suf', hsuf'tr, hsuf'prop, -⟩ :=
       trace_final_replay hsuf codeFinal_endS codeFinal_endZ hstartSZ
-    have hsec : (aReadOf (aTrEndZ ++ suf')).SecretsZero declIso.outside 0 := by
+    have hsec : (aReadOf (aTrEndZ ++ suf')).SecretsZero declIso.outside declIso.clearance 0 := by
       obtain ⟨E', hEv, hE'⟩ := aReadOf_append (tr := aTrEndZ) (suf := suf')
         (P := fun m => m.label = 1 ∧ m.payload = 0) (fun p hp => by
           obtain ⟨c, m, h1, h2, h3, -⟩ := hsuf'prop p hp
@@ -126,7 +126,7 @@ theorem secureAEnd_extension_erfuellbar :
       · intro e he
         obtain ⟨c, m, rfl, hlabel, hpayload⟩ := hE' e he
         exact ⟨c, AB.toMessage m, rfl, hlabel, hpayload⟩
-    have hlowZ : (aReadOf (aTrEndZ ++ suf')).lowInputs declIso.outside hwEnd.wall
+    have hlowZ : (aReadOf (aTrEndZ ++ suf')).lowInputs declIso.outside declIso.clearance hwEnd.wall
         hwEnd.isolated 0 = [] := by
       obtain ⟨E', hEv, hE'⟩ := aReadOf_append (tr := aTrEndZ) (suf := suf')
         (P := fun m => m.label = 1) (fun p hp => by
@@ -139,7 +139,7 @@ theorem secureAEnd_extension_erfuellbar :
       · intro e he
         obtain ⟨c, m, rfl, hlabel⟩ := hE' e he
         exact ⟨c, AB.toMessage m, rfl, hlabel⟩
-    have hlowS : (aReadOf (aTrEndS ++ suf)).lowInputs declIso.outside hwEnd.wall
+    have hlowS : (aReadOf (aTrEndS ++ suf)).lowInputs declIso.outside declIso.clearance hwEnd.wall
         hwEnd.isolated 0 = [] := by
       obtain ⟨E', hEv, hE'⟩ := aReadOf_append (tr := aTrEndS) (suf := suf)
         (P := fun m => m.label = 1) (fun p hp => by
@@ -241,7 +241,7 @@ theorem secureAEnd_extension_erfuellbar :
       | succ n => rfl
     obtain ⟨suf, hsuftr, hsufprop, -⟩ :=
       trace_final_replay hsuf' codeFinal_endZ codeFinal_endS hstartSZ.symm
-    have hlowZ : (aReadOf (aTrEndZ ++ suf')).lowInputs declIso.outside hwEnd.wall
+    have hlowZ : (aReadOf (aTrEndZ ++ suf')).lowInputs declIso.outside declIso.clearance hwEnd.wall
         hwEnd.isolated 0 = [] := by
       obtain ⟨E', hEv, hE'⟩ := aReadOf_append (tr := aTrEndZ) (suf := suf')
         (P := fun m => m.label = 1) (fun p hp => by
@@ -254,7 +254,7 @@ theorem secureAEnd_extension_erfuellbar :
       · intro e he
         obtain ⟨c, m, rfl, hlabel⟩ := hE' e he
         exact ⟨c, AB.toMessage m, rfl, hlabel⟩
-    have hlowS : (aReadOf (aTrEndS ++ suf)).lowInputs declIso.outside hwEnd.wall
+    have hlowS : (aReadOf (aTrEndS ++ suf)).lowInputs declIso.outside declIso.clearance hwEnd.wall
         hwEnd.isolated 0 = [] := by
       obtain ⟨E', hEv, hE'⟩ := aReadOf_append (tr := aTrEndS) (suf := suf)
         (P := fun m => m.label = 1) (fun p hp => by
@@ -358,8 +358,8 @@ theorem secureAEnd_realExtension_erfuellbar :
       (lastState aU0 (aTrEndZ.take 10)).ref.ended 0 = false ∧
       Trace (CStep aEndCode declIso hwEnd) aU0 (aTrEndS.take 7 ++ suf) ∧
       Trace (CStep aEndCode declIso hwEnd) aU0 (aTrEndZ.take 10 ++ suf') ∧
-      (aReadOf (aTrEndS.take 7 ++ suf)).lowInputs declIso.outside hwEnd.wall hwEnd.isolated 0 =
-        (aReadOf (aTrEndZ.take 10 ++ suf')).lowInputs declIso.outside hwEnd.wall hwEnd.isolated 0 ∧
+      (aReadOf (aTrEndS.take 7 ++ suf)).lowInputs declIso.outside declIso.clearance hwEnd.wall hwEnd.isolated 0 =
+        (aReadOf (aTrEndZ.take 10 ++ suf')).lowInputs declIso.outside declIso.clearance hwEnd.wall hwEnd.isolated 0 ∧
       noiseOf (aTrEndS.take 7 ++ suf) = noiseOf (aTrEndZ.take 10 ++ suf') ∧
       (aReadOf (aTrEndS.take 7 ++ suf)).lowOutputs hwEnd declIso.outside hwEnd.confined
           declIso.clearance declIso.release declIso.level hwEnd.isolated 0 =
@@ -368,7 +368,7 @@ theorem secureAEnd_realExtension_erfuellbar :
       sharedSeen hwEnd (aTrEndS.take 7 ++ suf) = sharedSeen hwEnd (aTrEndZ.take 10 ++ suf') ∧
       enabledChanges aEndCode declIso hwEnd aU0 0 (aTrEndS.take 7 ++ suf) =
         enabledChanges aEndCode declIso hwEnd aU0 0 (aTrEndZ.take 10 ++ suf') ∧
-      (aReadOf (aTrEndZ.take 10 ++ suf')).SecretsZero declIso.outside 0 := by
+      (aReadOf (aTrEndZ.take 10 ++ suf')).SecretsZero declIso.outside declIso.clearance 0 := by
   have hlenS : aTrEndS.length = 8 := rfl
   have hlenZ : aTrEndZ.length = 11 := rfl
   have hdS : aTrEndS.drop 7 ≠ [] := by

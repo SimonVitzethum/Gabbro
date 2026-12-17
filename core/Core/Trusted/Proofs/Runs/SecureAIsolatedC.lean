@@ -9,11 +9,11 @@ namespace Gabbro.Core.Ref
 
 /-- No timed input at level `0` in the secret run under the isolated declarations. -/
 theorem aReadIsoS_lowInputs :
-    (aReadOf aTrS).lowInputs declIso.outside hwIso.wall hwIso.isolated 0 = [] := rfl
+    (aReadOf aTrS).lowInputs declIso.outside declIso.clearance hwIso.wall hwIso.isolated 0 = [] := rfl
 
 /-- No timed input at level `0` in the zeroed run under the isolated declarations. -/
 theorem aReadIsoZ_lowInputs :
-    (aReadOf aTrZ).lowInputs declIso.outside hwIso.wall hwIso.isolated 0 = [] := rfl
+    (aReadOf aTrZ).lowInputs declIso.outside declIso.clearance hwIso.wall hwIso.isolated 0 = [] := rfl
 
 /-- The timed observations at level `0` agree under the isolated declarations: the question and the
     send of `0`, domain `0` keeping the wall clock in both runs. -/
@@ -59,7 +59,7 @@ theorem noninterferentAt_wallObs_erfuellbar :
     aReadIso_lowOutputs_eq⟩
 
 /-- The zeroed run has zero secrets at level `0` under the isolated declarations. -/
-theorem aReadIsoZ_secretsZero : (aReadOf aTrZ).SecretsZero declIso.outside 0 :=
+theorem aReadIsoZ_secretsZero : (aReadOf aTrZ).SecretsZero declIso.outside declIso.clearance 0 :=
   aReadZ_secretsZero
 
 /-- The shared timing cells never change in the secret run under the isolated hardware. -/
@@ -90,9 +90,9 @@ theorem aNotEnabledSeenIso :
     differs (`100` against `44`) and the run lengths and per-step enabledness lists differ. -/
 theorem secureA_isolatedSteps_erfuellbar :
     ∃ tr tr', Trace (CStep aCode declIso hwIso) aU0 tr ∧ Trace (CStep aCode declIso hwIso) aU0 tr' ∧
-      (aReadOf tr').SecretsZero declIso.outside 0 ∧
-      (aReadOf tr').lowInputs declIso.outside hwIso.wall hwIso.isolated 0 =
-        (aReadOf tr).lowInputs declIso.outside hwIso.wall hwIso.isolated 0 ∧
+      (aReadOf tr').SecretsZero declIso.outside declIso.clearance 0 ∧
+      (aReadOf tr').lowInputs declIso.outside declIso.clearance hwIso.wall hwIso.isolated 0 =
+        (aReadOf tr).lowInputs declIso.outside declIso.clearance hwIso.wall hwIso.isolated 0 ∧
       noiseOf tr' = noiseOf tr ∧
       (aReadOf tr').lowOutputs hwIso declIso.outside hwIso.confined declIso.clearance declIso.release
           declIso.level hwIso.isolated 0 =

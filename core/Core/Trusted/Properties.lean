@@ -265,8 +265,9 @@ stronger than race freedom in the C11
     sense): locks, spawns, joins, questions, crashes, reuse of freed memory and release-acquire accesses; and every end
     of a cell happens after every earlier use of
     it, a context ends only after every end of a cell it still holds, a context leaves its domain only after every
-    erasure of a secret its domain wrote, and every
-    erasure happens after every earlier write of a word it covers in the same start. -/
+    erasure of a secret its domain wrote, every
+    erasure happens after every earlier write of a word it covers in the same start, and a context leaves its domain
+    only after every end of a cell it still holds (as at its end). -/
 def RaceFree (init : State) (steps : Run) : Prop :=
   (∀ i j, ¬ StepRace init steps i j) ∧
   (∀ i f c cap e, steps[i]? = some (.endCtx c) → cap ∈ (init.after (steps.take i)).held c →
@@ -275,10 +276,12 @@ def RaceFree (init : State) (steps : Run) : Prop :=
     (∃ l b g, ((init.after (steps.take i)).dom c, l, b, g) ∈ (init.after (steps.take z)).secretWrites ∧ e.loc ≤ l ∧
       l < e.loc + ((init.after (steps.take z)).cells e.loc).elim 1 Cell.size) →
     StepHb steps z i) ∧
-  ∀ w z c v ev a d cz e, steps[w]? = some (.access c v ev a d) → ev.kind.writes = true →
+  (∀ w z c v ev a d cz e, steps[w]? = some (.access c v ev a d) → ev.kind.writes = true →
     steps[z]? = some (.erase cz e) → w < z → e.loc ≤ ev.loc →
     ev.loc < e.loc + ((init.after (steps.take z)).cells e.loc).elim 1 Cell.size →
-    (∀ k, w < k → k < z → steps[k]? ≠ some .crash) → StepHb steps w z
+    (∀ k, w < k → k < z → steps[k]? ≠ some .crash) → StepHb steps w z) ∧
+  ∀ i f c d' cap e, steps[i]? = some (.switchDomain c d') → cap ∈ (init.after (steps.take i)).held c →
+    (steps[f]?).bind Step.capEnded = some e → e.loc = cap.loc → e.gen = cap.gen → f < i → StepHb steps f i
 
 /-- No cell reaches an outside party above its clearance: a handle granted or shared to an outside party names a cell
 whose label the party may receive, that is no
@@ -338,14 +341,19 @@ def toctouFreeAt (s : State) : Step → Prop
 /-- TOCTOU freedom of a run: every step satisfies `toctouFreeAt` in the state before it. -/
 def ToctouFree (init : State) (steps : Run) : Prop := AllSteps init steps toctouFreeAt
 
-/-- Leak freedom of linear resources: when a context ends it holds no handle to a live allocation a
-    context of the program created (one that is started: an outside party is never started; memory
+/-- Leak freedom of linear resources: when a context ends or changes its domain it holds no handle to a live
+    allocation a context of the program created (one that is started: an outside party is never started; memory
     the outside provided is the outside's to take back), no lock and no outstanding ticket, so every
     such allocation was freed, quarantined or granted away and no successor waits on the dead
     context. When a context is forced out, its handles pass to the context forcing it out; the
-    clause checks only that it holds no lock and no outstanding ticket. -/
+    clause checks only that it holds no lock and no outstanding ticket. A domain change loses the
+    context's handles as an end does, so it owes the same clause. -/
 def leakFreeAt (s : State) : Step → Prop
   | .endCtx c =>
+      (∀ cap ∈ s.held c, ∀ cell, s.cells cap.loc = some cell → cap.gen = cell.gen →
+        s.started (s.creator cap.loc cap.gen) = true → cell.state ≠ .live) ∧
+      (∀ l r, s.locks l ≠ some (c, r)) ∧ (∀ l, s.ticket c l = none)
+  | .switchDomain c _ =>
       (∀ cap ∈ s.held c, ∀ cell, s.cells cap.loc = some cell → cap.gen = cell.gen →
         s.started (s.creator cap.loc cap.gen) = true → cell.state ≠ .live) ∧
       (∀ l r, s.locks l ≠ some (c, r)) ∧ (∀ l, s.ticket c l = none)

@@ -127,9 +127,9 @@ theorem allowed_to_bevent {pw : Nat} {e : Ev} (hform : AllowedBEvBig pw 0 e)
 theorem pBig_cellLabel_zero {M : CodeModel} (F : PBigFacts M)
     {h : Hw} (hc : h.cpuFaults = false) {x : Execution}
     (hx : M.execsB p_big h x) :
-    ∀ (hh : Handle) (lb : Nat), x.CellLabel hh lb → lb = 0 ∨ lb = 1 <<< 64 := by
-  intro hh lb hl
-  rcases hl with ⟨a, size, owner, kind, purpose, ha⟩ | ⟨_, hlb⟩
+    ∀ (i : Nat) (hh : Handle) (lb : Nat), x.CellLabel i hh lb → lb = 0 ∨ lb = 1 <<< 64 := by
+  intro i hh lb hl
+  rcases hl with ⟨a, size, owner, kind, purpose, st, ha, -, -⟩ | ⟨_, hlb⟩
   · obtain ⟨c, dur, ly, shp, hev⟩ := ha
     obtain ⟨hexec, -, -, -, -, -⟩ := hx
     obtain ⟨-, -, -, -, -, -, -, -, hctxs, -⟩ := hexec
@@ -185,7 +185,8 @@ theorem b_class_big {M : CodeModel} (F : PBigFacts M) {h : Hw}
     ∀ i e, x.event i = some e → BEventFormBig h.pageWords e := by
   obtain ⟨hfaults, hcpu⟩ := F.rowsFF h hrows
   obtain ⟨-, hpw0⟩ := F.rowsPw h hrows
-  have hcell0 : ∀hh lb, x.CellLabel hh lb → lb = 0 ∨ lb = 1 <<< 64 :=
+  have hcell0 : ∀ (i : Nat) (hh : Handle) (lb : Nat), x.CellLabel i hh lb →
+      lb = 0 ∨ lb = 1 <<< 64 :=
     pBig_cellLabel_zero F hcpu hx
   obtain ⟨hexec, -, hrecv, -, -, -⟩ := hx
   have hrecv0 : ∀ i c m, x.event i = some (.recv c m) →

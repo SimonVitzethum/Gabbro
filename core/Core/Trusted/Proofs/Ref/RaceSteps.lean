@@ -72,11 +72,19 @@ theorem two_steps {p : Step → Bool} {run : Run} {i j : Nat} {a b : Step} (hij 
 theorem raceFree_of_cells {init : State} {run : Run} (h : (run.filter Step.touchesCell).length ≤ 1) :
     RaceFree init run := by
   refine ⟨?_, fun i f c cap e hi _ he _ _ hfi => ?_, fun i c d' z cz e hi hz hzi _ => ?_,
-    fun w z c v ev a d cz e hw _ hz hwz _ _ _ => ?_⟩
+    fun w z c v ev a d cz e hw _ hz hwz _ _ _ => ?_,
+    fun i f c d' cap e hi _ he _ _ hfi => ?_⟩
   rotate_left 3
   · exfalso
     have := two_steps (p := Step.touchesCell) (Nat.ne_of_lt hwz) hw hz rfl rfl
     omega
+  · exfalso
+    cases hrf : run[f]? with
+    | none => rw [hrf] at he; cases he
+    | some rf =>
+      rw [hrf] at he
+      have := two_steps (p := Step.touchesCell) (Nat.ne_of_lt hfi) hrf hi (capEnded_touches he) rfl
+      omega
   rotate_left
   · exfalso
     cases hrf : run[f]? with

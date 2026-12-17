@@ -126,8 +126,8 @@ theorem sim_emit {code : Code} {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Na
     exact hE
   | free k =>
     refine ⟨(t.atJoin code.joinAt).next, ?_, hnext⟩
-    obtain ⟨⟨_, cell, hcell, _, hgen⟩, _⟩ := hms
-    have hcl := hrel.cap k ▸ E.cl (l.cap k) cell hcell hgen
+    obtain ⟨⟨_, cell, hcell, hstL, hgen⟩, _⟩ := hms
+    have hcl := hrel.cap k ▸ E.cl (l.cap k) cell hcell hgen (by rw [hstL]; decide)
     have hE := Emits.free (x := Execution.ofList evs domB dR) (hw := hw) (dur := fun ins => hw.dur ins w (ctlView l ins)) (c := c) (i := τ)
       (t := t.atJoin code.joinAt) k (cellLabel s (l.cap k)) hcl
     rw [← hrel.cap k, ← hrel.capLab, ← hrel.ctlLab] at hE
@@ -138,8 +138,8 @@ theorem sim_emit {code : Code} {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Na
         wrapLoc (((l.atJoin code).cap k).loc + (l.atJoin code).reg off)
       rw [← hrel.cap k, ← hrel.reg]
       rfl
-    obtain ⟨⟨_, cell, hcell, _, hgen⟩, _⟩ := hms
-    have hcl := hrel.cap k ▸ E.cl (l.cap k) cell hcell hgen
+    obtain ⟨⟨_, cell, hcell, hstL, hgen⟩, _⟩ := hms
+    have hcl := hrel.cap k ▸ E.cl (l.cap k) cell hcell hgen (by rw [hstL]; decide)
     refine ⟨((t.atJoin code.joinAt).put r (s.word (l.addr k off)) (joinLabel (joinLabel (cellLabel s (l.cap k)) ((l.atJoin code).lab off)) (joinLabel ((l.atJoin code).capLab k) (l.atJoin code).ctlLab))).next, ?_,
       (hrel.set _ _ _).next.mono (Nat.le_succ τ) hnc1⟩
     have hE := Emits.load (x := Execution.ofList evs domB dR) (hw := hw) (dur := fun ins => hw.dur ins w (ctlView l ins)) (c := c) (i := τ)
@@ -170,8 +170,8 @@ theorem sim_emit {code : Code} {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Na
         wrapLoc (((l.atJoin code).cap k).loc + (l.atJoin code).reg off)
       rw [← hrel.cap k, ← hrel.reg]
       rfl
-    obtain ⟨⟨_, cell, hcell, _, hgen⟩, _⟩ := hms
-    have hcl := hrel.cap k ▸ E.cl (l.cap k) cell hcell hgen
+    obtain ⟨⟨_, cell, hcell, hstL, hgen⟩, _⟩ := hms
+    have hcl := hrel.cap k ▸ E.cl (l.cap k) cell hcell hgen (by rw [hstL]; decide)
     refine ⟨((t.atJoin code.joinAt).put r (s.word (l.addr k off)) (joinLabel (joinLabel (cellLabel s (l.cap k)) ((l.atJoin code).lab off)) (joinLabel ((l.atJoin code).capLab k) (l.atJoin code).ctlLab))).next, ?_,
       (hrel.set _ _ _).next.mono (Nat.le_succ τ) hnc1⟩
     have hE := Emits.swap (x := Execution.ofList evs domB dR) (hw := hw) (dur := fun ins => hw.dur ins w (ctlView l ins)) (c := c) (i := τ)
@@ -310,9 +310,9 @@ theorem sim_emit {code : Code} {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Na
   | lockWait lk rank _ => exact ⟨_, Emits.lockWait lk rank, hrel.mono (Nat.le_succ τ) hnc1⟩
   | unlock lk => exact ⟨_, Emits.unlock lk, hnext⟩
   | ctEq r a b =>
-    obtain ⟨⟨_, ca, hca, _, hga⟩, ⟨_, cb, hcb, _, hgb⟩, _⟩ := hms
-    have hla := hrel.cap a ▸ E.cl (l.cap a) ca hca hga
-    have hlb := hrel.cap b ▸ E.cl (l.cap b) cb hcb hgb
+    obtain ⟨⟨_, ca, hca, hstA, hga⟩, ⟨_, cb, hcb, hstB, hgb⟩, _⟩ := hms
+    have hla := hrel.cap a ▸ E.cl (l.cap a) ca hca hga (by rw [hstA]; decide)
+    have hlb := hrel.cap b ▸ E.cl (l.cap b) cb hcb hgb (by rw [hstB]; decide)
     refine ⟨((t.atJoin code.joinAt).putRel r (if s.word (l.cap a).loc = s.word (l.cap b).loc then 1 else 0)
       (joinLabel (joinLabel (joinLabel (cellLabel s (l.cap a)) (cellLabel s (l.cap b)))
         (joinLabel ((l.atJoin code).capLab a) ((l.atJoin code).capLab b))) (l.atJoin code).ctlLab)).next, ?_,

@@ -49,7 +49,7 @@ theorem occursAtJoin : occursX.event 28 = some (.join 0 2) := rfl
 
 theorem occursAtEndCtx99 : occursX.event 29 = some (.endCtx 99) := rfl
 
-theorem occursAtSwitchDomain : occursX.event 42 = some (.switchDomain 0 1) := rfl
+theorem occursAtSwitchDomain : occursX.event 49 = some (.switchDomain 0 1) := rfl
 
 theorem occursAtClockRead : occursX.event 31 = some (.clockRead 0 0) := rfl
 
@@ -66,17 +66,17 @@ theorem occursAtRequire : occursX.event 40 = some (.require 0 9) := rfl
 theorem occursAtFence : occursX.event 36 = some (.fence 0 .na) := rfl
 theorem occursAtClause : occursX.event 37 = some (.clause 0 true) := rfl
 theorem occursAtFault : occursX.event 41 = some (.fault 1000 0) := rfl
-theorem occursAtLockWait : occursX.event 30 = some (.lockWait 0 7) := rfl
+theorem occursAtLockWait : occursX.event 30 = some (.lockWait 0 0) := rfl
 theorem occursAtTick : occursX.event 38 = some (.tick 0 0 false) := rfl
-theorem occursAtTouch : occursX.event 43 = some (.touch 0 0 0) := rfl
-theorem occursAtSpec : occursX.event 44 = some (.spec 0 0 0 0 0 [] 0) := rfl
-theorem occursAtNoise : occursX.event 45 = some (.noise 0 0) := rfl
+theorem occursAtTouch : occursX.event 50 = some (.touch 0 0 0) := rfl
+theorem occursAtSpec : occursX.event 51 = some (.spec 0 0 0 0 0 [] 0) := rfl
+theorem occursAtNoise : occursX.event 52 = some (.noise 0 0) := rfl
 
-theorem occursAtWriteBack : occursX.event 46 = some (.writeBack 1000) := rfl
+theorem occursAtWriteBack : occursX.event 53 = some (.writeBack 1000) := rfl
 
-theorem occursAtGlitch : occursX.event 47 = some (.glitch 0 0 0 0 ⟨0, 0, false⟩) := rfl
+theorem occursAtGlitch : occursX.event 54 = some (.glitch 0 0 0 0 ⟨0, 0, false⟩) := rfl
 
-theorem occursAtPreempt : occursX.event 48 = some (.preempt 0 1 []) := rfl
+theorem occursAtPreempt : occursX.event 55 = some (.preempt 0 1 []) := rfl
 
 /-- The events of the allocation-failure witness run: one failed allocation. -/
 def evsAF : List Ev := [.allocFail 0 1 0 .data 0 0 (fun _ => none) false]
@@ -169,10 +169,18 @@ theorem xAF_current : Current xAF := by
 
 /-- The allocation-failure run leaks nothing: it ends no context. -/
 theorem xAF_noLeak : NoLeak xAF := by
-  refine ⟨?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro i c h hi _
     rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
   · intro i c l r hi
+    refine ⟨?_, ?_⟩
+    · intro a ha hai
+      rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
+    · intro w hw hwi
+      rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
+  · intro i c d h hi _
+    rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
+  · intro i c d l r hi
     refine ⟨?_, ?_⟩
     · intro a ha hai
       rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
@@ -257,6 +265,30 @@ theorem xAF_consistent : Consistent xAF (some 0) (fun _ => some 0) (fun _ => tru
 /-- The failed allocation occurs in the allocation-failure run at index `0`. -/
 theorem occursAtAllocFail : xAF.event 0 = some (.allocFail 0 1 0 .data 0 0 (fun _ => none) false) := rfl
 
+/-- Independence of the guarantee predicates: for each guarantee some execution breaks it and satisfies all
+    others, with the parameters (`d`, budget, recover, outside) chosen freely per witness. This is
+    predicate independence over abstract executions, not independence over executions of a code; the goal's
+    `NonVacuous` in `Goal.Statement` is the code-realised form. (Moved here from Tier 1: no leg of the goal
+    over Tier 1 uses it.) -/
+def GuaranteesIndependent : Prop :=
+  ∀ k, k < guaranteeCount → ∃ (x : Execution) (d : Option Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) →
+    Bool)
+    (outside : Gabbro.Core.Ref.Ctx → Bool),
+    (∀ j, j < guaranteeCount → j ≠ k → (GuaranteeList x d budget recover outside)[j]!) ∧
+      ¬ (GuaranteeList x d budget recover outside)[k]!
+
+/-- Every kind of event occurs in some consistent run, with the parameters (`d`, budget, recover, outside)
+    chosen freely per event kind. -/
+def EveryEventOccurs : Prop :=
+  ∀ e : Ev, ∃ (x : Execution) (d : Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool)
+    (outside : Gabbro.Core.Ref.Ctx → Bool), Consistent x d budget recover outside ∧ ∃ i f, x.event i = some f ∧
+      f.ctorIdx = e.ctorIdx
+
+/-- B's guarantee predicates are not degenerate: they are independent over abstract executions, and every
+    kind of event occurs in a consistent run, the parameters chosen freely per witness in both. -/
+def NonVacuousB : Prop :=
+  GuaranteesIndependent ∧ EveryEventOccurs
+
 /-- Every kind of event occurs in a consistent run. -/
 theorem everyEventOccurs : EveryEventOccurs := by
   intro e
@@ -272,13 +304,13 @@ theorem everyEventOccurs : EveryEventOccurs := by
   | endCtx _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 27, _, occursAtEndCtx, rfl⟩
   | fault _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 41, _, occursAtFault, rfl⟩
   | lockWait _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 30, _, occursAtLockWait, rfl⟩
-  | touch _ _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 43, _, occursAtTouch, rfl⟩
-  | spec _ _ _ _ _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 44, _, occursAtSpec, rfl⟩
-  | noise _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 45, _, occursAtNoise, rfl⟩
-  | writeBack _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 46, _, occursAtWriteBack, rfl⟩
+  | touch _ _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 50, _, occursAtTouch, rfl⟩
+  | spec _ _ _ _ _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 51, _, occursAtSpec, rfl⟩
+  | noise _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 52, _, occursAtNoise, rfl⟩
+  | writeBack _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 53, _, occursAtWriteBack, rfl⟩
   | spawn _ _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 25, _, occursAtSpawn, rfl⟩
   | join _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 28, _, occursAtJoin, rfl⟩
-  | switchDomain _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 42, _, occursAtSwitchDomain, rfl⟩
+  | switchDomain _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 49, _, occursAtSwitchDomain, rfl⟩
   | clockRead _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 31, _, occursAtClockRead, rfl⟩
   | crypto _ _ _ _ _ _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 16, _, occursAtCrypto, rfl⟩
   | wrap _ _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 15, _, occursAtWrap, rfl⟩
@@ -297,8 +329,8 @@ theorem everyEventOccurs : EveryEventOccurs := by
   | clause _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 37, _, occursAtClause, rfl⟩
   | share _ _ _ => exact ⟨xShare, 0, _, _, _, xShare_consistent, 1, _, rfl, rfl⟩
   | tick _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 38, _, occursAtTick, rfl⟩
-  | glitch _ _ _ _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 47, _, occursAtGlitch, rfl⟩
-  | preempt _ _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 48, _, occursAtPreempt, rfl⟩
+  | glitch _ _ _ _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 54, _, occursAtGlitch, rfl⟩
+  | preempt _ _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 55, _, occursAtPreempt, rfl⟩
 
 /-- Well-formedness with a crash is satisfiable: the occurrence witness is well formed and its first event is a crash. -/
 theorem wellFormed_erfuellbar : ∃ x : Execution, x.WellFormed ∧ ∃ k, x.event k = some .crash :=

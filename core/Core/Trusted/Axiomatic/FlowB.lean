@@ -178,19 +178,19 @@ def FlowsKeptB (E : Execution → Prop) (code : Code) (hw : Hw) (outside : Ctx �
     | .allocS _ _ _ label .. => Flows ((sh.at u.pc).inLab ins) label
     | .allocP _ _ _ label _ => Flows ((sh.at u.pc).inLab ins) label
     | .store h .. | .swap _ h .. =>
-      (∀ lb, x.CellLabel (u.cap h) lb → Flows ((sh.at u.pc).inLab ins) lb) ∧
+      (∀ lb, x.CellLabel i (u.cap h) lb → Flows ((sh.at u.pc).inLab ins) lb) ∧
       ((sh.at u.pc).ctlLab = 0 ∨
         (∃ a size o lb kind purpose, x.Created a (u.cap h).base size (u.cap h).gen o lb kind purpose) ∧
         ∀ a size o lb kind purpose d, x.Created a (u.cap h).base size (u.cap h).gen o lb kind purpose →
           x.DomainAt c i d → o = d)
     | .free h | .quarantine h | .revoke h | .erase h | .persist h | .protect h
     | .grant h _ _ | .share h _ | .mac _ h .. =>
-      ∀ lb, x.CellLabel (u.cap h) lb → Flows ((sh.at u.pc).inLab ins) lb
-    | .crypto h (some n) .. => (∀ lb, x.CellLabel (u.cap h) lb → Flows ((sh.at u.pc).inLab ins) lb) ∧
-      ∀ lb, x.CellLabel (u.cap n) lb → Flows ((sh.at u.pc).inLab ins) lb
-    | .crypto h none .. => ∀ lb, x.CellLabel (u.cap h) lb → Flows ((sh.at u.pc).inLab ins) lb
-    | .wrap h d => (∀ lb, x.CellLabel (u.cap h) lb → Flows ((sh.at u.pc).inLab ins) lb) ∧
-      ∀ lb, x.CellLabel (u.cap d) lb → Flows ((sh.at u.pc).inLab ins) lb
+      ∀ lb, x.CellLabel i (u.cap h) lb → Flows ((sh.at u.pc).inLab ins) lb
+    | .crypto h (some n) .. => (∀ lb, x.CellLabel i (u.cap h) lb → Flows ((sh.at u.pc).inLab ins) lb) ∧
+      ∀ lb, x.CellLabel i (u.cap n) lb → Flows ((sh.at u.pc).inLab ins) lb
+    | .crypto h none .. => ∀ lb, x.CellLabel i (u.cap h) lb → Flows ((sh.at u.pc).inLab ins) lb
+    | .wrap h d => (∀ lb, x.CellLabel i (u.cap h) lb → Flows ((sh.at u.pc).inLab ins) lb) ∧
+      ∀ lb, x.CellLabel i (u.cap d) lb → Flows ((sh.at u.pc).inLab ins) lb
     | .switchDomain dm => Flows ((sh.at u.pc).inLab ins) (level dm)
     | .spawn .. | .join _ | .lock .. | .unlock _ | .stop | .preempt _ =>
       ((sh.at u.pc).course ||| (sh.at u.pc).inLab ins) = 0

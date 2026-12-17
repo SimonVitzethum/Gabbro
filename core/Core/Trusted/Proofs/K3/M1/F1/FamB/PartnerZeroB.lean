@@ -121,13 +121,13 @@ theorem secretsZero_zeroRecvMap {M : CodeModel} {p : String} {head lbl ch : Nat}
     (hout : ∀ c, (M.decl p).outside c = false)
     (hlabel : ∀ q, labelOfText p q = qlab q) {h : Hw} (hcpu : h.cpuFaults = false)
     {x : Execution} (hx : M.execsB p h x) (ℓ : Nat) :
-    (recvMap (fun _ e => zeroEv ℓ e) x).SecretsZero (M.decl p).outside ℓ := by
+    (recvMap (fun _ e => zeroEv ℓ e) x).SecretsZero (M.decl p).outside (M.decl p).clearance ℓ := by
   have hform : ∀ i e, x.event i = some e → f1BEventForm head lbl ch qlab e :=
     f1_b_class hInstr hentry hout hlabel hcpu hx
   have hformz : ∀ i e, (recvMap (fun _ e => zeroEv ℓ e) x).event i = some e →
       f1BEventForm head lbl ch qlab e :=
     fun i e hi => f1BEventForm_recvMap (zeroEv_recvOnly ℓ) hform hi
-  refine ⟨?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro i c m' hi hnot
     obtain ⟨m, hi0, hqid, hlab⟩ := recvMap_event_recv_elim (zeroEv_recvOnly ℓ) hi
     by_cases hf : Flows m.label ℓ
@@ -140,6 +140,15 @@ theorem secretsZero_zeroRecvMap {M : CodeModel} {p : String} {head lbl ch : Nat}
       cases hi
       rfl
   · intro i hh e a d hev _ _ _
+    rcases hformz i _ hev with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
+      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> cases heq
+  · intro i c b sz g o l k pu du ly shp hev hout _
+    rcases hformz i _ hev with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
+      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> cases heq
+  · intro i c d hh a hev hout _ _
+    rcases hformz i _ hev with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
+      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> cases heq
+  · intro i c d hh hev hout _
     rcases hformz i _ hev with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> cases heq
 
@@ -164,12 +173,12 @@ theorem lowInputs_recvMap {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab
     {x : Execution} (hx : M.execsB p h x) {φ : Nat → Ev → Ev} (hφ : recvOnly φ) {ℓ : Nat}
     (hflows : ∀ i c m, x.event i = some (.recv c m) → Flows m.label ℓ →
       φ i (.recv c m) = .recv c m) :
-    (recvMap φ x).lowInputs (M.decl p).outside h.wall h.isolated ℓ =
-      x.lowInputs (M.decl p).outside h.wall h.isolated ℓ := by
+    (recvMap φ x).lowInputs (M.decl p).outside (M.decl p).clearance h.wall h.isolated ℓ =
+      x.lowInputs (M.decl p).outside (M.decl p).clearance h.wall h.isolated ℓ := by
   have hform : ∀ i e, x.event i = some e → f1BEventForm head lbl ch qlab e :=
     f1_b_class hInstr hentry hout hlabel hcpu hx
-  have hin : ∀ i, (recvMap φ x).inputOf (M.decl p).outside ℓ i ((recvMap φ x).event i) =
-      x.inputOf (M.decl p).outside ℓ i (x.event i) := by
+  have hin : ∀ i, (recvMap φ x).inputOf (M.decl p).outside (M.decl p).clearance ℓ i ((recvMap φ x).event i) =
+      x.inputOf (M.decl p).outside (M.decl p).clearance ℓ i (x.event i) := by
     intro i
     cases hxi : x.event i with
     | none => simp only [recvMap, hxi, Option.map_none, Execution.inputOf]
