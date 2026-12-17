@@ -386,6 +386,14 @@ theorem act_access {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
   · have hinstr' : (M.code p_big).instr ((u.ctl 0).pc) = some i := by
       rw [h]
       exact hinstr
+    exact act_accessBranch hM hu rfl h hinstr' hexec
+  · have hinstr' : (M.code p_big).instr ((u.ctl 0).pc) = some i := by
+      rw [h]
+      exact hinstr
+    exact act_accessJump hM hu rfl h hinstr' hexec
+  · have hinstr' : (M.code p_big).instr ((u.ctl 0).pc) = some i := by
+      rw [h]
+      exact hinstr
     exact act_access23 hM hu rfl h hinstr' hexec
   · have hinstr' : (M.code p_big).instr ((u.ctl 0).pc) = some i := by
       rw [h]

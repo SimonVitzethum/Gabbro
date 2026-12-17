@@ -219,6 +219,14 @@ theorem act_revoke {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
   · have hinstr' : (M.code p_big).instr ((u.ctl 0).pc) = some i := by
       rw [h]
       exact hinstr
+    exact act_revokeBranch hM hu rfl h hinstr' hexec
+  · have hinstr' : (M.code p_big).instr ((u.ctl 0).pc) = some i := by
+      rw [h]
+      exact hinstr
+    exact act_revokeJump hM hu rfl h hinstr' hexec
+  · have hinstr' : (M.code p_big).instr ((u.ctl 0).pc) = some i := by
+      rw [h]
+      exact hinstr
     exact act_revoke66 hM hu rfl h hinstr' hexec
   · have hinstr' : (M.code p_big).instr ((u.ctl 0).pc) = some i := by
       rw [h]
