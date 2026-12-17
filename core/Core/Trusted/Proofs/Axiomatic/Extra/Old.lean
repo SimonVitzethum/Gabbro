@@ -41,7 +41,7 @@ theorem runRaceFree_sharesConfined : SharesConfined runRaceFree := by
   have hl : l = 1 := by omega
   subst hl
   have e1eq : runRaceFree.event 1 = some (Ev.spawn 0 1 0) := rfl
-  rcases hlos with ⟨d, a, hev⟩ | ⟨d, _, hev⟩ | hev | hev | hev | hev | hev | ⟨_, _, hev⟩ | ⟨d, hev⟩ <;>
+  rcases hlos with ⟨d, a, shp, hev⟩ | ⟨d, _, hev⟩ | hev | hev | hev | hev | hev | ⟨_, _, hev⟩ | ⟨d, hev⟩ <;>
     (rw [e1eq] at hev; cases hev)
 
 theorem extra_runRaceFree : ∀ j, j < 16 → (bExtraList runRaceFree (BParams.neutral (some 0) (fun _ => none) (fun _ => true))).getD j True :=

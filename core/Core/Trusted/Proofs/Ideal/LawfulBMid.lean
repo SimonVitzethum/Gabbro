@@ -99,7 +99,8 @@ theorem implB_mid_grouping_erfuellbar :
   refine ⟨List.cons_ne_nil _ _, ⟨_, UnitPath.cons h1 (Or.inl ⟨rfl, rfl⟩) (UnitPath.cons h2
     (Or.inl ⟨rfl, rfl⟩) (UnitPath.cons h3 (Or.inr ⟨rfl, Or.inr (Or.inr (Or.inr hmid))⟩)
     (UnitPath.cons h4 (Or.inl ⟨rfl, rfl⟩) (.nil _)))), ?_⟩, ?_⟩
-  · rw [hmid]
+  · simp only [hmid]
+    exact Nat.le_refl 1
   intro l u hs _
   obtain ⟨e, y, hy, hst, rfl, rfl⟩ := hs
   subst hy
