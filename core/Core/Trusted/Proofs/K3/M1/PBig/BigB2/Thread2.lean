@@ -102,7 +102,6 @@ theorem silent_pc_big {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
   all_goals first
     | exact Or.inl rfl
     | exact Or.inr ⟨_, rfl, Or.inl rfl⟩
-    | exact Or.inr ⟨_, rfl, Or.inr ⟨_, rfl⟩⟩
 /-- A silent step of `p_big` keeps the generation facts (address quarter a$). -/
 theorem genB_silent_a {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     {c : Ctx} {n : Nat} {t t' : TCtl} {ins : Instr}
@@ -132,63 +131,58 @@ theorem genB_silent_a {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
   all_goals have hpc' := silent_pc_big F hins hs
   all_goals cases hs
   all_goals intro K hK lb hl
-  all_goals cases hpc' with
-  | inl hpc' =>
-    rw [hpc'] at hK
-    rcases hK with h | ⟨st, hpp, hreg⟩
-    · have hK4 : K = 1 ∨ K = 2 ∨ K = 3 ∨ K = 4 := by
-        unfold GenCapRange GenCapRangeB at h
-        rcases h with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩
-        · exact Or.inl rfl
-        · exact Or.inr (Or.inl rfl)
-        · exact Or.inr (Or.inr (Or.inl rfl))
-        · exact Or.inr (Or.inr (Or.inr rfl))
-      rcases hK4 with rfl | rfl | rfl | rfl
-      · rcases genCapRangeB_succ1 h with h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1
-          | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1
-        all_goals first
-          | exact hgenB _ (Or.inl h1) lb hl
-          | exact absurd h1 (by omega)
-      · rcases genCapRangeB_succ2 h with h1 | h1 | h1
-        all_goals first
-          | exact hgenB _ (Or.inl h1) lb hl
-          | exact absurd h1 (by omega)
-      · rcases genCapRangeB_succ3 h with h1 | h1
-        all_goals first
-          | exact hgenB _ (Or.inl h1) lb hl
-          | exact absurd h1 (by omega)
-      · rcases genCapRangeB_succ4 h with h1 | h1
-        all_goals first
-          | exact hgenB _ (Or.inl h1) lb hl
-          | exact absurd h1 (by omega)
-    · rcases linkPairB_succ hpp with h1 | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩
-        | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩
-        | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩
-        | ⟨h1, -, -⟩ | ⟨h1, -, -⟩
-      all_goals first
-        | exact absurd h1 (by omega)
-        | exact hgenB _ (Or.inr ⟨st, h1, hreg⟩) lb hl
-  | inr hpc' =>
-    obtain ⟨k, hpc', hk2⟩ := hpc'
-    rcases hk2 with hkk | ⟨r, hkk⟩
-    · injection hkk <;> rw [hpc'] at hK <;> rcases hK with h | ⟨st, hpp, hreg⟩
-      all_goals first
-        | exact absurd h (by unfold GenCapRange GenCapRangeB; omega)
-        | exact hgenB _ (Or.inl (by unfold GenCapRange GenCapRangeB; omega)) lb hl
-        | exact absurd hpp (by unfold LinkPair LinkPairB; omega)
-    · injection hkk <;> rw [hpc'] at hK <;> rcases hK with h | ⟨st, hpp, hreg⟩
-      all_goals first
-        | exact absurd h (by unfold GenCapRange GenCapRangeB; omega)
-        | exact hgenB _ (Or.inl (by unfold GenCapRange GenCapRangeB; omega)) lb hl
-        | (refine hgenB _ (Or.inr ⟨8, ?_, ?_⟩) lb hl
-           unfold LinkPair LinkPairB
-           omega
-           assumption)
-        | (refine hgenB _ (Or.inr ⟨9, ?_, ?_⟩) lb hl
+  all_goals try dsimp only at hpc'
+  all_goals rcases hpc' with hpc' | ⟨k, hpc', hk2⟩
+  all_goals first
+    | (rw [hpc'] at hK
+       rcases hK with h | ⟨st, hpp, hreg⟩
+       · have hK4 : K = 1 ∨ K = 2 ∨ K = 3 ∨ K = 4 := by
+           unfold GenCapRange at h
+           rcases h with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩
+           · exact Or.inl rfl
+           · exact Or.inr (Or.inl rfl)
+           · exact Or.inr (Or.inr (Or.inl rfl))
+           · exact Or.inr (Or.inr (Or.inr rfl))
+         rcases hK4 with rfl | rfl | rfl | rfl
+         · rcases genCapRangeB_succ1 h with h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1
+             | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1
+           all_goals first
+             | exact hgenB _ (Or.inl h1) lb hl
+             | exact absurd h1 (by simp only [hpc]; omega)
+         · rcases genCapRangeB_succ2 h with h1 | h1 | h1
+           all_goals first
+             | exact hgenB _ (Or.inl h1) lb hl
+             | exact absurd h1 (by simp only [hpc]; omega)
+         · rcases genCapRangeB_succ3 h with h1 | h1
+           all_goals first
+             | exact hgenB _ (Or.inl h1) lb hl
+             | exact absurd h1 (by simp only [hpc]; omega)
+         · rcases genCapRangeB_succ4 h with h1 | h1
+           all_goals first
+             | exact hgenB _ (Or.inl h1) lb hl
+             | exact absurd h1 (by simp only [hpc]; omega)
+       · rcases linkPairB_succ hpp with h1 | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩
+           | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩
+           | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩
+           | ⟨h1, -, -⟩ | ⟨h1, -, -⟩
+         all_goals first
+           | exact absurd h1 (by omega)
+           | exact hgenB _ (Or.inr ⟨st, h1, hreg⟩) lb hl)
+    | (rcases hk2 with hkk | ⟨r, hkk⟩ <;> injection hkk <;> rw [hpc'] at hK
+       <;> rcases hK with h | ⟨st, hpp, hreg⟩
+       all_goals first
+         | exact absurd h (by simp only [GenCapRange, GenCapRangeB]; omega)
+         | exact hgenB _ (Or.inl (by simp only [GenCapRange, GenCapRangeB]; omega)) lb hl
+         | (refine hgenB _ (Or.inr ⟨8, ?_, ?_⟩) lb hl
             unfold LinkPair LinkPairB
             omega
             assumption)
-        | exact absurd hpp (by unfold LinkPair LinkPairB; omega)
+         | (refine hgenB _ (Or.inr ⟨9, ?_, ?_⟩) lb hl
+             unfold LinkPair LinkPairB
+             omega
+             assumption)
+         | exact absurd hpp (by simp only [LinkPair, LinkPairB]; omega))
+
 /-- A silent step of `p_big` keeps the generation facts (address quarter b$). -/
 theorem genB_silent_b {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     {c : Ctx} {n : Nat} {t t' : TCtl} {ins : Instr}
@@ -218,63 +212,58 @@ theorem genB_silent_b {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
   all_goals have hpc' := silent_pc_big F hins hs
   all_goals cases hs
   all_goals intro K hK lb hl
-  all_goals cases hpc' with
-  | inl hpc' =>
-    rw [hpc'] at hK
-    rcases hK with h | ⟨st, hpp, hreg⟩
-    · have hK4 : K = 1 ∨ K = 2 ∨ K = 3 ∨ K = 4 := by
-        unfold GenCapRange GenCapRangeB at h
-        rcases h with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩
-        · exact Or.inl rfl
-        · exact Or.inr (Or.inl rfl)
-        · exact Or.inr (Or.inr (Or.inl rfl))
-        · exact Or.inr (Or.inr (Or.inr rfl))
-      rcases hK4 with rfl | rfl | rfl | rfl
-      · rcases genCapRangeB_succ1 h with h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1
-          | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1
-        all_goals first
-          | exact hgenB _ (Or.inl h1) lb hl
-          | exact absurd h1 (by omega)
-      · rcases genCapRangeB_succ2 h with h1 | h1 | h1
-        all_goals first
-          | exact hgenB _ (Or.inl h1) lb hl
-          | exact absurd h1 (by omega)
-      · rcases genCapRangeB_succ3 h with h1 | h1
-        all_goals first
-          | exact hgenB _ (Or.inl h1) lb hl
-          | exact absurd h1 (by omega)
-      · rcases genCapRangeB_succ4 h with h1 | h1
-        all_goals first
-          | exact hgenB _ (Or.inl h1) lb hl
-          | exact absurd h1 (by omega)
-    · rcases linkPairB_succ hpp with h1 | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩
-        | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩
-        | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩
-        | ⟨h1, -, -⟩ | ⟨h1, -, -⟩
-      all_goals first
-        | exact absurd h1 (by omega)
-        | exact hgenB _ (Or.inr ⟨st, h1, hreg⟩) lb hl
-  | inr hpc' =>
-    obtain ⟨k, hpc', hk2⟩ := hpc'
-    rcases hk2 with hkk | ⟨r, hkk⟩
-    · injection hkk <;> rw [hpc'] at hK <;> rcases hK with h | ⟨st, hpp, hreg⟩
-      all_goals first
-        | exact absurd h (by unfold GenCapRange GenCapRangeB; omega)
-        | exact hgenB _ (Or.inl (by unfold GenCapRange GenCapRangeB; omega)) lb hl
-        | exact absurd hpp (by unfold LinkPair LinkPairB; omega)
-    · injection hkk <;> rw [hpc'] at hK <;> rcases hK with h | ⟨st, hpp, hreg⟩
-      all_goals first
-        | exact absurd h (by unfold GenCapRange GenCapRangeB; omega)
-        | exact hgenB _ (Or.inl (by unfold GenCapRange GenCapRangeB; omega)) lb hl
-        | (refine hgenB _ (Or.inr ⟨8, ?_, ?_⟩) lb hl
-           unfold LinkPair LinkPairB
-           omega
-           assumption)
-        | (refine hgenB _ (Or.inr ⟨9, ?_, ?_⟩) lb hl
+  all_goals try dsimp only at hpc'
+  all_goals rcases hpc' with hpc' | ⟨k, hpc', hk2⟩
+  all_goals first
+    | (rw [hpc'] at hK
+       rcases hK with h | ⟨st, hpp, hreg⟩
+       · have hK4 : K = 1 ∨ K = 2 ∨ K = 3 ∨ K = 4 := by
+           unfold GenCapRange at h
+           rcases h with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩
+           · exact Or.inl rfl
+           · exact Or.inr (Or.inl rfl)
+           · exact Or.inr (Or.inr (Or.inl rfl))
+           · exact Or.inr (Or.inr (Or.inr rfl))
+         rcases hK4 with rfl | rfl | rfl | rfl
+         · rcases genCapRangeB_succ1 h with h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1
+             | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1
+           all_goals first
+             | exact hgenB _ (Or.inl h1) lb hl
+             | exact absurd h1 (by simp only [hpc]; omega)
+         · rcases genCapRangeB_succ2 h with h1 | h1 | h1
+           all_goals first
+             | exact hgenB _ (Or.inl h1) lb hl
+             | exact absurd h1 (by simp only [hpc]; omega)
+         · rcases genCapRangeB_succ3 h with h1 | h1
+           all_goals first
+             | exact hgenB _ (Or.inl h1) lb hl
+             | exact absurd h1 (by simp only [hpc]; omega)
+         · rcases genCapRangeB_succ4 h with h1 | h1
+           all_goals first
+             | exact hgenB _ (Or.inl h1) lb hl
+             | exact absurd h1 (by simp only [hpc]; omega)
+       · rcases linkPairB_succ hpp with h1 | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩
+           | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩
+           | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩
+           | ⟨h1, -, -⟩ | ⟨h1, -, -⟩
+         all_goals first
+           | exact absurd h1 (by omega)
+           | exact hgenB _ (Or.inr ⟨st, h1, hreg⟩) lb hl)
+    | (rcases hk2 with hkk | ⟨r, hkk⟩ <;> injection hkk <;> rw [hpc'] at hK
+       <;> rcases hK with h | ⟨st, hpp, hreg⟩
+       all_goals first
+         | exact absurd h (by simp only [GenCapRange, GenCapRangeB]; omega)
+         | exact hgenB _ (Or.inl (by simp only [GenCapRange, GenCapRangeB]; omega)) lb hl
+         | (refine hgenB _ (Or.inr ⟨8, ?_, ?_⟩) lb hl
             unfold LinkPair LinkPairB
             omega
             assumption)
-        | exact absurd hpp (by unfold LinkPair LinkPairB; omega)
+         | (refine hgenB _ (Or.inr ⟨9, ?_, ?_⟩) lb hl
+             unfold LinkPair LinkPairB
+             omega
+             assumption)
+         | exact absurd hpp (by simp only [LinkPair, LinkPairB]; omega))
+
 /-- A silent step of `p_big` keeps the generation facts (address quarter c$). -/
 theorem genB_silent_c {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     {c : Ctx} {n : Nat} {t t' : TCtl} {ins : Instr}
@@ -304,63 +293,58 @@ theorem genB_silent_c {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
   all_goals have hpc' := silent_pc_big F hins hs
   all_goals cases hs
   all_goals intro K hK lb hl
-  all_goals cases hpc' with
-  | inl hpc' =>
-    rw [hpc'] at hK
-    rcases hK with h | ⟨st, hpp, hreg⟩
-    · have hK4 : K = 1 ∨ K = 2 ∨ K = 3 ∨ K = 4 := by
-        unfold GenCapRange GenCapRangeB at h
-        rcases h with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩
-        · exact Or.inl rfl
-        · exact Or.inr (Or.inl rfl)
-        · exact Or.inr (Or.inr (Or.inl rfl))
-        · exact Or.inr (Or.inr (Or.inr rfl))
-      rcases hK4 with rfl | rfl | rfl | rfl
-      · rcases genCapRangeB_succ1 h with h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1
-          | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1
-        all_goals first
-          | exact hgenB _ (Or.inl h1) lb hl
-          | exact absurd h1 (by omega)
-      · rcases genCapRangeB_succ2 h with h1 | h1 | h1
-        all_goals first
-          | exact hgenB _ (Or.inl h1) lb hl
-          | exact absurd h1 (by omega)
-      · rcases genCapRangeB_succ3 h with h1 | h1
-        all_goals first
-          | exact hgenB _ (Or.inl h1) lb hl
-          | exact absurd h1 (by omega)
-      · rcases genCapRangeB_succ4 h with h1 | h1
-        all_goals first
-          | exact hgenB _ (Or.inl h1) lb hl
-          | exact absurd h1 (by omega)
-    · rcases linkPairB_succ hpp with h1 | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩
-        | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩
-        | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩
-        | ⟨h1, -, -⟩ | ⟨h1, -, -⟩
-      all_goals first
-        | exact absurd h1 (by omega)
-        | exact hgenB _ (Or.inr ⟨st, h1, hreg⟩) lb hl
-  | inr hpc' =>
-    obtain ⟨k, hpc', hk2⟩ := hpc'
-    rcases hk2 with hkk | ⟨r, hkk⟩
-    · injection hkk <;> rw [hpc'] at hK <;> rcases hK with h | ⟨st, hpp, hreg⟩
-      all_goals first
-        | exact absurd h (by unfold GenCapRange GenCapRangeB; omega)
-        | exact hgenB _ (Or.inl (by unfold GenCapRange GenCapRangeB; omega)) lb hl
-        | exact absurd hpp (by unfold LinkPair LinkPairB; omega)
-    · injection hkk <;> rw [hpc'] at hK <;> rcases hK with h | ⟨st, hpp, hreg⟩
-      all_goals first
-        | exact absurd h (by unfold GenCapRange GenCapRangeB; omega)
-        | exact hgenB _ (Or.inl (by unfold GenCapRange GenCapRangeB; omega)) lb hl
-        | (refine hgenB _ (Or.inr ⟨8, ?_, ?_⟩) lb hl
-           unfold LinkPair LinkPairB
-           omega
-           assumption)
-        | (refine hgenB _ (Or.inr ⟨9, ?_, ?_⟩) lb hl
+  all_goals try dsimp only at hpc'
+  all_goals rcases hpc' with hpc' | ⟨k, hpc', hk2⟩
+  all_goals first
+    | (rw [hpc'] at hK
+       rcases hK with h | ⟨st, hpp, hreg⟩
+       · have hK4 : K = 1 ∨ K = 2 ∨ K = 3 ∨ K = 4 := by
+           unfold GenCapRange at h
+           rcases h with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩
+           · exact Or.inl rfl
+           · exact Or.inr (Or.inl rfl)
+           · exact Or.inr (Or.inr (Or.inl rfl))
+           · exact Or.inr (Or.inr (Or.inr rfl))
+         rcases hK4 with rfl | rfl | rfl | rfl
+         · rcases genCapRangeB_succ1 h with h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1
+             | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1
+           all_goals first
+             | exact hgenB _ (Or.inl h1) lb hl
+             | exact absurd h1 (by simp only [hpc]; omega)
+         · rcases genCapRangeB_succ2 h with h1 | h1 | h1
+           all_goals first
+             | exact hgenB _ (Or.inl h1) lb hl
+             | exact absurd h1 (by simp only [hpc]; omega)
+         · rcases genCapRangeB_succ3 h with h1 | h1
+           all_goals first
+             | exact hgenB _ (Or.inl h1) lb hl
+             | exact absurd h1 (by simp only [hpc]; omega)
+         · rcases genCapRangeB_succ4 h with h1 | h1
+           all_goals first
+             | exact hgenB _ (Or.inl h1) lb hl
+             | exact absurd h1 (by simp only [hpc]; omega)
+       · rcases linkPairB_succ hpp with h1 | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩
+           | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩
+           | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩
+           | ⟨h1, -, -⟩ | ⟨h1, -, -⟩
+         all_goals first
+           | exact absurd h1 (by omega)
+           | exact hgenB _ (Or.inr ⟨st, h1, hreg⟩) lb hl)
+    | (rcases hk2 with hkk | ⟨r, hkk⟩ <;> injection hkk <;> rw [hpc'] at hK
+       <;> rcases hK with h | ⟨st, hpp, hreg⟩
+       all_goals first
+         | exact absurd h (by simp only [GenCapRange, GenCapRangeB]; omega)
+         | exact hgenB _ (Or.inl (by simp only [GenCapRange, GenCapRangeB]; omega)) lb hl
+         | (refine hgenB _ (Or.inr ⟨8, ?_, ?_⟩) lb hl
             unfold LinkPair LinkPairB
             omega
             assumption)
-        | exact absurd hpp (by unfold LinkPair LinkPairB; omega)
+         | (refine hgenB _ (Or.inr ⟨9, ?_, ?_⟩) lb hl
+             unfold LinkPair LinkPairB
+             omega
+             assumption)
+         | exact absurd hpp (by simp only [LinkPair, LinkPairB]; omega))
+
 /-- A silent step of `p_big` keeps the generation facts (address quarter d$). -/
 theorem genB_silent_d {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     {c : Ctx} {n : Nat} {t t' : TCtl} {ins : Instr}
@@ -390,63 +374,58 @@ theorem genB_silent_d {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
   all_goals have hpc' := silent_pc_big F hins hs
   all_goals cases hs
   all_goals intro K hK lb hl
-  all_goals cases hpc' with
-  | inl hpc' =>
-    rw [hpc'] at hK
-    rcases hK with h | ⟨st, hpp, hreg⟩
-    · have hK4 : K = 1 ∨ K = 2 ∨ K = 3 ∨ K = 4 := by
-        unfold GenCapRange GenCapRangeB at h
-        rcases h with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩
-        · exact Or.inl rfl
-        · exact Or.inr (Or.inl rfl)
-        · exact Or.inr (Or.inr (Or.inl rfl))
-        · exact Or.inr (Or.inr (Or.inr rfl))
-      rcases hK4 with rfl | rfl | rfl | rfl
-      · rcases genCapRangeB_succ1 h with h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1
-          | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1
-        all_goals first
-          | exact hgenB _ (Or.inl h1) lb hl
-          | exact absurd h1 (by omega)
-      · rcases genCapRangeB_succ2 h with h1 | h1 | h1
-        all_goals first
-          | exact hgenB _ (Or.inl h1) lb hl
-          | exact absurd h1 (by omega)
-      · rcases genCapRangeB_succ3 h with h1 | h1
-        all_goals first
-          | exact hgenB _ (Or.inl h1) lb hl
-          | exact absurd h1 (by omega)
-      · rcases genCapRangeB_succ4 h with h1 | h1
-        all_goals first
-          | exact hgenB _ (Or.inl h1) lb hl
-          | exact absurd h1 (by omega)
-    · rcases linkPairB_succ hpp with h1 | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩
-        | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩
-        | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩
-        | ⟨h1, -, -⟩ | ⟨h1, -, -⟩
-      all_goals first
-        | exact absurd h1 (by omega)
-        | exact hgenB _ (Or.inr ⟨st, h1, hreg⟩) lb hl
-  | inr hpc' =>
-    obtain ⟨k, hpc', hk2⟩ := hpc'
-    rcases hk2 with hkk | ⟨r, hkk⟩
-    · injection hkk <;> rw [hpc'] at hK <;> rcases hK with h | ⟨st, hpp, hreg⟩
-      all_goals first
-        | exact absurd h (by unfold GenCapRange GenCapRangeB; omega)
-        | exact hgenB _ (Or.inl (by unfold GenCapRange GenCapRangeB; omega)) lb hl
-        | exact absurd hpp (by unfold LinkPair LinkPairB; omega)
-    · injection hkk <;> rw [hpc'] at hK <;> rcases hK with h | ⟨st, hpp, hreg⟩
-      all_goals first
-        | exact absurd h (by unfold GenCapRange GenCapRangeB; omega)
-        | exact hgenB _ (Or.inl (by unfold GenCapRange GenCapRangeB; omega)) lb hl
-        | (refine hgenB _ (Or.inr ⟨8, ?_, ?_⟩) lb hl
-           unfold LinkPair LinkPairB
-           omega
-           assumption)
-        | (refine hgenB _ (Or.inr ⟨9, ?_, ?_⟩) lb hl
+  all_goals try dsimp only at hpc'
+  all_goals rcases hpc' with hpc' | ⟨k, hpc', hk2⟩
+  all_goals first
+    | (rw [hpc'] at hK
+       rcases hK with h | ⟨st, hpp, hreg⟩
+       · have hK4 : K = 1 ∨ K = 2 ∨ K = 3 ∨ K = 4 := by
+           unfold GenCapRange at h
+           rcases h with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩
+           · exact Or.inl rfl
+           · exact Or.inr (Or.inl rfl)
+           · exact Or.inr (Or.inr (Or.inl rfl))
+           · exact Or.inr (Or.inr (Or.inr rfl))
+         rcases hK4 with rfl | rfl | rfl | rfl
+         · rcases genCapRangeB_succ1 h with h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1
+             | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1
+           all_goals first
+             | exact hgenB _ (Or.inl h1) lb hl
+             | exact absurd h1 (by simp only [hpc]; omega)
+         · rcases genCapRangeB_succ2 h with h1 | h1 | h1
+           all_goals first
+             | exact hgenB _ (Or.inl h1) lb hl
+             | exact absurd h1 (by simp only [hpc]; omega)
+         · rcases genCapRangeB_succ3 h with h1 | h1
+           all_goals first
+             | exact hgenB _ (Or.inl h1) lb hl
+             | exact absurd h1 (by simp only [hpc]; omega)
+         · rcases genCapRangeB_succ4 h with h1 | h1
+           all_goals first
+             | exact hgenB _ (Or.inl h1) lb hl
+             | exact absurd h1 (by simp only [hpc]; omega)
+       · rcases linkPairB_succ hpp with h1 | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩
+           | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩
+           | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩
+           | ⟨h1, -, -⟩ | ⟨h1, -, -⟩
+         all_goals first
+           | exact absurd h1 (by omega)
+           | exact hgenB _ (Or.inr ⟨st, h1, hreg⟩) lb hl)
+    | (rcases hk2 with hkk | ⟨r, hkk⟩ <;> injection hkk <;> rw [hpc'] at hK
+       <;> rcases hK with h | ⟨st, hpp, hreg⟩
+       all_goals first
+         | exact absurd h (by simp only [GenCapRange, GenCapRangeB]; omega)
+         | exact hgenB _ (Or.inl (by simp only [GenCapRange, GenCapRangeB]; omega)) lb hl
+         | (refine hgenB _ (Or.inr ⟨8, ?_, ?_⟩) lb hl
             unfold LinkPair LinkPairB
             omega
             assumption)
-        | exact absurd hpp (by unfold LinkPair LinkPairB; omega)
+         | (refine hgenB _ (Or.inr ⟨9, ?_, ?_⟩) lb hl
+             unfold LinkPair LinkPairB
+             omega
+             assumption)
+         | exact absurd hpp (by simp only [LinkPair, LinkPairB]; omega))
+
 theorem genB_silent {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     {c : Ctx} {n : Nat} {t t' : TCtl} {ins : Instr}
     (hgenB : GenB x t.pc t) (hins : (M.code p_big).instr t.pc = some ins)
@@ -458,6 +437,8 @@ theorem genB_silent {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     · exact genB_silent_b F hgenB hins hs (by omega) h2
     · by_cases h3 : t.pc < pBigBase + 111
       · exact genB_silent_c F hgenB hins hs (by omega) h3
+      · exact genB_silent_d F hgenB hins hs (by omega)
+
       · exact genB_silent_d F hgenB hins hs (by omega)
 /-- The silent step of the thread classification for `p_big`. -/
 theorem thread_big_silent {M : CodeModel} (F : PBigFacts M)
