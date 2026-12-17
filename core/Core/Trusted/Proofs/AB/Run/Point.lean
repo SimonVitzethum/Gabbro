@@ -140,13 +140,11 @@ theorem shapeLab_after_take {dom : Ctx → Domain} {run : Run} :
     rw [hev']
     cases hstep : run[τ] with
     | alloc c base size label kind purpose dur layout exec shp =>
-      rw [hstep]
       show ((State.empty dom dR).after (run.take τ)).shapeLab ||| shp =
         joinLabel ((Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).shapeAt τ) shp
       rw [ih (by omega)]
       rfl
     | free c via dur shp =>
-      rw [hstep]
       show ((State.empty dom dR).after (run.take τ)).shapeLab ||| shp =
         joinLabel ((Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).shapeAt τ) shp
       rw [ih (by omega)]
@@ -222,7 +220,7 @@ theorem emitCtx_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
             simp only [readStep] at heq <;> cases heq
     obtain ⟨k, hek, hkτ, hrk⟩ := ended_crash_origin dom run c' τ (Nat.le_of_lt hτ) hc' e heτ hrun
     exact ⟨k, hek, hkτ, reading_at_step hrk⟩
-  shapeEq := shapeLab_after_take (Nat.le_of_lt hτ)
+  shapeEq := shapeLab_after_take τ (Nat.le_of_lt hτ)
 
 /-- The nonce value a crypto step of a reading uses is the value of the update the reading names for its
     word (zero, with no certainly surviving update, when it names none). -/

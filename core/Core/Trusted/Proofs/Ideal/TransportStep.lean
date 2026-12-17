@@ -173,7 +173,7 @@ theorem apply_canon_a1 {s s' : State} (h : coreEquivState s s') {t : Step}
                     | assumption
                     | (simp only [← hword, ← hcells]; exact List.Perm.refl _))
                 | ((try simp only [← hword, ← hdom, ← hcells]); apply List.Perm.cons <;> first | rfl | exact List.Perm.refl _ | assumption)
-                | (apply List.Perm.filter <;> assumption)))
+                | (apply List.Perm.filter <;> assumption) | (rw [hshapeLab])))
 
 /-- Whether a step is in the first ten of the second half of the step constructors (proof splitting only). -/
 def quarterB : Step → Bool
@@ -241,7 +241,7 @@ theorem apply_canon_a2a {s s' : State} (h : coreEquivState s s') {t : Step}
                     | assumption
                     | (simp only [← hword, ← hcells]; exact List.Perm.refl _))
                 | ((try simp only [← hword, ← hdom, ← hcells]); apply List.Perm.cons <;> first | rfl | exact List.Perm.refl _ | assumption)
-                | (apply List.Perm.filter <;> assumption)))
+                | (apply List.Perm.filter <;> assumption) | (rw [hshapeLab])))
 
 
 theorem apply_canon_a2b {s s' : State} (h : coreEquivState s s') {t : Step}
@@ -299,7 +299,7 @@ theorem apply_canon_a2b {s s' : State} (h : coreEquivState s s') {t : Step}
                     | assumption
                     | (simp only [← hword, ← hcells]; exact List.Perm.refl _))
                 | ((try simp only [← hword, ← hdom, ← hcells]); apply List.Perm.cons <;> first | rfl | exact List.Perm.refl _ | assumption)
-                | (apply List.Perm.filter <;> assumption)))
+                | (apply List.Perm.filter <;> assumption) | (rw [hshapeLab])))
 
 /-- Application congruence at a canonical step, first half: the same canonical step applied to
     core-equivalent states. -/
@@ -357,7 +357,7 @@ theorem apply_canon_b1 {s s' : State} (h : coreEquivState s s') {t : Step}
                       | assumption
                       | (simp only [← hword, ← hcells]; exact List.Perm.refl _))
                   | ((try simp only [← hword, ← hdom, ← hcells]); apply List.Perm.cons <;> first | rfl | exact List.Perm.refl _ | assumption)
-                  | (apply List.Perm.filter <;> assumption)))
+                  | (apply List.Perm.filter <;> assumption) | (rw [hshapeLab])))
 
 /-- Application congruence at a canonical step, second half. -/
 theorem apply_canon_b2a {s s' : State} (h : coreEquivState s s') {t : Step}
@@ -414,7 +414,7 @@ theorem apply_canon_b2a {s s' : State} (h : coreEquivState s s') {t : Step}
                       | assumption
                       | (simp only [← hword, ← hcells]; exact List.Perm.refl _))
                   | ((try simp only [← hword, ← hdom, ← hcells]); apply List.Perm.cons <;> first | rfl | exact List.Perm.refl _ | assumption)
-                  | (apply List.Perm.filter <;> assumption)))
+                  | (apply List.Perm.filter <;> assumption) | (rw [hshapeLab])))
 
 
 theorem apply_canon_b2b {s s' : State} (h : coreEquivState s s') {t : Step}
@@ -471,7 +471,7 @@ theorem apply_canon_b2b {s s' : State} (h : coreEquivState s s') {t : Step}
                       | assumption
                       | (simp only [← hword, ← hcells]; exact List.Perm.refl _))
                   | ((try simp only [← hword, ← hdom, ← hcells]); apply List.Perm.cons <;> first | rfl | exact List.Perm.refl _ | assumption)
-                  | (apply List.Perm.filter <;> assumption)))
+                  | (apply List.Perm.filter <;> assumption) | (rw [hshapeLab])))
 
 /-- Application congruence to the canonical form. -/
 theorem apply_canon {s s' : State} (h : coreEquivState s s') {t : Step}
