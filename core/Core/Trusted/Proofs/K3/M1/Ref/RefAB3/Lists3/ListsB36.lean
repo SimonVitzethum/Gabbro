@@ -302,8 +302,8 @@ theorem k3m1_nv230_j13 {M : CodeModel} (hE : M.elaborate = elaborateText)
       ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
       ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
       ⟨-, hcase⟩ <;>
-        simp only [allocEvB13, clockEvB13, storeEvB13, switchEvB13, spawnEvB11, tickEvN, touchEvN,
-          reduceCtorEq] at hcase
+        simp only [allocEvB13, clockEvB13, storeEvB13, switchEvB13, spawnEvB11, Ev.spawn.injEq,
+          tickEvN, touchEvN, reduceCtorEq] at hcase
   have hu0 : xEraseB13.uarchAt 0 (h.timingCell 0) = 0 := rfl
   have hu3 : xEraseB13.uarchAt 3 (h.timingCell 0) = 0 := by
     rw [tcell 0]
@@ -441,8 +441,9 @@ theorem k3m1_nv230_j13 {M : CodeModel} (hE : M.elaborate = elaborateText)
       simp only [TCtl.next, TCtl.put, ↓reduceIte, show (3 : Nat) % 2 ^ 64 = 3 from rfl]
     have hreg0t3 : ((t3).atJoin (M.code rB13).joinAt).reg 0 = 512 :=
       (show t3.reg 0 = ((t1).atJoin (M.code rB13).joinAt).reg 0 from rfl).trans hreg0
-    simp only [storeEvB13, hdur, Ctl.addr, hcap1t3, hreg2t3, hreg0t3, hlab2t3, hcapLab1t3,
-      hctlLab3, authMsg, joinLabel, Nat.or_zero, Nat.zero_or, Nat.or_self,
+    have hlab0t3 : ((t3).atJoin (M.code rB13).joinAt).lab 0 = 0 := rfl
+    simp only [storeEvB13, hdur, Ctl.addr, hcap1t3, hreg2t3, hreg0t3, hlab2t3, hlab0t3,
+      hcapLab1t3, hctlLab3, authMsg, joinLabel, Nat.or_zero, Nat.zero_or, Nat.or_self,
       Nat.add_zero, Nat.zero_add, Nat.zero_mod, wrapLoc,
       show (512 : Nat) % 2 ^ 64 = 512 from rfl, show (3 : Nat) % 2 ^ 64 = 3 from rfl]
   have hemits4 : Emits xEraseB13 h (fun ins' => h.dur ins' 0 (t4.view ins')) 0 13
