@@ -127,7 +127,7 @@ theorem allowed_to_bevent {pw : Nat} {e : Ev} (hform : AllowedBEvBig pw 0 e)
 theorem pBig_cellLabel_zero {M : CodeModel} (F : PBigFacts M)
     {h : Hw} (hc : h.cpuFaults = false) {x : Execution}
     (hx : M.execsB p_big h x) :
-    ∀ (hh : Handle) (lb : Nat), x.CellLabel hh lb → lb = 0 := by
+    ∀ (hh : Handle) (lb : Nat), x.CellLabel hh lb → lb = 0 ∨ lb = 1 <<< 64 := by
   intro hh lb hl
   rcases hl with ⟨a, size, owner, kind, purpose, ha⟩ | ⟨_, hlb⟩
   · obtain ⟨c, dur, ly, shp, hev⟩ := ha
@@ -136,10 +136,10 @@ theorem pBig_cellLabel_zero {M : CodeModel} (F : PBigFacts M)
     obtain ⟨evs, hevOf, hcInfo⟩ := hctxs c
     have hmem : (a, .alloc c hh.base size hh.gen owner lb kind purpose dur ly shp) ∈ evs :=
       hevOf.1 a _ hev (Or.inl ⟨rfl, rfl⟩)
-    exact pBig_thread_alloc_label F hc (hcInfo.1 (F.outsideF c)).1
+    exact Or.inl (pBig_thread_alloc_label F hc (hcInfo.1 (F.outsideF c)).1
       (a, .alloc c hh.base size hh.gen owner lb kind purpose dur ly shp)
-      hh.base size hh.gen owner lb purpose dur shp kind ly hmem rfl
-  · exact hlb
+      hh.base size hh.gen owner lb purpose dur shp kind ly hmem rfl)
+  · exact Or.inr hlb
 
 /-- The shape of an allocation event in classified form is `0`. -/
 theorem bevent_alloc_shape {pw : Nat} {e : Ev} (hf : BEventFormBig pw e)
@@ -185,7 +185,7 @@ theorem b_class_big {M : CodeModel} (F : PBigFacts M) {h : Hw}
     ∀ i e, x.event i = some e → BEventFormBig h.pageWords e := by
   obtain ⟨hfaults, hcpu⟩ := F.rowsFF h hrows
   obtain ⟨-, hpw0⟩ := F.rowsPw h hrows
-  have hcell0 : ∀hh lb, x.CellLabel hh lb → lb = 0 :=
+  have hcell0 : ∀hh lb, x.CellLabel hh lb → lb = 0 ∨ lb = 1 <<< 64 :=
     pBig_cellLabel_zero F hcpu hx
   obtain ⟨hexec, -, hrecv, -, -, -⟩ := hx
   have hrecv0 : ∀ i c m, x.event i = some (.recv c m) →
