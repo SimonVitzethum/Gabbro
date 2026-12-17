@@ -104,8 +104,6 @@ theorem act_switch106 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
     refine Or.inr ?_
     refine Or.inr ?_
     refine Or.inr ?_
-    refine Or.inr ?_
-    refine Or.inr ?_
     exact Or.inl ⟨rfl, by rw [hu.dom 0, if_pos rfl, if_pos (show (u.ctl 0).pc ≤ pBigBase + 103 by omega)]⟩
 /-- Act classification at program counter `107` of `p_big`: the switch back. -/
 theorem act_switch107 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
@@ -173,8 +171,6 @@ theorem act_switch107 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
   · intro st hst
     simp only [Option.some.injEq] at hst
     subst hst
-    refine Or.inr ?_
-    refine Or.inr ?_
     refine Or.inr ?_
     refine Or.inr ?_
     refine Or.inr ?_
@@ -285,8 +281,6 @@ theorem act_ask108 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
   · intro st hst
     simp only [Option.some.injEq] at hst
     subst hst
-    refine Or.inr ?_
-    refine Or.inr ?_
     refine Or.inr ?_
     refine Or.inr ?_
     refine Or.inr ?_

@@ -7,9 +7,9 @@ open Gabbro.Core.Ref
 open Gabbro.Core.Goal
 /-!
   Act classification of the share segment of `p_big` (addresses `77` and `78`): the
-  share of the data cell and its revocation, and the segment dispatch.
+  final destination constant and the revocation of the data cell, and the segment dispatch.
 -/
-/-- Act classification at program counter `77` of `p_big`: the share. -/
+/-- Act classification at program counter `77` of `p_big`: the final destination constant. -/
 theorem act_share77 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
     {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
     {tl : List (Ctx × Nat)} (hu : PBigInv u) (hc0 : c = 0)
@@ -22,10 +22,10 @@ theorem act_share77 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
   subst hc0
   rw [pBig_code_eq hM] at hinstr hexec
   rw [hpc] at hinstr
-  have hs : pBigS[74]? = some (.share (.num 1) (.num 3)) := by
+  have hs : pBigS[74]? = some (.const (.num 3) 1) := by
     rw [pBigS_share (show (3 : Nat) < 5 by omega)]
     simp only [pBigShareSeg, List.getElem?_cons_succ, List.getElem?_cons_zero]
-  have hi : (elaborateText p_big).instr (pBigBase + 74) = some (.share 1 3) := by
+  have hi : (elaborateText p_big).instr (pBigBase + 74) = some (.const 3 1) := by
     have hh := pBig_instr_at hM hs
     simp only [pBig_code_eq hM, elaborateStmt, elaborateOperand] at hh
     exact hh
@@ -33,14 +33,16 @@ theorem act_share77 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
   simp only [Option.some.injEq] at hinstr
   subst hinstr
   cases hexec
-  have hpcnew : (((((u.ctl 0).atJoin (elaborateText p_big))).next)).pc = (u.ctl 0).pc + 1 := rfl
-  have hcapdata := hu.capLive1.1 (by omega)
-  obtain ⟨husable, hwrite, cellq, hcellq, hkindq, hpurpq, hsizeq⟩ := hcapdata
-  have hreg3 : (((u.ctl 0).atJoin (elaborateText p_big))).reg 3 = 1 := hu.regVals.2.2.1 (by omega)
-  have hpcge : (u.ctl 0).pc ≤ (((((u.ctl 0).atJoin (elaborateText p_big))).next)).pc := by omega
-  refine ⟨?_, ?_⟩
-  · refine inv_nextStep hu rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl hpcge ?_
-    refine pBigPhase_intro (q := pBigBase + 75) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+  have hpcnew : (((((u.ctl 0).atJoin (elaborateText p_big))).set 3 1 (((u.ctl 0).atJoin
+      (elaborateText p_big))).ctlLab).next).pc = (u.ctl 0).pc + 1 := rfl
+  refine ⟨?_, fun st hst => by cases hst⟩
+  refine inv_setStep hu rfl rfl ?_ ?_ ?_
+  · exact ctlLab_eq_zero_of_all_zero
+      (fun e he => (hu.labs 0 0).2.2.2 e (atJoin_ctl_subset he))
+  · show (u.ctl 0).pc ≤ (((((u.ctl 0).atJoin (elaborateText p_big))).set 3 1 (((u.ctl 0).atJoin
+      (elaborateText p_big))).ctlLab).next).pc
+    omega
+  · refine pBigPhase_intro (q := pBigBase + 75) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     · exact hpcnew.trans (by omega)
     · exact ended_convert hu.ended (by omega) (by omega)
     · refine ⟨by omega, by omega, ?_⟩
@@ -52,20 +54,9 @@ theorem act_share77 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
     · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
         fun h => absurd h (by omega)⟩
     · exact fun h => absurd h (by omega)
-    · refine ⟨?_, fun h => absurd h (by omega), fun h => absurd h (by omega),
-        fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
-      intro _
-      obtain ⟨husable78, hw78, cell78, hcell78b, hkind78, hpurp78, hsize78⟩ :=
-        hu.capLive1.1 (by omega)
-      obtain ⟨cell78u, hcell78u, hstate78, hgen78⟩ := husable78.2
-      have heq78 : cell78u = cell78 := Option.some.inj (hcell78u.symm.trans hcell78b)
-      subst heq78
-      refine ⟨⟨?_, cell78u, hcell78b, hstate78, hgen78⟩, hw78, cell78u, hcell78b, hkind78,
-        hpurp78, hsize78⟩
-      have hdst : (((u.ctl 0).atJoin (elaborateText p_big))).reg 3 ≠ 0 := by omega
-      change _ ∈ upd u.ref.held _ _ 0
-      rw [updAtOther _ _ (Ne.symm hdst)]
-      exact husable78.1
+    · exact ⟨fun h => hu.capLive1.1 (by omega), fun h => absurd h (by omega),
+        fun h => absurd h (by omega), fun h => absurd h (by omega),
+        fun h => absurd h (by omega)⟩
     · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
         fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
     · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
@@ -78,15 +69,7 @@ theorem act_share77 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
     · exact ⟨fun _ => hu.ticketLocks.1 (by omega), fun _ => hu.ticketLocks.2.1 (by omega),
         fun h => absurd h (by omega), fun h => absurd h (by omega),
         fun h => absurd h (by omega), fun _ => hu.ticketLocks.2.2.2.2.2 (by omega)⟩
-  · intro st hst
-    simp only [Option.some.injEq] at hst
-    subst hst
-    refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ?_)))))))))))))))))
-    exact ⟨(((u.ctl 0).atJoin (elaborateText p_big))).reg 3,
-      (((u.ctl 0).atJoin (elaborateText p_big))).cap 1, rfl, hreg3, husable⟩
-/-- Act classification at program counter `78` of `p_big`: revoking the shared
-    data cell, which takes the outside party's mapping away. -/
+/-- Act classification at program counter `78` of `p_big`: revoking the data cell. -/
 theorem act_share78 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
     {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
     {tl : List (Ctx × Nat)} (hu : PBigInv u) (hc0 : c = 0)
