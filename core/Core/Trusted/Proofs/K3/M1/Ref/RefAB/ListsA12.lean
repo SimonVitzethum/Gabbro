@@ -179,7 +179,7 @@ theorem k3m1_nv228_j28 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (not_codeFinal_of hstart1 hend1 hout0) hout0 hstart1 hend1 hinstr1 hexec1
   refine ⟨r28, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
     r28_wellFormed, rowsHold_printHeader hE r28_declPrintable r28_textOk r28_ne hplat
-      hblind hholds hrow hos, _, v2,
+      hblind hholds hrow hos, (hholds 3 List.mem_cons_self), _, v2,
     ReachesBy.cons _ hstep1 (ReachesBy.cons _ hstep2 (ReachesBy.refl v2)), ?_⟩
   intro hg
   have h28 : ProtocolsKept (M.decl r28).protocol (emitted CEv.emit _) := hg
