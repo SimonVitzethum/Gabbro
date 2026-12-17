@@ -140,25 +140,13 @@ theorem readOf_secretsZero_mem {M : CodeModel} {txt : String} {base : Nat}
     rw [hctx, F.outsideF 0] at hout
     cases hout
   · intro i c b sz g o l k pu du ly shp hev hout _
-    have hmem : Ev.access hh e a d ∈
-        AB.readRun (M.start txt) [] (emitted CEv.emit (tr.map Prod.fst)) :=
-      List.mem_of_getElem? hev
-    have hctx : e.ctx = 0 := (hform _ hmem).2 hh e a d rfl
-    rw [hctx, F.outsideF 0] at hout
+    rw [F.outsideF c] at hout
     cases hout
   · intro i c d hh a hev hout _ _
-    have hmem : Ev.access hh e a d ∈
-        AB.readRun (M.start txt) [] (emitted CEv.emit (tr.map Prod.fst)) :=
-      List.mem_of_getElem? hev
-    have hctx : e.ctx = 0 := (hform _ hmem).2 hh e a d rfl
-    rw [hctx, F.outsideF 0] at hout
+    rw [F.outsideF c] at hout
     cases hout
   · intro i c d hh hev hout _
-    have hmem : Ev.access hh e a d ∈
-        AB.readRun (M.start txt) [] (emitted CEv.emit (tr.map Prod.fst)) :=
-      List.mem_of_getElem? hev
-    have hctx : e.ctx = 0 := (hform _ hmem).2 hh e a d rfl
-    rw [hctx, F.outsideF 0] at hout
+    rw [F.outsideF c] at hout
     cases hout
 
 /-- Secrecy over machine A for `p_mem`, by the identity pairing. -/
