@@ -205,7 +205,7 @@ theorem lineReads_jump_of {text : String} {fs : List LineForm} {sizes : List Nat
     (h : ((placed text)[addrIn sizes t]?.bind Prod.fst).isSome = true) :
     lineReads text fs sizes i (.atom (.jump t)) = true := by
   simp only [lineReads, decide_eq_true_eq]
-  exact Or.inl h
+  exact h
 
 /-- Every line of `p0` past its (empty) header reads completely. -/
 theorem p0_lineReads : ∀ i f, (lineForms p0)[i]? = some f → i < headerLen p0 ∨
