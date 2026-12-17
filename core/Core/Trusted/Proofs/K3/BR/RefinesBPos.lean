@@ -636,7 +636,7 @@ theorem refinesB_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
                 (by intro hcontra; cases hcontra) hopen_u hnoans' hlen'' hpathrest'
             have hlabel : (some (e.untimed, e.shown (fun _ => false) none s) :
                 Option (MB0 h).Label) =
-                some (Ev.send 0 ⟨0, 0, 0⟩ 0 false none, true) := by simp only [hsend, hv]
+                some (Ev.send 0 ⟨0, 0, 0⟩ 0 false none, true) := by rw [hsend, hv]; exact rfl
             rw [hlabel]
             exact ⟨t', obs, hrun, equiv_of_map_untimed hequiv ht'', hhoist⟩
           · exact env_case hrecv rfl
