@@ -36,7 +36,7 @@ theorem refHwExists : ∃ h : Hw, h.PlatformOk ∧ h.faults = false ∧ h.cpuFau
     bufferSampling := false, specBarrier := true, specFollowsCode := true,
     cpuFaults := false, faults := false, crashes := false, dmaCoherent := true,
     iommuFlushOnRevoke := true, persistAtomic8 := true, blindHost := false,
-    timingCell := fun _ => 0, specWindow := 0, imageIntact := true } with hhdef
+    timingCell := fun _ => 0, specWindow := 0, imageIntact := true, freshRandom := true } with hhdef
   refine ⟨h, ?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, ?_⟩
   · refine ⟨hh0, ⟨9, by decide, rfl⟩, fun _ _ _ => Nat.zero_lt_one, rfl, ?_, rfl, rfl, rfl⟩
     intro tl x

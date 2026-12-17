@@ -32,7 +32,7 @@ theorem ends_hwOkS_exists {M : CodeModel} (hE : M.elaborate = elaborateText)
     hash := h.hash, mac := h.mac, keyOf := h.keyOf,
     retAddr := fun i => i % 2 ^ 32, doit := true, fixedFreq := true, valPrefetch := false,
     specBarrier := true, specFollowsCode := true, sampling := false, bufLimit := some 0,
-    pageBytes := 4096, confined := fun _ => false } with hwdef
+    pageBytes := 4096, confined := fun _ => false, imageIntact := true } with hwdef
   have hrows : M.rowsOfS p_ends = [7, 3, 18, 17] := by
     simp only [CodeModel.rowsOfS, ends_rowsOf hE]
   have hcode17 : ∀ a, 17 ≤ a → (M.simage p_ends).code a = none := by
@@ -45,14 +45,17 @@ theorem ends_hwOkS_exists {M : CodeModel} (hE : M.elaborate = elaborateText)
   refine ⟨hw, ⟨h, fun i hi => ?_, hplat, rfl, rfl, rfl, ?_, rfl, (fun hc => by cases hc),
     (fun hc => by cases hc), (fun hc => by cases hc),
     fun i => Nat.mod_lt i (by omega), fun i j hi hj hij => ?_,
-    fun hcon => ?_, fun hcon => ?_, fun hcon => ?_, fun hcon => ?_, rfl, ⟨0, rfl⟩,
+    fun hcon => ?_, fun hcon => ?_, fun hcon => ?_, fun hcon => ?_, (fun _ => rfl), (fun _ => rfl), ⟨0, rfl⟩,
     fun c => ?_, rfl⟩, rfl, rfl, ⟨0, rfl⟩⟩
   · rw [hrows] at hi
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-    rcases hi with rfl | rfl | rfl
-    · exact hholds 7 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))
-    · exact hholds 7 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))
+    rcases hi with rfl | rfl | rfl | rfl
+    · exact hholds 7 (List.mem_cons_of_mem 3 (List.mem_cons_of_mem 5 List.mem_cons_self))
     · exact hholds 3 List.mem_cons_self
+    · exact hholds 18 (List.mem_cons_of_mem 3 (List.mem_cons_of_mem 5
+        (List.mem_cons_of_mem 7 (List.mem_cons_of_mem 10 (List.mem_cons_of_mem 12
+          (List.mem_cons_of_mem 15 List.mem_cons_self))))))
+    · exact rfl
   · show (4096 : Nat) = 8 * h.pageWords
     rw [hpage]
   · have hi17 : i < 17 := by
@@ -89,7 +92,7 @@ theorem ends_hwOkS_exists {M : CodeModel} (hE : M.elaborate = elaborateText)
       obtain ⟨i, hi, hi0, -⟩ := hcon
       rw [hrows] at hi
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-      rcases hi with rfl | rfl | rfl <;> omega
+      rcases hi with rfl | rfl | rfl | rfl <;> omega
 
 /-- The schedule's pick at an executed `movRI`. -/
 theorem schedPick_exec_movRI {img : S.SImage} {os : S.Os} {hw : S.SHw}
