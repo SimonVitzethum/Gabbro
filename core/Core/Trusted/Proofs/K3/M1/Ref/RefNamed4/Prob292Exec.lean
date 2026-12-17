@@ -20,20 +20,20 @@ open Gabbro.Core.Axiomatic
     no durable region, under hardware with constant duration and touch. -/
 theorem execsB_loop_prefix {M : CodeModel} {h : Hw} {t : String}
     (hcode : ∀ pc, (M.code t).instr pc =
-      if pc = 1 then some (.const 0 7)
-      else if pc = 2 then some (.jump 1) else none)
+      if pc = 4 then some (.const 0 7)
+      else if pc = 5 then some (.jump 4) else none)
     (hout : ∀ c, (M.decl t).outside c = false)
-    (hentry : (M.code t).entry 0 = 1)
+    (hentry : (M.code t).entry 0 = 4)
     (hdom : ∀ c, M.initDom t c = 0)
     (hdurable : durableOfText t = none)
     (hdur : h.dur = fun _ _ _ => 1) (htouch : h.touch = fun _ _ _ => 0)
     (htc : h.timingCell = fun _ => 0) (n : Nat) :
     M.execsB t h (prefixExec n) := by
-  have hconst : (M.code t).instr 1 = some (.const 0 7) := by
-    rw [hcode 1]
+  have hconst : (M.code t).instr 4 = some (.const 0 7) := by
+    rw [hcode 4]
     exact rfl
-  have hjump : (M.code t).instr 2 = some (.jump 1) := by
-    rw [hcode 2]
+  have hjump : (M.code t).instr 5 = some (.jump 4) := by
+    rw [hcode 5]
     exact rfl
   refine ⟨⟨prefixExec_wellFormed n, ?_, runtimePrefix n, ?_, ?_, ?_, ?_, ?_, ?_, rfl⟩,
     ?_, ?_, ?_, ?_, ?_⟩
