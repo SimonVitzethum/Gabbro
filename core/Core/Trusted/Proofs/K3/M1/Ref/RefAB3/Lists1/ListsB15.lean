@@ -54,7 +54,7 @@ def ctEqEvB6 : Ev := .ctEq 0 noHandle noHandle 1 none none
 
 /-- The send event of the releases refuter: question `0`, payload `1`,
     channel `0`, marked as a release. -/
-def sendEvB6 : Ev := .send 0 ⟨0, 1 <<< 64, 1⟩ 0 true none
+def sendEvB6 : Ev := .send 0 ⟨0, 0, 1⟩ 0 true none
 
 /-- The events of the releases refuter: comparison and send, each with
     tick and touch. -/
@@ -196,7 +196,7 @@ theorem k3m1_nv230_j25 {M : CodeModel} (hE : M.elaborate = elaborateText)
     rB6_wellFormed, hrowsH, xSendB6, hexecs, ?_⟩
   intro hg
   have h25 : Execution.ReleasesDeclared xSendB6 (M.decl rB6).release := hg
-  have h0 : (M.decl rB6).release 0 0 = true := h25 3 0 ⟨0, 1 <<< 64, 1⟩ 0 none rfl
+  have h0 : (M.decl rB6).release 0 0 = true := h25 3 0 ⟨0, 0, 1⟩ 0 none rfl
   have hrel0 : (M.decl rB6).release 0 0 = false := by
     show (Decl.ofText (printTextOf [] rB6S)).release 0 0 = false
     rw [decl_release_printTextOf (fun d hd => absurd hd List.not_mem_nil)
