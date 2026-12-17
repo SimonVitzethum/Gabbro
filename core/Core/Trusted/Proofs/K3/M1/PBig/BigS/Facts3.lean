@@ -161,16 +161,16 @@ theorem bigCryptoWrapSegT_facts {off : Nat} {x : S.SInstr × Option S.SOp}
       have h := (allocOneT_facts hx3).2.2 cc t ht
       rw [h]
       omega⟩
-  · exact ⟨by simp only [S.SInstr.encodable], fun t ht => by injection ht,
-      fun cc t ht => by injection ht⟩
-  · exact ⟨by simp only [S.SInstr.encodable], fun t ht => by injection ht,
-      fun cc t ht => by injection ht⟩
-  · exact ⟨by simp only [S.SInstr.encodable], fun t ht => by injection ht,
-      fun cc t ht => by injection ht⟩
-  · exact ⟨by simp only [S.SInstr.encodable], fun t ht => by injection ht,
-      fun cc t ht => by injection ht⟩
-  · exact ⟨by simp only [S.SInstr.encodable], fun t ht => by injection ht,
-      fun cc t ht => by injection ht⟩
+  · exact ⟨by simp only [S.SInstr.encodable, decide_eq_true_eq]; omega,
+      fun t ht => by injection ht, fun cc t ht => by injection ht⟩
+  · exact ⟨by simp only [S.SInstr.encodable, decide_eq_true_eq]; omega,
+      fun t ht => by injection ht, fun cc t ht => by injection ht⟩
+  · exact ⟨by simp only [S.SInstr.encodable, decide_eq_true_eq]; omega,
+      fun t ht => by injection ht, fun cc t ht => by injection ht⟩
+  · exact ⟨by simp only [S.SInstr.encodable, decide_eq_true_eq]; omega,
+      fun t ht => by injection ht, fun cc t ht => by injection ht⟩
+  · exact ⟨by simp only [S.SInstr.encodable, decide_eq_true_eq]; omega,
+      fun t ht => by injection ht, fun cc t ht => by injection ht⟩
 
 /-- Facts of the `CtEq` segment: encodable; unconditional jumps to the six joins, conditional
     jumps to the two guard failure paths and the four guarded-operation joins. -/
