@@ -81,10 +81,11 @@ theorem pickOf_ne_none_of_cstep_mem {M : CodeModel} {txt : String} {base : Nat}
     (hs : CStep (M.code txt) (M.decl txt) h u e v) (ℓ : Nat) :
     pickOf ℓ (e, v) ≠ none := by
   obtain ⟨-, hev, -⟩ := cstep_mem_class F hf hc hu hs
-  rcases hev with (⟨d, cell, w, rfl, -⟩ | ⟨b, d, cell, w, rfl, -, -⟩ | ⟨d, cell, w, rfl, -⟩ |
+  rcases hev with (⟨d, cell, w, rfl, -⟩ | ⟨b, d, shp, cell, w, rfl, -, -⟩ | ⟨d, cell, w, rfl, -⟩ |
     ⟨d, cell, w, rfl, -⟩ | ⟨b, g, d, cell, w, rfl, -, -⟩ | ⟨b, g, d, cell, w, rfl, -, -⟩ |
     ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨m, rfl, -, -⟩ |
-    rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩) <;>
+    rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ |
+    ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩) <;>
     intro hcontra <;>
     simp only [pickOf] at hcontra <;>
     (try split at hcontra) <;>
