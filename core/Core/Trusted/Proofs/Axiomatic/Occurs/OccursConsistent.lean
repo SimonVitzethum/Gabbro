@@ -194,7 +194,7 @@ theorem occursCurrent : Current occursX := by
     cases ha
 
 theorem occursNoLeak : NoLeak occursX := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_⟩
   · intro i c h hev hh
     rcases uniqEndCtx i c hev with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
     · obtain ⟨s, _, hg, _⟩ := hh
@@ -211,10 +211,6 @@ theorem occursNoLeak : NoLeak occursX := by
       have hf := occursHbForward _ _ hwi
       have hwlt := occursEvLt w _ hw
       rcases uniqEndCtx i c hev with ⟨hi, -⟩ | ⟨hi, -⟩ <;> interval_cases w <;> cases hw <;> omega
-  · intro i c d h hev hh
-    sorry
-  · intro i c d l r hev
-    sorry
   · intro i c₀ c hsx l r hev
     refine ⟨?_, ?_⟩
     · intro a ha hai
