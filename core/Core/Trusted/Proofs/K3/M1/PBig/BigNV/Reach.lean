@@ -220,8 +220,9 @@ theorem pBig_reaches_pc {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
         simp only [elaborateStmt, elaborateOperand] at hh
         exact hh
       have hi_eq : i = .fence .sc := by
-        rw [← hi, hpcu]
-        exact hi134
+        rw [hpcu, hi134] at hi
+        simp only [Option.some.injEq] at hi
+        exact hi.symm
       rw [hi_eq] at hexec
       cases hexec
       refine ⟨t, hinv, pBig_reaches_trans hreach hreach1, hpc', ?_, ?_, ?_, ?_⟩
@@ -257,8 +258,9 @@ theorem pBig_reaches_pc {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
           simp only [elaborateStmt, elaborateOperand] at hh
           exact hh
         have hi_eq : i = .jump (pBigBase + 22) := by
-          rw [← hi, hpcu]
-          exact hi19
+          rw [hpcu, hi19] at hi
+          simp only [Option.some.injEq] at hi
+          exact hi.symm
         refine ⟨t, hinv, pBig_reaches_trans hreach hreach1, hj _ hi_eq, ?_, ?_, ?_, ?_⟩
         · intro hbad
           exact absurd hbad (by omega)
@@ -283,8 +285,9 @@ theorem pBig_reaches_pc {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
           simp only [elaborateStmt, elaborateOperand] at hh
           exact hh
         have hi_eq : i = .jump (pBigBase + 123) := by
-          rw [← hi, hpcu]
-          exact hi121
+          rw [hpcu, hi121] at hi
+          simp only [Option.some.injEq] at hi
+          exact hi.symm
         refine ⟨t, hinv, pBig_reaches_trans hreach hreach1, hj _ hi_eq, ?_, ?_, ?_, ?_⟩
         · intro hbad
           exact absurd hbad (by omega)
@@ -299,7 +302,19 @@ theorem pBig_reaches_pc {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
         obtain ⟨i, t, r, d, l', hi, hc8, -, -, -, hc12, -, hreach1, hinv,
           ⟨hb, -, -, -, -⟩, -⟩ :=
           pBig_step_from hM hpw hf hc hu (by omega) (by omega)
-        obtain ⟨rb, tg, hi_eq, htg, -⟩ := hc12 (by omega)
+        have hdisj : (u.ctl 0).pc = pBigBase + 1 ∨ (u.ctl 0).pc = pBigBase + 6 ∨
+            (u.ctl 0).pc = pBigBase + 9 ∨ (u.ctl 0).pc = pBigBase + 12 ∨
+            (u.ctl 0).pc = pBigBase + 24 ∨ (u.ctl 0).pc = pBigBase + 31 ∨
+            (u.ctl 0).pc = pBigBase + 40 ∨ (u.ctl 0).pc = pBigBase + 49 ∨
+            (u.ctl 0).pc = pBigBase + 54 ∨ (u.ctl 0).pc = pBigBase + 62 ∨
+            (u.ctl 0).pc = pBigBase + 71 ∨ (u.ctl 0).pc = pBigBase + 80 ∨
+            (u.ctl 0).pc = pBigBase + 88 ∨ (u.ctl 0).pc = pBigBase + 96 ∨
+            (u.ctl 0).pc = pBigBase + 102 ∨ (u.ctl 0).pc = pBigBase + 109 ∨
+            (u.ctl 0).pc = pBigBase + 112 ∨ (u.ctl 0).pc = pBigBase + 129 := by
+          rcases hnT with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+            rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+            omega
+        obtain ⟨rb, tg, hi_eq, htg, -⟩ := hc12 hdisj
         have hdis := hc8 rb tg hi_eq
         have hregne : ((u.ctl 0).atJoin (M.code p_big)).reg rb ≠ 0 := by
           rcases hdis with ⟨h1, rfl, -⟩ | ⟨h1, rfl, -⟩ | ⟨h1, rfl, -⟩
@@ -314,7 +329,10 @@ theorem pBig_reaches_pc {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
             omega
         have hpc' : (t.ctl 0).pc = pBigBase + n := by
           have h1 := (hb rb tg hi_eq).1 hregne
-          omega
+          have hn2le : 2 ≤ n := by omega
+          rw [h1, htg, hpcu]
+          have hsub : pBigBase + (n - 2) + 2 = pBigBase + n := by omega
+          exact hsub
         refine ⟨t, hinv, pBig_reaches_trans hreach hreach1, hpc', ?_, ?_, ?_, ?_⟩
         · intro hbad
           exact absurd hbad (by omega)
@@ -365,8 +383,9 @@ theorem pBig_reaches_pc {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
           simp only [elaborateStmt, elaborateOperand] at hh
           exact hh
         have hi_eq : i = .send 0 2 0 0 false none := by
-          rw [← hi, hpcu]
-          exact hi146
+          rw [hpcu, hi146] at hi
+          simp only [Option.some.injEq] at hi
+          exact hi.symm
         rw [hi_eq] at hexec
         cases hexec
         rw [href]
