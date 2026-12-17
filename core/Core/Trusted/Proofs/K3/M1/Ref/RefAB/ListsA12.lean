@@ -69,7 +69,7 @@ theorem r28_decls : DeclsWellFormed r28 := by
         (have h512 := pow64_ge_512; omega))
 
 theorem r28_wellFormed : WellFormedText r28 := by
-  refine wellFormedText_printTextOf r28_declPrintable r28_textOk r28_ne r28_decls rfl ?_ ?_
+  refine wellFormedText_printTextOf r28_declPrintable r28_textOk r28_ne r28_decls ?_ ?_
   · intro t ht
     obtain ⟨s, hs, hst⟩ := ht
     have h2 := List.mem_cons.mp hs
@@ -305,7 +305,7 @@ theorem r29_decls : DeclsWellFormed r29 := by
         (have h512 := pow64_ge_512; omega))
 
 theorem r29_wellFormed : WellFormedText r29 := by
-  refine wellFormedText_printTextOf r29_declPrintable r29_textOk r29_ne r29_decls rfl ?_ ?_
+  refine wellFormedText_printTextOf r29_declPrintable r29_textOk r29_ne r29_decls ?_ ?_
   · intro t ht
     obtain ⟨s, hs, hst⟩ := ht
     simp only [r29S, List.mem_singleton] at hs
