@@ -288,7 +288,7 @@ theorem occursEndsOnce : ∀ f g base gen, occursX.Ends f base gen → occursX.E
           | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hb.symm⟩))))))
           | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, hb.symm⟩))))))
     · obtain ⟨rfl, rfl, rfl⟩ := uniqQuarantine f c h hev
-      exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hb.symm⟩)))))))
+      exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hb.symm⟩))))))))
     · obtain ⟨rfl, rfl, rfl⟩ := uniqRevoke f c h hev
       exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, hb.symm⟩))))))))
   intro f g base gen hf hg
