@@ -135,15 +135,15 @@ theorem act_grant71 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
       unfold PBigFailAt
       refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
       · intro h
-        exact absurd h (by omega)
+        exact absurd h (by intro hh; have h1 := haF ▸ hh; omega)
       · intro h
-        exact absurd h (by omega)
+        exact absurd h (by intro hh; have h1 := haF ▸ hh; omega)
       · intro h
-        exact absurd h (by omega)
+        exact absurd h (by intro hh; have h1 := haF ▸ hh; omega)
       · intro h
-        exact absurd h (by omega)
+        exact absurd h (by intro hh; have h1 := haF ▸ hh; omega)
       · intro h
-        exact absurd h (by omega)
+        exact absurd h (by intro hh; have h1 := haF ▸ hh; omega)
       · intro _
         refine Or.inl ⟨?_, ?_⟩
         · show upd ((((((u.ctl 0).atJoin (elaborateText p_big))).withCap 1 noCap).withCapLab 1 (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 3) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)))).reg 9 (0 % 2 ^ 64) 9 = 0
@@ -151,19 +151,19 @@ theorem act_grant71 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
         · show upd ((((u.ctl 0).atJoin (elaborateText p_big))).cap) 1 noCap 1 = noCap
           rw [updAtSelf]
       · intro h
-        exact absurd h (by omega)
+        exact absurd h (by intro hh; have h1 := haF ▸ hh; omega)
       · intro h
         exact absurd h.1 (by omega)
       · intro h
-        exact absurd h (by omega)
+        exact absurd h (by intro hh; have h1 := haF ▸ hh; omega)
       · intro h
-        exact absurd h (by omega)
+        exact absurd h (by intro hh; have h1 := haF ▸ hh; omega)
       · intro _
         exact Or.inl (by
           show upd ((((((u.ctl 0).atJoin (elaborateText p_big))).withCap 1 noCap).withCapLab 1 (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 3) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)))).reg 9 (0 % 2 ^ 64) 9 = 0
           rw [updAtSelf])
       · intro h
-        exact absurd h (by omega)
+        exact absurd h (by intro hh; have h1 := haF ▸ hh; omega)
     have hphaseF : PBigPhase ⟨Step.apply u.ref (.tick 0 d rd), upd u.ctl 0 ((((((u.ctl 0).atJoin (elaborateText p_big))).withCap 1 noCap).withCapLab 1 (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 3) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).set 9 0 (joinLabel (1 <<< 64) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))),
         upd u.uarch 0 w, u.timeline ++ [(0, u.ref.dom 0, d)]⟩ := by
       refine pBigPhase_intro (q := pBigBase + 96) (hfail := hfailF) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
