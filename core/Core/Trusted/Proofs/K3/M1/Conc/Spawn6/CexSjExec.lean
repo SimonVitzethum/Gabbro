@@ -53,7 +53,7 @@ theorem evsSjCex_cases {i : Nat} {e : Ev} (h : evsSjCex[i]? = some e) :
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr rfl)))))
 
 theorem evsSjCex_no_alloc {i : Nat} {c b s g o l p du : Nat} {k : CellKind}
-    {ly : Nat → Option (Nat × Nat)} (hi : evsSjCex[i]? = some (.alloc c b s g o l k p du ly)) :
+    {ly : Nat → Option (Nat × Nat)} (hi : evsSjCex[i]? = some (.alloc c b s g o l k p du ly shp)) :
     False := by
   have hc := evsSjCex_cases hi
   rcases hc with hcase | hcase | hcase | hcase | hcase | hcase | hcase <;>
@@ -153,9 +153,9 @@ theorem sjCex_uarchAt_zero : ∀ j, xSjCex.uarchAt j 0 = 0 := by
 /-- The runtime of the interleaving execution: no allocation, access, lock, join
     or crash occurs, so every runtime clause is vacuous as at `runtimeSpawn6`. -/
 theorem sjCex_runtime : Runtime xSjCex := by
-  have hnoAlloc : ∀ {k : Nat} {c b s g o l p du : Nat} {kk : CellKind}
+  have hnoAlloc : ∀ {k : Nat} {c b s g o l p du shp : Nat} {kk : CellKind}
       {ly : Nat → Option (Nat × Nat)},
-      xSjCex.event k = some (.alloc c b s g o l kk p du ly) → False :=
+      xSjCex.event k = some (.alloc c b s g o l kk p du ly shp) → False :=
     fun hk => evsSjCex_no_alloc hk
   have hnoAcc : ∀ {k : Nat} {hh : Handle} {e : Event} {a : Option Nat} {d : Nat},
       xSjCex.event k = some (.access hh e a d) → False :=
@@ -172,10 +172,10 @@ theorem sjCex_runtime : Runtime xSjCex := by
       xSjCex.event k = some (.lockAcquire c l r) → False :=
     fun hk => evsSjCex_no_lockAcquire hk
   refine ⟨⟨fun a b s g o l k p hc => by
-      obtain ⟨c, du, ly, ha⟩ := hc
+      obtain ⟨c, du, ly, _, ha⟩ := hc
       exact (hnoAlloc ha).elim, fun a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 hc1 =>
-    by obtain ⟨c, du, ly, ha⟩ := hc1; exact (hnoAlloc ha).elim⟩,
-    fun a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ _ ha _ =>
+    by obtain ⟨c, du, ly, _, ha⟩ := hc1; exact (hnoAlloc ha).elim⟩,
+    fun a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ q₁ q₂ _ ha _ =>
       (hnoAlloc ha).elim,
     ?_, fun j hh e a d w hj => (hnoAcc hj).elim,
     fun i j c c' l r r' hi => (hnoAcq hi).elim,

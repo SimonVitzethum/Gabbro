@@ -27,7 +27,7 @@ def MemStepPred (s : State) (r : Step) : Prop :=
    | .access _ via ev _ _ => ∃ cell, s.cells via.loc = some cell ∧ via.loc ≤ ev.loc ∧
        cell.layout (ev.loc - via.loc) = some (ev.ty, ev.width) ∧
        (ev.kind.writes = true → cell.exec = false)
-   | .free _ via _ => via.write = true
+   | .free _ via _ shp => via.write = true
    | .erase _ via => via.write = true
    | _ => True) ∧
   (match r with

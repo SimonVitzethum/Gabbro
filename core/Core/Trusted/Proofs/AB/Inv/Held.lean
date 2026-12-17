@@ -26,7 +26,7 @@ theorem toHandle_inj {a b : Cap} (h : toHandle a = toHandle b) : a = b := by
 
 /-- The handle a step newly gives context `c`. -/
 def NewHeld (s : State) (c : Ctx) (cap : Cap) : Step → Prop
-  | .alloc c' base _ _ _ _ _ _ _ =>
+  | .alloc c' base _ _ _ _ _ _ _ shp =>
       c' = c ∧ cap = { loc := base, gen := (s.cells base).elim 0 (fun cell => cell.gen + 1), write := true }
   | .grant _ d cap' _ => d = c ∧ cap = cap'
   | .share _ d cap' => d = c ∧ cap = cap'
@@ -46,7 +46,7 @@ theorem mem_filter_ne {cap via : Cap} {l : List Cap} (h : cap ∈ l.filter fun x
 theorem held_sub (s : State) (r : Step) (c : Ctx) (cap : Cap) (h : cap ∈ (Step.apply s r).held c) :
     cap ∈ s.held c ∨ NewHeld s c cap r := by
   cases r with
-  | alloc c0 base size label kind purpose dur layout exec =>
+  | alloc c0 base size label kind purpose dur layout exec shp =>
     change cap ∈ (if c = c0 then (⟨base, (s.cells base).elim 0 (fun cell => cell.gen + 1), true⟩ : Cap) ::
       s.held c0 else s.held c) at h
     split at h
@@ -56,7 +56,7 @@ theorem held_sub (s : State) (r : Step) (c : Ctx) (cap : Cap) (h : cap ∈ (Step
       · exact Or.inr ⟨rfl, he⟩
       · exact Or.inl hm
     · exact Or.inl h
-  | free c0 via dur =>
+  | free c0 via dur shp =>
     change cap ∈ (if c = c0 then (s.held c0).filter (fun x => decide (x ≠ via)) else s.held c) at h
     split at h
     · next hc =>
@@ -160,10 +160,10 @@ theorem readStep_persist_inv {s : State} {evs : List Ev} {r : Step} {c : Ctx} {h
   | persist c' cap => cases hr; exact ⟨cap, rfl, rfl⟩
   | _ => cases hr
 
-theorem readStep_free_inv {s : State} {evs : List Ev} {r : Step} {c : Ctx} {h : Handle} {d : Nat}
-    (hr : readStep s evs r = .free c h d) : ∃ cap, r = .free c cap d ∧ h = toHandle cap := by
+theorem readStep_free_inv {s : State} {evs : List Ev} {r : Step} {c : Ctx} {h : Handle} {d shp : Nat}
+    (hr : readStep s evs r = .free c h d shp) : ∃ cap, r = .free c cap d shp ∧ h = toHandle cap := by
   cases r with
-  | free c' cap d' => cases hr; exact ⟨cap, rfl, rfl⟩
+  | free c' cap d' shp => cases hr; exact ⟨cap, rfl, rfl⟩
   | _ => cases hr
 
 theorem readStep_quarantine_inv {s : State} {evs : List Ev} {r : Step} {c : Ctx} {h : Handle}
@@ -189,7 +189,7 @@ theorem readStep_protect_inv {s : State} {evs : List Ev} {r : Step} {c : Ctx} {h
 theorem lose_kept {s : State} {pre : List Ev} {r : Step} {x : Execution} {n : Nat} {c : Ctx} {cap : Cap}
     (hev : x.event n = some (readStep s pre r)) (hl : x.Loses c (toHandle cap) n)
     (h : cap ∈ (Step.apply s r).held c) : NewHeld s c cap r := by
-  rcases hl with ⟨d, a, he⟩ | ⟨d, he⟩ | he | he | he | he | he | ⟨c₀, hs, he⟩ | ⟨d, he⟩ <;> rw [hev] at he <;>
+  rcases hl with ⟨d, a, he⟩ | ⟨d, _, he⟩ | he | he | he | he | he | ⟨c₀, hs, he⟩ | ⟨d, he⟩ <;> rw [hev] at he <;>
     have he := Option.some.inj he
   · obtain ⟨cap0, auth, rfl, hh⟩ := readStep_grant_inv he
     have hc := toHandle_inj hh
@@ -258,9 +258,9 @@ theorem lose_kept {s : State} {pre : List Ev} {r : Step} {x : Execution} {n : Na
 theorem new_gives {s : State} {pre : List Ev} {r : Step} {x : Execution} {n : Nat} {c : Ctx} {cap : Cap}
     (hev : x.event n = some (readStep s pre r)) (hnew : NewHeld s c cap r) : x.Gives c (toHandle cap) n := by
   cases r with
-  | alloc c0 base size label kind purpose dur layout exec =>
+  | alloc c0 base size label kind purpose dur layout exec shp =>
     obtain ⟨rfl, rfl⟩ := hnew
-    exact Or.inl ⟨size, _, label, _, purpose, dur, _, hev, rfl⟩
+    exact Or.inl ⟨size, _, label, _, purpose, dur, _, shp, hev, rfl⟩
   | grant c0 d cap0 auth =>
     obtain ⟨rfl, rfl⟩ := hnew
     exact Or.inr (Or.inl ⟨c0, _, hev⟩)
@@ -316,7 +316,7 @@ theorem held_inv (dom : Ctx → Domain) (run : Run) (domB : Ctx → Nat) (n : Na
 theorem loses_ctx {x : Execution} {c : Ctx} {h : Handle} {l : Nat} (hl : x.Loses c h l) :
     (∃ e, x.event l = some e ∧ e.ctx = c ∧ e.ofHw = false) ∨ x.event l = some .crash ∨
       ∃ c₀ hs, x.event l = some (.preempt c₀ c hs) := by
-  rcases hl with ⟨d, a, he⟩ | ⟨d, he⟩ | he | he | he | he | he | ⟨c₀, hs, he⟩ | ⟨d, he⟩
+  rcases hl with ⟨d, a, he⟩ | ⟨d, _, he⟩ | he | he | he | he | he | ⟨c₀, hs, he⟩ | ⟨d, he⟩
   all_goals first
     | exact Or.inl ⟨_, he, rfl, rfl⟩ | exact Or.inr (Or.inl he) | exact Or.inr (Or.inr ⟨c₀, hs, he⟩)
 
@@ -337,10 +337,10 @@ theorem holds_of_given {evs : List Ev} {domB : Ctx → Nat}
     rotate_left
     · subst hcr
       have hg' : (evs[g]?).isSome = true := by
-        rcases hgive with ⟨_, _, _, _, _, _, _, hgv, _⟩ | ⟨_, _, hgv⟩ | ⟨_, hgv⟩ | ⟨_, hgv, _⟩ | ⟨_, _, hgv, _⟩ <;>
+        rcases hgive with ⟨_, _, _, _, _, _, _, _, hgv, _⟩ | ⟨_, _, hgv⟩ | ⟨_, hgv⟩ | ⟨_, hgv, _⟩ | ⟨_, _, hgv, _⟩ <;>
           exact Option.isSome_iff_exists.mpr ⟨_, hgv⟩
       exact hb_to_crash hgi hg' hi
-    rcases hgive with ⟨size, owner, label, kind, purpose, dur, _, hgv, _⟩ | ⟨d, a, hgv⟩ | ⟨d, hgv⟩ |
+    rcases hgive with ⟨size, owner, label, kind, purpose, dur, _, _, hgv, _⟩ | ⟨d, a, hgv⟩ | ⟨d, hgv⟩ |
       ⟨h0, hgv, _, _, _⟩ | ⟨c', hs, hgv, _⟩
     · exact Hb.po ⟨hgi, _, _, hgv, hi, hctx.1.symm, rfl, hctx.2⟩
     · exact Hb.sw (Or.inr (Or.inl ⟨hgi, Or.inr (Or.inr (Or.inl ⟨d, c, h, a, e, hgv, hi, hctx.1⟩))⟩))

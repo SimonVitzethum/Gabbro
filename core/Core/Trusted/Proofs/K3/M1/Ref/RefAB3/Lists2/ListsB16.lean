@@ -31,7 +31,7 @@ theorem runtime_of_classified_alloc {x : Execution} {k0 : Nat} (hx : x.WellForme
     (hnoAcq : ∀ {k c l r : Nat}, x.event k = some (.lockAcquire c l r) → False)
     (halloc : ∀ {k c base size gen owner label purpose du : Nat}
       {kind : CellKind} {ly : Nat → Option (Nat × Nat)},
-      x.event k = some (.alloc c base size gen owner label kind purpose du ly) →
+      x.event k = some (.alloc c base size gen owner label kind purpose du ly shp) →
         k = k0 ∧ 0 < size ∧ base + size ≤ 2 ^ 64) :
     Runtime x := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
@@ -79,7 +79,7 @@ theorem runtime_of_classified_alloc {x : Execution} {k0 : Nat} (hx : x.WellForme
 /-- The allocation event of the memory refuter: `512` words at base `0`,
     generation `0`, owner `0`, label `0`, data, purpose `0`, duration
     `1`, with the flat layout. -/
-def allocEv16 : Ev := .alloc 0 0 512 0 0 0 .data 0 1 (fun _ => some (0, 1))
+def allocEv16 : Ev := .alloc 0 0 512 0 0 0 .data 0 1 (fun _ => some (0, 1)) 0
 
 /-- The events of the memory refuter: the constant's tick and touch,
     the allocation, its tick and touch. -/
@@ -169,7 +169,7 @@ theorem k3m1_nv230_j19 {M : CodeModel} (hE : M.elaborate = elaborateText)
       show r16D.length + 1 = 2 from rfl] using h0
   have hnoAllocEv : ∀ {i : Nat} {c b s g o l p du : Nat} {kd : CellKind}
       {ly : Nat → Option (Nat × Nat)},
-      evsAlloc16[i]? = some (.alloc c b s g o l kd p du ly) →
+      evsAlloc16[i]? = some (.alloc c b s g o l kd p du ly shp) →
         i = 2 ∧ 0 < s ∧ b + s ≤ 2 ^ 64 := by
     intro i c b s g o l p du kd ly hi
     have hc := evsAlloc16_cases hi
@@ -334,7 +334,7 @@ theorem k3m1_nv230_j19 {M : CodeModel} (hE : M.elaborate = elaborateText)
       (fun i c c' hs hi => hnoPreempt hi)
       (fun i c m hi => (hnoRecv hi).elim)
       (fun i hh e a d hi _ => (hnoAccess hi).elim)
-      (fun i c base size gen owner label kind purpose du ly hi hout =>
+      (fun i c base size gen owner label kind purpose du ly shp hi hout =>
         absurd hout (by rw [houtall c]; exact Bool.false_ne_true))
   refine ⟨r16, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
     r16_wellFormed, hrowsH, xAlloc16, hexecs, ?_⟩

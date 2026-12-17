@@ -34,14 +34,14 @@ theorem runRaceFree_sharesConfined : SharesConfined runRaceFree := by
   intro i c d h he
   rcases runRaceFree_event i _ he with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;>
     cases heq
-  refine ⟨⟨0, Hb.trans runRaceFree_hb01 runRaceFree_hb12, Or.inl ⟨10, 0, 0, .data, 0, 0, _, rfl, rfl⟩, fun l h1 h2 hlos => ?_⟩,
-    ⟨0, 10, 0, 0, .data, 0, ⟨0, 0, _, rfl⟩, Hb.trans runRaceFree_hb01 runRaceFree_hb12, noCrashBetween_ofList rfl, fun f hf => absurd hf (runRaceFree_noEnds f 0 0)⟩⟩
+  refine ⟨⟨0, Hb.trans runRaceFree_hb01 runRaceFree_hb12, Or.inl ⟨10, 0, 0, .data, 0, 0, _, _, rfl, rfl⟩, fun l h1 h2 hlos => ?_⟩,
+    ⟨0, 10, 0, 0, .data, 0, ⟨0, 0, _, _, rfl⟩, Hb.trans runRaceFree_hb01 runRaceFree_hb12, noCrashBetween_ofList rfl, fun f hf => absurd hf (runRaceFree_noEnds f 0 0)⟩⟩
   have hf1 := runRaceFree_fwd _ _ h1
   have hf2 := runRaceFree_fwd _ _ h2
   have hl : l = 1 := by omega
   subst hl
   have e1eq : runRaceFree.event 1 = some (Ev.spawn 0 1 0) := rfl
-  rcases hlos with ⟨d, a, hev⟩ | ⟨d, hev⟩ | hev | hev | hev | hev | hev | ⟨_, _, hev⟩ | ⟨d, hev⟩ <;>
+  rcases hlos with ⟨d, a, hev⟩ | ⟨d, _, hev⟩ | hev | hev | hev | hev | hev | ⟨_, _, hev⟩ | ⟨d, hev⟩ <;>
     (rw [e1eq] at hev; cases hev)
 
 theorem extra_runRaceFree : ∀ j, j < 16 → (bExtraList runRaceFree (BParams.neutral (some 0) (fun _ => none) (fun _ => true))).getD j True :=
@@ -130,8 +130,8 @@ theorem extra_xWfBad : ∀ j, j < 16 →
   have hn : ∀ i e, xWfBad.event i = some e → False := fun i e h => by cases h
   exact extra_of_neutral (fun i _ _ _ _ he => (hn i _ he).elim) (fun i _ _ he => (hn i _ he).elim)
     (fun i _ _ _ he => (hn i _ he).elim)
-    ⟨fun i _ _ _ _ he => (hn i _ he).elim, fun i _ _ _ he => (hn i _ he).elim, fun i _ _ he => (hn i _ he).elim,
-      fun i _ _ _ _ _ _ _ _ _ _ he => (hn i _ he).elim⟩
+    ⟨fun i _ _ _ _ he => (hn i _ he).elim, fun i _ _ _ _ he => (hn i _ he).elim, fun i _ _ he => (hn i _ he).elim,
+      fun i _ _ _ _ _ _ _ _ _ _ _ he => (hn i _ he).elim⟩
     (fun j c q he => (hn j _ he).elim)
     ⟨fun i _ _ he => hn i _ he, fun i _ _ _ _ _ _ he => (hn i _ he).elim, fun j _ _ _ he => (hn j _ he).elim⟩
     (fun i _ _ _ _ _ _ he => (hn i _ he).elim)

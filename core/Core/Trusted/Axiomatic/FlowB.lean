@@ -38,10 +38,10 @@ noncomputable def ShadowVisits.clearFor (x : Execution) (idx dm : Nat) (sh : Sha
     let base := (t'.cap k).base
     let sz := t.reg size
     let owner := match x.event idx with
-      | some (.alloc _ _ _ _ o _ _ _ _ _) => o
+      | some (.alloc _ _ _ _ o _ _ _ _ _ _) => o
       | _ => dm
     let prev := ((List.range idx).filterMap (fun a => match x.event a with
-      | some (.alloc _ b _ _ o l kk _ _ _) => if b == base then some (o, l, kk) else none
+      | some (.alloc _ b _ _ o l kk _ _ _ _) => if b == base then some (o, l, kk) else none
       | _ => none)).getLast?
     match x.durRegion, prev with
     | some (b, n), some (o', l', k') =>
@@ -52,10 +52,10 @@ noncomputable def ShadowVisits.clearFor (x : Execution) (idx dm : Nat) (sh : Sha
     let base := (t'.cap k).base
     let sz := t.reg size
     let owner := match x.event idx with
-      | some (.alloc _ _ _ _ o _ _ _ _ _) => o
+      | some (.alloc _ _ _ _ o _ _ _ _ _ _) => o
       | _ => dm
     let prev := ((List.range idx).filterMap (fun a => match x.event a with
-      | some (.alloc _ b _ _ o l kk _ _ _) => if b == base then some (o, l, kk) else none
+      | some (.alloc _ b _ _ o l kk _ _ _ _) => if b == base then some (o, l, kk) else none
       | _ => none)).getLast?
     match x.durRegion, prev with
     | some (b, n), some (o', l', k') =>
@@ -65,13 +65,13 @@ noncomputable def ShadowVisits.clearFor (x : Execution) (idx dm : Nat) (sh : Sha
   | .allocP k _ _ label _ =>
     let base := (t'.cap k).base
     let sz := match x.event idx with
-      | some (.alloc _ _ s _ _ _ _ _ _ _) => s
+      | some (.alloc _ _ s _ _ _ _ _ _ _ _) => s
       | _ => 0
     let owner := match x.event idx with
-      | some (.alloc _ _ _ _ o _ _ _ _ _) => o
+      | some (.alloc _ _ _ _ o _ _ _ _ _ _) => o
       | _ => dm
     let prev := ((List.range idx).filterMap (fun a => match x.event a with
-      | some (.alloc _ b _ _ o l kk _ _ _) => if b == base then some (o, l, kk) else none
+      | some (.alloc _ b _ _ o l kk _ _ _ _) => if b == base then some (o, l, kk) else none
       | _ => none)).getLast?
     match x.durRegion, prev with
     | some (b, n), some (o', l', k') =>

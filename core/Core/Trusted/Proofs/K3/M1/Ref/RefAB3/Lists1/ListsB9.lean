@@ -44,7 +44,7 @@ theorem execsB_of_classified_ctx0_out0 {M : CodeModel} {p : String} {hw : Hw}
       e.value < 2 ^ 64)
     (hAlloc : ∀ (i c base size gen owner label purpose du : Nat)
       (kind : CellKind) (ly : Nat → Option (Nat × Nat)),
-      evs[i]? = some (.alloc c base size gen owner label kind purpose du ly) →
+      evs[i]? = some (.alloc c base size gen owner label kind purpose du ly shp) →
       (M.decl p).outside c = true →
       label = (M.decl p).clearance c ∧ owner = M.initDom p c) :
     M.execsB p hw (Execution.ofList evs (fun _ => 0) none) := by
@@ -71,7 +71,7 @@ theorem execsB_of_classified_ctx0_out0 {M : CodeModel} {p : String} {hw : Hw}
     ?_, fun i c m hi => hRecv i c m hi,
     fun i hh e a d hi => hAccess i hh e a d hi,
     fun i l v hi => (hNoFault i l v hi).elim,
-    fun i c base size gen owner label kind purpose du ly hi =>
+    fun i c base size gen owner label kind purpose du ly shp hi =>
       hAlloc i c base size gen owner label purpose du kind ly hi⟩
   · funext c
     show (0 : Nat) = M.initDom p c
@@ -159,7 +159,7 @@ theorem three_cases {ev : Ev} {i : Nat} {e : Ev}
 /-- No allocation stands in a classified three-event list. -/
 theorem three_no_alloc {ev : Ev} (hclass : classifiedEv ev = true)
     {i c b s g o l p du : Nat} {k : CellKind} {ly : Nat → Option (Nat × Nat)}
-    (hi : [ev, tickEvN, touchEvN][i]? = some (.alloc c b s g o l k p du ly)) :
+    (hi : [ev, tickEvN, touchEvN][i]? = some (.alloc c b s g o l k p du ly shp)) :
     False := by
   have hc := three_cases hi
   rcases hc with hcase | hcase | hcase
@@ -363,7 +363,7 @@ theorem execsB_of_three {M : CodeModel} {p : String} {hw : Hw} {ev : Ev}
     (fun i c c' hs hi => three_no_preempt hclass hi)
     (fun i c m hi => (three_no_recv hclass hi).elim)
     (fun i hh e a d hi _ => (three_no_access hclass hi).elim)
-    (fun i c base size gen owner label kind purpose du ly hi _ =>
+    (fun i c base size gen owner label kind purpose du ly shp hi _ =>
       (three_no_alloc hclass hi).elim)
 
 /-- The share event of the share refuter: the empty handle shared by context

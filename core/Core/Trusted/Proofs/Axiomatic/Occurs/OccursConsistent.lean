@@ -27,8 +27,8 @@ theorem occursNoShare (s c d : Nat) (h : Handle) : occursX.event s ≠ some (.sh
 theorem occursNoGives2 : ∀ h s, ¬ occursX.Gives 2 h s := by
   intro h s hg
   rcases hg with hg | hg | hg | hg | hg
-  · obtain ⟨size, owner, label, kind, purpose, dur, _, hev, _⟩ := hg
-    have hA := allocCases s 2 h.base size h.gen owner label kind purpose dur _ hev
+  · obtain ⟨size, owner, label, kind, purpose, dur, _, _, hev, _⟩ := hg
+    have hA := allocCases s 2 h.base size h.gen owner label kind purpose dur _ _ hev
     obtain ⟨hc, _, _, _, _, _, _⟩ := hA
     exact absurd hc (by decide)
   · obtain ⟨d, a, hev⟩ := hg
@@ -46,8 +46,8 @@ theorem occursNoGives2 : ∀ h s, ¬ occursX.Gives 2 h s := by
 theorem occursNoGives99 : ∀ h s, ¬ occursX.Gives 99 h s := by
   intro h s hg
   rcases hg with hg | hg | hg | hg | hg
-  · obtain ⟨size, owner, label, kind, purpose, dur, _, hev, _⟩ := hg
-    have hA := allocCases s 99 h.base size h.gen owner label kind purpose dur _ hev
+  · obtain ⟨size, owner, label, kind, purpose, dur, _, _, hev, _⟩ := hg
+    have hA := allocCases s 99 h.base size h.gen owner label kind purpose dur _ _ hev
     obtain ⟨hc, _, _, _, _, _, _⟩ := hA
     exact absurd hc (by decide)
   · obtain ⟨d, a, hev⟩ := hg
@@ -65,7 +65,7 @@ theorem occursSpatial : Spatial occursX := by
   refine ⟨?_, fun i cc aa bb dd fa fb hev h hh => ?_⟩
   swap
   · obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ := uniqCtEq i cc aa bb dd fa fb hev
-    rcases hh with rfl | rfl <;> exact ⟨1, 1, 0, 0, .data, 0, ⟨0, 0, _, rfl⟩, by decide⟩
+    rcases hh with rfl | rfl <;> exact ⟨1, 1, 0, 0, .data, 0, ⟨0, 0, _, _, rfl⟩, by decide⟩
   intro i h e a d hev
   obtain ⟨rfl, rfl, rfl, _, _⟩ := uniqAccess i h e a d hev
   refine ⟨?_, ?_, ?_⟩
@@ -73,13 +73,13 @@ theorem occursSpatial : Spatial occursX := by
     exact absurd hw (by decide)
   · show (100 : Nat) < 2 ^ 64
     omega
-  · exact ⟨1, 1, 0, 0, .data, 0, ⟨0, 0, _, rfl⟩, by decide, by decide, by omega, by show (100 : Nat) + 1 ≤ 2 ^ 64; omega, fun _ h => by cases h⟩
+  · exact ⟨1, 1, 0, 0, .data, 0, ⟨0, 0, _, _, rfl⟩, by decide, by decide, by omega, by show (100 : Nat) + 1 ≤ 2 ^ 64; omega, fun _ h => by cases h⟩
 
 theorem occursTemporal : Temporal occursX := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro i ev c h hev huses
     cases ev with
-    | alloc _ _ _ _ _ _ _ _ _ => cases huses
+    | alloc _ _ _ _ _ _ _ _ _ shp => cases huses
     | allocFail _ _ _ _ _ _ _ _ => cases huses
     | fault _ _ => cases huses
     | lockWait _ _ => cases huses
@@ -90,9 +90,9 @@ theorem occursTemporal : Temporal occursX := by
     | writeBack _ => cases huses
     | glitch _ _ _ _ _ => cases huses
     | preempt _ _ _ => cases huses
-    | free cf hf df =>
+    | free cf hf df shp =>
       obtain ⟨h1, h2⟩ := huses
-      obtain ⟨rfl, rfl, rfl, rfl⟩ := uniqFree i cf hf df hev
+      obtain ⟨rfl, rfl, rfl, rfl⟩ := uniqFree i cf hf df shp hev
       subst h1
       subst h2
       exact ⟨holdsHfFree, liveHfAt20⟩
@@ -281,8 +281,8 @@ theorem occursCryptoHygiene : CryptoHygiene occursX := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i h e a d hev n size owner label purpose hc
     obtain ⟨rfl, rfl, rfl, _, _⟩ := uniqAccess i h e a d hev
-    obtain ⟨c, dur, _, ha⟩ := hc
-    have hA := allocCases n c 100 size 0 owner label .key purpose dur _ ha
+    obtain ⟨c, dur, _, _, ha⟩ := hc
+    have hA := allocCases n c 100 size 0 owner label .key purpose dur _ _ ha
     obtain ⟨_, _, _, _, _, _, hOr⟩ := hA
     rcases hOr with h' | h' | h' | h' | h' | h' | h' | h' | h' | h'
     · obtain ⟨_, _, hkk, _⟩ := h'
@@ -307,7 +307,7 @@ theorem occursCryptoHygiene : CryptoHygiene occursX := by
       cases hbb
   · intro i c key nonce purpose algo d nf hev
     obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ := uniqCrypto i c key nonce purpose algo d nf hev
-    have hC9 : occursX.Created 9 300 1 0 0 0 .key 5 := ⟨0, 0, _, rfl⟩
+    have hC9 : occursX.Created 9 300 1 0 0 0 .key 5 := ⟨0, 0, _, _, rfl⟩
     refine ⟨?_, ?_, ?_, ?_⟩
     · exact ⟨9, 1, 0, 0, hC9, by decide⟩
     · rfl
@@ -317,8 +317,8 @@ theorem occursCryptoHygiene : CryptoHygiene occursX := by
       cases hn
   · intro i c key dest hev
     obtain ⟨rfl, rfl, rfl, rfl⟩ := uniqWrap i c key dest hev
-    have hC9w : occursX.Created 9 300 1 0 0 0 .key 5 := ⟨0, 0, _, rfl⟩
-    have hD1 : occursX.Created 1 100 1 0 0 0 .data 0 := ⟨0, 0, _, rfl⟩
+    have hC9w : occursX.Created 9 300 1 0 0 0 .key 5 := ⟨0, 0, _, _, rfl⟩
+    have hD1 : occursX.Created 1 100 1 0 0 0 .data 0 := ⟨0, 0, _, _, rfl⟩
     refine ⟨?_, ?_, ?_⟩
     · exact ⟨9, 1, 0, 0, 5, hC9w, by decide⟩
     · exact ⟨100, 1, 0, 0, 0, .data, 0, 1, hD1, by decide, by decide, liveH0at15, by decide, occursH0, holdsH0wrap,
@@ -327,8 +327,8 @@ theorem occursCryptoHygiene : CryptoHygiene occursX := by
   · intro i c a b dur fa fb hev
     obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ := uniqCtEq i c a b dur fa fb hev
     constructor <;> intro n size owner label purpose hc
-    · obtain ⟨c, dur, _, ha⟩ := hc
-      have hA := allocCases n c 100 size 0 owner label .key purpose dur _ ha
+    · obtain ⟨c, dur, _, _, ha⟩ := hc
+      have hA := allocCases n c 100 size 0 owner label .key purpose dur _ _ ha
       obtain ⟨_, _, _, _, _, _, hOr⟩ := hA
       rcases hOr with h' | h' | h' | h' | h' | h' | h' | h' | h' | h'
       · obtain ⟨_, _, hkk, _⟩ := h'
@@ -351,8 +351,8 @@ theorem occursCryptoHygiene : CryptoHygiene occursX := by
         cases hbb
       · obtain ⟨_, hbb, _, _⟩ := h'
         cases hbb
-    · obtain ⟨c, dur, _, ha⟩ := hc
-      have hA := allocCases n c 100 size 0 owner label .key purpose dur _ ha
+    · obtain ⟨c, dur, _, _, ha⟩ := hc
+      have hA := allocCases n c 100 size 0 owner label .key purpose dur _ _ ha
       obtain ⟨_, _, _, _, _, _, hOr⟩ := hA
       rcases hOr with h' | h' | h' | h' | h' | h' | h' | h' | h' | h'
       · obtain ⟨_, _, hkk, _⟩ := h'

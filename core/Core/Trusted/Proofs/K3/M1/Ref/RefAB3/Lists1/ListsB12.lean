@@ -172,7 +172,7 @@ theorem k3m1_nv230_j22 {M : CodeModel} (hE : M.elaborate = elaborateText)
       (fun i c c' hs hi => mem_no_preempt hclassAll hi)
       (fun i c m hi => (mem_no_recv hclassAll hi).elim)
       (fun i hh e a d hi _ => (mem_no_access hclassAll hi).elim)
-      (fun i c base size gen owner label kind purpose du ly hi _ =>
+      (fun i c base size gen owner label kind purpose du ly shp hi _ =>
         (mem_no_alloc hclassAll hi).elim)
   refine ⟨rB5, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
     rB5_wellFormed, hrowsH, xGrantB5, hexecs, ?_⟩

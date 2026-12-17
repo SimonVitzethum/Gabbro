@@ -49,7 +49,7 @@ def MemBInv (base : Nat) (t : TCtl) : Prop :=
 
 /-- An event of a `p_mem` thread over machine B. -/
 def AllowedBEvMem (base : Nat) (c : Ctx) (e : Ev) : Prop :=
-  (∃ b gen owner d, e = .alloc c b 512 gen owner 0 .data 0 d (fun _ => some (0, 1)) ∧
+  (∃ b gen owner d shp, e = .alloc c b 512 gen owner 0 .data 0 d (fun _ => some (0, 1)) shp ∧
     b + 512 ≤ 2 ^ 64) ∨
   (∃ b g d, e = .access ⟨b, g, true⟩ ⟨c, .write, b, .sc, 7, none, 1, 0, 0⟩ none d) ∨
   (∃ b g rf v d, e = .access ⟨b, g, true⟩ ⟨c, .read, b, .sc, v, rf, 1, 0, 0⟩ none d) ∨
@@ -62,7 +62,7 @@ def AllowedBEvMem (base : Nat) (c : Ctx) (e : Ev) : Prop :=
 
 /-- An event of an execution of `p_mem` over machine B. -/
 def BEventFormMem (base : Nat) (e : Ev) : Prop :=
-  (∃ b gen owner d, e = .alloc 0 b 512 gen owner 0 .data 0 d (fun _ => some (0, 1)) ∧
+  (∃ b gen owner d shp, e = .alloc 0 b 512 gen owner 0 .data 0 d (fun _ => some (0, 1)) shp ∧
     b + 512 ≤ 2 ^ 64) ∨
   (∃ b g d, e = .access ⟨b, g, true⟩ ⟨0, .write, b, .sc, 7, none, 1, 0, 0⟩ none d) ∨
   (∃ b g rf v d, e = .access ⟨b, g, true⟩ ⟨0, .read, b, .sc, v, rf, 1, 0, 0⟩ none d) ∨

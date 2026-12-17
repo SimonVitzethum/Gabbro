@@ -65,7 +65,7 @@ theorem labels_step (s : State) (evs : List Ev) (r : Step) (b : Nat) :
       if allocAt b (some (readStep s evs r)) = true then allocKey (some (readStep s evs r))
       else (s.cells b).map cellKey := by
   cases r with
-  | alloc c base size label kind purpose dur layout exec =>
+  | alloc c base size label kind purpose dur layout exec shp =>
     show ((upd s.cells base _) b).map cellKey =
       if decide (base = b) = true then some (label, s.dom c, toCellKind kind exec) else _
     unfold upd
@@ -74,7 +74,7 @@ theorem labels_step (s : State) (evs : List Ev) (r : Step) (b : Nat) :
       rw [if_pos rfl, if_pos (decide_eq_true rfl)]
       rfl
     · rw [if_neg hb, if_neg (fun h => hb (decide_eq_true_iff.mp h).symm)]
-  | free c via d =>
+  | free c via d shp =>
     show ((upd s.cells via.loc _) b).map cellKey = (s.cells b).map cellKey
     unfold upd
     split
@@ -121,18 +121,18 @@ theorem keyFlowsInto_cellKey (cell : Cell) (owner : Domain) (label : Label) (kin
 theorem keepsIn_alloc {s : State} {evs : List Ev}
     (hl : ∀ b, (s.cells b).map cellKey = lastKeyAt evs b evs.length)
     (c : Ctx) (base size : Nat) (label : Label) (kind : Kind) (purpose dur : Nat)
-    (layout : Nat → Option (Nat × Nat)) (exec : Bool) :
-    keepsIn s.durRegion (evs ++ [readStep s evs (.alloc c base size label kind purpose dur layout exec)])
+    (layout : Nat → Option (Nat × Nat)) (exec : Bool) (shp : Nat) :
+    keepsIn s.durRegion (evs ++ [readStep s evs (.alloc c base size label kind purpose dur layout exec shp)])
       evs.length = s.keeps c base size label kind exec := by
   unfold State.keeps
   rcases hd : s.durRegion with _ | ⟨b, n⟩
   · rfl
-  · show (allocAt b (evs ++ [readStep s evs (.alloc c base size label kind purpose dur layout exec)])[evs.length]? &&
-        decide (allocExtent (evs ++ [readStep s evs (.alloc c base size label kind purpose dur layout exec)])[evs.length]? =
+  · show (allocAt b (evs ++ [readStep s evs (.alloc c base size label kind purpose dur layout exec shp)])[evs.length]? &&
+        decide (allocExtent (evs ++ [readStep s evs (.alloc c base size label kind purpose dur layout exec shp)])[evs.length]? =
           some n) &&
-        keyFlowsInto (lastKeyAt (evs ++ [readStep s evs (.alloc c base size label kind purpose dur layout exec)]) b
+        keyFlowsInto (lastKeyAt (evs ++ [readStep s evs (.alloc c base size label kind purpose dur layout exec shp)]) b
           evs.length)
-          (allocKey (evs ++ [readStep s evs (.alloc c base size label kind purpose dur layout exec)])[evs.length]?)) = _
+          (allocKey (evs ++ [readStep s evs (.alloc c base size label kind purpose dur layout exec shp)])[evs.length]?)) = _
     rw [get_snoc_eq, lastKeyAt_snoc (Nat.le_refl _), ← hl b]
     show (decide (base = b) && decide (some size = some n) &&
       keyFlowsInto ((s.cells b).map cellKey) (some (label, s.dom c, toCellKind kind exec))) = _
@@ -195,8 +195,8 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
         · rfl
         · rw [decide_eq_false (fun he => hw ⟨hk, he⟩)]
           rfl
-  | alloc c base size label kind purpose dur layout exec =>
-    have hk := keepsIn_alloc hv.labels c base size label kind purpose dur layout exec
+  | alloc c base size label kind purpose dur layout exec shp =>
+    have hk := keepsIn_alloc hv.labels c base size label kind purpose dur layout exec shp
     cases hkeep : s.keeps c base size label kind exec with
     | true =>
       rw [hkeep] at hk
@@ -208,8 +208,8 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
     | false =>
     rw [hkeep] at hk
     by_cases hin : base ≤ l ∧ l < base + size
-    · have hz : zeroesIn (evs ++ [readStep s evs (.alloc c base size label kind purpose dur layout exec)]) l
-          (some (readStep s evs (.alloc c base size label kind purpose dur layout exec))) = true := by
+    · have hz : zeroesIn (evs ++ [readStep s evs (.alloc c base size label kind purpose dur layout exec shp)]) l
+          (some (readStep s evs (.alloc c base size label kind purpose dur layout exec shp))) = true := by
         show (decide (base ≤ l) && decide (l < base + size)) = true
         rw [decide_eq_true hin.1, decide_eq_true hin.2]
         rfl
@@ -220,8 +220,8 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
         rw [if_pos ⟨hkeep, hin⟩]
       · show valueIn (evs ++ [_]) (some evs.length) = 0
         simp only [valueIn, get_snoc_eq] <;> rfl
-    · have hz : zeroesIn (evs ++ [readStep s evs (.alloc c base size label kind purpose dur layout exec)]) l
-          (some (readStep s evs (.alloc c base size label kind purpose dur layout exec))) = false := by
+    · have hz : zeroesIn (evs ++ [readStep s evs (.alloc c base size label kind purpose dur layout exec shp)]) l
+          (some (readStep s evs (.alloc c base size label kind purpose dur layout exec shp))) = false := by
         show (decide (base ≤ l) && decide (l < base + size)) = false
         rw [decide_range]
         exact decide_eq_false hin

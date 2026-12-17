@@ -30,12 +30,12 @@ theorem thread_mem_emit {M : CodeModel} {txt : String} {base : Nat}
     (hc0 : c = 0) (hdur : x.durRegion = none)
     (hup : ∀ j ev, j < i → x.event j = some ev → BEventFormMem base ev)
     (ht : MemBInv base t) (ht2 : t.pc ≤ base + 1 → t.cap 1 = noHandle)
-    (hpast : ∀ a b g owner d,
-      x.event a = some (.alloc c b 512 g owner 0 .data 0 d (fun _ => some (0, 1))) →
+    (hpast : ∀ a b g owner d shp,
+      x.event a = some (.alloc c b 512 g owner 0 .data 0 d (fun _ => some (0, 1)) shp) →
       a < i → (∀ k, x.event k = some .crash → k ≤ a ∨ i ≤ k) →
       t.cap 1 = ⟨b, g, true⟩)
-    (hsince : ∀ b g, t.cap 1 = ⟨b, g, true⟩ → base + 2 ≤ t.pc → ∃ a owner d,
-      x.event a = some (.alloc c b 512 g owner 0 .data 0 d (fun _ => some (0, 1))) ∧
+    (hsince : ∀ b g, t.cap 1 = ⟨b, g, true⟩ → base + 2 ≤ t.pc → ∃ a owner d shp,
+      x.event a = some (.alloc c b 512 g owner 0 .data 0 d (fun _ => some (0, 1)) shp) ∧
       a < i ∧ b + 512 ≤ 2 ^ 64 ∧
       ∀ k, x.event k = some .crash → k ≤ a ∨ i ≤ k)
     : MemBInv base { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins,
@@ -47,8 +47,8 @@ theorem thread_mem_emit {M : CodeModel} {txt : String} {base : Nat}
       (∀ b g, ((∃ rf v d, e = .access ⟨b, g, true⟩ ⟨c, .read, b, .sc, v, rf, 1, 0, 0⟩
           none d) ∨
         (∃ d, e = .access ⟨b, g, true⟩ ⟨c, .write, b, .sc, 7, none, 1, 0, 0⟩ none d)) →
-        ∃ a owner d, x.event a = some (.alloc c b 512 g owner 0 .data 0 d
-          (fun _ => some (0, 1))) ∧ a < i ∧ b + 512 ≤ 2 ^ 64 ∧
+        ∃ a owner d shp, x.event a = some (.alloc c b 512 g owner 0 .data 0 d
+          (fun _ => some (0, 1)) shp) ∧ a < i ∧ b + 512 ≤ 2 ^ 64 ∧
           ∀ k, x.event k = some .crash → k ≤ a ∨ i ≤ k) ∧
       AllowedBEvMem base c e := by
   obtain ⟨hlab, hrel, hcapLab, hmsgLab, hmsg, hctl, hcap, howed, hregp⟩ := ht
@@ -150,6 +150,8 @@ theorem thread_mem_emit {M : CodeModel} {txt : String} {base : Nat}
         · refine Or.inl ⟨ba, gen, owner,
             hw.dur (.alloc 1 0 0 0 0 (fun _ => some (0, 1)) false) w
               (t.view (.alloc 1 0 0 0 0 (fun _ => some (0, 1)) false)),
+            joinLabel ((t.atJoin (M.code txt).joinAt).lab 0)
+              ((t.atJoin (M.code txt).joinAt).ctlLab),
             by simp only [hreg0A, cellKindOf, CellKind.withExec], hbound512⟩
       | @allocFail _ _ _ _ _ _ _ hfail =>
         exfalso

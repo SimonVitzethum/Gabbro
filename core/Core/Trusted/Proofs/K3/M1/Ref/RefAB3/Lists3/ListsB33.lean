@@ -30,7 +30,7 @@ theorem runtime_of_classified_alloc_access {x : Execution} {k0 : Nat} (hx : x.We
     (hnoAcq : ∀ {k c l r : Nat}, x.event k = some (.lockAcquire c l r) → False)
     (halloc : ∀ {k c base size gen owner label purpose du : Nat}
       {kind : CellKind} {ly : Nat → Option (Nat × Nat)},
-      x.event k = some (.alloc c base size gen owner label kind purpose du ly) →
+      x.event k = some (.alloc c base size gen owner label kind purpose du ly shp) →
         k = k0 ∧ 0 < size ∧ base + size ≤ 2 ^ 64)
     (hacc : ∀ {k : Nat} {hh : Handle} {e : Event} {a : Option Nat} {d : Nat},
       x.event k = some (.access hh e a d) → e.rf = none ∧ e.kind = .write) :
@@ -166,7 +166,7 @@ theorem eraseB12_no_switch {i c d : Nat} : evsEraseB12[i]? ≠ some (Ev.switchDo
     `512` words at base `0`. -/
 theorem eraseB12_allocEv {i c b s g o l p du : Nat} {kd : CellKind}
     {ly : Nat → Option (Nat × Nat)}
-    (hi : evsEraseB12[i]? = some (.alloc c b s g o l kd p du ly)) :
+    (hi : evsEraseB12[i]? = some (.alloc c b s g o l kd p du ly shp)) :
     i = 2 ∧ s = 512 ∧ b = 0 := by
   have hc := evsEraseB12_cases hi
   rcases hc with ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨rfl, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |

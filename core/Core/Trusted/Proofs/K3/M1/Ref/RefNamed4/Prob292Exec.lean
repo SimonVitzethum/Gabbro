@@ -77,7 +77,7 @@ theorem execsB_loop_prefix {M : CodeModel} {h : Hw} {t : String}
     exact (noLoop_access hi).elim
   · intro i l v hi
     exact (noLoop_fault hi).elim
-  · intro i c base size gen owner label kind purpose dur ly hi _
+  · intro i c base size gen owner label kind purpose dur ly shp hi _
     exact (noLoop_alloc hi).elim
 
 end Gabbro.Core.Goal.M1.RefNamed

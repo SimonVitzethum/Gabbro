@@ -31,12 +31,12 @@ theorem clausesKept_of (h : clausesOk evs = true) : ClausesKept (Execution.ofLis
 
 /-- The event creates the cell of `h`. -/
 def isAllocOf (h : Handle) : Ev → Bool
-  | .alloc _ b _ g _ _ _ _ _ _ => decide (b = h.base) && decide (g = h.gen)
+  | .alloc _ b _ g _ _ _ _ _ _ shp => decide (b = h.base) && decide (g = h.gen)
   | _ => false
 
 /-- The event, if it creates a cell, gives it a label into which `lb` flows. -/
 def labelAbove (lb : Nat) : Ev → Bool
-  | .alloc _ _ _ _ _ l _ _ _ _ => decide (lb &&& l = lb)
+  | .alloc _ _ _ _ _ l _ _ _ _ shp => decide (lb &&& l = lb)
   | _ => true
 
 /-- Every write stores data whose label flows into the label of its cell: zero, or a label below that of every
@@ -58,7 +58,7 @@ theorem storesWithinLabel_of (h : writesFit evs = true) : StoresWithinLabel (Exe
     rw [h0, Nat.zero_and]
   · rw [Bool.and_eq_true] at h1
     obtain ⟨hany, hall⟩ := h1
-    rcases hcl with ⟨n, size, owner, kind, purpose, c, dur, ly, hn⟩ | ⟨hnone, hlb⟩
+    rcases hcl with ⟨n, size, owner, kind, purpose, c, dur, ly, _, hn⟩ | ⟨hnone, hlb⟩
     · have := List.all_eq_true.mp hall _ (mem_of_event hn)
       simp only [isAllocOf, labelAbove, decide_true, Bool.and_self, Bool.not_true, Bool.false_or,
         decide_eq_true_eq] at this
@@ -67,12 +67,12 @@ theorem storesWithinLabel_of (h : writesFit evs = true) : StoresWithinLabel (Exe
       obtain ⟨f, hf, hfa⟩ := List.any_eq_true.mp hany
       obtain ⟨n, hn⟩ := List.mem_iff_getElem?.mp hf
       cases f with
-      | alloc c b size g owner l kind purpose dur ly =>
+      | alloc c b size g owner l kind purpose dur ly shp =>
         simp only [isAllocOf, Bool.and_eq_true, decide_eq_true_eq] at hfa
         obtain ⟨hb, hg⟩ := hfa
         subst hb
         subst hg
-        exact hnone n size owner l kind purpose ⟨c, dur, ly, hn⟩
+        exact hnone n size owner l kind purpose ⟨c, dur, ly, shp, hn⟩
       | _ => cases hfa
 
 /-- The context a spawn starts, the context an end ends, whether an event is a crash. -/
@@ -177,7 +177,7 @@ theorem sharesConfined_of (h : noShare evs = true) : SharesConfined (Execution.o
 /-- The allocation `a` creates the cell of `h` with a slot at the offset of `ev` of its type and positive width, and is no
     cell of code if `ev` writes. -/
 def allocFits (h : Handle) (ev : Event) : Ev → Bool
-  | .alloc _ b s g _ _ k _ _ ly => decide (b = h.base) && decide (g = h.gen) &&
+  | .alloc _ b s g _ _ k _ _ ly shp => decide (b = h.base) && decide (g = h.gen) &&
       decide (h.base ≤ ev.loc) && decide (ly (ev.loc - h.base) = some (ev.ty, ev.width)) &&
       decide (ev.loc - h.base + ev.width ≤ s) && decide (0 < ev.width) &&
       (!ev.kind.writes || !decide (k = .code))
@@ -187,11 +187,11 @@ def allocFits (h : Handle) (ev : Event) : Ev → Bool
 def typedOk (evs : List Ev) : Bool :=
   (List.range evs.length).all fun i => match evs[i]? with
     | some (.access h ev _ _) => (List.range i).any fun n => match evs[n]? with | some f => allocFits h ev f | none => false
-    | some (.free _ h _) => h.write | some (.erase _ h) => h.write
+    | some (.free _ h _ _) => h.write | some (.erase _ h) => h.write
     | _ => true
 
 theorem typed_of (h : typedOk evs = true) : Typed (Execution.ofList evs dom) := by
-  refine ⟨?_, ?_, ?_, fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ hd => by cases hd⟩
+  refine ⟨?_, ?_, ?_, fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hd => by cases hd⟩
   · intro i hh e a d he
     have he' : evs[i]? = some (.access hh e a d) := he
     have hc := List.all_eq_true.mp h i (List.mem_range.mpr (List.getElem_of_getElem? he').1)
@@ -202,16 +202,22 @@ theorem typed_of (h : typedOk evs = true) : Typed (Execution.ofList evs dom) := 
     have hfn : evs[n]? = some evs[n] := List.getElem?_eq_getElem hle
     rw [hfn] at hfit
     cases hfg : evs[n]
-    case alloc c b size g owner label kind purpose dur ly =>
+    case alloc c b size g owner label kind purpose dur ly shp =>
       rw [hfg] at hfit hfn
       simp only [allocFits, Bool.and_eq_true, decide_eq_true_eq] at hfit
-      obtain ⟨⟨⟨⟨⟨⟨hb, hg⟩, hlo⟩, hly⟩, hsz⟩, hwpos⟩, hcode⟩ := hfit
+      have hb := hfit.1.1.1.1.1.1
+      have hg := hfit.1.1.1.1.1.2
+      have hlo := hfit.1.1.1.1.2
+      have hly := hfit.1.1.1.2
+      have hsz := hfit.1.1.2
+      have hwpos := hfit.1.2
+      have hcode := hfit.2
       rw [hb, hg] at hfn
-      refine ⟨n, c, size, owner, label, kind, purpose, dur, ly, hfn, List.mem_range.mp hnmem, hlo, hly, hwpos, hsz, fun hw hk => ?_⟩
+      refine ⟨n, c, size, owner, label, kind, purpose, dur, ly, shp, hfn, List.mem_range.mp hnmem, hlo, hly, hwpos, hsz, fun hw hk => ?_⟩
       rw [hw, hk, Bool.not_true, Bool.false_or, decide_eq_true (rfl : CellKind.code = CellKind.code), Bool.not_true] at hcode; cases hcode
     all_goals (rw [hfg] at hfit; change false = true at hfit; cases hfit)
-  · intro i c hh d he
-    have he' : evs[i]? = some (.free c hh d) := he
+  · intro i c hh d shp he
+    have he' : evs[i]? = some (.free c hh d shp) := he
     have hc := List.all_eq_true.mp h i (List.mem_range.mpr (List.getElem_of_getElem? he').1)
     rw [he'] at hc; exact hc
   · intro i c hh he
@@ -297,7 +303,7 @@ def wrapClash : Ev → Ev → Bool
 def eraseTouchClash (evs : List Ev) : Ev → Ev → Bool
   | a, .erase c h => !decide (a.ctx = c) &&
       evs.any (fun e => match e with
-        | .alloc _ b sz g _ _ _ _ _ _ => decide (b = h.base ∧ g = h.gen) &&
+        | .alloc _ b sz g _ _ _ _ _ _ shp => decide (b = h.base ∧ g = h.gen) &&
             (List.range sz).any (fun off => readsB a (h.base + off) || writesB a (h.base + off))
         | _ => false)
   | _, _ => false
@@ -319,15 +325,15 @@ theorem erasesOrdered_of (h : noClash eraseClash evs = true) (h2 : noClash touch
         · exact hcx
         · exfalso
           obtain ⟨a, size, o, lb, kd, pu, hcr, h1, h2⟩ := hl
-          obtain ⟨c0, du, ly, haev⟩ := hcr
+          obtain ⟨c0, du, ly, q, haev⟩ := hcr
           have ht : (readsB e l || writesB e l) = true := by
             rcases htouch with ht | ht
             · rw [readsB_of ht, Bool.true_or]
             · rw [writesB_of ht, Bool.or_true]
-          have hmem : Ev.alloc c0 h'.base size h'.gen o lb kd pu du ly ∈ evs :=
+          have hmem : Ev.alloc c0 h'.base size h'.gen o lb kd pu du ly q ∈ evs :=
             List.mem_of_getElem? haev
-          have hmatch : (match Ev.alloc c0 h'.base size h'.gen o lb kd pu du ly with
-              | .alloc _ b sz g _ _ _ _ _ _ => decide (b = h'.base ∧ g = h'.gen) &&
+          have hmatch : (match Ev.alloc c0 h'.base size h'.gen o lb kd pu du ly q with
+              | .alloc _ b sz g _ _ _ _ _ _ shp => decide (b = h'.base ∧ g = h'.gen) &&
                   (List.range sz).any (fun off => readsB e (h'.base + off) || writesB e (h'.base + off))
               | _ => false) = true := by
             show (decide (h'.base = h'.base ∧ h'.gen = h'.gen) &&
@@ -338,7 +344,7 @@ theorem erasesOrdered_of (h : noClash eraseClash evs = true) (h2 : noClash touch
           have hcl : eraseTouchClash evs e (.erase c h') = true := by
             show (!decide (e.ctx = c) &&
               evs.any (fun x => match x with
-                | .alloc _ b sz g _ _ _ _ _ _ => decide (b = h'.base ∧ g = h'.gen) &&
+                | .alloc _ b sz g _ _ _ _ _ _ shp => decide (b = h'.base ∧ g = h'.gen) &&
                     (List.range sz).any (fun off => readsB e (h'.base + off) || writesB e (h'.base + off))
                 | _ => false)) = true
             simp only [decide_eq_false hcx, Bool.not_false, Bool.true_and]

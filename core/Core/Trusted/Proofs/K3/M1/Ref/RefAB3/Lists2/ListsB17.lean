@@ -128,7 +128,7 @@ theorem k3m1_nv230_j20 {M : CodeModel} (hE : M.elaborate = elaborateText)
       using h0
   have hnoAlloc : ∀ {i c b s g o l p du : Nat} {kd : CellKind}
       {ly : Nat → Option (Nat × Nat)},
-      evsClkB7[i]? = some (.alloc c b s g o l kd p du ly) → False := by
+      evsClkB7[i]? = some (.alloc c b s g o l kd p du ly shp) → False := by
     intro i c b s g o l p du kd ly hi
     have hc := evsClkB7_cases hi
     rcases hc with hcase | hcase | hcase | hcase <;>
@@ -285,7 +285,7 @@ theorem k3m1_nv230_j20 {M : CodeModel} (hE : M.elaborate = elaborateText)
         have hctx : e.ctx = 0 := (hnoAccessEv hi).2.2
         rw [hctx, hout0] at hout
         cases hout)
-      (fun i c base size gen owner label kind purpose du ly hi _ =>
+      (fun i c base size gen owner label kind purpose du ly shp hi _ =>
         (hnoAlloc hi).elim)
   refine ⟨rB7, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
     rB7_wellFormed, hrowsH, xClkB7, hexecs, ?_⟩

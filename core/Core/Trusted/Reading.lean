@@ -55,13 +55,13 @@ def readStep (s : State) (evs : List Ev) : Step → Ev
   | .fault l v => .fault l v
   | .writeBack l => .writeBack l
   | .lockWait c l => .lockWait c l
-  | .alloc c base size label kind purpose dur layout exec =>
+  | .alloc c base size label kind purpose dur layout exec shp =>
       .alloc c base size ((s.cells base).elim 0 fun cell => cell.gen + 1) (s.dom c) label (toCellKind kind exec) purpose
         dur
-        layout
+        layout shp
   | .allocFail c size label kind purpose dur layout exec =>
       .allocFail c size label (toCellKind kind exec) purpose dur layout exec
-  | .free c via dur => .free c (toHandle via) dur
+  | .free c via dur shp => .free c (toHandle via) dur shp
   | .access c via ev authBy dur =>
       .access (toHandle via) { ev with rf := if ev.kind = .write then none else visibleUpdate s.durRegion evs ev.loc }
         (authBy.bind (answerIndex evs c)) dur

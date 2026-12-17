@@ -272,7 +272,7 @@ theorem outsideStep_mem_class {M : CodeModel} {txt : String} {base : Nat}
 
 /-- The steps a classified event of `p_mem` emits are allowed steps. -/
 def AllowedStepMem (r : Step) : Prop :=
-  (∃ b d, r = .alloc 0 b 512 0 .data 0 d (fun _ => some (0, 1)) false ∧
+  (∃ b d shp, r = .alloc 0 b 512 0 .data 0 d (fun _ => some (0, 1)) false shp ∧
     b + 512 ≤ 2 ^ 64) ∨
   (∃ b g d, r = .access 0 ⟨b, g, true⟩ ⟨0, .write, b, .sc, 7, none, 1, 0, 0⟩ none d) ∨
   (∃ b g d rf, r = .access 0 ⟨b, g, true⟩ ⟨0, .read, b, .sc, 7, rf, 1, 0, 0⟩ none d) ∨
@@ -280,14 +280,15 @@ def AllowedStepMem (r : Step) : Prop :=
   r = .send 0 ⟨512, 0, 512⟩ 0 false none ∨
   (∃ m, r = .recv 0 m ∧ m.label = 0 ∧ m.payload < 2 ^ 64) ∨ r = .crash ∨
   (∃ l, r = .writeBack l) ∨ (∃ pc n cell w sc ds, r = .spec 0 pc n cell w sc ds) ∨
-  ∃ cell w, r = .noise cell w
+  (∃ cell w, r = .noise cell w) ∨
+  (∃ d, r = .allocFail 0 512 0 .data 0 d (fun _ => some (0, 1)) false)
 
 /-- An event of a step of `p_mem`. -/
 def MemEvForm (base : Nat) (u : CSys) (e : Option CEv) : Prop :=
   (∃ d cell w, e = some (.act 0 none false d cell w false) ∧
     (u.ctl 0).pc = base) ∨
-  (∃ b d cell w, e = some (.act 0 (some (.alloc 0 b 512 0 .data 0 d
-      (fun _ => some (0, 1)) false)) false d cell w false) ∧
+  (∃ b d shp cell w, e = some (.act 0 (some (.alloc 0 b 512 0 .data 0 d
+      (fun _ => some (0, 1)) false shp)) false d cell w false) ∧
     (u.ctl 0).pc = base + 1 ∧ b + 512 ≤ 2 ^ 64) ∨
   (∃ d cell w, e = some (.act 0 none false d cell w false) ∧
     (u.ctl 0).pc = base + 2) ∨
@@ -310,25 +311,28 @@ def MemEvForm (base : Nat) (u : CSys) (e : Option CEv) : Prop :=
   (∃ pc n cell w sc ds, e = some (.spec 0 pc n cell w sc ds) ∧
     (pc = base ∨ pc = base + 1 ∨ pc = base + 2 ∨ pc = base + 3 ∨ pc = base + 4 ∨
       pc = base + 5 ∨ pc = base + 6 ∨ pc = base + 7 ∨ pc = base + 8)) ∨
-  ∃ cell w, e = some (.noise cell w)
+  (∃ cell w, e = some (.noise cell w)) ∨
+  (∃ d cell w, e = some (.act 0 (some (.allocFail 0 512 0 .data 0 d
+      (fun _ => some (0, 1)) false)) false d cell w false) ∧
+    (u.ctl 0).pc = base + 1)
 
 /-- The steps a classified event emits are allowed steps. -/
 theorem allowed_emit_mem {base : Nat} {u : CSys} {e : Option CEv}
     (he : @MemEvForm base u e) :
     ∀ st ∈ CEv.emit e, AllowedStepMem st := by
   intro st hst
-  rcases he with ⟨d, cell, w, rfl, -⟩ | ⟨b, d, cell, w, rfl, -, hb⟩ |
+  rcases he with ⟨d, cell, w, rfl, -⟩ | ⟨b, d, shp, cell, w, rfl, -, hb⟩ |
     ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨b, g, d, cell, w, rfl, -, -⟩ |
     ⟨b, g, d, cell, w, rfl, -, -⟩ | ⟨d, cell, w, rfl, -⟩ |
     ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨m, rfl, hl, hp⟩ | rfl |
-    ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ <;>
+    ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨d, cell, w, rfl, -⟩ <;>
     simp only [CEv.emit, Option.toList_some, Option.toList_none, List.cons_append,
       List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hst
   · rcases hst with rfl | rfl
     · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨d, false, rfl⟩)))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩))))
   · rcases hst with rfl | rfl | rfl
-    · exact Or.inl ⟨b, d, rfl, hb⟩
+    · exact Or.inl ⟨b, d, shp, rfl, hb⟩
     · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨d, false, rfl⟩)))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩))))
   · rcases hst with rfl | rfl
@@ -365,7 +369,11 @@ theorem allowed_emit_mem {base : Nat} {u : CSys} {e : Option CEv}
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
       (Or.inl ⟨pc, n, cell, w, sc, ds, rfl⟩)))))))))
   · rcases hst with rfl
-    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (⟨cell, w, rfl⟩))))))))))
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩))))))))))
+  · rcases hst with rfl | rfl | rfl
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨d, rfl⟩))))))))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨d, false, rfl⟩)))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩))))
 
 /-- Closing the branches of an invariant control of `p_mem` keeps the invariant. -/
 theorem memCtlInv_atJoin {l : Ctl} (hl : MemCtlInv l) (code : Code) :

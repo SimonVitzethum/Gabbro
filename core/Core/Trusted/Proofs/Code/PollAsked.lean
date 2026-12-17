@@ -24,7 +24,7 @@ def pollCodeB : Code :=
 /-- The execution: context `2` allocates the shared cell and shares it to the device and the poller, then
     the device asks, receives one answer and asks again, with its ticks and touches. -/
 def pollExecB : Execution := Execution.ofList
-  [.alloc 2 0 1 0 0 0 .data 0 0 (fun _ => none), .share 2 0 ⟨0, 0, true⟩, .share 2 1 ⟨0, 0, false⟩,
+  [.alloc 2 0 1 0 0 0 .data 0 0 (fun _ => none) 0, .share 2 0 ⟨0, 0, true⟩, .share 2 1 ⟨0, 0, false⟩,
    .tick 0 1 false, .touch 0 0 0, .ask 0 7, .tick 0 1 false, .touch 0 0 0, .recv 0 ⟨7, 0, 0⟩,
    .tick 0 1 true, .touch 0 0 0, .ask 0 7, .tick 0 1 false, .touch 0 0 0] (fun _ => 0)
 
@@ -35,7 +35,7 @@ def pollEvsB : List (Nat × Ev) :=
 
 /-- Every event of `pollExecB` is one of its fourteen listed events. -/
 theorem pollExecB_event_cases {i : Nat} {e : Ev} (h : pollExecB.event i = some e) :
-    e = .alloc 2 0 1 0 0 0 .data 0 0 (fun _ => none) ∨ e = .share 2 0 ⟨0, 0, true⟩ ∨
+    e = .alloc 2 0 1 0 0 0 .data 0 0 (fun _ => none) 0 ∨ e = .share 2 0 ⟨0, 0, true⟩ ∨
     e = .share 2 1 ⟨0, 0, false⟩ ∨ e = .tick 0 1 false ∨ e = .touch 0 0 0 ∨ e = .ask 0 7 ∨
     e = .tick 0 1 false ∨ e = .touch 0 0 0 ∨ e = .recv 0 ⟨7, 0, 0⟩ ∨ e = .tick 0 1 true ∨
     e = .touch 0 0 0 ∨ e = .ask 0 7 ∨ e = .tick 0 1 false ∨ e = .touch 0 0 0 := by
@@ -123,7 +123,7 @@ theorem waitingB_pollAsked_erfuellbar :
   have hheld0 : pollExecB.heldList 0 pollExecB.size = [⟨0, 0, true⟩] := rfl
   have hrecv : ∀ k (msg' : Message), pollExecB.event k = some (.recv 0 msg') → k = 8 := by
     intro k msg' hk
-    have hk' : ([.alloc 2 0 1 0 0 0 .data 0 0 (fun _ => none), .share 2 0 ⟨0, 0, true⟩,
+    have hk' : ([.alloc 2 0 1 0 0 0 .data 0 0 (fun _ => none) 0, .share 2 0 ⟨0, 0, true⟩,
         .share 2 1 ⟨0, 0, false⟩, .tick 0 1 false, .touch 0 0 0, .ask 0 7, .tick 0 1 false, .touch 0 0 0,
         .recv 0 ⟨7, 0, 0⟩, .tick 0 1 true, .touch 0 0 0, .ask 0 7, .tick 0 1 false, .touch 0 0 0] : List Ev)[k]? =
         some (.recv 0 msg') := hk
@@ -146,9 +146,9 @@ theorem waitingB_pollAsked_erfuellbar :
     (tm := 0) (tq := 0) (h := ⟨0, 0, true⟩) hnot1 hev1 (.here (.done _)) rfl rfl (by decide) rfl
     (by rw [hheld1]; exact List.mem_cons_self) (by rw [hheld0]; exact List.mem_cons_self)
     rfl rfl rfl ?_ hnot0 (Or.inl rfl) pollExecB_eventsOf ?_ rfl rfl ?_ ?_ ?_
-  · refine ⟨0, 1, 0, 0, .data, 0, ⟨2, 0, fun _ => none, rfl⟩, by decide, ?_, ?_⟩
+  · refine ⟨0, 1, 0, 0, .data, 0, ⟨2, 0, fun _ => none, _, rfl⟩, by decide, ?_, ?_⟩
     · intro f hf
-      rcases hf with ⟨_, _, _, hf, -, -⟩ | ⟨_, _, hf, -, -⟩ | ⟨_, _, hf, -, -⟩ <;>
+      rcases hf with ⟨_, _, _, _, hf, -, -⟩ | ⟨_, _, hf, -, -⟩ | ⟨_, _, hf, -, -⟩ <;>
         (rcases pollExecB_event_cases hf with h | h | h | h | h | h | h | h | h | h | h | h | h | h <;>
           cases h)
     · intro k hk

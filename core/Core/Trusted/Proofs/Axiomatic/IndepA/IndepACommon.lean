@@ -46,18 +46,18 @@ theorem gives_grant_of {x : Execution} {c : Ctx} {h : Handle} {s d : Nat} {a : O
 
 /-- An allocation hands a writable handle of its cell to the allocating context. -/
 theorem gives_alloc_of {x : Execution} {c : Ctx} {h : Handle} {s : Nat}
-    {size owner label : Nat} {kind : CellKind} {purpose dur : Nat} {ly : Nat → Option (Nat × Nat)}
-    (hev : x.event s = some (.alloc c h.base size h.gen owner label kind purpose dur ly))
+    {size owner label shp : Nat} {kind : CellKind} {purpose dur : Nat} {ly : Nat → Option (Nat × Nat)}
+    (hev : x.event s = some (.alloc c h.base size h.gen owner label kind purpose dur ly shp))
     (hw : h.write = true) : x.Gives c h s :=
   Or.inl (Exists.intro size (Exists.intro owner (Exists.intro label (Exists.intro kind
-    (Exists.intro purpose (Exists.intro dur (Exists.intro ly (And.intro hev hw))))))))
+    (Exists.intro purpose (Exists.intro dur (Exists.intro ly (Exists.intro shp (And.intro hev hw)))))))))
 
 /-- An allocation event creates its cell. -/
 theorem created_of {x : Execution} {a base size gen owner label : Nat} {kind : CellKind}
-    {purpose : Nat} {c dur : Nat} {ly : Nat → Option (Nat × Nat)}
-    (hev : x.event a = some (.alloc c base size gen owner label kind purpose dur ly)) :
+    {purpose shp : Nat} {c dur : Nat} {ly : Nat → Option (Nat × Nat)}
+    (hev : x.event a = some (.alloc c base size gen owner label kind purpose dur ly shp)) :
     x.Created a base size gen owner label kind purpose :=
-  Exists.intro c (Exists.intro dur (Exists.intro ly hev))
+  Exists.intro c (Exists.intro dur (Exists.intro ly (Exists.intro shp hev)))
 
 /-- A spawn synchronises with every later non-hardware event of the spawned context. -/
 theorem sw_spawn_of {x : Execution} {i j c c' d : Nat} {e : Ev} (hij : i < j)
@@ -141,13 +141,13 @@ theorem ofList_wf (evs : List Ev) (dom0 : Ctx → Nat)
     exact ⟨hfa, hfb⟩
   · intro i j h
     rcases h with ⟨_, ⟨c, c', l, rank, hi, hj, _⟩ | ⟨c, c', p, hi, hj⟩ | ⟨c, d, h, a, e, hi, hj, he⟩ | ⟨⟨e, hi⟩, hj⟩ | ⟨c, d, h, e, hi, hj, he⟩ |
-      ⟨c, h, d, sz, a, c2, b, s, g, o, l, k, p, du, ly, hi, _, ⟨_, _, _, _, _, _, _, _, _⟩, hj, _, _⟩ | ⟨c, q, m, hi, hj, hq⟩ | ⟨hi, e, hj⟩ | ⟨c, c', lw, hi, hj⟩⟩
+      ⟨c, h, d, sz, a, shf, c2, b, s, g, o, l, k, p, du, ly, hi, _, ⟨_, _, _, _, _, _, _, _, _, _⟩, sha, hj, _, _⟩ | ⟨c, q, m, hi, hj, hq⟩ | ⟨hi, e, hj⟩ | ⟨c, c', lw, hi, hj⟩⟩
     · exact Or.inl ⟨c, c', l, rank, hi, hj⟩
     · exact Or.inr (Or.inl ⟨c, c', p, hi, hj⟩)
     · exact Or.inr (Or.inr (Or.inl ⟨c, d, h, a, e, hi, hj, he⟩))
     · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨⟨e, hi⟩, hj⟩)))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c, d, h, e, hi, hj, he⟩))))
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨⟨c, h, d, hi⟩, c2, b, s, g, o, l, k, p, du, ly, hj⟩)))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨⟨c, h, d, shf, hi⟩, c2, b, s, g, o, l, k, p, du, ly, sha, hj⟩)))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c, q, m, hi, hj, hq⟩))))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hi, e, hj⟩)))))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨c, c', lw, hi, hj⟩)))))))

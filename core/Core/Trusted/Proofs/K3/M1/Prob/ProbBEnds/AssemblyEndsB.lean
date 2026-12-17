@@ -318,7 +318,7 @@ theorem execsB_append_ends {M : CodeModel} (hE : M.elaborate = elaborateText) {h
       hFaultZ, hCrashZ, fun _ => endsForms_mca hformsZ, hNoiseZ, hWbZ, ?_, rfl⟩, hDurZ, hRecvZ,
       fun i hh e a d hi _ => (ends_not_access (hformsZ _ (List.mem_of_getElem? hi)) rfl).elim,
       hFaultValZ,
-      fun i c base size gen owner label kind purpose du ly hi =>
+      fun i c base size gen owner label kind purpose du ly shp hi =>
         (ends_not_alloc (hformsZ _ (List.mem_of_getElem? hi)) rfl).elim⟩, hExtendsZ,
     hNoBadZ, ofList_append_size_ends hWF tail⟩
   intro c

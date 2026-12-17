@@ -116,6 +116,42 @@ theorem takeFacts_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
     obtain ⟨m'', hr'', hmsg⟩ := readStep_recv_inv he'.symm
     exact hcross j hjτ (hrf j m'' hjτ (by rw [List.getElem?_eq_getElem hjl, hr'']) (by rw [← hq, hmsg]; rfl))
 
+/-- The shape label of the state after a prefix of a run is the shape of its reading before that point: both
+    union the shape fields of the allocation and free steps of the prefix, which the reading preserves. -/
+theorem shapeLab_after_take {dom : Ctx → Domain} {run : Run} :
+    ∀ τ, τ ≤ run.length →
+      ((State.empty dom dR).after (run.take τ)).shapeLab =
+        (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).shapeAt τ := by
+  intro τ
+  induction τ with
+  | zero => intro _; rfl
+  | succ τ ih =>
+    intro hτ
+    have hτlt : τ < run.length := by omega
+    have hev := reading_at_step (s₀ := State.empty dom dR)
+      (List.getElem?_eq_getElem hτlt)
+    rw [after_succ _ run hτlt]
+    show (Step.apply ((State.empty dom dR).after (run.take τ)) run[τ]).shapeLab =
+      (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).shapeAt (τ + 1)
+    have hev' : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event τ =
+        some (readStep ((State.empty dom dR).after (run.take τ))
+          (readRun (State.empty dom dR) [] (run.take τ)) run[τ]) := hev
+    unfold Execution.shapeAt
+    rw [hev']
+    cases hstep : run[τ] with
+    | alloc c base size label kind purpose dur layout exec shp =>
+      show ((State.empty dom dR).after (run.take τ)).shapeLab ||| shp =
+        joinLabel ((Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).shapeAt τ) shp
+      rw [ih (by omega)]
+      rfl
+    | free c via dur shp =>
+      show ((State.empty dom dR).after (run.take τ)).shapeLab ||| shp =
+        joinLabel ((Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).shapeAt τ) shp
+      rw [ih (by omega)]
+      rfl
+    | _ =>
+      exact ih (by omega)
+
 /-- The facts of an event-producing step of a started context `c` at `τ`. -/
 theorem emitCtx_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h : RunOk decl hw dom dR run)
     {τ : Nat} (hτ : τ < run.length) {c : Ctx} {e : Ev}
@@ -184,6 +220,7 @@ theorem emitCtx_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
             simp only [readStep] at heq <;> cases heq
     obtain ⟨k, hek, hkτ, hrk⟩ := ended_crash_origin dom run c' τ (Nat.le_of_lt hτ) hc' e heτ hrun
     exact ⟨k, hek, hkτ, reading_at_step hrk⟩
+  shapeEq := shapeLab_after_take τ (Nat.le_of_lt hτ)
 
 /-- The nonce value a crypto step of a reading uses is the value of the update the reading names for its
     word (zero, with no certainly surviving update, when it names none). -/

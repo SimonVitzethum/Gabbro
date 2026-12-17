@@ -28,11 +28,11 @@ theorem ev_of_run {dom : Ctx → Domain} {run : Run} {k : Nat} {r : Step} (h : r
 theorem apply_cells_gen {base : Loc} (s : State) (r : Step) (h : ∀ sz, r.allocExtent ≠ some (base, sz)) :
     ((Step.apply s r).cells base).map Cell.gen = (s.cells base).map Cell.gen := by
   cases r with
-  | alloc c b size label kind purpose dur layout exec =>
+  | alloc c b size label kind purpose dur layout exec shp =>
     have hne : base ≠ b := fun he => h size (by rw [he]; rfl)
     show ((if base = b then _ else s.cells base).map Cell.gen) = _
     rw [if_neg hne]
-  | free c via dur =>
+  | free c via dur shp =>
     show ((if base = via.loc then _ else s.cells base).map Cell.gen) = _
     split
     · next he =>
@@ -76,7 +76,7 @@ theorem gen_last_alloc {dom : Ctx → Domain} {run : Run} {a : Nat} {base : Loc}
     generalize run[a] = r
     intro ha
     cases r with
-    | alloc c b size label kind purpose dur layout exec =>
+    | alloc c b size label kind purpose dur layout exec shp =>
       have ha' : (b, size) = (base, asz) := Option.some.inj ha
       injection ha' with hb _
       show ((if base = b then _ else _ : Option Cell).map Cell.gen) = _
@@ -119,7 +119,7 @@ theorem updatesIn_read (s : State) (evs' evs : List Ev) (l : Loc) :
   intro r h
   cases r with
   | access c via ev a d => exact h
-  | alloc c base size label kind purpose dur layout exec =>
+  | alloc c base size label kind purpose dur layout exec shp =>
     show ((decide (base ≤ l) && decide (l < base + size)) || false) = false
     rw [show (decide (base ≤ l) && decide (l < base + size)) = false from h]
     rfl
@@ -200,7 +200,7 @@ theorem ctx_of_run {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
 
 /-- A free of A hands its memory, in the reading, to an allocation that reuses it. -/
 theorem freeAlloc_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
-    {i j : Nat} (hij : i < j) {c : Ctx} {cap : Cap} {d b s a asz : Nat} (hI : run[i]? = some (.free c cap d))
+    {i j : Nat} (hij : i < j) {c : Ctx} {cap : Cap} {d b s a asz : Nat} (hI : run[i]? = some (.free c cap d shp))
     (hJ : (run[j]?).bind Step.allocExtent = some (b, s)) (hai : a < i)
     (ha : (run[a]?).bind Step.allocExtent = some (cap.loc, asz))
     (hno : ∀ k, a < k → k < i → ∀ sz, (run[k]?).bind Step.allocExtent ≠ some (cap.loc, sz))
@@ -213,18 +213,18 @@ theorem freeAlloc_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
   have hg := gen_last_alloc (dR := dR) (dom := dom) ha (i - (a + 1)) (by omega) (fun k k1 k2 => hno k k1 (by omega))
   rw [show a + 1 + (i - (a + 1)) = i by omega, hcell] at hg
   have hcg := hgen.trans (Option.some.inj hg)
-  have hI' : run[i]? = some (.free c cap d) := by rw [List.getElem?_eq_getElem hil, hI]
+  have hI' : run[i]? = some (.free c cap d shp) := by rw [List.getElem?_eq_getElem hil, hI]
   cases hra : run[a]? with
   | none => rw [hra] at ha; cases ha
   | some ra =>
     rw [hra] at ha
     cases ra with
-    | alloc c' b' sz' label kind purpose dur layout exec =>
+    | alloc c' b' sz' label kind purpose dur layout exec shp =>
       have ha' : (b', sz') = (cap.loc, asz) := Option.some.inj ha
       injection ha' with hb' hs'
       have heA : (readX dom dR run).event a = some (.alloc c' b' sz'
           ((((State.empty dom dR).after (run.take a)).cells b').elim 0 fun cell => cell.gen + 1)
-          (((State.empty dom dR).after (run.take a)).dom c') label (toCellKind kind exec) purpose dur layout) :=
+          (((State.empty dom dR).after (run.take a)).dom c') label (toCellKind kind exec) purpose dur layout shp) :=
         ev_of_run hra
       rw [hb', hs', ← hcg] at heA
       cases hrj : run[j]? with
@@ -232,26 +232,26 @@ theorem freeAlloc_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
       | some rj =>
         rw [hrj] at hJ
         cases rj with
-        | alloc c2 b2 s2 label2 kind2 purpose2 dur2 layout2 exec2 =>
+        | alloc c2 b2 s2 label2 kind2 purpose2 dur2 layout2 exec2 shp2 =>
           have hJ' : (b2, s2) = (b, s) := Option.some.inj hJ
           injection hJ' with hb2 hs2
           rw [← hb2] at h1
           rw [← hb2, ← hs2] at h2
           refine Hb.sw (Or.inr (Or.inl ⟨hij, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-            ⟨c, toHandle cap, d, asz, a, c2, b2, s2, _, _, _, _, _, _, _, ev_of_run hI', hai,
-              ⟨c', _, _, _, _, _, _, heA, ?_⟩, ev_of_run hrj, h1, h2⟩)))))⟩))
-          intro a' c'' sz'' o'' l'' k'' p'' d'' ly'' haa' hai' heq'
+            ⟨c, toHandle cap, d, asz, a, _, c2, b2, s2, _, _, _, _, _, _, _, ev_of_run hI', hai,
+              ⟨c', _, _, _, _, _, _, _, heA, ?_⟩, _, ev_of_run hrj, h1, h2⟩)))))⟩))
+          intro a' c'' sz'' o'' l'' k'' p'' d'' shp'' ly'' haa' hai' heq'
           have ha'l : a' < run.length := (reading_at heq').1
           have heq'' : (readRun (State.empty dom dR) [] run)[a']? =
-              some (.alloc c'' cap.loc sz'' cap.gen o'' l'' k'' p'' d'' ly'') := heq'
+              some (.alloc c'' cap.loc sz'' cap.gen o'' l'' k'' p'' d'' ly'' shp'') := heq'
           have hstep := reading_at_step (s₀ := State.empty dom dR) (List.getElem?_eq_getElem ha'l)
           rw [heq''] at hstep
           have hinj := Option.some.inj hstep
           cases hr : run[a'] with
-          | alloc cₐ bₐ szₐ lb kd pp du lay ex =>
+          | alloc cₐ bₐ szₐ lb kd pp du lay ex shpₐ =>
             rw [hr] at hinj
             simp only [readStep] at hinj
-            injection hinj with hcc hbb hss _ _ _ _ _ _ _
+            injection hinj with hcc hbb hss _ _ _ _ _ _ _ _
             exact hno a' haa' hai' sz'' (by rw [List.getElem?_eq_getElem ha'l, hr, hbb, hss]; rfl)
           | _ =>
             rw [hr] at hinj
@@ -265,7 +265,7 @@ theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     {i j : Nat} (h : stepSync run i j) : Hb (readX dom dR run) i j := by
   obtain ⟨hij, h⟩ := h
   rcases h with ⟨c, c', l, r, hI, hJ, hno⟩ | ⟨c, c', d, s, hI, hJ, hs⟩ | ⟨c, c', hI, hJ, hnoc⟩ | ⟨⟨s, hI⟩, hJ⟩ |
-    ⟨hI, s, hJ⟩ | ⟨c, q, m, hI, hJ, hq⟩ | ⟨c, cap, d, b, s, a, asz, hI, hJ, hai, ha, hno, h1, h2⟩ |
+    ⟨hI, s, hJ⟩ | ⟨c, q, m, hI, hJ, hq⟩ |     ⟨c, cap, d, shp, b, s, a, asz, hI, hJ, hai, ha, hno, h1, h2⟩ |
     ⟨c, c', l, hI, hJ⟩ | ⟨c1, v1, e1, a1, d1, c2, v2, e2, a2, d2, hI, hJ, hw, hrel, hacq, _, hk, hloc, hblk⟩ |
     ⟨c, c', s, hJ, hI, hgive, hnoc⟩ | ⟨c, c', c'', hI, hJ, hnoc⟩
   · exact Hb.sw (Or.inr (Or.inl ⟨hij, Or.inl ⟨c, c', l, r, ev_of_run hI, ev_of_run hJ,

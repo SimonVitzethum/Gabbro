@@ -57,7 +57,7 @@ theorem evsSpawn6_cases {i : Nat} {e : Ev} (h : evsSpawn6[i]? = some e) :
 
 /-- No allocation stands in the ask list. -/
 theorem evsAsk8_no_alloc {i : Nat} {c b s g o l p du : Nat} {k : CellKind}
-    {ly : Nat → Option (Nat × Nat)} (hi : evsAsk8[i]? = some (.alloc c b s g o l k p du ly)) :
+    {ly : Nat → Option (Nat × Nat)} (hi : evsAsk8[i]? = some (.alloc c b s g o l k p du ly shp)) :
     False := by
   have hc := evsAsk8_cases hi
   rcases hc with hcase | hcase | hcase <;>
@@ -138,7 +138,7 @@ theorem evsAsk8_no_switch {i c d : Nat} (hi : evsAsk8[i]? = some (.switchDomain 
 
 /-- No allocation stands in the spawn list. -/
 theorem evsSpawn6_no_alloc {i : Nat} {c b s g o l p du : Nat} {k : CellKind}
-    {ly : Nat → Option (Nat × Nat)} (hi : evsSpawn6[i]? = some (.alloc c b s g o l k p du ly)) :
+    {ly : Nat → Option (Nat × Nat)} (hi : evsSpawn6[i]? = some (.alloc c b s g o l k p du ly shp)) :
     False := by
   have hc := evsSpawn6_cases hi
   rcases hc with hcase | hcase | hcase <;>
@@ -224,7 +224,7 @@ theorem evsSpawn6_no_switch {i c d : Nat} (hi : evsSpawn6[i]? = some (.switchDom
 theorem runtimeAsk8 : Runtime xAsk8 := by
   have hnoAlloc : ∀ {k : Nat} {c b s g o l p du : Nat} {kk : CellKind}
       {ly : Nat → Option (Nat × Nat)},
-      xAsk8.event k = some (.alloc c b s g o l kk p du ly) → False :=
+      xAsk8.event k = some (.alloc c b s g o l kk p du ly shp) → False :=
     fun hk => evsAsk8_no_alloc hk
   have hnoAcc : ∀ {k : Nat} {hh : Handle} {e : Event} {a : Option Nat} {d : Nat},
       xAsk8.event k = some (.access hh e a d) → False :=
@@ -272,7 +272,7 @@ theorem runtimeAsk8 : Runtime xAsk8 := by
 theorem runtimeSpawn6 : Runtime xSpawn6 := by
   have hnoAlloc : ∀ {k : Nat} {c b s g o l p du : Nat} {kk : CellKind}
       {ly : Nat → Option (Nat × Nat)},
-      xSpawn6.event k = some (.alloc c b s g o l kk p du ly) → False :=
+      xSpawn6.event k = some (.alloc c b s g o l kk p du ly shp) → False :=
     fun hk => evsSpawn6_no_alloc hk
   have hnoAcc : ∀ {k : Nat} {hh : Handle} {e : Event} {a : Option Nat} {d : Nat},
       xSpawn6.event k = some (.access hh e a d) → False :=

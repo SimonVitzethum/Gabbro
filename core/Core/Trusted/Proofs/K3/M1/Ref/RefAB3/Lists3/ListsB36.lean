@@ -111,7 +111,7 @@ theorem k3m1_nv230_j13 {M : CodeModel} (hE : M.elaborate = elaborateText)
     simpa only [rB13, elaborateStmt, elaborateOperand, List.length_nil, show (0 : Nat) + 6 = 6 from rfl] using h0
   have hnoAllocEv : ∀ {i : Nat} {c b s g o l p du : Nat} {kd : CellKind}
       {ly : Nat → Option (Nat × Nat)},
-      evsEraseB13[i]? = some (.alloc c b s g o l kd p du ly) →
+      evsEraseB13[i]? = some (.alloc c b s g o l kd p du ly shp) →
         i = 2 ∧ 0 < s ∧ b + s ≤ 2 ^ 64 := by
     intro i c b s g o l p du kd ly hi
     have hc := evsEraseB13_cases hi
@@ -453,7 +453,7 @@ theorem k3m1_nv230_j13 {M : CodeModel} (hE : M.elaborate = elaborateText)
         have hctx : e.ctx = 0 := (hnoAccessEv hi).2.2
         rw [hctx, hout0] at hout
         cases hout)
-      (fun i c base size gen owner label kind purpose du ly hi hout =>
+      (fun i c base size gen owner label kind purpose du ly shp hi hout =>
         absurd hout (by rw [houtall c]; exact Bool.false_ne_true))
   refine ⟨rB13, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
     rB13_wellFormed, hrowsH, xEraseB13, hexecs, ?_⟩

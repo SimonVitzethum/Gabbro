@@ -92,7 +92,7 @@ def slotCode (slots : List Bool) : Nat := slots.foldr (fun b acc => 2 * acc + if
     (with the joined context), a wrap, an atomic access, a declared release, a revocation, a protect, and before
     an effect the answer it rests on (with its question). -/
 def aMarkList : Step → List (Nat × Nat)
-  | .alloc _ _ size label kind purpose _ layout _ =>
+  | .alloc _ _ size label kind purpose _ layout _ _ =>
     [(0, Nat.pair label (Nat.pair (kindNum kind) (Nat.pair size (Nat.pair purpose (slotCode ((List.range size).map
       fun w => (layout w).isSome))))))]
   | .free .. => [(1, 1)]

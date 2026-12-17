@@ -285,7 +285,7 @@ theorem f1_portableB {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Na
       hdurable.symm, ?_,
       fun i hh e a d hi _ => (f1_forms_no_access hforms' hi).elim,
       fun i l v hi => (f1_forms_no_fault hforms' hi).elim,
-      fun i c base size gen owner label kind purpose du ly hi =>
+      fun i c base size gen owner label kind purpose du ly shp hi =>
         (f1_forms_no_alloc hforms' hi).elim⟩
     · intro i hi
       have hi' : tail[i]? = some .crash := hi

@@ -130,7 +130,7 @@ theorem execsB296_empty {M : CodeModel} (hE : M.elaborate = elaborateText) {hw :
     ?_, fun i c m hi => (mem4_no_recv hmem hi).elim,
     fun i hh e a d hi => (mem4_no_access hmem hi).elim,
     fun i l v hi => (mem4_no_fault hmem hi).elim,
-    fun i c base size gen owner label kind purpose du ly hi =>
+    fun i c base size gen owner label kind purpose du ly shp hi =>
       (mem4_no_alloc hmem hi).elim⟩
   · funext c
     show (fun _ => 0) c = domainsOfText r294 c
@@ -189,7 +189,7 @@ theorem execsB296 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
     ?_, fun i c m hi => (mem4_no_recv evs296_mem hi).elim,
     fun i hh e a d hi => (mem4_no_access evs296_mem hi).elim,
     fun i l v hi => (mem4_no_fault evs296_mem hi).elim,
-    fun i c base size gen owner label kind purpose du ly hi =>
+    fun i c base size gen owner label kind purpose du ly shp hi =>
       (mem4_no_alloc evs296_mem hi).elim⟩
   · funext c
     show (fun _ => 0) c = domainsOfText r294 c

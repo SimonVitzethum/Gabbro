@@ -58,8 +58,8 @@ def CodeModel.execsB (M : CodeModel) (p : String) (h : Hw) : Execution → Prop 
     (∀ i c m, x.event i = some (.recv c m) → m.label = labelOfText p m.qid ∧ m.payload < 2 ^ 64) ∧
     (∀ i h e a d, x.event i = some (.access h e a d) → (M.decl p).outside e.ctx = true → e.value < 2 ^ 64) ∧
     (∀ i l v, x.event i = some (.fault l v) → v < 2 ^ 64) ∧
-    ∀ i c base size gen owner label kind purpose dur ly, x.event i = some (.alloc c base size gen owner label kind
-      purpose dur ly) →
+    ∀ i c base size gen owner label kind purpose dur ly shp, x.event i = some (.alloc c base size gen owner label kind
+      purpose dur ly shp) →
       (M.decl p).outside c = true → label = (M.decl p).clearance c ∧ owner = M.initDom p c
 /-- The runs of A of program `p` under hardware choice `h`, each read event by event as an execution. -/
 def CodeModel.execsA (M : CodeModel) (p : String) (h : Hw) : Execution → Prop := fun x =>
@@ -196,9 +196,9 @@ def CodeModel.Continues (M : CodeModel) (p : String) (h : Hw) : Prop :=
       r.synchronizes (M.decl p).outside = true ∧ r.givesFresh u'.ref
 /-- A reference step without duration and the indices of other events it names (the ideal run reorders). -/
 def Step.untimed : Step → Step
-  | .alloc c base size label kind purpose _ layout exec => .alloc c base size label kind purpose 0 layout exec
+  | .alloc c base size label kind purpose _ layout exec shp => .alloc c base size label kind purpose 0 layout exec shp
   | .allocFail c size label kind purpose _ layout exec => .allocFail c size label kind purpose 0 layout exec
-  | .free c via _ => .free c via 0
+  | .free c via _ shp => .free c via 0 shp
   | .access c via ev a _ => .access c via { ev with rf := none } a 0
   | .crypto c key nonce purpose algo _ => .crypto c key nonce purpose algo 0
   | .ctEq c a b _ => .ctEq c a b 0
@@ -223,7 +223,7 @@ def readsOthers (code : Code) (u : CSys) : CEv → Bool
 def Step.touchesAt (r : Step) (a : Nat) : Bool :=
   match r with
   | .alloc _ base size .. => decide (base ≤ a ∧ a < base + size)
-  | .free _ via _ | .erase _ via | .persist _ via | .quarantine _ via | .revoke _ via | .protect _ via
+  | .free _ via _ _ | .erase _ via | .persist _ via | .quarantine _ via | .revoke _ via | .protect _ via
     | .grant _ _ via _ | .share _ _ via => via.loc ≤ a
   | .access _ _ ev _ _ => ev.loc == a
   | .crypto _ key nonce .. => key.loc ≤ a || (match nonce with | some l => l == a | none => false)
@@ -288,7 +288,7 @@ def coreEquivState (a b : State) : Prop :=
   a.noncesSeen.Perm b.noncesSeen ∧ a.keysUsed.Perm b.keysUsed ∧ a.keysOnce.Perm b.keysOnce ∧
   a.written.Perm b.written ∧ a.dirty.Perm b.dirty ∧ a.secretWrites.Perm b.secretWrites ∧
   a.bypass.Perm b.bypass ∧ a.sinceStart.Perm b.sinceStart ∧ a.revoked.Perm b.revoked ∧
-  a.sharedCells.Perm b.sharedCells ∧ a.forced.Perm b.forced
+  a.sharedCells.Perm b.sharedCells ∧ a.forced.Perm b.forced ∧ a.shapeLab = b.shapeLab
 /-- Two code states agree on the core, controls and timing cells; timeline as a multiset. -/
 def coreEquivCSys (a b : CSys) : Prop :=
   coreEquivState a.ref b.ref ∧ a.ctl = b.ctl ∧ a.uarch = b.uarch ∧ a.timeline.Perm b.timeline

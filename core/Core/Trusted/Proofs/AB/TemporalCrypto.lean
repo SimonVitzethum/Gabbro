@@ -52,9 +52,9 @@ theorem agree_temporal {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
     · exact (once g f h hg hf).elim
   · by_cases hab : a = b
     · exact hab
-    · obtain ⟨c1, d1, y1, ha'⟩ := ha
-      obtain ⟨c2, d2, y2, hb'⟩ := hb
-      exact (reading_freshGen _ run dom a b _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hab ha' hb').elim
+    · obtain ⟨c1, d1, y1, shp1, ha'⟩ := ha
+      obtain ⟨c2, d2, y2, shp2, hb'⟩ := hb
+      exact (reading_freshGen _ run dom a b _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hab ha' hb').elim
 
 
 end Gabbro.Core.AB

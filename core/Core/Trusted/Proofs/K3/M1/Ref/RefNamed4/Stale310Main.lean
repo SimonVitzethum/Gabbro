@@ -46,7 +46,7 @@ theorem k3m1_nv310 {M : CodeModel} (hE : M.elaborate = elaborateText)
       fun i l hi => (no310_writeBack hi).elim, ?_, rfl⟩,
       r309stale_durable_none.symm, ?_, ?_,
       fun i l v hi => (no310_fault hi).elim,
-      fun i c b s g o l kk p du ly hi => (no310_alloc hi).elim⟩
+      fun i c b s g o l kk p du ly shp hi => (no310_alloc hi).elim⟩
     · funext c
       exact (r309stale_domains (M := M) c).symm
     · intro c
