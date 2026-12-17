@@ -1,8 +1,9 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.Inout2.MemSecureProbA
-public import Core.Trusted.Proofs.K3.M1.Inout2.MemTransientDetStep
-public import Core.Trusted.Proofs.K3.M1.Inout2.MemTransientDetSmall
+public import Core.Trusted.Proofs.K3.M1.Inout2.Transient.MemTransientDetStep
+public import Core.Trusted.Proofs.K3.M1.Inout2.Transient.MemTransientDetSmall
+public import Core.Trusted.Proofs.K3.M1.Inout2.Transient.MemTransientDet
 
 @[expose] public section
 
