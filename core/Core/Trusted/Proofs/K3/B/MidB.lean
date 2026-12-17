@@ -31,7 +31,7 @@ def unitPredB (M : IdealRun.Impl) (c : Nat) : M.State → Option M.Label → Pro
 theorem implB_mid_noise_realE_erfuellbar :
     ∃ (h : Hw) (ls : List (Option (Ev × Bool))),
       M0.rowsHold p0 h ∧ ∃ n,
-        UnitPath (implB (fun x => ∃ w, M0.execsB p0
+        UnitPath (implB (M0.code p0) (fun x => ∃ w, M0.execsB p0
             { h with isolated := fun _ => false, wall := w } x) (fun _ => false) none)
           0 (unitPredB _ 0) [] ls [sendEvN, noiseEvN, tickEvN, touchEvN] n ∧ n ≤ 1 := by
   obtain ⟨h, hrows, hdur, htouch, tcell, htouches⟩ := hwNoise_erfuellbar
@@ -39,30 +39,30 @@ theorem implB_mid_noise_realE_erfuellbar :
     { h with isolated := fun _ => false, wall := w } x with hEdef
   have hexec : E xNoise :=
     ⟨fun _ => 0, xNoise_execsB hdur htouch tcell htouches⟩
-  have h1 : (implB E (fun _ => false) none).step []
+  have h1 : (implB (M0.code p0) E (fun _ => false) none).step []
       (some (sendEvN.untimed, sendEvN.shown (fun _ => false) none [])) [sendEvN] :=
     ⟨sendEvN, xNoise, hexec, fun i hi => by
       have hi' : i < 1 := hi
       interval_cases i <;> rfl, rfl, rfl⟩
-  have h2 : (implB E (fun _ => false) none).step [sendEvN]
+  have h2 : (implB (M0.code p0) E (fun _ => false) none).step [sendEvN]
       (some (noiseEvN.untimed, noiseEvN.shown (fun _ => false) none [sendEvN]))
       [sendEvN, noiseEvN] :=
     ⟨noiseEvN, xNoise, hexec, fun i hi => by
       have hi' : i < 2 := hi
       interval_cases i <;> rfl, rfl, rfl⟩
-  have h3 : (implB E (fun _ => false) none).step [sendEvN, noiseEvN]
+  have h3 : (implB (M0.code p0) E (fun _ => false) none).step [sendEvN, noiseEvN]
       (some (tickEvN.untimed, tickEvN.shown (fun _ => false) none [sendEvN, noiseEvN]))
       [sendEvN, noiseEvN, tickEvN] :=
     ⟨tickEvN, xNoise, hexec, fun i hi => by
       have hi' : i < 3 := hi
       interval_cases i <;> rfl, rfl, rfl⟩
-  have h4 : (implB E (fun _ => false) none).step [sendEvN, noiseEvN, tickEvN]
+  have h4 : (implB (M0.code p0) E (fun _ => false) none).step [sendEvN, noiseEvN, tickEvN]
       (some (touchEvN.untimed, touchEvN.shown (fun _ => false) none [sendEvN, noiseEvN]))
       [sendEvN, noiseEvN, tickEvN, touchEvN] :=
     ⟨touchEvN, xNoise, hexec, fun i hi => by
       have hi' : i < 4 := hi
       interval_cases i <;> rfl, rfl, rfl⟩
-  have hmid : (implB E (fun _ => false) none).midCan [sendEvN]
+  have hmid : (implB (M0.code p0) E (fun _ => false) none).midCan [sendEvN]
       (some (noiseEvN.untimed, noiseEvN.shown (fun _ => false) none [sendEvN])) 0 = true :=
     rfl
   refine ⟨h, [some (sendEvN.untimed, sendEvN.shown (fun _ => false) none []),
@@ -82,7 +82,7 @@ theorem implB_mid_writeBack_realE_erfuellbar :
       (∀ ins w v, h.dur ins w v = 1) ∧ (∀ w ins t, h.touch w ins t = 0) ∧
       (∀ d, h.timingCell d = 0) ∧ (∀ cell, h.outsideTouches cell = true) ∧
       h.crashes = true ∧ ∃ n,
-        UnitPath (implB (fun x => ∃ w, M0.execsB p0
+        UnitPath (implB (M0.code p0) (fun x => ∃ w, M0.execsB p0
             { h with isolated := fun _ => false, wall := w } x) (fun _ => false) none)
           0 (unitPredB _ 0) [] ls [sendEvN, wbEvN, tickEvN, touchEvN] n ∧ n ≤ 1 := by
   obtain ⟨h0, -, hdur, htouch, tcell, htouches⟩ := hwNoise_erfuellbar
@@ -91,30 +91,30 @@ theorem implB_mid_writeBack_realE_erfuellbar :
     { h with isolated := fun _ => false, wall := w } x with hEdef
   have hexec : E xWB :=
     ⟨fun _ => 0, xWB_execsB hdur htouch tcell htouches rfl⟩
-  have h1 : (implB E (fun _ => false) none).step []
+  have h1 : (implB (M0.code p0) E (fun _ => false) none).step []
       (some (sendEvN.untimed, sendEvN.shown (fun _ => false) none [])) [sendEvN] :=
     ⟨sendEvN, xWB, hexec, fun i hi => by
       have hi' : i < 1 := hi
       interval_cases i <;> rfl, rfl, rfl⟩
-  have h2 : (implB E (fun _ => false) none).step [sendEvN]
+  have h2 : (implB (M0.code p0) E (fun _ => false) none).step [sendEvN]
       (some (wbEvN.untimed, wbEvN.shown (fun _ => false) none [sendEvN]))
       [sendEvN, wbEvN] :=
     ⟨wbEvN, xWB, hexec, fun i hi => by
       have hi' : i < 2 := hi
       interval_cases i <;> rfl, rfl, rfl⟩
-  have h3 : (implB E (fun _ => false) none).step [sendEvN, wbEvN]
+  have h3 : (implB (M0.code p0) E (fun _ => false) none).step [sendEvN, wbEvN]
       (some (tickEvN.untimed, tickEvN.shown (fun _ => false) none [sendEvN, wbEvN]))
       [sendEvN, wbEvN, tickEvN] :=
     ⟨tickEvN, xWB, hexec, fun i hi => by
       have hi' : i < 3 := hi
       interval_cases i <;> rfl, rfl, rfl⟩
-  have h4 : (implB E (fun _ => false) none).step [sendEvN, wbEvN, tickEvN]
+  have h4 : (implB (M0.code p0) E (fun _ => false) none).step [sendEvN, wbEvN, tickEvN]
       (some (touchEvN.untimed, touchEvN.shown (fun _ => false) none [sendEvN, wbEvN]))
       [sendEvN, wbEvN, tickEvN, touchEvN] :=
     ⟨touchEvN, xWB, hexec, fun i hi => by
       have hi' : i < 4 := hi
       interval_cases i <;> rfl, rfl, rfl⟩
-  have hmid : (implB E (fun _ => false) none).midCan [sendEvN]
+  have hmid : (implB (M0.code p0) E (fun _ => false) none).midCan [sendEvN]
       (some (wbEvN.untimed, wbEvN.shown (fun _ => false) none [sendEvN])) 0 = true :=
     rfl
   refine ⟨h, [some (sendEvN.untimed, sendEvN.shown (fun _ => false) none []),
