@@ -86,7 +86,7 @@ theorem act_crypto10 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
           fun h => absurd h (by omega)⟩
       · exact fun h => absurd h (by omega)
       · exact ⟨fun h => absurd h (by omega), fun _ => hu.capLive1.2.1 (by omega),
-          fun h => absurd h (by omega), fun _ => hu.capLive1.2.2.2.1 (by omega),
+          fun h => absurd h (by omega), fun _ => hu.capLive1.2.2.2.1 (Or.inl ⟨by omega, by omega⟩),
           fun h => absurd h (by omega)⟩
       · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
           fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
@@ -130,7 +130,7 @@ theorem act_crypto10 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
     obtain ⟨hheldk, cellk2, hcellk2, hlivek, hgenk⟩ := husablek
     have hcellkk : cellk2 = cellk := Option.some.inj (hcellk2.symm.trans hcellk)
     rw [hcellkk] at hcellk2 hlivek hgenk
-    have hcapnonce := hu.capLive1.2.2.2.1 ⟨by omega, by omega⟩
+    have hcapnonce := hu.capLive1.2.2.2.1 (Or.inl ⟨by omega, by omega⟩)
     obtain ⟨husablen, hwriten, celln, hcelln, hkindn, hpurpn, hsizen⟩ := hcapnonce
     obtain ⟨hheldn, celln2, hcelln2, hliven, hgenn⟩ := husablen
     have hcellnn : celln2 = celln := Option.some.inj (hcelln2.symm.trans hcelln)
