@@ -333,9 +333,14 @@ theorem impl_mid_recv_pc1 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = f
   classical
   have h1 : (impl M0 p0 h).midCan u (some (recvLabel m)) 0 =
       decide (0 = 0 ∧ openUnitA (M0.code p0) (M0.decl p0) h u 0 ∧
-        ¬ InstrReachReads (M0.code p0) (u.ctl 0).pc) := rfl
+        ¬ InstrReachReads (M0.code p0) (u.ctl 0).pc ∧ (∀ r, (u.ctl 0).taken r = 0) ∧
+        ((u.ref.received.filter fun p => decide (p.1 = 0)).length = 0 ∨
+          ∀ pc i, (M0.code p0).instr pc = some i → i.citesAnswer = false)) := rfl
   rw [h1, decide_eq_true_eq]
-  exact ⟨rfl, openUnitA_p0_pc1 hf hc hu hpc, fun hr => by rw [hpc] at hr; exact p0_not_reachReads hr⟩
+  refine ⟨rfl, openUnitA_p0_pc1 hf hc hu hpc, fun hr => by rw [hpc] at hr; exact p0_not_reachReads hr,
+    fun r => (hu.2.2.2 0 r).2.2.2.2.2.2.2.1, Or.inr ?_⟩
+  intro pc i hi
+  obtain ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ := p0_code_instr_cases pc i hi <;> rfl
 
 /-- The chosen write-back at program counter `1` is a middle step of context `0`. -/
 theorem impl_mid_writeBack_pc1 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)

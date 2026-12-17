@@ -405,9 +405,14 @@ theorem f1_impl_mid_recv_pc1 {M : CodeModel} {p : String} {head lbl ch : Nat} {q
   classical
   have h1 : (impl M p h).midCan u (some (f1RecvLabel m)) 0 =
       decide (0 = 0 ∧ openUnitA (M.code p) (M.decl p) h u 0 ∧
-        ¬ InstrReachReads (M.code p) (u.ctl 0).pc) := rfl
+        ¬ InstrReachReads (M.code p) (u.ctl 0).pc ∧ (∀ r, (u.ctl 0).taken r = 0) ∧
+        ((u.ref.received.filter fun p => decide (p.1 = 0)).length = 0 ∨
+          ∀ pc i, (M.code p).instr pc = some i → i.citesAnswer = false)) := rfl
   rw [h1, decide_eq_true_eq]
-  exact ⟨rfl, f1_openUnitA_pc1 hc hInstrF hInstr hentry hout hqlab hu hpc, fun hr => f1_not_reachReads hInstr hr⟩
+  refine ⟨rfl, f1_openUnitA_pc1 hc hInstrF hInstr hentry hout hqlab hu hpc,
+    fun hr => f1_not_reachReads hInstr hr, fun r => (hu.2.2.2 0 r).2.2.2.2.2.2.2.1, Or.inr ?_⟩
+  intro pc i hi
+  obtain ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ := hInstr pc i hi <;> rfl
 
 /-- The chosen write-back at program counter `1` is a middle step of context `0`. -/
 theorem f1_impl_mid_writeBack_pc1 {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Nat → Nat}
