@@ -54,8 +54,8 @@ def PmLabelForm (l : Option (CEv × Bool)) : Prop :=
   (∃ c m, l = some (.env (.recv c m), false) ∧ (c = 0 ∨ c = 2)) ∨
   l = some (.env .crash, false) ∨ (∃ x, l = some (.env (.writeBack x), false)) ∨
   (∃ c pc n sc ds, l = some (.spec c pc n 0 0 sc ds, false) ∧
-    ((c = 0 ∧ (pc = 1 ∨ pc = 2 ∨ pc = 3 ∨ pc = 4 ∨ pc = 5 ∨ pc = 6 ∨ pc = 7)) ∨
-      (c = 2 ∧ (pc = 8 ∨ pc = 9)))) ∨
+    ((c = 0 ∧ (pc = 4 ∨ pc = 5 ∨ pc = 6 ∨ pc = 7 ∨ pc = 8 ∨ pc = 9 ∨ pc = 10)) ∨
+      (c = 2 ∧ (pc = 11 ∨ pc = 12)))) ∨
   ∃ cell w, l = some (FamB.f1NoiseLabel cell w)
 
 theorem pm_actor_sendA {M : CodeModel} {p : String} {h : Hw} {u : CSys} :
@@ -356,10 +356,10 @@ def PmPcFact (u v : CSys) (l : Option (CEv × Bool)) : Prop :=
     u.ref.started 0 = true ∧ u.ref.ended 0 = false ∧ (v.ctl 2).pc = (u.ctl 2).pc) ∨
   (l = some pmSendCLabel ∧ (u.ctl 2).pc = 11 ∧ (v.ctl 2).pc = 12 ∧
     u.ref.started 2 = true ∧ u.ref.ended 2 = false ∧ (v.ctl 0).pc = (u.ctl 0).pc) ∨
-  (l = some pmJump2Label ∧ (u.ctl 2).pc = 9 ∧ (v.ctl 2).pc = 8 ∧
+  (l = some pmJump2Label ∧ (u.ctl 2).pc = 12 ∧ (v.ctl 2).pc = 11 ∧
     u.ref.started 2 = true ∧ u.ref.ended 2 = false ∧ (v.ctl 0).pc = (u.ctl 0).pc) ∨
   (∃ c m, l = some (.env (.recv c m), false) ∧ ∀ c', (v.ctl c').pc = (u.ctl c').pc) ∨
-  (l = some (.env .crash, false) ∧ (v.ctl 0).pc = 1 ∧ (v.ctl 2).pc = 8) ∨
+  (l = some (.env .crash, false) ∧ (v.ctl 0).pc = 4 ∧ (v.ctl 2).pc = 11) ∨
   (∃ x, l = some (.env (.writeBack x), false) ∧ ∀ c', (v.ctl c').pc = (u.ctl c').pc) ∨
   (∃ c pc n sc ds, l = some (.spec c pc n 0 0 sc ds, false) ∧
     ∀ c', (v.ctl c').pc = (u.ctl c').pc) ∨
