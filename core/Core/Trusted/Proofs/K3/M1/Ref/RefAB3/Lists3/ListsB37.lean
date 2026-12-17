@@ -207,10 +207,10 @@ theorem hbEraseB12_bound : ∀ {i j : Nat}, Hb xEraseB12 i j → i < 15 →
     rcases hsw with h | h | h | h | h
     · obtain ⟨h1, e1, a1, d1, h2, e2, a2, d2, -, evj, -, -, -, -, -, -⟩ := h
       have hjc := evsEraseB12_cases evj
-      rcases hjc with ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
+      rcases hjc with ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
         ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
         ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
-        ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩
+        ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩
       · simp only [tickEvN, reduceCtorEq] at hcase
       · simp only [touchEvN, reduceCtorEq] at hcase
       · simp only [allocEv16, reduceCtorEq] at hcase
