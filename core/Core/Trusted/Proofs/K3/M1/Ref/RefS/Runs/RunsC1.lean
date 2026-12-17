@@ -35,6 +35,7 @@ theorem ref232_18 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       S.OsOk (M.scontract (rText [.durable 0 1, .recover [.eq 0 1], .switch 10018 10018])) os ∧
       S.Runs (M.simage (rText [.durable 0 1, .recover [.eq 0 1], .switch 10018 10018])) os hw tr ∧
       S.SRun (M.simage (rText [.durable 0 1, .recover [.eq 0 1], .switch 10018 10018])) os hw (S.SState.start os) tr s ∧
+      S.OutsideKeeps tr (M.simage (rText [.durable 0 1, .recover [.eq 0 1], .switch 10018 10018])) hw hw.confined ∧
       ¬ (sRunList tr (M.simage (rText [.durable 0 1, .recover [.eq 0 1], .switch 10018 10018])) hw s).getD 18 True := by
   have hprint : ∀ d ∈ ([.durable 0 1, .recover [.eq 0 1], .switch 10018 10018] : List DeclLine), DeclPrintable d := by
     intro d hd
