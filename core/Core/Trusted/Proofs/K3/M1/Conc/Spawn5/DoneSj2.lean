@@ -196,7 +196,7 @@ theorem sj0_thread_append_send1 {C : Code} (hInstrF : SjInstrTableF C)
     {dom0 : Ctx → Nat} (hdom0 : dom0 0 = 0) {dur : Option (Nat × Nat)}
     {L : List Ev} {qlab : Nat → Nat} (hL : ∀ e ∈ L, SjBEventForm qlab e)
     {hw : Hw} {t : TCtl} (ht : SjBInv0 t)
-    (hpc : t.pc = 2 ∨ t.pc = 4 ∨ t.pc = 6 ∨ t.pc = 9) (h0 : t.owed = none) :
+    (hpc : t.pc = 5 ∨ t.pc = 7 ∨ t.pc = 9 ∨ t.pc = 12) (h0 : t.owed = none) :
     Thread (Execution.ofList (L ++ [.send 0 ⟨1, 0, 1⟩ 0 false none]) dom0 dur)
       C hw 0 t (idxList L.length [.send 0 ⟨1, 0, 1⟩ 0 false none]) := by
   have hins : C.instr t.pc = some (.send 0 0 0 0 false none) := by
@@ -219,7 +219,7 @@ theorem sj0_thread_append_send {C : Code} (hInstrF : SjInstrTableF C)
     {dom0 : Ctx → Nat} (hdom0 : dom0 0 = 0) {dur : Option (Nat × Nat)}
     {L : List Ev} {qlab : Nat → Nat} (hL : ∀ e ∈ L, SjBEventForm qlab e)
     {hw : Hw} {t : TCtl} (ht : SjBInv0 t)
-    (hpc : t.pc = 2 ∨ t.pc = 4 ∨ t.pc = 6 ∨ t.pc = 9) (h0 : t.owed = none) :
+    (hpc : t.pc = 5 ∨ t.pc = 7 ∨ t.pc = 9 ∨ t.pc = 12) (h0 : t.owed = none) :
     ∃ tickEv touchEv,
       Thread (Execution.ofList (L ++ [.send 0 ⟨1, 0, 1⟩ 0 false none, tickEv, touchEv])
         dom0 dur) C hw 0 t
