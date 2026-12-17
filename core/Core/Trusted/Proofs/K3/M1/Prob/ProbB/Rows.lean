@@ -208,9 +208,11 @@ theorem pTerm_rowsHold_of {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
   refine ⟨?_, hp, ?_⟩
   · intro i hi
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-    rcases hi with rfl | rfl | rfl | rfl
+    rcases hi with rfl | hi
     · exact hc
+    rcases hi with rfl | hi
     · exact hf
+    rcases hi with rfl | rfl
     · exact h18
     · exact h17
   · rw [pTerm_text.2.2.1, generic_blind_false]
