@@ -26,7 +26,7 @@ theorem cstep_pm_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
   have hctlLabA0 : ((u.ctl 0).atJoin (elaborateText p_preempt)).ctlLab = 0 := by
     simp only [Ctl.ctlLab, haj0.2.2.2.2.2.2, List.foldl_nil]
   have hregA0 : ((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0 =
-      if (u.ctl 0).pc = 8 ∨ (u.ctl 0).pc = 9 ∨ (u.ctl 0).pc = 7 then 2 else 0 := by
+      if (u.ctl 0).pc = 5 ∨ (u.ctl 0).pc = 6 ∨ (u.ctl 0).pc = 7 then 2 else 0 := by
     rw [haj0.2.1 0]
     have hreg := pm_reg_zero hu'
     rw [hreg]
@@ -60,7 +60,7 @@ theorem cstep_pm_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
           pmRegs_set_next hu' hpcnew
             (by rw [if_pos (by omega : (u.ctl 0).pc + 1 = 5 ∨ (u.ctl 0).pc + 1 = 6 ∨
                 (u.ctl 0).pc + 1 = 7)]; omega)
-            (by rw [if_neg (by omega : ¬ ((u.ctl 0).pc + 1) = 5), hctlLabA0]), ?_⟩, ?_, ?_⟩
+            (by rw [if_neg (by omega : ¬ ((u.ctl 0).pc + 1) = 8), hctlLabA0]), ?_⟩, ?_, ?_⟩
         · refine Or.inr (Or.inl ?_); exact hvpc
         · intro _
           exact hstF (Or.inl hpc)
@@ -219,7 +219,7 @@ theorem cstep_pm_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
             (((u.ctl 0).atJoin (elaborateText p_preempt)).set 0
               (distinct (u.ref.held (((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0))).length
               (joinLabel (1 <<< 64) ((u.ctl 0).atJoin (elaborateText p_preempt)).ctlLab)).next) 0).pc
-            = 5 := by
+            = 8 := by
           rw [updAtSelf]
           show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = 8
           rw [haj0.1, hpc]
@@ -240,7 +240,7 @@ theorem cstep_pm_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
         have hend2 : u.ref.ended 2 = false := hendF (Or.inr (Or.inr (Or.inr hpc)))
         refine ⟨⟨pmRefInv_tick (pmRefInv_preempt_gen href hregA) _ _ false, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
           pmRegs_set_next hu' hpcnew
-            (by rw [hv0, if_neg (by omega : ¬ (((u.ctl 0).pc + 1) = 2 ∨ ((u.ctl 0).pc + 1) = 3 ∨ ((u.ctl 0).pc + 1) = 4))]; rfl)
+            (by rw [hv0, if_neg (by omega : ¬ (((u.ctl 0).pc + 1) = 5 ∨ ((u.ctl 0).pc + 1) = 6 ∨ ((u.ctl 0).pc + 1) = 7))]; rfl)
             (by rw [hctlLabA0, if_pos (by omega : (u.ctl 0).pc + 1 = 8)]; simp only [joinLabel,
               Nat.or_zero]), ?_⟩, ?_, ?_⟩
         · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hvpc))))
@@ -308,8 +308,8 @@ theorem cstep_pm_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
           rw [haj0.1]
         refine ⟨⟨pmRefInv_tick href _ _ false, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
           pmRegs_set_next hu' hpcnew
-            (by rw [if_neg (by omega : ¬ (((u.ctl 0).pc + 1) = 2 ∨ ((u.ctl 0).pc + 1) = 3 ∨ ((u.ctl 0).pc + 1) = 4))]; rfl)
-            (by rw [if_neg (by omega : ¬ ((u.ctl 0).pc + 1) = 5), hctlLabA0]), ?_⟩, ?_, ?_⟩
+            (by rw [if_neg (by omega : ¬ (((u.ctl 0).pc + 1) = 5 ∨ ((u.ctl 0).pc + 1) = 6 ∨ ((u.ctl 0).pc + 1) = 7))]; rfl)
+            (by rw [if_neg (by omega : ¬ ((u.ctl 0).pc + 1) = 8), hctlLabA0]), ?_⟩, ?_, ?_⟩
         · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hvpc)))))
         · intro h
           exfalso
