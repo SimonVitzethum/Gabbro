@@ -29,12 +29,16 @@ theorem act_cryptoF2 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
   subst hinstr
   cases hexec
   have hpcnew : (((((u.ctl 0).atJoin (elaborateText p_big))).next)).pc = (u.ctl 0).pc + 1 := rfl
-  have hcellsF : ∀ b, ((Step.apply u.ref (.free 0 (((u.ctl 0).atJoin (elaborateText p_big)).cap 2) d))).cells
+  have hcellsF : ∀ b, ((Step.apply u.ref (.free 0 (((u.ctl 0).atJoin (elaborateText p_big)).cap 2) d
+ (joinLabel (joinLabel (cellLabel u.ref (((u.ctl 0).atJoin (elaborateText p_big)).cap 2))
+ (((u.ctl 0).atJoin (elaborateText p_big)).capLab 2)) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)))).cells
       b = upd u.ref.cells (((((u.ctl 0).atJoin (elaborateText p_big))).cap 2)).loc ((u.ref.cells (((((u.ctl
       0).atJoin (elaborateText p_big))).cap 2)).loc).map fun cell => { cell with state := .freed }) b := fun
       b => rfl
-  have hgenstate : ∀ loc cell, ((Step.apply u.ref (.free 0 (((u.ctl 0).atJoin (elaborateText p_big)).cap 2)
-      d))).cells loc = some cell →
+  have hgenstate : ∀ loc cell, ((Step.apply u.ref (.free 0 (((u.ctl 0).atJoin (elaborateText p_big)).cap 2) d
+ (joinLabel (joinLabel (cellLabel u.ref (((u.ctl 0).atJoin (elaborateText p_big)).cap 2))
+ (((u.ctl 0).atJoin (elaborateText p_big)).capLab 2)) (((u.ctl 0).atJoin
+     (elaborateText p_big))).ctlLab)))).cells loc = some cell →
       ∃ c0, u.ref.cells loc = some c0 ∧ cell.gen = c0.gen ∧
         (loc = (((((u.ctl 0).atJoin (elaborateText p_big))).cap 2)).loc → cell.state = .freed) ∧ (loc ≠
             (((((u.ctl 0).atJoin (elaborateText p_big))).cap 2)).loc → cell = c0) := by
@@ -62,8 +66,12 @@ theorem act_cryptoF2 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
     have hceq : cell1 = cell3 := Option.some.inj (hcell1.symm.trans hcell3)
     rw [hceq] at hkind1
     exact absurd (hkind1.symm.trans hkind3) (by decide)
-  have hfailF2 : PBigFailAt (pBigBase + 21) ⟨Step.apply (Step.apply u.ref (.free 0 (((u.ctl 0).atJoin (elaborateText
-      p_big)).cap 2) d)) (.tick 0 d rd), upd u.ctl 0 ((((u.ctl 0).atJoin (elaborateText p_big))).next), upd
+  have hfailF2 : PBigFailAt (pBigBase + 21) ⟨Step.apply (Step.apply u.ref (.free 0 (((u.ctl 0).atJoin
+      (elaborateText p_big)).cap 2) d
+ (joinLabel (joinLabel (cellLabel u.ref (((u.ctl 0).atJoin (elaborateText p_big)).cap 2))
+ (((u.ctl 0).atJoin (elaborateText p_big)).capLab 2)) (((u.ctl 0).atJoin
+     (elaborateText p_big))).ctlLab))) (.tick 0 d rd), upd u.ctl 0 ((((u.ctl 0).atJoin
+         (elaborateText p_big))).next), upd
       u.uarch 0 w,
       u.timeline ++ [(0, u.ref.dom 0, d)]⟩ := by
     unfold PBigFailAt
@@ -95,8 +103,11 @@ theorem act_cryptoF2 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
     · intro h
       exact absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega)
   have hpcge : (u.ctl 0).pc ≤ (((((u.ctl 0).atJoin (elaborateText p_big))).next)).pc := by omega
-  have hphase : PBigPhase ⟨Step.apply (Step.apply u.ref (.free 0 (((u.ctl 0).atJoin (elaborateText
-      p_big)).cap 2) d)) (.tick 0 d rd), upd u.ctl 0 ((((u.ctl 0).atJoin (elaborateText p_big))).next), upd
+  have hphase : PBigPhase ⟨Step.apply (Step.apply u.ref (.free 0 (((u.ctl 0).atJoin (elaborateText p_big)).cap 2) d
+ (joinLabel (joinLabel (cellLabel u.ref (((u.ctl 0).atJoin (elaborateText p_big)).cap 2))
+ (((u.ctl 0).atJoin (elaborateText p_big)).capLab 2)) (((u.ctl 0).atJoin
+     (elaborateText p_big))).ctlLab))) (.tick 0 d rd), upd u.ctl 0 ((((u.ctl 0).atJoin
+         (elaborateText p_big))).next), upd
       u.uarch 0 w,
       u.timeline ++ [(0, u.ref.dom 0, d)]⟩ := by
     refine pBigPhase_intro (q := pBigBase + 21) (hfail := hfailF2) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
@@ -115,18 +126,26 @@ theorem act_cryptoF2 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
     · exact fun h => absurd h (by omega)
     · exact ⟨fun h => absurd h (by omega), fun _ => by
           obtain ⟨hheld1, cellu1, hcellu1, hlive1, hgen1⟩ := husable1
-          have hh1 : (Step.apply u.ref (.free 0 (((u.ctl 0).atJoin (elaborateText p_big)).cap 2) d)).cells
+          have hh1 : (Step.apply u.ref (.free 0 (((u.ctl 0).atJoin (elaborateText p_big)).cap 2) d
+ (joinLabel (joinLabel (cellLabel u.ref (((u.ctl 0).atJoin (elaborateText p_big)).cap 2))
+ (((u.ctl 0).atJoin (elaborateText p_big)).capLab 2)) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).cells
               ((u.ctl 0).cap 1).loc = some cell1 := by
             rw [hcellsF, updAtOther _ _ (show ((u.ctl 0).cap 1).loc ≠ (((u.ctl 0).atJoin (elaborateText p_big)).cap
                 2).loc from hne12)]; exact hcell1
-          have hhu1 : (Step.apply u.ref (.free 0 (((u.ctl 0).atJoin (elaborateText p_big)).cap 2) d)).cells
+          have hhu1 : (Step.apply u.ref (.free 0 (((u.ctl 0).atJoin (elaborateText p_big)).cap 2) d
+ (joinLabel (joinLabel (cellLabel u.ref (((u.ctl 0).atJoin (elaborateText p_big)).cap 2))
+ (((u.ctl 0).atJoin (elaborateText p_big)).capLab 2)) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).cells
               ((u.ctl 0).cap 1).loc = some cellu1 := by
             rw [hcellsF, updAtOther _ _ (show ((u.ctl 0).cap 1).loc ≠ (((u.ctl 0).atJoin (elaborateText p_big)).cap
                 2).loc from hne12)]; exact hcellu1
-          have hheldEq : (Step.apply u.ref (.free 0 (((u.ctl 0).atJoin (elaborateText p_big)).cap 2) d)).held 0
+          have hheldEq : (Step.apply u.ref (.free 0 (((u.ctl 0).atJoin (elaborateText p_big)).cap 2) d
+ (joinLabel (joinLabel (cellLabel u.ref (((u.ctl 0).atJoin (elaborateText p_big)).cap 2))
+ (((u.ctl 0).atJoin (elaborateText p_big)).capLab 2)) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).held 0
               = (u.ref.held 0).filter (fun x => x ≠ (((u.ctl 0).atJoin (elaborateText p_big)).cap 2)) := rfl
           have hheld1' : ((u.ctl 0).cap 1) ∈ (Step.apply u.ref (.free 0 (((u.ctl 0).atJoin (elaborateText p_big)).cap
-              2) d)).held 0 := by
+              2) d (joinLabel (joinLabel (cellLabel u.ref (((u.ctl 0).atJoin (elaborateText p_big)).cap
+              2)) (((u.ctl 0).atJoin (elaborateText p_big)).capLab 2)) (((u.ctl 0).atJoin
+                  (elaborateText p_big))).ctlLab))).held 0 := by
             rw [hheldEq]
             refine List.mem_filter.mpr ⟨hheld1, ?_⟩
             simp only [decide_eq_true_eq]
@@ -189,7 +208,7 @@ theorem act_cryptoF2 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
     simp only [Option.some.injEq] at hst
     subst hst
     refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ?_))))))))))
-    refine ⟨((u.ctl 0).atJoin (elaborateText p_big)).cap 2, d, rfl, ?_, ?_⟩
+    refine ⟨((u.ctl 0).atJoin (elaborateText p_big)).cap 2, d, _, rfl, ?_, ?_⟩
     · exact husable3
     · exact hwrite3
 /-- Act classification at program counter `21` of `p_big`: freeing the data cell. -/
@@ -217,12 +236,16 @@ theorem act_cryptoF1 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
   subst hinstr
   cases hexec
   have hpcnew : (((((u.ctl 0).atJoin (elaborateText p_big))).next)).pc = (u.ctl 0).pc + 1 := rfl
-  have hcellsF : ∀ b, ((Step.apply u.ref (.free 0 (((u.ctl 0).atJoin (elaborateText p_big)).cap 1) d))).cells
+  have hcellsF : ∀ b, ((Step.apply u.ref (.free 0 (((u.ctl 0).atJoin (elaborateText p_big)).cap 1) d
+ (joinLabel (joinLabel (cellLabel u.ref (((u.ctl 0).atJoin (elaborateText p_big)).cap 1))
+ (((u.ctl 0).atJoin (elaborateText p_big)).capLab 1)) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)))).cells
       b = upd u.ref.cells (((((u.ctl 0).atJoin (elaborateText p_big))).cap 1)).loc ((u.ref.cells (((((u.ctl
       0).atJoin (elaborateText p_big))).cap 1)).loc).map fun cell => { cell with state := .freed }) b := fun
       b => rfl
-  have hgenstate : ∀ loc cell, ((Step.apply u.ref (.free 0 (((u.ctl 0).atJoin (elaborateText p_big)).cap 1)
-      d))).cells loc = some cell →
+  have hgenstate : ∀ loc cell, ((Step.apply u.ref (.free 0 (((u.ctl 0).atJoin (elaborateText p_big)).cap 1) d
+ (joinLabel (joinLabel (cellLabel u.ref (((u.ctl 0).atJoin (elaborateText p_big)).cap 1))
+ (((u.ctl 0).atJoin (elaborateText p_big)).capLab 1)) (((u.ctl 0).atJoin
+     (elaborateText p_big))).ctlLab)))).cells loc = some cell →
       ∃ c0, u.ref.cells loc = some c0 ∧ cell.gen = c0.gen ∧
         (loc = (((((u.ctl 0).atJoin (elaborateText p_big))).cap 1)).loc → cell.state = .freed) ∧ (loc ≠
             (((((u.ctl 0).atJoin (elaborateText p_big))).cap 1)).loc → cell = c0) := by
@@ -243,8 +266,11 @@ theorem act_cryptoF1 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
   have hcapdata := hu.capLive1.2.1 (Or.inr (Or.inr (Or.inl (by omega))))
   obtain ⟨husable3, hwrite3, cell3, hcell3, hkind3, hpurp3, hsize3⟩ := hcapdata
   have hpcge : (u.ctl 0).pc ≤ (((((u.ctl 0).atJoin (elaborateText p_big))).next)).pc := by omega
-  have hphase : PBigPhase ⟨Step.apply (Step.apply u.ref (.free 0 (((u.ctl 0).atJoin (elaborateText
-      p_big)).cap 1) d)) (.tick 0 d rd), upd u.ctl 0 ((((u.ctl 0).atJoin (elaborateText p_big))).next), upd
+  have hphase : PBigPhase ⟨Step.apply (Step.apply u.ref (.free 0 (((u.ctl 0).atJoin (elaborateText p_big)).cap 1) d
+ (joinLabel (joinLabel (cellLabel u.ref (((u.ctl 0).atJoin (elaborateText p_big)).cap 1))
+ (((u.ctl 0).atJoin (elaborateText p_big)).capLab 1)) (((u.ctl 0).atJoin
+     (elaborateText p_big))).ctlLab))) (.tick 0 d rd), upd u.ctl 0 ((((u.ctl 0).atJoin
+         (elaborateText p_big))).next), upd
       u.uarch 0 w,
       u.timeline ++ [(0, u.ref.dom 0, d)]⟩ := by
     refine pBigPhase_intro (q := pBigBase + 22) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
@@ -318,7 +344,7 @@ theorem act_cryptoF1 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
     simp only [Option.some.injEq] at hst
     subst hst
     refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ?_))))))))))
-    refine ⟨((u.ctl 0).atJoin (elaborateText p_big)).cap 1, d, rfl, ?_, ?_⟩
+    refine ⟨((u.ctl 0).atJoin (elaborateText p_big)).cap 1, d, _, rfl, ?_, ?_⟩
     · exact husable3
     · exact hwrite3
 end Gabbro.Core.Goal.M1

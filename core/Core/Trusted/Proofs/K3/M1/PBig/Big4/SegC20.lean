@@ -37,7 +37,7 @@ theorem act_share77 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
       (elaborateText p_big))).ctlLab).next).pc = (u.ctl 0).pc + 1 := rfl
   refine ⟨?_, fun st hst => by cases hst⟩
   refine inv_setStep hu rfl rfl ?_ ?_ ?_
-  · exact ctlLab_mem_of_mem
+  · exact ctlLab_eq_zero_of_all_zero
       (fun e he => (hu.labs 0 0).2.2.2 e (atJoin_ctl_subset he))
   · show (u.ctl 0).pc ≤ (((((u.ctl 0).atJoin (elaborateText p_big))).set 3 1 (((u.ctl 0).atJoin
       (elaborateText p_big))).ctlLab).next).pc
