@@ -60,7 +60,7 @@ theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List
     have hE := Emits.allocFail (x := Execution.ofList evs domB dR) (hw := hw) (dur := dur) (c := c) (i := τ)
       (t := t) k size label kind purpose layout exec
     rw [← toCellKind_kindOf] at hE
-    rw [hrel.reg, hrel.lab, hrel.ctlLab, E.shapeEq]
+    rw [hrel.reg, hrel.lab, hrel.ctlLab]
     exact hE
   | allocS k st size label kind purpose layout exec base hpos halign _ _ hbnd hdur =>
     refine ⟨_, readStep s pre _, ?_, rfl, fun w => Iff.rfl, fun du pre' => Iff.rfl, ((hrel.withCapLab k _ (joinLabel (l.lab size) l.ctlLab)).set st 1 (joinLabel (joinLabel (l.lab size) l.ctlLab) s.shapeLab)).lab'⟩
@@ -69,7 +69,7 @@ theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List
       E.dom (by rw [← hrel.reg]; exact hpos) (by rw [← hrel.reg]; exact halign) (by rw [← hrel.reg]; exact hbnd) (fun b n h => by rw [← hrel.reg]; exact hdur b n (E.durEq.trans h))
       (by rw [E.cells base]; cases hc : s.cells base <;> rfl)
     rw [← toCellKind_kindOf] at hE
-    rw [hrel.reg, hrel.lab, hrel.ctlLab, E.shapeEq]
+    rw [hrel.reg, hrel.lab, hrel.ctlLab]
     exact hE
   | allocSFail k st size label kind purpose layout exec =>
     refine ⟨_, readStep s pre _, ?_, rfl, fun w => Iff.rfl, fun du pre' => Iff.rfl, ((hrel.withCapLab k noCap (joinLabel (l.lab size) l.ctlLab)).set st 0 (joinLabel (joinLabel (l.lab size) l.ctlLab) s.shapeLab)).lab'⟩
@@ -99,7 +99,7 @@ theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List
     refine ⟨t.next, readStep s pre _, ?_, rfl, fun w => Iff.rfl, fun du pre' => Iff.rfl, hnext.lab'⟩
     have hE := Emits.free (x := Execution.ofList evs domB dR) (hw := hw) (dur := dur) (c := c) (i := τ)
       (t := t) k
-    rw [← hrel.cap k] at hE
+    rw [← hrel.cap k, ← hrel.capLab, ← hrel.ctlLab] at hE
     exact hE
   | load r k off order ty width =>
     have hloc : t.addr k off = l.addr k off := by
