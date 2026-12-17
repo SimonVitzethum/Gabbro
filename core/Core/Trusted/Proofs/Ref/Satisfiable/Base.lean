@@ -136,7 +136,7 @@ theorem typedRun_of_memorySafe {dom : Ctx → Domain} {run : Run}
       Gabbro.Core.AB.cells_created_kind dom run k (Nat.le_of_lt hklt) via.loc cell h1
     have hposw : ∀ off ty w, cell.layout off = some (ty, w) → 0 < w := by
       obtain ⟨hnl, hsn⟩ := Gabbro.Core.AB.reading_at hev
-      have hmsn := h n _ hnl
+      have hmsn := Gabbro.Core.AB.allSteps_at h hnl
       revert hsn hmsn
       generalize run[n] = rn
       intro hsn hmsn
