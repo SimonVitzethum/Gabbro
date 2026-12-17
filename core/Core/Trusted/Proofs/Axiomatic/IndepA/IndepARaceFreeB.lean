@@ -99,7 +99,7 @@ theorem runRaceFree_cryptohygiene : CryptoHygiene runRaceFree := by
     · cases heq
     · cases heq
       have ha0 := runRaceFree_allocAt n 0 size 0 owner label CellKind.key purpose hcr
-      obtain ⟨c, dur, _, hev⟩ := hcr
+      obtain ⟨c, dur, _, _, hev⟩ := hcr
       obtain ⟨rfl, hb0, hg0⟩ := ha0
       have eA0 : runRaceFree.event 0 =
           some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => some (0, 1)) 0) := rfl
@@ -107,7 +107,7 @@ theorem runRaceFree_cryptohygiene : CryptoHygiene runRaceFree := by
       cases hev
     · cases heq
       have ha0 := runRaceFree_allocAt n 0 size 0 owner label CellKind.key purpose hcr
-      obtain ⟨c, dur, _, hev⟩ := hcr
+      obtain ⟨c, dur, _, _, hev⟩ := hcr
       obtain ⟨rfl, hb0, hg0⟩ := ha0
       have eA0 : runRaceFree.event 0 =
           some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => some (0, 1)) 0) := rfl
