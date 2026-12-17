@@ -268,8 +268,8 @@ theorem act_crypto10 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
         + 1), true⟩).withCapLab 3 (joinLabel (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0) ((((u.ctl
         0).atJoin (elaborateText p_big))).ctlLab)) u.ref.shapeLab)).set 8 1
             (joinLabel (joinLabel ((((u.ctl 0).atJoin (elaborateText
-            p_big)))).lab 0) ((((u.ctl 0).atJoin (elaborateText
-            p_big)))).ctlLab)) u.ref.shapeLab), upd u.uarch 0 w,
+            p_big)))).lab 0 ((((u.ctl 0).atJoin (elaborateText
+            p_big)))).ctlLab) u.ref.shapeLab)), upd u.uarch 0 w,
       u.timeline ++ [(0, u.ref.dom 0, d)]⟩ := by
       refine pBigPhase_intro (q := pBigBase + 12) (hfail := hfailS) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
       · exact hpcnew.trans (by omega)

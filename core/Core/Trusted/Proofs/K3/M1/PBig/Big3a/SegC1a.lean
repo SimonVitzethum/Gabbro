@@ -297,8 +297,8 @@ theorem act_allocFree17 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
         ⟨base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), true⟩).withCapLab 1 (joinLabel (joinLabel
             ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))
                 u.ref.shapeLab)).set 8 1 (joinLabel (joinLabel ((((u.ctl 0).atJoin
-            (elaborateText p_big)))).lab 0) ((((u.ctl 0).atJoin
-            (elaborateText p_big)))).ctlLab)) u.ref.shapeLab), upd u.uarch 0 w,
+            (elaborateText p_big)))).lab 0 ((((u.ctl 0).atJoin
+            (elaborateText p_big)))).ctlLab) u.ref.shapeLab)), upd u.uarch 0 w,
       u.timeline ++ [(0, u.ref.dom 0, d)]⟩ := by
       refine pBigPhase_intro (q := pBigBase + 24) (hfail := hfailS) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
       · exact hpcnew.trans (by omega)
