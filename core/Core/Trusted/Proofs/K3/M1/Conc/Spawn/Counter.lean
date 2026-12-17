@@ -73,8 +73,8 @@ theorem pm_opening_run {h : Hw} :
       CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h v5
           (some (.act 0 (some (.send 0 ⟨0, 0, 0⟩ 0 false none)) true d6 c6 w6 false)) v6 := by
   set u0 := codeInit (elaborateText p_preempt) (domainsOfText p_preempt) none with hu0
-  have hpc0 : (u0.ctl 0).pc = 1 := by
-    show (Ctl.init (elaborateText p_preempt) 0).pc = 1
+  have hpc0 : (u0.ctl 0).pc = 4 := by
+    show (Ctl.init (elaborateText p_preempt) 0).pc = 4
     simp only [Ctl.init, pPreempt_entry_all, show ¬ ((0 : Nat) = 2) by omega, ↓reduceIte]
   have hctl0 : (u0.ctl 0).ctl = [] := rfl
   have hctlLab0 : ((u0.ctl 0).atJoin (elaborateText p_preempt)).ctlLab = 0 := by

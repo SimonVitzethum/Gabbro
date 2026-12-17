@@ -28,13 +28,13 @@ theorem pm_not_codeFinal {u : CSys} (hst : u.ref.started 0 = true)
   cases hended
 
 /-- The `const` step of context `0` at address `1` of `p_preempt`. -/
-theorem pm_const_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = 1)
+theorem pm_const_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = 4)
     (hctlLab : ((u.ctl 0).atJoin (elaborateText p_preempt)).ctlLab = 0)
     (hst0 : u.ref.started 0 = true) (hend0 : u.ref.ended 0 = false)
     (hfin : ¬ CodeFinal (Decl.ofText p_preempt) u) (hctl : (u.ctl 0).ctl = []) :
     ∃ d cell w v, CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h u
         (some (.act 0 none false d cell w false)) v ∧
-      (v.ctl 0).pc = 2 ∧ (v.ctl 0).reg 0 = 2 ∧ (v.ctl 0).lab 0 = 0 ∧
+      (v.ctl 0).pc = 8 ∧ (v.ctl 0).reg 0 = 2 ∧ (v.ctl 0).lab 0 = 0 ∧
       (v.ctl 0).rel 0 = false ∧ (v.ctl 0).ctl = [] ∧
       v.ref.ended = u.ref.ended ∧ v.ref.started = u.ref.started ∧
       v.ref.locks = u.ref.locks ∧ v.ref.ticket = u.ref.ticket ∧
@@ -55,7 +55,7 @@ theorem pm_const_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = 1)
   rw [hvis] at hstep0
   refine ⟨_, _, _, _, hstep0, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · simp only [upd, ↓reduceIte]
-    show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = 2
+    show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = 5
     rw [haj.1, hpc]
   · simp only [upd, ↓reduceIte]
     show upd ((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0 (2 % 2 ^ 64) 0 = 2
@@ -78,14 +78,14 @@ theorem pm_const_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = 1)
 
 /-- The first send step of context `0` at address `2` of `p_preempt`: register `0` holds `2`
     with label `0`, so the message is `⟨2, 0, 2⟩` on channel `0`. -/
-theorem pm_send_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = 2)
+theorem pm_send_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = 5)
     (hreg : (u.ctl 0).reg 0 = 2) (hlab : (u.ctl 0).lab 0 = 0)
     (hrel : (u.ctl 0).rel 0 = false) (hctl : (u.ctl 0).ctl = [])
     (hst0 : u.ref.started 0 = true) (hend0 : u.ref.ended 0 = false)
     (hfin : ¬ CodeFinal (Decl.ofText p_preempt) u) :
     ∃ d cell w v, CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h u
         (some (.act 0 (some (.send 0 ⟨2, 0, 2⟩ 0 false none)) true d cell w false)) v ∧
-      (v.ctl 0).pc = 3 ∧ (v.ctl 0).lab 0 = 0 ∧ v.ref.ended = u.ref.ended ∧
+      (v.ctl 0).pc = 9 ∧ (v.ctl 0).lab 0 = 0 ∧ v.ref.ended = u.ref.ended ∧
       v.ref.started = u.ref.started ∧
       v.ref.locks = u.ref.locks ∧ v.ref.ticket = u.ref.ticket ∧
       v.ref.held = u.ref.held ∧ v.ref.dom = u.ref.dom ∧
@@ -142,7 +142,7 @@ theorem pm_send_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = 2)
   rw [hvis, hr] at hstep0
   refine ⟨_, _, _, _, hstep0, ?_, ?_, rfl, rfl, rfl, rfl, rfl, rfl, ?_, ?_⟩
   · simp only [upd, ↓reduceIte]
-    show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = 3
+    show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = 6
     rw [haj.1, hpc]
   · simp only [upd, ↓reduceIte]
     show ((u.ctl 0).atJoin (elaborateText p_preempt)).lab 0 = 0
@@ -155,7 +155,7 @@ theorem pm_send_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = 2)
 
 /-- The spawn step of context `0` at address `3` of `p_preempt`: it spawns context `2` in
     domain `0`, preserving locks, tickets and held handles. -/
-theorem pm_spawn_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = 3)
+theorem pm_spawn_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = 6)
     (hreg : (u.ctl 0).reg 0 = 2) (hlab : (u.ctl 0).lab 0 = 0) (hctl : (u.ctl 0).ctl = [])
     (hst0 : u.ref.started 0 = true) (hend0 : u.ref.ended 0 = false)
     (hfin : ¬ CodeFinal (Decl.ofText p_preempt) u)
@@ -163,7 +163,7 @@ theorem pm_spawn_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = 3)
     (hdom2 : u.ref.dom 2 = 0) :
     ∃ d cell w v, CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h u
         (some (.act 0 (some (.spawn 0 2 0)) true d cell w false)) v ∧
-      (v.ctl 0).pc = 4 ∧ (v.ctl 0).reg 0 = 2 ∧ (v.ctl 0).lab 0 = 0 ∧ (v.ctl 0).ctl = [] ∧
+      (v.ctl 0).pc = 10 ∧ (v.ctl 0).reg 0 = 2 ∧ (v.ctl 0).lab 0 = 0 ∧ (v.ctl 0).ctl = [] ∧
       v.ref.started 2 = true ∧ v.ref.started 0 = u.ref.started 0 ∧ v.ref.ended = u.ref.ended ∧
       (∀ lk, v.ref.locks lk = none) ∧ (∀ c lk, v.ref.ticket c lk = none) ∧
       (∀ c, v.ref.held c = u.ref.held c) ∧ v.ref.dom = u.ref.dom := by
@@ -192,7 +192,7 @@ theorem pm_spawn_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = 3)
   rw [hvis, hr] at hstep0
   refine ⟨_, _, _, _, hstep0, ?_, ?_, ?_, ?_, ?_, rfl, rfl, ?_, ?_, ?_, ?_⟩
   · simp only [upd, ↓reduceIte]
-    show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = 4
+    show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = 7
     rw [haj.1, hpc]
   · simp only [upd, ↓reduceIte]
     show ((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0 = 2
@@ -220,7 +220,7 @@ theorem pm_spawn_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = 3)
 /-- The preempt step of context `0` at address `4` of `p_preempt`: register `0` becomes the
     number of distinct handles of context `2` (here `0`, its held list being empty) with the
     phantom label `1 <<< 64`, and context `2` ends. -/
-theorem pm_preempt_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = 4)
+theorem pm_preempt_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = 7)
     (hreg : (u.ctl 0).reg 0 = 2) (hctl : (u.ctl 0).ctl = [])
     (hst0 : u.ref.started 0 = true) (hend0 : u.ref.ended 0 = false)
     (hfin : ¬ CodeFinal (Decl.ofText p_preempt) u)
@@ -229,7 +229,7 @@ theorem pm_preempt_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = 4)
     (hheld2 : u.ref.held 2 = []) :
     ∃ d cell w v, CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h u
         (some (.act 0 (some (.preempt 0 2)) true d cell w false)) v ∧
-      (v.ctl 0).pc = 5 ∧ (v.ctl 0).reg 0 = 0 ∧ (v.ctl 0).lab 0 = 1 <<< 64 ∧
+      (v.ctl 0).pc = 11 ∧ (v.ctl 0).reg 0 = 0 ∧ (v.ctl 0).lab 0 = 1 <<< 64 ∧
       (v.ctl 0).rel 0 = false ∧ (v.ctl 0).ctl = [] ∧
       v.ref.ended 2 = true ∧ v.ref.ended 0 = u.ref.ended 0 ∧
       v.ref.started = u.ref.started ∧ v.ref.started 0 = true ∧ v.ref.ended 0 = false := by
@@ -273,7 +273,7 @@ theorem pm_preempt_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = 4)
   rw [hvis, hr] at hstep0
   refine ⟨_, _, _, _, hstep0, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · simp only [upd, ↓reduceIte]
-    show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = 5
+    show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = 8
     rw [haj.1, hpc]
   · simp only [upd, ↓reduceIte]
     show upd ((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0
@@ -299,13 +299,13 @@ theorem pm_preempt_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = 4)
 
 /-- The overwriting `const` step of context `0` at address `5` of `p_preempt`: register `0`
     becomes `0` with label `0`, discarding the phantom label of the preceding preempt. -/
-theorem pm_const0_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = 5)
+theorem pm_const0_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = 8)
     (hctlLab : ((u.ctl 0).atJoin (elaborateText p_preempt)).ctlLab = 0)
     (hst0 : u.ref.started 0 = true) (hend0 : u.ref.ended 0 = false)
     (hfin : ¬ CodeFinal (Decl.ofText p_preempt) u) (hctl : (u.ctl 0).ctl = []) :
     ∃ d cell w v, CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h u
         (some (.act 0 none false d cell w false)) v ∧
-      (v.ctl 0).pc = 6 ∧ (v.ctl 0).reg 0 = 0 ∧ (v.ctl 0).lab 0 = 0 ∧
+      (v.ctl 0).pc = 12 ∧ (v.ctl 0).reg 0 = 0 ∧ (v.ctl 0).lab 0 = 0 ∧
       (v.ctl 0).rel 0 = false ∧ (v.ctl 0).ctl = [] ∧
       v.ref.ended = u.ref.ended ∧ v.ref.started = u.ref.started ∧
       v.ref.locks = u.ref.locks ∧ v.ref.ticket = u.ref.ticket ∧
@@ -327,7 +327,7 @@ theorem pm_const0_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = 5)
   rw [hvis] at hstep0
   refine ⟨_, _, _, _, hstep0, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · simp only [upd, ↓reduceIte]
-    show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = 6
+    show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = 9
     rw [haj.1, hpc]
   · simp only [upd, ↓reduceIte]
     show upd ((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0 (0 % 2 ^ 64) 0 = 0
@@ -350,14 +350,14 @@ theorem pm_const0_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = 5)
 
 /-- The first send step of context `0` at address `6` of `p_preempt`: register `0` holds `0`
     with label `0`, so the message is `⟨0, 0, 0⟩` on channel `0`. -/
-theorem pm_send0_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = 6)
+theorem pm_send0_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = 9)
     (hreg : (u.ctl 0).reg 0 = 0) (hlab : (u.ctl 0).lab 0 = 0)
     (hrel : (u.ctl 0).rel 0 = false) (hctl : (u.ctl 0).ctl = [])
     (hst0 : u.ref.started 0 = true) (hend0 : u.ref.ended 0 = false)
     (hfin : ¬ CodeFinal (Decl.ofText p_preempt) u) :
     ∃ d cell w v, CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h u
         (some (.act 0 (some (.send 0 ⟨0, 0, 0⟩ 0 false none)) true d cell w false)) v ∧
-      (v.ctl 0).pc = 7 ∧ (v.ctl 0).lab 0 = 0 ∧ v.ref.ended = u.ref.ended ∧
+      (v.ctl 0).pc = 13 ∧ (v.ctl 0).lab 0 = 0 ∧ v.ref.ended = u.ref.ended ∧
       v.ref.started = u.ref.started ∧
       v.ref.locks = u.ref.locks ∧ v.ref.ticket = u.ref.ticket ∧
       v.ref.held = u.ref.held ∧ v.ref.dom = u.ref.dom ∧
@@ -416,7 +416,7 @@ theorem pm_send0_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = 6)
   rw [hvis, hr] at hstep0
   refine ⟨_, _, _, _, hstep0, ?_, ?_, rfl, rfl, rfl, rfl, rfl, rfl, ?_, ?_⟩
   · simp only [upd, ↓reduceIte]
-    show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = 7
+    show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = 10
     rw [haj.1, hpc]
   · simp only [upd, ↓reduceIte]
     show ((u.ctl 0).atJoin (elaborateText p_preempt)).lab 0 = 0

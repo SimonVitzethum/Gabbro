@@ -83,7 +83,7 @@ theorem sj_started1_mono {h : Hw} (hc : h.cpuFaults = false)
 
 /-- A join step of context `0` at `p_spawnjoin` requires context `1` to have ended. -/
 theorem sj_join_ended {h : Hw} {u v : CSys} {vv : Bool} {d cell w : Nat} {rd : Bool}
-    (hu : SjInv u) (hpc : (u.ctl 0).pc = 5)
+    (hu : SjInv u) (hpc : (u.ctl 0).pc = 8)
     (hstep : CStep (elaborateText p_spawnjoin) (Decl.ofText p_spawnjoin) h u
       (some (.act 0 (some (.join 0 1)) vv d cell w rd)) v) :
     u.ref.ended 1 = true := by
@@ -158,14 +158,14 @@ theorem k3m1_spawnjoin_progresses {M : CodeModel} (hE : M.elaborate = elaborateT
       by_cases hended : ∃ m, max n0 a ≤ m ∧ (state m).ref.ended 1 = true
       · obtain ⟨m, hm1, hm2⟩ := hended
         refine ⟨m, Nat.le_trans (Nat.le_max_left n0 a) hm1, ?_⟩
-        by_cases hpc5 : ((state m).ctl 0).pc = 5
+        by_cases hpc5 : ((state m).ctl 0).pc = 8
         · obtain ⟨d, cell, w, v, hstep, -, -⟩ := join_step_sj hf hcpu (hinv_all m) hpc5 hm2
           exact ⟨some (.join 0 1), true, d, cell, w, false, v, hstep⟩
         · exact sj_enabled_zero hf hcpu (hinv_all m) hpc5
       · push_neg at hended
-        by_cases hpc5 : ((state (max n0 a)).ctl 0).pc = 5
+        by_cases hpc5 : ((state (max n0 a)).ctl 0).pc = 8
         · exfalso
-          have hpres : ∀ k, ((state (max n0 a + k)).ctl 0).pc = 5 ∧
+          have hpres : ∀ k, ((state (max n0 a + k)).ctl 0).pc = 11 ∧
               (state (max n0 a + k)).ref.ended 1 = false := by
             intro k
             induction k with
@@ -180,7 +180,7 @@ theorem k3m1_spawnjoin_progresses {M : CodeModel} (hE : M.elaborate = elaborateT
               set m := max n0 a + k with hmdef
               have hmge : a ≤ m := by omega
               have hmge' : max n0 a ≤ m := by omega
-              have hpc_next : ((state (m + 1)).ctl 0).pc = 5 := by
+              have hpc_next : ((state (m + 1)).ctl 0).pc = 8 := by
                 by_cases hact0 : ∃ r vv d cell w rd, label m = some (.act 0 r vv d cell w rd)
                 · obtain ⟨r, vv, d, cell, w, rd, hlab⟩ := hact0
                   exfalso

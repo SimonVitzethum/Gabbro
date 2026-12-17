@@ -44,13 +44,13 @@ theorem pmRegs_set_next {u : CSys} (hu : PmInv u) {v l : Nat}
     (hlabv : (if ((u.ctl 0).pc + 1) = 5 then 1 <<< 64 else 0) = l) :
     ∀ c r, ((upd u.ctl 0 (((u.ctl 0).atJoin (elaborateText p_preempt)).set 0 v l).next) c).reg r =
       (if c = 0 ∧ r = 0 ∧
-        (((upd u.ctl 0 (((u.ctl 0).atJoin (elaborateText p_preempt)).set 0 v l).next) 0).pc = 2 ∨
-          ((upd u.ctl 0 (((u.ctl 0).atJoin (elaborateText p_preempt)).set 0 v l).next) 0).pc = 3 ∨
-          ((upd u.ctl 0 (((u.ctl 0).atJoin (elaborateText p_preempt)).set 0 v l).next) 0).pc = 4)
+        (((upd u.ctl 0 (((u.ctl 0).atJoin (elaborateText p_preempt)).set 0 v l).next) 0).pc = 8 ∨
+          ((upd u.ctl 0 (((u.ctl 0).atJoin (elaborateText p_preempt)).set 0 v l).next) 0).pc = 9 ∨
+          ((upd u.ctl 0 (((u.ctl 0).atJoin (elaborateText p_preempt)).set 0 v l).next) 0).pc = 7)
         then 2 else 0) ∧
     ((upd u.ctl 0 (((u.ctl 0).atJoin (elaborateText p_preempt)).set 0 v l).next) c).lab r =
       (if c = 0 ∧ r = 0 ∧
-        ((upd u.ctl 0 (((u.ctl 0).atJoin (elaborateText p_preempt)).set 0 v l).next) 0).pc = 5
+        ((upd u.ctl 0 (((u.ctl 0).atJoin (elaborateText p_preempt)).set 0 v l).next) 0).pc = 8
         then 1 <<< 64 else 0) ∧
     ((upd u.ctl 0 (((u.ctl 0).atJoin (elaborateText p_preempt)).set 0 v l).next) c).rel r = false ∧
     ((upd u.ctl 0 (((u.ctl 0).atJoin (elaborateText p_preempt)).set 0 v l).next) c).cap r = noCap ∧
@@ -73,9 +73,9 @@ theorem pmRegs_set_next {u : CSys} (hu : PmInv u) {v l : Nat}
     · rw [updAtSelf]
       show (((u.ctl 0).atJoin (elaborateText p_preempt)).set 0 v l).reg r =
         (if (0 : Ctx) = 0 ∧ r = 0 ∧
-          (((upd u.ctl 0 (((u.ctl 0).atJoin (elaborateText p_preempt)).set 0 v l).next) 0).pc = 2 ∨
-            ((upd u.ctl 0 (((u.ctl 0).atJoin (elaborateText p_preempt)).set 0 v l).next) 0).pc = 3 ∨
-            ((upd u.ctl 0 (((u.ctl 0).atJoin (elaborateText p_preempt)).set 0 v l).next) 0).pc = 4)
+          (((upd u.ctl 0 (((u.ctl 0).atJoin (elaborateText p_preempt)).set 0 v l).next) 0).pc = 8 ∨
+            ((upd u.ctl 0 (((u.ctl 0).atJoin (elaborateText p_preempt)).set 0 v l).next) 0).pc = 9 ∨
+            ((upd u.ctl 0 (((u.ctl 0).atJoin (elaborateText p_preempt)).set 0 v l).next) 0).pc = 7)
           then 2 else 0)
       by_cases hr0 : r = 0
       · subst hr0
@@ -93,23 +93,23 @@ theorem pmRegs_set_next {u : CSys} (hu : PmInv u) {v l : Nat}
           rw [if_neg hnv] at hregv
           exact hregv.symm
       · have hcond2 : ¬ ((0 : Ctx) = 0 ∧ r = 0 ∧
-            (((upd u.ctl 0 (((u.ctl 0).atJoin (elaborateText p_preempt)).set 0 v l).next) 0).pc = 2 ∨
-              ((upd u.ctl 0 (((u.ctl 0).atJoin (elaborateText p_preempt)).set 0 v l).next) 0).pc = 3 ∨
-              ((upd u.ctl 0 (((u.ctl 0).atJoin (elaborateText p_preempt)).set 0 v l).next) 0).pc = 4)) :=
+            (((upd u.ctl 0 (((u.ctl 0).atJoin (elaborateText p_preempt)).set 0 v l).next) 0).pc = 8 ∨
+              ((upd u.ctl 0 (((u.ctl 0).atJoin (elaborateText p_preempt)).set 0 v l).next) 0).pc = 9 ∨
+              ((upd u.ctl 0 (((u.ctl 0).atJoin (elaborateText p_preempt)).set 0 v l).next) 0).pc = 7)) :=
           fun hh => hr0 hh.2.1
         rw [if_neg hcond2]
         show upd ((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0 (v % 2 ^ 64) r = 0
         rw [updAtOther _ _ hr0, haj.2.1 r]
         have hold0 := holdr.1
         have hcond' : ¬ ((0 : Ctx) = 0 ∧ r = 0 ∧
-            ((u.ctl 0).pc = 2 ∨ (u.ctl 0).pc = 3 ∨ (u.ctl 0).pc = 4)) :=
+            ((u.ctl 0).pc = 8 ∨ (u.ctl 0).pc = 9 ∨ (u.ctl 0).pc = 7)) :=
           fun hh => hr0 hh.2.1
         rw [if_neg hcond'] at hold0
         exact hold0
     · rw [updAtSelf]
       show (((u.ctl 0).atJoin (elaborateText p_preempt)).set 0 v l).lab r =
         (if (0 : Ctx) = 0 ∧ r = 0 ∧
-          ((upd u.ctl 0 (((u.ctl 0).atJoin (elaborateText p_preempt)).set 0 v l).next) 0).pc = 5
+          ((upd u.ctl 0 (((u.ctl 0).atJoin (elaborateText p_preempt)).set 0 v l).next) 0).pc = 8
           then 1 <<< 64 else 0)
       by_cases hr0 : r = 0
       · subst hr0
@@ -125,13 +125,13 @@ theorem pmRegs_set_next {u : CSys} (hu : PmInv u) {v l : Nat}
           rw [if_neg hnv] at hlabv
           exact hlabv.symm
       · have hcond2 : ¬ ((0 : Ctx) = 0 ∧ r = 0 ∧
-            ((upd u.ctl 0 (((u.ctl 0).atJoin (elaborateText p_preempt)).set 0 v l).next) 0).pc = 5) :=
+            ((upd u.ctl 0 (((u.ctl 0).atJoin (elaborateText p_preempt)).set 0 v l).next) 0).pc = 8) :=
           fun hh => hr0 hh.2.1
         rw [if_neg hcond2]
         show upd ((u.ctl 0).atJoin (elaborateText p_preempt)).lab 0 l r = 0
         rw [updAtOther _ _ hr0, haj.2.2.1 r]
         have hold0 := holdr.2.1
-        have hcond' : ¬ ((0 : Ctx) = 0 ∧ r = 0 ∧ (u.ctl 0).pc = 5) :=
+        have hcond' : ¬ ((0 : Ctx) = 0 ∧ r = 0 ∧ (u.ctl 0).pc = 8) :=
           fun hh => hr0 hh.2.1
         rw [if_neg hcond'] at hold0
         exact hold0
@@ -164,22 +164,22 @@ theorem pmRegs_set_next {u : CSys} (hu : PmInv u) {v l : Nat}
       exact haj.2.2.2.2.2.2
   · rw [updAtOther _ _ hc0]
     have hcond : ¬ (c = 0 ∧ r = 0 ∧
-        (((upd u.ctl 0 (((u.ctl 0).atJoin (elaborateText p_preempt)).set 0 v l).next) 0).pc = 2 ∨
-          ((upd u.ctl 0 (((u.ctl 0).atJoin (elaborateText p_preempt)).set 0 v l).next) 0).pc = 3 ∨
-          ((upd u.ctl 0 (((u.ctl 0).atJoin (elaborateText p_preempt)).set 0 v l).next) 0).pc = 4)) :=
+        (((upd u.ctl 0 (((u.ctl 0).atJoin (elaborateText p_preempt)).set 0 v l).next) 0).pc = 8 ∨
+          ((upd u.ctl 0 (((u.ctl 0).atJoin (elaborateText p_preempt)).set 0 v l).next) 0).pc = 9 ∨
+          ((upd u.ctl 0 (((u.ctl 0).atJoin (elaborateText p_preempt)).set 0 v l).next) 0).pc = 7)) :=
       fun hh => hc0 hh.1
     have hcondL : ¬ (c = 0 ∧ r = 0 ∧
-        ((upd u.ctl 0 (((u.ctl 0).atJoin (elaborateText p_preempt)).set 0 v l).next) 0).pc = 5) :=
+        ((upd u.ctl 0 (((u.ctl 0).atJoin (elaborateText p_preempt)).set 0 v l).next) 0).pc = 8) :=
       fun hh => hc0 hh.1
     refine ⟨?_, ?_, (hctlInv c r).2.2⟩
     · rw [if_neg hcond]
       have hregold := (hctlInv c r).1
       rw [if_neg (show ¬ (c = 0 ∧ r = 0 ∧
-        ((u.ctl 0).pc = 2 ∨ (u.ctl 0).pc = 3 ∨ (u.ctl 0).pc = 4)) from fun hh => hc0 hh.1)] at hregold
+        ((u.ctl 0).pc = 8 ∨ (u.ctl 0).pc = 9 ∨ (u.ctl 0).pc = 7)) from fun hh => hc0 hh.1)] at hregold
       exact hregold
     · rw [if_neg hcondL]
       have hlabold := (hctlInv c r).2.1
-      rw [if_neg (show ¬ (c = 0 ∧ r = 0 ∧ (u.ctl 0).pc = 5) from fun hh => hc0 hh.1)] at hlabold
+      rw [if_neg (show ¬ (c = 0 ∧ r = 0 ∧ (u.ctl 0).pc = 8) from fun hh => hc0 hh.1)] at hlabold
       exact hlabold
 
 /-- The invariant after a crash: the reference state restarts and every control is at its entry. -/
@@ -188,14 +188,14 @@ theorem pmInv_after_crash {u : CSys} (hu : PmInv u) :
       u.timeline⟩ : CSys) := by
   refine ⟨pmRefInv_crash hu.1, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · refine Or.inl ?_
-    show (Ctl.init (elaborateText p_preempt) 0).pc = 1
+    show (Ctl.init (elaborateText p_preempt) 0).pc = 4
     simp only [Ctl.init, pPreempt_entry_all, show ¬ ((0 : Nat) = 2) by omega, ↓reduceIte]
   · intro _
     show decide ((2 : Ctx) = 0) = false
     rfl
   · intro h
     exfalso
-    have hpc0 : (Ctl.init (elaborateText p_preempt) 0).pc = 1 := by
+    have hpc0 : (Ctl.init (elaborateText p_preempt) 0).pc = 4 := by
       simp only [Ctl.init, pPreempt_entry_all, show ¬ ((0 : Nat) = 2) by omega, ↓reduceIte]
     rw [hpc0] at h
     rcases h with h | h | h <;> omega
@@ -203,42 +203,42 @@ theorem pmInv_after_crash {u : CSys} (hu : PmInv u) :
     rfl
   · intro h
     exfalso
-    have hpc0 : (Ctl.init (elaborateText p_preempt) 0).pc = 1 := by
+    have hpc0 : (Ctl.init (elaborateText p_preempt) 0).pc = 4 := by
       simp only [Ctl.init, pPreempt_entry_all, show ¬ ((0 : Nat) = 2) by omega, ↓reduceIte]
     rw [hpc0] at h
     rcases h with h | h | h | h <;> omega
   · exact Or.inl rfl
   · refine Or.inl ?_
-    show (Ctl.init (elaborateText p_preempt) 2).pc = 8
+    show (Ctl.init (elaborateText p_preempt) 2).pc = 11
     simp only [Ctl.init, pPreempt_entry_all, ↓reduceIte]
   · intro c hc
-    show (Ctl.init (elaborateText p_preempt) c).pc = 1
+    show (Ctl.init (elaborateText p_preempt) c).pc = 4
     simp only [Ctl.init, pPreempt_entry_all, hc.2, ↓reduceIte]
   · intro c r
     refine ⟨?_, ?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-    · show (0 : Nat) = if c = 0 ∧ r = 0 ∧ ((Ctl.init (elaborateText p_preempt) 0).pc = 2 ∨
-          (Ctl.init (elaborateText p_preempt) 0).pc = 3 ∨ (Ctl.init (elaborateText p_preempt) 0).pc = 4)
+    · show (0 : Nat) = if c = 0 ∧ r = 0 ∧ ((Ctl.init (elaborateText p_preempt) 0).pc = 8 ∨
+          (Ctl.init (elaborateText p_preempt) 0).pc = 9 ∨ (Ctl.init (elaborateText p_preempt) 0).pc = 7)
         then 2 else 0
-      by_cases hcond : c = 0 ∧ r = 0 ∧ ((Ctl.init (elaborateText p_preempt) 0).pc = 2 ∨
-          (Ctl.init (elaborateText p_preempt) 0).pc = 3 ∨ (Ctl.init (elaborateText p_preempt) 0).pc = 4)
+      by_cases hcond : c = 0 ∧ r = 0 ∧ ((Ctl.init (elaborateText p_preempt) 0).pc = 8 ∨
+          (Ctl.init (elaborateText p_preempt) 0).pc = 9 ∨ (Ctl.init (elaborateText p_preempt) 0).pc = 7)
       · exfalso
-        have hpc0 : (Ctl.init (elaborateText p_preempt) 0).pc = 1 := by
+        have hpc0 : (Ctl.init (elaborateText p_preempt) 0).pc = 4 := by
           simp only [Ctl.init, pPreempt_entry_all, show ¬ ((0 : Nat) = 2) by omega, ↓reduceIte]
         rw [hpc0] at hcond
         rcases hcond.2.2 with hh | hh | hh <;> omega
       · rw [if_neg hcond]
-    · show (0 : Nat) = if c = 0 ∧ r = 0 ∧ (Ctl.init (elaborateText p_preempt) 0).pc = 5
+    · show (0 : Nat) = if c = 0 ∧ r = 0 ∧ (Ctl.init (elaborateText p_preempt) 0).pc = 8
         then 1 <<< 64 else 0
-      by_cases hcond : c = 0 ∧ r = 0 ∧ (Ctl.init (elaborateText p_preempt) 0).pc = 5
+      by_cases hcond : c = 0 ∧ r = 0 ∧ (Ctl.init (elaborateText p_preempt) 0).pc = 8
       · exfalso
-        have hpc0 : (Ctl.init (elaborateText p_preempt) 0).pc = 1 := by
+        have hpc0 : (Ctl.init (elaborateText p_preempt) 0).pc = 4 := by
           simp only [Ctl.init, pPreempt_entry_all, show ¬ ((0 : Nat) = 2) by omega, ↓reduceIte]
         rw [hpc0] at hcond
         omega
       · rw [if_neg hcond]
   · intro h
     exfalso
-    have hpc0 : (Ctl.init (elaborateText p_preempt) 0).pc = 1 := by
+    have hpc0 : (Ctl.init (elaborateText p_preempt) 0).pc = 4 := by
       simp only [Ctl.init, pPreempt_entry_all, show ¬ ((0 : Nat) = 2) by omega, ↓reduceIte]
     rw [hpc0] at h
     rcases h with h | h | h | h <;> omega

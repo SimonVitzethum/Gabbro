@@ -26,14 +26,14 @@ theorem pm_act_form {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     (hs : CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h u e v)
     {c : Ctx} {r : Option Step} {vv : Bool} {d cell w : Nat} {rd : Bool}
     (he : e = some (.act c r vv d cell w rd)) :
-    (c = 0 ∧ ((((u.ctl 0).pc = 1 ∨ (u.ctl 0).pc = 5) ∧ r = none ∧ vv = false) ∨
-      (((u.ctl 0).pc = 2) ∧ r = some (.send 0 ⟨2, 0, 2⟩ 0 false none) ∧ vv = true) ∨
-      (((u.ctl 0).pc = 6) ∧ r = some (.send 0 ⟨0, 0, 0⟩ 0 false none) ∧ vv = true) ∨
-      ((u.ctl 0).pc = 3 ∧ r = some (.spawn 0 2 0) ∧ vv = true) ∨
-      ((u.ctl 0).pc = 4 ∧ r = some (.preempt 0 2) ∧ vv = true) ∨
-      ((u.ctl 0).pc = 7 ∧ r = some (.endCtx 0) ∧ vv = true))) ∨
-    (c = 2 ∧ (((u.ctl 2).pc = 8 ∧ r = some (.send 2 ⟨0, 0, 0⟩ 0 false none) ∧ vv = true) ∨
-      ((u.ctl 2).pc = 9 ∧ r = none ∧ vv = false))) := by
+    (c = 0 ∧ ((((u.ctl 0).pc = 7 ∨ (u.ctl 0).pc = 8) ∧ r = none ∧ vv = false) ∨
+      (((u.ctl 0).pc = 5) ∧ r = some (.send 0 ⟨2, 0, 2⟩ 0 false none) ∧ vv = true) ∨
+      (((u.ctl 0).pc = 9) ∧ r = some (.send 0 ⟨0, 0, 0⟩ 0 false none) ∧ vv = true) ∨
+      ((u.ctl 0).pc = 9 ∧ r = some (.spawn 0 2 0) ∧ vv = true) ∨
+      ((u.ctl 0).pc = 10 ∧ r = some (.preempt 0 2) ∧ vv = true) ∨
+      ((u.ctl 0).pc = 13 ∧ r = some (.endCtx 0) ∧ vv = true))) ∨
+    (c = 2 ∧ (((u.ctl 2).pc = 14 ∧ r = some (.send 2 ⟨0, 0, 0⟩ 0 false none) ∧ vv = true) ∨
+      ((u.ctl 2).pc = 15 ∧ r = none ∧ vv = false))) := by
   obtain ⟨-, hev, -⟩ := cstep_pm_class hf hc hu hs
   rw [he] at hev
   rcases hev with (⟨d', cell', w', h1, hpc⟩ | ⟨d', cell', w', h1, hpc⟩ |
@@ -141,7 +141,7 @@ theorem pm_act_const_pc {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
     {u v : CSys} (hu : PmInv u) {d cell w : Nat} {rd : Bool}
     (hs : CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h u
       (some (.act 0 none false d cell w rd)) v)
-    (hpc : (u.ctl 0).pc = 1 ∨ (u.ctl 0).pc = 5) : (v.ctl 0).pc = (u.ctl 0).pc + 1 := by
+    (hpc : (u.ctl 0).pc = 7 ∨ (u.ctl 0).pc = 8) : (v.ctl 0).pc = (u.ctl 0).pc + 1 := by
   cases hs with
   | act hfin hout hstarted hended hinstr hexec =>
     obtain ⟨-, -, -, -, -, -, -, -, -, hctlInv, -⟩ := hu
@@ -170,7 +170,7 @@ theorem pm_act_preempt_pc {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = f
     {u v : CSys} (hu : PmInv u) {d cell w : Nat} {rd : Bool}
     (hs : CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h u
       (some (.act 0 (some (.preempt 0 2)) true d cell w rd)) v) :
-    (v.ctl 0).pc = 5 ∧ (v.ctl 2).pc = (u.ctl 2).pc := by
+    (v.ctl 0).pc = 11 ∧ (v.ctl 2).pc = (u.ctl 2).pc := by
   cases hs with
   | act hfin hout hstarted hended hinstr hexec =>
     obtain ⟨-, -, -, -, -, -, -, -, -, hctlInv, -⟩ := hu
@@ -189,7 +189,7 @@ theorem pm_act_preempt_pc {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = f
       cases hexec
       refine ⟨?_, ?_⟩
       · simp only [upd, ↓reduceIte]
-        show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = 5
+        show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = 8
         rw [haj.1, hpc']
       · simp only [upd, show ¬ ((2 : Ctx) = 0) from by decide, ↓reduceIte]
     · cases hexec
@@ -203,7 +203,7 @@ theorem pm_act_jump2_pc {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
     {u v : CSys} (hu : PmInv u) {d cell w : Nat} {rd : Bool}
     (hs : CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h u
       (some (.act 2 none false d cell w rd)) v)
-    (hpc : (u.ctl 2).pc = 9) : (v.ctl 2).pc = 8 ∧ (v.ctl 0).pc = (u.ctl 0).pc ∧
+    (hpc : (u.ctl 2).pc = 12) : (v.ctl 2).pc = 14 ∧ (v.ctl 0).pc = (u.ctl 0).pc ∧
       v.ref.spawner 2 = u.ref.spawner 2 ∧ v.ref.ended 0 = u.ref.ended 0 := by
   cases hs with
   | act hfin hout hstarted hended hinstr hexec =>

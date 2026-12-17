@@ -32,7 +32,7 @@ def SjBEventForm (qlab : Nat → Nat) (e : Ev) : Prop :=
   (∃ m, e = .recv 1 m ∧ m.label = qlab m.qid ∧ m.payload < 2 ^ 64) ∨
   e = .crash ∨
   (∃ pc n cell w sc ds, e = .spec 0 pc n cell w sc ds ∧
-    (pc = 1 ∨ pc = 2 ∨ pc = 3 ∨ pc = 4 ∨ pc = 5 ∨ pc = 6 ∨ pc = 7 ∨ pc = 9 ∨ pc = 10)) ∨
+    (pc = 4 ∨ pc = 5 ∨ pc = 6 ∨ pc = 7 ∨ pc = 8 ∨ pc = 9 ∨ pc = 10 ∨ pc = 12 ∨ pc = 10)) ∨
   (∃ pc n cell w sc ds, e = .spec 1 pc n cell w sc ds ∧ pc = 8) ∨
   (∃ l v, e = .fault l v) ∨ (∃ cell w, e = .noise cell w) ∨ ∃ l, e = .writeBack l
 

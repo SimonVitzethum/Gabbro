@@ -67,11 +67,11 @@ theorem replay_pm {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
       subst he
       have hpres0 := pm_act_none_preserved hstep
       rcases hpc with hpc1 | hpc1
-      · have hpcval : (v0.ctl 0).pc = 2 := by
+      · have hpcval : (v0.ctl 0).pc = 5 := by
           have h2 := pm_act_const_pc hf hc hu hstep (Or.inl hpc1)
           rw [hpc1] at h2
           exact h2
-        have hpc'0 : (u'.ctl 0).pc = 1 := by rw [← hpcEq]; exact hpc1
+        have hpc'0 : (u'.ctl 0).pc = 4 := by rw [← hpcEq]; exact hpc1
         obtain ⟨d', cell', w', v1', hstep1', hinv1', hpc1', hpc21', hspw1'⟩ :=
           const1_step_pm hf' hc' hu' hpc'0
         obtain ⟨es'', v', hr', hinv', hpcEq', hpc2Eq', hstartedEq', hended2Eq', hended0Eq',
@@ -88,11 +88,11 @@ theorem replay_pm {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
         rw [hseg]
         simp only [emitted, List.flatMap_cons]
         exact PmCorrSteps.append pm_corr_emit_act_none hcorr
-      · have hpcval : (v0.ctl 0).pc = 6 := by
+      · have hpcval : (v0.ctl 0).pc = 9 := by
           have h2 := pm_act_const_pc hf hc hu hstep (Or.inr hpc1)
           rw [hpc1] at h2
           exact h2
-        have hpc'0 : (u'.ctl 0).pc = 5 := by rw [← hpcEq]; exact hpc1
+        have hpc'0 : (u'.ctl 0).pc = 8 := by rw [← hpcEq]; exact hpc1
         obtain ⟨d', cell', w', v1', hstep1', hinv1', hpc1', hpc21', hspw1'⟩ :=
           const5_step_pm hf' hc' hu' hpc'0
         obtain ⟨es'', v', hr', hinv', hpcEq', hpc2Eq', hstartedEq', hended2Eq', hended0Eq',
@@ -102,8 +102,8 @@ theorem replay_pm {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
             (pm_started2_eq_of_pc_eq hinvv hinv1' (hpcval.trans hpc1'.symm))
             (pm_ended2_eq_of_pc_eq hinvv hinv1' (hpcval.trans hpc1'.symm))
             ((pm_ended0_of_pc_ne hinvv (by omega)).trans (pm_ended0_of_pc_ne hinv1' (by omega)).symm)
-            (by rw [pm_spawner_of_pc_ge4 hinvv (show (v0.ctl 0).pc = 4 ∨ (v0.ctl 0).pc = 5 ∨ (v0.ctl 0).pc = 6 ∨ (v0.ctl 0).pc = 7 from Or.inr (Or.inr (Or.inl hpcval))),
-              pm_spawner_of_pc_ge4 hinv1' (show (v1'.ctl 0).pc = 4 ∨ (v1'.ctl 0).pc = 5 ∨ (v1'.ctl 0).pc = 6 ∨ (v1'.ctl 0).pc = 7 from Or.inr (Or.inr (Or.inl hpc1')))])
+            (by rw [pm_spawner_of_pc_ge4 hinvv (show (v0.ctl 0).pc = 10 ∨ (v0.ctl 0).pc = 11 ∨ (v0.ctl 0).pc = 12 ∨ (v0.ctl 0).pc = 10 from Or.inr (Or.inr (Or.inl hpcval))),
+              pm_spawner_of_pc_ge4 hinv1' (show (v1'.ctl 0).pc = 10 ∨ (v1'.ctl 0).pc = 11 ∨ (v1'.ctl 0).pc = 12 ∨ (v1'.ctl 0).pc = 10 from Or.inr (Or.inr (Or.inl hpc1')))])
         refine ⟨some (.act 0 none false d' cell' w' false) :: es'', v',
           ReachesBy.cons _ hstep1' hr', hinv', hpcEq', hpc2Eq', hstartedEq', hended2Eq',
           hended0Eq', hspwEq', ?_⟩
@@ -115,7 +115,7 @@ theorem replay_pm {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
         obtain ⟨d, cell, w, he, hpc⟩ := h2
         subst he
         obtain ⟨hpcval, hpc2v, hspwv, hend0v⟩ := pm_act_send2_pc hf hc hu hstep
-        have hpc'0 : (u'.ctl 0).pc = 2 := by rw [← hpcEq]; exact hpc
+        have hpc'0 : (u'.ctl 0).pc = 5 := by rw [← hpcEq]; exact hpc
         have htmp2 := send2_step_pm (h := h') hf' hc' hu' hpc'0
         obtain ⟨d', cell', w', v1', hstep1', hinv1', hpc1', hpc21', hspw1'⟩ := htmp2
         obtain ⟨es'', v', hr', hinv', hpcEq', hpc2Eq', hstartedEq', hended2Eq', hended0Eq',
@@ -137,7 +137,7 @@ theorem replay_pm {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
           obtain ⟨d, cell, w, he, hpc⟩ := h3
           subst he
           obtain ⟨hpcval, hpc2v, hspwv, hend0v⟩ := pm_act_send6_pc hf hc hu hstep
-          have hpc'0 : (u'.ctl 0).pc = 6 := by rw [← hpcEq]; exact hpc
+          have hpc'0 : (u'.ctl 0).pc = 9 := by rw [← hpcEq]; exact hpc
           obtain ⟨d', cell', w', v1', hstep1', hinv1', hpc1', hpc21', hspw1', hend01'⟩ :=
             send6_step_pm hf' hc' hu' hpc'0
           obtain ⟨es'', v', hr', hinv', hpcEq', hpc2Eq', hstartedEq', hended2Eq', hended0Eq',
@@ -147,8 +147,8 @@ theorem replay_pm {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
               (pm_started2_eq_of_pc_eq hinvv hinv1' (hpcval.trans hpc1'.symm))
               (pm_ended2_eq_of_pc_eq hinvv hinv1' (hpcval.trans hpc1'.symm))
               (hend0v.trans (hended0Eq.trans hend01'.symm))
-              (by rw [pm_spawner_of_pc_ge4 hinvv (show (v0.ctl 0).pc = 4 ∨ (v0.ctl 0).pc = 5 ∨ (v0.ctl 0).pc = 6 ∨ (v0.ctl 0).pc = 7 from Or.inr (Or.inr (Or.inr hpcval))),
-                pm_spawner_of_pc_ge4 hinv1' (show (v1'.ctl 0).pc = 4 ∨ (v1'.ctl 0).pc = 5 ∨ (v1'.ctl 0).pc = 6 ∨ (v1'.ctl 0).pc = 7 from Or.inr (Or.inr (Or.inr hpc1')))])
+              (by rw [pm_spawner_of_pc_ge4 hinvv (show (v0.ctl 0).pc = 10 ∨ (v0.ctl 0).pc = 11 ∨ (v0.ctl 0).pc = 12 ∨ (v0.ctl 0).pc = 10 from Or.inr (Or.inr (Or.inr hpcval))),
+                pm_spawner_of_pc_ge4 hinv1' (show (v1'.ctl 0).pc = 10 ∨ (v1'.ctl 0).pc = 11 ∨ (v1'.ctl 0).pc = 12 ∨ (v1'.ctl 0).pc = 10 from Or.inr (Or.inr (Or.inr hpc1')))])
           refine ⟨some (.act 0 (some (.send 0 ⟨0, 0, 0⟩ 0 false none)) true d' cell' w' false) :: es'',
             v', ReachesBy.cons _ hstep1' hr', hinv', hpcEq', hpc2Eq', hstartedEq', hended2Eq',
             hended0Eq', hspwEq', ?_⟩
@@ -160,7 +160,7 @@ theorem replay_pm {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
             obtain ⟨d, cell, w, he, hpc3, -⟩ := h4
             subst he
             obtain ⟨hpcval, hpc2v, hspwv⟩ := pm_act_spawn_pc hu hstep
-            have hpc'0 : (u'.ctl 0).pc = 3 := by rw [← hpcEq]; exact hpc3
+            have hpc'0 : (u'.ctl 0).pc = 6 := by rw [← hpcEq]; exact hpc3
             obtain ⟨d', cell', w', v1', hstep1', hinv1', hpc1', -, hpc21', hspw1'⟩ :=
               spawn_step_pm hf' hc' hu' hpc'0
             obtain ⟨es'', v', hr', hinv', hpcEq', hpc2Eq', hstartedEq', hended2Eq', hended0Eq',
@@ -182,9 +182,9 @@ theorem replay_pm {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
             · -- preempt of context 0
               obtain ⟨d, cell, w, he, hpc4, -, -⟩ := h5
               subst he
-              have hpcval : (v0.ctl 0).pc = 5 := (pm_act_preempt_pc hf hc hu hstep).1
+              have hpcval : (v0.ctl 0).pc = 8 := (pm_act_preempt_pc hf hc hu hstep).1
               have hpc2v : (v0.ctl 2).pc = (s0.ctl 2).pc := (pm_act_preempt_pc hf hc hu hstep).2
-              have hpc'0 : (u'.ctl 0).pc = 4 := by rw [← hpcEq]; exact hpc4
+              have hpc'0 : (u'.ctl 0).pc = 7 := by rw [← hpcEq]; exact hpc4
               have hst2' : u'.ref.started 2 = true := by
                 rw [← hstartedEq]; exact hu.2.2.2.2.2.1 (Or.inl hpc4)
               have hend2' : u'.ref.ended 2 = false := by
@@ -198,8 +198,8 @@ theorem replay_pm {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
                   (pm_started2_eq_of_pc_eq hinvv hinv1' (hpcval.trans hpc1'.symm))
                   (pm_ended2_eq_of_pc_eq hinvv hinv1' (hpcval.trans hpc1'.symm))
                   ((pm_ended0_of_pc_ne hinvv (by omega)).trans (pm_ended0_of_pc_ne hinv1' (by omega)).symm)
-                  (by rw [pm_spawner_of_pc_ge4 hinvv (show (v0.ctl 0).pc = 4 ∨ (v0.ctl 0).pc = 5 ∨ (v0.ctl 0).pc = 6 ∨ (v0.ctl 0).pc = 7 from Or.inr (Or.inl hpcval)),
-                    pm_spawner_of_pc_ge4 hinv1' (show (v1'.ctl 0).pc = 4 ∨ (v1'.ctl 0).pc = 5 ∨ (v1'.ctl 0).pc = 6 ∨ (v1'.ctl 0).pc = 7 from Or.inr (Or.inl hpc1'))])
+                  (by rw [pm_spawner_of_pc_ge4 hinvv (show (v0.ctl 0).pc = 10 ∨ (v0.ctl 0).pc = 11 ∨ (v0.ctl 0).pc = 12 ∨ (v0.ctl 0).pc = 10 from Or.inr (Or.inl hpcval)),
+                    pm_spawner_of_pc_ge4 hinv1' (show (v1'.ctl 0).pc = 10 ∨ (v1'.ctl 0).pc = 11 ∨ (v1'.ctl 0).pc = 12 ∨ (v1'.ctl 0).pc = 10 from Or.inr (Or.inl hpc1'))])
               refine ⟨some (.act 0 (some (.preempt 0 2)) true d' cell' w' false) :: es'', v',
                 ReachesBy.cons _ hstep1' hr', hinv', hpcEq', hpc2Eq', hstartedEq', hended2Eq',
                 hended0Eq', hspwEq', ?_⟩
@@ -214,7 +214,7 @@ theorem replay_pm {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
                 have hend0 : s0.ref.ended 0 = false := (pm_stop0_started_ended hstep).2
                 have hend0' : u'.ref.ended 0 = false := by
                   rw [← hended0Eq]; exact hend0
-                have hpcval : (v0.ctl 0).pc = 7 := by rw [hpcval0]; exact hpc7
+                have hpcval : (v0.ctl 0).pc = 10 := by rw [hpcval0]; exact hpc7
                 obtain ⟨d', cell', w', v1', hstep1', hinv1', hpc1', hend1', hpc21'⟩ :=
                   stop0_step_pm hf' hc' hu' (by rw [← hpcEq]; exact hpc7) hend0'
                 obtain ⟨es'', v', hr', hinv', hpcEq', hpc2Eq', hstartedEq', hended2Eq', hended0Eq',
@@ -355,21 +355,21 @@ theorem replay_pm {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
                             (Decl.ofText p_preempt) h' u' (some (.env .crash)) v' :=
                           ⟨_, CStep.env (Or.inr (Or.inl rfl)) hout'⟩
                         have hinv1' : PmInv v1' := (cstep_pm_class hf' hc' hu' hstep1').1
-                        have hpcv : (v0.ctl 0).pc = 1 := by
+                        have hpcv : (v0.ctl 0).pc = 4 := by
                           cases hstep with
                           | env _ _ =>
                             simp only [afterOutside, Ctl.init, pPreempt_entry_all,
                               show ¬ ((0 : Nat) = 2) by omega, ↓reduceIte]
-                        have hpcv' : (v1'.ctl 0).pc = 1 := by
+                        have hpcv' : (v1'.ctl 0).pc = 4 := by
                           cases hstep1' with
                           | env _ _ =>
                             simp only [afterOutside, Ctl.init, pPreempt_entry_all,
                               show ¬ ((0 : Nat) = 2) by omega, ↓reduceIte]
-                        have hpc2v : (v0.ctl 2).pc = 8 := by
+                        have hpc2v : (v0.ctl 2).pc = 11 := by
                           cases hstep with
                           | env _ _ =>
                             simp only [afterOutside, Ctl.init, pPreempt_entry_all, ↓reduceIte]
-                        have hpc2v' : (v1'.ctl 2).pc = 8 := by
+                        have hpc2v' : (v1'.ctl 2).pc = 11 := by
                           cases hstep1' with
                           | env _ _ =>
                             simp only [afterOutside, Ctl.init, pPreempt_entry_all, ↓reduceIte]

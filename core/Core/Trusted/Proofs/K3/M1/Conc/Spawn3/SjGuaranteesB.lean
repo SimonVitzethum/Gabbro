@@ -100,9 +100,9 @@ theorem sj_table_spawn {C : Code} (hInstr : SjInstrTable C) :
     `4, 5, 6, 7, 9, 10` from the spawn on. -/
 theorem sj_table_step {C : Code} (hInstr : SjInstrTable C) :
     ∀ pc i, C.instr pc = some i → ∀ pc', PcNext i pc pc' →
-      ((pc = 1 ∨ pc = 2 ∨ pc = 3) ∧ pc ≠ 3 → pc' = 1 ∨ pc' = 2 ∨ pc' = 3) ∧
+      ((pc = 4 ∨ pc = 5 ∨ pc = 3) ∧ pc ≠ 3 → pc' = 1 ∨ pc' = 2 ∨ pc' = 3) ∧
       (pc = 3 → pc' = 4 ∨ pc' = 5 ∨ pc' = 6 ∨ pc' = 7 ∨ pc' = 9 ∨ pc' = 10) ∧
-      ((pc = 4 ∨ pc = 5 ∨ pc = 6 ∨ pc = 7 ∨ pc = 9 ∨ pc = 10) →
+      ((pc = 7 ∨ pc = 8 ∨ pc = 9 ∨ pc = 10 ∨ pc = 12 ∨ pc = 10) →
         pc' = 4 ∨ pc' = 5 ∨ pc' = 6 ∨ pc' = 7 ∨ pc' = 9 ∨ pc' = 10) := by
   intro pc i hi pc' hpcn
   rcases hInstr pc i hi with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
