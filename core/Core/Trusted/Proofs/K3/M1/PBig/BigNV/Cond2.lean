@@ -46,7 +46,7 @@ theorem pBig_cond_2 {M : CodeModel} (hM : M.elaborate = elaborateText) {u : CSys
     ((u.ctl 0).pc = pBigBase + 1 →
       ∃ r t, (M.code p_big).instr (u.ctl 0).pc = some (.branch r t)) := by
   have hbase := hu.pcRange.1
-  obtain ⟨k, hpcE', hk⟩ : ∃ k, (u.ctl 0).pc = pBigBase + k ∧ k ≤ 18 ∧ 13 ≤ k :=
+  obtain ⟨k, hpcE', hkup, hklow⟩ : ∃ k, (u.ctl 0).pc = pBigBase + k ∧ k ≤ 18 ∧ 13 ≤ k :=
     ⟨(u.ctl 0).pc - pBigBase, by omega, by omega, by omega⟩
   interval_cases k
   ·
