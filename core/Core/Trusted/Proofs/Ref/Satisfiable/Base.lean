@@ -120,14 +120,31 @@ theorem durRegion_after (s : State) (run : Run) : (s.after run).durRegion = s.du
     rw [ih]
     cases r <;> rfl
 
-/-- A memory-safe run is typed. -/
-theorem typedRun_of_memorySafe {init : State} {run : Run} (h : MemorySafe init run) : TypedRun init run := by
+/-- A memory-safe run from the empty start state is typed: every cell in it was allocated by the
+    run, so its layout widths are positive by the allocation clause of memory safety. -/
+theorem typedRun_of_memorySafe {dom : Ctx → Domain} {run : Run}
+    (h : MemorySafe (State.empty dom) run) : TypedRun (State.empty dom) run := by
   intro k st hk
   have hm := h k st hk
   cases st with
   | access c via ev a d =>
-    obtain ⟨_, _, cell, h1, hlo, _, _, h5, h6, _⟩ := hm
-    exact ⟨cell, h1, hlo, h5, h6⟩
+    obtain ⟨_, _, cell, h1, hlo, _, _, h5, h6, h7⟩ := hm
+    have hklt : k < run.length := (List.getElem?_eq_some_iff.mp hk).1
+    obtain ⟨n, c', du, shp', hnlt, hev⟩ :=
+      Gabbro.Core.AB.cells_created_kind dom run k (Nat.le_of_lt hklt) via.loc cell h1
+    have hposw : ∀ off ty w, cell.layout off = some (ty, w) → 0 < w := by
+      obtain ⟨hnl, hsn⟩ := Gabbro.Core.AB.reading_at hev
+      have hmsn := h n _ hnl
+      revert hsn hmsn
+      generalize run[n] = rn
+      intro hsn hmsn
+      cases rn with
+      | alloc c0 b0 s0 l0 k0 p0 d0 ly0 e0 shp =>
+        injection hsn with _ _ hs0 _ _ _ _ _ _ hly0 _
+        rw [hly0]
+        exact hmsn.2.2.2.2.2.1
+      | _ => cases hsn
+    exact ⟨cell, h1, hlo, h5, h6, hposw _ _ _ h5, h7⟩
   | free c via d shp => exact hm.2
   | erase c via => exact hm.2
   | _ => exact True.intro
