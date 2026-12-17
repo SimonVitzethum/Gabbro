@@ -65,29 +65,29 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
           · exact h2
           · rw [hown] at h1
             cases h1
-        have hpcTu : tu.pc = 1 := by rw [hpc, hpcx]
-        have hinstrTu : (M0.code p0).instr tu.pc = some (.jump 0) := by
+        have hpcTu : tu.pc = 4 := by rw [hpc, hpcx]
+        have hinstrTu : (M0.code p0).instr tu.pc = some (.jump 3) := by
           rw [hpcTu, p0_code_instr]
-          simp only [show ¬ ((1 : Nat) = 0) by omega, ↓reduceIte]
+          simp only [show ¬ ((4 : Nat) = 3) by omega, ↓reduceIte]
         cases hs with
         | jump k =>
           have hctlTu : (tu.atJoin (M0.code p0).joinAt).ctl = [] := by
             simp only [TCtl.atJoin, hu.2.2.2.2.2.2.2.1, List.filter_nil]
-          have hsuccInv : BInv { { tu.atJoin (M0.code p0).joinAt with pc := 0 } with
-              owed := some ⟨.jump 0, tu.view (.jump 0),
-                tu.touchOf { tu.atJoin (M0.code p0).joinAt with pc := 0 } (.jump 0),
+          have hsuccInv : BInv { { tu.atJoin (M0.code p0).joinAt with pc := 3 } with
+              owed := some ⟨.jump 0, tu.view (.jump 3),
+                tu.touchOf { tu.atJoin (M0.code p0).joinAt with pc := 3 } (.jump 3),
                 h'.timingCell 0, cellFold (h'.timingCell 0) lst, false⟩ } :=
             ⟨hu.1, hu.2.1, hu.2.2.1, hu.2.2.2.1, hu.2.2.2.2.1, hu.2.2.2.2.2.1,
               hu.2.2.2.2.2.2.1, hctlTu,
               Or.inr (Or.inr (Or.inr (Or.inl ⟨_, rfl, rfl, rfl, rfl⟩)))⟩
           have hpend' : PendCorr (h'.timingCell 0)
-              { { t.atJoin (M0.code p0).joinAt with pc := 0 } with
-                owed := some ⟨.jump 0, t.view (.jump 0),
-                  t.touchOf { t.atJoin (M0.code p0).joinAt with pc := 0 } (.jump 0),
+              { { t.atJoin (M0.code p0).joinAt with pc := 3 } with
+                owed := some ⟨.jump 0, t.view (.jump 3),
+                  t.touchOf { t.atJoin (M0.code p0).joinAt with pc := 3 } (.jump 3),
                   h.timingCell dm, w, false⟩ }
-              { { tu.atJoin (M0.code p0).joinAt with pc := 0 } with
-                owed := some ⟨.jump 0, tu.view (.jump 0),
-                  tu.touchOf { tu.atJoin (M0.code p0).joinAt with pc := 0 } (.jump 0),
+              { { tu.atJoin (M0.code p0).joinAt with pc := 3 } with
+                owed := some ⟨.jump 0, tu.view (.jump 3),
+                  tu.touchOf { tu.atJoin (M0.code p0).joinAt with pc := 3 } (.jump 3),
                   h'.timingCell 0, cellFold (h'.timingCell 0) lst, false⟩ } lst :=
             Or.inr ⟨_, _, rfl, rfl, rfl, rfl, rfl, rfl⟩
           obtain ⟨tail', tu'', tEnd, hth', hforms', hu'', htEnd, hpcEnd, hpendEnd, hsurv',
@@ -127,7 +127,7 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
           · exact h2
           · rw [hown] at h1
             cases h1
-        have hpcTu : tu.pc = 0 := by rw [hpc, hpcx]
+        have hpcTu : tu.pc = 3 := by rw [hpc, hpcx]
         have hinstrTu : (M0.code p0).instr tu.pc = some (.send 0 0 0 0 false none) := by
           rw [hpcTu, p0_code_instr]
           simp only [↓reduceIte]
@@ -140,7 +140,7 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
           cases hem with
           | send q0 p0 lb ch rel auth ai hA =>
             exact ⟨hregA, hlabA, hrelA, hcapA, hcapLabA, hmsgA, hmsgLabA, hctlA,
-              Or.inr (Or.inl ⟨_, rfl, rfl, rfl, by show t.pc + 1 = 1; rw [hpcx]⟩)⟩
+              Or.inr (Or.inl ⟨_, rfl, rfl, rfl, by show t.pc + 1 = 4; rw [hpcx]⟩)⟩
         have hsuccInv : BInv
             { (tu.atJoin (M0.code p0).joinAt).next with
               owed := some ⟨.send 0 0 0 0 false none, tu.view (.send 0 0 0 0 false none),
