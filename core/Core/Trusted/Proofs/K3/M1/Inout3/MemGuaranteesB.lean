@@ -59,8 +59,8 @@ theorem k3m1_memFam_bGuarantees {M : CodeModel} {txt : String} {base : Nat}
     (fun j ev _ hev => hform j ev hev)
     (hcInfo0.1 (hout 0)).1 (bInv_init_mem F 0) (fun _ => rfl)
     (fun p hp => (hevOf0.2.1 p hp).1) hevOf0.2.2 hcomplete0
-    (fun a b g owner d ha halt hnc =>
-      (mem_hpast_init_absurd hbf hevOf0.1 hevOf0.2.2 a b g owner d ha halt hnc).elim)
+    (fun a b g owner d shp ha halt hnc =>
+      (mem_hpast_init_absurd hbf hevOf0.1 hevOf0.2.2 a b g owner d shp ha halt hnc).elim)
     (fun b g hcap _ => by
       exfalso
       have h2 : (⟨0, 0, false⟩ : Handle) = ⟨b, g, true⟩ := hcap
@@ -89,8 +89,8 @@ theorem k3m1_memFam_bGuarantees {M : CodeModel} {txt : String} {base : Nat}
           ⟨0, .read, b, .sc, v, rf, 1, 0, 0⟩ none d)) ∨
        (∃ d, x.event i = some (.access ⟨b, g, true⟩
           ⟨0, .write, b, .sc, 7, none, 1, 0, 0⟩ none d))) →
-      ∃ a owner d, x.event a = some (.alloc 0 b 512 g owner 0 .data 0 d
-          (fun _ => some (0, 1))) ∧ a < i ∧ b + 512 ≤ 2 ^ 64 ∧
+      ∃ a owner d shp, x.event a = some (.alloc 0 b 512 g owner 0 .data 0 d
+          (fun _ => some (0, 1)) shp) ∧ a < i ∧ b + 512 ≤ 2 ^ 64 ∧
         ∀ k, x.event k = some .crash → k ≤ a ∨ i ≤ k := by
     intro i b g hacc
     rcases hacc with ⟨rf, v, d, hi⟩ | ⟨d, hi⟩
@@ -124,14 +124,15 @@ theorem k3m1_memFam_bGuarantees {M : CodeModel} {txt : String} {base : Nat}
     rw [hmem d] at hlim
     cases hlim
   · intro i hh e a d hi hwrites lb hcell
-    rcases hform i _ hi with ⟨b2, gen2, owner2, dd, heq, -⟩ | ⟨b, g, dd, heq⟩ |
+    rcases hform i _ hi with ⟨b2, gen2, owner2, dd, heq, -⟩ | ⟨dd, heq⟩ | ⟨b, g, dd, heq⟩ |
       ⟨b, g, rf, v, dd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq |
       ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ |
       ⟨l, heq⟩
     · cases heq
     · cases heq
+    · cases heq
       rcases hcell with ⟨a2, size2, owner, kind2, purpose, hcreated⟩ | ⟨-, hlb0⟩
-      · obtain ⟨c2, dur2, ly2, hevent⟩ := hcreated
+      · obtain ⟨c2, dur2, ly2, shp2, hevent⟩ := hcreated
         rcases hform a2 _ hevent with ⟨b3, gen3, owner3, dd3, heq3, -⟩ |
           ⟨b3, g3, dd3, heq3⟩ | ⟨b3, g3, rf3, v3, dd3, heq3⟩ | ⟨dd3, _rd, heq3⟩ |
           ⟨cell, w, heq3⟩ | heq3 | ⟨m, heq3, -, -⟩ | heq3 |
