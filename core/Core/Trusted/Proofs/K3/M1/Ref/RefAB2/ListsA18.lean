@@ -446,13 +446,13 @@ theorem r10_run_a {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
         rw [hvctl5]
         exact (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields_gen (M.code r10)).2.2.2.2.2.2.1 1 |>.trans (by
           rw [hvctl4, hvctl3]
-          exact (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields_gen (M.code r10)).2.2.2.2.2.2.1 1 |>.trans (by
-            rw [(Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields_gen (M.code r10)).2.2.2.2.2.2.1 1,
-              hcapLabB 1, (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields_gen (l := a2.ctl 0)
-                (M.code r10)).2.2.2.2.2.2.1 1, hcapLab2,
-              (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields hctl1 (M.code r10)).2.2.1 0 |>.trans (hlab1 0),
-              (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields hctl1 (M.code r10)).2.2.2.2.2.2.2.2.2.2,
-              joinLabel_zero_right]))))
+          exact hcapLabB 1 |>.trans
+            ((Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields_gen (l := a2.ctl 0)
+              (M.code r10)).2.2.2.2.2.2.1 1 |>.trans (by
+              rw [hcapLab2,
+                (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields hctl1 (M.code r10)).2.2.1 0 |>.trans (hlab1 0),
+                (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields hctl1 (M.code r10)).2.2.2.2.2.2.2.2.2.2,
+                joinLabel_zero_right])))
   have hctlLab7 : ((a7.ctl 0).atJoin (M.code r10)).ctlLab = 1 <<< 64 :=
     hctlLab_of _ hatJoinA7ctl
   have hdom7 : a7.ref.dom 0 = 0 := by
@@ -528,7 +528,7 @@ theorem r10_run_a {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
     simp only [State.after, List.foldl_cons, List.foldl_nil]
     repeat (rw [apply_touch])
     rw [← href1', ← href2, ← hrefB', ← href3', ← href4', ← href5', ← href6', ← href7']
-  refine ⟨r10Evs1 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _,
+  refine ⟨r10Evs1 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _,
     _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, a7,
     ReachesBy.cons _ hstep1 (ReachesBy.cons _ hstep2 (ReachesBy.cons _ hstepB
       (ReachesBy.cons _ hstep3 (ReachesBy.cons _ hstep4 (ReachesBy.cons _ hstep5
