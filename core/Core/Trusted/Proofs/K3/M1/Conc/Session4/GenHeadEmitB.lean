@@ -173,6 +173,14 @@ theorem thread_head_sendLoop_sessGen {M : CodeModel} {txt : String} {outFirst : 
       have hctlLab : (t.atJoin (M.code txt).joinAt).ctlLab = 0 := by
         have hctl : t.ctl = [] := ht.1.2.2.2.2.1
         simp only [TCtl.ctlLab, TCtl.atJoin, hctl, List.filter_nil, List.foldl_nil]
+      have hsend : ((.send 0 ⟨0, 0, v⟩ 0 false none : Ev) =
+          .send 0 ⟨(t.atJoin (M.code txt).joinAt).reg 0,
+            joinLabel (joinLabel (joinLabel 0 ((t.atJoin (M.code txt).joinAt).lab 0))
+              (if false && (t.atJoin (M.code txt).joinAt).rel 2
+                then 0 else (t.atJoin (M.code txt).joinAt).lab 2))
+              (t.atJoin (M.code txt).joinAt).ctlLab, v⟩ 0 false none) := by
+        simp only [hreg0, hlab0, hlab2, hctlLab, Bool.false_and, ↓reduceIte, joinLabel,
+          Nat.or_zero, Nat.zero_or, Bool.false_eq_true]
       obtain (⟨hpc1, rins⟩ | ⟨hpc1, rins⟩ | ⟨hpc1, rins⟩ | ⟨hpc1, rins⟩ | ⟨hpc1, rins⟩) :=
         F.instrCases t.pc ins hins
       · subst rins
@@ -188,9 +196,10 @@ theorem thread_head_sendLoop_sessGen {M : CodeModel} {txt : String} {outFirst : 
         · by_cases ho : outFirst = true
           · subst ho
             simp only [↓reduceIte] at hem
+            rw [hsend] at hem
             cases hem with
             | send q p label channel released auth ai hAuth =>
-                exact htreg 2
+                exact hreg2
           · have hf : outFirst = false := by simp only [Bool.not_eq_true] at ho; exact ho
             subst hf
             have hem' : Emits z hw (fun ins' => hw.dur ins' w (t.view ins')) 0 N
@@ -203,9 +212,10 @@ theorem thread_head_sendLoop_sessGen {M : CodeModel} {txt : String} {outFirst : 
         cases hem
       · subst rins
         refine ⟨Or.inl (by simp only [sessGenPhase, hown, hpc1]), ?_⟩
+        rw [hsend] at hem
         cases hem with
         | send q p label channel released auth ai hAuth =>
-            exact htreg 2
+            exact hreg2
       · rw [rins] at hem
         cases hem
 
