@@ -31,9 +31,9 @@ theorem pBig_instr_some {M : CodeModel} (hM : M.elaborate = elaborateText) {u : 
     ∃ i, (M.code p_big).instr (u.ctl 0).pc = some i := by
   have h1 := hu.pcRange.1
   have hm : (u.ctl 0).pc - pBigBase < 110 := by omega
-  have hs : pBigS[(u.ctl 0).pc - pBigBase]? =
-      some pBigS[(u.ctl 0).pc - pBigBase]'(by rw [pBigS_length]; exact hm) := by
-    exact List.getElem?_eq_getElem (by rw [pBigS_length]; exact hm)
+  have hne : pBigS[(u.ctl 0).pc - pBigBase]? ≠ none :=
+    List.getElem?_ne_none_iff.mpr (by rw [pBigS_length]; exact hm)
+  obtain ⟨s0, hs⟩ := Option.ne_none_iff_exists.mp hne
   have hi := pBig_instr_at hM hs
   rw [show pBigBase + ((u.ctl 0).pc - pBigBase) = (u.ctl 0).pc by omega] at hi
   exact ⟨_, hi⟩
@@ -58,7 +58,7 @@ theorem pBig_reaches_pc {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
       exact ⟨M.init p_big, pBigInv_init hM, Reaches.refl _, by
         rw [pBig_init_pc hM]⟩
     by_cases hn3 : pBigBase + n = 9
-    · obtain ⟨u, hu, hreach, hpcu⟩ := ih 1 (by omega) (by omega)
+    · obtain ⟨u, hu, hreach, hpcu⟩ := ih 1 (by omega) (by omega) (by omega)
       obtain ⟨i, hinstr⟩ := pBig_instr_some hM hu (by omega)
       obtain ⟨c1, c2, c3, c4, c5, c6, c7, c8, c9, c10⟩ :=
         pBig_cond_0a hM hu (by omega)
@@ -86,7 +86,7 @@ theorem pBig_reaches_pc {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
       have h9 := hpc'.2 hpcu
       omega
     have hpre : ∃ u, PBigInv u ∧ Reaches (M.step p_big h) (M.init p_big) u ∧
-        (u.ctl 0).pc = pBigBase + (n - 1) := ih (n - 1) (by omega) (by omega)
+        (u.ctl 0).pc = pBigBase + (n - 1) := ih (n - 1) (by omega) (by omega) (by omega)
     obtain ⟨u, hu, hreach, hpcu⟩ := hpre
     obtain ⟨i, hinstr⟩ := pBig_instr_some hM hu (by omega)
     have hcond : (∀ k sz lb kd pu ly ex, (M.code p_big).instr (u.ctl 0).pc =
