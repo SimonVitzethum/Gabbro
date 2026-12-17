@@ -32,13 +32,13 @@ theorem genB_init {M : CodeModel} (F : PBigFacts M) {x : Execution} (c : Ctx) :
     GenB x (TCtl.init (M.code p_big) c).pc (TCtl.init (M.code p_big) c) := by
   intro K hK lb _
   exfalso
-  have hentry : (TCtl.init (M.code p_big) c).pc = pBigBase := pBig_entry F.elaborateEq c
-  rw [hentry] at hK
-  rcases hK with h | ⟨st, hp, -⟩
-  · have hge := genCapRange_ge h
-    omega
-  · have hge := linkPair_ge hp
-    omega
+  have hge : pBigBase + 1 ≤ (M.code p_big).entry c := by
+    change pBigBase + 1 ≤ (TCtl.init (M.code p_big) c).pc
+    rcases hK with h | ⟨st, hp, -⟩
+    · exact genCapRange_ge h
+    · exact linkPair_ge hp
+  have hentry : (M.code p_big).entry c = pBigBase := pBig_entry F.elaborateEq c
+  omega
 
 /-- A silent step of `p_big` keeps the generation facts: the step does not write a
     handle register (there is no `pick` in `p_big`), so a used handle at the successor
@@ -66,9 +66,19 @@ theorem genB_silent {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
     | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
   all_goals have hpc' : t'.pc = t.pc + 1 ∨ ∃ n, t'.pc = pBigBase + n := by
-    cases hs <;> first
-      | exact Or.inl rfl
-      | exact Or.inr ⟨_, rfl⟩
+    cases hs with
+    | const r v => exact Or.inl rfl
+    | arith o r a b => exact Or.inl rfl
+    | jump k => exact Or.inr ⟨_, rfl⟩
+    | branchTaken r k _ => exact Or.inr ⟨_, rfl⟩
+    | branchNext r k _ => exact Or.inl rfl
+    | take m q j msg _ _ _ _ _ => exact Or.inl rfl
+    | takeNone m q _ => exact Or.inl rfl
+    | hash r a b => exact Or.inl rfl
+    | msgPresent r m => exact Or.inl rfl
+    | msgPayload r m => exact Or.inl rfl
+    | pick k i => exact Or.inl rfl
+    | flushTiming => exact Or.inl rfl
   all_goals cases hs
   all_goals intro K hK lb hl
   all_goals rcases hpc' with hpc' | ⟨nn, hpc'⟩
