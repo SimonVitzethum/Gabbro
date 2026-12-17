@@ -250,9 +250,6 @@ theorem rowsOf_inout {M : CodeModel} (hE : M.elaborate = elaborateText)
     rw [hcode]
     rintro ⟨pc, r, a, b, hi⟩
     rcases hcases pc _ hi with ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ <;> cases h
-  have hrowstext : rowsOfText (printTextOf ds (inoutBody ds.length)) = [] := by
-    rw [rowsOfText_printTextOf hds hok hne]
-    exact filterMap_session hsess _ (fun ch q side ts => rfl) (fun n => rfl)
   have hos : osOfText (printTextOf ds (inoutBody ds.length)) = 0 := by
     rw [osOfText_printTextOf hds hok hne]
     exact foldl_session hsess _ (fun a ch q side ts => rfl) (fun a n => rfl) 0
@@ -268,6 +265,15 @@ theorem rowsOf_inout {M : CodeModel} (hE : M.elaborate = elaborateText)
 
 /-- The facts of an ask-once text over a header of session lines only, under a model
     elaborating by `elaborateText`. -/
+/-- Rows `7` and `3` selected by an ask-once text hold only of fault-free hardware. -/
+theorem rowsHold_inout_faultfree {M : CodeModel} (hE : M.elaborate = elaborateText)
+    {ds : List DeclLine}
+    (h3mem : 3 ∈ rowsOfText (printTextOf ds (inoutBody ds.length)))
+    (h7mem : 7 ∈ rowsOfText (printTextOf ds (inoutBody ds.length)))
+    {h : Hw} (hr : M.rowsHold (printTextOf ds (inoutBody ds.length)) h) :
+    h.faults = false ∧ h.cpuFaults = false :=
+  ⟨hr.1 3 h3mem, hr.1 7 h7mem⟩
+
 theorem inoutFacts_print {M : CodeModel} (hE : M.elaborate = elaborateText)
     {ds : List DeclLine} (hds : ∀ d ∈ ds, DeclPrintable d)
     (hsess : ∀ d ∈ ds, (∃ ch q side ts, d = .session ch q side ts) ∨ ∃ n, d = .row n) :
@@ -411,37 +417,70 @@ theorem inoutFacts_print {M : CodeModel} (hE : M.elaborate = elaborateText)
     exact foldl_session hsess _ (fun a ch q side ts => rfl) (fun a n => rfl) none
   · exact hdev
   · intro h hr
-    exact rowsHold_inout_faultfree hE hds hsess hr
+    exact rowsHold_inout_faultfree hE h3mem h7mem hr
 
 /-- The facts of `p_inout` under a model elaborating by `elaborateText`. -/
 theorem inoutFacts_p_inout {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    InoutFacts M p_inout 0 := by
-  have h := inoutFacts_print hE (ds := []) (fun d hd => by cases hd)
-    (fun d hd => by cases hd)
-  exact h
+    InoutFacts M p_inout 3 := by
+  have hsess : ∀ d ∈ pInoutD, (∃ ch q side ts, d = .session ch q side ts) ∨ ∃ n, d = .row n := by
+    intro d hd
+    simp only [pInoutD, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hd
+    rcases hd with rfl | rfl | rfl
+    · exact Or.inr ⟨7, rfl⟩
+    · exact Or.inr ⟨3, rfl⟩
+    · exact Or.inr ⟨18, rfl⟩
+  have h3mem : 3 ∈ rowsOfText (printTextOf pInoutD (inoutBody pInoutD.length)) := by
+    show 3 ∈ rowsOfText p_inout
+    rw [pInout_text.2.1]
+    exact List.mem_cons_of_mem _ List.mem_cons_self
+  have h7mem : 7 ∈ rowsOfText (printTextOf pInoutD (inoutBody pInoutD.length)) := by
+    show 7 ∈ rowsOfText p_inout
+    rw [pInout_text.2.1]
+    exact List.mem_cons_self
+  exact inoutFacts_print hE pInout_declPrintable hsess h3mem h7mem
 
 /-- The facts of `p_sessA` under a model elaborating by `elaborateText`, for reuse by
     the session pair classification. -/
 theorem inoutFacts_p_sessA {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    InoutFacts M p_sessA 1 := by
-  have hsess : ∀ d ∈ pSessAD, ∃ ch q side ts, d = .session ch q side ts := by
+    InoutFacts M p_sessA 4 := by
+  have hsess : ∀ d ∈ pSessAD, (∃ ch q side ts, d = .session ch q side ts) ∨ ∃ n, d = .row n := by
     intro d hd
-    simp only [pSessAD, List.mem_cons, List.not_mem_nil, or_false] at hd
-    rcases hd with rfl
-    exact ⟨0, 0, false, [(0, false, 0, 0), (0, true, 0, 0)], rfl⟩
-  have h := inoutFacts_print hE (ds := pSessAD) pSessA_declPrintable hsess
-  exact h
+    simp only [pSessAD, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hd
+    rcases hd with rfl | rfl | rfl | rfl
+    · exact Or.inl ⟨0, 0, false, [(0, false, 0, 0), (0, true, 0, 0)], rfl⟩
+    · exact Or.inr ⟨7, rfl⟩
+    · exact Or.inr ⟨3, rfl⟩
+    · exact Or.inr ⟨18, rfl⟩
+  have h3mem : 3 ∈ rowsOfText (printTextOf pSessAD (inoutBody pSessAD.length)) := by
+    show 3 ∈ rowsOfText p_sessA
+    rw [pSessA_text.2.1]
+    exact List.mem_cons_of_mem _ List.mem_cons_self
+  have h7mem : 7 ∈ rowsOfText (printTextOf pSessAD (inoutBody pSessAD.length)) := by
+    show 7 ∈ rowsOfText p_sessA
+    rw [pSessA_text.2.1]
+    exact List.mem_cons_self
+  exact inoutFacts_print hE pSessA_declPrintable hsess h3mem h7mem
 
 /-- The facts of `p_sessB` under a model elaborating by `elaborateText`, for reuse by
     the session pair classification. -/
 theorem inoutFacts_p_sessB {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    InoutFacts M p_sessB 1 := by
-  have hsess : ∀ d ∈ pSessBD, ∃ ch q side ts, d = .session ch q side ts := by
+    InoutFacts M p_sessB 4 := by
+  have hsess : ∀ d ∈ pSessBD, (∃ ch q side ts, d = .session ch q side ts) ∨ ∃ n, d = .row n := by
     intro d hd
-    simp only [pSessBD, List.mem_cons, List.not_mem_nil, or_false] at hd
-    rcases hd with rfl
-    exact ⟨0, 0, true, [(0, false, 0, 0), (0, true, 0, 0)], rfl⟩
-  have h := inoutFacts_print hE (ds := pSessBD) pSessB_declPrintable hsess
-  exact h
+    simp only [pSessBD, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hd
+    rcases hd with rfl | rfl | rfl | rfl
+    · exact Or.inl ⟨0, 0, true, [(0, false, 0, 0), (0, true, 0, 0)], rfl⟩
+    · exact Or.inr ⟨7, rfl⟩
+    · exact Or.inr ⟨3, rfl⟩
+    · exact Or.inr ⟨18, rfl⟩
+  have h3mem : 3 ∈ rowsOfText (printTextOf pSessBD (inoutBody pSessBD.length)) := by
+    show 3 ∈ rowsOfText p_sessB
+    rw [pSessB_text.2.1]
+    exact List.mem_cons_of_mem _ List.mem_cons_self
+  have h7mem : 7 ∈ rowsOfText (printTextOf pSessBD (inoutBody pSessBD.length)) := by
+    show 7 ∈ rowsOfText p_sessB
+    rw [pSessB_text.2.1]
+    exact List.mem_cons_self
+  exact inoutFacts_print hE pSessB_declPrintable hsess h3mem h7mem
 
 end Gabbro.Core.Goal.M1.Inout
