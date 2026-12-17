@@ -121,16 +121,19 @@ theorem pBig_noDownFlowAt_formX {h : Hw} {s : State} {r : Step} (hf : PBigFormX 
     noDownFlowAt s r := by
   cases r with
   | send c m ch rl a =>
-    rcases pBig_send_formX hf with ⟨hc, hch, -, -, -, hlab⟩ | ⟨hc, hch, -, -, -, hlab⟩ <;>
-      subst hc <;> subst hch <;> show Flows m.label 0 <;> rw [hlab] <;> simp only [Flows, Nat.zero_and]
+    rcases pBig_send_formX hf with ⟨hc, hch, -, -, -, hlab⟩ | ⟨hc, hch, -, -, -, hlab⟩ |
+      ⟨hc, hch, -, -, -, hlab⟩ <;>
+      subst hc <;> subst hch <;> show Flows m.label 0 <;> rcases hlab with rfl | rfl <;>
+      simp only [Flows, Nat.zero_and]
   | access c via ev a d =>
     obtain ⟨hc, ha, hUs, hcellEx, hwrite, hbound⟩ := pBig_access_formX hf
     obtain ⟨cell, hcell, hkind, hsize, hlabel, hexec, hlayout, hloc, hty, hwidth, horder,
       hevlab, hval, hdur⟩ := hcellEx
     subst hc
     intro _
-    rw [hevlab, hcell]
-    simp only [Flows, Nat.zero_and]
+    rcases hevlab with rfl | rfl
+    · simp only [Flows, hcell]
+    · simp only [Flows, hcell]
   | alloc x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 => exact True.intro
   | free x1 x2 x3 shp => exact True.intro
   | grant x1 x2 x3 x4 => exact True.intro
