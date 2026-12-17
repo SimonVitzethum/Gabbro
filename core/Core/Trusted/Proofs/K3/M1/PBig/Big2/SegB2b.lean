@@ -17,6 +17,7 @@ theorem act_crypto9 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
       u.timeline ++ [(c, (applyOpt u.ref r).dom c, d)]⟩ ∧
     (∀ st, r = some st → PBigForm u.ref st) := by
   subst hc0
+  have hbase : pBigBase = 4 := pBigBase_eq
   rw [pBig_code_eq hM] at hinstr hexec
   rw [hpc] at hinstr
   have hs : pBigS[8]? = some (.allocS (.num 2) (.num 8) (.num 0) 0 2 0 false) := by
@@ -467,19 +468,19 @@ theorem act_cryptoJump2 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
     unfold PBigFailAt
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · intro h
-      exact absurd h (by omega)
+      exact absurd h (by dsimp only []; omega)
     · intro h
-      exact absurd h (by omega)
+      exact absurd h (by dsimp only []; omega)
     · intro h
-      exact absurd h (by omega)
+      exact absurd h (by dsimp only []; omega)
     · intro h
-      exact absurd h (by omega)
+      exact absurd h (by dsimp only []; omega)
     · intro h
-      exact absurd h (by omega)
+      exact absurd h (by dsimp only []; omega)
     · intro h
-      exact absurd h (by omega)
+      exact absurd h (by dsimp only []; omega)
     · intro h
-      exact absurd h (by omega)
+      exact absurd h (by dsimp only []; omega)
     · intro h
       refine Or.inl ?_
       rcases hu.failCase.2.2.1 (by omega) with ⟨-, hcap⟩ | ⟨hreg1, -⟩
@@ -488,13 +489,13 @@ theorem act_cryptoJump2 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
         have h01 : (0 : Nat) = 1 := hreg0.symm.trans hreg1
         exact absurd h01 (by decide)
     · intro h
-      exact absurd h (by omega)
+      exact absurd h (by dsimp only []; omega)
     · intro h
-      exact absurd h (by omega)
+      exact absurd h (by dsimp only []; omega)
     · intro h
-      exact absurd h (by omega)
+      exact absurd h (by dsimp only []; omega)
     · intro h
-      exact absurd h (by omega)
+      exact absurd h (by dsimp only []; omega)
   refine ⟨?_, fun st hst => by cases hst⟩
   refine inv_jumpStep0 hu rfl rfl ?_ ?_
   · show (u.ctl 0).pc ≤ pBigBase + 21
