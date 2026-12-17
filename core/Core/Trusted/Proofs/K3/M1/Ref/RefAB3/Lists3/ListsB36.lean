@@ -339,7 +339,7 @@ theorem k3m1_nv230_j13 {M : CodeModel} (hE : M.elaborate = elaborateText)
     rw [ht2bdef]
     simp only [TCtl.branched, TCtl.atJoin, ht2def, ht1def, TCtl.next, TCtl.put, TCtl.init, TCtl.ctlLab,
       List.filter_nil, List.foldl_cons, List.foldl_nil, ↓reduceIte, if_true, List.find?_nil, joinLabel_zero_right,
-      Option.map_none, Option.getD_none, hl3t2, hshape2, Nat.or_zero, show (M.code rB13).entry 0 = 0 from hpc]; rfl
+      Option.map_none, Option.getD_none, hl3t2, hshape2, Nat.or_zero, show (M.code rB13).entry 0 = 0 from hpc]
   have hj2 : (M.code rB13).joinAt 2 = some 7 := by rw [hcode]; exact rB13_joinAt2
   have hatJoin2b : ((t2b).atJoin (M.code rB13).joinAt).ctl = [(0, 2)] := by
     show List.filter (fun e => (M.code rB13).joinAt e.2 != some t2b.pc) t2b.ctl = [(0, 2)]
@@ -384,7 +384,7 @@ theorem k3m1_nv230_j13 {M : CodeModel} (hE : M.elaborate = elaborateText)
     simp only [storeEvB13, hdur, joinLabel, TCtl.next, TCtl.atJoin, TCtl.branched, TCtl.put,
       TCtl.init, TCtl.addr, wrapLoc, ↓reduceIte, if_true, TCtl.ctlLab, List.filter_cons,
       List.filter_nil, List.foldl_cons, List.foldl_nil, List.find?_nil, Option.map_none,
-      Option.getD_none, hj2, hpc2b, hpc3, hl3t2,
+      Option.getD_none, hj2, hpc2b, hpc3, hl3t2, hshape2,
       show ((some (7 : Nat)) != some 4) = true from rfl,
       show ((some (7 : Nat)) != some 5) = true from rfl,
       Nat.zero_or, Nat.or_zero, Nat.add_zero, Nat.zero_add, Nat.zero_mod, Nat.or_self,
@@ -477,7 +477,7 @@ theorem k3m1_nv230_j13 {M : CodeModel} (hE : M.elaborate = elaborateText)
              simp only [touchEvN, Option.some.injEq, reduceCtorEq] at hez)
     · obtain ⟨hz1, hzw, hzi⟩ := hz
       rcases hz1 with hz1 | hz1
-      · obtain ⟨c, base, size, gen, owner, label, kind, purpose, d, ly, hez, -, -, -⟩ := hz1
+      ·       obtain ⟨c, base, size, gen, owner, label, kind, purpose, d, ly, shp, hez, -, -, -⟩ := hz1
         interval_cases z <;>
           first
             | (rw [show xEraseB13.event 11 = some tickEvN from rfl] at hez
