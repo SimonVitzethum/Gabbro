@@ -222,13 +222,12 @@ theorem pBigFacts_of_elaborate {M : CodeModel} (hM : M.elaborate = elaborateText
           have hle := List.getElem?_eq_none_iff.mp h2
           rw [pBigS_length] at hle
           omega
-        | some s => rw [h2]
+        | some s => rfl
       have hi2 := pBig_instr_at hM hs
-      rw [hpc] at hins
+      subst pc
       rw [hi2] at hins
       injection hins with hins
       subst hins
-      rw [hpc]
       repeat (first | exact Or.inl ⟨rfl, rfl⟩ | apply Or.inr)
       exact ⟨rfl, rfl⟩
   · intro h hrows
