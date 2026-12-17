@@ -45,6 +45,7 @@ structure EmitCtx (s : State) (c : Ctx) (evs pre : List Ev) (domB : Ctx → Nat)
   endedB : ∀ c', s.ended c' = false → ∀ e, e < τ →
       (evs[e]? = some (.endCtx c') ∨ ∃ c0 hs, evs[e]? = some (.preempt c0 c' hs)) →
         ∃ k, e ≤ k ∧ k < τ ∧ evs[k]? = some .crash
+  shapeEq : s.shapeLab = (Execution.ofList evs domB dR).shapeAt τ
 
 /-- The update a word shows after the events `pre` (the first `τ` of `evs`) is an update among them, and A's word
     holds its value. -/
