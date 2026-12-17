@@ -131,7 +131,7 @@ theorem actChoice_ended_ne_gen {code : Code} {hw : Hw} {u : CSys} {i : Instr}
 theorem actChoice_received_gen {code : Code} {hw : Hw} {u : CSys} {i : Instr}
     (hi : code.instr (u.ctl 0).pc = some i) :
     (actChoice code hw u 0).2.ref.received = u.ref.received := by
-  exact actChoice_received_gen hi
+  cases i <;> simp only [actChoice, hi, execStepOf, applyOpt, Step.apply, State.charge]
 
 /-- The acting choice at an ask, in general form. -/
 theorem actChoice_ask_gen {code : Code} {hw : Hw} {u : CSys} {r : Reg}
