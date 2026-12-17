@@ -196,7 +196,7 @@ theorem sess_waitsOn_char {M : CodeModel} (hE : M.elaborate = elaborateText)
     simp only [decide_eq_true_eq] at hstarted
     exact hstarted
   obtain ⟨FA, FB⟩ := sessPair_facts hE
-  have hpc2 : (u.ctl c).pc = 2 ∧ mreg = 1 ∧ q = 0 := by
+  have hpc2 : (u.ctl c).pc = 5 ∧ mreg = 1 ∧ q = 0 := by
     have hpcInv := hu.2.1
     rcases (by omega : k = 0 ∨ k = 1) with rfl | rfl
     · obtain (hpc | hpc | hpc | hpc | hpc) := hpcInv
