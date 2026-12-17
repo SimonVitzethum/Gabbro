@@ -49,11 +49,11 @@ theorem obl_b0 {M : CodeModel} (hM : M.elaborate = elaborateText)
   · intro t' hs v tc cell w hv
     cases hs with
     | @const r0 v0 =>
-      obtain ⟨ins2, hex2⟩ := pBig_instr_exists hM (pc := t.pc + 1) (by omega)
       have hsuccpc : ({ ((t.atJoin (M.code p_big).joinAt).put 5 1
           ((t.atJoin (M.code p_big).joinAt).ctlLab)).next with
         owed := some ⟨.const 5 1, v, tc, cell, w, false⟩ } : TCtl).pc = t.pc + 1 := rfl
-      refine ⟨ins2, hex2, ?_, hcapLabA, hmsgLabA, hctlA, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+      refine bInv_of_pc_range hM (by omega) ?_
+      refine ⟨?_, hcapLabA, hmsgLabA, hctlA, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
         ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
       · intro q hq
         show (if q = 5 then (t.atJoin (M.code p_big).joinAt).ctlLab else
@@ -82,30 +82,49 @@ theorem obl_b0 {M : CodeModel} (hM : M.elaborate = elaborateText)
         rw [if_neg (by omega)]
         exact h0zA (by omega)
       · intro h
-        have h' : (pBigBase + 5 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 16) ∨ (pBigBase + 19 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 103) := h
+        have h' : (pBigBase + 5 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 16) ∨ (pBigBase + 19 ≤ t.pc + 1 ∧
+          t.pc + 1 ≤ pBigBase + 103) := h
         exact absurd h' (by omega)
       · intro h
         have h' : pBigBase + 104 ≤ t.pc + 1 := h
         exact absurd h' (by omega)
       · intro h
-        have h' : (pBigBase + 21 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 24) ∨ (pBigBase + 28 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 31) ∨
-            (pBigBase + 38 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 40) ∨ (pBigBase + 44 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 47) ∨ (pBigBase + 51 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 54) ∨ (pBigBase + 58 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 60) ∨ (pBigBase + 64 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 66) ∨ (pBigBase + 80 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 85) ∨ (pBigBase + 93 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 94) := h
+        have h' : (pBigBase + 21 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 24) ∨ (pBigBase + 28 ≤ t.pc + 1 ∧
+          t.pc + 1 ≤ pBigBase + 31) ∨
+            (pBigBase + 38 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 40) ∨ (pBigBase + 44 ≤ t.pc + 1 ∧
+              t.pc + 1 ≤ pBigBase + 47) ∨ (pBigBase + 51 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 54) ∨
+                (pBigBase + 58 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 60) ∨ (pBigBase + 64 ≤ t.pc + 1 ∧
+                  t.pc + 1 ≤ pBigBase + 66) ∨ (pBigBase + 80 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 85) ∨
+                    (pBigBase + 93 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 94) := h
         exact absurd h' (by omega)
       · intro h
-        have h' : (pBigBase + 22 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 23) ∨ (pBigBase + 29 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 30) ∨ t.pc + 1 = pBigBase + 39 ∨ (pBigBase + 45 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 46) ∨ (pBigBase + 52 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 53) ∨ t.pc + 1 = pBigBase + 59 ∨ t.pc + 1 = pBigBase + 65 ∨ (pBigBase + 81 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 83) := h
+        have h' : (pBigBase + 22 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 23) ∨ (pBigBase + 29 ≤ t.pc + 1 ∧
+          t.pc + 1 ≤ pBigBase + 30) ∨ t.pc + 1 = pBigBase + 39 ∨ (pBigBase + 45 ≤ t.pc + 1 ∧
+            t.pc + 1 ≤ pBigBase + 46) ∨ (pBigBase + 52 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 53) ∨
+              t.pc + 1 = pBigBase + 59 ∨ t.pc + 1 = pBigBase + 65 ∨ (pBigBase + 81 ≤ t.pc + 1 ∧
+                t.pc + 1 ≤ pBigBase + 83) := h
         exact absurd h' (by omega)
       · intro h
-        have h' : t.pc + 1 = pBigBase + 68 ∨ t.pc + 1 = pBigBase + 69 ∨ t.pc + 1 = pBigBase + 70 ∨ t.pc + 1 = pBigBase + 72 ∨ t.pc + 1 = pBigBase + 73 ∨ t.pc + 1 = pBigBase + 74 := h
+        have h' : t.pc + 1 = pBigBase + 68 ∨ t.pc + 1 = pBigBase + 69 ∨ t.pc + 1 = pBigBase + 70 ∨
+          t.pc + 1 = pBigBase + 72 ∨ t.pc + 1 = pBigBase + 73 ∨ t.pc + 1 = pBigBase + 74 := h
         exact absurd h' (by omega)
       · intro h
         show (if (5 : Nat) = 5 then 1 % 2 ^ 64 else
           (t.atJoin (M.code p_big).joinAt).reg 5) = 1
         rw [if_pos rfl]
       · intro h
-        have h' : t.pc + 1 = pBigBase + 15 ∨ (pBigBase + 20 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 24) ∨ (pBigBase + 27 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 31) ∨ t.pc + 1 = pBigBase + 34 ∨ (pBigBase + 37 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 40) ∨ (pBigBase + 43 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 47) ∨ (pBigBase + 50 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 54) ∨ (pBigBase + 57 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 60) ∨ (pBigBase + 63 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 66) ∨ (pBigBase + 69 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 70) ∨ (pBigBase + 73 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 75) ∨ (pBigBase + 78 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 84) := h
+        have h' : t.pc + 1 = pBigBase + 15 ∨ (pBigBase + 20 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 24) ∨
+          (pBigBase + 27 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 31) ∨ t.pc + 1 = pBigBase + 34 ∨
+            (pBigBase + 37 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 40) ∨ (pBigBase + 43 ≤ t.pc + 1 ∧
+              t.pc + 1 ≤ pBigBase + 47) ∨ (pBigBase + 50 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 54) ∨
+                (pBigBase + 57 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 60) ∨ (pBigBase + 63 ≤ t.pc + 1 ∧
+                  t.pc + 1 ≤ pBigBase + 66) ∨ (pBigBase + 69 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 70) ∨
+                    (pBigBase + 73 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 75) ∨ (pBigBase + 78 ≤ t.pc + 1 ∧
+                      t.pc + 1 ≤ pBigBase + 84) := h
         exact absurd h' (by omega)
       · intro h
-        have h' : (pBigBase + 6 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 10) ∨ (pBigBase + 92 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 94) := h
+        have h' : (pBigBase + 6 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 10) ∨ (pBigBase + 92 ≤ t.pc + 1 ∧
+          t.pc + 1 ≤ pBigBase + 94) := h
         exact absurd h' (by omega)
       · intro h
         have h' : pBigBase + 79 ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 85 := h
@@ -152,9 +171,11 @@ theorem obl_b1 {M : CodeModel} (hM : M.elaborate = elaborateText)
   · intro t' hs v tc cell w hv
     cases hs with
     | @branchTaken r0 k0 hr =>
-      obtain ⟨ins2, hex2⟩ := pBig_instr_exists hM (pc := pBigBase + 3) (by omega)
-      refine ⟨ins2, hex2, pcFacts_branched (r := 5) (k := pBigBase + 3) htA hlab5A
-        (by show v.pc ≤ pBigBase + 3; omega) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_⟩
+      have hsuccpc : ({ ((t.atJoin (M.code p_big).joinAt).branched 5 (pBigBase + 3)) with
+        owed := some ⟨.branch 5 (pBigBase + 3), v, tc, cell, w, false⟩ } : TCtl).pc =
+        pBigBase + 3 := rfl
+      refine bInv_of_pc_range hM (by omega) (pcFacts_branched (r := 5) (k := pBigBase + 3) htA
+        hlab5A (by show v.pc ≤ pBigBase + 3; omega) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_)
       · intro h
         exact absurd h (by omega)
       · intro h
@@ -205,15 +226,17 @@ theorem obl_b2 {M : CodeModel} (hM : M.elaborate = elaborateText)
   · intro t' hs v tc cell w hv
     cases hs with
     | @arith o r0 a0 b0 =>
-      have hsuccpc : ({ ((t.atJoin (M.code p_big).joinAt).put 5 1
-          ((t.atJoin (M.code p_big).joinAt).ctlLab)).next with
-        owed := some ⟨.const 5 1, v, tc, cell, w, false⟩ } : TCtl).pc = t.pc + 1 := rfl
-      obtain ⟨ins2, hex2⟩ := pBig_instr_exists hM (pc := ({ ((t.atJoin (M.code p_big).joinAt).put 5 1
-          ((t.atJoin (M.code p_big).joinAt).ctlLab)).next with
-        owed := some ⟨.const 5 1, v, tc, cell, w, false⟩ } : TCtl).pc) (by omega)
-      refine ⟨ins2, hex2, pcFacts_put_next (pc := t.pc) htA rfl (Or.inr hlbA)
+      have hsuccpc : ({ ((t.atJoin (M.code p_big).joinAt).put 6
+          (ArithOp.eval .div ((t.atJoin (M.code p_big).joinAt).reg 5)
+            ((t.atJoin (M.code p_big).joinAt).reg 5))
+          (joinLabel (joinLabel ((t.atJoin (M.code p_big).joinAt).lab 5)
+            ((t.atJoin (M.code p_big).joinAt).lab 5))
+            ((t.atJoin (M.code p_big).joinAt).ctlLab))).next with
+        owed := some ⟨.arith .div 6 5 5, v, tc, cell, w, false⟩ } : TCtl).pc =
+        t.pc + 1 := rfl
+      refine bInv_of_pc_range hM (by omega) (pcFacts_put_next (pc := t.pc) htA rfl (Or.inr hlbA)
         (by show v.pc ≤ t.pc + 1; omega) ?_ ?_ ?_ ?_
-        ?_ ?_ ?_ ?_⟩
+        ?_ ?_ ?_ ?_)
       · intro h
         exact absurd h (by omega)
       · intro h
@@ -261,10 +284,17 @@ theorem obl_b3 {M : CodeModel} (hM : M.elaborate = elaborateText)
   · intro t' hs v tc cell w hv
     cases hs with
     | @arith o r0 a0 b0 =>
-      obtain ⟨ins2, hex2⟩ := pBig_instr_exists hM (pc := t.pc + 1) (by omega)
-      refine ⟨ins2, hex2, pcFacts_put_next (pc := t.pc) htA rfl (Or.inr hlbA)
+      have hsuccpc : ({ ((t.atJoin (M.code p_big).joinAt).put 6
+          (ArithOp.eval .add ((t.atJoin (M.code p_big).joinAt).reg 5)
+            ((t.atJoin (M.code p_big).joinAt).reg 5))
+          (joinLabel (joinLabel ((t.atJoin (M.code p_big).joinAt).lab 5)
+            ((t.atJoin (M.code p_big).joinAt).lab 5))
+            ((t.atJoin (M.code p_big).joinAt).ctlLab))).next with
+        owed := some ⟨.arith .add 6 5 5, v, tc, cell, w, false⟩ } : TCtl).pc =
+        t.pc + 1 := rfl
+      refine bInv_of_pc_range hM (by omega) (pcFacts_put_next (pc := t.pc) htA rfl (Or.inr hlbA)
         (by show v.pc ≤ t.pc + 1; omega) ?_ ?_ ?_ ?_
-        ?_ ?_ ?_ ?_⟩
+        ?_ ?_ ?_ ?_)
       · intro h
         exact absurd h (by omega)
       · intro h
@@ -283,93 +313,5 @@ theorem obl_b3 {M : CodeModel} (hM : M.elaborate = elaborateText)
         exact absurd h (by omega)
   · intro e t' hem
     cases hem
-
-/-- Test: instruction existence at the successor address, syntactically. -/
-theorem test_b0_hex2 {M : CodeModel} (hM : M.elaborate = elaborateText) {t : TCtl}
-    {v : View} {tc : Touch} {cell w : Nat} (hpc : t.pc = pBigBase + 0) :
-    ∃ ins, (M.code p_big).instr ({ ((t.atJoin (M.code p_big).joinAt).put 5 1
-        ((t.atJoin (M.code p_big).joinAt).ctlLab)).next with
-      owed := some ⟨.const 5 1, v, tc, cell, w, false⟩ } : TCtl).pc = some ins := by
-  have hsuccpc : ({ ((t.atJoin (M.code p_big).joinAt).put 5 1
-        ((t.atJoin (M.code p_big).joinAt).ctlLab)).next with
-      owed := some ⟨.const 5 1, v, tc, cell, w, false⟩ } : TCtl).pc = t.pc + 1 := rfl
-  obtain ⟨ins2, hex2⟩ := pBig_instr_exists hM (pc := ({ ((t.atJoin (M.code p_big).joinAt).put 5 1
-        ((t.atJoin (M.code p_big).joinAt).ctlLab)).next with
-      owed := some ⟨.const 5 1, v, tc, cell, w, false⟩ } : TCtl).pc) (by omega)
-  exact ⟨ins2, hex2⟩
-
-/-- Test: the silent cases skeleton with successor facts as a hypothesis. -/
-theorem test_b0_cases {M : CodeModel} (hM : M.elaborate = elaborateText)
-    {x : Execution} {hashf : Nat → Nat → Nat} {c : Ctx} {n : Nat} {t : TCtl}
-    (hpc : t.pc = pBigBase + 0)
-    (hf2 : ∀ (v : View) (tc : Touch) (cell w : Nat),
-      PBigPcFacts ({ ((t.atJoin (M.code p_big).joinAt).put 5 1
-          ((t.atJoin (M.code p_big).joinAt).ctlLab)).next with
-        owed := some ⟨.const 5 1, v, tc, cell, w, false⟩ } : TCtl).pc
-        { ((t.atJoin (M.code p_big).joinAt).put 5 1
-          ((t.atJoin (M.code p_big).joinAt).ctlLab)).next with
-        owed := some ⟨.const 5 1, v, tc, cell, w, false⟩ }) :
-    SilentObl (M.code p_big) PBigPcFacts (x := x) (hashf := hashf) (c := c) (n := n)
-      t (.const 5 1) := by
-  intro t' hs v tc cell w hv
-  cases hs with
-  | @const r0 v0 =>
-    have hsuccpc : ({ ((t.atJoin (M.code p_big).joinAt).put 5 1
-          ((t.atJoin (M.code p_big).joinAt).ctlLab)).next with
-        owed := some ⟨.const 5 1, v, tc, cell, w, false⟩ } : TCtl).pc = t.pc + 1 := rfl
-    obtain ⟨ins2, hex2⟩ := pBig_instr_exists hM (pc := ({ ((t.atJoin (M.code p_big).joinAt).put 5 1
-          ((t.atJoin (M.code p_big).joinAt).ctlLab)).next with
-        owed := some ⟨.const 5 1, v, tc, cell, w, false⟩ } : TCtl).pc) (by omega)
-    exact ⟨ins2, hex2, hf2 v tc cell w⟩
-
-/-- Test: instruction existence at the successor address, term-mode range proof. -/
-theorem test_b0_hex3 {M : CodeModel} (hM : M.elaborate = elaborateText) {t : TCtl}
-    {v : View} {tc : Touch} {cell w : Nat} (hpc : t.pc = pBigBase + 0) :
-    ∃ ins, (M.code p_big).instr ({ ((t.atJoin (M.code p_big).joinAt).put 5 1
-        ((t.atJoin (M.code p_big).joinAt).ctlLab)).next with
-      owed := some ⟨.const 5 1, v, tc, cell, w, false⟩ } : TCtl).pc = some ins := by
-  have hsuccpc : ({ ((t.atJoin (M.code p_big).joinAt).put 5 1
-        ((t.atJoin (M.code p_big).joinAt).ctlLab)).next with
-      owed := some ⟨.const 5 1, v, tc, cell, w, false⟩ } : TCtl).pc = t.pc + 1 := rfl
-  obtain ⟨ins2, hex2⟩ := pBig_instr_exists hM (pc := ({ ((t.atJoin (M.code p_big).joinAt).put 5 1
-        ((t.atJoin (M.code p_big).joinAt).ctlLab)).next with
-      owed := some ⟨.const 5 1, v, tc, cell, w, false⟩ } : TCtl).pc)
-    ⟨hsuccpc.symm ▸ (by omega : pBigBase ≤ t.pc + 1),
-     hsuccpc.symm ▸ (by omega : t.pc + 1 ≤ pBigBase + 109)⟩
-  exact ⟨ins2, hex2⟩
-
-/-- Test: atJoin address projection by rfl. -/
-theorem test_atjoin_pc {M : CodeModel} {t : TCtl} :
-    (t.atJoin (M.code p_big).joinAt).pc = t.pc := rfl
-
-/-- Test: put address projection by rfl. -/
-theorem test_put_pc {M : CodeModel} {t : TCtl} :
-    ((t.atJoin (M.code p_big).joinAt).put 5 1
-      ((t.atJoin (M.code p_big).joinAt).ctlLab)).pc =
-    (t.atJoin (M.code p_big).joinAt).pc := rfl
-
-/-- Test: successor address projection by rfl. -/
-theorem test_succ_pc {M : CodeModel} {t : TCtl} {v : View} {tc : Touch} {cell w : Nat} :
-    ({ ((t.atJoin (M.code p_big).joinAt).put 5 1
-        ((t.atJoin (M.code p_big).joinAt).ctlLab)).next with
-      owed := some ⟨.const 5 1, v, tc, cell, w, false⟩ } : TCtl).pc = t.pc + 1 := rfl
-
-/-- Test: BInv packaging with instruction existence at the successor address itself. -/
-theorem test_b0_pkg2 {M : CodeModel} {t : TCtl} {ins2 : Instr}
-    {v : View} {tc : Touch} {cell w : Nat}
-    (hex2 : (M.code p_big).instr ({ ((t.atJoin (M.code p_big).joinAt).put 5 1
-        ((t.atJoin (M.code p_big).joinAt).ctlLab)).next with
-      owed := some ⟨.const 5 1, v, tc, cell, w, false⟩ } : TCtl).pc = some ins2)
-    (hf2 : PBigPcFacts ({ ((t.atJoin (M.code p_big).joinAt).put 5 1
-        ((t.atJoin (M.code p_big).joinAt).ctlLab)).next with
-      owed := some ⟨.const 5 1, v, tc, cell, w, false⟩ } : TCtl).pc
-      { ((t.atJoin (M.code p_big).put 5 1
-        ((t.atJoin (M.code p_big).joinAt).ctlLab)).next with
-      owed := some ⟨.const 5 1, v, tc, cell, w, false⟩ }) :
-    BInv (M.code p_big) PBigPcFacts
-      { ((t.atJoin (M.code p_big).joinAt).put 5 1
-        ((t.atJoin (M.code p_big).joinAt).ctlLab)).next with
-      owed := some ⟨.const 5 1, v, tc, cell, w, false⟩ } :=
-  ⟨ins2, hex2, hf2⟩
 
 end Gabbro.Core.Goal.M1.BigB
