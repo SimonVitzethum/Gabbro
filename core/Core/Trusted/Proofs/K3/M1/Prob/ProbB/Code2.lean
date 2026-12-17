@@ -32,7 +32,7 @@ theorem pTerm_instr_cases {M : CodeModel} (hE : M.elaborate = elaborateText) {pc
     have hle : pTermS.length ≤ k := by omega
     rw [List.getElem?_eq_none_iff.mpr hle] at hs
     cases hs
-  have hdl : pTermD.length = 3 := rfl
+  have hdl : pTermD.length = 7 := rfl
   interval_cases k
   · have hs0 : pTermS[0]? = some (.ask (.num 0)) := rfl
     rw [hs0] at hs
