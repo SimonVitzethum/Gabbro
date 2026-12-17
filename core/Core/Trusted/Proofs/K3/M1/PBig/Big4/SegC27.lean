@@ -143,8 +143,8 @@ theorem act_mac96 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u
   · intro st hst
     simp only [Option.some.injEq] at hst
     subst hst
-    refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ?_)))))))))))))))))))
+    refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+      (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ?_)))))))))))))))))
     exact ⟨(((u.ctl 0).atJoin (elaborateText p_big))).cap 1, 3, d, cellk2, rfl, rfl, hcellk2,
       hkindk, hpurpk, hsizek, hnotOnce, hnotUsed⟩
 /-- Act classification at program counter `97` of `p_big`: freeing the key cell. -/
@@ -380,8 +380,8 @@ theorem act_fence98 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
   · intro st hst
     simp only [Option.some.injEq] at hst
     subst hst
-    refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+    refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
       (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inr (Or.inr (Or.inl ?_))))))))))))))))))))))
+      (Or.inr (Or.inr (Or.inl ?_))))))))))))))))))))
     exact ⟨.sc, rfl, rfl⟩
 end Gabbro.Core.Goal.M1

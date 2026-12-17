@@ -72,10 +72,10 @@ theorem act_released89 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : H
   · intro st hst
     simp only [Option.some.injEq] at hst
     subst hst
-    refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+    refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
       (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
       (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inr (Or.inr (Or.inr (Or.inl ?_)))))))))))))))))))))))))))))))))
+      (Or.inr (Or.inr (Or.inr (Or.inl ?_)))))))))))))))))))))))))))))))
     refine ⟨⟨(((u.ctl 0).atJoin (elaborateText p_big))).reg 0,
       joinLabel (joinLabel (joinLabel 0 ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0))
       (if true && (((u.ctl 0).atJoin (elaborateText p_big))).rel 6 then 0
