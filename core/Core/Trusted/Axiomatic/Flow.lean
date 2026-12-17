@@ -96,7 +96,8 @@ def Erasure (x : Execution) (outside : Ctx → Bool) : Prop :=
       (∀ u c' size' gen' o' l' k' p' d'' ly' shp, w < u → u < i →
         x.event u = some (.alloc c' h.base size' gen' o' l' k' p' d'' ly' shp) → e.loc < h.base + size' → x.KeepsAt u) →
       (∃ u c' size' gen' o' l' k' p' d'' ly' shp, u < i ∧
-        x.event u = some (.alloc c' h.base size' gen' o' l' k' p' d'' ly' shp) ∧ e.loc < h.base + size' ∧ o' = d ∧ 0 < l' ∧
+        x.event u = some (.alloc c' h.base size' gen' o' l' k' p' d'' ly' shp) ∧
+          e.loc < h.base + size' ∧ o' = d ∧ 0 < l' ∧
         ∀ u' c'' size'' gen'' o'' l'' k'' p'' d''' ly'' shp', u < u' → u' < i →
           x.event u' ≠ some (.alloc c'' h.base size'' gen'' o'' l'' k'' p'' d''' ly'' shp')) →
       (∃ z, (x.Zeroes z e.loc ∨ ∃ v, x.Faults z e.loc v ∧ v = 0) ∧ w < z ∧ z < i) ∨

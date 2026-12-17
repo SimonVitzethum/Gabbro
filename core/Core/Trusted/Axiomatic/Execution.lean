@@ -78,7 +78,8 @@ structure Execution.WellFormed (x : Execution) : Prop where
     (∃ c d h a e, x.event i = some (.grant c d h a) ∧ x.event j = some e ∧ e.ctx = d) ∨
     ((∃ e, x.event i = some e) ∧ x.event j = some .crash) ∨
     (∃ c d h e, x.event i = some (.share c d h) ∧ x.event j = some e ∧ e.ctx = d) ∨
-    ((∃ c h d shp, x.event i = some (.free c h d shp)) ∧ ∃ c b s g o l k p d ly shp, x.event j = some (.alloc c b s g o l k p d ly shp))
+    ((∃ c h d shp, x.event i = some (.free c h d shp)) ∧
+      ∃ c b s g o l k p d ly shp, x.event j = some (.alloc c b s g o l k p d ly shp))
       ∨
     (∃ c q m, x.event i = some (.ask c q) ∧ x.event j = some (.recv c m) ∧ m.qid = q) ∨
     (x.event i = some .crash ∧ ∃ e, x.event j = some e) ∨
@@ -169,7 +170,8 @@ def Execution.Loses (x : Execution) (c : Ctx) (h : Handle) (l : Nat) : Prop :=
 or a share to `c`, a protect of a handle `c`
     held, or a forced exit by `c` of another context that held it. -/
 def Execution.Gives (x : Execution) (c : Ctx) (h : Handle) (s : Nat) : Prop :=
-  (∃ size owner label kind purpose dur ly shp, x.event s = some (.alloc c h.base size h.gen owner label kind purpose dur ly shp)
+  (∃ size owner label kind purpose dur ly shp,
+    x.event s = some (.alloc c h.base size h.gen owner label kind purpose dur ly shp)
     ∧
       h.write = true) ∨
   (∃ d a, x.event s = some (.grant d c h a)) ∨ (∃ d, x.event s = some (.share d c h)) ∨
@@ -292,7 +294,8 @@ def Execution.SurelySurvives (x : Execution) (u l j : Nat) : Prop :=
 fault. -/
 def Execution.UpdateValue (x : Execution) (u v : Nat) : Prop :=
   (∃ h e a d, x.event u = some (.access h e a d) ∧ e.value = v) ∨
-  ((∃ c base size gen owner label kind purpose d ly shp, x.event u = some (.alloc c base size gen owner label kind purpose d
+  ((∃ c base size gen owner label kind purpose d ly shp,
+    x.event u = some (.alloc c base size gen owner label kind purpose d
     ly shp)) ∨
     (∃ c h, x.event u = some (.erase c h))) ∧ v = 0 ∨
   ∃ l, x.Faults u l v
