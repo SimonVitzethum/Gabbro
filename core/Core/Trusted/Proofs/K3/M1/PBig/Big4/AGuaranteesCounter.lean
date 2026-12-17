@@ -80,6 +80,6 @@ theorem pBig_rowsHold_witness {M : CodeModel} :
       (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)))))
   · exact hrows0 15 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
       (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-        (List.mem_cons_of_mem _ List.mem_cons_self)))))
+        List.mem_cons_self)))))
 
 end Gabbro.Core.Goal.M1
