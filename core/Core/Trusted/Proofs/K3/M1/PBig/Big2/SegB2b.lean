@@ -85,9 +85,10 @@ theorem act_crypto9 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
       · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
           fun h => absurd h (by omega)⟩
       · exact fun h => absurd h (by omega)
-      · exact ⟨fun h => absurd h (by omega), fun _ => hu.capLive1.2.1 (by omega),
-          fun h => absurd h (by omega), fun h => absurd h (by omega),
-          fun h => absurd h (by omega)⟩
+      · refine ⟨fun h => absurd h (by omega), ?_, fun h => absurd h (by omega),
+          fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
+        intro _
+        exact hu.capLive1.2.1 (Or.inl ⟨by rw [hpc]; omega, by rw [hpc]; omega⟩)
       · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
           fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
       · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
@@ -433,6 +434,7 @@ theorem act_cryptoJump2 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
       u.timeline ++ [(c, (applyOpt u.ref r).dom c, d)]⟩ ∧
     (∀ st, r = some st → PBigForm u.ref st) := by
   subst hc0
+  have hbase : pBigBase = 4 := pBigBase_eq
   rw [pBig_code_eq hM] at hinstr hexec
   rw [hpc] at hinstr
   have hs : pBigS[10]? = some (.jump (pBigBase + 21)) := by
@@ -471,7 +473,7 @@ theorem act_cryptoJump2 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
       refine Or.inl ?_
       rcases hu.failCase.2.2.1 (by omega) with ⟨-, hcap⟩ | ⟨hreg1, -⟩
       · exact hcap
-      · have hreg0 : ((((u.ctl 0).atJoin (elaborateText p_big)))).reg 8 = 0 := hu.failCase.2.2.2.2.2.2.2.2.1 (by omega)
+      · have hreg0 : ((((u.ctl 0).atJoin (elaborateText p_big)))).reg 8 = 0 := hu.failCase.2.2.2.2.2.2.2.2.2.1 (by omega)
         have h01 : (0 : Nat) = 1 := hreg0.symm.trans hreg1
         exact absurd h01 (by decide)
     · intro h
