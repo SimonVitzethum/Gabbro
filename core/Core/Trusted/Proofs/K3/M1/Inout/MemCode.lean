@@ -186,7 +186,7 @@ theorem memFacts_p_mem {M : CodeModel} (hE : M.elaborate = elaborateText) :
   have hentry : ∀ c, (elaborateText p_mem).entry c = 3 := by
     intro c
     have h := entry_printTextOf_default pMem_declPrintable pMem_textOk pMem_ne c (by
-      simp only [pMemD, List.filterMap_nil, List.find?_nil])
+      simp only [pMemD, List.filterMap_cons, List.filterMap_nil, List.find?_nil])
     exact h
   have hcases : ∀ pc i, (elaborateText p_mem).instr pc = some i →
       (pc = 3 ∧ i = .const 0 512) ∨
@@ -285,7 +285,7 @@ theorem memFacts_p_mem {M : CodeModel} (hE : M.elaborate = elaborateText) :
   · intro c
     show (Decl.ofText (printTextOf pMemD pMemS)).outside c = false
     rw [decl_outside_printTextOf pMem_declPrintable pMem_textOk pMem_ne]
-    simp only [pMemD, List.any_nil]
+    simp only [pMemD, List.any_cons, List.any_nil]
   · intro q
     show (Decl.ofText (printTextOf pMemD pMemS)).qlabel q = 0
     rw [decl_qlabel_printTextOf pMem_declPrintable pMem_textOk pMem_ne]
@@ -297,7 +297,7 @@ theorem memFacts_p_mem {M : CodeModel} (hE : M.elaborate = elaborateText) :
   · intro c
     show (Decl.ofText (printTextOf pMemD pMemS)).reach c = none
     rw [decl_reach_printTextOf pMem_declPrintable pMem_textOk pMem_ne]
-    simp only [pMemD, List.any_nil, Bool.false_eq_true, ↓reduceIte]
+    simp only [pMemD, List.any_cons, List.any_nil, Bool.false_eq_true, ↓reduceIte]
   · intro d
     show (Decl.ofText (printTextOf pMemD pMemS)).budget d = none
     rw [decl_budget_printTextOf pMem_declPrintable pMem_textOk pMem_ne]
@@ -313,7 +313,7 @@ theorem memFacts_p_mem {M : CodeModel} (hE : M.elaborate = elaborateText) :
   · intro w
     show (Decl.ofText (printTextOf pMemD pMemS)).recover w = true
     rw [decl_recover_printTextOf pMem_declPrintable pMem_textOk pMem_ne]
-    simp only [pMemD, List.all_nil]
+    simp only [pMemD, List.all_cons, List.all_nil]
   · show (Decl.ofText (printTextOf pMemD pMemS)).constDuration = none
     rw [decl_constDuration_printTextOf pMem_declPrintable pMem_textOk pMem_ne]
     simp only [pMemD, List.foldl_cons, List.foldl_nil]
@@ -325,11 +325,11 @@ theorem memFacts_p_mem {M : CodeModel} (hE : M.elaborate = elaborateText) :
     simp only [pMemD, List.foldl_cons, List.foldl_nil]
   · show (Decl.ofText (printTextOf pMemD pMemS)).ends = []
     rw [decl_ends_printTextOf pMem_declPrintable pMem_textOk pMem_ne]
-    simp only [pMemD, List.filterMap_nil]
+    simp only [pMemD, List.filterMap_cons, List.filterMap_nil]
   · intro c
     show (Decl.ofText (printTextOf pMemD pMemS)).terminates c = false
     rw [decl_terminates_printTextOf pMem_declPrintable pMem_textOk pMem_ne]
-    simp only [pMemD, List.any_nil]
+    simp only [pMemD, List.any_cons, List.any_nil]
   · intro c
     show (Decl.ofText (printTextOf pMemD pMemS)).expected c = none
     rw [decl_expected_printTextOf pMem_declPrintable pMem_textOk pMem_ne]
