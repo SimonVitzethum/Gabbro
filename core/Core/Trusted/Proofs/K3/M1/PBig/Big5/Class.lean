@@ -398,7 +398,7 @@ theorem pBigExtra_share_of_form {h : Hw} {s : State} {c dst : Ctx} {cap : Cap}
   (pBigForm_no_share hf).elim
 
 /-- A classified crypto step with a nonce uses a usable key handle. -/
-theorem pBigExtra_crypto_usable {s : State} {c : Ctx} {key : Cap} {nloc purpose alg d : Nat}
+theorem pBigExtra_crypto_usable {s : State} {c : Ctx} {key : Cap} {nloc purpose d : Nat} {alg : Option Msg}
     (hf : PBigForm s (.crypto c key (some nloc) purpose alg d)) : Usable s c key := by
   rcases hf with ⟨c', dd', rd', heq, -⟩ | ⟨c', cell', w', heq, -⟩ |
     ⟨c', pc, n, cell', w', sc, ds, heq, -⟩ | ⟨cell', w', heq⟩ | ⟨m, heq, -⟩ | heq | ⟨l, heq⟩ |
@@ -409,7 +409,7 @@ theorem pBigExtra_crypto_usable {s : State} {c : Ctx} {key : Cap} {nloc purpose 
     ⟨key', nloc', purpose', alg', dd', cell', ncell, ncap, heq, -, -, hUs, -⟩ |
     ⟨key', purpose', dd', cell', heq, -⟩ |
     ⟨key', dest', dcell, dcap, heq, -⟩ | ⟨aa, bb, dd', heq, -⟩ | ⟨o, heq, -⟩ | heq | heq | heq |
-    heq | heq | ⟨heq, -⟩ | ⟨heq, -⟩ | heq | ⟨m, ch, heq, -⟩ | ⟨m, heq, -⟩ | ⟨m, heq, -⟩ | heq <;>
+    heq | heq | heq | ⟨heq, -⟩ | ⟨heq, -⟩ | heq | ⟨m, ch, heq, -⟩ | ⟨m, heq, -⟩ | ⟨m, heq, -⟩ | heq <;>
     cases heq
   exact hUs
 
