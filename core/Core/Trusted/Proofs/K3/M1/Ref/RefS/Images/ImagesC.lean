@@ -90,7 +90,7 @@ theorem jmp_inv {img : S.SImage} {hw : S.SHw}
         rw [ht0rip, hcode0] at hcode
         cases hcode
     | evict =>
-        exact ⟨hP, fun n args r ps hc => by cases hc, hst⟩
+        exact ⟨hP, (fun n args r ps hc => by cases hc), hst⟩
     | crash hcr =>
         rw [hcrashes] at hcr
         cases hcr
@@ -101,11 +101,11 @@ theorem jmp_inv {img : S.SImage} {hw : S.SHw}
         rw [hcpu] at hcpu'
         cases hcpu'
     | spec hk hdone hblocked htrans _ =>
-        exact ⟨hP, fun n args r ps hc => by cases hc, hst⟩
+        exact ⟨hP, (fun n args r ps hc => by cases hc), hst⟩
     | outside hv =>
-        exact ⟨hP, fun n args r ps hc => by cases hc, hst⟩
+        exact ⟨hP, (fun n args r ps hc => by cases hc), hst⟩
     | outsideRead =>
-        exact ⟨hP, fun n args r ps hc => by cases hc, hst⟩
+        exact ⟨hP, (fun n args r ps hc => by cases hc), hst⟩
     | sampled hcond hrun' hv hcast =>
         exfalso
         rw [hsamp, hspec] at hcond
@@ -118,7 +118,7 @@ theorem jmp_inv {img : S.SImage} {hw : S.SHw}
         rw [ht0rip, hcode0] at hcode
         cases hcode
     | flushDone hf =>
-        exact ⟨hP, fun n args r ps hc => by cases hc, hst⟩
+        exact ⟨hP, (fun n args r ps hc => by cases hc), hst⟩
     | wait hk hdone hcode hblocks hblocked _ =>
         obtain ⟨rfl, rfl⟩ := hk0t hk
         exfalso
