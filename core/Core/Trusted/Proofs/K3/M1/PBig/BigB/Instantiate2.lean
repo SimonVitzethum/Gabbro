@@ -271,7 +271,7 @@ theorem pBig_instrCases_of_elaborate {M : CodeModel} (hM : M.elaborate = elabora
     (pc = pBigBase + 140 ∧ i = .assert 5) ∨ (pc = pBigBase + 141 ∧ i = .switchDomain 1) ∨
     (pc = pBigBase + 142 ∧ i = .switchDomain 0) ∨ (pc = pBigBase + 143 ∧ i = .ask 0) ∨
     (pc = pBigBase + 144 ∧ i = .take 1 0) ∨ (pc = pBigBase + 145 ∧ i = .msgPayload 2 1) ∨
-    (pc = pBigBase + 146 ∧ i = .send 0 2 0 0 false none) ∨ (pc = pBigBase + 147 ∧ i = .sto := by
+    (pc = pBigBase + 146 ∧ i = .send 0 2 0 0 false none) ∨ (pc = pBigBase + 147 ∧ i = .stop) := by
   intro pc i hins
   obtain ⟨hlo, hhi⟩ := pBig_instr_range hM hins
   rcases (show (pBigBase + 0 ≤ pc ∧ pc < pBigBase + 4) ∨ (pBigBase + 4 ≤ pc ∧ pc < pBigBase + 22) ∨
