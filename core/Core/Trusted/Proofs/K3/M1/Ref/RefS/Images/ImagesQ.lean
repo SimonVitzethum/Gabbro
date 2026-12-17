@@ -169,6 +169,11 @@ theorem actor_wait10 {img : S.SImage} {os : S.Os} {hw : S.SHw} {s : S.SState} {k
     (S.implS img os hw).actor s
       (some (S.SEv.wait k, S.touchedWords img os s (S.SEv.wait k))) = some k := rfl
 
+/-- The actor of a stopNow label is its target thread. -/
+theorem actor_stopNow10 {img : S.SImage} {os : S.Os} {hw : S.SHw} {s : S.SState} {j k : Nat} :
+    (S.implS img os hw).actor s
+      (some (S.SEv.stopNow j k, S.touchedWords img os s (S.SEv.stopNow j k))) = some j := rfl
+
 /-- The environment steps of S from a weak gadget state, with the hardware
     faults off and no buffer sampling: a transient run, an outside write, an
     eviction, an outside read, or an offer. -/
@@ -261,8 +266,7 @@ theorem step10_env {img : S.SImage} {os : S.Os} {hw : S.SHw}
       rw [actor_trap10] at hactor
       cases hactor
   | stopNow _ _ _ _ =>
-      rw [actor_thread10] at hactor
-      simp only [S.SEv.thread] at hactor
+      rw [actor_stopNow10] at hactor
       cases hactor
 
 /-- The actor of an S label is the thread of its event. -/
