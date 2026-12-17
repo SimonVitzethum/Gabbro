@@ -28,7 +28,7 @@ theorem big_step_call {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
     (hst' : s' = S.callState os hw s k t r ps) :
     bigInv s' ∧ bigClass (.call k (t.reg .rax) t.args r ps) := by
   obtain ⟨hio_eq, hspawnCall, hexitCall⟩ := big_scontract_facts (M := M)
-  obtain ⟨hinv_threads, hinv0, hinv_flushing⟩ := hinv
+  obtain ⟨hinv_threads, hinv0, hinv_flushing, hinv_stopping⟩ := hinv
   have hk0 : k = 0 := by
     by_cases hk0 : k = 0
     · exact hk0
@@ -73,7 +73,7 @@ theorem big_step_call {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
         rw [hspawnCall] at h3
         omega
   rw [hst']
-  refine ⟨⟨?_, ?_, ?_⟩, ⟨rfl, (t.rip, n), hn, hn_eq⟩⟩
+  refine ⟨⟨?_, ?_, ?_, ?_⟩, ⟨rfl, (t.rip, n), hn, hn_eq⟩⟩
   · intro j hj
     simp only [S.callState, hstop, hspawn, hj, Option.map_none, ↓reduceIte]
     exact hinv_threads j hj
@@ -111,6 +111,9 @@ theorem big_step_call {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
       omega
   · simp only [S.callState]
     exact hinv_flushing
+  · show (match s.stopped os 0 t with
+      | some (j, _) => j :: s.stopping | none => s.stopping) = []
+    rw [hstop, hinv_stopping]
 
 /-- One step of a run of the image of `p_big` preserves the invariant and is classified. -/
 theorem big_step_class {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
@@ -123,7 +126,7 @@ theorem big_step_class {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
   obtain ⟨hcpuF, -⟩ := big_hwOkS_facts hhw
   obtain ⟨hio_eq, hspawnCall, hexitCall⟩ := big_scontract_facts (M := M)
   have hinv_all := hinv
-  obtain ⟨hinv_threads, hinv0, hinv_flushing⟩ := hinv
+  obtain ⟨hinv_threads, hinv0, hinv_flushing, hinv_stopping⟩ := hinv
   have hk_of_thread : ∀ {k : Nat} {t : S.Thread}, s.threads k = some t → k = 0 :=
     fun {k t} hk => match Nat.decEq k 0 with
       | isTrue h => h
@@ -136,7 +139,7 @@ theorem big_step_class {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
       have hk0 : k = 0 := hk_of_thread hk
       subst hk0
       obtain ⟨hentry, hrip_le, hrip8, hraxtab, hblockedrip, hdoneclause⟩ := hinv0 t hk
-      refine ⟨⟨?_, ?_, hinv_flushing⟩, rfl⟩
+      refine ⟨⟨?_, ?_, hinv_flushing, hinv_stopping⟩, rfl⟩
       · intro j hj
         change (if j = 0 then some { t with buf := rest } else s.threads j) = none
         rw [if_neg hj]
@@ -157,7 +160,7 @@ theorem big_step_class {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
   | call hk hdone hcode _ _ _ _ _ _ _ _ =>
       exact big_step_call hS hT hos hhw hinv_all hk hdone hcode rfl
   | flush hk hdone hblocked hcode henc _ =>
-      rename_i k t o
+      rename_i k t o _
       have hk0 : k = 0 := hk_of_thread hk
       subst hk0
       obtain ⟨hentry, hrip_le, hrip8, hraxtab, hblockedrip, hdoneclause⟩ := hinv0 t hk
@@ -168,7 +171,7 @@ theorem big_step_class {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
           rw [k3m1_big_image_code hS hT, hnone] at hc
           simp only [Option.map_none] at hc
           cases hc))
-      refine ⟨⟨?_, ?_, ?_⟩, rfl⟩
+      refine ⟨⟨?_, ?_, ?_, hinv_stopping⟩, rfl⟩
       · intro j hj
         change (if j = 0 then some t.next else s.threads j) = none
         rw [if_neg hj]
@@ -212,7 +215,7 @@ theorem big_step_class {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
   | evict =>
       exact ⟨hinv_all, True.intro⟩
   | crash _ =>
-      refine ⟨⟨?_, ?_, ?_⟩, True.intro⟩
+      refine ⟨⟨?_, ?_, ?_, hinv_stopping⟩, True.intro⟩
       · intro j hj
         show (if j = 0 then some (S.Thread.start (os.restartRegs (s.starts + 1))
           (os.restartFlags (s.starts + 1))) else none) = none
@@ -255,11 +258,11 @@ theorem big_step_class {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
   | sampled _ _ _ _ =>
       exact ⟨hinv_all, True.intro⟩
   | trap hk hdone hblocked _ _ _ =>
-      rename_i k t r _ _
+      rename_i k t r _ _ _
       have hk0 : k = 0 := hk_of_thread hk
       subst hk0
       obtain ⟨hentry, hrip_le, hrip8, hraxtab, hblockedrip, hdoneclause⟩ := hinv0 t hk
-      refine ⟨⟨?_, ?_, ?_⟩, rfl⟩
+      refine ⟨⟨?_, ?_, ?_, hinv_stopping⟩, rfl⟩
       · intro j hj
         change (s.threads j).map _ = none
         rw [hinv_threads j hj]
@@ -286,12 +289,12 @@ theorem big_step_class {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
       · exact hinv_flushing
   | flushDone hmem =>
       rename_i k a
-      refine ⟨⟨hinv_threads, hinv0, ?_⟩, True.intro⟩
+      refine ⟨⟨hinv_threads, hinv0, ?_, hinv_stopping⟩, True.intro⟩
       intro x hx
       change x ∈ s.flushing.erase (k, a) at hx
       exact hinv_flushing x (List.mem_of_mem_erase hx)
   | wait hk hdone hcode hblocks _ _ =>
-      rename_i k t _
+      rename_i k t _ _
       have hk0 : k = 0 := hk_of_thread hk
       subst hk0
       obtain ⟨hentry, hrip_le, hrip8, hraxtab, hblockedrip, hdoneclause⟩ := hinv0 t hk
@@ -304,7 +307,7 @@ theorem big_step_class {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
       obtain ⟨m, hm⟩ := big_syscall_at hcode'
       have hraxm : t.reg .rax = m := hraxtab hdone (t.rip, m) hm rfl
       have h437 : t.rip = 437 := bigCallTable_num0 hm (hraxm.symm.trans hn0)
-      refine ⟨⟨?_, ?_, hinv_flushing⟩, rfl⟩
+      refine ⟨⟨?_, ?_, hinv_flushing, hinv_stopping⟩, rfl⟩
       · intro j hj
         change (if j = 0 then some { t with blocked := true } else s.threads j) = none
         rw [if_neg hj]
@@ -321,11 +324,11 @@ theorem big_step_class {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
         rw [hdone] at hd
         cases hd
   | splitTrap hk hdone hblocked _ _ _ _ _ =>
-      rename_i k t o r _ _ _ _
+      rename_i k t o r _ _ _ _ _
       have hk0 : k = 0 := hk_of_thread hk
       subst hk0
       obtain ⟨hentry, hrip_le, hrip8, hraxtab, hblockedrip, hdoneclause⟩ := hinv0 t hk
-      refine ⟨⟨?_, ?_, ?_⟩, rfl⟩
+      refine ⟨⟨?_, ?_, ?_, hinv_stopping⟩, rfl⟩
       · intro j hj
         change (s.threads j).map _ = none
         rw [hinv_threads j hj]
@@ -356,11 +359,11 @@ theorem big_step_class {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
       subst hk0
       exact ⟨hinv_all, rfl⟩
   | udTrap hk hdone hblocked _ _ =>
-      rename_i k t _
+      rename_i k t _ _
       have hk0 : k = 0 := hk_of_thread hk
       subst hk0
       obtain ⟨hentry, hrip_le, hrip8, hraxtab, hblockedrip, hdoneclause⟩ := hinv0 t hk
-      refine ⟨⟨?_, ?_, ?_⟩, rfl⟩
+      refine ⟨⟨?_, ?_, ?_, hinv_stopping⟩, rfl⟩
       · intro j hj
         change (s.threads j).map _ = none
         rw [hinv_threads j hj]
@@ -385,6 +388,9 @@ theorem big_step_class {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
             rw [if_neg hr]
           · rfl
       · exact hinv_flushing
+  | stopNow _ _ hstopin _ =>
+      rw [hinv_stopping] at hstopin
+      exact absurd hstopin List.not_mem_nil
 
 /-- The classification of whole runs of the image of `p_big`: every state satisfies the
     invariant and every step is classified. -/

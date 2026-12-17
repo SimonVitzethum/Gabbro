@@ -129,7 +129,7 @@ def bigInv (s : S.SState) : Prop :=
     (t.done = false → ∀ p ∈ bigCallTable, t.rip = p.1 → t.reg .rax = p.2) ∧
     (t.blocked = true → t.rip = 437) ∧
     (t.done = true → t.rip = 449 ∨ ((∀ r, r ≠ .rsp → t.reg r = 0) ∧ t.buf = []))) ∧
-  (∀ x ∈ s.flushing, x.1 = 0 ∧ x.2 % 8 = 0)
+  (∀ x ∈ s.flushing, x.1 = 0 ∧ x.2 % 8 = 0) ∧ s.stopping = []
 
 /-- The classification of a step event of the image of `p_big` (weak form: traps admitted). -/
 def bigClass : S.SEv → Prop
@@ -184,7 +184,7 @@ theorem big_code_pred {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
 
 /-- The start state satisfies the invariant. -/
 theorem big_inv_start (os : S.Os) : bigInv (S.SState.start os) := by
-  refine ⟨fun j hj => ?_, fun t ht => ?_, fun x hx => ?_⟩
+  refine ⟨fun j hj => ?_, fun t ht => ?_, fun x hx => ?_, rfl⟩
   · show (if j = 0 then some (S.Thread.start os.startRegs os.startFlags) else none) = none
     rw [if_neg hj]
   · have ht0 : t = S.Thread.start os.startRegs os.startFlags := by
