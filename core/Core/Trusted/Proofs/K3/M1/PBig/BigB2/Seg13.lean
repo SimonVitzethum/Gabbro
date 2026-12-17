@@ -267,7 +267,7 @@ theorem obl_d123 {M : CodeModel} (hM : M.elaborate = elaborateText)
         ⟨(t.atJoin (M.code p_big).joinAt).reg 6, by
           cases hrel6 : (t.atJoin (M.code p_big).joinAt).rel 6 <;>
             simp only [hreg0A, hlab0A, hlab6A, hctlLabA, hai, hrel6, Bool.true_and,
-              Bool.false_and, ↓reduceIte, joinLabel_zero_zero],
+              Bool.false_and, Bool.false_eq_true, ↓reduceIte, joinLabel_zero_zero],
       hreg6A⟩)))))))))))))))))))))))))), ?_⟩
       refine bInv_of_pc_range hM
         (hsuccpc.symm ▸ (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 147 from
