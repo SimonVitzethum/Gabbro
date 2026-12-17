@@ -203,7 +203,7 @@ theorem k3m1_nv228_j11 {M : CodeModel} (hE : M.elaborate = elaborateText)
       (((v2.ctl 0).atJoin (M.code r11)).ctlLab)))
     (not_codeFinal_of hstart2 hend2 hout0) hout0 hstart2 hend2 hinstr2 hexec2
   refine ⟨r11, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
-    r11_wellFormed, hrowsH, _, v3,
+    r11_wellFormed, hrowsH, (hholds 3 List.mem_cons_self), _, v3,
     ReachesBy.cons _ hstep1 (ReachesBy.cons _ hstep2
       (ReachesBy.cons _ hstep3 (ReachesBy.refl v3))), ?_⟩
   intro hg

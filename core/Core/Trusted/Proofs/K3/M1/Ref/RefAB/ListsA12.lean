@@ -385,7 +385,7 @@ theorem k3m1_nv228_j29 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (l := (((M.init r29).ctl 0).atJoin (M.code r29)).next)
     (not_codeFinal_of rfl rfl hout0) hout0 rfl rfl hinstr0 hexec0
   refine ⟨r29, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
-    r29_wellFormed, hrowsH, _, v, ReachesBy.cons _ hstep (ReachesBy.refl v), ?_⟩
+    r29_wellFormed, hrowsH, (hholds 3 List.mem_cons_self), _, v, ReachesBy.cons _ hstep (ReachesBy.refl v), ?_⟩
   intro hg
   have h29 : ReachKept { (M.decl r29) with
       outside := fun c => (M.decl r29).outside c || deviceCtx r29 c }

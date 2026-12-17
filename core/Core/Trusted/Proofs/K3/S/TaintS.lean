@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.S.RunsLegsS
+import Mathlib.Tactic.IntervalCases
 
 @[expose] public section
 
@@ -67,7 +68,7 @@ def taintInv (τ : S.Taint) : Prop :=
 /-- The zero taint satisfies the invariant. -/
 theorem taintInv_zero : taintInv S.Taint.zero := by
   refine ⟨fun _ _ => rfl, fun _ => rfl, ?_, ?_, ?_, fun _ => rfl, fun _ => rfl,
-    fun _ _ => rfl, fun _ => rfl, fun _ => rfl, fun _ => rfl, fun _ _ => rfl⟩
+    fun _ _ => rfl, fun _ => rfl, fun _ => rfl, fun _ => rfl, fun _ _ => rfl, rfl⟩
   · intro k e he
     exact (List.not_mem_nil he).elim
   · intro k x hx
