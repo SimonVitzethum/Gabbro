@@ -86,6 +86,66 @@ theorem rB11_wellFormed : WellFormedText rB11 := by
     rcases hs with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
       rcases hst with h | ⟨r, h⟩ <;>
       first
+        | (cases h <;> left <;> constructor <;>
+            simp only [rB11D, rB11S, List.length_cons, List.length_nil] <;> omega)
+        | cases h
+  · intro c l hl
+    simp only [rB11D, List.mem_singleton, DeclLine.entry.injEq] at hl
+    obtain ⟨rfl, rfl⟩ := hl
+    constructor <;>
+      simp only [rB11D, rB11S, List.length_cons, List.length_nil] <;> omega
+
+/-- The free event of the crash-scoped refuter: context `1` frees the
+    empty handle after the crash. -/
+def freeEvB11 : Ev := .free 1 noHandle 1
+
+/-- The tick event of context `1` after its free. -/
+def tickEvB11 : Ev := .tick 1 1 false
+
+/-- The touch event of context `1` after its free. -/
+def touchEvB11 : Ev := .touch 1 0 0
+
+/-- The post-crash allocation event: base `0`, generation `1`. -/
+def allocEvB11 : Ev := .alloc 0 0 512 1 0 0 .data 0 1 (fun _ => some (0, 1))
+
+/-- The spawn event of the crash-scoped refuter: context `0` spawns
+    context `1` in domain `0`. -/
+def spawnEvB11 : Ev := .spawn 0 1 0
+
+/-- The events of the crash-scoped refuter: context `0`'s constant,
+    allocation, second constant and spawn, the crash, context `0`'s
+    constant, allocation, second constant and spawn again, then
+    context `1`'s free, each with tick and touch. -/
+def evsCrashB11 : List Ev :=
+  [tickEvN, touchEvN, allocEv16, tickEvN, touchEvN, tickEvN, touchEvN, tickEvN, touchEvN,
+    spawnEvB11, tickEvN, touchEvN, Ev.crash, tickEvN, touchEvN, allocEvB11, tickEvN,
+    touchEvN, tickEvN, touchEvN, tickEvN, touchEvN, spawnEvB11, tickEvN, touchEvN,
+    freeEvB11, tickEvB11, touchEvB11]
+
+/-- The execution of `rB11`. -/
+def xCrashB11 : Execution := Execution.ofList evsCrashB11 (fun _ => 0) none
+
+/-- Every event of the crash-scoped list, with its index. -/
+theorem evsCrashB11_cases {i : Nat} {e : Ev} (h : evsCrashB11[i]? = some e) :
+    (i = 0 ∧ e = tickEvN) ∨ (i = 1 ∧ e = touchEvN) ∨
+    (i = 2 ∧ e = allocEv16) ∨ (i = 3 ∧ e = tickEvN) ∨
+    (i = 4 ∧ e = touchEvN) ∨ (i = 5 ∧ e = tickEvN) ∨
+    (i = 6 ∧ e = touchEvN) ∨ (i = 7 ∧ e = tickEvN) ∨
+    (i = 8 ∧ e = touchEvN) ∨ (i = 9 ∧ e = spawnEvB11) ∨
+    (i = 10 ∧ e = tickEvN) ∨ (i = 11 ∧ e = touchEvN) ∨
+    (i = 12 ∧ e = Ev.crash) ∨ (i = 13 ∧ e = tickEvN) ∨
+    (i = 14 ∧ e = touchEvN) ∨ (i = 15 ∧ e = allocEvB11) ∨
+    (i = 16 ∧ e = tickEvN) ∨ (i = 17 ∧ e = touchEvN) ∨
+    (i = 18 ∧ e = tickEvN) ∨ (i = 19 ∧ e = touchEvN) ∨
+    (i = 20 ∧ e = tickEvN) ∨ (i = 21 ∧ e = touchEvN) ∨
+    (i = 22 ∧ e = spawnEvB11) ∨ (i = 23 ∧ e = tickEvN) ∨
+    (i = 24 ∧ e = touchEvN) ∨ (i = 25 ∧ e = freeEvB11) ∨
+    (i = 26 ∧ e = tickEvB11) ∨ (i = 27 ∧ e = touchEvB11) := by
+  have hi : i < 28 := (List.getElem_of_getElem? h).1
+  interval_cases i <;>
+    simp only [evsCrashB11, List.getElem?_cons_succ, List.getElem?_cons_zero,
+      Option.some.injEq] at h <;>
+    first
       | exact Or.inl ⟨rfl, h.symm⟩
       | exact Or.inr ( Or.inl ⟨rfl, h.symm⟩)
       | exact Or.inr ( Or.inr ( Or.inl ⟨rfl, h.symm⟩))
