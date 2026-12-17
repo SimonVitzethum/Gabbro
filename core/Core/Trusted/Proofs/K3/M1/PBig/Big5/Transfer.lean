@@ -164,12 +164,9 @@ theorem pBig_run_step {M : CodeModel} {h : Hw} (hclass : PBigStepClass (M := M) 
               have hc0 : c = 0 := pBigForm_tick_ctx htick.1
               subst hc0
               rcases (show k = 0 ∨ k = 1 by omega) with rfl | rfl
-              · simp only [List.getElem?_cons_zero, Option.some.injEq] at hk
-                subst hk
+              cases hk
                 exact Or.inl ⟨d, rd, rfl⟩
-              · simp only [List.getElem?_cons_succ, List.getElem?_cons_zero,
-                  Option.some.injEq] at hk
-                subst hk
+                  cases hk
                 exact Or.inr (Or.inl ⟨cell, w, rfl⟩)
             | some st0 =>
               have hemit : CEv.emit (some (.act c (some st0) vis d cell w rd)) =
@@ -182,19 +179,14 @@ theorem pBig_run_step {M : CodeModel} {h : Hw} (hclass : PBigStepClass (M := M) 
               have hc0 : c = 0 := pBigForm_tick_ctx htick.1
               subst hc0
               rcases (show k = 0 ∨ k = 1 ∨ k = 2 by omega) with rfl | rfl | rfl
-              · simp only [List.getElem?_cons_zero, Option.some.injEq] at hk
-                subst hk
+              cases hk
                 refine Or.inr (Or.inr (Or.inl ?_))
                 show PBigFormX h s.ref st0
                 exact hform _ (show st0 ∈ CEv.emit (some (.act 0 (some st0) vis d cell w rd)) by
                   rw [hemit]; exact List.mem_cons_self)
-              · simp only [List.getElem?_cons_succ, List.getElem?_cons_zero,
-                  Option.some.injEq] at hk
-                subst hk
+                  cases hk
                 exact Or.inl ⟨d, rd, rfl⟩
-              · simp only [List.getElem?_cons_succ, List.getElem?_cons_zero,
-                  Option.some.injEq] at hk
-                subst hk
+                  cases hk
                 exact Or.inr (Or.inl ⟨cell, w, rfl⟩)
           | env r =>
             have hemit : CEv.emit (some (.env r)) = [r] := rfl
@@ -202,8 +194,7 @@ theorem pBig_run_step {M : CodeModel} {h : Hw} (hclass : PBigStepClass (M := M) 
             simp only [List.length_singleton] at hklen
             have hk0 : k = 0 := by omega
             subst hk0
-            simp only [List.getElem?_cons_zero, Option.some.injEq] at hk
-            subst hk
+            cases hk
             refine Or.inr (Or.inr (Or.inl ?_))
             show PBigFormX h s.ref r
             exact hform _ (show r ∈ CEv.emit (some (.env r)) by
@@ -215,8 +206,7 @@ theorem pBig_run_step {M : CodeModel} {h : Hw} (hclass : PBigStepClass (M := M) 
             simp only [List.length_singleton] at hklen
             have hk0 : k = 0 := by omega
             subst hk0
-            simp only [List.getElem?_cons_zero, Option.some.injEq] at hk
-            subst hk
+            cases hk
             refine Or.inr (Or.inr (Or.inl ?_))
             show PBigFormX h s.ref (Step.spec c pc n cell w sc ds)
             exact hform _ (show Step.spec c pc n cell w sc ds ∈ CEv.emit
@@ -227,8 +217,7 @@ theorem pBig_run_step {M : CodeModel} {h : Hw} (hclass : PBigStepClass (M := M) 
             simp only [List.length_singleton] at hklen
             have hk0 : k = 0 := by omega
             subst hk0
-            simp only [List.getElem?_cons_zero, Option.some.injEq] at hk
-            subst hk
+            cases hk
             refine Or.inr (Or.inr (Or.inl ?_))
             show PBigFormX h s.ref (Step.noise cell w)
             exact hform _ (show Step.noise cell w ∈ CEv.emit (some (.noise cell w)) by
@@ -240,8 +229,7 @@ theorem pBig_run_step {M : CodeModel} {h : Hw} (hclass : PBigStepClass (M := M) 
             simp only [List.length_singleton] at hklen
             have hk0 : k = 0 := by omega
             subst hk0
-            simp only [List.getElem?_cons_zero, Option.some.injEq] at hk
-            subst hk
+            cases hk
             refine Or.inr (Or.inr (Or.inl ?_))
             show PBigFormX h s.ref (Step.glitch c pc r' vv cap)
             exact hform _ (show Step.glitch c pc r' vv cap ∈ CEv.emit
@@ -252,8 +240,7 @@ theorem pBig_run_step {M : CodeModel} {h : Hw} (hclass : PBigStepClass (M := M) 
         simp only [List.length_singleton] at hklen
         have hk0 : k = 0 := by omega
         subst hk0
-        simp only [List.getElem?_cons_zero, Option.some.injEq] at hk
-        subst hk
+        cases hk
         refine Or.inr (Or.inr (Or.inr ?_))
         exact henv
     · have hlen : (CEv.emit e).length ≤ k := Nat.le_of_not_lt hklen
