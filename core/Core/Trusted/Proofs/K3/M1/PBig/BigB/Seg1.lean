@@ -338,4 +338,20 @@ theorem test_b0_hex3 {M : CodeModel} (hM : M.elaborate = elaborateText) {t : TCt
      hsuccpc.symm ▸ (by omega : t.pc + 1 ≤ pBigBase + 109)⟩
   exact ⟨ins2, hex2⟩
 
+/-- Test: atJoin address projection by rfl. -/
+theorem test_atjoin_pc {M : CodeModel} {t : TCtl} :
+    (t.atJoin (M.code p_big).joinAt).pc = t.pc := rfl
+
+/-- Test: put address projection by rfl. -/
+theorem test_put_pc {M : CodeModel} {t : TCtl} :
+    ((t.atJoin (M.code p_big).joinAt).put 5 1
+      ((t.atJoin (M.code p_big).joinAt).ctlLab)).pc =
+    (t.atJoin (M.code p_big).joinAt).pc := rfl
+
+/-- Test: successor address projection by rfl. -/
+theorem test_succ_pc {M : CodeModel} {t : TCtl} {v : View} {tc : Touch} {cell w : Nat} :
+    ({ ((t.atJoin (M.code p_big).joinAt).put 5 1
+        ((t.atJoin (M.code p_big).joinAt).ctlLab)).next with
+      owed := some ⟨.const 5 1, v, tc, cell, w, false⟩ } : TCtl).pc = t.pc + 1 := rfl
+
 end Gabbro.Core.Goal.M1.BigB
