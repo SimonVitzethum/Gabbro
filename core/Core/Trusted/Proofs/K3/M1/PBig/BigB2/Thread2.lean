@@ -135,4 +135,25 @@ theorem succ_pc_value {x : Execution} {hashf : Nat → Nat → Nat} {c n : Nat} 
   | pick k i => exact ⟨t.pc + 1, rfl, Or.inl rfl⟩
   | flushTiming => exact ⟨t.pc + 1, rfl, Or.inl rfl⟩
 
+theorem hj_test1 {nv : Nat} (hj : Instr.const 5 1 = Instr.jump nv ∨
+    ∃ r, Instr.const 5 1 = Instr.branch r nv) : False := by
+  rcases hj with hj | ⟨r, hj⟩
+  · cases hj
+  · cases hj
+theorem hj_test2 {nv : Nat} (hj : Instr.const 5 1 = Instr.jump nv ∨
+    ∃ r, Instr.const 5 1 = Instr.branch r nv) : False := by
+  rcases hj with hj | ⟨r, hj⟩
+  · injection hj
+  · injection hj
+theorem hj_test3 {nv : Nat} (hj : Instr.const 5 1 = Instr.jump nv ∨
+    ∃ r, Instr.const 5 1 = Instr.branch r nv) : False := by
+  rcases hj with hj | ⟨r, hj⟩
+  · simp only [reduceCtorEq] at hj
+  · simp only [reduceCtorEq] at hj
+theorem hj_test4 {nv : Nat} (hj : Instr.const 5 1 = Instr.jump nv ∨
+    ∃ r, Instr.const 5 1 = Instr.branch r nv) : False := by
+  rcases hj with hj | ⟨r, hj⟩
+  · simp only [↓reduceCtorEq] at hj
+  · simp only [↓reduceCtorEq] at hj
+
 end Gabbro.Core.Goal.M1.BigB
