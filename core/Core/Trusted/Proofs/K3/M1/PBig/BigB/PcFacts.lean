@@ -79,7 +79,8 @@ def PBigPcFacts (pc : Nat) (t : TCtl) : Prop :=
   ((pBigBase + 8 ≤ pc ∧ pc ≤ pBigBase + 12) →
     ∃ b g w, t.cap 3 = ⟨b, g, w⟩ ∧ b < 2 ^ 64) ∧
   (∀ m, t.msg 1 = some m → m.2.label = 0 ∧ m.2.payload < 2 ^ 64) ∧
-  (∀ p, t.owed = some p → p.view.pc ≤ pc)
+  (∀ p, t.owed = some p → p.view.pc ≤ pc) ∧
+  (∀ k, (t.cap k).base < 2 ^ 64)
 
 /-- The starting control of `p_big` keeps the pc-indexed B facts: at the base address
     every range clause is vacuous or reads the empty registers of the start. -/
@@ -92,7 +93,7 @@ theorem pBigPcFacts_init {M : CodeModel} (hM : M.elaborate = elaborateText) (c :
     fun h => absurd h (by omega), fun h => absurd h (by omega),
     fun h => absurd h (by omega), fun h => absurd h (by omega),
     fun h => absurd h (by omega), fun h => absurd h (by omega),
-    fun h => absurd h (by omega), ?_, ?_⟩
+    fun h => absurd h (by omega), ?_, ?_, fun _ => pow_pos (by omega) 64⟩
   · intro e he
     have h0 : (TCtl.init (M.code p_big) c).ctl = [] := rfl
     rw [h0] at he
@@ -112,9 +113,9 @@ theorem pBigPcFacts_init {M : CodeModel} (hM : M.elaborate = elaborateText) (c :
 theorem pBigPcFacts_atJoin {t : TCtl} {ja : Nat → Option Nat}
     (ht : PBigPcFacts t.pc t) : PBigPcFacts (t.atJoin ja).pc (t.atJoin ja) := by
   obtain ⟨hlab1, hlab2, hlab3, hctl, hrel1, hrel2, hreg01, hreg02, hreg03, hreg2, hreg30,
-    hreg31, hreg5, hcap11, hcap12, hcap4, hcap2, hcap3, hmsg, howed⟩ := ht
+    hreg31, hreg5, hcap11, hcap12, hcap4, hcap2, hcap3, hmsg, howed, hcapall⟩ := ht
   refine ⟨hlab1, hlab2, hlab3, ?_, hrel1, hrel2, hreg01, hreg02, hreg03, hreg2, hreg30,
-    hreg31, hreg5, hcap11, hcap12, hcap4, hcap2, hcap3, hmsg, howed⟩
+    hreg31, hreg5, hcap11, hcap12, hcap4, hcap2, hcap3, hmsg, howed, hcapall⟩
   intro e he
   exact hctl e (List.mem_filter.mp he).1
 

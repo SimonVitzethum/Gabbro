@@ -225,3 +225,6 @@ public import Core.Trusted.Proofs.K3.M1.Ref.RefNamed5.Prob34Thread2
 public import Core.Trusted.Proofs.K3.M1.Ref.RefNamed5.Prob34Adv3
 public import Core.Trusted.Proofs.K3.M1.PBig.BigB.Gen
 public import Core.Trusted.Proofs.K3.M1.PBig.BigB.PcFacts
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB.Step
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB.Step2
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB.Step3
