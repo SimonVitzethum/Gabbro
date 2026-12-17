@@ -245,14 +245,6 @@ public import Core.Trusted.Proofs.K3.M1.PBig.BigNV.Reach
 public import Core.Trusted.Proofs.K3.M1.PBig.BigNV.HwChoice
 public import Core.Trusted.Proofs.K3.M1.PBig.BigNV.Occurs485
 public import Core.Trusted.Proofs.K3.M1.PBig.BigNV.Transient491
-public import Core.Trusted.Proofs.K3.M1.PBig.BigNV.Cond0a
-public import Core.Trusted.Proofs.K3.M1.PBig.BigNV.Cond0b
-public import Core.Trusted.Proofs.K3.M1.PBig.BigNV.Cond1a
-public import Core.Trusted.Proofs.K3.M1.PBig.BigNV.Cond1b
-public import Core.Trusted.Proofs.K3.M1.PBig.BigNV.Cond2a
-public import Core.Trusted.Proofs.K3.M1.PBig.BigNV.Cond2b
-public import Core.Trusted.Proofs.K3.M1.PBig.BigNV.Cond3a
-public import Core.Trusted.Proofs.K3.M1.PBig.BigNV.Cond3b
 public import Core.Trusted.Proofs.K3.M1.PBig.BigNV.ActOfExec
 public import Core.Trusted.Proofs.K3.M1.PBig.BigNV.ActAllocP
 public import Core.Trusted.Proofs.K3.M1.PBig.BigB.Gen
@@ -307,3 +299,7 @@ public import Core.Trusted.Proofs.K3.M1.PBig.Big4a.SegC16a
 public import Core.Trusted.Proofs.K3.M1.PBig.Big4a.SegC18a
 public import Core.Trusted.Proofs.K3.M1.PBig.Big4a.SegC19a
 public import Core.Trusted.Proofs.K3.M1.PBig.Big2.SegB2ba
+public import Core.Trusted.Proofs.K3.M1.PBig.BigNV.ClassLow
+public import Core.Trusted.Proofs.K3.M1.PBig.BigNV.ClassHigh
+public import Core.Trusted.Proofs.K3.M1.PBig.BigNV.CondAll
+public import Core.Trusted.Proofs.K3.M1.PBig.BigNV.Occurs485b
