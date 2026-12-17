@@ -169,16 +169,33 @@ theorem indep_crashImages : IndependentLeg 14 := by
 theorem indep_erasure : IndependentLeg 5 := by
   refine ⟨trivialDecl, unitPageHw, fun _ => 0, runErasure, ?_, fun i hi hne => ?_⟩
   · intro h
-    exact (h 3 _ rfl).2 (0, 1) (by
-      simp only [runErasure, State.after, List.take, List.foldl_cons, List.foldl_nil,
-        Step.apply, State.empty, upd, decide_true, ↓reduceIte, secretCap, secretEv]
-      exact List.Mem.head _) rfl
-  · have hctx : ∀ r ∈ runErasure, r.ctx = 0 := oneCtx_of_all rfl
-    rcases i with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | i
+    exact (h 3 _ rfl).2 (0, 1, 1, 0) (List.Mem.head _) rfl
+  · have hleak : LeakFree (State.empty fun _ => 0) runErasure := by
+      unfold LeakFree runErasure
+      refine allSteps_step True.intro (allSteps_step True.intro (allSteps_step True.intro
+        (allSteps_step ?_ (allSteps_done _))))
+      simp only [leakFreeAt]
+      refine ⟨?_, fun l r hl => by cases hl, fun l => rfl⟩
+      intro cap hc
+      simp only [Step.apply, State.empty, upd, decide_true, ↓reduceIte, List.mem_filter,
+        List.mem_singleton, secretCap] at hc
+      obtain ⟨h1, h2⟩ := hc
+      exact ((of_decide_eq_true h2) h1).elim
+    have hmem : MemorySafe (State.empty fun _ => 0) runErasure := by
+      unfold MemorySafe runErasure
+      refine allSteps_step True.intro (allSteps_step ?_ (allSteps_step ?_
+        (allSteps_step True.intro (allSteps_done _))))
+      · exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, ⟨List.Mem.head _, _, rfl, rfl, rfl⟩,
+          ⟨_, rfl, Nat.lt_succ_self _⟩, _, rfl, Nat.lt_succ_self _⟩
+      · exact ⟨List.Mem.head _, _, rfl, rfl, rfl, rfl⟩
+    have hctx : ∀ r ∈ runErasure, r.ctx = 0 := oneCtx_of_all rfl
+    rcases i with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | i
     all_goals first | exact absurd rfl hne | omega | skip
     all_goals (try (show Required _ _; refine ⟨?_, requiredOrdered_of_all rfl⟩))
     all_goals first
       | exact raceFree_of_oneCtx hctx
+      | exact hleak
+      | exact hmem
       | (intro d b hb; cases hb)
       | exact budgetsMet_none
       | exact boundsMet_of_none (fun _ => rfl) (fun _ => rfl)
