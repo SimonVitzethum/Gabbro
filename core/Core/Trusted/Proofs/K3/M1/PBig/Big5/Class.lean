@@ -152,7 +152,7 @@ def PBigCtx1At (run : Run) (i : Nat) : Prop :=
     requirement is preceded by its mark with no crash between; and a second acquisition of
     a lock is preceded by a release or a crash. -/
 def PBigRunOk (init : State) (run : Run) : Prop :=
-  (∀ i j, i ≠ j → (PBigCtx1At run i ∨ PBigCtx1At run j) → PBigRaceRaw init run i j →
+  (∀ (i j : Nat), i ≠ j → (PBigCtx1At run i ∨ PBigCtx1At run j) → PBigRaceRaw init run i j →
     ∃ k, ((i < k ∧ k < j) ∨ (j < k ∧ k < i)) ∧ run[k]? = some Step.crash) ∧
   (∀ (i j : Nat) (c₀ : Ctx) (key₀ : Cap) (dest : Loc) (c₁ : Ctx) (via₀ : Cap) (ev : Event)
       (authBy₀ : Option Msg) (dur₀ : Nat),
@@ -170,12 +170,13 @@ def PBigRunOk (init : State) (run : Run) : Prop :=
     i < j → via.loc = dest →
     ∃ (k : Nat) (r : Step), i < k ∧ k < j ∧ run[k]? = some r ∧
       r.writeConverges (init.after (run.take k)) dest) ∧
-  (∀ i c p, run[i]? = some (Step.require c p) → ∃ j c', run[j]? = some (Step.mark c' p) ∧ j < i ∧
-    ∀ k, j < k → k < i → run[k]? ≠ some Step.crash) ∧
-  (∀ i j c c' l r r', i < j → run[i]? = some (Step.lockAcquire c l r) →
+  (∀ (i : Nat) (c : Ctx) (p : Nat), run[i]? = some (Step.require c p) →
+    ∃ (j : Nat) (c' : Ctx), run[j]? = some (Step.mark c' p) ∧ j < i ∧
+    ∀ k : Nat, j < k → k < i → run[k]? ≠ some Step.crash) ∧
+  (∀ (i j : Nat) (c c' : Ctx) (l r r' : Nat), i < j → run[i]? = some (Step.lockAcquire c l r) →
     run[j]? = some (Step.lockAcquire c' l r') →
-    (∃ t, i < t ∧ t < j ∧ run[t]? = some (Step.lockRelease c l)) ∨
-    ∃ k, i < k ∧ k < j ∧ run[k]? = some Step.crash)
+    (∃ t : Nat, i < t ∧ t < j ∧ run[t]? = some (Step.lockRelease c l)) ∨
+    ∃ k : Nat, i < k ∧ k < j ∧ run[k]? = some Step.crash)
 
 /-- `AllSteps` on the empty run. -/
 theorem pBig_allSteps_nil {s : State} {P : State → Step → Prop} : AllSteps s [] P := by
