@@ -356,7 +356,8 @@ theorem k3m1_nv230_j13 {M : CodeModel} (hE : M.elaborate = elaborateText)
     simp only [List.foldl_cons, List.foldl_nil, Nat.zero_or]
   have hemits1 : Emits xEraseB13 h (fun ins' => h.dur ins' 0 (t1.view ins')) 0 2
       (t1.atJoin (M.code rB13).joinAt) (.allocS 1 3 0 1 0 0 (fun _ => some (0, 1)) false)
-      allocEvB13 t2 := by rw [ht2def]
+      allocEvB13 t2 := by
+    rw [ht2def]
     convert Emits.allocS (x := xEraseB13) (hw := h)
       (dur := fun ins' => h.dur ins' 0 (t1.view ins')) (c := 0) (i := 2)
       (t := (t1.atJoin (M.code rB13).joinAt))

@@ -192,7 +192,8 @@ theorem k3m1_nv230_j33 {M : CodeModel} (hE : M.elaborate = elaborateText)
     simpa only [rB11, elaborateStmt, elaborateOperand, show rB11D.length + 4 = 5 from rfl] using h0
   have hinstr3post : (M.code rB11).instr t3post.pc = some (.spawn 2 0) := by
     have hpc3post : t3post.pc = 6 := by
-    show t2postB.pc + 1 = 6; rw [hpc2postB]
+    show t2postB.pc + 1 = 6
+    rw [hpc2postB]
     rw [hpc3post, hcode]
     have h0 := elaborateText_printTextOf_instr rB11_textOk rB11_ne (i := 5) (s := .spawn (.num 2) 0)
       (by simp only [rB11S, List.getElem?_cons_succ, List.getElem?_cons_succ,
