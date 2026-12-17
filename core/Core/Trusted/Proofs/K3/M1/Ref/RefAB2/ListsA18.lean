@@ -288,7 +288,7 @@ theorem r10_run_a {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
         exact (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields_gen (M.code r10)).2.2.2.1 1 |>.trans (by
           exact hcapB 1 |>.trans
             ((Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields_gen (l := a2.ctl 0)
-              (M.code r10)).2.2.2.1 1 |>.trans hcap2)))
+              (M.code r10)).2.2.2.1 1 |>.trans hcap2))))
   have hexec6 : Exec h a5.ref 0 ((a5.ctl 0).atJoin (M.code r10))
       (h.dur (.grant 1 4 none) (a5.uarch (h.timingCell (a5.ref.dom 0)))
         (ctlView (a5.ctl 0) (.grant 1 4 none)))
