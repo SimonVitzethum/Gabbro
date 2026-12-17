@@ -340,13 +340,15 @@ theorem k3m1_nv230_j13 {M : CodeModel} (hE : M.elaborate = elaborateText)
   have hl3t2 : t2.lab 3 = 0 := by
     rw [ht2def]
     simp only [TCtl.put, ↓reduceIte, if_true, TCtl.atJoin, ht1def, TCtl.next, TCtl.put, TCtl.init,
-      TCtl.ctlLab, List.filter_nil, List.foldl_nil, joinLabel_zero_right]
+      TCtl.ctlLab, List.filter_nil, List.foldl_nil, joinLabel_zero_right,
+      show xEraseB13.shapeAt 2 = 0 from rfl]
   have hctl2b : t2b.ctl = [(0, 2)] := by
     rw [ht2bdef]
     simp only [TCtl.branched, TCtl.atJoin, ht2def, ht1def, TCtl.next, TCtl.put, TCtl.init,
       TCtl.ctlLab, List.filter_nil, List.foldl_cons, List.foldl_nil, ↓reduceIte, if_true,
       List.find?_nil, Option.map_none, Option.getD_none, hl3t2, Nat.or_zero,
-      joinLabel_zero_right, show (M.code rB13).entry 0 = 0 from hpc]
+      joinLabel_zero_right, show xEraseB13.shapeAt 2 = 0 from rfl,
+      show (M.code rB13).entry 0 = 0 from hpc]
   have hj2 : (M.code rB13).joinAt 2 = some 7 := by rw [hcode]; exact rB13_joinAt2
   have hatJoin2b : ((t2b).atJoin (M.code rB13).joinAt).ctl = [(0, 2)] := by
     show List.filter (fun e => (M.code rB13).joinAt e.2 != some t2b.pc) t2b.ctl = [(0, 2)]

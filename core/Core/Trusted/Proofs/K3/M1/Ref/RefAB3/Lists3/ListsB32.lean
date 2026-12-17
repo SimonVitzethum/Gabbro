@@ -225,7 +225,7 @@ theorem rB12_joinAt3 : (elaborateText rB12).joinAt 3 = some 9 := by
 /-- The store event of the erasure-ordered refuter: a non-atomic
     write of `0` through the allocated handle, citing no answer. -/
 def storeEvB12 : Ev :=
-  .access ⟨0, 0, true⟩ ⟨0, .write, 0, .na, 0, none, 1, 0, 1 <<< 64⟩ none 1
+  .access ⟨0, 0, true⟩ ⟨0, .write, 0, .na, 0, none, 1, 0, 0⟩ none 1
 
 /-- The erase event of the erasure-ordered refuter: context `1`
     erases the empty handle. -/
