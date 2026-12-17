@@ -24,6 +24,7 @@ open Gabbro.Core.Axiomatic
 /-- The facts about a code model at `p_big` that the B legs read. -/
 structure PBigFacts (M : CodeModel) : Prop where
   codeEq : M.code p_big = elaborateText p_big
+  elaborateEq : M.elaborate = elaborateText
   entryEq : ∀ c, (M.code p_big).entry c = pBigBase
   instrCases : ∀ pc i, (M.code p_big).instr pc = some i →
     (pc = pBigBase + 0 ∧ i = .const 5 1) ∨
