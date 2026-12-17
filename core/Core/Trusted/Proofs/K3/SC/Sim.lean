@@ -59,7 +59,7 @@ theorem sim_thread_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false
           simp only [TCtl.atJoin, hctl, List.filter_nil]
         cases hs with
         | jump k =>
-          have hpc1u : (u.ctl 0).pc = 1 := hpcCorr.trans hpc
+          have hpc1u : (u.ctl 0).pc = 4 := hpcCorr.trans hpc
           obtain ⟨d, cell, wA, u1, hstep, hinv1, hpc0u1⟩ :=
             jump_step_p0 hf hc hu hpc1u
           obtain ⟨esTail, u', hrTail, hinv', hallowTail, hcorrTail⟩ :=
@@ -120,7 +120,7 @@ theorem sim_thread_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false
           have hgoodTail : ∀ p ∈ evs, (∀ m, p.2 = .recv 0 m →
                 m.label = 0 ∧ m.payload < 2 ^ 64) ∧ (p.2 = .crash → h.crashes = true) :=
             fun p hp => hgood p (List.mem_cons_of_mem _ hp)
-          have hpc0u : (u.ctl 0).pc = 0 := hpcCorr.trans hpc
+          have hpc0u : (u.ctl 0).pc = 3 := hpcCorr.trans hpc
           obtain ⟨d, cell, wA, u1, hstep, hinv1, hpc1u1⟩ :=
             send_step_p0 hf hc hu hpc0u
           obtain ⟨esTail, u', hrTail, hinv', hallowTail, hcorrTail⟩ :=

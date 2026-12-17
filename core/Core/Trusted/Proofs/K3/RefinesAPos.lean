@@ -77,7 +77,7 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
     ∀ (ls : List (Option (impl M0 p0 h).Label)) {s0 s t : CSys}
       {acc : List (Option (impl M0 p0 h).Label)},
       UnitPath (impl M0 p0 h) 0 (unitPred h 0) s0 (some sendLabel :: acc) s 1 →
-      P0Inv s0 → P0Inv s → (s.ctl 0).pc = 1 →
+      P0Inv s0 → P0Inv s → (s.ctl 0).pc = 4 →
       acc.length + ls.length + 1 = N →
       Path (impl M0 p0 h) (fun _ _ => True) s ls t →
       ∃ t' obs, IRun (impl M0 p0 h) (fun c => ¬ Done (impl M0 p0 h) c t') [] s0 obs t' ∧
@@ -118,7 +118,7 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
         · have h01 : (0 : Nat) = 1 := (hsendPc rfl).1.symm.trans hpc1
           cases h01
         · -- jump closes the unit
-          have hpcu : (u.ctl 0).pc = 0 := (hjumpPc rfl).2
+          have hpcu : (u.ctl 0).pc = 3 := (hjumpPc rfl).2
           have hcontrib : (if (impl M0 p0 h).visible (some jumpLabel) &&
               !((impl M0 p0 h).midCan s (some jumpLabel) 0) then 1 else 0) = 0 := rfl
           have hup' := UnitPath.append_step hup hstep
@@ -174,7 +174,7 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
             (show unitPred h 0 s (some (CEv.env (.recv 0 m), false)) from
               Or.inr ⟨impl_actor_recv, Or.inr (Or.inr (Or.inr hmid0))⟩)
           have hup1 := hcontrib ▸ hup'
-          have hpcu : (u.ctl 0).pc = 1 := by
+          have hpcu : (u.ctl 0).pc = 4 := by
             have hk := hpcKeep (Or.inl ⟨m, rfl⟩)
             rw [hk]
             exact hpc1
@@ -235,7 +235,7 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
             (show unitPred h 0 s (some (CEv.env (.writeBack x), false)) from
               Or.inr ⟨impl_actor_writeBack, Or.inr (Or.inr (Or.inr hmid0))⟩)
           have hup1 := hcontrib ▸ hup'
-          have hpcu : (u.ctl 0).pc = 1 := by
+          have hpcu : (u.ctl 0).pc = 4 := by
             have hk := hpcKeep (Or.inr (Or.inl ⟨x, rfl⟩))
             rw [hk]
             exact hpc1
@@ -263,7 +263,7 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
             (show unitPred h 0 s (some (CEv.spec 0 pc n 0 0 sc ds, false)) from
               Or.inr ⟨impl_actor_spec, Or.inr (Or.inl impl_probe_spec)⟩)
           have hup1 := hcontrib ▸ hup'
-          have hpcu : (u.ctl 0).pc = 1 := by
+          have hpcu : (u.ctl 0).pc = 4 := by
             have hk := hpcKeep (Or.inr (Or.inr (Or.inl ⟨pc, n, sc, ds, rfl⟩)))
             rw [hk]
             exact hpc1
@@ -293,7 +293,7 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
             (show unitPred h 0 s (some (noiseLabel cell w)) from
               Or.inr ⟨impl_actor_noise, Or.inr (Or.inr (Or.inr hmid0))⟩)
           have hup1 := hcontrib ▸ hup'
-          have hpcu : (u.ctl 0).pc = 1 := by
+          have hpcu : (u.ctl 0).pc = 4 := by
             have hk := hpcKeep (Or.inr (Or.inr (Or.inr ⟨cell, w, rfl⟩)))
             rw [hk]
             exact hpc1
@@ -419,14 +419,14 @@ theorem impl_mid_noise_unit_erfuellbar :
         [some sendLabel, some (noiseLabel 0 1), some jumpLabel] t := by
   obtain ⟨h, hrows, -, -, hot, -⟩ := p0_counter_hw
   obtain ⟨hf, hc⟩ := p0_rowsHold_faultfree hrows
-  have hpc0 : ((M0.init p0).ctl 0).pc = 0 := by
-    show ((M0.init p0).ctl 0).pc = 0
-    show (Ctl.init (M0.code p0) 0).pc = 0
+  have hpc0 : ((M0.init p0).ctl 0).pc = 3 := by
+    show ((M0.init p0).ctl 0).pc = 3
+    show (Ctl.init (M0.code p0) 0).pc = 3
     simp only [Ctl.init, p0_code_entry]
   obtain ⟨s1, hstep1, hpc1, hinv1, -⟩ := send_step_exists hf hc p0Inv_init hpc0
   obtain ⟨s2, hstep2, hs2eq, hinv2⟩ :=
     noise_step_exists hf hc hinv1 (cell := 0) (w := 1) (hot 0)
-  have hpc2 : (s2.ctl 0).pc = 1 := by
+  have hpc2 : (s2.ctl 0).pc = 4 := by
     rw [hs2eq]
     exact hpc1
   obtain ⟨s3, hstep3, hpc3, hinv3, -⟩ := jump_step_exists hf hc hinv2 hpc2
