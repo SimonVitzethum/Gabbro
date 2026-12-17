@@ -50,11 +50,29 @@ theorem obl_b0 {M : CodeModel} (hM : M.elaborate = elaborateText)
     cases hs with
     | @const r0 v0 =>
       obtain ⟨ins2, hex2⟩ := pBig_instr_exists hM (pc := t.pc + 1) (by omega)
-      refine ⟨ins2, hex2, pcFacts_put_next (pc := t.pc) htA rfl (Or.inr hctlLabA)
-        (by show v.pc ≤ t.pc + 1; omega) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_⟩
+      refine ⟨ins2, hex2, ?_, hcapLabA, hmsgLabA, hctlA, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+        ?_, ?_, ?_, ?_, ?_, hmsgA, ?_, hcapallA⟩
+      · intro q hq
+        show (if q = 5 then (t.atJoin (M.code p_big).joinAt).ctlLab else
+          (t.atJoin (M.code p_big).joinAt).lab q) = 0
+        by_cases hq5 : q = 5
+        · subst hq5
+          rw [if_pos rfl]
+          exact hctlLabA
+        · rw [if_neg hq5]
+          exact hlabA q hq
+      · intro q hq
+        show (if q = 5 then false else (t.atJoin (M.code p_big).joinAt).rel q) = false
+        by_cases hq5 : q = 5
+        · subst hq5
+          rw [if_pos rfl]
+        · rw [if_neg hq5]
+          exact hrelA q hq
       · intro h
         exact absurd h (by omega)
       · intro h
+        have h' : t.pc + 1 ≤ pBigBase + 4 ∨ t.pc + 1 = pBigBase + 17 ∨
+            t.pc + 1 = pBigBase + 18 := h
         show (if (0 : Nat) = 5 then 1 % 2 ^ 64 else
           (t.atJoin (M.code p_big).joinAt).reg 0) = 0
         rw [if_neg (by omega)]
@@ -73,6 +91,31 @@ theorem obl_b0 {M : CodeModel} (hM : M.elaborate = elaborateText)
         show (if (5 : Nat) = 5 then 1 % 2 ^ 64 else
           (t.atJoin (M.code p_big).joinAt).reg 5) = 1
         rw [if_pos rfl]
+      · intro _
+        exact ⟨((t.atJoin (M.code p_big).joinAt).cap 1).base,
+          ((t.atJoin (M.code p_big).joinAt).cap 1).gen,
+          ((t.atJoin (M.code p_big).joinAt).cap 1).write, handle_eta _, hcapallA 1⟩
+      · intro _
+        exact ⟨((t.atJoin (M.code p_big).joinAt).cap 1).base,
+          ((t.atJoin (M.code p_big).joinAt).cap 1).gen,
+          ((t.atJoin (M.code p_big).joinAt).cap 1).write, handle_eta _, hcapallA 1⟩
+      · intro _
+        exact ⟨((t.atJoin (M.code p_big).joinAt).cap 4).base,
+          ((t.atJoin (M.code p_big).joinAt).cap 4).gen,
+          ((t.atJoin (M.code p_big).joinAt).cap 4).write, handle_eta _, hcapallA 4⟩
+      · intro _
+        exact ⟨((t.atJoin (M.code p_big).joinAt).cap 2).base,
+          ((t.atJoin (M.code p_big).joinAt).cap 2).gen,
+          ((t.atJoin (M.code p_big).joinAt).cap 2).write, handle_eta _, hcapallA 2⟩
+      · intro _
+        exact ⟨((t.atJoin (M.code p_big).joinAt).cap 3).base,
+          ((t.atJoin (M.code p_big).joinAt).cap 3).gen,
+          ((t.atJoin (M.code p_big).joinAt).cap 3).write, handle_eta _, hcapallA 3⟩
+      · intro q hq
+        have hq2 : q = ⟨.const 5 1, v, tc, cell, w, false⟩ := (Option.some.inj hq).symm
+        subst hq2
+        show v.pc ≤ t.pc + 1
+        omega
   · intro e t' hem
     cases hem
 
