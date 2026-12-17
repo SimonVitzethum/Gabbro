@@ -63,8 +63,6 @@ def PBigFailAt (q : Nat) (u : CSys) : Prop :=
   (q = pBigBase + 29 → (u.ctl 0).reg 8 = 0 ∧ (u.ctl 0).cap 1 = noCap) ∧
   (q = pBigBase + 21 ∧ (u.ctl 0).reg 8 = 0 →
     (u.ctl 0).cap 2 = noCap ∨ (u.ctl 0).cap 3 = noCap) ∧
-  (q = pBigBase + 123 ∧ (u.ctl 0).rel 6 = false →
-    (u.ctl 0).reg 6 = 0 ∧ (u.ctl 0).lab 6 = 0) ∧
   ((q = pBigBase + 6 ∨ q = pBigBase + 9 ∨ q = pBigBase + 12 ∨ q = pBigBase + 24 ∨
     q = pBigBase + 31 ∨ q = pBigBase + 40 ∨ q = pBigBase + 49 ∨ q = pBigBase + 54 ∨
     q = pBigBase + 62 ∨ q = pBigBase + 71 ∨ q = pBigBase + 80 ∨ q = pBigBase + 88 ∨
@@ -104,7 +102,7 @@ structure PBigInv (u : CSys) : Prop where
     ((u.ctl c).msgLab r = 0 ∨ (u.ctl c).msgLab r = 1 <<< 64) ∧
     ∀ e ∈ (u.ctl c).ctl, e.1 = 0 ∨ e.1 = 1 <<< 64
   rel : (∀ c r, r ≠ 6 → (u.ctl c).rel r = false) ∧
-    (pBigBase + 119 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 122 → (u.ctl 0).rel 6 = true ∧ (u.ctl 0).reg 6 < 2 ^ 64)
+    (pBigBase + 119 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 121 → (u.ctl 0).rel 6 = true ∧ (u.ctl 0).reg 6 < 2 ^ 64)
   reg0 : (((u.ctl 0).pc ≤ pBigBase + 4 ∨ (u.ctl 0).pc = pBigBase + 28 ∨
   (u.ctl 0).pc = pBigBase + 29) → (u.ctl 0).reg 0 = 0) ∧
     (((pBigBase + 5 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 27) ∨
@@ -452,7 +450,7 @@ theorem pBigInv_init {M : CodeModel} (hM : M.elaborate = elaborateText) :
       fun h => absurd h (by omega), fun h => absurd h (by omega),
       fun h => absurd h (by omega), fun h => absurd h (by omega),
       fun h => absurd h (by omega), fun h => absurd h.1 (by omega),
-      fun h => absurd h.1 (by omega), fun h => absurd h (by omega),
+      fun h => absurd h (by omega),
       fun h => absurd h (by omega), fun h => absurd h (by omega),
       fun h => absurd h (by omega)⟩
 

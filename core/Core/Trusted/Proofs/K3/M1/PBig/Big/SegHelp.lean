@@ -82,7 +82,7 @@ def PBigPhase (u : CSys) : Prop :=
     (((u.ctl 0).pc = pBigBase + 11 ∨ (u.ctl 0).pc = pBigBase + 14) → u.ref.word ((u.ctl 0).cap 2).loc = 0)) ∧
   (pBigBase + 138 ≤ (u.ctl 0).pc → 0 ∈ u.ref.marked) ∧
   ((u.ctl 0).pc ≤ pBigBase + 143 → u.ref.askedBy.count (0, 0) = 0) ∧
-  (pBigBase + 119 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 122 → (u.ctl 0).rel 6 = true ∧ (u.ctl 0).reg 6 < 2 ^ 64) ∧
+  (pBigBase + 119 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pBigBase + 121 → (u.ctl 0).rel 6 = true ∧ (u.ctl 0).reg 6 < 2 ^ 64) ∧
   (∀ x ∈ u.ref.noncesSeen, ∀ cell, u.ref.cells x.1.1 = some cell →
     x.1.2 < cell.gen ∨ cell.state ≠ .live ∨
       (x.1 = (((u.ctl 0).cap 1).loc, ((u.ctl 0).cap 1).gen) ∧

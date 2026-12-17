@@ -211,7 +211,7 @@ theorem pBigPhase_intro {v : CSys} {q : Nat} (hpc : (v.ctl 0).pc = q)
       ((q = pBigBase + 11 ∨ q = pBigBase + 14) → v.ref.word ((v.ctl 0).cap 2).loc = 0))
     (hmarked : pBigBase + 138 ≤ q → 0 ∈ v.ref.marked)
     (hasked : q ≤ pBigBase + 143 → v.ref.askedBy.count (0, 0) = 0)
-    (hrel6 : pBigBase + 119 ≤ q ∧ q ≤ pBigBase + 122 → (v.ctl 0).rel 6 = true ∧ (v.ctl 0).reg 6 < 2 ^ 64)
+    (hrel6 : pBigBase + 119 ≤ q ∧ q ≤ pBigBase + 121 → (v.ctl 0).rel 6 = true ∧ (v.ctl 0).reg 6 < 2 ^ 64)
     (hnonces : ∀ x ∈ v.ref.noncesSeen, ∀ cell, v.ref.cells x.1.1 = some cell →
       x.1.2 < cell.gen ∨ cell.state ≠ .live ∨
         (x.1 = (((v.ctl 0).cap 1).loc, ((v.ctl 0).cap 1).gen) ∧ (q = pBigBase + 15 ∨ q = pBigBase + 16)))
@@ -240,7 +240,7 @@ theorem pBigPhase_intro {v : CSys} {q : Nat} (hpc : (v.ctl 0).pc = q)
       (q ≠ pBigBase + 136 ∧ q ≠ pBigBase + 135 → v.ref.locks 0 = none)))
     (hfail : PBigFailAt q v := by
       unfold PBigFailAt
-      refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> intro h <;>
+      refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> intro h <;>
         first | exact absurd h.1 (by omega) | exact absurd h (by omega)) :
     PBigPhase v := by
   unfold PBigPhase
