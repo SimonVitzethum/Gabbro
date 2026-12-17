@@ -164,10 +164,10 @@ theorem act_share75 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
       · intro h
         exact absurd h (by omega)
       · intro _
-        exact Or.inl (by show upd ((((((u.ctl 0).atJoin (elaborateText p_big))).withCap 1 noCap).withCapLab 1
-            (joinLabel ((((u.ctl
-              0).atJoin (elaborateText p_big))).lab 3) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)))).reg 9 (0
-                  % 2 ^ 64) 9 = 0
+        exact Or.inl (by
+          show upd ((((((u.ctl 0).atJoin (elaborateText p_big))).withCap 1 noCap).withCapLab 1 (joinLabel ((((u.ctl
+              0).atJoin (elaborateText p_big))).lab 3) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)))).reg 9 (0 %
+              2 ^ 64) 9 = 0
           rw [updAtSelf])
       · intro h
         exact absurd h (by omega)
@@ -292,10 +292,10 @@ theorem act_share75 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
       · intro h
         exact absurd h (by omega)
       · intro _
-        exact Or.inr (by show upd ((((((u.ctl 0).atJoin (elaborateText p_big))).withCap 1 ⟨base,
-            (u.ref.cells base).elim 0 (fun cell0
+        exact Or.inr (by
+          show upd ((((((u.ctl 0).atJoin (elaborateText p_big))).withCap 1 ⟨base, (u.ref.cells base).elim 0 (fun cell0
               => cell0.gen + 1), true⟩).withCapLab 1 (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 3)
-                  ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)))).reg 9 (1 % 2 ^ 64) 9 = 1
+              ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)))).reg 9 (1 % 2 ^ 64) 9 = 1
           rw [updAtSelf])
       · intro h
         exact absurd h (by omega)
