@@ -320,3 +320,5 @@ public import Core.Trusted.Proofs.K3.M1.Inout3.MemThreadEmitAllocB
 public import Core.Trusted.Proofs.K3.M1.Inout3.MemThreadEmitStepsB
 public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread2
 public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread3
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread4
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread5
