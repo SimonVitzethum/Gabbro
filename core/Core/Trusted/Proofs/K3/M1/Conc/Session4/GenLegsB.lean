@@ -51,11 +51,11 @@ theorem sessGen_execsB_secretsZero {M : CodeModel} {txt : String} {outFirst : Bo
     rcases hform i _ hev with heq | ⟨v, heq, -⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ |
       ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ |
       ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> cases heq
-  · intro i c d hh a hev hout _ _
+  · intro i c d hh a shp hev hout _ _
     rcases hform i _ hev with heq | ⟨v, heq, -⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ |
       ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ |
       ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> cases heq
-  · intro i c d hh hev hout _
+  · intro i c d hh shp hev hout _
     rcases hform i _ hev with heq | ⟨v, heq, -⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ |
       ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ |
       ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> cases heq
