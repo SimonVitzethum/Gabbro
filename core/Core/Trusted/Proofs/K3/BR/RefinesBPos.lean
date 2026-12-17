@@ -33,17 +33,19 @@ theorem startsWithUntimed_of_map_eq {x : Execution} {l l' : List Ev}
 /-- A path over `implB` from a list can be replayed from an untimed-equal list, ending in an
     untimed-equal list. -/
 theorem path_of_map_untimed {E : Execution → Prop} {outside : Ctx → Bool}
-    {dur : Option (Nat × Nat)} {P : List Ev → Option (Ev × Bool) → Prop} {s s' : List Ev}
+    {dur : Option (Nat × Nat)} {s s' : List Ev}
     (hss : s.map Ev.untimed = s'.map Ev.untimed) :
     ∀ {ls : List (Option (Ev × Bool))} {t : List Ev},
-      Path (implB E outside dur) P s ls t →
-      ∃ t', t'.map Ev.untimed = t.map Ev.untimed ∧ Path (implB E outside dur) P s' ls t' := by
+      Path (implB E outside dur) (fun _ _ => True) s ls t →
+      ∃ t', t'.map Ev.untimed = t.map Ev.untimed ∧
+        Path (implB E outside dur) (fun _ _ => True) s' ls t' := by
   intro ls
   induction ls generalizing s s' with
   | nil =>
     intro t hp
     rcases Path.inv hp with ⟨-, rfl⟩ | ⟨l', u, ms, hls, -, -, -⟩
-    · exact ⟨s', (by assumption).symm, Path.nil s'⟩
+    · have hss' : s.map Ev.untimed = s'.map Ev.untimed := by assumption
+      exact ⟨s', hss'.symm, Path.nil s'⟩
     · cases hls
   | cons l ls ih =>
     intro t hp
@@ -56,7 +58,7 @@ theorem path_of_map_untimed {E : Execution → Prop} {outside : Ctx → Bool}
       have hm : (s ++ [e]).map Ev.untimed = (s' ++ [e]).map Ev.untimed := by
         simp only [List.map_append, List.map_cons, List.map_nil, hss]
       obtain ⟨t', ht', hp'⟩ := ih hm hprest
-      refine ⟨t', ht', Path.cons ?_ hP hp'⟩
+      refine ⟨t', ht', Path.cons ?_ True.intro hp'⟩
       exact ⟨e, x, hx, startsWithUntimed_of_map_eq hstart hm, rfl,
         by rw [shown_eq_of_map_untimed hss rfl]⟩
 
@@ -625,7 +627,7 @@ theorem refinesB_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
                 fun x => x.ctx == 0 && x.readsAnswer) = false := by
               rw [List.any_append, hnoans]
               rfl
-            have hlen'' : [].length + ls'.length + 1 = N := by
+            have hlen'' : (([] : List (Option (MB0 h).Label)).length + ls'.length + 1 = N) := by
               simp only [List.length_nil, List.length_cons] at hlen ⊢
               exact hlen
             obtain ⟨t', obs, hrun, hequiv, hhoist⟩ :=
