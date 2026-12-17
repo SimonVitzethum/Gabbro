@@ -184,12 +184,44 @@ theorem act_cryptoF2 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
       exact ⟨cell, hcell, rfl, fun heq => (h1 heq).elim, fun _ => rfl⟩
   have hcapdata := hu.capLive1.2.2.2.1 (Or.inr (by omega))
   obtain ⟨husable3, hwrite3, cell3, hcell3, hkind3, hpurp3, hsize3⟩ := hcapdata
+  have hfailF2 : PBigFailAt (pBigBase + 21) ⟨Step.apply (Step.apply u.ref (.free 0 (((u.ctl 0).atJoin (elaborateText
+      p_big)).cap 2) d)) (.tick 0 d rd), upd u.ctl 0 ((((u.ctl 0).atJoin (elaborateText p_big))).next), upd
+      u.uarch 0 w,
+      u.timeline ++ [(0, u.ref.dom 0, d)]⟩ := by
+    unfold PBigFailAt
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    · intro h
+      exact absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega)
+    · intro h
+      exact absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega)
+    · intro h
+      exact absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega)
+    · intro h
+      exact absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega)
+    · intro h
+      exact absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega)
+    · intro h
+      exact absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega)
+    · intro h
+      exact absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega)
+    · intro h
+      rcases hu.failCase.2.2.2.1 (by omega) with ⟨-, hcap3⟩ | ⟨hreg1, -⟩
+      · exact Or.inr hcap3
+      · exact absurd (hreg1.symm.trans h.2) (by decide)
+    · intro h
+      exact absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega)
+    · intro h
+      exact absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega)
+    · intro h
+      exact absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega)
+    · intro h
+      exact absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega)
   have hpcge : (u.ctl 0).pc ≤ (((((u.ctl 0).atJoin (elaborateText p_big))).next)).pc := by omega
   have hphase : PBigPhase ⟨Step.apply (Step.apply u.ref (.free 0 (((u.ctl 0).atJoin (elaborateText
       p_big)).cap 2) d)) (.tick 0 d rd), upd u.ctl 0 ((((u.ctl 0).atJoin (elaborateText p_big))).next), upd
       u.uarch 0 w,
       u.timeline ++ [(0, u.ref.dom 0, d)]⟩ := by
-    refine pBigPhase_intro (q := pBigBase + 22) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+    refine pBigPhase_intro (q := pBigBase + 21) (hfail := hfailF2) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     · exact hpcnew.trans (by omega)
     · exact ended_convert hu.ended (by omega) (by omega)
     · refine ⟨by omega, by omega, ?_⟩
@@ -203,7 +235,7 @@ theorem act_cryptoF2 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
     · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
         fun h => absurd h (by omega)⟩
     · exact fun h => absurd h (by omega)
-    · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
+    · exact ⟨fun h => absurd h (by omega), fun _ => hu.capLive1.2.1 (Or.inr (Or.inl (by omega))),
         fun h => absurd h (by omega), fun h => absurd h (by omega),
         fun h => absurd h (by omega)⟩
     · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
