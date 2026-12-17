@@ -42,11 +42,11 @@ theorem term_segInv {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
   induction hr with
   | nil =>
     have hinv0 := termInv_init hE
-    have hpc0 : ((M.init p_term).ctl 0).pc = 3 := by
+    have hpc0 : ((M.init p_term).ctl 0).pc = 7 := by
       have h1 : (M.init p_term).ctl 0 = Ctl.init (elaborateText p_term) 0 := by
         simp only [CodeModel.init, term_code_eq hE, codeInit]
       rw [h1]
-      show (Ctl.init (elaborateText p_term) 0).pc = 3
+      show (Ctl.init (elaborateText p_term) 0).pc = 7
       simp only [Ctl.init, term_entry_elab]
     have hend0 : (M.init p_term).ref.ended 0 = false := by
       obtain ⟨-, -, -, -, -, hphase0⟩ := hinv0
