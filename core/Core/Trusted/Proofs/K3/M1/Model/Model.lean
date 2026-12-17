@@ -307,14 +307,14 @@ theorem p_sessA_ne_p0 : p_sessA ≠ p0 := by
   intro h
   have hd := congrArg declLines h
   rw [pSessA_text.1, p0_declLines] at hd
-  simp only [pSessAD, p0D, reduceCtorEq] at hd
+  simp only [pSessAD, p0D, List.cons.injEq, reduceCtorEq, false_and] at hd
 
 /-- `p_sessB` is not `p0`: the headers differ. -/
 theorem p_sessB_ne_p0 : p_sessB ≠ p0 := by
   intro h
   have hd := congrArg declLines h
   rw [pSessB_text.1, p0_declLines] at hd
-  simp only [pSessBD, p0D, reduceCtorEq] at hd
+  simp only [pSessBD, p0D, List.cons.injEq, reduceCtorEq, false_and] at hd
 
 /-- `p_sessB` is not `p_sessA`: the session sides differ. -/
 theorem p_sessB_ne_p_sessA : p_sessB ≠ p_sessA := by
@@ -329,14 +329,14 @@ theorem p0_ne_spawnjoin : p0 ≠ p_spawnjoin := by
   intro h
   have hd := congrArg declLines h
   rw [p0_declLines, pSpawnJoin_text.1] at hd
-  simp only [pSpawnJoinD, p0D, reduceCtorEq] at hd
+  simp only [pSpawnJoinD, p0D, List.cons.injEq, reduceCtorEq, false_and] at hd
 
 /-- `p0` is not `p_preempt`: the headers differ. -/
 theorem p0_ne_preempt : p0 ≠ p_preempt := by
   intro h
   have hd := congrArg declLines h
   rw [p0_declLines, pPreempt_text.1] at hd
-  simp only [pPreemptD, p0D, reduceCtorEq] at hd
+  simp only [pPreemptD, p0D, List.cons.injEq, reduceCtorEq, false_and] at hd
 
 /-- `p_spawnjoin` is not `p_preempt`: the entry lines differ. -/
 theorem p_spawnjoin_ne_p_preempt : p_spawnjoin ≠ p_preempt := by
@@ -356,7 +356,7 @@ theorem p_sessC_ne_p0 : Session2.p_sessC ≠ p0 := by
   intro h
   have hd := congrArg declLines h
   rw [Session2.pSessC_text.1, p0_declLines] at hd
-  simp only [Session2.pSessCD, p0D, reduceCtorEq] at hd
+  simp only [Session2.pSessCD, p0D, List.cons.injEq, reduceCtorEq, false_and] at hd
 
 /-- `p_sessC` is not `p_sessA`: the sites differ (a send stands first). -/
 theorem p_sessC_ne_p_sessA : Session2.p_sessC ≠ p_sessA := by
