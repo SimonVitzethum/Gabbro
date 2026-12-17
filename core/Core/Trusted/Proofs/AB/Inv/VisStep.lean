@@ -114,11 +114,7 @@ theorem keyFlowsInto_cellKey (cell : Cell) (owner : Domain) (label : Label) (kin
       decide (kind = .data → cell.exec = exec))
   apply Bool.eq_iff_iff.mpr
   simp only [Bool.and_eq_true, decide_eq_true_eq, Prod.mk.injEq, toCellKind_eq_iff]
-  constructor
-  · rintro ⟨hF, ⟨⟨hO, hk, he⟩, -⟩⟩
-    exact ⟨hF, hO, hk, he⟩
-  · rintro ⟨hF, hO, hk, he⟩
-    exact ⟨hF, ⟨hO, hk, he⟩, hk, he⟩
+  tauto
 
 /-- The reading counts the creation of a cell as the durable cell created again exactly when A keeps its
     contents. -/
