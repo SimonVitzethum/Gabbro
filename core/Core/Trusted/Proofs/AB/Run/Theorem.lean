@@ -401,13 +401,13 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
           have hgg : cap0.gen = cap.gen := hg
           rw [hl, hgg] at hin
           exact hrev hin
-        obtain ⟨a, c', du, _, he⟩ :=
+        obtain ⟨a, c', du, shp, _, he⟩ :=
           cells_created_kind dom (emitted CEv.emit es) p.1 (Nat.le_of_lt hpl) cap.loc cellU hcellU
         refine ⟨a, c', cellU.size, cellU.owner, cellU.label, toCellKind cellU.kind cellU.exec, cellU.purpose, du,
-          cellU.layout, ?_, hpg, hlay⟩
+          cellU.layout, shp, ?_, hpg, hlay⟩
         show (readRun (State.empty dom dR) [] (emitted CEv.emit es))[a]? =
           some (.alloc c' cap.loc cellU.size cap.gen cellU.owner cellU.label (toCellKind cellU.kind cellU.exec)
-            cellU.purpose du cellU.layout)
+            cellU.purpose du cellU.layout shp)
         rw [hgenU]
         exact he
       | crash =>
@@ -420,8 +420,8 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
         cases h2
       | alloc c' base size label kind purpose dur layout exec shp =>
         rw [hr] at ho hctx hep
-        obtain ⟨_, hdur, hkind, hpos, hexec, _, hdr, _, _, hly, hpb, hps, hbnd⟩ := ho
-        subst hdur hkind hexec hly
+        obtain ⟨_, hdur, hshape, hkind, hpos, hexec, _, hdr, _, _, hly, hpb, hps, hbnd⟩ := ho
+        subst hdur hshape hkind hexec hly
         have hcc : c' = c := hctx
         subst hcc
         have hgen : (((State.empty dom dR).after ((emitted CEv.emit es).take p.1)).cells base).elim 0

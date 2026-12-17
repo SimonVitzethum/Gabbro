@@ -306,7 +306,7 @@ theorem execsB_of_mem {evs : List Ev}
     (p0_selections.2.2.1).symm, fun i c m hi => (mem4_no_recv hmem hi).elim,
     fun i hh e a d hi => (mem4_no_access hmem hi).elim,
     fun i l v hi => (mem4_no_fault hmem hi).elim,
-    fun i c base size gen owner label kind purpose du ly hi =>
+    fun i c base size gen owner label kind purpose du ly shp hi =>
       (mem4_no_alloc hmem hi).elim⟩
   · funext c
     exact (hdomains c).symm
