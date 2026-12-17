@@ -293,7 +293,7 @@ theorem r5_joinAt3 : (elaborateText r5).joinAt 3 = some 10 := by
     rcases hq with rfl | rfl | hq
     · exact hr5
     · exact hr4
-    · exact absurd hq (List.not_mem_nil q)
+    · exact absurd hq List.not_mem_nil
   · intro j' hj'
     obtain ⟨-, i, hi, hall⟩ := hj'
     rw [hi3] at hi
