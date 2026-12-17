@@ -185,17 +185,17 @@ theorem memFacts_p_mem {M : CodeModel} (hE : M.elaborate = elaborateText) :
       simp only [pMemD, List.filterMap_nil, List.find?_nil])
     exact h
   have hcases : ∀ pc i, (elaborateText p_mem).instr pc = some i →
-      (pc = 0 ∧ i = .const 0 512) ∨
-      (pc = 1 ∧ i = .allocS 1 8 0 0 0 0 (fun _ => some (0, 1)) false) ∨
-      (pc = 2 ∧ i = .branch 8 4) ∨
-      (pc = 3 ∧ i = .jump 9) ∨
-      (pc = 4 ∧ i = .const 2 7) ∨
-      (pc = 5 ∧ i = .const 4 0) ∨
-      (pc = 6 ∧ i = .store 1 4 2 .sc 0 1 none) ∨
-      (pc = 7 ∧ i = .load 3 1 4 .sc 0 1) ∨
-      (pc = 8 ∧ i = .arith .add 3 3 2) ∨
-      (pc = 9 ∧ i = .send 0 0 0 0 false none) ∨
-      (pc = 10 ∧ i = .jump 9) :=
+      (pc = 3 ∧ i = .const 0 512) ∨
+      (pc = 4 ∧ i = .allocS 1 8 0 0 0 0 (fun _ => some (0, 1)) false) ∨
+      (pc = 5 ∧ i = .branch 8 7) ∨
+      (pc = 6 ∧ i = .jump 12) ∨
+      (pc = 7 ∧ i = .const 2 7) ∨
+      (pc = 8 ∧ i = .const 4 0) ∨
+      (pc = 9 ∧ i = .store 1 4 2 .sc 0 1 none) ∨
+      (pc = 10 ∧ i = .load 3 1 4 .sc 0 1) ∨
+      (pc = 11 ∧ i = .arith .add 3 3 2) ∨
+      (pc = 12 ∧ i = .send 0 0 0 0 false none) ∨
+      (pc = 13 ∧ i = .jump 12) :=
     fun pc i hi => mem_elaborate_instr_cases hi
   have hrows : M.rowsOf p_mem = [7, 3, 18] := by
     have hno : ¬ ((∃ pc r k d pu, (M.code p_mem).instr pc = some (.mac r k d pu)) ∨
@@ -220,51 +220,49 @@ theorem memFacts_p_mem {M : CodeModel} (hE : M.elaborate = elaborateText) :
       rw [pMem_text.2.2.1]
       rfl
     have hfaults : (M.decl p_mem).faults = none := pMem_decl.2
-    simp only [CodeModel.rowsOf, pMem_text.2.1, hno, hnoct, hblind, hfaults,
-      Bool.false_eq_true, ↓reduceIte, List.nil_append, List.append_nil]
-    rfl
-  have hi0 : (elaborateText p_mem).instr 0 = some (.const 0 512) := by
+    exact pMem_text.2.1
+  have hi0 : (elaborateText p_mem).instr 3 = some (.const 0 512) := by
     have h := pMem_code 0 (.const (.num 0) 512) rfl
     simpa only [pMemD, List.length_nil, Nat.add_zero, elaborateStmt, elaborateOperand]
       using h
-  have hi1 : (elaborateText p_mem).instr 1 =
+  have hi1 : (elaborateText p_mem).instr 4 =
       some (.allocS 1 8 0 0 0 0 (fun _ => some (0, 1)) false) := by
     have h := pMem_code 1 (.allocS (.num 1) (.num 8) (.num 0) 0 0 0 false) rfl
     simpa only [pMemD, List.length_nil, Nat.zero_add, elaborateStmt, elaborateOperand]
       using h
-  have hib : (elaborateText p_mem).instr 2 = some (.branch 8 4) := by
+  have hib : (elaborateText p_mem).instr 5 = some (.branch 8 7) := by
     have h := pMem_code 2 (.branch (.num 8) 7) rfl
     simpa only [pMemD, List.length_nil, Nat.zero_add, elaborateStmt, elaborateOperand]
       using h
-  have hij : (elaborateText p_mem).instr 3 = some (.jump 9) := by
+  have hij : (elaborateText p_mem).instr 6 = some (.jump 12) := by
     have h := pMem_code 3 (.jump 12) rfl
     simpa only [pMemD, List.length_nil, Nat.zero_add, elaborateStmt, elaborateOperand]
       using h
-  have hi2 : (elaborateText p_mem).instr 4 = some (.const 2 7) := by
+  have hi2 : (elaborateText p_mem).instr 7 = some (.const 2 7) := by
     have h := pMem_code 4 (.const (.num 2) 7) rfl
     simpa only [pMemD, List.length_nil, Nat.zero_add, elaborateStmt, elaborateOperand]
       using h
-  have hi3 : (elaborateText p_mem).instr 5 = some (.const 4 0) := by
+  have hi3 : (elaborateText p_mem).instr 8 = some (.const 4 0) := by
     have h := pMem_code 5 (.const (.num 4) 0) rfl
     simpa only [pMemD, List.length_nil, Nat.zero_add, elaborateStmt, elaborateOperand]
       using h
-  have hi4 : (elaborateText p_mem).instr 6 = some (.store 1 4 2 .sc 0 1 none) := by
+  have hi4 : (elaborateText p_mem).instr 9 = some (.store 1 4 2 .sc 0 1 none) := by
     have h := pMem_code 6 (.store (.num 1) (.num 4) (.num 2) .sc 0 1 none) rfl
     simpa only [pMemD, List.length_nil, Nat.zero_add, elaborateStmt, elaborateOperand,
       Option.map_none] using h
-  have hi5 : (elaborateText p_mem).instr 7 = some (.load 3 1 4 .sc 0 1) := by
+  have hi5 : (elaborateText p_mem).instr 10 = some (.load 3 1 4 .sc 0 1) := by
     have h := pMem_code 7 (.load (.num 3) (.num 1) (.num 4) .sc 0 1) rfl
     simpa only [pMemD, List.length_nil, Nat.zero_add, elaborateStmt, elaborateOperand]
       using h
-  have hi6 : (elaborateText p_mem).instr 8 = some (.arith .add 3 3 2) := by
+  have hi6 : (elaborateText p_mem).instr 11 = some (.arith .add 3 3 2) := by
     have h := pMem_code 8 (.arith .add (.num 3) (.num 3) (.num 2)) rfl
     simpa only [pMemD, List.length_nil, Nat.zero_add, elaborateStmt, elaborateOperand]
       using h
-  have hi7 : (elaborateText p_mem).instr 9 = some (.send 0 0 0 0 false none) := by
+  have hi7 : (elaborateText p_mem).instr 12 = some (.send 0 0 0 0 false none) := by
     have h := pMem_code 9 (.send (.num 0) (.num 0) 0 0 false none) rfl
     simpa only [pMemD, List.length_nil, Nat.zero_add, elaborateStmt, elaborateOperand,
       Option.map_none] using h
-  have hi8 : (elaborateText p_mem).instr 10 = some (.jump 9) := by
+  have hi8 : (elaborateText p_mem).instr 13 = some (.jump 12) := by
     have h := pMem_code 10 (.jump 12) rfl
     simpa only [pMemD, List.length_nil, Nat.zero_add, elaborateStmt, elaborateOperand]
       using h
