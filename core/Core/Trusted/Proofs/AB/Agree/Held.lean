@@ -165,10 +165,10 @@ theorem holds_to_held {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
   have hafter : ∀ k e', s < k → (readX dom dR run).event k = some e' → e'.ctx = c → e'.ofHw = false →
       Hb (readX dom dR run) s k := by
     intro k e' hsk hek hck hfk
-    rcases hg with ⟨_, _, _, _, _, _, _, shp, hes, _⟩ | ⟨d, a, hes⟩ | ⟨d, hes⟩ | ⟨h0, hes, _⟩ | ⟨c3, hs3, hes, _⟩
+    rcases hg with ⟨_, _, _, _, _, _, _, shp, hes, _⟩ | ⟨d, a, shp2, hes⟩ | ⟨d, shp2, hes⟩ | ⟨h0, hes, _⟩ | ⟨c3, hs3, hes, _⟩
     · exact Hb.po ⟨hsk, _, _, hes, hek, hck.symm, rfl, hfk⟩
-    · exact Hb.sw (Or.inr (Or.inl ⟨hsk, Or.inr (Or.inr (Or.inl ⟨d, c, h, a, e', hes, hek, hck⟩))⟩))
-    · exact Hb.sw (Or.inr (Or.inl ⟨hsk, Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, c, h, e', hes, hek, hck⟩))))⟩))
+    · exact Hb.sw (Or.inr (Or.inl ⟨hsk, Or.inr (Or.inr (Or.inl ⟨d, c, h, a, shp2, e', hes, hek, hck⟩))⟩))
+    · exact Hb.sw (Or.inr (Or.inl ⟨hsk, Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, c, h, shp2, e', hes, hek, hck⟩))))⟩))
     · exact Hb.po ⟨hsk, _, _, hes, hek, hck.symm, rfl, hfk⟩
     · exact Hb.po ⟨hsk, _, _, hes, hek, hck.symm, rfl, hfk⟩
   have hnl' : ∀ cap, toHandle cap = h → ∀ k, s < k → k < i → ¬ (readX dom dR run).Loses c (toHandle cap) k := by
@@ -202,7 +202,7 @@ theorem holds_to_held {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     rw [show s + 1 + (i - (s + 1)) = i by omega] at this
     exact ⟨cap, this, hcap⟩
   rw [after_succ _ run hsl] at finish
-  rcases hg with ⟨size, o, lb, kd, p, du, ly, shp, hes, hw⟩ | ⟨d, a, hes⟩ | ⟨d, hes⟩ | ⟨h0, hes, hb0, hg0, hw0⟩ |
+  rcases hg with ⟨size, o, lb, kd, p, du, ly, shp, hes, hw⟩ | ⟨d, a, shp2, hes⟩ | ⟨d, shp2, hes⟩ | ⟨h0, hes, hb0, hg0, hw0⟩ |
     ⟨c3, hs3, hes, hne, hm3⟩
   · obtain ⟨kd', ex, shp, hrs, hgen, _⟩ := run_alloc_of hes
     rw [List.getElem?_eq_getElem hsl] at hrs
@@ -214,14 +214,14 @@ theorem holds_to_held {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
       show _ ∈ (if c = c then _ else _)
       rw [if_pos rfl, hgen]
       exact List.mem_cons_self ..
-  · obtain ⟨cap, a', hrs, hcap⟩ := run_grant_of hes
+  · obtain ⟨cap, a', _, hrs, hcap⟩ := run_grant_of hes
     rw [List.getElem?_eq_getElem hsl] at hrs
     refine finish cap hcap ?_
     rw [Option.some.inj hrs]
     show _ ∈ (if c = c then _ else _)
     rw [if_pos rfl]
     exact List.mem_cons_self ..
-  · obtain ⟨cap, hrs, hcap⟩ := run_share_of hes
+  · obtain ⟨cap, _, hrs, hcap⟩ := run_share_of hes
     rw [List.getElem?_eq_getElem hsl] at hrs
     refine finish cap hcap ?_
     rw [Option.some.inj hrs]
