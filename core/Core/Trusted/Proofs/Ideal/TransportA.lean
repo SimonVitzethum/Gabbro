@@ -28,13 +28,13 @@ theorem state_coreEquiv_symm {a b : State} (h : coreEquivState a b) : coreEquivS
   obtain ⟨hcells, hword, hdurable, hheld, hdom, hstartDom, hended, hstarted, helapsed, harchElapsed, hlocks,
     hlockRank, hacquiredAt, hacquiredDom, hnextTicket, hserving, hticket, hdurRegion, hcreator,
     hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, hevents, hnonces,
-    hkeysUsed, hkeysOnce, hwritten, hdirty, hsecret, hbypass, hsince, hrevoked, hshared, hforced⟩ := h
+    hkeysUsed, hkeysOnce, hwritten, hdirty, hsecret, hbypass, hsince, hrevoked, hshared, hforced, hshapeLab⟩ := h
   exact ⟨hcells.symm, hword.symm, hdurable.symm, hheld.symm, hdom.symm, hstartDom.symm, hended.symm,
     hstarted.symm, helapsed.symm, harchElapsed.symm, hlocks.symm, hlockRank.symm, hacquiredAt.symm, hacquiredDom.symm,
     hnextTicket.symm, hserving.symm, hticket.symm, hdurRegion.symm, hcreator.symm, hspawner.symm,
     hreceived.symm, hprompted.symm, hasked.symm, haskedBy.symm, hmarked.symm,
     hevents.symm, hnonces.symm, hkeysUsed.symm, hkeysOnce.symm, hwritten.symm, hdirty.symm,
-    hsecret.symm, hbypass.symm, hsince.symm, hrevoked.symm, hshared.symm, hforced.symm⟩
+    hsecret.symm, hbypass.symm, hsince.symm, hrevoked.symm, hshared.symm, hforced.symm, hshapeLab.symm⟩
 
 /-- Core equivalence of reference states is transitive. -/
 theorem state_coreEquiv_trans {a b c : State} (h₁ : coreEquivState a b) (h₂ : coreEquivState b c) :
@@ -43,12 +43,12 @@ theorem state_coreEquiv_trans {a b c : State} (h₁ : coreEquivState a b) (h₂ 
     h1locks, h1lockRank, h1acquiredAt, h1acquiredDom, h1nextTicket, h1serving, h1ticket, h1durRegion,
     h1creator, h1spawner, h1received, h1prompted, h1asked, h1askedBy, h1marked, h1events,
     h1nonces, h1keysUsed, h1keysOnce, h1written, h1dirty, h1secret, h1bypass, h1since, h1revoked,
-    h1shared, h1forced⟩ := h₁
+    h1shared, h1forced, h1shapeLab⟩ := h₁
   obtain ⟨h2cells, h2word, h2durable, h2held, h2dom, h2startDom, h2ended, h2started, h2elapsed, h2archElapsed,
     h2locks, h2lockRank, h2acquiredAt, h2acquiredDom, h2nextTicket, h2serving, h2ticket, h2durRegion,
     h2creator, h2spawner, h2received, h2prompted, h2asked, h2askedBy, h2marked, h2events,
     h2nonces, h2keysUsed, h2keysOnce, h2written, h2dirty, h2secret, h2bypass, h2since, h2revoked,
-    h2shared, h2forced⟩ := h₂
+    h2shared, h2forced, h2shapeLab⟩ := h₂
   exact ⟨h1cells.trans h2cells, h1word.trans h2word, h1durable.trans h2durable, h1held.trans h2held,
     h1dom.trans h2dom, h1startDom.trans h2startDom, h1ended.trans h2ended, h1started.trans h2started,
     h1elapsed.trans h2elapsed, h1archElapsed.trans h2archElapsed, h1locks.trans h2locks, h1lockRank.trans h2lockRank,
@@ -60,7 +60,7 @@ theorem state_coreEquiv_trans {a b c : State} (h₁ : coreEquivState a b) (h₂ 
     h1nonces.trans h2nonces, h1keysUsed.trans h2keysUsed, h1keysOnce.trans h2keysOnce,
     h1written.trans h2written, h1dirty.trans h2dirty, h1secret.trans h2secret,
     h1bypass.trans h2bypass, h1since.trans h2since, h1revoked.trans h2revoked,
-    h1shared.trans h2shared, h1forced.trans h2forced⟩
+    h1shared.trans h2shared, h1forced.trans h2forced, h1shapeLab.trans h2shapeLab⟩
 
 /-- A code state is core-equivalent to itself. -/
 theorem csys_coreEquiv_refl (s : CSys) : coreEquivCSys s s :=
