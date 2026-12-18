@@ -247,7 +247,7 @@ theorem sjBad_not_equiv_touchSwap {M : CodeModel} (hE : M.elaborate = elaborateT
     {hw : Hw} (hdur : ∀ ins w v, hw.dur ins w v = w + 1)
     (htouch : ∀ w ins t, hw.touch w ins t = w + 1) (tcell : ∀ d, hw.timingCell d = 0)
     (hmca : hw.mca = false) (hcpu : hw.cpuFaults = false) :
-    ¬ (implB (fun x => ∃ w, M.execsB p_spawnjoin
+    ¬ (implB (M.code p_spawnjoin) (fun x => ∃ w, M.execsB p_spawnjoin
         { hw with isolated := fun _ => false, wall := w } x)
       (M.decl p_spawnjoin).outside (durableOfText p_spawnjoin)).equiv
       evsSjBad evsSjBadSwap := by
