@@ -175,17 +175,17 @@ theorem liveB_succ_of_unchanged {M : CodeModel} (F : PBigFacts M) {x : Execution
            · intro c h d shp hcon hEqB
              have hpcS : (t.atJoin (M.code p_big).joinAt).pc = t.pc := rfl
              first
-               | (cases hcon; omega)
+               | (cases hcon <;> omega)
                | (cases hcon
                   rcases hKsucc with hS | ⟨s2, hLS, hrS⟩
                   · unfold GenCapRange GenCapRangeB at hS
                     rcases hS with ⟨rfl, hSr⟩ | ⟨rfl, hSr⟩ | ⟨rfl, hSr⟩ | ⟨rfl, hSr⟩
                     all_goals first
-                      | exact (hE K _ (by omega) hact
-                          (Or.inl (by unfold GenCapRange GenCapRangeB; omega))
-                          (genB_alive hgenBs hact)
-                          (genB_alive hgenBs (Or.inl (by
-                            unfold GenCapRange GenCapRangeB; omega)))) hEqB.symm
+                      | (refine (hE K _ ?_ hact ?_ (genB_alive hgenBs hact) ?_) hEqB.symm
+                         · omega
+                         · exact Or.inl (by unfold GenCapRange GenCapRangeB; omega)
+                         · exact genB_alive hgenBs
+                             (Or.inl (by unfold GenCapRange GenCapRangeB; omega)))
                       | (simp only [TCtl.next, hpcS, hpc] at hSr; omega)
                   · unfold LinkPair LinkPairB at hLS
                     simp only [TCtl.next, hpcS, hpc] at hLS
@@ -193,7 +193,7 @@ theorem liveB_succ_of_unchanged {M : CodeModel} (F : PBigFacts M) {x : Execution
            · intro hcon; cases hcon
            · intro c sz3 gn3 ow3 lb3 kd3 pu3 du3 ly3 shp3 hcon
              first
-               | (cases hcon; omega)
+               | (cases hcon <;> omega)
                | (cases hcon
                   exact alloc_base_live_false hdisj hwf hev2 hincr hbform ha2i hcr2
                     ⟨_, _, _, _, hev⟩))
