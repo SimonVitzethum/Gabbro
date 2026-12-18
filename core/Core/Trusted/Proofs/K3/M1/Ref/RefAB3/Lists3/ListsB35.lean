@@ -59,7 +59,7 @@ theorem rB13_wellFormed : WellFormedText rB13 :=
     rcases hs with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
       rcases hst with h | ⟨r, h⟩ <;>
       first
-        | (cases h <;> left <;>
+        | (cases h <;>
             simp only [rB13S, List.length_cons, List.length_nil] <;> omega)
         | cases h)
 

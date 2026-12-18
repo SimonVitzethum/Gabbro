@@ -25,7 +25,7 @@ theorem pBig_ctEqDurAt_formX {M : CodeModel} (F : PBigDeclFacts M)
   | alloc x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 => exact True.intro
   | free x1 x2 x3 shp => exact True.intro
   | access x1 x2 x3 x4 x5 => exact True.intro
-  | grant x1 x2 x3 x4 => exact True.intro
+  | grant x1 x2 x3 x4 x5 => exact True.intro
   | quarantine x1 x2 => exact True.intro
   | crypto x1 x2 x3 x4 x5 x6 => exact True.intro
   | wrap x1 x2 x3 => exact True.intro
@@ -33,7 +33,7 @@ theorem pBig_ctEqDurAt_formX {M : CodeModel} (F : PBigDeclFacts M)
   | revoke x1 x2 => exact True.intro
   | erase x1 x2 => exact True.intro
   | persist x1 x2 => exact True.intro
-  | share x1 x2 x3 => exact True.intro
+  | share x1 x2 x3 x4 => exact True.intro
   | send x1 x2 x3 x4 x5 => exact True.intro
   | recv x1 x2 => exact True.intro
   | endCtx x1 => exact True.intro
@@ -79,7 +79,7 @@ theorem pBig_clausesHoldAt_formX {M : CodeModel} {h : Hw} {s : State} {r : Step}
   | alloc x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 => exact True.intro
   | free x1 x2 x3 shp => exact True.intro
   | access x1 x2 x3 x4 x5 => exact True.intro
-  | grant x1 x2 x3 x4 => exact True.intro
+  | grant x1 x2 x3 x4 x5 => exact True.intro
   | quarantine x1 x2 => exact True.intro
   | crypto x1 x2 x3 x4 x5 x6 => exact True.intro
   | wrap x1 x2 x3 => exact True.intro
@@ -88,7 +88,7 @@ theorem pBig_clausesHoldAt_formX {M : CodeModel} {h : Hw} {s : State} {r : Step}
   | revoke x1 x2 => exact True.intro
   | erase x1 x2 => exact True.intro
   | persist x1 x2 => exact True.intro
-  | share x1 x2 x3 => exact True.intro
+  | share x1 x2 x3 x4 => exact True.intro
   | send x1 x2 x3 x4 x5 => exact True.intro
   | recv x1 x2 => exact True.intro
   | endCtx x1 => exact True.intro
@@ -141,7 +141,7 @@ theorem pBig_faithfulAt_formX {M : CodeModel} {h : Hw} {s : State} {r : Step} (h
     exact ⟨hf.2.1.2.2.1, hf.2.1.2.2.2.1, hf.2.1.2.2.2.2⟩
   | alloc x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 => exact True.intro
   | free x1 x2 x3 shp => exact True.intro
-  | grant x1 x2 x3 x4 => exact True.intro
+  | grant x1 x2 x3 x4 x5 => exact True.intro
   | quarantine x1 x2 => exact True.intro
   | crypto x1 x2 x3 x4 x5 x6 => exact True.intro
   | wrap x1 x2 x3 => exact True.intro
@@ -150,7 +150,7 @@ theorem pBig_faithfulAt_formX {M : CodeModel} {h : Hw} {s : State} {r : Step} (h
   | revoke x1 x2 => exact True.intro
   | erase x1 x2 => exact True.intro
   | persist x1 x2 => exact True.intro
-  | share x1 x2 x3 => exact True.intro
+  | share x1 x2 x3 x4 => exact True.intro
   | send x1 x2 x3 x4 x5 => exact True.intro
   | recv x1 x2 => exact True.intro
   | endCtx x1 => exact True.intro
@@ -182,7 +182,7 @@ theorem pBig_outsideClearAt_formX {M : CodeModel}
     {h : Hw} (F : PBigFacts M h) {s : State} {r : Step} (hf : PBigFormX h s r) :
     outsideClearAt (M.decl p_big) h s r := by
   cases r with
-  | grant c dst cap a =>
+  | grant c dst cap a shp =>
     rcases pBig_grant_formX hf with ⟨hc, -, -, -⟩ | ⟨hc, -, -, -⟩ <;> subst hc
     · refine ⟨hf.2.1, ?_⟩
       intro hc2 hd2
@@ -190,7 +190,7 @@ theorem pBig_outsideClearAt_formX {M : CodeModel}
     · refine ⟨hf.2.1, ?_⟩
       intro hc2 hd2
       exact F.grantStarted hf hc2 hd2
-  | share c dst cap =>
+  | share c dst cap shp =>
     rcases pBig_share_formX hf with ⟨hc, -, -⟩ | ⟨hc, -, -⟩ <;> subst hc
     · refine ⟨hf.2.1, ?_⟩
       intro hc2 hd2

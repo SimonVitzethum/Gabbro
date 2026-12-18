@@ -50,7 +50,7 @@ theorem pBig_typedRun_formX {M : CodeModel} {h : Hw} {s : State} {r : Step} (hf 
   | protect x1 x2 => exact True.intro
   | revoke x1 x2 => exact True.intro
   | persist x1 x2 => exact True.intro
-  | share x1 x2 x3 => exact True.intro
+  | share x1 x2 x3 x4 => exact True.intro
   | send x1 x2 x3 x4 x5 => exact True.intro
   | recv x1 x2 => exact True.intro
   | endCtx x1 => exact True.intro
@@ -98,7 +98,7 @@ theorem pBig_askOnceRun_formX {M : CodeModel} {h : Hw} {s : State} {r : Step} (h
   | revoke x1 x2 => exact True.intro
   | erase x1 x2 => exact True.intro
   | persist x1 x2 => exact True.intro
-  | share x1 x2 x3 => exact True.intro
+  | share x1 x2 x3 x4 => exact True.intro
   | send x1 x2 x3 x4 x5 => exact True.intro
   | recv x1 x2 => exact True.intro
   | endCtx x1 => exact True.intro
@@ -153,7 +153,7 @@ theorem pBig_spawnOnceRun_formX {M : CodeModel} {h : Hw} {s : State} {r : Step} 
   | revoke x1 x2 => exact True.intro
   | erase x1 x2 => exact True.intro
   | persist x1 x2 => exact True.intro
-  | share x1 x2 x3 => exact True.intro
+  | share x1 x2 x3 x4 => exact True.intro
   | send x1 x2 x3 x4 x5 => exact True.intro
   | recv x1 x2 => exact True.intro
   | endCtx x1 => exact True.intro
@@ -205,7 +205,7 @@ theorem pBig_storesWithinLabelRun_formX {M : CodeModel} {h : Hw} {s : State} {r 
   | revoke x1 x2 => exact True.intro
   | erase x1 x2 => exact True.intro
   | persist x1 x2 => exact True.intro
-  | share x1 x2 x3 => exact True.intro
+  | share x1 x2 x3 x4 => exact True.intro
   | send x1 x2 x3 x4 x5 => exact True.intro
   | recv x1 x2 => exact True.intro
   | endCtx x1 => exact True.intro
@@ -300,7 +300,7 @@ theorem pBig_readsFromRealRun_formX {M : CodeModel} {h : Hw} {s : State} {r : St
   | revoke x1 x2 => exact True.intro
   | erase x1 x2 => exact True.intro
   | persist x1 x2 => exact True.intro
-  | share x1 x2 x3 => exact True.intro
+  | share x1 x2 x3 x4 => exact True.intro
   | send x1 x2 x3 x4 x5 => exact True.intro
   | recv x1 x2 => exact True.intro
   | endCtx x1 => exact True.intro
@@ -356,7 +356,7 @@ theorem pBig_releaseDeclaredAt_formX {M : CodeModel} (F : PBigDeclFacts M)
   | revoke x1 x2 => exact True.intro
   | erase x1 x2 => exact True.intro
   | persist x1 x2 => exact True.intro
-  | share x1 x2 x3 => exact True.intro
+  | share x1 x2 x3 x4 => exact True.intro
   | recv x1 x2 => exact True.intro
   | endCtx x1 => exact True.intro
   | spawn x1 x2 x3 => exact True.intro
@@ -422,7 +422,7 @@ theorem pBig_switchDeclaredAt_formX {M : CodeModel} (F : PBigDeclFacts M)
   | revoke x1 x2 => exact True.intro
   | erase x1 x2 => exact True.intro
   | persist x1 x2 => exact True.intro
-  | share x1 x2 x3 => exact True.intro
+  | share x1 x2 x3 x4 => exact True.intro
   | send x1 x2 x3 x4 x5 => exact True.intro
   | recv x1 x2 => exact True.intro
   | endCtx x1 => exact True.intro

@@ -24,7 +24,7 @@ theorem pBig_requiredAt_formX {h : Hw} {s : State} {r : Step} (hf : PBigFormX h 
   | access x1 x2 x3 x4 x5 => exact True.intro
   | send x1 x2 x3 x4 x5 => exact True.intro
   | recv x1 x2 => exact True.intro
-  | grant x1 x2 x3 x4 => exact True.intro
+  | grant x1 x2 x3 x4 x5 => exact True.intro
   | quarantine x1 x2 => exact True.intro
   | endCtx x1 => exact True.intro
   | spawn x1 x2 x3 => exact True.intro
@@ -45,7 +45,7 @@ theorem pBig_requiredAt_formX {h : Hw} {s : State} {r : Step} (hf : PBigFormX h 
   | persist x1 x2 => exact True.intro
   | crash => exact True.intro
   | clause x1 x2 => exact True.intro
-  | share x1 x2 x3 => exact True.intro
+  | share x1 x2 x3 x4 => exact True.intro
   | fault x1 x2 => exact True.intro
   | lockWait x1 x2 => exact True.intro
   | tick x1 x2 x3 => exact True.intro
@@ -70,7 +70,7 @@ theorem pBig_crashConsistentAt_formX {M : CodeModel} (F : PBigDeclFacts M) {h : 
   | access x1 x2 x3 x4 x5 => exact True.intro
   | send x1 x2 x3 x4 x5 => exact True.intro
   | recv x1 x2 => exact True.intro
-  | grant x1 x2 x3 x4 => exact True.intro
+  | grant x1 x2 x3 x4 x5 => exact True.intro
   | quarantine x1 x2 => exact True.intro
   | endCtx x1 => exact True.intro
   | spawn x1 x2 x3 => exact True.intro
@@ -91,7 +91,7 @@ theorem pBig_crashConsistentAt_formX {M : CodeModel} (F : PBigDeclFacts M) {h : 
   | require x1 x2 => exact True.intro
   | persist x1 x2 => exact True.intro
   | clause x1 x2 => exact True.intro
-  | share x1 x2 x3 => exact True.intro
+  | share x1 x2 x3 x4 => exact True.intro
   | fault x1 x2 => exact True.intro
   | lockWait x1 x2 => exact True.intro
   | tick x1 x2 x3 => exact True.intro
@@ -118,12 +118,12 @@ theorem pBig_reachAt_formX {M : CodeModel} (F : PBigDeclFacts M) {h : Hw} {s : S
     have hr2 : (M.decl p_big).reach c = some rr := hr
     rw [F.reachNone c] at hr2
     cases hr2
-  | grant c dst cap a =>
+  | grant c dst cap a shp =>
     intro rr hr
     have hr2 : (M.decl p_big).reach c = some rr := hr
     rw [F.reachNone c] at hr2
     cases hr2
-  | share c dst cap =>
+  | share c dst cap shp =>
     intro rr hr
     have hr2 : (M.decl p_big).reach c = some rr := hr
     rw [F.reachNone c] at hr2
@@ -235,10 +235,10 @@ theorem pBigDeclFacts_of_text {M : CodeModel} : PBigDeclFacts M := by
 /-- No grant step is classified at `p_big` after the text repair: the grant
     startedness premise is vacuous. -/
 theorem pBig_grantStarted_vacuous {h : Hw} : ∀ {s : State} {c dst : Ctx} {cap : Cap}
-    {a : Option Msg}, PBigFormX h s (.grant c dst cap a) →
+    {a : Option Msg} {shp : Label}, PBigFormX h s (.grant c dst cap a shp) →
     (Decl.ofText p_big).outside c = false → (Decl.ofText p_big).outside dst = false →
     s.started dst = true ∧ s.ended dst = false := by
-  intro s c dst cap a hf _ _
+  intro s c dst cap a shp hf _ _
   rcases hf.1 with ⟨c', dd', rd', heq, -⟩ | ⟨c', cell', w', heq, -⟩ | ⟨c', pc, n, cell', w', sc, ds, heq, -⟩ |
     ⟨cell', w', heq⟩ | ⟨m, heq, -⟩ | heq | ⟨l, heq⟩ | ⟨cap', ev, aa, dd', cell', heq, -⟩ |
     ⟨base, size, label, kind, purpose, dd', layout, exec, shp, heq, -⟩ |
@@ -251,11 +251,11 @@ theorem pBig_grantStarted_vacuous {h : Hw} : ∀ {s : State} {c dst : Ctx} {cap 
 
 /-- No share step is classified at `p_big` after the text repair: the share
     startedness premise is vacuous. -/
-theorem pBig_shareStarted_vacuous {h : Hw} : ∀ {s : State} {c dst : Ctx} {cap : Cap},
-    PBigFormX h s (.share c dst cap) →
+theorem pBig_shareStarted_vacuous {h : Hw} : ∀ {s : State} {c dst : Ctx} {cap : Cap} {shp : Label},
+    PBigFormX h s (.share c dst cap shp) →
     (Decl.ofText p_big).outside c = false → (Decl.ofText p_big).outside dst = false →
     s.started dst = true ∧ s.ended dst = false := by
-  intro s c dst cap hf _ _
+  intro s c dst cap shp hf _ _
   rcases hf.1 with ⟨c', dd', rd', heq, -⟩ | ⟨c', cell', w', heq, -⟩ | ⟨c', pc, n, cell', w', sc, ds, heq, -⟩ |
     ⟨cell', w', heq⟩ | ⟨m, heq, -⟩ | heq | ⟨l, heq⟩ | ⟨cap', ev, aa, dd', cell', heq, -⟩ |
     ⟨base, size, label, kind, purpose, dd', layout, exec, shp, heq, -⟩ |
