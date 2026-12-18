@@ -45,10 +45,6 @@ theorem linkPairB_false_at_53 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 5
     False := by
   unfold LinkPairB at h
   omega
-theorem linkPairB_false_at_37 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 37) K st) :
-    False := by
-  unfold LinkPairB at h
-  omega
 theorem linkPairB_false_at_46 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 46) K st) :
     False := by
   unfold LinkPairB at h

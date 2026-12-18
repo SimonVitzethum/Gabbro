@@ -176,7 +176,7 @@ theorem liveB_succ_2 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     intro lb hl
     rcases hl with ⟨a, sz, own, kd, pu, stt, hcr, -, -⟩ | ⟨hnocr, htop⟩
     · exact hall0 a _ sz _ own lb kd pu hcr
-    · refine liveB_top_false hgenBs hact hcapEq hev ?_ ?_ ?_ hnocr
+    · refine (liveB_top_false hgenBs hact hcapEq hev ?_ ?_ ?_ hnocr).elim
       · intro c h d shp hcon hEqB
         cases hcon
         exact liveB_free_false hE hgenBs hact (by rw [hpc]; exact Or.inl genCapRangeB_at_20)
@@ -189,7 +189,7 @@ theorem liveB_succ_2 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     intro lb hl
     rcases hl with ⟨a, sz, own, kd, pu, stt, hcr, -, -⟩ | ⟨hnocr, htop⟩
     · exact hall0 a _ sz _ own lb kd pu hcr
-    · refine liveB_top_false hgenBs hact hcapEq hev ?_ ?_ ?_ hnocr
+    · refine (liveB_top_false hgenBs hact hcapEq hev ?_ ?_ ?_ hnocr).elim
       · intro c h d shp hcon hEqB
         cases hcon
         exact liveB_free_false hE hgenBs hact (by rw [hpc]; exact Or.inl genCapRangeB_at_21)
@@ -204,7 +204,7 @@ theorem liveB_succ_2 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
       rcases hl with ⟨a, sz, own, kd, pu, stt, hcr, -, -⟩ | ⟨hnocr, htop⟩
       · exact hall0 a _ sz _ own lb kd pu hcr
       · obtain ⟨a1, sz1, own1, l1, kd1, pu1, st1, hcr1, hcell1, hne1⟩ := genB_alive hgenBs hact
-        refine liveB_top_false hgenBs hact hcapEq hev ?_ ?_ ?_ hnocr
+        refine (liveB_top_false hgenBs hact hcapEq hev ?_ ?_ ?_ hnocr).elim
         · intro c h d shp hcon hEqB
           cases hcon
         · intro hcon
@@ -215,7 +215,7 @@ theorem liveB_succ_2 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     · intro lb hl
       rcases hl with ⟨a, sz, own, kd, pu, stt, hcr, -, -⟩ | ⟨hnocr, htop⟩
       · exact hall0 a _ sz _ own lb kd pu hcr
-      · refine liveB_top_false hgenBs hact hcapEq hev ?_ ?_ ?_ hnocr
+      · refine (liveB_top_false hgenBs hact hcapEq hev ?_ ?_ ?_ hnocr).elim
         · intro c h d shp hcon hEqB
           cases hcon
         · intro hcon
@@ -228,7 +228,7 @@ theorem liveB_succ_2 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     intro lb hl
     rcases hl with ⟨a, sz, own, kd, pu, stt, hcr, -, -⟩ | ⟨hnocr, htop⟩
     · exact hall0 a _ sz _ own lb kd pu hcr
-    · refine liveB_top_false hgenBs hact hcapEq hev ?_ ?_ ?_ hnocr
+    · refine (liveB_top_false hgenBs hact hcapEq hev ?_ ?_ ?_ hnocr).elim
       · intro c h d shp hcon hEqB
         cases hcon
         exact liveB_free_false hE hgenBs hact (by rw [hpc]; exact Or.inl genCapRangeB_at_26)
@@ -243,7 +243,7 @@ theorem liveB_succ_2 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
       rcases hl with ⟨a, sz, own, kd, pu, stt, hcr, -, -⟩ | ⟨hnocr, htop⟩
       · exact hall0 a _ sz _ own lb kd pu hcr
       · obtain ⟨a1, sz1, own1, l1, kd1, pu1, st1, hcr1, hcell1, hne1⟩ := genB_alive hgenBs hact
-        refine liveB_top_false hgenBs hact hcapEq hev ?_ ?_ ?_ hnocr
+        refine (liveB_top_false hgenBs hact hcapEq hev ?_ ?_ ?_ hnocr).elim
         · intro c h d shp hcon hEqB
           cases hcon
         · intro hcon
@@ -254,7 +254,7 @@ theorem liveB_succ_2 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     · intro lb hl
       rcases hl with ⟨a, sz, own, kd, pu, stt, hcr, -, -⟩ | ⟨hnocr, htop⟩
       · exact hall0 a _ sz _ own lb kd pu hcr
-      · refine liveB_top_false hgenBs hact hcapEq hev ?_ ?_ ?_ hnocr
+      · refine (liveB_top_false hgenBs hact hcapEq hev ?_ ?_ ?_ hnocr).elim
         · intro c h d shp hcon hEqB
           cases hcon
         · intro hcon
@@ -267,7 +267,7 @@ theorem liveB_succ_2 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
       rcases hl with ⟨a, sz, own, kd, pu, stt, hcr, -, -⟩ | ⟨hnocr, htop⟩
       · exact hall0 a _ sz _ own lb kd pu hcr
       · obtain ⟨a1, sz1, own1, l1, kd1, pu1, st1, hcr1, hcell1, hne1⟩ := genB_alive hgenBs hact
-        refine liveB_top_false hgenBs hact hcapEq hev ?_ ?_ ?_ hnocr
+        refine (liveB_top_false hgenBs hact hcapEq hev ?_ ?_ ?_ hnocr).elim
         · intro c h d shp hcon hEqB
           cases hcon
         · intro hcon
@@ -278,7 +278,7 @@ theorem liveB_succ_2 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     · intro lb hl
       rcases hl with ⟨a, sz, own, kd, pu, stt, hcr, -, -⟩ | ⟨hnocr, htop⟩
       · exact hall0 a _ sz _ own lb kd pu hcr
-      · refine liveB_top_false hgenBs hact hcapEq hev ?_ ?_ ?_ hnocr
+      · refine (liveB_top_false hgenBs hact hcapEq hev ?_ ?_ ?_ hnocr).elim
         · intro c h d shp hcon hEqB
           cases hcon
         · intro hcon
@@ -293,7 +293,7 @@ theorem liveB_succ_2 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     intro lb hl
     rcases hl with ⟨a, sz, own, kd, pu, stt, hcr, -, -⟩ | ⟨hnocr, htop⟩
     · exact hall0 a _ sz _ own lb kd pu hcr
-    · refine liveB_top_false hgenBs hact hcapEq hev ?_ ?_ ?_ hnocr
+    · refine (liveB_top_false hgenBs hact hcapEq hev ?_ ?_ ?_ hnocr).elim
       · intro c h d shp hcon hEqB
         cases hcon
       · intro hcon
@@ -304,7 +304,7 @@ theorem liveB_succ_2 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     intro lb hl
     rcases hl with ⟨a, sz, own, kd, pu, stt, hcr, -, -⟩ | ⟨hnocr, htop⟩
     · exact hall0 a _ sz _ own lb kd pu hcr
-    · refine liveB_top_false hgenBs hact hcapEq hev ?_ ?_ ?_ hnocr
+    · refine (liveB_top_false hgenBs hact hcapEq hev ?_ ?_ ?_ hnocr).elim
       · intro c h d shp hcon hEqB
         cases hcon
       · intro hcon
