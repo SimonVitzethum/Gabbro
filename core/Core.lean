@@ -28,6 +28,7 @@ public import Core.MemoryModel.Exhibits3
 public import Core.MemoryModel.Exhibits4
 public import Core.MemoryModel.Exhibits5
 public import Core.Trusted.Platform.Devices
+public import Core.Trusted.CodeOutside
 public import Core.Trusted.Code
 public import Core.Trusted.Runs.CodeTransient
 public import Core.Trusted.Axiomatic.Thread
@@ -95,6 +96,7 @@ public import Core.Trusted.Proofs.AB.Inv.Last
 public import Core.Trusted.Proofs.AB.Inv.Snoc
 public import Core.Trusted.Proofs.AB.Inv.Visible
 public import Core.Trusted.Proofs.AB.Inv.VisStep
+public import Core.Trusted.Proofs.AB.Inv.VisStep2
 public import Core.Trusted.Proofs.AB.Inv.VisRun
 public import Core.Trusted.Proofs.AB.Inv.Held
 public import Core.Trusted.Proofs.AB.Inv.Recv
@@ -111,6 +113,7 @@ public import Core.Trusted.Proofs.AB.Run.Steps
 public import Core.Trusted.Proofs.AB.Run.Induct
 public import Core.Trusted.Proofs.AB.Run.Between
 public import Core.Trusted.Proofs.AB.Run.Theorem
+public import Core.Trusted.Proofs.AB.Run.TheoremMain
 public import Core.Trusted.Proofs.AB.Agree.Simple
 public import Core.Trusted.Proofs.AB.OnceCounts
 public import Core.Trusted.Proofs.AB.Agree.Once
@@ -270,7 +273,9 @@ public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursWellFormed
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursHolds
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursLive
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursConsistent
+public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursConsistent2
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursEvery
+public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursEvery2
 public import Core.Trusted.Proofs.Axiomatic.Independence
 public import Core.Trusted.Proofs.Axiomatic.Extra.Defs
 public import Core.Trusted.Proofs.Axiomatic.Extra.ChecksAlloc

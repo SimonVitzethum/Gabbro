@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.AB.Inv.VisStep
+public import Core.Trusted.Proofs.AB.Inv.VisStep2
 public import Core.Trusted.Proofs.AB.Inv.Cells
 
 /-
