@@ -41,9 +41,8 @@ theorem priv_act_mid_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults 
         ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
-      have hlb : joinLabel (joinLabel ((((u.ctl 0).atJoin (elaborateText p_priv)).msg 1).elim
-          0 Msg.label) (((u.ctl 0).atJoin (elaborateText p_priv)).msgLab 1))
-          (((u.ctl 0).atJoin (elaborateText p_priv)).ctlLab)) = 0 := by
+      have hlb : joinLabel (joinLabel ((((u.ctl 0).atJoin (elaborateText p_priv)).msg 1).elim 0 Msg.label)
+          (((u.ctl 0).atJoin (elaborateText p_priv)).msgLab 1)) (((u.ctl 0).atJoin (elaborateText p_priv)).ctlLab) = 0 := by
         have hmsgLab1 : ((u.ctl 0).atJoin (elaborateText p_priv)).msgLab 1 = 0 :=
           (ctlBook_atJoin hbook).2.2.1 1
         have helim : (((u.ctl 0).atJoin (elaborateText p_priv)).msg 1).elim 0 Msg.label = 0 := by
@@ -56,7 +55,7 @@ theorem priv_act_mid_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults 
         fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
         hendedOther, ctlBook_set_next (ctlBook_atJoin hbook) hlb,
         ⟨?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hpend⟩, ?_⟩
-      · rw [updAtOther _ _ hc]; exact (hother c hc).2
+      · show CtlBook (upd u.ctl 0 _ c); rw [updAtOther _ _ hc]; exact (hother c hc).2
       · change 10 ≤ (u.ctl 0).pc + 1; omega
       · change (u.ctl 0).pc + 1 ≤ 35; omega
       · intro h11
@@ -82,7 +81,7 @@ theorem priv_act_mid_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults 
         exact hask2 (by omega) (by omega)
       · intro h; change 20 ≤ (u.ctl 0).pc + 1 at h; omega
       · intro h; change (u.ctl 0).pc + 1 < 35 at h; show u.ref.ended 0 = false; exact hendedLt (by omega)
-      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, cell, w, vv, rd, rfl⟩))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, _, _, _, rfl⟩))))
     · -- ask `9` at `19`
       rw [hpc, priv_instr_elab] at hinstr
       simp only [show ¬((19 : Nat) = 10) by omega,
@@ -97,7 +96,7 @@ theorem priv_act_mid_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults 
         fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
         hendedOther, ctlBook_next (ctlBook_atJoin hbook),
         ⟨?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hpend⟩, ?_⟩
-      · rw [updAtOther _ _ hc]; exact (hother c hc).2
+      · show CtlBook (upd u.ctl 0 _ c); rw [updAtOther _ _ hc]; exact (hother c hc).2
       · change 10 ≤ (u.ctl 0).pc + 1; omega
       · change (u.ctl 0).pc + 1 ≤ 35; omega
       · intro h11
@@ -118,7 +117,7 @@ theorem priv_act_mid_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults 
         rw [hreg9v, hask2 (by omega) (by omega)]
         rfl
       · intro h; change (u.ctl 0).pc + 1 < 35 at h; show u.ref.ended 0 = false; exact hendedLt (by omega)
-      · refine Or.inr (Or.inr (Or.inl ⟨d, cell, w, vv, rd, ?_, hpc⟩))
+      · refine Or.inr (Or.inr (Or.inl ⟨_, _, _, _, _, ?_, hpc⟩))
         rw [hreg9v]
     · -- take at `20`
       rw [hpc, priv_instr_elab] at hinstr
@@ -134,7 +133,7 @@ theorem priv_act_mid_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults 
         hendedOther, ctlBook_take (ctlBook_atJoin hbook)
           (fun m hm => newest_label_zero hcore hm),
         ⟨?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hpend⟩, ?_⟩
-      · rw [updAtOther _ _ hc]; exact (hother c hc).2
+      · show CtlBook (upd u.ctl 0 _ c); rw [updAtOther _ _ hc]; exact (hother c hc).2
       · change 10 ≤ (u.ctl 0).pc + 1; omega
       · change (u.ctl 0).pc + 1 ≤ 35; omega
       · intro h11
@@ -154,7 +153,7 @@ theorem priv_act_mid_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults 
         show u.ref.askedBy = [(0, 0), (0, 1), (0, 2)]
         exact hask3 (by omega)
       · intro h; change (u.ctl 0).pc + 1 < 35 at h; show u.ref.ended 0 = false; exact hendedLt (by omega)
-      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, cell, w, vv, rd, rfl⟩))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, _, _, _, rfl⟩))))
     · -- message payload `4` at `21`
       rw [hpc, priv_instr_elab] at hinstr
       simp only [show ¬((21 : Nat) = 10) by omega,
@@ -165,9 +164,8 @@ theorem priv_act_mid_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults 
         ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
-      have hlb : joinLabel (joinLabel ((((u.ctl 0).atJoin (elaborateText p_priv)).msg 1).elim
-          0 Msg.label) (((u.ctl 0).atJoin (elaborateText p_priv)).msgLab 1))
-          (((u.ctl 0).atJoin (elaborateText p_priv)).ctlLab)) = 0 := by
+      have hlb : joinLabel (joinLabel ((((u.ctl 0).atJoin (elaborateText p_priv)).msg 1).elim 0 Msg.label)
+          (((u.ctl 0).atJoin (elaborateText p_priv)).msgLab 1)) (((u.ctl 0).atJoin (elaborateText p_priv)).ctlLab) = 0 := by
         have hmsgLab1 : ((u.ctl 0).atJoin (elaborateText p_priv)).msgLab 1 = 0 :=
           (ctlBook_atJoin hbook).2.2.1 1
         have helim : (((u.ctl 0).atJoin (elaborateText p_priv)).msg 1).elim 0 Msg.label = 0 := by
@@ -180,7 +178,7 @@ theorem priv_act_mid_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults 
         fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
         hendedOther, ctlBook_set_next (ctlBook_atJoin hbook) hlb,
         ⟨?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hpend⟩, ?_⟩
-      · rw [updAtOther _ _ hc]; exact (hother c hc).2
+      · show CtlBook (upd u.ctl 0 _ c); rw [updAtOther _ _ hc]; exact (hother c hc).2
       · change 10 ≤ (u.ctl 0).pc + 1; omega
       · change (u.ctl 0).pc + 1 ≤ 35; omega
       · intro h11
@@ -206,7 +204,7 @@ theorem priv_act_mid_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults 
         show u.ref.askedBy = [(0, 0), (0, 1), (0, 2)]
         exact hask3 (by omega)
       · intro h; change (u.ctl 0).pc + 1 < 35 at h; show u.ref.ended 0 = false; exact hendedLt (by omega)
-      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, cell, w, vv, rd, rfl⟩))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, _, _, _, rfl⟩))))
     · -- arith `land` at `22`
       rw [hpc, priv_instr_elab] at hinstr
       simp only [show ¬((22 : Nat) = 10) by omega,
@@ -227,7 +225,7 @@ theorem priv_act_mid_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults 
         fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
         hendedOther, ctlBook_set_next (ctlBook_atJoin hbook) hlb,
         ⟨?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hpend⟩, ?_⟩
-      · rw [updAtOther _ _ hc]; exact (hother c hc).2
+      · show CtlBook (upd u.ctl 0 _ c); rw [updAtOther _ _ hc]; exact (hother c hc).2
       · change 10 ≤ (u.ctl 0).pc + 1; omega
       · change (u.ctl 0).pc + 1 ≤ 35; omega
       · intro h11
@@ -253,7 +251,7 @@ theorem priv_act_mid_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults 
         show u.ref.askedBy = [(0, 0), (0, 1), (0, 2)]
         exact hask3 (by omega)
       · intro h; change (u.ctl 0).pc + 1 < 35 at h; show u.ref.ended 0 = false; exact hendedLt (by omega)
-      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, cell, w, vv, rd, rfl⟩))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, _, _, _, rfl⟩))))
     · -- arith `lor` at `23`
       rw [hpc, priv_instr_elab] at hinstr
       simp only [show ¬((23 : Nat) = 10) by omega,
@@ -274,7 +272,7 @@ theorem priv_act_mid_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults 
         fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
         hendedOther, ctlBook_set_next (ctlBook_atJoin hbook) hlb,
         ⟨?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hpend⟩, ?_⟩
-      · rw [updAtOther _ _ hc]; exact (hother c hc).2
+      · show CtlBook (upd u.ctl 0 _ c); rw [updAtOther _ _ hc]; exact (hother c hc).2
       · change 10 ≤ (u.ctl 0).pc + 1; omega
       · change (u.ctl 0).pc + 1 ≤ 35; omega
       · intro h11
@@ -300,7 +298,7 @@ theorem priv_act_mid_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults 
         show u.ref.askedBy = [(0, 0), (0, 1), (0, 2)]
         exact hask3 (by omega)
       · intro h; change (u.ctl 0).pc + 1 < 35 at h; show u.ref.ended 0 = false; exact hendedLt (by omega)
-      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, cell, w, vv, rd, rfl⟩))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, _, _, _, rfl⟩))))
     · -- arith `land` at `24`
       rw [hpc, priv_instr_elab] at hinstr
       simp only [show ¬((24 : Nat) = 10) by omega,
@@ -322,7 +320,7 @@ theorem priv_act_mid_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults 
         fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
         hendedOther, ctlBook_set_next (ctlBook_atJoin hbook) hlb,
         ⟨?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hpend⟩, ?_⟩
-      · rw [updAtOther _ _ hc]; exact (hother c hc).2
+      · show CtlBook (upd u.ctl 0 _ c); rw [updAtOther _ _ hc]; exact (hother c hc).2
       · change 10 ≤ (u.ctl 0).pc + 1; omega
       · change (u.ctl 0).pc + 1 ≤ 35; omega
       · intro h11
@@ -348,7 +346,7 @@ theorem priv_act_mid_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults 
         show u.ref.askedBy = [(0, 0), (0, 1), (0, 2)]
         exact hask3 (by omega)
       · intro h; change (u.ctl 0).pc + 1 < 35 at h; show u.ref.ended 0 = false; exact hendedLt (by omega)
-      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, cell, w, vv, rd, rfl⟩))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, _, _, _, rfl⟩))))
     · -- const `0` at `25`
       rw [hpc, priv_instr_elab] at hinstr
       simp only [show ¬((25 : Nat) = 10) by omega,
@@ -364,7 +362,7 @@ theorem priv_act_mid_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults 
         fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
         hendedOther, ctlBook_set_next (ctlBook_atJoin hbook) (ctlLab_atJoin_zero hbook),
         ⟨?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hpend⟩, ?_⟩
-      · rw [updAtOther _ _ hc]; exact (hother c hc).2
+      · show CtlBook (upd u.ctl 0 _ c); rw [updAtOther _ _ hc]; exact (hother c hc).2
       · change 10 ≤ (u.ctl 0).pc + 1; omega
       · change (u.ctl 0).pc + 1 ≤ 35; omega
       · intro h11
@@ -389,7 +387,7 @@ theorem priv_act_mid_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults 
         show u.ref.askedBy = [(0, 0), (0, 1), (0, 2)]
         exact hask3 (by omega)
       · intro h; change (u.ctl 0).pc + 1 < 35 at h; show u.ref.ended 0 = false; exact hendedLt (by omega)
-      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, cell, w, vv, rd, rfl⟩))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, _, _, _, rfl⟩))))
     · -- const `1` at `26`
       rw [hpc, priv_instr_elab] at hinstr
       simp only [show ¬((26 : Nat) = 10) by omega,
@@ -405,7 +403,7 @@ theorem priv_act_mid_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults 
         fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
         hendedOther, ctlBook_set_next (ctlBook_atJoin hbook) (ctlLab_atJoin_zero hbook),
         ⟨?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hpend⟩, ?_⟩
-      · rw [updAtOther _ _ hc]; exact (hother c hc).2
+      · show CtlBook (upd u.ctl 0 _ c); rw [updAtOther _ _ hc]; exact (hother c hc).2
       · change 10 ≤ (u.ctl 0).pc + 1; omega
       · change (u.ctl 0).pc + 1 ≤ 35; omega
       · intro h11
@@ -431,6 +429,6 @@ theorem priv_act_mid_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults 
         show u.ref.askedBy = [(0, 0), (0, 1), (0, 2)]
         exact hask3 (by omega)
       · intro h; change (u.ctl 0).pc + 1 < 35 at h; show u.ref.ended 0 = false; exact hendedLt (by omega)
-      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, cell, w, vv, rd, rfl⟩))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, _, _, _, rfl⟩))))
 
 end Gabbro.Core.Goal.M1.Ac
