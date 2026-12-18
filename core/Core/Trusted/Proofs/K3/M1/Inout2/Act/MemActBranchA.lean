@@ -469,8 +469,8 @@ theorem cstep_mem_act_branch {M : CodeModel} {txt : String} {base : Nat}
       · simp only [visibleTo, Instr.readsArrival]
       · apply allowed_emit_mem
         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨d, cell, w,
-          by simp only [visibleTo, Instr.readsArrival], hpc⟩)))))))))))))))
+          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, cell, w,
+          by simp only [visibleTo, Instr.readsArrival], hpc⟩))))))))))))))))
     · exfalso
       rcases hpcdisj with hdisj | hdisj | hdisj | hdisj <;> omega
 

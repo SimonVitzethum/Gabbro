@@ -39,11 +39,11 @@ theorem bypassAt_eq_nil {head lbl ch : Nat} {qlab : Nat → Nat} {x : Execution}
         intro u hu
         rw [List.mem_reverse, List.mem_range] at hu
         cases heu : x.event u with
-        | none => rfl
+        | none => exact fun h => Bool.noConfusion h
         | some ev =>
           rcases hform u ev heu with rfl | ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl |
             ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨l', v, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨l', rfl⟩ |
-            ⟨l', rfl⟩ <;> rfl
+            ⟨l', rfl⟩ <;> exact fun h => Bool.noConfusion h
       simp only [Execution.bypassStep, hxi, hnone, Option.elim_none]
   intro i
   induction i with
