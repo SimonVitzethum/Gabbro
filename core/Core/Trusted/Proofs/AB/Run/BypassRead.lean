@@ -176,7 +176,7 @@ theorem pending_find_reading {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
             (fun p => p.2.loc ≠ l)) :=
           List.mem_of_find?_eq_some hf
         rw [List.mem_filter] at hmem
-        exact (decide_eq_true_iff.mp hmem.2) (decide_eq_true_iff.mp (List.find?_some (p := fun p => decide (p.2.loc = l)) hf))
+        exact (decide_eq_true_iff.mp hmem.2) (decide_eq_true_iff.mp (List.find?_some (p := fun p : Ctx × Event => decide (p.2.loc = l)) hf))
       · have hfind : ∀ P : List (Ctx × Event),
             (P.filter (fun p => p.2.loc ≠ l0)).find? (fun p => p.2.loc = l) =
             P.find? (fun p => p.2.loc = l) := by
