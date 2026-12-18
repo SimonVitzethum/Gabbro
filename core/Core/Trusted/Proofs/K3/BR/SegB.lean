@@ -60,8 +60,8 @@ theorem readsAnswerSinceCrash_eq_false_of_any {s : List Ev}
       rw [List.any_cons, Bool.or_eq_false_iff] at hany
       obtain ⟨he, ht⟩ := hany
       cases e with
-      | crash => exact ih rfl ht
-      | _ => simp only [List.foldl_cons, hst, he, Bool.false_or]; exact ih rfl ht
+      | crash => exact ih false rfl ht
+      | _ => simp only [List.foldl_cons, hst, he, Bool.false_or]; exact ih false rfl ht
   unfold readsAnswerSinceCrash
   exact key s false rfl h
 

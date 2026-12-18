@@ -205,8 +205,8 @@ theorem occursCurrent : Current occursX := by
   · intro i c m ch r a hev
     obtain ⟨_, _, _, _, _, ha⟩ := uniqSend i c m ch r (some a) hev
     cases ha
-  · intro i c d h a hev
-    obtain ⟨_, _, _, _, ha⟩ := uniqGrant i c d h (some a) hev
+  · intro i c d h a shp hev
+    obtain ⟨_, _, _, _, ha, _⟩ := uniqGrant i c d h (some a) shp hev
     cases ha
 
 theorem occursNoLeak : NoLeak occursX := by
@@ -242,8 +242,8 @@ theorem occursNoLeak : NoLeak occursX := by
       interval_cases w <;> cases hw <;> cases hpc
 
 theorem occursConfined : Confined occursX := by
-  intro i c d h a hev
-  obtain ⟨rfl, rfl, rfl, rfl, rfl⟩ := uniqGrant i c d h a hev
+  intro i c d h a shp hev
+  obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩ := uniqGrant i c d h a shp hev
   exact ⟨holdsH1grant, liveH1at14⟩
 
 theorem occursLockDiscipline : LockDiscipline occursX := by
