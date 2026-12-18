@@ -183,7 +183,7 @@ theorem cstep_inout_act {M : CodeModel} {txt : String} {base : Nat}
             rw [updAtSelf, hlabA0, hctlLabA]
             cases hnr : newestReceived u.ref 0 (((u.ctl 0).atJoin (M.code txt)).reg 0) with
             | none => rfl
-            | some mm => rw [(hnew mm hnr).2.1]; rfl
+            | some mm => show joinLabel (joinLabel 0 mm.label) 0 = 0; rw [(hnew mm hnr).2.1]; rfl
           · show upd ((u.ctl 0).atJoin (M.code txt)).msgLab 1
                 (joinLabel (joinLabel (((u.ctl 0).atJoin (M.code txt)).lab 0)
                   ((newestReceived u.ref 0 (((u.ctl 0).atJoin (M.code txt)).reg 0)).elim 0
