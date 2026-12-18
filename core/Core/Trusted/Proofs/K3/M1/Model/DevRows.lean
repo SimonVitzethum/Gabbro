@@ -263,7 +263,7 @@ theorem pOut_deviceRows :
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl trivial)))))
   · rw [pOut_text.2.1]
     simp only [List.mem_cons, List.not_mem_nil, or_false]
-    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl trivial)))))
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl trivial))))))
   · rw [pOut_text.2.1]
     simp only [List.mem_cons, List.not_mem_nil, or_false]
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr trivial))))))
