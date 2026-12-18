@@ -166,17 +166,21 @@ theorem genB_emit_at_else_6b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                      exact Or.inr ⟨s2, hL, hr⟩)
                   | (unfold LinkPair LinkPairB at hL
                      exact hneg (Or.inl (by unfold GenCapRange GenCapRangeB; omega)))
-                  | (simp only [TCtl.put, TCtl.atJoin, LinkPair, LinkPairB] at hL;
-                     simp only [TCtl.put, TCtl.atJoin, ↓reduceIte] at hr; omega)
+                  | (unfold LinkPair LinkPairB at hL
+                     rcases hL with ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
+                       | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
+                       | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
+                       | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
+                       | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
+                     all_goals simp only [TCtl.put, TCtl.atJoin] at h1 <;> omega)
                   | (exact absurd hL (by
                        simp only [TCtl.put, TCtl.atJoin, LinkPair, LinkPairB]; omega))
                   | (apply hneg
                      rfl)
                   | (simp only [TCtl.put, TCtl.atJoin, ↓reduceIte] at hnocr
-                     refine hnocr i _ _ _ _ _ _ ⟨?_, ?_, ?_⟩
-                     · exact ⟨_, _, _, _, hev⟩
-                     · exact @cellsAt_alloc_succ _ i _ _ _ _ _ _ 0 _ _ 0 _ _ _ hev
-                     · intro hcon; cases hcon)
+                     have hcrI := (⟨_, _, _, _, hev⟩ : x.Created i _ _ _ _ _ _ _)
+                     have hcellnew := @cellsAt_alloc_succ _ i _ _ _ _ _ _ 0 _ _ 0 _ _ _ hev
+                     exact hnocr i _ _ _ _ _ _ ⟨hcrI, hcellnew, fun hcon => by cases hcon⟩)
 ))
 
 end Gabbro.Core.Goal.M1.BigB
