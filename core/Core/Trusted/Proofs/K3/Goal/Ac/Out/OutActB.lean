@@ -79,8 +79,8 @@ theorem out_act_free_early {hw : Hw} (hpw : hw.pageWords ≠ 0)
         rw [hreg3a] at hover hbound
         simp only [Nat.one_mul] at hover hbound
         simp only [hreg3a, Nat.one_mul, hshp0]
-        refine ⟨⟨outRefInv_tick (outRefInv_allocCell href0 (Nat.pos_of_ne_zero hpw)
-            (Nat.mod_self _) halign hover hfreed hbound)
+        refine ⟨⟨outRefInv_tick (@outRefInv_allocCell hw u.ref href0 0 base0 hw.pageWords 0 _
+            (Nat.pos_of_ne_zero hpw) (Nat.mod_self _) halign hover hfreed hbound)
             0 _ (Instr.allocP 1 9 3 0 0).readsArrival,
           fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
           hendedOther, ctlBook_allocP (ctlBook_atJoin hbook) (by
