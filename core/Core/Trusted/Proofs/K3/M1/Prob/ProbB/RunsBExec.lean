@@ -25,7 +25,7 @@ def termBEventForm (e : Ev) : Prop :=
   (∃ m, e = .recv 0 m ∧ m.label = 0 ∧ m.payload < 2 ^ 64) ∨
   (∃ pc n cell w sc ds, e = .spec 0 pc n cell w sc ds ∧ pc ≤ 17) ∨
   e = .endCtx 0 ∨ e = .crash ∨ (∃ l v, e = .fault l v) ∨
-  (∃ cell w, e = .noise cell w) ∨ ∃ l, e = .writeBack l
+  (∃ cell w, e = .noise cell w) ∨ (∃ l, e = .writeBack l) ∨ ∃ l, e = .drainDev l
 
 /-- The thread of context `0` of an execution of `p_term`, with pairwise indices. -/
 theorem pTerm_thread0 {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
@@ -33,7 +33,7 @@ theorem pTerm_thread0 {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw
     ∃ evs, x.EventsOf 0 evs ∧ evs.Pairwise (fun p q => p.1 < q.1) ∧
       Thread x (M.code p_term) h 0 (TCtl.init (M.code p_term) 0) evs := by
   obtain ⟨hEx, -, -, -, -, -⟩ := hx
-  obtain ⟨hwf, -, -, -, -, -, -, -, hctxs, -⟩ := hEx
+  obtain ⟨hwf, -, -, -, -, -, -, -, -, -, hctxs, -⟩ := hEx
   obtain ⟨evs, hevOf, hcInfo⟩ := hctxs 0
   have hout : (M.decl p_term).outside 0 = false := pTerm_declB.1 0
   obtain ⟨hth, -, -⟩ := hcInfo.1 hout
@@ -47,7 +47,7 @@ theorem pTerm_b_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw
       ((∀ i, x.event i ≠ some .crash) → x.actsOf 0 ≤ 65) := by
   have hx' := hx
   obtain ⟨hEx, -, hrecv, -, -, -⟩ := hx
-  obtain ⟨hwf, -, -, -, -, -, -, -, hctxs, -⟩ := hEx
+  obtain ⟨hwf, -, -, -, -, -, -, -, -, -, hctxs, -⟩ := hEx
   have hout : ∀ c, (M.decl p_term).outside c = false := pTerm_declB.1
   have hcpu : h.cpuFaults = false := (pTerm_rowsHold_faultfree hE hrows).2
   obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _,
@@ -103,6 +103,17 @@ theorem pTerm_b_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw
         apply Or.inr
         exact Or.inl ⟨_, _, rfl⟩
       · apply Or.inr
+        apply Or.inr
+        apply Or.inr
+        apply Or.inr
+        apply Or.inr
+        apply Or.inr
+        apply Or.inr
+        apply Or.inr
+        apply Or.inr
+        exact Or.inl ⟨_, rfl⟩
+      · apply Or.inr
+        apply Or.inr
         apply Or.inr
         apply Or.inr
         apply Or.inr
