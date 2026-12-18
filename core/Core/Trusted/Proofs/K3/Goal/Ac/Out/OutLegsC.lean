@@ -86,7 +86,7 @@ theorem k3m1_out_budgetsFree {M : CodeModel} (_hE : M.elaborate = elaborateText)
       s.durRegion = durableOfText p_out → AdmissibleCtl (M.code p_out) ctl →
     ∀ {es u}, ReachesBy (M.step p_out h) ⟨s, ctl, fun _ => 0, []⟩ es u →
     BudgetsMet (M.decl p_out).budget s (emitted CEv.emit es) := by
-  intro h _ _ s ctl _ _ _ _ es u _ d b hb
+  intro h _ _ _ s ctl _ _ _ _ es u _ d b hb
   change (Decl.ofText p_out).budget d = some b at hb
   rw [out_decl_budget_none] at hb
   cases hb
@@ -230,7 +230,7 @@ theorem k3m1_out_protocolsFree {M : CodeModel} (_hE : M.elaborate = elaborateTex
       s.durRegion = durableOfText p_out → AdmissibleCtl (M.code p_out) ctl →
     ∀ {es u}, ReachesBy (M.step p_out h) ⟨s, ctl, fun _ => 0, []⟩ es u →
     ProtocolsKept (M.decl p_out).protocol (emitted CEv.emit es) := by
-  intro h _ _ s ctl _ _ _ _ es u _ ch ts hch
+  intro h _ _ _ s ctl _ _ _ _ es u _ ch ts hch
   change (Decl.ofText p_out).protocol ch = some ts at hch
   rw [out_decl_protocol_none] at hch
   cases hch
@@ -283,7 +283,7 @@ theorem k3m1_out_raceRestFree {M : CodeModel} (hE : M.elaborate = elaborateText)
       (∃ l b g, ((s.after ((emitted CEv.emit es).take i)).dom c, l, b, g) ∈
         (s.after ((emitted CEv.emit es).take z)).secretWrites ∧ e.loc ≤ l ∧
         l < e.loc + (((s.after ((emitted CEv.emit es).take z)).cells e.loc).elim
-          1 Cell.size) →
+          1 Cell.size)) →
       StepHb (emitted CEv.emit es) z i) ∧
     (∀ w z c v ev a d cz e, (emitted CEv.emit es)[w]? = some (.access c v ev a d) →
       ev.kind.writes = true → (emitted CEv.emit es)[z]? = some (.erase cz e) →
@@ -321,7 +321,7 @@ theorem k3m1_out_raceRest {M : CodeModel} (hE : M.elaborate = elaborateText) :
       (∃ l b g, (((M.start p_out).after ((emitted CEv.emit es).take i)).dom c, l, b, g) ∈
         ((M.start p_out).after ((emitted CEv.emit es).take z)).secretWrites ∧ e.loc ≤ l ∧
         l < e.loc + ((((M.start p_out).after ((emitted CEv.emit es).take z)).cells
-          e.loc).elim 1 Cell.size) →
+          e.loc).elim 1 Cell.size)) →
       StepHb (emitted CEv.emit es) z i) ∧
     (∀ w z c v ev a d cz e, (emitted CEv.emit es)[w]? = some (.access c v ev a d) →
       ev.kind.writes = true → (emitted CEv.emit es)[z]? = some (.erase cz e) →
