@@ -182,22 +182,22 @@ theorem liveB_succ_of_unchanged {M : CodeModel} (F : PBigFacts M) {x : Execution
                         (genB_alive hgenBs hact)
                         (genB_alive hgenBs (Or.inl (by
                           unfold GenCapRange GenCapRangeB; omega)))) hEqB.symm
-                    | (rcases hKsucc with hS | ⟨s2, hLS, hrS⟩ <;> first
-                         | (unfold GenCapRange GenCapRangeB at hS
-                            have hpcS : (t.atJoin (M.code p_big).joinAt).pc = t.pc := rfl
-                            simp only [hpc] at hS
-                            omega)
-                         | (unfold LinkPair LinkPairB at hLS
-                            have hpcS : (t.atJoin (M.code p_big).joinAt).pc = t.pc := rfl
-                            simp only [hpc] at hLS
-                            omega)))
+                    | (rcases hKsucc with hS | ⟨s2, hLS, hrS⟩
+                       · unfold GenCapRange GenCapRangeB at hS
+                         have hpcS : (t.atJoin (M.code p_big).joinAt).pc = t.pc := rfl
+                         simp only [TCtl.next, hpcS, hpc] at hS
+                         omega
+                       · unfold LinkPair LinkPairB at hLS
+                         have hpcS : (t.atJoin (M.code p_big).joinAt).pc = t.pc := rfl
+                         simp only [TCtl.next, hpcS, hpc] at hLS
+                         omega)
            · intro hcon; cases hcon
            · intro c sz3 gn3 ow3 lb3 kd3 pu3 du3 ly3 shp3 hcon
              first
                | (cases hcon; omega)
                | (cases hcon
                   exact alloc_base_live_false hdisj hwf hev2 hincr hbform ha2i hcr2
-                    ⟨c, du3, ly3, shp3, hev⟩))
+                    ⟨_, _, _, _, hev⟩))
        exact hnocr a1 sz1 own1 l1 kd1 pu1 st2
          ⟨by rw [hcapEq]; exact hcr1, by rw [hcapEq]; exact hcell2, hne2⟩)
 
