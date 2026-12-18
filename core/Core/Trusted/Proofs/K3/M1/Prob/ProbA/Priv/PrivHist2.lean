@@ -331,8 +331,6 @@ theorem priv_hist_facts_step_none_rest {M : CodeModel} (hE : M.elaborate = elabo
       omega
 
 
-/-- One reached-history step at `p_priv`: the step case of the
-    `priv_hist_facts` induction, factored out. -/
 
 /-- History facts after a waiting step at `p_priv`: the `none` branch of
     the step case, factored out. -/
