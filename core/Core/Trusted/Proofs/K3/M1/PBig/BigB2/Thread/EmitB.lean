@@ -192,4 +192,242 @@ theorem genB_emit {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
       let hq := noEndsAll_between hev2_tail hmin hbform base f e0 hf (by omega) hf2
       ⟨hq.1, hq.2.2.2.1, hq.2.2.2.2⟩)
 
+/-- At an address whose instruction ends a cell (a free, a quarantine or a
+    revoke of register `k`), register `k` is in its generation range: those
+    are exactly the addresses the generation fact `GenB` speaks about for the
+    ended register. -/
+theorem ends_pc_genCapRange {M : CodeModel} (F : PBigFacts M)
+    {pc : Nat} {ins : Instr} {k : Nat}
+    (hins : (M.code p_big).instr pc = some ins)
+    (hends : ins = .free k ∨ ins = .quarantine k ∨ ins = .revoke k) :
+    GenCapRange pc k := by
+  rcases F.instrCases pc ins hins with ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
+    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
+    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
+    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
+    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
+    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
+    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
+    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
+    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
+    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
+    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
+    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
+    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
+    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
+    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
+    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
+    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
+    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
+    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
+    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
+    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
+    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
+    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
+    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
+    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
+    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
+    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
+    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
+    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
+    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
+    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
+    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
+    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
+    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
+    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
+    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
+    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
+  all_goals rcases hends with h1 | h1 | h1
+  all_goals first
+    | (cases h1
+       unfold GenCapRange GenCapRangeB
+       omega)
+    | (simp only [Instr.free.injEq, Instr.quarantine.injEq, Instr.revoke.injEq] at h1
+       subst h1
+       unfold GenCapRange GenCapRangeB
+       omega)
+    | (unfold GenCapRange GenCapRangeB
+       omega)
+
+/-- An emitting step of `p_big` keeps the cap history at the next index: a
+    freshly allocated handle was created at the emitting index, an unchanged
+    handle was created before it, a failed allocation leaves the empty handle,
+    and the event itself, if it ends a cell, ends a handle created before it
+    and recorded not freed at it (its generation fact at its address). -/
+theorem capHistB_emit_at {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
+    (hfresh : ∀ a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ q₁ q₂, a ≠ b →
+      x.event a = some (.alloc c₁ base s₁ g o₁ l₁ k₁ p₁ d₁ y₁ q₁) →
+      x.event b = some (.alloc c₂ base s₂ g o₂ l₂ k₂ p₂ d₂ y₂ q₂) → False)
+    {c : Ctx} (hc0 : c = 0)
+    {dur : Instr → Nat} {i : Nat} {e : Ev} {evs : List (Nat × Ev)}
+    {t t' : TCtl} {ins : Instr}
+    (hcapB : CapHistB x i t) (hgenB : GenB x i t.pc t)
+    (hins : (M.code p_big).instr t.pc = some ins)
+    (hem : Emits x hw dur c i (t.atJoin (M.code p_big).joinAt) ins e t')
+    (hev : x.event i = some e) :
+    CapHistB x (i + 1) t' := by
+  subst hc0
+  have hold : ∀ K, t.cap K ≠ noHandle → t'.cap K = t.cap K →
+      (∃ a sz own l kd pu, x.Created a (t'.cap K).base sz (t'.cap K).gen own l kd pu ∧
+        a < i + 1) := by
+    intro K hK hcap
+    obtain ⟨a, sz, own, l, kd, pu, hcr, hai⟩ := hcapB.1 K hK
+    exact ⟨a, sz, own, l, kd, pu, by rw [hcap]; exact hcr, by omega⟩
+  refine ⟨?_, ?_⟩
+  · intro K hK
+    cases hem with
+    | alloc k size label kind purpose layout exec base gen owner _ _ _ _ _ hgen =>
+      by_cases hk : K = k
+      · subst hk
+        have hcapk : t'.cap k = ⟨base, gen, true⟩ := by simp
+        rw [hcapk]
+        exact ⟨i, _, _, _, _, _, ⟨_, _, _, _, hev⟩, by omega⟩
+      · have hcap : t'.cap K = t.cap K := by simp [hk]
+        exact hold K (by rwa [hcap] at hK) hcap
+    | allocS k st size label kind purpose layout exec base gen owner _ _ _ _ _ _ =>
+      by_cases hk : K = k
+      · subst hk
+        have hcapk : t'.cap k = ⟨base, gen, true⟩ := by simp
+        rw [hcapk]
+        exact ⟨i, _, _, _, _, _, ⟨_, _, _, _, hev⟩, by omega⟩
+      · have hcap : t'.cap K = t.cap K := by simp [hk]
+        exact hold K (by rwa [hcap] at hK) hcap
+    | allocP k st pages label purpose base gen owner _ _ _ _ _ _ =>
+      by_cases hk : K = k
+      · subst hk
+        have hcapk : t'.cap k = ⟨base, gen, true⟩ := by simp
+        rw [hcapk]
+        exact ⟨i, _, _, _, _, _, ⟨_, _, _, _, hev⟩, by omega⟩
+      · have hcap : t'.cap K = t.cap K := by simp [hk]
+        exact hold K (by rwa [hcap] at hK) hcap
+    | allocFail k size label kind purpose layout exec =>
+      by_cases hk : K = k
+      · subst hk
+        exfalso
+        apply hK
+        simp
+      · have hcap : t'.cap K = t.cap K := by simp [hk]
+        exact hold K (by rwa [hcap] at hK) hcap
+    | allocSFail k st size label kind purpose layout exec =>
+      by_cases hk : K = k
+      · subst hk
+        exfalso
+        apply hK
+        simp
+      · have hcap : t'.cap K = t.cap K := by simp [hk]
+        exact hold K (by rwa [hcap] at hK) hcap
+    | allocPFail k st pages label purpose =>
+      by_cases hk : K = k
+      · subst hk
+        exfalso
+        apply hK
+        simp
+      · have hcap : t'.cap K = t.cap K := by simp [hk]
+        exact hold K (by rwa [hcap] at hK) hcap
+    | _ =>
+      first
+        | exact hold K hK rfl
+        | (exfalso
+           apply hK
+           rfl)
+  · intro f e0 h hf hev0 hends
+    rcases (show f < i ∨ f = i by omega) with hfi | hfi
+    · exact hcapB.2 f e0 h hfi hev0 hends
+    · subst hfi
+      have hee : e0 = e := Option.some.inj (hev0.symm.trans hev)
+      subst hee
+      cases hem with
+      | free k lb hcell =>
+        rcases hends with ⟨cf, d, shp, hcon⟩ | ⟨cf, hcon⟩ | ⟨cf, hcon⟩
+        · cases hcon
+          have hKr : GenCapRange t.pc k :=
+            ends_pc_genCapRange F hins (Or.inl rfl)
+          obtain ⟨a1, sz1, own1, l1, kd1, pu1, st1, hcr1, hcell1, hne1⟩ :=
+            genB_alive hgenB (Or.inl hKr)
+          obtain ⟨a2, own2, l2, kd2, pu2, hcr2, ha2i⟩ :=
+            cellsAt_some_created i (t.cap k).base sz1 (t.cap k).gen st1 hcell1
+          obtain ⟨c1, du1, ly1, shp1, he1⟩ := hcr1
+          obtain ⟨c2, du2, ly2, shp2, he2⟩ := hcr2
+          have haa : a1 = a2 := alloc_eq_of_sameGen hfresh he1 he2
+          exact ⟨⟨a1, sz1, own1, l1, kd1, pu1, hcr1, by omega⟩,
+            ⟨sz1, st1, hcell1, hne1⟩⟩
+        · cases hcon
+        · cases hcon
+      | quarantine k =>
+        rcases hends with ⟨cf, d, shp, hcon⟩ | ⟨cf, hcon⟩ | ⟨cf, hcon⟩
+        · cases hcon
+        · cases hcon
+          have hKr : GenCapRange t.pc k :=
+            ends_pc_genCapRange F hins (Or.inr (Or.inl rfl))
+          obtain ⟨a1, sz1, own1, l1, kd1, pu1, st1, hcr1, hcell1, hne1⟩ :=
+            genB_alive hgenB (Or.inl hKr)
+          obtain ⟨a2, own2, l2, kd2, pu2, hcr2, ha2i⟩ :=
+            cellsAt_some_created i (t.cap k).base sz1 (t.cap k).gen st1 hcell1
+          obtain ⟨c1, du1, ly1, shp1, he1⟩ := hcr1
+          obtain ⟨c2, du2, ly2, shp2, he2⟩ := hcr2
+          have haa : a1 = a2 := alloc_eq_of_sameGen hfresh he1 he2
+          exact ⟨⟨a1, sz1, own1, l1, kd1, pu1, hcr1, by omega⟩,
+            ⟨sz1, st1, hcell1, hne1⟩⟩
+        · cases hcon
+      | revoke k =>
+        rcases hends with ⟨cf, d, shp, hcon⟩ | ⟨cf, hcon⟩ | ⟨cf, hcon⟩
+        · cases hcon
+        · cases hcon
+        · cases hcon
+          have hKr : GenCapRange t.pc k :=
+            ends_pc_genCapRange F hins (Or.inr (Or.inr rfl))
+          obtain ⟨a1, sz1, own1, l1, kd1, pu1, st1, hcr1, hcell1, hne1⟩ :=
+            genB_alive hgenB (Or.inl hKr)
+          obtain ⟨a2, own2, l2, kd2, pu2, hcr2, ha2i⟩ :=
+            cellsAt_some_created i (t.cap k).base sz1 (t.cap k).gen st1 hcell1
+          obtain ⟨c1, du1, ly1, shp1, he1⟩ := hcr1
+          obtain ⟨c2, du2, ly2, shp2, he2⟩ := hcr2
+          have haa : a1 = a2 := alloc_eq_of_sameGen hfresh he1 he2
+          exact ⟨⟨a1, sz1, own1, l1, kd1, pu1, hcr1, by omega⟩,
+            ⟨sz1, st1, hcell1, hne1⟩⟩
+      | _ =>
+        rcases hends with ⟨cf, d, shp, hcon⟩ | ⟨cf, hcon⟩ | ⟨cf, hcon⟩ <;> cases hcon
+
+/-- An emitting step of `p_big` keeps the cap history at the next thread
+    index: at `i + 1` by `capHistB_emit_at`, then over the quiet interval to
+    the next event of the thread, on which no ending event stands. -/
+theorem capHistB_emit {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
+    (hdisj : Disjoint x) (hwf : x.WellFormed)
+    (hfresh : ∀ a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ q₁ q₂, a ≠ b →
+      x.event a = some (.alloc c₁ base s₁ g o₁ l₁ k₁ p₁ d₁ y₁ q₁) →
+      x.event b = some (.alloc c₂ base s₂ g o₂ l₂ k₂ p₂ d₂ y₂ q₂) → False)
+    {c : Ctx} (hc0 : c = 0)
+    {dur : Instr → Nat} {i : Nat} {e : Ev} {evs : List (Nat × Ev)}
+    {t t' : TCtl} {ins : Instr}
+    (hcapB : CapHistB x i t) (hgenB : GenB x i t.pc t)
+    (hins : (M.code p_big).instr t.pc = some ins)
+    (hem : Emits x hw dur c i (t.atJoin (M.code p_big).joinAt) ins e t')
+    (hev : x.event i = some e)
+    (hev2 : ∀ f e0, x.event f = some e0 →
+      ((e0.ctx = c ∧ e0.ofHw = false) ∨ e0 = .crash) → (f, e0) ∈ (i, e) :: evs)
+    (hincr : ((i, e) :: evs).Pairwise (fun p q => p.1 < q.1))
+    (hbform : ∀ f e0, f < nextIndex x evs → x.event f = some e0 →
+      BEventFormBig hw.pageWords e0) :
+    CapHistB x (nextIndex x evs) t' := by
+  subst hc0
+  have hi_next : i < nextIndex x evs := by
+    cases evs with
+    | nil => exact (hwf.domain i).mp (by simp only [hev, Option.isSome_some])
+    | cons p rest => exact (List.pairwise_cons.mp hincr).1 p List.mem_cons_self
+  have hcap1 : CapHistB x (i + 1) t' :=
+    capHistB_emit_at F hfresh rfl hcapB hgenB hins hem hev
+  have hev2_tail : ∀ f e0, x.event f = some e0 →
+      ((e0.ctx = 0 ∧ e0.ofHw = false) ∨ e0 = .crash) → i < f → (f, e0) ∈ evs :=
+    fun f e0 hf hc hif => mem_tail_of_index_gt (hev2 f e0 hf hc) hif
+  have hmin : ∀ p ∈ evs, nextIndex x evs ≤ p.1 :=
+    nextIndex_le_of_mem (List.pairwise_cons.mp hincr).2
+  refine capHistB_transfer (by omega) hcap1 (fun K => rfl) ?_
+  intro f e0 hf hf1 hf2 h hends
+  have hq := noEndsAll_between hev2_tail hmin hbform h.base f e0 hf (by omega) hf2
+  rcases hends with ⟨cf, d, shp, hcon⟩ | ⟨cf, hcon⟩ | ⟨cf, hcon⟩
+  · exact hq.1 cf h d shp hcon rfl
+  · exact hq.2.1 cf h hcon rfl
+  · exact hq.2.2.1 cf h hcon rfl
+
 end Gabbro.Core.Goal.M1.BigB
