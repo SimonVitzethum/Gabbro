@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Proofs.K3.M1.F1.FamA.EffectsA
 public import Core.Trusted.Proofs.K3.M1.F1.FamA.DeclFacts
+public import Core.Trusted.Proofs.K3.M1.F1.FamAInit.RunsA2
 
 @[expose] public section
 
@@ -296,7 +297,7 @@ theorem k3m1_nv_secret {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateTex
       ⟨(Step.recv 0 ⟨0, 1, 1⟩).apply (M.init p_secret).ref,
         afterOutside (M.code p_secret) (.recv 0 ⟨0, 1, 1⟩) (M.init p_secret).ctl,
         (M.init p_secret).uarch, (M.init p_secret).timeline⟩ :=
-    CStep.env (Or.inr (Or.inr ⟨0, ⟨0, 1, 1⟩, rfl⟩)) ⟨hstarted, hlabel, hpayload⟩
+    CStep.env ⟨hstarted, hlabel, hpayload⟩
   have hinv1 : F1Inv (M.decl p_secret) 4
       ⟨(Step.recv 0 ⟨0, 1, 1⟩).apply (M.init p_secret).ref,
         afterOutside (M.code p_secret) (.recv 0 ⟨0, 1, 1⟩) (M.init p_secret).ctl,

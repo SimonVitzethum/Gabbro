@@ -25,67 +25,67 @@ open Gabbro.Core.Axiomatic
 theorem allowed_ne_access {r : Step} (hr : AllowedStepInout r) {c : Ctx} {cap : Cap}
     {ev : Event} {a : Option Msg} {d : Nat} : r ≠ .access c cap ev a d := by
   rcases hr with rfl | ⟨v, rfl, -⟩ | ⟨d0, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ |
-    rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> intro h <;> cases h
+    rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l', rfl⟩ <;> intro h <;> cases h
 
 /-- An allowed step is no wrap. -/
 theorem allowed_ne_wrap {r : Step} (hr : AllowedStepInout r) {c : Ctx} {key : Cap}
     {dest : Loc} : r ≠ .wrap c key dest := by
   rcases hr with rfl | ⟨v, rfl, -⟩ | ⟨d0, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ |
-    rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> intro h <;> cases h
+    rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l', rfl⟩ <;> intro h <;> cases h
 
 /-- An allowed step is no constant-time comparison. -/
 theorem allowed_ne_ctEq {r : Step} (hr : AllowedStepInout r) {c : Ctx} {a b : Cap}
     {d : Nat} : r ≠ .ctEq c a b d := by
   rcases hr with rfl | ⟨v, rfl, -⟩ | ⟨d0, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ |
-    rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> intro h <;> cases h
+    rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l', rfl⟩ <;> intro h <;> cases h
 
 /-- An allowed step is no cryptographic step. -/
 theorem allowed_ne_crypto {r : Step} (hr : AllowedStepInout r) {c : Ctx} {key : Cap}
     {n : Option Loc} {p : Nat} {al : Option Msg} {d : Nat} :
     r ≠ .crypto c key n p al d := by
   rcases hr with rfl | ⟨v, rfl, -⟩ | ⟨d0, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ |
-    rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> intro h <;> cases h
+    rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l', rfl⟩ <;> intro h <;> cases h
 
 /-- An allowed step is no erasure. -/
 theorem allowed_ne_erase {r : Step} (hr : AllowedStepInout r) {c : Ctx} {via : Cap} :
     r ≠ .erase c via := by
   rcases hr with rfl | ⟨v, rfl, -⟩ | ⟨d0, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ |
-    rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> intro h <;> cases h
+    rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l', rfl⟩ <;> intro h <;> cases h
 
 /-- An allowed step is no lock acquisition. -/
 theorem allowed_ne_lockAcquire {r : Step} (hr : AllowedStepInout r) {c : Ctx} {l : Nat}
     {rk : Nat} : r ≠ .lockAcquire c l rk := by
   rcases hr with rfl | ⟨v, rfl, -⟩ | ⟨d0, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ |
-    rfl | ⟨l0, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> intro h <;> cases h
+    rfl | ⟨l0, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l', rfl⟩ <;> intro h <;> cases h
 
 /-- An allowed step ends no context. -/
 theorem allowed_ne_endCtx {r : Step} (hr : AllowedStepInout r) {c : Ctx} :
     r ≠ .endCtx c := by
   rcases hr with rfl | ⟨v, rfl, -⟩ | ⟨d0, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ |
-    rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> intro h <;> cases h
+    rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l', rfl⟩ <;> intro h <;> cases h
 
 /-- An allowed step switches no domain. -/
 theorem allowed_ne_switchDomain {r : Step} (hr : AllowedStepInout r) {c : Ctx}
     {d : Domain} : r ≠ .switchDomain c d := by
   rcases hr with rfl | ⟨v, rfl, -⟩ | ⟨d0, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ |
-    rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> intro h <;> cases h
+    rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l', rfl⟩ <;> intro h <;> cases h
 
 /-- An allowed step requires no point. -/
 theorem allowed_ne_require {r : Step} (hr : AllowedStepInout r) {c : Ctx} {p : Nat} :
     r ≠ .require c p := by
   rcases hr with rfl | ⟨v, rfl, -⟩ | ⟨d0, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ |
-    rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> intro h <;> cases h
+    rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l', rfl⟩ <;> intro h <;> cases h
 
 /-- An allowed step uses no handle. -/
 theorem allowed_capUsed_none {r : Step} (hr : AllowedStepInout r) : r.capUsed = none := by
   rcases hr with rfl | ⟨v, rfl, -⟩ | ⟨d0, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ |
-    rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> rfl
+    rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l', rfl⟩ <;> rfl
 
 /-- An allowed step writes no word by wrapping. -/
 theorem allowed_not_writesMem {r : Step} (hr : AllowedStepInout r) {l : Loc} :
     ¬ r.WritesMem l := by
   rcases hr with rfl | ⟨v, rfl, -⟩ | ⟨d0, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ |
-    rfl | ⟨l0, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;>
+    rfl | ⟨l0, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l', rfl⟩ <;>
     intro h <;> exact h
 
 /-- No step of an allowed run uses a handle. -/
@@ -123,7 +123,7 @@ theorem cells_none_after_inout {init : State} (hinit : ∀ l, init.cells l = non
     have hcells' : ∀ x, (r.apply init).cells x = none := by
       intro x
       rcases hr with rfl | ⟨v, rfl, -⟩ | ⟨d0, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ |
-        rfl | ⟨l0, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;>
+        rfl | ⟨l0, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l', rfl⟩ <;>
         first
           | exact hinit x
           | (show (init.cells x).map (fun cell => { cell with state := CellState.freed }) =
@@ -160,32 +160,82 @@ theorem k3m1_inoutFam_aGuarantees {M : CodeModel} {txt : String} {base : Nat}
         (fun r hr' => hallowed r (List.mem_of_mem_take hr')) b
       rw [hnone] at hb
       cases hb
+  have hmemSafe : AllSteps (M.start txt) (emitted CEv.emit es) memorySafeAt := by
+    have hP : ∀ {u : CSys} {e : Option CEv} {v : CSys}, InoutInv base u →
+        CStep (M.code txt) (M.decl txt) h u e v →
+        InoutInv base v ∧ AllSteps u.ref (CEv.emit e) memorySafeAt := by
+      intro u e v hu hstep
+      obtain ⟨hinv, hev, hemit⟩ := cstep_inout_class F hf hc hu hstep
+      refine ⟨hinv, ?_⟩
+      intro k st hk
+      have hmem : st ∈ CEv.emit e := List.mem_of_getElem? hk
+      have hst := hemit st hmem
+      rcases hst with rfl | ⟨v, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
+        ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ |
+        ⟨cell, w, rfl⟩ | ⟨l', rfl⟩
+      · exact True.intro
+      · exact True.intro
+      · exact True.intro
+      · exact True.intro
+      · exact True.intro
+      · exact True.intro
+      · exact True.intro
+      · exact True.intro
+      · exact True.intro
+      · rcases hev with ⟨dd, cell, w, rfl, -⟩ | ⟨dd, cell, w, rfl, -⟩ |
+          ⟨dd, cell, w, rfl, -⟩ | ⟨vv, dd, cell, w, rfl, -, -⟩ |
+          ⟨dd, cell, w, rfl, -⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l0, rfl⟩ |
+          ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨l0, rfl⟩
+        · simp only [CEv.emit, Option.toList_some, Option.toList_none,
+            List.mem_append, List.mem_cons, List.mem_singleton, or_false, List.not_mem_nil,
+            reduceCtorEq] at hmem
+        · simp only [CEv.emit, Option.toList_some, Option.toList_none,
+            List.mem_append, List.mem_cons, List.mem_singleton, or_false, List.not_mem_nil,
+            reduceCtorEq] at hmem
+        · simp only [CEv.emit, Option.toList_some, Option.toList_none,
+            List.mem_append, List.mem_cons, List.mem_singleton, or_false, List.not_mem_nil,
+            reduceCtorEq] at hmem
+        · simp only [CEv.emit, Option.toList_some, Option.toList_none,
+            List.mem_append, List.mem_cons, List.mem_singleton, or_false, List.not_mem_nil,
+            reduceCtorEq] at hmem
+        · simp only [CEv.emit, Option.toList_some, Option.toList_none,
+            List.mem_append, List.mem_cons, List.mem_singleton, or_false, List.not_mem_nil,
+            reduceCtorEq] at hmem
+        · simp only [CEv.emit, List.mem_singleton, reduceCtorEq] at hmem
+        · simp only [CEv.emit, List.mem_singleton, reduceCtorEq] at hmem
+        · simp only [CEv.emit, List.mem_singleton, reduceCtorEq] at hmem
+        · simp only [CEv.emit, List.mem_singleton, reduceCtorEq] at hmem
+        · simp only [CEv.emit, List.mem_singleton, reduceCtorEq] at hmem
+        · cases hstep with
+          | env hout =>
+            simp only [OutsideStep] at hout
+            obtain ⟨c, ev, hm, -⟩ := hout.2
+            have hpend : u.ref.devPending = [] := hu.1.2.2.2.2.2.2.2.2.2.2.2.2
+            rw [hpend] at hm
+            cases hm
+    exact ((allSteps_reaches_inout F hf hc hP) (inoutInv_init F) hr).2
   refine ⟨?_, ⟨hdisj, ?_, ?_, hask, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_, ?_⟩
-  · refine ⟨allSteps_allowed_inout hallowed (by
-        intro s r hr
-        rcases hr with rfl | ⟨v, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
-          ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ |
-          ⟨cell, w, rfl⟩ <;> exact True.intro),
+  · refine ⟨hmemSafe,
       allSteps_allowed_inout hallowed (by
         intro s r hr
         rcases hr with rfl | ⟨v, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
           ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ |
-          ⟨cell, w, rfl⟩ <;> exact True.intro),
+          ⟨cell, w, rfl⟩ | ⟨l', rfl⟩ <;> exact True.intro),
       allSteps_allowed_inout hallowed (by
         intro s r hr
         rcases hr with rfl | ⟨v, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
           ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ |
-          ⟨cell, w, rfl⟩ <;> exact True.intro),
+          ⟨cell, w, rfl⟩ | ⟨l', rfl⟩ <;> exact True.intro),
       allSteps_allowed_inout hallowed (by
         intro s r hr
         rcases hr with rfl | ⟨v, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
           ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ |
-          ⟨cell, w, rfl⟩ <;> first | exact True.intro | (show (0 : Nat) &&& 0 = 0; rfl)),
+          ⟨cell, w, rfl⟩ | ⟨l', rfl⟩ <;> first | exact True.intro | (show (0 : Nat) &&& 0 = 0; rfl)),
       ⟨allSteps_allowed_inout hallowed (by
         intro s r hr
         rcases hr with rfl | ⟨v, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
           ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ |
-          ⟨cell, w, rfl⟩ <;> exact True.intro),
+          ⟨cell, w, rfl⟩ | ⟨l', rfl⟩ <;> exact True.intro),
        fun i j c₀ key₀ dest c₁ via₀ ev authBy₀ dur₀ hi _ _ _ _ =>
         absurd rfl (allowed_ne_wrap (hallowed _ (List.mem_of_getElem? hi))),
        fun i j c₀ key₀ dest c₂ a b dur₁ hi _ _ _ =>
@@ -196,24 +246,24 @@ theorem k3m1_inoutFam_aGuarantees {M : CodeModel} {txt : String} {base : Nat}
         intro s r hr
         rcases hr with rfl | ⟨v, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
           ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ |
-          ⟨cell, w, rfl⟩ <;> exact True.intro),
+          ⟨cell, w, rfl⟩ | ⟨l', rfl⟩ <;> exact True.intro),
       allSteps_allowed_inout hallowed (by
         intro s r hr
         rcases hr with rfl | ⟨v, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
           ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ |
-          ⟨cell, w, rfl⟩ <;> exact True.intro),
+          ⟨cell, w, rfl⟩ | ⟨l', rfl⟩ <;> exact True.intro),
       allSteps_allowed_inout hallowed (by
         intro s r hr
         rcases hr with rfl | ⟨v, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
           ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ |
-          ⟨cell, w, rfl⟩ <;> exact True.intro),
+          ⟨cell, w, rfl⟩ | ⟨l', rfl⟩ <;> exact True.intro),
       askProvenance_inout F hf hc hr,
       ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · exact allSteps_allowed_inout hallowed (by
         intro s r hr
         rcases hr with rfl | ⟨v, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
           ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ |
-          ⟨cell, w, rfl⟩ <;> exact True.intro)
+          ⟨cell, w, rfl⟩ | ⟨l', rfl⟩ <;> exact True.intro)
     · refine ⟨fun i j hrace => ?_, fun i f c cap e hi _ _ _ _ _ =>
         absurd rfl (allowed_ne_endCtx (hallowed _ (List.mem_of_getElem? hi))),
         fun i c d' z cz e hi _ _ =>
@@ -245,25 +295,25 @@ theorem k3m1_inoutFam_aGuarantees {M : CodeModel} {txt : String} {base : Nat}
         intro s r hr
         rcases hr with rfl | ⟨v, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
           ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ |
-          ⟨cell, w, rfl⟩ <;> exact True.intro),
+          ⟨cell, w, rfl⟩ | ⟨l', rfl⟩ <;> exact True.intro),
         fun i c p hi => absurd rfl (allowed_ne_require (hallowed _ (List.mem_of_getElem? hi)))⟩
     · exact allSteps_allowed_inout hallowed (by
         intro s r hr
         rcases hr with rfl | ⟨v, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
           ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ |
-          ⟨cell, w, rfl⟩ <;> first | exact True.intro | exact fun img _ => hrecover img)
+          ⟨cell, w, rfl⟩ | ⟨l', rfl⟩ <;> first | exact True.intro | exact fun img _ => hrecover img)
     · intro k _ img _
       exact hrecover img
     · exact allSteps_allowed_inout hallowed (by
         intro s r hr
         rcases hr with rfl | ⟨v, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
           ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ |
-          ⟨cell, w, rfl⟩ <;> exact True.intro)
+          ⟨cell, w, rfl⟩ | ⟨l', rfl⟩ <;> exact True.intro)
     · exact allSteps_allowed_inout hallowed (by
         intro s r hr
         rcases hr with rfl | ⟨v, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
           ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ |
-          ⟨cell, w, rfl⟩ <;> refine ⟨?_, ?_, ?_⟩ <;>
+          ⟨cell, w, rfl⟩ | ⟨l', rfl⟩ <;> refine ⟨?_, ?_, ?_⟩ <;>
           first
             | (intro d lim hlim; rw [hmem d] at hlim; cases hlim)
             | (intro l lim c rank hlim _; rw [hhold l] at hlim; cases hlim)
@@ -272,44 +322,44 @@ theorem k3m1_inoutFam_aGuarantees {M : CodeModel} {txt : String} {base : Nat}
         intro s r hr
         rcases hr with rfl | ⟨v, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
           ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ |
-          ⟨cell, w, rfl⟩ <;> exact True.intro)
+          ⟨cell, w, rfl⟩ | ⟨l', rfl⟩ <;> exact True.intro)
     · exact allSteps_allowed_inout hallowed (by
         intro s r hr
         rcases hr with rfl | ⟨v, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
           ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ |
-          ⟨cell, w, rfl⟩ <;> exact True.intro)
+          ⟨cell, w, rfl⟩ | ⟨l', rfl⟩ <;> exact True.intro)
   · intro i j c c' l r r' _ hi
     exact absurd rfl (allowed_ne_lockAcquire (hallowed _ (List.mem_of_getElem? hi)))
   · exact allSteps_allowed_inout hallowed (by
       intro s r hr
       rcases hr with rfl | ⟨v, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
         ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ |
-        ⟨cell, w, rfl⟩ <;> exact True.intro)
+        ⟨cell, w, rfl⟩ | ⟨l', rfl⟩ <;> exact True.intro)
   · exact allSteps_allowed_inout hallowed (by
       intro s r hr
       rcases hr with rfl | ⟨v, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
         ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ |
-        ⟨cell, w, rfl⟩ <;> exact True.intro)
+        ⟨cell, w, rfl⟩ | ⟨l', rfl⟩ <;> exact True.intro)
   · exact allSteps_allowed_inout hallowed (by
       intro s r hr
       rcases hr with rfl | ⟨v, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
         ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ |
-        ⟨cell, w, rfl⟩ <;> exact True.intro)
+        ⟨cell, w, rfl⟩ | ⟨l', rfl⟩ <;> exact True.intro)
   · exact allSteps_allowed_inout hallowed (by
       intro s r hr
       rcases hr with rfl | ⟨v, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
         ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ |
-        ⟨cell, w, rfl⟩ <;> exact True.intro)
+        ⟨cell, w, rfl⟩ | ⟨l', rfl⟩ <;> exact True.intro)
   · exact allSteps_allowed_inout hallowed (by
       intro s r hr
       rcases hr with rfl | ⟨v, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
         ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ |
-        ⟨cell, w, rfl⟩ <;> exact True.intro)
+        ⟨cell, w, rfl⟩ | ⟨l', rfl⟩ <;> exact True.intro)
   · exact allSteps_allowed_inout hallowed (by
       intro s r hr
       rcases hr with rfl | ⟨v, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
         ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ |
-        ⟨cell, w, rfl⟩ <;> first | exact True.intro | exact fun hrel => by cases hrel)
+        ⟨cell, w, rfl⟩ | ⟨l', rfl⟩ <;> first | exact True.intro | exact fun hrel => by cases hrel)
   · intro ch ts hch
     rw [hproto ch] at hch
     cases hch
@@ -317,7 +367,7 @@ theorem k3m1_inoutFam_aGuarantees {M : CodeModel} {txt : String} {base : Nat}
       intro s r hr
       rcases hr with rfl | ⟨v, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
         ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ |
-        ⟨cell, w, rfl⟩ <;> first | exact True.intro |
+        ⟨cell, w, rfl⟩ | ⟨l', rfl⟩ <;> first | exact True.intro |
           exact fun rr hr' => by
             change (M.decl txt).reach 0 = some rr at hr'
             rw [hreach 0] at hr'
@@ -326,14 +376,14 @@ theorem k3m1_inoutFam_aGuarantees {M : CodeModel} {txt : String} {base : Nat}
       intro s r hr
       rcases hr with rfl | ⟨v, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
         ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ |
-        ⟨cell, w, rfl⟩ <;>
+        ⟨cell, w, rfl⟩ | ⟨l', rfl⟩ <;>
         exact ⟨fun _ cap hcap => (by cases hcap),
           fun _ _ _ _ _ _ _ _ _ _ _ _ hst _ => (by cases hst)⟩)
   · exact allSteps_allowed_inout hallowed (by
       intro s r hr
       rcases hr with rfl | ⟨v, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
         ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ |
-        ⟨cell, w, rfl⟩ <;> exact True.intro)
+        ⟨cell, w, rfl⟩ | ⟨l', rfl⟩ <;> exact True.intro)
 
 /-- The A guarantees conjunct of `GabbroGoal` at `p_inout`, for a model elaborating by
     `elaborateText`. -/

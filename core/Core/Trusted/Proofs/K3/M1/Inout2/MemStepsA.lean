@@ -33,9 +33,9 @@ theorem cstep_mem_class {M : CodeModel} {txt : String} {base : Nat}
     have hc0 := mem_ctx_eq_zero hu0 hstarted
     subst hc0
     exact cstep_mem_act F hf hc hu0 hout hstarted hended hinstr hexec
-  | env hfin houtStep =>
+  | env houtStep =>
     rcases outsideStep_mem_class F hf hrefFull houtStep with
-      (⟨c, m, rfl, hc0, hl, hp⟩ | rfl | ⟨l, rfl⟩)
+      (⟨c, m, rfl, hc0, hl, hp⟩ | rfl | ⟨l, rfl⟩ | ⟨l, rfl⟩)
     · subst hc0
       refine ⟨⟨memRefInv_recv hrefFull hl hp, hpcInv, hpcOther, hctlInvFull, hpcbase,
         hreg0, hreg2a, hreg2b, hreg3a, hreg3b, hreg3c, hfreed, ?_⟩, ?_,
@@ -112,6 +112,35 @@ theorem cstep_mem_class {M : CodeModel} {txt : String} {base : Nat}
           (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩)))))))))))
       · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
           (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩)))))))))))
+    · refine ⟨⟨memRefInv_drainDev hrefFull l, hpcInv, hpcOther, hctlInvFull, hpcbase,
+        hreg0, hreg2a, hreg2b, hreg3a, hreg3b, hreg3c, hfreed, ?_⟩, ?_,
+        allowed_emit_mem (base := base) (u := u) ?_⟩
+      · refine ⟨hcellInv.1, fun hle => ?_⟩
+        have hpend : u.ref.devPending = [] := hrefFull.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2
+        obtain (⟨b, g, hcap, hcell, hheld, hb512, hreg8, hpcne, hwordle, hwordge,
+          hreg3⟩ | ⟨hcap, hreg8, hreg2, hreg3, hfreed2, hpc⟩) := hcellInv.2 hle
+        · refine Or.inl ⟨b, g, hcap, hcell, hheld, hb512, hreg8, hpcne, ?_, ?_, hreg3⟩
+          · intro hle6
+            have hw := hwordle hle6
+            by_cases hb : b = l
+            · subst hb
+              simp only [Step.apply, hpend, List.find?_nil, Option.elim_none,
+                ↓reduceIte]
+              exact hw
+            · simp only [Step.apply, hb, ↓reduceIte]
+              exact hw
+          · intro hge7
+            have hw := hwordge hge7
+            by_cases hb : b = l
+            · subst hb
+              simp only [Step.apply, hpend, List.find?_nil, Option.elim_none,
+                ↓reduceIte]
+              exact hw
+            · simp only [Step.apply, hb, ↓reduceIte]
+              exact hw
+        · exact Or.inr ⟨hcap, hreg8, hreg2, hreg3, hfreed2, hpc⟩
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (⟨l, rfl⟩)))))))))))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (⟨l, rfl⟩)))))))))))))))))
   | spec hfin hout hstarted hended hpcEq hwin htrans =>
     have hc0 := mem_ctx_eq_zero hu0 hstarted
     subst hc0
@@ -130,7 +159,7 @@ theorem cstep_mem_class {M : CodeModel} {txt : String} {base : Nat}
           dsS, rfl, ?_⟩))))))))))))
       rw [hpcEq]
       exact hpcInv
-  | noise hfin htouches =>
+  | noise htouches =>
     refine ⟨hu0, ?_, allowed_emit_mem (base := base) (u := u) ?_⟩
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
         Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩)))))))))))))

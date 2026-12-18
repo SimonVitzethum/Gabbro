@@ -172,7 +172,7 @@ theorem k3m1_nv230_j16 {M : CodeModel} (hE : M.elaborate = elaborateText)
         exact absurd hp List.not_mem_nil
       · exact List.Pairwise.nil
   have hexecs : M.execsB r13 h' xCrash13 := by
-    refine ⟨⟨?_, ?_, hruntime, ?_, ?_, ?_, ?_, ?_, ?_, rfl⟩, ?_, ?_, ?_, ?_, ?_⟩
+    refine ⟨⟨?_, ?_, hruntime, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, rfl⟩, ?_, ?_, ?_, ?_, ?_⟩
     · exact ofList_wellFormed_any
     · funext c
       show (0 : Nat) = M.initDom r13 c
@@ -190,6 +190,12 @@ theorem k3m1_nv230_j16 {M : CodeModel} (hE : M.elaborate = elaborateText)
       have hce := (hcase hi).2
       simp only [reduceCtorEq] at hce
     · intro i l hi
+      have hce := (hcase hi).2
+      simp only [reduceCtorEq] at hce
+    · intro i l hi
+      have hce := (hcase hi).2
+      simp only [reduceCtorEq] at hce
+    · intro i hh e hi
       have hce := (hcase hi).2
       simp only [reduceCtorEq] at hce
     · intro c
@@ -231,17 +237,28 @@ theorem k3m1_nv230_j16 {M : CodeModel} (hE : M.elaborate = elaborateText)
   have himg : xCrash13.DurableImage 0 (fun _ => 0) := by
     intro l
     refine Or.inr ⟨rfl, fun u hu => ?_⟩
-    rcases hu with ⟨hh, e, a, d, he, -, -⟩ | hz | ⟨v, hf⟩
-    · have hce := (hcase he).2
-      simp only [reduceCtorEq] at hce
-    · rcases hz with ⟨c, base, size, gen, owner, label, kind, purpose, du, ly, _shp, he, -, -, -⟩ |
-        ⟨c, hh, he, -⟩
-      · have hce := (hcase he).2
+    unfold Execution.Updates at hu
+    refine Or.elim hu (fun h => ?_) (fun h => ?_)
+    · unfold Execution.WritesAt at h
+      refine Or.elim h (fun ha => ?_) (fun hd => ?_)
+      · obtain ⟨hh, e, a, d, he, -, -⟩ := ha
+        have hce := (hcase he).2
         simp only [reduceCtorEq] at hce
-      · have hce := (hcase he).2
+      · obtain ⟨l', w, hh, e, he, -, hew, -, -, -⟩ := hd
+        have hce := (hcase he).2
         simp only [reduceCtorEq] at hce
-    · have hce := (hcase hf).2
-      simp only [reduceCtorEq] at hce
+    · refine Or.elim h (fun hz => ?_) (fun hf => ?_)
+      · unfold Execution.Zeroes at hz
+        refine Or.elim hz (fun ha => ?_) (fun he2 => ?_)
+        · obtain ⟨c, base, size, gen, owner, label, kind, purpose, du, ly, _shp, he, -, -, -⟩ := ha
+          have hce := (hcase he).2
+          simp only [reduceCtorEq] at hce
+        · obtain ⟨c, hh, he, -⟩ := he2
+          have hce := (hcase he).2
+          simp only [reduceCtorEq] at hce
+      · obtain ⟨v, hf⟩ := hf
+        have hce := (hcase hf).2
+        simp only [reduceCtorEq] at hce
   have h0 : (M.decl r13).recover (fun _ => 0) = true := h16 0 rfl (fun _ => 0) himg
   have hrec : (M.decl r13).recover (fun _ => 0) = false := r13_recover_zero
   rw [hrec] at h0

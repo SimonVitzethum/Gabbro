@@ -3,6 +3,7 @@ module
 public import Core.Trusted.Instr
 public import Core.Trusted.RunGuarantees
 public import Core.Trusted.Platform.Hardware
+public import Core.Trusted.Runs.CodeOutside
 
 /- Machine A executes code. The state of a run is the reference state together with the control of every context: its
 address and its registers. Every instruction
@@ -60,6 +61,16 @@ def noCap : Cap := { loc := 0, gen := 0, write := false }
 def Ctl.init (code : Code) (c : Ctx) : Ctl :=
   { pc := code.entry c, reg := fun _ => 0, cap := fun _ => noCap, msg := fun _ => none, lab := fun _ => 0,
     rel := fun _ => false }
+
+/-- The controls a loader may hand over at a start: every context at its entry address, its number
+    and handle registers holding any word or handle a loader or firmware may have left there, and
+    the label and message bookkeeping canonical (no answer taken yet, no branch label open, no
+    release value held): a label is tracked by the program's own instructions, never invented by a
+    loader, while a register value is exactly what boot code leaves behind. -/
+def AdmissibleCtl (code : Code) (ctl : Ctx → Ctl) : Prop :=
+  ∀ c, (ctl c).pc = code.entry c ∧ (∀ r, (ctl c).lab r = 0 ∧ (ctl c).capLab r = 0 ∧
+    (ctl c).msgLab r = 0 ∧ (ctl c).rel r = false ∧ (ctl c).msg r = none ∧ (ctl c).taken r = 0) ∧
+    (ctl c).ctl = []
 
 /-- Continue at the next address. -/
 def Ctl.next (l : Ctl) : Ctl := { l with pc := l.pc + 1 }
@@ -338,60 +349,6 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (C
         (((l.withCap k noCap).withCapLab k (joinLabel (joinLabel (l.lab pages) l.ctlLab) s.shapeLab)).set st 0
           (joinLabel (joinLabel (l.lab pages) l.ctlLab) s.shapeLab))
 
-/-- The outside steps in state `s`: a message to any running context, with any question and any payload that is a word
-(asked or not) and the label the text declares
-    for answers to its question (`Decl.qlabel`), a relaxed write of an outside party, a crash when the hardware or the
-    host may stop the machine, and a fault of the
-    memory when the hardware has one. A confined party (`conf`: its hardware row confines it, by an IOMMU or by the
-    host's memory protection) writes only through
-    writable handles it holds, on the pages the cell of the handle's generation touches (the protection maps whole
-    pages: a write beside the cell on such a page
-    breaks memory safety, so a program gives an outside party only cells that fill their pages), inside the cell to a
-    slot of its layout (into executable memory too,
-    where it was given a writable handle to it, which breaks memory safety); it keeps its handle when the program frees
-    or quarantines the cell (a device keeps its
-    mapping), so its write may come after the end of the cell, which breaks memory safety: a program ends no cell an
-    outside party may still write (as in B), unless
-    it revokes the cell, which takes the mapping away (an unmapping, `State.revoked`); an unconfined party (a bus master
-    without an IOMMU) writes any word of any
-    cell, which breaks memory safety (`MemorySafe`), so only programs whose rows confine every outside party can be
-    accepted. An outside party (the host, a device)
-    may also provide memory: it allocates a fresh data cell of whole pages (a host maps and a device window covers whole
-    pages; no key, never executable, of the
-    label the party may receive (its `shape` field carries that label, the party's clearance, so where the cell
-    lands is labelled by the party, as a program allocation's landing is labelled by its size), laid out as plain
-    words, `rawLayout`: the host maps words and chooses no types) outside
-    the durable region the text declares (the
-    durable contents belong to the program alone) and grants it to a context of the program or shares it with one (a
-    region the host maps, a window of device
-    registers), never to a context that runs a declared device: no party outside can add a cell to what a device unit
-    holds (a DMA device cannot add an IOMMU
-    mapping). Memory once provided stays: a host or device that takes it back (unmapping it, unplugging it) stops the
-    machine, which is a crash of the host
-    (`Hw.crashes`), never a step the program sees. -/
-def OutsideStep (decl : Decl) (hw : Hw) (conf : Ctx → Bool) (faults crashes : Bool) (s : State) : Step → Prop
-  | .recv c m => s.started c = true ∧ m.label = decl.qlabel m.qid ∧ m.payload < 2 ^ 64
-  | .access c cap ev a dur => decl.outside c = true ∧
-      (conf c = true → cap ∈ s.held c ∧ cap.write = true ∧ (cap.loc, cap.gen) ∉ s.revoked ∧
-        ∃ cell, s.cells cap.loc = some cell ∧ cap.gen = cell.gen ∧ OnPages hw cap.loc cell.size ev.loc ∧
-        (cap.loc ≤ ev.loc → ev.loc < cap.loc + cell.size → cell.layout (ev.loc - cap.loc) = some (ev.ty, ev.width))) ∧
-      ev.ctx = c ∧ ev.kind = .write ∧ ev.order = .rlx ∧ ev.rf = none ∧ ev.label = 0 ∧ a = none ∧ dur = 0 ∧
-      ev.value < 2 ^ 64
-  | .crash => crashes = true
-  | .fault _ v => faults = true ∧ v < 2 ^ 64
-  | .writeBack _ => crashes = true
-  | .alloc c base size label kind _ dur layout exec shape => decl.outside c = true ∧ dur = 0 ∧ shape = label ∧
-      kind = .data ∧ 0 < size ∧
-      exec = false ∧ label = decl.clearance c ∧
-      (∀ b n, s.durRegion = some (b, n) → base + size ≤ b ∨ b + n ≤ base) ∧
-      (∀ b cell, s.cells b = some cell → cell.state ≠ .freed → b + cell.size ≤ base ∨ base + size ≤ b) ∧
-      (∀ cell, s.cells base = some cell → cell.state = .freed) ∧
-      layout = rawLayout size ∧ base % hw.pageWords = 0 ∧ size % hw.pageWords = 0 ∧ base + size ≤ 2 ^ 64
-  | .grant c d cap a shp => decl.outside c = true ∧ decl.outside d = false ∧ Usable s c cap ∧ a = none ∧
-      shp = decl.clearance c ∧ decl.device d = false
-  | .share c d cap shp => decl.outside c = true ∧ decl.outside d = false ∧ Usable s c cap ∧
-      shp = decl.clearance c ∧ decl.device d = false
-  | _ => False
 
 /-- The state of a code run: the reference state, the control of every context, and the state of every timing cell of
 the hardware. -/

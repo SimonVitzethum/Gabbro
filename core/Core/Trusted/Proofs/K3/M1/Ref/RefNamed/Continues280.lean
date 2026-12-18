@@ -232,9 +232,14 @@ theorem inv280_step {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
           exact hreg0
         rw [hregAJ, hended0] at hend
         cases hend
-  | env hOR houtstep =>
+  | env houtstep =>
     rename_i r
     have hrne : r ≠ .crash := fun hh => he.1 (by rw [hh])
+    have hout280 : ∀ c, (M.decl r280).outside c = false := by
+      intro c
+      show (Decl.ofText (printTextOf [] r280S)).outside c = false
+      rw [decl_outside_printTextOf r280_declPrintable r280_textOk r280_ne]
+      rfl
     have hctlEq : afterOutside (M.code r280) r s.ctl = s.ctl := by
       cases r <;> simp only [afterOutside] <;> exact absurd rfl hrne
     have hstartedeq : ∀ c, (r.apply s.ref).started c = s.ref.started c := by
@@ -242,8 +247,10 @@ theorem inv280_step {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
       cases r <;> simp only [Step.apply, OutsideStep] at houtstep ⊢ <;>
         exact absurd rfl hrne
     have hendedeq : (r.apply s.ref).ended 0 = s.ref.ended 0 := by
-      cases r <;> simp only [Step.apply, OutsideStep] at houtstep ⊢ <;>
-        exact absurd rfl hrne
+      cases r <;> simp only [Step.apply, OutsideStep] at houtstep ⊢ <;> first
+        | rfl
+        | exact absurd rfl hrne
+        | cases (hout280 _).symm.trans houtstep.1
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · intro c hc
       exact hstartedAll c (hstartedeq c ▸ hc)

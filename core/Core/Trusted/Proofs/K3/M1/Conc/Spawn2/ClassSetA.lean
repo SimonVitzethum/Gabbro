@@ -13,12 +13,12 @@ open Gabbro.Core.Ref
   successor at `p_preempt` (assignment K3-W6).
 -/
 
-/-- An outside step at `p_preempt` is a receive for context `0` or `2`, a crash, or a
-    write-back. -/
+/-- An outside step at `p_preempt` is a receive for context `0` or `2`, a crash, a
+    write-back, or a drain. -/
 theorem pm_outside_class {h : Hw} (hf : h.faults = false) {u : CSys} (hu : PmInv u) {r : Step}
     (hOut : OutsideStep (Decl.ofText p_preempt) h h.confined h.faults h.crashes u.ref r) :
     (∃ c m, r = .recv c m ∧ (c = 0 ∨ c = 2) ∧ m.label = 0 ∧ m.payload < 2 ^ 64) ∨ r = .crash ∨
-    ∃ l, r = .writeBack l := by
+    (∃ l, r = .writeBack l) ∨ ∃ l, r = .drainDev l := by
   have hout : ∀ c, (Decl.ofText p_preempt).outside c = false := pPreempt_declAt.1
   have hq : ∀ q, (Decl.ofText p_preempt).qlabel q = 0 := pPreempt_declAt.2.1
   cases r <;> simp only [OutsideStep, hout, hf, Bool.false_eq_true, false_and] at hOut
@@ -28,7 +28,8 @@ theorem pm_outside_class {h : Hw} (hf : h.faults = false) {u : CSys} (hu : PmInv
       rw [hq] at hl
       exact hl
   · exact Or.inr (Or.inl rfl)
-  · exact Or.inr (Or.inr ⟨_, rfl⟩)
+  · exact Or.inr (Or.inr (Or.inl ⟨_, rfl⟩))
+  · exact Or.inr (Or.inr (Or.inr ⟨_, rfl⟩))
 
 /-- The register part after a `set`-then-`next` step of context `0` writing value `v` with
     label `l` into register `0`, from address `pcold` to `pcnew`: the successor formula applies

@@ -5,7 +5,7 @@ public import Mathlib.Data.Nat.Pairing
 
 /-
   What the hardware and the host contribute. The rows here are the hardware assumptions a program selects; the
-  further named assumptions of the platform and the host (coherent DMA, no undeclared bus master, an intact
+  further named assumptions of the platform and the host (no undeclared bus master, an intact
   image, faults that miss the runtime's bookkeeping, the persistence domain, the host contract) are listed in
   the header of `Goal.Legs`, the one list of named assumptions. A hardware choice `Hw`
   fixes the durations of the instructions, which outside parties the hardware confines to the cells they hold
@@ -138,6 +138,11 @@ structure Hw where
       uncorrupted; without it the environment may delay, reorder, duplicate, discard and corrupt linked
       messages in flight (`Runs.Compose`). -/
   authenticLink : Bool := false
+  /-- No signal or handler runs in a context of the program (row 22, `noSignals`): the outside may stop
+      or end a single context between two of its instructions (the `preempt` step an outside party
+      takes), but no handler entry runs in the interrupted context at an arbitrary point; the language
+      has no handler-entry form, so the absence of handler entry is this row, named in the text. -/
+  noSignals : Bool := false
 
 /-- The cryptographic hardness the goal assumes of the hardware's hash functions and key store, as a
     predicate on the hardware choice: the keyed hash reveals nothing of its data to one who lacks the key
@@ -165,9 +170,13 @@ def Hw.CryptoOk (h : Hw) : Prop :=
 
 /-- The platform assumptions beyond `CryptoOk`: a page is a power of two words of exponent at most `63`
     (one page lies in the address space), every instruction takes
-    positive time, the unshared clock starts at zero and advances by every appended duration, devices write
-    coherently with the revocation of their translations flushing every cache, and eight aligned bytes
-    persist atomically. Beyond any predicate on `Hw` the platform also owes what the legs' header lists (the
+    positive time, and the unshared clock starts at zero and advances by every appended duration.
+    Coherent DMA (row 13, `Hw.dmaCoherent`), a flush of every device translation cache at a revocation
+    (row 21, `Hw.iommuFlushOnRevoke`) and eight aligned bytes persisting atomically (row 11,
+    `Hw.persistAtomic8`) are catalogue rows a text selects, never premises of `PlatformOk`: without
+    row 13 a device write is visible only at its drain, without row 21 a device may still write
+    through the translation it cached before a revocation until a flush step empties that cache, and
+    without row 11 a crash may tear a word between its old and new durable contents. Beyond any predicate on `Hw` the platform also owes what the legs' header lists (the
     host's behaviour, no undeclared bus master, no physical observation): timing-partition rows hold only
     where the memory controller, DRAM banks and interconnect are time-partitioned too (a timing flush only
     where shared timing state is partitioned or held still), a wrap reveals neither key (no field or clause
@@ -178,8 +187,7 @@ def Hw.CryptoOk (h : Hw) : Prop :=
     collision-resistant and unforgeable at their uses. -/
 def Hw.PlatformOk (h : Hw) : Prop :=
   h.CryptoOk ∧ (∃ k, k ≤ 63 ∧ h.pageWords = 2 ^ k) ∧ (∀ ins w v, 0 < h.dur ins w v) ∧
-    h.wall [] = 0 ∧ (∀ tl x, h.wall tl + x.2 ≤ h.wall (tl ++ [x])) ∧
-    h.dmaCoherent = true ∧ h.iommuFlushOnRevoke = true ∧ h.persistAtomic8 = true
+    h.wall [] = 0 ∧ (∀ tl x, h.wall tl + x.2 ≤ h.wall (tl ++ [x]))
 
 /-- The trivial hardware choice: no duration, no timing state, nothing isolated or confined, no faults
     or crashes, the outside touching every timing cell. -/
@@ -219,8 +227,10 @@ def allocWords (pw : Nat) (ins : Instr) (v : View) : Nat := match ins with
 /-- The one catalogue of rows. Row `i` is read as `i = 32 * arg + kind`: kind 0 confines the outside
     party `arg` to the pages of the cells it holds (an IOMMU or the host's memory protection, which map whole
     pages, `OnPages`), until the program revokes the cell (the unmapping and the invalidation of the
-    translation complete before the revocation does: the device's own translation cache, as PCIe ATS keeps
-    one, is invalidated and the writes the IOMMU translated before are drained, which stock VFIO does not do);
+translation
+    cache of a device (as PCIe ATS keeps one) is model state: after a revocation the device may still
+    write through the translation it cached until a flush step empties the cache, unless row 21
+    (`iommuFlush`) holds, which guarantees the flush at the revocation, as stock VFIO does not);
     kind 1 makes the clock of domain `arg` show its own elapsed time; kind 2 gives domain `arg` a timing cell
     that no other domain and not the outside uses (rows 1 and 2 hold only of hardware whose shared memory
     controller, DRAM banks and interconnect are partitioned in time too, as row 14 names); kind 3 is reliable memory
@@ -249,11 +259,10 @@ def allocWords (pw : Nat) (ins : Instr) (v : View) : Nat := match ins with
     (uninterrupted power, a host that never ends the program); kind 9 is multi-copy-atomic hardware; kind 10
     is a speculation barrier with every fence (on AMD only where `lfence` is made dispatch-serialising, MSR
     `C001_1029` bit 1, as Linux sets it; no out-of-order RISC-V core has one, so a program that needs the row,
-    every program with a key among them, cannot be deployed there); kinds 11 and 13 name facts
-    `PlatformOk` already requires of every hardware choice (eight-byte atomic persistence, coherent DMA
-    with flush on revoke), so they hold whether or not a program selects them; kind 11 is eight aligned
-    bytes persisting atomically on power failure (ADR/eADR); kind 13 is coherent device writes with every
-    revocation flushing the device translation caches;
+    every program with a key among them, cannot be deployed there); kind 11 is eight aligned
+    bytes persisting atomically on power failure (ADR/eADR), selected like every row and required of no
+    hardware choice by `PlatformOk` (without it a crash may tear a word); kind 13 is coherent device
+    writes (without it a device write is visible only at its drain);
     kind 12 is speculation that follows the code (transient runs start where their context stands and leave
     it only by a mispredicted conditional branch or straight on past a jump, on processors without phantom
     speculation, branch-type confusion or SRSO, and with a host that mitigates its own branch-target and return
@@ -283,7 +292,7 @@ def allocWords (pw : Nat) (ins : Instr) (v : View) : Nat := match ins with
     `DeclsWellFormed` refuses a text that selects one. -/
 def catalogue (i : Nat) : Row :=
   match i % 32 with
-  | 0 => ⟨"confined", fun h => h.confined (i / 32) = true ∧ h.pageWords ≠ 0 ∧ h.iommuFlushOnRevoke = true⟩
+  | 0 => ⟨"confined", fun h => h.confined (i / 32) = true ∧ h.pageWords ≠ 0⟩
   | 1 => ⟨"isolated", fun h => h.isolated (i / 32) = true⟩
   | 2 => ⟨"partitioned", fun h => (∀ d, d ≠ i / 32 → h.timingCell d ≠ h.timingCell (i / 32)) ∧
       h.outsideTouches (h.timingCell (i / 32)) = false⟩
@@ -311,7 +320,7 @@ def catalogue (i : Nat) : Row :=
   | 10 => ⟨"speculationBarrier", fun h => h.specBarrier = true⟩
   | 11 => ⟨"persistAtomic", fun h => h.persistAtomic8 = true⟩
   | 12 => ⟨"speculationFollowsCode", fun h => h.specFollowsCode = true⟩
-  | 13 => ⟨"dmaCoherent", fun h => h.dmaCoherent = true ∧ h.iommuFlushOnRevoke = true⟩
+  | 13 => ⟨"dmaCoherent", fun h => h.dmaCoherent = true⟩
   | 14 => ⟨"timingFlush", fun h => (∀ w w' t t', h.touch w .flushTiming t = h.touch w' .flushTiming t') ∧
       ∀ w w' v v', h.dur .flushTiming w v = h.dur .flushTiming w' v'⟩
   | 15 => ⟨"bufferSamplingOff", fun h => h.bufferSampling = false⟩
@@ -320,6 +329,8 @@ def catalogue (i : Nat) : Row :=
   | 18 => ⟨"imageIntact", fun h => h.imageIntact = true⟩
   | 19 => ⟨"fair", fun h => h.fair = true⟩
   | 20 => ⟨"authenticLink", fun h => h.authenticLink = true⟩
+  | 21 => ⟨"iommuFlush", fun h => h.iommuFlushOnRevoke = true⟩
+  | 22 => ⟨"noSignals", fun h => h.noSignals = true⟩
   | _ => ⟨"none", fun _ => False⟩
 
 end Gabbro.Core.Ref

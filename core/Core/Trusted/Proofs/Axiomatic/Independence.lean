@@ -24,6 +24,7 @@ public import Core.Trusted.Proofs.Axiomatic.IndepB.IndepBExclusive
 public import Core.Trusted.Proofs.Axiomatic.IndepSpatial
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursConsistent
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursEvery
+public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursEvery2
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursHolds
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursLive
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursRun

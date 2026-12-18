@@ -24,6 +24,7 @@ public import Core.Trusted.Proofs.K3.B.EffectsB
 public import Core.Trusted.Proofs.K3.B.FlowB
 public import Core.Trusted.Proofs.K3.B.SiteB
 public import Core.Trusted.Proofs.K3.B.SystemB
+public import Core.Trusted.Proofs.K3.Goal.FreeGuaranteesA
 
 @[expose] public section
 
@@ -77,8 +78,8 @@ theorem k3_goal_legs_of
         (fun c => (M0.decl p).outside c || deviceCtx p c) (deviceCtx p))
     (hsr : ∀ p, M0.accepts p → M0.SRealises p) :
     GabbroGoalLegs M0 := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, 
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro p hp
     have hp0 : p = p0 := (m0_accepts_iff p).mp hp
     subst hp0
@@ -92,6 +93,7 @@ theorem k3_goal_legs_of
     subst hp0
     exact p0_wellformed.2.2
   · exact fun p _ => admissibleStart_codeModel_start M0 p
+  · exact fun _ _ _ => rfl
   · exact m0_elaborate_pin
   · intro p hp
     have hp0 : p = p0 := (m0_accepts_iff p).mp hp
@@ -128,7 +130,16 @@ theorem k3_goal_legs_of
     rcases hkey with ⟨pc, r, k, d, pu, hpc⟩ | ⟨pc, k, n, pu, al, hpc⟩ | ⟨pc, k, d, hpc⟩ |
       ⟨pc, k, sz, lb, pu, ly, ex, hpc⟩ | ⟨pc, k, st, sz, lb, pu, ly, ex, hpc⟩ <;>
       (obtain (⟨-, hcontra⟩ | ⟨-, hcontra⟩) := p0_code_instr_cases pc _ hpc <;> cases hcontra)
+  · intro p hp htrig
+    have hp0 : p = p0 := (m0_accepts_iff p).mp hp
+    subst hp0
+    rcases htrig with hdev | ⟨c, hc⟩
+    · exact absurd p0_selections.2.2.2.1 hdev
+    · have hout : (M0.decl p0).outside c = false := p0_declAt.1 c
+      rw [hout] at hc
+      cases hc
   · exact k3_aGuarantees
+  · exact k3_aGuaranteesFree
   · exact k3_bGuarantees
   · exact k3_execsAB
   · intro p h hp hr hf hc ℓ

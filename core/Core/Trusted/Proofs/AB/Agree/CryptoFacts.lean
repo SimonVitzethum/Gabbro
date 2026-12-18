@@ -235,7 +235,7 @@ theorem crypto_updates_of_converges {decl : Decl} {hw : Hw} {dom : Ctx → Domai
   cases r with
   | access c via ev a d =>
       simp only [Step.writeConverges] at hc
-      exact Or.inl ⟨_, _, _, _, ev_of_run hr, hc.1, hc.2⟩
+      exact Or.inl (Or.inl ⟨_, _, _, _, ev_of_run hr, hc.1, hc.2⟩)
   | alloc c base size lb kd p du ly ex shp =>
       simp only [Step.writeConverges] at hc
       exact Or.inr (Or.inl (Or.inl ⟨_, _, _, _, _, _, _, _, _, _, shp, ev_of_run hr, hc.2.1, hc.2.2,

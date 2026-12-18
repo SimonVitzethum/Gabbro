@@ -115,7 +115,7 @@ theorem implStep_p0_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = f
         rw [hjump] at hcr
         simp only [jumpLabel, Option.some.injEq, Prod.mk.injEq] at hcr
         cases hcr.1
-  | env hfin hout =>
+  | env hout =>
     rcases outsideStep_p0_class hf' hu.1 hout with (⟨c, m, rfl, hc0, hl2, hp2⟩ | rfl | ⟨x, rfl⟩)
     · subst hc0
       have hrecv : l = some (.env (.recv 0 m), false) := by
@@ -229,7 +229,7 @@ theorem implStep_p0_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = f
       rw [hspec] at hcr
       simp only [Option.some.injEq, Prod.mk.injEq] at hcr
       cases hcr.1
-  | noise hfin htouches =>
+  | noise htouches =>
     rename_i cell w
     have hnoise : l = some (noiseLabel cell w) := by
       have hun : CEv.untimed (.noise cell w) = .noise cell w := rfl

@@ -262,6 +262,20 @@ theorem mem_no_writeBack {evs : List Ev}
   have hc := hclass _ hm
   simp only [classifiedEv, Bool.false_eq_true] at hc
 
+theorem mem_no_drainDev {evs : List Ev}
+    (hclass : ∀ e ∈ evs, classifiedEv e = true)
+    {i l : Nat} (hi : evs[i]? = some (.drainDev l)) : False := by
+  have hm : (.drainDev l) ∈ evs := List.mem_of_getElem? hi
+  have hc := hclass _ hm
+  simp only [classifiedEv, Bool.false_eq_true] at hc
+
+theorem mem_no_devWrite {evs : List Ev}
+    (hclass : ∀ e ∈ evs, classifiedEv e = true)
+    {i : Nat} {hh : Handle} {e : Event} (hi : evs[i]? = some (.devWrite hh e)) : False := by
+  have hm : (.devWrite hh e) ∈ evs := List.mem_of_getElem? hi
+  have hc := hclass _ hm
+  simp only [classifiedEv, Bool.false_eq_true] at hc
+
 /-- No forced exit stands in an event list all of whose events are classified. -/
 theorem mem_no_preempt {evs : List Ev}
     (hclass : ∀ e ∈ evs, classifiedEv e = true)

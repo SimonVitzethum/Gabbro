@@ -437,6 +437,8 @@ def ExecutionOf (code : Code) (hw : Hw) (outside device : Ctx → Bool) (dom0 : 
   (∀ i, x.event i = some .crash → hw.crashes = true) ∧ (hw.mca = true → x.MultiCopyAtomic outside) ∧
   (∀ i cell w, x.event i = some (.noise cell w) → hw.outsideTouches cell = true) ∧
   (∀ i l, x.event i = some (.writeBack l) → hw.crashes = true) ∧
+  (∀ i l, x.event i = some (.drainDev l) → hw.dmaCoherent = false) ∧
+  (∀ i h e, x.event i = some (.devWrite h e) → hw.dmaCoherent = false) ∧
   (∀ c, ∃ evs, x.EventsOf c evs ∧
     (outside c = false → Thread x code hw c (TCtl.init code c) evs ∧
       (c ≠ 0 → ∀ p ∈ evs, p.2 ≠ .crash → ∃ s c₀ d, x.event s = some (.spawn c₀ c d) ∧ Hb x s p.1 ∧
@@ -448,11 +450,19 @@ def ExecutionOf (code : Code) (hw : Hw) (outside device : Ctx → Bool) (dom0 : 
         (∃ m, p.2 = .recv c m) ∨ p.2 = .crash ∨ (∃ cell w, p.2 = .touch c cell w) ∨
         (∃ pc n cell w sc ds, p.2 = .spec c pc n cell w sc ds) ∨ ∃ pc r v h, p.2 = .glitch c pc r v h) ∧
     (outside c = true → ∀ p ∈ evs, (∃ m, p.2 = .recv c m) ∨ (∃ h e, p.2 = .access h e none 0 ∧
-      e.kind = .write ∧ e.order = .rlx ∧ e.label = 0 ∧ (hw.confined c = true → x.Holds c h p.1 ∧ h.write = true ∧
-        (∀ r c' h', r < p.1 → x.event r = some (.revoke c' h') → ¬ (h'.base = h.base ∧ h'.gen = h.gen)) ∧
+      (e.kind = .write ∨ e.kind = .read) ∧ e.order = .rlx ∧ e.label = 0 ∧ (hw.confined c = true → x.Holds c h p.1 ∧ (e.kind = .write → h.write = true) ∧
+        ((∀ r c' h', r < p.1 → x.event r = some (.revoke c' h') → ¬ (h'.base = h.base ∧ h'.gen = h.gen)) ∨
+        (hw.iommuFlushOnRevoke = false ∧ ∃ r c' h', r < p.1 ∧ x.event r = some (.revoke c' h') ∧ h'.base = h.base ∧ h'.gen = h.gen ∧
+          ∀ f, r < f → f < p.1 → x.event f ≠ some (.flushDev c h.base h.gen))) ∧
         ∃ n c' size o lb k pu du ly shp, x.event n = some (.alloc c' h.base size h.gen o lb k pu du ly shp) ∧
-          OnPages hw h.base size e.loc ∧
-          (h.base ≤ e.loc → e.loc < h.base + size → ly (e.loc - h.base) = some (e.ty, e.width)))) ∨
+          OnPages hw h.base size e.loc)) ∨
+      (∃ h e, p.2 = .devWrite h e ∧ e.kind = .write ∧ hw.dmaCoherent = false ∧ e.order = .rlx ∧ e.label = 0 ∧
+        (hw.confined c = true → x.Holds c h p.1 ∧ h.write = true ∧
+        ((∀ r c' h', r < p.1 → x.event r = some (.revoke c' h') → ¬ (h'.base = h.base ∧ h'.gen = h.gen)) ∨
+        (hw.iommuFlushOnRevoke = false ∧ ∃ r c' h', r < p.1 ∧ x.event r = some (.revoke c' h') ∧ h'.base = h.base ∧ h'.gen = h.gen ∧
+          ∀ f, r < f → f < p.1 → x.event f ≠ some (.flushDev c h.base h.gen))) ∧
+        ∃ n c' size o lb k pu du ly shp, x.event n = some (.alloc c' h.base size h.gen o lb k pu du ly shp) ∧
+          OnPages hw h.base size e.loc)) ∨
         p.2 = .crash ∨
       (∃ base size gen owner label purpose,
         p.2 = .alloc c base size gen owner label .data purpose 0 (rawLayout size) label ∧
@@ -462,7 +472,9 @@ def ExecutionOf (code : Code) (hw : Hw) (outside device : Ctx → Bool) (dom0 : 
       (∃ d h shp, p.2 = .grant c d h none shp ∧ outside d = false ∧ device d = false ∧ x.Holds c h p.1 ∧
         x.LiveAt p.1 h.base h.gen) ∨
       (∃ d h shp, p.2 = .share c d h shp ∧ outside d = false ∧ device d = false ∧ x.Holds c h p.1 ∧
-        x.LiveAt p.1 h.base h.gen))) ∧
+        x.LiveAt p.1 h.base h.gen) ∨
+      (∃ c' hs, p.2 = .preempt c c' hs ∧ outside c' = false) ∨
+      (∃ l g, p.2 = .flushDev c l g))) ∧
   x.handoff = canonicalHandoff x.event
 
 end Gabbro.Core.Axiomatic

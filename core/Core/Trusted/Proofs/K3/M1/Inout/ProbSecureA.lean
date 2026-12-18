@@ -173,11 +173,11 @@ theorem pickOf_ne_none_of_cstep_inout {M : CodeModel} {txt : String} {base : Nat
   obtain ⟨-, hev, -⟩ := cstep_inout_class F hf hc hu hs
   rcases hev with (⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ |
     ⟨vv, d, cell, w, rfl, -, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
-    ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩) <;>
+    ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩) <;>
     intro hcontra <;>
     simp only [pickOf] at hcontra <;>
     (try split at hcontra) <;>
-    cases hcontra
+    simp only [Option.some_ne_none, reduceCtorEq] at hcontra
 
 /-- Two choices of valid adversaries from one invariant state in the ask-once family
     that match at every level are literally the same choice. -/
@@ -204,28 +204,28 @@ theorem choice_eq_of_pickMatch_inout {M : CodeModel} {txt : String} {base : Nat}
               obtain rfl : _ = _ := Option.some.inj (hinstr1.symm.trans hinstr2)
               obtain (⟨-, rfl⟩ | ⟨-, rfl⟩ | ⟨-, rfl⟩ | ⟨-, rfl⟩ | ⟨-, rfl⟩) :=
                 F.instrCases _ _ hinstr1 <;> (cases hexec1 <;> cases hexec2 <;> rfl)
-          | env fa2 hout2 =>
+          | env hout2 =>
               simp only [actOf] at hact1
               cases hact1
           | spec fa2 fo2 fs2 fe2 hpc2 hn2 htrans2 =>
               simp only [actOf] at hact1
               cases hact1
-          | noise fa2 ht2 =>
+          | noise ht2 =>
               simp only [actOf] at hact1
               cases hact1
           | glitch fa2 cpu2 fo2 fs2 fe2 =>
               rw [hc] at cpu2
               cases cpu2
-      | env fa1 hout1 =>
+      | env hout1 =>
           cases hstepb with
           | act fa2 fo2 fs2 fe2 hinstr2 hexec2 =>
               simp only [actOf] at hact1
               cases hact1
-          | env fa2 hout2 =>
+          | env hout2 =>
               rcases outsideStep_inout_class F hf hu.1 hout1 with
-                (⟨c1, m1, rfl, rfl, hla, -⟩ | rfl | ⟨l1, rfl⟩) <;>
+                (⟨c1, m1, rfl, rfl, hla, -⟩ | rfl | ⟨l1, rfl⟩ | ⟨l3, rfl⟩) <;>
               rcases outsideStep_inout_class F hf hu.1 hout2 with
-                (⟨c2, m2, rfl, rfl, hlb, -⟩ | rfl | ⟨l2, rfl⟩)
+                (⟨c2, m2, rfl, rfl, hlb, -⟩ | rfl | ⟨l2, rfl⟩ | ⟨l4, rfl⟩)
               · have hpe := hpick1 rfl rfl
                 simp only [pickOf, hla, hlb, Flows, Nat.zero_and, ↓reduceIte,
                   Option.some.injEq, CEv.env.injEq, Step.recv.injEq] at hpe
@@ -233,44 +233,65 @@ theorem choice_eq_of_pickMatch_inout {M : CodeModel} {txt : String} {base : Nat}
                 rfl
               · have hpe := hpick1 rfl rfl
                 simp only [pickOf, hla, Flows, Nat.zero_and, ↓reduceIte, Option.some.injEq,
-                  CEv.env.injEq] at hpe
-                cases hpe
+                  CEv.env.injEq] at hpe <;> cases hpe
               · have hpe := hpick1 rfl rfl
                 simp only [pickOf, hla, Flows, Nat.zero_and, ↓reduceIte, Option.some.injEq,
-                  CEv.env.injEq] at hpe
-                cases hpe
+                  CEv.env.injEq] at hpe <;> cases hpe
+              · have hpe := hpick1 rfl rfl
+                simp only [pickOf, hla, Flows, Nat.zero_and, ↓reduceIte, Option.some.injEq,
+                  CEv.env.injEq, Step.drainDev.injEq, reduceCtorEq] at hpe <;> cases hpe
               · have hpe := hpick1 rfl rfl
                 simp only [pickOf, hlb, Flows, Nat.zero_and, ↓reduceIte, Option.some.injEq,
-                  CEv.env.injEq] at hpe
-                cases hpe
+                  CEv.env.injEq] at hpe <;> cases hpe
               · rfl
               · have hpe := hpick1 rfl rfl
-                simp only [pickOf, Option.some.injEq, CEv.env.injEq] at hpe
-                cases hpe
+                simp only [pickOf, Option.some.injEq, CEv.env.injEq] at hpe <;> cases hpe
+              · have hpe := hpick1 rfl rfl
+                simp only [pickOf, Option.some.injEq, CEv.env.injEq, Step.drainDev.injEq,
+                  reduceCtorEq] at hpe <;> cases hpe
               · have hpe := hpick1 rfl rfl
                 simp only [pickOf, hlb, Flows, Nat.zero_and, ↓reduceIte, Option.some.injEq,
-                  CEv.env.injEq] at hpe
-                cases hpe
+                  CEv.env.injEq] at hpe <;> cases hpe
               · have hpe := hpick1 rfl rfl
-                simp only [pickOf, Option.some.injEq, CEv.env.injEq] at hpe
-                cases hpe
+                simp only [pickOf, Option.some.injEq, CEv.env.injEq] at hpe <;> cases hpe
               · have hpe := hpick1 rfl rfl
                 simp only [pickOf, Option.some.injEq, CEv.env.injEq, Step.writeBack.injEq]
                   at hpe
                 obtain rfl := hpe
                 rfl
+              · have hpe := hpick1 rfl rfl
+                simp only [pickOf, Option.some.injEq, CEv.env.injEq, Step.drainDev.injEq,
+                  reduceCtorEq] at hpe <;> cases hpe
+              · have hpe := hpick1 rfl rfl
+                simp only [pickOf, hlb, Flows, Nat.zero_and, ↓reduceIte, Option.some.injEq,
+                  CEv.env.injEq, Step.drainDev.injEq, reduceCtorEq] at hpe <;> cases hpe
+              · have hpe := hpick1 rfl rfl
+                simp only [pickOf, Option.some.injEq, CEv.env.injEq, Step.drainDev.injEq,
+                  reduceCtorEq] at hpe <;> cases hpe
+              · have hpe := hpick1 rfl rfl
+                simp only [pickOf, Option.some.injEq, CEv.env.injEq, Step.drainDev.injEq,
+                  reduceCtorEq] at hpe <;> cases hpe
+              · have hpe := hpick1 rfl rfl
+                simp only [pickOf, Option.some.injEq, CEv.env.injEq, Step.drainDev.injEq]
+                  at hpe
+                obtain rfl := hpe
+                rfl
           | spec fa2 fo2 fs2 fe2 hpc2 hn2 htrans2 =>
+              have hpe := hpick1 rfl rfl
               rcases outsideStep_inout_class F hf hu.1 hout1 with
-                (⟨c1, m1, rfl, rfl, hla, -⟩ | rfl | ⟨l1, rfl⟩) <;>
-              (have hpe := hpick1 rfl rfl
-               simp only [pickOf] at hpe
-               (try split at hpe) <;> cases hpe)
-          | noise fa2 ht2 =>
+                (⟨c1, m1, rfl, rfl, hla, -⟩ | rfl | ⟨l1, rfl⟩ | ⟨l3, rfl⟩) <;>
+              simp only [pickOf] at hpe <;>
+              (try split at hpe) <;>
+              simp only [Option.some.injEq, CEv.env.injEq, CEv.spec.injEq, reduceCtorEq]
+                at hpe
+          | noise ht2 =>
+              have hpe := hpick1 rfl rfl
               rcases outsideStep_inout_class F hf hu.1 hout1 with
-                (⟨c1, m1, rfl, rfl, hla, -⟩ | rfl | ⟨l1, rfl⟩) <;>
-              (have hpe := hpick1 rfl rfl
-               simp only [pickOf] at hpe
-               (try split at hpe) <;> cases hpe)
+                (⟨c1, m1, rfl, rfl, hla, -⟩ | rfl | ⟨l1, rfl⟩ | ⟨l3, rfl⟩) <;>
+              simp only [pickOf] at hpe <;>
+              (try split at hpe) <;>
+              simp only [Option.some.injEq, CEv.env.injEq, CEv.noise.injEq, reduceCtorEq]
+                at hpe
           | glitch fa2 cpu2 fo2 fs2 fe2 =>
               rw [hc] at cpu2
               cases cpu2
@@ -279,9 +300,9 @@ theorem choice_eq_of_pickMatch_inout {M : CodeModel} {txt : String} {base : Nat}
           | act fa2 fo2 fs2 fe2 hinstr2 hexec2 =>
               simp only [actOf] at hact1
               cases hact1
-          | env fa2 hout2 =>
+          | env hout2 =>
               rcases outsideStep_inout_class F hf hu.1 hout2 with
-                (⟨c2, m2, rfl, rfl, hlb, -⟩ | rfl | ⟨l2, rfl⟩) <;>
+                (⟨c2, m2, rfl, rfl, hlb, -⟩ | rfl | ⟨l2, rfl⟩ | ⟨l4, rfl⟩) <;>
               (have hpe := hpick1 rfl rfl
                simp only [pickOf] at hpe
                (try split at hpe) <;> cases hpe)
@@ -297,29 +318,27 @@ theorem choice_eq_of_pickMatch_inout {M : CodeModel} {txt : String} {base : Nat}
               subst hw
               subst hd
               rfl
-          | noise fa2 ht2 =>
+          | noise ht2 =>
               have hpe := hpick1 rfl rfl
-              simp only [pickOf, Option.some.injEq] at hpe
-              cases hpe
+              simp only [pickOf, Option.some.injEq] at hpe <;> cases hpe
           | glitch fa2 cpu2 fo2 fs2 fe2 =>
               rw [hc] at cpu2
               cases cpu2
-      | noise fa1 ht1 =>
+      | noise ht1 =>
           cases hstepb with
           | act fa2 fo2 fs2 fe2 hinstr2 hexec2 =>
               simp only [actOf] at hact1
               cases hact1
-          | env fa2 hout2 =>
+          | env hout2 =>
               rcases outsideStep_inout_class F hf hu.1 hout2 with
-                (⟨c2, m2, rfl, rfl, hlb, -⟩ | rfl | ⟨l2, rfl⟩) <;>
+                (⟨c2, m2, rfl, rfl, hlb, -⟩ | rfl | ⟨l2, rfl⟩ | ⟨l4, rfl⟩) <;>
               (have hpe := hpick1 rfl rfl
                simp only [pickOf] at hpe
                (try split at hpe) <;> cases hpe)
           | spec fa2 fo2 fs2 fe2 hpc2 hn2 htrans2 =>
               have hpe := hpick1 rfl rfl
-              simp only [pickOf, Option.some.injEq] at hpe
-              cases hpe
-          | noise fa2 ht2 =>
+              simp only [pickOf, Option.some.injEq] at hpe <;> cases hpe
+          | noise ht2 =>
               have hpe := hpick1 rfl rfl
               simp only [pickOf, Option.some.injEq, CEv.noise.injEq] at hpe
               obtain ⟨rfl, rfl⟩ := hpe
@@ -353,101 +372,5 @@ theorem choice_eq_of_pickMatch_inout {M : CodeModel} {txt : String} {base : Nat}
       change vb = u at hvb
       subst heb
       rw [hva, hvb]
-
-/-- Two valid adversaries for the ask-once family that make the same choices at every
-    level pick literally alike on a common reached history. -/
-theorem coupling_inout {M : CodeModel} {txt : String} {base : Nat}
-    (F : InoutFacts M txt base) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
-    {ℓ : Nat} {A A' : Adversary}
-    (hvalid : A.Valid (M.code txt) (M.decl txt) h (M.init txt))
-    (hvalid' : A'.Valid (M.code txt) (M.decl txt) h (M.init txt))
-    (hsame : A.SameLow (M.decl txt) (M.init txt) ℓ (M.lowObs txt h ℓ) A') :
-    ∀ {hist : List Choice}, Reached (M.decl txt) (M.init txt) A hist →
-      Reached (M.decl txt) (M.init txt) A' hist → A hist = A' hist := by
-  intro hist hr hr'
-  have hu : InoutInv base (lastState (M.init txt) hist) :=
-    reached_inv_inout F hf hc hvalid hr
-  have hpm := hsame hist hist hr hr' rfl
-  have hd : Drawable ((randomDraw (M.decl txt) (A hist).1).map fun r => r.2.2) 0 := by
-    rw [randomDraw_inout_none F]
-    intro ws hws
-    cases hws
-  have hd' : Drawable ((randomDraw (M.decl txt) (A' hist).1).map fun r => r.2.2) 0 := by
-    rw [randomDraw_inout_none F]
-    intro ws hws
-    cases hws
-  have hs1 := hvalid hist 0 hr hd
-  have hs2 := hvalid' hist 0 hr' hd'
-  rw [withDraw_inout F] at hs1 hs2
-  exact choice_eq_of_pickMatch_inout F hf hc ℓ hu hs1 hs2 hpm
-
-/-- Probabilistic noninterference over A for the ask-once family: nothing draws, and
-    on a common reached history the two adversaries pick alike, so their expectations
-    over the observation agree at every depth. -/
-theorem k3m1_inoutFam_probNoninterferent {M : CodeModel} {txt : String} {base : Nat}
-    (F : InoutFacts M txt base) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
-    (ℓ : Nat) :
-    ProbNoninterferent (M.code txt) (M.decl txt) h (M.init txt) ℓ (M.lowObs txt h ℓ) := by
-  classical
-  intro A A' hvalid hvalid' _ _ hsame k T
-  have key : ∀ (n : Nat) (hist : List Choice),
-      Reached (M.decl txt) (M.init txt) A hist → Reached (M.decl txt) (M.init txt) A' hist →
-      expOfG (fun _ ch => (randomDraw (M.decl txt) ch.1).map fun r => r.2.2)
-          (fun hist ch d => withDraw (M.decl txt) (lastState (M.init txt) hist) ch d) A
-          (fun hh => if T (M.lowObs txt h ℓ hh) then 1 else 0) n hist =
-        expOfG (fun _ ch => (randomDraw (M.decl txt) ch.1).map fun r => r.2.2)
-          (fun hist ch d => withDraw (M.decl txt) (lastState (M.init txt) hist) ch d) A'
-          (fun hh => if T (M.lowObs txt h ℓ hh) then 1 else 0) n hist := by
-    intro n
-    induction n with
-    | zero =>
-        intro hist _ _
-        rfl
-    | succ n ih =>
-        intro hist hr hr'
-        have hA : A hist = A' hist := coupling_inout F hf hc hvalid hvalid' hsame hr hr'
-        have hrnd : (randomDraw (M.decl txt) (A hist).1).map (fun r => r.2.2) = none := by
-          rw [randomDraw_inout_none F]
-          rfl
-        have hrnd' : (randomDraw (M.decl txt) (A' hist).1).map (fun r => r.2.2) = none := by
-          rw [randomDraw_inout_none F]
-          rfl
-        have hstep_reach : Reached (M.decl txt) (M.init txt) A (hist ++ [A hist]) := by
-          have h1 : (hist ++ [match (randomDraw (M.decl txt) (A hist).1).map
-                (fun r => r.2.2) with
-              | some _ => withDraw (M.decl txt) (lastState (M.init txt) hist) (A hist) 0
-              | none => A hist]) = hist ++ [A hist] := by
-            rw [hrnd]
-          rw [← h1]
-          exact ReachedG.step 0 (by
-            show Drawable ((randomDraw (M.decl txt) (A hist).1).map fun r => r.2.2) 0
-            rw [hrnd]
-            intro ws hws
-            cases hws) hr
-        have hstep_reach' : Reached (M.decl txt) (M.init txt) A' (hist ++ [A' hist]) := by
-          have h1 : (hist ++ [match (randomDraw (M.decl txt) (A' hist).1).map
-                (fun r => r.2.2) with
-              | some _ => withDraw (M.decl txt) (lastState (M.init txt) hist) (A' hist) 0
-              | none => A' hist]) = hist ++ [A' hist] := by
-            rw [hrnd']
-          rw [← h1]
-          exact ReachedG.step 0 (by
-            show Drawable ((randomDraw (M.decl txt) (A' hist).1).map fun r => r.2.2) 0
-            rw [hrnd']
-            intro ws hws
-            cases hws) hr'
-        simp only [expOfG, hrnd, hrnd', hA]
-        apply ih
-        · rwa [hA] at hstep_reach
-        · exact hstep_reach'
-  exact key k [] ReachedG.nil ReachedG.nil
-
-/-- Probabilistic noninterference over A at `p_inout`, for a model elaborating by
-    `elaborateText`. -/
-theorem k3m1_inout_probNoninterferent {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    ∀ h, M.rowsHold p_inout h → h.faults = false → h.cpuFaults = false → ∀ ℓ,
-    ProbNoninterferent (M.code p_inout) (M.decl p_inout) h (M.init p_inout) ℓ
-      (M.lowObs p_inout h ℓ) :=
-  fun h _ hf hc ℓ => k3m1_inoutFam_probNoninterferent (inoutFacts_p_inout hE) hf hc ℓ
 
 end Gabbro.Core.Goal.M1.Inout

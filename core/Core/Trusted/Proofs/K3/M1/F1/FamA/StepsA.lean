@@ -216,7 +216,7 @@ theorem f1_pc_preserved {code : Code} {decl : Decl} {K Ls Ch : Nat} (hF : F1Fact
     have hc0 := f1_ctx_eq_zero ⟨href, hpcInv, hpcOther, hctlInv⟩ hstarted
     subst hc0
     exact (hnoact _ _ _ _ _ _ rfl).elim
-  | env hfin hout =>
+  | env hout =>
     rename_i r
     rcases outsideStep_f1_class hF.outside href hout with
       (⟨c, m, rfl, hc0, hl, hp⟩ | rfl | ⟨l, rfl⟩ | ⟨l, v, rfl, hv⟩)
@@ -229,7 +229,7 @@ theorem f1_pc_preserved {code : Code} {decl : Decl} {K Ls Ch : Nat} (hF : F1Fact
       simp only [afterOutside]
   | spec hfin hout hstarted hended hpcEq hwin htrans =>
     rfl
-  | noise hfin htouches =>
+  | noise htouches =>
     rfl
   | glitch hfin hcpu hout hstarted hended =>
     rw [hc] at hcpu

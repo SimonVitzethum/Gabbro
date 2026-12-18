@@ -58,7 +58,7 @@ theorem enabledB_recvMap_truncate {M : CodeModel} {p : String} {head lbl ch : Na
         | none => simp only [Option.map_none]
         | some e0 =>
           rcases hform i e0 hxi with rfl | ⟨dd, rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl |
-            ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩
+            ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ | ⟨l, rfl⟩
           · simp only [Option.map_some]
             rw [recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
             simp only [restoreEv, hi, ↓reduceIte, hxi]
@@ -78,6 +78,9 @@ theorem enabledB_recvMap_truncate {M : CodeModel} {p : String} {head lbl ch : Na
               split
               · rw [if_pos ⟨trivial, hqid.symm, hlab.symm⟩]
               · contradiction
+          · simp only [Option.map_some]
+            rw [recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
+            simp only [restoreEv, hi, ↓reduceIte, hxi]
           · simp only [Option.map_some]
             rw [recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
             simp only [restoreEv, hi, ↓reduceIte, hxi]
@@ -197,7 +200,7 @@ theorem f1_secureB_zero {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab :
           cases hi
         | some e0 =>
           rcases hform i e0 hxi with rfl | ⟨dd, rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m0, rfl, -, -⟩ | rfl |
-            ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩
+            ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ | ⟨l, rfl⟩
           · rw [hxi, Option.map_some, zeroEv_of_not_recv (fun c0 m hc => by cases hc)] at hzi
             rw [hzi] at hi
             cases hi
@@ -217,6 +220,9 @@ theorem f1_secureB_zero {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab :
               rw [hzi] at hi
               cases hi
               exact (hf0 hf).elim
+          · rw [hxi, Option.map_some, zeroEv_of_not_recv (fun c0 m hc => by cases hc)] at hzi
+            rw [hzi] at hi
+            cases hi
           · rw [hxi, Option.map_some, zeroEv_of_not_recv (fun c0 m hc => by cases hc)] at hzi
             rw [hzi] at hi
             cases hi
@@ -252,7 +258,7 @@ theorem f1_secureB_zero {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab :
         simp only [hzi, Option.map_none]
       | some e0 =>
         rcases hform i e0 hxi with rfl | ⟨dd, rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl |
-          ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩
+          ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ | ⟨l, rfl⟩
         · rw [hzi, hxi, Option.map_some, zeroEv_of_not_recv (fun c0 m hc => by cases hc)]
           simp only [Option.map_some, restoreEv, hi, ↓reduceIte, hxi]
         · rw [hzi, hxi, Option.map_some, zeroEv_of_not_recv (fun c0 m hc => by cases hc)]
@@ -266,6 +272,8 @@ theorem f1_secureB_zero {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab :
           · rw [hzi, hxi, Option.map_some, zeroEv_recv_of_not_flows hf]
             simp only [Option.map_some, restoreEv, hi, ↓reduceIte, hxi]
             rw [if_pos ⟨trivial, trivial, trivial⟩]
+        · rw [hzi, hxi, Option.map_some, zeroEv_of_not_recv (fun c0 m hc => by cases hc)]
+          simp only [Option.map_some, restoreEv, hi, ↓reduceIte, hxi]
         · rw [hzi, hxi, Option.map_some, zeroEv_of_not_recv (fun c0 m hc => by cases hc)]
           simp only [Option.map_some, restoreEv, hi, ↓reduceIte, hxi]
         · rw [hzi, hxi, Option.map_some, zeroEv_of_not_recv (fun c0 m hc => by cases hc)]

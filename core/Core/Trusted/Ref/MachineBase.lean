@@ -160,6 +160,19 @@ inductive Step where
       zero). A step of the acting context, no fault of the environment. -/
   | allocFail (c : Ctx) (size : Nat) (label : Label) (kind : Kind) (purpose dur : Nat)
       (layout : Nat → Option (Nat × Nat)) (exec : Bool)
+    /-- A write of an outside party (a DMA device) that is not coherent with the processors: the event
+    is recorded and the word is queued in `State.devPending`; it becomes the word's contents only at
+    its drain (`drainDev`). Only hardware without row 13 (`dmaCoherent`) takes this step; coherent
+    hardware takes the plain `access` write, visible at once. -/
+  | devWrite (c : Ctx) (via : Cap) (ev : Event)
+    /-- The interconnect drains one queued device write: the newest queued value at `l` becomes the
+    word's contents and leaves the queue. -/
+  | drainDev (l : Loc)
+    /-- A device flushes its translation cache for the cell at `loc` of generation `gen`: queued
+    stale translations of that cell (which a revocation left behind, `State.devCache`) are forgotten,
+    so no later write uses them. Row 21 (`iommuFlush`) guarantees this flush at the revocation itself;
+    without the row the flush is a step the outside may take or not. -/
+  | flushDev (c : Ctx) (loc : Loc) (gen : Nat)
 
 /-- The state. `word` holds the contents, `dom` the domain of a context, `elapsed` the summed duration per domain,
 `noncesSeen` the (key, nonce value) pairs used,
@@ -253,6 +266,15 @@ structure State where
   /-- The architectural elapsed time per domain: the durations of ticks only. Speculative
       durations charge `elapsed` (the clock and timeline) but no budget or hold limit. -/
   archElapsed : Domain → Nat := fun _ => 0
+    /-- The device translation cache: the (base, generation, extent) translations devices still hold
+    after the program revoked the cell, until a flush step forgets them. A device may write through
+    a cached translation of a revoked generation — into whatever cell now stands there — unless
+    row 21 (`iommuFlush`) holds. -/
+  devCache : List (Loc × Nat × Nat) := []
+    /-- Device writes not yet visible to the processors (hardware without row 13): the writer
+    context and the recorded device-write event, newest first; a drain makes the newest value at
+    its word the contents and records the drained write as an event of its own. -/
+  devPending : List (Ctx × Event) := []
 
 /-- The start state: no allocation, no event, every context running in its domain `dom c`, with the durable region `dur`
 the text declares. -/

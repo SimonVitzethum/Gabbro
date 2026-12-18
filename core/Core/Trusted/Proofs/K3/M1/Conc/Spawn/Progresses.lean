@@ -42,7 +42,7 @@ theorem sj_started1_step {h : Hw} (hc : h.cpuFaults = false)
           exact hstarted
       | crash => cases hexec
       | _ => exact hstarted
-  | env _ _ =>
+  | env _ =>
     cases ‹Step› with
     | spawn c0 c1 d0 =>
       by_cases hb1 : c1 = 1
@@ -54,7 +54,7 @@ theorem sj_started1_step {h : Hw} (hc : h.cpuFaults = false)
     | crash => exact (hcrash rfl).elim
     | _ => exact hstarted
   | spec _ _ _ _ _ _ _ => exact hstarted
-  | noise _ _ => exact hstarted
+  | noise _ => exact hstarted
   | glitch _ hcpu _ _ _ =>
     rw [hc] at hcpu
     cases hcpu

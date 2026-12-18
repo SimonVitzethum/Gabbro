@@ -48,6 +48,8 @@ theorem execsB_append_one {M : CodeModel} {p : String} {h : Hw}
     (htailnwb : ∀ e ∈ tail, ∀ l, e ≠ .writeBack l)
     (htailng : ∀ e ∈ tail, ∀ c pc r v hh, e ≠ .glitch c pc r v hh)
     (htailnrecv : ∀ e ∈ tail, ∀ c m, e ≠ .recv c m)
+    (htailndrain : ∀ e ∈ tail, ∀ l, e ≠ .drainDev l)
+    (htailndev : ∀ e ∈ tail, ∀ hh ev, e ≠ .devWrite hh ev)
     (hctxdata : ∀ c, ∃ evs,
       (Execution.ofList (evList y ++ tail) (M.initDom p) none).EventsOf c evs ∧
       (((M.decl p).outside c = false →
@@ -71,40 +73,32 @@ theorem execsB_append_one {M : CodeModel} {p : String} {h : Hw}
             (∃ cell w, q.2 = .touch c cell w) ∨
             (∃ pc n cell w sc ds, q.2 = .spec c pc n cell w sc ds) ∨
             ∃ pc r v hh, q.2 = .glitch c pc r v hh)) ∧
-       ((M.decl p).outside c = true → ∀ q ∈ evs,
-          (∃ m, q.2 = .recv c m) ∨ (∃ hh e, q.2 = .access hh e none 0 ∧
-            e.kind = .write ∧ e.order = .rlx ∧ e.label = 0 ∧
-            (h.confined c = true →
-              (Execution.ofList (evList y ++ tail) (M.initDom p) none).Holds c hh q.1 ∧
-              hh.write = true ∧
-              (∀ r c' h', r < q.1 →
-                (Execution.ofList (evList y ++ tail) (M.initDom p) none).event r =
-                  some (.revoke c' h') → ¬ (h'.base = hh.base ∧ h'.gen = hh.gen)) ∧
-              ∃ n c' size o lb k pu du ly shp,
-                (Execution.ofList (evList y ++ tail) (M.initDom p) none).event n =
-                  some (.alloc c' hh.base size hh.gen o lb k pu du ly shp) ∧
-                OnPages h hh.base size e.loc ∧
-                (hh.base ≤ e.loc → e.loc < hh.base + size →
-                  ly (e.loc - hh.base) = some (e.ty, e.width)))) ∨
-          q.2 = .crash ∨
-          (∃ base size gen owner label purpose, q.2 = .alloc c base size gen owner
-              label .data purpose 0 (rawLayout size) label ∧
-            (∀ b n, (Execution.ofList (evList y ++ tail) (M.initDom p) none).durRegion =
-              some (b, n) → base + size ≤ b ∨ b + n ≤ base) ∧
-            0 < size ∧ base % h.pageWords = 0 ∧ size % h.pageWords = 0 ∧
-            base + size ≤ 2 ^ 64 ∧
-            gen = (((Execution.ofList (evList y ++ tail) (M.initDom p) none).cellsAt
-              q.1 base).elim 0 fun cc => cc.2.1 + 1)) ∨
-          (∃ d hh shp, q.2 = .grant c d hh none shp ∧ (M.decl p).outside d = false ∧
-            (M.decl p).device d = false ∧
-            (Execution.ofList (evList y ++ tail) (M.initDom p) none).Holds c hh q.1 ∧
-            (Execution.ofList (evList y ++ tail) (M.initDom p) none).LiveAt q.1 hh.base
-              hh.gen) ∨
-          (∃ d hh shp, q.2 = .share c d hh shp ∧ (M.decl p).outside d = false ∧
-            (M.decl p).device d = false ∧
-            (Execution.ofList (evList y ++ tail) (M.initDom p) none).Holds c hh q.1 ∧
-            (Execution.ofList (evList y ++ tail) (M.initDom p) none).LiveAt q.1 hh.base
-              hh.gen)))) :
+       ((M.decl p).outside c = true → ∀ q ∈ evs, (∃ m, q.2 = .recv c m) ∨ (∃ hh e, q.2 = .access hh e none 0 ∧
+      (e.kind = .write ∨ e.kind = .read) ∧ e.order = .rlx ∧ e.label = 0 ∧ (h.confined c = true → (Execution.ofList (evList y ++ tail) (M.initDom p) none).Holds c hh q.1 ∧ (e.kind = .write → hh.write = true) ∧
+        ((∀ r c' h', r < q.1 → (Execution.ofList (evList y ++ tail) (M.initDom p) none).event r = some (.revoke c' h') → ¬ (h'.base = hh.base ∧ h'.gen = hh.gen)) ∨
+        (h.iommuFlushOnRevoke = false ∧ ∃ r c' h', r < q.1 ∧ (Execution.ofList (evList y ++ tail) (M.initDom p) none).event r = some (.revoke c' h') ∧ h'.base = hh.base ∧ h'.gen = hh.gen ∧
+          ∀ f, r < f → f < q.1 → (Execution.ofList (evList y ++ tail) (M.initDom p) none).event f ≠ some (.flushDev c hh.base hh.gen))) ∧
+        ∃ n c' size o lb k pu du ly shp, (Execution.ofList (evList y ++ tail) (M.initDom p) none).event n = some (.alloc c' hh.base size hh.gen o lb k pu du ly shp) ∧
+          OnPages h hh.base size e.loc)) ∨
+      (∃ hh e, q.2 = .devWrite hh e ∧ e.kind = .write ∧ h.dmaCoherent = false ∧ e.order = .rlx ∧ e.label = 0 ∧
+        (h.confined c = true → (Execution.ofList (evList y ++ tail) (M.initDom p) none).Holds c hh q.1 ∧ hh.write = true ∧
+        ((∀ r c' h', r < q.1 → (Execution.ofList (evList y ++ tail) (M.initDom p) none).event r = some (.revoke c' h') → ¬ (h'.base = hh.base ∧ h'.gen = hh.gen)) ∨
+        (h.iommuFlushOnRevoke = false ∧ ∃ r c' h', r < q.1 ∧ (Execution.ofList (evList y ++ tail) (M.initDom p) none).event r = some (.revoke c' h') ∧ h'.base = hh.base ∧ h'.gen = hh.gen ∧
+          ∀ f, r < f → f < q.1 → (Execution.ofList (evList y ++ tail) (M.initDom p) none).event f ≠ some (.flushDev c hh.base hh.gen))) ∧
+        ∃ n c' size o lb k pu du ly shp, (Execution.ofList (evList y ++ tail) (M.initDom p) none).event n = some (.alloc c' hh.base size hh.gen o lb k pu du ly shp) ∧
+          OnPages h hh.base size e.loc)) ∨
+        q.2 = .crash ∨
+      (∃ base size gen owner label purpose,
+        q.2 = .alloc c base size gen owner label .data purpose 0 (rawLayout size) label ∧
+        (∀ b n, (Execution.ofList (evList y ++ tail) (M.initDom p) none).durRegion = some (b, n) → base + size ≤ b ∨ b + n ≤ base) ∧
+        0 < size ∧ base % h.pageWords = 0 ∧ size % h.pageWords = 0 ∧ base + size ≤ 2 ^ 64 ∧
+        gen = (((Execution.ofList (evList y ++ tail) (M.initDom p) none).cellsAt q.1 base).elim 0 fun c => c.2.1 + 1)) ∨
+      (∃ d h shp, q.2 = .grant c d h none shp ∧ (M.decl p).outside d = false ∧ (M.decl p).device d = false ∧ (Execution.ofList (evList y ++ tail) (M.initDom p) none).Holds c h q.1 ∧
+        (Execution.ofList (evList y ++ tail) (M.initDom p) none).LiveAt q.1 h.base h.gen) ∨
+      (∃ d h shp, q.2 = .share c d h shp ∧ (M.decl p).outside d = false ∧ (M.decl p).device d = false ∧ (Execution.ofList (evList y ++ tail) (M.initDom p) none).Holds c h q.1 ∧
+        (Execution.ofList (evList y ++ tail) (M.initDom p) none).LiveAt q.1 h.base h.gen) ∨
+      (∃ c' hs, q.2 = .preempt c c' hs ∧ (M.decl p).outside c' = false) ∨
+      (∃ l g, q.2 = .flushDev c l g)))) :
     M.execsB p h (Execution.ofList (evList y ++ tail) (M.initDom p) none) ∧
     y.Extends (Execution.ofList (evList y ++ tail) (M.initDom p) none) ∧
     (∀ i, y.size ≤ i →
@@ -116,7 +110,7 @@ theorem execsB_append_one {M : CodeModel} {p : String} {h : Hw}
     (Execution.ofList (evList y ++ tail) (M.initDom p) none).size =
       y.size + tail.length := by
   obtain ⟨hExec, hDurY, hRecvY, -, hFaultValY, -⟩ := hyE
-  obtain ⟨hWF, hDom0, -, hFaultY, hCrashY, -, hNoiseY, hWbY, -, hHoffY⟩ := hExec
+  obtain ⟨hWF, hDom0, -, hFaultY, hCrashY, -, hNoiseY, hWbY, hDrainY, hDevY, -, hHoffY⟩ := hExec
   have hlen : (evList y).length = y.size := length_evList hWF
   have hsizeZ : (Execution.ofList (evList y ++ tail) (M.initDom p) none).size =
       y.size + tail.length := by
@@ -169,6 +163,24 @@ theorem execsB_append_one {M : CodeModel} {p : String} {h : Hw}
         exact hi
       exact hWbY i l hiy
     · exact (htailnwb _ (htailmem (by omega) hi) l rfl).elim
+  have hDrainZ : ∀ i l, (Execution.ofList (evList y ++ tail) (M.initDom p) none).event i =
+      some (.drainDev l) → h.dmaCoherent = false := by
+    intro i l hi
+    by_cases hi2 : i < y.size
+    · have hiy : y.event i = some (.drainDev l) := by
+        rw [← hevZ i hi2]
+        exact hi
+      exact hDrainY i l hiy
+    · exact (htailndrain _ (htailmem (by omega) hi) l rfl).elim
+  have hDevZ : ∀ i hh e, (Execution.ofList (evList y ++ tail) (M.initDom p) none).event i =
+      some (.devWrite hh e) → h.dmaCoherent = false := by
+    intro i hh e hi
+    by_cases hi2 : i < y.size
+    · have hiy : y.event i = some (.devWrite hh e) := by
+        rw [← hevZ i hi2]
+        exact hi
+      exact hDevY i hh e hiy
+    · exact (htailndev _ (htailmem (by omega) hi) hh e rfl).elim
   have hRecvZ : ∀ i c m,
       (Execution.ofList (evList y ++ tail) (M.initDom p) none).event i =
         some (.recv c m) → m.label = labelOfText p m.qid ∧ m.payload < 2 ^ 64 := by
@@ -210,7 +222,7 @@ theorem execsB_append_one {M : CodeModel} {p : String} {h : Hw}
     · exact htailnf _ (htailmem hi hc) l v rfl
     · exact htailng _ (htailmem hi hc) c' pc r v hh rfl
   refine ⟨⟨⟨ofList_wellFormed_any, rfl, forms_runtime hforms hprops hjoin, hFaultZ,
-      hCrashZ, fun _ => forms_mca hforms hprops, hNoiseZ, hWbZ, ?_, rfl⟩,
+      hCrashZ, fun _ => forms_mca hforms hprops, hNoiseZ, hWbZ, hDrainZ, hDevZ, ?_, rfl⟩,
     hdurable.symm, hRecvZ,
     fun i hh ea a d hi _ => (hprops.2.1 _ (hforms _ (List.mem_of_getElem? hi)) hh ea a d
       rfl).elim, hFaultValZ,
@@ -219,6 +231,9 @@ theorem execsB_append_one {M : CodeModel} {p : String} {h : Hw}
         purpose du ly shp rfl).elim⟩, hExtendsZ, hNoBadZ, hsizeZ⟩
   intro c
   obtain ⟨evs, hEvOf, hconds⟩ := hctxdata c
-  exact ⟨evs, hEvOf, hconds⟩
+  refine ⟨evs, hEvOf, ?_, ?_⟩
+  · exact hconds.1
+  · intro ht q hq
+    convert hconds.2 ht q hq using 4
 
 end Gabbro.Core.Goal.M1.Spawn5

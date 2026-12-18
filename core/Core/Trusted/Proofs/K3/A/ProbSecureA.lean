@@ -49,24 +49,24 @@ theorem choice_eq_of_pickMatch_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFa
                   cases hcontra
                 · cases hexec1 <;> cases hexec2
                   rfl
-          | env fa2 hout2 =>
+          | env hout2 =>
               simp only [actOf] at hact1
               cases hact1
           | spec fa2 fo2 fs2 fe2 hpc2 hn2 htrans2 =>
               simp only [actOf] at hact1
               cases hact1
-          | noise fa2 ht2 =>
+          | noise ht2 =>
               simp only [actOf] at hact1
               cases hact1
           | glitch fa2 cpu2 fo2 fs2 fe2 =>
               rw [hc] at cpu2
               cases cpu2
-      | env fa1 hout1 =>
+      | env hout1 =>
           cases hstepb with
           | act fa2 fo2 fs2 fe2 hinstr2 hexec2 =>
               simp only [actOf] at hact1
               cases hact1
-          | env fa2 hout2 =>
+          | env hout2 =>
               rcases outsideStep_p0_class hf hu.1 hout1 with
                 (⟨c1, m1, rfl, rfl, hla, -⟩ | rfl | ⟨l1, rfl⟩) <;>
               rcases outsideStep_p0_class hf hu.1 hout2 with
@@ -109,7 +109,7 @@ theorem choice_eq_of_pickMatch_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFa
               (have hpe := hpick1 rfl rfl
                simp only [pickOf] at hpe
                (try split at hpe) <;> cases hpe)
-          | noise fa2 ht2 =>
+          | noise ht2 =>
               rcases outsideStep_p0_class hf hu.1 hout1 with
                 (⟨c1, m1, rfl, rfl, hla, -⟩ | rfl | ⟨l1, rfl⟩) <;>
               (have hpe := hpick1 rfl rfl
@@ -123,7 +123,7 @@ theorem choice_eq_of_pickMatch_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFa
           | act fa2 fo2 fs2 fe2 hinstr2 hexec2 =>
               simp only [actOf] at hact1
               cases hact1
-          | env fa2 hout2 =>
+          | env hout2 =>
               rcases outsideStep_p0_class hf hu.1 hout2 with
                 (⟨c2, m2, rfl, rfl, hlb, -⟩ | rfl | ⟨l2, rfl⟩) <;>
               (have hpe := hpick1 rfl rfl
@@ -141,19 +141,19 @@ theorem choice_eq_of_pickMatch_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFa
               subst hw
               subst hd
               rfl
-          | noise fa2 ht2 =>
+          | noise ht2 =>
               have hpe := hpick1 rfl rfl
               simp only [pickOf, Option.some.injEq] at hpe
               cases hpe
           | glitch fa2 cpu2 fo2 fs2 fe2 =>
               rw [hc] at cpu2
               cases cpu2
-      | noise fa1 ht1 =>
+      | noise ht1 =>
           cases hstepb with
           | act fa2 fo2 fs2 fe2 hinstr2 hexec2 =>
               simp only [actOf] at hact1
               cases hact1
-          | env fa2 hout2 =>
+          | env hout2 =>
               rcases outsideStep_p0_class hf hu.1 hout2 with
                 (⟨c2, m2, rfl, rfl, hlb, -⟩ | rfl | ⟨l2, rfl⟩) <;>
               (have hpe := hpick1 rfl rfl
@@ -163,7 +163,7 @@ theorem choice_eq_of_pickMatch_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFa
               have hpe := hpick1 rfl rfl
               simp only [pickOf, Option.some.injEq] at hpe
               cases hpe
-          | noise fa2 ht2 =>
+          | noise ht2 =>
               have hpe := hpick1 rfl rfl
               simp only [pickOf, Option.some.injEq, CEv.noise.injEq] at hpe
               obtain ⟨rfl, rfl⟩ := hpe

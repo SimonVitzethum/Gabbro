@@ -138,6 +138,22 @@ theorem memWB_no_fault {evs : List Ev}
   rcases hc with hcase | hcase | hcase | hcase <;> simp only [sendEvN, wbEvN, tickEvN,
     touchEvN, reduceCtorEq] at hcase
 
+/-- No drain stands in a list whose events are the four gate events. -/
+theorem memWB_no_drainDev {evs : List Ev}
+    (hmem : ∀ (i : Nat) (e : Ev), evs[i]? = some e → e = sendEvN ∨ e = wbEvN ∨ e = tickEvN ∨ e = touchEvN)
+    {i l : Nat} (hi : evs[i]? = some (.drainDev l)) : False := by
+  have hc := hmem i _ hi
+  rcases hc with hcase | hcase | hcase | hcase <;> simp only [sendEvN, wbEvN, tickEvN,
+    touchEvN, reduceCtorEq] at hcase
+
+/-- No device write stands in a list whose events are the four gate events. -/
+theorem memWB_no_devWrite {evs : List Ev}
+    (hmem : ∀ (i : Nat) (e : Ev), evs[i]? = some e → e = sendEvN ∨ e = wbEvN ∨ e = tickEvN ∨ e = touchEvN)
+    {i : Nat} {h : Handle} {e : Event} (hi : evs[i]? = some (.devWrite h e)) : False := by
+  have hc := hmem i _ hi
+  rcases hc with hcase | hcase | hcase | hcase <;> simp only [sendEvN, wbEvN, tickEvN,
+    touchEvN, reduceCtorEq] at hcase
+
 /-- No lock wait stands in a list whose events are the four gate events. -/
 theorem memWB_no_lockWait {evs : List Ev}
     (hmem : ∀ (i : Nat) (e : Ev), evs[i]? = some e → e = sendEvN ∨ e = wbEvN ∨ e = tickEvN ∨ e = touchEvN)

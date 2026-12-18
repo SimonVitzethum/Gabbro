@@ -89,10 +89,7 @@ theorem secretAdv_valid (v : Nat) (hv : v < 2 ^ 64) : (secretAdv v).Valid emptyC
   unfold secretAdv
   split
   · rename_i hc
-    refine Or.inl (CStep.env (Or.inl fun hf => ?_) ⟨hc.1, rfl, hv⟩)
-    have := hf 0 hc.1 rfl
-    rw [hc.2] at this
-    cases this
+    exact Or.inl (CStep.env ⟨hc.1, rfl, hv⟩)
   · exact Or.inr ⟨rfl, rfl⟩
 
 theorem secretAdv_first (v : Nat) : firstAnswer 0 ([] ++ [secretAdv v []]) = some v := by

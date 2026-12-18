@@ -35,7 +35,8 @@ def PBigExtra (h : Hw) (s : State) (r : Step) : Prop :=
   | .access c via ev _ _ => (ev.kind.writes = true → via.write = true) ∧
       (∀ cell, s.cells via.loc = some cell → via.loc + cell.size ≤ 2 ^ 64) ∧ ev.ctx = c ∧
       (∀ i, ev.rf = some i → ∃ w, s.events[i]? = some w ∧ w.kind.writes = true ∧ w.loc = ev.loc ∧
-        (ev.kind ≠ .write → w.value = s.word ev.loc) ∧ (ev.kind = .read → ev.value = w.value)) ∧
+        (ev.kind ≠ .write → w.value = s.word ev.loc) ∧ (ev.kind = .read → ev.value = w.value) ∧
+        (∀ j w', i < j → s.events[j]? = some w' → w'.kind.writes = true → w'.loc ≠ ev.loc)) ∧
       (ev.rf = none → ev.kind = .read → ev.value = s.word ev.loc)
   | .send .. => True
   | .recv .. => True
@@ -74,6 +75,9 @@ def PBigExtra (h : Hw) (s : State) (r : Step) : Prop :=
   | .glitch .. => True
   | .preempt .. => True
   | .allocFail .. => True
+  | .devWrite .. => True
+  | .drainDev .. => True
+  | .flushDev .. => True
 
 /-- Every handle a step of a program context uses names a cell created in this start. -/
 def PBigExtraCap (s : State) (r : Step) : Prop :=
@@ -246,9 +250,9 @@ theorem pBig_ref_after_emit {code : Code} {decl : Decl} {h : Hw} {u : CSys} {e :
     rw [show List.foldl Step.apply u.ref (Option.toList _) = applyOpt u.ref _ from
       htoList _ _]
     rfl
-  | env hfin hout => rfl
+  | env hout => rfl
   | spec hfin hout hstarted hended hpcEq hwin htrans => rfl
-  | noise hfin htouches => rfl
+  | noise htouches => rfl
   | glitch hfin hcpu hout hstarted hended => rfl
 
 /-- The start state of machine A at `p_big` is the reference start state. -/

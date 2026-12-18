@@ -348,7 +348,7 @@ theorem implStep_sj_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
           simp only [visibleTo, Instr.readsArrival]
         apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inl
         exact ⟨hlab, hstarted, hended, hvpc0, hvpc1⟩
-    | env hfin houtStep =>
+    | env houtStep =>
       rcases sj_outside_class hf' hu' houtStep with (⟨c, m, rfl, -, -, -⟩ | rfl | ⟨x, rfl⟩)
       · have hlab : l = some (.env (.recv c m), false) := by
           rw [hl]
@@ -392,7 +392,7 @@ theorem implStep_sj_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
       refine ⟨cs, pcs, ns, scs, dss, hlab, ?_⟩
       intro c'
       rfl
-    | noise hfin htouches =>
+    | noise htouches =>
       rename_i celln wn
       have hlab : l = some (FamB.f1NoiseLabel celln wn) := by
         rw [hl]

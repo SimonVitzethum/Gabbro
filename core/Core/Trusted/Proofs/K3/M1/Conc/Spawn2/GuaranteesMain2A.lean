@@ -37,7 +37,7 @@ theorem pm_hPmem {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) :
   rcases hev with (⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ |
     ⟨d, cell, w, rfl, -, -⟩ | ⟨d, cell, w, rfl, -, -, -⟩ | ⟨d, cell, w, rfl, -⟩ |
     ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ |
-    ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩) <;>
+    ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩) <;>
     simp only [CEv.emit, Option.toList_some, Option.toList_none, List.cons_append,
       List.nil_append] at hk
   · have hlen := (List.getElem?_eq_some_iff.mp hk).1
@@ -112,6 +112,10 @@ theorem pm_hPmem {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) :
     simp only [List.length_cons, List.length_nil] at hlen
     interval_cases k <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
       Option.some.injEq] at hk <;> subst hk <;> exact True.intro
+  · have hlen := (List.getElem?_eq_some_iff.mp hk).1
+    simp only [List.length_cons, List.length_nil] at hlen
+    interval_cases k <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
+      Option.some.injEq] at hk <;> subst hk <;> exact True.intro
 theorem pm_hPspawn {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) :
     ∀ {u : CSys} (hu : PmInv u) {e : Option CEv} {v : CSys},
     CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h u e v →
@@ -124,7 +128,7 @@ theorem pm_hPspawn {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) :
   rcases hev with (⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ |
     ⟨d, cell, w, rfl, -, hst2⟩ | ⟨d, cell, w, rfl, -, -, -⟩ | ⟨d, cell, w, rfl, -⟩ |
     ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ |
-    ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩) <;>
+    ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩) <;>
     simp only [CEv.emit, Option.toList_some, Option.toList_none, List.cons_append,
       List.nil_append] at hk
   · have hlen := (List.getElem?_eq_some_iff.mp hk).1
@@ -182,6 +186,10 @@ theorem pm_hPspawn {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) :
     simp only [List.length_cons, List.length_nil] at hlen
     interval_cases k <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
       Option.some.injEq] at hk <;> subst hk <;> exact True.intro
+  · have hlen := (List.getElem?_eq_some_iff.mp hk).1
+    simp only [List.length_cons, List.length_nil] at hlen
+    interval_cases k <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
+      Option.some.injEq] at hk <;> subst hk <;> exact True.intro
 theorem pm_hPswitch {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) :
     ∀ {u : CSys} (hu : PmInv u) {e : Option CEv} {v : CSys},
     CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h u e v →
@@ -192,7 +200,7 @@ theorem pm_hPswitch {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) 
   rcases hev with (⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ |
     ⟨d, cell, w, rfl, -, -⟩ | ⟨d, cell, w, rfl, -, -, -⟩ | ⟨d, cell, w, rfl, -⟩ |
     ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ |
-    ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩) <;>
+    ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩) <;>
     simp only [CEv.emit, Option.toList_some, Option.toList_none, List.cons_append,
       List.nil_append] at hk
   · have hlen := (List.getElem?_eq_some_iff.mp hk).1
@@ -250,6 +258,10 @@ theorem pm_hPswitch {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) 
     simp only [List.length_cons, List.length_nil] at hlen
     interval_cases k <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
       Option.some.injEq] at hk <;> subst hk <;> exact True.intro
+  · have hlen := (List.getElem?_eq_some_iff.mp hk).1
+    simp only [List.length_cons, List.length_nil] at hlen
+    interval_cases k <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
+      Option.some.injEq] at hk <;> subst hk <;> exact True.intro
 theorem pm_hPrace {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) :
     ∀ {u : CSys} (hu : PmInv u) {e : Option CEv} {v : CSys},
     CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h u e v →
@@ -262,7 +274,7 @@ theorem pm_hPrace {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) :
   rcases hev with (⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ |
     ⟨d, cell, w, rfl, -, -⟩ | ⟨d, cell, w, rfl, -, -, -⟩ | ⟨d, cell, w, rfl, -⟩ |
     ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ |
-    ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩) <;>
+    ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩) <;>
     simp only [CEv.emit, Option.toList_some, Option.toList_none, List.cons_append,
       List.nil_append] at hk
   · have hlen := (List.getElem?_eq_some_iff.mp hk).1
@@ -325,4 +337,8 @@ theorem pm_hPrace {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) :
     interval_cases k <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
       Option.some.injEq] at hk <;> subst hk <;> intro c' cap hst _ <;> cases hst
 
+  · have hlen := (List.getElem?_eq_some_iff.mp hk).1
+    simp only [List.length_cons, List.length_nil] at hlen
+    interval_cases k <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
+      Option.some.injEq] at hk <;> subst hk <;> intro c' cap hst _ <;> cases hst
 end Gabbro.Core.Goal.M1

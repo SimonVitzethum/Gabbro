@@ -35,7 +35,8 @@ def F1RefInv (decl : Decl) (s : State) : Prop :=
   (∀ c, s.dom c = 0) ∧ (∀ c, s.startDom c = 0) ∧
   (∀ l, s.cells l = none) ∧
   s.durRegion = none ∧ s.asked = [] ∧ s.askedBy = [] ∧ s.prompted = [] ∧ s.dirty = [] ∧
-  ∀ p ∈ s.received, p.1 = 0 ∧ p.2.label = decl.qlabel p.2.qid ∧ p.2.payload < 2 ^ 64
+  (∀ p ∈ s.received, p.1 = 0 ∧ p.2.label = decl.qlabel p.2.qid ∧ p.2.payload < 2 ^ 64) ∧
+  s.devPending = [] ∧ s.devCache = []
 
 /-- The invariant of the states reachable at F1: context `0` stands at the head `K` or just
     past it, every other context at `K`, and every control register is empty and zero. -/
@@ -95,8 +96,8 @@ theorem f1RefInv_spec {decl : Decl} {s : State} (hs : F1RefInv decl s) (c : Ctx)
 theorem f1RefInv_recv {decl : Decl} {s : State} (hs : F1RefInv decl s) {m : Msg}
     (hl : m.label = decl.qlabel m.qid) (hp : m.payload < 2 ^ 64) :
     F1RefInv decl (Step.apply s (.recv 0 m)) := by
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11⟩ := hs
-  refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, ?_, h10, ?_⟩
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13⟩ := hs
+  refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, ?_, h10, ?_, h12, h13⟩
   · show (if (0, m.qid) ∈ s.askedBy then s.prompted ++ [(0, m)] else s.prompted) = []
     rw [h8]
     simp only [List.not_mem_nil, ↓reduceIte]
@@ -111,8 +112,8 @@ theorem f1RefInv_recv {decl : Decl} {s : State} (hs : F1RefInv decl s) {m : Msg}
 /-- A crash keeps the reference invariant. -/
 theorem f1RefInv_crash {decl : Decl} {s : State} (hs : F1RefInv decl s) :
     F1RefInv decl (Step.apply s .crash) := by
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11⟩ := hs
-  refine ⟨fun c => rfl, fun c => rfl, fun c => h4 c, h4, ?_, h6, rfl, rfl, rfl, rfl, ?_⟩
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13⟩ := hs
+  refine ⟨fun c => rfl, fun c => rfl, fun c => h4 c, h4, ?_, h6, rfl, rfl, rfl, rfl, ?_, rfl, rfl⟩
   · intro l
     show (s.cells l).map (fun cell => { cell with state := CellState.freed }) = none
     rw [h5 l]
@@ -123,8 +124,8 @@ theorem f1RefInv_crash {decl : Decl} {s : State} (hs : F1RefInv decl s) :
 /-- A write-back keeps the reference invariant. -/
 theorem f1RefInv_writeBack {decl : Decl} {s : State} (hs : F1RefInv decl s) (l : Loc) :
     F1RefInv decl (Step.apply s (.writeBack l)) := by
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11⟩ := hs
-  refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, ?_, h11⟩
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13⟩ := hs
+  refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, ?_, h11, h12, h13⟩
   show s.dirty.filter (fun p => !decide (p.1 = l)) = []
   rw [h10]
   rfl
@@ -132,8 +133,8 @@ theorem f1RefInv_writeBack {decl : Decl} {s : State} (hs : F1RefInv decl s) (l :
 /-- A memory fault keeps the reference invariant. -/
 theorem f1RefInv_fault {decl : Decl} {s : State} (hs : F1RefInv decl s) (l : Loc) (v : Nat) :
     F1RefInv decl (Step.apply s (.fault l v)) := by
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11⟩ := hs
-  refine ⟨h1, h2, h3, h4, h5, ?_, h7, h8, h9, ?_, h11⟩
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13⟩ := hs
+  refine ⟨h1, h2, h3, h4, h5, ?_, h7, h8, h9, ?_, h11, h12, h13⟩
   · show s.durRegion = none
     exact h6
   · show s.dirty.filter (fun p => !decide (p.1 = l)) = []
@@ -187,6 +188,9 @@ theorem outsideStep_f1_class {decl : Decl} (hout : ∀ c, decl.outside c = false
   · exact Or.inr (Or.inl rfl)
   · exact Or.inr (Or.inr (Or.inr ⟨_, _, rfl, hOut.2⟩))
   · exact Or.inr (Or.inr (Or.inl ⟨_, rfl⟩))
+  · obtain ⟨-, c1, v1, hp, -⟩ := hOut
+    rw [hs.2.2.2.2.2.2.2.2.2.2.2.1] at hp
+    cases hp
 
 /-- Step classification at F1: from an invariant state, a step of machine A under
     register-fault-free hardware keeps the invariant, its event is classified, and the
@@ -337,7 +341,7 @@ theorem cstep_f1_class {code : Code} {decl : Decl} {K Ls Ch : Nat}
             (touchOf (u.ctl 0) ({ ((u.ctl 0).atJoin code) with pc := K }) (.jump K)),
           ?_, hpc1⟩)
         simp only [visibleTo, Instr.readsArrival]
-  | env hfin houtStep =>
+  | env houtStep =>
     rcases outsideStep_f1_class hout href houtStep with
       (⟨c, m, rfl, hc0, hl, hp⟩ | rfl | ⟨l, rfl⟩ | ⟨l, v, rfl, hv⟩)
     · subst hc0
@@ -379,7 +383,7 @@ theorem cstep_f1_class {code : Code} {decl : Decl} {K Ls Ch : Nat}
     · refine f1_allowed_emit (h := h) (K := K) (u := u) ?_
       refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨pcS, nS,
         h.timingCell (u.ref.dom 0), wS, scS, dsS, rfl, hpcEq.symm ▸ hpcInv⟩))))))
-  | noise hfin htouches =>
+  | noise htouches =>
     refine ⟨⟨href, hpcInv, hpcOther, hctlInv⟩, ?_, ?_⟩
     · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, _, rfl⟩))))))
     · refine f1_allowed_emit (h := h) (K := K) (u := u) ?_
@@ -458,42 +462,5 @@ theorem f1_allowedNF_emit {decl : Decl} {K Ls Ch : Nat} {h : Hw} (hf : h.faults 
     rcases hst with rfl
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨cell, w, rfl⟩))))))
 
-theorem f1RefInv_init {p : String} (hdom : ∀ c, domainsOfText p c = 0)
-    (hdur : durableOfText p = none) (M : CodeModel) :
-    F1RefInv (M.decl p) (M.start p) := by
-  refine ⟨fun c => rfl, fun c => rfl, fun c => ?_, fun c => ?_, fun l => rfl, ?_, rfl, rfl, rfl, rfl,
-    fun p hp => by cases hp⟩
-  · show domainsOfText p c = 0
-    exact hdom c
-  · show domainsOfText p c = 0
-    exact hdom c
-  · show durableOfText p = none
-    exact hdur
-
-theorem f1Inv_init {M : CodeModel} {p : String} {K : Nat}
-    (hentry : ∀ c, (M.code p).entry c = K) (hdom : ∀ c, domainsOfText p c = 0)
-    (hdur : durableOfText p = none) :
-    F1Inv (M.decl p) K (M.init p) := by
-  refine ⟨f1RefInv_init hdom hdur M, Or.inl ?_, ?_, ?_⟩
-  · show (Ctl.init (M.code p) 0).pc = K
-    simp only [Ctl.init, hentry 0]
-  · intro c _
-    show (Ctl.init (M.code p) c).pc = K
-    simp only [Ctl.init, hentry c]
-  · intro c r
-    refine ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-
-/-- The reachable states and steps of `M` at an F1 program under register-fault-free
-    hardware whose `cpuFaults` is off. -/
-theorem f1_class_prog {M : CodeModel} {p : String} {K Ls Ch : Nat}
-    (hcode : ∀ pc i, (M.code p).instr pc = some i →
-      (pc = K ∧ i = .send 0 0 Ls Ch false none) ∨ (pc = K + 1 ∧ i = .jump K))
-    (hentry : ∀ c, (M.code p).entry c = K) (hout : ∀ c, (M.decl p).outside c = false)
-    (hdom : ∀ c, domainsOfText p c = 0) (hdur : durableOfText p = none)
-    {h : Hw} (hc : h.cpuFaults = false) {es : List (Option CEv)} {u : CSys}
-    (hr : ReachesBy (M.step p h) (M.init p) es u) :
-    F1Inv (M.decl p) K u ∧ (∀ e ∈ es, ∃ s, @F1EvForm (M.decl p) K Ls Ch h s e) ∧
-      (∀ st ∈ emitted CEv.emit es, F1Allowed (M.decl p) Ls Ch st) :=
-  f1_class hcode hentry hout hc (f1Inv_init hentry hdom hdur) hr
 
 end Gabbro.Core.Goal.M1.FamA

@@ -243,7 +243,7 @@ theorem crash_of_survBForm {c : Ctx} (hc : c ≠ 0) {e : Ev} (h : BEventForm e)
     (htim : e.timing = false) (hdisj : e = .crash ∨ (e.ctx = c ∧ e.ofHw = false)) :
     e = .crash := by
   rcases h with rfl | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl |
-    ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩
+    ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ | ⟨l, rfl⟩
   · rcases hdisj with hh | ⟨hctx, -⟩
     · cases hh
     · exact absurd hctx.symm hc
@@ -258,6 +258,9 @@ theorem crash_of_survBForm {c : Ctx} (hc : c ≠ 0) {e : Ev} (h : BEventForm e)
   · simp only [Ev.timing, Bool.true_eq_false] at htim
   · simp only [Ev.timing, Bool.true_eq_false] at htim
   · simp only [Ev.timing, Bool.true_eq_false] at htim
+  · rcases hdisj with hh | ⟨hctx, -⟩
+    · cases hh
+    · exact absurd hctx.symm hc
 
 /-- The surviving events of an execution of `p0` are those of its thread of context `0`. -/
 theorem scSurvListX_eq_filterMap {x : Execution} (hx : x.WellFormed)

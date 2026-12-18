@@ -86,11 +86,11 @@ theorem pickOf_ne_none_of_cstep_mem {M : CodeModel} {txt : String} {base : Nat}
     ⟨d, cell, w, rfl, -⟩ | ⟨b, g, d, cell, w, rfl, -, -⟩ | ⟨b, g, d, cell, w, rfl, -, -⟩ |
     ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨m, rfl, -, -⟩ |
     rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ |
-    ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩) <;>
+    ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨l, rfl⟩) <;>
     intro hcontra <;>
     simp only [pickOf] at hcontra <;>
     (try split at hcontra) <;>
-    cases hcontra
+    simp only [Option.some_ne_none, reduceCtorEq] at hcontra
 
 /-- Two choices of valid adversaries from one invariant state in `p_mem` that match
     at every level are literally the same choice. -/
@@ -155,28 +155,28 @@ theorem choice_eq_of_pickMatch_mem {M : CodeModel} {txt : String} {base : Nat}
               · cases hexec1 <;> cases hexec2 <;> rfl
               · cases hexec1 <;> cases hexec2 <;> rfl
               · cases hexec1 <;> cases hexec2 <;> rfl
-          | env fa2 hout2 =>
+          | env hout2 =>
               simp only [actOf] at hact1
               cases hact1
           | spec fa2 fo2 fs2 fe2 hpc2 hn2 htrans2 =>
               simp only [actOf] at hact1
               cases hact1
-          | noise fa2 ht2 =>
+          | noise ht2 =>
               simp only [actOf] at hact1
               cases hact1
           | glitch fa2 cpu2 fo2 fs2 fe2 =>
               rw [hc] at cpu2
               cases cpu2
-      | env fa1 hout1 =>
+      | env hout1 =>
           cases hstepb with
           | act fa2 fo2 fs2 fe2 hinstr2 hexec2 =>
               simp only [actOf] at hact1
               cases hact1
-          | env fa2 hout2 =>
+          | env hout2 =>
               rcases outsideStep_mem_class F hf hu.1 hout1 with
-                (⟨c1, m1, rfl, rfl, hla, -⟩ | rfl | ⟨l1, rfl⟩) <;>
+                (⟨c1, m1, rfl, rfl, hla, -⟩ | rfl | ⟨l1, rfl⟩ | ⟨l3, rfl⟩) <;>
               rcases outsideStep_mem_class F hf hu.1 hout2 with
-                (⟨c2, m2, rfl, rfl, hlb, -⟩ | rfl | ⟨l2, rfl⟩)
+                (⟨c2, m2, rfl, rfl, hlb, -⟩ | rfl | ⟨l2, rfl⟩ | ⟨l4, rfl⟩)
               · have hpe := hpick1 rfl rfl
                 simp only [pickOf, hla, hlb, Flows, Nat.zero_and, ↓reduceIte,
                   Option.some.injEq, CEv.env.injEq, Step.recv.injEq] at hpe
@@ -184,41 +184,56 @@ theorem choice_eq_of_pickMatch_mem {M : CodeModel} {txt : String} {base : Nat}
                 rfl
               · have hpe := hpick1 rfl rfl
                 simp only [pickOf, hla, Flows, Nat.zero_and, ↓reduceIte, Option.some.injEq,
-                  CEv.env.injEq] at hpe
-                cases hpe
+                  CEv.env.injEq] at hpe <;> cases hpe
               · have hpe := hpick1 rfl rfl
                 simp only [pickOf, hla, Flows, Nat.zero_and, ↓reduceIte, Option.some.injEq,
-                  CEv.env.injEq] at hpe
-                cases hpe
+                  CEv.env.injEq] at hpe <;> cases hpe
+              · have hpe := hpick1 rfl rfl
+                simp only [pickOf, hla, Flows, Nat.zero_and, ↓reduceIte, Option.some.injEq,
+                  CEv.env.injEq, Step.drainDev.injEq, reduceCtorEq] at hpe <;> cases hpe
               · have hpe := hpick1 rfl rfl
                 simp only [pickOf, hlb, Flows, Nat.zero_and, ↓reduceIte, Option.some.injEq,
-                  CEv.env.injEq] at hpe
-                cases hpe
+                  CEv.env.injEq] at hpe <;> cases hpe
               · rfl
               · have hpe := hpick1 rfl rfl
-                simp only [pickOf, Option.some.injEq, CEv.env.injEq] at hpe
-                cases hpe
+                simp only [pickOf, Option.some.injEq, CEv.env.injEq] at hpe <;> cases hpe
+              · have hpe := hpick1 rfl rfl
+                simp only [pickOf, Option.some.injEq, CEv.env.injEq, Step.drainDev.injEq,
+                  reduceCtorEq] at hpe <;> cases hpe
               · have hpe := hpick1 rfl rfl
                 simp only [pickOf, hlb, Flows, Nat.zero_and, ↓reduceIte, Option.some.injEq,
-                  CEv.env.injEq] at hpe
-                cases hpe
+                  CEv.env.injEq] at hpe <;> cases hpe
               · have hpe := hpick1 rfl rfl
-                simp only [pickOf, Option.some.injEq, CEv.env.injEq] at hpe
-                cases hpe
+                simp only [pickOf, Option.some.injEq, CEv.env.injEq] at hpe <;> cases hpe
               · have hpe := hpick1 rfl rfl
                 simp only [pickOf, Option.some.injEq, CEv.env.injEq, Step.writeBack.injEq]
                   at hpe
                 obtain rfl := hpe
                 rfl
+              · have hpe := hpick1 rfl rfl
+                simp only [pickOf, Option.some.injEq, CEv.env.injEq, Step.drainDev.injEq,
+                  reduceCtorEq] at hpe <;> cases hpe
+              · have hpe := hpick1 rfl rfl
+                simp only [pickOf, hlb, Flows, Nat.zero_and, ↓reduceIte, Option.some.injEq,
+                  CEv.env.injEq, Step.drainDev.injEq, reduceCtorEq] at hpe <;> cases hpe
+              · have hpe := hpick1 rfl rfl
+                simp only [pickOf, Option.some.injEq, CEv.env.injEq, Step.drainDev.injEq,
+                  reduceCtorEq] at hpe <;> cases hpe
+              · have hpe := hpick1 rfl rfl
+                simp only [pickOf, Option.some.injEq, CEv.env.injEq, Step.drainDev.injEq,
+                  reduceCtorEq] at hpe <;> cases hpe
+              · have hpe := hpick1 rfl rfl
+                simp only [pickOf, Option.some.injEq, CEv.env.injEq, Step.drainDev.injEq]
+                  at hpe <;> subst hpe <;> rfl
           | spec fa2 fo2 fs2 fe2 hpc2 hn2 htrans2 =>
               rcases outsideStep_mem_class F hf hu.1 hout1 with
-                (⟨c1, m1, rfl, rfl, hla, -⟩ | rfl | ⟨l1, rfl⟩) <;>
+                (⟨c1, m1, rfl, rfl, hla, -⟩ | rfl | ⟨l1, rfl⟩ | ⟨l3, rfl⟩) <;>
               (have hpe := hpick1 rfl rfl
                simp only [pickOf] at hpe
                (try split at hpe) <;> cases hpe)
-          | noise fa2 ht2 =>
+          | noise ht2 =>
               rcases outsideStep_mem_class F hf hu.1 hout1 with
-                (⟨c1, m1, rfl, rfl, hla, -⟩ | rfl | ⟨l1, rfl⟩) <;>
+                (⟨c1, m1, rfl, rfl, hla, -⟩ | rfl | ⟨l1, rfl⟩ | ⟨l3, rfl⟩) <;>
               (have hpe := hpick1 rfl rfl
                simp only [pickOf] at hpe
                (try split at hpe) <;> cases hpe)
@@ -230,9 +245,9 @@ theorem choice_eq_of_pickMatch_mem {M : CodeModel} {txt : String} {base : Nat}
           | act fa2 fo2 fs2 fe2 hinstr2 hexec2 =>
               simp only [actOf] at hact1
               cases hact1
-          | env fa2 hout2 =>
+          | env hout2 =>
               rcases outsideStep_mem_class F hf hu.1 hout2 with
-                (⟨c2, m2, rfl, rfl, hlb, -⟩ | rfl | ⟨l2, rfl⟩) <;>
+                (⟨c2, m2, rfl, rfl, hlb, -⟩ | rfl | ⟨l2, rfl⟩ | ⟨l4, rfl⟩) <;>
               (have hpe := hpick1 rfl rfl
                simp only [pickOf] at hpe
                (try split at hpe) <;> cases hpe)
@@ -249,21 +264,21 @@ theorem choice_eq_of_pickMatch_mem {M : CodeModel} {txt : String} {base : Nat}
               subst hw
               subst hd
               rfl
-          | noise fa2 ht2 =>
+          | noise ht2 =>
               have hpe := hpick1 rfl rfl
               simp only [pickOf, Option.some.injEq] at hpe
               cases hpe
           | glitch fa2 cpu2 fo2 fs2 fe2 =>
               rw [hc] at cpu2
               cases cpu2
-      | noise fa1 ht1 =>
+      | noise ht1 =>
           cases hstepb with
           | act fa2 fo2 fs2 fe2 hinstr2 hexec2 =>
               simp only [actOf] at hact1
               cases hact1
-          | env fa2 hout2 =>
+          | env hout2 =>
               rcases outsideStep_mem_class F hf hu.1 hout2 with
-                (⟨c2, m2, rfl, rfl, hlb, -⟩ | rfl | ⟨l2, rfl⟩) <;>
+                (⟨c2, m2, rfl, rfl, hlb, -⟩ | rfl | ⟨l2, rfl⟩ | ⟨l4, rfl⟩) <;>
               (have hpe := hpick1 rfl rfl
                simp only [pickOf] at hpe
                (try split at hpe) <;> cases hpe)
@@ -271,7 +286,7 @@ theorem choice_eq_of_pickMatch_mem {M : CodeModel} {txt : String} {base : Nat}
               have hpe := hpick1 rfl rfl
               simp only [pickOf, Option.some.injEq] at hpe
               cases hpe
-          | noise fa2 ht2 =>
+          | noise ht2 =>
               have hpe := hpick1 rfl rfl
               simp only [pickOf, Option.some.injEq, CEv.noise.injEq] at hpe
               obtain ⟨rfl, rfl⟩ := hpe

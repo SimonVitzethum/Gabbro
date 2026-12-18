@@ -25,7 +25,7 @@ theorem b_class_inout {M : CodeModel} {txt : String} {base : Nat}
     (hx : M.execsB txt h x) : ∀ i e, x.event i = some e → BEventFormInout base e := by
   obtain ⟨hfaults, hcpu⟩ := F.rowsFF h hrows
   obtain ⟨hexec, -, hrecv, -, -, -⟩ := hx
-  obtain ⟨-, -, -, hfaultExec, -, -, -, -, hctxs, -⟩ := hexec
+  obtain ⟨-, -, -, hfaultExec, -, -, -, -, -, -, hctxs, -⟩ := hexec
   have hout : ∀ c, (M.decl txt).outside c = false := F.outsideF
   have hrecv0 : ∀ i c m, x.event i = some (.recv c m) → m.label = 0 ∧
       m.payload < 2 ^ 64 := by
@@ -48,7 +48,8 @@ theorem b_class_inout {M : CodeModel} {txt : String} {base : Nat}
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))
     · exact absurd (hfaultExec i _ _ hi) (by rw [hfaults]; exact Bool.false_ne_true)
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩)))))))
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, rfl⟩)))))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, rfl⟩))))))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, rfl⟩))))))))
   · have hofF : e.ofHw = false := by
       cases h2 : e.ofHw with
       | false => rfl

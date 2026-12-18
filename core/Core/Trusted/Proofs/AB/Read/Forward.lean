@@ -62,6 +62,7 @@ theorem readStep_ctx {s : State} {evs : List Ev} {r : Step} (hf : faithfulAt s r
     (readStep s evs r).ctx = r.ctx := by
   cases r with
   | access c via ev authBy dur => exact hf.1
+  | devWrite c via ev => exact hf.1
   | _ => rfl
 
 theorem apply_started_zero (s : State) (r : Step) (h : s.started 0 = true) : (Step.apply s r).started 0 = true := by
@@ -72,6 +73,15 @@ theorem apply_started_zero (s : State) (r : Step) (h : s.started 0 = true) : (St
     · rfl
     · exact h
   | crash => rfl
+  | drainDev l =>
+    cases hf : s.devPending.find? (fun p => p.2.loc = l) with
+    | none =>
+      simp only [Step.apply, hf]
+      exact h
+    | some p0 =>
+      obtain ⟨c1, e1⟩ := p0
+      simp only [Step.apply, hf]
+      exact h
   | _ => exact h
 
 theorem after_take_succ_fw (s₀ : State) (run : Run) {n : Nat} (hn : n < run.length) :
@@ -119,6 +129,15 @@ theorem apply_ended {s : State} {c : Ctx} (r : Step) (hc : r ≠ .crash) (h : s.
     · rfl
     · exact h
   | crash => exact absurd rfl hc
+  | drainDev l =>
+    cases hf : s.devPending.find? (fun p => p.2.loc = l) with
+    | none =>
+      simp only [Step.apply, hf]
+      exact h
+    | some p0 =>
+      obtain ⟨c1, e1⟩ := p0
+      simp only [Step.apply, hf]
+      exact h
   | _ => exact h
 
 /-- A context that has ended stays ended until a crash. -/
@@ -182,12 +201,16 @@ theorem origin_ctx {decl : Decl} {hw : Hw} {s : State} {r : Step} (h : Origin de
     | alloc c base size label kind purpose dur layout exec shp => exact Or.inr ho.1
     | grant c d cap a => exact Or.inr ho.1
     | share c d cap => exact Or.inr ho.1
+    | preempt c c' => exact Or.inr ho.1
+    | devWrite c cap ev => exact Or.inr ho.1
+    | flushDev c loc gen => exact Or.inr ho
+    | drainDev l => exact absurd rfl hf
     | _ => exact (ho : False).elim
   · cases r with
     | tick c d => exact Or.inl (hTb.1 c rfl).1
     | touch c _ _ => exact Or.inl (hTb.1 c rfl).1
     | spec c _ _ _ _ => exact Or.inl (hTb.1 c rfl).1
-    | noise _ _ => exact absurd rfl hf
+    | noise _ => exact absurd rfl hf
     | _ => cases hT
 
 /-- Every synchronisation edge of the reading of a code run that keeps confinement, outside clearance and

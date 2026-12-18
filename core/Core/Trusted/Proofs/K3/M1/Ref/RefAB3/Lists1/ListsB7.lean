@@ -70,6 +70,18 @@ theorem evsCrypto4_no_writeBack {i l : Nat}
   rcases hc with hcase | hcase | hcase <;>
     simp only [cryptoEv4, tickEvN, touchEvN, reduceCtorEq] at hcase
 
+theorem evsCrypto4_no_drainDev {i l : Nat}
+    (hi : evsCrypto4[i]? = some (.drainDev l)) : False := by
+  have hc := evsCrypto4_cases hi
+  rcases hc with hcase | hcase | hcase <;>
+    simp only [cryptoEv4, tickEvN, touchEvN, reduceCtorEq] at hcase
+
+theorem evsCrypto4_no_devWrite {i : Nat} {hh : Handle} {e : Event}
+    (hi : evsCrypto4[i]? = some (.devWrite hh e)) : False := by
+  have hc := evsCrypto4_cases hi
+  rcases hc with hcase | hcase | hcase <;>
+    simp only [cryptoEv4, tickEvN, touchEvN, reduceCtorEq] at hcase
+
 /-- No noise stands in the crypto list. -/
 theorem evsCrypto4_no_noise {i cell w : Nat}
     (hi : evsCrypto4[i]? = some (.noise cell w)) : False := by
@@ -199,6 +211,8 @@ theorem k3m1_nv230_j12 {M : CodeModel} (hE : M.elaborate = elaborateText)
       (fun i hi => evsCrypto4_no_crash hi)
       (fun i cell w hi => evsCrypto4_no_noise hi)
       (fun i l hi => evsCrypto4_no_writeBack hi)
+      (fun i l hi => evsCrypto4_no_drainDev hi)
+      (fun i hh e hi => evsCrypto4_no_devWrite hi)
       (fun i c c' hs hi => evsCrypto4_no_preempt hi)
       (fun i c m hi => (evsCrypto4_no_recv hi).elim)
       (fun i hh e a d hi _ => (evsCrypto4_no_access hi).elim)

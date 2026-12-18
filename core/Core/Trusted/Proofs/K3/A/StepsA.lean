@@ -187,7 +187,7 @@ theorem pc_preserved_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
     have hc0 := p0_ctx_eq_zero ⟨href, hpcInv, hpcOther, hctlInv⟩ hstarted
     subst hc0
     exact (hnoact _ _ _ _ _ _ rfl).elim
-  | env hfin hout =>
+  | env hout =>
     rename_i r
     rcases outsideStep_p0_class hf href hout with (⟨c, m, rfl, hc0, hl, hp⟩ | rfl | ⟨l, rfl⟩)
     · show (afterOutside (M0.code p0) (.recv c m) u.ctl 0).pc = (u.ctl 0).pc
@@ -197,7 +197,7 @@ theorem pc_preserved_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
       simp only [afterOutside]
   | spec hfin hout hstarted hended hpcEq hwin htrans =>
     rfl
-  | noise hfin htouches =>
+  | noise htouches =>
     rfl
   | glitch hfin hcpu hout hstarted hended =>
     rw [hc] at hcpu

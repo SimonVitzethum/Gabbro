@@ -64,7 +64,7 @@ theorem pBig_allowed_emit {u : CSys} {e : Option CEv} (he : PBigEvForm u e) :
     or a write-back: `p_big` declares no outside party, and fault-free hardware
     never faults. -/
 theorem outsideStep_pBig_class {h : Hw} (hf : h.faults = false)
-    {s : State} (hstarted : ∀ c, s.started c = decide (c = 0)) {r : Step}
+    {s : State} (hstarted : ∀ c, s.started c = decide (c = 0)) (hpend : s.devPending = []) {r : Step}
     (hOut : OutsideStep (Decl.ofText p_big) h h.confined h.faults h.crashes s r) :
     (∃ c m, r = .recv c m ∧ c = 0 ∧ m.label = 0 ∧ m.payload < 2 ^ 64) ∨ r = .crash ∨
     ∃ l, r = .writeBack l := by
@@ -80,6 +80,9 @@ theorem outsideStep_pBig_class {h : Hw} (hf : h.faults = false)
       exact hl
   · exact Or.inr (Or.inl rfl)
   · exact Or.inr (Or.inr ⟨_, rfl⟩)
+  · obtain ⟨c, ev, hm, -⟩ := hOut.2
+    rw [hpend] at hm
+    cases hm
 
 /-- The invariant reads only the reference state and the control, not the
     microarchitectural state or the timeline: it transports across a system with the
@@ -94,7 +97,7 @@ theorem pBigInv_same_ref_ctl {u v : CSys} (hu : PBigInv u) (href : v.ref = u.ref
       hu.support, hu.durRegion, hu.labs, hu.rel, hu.reg0, hu.regVals, hu.capLive1, hu.capDistinct,
       hu.content, hu.marked, hu.askedCount, hu.noncesWeak, hu.noncesStrict, hu.keysUsedWeak,
       hu.keysUsedStrict, hu.keysOnceWeak, hu.keysOnceStrict, hu.ticketLocks, hu.received,
-      hu.msgFacts, hu.failCase, hu.shapeLab⟩
+      hu.msgFacts, hu.failCase, hu.shapeLab, hu.devPending⟩
 
 /-- Step classification at `p_big`: from an invariant state, a step under
     fault-free hardware keeps the invariant, with its event in classified form
@@ -290,8 +293,8 @@ theorem cstep_pBig_class {M : CodeModel} (hM : M.elaborate = elaborateText) {h :
           (rd := iS.readsArrival) hM hu rfl hpc112 hinstr hexec
       exact ⟨pBigInv_same_ref_ctl hinv rfl rfl, Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩,
         pBig_allowed_emit (Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩)⟩
-  | env hfin houtStep =>
-    rcases outsideStep_pBig_class hf hu.started houtStep with
+  | env houtStep =>
+    rcases outsideStep_pBig_class hf hu.started hu.devPending houtStep with
       (⟨c, m, rfl, hc0, hl, hp⟩ | rfl | ⟨l, rfl⟩)
     · subst hc0
       have hrecv : ∀ p ∈ (Step.apply u.ref (.recv 0 m)).received,
@@ -308,7 +311,7 @@ theorem cstep_pBig_class {M : CodeModel} (hM : M.elaborate = elaborateText) {h :
         hu.support, hu.durRegion, hu.labs, hu.rel, hu.reg0, hu.regVals, hu.capLive1, hu.capDistinct,
         hu.content, hu.marked, hu.askedCount, hu.noncesWeak, hu.noncesStrict, hu.keysUsedWeak,
         hu.keysUsedStrict, hu.keysOnceWeak, hu.keysOnceStrict, hu.ticketLocks, hrecv,
-        hu.msgFacts, hu.failCase, hu.shapeLab⟩,
+        hu.msgFacts, hu.failCase, hu.shapeLab, hu.devPending⟩,
         hev, pBig_allowed_emit hev⟩
     · have hentry : ∀ c, (Ctl.init (elaborateText p_big) c).pc = pBigBase := by
         intro c
@@ -324,7 +327,7 @@ theorem cstep_pBig_class {M : CodeModel} (hM : M.elaborate = elaborateText) {h :
         hu.support, hu.durRegion, hu.labs, hu.rel, hu.reg0, hu.regVals, hu.capLive1, hu.capDistinct,
         hu.content, hu.marked, hu.askedCount, hu.noncesWeak, hu.noncesStrict, hu.keysUsedWeak,
         hu.keysUsedStrict, hu.keysOnceWeak, hu.keysOnceStrict, hu.ticketLocks, hu.received,
-        hu.msgFacts, hu.failCase, hu.shapeLab⟩, hev, pBig_allowed_emit hev⟩
+        hu.msgFacts, hu.failCase, hu.shapeLab, hu.devPending⟩, hev, pBig_allowed_emit hev⟩
   | spec hfin hout hstarted hended hpcEq hwin htrans =>
     have hc0 := pBig_ctx_eq_zero hu hstarted
     subst hc0
@@ -333,11 +336,11 @@ theorem cstep_pBig_class {M : CodeModel} (hM : M.elaborate = elaborateText) {h :
       hu.support, hu.durRegion, hu.labs, hu.rel, hu.reg0, hu.regVals, hu.capLive1, hu.capDistinct,
       hu.content, hu.marked, hu.askedCount, hu.noncesWeak, hu.noncesStrict, hu.keysUsedWeak,
       hu.keysUsedStrict, hu.keysOnceWeak, hu.keysOnceStrict, hu.ticketLocks, hu.received,
-      hu.msgFacts, hu.failCase, hu.shapeLab⟩, Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+      hu.msgFacts, hu.failCase, hu.shapeLab, hu.devPending⟩, Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
         ⟨pcS, nS, _, wS, scS, dsS, rfl⟩)))),
       pBig_allowed_emit (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
         ⟨pcS, nS, _, wS, scS, dsS, rfl⟩)))))⟩
-  | noise hfin htouches =>
+  | noise htouches =>
     rename_i cellS wS
     have hev : PBigEvForm u _ := Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
       ⟨cellS, wS, rfl⟩))))
@@ -345,7 +348,7 @@ theorem cstep_pBig_class {M : CodeModel} (hM : M.elaborate = elaborateText) {h :
       hu.support, hu.durRegion, hu.labs, hu.rel, hu.reg0, hu.regVals, hu.capLive1, hu.capDistinct,
       hu.content, hu.marked, hu.askedCount, hu.noncesWeak, hu.noncesStrict, hu.keysUsedWeak,
       hu.keysUsedStrict, hu.keysOnceWeak, hu.keysOnceStrict, hu.ticketLocks, hu.received,
-      hu.msgFacts, hu.failCase, hu.shapeLab⟩, hev, pBig_allowed_emit hev⟩
+      hu.msgFacts, hu.failCase, hu.shapeLab, hu.devPending⟩, hev, pBig_allowed_emit hev⟩
   | glitch hfin hcpu hout hstarted hended =>
     rw [hc] at hcpu
     cases hcpu

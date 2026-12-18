@@ -94,11 +94,11 @@ theorem domainAt_zero_of_execsB {M : CodeModel} {p : String} {head lbl ch : Nat}
   intro i d hd
   rcases hd with ⟨s, -, hs, -⟩ | ⟨-, hstart⟩
   · rcases hform s _ hs with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
-      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;>
+      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;>
       cases heq
   · rcases hstart with ⟨s, c0, hs, -⟩ | ⟨-, hdom⟩
     · rcases hform s _ hs with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
-        ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;>
+        ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;>
         cases heq
     · rw [hdom0] at hdom
       show d = 0
@@ -393,6 +393,11 @@ theorem progCtx_f1_noise {decl : Decl} (hout : decl.outside 0 = false) (cell w :
 theorem progCtx_f1_writeBack {decl : Decl} (hout : decl.outside 0 = false) (l : Nat) :
     progCtx decl (.writeBack l) = none := by
   simp only [progCtx, programEv, Ev.ctx, hout] <;> rfl
+
+/-- A drain of the hardware is no program event. -/
+theorem progCtx_f1_drainDev {decl : Decl} (hout : decl.outside 0 = false) (l : Nat) :
+    progCtx decl (.drainDev l) = none := by
+  simp only [progCtx, programEv, Ev.ctx, hout, Ev.acts, Ev.timing, Bool.not_false, Bool.not_true, Bool.true_and, Bool.false_eq_true, ↓reduceIte]
 
 /-- A fault is no program event. -/
 theorem progCtx_f1_fault {decl : Decl} (hout : decl.outside 0 = false) (l v : Nat) :

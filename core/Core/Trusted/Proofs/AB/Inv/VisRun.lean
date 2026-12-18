@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.AB.Inv.VisStep
+public import Core.Trusted.Proofs.AB.Inv.VisStep2
 public import Core.Trusted.Proofs.AB.Inv.Cells
 
 /-
@@ -87,7 +88,7 @@ theorem vis_run (dom : Ctx → Domain) (run : Run) (hms : MemorySafe (State.empt
   induction n with
   | zero =>
     intro _
-    refine ⟨⟨fun l => rfl, fun l => rfl, fun b => rfl⟩, fun u c h hu => ?_⟩
+    refine ⟨⟨fun l => rfl, fun l => rfl, fun b => rfl, fun l c ev h => by cases h⟩, fun u c h hu => ?_⟩
     rcases hu with hu | hu <;> cases hu
   | succ n ih =>
     intro hn
@@ -101,7 +102,17 @@ theorem vis_run (dom : Ctx → Domain) (run : Run) (hms : MemorySafe (State.empt
       rcases hr with hr | hr <;> rw [hr] at hms'
       · exact cellSize_usable dom run (by omega) hms'.1
       · exact cellSize_usable dom run (by omega) hms'
+    have hms'' := allSteps_at hms hnl
+    have hdev : ∀ l, run[n] = .drainDev l →
+        ∃ c ev, (c, ev) ∈ ((State.empty dom dR).after (run.take n)).devPending ∧ ev.loc = l := by
+      intro l hl
+      rw [hl] at hms''
+      exact hms''
+    have hdevw : ∀ c via ev, run[n] = .devWrite c via ev → ev.kind = .write := by
+      intro c via ev hl
+      rw [hl] at hms''
+      exact hms''
     rw [after_succ _ run hnl, take_succ_get hnl, readRun_snoc]
-    exact ⟨visInv_step run[n] hv hcov hcell, covInv_step run[n] hcov hcell⟩
+    exact ⟨visInv_step run[n] hv hcov hcell hdev hdevw, covInv_step run[n] hcov hcell⟩
 
 end Gabbro.Core.AB

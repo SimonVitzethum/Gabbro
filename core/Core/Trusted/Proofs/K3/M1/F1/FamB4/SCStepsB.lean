@@ -155,10 +155,10 @@ theorem f1_recv_step {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Na
     ⟨f1_started_zero hu, by rw [hqlab]; exact hl, hp⟩
   obtain ⟨v, hstep⟩ : ∃ v, CStep (M.code p) (M.decl p) h u
       (some (.env (.recv 0 m))) v :=
-    ⟨_, CStep.env (Or.inr (Or.inr ⟨0, m, rfl⟩)) houtStep⟩
+    ⟨_, CStep.env houtStep⟩
   refine ⟨v, hstep, (cstep_f1_class hc hInstr hentry hout hqlab hu hstep).1, ?_⟩
   cases hstep with
-  | env _ _ =>
+  | env _ =>
     rfl
 
 /-- The crash step exists in machine A at a family program from an invariant state when the
@@ -176,10 +176,10 @@ theorem f1_crash_step {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : N
     hcr
   obtain ⟨v, hstep⟩ : ∃ v, CStep (M.code p) (M.decl p) h u
       (some (.env .crash)) v :=
-    ⟨_, CStep.env (Or.inr (Or.inl rfl)) houtStep⟩
+    ⟨_, CStep.env houtStep⟩
   refine ⟨v, hstep, (cstep_f1_class hc hInstr hentry hout hqlab hu hstep).1, ?_⟩
   cases hstep with
-  | env _ _ =>
+  | env _ =>
     simp only [afterOutside, Ctl.init, hentry]
 
 /-- Reading a family allowed step does not depend on the state or on the events read so far. -/
@@ -278,7 +278,7 @@ theorem f1_crash_of_survForm {head lbl ch : Nat} {qlab : Nat → Nat} {c : Ctx} 
     (htim : e.timing = false) (hdisj : e = .crash ∨ (e.ctx = c ∧ e.ofHw = false)) :
     e = .crash := by
   rcases h with rfl | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl |
-    ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩
+    ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ | ⟨l, rfl⟩
   · rcases hdisj with hh | ⟨hctx, -⟩
     · cases hh
     · exact absurd hctx.symm hc
@@ -294,6 +294,7 @@ theorem f1_crash_of_survForm {head lbl ch : Nat} {qlab : Nat → Nat} {c : Ctx} 
   · rcases hdisj with hh | ⟨-, hof⟩
     · cases hh
     · simp only [Ev.ofHw, Bool.true_eq_false] at hof
+  · simp only [Ev.timing, Bool.true_eq_false] at htim
   · simp only [Ev.timing, Bool.true_eq_false] at htim
   · simp only [Ev.timing, Bool.true_eq_false] at htim
 

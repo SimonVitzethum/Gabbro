@@ -70,7 +70,7 @@ theorem inv290r_step {M : CodeModel} {t : String} {h : Hw}
           simpa only [applyOpt, Step.apply, State.charge] using hended c
         · refine Or.inl ?_
           simp only [upd, ↓reduceIte, Ctl.atJoin]
-  | env hOR houtstep =>
+  | env houtstep =>
     rename_i r
     have hrCrash : r ≠ .crash := fun hh => heCrash (by rw [hh])
     have hrFault : ∀ l v, r ≠ .fault l v := fun l v hh => heFault l v (by rw [hh])
@@ -108,7 +108,7 @@ theorem inv290r_step {M : CodeModel} {t : String} {h : Hw}
     · intro c
       exact hended c
     · exact hpc
-  | noise _ _ =>
+  | noise _ =>
     refine ⟨?_, ?_, ?_, ?_⟩
     · intro c hc
       exact hstartedAll c hc

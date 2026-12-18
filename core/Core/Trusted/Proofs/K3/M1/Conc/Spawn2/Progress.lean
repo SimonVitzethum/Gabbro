@@ -40,7 +40,7 @@ theorem pm_act_form {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     ⟨d', cell', w', h1, hpc⟩ | ⟨d', cell', w', h1, hpc, -⟩ | ⟨d', cell', w', h1, hpc, -, -⟩ |
     ⟨d', cell', w', h1, hpc⟩ | ⟨d', cell', w', h1, hpc⟩ | ⟨d', cell', w', h1, hpc⟩ |
     ⟨c', m, h1, -, -, -⟩ | h1 | ⟨l, h1⟩ | ⟨c', pc, n, cell', w', sc, ds, h1, -⟩ |
-    ⟨cell', w', h1⟩)
+    ⟨cell', w', h1⟩ | ⟨l, h1⟩)
   · simp only [Option.some.injEq, CEv.act.injEq] at h1
     obtain ⟨hc0, hr, hvv, -, -, -, -⟩ := h1
     exact Or.inl ⟨hc0, Or.inl ⟨hpc, hr, hvv⟩⟩
@@ -65,6 +65,7 @@ theorem pm_act_form {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
   · simp only [Option.some.injEq, CEv.act.injEq] at h1
     obtain ⟨hc2, hr, hvv, -, -, -, -⟩ := h1
     exact Or.inr ⟨hc2, Or.inr ⟨hpc, hr, hvv⟩⟩
+  · cases h1
   · cases h1
   · cases h1
   · cases h1
@@ -119,17 +120,19 @@ theorem pm_pc_preserved_zero {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults 
     rcases pm_ctx_started hu' hstarted with rfl | rfl
     · exact (hnoact _ _ _ _ _ _ rfl).elim
     · simp only [upd, show ¬ ((0 : Ctx) = 2) from by decide, ↓reduceIte]
-  | env hfin hout =>
+  | env hout =>
     rename_i r
-    rcases pm_outside_class hf hu' hout with (⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩)
+    rcases pm_outside_class hf hu' hout with (⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨l, rfl⟩)
     · show (afterOutside (elaborateText p_preempt) (.recv c m) u.ctl 0).pc = (u.ctl 0).pc
       simp only [afterOutside]
     · exact (hnocrash rfl).elim
     · show (afterOutside (elaborateText p_preempt) (.writeBack l) u.ctl 0).pc = (u.ctl 0).pc
       simp only [afterOutside]
+    · show (afterOutside (elaborateText p_preempt) (.drainDev l) u.ctl 0).pc = (u.ctl 0).pc
+      simp only [afterOutside]
   | spec hfin hout hstarted hended hpcEq hwin htrans =>
     rfl
-  | noise hfin htouches =>
+  | noise htouches =>
     rfl
   | glitch hfin hcpu hout hstarted hended =>
     rw [hc] at hcpu

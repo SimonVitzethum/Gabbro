@@ -39,7 +39,7 @@ def PrefixOk (h : Hw) (s : List Ev) : Prop := ∃ x, EB0 h x ∧ x.StartsWithUnt
 theorem b_class0 {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false) {x : Execution}
     (hx : M0.execsB p0 hw x) : ∀ i e, x.event i = some e → BEventForm e := by
   obtain ⟨hexec, -, hrecv, -, -, -⟩ := hx
-  obtain ⟨-, -, -, hfaultExec, -, -, -, -, hctxs, -⟩ := hexec
+  obtain ⟨-, -, -, hfaultExec, -, -, -, -, -, -, hctxs, -⟩ := hexec
   have hout : ∀ c, (M0.decl p0).outside c = false := p0_declAt.1
   obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hlabel⟩ :=
     p0_decl
@@ -58,7 +58,8 @@ theorem b_class0 {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false) 
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))
     · exact absurd (hfaultExec i _ _ hi) (by rw [hf]; exact Bool.false_ne_true)
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩))))))
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, rfl⟩))))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, rfl⟩)))))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, rfl⟩)))))))
   · have hofF : e.ofHw = false := by
       cases h2 : e.ofHw with
       | false => rfl

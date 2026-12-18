@@ -29,7 +29,7 @@ theorem pm_done0 {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
   obtain ⟨-, -, hpcfact⟩ := implStep_pm_class hE hf hc hu hstep
   rcases hpcfact with ⟨rfl, h1, -, hend0, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ |
     ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨c, m, rfl, -⟩ | ⟨rfl, -⟩ |
-    ⟨x, rfl, -⟩ | ⟨c, pc, n, sc, ds, rfl, -⟩ | ⟨cell, w, rfl, -⟩
+    ⟨x, rfl, -⟩ | ⟨c, pc, n, sc, ds, rfl, -⟩ | ⟨cell, w, rfl, -⟩ | ⟨x, rfl, -⟩
   · exfalso
     rcases h1 with ⟨h2, -⟩ | ⟨h2, -⟩ <;>
       rcases hpc with h3 | h3 | h3 | h3 | h3 | h3
@@ -64,6 +64,8 @@ theorem pm_done0 {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
     cases hcontra
   · have hcontra := FamB.impl_actor_noise.symm.trans hactor
     cases hcontra
+  · have hcontra := pm_actor_drain.symm.trans hactor
+    cases hcontra
 
 /-- Context `2` is done at its send address `11` and when it has ended. -/
 theorem pm_done2 {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
@@ -75,7 +77,7 @@ theorem pm_done2 {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
   rcases hpcfact with ⟨rfl, -, -, -, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ |
     ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -, -, -, hend2, -⟩ | ⟨rfl, h2pc, -, -, hend2, -⟩ |
     ⟨c, m, rfl, -⟩ | ⟨rfl, -⟩ | ⟨x, rfl, -⟩ | ⟨c, pc, n, sc, ds, rfl, -⟩ |
-    ⟨cell, w, rfl, -⟩
+    ⟨cell, w, rfl, -⟩ | ⟨x, rfl, -⟩
   · have h01 := Option.some.inj (FamB.impl_actor_jump.symm.trans hactor)
     exact absurd h01 (show ¬ ((0 : Ctx) = 2) by decide)
   · have h01 := Option.some.inj (pm_actor_sendA.symm.trans hactor)
@@ -102,6 +104,8 @@ theorem pm_done2 {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
   · have hcontra := pm_actor_spec.symm.trans hactor
     cases hcontra
   · have hcontra := FamB.impl_actor_noise.symm.trans hactor
+    cases hcontra
+  · have hcontra := pm_actor_drain.symm.trans hactor
     cases hcontra
 
 /-- Context `0` is not done at its two `const`s: the invisible const steps

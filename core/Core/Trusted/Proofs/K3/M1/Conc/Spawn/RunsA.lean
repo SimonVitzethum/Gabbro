@@ -27,7 +27,8 @@ def SJRefInv (s : State) : Prop :=
   (∀ l, s.cells l = none) ∧ (∀ l, s.word l = 0) ∧ (∀ l, s.durable l = 0) ∧
   s.durRegion = none ∧ s.asked = [] ∧ s.askedBy = [] ∧ s.prompted = [] ∧ s.dirty = [] ∧
   (∀ lk, s.locks lk = none) ∧ (∀ c lk, s.ticket c lk = none) ∧ (∀ c, s.held c = []) ∧
-  ∀ p ∈ s.received, (p.1 = 0 ∨ p.1 = 1) ∧ p.2.label = 0 ∧ p.2.payload < 2 ^ 64
+  (∀ p ∈ s.received, (p.1 = 0 ∨ p.1 = 1) ∧ p.2.label = 0 ∧ p.2.payload < 2 ^ 64) ∧
+  s.devPending = [] ∧ s.devCache = []
 
 /-- The invariant of control states reachable at `p_spawnjoin`. -/
 def SjInv (u : CSys) : Prop :=
@@ -88,7 +89,7 @@ theorem sjRefInv_init {dom : Ctx → Domain} (hdom : ∀ c, dom c = 0) :
   obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hdomains,
     hdurable⟩ := pSpawnJoin_declAt
   refine ⟨rfl, ?_, fun _ _ => rfl, hdom, hdom, fun _ => rfl, fun _ => rfl, fun _ => rfl, rfl, rfl,
-    rfl, rfl, rfl, fun _ => rfl, fun _ _ => rfl, fun _ => rfl, ?_⟩
+    rfl, rfl, rfl, fun _ => rfl, fun _ _ => rfl, fun _ => rfl, ?_, rfl, rfl⟩
   · intro c hc
     show (decide (c = 0)) = false
     simp only [hc.1, ↓reduceIte]
@@ -149,8 +150,8 @@ theorem sjRefInv_spec {s : State} (hs : SJRefInv s) (c : Ctx) (pc n cell w : Nat
 theorem sjRefInv_recv {s : State} (hs : SJRefInv s) {c : Ctx} (hc : c = 0 ∨ c = 1) {m : Msg}
     (hl : m.label = 0) (hp : m.payload < 2 ^ 64) :
     SJRefInv (Step.apply s (.recv c m)) := by
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17⟩ := hs
-  refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, ?_, h13, h14, h15, h16, ?_⟩
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19⟩ := hs
+  refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, ?_, h13, h14, h15, h16, ?_, h18, h19⟩
   · show (if (c, m.qid) ∈ s.askedBy then s.prompted ++ [(c, m)] else s.prompted) = []
     rw [h11]
     simp only [List.not_mem_nil, ↓reduceIte]
@@ -165,9 +166,9 @@ theorem sjRefInv_recv {s : State} (hs : SJRefInv s) {c : Ctx} (hc : c = 0 ∨ c 
 /-- A crash keeps the reference invariant. -/
 theorem sjRefInv_crash {s : State} (hs : SJRefInv s) :
     SJRefInv (Step.apply s .crash) := by
-  obtain ⟨-, -, -, h4, h5, h6, h7, h8, h9, -, -, -, -, -, -, -, -⟩ := hs
+  obtain ⟨-, -, -, h4, h5, h6, h7, h8, h9, -, -, -, -, -, -, -, -, -, -⟩ := hs
   refine ⟨rfl, ?_, fun _ _ => rfl, h5, h5, ?_, fun l => h8 l, h8, h9, rfl, rfl, rfl, rfl,
-    fun _ => rfl, fun _ _ => rfl, fun _ => rfl, ?_⟩
+    fun _ => rfl, fun _ _ => rfl, fun _ => rfl, ?_, rfl, rfl⟩
   · intro c hc
     show decide (c = 0) = false
     simp only [hc.1, ↓reduceIte]
@@ -182,8 +183,8 @@ theorem sjRefInv_crash {s : State} (hs : SJRefInv s) :
 /-- A write-back keeps the reference invariant. -/
 theorem sjRefInv_writeBack {s : State} (hs : SJRefInv s) (l : Loc) :
     SJRefInv (Step.apply s (.writeBack l)) := by
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17⟩ := hs
-  refine ⟨h1, h2, h3, fun c => h4 c, h5, h6, h7, ?_, h9, h10, h11, h12, ?_, h14, h15, h16, h17⟩
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19⟩ := hs
+  refine ⟨h1, h2, h3, fun c => h4 c, h5, h6, h7, ?_, h9, h10, h11, h12, ?_, h14, h15, h16, h17, h18, h19⟩
   · intro x
     show upd s.durable l (s.word l) x = 0
     by_cases hx : x = l
@@ -198,9 +199,9 @@ theorem sjRefInv_writeBack {s : State} (hs : SJRefInv s) (l : Loc) :
 /-- The spawn of context `1` in domain `0` keeps the reference invariant. -/
 theorem sjRefInv_spawn {s : State} (hs : SJRefInv s) :
     SJRefInv (Step.apply s (.spawn 0 1 0)) := by
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17⟩ := hs
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19⟩ := hs
   have h10' : (0 : Ctx) ≠ 1 := Nat.zero_ne_one
-  refine ⟨?_, ?_, h3, ?_, ?_, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17⟩
+  refine ⟨?_, ?_, h3, ?_, ?_, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19⟩
   · show upd s.started 1 true 0 = true
     rw [updAtOther _ _ h10']
     exact h1
@@ -235,8 +236,8 @@ theorem sjRefInv_spawn_gen {s : State} (hs : SJRefInv s) {t : Nat} (ht : t = 1) 
 /-- The end of context `1` keeps the reference invariant. -/
 theorem sjRefInv_endCtx {s : State} (hs : SJRefInv s) :
     SJRefInv (Step.apply s (.endCtx 1)) := by
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17⟩ := hs
-  refine ⟨h1, h2, ?_, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, ?_, h17⟩
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19⟩ := hs
+  refine ⟨h1, h2, ?_, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, ?_, h17, h18, h19⟩
   · intro c hc
     show upd s.ended 1 true c = false
     rw [updAtOther _ _ hc]

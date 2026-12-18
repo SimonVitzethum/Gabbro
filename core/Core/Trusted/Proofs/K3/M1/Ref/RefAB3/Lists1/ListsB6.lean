@@ -71,6 +71,18 @@ theorem evsUnlock7_no_writeBack {i l : Nat}
   rcases hc with hcase | hcase | hcase <;>
     simp only [unlockEv7, tickEvN, touchEvN, reduceCtorEq] at hcase
 
+theorem evsUnlock7_no_drainDev {i l : Nat}
+    (hi : evsUnlock7[i]? = some (.drainDev l)) : False := by
+  have hc := evsUnlock7_cases hi
+  rcases hc with hcase | hcase | hcase <;>
+    simp only [unlockEv7, tickEvN, touchEvN, reduceCtorEq] at hcase
+
+theorem evsUnlock7_no_devWrite {i : Nat} {hh : Handle} {e : Event}
+    (hi : evsUnlock7[i]? = some (.devWrite hh e)) : False := by
+  have hc := evsUnlock7_cases hi
+  rcases hc with hcase | hcase | hcase <;>
+    simp only [unlockEv7, tickEvN, touchEvN, reduceCtorEq] at hcase
+
 /-- No noise stands in the unlock list. -/
 theorem evsUnlock7_no_noise {i cell w : Nat}
     (hi : evsUnlock7[i]? = some (.noise cell w)) : False := by
@@ -195,6 +207,8 @@ theorem k3m1_nv230_j8 {M : CodeModel} (hE : M.elaborate = elaborateText)
       (fun i hi => evsUnlock7_no_crash hi)
       (fun i cell w hi => evsUnlock7_no_noise hi)
       (fun i l hi => evsUnlock7_no_writeBack hi)
+      (fun i l hi => evsUnlock7_no_drainDev hi)
+      (fun i hh e hi => evsUnlock7_no_devWrite hi)
       (fun i c c' hs hi => evsUnlock7_no_preempt hi)
       (fun i c m hi => (evsUnlock7_no_recv hi).elim)
       (fun i hh e a d hi _ => (evsUnlock7_no_access hi).elim)
@@ -257,6 +271,18 @@ theorem evsSend3_no_crash {i : Nat} (hi : evsSend3[i]? = some .crash) : False :=
 
 /-- No write-back stands in the send list. -/
 theorem evsSend3_no_writeBack {i l : Nat} (hi : evsSend3[i]? = some (.writeBack l)) :
+    False := by
+  have hc := evsSend3_cases hi
+  rcases hc with hcase | hcase | hcase <;>
+    simp only [sendEv3, tickEvN, touchEvN, reduceCtorEq] at hcase
+
+theorem evsSend3_no_drainDev {i l : Nat} (hi : evsSend3[i]? = some (.drainDev l)) :
+    False := by
+  have hc := evsSend3_cases hi
+  rcases hc with hcase | hcase | hcase <;>
+    simp only [sendEv3, tickEvN, touchEvN, reduceCtorEq] at hcase
+
+theorem evsSend3_no_devWrite {i : Nat} {hh : Handle} {e : Event} (hi : evsSend3[i]? = some (.devWrite hh e)) :
     False := by
   have hc := evsSend3_cases hi
   rcases hc with hcase | hcase | hcase <;>
@@ -393,6 +419,8 @@ theorem k3m1_nv230_j11 {M : CodeModel} (hE : M.elaborate = elaborateText)
       (fun i hi => evsSend3_no_crash hi)
       (fun i cell w hi => evsSend3_no_noise hi)
       (fun i l hi => evsSend3_no_writeBack hi)
+      (fun i l hi => evsSend3_no_drainDev hi)
+      (fun i hh e hi => evsSend3_no_devWrite hi)
       (fun i c c' hs hi => evsSend3_no_preempt hi)
       (fun i c m hi => (evsSend3_no_recv hi).elim)
       (fun i hh e a d hi _ => (evsSend3_no_access hi).elim)

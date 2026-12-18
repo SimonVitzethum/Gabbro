@@ -166,7 +166,7 @@ theorem env_from {M : CodeModel} {p : String} {h : Hw} {u : CSys} {r : Step}
     ∃ v, CStep (M.code p) (M.decl p) h u (some (.env r)) v ∧
       v.ref = Step.apply u.ref r ∧ v.ctl = afterOutside (M.code p) r u.ctl ∧
       v.uarch = u.uarch :=
-  ⟨_, CStep.env hfin hout, rfl, rfl, rfl⟩
+  ⟨_, CStep.env hout, rfl, rfl, rfl⟩
 
 /-- A touch changes no reference state. -/
 theorem apply_touch (s : State) (c cell w : Nat) :

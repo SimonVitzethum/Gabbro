@@ -126,7 +126,7 @@ theorem ends_segInv {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
                 cases r with
                 | recv c m =>
                   cases hCStep with
-                  | env hfin hout =>
+                  | env hout =>
                     have hstarted : (lastState (M.init p_ends) h0).ref.started c = true := hout.1
                     have hc0 : c = 0 := started_eq_zero_core hinv0.1 hstarted
                     subst hc0
@@ -140,13 +140,13 @@ theorem ends_segInv {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
                       simp only [randomDraw, hq0, ends_decl_random_cases, ↓reduceIte,
                         List.cons_ne_nil, Option.some_ne_none, not_false_eq_true] at hrnd
                     exact endsSegInv_recv hf hc ih' hseg0
-                      hl hp (CStep.env hfin hout) hOnceQ
+                      hl hp (CStep.env hout) hOnceQ
                 | crash =>
                   exact absurd (show Choice.byHardware (some (.env .crash), s0) from by
                     simp only [Choice.byHardware]) hbych
                 | writeBack l =>
                   cases hCStep with
-                  | env hfin hout =>
+                  | env hout =>
                     have hclause := hclass.2.2.2.1 l rfl
                     refine endsSegInv_transport ih' hseg0
                       hclause.1 hclause.2.1 hclause.2.2 hclass.1 ?_ ?_ ?_ ?_ (by rw [beforeHw_append_of_none hnone hbych, hseg0])
@@ -162,38 +162,43 @@ theorem ends_segInv {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
                       cases hcon
                 | fault l v =>
                   cases hCStep with
-                  | env hfin hout =>
+                  | env hout =>
                     have hf2 : hw.faults = true := hout.1
                     rw [hf] at hf2
                     cases hf2
                 | access c cap ev au dur =>
                   cases hCStep with
-                  | env hfin hout =>
+                  | env hout =>
                     have h1 : (Decl.ofText p_ends).outside c = true := hout.1
                     rw [ends_decl_outside] at h1
                     cases h1
                 | alloc c base size label kind purpose dur layout exec shp =>
                   cases hCStep with
-                  | env hfin hout =>
+                  | env hout =>
                     have h1 : (Decl.ofText p_ends).outside c = true := hout.1
                     rw [ends_decl_outside] at h1
                     cases h1
                 | grant c d' cap au =>
                   cases hCStep with
-                  | env hfin hout =>
+                  | env hout =>
                     have h1 : (Decl.ofText p_ends).outside c = true := hout.1
                     rw [ends_decl_outside] at h1
                     cases h1
                 | share c d' cap =>
                   cases hCStep with
-                  | env hfin hout =>
+                  | env hout =>
                     have h1 : (Decl.ofText p_ends).outside c = true := hout.1
                     rw [ends_decl_outside] at h1
                     cases h1
                 | _ =>
                   cases hCStep with
-                  | env hfin hout =>
-                    simp only [OutsideStep] at hout
+                  | env hout =>
+                    simp only [OutsideStep] at hout <;> first
+                      | (rw [ends_decl_outside] at hout; first | cases hout.1 | cases hout)
+                      | (obtain ⟨c, ev, hm, -⟩ := hout.2
+                         have hpend : (lastState (M.init p_ends) h0).ref.devPending = [] := hinv0.1.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2
+                         rw [hpend] at hm
+                         cases hm)
               | spec c pc n cell w sc ds =>
                 cases hCStep with
                 | spec hfin hout hstarted hended hpcEq hwin htrans =>
@@ -214,7 +219,7 @@ theorem ends_segInv {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
                     cases hcon
               | noise cell w =>
                 cases hCStep with
-                | noise hfin htouches =>
+                | noise htouches =>
                   have hclause := hclass.2.2.2.2.2 cell w rfl
                   refine endsSegInv_transport ih' hseg0
                     hclause.1 hclause.2.1 hclause.2.2 hclass.1 ?_ ?_ ?_ ?_ (by rw [beforeHw_append_of_none hnone hbych, hseg0])
@@ -306,7 +311,7 @@ theorem ends_segInv {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
         rw [hchEq] at hstep0 ⊢
         rcases hstep0 with hCStep | ⟨hve1, hve2⟩
         · cases hCStep with
-          | env hfin hout =>
+          | env hout =>
             have hstarted : (lastState (M.init p_ends) h0).ref.started c = true := hout.1
             have hc0 : c = 0 := started_eq_zero_core hinv0.1 hstarted
             subst hc0
@@ -326,7 +331,7 @@ theorem ends_segInv {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
               have hlt := hOnce h0 0 m [1, 1] hr hrndEq
               rwa [hmq] at hlt
             exact endsSegInv_recv hf hc ih' hseg0
-              hl hp (CStep.env hfin hout) hOnceQ
+              hl hp (CStep.env hout) hOnceQ
         · simp only [recvChoice] at hve1
           cases hve1
 

@@ -405,6 +405,7 @@ theorem apply_written_keep (s : State) (r : Step) {x : Ctx × Loc} (h : x ∈ s.
     cases hd : s.inDurable x.2 with
     | true => exact Or.inl (List.mem_filter.mpr ⟨h, hd⟩)
     | false => exact Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, rfl⟩)))
+  | devWrite c via ev => exact Or.inl (List.mem_cons_of_mem _ h)
   | _ => exact Or.inl h
 
 /-- A property of the states of a run that holds at `m` and not at `m + d` is lost by some step between. -/

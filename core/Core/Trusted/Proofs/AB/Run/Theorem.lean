@@ -141,6 +141,38 @@ theorem reading_writeBack {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : 
     · cases hT
   | _ => rw [hr] at he; cases he
 
+/-- A device drain in the reading comes from incoherent DMA hardware. -/
+theorem reading_drainDev {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
+    (horig : AllSteps (State.empty dom dR) run (Origin decl hw)) :
+    ∀ i l, (readX dom dR run).event i = some (.drainDev l) → hw.dmaCoherent = false := by
+  intro i l hi
+  obtain ⟨hk, he⟩ := reading_at (hi : (readRun (State.empty dom dR) [] run)[i]? = _)
+  have ho := allSteps_at horig hk
+  cases hr : run[i] with
+  | drainDev l' =>
+    rw [hr] at ho
+    rcases ho with ⟨_, _, _, _, _, hp, _⟩ | ho | ⟨hT, _⟩
+    · exact hp.elim
+    · exact ho.1
+    · cases hT
+  | _ => rw [hr] at he; cases he
+
+/-- A device write in the reading comes from incoherent DMA hardware. -/
+theorem reading_devWrite {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
+    (horig : AllSteps (State.empty dom dR) run (Origin decl hw)) :
+    ∀ i h e, (readX dom dR run).event i = some (.devWrite h e) → hw.dmaCoherent = false := by
+  intro i h e hi
+  obtain ⟨hk, he⟩ := reading_at (hi : (readRun (State.empty dom dR) [] run)[i]? = _)
+  have ho := allSteps_at horig hk
+  cases hr : run[i] with
+  | devWrite c via ev =>
+    rw [hr] at ho he
+    rcases ho with ⟨_, _, _, _, _, hp, _⟩ | ho | ⟨hT, _⟩
+    · exact hp.elim
+    · exact ho.2.1
+    · cases hT
+  | _ => rw [hr] at he; cases he
+
 /-- The reading of a run of A is an execution of B, given that B finds every grant and share of the reading on
     a held handle of a live cell (`Agree.Temporal` proves both). -/
 theorem revoked_apply (s : State) (r : Step) {p : Loc × Nat} (h : p ∈ s.revoked) :
@@ -281,6 +313,26 @@ theorem reading_preempted {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : 
       have h2 := hpc.2
       rw [hep] at h2
       cases h2
+    | preempt o c' =>
+      rw [hr] at ho hctx
+      have h1 := ho.1
+      rw [show o = c from hctx, hc] at h1
+      cases h1
+    | devWrite o via ev =>
+      rw [hr] at ho hctx
+      have h1 := ho.1
+      rw [show o = c from hctx, hc] at h1
+      cases h1
+    | drainDev l =>
+      rw [hr] at hep
+      have h2 := hpc.2
+      rw [hep] at h2
+      cases h2
+    | flushDev o loc gen =>
+      rw [hr] at ho hctx
+      have h1 : decl.outside o = true := ho
+      rw [show o = c from hctx, hc] at h1
+      cases h1
     | _ =>
       rw [hr] at ho
       exact (ho : False).elim
@@ -304,189 +356,120 @@ theorem reading_preempted {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : 
       rw [hr] at hTk
       cases hTk
 
-theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Domain}
-    {es : List (Option CEv)} {u : CSys} (hreach : ReachesBy (CStep code decl hw) (codeInit code dom dR) es u)
-    (hg : RunGuarantees decl (State.empty dom dR) (emitted CEv.emit es) hw)
-    (hconf : Gabbro.Core.Axiomatic.Confined (readX dom dR (emitted CEv.emit es)))
-    (hsh : SharesConfined (readX dom dR (emitted CEv.emit es))) :
-    ExecutionOf code hw decl.outside decl.device dom
-      (Execution.ofList (readRun (State.empty dom dR) [] (emitted CEv.emit es)) dom dR) := by
-  have horig := (reaches_origin hreach (fun _ h => absurd h List.not_mem_nil)).2
-  have hR : RunOk decl hw dom dR (emitted CEv.emit es) := ⟨horig, hg⟩
-  have hdom := hR.wf.domain
-  refine ⟨hR.wf, rfl, reading_runtime horig hg, reading_faults horig, reading_crashes horig,
-    fun _ => reading_mca decl.outside (reading_hb_forward horig hg), reading_noise horig, reading_writeBack horig,
-    fun c => ⟨evsFrom (readX dom dR (emitted CEv.emit es)) c 0, ⟨?_, ?_, ?_⟩, ?_, ?_⟩, rfl⟩
-  · exact fun i e he hc => (mem_evsFrom hdom _ 0 rfl (i, e)).mpr ⟨Nat.zero_le _, he, mine_iff.mpr hc⟩
-  · exact fun p hp => have h := (mem_evsFrom hdom _ 0 rfl p).mp hp; ⟨h.2.1, mine_iff.mp h.2.2⟩
-  · refine (evsFrom_sorted _ c _ 0 rfl).1.imp_of_mem (fun {a b} ha hb hab => ?_)
-    obtain ⟨_, ha2, ha3⟩ := (mem_evsFrom hdom _ 0 rfl a).mp ha
-    obtain ⟨_, hb2, hb3⟩ := (mem_evsFrom hdom _ 0 rfl b).mp hb
-    exact hb_of_mine hR hab ha2 ha3 hb2 hb3
-  · intro hc
-    refine ⟨sim_run hR c hc _ es u hreach 0 (Nat.zero_le _) rfl rfl (simInv_init code hw dom _ c)
-      (timeInv_init code dom _), ?_, reading_preempted hR hc, reading_between hreach hR hc⟩
-    intro hc0 p hp hpnc
-    obtain ⟨_, hpe, hpm⟩ := (mem_evsFrom hdom _ 0 rfl p).mp hp
-    have hpc : p.2.ctx = c := by
-      rcases mine_iff.mp hpm with h | h
-      · exact h.1
-      · exact absurd h hpnc
-    obtain ⟨hpl, hep⟩ := reading_at hpe
-    have hctx : (emitted CEv.emit es)[p.1].ctx = c := by rw [reading_step_ctx hR hpl hep]; exact hpc
-    have hnc : (emitted CEv.emit es)[p.1] ≠ .crash := by
-      intro hcr
-      rw [hcr] at hep
-      exact hpnc hep
-    have ho := origin_ctx (allSteps_at horig hpl) hnc (fun h => hc0 (by rw [← hctx]; exact h))
-    rw [hctx, hc] at ho
-    have hstarted : ((State.empty dom dR).after ((emitted CEv.emit es).take p.1)).started c = true := by
-      rcases ho with h | h
-      · exact h
-      · cases h
-    obtain ⟨k, c0, d, hkp, hrk, hnk⟩ := started_origin dom _ c hc0 p.1 (Nat.le_of_lt hpl) hstarted
-    have hek := reading_at_step (s₀ := State.empty dom dR) hrk
-    have hof : p.2.ofHw = false := by
-      rcases mine_iff.mp hpm with ⟨_, hof⟩ | hcr
-      · exact hof
-      · exact (hpnc hcr).elim
-    refine ⟨k, c0, d, hek, Hb.sw (Or.inr (Or.inr (Or.inl ⟨c0, c, d, p.2, hkp, hek, hpe, hpc, hof⟩))), ?_⟩
-    rintro ⟨m, hm, h1, h2⟩
-    have hkm := hR.hb _ _ h1
-    have hmp := hR.hb _ _ h2
-    have hml : m < (emitted CEv.emit es).length := by omega
-    obtain ⟨_, hme⟩ := reading_at hm
-    exact hnk m hkm hmp (by rw [List.getElem?_eq_getElem hml, readStep_crash_inv hme.symm])
-  · intro hc p hp
-    obtain ⟨_, hpe, hpm⟩ := (mem_evsFrom hdom _ 0 rfl p).mp hp
-    rcases mine_iff.mp hpm with hpc | hpcr
-    rotate_left
-    · exact Or.inr (Or.inr (Or.inl hpcr))
-    obtain ⟨hpl, hep⟩ := reading_at hpe
-    have hctx : (emitted CEv.emit es)[p.1].ctx = c := by rw [reading_step_ctx hR hpl hep]; exact hpc.1
-    have ho := allSteps_at horig hpl
-    rcases ho with ⟨c', _, _, hout, hc', _⟩ | ho | ⟨hTk, hTb⟩
-    · rw [hctx] at hc'
-      rw [← hc', hc] at hout
-      cases hout
-    · cases hr : (emitted CEv.emit es)[p.1] with
-      | recv c'' m =>
-        left
-        rw [hr] at hctx hep
-        have hcc : c'' = c := hctx
-        subst hcc
-        exact ⟨toMessage m, hep⟩
-      | access o cap ev a dur =>
-        right
-        left
-        rw [hr] at ho hctx hep
-        obtain ⟨_, hconf, _, hkind, horder, hrf, hlab, ha, hdur, _⟩ := ho
-        have hoc : o = c := hctx
-        subst hoc
-        subst ha
-        subst hdur
-        refine ⟨_, _, hep, hkind, horder, hlab, fun hconfc => ?_⟩
-        obtain ⟨hheld, hwr, hrev, cellU, hcellU, hgenU, hpg, hlay⟩ := hconf hconfc
-        obtain ⟨g, hg', hgive, hnone⟩ := held_inv dom _ dom p.1 (Nat.le_of_lt hpl) o cap hheld
-          (outside_not_ended hR hc p.1 (Nat.le_of_lt hpl))
-        refine ⟨holds_of_given hR.sw (Nat.le_refl _) hpe (Or.inl hpc) (fun l _ h1 h2 _ => absurd h2 (by omega))
-          hg' hgive hnone, hwr, fun r c' h' hrp hev hbg => ?_, ?_⟩
-        · obtain ⟨_, hs⟩ := reading_at (hev : (readRun (State.empty dom dR) [] (emitted CEv.emit es))[r]? = _)
-          obtain ⟨cap0, hr0, hh⟩ := readStep_revoke_inv hs.symm
-          have hin := revoked_kept (State.empty dom dR) (emitted CEv.emit es) p.1 (Nat.le_of_lt hpl) r c' cap0 hrp
-            (by rw [List.getElem?_eq_getElem (by omega), hr0])
-          obtain ⟨hb, hg⟩ := hbg
-          rw [hh] at hb hg
-          have hl : cap0.loc = cap.loc := hb
-          have hgg : cap0.gen = cap.gen := hg
-          rw [hl, hgg] at hin
-          exact hrev hin
-        obtain ⟨a, c', du, shp, _, he⟩ :=
-          cells_created_kind dom (emitted CEv.emit es) p.1 (Nat.le_of_lt hpl) cap.loc cellU hcellU
-        refine ⟨a, c', cellU.size, cellU.owner, cellU.label, toCellKind cellU.kind cellU.exec, cellU.purpose, du,
-          cellU.layout, shp, ?_, hpg, hlay⟩
-        show (readRun (State.empty dom dR) [] (emitted CEv.emit es))[a]? =
-          some (.alloc c' cap.loc cellU.size cap.gen cellU.owner cellU.label (toCellKind cellU.kind cellU.exec)
-            cellU.purpose du cellU.layout shp)
-        rw [hgenU]
-        exact he
-      | crash =>
-        rw [hr] at hep
-        exact Or.inr (Or.inr (Or.inl hep))
-      | fault l v =>
-        rw [hr] at hep
-        have h2 := hpc.2
-        rw [hep] at h2
-        cases h2
-      | alloc c' base size label kind purpose dur layout exec shp =>
-        rw [hr] at ho hctx hep
-        obtain ⟨_, hdur, hshape, hkind, hpos, hexec, _, hdr, _, _, hly, hpb, hps, hbnd⟩ := ho
-        subst hdur hshape hkind hexec hly
-        have hcc : c' = c := hctx
-        subst hcc
-        have hgen : (((State.empty dom dR).after ((emitted CEv.emit es).take p.1)).cells base).elim 0
-              (fun cell => cell.gen + 1) =
-            (((Execution.ofList (readRun (State.empty dom dR) [] (emitted CEv.emit es)) dom dR).cellsAt p.1
-              base).elim 0 fun c => c.2.1 + 1) := by
-          rw [cellsAt_after dom dom _ p.1 (Nat.le_of_lt hpl) base]
-          cases hc : ((State.empty dom dR).after ((emitted CEv.emit es).take p.1)).cells base <;> rfl
-        exact Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, _, _, _, _, hep,
-          fun b n hd => hdr b n ((empty_after_durRegion _ _ _).trans hd), hpos, hpb, hps, hbnd, hgen⟩)))
-      | grant c' d cap a shp =>
-        rw [hr] at ho hctx hep
-        obtain ⟨_, hd, ⟨hheld, _⟩, ha, hshp, hdev⟩ := ho
-        subst ha
-        have hcc : c' = c := hctx
-        subst hcc
-        obtain ⟨g, hg', hgive, hnone⟩ := held_inv dom _ dom p.1 (Nat.le_of_lt hpl) c' cap hheld
-          (outside_not_ended hR hc p.1 (Nat.le_of_lt hpl))
-        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, _, shp, hep, hd, hdev,
-          holds_of_given hR.sw (Nat.le_refl _) hpe (Or.inl hpc) (fun l _ h1 h2 _ => absurd h2 (by omega))
-            hg' hgive hnone, (hconf _ _ _ _ _ _ (hep ▸ hpe)).2⟩))))
-      | share c' d cap shp =>
-        rw [hr] at ho hctx hep
-        obtain ⟨_, hd, ⟨hheld, _⟩, hshp, hdev⟩ := ho
-        have hcc : c' = c := hctx
-        subst hcc
-        obtain ⟨g, hg', hgive, hnone⟩ := held_inv dom _ dom p.1 (Nat.le_of_lt hpl) c' cap hheld
-          (outside_not_ended hR hc p.1 (Nat.le_of_lt hpl))
-        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨d, _, shp, hep, hd, hdev,
-          holds_of_given hR.sw (Nat.le_refl _) hpe (Or.inl hpc) (fun l _ h1 h2 _ => absurd h2 (by omega))
-            hg' hgive hnone, (hsh _ _ _ _ _ (hep ▸ hpe)).2⟩))))
-      | writeBack l =>
-        rw [hr] at hep
-        have h2 := hpc.2
-        rw [hep] at h2
-        cases h2
-      | _ =>
-        rw [hr] at ho
-        exact (ho : False).elim
-    · cases hr : (emitted CEv.emit es)[p.1] with
-      | noise cl w =>
-        rw [hr] at hep
-        have h2 := hpc.2
-        rw [hep] at h2
-        cases h2
-      | tick c'' d =>
-        rw [hr] at hctx hTb
-        have hcc : c'' = c := hctx
-        have hout'' := (hTb.1 c'' rfl).2
-        rw [hcc, hc] at hout''
-        cases hout''
-      | touch c'' _ _ =>
-        rw [hr] at hctx hTb
-        have hcc : c'' = c := hctx
-        have hout'' := (hTb.1 c'' rfl).2
-        rw [hcc, hc] at hout''
-        cases hout''
-      | spec c'' _ _ _ _ =>
-        rw [hr] at hctx hTb
-        have hcc : c'' = c := hctx
-        have hout'' := (hTb.1 c'' rfl).2
-        rw [hcc, hc] at hout''
-        cases hout''
-      | _ =>
-        rw [hr] at hTk
-        cases hTk
+/-- A device translation cache entry still present after the first `n` steps was seeded by the
+revocation at its index (whose cell it names), and no flush of its window came since. -/
+theorem devCache_mem_revoke {dom : Ctx → Domain} {run : Run} :
+    ∀ n, n ≤ run.length → ∀ (l : Loc) (g sz : Nat),
+      (l, g, sz) ∈ ((State.empty dom dR).after (run.take n)).devCache →
+      ∃ (r : Nat) (hrlen : r < run.length) (c' : Ctx) (via' : Cap) (cell : Cell), r < n ∧ run[r] = .revoke c' via' ∧ via'.loc = l ∧
+        via'.gen = g ∧
+        (((State.empty dom dR).after (run.take r)).cells l) = some cell ∧ cell.gen = g ∧
+        cell.size = sz ∧
+        ∀ f cf, r < f → f < n → ∀ (hf : f < run.length), run[f] ≠ .flushDev cf l g := by
+  intro n
+  induction n with
+  | zero =>
+    intro _ l g sz h
+    cases h
+  | succ n ih =>
+    intro hn l g sz h
+    have hnl : n < run.length := by omega
+    rw [after_succ _ run hnl] at h
+    revert h
+    generalize hgenx : run[n] = st
+    intro h
+    cases st with
+    | revoke c' via' =>
+      cases hcell : ((State.empty dom dR).after (run.take n)).cells via'.loc with
+      | none =>
+        change (l, g, sz) ∈ (match ((State.empty dom dR).after (run.take n)).cells via'.loc with
+          | some cell => if cell.gen = via'.gen then
+              (via'.loc, via'.gen, cell.size) :: ((State.empty dom dR).after (run.take n)).devCache
+            else ((State.empty dom dR).after (run.take n)).devCache
+          | none => ((State.empty dom dR).after (run.take n)).devCache) at h
+        rw [hcell] at h
+        obtain ⟨r, hrlen, c0, via0, cell, hr, hstep, hloc, hgen, hcell0, hgen0, hsz0, hfree⟩ :=
+          ih (by omega) l g sz h
+        refine ⟨r, hrlen, c0, via0, cell, by omega, hstep, hloc, hgen, hcell0, hgen0, hsz0, ?_⟩
+        intro f cf hf1 hf2 _ hcon
+        by_cases hf3 : f < n
+        · exact hfree f cf hf1 hf3 (by omega) hcon
+        · have hfn : f = n := by omega
+          subst hfn
+          rw [hgenx] at hcon
+          cases hcon
+      | some cell =>
+        by_cases hgen : cell.gen = via'.gen
+        · change (l, g, sz) ∈ (match ((State.empty dom dR).after (run.take n)).cells via'.loc with
+            | some cell => if cell.gen = via'.gen then
+                (via'.loc, via'.gen, cell.size) :: ((State.empty dom dR).after (run.take n)).devCache
+              else ((State.empty dom dR).after (run.take n)).devCache
+            | none => ((State.empty dom dR).after (run.take n)).devCache) at h
+          rw [hcell] at h
+          simp only [hgen, ↓reduceIte] at h
+          rcases List.mem_cons.mp h with hhead | htail
+          · cases hhead
+            exact ⟨n, by omega, c', via', cell, Nat.lt_succ_self n, hgenx, rfl, rfl, hcell, hgen, rfl,
+              fun f cf hf1 hf2 _ _ => by omega⟩
+          · obtain ⟨r, hrlen, c0, via0, cell0, hr, hstep, hloc, hgen0, hcell0, hgen00, hsz0, hfree⟩ :=
+              ih (by omega) l g sz htail
+            refine ⟨r, hrlen, c0, via0, cell0, by omega, hstep, hloc, hgen0, hcell0, hgen00, hsz0, ?_⟩
+            intro f cf hf1 hf2 _ hcon
+            by_cases hf3 : f < n
+            · exact hfree f cf hf1 hf3 (by omega) hcon
+            · have hfn : f = n := by omega
+              subst hfn
+              rw [hgenx] at hcon
+              cases hcon
+        · change (l, g, sz) ∈ (match ((State.empty dom dR).after (run.take n)).cells via'.loc with
+            | some cell => if cell.gen = via'.gen then
+                (via'.loc, via'.gen, cell.size) :: ((State.empty dom dR).after (run.take n)).devCache
+              else ((State.empty dom dR).after (run.take n)).devCache
+            | none => ((State.empty dom dR).after (run.take n)).devCache) at h
+          rw [hcell] at h
+          simp only [hgen, ↓reduceIte] at h
+          obtain ⟨r, hrlen, c0, via0, cell0, hr, hstep, hloc, hgen0, hcell0, hgen00, hsz0, hfree⟩ :=
+            ih (by omega) l g sz h
+          refine ⟨r, hrlen, c0, via0, cell0, by omega, hstep, hloc, hgen0, hcell0, hgen00, hsz0, ?_⟩
+          intro f cf hf1 hf2 _ hcon
+          by_cases hf3 : f < n
+          · exact hfree f cf hf1 hf3 (by omega) hcon
+          · have hfn : f = n := by omega
+            subst hfn
+            rw [hgenx] at hcon
+            cases hcon
+    | flushDev cf' loc' gen' =>
+      change (l, g, sz) ∈ (((State.empty dom dR).after (run.take n)).devCache.filter
+        (fun e => !(e.1 = loc' ∧ e.2.1 = gen'))) at h
+      rw [List.mem_filter] at h
+      obtain ⟨hmem, hne⟩ := h
+      obtain ⟨r, hrlen, c0, via0, cell0, hr, hstep, hloc, hgen0, hcell0, hgen00, hsz0, hfree⟩ :=
+        ih (by omega) l g sz hmem
+      refine ⟨r, hrlen, c0, via0, cell0, by omega, hstep, hloc, hgen0, hcell0, hgen00, hsz0, ?_⟩
+      intro f cf hf1 hf2 _ hcon
+      by_cases hf3 : f < n
+      · exact hfree f cf hf1 hf3 (by omega) hcon
+      · have hfn : f = n := by omega
+        subst hfn
+        rw [hgenx] at hcon
+        cases hcon
+        have hcontra := hne
+        simp only [Bool.not_eq_true, decide_eq_false_iff_not] at hcontra
+        have hcontra' : Bool.false = true := hcontra
+        cases hcontra'
+    | crash =>
+      change (l, g, sz) ∈ ([] : List (Loc × Nat × Nat)) at h
+      cases h
+    | _ =>
+      obtain ⟨r, hrlen, c0, via0, cell0, hr, hstep, hloc, hgen0, hcell0, hgen00, hsz0, hfree⟩ :=
+        ih (by omega) l g sz h
+      refine ⟨r, hrlen, c0, via0, cell0, by omega, hstep, hloc, hgen0, hcell0, hgen00, hsz0, ?_⟩
+      intro f cf hf1 hf2 _ hcon
+      by_cases hf3 : f < n
+      · exact hfree f cf hf1 hf3 (by omega) hcon
+      · have hfn : f = n := by omega
+        subst hfn
+        rw [hgenx] at hcon
+        cases hcon
 
 end Gabbro.Core.AB

@@ -45,7 +45,7 @@ theorem sess_execsB_append {M : CodeModel} {txt : String} (F : SessFacts M txt)
       (sessBform_evList F hc hyE e)
       (fun hh => sessY_to_sessB (htail e hh))
   obtain ⟨hExec, hDurY, hRecvY, -, hFaultValY, -⟩ := hyE
-  obtain ⟨hWF, hDom0, -, hFaultY, hCrashY, -, hNoiseY, hWbY, -, hHoffY⟩ := hExec
+  obtain ⟨hWF, hDom0, -, hFaultY, hCrashY, -, hNoiseY, hWbY, hDrainY, hDevY, -, hHoffY⟩ := hExec
   set dom0 : Ctx → Nat := M.initDom txt with hdom0def
   have hlen : (evList y).length = y.size := length_evList hWF
   have hsizeZ : (Execution.ofList (evList y ++ tail) (M.initDom txt) none).size =
@@ -236,6 +236,38 @@ theorem sess_execsB_append {M : CodeModel} {txt : String} (F : SessFacts M txt)
       rcases hform with hcase | ⟨vv, hcase, -⟩ | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ |
         ⟨m, hcase, -, -⟩ <;>
         simp only [reduceCtorEq] at hcase
+  have hDrainZ : ∀ i l, (Execution.ofList (evList y ++ tail) (M.initDom txt) none).event i =
+        some (.drainDev l) → h.dmaCoherent = false := by
+    intro i l hi
+    have hi' : (evList y ++ tail)[i]? = some (.drainDev l) := hi
+    by_cases hi2 : i < y.size
+    · have hiy : y.event i = some (.drainDev l) := by
+        rw [← hevZ i hi2]
+        exact hi
+      exact hDrainY i l hiy
+    · have hk : tail[i - (evList y).length]? = some (.drainDev l) := by
+        rw [List.getElem?_append_right (by omega : (evList y).length ≤ i)] at hi'
+        exact hi'
+      have hform := htail _ (List.mem_of_getElem? hk)
+      rcases hform with hcase | ⟨vv, hcase, -⟩ | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ |
+        ⟨m, hcase, -, -⟩ <;>
+        simp only [reduceCtorEq] at hcase
+  have hDevZ : ∀ i hh e, (Execution.ofList (evList y ++ tail) (M.initDom txt) none).event i =
+        some (.devWrite hh e) → h.dmaCoherent = false := by
+    intro i hh e hi
+    have hi' : (evList y ++ tail)[i]? = some (.devWrite hh e) := hi
+    by_cases hi2 : i < y.size
+    · have hiy : y.event i = some (.devWrite hh e) := by
+        rw [← hevZ i hi2]
+        exact hi
+      exact hDevY i hh e hiy
+    · have hk : tail[i - (evList y).length]? = some (.devWrite hh e) := by
+        rw [List.getElem?_append_right (by omega : (evList y).length ≤ i)] at hi'
+        exact hi'
+      have hform := htail _ (List.mem_of_getElem? hk)
+      rcases hform with hcase | ⟨vv, hcase, -⟩ | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ |
+        ⟨m, hcase, -, -⟩ <;>
+        simp only [reduceCtorEq] at hcase
   have hDurZ : (Execution.ofList (evList y ++ tail) (M.initDom txt) none).durRegion =
       durableOfText txt := F.durableF.symm
   have hRecvZ : ∀ i c m,
@@ -299,7 +331,7 @@ theorem sess_execsB_append {M : CodeModel} {txt : String} (F : SessFacts M txt)
         ⟨m, hcase, -, -⟩ <;>
         simp only [reduceCtorEq] at hcase
   refine ⟨⟨⟨ofList_wellFormed_any, rfl, sessB_forms_runtime hformsZ,
-      hFaultZ, hCrashZ, fun _ => sessB_forms_mca hformsZ, hNoiseZ, hWbZ, ?_, rfl⟩, hDurZ,
+      hFaultZ, hCrashZ, fun _ => sessB_forms_mca hformsZ, hNoiseZ, hWbZ, hDrainZ, hDevZ, ?_, rfl⟩, hDurZ,
       hRecvZ,
       fun i hh e a d hi _ => (sessB_not_access (hformsZ _ (List.mem_of_getElem? hi)) rfl).elim,
       hFaultValZ,

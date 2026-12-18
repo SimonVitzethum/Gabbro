@@ -200,7 +200,7 @@ theorem k3_portableB : ∀ p h h', M0.accepts p → M0.rowsHold p h → M0.rowsH
   obtain ⟨hexec, -, hrecvExec, -, -, -⟩ := hx
   simp only [ExecutionOf] at hexec
   have hcrashCl := hexec.2.2.2.2.1
-  have hctxs := hexec.2.2.2.2.2.2.2.2.1
+  have hctxs := hexec.2.2.2.2.2.2.2.2.2.2.1
   obtain ⟨evs0, hev0, hres0⟩ := hctxs 0
   have hth0 : Thread x (M0.code p0) h 0 (TCtl.init (M0.code p0) 0) evs0 :=
     (hres0.1 (p0_declAt.1 0)).1
@@ -234,7 +234,9 @@ theorem k3_portableB : ∀ p h h', M0.accepts p → M0.rowsHold p h → M0.rowsH
   · refine ⟨⟨ofList_wellFormed_forms hforms', rfl, forms_runtime hforms',
       fun i l v hi => (forms_no_fault hforms' hi).elim, ?_,
       fun _ => forms_mca hforms', ?_,
-      fun i l hi => (forms_no_writeBack hforms' hi).elim, ?_, rfl⟩,
+      fun i l hi => (forms_no_writeBack hforms' hi).elim,
+      fun i l hi => (forms_no_drainDev hforms' hi).elim,
+      fun i h e hi => (forms_no_devWrite hforms' hi).elim, ?_, rfl⟩,
       (p0_selections.2.2.1).symm, ?_,
       fun i hh e a d hi _ => (forms_no_access hforms' hi).elim,
       fun i l v hi => (forms_no_fault hforms' hi).elim,

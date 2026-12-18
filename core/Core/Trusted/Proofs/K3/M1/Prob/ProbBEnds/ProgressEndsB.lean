@@ -49,6 +49,17 @@ theorem pEnds_execsB_empty {M : CodeModel} (hE : M.elaborate = elaborateText) {h
     intro i l hi
     rw [hevnone i] at hi
     cases hi
+  have hDrain : ∀ i l, (Execution.ofList ([] : List Ev) (M.initDom p_ends) none).event i =
+      some (.drainDev l) → h.dmaCoherent = false := by
+    intro i l hi
+    rw [hevnone i] at hi
+    cases hi
+  have hDev : ∀ i (hh : Handle) (e : Event),
+      (Execution.ofList ([] : List Ev) (M.initDom p_ends) none).event i =
+        some (.devWrite hh e) → h.dmaCoherent = false := by
+    intro i hh e hi
+    rw [hevnone i] at hi
+    cases hi
   have hRecv : ∀ i c m, (Execution.ofList ([] : List Ev) (M.initDom p_ends) none).event i =
       some (.recv c m) → m.label = labelOfText p_ends m.qid ∧ m.payload < 2 ^ 64 := by
     intro i c m hi
@@ -83,7 +94,8 @@ theorem pEnds_execsB_empty {M : CodeModel} (hE : M.elaborate = elaborateText) {h
     rw [hevnone i] at hi
     cases hi
   refine ⟨⟨ofList_wellFormed_any, rfl, endsForms_runtime (fun e he => by cases he),
-    hFault, hCrash, fun _ => endsForms_mca (fun e he => by cases he), hNoise, hWb, ?_,
+    hFault, hCrash, fun _ => endsForms_mca (fun e he => by cases he), hNoise, hWb, hDrain,
+    hDev, ?_,
     rfl⟩, hdur.symm, hRecv, hAcc, hFaultVal, hAlloc⟩
   intro c
   refine ⟨[], ⟨?_, fun p hp => (List.not_mem_nil hp).elim, List.Pairwise.nil⟩,

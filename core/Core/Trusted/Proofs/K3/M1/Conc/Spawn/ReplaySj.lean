@@ -231,7 +231,7 @@ theorem replay_sj {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
                 subst he
                 have hstartedc : s0.ref.started c = true := by
                   cases hstep with
-                  | env _ hout => exact hout.1
+                  | env hout => exact hout.1
                 have hstartedc' : u'.ref.started c = true := by
                   rcases hc01 with rfl | rfl
                   · exact hu'.1.1
@@ -241,16 +241,16 @@ theorem replay_sj {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
                   ⟨hstartedc', by rw [hlab]; exact (pSpawnJoin_declAt.2.1 m.qid).symm, hpay⟩
                 obtain ⟨v1', hstep1'⟩ : ∃ v', CStep (elaborateText p_spawnjoin)
                     (Decl.ofText p_spawnjoin) h' u' (some (.env (.recv c m))) v' :=
-                  ⟨_, CStep.env (Or.inr (Or.inr ⟨c, m, rfl⟩)) hout'⟩
+                  ⟨_, CStep.env hout'⟩
                 have hinv1' : SjInv v1' := (cstep_sj_class hf' hc' hu' hstep1').1
                 have hpres1 : v0.ref.started 1 = s0.ref.started 1 ∧
                     v0.ref.ended 1 = s0.ref.ended 1 := by
                   cases hstep with
-                  | env _ _ => exact ⟨rfl, rfl⟩
+                  | env _ => exact ⟨rfl, rfl⟩
                 have hpres1' : v1'.ref.started 1 = u'.ref.started 1 ∧
                     v1'.ref.ended 1 = u'.ref.ended 1 := by
                   cases hstep1' with
-                  | env _ _ => exact ⟨rfl, rfl⟩
+                  | env _ => exact ⟨rfl, rfl⟩
                 have hpcEq1 : (v0.ctl 0).pc = (v1'.ctl 0).pc := by
                   have hp1 := sj_pc_preserved_zero hf hc hu hstep
                     (fun _ _ _ _ _ _ heq => by cases heq) (fun heq => by cases heq)
@@ -274,30 +274,30 @@ theorem replay_sj {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
                   subst h7
                   have hcrashh : h.crashes = true := by
                     cases hstep with
-                    | env _ hout => exact hout
+                    | env hout => exact hout
                   have hout' : OutsideStep (Decl.ofText p_spawnjoin) h' h'.confined
                       h'.faults h'.crashes u'.ref .crash :=
                     by rw [← hcrashEq]; exact hcrashh
                   obtain ⟨v1', hstep1'⟩ : ∃ v', CStep (elaborateText p_spawnjoin)
                       (Decl.ofText p_spawnjoin) h' u' (some (.env .crash)) v' :=
-                    ⟨_, CStep.env (Or.inr (Or.inl rfl)) hout'⟩
+                    ⟨_, CStep.env hout'⟩
                   have hinv1' : SjInv v1' := (cstep_sj_class hf' hc' hu' hstep1').1
                   have hpcv : (v0.ctl 0).pc = 4 := by
                     cases hstep with
-                    | env _ _ =>
+                    | env _ =>
                       simp only [afterOutside, Ctl.init, pSpawnJoin_entry_all,
                         show ¬ ((0 : Nat) = 1) by omega, ↓reduceIte]
                   have hpcv' : (v1'.ctl 0).pc = 4 := by
                     cases hstep1' with
-                    | env _ _ =>
+                    | env _ =>
                       simp only [afterOutside, Ctl.init, pSpawnJoin_entry_all,
                         show ¬ ((0 : Nat) = 1) by omega, ↓reduceIte]
                   obtain ⟨es'', v', hr', hinv', hpcEq', hstartedEq', hendedEq', hcorr⟩ :=
                     ih hinvv hinv1' (by rw [hpcv, hpcv'])
-                      (by cases hstep with | env _ _ =>
-                        cases hstep1' with | env _ _ => rfl)
-                      (by cases hstep with | env _ _ =>
-                        cases hstep1' with | env _ _ => rfl)
+                      (by cases hstep with | env _ =>
+                        cases hstep1' with | env _ => rfl)
+                      (by cases hstep with | env _ =>
+                        cases hstep1' with | env _ => rfl)
                   refine ⟨some (.env .crash) :: es'', v',
                     ReachesBy.cons _ hstep1' hr', hinv', hpcEq', hstartedEq', hendedEq', ?_⟩
                   have hseg' : emitted CEv.emit (some (.env .crash) :: es'') =
@@ -314,7 +314,7 @@ theorem replay_sj {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
                     have hpres1 : v0.ref.started 1 = s0.ref.started 1 ∧
                         v0.ref.ended 1 = s0.ref.ended 1 := by
                       cases hstep with
-                      | env _ _ => exact ⟨rfl, rfl⟩
+                      | env _ => exact ⟨rfl, rfl⟩
                     have hpcEq1 : (v0.ctl 0).pc = (u'.ctl 0).pc := by
                       have hp1 := sj_pc_preserved_zero hf hc hu hstep
                         (fun _ _ _ _ _ _ heq => by cases heq) (fun heq => by cases heq)
@@ -354,7 +354,7 @@ theorem replay_sj {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
                       have hpres1 : v0.ref.started 1 = s0.ref.started 1 ∧
                           v0.ref.ended 1 = s0.ref.ended 1 := by
                         cases hstep with
-                        | noise _ _ => exact ⟨rfl, rfl⟩
+                        | noise _ => exact ⟨rfl, rfl⟩
                       have hpcEq1 : (v0.ctl 0).pc = (u'.ctl 0).pc := by
                         have hp1 := sj_pc_preserved_zero hf hc hu hstep
                           (fun _ _ _ _ _ _ heq => by cases heq) (fun heq => by cases heq)

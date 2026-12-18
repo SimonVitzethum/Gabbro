@@ -153,7 +153,7 @@ theorem inv_allocSStepGen {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {st : Na
     ⟨hReg0a, hReg0b, hReg0c⟩, ⟨hRegVals.1, hRegVals.2.1, hRegVals.2.2, hReg5⟩,
     ⟨hCap1, hCapKey, hCap4, hCap2, hCap3⟩,
     hCapDist, hContent, hMarked, hAsked, ?_, hNoncesS, ?_, hKeysUS,
-    ?_, hKeysOS, hTicket, hu.received, ?_, hFail, hshape0⟩, ?_⟩
+    ?_, hKeysOS, hTicket, hu.received, ?_, hFail, hshape0, hu.devPending⟩, ?_⟩
   · intro c'
     exact hu.started c'
   · intro b cell hb

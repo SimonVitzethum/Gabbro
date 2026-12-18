@@ -146,7 +146,7 @@ theorem recv_step_sess {M : CodeModel} {txt : String}
   have hstep : CStep (M.code txt) (M.decl txt) h u (some (.env (.recv 0 m)))
       ⟨Step.apply u.ref (.recv 0 m), afterOutside (M.code txt) (.recv 0 m) u.ctl,
         u.uarch, u.timeline⟩ :=
-    CStep.env hfin hout
+    CStep.env hout
   refine ⟨_, hstep, ⟨sessRefInv_recv href hl hp, hpcInv, hpcOther, hctlInv, ?_, ?_, ?_, ?_,
     hsendCorr⟩, rfl⟩
   · intro hbase

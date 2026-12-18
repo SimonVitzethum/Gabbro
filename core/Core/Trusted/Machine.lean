@@ -103,6 +103,9 @@ def Step.apply (s : State) : Step → State
   | .revoke c via =>
       { s with
         revoked := (via.loc, via.gen) :: s.revoked
+        devCache := (match s.cells via.loc with
+          | some cell => if cell.gen = via.gen then (via.loc, via.gen, cell.size) :: s.devCache else s.devCache
+          | none => s.devCache)
         held := upd s.held c ((s.held c).filter fun x => x ≠ via)
         cells := upd s.cells via.loc ((s.cells via.loc).map fun (cell : Cell) => { cell with state := .quarantined }) }
   | .erase c via =>
@@ -129,6 +132,8 @@ def Step.apply (s : State) : Step → State
         secretWrites := s.secretWrites.filter fun w => s.inDurable w.2.1
         word := s.durable
         dirty := []
+        devPending := []
+        devCache := []
         locks := fun _ => none
         serving := s.nextTicket
         ticket := fun _ _ => none
@@ -167,6 +172,26 @@ def Step.apply (s : State) : Step → State
   | .preempt c c' =>
       { s with ended := upd s.ended c' true, held := upd (upd s.held c (s.held c ++ s.held c')) c' [],
                sharedCells := (s.held c').map Cap.loc ++ s.sharedCells, forced := c' :: s.forced }
+  | .devWrite c via ev =>
+      ({ s with
+        events := s.events ++ [ev]
+        secretWrites := if decide (0 < ev.label) then
+            (s.dom c, ev.loc, via.loc, via.gen) :: s.secretWrites else s.secretWrites
+        devPending := (c, ev) :: s.devPending
+        written := (c, ev.loc) :: s.written })
+  | .drainDev l =>
+      { s with
+        events := (s.devPending.find? (fun p => p.2.loc = l)).elim s.events
+          (fun p => s.events ++ [{ p.2 with loc := l, ctx := p.1, rf := none }]),
+        word := fun x => if x = l then
+          (s.devPending.find? (fun p => p.2.loc = l)).elim (s.word x) (fun p => p.2.value) else s.word x,
+        bypass := (s.devPending.find? (fun p => p.2.loc = l)).elim s.bypass
+          (fun p => (p.1, l, s.word l, false) :: s.bypass),
+        dirty := (s.devPending.find? (fun p => p.2.loc = l)).elim s.dirty
+          (fun p => (l, p.2.value) :: s.dirty),
+        devPending := s.devPending.filter fun p => p.2.loc ≠ l }
+  | .flushDev _ loc gen =>
+      { s with devCache := s.devCache.filter fun e => !(e.1 = loc ∧ e.2.1 = gen) }
   | .allocFail .. => s
 
 /-- A run is a list of steps. -/

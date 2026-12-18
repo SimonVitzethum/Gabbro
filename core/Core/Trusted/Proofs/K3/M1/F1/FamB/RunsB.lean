@@ -64,7 +64,8 @@ def f1BEventForm (head lbl ch : Nat) (qlab : Nat → Nat) (e : Ev) : Prop :=
   (∃ pc n cell w sc ds, e = .spec 0 pc n cell w sc ds ∧ (pc = head ∨ pc = head + 1)) ∨
   (∃ l v, e = .fault l v) ∨
   (∃ cell w, e = .noise cell w) ∨
-  ∃ l, e = .writeBack l
+  (∃ l, e = .writeBack l) ∨
+  ∃ l, e = .drainDev l
 
 /-- The starting control of every context of a family program keeps the invariant: it
     stands at the head entry with nothing owed. -/
@@ -271,7 +272,7 @@ theorem f1_b_class {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Nat 
     {x : Execution} (hx : M.execsB p h x) :
     ∀ i e, x.event i = some e → f1BEventForm head lbl ch qlab e := by
   obtain ⟨hexec, -, hrecv, -, -, -⟩ := hx
-  obtain ⟨-, -, -, -, -, -, -, -, hctxs, -⟩ := hexec
+  obtain ⟨-, -, -, -, -, -, -, -, -, -, hctxs, -⟩ := hexec
   have hspawn : ∀ (s : Nat) (c₀ c' d : Nat), x.event s ≠ some (.spawn c₀ c' d) := by
     intro s c₀ c' d hs
     obtain ⟨evs, hevOf, hcInfo⟩ := hctxs c₀
@@ -287,7 +288,8 @@ theorem f1_b_class {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Nat 
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩))))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩)))))))
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, rfl⟩)))))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, rfl⟩))))))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, rfl⟩))))))))
   · have hofF : e.ofHw = false := by
       cases h2 : e.ofHw with
       | false => rfl
