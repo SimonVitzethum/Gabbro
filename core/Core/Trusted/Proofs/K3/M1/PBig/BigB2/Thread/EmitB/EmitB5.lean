@@ -153,14 +153,11 @@ theorem genB_emit_at_else_7a {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                   | (rw [show t'.pc = t.pc + 1 from rfl] at hR
                      unfold GenCapRange GenCapRangeB at hR
                      exact hneg (Or.inl (by unfold GenCapRange GenCapRangeB; omega)))
-                  | exact hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, cellsAt_alloc_succ hev,
-                      by intro hcon; cases hcon⟩
               · first
                   | exact hneg (Or.inr ⟨s2, hL, hr⟩)
                   | (unfold LinkPair LinkPairB at hL
-                     exact hneg (Or.inl (by unfold GenCapRange GenCapRangeB; omega)))
-                  | exact hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, cellsAt_alloc_succ hev,
-                      by intro hcon; cases hcon⟩))
+                     exact hneg (Or.inl (by unfold GenCapRange GenCapRangeB; omega))))
+                  )
 
 /-- The remaining cases of `genB_emit_at`: a register anticipated at the
     successor address, or whose handle the step changes, is the destination of
@@ -306,13 +303,10 @@ theorem genB_emit_at_else_7b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                   | (rw [show t'.pc = t.pc + 1 from rfl] at hR
                      unfold GenCapRange GenCapRangeB at hR
                      exact hneg (Or.inl (by unfold GenCapRange GenCapRangeB; omega)))
-                  | exact hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, cellsAt_alloc_succ hev,
-                      by intro hcon; cases hcon⟩
               · first
                   | exact hneg (Or.inr ⟨s2, hL, hr⟩)
                   | (unfold LinkPair LinkPairB at hL
-                     exact hneg (Or.inl (by unfold GenCapRange GenCapRangeB; omega)))
-                  | exact hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, cellsAt_alloc_succ hev,
-                      by intro hcon; cases hcon⟩))
+                     exact hneg (Or.inl (by unfold GenCapRange GenCapRangeB; omega))))
+                  )
 
 end Gabbro.Core.Goal.M1.BigB
