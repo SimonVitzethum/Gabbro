@@ -92,7 +92,8 @@ theorem r5_run_a {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
           (newestReceived v4.ref 0 (((v4.ctl 0).atJoin (M.code r5)).reg 3)),
         msgLab := upd ((v4.ctl 0).atJoin (M.code r5)).msgLab 4
           (joinLabel (joinLabel (((v4.ctl 0).atJoin (M.code r5)).lab 3)
-            (((v4.ctl 0).atJoin (M.code r5)).ctlLab))),
+            ((newestReceived v4.ref 0 (((v4.ctl 0).atJoin (M.code r5)).reg 3)).elim 0
+              Msg.label)) (((v4.ctl 0).atJoin (M.code r5)).ctlLab)),
         taken := upd ((v4.ctl 0).atJoin (M.code r5)).taken 4 v4.ref.received.length,
         pc := ((v4.ctl 0).atJoin (M.code r5)).pc + 1 } := by
   have hout0 : (M.decl r5).outside 0 = false := by
