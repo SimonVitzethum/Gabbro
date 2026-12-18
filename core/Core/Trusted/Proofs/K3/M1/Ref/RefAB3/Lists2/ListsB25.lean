@@ -238,10 +238,10 @@ theorem k3m1_nv230_j16 {M : CodeModel} (hE : M.elaborate = elaborateText)
     intro l
     refine Or.inr ⟨rfl, fun u hu => ?_⟩
     unfold Execution.Updates Execution.WritesAt Execution.Zeroes Execution.Faults at hu
-    rcases hu with ⟨hh, e, a, d, he, -, -⟩ | ⟨l', w, hh, e, he, -, hew, -, -, -⟩ | hz | ⟨v, hf⟩
+    rcases hu with ⟨hh, e, a, d, he, -, -⟩ | ⟨ld, wd, hd2, evd, hev2, -, hew2, -, -, -⟩ | hz | ⟨v, hf⟩
     · have hce := (hcase he).2
       simp only [reduceCtorEq] at hce
-    · have hce := (hcase he).2
+    · have hce := (hcase hev2).2
       simp only [reduceCtorEq] at hce
     · rcases hz with ⟨c, base, size, gen, owner, label, kind, purpose, du, ly, _shp, he, -, -, -⟩ |
         ⟨c, hh, he, -⟩
