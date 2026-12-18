@@ -379,7 +379,7 @@ theorem genStarts_ne {base m n : Nat}
       m + 1 ≠ 51 ∧ m + 1 ≠ 56 ∧ m + 1 ≠ 64 ∧ m + 1 ≠ 73 ∧ m + 1 ≠ 82 ∧
       m + 1 ≠ 90 ∧ m + 1 ≠ 98 ∧ m + 1 ≠ 104 ∧ m + 1 ≠ 111 ∧ m + 1 ≠ 122 ∧
       m + 1 ≠ 131 ∧ m + 1 ≠ 11 ∧ m + 1 ≠ 14 ∧ m + 1 ≠ 114) :
-    base + (m + 1) ≠ base + n := by
+    base + m + 1 ≠ base + n := by
   omega
 
 /-- An address that is no link-pair address at or after `base + 1` for
@@ -393,7 +393,7 @@ theorem linkStarts_ne {base m n : Nat}
       m + 1 ≠ 40 ∧ m + 1 ≠ 49 ∧ m + 1 ≠ 54 ∧ m + 1 ≠ 62 ∧ m + 1 ≠ 71 ∧
       m + 1 ≠ 80 ∧ m + 1 ≠ 88 ∧ m + 1 ≠ 96 ∧ m + 1 ≠ 102 ∧ m + 1 ≠ 109 ∧
       m + 1 ≠ 112 ∧ m + 1 ≠ 129) :
-    base + (m + 1) ≠ base + n := by
+    base + m + 1 ≠ base + n := by
   omega
 
 /-- A generation range at the successor address already held at the
