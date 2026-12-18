@@ -25,18 +25,20 @@ theorem endsInv_step {M : CodeModel} {os : S.Os} {hw : S.SHw}
     (hos0 : S.OsOk (M.scontract p_ends) os) (hhw : M.hwOkS p_ends hw)
     {s s' : S.SState} {e : S.SEv} (hinv : endsInv s)
     (hstep : S.SStep (M.simage p_ends).code os hw s e s') : endsInv s' := by
-  obtain ⟨honly, ⟨t, ht0⟩, hinvt⟩ := hinv
+  obtain ⟨honly, ⟨t, ht0⟩, hinvt, hstopping⟩ := hinv
   obtain ⟨hentry, hbuf, hrip16, hblocked, hdone, hrdi, hrax2, hrax8, hrax15, hr12, hraxlt,
     hrbx, hflags6, hloop⟩ := hinvt t ht0
-  have hos : S.OsOk S.genericContract os := by
-    rw [scontract_eq_generic pEnds_text.2.2.1 pEnds_text.2.2.2.2] at hos0
-    exact hos0
+  have hos : S.OsOk S.genericContract os :=
+    osOk_generic_of_scontract pEnds_text.2.2.1 pEnds_text.2.2.2.2 hos0
   have hio : (M.simage p_ends).io = S.genericContract.io := by
     have h := (scontract_generic (M := M) pEnds_text.2.2.1 pEnds_text.2.2.2.2).1
     exact h
+  have hrowsS : M.rowsOfS p_ends = [7, 3, 18, 17] := by
+    simp only [CodeModel.rowsOfS, ends_rowsOf hE]
   have hcpu : hw.cpuFaults = false :=
     (hwOkS_facts (M := M) (p := p_ends)
-      (by simp only [CodeModel.rowsOfS, ends_rowsOf hE]) hhw).1
+      (by rw [hrowsS]; exact List.mem_cons_self)
+      (by rw [hrowsS]; exact List.mem_cons_of_mem _ List.mem_cons_self) hhw).1
   have hcoderip : ∃ i, (M.simage p_ends).code t.rip = some i := by
     have hlt : t.rip < endsTemplate.length := by
       rw [endsTemplate_length]
@@ -50,10 +52,10 @@ theorem endsInv_step {M : CodeModel} {os : S.Os} {hw : S.SHw}
     cases hd : t.done with
     | false => rfl
     | true => exact absurd (hdone hd) hc
-  obtain ⟨t', ht'0, honly', hbuf', hentry', hclass⟩ :=
-    step_class (ends_image_code hf ht) endsTemplate_kind hos hio hcpu honly ht0 hbuf hcoderip
-      hsys hstep
-  refine ⟨honly', ⟨t', ht'0⟩, fun tt htt => ?_⟩
+  obtain ⟨t', ht'0, honly', hbuf', hentry', hclass, hstop'⟩ :=
+    step_class (ends_image_code hf ht) endsTemplate_kind hos hio hcpu honly ht0 hstopping
+      hbuf hcoderip hsys hstep
+  refine ⟨honly', ⟨t', ht'0⟩, fun tt htt => ?_, hstop'⟩
   rw [ht'0] at htt
   cases htt
   rcases hclass with ⟨i, t'', he, hcodei, hexec, ⟨rfl, _, _⟩⟩ |
@@ -62,8 +64,8 @@ theorem endsInv_step {M : CodeModel} {os : S.Os} {hw : S.SHw}
     ⟨he, rfl⟩ | ⟨rfl, hthreads⟩
   · have hdonex0 : t.done = false := by
       cases hstep with
-      | exec hk hd hb hcode henc hexec' hbl hmf hsp =>
-          rename_i k tt t' i m'
+      | exec hk hd hb hcode henc hexec' hbl hmf hsp _ =>
+          rename_i k tt t' i m' _
           by_cases hk0 : k = 0
           · subst hk0
             rw [ht0] at hk
@@ -88,6 +90,7 @@ theorem endsInv_step {M : CodeModel} {os : S.Os} {hw : S.SHw}
       | splitTrap => injection he
       | outsideOffer => injection he
       | udTrap => injection he
+      | stopNow => injection he
     have hcases : t.rip = 0 ∨ t.rip = 1 ∨ t.rip = 2 ∨ t.rip = 3 ∨ t.rip = 4 ∨ t.rip = 5 ∨
         t.rip = 6 ∨ t.rip = 7 ∨ t.rip = 8 ∨ t.rip = 9 ∨ t.rip = 10 ∨ t.rip = 11 ∨
         t.rip = 12 ∨ t.rip = 13 ∨ t.rip = 14 ∨ t.rip = 15 ∨ t.rip = 16 := by omega

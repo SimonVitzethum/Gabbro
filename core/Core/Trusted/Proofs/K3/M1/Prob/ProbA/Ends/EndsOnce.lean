@@ -47,7 +47,7 @@ theorem endsAdv_inv_counts {M : CodeModel} (hE : M.elaborate = elaborateText)
     InvEnds (lastState (M.init p_ends) h) ∧ beforeHw h = h ∧
       (newestReceived (lastState (M.init p_ends) h).ref 0 0 = none →
         recvsBy 0 0 h = 0) ∧
-      (((lastState (M.init p_ends) h).ctl 0).pc = 3 → 1 ≤ asksBy 0 0 h) := by
+      (((lastState (M.init p_ends) h).ctl 0).pc = 7 → 1 ≤ asksBy 0 0 h) := by
   induction hr with
   | nil =>
     have hpc0 := ends_pc_init hE

@@ -78,11 +78,11 @@ theorem sessFactsOut_p_sessC {M : CodeModel} (hE : M.elaborate = elaborateText) 
   · rw [pSessC_instr hE]; rfl
   · intro pc hpc
     rw [pSessC_instr hE]
-    simp only [show ¬ (pc = 1) by omega, show ¬ (pc = 2) by omega, show ¬ (pc = 3) by omega,
-      show ¬ (pc = 4) by omega, show ¬ (pc = 5) by omega, ↓reduceIte]
+    simp only [show ¬ (pc = 4) by omega, show ¬ (pc = 5) by omega, show ¬ (pc = 6) by omega,
+      show ¬ (pc = 7) by omega, show ¬ (pc = 8) by omega, ↓reduceIte]
   · intro pc hpc
-    have hpc0 : pc = 0 := by omega
-    subst hpc0
-    rw [pSessC_instr hE]; rfl
+    rw [pSessC_instr hE]
+    simp only [show ¬ (pc = 4) by omega, show ¬ (pc = 5) by omega, show ¬ (pc = 6) by omega,
+      show ¬ (pc = 7) by omega, show ¬ (pc = 8) by omega, ↓reduceIte]
 
 end Gabbro.Core.Goal.M1.Session2

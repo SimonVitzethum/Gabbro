@@ -342,7 +342,7 @@ theorem exec_erfuellbar : ∃ s e s', SStep (fun _ => some (.cmp .rax .rax)) gen
       (.exec 0 0) s' := ⟨_, @SStep.exec (fun _ => some (.cmp .rax .rax)) genericOs shwZero (SState.start genericOs) 0 (Thread.start genericOs.startRegs genericOs.startFlags) _ (.cmp .rax .rax) _ rfl rfl rfl rfl rfl (Exec.cmp .rax .rax)
         (fun n h => by change (none : Option Nat) = some n at h; cases h)
         (by intro h; cases h)
-        (by intro o r h; rcases h with h | h <;> cases h)⟩
+        (by intro o r h; rcases h with h | h <;> cases h) (by decide)⟩
   obtain ⟨s', hs'⟩ := hstep
   exact ⟨SState.start genericOs, .exec 0 0, s', hs', rfl⟩
 
@@ -353,7 +353,7 @@ theorem transient_movRI_erfuellbar : ∃ s s' obs,
   refine ⟨SState.start genericOs,
     { (SState.start genericOs) with quot := (lastQuot [(2, 5, 0)]).getD (SState.start genericOs).quot },
     [(2, 5, 0)], ?_, ?_, by omega⟩
-  · refine SStep.spec rfl rfl rfl ?_
+  · refine SStep.spec rfl rfl rfl ?_ (by decide)
     exact Transient.exec rfl (by simp only [SInstr.encodable, decide_eq_true_eq]; omega)
       (fun h => by cases h) (fun h => by cases h) (fun d k a h => by cases h)
       (Exec.movRI .rax 5) (Transient.stop _ _)
@@ -365,7 +365,7 @@ theorem transient_movRI_erfuellbar : ∃ s s' obs,
 theorem trap_erfuellbar : ∃ s s', SStep (fun a => if a = 0 then some (.div .rax) else none) genericOs
     shwZero s (.trap 0) s' ∧ ∀ j t, s'.threads j = some t → t.done = true ∧ t.buf = [] ∧
       (∀ r, r ≠ .rsp → t.reg r = 0) ∧ t.flags = cmpFlags 0 0 := by
-  refine ⟨SState.start genericOs, _, SStep.trap rfl rfl rfl rfl (fun h => h.1 rfl), ?_⟩
+  refine ⟨SState.start genericOs, _, SStep.trap rfl rfl rfl rfl (fun h => h.1 rfl) (by decide), ?_⟩
   · intro j t hj
     change ((SState.start genericOs).threads j).map (fun u => { u with done := true, buf := if j = 0 then [] else u.buf, reg := fun q => if q = .rsp then u.reg q else 0, flags := cmpFlags 0 0 }) = some t at hj
     cases h : (SState.start genericOs).threads j with
@@ -397,7 +397,7 @@ theorem sessionWalksStarts_erfuellbar :
 theorem erasureTrap_erfuellbar : ∃ (s s' : SState),
     SStep (fun a => if a = 0 then some (.div .rax) else none) genericOs shwZero s (.trap 0) s' ∧
     Erasure [(s, SEv.trap 0)] witImg s' := by
-  refine ⟨SState.start genericOs, _, SStep.trap rfl rfl rfl rfl (fun h => h.1 rfl), ⟨?_, ?_⟩⟩
+  refine ⟨SState.start genericOs, _, SStep.trap rfl rfl rfl rfl (fun h => h.1 rfl) (by decide), ⟨?_, ?_⟩⟩
   · intro i k kt st htr
     cases i with
     | succ n =>
@@ -465,7 +465,7 @@ theorem erasureTrap_erfuellbar : ∃ (s s' : SState),
 theorem splitTrap_erfuellbar : ∃ s s', SStep
     (fun a => if a = 0 then some (.xchg ⟨.rax, 60⟩ .rax) else none) genericOs
     { shwZero with splitDetect := true } s (.trap 0) s' := by
-  exact ⟨SState.start genericOs, _, SStep.splitTrap rfl rfl rfl rfl rfl (Or.inl rfl) (by decide)⟩
+  exact ⟨SState.start genericOs, _, SStep.splitTrap rfl rfl rfl rfl rfl (Or.inl rfl) (by decide) (by decide)⟩
 
 /-- Satisfiable: the answer to a call unblocks its caller (`callState` sets `blocked := false`), so a
     further blocking call waits again. -/

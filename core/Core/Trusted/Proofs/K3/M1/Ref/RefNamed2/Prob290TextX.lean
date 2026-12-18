@@ -20,8 +20,7 @@ theorem r290x_ne : r290xD.length + r290S.length ≠ 0 := by
 theorem r290x_declPrintable : ∀ d ∈ r290xD, DeclPrintable d := by
   intro d hd
   simp only [r290xD, List.mem_cons, List.not_mem_nil, or_false] at hd
-  rcases hd with rfl
-  exact True.intro
+  rcases hd with rfl | rfl | rfl | rfl <;> first | exact True.intro | exact List.cons_ne_nil _ _
 
 theorem r290x_decls : DeclsWellFormed r290x := by
   refine declsWellFormed_printTextOf r290x_declPrintable r290_textOk r290x_ne
@@ -29,13 +28,15 @@ theorem r290x_decls : DeclsWellFormed r290x := by
     ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ r290_h54 <;>
     ((repeat intro) <;> simp_all only [r290xD, r290S, List.mem_cons, List.not_mem_nil, or_false,
       false_or, reduceCtorEq, DeclLine.os.injEq, DeclLine.durable.injEq, DeclLine.deviceBase.injEq,
+      DeclLine.random.injEq, DeclLine.row.injEq, List.sum_cons, List.sum_nil,
       DeclLine.entry.injEq, DeclLine.share.injEq, DeclLine.faults.injEq, DeclLine.expected.injEq,
       List.length_cons, List.length_nil, exists_false, false_and, and_false, not_false_eq_true,
       List.filterMap_cons, List.filterMap_nil, DeclLine.key, Option.toList_some,
       List.append_nil, List.nodup_cons, List.nodup_nil, and_true] <;>
-      (try simp only [Domain, Ctx, Lock]) <;> try omega) <;>
+      (try simp only [Domain, Ctx, Lock]) <;> (try rcases ‹_ ∧ _› with ⟨rfl, rfl⟩) <;> try omega) <;>
     (try simp only [List.filterMap_nil, List.nodup_nil, List.foldl_nil]) <;>
-    (try refine ⟨by omega, fun o h => h.elim⟩)
+    (try refine ⟨by omega, fun w hw => by rcases hw with rfl | rfl <;> omega⟩) <;>
+    (try (simp only [Prod.mk.injEq]; omega))
 
 theorem r290x_wellFormed : WellFormedText r290x := by
   refine wellFormedText_printTextOf r290x_declPrintable r290_textOk r290x_ne r290x_decls rfl ?_ ?_
@@ -63,45 +64,44 @@ theorem r290x_devices : devicesOfText r290x = [] := by
 
 theorem r290x_code {M : CodeModel} (hE : M.elaborate = elaborateText) :
     ∀ pc, (M.code r290x).instr pc =
-      if pc = 1 then some (.const 0 7)
-      else if pc = 2 then some (.jump 1) else none := by
+      if pc = 4 then some (.const 0 7)
+      else if pc = 5 then some (.jump 4) else none := by
   intro pc
   have hcode : (M.code r290x) = elaborateText (printTextOf r290xD r290S) :=
     code_eq_elaborate hE r290x_devices
   rw [hcode]
-  by_cases h1 : pc = 1
+  by_cases h1 : pc = 4
   · subst h1
     have h := elaborateText_printTextOf_instr (ds := r290xD)
       r290_textOk r290x_ne (i := 0) (s := .const (.num 0) 7) (by rfl)
     simp only [r290xD, List.length_cons, List.length_nil, ↓reduceIte] at h ⊢
     exact h
-  · by_cases h2 : pc = 2
+  · by_cases h2 : pc = 5
     · subst h2
       have h := elaborateText_printTextOf_instr (ds := r290xD)
-        r290_textOk r290x_ne (i := 1) (s := .jump 1) (by rfl)
+        r290_textOk r290x_ne (i := 1) (s := .jump 4) (by rfl)
       simp only [r290xD, List.length_cons, List.length_nil, h1, ↓reduceIte] at h ⊢
       exact h
-    · by_cases h0 : pc = 0
-      · subst h0
-        have hhead := elaborateText_printTextOf_instr_header (ds := r290xD)
-          r290_textOk r290x_ne (j := 0) (by show (0 : Nat) < 1; omega)
+    · by_cases hlt : pc < 4
+      · have hhead := elaborateText_printTextOf_instr_header (ds := r290xD)
+          r290_textOk r290x_ne (j := pc) (by simp only [r290xD, List.length_cons, List.length_nil]; omega)
         simp only [h1, h2, ↓reduceIte]
         exact hhead
       · have hnone := elaborateText_instr_none_ge (ds := r290xD)
           r290_textOk r290x_ne (pc := pc) (by
-            show 3 ≤ pc; omega)
+            show 6 ≤ pc; omega)
         simp only [h1, h2, ↓reduceIte]
         exact hnone
 
 theorem r290x_code_cases {M : CodeModel} (hE : M.elaborate = elaborateText)
     {pc : Nat} {i : Instr} (hi : (M.code r290x).instr pc = some i) :
-    (pc = 1 ∧ i = .const 0 7) ∨ (pc = 2 ∧ i = .jump 1) := by
+    (pc = 4 ∧ i = .const 0 7) ∨ (pc = 5 ∧ i = .jump 4) := by
   rw [r290x_code hE] at hi
-  by_cases h1 : pc = 1
+  by_cases h1 : pc = 4
   · subst h1
     simp only [↓reduceIte, Option.some.injEq] at hi
     exact Or.inl ⟨rfl, hi.symm⟩
-  · by_cases h2 : pc = 2
+  · by_cases h2 : pc = 5
     · subst h2
       simp only [h1, ↓reduceIte, Option.some.injEq] at hi
       exact Or.inr ⟨rfl, hi.symm⟩
@@ -146,8 +146,8 @@ theorem r290x_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
       fun c => c.io.blind).getD false = true := by
     rw [hblindgetd]
     exact Bool.false_ne_true
-  have hrowsText : rowsOfText r290x = [] := by
-    show rowsOfText (printTextOf r290xD r290S) = []
+  have hrowsText : rowsOfText r290x = [7, 3] := by
+    show rowsOfText (printTextOf r290xD r290S) = [7, 3]
     rw [rowsOfText_printTextOf r290x_declPrintable r290_textOk r290x_ne]
     simp only [r290xD, List.filterMap_cons, List.filterMap_nil, List.append_nil,
       List.foldl_nil]
@@ -155,7 +155,7 @@ theorem r290x_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
     if_pos (r290x_faults_none (M := M)), List.append_nil, List.cons_append, List.nil_append]
 
 theorem r290x_entry {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    (M.code r290x).entry 0 = 1 := by
+    (M.code r290x).entry 0 = 4 := by
   have hcode : (M.code r290x) = elaborateText (printTextOf r290xD r290S) :=
     code_eq_elaborate hE r290x_devices
   rw [hcode]

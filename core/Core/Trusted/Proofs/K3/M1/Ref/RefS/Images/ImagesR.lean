@@ -40,6 +40,7 @@ theorem error10_cases {img : S.SImage} {os : S.Os} {hw : S.SHw}
   | flushDone k a => simp only [S.implS, reduceCtorEq] at h
   | wait k => simp only [S.implS, reduceCtorEq] at h
   | offer k n => simp only [S.implS, reduceCtorEq] at h
+  | stopNow j k => simp only [S.implS, reduceCtorEq] at h
 
 /-- A probe label is a transient run of its thread or a buffer, register or
     flags sample of its thread. -/
@@ -81,6 +82,7 @@ theorem probe10_cases {img : S.SImage} {os : S.Os} {hw : S.SHw}
   | flushDone k a => simp only [S.implS, reduceCtorEq] at h
   | wait k => simp only [S.implS, reduceCtorEq] at h
   | offer k n => simp only [S.implS, reduceCtorEq] at h
+  | stopNow j k => simp only [S.implS, reduceCtorEq] at h
 
 /-- A peek label is a memory or stale sample. -/
 theorem peek10_cases {img : S.SImage} {os : S.Os} {hw : S.SHw}
@@ -116,6 +118,7 @@ theorem peek10_cases {img : S.SImage} {os : S.Os} {hw : S.SHw}
   | flushDone k a => simp only [S.implS, reduceCtorEq] at h
   | wait k => simp only [S.implS, reduceCtorEq] at h
   | offer k n => simp only [S.implS, reduceCtorEq] at h
+  | stopNow j k => simp only [S.implS, reduceCtorEq] at h
 
 open Classical in
 /-- A mid label is a drain of the context with its unit open, a sample, or an
@@ -147,6 +150,7 @@ theorem midCan10_cases {img : S.SImage} {os : S.Os} {hw : S.SHw} {s : S.SState}
   | flushDone k a => simp only [S.midSCan, reduceCtorEq] at h
   | wait k => simp only [S.midSCan, reduceCtorEq] at h
   | offer k n => simp only [S.midSCan, reduceCtorEq] at h
+  | stopNow j k => simp only [S.midSCan, reduceCtorEq] at h
 
 open Classical in
 /-- No nonempty counted path of a context other than `0` starts in a weak
@@ -163,7 +167,7 @@ theorem upath10_ne {img : S.SImage} {os : S.Os} {hw : S.SHw}
           ((S.implS img os hw).error l = true ∨ (S.implS img os hw).probe l = some c ∨
             (S.implS img os hw).peek l = true ∨ (S.implS img os hw).midCan s l c = true))
       s ls t n) : False := by
-  obtain ⟨t0, hthreads, -, -, -, -, -, -⟩ := hs
+  obtain ⟨t0, hthreads, -, -, -, -, -, -, -⟩ := hs
   have hnone : s.threads c = none := by
     rw [hthreads c, if_neg hc]
   have hp := h.path
@@ -236,6 +240,10 @@ theorem upath10_ne {img : S.SImage} {os : S.Os} {hw : S.SHw}
     | outsideOffer _ _ _ _ =>
         simp only [S.SEv.thread] at h2
         cases h2
+    | stopNow hk _ _ _ =>
+        simp only [S.SEv.thread, Option.some.injEq] at h2
+        rw [h2, hnone] at hk
+        cases hk
   · rcases h2 with herr | hprobe | hpeek | hmid
     · rcases error10_cases (s := s) herr with ⟨a, v, rfl⟩ | ⟨k, r, v, rfl⟩
       · cases hss with
@@ -294,5 +302,101 @@ theorem upath10_ne {img : S.SImage} {os : S.Os} {hw : S.SHw}
         | exec hk _ _ _ _ _ _ _ _ =>
             rw [hnone] at hk
             cases hk
+
+/-- `Done` for the gadget thread characterizes address `3`: at every other
+    gadget address its next step is silent. -/
+theorem done10_rip {img : S.SImage} {os : S.Os} {hw : S.SHw}
+    (hcode0 : img.code 0 = some (.movRI .rbx 60))
+    (hcode1 : img.code 1 = some (.load .rdx ⟨.rbx, 0⟩))
+    (hcode2 : img.code 2 = some (.load .rcx ⟨.rbx, 0⟩))
+    (hcode4 : img.code 4 = some (.jmp 4))
+    (hann : ∀ a, img.ann a = none)
+    {s : S.SState} (hs : Weak10 s)
+    (hdone : IdealRun.Done (S.implS img os hw) 0 s) :
+    ∃ t, s.threads 0 = some t ∧ t.rip = 3 := by
+  obtain ⟨t, hthreads, hbuf, hdone_t, hblocked, hentry, hrip4, -, hstopping⟩ := hs
+  have ht0 : s.threads 0 = some t := by
+    have h := hthreads 0
+    simp only [↓reduceIte] at h
+    exact h
+  rcases (show t.rip = 0 ∨ t.rip = 1 ∨ t.rip = 2 ∨ t.rip = 3 ∨ t.rip = 4 by omega) with
+    hrip | hrip | hrip | hrip | hrip
+  · exfalso
+    have hstep := step_movRI (img := img) (os := os) (hw := hw) ht0 hdone_t hblocked
+      (by rw [hrip]; exact hcode0) (by omega)
+      (fun m hm => by
+        have hb : ((t.set .rbx 60).next).buf = [] := hbuf
+        rw [hb]
+        simp only [List.length_nil]
+        omega) (by rw [hstopping]; exact List.not_mem_nil)
+    have hvis := hdone (some (S.SEv.exec 0 t.rip, S.touchedWords img os s (S.SEv.exec 0 t.rip)))
+      (execSucc s 0 (t.set .rbx 60).next s.mem) ⟨S.SEv.exec 0 t.rip, rfl, hstep⟩ actor_exec10
+    rw [hrip] at hvis
+    have hvf : (S.implS img os hw).visible
+        (some (S.SEv.exec 0 0, S.touchedWords img os s (S.SEv.exec 0 0))) = false := by
+      show S.SEv.visibleB img (S.SEv.exec 0 0) = false
+      simp only [S.SEv.visibleB, hcode0]
+    rw [hvf] at hvis
+    cases hvis
+  · exfalso
+    have hstep := step_load (img := img) (os := os) (hw := hw) ht0 hdone_t hblocked
+      (by rw [hrip]; exact hcode1)
+      (by simp only [S.Mem.encodable, decide_eq_true_eq]; exact Or.inl (by omega))
+      (fun m hm => by
+        have hb : ((t.set .rdx (S.read64 (t.view s.mem) (t.addr ⟨.rbx, 0⟩))).next).buf =
+            [] := hbuf
+        rw [hb]
+        simp only [List.length_nil]
+        omega) (by rw [hstopping]; exact List.not_mem_nil)
+    have hvis := hdone (some (S.SEv.exec 0 t.rip, S.touchedWords img os s (S.SEv.exec 0 t.rip)))
+      (execSucc s 0 (t.set .rdx (S.read64 (t.view s.mem) (t.addr ⟨.rbx, 0⟩))).next s.mem)
+      ⟨S.SEv.exec 0 t.rip, rfl, hstep⟩ actor_exec10
+    rw [hrip] at hvis
+    have hvf : (S.implS img os hw).visible
+        (some (S.SEv.exec 0 1, S.touchedWords img os s (S.SEv.exec 0 1))) = false := by
+      show S.SEv.visibleB img (S.SEv.exec 0 1) = false
+      simp only [S.SEv.visibleB, hcode1, hann]
+      rfl
+    rw [hvf] at hvis
+    cases hvis
+  · exfalso
+    have hstep := step_load (img := img) (os := os) (hw := hw) ht0 hdone_t hblocked
+      (by rw [hrip]; exact hcode2)
+      (by simp only [S.Mem.encodable, decide_eq_true_eq]; exact Or.inl (by omega))
+      (fun m hm => by
+        have hb : ((t.set .rcx (S.read64 (t.view s.mem) (t.addr ⟨.rbx, 0⟩))).next).buf =
+            [] := hbuf
+        rw [hb]
+        simp only [List.length_nil]
+        omega) (by rw [hstopping]; exact List.not_mem_nil)
+    have hvis := hdone (some (S.SEv.exec 0 t.rip, S.touchedWords img os s (S.SEv.exec 0 t.rip)))
+      (execSucc s 0 (t.set .rcx (S.read64 (t.view s.mem) (t.addr ⟨.rbx, 0⟩))).next s.mem)
+      ⟨S.SEv.exec 0 t.rip, rfl, hstep⟩ actor_exec10
+    rw [hrip] at hvis
+    have hvf : (S.implS img os hw).visible
+        (some (S.SEv.exec 0 2, S.touchedWords img os s (S.SEv.exec 0 2))) = false := by
+      show S.SEv.visibleB img (S.SEv.exec 0 2) = false
+      simp only [S.SEv.visibleB, hcode2, hann]
+      rfl
+    rw [hvf] at hvis
+    cases hvis
+  · exact ⟨t, ht0, hrip⟩
+  · exfalso
+    have hstep := step_jmp (img := img) (os := os) (hw := hw) ht0 hdone_t hblocked
+      (by rw [hrip]; exact hcode4)
+      (fun m hm => by
+        have hb : ({ t with rip := 4 } : S.Thread).buf = [] := hbuf
+        rw [hb]
+        simp only [List.length_nil]
+        omega) (by rw [hstopping]; exact List.not_mem_nil)
+    have hvis := hdone (some (S.SEv.exec 0 t.rip, S.touchedWords img os s (S.SEv.exec 0 t.rip)))
+      (execSucc s 0 { t with rip := 4 } s.mem) ⟨S.SEv.exec 0 t.rip, rfl, hstep⟩ actor_exec10
+    rw [hrip] at hvis
+    have hvf : (S.implS img os hw).visible
+        (some (S.SEv.exec 0 4, S.touchedWords img os s (S.SEv.exec 0 4))) = false := by
+      show S.SEv.visibleB img (S.SEv.exec 0 4) = false
+      simp only [S.SEv.visibleB, hcode4]
+    rw [hvf] at hvis
+    cases hvis
 
 end Gabbro.Core.Goal.M1.RefS

@@ -25,7 +25,7 @@ theorem exec_thread_rip {os : S.Os} {hw : S.SHw} {s u : S.SState} {k rip : Nat}
     (hstep : S.SStep (M0.simage p0).code os hw s (.exec k rip) u) :
     ∃ t, s.threads k = some t ∧ t.rip = rip := by
   cases hstep with
-  | exec hk _ _ _ _ _ _ _ _ => exact ⟨_, hk, rfl⟩
+  | exec hk _ _ _ _ _ _ _ _ _ => exact ⟨_, hk, rfl⟩
 
 /-- A filterMap that is nowhere defined is empty. -/
 theorem filterMap_nil_of_forallS {α β : Type} {f : α → Option β} {l : List α}
@@ -197,8 +197,8 @@ theorem forward_aux {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
             (cstep_p0_class hf hc hu hstepA).1
           have hpcA : ((⟨Step.apply u0.ref .crash,
               afterOutside (M0.code p0) .crash u0.ctl, u0.uarch,
-              u0.timeline⟩ : CSys).ctl 0).pc = 0 := by
-            show (Ctl.init (M0.code p0) 0).pc = 0
+              u0.timeline⟩ : CSys).ctl 0).pc = 3 := by
+            show (Ctl.init (M0.code p0) 0).pc = 3
             simp only [Ctl.init, p0_code_entry]
           obtain ⟨t', ht', hrip', -⟩ := crash_thread0 hstep
           have hphase' : Phase midSt ⟨Step.apply u0.ref .crash,
@@ -225,6 +225,7 @@ theorem forward_aux {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
       | flushDone k a => simp only [sClassP0] at hclass
       | wait k => simp only [sClassP0] at hclass
       | offer k n => simp only [sClassP0] at hclass
+      | stopNow j k => simp only [sClassP0] at hclass
 
 /-- The forward direction of `SRealises` at `p0`: a run of the image under a host keeping
     its contract and hardware its rows admit is explained by a run of A with the same
@@ -268,8 +269,8 @@ theorem forward_p0 {os : S.Os} {hw : S.SHw} {tr : S.STrace} {s : S.SState}
     · intro party a he
       exact absurd (hi.trans (congrArg Option.some (congrArg (Prod.mk st) he)))
         ((s_no_outside (os := os) hkeep).2 i st party a)
-  have hpcinit : ((M0.init p0).ctl 0).pc = 0 := by
-    show (Ctl.init (M0.code p0) 0).pc = 0
+  have hpcinit : ((M0.init p0).ctl 0).pc = 3 := by
+    show (Ctl.init (M0.code p0) 0).pc = 3
     simp only [Ctl.init, p0_code_entry]
   have hphase0 : Phase (S.SState.start os) (M0.init p0) :=
     ⟨S.Thread.start os.startRegs os.startFlags, rfl, Or.inl ⟨Nat.zero_le 6, hpcinit⟩⟩

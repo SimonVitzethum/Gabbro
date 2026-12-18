@@ -21,6 +21,7 @@ theorem sched_pick_syscall0 {M : CodeModel} {os : S.Os} {hw : S.SHw}
     (hos : S.OsOk S.genericContract os) (privA : Nat)
     {h : List S.SChoice} {t : S.Thread} {d : Nat}
     (ht0 : (S.lastS os h).threads 0 = some t)
+    (hstopping : (S.lastS os h).stopping = [])
     (hd : Ref.Drawable (S.drawS (M.simage p_ends)
       (schedPick (M.simage p_ends) os hw hos 999 privA h)) d)
     (hbuf : t.buf = []) (hrip16 : t.rip ≤ 16)
@@ -105,7 +106,7 @@ theorem sched_pick_syscall0 {M : CodeModel} {os : S.Os} {hw : S.SHw}
           (some (.wait 0), ⟨fun j => if j = 0 then some { t with blocked := true }
             else (S.lastS os h).threads j, (S.lastS os h).mem, (S.lastS os h).durable,
             (S.lastS os h).stale, (S.lastS os h).starts, (S.lastS os h).quot,
-            (S.lastS os h).flushing, (S.lastS os h).mapped, (S.lastS os h).offer⟩) := by
+            (S.lastS os h).flushing, (S.lastS os h).mapped, (S.lastS os h).offer, (S.lastS os h).hist, (S.lastS os h).stopping⟩) := by
         simp only [schedPick, ht0, hdone_t, Bool.false_eq_true, hcode, hrax0, hblockedf, ↓reduceIte]
       have hdraw0 : S.drawS (M.simage p_ends)
           (schedPick (M.simage p_ends) os hw hos 999 privA h) = none := by
@@ -116,11 +117,11 @@ theorem sched_pick_syscall0 {M : CodeModel} {os : S.Os} {hw : S.SHw}
           (some (.wait 0), ⟨fun j => if j = 0 then some { t with blocked := true }
             else (S.lastS os h).threads j, (S.lastS os h).mem, (S.lastS os h).durable,
             (S.lastS os h).stale, (S.lastS os h).starts, (S.lastS os h).quot,
-            (S.lastS os h).flushing, (S.lastS os h).mapped, (S.lastS os h).offer⟩) := by
+            (S.lastS os h).flushing, (S.lastS os h).mapped, (S.lastS os h).offer, (S.lastS os h).hist, (S.lastS os h).stopping⟩) := by
         simp only [S.pickS, hpick, hdraw0] <;> rfl
       refine Or.inr ⟨.wait 0, by rw [hpickS], ?_, Or.inr (Or.inr (Or.inl rfl))⟩
       rw [hpickS]
-      exact S.SStep.wait ht0 hdone_t hcode (by rw [hrax0]; exact hblocks0) hblockedf
+      exact S.SStep.wait ht0 hdone_t hcode (by rw [hrax0]; exact hblocks0) hblockedf (by rw [hstopping]; exact List.not_mem_nil)
     · have hblockedtrue : t.blocked = true := by
         cases hb : t.blocked with
         | true => rfl
@@ -134,10 +135,10 @@ theorem sched_pick_syscall0 {M : CodeModel} {os : S.Os} {hw : S.SHw}
           exact hinput0
         have hpick : schedPick (M.simage p_ends) os hw hos 999 privA h =
             (some (.call 0 0 t.args
-              (answerOf hos 999 privA 0 t.args (t.view (S.lastS os h).mem)
+              (answerOf hos (S.lastS os h).hist 999 privA 0 t.args (t.view (S.lastS os h).mem)
                 (S.lastS os h).mapped) []),
               S.callState os hw (S.lastS os h) 0 t
-                (answerOf hos 999 privA 0 t.args (t.view (S.lastS os h).mem)
+                (answerOf hos (S.lastS os h).hist 999 privA 0 t.args (t.view (S.lastS os h).mem)
                   (S.lastS os h).mapped) []) := by
           simp only [schedPick, ht0, hdone_t, Bool.false_eq_true, hcode, hrax0, hblockedf, Bool.true_eq_false, hoffer,
             ↓reduceIte]
@@ -156,10 +157,10 @@ theorem sched_pick_syscall0 {M : CodeModel} {os : S.Os} {hw : S.SHw}
         have hd2 : d < 2 := (hd _ hdraw).1
         have hdraw' : S.drawS (M.simage p_ends)
             (some (.call 0 0 t.args
-              (answerOf hos 999 privA 0 t.args (t.view (S.lastS os h).mem)
+              (answerOf hos (S.lastS os h).hist 999 privA 0 t.args (t.view (S.lastS os h).mem)
                 (S.lastS os h).mapped) []),
               S.callState os hw (S.lastS os h) 0 t
-                (answerOf hos 999 privA 0 t.args (t.view (S.lastS os h).mem)
+                (answerOf hos (S.lastS os h).hist 999 privA 0 t.args (t.view (S.lastS os h).mem)
                   (S.lastS os h).mapped) []) = some [1, 1] := by
           rw [← hpick]
           exact hdraw
@@ -173,7 +174,7 @@ theorem sched_pick_syscall0 {M : CodeModel} {os : S.Os} {hw : S.SHw}
         rw [hpickS]
         show S.SStep (M.simage p_ends).code os hw (S.lastS os h)
           (.call 0 (t.reg .rax) t.args d []) (S.callState os hw (S.lastS os h) 0 t d [])
-        refine S.SStep.call ht0 hdone_t hcode ?_ ?_ ?_ ?_ ?_ ?_ ?_
+        refine S.SStep.call ht0 hdone_t hcode ?_ ?_ ?_ ?_ ?_ ?_ ?_ (by rw [hstopping]; exact List.not_mem_nil)
         · exact hstops_ne (by omega) _
         · intro hsp
           rw [hspawn_none (by omega)] at hsp
@@ -188,14 +189,14 @@ theorem sched_pick_syscall0 {M : CodeModel} {os : S.Os} {hw : S.SHw}
         · omega
         · intro p hp
           cases hp
-        · obtain ⟨r0, ps0, hans0⟩ := hos.total 0 t.args (t.view (S.lastS os h).mem)
+        · obtain ⟨r0, ps0, hans0⟩ := hos.total (S.lastS os h).hist 0 t.args (t.view (S.lastS os h).mem)
             (S.lastS os h).mapped
-          have hps0 : ps0 = [] := os_ps_nil hos _ _ _ _ _ _ hans0
+          have hps0 : ps0 = [] := os_ps_nil hos _ _ _ _ _ _ _ hans0
           subst hps0
           rw [hrax0]
-          exact hos.inputsFree 0 t.args _ _ _ r0 d [] []
+          exact hos.inputsFree (S.lastS os h).hist 0 t.args _ _ _ r0 d [] []
             (by simp only [hinput0, Option.isSome_some]) hans0
-            (by omega) (Or.inr rfl)
+            (by omega) (fun p hp => absurd hp List.not_mem_nil) (Or.inr rfl)
       · have hpick : schedPick (M.simage p_ends) os hw hos 999 privA h =
             (some (.offer 0 (t.reg .rax)),
               { S.lastS os h with offer := (0, t.reg .rax) :: (S.lastS os h).offer }) := by

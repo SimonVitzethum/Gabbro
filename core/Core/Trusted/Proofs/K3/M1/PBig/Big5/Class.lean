@@ -45,7 +45,7 @@ def PBigExtra (h : Hw) (s : State) (r : Step) : Prop :=
   | .spawn .. => True
   | .join .. => True
   | .switchDomain c d => SecretsErased (Decl.ofText p_big).outside s (s.dom c) ∧
-      ∀ w ∈ s.secretWrites, w.1 ≠ s.dom c ∧ leakFreeAt s (.switchDomain c d)
+      (∀ w ∈ s.secretWrites, w.1 ≠ s.dom c) ∧ leakFreeAt s (.switchDomain c d)
   | .clockRead .. => True
   | .crypto c key .. => Usable s c key
   | .wrap c key dest => Usable s c key ∧

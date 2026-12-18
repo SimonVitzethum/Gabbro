@@ -14,12 +14,12 @@ open Gabbro.Core.Axiomatic
 /-!
   The catalogue rows of the output-first session program `p_sessC`: rows `[7, 3]`
   (reliable compute, reliable), as for the ask-once pair; the S rows are
-  `[7, 7, 3]` by definition.
+  `[7, 3, 18]` by definition.
 -/
 
 /-- The rows of `p_sessC`: rows `7` and `3`. -/
 theorem pSessC_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    M.rowsOf p_sessC = [7, 3] := by
+    M.rowsOf p_sessC = [7, 3, 18] := by
   have hmac : ¬ ((∃ pc r k d pu, (M.code p_sessC).instr pc = some (.mac r k d pu)) ∨
       (∃ pc k n pu al, (M.code p_sessC).instr pc = some (.crypto k n pu al)) ∨
       (∃ pc k d, (M.code p_sessC).instr pc = some (.wrap k d)) ∨
@@ -44,7 +44,7 @@ theorem pSessC_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
 
 /-- The rows of `p_sessC` on S: row `7` twice and row `3`. -/
 theorem pSessC_rowsOfS {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    M.rowsOfS p_sessC = [7, 7, 3] := by
+    M.rowsOfS p_sessC = [7, 3, 18] := by
   simp only [CodeModel.rowsOfS, pSessC_rowsOf hE]
 
 /-- Holding the rows of `p_sessC` forces fault-free hardware. -/
@@ -66,15 +66,18 @@ theorem sessC_rowsHold_exists {M : CodeModel} (hE : M.elaborate = elaborateText)
       h.specFollowsCode = true ∧ h.dur = (fun _ _ _ => 1) ∧ h.touch = (fun _ _ _ => 0) := by
   obtain ⟨h, hplat, hf, hcf, hcr, hbh, hpage, hspec, hbypass, hbsamp, hbar, hsf, hdur,
     htch, -, -, hholds⟩ := Gabbro.Core.Goal.M1.RefNamed.refHwExists
-  have key : ∀ {txt : String}, M.rowsOf txt = [7, 3] → osOfText txt = 0 →
+  have key : ∀ {txt : String}, M.rowsOf txt = [7, 3, 18] → osOfText txt = 0 →
       M.rowsHold txt h := by
     intro txt hrows hos
     refine ⟨fun i hi => ?_, hplat, ?_⟩
     · rw [hrows] at hi
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-      rcases hi with rfl | rfl
+      rcases hi with rfl | rfl | rfl
       · exact hholds 7 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))
       · exact hholds 3 (List.mem_cons_self)
+      · exact hholds 18 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+          (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+          (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))))))
     · rw [hbh, hos]
       exact Session.sess_generic_blind_false.symm
   exact ⟨h, key (pSessC_rowsOf hE) pSessC_text.2.2.1,

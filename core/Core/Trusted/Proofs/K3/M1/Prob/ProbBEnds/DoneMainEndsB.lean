@@ -20,58 +20,58 @@ open Gabbro.Core.Goal
   the control is the initial one, which the ask appendage covers.
 -/
 
-/-- The instruction at address `2 + k` of `p_ends` is the elaboration of its `k`-th
+/-- The instruction at address `6 + k` of `p_ends` is the elaboration of its `k`-th
     body line. -/
 theorem pEnds_instr_at {M : CodeModel} (hE : M.elaborate = elaborateText) {k : Nat} {s : Stmt}
     {ins : Instr} (hs : pEndsS[k]? = some s)
     (hins : elaborateStmt (namedRegs p_ends) s = some ins) :
-    (M.code p_ends).instr (2 + k) = some ins := by
+    (M.code p_ends).instr (6 + k) = some ins := by
   have h := pEnds_code k s hs
-  have hlen : pEndsD.length = 2 := rfl
+  have hlen : pEndsD.length = 6 := rfl
   rw [hlen, hins] at h
   rw [pEnds_code_eq hE]
   exact h
 
-/-- The ask at address `2` of `p_ends`. -/
+/-- The ask at address `6` of `p_ends`. -/
 theorem pEnds_instr_ask {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    (M.code p_ends).instr 2 = some (.ask 0) :=
+    (M.code p_ends).instr 6 = some (.ask 0) :=
   pEnds_instr_at (k := 0) (s := .ask (.num 0)) hE rfl (by simp only [elaborateStmt, elaborateOperand])
 
-/-- The take at address `3` of `p_ends`. -/
+/-- The take at address `7` of `p_ends`. -/
 theorem pEnds_instr_take3 {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    (M.code p_ends).instr 3 = some (.take 1 0) :=
+    (M.code p_ends).instr 7 = some (.take 1 0) :=
   pEnds_instr_at (k := 1) (s := .take (.num 1) (.num 0)) hE rfl (by simp only [elaborateStmt, elaborateOperand])
 
-/-- The payload read at address `4` of `p_ends`. -/
+/-- The payload read at address `8` of `p_ends`. -/
 theorem pEnds_instr_payload {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    (M.code p_ends).instr 4 = some (.msgPayload 2 1) :=
+    (M.code p_ends).instr 8 = some (.msgPayload 2 1) :=
   pEnds_instr_at (k := 2) (s := .msgPayload (.num 2) (.num 1)) hE rfl (by simp only [elaborateStmt, elaborateOperand])
 
-/-- The branch at address `5` of `p_ends`. -/
+/-- The branch at address `9` of `p_ends`. -/
 theorem pEnds_instr_branch {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    (M.code p_ends).instr 5 = some (.branch 2 7) :=
-  pEnds_instr_at (k := 3) (s := .branch (.num 2) 7) hE rfl (by simp only [elaborateStmt, elaborateOperand])
+    (M.code p_ends).instr 9 = some (.branch 2 11) :=
+  pEnds_instr_at (k := 3) (s := .branch (.num 2) 11) hE rfl (by simp only [elaborateStmt, elaborateOperand])
 
-/-- The stop at address `6` of `p_ends`. -/
+/-- The stop at address `10` of `p_ends`. -/
 theorem pEnds_instr_stop {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    (M.code p_ends).instr 6 = some .stop :=
+    (M.code p_ends).instr 10 = some .stop :=
   pEnds_instr_at (k := 4) (s := .stop) hE rfl (by simp only [elaborateStmt, elaborateOperand])
 
-/-- The loop take at address `7` of `p_ends`. -/
+/-- The loop take at address `11` of `p_ends`. -/
 theorem pEnds_instr_take7 {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    (M.code p_ends).instr 7 = some (.take 1 0) :=
+    (M.code p_ends).instr 11 = some (.take 1 0) :=
   pEnds_instr_at (k := 5) (s := .take (.num 1) (.num 0)) hE rfl (by simp only [elaborateStmt, elaborateOperand])
 
-/-- The loop send at address `8` of `p_ends`. -/
+/-- The loop send at address `12` of `p_ends`. -/
 theorem pEnds_instr_send {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    (M.code p_ends).instr 8 = some (.send 0 0 0 0 false none) :=
+    (M.code p_ends).instr 12 = some (.send 0 0 0 0 false none) :=
   pEnds_instr_at (k := 6) (s := .send (.num 0) (.num 0) 0 0 false none) hE rfl
     (by simp only [elaborateStmt, elaborateOperand, Option.map_none])
 
-/-- The loop jump at address `9` of `p_ends`. -/
+/-- The loop jump at address `13` of `p_ends`. -/
 theorem pEnds_instr_jump {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    (M.code p_ends).instr 9 = some (.jump 7) :=
-  pEnds_instr_at (k := 7) (s := .jump 7) hE rfl (by simp only [elaborateStmt, elaborateOperand])
+    (M.code p_ends).instr 13 = some (.jump 11) :=
+  pEnds_instr_at (k := 7) (s := .jump 11) hE rfl (by simp only [elaborateStmt, elaborateOperand])
 
 /-- From a control standing at the take owing nothing, an answer to question `0` with
     payload `0`, then the take's tick and touch extend the thread. -/

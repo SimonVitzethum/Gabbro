@@ -29,6 +29,7 @@ theorem jmp_inv {img : S.SImage} {hw : S.SHw}
       S.SRun img S.genericOs hw s0 tr s →
       (∀ j, s0.threads j = if j = 0 then
         some (S.Thread.start S.genericOs.startRegs S.genericOs.startFlags) else none) →
+      s0.stopping = [] →
       ∀ (i : Nat) (st : S.SState) (e : S.SEv), tr[i]? = some (st, e) →
       (∀ j, st.threads j = if j = 0 then
         some (S.Thread.start S.genericOs.startRegs S.genericOs.startFlags) else none) ∧
@@ -39,9 +40,10 @@ theorem jmp_inv {img : S.SImage} {hw : S.SHw}
   have hstep_event : ∀ {s : S.SState} {e : S.SEv} {s' : S.SState},
       S.SStep img.code S.genericOs hw s e s' →
       (∀ j, s.threads j = if j = 0 then some t0 else none) →
+      s.stopping = [] →
       (∀ j, s'.threads j = if j = 0 then some t0 else none) ∧
-      ∀ n args r ps, e ≠ S.SEv.call 0 n args r ps := by
-    intro s e s' hstep hP
+      (∀ n args r ps, e ≠ S.SEv.call 0 n args r ps) ∧ s'.stopping = [] := by
+    intro s e s' hstep hP hst
     have hk0t : ∀ {k t}, s.threads k = some t → k = 0 ∧ t = t0 := by
       intro k t hk
       rw [hP k] at hk
@@ -52,12 +54,12 @@ theorem jmp_inv {img : S.SImage} {hw : S.SHw}
       · simp only [if_neg hk0] at hk
         cases hk
     cases hstep with
-    | exec hk hdone hblocked hcode henc hexec hbuf _ _ =>
+    | exec hk hdone hblocked hcode henc hexec hbuf _ _ _ =>
         obtain ⟨rfl, rfl⟩ := hk0t hk
         rw [ht0rip, hcode0] at hcode
         cases hcode
         cases hexec
-        constructor
+        refine ⟨?_, ?_, ?_⟩
         · intro j
           show (if j = 0 then some ({ t0 with rip := 0 } : S.Thread) else s.threads j) =
             if j = 0 then some t0 else none
@@ -71,57 +73,58 @@ theorem jmp_inv {img : S.SImage} {hw : S.SHw}
             exact hPj
         · intro n args r ps hc
           cases hc
+        · exact hst
     | drain hk hbuf =>
         obtain ⟨rfl, rfl⟩ := hk0t hk
         have hbuf0 : t0.buf = [] := rfl
         rw [hbuf0] at hbuf
         cases hbuf
-    | call hk hdone hcode hstop hspawn hbuf hblocks hr hbytes hans =>
+    | call hk hdone hcode hstop hspawn hbuf hblocks hr hbytes hans _ =>
         obtain ⟨rfl, rfl⟩ := hk0t hk
         exfalso
         rw [ht0rip, hcode0] at hcode
         cases hcode
-    | flush hk hdone hblocked hcode henc =>
+    | flush hk hdone hblocked hcode henc _ =>
         obtain ⟨rfl, rfl⟩ := hk0t hk
         exfalso
         rw [ht0rip, hcode0] at hcode
         cases hcode
     | evict =>
-        exact ⟨hP, fun n args r ps hc => by cases hc⟩
+        exact ⟨hP, (fun n args r ps hc => by cases hc), hst⟩
     | crash hcr =>
         rw [hcrashes] at hcr
         cases hcr
     | fault hf hv =>
         rw [hfaults] at hf
         cases hf
-    | glitch hcpu' hv hk hdone hblocked =>
+    | glitch hcpu' hv hk hdone hblocked _ =>
         rw [hcpu] at hcpu'
         cases hcpu'
-    | spec hk hdone hblocked htrans =>
-        exact ⟨hP, fun n args r ps hc => by cases hc⟩
+    | spec hk hdone hblocked htrans _ =>
+        exact ⟨hP, (fun n args r ps hc => by cases hc), hst⟩
     | outside hv =>
-        exact ⟨hP, fun n args r ps hc => by cases hc⟩
+        exact ⟨hP, (fun n args r ps hc => by cases hc), hst⟩
     | outsideRead =>
-        exact ⟨hP, fun n args r ps hc => by cases hc⟩
+        exact ⟨hP, (fun n args r ps hc => by cases hc), hst⟩
     | sampled hcond hrun' hv hcast =>
         exfalso
         rw [hsamp, hspec] at hcond
         rcases hcond with h | h
         · cases h
         · cases h.1
-    | trap hk hdone hblocked hcode hnot =>
+    | trap hk hdone hblocked hcode hnot _ =>
         obtain ⟨rfl, rfl⟩ := hk0t hk
         exfalso
         rw [ht0rip, hcode0] at hcode
         cases hcode
     | flushDone hf =>
-        exact ⟨hP, fun n args r ps hc => by cases hc⟩
-    | wait hk hdone hcode hblocks hblocked =>
+        exact ⟨hP, (fun n args r ps hc => by cases hc), hst⟩
+    | wait hk hdone hcode hblocks hblocked _ =>
         obtain ⟨rfl, rfl⟩ := hk0t hk
         exfalso
         rw [ht0rip, hcode0] at hcode
         cases hcode
-    | splitTrap hk hdone hblocked henc hsplit hcode haddr =>
+    | splitTrap hk hdone hblocked henc hsplit hcode haddr _ =>
         obtain ⟨rfl, rfl⟩ := hk0t hk
         exfalso
         rw [ht0rip, hcode0] at hcode
@@ -131,7 +134,7 @@ theorem jmp_inv {img : S.SImage} {hw : S.SHw}
         exfalso
         rw [ht0rip, hcode0] at hcode
         cases hcode
-    | udTrap hk hdone hblocked hcode =>
+    | udTrap hk hdone hblocked hcode _ =>
         obtain ⟨rfl, rfl⟩ := hk0t hk
         exfalso
         rw [ht0rip] at hcode
@@ -142,15 +145,19 @@ theorem jmp_inv {img : S.SImage} {hw : S.SHw}
           cases hi
           simp only [S.SInstr.encodable] at henc
           cases henc
+    | stopNow hk _ hstopin _ =>
+        obtain ⟨rfl, rfl⟩ := hk0t hk
+        rw [hst] at hstopin
+        exact absurd hstopin List.not_mem_nil
   induction hrun with
   | nil s =>
-      intro hP i st e hi
+      intro hP _ i st e hi
       simp only [List.getElem?_nil] at hi
       cases hi
   | cons hstep hrest ih =>
       rename_i s s' s'' e rest
-      intro hP i st e' hi
-      obtain ⟨hP', hev⟩ := hstep_event hstep hP
+      intro hP hst i st e' hi
+      obtain ⟨hP', hev, hst'⟩ := hstep_event hstep hP hst
       cases i with
       | zero =>
           simp only [List.getElem?_cons_zero, Option.some.injEq, Prod.mk.injEq] at hi
@@ -158,7 +165,7 @@ theorem jmp_inv {img : S.SImage} {hw : S.SHw}
           exact ⟨hP, hev⟩
       | succ i =>
           simp only [List.getElem?_cons_succ] at hi
-          exact ih hP' i st e' hi
+          exact ih hP' hst' i st e' hi
 
 /-- NV:235 index `9` (`Continues`): the looping thread at the start neither
 waits for the outside nor can advance in any continuation. -/
@@ -173,12 +180,10 @@ theorem ref235_9 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   obtain ⟨hw, hhw, hcrashes, hfaults, -, hcpu, hsamp, -, hspec, -, -, -, -, -⟩ :=
     exists_hwOkS_rText (crashes := false) (faults := false) (rowsOfS_rText_switch hE)
       (fun i hi => by
-        simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-        rcases hi with rfl | rfl | rfl <;> first | exact Or.inl rfl | exact Or.inr (Or.inl rfl))
+        simp only [List.not_mem_nil] at hi)
       (fun c hc => by
         obtain ⟨i, hi, hm, -⟩ := hc
-        simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-        rcases hi with rfl | rfl | rfl <;> omega)
+        simp only [List.not_mem_nil] at hi)
       (image_code_lt hforms hT) (by simp only [List.length_cons, List.length_nil]; omega)
       (fun _ => rfl)
   have hcode0 : (M.simage (rText [.switch 20009 20009])).code 0 = some (.jmp 0) := by
@@ -224,7 +229,7 @@ theorem ref235_9 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     obtain ⟨st_m, e_m⟩ := x
     have htrm : tr'[m]? = some (st_m, e_m) := hx.symm
     obtain ⟨hPinv, hnotcall⟩ := jmp_inv hcode0 hcrashes hfaults hcpu hsamp hspec hrun'
-      hPstart m st_m e_m htrm
+      hPstart rfl m st_m e_m htrm
     have hx2 : (([] : S.STrace) ++ tr')[m]? = some (st_m, e_m) := by
       rw [List.nil_append]
       exact htrm

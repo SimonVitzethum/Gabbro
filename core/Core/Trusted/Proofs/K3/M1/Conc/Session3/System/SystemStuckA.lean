@@ -24,12 +24,12 @@ open Gabbro.Core.Axiomatic
 /-- One system step of the pair, read at one component: a step of that
     program or nothing. -/
 theorem sessSysStep_component {M : CodeModel} {hs : Nat → Hw}
-    {u : Nat → CSys} {e : Nat → Option CEv} {v : Nat → CSys}
+    {u : (Nat → CSys) × Buffer} {e : Nat → Option CEv} {v : (Nat → CSys) × Buffer}
     (hst : SysStep (fun k => M.code (sessPair.getD k ""))
       (fun k => M.decl (sessPair.getD k "")) hs 2 sessWiring u e v)
     {k : Nat} (hk : k < 2) :
     CStepOrWait (M.code (sessPair.getD k "")) (M.decl (sessPair.getD k "")) (hs k)
-      (u k) (e k) (v k) := by
+      (u.1 k) (e k) (v.1 k) := by
   cases hst
   case solo kk e0 v0 _ hC _ _ =>
     by_cases hkk : k = kk
@@ -37,38 +37,37 @@ theorem sessSysStep_component {M : CodeModel} {hs : Nat → Hw}
       simp only [only, upd, hkk, ↓reduceIte]
       exact hC
     · refine Or.inr ⟨?_, ?_⟩ <;> simp only [only, upd, hkk, ↓reduceIte]
-  case send kk jj e0 v0 v1 c m _ _ hne hC _ _ hC2 =>
-    by_cases hkk : k = kk
-    · refine Or.inl ?_
-      have h1 : kk ≠ jj := fun hh => hne hh.symm
-      simp only [hkk, upd, h1, ↓reduceIte]
-      exact hC
-    · by_cases hkj : k = jj
-      · refine Or.inl ?_
-        have h1 : jj ≠ kk := hne
-        simp only [hkj, upd, h1, ↓reduceIte]
-        exact hC2
-      · refine Or.inr ⟨?_, ?_⟩ <;> simp only [upd, hkk, hkj, ↓reduceIte]
-  case drop kk jj e0 v0 c m _ hC _ _ =>
+  case sendIns kk jj e0 v0 c m _ hC _ =>
     by_cases hkk : k = kk
     · refine Or.inl ?_
       simp only [only, upd, hkk, ↓reduceIte]
       exact hC
     · refine Or.inr ⟨?_, ?_⟩ <;> simp only [only, upd, hkk, ↓reduceIte]
+  case deliverBuf jj c m v0 _ _ _ _ _ hC =>
+    by_cases hkk : k = jj
+    · refine Or.inl ?_
+      simp only [only, upd, hkk, ↓reduceIte]
+      exact hC
+    · refine Or.inr ⟨?_, ?_⟩ <;> simp only [only, upd, hkk, ↓reduceIte]
+  case dup _ _ _ =>
+    exact Or.inr ⟨rfl, rfl⟩
+  case dropBuf _ _ _ _ =>
+    exact Or.inr ⟨rfl, rfl⟩
+  case corrupt _ _ _ _ _ _ _ _ _ _ =>
+    exact Or.inr ⟨rfl, rfl⟩
   case wait =>
     exact Or.inr ⟨rfl, rfl⟩
 
-/-- A session send in a system step whose delivery is not lost arrives at the
-    other program as a receive of question `0`. -/
-theorem sessStep_send_delivers {M : CodeModel} {hs : Nat → Hw}
-    {u : Nat → CSys} {e : Nat → Option CEv} {v : Nat → CSys}
+/-- A session send in a system step is put into the buffer, addressed to the peer program
+    at context `0` with its payload unchanged. -/
+theorem sessStep_send_buffered {M : CodeModel} {hs : Nat → Hw}
+    {u : (Nat → CSys) × Buffer} {e : Nat → Option CEv} {v : (Nat → CSys) × Buffer}
     (hst : SysStep (fun k => M.code (sessPair.getD k ""))
       (fun k => M.decl (sessPair.getD k "")) hs 2 sessWiring u e v)
     {q p vv d cell w : Nat} (hq2 : q < 2) (hp2 : p < 2) (hpq : p ≠ q)
     (he : e q = some (.act 0 (some (.send 0 ⟨0, 0, vv⟩ 0 false none)) true d cell w
-      false))
-    (hne : e p ≠ none) :
-    ∃ mm, e p = some (.env (.recv 0 mm)) ∧ mm.qid = 0 := by
+      false)) :
+    (p, 0, ⟨0, 0, vv⟩) ∈ v.2 := by
   have hdelq : deliver (sessWiring.out q) (e q) = some (p, 0, ⟨0, 0, vv⟩) := by
     rw [he]
     rcases (by omega : q = 0 ∨ q = 1) with rfl | rfl
@@ -79,40 +78,40 @@ theorem sessStep_send_delivers {M : CodeModel} {hs : Nat → Hw}
       rw [hp0]
       exact deliver_sess_send1
   cases hst
-  case solo kk e0 v0 _ _ _ hdel =>
+  case solo kk e0 v0 _ _ hdel _ =>
     by_cases hkk : q = kk
     · simp only [only, hkk, ↓reduceIte] at he hdelq
       rw [hdel] at hdelq
       cases hdelq
     · simp only [only, hkk, ↓reduceIte] at he
       cases he
-  case send kk jj e0 v0 v1 c mmsg _ _ _ _ hdel _ _ =>
+  case sendIns kk jj e0 v0 c m _ _ hdel =>
     by_cases hkk : q = kk
-    · simp only [hkk, ↓reduceIte] at he hdelq
+    · simp only [only, hkk, ↓reduceIte] at he hdelq
       rw [hdel] at hdelq
       simp only [Option.some.injEq, Prod.mk.injEq] at hdelq
       obtain ⟨hjp, hc0, hmmsg⟩ := hdelq
       subst hc0
       subst hmmsg
-      have hne1 : ¬ (p = kk) := fun hh => hpq (hh.trans hkk.symm)
-      refine ⟨{ qid := 0, label := ((fun k => M.decl (sessPair.getD k "")) p).qlabel 0, payload := vv }, ?_, rfl⟩
-      simp only [hne1, hjp, ↓reduceIte]
-    · simp only [hkk, ↓reduceIte] at he
-      by_cases hqj : q = jj
-      · simp only [hqj, ↓reduceIte] at he
-        cases he
-      · simp only [hqj, ↓reduceIte] at he
-        cases he
-  case drop kk jj e0 v0 c mmsg _ _ hdel _ =>
-    by_cases hkk : q = kk
-    · simp only [only, hkk, ↓reduceIte] at he hdelq
-      rw [hdel] at hdelq
-      simp only [Option.some.injEq, Prod.mk.injEq] at hdelq
-      have hjp : jj = p := hdelq.1
-      have hne1 : ¬ (p = kk) := fun hh => hpq (hh.trans hkk.symm)
-      exact (hne (by simp only [only, hne1, ↓reduceIte])).elim
+      subst hjp
+      exact List.mem_append_right _ (List.mem_singleton_self _)
     · simp only [only, hkk, ↓reduceIte] at he
       cases he
+  case deliverBuf jj c m v0 _ _ _ _ _ _ =>
+    by_cases hqj : q = jj
+    · simp only [only, hqj, ↓reduceIte, Option.some.injEq] at he
+      cases he
+    · simp only [only, hqj, ↓reduceIte] at he
+      cases he
+  case dup _ _ _ =>
+    simp only [] at he
+    cases he
+  case dropBuf _ _ _ _ =>
+    simp only [] at he
+    cases he
+  case corrupt _ _ _ _ _ _ _ _ _ _ =>
+    simp only [] at he
+    cases he
   case wait =>
     simp only [] at he
     cases he
@@ -121,15 +120,15 @@ theorem sessStep_send_delivers {M : CodeModel} {hs : Nat → Hw}
     program. -/
 theorem sessSysRun_infRun {M : CodeModel} (hE : M.elaborate = elaborateText)
     {hs : Nat → Hw} (hrows : ∀ k, k < 2 → M.rowsHold (sessPair.getD k "") (hs k))
-    {state : Nat → Nat → CSys} {label : Nat → Nat → Option CEv}
-    (h0 : state 0 = fun k => M.init (sessPair.getD k ""))
+    {state : Nat → (Nat → CSys) × Buffer} {label : Nat → Nat → Option CEv}
+    (h0 : state 0 = ((fun k => M.init (sessPair.getD k "")), []))
     (hstep : ∀ t, SysStep (fun k => M.code (sessPair.getD k ""))
       (fun k => M.decl (sessPair.getD k "")) hs 2 sessWiring (state t) (label t)
       (state (t + 1))) {k : Nat} (hk : k < 2) :
     IsInfRun (M.code (sessPair.getD k "")) (M.decl (sessPair.getD k "")) (hs k)
-      (M.init (sessPair.getD k "")) (fun t => state t k) (fun t => label t k) := by
+      (M.init (sessPair.getD k "")) (fun t => (state t).1 k) (fun t => label t k) := by
   refine ⟨?_, fun t => sessSysStep_component (hstep t) hk⟩
-  show state 0 k = M.init (sessPair.getD k "")
+  show (state 0).1 k = M.init (sessPair.getD k "")
   rw [h0]
 
 /-- The next act (with step and address) of a fair infinite session run after
@@ -164,7 +163,7 @@ theorem sess_act_send_form {M : CodeModel} {txt : String}
     {u : CSys} (hu : SessInv u) {e : Option CEv} {v : CSys}
     (hs : CStep (M.code txt) (M.decl txt) h u e v)
     {r : Option Step} {vv : Bool} {d cell w : Nat} {rd : Bool}
-    (he : e = some (.act 0 r vv d cell w rd)) (hpc : (u.ctl 0).pc = 4) :
+    (he : e = some (.act 0 r vv d cell w rd)) (hpc : (u.ctl 0).pc = 7) :
     ∃ vvv, r = some (.send 0 ⟨0, 0, vvv⟩ 0 false none) ∧ vv = true ∧ rd = false := by
   obtain ⟨-, hev, -⟩ := cstep_sess_class F hf hc hu hs
   rw [he] at hev
@@ -208,20 +207,20 @@ theorem sess_send_after {M : CodeModel} {txt : String}
   · obtain ⟨m1, r1, vv1, d1, cell1, w1, rd1, ham1, hlab1, hpc1, hstep1⟩ :=
       sess_next_act F hf hc hinf hfair hinv_all hcrash a haN
     have hpcnext1 := act_pc_next_sess F hf hc (hinv_all m1) hstep1 hlab1
-    have hpcA1 : ((state m1).ctl 0).pc = 1 := by rw [hpc1]; exact hpcA
+    have hpcA1 : ((state m1).ctl 0).pc = 4 := by rw [hpc1]; exact hpcA
     obtain ⟨m2, r2, vv2, d2, cell2, w2, rd2, ham2, hlab2, hpc2, hstep2⟩ :=
       sess_next_act F hf hc hinf hfair hinv_all hcrash (m1 + 1) (by omega)
     have hpcnext2 := act_pc_next_sess F hf hc (hinv_all m2) hstep2 hlab2
-    have hpcB : ((state m2).ctl 0).pc = 2 := by
+    have hpcB : ((state m2).ctl 0).pc = 5 := by
       rw [hpc2, hpcnext1.1 hpcA1]
     obtain ⟨m3, r3, vv3, d3, cell3, w3, rd3, ham3, hlab3, hpc3, hstep3⟩ :=
       sess_next_act F hf hc hinf hfair hinv_all hcrash (m2 + 1) (by omega)
     have hpcnext3 := act_pc_next_sess F hf hc (hinv_all m3) hstep3 hlab3
-    have hpcC : ((state m3).ctl 0).pc = 3 := by
+    have hpcC : ((state m3).ctl 0).pc = 6 := by
       rw [hpc3, hpcnext2.2.1 hpcB]
     obtain ⟨m4, r4, vv4, d4, cell4, w4, rd4, ham4, hlab4, hpc4, hstep4⟩ :=
       sess_next_act F hf hc hinf hfair hinv_all hcrash (m3 + 1) (by omega)
-    have hpcD : ((state m4).ctl 0).pc = 4 := by
+    have hpcD : ((state m4).ctl 0).pc = 7 := by
       rw [hpc4, hpcnext3.2.2.1 hpcC]
     obtain ⟨vv5, hr4, hvv4, hrd4⟩ :=
       sess_act_send_form F hf hc (hinv_all m4) hstep4 hlab4 hpcD
@@ -229,15 +228,15 @@ theorem sess_send_after {M : CodeModel} {txt : String}
   · obtain ⟨m1, r1, vv1, d1, cell1, w1, rd1, ham1, hlab1, hpc1, hstep1⟩ :=
       sess_next_act F hf hc hinf hfair hinv_all hcrash a haN
     have hpcnext1 := act_pc_next_sess F hf hc (hinv_all m1) hstep1 hlab1
-    have hpcA1 : ((state m1).ctl 0).pc = 2 := by rw [hpc1]; exact hpcA
+    have hpcA1 : ((state m1).ctl 0).pc = 5 := by rw [hpc1]; exact hpcA
     obtain ⟨m2, r2, vv2, d2, cell2, w2, rd2, ham2, hlab2, hpc2, hstep2⟩ :=
       sess_next_act F hf hc hinf hfair hinv_all hcrash (m1 + 1) (by omega)
     have hpcnext2 := act_pc_next_sess F hf hc (hinv_all m2) hstep2 hlab2
-    have hpcB : ((state m2).ctl 0).pc = 3 := by
+    have hpcB : ((state m2).ctl 0).pc = 6 := by
       rw [hpc2, hpcnext1.2.1 hpcA1]
     obtain ⟨m3, r3, vv3, d3, cell3, w3, rd3, ham3, hlab3, hpc3, hstep3⟩ :=
       sess_next_act F hf hc hinf hfair hinv_all hcrash (m2 + 1) (by omega)
-    have hpcC : ((state m3).ctl 0).pc = 4 := by
+    have hpcC : ((state m3).ctl 0).pc = 7 := by
       rw [hpc3, hpcnext2.2.2.1 hpcB]
     obtain ⟨vv4, hr3, hvv3, hrd3⟩ :=
       sess_act_send_form F hf hc (hinv_all m3) hstep3 hlab3 hpcC
@@ -245,37 +244,37 @@ theorem sess_send_after {M : CodeModel} {txt : String}
   · obtain ⟨m1, r1, vv1, d1, cell1, w1, rd1, ham1, hlab1, hpc1, hstep1⟩ :=
       sess_next_act F hf hc hinf hfair hinv_all hcrash a haN
     have hpcnext1 := act_pc_next_sess F hf hc (hinv_all m1) hstep1 hlab1
-    have hpcA1 : ((state m1).ctl 0).pc = 3 := by rw [hpc1]; exact hpcA
+    have hpcA1 : ((state m1).ctl 0).pc = 6 := by rw [hpc1]; exact hpcA
     obtain ⟨m2, r2, vv2, d2, cell2, w2, rd2, ham2, hlab2, hpc2, hstep2⟩ :=
       sess_next_act F hf hc hinf hfair hinv_all hcrash (m1 + 1) (by omega)
-    have hpcB : ((state m2).ctl 0).pc = 4 := by
+    have hpcB : ((state m2).ctl 0).pc = 7 := by
       rw [hpc2, hpcnext1.2.2.1 hpcA1]
     obtain ⟨vv3, hr2, hvv2, hrd2⟩ :=
       sess_act_send_form F hf hc (hinv_all m2) hstep2 hlab2 hpcB
     exact ⟨m2, vv3, d2, cell2, w2, by omega, by rw [hlab2, hr2, hvv2, hrd2]⟩
   · obtain ⟨m1, r1, vv1, d1, cell1, w1, rd1, ham1, hlab1, hpc1, hstep1⟩ :=
       sess_next_act F hf hc hinf hfair hinv_all hcrash a haN
-    have hpcA1 : ((state m1).ctl 0).pc = 4 := by rw [hpc1]; exact hpcA
+    have hpcA1 : ((state m1).ctl 0).pc = 7 := by rw [hpc1]; exact hpcA
     obtain ⟨vv2, hr1, hvv1, hrd1⟩ :=
       sess_act_send_form F hf hc (hinv_all m1) hstep1 hlab1 hpcA1
     exact ⟨m1, vv2, d1, cell1, w1, ham1, by rw [hlab1, hr1, hvv1, hrd1]⟩
   · obtain ⟨m1, r1, vv1, d1, cell1, w1, rd1, ham1, hlab1, hpc1, hstep1⟩ :=
       sess_next_act F hf hc hinf hfair hinv_all hcrash a haN
     have hpcnext1 := act_pc_next_sess F hf hc (hinv_all m1) hstep1 hlab1
-    have hpcA1 : ((state m1).ctl 0).pc = 5 := by rw [hpc1]; exact hpcA
+    have hpcA1 : ((state m1).ctl 0).pc = 8 := by rw [hpc1]; exact hpcA
     obtain ⟨m2, r2, vv2, d2, cell2, w2, rd2, ham2, hlab2, hpc2, hstep2⟩ :=
       sess_next_act F hf hc hinf hfair hinv_all hcrash (m1 + 1) (by omega)
     have hpcnext2 := act_pc_next_sess F hf hc (hinv_all m2) hstep2 hlab2
-    have hpcB : ((state m2).ctl 0).pc = 2 := by
+    have hpcB : ((state m2).ctl 0).pc = 5 := by
       rw [hpc2, hpcnext1.2.2.2.2 hpcA1]
     obtain ⟨m3, r3, vv3, d3, cell3, w3, rd3, ham3, hlab3, hpc3, hstep3⟩ :=
       sess_next_act F hf hc hinf hfair hinv_all hcrash (m2 + 1) (by omega)
     have hpcnext3 := act_pc_next_sess F hf hc (hinv_all m3) hstep3 hlab3
-    have hpcC : ((state m3).ctl 0).pc = 3 := by
+    have hpcC : ((state m3).ctl 0).pc = 6 := by
       rw [hpc3, hpcnext2.2.1 hpcB]
     obtain ⟨m4, r4, vv4, d4, cell4, w4, rd4, ham4, hlab4, hpc4, hstep4⟩ :=
       sess_next_act F hf hc hinf hfair hinv_all hcrash (m3 + 1) (by omega)
-    have hpcD : ((state m4).ctl 0).pc = 4 := by
+    have hpcD : ((state m4).ctl 0).pc = 7 := by
       rw [hpc4, hpcnext3.2.2.1 hpcC]
     obtain ⟨vv5, hr4, hvv4, hrd4⟩ :=
       sess_act_send_form F hf hc (hinv_all m4) hstep4 hlab4 hpcD
@@ -284,23 +283,24 @@ theorem sess_send_after {M : CodeModel} {txt : String}
 /-- The stuck-group clause of `SystemKept` for the session pair over A. -/
 theorem k3m1_sess_sysStuck {M : CodeModel} (hE : M.elaborate = elaborateText)
     {hs : Nat → Hw} (hrows : ∀ k, k < 2 → M.rowsHold (sessPair.getD k "") (hs k))
-    {state : Nat → Nat → CSys} {label : Nat → Nat → Option CEv}
-    (h0 : state 0 = fun k => M.init (sessPair.getD k ""))
+    {state : Nat → (Nat → CSys) × Buffer} {label : Nat → Nat → Option CEv}
+    (h0 : state 0 = ((fun k => M.init (sessPair.getD k "")), []))
     (hstep : ∀ t, SysStep (fun k => M.code (sessPair.getD k ""))
       (fun k => M.decl (sessPair.getD k "")) hs 2 sessWiring (state t) (label t)
       (state (t + 1))) :
     sessWiring.Ranked → (∀ k, k < 2 →
       FairRun (M.code (sessPair.getD k "")) (M.decl (sessPair.getD k ""))
-        (hs k) (fun t => state t k) (fun t => label t k)) →
+        (hs k) (fun t => (state t).1 k) (fun t => label t k)) →
+    BufferFair sessWiring 2 state label →
     ¬ ∃ (t₀ : Nat) (g : List (Nat × Ctx)), g ≠ [] ∧
-      (∀ s, t₀ ≤ s → ¬ Broken sessWiring 2 label s) ∧ ∀ p ∈ g,
+      (∀ s, t₀ ≤ s → ¬ Broken sessWiring 2 state label s) ∧ ∀ p ∈ g,
         (∃ p' ∈ g, StuckOn sessWiring ((fun k => M.code (sessPair.getD k "")) p.1) p.1
-          p'.1 state label t₀ p.2) ∨
+          p'.1 (fun t => (state t).1) label t₀ p.2) ∨
         (∃ p', StuckOn sessWiring ((fun k => M.code (sessPair.getD k "")) p.1) p.1 p'
-          state label t₀ p.2 ∧
+          (fun t => (state t).1) label t₀ p.2 ∧
           ∃ x ∈ sessWiring.out p.1, x.prog = p' ∧ ∀ t, t₀ ≤ t →
-            (state t p').ref.ended x.dst = true) := by
-  intro _ hfair hex
+            ((state t).1 p').ref.ended x.dst = true) := by
+  intro _ hfair hfairBuf hex
   obtain ⟨t0, g, hgne, hnotBroken, hg⟩ := hex
   obtain ⟨p, hp⟩ := List.exists_mem_of_ne_nil g hgne
   obtain ⟨hinv, -⟩ := sessSysRun_inv hE hrows h0 hstep
@@ -334,24 +334,10 @@ theorem k3m1_sess_sysStuck {M : CodeModel} (hE : M.elaborate = elaborateText)
       (fun m => hinv m p'.1 hp1'lt) hcrash t0 (Nat.le_refl t0)
     obtain ⟨m, vv, d, cell, w, hm, hlabm⟩ := hsend
     -- Its send is delivered to `p.1` (no step is broken there).
-    have hdel : deliver (sessWiring.out p'.1) (label m p'.1) =
-        some (p.1, 0, ⟨0, 0, vv⟩) := by
-      rw [hlabm]
-      rcases (by omega : p'.1 = 0 ∨ p'.1 = 1) with hh | hh
-      · rw [hh] at hpne ⊢
-        have hp10 : p.1 = 1 := by omega
-        rw [hp10]
-        exact deliver_sess_send0
-      · rw [hh] at hpne ⊢
-        have hp10 : p.1 = 0 := by omega
-        rw [hp10]
-        exact deliver_sess_send1
-    have hrecvlabel : label m p.1 ≠ none := by
-      intro hnone
-      exact hnotBroken m hm ⟨p'.1, hp1'lt, Or.inr ⟨p.1, 0, ⟨0, 0, vv⟩, hdel, hnone⟩⟩
-    -- Hence the system step at `m` delivers the send to `p.1`.
-    obtain ⟨mm, hrec, hqid0⟩ := sessStep_send_delivers (hstep m) hp1'lt hp1lt
-      (fun hh => hpne hh.symm) hlabm hrecvlabel
+    have hbufmem : (p.1, 0, ⟨0, 0, vv⟩) ∈ (state (m + 1)).2 :=
+      sessStep_send_buffered (hstep m) hp1'lt hp1lt (fun hh => hpne hh.symm) hlabm
+    obtain ⟨t', ht'm, mm', hrec, hqid0⟩ := hfairBuf (m + 1) p.1 0 ⟨0, 0, vv⟩ hbufmem
+      (fun s hs => hnotBroken s (le_trans hm (le_trans (Nat.le_succ m) hs)))
     have hmem : (⟨0, p.1, 0, 0⟩ : Wire) ∈ sessWiring.out p'.1 := by
       rcases (by omega : p'.1 = 0 ∨ p'.1 = 1) with hh | hh
       · have hp10 : p.1 = 1 := by omega
@@ -364,7 +350,7 @@ theorem k3m1_sess_sysStuck {M : CodeModel} (hE : M.elaborate = elaborateText)
         have ho : sessWiring.out 1 = [⟨0, 0, 0, 0⟩] := rfl
         rw [ho]
         exact List.mem_singleton_self _
-    exact hnoRecv m mm hm (by rw [hp2]; exact hrec)
+    exact hnoRecv t' mm' (le_trans hm (le_trans (Nat.le_succ m) ht'm)) (by rw [hp2]; exact hrec)
       ⟨⟨0, p.1, 0, 0⟩, hmem, rfl, hp2.symm, hqid0.symm⟩
   · -- No context of the pair ever ends, so the ended disjunct cannot occur.
     have hp'2 : p' < 2 := by

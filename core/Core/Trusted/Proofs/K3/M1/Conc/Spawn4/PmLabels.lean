@@ -54,8 +54,8 @@ def PmLabelForm (l : Option (CEv × Bool)) : Prop :=
   (∃ c m, l = some (.env (.recv c m), false) ∧ (c = 0 ∨ c = 2)) ∨
   l = some (.env .crash, false) ∨ (∃ x, l = some (.env (.writeBack x), false)) ∨
   (∃ c pc n sc ds, l = some (.spec c pc n 0 0 sc ds, false) ∧
-    ((c = 0 ∧ (pc = 1 ∨ pc = 2 ∨ pc = 3 ∨ pc = 4 ∨ pc = 5 ∨ pc = 6 ∨ pc = 7)) ∨
-      (c = 2 ∧ (pc = 8 ∨ pc = 9)))) ∨
+    ((c = 0 ∧ (pc = 4 ∨ pc = 5 ∨ pc = 6 ∨ pc = 7 ∨ pc = 8 ∨ pc = 9 ∨ pc = 10)) ∨
+      (c = 2 ∧ (pc = 11 ∨ pc = 12)))) ∨
   ∃ cell w, l = some (FamB.f1NoiseLabel cell w)
 
 theorem pm_actor_sendA {M : CodeModel} {p : String} {h : Hw} {u : CSys} :
@@ -341,25 +341,25 @@ theorem pm_releases_crash {M : CodeModel} {p : String} {h : Hw} {d : Nat} :
 
 /-- The program-counter behaviour of a classified step at `p_preempt`. -/
 def PmPcFact (u v : CSys) (l : Option (CEv × Bool)) : Prop :=
-  (l = some FamB.f1JumpLabel ∧ (((u.ctl 0).pc = 1 ∧ (v.ctl 0).pc = 2) ∨
-    ((u.ctl 0).pc = 5 ∧ (v.ctl 0).pc = 6)) ∧ u.ref.started 0 = true ∧
+  (l = some FamB.f1JumpLabel ∧ (((u.ctl 0).pc = 4 ∧ (v.ctl 0).pc = 5) ∨
+    ((u.ctl 0).pc = 8 ∧ (v.ctl 0).pc = 9)) ∧ u.ref.started 0 = true ∧
     u.ref.ended 0 = false ∧ (v.ctl 2).pc = (u.ctl 2).pc) ∨
-  (l = some pmSendALabel ∧ (u.ctl 0).pc = 2 ∧ (v.ctl 0).pc = 3 ∧
+  (l = some pmSendALabel ∧ (u.ctl 0).pc = 5 ∧ (v.ctl 0).pc = 6 ∧
     (v.ctl 2).pc = (u.ctl 2).pc) ∨
-  (l = some pmSendBLabel ∧ (u.ctl 0).pc = 6 ∧ (v.ctl 0).pc = 7 ∧
+  (l = some pmSendBLabel ∧ (u.ctl 0).pc = 9 ∧ (v.ctl 0).pc = 10 ∧
     (v.ctl 2).pc = (u.ctl 2).pc) ∨
-  (l = some pmSpawnLabel ∧ (u.ctl 0).pc = 3 ∧ (v.ctl 0).pc = 4 ∧
+  (l = some pmSpawnLabel ∧ (u.ctl 0).pc = 6 ∧ (v.ctl 0).pc = 7 ∧
     (v.ctl 2).pc = (u.ctl 2).pc) ∨
-  (l = some pmPreemptLabel ∧ (u.ctl 0).pc = 4 ∧ (v.ctl 0).pc = 5 ∧
+  (l = some pmPreemptLabel ∧ (u.ctl 0).pc = 7 ∧ (v.ctl 0).pc = 8 ∧
     u.ref.started 2 = true ∧ u.ref.ended 2 = false ∧ (v.ctl 2).pc = (u.ctl 2).pc) ∨
-  (l = some pmEnd0Label ∧ (u.ctl 0).pc = 7 ∧ (v.ctl 0).pc = 7 ∧
+  (l = some pmEnd0Label ∧ (u.ctl 0).pc = 10 ∧ (v.ctl 0).pc = 10 ∧
     u.ref.started 0 = true ∧ u.ref.ended 0 = false ∧ (v.ctl 2).pc = (u.ctl 2).pc) ∨
-  (l = some pmSendCLabel ∧ (u.ctl 2).pc = 8 ∧ (v.ctl 2).pc = 9 ∧
+  (l = some pmSendCLabel ∧ (u.ctl 2).pc = 11 ∧ (v.ctl 2).pc = 12 ∧
     u.ref.started 2 = true ∧ u.ref.ended 2 = false ∧ (v.ctl 0).pc = (u.ctl 0).pc) ∨
-  (l = some pmJump2Label ∧ (u.ctl 2).pc = 9 ∧ (v.ctl 2).pc = 8 ∧
+  (l = some pmJump2Label ∧ (u.ctl 2).pc = 12 ∧ (v.ctl 2).pc = 11 ∧
     u.ref.started 2 = true ∧ u.ref.ended 2 = false ∧ (v.ctl 0).pc = (u.ctl 0).pc) ∨
   (∃ c m, l = some (.env (.recv c m), false) ∧ ∀ c', (v.ctl c').pc = (u.ctl c').pc) ∨
-  (l = some (.env .crash, false) ∧ (v.ctl 0).pc = 1 ∧ (v.ctl 2).pc = 8) ∨
+  (l = some (.env .crash, false) ∧ (v.ctl 0).pc = 4 ∧ (v.ctl 2).pc = 11) ∨
   (∃ x, l = some (.env (.writeBack x), false) ∧ ∀ c', (v.ctl c').pc = (u.ctl c').pc) ∨
   (∃ c pc n sc ds, l = some (.spec c pc n 0 0 sc ds, false) ∧
     ∀ c', (v.ctl c').pc = (u.ctl c').pc) ∨

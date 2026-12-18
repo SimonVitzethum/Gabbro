@@ -71,11 +71,11 @@ theorem cstep_sessGen_class {M : CodeModel} {txt : String} {outFirst : Bool}
         Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))),
         allowed_emit_sessGen (outFirst := outFirst) (u := u) ?_⟩
       · refine Or.inl ?_
-        show (Ctl.init (M.code txt) 0).pc = 1
+        show (Ctl.init (M.code txt) 0).pc = 4
         simp only [Ctl.init, F.entryEq 0]
       · intro c _
         refine ⟨?_, hctlInit c⟩
-        show (Ctl.init (M.code txt) c).pc = 1
+        show (Ctl.init (M.code txt) c).pc = 4
         simp only [Ctl.init, F.entryEq c]
       · refine ⟨fun r _ => rfl, pow_pos (show (0 : Nat) < 2 by omega) 64, fun _ => rfl,
           fun _ => rfl, fun _ => rfl, fun _ => rfl, fun _ => rfl, rfl, fun r _ => rfl,
@@ -87,8 +87,8 @@ theorem cstep_sessGen_class {M : CodeModel} {txt : String} {outFirst : Bool}
       · intro _
         exact ⟨rfl, rfl, rfl, rfl, rfl⟩
       · intro hle
-        change 2 ≤ (Ctl.init (M.code txt) 0).pc at hle
-        have hpcv : (Ctl.init (M.code txt) 0).pc = 1 := by
+        change 5 ≤ (Ctl.init (M.code txt) 0).pc at hle
+        have hpcv : (Ctl.init (M.code txt) 0).pc = 4 := by
           simp only [Ctl.init, F.entryEq 0]
         omega
       · exact Nat.zero_le _
@@ -97,14 +97,14 @@ theorem cstep_sessGen_class {M : CodeModel} {txt : String} {outFirst : Bool}
         simp only [Ctl.init] at hm
         cases hm
       · intro hbad
-        have hpcv : (Ctl.init (M.code txt) 0).pc = 1 := by
+        have hpcv : (Ctl.init (M.code txt) 0).pc = 4 := by
           simp only [Ctl.init, F.entryEq 0]
         rcases hbad with (hbad | hbad) | ⟨-, hbad⟩
+        · change (Ctl.init (M.code txt) 0).pc = 7 at hbad
+          omega
+        · change (Ctl.init (M.code txt) 0).pc = 8 at hbad
+          omega
         · change (Ctl.init (M.code txt) 0).pc = 4 at hbad
-          omega
-        · change (Ctl.init (M.code txt) 0).pc = 5 at hbad
-          omega
-        · change (Ctl.init (M.code txt) 0).pc = 1 at hbad
           rfl
       · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))
     · have href2 : SessGenRefInv outFirst (Step.apply u.ref (.writeBack l)) :=
@@ -225,8 +225,8 @@ theorem sessGenAtJoinFacts {M : CodeModel} {txt : String} {outFirst : Bool} {u :
     ((u.ctl 0).atJoin (M.code txt)).lab 2 = 0 ∧
     ((u.ctl 0).atJoin (M.code txt)).rel 2 = false ∧
     ((u.ctl 0).atJoin (M.code txt)).ctlLab = 0 ∧
-    ((u.ctl 0).pc = 1 ∨ (u.ctl 0).pc = 2 ∨ (u.ctl 0).pc = 3 ∨
-      (u.ctl 0).pc = 4 ∨ (u.ctl 0).pc = 5) := by
+    ((u.ctl 0).pc = 4 ∨ (u.ctl 0).pc = 5 ∨ (u.ctl 0).pc = 6 ∨
+      (u.ctl 0).pc = 7 ∨ (u.ctl 0).pc = 8) := by
   have hpcInv := hu.2.1
   obtain ⟨-, -, -, hctlInv, -, -, -, -, -⟩ := hu
   obtain ⟨hregInv, -, hlabInv, hrelInv, -, -, -, hctlInv0, -, -, -⟩ := hctlInv
@@ -246,7 +246,7 @@ theorem sessGenAtJoinFacts {M : CodeModel} {txt : String} {outFirst : Bool} {u :
     first. -/
 theorem ask_step_sessGen {M : CodeModel} {txt : String}
     (F : SessGenFacts false M txt) {h : Hw} {u : CSys} (hu : SessGenInv false u)
-    (hpc : (u.ctl 0).pc = 1) :
+    (hpc : (u.ctl 0).pc = 4) :
     ∃ d cell w v, CStep (M.code txt) (M.decl txt) h u
       (some (.act 0 (some (.ask 0 0)) true d cell w false)) v ∧
       SessGenInv false v ∧ Session.SessAskFacts u v := by
@@ -294,14 +294,14 @@ theorem ask_step_sessGen {M : CodeModel} {txt : String}
   · exact sessGenRefInv_tick (sessGenRefInv_ask href
       ⟨(hbaseCorr hpc).2.1, (hbaseCorr hpc).1⟩) _ _ false
   · refine Or.inr (Or.inl ?_)
-    show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 2
+    show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 5
     rw [haj.1, hpc]
   · intro c hcne
     simp only [upd, hcne, ↓reduceIte]
     exact hpcOther c hcne
   · exact sessGenCtlInv_atJoin_next hctlInvFull (M.code txt)
   · intro hbad
-    change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 1 at hbad
+    change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 4 at hbad
     rw [haj.1, hpc] at hbad
     omega
   · intro _
@@ -316,14 +316,14 @@ theorem ask_step_sessGen {M : CodeModel} {txt : String}
   · exact hmsgMem
   · intro hbad
     rcases hbad with (hbad | hbad) | ⟨ho3, -⟩
-    · change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 4 at hbad
+    · change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 7 at hbad
       rw [haj.1, hpc] at hbad
       omega
-    · change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 5 at hbad
+    · change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 8 at hbad
       rw [haj.1, hpc] at hbad
       omega
     · cases ho3
-  · show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 2
+  · show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 5
     rw [haj.1, hpc]
   · rfl
   · show ((u.ctl 0).atJoin (M.code txt)).reg 0 = 0
@@ -335,10 +335,10 @@ theorem ask_step_sessGen {M : CodeModel} {txt : String}
     the send first. -/
 theorem send1_step_sessGen {M : CodeModel} {txt : String}
     (F : SessGenFacts true M txt) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
-    {u : CSys} (hu : SessGenInv true u) (hpc : (u.ctl 0).pc = 1) :
+    {u : CSys} (hu : SessGenInv true u) (hpc : (u.ctl 0).pc = 4) :
     ∃ vv d cell w v, CStep (M.code txt) (M.decl txt) h u
       (some (.act 0 (some (.send 0 ⟨0, 0, vv⟩ 0 false none)) true d cell w false)) v ∧
-      SessGenInv true v ∧ (v.ctl 0).pc = 2 ∧ vv < 2 ^ 64 := by
+      SessGenInv true v ∧ (v.ctl 0).pc = 5 ∧ vv < 2 ^ 64 := by
   have hinstr : (M.code txt).instr (u.ctl 0).pc = some (.send 0 2 0 0 false none) := by
     rw [hpc]
     exact F.instrFirst
@@ -355,16 +355,16 @@ theorem send1_step_sessGen {M : CodeModel} {txt : String}
   refine ⟨(u.ctl 0).reg 2, _, _, _, v, hstep, hinv, ?_, hu.2.2.2.1.2.1⟩
   have haj := ctl_atJoin_fields (hu.2.2.2.1).2.2.2.2.2.2.2.1 (M.code txt)
   rw [hpcv]
-  show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 2
+  show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 5
   rw [haj.1, hpc]
 
 /-- The take step of the generalised session body from the loop head. -/
 theorem take_step_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
     (F : SessGenFacts outFirst M txt) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
-    {u : CSys} (hu : SessGenInv outFirst u) (hpc : (u.ctl 0).pc = 2) :
+    {u : CSys} (hu : SessGenInv outFirst u) (hpc : (u.ctl 0).pc = 5) :
     ∃ d cell w v, CStep (M.code txt) (M.decl txt) h u
       (some (.act 0 none false d cell w true)) v ∧
-      SessGenInv outFirst v ∧ (v.ctl 0).pc = 3 := by
+      SessGenInv outFirst v ∧ (v.ctl 0).pc = 6 := by
   have hinstr : (M.code txt).instr (u.ctl 0).pc = some (.take 1 0) := by
     rw [hpc]
     exact F.instrTake
@@ -374,17 +374,17 @@ theorem take_step_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
   obtain ⟨v, hstep, hinv, hpcv⟩ := act_step_of_exec_sessGen F hf hc hu hinstr hexec
   refine ⟨_, _, _, v, hstep, hinv, ?_⟩
   rw [hpcv]
-  show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 3
+  show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 6
   have haj := ctl_atJoin_fields (hu.2.2.2.1).2.2.2.2.2.2.2.1 (M.code txt)
   rw [haj.1, hpc]
 
 /-- The payload-read step of the generalised session body. -/
 theorem msgPayload_step_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
     (F : SessGenFacts outFirst M txt) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
-    {u : CSys} (hu : SessGenInv outFirst u) (hpc : (u.ctl 0).pc = 3) :
+    {u : CSys} (hu : SessGenInv outFirst u) (hpc : (u.ctl 0).pc = 6) :
     ∃ d cell w v, CStep (M.code txt) (M.decl txt) h u
       (some (.act 0 none false d cell w false)) v ∧
-      SessGenInv outFirst v ∧ (v.ctl 0).pc = 4 := by
+      SessGenInv outFirst v ∧ (v.ctl 0).pc = 7 := by
   have hinstr : (M.code txt).instr (u.ctl 0).pc = some (.msgPayload 2 1) := by
     rw [hpc]
     exact F.instrMsg
@@ -394,17 +394,17 @@ theorem msgPayload_step_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
   obtain ⟨v, hstep, hinv, hpcv⟩ := act_step_of_exec_sessGen F hf hc hu hinstr hexec
   refine ⟨_, _, _, v, hstep, hinv, ?_⟩
   rw [hpcv]
-  show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 4
+  show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 7
   have haj := ctl_atJoin_fields (hu.2.2.2.1).2.2.2.2.2.2.2.1 (M.code txt)
   rw [haj.1, hpc]
 
 /-- The loop send step of the generalised session body. -/
 theorem send_step_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
     (F : SessGenFacts outFirst M txt) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
-    {u : CSys} (hu : SessGenInv outFirst u) (hpc : (u.ctl 0).pc = 4) :
+    {u : CSys} (hu : SessGenInv outFirst u) (hpc : (u.ctl 0).pc = 7) :
     ∃ vv d cell w v, CStep (M.code txt) (M.decl txt) h u
       (some (.act 0 (some (.send 0 ⟨0, 0, vv⟩ 0 false none)) true d cell w false)) v ∧
-      SessGenInv outFirst v ∧ (v.ctl 0).pc = 5 ∧ vv < 2 ^ 64 := by
+      SessGenInv outFirst v ∧ (v.ctl 0).pc = 8 ∧ vv < 2 ^ 64 := by
   have hinstr : (M.code txt).instr (u.ctl 0).pc = some (.send 0 2 0 0 false none) := by
     rw [hpc]
     exact F.instrSend
@@ -421,22 +421,22 @@ theorem send_step_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
   refine ⟨(u.ctl 0).reg 2, _, _, _, v, hstep, hinv, ?_, hu.2.2.2.1.2.1⟩
   have haj := ctl_atJoin_fields (hu.2.2.2.1).2.2.2.2.2.2.2.1 (M.code txt)
   rw [hpcv]
-  show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 5
+  show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 8
   rw [haj.1, hpc]
 
 /-- The jump step of the generalised session body. -/
 theorem jump_step_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
     (F : SessGenFacts outFirst M txt) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
-    {u : CSys} (hu : SessGenInv outFirst u) (hpc : (u.ctl 0).pc = 5) :
+    {u : CSys} (hu : SessGenInv outFirst u) (hpc : (u.ctl 0).pc = 8) :
     ∃ d cell w v, CStep (M.code txt) (M.decl txt) h u
       (some (.act 0 none false d cell w false)) v ∧
-      SessGenInv outFirst v ∧ (v.ctl 0).pc = 2 := by
-  have hinstr : (M.code txt).instr (u.ctl 0).pc = some (.jump 2) := by
+      SessGenInv outFirst v ∧ (v.ctl 0).pc = 5 := by
+  have hinstr : (M.code txt).instr (u.ctl 0).pc = some (.jump 5) := by
     rw [hpc]
     exact F.instrJump
   have hexec := @Exec.jump h u.ref 0 ((u.ctl 0).atJoin (M.code txt))
-    (h.dur (.jump 2) (u.uarch (h.timingCell (u.ref.dom 0)))
-      (ctlView (u.ctl 0) (.jump 2))) u.wallTimeline 2
+    (h.dur (.jump 5) (u.uarch (h.timingCell (u.ref.dom 0)))
+      (ctlView (u.ctl 0) (.jump 5))) u.wallTimeline 5
   obtain ⟨v, hstep, hinv, hpcv⟩ := act_step_of_exec_sessGen F hf hc hu hinstr hexec
   exact ⟨_, _, _, v, hstep, hinv, hpcv⟩
 

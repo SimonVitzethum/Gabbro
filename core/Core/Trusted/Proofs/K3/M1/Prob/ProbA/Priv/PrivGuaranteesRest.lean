@@ -75,103 +75,103 @@ theorem priv_decl_random_cases : ∀ q, (Decl.ofText p_priv).random q =
 
 /-- Every instruction of `p_priv`. -/
 theorem priv_instr_cases : ∀ pc i, (elaborateText p_priv).instr pc = some i →
-    (pc = 4 ∧ i = .const 7 0) ∨ (pc = 5 ∧ i = .const 8 1) ∨
-    (pc = 6 ∧ i = .const 9 2) ∨ (pc = 7 ∧ i = .ask 7) ∨
-    (pc = 8 ∧ i = .take 1 7) ∨ (pc = 9 ∧ i = .msgPayload 2 1) ∨
-    (pc = 10 ∧ i = .ask 8) ∨ (pc = 11 ∧ i = .take 1 8) ∨
-    (pc = 12 ∧ i = .msgPayload 3 1) ∨ (pc = 13 ∧ i = .ask 9) ∨
-    (pc = 14 ∧ i = .take 1 9) ∨ (pc = 15 ∧ i = .msgPayload 4 1) ∨
-    (pc = 16 ∧ i = .arith .land 5 2 8) ∨ (pc = 17 ∧ i = .arith .lor 5 5 4) ∨
-    (pc = 18 ∧ i = .arith .land 6 3 5) ∨ (pc = 19 ∧ i = .const 0 0) ∨
-    (pc = 20 ∧ i = .const 1 0) ∨ (pc = 21 ∧ i = .const 5 0) ∨
-    (pc = 22 ∧ i = .const 2 0) ∨ (pc = 23 ∧ i = .const 3 0) ∨
-    (pc = 24 ∧ i = .const 4 0) ∨ (pc = 25 ∧ i = .const 7 0) ∨
-    (pc = 26 ∧ i = .const 8 0) ∨ (pc = 27 ∧ i = .const 9 0) ∨
-    (pc = 28 ∧ i = .send 0 6 0 0 false none) ∨ (pc = 29 ∧ i = .stop) := by
+    (pc = 10 ∧ i = .const 7 0) ∨ (pc = 11 ∧ i = .const 8 1) ∨
+    (pc = 12 ∧ i = .const 9 2) ∨ (pc = 13 ∧ i = .ask 7) ∨
+    (pc = 14 ∧ i = .take 1 7) ∨ (pc = 15 ∧ i = .msgPayload 2 1) ∨
+    (pc = 16 ∧ i = .ask 8) ∨ (pc = 17 ∧ i = .take 1 8) ∨
+    (pc = 18 ∧ i = .msgPayload 3 1) ∨ (pc = 19 ∧ i = .ask 9) ∨
+    (pc = 20 ∧ i = .take 1 9) ∨ (pc = 21 ∧ i = .msgPayload 4 1) ∨
+    (pc = 22 ∧ i = .arith .land 5 2 8) ∨ (pc = 23 ∧ i = .arith .lor 5 5 4) ∨
+    (pc = 24 ∧ i = .arith .land 6 3 5) ∨ (pc = 25 ∧ i = .const 0 0) ∨
+    (pc = 26 ∧ i = .const 1 0) ∨ (pc = 27 ∧ i = .const 5 0) ∨
+    (pc = 28 ∧ i = .const 2 0) ∨ (pc = 29 ∧ i = .const 3 0) ∨
+    (pc = 30 ∧ i = .const 4 0) ∨ (pc = 31 ∧ i = .const 7 0) ∨
+    (pc = 32 ∧ i = .const 8 0) ∨ (pc = 33 ∧ i = .const 9 0) ∨
+    (pc = 34 ∧ i = .send 0 6 0 0 false none) ∨ (pc = 35 ∧ i = .stop) := by
   intro pc i hi
   rw [priv_instr_elab] at hi
-  by_cases h4 : pc = 4
+  by_cases h4 : pc = 10
   · subst h4
     simp only [↓reduceIte, Option.some.injEq] at hi
     exact Or.inl ⟨rfl, hi.symm⟩
-  · by_cases h5 : pc = 5
+  · by_cases h5 : pc = 11
     · subst h5
       simp only [h4, ↓reduceIte, Option.some.injEq] at hi
       exact Or.inr (Or.inl ⟨rfl, hi.symm⟩)
-    · by_cases h6 : pc = 6
+    · by_cases h6 : pc = 12
       · subst h6
         simp only [h4, h5, ↓reduceIte, Option.some.injEq] at hi
         exact Or.inr (Or.inr (Or.inl ⟨rfl, hi.symm⟩))
-      · by_cases h7 : pc = 7
+      · by_cases h7 : pc = 13
         · subst h7
           simp only [h4, h5, h6, ↓reduceIte, Option.some.injEq] at hi
           exact Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hi.symm⟩)))
-        · by_cases h8 : pc = 8
+        · by_cases h8 : pc = 14
           · subst h8
             simp only [h4, h5, h6, h7, ↓reduceIte, Option.some.injEq] at hi
             exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hi.symm⟩))))
-          · by_cases h9 : pc = 9
+          · by_cases h9 : pc = 15
             · subst h9
               simp only [h4, h5, h6, h7, h8, ↓reduceIte, Option.some.injEq] at hi
               exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hi.symm⟩)))))
-            · by_cases h10 : pc = 10
+            · by_cases h10 : pc = 16
               · subst h10
                 simp only [h4, h5, h6, h7, h8, h9, ↓reduceIte, Option.some.injEq] at hi
                 exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl,
                   hi.symm⟩))))))
-              · by_cases h11 : pc = 11
+              · by_cases h11 : pc = 17
                 · subst h11
                   simp only [h4, h5, h6, h7, h8, h9, h10, ↓reduceIte, Option.some.injEq]
                     at hi
                   exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
                     ⟨rfl, hi.symm⟩)))))))
-                · by_cases h12 : pc = 12
+                · by_cases h12 : pc = 18
                   · subst h12
                     simp only [h4, h5, h6, h7, h8, h9, h10, h11, ↓reduceIte,
                       Option.some.injEq] at hi
                     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
                       (Or.inl ⟨rfl, hi.symm⟩))))))))
-                  · by_cases h13 : pc = 13
+                  · by_cases h13 : pc = 19
                     · subst h13
                       simp only [h4, h5, h6, h7, h8, h9, h10, h11, h12, ↓reduceIte,
                         Option.some.injEq] at hi
                       exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
                         (Or.inr (Or.inr (Or.inl ⟨rfl, hi.symm⟩)))))))))
-                    · by_cases h14 : pc = 14
+                    · by_cases h14 : pc = 20
                       · subst h14
                         simp only [h4, h5, h6, h7, h8, h9, h10, h11, h12, h13,
                           ↓reduceIte, Option.some.injEq] at hi
                         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
                           (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hi.symm⟩))))))))))
-                      · by_cases h15 : pc = 15
+                      · by_cases h15 : pc = 21
                         · subst h15
                           simp only [h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14,
                             ↓reduceIte, Option.some.injEq] at hi
                           exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
                             (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl,
                               hi.symm⟩)))))))))))
-                        · by_cases h16 : pc = 16
+                        · by_cases h16 : pc = 22
                           · subst h16
                             simp only [h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14,
                               h15, ↓reduceIte, Option.some.injEq] at hi
                             exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
                               (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl,
                                 hi.symm⟩))))))))))))
-                          · by_cases h17 : pc = 17
+                          · by_cases h17 : pc = 23
                             · subst h17
                               simp only [h4, h5, h6, h7, h8, h9, h10, h11, h12, h13,
                                 h14, h15, h16, ↓reduceIte, Option.some.injEq] at hi
                               exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
                                 (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
                                   (Or.inl ⟨rfl, hi.symm⟩)))))))))))))
-                            · by_cases h18 : pc = 18
+                            · by_cases h18 : pc = 24
                               · subst h18
                                 simp only [h4, h5, h6, h7, h8, h9, h10, h11, h12, h13,
                                   h14, h15, h16, h17, ↓reduceIte, Option.some.injEq] at hi
                                 exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
                                   (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
                                     (Or.inr (Or.inr (Or.inl ⟨rfl, hi.symm⟩))))))))))))))
-                              · by_cases h19 : pc = 19
+                              · by_cases h19 : pc = 25
                                 · subst h19
                                   simp only [h4, h5, h6, h7, h8, h9, h10, h11, h12, h13,
                                     h14, h15, h16, h17, h18, ↓reduceIte,
@@ -180,7 +180,7 @@ theorem priv_instr_cases : ∀ pc i, (elaborateText p_priv).instr pc = some i �
                                     (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
                                       (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl,
                                         hi.symm⟩)))))))))))))))
-                                · by_cases h20 : pc = 20
+                                · by_cases h20 : pc = 26
                                   · subst h20
                                     simp only [h4, h5, h6, h7, h8, h9, h10, h11, h12,
                                       h13, h14, h15, h16, h17, h18, h19, ↓reduceIte,
@@ -189,7 +189,7 @@ theorem priv_instr_cases : ∀ pc i, (elaborateText p_priv).instr pc = some i �
                                       (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
                                         (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
                                           ⟨rfl, hi.symm⟩))))))))))))))))
-                                  · by_cases h21 : pc = 21
+                                  · by_cases h21 : pc = 27
                                     · subst h21
                                       simp only [h4, h5, h6, h7, h8, h9, h10, h11, h12,
                                         h13, h14, h15, h16, h17, h18, h19, h20,
@@ -198,7 +198,7 @@ theorem priv_instr_cases : ∀ pc i, (elaborateText p_priv).instr pc = some i �
                                         (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
                                           (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
                                             (Or.inr (Or.inl ⟨rfl, hi.symm⟩)))))))))))))))))
-                                    · by_cases h22 : pc = 22
+                                    · by_cases h22 : pc = 28
                                       · subst h22
                                         simp only [h4, h5, h6, h7, h8, h9, h10, h11,
                                           h12, h13, h14, h15, h16, h17, h18, h19, h20,
@@ -208,7 +208,7 @@ theorem priv_instr_cases : ∀ pc i, (elaborateText p_priv).instr pc = some i �
                                             (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
                                               (Or.inr (Or.inr (Or.inl ⟨rfl,
                                                 hi.symm⟩))))))))))))))))))
-                                      · by_cases h23 : pc = 23
+                                      · by_cases h23 : pc = 29
                                         · subst h23
                                           simp only [h4, h5, h6, h7, h8, h9, h10, h11,
                                             h12, h13, h14, h15, h16, h17, h18, h19, h20,
@@ -218,7 +218,7 @@ theorem priv_instr_cases : ∀ pc i, (elaborateText p_priv).instr pc = some i �
                                               (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
                                                 (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
                                                   ⟨rfl, hi.symm⟩)))))))))))))))))))
-                                        · by_cases h24 : pc = 24
+                                        · by_cases h24 : pc = 30
                                           · subst h24
                                             simp only [h4, h5, h6, h7, h8, h9, h10, h11,
                                               h12, h13, h14, h15, h16, h17, h18, h19, h20,
@@ -230,7 +230,7 @@ theorem priv_instr_cases : ∀ pc i, (elaborateText p_priv).instr pc = some i �
                                                   (Or.inr (Or.inr (Or.inr (Or.inr
                                                     (Or.inr (Or.inr (Or.inl ⟨rfl,
                                                       hi.symm⟩))))))))))))))))))))
-                                          · by_cases h25 : pc = 25
+                                          · by_cases h25 : pc = 31
                                             · subst h25
                                               simp only [h4, h5, h6, h7, h8, h9, h10,
                                                 h11, h12, h13, h14, h15, h16, h17, h18,
@@ -242,7 +242,7 @@ theorem priv_instr_cases : ∀ pc i, (elaborateText p_priv).instr pc = some i �
                                                     (Or.inr (Or.inr (Or.inr (Or.inr
                                                       (Or.inr (Or.inr (Or.inr (Or.inr
                                                         (Or.inl ⟨rfl, hi.symm⟩)))))))))))))))))))))
-                                            · by_cases h26 : pc = 26
+                                            · by_cases h26 : pc = 32
                                               · subst h26
                                                 simp only [h4, h5, h6, h7, h8, h9, h10,
                                                   h11, h12, h13, h14, h15, h16, h17, h18,
@@ -255,7 +255,7 @@ theorem priv_instr_cases : ∀ pc i, (elaborateText p_priv).instr pc = some i �
                                                         (Or.inr (Or.inr (Or.inr (Or.inr
                                                           (Or.inr (Or.inl ⟨rfl,
                                                             hi.symm⟩))))))))))))))))))))))
-                                              · by_cases h27 : pc = 27
+                                              · by_cases h27 : pc = 33
                                                 · subst h27
                                                   simp only [h4, h5, h6, h7, h8, h9,
                                                     h10, h11, h12, h13, h14, h15, h16,
@@ -270,7 +270,7 @@ theorem priv_instr_cases : ∀ pc i, (elaborateText p_priv).instr pc = some i �
                                                             (Or.inr (Or.inr (Or.inr
                                                               (Or.inr (Or.inl ⟨rfl,
                                                                 hi.symm⟩)))))))))))))))))))))))
-                                                · by_cases h28 : pc = 28
+                                                · by_cases h28 : pc = 34
                                                   · subst h28
                                                     simp only [h4, h5, h6, h7, h8, h9,
                                                       h10, h11, h12, h13, h14, h15, h16,
@@ -285,7 +285,7 @@ theorem priv_instr_cases : ∀ pc i, (elaborateText p_priv).instr pc = some i �
                                                               (Or.inr (Or.inr (Or.inr
                                                                 (Or.inr (Or.inr (Or.inr (Or.inl
                                                                   ⟨rfl, hi.symm⟩))))))))))))))))))))))))
-                                                  · by_cases h29 : pc = 29
+                                                  · by_cases h29 : pc = 35
                                                     · subst h29
                                                       simp only [h4, h5, h6, h7, h8,
                                                         h9, h10, h11, h12, h13, h14,
@@ -314,7 +314,7 @@ theorem priv_instr_cases : ∀ pc i, (elaborateText p_priv).instr pc = some i �
 /-- The rows `p_priv` selects: the blind-host rows `5` and `15` (from
     `os 1`), and the forced rows `7` and `3`. -/
 theorem priv_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    M.rowsOf p_priv = [5, 15, 7, 3] := by
+    M.rowsOf p_priv = [5, 15, 7, 3, 18, 17] := by
   have hcode : M.code p_priv = elaborateText p_priv := priv_code_eq hE
   have hmac : ¬ ((∃ pc r k d pu, (M.code p_priv).instr pc = some (.mac r k d pu)) ∨
       (∃ pc k n pu al, (M.code p_priv).instr pc = some (.crypto k n pu al)) ∨

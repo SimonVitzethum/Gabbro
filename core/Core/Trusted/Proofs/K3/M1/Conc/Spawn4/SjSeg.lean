@@ -41,7 +41,7 @@ theorem sj_seg_tail_aux {M : CodeModel} (hE : M.elaborate = elaborateText) {h : 
       OmRun4 (impl M p_spawnjoin h) [0] s1 omObs s →
       omObs = omLabels.filter (impl M p_spawnjoin h).shown →
       Releases (impl M p_spawnjoin h) 0 omObs = false →
-      SjInv s → ((s.ctl 0).pc = 7 ∨ (s.ctl 0).pc = 10) →
+      SjInv s → ((s.ctl 0).pc = 10 ∨ (s.ctl 0).pc = 13) →
       omLabels.length + ls.length + 1 = N →
       Path (impl M p_spawnjoin h) (fun _ _ => True) s ls t →
       ∃ t' obs, IRun (impl M p_spawnjoin h) (fun c => ¬ Done (impl M p_spawnjoin h) c t')
@@ -92,7 +92,7 @@ theorem sj_seg_tail_aux {M : CodeModel} (hE : M.elaborate = elaborateText) {h : 
           ⟨cell, wt, hlab, hpcKeep⟩
         · -- the jump closes the unit by split
           subst hlab
-          have hvpc9 : (u.ctl 0).pc = 9 := by
+          have hvpc9 : (u.ctl 0).pc = 12 := by
             rcases hpc1 with ⟨h2, h3⟩ | ⟨h2, h3⟩ | ⟨h2, h3⟩
             · exfalso
               rcases hpc with h4 | h4 <;> omega
@@ -172,7 +172,7 @@ theorem sj_seg_tail_aux {M : CodeModel} (hE : M.elaborate = elaborateText) {h : 
           exact absurd hendTrue (by rw [hend1]; exact Bool.false_ne_true)
         · -- receive: into the foreign run
           subst hlab
-          have hpcu : (u.ctl 0).pc = 7 ∨ (u.ctl 0).pc = 10 := by
+          have hpcu : (u.ctl 0).pc = 10 ∨ (u.ctl 0).pc = 13 := by
             have hk := hpcKeep 0
             rcases hpc with h4 | h4
             · exact Or.inl (hk.trans h4)
@@ -253,7 +253,7 @@ theorem sj_seg_tail_aux {M : CodeModel} (hE : M.elaborate = elaborateText) {h : 
           exact FamB.hoist_append_left hhoist'
         · -- write-back: into the foreign run
           subst hlab
-          have hpcu : (u.ctl 0).pc = 7 ∨ (u.ctl 0).pc = 10 := by
+          have hpcu : (u.ctl 0).pc = 10 ∨ (u.ctl 0).pc = 13 := by
             have hk := hpcKeep 0
             rcases hpc with h4 | h4
             · exact Or.inl (hk.trans h4)
@@ -294,7 +294,7 @@ theorem sj_seg_tail_aux {M : CodeModel} (hE : M.elaborate = elaborateText) {h : 
           exact heq ▸ hhoist'
         · -- transient run: into the foreign run
           subst hlab
-          have hpcu : (u.ctl 0).pc = 7 ∨ (u.ctl 0).pc = 10 := by
+          have hpcu : (u.ctl 0).pc = 10 ∨ (u.ctl 0).pc = 13 := by
             have hk := hpcKeep 0
             rcases hpc with h4 | h4
             · exact Or.inl (hk.trans h4)
@@ -334,7 +334,7 @@ theorem sj_seg_tail_aux {M : CodeModel} (hE : M.elaborate = elaborateText) {h : 
           exact heq ▸ hhoist'
         · -- noise: into the foreign run
           subst hlab
-          have hpcu : (u.ctl 0).pc = 7 ∨ (u.ctl 0).pc = 10 := by
+          have hpcu : (u.ctl 0).pc = 10 ∨ (u.ctl 0).pc = 13 := by
             have hk := hpcKeep 0
             rcases hpc with h4 | h4
             · exact Or.inl (hk.trans h4)

@@ -25,14 +25,14 @@ def EndsHist1 (u0 : CSys) (h : List Choice) : Prop :=
   newestReceived (lastState u0 h).ref 0 0 = some (endsMsg 1) ∧
   beforeHw h = h ∧
   (lastState u0 h).ref.ended 0 = false ∧
-  (((lastState u0 h).ctl 0).pc = 3 ∨ ((lastState u0 h).ctl 0).pc = 4 ∨
-    ((lastState u0 h).ctl 0).pc = 5 ∨ ((lastState u0 h).ctl 0).pc = 7 ∨
-    ((lastState u0 h).ctl 0).pc = 8 ∨ ((lastState u0 h).ctl 0).pc = 9) ∧
-  ((((lastState u0 h).ctl 0).pc = 4 ∨ ((lastState u0 h).ctl 0).pc = 5 ∨
-      ((lastState u0 h).ctl 0).pc = 7 ∨ ((lastState u0 h).ctl 0).pc = 8 ∨
-      ((lastState u0 h).ctl 0).pc = 9) →
+  (((lastState u0 h).ctl 0).pc = 7 ∨ ((lastState u0 h).ctl 0).pc = 8 ∨
+    ((lastState u0 h).ctl 0).pc = 9 ∨ ((lastState u0 h).ctl 0).pc = 11 ∨
+    ((lastState u0 h).ctl 0).pc = 12 ∨ ((lastState u0 h).ctl 0).pc = 13) ∧
+  ((((lastState u0 h).ctl 0).pc = 8 ∨ ((lastState u0 h).ctl 0).pc = 9 ∨
+      ((lastState u0 h).ctl 0).pc = 11 ∨ ((lastState u0 h).ctl 0).pc = 12 ∨
+      ((lastState u0 h).ctl 0).pc = 13) →
     ((lastState u0 h).ctl 0).msg 1 = some (endsMsg 1)) ∧
-  (((lastState u0 h).ctl 0).pc = 5 → ((lastState u0 h).ctl 0).reg 2 = 1) ∧
+  (((lastState u0 h).ctl 0).pc = 9 → ((lastState u0 h).ctl 0).reg 2 = 1) ∧
   (∀ ch ∈ h, ∀ vv dd cell w rd, ch.1 ≠
     some (.act 0 (some (.endCtx 0)) vv dd cell w rd))
 
@@ -43,13 +43,13 @@ def EndsHist0 (u0 : CSys) (h : List Choice) : Prop :=
   InvEnds (lastState u0 h) ∧
   newestReceived (lastState u0 h).ref 0 0 = some (endsMsg 0) ∧
   beforeHw h = h ∧
-  (((lastState u0 h).ctl 0).pc = 3 ∨ ((lastState u0 h).ctl 0).pc = 4 ∨
-    ((lastState u0 h).ctl 0).pc = 5 ∨ ((lastState u0 h).ctl 0).pc = 6) ∧
-  ((((lastState u0 h).ctl 0).pc = 4 ∨ ((lastState u0 h).ctl 0).pc = 5 ∨
-      ((lastState u0 h).ctl 0).pc = 6) →
+  (((lastState u0 h).ctl 0).pc = 7 ∨ ((lastState u0 h).ctl 0).pc = 8 ∨
+    ((lastState u0 h).ctl 0).pc = 9 ∨ ((lastState u0 h).ctl 0).pc = 10) ∧
+  ((((lastState u0 h).ctl 0).pc = 8 ∨ ((lastState u0 h).ctl 0).pc = 9 ∨
+      ((lastState u0 h).ctl 0).pc = 10) →
     ((lastState u0 h).ctl 0).msg 1 = some (endsMsg 0)) ∧
-  (((lastState u0 h).ctl 0).pc = 5 → ((lastState u0 h).ctl 0).reg 2 = 0) ∧
-  (((lastState u0 h).ref.ended 0 = true → ((lastState u0 h).ctl 0).pc = 6) ∧
+  (((lastState u0 h).ctl 0).pc = 9 → ((lastState u0 h).ctl 0).reg 2 = 0) ∧
+  (((lastState u0 h).ref.ended 0 = true → ((lastState u0 h).ctl 0).pc = 10) ∧
   ((lastState u0 h).ref.ended 0 = true →
     ∃ ch ∈ h, ∃ vv dd cell w rd, ch.1 =
       some (.act 0 (some (.endCtx 0)) vv dd cell w rd)))
@@ -57,10 +57,10 @@ def EndsHist0 (u0 : CSys) (h : List Choice) : Prop :=
 /-- Steps to the stop on the short path, by address. -/
 def endsDist0 (u : CSys) : Nat :=
   if u.ref.ended 0 = true then 0
-  else if (u.ctl 0).pc = 3 then 4
-  else if (u.ctl 0).pc = 4 then 3
-  else if (u.ctl 0).pc = 5 then 2
-  else if (u.ctl 0).pc = 6 then 1
+  else if (u.ctl 0).pc = 7 then 4
+  else if (u.ctl 0).pc = 8 then 3
+  else if (u.ctl 0).pc = 9 then 2
+  else if (u.ctl 0).pc = 10 then 1
   else 0
 
 /-- One step of the target adversary on the long path at `p_ends` draws
@@ -90,14 +90,14 @@ theorem endsHist1_step {M : CodeModel} (hE : M.elaborate = elaborateText)
       newestReceived (lastState (M.init p_ends) h).ref 0 0 := hactClause.1
   have hmsgDisj : ((actChoice (elaborateText p_ends) hw (lastState (M.init p_ends) h) 0).2.ctl 0).msg 1 =
         ((lastState (M.init p_ends) h).ctl 0).msg 1 ∨
-      ((lastState (M.init p_ends) h).ctl 0).pc = 3 ∨
-      ((lastState (M.init p_ends) h).ctl 0).pc = 7 := hactClause.2.2.2
+      ((lastState (M.init p_ends) h).ctl 0).pc = 7 ∨
+      ((lastState (M.init p_ends) h).ctl 0).pc = 11 := hactClause.2.2.2
   have hpcSuccCases :
-      ((actChoice (elaborateText p_ends) hw (lastState (M.init p_ends) h) 0).2.ctl 0).pc = 4 ∨
-      ((actChoice (elaborateText p_ends) hw (lastState (M.init p_ends) h) 0).2.ctl 0).pc = 5 ∨
-      ((actChoice (elaborateText p_ends) hw (lastState (M.init p_ends) h) 0).2.ctl 0).pc = 7 ∨
       ((actChoice (elaborateText p_ends) hw (lastState (M.init p_ends) h) 0).2.ctl 0).pc = 8 ∨
-      ((actChoice (elaborateText p_ends) hw (lastState (M.init p_ends) h) 0).2.ctl 0).pc = 9 := by
+      ((actChoice (elaborateText p_ends) hw (lastState (M.init p_ends) h) 0).2.ctl 0).pc = 9 ∨
+      ((actChoice (elaborateText p_ends) hw (lastState (M.init p_ends) h) 0).2.ctl 0).pc = 11 ∨
+      ((actChoice (elaborateText p_ends) hw (lastState (M.init p_ends) h) 0).2.ctl 0).pc = 12 ∨
+      ((actChoice (elaborateText p_ends) hw (lastState (M.init p_ends) h) 0).2.ctl 0).pc = 13 := by
     rcases hpcases with hpc | hpc | hpc | hpc | hpc | hpc
     · exact Or.inl (hfacts.2.2.1 hpc)
     · exact Or.inr (Or.inl (hfacts.2.2.2.1 hpc))
@@ -146,7 +146,7 @@ theorem endsHist1_step {M : CodeModel} (hE : M.elaborate = elaborateText)
         · omega
       rw [hm]
       exact hmsg (Or.inr (Or.inr (Or.inr (Or.inr hpc))))
-  have hregSucc : (((actChoice (elaborateText p_ends) hw (lastState (M.init p_ends) h) 0).2.ctl 0).pc = 5 →
+  have hregSucc : (((actChoice (elaborateText p_ends) hw (lastState (M.init p_ends) h) 0).2.ctl 0).pc = 9 →
       ((actChoice (elaborateText p_ends) hw (lastState (M.init p_ends) h) 0).2.ctl 0).reg 2 = 1) := by
     intro hpc5
     have hreg := ends_reg2_of_pc5 hstepInv.2 hpc5 hmsgSucc
@@ -262,8 +262,8 @@ theorem endsHist0_step {M : CodeModel} (hE : M.elaborate = elaborateText)
         newestReceived (lastState (M.init p_ends) h).ref 0 0 := hactClause.1
     have hmsgDisj : ((actChoice (elaborateText p_ends) hw (lastState (M.init p_ends) h) 0).2.ctl 0).msg 1 =
           ((lastState (M.init p_ends) h).ctl 0).msg 1 ∨
-        ((lastState (M.init p_ends) h).ctl 0).pc = 3 ∨
-        ((lastState (M.init p_ends) h).ctl 0).pc = 7 := hactClause.2.2.2
+        ((lastState (M.init p_ends) h).ctl 0).pc = 7 ∨
+        ((lastState (M.init p_ends) h).ctl 0).pc = 11 := hactClause.2.2.2
     have hmsgSucc : ((actChoice (elaborateText p_ends) hw (lastState (M.init p_ends) h) 0).2.ctl 0).msg 1 =
         some (endsMsg 0) := by
       rcases hpcases with hpc | hpc | hpc | hpc
@@ -294,28 +294,28 @@ theorem endsHist0_step {M : CodeModel} (hE : M.elaborate = elaborateText)
         rw [hm]
         exact hmsg (Or.inr (Or.inr hpc))
     have hpcSuccCases :
-        ((actChoice (elaborateText p_ends) hw (lastState (M.init p_ends) h) 0).2.ctl 0).pc = 4 ∨
-        ((actChoice (elaborateText p_ends) hw (lastState (M.init p_ends) h) 0).2.ctl 0).pc = 5 ∨
-        ((actChoice (elaborateText p_ends) hw (lastState (M.init p_ends) h) 0).2.ctl 0).pc = 6 := by
+        ((actChoice (elaborateText p_ends) hw (lastState (M.init p_ends) h) 0).2.ctl 0).pc = 8 ∨
+        ((actChoice (elaborateText p_ends) hw (lastState (M.init p_ends) h) 0).2.ctl 0).pc = 9 ∨
+        ((actChoice (elaborateText p_ends) hw (lastState (M.init p_ends) h) 0).2.ctl 0).pc = 10 := by
       rcases hpcases with hpc | hpc | hpc | hpc
       · exact Or.inl (hfacts.2.2.1 hpc)
       · exact Or.inr (Or.inl (hfacts.2.2.2.1 hpc))
       · have hr0 := hreg5 hpc
         exact Or.inr (Or.inr ((hfacts.2.2.2.2.1 hpc).1 hr0))
       · exact Or.inr (Or.inr ((hfacts.2.2.2.2.2.1 hpc).1))
-    have hendSuccOfPc6 : ((lastState (M.init p_ends) h).ctl 0).pc = 6 →
+    have hendSuccOfPc6 : ((lastState (M.init p_ends) h).ctl 0).pc = 10 →
         (actChoice (elaborateText p_ends) hw (lastState (M.init p_ends) h) 0).2.ref.ended 0 =
           true := by
       intro hpc6
       have hi6 : (elaborateText p_ends).instr ((lastState (M.init p_ends) h).ctl 0).pc =
           some .stop := by
         rw [hpc6, ends_instr_elab]
-        simp only [show ¬((6 : Nat) = 2) by omega, show ¬((6 : Nat) = 3) by omega,
-          show ¬((6 : Nat) = 4) by omega, show ¬((6 : Nat) = 5) by omega, ↓reduceIte]
+        simp only [show ¬((10 : Nat) = 6) by omega, show ¬((10 : Nat) = 7) by omega,
+          show ¬((10 : Nat) = 8) by omega, show ¬((10 : Nat) = 9) by omega, ↓reduceIte]
       simp only [actChoice, hi6, execStepOf]
       show upd (lastState (M.init p_ends) h).ref.ended 0 true 0 = true
       exact updAtSelf _ _ _
-    have hendSuccFalse : ((lastState (M.init p_ends) h).ctl 0).pc ≠ 6 →
+    have hendSuccFalse : ((lastState (M.init p_ends) h).ctl 0).pc ≠ 10 →
         (actChoice (elaborateText p_ends) hw (lastState (M.init p_ends) h) 0).2.ref.ended 0 =
           false := by
       intro hpcne
@@ -382,7 +382,7 @@ theorem endsHist0_step {M : CodeModel} (hE : M.elaborate = elaborateText)
         have hdSucc : endsDist0
             (actChoice (elaborateText p_ends) hw (lastState (M.init p_ends) h) 0).2 = 3 := by
           have hpc4 : ((actChoice (elaborateText p_ends) hw
-              (lastState (M.init p_ends) h) 0).2.ctl 0).pc = 4 := hfacts.2.2.1 hpc
+              (lastState (M.init p_ends) h) 0).2.ctl 0).pc = 8 := hfacts.2.2.1 hpc
           have hend4 := hendSuccFalse (by omega)
           have hne4 : ¬ ((actChoice (elaborateText p_ends) hw
               (lastState (M.init p_ends) h) 0).2.ref.ended 0 = true) := by
@@ -390,16 +390,16 @@ theorem endsHist0_step {M : CodeModel} (hE : M.elaborate = elaborateText)
             intro hcon
             cases hcon
           simp only [endsDist0, if_neg hne4, if_neg (show ¬(((actChoice
-              (elaborateText p_ends) hw (lastState (M.init p_ends) h) 0).2.ctl 0).pc = 3) by omega),
+              (elaborateText p_ends) hw (lastState (M.init p_ends) h) 0).2.ctl 0).pc = 7) by omega),
             if_pos hpc4]
         omega
       · have hdPred : endsDist0 (lastState (M.init p_ends) h) = 3 := by
           simp only [endsDist0, if_neg hneTrue, if_neg (show ¬(((lastState
-              (M.init p_ends) h).ctl 0).pc = 3) by omega), if_pos hpc]
+              (M.init p_ends) h).ctl 0).pc = 7) by omega), if_pos hpc]
         have hdSucc : endsDist0
             (actChoice (elaborateText p_ends) hw (lastState (M.init p_ends) h) 0).2 = 2 := by
           have hpc5 : ((actChoice (elaborateText p_ends) hw
-              (lastState (M.init p_ends) h) 0).2.ctl 0).pc = 5 := hfacts.2.2.2.1 hpc
+              (lastState (M.init p_ends) h) 0).2.ctl 0).pc = 9 := hfacts.2.2.2.1 hpc
           have hend5 := hendSuccFalse (by omega)
           have hne5 : ¬ ((actChoice (elaborateText p_ends) hw
               (lastState (M.init p_ends) h) 0).2.ref.ended 0 = true) := by
@@ -408,21 +408,21 @@ theorem endsHist0_step {M : CodeModel} (hE : M.elaborate = elaborateText)
             cases hcon
           simp only [endsDist0, if_neg hne5,
             if_neg (show ¬(((actChoice (elaborateText p_ends) hw
-              (lastState (M.init p_ends) h) 0).2.ctl 0).pc = 3) by omega),
+              (lastState (M.init p_ends) h) 0).2.ctl 0).pc = 7) by omega),
             if_neg (show ¬(((actChoice (elaborateText p_ends) hw
-              (lastState (M.init p_ends) h) 0).2.ctl 0).pc = 4) by omega),
+              (lastState (M.init p_ends) h) 0).2.ctl 0).pc = 8) by omega),
             if_pos hpc5]
         omega
       · have hdPred : endsDist0 (lastState (M.init p_ends) h) = 2 := by
           simp only [endsDist0, if_neg hneTrue,
-            if_neg (show ¬(((lastState (M.init p_ends) h).ctl 0).pc = 3) by omega),
-            if_neg (show ¬(((lastState (M.init p_ends) h).ctl 0).pc = 4) by omega),
+            if_neg (show ¬(((lastState (M.init p_ends) h).ctl 0).pc = 7) by omega),
+            if_neg (show ¬(((lastState (M.init p_ends) h).ctl 0).pc = 8) by omega),
             if_pos hpc]
         have hdSucc : endsDist0
             (actChoice (elaborateText p_ends) hw (lastState (M.init p_ends) h) 0).2 = 1 := by
           have hr0 := hreg5 hpc
           have hpc6 : ((actChoice (elaborateText p_ends) hw
-              (lastState (M.init p_ends) h) 0).2.ctl 0).pc = 6 :=
+              (lastState (M.init p_ends) h) 0).2.ctl 0).pc = 10 :=
             (hfacts.2.2.2.2.1 hpc).1 hr0
           have hend6 := hendSuccFalse (by omega)
           have hne6 : ¬ ((actChoice (elaborateText p_ends) hw
@@ -432,18 +432,18 @@ theorem endsHist0_step {M : CodeModel} (hE : M.elaborate = elaborateText)
             cases hcon
           simp only [endsDist0, if_neg hne6,
             if_neg (show ¬(((actChoice (elaborateText p_ends) hw
-              (lastState (M.init p_ends) h) 0).2.ctl 0).pc = 3) by omega),
+              (lastState (M.init p_ends) h) 0).2.ctl 0).pc = 7) by omega),
             if_neg (show ¬(((actChoice (elaborateText p_ends) hw
-              (lastState (M.init p_ends) h) 0).2.ctl 0).pc = 4) by omega),
+              (lastState (M.init p_ends) h) 0).2.ctl 0).pc = 8) by omega),
             if_neg (show ¬(((actChoice (elaborateText p_ends) hw
-              (lastState (M.init p_ends) h) 0).2.ctl 0).pc = 5) by omega),
+              (lastState (M.init p_ends) h) 0).2.ctl 0).pc = 9) by omega),
             if_pos hpc6]
         omega
       · have hdPred : endsDist0 (lastState (M.init p_ends) h) = 1 := by
           simp only [endsDist0, if_neg hneTrue,
-            if_neg (show ¬(((lastState (M.init p_ends) h).ctl 0).pc = 3) by omega),
-            if_neg (show ¬(((lastState (M.init p_ends) h).ctl 0).pc = 4) by omega),
-            if_neg (show ¬(((lastState (M.init p_ends) h).ctl 0).pc = 5) by omega),
+            if_neg (show ¬(((lastState (M.init p_ends) h).ctl 0).pc = 7) by omega),
+            if_neg (show ¬(((lastState (M.init p_ends) h).ctl 0).pc = 8) by omega),
+            if_neg (show ¬(((lastState (M.init p_ends) h).ctl 0).pc = 9) by omega),
             if_pos hpc]
         have hdSucc : endsDist0
             (actChoice (elaborateText p_ends) hw (lastState (M.init p_ends) h) 0).2 = 0 := by

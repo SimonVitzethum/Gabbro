@@ -125,7 +125,7 @@ theorem k3m1_pDet_deterministicB {M : CodeModel} (hE : M.elaborate = elaborateTe
     DeterministicRuns (M.execsB p_det h) (M.decl p_det).outside := by
   obtain ⟨ho, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -,
     hlab⟩ := pDet_declF1
-  refine deterministicRunsB_f1 (head := 1) (lbl := 0) (ch := 0) (qlab := fun _ => 0)
+  refine deterministicRunsB_f1 (head := 4) (lbl := 0) (ch := 0) (qlab := fun _ => 0)
     (fun pc i hi => pDet_instr_cases hE hi) (pDet_entry hE) ho (fun q => hlab q) hc
 
 /-- The determinism leg over A (LegsGoal:58-59, A part) at `p_det`: determinism over B

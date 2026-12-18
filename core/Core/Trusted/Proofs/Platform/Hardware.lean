@@ -20,7 +20,7 @@ theorem Hw.CryptoOk_erfuellbar : ∃ h : Hw, h.CryptoOk := by
             specBarrier := false,
             mac := fun k d => Nat.pair ((Nat.unpair k).1 ^^^ d)
               (((Nat.unpair (Nat.unpair k).2).1) ^^^ (((Nat.unpair (Nat.unpair k).2).2) * d)),
-            keyOf := Nat.pair }, ?_, ?_, ?_, ?_, ?_, ?_⟩
+            keyOf := Nat.pair }, ?_, ?_, ?_, ?_⟩
   · -- perfect secrecy: reach the target output at `d₁` under a key whose third component is `0`
     intro d₁ d₂ b g
     obtain ⟨a0, b0, c0, hK0⟩ := hunpair2 b g
@@ -32,20 +32,6 @@ theorem Hw.CryptoOk_erfuellbar : ∃ h : Hw, h.CryptoOk := by
     constructor
     · simp only [Nat.xor_assoc, Nat.xor_self, Nat.xor_zero, Nat.one_mul, Nat.zero_mul]
     · simp only [Nat.zero_mul, Nat.xor_zero]
-  · intro a b a' b' h
-    have h2 : Nat.pair a b = Nat.pair a' b' := h
-    exact Nat.pair_eq_pair.mp h2
-  · intro b g d d' h
-    have hpair : Nat.pair ((Nat.unpair (Nat.pair b g)).1 ^^^ d) (((Nat.unpair (Nat.unpair (Nat.pair b g)).2).1) ^^^ (((Nat.unpair (Nat.unpair (Nat.pair b g)).2).2) * d))
-        = Nat.pair ((Nat.unpair (Nat.pair b g)).1 ^^^ d') (((Nat.unpair (Nat.unpair (Nat.pair b g)).2).1) ^^^ (((Nat.unpair (Nat.unpair (Nat.pair b g)).2).2) * d')) := h
-    have h1 : ((Nat.unpair (Nat.pair b g)).1) ^^^ d = ((Nat.unpair (Nat.pair b g)).1) ^^^ d' :=
-      (Nat.pair_eq_pair.mp hpair).1
-    have key : ∀ x : Nat, ((Nat.unpair (Nat.pair b g)).1) ^^^ (((Nat.unpair (Nat.pair b g)).1) ^^^ x) = x := by
-      intro x
-      simp only [← Nat.xor_assoc, Nat.xor_self, Nat.xor_zero, Nat.zero_xor, Nat.one_mul, Nat.zero_mul]
-    calc d = ((Nat.unpair (Nat.pair b g)).1) ^^^ (((Nat.unpair (Nat.pair b g)).1) ^^^ d) := (key d).symm
-      _ = ((Nat.unpair (Nat.pair b g)).1) ^^^ (((Nat.unpair (Nat.pair b g)).1) ^^^ d') := by rw [h1]
-      _ = d' := key d'
   · intro b g d
     obtain ⟨a0, b0, c0, hK0⟩ := hunpair2 b g
     by_cases hc0 : c0 = 0

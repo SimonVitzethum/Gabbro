@@ -18,120 +18,120 @@ open Gabbro.Core.Goal
   and the finished-thread appendage consumed by the transfer.
 -/
 
-/-- The instruction at address `1` of the spawnjoin table. -/
+/-- The instruction at address `4` of the spawnjoin table. -/
 theorem sj_instr1 {C : Code} (hF : SjInstrTableF C) :
-    C.instr 1 = some (.const 0 1) := by
-  have hh := hF 1
+    C.instr 4 = some (.const 0 1) := by
+  have hh := hF 4
   simpa only [↓reduceIte, ite_false] using hh
 
-/-- The instruction at address `3` of the spawnjoin table. -/
+/-- The instruction at address `6` of the spawnjoin table. -/
 theorem sj_instr3 {C : Code} (hF : SjInstrTableF C) :
-    C.instr 3 = some (.spawn 0 0) := by
-  have hh := hF 3
-  simpa only [↓reduceIte, ite_false, show ¬((3 : Nat) = 1) by omega,
-    show ¬((3 : Nat) = 2) by omega] using hh
-
-/-- The instruction at address `5` of the spawnjoin table. -/
-theorem sj_instr5 {C : Code} (hF : SjInstrTableF C) :
-    C.instr 5 = some (.join 0) := by
-  have hh := hF 5
-  simpa only [↓reduceIte, ite_false, show ¬((5 : Nat) = 1) by omega,
-    show ¬((5 : Nat) = 2) by omega, show ¬((5 : Nat) = 3) by omega,
-    show ¬((5 : Nat) = 4) by omega] using hh
-
-/-- The instruction at address `7` of the spawnjoin table. -/
-theorem sj_instr7 {C : Code} (hF : SjInstrTableF C) :
-    C.instr 7 = some (.jump 9) := by
-  have hh := hF 7
-  simpa only [↓reduceIte, ite_false, show ¬((7 : Nat) = 1) by omega,
-    show ¬((7 : Nat) = 2) by omega, show ¬((7 : Nat) = 3) by omega,
-    show ¬((7 : Nat) = 4) by omega, show ¬((7 : Nat) = 5) by omega,
-    show ¬((7 : Nat) = 6) by omega] using hh
+    C.instr 6 = some (.spawn 0 0) := by
+  have hh := hF 6
+  simpa only [↓reduceIte, ite_false, show ¬((6 : Nat) = 4) by omega,
+    show ¬((6 : Nat) = 5) by omega] using hh
 
 /-- The instruction at address `8` of the spawnjoin table. -/
-theorem sj_instr8 {C : Code} (hF : SjInstrTableF C) :
-    C.instr 8 = some .stop := by
+theorem sj_instr5 {C : Code} (hF : SjInstrTableF C) :
+    C.instr 8 = some (.join 0) := by
   have hh := hF 8
-  simpa only [↓reduceIte, ite_false, show ¬((8 : Nat) = 1) by omega,
-    show ¬((8 : Nat) = 2) by omega, show ¬((8 : Nat) = 3) by omega,
-    show ¬((8 : Nat) = 4) by omega, show ¬((8 : Nat) = 5) by omega,
-    show ¬((8 : Nat) = 6) by omega, show ¬((8 : Nat) = 7) by omega] using hh
+  simpa only [↓reduceIte, ite_false, show ¬((8 : Nat) = 4) by omega,
+    show ¬((8 : Nat) = 5) by omega, show ¬((8 : Nat) = 6) by omega,
+    show ¬((8 : Nat) = 7) by omega] using hh
 
 /-- The instruction at address `10` of the spawnjoin table. -/
-theorem sj_instr10 {C : Code} (hF : SjInstrTableF C) :
-    C.instr 10 = some (.jump 9) := by
+theorem sj_instr7 {C : Code} (hF : SjInstrTableF C) :
+    C.instr 10 = some (.jump 12) := by
   have hh := hF 10
-  simpa only [↓reduceIte, ite_false, show ¬((10 : Nat) = 1) by omega,
-    show ¬((10 : Nat) = 2) by omega, show ¬((10 : Nat) = 3) by omega,
-    show ¬((10 : Nat) = 4) by omega, show ¬((10 : Nat) = 5) by omega,
-    show ¬((10 : Nat) = 6) by omega, show ¬((10 : Nat) = 7) by omega,
-    show ¬((10 : Nat) = 8) by omega, show ¬((10 : Nat) = 9) by omega] using hh
+  simpa only [↓reduceIte, ite_false, show ¬((10 : Nat) = 4) by omega,
+    show ¬((10 : Nat) = 5) by omega, show ¬((10 : Nat) = 6) by omega,
+    show ¬((10 : Nat) = 7) by omega, show ¬((10 : Nat) = 8) by omega,
+    show ¬((10 : Nat) = 9) by omega] using hh
+
+/-- The instruction at address `11` of the spawnjoin table. -/
+theorem sj_instr8 {C : Code} (hF : SjInstrTableF C) :
+    C.instr 11 = some .stop := by
+  have hh := hF 11
+  simpa only [↓reduceIte, ite_false, show ¬((11 : Nat) = 4) by omega,
+    show ¬((11 : Nat) = 5) by omega, show ¬((11 : Nat) = 6) by omega,
+    show ¬((11 : Nat) = 7) by omega, show ¬((11 : Nat) = 8) by omega,
+    show ¬((11 : Nat) = 9) by omega, show ¬((11 : Nat) = 10) by omega] using hh
+
+/-- The instruction at address `13` of the spawnjoin table. -/
+theorem sj_instr10 {C : Code} (hF : SjInstrTableF C) :
+    C.instr 13 = some (.jump 12) := by
+  have hh := hF 13
+  simpa only [↓reduceIte, ite_false, show ¬((13 : Nat) = 4) by omega,
+    show ¬((13 : Nat) = 5) by omega, show ¬((13 : Nat) = 6) by omega,
+    show ¬((13 : Nat) = 7) by omega, show ¬((13 : Nat) = 8) by omega,
+    show ¬((13 : Nat) = 9) by omega, show ¬((13 : Nat) = 10) by omega,
+    show ¬((13 : Nat) = 11) by omega, show ¬((13 : Nat) = 12) by omega] using hh
 
 /-- The full spawnjoin table, as a function, gives the instruction table. -/
 theorem sjInstrTable_of_F {C : Code} (hF : SjInstrTableF C) : SjInstrTable C := by
   intro pc i hi
-  by_cases h1 : pc = 1
-  · subst h1
+  by_cases h4 : pc = 4
+  · subst h4
     rw [sj_instr1 hF] at hi
     simp only [Option.some.injEq] at hi
     subst hi
     exact Or.inl ⟨rfl, rfl⟩
-  by_cases h2 : pc = 2
-  · subst h2
+  by_cases h5 : pc = 5
+  · subst h5
     rw [sj_instr2 hF] at hi
     simp only [Option.some.injEq] at hi
     subst hi
     exact Or.inr (Or.inl ⟨rfl, rfl⟩)
-  by_cases h3 : pc = 3
-  · subst h3
+  by_cases h6 : pc = 6
+  · subst h6
     rw [sj_instr3 hF] at hi
     simp only [Option.some.injEq] at hi
     subst hi
     exact Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩))
-  by_cases h4 : pc = 4
-  · subst h4
+  by_cases h7 : pc = 7
+  · subst h7
     rw [sj_instr4 hF] at hi
     simp only [Option.some.injEq] at hi
     subst hi
     exact Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩)))
-  by_cases h5 : pc = 5
-  · subst h5
+  by_cases h8 : pc = 8
+  · subst h8
     rw [sj_instr5 hF] at hi
     simp only [Option.some.injEq] at hi
     subst hi
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩))))
-  by_cases h6 : pc = 6
-  · subst h6
+  by_cases h9 : pc = 9
+  · subst h9
     rw [sj_instr6 hF] at hi
     simp only [Option.some.injEq] at hi
     subst hi
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩)))))
-  by_cases h7 : pc = 7
-  · subst h7
+  by_cases h10 : pc = 10
+  · subst h10
     rw [sj_instr7 hF] at hi
     simp only [Option.some.injEq] at hi
     subst hi
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩))))))
-  by_cases h8 : pc = 8
-  · subst h8
+  by_cases h11 : pc = 11
+  · subst h11
     rw [sj_instr8 hF] at hi
     simp only [Option.some.injEq] at hi
     subst hi
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩)))))))
-  by_cases h9 : pc = 9
-  · subst h9
+  by_cases h12 : pc = 12
+  · subst h12
     rw [sj_instr9 hF] at hi
     simp only [Option.some.injEq] at hi
     subst hi
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩))))))))
-  by_cases h10 : pc = 10
-  · subst h10
+  by_cases h13 : pc = 13
+  · subst h13
     rw [sj_instr10 hF] at hi
     simp only [Option.some.injEq] at hi
     subst hi
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, rfl⟩))))))))
   · have hh := hF pc
-    simp only [h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, ↓reduceIte, ite_false] at hh
+    simp only [h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, ↓reduceIte, ite_false] at hh
     rw [hh] at hi
     cases hi
 
@@ -222,56 +222,56 @@ theorem sj0_thread_append_jump {C : Code} (hF : SjInstrTableF C)
     {dom0 : Ctx → Nat} (hdom0 : dom0 0 = 0) {dur : Option (Nat × Nat)}
     {L : List Ev} {qlab : Nat → Nat} (hL : ∀ e ∈ L, SjBEventForm qlab e)
     {hw : Hw} {t : TCtl} (ht : SjBInv0 t) (h0 : t.owed = none)
-    (hpc : t.pc = 7 ∨ t.pc = 10) :
+    (hpc : t.pc = 10 ∨ t.pc = 13) :
     ∃ tickEv touchEv tick2Ev touch2Ev,
       Thread (Execution.ofList (L ++ [tickEv, touchEv, .send 0 ⟨1, 0, 1⟩ 0 false none,
         tick2Ev, touch2Ev]) dom0 dur) C hw 0 t
         (idxList L.length [tickEv, touchEv, .send 0 ⟨1, 0, 1⟩ 0 false none, tick2Ev,
           touch2Ev]) ∧
-      tickEv = .tick 0 (hw.dur (.jump 9) (cellFold (hw.timingCell 0) L)
-        (t.view (.jump 9))) (Instr.jump 9).readsArrival ∧
+      tickEv = .tick 0 (hw.dur (.jump 12) (cellFold (hw.timingCell 0) L)
+        (t.view (.jump 12))) (Instr.jump 12).readsArrival ∧
       touchEv = .touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L)
-        (.jump 9) (t.touchOf { t.atJoin C.joinAt with pc := 9 } (.jump 9))) ∧
+        (.jump 12) (t.touchOf { t.atJoin C.joinAt with pc := 12 } (.jump 12))) ∧
       tick2Ev = .tick 0 (hw.dur (.send 0 0 0 0 false none)
         (cellFold (hw.timingCell 0) (L ++ [tickEv, touchEv]))
-        (({ ({ t.atJoin C.joinAt with pc := 9 }) with owed := none }).view
+        (({ ({ t.atJoin C.joinAt with pc := 12 }) with owed := none }).view
           (.send 0 0 0 0 false none))) (Instr.send 0 0 0 0 false none).readsArrival ∧
       touch2Ev = .touch 0 (hw.timingCell 0)
         (hw.touch (cellFold (hw.timingCell 0) (L ++ [tickEv, touchEv]))
           (.send 0 0 0 0 false none)
-          (({ ({ t.atJoin C.joinAt with pc := 9 }) with owed := none }).touchOf
-            (({ ({ t.atJoin C.joinAt with pc := 9 }) with owed := none }).atJoin C.joinAt).next
+          (({ ({ t.atJoin C.joinAt with pc := 12 }) with owed := none }).touchOf
+            (({ ({ t.atJoin C.joinAt with pc := 12 }) with owed := none }).atJoin C.joinAt).next
             (.send 0 0 0 0 false none))) := by
-  have hins : C.instr t.pc = some (.jump 9) := by
+  have hins : C.instr t.pc = some (.jump 12) := by
     rcases hpc with h | h <;> rw [h]
     · exact sj_instr7 hF
     · exact sj_instr10 hF
-  have ht1 : SjBInv0 { { t.atJoin C.joinAt with pc := 9 } with owed := some ⟨.jump 9,
-      t.view (.jump 9), t.touchOf { t.atJoin C.joinAt with pc := 9 } (.jump 9),
+  have ht1 : SjBInv0 { { t.atJoin C.joinAt with pc := 12 } with owed := some ⟨.jump 12,
+      t.view (.jump 12), t.touchOf { t.atJoin C.joinAt with pc := 12 } (.jump 12),
         hw.timingCell 0, cellFold (hw.timingCell 0) L, false⟩ } :=
     sjBInv0_pres_silent (x := Execution.ofList L dom0 dur) (hashf := hw.hash) (n := 0)
-      (sjInstrTable_of_F hF) h0 hins (Silent.jump 9) ht
-  have ht1t : SjBInv0 { { t.atJoin C.joinAt with pc := 9 } with owed := some (Pending.mk (.jump 9) (t.view (.jump 9))
-        (t.touchOf { t.atJoin C.joinAt with pc := 9 } (.jump 9))
+      (sjInstrTable_of_F hF) h0 hins (Silent.jump 12) ht
+  have ht1t : SjBInv0 { { t.atJoin C.joinAt with pc := 12 } with owed := some (Pending.mk (.jump 12) (t.view (.jump 12))
+        (t.touchOf { t.atJoin C.joinAt with pc := 12 } (.jump 12))
         (hw.timingCell 0) (cellFold (hw.timingCell 0) L) true) } :=
-    sjBInv0_pres_tick (t := { { t.atJoin C.joinAt with pc := 9 } with owed := some (Pending.mk
-        (.jump 9) (t.view (.jump 9))
-          (t.touchOf { t.atJoin C.joinAt with pc := 9 } (.jump 9))
+    sjBInv0_pres_tick (t := { { t.atJoin C.joinAt with pc := 12 } with owed := some (Pending.mk
+        (.jump 12) (t.view (.jump 12))
+          (t.touchOf { t.atJoin C.joinAt with pc := 12 } (.jump 12))
           (hw.timingCell 0) (cellFold (hw.timingCell 0) L) false) })
-      (p := Pending.mk (.jump 9) (t.view (.jump 9))
-        (t.touchOf { t.atJoin C.joinAt with pc := 9 } (.jump 9))
+      (p := Pending.mk (.jump 12) (t.view (.jump 12))
+        (t.touchOf { t.atJoin C.joinAt with pc := 12 } (.jump 12))
         (hw.timingCell 0) (cellFold (hw.timingCell 0) L) false) rfl rfl ht1
   have ht2 := sjBInv0_pres_touch
-    (t := { { t.atJoin C.joinAt with pc := 9 } with owed := some (Pending.mk (.jump 9)
-      (t.view (.jump 9)) (t.touchOf { t.atJoin C.joinAt with pc := 9 } (.jump 9))
+    (t := { { t.atJoin C.joinAt with pc := 12 } with owed := some (Pending.mk (.jump 12)
+      (t.view (.jump 12)) (t.touchOf { t.atJoin C.joinAt with pc := 12 } (.jump 12))
       (hw.timingCell 0) (cellFold (hw.timingCell 0) L) true) })
-    (p := Pending.mk (.jump 9) (t.view (.jump 9))
-        (t.touchOf { t.atJoin C.joinAt with pc := 9 } (.jump 9))
+    (p := Pending.mk (.jump 12) (t.view (.jump 12))
+        (t.touchOf { t.atJoin C.joinAt with pc := 12 } (.jump 12))
         (hw.timingCell 0) (cellFold (hw.timingCell 0) L) true) rfl rfl ht1t
-  have hL' : ∀ e ∈ L ++ [.tick 0 (hw.dur (.jump 9) (cellFold (hw.timingCell 0) L)
-        (t.view (.jump 9))) (Instr.jump 9).readsArrival,
-      .touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L) (.jump 9)
-        (t.touchOf { t.atJoin C.joinAt with pc := 9 } (.jump 9)))],
+  have hL' : ∀ e ∈ L ++ [.tick 0 (hw.dur (.jump 12) (cellFold (hw.timingCell 0) L)
+        (t.view (.jump 12))) (Instr.jump 12).readsArrival,
+      .touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L) (.jump 12)
+        (t.touchOf { t.atJoin C.joinAt with pc := 12 } (.jump 12)))],
       SjBEventForm qlab e := by
     intro e he
     rcases List.mem_append.mp he with h | h
@@ -282,93 +282,93 @@ theorem sj0_thread_append_jump {C : Code} (hF : SjInstrTableF C)
       · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩))))))
   obtain ⟨tick2, touch2, hH1, htick2, htouch2⟩ :=
     sj0_thread_append_send hF hdom0 hL' ht2 (Or.inr (Or.inr (Or.inr rfl))) rfl
-  have hList : (L ++ [.tick 0 (hw.dur (.jump 9) (cellFold (hw.timingCell 0) L)
-        (t.view (.jump 9))) (Instr.jump 9).readsArrival,
-      .touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L) (.jump 9)
-        (t.touchOf { t.atJoin C.joinAt with pc := 9 } (.jump 9)))]) ++
+  have hList : (L ++ [.tick 0 (hw.dur (.jump 12) (cellFold (hw.timingCell 0) L)
+        (t.view (.jump 12))) (Instr.jump 12).readsArrival,
+      .touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L) (.jump 12)
+        (t.touchOf { t.atJoin C.joinAt with pc := 12 } (.jump 12)))]) ++
       [.send 0 ⟨1, 0, 1⟩ 0 false none, tick2, touch2] =
-      L ++ [.tick 0 (hw.dur (.jump 9) (cellFold (hw.timingCell 0) L)
-        (t.view (.jump 9))) (Instr.jump 9).readsArrival,
-      .touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L) (.jump 9)
-        (t.touchOf { t.atJoin C.joinAt with pc := 9 } (.jump 9))),
+      L ++ [.tick 0 (hw.dur (.jump 12) (cellFold (hw.timingCell 0) L)
+        (t.view (.jump 12))) (Instr.jump 12).readsArrival,
+      .touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L) (.jump 12)
+        (t.touchOf { t.atJoin C.joinAt with pc := 12 } (.jump 12))),
       .send 0 ⟨1, 0, 1⟩ 0 false none, tick2, touch2] := List.append_assoc _ _ _
-  have hLen : List.length (L ++ [.tick 0 (hw.dur (.jump 9) (cellFold (hw.timingCell 0) L)
-        (t.view (.jump 9))) (Instr.jump 9).readsArrival,
-      .touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L) (.jump 9)
-        (t.touchOf { t.atJoin C.joinAt with pc := 9 } (.jump 9)))]) = L.length + 2 := by
+  have hLen : List.length (L ++ [.tick 0 (hw.dur (.jump 12) (cellFold (hw.timingCell 0) L)
+        (t.view (.jump 12))) (Instr.jump 12).readsArrival,
+      .touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L) (.jump 12)
+        (t.touchOf { t.atJoin C.joinAt with pc := 12 } (.jump 12)))]) = L.length + 2 := by
     simp only [List.length_append, List.length_cons, List.length_nil]
   rw [hList, hLen] at hH1
   have huarch1 : (Execution.ofList (L ++ [.tick 0
-        (hw.dur (.jump 9) (cellFold (hw.timingCell 0) L) (t.view (.jump 9)))
-        (Instr.jump 9).readsArrival,
-      .touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L) (.jump 9)
-        (t.touchOf { t.atJoin C.joinAt with pc := 9 } (.jump 9))),
+        (hw.dur (.jump 12) (cellFold (hw.timingCell 0) L) (t.view (.jump 12)))
+        (Instr.jump 12).readsArrival,
+      .touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L) (.jump 12)
+        (t.touchOf { t.atJoin C.joinAt with pc := 12 } (.jump 12))),
       .send 0 ⟨1, 0, 1⟩ 0 false none, tick2, touch2]) dom0 dur).uarchAt
       (L.length + 1) (hw.timingCell 0) = cellFold (hw.timingCell 0) L := by
     have h1 := uarchAt_append_add_term (dom0 := dom0) (dur := dur) (L := L)
-      (tail := [.tick 0 (hw.dur (.jump 9) (cellFold (hw.timingCell 0) L)
-          (t.view (.jump 9))) (Instr.jump 9).readsArrival,
-        .touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L) (.jump 9)
-          (t.touchOf { t.atJoin C.joinAt with pc := 9 } (.jump 9))),
+      (tail := [.tick 0 (hw.dur (.jump 12) (cellFold (hw.timingCell 0) L)
+          (t.view (.jump 12))) (Instr.jump 12).readsArrival,
+        .touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L) (.jump 12)
+          (t.touchOf { t.atJoin C.joinAt with pc := 12 } (.jump 12))),
         .send 0 ⟨1, 0, 1⟩ 0 false none, tick2, touch2]) 1 (hw.timingCell 0)
     rw [h1]
     exact cellFold_append_single_none rfl
   have hder : Thread (Execution.ofList (L ++ [.tick 0
-        (hw.dur (.jump 9) (cellFold (hw.timingCell 0) L) (t.view (.jump 9)))
-        (Instr.jump 9).readsArrival,
-      .touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L) (.jump 9)
-        (t.touchOf { t.atJoin C.joinAt with pc := 9 } (.jump 9))),
+        (hw.dur (.jump 12) (cellFold (hw.timingCell 0) L) (t.view (.jump 12)))
+        (Instr.jump 12).readsArrival,
+      .touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L) (.jump 12)
+        (t.touchOf { t.atJoin C.joinAt with pc := 12 } (.jump 12))),
       .send 0 ⟨1, 0, 1⟩ 0 false none, tick2, touch2]) dom0 dur) C hw 0
-      { { t.atJoin C.joinAt with pc := 9 } with owed := some ⟨.jump 9, t.view (.jump 9),
-          t.touchOf { t.atJoin C.joinAt with pc := 9 } (.jump 9),
+      { { t.atJoin C.joinAt with pc := 12 } with owed := some ⟨.jump 12, t.view (.jump 12),
+          t.touchOf { t.atJoin C.joinAt with pc := 12 } (.jump 12),
           hw.timingCell 0, cellFold (hw.timingCell 0) L, true⟩ }
       ((L.length + 1, (.touch 0 (hw.timingCell 0) (hw.touch ((Execution.ofList
-        (L ++ [.tick 0 (hw.dur (.jump 9) (cellFold (hw.timingCell 0) L)
-          (t.view (.jump 9))) (Instr.jump 9).readsArrival,
-        .touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L) (.jump 9)
-          (t.touchOf { t.atJoin C.joinAt with pc := 9 } (.jump 9))),
+        (L ++ [.tick 0 (hw.dur (.jump 12) (cellFold (hw.timingCell 0) L)
+          (t.view (.jump 12))) (Instr.jump 12).readsArrival,
+        .touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L) (.jump 12)
+          (t.touchOf { t.atJoin C.joinAt with pc := 12 } (.jump 12))),
         .send 0 ⟨1, 0, 1⟩ 0 false none, tick2, touch2]) dom0 dur).uarchAt
-        (L.length + 1) (hw.timingCell 0)) (.jump 9)
-        (t.touchOf { t.atJoin C.joinAt with pc := 9 } (.jump 9))))) ::
+        (L.length + 1) (hw.timingCell 0)) (.jump 12)
+        (t.touchOf { t.atJoin C.joinAt with pc := 12 } (.jump 12))))) ::
         idxList (L.length + 2) [.send 0 ⟨1, 0, 1⟩ 0 false none, tick2, touch2]) :=
-    Thread.touch (t := { { t.atJoin C.joinAt with pc := 9 } with owed := some ⟨.jump 9,
-        t.view (.jump 9),
-        t.touchOf { t.atJoin C.joinAt with pc := 9 } (.jump 9),
+    Thread.touch (t := { { t.atJoin C.joinAt with pc := 12 } with owed := some ⟨.jump 12,
+        t.view (.jump 12),
+        t.touchOf { t.atJoin C.joinAt with pc := 12 } (.jump 12),
         hw.timingCell 0, cellFold (hw.timingCell 0) L, true⟩ })
-      (p := ⟨.jump 9, t.view (.jump 9),
-        t.touchOf { t.atJoin C.joinAt with pc := 9 } (.jump 9),
+      (p := ⟨.jump 12, t.view (.jump 12),
+        t.touchOf { t.atJoin C.joinAt with pc := 12 } (.jump 12),
         hw.timingCell 0, cellFold (hw.timingCell 0) L, true⟩) rfl rfl hH1
   have hevEq : ((L.length + 1, (.touch 0 (hw.timingCell 0) (hw.touch ((Execution.ofList
-        (L ++ [.tick 0 (hw.dur (.jump 9) (cellFold (hw.timingCell 0) L)
-          (t.view (.jump 9))) (Instr.jump 9).readsArrival,
-        .touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L) (.jump 9)
-          (t.touchOf { t.atJoin C.joinAt with pc := 9 } (.jump 9))),
+        (L ++ [.tick 0 (hw.dur (.jump 12) (cellFold (hw.timingCell 0) L)
+          (t.view (.jump 12))) (Instr.jump 12).readsArrival,
+        .touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L) (.jump 12)
+          (t.touchOf { t.atJoin C.joinAt with pc := 12 } (.jump 12))),
         .send 0 ⟨1, 0, 1⟩ 0 false none, tick2, touch2]) dom0 dur).uarchAt
-        (L.length + 1) (hw.timingCell 0)) (.jump 9)
-        (t.touchOf { t.atJoin C.joinAt with pc := 9 } (.jump 9))))) ::
+        (L.length + 1) (hw.timingCell 0)) (.jump 12)
+        (t.touchOf { t.atJoin C.joinAt with pc := 12 } (.jump 12))))) ::
         idxList (L.length + 2) [.send 0 ⟨1, 0, 1⟩ 0 false none, tick2, touch2]) =
       idxList (L.length + 1) [.touch 0 (hw.timingCell 0) (hw.touch
-        (cellFold (hw.timingCell 0) L) (.jump 9)
-        (t.touchOf { t.atJoin C.joinAt with pc := 9 } (.jump 9))),
+        (cellFold (hw.timingCell 0) L) (.jump 12)
+        (t.touchOf { t.atJoin C.joinAt with pc := 12 } (.jump 12))),
         .send 0 ⟨1, 0, 1⟩ 0 false none, tick2, touch2] := by
     show ((L.length + 1, (.touch 0 (hw.timingCell 0) (hw.touch ((Execution.ofList
-        (L ++ [.tick 0 (hw.dur (.jump 9) (cellFold (hw.timingCell 0) L)
-          (t.view (.jump 9))) (Instr.jump 9).readsArrival,
-        .touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L) (.jump 9)
-          (t.touchOf { t.atJoin C.joinAt with pc := 9 } (.jump 9))),
+        (L ++ [.tick 0 (hw.dur (.jump 12) (cellFold (hw.timingCell 0) L)
+          (t.view (.jump 12))) (Instr.jump 12).readsArrival,
+        .touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L) (.jump 12)
+          (t.touchOf { t.atJoin C.joinAt with pc := 12 } (.jump 12))),
         .send 0 ⟨1, 0, 1⟩ 0 false none, tick2, touch2]) dom0 dur).uarchAt
-        (L.length + 1) (hw.timingCell 0)) (.jump 9)
-        (t.touchOf { t.atJoin C.joinAt with pc := 9 } (.jump 9))))) ::
+        (L.length + 1) (hw.timingCell 0)) (.jump 12)
+        (t.touchOf { t.atJoin C.joinAt with pc := 12 } (.jump 12))))) ::
         idxList (L.length + 2) [.send 0 ⟨1, 0, 1⟩ 0 false none, tick2, touch2]) =
       ((L.length + 1, (.touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L)
-        (.jump 9) (t.touchOf { t.atJoin C.joinAt with pc := 9 } (.jump 9))))) ::
+        (.jump 12) (t.touchOf { t.atJoin C.joinAt with pc := 12 } (.jump 12))))) ::
         idxList (L.length + 2) [.send 0 ⟨1, 0, 1⟩ 0 false none, tick2, touch2])
     rw [huarch1]
   rw [hevEq] at hder
-  have htailfull : ∀ e ∈ [.tick 0 (hw.dur (.jump 9) (cellFold (hw.timingCell 0) L)
-        (t.view (.jump 9))) (Instr.jump 9).readsArrival,
-      .touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L) (.jump 9)
-        (t.touchOf { t.atJoin C.joinAt with pc := 9 } (.jump 9))),
+  have htailfull : ∀ e ∈ [.tick 0 (hw.dur (.jump 12) (cellFold (hw.timingCell 0) L)
+        (t.view (.jump 12))) (Instr.jump 12).readsArrival,
+      .touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L) (.jump 12)
+        (t.touchOf { t.atJoin C.joinAt with pc := 12 } (.jump 12))),
       .send 0 ⟨1, 0, 1⟩ 0 false none, tick2, touch2], SjTailForm e := by
     intro e he
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at he
@@ -380,15 +380,15 @@ theorem sj0_thread_append_jump {C : Code} (hF : SjInstrTableF C)
       exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩))))
     · rw [htouch2]
       exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩))))))
-  refine ⟨.tick 0 (hw.dur (.jump 9) (cellFold (hw.timingCell 0) L)
-      (t.view (.jump 9))) (Instr.jump 9).readsArrival,
-    .touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L) (.jump 9)
-      (t.touchOf { t.atJoin C.joinAt with pc := 9 } (.jump 9))), tick2, touch2, ?_,
+  refine ⟨.tick 0 (hw.dur (.jump 12) (cellFold (hw.timingCell 0) L)
+      (t.view (.jump 12))) (Instr.jump 12).readsArrival,
+    .touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L) (.jump 12)
+      (t.touchOf { t.atJoin C.joinAt with pc := 12 } (.jump 12))), tick2, touch2, ?_,
     rfl, rfl, htick2, htouch2⟩
-  refine Thread.silent 0 (cellFold (hw.timingCell 0) L) h0 hins (Silent.jump 9)
+  refine Thread.silent 0 (cellFold (hw.timingCell 0) L) h0 hins (Silent.jump 12)
     (sj_domainAt_append hdom0 hL htailfull _) ?_
-  refine Thread.tick (p := ⟨.jump 9, t.view (.jump 9),
-    t.touchOf { t.atJoin C.joinAt with pc := 9 } (.jump 9), hw.timingCell 0,
+  refine Thread.tick (p := ⟨.jump 12, t.view (.jump 12),
+    t.touchOf { t.atJoin C.joinAt with pc := 12 } (.jump 12), hw.timingCell 0,
     cellFold (hw.timingCell 0) L, false⟩) rfl rfl uarchAt_append_take_term ?_
   exact hder
 

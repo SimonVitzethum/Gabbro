@@ -19,7 +19,7 @@ open Gabbro.Core.Axiomatic
 theorem thread_done_append_jump_ticked {h : Hw} (hrows : M0.rowsHold p0 h)
     (hcpu : h.cpuFaults = false) {y : Execution} (hyE : M0.execsB p0 h y)
     (sendMode : Bool) {t : TCtl} {p : Pending} (ht : BInvD h t) (h0 : t.owed = some p)
-    (hins : p.ins = Instr.jump 0) (htk : p.ticked = true) (hpc : t.pc = 0) :
+    (hins : p.ins = Instr.jump 3) (htk : p.ticked = true) (hpc : t.pc = 3) :
     ∃ (tu : TCtl) (tail : List Ev),
       CtrlRel t tu ∧
       (∀ e ∈ tail, YEvForm e) ∧

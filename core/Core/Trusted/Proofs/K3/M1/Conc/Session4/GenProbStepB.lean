@@ -25,7 +25,7 @@ open Gabbro.Core.Goal.M1.FamB3
 /-- A body instruction touches address `0`. -/
 theorem touchAddr_sessGen {t : TCtl} {ins : Instr}
     (h : ins = .ask 0 ∨ ins = .take 1 0 ∨ ins = .msgPayload 2 1 ∨
-      ins = .send 0 2 0 0 false none ∨ ins = .jump 2) : t.touchAddr ins = 0 := by
+      ins = .send 0 2 0 0 false none ∨ ins = .jump 5) : t.touchAddr ins = 0 := by
   rcases h with rfl | rfl | rfl | rfl | rfl <;> rfl
 
 /-- The ask and the take name register `0` as their only cell base. -/
@@ -36,20 +36,20 @@ theorem cellBases_sessGen_at {t : TCtl} (hreg0 : t.reg 0 = 0) {ins : Instr}
 /-- The payload read, the send and the jump name no cell base. -/
 theorem cellBases_sessGen_other {t : TCtl} {ins : Instr}
     (h : ins = .msgPayload 2 1 ∨ ins = .send 0 2 0 0 false none ∨
-      ins = .jump 2) : t.cellBases ins = [] := by
+      ins = .jump 5) : t.cellBases ins = [] := by
   rcases h with rfl | rfl | rfl <;> rfl
 
 /-- A body instruction other than the take takes no answer payload. -/
 theorem takenPayload_sessGen {t : TCtl} {ins : Instr}
     (h : ins = .ask 0 ∨ ins = .msgPayload 2 1 ∨
-      ins = .send 0 2 0 0 false none ∨ ins = .jump 2) : t.takenPayload ins = 0 := by
+      ins = .send 0 2 0 0 false none ∨ ins = .jump 5) : t.takenPayload ins = 0 := by
   rcases h with rfl | rfl | rfl | rfl <;> rfl
 
 /-- Two all-zero controls show the same cell bases of a body instruction. -/
 theorem cellBases_eq_of_reg_zero_sessGen {t t2 : TCtl} {ins : Instr}
     (h1 : ∀ r, t.reg r = 0) (h2 : ∀ r, t2.reg r = 0)
     (hins : ins = .ask 0 ∨ ins = .take 1 0 ∨ ins = .msgPayload 2 1 ∨
-      ins = .send 0 2 0 0 false none ∨ ins = .jump 2) :
+      ins = .send 0 2 0 0 false none ∨ ins = .jump 5) :
     t.cellBases ins = t2.cellBases ins := by
   rcases hins with rfl | rfl | rfl | rfl | rfl
   · rw [cellBases_sessGen_at (h1 0) (Or.inl rfl), cellBases_sessGen_at (h2 0) (Or.inl rfl)]
@@ -65,7 +65,7 @@ theorem cellBases_eq_of_reg_zero_sessGen {t t2 : TCtl} {ins : Instr}
 theorem view_eq_of_reg_zero_sessGen {t t2 : TCtl} {ins : Instr} (hpc : t.pc = t2.pc)
     (h1 : ∀ r, t.reg r = 0) (h2 : ∀ r, t2.reg r = 0)
     (hins : ins = .ask 0 ∨ ins = .take 1 0 ∨ ins = .msgPayload 2 1 ∨
-      ins = .send 0 2 0 0 false none ∨ ins = .jump 2) :
+      ins = .send 0 2 0 0 false none ∨ ins = .jump 5) :
     t.view ins = t2.view ins := by
   have hf1 : t.reg = fun _ => 0 := funext h1
   have hf2 : t2.reg = fun _ => 0 := funext h2
@@ -80,7 +80,7 @@ theorem touchOf_eq_of_reg_zero_sessGen {t t2 t' t2' : TCtl} {ins : Instr}
     (h1 : ∀ r, t.reg r = 0) (h2 : ∀ r, t2.reg r = 0)
     (h1' : ∀ r, t'.reg r = 0) (h2' : ∀ r, t2'.reg r = 0)
     (hins : ins = .ask 0 ∨ ins = .take 1 0 ∨ ins = .msgPayload 2 1 ∨
-      ins = .send 0 2 0 0 false none ∨ ins = .jump 2)
+      ins = .send 0 2 0 0 false none ∨ ins = .jump 5)
     (htaken : t'.takenPayload ins = t2'.takenPayload ins) :
     t.touchOf t' ins = t2.touchOf t2' ins := by
   have hf1 : t.reg = fun _ => 0 := funext h1
@@ -95,7 +95,7 @@ theorem touchOf_eq_of_reg_zero_sessGen {t t2 t' t2' : TCtl} {ins : Instr}
 /-- Emitting the ask from an invariant control at `1` leaves the strengthened
     invariant, with the ask's pinned view and touch. -/
 theorem sessGenBInvD_emit_ask {outFirst : Bool} {hw : Hw} {t : TCtl}
-    (ho : outFirst = false) (ht : SessGenBInvD outFirst hw t) (hpc : t.pc = 1)
+    (ho : outFirst = false) (ht : SessGenBInvD outFirst hw t) (hpc : t.pc = 4)
     {dm w : Nat} (hdm : dm = 0) :
     SessGenBInvD outFirst hw { t.next with owed := some (⟨.ask 0, t.view (.ask 0),
       t.touchOf t.next (.ask 0), hw.timingCell dm, w, false⟩ : Pending) } := by
@@ -104,8 +104,8 @@ theorem sessGenBInvD_emit_ask {outFirst : Bool} {hw : Hw} {t : TCtl}
   obtain ⟨hB, hr2, hmsg, -⟩ := ht
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, -⟩ := hB
   have hfreg : t.reg = fun _ => 0 := funext htreg
-  have hpcnext : t.next.pc = 2 := by
-    show t.pc + 1 = 2
+  have hpcnext : t.next.pc = 5 := by
+    show t.pc + 1 = 5
     rw [hpc]
   refine ⟨⟨h1, h2, h3, h4, h5, h6, h7, ?_⟩, hr2, hmsg, ?_⟩
   · exact Or.inr (Or.inl ⟨_, rfl, rfl, rfl, hpcnext⟩)
@@ -134,7 +134,7 @@ theorem sessGenBInvD_emit_ask {outFirst : Bool} {hw : Hw} {t : TCtl}
 /-- Emitting the head send from an invariant control at `1` leaves the
     strengthened invariant, with the send's pinned view and touch. -/
 theorem sessGenBInvD_emit_sendHead {outFirst : Bool} {hw : Hw} {t : TCtl}
-    (ho : outFirst = true) (ht : SessGenBInvD outFirst hw t) (hpc : t.pc = 1)
+    (ho : outFirst = true) (ht : SessGenBInvD outFirst hw t) (hpc : t.pc = 4)
     {dm w : Nat} (hdm : dm = 0) :
     SessGenBInvD outFirst hw { t.next with owed := some (⟨.send 0 2 0 0 false none, t.view (.send 0 2 0 0 false none),
       t.touchOf t.next (.send 0 2 0 0 false none), hw.timingCell dm, w, false⟩ :
@@ -144,8 +144,8 @@ theorem sessGenBInvD_emit_sendHead {outFirst : Bool} {hw : Hw} {t : TCtl}
   obtain ⟨hB, hr2, hmsg, -⟩ := ht
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, -⟩ := hB
   have hfreg : t.reg = fun _ => 0 := funext htreg
-  have hpcnext : t.next.pc = 2 := by
-    show t.pc + 1 = 2
+  have hpcnext : t.next.pc = 5 := by
+    show t.pc + 1 = 5
     rw [hpc]
   refine ⟨⟨h1, h2, h3, h4, h5, h6, h7, ?_⟩, hr2, hmsg, ?_⟩
   · exact Or.inr (Or.inl ⟨_, rfl, rfl, rfl, hpcnext⟩)
@@ -176,7 +176,7 @@ theorem sessGenBInvD_emit_sendHead {outFirst : Bool} {hw : Hw} {t : TCtl}
 /-- Emitting the loop send from an invariant control at `4` leaves the
     strengthened invariant, with the send's pinned view and touch. -/
 theorem sessGenBInvD_emit_sendLoop {outFirst : Bool} {hw : Hw} {t : TCtl}
-    (ht : SessGenBInvD outFirst hw t) (hpc : t.pc = 4) {dm w : Nat} (hdm : dm = 0) :
+    (ht : SessGenBInvD outFirst hw t) (hpc : t.pc = 7) {dm w : Nat} (hdm : dm = 0) :
     SessGenBInvD outFirst hw { t.next with owed := some (⟨.send 0 2 0 0 false none, t.view (.send 0 2 0 0 false none),
       t.touchOf t.next (.send 0 2 0 0 false none), hw.timingCell dm, w, false⟩ :
       Pending) } := by
@@ -184,8 +184,8 @@ theorem sessGenBInvD_emit_sendLoop {outFirst : Bool} {hw : Hw} {t : TCtl}
   obtain ⟨hB, hr2, hmsg, -⟩ := ht
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, -⟩ := hB
   have hfreg : t.reg = fun _ => 0 := funext htreg
-  have hpcnext : t.next.pc = 5 := by
-    show t.pc + 1 = 5
+  have hpcnext : t.next.pc = 8 := by
+    show t.pc + 1 = 8
     rw [hpc]
   refine ⟨⟨h1, h2, h3, h4, h5, h6, h7, ?_⟩, hr2, hmsg, ?_⟩
   · apply Or.inr
@@ -232,7 +232,7 @@ def sessPostTake (t : TCtl) : TCtl :=
 /-- The silent take-none from an invariant control at `2` leaves the
     strengthened invariant, with the take's pinned view and touch. -/
 theorem sessGenBInvD_silent_take {outFirst : Bool} {hw : Hw} {t : TCtl}
-    (ht : SessGenBInvD outFirst hw t) (hpc : t.pc = 2) {dm w : Nat} (hdm : dm = 0) :
+    (ht : SessGenBInvD outFirst hw t) (hpc : t.pc = 5) {dm w : Nat} (hdm : dm = 0) :
     SessGenBInvD outFirst hw { sessPostTake t with
         owed := some (⟨.take 1 0, t.view (.take 1 0),
           t.touchOf (sessPostTake t) (.take 1 0), hw.timingCell dm, w, false⟩ :
@@ -243,7 +243,7 @@ theorem sessGenBInvD_silent_take {outFirst : Bool} {hw : Hw} {t : TCtl}
   have hfreg : t.reg = fun _ => 0 := funext htreg
   have hctlLab : t.ctlLab = 0 := by
     simp only [TCtl.ctlLab, h5, List.foldl_nil]
-  have hpc3 : t.pc + 1 = 3 := by rw [hpc]
+  have hpc3 : t.pc + 1 = 6 := by rw [hpc]
   refine ⟨⟨h1, h2, h3, ?_, h5, ?_, ?_, ?_⟩, hr2, ?_, ?_⟩
   · intro r
     by_cases hr1 : r = 1
@@ -292,13 +292,13 @@ theorem sessGenBInvD_silent_take {outFirst : Bool} {hw : Hw} {t : TCtl}
       have htaken : (sessPostTake t).takenPayload (.take 1 0) = 0 := by
         show (((sessPostTake t).msg 1).map (fun p => p.2.payload)).getD 0 = 0
         simp only [sessPostTake, ↓reduceIte, Option.map_none, Option.getD_none]
-      have hpcpost : (sessPostTake t).pc = 3 := hpc3
+      have hpcpost : (sessPostTake t).pc = 6 := hpc3
       simp only [TCtl.touchOf, hpc, hpcpost, hfreg, hfregpost, htaddr, hcell, htaken]
 
 /-- The silent payload read from an invariant control at `3` leaves the
     strengthened invariant, with the payload read's pinned view and touch. -/
 theorem sessGenBInvD_silent_msgPayload {outFirst : Bool} {hw : Hw} {t : TCtl}
-    (ht : SessGenBInvD outFirst hw t) (hpc : t.pc = 3) {dm w : Nat} (hdm : dm = 0) :
+    (ht : SessGenBInvD outFirst hw t) (hpc : t.pc = 6) {dm w : Nat} (hdm : dm = 0) :
     SessGenBInvD outFirst hw
       { (t.put 2 ((t.msg 1).elim 0 fun p => p.2.payload)
           (joinLabel (joinLabel ((t.msg 1).elim 0 fun p => p.2.label) (t.msgLab 1))
@@ -315,7 +315,7 @@ theorem sessGenBInvD_silent_msgPayload {outFirst : Bool} {hw : Hw} {t : TCtl}
   have hmsg1 : t.msg 1 = none := hmsg 1
   have hctlLab : t.ctlLab = 0 := by
     simp only [TCtl.ctlLab, h5, List.foldl_nil]
-  have hpc4 : t.pc + 1 = 4 := by rw [hpc]
+  have hpc4 : t.pc + 1 = 7 := by rw [hpc]
   have hregpost : ∀ r, ((t.put 2 ((t.msg 1).elim 0 fun p => p.2.payload)
       (joinLabel (joinLabel ((t.msg 1).elim 0 fun p => p.2.label) (t.msgLab 1))
         t.ctlLab)).next).reg r = 0 := by
@@ -371,17 +371,17 @@ theorem sessGenBInvD_silent_msgPayload {outFirst : Bool} {hw : Hw} {t : TCtl}
         takenPayload_sessGen (Or.inr (Or.inl rfl))
       have hpcpost : ((t.put 2 ((t.msg 1).elim 0 fun p => p.2.payload)
           (joinLabel (joinLabel ((t.msg 1).elim 0 fun p => p.2.label) (t.msgLab 1))
-            t.ctlLab)).next).pc = 4 := by
-        show t.pc + 1 = 4
+            t.ctlLab)).next).pc = 7 := by
+        show t.pc + 1 = 7
         rw [hpc]
       simp only [TCtl.touchOf, hpc, hpcpost, hfreg, hfregpost, htaddr, hcell, htaken]
 
-/-- The silent jump from an invariant control at `5` leaves the strengthened
+/-- The silent jump from an invariant control at `8` leaves the strengthened
     invariant, with the jump's pinned view and touch. -/
 theorem sessGenBInvD_silent_jump {outFirst : Bool} {hw : Hw} {t : TCtl}
-    (ht : SessGenBInvD outFirst hw t) (hpc : t.pc = 5) {dm w : Nat} (hdm : dm = 0) :
-    SessGenBInvD outFirst hw { { t with pc := 2 } with
-        owed := some (⟨.jump 2, t.view (.jump 2), t.touchOf { t with pc := 2 } (.jump 2),
+    (ht : SessGenBInvD outFirst hw t) (hpc : t.pc = 8) {dm w : Nat} (hdm : dm = 0) :
+    SessGenBInvD outFirst hw { { t with pc := 5 } with
+        owed := some (⟨.jump 5, t.view (.jump 5), t.touchOf { t with pc := 5 } (.jump 5),
           hw.timingCell dm, w, false⟩ : Pending) } := by
   have htreg : ∀ r, t.reg r = 0 := sessGenBInvD_reg_zero ht
   obtain ⟨hB, hr2, hmsg, -⟩ := ht
@@ -399,7 +399,7 @@ theorem sessGenBInvD_silent_jump {outFirst : Bool} {hw : Hw} {t : TCtl}
     apply Or.inr
     exact Or.inl ⟨_, rfl, rfl, rfl, rfl⟩
   · intro p' hp'
-    have hpe : p' = ⟨.jump 2, t.view (.jump 2), t.touchOf { t with pc := 2 } (.jump 2),
+    have hpe : p' = ⟨.jump 5, t.view (.jump 5), t.touchOf { t with pc := 5 } (.jump 5),
         hw.timingCell dm, w, false⟩ := (Option.some.inj hp').symm
     subst hpe
     refine ⟨congrArg hw.timingCell hdm, (fun hins => by cases hins),
@@ -407,19 +407,19 @@ theorem sessGenBInvD_silent_jump {outFirst : Bool} {hw : Hw} {t : TCtl}
       (fun hins => by cases hins), ?_⟩
     intro _
     constructor
-    · have htaddr : t.touchAddr (.jump 2) = 0 :=
+    · have htaddr : t.touchAddr (.jump 5) = 0 :=
         touchAddr_sessGen (Or.inr (Or.inr (Or.inr (Or.inr rfl))))
-      have hcell : t.cellBases (.jump 2) = [] :=
+      have hcell : t.cellBases (.jump 5) = [] :=
         cellBases_sessGen_other (Or.inr (Or.inr rfl))
       simp only [TCtl.view, hpc, hfreg, htaddr, hcell]
-    · have hfregpost : ({ t with pc := 2 } : TCtl).reg = fun _ => 0 := funext htreg
-      have htaddr : t.touchAddr (.jump 2) = 0 :=
+    · have hfregpost : ({ t with pc := 5 } : TCtl).reg = fun _ => 0 := funext htreg
+      have htaddr : t.touchAddr (.jump 5) = 0 :=
         touchAddr_sessGen (Or.inr (Or.inr (Or.inr (Or.inr rfl))))
-      have hcell : t.cellBases (.jump 2) = [] :=
+      have hcell : t.cellBases (.jump 5) = [] :=
         cellBases_sessGen_other (Or.inr (Or.inr rfl))
-      have htaken : ∀ u : TCtl, u.takenPayload (.jump 2) = 0 :=
+      have htaken : ∀ u : TCtl, u.takenPayload (.jump 5) = 0 :=
         fun u => takenPayload_sessGen (Or.inr (Or.inr (Or.inr rfl)))
-      have hpcpost : ({ t with pc := 2 } : TCtl).pc = 2 := rfl
+      have hpcpost : ({ t with pc := 5 } : TCtl).pc = 5 := rfl
       simp only [TCtl.touchOf, hpc, hpcpost, hfreg, hfregpost, htaddr, hcell, htaken]
 
 end Gabbro.Core.Goal.M1.Session4

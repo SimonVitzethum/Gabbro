@@ -20,10 +20,7 @@ def touchedWords (img : SImage) (os : Os) (u : SState) (e : SEv) : List (Nat × 
       (match os.maps n args r with
       | some (aa, len) => (((u.threads k).map fun t => t.buf.flatMap Pending.toWords).getD [] ++
           (List.range len).map fun i => (0, aa + i, 0))
-      | none => []) ++
-      match os.stops n args with
-      | some j => if j = k then [] else ((u.threads j).map fun t => t.buf.flatMap Pending.toWords).getD []
-      | none => []
+      | none => [])
   | .trap k => ((u.threads k).map fun t => t.buf.flatMap Pending.toWords).getD []
   | .sampled (.buf j p _) _ => (((u.threads j).bind fun t => t.buf.reverse[p]?).map Pending.toWords).getD []
   | .sampled (.stale i) _ => match u.stale[i]? with
@@ -59,9 +56,7 @@ def probeTouchesEv (img : SImage) (os : Os) (p x : SEv) : Bool :=
   | .call k n args _ _ => match p with
     | .spec _ _ _ => true
     | .sampled (.buf ..) _ => true
-    | _ => p.probeCtx == some k || match os.stops n args with
-      | some j => p.probeCtx == some j
-      | none => false
+    | _ => p.probeCtx == some k
   | .glitch j _ _ => match p with
     | .spec _ _ _ => true
     | .sampled (.buf ..) _ => false
@@ -78,11 +73,16 @@ def probeTouchesEv (img : SImage) (os : Os) (p x : SEv) : Bool :=
     | _ => false
   | .trap _ => true
   | .crash => true
+  | .stopNow _ _ => match p with
+    | .spec _ _ _ => true
+    | .sampled (.buf ..) _ => true
+    | _ => false
   | .sampled .. | .outsideRead .. | .flush _ _ | .offer .. => false
 /-- Machine S's end-state equivalence: all fields equal except `stale` as a multiset. -/
 def equivS (a b : SState) : Prop :=
   a.threads = b.threads ∧ a.mem = b.mem ∧ a.durable = b.durable ∧ a.starts = b.starts ∧
-  a.quot = b.quot ∧ a.flushing = b.flushing ∧ a.mapped = b.mapped ∧ a.offer = b.offer ∧ a.stale.Perm b.stale
+  a.quot = b.quot ∧ a.flushing = b.flushing ∧ a.mapped = b.mapped ∧ a.offer = b.offer ∧
+  a.hist = b.hist ∧ a.stopping = b.stopping ∧ a.stale.Perm b.stale
 open Classical in
 /-- The index in `b.stale` of the entry `a.stale[i]` holds, for renumbering a stale sample or
     choice between two equivalent states whose stale lists are permutations of each other. -/
@@ -133,6 +133,7 @@ noncomputable def transportSEvS (a b : SState) : SEv → SEv
   | .flushDone k addr => .flushDone k addr
   | .wait k => .wait k
   | .offer k n => .offer k n
+  | .stopNow j k => .stopNow j k
 /-- Whether a step event of S is visible, as in `implS.visible`. -/
 def SEv.visibleB (img : SImage) : SEv → Bool
   | .exec _ rip => match img.code rip with
@@ -212,9 +213,7 @@ noncomputable def implS (img : SImage) (os : Os) (hw : SHw) : IdealRun.Impl wher
     | some (.glitch k .., _) => some k
     | _ => none
   forces l := match l with
-    | some (.call k n args .., _) => match os.stops n args with
-      | some j => if j = k then none else some j
-      | none => none
+    | some (.stopNow j k, _) => if j = k then none else some j
     | _ => none
   endsAll l := match l with
     | some (.crash, _) | some (.trap .., _) => true

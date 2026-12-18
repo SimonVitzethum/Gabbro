@@ -293,20 +293,21 @@ theorem k3m1_nv_fairRun {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateTe
       FairRun (M.code p) (M.decl p) h state label ∧
       (state n).ref.started c = true ∧ (M.decl p).outside c = false ∧
       deviceCtx p c = false ∧ (state n).ref.ended c = false := by
-  obtain ⟨h, hplat, hf, hcpu, hcrash, hb, h5, h15, h7⟩ := f1_hw_witness false false
+  obtain ⟨h, hplat, hf, hcpu, hcrash, hb, h5, h15, h7, h18⟩ := f1_hw_witness false false
   have hrows : M.rowsHold p_det h := by
     refine ⟨?_, hplat, ?_⟩
     · intro i hi
       rw [pDet_rowsOf hE] at hi
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-      rcases hi with rfl | rfl
+      rcases hi with rfl | rfl | rfl
       · exact h7
       · show h.faults = false
         exact hf
+      · exact h18
     · rw [hb, f1_blind_false_of_os_zero pDet_text.2.2.1]
   obtain ⟨state, label, hinf, hfair, hkind⟩ :=
     fairRun_exists (M.code p_det) (M.decl p_det) h (M.init p_det)
-  have hu0 : F1Inv (M.decl p_det) 1 (M.init p_det) :=
+  have hu0 : F1Inv (M.decl p_det) 4 (M.init p_det) :=
     f1Inv_init (f1Facts_mk hE pDet_devices pDet_instr pDet_entry pDet_declFacts.1).entry
       pDet_domains pDet_text.2.2.2.2
   refine ⟨p_det, h, state, label, 0, 0, hacc, hrows, hf, hcpu, hcrash, ⟨0, ?_⟩, hinf, hfair,
@@ -352,20 +353,21 @@ theorem k3m1_nv_boundedFair {M : CodeModel} (hE : ∀ q, M.elaborate q = elabora
       (state i).ref.started c = true ∧ (M.decl p).outside c = false ∧
       deviceCtx p c = false ∧ (state i).ref.ended c = false ∧
       (M.decl p).share ((state i).ref.dom c) = some n ∧ 0 < n := by
-  obtain ⟨h, hplat, hf, hcpu, hcrash, hb, h5, h15, h7⟩ := f1_hw_witness false false
+  obtain ⟨h, hplat, hf, hcpu, hcrash, hb, h5, h15, h7, h18⟩ := f1_hw_witness false false
   have hrows : M.rowsHold p_share h := by
     refine ⟨?_, hplat, ?_⟩
     · intro i hi
       rw [pShare_rowsOf hE] at hi
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-      rcases hi with rfl | rfl
+      rcases hi with rfl | rfl | rfl
       · exact h7
       · show h.faults = false
         exact hf
+      · exact h18
     · rw [hb, f1_blind_false_of_os_zero pShare_text.2.2.1]
-  have hF : F1Facts (M.code p_share) (M.decl p_share) 1 0 0 :=
+  have hF : F1Facts (M.code p_share) (M.decl p_share) 4 0 0 :=
     f1Facts_mk hE pShare_devices pShare_instr pShare_entry pShare_declFacts.1
-  have hu0 : F1Inv (M.decl p_share) 1 (M.init p_share) :=
+  have hu0 : F1Inv (M.decl p_share) 4 (M.init p_share) :=
     f1Inv_init hF.entry pShare_domains pShare_text.2.2.2.2
   have hbounded : BoundedFairRun (M.code p_share) (M.decl p_share) h 1
       (fun n => (fairSched (M.code p_share) (M.decl p_share) h (M.init p_share) n).1)
@@ -432,9 +434,9 @@ theorem k3m1_nv_faults {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateTex
     ∃ p h k pt, M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).faults = some (k, pt) ∧
       h.faults = true ∧ 0 < k ∧
       ∃ x, M.execsA p h x ∧ x.FaultsAtMost k ∧ ∃ i l v, x.event i = some (.fault l v) := by
-  have hF : F1Facts (M.code p_fault) (M.decl p_fault) 1 0 0 :=
+  have hF : F1Facts (M.code p_fault) (M.decl p_fault) 3 0 0 :=
     f1Facts_mk hE pFault_devices pFault_instr pFault_entry pFault_declFacts.1
-  have hu0 : F1Inv (M.decl p_fault) 1 (M.init p_fault) :=
+  have hu0 : F1Inv (M.decl p_fault) 3 (M.init p_fault) :=
     f1Inv_init hF.entry pFault_domains pFault_text.2.2.2.2
   obtain ⟨h, hrows, hftrue, hcpu⟩ := pFault_rowsHold_witness hE
   have hpayload : (0 : Nat) < 2 ^ 64 :=

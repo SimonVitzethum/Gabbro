@@ -21,7 +21,7 @@ open Gabbro.Core.Goal
     take. -/
 theorem sess_thread_append_takeRecvStop {M : CodeModel} {txt : String} (F : SessFacts M txt)
     {hw : Hw} {L : List Ev} (hL : ∀ e ∈ L, SessBEventForm e) {u : TCtl}
-    (hu : SessBInv u) (h0 : u.owed = none) (hpc : u.pc = 2) {vv : Nat}
+    (hu : SessBInv u) (h0 : u.owed = none) (hpc : u.pc = 5) {vv : Nat}
     (hvv : vv < 2 ^ 64) :
     ∃ (tickEv touchEv : Ev),
       tickEv = .tick 0 (hw.dur (Instr.take 1 0) (cellFold (hw.timingCell 0) L)
@@ -60,8 +60,8 @@ theorem sess_thread_append_takeRecvStop {M : CodeModel} {txt : String} (F : Sess
   have hlab0' : (u.atJoin (M.code txt).joinAt).lab 0 = 0 := hlab 0
   have hreg0 : (u.atJoin (M.code txt).joinAt).reg 0 = 0 :=
     hreg 0 (fun hh => Nat.succ_ne_zero 1 hh.symm)
-  have hpc1 : u1.pc = 3 := by
-    show u.pc + 1 = 3
+  have hpc1 : u1.pc = 6 := by
+    show u.pc + 1 = 6
     rw [hpc]
   have hL' : ∀ e ∈ L ++ [.recv 0 ⟨0, 0, vv⟩, tickEv, touchEv], SessBEventForm e := by
     intro e he

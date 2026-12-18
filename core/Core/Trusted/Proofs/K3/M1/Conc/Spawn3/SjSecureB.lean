@@ -20,7 +20,7 @@ open Gabbro.Core.Axiomatic
     declared answer label flows to `ℓ`. -/
 theorem sj_execsB_secretsZero {M : CodeModel} {p : String} {qlab : Nat → Nat}
     (hInstr : SjInstrTable (M.code p))
-    (hentry0 : ∀ c, c ≠ 1 → (M.code p).entry c = 1) (hentry1 : (M.code p).entry 1 = 8)
+    (hentry0 : ∀ c, c ≠ 1 → (M.code p).entry c = 4) (hentry1 : (M.code p).entry 1 = 11)
     (hout : ∀ c, (M.decl p).outside c = false)
     (hlabel : ∀ q, labelOfText p q = qlab q) {h : Hw} (hcpu : h.cpuFaults = false)
     (ℓ : Nat) (hflows : ∀ q, Flows (qlab q) ℓ) {x : Execution}
@@ -79,7 +79,7 @@ theorem sj_execsB_secretsZero {M : CodeModel} {p : String} {qlab : Nat → Nat}
 /-- Secrecy over machine B for a `p_spawnjoin`-shaped program (`sj_secureB`). -/
 theorem sj_secureB {M : CodeModel} {p : String} {qlab : Nat → Nat}
     (hInstr : SjInstrTable (M.code p))
-    (hentry0 : ∀ c, c ≠ 1 → (M.code p).entry c = 1) (hentry1 : (M.code p).entry 1 = 8)
+    (hentry0 : ∀ c, c ≠ 1 → (M.code p).entry c = 4) (hentry1 : (M.code p).entry 1 = 11)
     (hout : ∀ c, (M.decl p).outside c = false)
     (hlabel : ∀ q, labelOfText p q = qlab q) {h : Hw} (hcpu : h.cpuFaults = false)
     {ℓ : Nat} (hflows : ∀ q, Flows (qlab q) ℓ) :

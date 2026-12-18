@@ -70,7 +70,7 @@ def CodeModel.NonVacuousRest (M : CodeModel) : Prop :=
   (∀ k, k < 5 → ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ ProbOnly (M.decl p) k ∧ h.cpuFaults = false ∧
     ¬ ProbGuarantees (M.code p) (M.decl p) h (M.init p) 0) ∧
   (∀ k, k < 5 → ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ ProbOnly (M.decl p) k ∧ h.cpuFaults = false ∧
-    ¬ ProbGuaranteesB (M.execsB p h) (M.decl p) h.outsideTouches h.wall h.isolated 0 (M.initDom p)) ∧
+    ¬ ProbGuaranteesB (M.execsB p h) (M.decl p) h.outsideTouches h.wall h.isolated h.freshRandom 0 (M.initDom p)) ∧
   (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.cpuFaults = false ∧
     ¬ SharesKept (M.code p) (M.decl p) h (M.init p) (deviceCtx
     p)) ∧

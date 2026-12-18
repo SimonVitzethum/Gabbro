@@ -453,11 +453,7 @@ theorem k3m1_nv286 {M : CodeModel} (hE : M.elaborate = elaborateText)
     refine ⟨?_, hplat, ?_⟩
     · intro i hi
       rw [r286race_rowsOf hE] at hi
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
-      rcases hi with rfl | rfl
-      · exact hholds 7 (List.mem_cons_of_mem _
-          (List.mem_cons_of_mem _ List.mem_cons_self))
-      · exact hholds 3 List.mem_cons_self
+      cases hi
     · rw [r286race_os (M := M)]
       exact hblindH
   refine ⟨r286race, h0, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],

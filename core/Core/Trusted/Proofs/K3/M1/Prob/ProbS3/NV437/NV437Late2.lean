@@ -18,7 +18,7 @@ theorem endsSchedPath_succ_late1b {M : CodeModel} {os : S.Os} {hw : S.SHw}
     (ih : endsSchedPathInv M os hw hos k) : endsSchedPathInv M os hw hos (k + 1) := by
   obtain ⟨hreached, hinv, hstepsk, hfale, hfagt, hnotbadk, hthreadk, hofferk⟩ := ih
   have hinv0 : endsInv (S.lastS os (endsSchedPath M os hw hos k)) := hinv
-  obtain ⟨honly, ⟨t, ht0⟩, hinvt⟩ := hinv
+  obtain ⟨honly, ⟨t, ht0⟩, hinvt, -⟩ := hinv
   obtain ⟨hentryt, hbuft, hrip16, hblockedc, hdonec, hrdi, hrax2c, hrax8c, hrax15c, hr12c,
     hraxltc, hrbxc, hflags6c, hloopc⟩ := hinvt t ht0
   obtain ⟨hdonef, hripk, hblocked2, hblocked34⟩ := hthreadk t ht0
@@ -143,29 +143,29 @@ theorem endsSchedPath_succ_late1b {M : CodeModel} {os : S.Os} {hw : S.SHw}
         (schedPick (M.simage p_ends) os hw hos 999 0 (endsSchedPath M os hw hos 15)) =
         none := by
       rw [hpickA]; simp only [S.drawS, hrax1, hinput1]
-    have hans : os.answer (t.reg .rax) t.args
+    have hans : os.answer (S.lastS os (endsSchedPath M os hw hos 15)).hist (t.reg .rax) t.args
         (t.view (S.lastS os (endsSchedPath M os hw hos 15)).mem)
         (S.lastS os (endsSchedPath M os hw hos 15)).mapped
-        (answerOf hos 999 0 (t.reg .rax) t.args
+        (answerOf hos (S.lastS os (endsSchedPath M os hw hos 15)).hist 999 0 (t.reg .rax) t.args
           (t.view (S.lastS os (endsSchedPath M os hw hos 15)).mem)
           (S.lastS os (endsSchedPath M os hw hos 15)).mapped) [] := by
-      have hspec := Classical.choose_spec (hos.total (t.reg .rax) t.args
+      have hspec := Classical.choose_spec (hos.total (S.lastS os (endsSchedPath M os hw hos 15)).hist (t.reg .rax) t.args
         (t.view (S.lastS os (endsSchedPath M os hw hos 15)).mem)
         (S.lastS os (endsSchedPath M os hw hos 15)).mapped)
       obtain ⟨ps0, hans0⟩ := hspec
-      have hps := os_ps_nil hos _ _ _ _ _ _ hans0
+      have hps := os_ps_nil hos _ _ _ _ _ _ _ hans0
       subst hps
       simpa only [answerOf, hraxne, ↓reduceIte] using hans0
     have hcallstep : S.SStep (M.simage p_ends).code os hw
         (S.lastS os (endsSchedPath M os hw hos 15)) (.call 0 (t.reg .rax) t.args
-          (answerOf hos 999 0 (t.reg .rax) t.args
+          (answerOf hos (S.lastS os (endsSchedPath M os hw hos 15)).hist 999 0 (t.reg .rax) t.args
             (t.view (S.lastS os (endsSchedPath M os hw hos 15)).mem)
             (S.lastS os (endsSchedPath M os hw hos 15)).mapped) [])
         (S.callState os hw (S.lastS os (endsSchedPath M os hw hos 15)) 0 t
-          (answerOf hos 999 0 (t.reg .rax) t.args
+          (answerOf hos (S.lastS os (endsSchedPath M os hw hos 15)).hist 999 0 (t.reg .rax) t.args
             (t.view (S.lastS os (endsSchedPath M os hw hos 15)).mem)
             (S.lastS os (endsSchedPath M os hw hos 15)).mapped) []) := by
-      refine S.SStep.call ht0 hdonef hcode ?_ ?_ ?_ ?_ ?_ ?_ ?_
+      refine S.SStep.call ht0 hdonef hcode ?_ ?_ ?_ ?_ ?_ ?_ ?_ (by rw [hinv0.2.2.2]; exact List.not_mem_nil)
       · exact hstops_ne (by rw [hrax1]; decide) t.args
       · intro hsp
         rw [hspawn_none (by rw [hrax1]; decide)] at hsp
@@ -178,7 +178,7 @@ theorem endsSchedPath_succ_late1b {M : CodeModel} {os : S.Os} {hw : S.SHw}
           rw [hos.blocksAgree, hrax1]; rfl
         rw [hblockf] at hb
         cases hb
-      · exact hos.answerWord _ _ _ _ _ _ hans
+      · exact hos.answerWord _ _ _ _ _ _ _ hans
       · intro p hp; cases hp
       · exact hans
     obtain ⟨t'', ht''0, -, hripcall, hdonecall, -, -, -, -, -⟩ :=
@@ -186,11 +186,11 @@ theorem endsSchedPath_succ_late1b {M : CodeModel} {os : S.Os} {hw : S.SHw}
     have hsteps_inc : S.stepsOfS (M.simage p_ends) os 0
         (endsSchedPath M os hw hos 15 ++
           [(some (.call 0 (t.reg .rax) t.args
-            (answerOf hos 999 0 (t.reg .rax) t.args
+            (answerOf hos (S.lastS os (endsSchedPath M os hw hos 15)).hist 999 0 (t.reg .rax) t.args
               (t.view (S.lastS os (endsSchedPath M os hw hos 15)).mem)
               (S.lastS os (endsSchedPath M os hw hos 15)).mapped) []),
             S.callState os hw (S.lastS os (endsSchedPath M os hw hos 15)) 0 t
-              (answerOf hos 999 0 (t.reg .rax) t.args
+              (answerOf hos (S.lastS os (endsSchedPath M os hw hos 15)).hist 999 0 (t.reg .rax) t.args
                 (t.view (S.lastS os (endsSchedPath M os hw hos 15)).mem)
                 (S.lastS os (endsSchedPath M os hw hos 15)).mapped) [])]) =
         S.stepsOfS (M.simage p_ends) os 0 (endsSchedPath M os hw hos 15) + 1 := by
@@ -198,7 +198,7 @@ theorem endsSchedPath_succ_late1b {M : CodeModel} {os : S.Os} {hw : S.SHw}
       simp only [S.SEv.thread, ht0, hentryt, hctx0, Option.bind_some, beq_self_eq_true,
         ↓reduceIte]
     have hfa_match : (match some (S.SEv.call 0 (t.reg .rax) t.args
-        (answerOf hos 999 0 (t.reg .rax) t.args
+        (answerOf hos (S.lastS os (endsSchedPath M os hw hos 15)).hist 999 0 (t.reg .rax) t.args
           (t.view (S.lastS os (endsSchedPath M os hw hos 15)).mem)
           (S.lastS os (endsSchedPath M os hw hos 15)).mapped) []) with
         | some (.call _ n args r _) =>
@@ -207,11 +207,11 @@ theorem endsSchedPath_succ_late1b {M : CodeModel} {os : S.Os} {hw : S.SHw}
       simp only [hrax1, hinput1]
       exact if_neg (fun hh => by cases hh)
     have hevnotbad : (S.SEv.call 0 (t.reg .rax) t.args
-        (answerOf hos 999 0 (t.reg .rax) t.args
+        (answerOf hos (S.lastS os (endsSchedPath M os hw hos 15)).hist 999 0 (t.reg .rax) t.args
           (t.view (S.lastS os (endsSchedPath M os hw hos 15)).mem)
           (S.lastS os (endsSchedPath M os hw hos 15)).mapped) []) ≠ .crash ∧
         ∀ a v, (S.SEv.call 0 (t.reg .rax) t.args
-          (answerOf hos 999 0 (t.reg .rax) t.args
+          (answerOf hos (S.lastS os (endsSchedPath M os hw hos 15)).hist 999 0 (t.reg .rax) t.args
             (t.view (S.lastS os (endsSchedPath M os hw hos 15)).mem)
             (S.lastS os (endsSchedPath M os hw hos 15)).mapped) []) ≠ .fault a v := by
       refine ⟨fun hh => ?_, fun a v hh => ?_⟩ <;> cases hh
@@ -234,7 +234,7 @@ theorem endsSchedPath_succ_late1b {M : CodeModel} {os : S.Os} {hw : S.SHw}
     · have hoff15 : (S.lastS os (endsSchedPath M os hw hos 15)).offer = [] := by
         rw [hofferk, if_neg (by decide : ¬ (15 : Nat) = 4)]
       have hcalloff : (S.callState os hw (S.lastS os (endsSchedPath M os hw hos 15)) 0 t
-          (answerOf hos 999 0 (t.reg .rax) t.args
+          (answerOf hos (S.lastS os (endsSchedPath M os hw hos 15)).hist 999 0 (t.reg .rax) t.args
             (t.view (S.lastS os (endsSchedPath M os hw hos 15)).mem)
             (S.lastS os (endsSchedPath M os hw hos 15)).mapped) []).offer =
           (S.lastS os (endsSchedPath M os hw hos 15)).offer.erase (0, t.reg .rax) := callState_offer

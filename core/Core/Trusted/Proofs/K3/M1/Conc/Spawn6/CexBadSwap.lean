@@ -33,7 +33,7 @@ def evsSjBadSwap : List Ev :=
     state at its index: the only touch such a thread produces is the touch its
     `stop` owes (`StopTail`), and under the stated hardware its value is the
     timing state plus one at the constant cell `0`. -/
-theorem sj_thread1_touch_eq {C : Code} (hInstr : SjInstrTable C) (hentry : C.entry 1 = 8)
+theorem sj_thread1_touch_eq {C : Code} (hInstr : SjInstrTable C) (hentry : C.entry 1 = 11)
     {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false)
     (htouch : ∀ w ins t, hw.touch w ins t = w + 1) (tcell : ∀ d, hw.timingCell d = 0) :
     ∀ {t : TCtl} {evs : List (Nat × Ev)}, Thread x C hw 1 t evs → SjBInv1 t →

@@ -44,11 +44,11 @@ theorem sj_done1 {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
     cases hcontra
 
 /-- Context `0` is done at the addresses of `p_spawnjoin` whose instruction is
-    visible: `2, 3, 4, 5, 6, 9`. -/
+    visible: `5, 6, 7, 8, 9, 12`. -/
 theorem sj_done0 {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
     (hf : h.faults = false) (hc : h.cpuFaults = false) {u : CSys} (hu : SjInv u)
-    (hpc : (u.ctl 0).pc = 2 ∨ (u.ctl 0).pc = 3 ∨ (u.ctl 0).pc = 4 ∨
-      (u.ctl 0).pc = 5 ∨ (u.ctl 0).pc = 6 ∨ (u.ctl 0).pc = 9) :
+    (hpc : (u.ctl 0).pc = 5 ∨ (u.ctl 0).pc = 6 ∨ (u.ctl 0).pc = 7 ∨
+      (u.ctl 0).pc = 8 ∨ (u.ctl 0).pc = 9 ∨ (u.ctl 0).pc = 12) :
     Done (impl M p_spawnjoin h) 0 u := by
   intro l v hstep hactor
   obtain ⟨-, -, hpcfact⟩ := implStep_sj_class hE hf hc hu hstep
@@ -77,7 +77,7 @@ theorem sj_done0 {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
     invisible jump step stands there. -/
 theorem sj_not_done0 {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
     (hf : h.faults = false) (hc : h.cpuFaults = false) {u : CSys} (hu : SjInv u)
-    (hpc : (u.ctl 0).pc = 7 ∨ (u.ctl 0).pc = 10) :
+    (hpc : (u.ctl 0).pc = 10 ∨ (u.ctl 0).pc = 13) :
     ¬ Done (impl M p_spawnjoin h) 0 u := by
   intro hdone
   have hf' : ({ h with isolated := fun _ => false, wall := fun _ => 0 } : Hw).faults =
@@ -88,17 +88,17 @@ theorem sj_not_done0 {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
   have hro : readsOthers (M.code p_spawnjoin) u (.act 0 none false d cell wt false) =
       false := by
     have hinstr1 : (M.code p_spawnjoin).instr (u.ctl 0).pc =
-        some (.jump 9) := by
+        some (.jump 12) := by
       rw [pSpawnJoin_code_of hE, pSpawnJoin_instr]
       rcases hpc with h1 | h1 <;>
-        simp only [h1, show ¬ ((7 : Nat) = 1) by omega, show ¬ ((7 : Nat) = 2) by omega,
-          show ¬ ((7 : Nat) = 3) by omega, show ¬ ((7 : Nat) = 4) by omega,
-          show ¬ ((7 : Nat) = 5) by omega, show ¬ ((7 : Nat) = 6) by omega,
+        simp only [h1, show ¬ ((10 : Nat) = 4) by omega, show ¬ ((10 : Nat) = 5) by omega,
+          show ¬ ((10 : Nat) = 6) by omega, show ¬ ((10 : Nat) = 7) by omega,
           show ¬ ((10 : Nat) = 8) by omega, show ¬ ((10 : Nat) = 9) by omega,
-          show ¬ ((10 : Nat) = 1) by omega, show ¬ ((10 : Nat) = 2) by omega,
-          show ¬ ((10 : Nat) = 3) by omega, show ¬ ((10 : Nat) = 4) by omega,
-          show ¬ ((10 : Nat) = 5) by omega, show ¬ ((10 : Nat) = 6) by omega,
-          show ¬ ((10 : Nat) = 7) by omega, ↓reduceIte]
+          show ¬ ((13 : Nat) = 4) by omega, show ¬ ((13 : Nat) = 5) by omega,
+          show ¬ ((13 : Nat) = 6) by omega, show ¬ ((13 : Nat) = 7) by omega,
+          show ¬ ((13 : Nat) = 8) by omega, show ¬ ((13 : Nat) = 9) by omega,
+          show ¬ ((13 : Nat) = 10) by omega, show ¬ ((13 : Nat) = 11) by omega,
+          show ¬ ((13 : Nat) = 12) by omega, ↓reduceIte]
     simp only [readsOthers, hinstr1]
   have hstepimpl : (impl M p_spawnjoin h).step u (some FamB.f1JumpLabel) v := by
     refine ⟨some (.act 0 none false d cell wt false), fun _ => 0, ?_, ?_⟩

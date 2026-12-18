@@ -36,18 +36,21 @@ def CodeModel.scontract (_ : CodeModel) (p : String) : S.OsContract :=
   { (S.osCatalogue (osOfText p)).getD S.genericContract with
     persistent := fun x => match durableOfText p with
       | some (b, n) => decide (8 * b ≤ x ∧ x < 8 * b + 8 * n)
-      | none => false }
+      | none => false,
+    freshRandom := decide (17 ∈ rowsOfText p),
+    fairSched := decide (19 ∈ rowsOfText p) }
 
 /-- The image of program `p` on machine S: the code its rules produce, with its declarations and the
     classification of system calls of its host contract. -/
 def CodeModel.simage (M : CodeModel) (p : String) : S.SImage := M.srules.image p (M.sdeclOf p) (M.scontract p).io
 
-/-- The rows selected for program `p` on machine S: its rows of A and row 7 (`reliableCompute`), which S always
-    assumes, since `hwOkS` excludes a processor fault on S (`SHw.cpuFaults` is false). The image on S, which the
-    model's rules choose, selects no row: a keyed hash the image computes where the code of A computes none
-    must keep the legs of S on hardware without the rows a keyed hash needs. -/
+/-- The rows selected for program `p` on machine S: exactly its rows of A. Nothing is added for S: row 7
+    (`reliableCompute`) holds on S only where the text selects it (every accepted text does,
+    `GabbroGoal`), and `hwOkS` then excludes a processor fault. The image on S, which the model's rules
+    choose, selects no row: a keyed hash the image computes where the code of A computes none must keep
+    the legs of S on hardware without the rows a keyed hash needs. -/
 noncomputable def CodeModel.rowsOfS (M : CodeModel) (p : String) : List Nat :=
-  7 :: M.rowsOf p
+  M.rowsOf p
 
 /-- The durable region of text `p` is mappable on S as the catalogue contracts map it (in words: positive size, a
     4 KiB-aligned byte base `8 * b` at or above `2 ^ 32`, and a byte end at or below `2 ^ 47`): a condition of the
@@ -69,8 +72,9 @@ the rows of S (`rowsOfS`)
     the code where the row
     `speculationFollowsCode` is (hardware may do each also where its row is not selected: an MDS-immune processor, DOIT
     or eIBRS on), confines exactly
-    the parties the row `confined` names to the windows the program opens to them, and holds at least one store in its
-    buffer. The host exposes no
+    the parties the row `confined` names to the windows the program opens to them, holds at least one store in its
+    buffer, keeps the image intact where row 18 (`imageIntact`) is selected, and does not fault in the processor
+    where row 7 (`reliableCompute`) is selected. The host exposes no
     counter of the execution and refuses supervisor access to the program's pages: duties of the platform in
     `Goal.Legs`, not fields of `SHw`. Eight
     aligned bytes persist atomically (`Hw.persistAtomic8`, which `PlatformOk` requires), as the flush completion of S
@@ -86,7 +90,9 @@ def CodeModel.hwOkS (M : CodeModel) (p : String) (hw : S.SHw) : Prop :=
     ((∃ i ∈ M.rowsOfS p, i % 32 = 5) → hw.doit = true ∧ hw.fixedFreq = true ∧ hw.valPrefetch = false) ∧
     ((∃ i ∈ M.rowsOfS p, i % 32 = 10) → hw.specBarrier = true) ∧ ((∃ i ∈ M.rowsOfS p, i % 32 = 15) → hw.sampling =
       false) ∧
-    ((∃ i ∈ M.rowsOfS p, i % 32 = 12) → hw.specFollowsCode = true) ∧ hw.cpuFaults = false ∧
+    ((∃ i ∈ M.rowsOfS p, i % 32 = 12) → hw.specFollowsCode = true) ∧
+    ((∃ i ∈ M.rowsOfS p, i % 32 = 7) → hw.cpuFaults = false) ∧
+    ((∃ i ∈ M.rowsOfS p, i % 32 = 18) → hw.imageIntact = true) ∧
     (∃ n, hw.bufLimit = some n) ∧
     (∀ c, hw.confined c = true ↔ ∃ i ∈ M.rowsOfS p, i % 32 = 0 ∧ i / 32 = c) ∧
     hw.rflags = S.Flags.rflagsWord
@@ -97,19 +103,19 @@ def CodeModel.hwOkS (M : CodeModel) (p : String) (hw : S.SHw) : Prop :=
     last loss or crash. The two waiting contexts of one link wait on each other over the bidirectional
     wire (`Wiring.out` feeds both directions), so the ranking of the link does not exclude the group. -/
 def CodeModel.WaitsGroupWitnessA (M : CodeModel) : Prop :=
-  ∃ (ps : List String) (hs : Nat → Hw) (w : Wiring) (state : Nat → Nat → CSys)
+  ∃ (ps : List String) (hs : Nat → Hw) (w : Wiring) (state : Nat → (Nat → CSys) × Buffer)
     (label : Nat → Nat → Option CEv) (m t0 : Nat) (g : List (Nat × Ctx)),
     w ≠ [] ∧ w.Ranked ∧ (∀ p ∈ ps, M.accepts p) ∧
     (∀ k, k < ps.length → M.rowsHold (ps.getD k "") (hs k)) ∧
     DualSessions (fun k => M.decl (ps.getD k "")) ps.length w ∧
-    state 0 = (fun k => M.init (ps.getD k "")) ∧
+    state 0 = ((fun k => M.init (ps.getD k "")), []) ∧
     (∀ t, SysStep (fun k => M.code (ps.getD k "")) (fun k => M.decl (ps.getD k "")) hs
       ps.length w (state t) (label t) (state (t + 1))) ∧
-    (∀ s, t0 ≤ s → s < m → ¬ Broken w ps.length label s) ∧
-    (∀ s, s < m → Broken w ps.length label s → s < t0) ∧
-    (t0 = 0 ∨ Broken w ps.length label (t0 - 1)) ∧ t0 ≤ m ∧ g ≠ [] ∧
+    (∀ s, t0 ≤ s → s < m → ¬ Broken w ps.length state label s) ∧
+    (∀ s, s < m → Broken w ps.length state label s → s < t0) ∧
+    (t0 = 0 ∨ Broken w ps.length state label (t0 - 1)) ∧ t0 ≤ m ∧ g ≠ [] ∧
     ∀ p ∈ g, p.1 < ps.length ∧ ∃ p' ∈ g,
-      WaitsOn w (M.code (ps.getD p.1 "")) p.1 p'.1 (state m p.1) p.2
+      WaitsOn w (M.code (ps.getD p.1 "")) p.1 p'.1 ((state m).1 p.1) p.2
 
 /-- A waiting group over a ranked wiring in B: the premise bundle of the group-extension conjunct of
     `SystemKeptB` (`ComposeB.lean`), witnessed by accepted linked programs whose executions form a
@@ -117,12 +123,12 @@ def CodeModel.WaitsGroupWitnessA (M : CodeModel) : Prop :=
     from another member (`WaitsOnB`). -/
 def CodeModel.WaitsGroupWitnessB (M : CodeModel) : Prop :=
   ∃ (ps : List String) (hs : Nat → Hw) (w : Wiring) (xs : Nat → Execution)
-    (dlv : Nat → Nat → Option Nat) (g : List (Nat × Ctx)),
+    (dlv : DlvB) (g : List (Nat × Ctx)),
     w ≠ [] ∧ w.Ranked ∧ (∀ p ∈ ps, M.accepts p) ∧
     (∀ k, k < ps.length → M.rowsHold (ps.getD k "") (hs k)) ∧
     DualSessions (fun k => M.decl (ps.getD k "")) ps.length w ∧
     SysExecB (fun k => M.execsB (ps.getD k "") (hs k))
-      (fun k => (M.decl (ps.getD k "")).qlabel) ps.length w xs dlv ∧
+      (fun k => (M.decl (ps.getD k "")).qlabel) (fun k => (hs k).authenticLink) ps.length w xs dlv ∧
     (∀ k i, k < ps.length → (xs k).event i ≠ some .crash) ∧ g ≠ [] ∧
     ∀ p ∈ g, p.1 < ps.length ∧ ∃ p' ∈ g,
       WaitsOnB w (M.code (ps.getD p.1 "")) (hs p.1) p.1 p'.1 (xs p.1) p.2

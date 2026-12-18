@@ -65,22 +65,22 @@ theorem thread_transfer_append {h : Hw} (hrows : M0.rowsHold p0 h) (hcpu : h.cpu
       | jump k =>
         have hdm0 : dm = 0 := hdomY _ dm hdm
         subst hdm0
-        have hsucc : BInvD h {{t.atJoin (M0.code p0).joinAt with pc := 0} with
-            owed := some ⟨Instr.jump 0, t.view (Instr.jump 0),
-            t.touchOf {t.atJoin (M0.code p0).joinAt with pc := 0} (Instr.jump 0),
+        have hsucc : BInvD h {{t.atJoin (M0.code p0).joinAt with pc := 3} with
+            owed := some ⟨Instr.jump 3, t.view (Instr.jump 3),
+            t.touchOf {t.atJoin (M0.code p0).joinAt with pc := 3} (Instr.jump 3),
             h.timingCell 0, w, false⟩} :=
           bInvD_silent_jump (bInvD_atJoin ht (M0.code p0).joinAt) hpc1 rfl
         obtain ⟨tu', tail', hrel', hth', hforms', hsend', hhead', hnoc'⟩ := ih hsucc hev
         rcases hrel' with rfl | ⟨p1, p2, hs1, -, hinsEq, htkEq, hviewEq, htouchEq, hcellEq, htuEq, -⟩
         · exact ⟨t, tail', Or.inl rfl,
-            Thread.silent 0 w hown (instr_jump_of_pc_one hpc1) (Silent.jump 0)
+            Thread.silent 0 w hown (instr_jump_of_pc_one hpc1) (Silent.jump 3)
               (hdomZ tail' hforms' _) hth', hforms', hsend', hhead', hnoc'⟩
-        · have hp1 : p1 = ⟨Instr.jump 0, t.view (Instr.jump 0),
-              t.touchOf {t.atJoin (M0.code p0).joinAt with pc := 0} (Instr.jump 0), h.timingCell 0, w, false⟩ :=
+        · have hp1 : p1 = ⟨Instr.jump 3, t.view (Instr.jump 3),
+              t.touchOf {t.atJoin (M0.code p0).joinAt with pc := 3} (Instr.jump 3), h.timingCell 0, w, false⟩ :=
             (Option.some.inj hs1).symm
           subst hp1
-          have hp2 : p2 = ⟨Instr.jump 0, t.view (Instr.jump 0),
-              t.touchOf {t.atJoin (M0.code p0).joinAt with pc := 0} (Instr.jump 0),
+          have hp2 : p2 = ⟨Instr.jump 3, t.view (Instr.jump 3),
+              t.touchOf {t.atJoin (M0.code p0).joinAt with pc := 3} (Instr.jump 3),
               h.timingCell 0, p2.w, false⟩ := by
             cases p2 with
             | mk pi pv pt pcell pw ptk =>
@@ -89,7 +89,7 @@ theorem thread_transfer_append {h : Hw} (hrows : M0.rowsHold p0 h) (hcpu : h.cpu
                 htkEq.symm⟩
           rw [htuEq, hp2] at hth'
           exact ⟨t, tail', Or.inl rfl,
-            Thread.silent 0 p2.w hown (instr_jump_of_pc_one hpc1) (Silent.jump 0)
+            Thread.silent 0 p2.w hown (instr_jump_of_pc_one hpc1) (Silent.jump 3)
               (hdomZ tail' hforms' _) hth', hforms', hsend', hhead', hnoc'⟩
   | @emit t t' ins i e evs dm w hown hins hem hdm hsub ih =>
     intro ht hev

@@ -18,10 +18,10 @@ open Gabbro.Core.Ref
 
 /-- The `const` step of context `0` from an invariant state at address `1`. -/
 theorem const1_step_pm {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
-    {u : CSys} (hu : PmInv u) (hpc : (u.ctl 0).pc = 1) :
+    {u : CSys} (hu : PmInv u) (hpc : (u.ctl 0).pc = 4) :
     ∃ d cell w v, CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h u
         (some (.act 0 none false d cell w false)) v ∧
-      PmInv v ∧ (v.ctl 0).pc = 2 ∧ (v.ctl 2).pc = (u.ctl 2).pc ∧
+      PmInv v ∧ (v.ctl 0).pc = 5 ∧ (v.ctl 2).pc = (u.ctl 2).pc ∧
         v.ref.spawner 2 = u.ref.spawner 2 := by
   obtain ⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv, hspw⟩ := hu
   have hu' : PmInv u := ⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv, hspw⟩
@@ -42,23 +42,23 @@ theorem const1_step_pm {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
   rw [hvis] at hstep0
   refine ⟨_, _, _, _, hstep0, (cstep_pm_class hf hc hu' hstep0).1, ?_, rfl, rfl⟩
   simp only [upd, ↓reduceIte]
-  show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = 2
+  show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = 5
   rw [haj.1, hpc]
 
 /-- The overwriting `const` step of context `0` from an invariant state at address `5`. -/
 theorem const5_step_pm {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
-    {u : CSys} (hu : PmInv u) (hpc : (u.ctl 0).pc = 5) :
+    {u : CSys} (hu : PmInv u) (hpc : (u.ctl 0).pc = 8) :
     ∃ d cell w v, CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h u
         (some (.act 0 none false d cell w false)) v ∧
-      PmInv v ∧ (v.ctl 0).pc = 6 ∧ (v.ctl 2).pc = (u.ctl 2).pc ∧
+      PmInv v ∧ (v.ctl 0).pc = 9 ∧ (v.ctl 2).pc = (u.ctl 2).pc ∧
         v.ref.spawner 2 = u.ref.spawner 2 := by
   obtain ⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv, hspw⟩ := hu
   have hu' : PmInv u := ⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv, hspw⟩
   have haj := ctl_atJoin_fields (hctlInv 0 0).2.2.2.2.2.2.2.2 (elaborateText p_preempt)
   have hinstr : (elaborateText p_preempt).instr (u.ctl 0).pc = some (.const 0 0) := by
     rw [hpc, pPreempt_instr]
-    simp only [show ¬ ((5 : Nat) = 1) by omega, show ¬ ((5 : Nat) = 2) by omega,
-      show ¬ ((5 : Nat) = 3) by omega, show ¬ ((5 : Nat) = 4) by omega, ↓reduceIte]
+    simp only [show ¬ ((8 : Nat) = 4) by omega, show ¬ ((8 : Nat) = 5) by omega,
+      show ¬ ((8 : Nat) = 6) by omega, show ¬ ((8 : Nat) = 7) by omega, ↓reduceIte]
   have hexec : Exec h u.ref 0 ((u.ctl 0).atJoin (elaborateText p_preempt))
       (h.dur (.const 0 0) (u.uarch (h.timingCell (u.ref.dom 0)))
         (ctlView (u.ctl 0) (.const 0 0))) u.wallTimeline
@@ -72,15 +72,15 @@ theorem const5_step_pm {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
   rw [hvis] at hstep0
   refine ⟨_, _, _, _, hstep0, (cstep_pm_class hf hc hu' hstep0).1, ?_, rfl, rfl⟩
   simp only [upd, ↓reduceIte]
-  show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = 6
+  show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = 9
   rw [haj.1, hpc]
 
 /-- The send step of context `0` at address `2`: the message is `⟨2, 0, 2⟩`. -/
 theorem send2_step_pm {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
-    {u : CSys} (hu : PmInv u) (hpc : (u.ctl 0).pc = 2) :
+    {u : CSys} (hu : PmInv u) (hpc : (u.ctl 0).pc = 5) :
     ∃ d cell w v, CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h u
         (some (.act 0 (some (.send 0 ⟨2, 0, 2⟩ 0 false none)) true d cell w false)) v ∧
-      PmInv v ∧ (v.ctl 0).pc = 3 ∧ (v.ctl 2).pc = (u.ctl 2).pc ∧
+      PmInv v ∧ (v.ctl 0).pc = 6 ∧ (v.ctl 2).pc = (u.ctl 2).pc ∧
         v.ref.spawner 2 = u.ref.spawner 2 := by
   obtain ⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv, hspw⟩ := hu
   have hu' : PmInv u := ⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv, hspw⟩
@@ -88,7 +88,7 @@ theorem send2_step_pm {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false
   have hregA : ((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0 = 2 := by
     rw [haj.2.1 0, pm_reg_zero hu', if_pos (Or.inl hpc)]
   have hlabA : ((u.ctl 0).atJoin (elaborateText p_preempt)).lab 0 = 0 := by
-    rw [haj.2.2.1 0, pm_lab_zero hu', if_neg (by omega : ¬ (u.ctl 0).pc = 5)]
+    rw [haj.2.2.1 0, pm_lab_zero hu', if_neg (by omega : ¬ (u.ctl 0).pc = 8)]
   have hrelA : ((u.ctl 0).atJoin (elaborateText p_preempt)).rel 0 = false :=
     (haj.2.2.2.1 0).trans (hctlInv 0 0).2.2.1
   have hctlLabA : ((u.ctl 0).atJoin (elaborateText p_preempt)).ctlLab = 0 := by
@@ -96,7 +96,7 @@ theorem send2_step_pm {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false
   have hinstr : (elaborateText p_preempt).instr (u.ctl 0).pc =
       some (.send 0 0 0 0 false none) := by
     rw [hpc, pPreempt_instr]
-    simp only [show ¬ ((2 : Nat) = 1) by omega, ↓reduceIte]
+    simp only [show ¬ ((5 : Nat) = 4) by omega, ↓reduceIte]
   have hexec : Exec h u.ref 0 ((u.ctl 0).atJoin (elaborateText p_preempt))
       (h.dur (.send 0 0 0 0 false none) (u.uarch (h.timingCell (u.ref.dom 0)))
         (ctlView (u.ctl 0) (.send 0 0 0 0 false none))) u.wallTimeline
@@ -137,15 +137,15 @@ theorem send2_step_pm {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false
   rw [hvis, hr] at hstep0
   refine ⟨_, _, _, _, hstep0, (cstep_pm_class hf hc hu' hstep0).1, ?_, rfl, rfl⟩
   simp only [upd, ↓reduceIte]
-  show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = 3
+  show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = 6
   rw [haj.1, hpc]
 
 /-- The send step of context `0` at address `6`: the message is `⟨0, 0, 0⟩`. -/
 theorem send6_step_pm {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
-    {u : CSys} (hu : PmInv u) (hpc : (u.ctl 0).pc = 6) :
+    {u : CSys} (hu : PmInv u) (hpc : (u.ctl 0).pc = 9) :
     ∃ d cell w v, CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h u
         (some (.act 0 (some (.send 0 ⟨0, 0, 0⟩ 0 false none)) true d cell w false)) v ∧
-      PmInv v ∧ (v.ctl 0).pc = 7 ∧ (v.ctl 2).pc = (u.ctl 2).pc ∧
+      PmInv v ∧ (v.ctl 0).pc = 10 ∧ (v.ctl 2).pc = (u.ctl 2).pc ∧
         v.ref.spawner 2 = u.ref.spawner 2 ∧ v.ref.ended 0 = u.ref.ended 0 := by
   obtain ⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv, hspw⟩ := hu
   have hu' : PmInv u := ⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv, hspw⟩
@@ -154,7 +154,7 @@ theorem send6_step_pm {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false
     rw [haj.2.1 0, pm_reg_zero hu',
       if_neg (by intro hh; rcases hh with hh | hh | hh <;> omega)]
   have hlabA : ((u.ctl 0).atJoin (elaborateText p_preempt)).lab 0 = 0 := by
-    rw [haj.2.2.1 0, pm_lab_zero hu', if_neg (by omega : ¬ (u.ctl 0).pc = 5)]
+    rw [haj.2.2.1 0, pm_lab_zero hu', if_neg (by omega : ¬ (u.ctl 0).pc = 8)]
   have hrelA : ((u.ctl 0).atJoin (elaborateText p_preempt)).rel 0 = false :=
     (haj.2.2.2.1 0).trans (hctlInv 0 0).2.2.1
   have hctlLabA : ((u.ctl 0).atJoin (elaborateText p_preempt)).ctlLab = 0 := by
@@ -162,9 +162,9 @@ theorem send6_step_pm {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false
   have hinstr : (elaborateText p_preempt).instr (u.ctl 0).pc =
       some (.send 0 0 0 0 false none) := by
     rw [hpc, pPreempt_instr]
-    simp only [show ¬ ((6 : Nat) = 1) by omega, show ¬ ((6 : Nat) = 2) by omega,
-      show ¬ ((6 : Nat) = 3) by omega, show ¬ ((6 : Nat) = 4) by omega,
-      show ¬ ((6 : Nat) = 5) by omega, ↓reduceIte]
+    simp only [show ¬ ((9 : Nat) = 4) by omega, show ¬ ((9 : Nat) = 5) by omega,
+      show ¬ ((9 : Nat) = 6) by omega, show ¬ ((9 : Nat) = 7) by omega,
+      show ¬ ((9 : Nat) = 8) by omega, ↓reduceIte]
   have hexec : Exec h u.ref 0 ((u.ctl 0).atJoin (elaborateText p_preempt))
       (h.dur (.send 0 0 0 0 false none) (u.uarch (h.timingCell (u.ref.dom 0)))
         (ctlView (u.ctl 0) (.send 0 0 0 0 false none))) u.wallTimeline
@@ -205,15 +205,15 @@ theorem send6_step_pm {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false
   rw [hvis, hr] at hstep0
   refine ⟨_, _, _, _, hstep0, (cstep_pm_class hf hc hu' hstep0).1, ?_, rfl, rfl, rfl⟩
   simp only [upd, ↓reduceIte]
-  show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = 7
+  show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = 10
   rw [haj.1, hpc]
 
 /-- The spawn step of context `0` at address `3`: it spawns context `2` in domain `0`. -/
 theorem spawn_step_pm {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
-    {u : CSys} (hu : PmInv u) (hpc : (u.ctl 0).pc = 3) :
+    {u : CSys} (hu : PmInv u) (hpc : (u.ctl 0).pc = 6) :
     ∃ d cell w v, CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h u
         (some (.act 0 (some (.spawn 0 2 0)) true d cell w false)) v ∧
-      PmInv v ∧ (v.ctl 0).pc = 4 ∧ v.ref.started 2 = true ∧ (v.ctl 2).pc = (u.ctl 2).pc ∧
+      PmInv v ∧ (v.ctl 0).pc = 7 ∧ v.ref.started 2 = true ∧ (v.ctl 2).pc = (u.ctl 2).pc ∧
         v.ref.spawner 2 = some 0 := by
   obtain ⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv, hspw⟩ := hu
   have hu' : PmInv u := ⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv, hspw⟩
@@ -222,7 +222,7 @@ theorem spawn_step_pm {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false
     rw [haj.2.1 0, pm_reg_zero hu', if_pos (Or.inr (Or.inl hpc))]
   have hinstr : (elaborateText p_preempt).instr (u.ctl 0).pc = some (.spawn 0 0) := by
     rw [hpc, pPreempt_instr]
-    simp only [show ¬ ((3 : Nat) = 1) by omega, show ¬ ((3 : Nat) = 2) by omega, ↓reduceIte]
+    simp only [show ¬ ((6 : Nat) = 4) by omega, show ¬ ((6 : Nat) = 5) by omega, ↓reduceIte]
   have hexec : Exec h u.ref 0 ((u.ctl 0).atJoin (elaborateText p_preempt))
       (h.dur (.spawn 0 0) (u.uarch (h.timingCell (u.ref.dom 0)))
         (ctlView (u.ctl 0) (.spawn 0 0))) u.wallTimeline
@@ -241,7 +241,7 @@ theorem spawn_step_pm {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false
   rw [hvis, hr] at hstep0
   refine ⟨_, _, _, _, hstep0, (cstep_pm_class hf hc hu' hstep0).1, ?_, ?_, ?_, ?_⟩
   · simp only [upd, ↓reduceIte]
-    show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = 4
+    show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = 7
     rw [haj.1, hpc]
   · rfl
   · simp only [upd, show ¬ ((2 : Ctx) = 0) from by decide, ↓reduceIte]
@@ -251,11 +251,11 @@ theorem spawn_step_pm {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false
 /-- The preempt step of context `0` at address `4`, when context `2` has started and not
     ended: it ends context `2`. -/
 theorem preempt_step_pm {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
-    {u : CSys} (hu : PmInv u) (hpc : (u.ctl 0).pc = 4)
+    {u : CSys} (hu : PmInv u) (hpc : (u.ctl 0).pc = 7)
     (hst2 : u.ref.started 2 = true) (hend2 : u.ref.ended 2 = false) :
     ∃ d cell w v, CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h u
         (some (.act 0 (some (.preempt 0 2)) true d cell w false)) v ∧
-      PmInv v ∧ (v.ctl 0).pc = 5 ∧ v.ref.ended 2 = true ∧ (v.ctl 2).pc = (u.ctl 2).pc := by
+      PmInv v ∧ (v.ctl 0).pc = 8 ∧ v.ref.ended 2 = true ∧ (v.ctl 2).pc = (u.ctl 2).pc := by
   obtain ⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv, hspw⟩ := hu
   have hu' : PmInv u := ⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv, hspw⟩
   have haj := ctl_atJoin_fields (hctlInv 0 0).2.2.2.2.2.2.2.2 (elaborateText p_preempt)
@@ -279,8 +279,8 @@ theorem preempt_step_pm {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
     exact ⟨by omega, hst2, hend2, hlocks, htickets⟩
   have hinstr : (elaborateText p_preempt).instr (u.ctl 0).pc = some (.preempt 0) := by
     rw [hpc, pPreempt_instr]
-    simp only [show ¬ ((4 : Nat) = 1) by omega, show ¬ ((4 : Nat) = 2) by omega,
-      show ¬ ((4 : Nat) = 3) by omega, ↓reduceIte]
+    simp only [show ¬ ((7 : Nat) = 4) by omega, show ¬ ((7 : Nat) = 5) by omega,
+      show ¬ ((7 : Nat) = 6) by omega, ↓reduceIte]
   have hexec : Exec h u.ref 0 ((u.ctl 0).atJoin (elaborateText p_preempt))
       (h.dur (.preempt 0) (u.uarch (h.timingCell (u.ref.dom 0)))
         (ctlView (u.ctl 0) (.preempt 0))) u.wallTimeline
@@ -301,7 +301,7 @@ theorem preempt_step_pm {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
   rw [hvis, hr] at hstep0
   refine ⟨_, _, _, _, hstep0, (cstep_pm_class hf hc hu' hstep0).1, ?_, ?_, rfl⟩
   · simp only [upd, ↓reduceIte]
-    show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = 5
+    show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = 8
     rw [haj.1, hpc]
   · show upd u.ref.ended 2 true 2 = true
     rw [updAtSelf]
@@ -309,18 +309,18 @@ theorem preempt_step_pm {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
 /-- The stop step of context `0` from an invariant state at address `7` where it has not
     ended. -/
 theorem stop0_step_pm {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
-    {u : CSys} (hu : PmInv u) (hpc : (u.ctl 0).pc = 7) (hend0 : u.ref.ended 0 = false) :
+    {u : CSys} (hu : PmInv u) (hpc : (u.ctl 0).pc = 10) (hend0 : u.ref.ended 0 = false) :
     ∃ d cell w v, CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h u
         (some (.act 0 (some (.endCtx 0)) true d cell w false)) v ∧
-      PmInv v ∧ (v.ctl 0).pc = 7 ∧ v.ref.ended 0 = true ∧ (v.ctl 2).pc = (u.ctl 2).pc := by
+      PmInv v ∧ (v.ctl 0).pc = 10 ∧ v.ref.ended 0 = true ∧ (v.ctl 2).pc = (u.ctl 2).pc := by
   obtain ⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv, hspw⟩ := hu
   have hu' : PmInv u := ⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv, hspw⟩
   have haj := ctl_atJoin_fields (hctlInv 0 0).2.2.2.2.2.2.2.2 (elaborateText p_preempt)
   have hinstr : (elaborateText p_preempt).instr (u.ctl 0).pc = some .stop := by
     rw [hpc, pPreempt_instr]
-    simp only [show ¬ ((7 : Nat) = 1) by omega, show ¬ ((7 : Nat) = 2) by omega,
-      show ¬ ((7 : Nat) = 3) by omega, show ¬ ((7 : Nat) = 4) by omega,
-      show ¬ ((7 : Nat) = 5) by omega, show ¬ ((7 : Nat) = 6) by omega, ↓reduceIte]
+    simp only [show ¬ ((10 : Nat) = 4) by omega, show ¬ ((10 : Nat) = 5) by omega,
+      show ¬ ((10 : Nat) = 6) by omega, show ¬ ((10 : Nat) = 7) by omega,
+      show ¬ ((10 : Nat) = 8) by omega, show ¬ ((10 : Nat) = 9) by omega, ↓reduceIte]
   have hexec : Exec h u.ref 0 ((u.ctl 0).atJoin (elaborateText p_preempt))
       (h.dur .stop (u.uarch (h.timingCell (u.ref.dom 0)))
         (ctlView (u.ctl 0) .stop)) u.wallTimeline
@@ -338,11 +338,11 @@ theorem stop0_step_pm {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false
 
 /-- The send step of context `2` at address `8`: the message is `⟨0, 0, 0⟩`. -/
 theorem send8_step_pm {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
-    {u : CSys} (hu : PmInv u) (hpc : (u.ctl 2).pc = 8)
+    {u : CSys} (hu : PmInv u) (hpc : (u.ctl 2).pc = 11)
     (hst2 : u.ref.started 2 = true) (hend2 : u.ref.ended 2 = false) :
     ∃ d cell w v, CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h u
         (some (.act 2 (some (.send 2 ⟨0, 0, 0⟩ 0 false none)) true d cell w false)) v ∧
-      PmInv v ∧ (v.ctl 2).pc = 9 ∧ (v.ctl 0).pc = (u.ctl 0).pc ∧
+      PmInv v ∧ (v.ctl 2).pc = 12 ∧ (v.ctl 0).pc = (u.ctl 0).pc ∧
         v.ref.spawner 2 = u.ref.spawner 2 ∧ v.ref.ended 0 = u.ref.ended 0 := by
   obtain ⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv, hspw⟩ := hu
   have hu' : PmInv u := ⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv, hspw⟩
@@ -362,10 +362,10 @@ theorem send8_step_pm {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false
   have hinstr : (elaborateText p_preempt).instr (u.ctl 2).pc =
       some (.send 0 0 0 0 false none) := by
     rw [hpc, pPreempt_instr]
-    simp only [show ¬ ((8 : Nat) = 1) by omega, show ¬ ((8 : Nat) = 2) by omega,
-      show ¬ ((8 : Nat) = 3) by omega, show ¬ ((8 : Nat) = 4) by omega,
-      show ¬ ((8 : Nat) = 5) by omega, show ¬ ((8 : Nat) = 6) by omega,
-      show ¬ ((8 : Nat) = 7) by omega, ↓reduceIte]
+    simp only [show ¬ ((11 : Nat) = 4) by omega, show ¬ ((11 : Nat) = 5) by omega,
+      show ¬ ((11 : Nat) = 6) by omega, show ¬ ((11 : Nat) = 7) by omega,
+      show ¬ ((11 : Nat) = 8) by omega, show ¬ ((11 : Nat) = 9) by omega,
+      show ¬ ((11 : Nat) = 10) by omega, ↓reduceIte]
   have hexec : Exec h u.ref 2 ((u.ctl 2).atJoin (elaborateText p_preempt))
       (h.dur (.send 0 0 0 0 false none) (u.uarch (h.timingCell (u.ref.dom 2)))
         (ctlView (u.ctl 2) (.send 0 0 0 0 false none))) u.wallTimeline
@@ -406,31 +406,31 @@ theorem send8_step_pm {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false
   rw [hvis, hr] at hstep0
   refine ⟨_, _, _, _, hstep0, (cstep_pm_class hf hc hu' hstep0).1, ?_, rfl, rfl, rfl⟩
   simp only [upd, ↓reduceIte]
-  show ((u.ctl 2).atJoin (elaborateText p_preempt)).pc + 1 = 9
+  show ((u.ctl 2).atJoin (elaborateText p_preempt)).pc + 1 = 12
   rw [haj2.1, hpc]
 
 /-- The jump step of context `2` from an invariant state at address `9` to address `8`. -/
 theorem jump2_step_pm {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
-    {u : CSys} (hu : PmInv u) (hpc : (u.ctl 2).pc = 9)
+    {u : CSys} (hu : PmInv u) (hpc : (u.ctl 2).pc = 12)
     (hst2 : u.ref.started 2 = true) (hend2 : u.ref.ended 2 = false) :
     ∃ d cell w v, CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h u
         (some (.act 2 none false d cell w false)) v ∧
-      PmInv v ∧ (v.ctl 2).pc = 8 ∧ v.ref.started 2 = u.ref.started 2 ∧
+      PmInv v ∧ (v.ctl 2).pc = 11 ∧ v.ref.started 2 = u.ref.started 2 ∧
       v.ref.ended 2 = u.ref.ended 2 ∧ v.ref.ended 0 = u.ref.ended 0 ∧
       (v.ctl 0).pc = (u.ctl 0).pc ∧ v.ref.spawner 2 = u.ref.spawner 2 := by
   obtain ⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv, hspw⟩ := hu
   have hu' : PmInv u := ⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv, hspw⟩
-  have hinstr : (elaborateText p_preempt).instr (u.ctl 2).pc = some (.jump 8) := by
+  have hinstr : (elaborateText p_preempt).instr (u.ctl 2).pc = some (.jump 11) := by
     rw [hpc, pPreempt_instr]
-    simp only [show ¬ ((9 : Nat) = 1) by omega, show ¬ ((9 : Nat) = 2) by omega,
-      show ¬ ((9 : Nat) = 3) by omega, show ¬ ((9 : Nat) = 4) by omega,
-      show ¬ ((9 : Nat) = 5) by omega, show ¬ ((9 : Nat) = 6) by omega,
-      show ¬ ((9 : Nat) = 7) by omega, show ¬ ((9 : Nat) = 8) by omega, ↓reduceIte]
+    simp only [show ¬ ((12 : Nat) = 4) by omega, show ¬ ((12 : Nat) = 5) by omega,
+      show ¬ ((12 : Nat) = 6) by omega, show ¬ ((12 : Nat) = 7) by omega,
+      show ¬ ((12 : Nat) = 8) by omega, show ¬ ((12 : Nat) = 9) by omega,
+      show ¬ ((12 : Nat) = 10) by omega, show ¬ ((12 : Nat) = 11) by omega, ↓reduceIte]
   have hexec : Exec h u.ref 2 ((u.ctl 2).atJoin (elaborateText p_preempt))
-      (h.dur (.jump 8) (u.uarch (h.timingCell (u.ref.dom 2)))
-        (ctlView (u.ctl 2) (.jump 8))) u.wallTimeline
-      (.jump 8) none { ((u.ctl 2).atJoin (elaborateText p_preempt)) with pc := 8 } :=
-    Exec.jump 8
+      (h.dur (.jump 11) (u.uarch (h.timingCell (u.ref.dom 2)))
+        (ctlView (u.ctl 2) (.jump 11))) u.wallTimeline
+      (.jump 11) none { ((u.ctl 2).atJoin (elaborateText p_preempt)) with pc := 11 } :=
+    Exec.jump 11
   have hstep0 := CStep.act (pm_not_codeFinal_of hu' hst2 hend2)
     (pm_not_outside 2) hst2 hend2 hinstr hexec
   have hvis : visibleTo u.ref (none : Option Step) = false := rfl

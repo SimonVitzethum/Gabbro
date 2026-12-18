@@ -167,34 +167,34 @@ theorem sj_done_append_false {C : Code} (hF : SjInstrTableF C) {hw : Hw}
         subst hcr
         simp only [List.mem_singleton, reduceCtorEq] at he
     · -- jump: its tick.
-      have hins : C.instr t.pc = some (.jump 9) := by
+      have hins : C.instr t.pc = some (.jump 12) := by
         rw [hpc]
         exact sj_instr7 hF
       have huarch : (Execution.ofList (L ++ [.tick 0
-          (hw.dur (.jump 9) (cellFold (hw.timingCell 0) L)
-            (t.view (.jump 9))) (Instr.jump 9).readsArrival]) dom0 dur).uarchAt
+          (hw.dur (.jump 12) (cellFold (hw.timingCell 0) L)
+            (t.view (.jump 12))) (Instr.jump 12).readsArrival]) dom0 dur).uarchAt
           L.length (hw.timingCell 0) = cellFold (hw.timingCell 0) L :=
         uarchAt_append_take_term
       have hder : Thread (Execution.ofList (L ++ [.tick 0
-          (hw.dur (.jump 9) (cellFold (hw.timingCell 0) L)
-            (t.view (.jump 9))) (Instr.jump 9).readsArrival]) dom0 dur) C hw 0 t
+          (hw.dur (.jump 12) (cellFold (hw.timingCell 0) L)
+            (t.view (.jump 12))) (Instr.jump 12).readsArrival]) dom0 dur) C hw 0 t
           (idxList L.length [.tick 0
-            (hw.dur (.jump 9) (cellFold (hw.timingCell 0) L)
-              (t.view (.jump 9))) (Instr.jump 9).readsArrival]) :=
-        Thread.silent 0 (cellFold (hw.timingCell 0) L) hown hins (Silent.jump 9)
+            (hw.dur (.jump 12) (cellFold (hw.timingCell 0) L)
+              (t.view (.jump 12))) (Instr.jump 12).readsArrival]) :=
+        Thread.silent 0 (cellFold (hw.timingCell 0) L) hown hins (Silent.jump 12)
           (sj_domainAt_append hdom0 hL (fun e he => by
             simp only [List.mem_singleton] at he
             subst he
             exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩))))) _)
-          (Thread.tick (t := { { t.atJoin C.joinAt with pc := 9 } with owed := some ⟨.jump 9, t.view (.jump 9),
-                t.touchOf { t.atJoin C.joinAt with pc := 9 } (.jump 9),
+          (Thread.tick (t := { { t.atJoin C.joinAt with pc := 12 } with owed := some ⟨.jump 12, t.view (.jump 12),
+                t.touchOf { t.atJoin C.joinAt with pc := 12 } (.jump 12),
                 hw.timingCell 0, cellFold (hw.timingCell 0) L, false⟩ })
-              (p := ⟨.jump 9, t.view (.jump 9),
-                t.touchOf { t.atJoin C.joinAt with pc := 9 } (.jump 9),
+              (p := ⟨.jump 12, t.view (.jump 12),
+                t.touchOf { t.atJoin C.joinAt with pc := 12 } (.jump 12),
                 hw.timingCell 0, cellFold (hw.timingCell 0) L, false⟩) rfl rfl huarch
               (Thread.done _))
-      refine ⟨t, [.tick 0 (hw.dur (.jump 9) (cellFold (hw.timingCell 0) L)
-        (t.view (.jump 9))) (Instr.jump 9).readsArrival], Or.inl rfl, ?_, ?_, ?_, hder⟩
+      refine ⟨t, [.tick 0 (hw.dur (.jump 12) (cellFold (hw.timingCell 0) L)
+        (t.view (.jump 12))) (Instr.jump 12).readsArrival], Or.inl rfl, ?_, ?_, ?_, hder⟩
       · intro e he
         simp only [List.mem_singleton] at he
         subst he
@@ -215,34 +215,34 @@ theorem sj_done_append_false {C : Code} (hF : SjInstrTableF C) {hw : Hw}
         subst hcr
         simp only [List.mem_singleton, reduceCtorEq] at he
     · -- jump: its tick.
-      have hins : C.instr t.pc = some (.jump 9) := by
+      have hins : C.instr t.pc = some (.jump 12) := by
         rw [hpc]
         exact sj_instr10 hF
       have huarch : (Execution.ofList (L ++ [.tick 0
-          (hw.dur (.jump 9) (cellFold (hw.timingCell 0) L)
-            (t.view (.jump 9))) (Instr.jump 9).readsArrival]) dom0 dur).uarchAt
+          (hw.dur (.jump 12) (cellFold (hw.timingCell 0) L)
+            (t.view (.jump 12))) (Instr.jump 12).readsArrival]) dom0 dur).uarchAt
           L.length (hw.timingCell 0) = cellFold (hw.timingCell 0) L :=
         uarchAt_append_take_term
       have hder : Thread (Execution.ofList (L ++ [.tick 0
-          (hw.dur (.jump 9) (cellFold (hw.timingCell 0) L)
-            (t.view (.jump 9))) (Instr.jump 9).readsArrival]) dom0 dur) C hw 0 t
+          (hw.dur (.jump 12) (cellFold (hw.timingCell 0) L)
+            (t.view (.jump 12))) (Instr.jump 12).readsArrival]) dom0 dur) C hw 0 t
           (idxList L.length [.tick 0
-            (hw.dur (.jump 9) (cellFold (hw.timingCell 0) L)
-              (t.view (.jump 9))) (Instr.jump 9).readsArrival]) :=
-        Thread.silent 0 (cellFold (hw.timingCell 0) L) hown hins (Silent.jump 9)
+            (hw.dur (.jump 12) (cellFold (hw.timingCell 0) L)
+              (t.view (.jump 12))) (Instr.jump 12).readsArrival]) :=
+        Thread.silent 0 (cellFold (hw.timingCell 0) L) hown hins (Silent.jump 12)
           (sj_domainAt_append hdom0 hL (fun e he => by
             simp only [List.mem_singleton] at he
             subst he
             exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩))))) _)
-          (Thread.tick (t := { { t.atJoin C.joinAt with pc := 9 } with owed := some ⟨.jump 9, t.view (.jump 9),
-                t.touchOf { t.atJoin C.joinAt with pc := 9 } (.jump 9),
+          (Thread.tick (t := { { t.atJoin C.joinAt with pc := 12 } with owed := some ⟨.jump 12, t.view (.jump 12),
+                t.touchOf { t.atJoin C.joinAt with pc := 12 } (.jump 12),
                 hw.timingCell 0, cellFold (hw.timingCell 0) L, false⟩ })
-              (p := ⟨.jump 9, t.view (.jump 9),
-                t.touchOf { t.atJoin C.joinAt with pc := 9 } (.jump 9),
+              (p := ⟨.jump 12, t.view (.jump 12),
+                t.touchOf { t.atJoin C.joinAt with pc := 12 } (.jump 12),
                 hw.timingCell 0, cellFold (hw.timingCell 0) L, false⟩) rfl rfl huarch
               (Thread.done _))
-      refine ⟨t, [.tick 0 (hw.dur (.jump 9) (cellFold (hw.timingCell 0) L)
-        (t.view (.jump 9))) (Instr.jump 9).readsArrival], Or.inl rfl, ?_, ?_, ?_, hder⟩
+      refine ⟨t, [.tick 0 (hw.dur (.jump 12) (cellFold (hw.timingCell 0) L)
+        (t.view (.jump 12))) (Instr.jump 12).readsArrival], Or.inl rfl, ?_, ?_, ?_, hder⟩
       · intro e he
         simp only [List.mem_singleton] at he
         subst he

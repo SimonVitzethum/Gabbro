@@ -70,13 +70,13 @@ theorem ticksOf_le_one_stop {tail : List (Nat × Ev)}
     potential ticks. -/
 theorem thread_term_class {C : Code}
     (hInstr : ∀ pc i, C.instr pc = some i →
-      (pc = 3 ∧ i = .ask 0) ∨ (pc = 4 ∧ i = .const 3 0) ∨
-      (pc = 5 ∧ i = .const 4 10) ∨ (pc = 6 ∧ i = .const 5 1) ∨
-      (pc = 7 ∧ i = .take 1 0) ∨ (pc = 8 ∧ i = .msgPayload 2 1) ∨
-      (pc = 9 ∧ i = .branch 2 13) ∨ (pc = 10 ∧ i = .arith .add 3 3 5) ∨
-      (pc = 11 ∧ i = .arith .sub 6 4 3) ∨ (pc = 12 ∧ i = .branch 6 7) ∨
-      (pc = 13 ∧ i = .stop))
-    (hentry : C.entry 0 = 3)
+      (pc = 7 ∧ i = .ask 0) ∨ (pc = 8 ∧ i = .const 3 0) ∨
+      (pc = 9 ∧ i = .const 4 10) ∨ (pc = 10 ∧ i = .const 5 1) ∨
+      (pc = 11 ∧ i = .take 1 0) ∨ (pc = 12 ∧ i = .msgPayload 2 1) ∨
+      (pc = 13 ∧ i = .branch 2 17) ∨ (pc = 14 ∧ i = .arith .add 3 3 5) ∨
+      (pc = 15 ∧ i = .arith .sub 6 4 3) ∨ (pc = 16 ∧ i = .branch 6 11) ∨
+      (pc = 17 ∧ i = .stop))
+    (hentry : C.entry 0 = 7)
     {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) :
     ∀ {t : TCtl} {evs : List (Nat × Ev)}, Thread x C hw 0 t evs → termInv t →
       evs.Pairwise (fun p q => p.1 < q.1) →
@@ -179,7 +179,7 @@ theorem thread_term_class {C : Code}
     obtain ⟨hstopforms, hstoptick, -⟩ := htail
     have hticks1 : ticksOf evs ≤ 1 :=
       ticksOf_le_one_stop hstoptick (List.pairwise_cons.mp hpair).2
-    have hpc13 : t.pc = 13 := by
+    have hpc13 : t.pc = 17 := by
       obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
         ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
         hInstr t.pc .stop hins <;> first | exact h1 | cases h2

@@ -17,13 +17,6 @@ namespace Gabbro.Core.Axiomatic
 
 open Gabbro.Core.Ref
 
-/-- The witness run shares no handle. -/
-theorem occursNoShare (s c d shp : Nat) (h : Handle) : occursX.event s ≠ some (.share c d h shp) := by
-  intro hev
-  have hm := List.mem_of_getElem? hev
-  simp only [occursEvs, List.mem_cons, List.not_mem_nil, or_false, reduceCtorEq, false_or] at hm
-
-/-- No handle is ever given to context 2. -/
 theorem occursNoGives2 : ∀ h s, ¬ occursX.Gives 2 h s := by
   intro h s hg
   rcases hg with hg | hg | hg | hg | hg
@@ -31,11 +24,11 @@ theorem occursNoGives2 : ∀ h s, ¬ occursX.Gives 2 h s := by
     have hA := allocCases s 2 h.base size h.gen owner label kind purpose dur _ _ hev
     obtain ⟨hc, _, _, _, _, _, _⟩ := hA
     exact absurd hc (by decide)
-  · obtain ⟨d, a, _, hev⟩ := hg
-    obtain ⟨_, _, hd, _, _⟩ := uniqGrant s d 2 h a _ hev
+  · obtain ⟨d, a, hev⟩ := hg
+    obtain ⟨_, _, hd, _, _⟩ := uniqGrant s d 2 h a hev
     exact absurd hd (by decide)
-  · obtain ⟨d, shp, hev⟩ := hg
-    exact absurd hev (occursNoShare s d 2 shp h)
+  · obtain ⟨d, hev⟩ := hg
+    exact absurd hev (occursNoShare s d 2 h)
   · obtain ⟨h0, hev, _, _, _⟩ := hg
     obtain ⟨_, hc, _⟩ := uniqProtect s 2 h0 hev
     exact absurd hc (by decide)
@@ -50,11 +43,11 @@ theorem occursNoGives99 : ∀ h s, ¬ occursX.Gives 99 h s := by
     have hA := allocCases s 99 h.base size h.gen owner label kind purpose dur _ _ hev
     obtain ⟨hc, _, _, _, _, _, _⟩ := hA
     exact absurd hc (by decide)
-  · obtain ⟨d, a, _, hev⟩ := hg
-    obtain ⟨_, _, hd, _, _⟩ := uniqGrant s d 99 h a _ hev
+  · obtain ⟨d, a, hev⟩ := hg
+    obtain ⟨_, _, hd, _, _⟩ := uniqGrant s d 99 h a hev
     exact absurd hd (by decide)
-  · obtain ⟨d, shp, hev⟩ := hg
-    exact absurd hev (occursNoShare s d 99 shp h)
+  · obtain ⟨d, hev⟩ := hg
+    exact absurd hev (occursNoShare s d 99 h)
   · obtain ⟨h0, hev, _, _, _⟩ := hg
     obtain ⟨_, hc, _⟩ := uniqProtect s 99 h0 hev
     exact absurd hc (by decide)
@@ -94,16 +87,28 @@ theorem occursTemporal : Temporal occursX := by
       obtain ⟨h1, h2⟩ := huses
       rcases uniqFree i cf hf df shp hev with ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩ |
         ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩ |
-        ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩ <;>
-        subst h1 <;> subst h2 <;>
-        first
-          | exact ⟨holdsHfFree, liveHfAt20⟩
-          | exact ⟨holdsH0at42, liveH0at42⟩
-          | exact ⟨holdsH1at43, liveH1at43⟩
-          | exact ⟨holdsHeAt44, liveHeAt44⟩
-          | exact ⟨holds196At45, live196At45⟩
-          | exact ⟨holdsHkeyAt47, liveHkeyAt47⟩
-          | exact ⟨holds500At48, live500At48⟩
+        ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩
+      · subst h1
+        subst h2
+        exact ⟨holdsHfFree, liveHfAt20⟩
+      · subst h1
+        subst h2
+        exact ⟨holdsH0free, liveH0at42⟩
+      · subst h1
+        subst h2
+        exact ⟨holdsH1free, liveH1at43⟩
+      · subst h1
+        subst h2
+        exact ⟨holdsHeFree, liveHeAt44⟩
+      · subst h1
+        subst h2
+        exact ⟨holdsH196free, liveH196at45⟩
+      · subst h1
+        subst h2
+        exact ⟨holdsHkeyFree, liveHkeyAt47⟩
+      · subst h1
+        subst h2
+        exact ⟨holdsH500free, liveH500at48⟩
     | access hh ee aa dd =>
       obtain ⟨h1, h2⟩ := huses
       obtain ⟨rfl, rfl, rfl, rfl, rfl⟩ := uniqAccess i hh ee aa dd hev
@@ -115,11 +120,13 @@ theorem occursTemporal : Temporal occursX := by
     | grant _ _ _ _ => cases huses
     | quarantine cq hq =>
       obtain ⟨h1, h2⟩ := huses
-      rcases uniqQuarantine i cq hq hev with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ <;>
-        subst h1 <;> subst h2 <;>
-        first
-          | exact ⟨holdsHqQuar, liveHqat19⟩
-          | exact ⟨holdsHpAt46, liveHpAt46⟩
+      rcases uniqQuarantine i cq hq hev with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
+      · subst h1
+        subst h2
+        exact ⟨holdsHqQuar, liveHqat19⟩
+      · subst h1
+        subst h2
+        exact ⟨holdsHpRquar, liveHpAt46⟩
     | endCtx _ => cases huses
     | spawn _ _ _ => cases huses
     | join _ _ => cases huses
@@ -198,8 +205,8 @@ theorem occursCurrent : Current occursX := by
   · intro i c m ch r a hev
     obtain ⟨_, _, _, _, _, ha⟩ := uniqSend i c m ch r (some a) hev
     cases ha
-  · intro i c d h a shp hev
-    obtain ⟨_, _, _, _, ha, _⟩ := uniqGrant i c d h (some a) shp hev
+  · intro i c d h a hev
+    obtain ⟨_, _, _, _, ha⟩ := uniqGrant i c d h (some a) hev
     cases ha
 
 theorem occursNoLeak : NoLeak occursX := by
@@ -220,47 +227,8 @@ theorem occursNoLeak : NoLeak occursX := by
       have hf := occursHbForward _ _ hwi
       have hwlt := occursEvLt w _ hw
       rcases uniqEndCtx i c hev with ⟨hi, -⟩ | ⟨hi, -⟩ <;> interval_cases w <;> cases hw <;> omega
-  · intro i c d h hev hh _
-    obtain ⟨rfl, rfl, rfl⟩ := uniqSwitchDomain i c d hev
-    obtain ⟨s, _, hg, _⟩ := hh
-    rcases hg with ⟨size, owner, label, kind, purpose, dur, ly, shp, hev2, _⟩ |
-      ⟨d', a', _, hev2⟩ | ⟨d', _, hev2⟩ | ⟨h0, hev2, hb, hg2, _⟩ | ⟨c', hs, hev2, _, hh2⟩
-    · obtain ⟨-, -, hg0, -, -, -, hdisj⟩ :=
-        allocCases s 0 h.base size h.gen owner label kind purpose dur ly shp hev2
-      rcases hdisj with ⟨hs, hb, -, -⟩ | ⟨hs, hb, -, -⟩ | ⟨hs, hb, -, -⟩ | ⟨hs, hb, -, -⟩ | ⟨hs, hb, -, -⟩ | ⟨hs, hb, -, -⟩ | ⟨hs, hb, -, -⟩ | ⟨hs, hb, -, -⟩ | ⟨hs, hb, -, -⟩ | ⟨hs, hb, -, -⟩ <;>
-        first
-        | exact ⟨42, Or.inl ⟨0, occursH0, 0, 0, rfl, hb.symm, hg0.symm⟩, Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
-        | exact ⟨43, Or.inl ⟨0, occursH1, 0, 0, rfl, hb.symm, hg0.symm⟩, Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
-        | exact ⟨19, Or.inr (Or.inl ⟨0, occursHq, rfl, hb.symm, hg0.symm⟩), Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
-        | exact ⟨20, Or.inl ⟨0, occursHf, 0, 0, rfl, hb.symm, hg0.symm⟩, Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
-        | exact ⟨21, Or.inr (Or.inr ⟨0, occursHr, rfl, hb.symm, hg0.symm⟩), Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
-        | exact ⟨44, Or.inl ⟨0, occursHe, 0, 0, rfl, hb.symm, hg0.symm⟩, Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
-        | exact ⟨45, Or.inl ⟨0, ⟨196, 0, true⟩, 0, 0, rfl, hb.symm, hg0.symm⟩, Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
-        | exact ⟨46, Or.inr (Or.inl ⟨0, ⟨212, 0, false⟩, rfl, hb.symm, hg0.symm⟩), Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
-        | exact ⟨47, Or.inl ⟨0, occursHkey, 0, 0, rfl, hb.symm, hg0.symm⟩, Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
-        | exact ⟨48, Or.inl ⟨0, ⟨500, 0, true⟩, 0, 0, rfl, hb.symm, hg0.symm⟩, Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
-    · obtain ⟨_, _, _, rfl, _, _⟩ := uniqGrant s d' 0 h a' _ hev2
-      exact ⟨43, Or.inl ⟨0, occursH1, 0, 0, rfl, rfl, rfl⟩,
-        Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
-    · exact (occursNoShare s d' 0 _ h hev2).elim
-    · obtain ⟨_, _, rfl⟩ := uniqProtect s 0 h0 hev2
-      exact ⟨46, Or.inr (Or.inl ⟨0, ⟨212, 0, false⟩, rfl, hb, hg2⟩),
-        Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
-    · obtain ⟨_, _, _, rfl⟩ := uniqPreempt s 0 c' hs hev2
-      cases hh2
-  · intro i c d l r hev
-    obtain ⟨rfl, rfl, rfl⟩ := uniqSwitchDomain i c d hev
-    refine ⟨fun a ha _ => ?_, fun w hw hwi => ?_⟩
-    · obtain ⟨rfl, -, rfl, -⟩ := uniqLockAcquire a 0 l r ha
-      have hb1 : Hb occursX 32 33 := Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩
-      have hb2 : Hb occursX 33 49 := Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩
-      exact Or.inr ⟨33, hb1, hb2, rfl⟩
-    · have hf := occursHbForward _ _ hwi
-      have hwlt := occursEvLt w _ hw
-      interval_cases w <;> cases hw
-      have hb1 : Hb occursX 30 32 := Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩
-      have hb2 : Hb occursX 32 49 := Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩
-      exact Or.inr ⟨32, 5, rfl, hb1, hb2⟩
+  · exact occursNoLeakSwitch.1
+  · exact occursNoLeakSwitch.2
   · intro i c₀ c hsx l r hev
     refine ⟨?_, ?_⟩
     · intro a ha hai
@@ -274,8 +242,8 @@ theorem occursNoLeak : NoLeak occursX := by
       interval_cases w <;> cases hw <;> cases hpc
 
 theorem occursConfined : Confined occursX := by
-  intro i c d h a shp hev
-  obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩ := uniqGrant i c d h a shp hev
+  intro i c d h a hev
+  obtain ⟨rfl, rfl, rfl, rfl, rfl⟩ := uniqGrant i c d h a hev
   exact ⟨holdsH1grant, liveH1at14⟩
 
 theorem occursLockDiscipline : LockDiscipline occursX := by

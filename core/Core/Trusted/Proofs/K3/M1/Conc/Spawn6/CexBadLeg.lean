@@ -130,7 +130,7 @@ theorem sjBad_witness :
       (∀ ins w v, h.dur ins w v = w + 1) ∧ (∀ w ins t, h.touch w ins t = w + 1) ∧
       (∀ d, h.timingCell d = 0) := by
   obtain ⟨h, hplat, hfault, hcpu, -, hblind, -, -, -, -, -, -, -, -, -, htcell,
-    -, hmca, -⟩ := refHwExists
+    -, hmca, hholds⟩ := refHwExists
   have hE0 : M0.elaborate = elaborateText := rfl
   have hplat' : ({ h with dur := fun _ w _ => w + 1, touch := fun w _ _ => w + 1 } : Hw).PlatformOk := by
     obtain ⟨hCrypto, hpage, -, hwall0, hwallmono, hda, hiommu, hpersist⟩ := hplat
@@ -146,9 +146,13 @@ theorem sjBad_witness :
     · intro i hi
       rw [pSpawnJoin_rowsOf hE0] at hi
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-      rcases hi with rfl | rfl
+      rcases hi with rfl | rfl | rfl
       · exact hcpu
       · exact hfault
+      · exact hholds 18 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+          (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+          (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+          (List.mem_cons_of_mem _ List.mem_cons_self)))))))
   refine ⟨M0, { h with dur := fun _ w _ => w + 1, touch := fun w _ _ => w + 1 }, hE0, hrows,
     ?_, hfault, hcpu, hmca, fun _ _ _ => rfl, fun _ _ _ => rfl, fun d => by
     show h.timingCell d = 0

@@ -32,7 +32,7 @@ theorem thread_transfer_take_cons_ends {M : CodeModel} (hE : M.elaborate = elabo
       (hev' : ∀ p ∈ (e :: evs), y.event p.1 = some p.2)
       (hAsk' : (∃ j, y.event j = some (.ask 0 0)) ∨
         (({t' with owed := some ⟨(.take 1 0), t.view (.take 1 0),
-          t.touchOf t' (.take 1 0), h.timingCell 0, w, false⟩} : TCtl).pc = 2 ∧
+          t.touchOf t' (.take 1 0), h.timingCell 0, w, false⟩} : TCtl).pc = 6 ∧
         ({t' with owed := some ⟨(.take 1 0), t.view (.take 1 0),
           t.touchOf t' (.take 1 0), h.timingCell 0, w, false⟩} : TCtl).owed = none)),
       ∃ (tu : TCtl) (tail : List Ev),
@@ -70,10 +70,10 @@ theorem thread_transfer_take_cons_ends {M : CodeModel} (hE : M.elaborate = elabo
     obtain ⟨i, -, hi⟩ := mem_evList hWF he
     exact hclsY i e' hi
   have hInstrCases : ∀ pc i, (M.code p_ends).instr pc = some i →
-      (pc = 2 ∧ i = .ask 0) ∨ (pc = 3 ∧ i = .take 1 0) ∨
-      (pc = 4 ∧ i = .msgPayload 2 1) ∨ (pc = 5 ∧ i = .branch 2 7) ∨
-      (pc = 6 ∧ i = .stop) ∨ (pc = 7 ∧ i = .take 1 0) ∨
-      (pc = 8 ∧ i = .send 0 0 0 0 false none) ∨ (pc = 9 ∧ i = .jump 7) :=
+      (pc = 6 ∧ i = .ask 0) ∨ (pc = 7 ∧ i = .take 1 0) ∨
+      (pc = 8 ∧ i = .msgPayload 2 1) ∨ (pc = 9 ∧ i = .branch 2 11) ∨
+      (pc = 10 ∧ i = .stop) ∨ (pc = 11 ∧ i = .take 1 0) ∨
+      (pc = 12 ∧ i = .send 0 0 0 0 false none) ∨ (pc = 13 ∧ i = .jump 11) :=
     fun pc i hi => pEnds_instr_cases hE hi
   have hdomZ : ∀ {L tail : List Ev}, (∀ e' ∈ L, endsBEventForm e') →
       (∀ e' ∈ tail, endsTailForm e') → ∀ i,

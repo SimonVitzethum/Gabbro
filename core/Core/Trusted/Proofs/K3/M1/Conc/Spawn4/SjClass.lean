@@ -23,17 +23,17 @@ open Gabbro.Core.IdealRun
 
 /-- The program-counter behaviour of a classified step at `p_spawnjoin`. -/
 def SjPcFact (u v : CSys) (l : Option (CEv × Bool)) : Prop :=
-  (l = some FamB.f1JumpLabel ∧ ((u.ctl 0).pc = 1 ∧ (v.ctl 0).pc = 2 ∨
-    (u.ctl 0).pc = 7 ∧ (v.ctl 0).pc = 9 ∨ (u.ctl 0).pc = 10 ∧ (v.ctl 0).pc = 9)) ∨
-  (l = some sjSendLabel ∧ ((u.ctl 0).pc = 2 ∧ (v.ctl 0).pc = 3 ∨
-    (u.ctl 0).pc = 4 ∧ (v.ctl 0).pc = 5 ∨ (u.ctl 0).pc = 6 ∧ (v.ctl 0).pc = 7 ∨
-    (u.ctl 0).pc = 9 ∧ (v.ctl 0).pc = 10)) ∨
-  (l = some sjSpawnLabel ∧ (u.ctl 0).pc = 3 ∧ (v.ctl 0).pc = 4) ∨
-  (l = some sjJoinLabel ∧ (u.ctl 0).pc = 5 ∧ (v.ctl 0).pc = 6) ∨
+  (l = some FamB.f1JumpLabel ∧ ((u.ctl 0).pc = 4 ∧ (v.ctl 0).pc = 5 ∨
+    (u.ctl 0).pc = 10 ∧ (v.ctl 0).pc = 12 ∨ (u.ctl 0).pc = 13 ∧ (v.ctl 0).pc = 12)) ∨
+  (l = some sjSendLabel ∧ ((u.ctl 0).pc = 5 ∧ (v.ctl 0).pc = 6 ∨
+    (u.ctl 0).pc = 7 ∧ (v.ctl 0).pc = 8 ∨ (u.ctl 0).pc = 9 ∧ (v.ctl 0).pc = 10 ∨
+    (u.ctl 0).pc = 12 ∧ (v.ctl 0).pc = 13)) ∨
+  (l = some sjSpawnLabel ∧ (u.ctl 0).pc = 6 ∧ (v.ctl 0).pc = 7) ∨
+  (l = some sjJoinLabel ∧ (u.ctl 0).pc = 8 ∧ (v.ctl 0).pc = 9) ∨
   (l = some sjEndLabel ∧ u.ref.started 1 = true ∧ u.ref.ended 1 = false ∧
-    (v.ctl 0).pc = (u.ctl 0).pc ∧ (v.ctl 1).pc = 8) ∨
+    (v.ctl 0).pc = (u.ctl 0).pc ∧ (v.ctl 1).pc = 11) ∨
   (∃ c m, l = some (.env (.recv c m), false) ∧ ∀ c', (v.ctl c').pc = (u.ctl c').pc) ∨
-  (l = some (.env .crash, false) ∧ (v.ctl 0).pc = 1 ∧ (v.ctl 1).pc = 8) ∨
+  (l = some (.env .crash, false) ∧ (v.ctl 0).pc = 4 ∧ (v.ctl 1).pc = 11) ∨
   (∃ x, l = some (.env (.writeBack x), false) ∧ ∀ c', (v.ctl c').pc = (u.ctl c').pc) ∨
   (∃ c pc n sc ds, l = some (.spec c pc n 0 0 sc ds, false) ∧
     ∀ c', (v.ctl c').pc = (u.ctl c').pc) ∨
@@ -58,7 +58,7 @@ theorem implStep_sj_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
   have hctlLabA0 : ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).ctlLab = 0 := by
     simp only [Ctl.ctlLab, haj0.2.2.2.2.2.2, List.foldl_nil]
   have hregA0 : ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).reg 0 =
-      if (u.ctl 0).pc = 1 then 0 else 1 := by
+      if (u.ctl 0).pc = 4 then 0 else 1 := by
     rw [haj0.2.1 0]
     have hreg := sj_reg_zero hu'
     rw [hreg]
@@ -79,20 +79,20 @@ theorem implStep_sj_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
             simp only [h1, ↓reduceIte]
           simp only [readsOthers, hinstr1]
         · have hinstr1 : (M.code p_spawnjoin).instr (u.ctl 0).pc =
-              some (.jump 9) := by
+              some (.jump 12) := by
             rw [pSpawnJoin_code_of hE, pSpawnJoin_instr]
-            simp only [h1, show ¬ ((7 : Nat) = 1) by omega, show ¬ ((7 : Nat) = 2) by omega,
-              show ¬ ((7 : Nat) = 3) by omega, show ¬ ((7 : Nat) = 4) by omega,
-              show ¬ ((7 : Nat) = 5) by omega, show ¬ ((7 : Nat) = 6) by omega, ↓reduceIte]
+            simp only [h1, show ¬ ((10 : Nat) = 4) by omega, show ¬ ((10 : Nat) = 5) by omega,
+              show ¬ ((10 : Nat) = 6) by omega, show ¬ ((10 : Nat) = 7) by omega,
+              show ¬ ((10 : Nat) = 8) by omega, show ¬ ((10 : Nat) = 9) by omega, ↓reduceIte]
           simp only [readsOthers, hinstr1]
         · have hinstr1 : (M.code p_spawnjoin).instr (u.ctl 0).pc =
-              some (.jump 9) := by
+              some (.jump 12) := by
             rw [pSpawnJoin_code_of hE, pSpawnJoin_instr]
-            simp only [h1, show ¬ ((10 : Nat) = 1) by omega, show ¬ ((10 : Nat) = 2) by omega,
-              show ¬ ((10 : Nat) = 3) by omega, show ¬ ((10 : Nat) = 4) by omega,
-              show ¬ ((10 : Nat) = 5) by omega, show ¬ ((10 : Nat) = 6) by omega,
-              show ¬ ((10 : Nat) = 7) by omega, show ¬ ((10 : Nat) = 8) by omega,
-              show ¬ ((10 : Nat) = 9) by omega, ↓reduceIte]
+            simp only [h1, show ¬ ((13 : Nat) = 4) by omega, show ¬ ((13 : Nat) = 5) by omega,
+              show ¬ ((13 : Nat) = 6) by omega, show ¬ ((13 : Nat) = 7) by omega,
+              show ¬ ((13 : Nat) = 8) by omega, show ¬ ((13 : Nat) = 9) by omega,
+              show ¬ ((13 : Nat) = 10) by omega, show ¬ ((13 : Nat) = 11) by omega,
+              show ¬ ((13 : Nat) = 12) by omega, ↓reduceIte]
           simp only [readsOthers, hinstr1]
       rw [hl, he']
       simp only [Option.map_some, CEv.untimed, Option.map_none, FamB.f1JumpLabel, hro]
@@ -154,9 +154,9 @@ theorem implStep_sj_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
         · -- const at 1
           cases hexec
           have hvpc : ((upd u.ctl 0 (((u.ctl 0).atJoin (elaborateText p_spawnjoin)).set 0 1
-              ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).ctlLab).next) 0).pc = 2 := by
+              ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).ctlLab).next) 0).pc = 5 := by
             rw [updAtSelf]
-            show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).pc + 1 = 2
+            show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).pc + 1 = 5
             rw [haj0.1, hpc]
           have hro : ∀ d cell wt, readsOthers (M.code p_spawnjoin) u
               (.act 0 none false d cell wt false) = false := by
@@ -174,12 +174,12 @@ theorem implStep_sj_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
         · -- send at 2
           cases hexec
           have hvpc : ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).next) 0).pc =
-              3 := by
+              6 := by
             rw [updAtSelf]
-            show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).pc + 1 = 3
+            show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).pc + 1 = 6
             rw [haj0.1, hpc]
           have hregA : ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).reg 0 = 1 := by
-            rw [hregA0]; simp only [hpc, show ¬ ((2 : Nat) = 1) by omega, ↓reduceIte]
+            rw [hregA0]; simp only [hpc, show ¬ ((5 : Nat) = 4) by omega, ↓reduceIte]
           have hlab : l = some sjSendLabel := by
             rw [hl]
             simp only [Option.map_some, CEv.untimed, Option.map_some, Step.untimed,
@@ -192,12 +192,12 @@ theorem implStep_sj_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
         · -- spawn at 3
           cases hexec
           have hvpc : ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).next) 0).pc =
-              4 := by
+              7 := by
             rw [updAtSelf]
-            show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).pc + 1 = 4
+            show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).pc + 1 = 7
             rw [haj0.1, hpc]
           have hregA : ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).reg 0 = 1 := by
-            rw [hregA0]; simp only [hpc, show ¬ ((3 : Nat) = 1) by omega, ↓reduceIte]
+            rw [hregA0]; simp only [hpc, show ¬ ((6 : Nat) = 4) by omega, ↓reduceIte]
           have hlab : l = some sjSpawnLabel := by
             rw [hl]
             simp only [Option.map_some, CEv.untimed, Option.map_some, Step.untimed,
@@ -208,12 +208,12 @@ theorem implStep_sj_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
         · -- send at 4
           cases hexec
           have hvpc : ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).next) 0).pc =
-              5 := by
+              8 := by
             rw [updAtSelf]
-            show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).pc + 1 = 5
+            show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).pc + 1 = 8
             rw [haj0.1, hpc]
           have hregA : ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).reg 0 = 1 := by
-            rw [hregA0]; simp only [hpc, show ¬ ((4 : Nat) = 1) by omega, ↓reduceIte]
+            rw [hregA0]; simp only [hpc, show ¬ ((7 : Nat) = 4) by omega, ↓reduceIte]
           have hlab : l = some sjSendLabel := by
             rw [hl]
             simp only [Option.map_some, CEv.untimed, Option.map_some, Step.untimed,
@@ -226,12 +226,12 @@ theorem implStep_sj_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
         · -- join at 5
           cases hexec
           have hvpc : ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).next) 0).pc =
-              6 := by
+              9 := by
             rw [updAtSelf]
-            show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).pc + 1 = 6
+            show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).pc + 1 = 9
             rw [haj0.1, hpc]
           have hregA : ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).reg 0 = 1 := by
-            rw [hregA0]; simp only [hpc, show ¬ ((5 : Nat) = 1) by omega, ↓reduceIte]
+            rw [hregA0]; simp only [hpc, show ¬ ((8 : Nat) = 4) by omega, ↓reduceIte]
           have hlab : l = some sjJoinLabel := by
             rw [hl]
             simp only [Option.map_some, CEv.untimed, Option.map_some, Step.untimed,
@@ -242,12 +242,12 @@ theorem implStep_sj_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
         · -- send at 6
           cases hexec
           have hvpc : ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).next) 0).pc =
-              7 := by
+              10 := by
             rw [updAtSelf]
-            show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).pc + 1 = 7
+            show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).pc + 1 = 10
             rw [haj0.1, hpc]
           have hregA : ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).reg 0 = 1 := by
-            rw [hregA0]; simp only [hpc, show ¬ ((6 : Nat) = 1) by omega, ↓reduceIte]
+            rw [hregA0]; simp only [hpc, show ¬ ((9 : Nat) = 4) by omega, ↓reduceIte]
           have hlab : l = some sjSendLabel := by
             rw [hl]
             simp only [Option.map_some, CEv.untimed, Option.map_some, Step.untimed,
@@ -260,16 +260,16 @@ theorem implStep_sj_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
         · -- jump at 7
           cases hexec
           have hvpc : ((upd u.ctl 0 ({ ((u.ctl 0).atJoin (elaborateText p_spawnjoin))
-              with pc := 9 }) 0).pc = 9) := by
+              with pc := 12 }) 0).pc = 12) := by
             rw [updAtSelf]
           have hro : ∀ d cell wt, readsOthers (M.code p_spawnjoin) u
               (.act 0 none false d cell wt false) = false := by
             intro d cell wt
-            have hinstr1 : (M.code p_spawnjoin).instr (u.ctl 0).pc = some (.jump 9) := by
+            have hinstr1 : (M.code p_spawnjoin).instr (u.ctl 0).pc = some (.jump 12) := by
               rw [pSpawnJoin_code_of hE, pSpawnJoin_instr]
-              simp only [hpc, show ¬ ((7 : Nat) = 1) by omega, show ¬ ((7 : Nat) = 2) by omega,
-                show ¬ ((7 : Nat) = 3) by omega, show ¬ ((7 : Nat) = 4) by omega,
-                show ¬ ((7 : Nat) = 5) by omega, show ¬ ((7 : Nat) = 6) by omega,
+              simp only [hpc, show ¬ ((10 : Nat) = 4) by omega, show ¬ ((10 : Nat) = 5) by omega,
+                show ¬ ((10 : Nat) = 6) by omega, show ¬ ((10 : Nat) = 7) by omega,
+                show ¬ ((10 : Nat) = 8) by omega, show ¬ ((10 : Nat) = 9) by omega,
                 ↓reduceIte]
             simp only [readsOthers, hinstr1]
           have hlab : l = some FamB.f1JumpLabel := by
@@ -284,12 +284,12 @@ theorem implStep_sj_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
         · -- send at 9
           cases hexec
           have hvpc : ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).next) 0).pc =
-              10 := by
+              13 := by
             rw [updAtSelf]
-            show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).pc + 1 = 10
+            show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).pc + 1 = 13
             rw [haj0.1, hpc]
           have hregA : ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).reg 0 = 1 := by
-            rw [hregA0]; simp only [hpc, show ¬ ((9 : Nat) = 1) by omega, ↓reduceIte]
+            rw [hregA0]; simp only [hpc, show ¬ ((12 : Nat) = 4) by omega, ↓reduceIte]
           have hlab : l = some sjSendLabel := by
             rw [hl]
             simp only [Option.map_some, CEv.untimed, Option.map_some, Step.untimed,
@@ -302,18 +302,18 @@ theorem implStep_sj_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
         · -- jump at 10
           cases hexec
           have hvpc : ((upd u.ctl 0 ({ ((u.ctl 0).atJoin (elaborateText p_spawnjoin))
-              with pc := 9 }) 0).pc = 9) := by
+              with pc := 12 }) 0).pc = 12) := by
             rw [updAtSelf]
           have hro : ∀ d cell wt, readsOthers (M.code p_spawnjoin) u
               (.act 0 none false d cell wt false) = false := by
             intro d cell wt
-            have hinstr1 : (M.code p_spawnjoin).instr (u.ctl 0).pc = some (.jump 9) := by
+            have hinstr1 : (M.code p_spawnjoin).instr (u.ctl 0).pc = some (.jump 12) := by
               rw [pSpawnJoin_code_of hE, pSpawnJoin_instr]
-              simp only [hpc, show ¬ ((10 : Nat) = 1) by omega, show ¬ ((10 : Nat) = 2) by omega,
-                show ¬ ((10 : Nat) = 3) by omega, show ¬ ((10 : Nat) = 4) by omega,
-                show ¬ ((10 : Nat) = 5) by omega, show ¬ ((10 : Nat) = 6) by omega,
-                show ¬ ((10 : Nat) = 7) by omega, show ¬ ((10 : Nat) = 8) by omega,
-                show ¬ ((10 : Nat) = 9) by omega, ↓reduceIte]
+              simp only [hpc, show ¬ ((13 : Nat) = 4) by omega, show ¬ ((13 : Nat) = 5) by omega,
+                show ¬ ((13 : Nat) = 6) by omega, show ¬ ((13 : Nat) = 7) by omega,
+                show ¬ ((13 : Nat) = 8) by omega, show ¬ ((13 : Nat) = 9) by omega,
+                show ¬ ((13 : Nat) = 10) by omega, show ¬ ((13 : Nat) = 11) by omega,
+                show ¬ ((13 : Nat) = 12) by omega, ↓reduceIte]
             simp only [readsOthers, hinstr1]
           have hlab : l = some FamB.f1JumpLabel := by
             rw [hl]
@@ -326,16 +326,16 @@ theorem implStep_sj_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
           (elaborateText p_spawnjoin)
         have hinstr8 : (elaborateText p_spawnjoin).instr (u.ctl 1).pc = some .stop := by
           rw [hpc1, pSpawnJoin_instr]
-          simp only [show ¬ ((8 : Nat) = 1) by omega, show ¬ ((8 : Nat) = 2) by omega,
-            show ¬ ((8 : Nat) = 3) by omega, show ¬ ((8 : Nat) = 4) by omega,
-            show ¬ ((8 : Nat) = 5) by omega, show ¬ ((8 : Nat) = 6) by omega,
-            show ¬ ((8 : Nat) = 7) by omega, ↓reduceIte]
+          simp only [show ¬ ((11 : Nat) = 4) by omega, show ¬ ((11 : Nat) = 5) by omega,
+            show ¬ ((11 : Nat) = 6) by omega, show ¬ ((11 : Nat) = 7) by omega,
+            show ¬ ((11 : Nat) = 8) by omega, show ¬ ((11 : Nat) = 9) by omega,
+            show ¬ ((11 : Nat) = 10) by omega, ↓reduceIte]
         rw [hinstr8] at hinstr
         simp only [Option.some.injEq] at hinstr
         subst hinstr
         cases hexec
         have hvpc1 : ((upd u.ctl 1 ((u.ctl 1).atJoin (elaborateText p_spawnjoin))) 1).pc =
-            8 := by
+            11 := by
           simp only [upd, ↓reduceIte]
           exact haj1.1.trans hpc1
         have hvpc0 : ((upd u.ctl 1 ((u.ctl 1).atJoin (elaborateText p_spawnjoin))) 0).pc =
@@ -362,10 +362,10 @@ theorem implStep_sj_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
       · have hlab : l = some (.env .crash, false) := by
           rw [hl]
           exact rfl
-        have hpc0 : ((Ctl.init (elaborateText p_spawnjoin)) 0).pc = 1 := by
+        have hpc0 : ((Ctl.init (elaborateText p_spawnjoin)) 0).pc = 4 := by
           simp only [Ctl.init, pSpawnJoin_entry_all,
-            show ¬ ((0 : Nat) = 1) by omega, ↓reduceIte]
-        have hpc1' : ((Ctl.init (elaborateText p_spawnjoin)) 1).pc = 8 := by
+            show ¬ ((0 : Ctx) = 1) from Nat.zero_ne_one, ↓reduceIte]
+        have hpc1' : ((Ctl.init (elaborateText p_spawnjoin)) 1).pc = 11 := by
           simp only [Ctl.init, pSpawnJoin_entry_all, ↓reduceIte]
         apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr
         apply Or.inl

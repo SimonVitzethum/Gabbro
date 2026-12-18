@@ -46,7 +46,7 @@ theorem refHwExists : ∃ h : Hw, h.PlatformOk ∧ h.faults = false ∧ h.cpuFau
     h.specFollowsCode = true ∧ h.dur = (fun _ _ _ => 1) ∧ h.touch = (fun _ _ _ => 0) ∧
     h.wall = (fun tl => tl.foldl (fun acc p => acc + p.2) 0) ∧
     h.timingCell = (fun _ => 0) ∧ h.confined = (fun _ => true) ∧ h.mca = false ∧
-    ∀ i ∈ ([3, 5, 7, 10, 12, 15, 32] : List Nat), (catalogue i).holds h := by
+    ∀ i ∈ ([3, 5, 7, 10, 12, 15, 32, 18] : List Nat), (catalogue i).holds h := by
   obtain ⟨h0, hh0⟩ := Hw.CryptoOk_erfuellbar
   set h : Hw := { h0 with
     pageWords := 512, dur := fun _ _ _ => 1, touch := fun _ _ _ => 0,
@@ -55,7 +55,7 @@ theorem refHwExists : ∃ h : Hw, h.PlatformOk ∧ h.faults = false ∧ h.cpuFau
       cpuFaults := false, faults := false, crashes := false, dmaCoherent := true,
       iommuFlushOnRevoke := true, persistAtomic8 := true, blindHost := false,
       specWindow := 0, timingCell := fun _ => 0, confined := fun _ => true,
-      mca := false } with hhdef
+      mca := false, imageIntact := true } with hhdef
   refine ⟨h, ?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl,
     rfl, ?_⟩
   · refine ⟨hh0, ⟨9, by decide, rfl⟩, fun _ _ _ => Nat.zero_lt_one, rfl, ?_, rfl, rfl, rfl⟩
@@ -65,7 +65,7 @@ theorem refHwExists : ∃ h : Hw, h.PlatformOk ∧ h.faults = false ∧ h.cpuFau
     exact Nat.le_refl _
   · intro i hi
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
-    rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact rfl
     · refine ⟨fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ => rfl,
         fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ => rfl, rfl⟩
@@ -74,6 +74,7 @@ theorem refHwExists : ∃ h : Hw, h.PlatformOk ∧ h.faults = false ∧ h.cpuFau
     · exact rfl
     · exact rfl
     · exact ⟨rfl, by show (512 : Nat) ≠ 0; omega, rfl⟩
+    · exact rfl
 
 /-- Overwriting the fault, crash, atomicity, confinement and blind-host fields of a
     hardware choice keeps its platform duties. -/
@@ -111,30 +112,14 @@ theorem holds_of_mem_ite {C : Prop} [Decidable C] {l : List Nat} {h : Hw}
     cases hi
 
 open Classical in
-/-- The trusted rows of a printed text, expanded. -/
+/-- The trusted rows of a printed text are exactly the rows its text selects. -/
 theorem rowsOf_printTextOf_eq {M : CodeModel} {ds : List DeclLine} {ss : List Stmt} :
-    M.rowsOf (printTextOf ds ss) =
-      rowsOfText (printTextOf ds ss) ++
-        (if (∃ pc r k d pu, (M.code (printTextOf ds ss)).instr pc =
-              some (.mac r k d pu)) ∨
-            (∃ pc k n pu al, (M.code (printTextOf ds ss)).instr pc =
-              some (.crypto k n pu al)) ∨
-            (∃ pc k d, (M.code (printTextOf ds ss)).instr pc = some (.wrap k d)) ∨
-            (∃ pc k sz lb pu ly ex, (M.code (printTextOf ds ss)).instr pc =
-              some (.alloc k sz lb 1 pu ly ex)) ∨
-            ∃ pc k st sz lb pu ly ex, (M.code (printTextOf ds ss)).instr pc =
-              some (.allocS k st sz lb 1 pu ly ex) then [5, 10, 12, 15] else []) ++
-        (if ∃ pc r a b, (M.code (printTextOf ds ss)).instr pc =
-            some (.ctEq r a b) then [5, 15] else []) ++
-        (if ((S.osCatalogue (osOfText (printTextOf ds ss))).map
-            fun c => c.io.blind).getD false = true then [5, 15] else []) ++
-        [7] ++
-        (if (M.decl (printTextOf ds ss)).faults = none then [3] else []) :=
+    M.rowsOf (printTextOf ds ss) = rowsOfText (printTextOf ds ss) :=
   rfl
 
 /-- The keyed-shape rows `5, 10, 12, 15` hold of the reference hardware. -/
 theorem holds_of_mem_keys {C : Prop} [Decidable C] {h : Hw}
-    (hholds : ∀ i ∈ ([3, 5, 7, 10, 12, 15, 32] : List Nat), (catalogue i).holds h)
+    (hholds : ∀ i ∈ ([3, 5, 7, 10, 12, 15, 32, 18] : List Nat), (catalogue i).holds h)
     {i : Nat} (hi : i ∈ (if C then [5, 10, 12, 15] else [])) :
     (catalogue i).holds h :=
   holds_of_mem_ite (fun j hj => hholds j (by
@@ -143,7 +128,7 @@ theorem holds_of_mem_keys {C : Prop} [Decidable C] {h : Hw}
 
 /-- The rows `5, 15` hold of the reference hardware, conditionally. -/
 theorem holds_of_mem_5_15 {C : Prop} [Decidable C] {h : Hw}
-    (hholds : ∀ i ∈ ([3, 5, 7, 10, 12, 15, 32] : List Nat), (catalogue i).holds h)
+    (hholds : ∀ i ∈ ([3, 5, 7, 10, 12, 15, 32, 18] : List Nat), (catalogue i).holds h)
     {i : Nat} (hi : i ∈ (if C then [5, 15] else [])) :
     (catalogue i).holds h :=
   holds_of_mem_ite (fun j hj => hholds j (by
@@ -152,7 +137,7 @@ theorem holds_of_mem_5_15 {C : Prop} [Decidable C] {h : Hw}
 
 /-- Row `3` holds of the reference hardware, conditionally. -/
 theorem holds_of_mem_3 {C : Prop} [Decidable C] {h : Hw}
-    (hholds : ∀ i ∈ ([3, 5, 7, 10, 12, 15, 32] : List Nat), (catalogue i).holds h)
+    (hholds : ∀ i ∈ ([3, 5, 7, 10, 12, 15, 32, 18] : List Nat), (catalogue i).holds h)
     {i : Nat} (hi : i ∈ (if C then [3] else [])) :
     (catalogue i).holds h :=
   holds_of_mem_ite (fun j hj => hholds j (by
@@ -161,28 +146,11 @@ theorem holds_of_mem_3 {C : Prop} [Decidable C] {h : Hw}
     omega)) hi
 
 open Classical in
-/-- Membership in the trusted rows of a printed text, expanded to its six parts. -/
+/-- Membership in the trusted rows of a printed text is membership in its selected rows. -/
 theorem rowsOf_mem_cases_disj {M : CodeModel} {ds : List DeclLine} {ss : List Stmt}
     {i : Nat} (hi : i ∈ M.rowsOf (printTextOf ds ss)) :
-    ((((i ∈ rowsOfText (printTextOf ds ss) ∨
-      i ∈ (if (∃ pc r k d pu, (M.code (printTextOf ds ss)).instr pc =
-              some (.mac r k d pu)) ∨
-            (∃ pc k n pu al, (M.code (printTextOf ds ss)).instr pc =
-              some (.crypto k n pu al)) ∨
-            (∃ pc k d, (M.code (printTextOf ds ss)).instr pc = some (.wrap k d)) ∨
-            (∃ pc k sz lb pu ly ex, (M.code (printTextOf ds ss)).instr pc =
-              some (.alloc k sz lb 1 pu ly ex)) ∨
-            ∃ pc k st sz lb pu ly ex, (M.code (printTextOf ds ss)).instr pc =
-              some (.allocS k st sz lb 1 pu ly ex) then [5, 10, 12, 15] else [])) ∨
-      i ∈ (if ∃ pc r a b, (M.code (printTextOf ds ss)).instr pc =
-            some (.ctEq r a b) then [5, 15] else [])) ∨
-      i ∈ (if ((S.osCatalogue (osOfText (printTextOf ds ss))).map
-            fun c => c.io.blind).getD false = true then [5, 15] else [])) ∨
-      i ∈ [7]) ∨
-      i ∈ (if (M.decl (printTextOf ds ss)).faults = none then [3] else []) := by
-  rw [rowsOf_printTextOf_eq] at hi
-  repeat (rw [List.mem_append] at hi)
-  exact hi
+    i ∈ rowsOfText (printTextOf ds ss) :=
+  hi
 
 /-- Every catalogue row selected by the trusted rows of a printed text without a host
     line, on the reference hardware under any model pinned to the trusted elaboration,
@@ -193,24 +161,11 @@ theorem rowsOf_mem_cases {M : CodeModel} (hE : M.elaborate = elaborateText)
     {ds : List DeclLine} {ss : List Stmt}
     (hds : ∀ d ∈ ds, DeclPrintable d) (hss : ∀ s ∈ ss, StmtTextOk s)
     (hne : ds.length + ss.length ≠ 0) {h : Hw}
-    (hholds : ∀ i ∈ ([3, 5, 7, 10, 12, 15, 32] : List Nat), (catalogue i).holds h)
+    (hholds : ∀ i ∈ ([3, 5, 7, 10, 12, 15, 32, 18] : List Nat), (catalogue i).holds h)
     (hrow : ∀ i ∈ rowsOfText (printTextOf ds ss), (catalogue i).holds h)
     {i : Nat} (hi : i ∈ M.rowsOf (printTextOf ds ss)) :
-    (catalogue i).holds h := by
-  classical
-  have hdisj := rowsOf_mem_cases_disj hi
-  refine Or.elim hdisj (fun h => ?_) (fun h => ?_)
-  · refine Or.elim h (fun h => ?_) (fun h => ?_)
-    · refine Or.elim h (fun h => ?_) (fun h => ?_)
-      · refine Or.elim h (fun h => ?_) (fun h => ?_)
-        · refine Or.elim h (fun h => hrow i h)
-            (fun h => holds_of_mem_keys hholds h)
-        · exact holds_of_mem_5_15 hholds h
-      · exact holds_of_mem_5_15 hholds h
-    · simp only [List.mem_singleton] at h
-      subst h
-      exact hholds 7 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))
-  · exact holds_of_mem_3 hholds h
+    (catalogue i).holds h :=
+  hrow i hi
 
 /-- The code of a printed text under a pinned model, with no declared devices, is its
     elaboration. -/

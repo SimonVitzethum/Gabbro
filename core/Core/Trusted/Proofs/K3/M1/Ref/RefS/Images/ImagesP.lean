@@ -52,12 +52,14 @@ def Phase10 (s : S.SState) : Prop :=
     address, no flush in flight. -/
 def Weak10 (s : S.SState) : Prop :=
   ∃ t, (∀ j, s.threads j = if j = 0 then some t else none) ∧ t.buf = [] ∧
-    t.done = false ∧ t.blocked = false ∧ t.entry = 0 ∧ t.rip ≤ 4 ∧ s.flushing = []
+    t.done = false ∧ t.blocked = false ∧ t.entry = 0 ∧ t.rip ≤ 4 ∧ s.flushing = [] ∧
+    s.stopping = []
 
 /-- A gadget phase is a weak phase. -/
-theorem phase10_weak {s : S.SState} (hs : Phase10 s) : Weak10 s := by
+theorem phase10_weak {s : S.SState} (hs : Phase10 s) (hstop : s.stopping = []) :
+    Weak10 s := by
   obtain ⟨t, b, hthreads, hbuf, hdone, hblocked, hentry, hflushing, -, -, hphase⟩ := hs
-  refine ⟨t, hthreads, hbuf, hdone, hblocked, hentry, ?_, hflushing⟩
+  refine ⟨t, hthreads, hbuf, hdone, hblocked, hentry, ?_, hflushing, hstop⟩
   rcases hphase with ⟨hrip, -⟩ | ⟨hrip, -⟩ | ⟨hrip, -⟩ | ⟨hrip, -⟩ | ⟨hrip, -⟩ <;> omega
 
 /-- Relations between the starting and ending thread of a counted path or an
@@ -120,18 +122,15 @@ theorem ref10_setup {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p
     show (Decl.ofText (printTextOf [.outside 1 0, .switch 20010 20010] [p0Send])).faults = none
     rw [decl_faults_printTextOf hprint rText_textOk (rText_ne _)]
     simp only [List.foldl_cons, List.foldl_nil]
-  have hrows : M.rowsOfS (rText [.outside 1 0, .switch 20010 20010]) = [7, 7, 3] := by
+  have hrows : M.rowsOfS (rText [.outside 1 0, .switch 20010 20010]) = [] := by
     rw [rText_rowsOfS hE hprint hdev hos, hrowsText]
-    simp only [CodeModel.decl, hfaults, ↓reduceIte, List.nil_append, List.cons_append]
   obtain ⟨hw, hhw, hcrash, hfault, -, hcpu, hsamp, -, hspecf, -, -, -, hconf, -, -⟩ :=
     exists_hwOkS_rText (crashes := false) (faults := false) hrows
       (fun i hi => by
-        simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-        rcases hi with rfl | rfl | rfl <;> first | exact Or.inl rfl | exact Or.inr (Or.inl rfl))
+        simp only [List.not_mem_nil] at hi)
       (fun c hc => by
         obtain ⟨i, hi, hm, -⟩ := hc
-        simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-        rcases hi with rfl | rfl | rfl <;> omega)
+        simp only [List.not_mem_nil] at hi)
       (image_code_lt hforms hT)
       (by simp only [ref10Template, List.length_cons, List.length_nil]; omega)
       (fun _ => rfl)
@@ -234,7 +233,7 @@ theorem ref10_concrete {img : S.SImage}
       have hb : ((t0.set .rbx 60).next).buf = [] := rfl
       rw [hb]
       simp only [List.length_nil]
-      omega)
+      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
   set t1 : S.Thread := (t0.set .rbx 60).next with ht1def
   set s1 := execSucc (S.SState.start S.genericOs) 0 t1 (S.SState.start S.genericOs).mem
     with hs1def
@@ -261,7 +260,7 @@ theorem ref10_concrete {img : S.SImage}
           [] := rfl
       rw [hb]
       simp only [List.length_nil]
-      omega)
+      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
   set t2 : S.Thread :=
     (t1.set .rdx (S.read64 (t1.view s1.mem) (t1.addr ⟨.rbx, 0⟩))).next with ht2def
   set s2 := execSucc s1 0 t2 s1.mem with hs2def
@@ -289,7 +288,7 @@ theorem ref10_concrete {img : S.SImage}
   have hmem2 : s2.mem = (fun _ => 0) := rfl
   set su : S.SState := ⟨s2.threads, S.setByte s2.mem 60 2, s2.durable,
     (none, 60 / 8 * 8, S.read64 s2.mem (60 / 8 * 8), []) :: s2.stale, s2.starts,
-    s2.quot, s2.flushing, s2.mapped, s2.offer⟩ with hsudef
+    s2.quot, s2.flushing, s2.mapped, s2.offer, s2.hist, s2.stopping⟩ with hsudef
   have hstepo : S.SStep img.code S.genericOs hw s2 (.outside 1 60 2) su :=
     S.SStep.outside (by omega)
   have htsu : su.threads 0 = some t2 := ht2
@@ -317,7 +316,7 @@ theorem ref10_concrete {img : S.SImage}
           [] := rfl
       rw [hb]
       simp only [List.length_nil]
-      omega)
+      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
   set t3 : S.Thread :=
     (t2.set .rcx (S.read64 (t2.view su.mem) (t2.addr ⟨.rbx, 0⟩))).next with ht3def
   set sfin := execSucc su 0 t3 su.mem with hsfdef

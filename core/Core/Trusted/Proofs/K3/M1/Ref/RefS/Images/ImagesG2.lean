@@ -306,7 +306,7 @@ theorem inOut_step_call {img : S.SImage} {hw : S.SHw}
     (hblocks : S.genericOs.blocks (t.reg .rax) t.args = true →
       t.blocked = true ∧ (k, t.reg .rax) ∈ s.offer)
     (hr : r < 2 ^ 64)
-    (hans : S.genericOs.answer (t.reg .rax) t.args (t.view s.mem) s.mapped r ps)
+    (hans : S.genericOs.answer s.hist (t.reg .rax) t.args (t.view s.mem) s.mapped r ps)
     (hstate : InOutState s seen) :
     InOutStepResult (.call k (t.reg .rax) t.args r ps)
       (S.callState S.genericOs hw s k t r ps) seen := by
@@ -349,7 +349,7 @@ theorem inOut_step_call {img : S.SImage} {hw : S.SHw}
       · have hj0 := hthreads j
         simp only [if_neg hj] at hj0
         by_cases hstop : (s.stopped S.genericOs 0 thr).map Prod.fst = some j
-        · simp only [S.callState, hj, hstop, hj0, Option.map_none, if_true, if_false]
+        · simp only [S.callState, hj, hstop, hj0, hspawn, Option.map_none, if_true, if_false]
         · simp only [S.callState, hj, hstop, hspawn, hj0, if_true, if_false]
     · exact hr
     · show thr.rip + 1 = 2
@@ -421,7 +421,7 @@ theorem inOut_step_call {img : S.SImage} {hw : S.SHw}
       · have hj0 := hthreads j
         simp only [if_neg hj] at hj0
         by_cases hstop : (s.stopped S.genericOs 0 thr).map Prod.fst = some j
-        · simp only [S.callState, hj, hstop, hj0, Option.map_none, if_true, if_false]
+        · simp only [S.callState, hj, hstop, hj0, hspawn, Option.map_none, if_true, if_false]
         · simp only [S.callState, hj, hstop, hspawn, hj0, if_true, if_false]
     · show thr.rip + 1 = 5
       rw [hrip]

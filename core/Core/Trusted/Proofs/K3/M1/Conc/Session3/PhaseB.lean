@@ -28,10 +28,10 @@ open Gabbro.Core.Goal
 def sessRemB (t : TCtl) : Nat :=
   match t.owed with
   | none =>
-    if t.pc = 4 then 1
-    else if t.pc = 3 then 3
-    else if t.pc = 2 then 5
-    else if t.pc = 5 then 7
+    if t.pc = 7 then 1
+    else if t.pc = 6 then 3
+    else if t.pc = 5 then 5
+    else if t.pc = 8 then 7
     else 8
   | some pd =>
     match pd.ins with
@@ -134,15 +134,15 @@ theorem sess_ttCount_add_one_le {M : CodeModel} {txt : String} (F : SessFacts M 
     · rw [rins] at hs
       cases hs
     · subst rins
-      have hsucc : SessBInv { t' with owed := some ⟨Instr.jump 2,
-          t.view (Instr.jump 2), t.touchOf t' (Instr.jump 2),
+      have hsucc : SessBInv { t' with owed := some ⟨Instr.jump 5,
+          t.view (Instr.jump 5), t.touchOf t' (Instr.jump 5),
           hw.timingCell dm, w, false⟩ } :=
         sessBInv_silent_jump ht hs
       have hbound := ih hsucc hnoev
       have hrt : sessRemB t = 7 := by simp only [sessRemB, hown, hpc1]; decide
       
-      have hrs : sessRemB { t' with owed := some ⟨Instr.jump 2, t.view (Instr.jump 2),
-          t.touchOf t' (Instr.jump 2), hw.timingCell dm, w, false⟩ } = 7 := by rfl
+      have hrs : sessRemB { t' with owed := some ⟨Instr.jump 5, t.view (Instr.jump 5),
+          t.touchOf t' (Instr.jump 5), hw.timingCell dm, w, false⟩ } = 7 := by rfl
       rw [hrt]
       exact le_trans hbound (le_of_eq hrs)
   | @emit t t' ins i e evs dm w hown hins hem hdm hsub ih =>

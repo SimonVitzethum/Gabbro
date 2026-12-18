@@ -20,16 +20,17 @@ open Gabbro.Core.Axiomatic
 /-- The state after thread `0` executes to `t'` in state `s` (no memory instruction). -/
 def execState (s : S.SState) (t' : S.Thread) : S.SState :=
   ⟨fun j => if j = 0 then some t' else s.threads j, s.mem, s.durable, s.stale, s.starts,
-    s.quot, s.flushing, s.mapped, s.offer⟩
+    s.quot, s.flushing, s.mapped, s.offer, s.hist, s.stopping⟩
 
 /-- The answer the schedule gives to a call, from the host's totality choice at non-input
     calls, the fixed private answer at the private question, and `0` at random questions
     (the draw replaces it). -/
 noncomputable def answerOf {os : S.Os} (hos : S.OsOk S.genericContract os)
-    (privQ privA n : Nat) (args : List Nat) (view : S.Bytes) (mapped : List (Nat × Nat)) :
+    (hist : S.HostHist) (privQ privA n : Nat) (args : List Nat) (view : S.Bytes)
+    (mapped : List (Nat × Nat)) :
     Nat :=
   if n = 0 then (if args.getD 0 0 = privQ then privA else 0)
-  else Classical.choose (hos.total n args view mapped)
+  else Classical.choose (hos.total hist n args view mapped)
 
 open Classical in
 /-- The schedule's pick at a history: the next step of thread `0` from the last state. -/
@@ -46,17 +47,17 @@ noncomputable def schedPick (img : S.SImage) (os : S.Os) (hw : S.SHw)
           if t.blocked = false then
             (some (.wait 0), ⟨fun j => if j = 0 then some { t with blocked := true }
               else s.threads j, s.mem, s.durable, s.stale, s.starts, s.quot, s.flushing,
-              s.mapped, s.offer⟩)
+              s.mapped, s.offer, s.hist, s.stopping⟩)
           else if (0, t.reg .rax) ∈ s.offer then
-            (some (.call 0 0 t.args (answerOf hos privQ privA 0 t.args (t.view s.mem)
+            (some (.call 0 0 t.args (answerOf hos s.hist privQ privA 0 t.args (t.view s.mem)
               s.mapped) []), S.callState os hw s 0 t
-              (answerOf hos privQ privA 0 t.args (t.view s.mem) s.mapped) [])
+              (answerOf hos s.hist privQ privA 0 t.args (t.view s.mem) s.mapped) [])
           else
             (some (.offer 0 (t.reg .rax)), { s with offer := (0, t.reg .rax) :: s.offer })
         else
-          (some (.call 0 (t.reg .rax) t.args (answerOf hos privQ privA (t.reg .rax) t.args
+          (some (.call 0 (t.reg .rax) t.args (answerOf hos s.hist privQ privA (t.reg .rax) t.args
             (t.view s.mem) s.mapped) []), S.callState os hw s 0 t
-            (answerOf hos privQ privA (t.reg .rax) t.args (t.view s.mem) s.mapped) [])
+            (answerOf hos s.hist privQ privA (t.reg .rax) t.args (t.view s.mem) s.mapped) [])
       else
         match img.code t.rip with
         | some (.movRI d n) =>

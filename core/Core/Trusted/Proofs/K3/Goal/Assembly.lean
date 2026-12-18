@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.Goal.LegsGoal
+public import Core.Trusted.Proofs.Goal.Lengths
 public import Core.Trusted.Proofs.K3.Model
 public import Core.Trusted.Proofs.K3.RunsA
 public import Core.Trusted.Proofs.K3.GuaranteesA
@@ -53,8 +54,8 @@ theorem k3_siteReached_of_rowsHold {h : Hw} (hrows : M0.rowsHold p0 h) :
   have hs0 : s = 0 := by omega
   subst hs0
   obtain ⟨hf, hc⟩ := p0_rowsHold_faultfree hrows
-  have hpcinit : ((M0.init p0).ctl 0).pc = 0 := by
-    show (Ctl.init (M0.code p0) 0).pc = 0
+  have hpcinit : ((M0.init p0).ctl 0).pc = 3 := by
+    show (Ctl.init (M0.code p0) 0).pc = 3
     simp only [Ctl.init, p0_code_entry]
   obtain ⟨d, cell, w, v, hstep, -, -⟩ := send_step_p0 hf hc p0Inv_init hpcinit
   refine ⟨[(some (.act 0 (some (.send 0 ⟨0, 0, 0⟩ 0 false none)) true d cell w false), v)],
@@ -71,13 +72,13 @@ theorem k3_goal_legs_of
       Code.ClockFree (M0.code p) → ∀ x, M0.execsB p h x →
       (x.NoOutsideWrites (M0.decl p).outside ∨ h.mca = true) →
       ∃ y, M0.execsA p h y ∧ SameThreadsComm x y)
-    (hpb : ∀ p h, M0.accepts p → M0.rowsHold p h → h.cpuFaults = false →
+    (hpb : ∀ p h, M0.accepts p → M0.rowsHold p h → h.fair = true → h.cpuFaults = false →
       ProgressesB (M0.execsB p h) (M0.code p) h
         (fun c => (M0.decl p).outside c || deviceCtx p c) (deviceCtx p))
     (hsr : ∀ p, M0.accepts p → M0.SRealises p) :
     GabbroGoalLegs M0 := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_⟩
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro p hp
     have hp0 : p = p0 := (m0_accepts_iff p).mp hp
     subst hp0
@@ -90,7 +91,43 @@ theorem k3_goal_legs_of
     have hp0 : p = p0 := (m0_accepts_iff p).mp hp
     subst hp0
     exact p0_wellformed.2.2
+  · exact fun p _ => admissibleStart_codeModel_start M0 p
   · exact m0_elaborate_pin
+  · intro p hp
+    have hp0 : p = p0 := (m0_accepts_iff p).mp hp
+    subst hp0
+    rw [p0_rowsOf]
+    exact List.mem_cons_self
+  · intro p hp
+    have hp0 : p = p0 := (m0_accepts_iff p).mp hp
+    subst hp0
+    rw [p0_rowsOf]
+    exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)
+  · intro p hp hf
+    have hp0 : p = p0 := (m0_accepts_iff p).mp hp
+    subst hp0
+    rw [p0_rowsOf]
+    exact List.mem_cons_of_mem _ List.mem_cons_self
+  · intro p hp hr
+    have hp0 : p = p0 := (m0_accepts_iff p).mp hp
+    subst hp0
+    obtain ⟨q, hq⟩ := hr
+    have hr0 : (M0.decl p0).random q = [] := p0_decl_prob.2.2.1 q
+    rw [hr0] at hq
+    exact (hq rfl).elim
+  · intro p hp hg
+    have hp0 : p = p0 := (m0_accepts_iff p).mp hp
+    subst hp0
+    obtain ⟨q, a, b, k, hq⟩ := hg
+    have hg0 : (M0.decl p0).guess q = none := p0_decl_prob.2.2.2.2.2.2.2.1 q
+    rw [hg0] at hq
+    cases hq
+  · intro p hp hkey
+    have hp0 : p = p0 := (m0_accepts_iff p).mp hp
+    subst hp0
+    rcases hkey with ⟨pc, r, k, d, pu, hpc⟩ | ⟨pc, k, n, pu, al, hpc⟩ | ⟨pc, k, d, hpc⟩ |
+      ⟨pc, k, sz, lb, pu, ly, ex, hpc⟩ | ⟨pc, k, st, sz, lb, pu, ly, ex, hpc⟩ <;>
+      (obtain (⟨-, hcontra⟩ | ⟨-, hcontra⟩) := p0_code_instr_cases pc _ hpc <;> cases hcontra)
   · exact k3_aGuarantees
   · exact k3_bGuarantees
   · exact k3_execsAB
@@ -102,7 +139,7 @@ theorem k3_goal_legs_of
   · intro p h hp hr
     refine ⟨k3_refinesIdealA p h hp hr, implB_refines_p0 p h hp hr,
       fun os hw h1 h2 => k3_s_lawful_goal p h hp hr os hw h1 h2⟩
-  · intro p h hp hr hcpu state label hinf hfair
+  · intro p h hp hr _ hcpu state label hinf hfair
     have hp0 : p = p0 := (m0_accepts_iff p).mp hp
     subst hp0
     exact k3_progresses hr hcpu state label hinf hfair
@@ -125,7 +162,7 @@ theorem k3_goal_legs_of
     have hp0 : p = p0 := (m0_accepts_iff p).mp hp
     subst hp0
     exact ⟨k3_probGuarantees ℓ, k3_probGuaranteesB ℓ⟩
-  · intro p h hp _ _
+  · intro p h hp _ _ _
     have hp0 : p = p0 := (m0_accepts_iff p).mp hp
     subst hp0
     exact ⟨k3_shares, k3_sharesB⟩

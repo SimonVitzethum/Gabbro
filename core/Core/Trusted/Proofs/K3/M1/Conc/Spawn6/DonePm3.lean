@@ -35,7 +35,7 @@ theorem pm_domainAt_append {L tail : List Ev} {dom0 : Ctx → Nat}
 /-- The send of an invariant control at the value-`2` addresses emits the plain
     sending event carrying `2`. -/
 theorem pm_emits_send2 {C : Code} {hw : Hw} {z : Execution} {t : TCtl}
-    (ht : PmBInv0 t) (hpc : t.pc = 2 ∨ t.pc = 3 ∨ t.pc = 4) (i w : Nat) :
+    (ht : PmBInv0 t) (hpc : t.pc = 5 ∨ t.pc = 6 ∨ t.pc = 7) (i w : Nat) :
     Emits z hw (fun ins' => hw.dur ins' w (t.view ins')) 0 i (t.atJoin C.joinAt)
       (.send 0 0 0 0 false none) (.send 0 ⟨2, 0, 2⟩ 0 false none)
       ((t.atJoin C.joinAt).next) := by
@@ -55,7 +55,7 @@ theorem pm_emits_send2 {C : Code} {hw : Hw} {z : Execution} {t : TCtl}
 /-- The send of an invariant control at address `6` emits the plain sending
     event carrying `0`. -/
 theorem pm_emits_send6 {C : Code} {hw : Hw} {z : Execution} {t : TCtl}
-    (ht : PmBInv0 t) (hpc : t.pc = 6) (i w : Nat) :
+    (ht : PmBInv0 t) (hpc : t.pc = 9) (i w : Nat) :
     Emits z hw (fun ins' => hw.dur ins' w (t.view ins')) 0 i (t.atJoin C.joinAt)
       (.send 0 0 0 0 false none) (.send 0 ⟨0, 0, 0⟩ 0 false none)
       ((t.atJoin C.joinAt).next) := by
@@ -77,7 +77,7 @@ theorem pm_emits_send6 {C : Code} {hw : Hw} {z : Execution} {t : TCtl}
 theorem pm0_thread_append_send2_1 {C : Code} (hF : PmInstrTableF C)
     {dom0 : Ctx → Nat} (hdom0 : dom0 0 = 0) {dur : Option (Nat × Nat)}
     {L : List Ev} {qlab : Nat → Nat} (hL : ∀ e ∈ L, PmBEventForm qlab e)
-    {hw : Hw} {t : TCtl} (ht : PmBInv0 t) (hpc : t.pc = 2) (h0 : t.owed = none) :
+    {hw : Hw} {t : TCtl} (ht : PmBInv0 t) (hpc : t.pc = 5) (h0 : t.owed = none) :
     Thread (Execution.ofList (L ++ [.send 0 ⟨2, 0, 2⟩ 0 false none]) dom0 dur)
       C hw 0 t (idxList L.length [.send 0 ⟨2, 0, 2⟩ 0 false none]) := by
   have hins : C.instr t.pc = some (.send 0 0 0 0 false none) := by
@@ -95,7 +95,7 @@ theorem pm0_thread_append_send2_1 {C : Code} (hF : PmInstrTableF C)
 theorem pm0_thread_append_send6_1 {C : Code} (hF : PmInstrTableF C)
     {dom0 : Ctx → Nat} (hdom0 : dom0 0 = 0) {dur : Option (Nat × Nat)}
     {L : List Ev} {qlab : Nat → Nat} (hL : ∀ e ∈ L, PmBEventForm qlab e)
-    {hw : Hw} {t : TCtl} (ht : PmBInv0 t) (hpc : t.pc = 6) (h0 : t.owed = none) :
+    {hw : Hw} {t : TCtl} (ht : PmBInv0 t) (hpc : t.pc = 9) (h0 : t.owed = none) :
     Thread (Execution.ofList (L ++ [.send 0 ⟨0, 0, 0⟩ 0 false none]) dom0 dur)
       C hw 0 t (idxList L.length [.send 0 ⟨0, 0, 0⟩ 0 false none]) := by
   have hins : C.instr t.pc = some (.send 0 0 0 0 false none) := by
@@ -113,7 +113,7 @@ theorem pm0_thread_append_send6_1 {C : Code} (hF : PmInstrTableF C)
 theorem pm0_thread_append_send2 {C : Code} (hF : PmInstrTableF C)
     {dom0 : Ctx → Nat} (hdom0 : dom0 0 = 0) {dur : Option (Nat × Nat)}
     {L : List Ev} {qlab : Nat → Nat} (hL : ∀ e ∈ L, PmBEventForm qlab e)
-    {hw : Hw} {t : TCtl} (ht : PmBInv0 t) (hpc : t.pc = 2) (h0 : t.owed = none) :
+    {hw : Hw} {t : TCtl} (ht : PmBInv0 t) (hpc : t.pc = 5) (h0 : t.owed = none) :
     ∃ tickEv touchEv,
       Thread (Execution.ofList (L ++ [.send 0 ⟨2, 0, 2⟩ 0 false none, tickEv, touchEv])
         dom0 dur) C hw 0 t
@@ -235,7 +235,7 @@ theorem pm0_thread_append_send2 {C : Code} (hF : PmInstrTableF C)
 theorem pm0_thread_append_send6 {C : Code} (hF : PmInstrTableF C)
     {dom0 : Ctx → Nat} (hdom0 : dom0 0 = 0) {dur : Option (Nat × Nat)}
     {L : List Ev} {qlab : Nat → Nat} (hL : ∀ e ∈ L, PmBEventForm qlab e)
-    {hw : Hw} {t : TCtl} (ht : PmBInv0 t) (hpc : t.pc = 6) (h0 : t.owed = none) :
+    {hw : Hw} {t : TCtl} (ht : PmBInv0 t) (hpc : t.pc = 9) (h0 : t.owed = none) :
     ∃ tickEv touchEv,
       Thread (Execution.ofList (L ++ [.send 0 ⟨0, 0, 0⟩ 0 false none, tickEv, touchEv])
         dom0 dur) C hw 0 t

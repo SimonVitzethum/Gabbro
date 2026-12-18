@@ -15,7 +15,8 @@ theorem pBig_typedRun_formX {M : CodeModel} {h : Hw} {s : State} {r : Step} (hf 
     (fun s r => match r with
       | .access _ via ev _ _ => ∃ cell, s.cells via.loc = some cell ∧ via.loc ≤ ev.loc ∧
           cell.layout (ev.loc - via.loc) = some (ev.ty, ev.width) ∧
-          (ev.kind.writes = true → cell.exec = false)
+          (ev.kind.writes = true → cell.exec = false) ∧ 0 < ev.width ∧
+          ev.loc - via.loc + ev.width ≤ cell.size
       | .free _ via _ shp => via.write = true
       | .erase _ via => via.write = true
       | _ => True) s r := by
@@ -28,7 +29,10 @@ theorem pBig_typedRun_formX {M : CodeModel} {h : Hw} {s : State} {r : Step} (hf 
     have hlay : cell.layout (ev.loc - via.loc) = some (ev.ty, ev.width) := by
       rw [hty, hwidth]
       exact hlayout
-    exact ⟨cell, hcell, le_of_eq hloc.symm, hlay, fun _ => hexec⟩
+    exact ⟨cell, hcell, le_of_eq hloc.symm, hlay, fun _ => hexec, by omega, by
+      rw [hloc, hwidth]
+      simp only [Nat.sub_self, Nat.zero_add]
+      exact hsize.1⟩
   | free c via d shp =>
     obtain ⟨hc, hUs, hwrite⟩ := pBig_free_formX hf
     subst hc

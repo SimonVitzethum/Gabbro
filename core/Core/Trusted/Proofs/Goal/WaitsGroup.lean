@@ -74,10 +74,9 @@ theorem waitModel_witness_hw : ∃ h hw, ∀ p, p = waitTextA ∨ p = waitTextB 
     rintro ⟨pc, r, a, b, hpc⟩
     rw [hcode] at hpc
     cases hpc
-  have hrows : waitModel.rowsOf p = [7, 3] := by
-    simp only [CodeModel.rowsOf, htext, if_neg hmac, if_neg hct, if_neg hblind, if_pos hfault,
-      List.append_nil, List.cons_append, List.nil_append]
-  have hrowsS : waitModel.rowsOfS p = [7, 7, 3] := by
+  have hrows : waitModel.rowsOf p = [] := by
+    simp only [CodeModel.rowsOf, htext]
+  have hrowsS : waitModel.rowsOfS p = [] := by
     simp only [CodeModel.rowsOfS, hrows]
   have hplat : h.PlatformOk := by
     refine ⟨hh0, ⟨9, by decide, rfl⟩, fun _ _ _ => Nat.zero_lt_one, rfl, ?_, rfl, rfl, rfl⟩
@@ -95,25 +94,14 @@ theorem waitModel_witness_hw : ∃ h hw, ∀ p, p = waitTextA ∨ p = waitTextB 
     rcases hp with rfl | rfl <;> rfl
   refine ⟨⟨fun i hi => ?_, hplat, hblindEq⟩, ⟨h, ?_, hplat, rfl, rfl, rfl, rfl, rfl, ?_, ?_, ?_,
     fun i => by show i % 2 ^ 32 < 2 ^ 32; exact Nat.mod_lt i (by omega), ?_,
-    fun _ => ⟨rfl, rfl, rfl⟩, fun _ => rfl, fun _ => rfl, fun _ => rfl, rfl, ⟨0, rfl⟩, ?_,
+    fun _ => ⟨rfl, rfl, rfl⟩, fun _ => rfl, fun _ => rfl, fun _ => rfl, (fun _ => rfl),
+    fun hcon => ?_, ⟨0, rfl⟩, ?_,
     rfl⟩⟩
   · rw [hrows] at hi
-    simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-    rcases hi with rfl | rfl
-    · show h.cpuFaults = false
-      rfl
-    · show h.faults = false
-      rfl
+    simp only [List.not_mem_nil] at hi
   · intro i hi
     rw [hrowsS] at hi
-    simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-    rcases hi with rfl | rfl | rfl
-    · show h.cpuFaults = false
-      rfl
-    · show h.cpuFaults = false
-      rfl
-    · show h.faults = false
-      rfl
+    simp only [List.not_mem_nil] at hi
   · intro hc
     change (false = true) at hc
     cases hc
@@ -132,6 +120,9 @@ theorem waitModel_witness_hw : ∃ h hw, ∀ p, p = waitTextA ∨ p = waitTextB 
     have hj1 : 1 ≤ j := by omega
     rw [hcodeN j hj1] at hj
     cases hj
+  · obtain ⟨i, hi, -⟩ := hcon
+    rw [hrowsS] at hi
+    simp only [List.not_mem_nil] at hi
   · intro c
     constructor
     · intro hc
@@ -140,9 +131,7 @@ theorem waitModel_witness_hw : ∃ h hw, ∀ p, p = waitTextA ∨ p = waitTextB 
     · intro hc
       obtain ⟨i, hi, hm, -⟩ := hc
       rw [hrowsS] at hi
-      simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-      exfalso
-      rcases hi with rfl | rfl | rfl <;> omega
+      simp only [List.not_mem_nil] at hi
 
 /-- The wire out of program `0` resp. `1` on the one link of the waiting group. -/
 theorem waitsGroup_out : ∀ k (x : Wire), x ∈ Wiring.out [⟨0, 1, 0, 0, 0, 0, 0, 0⟩] k →
@@ -212,7 +201,8 @@ theorem waitsGroup_dual : DualSessions
 theorem waitsGroupWitnessA_erfuellbar : ∃ M : CodeModel, M.WaitsGroupWitnessA := by
   obtain ⟨h, _, hkey⟩ := waitModel_witness_hw
   refine ⟨waitModel, [waitTextA, waitTextB], fun _ => h, [⟨0, 1, 0, 0, 0, 0, 0, 0⟩],
-    fun _ k => waitModel.init ([waitTextA, waitTextB].getD k ""), fun _ _ => none, 0, 0,
+    fun _ => ((fun k => waitModel.init ([waitTextA, waitTextB].getD k "")), []),
+    fun _ _ => none, 0, 0,
     [(0, 0), (1, 0)], ?_, ⟨fun k => k, fun l hl => ?_⟩, ?_, ?_,
     waitsGroup_dual, rfl, fun _ => SysStep.wait, ?_, ?_, Or.inl rfl, ?_, ?_, ?_⟩
   · intro hh
@@ -296,7 +286,7 @@ theorem waitsGroupWitnessB_erfuellbar : ∃ M : CodeModel, M.WaitsGroupWitnessB 
       (runGuarantees_nil _ _ _) hconf hsh
   refine ⟨waitModel, [waitTextA, waitTextB], fun _ => h, [⟨0, 1, 0, 0, 0, 0, 0, 0⟩],
     fun k => Execution.ofList [] (waitModel.initDom ([waitTextA, waitTextB].getD k ""))
-      (durableOfText ([waitTextA, waitTextB].getD k "")), fun _ _ => none, [(0, 0), (1, 0)],
+      (durableOfText ([waitTextA, waitTextB].getD k "")), fun _ _ _ => false, [(0, 0), (1, 0)],
     ?_, ⟨fun k => k, fun l hl => ?_⟩, ?_, ?_, waitsGroup_dual, ?_, ?_, ?_, ?_⟩
   · intro hh
     cases hh
@@ -316,18 +306,18 @@ theorem waitsGroupWitnessB_erfuellbar : ∃ M : CodeModel, M.WaitsGroupWitnessB 
     · intro k hk
       exact hexecB k hk
     · intro k i j hj
-      cases hj
+      exact (Bool.false_ne_true hj).elim
     · intro k i i' j j' hj
-      cases hj
-    · intro k k' i i' j hj
-      cases hj
+      exact (Bool.false_ne_true hj).elim
+    · intro k k' i i' j j' hj
+      exact (Bool.false_ne_true hj).elim
     · intro j idx c m _ hj
       exact (ofList_nil_event_false hj).elim
     · intro k i j _ _ hj
       have hj0 : j < 0 := hj
       omega
     · intro k i j x hj _
-      cases hj
+      exact (Bool.false_ne_true hj).elim
   · intro k i _ hkcr
     have hn : (Execution.ofList [] (waitModel.initDom ([waitTextA, waitTextB].getD k ""))
         (durableOfText ([waitTextA, waitTextB].getD k ""))).event i = none :=

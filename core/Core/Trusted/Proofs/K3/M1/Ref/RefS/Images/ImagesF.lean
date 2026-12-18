@@ -158,17 +158,15 @@ theorem ref235_4 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     show (Decl.ofText (printTextOf [.outside 1 0, .deterministic, .switch 20004 20004] [p0Send])).faults = none
     rw [decl_faults_printTextOf hprint rText_textOk (rText_ne _)]
     simp only [List.foldl_cons, List.foldl_nil]
-  have hrows : M.rowsOfS (rText [.outside 1 0, .deterministic, .switch 20004 20004]) = [7, 7, 3] := by
+  have hrows : M.rowsOfS (rText [.outside 1 0, .deterministic, .switch 20004 20004]) = [] := by
     rw [rText_rowsOfS hE hprint hdev hos, hrowsText]
-    simp only [CodeModel.decl, hfaultsNone, ↓reduceIte, List.nil_append, List.cons_append]
+
   obtain ⟨hw, hhw, -, hcrashes, hfaults, hcpu, hsamp, hconf⟩ := hw_of_rows hrows
     (fun i hi => by
-      simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-      rcases hi with rfl | rfl | rfl <;> first | exact Or.inl rfl | exact Or.inr (Or.inl rfl))
+      simp only [List.not_mem_nil] at hi)
     (fun c hc => by
       obtain ⟨i, hi, hm, -⟩ := hc
-      simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-      rcases hi with rfl | rfl | rfl <;> omega)
+      simp only [List.not_mem_nil] at hi)
     hforms hT (by simp only [List.length_cons, List.length_nil]; omega)
   have hcode0 : (M.simage (rText [.outside 1 0, .deterministic, .switch 20004 20004])).code 0 =
       some (.load .rax ⟨.rbx, 0⟩) := by
@@ -210,7 +208,7 @@ theorem ref235_4 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     (none, 0 / 8 * 8, S.read64 (S.SState.start S.genericOs).mem (0 / 8 * 8), []) ::
       (S.SState.start S.genericOs).stale, (S.SState.start S.genericOs).starts,
     (S.SState.start S.genericOs).quot, (S.SState.start S.genericOs).flushing,
-    (S.SState.start S.genericOs).mapped, (S.SState.start S.genericOs).offer⟩ with hs1mdef
+    (S.SState.start S.genericOs).mapped, (S.SState.start S.genericOs).offer, (S.SState.start S.genericOs).hist, (S.SState.start S.genericOs).stopping⟩ with hs1mdef
   have hs1m_threads : s1m.threads 0 = some t0 := rfl
   have hstep_out : S.SStep (M.simage (rText [.outside 1 0, .deterministic, .switch 20004 20004])).code
       S.genericOs hw (S.SState.start S.genericOs) (.outside 1 0 5) s1m :=
@@ -235,7 +233,7 @@ theorem ref235_4 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
           (t0.addr ⟨.rbx, 0⟩))).next).buf = [] := rfl
       rw [hb]
       simp only [List.length_nil]
-      omega)
+      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
   set s2 := execSucc s1m 0 ((t0.set .rax (S.read64 (t0.view s1m.mem)
     (t0.addr ⟨.rbx, 0⟩))).next) s1m.mem with hs2def
   set tr1 : S.STrace := [(S.SState.start S.genericOs, .outside 1 0 5),
@@ -284,7 +282,7 @@ theorem ref235_4 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
           (t0.addr ⟨.rbx, 0⟩))).next).buf = [] := rfl
       rw [hb]
       simp only [List.length_nil]
-      omega)
+      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
   set s1 := execSucc (S.SState.start S.genericOs) 0
     ((t0.set .rax (S.read64 (t0.view (S.SState.start S.genericOs).mem)
       (t0.addr ⟨.rbx, 0⟩))).next) (S.SState.start S.genericOs).mem with hs1def
