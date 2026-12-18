@@ -62,6 +62,24 @@ theorem execsB_of_classified_ctx0_out0 {M : CodeModel} {p : String} {hw : Hw}
         (∃ pc n cell w sc ds, p.2 = .spec 0 pc n cell w sc ds) ∨
         ∃ pc r v h, p.2 = .glitch 0 pc r v h :=
     fun j c₀ hs hj => (hNoPreempt j c₀ 0 hs hj).elim
+  have hgrant0 : ∀ j c' d hh a shp',
+      (Execution.ofList evs (fun _ => 0) none).event j =
+        some (.grant c' d hh a shp') →
+      (M.decl p).outside c' = true → shp' = (M.decl p).clearance c' := by
+    intro j c' d hh a shp' hj hou'
+    have h0 : c' = 0 := hctx0 j (.grant c' d hh a shp') hj
+    subst h0
+    rw [hout0] at hou'
+    exact (Bool.false_ne_true hou').elim
+  have hshare0 : ∀ j c' d hh shp',
+      (Execution.ofList evs (fun _ => 0) none).event j =
+        some (.share c' d hh shp') →
+      (M.decl p).outside c' = true → shp' = (M.decl p).clearance c' := by
+    intro j c' d hh shp' hj hou'
+    have h0 : c' = 0 := hctx0 j (.share c' d hh shp') hj
+    subst h0
+    rw [hout0] at hou'
+    exact (Bool.false_ne_true hou').elim
   refine ⟨⟨ofList_wellFormed_any, ?_, hRuntime,
     fun i l v hi => (hNoFault i l v hi).elim,
     fun i hi => (hNoCrash i hi).elim,
@@ -74,16 +92,7 @@ theorem execsB_of_classified_ctx0_out0 {M : CodeModel} {p : String} {hw : Hw}
     fun i c base size gen owner label kind purpose du ly shp hi hou =>
       ⟨(hAlloc i c base size gen owner label purpose du shp kind ly hi hou).1,
         (hAlloc i c base size gen owner label purpose du shp kind ly hi hou).2,
-        ⟨fun j c' d hh a shp' hj hou' => by
-          have h0 : c' = 0 := hctx0 j (.grant c' d hh a shp') hj
-          subst h0
-          rw [hout0] at hou'
-          cases hou',
-        fun j c' d hh shp' hj hou' => by
-          have h0 : c' = 0 := hctx0 j (.share c' d hh shp') hj
-          subst h0
-          rw [hout0] at hou'
-          cases hou'⟩⟩⟩
+        hgrant0, hshare0⟩⟩
   · funext c
     show (0 : Nat) = M.initDom p c
     exact (hdoms c).symm
