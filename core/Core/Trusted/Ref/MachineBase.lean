@@ -74,7 +74,7 @@ inductive Step where
   /-- A grant moves the handle from `c` to `d`. -/
   | grant (c d : Ctx) (cap : Cap) (authBy : Option Msg) (shape : Label)
   | quarantine (c : Ctx) (via : Cap)
-  | endCtx (c : Ctx) {shape : Label}
+  | endCtx (c : Ctx)
   | spawn (c c' : Ctx) (d : Domain)
   | join (c c' : Ctx)
   | switchDomain (c : Ctx) (d : Domain)
