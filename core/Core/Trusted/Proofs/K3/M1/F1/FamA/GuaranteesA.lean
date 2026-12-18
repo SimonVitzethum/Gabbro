@@ -3,6 +3,7 @@ module
 public import Core.Trusted.Proofs.K3.M1.F1.FamA.DeclFacts
 public import Core.Trusted.Proofs.K3.M1.F1.FamA.StepsA
 public import Core.Trusted.Proofs.K3.M1.F1.FamA.EffectsA
+public import Core.Trusted.Proofs.K3.M1.F1.FamA.EffectsProgA
 
 @[expose] public section
 

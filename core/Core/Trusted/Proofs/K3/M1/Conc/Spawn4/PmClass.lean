@@ -488,7 +488,9 @@ theorem implStep_pm_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
       apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr
       apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr
       apply Or.inl
-      refine ⟨celln, wn, hlab⟩
+      refine ⟨celln, wn, hlab, ?_⟩
+      intro c'
+      rfl
     | glitch hfin hcpu hout hstarted hended =>
       rw [hc'] at hcpu
       cases hcpu

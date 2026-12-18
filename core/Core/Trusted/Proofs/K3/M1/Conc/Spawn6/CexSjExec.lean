@@ -81,6 +81,17 @@ theorem evsSjCex_no_writeBack {i l : Nat} (hi : evsSjCex[i]? = some (.writeBack 
   rcases hc with hcase | hcase | hcase | hcase | hcase | hcase | hcase <;>
     simp only [reduceCtorEq] at hcase
 
+theorem evsSjCex_no_drain {i l : Nat} (hi : evsSjCex[i]? = some (.drainDev l)) : False := by
+  have hc := evsSjCex_cases hi
+  rcases hc with hcase | hcase | hcase | hcase | hcase | hcase | hcase <;>
+    simp only [reduceCtorEq] at hcase
+
+theorem evsSjCex_no_devWrite {i : Nat} {hh : Handle} {e : Event}
+    (hi : evsSjCex[i]? = some (.devWrite hh e)) : False := by
+  have hc := evsSjCex_cases hi
+  rcases hc with hcase | hcase | hcase | hcase | hcase | hcase | hcase <;>
+    simp only [reduceCtorEq] at hcase
+
 theorem evsSjCex_no_noise {i cell w : Nat} (hi : evsSjCex[i]? = some (.noise cell w)) :
     False := by
   have hc := evsSjCex_cases hi
