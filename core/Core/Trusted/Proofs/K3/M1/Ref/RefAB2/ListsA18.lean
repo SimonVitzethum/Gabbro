@@ -288,12 +288,20 @@ theorem r10_run_a {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
     hctlLab_of _ hatJoinA5ctl
   have hcellsA5 : a5.ref.cells 0 =
       some ⟨512, (M.start r10).dom 0, 0, 0, .data, 0, .live, (fun _ => some (0, 1)), false⟩ := by
-    rw [href5, href4, href3, hrefB, href2, href1]
-    simp only [applyOpt]
-    repeat (rw [apply_touch])
-    rw [(apply_tick_fields _ 0 _ _).1, (apply_tick_fields _ 0 _ _).1,
-      (apply_tick_fields _ 0 _ _).1,
-      (apply_alloc_fields _ 0 0 512 0 .data 0 _ (fun _ => some (0, 1)) false 0).1, updAtSelf]
+    have h5 : a5.ref.cells = a4.ref.cells := by
+      rw [href5]; exact (apply_tick_fields _ _ _ _).1
+    have h4 : a4.ref.cells = a3.ref.cells := by
+      rw [href4]; exact rfl
+    have h3 : a3.ref.cells = aB.ref.cells := by
+      rw [href3]; exact (apply_tick_fields _ _ _ _).1
+    have hB : aB.ref.cells = a2.ref.cells := by
+      rw [hrefB]; exact rfl
+    have h2 : a2.ref.cells = a1.ref.cells := by
+      rw [href2]; exact (apply_tick_fields _ _ _ _).1
+    rw [h5, h4, h3, hB, h2, href1]
+    show (Step.apply (M.start r10) (.alloc 0 0 512 0 .data 0 _ (fun _ => some (0, 1)) false 0)).cells 0 =
+      some ⟨512, (M.start r10).dom 0, 0, 0, .data, 0, .live, (fun _ => some (0, 1)), false⟩
+    rw [(apply_alloc_fields _ 0 0 512 0 .data 0 _ (fun _ => some (0, 1)) false 0).1, updAtSelf]
     rfl
   have hcellLabela5 : cellLabel a5.ref ⟨0, 0, true⟩ = 0 := by
     unfold cellLabel

@@ -33,7 +33,7 @@ def MemStepPred (s : State) (r : Step) : Prop :=
    | _ => True) ∧
   (match r with
    | .access _ via ev _ _ => ev.kind.writes = true →
-       Flows ev.label ((s.cells via.loc).elim 0 Cell.label)
+       Flows ev.label (cellLabel s via)
    | _ => True) ∧
   (match r with
    | .access _ _ ev _ _ => ∀ i, ev.rf = some i → ∃ w, s.events[i]? = some w ∧
