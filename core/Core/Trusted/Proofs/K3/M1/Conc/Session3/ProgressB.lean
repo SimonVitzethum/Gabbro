@@ -87,7 +87,7 @@ theorem sess_takeModeB_two {M : CodeModel} {txt : String} (F : SessFacts M txt)
 theorem sess_enabledB {M : CodeModel} {txt : String} (F : SessFacts M txt)
     {hw : Hw} (hc : hw.cpuFaults = false) (y : Execution) (hyE : M.execsB txt hw y) :
     EnabledB (M.execsB txt hw) y 0 := by
-  have hctxs := hyE.1.2.2.2.2.2.2.2.2.2.1
+  have hctxs := hyE.1.2.2.2.2.2.2.2.2.2.2.1
   obtain ⟨evs0, hEvOf0, hres0⟩ := hctxs 0
   have hth0 : Thread y (M.code txt) hw 0 (TCtl.init (M.code txt) 0) evs0 :=
     (hres0.1 (F.outsideF 0)).1
@@ -143,7 +143,7 @@ theorem sess_progressesB_finite {M : CodeModel} {txt : String} (F : SessFacts M 
           (fun d => ((M.decl txt).outside d || deviceCtx txt d) && !(deviceCtx txt d)) c i := by
   intro x hx c _ hstarted y hyE _ _ _
   rcases hstarted with rfl | ⟨i, c0, d, hi, -⟩
-  · have hctxs := hyE.1.2.2.2.2.2.2.2.2.2.1
+  · have hctxs := hyE.1.2.2.2.2.2.2.2.2.2.2.1
     obtain ⟨evs0, hEvOf0, hres0⟩ := hctxs 0
     have hth0 : Thread y (M.code txt) hw 0 (TCtl.init (M.code txt) 0) evs0 :=
       (hres0.1 (F.outsideF 0)).1
