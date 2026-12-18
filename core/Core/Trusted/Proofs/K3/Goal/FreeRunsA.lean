@@ -279,7 +279,7 @@ theorem p0InvFree_init {s : State} {ctl : Ctx → Ctl} (hs : AdmissibleStart s)
     simp only [State.inDurable, hdurNone]
   refine ⟨⟨fun c => congrFun hstarted c, fun c => congrFun hended c, fun c => ?_, fun c => ?_,
     fun l => congrFun hcells l, fun l => ?_, fun l => ?_, hdurNone, hasked, haskedBy, hprompted,
-    hdirty, fun p hp => by rw [hreceived] at hp; cases hp, hdevPending⟩, ?_, ?_, ?_⟩
+    hdirty, (fun p hp => by rw [hreceived] at hp; cases hp), hdevPending⟩, ?_, ?_, ?_⟩
   · exact (congrFun hdom c).trans (hdomains c)
   · exact (congrFun hstartDom c).trans ((congrFun hdom c).trans (hdomains c))
   · rw [congrFun hword l]
