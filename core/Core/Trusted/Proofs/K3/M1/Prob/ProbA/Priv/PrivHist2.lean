@@ -161,6 +161,17 @@ theorem recvEvCount_append_withDraw_false_gen {decl : Decl} {u : CSys} {m : Msg}
   simp only [hvp, List.filter_cons, List.filter_nil, ↓reduceIte, List.length_nil,
     Nat.add_zero, Bool.false_eq_true, if_false]
 
+/-- The last state over an appended choice, in general form. -/
+theorem lastState_append_singleton_gen {init : CSys} {h0 : List Choice} {c : Choice} :
+    lastState init (h0 ++ [c]) = c.2 := by
+  simp only [lastState, List.getLast?_append, List.getLast?_singleton, Option.some_or,
+    Option.map_some, Option.getD_some]
+
+/-- The last state over the empty history, in general form. -/
+theorem lastState_nil_gen {init : CSys} :
+    lastState init ([] : List Choice) = init := by
+  simp only [lastState, List.getLast?_nil, Option.map_none, Option.getD_some]
+
 /-- History facts after a waiting step at `p_priv`: the `none` branch of
     the step case, factored out. -/
 theorem priv_hist_facts_step_none {M : CodeModel} (hE : M.elaborate = elaborateText)
@@ -215,11 +226,8 @@ theorem priv_hist_facts_step_none {M : CodeModel} (hE : M.elaborate = elaborateT
     rw [hrnd]
     simp only [Option.map_none])]
   rw [hAdv]
-  have hlast : lastState (M.init p_priv)
-      (h0 ++ [actChoice (elaborateText p_priv) hw u 0]) =
-      (actChoice (elaborateText p_priv) hw u 0).2 := by
-    simp only [lastState, List.getLast?_append, List.getLast?_singleton, Option.some_or,
-      Option.map_some, Option.getD_some]
+  have hlast : lastState (M.init p_priv) (h0 ++ [actChoice (elaborateText p_priv) hw u 0]) =
+      (actChoice (elaborateText p_priv) hw u 0).2 := lastState_append_singleton_gen
   rw [hlast]
   obtain ⟨i, hi⟩ := priv_instr_exists_of_inv hf hc hinv hcond.2
   obtain ⟨r, vv, dd, cell, w, rd, hrdef, hf1⟩ := priv_actChoice_form hi
@@ -419,9 +427,7 @@ theorem priv_hist_facts_step {M : CodeModel} (hE : M.elaborate = elaborateText)
         have hf1'' := hf1'
         have hqid'' := hqid'
         have hnew'' := hnew'
-        have hlast : lastState (M.init p_priv) (h0 ++ [recvChoice u 0 m]) =
-            (recvChoice u 0 m).2 := by
-          simp only [lastState, List.getLast?_append, List.getLast?_singleton, Option.some_or,
+        have hlast : lastState (M.init p_priv) (h0 ++ [recvChoice u 0 m]) = (recvChoice u 0 m).2 := lastState_append_singleton_gen
             Option.map_some, Option.getD_some]
         rw [hlast]
         refine ⟨hinv', ?_, ?_, ?_, ?_, ?_, ?_⟩
@@ -496,11 +502,8 @@ theorem priv_hist_facts_step {M : CodeModel} (hE : M.elaborate = elaborateText)
       | some ws =>
         simp only [hrnd, Option.map_some]
         rw [hAdv]
-        have hlast : lastState (M.init p_priv)
-            (h0 ++ [withDraw (Decl.ofText p_priv) u (recvChoice u 0 m) d]) =
-            (withDraw (Decl.ofText p_priv) u (recvChoice u 0 m) d).2 := by
-          simp only [lastState, List.getLast?_append, List.getLast?_singleton, Option.some_or,
-            Option.map_some, Option.getD_some]
+        have hlast : lastState (M.init p_priv) (h0 ++ [withDraw (Decl.ofText p_priv) u (recvChoice u 0 m) d]) =
+      (withDraw (Decl.ofText p_priv) u (recvChoice u 0 m) d).2 := lastState_append_singleton_gen
         rw [hlast]
         refine ⟨hinv', ?_, ?_, ?_, ?_, ?_, ?_⟩
         · rcases hpcEnd with ⟨hpcu, hendu⟩ | ⟨hpcu, hendu, hactu⟩
@@ -582,9 +585,7 @@ theorem priv_hist_facts_step {M : CodeModel} (hE : M.elaborate = elaborateText)
       rw [hrnd]
       simp only [Option.map_none])]
     rw [hAdv]
-    have hlast : lastState (M.init p_priv) (h0 ++ [(none, u)]) = u := by
-      simp only [lastState, List.getLast?_append, List.getLast?_singleton, Option.some_or,
-        Option.map_some, Option.getD_some]
+    have hlast : lastState (M.init p_priv) (h0 ++ [(none, u)]) = u := lastState_append_singleton_gen
     rw [hlast]
     have hacts0 : actsCount 0 (h0 ++ [(none, u)]) = actsCount 0 h0 := by
       rw [actsCount_append]
@@ -668,14 +669,12 @@ theorem priv_hist_facts {M : CodeModel} (hE : M.elaborate = elaborateText)
       rw [hinit]
       exact newestReceived_codeInit_gen
     refine ⟨invPriv_init hE, Or.inl ⟨?_, ?_⟩, ?_, ?_, ?_, ?_, ?_⟩
-    · simp only [lastState, List.getLast?_nil, Option.map_none, Option.getD_none, actsCount,
-        List.filter_nil, List.length_nil]
+    · rw [lastState_nil_gen]; simp only [actsCount, List.filter_nil, List.length_nil]
       omega
-    · simp only [lastState, List.getLast?_nil, Option.map_none, Option.getD_none]
+    · rw [lastState_nil_gen]
       exact hend0
     · intro q
-      simp only [lastState, List.getLast?_nil, Option.map_none, Option.getD_none, recvEvCount,
-        List.map_nil, List.filter_nil, List.length_nil]
+      rw [lastState_nil_gen]; simp only [recvEvCount, List.map_nil, List.filter_nil, List.length_nil]
       exact ⟨fun _ => True.intro, fun _ => hnew0 q⟩
     · intro ch hch
       cases hch
