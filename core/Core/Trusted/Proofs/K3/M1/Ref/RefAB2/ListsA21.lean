@@ -23,6 +23,44 @@ def r10Evs2 (dP cellP wP : Nat) (visS1 : Bool) (dS1 cellS1 wS1 : Nat)
     some (.act 0 (some (.access 0 ⟨0, 0, true⟩ ⟨0, .write, 0, .na, 1, none, 1, 0, 0⟩ none dS0))
       visS0 dS0 cellS0 wS0 (Instr.store 1 6 2 .na 0 1 none).readsArrival)]
 
+/-- The memory shape after a run all of whose shape-carrying steps carry shape `0` stays `0`. -/
+theorem shapeLab_after_eq_zero {s : State} {l : List Step} (hs : s.shapeLab = 0)
+    (h : ∀ r ∈ l, match r with
+      | .alloc _ _ _ _ _ _ _ _ _ _ shp => shp = 0
+      | .free _ _ _ shp => shp = 0
+      | .grant _ _ _ _ shp => shp = 0
+      | .share _ _ _ shp => shp = 0
+      | _ => True) :
+    (s.after l).shapeLab = 0 := by
+  induction l generalizing s with
+  | nil => exact hs
+  | cons r l ih =>
+    have hr0 : (Step.apply s r).shapeLab = 0 := by
+      cases r with
+      | alloc c base size label kind purpose dur layout exec shp =>
+        have hshp : shp = 0 := h _ (List.mem_cons_self _ _)
+        show joinLabel s.shapeLab shp = 0
+        rw [hs, hshp]
+        rfl
+      | free c hh dur shp =>
+        have hshp : shp = 0 := h _ (List.mem_cons_self _ _)
+        show joinLabel s.shapeLab shp = 0
+        rw [hs, hshp]
+        rfl
+      | grant c d hh a shp =>
+        have hshp : shp = 0 := h _ (List.mem_cons_self _ _)
+        show joinLabel s.shapeLab shp = 0
+        rw [hs, hshp]
+        rfl
+      | share c d hh shp =>
+        have hshp : shp = 0 := h _ (List.mem_cons_self _ _)
+        show joinLabel s.shapeLab shp = 0
+        rw [hs, hshp]
+        rfl
+      | _ => exact hs
+    show ((Step.apply s r).after l).shapeLab = 0
+    exact ih hr0 (fun r' hr' => h r' (List.mem_cons_of_mem _ hr'))
+
 /-- The second half of the race run: from the state `a7` of the first half,
     context `1` picks up the granted handle and stores through it, context `0`
     jumps to its own store and stores through the same handle, both
@@ -145,11 +183,15 @@ theorem r10_run_b {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
     (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields hctlP (M.code r10)).2.2.2.2.2.2.1 1 |>.trans (by
       have hshapeLaba7 : a7.ref.shapeLab = 0 := by
         rw [← hafter1, hes1]
-        simp only [State.after, emitted, CEv.emit, r10Evs1, Step.apply, joinLabel,
-          List.flatMap_cons, List.flatMap_nil, List.foldl_cons, List.foldl_nil,
-          List.foldl_append, Option.toList_some, Option.toList_none, List.append_assoc,
-          List.nil_append, List.cons_append]
-        rfl
+        apply shapeLab_after_eq_zero rfl
+        intro r hr
+        simp only [emitted, CEv.emit, r10Evs1, List.mem_flatMap, List.mem_cons,
+          List.not_mem_nil, or_false, List.mem_singleton] at hr
+        obtain ⟨e, -, rfl⟩ := hr
+        simp only [CEv.emit, List.mem_cons, List.not_mem_nil, or_false,
+          List.mem_singleton] at *
+        rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+          rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> trivial
       rw [hvctlP]
       show joinLabel (joinLabel (((a7.ctl 1).atJoin (M.code r10)).lab 5)
           (((a7.ctl 1).atJoin (M.code r10)).ctlLab)) a7.ref.shapeLab = 0
