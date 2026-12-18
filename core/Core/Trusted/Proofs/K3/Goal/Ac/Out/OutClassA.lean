@@ -171,7 +171,24 @@ theorem out_env_free {hw : Hw} (hconf1 : hw.confined 1 = true)
           hdisj, hfreedbase⟩))))))))))))⟩
     intro hendedv
     have hph := hphase hendedv
-    refine ⟨hph.1, hph.2.1, ?_, ?_, hph.2.2.2.2.1, hph.2.2.2.2.2.1, ?_⟩
+    refine ⟨?_, hph.2.1, ?_, ?_, ?_, hph.2.2.2.2.2.1, ?_⟩
+    · intro hpc10
+      rcases hph.1 hpc10 with ⟨hreg9eq, b, g, hcap1, hprog, hheld0⟩ | hfail
+      · refine Or.inl ⟨hreg9eq, b, g, hcap1, ?_, hheld0⟩
+        obtain ⟨cell, hcells, hstate, hgen, hsize, hkind2, hlab2, hlay, hexec2, hpurp,
+          hown, halign2, hbnd⟩ := hprog
+        have hne : base ≠ b := by
+          intro hb
+          subst hb
+          have hfr := hfreedbase cell hcells
+          rw [hstate] at hfr
+          cases hfr
+        refine ⟨cell, ?_, hstate, hgen, hsize, hkind2, hlab2, hlay, hexec2, hpurp, hown,
+          halign2, hbnd⟩
+        change upd u.ref.cells base _ b = some cell
+        rw [updAtOther _ _ hne]
+        exact hcells
+      · exact Or.inr hfail
     · intro hpc12
       obtain ⟨b, g, hcap1, hreg9eq, hprog, hheld0⟩ := hph.2.2.1 hpc12
       refine ⟨b, g, hcap1, hreg9eq, ?_, hheld0⟩
@@ -204,6 +221,23 @@ theorem out_env_free {hw : Hw} (hconf1 : hw.confined 1 = true)
       change upd u.ref.cells base _ b = some cell
       rw [updAtOther _ _ hne]
       exact hcells
+    · intro hpc19
+      rcases hph.2.2.2.2.1 hpc19 with ⟨hreg9eq, b, g, hcap1, hprog, hheld0⟩ | hfail
+      · refine Or.inl ⟨hreg9eq, b, g, hcap1, ?_, hheld0⟩
+        obtain ⟨cell, hcells, hstate, hgen, hsize, hkind2, hlab2, hlay, hexec2, hpurp,
+          hown, halign2, hbnd⟩ := hprog
+        have hne : base ≠ b := by
+          intro hb
+          subst hb
+          have hfr := hfreedbase cell hcells
+          rw [hstate] at hfr
+          cases hfr
+        refine ⟨cell, ?_, hstate, hgen, hsize, hkind2, hlab2, hlay, hexec2, hpurp, hown,
+          halign2, hbnd⟩
+        change upd u.ref.cells base _ b = some cell
+        rw [updAtOther _ _ hne]
+        exact hcells
+      · exact Or.inr hfail
     · intro hpc21
       obtain ⟨b, g, hcap1, hprog, hheld0⟩ := hph.2.2.2.2.2.2 hpc21
       refine ⟨b, g, hcap1, ?_, hheld0⟩
@@ -236,8 +270,8 @@ theorem out_env_free {hw : Hw} (hconf1 : hw.confined 1 = true)
     have hwr : cap.write = true := (outRefInv_held href0 1 cap hheldmem).1
     refine ⟨⟨outRefInv_access_label0 href0 hlab, hother, hendedOther, hbook, hpcrange,
       hreg3f, hreg0f, hreg2f, fun h => hphase h⟩,
-      Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨cap, ev, rfl, hevctx,
-        hlab, hval, hkind, horder, hrf, hwr⟩))))))))⟩
+      Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+        ⟨cap, ev, rfl, hevctx, hlab, hval, hkind, horder, hrf, hwr⟩))))))))⟩
   | send => cases hOut
   | recv c m =>
     simp only [OutsideStep] at hOut
@@ -298,6 +332,23 @@ theorem out_env_free {hw : Hw} (hconf1 : hw.confined 1 = true)
     · intro hpc19
       rcases hph.2.2.2.2.1 hpc19 with ⟨hreg9eq, b, g, hcap1, hprog, hheld0⟩ | hfail
       · exact Or.inl ⟨hreg9eq, b, g, hcap1, hprog, hheld0T b g hheld0⟩
+      · exact Or.inr hfail
+    · intro hpc19
+      rcases hph.2.2.2.2.1 hpc19 with ⟨hreg9eq, b, g, hcap1, hprog, hheld0⟩ | hfail
+      · refine Or.inl ⟨hreg9eq, b, g, hcap1, ?_, hheld0⟩
+        obtain ⟨cell, hcells, hstate, hgen, hsize, hkind2, hlab2, hlay, hexec2, hpurp,
+          hown, halign2, hbnd⟩ := hprog
+        have hne : base ≠ b := by
+          intro hb
+          subst hb
+          have hfr := hfreedbase cell hcells
+          rw [hstate] at hfr
+          cases hfr
+        refine ⟨cell, ?_, hstate, hgen, hsize, hkind2, hlab2, hlay, hexec2, hpurp, hown,
+          halign2, hbnd⟩
+        change upd u.ref.cells base _ b = some cell
+        rw [updAtOther _ _ hne]
+        exact hcells
       · exact Or.inr hfail
     · intro hpc21
       obtain ⟨b, g, hcap1, hprog, hheld0⟩ := hph.2.2.2.2.2.2 hpc21
@@ -383,6 +434,23 @@ theorem out_env_free {hw : Hw} (hconf1 : hw.confined 1 = true)
     · intro hpc19
       rcases hph.2.2.2.2.1 hpc19 with ⟨hreg9eq, b, g, hcap1, hprog, hheld0⟩ | hfail
       · exact Or.inl ⟨hreg9eq, b, g, hcap1, hprog, hheld0T b g hheld0⟩
+      · exact Or.inr hfail
+    · intro hpc19
+      rcases hph.2.2.2.2.1 hpc19 with ⟨hreg9eq, b, g, hcap1, hprog, hheld0⟩ | hfail
+      · refine Or.inl ⟨hreg9eq, b, g, hcap1, ?_, hheld0⟩
+        obtain ⟨cell, hcells, hstate, hgen, hsize, hkind2, hlab2, hlay, hexec2, hpurp,
+          hown, halign2, hbnd⟩ := hprog
+        have hne : base ≠ b := by
+          intro hb
+          subst hb
+          have hfr := hfreedbase cell hcells
+          rw [hstate] at hfr
+          cases hfr
+        refine ⟨cell, ?_, hstate, hgen, hsize, hkind2, hlab2, hlay, hexec2, hpurp, hown,
+          halign2, hbnd⟩
+        change upd u.ref.cells base _ b = some cell
+        rw [updAtOther _ _ hne]
+        exact hcells
       · exact Or.inr hfail
     · intro hpc21
       obtain ⟨b, g, hcap1, hprog, hheld0⟩ := hph.2.2.2.2.2.2 hpc21
