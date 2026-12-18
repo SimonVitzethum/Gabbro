@@ -34,7 +34,11 @@ structure Execution where
 A's blocker condition and without a non-write condition on the reader: a pure write's `rf` is none in code executions,
 and B's currency of a read is `ReadsFromReal` with coherence where A's blocker is its operational newest read); a
 hand-over (`handoff`); a spawn before every later non-hardware event of the new context; the end of a context before its
-join; every event of a context before its forced exit, and the forced exit before a join. There is no start separation
+    join; every event of a context before its forced exit, and the forced exit before a join; and an access or device
+    write before a revoke of the same handle (same base and generation, no crash between), as in A: under catalogue
+    row `21` the revoke withdraws the mapping only once every earlier outside access through it has completed, and
+    row `21` is required for every text with an outside party or a device; without the row the device keeps writing
+    through its stale translation cache after the revoke, which the legs read otherwise. There is no start separation
 in this relation or in happens-before: both cross a crash along the hand-over edges (every event to a later crash and a
 crash to every later event), so a spawn before a crash happens-before the new context's events after it. The guarantees
 that need one start name their crash condition themselves (`LiveAt`, `HoldsLock`, `DomainAt` and the index conditions of
@@ -48,7 +52,13 @@ def Sw (x : Execution) (i j : Nat) : Prop :=
   (∃ c c', x.event i = some (.endCtx c') ∧ x.event j = some (.join c c') ∧ i < j) ∨
   (i < j ∧ ((∃ c c' hs e, x.event j = some (.preempt c c' hs) ∧ x.event i = some e ∧
       ((e.ctx = c' ∧ e.ofHw = false) ∨ (∃ c₁ h a shp, e = .grant c₁ c' h a shp) ∨ ∃ c₁ h shp, e = .share c₁ c' h shp)) ∨
-    (∃ c c' hs c'', x.event i = some (.preempt c c' hs) ∧ x.event j = some (.join c'' c'))))
+    (∃ c c' hs c'', x.event i = some (.preempt c c' hs) ∧ x.event j = some (.join c'' c'))) ∨
+  (∃ h e a d c h2, x.event i = some (.access h e a d) ∧ x.event j = some (.revoke c h2) ∧
+      h.base = h2.base ∧ h.gen = h2.gen ∧ i < j ∧
+      ∀ k, i < k → k < j → x.event k ≠ some .crash) ∨
+  (∃ h e c h2, x.event i = some (.devWrite h e) ∧ x.event j = some (.revoke c h2) ∧
+      h.base = h2.base ∧ h.gen = h2.gen ∧ i < j ∧
+      ∀ k, i < k → k < j → x.event k ≠ some .crash))
 
 /-- Happens-before: the transitive closure of program order and synchronises-with. -/
 inductive Hb (x : Execution) : Nat → Nat → Prop where
@@ -57,7 +67,7 @@ inductive Hb (x : Execution) : Nat → Nat → Prop where
   | trans {i j k : Nat} : Hb x i j → Hb x j k → Hb x i k
 
 /-- The run is well formed: events exist exactly below `size`; program order is a strict total order on the events of
-each context and relates only events of one context; a hand-over goes from a release to an acquire of the same lock,
+    each context and relates only events of one context; a hand-over goes from a release to an acquire of the same lock,
 from a question to an answer to it, from a mark to a requirement of the same point, from a grant or a share to an event
 of the receiving context, from any event to a crash and from a crash to any event, from a free to a later allocation, or
 from a lock wait to a lock wait on the same lock; every event happens-before every later crash and every crash

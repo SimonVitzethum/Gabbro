@@ -289,8 +289,9 @@ theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
   obtain ⟨hij, h⟩ := h
   rcases h with ⟨c, c', l, r, hI, hJ, hno⟩ | ⟨c, c', d, s, hI, hJ, hs⟩ | ⟨c, c', hI, hJ, hnoc⟩ | ⟨⟨s, hI⟩, hJ⟩ |
     ⟨hI, s, hJ⟩ | ⟨c, q, m, hI, hJ, hq⟩ |     ⟨c, cap, d, shp, b, s, a, asz, hI, hJ, hai, ha, hno, h1, h2⟩ |
-    ⟨c, c', l, hI, hJ⟩ | ⟨c1, v1, e1, a1, d1, c2, v2, e2, a2, d2, hI, hJ, hw, hrel, hacq, _, hk, hloc, hblk⟩ |
-    ⟨c, c', s, hJ, hI, hgive, hnoc⟩ | ⟨c, c', c'', hI, hJ, hnoc⟩
+    ⟨c, c', l, hI, hJ⟩ |     ⟨c1, v1, e1, a1, d1, c2, v2, e2, a2, d2, hI, hJ, hw, hrel, hacq, _, hk, hloc, hblk⟩ |
+    ⟨c, c', s, hJ, hI, hgive, hnoc⟩ | ⟨c, c', c'', hI, hJ, hnoc⟩ |
+    ⟨c, v, e, a, d, c', h, hI, hJ, hloc, hgen, hnoc⟩ | ⟨c, v, e, c', h, hI, hJ, hloc, hgen, hnoc⟩
   · exact Hb.sw (Or.inr (Or.inl ⟨hij, Or.inl ⟨c, c', l, r, ev_of_run hI, ev_of_run hJ,
       fun k k1 k2 c'' r'' => ⟨fun he => (hno k k1 k2 c'' r'').1 (run_release_of (dR := dR) (dom := dom) he),
         fun he => (hno k k1 k2 c'' r'').2 (run_acquire_of (dR := dR) (dom := dom) he)⟩⟩⟩))
@@ -345,6 +346,10 @@ theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     · exact Or.inr (Or.inl ⟨c₁, toHandle h, _, _, rfl⟩)
     · exact Or.inr (Or.inr ⟨c₁, toHandle h, _, rfl⟩)
   · exact Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr ⟨hij, Or.inr ⟨c, c', _, c'', ev_of_run hI, ev_of_run hJ⟩⟩))))
+  · exact Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, _, _, _, _, ev_of_run hI, ev_of_run hJ,
+      hloc, hgen, hij, fun k k1 k2 hev => hnoc k k1 k2 ((crash_reading (dR := dR) (dom := dom)).mpr hev)⟩))))))
+  · exact Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, _, _, _, ev_of_run hI, ev_of_run hJ,
+      hloc, hgen, hij, fun k k1 k2 hev => hnoc k k1 k2 ((crash_reading (dR := dR) (dom := dom)).mpr hev)⟩))))))
 
 /-- A's happens-before on the steps of a run is part of B's on its reading. -/
 theorem stepHb_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
