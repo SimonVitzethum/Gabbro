@@ -186,7 +186,7 @@ theorem genB_emit_at_else_6b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                   | (apply hneg
                      rfl)
                   | (have hcrI := (⟨_, _, _, _, hev⟩ : x.Created i _ _ _ _ _ _ _)
-                    have hcellnew := @cellsAt_alloc_succ _ i _ _ _ _ _ _ 0 _ _ 0 _ _ _ hev
+                     have hcellnew := @cellsAt_alloc_succ _ i _ _ _ _ _ _ 0 _ _ 0 _ _ _ hev
                     exact hnocr i _ _ _ _ _ _ ⟨hcrI, hcellnew, fun hcon => by cases hcon⟩)
 ))
 
