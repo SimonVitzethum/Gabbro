@@ -273,8 +273,8 @@ theorem p0InvFree_init {s : State} {ctl : Ctx → Ctl} (hs : AdmissibleStart s)
   obtain ⟨-, -, -, -, -, -, -, -, -, hdomains, hdurable⟩ := p0_declAt
   have hdurNone : s.durRegion = none := hdur.trans hdurable
   obtain ⟨hcells, hword, _, hended, _, _, _, _, _, _, hasked, _, hdurableS, hdirty, hreceived,
-    hprompted, haskedBy, _, _, _, hstarted, _, _, _, _, hstartDom, _, _, _, _, _, _, _, _, _,
-    _, _, hdevPending⟩ := hs
+    hprompted, haskedBy, _, _, _, hstarted, _, _, _, hstartDom, _, _, _, _, _, _, _, _, _, _,
+    _, _, _, hdevPending⟩ := hs
   have hinDur : ∀ l, s.inDurable l = false := fun l => by
     simp only [State.inDurable, hdurNone]
   refine ⟨⟨fun c => congrFun hstarted c, fun c => congrFun hended c, fun c => ?_, fun c => ?_,
@@ -282,8 +282,10 @@ theorem p0InvFree_init {s : State} {ctl : Ctx → Ctl} (hs : AdmissibleStart s)
     hdirty, fun p hp => by rw [hreceived] at hp; cases hp, hdevPending⟩, ?_, ?_, ?_⟩
   · exact (congrFun hdom c).trans (hdomains c)
   · exact (congrFun hstartDom c).trans ((congrFun hdom c).trans (hdomains c))
-  · rw [congrFun hword l, hinDur l]
-  · rw [congrFun hdurableS l, hinDur l]
+  · rw [congrFun hword l]
+    exact if_neg (fun h => Bool.false_ne_true (hinDur l ▸ h))
+  · rw [congrFun hdurableS l]
+    exact if_neg (fun h => Bool.false_ne_true (hinDur l ▸ h))
   · exact Or.inl ((hctl 0).1.trans (p0_code_entry 0))
   · intro c _
     exact (hctl c).1.trans (p0_code_entry c)
