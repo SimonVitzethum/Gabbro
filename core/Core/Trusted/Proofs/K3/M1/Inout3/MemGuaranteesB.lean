@@ -40,7 +40,7 @@ theorem k3m1_memFam_bGuarantees {M : CodeModel} {txt : String} {base : Nat}
   have hx0 := hx
   obtain ⟨hexec, hdurEq, -, -, -, -⟩ := hx0
   have hexec0 := hexec
-  obtain ⟨-, -, -, -, -, -, -, -, hctxs, -⟩ := hexec
+  obtain ⟨-, -, -, -, -, -, -, -, -, -, hctxs, -⟩ := hexec
   obtain ⟨hfaults, hcpu⟩ := F.rowsFF h hrows
   have hout : ∀ c, (M.decl txt).outside c = false := F.outsideF
   have hbf : ∀ {i j : Nat}, Hb x i j → i < j := fun {i j} h => hexec0.1.hbForward i j h
