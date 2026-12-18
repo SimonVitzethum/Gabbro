@@ -96,7 +96,7 @@ theorem liveB_succ_3 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
                   · unfold GenCapRange GenCapRangeB at hS
                     rcases hS with ⟨rfl, hSr⟩ | ⟨rfl, hSr⟩ | ⟨rfl, hSr⟩ | ⟨rfl, hSr⟩
                     all_goals first
-                      | (refine (hE K _ ?_ hact ?_ (genB_alive hgenBs hact) ?_) hEqB.symm
+                      | (refine (hE _ _ ?_ hact ?_ (genB_alive hgenBs hact) ?_) hEqB.symm
                          · omega
                          · exact Or.inl (by unfold GenCapRange GenCapRangeB; omega)
                          · exact genB_alive hgenBs
@@ -202,7 +202,7 @@ theorem liveB_succ_4 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
                   · unfold GenCapRange GenCapRangeB at hS
                     rcases hS with ⟨rfl, hSr⟩ | ⟨rfl, hSr⟩ | ⟨rfl, hSr⟩ | ⟨rfl, hSr⟩
                     all_goals first
-                      | (refine (hE K _ ?_ hact ?_ (genB_alive hgenBs hact) ?_) hEqB.symm
+                      | (refine (hE _ _ ?_ hact ?_ (genB_alive hgenBs hact) ?_) hEqB.symm
                          · omega
                          · exact Or.inl (by unfold GenCapRange GenCapRangeB; omega)
                          · exact genB_alive hgenBs
