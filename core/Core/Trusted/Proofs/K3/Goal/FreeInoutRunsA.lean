@@ -99,10 +99,11 @@ theorem inoutInvFree_init {M : CodeModel} {txt : String} {base : Nat}
     ⟨fun r => (hctl c).2.1 r |>.1, fun r => (hctl c).2.1 r |>.2.2.2.1,
       fun r => (hctl c).2.1 r |>.2.2.2.2.1, fun r => (hctl c).2.1 r |>.2.1,
       fun r => (hctl c).2.1 r |>.2.2.1, fun r => (hctl c).2.1 r |>.2.2.2.2.2, (hctl c).2.2⟩
+  have hsA := hs
   obtain ⟨_, _, _, _, _, _, _, _, _, _, hasked0, _, _, _, _, _, haskedBy0, _, _, _, _, _, _, _,
     _, _, _, _, _, _, _, _, _, _, _, _, _, _⟩ := hs
   have hmsg1 : (ctl 0).msg 1 = none := (hctl 0).2.1 1 |>.2.2.2.2.1
-  refine ⟨inoutRefInvFree_init hs hdom0 hdurn, Or.inl ((hctl 0).1.trans (F.entryEq 0)),
+  refine ⟨inoutRefInvFree_init hsA hdom0 hdurn, Or.inl ((hctl 0).1.trans (F.entryEq 0)),
     fun c _ => ⟨(hctl c).1.trans (F.entryEq c), hzero c⟩,
     ⟨fun r => (hctl 0).2.1 r |>.1, fun r => (hctl 0).2.1 r |>.2.2.2.1,
       fun r => (hctl 0).2.1 r |>.2.1, fun r => (hctl 0).2.1 r |>.2.2.1, (hctl 0).2.2,
@@ -112,7 +113,7 @@ theorem inoutInvFree_init {M : CodeModel} {txt : String} {base : Nat}
     fun _ => ⟨haskedBy0, hasked0, hmsg1, (hctl 0).2.1 1 |>.2.2.2.2.2⟩,
     ?_, ?_, ?_, ?_⟩
   · intro hle
-    have hpc : (ctl 0).pc = base := (hctl 0).1.trans (F.entryEq 0)
+    have hpc : (⟨s, ctl, fun _ => 0, []⟩.ctl 0).pc = base := (hctl 0).1.trans (F.entryEq 0)
     omega
   · show (ctl 0).taken 1 ≤ s.received.length
     rw [(hctl 0).2.1 1 |>.2.2.2.2.2]
@@ -121,7 +122,7 @@ theorem inoutInvFree_init {M : CodeModel} {txt : String} {base : Nat}
     rw [hmsg1] at hm
     cases hm
   · intro hbad
-    have hpc : (ctl 0).pc = base := (hctl 0).1.trans (F.entryEq 0)
+    have hpc : (⟨s, ctl, fun _ => 0, []⟩.ctl 0).pc = base := (hctl 0).1.trans (F.entryEq 0)
     rcases hbad with hbad | hbad <;> rw [hpc] at hbad <;> omega
 
 /-- The context of a step from a free-start invariant state which has started is `0`. -/
