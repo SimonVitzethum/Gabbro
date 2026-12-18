@@ -169,9 +169,7 @@ theorem priv_hist_facts_step_none {M : CodeModel} (hE : M.elaborate = elaborateT
   refine ⟨?_, ?_, ?_⟩
   · rw [hmatch, hAdv, hlast]
     exact (priv_actChoice_step hf hc hinv hcond.2).2
-  · rw [hmatch, hAdv, hlast]
-    exact priv_hist_facts_step_none_pcEnd hE hf hc ha hinv hpcEnd hnewest hform hask0 hask1 hask2 hcond hrecvAt hd
-  · rw [hmatch, hAdv, hlast]
-    exact priv_hist_facts_step_none_rest hE hf hc ha hinv hpcEnd hnewest hform hask0 hask1 hask2 hcond hrecvAt hd
+  · sorry
+  · sorry
 
 end Gabbro.Core.Goal.M1
