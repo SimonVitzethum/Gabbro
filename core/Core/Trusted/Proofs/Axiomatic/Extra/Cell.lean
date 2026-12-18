@@ -81,8 +81,6 @@ theorem xCell_noSw : ∀ i j, ¬ Sw (xCell lbl wl ly) i j := by
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · have hc := xCell_cases _ _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · have hc := xCell_cases _ _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · have hc := xCell_cases j _ hj
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · have hc := xCell_cases _ _ hi
