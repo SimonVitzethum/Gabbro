@@ -91,7 +91,7 @@ theorem runtime_recvMap {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab :
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;> cases heq
   have hcrash : ∀ k, (recvMap φ x).event k = some .crash ↔ x.event k = some .crash :=
     fun k => recvMap_event_eq_of_not_recv hφ (fun c m hc => by cases hc)
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · refine ⟨fun a b s g o l kk pp hh => ?_, fun a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2
       hh1 hh2 _ _ _ => ?_⟩
     · obtain ⟨c, dur, ly, _, ha⟩ := hh
@@ -173,7 +173,7 @@ theorem executionOf_recvMap {M : CodeModel} {p : String} {head lbl ch : Nat} {ql
     ExecutionOf (M.code p) h (M.decl p).outside (M.decl p).device (M.initDom p) (recvMap φ x) := by
   have hform : ∀ i e, x.event i = some e → f1BEventForm head lbl ch qlab e :=
     f1_b_class hInstr hentry hout hlabel hcpu hx
-  obtain ⟨hwf, hdom0, hrun, hfault, hcrashx, hmca, hnoise, hwb, hdrain, hctxs, hhand⟩ := hx.1
+  obtain ⟨hwf, hdom0, hrun, hfault, hcrashx, hmca, hnoise, hwb, hdrain, hdevW, hctxs, hhand⟩ := hx.1
   have hnr : ∀ {k : Nat} {e : Ev}, (∀ c m, e ≠ .recv c m) →
       ((recvMap φ x).event k = some e ↔ x.event k = some e) :=
     fun hk => recvMap_event_eq_of_not_recv hφ hk
@@ -191,6 +191,8 @@ theorem executionOf_recvMap {M : CodeModel} {p : String} {head lbl ch : Nat} {ql
     exact hwb i l ((hnr (fun c m hc => by cases hc)).mp hi)
   · intro i l hi
     exact hdrain i l ((hnr (fun c m hc => by cases hc)).mp hi)
+  · intro i h e hi
+    exact hdevW i h e ((hnr (fun c m hc => by cases hc)).mp hi)
   · intro c
     obtain ⟨evs, hevOf, hinfo⟩ := hctxs c
     refine ⟨evs.map (fun p => (p.1, φ p.1 p.2)), eventsOf_recvMap hφ hevOf, ?_, fun htrue => ?_⟩
