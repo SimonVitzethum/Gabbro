@@ -183,12 +183,6 @@ theorem out_act_free_late {hw : Hw} (hpw : hw.pageWords ≠ 0)
       · show CtlBook (upd u.ctl 0 _ c); rw [updAtOther _ _ hc]; exact (hother c hc).2
       ·         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
           (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (by change (u.ctl 0).pc + 1 = 25; omega))))))))))))))))))
-      · intro _
-        exact (atJoin_reg (code := elaborateText p_out) 3).trans (hreg3f (by omega))
-      · intro h
-        rcases h with h | h <;> change (u.ctl 0).pc + 1 = _ at h <;> omega
-      · intro h
-        change (u.ctl 0).pc + 1 = _ at h; omega
       · intro h; change (u.ctl 0).pc + 1 = _ at h; omega
       · intro h; change (u.ctl 0).pc + 1 = _ at h; omega
       · intro h
