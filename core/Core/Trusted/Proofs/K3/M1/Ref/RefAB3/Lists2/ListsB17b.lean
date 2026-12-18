@@ -185,6 +185,18 @@ theorem k3m1_nv230_j20 {M : CodeModel} (hE : M.elaborate = elaborateText)
     rcases hc with ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
       ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ <;>
       simp only [allocEvB7, clockEvB7, storeEvB7, tickEvN, touchEvN, reduceCtorEq] at hcase
+  have hnoDrain : ∀ {i l : Nat}, evsClkB7[i]? = some (.drainDev l) → False := by
+    intro i l hi
+    have hc := evsClkB7_cases hi
+    rcases hc with ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
+      ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ <;>
+      simp only [allocEvB7, clockEvB7, storeEvB7, tickEvN, touchEvN, reduceCtorEq] at hcase
+  have hnoDevWrite : ∀ {i : Nat} {hh : Handle} {e : Event}, evsClkB7[i]? = some (.devWrite hh e) → False := by
+    intro i hh e hi
+    have hc := evsClkB7_cases hi
+    rcases hc with ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
+      ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ <;>
+      simp only [allocEvB7, clockEvB7, storeEvB7, tickEvN, touchEvN, reduceCtorEq] at hcase
   have hnoPreempt : ∀ {i c c' : Nat} {hs : List Handle},
       evsClkB7[i]? = some (.preempt c c' hs) → False := by
     intro i c c' hs hi
@@ -401,6 +413,8 @@ theorem k3m1_nv230_j20 {M : CodeModel} (hE : M.elaborate = elaborateText)
       (fun i hi => hnoCrash hi)
       (fun i cell w hi => hnoNoise hi)
       (fun i l hi => hnoWriteBack hi)
+      (fun i l hi => hnoDrain hi)
+      (fun i hh e hi => hnoDevWrite hi)
       (fun i c c' hs hi => hnoPreempt hi)
       (fun i c m hi => (hnoRecv hi).elim)
       (fun i hh e a d hi hout => by
