@@ -239,7 +239,8 @@ theorem k3m1_nv230_j16 {M : CodeModel} (hE : M.elaborate = elaborateText)
     refine Or.inr ⟨rfl, fun u hu => ?_⟩
     unfold Execution.Updates Execution.WritesAt Execution.Zeroes Execution.Faults at hu
     refine Or.elim hu (fun h => ?_) (fun h => ?_)
-      · refine Or.elim h (fun ha => ?_) (fun hd => ?_)
+      · unfold Execution.WritesAt at h
+        refine Or.elim h (fun ha => ?_) (fun hd => ?_)
         · obtain ⟨hh, e, a, d, he, -, -⟩ := ha
           have hce := (hcase he).2
           simp only [reduceCtorEq] at hce
@@ -247,7 +248,8 @@ theorem k3m1_nv230_j16 {M : CodeModel} (hE : M.elaborate = elaborateText)
           have hce := (hcase he).2
           simp only [reduceCtorEq] at hce
       · refine Or.elim h (fun hz => ?_) (fun hf => ?_)
-        · refine Or.elim hz (fun ha => ?_) (fun he2 => ?_)
+        · unfold Execution.Zeroes at hz
+          refine Or.elim hz (fun ha => ?_) (fun he2 => ?_)
           · obtain ⟨c, base, size, gen, owner, label, kind, purpose, du, ly, _shp, he, -, -, -⟩ := ha
             have hce := (hcase he).2
             simp only [reduceCtorEq] at hce
