@@ -227,11 +227,7 @@ theorem reading_readsFrom {decl : Decl} {hw : Hw} {dom' : Ctx → Domain} {run :
                 (hpre w (hlt.trans hil)).trans hw2, hpred.1, hpred.2, hlt, hij, hnot,
                 fun hrd => ?_⟩))
               rw [hval hrd]
-              show ((lastWhere i (fun k => match (readRun (State.empty dom' dR) [] (run.take j))[k]? with
-                  | some (.devWrite _ ee) => ee.kind.writes && decide (ee.loc = ev.loc) | _ => false)).bind
-                (fun k => match (readRun (State.empty dom' dR) [] (run.take j))[k]? with
-                  | some (.devWrite _ ee) => some ee.value | _ => none)).getD 0 = ee.value
-              rw [hlw, hw2]
+              simp only [valueIn, hev, hlw, hw2]
             | _ => cases hpred
         | _ => cases hdrain
 
