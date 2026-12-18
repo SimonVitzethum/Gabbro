@@ -385,6 +385,25 @@ theorem stepHb_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
   | sync hs => exact stepSync_read hR hs
   | trans _ _ ih1 ih2 => exact Hb.trans ih1 ih2
 
+/-- In an execution of a text, the actor of a non-hardware event other than a crash whose context
+    no spawn before a later index creates is an outside party: a context of the program other than
+    `0` acts only after a spawn of it since the last crash (`ExecutionOf`), so it has no program
+    events at all without a spawn. -/
+theorem outside_of_no_spawn {code : Code} {hw : Hw} {outside device : Ctx → Bool}
+    {dom0 : Ctx → Nat} {x : Execution} (hE : ExecutionOf code hw outside device dom0 x)
+    {i j : Nat} {e : Ev} (he : x.event i = some e) (hctx : e.ctx ≠ 0) (hof : e.ofHw = false)
+    (hij : i < j) (hno : ¬ ∃ s c₀ d, s < j ∧ x.event s = some (.spawn c₀ e.ctx d)) :
+    outside e.ctx = true := by
+  cases hb : outside e.ctx with
+  | true => rfl
+  | false =>
+    obtain ⟨_, _, _, _, _, _, _, _, _, _, hctxs, _⟩ := hE
+    obtain ⟨evs, hEv, hcInfo⟩ := hctxs e.ctx
+    have hmem : (i, e) ∈ evs := hEv.1 i e he (Or.inl ⟨rfl, hof⟩)
+    have hne : e ≠ .crash := fun hcr => hctx (by rw [hcr])
+    obtain ⟨s, c₀, d, hsp, hhb, -⟩ := (hcInfo.1 hb).2.1 hctx (i, e) hmem hne
+    exact hno ⟨s, c₀, d, Nat.lt_trans (hE.1.hbForward s i hhb) hij, hsp⟩
+
 /-- An access of the reading is the reading of an access step with the same address, context, kind and order. -/
 theorem run_access_of {dom : Ctx → Domain} {run : Run} {k : Nat} {h : Handle} {e : Event} {a : Option Nat} {d : Nat}
     (he : (readX dom dR run).event k = some (.access h e a d)) :

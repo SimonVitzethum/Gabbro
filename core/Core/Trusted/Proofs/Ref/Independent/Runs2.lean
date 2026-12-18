@@ -468,7 +468,47 @@ theorem runFreeAfterAccess_race :
     outside access before the revoke. -/
 theorem runRevokeAfterAccess_hb : StepHb runRevokeAfterAccess 2 3 :=
   StepHb.sync ⟨by omega, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-    (Or.inr (Or.inr (Or.inl ⟨1, capAt 1, w6, none, 0, 0, capAt 1, rfl, rfl, rfl, rfl,
+    (Or.inr (Or.inr (Or.inl ⟨1, capAt 1, w6, none, 0, 0, capAt 1, rfl, rfl, rfl, rfl, by omega,
+      fun k hk c₀ d hh => by
+        rcases (show k = 0 ∨ k = 1 ∨ k = 2 by omega) with rfl | rfl | rfl <;> cases hh,
       fun k h1 h2 => absurd h2 (by omega)⟩)))))))))))⟩
+
+/-- A spawned program context `1` accesses through a shared handle, then context `0` revokes it
+    without any other synchronisation: the revoke edge does not reach a spawned context. -/
+def runSpawnAccessRevoke : Run :=
+  [.alloc 0 1 1 0 .data 0 0 secretLayout false 0, .spawn 0 1 0, .share 0 1 (capAt 1) 0,
+   .access 1 (capAt 1) w6 none 0, .revoke 0 (capAt 1)]
+
+/-- The spawned access and the revoke do not synchronise: the revoke edge requires that no step
+    before the revoke spawns the accessing context, and step `1` spawns it. -/
+theorem runSpawnAccessRevoke_not_sync : ¬ stepSync runSpawnAccessRevoke 3 4 := by
+  have hi3 : runSpawnAccessRevoke[3]? = some (.access 1 (capAt 1) w6 none 0) := rfl
+  have h4crash : runSpawnAccessRevoke[4]? ≠ some Step.crash := fun hh => by cases hh
+  have h4pre : ∀ c c', runSpawnAccessRevoke[4]? ≠ some (Step.preempt c c') :=
+    fun c c' hh => by cases hh
+  rintro ⟨-, h⟩
+  rcases h with ⟨_, _, _, _, h1, _⟩ | ⟨_, _, _, _, h1, _⟩ | ⟨_, _, h1, _⟩ | ⟨_, h2⟩ | ⟨h1, _⟩ |
+    ⟨_, _, _, h1, _⟩ | ⟨_, _, _, _, _, _, _, h1, _⟩ | ⟨_, _, _, h1, _⟩ |
+    ⟨_, _, e, _, _, _, _, _, _, _, h1, _, _, hr, _⟩ | ⟨c, c', _, hjp', _⟩ | ⟨_, _, _, h1, _⟩ |
+    ⟨_, _, _, _, _, _, _, _, _, _, _, _, hnospawn, _⟩ | ⟨_, _, _, _, _, h1, _, _, _, _, _, _, _⟩
+  all_goals first
+    | (rw [hi3] at h1; cases h1; done)
+    | exact h4crash h2
+    | exact h4pre c c' hjp'
+    | exact hnospawn 1 (by omega) 0 0 rfl
+    | (rw [hi3] at h1; cases h1; rw [show w6.order.releases = false from rfl] at hr; cases hr)
+
+/-- The spawned access and the revoke are unordered. -/
+theorem runSpawnAccessRevoke_unordered : ¬ StepHb runSpawnAccessRevoke 3 4 := by
+  have hc : (Step.access 1 (capAt 1) w6 none 0).ctx ≠ (Step.revoke 0 (capAt 1)).ctx :=
+    fun e => by cases e
+  exact not_stepHb_next rfl rfl hc runSpawnAccessRevoke_not_sync
+
+/-- A spawned program context's access before a revoke without synchronisation is a race: the
+    revoke edge is reserved to outside parties. -/
+theorem runSpawnAccessRevoke_race :
+    StepRace (State.empty fun _ => 0) runSpawnAccessRevoke 3 4 :=
+  Or.inr (Or.inl ⟨capAt 1, capAt 1, rfl, rfl, rfl, rfl, by omega,
+    runSpawnAccessRevoke_unordered⟩)
 
 end Gabbro.Core.Ref
