@@ -41,9 +41,9 @@ theorem not_stepHb_adjacent_grant_revoke {run : Run} {i dd : Nat} {cap : Cap}
     {a b : Nat} (h : StepHb run a b) (ha : i ≤ a) (hb : b ≤ i + 1) : False := by
   induction h with
   | po hij h1 h2 hctx _ _ =>
-    intro ha hb
-    have hai : a = i := by omega
-    have hbj : b = i + 1 := by omega
+    rename_i ii jj
+    have hai : ii = i := by omega
+    have hbj : jj = i + 1 := by omega
     subst hai
     subst hbj
     have hx := Option.some.inj (h1.symm.trans hi)
@@ -52,10 +52,10 @@ theorem not_stepHb_adjacent_grant_revoke {run : Run} {i dd : Nat} {cap : Cap}
     simp only [Step.ctx] at hctx
     cases hctx
   | sync hsync =>
-    intro ha hb
+    rename_i ii jj
     obtain ⟨hab, hcases⟩ := hsync
-    have hai : a = i := by omega
-    have hbj : b = i + 1 := by omega
+    have hai : ii = i := by omega
+    have hbj : jj = i + 1 := by omega
     subst hai
     subst hbj
     rcases hcases with ⟨c, c', l, r, hi1, hj1, -⟩ | ⟨c, c', d, s, hi1, hj1⟩ |
@@ -80,8 +80,7 @@ theorem not_stepHb_adjacent_grant_revoke {run : Run} {i dd : Nat} {cap : Cap}
     · cases Option.some.inj (hi1.symm.trans hi)
     · cases Option.some.inj (hi1.symm.trans hi)
   | trans h1 h2 ih1 ih2 =>
-    intro ha hb
-    exact ih1 ha (Nat.le_trans (stepHb_le h2) hb)
+    exact ih1 (by assumption) (Nat.le_trans (stepHb_le h2) (by assumption))
 
 /-- The share step of `p_out`: context `0` advances one line, every register
     kept, the shared cell's handle now held by context `1`. -/
@@ -296,7 +295,8 @@ theorem out_not_raceFree_run :
         { size := 512, owner := v9.ref.dom 0, gen := 0, label := 0,
           kind := .data, purpose := 0, state := .live, layout := rawLayout 512,
           exec := false } := by
-    rw [hcells13eq, hcells12eq, hcells11eq, hcells10eq, updAtSelf, hbase512]
+    simp only [hcells13eq, hcells12eq, hcells11eq, hcells10eq, updAtSelf, hbase512,
+      Option.elim_none]
   have husableG : Usable v13.ref 1 ⟨512, 0, true⟩ :=
     ⟨hheld1, _, hcell2, rfl, rfl⟩
   have houtG : OutsideStep (Decl.ofText p_out) h h.confined h.faults h.crashes
@@ -314,7 +314,7 @@ theorem out_not_raceFree_run :
   have hreach : ReachesBy (CStep (elaborateText p_out) (Decl.ofText p_out) h)
       (M1.init p_out)
       [e1, e2, e3, e4, e5, e6, e7, e8, e9, e10, e11, e12, e13,
-        .env (.grant 1 2 ⟨512, 0, true⟩ none 0), e15] v15 :=
+        (CEv.env (.grant 1 2 ⟨512, 0, true⟩ none 0)), e15] v15 :=
     ReachesBy.cons _ hs1 (ReachesBy.cons _ hs2 (ReachesBy.cons _ hs3
       (ReachesBy.cons _ hs4 (ReachesBy.cons _ hs5 (ReachesBy.cons _ hs6
         (ReachesBy.cons _ hs7 (ReachesBy.cons _ hs8 (ReachesBy.cons _ hs9
@@ -327,7 +327,7 @@ theorem out_not_raceFree_run :
   · intro hrace
     have hem : emitted CEv.emit
         [e1, e2, e3, e4, e5, e6, e7, e8, e9, e10, e11, e12, e13,
-          .env (.grant 1 2 ⟨512, 0, true⟩ none 0), e15] =
+          (CEv.env (.grant 1 2 ⟨512, 0, true⟩ none 0)), e15] =
         emitted CEv.emit [e1, e2, e3, e4, e5, e6, e7, e8, e9, e10, e11, e12, e13] ++
           [Step.grant 1 2 ⟨512, 0, true⟩ none 0, Step.revoke 0 ⟨512, 0, true⟩,
             .tick 0 dR rdR, .touch 0 cellR wR] := by
@@ -336,13 +336,13 @@ theorem out_not_raceFree_run :
       [e1, e2, e3, e4, e5, e6, e7, e8, e9, e10, e11, e12, e13]).length with hL
     have hgi : (emitted CEv.emit
         [e1, e2, e3, e4, e5, e6, e7, e8, e9, e10, e11, e12, e13,
-          .env (.grant 1 2 ⟨512, 0, true⟩ none 0), e15])[L]? =
+          (CEv.env (.grant 1 2 ⟨512, 0, true⟩ none 0)), e15])[L]? =
         some (.grant 1 2 ⟨512, 0, true⟩ none 0) := by
       rw [hem, List.getElem?_append_right (by omega), ← hL]
       simp only [Nat.sub_self, List.getElem?_cons_zero]
     have hri : (emitted CEv.emit
         [e1, e2, e3, e4, e5, e6, e7, e8, e9, e10, e11, e12, e13,
-          .env (.grant 1 2 ⟨512, 0, true⟩ none 0), e15])[L + 1]? =
+          (CEv.env (.grant 1 2 ⟨512, 0, true⟩ none 0)), e15])[L + 1]? =
         some (.revoke 0 ⟨512, 0, true⟩) := by
       rw [hem, List.getElem?_append_right (by omega), ← hL]
       simp only [Nat.add_sub_cancel_left, List.getElem?_cons_succ,
