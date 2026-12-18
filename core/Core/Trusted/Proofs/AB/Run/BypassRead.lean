@@ -80,7 +80,7 @@ theorem bypassAt_lt (x : Execution) : ∀ n, ∀ p ∈ x.bypassAt n, p.2.2.1 < n
       split
       · exact Nat.lt_succ_of_lt (ih q hq)
       · exact Nat.lt_succ_of_lt (ih q hq)
-    · rename_i dl
+    · rename_i _dl dl
       exact key _ _ (fun q hq => ih q hq) (fun u q hq => by
         change q ∈ (match x.event u with
           | some (.devWrite _ e) => (e.ctx, dl, n, false) :: x.bypassAt n
