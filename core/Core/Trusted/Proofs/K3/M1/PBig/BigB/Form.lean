@@ -124,6 +124,7 @@ def BEventFormBig (pw : Nat) (e : Ev) : Prop :=
   e = .endCtx 0 ∨
   (∃ v, e = .send 0 ⟨512, 0, v⟩ 0 false none ∧ v < 2 ^ 64) ∨
   (∃ cell w, e = .noise cell w) ∨
-  ∃ l, e = .writeBack l
+  (∃ l, e = .writeBack l) ∨
+  ∃ l, e = .drainDev l
 
 end Gabbro.Core.Goal.M1.BigB
