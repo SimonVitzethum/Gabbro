@@ -4,10 +4,12 @@ public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.LiveB1
 public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.LiveB2
 public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.LiveB3
 public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.LiveB4
-public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB1
-public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB2
-public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB3
-public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB4
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.EmitB1
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.EmitB2
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.EmitB3
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.EmitB4
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.EmitB5
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.EmitB6
 
 @[expose] public section
 
@@ -77,35 +79,53 @@ theorem genB_emit_at_else {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw 
     {K : Nat} (hK : ActB t'.pc K t')
     (hdisjK : ¬ActB t.pc K t ∨ ¬t'.cap K = t.cap K) :
     ∀ lb, x.CellLabel (i + 1) (t'.cap K) lb → lb = 0 := by
-  by_cases h1 : t.pc < pBigBase + 19
-  · exact genB_emit_at_else_1 F hdisj hwf hc0 hgenB hE hins hem hev hev2 hincr hbform
-      hall0 hK hdisjK h1
-  · by_cases h2 : t.pc < pBigBase + 37
-    · exact genB_emit_at_else_2 F hdisj hwf hc0 hgenB hE hins hem hev hev2 hincr hbform
-        hall0 hK hdisjK (by omega) h2
-    · by_cases h3 : t.pc < pBigBase + 56
-      · exact genB_emit_at_else_3 F hdisj hwf hc0 hgenB hE hins hem hev hev2 hincr hbform
-          hall0 hK hdisjK (by omega) h3
-      · by_cases h4 : t.pc < pBigBase + 74
-        · exact genB_emit_at_else_4 F hdisj hwf hc0 hgenB hE hins hem hev hev2 hincr hbform
-            hall0 hK hdisjK (by omega) h4
-        · by_cases h5 : t.pc < pBigBase + 93
-          · by_cases h5a : t.pc < pBigBase + 84
-              · exact genB_emit_at_else_5a F hdisj hwf hc0 hgenB hE hins hem hev hev2 hincr hbform
-                  hall0 hK hdisjK (by omega) h5a
-              · exact genB_emit_at_else_5b F hdisj hwf hc0 hgenB hE hins hem hev hev2 hincr hbform
-                  hall0 hK hdisjK (by omega) h5
-          · by_cases h6 : t.pc < pBigBase + 111
-            · by_cases h6a : t.pc < pBigBase + 102
-                · exact genB_emit_at_else_6a F hdisj hwf hc0 hgenB hE hins hem hev hev2 hincr hbform
-                    hall0 hK hdisjK (by omega) h6a
-                · exact genB_emit_at_else_6b F hdisj hwf hc0 hgenB hE hins hem hev hev2 hincr hbform
-                    hall0 hK hdisjK (by omega) h6
-            · by_cases h7 : t.pc < pBigBase + 130
-              · exact genB_emit_at_else_7 F hdisj hwf hc0 hgenB hE hins hem hev hev2 hincr hbform
-                  hall0 hK hdisjK (by omega) h7
-              · exact genB_emit_at_else_8 F hdisj hwf hc0 hgenB hE hins hem hev hev2 hincr hbform
-                  hall0 hK hdisjK (by omega)
+  by_cases h0 : t.pc < pBigBase + 9
+  · exact genB_emit_at_else_1a F hdisj hwf hc0 hgenB hE hins hem hev hev2 hincr hbform
+      hall0 hK hdisjK h0
+    by_cases h1 : t.pc < pBigBase + 19
+    · exact genB_emit_at_else_1b F hdisj hwf hc0 hgenB hE hins hem hev hev2 hincr hbform
+        hall0 hK hdisjK (by omega) h1
+      by_cases h2 : t.pc < pBigBase + 28
+      · exact genB_emit_at_else_2a F hdisj hwf hc0 hgenB hE hins hem hev hev2 hincr hbform
+          hall0 hK hdisjK (by omega) h2
+        by_cases h3 : t.pc < pBigBase + 37
+        · exact genB_emit_at_else_2b F hdisj hwf hc0 hgenB hE hins hem hev hev2 hincr hbform
+            hall0 hK hdisjK (by omega) h3
+          by_cases h4 : t.pc < pBigBase + 46
+          · exact genB_emit_at_else_3a F hdisj hwf hc0 hgenB hE hins hem hev hev2 hincr hbform
+              hall0 hK hdisjK (by omega) h4
+            by_cases h5 : t.pc < pBigBase + 56
+            · exact genB_emit_at_else_3b F hdisj hwf hc0 hgenB hE hins hem hev hev2 hincr hbform
+                hall0 hK hdisjK (by omega) h5
+              by_cases h6 : t.pc < pBigBase + 65
+              · exact genB_emit_at_else_4a F hdisj hwf hc0 hgenB hE hins hem hev hev2 hincr hbform
+                  hall0 hK hdisjK (by omega) h6
+                by_cases h7 : t.pc < pBigBase + 74
+                · exact genB_emit_at_else_4b F hdisj hwf hc0 hgenB hE hins hem hev hev2 hincr hbform
+                    hall0 hK hdisjK (by omega) h7
+                  by_cases h8 : t.pc < pBigBase + 84
+                  · exact genB_emit_at_else_5a F hdisj hwf hc0 hgenB hE hins hem hev hev2 hincr hbform
+                      hall0 hK hdisjK (by omega) h8
+                    by_cases h9 : t.pc < pBigBase + 93
+                    · exact genB_emit_at_else_5b F hdisj hwf hc0 hgenB hE hins hem hev hev2 hincr hbform
+                        hall0 hK hdisjK (by omega) h9
+                      by_cases h10 : t.pc < pBigBase + 102
+                      · exact genB_emit_at_else_6a F hdisj hwf hc0 hgenB hE hins hem hev hev2 hincr hbform
+                          hall0 hK hdisjK (by omega) h10
+                        by_cases h11 : t.pc < pBigBase + 111
+                        · exact genB_emit_at_else_6b F hdisj hwf hc0 hgenB hE hins hem hev hev2 hincr hbform
+                            hall0 hK hdisjK (by omega) h11
+                          by_cases h12 : t.pc < pBigBase + 120
+                          · exact genB_emit_at_else_7a F hdisj hwf hc0 hgenB hE hins hem hev hev2 hincr hbform
+                              hall0 hK hdisjK (by omega) h12
+                            by_cases h13 : t.pc < pBigBase + 130
+                            · exact genB_emit_at_else_7b F hdisj hwf hc0 hgenB hE hins hem hev hev2 hincr hbform
+                                hall0 hK hdisjK (by omega) h13
+                              by_cases h14 : t.pc < pBigBase + 140
+                              · exact genB_emit_at_else_8a F hdisj hwf hc0 hgenB hE hins hem hev hev2 hincr hbform
+                                  hall0 hK hdisjK (by omega) h14
+                                exact genB_emit_at_else_8b F hdisj hwf hc0 hgenB hE hins hem hev hev2 hincr hbform
+                                  hall0 hK hdisjK (by omega)
 
 /-- An emitting step of `p_big` keeps the generation facts at the next index. -/
 theorem genB_emit_at {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
