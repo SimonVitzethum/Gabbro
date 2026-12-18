@@ -423,11 +423,14 @@ domains `dom0`: every context of the program
     the last crash, and a context forced out
     does nothing until the next crash but receive answers: no instruction, no tick and no transient run; it is forced
     out between two of its instructions, so its
-    last event before the exit, answers aside, ends an instruction with its touch, is a transient run, a change of a
-    register by the hardware or a crash), outside
-    parties write, a confined one only through writable handles it holds, on the pages the cell touches and inside the
-    cell to a slot of its layout, an unconfined
-    one any word, outside parties create cells outside the durable region and grant or share, never to a context of a
+     last event before the exit, answers aside, ends an instruction with its touch, is a transient run, a change of a
+     register by the hardware or a crash), outside
+     parties write, a confined one only through writable handles it holds, on the pages the cell touches. The value
+     written and the address reached are free; the event's `ty` and `width` are no capability of the party but the
+     recording of the access: where it lands inside a live (unrevoked) cell, the recorded pair is the layout slot
+     it hits (`ly (e.loc - h.base) = some (e.ty, e.width)`), as in A; on the rest of the page, and after a revocation
+     through the cached translation, the recording stays free. An unconfined
+     one writes any word, outside parties create cells outside the durable region and grant or share, never to a context of a
     declared device (`device`), only handles they
     hold of cells in use (as A's `Usable`), the memory has faults, the machine crashes and the outside touches a timing
     cell only when the hardware lets it, the
@@ -455,14 +458,18 @@ def ExecutionOf (code : Code) (hw : Hw) (outside device : Ctx → Bool) (dom0 : 
         (hw.iommuFlushOnRevoke = false ∧ ∃ r c' h', r < p.1 ∧ x.event r = some (.revoke c' h') ∧ h'.base = h.base ∧ h'.gen = h.gen ∧
           ∀ f, r < f → f < p.1 → x.event f ≠ some (.flushDev c h.base h.gen))) ∧
         ∃ n c' size o lb k pu du ly shp, x.event n = some (.alloc c' h.base size h.gen o lb k pu du ly shp) ∧
-          OnPages hw h.base size e.loc)) ∨
+          OnPages hw h.base size e.loc ∧
+          ((∀ r c' h', r < p.1 → x.event r = some (.revoke c' h') → ¬ (h'.base = h.base ∧ h'.gen = h.gen)) →
+            h.base ≤ e.loc → e.loc < h.base + size → ly (e.loc - h.base) = some (e.ty, e.width)))) ∨
       (∃ h e, p.2 = .devWrite h e ∧ e.kind = .write ∧ hw.dmaCoherent = false ∧ e.order = .rlx ∧ e.label = 0 ∧
         (hw.confined c = true → x.Holds c h p.1 ∧ h.write = true ∧
         ((∀ r c' h', r < p.1 → x.event r = some (.revoke c' h') → ¬ (h'.base = h.base ∧ h'.gen = h.gen)) ∨
         (hw.iommuFlushOnRevoke = false ∧ ∃ r c' h', r < p.1 ∧ x.event r = some (.revoke c' h') ∧ h'.base = h.base ∧ h'.gen = h.gen ∧
           ∀ f, r < f → f < p.1 → x.event f ≠ some (.flushDev c h.base h.gen))) ∧
         ∃ n c' size o lb k pu du ly shp, x.event n = some (.alloc c' h.base size h.gen o lb k pu du ly shp) ∧
-          OnPages hw h.base size e.loc)) ∨
+          OnPages hw h.base size e.loc ∧
+          ((∀ r c' h', r < p.1 → x.event r = some (.revoke c' h') → ¬ (h'.base = h.base ∧ h'.gen = h.gen)) →
+            h.base ≤ e.loc → e.loc < h.base + size → ly (e.loc - h.base) = some (e.ty, e.width)))) ∨
         p.2 = .crash ∨
       (∃ base size gen owner label purpose,
         p.2 = .alloc c base size gen owner label .data purpose 0 (rawLayout size) label ∧

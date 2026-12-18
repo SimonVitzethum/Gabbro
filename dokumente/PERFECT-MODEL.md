@@ -1265,7 +1265,10 @@ nothing and projects nothing.
    construction (`cstep_faithful`).
 4. **The outside may do anything.** In both machines answers arrive at any point with any payload,
    outside parties write any word of any cell they hold, and a crash comes at any point. A guarantee never
-   rests on the behaviour of the outside.
+   rests on the behaviour of the outside. The value written and the address reached are free; an access's
+   `ty` and `width` are no capability of the party but the recording of the access: where it lands inside a
+   live cell through a held handle, the recorded pair is the layout slot it hits (in A and in B alike); on the
+   rest of the page, and through a cached translation after a revocation, the recording stays free.
 5. **Only accepted programs, and every one of them.** Every guarantee is stated for exactly the programs
    the checker accepts, never for fewer. The checker and the elaboration are computed functions of the
    program text (`accepts : String → Bool`); the guard refuses a goal theorem whose model uses a Core
