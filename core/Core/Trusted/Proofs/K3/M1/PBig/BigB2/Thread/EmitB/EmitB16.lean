@@ -216,8 +216,9 @@ theorem genB_emit_at_else_5b2 {M : CodeModel} (F : PBigFacts M) {x : Execution} 
                           exact Or.inl (by unfold GenCapRange GenCapRangeB; omega))
                        | omega
                        | exact absurd h1 (by omega)
-                       | exact hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, @cellsAt_alloc_succ _ i _ _ _ _ _ _ 0 _ _ 0 _ _ _ hev,
-                           by intro hcon; cases hcon⟩
+                       | (refine hnocr i _ _ _ _ _ _ ⟨?_, ?_, fun hcon => by cases hcon⟩
+                          · exact ⟨_, _, _, _, hev⟩
+                          · exact @cellsAt_alloc_succ _ i _ _ _ _ _ _ 0 _ _ 0 _ _ _ hev)
                        | (apply hneg
                           exact Or.inr ⟨s2, by unfold LinkPair LinkPairB; omega, hr⟩)
                        | (apply hneg
@@ -425,8 +426,9 @@ theorem genB_emit_at_else_6a2 {M : CodeModel} (F : PBigFacts M) {x : Execution} 
                           exact Or.inl (by unfold GenCapRange GenCapRangeB; omega))
                        | omega
                        | exact absurd h1 (by omega)
-                       | exact hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, @cellsAt_alloc_succ _ i _ _ _ _ _ _ 0 _ _ 0 _ _ _ hev,
-                           by intro hcon; cases hcon⟩
+                       | (refine hnocr i _ _ _ _ _ _ ⟨?_, ?_, fun hcon => by cases hcon⟩
+                          · exact ⟨_, _, _, _, hev⟩
+                          · exact @cellsAt_alloc_succ _ i _ _ _ _ _ _ 0 _ _ 0 _ _ _ hev)
                        | (apply hneg
                           exact Or.inr ⟨s2, by unfold LinkPair LinkPairB; omega, hr⟩)
                        | (apply hneg

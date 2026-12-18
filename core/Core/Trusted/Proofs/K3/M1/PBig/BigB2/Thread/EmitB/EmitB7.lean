@@ -315,10 +315,10 @@ theorem basesDistB_succ_2 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw 
         | exact genB_alive hgenB (Or.inl (by unfold GenCapRange GenCapRangeB; omega))
         | exact genB_alive hgenB
             (Or.inr ⟨_, by unfold LinkPair LinkPairB; omega, by assumption⟩))
-    | exact basesDistB_alloc hfresh hcapB hgenB (by simp) (by simp) hev
+    | exact basesDistB_alloc hfresh hcapB hgenB (by simp only [TCtl.put, TCtl.atJoin, ↓reduceIte]) (by simp only [TCtl.put, TCtl.atJoin, ↓reduceIte]) hev
         (by assumption)
         (Or.inl (by unfold GenCapRange GenCapRangeB; omega)) hlK hlJ
-    | exact Ne.symm (basesDistB_alloc hfresh hcapB hgenB (by simp) (by simp) hev
+    | exact Ne.symm (basesDistB_alloc hfresh hcapB hgenB (by simp only [TCtl.put, TCtl.atJoin, ↓reduceIte]) (by simp only [TCtl.put, TCtl.atJoin, ↓reduceIte]) hev
         (by assumption)
         (Or.inl (by unfold GenCapRange GenCapRangeB; omega)) hlJ hlK)
     | (exfalso
