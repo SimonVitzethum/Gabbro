@@ -72,7 +72,7 @@ theorem term_class_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = 
     rename_i pcS nS wS dsS scS
     have hev : TermEvForm u (some (.spec 0 pcS nS (hw.timingCell (u.ref.dom 0)) wS scS dsS)) :=
       Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-        ⟨pcS, nS, hw.timingCell (u.ref.dom 0), wS, scS, dsS, rfl, hpcEq.symm⟩)))))))
+        ⟨pcS, nS, hw.timingCell (u.ref.dom 0), wS, scS, dsS, rfl, hpcEq.symm⟩))))))
     exact ⟨⟨refCore_spec hcore 0 pcS nS (hw.timingCell (u.ref.dom 0)) wS dsS scS, hother,
       hendedOther, hbook, q, hreg0, hpcb, hask0, hask1, hendedImpl, hpend⟩, hev,
       term_allowed_emit hev⟩
