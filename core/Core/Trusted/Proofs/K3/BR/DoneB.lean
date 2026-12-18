@@ -28,7 +28,7 @@ theorem shown_untimed (e : Ev) (s : List Ev) :
 /-- The classified form of `p0` is preserved by untiming. -/
 theorem bEventForm_untimed {e : Ev} (h : BEventForm e) : BEventForm e.untimed := by
   rcases h with rfl | ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, hlab, hpay⟩ | rfl |
-    ⟨pc, n, cell, w, sc, ds, rfl, hpc⟩ | ⟨cell, w, rfl⟩ | ⟨lv, rfl⟩
+    ⟨pc, n, cell, w, sc, ds, rfl, hpc⟩ | ⟨cell, w, rfl⟩ | ⟨lv, rfl⟩ | ⟨lv, rfl⟩
   · exact Or.inl rfl
   · exact Or.inr (Or.inl ⟨0, rd, rfl⟩)
   · exact Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩))
@@ -36,7 +36,8 @@ theorem bEventForm_untimed {e : Ev} (h : BEventForm e) : BEventForm e.untimed :=
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨pc, n, 0, 0, sc, ds, rfl, hpc⟩)))))
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩))))))
-  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨lv, rfl⟩))))))
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨lv, rfl⟩)))))))
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨lv, rfl⟩)))))))
 
 /-- The head form of a phase is preserved by untiming. -/
 theorem nextForm_untimed {φ : BPhaseL} {e : Ev} (h : NextForm φ e) : NextForm φ e.untimed := by
@@ -82,7 +83,7 @@ theorem mb0_step_cases {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
         ∃ lv, e.untimed = .writeBack lv) := by
   obtain ⟨e, x, hxB, hstart, rfl, rfl⟩ := hstep
   obtain ⟨w, hx⟩ := hxB
-  obtain ⟨hwf, -, -, -, -, -, -, -, hctxs, -⟩ := hx.1
+  obtain ⟨hwf, -, -, -, -, -, -, -, -, -, hctxs, -⟩ := hx.1
   obtain ⟨evs, hEv, hcInfo⟩ := hctxs 0
   have hThread := (hcInfo.1 (p0_declAt.1 0)).1
   have hsorted : evs.Pairwise (fun a b => a.1 < b.1) :=
