@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursConsistent
+import Mathlib.Tactic.IntervalCases
 
 /- Consistency of an execution is its guarantee list, entry by entry, split out of
    `OccursConsistent` for size. -/
@@ -59,7 +60,5 @@ theorem consistent_iff_list (x : Execution) (d : Nat) (budget : Nat → Option N
     · exact h 16 (by decide)
     · exact h 17 (by decide)
     · exact h 18 (by decide)
-
-end Gabbro.Core.Axiomatic
 
 end Gabbro.Core.Axiomatic

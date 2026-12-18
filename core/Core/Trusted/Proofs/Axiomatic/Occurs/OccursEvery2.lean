@@ -135,4 +135,3 @@ theorem wellFormed_erfuellbar : ∃ x : Execution, x.WellFormed ∧ ∃ k, x.eve
 
 end Gabbro.Core.Axiomatic
 
-end Gabbro.Core.Axiomatic

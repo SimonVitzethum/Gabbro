@@ -51,4 +51,3 @@ theorem f1_class_prog {M : CodeModel} {p : String} {K Ls Ch : Nat}
 
 end Gabbro.Core.Goal.M1.FamA
 
-end Gabbro.Core.Goal.M1.FamA
