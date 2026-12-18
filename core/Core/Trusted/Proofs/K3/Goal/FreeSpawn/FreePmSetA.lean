@@ -60,7 +60,7 @@ theorem pmRegs_set_next_free {u : CSys} (hu : PmInvFree u) {v l : Nat}
     ((upd u.ctl 0 (((u.ctl 0).atJoin (elaborateText p_preempt)).set 0 v l).next) c).capLab r = 0 ∧
     ((upd u.ctl 0 (((u.ctl 0).atJoin (elaborateText p_preempt)).set 0 v l).next) c).msgLab r = 0 ∧
     ((upd u.ctl 0 (((u.ctl 0).atJoin (elaborateText p_preempt)).set 0 v l).next) c).taken r = 0 ∧
-    ((upd u.ctl 0 (((u.ctl 0).atJoin (elaborateText p_preempt)).set 0 v l).next) c).ctl = [] := by
+    ((upd u.ctl 0 (((u.ctl 0).atJoin (elaborateText p_preempt)).set 0 v l).next) c).ctl = []) := by
   obtain ⟨-, -, -, -, -, -, -, -, -, hctlInv, -⟩ := hu
   have haj := ctl_atJoin_fields (hctlInv 0 0).2.2.2.2.2.2.2.2 (elaborateText p_preempt)
   have hpc0new : ((upd u.ctl 0 (((u.ctl 0).atJoin (elaborateText p_preempt)).set 0 v l).next) 0).pc =
