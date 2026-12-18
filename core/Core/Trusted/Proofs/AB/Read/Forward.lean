@@ -203,7 +203,7 @@ theorem origin_ctx {decl : Decl} {hw : Hw} {s : State} {r : Step} (h : Origin de
     | share c d cap => exact Or.inr ho.1
     | preempt c c' => exact Or.inr ho.1
     | devWrite c cap ev => exact Or.inr ho.1
-    | flushDev c loc gen => exact Or.inr ho.1
+    | flushDev c loc gen => exact Or.inr ho
     | drainDev l => exact absurd rfl hf
     | _ => exact (ho : False).elim
   · cases r with
