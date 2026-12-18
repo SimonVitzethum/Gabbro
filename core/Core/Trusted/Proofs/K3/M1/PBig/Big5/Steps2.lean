@@ -117,5 +117,14 @@ theorem pBig_memorySafeAt_formX {h : Hw} {s : State} {r : Step} (hf : PBigFormX 
   | glitch x1 x2 x3 x4 x5 => exact True.intro
   | preempt x1 x2 => exact True.intro
   | allocFail x1 x2 x3 x4 x5 x6 x7 x8 => exact True.intro
+  | devWrite c via ev =>
+    have h1 := hf.1
+    simp only [PBigForm, reduceCtorEq, false_or, exists_false, false_and, or_false] at h1
+  | drainDev l =>
+    have h1 := hf.1
+    simp only [PBigForm, reduceCtorEq, false_or, exists_false, false_and, or_false] at h1
+  | flushDev c loc gen =>
+    have h1 := hf.1
+    simp only [PBigForm, reduceCtorEq, false_or, exists_false, false_and, or_false] at h1
 
 end Gabbro.Core.Goal.M1
