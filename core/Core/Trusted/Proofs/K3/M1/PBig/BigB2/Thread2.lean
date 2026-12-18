@@ -142,4 +142,13 @@ theorem succ_pc_value {x : Execution} {hashf : Nat → Nat → Nat} {c n : Nat} 
 
 
 
+theorem hj_test8 {nv : Nat} (hnv : nv = nv + 1 ∨ ∃ off, nv = off ∧
+    (Instr.const 5 1 = Instr.jump nv ∨
+    ∃ r, Instr.const 5 1 = Instr.branch r nv)) : True := by
+  rcases hnv with hnv | ⟨off, hnv, hj⟩
+  · trivial
+  · guard_hyp hj : Instr.const 5 1 = Instr.jump nv ∨
+      ∃ r, Instr.const 5 1 = Instr.branch r nv
+    trivial
+
 end Gabbro.Core.Goal.M1.BigB
