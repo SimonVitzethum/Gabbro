@@ -414,7 +414,8 @@ theorem priv_hist_facts_step {M : CodeModel} (hE : M.elaborate = elaborateText)
         rw [asksBy_append]
         simp only [hf1', CEv.emit, List.countP_cons, List.countP_nil, ↓reduceIte, Nat.add_zero,
           Bool.false_eq_true, if_false]
-      cases hrnd : randomDraw (Decl.ofText p_priv) (privAdv hw (M.init p_priv) a h0).1 with
+      set rd := randomDraw (Decl.ofText p_priv) (privAdv hw (M.init p_priv) a h0).1 with hrddef
+      cases hrnd : rd with
       | none =>
         simp only [hrnd, Option.map_none]
         rw [hAdv]
