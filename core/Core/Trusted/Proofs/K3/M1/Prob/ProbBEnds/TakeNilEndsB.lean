@@ -177,7 +177,7 @@ theorem thread_append_take_end_ends {M : CodeModel} (hE : M.elaborate = elaborat
           msg := fun r => if r = 1 then some (j0, msg0)
             else (t.atJoin (M.code p_ends).joinAt).msg r,
           msgLab := fun r => if r = 1 then
-            joinLabel ((t.atJoin (M.code p_ends).joinAt).lab 0)
+            joinLabel (joinLabel ((t.atJoin (M.code p_ends).joinAt).lab 0) msg0.label)
               ((t.atJoin (M.code p_ends).joinAt).ctlLab)
             else (t.atJoin (M.code p_ends).joinAt).msgLab r,
           pc := (t.atJoin (M.code p_ends).joinAt).pc + 1}) rfl rfl ?_
@@ -253,7 +253,7 @@ theorem thread_append_take_end_ends {M : CodeModel} (hE : M.elaborate = elaborat
   · refine hdirect (t'0 := {t.atJoin (M.code p_ends).joinAt with
         msg := fun r => if r = 1 then none else (t.atJoin (M.code p_ends).joinAt).msg r,
         msgLab := fun r => if r = 1 then
-          joinLabel ((t.atJoin (M.code p_ends).joinAt).lab 0)
+          joinLabel (joinLabel ((t.atJoin (M.code p_ends).joinAt).lab 0) 0)
             ((t.atJoin (M.code p_ends).joinAt).ctlLab)
           else (t.atJoin (M.code p_ends).joinAt).msgLab r,
         pc := (t.atJoin (M.code p_ends).joinAt).pc + 1}) rfl rfl ?_

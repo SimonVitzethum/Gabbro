@@ -14,6 +14,10 @@ namespace Gabbro.Core.Axiomatic
 
 open Gabbro.Core.Ref
 
+/-- An execution stands for itself allocator-wise: equal requests at equal places get equal answers. -/
+theorem sameAlloc_refl (x : Execution) : x.SameAllocatorChoices x :=
+  fun i a b ha hb _ => congrArg Prod.snd (Option.some.inj (ha.symm.trans hb))
+
 /-- The execution with one answer of label `1` and payload `v` to context `0`. -/
 def secretAnswer (v : Nat) : Execution := Execution.ofList [.recv 0 ⟨0, 1, v⟩] (fun _ => 0)
 
@@ -54,15 +58,18 @@ theorem noninterferent_satisfiable (hw : Hw) :
       cases hout
     · intro i c b s g o l k pu du ly shp _ hout
       cases hout
-    · intro i c d h a _ hout
+    · intro i c d h a shp _ hout
       cases hout
-    · intro i c d h _ hout
+    · intro i c d h shp _ hout
       cases hout
   refine ⟨⟨_, rfl⟩, fun x hx => ?_⟩
   subst hx
-  exact ⟨secretAnswer 0, rfl, hzero, rfl, rfl, rfl, rfl, rfl,
-    fun z hz _ => by subst hz; exact ⟨secretAnswer 0, rfl, hrefl, hzero, rfl, rfl, rfl, rfl, rfl⟩,
-    fun z hz _ => by subst hz; exact ⟨secretAnswer 0, rfl, hrefl, rfl, rfl, rfl, rfl, rfl⟩⟩
+  exact ⟨secretAnswer 0, rfl, hzero, (sameAlloc_refl _), rfl, rfl, rfl, rfl, rfl,
+    fun z hz _ => by subst hz; exact ⟨secretAnswer 0, rfl, hrefl, hzero, (sameAlloc_refl _),
+      rfl, rfl, rfl, rfl, rfl⟩,
+    fun z hz _ => by subst hz; exact ⟨secretAnswer 0, rfl, hrefl, (sameAlloc_refl _),
+      rfl, rfl, rfl, rfl, rfl⟩⟩
+
 
 /-- An execution whose only event is a transient run of length `3` with the empty script. -/
 def specExec : Execution := Execution.ofList [.spec 0 0 3 0 0 [] 0] (fun _ => 0)
@@ -88,16 +95,16 @@ theorem specDuration_erfuellbar :
       cases hout
     · intro i c b s g o l k pu du ly shp _ hout
       cases hout
-    · intro i c d h a _ hout
+    · intro i c d h a shp _ hout
       cases hout
-    · intro i c d h _ hout
+    · intro i c d h shp _ hout
       cases hout
   have hrefl : specExec.Extends specExec :=
     ⟨Nat.le_refl _, rfl, fun i _ => rfl, fun i j _ _ => ⟨Iff.rfl, Iff.rfl⟩⟩
   refine ⟨fun x hx => ?_, rfl⟩
   subst hx
-  exact ⟨specExec, rfl, hz, rfl, rfl, rfl, rfl, rfl,
-    fun z hzE _ => by subst hzE; exact ⟨specExec, rfl, hrefl, hz, rfl, rfl, rfl, rfl, rfl⟩,
-    fun z hzE _ => by subst hzE; exact ⟨specExec, rfl, hrefl, rfl, rfl, rfl, rfl, rfl⟩⟩
+  exact ⟨specExec, rfl, hz, (sameAlloc_refl _), rfl, rfl, rfl, rfl, rfl,
+    fun z hzE _ => by subst hzE; exact ⟨specExec, rfl, hrefl, hz, (sameAlloc_refl _), rfl, rfl, rfl, rfl, rfl⟩,
+    fun z hzE _ => by subst hzE; exact ⟨specExec, rfl, hrefl, (sameAlloc_refl _), rfl, rfl, rfl, rfl, rfl⟩⟩
 
 end Gabbro.Core.Axiomatic

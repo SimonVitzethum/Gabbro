@@ -69,8 +69,8 @@ theorem xCell_noSw : ∀ i j, ¬ Sw (xCell lbl wl ly) i j := by
     · cases heq
     · cases he
       cases hr1
-  · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _, _⟩ | ⟨_, hi⟩ |
-      ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨hi, _⟩ | ⟨_, _, _, hi, _⟩⟩
+  · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, hi, _, _⟩ | ⟨_, hi⟩ |
+      ⟨_, _, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨hi, _⟩ | ⟨_, _, _, hi, _⟩⟩
     all_goals
       have hc := xCell_cases _ _ hi
       rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
@@ -102,7 +102,7 @@ theorem xCell_noEndsLoses : (∀ f base gen, ¬ (xCell lbl wl ly).Ends f base ge
       rcases xCell_mem_cases (xCell_mem_of heq) with h | h <;> cases h
   · intro c h l hL
     simp only [Execution.Loses] at hL
-    rcases hL with ⟨d, a, heq⟩ | ⟨d, _, heq⟩ | heq | heq | heq | heq | heq | ⟨_, _, heq⟩ | ⟨d, heq⟩ <;>
+    rcases hL with ⟨d, a, _, heq⟩ | ⟨d, _, heq⟩ | heq | heq | heq | heq | heq | ⟨_, _, heq⟩ | ⟨d, heq⟩ <;>
       rcases xCell_mem_cases (xCell_mem_of heq) with h | h <;> cases h
 
 /-- The cell run is spatially safe. -/
@@ -216,7 +216,7 @@ theorem xCell_noEffectLeak : Current (xCell lbl wl ly) ∧ NoLeak (xCell lbl wl 
     · intro i c m ch r a hi
       have hc := xCell_cases i _ hi
       rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-    · intro i c d h a hi
+    · intro i c d h a shp hi
       have hc := xCell_cases i _ hi
       rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · refine ⟨?_, ?_, ?_, ?_, ?_⟩
@@ -250,7 +250,7 @@ theorem xCell_noEffectLeak : Current (xCell lbl wl ly) ∧ NoLeak (xCell lbl wl 
       · intro w hw hwi
         have hc := xCell_cases i _ hi
         rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · intro i c d h a hi
+  · intro i c d h a shp hi
     have hc := xCell_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 /-- The cell run keeps locks, provenance, phases, time, barriers, jumps and flows. -/

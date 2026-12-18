@@ -115,7 +115,7 @@ theorem runLockDiscipline_current : Current runLockDiscipline := by
   · intro i c m ch r a hs
     obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hs
     cases heq
-  · intro i c d h a hg
+  · intro i c d h a shp hg
     obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hg
     cases heq
 
@@ -141,7 +141,7 @@ theorem runLockDiscipline_noleak : NoLeak runLockDiscipline := by
     · obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hev; cases heq
 
 theorem runLockDiscipline_confined : Confined runLockDiscipline := by
-  intro i c d h a hgr
+  intro i c d h a shp hgr
   obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hgr
   cases heq
 

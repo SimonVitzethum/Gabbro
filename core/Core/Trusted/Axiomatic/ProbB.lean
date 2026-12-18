@@ -137,7 +137,7 @@ def shapeOf (decl : Decl) : Ev → Ev
   | .access h e a d => if decl.outside e.ctx = true then .access h e a d else .mark e.ctx (1000 +
     (match e.kind with
       | .read => 1 | .write => 2 | .rmw => 3))
-  | .alloc c base _ _ _ _ kind _ _ _ _ => .alloc c base 0 0 0 0 kind 0 0 (fun _ => none) 0
+  | .alloc c base size _ _ _ kind _ _ _ _ => .alloc c base size 0 0 0 kind 0 0 (fun _ => none) 0
   | .crash => .crash
   | .fault l v => .fault l v
   | .noise cell w => .noise cell w

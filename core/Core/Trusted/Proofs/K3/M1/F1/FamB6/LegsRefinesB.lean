@@ -24,7 +24,7 @@ open Gabbro.Core.Goal.M1.FamB
 /-- The `RefinesIdeal` leg over B at `p_det`. -/
 theorem k3m1_pDet_refinesIdealB {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
     (hrows : M.rowsHold p_det h) :
-    IdealRun.RefinesIdeal (implB (fun x => ∃ w, M.execsB p_det
+    IdealRun.RefinesIdeal (implB (M.code p_det) (fun x => ∃ w, M.execsB p_det
       {h with isolated := fun _ => false, wall := w} x) (M.decl p_det).outside
       (durableOfText p_det)) [] := by
   obtain ⟨ho, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hdurable,
@@ -35,7 +35,7 @@ theorem k3m1_pDet_refinesIdealB {M : CodeModel} (hE : M.elaborate = elaborateTex
 /-- The `RefinesIdeal` leg over B at `p_fault`. -/
 theorem k3m1_pFault_refinesIdealB {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
     (hrows : M.rowsHold p_fault h) :
-    IdealRun.RefinesIdeal (implB (fun x => ∃ w, M.execsB p_fault
+    IdealRun.RefinesIdeal (implB (M.code p_fault) (fun x => ∃ w, M.execsB p_fault
       {h with isolated := fun _ => false, wall := w} x) (M.decl p_fault).outside
       (durableOfText p_fault)) [] := by
   obtain ⟨ho, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hdurable,
@@ -46,7 +46,7 @@ theorem k3m1_pFault_refinesIdealB {M : CodeModel} (hE : M.elaborate = elaborateT
 /-- The `RefinesIdeal` leg over B at `p_share`. -/
 theorem k3m1_pShare_refinesIdealB {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
     (hrows : M.rowsHold p_share h) :
-    IdealRun.RefinesIdeal (implB (fun x => ∃ w, M.execsB p_share
+    IdealRun.RefinesIdeal (implB (M.code p_share) (fun x => ∃ w, M.execsB p_share
       {h with isolated := fun _ => false, wall := w} x) (M.decl p_share).outside
       (durableOfText p_share)) [] := by
   obtain ⟨ho, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hdurable,
@@ -57,7 +57,7 @@ theorem k3m1_pShare_refinesIdealB {M : CodeModel} (hE : M.elaborate = elaborateT
 /-- The `RefinesIdeal` leg over B at `p_secret`. -/
 theorem k3m1_pSecret_refinesIdealB {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
     (hrows : M.rowsHold p_secret h) :
-    IdealRun.RefinesIdeal (implB (fun x => ∃ w, M.execsB p_secret
+    IdealRun.RefinesIdeal (implB (M.code p_secret) (fun x => ∃ w, M.execsB p_secret
       {h with isolated := fun _ => false, wall := w} x) (M.decl p_secret).outside
       (durableOfText p_secret)) [] := by
   obtain ⟨ho, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hdurable,
@@ -68,7 +68,7 @@ theorem k3m1_pSecret_refinesIdealB {M : CodeModel} (hE : M.elaborate = elaborate
 /-- The `RefinesIdeal` leg over B at `p_blind`. -/
 theorem k3m1_pBlind_refinesIdealB {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
     (hrows : M.rowsHold p_blind h) :
-    IdealRun.RefinesIdeal (implB (fun x => ∃ w, M.execsB p_blind
+    IdealRun.RefinesIdeal (implB (M.code p_blind) (fun x => ∃ w, M.execsB p_blind
       {h with isolated := fun _ => false, wall := w} x) (M.decl p_blind).outside
       (durableOfText p_blind)) [] := by
   obtain ⟨ho, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hdurable,

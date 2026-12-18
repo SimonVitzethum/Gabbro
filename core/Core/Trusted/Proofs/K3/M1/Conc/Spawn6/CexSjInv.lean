@@ -21,10 +21,10 @@ open Gabbro.Core.IdealRun
   tick or a touch.
 -/
 
-theorem mb_path_append_form {E : Execution → Prop}
+theorem mb_path_append_form {code : Code} {E : Execution → Prop}
     {P : List Ev → Option (Ev × Bool) → Prop} :
     ∀ {s : List Ev} {ls : List (Option (Ev × Bool))} {t : List Ev},
-      Path (implB E (fun _ => false) none) P s ls t →
+      Path (implB code E (fun _ => false) none) P s ls t →
       ∃ evs : List Ev, t = s ++ evs ∧ evs.length = ls.length := by
   intro s ls t
   induction ls generalizing s t with
@@ -47,10 +47,10 @@ theorem mb_path_append_form {E : Execution → Prop}
         simp only [List.cons_append, List.nil_append], by
         simp only [List.length_cons, hlen]⟩
 
-theorem mb_path_length {E : Execution → Prop}
+theorem mb_path_length {code : Code} {E : Execution → Prop}
     {P : List Ev → Option (Ev × Bool) → Prop} :
     ∀ {s : List Ev} {ls : List (Option (Ev × Bool))} {t : List Ev},
-      Path (implB E (fun _ => false) none) P s ls t →
+      Path (implB code E (fun _ => false) none) P s ls t →
       t.length = s.length + ls.length := by
   intro s ls t
   induction ls generalizing s t with
@@ -74,10 +74,10 @@ theorem mb_path_length {E : Execution → Prop}
       simp only [List.length_cons]
       omega
 
-theorem mb_path_label_at {E : Execution → Prop}
+theorem mb_path_label_at {code : Code} {E : Execution → Prop}
     {P : List Ev → Option (Ev × Bool) → Prop} :
     ∀ {s : List Ev} {ls : List (Option (Ev × Bool))} {t : List Ev},
-      Path (implB E (fun _ => false) none) P s ls t → ∀ {i}, i < ls.length →
+      Path (implB code E (fun _ => false) none) P s ls t → ∀ {i}, i < ls.length →
       ls[i]? = some (some (((t[s.length + i]?).getD .crash).untimed,
         ((t[s.length + i]?).getD .crash).shown (fun _ => false) none
           (t.take (s.length + i)))) := by
@@ -119,11 +119,11 @@ theorem mb_path_label_at {E : Execution → Prop}
         simp only [List.getElem?_cons_succ]
         exact ih htail hi'
 
-theorem mb_path_labels_det {E : Execution → Prop}
+theorem mb_path_labels_det {code : Code} {E : Execution → Prop}
     {P : List Ev → Option (Ev × Bool) → Prop} {s t : List Ev}
     {ls ls' : List (Option (Ev × Bool))}
-    (h1 : Path (implB E (fun _ => false) none) P s ls t)
-    (h2 : Path (implB E (fun _ => false) none) P s ls' t) : ls = ls' := by
+    (h1 : Path (implB code E (fun _ => false) none) P s ls t)
+    (h2 : Path (implB code E (fun _ => false) none) P s ls' t) : ls = ls' := by
   have hlen : ls.length = ls'.length := by
     have ha := mb_path_length h1
     have hb := mb_path_length h2
@@ -136,11 +136,11 @@ theorem mb_path_labels_det {E : Execution → Prop}
     have h2' : ls'[i]? = none := List.getElem?_eq_none_iff.mpr (by omega)
     rw [h1', h2']
 
-theorem mb_path_end_prefix {E : Execution → Prop}
+theorem mb_path_end_prefix {code : Code} {E : Execution → Prop}
     {P : List Ev → Option (Ev × Bool) → Prop} {s u t : List Ev}
     {lsl lsr : List (Option (Ev × Bool))}
-    (h1 : Path (implB E (fun _ => false) none) P s lsl u)
-    (h2 : Path (implB E (fun _ => false) none) P u lsr t) :
+    (h1 : Path (implB code E (fun _ => false) none) P s lsl u)
+    (h2 : Path (implB code E (fun _ => false) none) P u lsr t) :
     u = t.take (s.length + lsl.length) := by
   obtain ⟨evs1, hu, hlen1⟩ := mb_path_append_form h1
   obtain ⟨evs2, ht, -⟩ := mb_path_append_form h2
@@ -157,12 +157,12 @@ theorem mb_unitpath_first {M : IdealRun.Impl} {c : Nat}
   cases h with
   | cons hs hp rest => exact ⟨_, _, hs, hp, rest, rfl⟩
 
-theorem mb_not_done_of_step {E : Execution → Prop} {s u : List Ev}
+theorem mb_not_done_of_step {code : Code} {E : Execution → Prop} {s u : List Ev}
     {l : Option (Ev × Bool)} {c : Nat}
-    (hstep : (implB E (fun _ => false) none).step s l u)
-    (hactor : (implB E (fun _ => false) none).actor s l = some c)
-    (hvis : (implB E (fun _ => false) none).visible l = false) :
-    ¬ Done (implB E (fun _ => false) none) c s := by
+    (hstep : (implB code E (fun _ => false) none).step s l u)
+    (hactor : (implB code E (fun _ => false) none).actor s l = some c)
+    (hvis : (implB code E (fun _ => false) none).visible l = false) :
+    ¬ Done (implB code E (fun _ => false) none) c s := by
   intro hd
   have hv := hd l u hstep hactor
   rw [hvis] at hv
@@ -173,7 +173,7 @@ abbrev sjCexE (h : Hw) : Execution → Prop :=
   fun x => ∃ w, M0.execsB p_spawnjoin { h with isolated := fun _ => false, wall := w } x
 
 /-- Machine B at `p_spawnjoin` under `h`, outside `false`, no durable region. -/
-abbrev sjCexMB (h : Hw) : IdealRun.Impl := implB (sjCexE h) (fun _ => false) none
+noncomputable abbrev sjCexMB (h : Hw) : IdealRun.Impl := implB (M0.code p_spawnjoin) (sjCexE h) (fun _ => false) none
 
 /-- The labels of the eleven steps of the interleaving execution, untimed with
     their shown bits at their prefixes. -/

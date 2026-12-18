@@ -102,7 +102,7 @@ theorem runAskProvenance_current : Current runAskProvenance := by
       · rcases runAskProvenance_event b _ hb with ⟨rfl, heq⟩ | ⟨rfl, heq⟩
         · exact absurd rfl hne
         · cases heq
-  · intro i c d h a hg
+  · intro i c d h a shp hg
     rcases runAskProvenance_event i _ hg with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runAskProvenance_noleak : NoLeak runAskProvenance := by
@@ -125,7 +125,7 @@ theorem runAskProvenance_noleak : NoLeak runAskProvenance := by
     · rcases runAskProvenance_event i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> rcases runAskProvenance_event w _ hw with ⟨rfl, heq2⟩ | ⟨rfl, heq2⟩ <;> cases heq2
 
 theorem runAskProvenance_confined : Confined runAskProvenance := by
-  intro i c d h a hgr
+  intro i c d h a shp hgr
   rcases runAskProvenance_event i _ hgr with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runAskProvenance_lockdiscipline : LockDiscipline runAskProvenance := by

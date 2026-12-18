@@ -137,7 +137,7 @@ theorem runDisjoint_current : Current runDisjoint := by
     rcases runDisjoint_event i _ hacc with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · intro i c m ch r a hs
     rcases runDisjoint_event i _ hs with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
-  · intro i c d h a hg
+  · intro i c d h a shp hg
     rcases runDisjoint_event i _ hg with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runDisjoint_noleak : NoLeak runDisjoint := by
@@ -160,7 +160,7 @@ theorem runDisjoint_noleak : NoLeak runDisjoint := by
     · rcases runDisjoint_event i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> rcases runDisjoint_event w _ hw with ⟨rfl, heq2⟩ | ⟨rfl, heq2⟩ <;> cases heq2
 
 theorem runDisjoint_confined : Confined runDisjoint := by
-  intro i c d h a hgr
+  intro i c d h a shp hgr
   rcases runDisjoint_event i _ hgr with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runDisjoint_lockdiscipline : LockDiscipline runDisjoint := by

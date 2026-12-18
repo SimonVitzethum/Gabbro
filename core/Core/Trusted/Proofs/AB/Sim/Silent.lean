@@ -32,7 +32,8 @@ theorem sim_silent {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : Lis
     {evs : List Ev} {domB : Ctx → Nat} {τ n : Nat} {t : TCtl}
     (hx : Exec hw s c l d tl i none l') (hrel : CtlRel evs c τ l t)
     (htake : TakeFacts evs domB dR c τ n (newestReceived s c))
-    (hpick : (Execution.ofList evs domB dR).heldList c n = (s.held c).map toHandle) :
+    (hpick : (Execution.ofList evs domB dR).heldList c n = (s.held c).map toHandle)
+    (hshape : s.shapeLab = (Execution.ofList evs domB dR).shapeAt n) :
     ∃ t', Silent (Execution.ofList evs domB dR) hw.hash c n t i t' ∧ CtlRel evs c τ l' t' := by
   have hctl : l.ctlLab = t.ctlLab := hrel.ctlLab
   cases hx with
@@ -71,10 +72,11 @@ theorem sim_silent {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : Lis
     refine ⟨by show l.pc + 1 = t.pc + 1; rw [hrel.pc], hrel.reg, hrel.lab, ?_, hrel.msgLab, hrel.ctl,
       fun r => ?_, hrel.msg, hrel.rel⟩
     · funext r
-      show (if r = k then joinLabel (l.lab i) l.ctlLab else l.capLab r) =
-        (if r = k then joinLabel (t.lab i) t.ctlLab else t.capLab r)
+      show (if r = k then joinLabel (joinLabel (l.lab i) l.ctlLab) s.shapeLab else l.capLab r) =
+        (if r = k then joinLabel (joinLabel (t.lab i) t.ctlLab)
+          ((Execution.ofList evs domB dR).shapeAt n) else t.capLab r)
       by_cases hr : r = k
-      · rw [if_pos hr, if_pos hr, hrel.lab, hrel.ctlLab]
+      · rw [if_pos hr, if_pos hr, hrel.lab, hrel.ctlLab, hshape]
       · rw [if_neg hr, if_neg hr, hrel.capLab]
     · show toHandle (if r = k then ((s.held c)[l.reg i]?).getD noCap else l.cap r) =
         (if r = k then toHandle (((s.held c)[l.reg i]?).getD noCap) else t.cap r)

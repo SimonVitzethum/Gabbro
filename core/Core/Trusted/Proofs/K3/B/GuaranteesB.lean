@@ -38,12 +38,12 @@ theorem k3_bGuarantees : ∀ p h, M0.accepts p → M0.rowsHold p h → h.faults 
     intro i c base size gen owner label kind purpose dur ly shp hi
     rcases hform i _ hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> cases heq
-  have hno_grant : ∀ i c d hh a, x.event i ≠ some (.grant c d hh a) := by
-    intro i c d hh a hi
+  have hno_grant : ∀ i c d hh a shp, x.event i ≠ some (.grant c d hh a shp) := by
+    intro i c d hh a shp hi
     rcases hform i _ hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> cases heq
-  have hno_share : ∀ i c d hh, x.event i ≠ some (.share c d hh) := by
-    intro i c d hh hi
+  have hno_share : ∀ i c d hh shp, x.event i ≠ some (.share c d hh shp) := by
+    intro i c d hh shp hi
     rcases hform i _ hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> cases heq
   have hno_spawn : ∀ i c c' d, x.event i ≠ some (.spawn c c' d) := by
@@ -186,15 +186,15 @@ theorem k3_bGuarantees : ∀ p h, M0.accepts p → M0.rowsHold p h → h.faults 
     exact (hno_access i hh e a d hi).elim
   · intro i c holds hi
     exact (hno_clause i c holds hi).elim
-  · refine ⟨?_, fun i c d hh a hi => (hno_grant i c d hh a hi).elim,
-      fun i c d hh hi => (hno_share i c d hh hi).elim,
+  · refine ⟨?_, fun i c d hh a shp hi => (hno_grant i c d hh a shp hi).elim,
+      fun i c d hh shp hi => (hno_share i c d hh shp hi).elim,
       fun i c c' dd hi => (hno_spawn i c c' dd hi).elim⟩
     intro i c d hh hi
-    rcases hi with ⟨a, ha⟩ | ha
-    · exact (hno_grant i c d hh a ha).elim
-    · exact (hno_share i c d hh ha).elim
-  · intro i c d hh hi
-    exact (hno_share i c d hh hi).elim
+    rcases hi with ⟨a, shp, ha⟩ | ⟨shp, ha⟩
+    · exact (hno_grant i c d hh a shp ha).elim
+    · exact (hno_share i c d hh shp ha).elim
+  · intro i c d hh shp hi
+    exact (hno_share i c d hh shp hi).elim
   · intro i c l rank lim hi
     exact (hno_lockAcquire i c l rank hi).elim
   · intro i c m ch a hi
@@ -245,7 +245,7 @@ theorem k3_bGuarantees : ∀ p h, M0.accepts p → M0.rowsHold p h → h.faults 
     · intro i e c hh hi huse
       rcases hform i e hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
         ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;>
-        rw [heq] at huse <;> rcases huse with hu | ⟨d, a, hu⟩ | ⟨d, hu⟩ <;> cases hu
+        rw [heq] at huse <;> rcases huse with hu | ⟨d, a, shp, hu⟩ | ⟨d, shp, hu⟩ <;> cases hu
     · intro a base size gen owner label kind purpose b n _ hdur
       rw [hdurable] at hdur
       cases hdur

@@ -70,7 +70,7 @@ def occursEvs : List Ev :=
     .access occursH0 occursRead none 0,
     .persist 0 occursH0,
     .erase 0 occursHe,
-    .grant 0 0 occursH1 none,
+    .grant 0 0 occursH1 none 0,
     .wrap 0 occursHkey 100,
     .crypto 0 occursHkey none 5 none 0 none,
     .fence 0 .na,
@@ -163,11 +163,11 @@ theorem uniqErase : ∀ i c h, occursEvs[i]? = some (.erase c h) → i = 13 ∧ 
   have hb := occursEvLt i _ h
   interval_cases i <;> cases h <;> exact ⟨rfl, rfl, rfl⟩
 
-theorem uniqGrant : ∀ i c d h a, occursEvs[i]? = some (.grant c d h a) →
-    i = 14 ∧ c = 0 ∧ d = 0 ∧ h = occursH1 ∧ a = none := by
-  intro i c d h a h
+theorem uniqGrant : ∀ i c d h a shp, occursEvs[i]? = some (.grant c d h a shp) →
+    i = 14 ∧ c = 0 ∧ d = 0 ∧ h = occursH1 ∧ a = none ∧ shp = 0 := by
+  intro i c d h a shp h
   have hb := occursEvLt i _ h
-  interval_cases i <;> cases h <;> exact ⟨rfl, rfl, rfl, rfl, rfl⟩
+  interval_cases i <;> cases h <;> exact ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 theorem uniqWrap : ∀ i c key dest, occursEvs[i]? = some (.wrap c key dest) →
     i = 15 ∧ c = 0 ∧ key = occursHkey ∧ dest = 100 := by

@@ -333,7 +333,7 @@ theorem k3m1_nv230_j6 {M : CodeModel} (hE : M.elaborate = elaborateText)
       have hl3 : 2 < l := ofList_wellFormed_any.hbForward 2 l hl1
       have hl5 : l < 7 := ofList_wellFormed_any.hbForward l 7 hl2
       interval_cases l <;>
-        rcases hlose with ⟨d, a, he⟩ | ⟨d, shp, he⟩ | he | he | he | he | he | ⟨c0, hs, he⟩ |
+        rcases hlose with ⟨d, a, shp, he⟩ | ⟨d, shp, he⟩ | he | he | he | he | he | ⟨c0, hs, he⟩ |
           ⟨d, he⟩ <;>
         simp only [show xLeak2.event 3 = some tickEvN from rfl,
           show xLeak2.event 4 = some touchEvN from rfl,

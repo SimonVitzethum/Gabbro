@@ -89,8 +89,8 @@ theorem thread_ends_send_label {C : Code}
         intro r
         by_cases hr1 : r = 1
         · subst hr1
-          show joinLabel ((t.atJoin C.joinAt).lab 0) (t.atJoin C.joinAt).ctlLab = 0
-          rw [hctlLab, show (t.atJoin C.joinAt).lab 0 = 0 from hlab 0]
+          show joinLabel (joinLabel ((t.atJoin C.joinAt).lab 0) msg.label) (t.atJoin C.joinAt).ctlLab = 0
+          rw [hctlLab, show (t.atJoin C.joinAt).lab 0 = 0 from hlab 0, hlabx j msg hev]
           decide
         · simp only [hr1, ↓reduceIte]
           exact hmsgLab r
@@ -99,7 +99,7 @@ theorem thread_ends_send_label {C : Code}
         intro r
         by_cases hr1 : r = 1
         · subst hr1
-          show joinLabel ((t.atJoin C.joinAt).lab 0) (t.atJoin C.joinAt).ctlLab = 0
+          show joinLabel (joinLabel ((t.atJoin C.joinAt).lab 0) 0) (t.atJoin C.joinAt).ctlLab = 0
           rw [hctlLab, show (t.atJoin C.joinAt).lab 0 = 0 from hlab 0]
           decide
         · simp only [hr1, ↓reduceIte]
@@ -180,8 +180,8 @@ theorem thread_ends_send_label {C : Code}
         intro r
         by_cases hr1 : r = 1
         · subst hr1
-          show joinLabel ((t.atJoin C.joinAt).lab 0) (t.atJoin C.joinAt).ctlLab = 0
-          rw [hctlLab, show (t.atJoin C.joinAt).lab 0 = 0 from hlab 0]
+          show joinLabel (joinLabel ((t.atJoin C.joinAt).lab 0) msg.label) (t.atJoin C.joinAt).ctlLab = 0
+          rw [hctlLab, show (t.atJoin C.joinAt).lab 0 = 0 from hlab 0, hlabx j msg hev]
           decide
         · simp only [hr1, ↓reduceIte]
           exact hmsgLab r
@@ -190,7 +190,7 @@ theorem thread_ends_send_label {C : Code}
         intro r
         by_cases hr1 : r = 1
         · subst hr1
-          show joinLabel ((t.atJoin C.joinAt).lab 0) (t.atJoin C.joinAt).ctlLab = 0
+          show joinLabel (joinLabel ((t.atJoin C.joinAt).lab 0) 0) (t.atJoin C.joinAt).ctlLab = 0
           rw [hctlLab, show (t.atJoin C.joinAt).lab 0 = 0 from hlab 0]
           decide
         · simp only [hr1, ↓reduceIte]

@@ -24,19 +24,22 @@ theorem inv_takeStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {m q d w : Na
       mm.label = 0 ∧ mm.payload < 2 ^ 64)
     (hpcge : (u.ctl 0).pc ≤ ({ l0 with
       msg := upd l0.msg m (newestReceived u.ref c (l0.reg q)),
-      msgLab := upd l0.msgLab m (joinLabel (l0.lab q) l0.ctlLab),
+      msgLab := upd l0.msgLab m (joinLabel (joinLabel (l0.lab q)
+        ((newestReceived u.ref c (l0.reg q)).elim 0 Msg.label)) l0.ctlLab),
       taken := upd l0.taken m u.ref.received.length, pc := l0.pc + 1 }).pc)
     (hphase : PBigPhase ⟨Step.apply u.ref (.tick c d rd),
       upd u.ctl c { l0 with
         msg := upd l0.msg m (newestReceived u.ref c (l0.reg q)),
-        msgLab := upd l0.msgLab m (joinLabel (l0.lab q) l0.ctlLab),
+        msgLab := upd l0.msgLab m (joinLabel (joinLabel (l0.lab q)
+          ((newestReceived u.ref c (l0.reg q)).elim 0 Msg.label)) l0.ctlLab),
         taken := upd l0.taken m u.ref.received.length, pc := l0.pc + 1 },
       upd u.uarch c w, u.timeline ++ [(c, u.ref.dom c, d)]⟩)
     (hq9 : q ≠ 9 := by decide) :
     PBigInv ⟨Step.apply u.ref (.tick c d rd),
       upd u.ctl c { l0 with
         msg := upd l0.msg m (newestReceived u.ref c (l0.reg q)),
-        msgLab := upd l0.msgLab m (joinLabel (l0.lab q) l0.ctlLab),
+        msgLab := upd l0.msgLab m (joinLabel (joinLabel (l0.lab q)
+          ((newestReceived u.ref c (l0.reg q)).elim 0 Msg.label)) l0.ctlLab),
         taken := upd l0.taken m u.ref.received.length, pc := l0.pc + 1 },
       upd u.uarch c w, u.timeline ++ [(c, u.ref.dom c, d)]⟩ := by
   subst hc0
@@ -58,7 +61,8 @@ theorem inv_takeStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {m q d w : Na
   · refine ⟨hSuppL, hSuppN, hSuppSz, ?_, ?_⟩
     · show hSuppL.length ≤ ({ l0 with
         msg := upd l0.msg m (newestReceived u.ref 0 (l0.reg q)),
-        msgLab := upd l0.msgLab m (joinLabel (l0.lab q) l0.ctlLab),
+        msgLab := upd l0.msgLab m (joinLabel (joinLabel (l0.lab q)
+          ((newestReceived u.ref 0 (l0.reg q)).elim 0 Msg.label)) l0.ctlLab),
         taken := upd l0.taken m u.ref.received.length, pc := l0.pc + 1 }).pc
       omega
     · intro b cell hb hst
@@ -75,13 +79,19 @@ theorem inv_takeStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {m q d w : Na
         rw [hl0]
         exact (hu.labs 0 r).2.1
       · by_cases hr : r = m
-        · show upd l0.msgLab m (joinLabel (l0.lab q) l0.ctlLab) r = 0
+        · show upd l0.msgLab m (joinLabel (joinLabel (l0.lab q)
+            ((newestReceived u.ref 0 (l0.reg q)).elim 0 Msg.label)) l0.ctlLab) r = 0
           rw [hr, updAtSelf]
           have hlab0 : l0.lab q = 0 := by
             rw [hl0]
             exact (hu.labs 0 q).1
-          exact joinLabel_eq_zero hlab0 hctlLab
-        · show upd l0.msgLab m (joinLabel (l0.lab q) l0.ctlLab) r = 0
+          have hlabmsg : ((newestReceived u.ref 0 (l0.reg q)).elim 0 Msg.label) = 0 := by
+            cases hnr : newestReceived u.ref 0 (l0.reg q) with
+            | none => rfl
+            | some mm => exact (hnew mm hnr).1
+          exact joinLabel_eq_zero (joinLabel_eq_zero hlab0 hlabmsg) hctlLab
+        · show upd l0.msgLab m (joinLabel (joinLabel (l0.lab q)
+            ((newestReceived u.ref 0 (l0.reg q)).elim 0 Msg.label)) l0.ctlLab) r = 0
           rw [updAtOther _ _ hr, hl0]
           exact (hu.labs 0 r).2.2.1
       · intro e he

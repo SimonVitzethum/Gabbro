@@ -401,9 +401,9 @@ theorem secretsZero_ofList_append_recv {E E' : List Ev}
       cases heq
   · intro i c b sz g o l k pu du ly shp hi hout _
     cases hout
-  · intro i c d hh a hi hout _ _
+  · intro i c d hh a shp hi hout _ _
     cases hout
-  · intro i c d hh hi hout _
+  · intro i c d hh shp hi hout _
     cases hout
 
 end Gabbro.Core.Ref

@@ -271,7 +271,6 @@ theorem r16_wellFormed : WellFormedText r16 := by
           rcases hst with h | ⟨r, h⟩
           · cases h
           · cases h
-            left
             constructor <;>
               simp only [r16D, r16S, List.length_cons, List.length_nil] <;> omega
         · have h5 := List.mem_singleton.mp h

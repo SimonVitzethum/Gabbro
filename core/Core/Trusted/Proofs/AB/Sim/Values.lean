@@ -47,6 +47,8 @@ structure EmitCtx (s : State) (c : Ctx) (evs pre : List Ev) (domB : Ctx → Nat)
       (evs[e]? = some (.endCtx c') ∨ ∃ c0 hs, evs[e]? = some (.preempt c0 c' hs)) →
         ∃ k, e ≤ k ∧ k < τ ∧ evs[k]? = some .crash
   shapeEq : s.shapeLab = (Execution.ofList evs domB dR).shapeAt τ
+  createdLab : ∀ cap, (Execution.ofList evs domB dR).createdLabelAt (toHandle cap) τ =
+      cellLabel s cap
 
 /-- The update a word shows after the events `pre` (the first `τ` of `evs`) is an update among them, and A's word
     holds its value. -/
@@ -258,7 +260,7 @@ def authIdxB (x : Execution) (s : State) (c : Ctx) (l : Ctl) (pre : List Ev) : O
 def withAi (j : Option Nat) : Ev → Ev
   | .access h e _ d => .access h e j d
   | .send c m ch r _ => .send c m ch r j
-  | .grant c d h _ => .grant c d h j
+  | .grant c d h _ shp => .grant c d h j shp
   | .crypto c k n p _ du nf => .crypto c k n p j du nf
   | e => e
 

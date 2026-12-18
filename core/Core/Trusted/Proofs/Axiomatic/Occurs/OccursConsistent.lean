@@ -24,11 +24,11 @@ theorem occursNoGives2 : ∀ h s, ¬ occursX.Gives 2 h s := by
     have hA := allocCases s 2 h.base size h.gen owner label kind purpose dur _ _ hev
     obtain ⟨hc, _, _, _, _, _, _⟩ := hA
     exact absurd hc (by decide)
-  · obtain ⟨d, a, hev⟩ := hg
-    obtain ⟨_, _, hd, _, _⟩ := uniqGrant s d 2 h a hev
+  · obtain ⟨d, a, shp, hev⟩ := hg
+    obtain ⟨_, _, hd, _, _, _⟩ := uniqGrant s d 2 h a shp hev
     exact absurd hd (by decide)
-  · obtain ⟨d, hev⟩ := hg
-    exact absurd hev (occursNoShare s d 2 h)
+  · obtain ⟨d, shp, hev⟩ := hg
+    exact absurd hev (occursNoShare s d 2 h shp)
   · obtain ⟨h0, hev, _, _, _⟩ := hg
     obtain ⟨_, hc, _⟩ := uniqProtect s 2 h0 hev
     exact absurd hc (by decide)
@@ -43,11 +43,11 @@ theorem occursNoGives99 : ∀ h s, ¬ occursX.Gives 99 h s := by
     have hA := allocCases s 99 h.base size h.gen owner label kind purpose dur _ _ hev
     obtain ⟨hc, _, _, _, _, _, _⟩ := hA
     exact absurd hc (by decide)
-  · obtain ⟨d, a, hev⟩ := hg
-    obtain ⟨_, _, hd, _, _⟩ := uniqGrant s d 99 h a hev
+  · obtain ⟨d, a, shp, hev⟩ := hg
+    obtain ⟨_, _, hd, _, _, _⟩ := uniqGrant s d 99 h a shp hev
     exact absurd hd (by decide)
-  · obtain ⟨d, hev⟩ := hg
-    exact absurd hev (occursNoShare s d 99 h)
+  · obtain ⟨d, shp, hev⟩ := hg
+    exact absurd hev (occursNoShare s d 99 h shp)
   · obtain ⟨h0, hev, _, _, _⟩ := hg
     obtain ⟨_, hc, _⟩ := uniqProtect s 99 h0 hev
     exact absurd hc (by decide)
@@ -205,8 +205,8 @@ theorem occursCurrent : Current occursX := by
   · intro i c m ch r a hev
     obtain ⟨_, _, _, _, _, ha⟩ := uniqSend i c m ch r (some a) hev
     cases ha
-  · intro i c d h a hev
-    obtain ⟨_, _, _, _, ha⟩ := uniqGrant i c d h (some a) hev
+  · intro i c d h a shp hev
+    obtain ⟨_, _, _, _, ha, _⟩ := uniqGrant i c d h (some a) shp hev
     cases ha
 
 theorem occursNoLeak : NoLeak occursX := by
@@ -242,8 +242,8 @@ theorem occursNoLeak : NoLeak occursX := by
       interval_cases w <;> cases hw <;> cases hpc
 
 theorem occursConfined : Confined occursX := by
-  intro i c d h a hev
-  obtain ⟨rfl, rfl, rfl, rfl, rfl⟩ := uniqGrant i c d h a hev
+  intro i c d h a shp hev
+  obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩ := uniqGrant i c d h a shp hev
   exact ⟨holdsH1grant, liveH1at14⟩
 
 theorem occursLockDiscipline : LockDiscipline occursX := by

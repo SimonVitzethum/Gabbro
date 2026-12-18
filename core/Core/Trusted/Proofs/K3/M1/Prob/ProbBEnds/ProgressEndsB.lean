@@ -70,7 +70,15 @@ theorem pEnds_execsB_empty {M : CodeModel} (hE : M.elaborate = elaborateText) {h
       (Execution.ofList ([] : List Ev) (M.initDom p_ends) none).event i =
         some (.alloc c base size gen owner label kind purpose du ly shp) →
       (M.decl p_ends).outside c = true → label = (M.decl p_ends).clearance c ∧
-        owner = M.initDom p_ends c := by
+        owner = M.initDom p_ends c ∧
+        (∀ (i : ℕ) (c d : Ctx) (h : Handle) (a : Option ℕ) (shp : ℕ),
+          (Execution.ofList ([] : List Ev) (M.initDom p_ends) none).event i =
+            some (Ev.grant c d h a shp) →
+            (M.decl p_ends).outside c = true → shp = (M.decl p_ends).clearance c) ∧
+        ∀ (i : ℕ) (c d : Ctx) (h : Handle) (shp : ℕ),
+          (Execution.ofList ([] : List Ev) (M.initDom p_ends) none).event i =
+            some (Ev.share c d h shp) →
+            (M.decl p_ends).outside c = true → shp = (M.decl p_ends).clearance c := by
     intro i c base size gen owner label kind purpose du ly shp hi _
     rw [hevnone i] at hi
     cases hi
@@ -123,18 +131,18 @@ theorem pEnds_progressEnabledB {M : CodeModel} (hE : M.elaborate = elaborateText
       z.AdvancesIn (M.decl p_ends).outside 0 j := by
     intro z j hj
     refine ⟨.ask 0 0, hj, rfl, rfl, fun d hh hcase => ?_⟩
-    rcases hcase with ⟨a, hg⟩ | hg <;> simp only [reduceCtorEq] at hg
+    rcases hcase with ⟨a, shp, hg⟩ | ⟨shp, hg⟩ <;> simp only [reduceCtorEq] at hg
   have hAdvEnd : ∀ {z : Execution} {j : Nat}, z.event j = some (.endCtx 0) →
       z.AdvancesIn (M.decl p_ends).outside 0 j := by
     intro z j hj
     refine ⟨.endCtx 0, hj, rfl, rfl, fun d hh hcase => ?_⟩
-    rcases hcase with ⟨a, hg⟩ | hg <;> simp only [reduceCtorEq] at hg
+    rcases hcase with ⟨a, shp, hg⟩ | ⟨shp, hg⟩ <;> simp only [reduceCtorEq] at hg
   have hAdvSend : ∀ {z : Execution} {j : Nat} {m : Message},
       z.event j = some (.send 0 m 0 false none) →
       z.AdvancesIn (M.decl p_ends).outside 0 j := by
     intro z j m hj
     refine ⟨.send 0 m 0 false none, hj, rfl, rfl, fun d hh hcase => ?_⟩
-    rcases hcase with ⟨a, hg⟩ | hg <;> simp only [reduceCtorEq] at hg
+    rcases hcase with ⟨a, shp, hg⟩ | ⟨shp, hg⟩ <;> simp only [reduceCtorEq] at hg
   refine ⟨Execution.ofList (evList x ++ tail) (M.initDom p_ends) none, hzE, hExt, hNoBad, ?_⟩
   rcases hprog with ⟨k, hk⟩ | ⟨k, hk⟩ | ⟨k, cell, w, hk⟩ | ⟨k, m, hk⟩
   · exact Or.inl ⟨x.size + k, Nat.le_add_right _ _, hAdvAsk (hevAt hk)⟩

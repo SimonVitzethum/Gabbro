@@ -91,7 +91,7 @@ theorem thread_append_take_ends {M : CodeModel} {L : List Ev}
               msg := fun r => if r = 1 then some (L.length, (⟨0, 0, 0⟩ : Message))
                 else (t.atJoin (M.code p_ends).joinAt).msg r,
               msgLab := fun r => if r = 1 then
-                joinLabel ((t.atJoin (M.code p_ends).joinAt).lab 0)
+                joinLabel (joinLabel ((t.atJoin (M.code p_ends).joinAt).lab 0) 0)
                   ((t.atJoin (M.code p_ends).joinAt).ctlLab)
                 else (t.atJoin (M.code p_ends).joinAt).msgLab r,
               pc := (t.atJoin (M.code p_ends).joinAt).pc + 1} (.take 1 0))) ∧
@@ -103,7 +103,7 @@ theorem thread_append_take_ends {M : CodeModel} {L : List Ev}
         msg := fun r => if r = 1 then some (L.length, (⟨0, 0, 0⟩ : Message))
           else (t.atJoin (M.code p_ends).joinAt).msg r,
         msgLab := fun r => if r = 1 then
-          joinLabel ((t.atJoin (M.code p_ends).joinAt).lab 0)
+          joinLabel (joinLabel ((t.atJoin (M.code p_ends).joinAt).lab 0) 0)
             ((t.atJoin (M.code p_ends).joinAt).ctlLab)
           else (t.atJoin (M.code p_ends).joinAt).msgLab r,
         pc := (t.atJoin (M.code p_ends).joinAt).pc + 1} (.take 1 0))), ?_, rfl, rfl,
@@ -116,7 +116,7 @@ theorem thread_append_take_ends {M : CodeModel} {L : List Ev}
             msg := fun r => if r = 1 then some (L.length, (⟨0, 0, 0⟩ : Message))
               else (t.atJoin (M.code p_ends).joinAt).msg r,
             msgLab := fun r => if r = 1 then
-              joinLabel ((t.atJoin (M.code p_ends).joinAt).lab 0)
+              joinLabel (joinLabel ((t.atJoin (M.code p_ends).joinAt).lab 0) 0)
                 ((t.atJoin (M.code p_ends).joinAt).ctlLab)
               else (t.atJoin (M.code p_ends).joinAt).msgLab r,
             pc := (t.atJoin (M.code p_ends).joinAt).pc + 1} (.take 1 0)))], endsTailForm e := by
@@ -134,7 +134,7 @@ theorem thread_append_take_ends {M : CodeModel} {L : List Ev}
             msg := fun r => if r = 1 then some (L.length, (⟨0, 0, 0⟩ : Message))
               else (t.atJoin (M.code p_ends).joinAt).msg r,
             msgLab := fun r => if r = 1 then
-              joinLabel ((t.atJoin (M.code p_ends).joinAt).lab 0)
+              joinLabel (joinLabel ((t.atJoin (M.code p_ends).joinAt).lab 0) 0)
                 ((t.atJoin (M.code p_ends).joinAt).ctlLab)
               else (t.atJoin (M.code p_ends).joinAt).msgLab r,
             pc := (t.atJoin (M.code p_ends).joinAt).pc + 1} (.take 1 0)))])[L.length]? =
@@ -149,7 +149,7 @@ theorem thread_append_take_ends {M : CodeModel} {L : List Ev}
             msg := fun r => if r = 1 then some (L.length, (⟨0, 0, 0⟩ : Message))
               else (t.atJoin (M.code p_ends).joinAt).msg r,
             msgLab := fun r => if r = 1 then
-              joinLabel ((t.atJoin (M.code p_ends).joinAt).lab 0)
+              joinLabel (joinLabel ((t.atJoin (M.code p_ends).joinAt).lab 0) 0)
                 ((t.atJoin (M.code p_ends).joinAt).ctlLab)
               else (t.atJoin (M.code p_ends).joinAt).msgLab r,
             pc := (t.atJoin (M.code p_ends).joinAt).pc + 1} (.take 1 0)))])[L.length + 1]? =
@@ -165,7 +165,7 @@ theorem thread_append_take_ends {M : CodeModel} {L : List Ev}
           msg := fun r => if r = 1 then some (L.length, (⟨0, 0, 0⟩ : Message))
             else (t.atJoin (M.code p_ends).joinAt).msg r,
           msgLab := fun r => if r = 1 then
-            joinLabel ((t.atJoin (M.code p_ends).joinAt).lab 0)
+            joinLabel (joinLabel ((t.atJoin (M.code p_ends).joinAt).lab 0) 0)
               ((t.atJoin (M.code p_ends).joinAt).ctlLab)
             else (t.atJoin (M.code p_ends).joinAt).msgLab r,
           pc := (t.atJoin (M.code p_ends).joinAt).pc + 1} (.take 1 0)))])
@@ -178,7 +178,7 @@ theorem thread_append_take_ends {M : CodeModel} {L : List Ev}
             msg := fun r => if r = 1 then some (L.length, (⟨0, 0, 0⟩ : Message))
               else (t.atJoin (M.code p_ends).joinAt).msg r,
             msgLab := fun r => if r = 1 then
-              joinLabel ((t.atJoin (M.code p_ends).joinAt).lab 0)
+              joinLabel (joinLabel ((t.atJoin (M.code p_ends).joinAt).lab 0) 0)
                 ((t.atJoin (M.code p_ends).joinAt).ctlLab)
               else (t.atJoin (M.code p_ends).joinAt).msgLab r,
             pc := (t.atJoin (M.code p_ends).joinAt).pc + 1} (.take 1 0)))])
@@ -193,7 +193,7 @@ theorem thread_append_take_ends {M : CodeModel} {L : List Ev}
             msg := fun r => if r = 1 then some (L.length, (⟨0, 0, 0⟩ : Message))
               else (t.atJoin (M.code p_ends).joinAt).msg r,
             msgLab := fun r => if r = 1 then
-              joinLabel ((t.atJoin (M.code p_ends).joinAt).lab 0)
+              joinLabel (joinLabel ((t.atJoin (M.code p_ends).joinAt).lab 0) 0)
                 ((t.atJoin (M.code p_ends).joinAt).ctlLab)
               else (t.atJoin (M.code p_ends).joinAt).msgLab r,
             pc := (t.atJoin (M.code p_ends).joinAt).pc + 1} (.take 1 0)))])
@@ -207,7 +207,7 @@ theorem thread_append_take_ends {M : CodeModel} {L : List Ev}
               msg := fun r => if r = 1 then some (L.length, (⟨0, 0, 0⟩ : Message))
                 else (t.atJoin (M.code p_ends).joinAt).msg r,
               msgLab := fun r => if r = 1 then
-                joinLabel ((t.atJoin (M.code p_ends).joinAt).lab 0)
+                joinLabel (joinLabel ((t.atJoin (M.code p_ends).joinAt).lab 0) 0)
                   ((t.atJoin (M.code p_ends).joinAt).ctlLab)
                 else (t.atJoin (M.code p_ends).joinAt).msgLab r,
               pc := (t.atJoin (M.code p_ends).joinAt).pc + 1} (.take 1 0)))] : List Ev).take 1 =
@@ -222,7 +222,7 @@ theorem thread_append_take_ends {M : CodeModel} {L : List Ev}
             msg := fun r => if r = 1 then some (L.length, (⟨0, 0, 0⟩ : Message))
               else (t.atJoin (M.code p_ends).joinAt).msg r,
             msgLab := fun r => if r = 1 then
-              joinLabel ((t.atJoin (M.code p_ends).joinAt).lab 0)
+              joinLabel (joinLabel ((t.atJoin (M.code p_ends).joinAt).lab 0) 0)
                 ((t.atJoin (M.code p_ends).joinAt).ctlLab)
               else (t.atJoin (M.code p_ends).joinAt).msgLab r,
             pc := (t.atJoin (M.code p_ends).joinAt).pc + 1} (.take 1 0)))])
@@ -237,7 +237,7 @@ theorem thread_append_take_ends {M : CodeModel} {L : List Ev}
             msg := fun r => if r = 1 then some (L.length, (⟨0, 0, 0⟩ : Message))
               else (t.atJoin (M.code p_ends).joinAt).msg r,
             msgLab := fun r => if r = 1 then
-              joinLabel ((t.atJoin (M.code p_ends).joinAt).lab 0)
+              joinLabel (joinLabel ((t.atJoin (M.code p_ends).joinAt).lab 0) 0)
                 ((t.atJoin (M.code p_ends).joinAt).ctlLab)
               else (t.atJoin (M.code p_ends).joinAt).msgLab r,
             pc := (t.atJoin (M.code p_ends).joinAt).pc + 1} (.take 1 0)))])
@@ -251,7 +251,7 @@ theorem thread_append_take_ends {M : CodeModel} {L : List Ev}
               msg := fun r => if r = 1 then some (L.length, (⟨0, 0, 0⟩ : Message))
                 else (t.atJoin (M.code p_ends).joinAt).msg r,
               msgLab := fun r => if r = 1 then
-                joinLabel ((t.atJoin (M.code p_ends).joinAt).lab 0)
+                joinLabel (joinLabel ((t.atJoin (M.code p_ends).joinAt).lab 0) 0)
                   ((t.atJoin (M.code p_ends).joinAt).ctlLab)
                 else (t.atJoin (M.code p_ends).joinAt).msgLab r,
               pc := (t.atJoin (M.code p_ends).joinAt).pc + 1} (.take 1 0)))] : List Ev).take 2 =
@@ -267,7 +267,7 @@ theorem thread_append_take_ends {M : CodeModel} {L : List Ev}
       msg := fun r => if r = 1 then some (L.length, (⟨0, 0, 0⟩ : Message))
         else (t.atJoin (M.code p_ends).joinAt).msg r,
       msgLab := fun r => if r = 1 then
-        joinLabel ((t.atJoin (M.code p_ends).joinAt).lab 0)
+        joinLabel (joinLabel ((t.atJoin (M.code p_ends).joinAt).lab 0) 0)
           ((t.atJoin (M.code p_ends).joinAt).ctlLab)
         else (t.atJoin (M.code p_ends).joinAt).msgLab r,
       pc := (t.atJoin (M.code p_ends).joinAt).pc + 1}) 0 (cellFold (hw.timingCell 0) L) hown
@@ -299,7 +299,7 @@ theorem thread_append_take_ends {M : CodeModel} {L : List Ev}
               msg := fun r => if r = 1 then some (L.length, (⟨0, 0, 0⟩ : Message))
                 else (t.atJoin (M.code p_ends).joinAt).msg r,
               msgLab := fun r => if r = 1 then
-                joinLabel ((t.atJoin (M.code p_ends).joinAt).lab 0)
+                joinLabel (joinLabel ((t.atJoin (M.code p_ends).joinAt).lab 0) 0)
                   ((t.atJoin (M.code p_ends).joinAt).ctlLab)
                 else (t.atJoin (M.code p_ends).joinAt).msgLab r,
               pc := (t.atJoin (M.code p_ends).joinAt).pc + 1} (.take 1 0)))])
@@ -309,7 +309,7 @@ theorem thread_append_take_ends {M : CodeModel} {L : List Ev}
         msg := fun r => if r = 1 then some (L.length, (⟨0, 0, 0⟩ : Message))
           else (t.atJoin (M.code p_ends).joinAt).msg r,
         msgLab := fun r => if r = 1 then
-          joinLabel ((t.atJoin (M.code p_ends).joinAt).lab 0)
+          joinLabel (joinLabel ((t.atJoin (M.code p_ends).joinAt).lab 0) 0)
             ((t.atJoin (M.code p_ends).joinAt).ctlLab)
           else (t.atJoin (M.code p_ends).joinAt).msgLab r,
         pc := (t.atJoin (M.code p_ends).joinAt).pc + 1} with
@@ -318,7 +318,7 @@ theorem thread_append_take_ends {M : CodeModel} {L : List Ev}
             msg := fun r => if r = 1 then some (L.length, (⟨0, 0, 0⟩ : Message))
               else (t.atJoin (M.code p_ends).joinAt).msg r,
             msgLab := fun r => if r = 1 then
-              joinLabel ((t.atJoin (M.code p_ends).joinAt).lab 0)
+              joinLabel (joinLabel ((t.atJoin (M.code p_ends).joinAt).lab 0) 0)
                 ((t.atJoin (M.code p_ends).joinAt).ctlLab)
               else (t.atJoin (M.code p_ends).joinAt).msgLab r,
             pc := (t.atJoin (M.code p_ends).joinAt).pc + 1} (.take 1 0),
@@ -328,7 +328,7 @@ theorem thread_append_take_ends {M : CodeModel} {L : List Ev}
           msg := fun r => if r = 1 then some (L.length, (⟨0, 0, 0⟩ : Message))
             else (t.atJoin (M.code p_ends).joinAt).msg r,
           msgLab := fun r => if r = 1 then
-            joinLabel ((t.atJoin (M.code p_ends).joinAt).lab 0)
+            joinLabel (joinLabel ((t.atJoin (M.code p_ends).joinAt).lab 0) 0)
               ((t.atJoin (M.code p_ends).joinAt).ctlLab)
             else (t.atJoin (M.code p_ends).joinAt).msgLab r,
           pc := (t.atJoin (M.code p_ends).joinAt).pc + 1} (.take 1 0),
@@ -339,7 +339,7 @@ theorem thread_append_take_ends {M : CodeModel} {L : List Ev}
         msg := fun r => if r = 1 then some (L.length, (⟨0, 0, 0⟩ : Message))
           else (t.atJoin (M.code p_ends).joinAt).msg r,
         msgLab := fun r => if r = 1 then
-          joinLabel ((t.atJoin (M.code p_ends).joinAt).lab 0)
+          joinLabel (joinLabel ((t.atJoin (M.code p_ends).joinAt).lab 0) 0)
             ((t.atJoin (M.code p_ends).joinAt).ctlLab)
           else (t.atJoin (M.code p_ends).joinAt).msgLab r,
         pc := (t.atJoin (M.code p_ends).joinAt).pc + 1} with
@@ -348,7 +348,7 @@ theorem thread_append_take_ends {M : CodeModel} {L : List Ev}
             msg := fun r => if r = 1 then some (L.length, (⟨0, 0, 0⟩ : Message))
               else (t.atJoin (M.code p_ends).joinAt).msg r,
             msgLab := fun r => if r = 1 then
-              joinLabel ((t.atJoin (M.code p_ends).joinAt).lab 0)
+              joinLabel (joinLabel ((t.atJoin (M.code p_ends).joinAt).lab 0) 0)
                 ((t.atJoin (M.code p_ends).joinAt).ctlLab)
               else (t.atJoin (M.code p_ends).joinAt).msgLab r,
             pc := (t.atJoin (M.code p_ends).joinAt).pc + 1} (.take 1 0),
@@ -358,7 +358,7 @@ theorem thread_append_take_ends {M : CodeModel} {L : List Ev}
           msg := fun r => if r = 1 then some (L.length, (⟨0, 0, 0⟩ : Message))
             else (t.atJoin (M.code p_ends).joinAt).msg r,
           msgLab := fun r => if r = 1 then
-            joinLabel ((t.atJoin (M.code p_ends).joinAt).lab 0)
+            joinLabel (joinLabel ((t.atJoin (M.code p_ends).joinAt).lab 0) 0)
               ((t.atJoin (M.code p_ends).joinAt).ctlLab)
             else (t.atJoin (M.code p_ends).joinAt).msgLab r,
           pc := (t.atJoin (M.code p_ends).joinAt).pc + 1} (.take 1 0),

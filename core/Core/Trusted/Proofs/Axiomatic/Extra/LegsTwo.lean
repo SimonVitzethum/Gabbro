@@ -28,7 +28,7 @@ def twoExecs (x : Execution) : Prop :=
   x = Execution.ofList [privA, sendV] (fun _ => 0) ∨ x = Execution.ofList [privA, privB] (fun _ => 0)
 
 /-- The machine of the two executions. -/
-def twoImpl : IdealRun.Impl := implB twoExecs (fun _ => false) none
+noncomputable def twoImpl : IdealRun.Impl := implB (⟨fun _ => none, fun _ => 0⟩ : Code) twoExecs (fun _ => false) none
 
 /-- The label of the event `e` after the events `evs`. -/
 def twoLabel (evs : List Ev) (e : Ev) : Option (Ev × Bool) :=

@@ -147,7 +147,8 @@ theorem inv_cryptoStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {d w : Nat}
 theorem inv_freeStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {k d w : Nat}
     {rd : Bool} (hu : PBigInv u) (hc0 : c = 0) (hl0 : l0 = (u.ctl c).atJoin code)
     (hpcge : (u.ctl 0).pc ≤ (l0.next).pc)
-    (hcell : ∃ cell, u.ref.cells (l0.cap k).loc = some cell ∧ cell.gen = (l0.cap k).gen)
+    (hcell : ∃ cell, u.ref.cells (l0.cap k).loc = some cell ∧ cell.gen = (l0.cap k).gen ∧
+      cell.state ≠ .freed)
     (hphase : PBigPhase ⟨Step.apply (Step.apply u.ref (.free c (l0.cap k) d
       (joinLabel (joinLabel (cellLabel u.ref (l0.cap k)) (l0.capLab k)) l0.ctlLab))) (.tick c d rd),
       upd u.ctl c (l0.next), upd u.uarch c w, u.timeline ++ [(c, u.ref.dom c, d)]⟩) :
@@ -211,13 +212,14 @@ theorem inv_freeStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {k d w : Nat}
     exact ctlLab_eq_zero_of_all_zero (fun e he => (hu.labs 0 0).2.2.2 e (atJoin_ctl_subset he))
   have hshp0 : joinLabel (joinLabel (cellLabel u.ref (l0.cap k)) (l0.capLab k)) l0.ctlLab = 0 := by
     have hcell0 : cellLabel u.ref (l0.cap k) = 0 := by
-      obtain ⟨cell, hcellEq, hgenEq⟩ := hcell
+      obtain ⟨cell, hcellEq, hgenEq, hneEq⟩ := hcell
       show (match u.ref.cells (l0.cap k).loc with
-        | some cell => if cell.gen = (l0.cap k).gen then cell.label else 1 <<< 64
+        | some cell => if cell.gen = (l0.cap k).gen ∧ cell.state ≠ .freed then cell.label
+          else 1 <<< 64
         | none => 1 <<< 64) = 0
       rw [hcellEq]
       dsimp only
-      rw [if_pos hgenEq]
+      rw [if_pos ⟨hgenEq, hneEq⟩]
       exact (hu.cells _ cell hcellEq).2.1
     have hcap0 : l0.capLab k = 0 := by
       rw [hl0]

@@ -76,7 +76,7 @@ theorem cite_current {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
 /-- No effect of the reading of a run of A rests on an answer a newer answer to its context has replaced. -/
 theorem agree_current {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run) :
     Gabbro.Core.Axiomatic.Current (readX dom dR run) := by
-  refine ⟨fun i h ev a d he => ?_, fun i c m ch r a he => ?_, fun i c d h a he => ?_⟩
+  refine ⟨fun i h ev a d he => ?_, fun i c m ch r a he => ?_, fun i c d h a shp he => ?_⟩
   all_goals
     obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
     have ht := allSteps_at hR.guar.toctouFree hk
@@ -104,10 +104,10 @@ theorem agree_current {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     | grant c' d' cap auth =>
       dsimp only [readStep] at hstep
       cases auth with
-      | none => first | (injection hstep with _ _ _ h4; cases h4) | injection hstep
+      | none => first | (injection hstep with _ _ _ h4 _; cases h4) | injection hstep
       | some msg =>
         first
-        | (injection hstep with h1 h2 h3 h4
+        | (injection hstep with h1 h2 h3 h4 h5
            exact cite_current hR hk he h1 rfl ht.1 h4.symm)
         | injection hstep
     | _ => cases hstep

@@ -119,7 +119,7 @@ theorem r10_wellFormed : WellFormedText r10 := by
       rfl <;>
       rcases hst with h | ⟨r, h⟩ <;>
       first
-        | (cases h <;> left <;> constructor <;>
+        | (cases h <;> constructor <;>
             simp only [r10D, r10S, List.length_cons, List.length_nil] <;> omega)
         | cases h
   · intro c l hl
@@ -144,7 +144,7 @@ def r10Evs1 (dC cellC wC : Nat) (visA : Bool) (dA cellA wA : Nat) (visBr : Bool)
     some (.act 0 (some (.spawn 0 1 0)) visSp dSp cellSp wSp
       (Instr.spawn 3 0).readsArrival),
     some (.act 0 none false dC4 cellC4 wC4 (Instr.const 4 1).readsArrival),
-    some (.act 0 (some (.grant 0 1 ⟨0, 0, true⟩ none)) visG dG cellG wG
+    some (.act 0 (some (.grant 0 1 ⟨0, 0, true⟩ none 0)) visG dG cellG wG
       (Instr.grant 1 4 none).readsArrival),
     some (.act 0 none false dC2 cellC2 wC2 (Instr.const 2 1).readsArrival)]
 

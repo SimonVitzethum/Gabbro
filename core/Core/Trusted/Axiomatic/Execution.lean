@@ -47,7 +47,7 @@ def Sw (x : Execution) (i j : Nat) : Prop :=
   (∃ c c' d e, i < j ∧ x.event i = some (.spawn c c' d) ∧ x.event j = some e ∧ e.ctx = c' ∧ e.ofHw = false) ∨
   (∃ c c', x.event i = some (.endCtx c') ∧ x.event j = some (.join c c') ∧ i < j) ∨
   (i < j ∧ ((∃ c c' hs e, x.event j = some (.preempt c c' hs) ∧ x.event i = some e ∧
-      ((e.ctx = c' ∧ e.ofHw = false) ∨ (∃ c₁ h a, e = .grant c₁ c' h a) ∨ ∃ c₁ h, e = .share c₁ c' h)) ∨
+      ((e.ctx = c' ∧ e.ofHw = false) ∨ (∃ c₁ h a shp, e = .grant c₁ c' h a shp) ∨ ∃ c₁ h shp, e = .share c₁ c' h shp)) ∨
     (∃ c c' hs c'', x.event i = some (.preempt c c' hs) ∧ x.event j = some (.join c'' c'))))
 
 /-- Happens-before: the transitive closure of program order and synchronises-with. -/
@@ -75,9 +75,9 @@ structure Execution.WellFormed (x : Execution) : Prop where
   handoffShape : ∀ i j, x.handoff i j →
     (∃ c c' l rank, x.event i = some (.lockRelease c l) ∧ x.event j = some (.lockAcquire c' l rank)) ∨
     (∃ c c' p, x.event i = some (.mark c p) ∧ x.event j = some (.require c' p)) ∨
-    (∃ c d h a e, x.event i = some (.grant c d h a) ∧ x.event j = some e ∧ e.ctx = d) ∨
+    (∃ c d h a shp e, x.event i = some (.grant c d h a shp) ∧ x.event j = some e ∧ e.ctx = d) ∨
     ((∃ e, x.event i = some e) ∧ x.event j = some .crash) ∨
-    (∃ c d h e, x.event i = some (.share c d h) ∧ x.event j = some e ∧ e.ctx = d) ∨
+    (∃ c d h shp e, x.event i = some (.share c d h shp) ∧ x.event j = some e ∧ e.ctx = d) ∨
     ((∃ c h d shp, x.event i = some (.free c h d shp)) ∧
       ∃ c b s g o l k p d ly shp, x.event j = some (.alloc c b s g o l k p d ly shp))
       ∨
@@ -136,22 +136,41 @@ def Execution.cellsAt (x : Execution) : Nat → Nat → Option (Nat × Nat × Ce
   | 0 => fun _ => none
   | i + 1 => fun b => Execution.cellsStep (x.event i) (x.cellsAt i) b
 
-/-- The label of the memory shape before event `i`: the union of the `shape` fields of the allocation and free
-    events with index below `i` (an outside party's allocation contributes the label of its cell, which is its
-    clearance, as on A; hardware contributes 0). Whether a
+/-- The label of the youngest creation at `base` before index `n` (zero when there is none): the label the
+    cell recorded at `base` was created with. -/
+def Execution.youngestAllocLabel (x : Execution) (base : Nat) : Nat → Nat
+  | 0 => 0
+  | n + 1 => match x.event n with
+      | some (.alloc _ b _ _ _ label _ _ _ _ _) =>
+          if b = base then label else x.youngestAllocLabel base n
+      | _ => x.youngestAllocLabel base n
+
+/-- The label of the cell of handle `h` before index `n`, as A's `cellLabel` reads it: the label of its
+    creation while the recorded cell at its base has its generation and is not freed, and the top label
+    (`1 <<< 64`) otherwise. -/
+def Execution.createdLabelAt (x : Execution) (h : Handle) (n : Nat) : Nat :=
+  match x.cellsAt n h.base with
+  | some (_, g, st) => if g = h.gen ∧ st ≠ .freed then x.youngestAllocLabel h.base n else 1 <<< 64
+  | none => 1 <<< 64
+
+/-- The label of the memory shape before event `i`: the union of the `shape` fields of the allocation, free,
+    grant and share events with index below `i` (an outside party's allocation contributes the label of its
+    cell, which is its clearance, as on A; hardware contributes 0). Whether a
     further allocation fits depends on the memory shape, so an allocation's status register carries this label. -/
 def Execution.shapeAt (x : Execution) : Nat → Nat
   | 0 => 0
   | i + 1 => match x.event i with
       | some (.alloc _ _ _ _ _ _ _ _ _ _ sh) => joinLabel (x.shapeAt i) sh
       | some (.free _ _ _ sh) => joinLabel (x.shapeAt i) sh
+      | some (.grant _ _ _ _ sh) => joinLabel (x.shapeAt i) sh
+      | some (.share _ _ _ sh) => joinLabel (x.shapeAt i) sh
       | _ => x.shapeAt i
 
 /-- The handle `h` is lost by the context `c` at event `l`: it is granted away, ended, revoked, protected, the context
 ends or is forced out, or the machine crashes
     (a crash loses every handle, as in A). -/
 def Execution.Loses (x : Execution) (c : Ctx) (h : Handle) (l : Nat) : Prop :=
-  (∃ d a, x.event l = some (.grant c d h a)) ∨
+  (∃ d a shp, x.event l = some (.grant c d h a shp)) ∨
   (∃ d shp, x.event l = some (.free c h d shp)) ∨
   x.event l = some (.quarantine c h) ∨
   x.event l = some (.revoke c h) ∨
@@ -169,7 +188,7 @@ def Execution.Gives (x : Execution) (c : Ctx) (h : Handle) (s : Nat) : Prop :=
     x.event s = some (.alloc c h.base size h.gen owner label kind purpose dur ly shp)
     ∧
       h.write = true) ∨
-  (∃ d a, x.event s = some (.grant d c h a)) ∨ (∃ d, x.event s = some (.share d c h)) ∨
+  (∃ d a shp, x.event s = some (.grant d c h a shp)) ∨ (∃ d shp, x.event s = some (.share d c h shp)) ∨
   (∃ h0, x.event s = some (.protect c h0) ∧ h0.base = h.base ∧ h0.gen = h.gen ∧ h.write = false) ∨
   (∃ c' hs, x.event s = some (.preempt c c' hs) ∧ c' ≠ c ∧ h ∈ hs)
 

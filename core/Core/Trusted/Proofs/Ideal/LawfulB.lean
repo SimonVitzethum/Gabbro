@@ -25,8 +25,8 @@ theorem ofEnv_untimed {outside : Ctx → Bool} (e : Ev) :
     syntactically (matches inlined from other definitions compile to different auxiliaries). -/
 def sharedPred (b : Nat) (e : Ev) : Bool :=
   match e with
-  | .share _ _ hh => hh.base == b
-  | .grant _ _ hh _ => hh.base == b
+  | .share _ _ hh _ => hh.base == b
+  | .grant _ _ hh _ _ => hh.base == b
   | .preempt _ _ hs => hs.any (fun hh => hh.base == b)
   | _ => false
 
@@ -207,8 +207,9 @@ theorem continuesUntimed_trans {E : Execution → Prop} {outside : Ctx → Bool}
     with untimed continuations and shown flags transported) is reflexive, symmetric and transitive,
     it preserves being at the end of a unit and continues to an equivalent successor, and forced
     exits and crashes are visible. -/
-theorem implB_lawful {E : Execution → Prop} {outside : Ctx → Bool} {dur : Option (Nat × Nat)} :
-    (implB E outside dur).Lawful := by
+theorem implB_lawful {code : Code} {E : Execution → Prop} {outside : Ctx → Bool}
+    {dur : Option (Nat × Nat)} :
+    (implB code E outside dur).Lawful := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro a
     exact ⟨List.Perm.refl _, fun c => rfl,

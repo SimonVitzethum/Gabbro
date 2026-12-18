@@ -67,17 +67,13 @@ theorem r2_wellFormed : WellFormedText r2 :=
           rcases hst with h | ⟨r, h⟩
           · cases h
           · cases h
-            left
-            simp only [r2S, List.length_cons, List.length_nil]
-            omega
+            constructor <;> simp only [r2S, List.length_cons, List.length_nil] <;> omega
         · have h5 := List.mem_cons.mp h
           rcases h5 with h | h
           · subst h
             rcases hst with h | ⟨r, h⟩
             · cases h
-              left
-              simp only [r2S, List.length_cons, List.length_nil]
-              omega
+              constructor <;> simp only [r2S, List.length_cons, List.length_nil] <;> omega
             · cases h
           · have h6 := List.mem_singleton.mp h
             subst h6

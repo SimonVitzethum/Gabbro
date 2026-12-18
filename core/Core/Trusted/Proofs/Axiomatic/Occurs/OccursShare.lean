@@ -22,16 +22,16 @@ def hSh : Handle := ⟨0, 0, true⟩
 
 
 /-- The event list for hygiene independence: a key allocation, then a read of it. -/
-def evsSh : List Ev := [.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0, .share 0 1 hSh]
+def evsSh : List Ev := [.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0, .share 0 1 hSh 0]
 
 /-- The run for hygiene independence. -/
 def xShare : Execution := Execution.ofList evsSh (fun _ => 0)
 
 /-- Every event of the share run is one of its two list entries. -/
 theorem xShare_cases : ∀ i (e : Ev), xShare.event i = some e →
-    (i = 0 ∧ e = .alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0) ∨ (i = 1 ∧ e = .share 0 1 hSh) := by
+    (i = 0 ∧ e = .alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0) ∨ (i = 1 ∧ e = .share 0 1 hSh 0) := by
   intro i e h
-  have h' : ([.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0, .share 0 1 hSh] : List Ev)[i]? = some e := h
+  have h' : ([.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0, .share 0 1 hSh 0] : List Ev)[i]? = some e := h
   have hlt : i < 2 := (List.getElem?_eq_some_iff.mp h').1
   interval_cases i
   · simp only [List.getElem?_cons_zero, Option.some.injEq] at h'
@@ -41,7 +41,7 @@ theorem xShare_cases : ∀ i (e : Ev), xShare.event i = some e →
 
 /-- Membership in the share list is one of the two entries. -/
 theorem xShare_mem_cases : ∀ {e : Ev}, e ∈ evsSh →
-    e = .alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0 ∨ e = .share 0 1 hSh := by
+    e = .alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0 ∨ e = .share 0 1 hSh 0 := by
   intro e he
   simp only [evsSh, List.mem_cons, List.not_mem_nil, or_false] at he
   exact he
@@ -58,8 +58,8 @@ theorem xShare_noSw : ∀ i j, ¬ Sw xShare i j := by
     ⟨_, ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩⟩
   · have hc := xShare_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · rcases h with ⟨hlt, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _, _⟩ | ⟨_, hi⟩ |
-      ⟨_, _, _, _, hs, hj2, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨hi, _⟩ | ⟨_, _, _, hi, _⟩⟩
+  · rcases h with ⟨hlt, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, hi, _, _⟩ | ⟨_, hi⟩ |
+      ⟨_, _, _, _, _, hs, hj2, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨hi, _⟩ | ⟨_, _, _, hi, _⟩⟩
     rotate_left 4
     · have hi1 := (xShare_cases i _ hs)
       have hj := xShare_cases j _ hj2
@@ -96,7 +96,7 @@ theorem xShare_noEndsLoses : (∀ f base gen, ¬ xShare.Ends f base gen) ∧
       rcases xShare_mem_cases (xShare_mem_of heq) with h | h <;> cases h
   · intro c h l hL
     simp only [Execution.Loses] at hL
-    rcases hL with ⟨d, a, heq⟩ | ⟨d, _, heq⟩ | heq | heq | heq | heq | heq | ⟨_, _, heq⟩ | ⟨d, heq⟩ <;>
+    rcases hL with ⟨d, a, _, heq⟩ | ⟨d, _, heq⟩ | heq | heq | heq | heq | heq | ⟨_, _, heq⟩ | ⟨d, heq⟩ <;>
       rcases xShare_mem_cases (xShare_mem_of heq) with h | h <;> cases h
 
 /-- The share run is spatially safe: it has no access. -/
@@ -166,7 +166,7 @@ theorem xShare_noEffectLeak : Current xShare ∧ NoLeak xShare ∧ Confined xSha
       rcases xShare_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     · intro i c m ch r a hi
       rcases xShare_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-    · intro i c d h a hi
+    · intro i c d h a shp hi
       rcases xShare_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · refine ⟨?_, ?_, ?_, ?_, ?_⟩
     · intro i c h hi hh
@@ -191,7 +191,7 @@ theorem xShare_noEffectLeak : Current xShare ∧ NoLeak xShare ∧ Confined xSha
         rcases xShare_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
       · intro w hw hwi
         rcases xShare_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · intro i c d h a hi
+  · intro i c d h a shp hi
     rcases xShare_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 /-- The share run keeps locks, provenance, time and flows. -/
 theorem xShare_controlFlow :

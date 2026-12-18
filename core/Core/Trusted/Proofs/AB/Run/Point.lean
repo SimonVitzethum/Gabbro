@@ -117,7 +117,8 @@ theorem takeFacts_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
     exact hcross j hjτ (hrf j m'' hjτ (by rw [List.getElem?_eq_getElem hjl, hr'']) (by rw [← hq, hmsg]; rfl))
 
 /-- The shape label of the state after a prefix of a run is the shape of its reading before that point: both
-    union the shape fields of the allocation and free steps of the prefix, which the reading preserves. -/
+    union the shape fields of the allocation, free, grant and share steps of the prefix, which the reading
+    preserves. -/
 theorem shapeLab_after_take {dom : Ctx → Domain} {run : Run} :
     ∀ τ, τ ≤ run.length →
       ((State.empty dom dR).after (run.take τ)).shapeLab =
@@ -149,8 +150,118 @@ theorem shapeLab_after_take {dom : Ctx → Domain} {run : Run} :
         joinLabel ((Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).shapeAt τ) shp
       rw [ih (by omega)]
       rfl
+    | grant c d cap auth shp =>
+      show ((State.empty dom dR).after (run.take τ)).shapeLab ||| shp =
+        joinLabel ((Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).shapeAt τ) shp
+      rw [ih (by omega)]
+      rfl
+    | share c d cap shp =>
+      show ((State.empty dom dR).after (run.take τ)).shapeLab ||| shp =
+        joinLabel ((Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).shapeAt τ) shp
+      rw [ih (by omega)]
+      rfl
     | _ =>
       exact ih (by omega)
+
+/-- The label of the youngest creation at `b` in the reading of a prefix is the label of the cell recorded
+    there: an allocation creates it with that label, and no other step changes a cell's label. -/
+theorem youngestAllocLabel_after_take {dom : Ctx → Domain} {run : Run} :
+    ∀ τ, τ ≤ run.length → ∀ b,
+      (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).youngestAllocLabel b τ =
+        (((State.empty dom dR).after (run.take τ)).cells b).elim 0 Cell.label := by
+  intro τ
+  induction τ with
+  | zero => intro _ b; rfl
+  | succ τ ih =>
+    intro hτ b
+    have hτlt : τ < run.length := by omega
+    have hev := reading_at_step (s₀ := State.empty dom dR)
+      (List.getElem?_eq_getElem hτlt)
+    rw [after_succ _ run hτlt]
+    have hev' : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event τ =
+        some (readStep ((State.empty dom dR).after (run.take τ))
+          (readRun (State.empty dom dR) [] (run.take τ)) run[τ]) := hev
+    unfold Execution.youngestAllocLabel
+    rw [hev']
+    cases hstep : run[τ] with
+    | alloc c base size label kind purpose dur layout exec shp =>
+      by_cases hb : base = b
+      · subst hb
+        simp only [readStep, Step.apply, upd, ↓reduceIte, ite_true]
+        rfl
+      · have hb' : ¬ (b = base) := fun h => hb h.symm
+        simp only [readStep, Step.apply, upd, if_neg hb, if_neg hb']
+        exact ih (by omega) b
+    | free c via dur shp =>
+      by_cases hb : via.loc = b
+      · subst hb
+        cases hc : ((State.empty dom dR).after (run.take τ)).cells via.loc <;>
+          simp only [readStep, Step.apply, upd, hc, ↓reduceIte, ite_true, Option.map_some,
+            Option.map_none] <;>
+          (have ih' := ih (by omega) via.loc; rw [hc] at ih'; exact ih')
+      · have hb' : ¬ (b = via.loc) := fun h => hb h.symm
+        simp only [readStep, Step.apply, upd, if_neg hb, if_neg hb']
+        exact ih (by omega) b
+    | quarantine c via =>
+      by_cases hb : via.loc = b
+      · subst hb
+        cases hc : ((State.empty dom dR).after (run.take τ)).cells via.loc <;>
+          simp only [readStep, Step.apply, upd, hc, ↓reduceIte, ite_true, Option.map_some,
+            Option.map_none] <;>
+          (have ih' := ih (by omega) via.loc; rw [hc] at ih'; exact ih')
+      · have hb' : ¬ (b = via.loc) := fun h => hb h.symm
+        simp only [readStep, Step.apply, upd, if_neg hb, if_neg hb']
+        exact ih (by omega) b
+    | revoke c via =>
+      by_cases hb : via.loc = b
+      · subst hb
+        cases hc : ((State.empty dom dR).after (run.take τ)).cells via.loc <;>
+          simp only [readStep, Step.apply, upd, hc, ↓reduceIte, ite_true, Option.map_some,
+            Option.map_none] <;>
+          (have ih' := ih (by omega) via.loc; rw [hc] at ih'; exact ih')
+      · have hb' : ¬ (b = via.loc) := fun h => hb h.symm
+        simp only [readStep, Step.apply, upd, if_neg hb, if_neg hb']
+        exact ih (by omega) b
+    | crash =>
+      cases hc : ((State.empty dom dR).after (run.take τ)).cells b <;>
+        simp only [readStep, Step.apply, hc, Option.map_some, Option.map_none] <;>
+        (have ih' := ih (by omega) b; rw [hc] at ih'; exact ih')
+    | _ =>
+      exact ih (by omega) b
+
+/-- The label B reads through a handle in the reading of a prefix is the label A reads through it: both
+    are the label of the recorded cell while it lives with the handle's generation, and the top label
+    otherwise (`cellsAt_after` and `youngestAllocLabel_after_take`). -/
+theorem createdLabelAt_after_take {dom : Ctx → Domain} {run : Run} :
+    ∀ τ, τ ≤ run.length → ∀ cap,
+      (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).createdLabelAt
+          (toHandle cap) τ =
+        cellLabel ((State.empty dom dR).after (run.take τ)) cap := by
+  intro τ hτ cap
+  unfold Execution.createdLabelAt
+  show (match (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).cellsAt
+        τ cap.loc with
+      | some (_, g, st) =>
+          if g = cap.gen ∧ st ≠ .freed then
+            (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).youngestAllocLabel
+              cap.loc τ
+          else 1 <<< 64
+      | none => 1 <<< 64) = cellLabel ((State.empty dom dR).after (run.take τ)) cap
+  rw [cellsAt_after dom dom run τ hτ cap.loc]
+  cases hc : ((State.empty dom dR).after (run.take τ)).cells cap.loc with
+  | none =>
+    simp only [cellLabel, hc, Option.map_none]
+  | some cell =>
+    simp only [cellLabel, hc, Option.map_some]
+    by_cases hg : cell.gen = cap.gen ∧ cell.state ≠ .freed
+    · rw [if_pos hg, if_pos hg]
+      have hy : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).youngestAllocLabel
+            cap.loc τ =
+          (((State.empty dom dR).after (run.take τ)).cells cap.loc).elim 0 Cell.label :=
+        youngestAllocLabel_after_take τ hτ cap.loc
+      rw [hc] at hy
+      exact hy
+    · rw [if_neg hg, if_neg hg]
 
 /-- The facts of an event-producing step of a started context `c` at `τ`. -/
 theorem emitCtx_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h : RunOk decl hw dom dR run)
@@ -221,6 +332,7 @@ theorem emitCtx_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
     obtain ⟨k, hek, hkτ, hrk⟩ := ended_crash_origin dom run c' τ (Nat.le_of_lt hτ) hc' e heτ hrun
     exact ⟨k, hek, hkτ, reading_at_step hrk⟩
   shapeEq := shapeLab_after_take τ (Nat.le_of_lt hτ)
+  createdLab := fun cap => createdLabelAt_after_take τ (Nat.le_of_lt hτ) cap
 
 /-- The nonce value a crypto step of a reading uses is the value of the update the reading names for its
     word (zero, with no certainly surviving update, when it names none). -/

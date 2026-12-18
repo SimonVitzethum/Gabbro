@@ -60,7 +60,7 @@ theorem f1_refinesB_aux {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab :
         have actor_none : ∀ {ev : Ev}, e.untimed = ev → ev.ofEnv (fun _ => false) = true →
             (f1MB M p h).actor s (some (e.untimed, e.shown (fun _ => false) none s)) = none := by
           intro ev hform hof
-          have hh : (implB (f1EB M p h) (fun _ => false) none).actor s
+          have hh : (implB (M.code p) (f1EB M p h) (fun _ => false) none).actor s
               (some (e.untimed, e.shown (fun _ => false) none s)) = none := by
             rw [actor_label, ← ofEnv_untimed, hform, hof]
             rfl
@@ -102,7 +102,7 @@ theorem f1_refinesB_aux {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab :
               rw [← shown_untimed e s, hsend]; exact f1_shown_send s lbl ch
             have hactorS : (f1MB M p h).actor s
                 (some (e.untimed, e.shown (fun _ => false) none s)) = some 0 := by
-              have hh : (implB (f1EB M p h) (fun _ => false) none).actor s
+              have hh : (implB (M.code p) (f1EB M p h) (fun _ => false) none).actor s
                   (some (e.untimed, e.shown (fun _ => false) none s)) = some 0 := by
                 rw [actor_label, ← ofEnv_untimed, hsend]
                 simp only [Ev.ofEnv, ↓reduceIte]
@@ -206,7 +206,7 @@ theorem f1_refinesIdealB {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab 
     (hout : ∀ c, (M.decl p).outside c = false)
     (hlabel : ∀ q, labelOfText p q = qlab q) (hdurable : durableOfText p = none)
     {h : Hw} (hcpu : h.cpuFaults = false) :
-    IdealRun.RefinesIdeal (implB (fun x => ∃ w, M.execsB p
+    IdealRun.RefinesIdeal (implB (M.code p) (fun x => ∃ w, M.execsB p
       {h with isolated := fun _ => false, wall := w} x) (M.decl p).outside (durableOfText p)) [] := by
   have hout' : (M.decl p).outside = fun _ => false := funext hout
   rw [hout', hdurable]

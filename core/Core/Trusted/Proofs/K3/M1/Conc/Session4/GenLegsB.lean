@@ -51,11 +51,11 @@ theorem sessGen_execsB_secretsZero {M : CodeModel} {txt : String} {outFirst : Bo
     rcases hform i _ hev with heq | ⟨v, heq, -⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ |
       ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ |
       ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> cases heq
-  · intro i c d hh a hev hout _ _
+  · intro i c d hh a shp hev hout _ _
     rcases hform i _ hev with heq | ⟨v, heq, -⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ |
       ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ |
       ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> cases heq
-  · intro i c d hh hev hout _
+  · intro i c d hh shp hev hout _
     rcases hform i _ hev with heq | ⟨v, heq, -⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ |
       ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ |
       ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> cases heq
@@ -66,11 +66,11 @@ theorem k3m1_sessGenFam_secureB {M : CodeModel} {txt : String} {outFirst : Bool}
     {h : Hw} (hc : h.cpuFaults = false) (ℓ : Nat) :
     M.Secure txt h ℓ (M.execsB txt h) := by
   intro x hx
-  refine ⟨x, hx, sessGen_execsB_secretsZero F hc ℓ hx, rfl, rfl, rfl, rfl, rfl, ?_, ?_⟩
+  refine ⟨x, hx, sessGen_execsB_secretsZero F hc ℓ hx, (fun i a b ha hb _ => congrArg Prod.snd (Option.some.inj (ha.symm.trans hb))), rfl, rfl, rfl, rfl, rfl, ?_, ?_⟩
   · intro z hz hext
-    exact ⟨z, hz, hext, sessGen_execsB_secretsZero F hc ℓ hz, rfl, rfl, rfl, rfl, rfl⟩
+    exact ⟨z, hz, hext, sessGen_execsB_secretsZero F hc ℓ hz, (fun i a b ha hb _ => congrArg Prod.snd (Option.some.inj (ha.symm.trans hb))), rfl, rfl, rfl, rfl, rfl⟩
   · intro z' hz' hext
-    exact ⟨z', hz', hext, rfl, rfl, rfl, rfl, rfl⟩
+    exact ⟨z', hz', hext, (fun i a b ha hb _ => congrArg Prod.snd (Option.some.inj (ha.symm.trans hb))), rfl, rfl, rfl, rfl, rfl⟩
 
 /-- The `Secure` over `execsB` leg at `p_sessC`, in the form of the leg table. -/
 theorem k3m1_sessC_secureB {M : CodeModel} (hE : M.elaborate = elaborateText) :

@@ -260,7 +260,7 @@ theorem stepsWithoutEndB_joinNotBlocked_erfuellbar :
         exact ⟨⟨fun h => absurd h.1 (Nat.lt_irrefl 0), fun h => absurd h.1 (Nat.lt_irrefl 0)⟩,
           ⟨fun h => absurd h.1 (Nat.lt_irrefl 0), fun h => absurd h.1 (Nat.lt_irrefl 0)⟩⟩⟩, fun i hi => joinExecB_clean i hi,
       Or.inl ⟨3, Nat.le_of_ble_eq_true rfl, .endCtx 0, rfl, rfl, rfl, fun d h hh => by
-        rcases hh with ⟨a, ha⟩ | ha <;> cases ha⟩⟩
+        rcases hh with ⟨a, shp, ha⟩ | ⟨shp, ha⟩ <;> cases ha⟩⟩
   have hle : joinStartB.actsOf 0 ≤ 1 := by
     unfold Execution.actsOf
     calc ((List.range joinStartB.size).filter fun i =>
@@ -316,7 +316,7 @@ theorem touchProgressB_erfuellbar :
         exact ⟨⟨fun h => absurd h.1 (Nat.lt_irrefl 0), fun h => absurd h.1 (Nat.lt_irrefl 0)⟩,
           ⟨fun h => absurd h.1 (Nat.lt_irrefl 0), fun h => absurd h.1 (Nat.lt_irrefl 0)⟩⟩⟩, fun i hi => hclean i hi,
       Or.inr ⟨1, 0, 0, 0, Nat.le_of_ble_eq_true rfl, rfl, Nat.zero_lt_one,
-        ⟨Ev.ask 0 7, rfl, rfl, rfl, fun d h hh => by rcases hh with ⟨a, ha⟩ | ha <;> cases ha⟩⟩⟩,
+        ⟨Ev.ask 0 7, rfl, rfl, rfl, fun d h hh => by rcases hh with ⟨a, shp, ha⟩ | ⟨shp, ha⟩ <;> cases ha⟩⟩⟩,
         rfl, rfl⟩
 
 /-- Program `0` sends one message on the link; program `1` receives it and then ends. -/

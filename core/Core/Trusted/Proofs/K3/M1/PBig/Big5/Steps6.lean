@@ -42,7 +42,7 @@ theorem pBig_typedRun_formX {M : CodeModel} {h : Hw} {s : State} {r : Step} (hf 
     subst hc
     exact hwrite
   | alloc x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 => exact True.intro
-  | grant x1 x2 x3 x4 => exact True.intro
+  | grant x1 x2 x3 x4 x5 => exact True.intro
   | quarantine x1 x2 => exact True.intro
   | crypto x1 x2 x3 x4 x5 x6 => exact True.intro
   | wrap x1 x2 x3 => exact True.intro
@@ -89,7 +89,7 @@ theorem pBig_askOnceRun_formX {M : CodeModel} {h : Hw} {s : State} {r : Step} (h
   | alloc x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 => exact True.intro
   | free x1 x2 x3 shp => exact True.intro
   | access x1 x2 x3 x4 x5 => exact True.intro
-  | grant x1 x2 x3 x4 => exact True.intro
+  | grant x1 x2 x3 x4 x5 => exact True.intro
   | quarantine x1 x2 => exact True.intro
   | crypto x1 x2 x3 x4 x5 x6 => exact True.intro
   | wrap x1 x2 x3 => exact True.intro
@@ -144,7 +144,7 @@ theorem pBig_spawnOnceRun_formX {M : CodeModel} {h : Hw} {s : State} {r : Step} 
   | alloc x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 => exact True.intro
   | free x1 x2 x3 shp => exact True.intro
   | access x1 x2 x3 x4 x5 => exact True.intro
-  | grant x1 x2 x3 x4 => exact True.intro
+  | grant x1 x2 x3 x4 x5 => exact True.intro
   | quarantine x1 x2 => exact True.intro
   | crypto x1 x2 x3 x4 x5 x6 => exact True.intro
   | wrap x1 x2 x3 => exact True.intro
@@ -196,7 +196,7 @@ theorem pBig_storesWithinLabelRun_formX {M : CodeModel} {h : Hw} {s : State} {r 
     simp only [Flows, Nat.zero_and]
   | alloc x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 => exact True.intro
   | free x1 x2 x3 shp => exact True.intro
-  | grant x1 x2 x3 x4 => exact True.intro
+  | grant x1 x2 x3 x4 x5 => exact True.intro
   | quarantine x1 x2 => exact True.intro
   | crypto x1 x2 x3 x4 x5 x6 => exact True.intro
   | wrap x1 x2 x3 => exact True.intro
@@ -235,15 +235,15 @@ theorem pBig_storesWithinLabelRun_formX {M : CodeModel} {h : Hw} {s : State} {r 
 /-- Shares confined at a classified step of `p_big`. -/
 theorem pBig_sharesConfinedRun_formX {M : CodeModel} {h : Hw} {s : State} {r : Step} (hf : PBigFormX h s r) :
     (fun s r => match r with
-      | .share c _ cap => Usable s c cap
+      | .share c _ cap _ => Usable s c cap
       | _ => True) s r := by
   cases r with
-  | share c dst cap =>
+  | share c dst cap shp =>
     rcases pBig_share_formX hf with ⟨hc, -, hUs⟩ | ⟨hc, -, hUs⟩ <;> subst hc <;> exact hUs
   | alloc x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 => exact True.intro
   | free x1 x2 x3 shp => exact True.intro
   | access x1 x2 x3 x4 x5 => exact True.intro
-  | grant x1 x2 x3 x4 => exact True.intro
+  | grant x1 x2 x3 x4 x5 => exact True.intro
   | quarantine x1 x2 => exact True.intro
   | crypto x1 x2 x3 x4 x5 x6 => exact True.intro
   | wrap x1 x2 x3 => exact True.intro
@@ -291,7 +291,7 @@ theorem pBig_readsFromRealRun_formX {M : CodeModel} {h : Hw} {s : State} {r : St
     exact ⟨w, hw1, hw2, hw3, hw5⟩
   | alloc x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 => exact True.intro
   | free x1 x2 x3 shp => exact True.intro
-  | grant x1 x2 x3 x4 => exact True.intro
+  | grant x1 x2 x3 x4 x5 => exact True.intro
   | quarantine x1 x2 => exact True.intro
   | crypto x1 x2 x3 x4 x5 x6 => exact True.intro
   | wrap x1 x2 x3 => exact True.intro
@@ -347,7 +347,7 @@ theorem pBig_releaseDeclaredAt_formX {M : CodeModel} (F : PBigDeclFacts M)
   | alloc x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 => exact True.intro
   | free x1 x2 x3 shp => exact True.intro
   | access x1 x2 x3 x4 x5 => exact True.intro
-  | grant x1 x2 x3 x4 => exact True.intro
+  | grant x1 x2 x3 x4 x5 => exact True.intro
   | quarantine x1 x2 => exact True.intro
   | crypto x1 x2 x3 x4 x5 x6 => exact True.intro
   | wrap x1 x2 x3 => exact True.intro
@@ -413,7 +413,7 @@ theorem pBig_switchDeclaredAt_formX {M : CodeModel} (F : PBigDeclFacts M)
   | alloc x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 => exact True.intro
   | free x1 x2 x3 shp => exact True.intro
   | access x1 x2 x3 x4 x5 => exact True.intro
-  | grant x1 x2 x3 x4 => exact True.intro
+  | grant x1 x2 x3 x4 x5 => exact True.intro
   | quarantine x1 x2 => exact True.intro
   | crypto x1 x2 x3 x4 x5 x6 => exact True.intro
   | wrap x1 x2 x3 => exact True.intro

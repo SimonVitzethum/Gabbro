@@ -35,6 +35,34 @@ def f1SegResultB (lbl ch : Nat) (M : CodeModel) (p : String) (h : Hw) (s0 s : Li
         (((some (e.untimed, e.shown (fun _ => false) none s) : Option (f1MB M p h).Label) :: ls) :
           List (Option (f1MB M p h).Label))).filter (f1MB M p h).shown)
 
+/-- No answer-reading instruction of a family program is reachable: only its send (citing none)
+    and its jump. -/
+theorem f1_not_reachReadsB {M : CodeModel} {p : String} {head lbl ch : Nat}
+    (hInstr : ∀ pc i, (M.code p).instr pc = some i →
+      (pc = head ∧ i = .send 0 0 lbl ch false none) ∨ (pc = head + 1 ∧ i = .jump head)) :
+    ∀ pc, ¬ ReachReadsB (M.code p) pc := by
+  intro pc h
+  induction h with
+  | here hi hr =>
+    rcases hInstr _ _ hi with ⟨-, rfl⟩ | ⟨-, rfl⟩ <;> exact Bool.noConfusion hr
+  | step _ _ _ ih => exact ih
+  | stepT _ _ ih => exact ih
+
+/-- The `midCan` test for a receipt at a family program from an open instruction over a list none
+    of whose events reads an answer of context `0`. -/
+theorem f1_midCan_recv_true_of_any {M : CodeModel} {p : String} {head lbl ch : Nat} {h : Hw}
+    (hInstr : ∀ pc i, (M.code p).instr pc = some i →
+      (pc = head ∧ i = .send 0 0 lbl ch false none) ∨ (pc = head + 1 ∧ i = .jump head))
+    {s : List Ev} {m : Message} {v : Bool}
+    (hopen : openInstr (fun _ => false) s 0 = true)
+    (hnoans : (s.any fun e => e.ctx == 0 && e.readsAnswer) = false) :
+    (f1MB M p h).midCan s (some (.recv 0 m, v)) 0 = true := by
+  rw [f1_midCan_label_recv]
+  letI := Classical.propDecidable (ReachReadsB (M.code p) ((M.code p).entry 0))
+  simp only [hopen, readsAnswerSinceCrash_eq_false_of_any hnoans,
+    decide_eq_false (f1_not_reachReadsB hInstr _)]
+  rfl
+
 /-- The sending instruction at a family program as one unit, from the send on. -/
 theorem f1_seg_auxB {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Nat → Nat}
     (hInstr : ∀ pc i, (M.code p).instr pc = some i →
@@ -100,7 +128,7 @@ theorem f1_seg_auxB {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Nat
       have actor_none : ∀ {ev : Ev}, e.untimed = ev → ev.ofEnv (fun _ => false) = true →
           (f1MB M p h).actor s (some (e.untimed, e.shown (fun _ => false) none s)) = none := by
         intro ev hform hof
-        have hh : (implB (f1EB M p h) (fun _ => false) none).actor s
+        have hh : (implB (M.code p) (f1EB M p h) (fun _ => false) none).actor s
             (some (e.untimed, e.shown (fun _ => false) none s)) = none := by
           rw [actor_label, ← ofEnv_untimed, hform, hof]
           rfl
@@ -109,7 +137,7 @@ theorem f1_seg_auxB {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Nat
           ev.ctx = 0 →
           (f1MB M p h).actor s (some (e.untimed, e.shown (fun _ => false) none s)) = some 0 := by
         intro ev hform hof hctx
-        have hh : (implB (f1EB M p h) (fun _ => false) none).actor s
+        have hh : (implB (M.code p) (f1EB M p h) (fun _ => false) none).actor s
             (some (e.untimed, e.shown (fun _ => false) none s)) = some 0 := by
           rw [actor_label, ← ofEnv_untimed, hform, hof]
           split <;> first | contradiction | rw [← ctx_untimed, hform, hctx]
@@ -314,7 +342,7 @@ theorem f1_seg_auxB {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Nat
               (by intro hcontra; cases hcontra)
           · have hφu' : phaseOf (s ++ [e]) = .ps1 := by rw [hφstep hrecv]; rfl
             exact mid_case (actor_none hrecv rfl)
-              (by simp only [hrecv, f1_midCan_label_recv, hopen, hnoans, Bool.not_false, Bool.and_true])
+              (by rw [hrecv]; exact f1_midCan_recv_true_of_any hInstr hopen hnoans)
               (hnoans_snoc (by cases e <;> simp only [Ev.untimed, Ev.readsAnswer, reduceCtorEq, Bool.and_false] at hrecv ⊢)) hφu'
               (by intro hcontra; cases hcontra)
               (hcr_of_form hrecv (by intro hcontra; cases hcontra))
@@ -326,7 +354,7 @@ theorem f1_seg_auxB {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Nat
               (by intro hcontra; cases hcontra)
           · have hφu' : phaseOf (s ++ [e]) = .ps2 := by rw [hφstep hrecv]; rfl
             exact mid_case (actor_none hrecv rfl)
-              (by simp only [hrecv, f1_midCan_label_recv, hopen, hnoans, Bool.not_false, Bool.and_true])
+              (by rw [hrecv]; exact f1_midCan_recv_true_of_any hInstr hopen hnoans)
               (hnoans_snoc (by cases e <;> simp only [Ev.untimed, Ev.readsAnswer, reduceCtorEq, Bool.and_false] at hrecv ⊢)) hφu'
               (by intro hcontra; cases hcontra)
               (hcr_of_form hrecv (by intro hcontra; cases hcontra))
@@ -339,7 +367,7 @@ theorem f1_seg_auxB {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Nat
               (by intro hcontra; cases hcontra)
           · have hφu' : phaseOf (s ++ [e]) = .pj1 := by rw [hφstep hrecv]; rfl
             exact mid_case (actor_none hrecv rfl)
-              (by simp only [hrecv, f1_midCan_label_recv, hopen, hnoans, Bool.not_false, Bool.and_true])
+              (by rw [hrecv]; exact f1_midCan_recv_true_of_any hInstr hopen hnoans)
               (hnoans_snoc (by cases e <;> simp only [Ev.untimed, Ev.readsAnswer, reduceCtorEq, Bool.and_false] at hrecv ⊢)) hφu'
               (by intro hcontra; cases hcontra)
               (hcr_of_form hrecv (by intro hcontra; cases hcontra))
@@ -421,7 +449,7 @@ theorem f1_seg_auxB {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Nat
             exact eR ▸ hoist_append_left hhoist'
           · have hφu' : phaseOf (s ++ [e]) = .pj2 := by rw [hφstep hrecv]; rfl
             exact mid_case (actor_none hrecv rfl)
-              (by simp only [hrecv, f1_midCan_label_recv, hopen, hnoans, Bool.not_false, Bool.and_true])
+              (by rw [hrecv]; exact f1_midCan_recv_true_of_any hInstr hopen hnoans)
               (hnoans_snoc (by cases e <;> simp only [Ev.untimed, Ev.readsAnswer, reduceCtorEq, Bool.and_false] at hrecv ⊢)) hφu'
               (by intro hcontra; cases hcontra)
               (hcr_of_form hrecv (by intro hcontra; cases hcontra))

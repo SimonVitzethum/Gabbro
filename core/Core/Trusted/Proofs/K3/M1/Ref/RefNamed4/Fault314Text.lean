@@ -76,7 +76,7 @@ theorem r314mark_wellFormed : WellFormedText r314mark := by
     · rcases hst with h | ⟨r, h⟩
       · simp only [Stmt.jump.injEq] at h
         rw [← h]
-        exact Or.inl ⟨by simp only [r314markD, List.length_cons, List.length_nil]; omega,
+        exact ⟨by simp only [r314markD, List.length_cons, List.length_nil]; omega,
           by simp only [r314markD, r314markS, List.length_cons, List.length_nil]; omega⟩
       · simp only [reduceCtorEq] at h
   · intro c l hl

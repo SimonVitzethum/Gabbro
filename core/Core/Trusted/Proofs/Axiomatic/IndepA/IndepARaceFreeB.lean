@@ -36,7 +36,7 @@ theorem runRaceFree_current : Current runRaceFree := by
   · intro i c m ch r a hs
     rcases runRaceFree_event i _ hs with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
       ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
-  · intro i c d h a hg
+  · intro i c d h a shp hg
     rcases runRaceFree_event i _ hg with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
       ⟨rfl, heq⟩ | ⟨rfl, heq⟩
     · cases heq
@@ -67,7 +67,7 @@ theorem runRaceFree_noleak : NoLeak runRaceFree := by
     · rcases runRaceFree_event i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> rcases runRaceFree_event w _ hw with ⟨rfl, heq2⟩ | ⟨rfl, heq2⟩ | ⟨rfl, heq2⟩ | ⟨rfl, heq2⟩ | ⟨rfl, heq2⟩ <;> cases heq2
 
 theorem runRaceFree_confined : Confined runRaceFree := by
-  intro i c d h a hgr
+  intro i c d h a shp hgr
   rcases runRaceFree_event i _ hgr with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
     ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 

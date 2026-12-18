@@ -70,10 +70,10 @@ theorem thread_sessGen_class {M : CodeModel} {txt : String} {outFirst : Bool}
           · intro r
             by_cases hr1 : r = 1
             · subst hr1
-              show joinLabel ((t.atJoin (M.code txt).joinAt).lab 0)
+              show joinLabel (joinLabel ((t.atJoin (M.code txt).joinAt).lab 0) msg.label)
                 ((t.atJoin (M.code txt).joinAt).ctlLab) = 0
-              rw [hlab0', hctlLab]
-              exact joinLabel_zero_zero
+              rw [hlab0', hctlLab, hlabm]
+              simp only [joinLabel, Nat.or_zero, Nat.zero_or]
             · simp only [hr1, ↓reduceIte]
               exact hmsgLab r
           · intro r hr
@@ -92,10 +92,10 @@ theorem thread_sessGen_class {M : CodeModel} {txt : String} {outFirst : Bool}
           · intro r
             by_cases hr1 : r = 1
             · subst hr1
-              show joinLabel ((t.atJoin (M.code txt).joinAt).lab 0)
+              show joinLabel (joinLabel ((t.atJoin (M.code txt).joinAt).lab 0) 0)
                 ((t.atJoin (M.code txt).joinAt).ctlLab) = 0
               rw [hlab0', hctlLab]
-              exact joinLabel_zero_zero
+              simp only [joinLabel, Nat.or_zero, Nat.zero_or]
             · simp only [hr1, ↓reduceIte]
               exact hmsgLab r
           · intro r hr

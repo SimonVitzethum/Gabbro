@@ -33,7 +33,7 @@ def MemStepPred (s : State) (r : Step) : Prop :=
    | _ => True) ∧
   (match r with
    | .access _ via ev _ _ => ev.kind.writes = true →
-       Flows ev.label ((s.cells via.loc).elim 0 Cell.label)
+       Flows ev.label (cellLabel s via)
    | _ => True) ∧
   (match r with
    | .access _ _ ev _ _ => ∀ i, ev.rf = some i → ∃ w, s.events[i]? = some w ∧
@@ -150,6 +150,13 @@ theorem memStepPred_event {M : CodeModel} {txt : String} {base : Nat}
         simp only [Nat.sub_self]
         exact Nat.succ_le_of_lt (show (0 : Nat) < 512 by omega)
     · intro _
+      have hcellLabel : cellLabel u.ref ⟨b, g, true⟩ = (u.ref.cells b).elim 0 Cell.label := by
+        unfold cellLabel
+        rw [hcellsb]
+        dsimp only
+        rw [if_pos ⟨hgenb, by rw [hstateb]; decide⟩]
+        rfl
+      rw [hcellLabel]
       exact hflow
     · intro cell2 hc2 hkind
       rw [(hcellProp b cell2 hc2).2.2.2.1] at hkind
@@ -161,6 +168,13 @@ theorem memStepPred_event {M : CodeModel} {txt : String} {base : Nat}
         cases hk
     · exact ⟨cellb, hcellsb, Nat.le_refl b, hlayout, fun _ => hexec6, by show (0 : Nat) < 1; omega, by show b - b + 1 ≤ cellb.size; simp only [hsizeb, Nat.sub_self]; exact Nat.succ_le_succ (Nat.zero_le 511)⟩
     · intro _
+      have hcellLabel2 : cellLabel u.ref ⟨b, g, true⟩ = (u.ref.cells b).elim 0 Cell.label := by
+        unfold cellLabel
+        rw [hcellsb]
+        dsimp only
+        rw [if_pos ⟨hgenb, by rw [hstateb]; decide⟩]
+        rfl
+      rw [hcellLabel2]
       exact hflow
     · intro i hi
       cases hi

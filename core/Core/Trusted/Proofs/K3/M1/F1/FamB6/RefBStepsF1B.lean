@@ -151,7 +151,7 @@ theorem f1_done_p0 {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Nat 
   intro l u hstep hactor
   obtain ⟨e, x, w, -, rfl, -, -, -, hor⟩ :=
     f1_mb_step_cases hInstr hentry hout hlabel hcpu hstep
-  have hactor' : (implB (f1EB M p h) (fun _ => false) none).actor s
+  have hactor' : (implB (M.code p) (f1EB M p h) (fun _ => false) none).actor s
       (some (e.untimed, e.shown (fun _ => false) none s)) = some 0 := hactor
   rw [actor_label] at hactor'
   have hofEv : e.untimed.ofEnv (fun _ => false) = false := by
@@ -252,8 +252,9 @@ theorem f1_probe_label_spec {M : CodeModel} {p : String} {h : Hw}
 theorem f1_midCan_label_recv {M : CodeModel} {p : String} {h : Hw}
     (s : List Ev) (m : Message) (v : Bool) :
     (f1MB M p h).midCan s (some (.recv 0 m, v)) 0 =
-      (true && openInstr (fun _ => false) s 0 &&
-        !(s.any fun e => e.ctx == 0 && e.readsAnswer)) := rfl
+      (0 == 0 && openInstr (fun _ => false) s 0 && !readsAnswerSinceCrash s 0 &&
+        !@decide (ReachReadsB (M.code p) ((M.code p).entry 0))
+          (Classical.propDecidable _)) := rfl
 
 theorem f1_midCan_label_noise {M : CodeModel} {p : String} {h : Hw}
     (s : List Ev) (cell w : Nat) (v : Bool) :

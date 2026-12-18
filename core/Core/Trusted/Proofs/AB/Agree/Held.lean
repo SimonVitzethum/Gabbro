@@ -19,7 +19,7 @@ variable {dR : Option (Nat × Nat)}
 
 /-- The step makes the context `c` lose the handle `cap` from its list. -/
 def LosesStep (r : Step) (c : Ctx) (cap : Cap) : Prop :=
-  (∃ d shp, r = .free c cap d shp) ∨ (∃ d a, r = .grant c d cap a ∧ d ≠ c) ∨ r = .quarantine c cap ∨
+  (∃ d shp, r = .free c cap d shp) ∨ (∃ d a shp, r = .grant c d cap a shp ∧ d ≠ c) ∨ r = .quarantine c cap ∨
     (r = .protect c cap) ∨ r = .revoke c cap ∨ r = .endCtx c ∨ r = .crash ∨ (∃ c₀, r = .preempt c₀ c) ∨
     ∃ d, r = .switchDomain c d
 
@@ -43,7 +43,7 @@ theorem apply_held_keep (s : State) (r : Step) {c : Ctx} {cap : Cap} (hc : cap �
         exact Or.inr (Or.inl ⟨d, shp, rfl⟩)
       · exact Or.inl (List.mem_filter.mpr ⟨hc, decide_eq_true hv⟩)
     · exact Or.inl hc
-  | grant c' d' cap' a =>
+  | grant c' d' cap' a shp' =>
     show cap ∈ (if c = d' then _ else (if c = c' then _ else s.held c)) ∨ _
     split
     · next h => subst h; exact Or.inl (List.mem_cons_of_mem _ hc)
@@ -53,7 +53,7 @@ theorem apply_held_keep (s : State) (r : Step) {c : Ctx} {cap : Cap} (hc : cap �
         subst h
         by_cases hv : cap = cap'
         · subst hv
-          exact Or.inr (Or.inr (Or.inl ⟨d', a, rfl, fun e => hd e.symm⟩))
+          exact Or.inr (Or.inr (Or.inl ⟨d', a, shp', rfl, fun e => hd e.symm⟩))
         · exact Or.inl (List.mem_filter.mpr ⟨hc, decide_eq_true hv⟩)
       · exact Or.inl hc
   | quarantine c' via =>
@@ -124,9 +124,9 @@ theorem apply_held_keep (s : State) (r : Step) {c : Ctx} {cap : Cap} (hc : cap �
 theorem loses_read {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {cap : Cap} (hk : k < run.length)
     (h : LosesStep run[k] c cap) : (readX dom dR run).Loses c (toHandle cap) k := by
   have hr : run[k]? = some run[k] := List.getElem?_eq_getElem hk
-  rcases h with ⟨d, shp, he⟩ | ⟨d, a, he, _⟩ | he | he | he | he | he | ⟨c₀, he⟩ | ⟨d, he⟩ <;> rw [he] at hr
+  rcases h with ⟨d, shp, he⟩ | ⟨d, a, shp, he, _⟩ | he | he | he | he | he | ⟨c₀, he⟩ | ⟨d, he⟩ <;> rw [he] at hr
   · exact Or.inr (Or.inl ⟨d, shp, ev_of_run hr⟩)
-  · exact Or.inl ⟨d, _, ev_of_run hr⟩
+  · exact Or.inl ⟨d, _, _, ev_of_run hr⟩
   · exact Or.inr (Or.inr (Or.inl (ev_of_run hr)))
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (ev_of_run hr)))))
   · exact Or.inr (Or.inr (Or.inr (Or.inl (ev_of_run hr))))
@@ -165,10 +165,10 @@ theorem holds_to_held {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
   have hafter : ∀ k e', s < k → (readX dom dR run).event k = some e' → e'.ctx = c → e'.ofHw = false →
       Hb (readX dom dR run) s k := by
     intro k e' hsk hek hck hfk
-    rcases hg with ⟨_, _, _, _, _, _, _, shp, hes, _⟩ | ⟨d, a, hes⟩ | ⟨d, hes⟩ | ⟨h0, hes, _⟩ | ⟨c3, hs3, hes, _⟩
+    rcases hg with ⟨_, _, _, _, _, _, _, shp, hes, _⟩ | ⟨d, a, shp2, hes⟩ | ⟨d, shp2, hes⟩ | ⟨h0, hes, _⟩ | ⟨c3, hs3, hes, _⟩
     · exact Hb.po ⟨hsk, _, _, hes, hek, hck.symm, rfl, hfk⟩
-    · exact Hb.sw (Or.inr (Or.inl ⟨hsk, Or.inr (Or.inr (Or.inl ⟨d, c, h, a, e', hes, hek, hck⟩))⟩))
-    · exact Hb.sw (Or.inr (Or.inl ⟨hsk, Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, c, h, e', hes, hek, hck⟩))))⟩))
+    · exact Hb.sw (Or.inr (Or.inl ⟨hsk, Or.inr (Or.inr (Or.inl ⟨d, c, h, a, shp2, e', hes, hek, hck⟩))⟩))
+    · exact Hb.sw (Or.inr (Or.inl ⟨hsk, Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, c, h, shp2, e', hes, hek, hck⟩))))⟩))
     · exact Hb.po ⟨hsk, _, _, hes, hek, hck.symm, rfl, hfk⟩
     · exact Hb.po ⟨hsk, _, _, hes, hek, hck.symm, rfl, hfk⟩
   have hnl' : ∀ cap, toHandle cap = h → ∀ k, s < k → k < i → ¬ (readX dom dR run).Loses c (toHandle cap) k := by
@@ -202,7 +202,7 @@ theorem holds_to_held {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     rw [show s + 1 + (i - (s + 1)) = i by omega] at this
     exact ⟨cap, this, hcap⟩
   rw [after_succ _ run hsl] at finish
-  rcases hg with ⟨size, o, lb, kd, p, du, ly, shp, hes, hw⟩ | ⟨d, a, hes⟩ | ⟨d, hes⟩ | ⟨h0, hes, hb0, hg0, hw0⟩ |
+  rcases hg with ⟨size, o, lb, kd, p, du, ly, shp, hes, hw⟩ | ⟨d, a, shp2, hes⟩ | ⟨d, shp2, hes⟩ | ⟨h0, hes, hb0, hg0, hw0⟩ |
     ⟨c3, hs3, hes, hne, hm3⟩
   · obtain ⟨kd', ex, shp, hrs, hgen, _⟩ := run_alloc_of hes
     rw [List.getElem?_eq_getElem hsl] at hrs
@@ -214,14 +214,14 @@ theorem holds_to_held {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
       show _ ∈ (if c = c then _ else _)
       rw [if_pos rfl, hgen]
       exact List.mem_cons_self ..
-  · obtain ⟨cap, a', hrs, hcap⟩ := run_grant_of hes
+  · obtain ⟨cap, a', _, hrs, hcap⟩ := run_grant_of hes
     rw [List.getElem?_eq_getElem hsl] at hrs
     refine finish cap hcap ?_
     rw [Option.some.inj hrs]
     show _ ∈ (if c = c then _ else _)
     rw [if_pos rfl]
     exact List.mem_cons_self ..
-  · obtain ⟨cap, hrs, hcap⟩ := run_share_of hes
+  · obtain ⟨cap, _, hrs, hcap⟩ := run_share_of hes
     rw [List.getElem?_eq_getElem hsl] at hrs
     refine finish cap hcap ?_
     rw [Option.some.inj hrs]

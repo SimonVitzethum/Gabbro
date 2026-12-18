@@ -97,8 +97,8 @@ def memorySafeAt (s : State) : Step → Prop
   | .protect c via => Usable s c via
   | .ctEq c a b _ => Usable s c a ∧ Usable s c b ∧ (∃ cell, s.cells a.loc = some cell ∧ 0 < cell.size) ∧
       ∃ cell, s.cells b.loc = some cell ∧ 0 < cell.size
-  | .grant c _ cap _ => Usable s c cap
-  | .share c _ cap => Usable s c cap
+  | .grant c _ cap _ _ => Usable s c cap
+  | .share c _ cap _ => Usable s c cap
   | _ => True
 
 /-- Memory safety of a run: every step satisfies `memorySafeAt` in the state before it, the steps of outside parties and
@@ -181,7 +181,8 @@ def stepSync (run : Run) (i j : Nat) : Prop :=
       e2.order.acquires = true ∧ e2.rf = some (evIndex run i) ∧ e2.kind ≠ .write ∧ e1.loc = e2.loc ∧
       ∀ k, i < k → k < j → ∀ st, run[k]? = some st → st.blocksRead e2.loc = false) ∨
     (∃ c c' s, run[j]? = some (.preempt c c') ∧ run[i]? = some s ∧
-      ((s.ctx = c' ∧ s.ofHw = false) ∨ (∃ c₁ h a, s = .grant c₁ c' h a) ∨ ∃ c₁ h, s = .share c₁ c' h) ∧
+      ((s.ctx = c' ∧ s.ofHw = false) ∨ (∃ c₁ h a shp, s = .grant c₁ c' h a shp) ∨ ∃ c₁ h shp,
+        s = .share c₁ c' h shp) ∧
       ∀ k, i < k → k < j → run[k]? ≠ some .crash) ∨
     (∃ c c' c'', run[i]? = some (.preempt c c') ∧ run[j]? = some (.join c'' c') ∧
       ∀ k, i < k → k < j → run[k]? ≠ some .crash))
@@ -205,8 +206,8 @@ def Step.capUsed : Step → Option Cap
   | .erase _ via => some via
   | .persist _ via => some via
   | .revoke _ via => some via
-  | .grant _ _ cap _ => some cap
-  | .share _ _ cap => some cap
+  | .grant _ _ cap _ _ => some cap
+  | .share _ _ cap _ => some cap
   | _ => none
 
 /-- The handle whose cell a step ends, if any. -/
@@ -289,12 +290,12 @@ whose label the party may receive, that is no
     program; a grant or share to a context of the
     program goes to one that runs; and no context forces out a context that runs a declared device. -/
 def outsideClearAt (decl : Decl) (hw : Hw) (s : State) : Step → Prop
-  | .grant c d cap _ => (decl.outside d = true → (∃ cell, s.cells cap.loc = some cell) ∧ Flows ((s.cells cap.loc).elim 0
+  | .grant c d cap _ _ => (decl.outside d = true → (∃ cell, s.cells cap.loc = some cell) ∧ Flows ((s.cells cap.loc).elim 0
     Cell.label) (decl.clearance d) ∧
       (∀ cell, s.cells cap.loc = some cell → cell.kind ≠ .key) ∧
       ∀ cell, s.cells cap.loc = some cell → cap.loc % hw.pageWords = 0 ∧ cell.size % hw.pageWords = 0) ∧
       (decl.outside c = false → decl.outside d = false → s.started d = true ∧ s.ended d = false)
-  | .share c d cap => (decl.outside d = true → (∃ cell, s.cells cap.loc = some cell) ∧ Flows ((s.cells cap.loc).elim 0
+  | .share c d cap _ => (decl.outside d = true → (∃ cell, s.cells cap.loc = some cell) ∧ Flows ((s.cells cap.loc).elim 0
     Cell.label) (decl.clearance d) ∧
       (∀ cell, s.cells cap.loc = some cell → cell.kind ≠ .key) ∧
       ∀ cell, s.cells cap.loc = some cell → cap.loc % hw.pageWords = 0 ∧ cell.size % hw.pageWords = 0) ∧
@@ -335,7 +336,7 @@ replaced, or on an answer its own context
 def toctouFreeAt (s : State) : Step → Prop
   | .access c _ _ (some a) _ => NewestAnswer s c a ∧ (c, a) ∈ s.received
   | .send c _ _ _ (some a) => NewestAnswer s c a ∧ (c, a) ∈ s.received
-  | .grant c _ _ (some a) => NewestAnswer s c a ∧ (c, a) ∈ s.received
+  | .grant c _ _ (some a) _ => NewestAnswer s c a ∧ (c, a) ∈ s.received
   | _ => True
 
 /-- TOCTOU freedom of a run: every step satisfies `toctouFreeAt` in the state before it. -/
@@ -369,7 +370,7 @@ payload, the result of a release function, and
     keeps its question and declared label), and a write stores no data of a higher label than the label of its cell. -/
 def noDownFlowAt (s : State) : Step → Prop
   | .send _ m channel .. => Flows m.label channel
-  | .access _ via ev _ _ => ev.kind.writes = true → Flows ev.label ((s.cells via.loc).elim 0 Cell.label)
+  | .access _ via ev _ _ => ev.kind.writes = true → Flows ev.label (cellLabel s via)
   | _ => True
 
 /-- No downward flow in a run: every step satisfies `noDownFlowAt`. -/

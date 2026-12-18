@@ -168,15 +168,15 @@ theorem k3m1_memFam_bGuarantees {M : CodeModel} {txt : String} {base : Nat}
     · cases heq
   · intro i c holds hi
     exact (hno_clause i c holds hi).elim
-  · refine ⟨?_, fun i c d hh a hi => (hno_grant i c d hh a hi).elim,
-      fun i c d hh hi => (hno_share i c d hh hi).elim,
+  · refine ⟨?_, fun i c d hh a shp hi => (hno_grant i c d hh a shp hi).elim,
+      fun i c d hh shp hi => (hno_share i c d hh shp hi).elim,
       fun i c c' dd hi => (hno_spawn i c c' dd hi).elim⟩
     intro i c d hh hi
-    rcases hi with ⟨a, ha⟩ | ha
-    · exact (hno_grant i c d hh a ha).elim
-    · exact (hno_share i c d hh ha).elim
-  · intro i c d hh hi
-    exact (hno_share i c d hh hi).elim
+    rcases hi with ⟨a, shp, ha⟩ | ⟨shp, ha⟩
+    · exact (hno_grant i c d hh a shp ha).elim
+    · exact (hno_share i c d hh shp ha).elim
+  · intro i c d hh shp hi
+    exact (hno_share i c d hh shp hi).elim
   · intro i c l rank lim hi
     exact (hno_lockAcquire i c l rank hi).elim
   · intro i c m ch a hi
@@ -265,7 +265,7 @@ theorem k3m1_memFam_bGuarantees {M : CodeModel} {txt : String} {base : Nat}
         simp only [Ev.ReadsMem, Ev.WritesMem] at hu
   · refine ⟨?_, ?_⟩
     · intro i e c hh hi huse hout a size owner label kind purpose hcreated
-      rcases huse with hu | ⟨d, a2, rfl⟩ | ⟨d, rfl⟩
+      rcases huse with hu | ⟨d, a2, shp, rfl⟩ | ⟨d, shp, rfl⟩
       · rcases hform i e hi with ⟨b2, gen2, owner2, dd, heq, -⟩ | ⟨dd, heq⟩ | ⟨b, g, dd, heq⟩ |
           ⟨b, g, rf, v, dd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq |
           ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ |
@@ -330,8 +330,8 @@ theorem k3m1_memFam_bGuarantees {M : CodeModel} {txt : String} {base : Nat}
           cases hu
         · rw [heq] at hu
           cases hu
-      · exact (hno_grant i c d hh a2 hi).elim
-      · exact (hno_share i c d hh hi).elim
+      · exact (hno_grant i c d hh a2 shp hi).elim
+      · exact (hno_share i c d hh shp hi).elim
     · intro a base size gen owner label kind purpose b2 n hcreated hdur _ _
       rw [hdurable] at hdur
       cases hdur

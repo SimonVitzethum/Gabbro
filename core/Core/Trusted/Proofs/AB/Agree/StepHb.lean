@@ -316,10 +316,10 @@ theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
       exact hvis
     exact Hb.sw (Or.inl ⟨_, _, _, _, _, _, _, _, ev_of_run hI, ev_of_run hJ, hw, hrel, hacq, hrf, hloc, hij⟩)
   · refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr ⟨hij, Or.inl ⟨c, c', _, _, ev_of_run hJ, ev_of_run hI, ?_⟩⟩))))
-    rcases hgive with ⟨hctx, hofhw⟩ | ⟨c₁, h, a, rfl⟩ | ⟨c₁, h, rfl⟩
+    rcases hgive with ⟨hctx, hofhw⟩ | ⟨c₁, h, a, shp, rfl⟩ | ⟨c₁, h, shp, rfl⟩
     · exact Or.inl ⟨(ctx_of_run hR hI).trans hctx, by rw [readStep_ofHw]; exact hofhw⟩
-    · exact Or.inr (Or.inl ⟨c₁, toHandle h, _, rfl⟩)
-    · exact Or.inr (Or.inr ⟨c₁, toHandle h, rfl⟩)
+    · exact Or.inr (Or.inl ⟨c₁, toHandle h, _, _, rfl⟩)
+    · exact Or.inr (Or.inr ⟨c₁, toHandle h, _, rfl⟩)
   · exact Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr ⟨hij, Or.inr ⟨c, c', _, c'', ev_of_run hI, ev_of_run hJ⟩⟩))))
 
 /-- A's happens-before on the steps of a run is part of B's on its reading. -/
@@ -351,9 +351,11 @@ theorem run_access_of {dom : Ctx → Domain} {run : Run} {k : Nat} {h : Handle} 
 
 /-- A grant or share of the reading is one of the run, to the same context. -/
 theorem run_give_of {dom : Ctx → Domain} {run : Run} {k : Nat} {c d : Ctx} {h : Handle}
-    (he : (∃ a, (readX dom dR run).event k = some (.grant c d h a)) ∨ (readX dom dR run).event k = some (.share c d h)) :
-    ∃ cap a', run[k]? = some (.grant c d cap a') ∨ run[k]? = some (.share c d cap) := by
-  rcases he with ⟨a, he⟩ | he
+    (he : (∃ a shp, (readX dom dR run).event k = some (.grant c d h a shp)) ∨
+      ∃ shp, (readX dom dR run).event k = some (.share c d h shp)) :
+    ∃ cap a' shp', run[k]? = some (.grant c d cap a' shp') ∨
+      ∃ shp', run[k]? = some (.share c d cap shp') := by
+  rcases he with ⟨a, shp, he⟩ | ⟨shp, he⟩
   all_goals
     obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[k]? = _)
     rw [List.getElem?_eq_getElem hk]
@@ -361,8 +363,8 @@ theorem run_give_of {dom : Ctx → Domain} {run : Run} {k : Nat} {c d : Ctx} {h 
     generalize run[k] = st
     intro hs
     cases st with
-    | grant c' d' cap a' => cases hs <;> exact ⟨cap, a', Or.inl rfl⟩
-    | share c' d' cap => cases hs <;> exact ⟨cap, none, Or.inr rfl⟩
+    | grant c' d' cap a' shp' => cases hs <;> exact ⟨cap, a', shp, Or.inl rfl⟩
+    | share c' d' cap shp2 => cases hs <;> exact ⟨cap, none, 0, Or.inr ⟨shp, rfl⟩⟩
     | _ => cases hs
 
 /-- A forced exit of the reading is one of the run, of the same context. -/

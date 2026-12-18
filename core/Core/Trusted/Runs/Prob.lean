@@ -134,8 +134,8 @@ def Neighbour (u₀ : CSys) (q : Nat) (A A' : Adversary) : Prop :=
     answer payloads hidden; never the data of the program. Its durations it sees through send times. -/
 def viewOf (decl : Decl) (ch : Choice) : Option CEv :=
   match ch.1 with
-  | some (.act c (some (.alloc _ base _ _ k _ _ _ _ _)) v _ _ _ rd) =>
-    some (.act c (some (.alloc c base 0 0 k 0 0 (fun _ => none) false 0)) v 0 0 0 rd)
+  | some (.act c (some (.alloc _ base size _ k _ _ _ _ _)) v _ _ _ rd) =>
+    some (.act c (some (.alloc c base size 0 k 0 0 (fun _ => none) false 0)) v 0 0 0 rd)
   | some (.act c r v _ _ _ rd) => some (.act c (r.map fun st => match st with
       | .access _ _ ev _ _ => .mark c (1000 + (match ev.kind with | .read => 1 | .write => 2 | .rmw => 3))
       | .ask _ q => .mark c (2000 + q)

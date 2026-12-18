@@ -66,7 +66,7 @@ theorem k3m1_nv228_j25 {M : CodeModel} (hE : M.elaborate = elaborateText)
   have hexec : Exec h (M.init r25).ref 0 (((M.init r25).ctl 0).atJoin (M.code r25))
       (h.dur (.share 0 0) ((M.init r25).uarch (h.timingCell ((M.init r25).ref.dom 0)))
         (ctlView ((M.init r25).ctl 0) (.share 0 0)))
-      (M.init r25).wallTimeline (.share 0 0) (some (.share 0 0 noCap))
+      (M.init r25).wallTimeline (.share 0 0) (some (.share 0 0 noCap (joinLabel (joinLabel (cellLabel (M.init r25).ref noCap) 0) 0)))
       ((((M.init r25).ctl 0).atJoin (M.code r25)).next) := by
     have h0 := Exec.share (hw := h) (s := (M.init r25).ref) (c := 0)
       (l := ((M.init r25).ctl 0).atJoin (M.code r25))
@@ -77,7 +77,7 @@ theorem k3m1_nv228_j25 {M : CodeModel} (hE : M.elaborate = elaborateText)
       (init_atJoin_fields (M := M) (p := r25) 0).2.2.1] at h0
     exact h0
   obtain ⟨v, hstep, -, -, -⟩ := act_from (M := M) (p := r25) (h := h)
-    (u := M.init r25) (c := 0) (instr := .share 0 0) (r := some (.share 0 0 noCap))
+    (u := M.init r25) (c := 0) (instr := .share 0 0) (r := some (.share 0 0 noCap (joinLabel (joinLabel (cellLabel (M.init r25).ref noCap) 0) 0)))
     (l := (((M.init r25).ctl 0).atJoin (M.code r25)).next)
     (not_codeFinal_of rfl rfl (outside_zero_printNil r25_textOk r25_ne))
     (outside_zero_printNil r25_textOk r25_ne) rfl rfl hinstr hexec
@@ -85,7 +85,7 @@ theorem k3m1_nv228_j25 {M : CodeModel} (hE : M.elaborate = elaborateText)
   intro hg
   have h25 : SharesConfinedRun (M.start r25) (emitted CEv.emit _) := hg
   have h0 : Usable (M.start r25) 0 noCap :=
-    h25 0 (.share 0 0 noCap) (by rfl)
+    h25 0 (.share 0 0 noCap (joinLabel (joinLabel (cellLabel (M.init r25).ref noCap) 0) 0)) (by rfl)
   obtain ⟨hmem, -⟩ := h0
   have hh : (M.start r25).held 0 = [] := rfl
   rw [hh] at hmem
