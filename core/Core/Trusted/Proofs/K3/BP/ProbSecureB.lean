@@ -101,7 +101,7 @@ theorem event_none_of_le_size {x : Execution} (hx : x.WellFormed) {i : Nat}
 /-- The classified events of `p0` have the weaker form `EqvB` reads. -/
 theorem p0EventForm_of_bEventForm {e : Ev} (h : BEventForm e) : P0EventForm e := by
   rcases h with rfl | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, hl, -⟩ | rfl |
-    ⟨pc, n, cell, w, sc, ds, rfl, hpc⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩
+    ⟨pc, n, cell, w, sc, ds, rfl, hpc⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ | ⟨l, rfl⟩
   · exact Or.inl rfl
   · exact Or.inr (Or.inl ⟨d, _rd, rfl⟩)
   · exact Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩))
@@ -110,11 +110,12 @@ theorem p0EventForm_of_bEventForm {e : Ev} (h : BEventForm e) : P0EventForm e :=
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨pc, n, cell, w, sc, ds, rfl, hpc⟩)))))
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩))))))
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨l, rfl⟩))))))
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨l, rfl⟩)))))))
 
 /-- No classified event of `p0` is a register glitch. -/
 theorem glitchOfB_none_of_bEventForm {e : Ev} (h : BEventForm e) : glitchOfB e = none := by
   rcases h with rfl | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl |
-    ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;> rfl
+    ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ | ⟨l, rfl⟩ <;> rfl
 
 /-- The thread of context `0` of an execution of `p0`, with its well-formedness facts. -/
 theorem thread_of_execsB_p0 {hw : Hw} {x : Execution} (hx : M0.execsB p0 hw x) :

@@ -281,7 +281,7 @@ def P0EventForm (e : Ev) : Prop :=
   e = .send 0 ⟨0, 0, 0⟩ 0 false none ∨ (∃ d _rd, e = .tick 0 d _rd) ∨
   (∃ cell w, e = .touch 0 cell w) ∨ (∃ m, e = .recv 0 m ∧ m.label = 0) ∨ e = .crash ∨
   (∃ pc n cell w sc ds, e = .spec 0 pc n cell w sc ds ∧ (pc = 3 ∨ pc = 4)) ∨
-  (∃ cell w, e = .noise cell w) ∨ ∃ l, e = .writeBack l
+  (∃ cell w, e = .noise cell w) ∨ (∃ l, e = .writeBack l) ∨ ∃ l, e = .drainDev l
 
 /-- The timed observations of an execution of `p0` agree under observational equivalence. -/
 theorem lowOutputs_agree_p0 {x x' : Execution} (heqv : ExecEqv x x')

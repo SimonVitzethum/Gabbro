@@ -198,6 +198,7 @@ theorem reading_readsFrom {decl : Decl} {hw : Hw} {dom' : Ctx → Domain} {run :
             match (readRun (State.empty dom' dR) [] (run.take j))[w]? with
             | some (.devWrite _ ee) => ee.kind.writes && decide (ee.loc = ev.loc) | _ => false)) = true at hdrain
           rw [Bool.and_eq_true, decide_eq_true_eq] at hdrain
+          obtain ⟨rfl, hdiag⟩ := hdrain
           have hex : ∃ w, lastWhere i (fun k => match (readRun (State.empty dom' dR) [] (run.take j))[k]? with
               | some (.devWrite _ ee) => ee.kind.writes && decide (ee.loc = ev.loc) | _ => false) =
               some w := by
@@ -205,7 +206,7 @@ theorem reading_readsFrom {decl : Decl} {hw : Hw} {dom' : Ctx → Domain} {run :
                 | some (.devWrite _ ee) => ee.kind.writes && decide (ee.loc = ev.loc) | _ => false) with
             | none =>
               exfalso
-              obtain ⟨w, hwmem, hpred⟩ := List.any_eq_true.mp hdrain.2
+              obtain ⟨w, hwmem, hpred⟩ := List.any_eq_true.mp hdiag
               have hlt : w < i := List.mem_range.mp hwmem
               have h2 := lastWhere_none hlw w hlt
               rw [h2] at hpred
@@ -222,7 +223,7 @@ theorem reading_readsFrom {decl : Decl} {hw : Hw} {dom' : Ctx → Domain} {run :
             | devWrite hh ee =>
               change (ee.kind.writes && decide (ee.loc = ev.loc)) = true at hpred
               rw [Bool.and_eq_true, decide_eq_true_eq] at hpred
-              refine Or.inr (Or.inr (Or.inr ⟨l', w, hh, ee, hx, hdrain.1,
+              refine Or.inr (Or.inr (Or.inr ⟨l', w, hh, ee, hx, rfl,
                 (hpre w (hlt.trans hil)).trans hw2, hpred.1, hpred.2, hlt, hij, hnot,
                 fun hrd => ?_⟩))
               rw [hval hrd]
