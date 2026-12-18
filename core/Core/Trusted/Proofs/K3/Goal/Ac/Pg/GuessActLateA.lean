@@ -320,9 +320,7 @@ theorem guess_act_late_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFault
             hw.touch (u.uarch (hw.timingCell (u.ref.dom 0))) (Instr.send 0 6 0 0 false none)
               (touchOf (u.ctl 0) ((u.ctl 0).atJoin (elaborateText p_guess)).next (Instr.send 0 6 0 0 false none)), _
                 , _, ((u.ctl 0).atJoin (elaborateText p_guess)).reg 6,
-                  by rw [hreg0v, hlab]
-                    simp only [hrel6, Bool.false_and, authMsg]
-                    rfl, hpc⟩))
+                  by rw [hreg0v, hlab]; simp only [hrel6, Bool.false_and, authMsg]; rfl, hpc⟩))
     · -- stop at `27`
       rw [hpc, guess_instr_elab] at hinstr
       simp only [show ¬((27 : Nat) = 10) by omega,
