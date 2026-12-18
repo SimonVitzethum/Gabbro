@@ -143,7 +143,11 @@ theorem reading_readsFrom {decl : Decl} {hw : Hw} {dom' : Ctx → Domain} {run :
       fun hb => by have := hfwd j i hb; rw [hlen] at hil; omega
     have hij : i < j := by have h := hil; rw [hlen] at h; exact h
     have hx := hpre i hil
-    rcases hE.1 with hup2 | hdrain
+    have hk2 := hE.2
+    have h1 := hE.1
+    clear hE
+    rw [Bool.or_eq_true] at h1
+    rcases h1 with hup2 | hdrain
     · cases hev : (readRun (State.empty dom' dR) [] (run.take j))[i]? with
       | none =>
         rw [hev] at hup2
@@ -171,7 +175,7 @@ theorem reading_readsFrom {decl : Decl} {hw : Hw} {dom' : Ctx → Domain} {run :
         | _ =>
           have h1 := hup2
           simp only [updatesIn, setsIn, faultsIn, Bool.or_false] at h1
-          refine Or.inr (Or.inl ⟨zeroes_of_in hpre hil (by rw [hev]; exact h1) hE.2, hij, hnot, fun hrd => ?_⟩)
+          refine Or.inr (Or.inl ⟨zeroes_of_in hpre hil (by rw [hev]; exact h1) hk2, hij, hnot, fun hrd => ?_⟩)
           rw [hval hrd]
           simp only [valueIn, hev]
     · cases hev : (readRun (State.empty dom' dR) [] (run.take j))[i]? with

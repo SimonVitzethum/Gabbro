@@ -116,7 +116,7 @@ theorem apply_send_eq (s : State) (c : Ctx) (m : Msg) (ch : Nat) (rel : Bool) (a
 /-- The reference invariant at the start state of `M0` at `p0`. -/
 theorem p0RefInv_init : P0RefInv (M0.init p0).ref := by
   obtain ⟨-, -, -, -, -, -, -, -, -, hdomains, hdurable⟩ := p0_declAt
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, rfl, rfl, rfl, rfl, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, rfl, rfl, rfl, rfl, ?_, ?_⟩
   · intro c
     rfl
   · intro c
