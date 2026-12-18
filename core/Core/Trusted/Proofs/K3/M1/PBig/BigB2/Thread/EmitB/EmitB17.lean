@@ -178,7 +178,7 @@ theorem genB_emit_at_else_6b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                   | (apply hneg
                      rfl)
                   | (refine hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, cellsAt_alloc_succ hev, ?_⟩
-                             intro hcon; cases hcon)
+                     intro hcon; cases hcon)
 ))
 
 end Gabbro.Core.Goal.M1.BigB
