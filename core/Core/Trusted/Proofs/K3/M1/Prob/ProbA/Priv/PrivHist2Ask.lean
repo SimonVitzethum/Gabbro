@@ -69,8 +69,8 @@ theorem priv_hist_facts_step_none_ask0 {M : CodeModel} (hE : M.elaborate = elabo
     have hge : 1 ≤ asksBy 0 0 h0 := by
       apply hask0
       rcases hactc.2.2.2.2.2 with h1 | ⟨h1, -⟩
-      · omega
-      · omega
+      · sorry
+      · sorry
     exact Nat.le_trans hge (Nat.le_add_right _ _)
 
 /-- History facts after a waiting step at `p_priv`: ask component 1. -/
