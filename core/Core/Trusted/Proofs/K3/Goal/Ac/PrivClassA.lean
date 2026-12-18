@@ -51,12 +51,12 @@ theorem priv_class_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = 
     rcases priv_outside_free hf hcore hpend houtStep with
       (⟨c, m, rfl, hc0, hl, hp⟩ | rfl | ⟨l, rfl⟩)
     · subst hc0
-      refine ⟨⟨refCore_recv hcore hl hp, hother, hendedOther, hbook, hpcb, hreg7, hreg8,
-        hreg9, hreg0, hask0, hask1, hask2, hask3, hendedLt, hpend⟩, ?_, ?_⟩
-      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨m, rfl, hl, hp⟩))))))
-      · exact priv_allowed_emit (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-          (Or.inl ⟨m, rfl, hl, hp⟩)))))))
+      have hev : PrivEvForm u (some (.env (.recv 0 m))) := Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨m, rfl, hl, hp⟩))))))
+      exact ⟨⟨refCore_recv hcore hl hp, hother, hendedOther, hbook, hpcb, hreg7, hreg8,
+        hreg9, hreg0, hask0, hask1, hask2, hask3, hendedLt, hpend⟩, hev,
+        priv_allowed_emit hev⟩
     · have hpc10 : (Ctl.init (elaborateText p_priv) 0).pc = 10 := priv_entry_elab 0
+      have hev : PrivEvForm u (some (.env .crash)) := Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))
       refine ⟨⟨refCore_crash hcore, fun c _ => ⟨?_, ctlBook_init _ c⟩, fun c _ => rfl,
         ctlBook_init _ 0, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_⟩
       · show (Ctl.init (elaborateText p_priv) c).pc = 10
@@ -89,33 +89,24 @@ theorem priv_class_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = 
       · intro h
         rfl
       · rfl
-      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))
-      · exact priv_allowed_emit (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-          (Or.inr (Or.inl rfl))))))))
-    · refine ⟨⟨refCore_writeBack hcore l, hother, hendedOther, hbook, hpcb, hreg7, hreg8,
-        hreg9, hreg0, hask0, hask1, hask2, hask3, hendedLt, hpend⟩, ?_, ?_⟩
-      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-          (Or.inl ⟨l, rfl⟩))))))))
-      · exact priv_allowed_emit (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-          (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩)))))))))
+
+    · have hev : PrivEvForm u (some (.env (.writeBack l))) := Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩))))))))
+      exact ⟨⟨refCore_writeBack hcore l, hother, hendedOther, hbook, hpcb, hreg7, hreg8,
+        hreg9, hreg0, hask0, hask1, hask2, hask3, hendedLt, hpend⟩, hev,
+        priv_allowed_emit hev⟩
   | spec hfin hout hstarted hended hpcEq hwin htrans =>
     have hc0 := started_eq_zero_core hcore hstarted
     subst hc0
     rename_i pcS nS wS dsS scS
-    refine ⟨⟨refCore_spec hcore 0 pcS nS (hw.timingCell (u.ref.dom 0)) wS dsS scS, hother,
+    have hev : PrivEvForm u (some (.spec 0 pcS nS (hw.timingCell (u.ref.dom 0)) wS scS dsS)) :=
+      Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨pcS, nS, hw.timingCell (u.ref.dom 0), wS, scS, dsS, rfl, hpcEq.symm⟩)))))))))
+    exact ⟨⟨refCore_spec hcore 0 pcS nS (hw.timingCell (u.ref.dom 0)) wS dsS scS, hother,
       hendedOther, hbook, hpcb, hreg7, hreg8, hreg9, hreg0, hask0, hask1, hask2, hask3,
-      hendedLt⟩, ?_, ?_⟩
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-        (Or.inl ⟨pcS, nS, hw.timingCell (u.ref.dom 0), wS, scS, dsS, rfl, hpcEq.symm⟩))))))))
-    · exact priv_allowed_emit (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-        (Or.inr (Or.inr (Or.inl ⟨pcS, nS, hw.timingCell (u.ref.dom 0), wS, scS, dsS, rfl,
-          hpcEq.symm⟩)))))))))
+      hendedLt, hpend⟩, hev, priv_allowed_emit hev⟩
   | noise htouches =>
-    refine ⟨hu', ?_, ?_⟩
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-        (Or.inr ⟨_, _, rfl⟩)))))))))
-    · exact priv_allowed_emit (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-        (Or.inr (Or.inr (Or.inr ⟨_, _, rfl⟩)))))))))
+    rename_i cellS wS
+    have hev : PrivEvForm u (some (.noise cellS wS)) := Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (⟨cellS, wS, rfl⟩)))))))))
+    exact ⟨hu', hev, priv_allowed_emit hev⟩
   | glitch hfin hcpu hout hstarted hended =>
     rw [hc] at hcpu
     cases hcpu
