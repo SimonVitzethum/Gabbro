@@ -125,6 +125,6 @@ theorem outsideGrant_revoke_stepHb {run : Run} {i j c dd c' : Nat} {cap : Cap}
     StepHb run i j :=
   StepHb.sync ⟨hij, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
     (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-      ⟨c, cap, dd, a, shp, c', cap, hi, hj, rfl, rfl, hc0, hnospawn, hnocrash⟩))))))))))))⟩
+      ⟨c, cap, dd, a, shp, c', cap, hi, hj, rfl, rfl, hc0, hnospawn, hnocrash⟩)))))))))))))⟩
 
 end Gabbro.Core.Goal.M1.Ac
