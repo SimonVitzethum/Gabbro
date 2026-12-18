@@ -49,8 +49,6 @@ theorem out_act_free_early {hw : Hw} (hpw : hw.pageWords ≠ 0)
       · show CtlBook (upd u.ctl 0 _ c); rw [updAtOther _ _ hc]; exact (hother c hc).2
       · exact Or.inr (Or.inl (by change (u.ctl 0).pc + 1 = 9; omega)))
       · intro _
-        show upd ((u.ctl 0).atJoin (elaborateText p_out)).reg 3 (1 % 2 ^ 64) 3 = 1
-        rw [updAtSelf]
         exact Nat.mod_eq_of_lt (by omega)
       · intro h
         rcases h with h | h <;> change (u.ctl 0).pc + 1 = _ at h <;> omega
@@ -267,8 +265,6 @@ theorem out_act_free_early {hw : Hw} (hpw : hw.pageWords ≠ 0)
       · show CtlBook (upd u.ctl 0 _ c); rw [updAtOther _ _ hc]; exact (hother c hc).2
       ·         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (by change (u.ctl 0).pc + 1 = 13; omega)))))))
       · intro _
-        show upd ((u.ctl 0).atJoin (elaborateText p_out)).reg 3 (0 % 2 ^ 64) 3 = 1
-        rw [updAtOther _ _ (by omega : (3 : Nat) ≠ 0)]
         exact (atJoin_reg (code := elaborateText p_out) 3).trans (hreg3f (by omega))
       · intro _
         show upd ((u.ctl 0).atJoin (elaborateText p_out)).reg 0 (0 % 2 ^ 64) 0 = 0
@@ -300,16 +296,10 @@ theorem out_act_free_early {hw : Hw} (hpw : hw.pageWords ≠ 0)
       · show CtlBook (upd u.ctl 0 _ c); rw [updAtOther _ _ hc]; exact (hother c hc).2
       ·         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (by change (u.ctl 0).pc + 1 = 14; omega))))))))
       · intro _
-        show upd ((u.ctl 0).atJoin (elaborateText p_out)).reg 3 (7 % 2 ^ 64) 3 = 1
-        rw [updAtOther _ _ (by omega : (3 : Nat) ≠ 2)]
         exact (atJoin_reg (code := elaborateText p_out) 3).trans (hreg3f (by omega))
       · intro _
-        show upd ((u.ctl 0).atJoin (elaborateText p_out)).reg 0 (7 % 2 ^ 64) 0 = 0
-        rw [updAtOther _ _ (by omega : (0 : Nat) ≠ 2)]
-        exact hreg0f (Or.inl hpc)
+        exact (atJoin_reg (code := elaborateText p_out) 0).trans (hreg0f (Or.inl hpc))
       · intro _
-        show upd ((u.ctl 0).atJoin (elaborateText p_out)).reg 2 (7 % 2 ^ 64) 2 = 7
-        rw [updAtSelf]
         exact Nat.mod_eq_of_lt (by omega)
       · intro h; change (u.ctl 0).pc + 1 = _ at h; omega
       · exact ⟨b, g, hcap1, hreg9eq, hprog, hheld0⟩
@@ -391,8 +381,6 @@ theorem out_act_free_early {hw : Hw} (hpw : hw.pageWords ≠ 0)
       · show CtlBook (upd u.ctl 0 _ c); rw [updAtOther _ _ hc]; exact (hother c hc).2
       ·         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (by change (u.ctl 0).pc + 1 = 16; omega)))))))))
       · intro _
-        show upd ((u.ctl 0).atJoin (elaborateText p_out)).reg 3 (1 % 2 ^ 64) 3 = 1
-        rw [updAtSelf]
         exact Nat.mod_eq_of_lt (by omega)
       · intro h
         rcases h with h | h <;> change (u.ctl 0).pc + 1 = _ at h <;> omega
