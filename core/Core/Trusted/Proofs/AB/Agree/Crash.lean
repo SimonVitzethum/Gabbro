@@ -101,7 +101,7 @@ theorem pending_of_drain {dom : Ctx → Domain} {run : Run} {u l : Nat}
 /-- An update B reads is an update of the same step of A. -/
 theorem updates_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
     {u l : Nat} (h : (readX dom dR run).Updates u l) : UpdatesStep (State.empty dom dR) run u l := by
-  rcases h with ⟨hh, e, a, d, he, hw, hl⟩ | ⟨l', _, _, _, he, hll, -, -, -, -⟩ |
+  rcases h with (⟨hh, e, a, d, he, hw, hl⟩ | ⟨l', _, _, _, he, hll, -, -, -, -⟩) |
     (⟨c, base, size, gen, o, lb, kd, p, du, ly, shp, he, h1, h2, hnk⟩ |
     ⟨c, hh, he, hcov⟩) | ⟨v, he⟩
   · obtain ⟨c, v, E, a', d', hr, hl', _, hk', _⟩ := run_access_of he
@@ -126,9 +126,10 @@ theorem updates_AB {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
       have hll : l' = l := hw
       have hul : u < run.length := (List.getElem?_eq_some_iff.mp hr).1
       obtain ⟨c0, _, hmem⟩ := pending_of_drain hR.guar.memorySafe hr
-      obtain ⟨p0, hp0⟩ : ∃ p0, ((State.empty dom dR).after (run.take u)).devPending.find?
-          (fun p => p.2.1 = l') = some p0 :=
-        (List.find?_isSome).mpr ⟨(c0, l', _), hmem, rfl⟩
+      obtain ⟨p0, hp0⟩ := Option.isSome_iff_exists.mp
+        (List.find?_isSome.mpr ⟨(c0, l', _), hmem, by rw [decide_eq_true_eq]⟩ :
+          (((State.empty dom dR).after (run.take u)).devPending.find?
+            (fun p => p.2.1 = l')).isSome = true)
       obtain ⟨c1, l1, v1⟩ := p0
       have hpl : l1 = l' := by
         have h := List.find?_some hp0
@@ -146,8 +147,10 @@ theorem updates_AB {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
       have hevfull : (readRun (State.empty dom dR) [] run)[w]? = some (.devWrite hh e) := by
         rw [reading_get_prefix _ _ hwu hul.le]
         exact hev
-      exact Or.inl (Or.inr ⟨l', w, hh, e, ev_of_run (dR := dR) (dom := dom) hr, hll, hevfull, hwri,
-        hloc.trans hll, hwu⟩)
+      exact Or.inl (Or.inr (⟨l', w, hh, e, ev_of_run (dR := dR) (dom := dom) hr, hll, hevfull, hwri,
+        hloc.trans hll, hwu⟩ : ∃ l' w h e, (readX dom dR run).event u = some (.drainDev l') ∧
+          l' = l ∧ (readX dom dR run).event w = some (.devWrite h e) ∧
+          e.kind.writes = true ∧ e.loc = l ∧ w < u))
     | _ => exact hw.elim
   · cases r with
     | alloc c base size lb kd p du ly ex shp =>
@@ -258,16 +261,19 @@ theorem value_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     | _ => cases he'
   · cases r with
     | drainDev l'' =>
-      have hll : l'' = l' := Ev.drainDev.inj he'
+      have hll : l'' = l' := by
+        simp only [readStep] at he'
+        exact (Ev.drainDev.inj he').symm
       rw [hll]
       have hr' : run[u]? = some (.drainDev l') := by
         rw [← hll]
         exact hr
       have hul : u < run.length := (List.getElem?_eq_some_iff.mp hr').1
       obtain ⟨c0, _, hmem⟩ := pending_of_drain hR.guar.memorySafe hr'
-      obtain ⟨p0, hp0⟩ : ∃ p0, ((State.empty dom dR).after (run.take u)).devPending.find?
-          (fun p => p.2.1 = l') = some p0 :=
-        (List.find?_isSome).mpr ⟨(c0, l', _), hmem, rfl⟩
+      obtain ⟨p0, hp0⟩ := Option.isSome_iff_exists.mp
+        (List.find?_isSome.mpr ⟨(c0, l', _), hmem, by rw [decide_eq_true_eq]⟩ :
+          (((State.empty dom dR).after (run.take u)).devPending.find?
+            (fun p => p.2.1 = l')).isSome = true)
       obtain ⟨c1, l1, v1⟩ := p0
       have hpl : l1 = l' := by
         have hf := List.find?_some hp0
