@@ -26,7 +26,8 @@ open Gabbro.Core.Axiomatic
 theorem allowed_ne_fault {r : Step} (hr : AllowedStepInout r) {l v : Nat} :
     r ≠ .fault l v := by
   rcases hr with rfl | ⟨vv, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ |
-    rfl | ⟨l0, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> intro h <;> cases h
+    rfl | ⟨l0, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l0, rfl⟩ <;>
+    intro h <;> cases h
 
 /-- An allowed step is no allocation. -/
 theorem allowed_ne_alloc {r : Step} (hr : AllowedStepInout r) {c : Ctx}
@@ -34,7 +35,8 @@ theorem allowed_ne_alloc {r : Step} (hr : AllowedStepInout r) {c : Ctx}
     {layout : Nat → Option (Nat × Nat)} {exec : Bool} {shp : Nat} :
     r ≠ .alloc c base size label kind purpose dur layout exec shp := by
   rcases hr with rfl | ⟨vv, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ |
-    rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> intro h <;> cases h
+    rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;>
+    intro h <;> cases h
 
 /-- A step read as a fault is a fault step. -/
 theorem readStep_fault_inv {s : State} {evs : List Ev} {r : Step} {l v : Nat}
@@ -78,7 +80,7 @@ theorem k3m1_inoutFam_execsAB {M : CodeModel} {txt : String} {base : Nat}
     subst hm
     rcases hall with heq | ⟨vv, heq, -⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ |
       ⟨m'', heq, hl, hpl⟩ | heq | ⟨l, heq⟩ | ⟨pc, n, cell, w, sc, ds, heq⟩ |
-      ⟨cell, w, heq⟩
+      ⟨cell, w, heq⟩ | ⟨l, heq⟩
     · rw [hrstep] at heq
       cases heq
     · rw [hrstep] at heq
@@ -92,6 +94,8 @@ theorem k3m1_inoutFam_execsAB {M : CodeModel} {txt : String} {base : Nat}
       refine ⟨?_, hpl⟩
       show m'.label = labelOfText txt m'.qid
       rw [hl, labelOfText_eq_qlabel, F.qlabelF]
+    · rw [hrstep] at heq
+      cases heq
     · rw [hrstep] at heq
       cases heq
     · rw [hrstep] at heq
