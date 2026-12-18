@@ -49,14 +49,14 @@ theorem out_act_free_mid {hw : Hw} (hpw : hw.pageWords ≠ 0)
         rw [hcap1a, cellLabel_progCell hprog]
         simp only [(ctlBook_atJoin hbook).2.1 1, ctlLab_atJoin_zero hbook, joinLabel,
           Nat.or_zero, Nat.zero_or]
-      obtain ⟨cell, hcells, hstate, hgen, hsize, hkind, hlab2, hlay, hexec2, hpurp, hown,
-        halign2, hbnd⟩ := hprog
       have hpcv : (v.ctl 0).pc = 17 := by
         change (u.ctl 0).pc + 1 = 17; omega
+      obtain ⟨cell, hcells, hstate, hgen, hsize, hkind, hlab2, hlay, hexec2, hpurp, hown,
+        halign2, hbnd⟩ := hprog
       cases hexec
       have hauth : authMsg u.ref 0 ((u.ctl 0).atJoin (elaborateText p_out)) none = none :=
         rfl
-      rw [hreg3a, hcap1a, hshp0, hauth]
+      rw [hreg3a, hshp0, hcap1a, hauth]
       refine ⟨⟨outRefInv_tick (outRefInv_grant href0 rfl ⟨cell, hcells, hgen.symm, hstate⟩)
           0 _ (Instr.grant 1 3 none).readsArrival,
         fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
