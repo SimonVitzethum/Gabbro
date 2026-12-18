@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.Goal.Ac.Out.OutClassC
+public import Core.Trusted.Proofs.K3.M1.Model.Model
 public import Core.Trusted.Proofs.K3.M1.Model.OutShareNV
 
 @[expose] public section
