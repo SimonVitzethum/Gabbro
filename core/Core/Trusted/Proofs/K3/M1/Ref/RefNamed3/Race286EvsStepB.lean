@@ -74,16 +74,16 @@ theorem r286raceVisWrite {evs : List Ev} {e : Ev}
     (hu : updatesIn (evs ++ [e]) 0 (some e) = true)
     (hk : keepsIn none (evs ++ [e]) evs.length = false) :
     visibleUpdate none (evs ++ [e]) 0 = some evs.length :=
-  AB.snoc_update_visible (Bool.or_eq_true.mpr (Or.inl hu)) hk
+  AB.snoc_update_visible (Bool.or_eq_true_eq_eq_true_or_eq_true.mpr (Or.inl hu)) hk
 
 /-- Before the first load of trace B there is no visible update of word `0`:
     the tick and the touch at the head update nothing. -/
 theorem r286raceVuB2 :
     visibleUpdate none (r286raceRunEvsB.take 2) 0 = none := by
   rw [show r286raceRunEvsB.take 2 = r286raceRunEvsB.take 1 ++ [.touch 0 0 0] from rfl,
-    r286raceVisKeep (covInv_takeB 1) rfl (by unfold drainedAt; rw [AB.get_snoc_eq]; rfl) rfl,
+    r286raceVisKeep (covInv_takeB 1) rfl (by unfold drainedAt; rw [AB.get_snoc_eq]) rfl,
     show r286raceRunEvsB.take 1 = r286raceRunEvsB.take 0 ++ [.tick 0 1 false] from rfl,
-    r286raceVisKeep (covInv_takeB 0) rfl (by unfold drainedAt; rw [AB.get_snoc_eq]; rfl) rfl]
+    r286raceVisKeep (covInv_takeB 0) rfl (by unfold drainedAt; rw [AB.get_snoc_eq]) rfl]
   rfl
 
 /-- At the second load of trace B the visible update of word `0` is the store
@@ -91,9 +91,9 @@ theorem r286raceVuB2 :
 theorem r286raceVuB13 :
     visibleUpdate none (r286raceRunEvsB.take 13) 0 = some 10 := by
   rw [show r286raceRunEvsB.take 13 = r286raceRunEvsB.take 12 ++ [.touch 0 0 0] from rfl,
-    r286raceVisKeep (covInv_takeB 12) rfl (by unfold drainedAt; rw [AB.get_snoc_eq]; rfl) rfl,
+    r286raceVisKeep (covInv_takeB 12) rfl (by unfold drainedAt; rw [AB.get_snoc_eq]) rfl,
     show r286raceRunEvsB.take 12 = r286raceRunEvsB.take 11 ++ [.tick 0 1 false] from rfl,
-    r286raceVisKeep (covInv_takeB 11) rfl (by unfold drainedAt; rw [AB.get_snoc_eq]; rfl) rfl,
+    r286raceVisKeep (covInv_takeB 11) rfl (by unfold drainedAt; rw [AB.get_snoc_eq]) rfl,
     show r286raceRunEvsB.take 11 = r286raceRunEvsB.take 10 ++
       [.access ⟨0, 0, false⟩ ⟨0, .write, 0, .rlx, 1, none, 8, 0, 1 <<< 64⟩ none 1] from rfl,
     r286raceVisWrite rfl rfl]
@@ -105,29 +105,29 @@ theorem r286raceVuB13 :
 theorem r286raceVuB24 :
     visibleUpdate none (r286raceRunEvsB.take 24) 0 = some 10 := by
   rw [show r286raceRunEvsB.take 24 = r286raceRunEvsB.take 23 ++ [.touch 1 0 0] from rfl,
-    r286raceVisKeep (covInv_takeB 23) rfl (by unfold drainedAt; rw [AB.get_snoc_eq]; rfl) rfl,
+    r286raceVisKeep (covInv_takeB 23) rfl (by unfold drainedAt; rw [AB.get_snoc_eq]) rfl,
     show r286raceRunEvsB.take 23 = r286raceRunEvsB.take 22 ++ [.tick 1 1 false] from rfl,
-    r286raceVisKeep (covInv_takeB 22) rfl (by unfold drainedAt; rw [AB.get_snoc_eq]; rfl) rfl,
+    r286raceVisKeep (covInv_takeB 22) rfl (by unfold drainedAt; rw [AB.get_snoc_eq]) rfl,
     show r286raceRunEvsB.take 22 = r286raceRunEvsB.take 21 ++ [.touch 0 0 0] from rfl,
-    r286raceVisKeep (covInv_takeB 21) rfl (by unfold drainedAt; rw [AB.get_snoc_eq]; rfl) rfl,
+    r286raceVisKeep (covInv_takeB 21) rfl (by unfold drainedAt; rw [AB.get_snoc_eq]) rfl,
     show r286raceRunEvsB.take 21 = r286raceRunEvsB.take 20 ++ [.tick 0 1 false] from rfl,
-    r286raceVisKeep (covInv_takeB 20) rfl (by unfold drainedAt; rw [AB.get_snoc_eq]; rfl) rfl,
+    r286raceVisKeep (covInv_takeB 20) rfl (by unfold drainedAt; rw [AB.get_snoc_eq]) rfl,
     show r286raceRunEvsB.take 20 = r286raceRunEvsB.take 19 ++ [.endCtx 0] from rfl,
-    r286raceVisKeep (covInv_takeB 19) rfl (by unfold drainedAt; rw [AB.get_snoc_eq]; rfl) rfl,
+    r286raceVisKeep (covInv_takeB 19) rfl (by unfold drainedAt; rw [AB.get_snoc_eq]) rfl,
     show r286raceRunEvsB.take 19 = r286raceRunEvsB.take 18 ++ [.touch 0 0 0] from rfl,
-    r286raceVisKeep (covInv_takeB 18) rfl (by unfold drainedAt; rw [AB.get_snoc_eq]; rfl) rfl,
+    r286raceVisKeep (covInv_takeB 18) rfl (by unfold drainedAt; rw [AB.get_snoc_eq]) rfl,
     show r286raceRunEvsB.take 18 = r286raceRunEvsB.take 17 ++ [.tick 0 1 false] from rfl,
-    r286raceVisKeep (covInv_takeB 17) rfl (by unfold drainedAt; rw [AB.get_snoc_eq]; rfl) rfl,
+    r286raceVisKeep (covInv_takeB 17) rfl (by unfold drainedAt; rw [AB.get_snoc_eq]) rfl,
     show r286raceRunEvsB.take 17 = r286raceRunEvsB.take 16 ++
       [.send 0 ⟨0, 1 <<< 64, 1⟩ 0 false none] from rfl,
-    r286raceVisKeep (covInv_takeB 16) rfl (by unfold drainedAt; rw [AB.get_snoc_eq]; rfl) rfl,
+    r286raceVisKeep (covInv_takeB 16) rfl (by unfold drainedAt; rw [AB.get_snoc_eq]) rfl,
     show r286raceRunEvsB.take 16 = r286raceRunEvsB.take 15 ++ [.touch 0 0 0] from rfl,
-    r286raceVisKeep (covInv_takeB 15) rfl (by unfold drainedAt; rw [AB.get_snoc_eq]; rfl) rfl,
+    r286raceVisKeep (covInv_takeB 15) rfl (by unfold drainedAt; rw [AB.get_snoc_eq]) rfl,
     show r286raceRunEvsB.take 15 = r286raceRunEvsB.take 14 ++ [.tick 0 1 false] from rfl,
-    r286raceVisKeep (covInv_takeB 14) rfl (by unfold drainedAt; rw [AB.get_snoc_eq]; rfl) rfl,
+    r286raceVisKeep (covInv_takeB 14) rfl (by unfold drainedAt; rw [AB.get_snoc_eq]) rfl,
     show r286raceRunEvsB.take 14 = r286raceRunEvsB.take 13 ++
       [.access ⟨0, 0, false⟩ ⟨0, .read, 0, .rlx, 1, some 10, 8, 0, 0⟩ none 1] from rfl,
-    r286raceVisKeep (covInv_takeB 13) rfl (by unfold drainedAt; rw [AB.get_snoc_eq]; rfl) rfl, r286raceVuB13]
+    r286raceVisKeep (covInv_takeB 13) rfl (by unfold drainedAt; rw [AB.get_snoc_eq]) rfl, r286raceVuB13]
 
 /-- At the second load of context `1` in trace B the visible update of word
     `0` is still the store at index `10`: the first load of context `1` and
@@ -135,16 +135,16 @@ theorem r286raceVuB24 :
 theorem r286raceVuB29 :
     visibleUpdate none (r286raceRunEvsB.take 29) 0 = some 10 := by
   rw [show r286raceRunEvsB.take 29 = r286raceRunEvsB.take 28 ++ [.touch 1 0 0] from rfl,
-    r286raceVisKeep (covInv_takeB 28) rfl (by unfold drainedAt; rw [AB.get_snoc_eq]; rfl) rfl,
+    r286raceVisKeep (covInv_takeB 28) rfl (by unfold drainedAt; rw [AB.get_snoc_eq]) rfl,
     show r286raceRunEvsB.take 28 = r286raceRunEvsB.take 27 ++ [.tick 1 1 false] from rfl,
-    r286raceVisKeep (covInv_takeB 27) rfl (by unfold drainedAt; rw [AB.get_snoc_eq]; rfl) rfl,
+    r286raceVisKeep (covInv_takeB 27) rfl (by unfold drainedAt; rw [AB.get_snoc_eq]) rfl,
     show r286raceRunEvsB.take 27 = r286raceRunEvsB.take 26 ++ [.touch 1 0 0] from rfl,
-    r286raceVisKeep (covInv_takeB 26) rfl (by unfold drainedAt; rw [AB.get_snoc_eq]; rfl) rfl,
+    r286raceVisKeep (covInv_takeB 26) rfl (by unfold drainedAt; rw [AB.get_snoc_eq]) rfl,
     show r286raceRunEvsB.take 26 = r286raceRunEvsB.take 25 ++ [.tick 1 1 false] from rfl,
-    r286raceVisKeep (covInv_takeB 25) rfl (by unfold drainedAt; rw [AB.get_snoc_eq]; rfl) rfl,
+    r286raceVisKeep (covInv_takeB 25) rfl (by unfold drainedAt; rw [AB.get_snoc_eq]) rfl,
     show r286raceRunEvsB.take 25 = r286raceRunEvsB.take 24 ++
       [.access ⟨0, 0, false⟩ ⟨1, .read, 0, .rlx, 1, some 10, 8, 0, 0⟩ none 1] from rfl,
-    r286raceVisKeep (covInv_takeB 24) rfl (by unfold drainedAt; rw [AB.get_snoc_eq]; rfl) rfl, r286raceVuB24]
+    r286raceVisKeep (covInv_takeB 24) rfl (by unfold drainedAt; rw [AB.get_snoc_eq]) rfl, r286raceVuB24]
 
 /-- One load of `r286race`: through the empty handle at address `0` it reads
     the word there and names the visible update of its prefix. -/
