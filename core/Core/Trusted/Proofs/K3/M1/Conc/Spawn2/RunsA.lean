@@ -423,9 +423,9 @@ theorem pm_allowed_emit {u : CSys} {e : Option CEv} (he : PmEvForm u e) :
       ⟨c, pc, n, cell, w, sc, ds, rfl, hpc⟩)))))))))))
   · rcases hst with rfl
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-      ⟨cell, w, rfl⟩)))))))))))))
+      ⟨cell, w, rfl⟩))))))))))))
   · rcases hst with rfl
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      ⟨l, rfl⟩)))))))))))))
+      ⟨l, rfl⟩))))))))))))
 
 end Gabbro.Core.Goal.M1
