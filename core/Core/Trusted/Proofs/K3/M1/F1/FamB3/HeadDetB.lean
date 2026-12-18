@@ -165,11 +165,17 @@ theorem head_det_f1 {C : Code} {head lbl ch : Nat} {qlab : Nat → Nat}
          all_goals rfl)
       | (have hpickeq := hpick (by simp only [progCtx_f1_recv hout]);
          simp only [pickB] at hpickeq;
-         split at hpickeq <;> simp only [Ev.recv.injEq] at hpickeq;
+         split at hpickeq;
          all_goals
            first
-             | (cases hpickeq; rfl)
-             | (cases hpickeq; contradiction)
+             | (injection hpickeq with _ hm; subst hm; rfl)
+             | (injection hpickeq with _ hm;
+                have hl12 : m.label = m'.label := congrArg Message.label hm;
+                have hq12 : m.qid = m'.qid := congrArg Message.qid hm;
+                simp only [zeroEv];
+                rw [hl12] at *;
+                split <;> split <;> first | contradiction | rw [hq12])
+             | (injection hpickeq with _ hm; subst hm; contradiction)
              | contradiction)
 
 end Gabbro.Core.Goal.M1.FamB3
