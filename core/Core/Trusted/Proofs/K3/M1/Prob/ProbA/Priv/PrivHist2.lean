@@ -216,7 +216,6 @@ theorem priv_hist_facts_step_none_rest {M : CodeModel} (hE : M.elaborate = elabo
     exact randomDraw_actChoice _ _ _ _ _
   have hlast : lastState (M.init p_priv) (h0 ++ [actChoice (elaborateText p_priv) hw u 0]) =
       (actChoice (elaborateText p_priv) hw u 0).2 := lastState_append_singleton_gen
-  rw [hlast]
   obtain ⟨i, hi⟩ := priv_instr_exists_of_inv hf hc hinv hcond.2
   obtain ⟨r, vv, dd, cell, w, rd, hrdef, hf1⟩ := priv_actChoice_form hi
   have hstep := (priv_actChoice_step hf hc hinv hcond.2).1
