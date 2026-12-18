@@ -157,7 +157,8 @@ theorem out_act_free_mid {hw : Hw} (hpw : hw.pageWords ≠ 0)
           rcases h with h | h | h | h | h <;> change (u.ctl 0).pc + 1 = _ at h <;> omega
         · intro h
           rcases h with h | h <;> change (u.ctl 0).pc + 1 = _ at h <;> omega
-        · refine Or.inl ⟨?_, _⟩
+        · intro _
+          refine Or.inl ⟨?_, _⟩
           · show upd ((u.ctl 0).atJoin (elaborateText p_out)).reg 9 (1 % 2 ^ 64) 9 = 1
             rw [updAtSelf]
             exact Nat.mod_eq_of_lt (by omega)

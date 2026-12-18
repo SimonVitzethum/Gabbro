@@ -204,6 +204,8 @@ theorem out_act_free_late {hw : Hw} (hpw : hw.pageWords ≠ 0)
       simp only [Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
+      have hpcv : (upd u.ctl 0 ({ ((u.ctl 0).atJoin (elaborateText p_out)) with
+          pc := 24 } : Ctl) 0).pc = 24 := rfl
       refine ⟨⟨outRefInv_tick href0 0 _ (Instr.jump 24).readsArrival,
         fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
         hendedOther, ctlBook_atJoin hbook, ?_, ?_, ?_, ?_,
@@ -215,18 +217,18 @@ theorem out_act_free_late {hw : Hw} (hpw : hw.pageWords ≠ 0)
       · intro _
         exact (atJoin_reg (code := elaborateText p_out) 3).trans (hreg3f (by omega))
       · intro h
-        rcases h with h | h <;> change (24 : Nat) = _ at h <;> omega
+        rcases h with h | h <;> simp only [hpcv] at h <;> omega
       · intro h
-        change (24 : Nat) = _ at h; omega
-      · intro h; change (24 : Nat) = _ at h; omega
-      · intro h; change (24 : Nat) = _ at h; omega
+        simp only [hpcv] at h; omega
+      · intro h; simp only [hpcv] at h; omega
+      · intro h; simp only [hpcv] at h; omega
       · intro h
-        rcases h with h | h | h | h | h <;> change (24 : Nat) = _ at h <;> omega
+        rcases h with h | h | h | h | h <;> simp only [hpcv] at h <;> omega
       · intro h
-        rcases h with h | h <;> change (24 : Nat) = _ at h <;> omega
-      · intro h; change (24 : Nat) = _ at h; omega
-      · intro h; change (24 : Nat) = _ at h; omega
+        rcases h with h | h <;> simp only [hpcv] at h <;> omega
+      · intro h; simp only [hpcv] at h; omega
+      · intro h; simp only [hpcv] at h; omega
       · intro h
-        rcases h with h | h | h <;> change (24 : Nat) = _ at h <;> omega
+        rcases h with h | h | h <;> simp only [hpcv] at h <;> omega
 
 end Gabbro.Core.Goal.M1.Ac
