@@ -187,7 +187,7 @@ theorem pm_env_class {h : Hw} (hf : h.faults = false) {u : CSys} (hu : PmInv u) 
   · refine ⟨⟨pmRefInv_drainDev href l, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d,
       hpcOther, hctlInv, hspw⟩, ?_, ?_⟩
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-        ⟨l, rfl⟩)))))))))))))
+        ⟨l, rfl⟩))))))))))))
     · exact pm_allowed_emit (u := u)
         (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
         ⟨l, rfl⟩)))))))))))))
