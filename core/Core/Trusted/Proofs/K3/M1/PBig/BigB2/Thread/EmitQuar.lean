@@ -351,6 +351,7 @@ theorem alloc_base_live_false' {x : Execution} (hdisj : Disjoint x)
           rw [he1] at he2
           have hee := Option.some.inj he2
           cases hee
+          rfl
         · exfalso
           have haa' : a' < a := by omega
           have hsz' : 0 < sz' := (hdisj.1 a' base sz' hq.gen ow' l' kd' pu' hcr').1
