@@ -34,7 +34,8 @@ def SjBEventForm (qlab : Nat → Nat) (e : Ev) : Prop :=
   (∃ pc n cell w sc ds, e = .spec 0 pc n cell w sc ds ∧
     (pc = 4 ∨ pc = 5 ∨ pc = 6 ∨ pc = 7 ∨ pc = 8 ∨ pc = 9 ∨ pc = 10 ∨ pc = 12 ∨ pc = 13)) ∨
   (∃ pc n cell w sc ds, e = .spec 1 pc n cell w sc ds ∧ pc = 11) ∨
-  (∃ l v, e = .fault l v) ∨ (∃ cell w, e = .noise cell w) ∨ ∃ l, e = .writeBack l
+  (∃ l v, e = .fault l v) ∨ (∃ cell w, e = .noise cell w) ∨ (∃ l, e = .writeBack l) ∨
+  ∃ l, e = .drainDev l
 
 /-- Execution classification for a `p_spawnjoin`-shaped program (`sj_b_class`). -/
 theorem sj_b_class {M : CodeModel} {p : String} {qlab : Nat → Nat}
@@ -45,7 +46,7 @@ theorem sj_b_class {M : CodeModel} {p : String} {qlab : Nat → Nat}
     {x : Execution} (hx : M.execsB p h x) :
     ∀ i e, x.event i = some e → SjBEventForm qlab e := by
   obtain ⟨hexec, -, hrecv, -, -, -⟩ := hx
-  obtain ⟨-, -, -, -, -, -, -, -, hctxs, -⟩ := hexec
+  obtain ⟨-, -, -, -, -, -, -, -, -, -, hctxs, -⟩ := hexec
   have hspawn : ∀ (s c₀ c' d : Nat), x.event s = some (.spawn c₀ c' d) →
       c' = 1 ∧ d = 0 ∧ c₀ ≠ 1 := by
     intro s c₀ c' d hs
@@ -80,8 +81,8 @@ theorem sj_b_class {M : CodeModel} {p : String} {qlab : Nat → Nat}
         (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩)))))))))))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
         (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩))))))))))))))
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, rfl⟩))))))))))))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, rfl⟩)))))))))))))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (⟨_, rfl⟩))))))))))))))))
   · have hofF : e.ofHw = false := by
       cases h2 : e.ofHw with
       | false => rfl
