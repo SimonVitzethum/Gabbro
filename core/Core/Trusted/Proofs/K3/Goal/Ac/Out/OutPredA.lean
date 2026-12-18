@@ -111,11 +111,12 @@ theorem outStepPred_event {hw : Hw} (hpw : hw.pageWords ≠ 0)
     intro s cell w d rd
     exact ⟨⟨True.intro, True.intro, True.intro, True.intro,
       True.intro, True.intro, True.intro, True.intro, Or.inl True.intro, True.intro,
-      True.intro, fun _ cap hcap => by cases hcap, fun _ _ _ _ _ _ _ _ _ _ _ h => by
-        rw [pOut_text.2.2.2.2] at h; cases h⟩, ⟨True.intro, True.intro, True.intro,
+      True.intro, fun _ cap hcap => by cases hcap,
+      fun _ _ _ _ _ _ _ _ _ _ _ _ _ hd => by rw [pOut_text.2.2.2.2] at hd; cases hd⟩,
+      ⟨True.intro, True.intro, True.intro,
       True.intro, True.intro, True.intro, True.intro, True.intro, Or.inl True.intro,
-      True.intro, True.intro, fun _ cap hcap => by cases hcap, fun _ _ _ _ _ _ _ _ _ _
-        _ h => by rw [pOut_text.2.2.2.2] at h; cases h⟩⟩
+      True.intro, True.intro, fun _ cap hcap => by cases hcap,
+      fun _ _ _ _ _ _ _ _ _ _ _ _ _ hd => by rw [pOut_text.2.2.2.2] at hd; cases hd⟩⟩
   rcases hev with (⟨d, cell, w, vv, rd, rfl⟩ | ⟨b, d, cell, w, vv, rd, rfl, -, hover,
       hfreed, halign, hbound⟩ | ⟨d, cell, w, vv, rd, rfl, -⟩ |
     ⟨b, g, d, cell, w, vv, rd, rfl, -, hcap1, hprog, hheld0⟩ |
