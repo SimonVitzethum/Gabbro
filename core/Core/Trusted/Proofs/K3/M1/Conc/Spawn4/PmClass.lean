@@ -453,7 +453,8 @@ theorem implStep_pm_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
           rw [hl]
           exact rfl
         apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr
-        apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr
+        apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr
+        apply Or.inr
         refine ⟨x, hlab, ?_⟩
         intro c'
         show ((afterOutside (elaborateText p_preempt) (.drainDev x) u.ctl) c').pc =
@@ -478,6 +479,7 @@ theorem implStep_pm_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
         exact rfl
       apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr
       apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr
+      apply Or.inl
       refine ⟨celln, wn, hlab, ?_⟩
       intro c'
       rfl

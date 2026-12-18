@@ -294,7 +294,7 @@ theorem sj_bGuarantees {M : CodeModel} {p : String} {qlab : Nat → Nat}
       obtain ⟨rfl, rfl, rfl⟩ := hsp1
       obtain ⟨rfl, -, rfl⟩ := hsp2
       obtain ⟨hexec, -, -, -, -, -⟩ := hx2
-      obtain ⟨-, -, -, -, -, -, -, -, hctxs, -⟩ := hexec
+      obtain ⟨-, -, -, -, -, -, -, -, -, -, hctxs, -⟩ := hexec
       obtain ⟨evs0, hevOf, hcInfo⟩ := hctxs 0
       have hth := (hcInfo.1 (hout 0)).1
       have hmem : ∀ (i d : Nat), x.event i = some (Ev.spawn 0 1 d) →
