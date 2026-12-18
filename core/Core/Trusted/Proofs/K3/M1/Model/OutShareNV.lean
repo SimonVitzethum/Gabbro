@@ -323,7 +323,7 @@ theorem out_rowsHold_witness {M : CodeModel} (hE : M.elaborate = elaborateText) 
   rw [hrows] at hi
   simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
   rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · refine ⟨rfl, ?_, rfl⟩
+  · refine ⟨rfl, ?_⟩
     show (512 : Nat) ≠ 0
     omega
   · show h.pageWords ≤ 2 ^ 9
