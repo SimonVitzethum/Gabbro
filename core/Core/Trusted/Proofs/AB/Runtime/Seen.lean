@@ -233,7 +233,7 @@ theorem reading_readsFrom {decl : Decl} {hw : Hw} {dom' : Ctx → Domain} {run :
                 (fun k => match (readRun (State.empty dom' dR) [] (run.take j))[k]? with
                   | some (.devWrite hh ee) => some ee.value | _ => none)).getD 0 = ee.value
               rw [hlw]
-              simp only [hw2]
+              simp only [Option.bind_some, hw2]
             | _ => cases hpred
         | _ => cases hdrain
 
