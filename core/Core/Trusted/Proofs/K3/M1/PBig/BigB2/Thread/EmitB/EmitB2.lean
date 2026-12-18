@@ -70,7 +70,6 @@ theorem linkPairB_at_54 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 54) K s
     `pBigBase + 36`: the reporting allocations at `pBigBase + 28` and
     `pBigBase + 30` (register `1`, status `8`), the store at `pBigBase + 35`
     and the load at `pBigBase + 36`; the other instructions emit no event. -/
-set_option maxHeartbeats 30000 in
 theorem genB_emit_at_else_2b {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     (hdisj : Disjoint x) (hwf : x.WellFormed) {c : Ctx} (hc0 : c = 0)
     {dur : Instr → Nat} {i : Nat} {e : Ev} {evs : List (Nat × Ev)}
@@ -215,7 +214,6 @@ theorem genB_emit_at_else_2b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
     `pBigBase + 45`: the free at `pBigBase + 37`, the allocation at
     `pBigBase + 39` (register `1`, status `8`), the store at `pBigBase + 44`
     and the swap at `pBigBase + 45`; the other instructions emit no event. -/
-set_option maxHeartbeats 30000 in
 theorem genB_emit_at_else_3a {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     (hdisj : Disjoint x) (hwf : x.WellFormed) {c : Ctx} (hc0 : c = 0)
     {dur : Instr → Nat} {i : Nat} {e : Ev} {evs : List (Nat × Ev)}
@@ -339,7 +337,6 @@ theorem genB_emit_at_else_3a {M : CodeModel} (F : PBigFacts M) {x : Execution} {
     `pBigBase + 55`: the frees at `pBigBase + 46` and `pBigBase + 51` and
     the allocations at `pBigBase + 48` and `pBigBase + 53` (register `1`,
     status `8`); the other instructions emit no event. -/
-set_option maxHeartbeats 30000 in
 theorem genB_emit_at_else_3b {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     (hdisj : Disjoint x) (hwf : x.WellFormed) {c : Ctx} (hc0 : c = 0)
     {dur : Instr → Nat} {i : Nat} {e : Ev} {evs : List (Nat × Ev)}

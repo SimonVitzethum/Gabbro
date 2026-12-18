@@ -33,7 +33,6 @@ theorem linkPairB_at_102 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 102) K
     `pBigBase + 92` the only emitting instruction is the store at
     `pBigBase + 92`, whose successor only advances; the other instructions
     emit no event. -/
-set_option maxHeartbeats 30000 in
 theorem genB_emit_at_else_5b2 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     (hdisj : Disjoint x) (hwf : x.WellFormed) {c : Ctx} (hc0 : c = 0)
     {dur : Instr → Nat} {i : Nat} {e : Ev} {evs : List (Nat × Ev)}
@@ -86,7 +85,6 @@ theorem genB_emit_at_else_5b2 {M : CodeModel} (F : PBigFacts M) {x : Execution} 
     `pBigBase + 101` the only emitting instruction is the page allocation at
     `pBigBase + 101` into register `1` with status register `9` (success: the
     new handle; failure: status `0`); the other instructions emit no event. -/
-set_option maxHeartbeats 30000 in
 theorem genB_emit_at_else_6a2 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     (hdisj : Disjoint x) (hwf : x.WellFormed) {c : Ctx} (hc0 : c = 0)
     {dur : Instr → Nat} {i : Nat} {e : Ev} {evs : List (Nat × Ev)}
@@ -158,7 +156,6 @@ theorem genB_emit_at_else_6a2 {M : CodeModel} (F : PBigFacts M) {x : Execution} 
     differs in base from every other live handle (freshness of generations
     against the cap history, or, for the empty handle, the generation the
     runtime gives the allocation over the recorded cell). -/
-set_option maxHeartbeats 30000 in
 theorem basesDistB_succ_1 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     (hdisj : Disjoint x) (hwf : x.WellFormed)
     (hfresh : ∀ a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ q₁ q₂, a ≠ b →

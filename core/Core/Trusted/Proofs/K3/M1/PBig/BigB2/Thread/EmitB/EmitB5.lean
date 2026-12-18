@@ -54,7 +54,6 @@ theorem linkPairB_at_129 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 129) K
     `pBigBase + 119` (successors only advance), and the comparison at
     `pBigBase + 118` (its successor writes register `6` and advances,
     handles unchanged); the other instructions emit no event. -/
-set_option maxHeartbeats 30000 in
 theorem genB_emit_at_else_7a {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     (hdisj : Disjoint x) (hwf : x.WellFormed) {c : Ctx} (hc0 : c = 0)
     {dur : Instr → Nat} {i : Nat} {e : Ev} {evs : List (Nat × Ev)}
@@ -201,7 +200,6 @@ theorem genB_emit_at_else_7a {M : CodeModel} (F : PBigFacts M) {x : Execution} {
     (successors only advance) and the reporting allocation at
     `pBigBase + 128` into register `1` with status register `8`; the other
     instructions emit no event. -/
-set_option maxHeartbeats 30000 in
 theorem genB_emit_at_else_7b {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     (hdisj : Disjoint x) (hwf : x.WellFormed) {c : Ctx} (hc0 : c = 0)
     {dur : Instr → Nat} {i : Nat} {e : Ev} {evs : List (Nat × Ev)}

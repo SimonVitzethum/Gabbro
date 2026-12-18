@@ -32,7 +32,6 @@ theorem linkPairB_at_96 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 96) K s
     `pBigBase + 86` the emitting instructions are the store at
     `pBigBase + 84` and the protect at `pBigBase + 85` (successors only
     advance); the other instruction emits no event. -/
-set_option maxHeartbeats 30000 in
 theorem genB_emit_at_else_5b {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     (hdisj : Disjoint x) (hwf : x.WellFormed) {c : Ctx} (hc0 : c = 0)
     {dur : Instr → Nat} {i : Nat} {e : Ev} {evs : List (Nat × Ev)}
@@ -103,7 +102,6 @@ theorem genB_emit_at_else_5b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
     at `pBigBase + 95` into register `1` with status register `9` (success:
     the new handle; failure: status `0`); the other instructions emit no
     event. -/
-set_option maxHeartbeats 30000 in
 theorem genB_emit_at_else_6a {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     (hdisj : Disjoint x) (hwf : x.WellFormed) {c : Ctx} (hc0 : c = 0)
     {dur : Instr → Nat} {i : Nat} {e : Ev} {evs : List (Nat × Ev)}
