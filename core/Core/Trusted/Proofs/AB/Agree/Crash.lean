@@ -304,7 +304,7 @@ theorem value_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
         · exact heq
         · exact absurd hloc' (hmax w' hh' e' hgt hwu' hevfull' hwri')
       rw [hEq] at hevfull'
-      have hee : e' = e := (Ev.devWrite.inj (hevfull'.symm.trans hdev)).2
+      have hee : e' = e := (Ev.devWrite.inj (Option.some.inj (hevfull'.symm.trans hdev))).2
       rw [hee] at hval'
       show (((State.empty dom dR).after (run.take u)).devPending.find?
           (fun p => p.2.1 = l')).elim (((State.empty dom dR).after (run.take u)).word l')
