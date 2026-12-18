@@ -17,7 +17,6 @@ open Gabbro.Core.Axiomatic
 -/
 
 /-- Every instruction of `p_big` from 86 to below 107, by segment. -/
-theorem pBig_instrCases_hi1_revoke {M : CodeModel} (hM : M.elaborate = elaborateText) :
     ∀ pc i, pBigBase + 86 ≤ pc → pc < pBigBase + 94 → (M.code p_big).instr pc = some i →
     PBigInstr pc i := by
   intro pc i hlo hhi hins
@@ -26,7 +25,6 @@ theorem pBig_instrCases_hi1_revoke {M : CodeModel} (hM : M.elaborate = elaborate
     | ⟨rfl, rfl⟩
   all_goals (repeat (first | (apply Or.inl; exact ⟨rfl, rfl⟩) | apply Or.inr))
 
-theorem pBig_instrCases_hi1_grant {M : CodeModel} (hM : M.elaborate = elaborateText) :
     ∀ pc i, pBigBase + 94 ≤ pc → pc < pBigBase + 100 → (M.code p_big).instr pc = some i →
     PBigInstr pc i := by
   intro pc i hlo hhi hins
@@ -34,7 +32,6 @@ theorem pBig_instrCases_hi1_grant {M : CodeModel} (hM : M.elaborate = elaborateT
   rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
   all_goals (repeat (first | (apply Or.inl; exact ⟨rfl, rfl⟩) | apply Or.inr))
 
-theorem pBig_instrCases_hi1_share {M : CodeModel} (hM : M.elaborate = elaborateText) :
     ∀ pc i, pBigBase + 100 ≤ pc → pc < pBigBase + 107 → (M.code p_big).instr pc = some i →
     PBigInstr pc i := by
   intro pc i hlo hhi hins
@@ -55,27 +52,24 @@ theorem pBig_instrCases_hi1 {M : CodeModel} (hM : M.elaborate = elaborateText) :
   · exact pBig_instrCases_hi1_grant hM pc i hlo hhi hins
   · exact pBig_instrCases_hi1_share hM pc i hlo hhi hins
 
-theorem pBig_instrCases_hi2_ctEq_lo {M : CodeModel} (hM : M.elaborate = elaborateText) :
     ∀ pc i, pBigBase + 107 ≤ pc → pc < pBigBase + 115 → (M.code p_big).instr pc = some i →
     PBigInstr pc i := by
   intro pc i hlo hhi hins
-  obtain h := pBig_instrCases_ctEq hM ⟨hlo, hhi⟩ hins
+  obtain h := pBig_instrCases_ctEq hM ⟨hlo, by omega⟩ hins
   rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
     | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
     | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
   all_goals (repeat (first | (apply Or.inl; exact ⟨rfl, rfl⟩) | apply Or.inr); omega)
 
-theorem pBig_instrCases_hi2_ctEq_hi {M : CodeModel} (hM : M.elaborate = elaborateText) :
     ∀ pc i, pBigBase + 115 ≤ pc → pc < pBigBase + 123 → (M.code p_big).instr pc = some i →
     PBigInstr pc i := by
   intro pc i hlo hhi hins
-  obtain h := pBig_instrCases_ctEq hM ⟨hlo, hhi⟩ hins
+  obtain h := pBig_instrCases_ctEq hM ⟨by omega, hhi⟩ hins
   rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
     | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
     | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
   all_goals (repeat (first | (apply Or.inl; exact ⟨rfl, rfl⟩) | apply Or.inr); omega)
 
-theorem pBig_instrCases_hi2_ctEq {M : CodeModel} (hM : M.elaborate = elaborateText) :
     ∀ pc i, pBigBase + 107 ≤ pc → pc < pBigBase + 123 → (M.code p_big).instr pc = some i →
     PBigInstr pc i := by
   intro pc i hlo hhi hins
@@ -83,7 +77,6 @@ theorem pBig_instrCases_hi2_ctEq {M : CodeModel} (hM : M.elaborate = elaborateTe
   · exact pBig_instrCases_hi2_ctEq_lo hM pc i hlo hmid hins
   · exact pBig_instrCases_hi2_ctEq_hi hM pc i (by omega) hhi hins
 
-theorem pBig_instrCases_hi2_released {M : CodeModel} (hM : M.elaborate = elaborateText) :
     ∀ pc i, pBigBase + 123 ≤ pc → pc < pBigBase + 124 → (M.code p_big).instr pc = some i →
     PBigInstr pc i := by
   intro pc i hlo hhi hins
@@ -91,7 +84,6 @@ theorem pBig_instrCases_hi2_released {M : CodeModel} (hM : M.elaborate = elabora
   rcases h with ⟨rfl, rfl⟩
   all_goals (repeat (first | (apply Or.inl; exact ⟨rfl, rfl⟩) | apply Or.inr))
 
-theorem pBig_instrCases_hi2_hash {M : CodeModel} (hM : M.elaborate = elaborateText) :
     ∀ pc i, pBigBase + 124 ≤ pc → pc < pBigBase + 127 → (M.code p_big).instr pc = some i →
     PBigInstr pc i := by
   intro pc i hlo hhi hins
@@ -112,7 +104,6 @@ theorem pBig_instrCases_hi2 {M : CodeModel} (hM : M.elaborate = elaborateText) :
   · exact pBig_instrCases_hi2_released hM pc i hlo hhi hins
   · exact pBig_instrCases_hi2_hash hM pc i hlo hhi hins
 
-theorem pBig_instrCases_hi3_mac {M : CodeModel} (hM : M.elaborate = elaborateText) :
     ∀ pc i, pBigBase + 127 ≤ pc → pc < pBigBase + 134 → (M.code p_big).instr pc = some i →
     PBigInstr pc i := by
   intro pc i hlo hhi hins
@@ -120,7 +111,6 @@ theorem pBig_instrCases_hi3_mac {M : CodeModel} (hM : M.elaborate = elaborateTex
   rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
   all_goals (repeat (first | (apply Or.inl; exact ⟨rfl, rfl⟩) | apply Or.inr))
 
-theorem pBig_instrCases_hi3_fence {M : CodeModel} (hM : M.elaborate = elaborateText) :
     ∀ pc i, pBigBase + 134 ≤ pc → pc < pBigBase + 135 → (M.code p_big).instr pc = some i →
     PBigInstr pc i := by
   intro pc i hlo hhi hins
@@ -128,7 +118,6 @@ theorem pBig_instrCases_hi3_fence {M : CodeModel} (hM : M.elaborate = elaborateT
   rcases h with ⟨rfl, rfl⟩
   all_goals (repeat (first | (apply Or.inl; exact ⟨rfl, rfl⟩) | apply Or.inr))
 
-theorem pBig_instrCases_hi3_lock {M : CodeModel} (hM : M.elaborate = elaborateText) :
     ∀ pc i, pBigBase + 135 ≤ pc → pc < pBigBase + 137 → (M.code p_big).instr pc = some i →
     PBigInstr pc i := by
   intro pc i hlo hhi hins
@@ -136,7 +125,6 @@ theorem pBig_instrCases_hi3_lock {M : CodeModel} (hM : M.elaborate = elaborateTe
   rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
   all_goals (repeat (first | (apply Or.inl; exact ⟨rfl, rfl⟩) | apply Or.inr))
 
-theorem pBig_instrCases_hi3_mark {M : CodeModel} (hM : M.elaborate = elaborateText) :
     ∀ pc i, pBigBase + 137 ≤ pc → pc < pBigBase + 139 → (M.code p_big).instr pc = some i →
     PBigInstr pc i := by
   intro pc i hlo hhi hins
@@ -157,7 +145,6 @@ theorem pBig_instrCases_hi3 {M : CodeModel} (hM : M.elaborate = elaborateText) :
   · exact pBig_instrCases_hi3_lock hM pc i hlo hhi hins
   · exact pBig_instrCases_hi3_mark hM pc i hlo hhi hins
 
-theorem pBig_instrCases_hi4_assert {M : CodeModel} (hM : M.elaborate = elaborateText) :
     ∀ pc i, pBigBase + 139 ≤ pc → pc < pBigBase + 141 → (M.code p_big).instr pc = some i →
     PBigInstr pc i := by
   intro pc i hlo hhi hins
@@ -165,7 +152,6 @@ theorem pBig_instrCases_hi4_assert {M : CodeModel} (hM : M.elaborate = elaborate
   rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
   all_goals (repeat (first | (apply Or.inl; exact ⟨rfl, rfl⟩) | apply Or.inr))
 
-theorem pBig_instrCases_hi4_switch {M : CodeModel} (hM : M.elaborate = elaborateText) :
     ∀ pc i, pBigBase + 141 ≤ pc → pc < pBigBase + 143 → (M.code p_big).instr pc = some i →
     PBigInstr pc i := by
   intro pc i hlo hhi hins
@@ -173,7 +159,6 @@ theorem pBig_instrCases_hi4_switch {M : CodeModel} (hM : M.elaborate = elaborate
   rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
   all_goals (repeat (first | (apply Or.inl; exact ⟨rfl, rfl⟩) | apply Or.inr))
 
-theorem pBig_instrCases_hi4_auth {M : CodeModel} (hM : M.elaborate = elaborateText) :
     ∀ pc i, pBigBase + 143 ≤ pc → pc < pBigBase + 147 → (M.code p_big).instr pc = some i →
     PBigInstr pc i := by
   intro pc i hlo hhi hins
@@ -181,7 +166,6 @@ theorem pBig_instrCases_hi4_auth {M : CodeModel} (hM : M.elaborate = elaborateTe
   rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
   all_goals (repeat (first | (apply Or.inl; exact ⟨rfl, rfl⟩) | apply Or.inr))
 
-theorem pBig_instrCases_hi4_tail {M : CodeModel} (hM : M.elaborate = elaborateText) :
     ∀ pc i, pBigBase + 147 ≤ pc → pc < pBigBase + 148 → (M.code p_big).instr pc = some i →
     PBigInstr pc i := by
   intro pc i hlo hhi hins
