@@ -96,6 +96,19 @@ theorem started_origin (dom : Ctx → Domain) (run : Run) (c : Ctx) (hc : c ≠ 
       obtain ⟨k, c1, d1, hk, hrk, hnk⟩ := ih (by omega) h
       exact ⟨k, c1, d1, by omega, hrk, hext k hnk (by rw [hr]; intro h; cases h)⟩
 
+/-- A context other than `0` that no earlier step spawns is not started: machine A starts a context
+    other than `0` only by a spawn, so without a spawn it has no program steps (an acting step of a
+    context requires it started) and every step of it is an outside step. -/
+theorem not_started_of_no_spawn (dom : Ctx → Domain) (run : Run) (c : Ctx) (hc : c ≠ 0)
+    {n : Nat} (hn : n ≤ run.length)
+    (hno : ∀ k, k < n → ∀ c₀ d, run[k]? ≠ some (.spawn c₀ c d)) :
+    ((State.empty dom dR).after (run.take n)).started c = false := by
+  cases hst : ((State.empty dom dR).after (run.take n)).started c with
+  | false => rfl
+  | true =>
+    obtain ⟨k, c₀, d, hk, hrk, -⟩ := started_origin dom run c hc n hn hst
+    exact absurd hrk (hno k hk c₀ d)
+
 /-- A context not ended at `n` whose end step lies before `n` was crashed since that step: only a crash
     resets `ended`, an end of the context sets it, and every other step keeps it. -/
 theorem ended_of_endStep {s : State} {c c' : Ctx} (hcc : c = c') :
