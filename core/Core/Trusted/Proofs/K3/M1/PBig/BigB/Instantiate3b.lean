@@ -27,13 +27,13 @@ theorem pBig_instrCases_hi1 {M : CodeModel} (hM : M.elaborate = elaborateText) :
   · obtain h := pBig_instrCases_revoke hM ⟨hlo, hhi⟩ hins
     rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
       | ⟨rfl, rfl⟩
-    all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
+    all_goals repeat (first | exact ⟨rfl, rfl⟩ | apply Or.inr)
   · obtain h := pBig_instrCases_grant hM ⟨hlo, hhi⟩ hins
     rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-    all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
+    all_goals repeat (first | exact ⟨rfl, rfl⟩ | apply Or.inr)
   · obtain h := pBig_instrCases_share hM ⟨hlo, hhi⟩ hins
     rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-    all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
+    all_goals repeat (first | exact ⟨rfl, rfl⟩ | apply Or.inr)
 
 /-- Every instruction of `p_big` from 107 to below 127, by segment. -/
 theorem pBig_instrCases_hi2 {M : CodeModel} (hM : M.elaborate = elaborateText) :
@@ -47,13 +47,13 @@ theorem pBig_instrCases_hi2 {M : CodeModel} (hM : M.elaborate = elaborateText) :
     rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
       | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
       | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-    all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
+    all_goals repeat (first | exact ⟨rfl, rfl⟩ | apply Or.inr)
   · obtain h := pBig_instrCases_released hM ⟨hlo, hhi⟩ hins
     rcases h with ⟨rfl, rfl⟩
-    all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
+    all_goals repeat (first | exact ⟨rfl, rfl⟩ | apply Or.inr)
   · obtain h := pBig_instrCases_hash hM ⟨hlo, hhi⟩ hins
     rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-    all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
+    all_goals repeat (first | exact ⟨rfl, rfl⟩ | apply Or.inr)
 
 /-- Every instruction of `p_big` from 127 to below 139, by segment. -/
 theorem pBig_instrCases_hi3 {M : CodeModel} (hM : M.elaborate = elaborateText) :
@@ -65,16 +65,16 @@ theorem pBig_instrCases_hi3 {M : CodeModel} (hM : M.elaborate = elaborateText) :
   rcases hrange with ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩
   · obtain h := pBig_instrCases_mac hM ⟨hlo, hhi⟩ hins
     rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-    all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
+    all_goals repeat (first | exact ⟨rfl, rfl⟩ | apply Or.inr)
   · obtain h := pBig_instrCases_fence hM ⟨hlo, hhi⟩ hins
     rcases h with ⟨rfl, rfl⟩
-    all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
+    all_goals repeat (first | exact ⟨rfl, rfl⟩ | apply Or.inr)
   · obtain h := pBig_instrCases_lock hM ⟨hlo, hhi⟩ hins
     rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-    all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
+    all_goals repeat (first | exact ⟨rfl, rfl⟩ | apply Or.inr)
   · obtain h := pBig_instrCases_mark hM ⟨hlo, hhi⟩ hins
     rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-    all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
+    all_goals repeat (first | exact ⟨rfl, rfl⟩ | apply Or.inr)
 /-- Every instruction of `p_big` from 139, by segment. -/
 theorem pBig_instrCases_hi4 {M : CodeModel} (hM : M.elaborate = elaborateText) :
     ∀ pc i, pBigBase + 139 ≤ pc → pc < pBigBase + 148 → (M.code p_big).instr pc = some i →
@@ -85,16 +85,16 @@ theorem pBig_instrCases_hi4 {M : CodeModel} (hM : M.elaborate = elaborateText) :
   rcases hrange with ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩
   · obtain h := pBig_instrCases_assert hM ⟨hlo, hhi⟩ hins
     rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-    all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
+    all_goals repeat (first | exact ⟨rfl, rfl⟩ | apply Or.inr)
   · obtain h := pBig_instrCases_switch hM ⟨hlo, hhi⟩ hins
     rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-    all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
+    all_goals repeat (first | exact ⟨rfl, rfl⟩ | apply Or.inr)
   · obtain h := pBig_instrCases_auth hM ⟨hlo, hhi⟩ hins
     rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-    all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
+    all_goals repeat (first | exact ⟨rfl, rfl⟩ | apply Or.inr)
   · obtain h := pBig_instrCases_tail hM ⟨hlo, hhi⟩ hins
     rcases h with ⟨rfl, rfl⟩
-    all_goals repeat (first | (apply Or.inl; refine ⟨rfl, ?_⟩; rfl) | apply Or.inr | exact ⟨rfl, rfl⟩)
+    all_goals repeat (first | exact ⟨rfl, rfl⟩ | apply Or.inr)
 
 /-- Every instruction of `p_big` at a body address, by segment. -/
 theorem pBig_instrCases_of_elaborate {M : CodeModel} (hM : M.elaborate = elaborateText) :
