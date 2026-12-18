@@ -361,7 +361,7 @@ revocation at its index (whose cell it names), and no flush of its window came s
 theorem devCache_mem_revoke {dom : Ctx → Domain} {run : Run} :
     ∀ n, n ≤ run.length → ∀ (l : Loc) (g sz : Nat),
       (l, g, sz) ∈ ((State.empty dom dR).after (run.take n)).devCache →
-      ∃ r (hrlen : r < run.length), c' via' cell, r < n ∧ run[r] = .revoke c' via' ∧ via'.loc = l ∧
+      ∃ (r : Nat) (hrlen : r < run.length) (c' : Ctx) (via' : Cap) (cell : Cell), r < n ∧ run[r] = .revoke c' via' ∧ via'.loc = l ∧
         via'.gen = g ∧
         (((State.empty dom dR).after (run.take r)).cells l) = some cell ∧ cell.gen = g ∧
         cell.size = sz ∧
