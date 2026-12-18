@@ -169,6 +169,9 @@ def classifiedEv : Ev → Bool
   | .spec .. => true
   | .glitch .. => true
   | .allocFail .. => true
+  | .devWrite .. => false
+  | .drainDev .. => false
+  | .flushDev .. => false
 
 /-- Every event of a three-event list is one of its three events. -/
 theorem three_cases {ev : Ev} {i : Nat} {e : Ev}
