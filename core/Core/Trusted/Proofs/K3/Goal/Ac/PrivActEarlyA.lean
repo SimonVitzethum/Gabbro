@@ -38,8 +38,6 @@ theorem priv_act_early_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFault
     hask0, hask1, hask2, hask3, hendedLt, hpend⟩ := hu
   cases hs with
   | act hfin hout hstarted hended hinstr hexec =>
-    have hc0 := started_eq_zero_core hcore hstarted
-    subst hc0
     rcases hpcr with hpc | hpc | hpc | hpc | hpc | hpc | hpc | hpc
     · -- const `7` at `10`
       rw [hpc, priv_instr_elab] at hinstr
@@ -301,8 +299,8 @@ theorem priv_act_early_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFault
       subst hinstr
       cases hexec
       have hlb : joinLabel (joinLabel (((u.ctl 0).atJoin (elaborateText p_priv)).msg 1).elim
-          0 Msg.label) (((u.ctl 0).atJoin (elaborateText p_priv)).msgLab 1))
-          (((u.ctl 0).atJoin (elaborateText p_priv)).ctlLab) = 0 := by
+          0 Msg.label (((u.ctl 0).atJoin (elaborateText p_priv)).msgLab 1))
+          (((u.ctl 0).atJoin (elaborateText p_priv)).ctlLab)) = 0 := by
         have hmsgLab1 : ((u.ctl 0).atJoin (elaborateText p_priv)).msgLab 1 = 0 :=
           (ctlBook_atJoin hbook).2.2.1 1
         have helim : (((u.ctl 0).atJoin (elaborateText p_priv)).msg 1).elim 0
