@@ -186,14 +186,16 @@ theorem effect_of {s : State} {r : Step} (hm : memorySafeAt s r) (l : Loc) : Wor
       · show (if l = l' then ((s.devPending.find? (fun p => p.2.loc = l')).elim (s.word l)
           (fun p => p.2.value)) else s.word l) = E1.value
         rw [if_pos hl.symm, hp0]
+        rfl
       · show ((s.devPending.find? (fun p => p.2.loc = l')).elim (s.word l') (fun p => p.2.value)) = E1.value
         rw [hp0]
+        rfl
     · refine WordEffect.none ?_ rfl (by
         intro v hv
         have hv' : (l, v) ∈ (s.devPending.find? (fun p => p.2.loc = l')).elim s.dirty
             (fun p => (l', p.2.value) :: s.dirty) := hv
         cases hf : s.devPending.find? (fun p => p.2.loc = l') with
-        | none => exact hv'
+        | none => rw [hf] at hv'; simpa only [Option.elim_none] using hv'
         | some p0 =>
           rw [hf] at hv'
           rcases List.mem_cons.mp hv' with h | h
