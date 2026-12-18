@@ -162,9 +162,9 @@ theorem f1_bGuarantees {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : 
       lockExclusive := hx.1.2.2.1.lockExclusive
       readsFrom := hx.1.2.2.1.readsFrom }
     · intro i ev c hh hi huses
-      rcases hform i ev hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
-        ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;>
-        (try rw [heq] at huses) <;> (try dsimp only at huses) <;> cases huses
+      rcases hform i ev hi with rfl | ⟨dd, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl |
+        ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨l0, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ | ⟨l, rfl⟩ <;>
+        dsimp only [Ev.UsesMem] at huses <;> cases huses
     · intro f g base gen hf _
       rcases hf with ⟨c, hh, d, shp, he⟩ | ⟨c, hh, he⟩ | ⟨c, hh, he⟩
       · exact (hno_free f c hh d shp he.1).elim
@@ -179,7 +179,7 @@ theorem f1_bGuarantees {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : 
     · intro i e a c m hi hcite _
       rcases hform i e hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m2, heq, -, -⟩ | heq |
         ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨ld, heq⟩ <;>
-        (try rw [heq] at hcite) <;> (try dsimp only at hcite) <;> cases hcite
+        cases hcite
     · intro i c m ch r a hi
       rcases hform i _ hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m2, heq, -, -⟩ | heq |
         ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩
