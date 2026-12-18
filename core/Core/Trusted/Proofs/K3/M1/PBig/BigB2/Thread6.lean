@@ -60,8 +60,8 @@ theorem cellsAt_alive_of_alive {x : Execution} :
             simp only [Execution.cellsAt, Execution.cellsStep, hev, hb, ↓reduceIte]
             exact hst'
         | free c hh d shp =>
-          have hh := hstep0.1 c hh d shp rfl
-          have hb' : ¬ (base = hh.base) := fun hh2 => hh hh2.symm
+          have hne := hstep0.1 c hh d shp rfl
+          have hb' : ¬ (base = hh.base) := fun hh2 => hne hh2.symm
           refine ⟨st', ?_, hst'ne⟩
           simp only [Execution.cellsAt, Execution.cellsStep, hev, hb', ↓reduceIte]
           exact hst'
@@ -277,7 +277,9 @@ theorem cellsAt_some_created {x : Execution} :
         | some c0 =>
           obtain ⟨sz0, gn0, st0⟩ := c0
           simp only [hci, Option.map_some] at h
-          injection h with h1 h2 h3
+          injection h with h1
+          simp only [Prod.mk.injEq] at h1
+          obtain ⟨h1, h2, -⟩ := h1
           subst h1
           subst h2
           obtain ⟨a, own, l, kd, pu, ha⟩ := ih base sz0 gn0 st0 hci
@@ -323,12 +325,12 @@ theorem cellsAt_gen_mono {x : Execution}
             simp only [Prod.mk.injEq] at h1
             obtain ⟨-, h2, -⟩ := h1
             subst h2
-            have hle : gen ≤ (x.cellsAt j b2).elim 0 (fun c => c.2.1 + 1) := by
-              cases hcj : x.cellsAt j b2 with
+            have hle : gen ≤ (x.cellsAt j base).elim 0 (fun c => c.2.1 + 1) := by
+              cases hcj : x.cellsAt j base with
               | none => simp only [hcj] at hgn ⊢; omega
               | some c0 =>
                 obtain ⟨sz0, gn0, st0⟩ := c0
-                have hle1 := ih i b2 sz gen sz0 gn0 st st0 hij' hi hcj.symm
+                have hle1 := ih i base sz gen sz0 gn0 st st0 hij' hi hcj.symm
                 simp only [hcj] at hgn ⊢
                 omega
             omega
@@ -343,7 +345,9 @@ theorem cellsAt_gen_mono {x : Execution}
             | some c0 =>
               obtain ⟨sz0, gn0, st0⟩ := c0
               simp only [hci, Option.map_some] at hj
-              injection hj with h1 h2 h3
+              injection hj with h1
+              simp only [Prod.mk.injEq] at h1
+              obtain ⟨-, h2, -⟩ := h1
               subst h2
               exact ih i hh.base sz gen sz0 gn0 st st0 hij' hi hci
           · simp only [Execution.cellsAt, Execution.cellsStep, hev, hb, ↓reduceIte] at hj
@@ -357,7 +361,9 @@ theorem cellsAt_gen_mono {x : Execution}
             | some c0 =>
               obtain ⟨sz0, gn0, st0⟩ := c0
               simp only [hci, Option.map_some] at hj
-              injection hj with h1 h2 h3
+              injection hj with h1
+              simp only [Prod.mk.injEq] at h1
+              obtain ⟨-, h2, -⟩ := h1
               subst h2
               exact ih i hh.base sz gen sz0 gn0 st st0 hij' hi hci
           · simp only [Execution.cellsAt, Execution.cellsStep, hev, hb, ↓reduceIte] at hj
@@ -371,7 +377,9 @@ theorem cellsAt_gen_mono {x : Execution}
             | some c0 =>
               obtain ⟨sz0, gn0, st0⟩ := c0
               simp only [hci, Option.map_some] at hj
-              injection hj with h1 h2 h3
+              injection hj with h1
+              simp only [Prod.mk.injEq] at h1
+              obtain ⟨-, h2, -⟩ := h1
               subst h2
               exact ih i hh.base sz gen sz0 gn0 st st0 hij' hi hci
           · simp only [Execution.cellsAt, Execution.cellsStep, hev, hb, ↓reduceIte] at hj
