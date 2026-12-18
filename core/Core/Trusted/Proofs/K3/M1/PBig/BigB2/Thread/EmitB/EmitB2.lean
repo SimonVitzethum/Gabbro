@@ -10,15 +10,70 @@ namespace Gabbro.Core.Goal.M1.BigB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-/-- The remaining cases of `genB_emit_at`: a register anticipated at the
-    successor address, or whose handle the step changes, is the destination of
-    an allocation of the step, or its range at the successor address is the
-    range at the current address. Between `pBigBase + 28` and
-    `pBigBase + 36` the emitting instructions are the reporting allocations
-    at `pBigBase + 28` and `pBigBase + 30` into register `1` with status
-    register `8`, the store at `pBigBase + 35` (its successor only advances)
-    and the load at `pBigBase + 36` (its successor writes register `3` and
-    advances, handles unchanged); the other instructions emit no event. -/
+theorem genCapRangeB_false_at_29 (h : GenCapRangeB pBigBase (pBigBase + 29) 1) : False := by
+  unfold GenCapRangeB at h
+  omega
+theorem genCapRangeB_false_at_31 (h : GenCapRangeB pBigBase (pBigBase + 31) 1) : False := by
+  unfold GenCapRangeB at h
+  omega
+theorem genCapRangeB_false_at_40 (h : GenCapRangeB pBigBase (pBigBase + 40) 1) : False := by
+  unfold GenCapRangeB at h
+  omega
+theorem genCapRangeB_false_at_49 (h : GenCapRangeB pBigBase (pBigBase + 49) 1) : False := by
+  unfold GenCapRangeB at h
+  omega
+theorem genCapRangeB_false_at_54 (h : GenCapRangeB pBigBase (pBigBase + 54) 1) : False := by
+  unfold GenCapRangeB at h
+  omega
+theorem linkPairB_false_at_28 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 28) K st) :
+    False := by
+  unfold LinkPairB at h
+  omega
+theorem linkPairB_false_at_30 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 30) K st) :
+    False := by
+  unfold LinkPairB at h
+  omega
+theorem linkPairB_false_at_39 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 39) K st) :
+    False := by
+  unfold LinkPairB at h
+  omega
+theorem linkPairB_false_at_48 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 48) K st) :
+    False := by
+  unfold LinkPairB at h
+  omega
+theorem linkPairB_false_at_53 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 53) K st) :
+    False := by
+  unfold LinkPairB at h
+  omega
+theorem linkPairB_false_at_37 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 37) K st) :
+    False := by
+  unfold LinkPairB at h
+  omega
+theorem linkPairB_false_at_46 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 46) K st) :
+    False := by
+  unfold LinkPairB at h
+  omega
+theorem linkPairB_at_31 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 31) K st) :
+    K = 1 ∧ st = 8 := by
+  unfold LinkPairB at h
+  omega
+theorem linkPairB_at_40 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 40) K st) :
+    K = 1 ∧ st = 8 := by
+  unfold LinkPairB at h
+  omega
+theorem linkPairB_at_49 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 49) K st) :
+    K = 1 ∧ st = 8 := by
+  unfold LinkPairB at h
+  omega
+theorem linkPairB_at_54 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 54) K st) :
+    K = 1 ∧ st = 8 := by
+  unfold LinkPairB at h
+  omega
+
+/-- The remaining cases of `genB_emit_at` between `pBigBase + 28` and
+    `pBigBase + 36`: the reporting allocations at `pBigBase + 28` and
+    `pBigBase + 30` (register `1`, status `8`), the store at `pBigBase + 35`
+    and the load at `pBigBase + 36`; the other instructions emit no event. -/
 theorem genB_emit_at_else_2b {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     (hdisj : Disjoint x) (hwf : x.WellFormed) {c : Ctx} (hc0 : c = 0)
     {dur : Instr → Nat} {i : Nat} {e : Ev} {evs : List (Nat × Ev)}
@@ -159,16 +214,10 @@ theorem genB_emit_at_else_2b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
         rw [tctl_next_pc, tctl_put_pc, tctl_atJoin_pc, hpc] at hL
         exact (linkPairB_false_at_37 hL).elim
 
-/-- The remaining cases of `genB_emit_at`: a register anticipated at the
-    successor address, or whose handle the step changes, is the destination of
-    an allocation of the step, or its range at the successor address is the
-    range at the current address. Between `pBigBase + 37` and
-    `pBigBase + 45` the emitting instructions are the free at
-    `pBigBase + 37`, the store at `pBigBase + 44` (successors only advance),
-    the reporting allocation at `pBigBase + 39` into register `1` with
-    status register `8`, and the swap at `pBigBase + 45` (its successor
-    writes register `4` and advances, handles unchanged); the other
-    instructions emit no event. -/
+/-- The remaining cases of `genB_emit_at` between `pBigBase + 37` and
+    `pBigBase + 45`: the free at `pBigBase + 37`, the allocation at
+    `pBigBase + 39` (register `1`, status `8`), the store at `pBigBase + 44`
+    and the swap at `pBigBase + 45`; the other instructions emit no event. -/
 theorem genB_emit_at_else_3a {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     (hdisj : Disjoint x) (hwf : x.WellFormed) {c : Ctx} (hc0 : c = 0)
     {dur : Instr → Nat} {i : Nat} {e : Ev} {evs : List (Nat × Ev)}
@@ -288,15 +337,10 @@ theorem genB_emit_at_else_3a {M : CodeModel} (F : PBigFacts M) {x : Execution} {
         rw [tctl_next_pc, tctl_put_pc, tctl_atJoin_pc, hpc] at hL
         exact (linkPairB_false_at_46 hL).elim
 
-/-- The remaining cases of `genB_emit_at`: a register anticipated at the
-    successor address, or whose handle the step changes, is the destination of
-    an allocation of the step, or its range at the successor address is the
-    range at the current address. Between `pBigBase + 46` and
-    `pBigBase + 55` the emitting instructions are the frees at
-    `pBigBase + 46` and `pBigBase + 51` (successors only advance) and the
-    reporting allocations at `pBigBase + 48` and `pBigBase + 53` into
-    register `1` with status register `8`; the other instructions emit no
-    event. -/
+/-- The remaining cases of `genB_emit_at` between `pBigBase + 46` and
+    `pBigBase + 55`: the frees at `pBigBase + 46` and `pBigBase + 51` and
+    the allocations at `pBigBase + 48` and `pBigBase + 53` (register `1`,
+    status `8`); the other instructions emit no event. -/
 theorem genB_emit_at_else_3b {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     (hdisj : Disjoint x) (hwf : x.WellFormed) {c : Ctx} (hc0 : c = 0)
     {dur : Instr → Nat} {i : Nat} {e : Ev} {evs : List (Nat × Ev)}
