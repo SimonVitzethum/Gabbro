@@ -60,7 +60,11 @@ theorem agree_storesWithinLabel {dom : Ctx → Domain} {run : Run} (hms : Memory
     cases hstep
     obtain ⟨⟨_, cell, hcell, hstL, hgen⟩, _⟩ := hs
     have hf := hn hw
-    rw [hcell] at hf
+    have hcl : cellLabel ((State.empty dom dR).after (run.take i)) via =
+        cell.label := by
+      simp only [cellLabel, hcell,
+        if_pos (show cell.gen = via.gen ∧ cell.state ≠ .freed from ⟨hgen.symm, by rw [hstL]; decide⟩)]
+    rw [hcl] at hf
     rw [cellLabel_read (Nat.le_of_lt hk) hcell hgen (by rw [hstL]; decide) lb hlb]
     exact hf
   | _ => cases hstep
@@ -105,14 +109,14 @@ theorem key_read {dom : Ctx → Domain} {run : Run} {τ : Nat} (hτ : τ ≤ run
     before with no crash since, and not ended since its last crash, as A requires. -/
 theorem agree_grantRuns {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     (hoc : Gabbro.Core.Ref.OutsideCleared decl hw (State.empty dom dR) run) :
-    ∀ i c d h a, (readX dom dR run).event i = some (.grant c d h a) → decl.outside c = false →
+    ∀ i c d h a shp, (readX dom dR run).event i = some (.grant c d h a shp) → decl.outside c = false →
       decl.outside d = false →
       (d = 0 ∨ ∃ s c₀ dm, (readX dom dR run).event s = some (.spawn c₀ d dm) ∧ s < i ∧
         ∀ k, s < k → k < i → (readX dom dR run).event k ≠ some .crash) ∧
       ∀ e, e < i → ((readX dom dR run).event e = some (.endCtx d) ∨
           ∃ c₀ hs, (readX dom dR run).event e = some (.preempt c₀ d hs)) →
         ∃ k, e ≤ k ∧ k < i ∧ (readX dom dR run).event k = some .crash := by
-  intro i c d h a hev houtc hout
+  intro i c d h a shp hev houtc hout
   obtain ⟨hk, hstep⟩ := reading_at (hev : (readRun (State.empty dom dR) [] run)[i]? = _)
   have ho := allSteps_at hoc hk
   generalize run[i] = r at hstep ho
@@ -164,10 +168,10 @@ theorem agree_outsideCleared {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
     | _ => cases hstep
   intro i c d h hev hout
   have hev' : ∃ e, (readX dom dR run).event i = some e ∧
-      ((∃ a, e = .grant c d h a) ∨ e = .share c d h) := by
-    rcases hev with ⟨a, ha⟩ | ha
-    · exact ⟨_, ha, Or.inl ⟨a, rfl⟩⟩
-    · exact ⟨_, ha, Or.inr rfl⟩
+      ((∃ a shp, e = .grant c d h a shp) ∨ ∃ shp, e = .share c d h shp) := by
+    rcases hev with ⟨a, shp, ha⟩ | ⟨shp, ha⟩
+    · exact ⟨_, ha, Or.inl ⟨a, shp, rfl⟩⟩
+    · exact ⟨_, ha, Or.inr ⟨shp, rfl⟩⟩
   obtain ⟨e, he, hform⟩ := hev'
   obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
   have hc := allSteps_at hcf hk
@@ -175,8 +179,8 @@ theorem agree_outsideCleared {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
   generalize run[i] = r at hstep hc ho
   subst hstep
   cases r with
-  | grant c' d' cap a' =>
-    rcases hform with ⟨a, ha⟩ | ha
+  | grant c' d' cap a' shp' =>
+    rcases hform with ⟨a, shp, ha⟩ | ⟨shp, ha⟩
     · cases ha
       obtain ⟨_, cell, hcell, hstL, hgen⟩ := hc
       obtain ⟨_, hf, hkey, hpage⟩ := ho.1 hout
@@ -191,8 +195,8 @@ theorem agree_outsideCleared {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
       rw [cellLabel_read (Nat.le_of_lt hk) hcell hgen (by rw [hstL]; decide) lb hlb]
       exact hf
     · cases ha
-  | share c' d' cap =>
-    rcases hform with ⟨a, ha⟩ | ha
+  | share c' d' cap shp' =>
+    rcases hform with ⟨a, shp, ha⟩ | ⟨shp, ha⟩
     · cases ha
     · cases ha
       obtain ⟨_, cell, hcell, hstL, hgen⟩ := hc
@@ -207,13 +211,13 @@ theorem agree_outsideCleared {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
       rw [hcell] at hf
       rw [cellLabel_read (Nat.le_of_lt hk) hcell hgen (by rw [hstL]; decide) lb hlb]
       exact hf
-  | _ => rcases hform with ⟨a, ha⟩ | ha <;> cases ha
-  intro i c d h he houtc hout
+  | _ => rcases hform with ⟨a, shp, ha⟩ | ⟨shp, ha⟩ <;> cases ha
+  intro i c d h shp he houtc hout
   obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
   have ho := allSteps_at hoc hk
   generalize run[i] = r at hstep ho
   cases r with
-  | share c' d' cap =>
+  | share c' d' cap shp' =>
     cases hstep
     obtain ⟨hst, hend⟩ := ho.2 houtc hout
     refine ⟨?_, fun e helt hee => ?_⟩

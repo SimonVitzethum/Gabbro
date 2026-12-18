@@ -75,7 +75,7 @@ theorem advances_of_chain_send_pg {xs : Nat → Execution} {outside : Ctx → Bo
     (xs (m + 1)).AdvancesIn outside 0 (xs m).size := by
   refine ⟨sendEvN, hm, rfl, rfl, ?_⟩
   intro d hh hcase
-  rcases hcase with ⟨a, hg⟩ | hg <;> simp only [sendEvN, reduceCtorEq] at hg
+  rcases hcase with ⟨a, shp, hg⟩ | ⟨shp, hg⟩ <;> simp only [sendEvN, reduceCtorEq] at hg
 
 /-- A fair event of context `0` at `p0` that is not the send is its tick or its touch. -/
 theorem fair_event_tt_pg {h : Hw} (hrows : M0.rowsHold p0 h) {y : Execution}

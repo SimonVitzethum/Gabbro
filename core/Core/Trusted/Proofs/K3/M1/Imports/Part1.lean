@@ -194,6 +194,8 @@ public import Core.Trusted.Proofs.K3.M1.F1.FamA.ObsA
 public import Core.Trusted.Proofs.K3.M1.F1.FamA.ProbA
 public import Core.Trusted.Proofs.K3.M1.F1.FamA.ProbMid
 public import Core.Trusted.Proofs.K3.M1.F1.FamA.ProbB
+public import Core.Trusted.Proofs.K3.M1.F1.FamA2.SecureAPair
+public import Core.Trusted.Proofs.K3.M1.F1.FamA2.SecureALow
 public import Core.Trusted.Proofs.K3.M1.F1.FamA.SecureA
 public import Core.Trusted.Proofs.K3.M1.F1.FamA.ProbNI
 public import Core.Trusted.Proofs.K3.M1.F1.FamA.ChoiceA
@@ -258,9 +260,11 @@ public import Core.Trusted.Proofs.K3.M1.Ref.RefAB.ListsA11
 public import Core.Trusted.Proofs.K3.M1.Ref.RefAB.ListsA12
 public import Core.Trusted.Proofs.K3.M1.Ref.RefAB.ListsA13
 public import Core.Trusted.Proofs.K3.M1.Ref.RefAB.ListsA14
+public import Core.Trusted.Proofs.K3.M1.Ref.RefAB15.ListsA15a
 public import Core.Trusted.Proofs.K3.M1.Ref.RefAB.ListsA15
 public import Core.Trusted.Proofs.K3.M1.Ref.RefAB.ListsA16
 public import Core.Trusted.Proofs.K3.M1.Ref.RefAB.ListsA17
+public import Core.Trusted.Proofs.K3.M1.Ref.RefAB2.ListsA18a
 public import Core.Trusted.Proofs.K3.M1.Ref.RefAB2.ListsA18
 public import Core.Trusted.Proofs.K3.M1.Ref.RefAB2.ListsA19
 public import Core.Trusted.Proofs.K3.M1.Ref.RefAB2.ListsA20

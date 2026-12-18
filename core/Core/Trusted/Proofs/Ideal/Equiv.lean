@@ -24,7 +24,7 @@ def clB : Gabbro.Core.Axiomatic.Ev := .clause 1 true
     continuations both ways) holds of two distinct lists: the two private clause events of the two
     contexts, in either order, under no execution at all. -/
 theorem implB_equiv_erfuellbar : ∃ (E : Gabbro.Core.Axiomatic.Execution → Prop) (a b : List Gabbro.Core.Axiomatic.Ev),
-    a ≠ b ∧ (Gabbro.Core.Axiomatic.implB E (fun _ => false) none).equiv a b := by
+    a ≠ b ∧ (Gabbro.Core.Axiomatic.implB (⟨fun _ => none, fun _ => 0⟩ : Gabbro.Core.Ref.Code) E (fun _ => false) none).equiv a b := by
   refine ⟨fun _ => False, [clA, clB], [clB, clA], ?_, List.Perm.swap clB clA [], ?_,
     fun _ hx _ => hx.elim, fun _ hx _ => hx.elim⟩
   · intro h

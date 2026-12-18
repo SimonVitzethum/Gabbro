@@ -52,11 +52,16 @@ structure Taint where
       later mapping succeeds depends on which ranges are already mapped, so the result register of a
       mapping call carries it. -/
   shape : Nat
+  /-- The answers the shape label depends on, as `shape` collects them: a mapping call's result carries the
+      shape answers from before it, and a successful mapping or region end adds its own (its arguments and
+      control, in `argsAns`) for the mappings after it. -/
+  shapeAns : List (Nat × Nat)
 
 /-- No label anywhere. -/
 def Taint.zero : Taint :=
   ⟨fun _ _ => 0, fun _ => 0, fun _ => [], fun _ => [], fun _ => 0, fun _ => 0, fun _ _ => false, fun _ => false,
-    fun _ => false, fun _ _ => [], fun _ => [], fun _ => [], fun _ => [], fun _ => [], fun _ _ => none, 0, 0, 0⟩
+    fun _ => false, fun _ _ => [], fun _ => [], fun _ => [], fun _ => [], fun _ => [], fun _ _ => none, 0, 0, 0,
+    []⟩
 
 /-- The label of the control of thread `k`: of every conditional jump it has not joined since. -/
 def Taint.pc (τ : Taint) (k : Nat) : Nat := (τ.pcs k).foldl (fun l e => l ||| e.1) 0
@@ -287,7 +292,10 @@ noncomputable def Taint.step0 (img : SImage) (τ : Taint) : SState × SEv → Ta
         { τ with reg := setR d (τ.flag k ||| τ.reg k d ||| c), rel := setV d (rr && keep),
                  ans := setA d (τ.flagAns k ++ τ.ans k d ++ ca) }
       | _ => match img.ann rip with
-        | some (.finishRegion b _) => { τ with shape := τ.shape ||| τ.reg k b ||| c }
+        | some (.finishRegion b _) =>
+            { τ with
+              shape := τ.shape ||| τ.reg k b ||| c
+              shapeAns := τ.shapeAns ++ τ.ans k b ++ ca }
         | _ => τ
     | _, _ => τ
   | (_, .drain k p) =>
@@ -305,7 +313,8 @@ noncomputable def Taint.step0 (img : SImage) (τ : Taint) : SState × SEv → Ta
     let ra := match s.threads k, img.io.reads n args with
       | some t, some (a, len) => τ.rangeAns t k a len
       | _, _ => []
-    let as := ((img.io.input n args).map fun q => (q, τ.now)).toList ++ τ.argsAns k ++ ra
+    let as := ((img.io.input n args).map fun q => (q, τ.now)).toList ++ τ.argsAns k ++ ra ++
+      (if img.io.mapsKind n args then τ.shapeAns else [])
     let caller : List (Pending × Nat) := match s.threads k with | some t => t.buf.zip (τ.buf k) | none => []
     let callerA : List (Pending × List (Nat × Nat)) := match s.threads k with
       | some t => t.buf.zip (τ.bufAns k) | none => []
@@ -325,6 +334,8 @@ noncomputable def Taint.step0 (img : SImage) (τ : Taint) : SState × SEv → Ta
       | none => memAns1
     { τ with shape := τ.shape ||| (if isMap then τ.args k ||| τ.pc k else 0) |||
                  (if (img.io.revokes n args).isSome then τ.args k else 0),
+             shapeAns := τ.shapeAns ++ (if isMap then τ.argsAns k else []) ++
+                 (if (img.io.revokes n args).isSome then τ.argsAns k else []),
              reg := fun k' q => if k' = k ∧ q = .rax then l else if k' = k ∧ q = .rcx then τ.pc k
                else if k' = k ∧ q = .r11 then τ.flag k ||| τ.pc k
                else if (k' = k ∧ img.io.keeps q = false) ∨ (s.threads k').isNone then τ.whole k
@@ -358,7 +369,8 @@ noncomputable def Taint.step0 (img : SImage) (τ : Taint) : SState × SEv → Ta
              durAns := fun x => if w * 8 ≤ x ∧ x < w * 8 + 8 ∧ Taint.inDurable img x then τ.memAns x else τ.durAns x }
   | (_, .crash) => { Taint.zero with
       mem := fun x => if Taint.inDurable img x then τ.dur x else 0, dur := τ.dur,
-      quot := τ.quot, shape := τ.shape, now := τ.now, memAns := Taint.memAnsCrash img τ.durAns,
+      quot := τ.quot, shape := τ.shape, shapeAns := τ.shapeAns, now := τ.now,
+      memAns := Taint.memAnsCrash img τ.durAns,
       durAns := Taint.memAnsCrash img τ.durAns }
   | (_, .fault a _) =>
     { τ with mem := fun x => if x = a then τ.mem x ||| (1 <<< 64) else τ.mem x,

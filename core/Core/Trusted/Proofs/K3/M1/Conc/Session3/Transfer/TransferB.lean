@@ -108,7 +108,7 @@ theorem sess_thread_transfer_append {M : CodeModel} {txt : String} (F : SessFact
             msg := (fun r => if r = 1 then some (j, msg) else
               (t.atJoin (M.code txt).joinAt).msg r),
             msgLab := (fun r => if r = 1 then
-              joinLabel ((t.atJoin (M.code txt).joinAt).lab 0)
+              joinLabel (joinLabel ((t.atJoin (M.code txt).joinAt).lab 0) msg.label)
                 ((t.atJoin (M.code txt).joinAt).ctlLab)
               else (t.atJoin (M.code txt).joinAt).msgLab r),
             pc := (t.atJoin (M.code txt).joinAt).pc + 1 } with ht'takedef
@@ -207,7 +207,7 @@ theorem sess_thread_transfer_append {M : CodeModel} {txt : String} (F : SessFact
             msg := (fun r => if r = 1 then none else
               (t.atJoin (M.code txt).joinAt).msg r),
             msgLab := (fun r => if r = 1 then
-              joinLabel ((t.atJoin (M.code txt).joinAt).lab 0)
+              joinLabel (joinLabel ((t.atJoin (M.code txt).joinAt).lab 0) 0)
                 ((t.atJoin (M.code txt).joinAt).ctlLab)
               else (t.atJoin (M.code txt).joinAt).msgLab r),
             pc := (t.atJoin (M.code txt).joinAt).pc + 1 } with ht'none2def

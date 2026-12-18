@@ -87,15 +87,6 @@ def Ctl.branched (l : Ctl) (r : Reg) (t : Nat) : Ctl :=
   { l with pc := t, ctl := (l.lab r ||| ((l.ctl.find? fun e => e.2 == l.pc).map Prod.fst).getD 0, l.pc) ::
       l.ctl.filter fun e => e.2 != l.pc }
 
-/-- The label of the cell a handle names: the cell's label when the cell exists and its generation is the
-    handle's, and the top label (`1 <<< 64`) otherwise, as on B (`Execution.CellLabel`): a stale or empty
-    handle names no cell of its generation, so what it touches is labelled as by nothing known, never by
-    the label of a cell of another generation at the same base. -/
-def cellLabel (s : State) (cap : Cap) : Nat :=
-  match s.cells cap.loc with
-  | some cell => if cell.gen = cap.gen then cell.label else 1 <<< 64
-  | none => 1 <<< 64
-
 /-- Put a handle into a handle register and continue at the next address. -/
 def Ctl.withCap (l : Ctl) (k : Reg) (cap : Cap) : Ctl := { l with cap := upd l.cap k cap, pc := l.pc + 1 }
 
@@ -230,14 +221,15 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (C
   | take (m : Reg) (qid : Reg) :
       Exec hw s c l d tl (.take m qid) none { l with
         msg := upd l.msg m (newestReceived s c (l.reg qid)),
-        msgLab := upd l.msgLab m (joinLabel (l.lab qid) l.ctlLab),
+        msgLab := upd l.msgLab m (joinLabel (joinLabel (l.lab qid) ((newestReceived s c (l.reg qid)).elim 0
+          Msg.label)) l.ctlLab),
         taken := upd l.taken m s.received.length,
         pc := l.pc + 1 }
   | grant (k : Reg) (dst : Reg) (auth : Option Reg) : Exec hw s c l d tl (.grant k dst auth) (some (.grant c (l.reg dst)
-    (l.cap k) (authMsg s c l auth))) l.next
+    (l.cap k) (authMsg s c l auth) (joinLabel (joinLabel (cellLabel s (l.cap k)) (l.capLab k)) l.ctlLab))) l.next
   | pick (k : Reg) (i : Reg) :
       Exec hw s c l d tl (.pick k i) none ((l.withCap k (((s.held c)[l.reg i]?).getD noCap)).withCapLab k (joinLabel
-        (l.lab i) l.ctlLab))
+        (joinLabel (l.lab i) l.ctlLab) s.shapeLab))
   | quarantine (k : Reg) : Exec hw s c l d tl (.quarantine k) (some (.quarantine c (l.cap k))) l.next
   | revoke (k : Reg) : Exec hw s c l d tl (.revoke k) (some (.revoke c (l.cap k))) l.next
   | erase (k : Reg) : Exec hw s c l d tl (.erase k) (some (.erase c (l.cap k))) l.next
@@ -274,7 +266,8 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (C
   | msgPayload (r : Reg) (m : Reg) :
       Exec hw s c l d tl (.msgPayload r m) none (l.set r ((l.msg m).elim 0 Msg.payload) (joinLabel (joinLabel ((l.msg
         m).elim 0 Msg.label) (l.msgLab m)) l.ctlLab)).next
-  | share (k : Reg) (dst : Reg) : Exec hw s c l d tl (.share k dst) (some (.share c (l.reg dst) (l.cap k))) l.next
+  | share (k : Reg) (dst : Reg) : Exec hw s c l d tl (.share k dst) (some (.share c (l.reg dst) (l.cap k)
+    (joinLabel (joinLabel (cellLabel s (l.cap k)) (l.capLab k)) l.ctlLab))) l.next
   | msgPresent (r : Reg) (m : Reg) :
       Exec hw s c l d tl (.msgPresent r m) none (l.set r (if (l.msg m).isSome then 1 else 0) (joinLabel (l.msgLab m)
         l.ctlLab)).next
@@ -394,9 +387,10 @@ def OutsideStep (decl : Decl) (hw : Hw) (conf : Ctx → Bool) (faults crashes : 
       (∀ b cell, s.cells b = some cell → cell.state ≠ .freed → b + cell.size ≤ base ∨ base + size ≤ b) ∧
       (∀ cell, s.cells base = some cell → cell.state = .freed) ∧
       layout = rawLayout size ∧ base % hw.pageWords = 0 ∧ size % hw.pageWords = 0 ∧ base + size ≤ 2 ^ 64
-  | .grant c d cap a => decl.outside c = true ∧ decl.outside d = false ∧ Usable s c cap ∧ a = none ∧
-      decl.device d = false
-  | .share c d cap => decl.outside c = true ∧ decl.outside d = false ∧ Usable s c cap ∧ decl.device d = false
+  | .grant c d cap a shp => decl.outside c = true ∧ decl.outside d = false ∧ Usable s c cap ∧ a = none ∧
+      shp = decl.clearance c ∧ decl.device d = false
+  | .share c d cap shp => decl.outside c = true ∧ decl.outside d = false ∧ Usable s c cap ∧
+      shp = decl.clearance c ∧ decl.device d = false
   | _ => False
 
 /-- The state of a code run: the reference state, the control of every context, and the state of every timing cell of

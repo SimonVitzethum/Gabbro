@@ -68,7 +68,7 @@ def readStep (s : State) (evs : List Ev) : Step → Ev
   | .send c m channel released authBy =>
       .send c (toMessage m) channel released (authBy.bind (answerIndex evs c))
   | .recv c m => .recv c (toMessage m)
-  | .grant c d cap authBy => .grant c d (toHandle cap) (authBy.bind (answerIndex evs c))
+  | .grant c d cap authBy shp => .grant c d (toHandle cap) (authBy.bind (answerIndex evs c)) shp
   | .quarantine c via => .quarantine c (toHandle via)
   | .endCtx c => .endCtx c
   | .spawn c c' d => .spawn c c' d
@@ -93,7 +93,7 @@ def readStep (s : State) (evs : List Ev) : Step → Ev
   | .persist c via => .persist c (toHandle via)
   | .crash => .crash
   | .clause c holds => .clause c holds
-  | .share c d cap => .share c d (toHandle cap)
+  | .share c d cap shp => .share c d (toHandle cap) shp
   | .tick c d rd => .tick c d rd
   | .touch c cell w => .touch c cell w
   | .spec c pc n cell w sc ds => .spec c pc n cell w sc ds

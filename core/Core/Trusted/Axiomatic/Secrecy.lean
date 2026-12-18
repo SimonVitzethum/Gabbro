@@ -112,12 +112,14 @@ def Execution.ReadableLocLaterAt (x : Execution) (hw : Hw) (outside conf : Ctx �
     `CellLabel`). The cell is the one holding the location then, whatever handle an access names. -/
 def Execution.LocLabel (x : Execution) (i l lb : Nat) : Prop :=
   (∃ a base size gen owner kind purpose, x.Created a base size gen owner lb kind purpose ∧
-      base ≤ l ∧ l < base + size ∧ a < i ∧ (∀ f, x.Ends f base gen → ¬ (a < f ∧ f < i)) ∧
+      base ≤ l ∧ l < base + size ∧ a < i ∧ ¬ x.CrashBetween a i ∧
+      (∀ f, x.Ends f base gen → ¬ (a < f ∧ f < i)) ∧
       ∀ a' base' size' gen' owner' lb' kind' purpose',
         x.Created a' base' size' gen' owner' lb' kind' purpose' → base' ≤ l → l < base' + size' →
-        a' < i → (∀ f, x.Ends f base' gen' → ¬ (a' < f ∧ f < i)) → a' ≤ a) ∨
+        a' < i → ¬ x.CrashBetween a' i → (∀ f, x.Ends f base' gen' → ¬ (a' < f ∧ f < i)) → a' ≤ a) ∨
   ((∀ a base size gen owner lb kind purpose, x.Created a base size gen owner lb kind purpose →
-      base ≤ l → l < base + size → a < i → (∀ f, x.Ends f base gen → ¬ (a < f ∧ f < i)) → False) ∧
+      base ≤ l → l < base + size → a < i → ¬ x.CrashBetween a i →
+      (∀ f, x.Ends f base gen → ¬ (a < f ∧ f < i)) → False) ∧
     lb = 0)
 
 /-- The cell containing location `l` at event `i` has a label above `ℓ`. -/
@@ -189,9 +191,9 @@ noncomputable def Execution.obsOf (x : Execution) (hw : Hw) (outside conf : Ctx 
     else none
   | some (.wrap c _ dest) =>
     if outside c = false ∧ x.ReadableLoc hw outside conf clearance ℓ dest then some (.wrapped c dest) else none
-  | some (.grant c d h _) =>
+  | some (.grant c d h _ _) =>
     if outside c = false ∧ Observer outside clearance ℓ d then some (.gained d h) else none
-  | some (.share c d h) =>
+  | some (.share c d h _) =>
     if outside c = false ∧ Observer outside clearance ℓ d then some (.gained d h) else none
   | some (.endCtx c) => if outside c = false then some (.ctxEnded c) else none
   | some (.preempt _ c _) => if outside c = false then some (.ctxEnded c) else none
@@ -210,11 +212,11 @@ noncomputable def Execution.inputOf (x : Execution) (outside : Ctx → Bool) (cl
     else none
   | some (.alloc c base size gen _ _ _ _ _ _ _) =>
     if outside c = true ∧ Flows (clearance c) ℓ then some (.provided c base size gen (clearance c)) else none
-  | some (.grant c d h _) =>
+  | some (.grant c d h _ _) =>
     if outside c = true ∧ outside d = false ∧ Flows (clearance c) ℓ then
       some (.handed c d h.base h.gen (clearance c) true)
     else none
-  | some (.share c d h) =>
+  | some (.share c d h _) =>
     if outside c = true ∧ outside d = false ∧ Flows (clearance c) ℓ then
       some (.handed c d h.base h.gen (clearance c) false)
     else none
@@ -263,10 +265,31 @@ def Execution.SecretsZero (x : Execution) (outside : Ctx → Bool) (clearance : 
   (∀ i c base size gen owner label kind purpose dur ly shp,
     x.event i = some (.alloc c base size gen owner label kind purpose dur ly shp) → outside c = true →
     ¬ Flows (clearance c) ℓ → base = 0 ∧ gen = 0) ∧
-  (∀ i c d h a, x.event i = some (.grant c d h a) → outside c = true → outside d = false →
+  (∀ i c d h a shp, x.event i = some (.grant c d h a shp) → outside c = true → outside d = false →
     ¬ Flows (clearance c) ℓ → h.base = 0 ∧ h.gen = 0) ∧
-  ∀ i c d h, x.event i = some (.share c d h) → outside c = true → outside d = false →
+  ∀ i c d h shp, x.event i = some (.share c d h shp) → outside c = true → outside d = false →
     ¬ Flows (clearance c) ℓ → h.base = 0 ∧ h.gen = 0
+
+/-- The allocation requests of `x` in order, each with its outcome: the request is the acting context, the
+    size, the cell's label and the kind of the cell; the outcome is whether the provider granted it and, when
+    it did, the base it granted. A refused request has base `0`. The provider is a party of the run whose
+    choices a matching run may not remake freely (as S's host is pinned by `SameHostChoices`). -/
+def Execution.allocRequests (x : Execution) : List ((Ctx × Nat × Nat × Nat) × (Bool × Nat)) :=
+  (List.range x.size).filterMap fun i => match x.event i with
+    | some (.alloc c base size _ _ label kind _ _ _ _) =>
+        some ((c, size, label, match kind with
+          | .data => 0 | .key => 1 | .nonce => 2 | .code => 3), (true, base))
+    | some (.allocFail c size label kind _ _ _ _) =>
+        some ((c, size, label, match kind with
+          | .data => 0 | .key => 1 | .nonce => 2 | .code => 3), (false, 0))
+    | _ => none
+
+/-- The provider's choices are pinned between two runs: at the same place among the allocation requests,
+    where the two runs make the same request (context, size, label, kind), the provider answers it the same,
+    in grant or refusal and in the base granted; a request that differs may be answered differently. -/
+def Execution.SameAllocatorChoices (x x' : Execution) : Prop :=
+  ∀ (i : Nat) (a b : (Ctx × Nat × Nat × Nat) × (Bool × Nat)), x'.allocRequests[i]? = some a →
+    x.allocRequests[i]? = some b → a.1 = b.1 → a.2 = b.2
 
 /-- The first `j` events of `x`, with its relations restricted to them. -/
 def Execution.truncate (x : Execution) (j : Nat) : Execution := { x with size := j }
@@ -285,7 +308,7 @@ noncomputable def Execution.enabledChangesB (x : Execution) (E : Execution → P
 def NoninterferentAt (E : Execution → Prop) (hw : Hw) (outside conf : Ctx → Bool) (clearance : Ctx → Nat)
     (release : Ctx → Nat → Bool) (level : Nat → Nat) (isolated shared : Nat → Bool)
     (wall : List (Ctx × Nat) → Nat) (ℓ : Nat) : Prop :=
-  ∀ x, E x → ∃ x', E x' ∧ x'.SecretsZero outside clearance ℓ ∧
+  ∀ x, E x → ∃ x', E x' ∧ x'.SecretsZero outside clearance ℓ ∧ x'.SameAllocatorChoices x ∧
     x'.lowInputs outside clearance wall isolated ℓ = x.lowInputs outside clearance wall
     isolated ℓ ∧ x'.noiseList = x.noiseList ∧
     x'.lowOutputs hw outside conf clearance release level isolated ℓ = x.lowOutputs hw outside conf clearance release
@@ -293,13 +316,14 @@ def NoninterferentAt (E : Execution → Prop) (hw : Hw) (outside conf : Ctx → 
     x'.sharedSeen shared wall = x.sharedSeen shared wall ∧ x'.enabledChangesB E outside wall isolated level ℓ =
       x.enabledChangesB E outside wall isolated level ℓ ∧
     (∀ z, E z → x.Extends z → ∃ z', E z' ∧ x'.Extends z' ∧ z'.SecretsZero outside clearance ℓ ∧
+      z'.SameAllocatorChoices z ∧
       z'.lowInputs outside clearance wall isolated
       ℓ = z.lowInputs outside clearance wall isolated ℓ ∧ z'.noiseList = z.noiseList ∧
       z'.lowOutputs hw outside conf clearance release level isolated ℓ = z.lowOutputs hw outside conf clearance release
         level isolated ℓ ∧
       z'.sharedSeen shared wall = z.sharedSeen shared wall ∧ z'.enabledChangesB E outside wall isolated level ℓ =
         z.enabledChangesB E outside wall isolated level ℓ) ∧
-    (∀ z', E z' → x'.Extends z' → ∃ z, E z ∧ x.Extends z ∧
+    (∀ z', E z' → x'.Extends z' → ∃ z, E z ∧ x.Extends z ∧ z'.SameAllocatorChoices z ∧
       z'.lowInputs outside clearance wall isolated ℓ = z.lowInputs outside clearance
       wall isolated ℓ ∧ z'.noiseList = z.noiseList ∧
       z'.lowOutputs hw outside conf clearance release level isolated ℓ = z.lowOutputs hw outside conf clearance release

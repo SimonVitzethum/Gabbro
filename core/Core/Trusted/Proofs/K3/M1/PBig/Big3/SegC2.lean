@@ -137,8 +137,8 @@ theorem act_allocFree18 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
         fun h => absurd h (by omega), fun _ => hu.ticketLocks.2.2.2.2.2 (by omega)⟩
   refine ⟨?_, ?_⟩
   exact inv_freeStep hu rfl rfl hpcge (by
-    obtain ⟨-, cell, hcellEq, -, hgenEq⟩ := husable1
-    exact ⟨cell, hcellEq, hgenEq.symm⟩) hphase
+    obtain ⟨-, cell, hcellEq, hstateEq, hgenEq⟩ := husable1
+    exact ⟨cell, hcellEq, hgenEq.symm, by rw [hstateEq]; decide⟩) hphase
   · intro st hst
     simp only [Option.some.injEq] at hst
     subst hst

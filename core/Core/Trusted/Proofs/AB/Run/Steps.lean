@@ -120,7 +120,7 @@ theorem simInv_silent {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
   · have hx' := hx
     rw [hu] at hx'
     obtain ⟨t', hs, hrel'⟩ := sim_silent hx' (hrel.atJoin code) (takeFacts_of hR (Nat.le_of_lt hτl0) hev)
-      (heldList_read dom dom run c (Nat.le_of_lt hτl0))
+      (heldList_read dom dom run c (Nat.le_of_lt hτl0)) (shapeLab_after_take τ (Nat.le_of_lt hτl0))
     have hup1 := Upto.silent (u.ref.dom c) (u.uarch (hw.timingCell (u.ref.dom c))) hup hown
       (by rw [← hrel.pc]; exact hins) (by rw [hev]; exact hs) (by rw [hev]; exact hdm)
     have hup2 := Upto.tick hup1 rfl rfl (htime.1 _) hτs (by

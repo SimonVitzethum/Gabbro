@@ -58,8 +58,8 @@ theorem simple_noSw (h : simpleOk evs = true) : ∀ i j, ¬ Sw (Execution.ofList
     ⟨c, c', hi, _⟩ | ⟨_, ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩⟩
   · have := simple_of h hi
     cases this
-  · rcases hh with ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _⟩ | ⟨_, hi⟩ |
-      ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ |
+  · rcases hh with ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, hi, _⟩ | ⟨_, hi⟩ |
+      ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ |
       ⟨hi, _⟩ | ⟨_, _, _, hi, _⟩
     all_goals (have := simple_of (dom := dom) h hi; cases this)
   · have hf := List.all_eq_true.mp (Bool.and_eq_true _ _ ▸ h).2 _ (mem_of_event hi)
@@ -118,7 +118,7 @@ theorem simple_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} (h : simpleOk evs =
     have := hs hi
     cases this
   · show Current (Execution.ofList evs dom)
-    refine ⟨fun i hh e a du hi => ?_, fun i c m ch r a hi => ?_, fun i c d hh a hi => ?_⟩ <;>
+    refine ⟨fun i hh e a du hi => ?_, fun i c m ch r a hi => ?_, fun i c d hh a shp hi => ?_⟩ <;>
       (have := hs hi; cases this)
   · show NoLeak (Execution.ofList evs dom)
     refine ⟨?_, ?_, ?_, ?_, ?_⟩
@@ -138,7 +138,7 @@ theorem simple_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} (h : simpleOk evs =
       have := hs hi
       cases this
   · show Confined (Execution.ofList evs dom)
-    intro i c d hh a hi
+    intro i c d hh a shp hi
     have := hs hi
     cases this
   · show LockDiscipline (Execution.ofList evs dom)

@@ -72,8 +72,8 @@ theorem xSpatial_noSw : ∀ i j, ¬ Sw xSpatial i j := by
     · cases heq
     · cases he
       cases hr1
-  · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _, _⟩ | ⟨_, hi⟩ |
-      ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨hi, _⟩ | ⟨_, _, _, hi, _⟩⟩
+  · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, hi, _, _⟩ | ⟨_, hi⟩ |
+      ⟨_, _, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨hi, _⟩ | ⟨_, _, _, hi, _⟩⟩
     all_goals
       have hc := xSpatial_cases _ _ hi
       rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
@@ -107,7 +107,7 @@ theorem xSpatial_noEnds : ∀ f base gen, ¬ xSpatial.Ends f base gen := by
 theorem xSpatial_noLoses : ∀ l, ¬ xSpatial.Loses 0 hSread l := by
   intro l hL
   simp only [Execution.Loses] at hL
-  rcases hL with ⟨d, a, heq⟩ | ⟨d, _, heq⟩ | heq | heq | heq | heq | heq | ⟨_, _, heq⟩ | ⟨d, heq⟩ <;>
+  rcases hL with ⟨d, a, _, heq⟩ | ⟨d, _, heq⟩ | heq | heq | heq | heq | heq | ⟨_, _, heq⟩ | ⟨d, heq⟩ <;>
     rcases xSpatial_mem_cases (xSpatial_mem_of heq) with h | h | h <;> cases h
 
 /-- The spatial run gives the handle by allocation. -/
@@ -248,7 +248,7 @@ theorem xSpatial_noEffectLeak : Current xSpatial ∧ NoLeak xSpatial ∧ Confine
     · intro i c m ch r a hi
       have hc := xSpatial_cases i _ hi
       rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-    · intro i c d h a hi
+    · intro i c d h a shp hi
       have hc := xSpatial_cases i _ hi
       rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · refine ⟨?_, ?_, ?_, ?_, ?_⟩
@@ -282,7 +282,7 @@ theorem xSpatial_noEffectLeak : Current xSpatial ∧ NoLeak xSpatial ∧ Confine
       · intro w hw hwi
         have hc := xSpatial_cases i _ hi
         rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · intro i c d h a hi
+  · intro i c d h a shp hi
     have hc := xSpatial_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 /-- The spatial run keeps locks, provenance, phases, time, barriers, jumps and flows. -/

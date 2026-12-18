@@ -146,8 +146,9 @@ theorem cstep_sess_act {M : CodeModel} {txt : String}
           msg := upd ((u.ctl 0).atJoin (M.code txt)).msg 1
             (newestReceived u.ref 0 (((u.ctl 0).atJoin (M.code txt)).reg 0)),
           msgLab := upd ((u.ctl 0).atJoin (M.code txt)).msgLab 1
-            (joinLabel (((u.ctl 0).atJoin (M.code txt)).lab 0)
-              ((u.ctl 0).atJoin (M.code txt)).ctlLab),
+            (joinLabel (joinLabel (((u.ctl 0).atJoin (M.code txt)).lab 0)
+              ((newestReceived u.ref 0 (((u.ctl 0).atJoin (M.code txt)).reg 0)).elim 0
+                Msg.label)) ((u.ctl 0).atJoin (M.code txt)).ctlLab),
           taken := upd ((u.ctl 0).atJoin (M.code txt)).taken 1
             u.ref.received.length,
           pc := ((u.ctl 0).atJoin (M.code txt)).pc + 1 }) (.take 1 0)) with hw
@@ -177,13 +178,19 @@ theorem cstep_sess_act {M : CodeModel} {txt : String}
           by_cases hr1 : r = 1
           · subst hr1
             show upd ((u.ctl 0).atJoin (M.code txt)).msgLab 1
-                (joinLabel (((u.ctl 0).atJoin (M.code txt)).lab 0)
-                  ((u.ctl 0).atJoin (M.code txt)).ctlLab) 1 = 0
+                (joinLabel (joinLabel (((u.ctl 0).atJoin (M.code txt)).lab 0)
+                  ((newestReceived u.ref 0 (((u.ctl 0).atJoin (M.code txt)).reg 0)).elim 0
+                    Msg.label)) ((u.ctl 0).atJoin (M.code txt)).ctlLab) 1 = 0
             rw [updAtSelf, hlabA0, hctlLabA]
-            simp only [joinLabel, Nat.or_zero]
+            cases hnr : newestReceived u.ref 0 (((u.ctl 0).atJoin (M.code txt)).reg 0) with
+            | none => rfl
+            | some m =>
+              simp only [hnr, joinLabel, Nat.zero_or, Nat.or_zero]
+              exact (hnew m hnr).2.1
           · show upd ((u.ctl 0).atJoin (M.code txt)).msgLab 1
-                (joinLabel (((u.ctl 0).atJoin (M.code txt)).lab 0)
-                  ((u.ctl 0).atJoin (M.code txt)).ctlLab) r = 0
+                (joinLabel (joinLabel (((u.ctl 0).atJoin (M.code txt)).lab 0)
+                  ((newestReceived u.ref 0 (((u.ctl 0).atJoin (M.code txt)).reg 0)).elim 0
+                    Msg.label)) ((u.ctl 0).atJoin (M.code txt)).ctlLab) r = 0
             rw [updAtOther _ _ hr1]
             exact hmsgLabInv r,
         haj.2.2.2.2.2.2,

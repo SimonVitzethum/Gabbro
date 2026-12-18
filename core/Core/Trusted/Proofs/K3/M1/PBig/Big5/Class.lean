@@ -39,7 +39,7 @@ def PBigExtra (h : Hw) (s : State) (r : Step) : Prop :=
       (ev.rf = none → ev.kind = .read → ev.value = s.word ev.loc)
   | .send .. => True
   | .recv .. => True
-  | .grant _ d cap _ => PBigOutsidePart h s d cap
+  | .grant _ d cap _ _ => PBigOutsidePart h s d cap
   | .quarantine .. => True
   | .endCtx c => leakFreeAt s (.endCtx c)
   | .spawn .. => True
@@ -63,7 +63,7 @@ def PBigExtra (h : Hw) (s : State) (r : Step) : Prop :=
   | .persist .. => True
   | .crash => True
   | .clause .. => True
-  | .share _ d cap => PBigOutsidePart h s d cap
+  | .share _ d cap _ => PBigOutsidePart h s d cap
   | .fault .. => True
   | .lockWait c l => lockDisciplineAt s (.lockWait c l)
   | .tick .. => True

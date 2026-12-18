@@ -130,7 +130,7 @@ theorem sess_thread_transfer_append_end {M : CodeModel} {txt : String} (F : Sess
           set t'take : TCtl := { t with
             msg := (fun r => if r = 1 then some (j, msg) else t.msg r),
             msgLab := (fun r => if r = 1 then
-              joinLabel (t.lab 0) t.ctlLab
+              joinLabel (joinLabel (t.lab 0) msg.label) t.ctlLab
               else t.msgLab r),
             pc := t.pc + 1 } with ht'takedef
           have hs' : Silent y h.hash 0 (nextIndex y (p0 :: evs1))
@@ -230,7 +230,7 @@ theorem sess_thread_transfer_append_end {M : CodeModel} {txt : String} (F : Sess
           set t'none2 : TCtl := { t with
             msg := (fun r => if r = 1 then none else t.msg r),
             msgLab := (fun r => if r = 1 then
-              joinLabel (t.lab 0) t.ctlLab
+              joinLabel (joinLabel (t.lab 0) 0) t.ctlLab
               else t.msgLab r),
             pc := t.pc + 1 } with ht'none2def
           have hs' : Silent y h.hash 0 (nextIndex y (p0 :: evs1))

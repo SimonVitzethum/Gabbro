@@ -110,7 +110,7 @@ def noStaleAt (s : State) : Step → Prop
       ((s.received.filter fun p => decide (p.1 = c ∧ p.2.qid = a.qid)).getLast?).map Prod.snd = some a
   | .send c _ _ _ (some a) =>
       ((s.received.filter fun p => decide (p.1 = c ∧ p.2.qid = a.qid)).getLast?).map Prod.snd = some a
-  | .grant c _ _ (some a) =>
+  | .grant c _ _ (some a) _ =>
       ((s.received.filter fun p => decide (p.1 = c ∧ p.2.qid = a.qid)).getLast?).map Prod.snd = some a
   | _ => True
 

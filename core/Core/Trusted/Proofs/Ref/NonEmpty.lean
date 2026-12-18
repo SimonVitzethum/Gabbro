@@ -214,7 +214,7 @@ theorem refErasureViolated : ∃ init steps, ¬ Erasure (fun _ => false) init st
 
 theorem refConfinementViolated : ∃ init steps, ¬ Confinement init steps := by
   let cap : Cap := { loc := 7, gen := 0, write := true }
-  let step : Step := .grant 0 1 cap none
+  let step : Step := .grant 0 1 cap none 0
   let init : State := State.empty (fun _ => 0)
   refine ⟨init, [step], ?_⟩
   apply notAllSteps_of_notAt

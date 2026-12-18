@@ -147,7 +147,7 @@ theorem runNoLeak_current : Current runNoLeak := by
     rcases runNoLeak_event i _ hacc with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · intro i c m ch r a hs
     rcases runNoLeak_event i _ hs with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
-  · intro i c d h a hg
+  · intro i c d h a shp hg
     rcases runNoLeak_event i _ hg with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runNoLeak_not_noleak : ¬ NoLeak runNoLeak := by
@@ -168,7 +168,7 @@ theorem runNoLeak_not_noleak : ¬ NoLeak runNoLeak := by
   exact runNoLeak_noEnds f 0 0 hends
 
 theorem runNoLeak_confined : Confined runNoLeak := by
-  intro i c d h a hgr
+  intro i c d h a shp hgr
   rcases runNoLeak_event i _ hgr with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runNoLeak_lockdiscipline : LockDiscipline runNoLeak := by

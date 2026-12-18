@@ -264,13 +264,13 @@ theorem waitsGroupWitnessB_erfuellbar : ∃ M : CodeModel, M.WaitsGroupWitnessB 
     have hconf : Confined (Execution.ofList []
         (waitModel.initDom ([waitTextA, waitTextB].getD k ""))
         (durableOfText ([waitTextA, waitTextB].getD k ""))) := by
-      intro i c d hh a hi
+      intro i c d hh a shp hi
       rw [hempty i] at hi
       cases hi
     have hsh : SharesConfined (Execution.ofList []
         (waitModel.initDom ([waitTextA, waitTextB].getD k ""))
         (durableOfText ([waitTextA, waitTextB].getD k ""))) := by
-      intro i c d hh hi
+      intro i c d hh shp hi
       rw [hempty i] at hi
       cases hi
     refine ⟨?_, rfl, fun i c m hi => (ofList_nil_event_false hi).elim,

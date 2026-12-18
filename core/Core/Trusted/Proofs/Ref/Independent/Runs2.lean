@@ -26,7 +26,7 @@ def protoDecl : Decl := { trivialDecl with protocol := fun _ => some [] }
 def reachDecl : Decl := { trivialDecl with reach := fun _ => some ([], []) }
 
 def runRace : Run :=
-  [.alloc 0 1 1 0 .data 0 0 secretLayout false 0, .spawn 0 1 0, .share 0 1 (capAt 1),
+  [.alloc 0 1 1 0 .data 0 0 secretLayout false 0, .spawn 0 1 0, .share 0 1 (capAt 1) 0,
    .access 0 (capAt 1) w5 none 0, .access 1 (capAt 1) w6 none 0]
 def runBudget : Run := [.tick 0 1 false]
 def runRequired : Run := [.require 0 1]

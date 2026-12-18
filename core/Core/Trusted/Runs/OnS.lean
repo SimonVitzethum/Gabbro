@@ -47,8 +47,8 @@ def creations (run : Run) : List (Loc × Nat × Nat × Ctx) :=
     device writes into memory the program gave it or it passed to the program, a window on S. -/
 def aOutsideWrites (run : Run) (party : Ctx) : List Nat :=
   let passed := run.filterMap fun st => match st with
-    | .grant c _ cap _ => if c = party then some (cap.loc, cap.gen) else none
-    | .share c _ cap => if c = party then some (cap.loc, cap.gen) else none
+    | .grant c _ cap _ _ => if c = party then some (cap.loc, cap.gen) else none
+    | .share c _ cap _ => if c = party then some (cap.loc, cap.gen) else none
     | _ => none
   let own := (creations run).filterMap fun cr =>
     if cr.2.2.2 = party ∧ (cr.1, cr.2.1) ∉ passed then some (cr.1, cr.2.1) else none
@@ -97,8 +97,8 @@ def aMarkList : Step → List (Nat × Nat)
       fun w => (layout w).isSome))))))]
   | .free .. => [(1, 1)]
   | .quarantine .. => [(1, 0)]
-  | .grant _ d cap a => useMark a ++ [(2, Nat.pair d (if cap.write then 1 else 0))]
-  | .share _ d cap => [(3, Nat.pair d (if cap.write then 1 else 0))]
+    | .grant _ d cap a _ => useMark a ++ [(2, Nat.pair d (if cap.write then 1 else 0))]
+    | .share _ d cap _ => [(3, Nat.pair d (if cap.write then 1 else 0))]
   | .lockAcquire _ l rank => [(4, Nat.pair l rank)]
   | .lockRelease _ l => [(5, l)]
   | .switchDomain _ d => [(6, d)]

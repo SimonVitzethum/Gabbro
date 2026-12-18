@@ -24,8 +24,8 @@ def reachWithin (r r' : List Nat × List Nat) : Prop := (∀ ch ∈ r.1, ch ∈ 
 def reachAt (decl : Decl) (_ : State) : Step → Prop
   | .send c _ ch _ _ => ∀ r, decl.reach c = some r → ch ∈ r.1
   | .ask c q => ∀ r, decl.reach c = some r → q ∈ r.2
-  | .grant c d _ _ => ∀ r, decl.reach c = some r → decl.outside d = false
-  | .share c d _ => ∀ r, decl.reach c = some r → decl.outside d = false
+  | .grant c d _ _ _ => ∀ r, decl.reach c = some r → decl.outside d = false
+  | .share c d _ _ => ∀ r, decl.reach c = some r → decl.outside d = false
   | .spawn c c' _ => ∀ r, decl.reach c = some r → ∃ r', decl.reach c' = some r' ∧ reachWithin r' r
   | .preempt c _ => ∀ r, decl.reach c = some r → False
   | _ => True
@@ -43,8 +43,8 @@ open Gabbro.Core.Ref
 def reachOk (reach : Ctx → Option (List Nat × List Nat)) (outside : Ctx → Bool) : Ev → Prop
   | .send c _ ch _ _ => ∀ r, reach c = some r → ch ∈ r.1
   | .ask c q => ∀ r, reach c = some r → q ∈ r.2
-  | .grant c d _ _ => ∀ r, reach c = some r → outside d = false
-  | .share c d _ => ∀ r, reach c = some r → outside d = false
+  | .grant c d _ _ _ => ∀ r, reach c = some r → outside d = false
+  | .share c d _ _ => ∀ r, reach c = some r → outside d = false
   | .spawn c c' _ => ∀ r, reach c = some r → ∃ r', reach c' = some r' ∧ reachWithin r' r
   | .preempt c _ _ => ∀ r, reach c = some r → False
   | _ => True
@@ -92,8 +92,8 @@ def Execution.envUpTo (x : Execution) (outside : Ctx → Bool) (n : Option Nat) 
     | .crash | .noise .. | .writeBack _ => some e.untimed
     | .glitch c _ r v h => some (.glitch c 0 r v h)
     | .access _ ev _ _ => if outside ev.ctx = true ∧ ev.kind.writes = true then some e.untimed else none
-    | .grant c _ _ _ => if outside c = true then some e.untimed else none
-    | .share c _ _ => if outside c = true then some e.untimed else none
+    | .grant c _ _ _ _ => if outside c = true then some e.untimed else none
+    | .share c _ _ _ => if outside c = true then some e.untimed else none
     | .alloc c .. => if outside c = true then some e.untimed else none
     | _ => none
 

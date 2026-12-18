@@ -33,13 +33,13 @@ theorem startsWithUntimed_of_map_eq {x : Execution} {l l' : List Ev}
 
 /-- A path over `implB` from a list can be replayed from an untimed-equal list, ending in an
     untimed-equal list. -/
-theorem path_of_map_untimed {E : Execution → Prop} {outside : Ctx → Bool}
+theorem path_of_map_untimed {code : Code} {E : Execution → Prop} {outside : Ctx → Bool}
     {dur : Option (Nat × Nat)} {s s' : List Ev}
     (hss : s.map Ev.untimed = s'.map Ev.untimed) :
     ∀ {ls : List (Option (Ev × Bool))} {t : List Ev},
-      Path (implB E outside dur) (fun _ _ => True) s ls t →
+      Path (implB code E outside dur) (fun _ _ => True) s ls t →
       ∃ t', t'.map Ev.untimed = t.map Ev.untimed ∧
-        Path (implB E outside dur) (fun _ _ => True) s' ls t' := by
+        Path (implB code E outside dur) (fun _ _ => True) s' ls t' := by
   intro ls
   induction ls generalizing s s' with
   | nil =>
@@ -47,7 +47,7 @@ theorem path_of_map_untimed {E : Execution → Prop} {outside : Ctx → Bool}
     rcases Path.inv hp with ⟨-, rfl⟩ | ⟨l', u, ms, hls, -, -, -⟩
     · have hss' : s.map Ev.untimed = s'.map Ev.untimed := by assumption
       exact ⟨s', hss'.symm,
-        (Path.nil (M := implB E outside dur) (P := fun _ _ => True) s')⟩
+        (Path.nil (M := implB code E outside dur) (P := fun _ _ => True) s')⟩
     · cases hls
   | cons l ls ih =>
     intro t hp
@@ -65,10 +65,10 @@ theorem path_of_map_untimed {E : Execution → Prop} {outside : Ctx → Bool}
         by rw [shown_eq_of_map_untimed hss rfl]⟩
 
 /-- Equivalence over `implB` depends only on the untimed second list. -/
-theorem equiv_of_map_untimed {E : Execution → Prop} {outside : Ctx → Bool}
+theorem equiv_of_map_untimed {code : Code} {E : Execution → Prop} {outside : Ctx → Bool}
     {dur : Option (Nat × Nat)} {a b b' : List Ev}
-    (h : (implB E outside dur).equiv a b) (hm : b.map Ev.untimed = b'.map Ev.untimed) :
-    (implB E outside dur).equiv a b' := by
+    (h : (implB code E outside dur).equiv a b) (hm : b.map Ev.untimed = b'.map Ev.untimed) :
+    (implB code E outside dur).equiv a b' := by
   obtain ⟨hperm, hctx, hcont1, hcont2⟩ := h
   have hlen : b.length = b'.length := by
     have hh := congrArg List.length hm
@@ -168,7 +168,7 @@ theorem refinesB_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
         have actor_none : ∀ {ev : Ev}, e.untimed = ev → ev.ofEnv (fun _ => false) = true →
             (MB0 h).actor s (some (e.untimed, e.shown (fun _ => false) none s)) = none := by
           intro ev hform hof
-          have hh : (implB (EB0 h) (fun _ => false) none).actor s
+          have hh : (implB (M0.code p0) (EB0 h) (fun _ => false) none).actor s
               (some (e.untimed, e.shown (fun _ => false) none s)) = none := by
             rw [actor_label, ← ofEnv_untimed, hform, hof]
             rfl
@@ -208,7 +208,7 @@ theorem refinesB_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
               rw [← shown_untimed e s, hsend]; exact shown_send s
             have hactorS : (MB0 h).actor s
                 (some (e.untimed, e.shown (fun _ => false) none s)) = some 0 := by
-              have hh : (implB (EB0 h) (fun _ => false) none).actor s
+              have hh : (implB (M0.code p0) (EB0 h) (fun _ => false) none).actor s
                   (some (e.untimed, e.shown (fun _ => false) none s)) = some 0 := by
                 rw [actor_label, ← ofEnv_untimed, hsend]
                 simp only [Ev.ofEnv, ↓reduceIte]
@@ -298,7 +298,7 @@ theorem refinesB_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
   exact key ls.length ls rfl hphase hnoans hpath
 /-- The B leg of `GabbroGoal` holds for `M0` at `p0`: every accepted program under rows-holding hardware refines. -/
 theorem implB_refines_p0 : ∀ p h, M0.accepts p → M0.rowsHold p h →
-    IdealRun.RefinesIdeal (implB (fun x => ∃ w, M0.execsB p
+    IdealRun.RefinesIdeal (implB (M0.code p) (fun x => ∃ w, M0.execsB p
       {h with isolated := fun _ => false, wall := w} x) (M0.decl p).outside (durableOfText p)) [] := by
   intro p h hacc hrows
   have hp0 : p = p0 := (m0_accepts_iff p).mp hacc

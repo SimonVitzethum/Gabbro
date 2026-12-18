@@ -190,13 +190,13 @@ theorem mem4_no_sw {evs : List Ev}
       have hc := hmem i _ hi
       rcases hc with hcase | hcase | hcase | hcase <;> simp only [sendEvN, noiseEvN, tickEvN,
         touchEvN, reduceCtorEq] at hcase
-    · obtain ⟨c, d, hh, a, e, hi, -⟩ := h
+    · obtain ⟨c, d, hh, a, shp, e, hi, -⟩ := h
       have hc := hmem i _ hi
       rcases hc with hcase | hcase | hcase | hcase <;> simp only [sendEvN, noiseEvN, tickEvN,
         touchEvN, reduceCtorEq] at hcase
     · obtain ⟨⟨e, hi⟩, hj⟩ := h
       exact hnoC hj
-    · obtain ⟨c, d, hh, e, hi, -⟩ := h
+    · obtain ⟨c, d, hh, shp, e, hi, -⟩ := h
       have hc := hmem i _ hi
       rcases hc with hcase | hcase | hcase | hcase <;> simp only [sendEvN, noiseEvN, tickEvN,
         touchEvN, reduceCtorEq] at hcase

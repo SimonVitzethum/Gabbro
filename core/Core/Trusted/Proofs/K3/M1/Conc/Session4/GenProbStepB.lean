@@ -226,7 +226,7 @@ theorem sessGenBInvD_emit_sendLoop {outFirst : Bool} {hw : Hw} {t : TCtl}
 def sessPostTake (t : TCtl) : TCtl :=
   { t with
       msg := fun r => if r = 1 then none else t.msg r,
-      msgLab := fun r => if r = 1 then joinLabel (t.lab 0) t.ctlLab else t.msgLab r,
+      msgLab := fun r => if r = 1 then joinLabel (joinLabel (t.lab 0) 0) t.ctlLab else t.msgLab r,
       pc := t.pc + 1 }
 
 /-- The silent take-none from an invariant control at `2` leaves the
@@ -248,10 +248,10 @@ theorem sessGenBInvD_silent_take {outFirst : Bool} {hw : Hw} {t : TCtl}
   · intro r
     by_cases hr1 : r = 1
     · subst hr1
-      show joinLabel (t.lab 0) t.ctlLab = 0
+      show joinLabel (joinLabel (t.lab 0) 0) t.ctlLab = 0
       rw [h3 0, hctlLab]
-      exact joinLabel_zero_zero
-    · show (if r = 1 then joinLabel (t.lab 0) t.ctlLab else t.msgLab r) = 0
+      simp only [joinLabel_zero_zero]
+    · show (if r = 1 then joinLabel (joinLabel (t.lab 0) 0) t.ctlLab else t.msgLab r) = 0
       simp only [hr1, ↓reduceIte]
       exact h4 r
   · intro r hr

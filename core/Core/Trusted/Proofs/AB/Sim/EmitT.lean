@@ -166,7 +166,7 @@ theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List
       withAi_stores _ _, fun w => by rw [withAi_readsFrom], fun du pre' => by rw [withAi_rfVisible], hnext.lab'⟩
     have hE := Emits.grant (x := Execution.ofList evs domB dR) (hw := hw) (dur := dur) (c := c) (i := τ)
       (t := t) k dst auth (authIdxB (Execution.ofList evs domB dR) s c l pre auth) (authIdx_take_transient hrel E hτ hctx₀ hhw₀ auth)
-    rw [← hrel.reg, ← hrel.cap k] at hE
+    rw [← hrel.reg, ← hrel.cap k, ← hrel.capLab, ← hctl, E.createdLab] at hE
     exact hE
   | quarantine k =>
     refine ⟨t.next, readStep s pre _, ?_, rfl, fun w => Iff.rfl, fun du pre' => Iff.rfl, hnext.lab'⟩
@@ -286,7 +286,7 @@ theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List
     refine ⟨t.next, readStep s pre _, ?_, rfl, fun w => Iff.rfl, fun du pre' => Iff.rfl, hnext.lab'⟩
     have hE := Emits.share (x := Execution.ofList evs domB dR) (hw := hw) (dur := dur) (c := c) (i := τ)
       (t := t) k dst
-    rw [← hrel.cap k, ← hrel.reg] at hE
+    rw [← hrel.cap k, ← hrel.reg, ← hrel.capLab, ← hctl, E.createdLab] at hE
     exact hE
 
 end Gabbro.Core.AB

@@ -54,7 +54,7 @@ theorem runCurrent_noleak : NoLeak runCurrent := by
     · rcases runCurrent_event i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> rcases runCurrent_event w _ hw with ⟨rfl, heq2⟩ | ⟨rfl, heq2⟩ | ⟨rfl, heq2⟩ | ⟨rfl, heq2⟩ | ⟨rfl, heq2⟩ <;> cases heq2
 
 theorem runCurrent_confined : Confined runCurrent := by
-  intro i c d h a hgr
+  intro i c d h a shp hgr
   rcases runCurrent_event i _ hgr with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
     ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 

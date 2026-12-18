@@ -20,8 +20,8 @@ open Gabbro.Core.Axiomatic
 /-- No event of the excluded kind occurs in an execution classified by `BEventFormMem`. -/
 theorem mem_no_grant {base : Nat} {x : Execution}
     (hform : ∀ i e, x.event i = some e → BEventFormMem base e) :
-    ∀ i c d hh a, x.event i ≠ some (.grant c d hh a) := by
-    intro i c d hh a hi
+    ∀ i c d hh a shp, x.event i ≠ some (.grant c d hh a shp) := by
+    intro i c d hh a shp hi
     rcases hform i _ hi with ⟨b, gen, owner, dd, heq, -⟩ | ⟨dd, heq⟩ | ⟨b, g, dd, heq⟩ |
       ⟨b, g, rf, v, dd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq | ⟨m, heq, -, -⟩ |
       heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> cases heq
@@ -29,8 +29,8 @@ theorem mem_no_grant {base : Nat} {x : Execution}
 /-- No event of the excluded kind occurs in an execution classified by `BEventFormMem`. -/
 theorem mem_no_share {base : Nat} {x : Execution}
     (hform : ∀ i e, x.event i = some e → BEventFormMem base e) :
-    ∀ i c d hh, x.event i ≠ some (.share c d hh) := by
-    intro i c d hh hi
+    ∀ i c d hh shp, x.event i ≠ some (.share c d hh shp) := by
+    intro i c d hh shp hi
     rcases hform i _ hi with ⟨b, gen, owner, dd, heq, -⟩ | ⟨dd, heq⟩ | ⟨b, g, dd, heq⟩ |
       ⟨b, g, rf, v, dd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq | ⟨m, heq, -, -⟩ |
       heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> cases heq

@@ -62,6 +62,24 @@ theorem execsB_of_classified_ctx0_out0 {M : CodeModel} {p : String} {hw : Hw}
         (∃ pc n cell w sc ds, p.2 = .spec 0 pc n cell w sc ds) ∨
         ∃ pc r v h, p.2 = .glitch 0 pc r v h :=
     fun j c₀ hs hj => (hNoPreempt j c₀ 0 hs hj).elim
+  have hgrant0 : ∀ j c' d hh a shp',
+      (Execution.ofList evs (fun _ => 0) none).event j =
+        some (.grant c' d hh a shp') →
+      (M.decl p).outside c' = true → shp' = (M.decl p).clearance c' := by
+    intro j c' d hh a shp' hj hou'
+    have h0 : c' = 0 := hctx0 j (.grant c' d hh a shp') hj
+    subst h0
+    rw [hout0] at hou'
+    exact (Bool.false_ne_true hou').elim
+  have hshare0 : ∀ j c' d hh shp',
+      (Execution.ofList evs (fun _ => 0) none).event j =
+        some (.share c' d hh shp') →
+      (M.decl p).outside c' = true → shp' = (M.decl p).clearance c' := by
+    intro j c' d hh shp' hj hou'
+    have h0 : c' = 0 := hctx0 j (.share c' d hh shp') hj
+    subst h0
+    rw [hout0] at hou'
+    exact (Bool.false_ne_true hou').elim
   refine ⟨⟨ofList_wellFormed_any, ?_, hRuntime,
     fun i l v hi => (hNoFault i l v hi).elim,
     fun i hi => (hNoCrash i hi).elim,
@@ -71,8 +89,10 @@ theorem execsB_of_classified_ctx0_out0 {M : CodeModel} {p : String} {hw : Hw}
     ?_, fun i c m hi => hRecv i c m hi,
     fun i hh e a d hi => hAccess i hh e a d hi,
     fun i l v hi => (hNoFault i l v hi).elim,
-    fun i c base size gen owner label kind purpose du ly shp hi =>
-      hAlloc i c base size gen owner label purpose du shp kind ly hi⟩
+    fun i c base size gen owner label kind purpose du ly shp hi hou =>
+      ⟨(hAlloc i c base size gen owner label purpose du shp kind ly hi hou).1,
+        (hAlloc i c base size gen owner label purpose du shp kind ly hi hou).2,
+        hgrant0, hshare0⟩⟩
   · funext c
     show (0 : Nat) = M.initDom p c
     exact (hdoms c).symm
@@ -368,7 +388,7 @@ theorem execsB_of_three {M : CodeModel} {p : String} {hw : Hw} {ev : Ev}
 
 /-- The share event of the share refuter: the empty handle shared by context
     `0` to itself. -/
-def shareEv25 : Ev := .share 0 0 noHandle
+def shareEv25 : Ev := .share 0 0 noHandle (1 <<< 64)
 
 /-- The execution of the share of `r25`. -/
 def xShare25 : Execution := Execution.ofList [shareEv25, tickEvN, touchEvN] (fun _ => 0) none
@@ -402,8 +422,13 @@ theorem k3m1_nv230_j23 {M : CodeModel} (hE : M.elaborate = elaborateText)
   have hemits : Emits xShare25 h
       (fun ins' => h.dur ins' 0 ((TCtl.init (M.code r25) 0).view ins')) 0 0
       ((TCtl.init (M.code r25) 0).atJoin (M.code r25).joinAt) (.share 0 0) shareEv25
-      (((TCtl.init (M.code r25) 0).atJoin (M.code r25).joinAt).next) :=
-    Emits.share 0 0
+      (((TCtl.init (M.code r25) 0).atJoin (M.code r25).joinAt).next) := by
+    have h0 := Emits.share (x := xShare25) (hw := h)
+      (dur := fun ins' => h.dur ins' 0 ((TCtl.init (M.code r25) 0).view ins')) (c := 0) (i := 0)
+      (t := ((TCtl.init (M.code r25) 0).atJoin (M.code r25).joinAt)) 0 0
+    convert h0 using 2
+    simp only [shareEv25, TCtl.atJoin, TCtl.init, TCtl.ctlLab, Execution.createdLabelAt,
+      Execution.cellsAt, joinLabel, Nat.or_zero, List.filter_nil, List.foldl_nil]
   have hclass : classifiedEv shareEv25 = true := rfl
   have hu : xShare25.uarchAt 1 (h.timingCell 0) = 0 := by
     rw [tcell 0]
@@ -435,6 +460,6 @@ theorem k3m1_nv230_j23 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hholds 7 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))), xShare25, hexecs, ?_⟩
   intro hg
   have h23 : SharesConfined xShare25 := hg
-  exact not_holds_three_zero (h23 0 0 0 noHandle rfl).1
+  exact not_holds_three_zero (h23 0 0 0 noHandle (1 <<< 64) rfl).1
 
 end Gabbro.Core.Goal.M1.RefAB3

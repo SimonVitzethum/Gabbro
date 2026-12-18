@@ -61,15 +61,15 @@ theorem pm_bGuarantees {M : CodeModel} {p : String} {qlab : Nat → Nat}
       ⟨m2, heq, -, -⟩ | ⟨m2, heq, -, -⟩ | heq |
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨pc, n, cell, w, sc, ds, heq, -⟩ |
       ⟨l0, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> cases heq
-  have hno_grant : ∀ i c d hh a, x.event i ≠ some (.grant c d hh a) := by
-    intro i c d hh a hi
+  have hno_grant : ∀ i c d hh a shp, x.event i ≠ some (.grant c d hh a shp) := by
+    intro i c d hh a shp hi
     rcases hform i _ hi with heq | heq | heq | heq | ⟨hsP, heq⟩ | heq |
       ⟨dd, _rd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨cell, w, heq⟩ |
       ⟨m2, heq, -, -⟩ | ⟨m2, heq, -, -⟩ | heq |
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨pc, n, cell, w, sc, ds, heq, -⟩ |
       ⟨l0, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> cases heq
-  have hno_share : ∀ i c d hh, x.event i ≠ some (.share c d hh) := by
-    intro i c d hh hi
+  have hno_share : ∀ i c d hh shp, x.event i ≠ some (.share c d hh shp) := by
+    intro i c d hh shp hi
     rcases hform i _ hi with heq | heq | heq | heq | ⟨hsP, heq⟩ | heq |
       ⟨dd, _rd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨cell, w, heq⟩ |
       ⟨m2, heq, -, -⟩ | ⟨m2, heq, -, -⟩ | heq |
@@ -179,7 +179,7 @@ theorem pm_bGuarantees {M : CodeModel} {p : String} {qlab : Nat → Nat}
       raceFree := fun i j h1 e1 a1 d1 h2 e2 a2 d2 hi =>
         (hno_access i h1 e1 a1 d1 hi).elim
       current := ⟨fun i hh e a d hi => (hno_access i hh e a d hi).elim, ?_,
-        fun i c d hh a hi => (hno_grant i c d hh a hi).elim⟩
+        fun i c d hh a shp hi => (hno_grant i c d hh a shp hi).elim⟩
       noLeak := ⟨fun i c hh _ hholds _ =>
         (pm_holds_none hInstr hentry0 hentry2 hout hlabel hcpu hx2 c hh i hholds).elim,
         fun i c l r _ => ⟨fun a ha => (hno_lockAcquire a c l r ha).elim,
@@ -188,7 +188,7 @@ theorem pm_bGuarantees {M : CodeModel} {p : String} {qlab : Nat → Nat}
         fun i c d l r hi => (hno_switch i c d hi).elim,
         fun i c0 c hs l r _ => ⟨fun a ha => (hno_lockAcquire a c l r ha).elim,
           fun w hw => (hno_lockWait w c l hw).elim⟩⟩
-      confined := fun i c d hh a hi => (hno_grant i c d hh a hi).elim
+      confined := fun i c d hh a shp hi => (hno_grant i c d hh a shp hi).elim
       lockDiscipline := ⟨fun i c l r hi => (hno_lockAcquire i c l r hi).elim,
         fun i c l hi => (hno_lockRelease i c l hi).elim⟩
       askProvenance := ?_
@@ -261,15 +261,15 @@ theorem pm_bGuarantees {M : CodeModel} {p : String} {qlab : Nat → Nat}
     exact (hno_access i hh e a d hi).elim
   · intro i c holds hi
     exact (hno_clause i c holds hi).elim
-  · refine ⟨?_, fun i c d hh a hi => (hno_grant i c d hh a hi).elim,
-      fun i c d hh hi => (hno_share i c d hh hi).elim,
+  · refine ⟨?_, fun i c d hh a shp hi => (hno_grant i c d hh a shp hi).elim,
+      fun i c d hh shp hi => (hno_share i c d hh shp hi).elim,
       fun i c c' d _ => hout c'⟩
     intro i c d hh hi
-    rcases hi with ⟨a, ha⟩ | ha
-    · exact (hno_grant i c d hh a ha).elim
-    · exact (hno_share i c d hh ha).elim
-  · intro i c d hh hi
-    exact (hno_share i c d hh hi).elim
+    rcases hi with ⟨a, shp, ha⟩ | ⟨shp, ha⟩
+    · exact (hno_grant i c d hh a shp ha).elim
+    · exact (hno_share i c d hh shp ha).elim
+  · intro i c d hh shp hi
+    exact (hno_share i c d hh shp hi).elim
   · intro i c l rank lim hi
     exact (hno_lockAcquire i c l rank hi).elim
   · intro i c m ch a hi
@@ -417,7 +417,7 @@ theorem pm_bGuarantees {M : CodeModel} {p : String} {qlab : Nat → Nat}
         ⟨m2, heq, -, -⟩ | ⟨m2, heq, -, -⟩ | heq |
         ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨pc, n, cell, w, sc, ds, heq, -⟩ |
         ⟨l0, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;>
-        rw [heq] at huse <;> rcases huse with hu | ⟨d, a, hu⟩ | ⟨d, hu⟩ <;> cases hu
+        rw [heq] at huse <;> rcases huse with hu | ⟨d, a, shp, hu⟩ | ⟨d, shp, hu⟩ <;> cases hu
     · intro a base size gen owner label kind purpose b n _ hdur
       rw [hdurable] at hdur
       cases hdur

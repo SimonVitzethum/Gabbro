@@ -43,13 +43,13 @@ theorem k3m1_pEnds_bGuaranteesB {M : CodeModel} (hE : M.elaborate = elaborateTex
     rcases hform i _ hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ |
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨m, heq, -, -⟩ | heq | heq | ⟨l, v, heq⟩ |
       ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> cases heq
-  have hno_grant : ∀ i c d hh a, x.event i ≠ some (.grant c d hh a) := by
-    intro i c d hh a hi
+  have hno_grant : ∀ i c d hh a shp, x.event i ≠ some (.grant c d hh a shp) := by
+    intro i c d hh a shp hi
     rcases hform i _ hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ |
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨m, heq, -, -⟩ | heq | heq | ⟨l, v, heq⟩ |
       ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> cases heq
-  have hno_share : ∀ i c d hh, x.event i ≠ some (.share c d hh) := by
-    intro i c d hh hi
+  have hno_share : ∀ i c d hh shp, x.event i ≠ some (.share c d hh shp) := by
+    intro i c d hh shp hi
     rcases hform i _ hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ |
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨m, heq, -, -⟩ | heq | heq | ⟨l, v, heq⟩ |
       ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> cases heq
@@ -139,10 +139,10 @@ theorem k3m1_pEnds_bGuaranteesB {M : CodeModel} (hE : M.elaborate = elaborateTex
     · intro i c hhh _ hholds _
       obtain ⟨s, -, hgives, -⟩ := hholds
       rcases hgives with ⟨size, owner, label, kind, purpose, dur, ly, shp, hev, -⟩ |
-        ⟨d, a, hev⟩ | ⟨d, hev⟩ | ⟨h0, hev, -, -⟩ | ⟨c', hs, hev, -, -⟩
+        ⟨d, a, shp, hev⟩ | ⟨d, shp, hev⟩ | ⟨h0, hev, -, -⟩ | ⟨c', hs, hev, -, -⟩
       · exact (hno_alloc s c hhh.base size hhh.gen owner label kind purpose dur ly shp hev).elim
-      · exact (hno_grant s d c hhh a hev).elim
-      · exact (hno_share s d c hhh hev).elim
+      · exact (hno_grant s d c hhh a shp hev).elim
+      · exact (hno_share s d c hhh shp hev).elim
       · exact (hno_protect s c h0 hev).elim
       · exact (hno_preempt s c c' hs hev).elim
     · intro i c l r _
@@ -166,9 +166,9 @@ theorem k3m1_pEnds_bGuaranteesB {M : CodeModel} (hE : M.elaborate = elaborateTex
       raceFree := fun i j h1 e1 a1 d1 h2 e2 a2 d2 hi =>
         (hno_access i h1 e1 a1 d1 hi).elim
       current := ⟨fun i hh e a d hi => (hno_access i hh e a d hi).elim, ?_,
-        fun i c d hh a hi => (hno_grant i c d hh a hi).elim⟩
+        fun i c d hh a shp hi => (hno_grant i c d hh a shp hi).elim⟩
       noLeak := hNoLeak
-      confined := fun i c d hh a hi => (hno_grant i c d hh a hi).elim
+      confined := fun i c d hh a shp hi => (hno_grant i c d hh a shp hi).elim
       lockDiscipline := ⟨fun i c l r hi => (hno_lockAcquire i c l r hi).elim,
         fun i c l hi => (hno_lockRelease i c l hi).elim⟩
       askProvenance := ?_
@@ -256,15 +256,15 @@ theorem k3m1_pEnds_bGuaranteesB {M : CodeModel} (hE : M.elaborate = elaborateTex
     exact (hno_access i hh e a d hi).elim
   · intro i c holds hi
     exact (hno_clause i c holds hi).elim
-  · refine ⟨?_, fun i c d hh a hi => (hno_grant i c d hh a hi).elim,
-      fun i c d hh hi => (hno_share i c d hh hi).elim,
+  · refine ⟨?_, fun i c d hh a shp hi => (hno_grant i c d hh a shp hi).elim,
+      fun i c d hh shp hi => (hno_share i c d hh shp hi).elim,
       fun i c c' d hi => (hno_spawn i c c' d hi).elim⟩
     intro i c d hh hi
-    rcases hi with ⟨a, ha⟩ | ha
-    · exact (hno_grant i c d hh a ha).elim
-    · exact (hno_share i c d hh ha).elim
-  · intro i c d hh hi
-    exact (hno_share i c d hh hi).elim
+    rcases hi with ⟨a, shp, ha⟩ | ⟨shp, ha⟩
+    · exact (hno_grant i c d hh a shp ha).elim
+    · exact (hno_share i c d hh shp ha).elim
+  · intro i c d hh shp hi
+    exact (hno_share i c d hh shp hi).elim
   · intro i c l rank lim hi
     exact (hno_lockAcquire i c l rank hi).elim
   · intro i c m ch a hi
@@ -318,7 +318,7 @@ theorem k3m1_pEnds_bGuaranteesB {M : CodeModel} (hE : M.elaborate = elaborateTex
       rcases hform i e hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ |
         ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨m, heq, -, -⟩ | heq | heq | ⟨l, v, heq⟩ |
         ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> rw [heq] at huse <;>
-          rcases huse with hu | ⟨d, a, hu⟩ | ⟨d, hu⟩ <;>
+          rcases huse with hu | ⟨d, a, shp, hu⟩ | ⟨d, shp, hu⟩ <;>
         cases hu
     · intro a base size gen owner label kind purpose b n _ hdur
       rw [hdurable] at hdur

@@ -30,8 +30,8 @@ def f1EB (M : CodeModel) (p : String) (h : Hw) : Execution → Prop :=
 
 /-- Machine B at a family program under hardware `h`, outside `false`, no durable
     region. -/
-def f1MB (M : CodeModel) (p : String) (h : Hw) : IdealRun.Impl :=
-  implB (f1EB M p h) (fun _ => false) none
+noncomputable def f1MB (M : CodeModel) (p : String) (h : Hw) : IdealRun.Impl :=
+  implB (M.code p) (f1EB M p h) (fun _ => false) none
 
 /-- The phase of a thread control at a family program: the core fields and the exact
     owed/program-counter shape of the phase. `pj1` covers both the control after the

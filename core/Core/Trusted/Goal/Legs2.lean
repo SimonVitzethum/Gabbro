@@ -53,7 +53,11 @@ def CodeModel.execsB (M : CodeModel) (p : String) (h : Hw) : Execution → Prop 
     (∀ i l v, x.event i = some (.fault l v) → v < 2 ^ 64) ∧
     ∀ i c base size gen owner label kind purpose dur ly shp, x.event i = some (.alloc c base size gen owner label kind
       purpose dur ly shp) →
-      (M.decl p).outside c = true → label = (M.decl p).clearance c ∧ owner = M.initDom p c
+      (M.decl p).outside c = true → label = (M.decl p).clearance c ∧ owner = M.initDom p c ∧
+    (∀ i c d h a shp, x.event i = some (.grant c d h a shp) → (M.decl p).outside c = true →
+      shp = (M.decl p).clearance c) ∧
+    ∀ i c d h shp, x.event i = some (.share c d h shp) → (M.decl p).outside c = true →
+      shp = (M.decl p).clearance c
 /-- The runs of A of program `p` under hardware choice `h`, each read event by event as an execution. -/
 def CodeModel.execsA (M : CodeModel) (p : String) (h : Hw) : Execution → Prop := fun x =>
   ∃ es u, ReachesBy (M.step p h) (M.init p) es u ∧
@@ -75,6 +79,7 @@ def CodeModel.readOf (M : CodeModel) (p : String) (tr : List (Option CEv × CSys
 def CodeModel.SecureA (M : CodeModel) (p : String) (h : Hw) (ℓ : Nat) : Prop :=
   ∀ tr, Trace (M.step p h) (M.init p) tr → ∃ tr', Trace (M.step p h) (M.init p) tr' ∧
     (M.readOf p tr').SecretsZero (M.decl p).outside (M.decl p).clearance ℓ ∧
+    (M.readOf p tr').SameAllocatorChoices (M.readOf p tr) ∧
     (M.readOf p tr').lowInputs (M.decl p).outside (M.decl p).clearance h.wall h.isolated ℓ =
       (M.readOf p tr).lowInputs (M.decl p).outside (M.decl p).clearance h.wall h.isolated ℓ ∧
     noiseOf tr' = noiseOf tr ∧
@@ -87,6 +92,7 @@ def CodeModel.SecureA (M : CodeModel) (p : String) (h : Hw) (ℓ : Nat) : Prop :
     (∀ z, Trace (M.step p h) (M.init p) z → (∃ suf, tr ++ suf = z) → ∃ z', Trace (M.step p h) (M.init p) z' ∧ (∃ suf',
       tr' ++ suf' = z') ∧
       (M.readOf p z').SecretsZero (M.decl p).outside (M.decl p).clearance ℓ ∧
+      (M.readOf p z').SameAllocatorChoices (M.readOf p z) ∧
       (M.readOf p z').lowInputs (M.decl p).outside (M.decl p).clearance h.wall h.isolated ℓ =
         (M.readOf p z).lowInputs (M.decl p).outside (M.decl p).clearance h.wall h.isolated ℓ ∧
       noiseOf z' = noiseOf z ∧
@@ -96,7 +102,7 @@ def CodeModel.SecureA (M : CodeModel) (p : String) (h : Hw) (ℓ : Nat) : Prop :
       sharedSeen h z' = sharedSeen h z ∧ enabledChanges (M.code p) (M.decl p) h (M.init p) ℓ z' = enabledChanges (M.code
         p) (M.decl p) h (M.init p) ℓ z) ∧
     (∀ z', Trace (M.step p h) (M.init p) z' → (∃ suf', tr' ++ suf' = z') → ∃ z, Trace (M.step p h) (M.init p) z ∧ (∃
-      suf, tr ++ suf = z) ∧
+      suf, tr ++ suf = z) ∧ (M.readOf p z').SameAllocatorChoices (M.readOf p z) ∧
       (M.readOf p z').lowInputs (M.decl p).outside (M.decl p).clearance h.wall h.isolated ℓ =
         (M.readOf p z).lowInputs (M.decl p).outside (M.decl p).clearance h.wall h.isolated ℓ ∧
       noiseOf z' = noiseOf z ∧
@@ -216,7 +222,7 @@ def Step.touchesAt (r : Step) (a : Nat) : Bool :=
   match r with
   | .alloc _ base size .. => decide (base ≤ a ∧ a < base + size)
   | .free _ via _ _ | .erase _ via | .persist _ via | .quarantine _ via | .revoke _ via | .protect _ via
-    | .grant _ _ via _ | .share _ _ via => via.loc ≤ a
+    | .grant _ _ via _ _ | .share _ _ via _ => via.loc ≤ a
   | .access _ _ ev _ _ => ev.loc == a
   | .crypto _ key nonce .. => key.loc ≤ a || (match nonce with | some l => l == a | none => false)
   | .wrap _ key dest => key.loc ≤ a || dest == a
@@ -238,8 +244,8 @@ def probeTouchesA : CEv → CEv → Bool
   | .spec c _ _ cell _ _ _, .act c' none .. => c' == c
   | .spec c _ _ cell _ _ _, .env r => match r with
     | .recv c' _ => c' == c
-    | .grant _ d _ _ => d == c
-    | .share _ d _ => d == c
+    | .grant _ d _ _ _ => d == c
+    | .share _ d _ _ => d == c
     | .fault .. | .writeBack _ | .access _ _ _ _ _ | .alloc .. | .crash => true
     | _ => false
   | .spec _ _ _ cell _ _ _, .spec _ _ _ cell' _ _ _ => cell == cell'
@@ -307,15 +313,30 @@ inductive InstrReachReads (code : Code) : Nat → Prop where
       InstrReachReads code q → InstrReachReads code pc
   | stepT {pc t : Nat} : code.instr pc = some (.jump t) → InstrReachReads code (pc + 1) →
       InstrReachReads code pc
+/-- An instruction cites an answer its context received (an effect with an authority register). -/
+def instrCitesAnswer : Instr → Bool
+  | .store _ _ _ _ _ _ (some _) => true
+  | .send _ _ _ _ _ (some _) => true
+  | .grant _ _ (some _) => true
+  | .crypto _ _ _ (some _) => true
+  | _ => false
+
 open Classical in
-/-- Noise, a write-back, and an unread answer, while `c`'s unit is open, stand inside it. -/
+/-- Noise, a write-back, and an answer that stands inside `c`'s open unit. An answer may stand inside only
+    under the common conditions of both machines: the context has read no answer since its last crash or
+    start and no instruction reading an answer is reachable from its current address. Read no answer,
+    as the state carries it: the context took none this start (`taken` is zero in every register,
+    which a crash resets), and either it received none this start (which also rules out citing one,
+    since a crash clears `received`) or no instruction of the code cites an answer at all. -/
 noncomputable def midACan (code : Code) (decl : Decl) (hw : Hw) (s : CSys)
     (l : Option (CEv × Bool)) (c : Nat) : Bool :=
   match l with
   | some (.noise _ _, _) => decide (openUnitA code decl hw s c)
   | some (.env (.writeBack _), _) => decide (openUnitA code decl hw s c)
   | some (.env (.recv c' _), _) => decide (c' = c ∧ openUnitA code decl hw s c ∧
-      ¬ InstrReachReads code (s.ctl c).pc)
+      ¬ InstrReachReads code (s.ctl c).pc ∧ (∀ r, (s.ctl c).taken r = 0) ∧
+      ((s.ref.received.filter fun m => decide (m.1 = c)).length = 0 ∨
+        ∀ pc i, code.instr pc = some i → instrCitesAnswer i = false))
   | _ => false
 /-- The implementation machine of `(code, decl, hw)` for the ideal construction. -/
 noncomputable def implOf (code : Code) (decl : Decl) (hw : Hw) : IdealRun.Impl where

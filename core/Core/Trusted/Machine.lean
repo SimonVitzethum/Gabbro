@@ -51,8 +51,9 @@ def Step.apply (s : State) : Step → State
   | .recv c m =>
       { s with received := s.received ++ [(c, m)],
                prompted := if (c, m.qid) ∈ s.askedBy then s.prompted ++ [(c, m)] else s.prompted }
-  | .grant c d cap _ =>
-      { s with held := upd (upd s.held c ((s.held c).filter fun x => decide (x ≠ cap))) d (cap :: s.held d),
+  | .grant c d cap _ shape =>
+      { s with shapeLab := s.shapeLab ||| shape,
+               held := upd (upd s.held c ((s.held c).filter fun x => decide (x ≠ cap))) d (cap :: s.held d),
                sharedCells := cap.loc :: s.sharedCells }
   | .quarantine c via =>
       { s with
@@ -143,7 +144,11 @@ def Step.apply (s : State) : Step → State
         forced := []
         sinceStart := [] }
   | .clause .. => s
-  | .share _ d cap => { s with held := upd s.held d (cap :: s.held d), sharedCells := cap.loc :: s.sharedCells }
+  | .share _ d cap shape =>
+      { s with
+        shapeLab := s.shapeLab ||| shape
+        held := upd s.held d (cap :: s.held d)
+        sharedCells := cap.loc :: s.sharedCells }
   | .fault l v =>
       { s with
         word := upd s.word l v

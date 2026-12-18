@@ -45,16 +45,16 @@ theorem created_hb_holds {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
     {k : Nat} {c : Ctx} {h : Handle} (hh : (readX dom dR run).Holds c h k) :
     ∃ a size o lb kd p, (readX dom dR run).Created a h.base size h.gen o lb kd p ∧ Hb (readX dom dR run) a k := by
   obtain ⟨s, hsk, hgives, _⟩ := hh
-  rcases hgives with ⟨size, o, lb, kd, p, du, ly, shp, hes, _⟩ | ⟨d, a, hes⟩ | ⟨d, hes⟩ | ⟨h0, hes, hb0, hg0, _⟩ |
+  rcases hgives with ⟨size, o, lb, kd, p, du, ly, shp, hes, _⟩ | ⟨d, a, shp2, hes⟩ | ⟨d, shp2, hes⟩ | ⟨h0, hes, hb0, hg0, _⟩ |
     ⟨c3, hs3, hes, _, hm3⟩
   · exact ⟨s, size, o, lb, kd, p, ⟨c, du, ly, shp, hes⟩, hsk⟩
-  · obtain ⟨cap', a', hrs, hcap⟩ := run_grant_of hes
+  · obtain ⟨cap', a', _, hrs, hcap⟩ := run_grant_of hes
     obtain ⟨a0, size, o, lb, kd, p, hcr, hb⟩ := created_hb hR (s + 1) s (Nat.lt_succ_self s) _ cap' hrs rfl
     have hl : cap'.loc = h.base := congrArg Handle.base hcap
     have hg : cap'.gen = h.gen := congrArg Handle.gen hcap
     rw [hl, hg] at hcr
     exact ⟨a0, size, o, lb, kd, p, hcr, Hb.trans hb hsk⟩
-  · obtain ⟨cap', hrs, hcap⟩ := run_share_of hes
+  · obtain ⟨cap', _, hrs, hcap⟩ := run_share_of hes
     obtain ⟨a0, size, o, lb, kd, p, hcr, hb⟩ := created_hb hR (s + 1) s (Nat.lt_succ_self s) _ cap' hrs rfl
     have hl : cap'.loc = h.base := congrArg Handle.base hcap
     have hg : cap'.gen = h.gen := congrArg Handle.gen hcap
@@ -185,16 +185,16 @@ theorem end_used {dom : Ctx → Domain} {run : Run} {f base g : Nat} (h : (readX
 /-- Every grant of the reading of a run of A passes a handle its context holds, of a live cell. -/
 theorem agree_confined {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run) :
     Gabbro.Core.Axiomatic.Confined (readX dom dR run) := by
-  intro i c d h a he
-  obtain ⟨cap, a', hr, hcap⟩ := run_grant_of he
+  intro i c d h a shp he
+  obtain ⟨cap, a', _, hr, hcap⟩ := run_grant_of he
   subst hcap
   exact ⟨holds_of_use hR hr rfl, live_of_use hR hr rfl⟩
 
 /-- Every share of the reading of a run of A passes a handle its context holds, of a live cell. -/
 theorem agree_sharesConfined {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     (hR : RunOk decl hw dom dR run) : SharesConfined (readX dom dR run) := by
-  intro i c d h he
-  obtain ⟨cap, hr, hcap⟩ := run_share_of he
+  intro i c d h shp he
+  obtain ⟨cap, _, hr, hcap⟩ := run_share_of he
   subst hcap
   exact ⟨holds_of_use hR hr rfl, live_of_use hR hr rfl⟩
 

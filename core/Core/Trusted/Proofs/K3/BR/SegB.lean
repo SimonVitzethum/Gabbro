@@ -34,6 +34,50 @@ theorem unitPath_append_zero {M : IdealRun.Impl} {c : Nat}
   have h' := UnitPath.append_step h hstep hp
   rw [hc] at h'
   exact h'
+/-- No answer-reading instruction of `p0` is reachable: only its send (citing none) and its jump. -/
+theorem p0_not_reachReadsB : ∀ pc, ¬ ReachReadsB (M0.code p0) pc := by
+  intro pc h
+  induction h with
+  | here hi hr =>
+    obtain ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ := p0_code_instr_cases _ _ hi <;> exact Bool.noConfusion hr
+  | step _ _ _ ih => exact ih
+  | stepT _ _ ih => exact ih
+
+/-- If no event of a list reads an answer of context `0`, the fold since the last crash is `false`. -/
+theorem readsAnswerSinceCrash_eq_false_of_any {s : List Ev}
+    (h : (s.any fun e => e.ctx == 0 && e.readsAnswer) = false) :
+    readsAnswerSinceCrash s 0 = false := by
+  have key : ∀ (t : List Ev) (st : Bool), st = false →
+      (t.any fun e => e.ctx == 0 && e.readsAnswer) = false →
+      t.foldl (fun st e => match e with | .crash => false | _ => st || (e.ctx == 0 && e.readsAnswer)) st = false := by
+    intro t
+    induction t with
+    | nil =>
+      intro st hst _
+      exact hst
+    | cons e t ih =>
+      intro st hst hany
+      rw [List.any_cons, Bool.or_eq_false_iff] at hany
+      obtain ⟨he, ht⟩ := hany
+      cases e with
+      | crash => exact ih false rfl ht
+      | _ => simp only [List.foldl_cons, hst, he, Bool.false_or]; exact ih false rfl ht
+  unfold readsAnswerSinceCrash
+  exact key s false rfl h
+
+
+/-- The `midCan` test for a receipt at `p0` from an open instruction over a list none of whose
+    events reads an answer of context `0`. -/
+theorem midCan_recv_true_of_any {h : Hw} {s : List Ev} {m : Message} {v : Bool}
+    (hopen : openInstr (fun _ => false) s 0 = true)
+    (hnoans : (s.any fun e => e.ctx == 0 && e.readsAnswer) = false) :
+    (MB0 h).midCan s (some (.recv 0 m, v)) 0 = true := by
+  rw [midCan_label_recv]
+  letI := Classical.propDecidable (ReachReadsB (M0.code p0) ((M0.code p0).entry 0))
+  simp only [hopen, readsAnswerSinceCrash_eq_false_of_any hnoans,
+    decide_eq_false (p0_not_reachReadsB _)]
+  rfl
+
 /-- The sending instruction at `p0` as one unit, from the send on: middle steps stand in the unit, a crash
     or the run end ends it suspended, and the jump's touch closes it. Continued by `ihmain`. -/
 theorem seg_auxB {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N : Nat}
@@ -94,7 +138,7 @@ theorem seg_auxB {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N 
       have actor_none : ∀ {ev : Ev}, e.untimed = ev → ev.ofEnv (fun _ => false) = true →
           (MB0 h).actor s (some (e.untimed, e.shown (fun _ => false) none s)) = none := by
         intro ev hform hof
-        have hh : (implB (EB0 h) (fun _ => false) none).actor s
+        have hh : (implB (M0.code p0) (EB0 h) (fun _ => false) none).actor s
             (some (e.untimed, e.shown (fun _ => false) none s)) = none := by
           rw [actor_label, ← ofEnv_untimed, hform, hof]
           rfl
@@ -103,7 +147,7 @@ theorem seg_auxB {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N 
           ev.ctx = 0 →
           (MB0 h).actor s (some (e.untimed, e.shown (fun _ => false) none s)) = some 0 := by
         intro ev hform hof hctx
-        have hh : (implB (EB0 h) (fun _ => false) none).actor s
+        have hh : (implB (M0.code p0) (EB0 h) (fun _ => false) none).actor s
             (some (e.untimed, e.shown (fun _ => false) none s)) = some 0 := by
           rw [actor_label, ← ofEnv_untimed, hform, hof]
           split <;> first | contradiction | rw [← ctx_untimed, hform, hctx]
@@ -261,7 +305,7 @@ theorem seg_auxB {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N 
               (by intro hcontra; cases hcontra)
           · have hφu' : phaseOf (s ++ [e]) = .ps1 := by rw [hφstep hrecv]; rfl
             exact mid_case (actor_none hrecv rfl)
-              (by simp only [hrecv, midCan_label_recv, hopen, hnoans, Bool.not_false, Bool.and_true])
+              (by rw [hrecv]; exact midCan_recv_true_of_any hopen hnoans)
               (hnoans_snoc (by cases e <;> simp only [Ev.untimed, Ev.readsAnswer, reduceCtorEq, Bool.and_false] at hrecv ⊢)) hφu'
               (by intro hcontra; cases hcontra)
               (hcr_of_form hrecv (by intro hcontra; cases hcontra))
@@ -273,7 +317,7 @@ theorem seg_auxB {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N 
               (by intro hcontra; cases hcontra)
           · have hφu' : phaseOf (s ++ [e]) = .ps2 := by rw [hφstep hrecv]; rfl
             exact mid_case (actor_none hrecv rfl)
-              (by simp only [hrecv, midCan_label_recv, hopen, hnoans, Bool.not_false, Bool.and_true])
+              (by rw [hrecv]; exact midCan_recv_true_of_any hopen hnoans)
               (hnoans_snoc (by cases e <;> simp only [Ev.untimed, Ev.readsAnswer, reduceCtorEq, Bool.and_false] at hrecv ⊢)) hφu'
               (by intro hcontra; cases hcontra)
               (hcr_of_form hrecv (by intro hcontra; cases hcontra))
@@ -286,7 +330,7 @@ theorem seg_auxB {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N 
               (by intro hcontra; cases hcontra)
           · have hφu' : phaseOf (s ++ [e]) = .pj1 := by rw [hφstep hrecv]; rfl
             exact mid_case (actor_none hrecv rfl)
-              (by simp only [hrecv, midCan_label_recv, hopen, hnoans, Bool.not_false, Bool.and_true])
+              (by rw [hrecv]; exact midCan_recv_true_of_any hopen hnoans)
               (hnoans_snoc (by cases e <;> simp only [Ev.untimed, Ev.readsAnswer, reduceCtorEq, Bool.and_false] at hrecv ⊢)) hφu'
               (by intro hcontra; cases hcontra)
               (hcr_of_form hrecv (by intro hcontra; cases hcontra))
@@ -366,7 +410,7 @@ theorem seg_auxB {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N 
             exact eR ▸ hoist_append_left hhoist'
           · have hφu' : phaseOf (s ++ [e]) = .pj2 := by rw [hφstep hrecv]; rfl
             exact mid_case (actor_none hrecv rfl)
-              (by simp only [hrecv, midCan_label_recv, hopen, hnoans, Bool.not_false, Bool.and_true])
+              (by rw [hrecv]; exact midCan_recv_true_of_any hopen hnoans)
               (hnoans_snoc (by cases e <;> simp only [Ev.untimed, Ev.readsAnswer, reduceCtorEq, Bool.and_false] at hrecv ⊢)) hφu'
               (by intro hcontra; cases hcontra)
               (hcr_of_form hrecv (by intro hcontra; cases hcontra))

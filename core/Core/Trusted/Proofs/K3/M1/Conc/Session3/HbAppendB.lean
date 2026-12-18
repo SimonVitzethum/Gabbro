@@ -93,7 +93,7 @@ theorem sess_canonical_append_iff {dom : Ctx → Nat} {y : Execution} (hWF : y.W
   constructor
   · rintro ⟨hlt, h⟩
     refine ⟨hlt, ?_⟩
-    rcases h with ⟨c, c', l, rank, h1, h2, h3⟩ | ⟨c, c', p, h1, h2⟩ | ⟨c, d, hh, a, e, h1, h2, h3⟩ | ⟨⟨e, h1⟩, h2⟩ | ⟨c, d, hh, e, h1, h2, h3⟩ | ⟨c, hh, d, sz, a, shp, c2, b, s, g, o, l, k, p, du, ly, h1, hai, hex, h2⟩ | ⟨c, q, m, h1, h2, h3⟩ | ⟨h1, e, h2⟩ | ⟨c, c', l, h1, h2⟩
+    rcases h with ⟨c, c', l, rank, h1, h2, h3⟩ | ⟨c, c', p, h1, h2⟩ | ⟨c, d, hh, a, shp, e, h1, h2, h3⟩ | ⟨⟨e, h1⟩, h2⟩ | ⟨c, d, hh, shp, e, h1, h2, h3⟩ | ⟨c, hh, d, sz, a, shp, c2, b, s, g, o, l, k, p, du, ly, h1, hai, hex, h2⟩ | ⟨c, q, m, h1, h2, h3⟩ | ⟨h1, e, h2⟩ | ⟨c, c', l, h1, h2⟩
     · refine Or.inl ⟨c, c', l, rank, ?_, ?_, ?_⟩
       · rwa [hev i hi] at h1
       · rwa [hev j hj] at h2
@@ -105,14 +105,14 @@ theorem sess_canonical_append_iff {dom : Ctx → Nat} {y : Execution} (hWF : y.W
     · refine Or.inr (Or.inl ⟨c, c', p, ?_, ?_⟩)
       · rwa [hev i hi] at h1
       · rwa [hev j hj] at h2
-    · refine Or.inr (Or.inr (Or.inl ⟨c, d, hh, a, e, ?_, ?_, ?_⟩))
+    · refine Or.inr (Or.inr (Or.inl ⟨c, d, hh, a, shp, e, ?_, ?_, ?_⟩))
       · rwa [hev i hi] at h1
       · rwa [hev j hj] at h2
       · exact h3
     · refine Or.inr (Or.inr (Or.inr (Or.inl ⟨⟨e, ?_⟩, ?_⟩)))
       · rwa [hev i hi] at h1
       · rwa [hev j hj] at h2
-    · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c, d, hh, e, ?_, ?_, ?_⟩))))
+    · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c, d, hh, shp, e, ?_, ?_, ?_⟩))))
       · rwa [hev i hi] at h1
       · rwa [hev j hj] at h2
       · exact h3
@@ -139,7 +139,7 @@ theorem sess_canonical_append_iff {dom : Ctx → Nat} {y : Execution} (hWF : y.W
       · rwa [hev j hj] at h2
   · rintro ⟨hlt, h⟩
     refine ⟨hlt, ?_⟩
-    rcases h with ⟨c, c', l, rank, h1, h2, h3⟩ | ⟨c, c', p, h1, h2⟩ | ⟨c, d, hh, a, e, h1, h2, h3⟩ | ⟨⟨e, h1⟩, h2⟩ | ⟨c, d, hh, e, h1, h2, h3⟩ | ⟨c, hh, d, sz, a, shp, c2, b, s, g, o, l, k, p, du, ly, h1, hai, hex, h2⟩ | ⟨c, q, m, h1, h2, h3⟩ | ⟨h1, e, h2⟩ | ⟨c, c', l, h1, h2⟩
+    rcases h with ⟨c, c', l, rank, h1, h2, h3⟩ | ⟨c, c', p, h1, h2⟩ | ⟨c, d, hh, a, shp, e, h1, h2, h3⟩ | ⟨⟨e, h1⟩, h2⟩ | ⟨c, d, hh, shp, e, h1, h2, h3⟩ | ⟨c, hh, d, sz, a, shp, c2, b, s, g, o, l, k, p, du, ly, h1, hai, hex, h2⟩ | ⟨c, q, m, h1, h2, h3⟩ | ⟨h1, e, h2⟩ | ⟨c, c', l, h1, h2⟩
     · refine Or.inl ⟨c, c', l, rank, ?_, ?_, ?_⟩
       · rwa [hev i hi]
       · rwa [hev j hj]
@@ -151,14 +151,14 @@ theorem sess_canonical_append_iff {dom : Ctx → Nat} {y : Execution} (hWF : y.W
     · refine Or.inr (Or.inl ⟨c, c', p, ?_, ?_⟩)
       · rwa [hev i hi]
       · rwa [hev j hj]
-    · refine Or.inr (Or.inr (Or.inl ⟨c, d, hh, a, e, ?_, ?_, ?_⟩))
+    · refine Or.inr (Or.inr (Or.inl ⟨c, d, hh, a, shp, e, ?_, ?_, ?_⟩))
       · rwa [hev i hi]
       · rwa [hev j hj]
       · exact h3
     · refine Or.inr (Or.inr (Or.inr (Or.inl ⟨⟨e, ?_⟩, ?_⟩)))
       · rwa [hev i hi]
       · rwa [hev j hj]
-    · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c, d, hh, e, ?_, ?_, ?_⟩))))
+    · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c, d, hh, shp, e, ?_, ?_, ?_⟩))))
       · rwa [hev i hi]
       · rwa [hev j hj]
       · exact h3

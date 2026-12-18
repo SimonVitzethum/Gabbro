@@ -40,9 +40,9 @@ theorem ofList_po_forward (evs : List Ev) (dom0 : Ctx → Nat)
   h.1
 
 /-- A grant hands its handle to the receiving context. -/
-theorem gives_grant_of {x : Execution} {c : Ctx} {h : Handle} {s d : Nat} {a : Option Nat}
-    (hev : x.event s = some (.grant d c h a)) : x.Gives c h s :=
-  Or.inr (Or.inl (Exists.intro d (Exists.intro a hev)))
+theorem gives_grant_of {x : Execution} {c : Ctx} {h : Handle} {s d shp : Nat} {a : Option Nat}
+    (hev : x.event s = some (.grant d c h a shp)) : x.Gives c h s :=
+  Or.inr (Or.inl (Exists.intro d (Exists.intro a (Exists.intro shp hev))))
 
 /-- An allocation hands a writable handle of its cell to the allocating context. -/
 theorem gives_alloc_of {x : Execution} {c : Ctx} {h : Handle} {s : Nat}

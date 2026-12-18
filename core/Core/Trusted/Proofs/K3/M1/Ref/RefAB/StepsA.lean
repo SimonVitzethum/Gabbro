@@ -240,11 +240,11 @@ theorem apply_recv_fields (s : State) (c : Ctx) (m : Msg) :
   rfl
 
 /-- A grant passes the handle to the receiver and marks the cell shared. -/
-theorem apply_grant_fields (s : State) (c d : Ctx) (cap : Cap) (a : Option Msg) :
-    (Step.apply s (.grant c d cap a)).held =
+theorem apply_grant_fields (s : State) (c d : Ctx) (cap : Cap) (a : Option Msg) (shp : Nat) :
+    (Step.apply s (.grant c d cap a shp)).held =
       upd (upd s.held c ((s.held c).filter fun x => decide (x ≠ cap))) d
         (cap :: s.held d) ∧
-    (Step.apply s (.grant c d cap a)).sharedCells = cap.loc :: s.sharedCells :=
+    (Step.apply s (.grant c d cap a shp)).sharedCells = cap.loc :: s.sharedCells :=
   ⟨rfl, rfl⟩
 
 /-- A spawn starts its context in the named domain, by the spawning context. -/
@@ -375,14 +375,12 @@ theorem wellFormed_printNil {ss : List Stmt}
     (hss : ∀ s ∈ ss, StmtTextOk s) (hne : ([] : List DeclLine).length + ss.length ≠ 0)
     (hnoalloc : ss.all (fun s => match s with | .alloc .. => false | _ => true) = true)
     (htargets : ∀ t, (∃ s ∈ ss, s = .jump t ∨ ∃ r, s = .branch r t) →
-      (t < ss.length) ∨ t = ss.length) :
+      t < ss.length) :
     WellFormedText (printTextOf [] ss) := by
   refine wellFormedText_printTextOf (fun d hd => absurd hd List.not_mem_nil) hss hne
     (declsWellFormed_printNil hss hne fun s hs => declareLine_printStmt (hss s hs)) hnoalloc ?_ ?_
   · intro t ht
-    rcases htargets t ht with h | h
-    · exact Or.inl ⟨Nat.zero_le t, by simpa only [List.length_nil, Nat.zero_add] using h⟩
-    · exact Or.inr (by simpa only [List.length_nil, Nat.zero_add] using h)
+    exact ⟨Nat.zero_le t, by simpa only [List.length_nil, Nat.zero_add] using htargets t ht⟩
   · intro c l hl
     cases hl
 

@@ -87,6 +87,32 @@ theorem recvMap_event_preimage {φ : Nat → Ev → Ev} {x : Execution} {i : Nat
     simp only [recvMap, hxi, Option.map_some, Option.some.injEq] at hi
     exact ⟨e, rfl, hi.symm⟩
 
+/-- The allocation requests of a partner execution are those of the original: a `recvOnly` map
+    fixes every allocation event and sends answers to answers. -/
+theorem allocRequests_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x : Execution) :
+    (recvMap φ x).allocRequests = x.allocRequests := by
+  unfold Execution.allocRequests
+  have hcong : ∀ (l : List Nat) (f g : Nat → Option ((Ctx × Nat × Nat × Nat) × (Bool × Nat))),
+      (∀ k ∈ l, f k = g k) → l.filterMap f = l.filterMap g := by
+    intro l f g h
+    induction l with
+    | nil => rfl
+    | cons a l ih =>
+      simp only [List.filterMap_cons, h a (by simp), ih (fun x hx => h x (List.mem_cons_of_mem _ hx))]
+  apply hcong
+  intro k _
+  cases hk : x.event k with
+  | none => simp only [recvMap, hk, Option.map_none]
+  | some e =>
+    have hev : (recvMap φ x).event k = some (φ k e) := by
+      show (x.event k).map (φ k) = some (φ k e)
+      rw [hk]
+      rfl
+    rw [hev]
+    rcases hφ k e with h1 | ⟨c, m, m', rfl, h2, -, -, -⟩
+    · rw [h1]
+    · rw [h2]
+
 /-- A non-answer event of a partner is the same event of the original, and conversely. -/
 theorem recvMap_event_eq_of_not_recv {φ : Nat → Ev → Ev} (hφ : recvOnly φ) {x : Execution}
     {i : Nat} {e : Ev} (h : ∀ c m, e ≠ .recv c m) :
@@ -152,12 +178,12 @@ theorem sw_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x : Execution) 
   have hpre : ∀ k c c' hs, (recvMap φ x).event k = some (.preempt c c' hs) ↔
       x.event k = some (.preempt c c' hs) :=
     fun k c c' hs => recvMap_event_eq_of_not_recv hφ (fun c0 m hc => by cases hc)
-  have hgrant : ∀ k c d hh a, (recvMap φ x).event k = some (.grant c d hh a) ↔
-      x.event k = some (.grant c d hh a) :=
-    fun k c d hh a => recvMap_event_eq_of_not_recv hφ (fun c0 m hc => by cases hc)
-  have hshare : ∀ k c d hh, (recvMap φ x).event k = some (.share c d hh) ↔
-      x.event k = some (.share c d hh) :=
-    fun k c d hh => recvMap_event_eq_of_not_recv hφ (fun c0 m hc => by cases hc)
+  have hgrant : ∀ k c d hh a shp, (recvMap φ x).event k = some (.grant c d hh a shp) ↔
+      x.event k = some (.grant c d hh a shp) :=
+    fun k c d hh a shp => recvMap_event_eq_of_not_recv hφ (fun c0 m hc => by cases hc)
+  have hshare : ∀ k c d hh shp, (recvMap φ x).event k = some (.share c d hh shp) ↔
+      x.event k = some (.share c d hh shp) :=
+    fun k c d hh shp => recvMap_event_eq_of_not_recv hφ (fun c0 m hc => by cases hc)
   simp only [Gabbro.Core.Axiomatic.Sw]
   constructor <;> intro h
   · rcases h with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi1, hi2, hw, hr, ha, hrf, hloc, hlt⟩ |
@@ -176,13 +202,13 @@ theorem sw_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x : Execution) 
     · obtain ⟨e0, hj, rfl⟩ := recvMap_event_preimage hi2
       refine Or.inr (Or.inr (Or.inr (Or.inr ⟨hlt, Or.inl ⟨c, c', hs, e0,
         (hpre j c c' hs).mp hjpre, hj, ?_⟩⟩)))
-      rcases hcases with ⟨hctx, hof⟩ | ⟨c1, hh, a, hge⟩ | ⟨c1, hh, hge⟩
+      rcases hcases with ⟨hctx, hof⟩ | ⟨c1, hh, a, shp, hge⟩ | ⟨c1, hh, shp, hge⟩
       · refine Or.inl ⟨?_, ?_⟩
         · rw [recvOnly_ctx hφ] at hctx
           exact hctx
         · rw [recvOnly_ofHw hφ] at hof
           exact hof
-      · refine Or.inr (Or.inl ⟨c1, hh, a, ?_⟩)
+      · refine Or.inr (Or.inl ⟨c1, hh, a, shp, ?_⟩)
         have hfix : φ i e0 = e0 :=
           recvOnly_of_ne_recv hφ (fun c0 m hc => by
             rw [hc] at hge
@@ -191,7 +217,7 @@ theorem sw_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x : Execution) 
             · rw [h2] at hge; cases hge)
         rw [hfix] at hge
         exact hge
-      · refine Or.inr (Or.inr ⟨c1, hh, ?_⟩)
+      · refine Or.inr (Or.inr ⟨c1, hh, shp, ?_⟩)
         have hfix : φ i e0 = e0 :=
           recvOnly_of_ne_recv hφ (fun c0 m hc => by
             rw [hc] at hge
@@ -222,18 +248,18 @@ theorem sw_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x : Execution) 
       · show (x.event i).map (φ i) = some (φ i e)
         rw [hi2]
         rfl
-      · rcases hcases with ⟨hctx, hof⟩ | ⟨c1, hh, a, hge⟩ | ⟨c1, hh, hge⟩
+      · rcases hcases with ⟨hctx, hof⟩ | ⟨c1, hh, a, shp, hge⟩ | ⟨c1, hh, shp, hge⟩
         · refine Or.inl ⟨?_, ?_⟩
           · rw [recvOnly_ctx hφ]
             exact hctx
           · rw [recvOnly_ofHw hφ]
             exact hof
-        · refine Or.inr (Or.inl ⟨c1, hh, a, ?_⟩)
+        · refine Or.inr (Or.inl ⟨c1, hh, a, shp, ?_⟩)
           have hfix : φ i e = e :=
             recvOnly_of_ne_recv hφ (fun c0 m hc => by rw [hc] at hge; cases hge)
           rw [hfix]
           exact hge
-        · refine Or.inr (Or.inr ⟨c1, hh, ?_⟩)
+        · refine Or.inr (Or.inr ⟨c1, hh, shp, ?_⟩)
           have hfix : φ i e = e :=
             recvOnly_of_ne_recv hφ (fun c0 m hc => by rw [hc] at hge; cases hge)
           rw [hfix]

@@ -23,6 +23,44 @@ def r10Evs2 (dP cellP wP : Nat) (visS1 : Bool) (dS1 cellS1 wS1 : Nat)
     some (.act 0 (some (.access 0 ⟨0, 0, true⟩ ⟨0, .write, 0, .na, 1, none, 1, 0, 0⟩ none dS0))
       visS0 dS0 cellS0 wS0 (Instr.store 1 6 2 .na 0 1 none).readsArrival)]
 
+/-- The memory shape after a run all of whose shape-carrying steps carry shape `0` stays `0`. -/
+theorem shapeLab_after_eq_zero {s : State} {l : List Step} (hs : s.shapeLab = 0)
+    (h : ∀ r ∈ l, match r with
+      | .alloc _ _ _ _ _ _ _ _ _ shp => shp = 0
+      | .free _ _ _ shp => shp = 0
+      | .grant _ _ _ _ shp => shp = 0
+      | .share _ _ _ shp => shp = 0
+      | _ => True) :
+    (s.after l).shapeLab = 0 := by
+  induction l generalizing s with
+  | nil => exact hs
+  | cons r l ih =>
+    have hr0 : (Step.apply s r).shapeLab = 0 := by
+      cases r with
+      | alloc c base size label kind purpose dur layout exec shp =>
+        have hshp : shp = 0 := h _ List.mem_cons_self
+        show joinLabel s.shapeLab shp = 0
+        rw [hs, hshp]
+        rfl
+      | free c hh dur shp =>
+        have hshp : shp = 0 := h _ List.mem_cons_self
+        show joinLabel s.shapeLab shp = 0
+        rw [hs, hshp]
+        rfl
+      | grant c d hh a shp =>
+        have hshp : shp = 0 := h _ List.mem_cons_self
+        show joinLabel s.shapeLab shp = 0
+        rw [hs, hshp]
+        rfl
+      | share c d hh shp =>
+        have hshp : shp = 0 := h _ List.mem_cons_self
+        show joinLabel s.shapeLab shp = 0
+        rw [hs, hshp]
+        rfl
+      | _ => exact hs
+    show ((Step.apply s r).after l).shapeLab = 0
+    exact ih hr0 (fun r' hr' => h r' (List.mem_cons_of_mem _ hr'))
+
 /-- The second half of the race run: from the state `a7` of the first half,
     context `1` picks up the granted handle and stores through it, context `0`
     jumps to its own store and stores through the same handle, both
@@ -111,8 +149,8 @@ theorem r10_run_b {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
       a7.wallTimeline (.pick 1 5) none
       ((((a7.ctl 1).atJoin (M.code r10)).withCap 1
         (((a7.ref.held 1)[((a7.ctl 1).atJoin (M.code r10)).reg 5]?).getD noCap)).withCapLab 1
-        (joinLabel (((a7.ctl 1).atJoin (M.code r10)).lab 5)
-          (((a7.ctl 1).atJoin (M.code r10)).ctlLab))) :=
+        (joinLabel (joinLabel (((a7.ctl 1).atJoin (M.code r10)).lab 5)
+          (((a7.ctl 1).atJoin (M.code r10)).ctlLab)) a7.ref.shapeLab)) :=
     Exec.pick 1 5
   have hfinP : ¬ CodeFinal (M.decl r10) a7 := by
     intro hfin
@@ -123,8 +161,8 @@ theorem r10_run_b {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
     (u := a7) (c := 1) (instr := .pick 1 5) (r := none)
     (l := ((((a7.ctl 1).atJoin (M.code r10)).withCap 1
       (((a7.ref.held 1)[((a7.ctl 1).atJoin (M.code r10)).reg 5]?).getD noCap)).withCapLab 1
-      (joinLabel (((a7.ctl 1).atJoin (M.code r10)).lab 5)
-        (((a7.ctl 1).atJoin (M.code r10)).ctlLab))))
+      (joinLabel (joinLabel (((a7.ctl 1).atJoin (M.code r10)).lab 5)
+        (((a7.ctl 1).atJoin (M.code r10)).ctlLab)) a7.ref.shapeLab)))
     hfinP hout1 hstart71 hend71
     (by rw [hpc1c]; exact hinstrP) hexecP
   have hpcP : (b1.ctl 1).pc = 12 := by
@@ -143,10 +181,21 @@ theorem r10_run_b {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
       rfl)
   have hcapLabP : ((b1.ctl 1).atJoin (M.code r10)).capLab 1 = 0 :=
     (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields hctlP (M.code r10)).2.2.2.2.2.2.1 1 |>.trans (by
+      have hshapeLaba7 : a7.ref.shapeLab = 0 := by
+        rw [← hafter1, hes1]
+        apply shapeLab_after_eq_zero rfl
+        intro r hr
+        obtain ⟨e, he, hr⟩ := List.mem_flatMap.mp hr
+        simp only [r10Evs1, List.mem_cons, List.not_mem_nil, or_false, List.mem_singleton] at he
+        rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+          simp only [CEv.emit, Option.toList_some, Option.toList_none, List.mem_append,
+            List.mem_cons, List.not_mem_nil, or_false, List.mem_singleton] at hr <;>
+          rcases hr with h1 | h1 | h1 <;>
+            first | (subst h1; rfl) | (subst h1; exact True.intro) | cases h1
       rw [hvctlP]
-      show joinLabel (((a7.ctl 1).atJoin (M.code r10)).lab 5)
-          (((a7.ctl 1).atJoin (M.code r10)).ctlLab) = 0
-      rw [hlab5atJoin1, hctlLabAtJoin1, joinLabel_zero_right])
+      show joinLabel (joinLabel (((a7.ctl 1).atJoin (M.code r10)).lab 5)
+          (((a7.ctl 1).atJoin (M.code r10)).ctlLab)) a7.ref.shapeLab = 0
+      rw [hlab5atJoin1, hctlLabAtJoin1, hshapeLaba7, joinLabel_zero_right, joinLabel_zero_left])
   have hstartP1 : b1.ref.started 1 = true := by
     rw [hrefP]
     exact hstart71

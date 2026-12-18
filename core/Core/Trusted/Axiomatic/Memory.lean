@@ -123,7 +123,7 @@ def Execution.Current (x : Execution) (a i : Nat) : Prop :=
 def Current (x : Execution) : Prop :=
   (∀ i h e a d, x.event i = some (.access h e (some a) d) → x.Current a i) ∧
   (∀ i c m ch r a, x.event i = some (.send c m ch r (some a)) → x.Current a i) ∧
-  (∀ i c d h a, x.event i = some (.grant c d h (some a)) → x.Current a i)
+  (∀ i c d h a shp, x.event i = some (.grant c d h (some a) shp) → x.Current a i)
 
 /-- No leak: when a context ends or changes its domain, every cell whose handle it holds and that a context
     of the program created (context `0`, or one spawned before the end with no crash since: an outside party
@@ -158,7 +158,7 @@ def NoLeak (x : Execution) : Prop :=
 
 /-- Confinement: a grant passes only a handle that the granting context holds and whose cell is alive. -/
 def Confined (x : Execution) : Prop :=
-  ∀ i c d h a, x.event i = some (.grant c d h a) → x.Holds c h i ∧ x.LiveAt i h.base h.gen
+  ∀ i c d h a shp, x.event i = some (.grant c d h a shp) → x.Holds c h i ∧ x.LiveAt i h.base h.gen
 
 /-- Reads-from is real for the reads that name their source: an access that names the event it reads from names a write
 access to the same address, or an allocation
@@ -180,7 +180,7 @@ handle to a cell created before a crash that lies
     every cell that overlaps the durable region the
     text declares (`dur`: word address and number of words) is that region. -/
 def CrashScoped (x : Execution) (outside : Ctx → Bool) (dur : Option (Nat × Nat)) : Prop :=
-  (∀ i e c h, x.event i = some e → (e.Uses c h ∨ (∃ d a, e = .grant c d h a) ∨ ∃ d, e = .share c d h) →
+  (∀ i e c h, x.event i = some e → (e.Uses c h ∨ (∃ d a shp, e = .grant c d h a shp) ∨ ∃ d shp, e = .share c d h shp) →
     outside c = false → ∀ a size owner label kind purpose, x.Created a h.base size h.gen owner label kind purpose →
       ¬ x.CrashBetween a i) ∧
   ∀ a base size gen owner label kind purpose b n, x.Created a base size gen owner label kind purpose →

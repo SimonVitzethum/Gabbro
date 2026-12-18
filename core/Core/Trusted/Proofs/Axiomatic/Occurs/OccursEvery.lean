@@ -21,7 +21,7 @@ theorem occursAtAccess : occursX.event 11 = some (.access occursH0 occursRead no
 
 theorem occursAtErase : occursX.event 13 = some (.erase 0 occursHe) := rfl
 
-theorem occursAtGrant : occursX.event 14 = some (.grant 0 0 occursH1 none) := rfl
+theorem occursAtGrant : occursX.event 14 = some (.grant 0 0 occursH1 none 0) := rfl
 
 theorem occursAtWrap : occursX.event 15 = some (.wrap 0 occursHkey 100) := rfl
 
@@ -102,8 +102,8 @@ theorem xAF_noSw : ∀ i j, ¬ Sw xAF i j := by
     ⟨c, c', hi, hj⟩ |
     ⟨_, ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩⟩
   · rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
-  · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _, _⟩ | ⟨_, hi⟩ |
-      ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨hi, _⟩ | ⟨_, _, _, hi, _⟩⟩
+  · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, hi, _, _⟩ | ⟨_, hi⟩ |
+      ⟨_, _, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨hi, _⟩ | ⟨_, _, _, hi, _⟩⟩
     all_goals
       rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
   · rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
@@ -164,7 +164,7 @@ theorem xAF_current : Current xAF := by
     rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
   · intro i c m ch r a hi
     rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
-  · intro i c d h a hi
+  · intro i c d h a shp hi
     rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
 
 /-- The allocation-failure run leaks nothing: it ends no context. -/
@@ -195,7 +195,7 @@ theorem xAF_noLeak : NoLeak xAF := by
 
 /-- Confinement of the allocation-failure run: it grants nothing. -/
 theorem xAF_confined : Confined xAF := by
-  intro i c d h a hi
+  intro i c d h a shp hi
   rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
 
 /-- Lock discipline of the allocation-failure run: it acquires and releases no lock. -/

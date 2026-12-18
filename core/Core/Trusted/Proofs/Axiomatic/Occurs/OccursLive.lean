@@ -42,7 +42,7 @@ theorem occursEndsCases : ∀ f base gen, occursX.Ends f base gen →
     exact Or.inr (Or.inr (Or.inl ⟨hb.symm, rfl⟩))
 
 /-- The witness run shares no handle. -/
-theorem occursNoShare (s c d : Nat) (h : Handle) : occursX.event s ≠ some (.share c d h) := by
+theorem occursNoShare (s c d : Nat) (h : Handle) (shp : Nat) : occursX.event s ≠ some (.share c d h shp) := by
   intro hev
   have hm := List.mem_of_getElem? hev
   simp only [occursEvs, List.mem_cons, List.not_mem_nil, or_false, reduceCtorEq, false_or] at hm
@@ -341,12 +341,12 @@ theorem occursNoLeakSwitch :
           Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
       · exact ⟨48, Or.inl ⟨0, occursH500, 0, 0, rfl, hb.symm, hg0.symm⟩,
           Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
-    · obtain ⟨d, a, hes⟩ := hg
-      obtain ⟨rfl, rfl, -, rfl, rfl⟩ := uniqGrant s d 0 h a hes
+    · obtain ⟨d, a, shp, hes⟩ := hg
+      obtain ⟨rfl, rfl, -, rfl, rfl, rfl⟩ := uniqGrant s d 0 h a shp hes
       exact ⟨43, Or.inl ⟨0, occursH1, 0, 0, rfl, rfl, rfl⟩,
         Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
-    · obtain ⟨d, hes⟩ := hg
-      exact absurd hes (occursNoShare s d 0 h)
+    · obtain ⟨d, shp, hes⟩ := hg
+      exact absurd hes (occursNoShare s d 0 h shp)
     · obtain ⟨h0, hes, hb0, hg0, -⟩ := hg
       obtain ⟨rfl, -, rfl⟩ := uniqProtect s 0 h0 hes
       exact ⟨46, Or.inr (Or.inl ⟨0, occursHpR, rfl, hb0, hg0⟩),

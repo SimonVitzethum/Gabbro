@@ -96,7 +96,7 @@ theorem runTemporal_current : Current runTemporal := by
   · intro i c m ch r a hs
     obtain ⟨rfl, heq⟩ := runTemporal_event i _ hs
     cases heq
-  · intro i c d h a hg
+  · intro i c d h a shp hg
     obtain ⟨rfl, heq⟩ := runTemporal_event i _ hg
     cases heq
 
@@ -122,7 +122,7 @@ theorem runTemporal_noleak : NoLeak runTemporal := by
     · obtain ⟨rfl, heq⟩ := runTemporal_event i _ hev; cases heq
 
 theorem runTemporal_confined : Confined runTemporal := by
-  intro i c d h a hgr
+  intro i c d h a shp hgr
   obtain ⟨rfl, heq⟩ := runTemporal_event i _ hgr
   cases heq
 

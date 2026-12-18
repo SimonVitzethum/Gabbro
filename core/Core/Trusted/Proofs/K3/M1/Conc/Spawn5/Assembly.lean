@@ -95,12 +95,12 @@ theorem execsB_append_one {M : CodeModel} {p : String} {h : Hw}
             base + size ≤ 2 ^ 64 ∧
             gen = (((Execution.ofList (evList y ++ tail) (M.initDom p) none).cellsAt
               q.1 base).elim 0 fun cc => cc.2.1 + 1)) ∨
-          (∃ d hh, q.2 = .grant c d hh none ∧ (M.decl p).outside d = false ∧
+          (∃ d hh shp, q.2 = .grant c d hh none shp ∧ (M.decl p).outside d = false ∧
             (M.decl p).device d = false ∧
             (Execution.ofList (evList y ++ tail) (M.initDom p) none).Holds c hh q.1 ∧
             (Execution.ofList (evList y ++ tail) (M.initDom p) none).LiveAt q.1 hh.base
               hh.gen) ∨
-          (∃ d hh, q.2 = .share c d hh ∧ (M.decl p).outside d = false ∧
+          (∃ d hh shp, q.2 = .share c d hh shp ∧ (M.decl p).outside d = false ∧
             (M.decl p).device d = false ∧
             (Execution.ofList (evList y ++ tail) (M.initDom p) none).Holds c hh q.1 ∧
             (Execution.ofList (evList y ++ tail) (M.initDom p) none).LiveAt q.1 hh.base
