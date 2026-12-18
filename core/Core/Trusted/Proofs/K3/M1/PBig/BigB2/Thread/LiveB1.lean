@@ -99,11 +99,12 @@ theorem liveB_succ_1 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
                   · unfold GenCapRange GenCapRangeB at hS
                     rcases hS with ⟨rfl, hSr⟩ | ⟨rfl, hSr⟩ | ⟨rfl, hSr⟩ | ⟨rfl, hSr⟩
                     all_goals first
-                      | (refine (hE K _ ?_ hact ?_ (genB_alive hgenBs hact) ?_) hEqB.symm
+                      | (refine (hE _ _ ?_ hact ?_ (genB_alive hgenBs hact) ?_) hEqB.symm
                          · omega
-                         · exact Or.inl (by unfold GenCapRange GenCapRangeB; show (0:Nat) = 1)
+                         · exact Or.inl (by unfold GenCapRange GenCapRangeB; omega)
                          · exact genB_alive hgenBs
-                             (Or.inl (by unfold GenCapRange GenCapRangeB; show (0:Nat) = 1)))
+                             (Or.inl (by unfold GenCapRange GenCapRangeB; omega)))
+                      | (rw [show ((t.atJoin (M.code p_big).joinAt).next).pc = t.pc + 1 from rfl, hpc] at hSr; omega)
                   · unfold LinkPair LinkPairB at hLS
                     simp only [TCtl.next, hpcS, hpc] at hLS
                     omega)
@@ -204,7 +205,7 @@ theorem liveB_succ_2 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
                   · unfold GenCapRange GenCapRangeB at hS
                     rcases hS with ⟨rfl, hSr⟩ | ⟨rfl, hSr⟩ | ⟨rfl, hSr⟩ | ⟨rfl, hSr⟩
                     all_goals first
-                      | (refine (hE K _ ?_ hact ?_ (genB_alive hgenBs hact) ?_) hEqB.symm
+                      | (refine (hE _ _ ?_ hact ?_ (genB_alive hgenBs hact) ?_) hEqB.symm
                          · omega
                          · exact Or.inl (by unfold GenCapRange GenCapRangeB; omega)
                          · exact genB_alive hgenBs
