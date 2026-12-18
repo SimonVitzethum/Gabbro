@@ -233,6 +233,7 @@ theorem priv_hist_facts_step_none_rest {M : CodeModel} (hE : M.elaborate = elabo
     rfl
   have hrec' : (actChoice (elaborateText p_priv) hw u 0).2.ref.received =
       u.ref.received := priv_actChoice_received hi
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro q
     have hnew' : newestReceived (actChoice (elaborateText p_priv) hw u 0).2.ref 0 q =
         newestReceived u.ref 0 q := by
