@@ -358,7 +358,8 @@ theorem outStepPred_event {hw : Hw} (hpw : hw.pageWords ≠ 0)
         have hcl : cellLabel u.ref cap = 0 := by
           unfold cellLabel
           rw [hcellU]
-              rw [if_pos ⟨hgenU.symm, (by rw [hstateU]; intro hh; cases hh)⟩]
+          dsimp only
+          rw [if_pos ⟨hgenU.symm, (by rw [hstateU]; intro hh; cases hh)⟩]
           exact hlabU
         refine Gabbro.Core.Goal.M1.Inout.allSteps_cons ⟨⟨husable1,
           Nat.lt_of_lt_of_le hhi hbndU, cellU, hcellU, hlo, hhi, fun _ => hwr,
