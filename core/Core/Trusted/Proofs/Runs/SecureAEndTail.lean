@@ -24,20 +24,24 @@ theorem final_step_recv {u v : CSys} {e : Option CEv} (hfin : CodeFinal declIso 
       have hend' := hfin _ hstart hout
       rw [hend] at hend'
       cases hend'
-  | env hcond ho =>
-      rcases hcond with h | h | ⟨c, m, rfl⟩
-      · exact absurd hfin h
-      · subst h
-        simp only [hwEnd, hwIso, aHw, hwZero] at ho
-        cases ho
-      · refine ⟨c, m, rfl, ho.1, ho.2.1, ?_, rfl, rfl, rfl, rfl⟩
-        intro c' hstart' hout'
-        exact hfin c' hstart' hout'
+  | env ho =>
+      rename_i r
+      cases r with
+      | recv c m =>
+        obtain ⟨hstart, hl, -⟩ := ho
+        refine ⟨c, m, rfl, hstart, ?_, ?_, rfl, rfl, rfl, rfl⟩
+        · simp only [hl, declIso, aDecl]
+        · intro c' hstart' hout'
+          exact hfin c' hstart' hout'
+      | _ =>
+        simp only [OutsideStep, declIso, aDecl, hwEnd, hwIso, aHw, hwZero, Bool.false_eq_true,
+          Bool.true_eq_false, false_and] at ho
   | spec _ hout hstart hend _ _ _ =>
       have hend' := hfin _ hstart hout
       rw [hend] at hend'
       cases hend'
-  | noise hfin' _ => exact absurd hfin hfin'
+  | noise ht =>
+      simp only [hwEnd, hwIso, aHw, hwZero, Bool.false_eq_true] at ht
   | glitch _ _ hout hstart hend =>
       have hend' := hfin _ hstart hout
       rw [hend] at hend'
