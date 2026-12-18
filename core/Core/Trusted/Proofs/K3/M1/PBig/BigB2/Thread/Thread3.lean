@@ -108,9 +108,19 @@ theorem thread_big_class {M : CodeModel} (F : PBigFacts M)
           have hmem := hevall f e0 hf hc (by show i ≤ f; omega)
           exact mem_tail_of_index_gt hmem (by omega)
         have hbform_tail : ∀ f e0, f < N → (f, e0) ∉ evs → x.event f = some e0 →
-            BEventFormBig hw.pageWords e0 :=
-          fun f e0 hfN hnot hf =>
-            hbform f e0 hfN (fun hm => hnot (List.mem_cons_of_mem _ hm)) hf
+            BEventFormBig hw.pageWords e0 := by
+          intro f e0 hfN hnot hf
+          by_cases hhead : (f, e0) = (i, e)
+          · have hfi : f = i := congrArg Prod.fst hhead
+            have hee : e0 = e := congrArg Prod.snd hhead
+            subst hfi
+            subst hee
+            exact bevent_of_allowed hstep.1
+              (fun m hm => hrecv0 f 0 m (by rw [← hm]; exact hf))
+          · exact hbform f e0 hfN (fun hm => by
+              rcases List.mem_cons.mp hm with h | h
+              · exact hhead h
+              · exact hnot h) hf
         have hev2 : ∀ f e0, x.event f = some e0 →
             ((e0.ctx = 0 ∧ e0.ofHw = false) ∨ e0 = .crash) → i < f → (f, e0) ∈ evs :=
           fun f e0 hf hc hif =>
@@ -121,13 +131,17 @@ theorem thread_big_class {M : CodeModel} (F : PBigFacts M)
           by_cases hfi : f = i
           · subst hfi
             have hee : e0 = e :=
-              Option.some.inj (hf.symm.trans (hev i e List.mem_cons_self))
+              Option.some.inj (hf.symm.trans (hev f e List.mem_cons_self))
             subst hee
             exact bevent_of_allowed hstep.1
-              (fun m hm => hrecv0 i 0 m (by rw [← hm]; exact hf))
-          · exact form_between hbform
-              (nextIndex_le_of_mem (List.pairwise_cons.mp hincr).2)
-              (by omega) (by omega) hfnext hf
+              (fun m hm => hrecv0 f 0 m (by rw [← hm]; exact hf))
+          · exact hbform f e0 (by omega) (fun hm => by
+              rcases List.mem_cons.mp hm with h | h
+              · exact hfi (congrArg Prod.fst h)
+              · have hle := nextIndex_le_of_mem
+                  (List.pairwise_cons.mp hincr).2 (f, e0) h
+                simp only at hle
+                omega) hf
         have hgen' : GenB x (nextIndex x evs) t'.pc t' :=
           genB_emit F hdisj hwf hfresh rfl hcapB.2 hgenB hE hins hem
             (hev i e List.mem_cons_self) hev2 hincr hbform_emit hall0
@@ -166,9 +180,18 @@ theorem thread_big_class {M : CodeModel} (F : PBigFacts M)
           have hmem := hevall f e0 hf hc (by show i ≤ f; omega)
           exact mem_tail_of_index_gt hmem (by omega)
         have hbform_tail : ∀ f e0, f < N → (f, e0) ∉ evs → x.event f = some e0 →
-            BEventFormBig hw.pageWords e0 :=
-          fun f e0 hfN hnot hf =>
-            hbform f e0 hfN (fun hm => hnot (List.mem_cons_of_mem _ hm)) hf
+            BEventFormBig hw.pageWords e0 := by
+          intro f e0 hfN hnot hf
+          by_cases hhead : (f, e0) = (i, .tick 0 (hw.dur pd.ins pd.w pd.view) pd.ins.readsArrival)
+          · have hfi : f = i := congrArg Prod.fst hhead
+            have hee : e0 = .tick 0 (hw.dur pd.ins pd.w pd.view) pd.ins.readsArrival := congrArg Prod.snd hhead
+            subst hfi
+            subst hee
+            exact bevent_of_allowed allowed_tick (fun m hm => by cases hm)
+          · exact hbform f e0 hfN (fun hm => by
+              rcases List.mem_cons.mp hm with h | h
+              · exact hhead h
+              · exact hnot h) hf
         have hnot : ∀ h, ¬ EndsCapForm
             (.tick 0 (hw.dur pd.ins pd.w pd.view) pd.ins.readsArrival) h := by
           intro h hends
@@ -210,9 +233,18 @@ theorem thread_big_class {M : CodeModel} (F : PBigFacts M)
           have hmem := hevall f e0 hf hc (by show i ≤ f; omega)
           exact mem_tail_of_index_gt hmem (by omega)
         have hbform_tail : ∀ f e0, f < N → (f, e0) ∉ evs → x.event f = some e0 →
-            BEventFormBig hw.pageWords e0 :=
-          fun f e0 hfN hnot hf =>
-            hbform f e0 hfN (fun hm => hnot (List.mem_cons_of_mem _ hm)) hf
+            BEventFormBig hw.pageWords e0 := by
+          intro f e0 hfN hnot hf
+          by_cases hhead : (f, e0) = (i, .touch 0 pd.cell (hw.touch (x.uarchAt i pd.cell) pd.ins pd.touch))
+          · have hfi : f = i := congrArg Prod.fst hhead
+            have hee : e0 = .touch 0 pd.cell (hw.touch (x.uarchAt i pd.cell) pd.ins pd.touch) := congrArg Prod.snd hhead
+            subst hfi
+            subst hee
+            exact bevent_of_allowed allowed_touch (fun m hm => by cases hm)
+          · exact hbform f e0 hfN (fun hm => by
+              rcases List.mem_cons.mp hm with h | h
+              · exact hhead h
+              · exact hnot h) hf
         have hnot : ∀ h, ¬ EndsCapForm
             (.touch 0 pd.cell (hw.touch (x.uarchAt i pd.cell) pd.ins pd.touch)) h := by
           intro h hends
@@ -234,12 +266,20 @@ theorem thread_big_class {M : CodeModel} (F : PBigFacts M)
         omega
   | @spec t i pc n w ds sc evs dm hown hdom hpcEq hn htr _ ih =>
     intro hev hevall hincr hbform ht hgenB hE hcapB q hq hqN
-        · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-        · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))))))))))))))))))))))))
-      (Or.inr     (Or.inr (Or.inr (Or.inr (Or.inl ⟨pc, n, hw.timingCell dm, w, sc, ds, rfl, by rw [hpcEq]; exact
-      ⟨hlo, hhi⟩⟩))))))))))))))))))))))))))))))))
+    have hpcr : pBigBase ≤ pc ∧ pc ≤ pBigBase + 147 := by
+      have hrr := pBigBInv_pc_range F.elaborateEq ht
+      omega
+    have hspecAllow : AllowedBEvBig hw.pageWords 0
+        (.spec 0 pc n (hw.timingCell dm) w sc ds) :=
+      Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr (
+        Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr (
+        Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr (
+        Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr (
+        Or.inr ( Or.inr ( Or.inr (
+        Or.inl ⟨pc, n, hw.timingCell dm, w, sc, ds, rfl, hpcr⟩ ) ) ) ) ) ) ) )
+        ) ) ) ) ) ) ) ) ) ) ) ) ) ) ) ) ) ) ) ) ) ) ) )
+    rcases List.mem_cons.mp hq with rfl | hq
+    · exact hspecAllow
     · by_cases hnext : nextIndex x evs < N
       · have hi_next : i < nextIndex x evs := by
           cases evs with
@@ -256,9 +296,18 @@ theorem thread_big_class {M : CodeModel} (F : PBigFacts M)
           have hmem := hevall f e0 hf hc (by show i ≤ f; omega)
           exact mem_tail_of_index_gt hmem (by omega)
         have hbform_tail : ∀ f e0, f < N → (f, e0) ∉ evs → x.event f = some e0 →
-            BEventFormBig hw.pageWords e0 :=
-          fun f e0 hfN hnot hf =>
-            hbform f e0 hfN (fun hm => hnot (List.mem_cons_of_mem _ hm)) hf
+            BEventFormBig hw.pageWords e0 := by
+          intro f e0 hfN hnot hf
+          by_cases hhead : (f, e0) = (i, .spec 0 pc n (hw.timingCell dm) w sc ds)
+          · have hfi : f = i := congrArg Prod.fst hhead
+            have hee : e0 = .spec 0 pc n (hw.timingCell dm) w sc ds := congrArg Prod.snd hhead
+            subst hfi
+            subst hee
+            exact bevent_of_allowed hspecAllow (fun m hm => by cases hm)
+          · exact hbform f e0 hfN (fun hm => by
+              rcases List.mem_cons.mp hm with h | h
+              · exact hhead h
+              · exact hnot h) hf
         have hnot : ∀ h, ¬ EndsCapForm (.spec 0 pc n (hw.timingCell dm) w sc ds) h := by
           intro h hends
           rcases hends with ⟨cf, d, shp, hcon⟩ | ⟨cf, hcon⟩ | ⟨cf, hcon⟩ <;> cases hcon
@@ -347,14 +396,14 @@ theorem thread_big_class {M : CodeModel} (F : PBigFacts M)
                 · by_cases hfeq : f = i
                   · subst hfeq
                     have hee : e0 = .endCtx 0 :=
-                      Option.some.inj (hev0.symm.trans (hev i _ List.mem_cons_self))
+                      Option.some.inj (hev0.symm.trans (hev f _ List.mem_cons_self))
                     subst hee
                     rcases hends with ⟨cf, d, shp, hcon⟩ | ⟨cf, hcon⟩ | ⟨cf, hcon⟩
                       <;> cases hcon
                   · by_cases hfk : f = k
                     · subst hfk
                       have hee : e0 = .crash :=
-                        Option.some.inj (hev0.symm.trans (hev k _
+                        Option.some.inj (hev0.symm.trans (hev f _
                           (List.mem_cons_of_mem _ (List.mem_append_right _
                             List.mem_cons_self))))
                       subst hee
@@ -391,6 +440,13 @@ theorem thread_big_class {M : CodeModel} (F : PBigFacts M)
             omega
   | @answer t i m evs _ ih =>
     intro hev hevall hincr hbform ht hgenB hE hcapB q hq hqN
+    have hrecvAllow : AllowedBEvBig hw.pageWords 0 (.recv 0 m) :=
+      Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr (
+        Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr (
+        Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr (
+        Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr (
+        Or.inr ( Or.inl ⟨m, rfl⟩ ) ) ) ) ) ) ) ) ) ) ) ) ) ) ) ) ) ) ) ) ) ) )
+        ) ) ) ) ) ) )
     rcases List.mem_cons.mp hq with rfl | hq
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
           (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
@@ -411,9 +467,21 @@ theorem thread_big_class {M : CodeModel} (F : PBigFacts M)
           have hmem := hevall f e0 hf hc (by show i ≤ f; omega)
           exact mem_tail_of_index_gt hmem (by omega)
         have hbform_tail : ∀ f e0, f < N → (f, e0) ∉ evs → x.event f = some e0 →
-            BEventFormBig hw.pageWords e0 :=
-          fun f e0 hfN hnot hf =>
-            hbform f e0 hfN (fun hm => hnot (List.mem_cons_of_mem _ hm)) hf
+            BEventFormBig hw.pageWords e0 := by
+          intro f e0 hfN hnot hf
+          by_cases hhead : (f, e0) = (i, .recv 0 m)
+          · have hfi : f = i := congrArg Prod.fst hhead
+            have hee : e0 = .recv 0 m := congrArg Prod.snd hhead
+            subst hfi
+            subst hee
+            refine bevent_of_allowed hrecvAllow ?_
+            intro m' hm
+            cases hm
+            exact hrecv0 f 0 m hf
+          · exact hbform f e0 hfN (fun hm => by
+              rcases List.mem_cons.mp hm with h | h
+              · exact hhead h
+              · exact hnot h) hf
         have hnot : ∀ h, ¬ EndsCapForm (.recv 0 m) h := by
           intro h hends
           rcases hends with ⟨cf, d, shp, hcon⟩ | ⟨cf, hcon⟩ | ⟨cf, hcon⟩ <;> cases hcon
@@ -434,6 +502,13 @@ theorem thread_big_class {M : CodeModel} (F : PBigFacts M)
         omega
   | @crash t i evs _ ih =>
     intro hev hevall hincr hbform ht hgenB hE hcapB q hq hqN
+    have hcrashAllow : AllowedBEvBig hw.pageWords 0 .crash :=
+      Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr (
+        Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr (
+        Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr (
+        Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr (
+        Or.inr ( Or.inr ( Or.inl rfl ) ) ) ) ) ) ) ) ) ) ) ) ) ) ) ) ) ) ) ) )
+        ) ) ) ) ) ) ) ) ) )
     rcases List.mem_cons.mp hq with rfl | hq
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
           (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
@@ -448,9 +523,18 @@ theorem thread_big_class {M : CodeModel} (F : PBigFacts M)
           have hmem := hevall f e0 hf hc (by show i ≤ f; omega)
           exact mem_tail_of_index_gt hmem (by omega)
         have hbform_tail : ∀ f e0, f < N → (f, e0) ∉ evs → x.event f = some e0 →
-            BEventFormBig hw.pageWords e0 :=
-          fun f e0 hfN hnot hf =>
-            hbform f e0 hfN (fun hm => hnot (List.mem_cons_of_mem _ hm)) hf
+            BEventFormBig hw.pageWords e0 := by
+          intro f e0 hfN hnot hf
+          by_cases hhead : (f, e0) = (i, .crash)
+          · have hfi : f = i := congrArg Prod.fst hhead
+            have hee : e0 = .crash := congrArg Prod.snd hhead
+            subst hfi
+            subst hee
+            exact bevent_of_allowed hcrashAllow (fun m hm => by cases hm)
+          · exact hbform f e0 hfN (fun hm => by
+              rcases List.mem_cons.mp hm with h | h
+              · exact hhead h
+              · exact hnot h) hf
         have hcap_init : CapHistB x (nextIndex x evs)
             (TCtl.init (M.code p_big) 0) :=
           capHistB_init _ _ (fun f e0 h hf hev0 hends => by
@@ -459,7 +543,7 @@ theorem thread_big_class {M : CodeModel} (F : PBigFacts M)
             · by_cases hfeq : f = i
               · subst hfeq
                 have hee : e0 = .crash :=
-                  Option.some.inj (hev0.symm.trans (hev i _ List.mem_cons_self))
+                  Option.some.inj (hev0.symm.trans (hev f _ List.mem_cons_self))
                 subst hee
                 rcases hends with ⟨cf, d, shp, hcon⟩ | ⟨cf, hcon⟩ | ⟨cf, hcon⟩
                   <;> cases hcon
