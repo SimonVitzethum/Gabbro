@@ -79,18 +79,19 @@ theorem f1_allowedFree_emit {decl : Decl} {K Ls Ch : Nat} {h : Hw} {u : CSys} {e
     · exact Or.inl (Or.inr (Or.inl ⟨d, false, rfl⟩))
     · exact Or.inl (Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩)))
   · rcases hst with rfl
-    exact Or.inl (Or.inr (Or.inr (Or.inl ⟨m, rfl, hl, hp⟩)))
+    exact Or.inl (Or.inr (Or.inr (Or.inr (Or.inl ⟨m, rfl, hl, hp⟩))))
   · rcases hst with rfl
-    exact Or.inl (Or.inr (Or.inr (Or.inr (Or.inl rfl))))
+    exact Or.inl (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))
   · rcases hst with rfl
-    exact Or.inl (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩))))))
+    exact Or.inl (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩))))))
   · rcases hst with rfl
     exact Or.inr ⟨l, v, rfl, hv⟩
   · rcases hst with rfl
     exact Or.inl (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-      ⟨pc, n, cell, w, sc, ds, rfl⟩)))))))
+      ⟨pc, n, cell, w, sc, ds, rfl⟩))))))))
   · rcases hst with rfl
-    exact Or.inl (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨cell, w, rfl⟩)))))))
+    exact Or.inl (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+      ⟨cell, w, rfl⟩)))))))
 
 /-- Under fault-free hardware the emitted steps of a classified free-start event are
     fault-free allowed. -/
@@ -114,15 +115,15 @@ theorem f1_allowedNFFree_emit {decl : Decl} {K Ls Ch : Nat} {h : Hw} (hf : h.fau
   · simp only [CEv.emit, Option.toList_some, Option.toList_none, List.mem_cons, List.not_mem_nil,
       or_false] at hst
     rcases hst with rfl
-    exact Or.inr (Or.inr (Or.inl ⟨m, rfl, hl, hp⟩))
+    exact Or.inr (Or.inr (Or.inr (Or.inl ⟨m, rfl, hl, hp⟩)))
   · simp only [CEv.emit, Option.toList_some, Option.toList_none, List.mem_cons, List.not_mem_nil,
       or_false] at hst
     rcases hst with rfl
-    exact Or.inr (Or.inr (Or.inr (Or.inl rfl)))
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))
   · simp only [CEv.emit, Option.toList_some, Option.toList_none, List.mem_cons, List.not_mem_nil,
       or_false] at hst
     rcases hst with rfl
-    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩))))
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩)))))
   · have hcontra : (false : Bool) = true := hf.symm.trans hftrue
     cases hcontra
   · simp only [CEv.emit, Option.toList_some, Option.toList_none, List.mem_cons, List.not_mem_nil,
