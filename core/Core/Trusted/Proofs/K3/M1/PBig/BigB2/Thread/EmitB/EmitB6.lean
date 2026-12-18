@@ -84,12 +84,7 @@ theorem genB_emit_at_else_8a {M : CodeModel} (F : PBigFacts M) {x : Execution} {
       | (rcases hK with hR | ⟨st2, hL, hr2⟩
          all_goals first
            | (have hK4 : K = 1 ∨ K = 2 ∨ K = 3 ∨ K = 4 := by
-                unfold GenCapRange GenCapRangeB at hR
-                rcases hR with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩
-                · exact Or.inl rfl
-                · exact Or.inr (Or.inl rfl)
-                · exact Or.inr (Or.inr (Or.inl rfl))
-                · exact Or.inr (Or.inr (Or.inr rfl))
+                unfold GenCapRange GenCapRangeB at hR; omega
               rcases hK4 with hK1 | hK1 | hK1 | hK1
               all_goals first
           | (rw [hK1] at hR
@@ -225,12 +220,7 @@ theorem genB_emit_at_else_8b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
       | (rcases hK with hR | ⟨st2, hL, hr2⟩
          all_goals first
            | (have hK4 : K = 1 ∨ K = 2 ∨ K = 3 ∨ K = 4 := by
-                unfold GenCapRange GenCapRangeB at hR
-                rcases hR with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩
-                · exact Or.inl rfl
-                · exact Or.inr (Or.inl rfl)
-                · exact Or.inr (Or.inr (Or.inl rfl))
-                · exact Or.inr (Or.inr (Or.inr rfl))
+                unfold GenCapRange GenCapRangeB at hR; omega
               rcases hK4 with hK1 | hK1 | hK1 | hK1
               all_goals first
           | (rw [hK1] at hR
