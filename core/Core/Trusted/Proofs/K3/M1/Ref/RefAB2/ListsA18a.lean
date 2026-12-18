@@ -24,7 +24,7 @@ theorem cStep_act_ctl_other {code : Code} {decl : Decl} {hw : Hw} {u v : CSys} {
 theorem r10_run_a1 {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
     (hpage : h.pageWords = 512) :
     ∃ es1 dC cellC wC visA dA cellA wA visBr dBr cellBr wBr dC3 cellC3 wC3 visSp dSp cellSp
-        wSp (a1 : CSys) (a2 : CSys) (aB : CSys) (a3 : CSys) (a4 : CSys),
+        wSp, ∃ (a1 a2 aB a3 a4 : CSys),
       ReachesBy (M.step r10 h) (M.init r10) es1 a4 ∧
       es1 = List.take 5 (r10Evs1 dC cellC wC visA dA cellA wA visBr dBr cellBr wBr dC3 cellC3
         wC3 visSp dSp cellSp wSp 0 0 0 false 0 0 0 0 0 0) ∧
