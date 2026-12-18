@@ -146,7 +146,7 @@ theorem genB_emit_at_else_6b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
               · have hK4 : K = 1 ∨ K = 2 ∨ K = 3 ∨ K = 4 := by
                   unfold GenCapRange GenCapRangeB at hR
                   omega
-                rcases hK4 with hK1 | hK1 | hK1 | hK1 <;> first
+                rcases hK4 with hK1 | hK1 | hK1 | hK1 <;> rw [hK1] at hnocr <;> first
                   | (apply hneg
                      exact Or.inl hR)
                   | (unfold GenCapRange GenCapRangeB at hR
