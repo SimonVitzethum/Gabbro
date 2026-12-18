@@ -86,9 +86,13 @@ theorem out_act_free_late {hw : Hw} (hpw : hw.pageWords ≠ 0)
           Nat.or_zero, Nat.zero_or]
       obtain ⟨cell, hcells, hstate, hgen, hsize, hkind, hlab2, hlay, hexec2, hpurp, hown,
         halign2, hbnd⟩ := hprog
+      have hpcv : (upd u.ctl 0 (((u.ctl 0).atJoin (elaborateText p_out)).next) 0).pc =
+          23 := by
+        change (u.ctl 0).pc + 1 = 23; omega
       cases hexec
       rw [hreg3a, hshp0, hcap1a]
-      refine ⟨⟨outRefInv_tick (@outRefInv_share hw u.ref href0 0 1 ⟨b, g, true⟩ rfl ⟨cell, hcells, hgen.symm, hstate⟩)
+      refine ⟨⟨outRefInv_tick (@outRefInv_share hw u.ref href0 0 1 ⟨b, g, true⟩ rfl
+            ⟨cell, hcells, hgen.symm, hstate⟩)
           0 _ (Instr.share 1 3).readsArrival,
         fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
         hendedOther, ctlBook_next (ctlBook_atJoin hbook), ?_, ?_, ?_, ?_,
@@ -97,21 +101,21 @@ theorem out_act_free_late {hw : Hw} (hpw : hw.pageWords ≠ 0)
           ⟨b, g, 0, _, _, _, _, _, rfl, hpc, rfl, ⟨cell, hcells, hgen, hstate⟩⟩)))))⟩
       · show CtlBook (upd u.ctl 0 _ c); rw [updAtOther _ _ hc]; exact (hother c hc).2
       ·         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (by change (u.ctl 0).pc + 1 = 23; omega)))))))))))))))
+          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (by change (u.ctl 0).pc + 1 = 23; omega)))))))))))))))))
       · intro _
         exact (atJoin_reg (code := elaborateText p_out) 3).trans (hreg3f (by omega))
       · intro h
-        rcases h with h | h <;> change (u.ctl 0).pc + 1 = _ at h <;> omega
+        rcases h with h | h <;> simp only [hpcv] at h <;> omega
       · intro h
-        change (u.ctl 0).pc + 1 = _ at h; omega
-      · intro h; change (u.ctl 0).pc + 1 = _ at h; omega
-      · intro h; change (u.ctl 0).pc + 1 = _ at h; omega
+        simp only [hpcv] at h; omega
+      · intro h; simp only [hpcv] at h; omega
+      · intro h; simp only [hpcv] at h; omega
       · intro h
-        rcases h with h | h | h | h | h <;> change (u.ctl 0).pc + 1 = _ at h <;> omega
+        rcases h with h | h | h | h | h <;> simp only [hpcv] at h <;> omega
       · intro h
-        rcases h with h | h <;> change (u.ctl 0).pc + 1 = _ at h <;> omega
-      · intro h; change (u.ctl 0).pc + 1 = _ at h; omega
-      · intro h; change (u.ctl 0).pc + 1 = _ at h; omega
+        rcases h with h | h <;> simp only [hpcv] at h <;> omega
+      · intro h; simp only [hpcv] at h; omega
+      · intro h; simp only [hpcv] at h; omega
       · refine ⟨b, g, hcap1, ⟨cell, hcells, hstate, hgen, hsize, hkind, hlab2, hlay,
           hexec2, hpurp, hown, halign2, hbnd⟩, hheld0⟩
     · -- revoke at `23`
@@ -133,7 +137,8 @@ theorem out_act_free_late {hw : Hw} (hpw : hw.pageWords ≠ 0)
           rfl, hpc, ⟨cell, hcells, hgen, hstate⟩⟩))))))⟩
       · show CtlBook (upd u.ctl 0 _ c); rw [updAtOther _ _ hc]; exact (hother c hc).2
       ·         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (by change (u.ctl 0).pc + 1 = 24; omega))))))))))))))))
+          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+              (by change (u.ctl 0).pc + 1 = 24; omega))))))))))))))))
       · intro _
         exact (atJoin_reg (code := elaborateText p_out) 3).trans (hreg3f (by omega))
       · intro h
