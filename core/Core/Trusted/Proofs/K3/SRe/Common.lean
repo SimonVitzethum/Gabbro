@@ -121,7 +121,11 @@ def sExchEntry (p : S.SState × S.SEv) :
   | .call k n args r ps =>
       match (p.1.threads k).bind (fun t => (M0.simage p0).decl.ctxOf t.entry) with
       | some c =>
-          match (M0.simage p0).io.output n args, (M0.simage p0).io.input n args with
+          if (M0.simage p0).io.stops n = true ∧ args.getD 0 0 ≠ k ∧
+              ((p.1.threads (args.getD 0 0)).map S.Thread.done = some false) then
+            ((p.1.threads (args.getD 0 0)).bind fun u =>
+              (M0.simage p0).decl.ctxOf u.entry).map fun c' => (c, false, 2, c', 0, [])
+          else match (M0.simage p0).io.output n args, (M0.simage p0).io.input n args with
           | some (ch, q, v), _ =>
               some (c, true, ch, q, v, S.sentBytes (M0.simage p0) p.1 k n args)
           | none, some q =>
@@ -144,14 +148,7 @@ def sExchEntry (p : S.SState × S.SEv) :
   | .flushDone _ _ => none
   | .wait _ => none
   | .offer _ _ => none
-  | .stopNow j k =>
-      match p.1.threads k, p.1.threads j with
-      | some _, some u =>
-          ((M0.simage p0).decl.ctxOf u.entry).map fun c' =>
-            match (p.1.threads k).bind (fun t => (M0.simage p0).decl.ctxOf t.entry) with
-            | some c => (c, false, 2, c', 0, [])
-            | none => (0, false, 2, c', 0, [])
-      | _, _ => none
+  | .stopNow _ _ => none
 
 /-- A filterMap over a list is the filterMap over its index range. -/
 theorem filterMap_range_bindS {α β : Type} (l : List α) (g : α → Option β) :

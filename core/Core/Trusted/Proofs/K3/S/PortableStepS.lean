@@ -73,7 +73,7 @@ theorem transfer_exec_mov {os : S.Os} {hw hw' : S.SHw} {s s' : S.SState} {t u : 
     (hteq : threadEqMod t u)
     (hcode : (M0.simage p0).code t.rip = some (.movRI d imm))
     (hdone : t.done = false) (hblocked : t.blocked = false) (hbuf : t.buf = [])
-    (hstopn : (0 : Nat) ∉ s.stopping)
+    (hstopn : (0 : Nat) ∉ s.stopping.map Prod.fst)
     (hexec : S.Exec hw s.starts s.mem t (.movRI d imm) t' m') :
     ∃ s'_next, S.SStep (M0.simage p0).code os hw' s' (.exec 0 u.rip) s'_next ∧
       stateEqMod ⟨fun j => if j = 0 then some (t.set d imm).next else s.threads j, s.mem,
@@ -145,7 +145,7 @@ theorem transfer_exec_jmp {os : S.Os} {hw hw' : S.SHw} {s s' : S.SState} {t u : 
     (hteq : threadEqMod t u)
     (hcode : (M0.simage p0).code t.rip = some (.jmp 0))
     (hdone : t.done = false) (hblocked : t.blocked = false) (hbuf : t.buf = [])
-    (hstopn : (0 : Nat) ∉ s.stopping)
+    (hstopn : (0 : Nat) ∉ s.stopping.map Prod.fst)
     (hexec : S.Exec hw s.starts s.mem t (.jmp 0) t' m') :
     ∃ s'_next, S.SStep (M0.simage p0).code os hw' s' (.exec 0 u.rip) s'_next ∧
       stateEqMod ⟨fun j => if j = 0 then some ({ t with rip := 0 } : S.Thread) else s.threads j,
@@ -245,7 +245,7 @@ theorem transfer_call {os : S.Os} {hw hw' : S.SHw} (hos : S.OsOk (M0.scontract p
         r = j ∧ j < 2 ^ 64 - 1)
     (hrword : r < 2 ^ 64)
     (hans : os.answer s.hist (t.reg .rax) t.args (t.view s.mem) s.mapped r [])
-    (hstopn : (0 : Nat) ∉ s.stopping) :
+    (hstopn : (0 : Nat) ∉ s.stopping.map Prod.fst) :
     ∃ s'_next, S.SStep (M0.simage p0).code os hw' s' (.call 0 (u.reg .rax) u.args r []) s'_next ∧
       stateEqMod (S.callState os hw s 0 t r []) s'_next ∧
       ∀ (rest tr' : S.STrace) (c : Nat),

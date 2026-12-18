@@ -276,7 +276,7 @@ theorem bSeg_step {M : CodeModel} {hw : S.SHw} (hbuf : hw.bufLimit = some 0)
     (hfB : M.srules.forms p_sessB = [p_sessB])
     (htB : M.srules.template p_sessB = Session.sessTemplate)
     {s0 : S.SState} {t0 : S.Thread} (hth : s0.threads 0 = some t0)
-    (h0 : BLoopThreadInv t0) (hstop0 : (0 : Nat) ∉ s0.stopping) :
+    (h0 : BLoopThreadInv t0) (hstop0 : (0 : Nat) ∉ s0.stopping.map Prod.fst) :
     ∀ j, j < 13 → S.SStep (M.simage p_sessB).code S.genericOs hw
       (bSegStateAt hw s0 t0 j) (bSegEvAt hw t0 j) (bSegStateAt hw s0 t0 (j + 1)) := by
   obtain ⟨hc0, hc1, hc2, hc3, hc4, hc5, hc6, hc7, hc8, hc9, hc10⟩ :=

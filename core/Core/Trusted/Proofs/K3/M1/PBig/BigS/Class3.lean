@@ -112,7 +112,7 @@ theorem big_step_call {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
   · simp only [S.callState]
     exact hinv_flushing
   · show (match s.stopped os 0 t with
-      | some (j, _) => j :: s.stopping | none => s.stopping) = []
+      | some (j, _) => (j, 0) :: s.stopping.erase (j, 0) | none => s.stopping) = []
     rw [hstop, hinv_stopping]
 
 /-- One step of a run of the image of `p_big` preserves the invariant and is classified. -/

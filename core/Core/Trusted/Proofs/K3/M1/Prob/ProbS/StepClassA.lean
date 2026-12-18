@@ -74,12 +74,14 @@ theorem osOk_generic_of_scontract {M : CodeModel} {p : String} {os : S.Os}
   · intro x
     rw [hos.persists x]
     exact hpers x
-  · intro hist n args args' view mapped r ps hblind houtput hlen hagree hanswer
+  · intro hist hist' n args args' view mapped r ps heq hblind houtput hlen hagree hanswer
+    simp only [S.HistBlindEq] at heq
+    rw [← hio] at heq
     have hagree' : ∀ j, (M.scontract p).io.payloadArg n ≠ some j →
         args[j]? = args'[j]? := by
       intro j hj
       exact hagree j (by rw [← hio]; exact hj)
-    exact hos.blindAnswers hist n args args' view mapped r ps (by rw [hio]; exact hblind)
+    exact hos.blindAnswers hist hist' n args args' view mapped r ps heq (by rw [hio]; exact hblind)
       (by rw [hio]; exact houtput) hlen hagree' hanswer
   · intro hist n args view mapped r ps h1 hanswer
     exact hos.revokeAnswer hist n args view mapped r ps (by rw [hio]; exact h1) hanswer
@@ -147,9 +149,11 @@ theorem osOk_scontract_genericOs {M : CodeModel} {p : String}
   · intro x
     rw [hpers x]
     rfl
-  · intro hist n args args' view mapped r ps hblind houtput hlen hagree hanswer
+  · intro hist hist' n args args' view mapped r ps heq hblind houtput hlen hagree hanswer
     rw [hio] at hblind houtput hagree
-    exact hg.blindAnswers hist n args args' view mapped r ps hblind houtput hlen hagree hanswer
+    simp only [S.HistBlindEq] at heq
+    rw [hio] at heq
+    exact hg.blindAnswers hist hist' n args args' view mapped r ps heq hblind houtput hlen hagree hanswer
   · intro hist n args view mapped r ps h1 hanswer
     rw [hio] at h1
     exact hg.revokeAnswer hist n args view mapped r ps h1 hanswer
