@@ -29,12 +29,15 @@ theorem hb_target {dom : Ctx → Domain} {run : Run} {i j : Nat} (h : Hb (readX 
   | sw hs =>
     rcases hs with ⟨_, _, _, _, _, _, _, _, _, hj, _⟩ | ⟨_, hh⟩ | ⟨_, _, _, _, _, _, hj, _⟩ | ⟨_, _, _, hj, _⟩ |
       ⟨_, ⟨_, _, _, _, hj, _⟩ | ⟨_, _, _, _, _, hj⟩⟩ | ⟨_, _, _, _, _, _, _, hj, _, _, _, _⟩ |
-      ⟨_, _, _, _, _, hj, _, _, _, _⟩
+      ⟨_, _, _, _, _, hj, _, _, _, _⟩ | ⟨_, _, _, _, _, _, _, _, hj, _, _, _, _, _, _⟩ |
+      ⟨_, _, _, _, _, _, _, hj, _, _, _, _, _⟩
     · exact Option.isSome_iff_exists.mpr ⟨_, hj⟩
     · rcases hh with ⟨_, _, _, _, _, hj, _⟩ | ⟨_, _, _, _, hj⟩ | ⟨_, _, _, _, _, _, _, hj, _⟩ | ⟨_, hj⟩ |
         ⟨_, _, _, _, _, _, hj, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hj, _⟩ |
         ⟨_, _, _, _, hj, _⟩ | ⟨_, _, hj⟩ | ⟨_, _, _, _, hj⟩
       all_goals exact Option.isSome_iff_exists.mpr ⟨_, hj⟩
+    · exact Option.isSome_iff_exists.mpr ⟨_, hj⟩
+    · exact Option.isSome_iff_exists.mpr ⟨_, hj⟩
     · exact Option.isSome_iff_exists.mpr ⟨_, hj⟩
     · exact Option.isSome_iff_exists.mpr ⟨_, hj⟩
     · exact Option.isSome_iff_exists.mpr ⟨_, hj⟩
