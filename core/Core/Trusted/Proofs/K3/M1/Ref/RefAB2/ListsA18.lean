@@ -405,19 +405,14 @@ theorem r10_run_a {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
         some (.act 0 none false dC2 cellC2 wC2 (Instr.const 2 1).readsArrival)] := by
     intro dC4 cellC4 wC4 dG cellG wG dC2 cellC2 wC2 visG
     rw [hes1]; rfl
-  have hreach : ∀ (dC4 cellC4 wC4 dG cellG wG dC2 cellC2 wC2 : Nat) (visG : Bool),
-      ReachesBy (M.step r10 h) (M.init r10)
-        (r10Evs1 dC cellC wC visA dA cellA wA visBr dBr cellBr wBr dC3 cellC3 wC3 visSp dSp
-          cellSp wSp dC4 cellC4 wC4 visG dG cellG wG dC2 cellC2 wC2) a7 := by
-    intro dC4 cellC4 wC4 dG cellG wG dC2 cellC2 wC2 visG
-    rw [hsplitR dC4 cellC4 wC4 dG cellG wG dC2 cellC2 wC2 visG]
-    exact happR hreach1 (ReachesBy.cons _ hstep5 (ReachesBy.cons _ hstep6
-      (ReachesBy.cons _ hstep7 (ReachesBy.refl a7))))
   refine ⟨r10Evs1 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _,
-    _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, a7, hreach _ _ _ _ _ _ _ _ _ _, rfl,
+    _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, a7, ?_, rfl,
     by rfl, hafter _ rfl, hpc7,
     hctl7, hstart7, hend7, hstart7_1, hend7_1, hheld7, hcap1a7,
     (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields_gen (M.code r10)).2.1 2 |>.trans hreg2a7, hreg6a7, hlab2a7,
     hlab6a7, hcapLab1a7, hctlLab7, hdom7, hsw7, hctl1a7⟩
+  rw [hsplitR]
+  exact happR hreach1 (ReachesBy.cons _ hstep5 (ReachesBy.cons _ hstep6
+    (ReachesBy.cons _ hstep7 (ReachesBy.refl a7))))
 
 end Gabbro.Core.Goal.M1.RefAB2
