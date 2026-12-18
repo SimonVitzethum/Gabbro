@@ -123,7 +123,8 @@ theorem cstep_mem_class {M : CodeModel} {txt : String} {base : Nat}
           · intro hle6
             have hw := hwordle hle6
             by_cases hb : b = l
-            · simp only [Step.apply, hb, hpend, List.find?_nil, Option.elim_none,
+            · subst hb
+              simp only [Step.apply, hpend, List.find?_nil, Option.elim_none,
                 ↓reduceIte]
               exact hw
             · simp only [Step.apply, hb, ↓reduceIte]
@@ -131,7 +132,8 @@ theorem cstep_mem_class {M : CodeModel} {txt : String} {base : Nat}
           · intro hge7
             have hw := hwordge hge7
             by_cases hb : b = l
-            · simp only [Step.apply, hb, hpend, List.find?_nil, Option.elim_none,
+            · subst hb
+              simp only [Step.apply, hpend, List.find?_nil, Option.elim_none,
                 ↓reduceIte]
               exact hw
             · simp only [Step.apply, hb, ↓reduceIte]
