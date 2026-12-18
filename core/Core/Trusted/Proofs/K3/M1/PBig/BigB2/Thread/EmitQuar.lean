@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitCells
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitPair
 
 @[expose] public section
 
@@ -15,11 +15,12 @@ open Gabbro.Core.Axiomatic
   quarantine or revoke at the base, after which nothing affecting the base
   stands. With `cellsAt_live` this gives `alloc_base_live_false'`: an allocation
   at `i` at the base of a cell recorded not freed at `i` contradicts
-  disjointness together with temporal safety (the free or crash between the
-  creations would end the recorded cell, and a use of a cell before its
-  creation is exactly what temporal safety excludes). Disjointness and the
-  recorded cells alone do not exclude a free of the cell's generation before
-  its creation (see the report of this round).
+  disjointness together with the thread history `CapHistEnds` (the free or
+  crash between the creations would end the recorded cell, a free of the cell
+  before its creation names a handle the history says was created before that
+  free, and freshness of generations identifies the creations). Temporal
+  safety of the whole execution is not used: it is a guarantee to be proved
+  for `p_big`, where this lemma is applied inside that proof.
 -/
 
 /-- A cell recorded `quarantined` at `i`: created by the last allocation at its
@@ -293,23 +294,31 @@ theorem cellsAt_quarantined {x : Execution} :
             · intro c2 h2 hcon; cases hcon
             · intro c2 h2 hcon; cases hcon
             · intro hcon; cases hcon
-            · intro c2 sz' gn' ow' lb' kd' pu' du' ly' shp' hcon; cases hcon
 
 /-- No allocation at `i` at the base of a cell recorded not freed at `i`:
     disjointness puts a free of one of the two cells or a crash between the
-    creations; a free or crash after the recorded cell's creation would have
-    set its recorded state (by `cellsAt_live` and `cellsAt_quarantined`, the
-    latter with temporal safety at the last quarantine), and a free before it
-    is a use of the cell before its creation, which temporal safety excludes.
-    The case of a freed and quarantined cell with a fresh generation `g + 1`
-    is the quarantined case: the recorded state is quarantined, not live. -/
+    creations. A free or crash after the recorded cell's creation would have
+    set its recorded state (by `cellsAt_live` in the live case, and in the
+    quarantined case by the history clause at the last quarantine: a free or
+    crash of the cell before that quarantine, with no allocation at the base
+    in between, leaves it recorded freed at the quarantine or at the first
+    ending event at the base after it, against `CapHistEnds`), and a free
+    before the creation is a use of a handle the history says was created
+    before that free, identified with the recorded creation by freshness of
+    generations. The case of a freed and quarantined cell with a fresh
+    generation `g + 1` is the quarantined case: the recorded state is
+    quarantined, not live. -/
 theorem alloc_base_live_false' {x : Execution} (hdisj : Disjoint x)
-    (hwf : x.WellFormed) (htemp : Temporal x)
+    (hwf : x.WellFormed)
+    (hfresh : ∀ a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ q₁ q₂, a ≠ b →
+      x.event a = some (.alloc c₁ base s₁ g o₁ l₁ k₁ p₁ d₁ y₁ q₁) →
+      x.event b = some (.alloc c₂ base s₂ g o₂ l₂ k₂ p₂ d₂ y₂ q₂) →
+      False)
     {i base sz g sz2 gn2 ow2 l2 pu2 : Nat} {kd2 : CellKind} {st : CellState}
+    (hhist : CapHistEnds x i)
     (hcri : x.Created i base sz2 gn2 ow2 l2 kd2 pu2)
     (hcell : x.cellsAt i base = some (sz, g, st)) (hne : st ≠ CellState.freed) :
     False := by
-  have hsz2 : 0 < sz2 := (hdisj.1 i base sz2 gn2 ow2 l2 kd2 pu2 hcri).1
   have key : ∃ a ow l kd pu, x.Created a base sz g ow l kd pu ∧ a < i ∧
       (∀ f cf hh df shpf, x.event f = some (.free cf hh df shpf) →
         hh.base = base → hh.gen = g → a < f → f < i → False) ∧
@@ -322,93 +331,85 @@ theorem alloc_base_live_false' {x : Execution} (hdisj : Disjoint x)
       · intro f cf hh df shpf hf hhb hhg haf hfi
         exact (hno f (.free cf hh df shpf) hf haf hfi).1 cf hh df shpf rfl hhb
       · intro k hk hHb hak hki
-        exact (hno k .crash hk hak hki).2.2.2.1 rfl
+        -- the crash index is past `a` by `hwf.hbForward` through `hHb`, and
+        -- before `i` by `hki`; `cellsAt_live` excludes it between `a` and `i`
+        have hkgt : a < k := hwf.hbForward a k hHb
+        exact (hno k .crash hk hkgt hki).2.2.2.1 rfl
     | quarantined =>
       obtain ⟨a, ow, l, kd, pu, hcr, hai, hna, q, cq, hq, haq, hqi, hhbase, hqev, hqno⟩ :=
         cellsAt_quarantined i base sz g hcell
-      have hqsome : ∃ e, x.event q = some e := by
-        rcases hqev with h | h
-        · exact ⟨_, h⟩
-        · exact ⟨_, h⟩
-      have hLiveQ : x.LiveAt q hq.base hq.gen := by
-        rcases hqev with h | h
-        · exact (htemp.1 q (.quarantine cq hq) cq hq h ⟨rfl, rfl⟩).2
-        · exact (htemp.1 q (.revoke cq hq) cq hq h ⟨rfl, rfl⟩).2
-      obtain ⟨a', sz', ow', l', kd', pu', hcr', hHb', hNoCrash', hEnds'⟩ := hLiveQ
-      rw [hhbase] at hcr'
-      have ha'q : a' < q := hwf.hbForward a' q hHb'
-      have ha'le : a' ≤ a := by
-        by_contra hgt
-        push_neg at hgt
-        obtain ⟨c', du', ly', shp', he'⟩ := hcr'
-        exact hna a' (.alloc c' base sz' hq.gen ow' l' kd' pu' du' ly' shp') he' hgt
-          (lt_trans ha'q hqi) c' sz' hq.gen ow' l' kd' pu' du' ly' shp' rfl
-      have hgeng : hq.gen = g := by
-        by_cases haa : a' = a
-        · subst haa
-          obtain ⟨c1, du1, ly1, shp1, he1⟩ := hcr'
-          obtain ⟨c2, du2, ly2, shp2, he2⟩ := hcr
-          rw [he1] at he2
-          have hee := Option.some.inj he2
-          cases hee
-          rfl
-        · exfalso
-          have haa' : a' < a := by omega
-          have hsz' : 0 < sz' := (hdisj.1 a' base sz' hq.gen ow' l' kd' pu' hcr').1
-          have hsz : 0 < sz := (hdisj.1 a base sz g ow l kd pu hcr).1
-          obtain ⟨-, -, hc'⟩ := hdisj.2 a' a base sz' hq.gen ow' l' kd' pu'
-            base sz g ow l kd pu hcr' hcr (by omega) (by omega) (by omega)
-          rcases hc' with ⟨f1, ⟨cf1, hh1, df1, shpf1, hf1ev, hhb1, hhg1⟩, hHb1⟩
-            | ⟨f1, ⟨cf1, hh1, df1, shpf1, hf1ev, hhb1, hhg1⟩, hHb1⟩ | hcrash | hcrash
-          · have hf1a : f1 < a := hwf.hbForward f1 a hHb1
-            rcases hEnds' f1 (Or.inl ⟨cf1, hh1, df1, shpf1, hf1ev, hhb1.trans hhbase.symm, hhg1⟩) with h1 | h1
-            · omega
-            · have := hwf.hbForward q f1 h1
-              omega
-          · have hf1a' : f1 < a' := hwf.hbForward f1 a' hHb1
-            have hLive1 := (htemp.1 f1 (.free cf1 hh1 df1 shpf1) cf1 hh1 hf1ev
-              ⟨rfl, rfl⟩).2
-            obtain ⟨a'', sz'', ow'', l'', kd'', pu'', hcr'', hHb'', -, -⟩ := hLive1
-            rw [hhb1, hhg1] at hcr''
-            have haa2 : a'' = a := htemp.2.2.2.2 a'' a base sz'' sz g ow'' ow l'' l kd'' kd
-              pu'' pu hcr'' hcr
-            have := hwf.hbForward a'' f1 hHb''
-            omega
-          · obtain ⟨k, hk, h1k, h2k⟩ := hcrash
-            have hka : k < a := hwf.hbForward k a h2k
-            have hak : a' < k := hwf.hbForward a' k h1k
-            exact hNoCrash' ⟨k, hk, h1k, hwf.crashOut k q hk hqsome (by omega)⟩
-          · obtain ⟨k, -, h1k, h2k⟩ := hcrash
-            have := hwf.hbForward a k h1k
-            have := hwf.hbForward k a' h2k
-            omega
-      rw [hgeng] at hcr'
-      have haa : a' = a := htemp.2.2.2.2 a' a base sz' sz g ow' ow l' l kd' kd pu' pu hcr' hcr
-      rw [haa] at hNoCrash'
+      -- The first ending event at the base at or after a freed index `f0`
+      -- (past the creation `a`), up to the quarantine at `q`, contradicts the
+      -- history clause: before it the cell stays recorded freed, by
+      -- `cellsAt_freed_persist`.
+      have firstEnd : ∀ f', f' ≤ q → ∀ f0, a < f0 →
+          x.cellsAt f0 base = some (sz, g, CellState.freed) → f0 ≤ f' →
+          ∀ e' h', x.event f' = some e' → EndsCapForm e' h' → h'.base = base →
+          False := by
+        intro f'
+        induction f' using Nat.strong_induction_on with
+        | _ f' ihf =>
+          intro hf'q f0 haf0 hf0cell hf0le e' h' hev' hends' hh'b
+          obtain ⟨-, sz', st', hcell', hne'⟩ :=
+            hhist f' e' h' (lt_of_le_of_lt hf'q hqi) hev' hends'
+          rw [hh'b] at hcell'
+          obtain ⟨stq', hpair'⟩ := cellsAt_pair_of_no_alloc f' a base sz g ow l pu kd hcr
+            (by omega) (fun f e hf hf1 hf2 =>
+              hna f e hf hf1 (lt_trans (lt_of_lt_of_le hf2 hf'q) hqi))
+          by_cases hex : ∃ f'' e'' h'', f0 ≤ f'' ∧ f'' < f' ∧
+              x.event f'' = some e'' ∧ EndsCapForm e'' h'' ∧ h''.base = base
+          · obtain ⟨f'', e'', h'', hf0'', hff'', hev'', hends'', hh''b⟩ := hex
+            exact ihf f'' hff' (le_trans (le_of_lt hff'') hf'q) f0 haf0 hf0cell
+              hf0'' e'' h'' hev'' hends'' hh''b
+          · have hpersist : x.cellsAt f' base = some (sz, g, CellState.freed) :=
+              cellsAt_freed_persist f' f0 base sz g hf0le hf0cell (by
+                intro f e hf hf1 hf2
+                refine ⟨?_, ?_, ?_, ?_⟩
+                · intro c h d shp hcon hhb2
+                  exact hex ⟨f, e, h, hf1, hf2, hf, Or.inl ⟨c, d, shp, hcon⟩, hhb2⟩
+                · intro c h hcon hhb2
+                  exact hex ⟨f, e, h, hf1, hf2, hf, Or.inr (Or.inl ⟨c, hcon⟩), hhb2⟩
+                · intro c h hcon hhb2
+                  exact hex ⟨f, e, h, hf1, hf2, hf, Or.inr (Or.inr ⟨c, hcon⟩), hhb2⟩
+                · intro c sz3 gn3 ow3 lb3 kd3 pu3 du3 ly3 shp3 hcon
+                  exact hna f e hf (by omega)
+                    (lt_trans (lt_of_lt_of_le hf2 hf'q) hqi) c sz3 gn3 ow3 lb3 kd3 pu3
+                    du3 ly3 shp3 hcon)
+            have he := Option.some.inj (hpersist.symm.trans hcell')
+            simp only [Prod.mk.injEq] at he
+            obtain ⟨-, -, hst⟩ := he
+            exact hne' hst.symm
       refine ⟨a, ow, l, kd, pu, hcr, hai, ?_, ?_⟩
       · intro f cf hh df shpf hf hhb hhg haf hfi
-        have hfq : f ≤ q ∨ q < f := by omega
-        rcases hfq with hfql | hfql
-        · by_cases hfq2 : f = q
-          · subst hfq2
-            rcases hqev with h | h <;> rw [h] at hf <;> cases hf
-          · rcases hEnds' f (Or.inl ⟨cf, hh, df, shpf, hf, hhb.trans hhbase.symm,
-              hhg.trans hgeng.symm⟩) with h1 | h1
-            · exact absurd h1 hfq2
-            · have := hwf.hbForward q f h1
-              omega
-        · exact (hqno f (.free cf hh df shpf) hf hfql hfi).1 cf hh df shpf rfl hhb
+        rcases lt_trichotomy f q with hfq | hfq | hfq
+        · obtain ⟨stf, hcellf⟩ := cellsAt_pair_of_no_alloc f a base sz g ow l pu kd hcr
+            haf (fun f2 e2 hf2 hf21 hf22 => hna f2 e2 hf2 hf21 (lt_trans hf22 hfi))
+          have hfree1 : x.cellsAt (f + 1) base = some (sz, g, CellState.freed) := by
+            simp only [Execution.cellsAt, Execution.cellsStep, hf, hhb, ↓reduceIte, hcellf,
+              Option.map_some]
+          rcases hqev with hqe | hqe
+          · exact firstEnd q le_rfl (f + 1) (by omega) hfree1 (by omega)
+              (.quarantine cq hq) hq hqe (Or.inr (Or.inl ⟨cq, rfl⟩)) hhbase
+          · exact firstEnd q le_rfl (f + 1) (by omega) hfree1 (by omega)
+              (.revoke cq hq) hq hqe (Or.inr (Or.inr ⟨cq, rfl⟩)) hhbase
+        · subst hfq
+          rcases hqev with hqe | hqe <;> rw [hqe] at hf <;> cases hf
+        · exact (hqno f (.free cf hh df shpf) hf hfq hfi).1 cf hh df shpf rfl hhb
       · intro k hk hHb hak hki
-        have hkq : k ≤ q ∨ q < k := by omega
-        rcases hkq with hkql | hkql
-        · by_cases hkq2 : k = q
-          · subst hkq2
-            rcases hqev with h | h <;> rw [h] at hk <;> cases hk
-          · have hkq' : k < q := by omega
-            exact hNoCrash' ⟨k, hk, hHb, hwf.crashOut k q hk hqsome hkq'⟩
-        · exact (hqno k .crash hk hkql hki).2.2.2.1 rfl
+        rcases lt_trichotomy k q with hkq | hkq | hkq
+        · obtain ⟨stk, hcellk⟩ := cellsAt_pair_of_no_alloc k a base sz g ow l pu kd hcr
+            hak (fun f2 e2 hf2 hf21 hf22 => hna f2 e2 hf2 hf21 (lt_trans hf22 hki))
+          have hcrash1 : x.cellsAt (k + 1) base = some (sz, g, CellState.freed) := by
+            simp only [Execution.cellsAt, Execution.cellsStep, hk, hcellk, Option.map_some]
+          rcases hqev with hqe | hqe
+          · exact firstEnd q le_rfl (k + 1) (by omega) hcrash1 (by omega)
+              (.quarantine cq hq) hq hqe (Or.inr (Or.inl ⟨cq, rfl⟩)) hhbase
+          · exact firstEnd q le_rfl (k + 1) (by omega) hcrash1 (by omega)
+              (.revoke cq hq) hq hqe (Or.inr (Or.inr ⟨cq, rfl⟩)) hhbase
+        · subst hkq
+          rcases hqev with hqe | hqe <;> rw [hqe] at hk <;> cases hk
+        · exact (hqno k .crash hk hkq hki).2.2.2.1 rfl
   obtain ⟨a, ow, l, kd, pu, hcrA, hai, hfree_gt, hcrash_gt⟩ := key
-  have hsz : 0 < sz := (hdisj.1 a base sz g ow l kd pu hcrA).1
   obtain ⟨-, -, hc⟩ := hdisj.2 a i base sz g ow l kd pu base sz2 gn2 ow2 l2 kd2 pu2
     hcrA hcri (by omega) (by omega) (by omega)
   rcases hc with ⟨f, ⟨cf, hh, df, shpf, hfev, hhb, hhg⟩, hHb⟩
@@ -416,20 +417,20 @@ theorem alloc_base_live_false' {x : Execution} (hdisj : Disjoint x)
   · have hfi : f < i := hwf.hbForward f i hHb
     by_cases haf : a < f
     · exact hfree_gt f cf hh df shpf hfev hhb hhg haf hfi
-    · have hLiveF := (htemp.1 f (.free cf hh df shpf) cf hh hfev ⟨rfl, rfl⟩).2
-      obtain ⟨a', sz', ow', l', kd', pu', hcr', hHb', -, -⟩ := hLiveF
+    · obtain ⟨a', sz', ow', l', kd', pu', hcr', ha'f⟩ :=
+        (hhist f (.free cf hh df shpf) hh hfi hfev (Or.inl ⟨cf, df, shpf, rfl⟩)).1
       rw [hhb, hhg] at hcr'
-      have haa : a' = a := htemp.2.2.2.2 a' a base sz' sz g ow' ow l' l kd' kd pu' pu
-        hcr' hcrA
-      have := hwf.hbForward a' f hHb'
+      obtain ⟨c1, du1, ly1, shp1, he1⟩ := hcr'
+      obtain ⟨c2, du2, ly2, shp2, he2⟩ := hcrA
+      have haa : a' = a := alloc_eq_of_sameGen hfresh he1 he2
       omega
   · have hfa : f < a := hwf.hbForward f a hHb
-    have hLiveF := (htemp.1 f (.free cf hh df shpf) cf hh hfev ⟨rfl, rfl⟩).2
-    obtain ⟨a', sz', ow', l', kd', pu', hcr', hHb', -, -⟩ := hLiveF
+    obtain ⟨a', sz', ow', l', kd', pu', hcr', ha'f⟩ :=
+      (hhist f (.free cf hh df shpf) hh (by omega) hfev (Or.inl ⟨cf, df, shpf, rfl⟩)).1
     rw [hhb, hhg] at hcr'
-    have haa : a' = i := htemp.2.2.2.2 a' i base sz' sz2 gn2 ow' ow2 l' l2 kd' kd2 pu' pu2
-      hcr' hcri
-    have := hwf.hbForward a' f hHb'
+    obtain ⟨c1, du1, ly1, shp1, he1⟩ := hcr'
+    obtain ⟨c2, du2, ly2, shp2, he2⟩ := hcri
+    have haa : a' = i := alloc_eq_of_sameGen hfresh he1 he2
     omega
   · obtain ⟨k, hk, h1k, h2k⟩ := hcrash
     exact hcrash_gt k hk h1k (hwf.hbForward a k h1k) (hwf.hbForward k i h2k)

@@ -21,8 +21,13 @@ open Gabbro.Core.Axiomatic
 /-- An unchanged handle of a register active before and after the step keeps
     label `0` at the next index, dispatched by address segment. -/
 theorem liveB_succ_of_unchanged {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
-    (hdisj : Disjoint x) (hwf : x.WellFormed) (htemp : Temporal x) {c : Ctx} (hc0 : c = 0)
+    (hdisj : Disjoint x) (hwf : x.WellFormed)
+    (hfresh : ∀ a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ q₁ q₂, a ≠ b →
+      x.event a = some (.alloc c₁ base s₁ g o₁ l₁ k₁ p₁ d₁ y₁ q₁) →
+      x.event b = some (.alloc c₂ base s₂ g o₂ l₂ k₂ p₂ d₂ y₂ q₂) → False)
+    {c : Ctx} (hc0 : c = 0)
     {dur : Instr → Nat} {i : Nat} {e : Ev} {evs : List (Nat × Ev)}
+    (hhist : CapHistEnds x i)
     {t t' : TCtl} {ins : Instr}
     (hgenB : GenB x i t.pc t) (hE : BasesDistB x i t)
     (hins : (M.code p_big).instr t.pc = some ins)
@@ -34,33 +39,38 @@ theorem liveB_succ_of_unchanged {M : CodeModel} (F : PBigFacts M) {x : Execution
     (hcapEq : t'.cap K = t.cap K) :
     ∀ lb, x.CellLabel (i + 1) (t'.cap K) lb → lb = 0 := by
   by_cases h1 : t.pc < pBigBase + 19
-  · exact liveB_succ_1 F hdisj hwf htemp hc0 hgenB hE hins hem hev hall0 hact
+  · exact liveB_succ_1 F hdisj hwf hfresh hc0 hhist hgenB hE hins hem hev hall0 hact
       hKsucc hcapEq h1
   · by_cases h2 : t.pc < pBigBase + 37
-    · exact liveB_succ_2 F hdisj hwf htemp hc0 hgenB hE hins hem hev hall0 hact
+    · exact liveB_succ_2 F hdisj hwf hfresh hc0 hhist hgenB hE hins hem hev hall0 hact
         hKsucc hcapEq (by omega) h2
     · by_cases h3 : t.pc < pBigBase + 56
-      · exact liveB_succ_3 F hdisj hwf htemp hc0 hgenB hE hins hem hev hall0 hact
+      · exact liveB_succ_3 F hdisj hwf hfresh hc0 hhist hgenB hE hins hem hev hall0 hact
           hKsucc hcapEq (by omega) h3
       · by_cases h4 : t.pc < pBigBase + 74
-        · exact liveB_succ_4 F hdisj hwf htemp hc0 hgenB hE hins hem hev hall0 hact
+        · exact liveB_succ_4 F hdisj hwf hfresh hc0 hhist hgenB hE hins hem hev hall0 hact
             hKsucc hcapEq (by omega) h4
         · by_cases h5 : t.pc < pBigBase + 93
-          · exact liveB_succ_5 F hdisj hwf htemp hc0 hgenB hE hins hem hev hall0 hact
+          · exact liveB_succ_5 F hdisj hwf hfresh hc0 hhist hgenB hE hins hem hev hall0 hact
               hKsucc hcapEq (by omega) h5
           · by_cases h6 : t.pc < pBigBase + 111
-            · exact liveB_succ_6 F hdisj hwf htemp hc0 hgenB hE hins hem hev hall0
+            · exact liveB_succ_6 F hdisj hwf hfresh hc0 hhist hgenB hE hins hem hev hall0
                 hact hKsucc hcapEq (by omega) h6
             · by_cases h7 : t.pc < pBigBase + 130
-              · exact liveB_succ_7 F hdisj hwf htemp hc0 hgenB hE hins hem hev hall0
+              · exact liveB_succ_7 F hdisj hwf hfresh hc0 hhist hgenB hE hins hem hev hall0
                   hact hKsucc hcapEq (by omega) h7
-              · exact liveB_succ_8 F hdisj hwf htemp hc0 hgenB hE hins hem hev hall0
+              · exact liveB_succ_8 F hdisj hwf hfresh hc0 hhist hgenB hE hins hem hev hall0
                   hact hKsucc hcapEq (by omega)
 
 /-- The remaining cases of `genB_emit_at`, dispatched by address segment. -/
 theorem genB_emit_at_else {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
-    (hdisj : Disjoint x) (hwf : x.WellFormed) (htemp : Temporal x) {c : Ctx} (hc0 : c = 0)
+    (hdisj : Disjoint x) (hwf : x.WellFormed)
+    (hfresh : ∀ a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ q₁ q₂, a ≠ b →
+      x.event a = some (.alloc c₁ base s₁ g o₁ l₁ k₁ p₁ d₁ y₁ q₁) →
+      x.event b = some (.alloc c₂ base s₂ g o₂ l₂ k₂ p₂ d₂ y₂ q₂) → False)
+    {c : Ctx} (hc0 : c = 0)
     {dur : Instr → Nat} {i : Nat} {e : Ev} {evs : List (Nat × Ev)}
+    (hhist : CapHistEnds x i)
     {t t' : TCtl} {ins : Instr}
     (hgenB : GenB x i t.pc t) (hE : BasesDistB x i t)
     (hins : (M.code p_big).instr t.pc = some ins)
@@ -109,8 +119,13 @@ theorem genB_emit_at_else {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw 
 
 /-- An emitting step of `p_big` keeps the generation facts at the next index. -/
 theorem genB_emit_at {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
-    (hdisj : Disjoint x) (hwf : x.WellFormed) (htemp : Temporal x) {c : Ctx} (hc0 : c = 0)
+    (hdisj : Disjoint x) (hwf : x.WellFormed)
+    (hfresh : ∀ a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ q₁ q₂, a ≠ b →
+      x.event a = some (.alloc c₁ base s₁ g o₁ l₁ k₁ p₁ d₁ y₁ q₁) →
+      x.event b = some (.alloc c₂ base s₂ g o₂ l₂ k₂ p₂ d₂ y₂ q₂) → False)
+    {c : Ctx} (hc0 : c = 0)
     {dur : Instr → Nat} {i : Nat} {e : Ev} {evs : List (Nat × Ev)}
+    (hhist : CapHistEnds x i)
     {t t' : TCtl} {ins : Instr}
     (hgenB : GenB x i t.pc t) (hE : BasesDistB x i t)
     (hins : (M.code p_big).instr t.pc = some ins)
@@ -123,12 +138,12 @@ theorem genB_emit_at {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
   intro K hK lb hl
   by_cases hact : ActB t.pc K t
   · by_cases hcapEq : t'.cap K = t.cap K
-    · have h0 := liveB_succ_of_unchanged F hdisj hwf htemp rfl hgenB hE hins hem hev
+    · have h0 := liveB_succ_of_unchanged F hdisj hwf hfresh rfl hhist hgenB hE hins hem hev
         hall0 hact hK hcapEq lb hl
       omega
-    · exact genB_emit_at_else F hdisj hwf htemp rfl hgenB hE hins hem hev
+    · exact genB_emit_at_else F hdisj hwf hfresh rfl hhist hgenB hE hins hem hev
         hall0 hK (Or.inr hcapEq) lb hl
-  · exact genB_emit_at_else F hdisj hwf htemp rfl hgenB hE hins hem hev
+  · exact genB_emit_at_else F hdisj hwf hfresh rfl hhist hgenB hE hins hem hev
       hall0 hK (Or.inl hact) lb hl
 
 /-- An emitting step of `p_big` keeps the generation facts at the next thread
@@ -137,8 +152,13 @@ theorem genB_emit_at {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     `noEndsAll_between` for the tail (its event membership from the head's, its
     minimum from `nextIndex_le_of_mem`). -/
 theorem genB_emit {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
-    (hdisj : Disjoint x) (hwf : x.WellFormed) (htemp : Temporal x) {c : Ctx} (hc0 : c = 0)
+    (hdisj : Disjoint x) (hwf : x.WellFormed)
+    (hfresh : ∀ a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ q₁ q₂, a ≠ b →
+      x.event a = some (.alloc c₁ base s₁ g o₁ l₁ k₁ p₁ d₁ y₁ q₁) →
+      x.event b = some (.alloc c₂ base s₂ g o₂ l₂ k₂ p₂ d₂ y₂ q₂) → False)
+    {c : Ctx} (hc0 : c = 0)
     {dur : Instr → Nat} {i : Nat} {e : Ev} {evs : List (Nat × Ev)}
+    (hhist : CapHistEnds x i)
     {t t' : TCtl} {ins : Instr}
     (hgenB : GenB x i t.pc t) (hE : BasesDistB x i t)
     (hins : (M.code p_big).instr t.pc = some ins)
@@ -160,7 +180,7 @@ theorem genB_emit {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
   have hbform_le : ∀ f e0, f ≤ i → x.event f = some e0 →
       BEventFormBig hw.pageWords e0 :=
     fun f e0 hf hf0 => hbform f e0 (lt_of_le_of_lt hf hi_next) hf0
-  have hgen1 : GenB x (i + 1) t'.pc t' := genB_emit_at F hdisj hwf htemp rfl hgenB hE hins
+  have hgen1 : GenB x (i + 1) t'.pc t' := genB_emit_at F hdisj hwf hfresh rfl hhist hgenB hE hins
     hem hev hall0
   have hev2_tail : ∀ f e0, x.event f = some e0 →
       ((e0.ctx = 0 ∧ e0.ofHw = false) ∨ e0 = .crash) → i < f → (f, e0) ∈ evs :=
