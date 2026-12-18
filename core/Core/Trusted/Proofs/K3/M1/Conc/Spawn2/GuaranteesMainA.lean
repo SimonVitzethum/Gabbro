@@ -57,28 +57,63 @@ theorem k3m1_preempt_aGuarantees {M : CodeModel} (hE : M.elaborate = elaborateTe
     simp only [pPreemptD, List.any_cons, List.any_nil, Bool.or_false]
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    · rw [hstart]
+      refine pm_allSteps_transfer hf hc ?_ pmInv_init hr'
+      intro u hu e v hstep k st hk
+      obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, -, hpend⟩ := hu.1
+      cases hstep with
+      | act _ _ _ _ _ _ =>
+        simp only [CEv.emit, Option.toList_some, Option.toList_none, List.cons_append,
+          List.nil_append] at hk
+        have hlen := (List.getElem?_eq_some_iff.mp hk).1
+        simp only [List.length_append, List.length_cons, List.length_nil,
+          Option.length_toList] at hlen
+        interval_cases k <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
+          Option.some.injEq, List.getElem?_append_left, List.getElem?_append_right] at hk <;>
+          subst hk <;> exact True.intro
+      | env ho =>
+        rcases pm_outside_class hf hu ho with ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨l, rfl⟩
+        · simp only [CEv.emit, List.getElem?_cons_zero, Option.some.injEq] at hk
+          subst hk
+          exact True.intro
+        · simp only [CEv.emit, List.getElem?_cons_zero, Option.some.injEq] at hk
+          subst hk
+          exact True.intro
+        · simp only [CEv.emit, List.getElem?_cons_zero, Option.some.injEq] at hk
+          subst hk
+          exact True.intro
+        · obtain ⟨-, c, ev, hmem, -⟩ := ho
+          rw [hpend] at hmem
+          cases hmem
+      | spec _ _ _ _ _ _ _ =>
+        simp only [CEv.emit, List.getElem?_cons_zero, Option.some.injEq] at hk
+        subst hk
+        exact True.intro
+      | noise _ =>
+        simp only [CEv.emit, List.getElem?_cons_zero, Option.some.injEq] at hk
+        subst hk
+        exact True.intro
+      | glitch _ _ _ _ _ =>
+        simp only [CEv.emit, List.getElem?_cons_zero, Option.some.injEq] at hk
+        subst hk
+        exact True.intro
     · exact pm_allSteps_allowed hallowed (by
         intro s r hr
         rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | ⟨c, d, rd, rfl, -⟩ | ⟨c, cell, w, rfl, -⟩ |
           ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ |
-          ⟨cell, w, rfl⟩ <;> exact True.intro)
-    · exact pm_allSteps_allowed hallowed (by
-        intro s r hr
-        rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | ⟨c, d, rd, rfl, -⟩ | ⟨c, cell, w, rfl, -⟩ |
-          ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ |
-          ⟨cell, w, rfl⟩ <;> exact True.intro)
+          ⟨cell, w, rfl⟩ | ⟨ld, rfl⟩ <;> exact True.intro)
     · rw [hstart]
       exact pm_allSteps_transfer hf hc (pm_hPmem hf hc) pmInv_init hr'
     · exact pm_allSteps_allowed hallowed (by
         intro s r hr
         rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | ⟨c, d, rd, rfl, -⟩ | ⟨c, cell, w, rfl, -⟩ |
           ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ |
-          ⟨cell, w, rfl⟩ <;> first | exact True.intro | exact rfl)
+          ⟨cell, w, rfl⟩ | ⟨ld, rfl⟩ <;> first | exact True.intro | exact rfl)
     · refine ⟨pm_allSteps_allowed hallowed (by
         intro s r hr
         rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | ⟨c, d, rd, rfl, -⟩ | ⟨c, cell, w, rfl, -⟩ |
           ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ |
-          ⟨cell, w, rfl⟩ <;> exact True.intro),
+          ⟨cell, w, rfl⟩ | ⟨ld, rfl⟩ <;> exact True.intro),
         fun i j c₀ key₀ dest c₁ via₀ ev authBy₀ dur₀ hi _ _ _ _ =>
           absurd rfl (pm_allowed_ne_wrap (hallowed _ (List.mem_of_getElem? hi))),
         fun i j c₀ key₀ dest c₂ a b dur₁ hi _ _ _ =>
@@ -89,24 +124,59 @@ theorem k3m1_preempt_aGuarantees {M : CodeModel} (hE : M.elaborate = elaborateTe
         intro s r hr
         rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | ⟨c, d, rd, rfl, -⟩ | ⟨c, cell, w, rfl, -⟩ |
           ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ |
-          ⟨cell, w, rfl⟩ <;> exact True.intro)
+          ⟨cell, w, rfl⟩ | ⟨ld, rfl⟩ <;> exact True.intro)
     · rw [hstart]
       exact pm_allSteps_transfer hf hc (pm_confinement_hP hf hc) pmInv_init hr'
+    · rw [hstart]
+      refine pm_allSteps_transfer hf hc ?_ pmInv_init hr'
+      intro u hu e v hstep k st hk
+      obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, -, hpend⟩ := hu.1
+      cases hstep with
+      | act _ _ _ _ _ _ =>
+        simp only [CEv.emit, Option.toList_some, Option.toList_none, List.cons_append,
+          List.nil_append] at hk
+        have hlen := (List.getElem?_eq_some_iff.mp hk).1
+        simp only [List.length_append, List.length_cons, List.length_nil,
+          Option.length_toList] at hlen
+        interval_cases k <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
+          Option.some.injEq, List.getElem?_append_left, List.getElem?_append_right] at hk <;>
+          subst hk <;> exact True.intro
+      | env ho =>
+        rcases pm_outside_class hf hu ho with ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨l, rfl⟩
+        · simp only [CEv.emit, List.getElem?_cons_zero, Option.some.injEq] at hk
+          subst hk
+          exact True.intro
+        · simp only [CEv.emit, List.getElem?_cons_zero, Option.some.injEq] at hk
+          subst hk
+          exact True.intro
+        · simp only [CEv.emit, List.getElem?_cons_zero, Option.some.injEq] at hk
+          subst hk
+          exact True.intro
+        · obtain ⟨-, c, ev, hmem, -⟩ := ho
+          rw [hpend] at hmem
+          cases hmem
+      | spec _ _ _ _ _ _ _ =>
+        simp only [CEv.emit, List.getElem?_cons_zero, Option.some.injEq] at hk
+        subst hk
+        exact True.intro
+      | noise _ =>
+        simp only [CEv.emit, List.getElem?_cons_zero, Option.some.injEq] at hk
+        subst hk
+        exact True.intro
+      | glitch _ _ _ _ _ =>
+        simp only [CEv.emit, List.getElem?_cons_zero, Option.some.injEq] at hk
+        subst hk
+        exact True.intro
     · exact pm_allSteps_allowed hallowed (by
         intro s r hr
         rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | ⟨c, d, rd, rfl, -⟩ | ⟨c, cell, w, rfl, -⟩ |
           ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ |
-          ⟨cell, w, rfl⟩ <;> exact True.intro)
+          ⟨cell, w, rfl⟩ | ⟨ld, rfl⟩ <;> exact True.intro)
     · exact pm_allSteps_allowed hallowed (by
         intro s r hr
         rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | ⟨c, d, rd, rfl, -⟩ | ⟨c, cell, w, rfl, -⟩ |
           ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ |
-          ⟨cell, w, rfl⟩ <;> exact True.intro)
-    · exact pm_allSteps_allowed hallowed (by
-        intro s r hr
-        rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | ⟨c, d, rd, rfl, -⟩ | ⟨c, cell, w, rfl, -⟩ |
-          ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ |
-          ⟨cell, w, rfl⟩ <;> exact True.intro)
+          ⟨cell, w, rfl⟩ | ⟨ld, rfl⟩ <;> exact True.intro)
     · refine ⟨fun i j hrace => ?_, fun i f c cap e hi hcap _ _ _ _ =>
         (pm_allSteps_transfer (P := fun s r => ∀ c' cap, r = .endCtx c' → cap ∈ s.held c' → False)
           hf hc (pm_hPrace hf hc) pmInv_init hr' i (.endCtx c) hi c cap rfl
@@ -141,21 +211,56 @@ theorem k3m1_preempt_aGuarantees {M : CodeModel} (hE : M.elaborate = elaborateTe
         intro s r hr
         rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | ⟨c, d, rd, rfl, -⟩ | ⟨c, cell, w, rfl, -⟩ |
           ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ |
-          ⟨cell, w, rfl⟩ <;> exact True.intro),
+          ⟨cell, w, rfl⟩ | ⟨ld, rfl⟩ <;> exact True.intro),
         fun i c p hi => absurd rfl (pm_allowed_ne_require (hallowed _ (List.mem_of_getElem? hi)))⟩
     · exact pm_allSteps_allowed hallowed (by
         intro s r hr
         rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | ⟨c, d, rd, rfl, -⟩ | ⟨c, cell, w, rfl, -⟩ |
           ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ |
-          ⟨cell, w, rfl⟩ <;>
+          ⟨cell, w, rfl⟩ | ⟨ld, rfl⟩ <;>
           first | exact True.intro | exact fun img _ => hrecover img)
     · intro k _ img _
       exact hrecover img
-    · exact pm_allSteps_allowed hallowed (by
-        intro s r hr
-        rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | ⟨c, d, rd, rfl, -⟩ | ⟨c, cell, w, rfl, -⟩ |
-          ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ |
-          ⟨cell, w, rfl⟩ <;> exact True.intro)
+    · rw [hstart]
+      refine pm_allSteps_transfer hf hc ?_ pmInv_init hr'
+      intro u hu e v hstep k st hk
+      obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, -, hpend⟩ := hu.1
+      cases hstep with
+      | act _ _ _ _ _ _ =>
+        simp only [CEv.emit, Option.toList_some, Option.toList_none, List.cons_append,
+          List.nil_append] at hk
+        have hlen := (List.getElem?_eq_some_iff.mp hk).1
+        simp only [List.length_append, List.length_cons, List.length_nil,
+          Option.length_toList] at hlen
+        interval_cases k <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
+          Option.some.injEq, List.getElem?_append_left, List.getElem?_append_right] at hk <;>
+          subst hk <;> exact True.intro
+      | env ho =>
+        rcases pm_outside_class hf hu ho with ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨l, rfl⟩
+        · simp only [CEv.emit, List.getElem?_cons_zero, Option.some.injEq] at hk
+          subst hk
+          exact True.intro
+        · simp only [CEv.emit, List.getElem?_cons_zero, Option.some.injEq] at hk
+          subst hk
+          exact True.intro
+        · simp only [CEv.emit, List.getElem?_cons_zero, Option.some.injEq] at hk
+          subst hk
+          exact True.intro
+        · obtain ⟨-, c, ev, hmem, -⟩ := ho
+          rw [hpend] at hmem
+          cases hmem
+      | spec _ _ _ _ _ _ _ =>
+        simp only [CEv.emit, List.getElem?_cons_zero, Option.some.injEq] at hk
+        subst hk
+        exact True.intro
+      | noise _ =>
+        simp only [CEv.emit, List.getElem?_cons_zero, Option.some.injEq] at hk
+        subst hk
+        exact True.intro
+      | glitch _ _ _ _ _ =>
+        simp only [CEv.emit, List.getElem?_cons_zero, Option.some.injEq] at hk
+        subst hk
+        exact True.intro
     · exact pm_allSteps_allowed hallowed (by
         intro s r hr
         refine ⟨?_, ?_, ?_⟩
@@ -169,49 +274,84 @@ theorem k3m1_preempt_aGuarantees {M : CodeModel} (hE : M.elaborate = elaborateTe
           cases hlim
         · intro c d hsw
           exact absurd hsw (pm_allowed_ne_switchDomain hr))
+    · rw [hstart]
+      refine pm_allSteps_transfer hf hc ?_ pmInv_init hr'
+      intro u hu e v hstep k st hk
+      obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, -, hpend⟩ := hu.1
+      cases hstep with
+      | act _ _ _ _ _ _ =>
+        simp only [CEv.emit, Option.toList_some, Option.toList_none, List.cons_append,
+          List.nil_append] at hk
+        have hlen := (List.getElem?_eq_some_iff.mp hk).1
+        simp only [List.length_append, List.length_cons, List.length_nil,
+          Option.length_toList] at hlen
+        interval_cases k <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
+          Option.some.injEq, List.getElem?_append_left, List.getElem?_append_right] at hk <;>
+          subst hk <;> exact True.intro
+      | env ho =>
+        rcases pm_outside_class hf hu ho with ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨l, rfl⟩
+        · simp only [CEv.emit, List.getElem?_cons_zero, Option.some.injEq] at hk
+          subst hk
+          exact True.intro
+        · simp only [CEv.emit, List.getElem?_cons_zero, Option.some.injEq] at hk
+          subst hk
+          exact True.intro
+        · simp only [CEv.emit, List.getElem?_cons_zero, Option.some.injEq] at hk
+          subst hk
+          exact True.intro
+        · obtain ⟨-, c, ev, hmem, -⟩ := ho
+          rw [hpend] at hmem
+          cases hmem
+      | spec _ _ _ _ _ _ _ =>
+        simp only [CEv.emit, List.getElem?_cons_zero, Option.some.injEq] at hk
+        subst hk
+        exact True.intro
+      | noise _ =>
+        simp only [CEv.emit, List.getElem?_cons_zero, Option.some.injEq] at hk
+        subst hk
+        exact True.intro
+      | glitch _ _ _ _ _ =>
+        simp only [CEv.emit, List.getElem?_cons_zero, Option.some.injEq] at hk
+        subst hk
+        exact True.intro
     · exact pm_allSteps_allowed hallowed (by
         intro s r hr
         rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | ⟨c, d, rd, rfl, -⟩ | ⟨c, cell, w, rfl, -⟩ |
           ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ |
-          ⟨cell, w, rfl⟩ <;> exact True.intro)
-    · exact pm_allSteps_allowed hallowed (by
-        intro s r hr
-        rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | ⟨c, d, rd, rfl, -⟩ | ⟨c, cell, w, rfl, -⟩ |
-          ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ |
-          ⟨cell, w, rfl⟩ <;> first | exact True.intro | exact pm_not_outside _ | exact hdevice)
+          ⟨cell, w, rfl⟩ | ⟨ld, rfl⟩ <;> first | exact True.intro | exact pm_not_outside _ | exact hdevice)
   · refine ⟨hdisj, fun i j c c' l r r' _ hi =>
       absurd rfl (pm_allowed_ne_lockAcquire (hallowed _ (List.mem_of_getElem? hi))),
       pm_allSteps_allowed hallowed (by
         intro s r hr
         rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | ⟨c, d, rd, rfl, -⟩ | ⟨c, cell, w, rfl, -⟩ |
           ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ |
-          ⟨cell, w, rfl⟩ <;> exact True.intro),
+          ⟨cell, w, rfl⟩ | ⟨ld, rfl⟩ <;> exact True.intro),
       pm_allSteps_allowed hallowed (by
         intro s r hr
         rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | ⟨c, d, rd, rfl, -⟩ | ⟨c, cell, w, rfl, -⟩ |
           ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ |
-          ⟨cell, w, rfl⟩ <;> exact True.intro),
+          ⟨cell, w, rfl⟩ | ⟨ld, rfl⟩ <;> exact True.intro),
       by rw [hstart]; exact pm_allSteps_transfer hf hc (pm_hPspawn hf hc) pmInv_init hr',
       pm_allSteps_allowed hallowed (by
         intro s r hr
         rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | ⟨c, d, rd, rfl, -⟩ | ⟨c, cell, w, rfl, -⟩ |
           ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ |
-          ⟨cell, w, rfl⟩ <;> exact True.intro),
+          ⟨cell, w, rfl⟩ | ⟨ld, rfl⟩ <;> exact True.intro),
       pm_allSteps_allowed hallowed (by
         intro s r hr
         rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | ⟨c, d, rd, rfl, -⟩ | ⟨c, cell, w, rfl, -⟩ |
           ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ |
-          ⟨cell, w, rfl⟩ <;> exact True.intro),
+          ⟨cell, w, rfl⟩ | ⟨ld, rfl⟩ <;> exact True.intro),
       pm_allSteps_allowed hallowed (by
         intro s r hr
         rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | ⟨c, d, rd, rfl, -⟩ | ⟨c, cell, w, rfl, -⟩ |
           ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ |
-          ⟨cell, w, rfl⟩ <;> exact True.intro)⟩
+          ⟨cell, w, rfl⟩ | ⟨ld, rfl⟩ <;> exact True.intro)⟩
   · exact pm_allSteps_allowed hallowed (by
       intro s r hr
       rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | ⟨c, d, rd, rfl, -⟩ | ⟨c, cell, w, rfl, -⟩ |
         ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ |
-        ⟨cell, w, rfl⟩ <;>
+        ⟨cell, w, rfl⟩ | ⟨ld, rfl⟩ <;>
         first | exact True.intro | exact fun hrel => by cases hrel)
   · intro ch ts hch
     change (Decl.ofText p_preempt).protocol ch = some ts at hch
@@ -221,7 +361,7 @@ theorem k3m1_preempt_aGuarantees {M : CodeModel} (hE : M.elaborate = elaborateTe
       intro s r hr
       rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | ⟨c, d, rd, rfl, -⟩ | ⟨c, cell, w, rfl, -⟩ |
         ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ |
-        ⟨cell, w, rfl⟩ <;>
+        ⟨cell, w, rfl⟩ | ⟨ld, rfl⟩ <;>
         first | exact True.intro |
           exact fun rr hr' => by
             change (Decl.ofText p_preempt).reach _ = some rr at hr'
