@@ -179,40 +179,40 @@ theorem executionOf_recvMap {M : CodeModel} {p : String} {head lbl ch : Nat} {ql
     fun hk => recvMap_event_eq_of_not_recv hφ hk
   have hctxs' : ∀ c, ∃ evs, (recvMap φ x).EventsOf c evs ∧
     ((M.decl p).outside c = false → Thread (recvMap φ x) (M.code p) h c (TCtl.init (M.code p) c) evs ∧
-      (c ≠ 0 → ∀ p ∈ evs, p.2 ≠ .crash → ∃ s c₀ d, (recvMap φ x).event s = some (.spawn c₀ c d) ∧ Hb (recvMap φ x) s p.1 ∧
-        ¬ (recvMap φ x).CrashBetween s p.1) ∧
-      (∀ j c₀ hs, (recvMap φ x).event j = some (.preempt c₀ c hs) → ∀ p ∈ evs, j < p.1 →
-        (∃ m, p.2 = .recv c m) ∨ p.2 = .crash ∨ ∃ k, j < k ∧ k < p.1 ∧ (recvMap φ x).event k = some .crash) ∧
-      ∀ j c₀ hs, (recvMap φ x).event j = some (.preempt c₀ c hs) → ∀ p ∈ evs, p.1 < j →
-        (∀ q ∈ evs, p.1 < q.1 → q.1 < j → ∃ m, q.2 = .recv c m) →
-        (∃ m, p.2 = .recv c m) ∨ p.2 = .crash ∨ (∃ cell w, p.2 = .touch c cell w) ∨
-        (∃ pc n cell w sc ds, p.2 = .spec c pc n cell w sc ds) ∨ ∃ pc r v h, p.2 = .glitch c pc r v h) ∧
-    ((M.decl p).outside c = true → ∀ p ∈ evs, (∃ m, p.2 = .recv c m) ∨ (∃ hh e, p.2 = .access hh e none 0 ∧
-      (e.kind = .write ∨ e.kind = .read) ∧ e.order = .rlx ∧ e.label = 0 ∧ (h.confined c = true → (recvMap φ x).Holds c hh p.1 ∧ (e.kind = .write → hh.write = true) ∧
-        ((∀ r c' h', r < p.1 → (recvMap φ x).event r = some (.revoke c' h') → ¬ (h'.base = hh.base ∧ h'.gen = hh.gen)) ∨
-        (h.iommuFlushOnRevoke = false ∧ ∃ r c' h', r < p.1 ∧ (recvMap φ x).event r = some (.revoke c' h') ∧ h'.base = hh.base ∧ h'.gen = hh.gen ∧
-          ∀ f, r < f → f < p.1 → (recvMap φ x).event f ≠ some (.flushDev c hh.base hh.gen))) ∧
+      (c ≠ 0 → ∀ pp ∈ evs, pp.2 ≠ .crash → ∃ s c₀ d, (recvMap φ x).event s = some (.spawn c₀ c d) ∧ Hb (recvMap φ x) s pp.1 ∧
+        ¬ (recvMap φ x).CrashBetween s pp.1) ∧
+      (∀ j c₀ hs, (recvMap φ x).event j = some (.preempt c₀ c hs) → ∀ pp ∈ evs, j < pp.1 →
+        (∃ m, pp.2 = .recv c m) ∨ pp.2 = .crash ∨ ∃ k, j < k ∧ k < pp.1 ∧ (recvMap φ x).event k = some .crash) ∧
+      ∀ j c₀ hs, (recvMap φ x).event j = some (.preempt c₀ c hs) → ∀ pp ∈ evs, pp.1 < j →
+        (∀ q ∈ evs, pp.1 < q.1 → q.1 < j → ∃ m, q.2 = .recv c m) →
+        (∃ m, pp.2 = .recv c m) ∨ pp.2 = .crash ∨ (∃ cell w, pp.2 = .touch c cell w) ∨
+        (∃ pc n cell w sc ds, pp.2 = .spec c pc n cell w sc ds) ∨ ∃ pc r v h, pp.2 = .glitch c pc r v h) ∧
+    ((M.decl p).outside c = true → ∀ pp ∈ evs, (∃ m, pp.2 = .recv c m) ∨ (∃ hh e, pp.2 = .access hh e none 0 ∧
+      (e.kind = .write ∨ e.kind = .read) ∧ e.order = .rlx ∧ e.label = 0 ∧ (h.confined c = true → (recvMap φ x).Holds c hh pp.1 ∧ (e.kind = .write → hh.write = true) ∧
+        ((∀ r c' h', r < pp.1 → (recvMap φ x).event r = some (.revoke c' h') → ¬ (h'.base = hh.base ∧ h'.gen = hh.gen)) ∨
+        (h.iommuFlushOnRevoke = false ∧ ∃ r c' h', r < pp.1 ∧ (recvMap φ x).event r = some (.revoke c' h') ∧ h'.base = hh.base ∧ h'.gen = hh.gen ∧
+          ∀ f, r < f → f < pp.1 → (recvMap φ x).event f ≠ some (.flushDev c hh.base hh.gen))) ∧
         ∃ n c' size o lb k pu du ly shp, (recvMap φ x).event n = some (.alloc c' hh.base size hh.gen o lb k pu du ly shp) ∧
           OnPages h hh.base size e.loc)) ∨
-      (∃ hh e, p.2 = .devWrite hh e ∧ e.kind = .write ∧ h.dmaCoherent = false ∧ e.order = .rlx ∧ e.label = 0 ∧
-        (h.confined c = true → (recvMap φ x).Holds c hh p.1 ∧ hh.write = true ∧
-        ((∀ r c' h', r < p.1 → (recvMap φ x).event r = some (.revoke c' h') → ¬ (h'.base = hh.base ∧ h'.gen = hh.gen)) ∨
-        (h.iommuFlushOnRevoke = false ∧ ∃ r c' h', r < p.1 ∧ (recvMap φ x).event r = some (.revoke c' h') ∧ h'.base = hh.base ∧ h'.gen = hh.gen ∧
-          ∀ f, r < f → f < p.1 → (recvMap φ x).event f ≠ some (.flushDev c hh.base hh.gen))) ∧
+      (∃ hh e, pp.2 = .devWrite hh e ∧ e.kind = .write ∧ h.dmaCoherent = false ∧ e.order = .rlx ∧ e.label = 0 ∧
+        (h.confined c = true → (recvMap φ x).Holds c hh pp.1 ∧ hh.write = true ∧
+        ((∀ r c' h', r < pp.1 → (recvMap φ x).event r = some (.revoke c' h') → ¬ (h'.base = hh.base ∧ h'.gen = hh.gen)) ∨
+        (h.iommuFlushOnRevoke = false ∧ ∃ r c' h', r < pp.1 ∧ (recvMap φ x).event r = some (.revoke c' h') ∧ h'.base = hh.base ∧ h'.gen = hh.gen ∧
+          ∀ f, r < f → f < pp.1 → (recvMap φ x).event f ≠ some (.flushDev c hh.base hh.gen))) ∧
         ∃ n c' size o lb k pu du ly shp, (recvMap φ x).event n = some (.alloc c' hh.base size hh.gen o lb k pu du ly shp) ∧
           OnPages h hh.base size e.loc)) ∨
-        p.2 = .crash ∨
+        pp.2 = .crash ∨
       (∃ base size gen owner label purpose,
-        p.2 = .alloc c base size gen owner label .data purpose 0 (rawLayout size) label ∧
+        pp.2 = .alloc c base size gen owner label .data purpose 0 (rawLayout size) label ∧
         (∀ b n, (recvMap φ x).durRegion = some (b, n) → base + size ≤ b ∨ b + n ≤ base) ∧
         0 < size ∧ base % h.pageWords = 0 ∧ size % h.pageWords = 0 ∧ base + size ≤ 2 ^ 64 ∧
-        gen = (((recvMap φ x).cellsAt p.1 base).elim 0 fun c => c.2.1 + 1)) ∨
-      (∃ d h shp, p.2 = .grant c d h none shp ∧ (M.decl p).outside d = false ∧ (M.decl p).device d = false ∧ (recvMap φ x).Holds c h p.1 ∧
-        (recvMap φ x).LiveAt p.1 hh.base hh.gen) ∨
-      (∃ d h shp, p.2 = .share c d h shp ∧ (M.decl p).outside d = false ∧ (M.decl p).device d = false ∧ (recvMap φ x).Holds c h p.1 ∧
-        (recvMap φ x).LiveAt p.1 hh.base hh.gen) ∨
-      (∃ c' hs, p.2 = .preempt c c' hs ∧ (M.decl p).outside c' = false) ∨
-      (∃ l g, p.2 = .flushDev c l g)) := by
+        gen = (((recvMap φ x).cellsAt pp.1 base).elim 0 fun c => c.2.1 + 1)) ∨
+      (∃ d h shp, pp.2 = .grant c d h none shp ∧ (M.decl p).outside d = false ∧ (M.decl p).device d = false ∧ (recvMap φ x).Holds c h pp.1 ∧
+        (recvMap φ x).LiveAt pp.1 h.base h.gen) ∨
+      (∃ d h shp, pp.2 = .share c d h shp ∧ (M.decl p).outside d = false ∧ (M.decl p).device d = false ∧ (recvMap φ x).Holds c h pp.1 ∧
+        (recvMap φ x).LiveAt pp.1 h.base h.gen) ∨
+      (∃ c' hs, pp.2 = .preempt c c' hs ∧ (M.decl p).outside c' = false) ∨
+      (∃ l g, pp.2 = .flushDev c l g)) := by
     intro c
     obtain ⟨evs, hevOf, hinfo⟩ := hctxs c
     refine ⟨evs.map (fun p => (p.1, φ p.1 p.2)), eventsOf_recvMap hφ hevOf, ?_, fun htrue => ?_⟩
