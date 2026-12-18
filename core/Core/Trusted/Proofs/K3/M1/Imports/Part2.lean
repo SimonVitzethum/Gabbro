@@ -340,3 +340,7 @@ public import Core.Trusted.Proofs.K3.M1.F1.FamAInit.RunsA2
 public import Core.Trusted.Proofs.K3.M1.Model.DevRows
 public import Core.Trusted.Proofs.K3.Goal.FreeF1RunsA
 public import Core.Trusted.Proofs.K3.Goal.FreeF1GuaranteesA
+public import Core.Trusted.Proofs.K3.Goal.FreeInoutRunsA
+public import Core.Trusted.Proofs.K3.Goal.FreeInoutStepsA
+public import Core.Trusted.Proofs.K3.Goal.FreeInoutClassA
+public import Core.Trusted.Proofs.K3.Goal.FreeInoutGuaranteesA
