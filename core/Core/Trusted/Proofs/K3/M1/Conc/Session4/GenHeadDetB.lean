@@ -108,11 +108,13 @@ theorem head_det_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
            rcases hf1 with ⟨-, -, hph1, -⟩ | ⟨-, -, hph1, -⟩ | ⟨-, -, hph1 | hph1⟩ |
              ⟨-, -, hph1 | hph1⟩ | ⟨-, -, hph1⟩ | ⟨-, -, hph1 | hph1⟩ <;>
            simp only [SessGenBRel, hph1, hph2] at hrel <;> exact absurd hrel (by omega))
-      | (obtain ⟨hd, hrd⟩ := thread_head_tick_det_sessGen F hc hDom hDom' hNoRecv hNoRecv' hEv
+      | (have hdet := thread_head_tick_det_sessGen F hc hDom hDom' hNoRecv hNoRecv' hEv
            h1 h2 ht ht2 hrel hpair hpair' hmin hmin' (hmem_e rfl) (hmem_e' rfl);
+         obtain ⟨hd, hrd⟩ := hdet;
          rw [hd, hrd])
-      | (obtain ⟨hcell, hw⟩ := thread_head_touch_det_sessGen F hc hDom hDom' hNoRecv hNoRecv' hEv
+      | (have hdet := thread_head_touch_det_sessGen F hc hDom hDom' hNoRecv hNoRecv' hEv
            h1 h2 ht ht2 hrel hpair hpair' hmin hmin' (hmem_e rfl) (hmem_e' rfl);
+         obtain ⟨hcell, hw⟩ := hdet;
          rw [hcell, hw])
       | (have hf1 := thread_head_spec_sessGen F hc hDom hNoRecv h1 ht hpair hmin (hmem_e rfl);
          have hf2 := thread_head_spec_sessGen F hc hDom' hNoRecv' h2 ht2 hpair' hmin' (hmem_e' rfl);
