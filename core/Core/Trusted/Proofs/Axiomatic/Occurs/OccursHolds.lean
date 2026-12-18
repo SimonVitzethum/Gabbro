@@ -412,7 +412,7 @@ theorem holdsH0free : occursX.Holds 0 occursH0 42 := by
 theorem holdsH1free : occursX.Holds 0 occursH1 43 := by
   refine ⟨14, ?_, ?_, ?_⟩
   · exact Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩
-  · exact Or.inr (Or.inl ⟨0, none, rfl⟩)
+  · exact Or.inr (Or.inl ⟨0, none, 0, rfl⟩)
   · intro l hsl hli hlos
     exact absurd hlos (noLosesH1free l hsl hli)
 
