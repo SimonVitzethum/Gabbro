@@ -158,4 +158,12 @@ theorem linkAlt_test {x : Execution} {n : Nat} {t : TCtl}
     decide
   · exact h8
 
+theorem proj_test {t : TCtl} {nv : Nat}
+    (hpcv : ({ t with pc := 22 }).pc = nv) (hnv : nv = 8) : False := by
+  dsimp only at hpcv
+  omega
+theorem proj_test2 {t : TCtl} {nv : Nat}
+    (hpcv : ({ t with pc := 22 }).pc = nv) (hnv : nv = 8) : False := by
+  omega
+
 end Gabbro.Core.Goal.M1.BigB
