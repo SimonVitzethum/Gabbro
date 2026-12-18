@@ -360,7 +360,7 @@ theorem alloc_base_live_false' {x : Execution} (hdisj : Disjoint x)
           by_cases hex : ∃ f'' e'' h'', f0 ≤ f'' ∧ f'' < f' ∧
               x.event f'' = some e'' ∧ EndsCapForm e'' h'' ∧ h''.base = base
           · obtain ⟨f'', e'', h'', hf0'', hff'', hev'', hends'', hh''b⟩ := hex
-            exact ihf f'' hff' (le_trans (le_of_lt hff'') hf'q) f0 haf0 hf0cell
+            exact ihf f'' hff'' (le_trans (le_of_lt hff'') hf'q) f0 haf0 hf0cell
               hf0'' e'' h'' hev'' hends'' hh''b
           · have hpersist : x.cellsAt f' base = some (sz, g, CellState.freed) :=
               cellsAt_freed_persist f' f0 base sz g hf0le hf0cell (by
@@ -411,6 +411,8 @@ theorem alloc_base_live_false' {x : Execution} (hdisj : Disjoint x)
           rcases hqev with hqe | hqe <;> rw [hqe] at hk <;> cases hk
         · exact (hqno k .crash hk hkq hki).2.2.2.1 rfl
   obtain ⟨a, ow, l, kd, pu, hcrA, hai, hfree_gt, hcrash_gt⟩ := key
+  have hsz : 0 < sz := (hdisj.1 a base sz g ow l kd pu hcrA).1
+  have hsz2 : 0 < sz2 := (hdisj.1 i base sz2 gn2 ow2 l2 kd2 pu2 hcri).1
   obtain ⟨-, -, hc⟩ := hdisj.2 a i base sz g ow l kd pu base sz2 gn2 ow2 l2 kd2 pu2
     hcrA hcri (by omega) (by omega) (by omega)
   rcases hc with ⟨f, ⟨cf, hh, df, shpf, hfev, hhb, hhg⟩, hHb⟩
