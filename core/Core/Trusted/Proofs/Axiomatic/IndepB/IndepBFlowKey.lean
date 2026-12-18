@@ -74,6 +74,9 @@ theorem xFlow_noSw : ∀ i j, ¬ Sw xFlow i j := by
   · have hc := xFlow_cases _ _ hi
     rcases hc with ⟨_, heq⟩
     cases heq
+  · have hc := xFlow_cases _ _ hi
+    rcases hc with ⟨_, heq⟩
+    cases heq
 
 /-- The flow run is well formed. -/
 theorem xFlow_wf : xFlow.WellFormed := ofList_wellFormed _ _ xFlow_noSw

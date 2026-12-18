@@ -73,6 +73,9 @@ theorem xReq_noSw : ∀ i j, ¬ Sw xReq i j := by
   · have hc := xReq_cases _ _ hi
     rcases hc with ⟨_, heq⟩
     cases heq
+  · have hc := xReq_cases _ _ hi
+    rcases hc with ⟨_, heq⟩
+    cases heq
 
 /-- The requirement run is well formed. -/
 theorem xReq_wf : xReq.WellFormed := ofList_wellFormed _ _ xReq_noSw

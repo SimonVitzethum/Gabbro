@@ -76,6 +76,9 @@ theorem xBudget_noSw : ∀ i j, ¬ Sw xBudget i j := by
   · have hc := xBudget_cases _ _ hi
     rcases hc with ⟨_, heq⟩
     cases heq
+  · have hc := xBudget_cases _ _ hi
+    rcases hc with ⟨_, heq⟩
+    cases heq
 
 /-- Happens-before of the budget run goes forward. -/
 theorem xBudget_hb : ∀ a b, Hb xBudget a b → a < b := ofList_hb_lt xBudget_noSw

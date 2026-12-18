@@ -48,6 +48,10 @@ theorem xErase_cases : ∀ i (e : Ev), xErase.event i = some e →
     exact Or.inr (Or.inl ⟨rfl, h'.symm⟩)
   · simp only [List.getElem?_cons_zero, List.getElem?_cons_succ, Option.some.injEq] at h'
     exact Or.inr (Or.inr (Or.inl ⟨rfl, h'.symm⟩))
+  · have hc := xErase_cases j _ hj
+    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · simp only [List.getElem?_cons_zero, List.getElem?_cons_succ, Option.some.injEq] at h'
+    exact Or.inr (Or.inr (Or.inr ⟨rfl, h'.symm⟩))
   · simp only [List.getElem?_cons_zero, List.getElem?_cons_succ, Option.some.injEq] at h'
     exact Or.inr (Or.inr (Or.inr ⟨rfl, h'.symm⟩))
 
@@ -68,7 +72,7 @@ theorem xErase_sw : ∀ i j, Sw xErase i j → i < j := by
   intro i j h
   rcases h with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw1, hw2⟩ | h | ⟨c, c', d, e, _, hi, hj⟩ |
     ⟨c, c', hi, hj⟩ |
-    ⟨_, ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩⟩ | ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩ |
+    ⟨_, ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩⟩ | ⟨_, _, _, _, _, _, hi, hj, _, _, _, _⟩ |
     ⟨_, _, _, _, hi, _, _, _, _, _⟩
   · obtain ⟨hr1, _, _⟩ := hw2
     have hc := xErase_cases i _ hi
@@ -86,6 +90,8 @@ theorem xErase_sw : ∀ i j, Sw xErase i j → i < j := by
   · have hc := xErase_cases _ _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · have hc := xErase_cases _ _ hi
+    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · have hc := xErase_cases j _ hj
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · have hc := xErase_cases _ _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq

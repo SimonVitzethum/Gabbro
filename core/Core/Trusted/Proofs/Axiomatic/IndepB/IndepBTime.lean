@@ -36,6 +36,7 @@ theorem xTime_cases : ∀ i (e : Ev), xTime.event i = some e →
   interval_cases i
   · exact Or.inl ⟨rfl, (Option.some.inj h').symm⟩
   · exact Or.inr ⟨rfl, (Option.some.inj h').symm⟩
+  · exact Or.inr ⟨rfl, (Option.some.inj h').symm⟩
 
 /-- Membership in the time list is the allocation or the comparison. -/
 theorem xTime_mem_cases : ∀ {e : Ev}, e ∈ evsT →
@@ -62,6 +63,7 @@ theorem xTime_noSw : ∀ i j, ¬ Sw xTime i j := by
       rcases xTime_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases xTime_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases xTime_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · rcases xTime_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases xTime_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases xTime_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases xTime_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
