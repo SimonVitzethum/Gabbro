@@ -173,6 +173,12 @@ theorem cellsAt_live {x : Execution} :
         exact ihStep hev (by intro hcr; cases hcr) (by simp only [Execution.cellsStep, hev])
       | allocFail c sz0 lb kd pu dur' ly exb =>
         exact ihStep hev (by intro hcr; cases hcr) (by simp only [Execution.cellsStep, hev])
+      | devWrite hh ev =>
+        exact ihStep hev (by intro hcr; cases hcr) (by simp only [Execution.cellsStep, hev])
+      | drainDev l =>
+        exact ihStep hev (by intro hcr; cases hcr) (by simp only [Execution.cellsStep, hev])
+      | flushDev c l g =>
+        exact ihStep hev (by intro hcr; cases hcr) (by simp only [Execution.cellsStep, hev])
 
 /-- The memory shape before an index whose earlier events are all classified is
     `0`: classified allocations carry shape `0`, no classified event frees, and
@@ -199,10 +205,11 @@ theorem shapeAt_eq_zero_mem {base : Nat} {x : Execution} {i : Nat}
       rcases hform with ⟨b, gen, owner, d, rfl, -⟩ | ⟨d, rfl⟩ | ⟨b, g, d, rfl⟩ |
         ⟨b, g, rf, v, d, rfl⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | rfl |
         ⟨m, rfl, -, -⟩ | rfl | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ |
-        ⟨l, rfl⟩
+        ⟨l, rfl⟩ | ⟨l', rfl⟩
       · show joinLabel (x.shapeAt i) 0 = 0
         rw [hih]
         exact joinLabel_zero_zero
+      · exact hih
       · exact hih
       · exact hih
       · exact hih
@@ -246,25 +253,26 @@ theorem mem_allocFail_absurd {base : Nat} {x : Execution} {hw : Hw} (hdur : x.du
         rcases hup j _ hj heq with ⟨b1, g1, o1, d1, heq1, -⟩ | ⟨d1, heq1⟩ | ⟨b1, g1, d1, heq1⟩ |
           ⟨b1, g1, rf, v, d1, heq1⟩ | ⟨d1, _rd, heq1⟩ | ⟨cell, w, heq1⟩ | heq1 |
           ⟨m, heq1, -, -⟩ | heq1 | ⟨pc, n, cell, w, sc, ds, heq1, -⟩ | ⟨cell, w, heq1⟩ |
-          ⟨l, heq1⟩ <;> cases heq1
+          ⟨l, heq1⟩ | ⟨l', heq1⟩ <;> cases heq1
       · intro c2 h heq
         rcases hup j _ hj heq with ⟨b1, g1, o1, d1, heq1, -⟩ | ⟨d1, heq1⟩ | ⟨b1, g1, d1, heq1⟩ |
           ⟨b1, g1, rf, v, d1, heq1⟩ | ⟨d1, _rd, heq1⟩ | ⟨cell, w, heq1⟩ | heq1 |
           ⟨m, heq1, -, -⟩ | heq1 | ⟨pc, n, cell, w, sc, ds, heq1, -⟩ | ⟨cell, w, heq1⟩ |
-          ⟨l, heq1⟩ <;> cases heq1
+          ⟨l, heq1⟩ | ⟨l', heq1⟩ <;> cases heq1
       · intro c2 h heq
         rcases hup j _ hj heq with ⟨b1, g1, o1, d1, heq1, -⟩ | ⟨d1, heq1⟩ | ⟨b1, g1, d1, heq1⟩ |
           ⟨b1, g1, rf, v, d1, heq1⟩ | ⟨d1, _rd, heq1⟩ | ⟨cell, w, heq1⟩ | heq1 |
           ⟨m, heq1, -, -⟩ | heq1 | ⟨pc, n, cell, w, sc, ds, heq1, -⟩ | ⟨cell, w, heq1⟩ |
-          ⟨l, heq1⟩ <;> cases heq1
+          ⟨l, heq1⟩ | ⟨l', heq1⟩ <;> cases heq1
     obtain ⟨a, c', owner, label, kind, purpose, dur, ly, shp, ha, hai, hnc⟩ :=
       cellsAt_live i b sz gen st hcell hst hends
     rcases hup a _ hai ha with ⟨b1, g1, o1, d1, heq1, -⟩ | ⟨d1, heq1⟩ | ⟨b1, g1, d1, heq1⟩ |
       ⟨b1, g1, rf, v, d1, heq1⟩ | ⟨d1, _rd, heq1⟩ | ⟨cell, w, heq1⟩ | heq1 |
       ⟨m, heq1, -, -⟩ | heq1 | ⟨pc, n, cell, w, sc, ds, heq1, -⟩ | ⟨cell, w, heq1⟩ |
-      ⟨l, heq1⟩
+      ⟨l, heq1⟩ | ⟨l', heq1⟩
     · cases heq1
       exact hcapContra _ _ _ _ _ a (by rw [hc0]; exact ha) hai hnc
+    · cases heq1
     · cases heq1
     · cases heq1
     · cases heq1
