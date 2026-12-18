@@ -60,8 +60,10 @@ inductive SpecStep where
     outside the program wrote a byte, a party outside the program read a byte (a device reading by DMA, the
     host reading a mapped page), a party sharing the core sampled a word the core still holds from a source
     (buffer sampling needs no victim at a load), a division of thread `k` faulted and the host ended the
-    program, an issued flush of thread `k` completed (a word of its line written back to durable memory), or
-    an outside act made the blocking call of thread `k` ready (its number). -/
+program, an issued flush of thread `k` completed (a word of its line written back to durable memory), an
+outside act made the blocking call of thread `k` ready (its number), or thread `k`'s stop of thread `j`
+took effect (`stopNow`: `j` was signalled by an earlier stop call and now stands still, its buffer
+undrained). -/
 inductive SEv where
   | exec (k rip : Nat)
   | drain (k : Nat) (p : Pending)
@@ -79,6 +81,7 @@ inductive SEv where
   | flushDone (k addr : Nat)
   | wait (k : Nat)
   | offer (k n : Nat)
+  | stopNow (j k : Nat)
 
 /-- The thread after a row of the target table: `rcx`, `r11` and the flags as `u` gives them, `d` holds `v`. -/
 def Thread.afterRow (t : Thread) (u : Nat × Nat × Flags) (d : GReg) (v : Nat) : Thread :=

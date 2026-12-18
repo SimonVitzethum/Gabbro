@@ -184,13 +184,13 @@ def sessState1 : S.SState :=
    (S.SState.start S.genericOs).mem, (S.SState.start S.genericOs).durable,
    (S.SState.start S.genericOs).stale, (S.SState.start S.genericOs).starts,
    (S.SState.start S.genericOs).quot, (S.SState.start S.genericOs).flushing,
-   (S.SState.start S.genericOs).mapped, (S.SState.start S.genericOs).offer⟩
+   (S.SState.start S.genericOs).mapped, (S.SState.start S.genericOs).offer, (S.SState.start S.genericOs).hist, (S.SState.start S.genericOs).stopping⟩
 
 /-- The state after the second move. -/
 def sessState2 : S.SState :=
   ⟨fun j => if j = 0 then some sessThread2 else sessState1.threads j,
    sessState1.mem, sessState1.durable, sessState1.stale, sessState1.starts, sessState1.quot,
-   sessState1.flushing, sessState1.mapped, sessState1.offer⟩
+   sessState1.flushing, sessState1.mapped, sessState1.offer, sessState1.hist, sessState1.stopping⟩
 
 /-- The two-move prefix trace of a session image. -/
 def sessTrace : S.STrace :=
@@ -205,7 +205,7 @@ theorem sess_step0 {img : S.SImage} {hw : S.SHw} (hbuf : hw.bufLimit = some 0)
        (S.SState.start S.genericOs).mem, (S.SState.start S.genericOs).durable,
        (S.SState.start S.genericOs).stale, (S.SState.start S.genericOs).starts,
        (S.SState.start S.genericOs).quot, (S.SState.start S.genericOs).flushing,
-       (S.SState.start S.genericOs).mapped, (S.SState.start S.genericOs).offer⟩ :=
+       (S.SState.start S.genericOs).mapped, (S.SState.start S.genericOs).offer, (S.SState.start S.genericOs).hist, (S.SState.start S.genericOs).stopping⟩ :=
     S.SStep.exec rfl rfl rfl hcode0 (by
       simp only [S.SInstr.encodable, decide_eq_true_eq]
       exact pow_pos (show (0 : Nat) < 2 by omega) 64) (S.Exec.movRI .rax 0)
@@ -216,6 +216,7 @@ theorem sess_step0 {img : S.SImage} {hw : S.SHw} (hbuf : hw.bufLimit = some 0)
         show sessThread1.buf.length ≤ 1
         exact Nat.zero_le _) (fun h => by cases h) (fun o r h => by
         rcases h with h | h <;> cases h)
+      (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
   exact hstep
 
 /-- The second move step on S. -/
@@ -229,7 +230,7 @@ theorem sess_step1 {img : S.SImage} {hw : S.SHw} (hbuf : hw.bufLimit = some 0)
   have hstep : S.SStep img.code S.genericOs hw sessState1 (.exec 0 sessThread1.rip)
       ⟨fun j => if j = 0 then some sessThread2 else sessState1.threads j,
        sessState1.mem, sessState1.durable, sessState1.stale, sessState1.starts,
-       sessState1.quot, sessState1.flushing, sessState1.mapped, sessState1.offer⟩ :=
+       sessState1.quot, sessState1.flushing, sessState1.mapped, sessState1.offer, sessState1.hist, sessState1.stopping⟩ :=
     S.SStep.exec rfl rfl rfl hcode (by
       simp only [S.SInstr.encodable, decide_eq_true_eq]
       exact pow_pos (show (0 : Nat) < 2 by omega) 64) (S.Exec.movRI .rdi 0)
@@ -240,6 +241,7 @@ theorem sess_step1 {img : S.SImage} {hw : S.SHw} (hbuf : hw.bufLimit = some 0)
         show sessThread2.buf.length ≤ 1
         exact Nat.zero_le _) (fun h => by cases h) (fun o r h => by
         rcases h with h | h <;> cases h)
+      (by show (0 : Nat) ∉ sessState1.stopping; decide)
   rw [hrip1] at hstep
   exact hstep
 

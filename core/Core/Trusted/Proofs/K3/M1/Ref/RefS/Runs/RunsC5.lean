@@ -93,7 +93,7 @@ theorem ref232_28 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       have hb : ((t0.set .rbx 4096).next).buf = [] := rfl
       rw [hb]
       simp only [List.length_nil]
-      omega)
+      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
   set t1 : S.Thread := (t0.set .rbx 4096).next with ht1def
   set s1 := execSucc (S.SState.start S.genericOs) 0 t1 (S.SState.start S.genericOs).mem
     with hs1def
@@ -113,7 +113,7 @@ theorem ref232_28 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
         rfl
       rw [hb]
       simp only [List.length_nil]
-      omega)
+      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
   set s2 := execSucc s1 0
     ((t1.set .rax (S.read64 (t1.view s1.mem) (t1.addr ⟨.rbx, 0⟩))).next) s1.mem with hs2def
   have hrun : S.SRun (M.simage (rText [.outside 1 0, .switch 10028 10028])) S.genericOs hw
@@ -278,7 +278,7 @@ theorem ref232_2 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       (S.SState.start S.genericOs).stale,
     (S.SState.start S.genericOs).starts, (S.SState.start S.genericOs).quot,
     (S.SState.start S.genericOs).flushing, (S.SState.start S.genericOs).mapped,
-    (S.SState.start S.genericOs).offer⟩ with hs1def
+    (S.SState.start S.genericOs).offer, (S.SState.start S.genericOs).hist, (S.SState.start S.genericOs).stopping⟩ with hs1def
   have hstep0 : S.SStep (M.simage (rText [.outside 1 0, .switch 10002 10002])).code S.genericOs hw
       (S.SState.start S.genericOs) (.outside 1 0 7) s1 :=
     S.SStep.outside (by omega)
@@ -291,7 +291,7 @@ theorem ref232_2 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
         rfl
       rw [hb]
       simp only [List.length_nil]
-      omega)
+      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
   set s2 := execSucc s1 0
     ((t0.set .rax (S.read64 (t0.view s1.mem) (t0.addr ⟨.rbx, 0⟩))).next) s1.mem with hs2def
   have hrun : S.SRun (M.simage (rText [.outside 1 0, .switch 10002 10002])) S.genericOs hw
@@ -391,13 +391,16 @@ theorem ref232_2 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
         rw [htr0] at hi
         cases hi
       · obtain ⟨t, th, th', c, hends, -, -, -, -, -, -⟩ := h
-        rcases hends with ⟨s, k2, n, args, r, ps, hi, -, -⟩ | ⟨s, k2, hi, -, -⟩
+        rcases hends with ⟨s, k2, n, args, r, ps, hi, -, -⟩ | ⟨s, k2, hi, -, -⟩ |
+          ⟨s, k2, hi, -, -⟩
         · rw [htr0] at hi
           cases hi
         · rw [htr0] at hi
           cases hi
-      · obtain ⟨t, hstops, -⟩ := h
-        obtain ⟨s, k2, n, args, r, ps, t2, hi, -, -, -, -, -⟩ := hstops
+        · rw [htr0] at hi
+          cases hi
+      · obtain ⟨t, kk, u, hstopEnds, -, -⟩ := h
+        obtain ⟨s, hi, -, -⟩ := hstopEnds
         rw [htr1] at hi
         cases hi
       · obtain ⟨s, hi⟩ := h

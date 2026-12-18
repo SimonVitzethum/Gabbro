@@ -88,7 +88,7 @@ theorem ends_not_withoutEnd_of_not_one {M : CodeModel} {os : S.Os} {hw : S.SHw}
   obtain ⟨-, hinv0, hcomp, hstop⟩ :=
     endsHistInv_of_reached hE hf ht hos hos0 hhw hvalid hreach
   obtain ⟨t, ht0⟩ := hinv0.2.1
-  have hrip16 : t.rip ≤ 16 := (hinv0.2.2 t ht0).2.2.1
+  have hrip16 : t.rip ≤ 16 := (hinv0.2.2.1 t ht0).2.2.1
   have hsteps := (hcomp t ht0).2.2.2.2.2 hane
   have hle : S.stepsOfS (M.simage p_ends) os 0 (S.beforeHwS h) ≤ 2 * t.rip + 4 + 2 := by
     refine le_trans hsteps ?_

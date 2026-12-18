@@ -29,7 +29,7 @@ theorem inOut_inv {img : S.SImage} {hw : S.SHw}
     (hcpu : hw.cpuFaults = false) (hsamp : hw.sampling = false)
     (hspec : hw.specFollowsCode = true) :
     ∀ {s0 : S.SState} {tr : S.STrace} {s : S.SState} {seen : Option Nat},
-      S.SRun img S.genericOs hw s0 tr s → InOutState s0 seen →
+      S.SRun img S.genericOs hw s0 tr s → InOutState s0 seen → s0.stopping = [] →
       ∃ seen', InOutState s seen' ∧
         (∀ (i : Nat) st k args r ps, tr[i]? = some (st, S.SEv.call k 1 args r ps) →
           k = 0 ∧ ∃ r', args.getD 2 0 = S.word r' ∧
@@ -41,18 +41,19 @@ theorem inOut_inv {img : S.SImage} {hw : S.SHw}
   intro s0 tr s seen hrun
   induction hrun generalizing seen with
   | nil s =>
-      intro hstate
+      intro hstate _
       refine ⟨seen, hstate, ?_, fun r' h => Or.inl h⟩
       intro i st k args r ps hi
       simp only [List.getElem?_nil] at hi
       cases hi
   | cons hstep hrest ih =>
       rename_i s s' s'' e rest
-      intro hstate
+      intro hstate hstop0
       obtain ⟨thr0, hthreads0, hphase0⟩ := hstate
       have hres := inOut_step hcode0 hcode1 hcode2 hcode3 hcode4 hcode5 hcrashes hfaults hcpu
-        hsamp hspec hstep ⟨thr0, hthreads0, hphase0⟩
-      obtain ⟨seen1, hstate1⟩ := hres
+        hsamp hspec hstep ⟨thr0, hthreads0, hphase0⟩ hstop0
+      obtain ⟨hres1, hstop1⟩ := hres
+      obtain ⟨seen1, hstate1⟩ := hres1
       have hfact1 : ∀ r args ps, e = S.SEv.call 0 0 args r ps →
           seen1 = some r ∧ seen = none ∧ ps = [] ∧ args.getD 0 0 = 0 := hstate1.2.1
       have hfact2 : ∀ args r ps, e = S.SEv.call 0 1 args r ps →
@@ -63,7 +64,7 @@ theorem inOut_inv {img : S.SImage} {hw : S.SHw}
           (seen = none ∧ ∃ args ps, e = S.SEv.call 0 0 args r' ps ∧ ps = [] ∧
             args.getD 0 0 = 0) := hstate1.2.2.2.2
       have hstate1' : InOutState s' seen1 := hstate1.1
-      have hres' := ih hstate1'
+      have hres' := ih hstate1' hstop1
       obtain ⟨seen', hstate'⟩ := hres'
       have hfactout := hstate'.2.1
       have hlink' := hstate'.2.2
@@ -207,6 +208,7 @@ theorem observations_out {img : S.SImage} {hw : S.SHw}
         | flushDone k a => simp only [htr] at h; cases h
         | wait k => simp only [htr] at h; cases h
         | offer k n => simp only [htr] at h; cases h
+        | stopNow j k => simp only [htr] at h; cases h
   · rcases hacc : tr.access img i with _ | a <;> simp only [hacc] at h
     · cases h
     · split at h <;> simp only [List.mem_singleton, List.mem_nil_iff] at h <;> cases h
@@ -241,6 +243,7 @@ theorem observations_out {img : S.SImage} {hw : S.SHw}
         | flushDone k a => simp only [htr] at h; cases h
         | wait k => simp only [htr] at h; cases h
         | offer k n => simp only [htr] at h; cases h
+        | stopNow j k => simp only [htr] at h; cases h
   · cases htr : tr[i]? with
     | none =>
         simp only [htr] at h
@@ -276,6 +279,7 @@ theorem observations_out {img : S.SImage} {hw : S.SHw}
         | flushDone k a => simp only [htr] at h; cases h
         | wait k => simp only [htr] at h; cases h
         | offer k n => simp only [htr] at h; cases h
+        | stopNow j k => simp only [htr] at h; cases h
   · cases htr : tr[i]? with
     | none =>
         simp only [htr] at h
@@ -307,6 +311,7 @@ theorem observations_out {img : S.SImage} {hw : S.SHw}
         | flushDone k a => simp only [htr] at h; cases h
         | wait k => simp only [htr] at h; cases h
         | offer k n => simp only [htr] at h; cases h
+        | stopNow j k => simp only [htr] at h; cases h
   · cases htr : tr[i]? with
     | none =>
         simp only [htr] at h
@@ -362,6 +367,7 @@ theorem observations_out {img : S.SImage} {hw : S.SHw}
         | flushDone k a => simp only [htr] at h; cases h
         | wait k => simp only [htr] at h; cases h
         | offer k n => simp only [htr] at h; cases h
+        | stopNow j k => simp only [htr] at h; cases h
   · cases htr : tr[i]? with
     | none =>
         simp only [htr] at h
@@ -394,5 +400,6 @@ theorem observations_out {img : S.SImage} {hw : S.SHw}
         | flushDone k a => simp only [htr] at h; cases h
         | wait k => simp only [htr] at h; cases h
         | offer k n => simp only [htr] at h; cases h
+        | stopNow j k => simp only [htr] at h; cases h
 
 end Gabbro.Core.Goal.M1.RefS

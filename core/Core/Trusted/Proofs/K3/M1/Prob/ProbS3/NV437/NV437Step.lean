@@ -70,7 +70,7 @@ theorem endsSchedPath_succ_early1 {M : CodeModel} {os : S.Os} {hw : S.SHw}
     (ih : endsSchedPathInv M os hw hos k) : endsSchedPathInv M os hw hos (k + 1) := by
   obtain ⟨hreached, hinv, hstepsk, hfale, hfagt, hnotbadk, hthreadk, hofferk⟩ := ih
   have hinv0 : endsInv (S.lastS os (endsSchedPath M os hw hos k)) := hinv
-  obtain ⟨honly, ⟨t, ht0⟩, hinvt⟩ := hinv
+  obtain ⟨honly, ⟨t, ht0⟩, hinvt, -⟩ := hinv
   obtain ⟨hentryt, hbuft, hrip16, hblockedc, hdonec, hrdi, hrax2c, hrax8c, hrax15c, hr12c,
     hraxltc, hrbxc, hflags6c, hloopc⟩ := hinvt t ht0
   obtain ⟨hdonef, hripk, hblocked2, hblocked34⟩ := hthreadk t ht0
@@ -220,7 +220,8 @@ theorem endsSchedPath_succ_early1 {M : CodeModel} {os : S.Os} {hw : S.SHw}
             (S.lastS os (endsSchedPath M os hw hos 2)).quot,
             (S.lastS os (endsSchedPath M os hw hos 2)).flushing,
             (S.lastS os (endsSchedPath M os hw hos 2)).mapped,
-            (S.lastS os (endsSchedPath M os hw hos 2)).offer⟩ : S.SState))]) =
+            (S.lastS os (endsSchedPath M os hw hos 2)).offer,
+            (S.lastS os (endsSchedPath M os hw hos 2)).hist, (S.lastS os (endsSchedPath M os hw hos 2)).stopping⟩ : S.SState))]) =
         S.stepsOfS (M.simage p_ends) os 0 (endsSchedPath M os hw hos 2) + 1 := by
       rw [stepsOfS_append]
       simp only [S.SEv.thread, ht0, hentryt, hctx0, Option.bind_some, beq_self_eq_true,
@@ -243,7 +244,8 @@ theorem endsSchedPath_succ_early1 {M : CodeModel} {os : S.Os} {hw : S.SHw}
         (S.lastS os (endsSchedPath M os hw hos 2)).quot,
         (S.lastS os (endsSchedPath M os hw hos 2)).flushing,
         (S.lastS os (endsSchedPath M os hw hos 2)).mapped,
-        (S.lastS os (endsSchedPath M os hw hos 2)).offer⟩ : S.SState)).threads 0 =
+        (S.lastS os (endsSchedPath M os hw hos 2)).offer,
+            (S.lastS os (endsSchedPath M os hw hos 2)).hist, (S.lastS os (endsSchedPath M os hw hos 2)).stopping⟩ : S.SState)).threads 0 =
         some { t with blocked := true } := rfl
     obtain ⟨hr, hi, hst, hfa, hnotb, hoff, hth⟩ := endsSchedPath_exec hE hf ht hos hos0 hhw
       hreached hinv0 ht0 hentryt hnotbadk hpickA hdraw hsteps_inc hfa_match hevnotbad htnext
@@ -348,7 +350,7 @@ theorem endsSchedPath_succ_early1 {M : CodeModel} {os : S.Os} {hw : S.SHw}
     have hcallstep : S.SStep (M.simage p_ends).code os hw
         (S.lastS os (endsSchedPath M os hw hos 4)) (.call 0 (t.reg .rax) t.args 1 [])
         (S.callState os hw (S.lastS os (endsSchedPath M os hw hos 4)) 0 t 1 []) := by
-      refine S.SStep.call ht0 hdonef hcode ?_ ?_ ?_ ?_ ?_ ?_ ?_
+      refine S.SStep.call ht0 hdonef hcode ?_ ?_ ?_ ?_ ?_ ?_ ?_ (by rw [hinv0.2.2.2]; exact List.not_mem_nil)
       · exact hstops_ne (by rw [hrax0]; decide) t.args
       · intro hsp
         rw [hspawn_none (by rw [hrax0]; decide)] at hsp
@@ -360,15 +362,16 @@ theorem endsSchedPath_succ_early1 {M : CodeModel} {os : S.Os} {hw : S.SHw}
         exact ⟨hblockedtrue, hoffer⟩
       · have h22 := Gabbro.Core.Goal.M1.RefAB.pow64_ge_22; omega
       · intro p hp; cases hp
-      · obtain ⟨r0, ps0, hans0⟩ := hos.total 0 t.args
+      · obtain ⟨r0, ps0, hans0⟩ := hos.total (S.lastS os (endsSchedPath M os hw hos 4)).hist 0 t.args
           (t.view (S.lastS os (endsSchedPath M os hw hos 4)).mem)
           (S.lastS os (endsSchedPath M os hw hos 4)).mapped
-        have hps0 : ps0 = [] := os_ps_nil hos _ _ _ _ _ _ hans0
+        have hps0 : ps0 = [] := os_ps_nil hos _ _ _ _ _ _ _ hans0
         subst hps0
         rw [hrax0]
-        exact hos.inputsFree 0 t.args _ _ _ r0 1 [] []
+        exact hos.inputsFree (S.lastS os (endsSchedPath M os hw hos 4)).hist 0 t.args _ _ _ r0 1 [] []
           (by rw [← hio]; simp only [hinput0, Option.isSome_some]) hans0
-          (by have h22 := Gabbro.Core.Goal.M1.RefAB.pow64_ge_22; omega) (Or.inr rfl)
+          (by have h22 := Gabbro.Core.Goal.M1.RefAB.pow64_ge_22; omega)
+          (fun p hp => absurd hp List.not_mem_nil) (Or.inr rfl)
     obtain ⟨t'', ht''0, -, hripcall, hdonecall, -, -, -, -, -⟩ :=
       call_props hos hio honly ht0 (Or.inl hrax0) hcallstep
     obtain ⟨hr, hi, hst, hfa, hnotb, hoff, hth⟩ := endsSchedPath_call_input hE hf ht hos hos0
