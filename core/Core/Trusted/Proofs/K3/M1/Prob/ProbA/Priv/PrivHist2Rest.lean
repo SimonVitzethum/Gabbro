@@ -146,10 +146,8 @@ theorem priv_hist_facts_step_none {M : CodeModel} (hE : M.elaborate = elaborateT
       1 ≤ asksBy 0 1 (h0 ++ [match (randomDraw (Decl.ofText p_priv) (privAdv hw (M.init p_priv) a h0).1).map (fun r => r.2.2) with | some val => withDraw (Decl.ofText p_priv) (lastState (M.init p_priv) h0) (privAdv hw (M.init p_priv) a h0) d | none => privAdv hw (M.init p_priv) a h0])) ∧
     (20 ≤ ((lastState (M.init p_priv) (h0 ++ [match (randomDraw (Decl.ofText p_priv) (privAdv hw (M.init p_priv) a h0).1).map (fun r => r.2.2) with | some val => withDraw (Decl.ofText p_priv) (lastState (M.init p_priv) h0) (privAdv hw (M.init p_priv) a h0) d | none => privAdv hw (M.init p_priv) a h0])).ctl 0).pc →
       1 ≤ asksBy 0 2 (h0 ++ [match (randomDraw (Decl.ofText p_priv) (privAdv hw (M.init p_priv) a h0).1).map (fun r => r.2.2) with | some val => withDraw (Decl.ofText p_priv) (lastState (M.init p_priv) h0) (privAdv hw (M.init p_priv) a h0) d | none => privAdv hw (M.init p_priv) a h0])) := by
-  set u := lastState (M.init p_priv) h0 with hu
-  have hstarted : u.ref.started 0 = true := priv_started0 hinv
   have hAdv : privAdv hw (M.init p_priv) a h0 =
-      actChoice (elaborateText p_priv) hw u 0 :=
+      actChoice (elaborateText p_priv) hw (lastState (M.init p_priv) h0) 0 :=
     schedAdv_act (code := elaborateText p_priv) (hw := hw) hcond hrecvAt
   have hrnd : randomDraw (Decl.ofText p_priv) (privAdv hw (M.init p_priv) a h0).1 =
       none := by
@@ -157,19 +155,23 @@ theorem priv_hist_facts_step_none {M : CodeModel} (hE : M.elaborate = elaborateT
     exact randomDraw_actChoice _ _ _ _ _
   have hmatch : (match (randomDraw (Decl.ofText p_priv)
         (privAdv hw (M.init p_priv) a h0).1).map (fun r => r.2.2) with
-      | some val => withDraw (Decl.ofText p_priv) u (privAdv hw (M.init p_priv) a h0) d
+      | some val => withDraw (Decl.ofText p_priv) (lastState (M.init p_priv) h0) (privAdv hw (M.init p_priv) a h0) d
       | none => privAdv hw (M.init p_priv) a h0) =
       privAdv hw (M.init p_priv) a h0 :=
-    match_map_none_gen (u := u) (d := d) (show ((randomDraw (Decl.ofText p_priv)
+    match_map_none_gen (u := lastState (M.init p_priv) h0) (d := d) (show ((randomDraw (Decl.ofText p_priv)
       (privAdv hw (M.init p_priv) a h0).1).map (fun r => r.2.2)) = none from by
     rw [hrnd]
     simp only [Option.map_none])
-  have hlast : lastState (M.init p_priv) (h0 ++ [actChoice (elaborateText p_priv) hw u 0]) =
-      (actChoice (elaborateText p_priv) hw u 0).2 := lastState_append_singleton_gen
+  have hlast : lastState (M.init p_priv)
+        (h0 ++ [actChoice (elaborateText p_priv) hw (lastState (M.init p_priv) h0) 0]) =
+      (actChoice (elaborateText p_priv) hw (lastState (M.init p_priv) h0) 0).2 :=
+    lastState_append_singleton_gen
   refine ⟨?_, ?_, ?_⟩
-  · sorry
+  · rw [hmatch, hAdv, hlast]
+    exact (priv_actChoice_step hf hc hinv hcond.2).2
   · rw [hmatch, hAdv, hlast]
     exact priv_hist_facts_step_none_pcEnd hE hf hc ha hinv hpcEnd hnewest hform hask0 hask1 hask2 hcond hrecvAt hd
-  · sorry
+  · rw [hmatch, hAdv, hlast]
+    exact priv_hist_facts_step_none_rest hE hf hc ha hinv hpcEnd hnewest hform hask0 hask1 hask2 hcond hrecvAt hd
 
 end Gabbro.Core.Goal.M1
