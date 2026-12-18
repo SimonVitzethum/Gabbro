@@ -124,7 +124,7 @@ def OutEvForm (hw : Hw) (u : CSys) (e : Option CEv) : Prop :=
   (∃ b d cell w vv rd, e = some (.act 0 (some (.alloc 0 b hw.pageWords 0 .data 0 d
       (rawLayout hw.pageWords) false 0)) vv d cell w rd) ∧
     ((u.ctl 0).pc = 9 ∨ (u.ctl 0).pc = 18)) ∨
-  (∃ d cell w vv rd, e = some (.act 0 (some (.allocFail 0 hw.pageWords .data 0 d
+  (∃ d cell w vv rd, e = some (.act 0 (some (.allocFail 0 hw.pageWords 0 .data 0 d
       (rawLayout hw.pageWords) false)) vv d cell w rd) ∧
     ((u.ctl 0).pc = 9 ∨ (u.ctl 0).pc = 18)) ∨
   (∃ b g d cell w vv rd, e = some (.act 0 (some (.access 0 ⟨b, g, true⟩
@@ -156,7 +156,7 @@ def OutEvForm (hw : Hw) (u : CSys) (e : Option CEv) : Prop :=
 /-- The steps a free-start run of `p_out` emits. -/
 def AllowedOutFree (hw : Hw) (r : Step) : Prop :=
   (∃ b d, r = .alloc 0 b hw.pageWords 0 .data 0 d (rawLayout hw.pageWords) false 0) ∨
-  (∃ d, r = .allocFail 0 hw.pageWords .data 0 d (rawLayout hw.pageWords) false) ∨
+  (∃ d, r = .allocFail 0 hw.pageWords 0 .data 0 d (rawLayout hw.pageWords) false) ∨
   (∃ b g d, r = .access 0 ⟨b, g, true⟩ ⟨0, .write, b, .sc, 7, none, 0, 0, 0⟩ none d) ∨
   (∃ b g, r = .grant 0 1 ⟨b, g, true⟩ none 0) ∨
   (∃ b g, r = .share 0 1 ⟨b, g, true⟩ 0) ∨
@@ -232,13 +232,13 @@ theorem out_allowed_emit {hw : Hw} {u : CSys} {e : Option CEv} (he : OutEvForm h
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
         (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨cell, w, rfl⟩)))))))))))))
   · rcases hst with rfl | rfl | rfl
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨b, g, rfl⟩)))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨b, g, rfl⟩))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
         (Or.inr (Or.inr (Or.inr (Or.inr ⟨d, rd, rfl⟩))))))))))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
         (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨cell, w, rfl⟩)))))))))))))
   · rcases hst with rfl | rfl | rfl
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨q, rfl⟩))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨q, rfl⟩)))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
         (Or.inr (Or.inr (Or.inr (Or.inr ⟨d, rd, rfl⟩))))))))))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
@@ -257,25 +257,25 @@ theorem out_allowed_emit {hw : Hw} {u : CSys} {e : Option CEv} (he : OutEvForm h
       (Or.inl rfl)))))))))
   · rcases hst with rfl
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inr (Or.inr ⟨base, size, pup, rfl, h1, h2, h3, h4⟩)))))))))
+      (Or.inr (Or.inr ⟨base, size, pup, rfl, h1, h2, h3, h4⟩))))))))))
   · rcases hst with rfl
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inr (Or.inr (Or.inr ⟨dd, cap, rfl, h1, h2⟩)))))))))
+      (Or.inr (Or.inr (Or.inr ⟨dd, cap, rfl, h1, h2⟩)))))))))))
   · rcases hst with rfl
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
       (Or.inr (Or.inr (Or.inr (Or.inr ⟨dd, cap, rfl, h1, h2⟩))))))))))))
   · rcases hst with rfl
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr rfl)))))))))))))
+      (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr rfl))))))))))))))
   · rcases hst with rfl
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩)))))))))))))
+      (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩)))))))))))))))
   · rcases hst with rfl
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
       (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨pc, n, cell, w, sc, ds,
-        rfl⟩)))))))))))))
+        rfl⟩)))))))))))))))
   · rcases hst with rfl
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨cell, w, rfl⟩))))))))))))))
-
+      (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨cell, w, rfl⟩)))
+)))))))))))))
 end Gabbro.Core.Goal.M1.Ac
