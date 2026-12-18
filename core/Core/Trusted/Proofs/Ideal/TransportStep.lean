@@ -282,6 +282,16 @@ def quarterB : Step → Bool
     | .lockWait .. | .tick .. | .touch .. | .spec .. | .noise .. | .writeBack .. | .glitch ..
     | .preempt .. | .allocFail .. | .devWrite .. | .drainDev .. | .flushDev .. => false
 
+/-- Whether a step is a timing or hardware step of the second half (proof splitting only). -/
+def thirdC : Step → Bool
+  | .lockWait .. | .tick .. | .touch .. | .spec .. | .noise .. | .writeBack .. => true
+  | .alloc .. | .free .. | .access .. | .send .. | .recv .. | .grant .. | .quarantine ..
+    | .endCtx c | .spawn .. | .join .. | .switchDomain .. | .clockRead .. | .crypto ..
+    | .wrap .. | .lockAcquire .. | .lockRelease .. | .ask .. | .ctEq .. | .protect ..
+    | .fence .. | .revoke .. | .erase .. | .mark .. | .require .. | .persist .. | .crash
+    | .clause .. | .share .. | .fault .. | .glitch .. | .preempt .. | .allocFail ..
+    | .devWrite .. | .drainDev .. | .flushDev .. => false
+
 /-- Application congruence to the canonical form, second half of the step constructors. -/
 theorem apply_canon_a2a {s s' : State} (h : coreEquivState s s') {t : Step}
     (hh : halfA t = false) (hq : quarterB t = true) (htick : ∀ c d rd, t ≠ .tick c d rd) :
