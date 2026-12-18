@@ -369,7 +369,7 @@ theorem k3_sc : ∀ h : Hw, M0.rowsHold p0 h →
   obtain ⟨hf, hc⟩ := p0_rowsHold_faultfree hrows
   have hform : ∀ i e, x.event i = some e → BEventForm e := b_class hrows hx
   obtain ⟨hexec, -, hrecv, -, -, -⟩ := hx
-  obtain ⟨hwf, -, -, -, hcrashExec, -, -, -, hctxs, -⟩ := hexec
+  obtain ⟨hwf, -, -, -, hcrashExec, -, -, -, -, -, hctxs, -⟩ := hexec
   obtain ⟨evs0, hevOf, hcInfo⟩ := hctxs 0
   have hth0 : Thread x (M0.code p0) h 0 (TCtl.init (M0.code p0) 0) evs0 :=
     (hcInfo.1 (p0_declAt.1 0)).1

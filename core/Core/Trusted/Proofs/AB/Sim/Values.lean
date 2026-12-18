@@ -87,7 +87,9 @@ theorem shownUpdate_vis {s : State} {evs pre : List Ev} {τ : Nat} (hvis : VisIn
     have hE := hP.1
     unfold effIn at hE
     rw [Bool.and_eq_true] at hE
-    rcases Bool.or_eq_true.mp hE.1 with hup | hdrain
+    have h1 := hE.1
+    rw [Bool.or_eq_true] at h1
+    rcases h1 with hup | hdrain
     · cases x with
       | access h e a d =>
         have hU : (e.kind.writes && decide (e.loc = addr)) = true := hup
@@ -163,7 +165,7 @@ theorem readValue_vis {s : State} {evs pre : List Ev} {domB : Ctx → Nat} {τ :
       ⟨l', w, hh, ee, he1, -, he2, -, -, hval, hlt⟩ | hf
     · exact Or.inl ⟨h, e, a, d, he, hval⟩
     · exact Or.inr (Or.inl ⟨hz, h0⟩)
-    · exact Or.inr (Or.inr (Or.inl (⟨l', w, hh, ee, he1, he2, hval, hlt⟩ : ∃ l' w h e, (Execution.ofList evs domB dR).event i = some (.drainDev l') ∧ (Execution.ofList evs domB dR).event w = some (.devWrite h e) ∧ e.value = s.word addr ∧ w < i)))
+    · exact Or.inr (Or.inr (Or.inl (⟨l', w, hh, ee, he1, he2, hval, hlt⟩ : ∃ l' w h e, (Execution.ofList evs domB dR).event i = some (.drainDev l') ∧ (Execution.ofList evs domB dR).event w = some (.devWrite h e) ∧ e.value = s.word addr ∧ w < i))))
     · exact Or.inr (Or.inr ⟨addr, hf⟩)
 
 /-- The update a word shows is an update among the events read so far, and A's word holds its value. -/
