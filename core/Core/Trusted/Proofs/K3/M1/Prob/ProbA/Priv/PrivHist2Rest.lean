@@ -164,13 +164,14 @@ theorem priv_hist_facts_step_none {M : CodeModel} (hE : M.elaborate = elaborateT
       (privAdv hw (M.init p_priv) a h0).1).map (fun r => r.2.2)) = none from by
     rw [hrnd]
     simp only [Option.map_none])
-  rw [hmatch]
-  rw [hAdv]
   have hlast : lastState (M.init p_priv) (h0 ++ [actChoice (elaborateText p_priv) hw u 0]) =
       (actChoice (elaborateText p_priv) hw u 0).2 := lastState_append_singleton_gen
-  rw [hlast]
-  refine ⟨(priv_actChoice_step hf hc hinv hcond.2).2,
-    priv_hist_facts_step_none_pcEnd hE hf hc ha hinv hpcEnd hnewest hform hask0 hask1 hask2 hcond hrecvAt hd,
-    priv_hist_facts_step_none_rest hE hf hc ha hinv hpcEnd hnewest hform hask0 hask1 hask2 hcond hrecvAt hd⟩
+  refine ⟨?_, ?_, ?_⟩
+  · rw [hmatch, hAdv, hlast]
+    exact (priv_actChoice_step hf hc hinv hcond.2).2
+  · rw [hmatch, hAdv, hlast]
+    exact priv_hist_facts_step_none_pcEnd hE hf hc ha hinv hpcEnd hnewest hform hask0 hask1 hask2 hcond hrecvAt hd
+  · rw [hmatch, hAdv, hlast]
+    exact priv_hist_facts_step_none_rest hE hf hc ha hinv hpcEnd hnewest hform hask0 hask1 hask2 hcond hrecvAt hd⟩
 
 end Gabbro.Core.Goal.M1
