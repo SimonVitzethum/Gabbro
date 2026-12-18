@@ -222,7 +222,7 @@ theorem guess_leakFree_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFault
     (by
       intro u e v hu hstep
       obtain ⟨hinv, hev, -⟩ := guess_class_free hf hc hu hstep
-      obtain ⟨hcore, _, _, _, _, _, _, _, _, _, _, _, _, _, _⟩ := hu
+      obtain ⟨hcore, _, _, _, _, _, _, _, _, _, _, _, _⟩ := hu
       obtain ⟨_, _, _, _, _, _, _, hlocks, hticket, hheld, _, _, _, _, _, _, _, _, _⟩ :=
         hcore
       refine ⟨hinv, ?_⟩
