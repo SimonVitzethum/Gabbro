@@ -448,7 +448,7 @@ theorem cstep_pm_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
         exfalso
         rcases hpcDisj with h' | h' | h' | h' | h' | h' | h' <;> omega
     · exact pm_act2_class hu' hinstr hexec
-  | env hfin houtStep =>
+  | env houtStep =>
     exact pm_env_class hf hu' houtStep
   | spec hfin hout hstarted hended hpcEq hwin htrans =>
     have hc02 := pm_ctx_started hu' hstarted
@@ -463,7 +463,7 @@ theorem cstep_pm_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
           (Or.inr (Or.inr (Or.inr (Or.inl ⟨0, pcS, nS, h.timingCell (u.ref.dom 0), wS, scS, dsS, rfl,
           Or.inl ⟨rfl, hpcEq.symm ▸ hpcDisj⟩⟩))))))))))))
     · exact pm_spec2_class hu' hstarted hpcEq
-  | noise hfin htouches =>
+  | noise htouches =>
     refine ⟨⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv, hspw⟩, ?_, ?_⟩
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
         (Or.inr (Or.inr (Or.inr ⟨_, _, rfl⟩)))))))))))

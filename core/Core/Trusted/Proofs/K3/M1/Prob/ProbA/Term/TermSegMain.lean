@@ -119,7 +119,7 @@ theorem term_segInv {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
                 cases r with
                 | recv c m =>
                   cases hCStep with
-                  | env hfin hout =>
+                  | env hout =>
                     have hstarted : (lastState (M.init p_term) h0).ref.started c = true :=
                       hout.1
                     have hc0 : c = 0 := started_eq_zero_core hinv0.1 hstarted
@@ -137,7 +137,7 @@ theorem term_segInv {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
                     simp only [Choice.byHardware]) hbych
                 | writeBack l =>
                   cases hCStep with
-                  | env hfin hout =>
+                  | env hout =>
                     have hclause := hclass.2.2.2.1 l rfl
                     refine termSegInv_transport ih' hseg0
                       hclause.1 hclause.2.1 hclass.1 ?_ ?_
@@ -148,37 +148,37 @@ theorem term_segInv {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
                       cases hcon
                 | fault l v =>
                   cases hCStep with
-                  | env hfin hout =>
+                  | env hout =>
                     have hf2 : hw.faults = true := hout.1
                     rw [hf] at hf2
                     cases hf2
                 | access c cap ev au dur =>
                   cases hCStep with
-                  | env hfin hout =>
+                  | env hout =>
                     have h1 : (Decl.ofText p_term).outside c = true := hout.1
                     rw [term_decl_outside] at h1
                     cases h1
                 | alloc c base size label kind purpose dur layout exec shp =>
                   cases hCStep with
-                  | env hfin hout =>
+                  | env hout =>
                     have h1 : (Decl.ofText p_term).outside c = true := hout.1
                     rw [term_decl_outside] at h1
                     cases h1
                 | grant c d' cap au =>
                   cases hCStep with
-                  | env hfin hout =>
+                  | env hout =>
                     have h1 : (Decl.ofText p_term).outside c = true := hout.1
                     rw [term_decl_outside] at h1
                     cases h1
                 | share c d' cap =>
                   cases hCStep with
-                  | env hfin hout =>
+                  | env hout =>
                     have h1 : (Decl.ofText p_term).outside c = true := hout.1
                     rw [term_decl_outside] at h1
                     cases h1
                 | _ =>
                   cases hCStep with
-                  | env hfin hout =>
+                  | env hout =>
                     simp only [OutsideStep] at hout
               | spec c pc n cell w sc ds =>
                 cases hCStep with
@@ -196,7 +196,7 @@ theorem term_segInv {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
                     cases hcon
               | noise cell w =>
                 cases hCStep with
-                | noise hfin htouches =>
+                | noise htouches =>
                   have hclause := hclass.2.2.2.2.2 cell w rfl
                   refine termSegInv_transport ih' hseg0
                     hclause.1 hclause.2.1 hclass.1 ?_ ?_
@@ -274,7 +274,7 @@ theorem term_segInv {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
         rw [hchEq] at hstep0 ⊢
         rcases hstep0 with hCStep | ⟨hve1, hve2⟩
         · cases hCStep with
-          | env hfin hout =>
+          | env hout =>
             have hstarted : (lastState (M.init p_term) h0).ref.started c = true := hout.1
             have hc0 : c = 0 := started_eq_zero_core hinv0.1 hstarted
             subst hc0

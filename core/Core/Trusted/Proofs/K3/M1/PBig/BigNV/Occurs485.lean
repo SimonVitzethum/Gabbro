@@ -360,7 +360,7 @@ theorem k3m1_nv485_big_recv {M : CodeModel} (hM : M.elaborate = elaborateText)
       ⟨Step.apply (M.init p_big).ref (.recv 0 ⟨0, 0, 7⟩),
         afterOutside (M.code p_big) (.recv 0 ⟨0, 0, 7⟩) (M.init p_big).ctl,
         (M.init p_big).uarch, (M.init p_big).timeline⟩ :=
-    CStep.env (Or.inr (Or.inr ⟨0, ⟨0, 0, 7⟩, rfl⟩)) hout
+    CStep.env hout
   have hstepM : M.step p_big h (M.init p_big) _ _ := hstep
   exact ⟨h, hacc, hrows, M.init p_big, _, _, _, Reaches.refl _, hstepM, by
     simp only [CEv.emit, List.mem_singleton]
@@ -378,7 +378,7 @@ theorem k3m1_nv485_big_crash {M : CodeModel} (hM : M.elaborate = elaborateText)
       ⟨Step.apply (M.init p_big).ref .crash,
         afterOutside (M.code p_big) .crash (M.init p_big).ctl,
         (M.init p_big).uarch, (M.init p_big).timeline⟩ :=
-    CStep.env (Or.inr (Or.inl rfl)) hcrash
+    CStep.env hcrash
   have hstepM : M.step p_big h (M.init p_big) _ _ := hstep
   exact ⟨h, hacc, hrows, M.init p_big, _, _, _, Reaches.refl _, hstepM, by
     simp only [CEv.emit, List.mem_singleton]
@@ -397,7 +397,7 @@ theorem k3m1_nv485_big_writeBack {M : CodeModel} (hM : M.elaborate = elaborateTe
       ⟨Step.apply (M.init p_big).ref (.writeBack 0),
         afterOutside (M.code p_big) (.writeBack 0) (M.init p_big).ctl,
         (M.init p_big).uarch, (M.init p_big).timeline⟩ :=
-    CStep.env (Or.inl hfin) hcrash
+    CStep.env hcrash
   have hstepM : M.step p_big h (M.init p_big) _ _ := hstep
   exact ⟨h, hacc, hrows, M.init p_big, _, _, _, Reaches.refl _, hstepM, by
     simp only [CEv.emit, List.mem_singleton]
@@ -415,7 +415,7 @@ theorem k3m1_nv485_big_noise {M : CodeModel} (hM : M.elaborate = elaborateText)
       (some (.noise 0 0))
       ⟨(M.init p_big).ref, (M.init p_big).ctl,
         upd (M.init p_big).uarch 0 0, (M.init p_big).timeline⟩ :=
-    CStep.noise hfin (htouch 0)
+    CStep.noise (htouch 0)
   have hstepM : M.step p_big h (M.init p_big) _ _ := hstep
   exact ⟨h, hacc, hrows, M.init p_big, _, _, _, Reaches.refl _, hstepM, by
     simp only [CEv.emit, List.mem_singleton]

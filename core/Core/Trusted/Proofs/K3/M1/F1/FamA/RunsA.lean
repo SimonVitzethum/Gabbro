@@ -337,7 +337,7 @@ theorem cstep_f1_class {code : Code} {decl : Decl} {K Ls Ch : Nat}
             (touchOf (u.ctl 0) ({ ((u.ctl 0).atJoin code) with pc := K }) (.jump K)),
           ?_, hpc1⟩)
         simp only [visibleTo, Instr.readsArrival]
-  | env hfin houtStep =>
+  | env houtStep =>
     rcases outsideStep_f1_class hout href houtStep with
       (⟨c, m, rfl, hc0, hl, hp⟩ | rfl | ⟨l, rfl⟩ | ⟨l, v, rfl, hv⟩)
     · subst hc0
@@ -379,7 +379,7 @@ theorem cstep_f1_class {code : Code} {decl : Decl} {K Ls Ch : Nat}
     · refine f1_allowed_emit (h := h) (K := K) (u := u) ?_
       refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨pcS, nS,
         h.timingCell (u.ref.dom 0), wS, scS, dsS, rfl, hpcEq.symm ▸ hpcInv⟩))))))
-  | noise hfin htouches =>
+  | noise htouches =>
     refine ⟨⟨href, hpcInv, hpcOther, hctlInv⟩, ?_, ?_⟩
     · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, _, rfl⟩))))))
     · refine f1_allowed_emit (h := h) (K := K) (u := u) ?_

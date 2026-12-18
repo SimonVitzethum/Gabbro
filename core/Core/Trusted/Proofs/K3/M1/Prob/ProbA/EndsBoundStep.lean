@@ -273,7 +273,7 @@ theorem endsB_le_of_step_nondraw {hw : Hw} (hf : hw.faults = false) (hc : hw.cpu
         cases r with
         | recv c m =>
           cases hCStep with
-          | env hfin hout =>
+          | env hout =>
             have hstarted : u.ref.started c = true := hout.1
             have hc0 : c = 0 := started_eq_zero_core hu.1 hstarted
             subst hc0
@@ -295,7 +295,7 @@ theorem endsB_le_of_step_nondraw {hw : Hw} (hf : hw.faults = false) (hc : hw.cpu
           exact absurd (rfl : Choice.byHardware (some (.env .crash), v) = true) hby
         | writeBack l =>
           cases hCStep with
-          | env hfin hout =>
+          | env hout =>
             have hclause := hclass.2.2.2.1 l rfl
             have hpcEq := congrArg (fun f => (f 0).pc) hclause.1
             have hmsgEq := congrArg (fun f => (f 0).msg 1) hclause.1
@@ -304,37 +304,37 @@ theorem endsB_le_of_step_nondraw {hw : Hw} (hf : hw.faults = false) (hc : hw.cpu
             exact le_rfl
         | fault l v =>
           cases hCStep with
-          | env hfin hout =>
+          | env hout =>
             have hf2 : hw.faults = true := hout.1
             rw [hf] at hf2
             cases hf2
         | access c cap ev au dur =>
           cases hCStep with
-          | env hfin hout =>
+          | env hout =>
             have h1 : (Decl.ofText p_ends).outside c = true := hout.1
             rw [ends_decl_outside] at h1
             cases h1
         | alloc c base size label kind purpose dur layout exec shp =>
           cases hCStep with
-          | env hfin hout =>
+          | env hout =>
             have h1 : (Decl.ofText p_ends).outside c = true := hout.1
             rw [ends_decl_outside] at h1
             cases h1
         | grant c d' cap au =>
           cases hCStep with
-          | env hfin hout =>
+          | env hout =>
             have h1 : (Decl.ofText p_ends).outside c = true := hout.1
             rw [ends_decl_outside] at h1
             cases h1
         | share c d' cap =>
           cases hCStep with
-          | env hfin hout =>
+          | env hout =>
             have h1 : (Decl.ofText p_ends).outside c = true := hout.1
             rw [ends_decl_outside] at h1
             cases h1
         | _ =>
           cases hCStep with
-          | env hfin hout =>
+          | env hout =>
             simp only [OutsideStep] at hout
       | spec c pc n cell w sc ds =>
         cases hCStep with

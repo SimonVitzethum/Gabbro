@@ -200,7 +200,7 @@ theorem term_class {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false
       · intro cell w heq; cases heq
     · rw [hend] at hended
       cases hended
-  | env hfin hout =>
+  | env hout =>
     rcases outside_term_class hf hcore hout with (⟨c, m, rfl, hc0, hl, hp⟩ | rfl | ⟨l, rfl⟩)
     · subst hc0
       refine ⟨invTerm_of_ctl_received hu' rfl (fun c => rfl)
@@ -255,7 +255,7 @@ theorem term_class {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false
       obtain ⟨-, -, -, -, -, -, -⟩ := heq
       exact ⟨rfl, rfl, rfl⟩
     · intro cell w heq; cases heq
-  | noise hfin htouches =>
+  | noise htouches =>
     refine ⟨invTerm_of_ctl_received hu' rfl (fun c => rfl) (fun p hp => hp) hcore, ?_, ?_, ?_,
       ?_, ?_⟩
     · intro r vv d cell w rd heq

@@ -217,11 +217,11 @@ theorem wait_of_valid_idle (A : Adversary) (hA : A.Valid emptyCode privacyDecl p
       | act _ _ hstart _ _ _ =>
         simp only [idleStart] at hstart
         cases hstart
-      | env _ ho => exact noOutsideStep_idle _ ho
+      | env ho => exact noOutsideStep_idle _ ho
       | spec _ _ hstart _ _ _ _ =>
         simp only [idleStart] at hstart
         cases hstart
-      | noise _ htouch =>
+      | noise htouch =>
         simp only [plainHw] at htouch
         cases htouch
       | glitch _ _ _ hstart _ =>

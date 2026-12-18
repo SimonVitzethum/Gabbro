@@ -76,7 +76,7 @@ theorem endStepS1 : CStep aEndCode declIso hwEnd aU0 (some (.act 0 (some (.ask 0
   · exact Exec.ask 0
 
 theorem endStepS2 : CStep aEndCode declIso hwEnd aSU1 (some (.env (.recv 0 ⟨0, 1, 1⟩))) aSU2 := by
-  refine CStep.env (Or.inl ?_) ⟨rfl, rfl, ?_⟩
+  refine CStep.env ⟨rfl, rfl, ?_⟩
   · intro hfin
     have hend := hfin 0 rfl rfl
     change false = true at hend
@@ -174,7 +174,7 @@ theorem endStepZ1 : CStep aEndCode declIso hwEnd aU0 (some (.act 0 (some (.ask 0
   · exact Exec.ask 0
 
 theorem endStepZ2 : CStep aEndCode declIso hwEnd aZU1 (some (.env (.recv 0 ⟨0, 1, 0⟩))) aZU2 := by
-  refine CStep.env (Or.inl ?_) ⟨rfl, rfl, ?_⟩
+  refine CStep.env ⟨rfl, rfl, ?_⟩
   · intro hfin
     have hend := hfin 0 rfl rfl
     change false = true at hend

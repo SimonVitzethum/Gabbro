@@ -187,7 +187,7 @@ theorem origin_ctx {decl : Decl} {hw : Hw} {s : State} {r : Step} (h : Origin de
     | tick c d => exact Or.inl (hTb.1 c rfl).1
     | touch c _ _ => exact Or.inl (hTb.1 c rfl).1
     | spec c _ _ _ _ => exact Or.inl (hTb.1 c rfl).1
-    | noise _ _ => exact absurd rfl hf
+    | noise _ => exact absurd rfl hf
     | _ => cases hT
 
 /-- Every synchronisation edge of the reading of a code run that keeps confinement, outside clearance and

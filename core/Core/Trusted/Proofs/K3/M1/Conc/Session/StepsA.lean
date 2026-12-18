@@ -33,7 +33,7 @@ theorem cstep_sess_class {M : CodeModel} {txt : String}
     have hc0 := sess_ctx_eq_zero hu0 hstarted
     subst hc0
     exact cstep_sess_act F hf hc hu0 hout hstarted hended hinstr hexec
-  | env hfin houtStep =>
+  | env houtStep =>
     rcases outsideStep_sess_class F hf href houtStep with
       (⟨c, m, rfl, hc0, hl, hp⟩ | rfl | ⟨l, rfl⟩)
     · subst hc0
@@ -119,7 +119,7 @@ theorem cstep_sess_class {M : CodeModel} {txt : String}
         ⟨pcS, nS, h.timingCell (u.ref.dom 0), wS, scS, dsS, rfl, hpcInv⟩))))))))
     · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
         ⟨pcS, nS, h.timingCell (u.ref.dom 0), wS, scS, dsS, rfl, hpcInv⟩))))))))
-  | noise hfin htouches =>
+  | noise htouches =>
     refine ⟨hu0, ?_, allowed_emit_sess (u := u) ?_⟩
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
         ⟨_, _, rfl⟩))))))))

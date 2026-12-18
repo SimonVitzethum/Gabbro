@@ -119,7 +119,7 @@ theorem pm_pc_preserved_zero {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults 
     rcases pm_ctx_started hu' hstarted with rfl | rfl
     · exact (hnoact _ _ _ _ _ _ rfl).elim
     · simp only [upd, show ¬ ((0 : Ctx) = 2) from by decide, ↓reduceIte]
-  | env hfin hout =>
+  | env hout =>
     rename_i r
     rcases pm_outside_class hf hu' hout with (⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩)
     · show (afterOutside (elaborateText p_preempt) (.recv c m) u.ctl 0).pc = (u.ctl 0).pc
@@ -129,7 +129,7 @@ theorem pm_pc_preserved_zero {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults 
       simp only [afterOutside]
   | spec hfin hout hstarted hended hpcEq hwin htrans =>
     rfl
-  | noise hfin htouches =>
+  | noise htouches =>
     rfl
   | glitch hfin hcpu hout hstarted hended =>
     rw [hc] at hcpu

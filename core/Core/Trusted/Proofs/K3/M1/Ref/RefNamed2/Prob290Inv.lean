@@ -108,7 +108,7 @@ theorem inv290r_step {M : CodeModel} {t : String} {h : Hw}
     · intro c
       exact hended c
     · exact hpc
-  | noise _ _ =>
+  | noise _ =>
     refine ⟨?_, ?_, ?_, ?_⟩
     · intro c hc
       exact hstartedAll c hc

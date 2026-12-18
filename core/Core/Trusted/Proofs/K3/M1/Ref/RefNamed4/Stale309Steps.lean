@@ -180,6 +180,6 @@ theorem r309stale_step_recv {M : CodeModel} {h : Hw} {u : CSys} {c : Ctx} {m : M
     CStep (M.code r309stale) (M.decl r309stale) h u
       (some (.env (.recv c m)))
       ⟨(Step.recv c m).apply u.ref, u.ctl, u.uarch, u.timeline⟩ :=
-  CStep.env (Or.inr (Or.inr ⟨c, m, rfl⟩)) ⟨hstart, hlab, hpay⟩
+  CStep.env ⟨hstart, hlab, hpay⟩
 
 end Gabbro.Core.Goal.M1.RefNamed

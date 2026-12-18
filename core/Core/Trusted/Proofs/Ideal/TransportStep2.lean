@@ -315,7 +315,7 @@ theorem cstep_transport {code : Code} {decl : Decl} {hw : Hw} {a b : CSys} (h : 
               (congrFun (coreEquiv_dom happ) c0).symm
             rw [hdurEq]
             simp only [← hctl, hdomEq])
-  | env hfin houtside =>
+  | env houtside =>
       rename_i r0
       have hout' := outsideStep_congr hcore houtside
       have htickr : ∀ c d rd, r0 ≠ .tick c d rd := fun c d _rd hd => by
@@ -356,8 +356,8 @@ theorem cstep_transport {code : Code} {decl : Decl} {hw : Hw} {a b : CSys} (h : 
       · exact ⟨tick_coreEquiv (state_coreEquiv_symm hcore) c0 ds0, hctl.symm,
           upd_congr huarch.symm (by simp only [hcell]) rfl,
           List.Perm.append htimeline.symm (List.singleton_perm_singleton.mpr (by simp only [← hdom]))⟩
-  | noise hfin htouch =>
-      refine ⟨_, _, ⟨fun _ => w a.wallTimeline, CStep.noise ?_ htouch⟩, Or.inl rfl, ?_⟩
+  | noise htouch =>
+      refine ⟨_, _, ⟨fun _ => w a.wallTimeline, CStep.noise htouch⟩, Or.inl rfl, ?_⟩
       · intro hfin2; apply hfin
         simp only [CodeFinal, ← hstarted, ← hended] at hfin2; exact hfin2
       · exact ⟨state_coreEquiv_symm hcore, hctl.symm, upd_congr huarch.symm rfl rfl,

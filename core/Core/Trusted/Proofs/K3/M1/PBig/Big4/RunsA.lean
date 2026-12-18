@@ -290,7 +290,7 @@ theorem cstep_pBig_class {M : CodeModel} (hM : M.elaborate = elaborateText) {h :
           (rd := iS.readsArrival) hM hu rfl hpc112 hinstr hexec
       exact ⟨pBigInv_same_ref_ctl hinv rfl rfl, Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩,
         pBig_allowed_emit (Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩)⟩
-  | env hfin houtStep =>
+  | env houtStep =>
     rcases outsideStep_pBig_class hf hu.started houtStep with
       (⟨c, m, rfl, hc0, hl, hp⟩ | rfl | ⟨l, rfl⟩)
     · subst hc0
@@ -337,7 +337,7 @@ theorem cstep_pBig_class {M : CodeModel} (hM : M.elaborate = elaborateText) {h :
         ⟨pcS, nS, _, wS, scS, dsS, rfl⟩)))),
       pBig_allowed_emit (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
         ⟨pcS, nS, _, wS, scS, dsS, rfl⟩)))))⟩
-  | noise hfin htouches =>
+  | noise htouches =>
     rename_i cellS wS
     have hev : PBigEvForm u _ := Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
       ⟨cellS, wS, rfl⟩))))

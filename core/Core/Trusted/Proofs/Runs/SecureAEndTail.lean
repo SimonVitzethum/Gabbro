@@ -98,7 +98,7 @@ theorem trace_final_replay : ∀ {u : CSys} {suf : List (Option CEv × CSys)},
       have hstepv : CStep aEndCode declIso hwEnd v
           (some (.env (.recv c ⟨m.qid, m.label, 0⟩)))
           ⟨(Step.recv c ⟨m.qid, m.label, 0⟩).apply v.ref, v.ctl, v.uarch, v.timeline⟩ :=
-        CStep.env (Or.inr (Or.inr ⟨c, ⟨m.qid, m.label, 0⟩, rfl⟩))
+        CStep.env 
           ⟨(congrFun hstart c).trans hstartc, hlabel,
             Nat.pow_pos (show (0 : Nat) < 2 by decide)⟩
       obtain ⟨-, -, -, -, -, hfinw₂, hstartw₂, huarchw₂, htlw₂, hctlw₂⟩ :=
@@ -344,7 +344,7 @@ theorem final_recv_erfuellbar :
     | succ n => cases hstart
   exact ⟨aEndS, ⟨(Step.recv 0 ⟨0, 1, 0⟩).apply aEndS.ref, aEndS.ctl, aEndS.uarch,
       aEndS.timeline⟩, 0, ⟨0, 1, 0⟩, hfin,
-    CStep.env (Or.inr (Or.inr ⟨0, ⟨0, 1, 0⟩, rfl⟩))
+    CStep.env 
       ⟨rfl, rfl, Nat.pow_pos (show (0 : Nat) < 2 by decide)⟩⟩
 
 end Gabbro.Core.Ref

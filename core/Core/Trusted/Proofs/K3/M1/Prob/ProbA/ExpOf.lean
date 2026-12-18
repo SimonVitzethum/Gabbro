@@ -451,7 +451,7 @@ theorem recvChoice_cstep {code : Code} {decl : Decl} {hw : Hw} {u : CSys} {c : C
   left
   have hs : CStep code decl hw u (some (.env (.recv c m)))
       ⟨(Step.recv c m).apply u.ref, u.ctl, u.uarch, u.timeline⟩ :=
-    CStep.env (Or.inr (Or.inr ⟨c, m, rfl⟩)) ⟨hst, hlab, hpay⟩
+    CStep.env ⟨hst, hlab, hpay⟩
   exact hs
 
 /-- No acting choice draws. -/

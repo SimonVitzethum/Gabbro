@@ -42,7 +42,7 @@ theorem pm_started2_step {h : Hw} (hc : h.cpuFaults = false)
           exact hstarted
       | crash => cases hexec
       | _ => exact hstarted
-  | env _ _ =>
+  | env _ =>
     cases ‹Step› with
     | spawn c0 c1 d0 =>
       by_cases hb2 : c1 = 2
@@ -54,7 +54,7 @@ theorem pm_started2_step {h : Hw} (hc : h.cpuFaults = false)
     | crash => exact (hcrash rfl).elim
     | _ => exact hstarted
   | spec _ _ _ _ _ _ _ => exact hstarted
-  | noise _ _ => exact hstarted
+  | noise _ => exact hstarted
   | glitch _ hcpu _ _ _ =>
     rw [hc] at hcpu
     cases hcpu
@@ -97,7 +97,7 @@ theorem pm_pc_preserved_two {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults =
     rcases pm_ctx_started hu' hstarted with rfl | rfl
     · simp only [upd, show ¬ ((2 : Ctx) = 0) from by decide, ↓reduceIte]
     · exact (hnoact _ _ _ _ _ _ rfl).elim
-  | env hfin hout =>
+  | env hout =>
     rename_i r
     rcases pm_outside_class hf hu' hout with (⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩)
     · show (afterOutside (elaborateText p_preempt) (.recv c m) u.ctl 2).pc = (u.ctl 2).pc
@@ -107,7 +107,7 @@ theorem pm_pc_preserved_two {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults =
       simp only [afterOutside]
   | spec hfin hout hstarted hended hpcEq hwin htrans =>
     rfl
-  | noise hfin htouches =>
+  | noise htouches =>
     rfl
   | glitch hfin hcpu hout hstarted hended =>
     rw [hc] at hcpu

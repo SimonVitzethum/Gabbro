@@ -335,7 +335,7 @@ theorem f1_noise_step_exists {M : CodeModel} {p : String} {head lbl ch : Nat} {q
   have hc' : hw'.cpuFaults = false := hc
   have ht' : hw'.outsideTouches cell = true := ht
   have hstepC := CStep.noise (code := M.code p) (decl := M.decl p) (hw := hw')
-    (u := u) (cell := cell) (w := w) (f1_not_codeFinal hout hu) ht'
+    (u := u) (cell := cell) (w := w) ht'
   refine ⟨_, ⟨some _, fun _ => 0, hstepC, ?_⟩, rfl, ?_⟩
   · have hun : CEv.untimed (.noise cell w) = .noise cell w := rfl
     have hro : readsOthers (M.code p) u (.noise cell w) = false := rfl
@@ -428,7 +428,7 @@ theorem f1_recv_step_form {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab
   set hw' : Hw := { h with isolated := fun _ => false, wall := w } with hw'def
   have hc' : hw'.cpuFaults = false := hc
   cases hcstep with
-  | env hfin hout =>
+  | env hout =>
       rcases outsideStep_f1_class houtD hqlab hu.1 hout with (⟨c, m', rfl, hc0, -, -⟩ | rfl | ⟨x, rfl⟩ | ⟨l, v, rfl, -⟩)
       · subst hc0
         have hun : CEv.untimed (.env (.recv 0 m')) = .env (.recv 0 m') := rfl
@@ -464,7 +464,7 @@ theorem f1_recv_step_form {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab
       have hfst := congrArg Prod.fst (Option.some.inj hl)
       simp only [f1RecvLabel] at hfst
       cases hfst
-  | noise hfin htouches =>
+  | noise htouches =>
       simp only [Option.map_some, CEv.untimed] at hl
       have hfst := congrArg Prod.fst (Option.some.inj hl)
       simp only [f1RecvLabel] at hfst

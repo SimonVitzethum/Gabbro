@@ -276,9 +276,9 @@ theorem f1_evs_forms_pat {code : Code} {decl : Decl} {K Ls Ch : Nat}
           simp only [Option.some.injEq, CEv.act.injEq] at hev
           obtain ⟨-, hcontra, -, -, -, -, -⟩ := hev
           cases hcontra
-      | env _ _ => simp only [Option.some.injEq, reduceCtorEq] at hev
+      | env _ => simp only [Option.some.injEq, reduceCtorEq] at hev
       | spec _ _ _ _ _ _ _ => simp only [Option.some.injEq, reduceCtorEq] at hev
-      | noise _ _ => simp only [Option.some.injEq, reduceCtorEq] at hev
+      | noise _ => simp only [Option.some.injEq, reduceCtorEq] at hev
       | glitch _ _ _ _ _ => simp only [Option.some.injEq, reduceCtorEq] at hev
     have hpcw_jump : ∀ d cell w, e0 =
         some (.act 0 none false d cell w false) → (w0.ctl 0).pc = K := by
@@ -294,9 +294,9 @@ theorem f1_evs_forms_pat {code : Code} {decl : Decl} {K Ls Ch : Nat}
           cases hcontra
         · cases hexec
           simp only [upd, ↓reduceIte]
-      | env _ _ => simp only [Option.some.injEq, reduceCtorEq] at hev
+      | env _ => simp only [Option.some.injEq, reduceCtorEq] at hev
       | spec _ _ _ _ _ _ _ => simp only [Option.some.injEq, reduceCtorEq] at hev
-      | noise _ _ => simp only [Option.some.injEq, reduceCtorEq] at hev
+      | noise _ => simp only [Option.some.injEq, reduceCtorEq] at hev
       | glitch _ _ _ _ _ => simp only [Option.some.injEq, reduceCtorEq] at hev
     rcases hevform with (⟨d, cell, w, rfl, hpcu⟩ | ⟨d, cell, w, rfl, hpcu⟩ |
       ⟨m, rfl, hl, hp⟩ | rfl | ⟨l, rfl⟩ | ⟨l, vv, rfl, -, hftrue⟩ |
@@ -340,7 +340,7 @@ theorem f1_evs_forms_pat {code : Code} {decl : Decl} {K Ls Ch : Nat}
     · -- receive
       have hpcw : (w0.ctl 0).pc = (s0.ctl 0).pc := by
         cases hs with
-        | env _ _ => rfl
+        | env _ => rfl
       rw [hpcw] at ihpat
       have hhead : (CEv.emit (some (.env (.recv 0 m)))).map f1ReadEv =
           [.recv 0 (AB.toMessage m)] := rfl
@@ -358,7 +358,7 @@ theorem f1_evs_forms_pat {code : Code} {decl : Decl} {K Ls Ch : Nat}
     · -- crash
       have hpcw : (w0.ctl 0).pc = K := by
         cases hs with
-        | env _ _ =>
+        | env _ =>
           show (Ctl.init code 0).pc = K
           simp only [Ctl.init, hF.entry]
       rw [hpcw] at ihpat
@@ -378,7 +378,7 @@ theorem f1_evs_forms_pat {code : Code} {decl : Decl} {K Ls Ch : Nat}
     · -- write-back
       have hpcw : (w0.ctl 0).pc = (s0.ctl 0).pc := by
         cases hs with
-        | env _ _ => rfl
+        | env _ => rfl
       rw [hpcw] at ihpat
       have hhead : (CEv.emit (some (.env (.writeBack l)))).map f1ReadEv = [.writeBack l] := rfl
       refine ⟨hemith, ?_, ?_⟩
@@ -417,7 +417,7 @@ theorem f1_evs_forms_pat {code : Code} {decl : Decl} {K Ls Ch : Nat}
     · -- noise
       have hpcw : (w0.ctl 0).pc = (s0.ctl 0).pc := by
         cases hs with
-        | noise _ _ => rfl
+        | noise _ => rfl
       rw [hpcw] at ihpat
       have hhead : (CEv.emit (some (.noise cell w))).map f1ReadEv = [.noise cell w] := rfl
       refine ⟨hemith, ?_, ?_⟩
