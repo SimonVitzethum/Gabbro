@@ -14,8 +14,7 @@ open Gabbro.Core.Ref
   The device rows of the goal (`13 ∈ rowsOfText p ∧ 21 ∈ rowsOfText p` for a text declaring a
   device or an outside party) over the texts of `M1`: no text of `L` but `p_out` declares a
   device or an outside party, so the row obligation is vacuous there; `p_out` declares outside
-  party `1` (with a grant and a share to it) and selects neither row `13` nor row `21`, which is
-  the counterexample recorded at the end of this file.
+  party `1` (with a grant and a share to it) and selects rows `13` and `21` in its header.
 -/
 
 /-- A printed text whose header declares no device and no outside party declares neither: its
@@ -244,15 +243,24 @@ theorem m1_deviceRows_of_ne_pOut {p : String} (hp : p ∈ L) (hpne : p ≠ p_out
       cases hc1'
   · exact absurd rfl hpne
 
-/-- The counterexample for the device rows over `M1`: `p_out` declares outside party `1`, to
-    which it grants and shares cells, and selects neither row `13` nor row `21`. -/
-theorem pOut_deviceRows_counterexample :
+/-- `p_out` declares outside party `1`, to which it grants and shares cells, and its header
+    selects rows `13` and `21`. -/
+theorem pOut_deviceRows :
     (devicesOfText p_out ≠ [] ∨ (∃ c, (M1.decl p_out).outside c = true)) ∧
-      13 ∉ rowsOfText p_out ∧ 21 ∉ rowsOfText p_out := by
+      13 ∈ rowsOfText p_out ∧ 21 ∈ rowsOfText p_out := by
   refine ⟨Or.inr ⟨1, pOut_decl.1⟩, ?_, ?_⟩ <;>
     · rw [pOut_text.2.1]
-      intro h
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at h
-      rcases h with h | h | h | h | h <;> omega
+      simp only [List.mem_cons, List.not_mem_nil, or_false]
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr rfl)))))
+
+/-- Every text of `M1` declaring a device or an outside party selects rows `13` and `21`. -/
+theorem m1_deviceRows {p : String} (hp : p ∈ L)
+    (htrig : devicesOfText p ≠ [] ∨ (∃ c, (M1.decl p).outside c = true)) :
+    13 ∈ rowsOfText p ∧ 21 ∈ rowsOfText p := by
+  by_cases hpne : p = p_out
+  · subst hpne
+    exact ⟨pOut_deviceRows.2.1, pOut_deviceRows.2.2⟩
+  · exact m1_deviceRows_of_ne_pOut hp hpne htrig
 
 end Gabbro.Core.Goal.M1
