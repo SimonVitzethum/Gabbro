@@ -171,17 +171,36 @@ theorem effect_of {s : State} {r : Step} (hm : memorySafeAt s r) (l : Loc) : Wor
     by_cases hl : l' = l
     · obtain ⟨c0, e0, hp, hloc0⟩ := hm
       obtain ⟨p0, hp0⟩ : ∃ p0, s.devPending.find? (fun p => p.2.loc = l') = some p0 :=
-        (List.find?_isSome (p := fun p : Ctx × Event => decide (p.2.loc = l'))).mpr
-          ⟨(c0, e0), hp, decide_eq_true hloc0⟩
+        Option.isSome_iff_exists.mp
+          ((List.find?_isSome (p := fun p : Ctx × Event => decide (p.2.loc = l'))).mpr
+            ⟨(c0, e0), hp, decide_eq_true hloc0⟩)
       obtain ⟨c1, E1⟩ := p0
-      refine WordEffect.write E1.value ?_ rfl (fun v' hv => Or.inr hv) hl ?_ (fun h => h) (fun h => h)
+      refine WordEffect.write E1.value ?_ rfl (by
+        intro v' hv
+        have hv' : (l, v') ∈ (s.devPending.find? (fun p => p.2.loc = l')).elim s.dirty
+            (fun p => (l', p.2.value) :: s.dirty) := hv
+        rw [hp0] at hv'
+        exact (List.mem_cons.mp hv').elim (fun h => Or.inl (Prod.mk.inj h).2) Or.inr) hl ?_
+        (fun h => h) (fun h => h)
         (fun h => by cases h)
       · show (if l = l' then ((s.devPending.find? (fun p => p.2.loc = l')).elim (s.word l)
           (fun p => p.2.value)) else s.word l) = E1.value
         rw [if_pos hl.symm, hp0]
+        rfl
       · show ((s.devPending.find? (fun p => p.2.loc = l')).elim (s.word l') (fun p => p.2.value)) = E1.value
         rw [hp0]
-    · refine WordEffect.none ?_ rfl (fun v hv => hv) (fun h => hl h) (fun h => h) (fun h => h)
+        rfl
+    · refine WordEffect.none ?_ rfl (by
+        intro v hv
+        have hv' : (l, v) ∈ (s.devPending.find? (fun p => p.2.loc = l')).elim s.dirty
+            (fun p => (l', p.2.value) :: s.dirty) := hv
+        cases hf : s.devPending.find? (fun p => p.2.loc = l') with
+        | none => rw [hf] at hv'; simpa only [Option.elim_none] using hv'
+        | some p0 =>
+          rw [hf] at hv'
+          rcases List.mem_cons.mp hv' with h | h
+          · exact absurd (Prod.mk.inj h).1 (fun hh => hl hh.symm)
+          · exact h) (fun h => hl h) (fun h => h) (fun h => h)
         (fun h => by cases h)
       show (if l = l' then ((s.devPending.find? (fun p => p.2.loc = l')).elim (s.word l)
         (fun p => p.2.value)) else s.word l) = s.word l
