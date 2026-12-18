@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.Ideal.TransportStep
+public import Core.Trusted.Proofs.Ideal.TransportStepB
 
 /- Transport of machine A steps between core-equivalent states, continued: charging, outside
    steps, transient runs and code steps. -/
