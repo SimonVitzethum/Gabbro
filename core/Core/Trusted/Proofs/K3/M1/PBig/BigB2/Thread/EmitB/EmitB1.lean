@@ -157,21 +157,30 @@ theorem genB_emit_at_else_1a {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                   | exact hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, @cellsAt_alloc_succ _ i _ _ _ _ _ _ 0 _ _ 0 _ _ _ hev,
                       by intro hcon; cases hcon⟩
                   | (apply hneg
-                     simp only [TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared, TCtl.atJoin,
-                       ↓reduceIte])
-              · first
+                     rfl)
+              · rcases linkPairB_succ hL with h1 | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
+                  | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
+                  | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
+                  | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
+                all_goals first
                   | (apply hneg
-                     exact Or.inr ⟨s2, hL, hr⟩)
-                  | (unfold LinkPair LinkPairB at hL
-                     exact hneg (Or.inl (by unfold GenCapRange GenCapRangeB; clear * - hpc hpc'; omega)))
+                     exact Or.inr ⟨s2, h1, hr⟩)
+                  | (apply hneg
+                     exact Or.inl (by unfold GenCapRange GenCapRangeB; omega))
+                  | contradiction
+                  | (exact absurd h1 (by omega))
+                  | (apply hneg
+                     rfl)
+                  | exact hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, @cellsAt_alloc_succ _ i _ _ _ _ _ _ 0 _ _ 0 _ _ _ hev,
+                      fun hcon => by cases hcon⟩
+))
                   | (simp only [TCtl.put, ↓reduceIte] at hr
                      omega)
                   | (exact absurd hL (by unfold LinkPair LinkPairB; clear * - hpc hpc'; omega))
                   | exact hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, @cellsAt_alloc_succ _ i _ _ _ _ _ _ 0 _ _ 0 _ _ _ hev,
                       by intro hcon; cases hcon⟩
                   | (apply hneg
-                     simp only [TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared, TCtl.atJoin,
-                       ↓reduceIte])))
+                     rfl)))
 
 /-- The remaining cases of `genB_emit_at`: a register anticipated at the
     successor address, or whose handle the step changes, is the destination of
@@ -322,21 +331,30 @@ theorem genB_emit_at_else_1b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                   | exact hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, @cellsAt_alloc_succ _ i _ _ _ _ _ _ 0 _ _ 0 _ _ _ hev,
                       by intro hcon; cases hcon⟩
                   | (apply hneg
-                     simp only [TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared, TCtl.atJoin,
-                       ↓reduceIte])
-              · first
+                     rfl)
+              · rcases linkPairB_succ hL with h1 | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
+                  | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
+                  | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
+                  | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
+                all_goals first
                   | (apply hneg
-                     exact Or.inr ⟨s2, hL, hr⟩)
-                  | (unfold LinkPair LinkPairB at hL
-                     exact hneg (Or.inl (by unfold GenCapRange GenCapRangeB; clear * - hpc hpc'; omega)))
+                     exact Or.inr ⟨s2, h1, hr⟩)
+                  | (apply hneg
+                     exact Or.inl (by unfold GenCapRange GenCapRangeB; omega))
+                  | contradiction
+                  | (exact absurd h1 (by omega))
+                  | (apply hneg
+                     rfl)
+                  | exact hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, @cellsAt_alloc_succ _ i _ _ _ _ _ _ 0 _ _ 0 _ _ _ hev,
+                      fun hcon => by cases hcon⟩
+))
                   | (simp only [TCtl.put, ↓reduceIte] at hr
                      omega)
                   | (exact absurd hL (by unfold LinkPair LinkPairB; clear * - hpc hpc'; omega))
                   | exact hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, @cellsAt_alloc_succ _ i _ _ _ _ _ _ 0 _ _ 0 _ _ _ hev,
                       by intro hcon; cases hcon⟩
                   | (apply hneg
-                     simp only [TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared, TCtl.atJoin,
-                       ↓reduceIte])))
+                     rfl)))
 
 /-- The remaining cases of `genB_emit_at`: a register anticipated at the
     successor address, or whose handle the step changes, is the destination of
@@ -487,20 +505,29 @@ theorem genB_emit_at_else_2a {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                   | exact hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, @cellsAt_alloc_succ _ i _ _ _ _ _ _ 0 _ _ 0 _ _ _ hev,
                       by intro hcon; cases hcon⟩
                   | (apply hneg
-                     simp only [TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared, TCtl.atJoin,
-                       ↓reduceIte])
-              · first
+                     rfl)
+              · rcases linkPairB_succ hL with h1 | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
+                  | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
+                  | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
+                  | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
+                all_goals first
                   | (apply hneg
-                     exact Or.inr ⟨s2, hL, hr⟩)
-                  | (unfold LinkPair LinkPairB at hL
-                     exact hneg (Or.inl (by unfold GenCapRange GenCapRangeB; clear * - hpc hpc'; omega)))
+                     exact Or.inr ⟨s2, h1, hr⟩)
+                  | (apply hneg
+                     exact Or.inl (by unfold GenCapRange GenCapRangeB; omega))
+                  | contradiction
+                  | (exact absurd h1 (by omega))
+                  | (apply hneg
+                     rfl)
+                  | exact hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, @cellsAt_alloc_succ _ i _ _ _ _ _ _ 0 _ _ 0 _ _ _ hev,
+                      fun hcon => by cases hcon⟩
+))
                   | (simp only [TCtl.put, ↓reduceIte] at hr
                      omega)
                   | (exact absurd hL (by unfold LinkPair LinkPairB; clear * - hpc hpc'; omega))
                   | exact hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, @cellsAt_alloc_succ _ i _ _ _ _ _ _ 0 _ _ 0 _ _ _ hev,
                       by intro hcon; cases hcon⟩
                   | (apply hneg
-                     simp only [TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared, TCtl.atJoin,
-                       ↓reduceIte])))
+                     rfl)))
 
 end Gabbro.Core.Goal.M1.BigB
