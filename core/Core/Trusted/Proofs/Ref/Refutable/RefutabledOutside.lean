@@ -18,7 +18,7 @@ def secretCellState : State :=
 
 theorem OutsideCleared_refutable (hw : Hw) : ∃ decl init run, ¬ OutsideCleared decl hw init run := by
   refine ⟨{ trivialDecl with outside := fun _ => true }, secretCellState,
-    [.grant 0 1 { loc := 5, gen := 0, write := true } none], ?_⟩
+    [.grant 0 1 { loc := 5, gen := 0, write := true } none 0], ?_⟩
   apply notAllSteps_of_notAt
   intro h
   have hl : Flows 1 0 := (h.1 rfl).2.1

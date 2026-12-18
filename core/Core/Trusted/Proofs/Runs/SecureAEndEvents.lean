@@ -99,9 +99,9 @@ theorem aReadEndZ_secretsZero : (aReadOf aTrEndZ).SecretsZero declIso.outside de
     exact (Bool.false_ne_true hout).elim
   · intro i c b sz g o l k pu du ly shp hev hout _
     exact (Bool.false_ne_true hout).elim
-  · intro i c d hh a hev hout _ _
+  · intro i c d hh a shp hev hout _ _
     exact (Bool.false_ne_true hout).elim
-  · intro i c d hh hev hout _
+  · intro i c d hh shp hev hout _
     exact (Bool.false_ne_true hout).elim
 
 /-- No transient start or register fault in the ending secret run. -/
