@@ -1,5 +1,6 @@
 module
 public import Core.Trusted.Proofs.K3.M1.Ref.RefAB3.Lists2.ListsB28
+public import Core.Trusted.Proofs.K3.M1.Ref.RefAB3.Lists2.ListsB30
 import Mathlib.Tactic.IntervalCases
 @[expose] public section
 
@@ -98,7 +99,7 @@ theorem k3m1_nv230_j33_execs {M : CodeModel} {h' : Hw} (hmcaE : h'.mca = false) 
         (idxFrom 13 [tickEvN, touchEvN, allocEvB11, tickEvN, touchEvN, tickEvN, touchEvN, tickEvN,
           touchEvN, spawnEvB11, tickEvN, touchEvN])))
     (hthread1 : Thread xCrashB11 (M.code rB11) h' 1 (TCtl.init (M.code rB11) 1)
-      ([(12, Ev.crash)] ++ (idxFrom 25 [freeEvB11, tickEvB11, touchEvB11]))))
+      ([(12, Ev.crash)] ++ (idxFrom 25 [freeEvB11, tickEvB11, touchEvB11])))
     : M.execsB rB11 h' xCrashB11 := by
     refine ⟨⟨?_, ?_, hruntime, ?_, ?_, ?_, ?_, ?_, ?_, rfl⟩, ?_, ?_, ?_, ?_, ?_⟩
     · exact ofList_wellFormed_any
