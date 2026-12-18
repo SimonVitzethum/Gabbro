@@ -68,7 +68,8 @@ theorem xErase_sw : ∀ i j, Sw xErase i j → i < j := by
   intro i j h
   rcases h with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw1, hw2⟩ | h | ⟨c, c', d, e, _, hi, hj⟩ |
     ⟨c, c', hi, hj⟩ |
-    ⟨_, ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩⟩
+    ⟨_, ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩ |
+    ⟨_, _, _, hi, _, _, _, _, _, _⟩
   · obtain ⟨hr1, _, _⟩ := hw2
     have hc := xErase_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨rfl, he⟩ | ⟨_, heq⟩ | ⟨_, heq⟩
@@ -81,6 +82,8 @@ theorem xErase_sw : ∀ i j, Sw xErase i j → i < j := by
   · have hc := xErase_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · have hc := xErase_cases i _ hi
+    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · have hc := xErase_cases _ _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · have hc := xErase_cases _ _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
