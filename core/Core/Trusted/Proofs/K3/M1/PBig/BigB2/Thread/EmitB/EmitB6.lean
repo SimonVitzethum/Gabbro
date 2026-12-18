@@ -160,7 +160,7 @@ theorem genB_emit_at_else_8a {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                     | (apply hneg
                        exact Or.inl (hK1.symm ▸ h1))
                     | (simp only [TCtl.putRel, TCtl.put, TCtl.atJoin] at h1
-                       exact absurd h1 (by omega))
+                       exact absurd h1 (by clear * - hpc; omega))
                     | (apply hneg
                        simp only [hK1, TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared, TCtl.atJoin,
                          ↓reduceIte])
@@ -170,7 +170,7 @@ theorem genB_emit_at_else_8a {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                     | (apply hneg
                        exact Or.inl (hK1.symm ▸ h1))
                     | (simp only [TCtl.putRel, TCtl.put, TCtl.atJoin] at h1
-                       exact absurd h1 (by omega))
+                       exact absurd h1 (by clear * - hpc; omega))
                     | (apply hneg
                        simp only [hK1, TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared, TCtl.atJoin,
                          ↓reduceIte])
@@ -180,7 +180,7 @@ theorem genB_emit_at_else_8a {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                     | (apply hneg
                        exact Or.inl (hK1.symm ▸ h1))
                     | (simp only [TCtl.putRel, TCtl.put, TCtl.atJoin] at h1
-                       exact absurd h1 (by omega))
+                       exact absurd h1 (by clear * - hpc; omega))
                     | (apply hneg
                        simp only [hK1, TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared, TCtl.atJoin,
                          ↓reduceIte])
@@ -190,7 +190,7 @@ theorem genB_emit_at_else_8a {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                     | (apply hneg
                        exact Or.inl (hK1.symm ▸ h1))
                     | (simp only [TCtl.putRel, TCtl.put, TCtl.atJoin] at h1
-                       exact absurd h1 (by omega))
+                       exact absurd h1 (by clear * - hpc; omega))
                     | (apply hneg
                        simp only [hK1, TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared, TCtl.atJoin,
                          ↓reduceIte])
@@ -205,11 +205,11 @@ theorem genB_emit_at_else_8a {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                        | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
                      all_goals first
                        | (apply hneg
-                          exact Or.inl (by unfold GenCapRange GenCapRangeB; omega))
+                          exact Or.inl (by unfold GenCapRange GenCapRangeB; clear * - hpc; omega))
                        | (simp only [TCtl.put, ↓reduceIte] at hr
                           omega)
                        | (simp only [TCtl.cleared, TCtl.next, TCtl.putRel, TCtl.put, TCtl.atJoin] at h1
-                          exact absurd h1 (by omega))
+                          exact absurd h1 (by clear * - hpc; omega))
                        | (apply hneg
                           exact Or.inr ⟨s2, by unfold LinkPair LinkPairB; omega, hr⟩)
                        | (apply hneg
@@ -367,7 +367,7 @@ theorem genB_emit_at_else_8b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                     | (apply hneg
                        exact Or.inl (hK1.symm ▸ h1))
                     | (simp only [TCtl.putRel, TCtl.put, TCtl.atJoin] at h1
-                       exact absurd h1 (by omega))
+                       exact absurd h1 (by clear * - hpc; omega))
                     | (apply hneg
                        simp only [hK1, TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared, TCtl.atJoin,
                          ↓reduceIte])
@@ -377,7 +377,7 @@ theorem genB_emit_at_else_8b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                     | (apply hneg
                        exact Or.inl (hK1.symm ▸ h1))
                     | (simp only [TCtl.putRel, TCtl.put, TCtl.atJoin] at h1
-                       exact absurd h1 (by omega))
+                       exact absurd h1 (by clear * - hpc; omega))
                     | (apply hneg
                        simp only [hK1, TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared, TCtl.atJoin,
                          ↓reduceIte])
@@ -387,7 +387,7 @@ theorem genB_emit_at_else_8b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                     | (apply hneg
                        exact Or.inl (hK1.symm ▸ h1))
                     | (simp only [TCtl.putRel, TCtl.put, TCtl.atJoin] at h1
-                       exact absurd h1 (by omega))
+                       exact absurd h1 (by clear * - hpc; omega))
                     | (apply hneg
                        simp only [hK1, TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared, TCtl.atJoin,
                          ↓reduceIte])
@@ -397,7 +397,7 @@ theorem genB_emit_at_else_8b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                     | (apply hneg
                        exact Or.inl (hK1.symm ▸ h1))
                     | (simp only [TCtl.putRel, TCtl.put, TCtl.atJoin] at h1
-                       exact absurd h1 (by omega))
+                       exact absurd h1 (by clear * - hpc; omega))
                     | (apply hneg
                        simp only [hK1, TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared, TCtl.atJoin,
                          ↓reduceIte])
@@ -412,11 +412,11 @@ theorem genB_emit_at_else_8b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                        | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
                      all_goals first
                        | (apply hneg
-                          exact Or.inl (by unfold GenCapRange GenCapRangeB; omega))
+                          exact Or.inl (by unfold GenCapRange GenCapRangeB; clear * - hpc; omega))
                        | (simp only [TCtl.put, ↓reduceIte] at hr
                           omega)
                        | (simp only [TCtl.cleared, TCtl.next, TCtl.putRel, TCtl.put, TCtl.atJoin] at h1
-                          exact absurd h1 (by omega))
+                          exact absurd h1 (by clear * - hpc; omega))
                        | (apply hneg
                           exact Or.inr ⟨s2, by unfold LinkPair LinkPairB; omega, hr⟩)
                        | (apply hneg
