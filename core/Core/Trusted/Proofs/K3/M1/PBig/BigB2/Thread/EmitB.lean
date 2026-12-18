@@ -23,6 +23,7 @@ public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.EmitB16
 public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.EmitB17
 public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.EmitB18
 public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.EmitB19
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.EmitB20
 
 @[expose] public section
 
@@ -118,8 +119,11 @@ theorem genB_emit_at_else {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw 
                   · exact genB_emit_at_else_5a F hdisj hwf hc0 hgenB hE hins hem hev                      hall0 hK hdisjK (by omega) h8
                     by_cases h9 : t.pc < pBigBase + 93
                     · by_cases h89 : t.pc < pBigBase + 89
-                      · exact genB_emit_at_else_5b F hdisj hwf hc0 hgenB hE hins hem hev
-                          hall0 hK hdisjK (by omega) h89
+                      · by_cases h87 : t.pc < pBigBase + 87
+                        · exact genB_emit_at_else_5b F hdisj hwf hc0 hgenB hE hins hem hev
+                            hall0 hK hdisjK (by omega) h87
+                        · exact genB_emit_at_else_5b2x F hdisj hwf hc0 hgenB hE hins hem hev
+                            hall0 hK hdisjK (by omega) (by omega)
                       · exact genB_emit_at_else_5b2 F hdisj hwf hc0 hgenB hE hins hem hev
                           hall0 hK hdisjK (by omega) (by omega)
                       by_cases h10 : t.pc < pBigBase + 102
