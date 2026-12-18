@@ -92,7 +92,8 @@ theorem priv_class_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = 
       · intro h
         rfl
       · rfl
-
+      · exact hev
+      · exact priv_allowed_emit hev
     · have hev : PrivEvForm u (some (.env (.writeBack l))) := Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩))))))))
       exact ⟨⟨refCore_writeBack hcore l, hother, hendedOther, hbook, hpcb, hreg7, hreg8,
         hreg9, hreg0, hask0, hask1, hask2, hask3, hendedLt, hpend⟩, hev,
