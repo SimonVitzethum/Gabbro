@@ -1,9 +1,9 @@
 module
 
-public import Core.Trusted.Proofs.K3.Goal.FreeMemAuxA
-public import Core.Trusted.Proofs.K3.Goal.FreeMemPrologA
-public import Core.Trusted.Proofs.K3.Goal.FreeMemBranchA
-public import Core.Trusted.Proofs.K3.Goal.FreeMemTailA
+public import Core.Trusted.Proofs.K3.Goal.FreeMem.FreeMemAuxA
+public import Core.Trusted.Proofs.K3.Goal.FreeMem.FreeMemPrologA
+public import Core.Trusted.Proofs.K3.Goal.FreeMem.FreeMemBranchA
+public import Core.Trusted.Proofs.K3.Goal.FreeMem.FreeMemTailA
 
 @[expose] public section
 

@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.K3.Goal.FreeMemClassA
+public import Core.Trusted.Proofs.K3.Goal.FreeMem.FreeMemClassA
 public import Core.Trusted.Proofs.K3.M1.Inout2.MemPredA
 public import Core.Trusted.Proofs.Code.Faithful
 

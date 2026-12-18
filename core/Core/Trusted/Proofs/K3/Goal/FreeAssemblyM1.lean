@@ -1,8 +1,8 @@
 module
 
 public import Core.Trusted.Proofs.K3.Goal.FreeSessA
-public import Core.Trusted.Proofs.K3.Goal.FreeMemGuaranteesA
-public import Core.Trusted.Proofs.K3.Goal.FreeSessCGuaranteesA
+public import Core.Trusted.Proofs.K3.Goal.FreeMem.FreeMemGuaranteesA
+public import Core.Trusted.Proofs.K3.Goal.FreeSessC.FreeSessCGuaranteesA
 public import Core.Trusted.Proofs.K3.Goal.FreeGuaranteesA
 public import Core.Trusted.Proofs.K3.M1.Model.Model
 
