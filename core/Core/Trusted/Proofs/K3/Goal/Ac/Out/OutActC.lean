@@ -37,6 +37,8 @@ theorem out_act_free_mid {hw : Hw} (hpw : hw.pageWords ≠ 0)
       rw [hpc, out_instr16] at hinstr
       simp only [Option.some.injEq] at hinstr
       subst hinstr
+      have hpcv : (v.ctl 0).pc = 17 := by
+        change (u.ctl 0).pc + 1 = 17; omega
       have hphase12 := hphase'.2.2.1 (Or.inr (Or.inr (Or.inr (Or.inr hpc))))
       obtain ⟨b, g, hcap1, hreg9eq, hprog, hheld0⟩ := hphase12
       have hreg3a : ((u.ctl 0).atJoin (elaborateText p_out)).reg 3 = 1 :=
@@ -49,8 +51,6 @@ theorem out_act_free_mid {hw : Hw} (hpw : hw.pageWords ≠ 0)
         rw [hcap1a, cellLabel_progCell hprog]
         simp only [(ctlBook_atJoin hbook).2.1 1, ctlLab_atJoin_zero hbook, joinLabel,
           Nat.or_zero, Nat.zero_or]
-      have hpcv : (v.ctl 0).pc = 17 := by
-        change (u.ctl 0).pc + 1 = 17; omega
       obtain ⟨cell, hcells, hstate, hgen, hsize, hkind, hlab2, hlay, hexec2, hpurp, hown,
         halign2, hbnd⟩ := hprog
       cases hexec
