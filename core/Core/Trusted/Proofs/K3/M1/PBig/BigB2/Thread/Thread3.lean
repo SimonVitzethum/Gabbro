@@ -140,7 +140,6 @@ theorem thread_big_class {M : CodeModel} (F : PBigFacts M)
               · exact hfi (congrArg Prod.fst h)
               · have hle : nextIndex x evs ≤ f := nextIndex_le_of_mem
                   (List.pairwise_cons.mp hincr).2 (f, e0) h
-                simp only at hle
                 omega) hf
         have hgen' : GenB x (nextIndex x evs) t'.pc t' :=
           genB_emit F hdisj hwf hfresh rfl hcapB.2 hgenB hE hins hem
@@ -358,7 +357,7 @@ theorem thread_big_class {M : CodeModel} (F : PBigFacts M)
                 (List.mem_append_right _ (List.mem_cons_of_mem _ hj)))
             have hik : i < k :=
               (List.pairwise_cons.mp hincr).1 (k, .crash)
-                (List.mem_cons_of_mem _ (List.mem_append_right _ List.mem_cons_self))
+                (List.mem_append_right _ List.mem_cons_self)
             have hevall_rest : ∀ f e0, x.event f = some e0 →
                 ((e0.ctx = 0 ∧ e0.ofHw = false) ∨ e0 = .crash) →
                 nextIndex x rest ≤ f → (f, e0) ∈ rest := by
@@ -550,7 +549,13 @@ theorem thread_big_class {M : CodeModel} (F : PBigFacts M)
           (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
           (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))))))))))))))))))))))))
     · by_cases hnext : nextIndex x evs < N
-      · have hev_tail : ∀ j e', (j, e') ∈ evs → x.event j = some e' :=
+      · have hi_next : i < nextIndex x evs := by
+          cases evs with
+          | nil =>
+            exact (hwf.domain i).mp
+              (by simp only [hev i _ List.mem_cons_self, Option.isSome_some])
+          | cons p rest => exact (List.pairwise_cons.mp hincr).1 p List.mem_cons_self
+        have hev_tail : ∀ j e', (j, e') ∈ evs → x.event j = some e' :=
           fun j e' hj => hev j e' (List.mem_cons_of_mem _ hj)
         have hevall_tail : ∀ f e0, x.event f = some e0 →
             ((e0.ctx = 0 ∧ e0.ofHw = false) ∨ e0 = .crash) →
@@ -590,8 +595,7 @@ theorem thread_big_class {M : CodeModel} (F : PBigFacts M)
                     exact hfeq hfi2
                   · have hle : nextIndex x evs ≤ f := nextIndex_le_of_mem
                       (List.pairwise_cons.mp hincr).2 (f, e0) h
-                    simp only at hle
-                    omega
+                        omega
                 have hform := hbform f e0 (by omega) hnotmem hev0
                 have hmem := hevall f e0 hev0
                   (Or.inl (ends_ctx_zero_of_form hform hends))
