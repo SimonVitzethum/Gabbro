@@ -23,7 +23,7 @@ theorem trailingRecv_erfuellbar :
       (∀ i, x.event i ≠ some .crash) ∧ (∀ i, y.event i ≠ some .crash) ∧
       InputsAgree (fun _ => false) x y 0 id ∧
       DeterministicRuns (fun z => z = x ∨ z = y) (fun _ => false) := by
-  obtain ⟨x, y, -, -, he0, he1, he2, he3, hf0, hf1, hf2, henx, heny, hcrx, hcry, hincx, hincy, hinpx, hinpy, hviewx, hviewy⟩ := trailingRecv_pre
+  obtain ⟨x, y, hxdef, hydef, he0, he1, he2, he3, hf0, hf1, hf2, henx, heny, hcrx, hcry, hincx, hincy, hinpx, hinpy, hviewx, hviewy⟩ := trailingRecv_pre
   have hagree_all : ∀ (a b : Execution), (a = x ∨ a = y) → (b = x ∨ b = y) → ∀ n,
       InputsAgree (fun _ => false) a b n id := by
     intro a b ha hb n
@@ -135,7 +135,7 @@ theorem trailingRecv_erfuellbar :
         · rw [hreny c n es hc1]; exact courseIn_unique (hcourseyx c n es hc1) hc2
         · rw [hreny c n es hc1]; exact courseIn_unique hc1 hc2
     exact ⟨Or.inl ⟨[], by rw [heq, List.append_nil]⟩, fun _ _ _ _ => heq⟩
-  exact ⟨x, y, rfl, rfl, hcompx, hcompy, hcrx, hcry, hagree 0, hdet⟩
+  exact ⟨x, y, hxdef, hydef, hcompx, hcompy, hcrx, hcry, hagree 0, hdet⟩
 
 
 end Gabbro.Core.Axiomatic
