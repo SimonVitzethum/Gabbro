@@ -163,15 +163,19 @@ theorem genB_emit_at_else_6b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                        ↓reduceIte]; done)
                   | (by_cases halloc : ∃ c b sz g ow lb kd pu du ly shp,
                        x.event i = some (.alloc c b sz g ow lb kd pu du ly shp)
-                     · exact hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, cellsAt_alloc_succ hev,
-                         fun hcon => by cases hcon⟩
+                     · refine hnocr i _ _ _ _ _ _ ⟨?_, ?_, ?_⟩
+                       · exact ⟨_, _, _, _, hev⟩
+                       · exact cellsAt_alloc_succ hev
+                       · intro hcon; cases hcon
                      · apply halloc
                        exact ⟨_, _, _, _, _, _, _, _, _, _, _, hev⟩)
               · first
                   | (by_cases halloc : ∃ c b sz g ow lb kd pu du ly shp,
                        x.event i = some (.alloc c b sz g ow lb kd pu du ly shp)
-                     · exact hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, cellsAt_alloc_succ hev,
-                         fun hcon => by cases hcon⟩
+                     · refine hnocr i _ _ _ _ _ _ ⟨?_, ?_, ?_⟩
+                       · exact ⟨_, _, _, _, hev⟩
+                       · exact cellsAt_alloc_succ hev
+                       · intro hcon; cases hcon
                      · apply halloc
                        exact ⟨_, _, _, _, _, _, _, _, _, _, _, hev⟩)
                   | (apply hneg
