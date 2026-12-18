@@ -123,8 +123,7 @@ theorem drainedAt_snoc {evs : List Ev} {e : Ev} {u : Nat} (hu : u < evs.length) 
         (decide (l' = l) && (List.range u).any (fun w => match evs[w]? with
           | some (.devWrite _ ee) => ee.kind.writes && decide (ee.loc = l) | _ => false))
       congr 1
-      apply List.any_congr
-      intro w hw
+      refine List.any_congr fun w hw => ?_
       rw [get_snoc_lt (List.mem_range.mp hw)]
     | _ => rfl
 

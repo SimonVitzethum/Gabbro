@@ -135,8 +135,14 @@ theorem apply_started {s : State} {c : Ctx} (r : Step) (hr : r ≠ .crash) (h : 
     · exact h
   | crash => exact absurd rfl hr
   | drainDev l =>
-    cases hf : s.devPending.find? (fun p => p.2.1 = l) <;> simp only [Step.apply, hf]
-    exact h
+    cases hf : s.devPending.find? (fun p => p.2.1 = l) with
+    | none =>
+      simp only [Step.apply, hf]
+      exact h
+    | some p0 =>
+      obtain ⟨c1, l1, v1⟩ := p0
+      simp only [Step.apply, hf]
+      exact h
   | _ => exact h
 
 
@@ -179,8 +185,14 @@ theorem apply_forcedEnded (s : State) (r : Step) (h : ForcedEnded s) : ForcedEnd
     · exact h c hc
   | crash => exact absurd (show c ∈ ([] : List Ctx) from hc) List.not_mem_nil
   | drainDev l =>
-    cases hf : s.devPending.find? (fun p => p.2.1 = l) <;> simp only [Step.apply, hf] at hc ⊢
-    exact h c hc
+    cases hf : s.devPending.find? (fun p => p.2.1 = l) with
+    | none =>
+      simp only [Step.apply, hf] at hc ⊢
+      exact h c hc
+    | some p0 =>
+      obtain ⟨c1, l1, v1⟩ := p0
+      simp only [Step.apply, hf] at hc ⊢
+      exact h c hc
   | _ => exact h c hc
 
 theorem notForced_apply {s : State} {c : Ctx} (r : Step) (hr : ∀ c₀, r ≠ .preempt c₀ c) (hc : c ∉ s.forced) :
@@ -194,8 +206,14 @@ theorem notForced_apply {s : State} {c : Ctx} (r : Step) (hr : ∀ c₀, r ≠ .
     · exact hc hm
   | crash => exact List.not_mem_nil
   | drainDev l =>
-    cases hf : s.devPending.find? (fun p => p.2.1 = l) <;> simp only [Step.apply, hf]
-    exact hc
+    cases hf : s.devPending.find? (fun p => p.2.1 = l) with
+    | none =>
+      simp only [Step.apply, hf]
+      exact hc
+    | some p0 =>
+      obtain ⟨c1, l1, v1⟩ := p0
+      simp only [Step.apply, hf]
+      exact hc
   | _ => exact hc
 
 theorem exec_preempt_other {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List (Ctx × Nat)} {i : Instr} {r : Step} {l' : Ctl}
