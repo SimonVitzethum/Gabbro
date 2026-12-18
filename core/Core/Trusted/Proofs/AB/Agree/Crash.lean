@@ -271,9 +271,7 @@ theorem value_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
         · exact (hmax' w hh e hgt2 hlt hew hloc hkw).elim
       subst hweq
       rw [hev'] at hew
-      injection hew with h1 h2
-      subst h1
-      subst h2
+      cases hew
       show (((State.empty dom dR).after (run.take u)).devPending.find?
         (fun p => p.2.loc = l')).elim (((State.empty dom dR).after (run.take u)).word l')
         (fun p => p.2.value) = v
