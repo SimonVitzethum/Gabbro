@@ -348,7 +348,7 @@ theorem out_not_raceFree_run :
       have hemEnv : CEv.emit (some (CEv.env (.grant 1 2 ⟨512, 0, true⟩ none 0))) =
           [Step.grant 1 2 ⟨512, 0, true⟩ none 0] := rfl
       simp only [emitted, List.flatMap_append, List.flatMap_cons, List.flatMap_nil,
-        List.append_nil, List.cons_append, hEmitR, hemEnv]
+        List.append_nil, List.nil_append, List.cons_append, hEmitR, hemEnv]
     set L := (emitted CEv.emit
       [e1, e2, e3, e4, e5, e6, e7, e8, e9, e10, e11, e12, e13]).length with hL
     have hgi : (emitted CEv.emit
