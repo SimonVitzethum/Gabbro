@@ -15,7 +15,6 @@ open Gabbro.Core.Axiomatic
   classification.
 -/
 
-end Gabbro.Core.Goal.M1.BigB
 theorem genB_silent_5 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     {c : Ctx} {n : Nat} {t t' : TCtl} {ins : Instr}
     (hgenB : GenB x n t.pc t) (hins : (M.code p_big).instr t.pc = some ins)
