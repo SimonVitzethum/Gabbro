@@ -91,7 +91,7 @@ theorem genB_emit_at_else_6b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                | (rcases hdisj with hneg | hneg <;> first
                     | exact hneg (Or.inl (hK1.symm ▸ h1))
                     | exact (hneg rfl).elim)
-               | refine hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, cellsAt_alloc_succ (kind := 0) (ly := 0) hev, ?_⟩
+               | refine hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, @cellsAt_alloc_succ _ i _ _ _ _ _ _ 0 _ _ 0 _ _ _ hev, ?_⟩
                           intro hcon; cases hcon
                | (rw [hpc] at h1; unfold GenCapRangeB at h1; omega))
           | (rw [hK1] at hR
@@ -101,7 +101,7 @@ theorem genB_emit_at_else_6b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                | (rcases hdisj with hneg | hneg <;> first
                     | exact hneg (Or.inl (hK1.symm ▸ h1))
                     | exact (hneg rfl).elim)
-               | refine hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, cellsAt_alloc_succ (kind := 0) (ly := 0) hev, ?_⟩
+               | refine hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, @cellsAt_alloc_succ _ i _ _ _ _ _ _ 0 _ _ 0 _ _ _ hev, ?_⟩
                        intro hcon; cases hcon
                | (rw [hpc] at h1; unfold GenCapRangeB at h1; omega))
           | (rw [hK1] at hR
@@ -111,7 +111,7 @@ theorem genB_emit_at_else_6b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                | (rcases hdisj with hneg | hneg <;> first
                     | exact hneg (Or.inl (hK1.symm ▸ h1))
                     | exact (hneg rfl).elim)
-               | refine hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, cellsAt_alloc_succ (kind := 0) (ly := 0) hev, ?_⟩
+               | refine hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, @cellsAt_alloc_succ _ i _ _ _ _ _ _ 0 _ _ 0 _ _ _ hev, ?_⟩
                        intro hcon; cases hcon
                | (rw [hpc] at h1; unfold GenCapRangeB at h1; omega))
           | (rw [hK1] at hR
@@ -121,7 +121,7 @@ theorem genB_emit_at_else_6b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                | (rcases hdisj with hneg | hneg <;> first
                     | exact hneg (Or.inl (hK1.symm ▸ h1))
                     | exact (hneg rfl).elim)
-               | refine hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, cellsAt_alloc_succ (kind := 0) (ly := 0) hev, ?_⟩
+               | refine hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, @cellsAt_alloc_succ _ i _ _ _ _ _ _ 0 _ _ 0 _ _ _ hev, ?_⟩
                        intro hcon; cases hcon
                | (rw [hpc] at h1; unfold GenCapRangeB at h1; omega))
 
@@ -141,7 +141,7 @@ theorem genB_emit_at_else_6b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
       | (rcases hdisj with hneg | hneg <;> first
            | exact hneg hK
            | exact (hneg rfl).elim
-           | exact hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, cellsAt_alloc_succ (kind := 0) (ly := 0) hev,
+           | exact hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, @cellsAt_alloc_succ _ i _ _ _ _ _ _ 0 _ _ 0 _ _ _ hev,
                by intro hcon; cases hcon⟩
            | (rcases hK with hR | ⟨s2, hL, hr⟩
               · have hK4 : K = 1 ∨ K = 2 ∨ K = 3 ∨ K = 4 := by
@@ -158,7 +158,7 @@ theorem genB_emit_at_else_6b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                      rfl)
                   | (refine hnocr i _ _ _ _ _ _ ⟨?_, ?_, ?_⟩
                           · exact ⟨_, _, _, _, hev⟩
-                          · exact cellsAt_alloc_succ (kind := 0) (ly := 0) hev
+                          · exact @cellsAt_alloc_succ _ i _ _ _ _ _ _ 0 _ _ 0 _ _ _ hev
                           · intro hcon; cases hcon)
               · have hK4 : K = 1 ∨ K = 2 ∨ K = 3 ∨ K = 4 := by
                   unfold LinkPair LinkPairB at hL
@@ -168,7 +168,8 @@ theorem genB_emit_at_else_6b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                      exact Or.inr ⟨s2, hL, hr⟩)
                   | (unfold LinkPair LinkPairB at hL
                      exact hneg (Or.inl (by unfold GenCapRange GenCapRangeB; omega)))
-                  | (exact absurd hr (by decide))
+                  | (simp only [TCtl.put, ↓reduceIte, Nat.zero_mod] at hr
+                     omega)
                   | (exact absurd hL (by unfold LinkPair LinkPairB; clear * - hpc hpc' hK1; omega))
                   | (apply hneg
                      rfl)
