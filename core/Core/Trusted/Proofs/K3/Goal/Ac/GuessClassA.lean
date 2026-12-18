@@ -99,7 +99,7 @@ theorem guess_class_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults =
       hendedLt, hpend⟩, hev, guess_allowed_emit hev⟩
   | noise htouches =>
     rename_i cellS wS
-    have hev : GuessEvForm u (some (.noise cellS wS)) := Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨cellS, wS, rfl⟩)))))))))
+    have hev : GuessEvForm u (some (.noise cellS wS)) := Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨cellS, wS, rfl⟩))))))))
     exact ⟨hu', hev, guess_allowed_emit hev⟩
   | glitch hfin hcpu hout hstarted hended =>
     rw [hc] at hcpu
