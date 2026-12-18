@@ -62,7 +62,7 @@ theorem pBig_rows_fields {M : CodeModel} (hM : M.elaborate = elaborateText) {h :
   have h15m : 15 ∈ M.rowsOf p_big := by
     rw [hrowsEq]
     exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-        (List.mem_cons_of_mem _ List.mem_cons_self))))
+        (List.mem_cons_of_mem _ List.mem_cons_self)))
   have h3m : 3 ∈ M.rowsOf p_big := by
     rw [hrowsEq]
     exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
