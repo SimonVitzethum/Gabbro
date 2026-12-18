@@ -242,19 +242,19 @@ theorem k3m1_nv230_j16 {M : CodeModel} (hE : M.elaborate = elaborateText)
       ⟨c, base, size, gen, owner, label, kind, purpose, du, ly, _shp, he, -, -, -⟩ |
       ⟨c, hh, he, -⟩ | ⟨v, hf⟩ <;>
     first
-      | (obtain ⟨hh, e, a, d, he, -, -⟩ := (by assumption : ∃ hh e a d, xCrash13.event u = some (Ev.access hh e a d) ∧ e.kind.writes = true ∧ e.loc = l)
+      | (obtain ⟨hh, e, a, d, he, -, -⟩ := ‹_› ∧ e.kind.writes = true ∧ e.loc = l)
          have hce := (hcase he).2
          simp only [reduceCtorEq] at hce)
-      | (obtain ⟨l', w, hh, e, he, -, hew, -, -, -⟩ := (by assumption : ∃ l' w h e, xCrash13.event u = some (Ev.drainDev l') ∧ l' = l ∧ xCrash13.event w = some (Ev.devWrite h e) ∧ e.kind.writes = true ∧ e.loc = l ∧ w < u)
+      | (obtain ⟨l', w, hh, e, he, -, hew, -, -, -⟩ := ‹_› ∧ l' = l ∧ xCrash13.event w = some (Ev.devWrite h e) ∧ e.kind.writes = true ∧ e.loc = l ∧ w < u)
          have hce := (hcase he).2
          simp only [reduceCtorEq] at hce)
-      | (obtain ⟨c, base, size, gen, owner, label, kind, purpose, du, ly, _shp, he, -, -, -⟩ := (by assumption : ∃ c base size gen owner label kind purpose d ly shp, xCrash13.event u = some (Ev.alloc c base size gen owner label kind purpose d ly shp) ∧ base ≤ l ∧ l < base + size ∧ ¬ xCrash13.KeepsAt u)
+      | (obtain ⟨c, base, size, gen, owner, label, kind, purpose, du, ly, _shp, he, -, -, -⟩ := ‹_› ∧ base ≤ l ∧ l < base + size ∧ ¬ xCrash13.KeepsAt u)
          have hce := (hcase he).2
          simp only [reduceCtorEq] at hce)
-      | (obtain ⟨c, hh, he, -⟩ := (by assumption : ∃ c h, xCrash13.event u = some (Ev.erase c h) ∧ xCrash13.Covers h l)
+      | (obtain ⟨c, hh, he, -⟩ := ‹_› ∧ xCrash13.Covers h l)
          have hce := (hcase he).2
          simp only [reduceCtorEq] at hce)
-      | (obtain ⟨v, hf⟩ := (by assumption : ∃ v, xCrash13.event u = some (Ev.fault l v))
+      | (obtain ⟨v, hf⟩ := ‹_›)
          have hce := (hcase hf).2
          simp only [reduceCtorEq] at hce)
   have h0 : (M.decl r13).recover (fun _ => 0) = true := h16 0 rfl (fun _ => 0) himg
