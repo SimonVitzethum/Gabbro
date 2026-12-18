@@ -25,7 +25,6 @@ theorem linkPairB_at_88 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 88) K s
   omega
 
 
-set_option maxHeartbeats 30000 in
 /-- The remaining cases of `genB_emit_at`: a register anticipated at the
     successor address, or whose handle the step changes, is the destination of
     an allocation of the step, or its range at the successor address is the

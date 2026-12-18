@@ -66,7 +66,6 @@ theorem linkPairB_at_54 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 54) K s
   unfold LinkPairB at h
   omega
 
-set_option maxHeartbeats 30000 in
 /-- The remaining cases of `genB_emit_at` between `pBigBase + 28` and
     `pBigBase + 36`: the reporting allocations at `pBigBase + 28` and
     `pBigBase + 30` (register `1`, status `8`), the store at `pBigBase + 35`
@@ -211,7 +210,6 @@ theorem genB_emit_at_else_2b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
         rw [tctl_next_pc, tctl_put_pc, tctl_atJoin_pc, hpc] at hL
         exact (linkPairB_false_at_37 hL).elim
 
-set_option maxHeartbeats 30000 in
 /-- The remaining cases of `genB_emit_at` between `pBigBase + 37` and
     `pBigBase + 45`: the free at `pBigBase + 37`, the allocation at
     `pBigBase + 39` (register `1`, status `8`), the store at `pBigBase + 44`
@@ -335,7 +333,6 @@ theorem genB_emit_at_else_3a {M : CodeModel} (F : PBigFacts M) {x : Execution} {
         rw [tctl_next_pc, tctl_put_pc, tctl_atJoin_pc, hpc] at hL
         exact (linkPairB_false_at_46 hL).elim
 
-set_option maxHeartbeats 30000 in
 /-- The remaining cases of `genB_emit_at` between `pBigBase + 46` and
     `pBigBase + 55`: the frees at `pBigBase + 46` and `pBigBase + 51` and
     the allocations at `pBigBase + 48` and `pBigBase + 53` (register `1`,
