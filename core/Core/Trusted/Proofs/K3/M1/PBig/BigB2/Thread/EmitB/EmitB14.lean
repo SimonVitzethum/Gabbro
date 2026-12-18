@@ -96,26 +96,6 @@ theorem basesDistB_silent_8 {M : CodeModel} (F : PBigFacts M) {x : Execution}
             exact (linkPairB_false_at_132 hL).elim)
       exact hE K J hKJ hactK hactJ hlK hlJ
     · cases hs
-      intro K J hKJ hK' hJ' hlK hlJ
-      have hactK : ActB t.pc K t := actB_transfer_gen (pc' := 133) hpc
-        (by rw [tctl_next_pc, tctl_putRel_pc, tctl_atJoin_pc, hpc]) hK'
-        (by intro hR
-            refine genCapRangeB_pred hR ?_
-            intro n hn
-            refine genStarts_ne (m := 132) hn ?_
-            decide)
-        (by intro st hL
-            exact (linkPairB_false_at_133 hL).elim)
-      have hactJ : ActB t.pc J t := actB_transfer_gen (pc' := 133) hpc
-        (by rw [tctl_next_pc, tctl_putRel_pc, tctl_atJoin_pc, hpc]) hJ'
-        (by intro hR
-            refine genCapRangeB_pred hR ?_
-            intro n hn
-            refine genStarts_ne (m := 132) hn ?_
-            decide)
-        (by intro st hL
-            exact (linkPairB_false_at_133 hL).elim)
-      exact hE K J hKJ hactK hactJ hlK hlJ
     · cases hs
       intro K J hKJ hK' hJ' hlK hlJ
       have hactK : ActB t.pc K t := actB_transfer_gen (pc' := 135) hpc
@@ -422,26 +402,26 @@ theorem basesDistB_emit_at {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw
     BasesDistB x (i + 1) t' := by
   subst hc0
   by_cases h1 : t.pc < pBigBase + 19
-  · exact basesDistB_succ_1 F hdisj hwf hfresh rfl hhist hcapB hgenB hE hins hem hev h1
+  · exact basesDistB_succ_1 (evs := evs) F hdisj hwf hfresh rfl hhist hcapB hgenB hE hins hem hev h1
   · by_cases h2 : t.pc < pBigBase + 37
-    · exact basesDistB_succ_2 F hdisj hwf hfresh rfl hhist hcapB hgenB hE hins hem hev
+    · exact basesDistB_succ_2 (evs := evs) F hdisj hwf hfresh rfl hhist hcapB hgenB hE hins hem hev
         (by omega) h2
     · by_cases h3 : t.pc < pBigBase + 56
-      · exact basesDistB_succ_3 F hdisj hwf hfresh rfl hhist hcapB hgenB hE hins hem hev
+      · exact basesDistB_succ_3 (evs := evs) F hdisj hwf hfresh rfl hhist hcapB hgenB hE hins hem hev
           (by omega) h3
       · by_cases h4 : t.pc < pBigBase + 74
-        · exact basesDistB_succ_4 F hdisj hwf hfresh rfl hhist hcapB hgenB hE hins hem
+        · exact basesDistB_succ_4 (evs := evs) F hdisj hwf hfresh rfl hhist hcapB hgenB hE hins hem
             hev (by omega) h4
         · by_cases h5 : t.pc < pBigBase + 93
-          · exact basesDistB_succ_5 F hdisj hwf hfresh rfl hhist hcapB hgenB hE hins
+          · exact basesDistB_succ_5 (evs := evs) F hdisj hwf hfresh rfl hhist hcapB hgenB hE hins
               hem hev (by omega) h5
           · by_cases h6 : t.pc < pBigBase + 111
-            · exact basesDistB_succ_6 F hdisj hwf hfresh rfl hhist hcapB hgenB hE hins
+            · exact basesDistB_succ_6 (evs := evs) F hdisj hwf hfresh rfl hhist hcapB hgenB hE hins
                 hem hev (by omega) h6
             · by_cases h7 : t.pc < pBigBase + 130
-              · exact basesDistB_succ_7 F hdisj hwf hfresh rfl hhist hcapB hgenB hE hins
+              · exact basesDistB_succ_7 (evs := evs) F hdisj hwf hfresh rfl hhist hcapB hgenB hE hins
                   hem hev (by omega) h7
-              · exact basesDistB_succ_8 F hdisj hwf hfresh rfl hhist hcapB hgenB hE hins
+              · exact basesDistB_succ_8 (evs := evs) F hdisj hwf hfresh rfl hhist hcapB hgenB hE hins
                   hem hev (by omega)
 
 /-- A silent step of `p_big` keeps the distinctness of active live bases,
@@ -453,20 +433,20 @@ theorem basesDistB_silent {M : CodeModel} (F : PBigFacts M) {x : Execution}
     (hs : Silent x hashf c n (t.atJoin (M.code p_big).joinAt) ins t') :
     BasesDistB x n t' := by
   by_cases h1 : t.pc < pBigBase + 19
-  · exact basesDistB_silent_1 F hE hins hs h1
+  · exact basesDistB_silent_1 (evs := evs) F hE hins hs h1
   · by_cases h2 : t.pc < pBigBase + 37
-    · exact basesDistB_silent_2 F hE hins hs (by omega) h2
+    · exact basesDistB_silent_2 (evs := evs) F hE hins hs (by omega) h2
     · by_cases h3 : t.pc < pBigBase + 56
-      · exact basesDistB_silent_3 F hE hins hs (by omega) h3
+      · exact basesDistB_silent_3 (evs := evs) F hE hins hs (by omega) h3
       · by_cases h4 : t.pc < pBigBase + 74
-        · exact basesDistB_silent_4 F hE hins hs (by omega) h4
+        · exact basesDistB_silent_4 (evs := evs) F hE hins hs (by omega) h4
         · by_cases h5 : t.pc < pBigBase + 93
-          · exact basesDistB_silent_5 F hE hins hs (by omega) h5
+          · exact basesDistB_silent_5 (evs := evs) F hE hins hs (by omega) h5
           · by_cases h6 : t.pc < pBigBase + 111
-            · exact basesDistB_silent_6 F hE hins hs (by omega) h6
+            · exact basesDistB_silent_6 (evs := evs) F hE hins hs (by omega) h6
             · by_cases h7 : t.pc < pBigBase + 130
-              · exact basesDistB_silent_7 F hE hins hs (by omega) h7
-              · exact basesDistB_silent_8 F hE hins hs (by omega)
+              · exact basesDistB_silent_7 (evs := evs) F hE hins hs (by omega) h7
+              · exact basesDistB_silent_8 (evs := evs) F hE hins hs (by omega)
 
 /-- An emitting step of `p_big` keeps the distinctness of active live bases
     at the next thread index: at `i + 1` by `basesDistB_emit_at`, then over
