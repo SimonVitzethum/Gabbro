@@ -398,7 +398,6 @@ theorem cellsAt_gen_mono {x : Execution}
                 have hgn2 : gn2 = gn0 + 1 := by
                   rw [hcj] at hgn
                   exact hgn
-                rw [hcj]
                 show gen ≤ gn0 + 1
                 omega
             omega
