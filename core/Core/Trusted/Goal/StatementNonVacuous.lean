@@ -252,7 +252,7 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
     => 0, ⟨false, false, false, false, false, false, false⟩, fun _ _ _ _ _ => 0, fun _ _ _ _ => ⟨false, false, false,
     false, false, false, false⟩, fun _ _ => none,
       fun _ _ => 0, fun _ => ⟨false, false, false, false, false, false, false⟩, fun _ _ regs _ => regs, fun _ _ _ f =>
-        f, fun _ _ => false, fun _ _ _ => none, fun _ => false, true, true⟩
+        f, fun _ _ => false, fun _ _ _ => none, fun _ => false, true, true, fun _ => 0⟩
       ⟨false, false, none, false, fun _ _ => 0, fun _ _ => 0, fun _ _ => 0, fun _ _ _ => ⟨false, false, false, false,
         false, false, false⟩, fun _ _ _ => ⟨false, false, false, false, false, false, false⟩, fun _ => 0, fun _ => 0,
         false, false, false, false,
