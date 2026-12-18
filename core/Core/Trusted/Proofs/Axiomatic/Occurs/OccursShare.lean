@@ -38,8 +38,6 @@ theorem xShare_cases : ∀ i (e : Ev), xShare.event i = some e →
     exact Or.inl ⟨rfl, h'.symm⟩
   · simp only [List.getElem?_cons_zero, List.getElem?_cons_succ, Option.some.injEq] at h'
     exact Or.inr ⟨rfl, h'.symm⟩
-  · simp only [List.getElem?_cons_zero, List.getElem?_cons_succ, Option.some.injEq] at h'
-    exact Or.inr ⟨rfl, h'.symm⟩
 
 /-- Membership in the share list is one of the two entries. -/
 theorem xShare_mem_cases : ∀ {e : Ev}, e ∈ evsSh →
