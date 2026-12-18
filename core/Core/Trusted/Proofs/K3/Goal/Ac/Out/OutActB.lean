@@ -357,7 +357,7 @@ theorem out_act_free_early {hw : Hw} (hpw : hw.pageWords ≠ 0)
           0 _ (Instr.store 1 0 2 .sc 0 0 none).readsArrival,
         fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
         hendedOther, ctlBook_next (ctlBook_atJoin hbook), ?_,
-        (fun _ => (atJoin_reg (code := elaborateText p_out) 3).trans (hreg3f (by omega))),
+        ?_,
         (fun h => by rcases h with h | h <;> change (u.ctl 0).pc + 1 = _ at h <;> omega),
         (fun h => by change (u.ctl 0).pc + 1 = _ at h; omega),
         fun _ => ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩⟩,
