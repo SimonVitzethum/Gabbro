@@ -356,3 +356,7 @@ public import Core.Trusted.Proofs.K3.Goal.FreeMemClassA
 public import Core.Trusted.Proofs.K3.Goal.FreeMemPredA
 public import Core.Trusted.Proofs.K3.Goal.FreeMemCrashA
 public import Core.Trusted.Proofs.K3.Goal.FreeMemGuaranteesA
+public import Core.Trusted.Proofs.K3.Goal.FreeSessCRunsA
+public import Core.Trusted.Proofs.K3.Goal.FreeSessCActA
+public import Core.Trusted.Proofs.K3.Goal.FreeSessCClassA
+public import Core.Trusted.Proofs.K3.Goal.FreeSessCGuaranteesA
