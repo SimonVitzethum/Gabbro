@@ -584,7 +584,11 @@ coherent or flushed by platform fiat: device writes are queued and become visibl
 only under the `dmaCoherent` row), a device may write through a stale cached translation after revocation until
 a flush (only under the `iommuFlushOnRevoke` row), and eight aligned bytes persist atomically only under the
 `persistAtomic` row; an asynchronous stop of a single thread is an outside step, excluded only under the
-`noSignals` row.
+`noSignals` row. A text that declares a device or an outside party selects both DMA rows, 13
+(`dmaCoherent`) and 21 (`iommuFlushOnRevoke`), visibly in its catalogue selection. An outside party's
+write reaches every word of the pages its handle covers, in A as in B, with no regard for the cell's slot
+layout: a DMA device writes every word the same way, so a program that ends or reshapes a cell an outside
+party may still write breaks memory safety in both machines alike.
 
 ## 3. The definitions
 
@@ -1262,7 +1266,10 @@ nothing and projects nothing.
     computer faults, and a program that declares no fault envelope also selects row 3 (`reliable`); a
     declared envelope covers faults of memory only (`FaultsMasked`), never faults of registers.
 7. **The goal is `GabbroGoal M₀`** (`Trusted/Goal`) for the one model `M₀` of `core/`: for every accepted
-   program and every hardware choice its rows admit, every run of A satisfies every guarantee of A, every
+   program and every hardware choice its rows admit, every run of A satisfies every guarantee of A — from
+   the model's empty start and from every catalogue-conformant start at the text's declared domains and
+   durable region alike, durable contents and entry registers free, with the free loader
+   (`LoaderOkFree canonicalLoaderFree`) named — every
    execution in B satisfies every guarantee of B, every run of A read event by event is an execution in B,
    every release is declared, the runs of A and the executions of B are noninterferent at every observer
    level with timed observations, the program refines its ideal run, on every fair infinite run every started
