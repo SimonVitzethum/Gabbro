@@ -187,7 +187,7 @@ theorem sess_progressesB_finite {M : CodeModel} {txt : String} (F : SessFacts M 
       hNoBad, (evList y).length + k, by rw [hlen]; exact Nat.le_add_right _ _, ?_⟩
     refine ⟨Ev.send 0 ⟨0, 0, v⟩ 0 false none, hevSend, rfl, rfl, ?_⟩
     intro d hh hcase
-    rcases hcase with ⟨a, hg⟩ | hg <;> simp only [reduceCtorEq] at hg
+    rcases hcase with ⟨a, shp, hg⟩ | ⟨shp, hg⟩ <;> simp only [reduceCtorEq] at hg
   · have hform := sess_b_class F hc hx i (.spawn c0 c d) hi
     rcases hform with hcase | ⟨v, hcase, -⟩ | ⟨d2, rd, hcase⟩ | ⟨cell, w, hcase⟩ |
       ⟨m, hcase, -, -⟩ | hcase | ⟨pc, n, cell, w, sc, ds, hcase, -⟩ |
