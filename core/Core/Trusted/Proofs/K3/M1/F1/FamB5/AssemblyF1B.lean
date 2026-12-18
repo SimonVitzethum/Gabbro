@@ -93,7 +93,7 @@ theorem f1_execsB_append {M : CodeModel} {p : String} {head lbl ch : Nat}
       (f1Bform_evList hInstr hentry hout hlabel hcpu hyE e)
       (fun hh => f1Y_to_f1B (htail e hh))
   obtain ⟨hExec, hDurY, hRecvY, -, hFaultValY, -⟩ := hyE
-  obtain ⟨hWF, hDom0, -, hFaultY, hCrashY, -, hNoiseY, hWbY, -, hHoffY⟩ := hExec
+  obtain ⟨hWF, hDom0, -, hFaultY, hCrashY, -, hNoiseY, hWbY, hDrainY, hDevY, -, hHoffY⟩ := hExec
   set dom0 : Ctx → Nat := M.initDom p with hdom0def
   have hlen : (evList y).length = y.size := length_evList hWF
   have hsizeZ : (Execution.ofList (evList y ++ tail) (M.initDom p) none).size =
@@ -283,6 +283,38 @@ theorem f1_execsB_append {M : CodeModel} {p : String} {head lbl ch : Nat}
       rcases hform with hcase | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ |
         hcase <;>
         simp only [f1SendEv, reduceCtorEq] at hcase
+  have hDrainZ : ∀ i l, (Execution.ofList (evList y ++ tail) (M.initDom p) none).event i =
+      some (.drainDev l) → h.dmaCoherent = false := by
+    intro i l hi
+    have hi' : (evList y ++ tail)[i]? = some (.drainDev l) := hi
+    by_cases hi2 : i < y.size
+    · have hiy : y.event i = some (.drainDev l) := by
+        rw [← hevZ i hi2]
+        exact hi
+      exact hDrainY i l hiy
+    · have hk : tail[i - (evList y).length]? = some (.drainDev l) := by
+        rw [List.getElem?_append_right (by omega : (evList y).length ≤ i)] at hi'
+        exact hi'
+      have hform := htail _ (List.mem_of_getElem? hk)
+      rcases hform with hcase | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ |
+        hcase <;>
+        simp only [f1SendEv, reduceCtorEq] at hcase
+  have hDevZ : ∀ i hh e, (Execution.ofList (evList y ++ tail) (M.initDom p) none).event i =
+      some (.devWrite hh e) → h.dmaCoherent = false := by
+    intro i hh e hi
+    have hi' : (evList y ++ tail)[i]? = some (.devWrite hh e) := hi
+    by_cases hi2 : i < y.size
+    · have hiy : y.event i = some (.devWrite hh e) := by
+        rw [← hevZ i hi2]
+        exact hi
+      exact hDevY i hh e hiy
+    · have hk : tail[i - (evList y).length]? = some (.devWrite hh e) := by
+        rw [List.getElem?_append_right (by omega : (evList y).length ≤ i)] at hi'
+        exact hi'
+      have hform := htail _ (List.mem_of_getElem? hk)
+      rcases hform with hcase | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ |
+        hcase <;>
+        simp only [f1SendEv, reduceCtorEq] at hcase
   have hDurZ : (Execution.ofList (evList y ++ tail) (M.initDom p) none).durRegion =
       durableOfText p := hdurable.symm
   have hRecvZ : ∀ i c m,
@@ -345,7 +377,7 @@ theorem f1_execsB_append {M : CodeModel} {p : String} {head lbl ch : Nat}
       rcases hform with hcase | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ |
         hcase <;> simp only [f1SendEv, reduceCtorEq] at hcase
   refine ⟨⟨⟨ofList_wellFormed_any, rfl, f1B_forms_runtime hformsZ,
-      hFaultZ, hCrashZ, fun _ => f1B_forms_mca hformsZ, hNoiseZ, hWbZ, ?_, rfl⟩, hDurZ, hRecvZ,
+      hFaultZ, hCrashZ, fun _ => f1B_forms_mca hformsZ, hNoiseZ, hWbZ, hDrainZ, hDevZ, ?_, rfl⟩, hDurZ, hRecvZ,
       fun i hh e a d hi _ => (f1B_not_access (hformsZ _ (List.mem_of_getElem? hi)) rfl).elim,
       hFaultValZ,
       fun i c base size gen owner label kind purpose du ly shp hi =>
