@@ -270,6 +270,8 @@ public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursConsistent
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursEvery
 public import Core.Trusted.Proofs.Axiomatic.Independence
 public import Core.Trusted.Proofs.Axiomatic.Extra.Defs
+public import Core.Trusted.Proofs.Axiomatic.Extra.ChecksAlloc
+public import Core.Trusted.Proofs.Axiomatic.Extra.ChecksGrant
 public import Core.Trusted.Proofs.Axiomatic.Extra.ChecksBase
 public import Core.Trusted.Proofs.Axiomatic.Extra.Checks
 public import Core.Trusted.Proofs.Axiomatic.Extra.CrashChecks
