@@ -85,7 +85,7 @@ theorem xShare_noSw : ∀ i j, ¬ Sw xShare i j := by
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · have hc := xShare_cases _ _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-    have hc := xShare_cases i _ hi
+  · have hc := xShare_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩
     · cases heq
     · simp only [Ev.share.injEq] at heq
