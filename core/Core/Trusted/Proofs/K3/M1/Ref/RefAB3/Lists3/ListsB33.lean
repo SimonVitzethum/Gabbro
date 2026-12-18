@@ -121,6 +121,19 @@ theorem eraseB12_no_writeBack {i l : Nat} (hi : evsEraseB12[i]? = some (.writeBa
   simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false, tickEvN, touchEvN,
     allocEv16, spawnEvB11, storeEvB12, eraseEvB12, tickEvB11, touchEvB11, reduceCtorEq] at hm
 
+theorem eraseB12_no_drainDev {i l : Nat} (hi : evsEraseB12[i]? = some (.drainDev l)) :
+    False := by
+  have hm := evsEraseB12_mem hi
+  simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false, tickEvN, touchEvN,
+    allocEv16, spawnEvB11, storeEvB12, eraseEvB12, tickEvB11, touchEvB11, reduceCtorEq] at hm
+
+theorem eraseB12_no_devWrite {i : Nat} {hh : Handle} {e : Event}
+    (hi : evsEraseB12[i]? = some (.devWrite hh e)) :
+    False := by
+  have hm := evsEraseB12_mem hi
+  simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false, tickEvN, touchEvN,
+    allocEv16, spawnEvB11, storeEvB12, eraseEvB12, tickEvB11, touchEvB11, reduceCtorEq] at hm
+
 /-- No forced exit stands in the erasure-ordered list. -/
 theorem eraseB12_no_preempt {i c c' : Nat} {hs : List Handle}
     (hi : evsEraseB12[i]? = some (.preempt c c' hs)) : False := by
