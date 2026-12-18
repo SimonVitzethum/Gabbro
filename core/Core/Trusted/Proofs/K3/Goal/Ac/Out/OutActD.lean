@@ -36,8 +36,6 @@ theorem out_act_free_late {hw : Hw} (hpw : hw.pageWords ≠ 0)
       rw [hpc, out_instr21] at hinstr
       simp only [Option.some.injEq] at hinstr
       subst hinstr
-      have hpcv : (v.ctl 0).pc = 22 := by
-        change (u.ctl 0).pc + 1 = 22; omega
       cases hexec
       have hphase21 := hphase'.2.2.2.2.2.2 (Or.inl hpc)
       obtain ⟨b, g, hcap1, hprog, hheld0⟩ := hphase21
@@ -47,25 +45,25 @@ theorem out_act_free_late {hw : Hw} (hpw : hw.pageWords ≠ 0)
         ?_, ?_, ?_, ?_, fun _ => ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩⟩,
         Or.inl ⟨_, _, _, _, _, rfl⟩⟩
       · show CtlBook (upd u.ctl 0 _ c); rw [updAtOther _ _ hc]; exact (hother c hc).2
-      · rw [hpcv]
-        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (by
+            change (u.ctl 0).pc + 1 = 22; omega))))))))))))))
       · intro _
         show upd ((u.ctl 0).atJoin (elaborateText p_out)).reg 3 (1 % 2 ^ 64) 3 = 1
         rw [updAtSelf]
         exact Nat.mod_eq_of_lt (by omega)
       · intro h
-        rcases h with h | h <;> rw [hpcv] at h <;> omega
+        rcases h with h | h <;> change (u.ctl 0).pc + 1 = _ at h <;> omega
       · intro h
-        rw [hpcv] at h; omega
-      · intro h; rw [hpcv] at h; omega
-      · intro h; rw [hpcv] at h; omega
+        change (u.ctl 0).pc + 1 = _ at h; omega
+      · intro h; change (u.ctl 0).pc + 1 = _ at h; omega
+      · intro h; change (u.ctl 0).pc + 1 = _ at h; omega
       · intro h
-        rcases h with h | h | h | h | h <;> rw [hpcv] at h <;> omega
+        rcases h with h | h | h | h | h <;> change (u.ctl 0).pc + 1 = _ at h <;> omega
       · intro h
-        rcases h with h | h <;> rw [hpcv] at h <;> omega
-      · intro h; rw [hpcv] at h; omega
-      · intro h; rw [hpcv] at h; omega
+        rcases h with h | h <;> change (u.ctl 0).pc + 1 = _ at h <;> omega
+      · intro h; change (u.ctl 0).pc + 1 = _ at h; omega
+      · intro h; change (u.ctl 0).pc + 1 = _ at h; omega
       · exact ⟨b, g, hcap1, hprog, hheld0⟩
     · -- share at `22`
       rw [hpc, out_instr22] at hinstr
