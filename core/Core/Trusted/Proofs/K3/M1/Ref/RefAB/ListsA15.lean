@@ -376,7 +376,7 @@ theorem r5_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
             visTake dTake cellTake wTake visMsg dMsg cellMsg wMsg visStore dStore cellStore
             wStore visSw dSw cellSw wSw) =
           es1 ++ [some (.act 0 none visMsg dMsg cellMsg wMsg (Instr.msgPayload 2 4).readsArrival),
-            some (.act 0 (some (.access 0 ⟨0, 0, true⟩ ⟨0, .write, 7, .sc, 7, none, 1, 0, 1⟩ none d5))
+            some (.act 0 (some (.access 0 ⟨0, 0, true⟩ ⟨0, .write, 7, .sc, 7, none, 1, 0, 1⟩ none dStore))
               visStore dStore cellStore wStore (Instr.store 1 2 2 .sc 0 1 none).readsArrival),
             some (.act 0 (some (.switchDomain 0 1)) visSw dSw cellSw wSw
               (Instr.switchDomain 1).readsArrival)] := by
