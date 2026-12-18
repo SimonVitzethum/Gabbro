@@ -218,8 +218,10 @@ theorem genB_emit_at_else_6b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                           omega)
                        | (try simp only [TCtl.cleared, TCtl.next, TCtl.putRel, TCtl.put, TCtl.atJoin] at h1
                           exact absurd h1 (by omega))
-                       | exact hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, cellsAt_alloc_succ hev,
-                           by intro hcon; cases hcon⟩
+                       | (refine hnocr i _ _ _ _ _ _ ⟨?_, ?_, ?_⟩
+                          · exact ⟨_, _, _, _, hev⟩
+                          · exact cellsAt_alloc_succ hev
+                          · intro hcon; cases hcon)
                        | (apply hneg
                           exact Or.inr ⟨s2, by unfold LinkPair LinkPairB; omega, hr⟩)
                        | (apply hneg
