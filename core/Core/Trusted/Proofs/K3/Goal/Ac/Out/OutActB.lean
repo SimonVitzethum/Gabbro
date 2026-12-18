@@ -230,7 +230,7 @@ theorem out_act_free_early {hw : Hw} (hpw : hw.pageWords ≠ 0)
       · show CtlBook (upd u.ctl 0 _ c); rw [updAtOther _ _ hc]; exact (hother c hc).2
       · rw [hpcv]
         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))))))))))))))
+          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))))))))))))
       · intro _
         exact (atJoin_reg (code := elaborateText p_out) 3).trans (hreg3f (by omega))
       · intro h
