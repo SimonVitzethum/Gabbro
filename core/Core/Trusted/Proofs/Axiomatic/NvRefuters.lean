@@ -4,6 +4,7 @@ public import Core.Trusted.Code
 public import Core.Trusted.Proofs.Platform.Start
 public import Core.Trusted.Proofs.Code.ProbRefutable
 public import Core.Trusted.Axiomatic.Execution
+public import Core.Trusted.Axiomatic.OfEvents
 
 @[expose] public section
 
@@ -29,14 +30,14 @@ def dmaState : State :=
 def dmaCap : Cap := ⟨0, 1, true⟩
 
 /-- The device write event through the stale translation. -/
-def dmaEv : Event := ⟨0, .write, 0, .rlx, 7, none, 1, 0⟩
+def dmaEv : Event := ⟨0, .write, 0, .rlx, 7, none, 1, 0, 0⟩
 
 /-- Without the flush row, a device writes through its cached translation after the window was
 revoked: the would-be invariant "an outside device write never touches a revoked generation" is
 false, so the flush row (21) is load-bearing where a text wants it. -/
 theorem dmaStale_step :
     OutsideStep dmaDecl dmaHw (fun _ => true) false false dmaState (.devWrite 0 dmaCap dmaEv) := by
-  refine ⟨rfl, rfl, rfl, fun _ => ⟨List.mem_cons_self _ _, rfl,
+  refine ⟨rfl, rfl, rfl, fun _ => ⟨List.mem_cons_self, rfl,
     Or.inr ⟨rfl, 512, List.mem_cons_self _ _, ?_⟩⟩, rfl, rfl, rfl, rfl, ?_⟩
   · exact ⟨Nat.le_refl 0, by omega⟩
   · omega
@@ -46,14 +47,14 @@ theorem dmaStale_refutable :
       OutsideStep dmaDecl dmaHw (fun _ => true) false false s (.devWrite 0 cap ev) →
       (cap.loc, cap.gen) ∉ s.revoked := by
   intro h
-  exact h dmaState dmaCap dmaEv dmaStale_step (List.mem_cons_self _ _)
+  exact h dmaState dmaCap dmaEv dmaStale_step List.mem_cons_self
 
 /-- A start whose durable region (the word at `0`) holds `7` from a previous deployment. -/
 def staleStart : State := State.at (fun _ => 0) (some (0, 1)) (fun _ => 7)
 
 theorem staleStart_admissible : AdmissibleStart staleStart := by
   refine ⟨rfl, ?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, ?_, rfl, rfl, rfl, rfl, rfl,
-    rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+    rfl, rfl,     rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
   · funext l
     show (if (State.empty (fun _ => 0) (some (0, 1))).inDurable l then (7 : Nat) else 0) =
       (if (State.empty (fun _ => 0) (some (0, 1))).inDurable l then
@@ -90,7 +91,7 @@ theorem startFault_refutable :
   exact absurd (h 7 hv) (by decide)
 
 /-- The read event of an unconfined outside party at word `0` of the empty start. -/
-def readEv : Event := ⟨0, .read, 0, .rlx, 0, none, 1, 0⟩
+def readEv : Event := ⟨0, .read, 0, .rlx, 0, none, 1, 0, 0⟩
 
 /-- An unconfined outside party reads any word with any handle or none: the would-be invariant
 "an outside read goes only through a held handle" is false without confinement, so confinement is
@@ -98,8 +99,8 @@ load-bearing where a text wants it. -/
 theorem outsideRead_step :
     OutsideStep dmaDecl dmaHw (fun _ => false) false false (State.empty (fun _ => 0) none)
       (.access 0 dmaCap readEv none 0) := by
-  refine ⟨rfl, fun hw2 => by cases hw2, fun hc => by cases hc, rfl, Or.inr rfl, rfl, rfl, rfl, rfl,
-    rfl, ?_, fun _ => rfl⟩
+  refine ⟨rfl, fun hw2 => absurd hw2 (by decide), fun hc => absurd hc (by decide), rfl, Or.inr rfl,
+    rfl, rfl, rfl, rfl, rfl, ?_, fun _ => rfl⟩
   omega
 
 theorem outsideRead_refutable :
