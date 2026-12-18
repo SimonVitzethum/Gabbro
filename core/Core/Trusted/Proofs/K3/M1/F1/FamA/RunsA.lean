@@ -188,9 +188,6 @@ theorem outsideStep_f1_class {decl : Decl} (hout : ∀ c, decl.outside c = false
   · exact Or.inr (Or.inl rfl)
   · exact Or.inr (Or.inr (Or.inr ⟨_, _, rfl, hOut.2⟩))
   · exact Or.inr (Or.inr (Or.inl ⟨_, rfl⟩))
-  · obtain ⟨-, c1, v1, hp⟩ := hOut
-    rw [hs.2.2.2.2.2.2.2.2.2.2.2.1] at hp
-    cases hp
   · obtain ⟨-, c1, v1, hp, -⟩ := hOut
     rw [hs.2.2.2.2.2.2.2.2.2.2.2.1] at hp
     cases hp
