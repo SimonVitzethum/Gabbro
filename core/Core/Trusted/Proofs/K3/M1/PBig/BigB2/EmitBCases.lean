@@ -49,10 +49,6 @@ theorem tctl_putRel_reg_self (t : TCtl) (r v lb : Nat) :
     (t.putRel r v lb).reg r = v % 2 ^ 64 :=
   if_pos rfl
 
-theorem tctl_putRel_reg_ne {t : TCtl} {q r v lb : Nat} (h : q ≠ r) :
-    (t.putRel r v lb).reg q = t.reg q :=
-  if_neg h
-
 theorem tctl_putRel_cap (t : TCtl) (r v lb q : Nat) :
     (t.putRel r v lb).cap q = t.cap q :=
   rfl
@@ -89,24 +85,8 @@ theorem tctl_branched_pc (t : TCtl) (r k : Nat) :
     (t.branched r k).pc = k :=
   rfl
 
-theorem tctl_branched_cap (t : TCtl) (r k q : Nat) :
-    (t.branched r k).cap q = t.cap q :=
-  rfl
-
-theorem tctl_branched_reg (t : TCtl) (r k q : Nat) :
-    (t.branched r k).reg q = t.reg q :=
-  rfl
-
 theorem tctl_cleared_pc (t : TCtl) :
     t.cleared.pc = t.pc + 1 :=
-  rfl
-
-theorem tctl_cleared_reg (t : TCtl) (q : Nat) :
-    t.cleared.reg q = 0 :=
-  rfl
-
-theorem tctl_cleared_cap (t : TCtl) (q : Nat) :
-    t.cleared.cap q = noHandle :=
   rfl
 
 theorem tctl_upd_cap {t : TCtl} {F : Reg → Handle} {G : Reg → Nat} {p : Nat} {q : Reg} :
@@ -115,10 +95,6 @@ theorem tctl_upd_cap {t : TCtl} {F : Reg → Handle} {G : Reg → Nat} {p : Nat}
 
 theorem tctl_upd_pc {t : TCtl} {F : Reg → Handle} {G : Reg → Nat} {p : Nat} :
     ({ t with cap := F, capLab := G, pc := p } : TCtl).pc = p :=
-  rfl
-
-theorem tctl_upd_reg {t : TCtl} {F : Reg → Handle} {G : Reg → Nat} {p : Nat} {q : Reg} :
-    ({ t with cap := F, capLab := G, pc := p } : TCtl).reg q = t.reg q :=
   rfl
 
 theorem allocSucc_cap_self (t : TCtl) (k sz pc shp : Nat) (capv : Handle) :
@@ -141,25 +117,13 @@ theorem allocSSucc_reg_self (t : TCtl) (k st sz pv pc shp : Nat) (capv : Handle)
     (allocSSucc t k st sz pv capv pc shp).reg st = pv % 2 ^ 64 :=
   tctl_put_reg_self _ _ _ _
 
-theorem allocSSucc_reg_ne {t : TCtl} {q k st sz pv pc shp : Nat} {capv : Handle} (h : q ≠ st) :
-    (allocSSucc t k st sz pv capv pc shp).reg q = t.reg q := by
-  rw [allocSSucc, tctl_put_reg_ne h, allocSucc_reg]
-
 theorem allocSSucc_cap_self (t : TCtl) (k st sz pv pc shp : Nat) (capv : Handle) :
     (allocSSucc t k st sz pv capv pc shp).cap k = capv := by
   rw [allocSSucc, tctl_put_cap, allocSucc_cap_self]
 
-theorem allocSSucc_cap_ne {t : TCtl} {q k st sz pv pc shp : Nat} {capv : Handle} (h : q ≠ k) :
-    (allocSSucc t k st sz pv capv pc shp).cap q = t.cap q := by
-  rw [allocSSucc, tctl_put_cap, allocSucc_cap_ne h]
-
 theorem allocSSucc_pc (t : TCtl) (k st sz pv pc shp : Nat) (capv : Handle) :
     (allocSSucc t k st sz pv capv pc shp).pc = pc + 1 := by
   rw [allocSSucc, tctl_put_pc, allocSucc_pc]
-
-theorem allocPSucc_eq_allocSSucc (t : TCtl) (k pg st pv pc shp : Nat) (capv : Handle) :
-    allocPSucc t k pg st pv capv pc shp = allocSSucc t k st pg pv capv pc shp :=
-  rfl
 
 theorem emitAlloc_cap_self {u : TCtl} {G : Reg → Nat} {p st pv lb k : Nat} {capv : Handle} :
     (({ u with cap := fun r => if r = k then capv else u.cap r, capLab := G, pc := p } :
@@ -290,81 +254,6 @@ theorem false_of_newHandle {x : Execution} {i : Nat} {t' : TCtl} {K base gen : N
     exact cellsAt_alloc_succ (kind := 0) (ly := 0) hev
   · intro hcon
     cases hcon
-
-theorem genCapRangeB_false_at_29 (h : GenCapRangeB pBigBase (pBigBase + 29) 1) : False := by
-  unfold GenCapRangeB at h
-  omega
-
-theorem genCapRangeB_false_at_31 (h : GenCapRangeB pBigBase (pBigBase + 31) 1) : False := by
-  unfold GenCapRangeB at h
-  omega
-
-theorem genCapRangeB_false_at_40 (h : GenCapRangeB pBigBase (pBigBase + 40) 1) : False := by
-  unfold GenCapRangeB at h
-  omega
-
-theorem genCapRangeB_false_at_49 (h : GenCapRangeB pBigBase (pBigBase + 49) 1) : False := by
-  unfold GenCapRangeB at h
-  omega
-
-theorem genCapRangeB_false_at_54 (h : GenCapRangeB pBigBase (pBigBase + 54) 1) : False := by
-  unfold GenCapRangeB at h
-  omega
-
-theorem linkPairB_false_at_28 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 28) K st) :
-    False := by
-  unfold LinkPairB at h
-  omega
-
-theorem linkPairB_false_at_30 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 30) K st) :
-    False := by
-  unfold LinkPairB at h
-  omega
-
-theorem linkPairB_false_at_39 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 39) K st) :
-    False := by
-  unfold LinkPairB at h
-  omega
-
-theorem linkPairB_false_at_48 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 48) K st) :
-    False := by
-  unfold LinkPairB at h
-  omega
-
-theorem linkPairB_false_at_53 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 53) K st) :
-    False := by
-  unfold LinkPairB at h
-  omega
-
-theorem linkPairB_false_at_37 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 37) K st) :
-    False := by
-  unfold LinkPairB at h
-  omega
-
-theorem linkPairB_false_at_46 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 46) K st) :
-    False := by
-  unfold LinkPairB at h
-  omega
-
-theorem linkPairB_at_31 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 31) K st) :
-    K = 1 ∧ st = 8 := by
-  unfold LinkPairB at h
-  omega
-
-theorem linkPairB_at_40 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 40) K st) :
-    K = 1 ∧ st = 8 := by
-  unfold LinkPairB at h
-  omega
-
-theorem linkPairB_at_49 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 49) K st) :
-    K = 1 ∧ st = 8 := by
-  unfold LinkPairB at h
-  omega
-
-theorem linkPairB_at_54 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 54) K st) :
-    K = 1 ∧ st = 8 := by
-  unfold LinkPairB at h
-  omega
 
 
 theorem linkPairB_false_at_29 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 29) K st) :

@@ -1,5 +1,7 @@
 module
 
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.EmitBCases
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.EmitB1
 public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.LiveB4
 
 @[expose] public section
@@ -239,6 +241,164 @@ theorem basesDistB_succ_2 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw 
     (hlo : pBigBase + 19 ≤ t.pc) (hhi : t.pc < pBigBase + 37) :
     BasesDistB x (i + 1) t' := by
   subst hc0
+  rcases instrCases_19_37 F hins hlo hhi with ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
+    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
+    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
+    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
+  · cases hem
+  · cases hem
+    intro K J hKJ hK' hJ' hlK hlJ
+    have hactK : ActB t.pc K t := actB_transfer_gen (pc' := 21) hpc
+      (by rw [tctl_next_pc, tctl_atJoin_pc, hpc]) hK'
+      (by intro hR
+          rw [tctl_next_pc, tctl_atJoin_pc, hpc] at hR
+          refine genCapRangeB_pred hR ?_
+          intro n hn
+          refine genStarts_ne hn ?_
+          decide)
+      (by intro st hL
+          rw [tctl_next_pc, tctl_atJoin_pc, hpc] at hL
+          exact (linkPairB_false_at_21 hL).elim)
+    have hactJ : ActB t.pc J t := actB_transfer_gen (pc' := 21) hpc
+      (by rw [tctl_next_pc, tctl_atJoin_pc, hpc]) hJ'
+      (by intro hR
+          rw [tctl_next_pc, tctl_atJoin_pc, hpc] at hR
+          refine genCapRangeB_pred hR ?_
+          intro n hn
+          refine genStarts_ne hn ?_
+          decide)
+      (by intro st hL
+          rw [tctl_next_pc, tctl_atJoin_pc, hpc] at hL
+          exact (linkPairB_false_at_21 hL).elim)
+    exact hE K J hKJ hactK hactJ (genB_alive hgenB hactK) (genB_alive hgenB hactJ)
+  · cases hem
+    intro K J hKJ hK' hJ' hlK hlJ
+    have hactK : ActB t.pc K t := actB_transfer_gen (pc' := 22) hpc
+      (by rw [tctl_next_pc, tctl_atJoin_pc, hpc]) hK'
+      (by intro hR
+          rw [tctl_next_pc, tctl_atJoin_pc, hpc] at hR
+          refine genCapRangeB_pred hR ?_
+          intro n hn
+          refine genStarts_ne hn ?_
+          decide)
+      (by intro st hL
+          rw [tctl_next_pc, tctl_atJoin_pc, hpc] at hL
+          exact (linkPairB_false_at_22 hL).elim)
+    have hactJ : ActB t.pc J t := actB_transfer_gen (pc' := 22) hpc
+      (by rw [tctl_next_pc, tctl_atJoin_pc, hpc]) hJ'
+      (by intro hR
+          rw [tctl_next_pc, tctl_atJoin_pc, hpc] at hR
+          refine genCapRangeB_pred hR ?_
+          intro n hn
+          refine genStarts_ne hn ?_
+          decide)
+      (by intro st hL
+          rw [tctl_next_pc, tctl_atJoin_pc, hpc] at hL
+          exact (linkPairB_false_at_22 hL).elim)
+    exact hE K J hKJ hactK hactJ (genB_alive hgenB hactK) (genB_alive hgenB hactJ)
+  · cases hem
+  · cases hem
+    · intro K J hKJ hK' hJ' hlK hlJ
+      by_cases hKk : K = 1
+      · subst hKk
+        exact basesDistB_alloc hfresh hcapB hgenB emitAlloc_cap_self
+          (by rw [emitAlloc_cap_ne (show J ≠ 1 from fun hJ => hKJ hJ.symm), tctl_atJoin_cap])
+          hev (by assumption)
+          (actB_of_alloc_ne hJ' (show J ≠ 1 from fun hJ => hKJ hJ.symm)
+            (by intro hR
+                rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hR
+                refine genCapRangeB_pred hR ?_
+                intro n hn
+                refine genStarts_ne hn ?_
+                decide)
+            (by intro st hL
+                rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hL
+                exact (linkPairB_at_24 hL).1))
+          hlK hlJ
+      · by_cases hJk : J = 1
+        · subst hJk
+          exact Ne.symm (basesDistB_alloc hfresh hcapB hgenB emitAlloc_cap_self
+            (by rw [emitAlloc_cap_ne hKk, tctl_atJoin_cap])
+            hev (by assumption)
+            (actB_of_alloc_ne hK' hKk
+              (by intro hR
+                  rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hR
+                  refine genCapRangeB_pred hR ?_
+                  intro n hn
+                  refine genStarts_ne hn ?_
+                  decide)
+              (by intro st hL
+                  rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hL
+                  exact (linkPairB_at_24 hL).1))
+            hlJ hlK)
+        · have hactK : ActB t.pc K t := actB_of_alloc_ne hK' hKk
+            (by intro hR
+                rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hR
+                refine genCapRangeB_pred hR ?_
+                intro n hn
+                refine genStarts_ne hn ?_
+                decide)
+            (by intro st hL
+                rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hL
+                exact (linkPairB_at_24 hL).1)
+          have hactJ : ActB t.pc J t := actB_of_alloc_ne hJ' hJk
+            (by intro hR
+                rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hR
+                refine genCapRangeB_pred hR ?_
+                intro n hn
+                refine genStarts_ne hn ?_
+                decide)
+            (by intro st hL
+                rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hL
+                exact (linkPairB_at_24 hL).1)
+          rw [emitAlloc_cap_ne hKk, emitAlloc_cap_ne hJk, tctl_atJoin_cap, tctl_atJoin_cap]
+          exact hE K J hKJ hactK hactJ (genB_alive hgenB hactK) (genB_alive hgenB hactJ)
+    · intro K J hKJ hK' hJ' hlK hlJ
+      by_cases hKk : K = 1
+      · subst hKk
+        exact (actB_false_of_allocFail_k
+          (by rw [tctl_put_reg_self]; simp only [Nat.zero_mod])
+          (by intro hR
+              rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hR
+              exact genCapRangeB_false_at_24 hR)
+          (by intro st hL
+              rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hL
+              exact (linkPairB_at_24 hL).2)
+          hK').elim
+      · by_cases hJk : J = 1
+        · subst hJk
+          exact (actB_false_of_allocFail_k
+            (by rw [tctl_put_reg_self]; simp only [Nat.zero_mod])
+            (by intro hR
+                rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hR
+                exact genCapRangeB_false_at_24 hR)
+            (by intro st hL
+                rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hL
+                exact (linkPairB_at_24 hL).2)
+            hJ').elim
+        · have hactK : ActB t.pc K t := actB_of_alloc_ne hK' hKk
+            (by intro hR
+                rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hR
+                refine genCapRangeB_pred hR ?_
+                intro n hn
+                refine genStarts_ne hn ?_
+                decide)
+            (by intro st hL
+                rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hL
+                exact (linkPairB_at_24 hL).1)
+          have hactJ : ActB t.pc J t := actB_of_alloc_ne hJ' hJk
+            (by intro hR
+                rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hR
+                refine genCapRangeB_pred hR ?_
+                intro n hn
+                refine genStarts_ne hn ?_
+                decide)
+            (by intro st hL
+                rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hL
+                exact (linkPairB_at_24 hL).1)
+          rw [emitAlloc_cap_ne hKk, emitAlloc_cap_ne hJk, tctl_atJoin_cap, tctl_atJoin_cap]
+          exact hE K J hKJ hactK hactJ (genB_alive hgenB hactK) (genB_alive hgenB hactJ)
+  subst hc0
   rcases F.instrCases t.pc ins hins with ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
     | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
     | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
@@ -334,103 +494,290 @@ theorem basesDistB_succ_2 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw 
        simp only [TCtl.put, ↓reduceIte] at hrJ
        omega)
 
-/-- A silent step in address range `pBigBase..pBigBase + 19` keeps the distinctness of active
-    live bases: the handles do not change, and the two registers active at
-    the successor address were both active before it (a taken branch's
-    register was active by its link pair). -/
-theorem basesDistB_silent_1 {M : CodeModel} (F : PBigFacts M) {x : Execution}
-    {hashf : Nat → Nat → Nat} {c n : Nat} {t t' : TCtl} {ins : Instr}
-    (hE : BasesDistB x n t)
-    (hins : (M.code p_big).instr t.pc = some ins)
-    (hs : Silent x hashf c n (t.atJoin (M.code p_big).joinAt) ins t')
-    (hhi : t.pc < pBigBase + 19) :
-    BasesDistB x n t' := by
-  rcases F.instrCases t.pc ins hins with ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-  all_goals first
-    | exact absurd hpc (by omega)
-    | skip
-  all_goals have hpc' := silent_pc_cases hs
-  all_goals cases hs
-  all_goals intro K J hKJ hK' hJ' hlK hlJ
-  all_goals first
-    | (rcases hpc' with hpc' | ⟨kk, htpc', hins'⟩
-       rcases hins' with hins' | ⟨rr, hins'⟩ <;> cases hins')
-    | skip
-  all_goals rcases hK' with hK' | ⟨stK, hlinkK, hrK⟩
-  all_goals rcases hJ' with hJ' | ⟨stJ, hlinkJ, hrJ⟩
-  all_goals first
-    | (unfold GenCapRange GenCapRangeB at hK'
-       rcases hK' with ⟨rfl, hrK⟩ | ⟨rfl, hrK⟩ | ⟨rfl, hrK⟩ | ⟨rfl, hrK⟩)
-    | skip
-  all_goals first
-    | (unfold GenCapRange GenCapRangeB at hJ'
-       rcases hJ' with ⟨rfl, hrJ⟩ | ⟨rfl, hrJ⟩ | ⟨rfl, hrJ⟩ | ⟨rfl, hrJ⟩)
-    | skip
-  all_goals first
-    | (unfold LinkPair LinkPairB at hlinkK
-       rcases hlinkK with ⟨h1K, rfl, rfl⟩ | ⟨h1K, rfl, rfl⟩ | ⟨h1K, rfl, rfl⟩
-         | ⟨h1K, rfl, rfl⟩ | ⟨h1K, rfl, rfl⟩ | ⟨h1K, rfl, rfl⟩ | ⟨h1K, rfl, rfl⟩
-         | ⟨h1K, rfl, rfl⟩ | ⟨h1K, rfl, rfl⟩ | ⟨h1K, rfl, rfl⟩ | ⟨h1K, rfl, rfl⟩
-         | ⟨h1K, rfl, rfl⟩ | ⟨h1K, rfl, rfl⟩ | ⟨h1K, rfl, rfl⟩ | ⟨h1K, rfl, rfl⟩
-         | ⟨h1K, rfl, rfl⟩ | ⟨h1K, rfl, rfl⟩)
-    | skip
-  all_goals first
-    | (unfold LinkPair LinkPairB at hlinkJ
-       rcases hlinkJ with ⟨h1J, rfl, rfl⟩ | ⟨h1J, rfl, rfl⟩ | ⟨h1J, rfl, rfl⟩
-         | ⟨h1J, rfl, rfl⟩ | ⟨h1J, rfl, rfl⟩ | ⟨h1J, rfl, rfl⟩ | ⟨h1J, rfl, rfl⟩
-         | ⟨h1J, rfl, rfl⟩ | ⟨h1J, rfl, rfl⟩ | ⟨h1J, rfl, rfl⟩ | ⟨h1J, rfl, rfl⟩
-         | ⟨h1J, rfl, rfl⟩ | ⟨h1J, rfl, rfl⟩ | ⟨h1J, rfl, rfl⟩ | ⟨h1J, rfl, rfl⟩
-         | ⟨h1J, rfl, rfl⟩ | ⟨h1J, rfl, rfl⟩)
-    | skip
-  all_goals first
-    | (refine hE K J hKJ ?_ ?_ ?_ ?_ <;> first
-        | exact Or.inl (by unfold GenCapRange GenCapRangeB; omega)
-        | exact Or.inr ⟨_, by unfold LinkPair LinkPairB; omega, by assumption⟩
-        | exact hlK
-        | exact hlJ)
-    | (exfalso
-       omega)
-    | (exfalso
-       simp only [TCtl.put, ↓reduceIte] at hrK
-       omega)
-    | (exfalso
-       simp only [TCtl.put, ↓reduceIte] at hrJ
-       omega)
+  · cases hem
+  · cases hem
+  · cases hem
+    intro K J hKJ hK' hJ' hlK hlJ
+    have hactK : ActB t.pc K t := actB_transfer_gen (pc' := 27) hpc
+      (by rw [tctl_next_pc, tctl_atJoin_pc, hpc]) hK'
+      (by intro hR
+          rw [tctl_next_pc, tctl_atJoin_pc, hpc] at hR
+          refine genCapRangeB_pred hR ?_
+          intro n hn
+          refine genStarts_ne hn ?_
+          decide)
+      (by intro st hL
+          rw [tctl_next_pc, tctl_atJoin_pc, hpc] at hL
+          exact (linkPairB_false_at_27 hL).elim)
+    have hactJ : ActB t.pc J t := actB_transfer_gen (pc' := 27) hpc
+      (by rw [tctl_next_pc, tctl_atJoin_pc, hpc]) hJ'
+      (by intro hR
+          rw [tctl_next_pc, tctl_atJoin_pc, hpc] at hR
+          refine genCapRangeB_pred hR ?_
+          intro n hn
+          refine genStarts_ne hn ?_
+          decide)
+      (by intro st hL
+          rw [tctl_next_pc, tctl_atJoin_pc, hpc] at hL
+          exact (linkPairB_false_at_27 hL).elim)
+    exact hE K J hKJ hactK hactJ (genB_alive hgenB hactK) (genB_alive hgenB hactJ)
+  · cases hem
+  · cases hem
+    · intro K J hKJ hK' hJ' hlK hlJ
+      by_cases hKk : K = 1
+      · subst hKk
+        exact basesDistB_alloc hfresh hcapB hgenB emitAlloc_cap_self
+          (by rw [emitAlloc_cap_ne (show J ≠ 1 from fun hJ => hKJ hJ.symm), tctl_atJoin_cap])
+          hev (by assumption)
+          (actB_of_alloc_ne hJ' (show J ≠ 1 from fun hJ => hKJ hJ.symm)
+            (by intro hR
+                rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hR
+                refine genCapRangeB_pred hR ?_
+                intro n hn
+                refine genStarts_ne hn ?_
+                decide)
+            (by intro st hL
+                rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hL
+                exact (linkPairB_false_at_29 hL).elim))
+          hlK hlJ
+      · by_cases hJk : J = 1
+        · subst hJk
+          exact Ne.symm (basesDistB_alloc hfresh hcapB hgenB emitAlloc_cap_self
+            (by rw [emitAlloc_cap_ne hKk, tctl_atJoin_cap])
+            hev (by assumption)
+            (actB_of_alloc_ne hK' hKk
+              (by intro hR
+                  rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hR
+                  refine genCapRangeB_pred hR ?_
+                  intro n hn
+                  refine genStarts_ne hn ?_
+                  decide)
+              (by intro st hL
+                  rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hL
+                  exact (linkPairB_false_at_29 hL).elim))
+            hlJ hlK)
+        · have hactK : ActB t.pc K t := actB_of_alloc_ne hK' hKk
+            (by intro hR
+                rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hR
+                refine genCapRangeB_pred hR ?_
+                intro n hn
+                refine genStarts_ne hn ?_
+                decide)
+            (by intro st hL
+                rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hL
+                exact (linkPairB_false_at_29 hL).elim)
+          have hactJ : ActB t.pc J t := actB_of_alloc_ne hJ' hJk
+            (by intro hR
+                rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hR
+                refine genCapRangeB_pred hR ?_
+                intro n hn
+                refine genStarts_ne hn ?_
+                decide)
+            (by intro st hL
+                rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hL
+                exact (linkPairB_false_at_29 hL).elim)
+          rw [emitAlloc_cap_ne hKk, emitAlloc_cap_ne hJk, tctl_atJoin_cap, tctl_atJoin_cap]
+          exact hE K J hKJ hactK hactJ (genB_alive hgenB hactK) (genB_alive hgenB hactJ)
+    · intro K J hKJ hK' hJ' hlK hlJ
+      by_cases hKk : K = 1
+      · subst hKk
+        exact (actB_false_of_allocFail_k
+          (by rw [tctl_put_reg_self]; simp only [Nat.zero_mod])
+          (by intro hR
+              rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hR
+              exact genCapRangeB_false_at_29 hR)
+          (by intro st hL
+              rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hL
+              exact (linkPairB_false_at_29 hL).elim)
+          hK').elim
+      · by_cases hJk : J = 1
+        · subst hJk
+          exact (actB_false_of_allocFail_k
+            (by rw [tctl_put_reg_self]; simp only [Nat.zero_mod])
+            (by intro hR
+                rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hR
+                exact genCapRangeB_false_at_29 hR)
+            (by intro st hL
+                rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hL
+                exact (linkPairB_false_at_29 hL).elim)
+            hJ').elim
+        · have hactK : ActB t.pc K t := actB_of_alloc_ne hK' hKk
+            (by intro hR
+                rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hR
+                refine genCapRangeB_pred hR ?_
+                intro n hn
+                refine genStarts_ne hn ?_
+                decide)
+            (by intro st hL
+                rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hL
+                exact (linkPairB_false_at_29 hL).elim)
+          have hactJ : ActB t.pc J t := actB_of_alloc_ne hJ' hJk
+            (by intro hR
+                rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hR
+                refine genCapRangeB_pred hR ?_
+                intro n hn
+                refine genStarts_ne hn ?_
+                decide)
+            (by intro st hL
+                rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hL
+                exact (linkPairB_false_at_29 hL).elim)
+          rw [emitAlloc_cap_ne hKk, emitAlloc_cap_ne hJk, tctl_atJoin_cap, tctl_atJoin_cap]
+          exact hE K J hKJ hactK hactJ (genB_alive hgenB hactK) (genB_alive hgenB hactJ)
+  · cases hem
+  · cases hem
+    · intro K J hKJ hK' hJ' hlK hlJ
+      by_cases hKk : K = 1
+      · subst hKk
+        exact basesDistB_alloc hfresh hcapB hgenB emitAlloc_cap_self
+          (by rw [emitAlloc_cap_ne (show J ≠ 1 from fun hJ => hKJ hJ.symm), tctl_atJoin_cap])
+          hev (by assumption)
+          (actB_of_alloc_ne hJ' (show J ≠ 1 from fun hJ => hKJ hJ.symm)
+            (by intro hR
+                rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hR
+                refine genCapRangeB_pred hR ?_
+                intro n hn
+                refine genStarts_ne hn ?_
+                decide)
+            (by intro st hL
+                rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hL
+                exact (linkPairB_at_31 hL).1))
+          hlK hlJ
+      · by_cases hJk : J = 1
+        · subst hJk
+          exact Ne.symm (basesDistB_alloc hfresh hcapB hgenB emitAlloc_cap_self
+            (by rw [emitAlloc_cap_ne hKk, tctl_atJoin_cap])
+            hev (by assumption)
+            (actB_of_alloc_ne hK' hKk
+              (by intro hR
+                  rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hR
+                  refine genCapRangeB_pred hR ?_
+                  intro n hn
+                  refine genStarts_ne hn ?_
+                  decide)
+              (by intro st hL
+                  rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hL
+                  exact (linkPairB_at_31 hL).1))
+            hlJ hlK)
+        · have hactK : ActB t.pc K t := actB_of_alloc_ne hK' hKk
+            (by intro hR
+                rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hR
+                refine genCapRangeB_pred hR ?_
+                intro n hn
+                refine genStarts_ne hn ?_
+                decide)
+            (by intro st hL
+                rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hL
+                exact (linkPairB_at_31 hL).1)
+          have hactJ : ActB t.pc J t := actB_of_alloc_ne hJ' hJk
+            (by intro hR
+                rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hR
+                refine genCapRangeB_pred hR ?_
+                intro n hn
+                refine genStarts_ne hn ?_
+                decide)
+            (by intro st hL
+                rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hL
+                exact (linkPairB_at_31 hL).1)
+          rw [emitAlloc_cap_ne hKk, emitAlloc_cap_ne hJk, tctl_atJoin_cap, tctl_atJoin_cap]
+          exact hE K J hKJ hactK hactJ (genB_alive hgenB hactK) (genB_alive hgenB hactJ)
+    · intro K J hKJ hK' hJ' hlK hlJ
+      by_cases hKk : K = 1
+      · subst hKk
+        exact (actB_false_of_allocFail_k
+          (by rw [tctl_put_reg_self]; simp only [Nat.zero_mod])
+          (by intro hR
+              rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hR
+              exact genCapRangeB_false_at_31 hR)
+          (by intro st hL
+              rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hL
+              exact (linkPairB_at_31 hL).2)
+          hK').elim
+      · by_cases hJk : J = 1
+        · subst hJk
+          exact (actB_false_of_allocFail_k
+            (by rw [tctl_put_reg_self]; simp only [Nat.zero_mod])
+            (by intro hR
+                rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hR
+                exact genCapRangeB_false_at_31 hR)
+            (by intro st hL
+                rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hL
+                exact (linkPairB_at_31 hL).2)
+            hJ').elim
+        · have hactK : ActB t.pc K t := actB_of_alloc_ne hK' hKk
+            (by intro hR
+                rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hR
+                refine genCapRangeB_pred hR ?_
+                intro n hn
+                refine genStarts_ne hn ?_
+                decide)
+            (by intro st hL
+                rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hL
+                exact (linkPairB_at_31 hL).1)
+          have hactJ : ActB t.pc J t := actB_of_alloc_ne hJ' hJk
+            (by intro hR
+                rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hR
+                refine genCapRangeB_pred hR ?_
+                intro n hn
+                refine genStarts_ne hn ?_
+                decide)
+            (by intro st hL
+                rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hL
+                exact (linkPairB_at_31 hL).1)
+          rw [emitAlloc_cap_ne hKk, emitAlloc_cap_ne hJk, tctl_atJoin_cap, tctl_atJoin_cap]
+          exact hE K J hKJ hactK hactJ (genB_alive hgenB hactK) (genB_alive hgenB hactJ)
+  · cases hem
+  · cases hem
+  · cases hem
+  · cases hem
+  · cases hem
+    intro K J hKJ hK' hJ' hlK hlJ
+    have hactK : ActB t.pc K t := actB_transfer_gen (pc' := 36) hpc
+      (by rw [tctl_next_pc, tctl_atJoin_pc, hpc]) hK'
+      (by intro hR
+          rw [tctl_next_pc, tctl_atJoin_pc, hpc] at hR
+          refine genCapRangeB_pred hR ?_
+          intro n hn
+          refine genStarts_ne hn ?_
+          decide)
+      (by intro st hL
+          rw [tctl_next_pc, tctl_atJoin_pc, hpc] at hL
+          exact (linkPairB_false_at_36 hL).elim)
+    have hactJ : ActB t.pc J t := actB_transfer_gen (pc' := 36) hpc
+      (by rw [tctl_next_pc, tctl_atJoin_pc, hpc]) hJ'
+      (by intro hR
+          rw [tctl_next_pc, tctl_atJoin_pc, hpc] at hR
+          refine genCapRangeB_pred hR ?_
+          intro n hn
+          refine genStarts_ne hn ?_
+          decide)
+      (by intro st hL
+          rw [tctl_next_pc, tctl_atJoin_pc, hpc] at hL
+          exact (linkPairB_false_at_36 hL).elim)
+    exact hE K J hKJ hactK hactJ (genB_alive hgenB hactK) (genB_alive hgenB hactJ)
+  · cases hem
+    intro K J hKJ hK' hJ' hlK hlJ
+    have hactK : ActB t.pc K t := actB_transfer_gen (pc' := 37) hpc
+      (by rw [tctl_next_pc, tctl_put_pc, tctl_atJoin_pc, hpc]) hK'
+      (by intro hR
+          rw [tctl_next_pc, tctl_put_pc, tctl_atJoin_pc, hpc] at hR
+          refine genCapRangeB_pred hR ?_
+          intro n hn
+          refine genStarts_ne hn ?_
+          decide)
+      (by intro st hL
+          rw [tctl_next_pc, tctl_put_pc, tctl_atJoin_pc, hpc] at hL
+          exact (linkPairB_false_at_37 hL).elim)
+    have hactJ : ActB t.pc J t := actB_transfer_gen (pc' := 37) hpc
+      (by rw [tctl_next_pc, tctl_put_pc, tctl_atJoin_pc, hpc]) hJ'
+      (by intro hR
+          rw [tctl_next_pc, tctl_put_pc, tctl_atJoin_pc, hpc] at hR
+          refine genCapRangeB_pred hR ?_
+          intro n hn
+          refine genStarts_ne hn ?_
+          decide)
+      (by intro st hL
+          rw [tctl_next_pc, tctl_atJoin_pc, hpc] at hL
+          exact (linkPairB_false_at_37 hL).elim)
+    exact hE K J hKJ hactK hactJ (genB_alive hgenB hactK) (genB_alive hgenB hactJ)
 
 end Gabbro.Core.Goal.M1.BigB
