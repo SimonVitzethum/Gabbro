@@ -117,7 +117,8 @@ theorem out_act_free_late {hw : Hw} (hpw : hw.pageWords ≠ 0)
         rcases h with h | h <;> simp only [hpcv] at h <;> omega
       · intro h; simp only [hpcv] at h; omega
       · intro h; simp only [hpcv] at h; omega
-      · refine ⟨b, g, hcap1, ⟨cell, hcells, hstate, hgen, hsize, hkind, hlab2, hlay,
+      · intro _
+        exact ⟨b, g, hcap1, ⟨cell, hcells, hstate, hgen, hsize, hkind, hlab2, hlay,
           hexec2, hpurp, hown, halign2, hbnd⟩, hheld0⟩
     · -- revoke at `23`
       rw [hpc, out_instr23] at hinstr
@@ -139,7 +140,7 @@ theorem out_act_free_late {hw : Hw} (hpw : hw.pageWords ≠ 0)
       · show CtlBook (upd u.ctl 0 _ c); rw [updAtOther _ _ hc]; exact (hother c hc).2
       ·         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
           (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-              (by change (u.ctl 0).pc + 1 = 24; omega))))))))))))))))
+              (by change (u.ctl 0).pc + 1 = 24; omega)))))))))))))))))
       · intro _
         exact (atJoin_reg (code := elaborateText p_out) 3).trans (hreg3f (by omega))
       · intro h
