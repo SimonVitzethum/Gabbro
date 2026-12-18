@@ -85,12 +85,13 @@ theorem bypassAt_lt (x : Execution) : ∀ n, ∀ p ∈ x.bypassAt n, p.2.2.1 < n
         change q ∈ (match x.event u with
           | some (.devWrite _ e) => (e.ctx, _dl, n, false) :: x.bypassAt n
           | _ => x.bypassAt n) at hq
+        revert hq
         cases hu : x.event u with
         | none =>
-          rw [hu] at hq
+          intro hq
           exact Nat.lt_succ_of_lt (ih q hq)
         | some e2 =>
-          rw [hu] at hq
+          intro hq
           cases e2 with
           | devWrite h e =>
             dsimp only at hq
