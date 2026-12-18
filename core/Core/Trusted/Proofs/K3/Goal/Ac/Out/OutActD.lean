@@ -55,17 +55,17 @@ theorem out_act_free_late {hw : Hw} (hpw : hw.pageWords ≠ 0)
         show upd ((u.ctl 0).atJoin (elaborateText p_out)).reg 3 (1 % 2 ^ 64) 3 = 1
         rw [updAtSelf]
       · intro h
-        rcases h with h | h <;> simp only [hpcv] at h <;> omega
+        rcases h with h | h <;> change (u.ctl 0).pc + 1 = _ at h <;> omega
       · intro h
-        simp only [hpcv] at h; omega
-      · intro h; simp only [hpcv] at h; omega
-      · intro h; simp only [hpcv] at h; omega
+        change (u.ctl 0).pc + 1 = _ at h; omega
+      · intro h; change (u.ctl 0).pc + 1 = _ at h; omega
+      · intro h; change (u.ctl 0).pc + 1 = _ at h; omega
       · intro h
-        rcases h with h | h | h | h | h <;> simp only [hpcv] at h <;> omega
+        rcases h with h | h | h | h | h <;> change (u.ctl 0).pc + 1 = _ at h <;> omega
       · intro h
-        rcases h with h | h <;> simp only [hpcv] at h <;> omega
-      · intro h; simp only [hpcv] at h; omega
-      · intro h; simp only [hpcv] at h; omega
+        rcases h with h | h <;> change (u.ctl 0).pc + 1 = _ at h <;> omega
+      · intro h; change (u.ctl 0).pc + 1 = _ at h; omega
+      · intro h; change (u.ctl 0).pc + 1 = _ at h; omega
       · intro _
         exact ⟨b, g, hcap1, hprog, hheld0⟩
     · -- share at `22`
@@ -96,8 +96,8 @@ theorem out_act_free_late {hw : Hw} (hpw : hw.pageWords ≠ 0)
         Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
           ⟨b, g, 0, _, _, _, _, _, rfl, hpc, rfl, ⟨cell, hcells, hgen, hstate⟩⟩)))))⟩
       · show CtlBook (upd u.ctl 0 _ c); rw [updAtOther _ _ hc]; exact (hother c hc).2
-      ·         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (by change (u.ctl 0).pc + 1 = 23; omega))))))))))))))))
+      ·         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (by change (u.ctl 0).pc + 1 = 23; omega)))))))))))))))))
       · intro _
         exact (atJoin_reg (code := elaborateText p_out) 3).trans (hreg3f (by omega))
       · intro h
