@@ -2,6 +2,8 @@ module
 
 public import Core.Trusted.Proofs.K3.BP.CanonB
 public import Core.Trusted.Proofs.K3.B.RunsB
+public import Core.Trusted.Proofs.K3.BP.ProbB
+public import Core.Trusted.Proofs.K3.M1.Prob.FreshDraw
 
 @[expose] public section
 
@@ -374,7 +376,7 @@ theorem pick_couple_p0 {hw : Hw} (hrows : M0.rowsHold p0 hw) {ℓ : Nat} {A A' :
     observation, so their expectations over the observation agree at every depth. -/
 theorem k3_probNoninterferentB {hw : Hw} (hrows : M0.rowsHold p0 hw) (ℓ : Nat) :
     ProbNoninterferentB (M0.execsB p0 hw) (M0.decl p0) (M0.initDom p0) ℓ
-      (M0.lowObsB p0 hw ℓ) := by
+      (M0.lowObsB p0 hw ℓ) hw.freshRandom := by
   classical
   intro A A' hvalid hvalid' _ _ hsame k T
   have key : ∀ (n : Nat) (hs hs' : List Execution),
@@ -420,6 +422,8 @@ theorem k3_probNoninterferentB {hw : Hw} (hrows : M0.rowsHold p0 hw) (ℓ : Nat)
           exact ReachedG.step 0 hdraw' hr'
         simp only [expOfG, hrnd, hrnd']
         exact ih _ _ hreach1 hreach1' hchain'
+  have hrandom : ∀ q, (M0.decl p0).random q = [] := p0_decl_probB.2.2.1
+  simp only [Gabbro.Core.Goal.M1.ProbFresh.probBF_eq_probB_of_noRandom hrandom]
   refine key k [] [] ReachedG.nil ReachedG.nil ⟨rfl, ?_⟩
   intro j
   exact ⟨rfl, fun _ => rfl, rfl, rfl, fun _ _ _ _ => Iff.rfl, fun _ _ => Iff.rfl⟩

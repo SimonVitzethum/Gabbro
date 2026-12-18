@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.A.ProbA
+public import Core.Trusted.Proofs.K3.M1.Prob.FreshDraw
 
 @[expose] public section
 
@@ -279,6 +280,8 @@ theorem k3_probNoninterferent {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults
         apply ih
         · rwa [hA] at hstep_reach
         · exact hstep_reach'
+  obtain ⟨-, -, hrandom, -, -, -, -, -, -⟩ := p0_decl_prob
+  simp only [Gabbro.Core.Goal.M1.ProbFresh.probOfF_eq_probOf_of_noRandom hrandom]
   exact key k [] ReachedG.nil ReachedG.nil
 
 end Gabbro.Core.Goal

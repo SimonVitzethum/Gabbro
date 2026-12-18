@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.Inout2.MemSecureProbA
+public import Core.Trusted.Proofs.K3.M1.Prob.FreshDraw
 public import Core.Trusted.Proofs.K3.M1.Inout2.Transient.MemTransientDetStep
 public import Core.Trusted.Proofs.K3.M1.Inout2.Transient.MemTransientDetSmall
 public import Core.Trusted.Proofs.K3.M1.Inout2.Transient.MemTransientDet
@@ -407,6 +408,7 @@ theorem k3m1_memFam_probNoninterferent {M : CodeModel} {txt : String} {base : Na
         apply ih
         · rwa [hA] at hstep_reach
         · exact hstep_reach'
+  simp only [Gabbro.Core.Goal.M1.ProbFresh.probOfF_eq_probOf_of_noRandom F.randomF]
   exact key k [] ReachedG.nil ReachedG.nil
 
 /-- Probabilistic noninterference over A at `p_mem`, for a model elaborating by

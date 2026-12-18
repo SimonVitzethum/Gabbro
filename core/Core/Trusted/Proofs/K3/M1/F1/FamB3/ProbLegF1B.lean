@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Proofs.K3.M1.F1.FamB3.ProbCoupleF1B
 public import Core.Trusted.Proofs.K3.M1.F1.FamB.LegsB
+public import Core.Trusted.Proofs.K3.M1.Prob.FreshDraw
 
 @[expose] public section
 
@@ -30,7 +31,7 @@ theorem f1_probNoninterferentB {M : CodeModel} {p : String} {head lbl ch : Nat}
     (hdom0init : ∀ c, M.initDom p c = 0)
     (hrandom : ∀ q, (M.decl p).random q = []) (ℓ : Nat) :
     ProbNoninterferentB (M.execsB p h) (M.decl p) (M.initDom p) ℓ
-      (M.lowObsB p h ℓ) := by
+      (M.lowObsB p h ℓ) h.freshRandom := by
   classical
   intro A A' hvalid hvalid' _ _ hsame k T
   have key : ∀ (n : Nat) (hs hs' : List Execution),
@@ -78,6 +79,7 @@ theorem f1_probNoninterferentB {M : CodeModel} {p : String} {head lbl ch : Nat}
           exact ReachedG.step 0 hdraw' hr'
         simp only [expOfG, hrnd, hrnd']
         exact ih _ _ hreach1 hreach1' hchain'
+  simp only [Gabbro.Core.Goal.M1.ProbFresh.probBF_eq_probB_of_noRandom hrandom]
   refine key k [] [] ReachedG.nil ReachedG.nil ⟨rfl, ?_⟩
   intro j
   exact ⟨rfl, fun _ => rfl, rfl, rfl, fun _ _ _ _ => Iff.rfl, fun _ _ => Iff.rfl⟩
@@ -87,7 +89,7 @@ theorem k3m1_pDet_probNoninterferentB {M : CodeModel} (hE : M.elaborate = elabor
     {h : Hw} (_hrows : M.rowsHold p_det h) (_hf : h.faults = false)
     (hc : h.cpuFaults = false) (ℓ : Nat) :
     ProbNoninterferentB (M.execsB p_det h) (M.decl p_det) (M.initDom p_det) ℓ
-      (M.lowObsB p_det h ℓ) := by
+      (M.lowObsB p_det h ℓ) h.freshRandom := by
   obtain ⟨ho, -, -, -, -, -, hrandom, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -,
     hdomtxt, hlab⟩ := pDet_declF1
   exact f1_probNoninterferentB (head := 4) (lbl := 0) (ch := 0) (qlab := fun _ => 0)
@@ -99,7 +101,7 @@ theorem k3m1_pFault_probNoninterferentB {M : CodeModel} (hE : M.elaborate = elab
     {h : Hw} (_hrows : M.rowsHold p_fault h) (_hf : h.faults = false)
     (hc : h.cpuFaults = false) (ℓ : Nat) :
     ProbNoninterferentB (M.execsB p_fault h) (M.decl p_fault) (M.initDom p_fault) ℓ
-      (M.lowObsB p_fault h ℓ) := by
+      (M.lowObsB p_fault h ℓ) h.freshRandom := by
   obtain ⟨ho, -, -, -, -, -, hrandom, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -,
     hdomtxt, hlab⟩ := pFault_declF1
   exact f1_probNoninterferentB (head := 3) (lbl := 0) (ch := 0) (qlab := fun _ => 0)
@@ -111,7 +113,7 @@ theorem k3m1_pShare_probNoninterferentB {M : CodeModel} (hE : M.elaborate = elab
     {h : Hw} (_hrows : M.rowsHold p_share h) (_hf : h.faults = false)
     (hc : h.cpuFaults = false) (ℓ : Nat) :
     ProbNoninterferentB (M.execsB p_share h) (M.decl p_share) (M.initDom p_share) ℓ
-      (M.lowObsB p_share h ℓ) := by
+      (M.lowObsB p_share h ℓ) h.freshRandom := by
   obtain ⟨ho, -, -, -, -, -, hrandom, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -,
     hdomtxt, hlab⟩ := pShare_declF1
   exact f1_probNoninterferentB (head := 4) (lbl := 0) (ch := 0) (qlab := fun _ => 0)
@@ -123,7 +125,7 @@ theorem k3m1_pSecret_probNoninterferentB {M : CodeModel}
     (hE : M.elaborate = elaborateText) {h : Hw} (_hrows : M.rowsHold p_secret h)
     (_hf : h.faults = false) (hc : h.cpuFaults = false) (ℓ : Nat) :
     ProbNoninterferentB (M.execsB p_secret h) (M.decl p_secret) (M.initDom p_secret) ℓ
-      (M.lowObsB p_secret h ℓ) := by
+      (M.lowObsB p_secret h ℓ) h.freshRandom := by
   obtain ⟨ho, -, -, -, -, -, hrandom, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -,
     hdomtxt, hlab⟩ := pSecret_declF1
   exact f1_probNoninterferentB (head := 4) (lbl := 0) (ch := 0)
@@ -136,7 +138,7 @@ theorem k3m1_pBlind_probNoninterferentB {M : CodeModel}
     (hE : M.elaborate = elaborateText) {h : Hw} (_hrows : M.rowsHold p_blind h)
     (_hf : h.faults = false) (hc : h.cpuFaults = false) (ℓ : Nat) :
     ProbNoninterferentB (M.execsB p_blind h) (M.decl p_blind) (M.initDom p_blind) ℓ
-      (M.lowObsB p_blind h ℓ) := by
+      (M.lowObsB p_blind h ℓ) h.freshRandom := by
   obtain ⟨ho, -, -, -, -, -, hrandom, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -,
     hdomtxt, hlab⟩ := pBlind_declF1
   exact f1_probNoninterferentB (head := 7) (lbl := 1) (ch := 1) (qlab := fun _ => 0)

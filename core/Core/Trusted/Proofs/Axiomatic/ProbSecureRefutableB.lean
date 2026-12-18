@@ -207,14 +207,15 @@ theorem advB_prob (v : Nat) (P : List Execution → Prop) :
     secret. -/
 theorem probNoninterferentB_refutable :
     ¬ ProbNoninterferentB (fun _ => True) (probDecl []) (fun _ => 0) 0
-      (fun h => (lastExec (fun _ => 0) h).firstAnswer 0) := by
+      (fun h => (lastExec (fun _ => 0) h).firstAnswer 0) true := by
   intro h
   have hb : ∀ v, (advB v).BlindAt (probDecl []) (fun _ => 0) 0 (fun h => (lastExec (fun _ => 0) h).firstAnswer 0) :=
     fun v _ _ hr hr' _ => advB_match v v hr hr'
   have hs : (advB 5).SameLow (probDecl []) (fun _ => 0) 0 (fun h => (lastExec (fun _ => 0) h).firstAnswer 0)
       (advB 0) := fun _ _ hr hr' _ => advB_match 5 0 hr hr'
   have he := h _ _ (advB_valid 5) (advB_valid 0) (hb 5) (hb 0) hs 1 (fun o => o = some 5)
-  rw [advB_prob, advB_prob] at he
+  rw [Gabbro.Core.Goal.M1.ProbFresh.probBF_true, Gabbro.Core.Goal.M1.ProbFresh.probBF_true,
+    advB_prob, advB_prob] at he
   have h5 : (lastExec (fun _ => 0) ([] ++ [advB 5 []])).firstAnswer 0 = some 5 := rfl
   have h0 : ¬ (lastExec (fun _ => 0) ([] ++ [advB 0 []])).firstAnswer 0 = some 5 := by
     intro hc

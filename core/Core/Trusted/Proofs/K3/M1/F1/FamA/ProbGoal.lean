@@ -2,6 +2,7 @@ module
 public import Core.Trusted.Proofs.K3.M1.F1.FamA.ChoiceA
 public import Core.Trusted.Proofs.K3.M1.F1.FamA.PairHistA
 public import Core.Trusted.Proofs.Axiomatic.ReachRefutable
+public import Core.Trusted.Proofs.K3.M1.Prob.FreshDraw
 @[expose] public section
 namespace Gabbro.Core.Goal.M1.FamA
 open Gabbro.Core.Ref
@@ -97,6 +98,7 @@ theorem f1_probNoninterferent {M : CodeModel} {p : String} {K Ls Ch : Nat}
         have hih := ih _ _ hstep_reach hstep_reach' hp'2
         simp only [f1_withDraw hrandom] at hih
         exact hih
+  simp only [Gabbro.Core.Goal.M1.ProbFresh.probOfF_eq_probOf_of_noRandom hrandom]
   exact key k [] [] ReachedG.nil ReachedG.nil
     (F1PairHistProb.nil (f1Pair_self (f1Inv_init hF.entry hdom hdur)))
 /-- The ProbNoninterferent leg for `p_det`. -/
