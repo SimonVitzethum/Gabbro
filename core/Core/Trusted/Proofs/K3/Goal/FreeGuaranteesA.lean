@@ -77,7 +77,8 @@ theorem k3_aGuaranteesFree : ∀ p h, M0.accepts p → M0.rowsHold p h → h.fau
       allStepsFree_allowed hallowed (by
         intro s r hr
         rcases hr with ⟨m, rfl, hmlab⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
-          ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> first | exact True.intro | exact rfl | rw [hmlab]),
+          ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> first | exact True.intro | exact rfl |
+            (show m.label &&& 0 = m.label; rw [hmlab])),
       ⟨allStepsFree_allowed hallowed (by
         intro s r hr
         rcases hr with ⟨m, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
