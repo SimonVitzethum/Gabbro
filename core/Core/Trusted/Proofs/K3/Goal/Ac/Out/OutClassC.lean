@@ -26,9 +26,9 @@ theorem outRefInv_after_emit_take {hw : Hw} (hpw : hw.pageWords ≠ 0)
   have href0 : OutRefInv hw u.ref := hu.1
   rcases hev with (⟨d, cell, w, vv, rd, rfl⟩ | ⟨b, d, cell, w, vv, rd, rfl, -, hover,
       hfreed, halign, hbound⟩ | ⟨d, cell, w, vv, rd, rfl, -⟩ |
-    ⟨b, g, d, cell, w, vv, rd, rfl, -⟩ | ⟨b, g, shp, d, cell, w, vv, rd, rfl, -, hshp,
-      hlive⟩ | ⟨b, g, shp, d, cell, w, vv, rd, rfl, -, hshp, hlive⟩ |
-    ⟨b, g, d, cell, w, vv, rd, rfl, -, hlive⟩ | ⟨q, d, cell, w, vv, rd, rfl, -, -⟩ |
+    ⟨b, g, d, cell, w, vv, rd, rfl, -, -, -, -⟩ | ⟨b, g, shp, d, cell, w, vv, rd, rfl, -, hshp,
+      hlive, -, -⟩ | ⟨b, g, shp, d, cell, w, vv, rd, rfl, -, hshp, hlive, -, -⟩ |
+    ⟨b, g, d, cell, w, vv, rd, rfl, -, hlive, -, -⟩ | ⟨q, d, cell, w, vv, rd, rfl, -, -⟩ |
     ⟨cap, ev, rfl, -, hlab, -, -, -, -, -⟩ | ⟨m, rfl, hl, hp⟩ | ⟨loc, gen, rfl⟩ |
     rfl | ⟨base, size, pup, rfl, hsizepos, hbasealign, hsizealign, hbound, hover,
       hfreed⟩ | ⟨dd, cap, rfl, -, hwr, husable⟩ | ⟨dd, cap, rfl, -, hwr, husable⟩ |
