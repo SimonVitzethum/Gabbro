@@ -379,7 +379,7 @@ theorem r309stale_shadow5 {M : CodeModel} (hE : M.elaborate = elaborateText) :
     Instr.memWords, Instr.memAddr, Option.toList_none, List.flatMap_nil, List.map_nil,
     List.append_nil, List.nil_append, List.filter_nil, List.foldl_nil, List.mem_cons,
     List.mem_singleton, List.not_mem_nil, or_false, ↓reduceIte, h4, h5, hctl, htaken, hcap,
-    r309stale_pre4, r309staleU4_msg9', Option.toList_some,
+    r309stale_pre4, r309staleU4_msg9', Option.toList_some, reduceCtorEq,
     show ¬ ((5 : Nat) = 4) by omega]
   exact ⟨True.intro, True.intro, True.intro, True.intro, True.intro⟩
 
