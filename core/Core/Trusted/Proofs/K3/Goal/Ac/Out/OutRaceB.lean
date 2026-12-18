@@ -96,7 +96,7 @@ theorem out_capUsed_cases {hw : Hw} {r : Step} (hr : AllowedOutFree hw r) {u : C
   · cases hbind
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨dd, cap, rfl,
       (Option.some.inj hbind).symm⟩)))))
-  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨dd, cap, rfl,
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨dd, cap, rfl,
       (Option.some.inj hbind).symm⟩))))))
   · cases hbind
   · cases hbind
@@ -204,8 +204,8 @@ theorem out_stepRace_cases {hw : Hw} {s : State} {run : Run}
         by_cases hcrash : ∃ k, i < k ∧ k < j ∧ run[k]? = some .crash
         · obtain ⟨k, hk1, hk2, hkc⟩ := hcrash
           exact StepHb.trans
-            (StepHb.sync ⟨hk1, Or.inr (Or.inr (Or.inr (Or.inl ⟨_, hi2, hkc⟩))))⟩)
-            (StepHb.sync ⟨hk2, Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hkc, _, hj2⟩)))))⟩)
+            (StepHb.sync ⟨hk1, Or.inr (Or.inr (Or.inr (Or.inl ⟨_, hi2, hkc⟩)))⟩)
+            (StepHb.sync ⟨hk2, Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hkc, _, hj2⟩))))⟩)
         · refine StepHb.sync ⟨hij, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
             (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
             (Or.inl ⟨1, cap, ev, none, 0, 0, ⟨b2, g2, true⟩, hi2, hj2, hloc, hgen,
