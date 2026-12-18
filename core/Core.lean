@@ -73,6 +73,7 @@ public import Core.Trusted.Proofs.Code.FairRuns
 public import Core.Trusted.Proofs.Code.FairProgress
 public import Core.Trusted.Proofs.Code.ProbRefutable
 public import Core.Trusted.Proofs.Code.ComposeNonVacuous
+public import Core.Trusted.Proofs.Code.ComposeSwap
 public import Core.Trusted.Proofs.Code.ProbSecureRefutable
 public import Core.Trusted.Proofs.Code.PollAsked
 public import Core.Trusted.Proofs.Code
@@ -125,7 +126,6 @@ public import Core.Trusted.Proofs.AB.Agree.Temporal
 public import Core.Trusted.Proofs.AB.Agree.Memory
 public import Core.Trusted.Proofs.AB.Agree.Held
 public import Core.Trusted.Proofs.AB.NoLeakParts
-public import Core.Trusted.Proofs.AB.Agree.NoLeakSwitch
 public import Core.Trusted.Proofs.AB.Agree.NoLeak
 public import Core.Trusted.Proofs.AB.Agree.CryptoFacts
 public import Core.Trusted.Proofs.AB.Agree.Crypto

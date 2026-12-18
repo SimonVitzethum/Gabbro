@@ -329,4 +329,27 @@ theorem ref235_1 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   intro hget
   exact hnot (hget 0)
 
+/-- The gadget template of the `Portable` refuter: set the address, set the
+    value `7`, exchange it into memory at `60`, load it back, loop. -/
+def port6Template : List (S.SInstr × Option S.SOp) :=
+  [(S.SInstr.movRI .rbx 60, none), (S.SInstr.movRI .rax 7, none),
+    (S.SInstr.xchg ⟨.rbx, 0⟩ .rax, none), (S.SInstr.load .rdx ⟨.rbx, 0⟩, none),
+    (S.SInstr.jmp 4, none)]
+/-- The phase of the single thread of the exchange gadget on detecting
+    hardware: before the exchange (at `rip` `0`, `1` or `2`), or trapped at
+    the exchange (`done` at `rip` `2`). -/
+def Port6Phase (t : S.Thread) : Prop :=
+  (t.rip = 0 ∧ t.reg .rbx = 0 ∧ t.reg .rax = 0 ∧ t.reg .rdx = 0 ∧ t.buf = [] ∧
+    t.done = false) ∨
+  (t.rip = 1 ∧ t.reg .rbx = 60 ∧ t.reg .rax = 0 ∧ t.reg .rdx = 0 ∧ t.buf = [] ∧
+    t.done = false) ∨
+  (t.rip = 2 ∧ t.reg .rbx = 60 ∧ t.reg .rax = 7 ∧ t.reg .rdx = 0 ∧ t.buf = [] ∧
+    t.done = false) ∨
+  (t.done = true ∧ t.rip = 2 ∧ t.buf = [])
+/-- The single-thread state of the exchange gadget: still before (or trapped
+    at) the exchange, and the word at `60` still reads `0`. -/
+def Port6State (s : S.SState) : Prop :=
+  ∃ t, (∀ j, s.threads j = if j = 0 then some t else none) ∧ Port6Phase t ∧
+    S.read64 s.mem 60 = 0
+
 end Gabbro.Core.Goal.M1.RefS
