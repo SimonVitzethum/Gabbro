@@ -289,6 +289,194 @@ def EveryEventOccurs : Prop :=
 def NonVacuousB : Prop :=
   GuaranteesIndependent ∧ EveryEventOccurs
 
+
+/-- A one-event execution whose only event is no access, allocation, comparison, cryptographic
+    operation, wrap, lock, grant, send, end, switch, preemption or crash and which uses no handle
+    and cites no answer is consistent at trivial parameters: every guarantee quantifies over events
+    of those other kinds, and the remaining ones hold of a list with no requirement, crash,
+    acquisition or reads-from. -/
+theorem consistent_single_dev (e0 : Ev)
+    (hmem : ∀ i e, (Execution.ofList [e0] (fun _ => 0)).event i = some e → i = 0 ∧ e = e0)
+    (huses : ∀ c h, e0.Uses c h → False)
+    (hcites : e0.cites = none)
+    (hidx : ∀ k ∈ ([2, 17, 13, 12, 0, 1, 6, 20, 7, 10, 36, 14, 15, 29, 5, 3, 22, 27, 25, 16] :
+      List Nat), e0.ctorIdx ≠ k)
+    (hct : e0.isCtEq = false) (hreq : e0.isRequire = false) (hcrash : e0.isCrash = false)
+    (hacq : e0.isAcquire = false) (hnorf : e0.noRf = true) :
+    Consistent (Execution.ofList [e0] (fun _ => 0)) (some 0) (fun _ => none) (fun _ => true)
+      (fun _ => false) := by
+  have hcontra : ∀ {ctor : Ev} {i : Nat},
+      (Execution.ofList [e0] (fun _ => 0)).event i = some ctor →
+      ctor.ctorIdx ∈ ([2, 17, 13, 12, 0, 1, 6, 20, 7, 10, 36, 14, 15, 29, 5, 3, 22, 27, 25, 16] :
+        List Nat) → False := by
+    intro ctor i hi hk
+    exact hidx _ hk (congrArg Ev.ctorIdx (hmem i _ hi).2)
+  have hnoSw : ∀ i j, ¬ Sw (Execution.ofList [e0] (fun _ => 0)) i j := by
+    intro i j h
+    rcases h with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw1, hw2⟩ | h | ⟨c, c', d, e, _, hi, hj⟩ |
+      ⟨c, c', hi, hj⟩ | ⟨c, c', hs, e, hj, hi, hh⟩
+    · exact hcontra hi (by decide)
+    · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, hi, _, _⟩ |
+        ⟨⟨_, hi⟩, hj⟩ | ⟨_, _, _, _, _, hi, _, _⟩ |
+        ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, hi, _, _⟩ | ⟨hi, _⟩ |
+        ⟨_, _, _, hi, _⟩⟩ <;>
+        first | exact hcontra hi (by decide) | exact hcontra hj (by decide)
+    · exact hcontra hi (by decide)
+    · exact hcontra hi (by decide)
+    · exact hcontra hj (by decide)
+  refine ⟨ofList_wellFormed _ _ hnoSw, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+    required_ofList _ _ ?_, crash_ofList _ _ ?_, exclusive_ofList _ _ ?_,
+    readsFromReal_ofList _ _ ?_⟩
+  · refine ⟨?_, spatialCompare_ofList _ _ ?_⟩
+    · intro i h e a d hi
+      exact (hcontra hi (by decide)).elim
+    · simp only [List.all_cons, List.all_nil, hct, Bool.not_false, Bool.and_true]
+  · refine ⟨?_, ?_, ?_, ?_, ?_⟩
+    · intro i ev c h hi hu
+      obtain ⟨_, rfl⟩ := hmem i ev hi
+      exact (huses c h hu).elim
+    · intro i c key dest hev
+      exact (hcontra hev (by decide)).elim
+    · intro i c key nl v purpose algo dur nf hev
+      exact (hcontra hev (by decide)).elim
+    · intro f g base gen hf _
+      rcases hf with ⟨c, h, d, shp, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ <;>
+        exact (hcontra heq (by decide)).elim
+    · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 p2 h1 _
+      obtain ⟨c, dur, ly, shp, heq⟩ := h1
+      exact (hcontra heq (by decide)).elim
+  · refine ⟨?_, ?_⟩
+    · intro a b s g o l k p hCr
+      obtain ⟨c, dur, ly, shp, heq⟩ := hCr
+      exact (hcontra heq (by decide)).elim
+    · intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 h1 _ _ _ _
+      obtain ⟨c, dur, ly, shp, heq⟩ := h1
+      exact (hcontra heq (by decide)).elim
+  · intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hne hloc hw hna
+    exact (hcontra hi (by decide)).elim
+  · refine ⟨?_, ?_, ?_⟩
+    · intro i h e a d hev
+      exact (hcontra hev (by decide)).elim
+    · intro i c m ch r a hev
+      exact (hcontra hev (by decide)).elim
+    · intro i c d h a shp hev
+      exact (hcontra hev (by decide)).elim
+  · refine ⟨?_, ?_, ?_, ?_, ?_⟩
+    · intro i c h hev _ _
+      exact (hcontra hev (by decide)).elim
+    · intro i c l r hev _ _
+      exact (hcontra hev (by decide)).elim
+    · intro i c d h hev _ _
+      exact (hcontra hev (by decide)).elim
+    · intro i c d l r hev _ _
+      exact (hcontra hev (by decide)).elim
+    · intro i c₀ c hs l r hev _ _
+      exact (hcontra hev (by decide)).elim
+  · intro i c d h a shp hev
+    exact (hcontra hev (by decide)).elim
+  · refine ⟨?_, ?_⟩
+    · intro i c l rank hev _ _
+      exact (hcontra hev (by decide)).elim
+    · intro i c l hev _
+      exact (hcontra hev (by decide)).elim
+  · intro i e a c m hi hc _
+    obtain ⟨_, rfl⟩ := hmem i e hi
+    rw [hcites] at hc
+    cases hc
+  · intro i c a b dur fa fb n hev _
+    exact (hcontra hev (by decide)).elim
+  · intro i c m ch r a hev
+    exact (hcontra hev (by decide)).elim
+  · refine ⟨?_, ?_, ?_, ?_⟩
+    · intro i h e a d hev _
+      exact (hcontra hev (by decide)).elim
+    · intro i c key nonce purpose algo d nf hev
+      exact (hcontra hev (by decide)).elim
+    · intro i c key dest hev
+      exact (hcontra hev (by decide)).elim
+    · intro i c a b dur fa fb hev
+      exact (hcontra hev (by decide)).elim
+  · refine ⟨?_, ?_⟩
+    · intro i c d' hev
+      exact (hcontra hev (by decide)).elim
+    · intro i c d' hev
+      exact (hcontra hev (by decide)).elim
+  · intro d b hb
+    cases hb
+  · simp only [List.all_cons, List.all_nil, hreq, Bool.not_false, Bool.and_true]
+  · simp only [List.all_cons, List.all_nil, hcrash, Bool.not_false, Bool.and_true]
+  · simp only [List.all_cons, List.all_nil, hacq, Bool.not_false, Bool.and_true]
+  · simp only [List.all_cons, List.all_nil, hnorf, Bool.and_true]
+
+/-- The one-event run of a device write. -/
+def xDevW : Execution :=
+  Execution.ofList [.devWrite ⟨0, 0, true⟩ ⟨0, .write, 0, .rlx, 0, none, 1, 0, 0⟩] (fun _ => 0)
+
+/-- The only event of the device-write run is at index `0`. -/
+theorem xDevW_cases : ∀ i (e : Ev), xDevW.event i = some e →
+    i = 0 ∧ e = .devWrite ⟨0, 0, true⟩ ⟨0, .write, 0, .rlx, 0, none, 1, 0, 0⟩ := by
+  intro i e h
+  have h' : ([.devWrite ⟨0, 0, true⟩ ⟨0, .write, 0, .rlx, 0, none, 1, 0, 0⟩] : List Ev)[i]? =
+      some e := h
+  have hlt : i < 1 := (List.getElem?_eq_some_iff.mp h').1
+  interval_cases i
+  simp only [List.getElem?_cons_zero, Option.some.injEq] at h'
+  exact ⟨rfl, h'.symm⟩
+
+/-- The device-write run is consistent. -/
+theorem xDevW_consistent : Consistent xDevW (some 0) (fun _ => none) (fun _ => true)
+    (fun _ => false) :=
+  consistent_single_dev _ xDevW_cases (fun c h hu => False.elim hu) rfl
+    (by intro k hk
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hk
+        rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+          rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
+    rfl rfl rfl rfl rfl
+
+/-- The one-event run of a device drain. -/
+def xDrain : Execution := Execution.ofList [.drainDev 0] (fun _ => 0)
+
+/-- The only event of the drain run is at index `0`. -/
+theorem xDrain_cases : ∀ i (e : Ev), xDrain.event i = some e → i = 0 ∧ e = .drainDev 0 := by
+  intro i e h
+  have h' : ([.drainDev 0] : List Ev)[i]? = some e := h
+  have hlt : i < 1 := (List.getElem?_eq_some_iff.mp h').1
+  interval_cases i
+  simp only [List.getElem?_cons_zero, Option.some.injEq] at h'
+  exact ⟨rfl, h'.symm⟩
+
+/-- The drain run is consistent. -/
+theorem xDrain_consistent : Consistent xDrain (some 0) (fun _ => none) (fun _ => true)
+    (fun _ => false) :=
+  consistent_single_dev _ xDrain_cases (fun c h hu => False.elim hu) rfl
+    (by intro k hk
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hk
+        rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+          rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
+    rfl rfl rfl rfl rfl
+
+/-- The one-event run of a translation-cache flush. -/
+def xFlush : Execution := Execution.ofList [.flushDev 0 0 0] (fun _ => 0)
+
+/-- The only event of the flush run is at index `0`. -/
+theorem xFlush_cases : ∀ i (e : Ev), xFlush.event i = some e → i = 0 ∧ e = .flushDev 0 0 0 := by
+  intro i e h
+  have h' : ([.flushDev 0 0 0] : List Ev)[i]? = some e := h
+  have hlt : i < 1 := (List.getElem?_eq_some_iff.mp h').1
+  interval_cases i
+  simp only [List.getElem?_cons_zero, Option.some.injEq] at h'
+  exact ⟨rfl, h'.symm⟩
+
+/-- The flush run is consistent. -/
+theorem xFlush_consistent : Consistent xFlush (some 0) (fun _ => none) (fun _ => true)
+    (fun _ => false) :=
+  consistent_single_dev _ xFlush_cases (fun c h hu => False.elim hu) rfl
+    (by intro k hk
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hk
+        rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+          rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
+    rfl rfl rfl rfl rfl
+
 /-- Every kind of event occurs in a consistent run. -/
 theorem everyEventOccurs : EveryEventOccurs := by
   intro e
@@ -328,6 +516,9 @@ theorem everyEventOccurs : EveryEventOccurs := by
   | erase _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 13, _, occursAtErase, rfl⟩
   | clause _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 37, _, occursAtClause, rfl⟩
   | share _ _ _ => exact ⟨xShare, 0, _, _, _, xShare_consistent, 1, _, rfl, rfl⟩
+  | devWrite _ _ => exact ⟨xDevW, some 0, _, _, _, xDevW_consistent, 0, _, rfl, rfl⟩
+  | drainDev _ => exact ⟨xDrain, some 0, _, _, _, xDrain_consistent, 0, _, rfl, rfl⟩
+  | flushDev _ _ _ => exact ⟨xFlush, some 0, _, _, _, xFlush_consistent, 0, _, rfl, rfl⟩
   | tick _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 38, _, occursAtTick, rfl⟩
   | glitch _ _ _ _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 54, _, occursAtGlitch, rfl⟩
   | preempt _ _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 55, _, occursAtPreempt, rfl⟩

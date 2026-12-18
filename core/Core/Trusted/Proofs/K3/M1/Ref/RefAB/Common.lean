@@ -58,7 +58,7 @@ theorem refHwExists : ∃ h : Hw, h.PlatformOk ∧ h.faults = false ∧ h.cpuFau
       mca := false, imageIntact := true } with hhdef
   refine ⟨h, ?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl,
     rfl, ?_⟩
-  · refine ⟨hh0, ⟨9, by decide, rfl⟩, fun _ _ _ => Nat.zero_lt_one, rfl, ?_, rfl, rfl, rfl⟩
+  · refine ⟨hh0, ⟨9, by decide, rfl⟩, fun _ _ _ => Nat.zero_lt_one, rfl, ?_⟩
     intro tl x
     show tl.foldl (fun acc p => acc + p.2) 0 + x.2 ≤ (tl ++ [x]).foldl (fun acc p => acc + p.2) 0
     rw [List.foldl_append]
@@ -83,8 +83,8 @@ theorem platformOk_with {h : Hw} (hp : h.PlatformOk) (f cf cr mc bh : Bool)
     ({ h with
       faults := f, cpuFaults := cf, crashes := cr, mca := mc, blindHost := bh,
       confined := conf }).PlatformOk := by
-  obtain ⟨hc, hpage, hdur, hwall0, hwall, hdma, hflush, hpersist⟩ := hp
-  exact ⟨hc, hpage, hdur, hwall0, hwall, hdma, hflush, hpersist⟩
+  obtain ⟨hc, hpage, hdur, hwall0, hwall⟩ := hp
+  exact ⟨hc, hpage, hdur, hwall0, hwall⟩
 
 /-- The blind host of the default contract (host `0`, the generic contract) is false. -/
 theorem blind_osZero :
