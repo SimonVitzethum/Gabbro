@@ -105,7 +105,8 @@ theorem genB_silent_1 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
            | (exfalso; simp only [hpcv] at h; unfold GenCapRange at h; unfold GenCapRangeB at h
               rcases hnv with hnv | ⟨off, hnv, hj⟩
               · omega
-              · rcases hj with hj | ⟨r, hj⟩ <;> cases hj <;> omega)
+              · rcases hj with hj | ⟨r, hj⟩ <;> cases hj <;>
+                (have h2 : (t.atJoin (M.code p_big).joinAt).pc + 1 = nv := hpcv; omega))
            | (refine hgenB _ (Or.inr ⟨8, ?_, ?_⟩) lb hl
               unfold LinkPair LinkPairB
               rw [hpc]
@@ -120,7 +121,7 @@ theorem genB_silent_1 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
               try unfold GenCapRange
               unfold GenCapRangeB
               rw [hpc]
-              trace_state)
+              omega)
        · first
            | (refine hgenB _ (Or.inr ⟨8, ?_, ?_⟩) lb hl
               unfold LinkPair LinkPairB
