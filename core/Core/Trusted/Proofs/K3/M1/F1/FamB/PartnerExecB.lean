@@ -215,7 +215,7 @@ theorem executionOf_recvMap {M : CodeModel} {p : String} {head lbl ch : Nat} {ql
         (recvMap φ x).LiveAt pp.1 h.base h.gen) ∨
       (∃ d h shp, pp.2 = .share c d h shp ∧ (M.decl p).outside d = false ∧ (M.decl p).device d = false ∧ (recvMap φ x).Holds c h pp.1 ∧
         (recvMap φ x).LiveAt pp.1 h.base h.gen) ∨
-      (∃ c' hs, pp.2 = .preempt c c' hs ∧ (M.decl p).outside c' = false) ∨
+      (∃ c' hs, pp.2 = .preempt c c' hs ∧ (M.decl p).outside c' = false ∧ h.noSignals = false) ∨
       (∃ l g, pp.2 = .flushDev c l g)) := by
     intro c
     obtain ⟨evs, hevOf, hinfo⟩ := hctxs c
