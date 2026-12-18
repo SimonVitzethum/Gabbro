@@ -180,6 +180,7 @@ theorem pmInvFree_init {M : CodeModel} (hE : M.elaborate = elaborateText) {s : S
     PmInvFree ⟨s, ctl, fun _ => 0, []⟩ := by
   obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hdomains, -⟩ :=
     pPreempt_declAt
+  have hsA := hs
   obtain ⟨-, -, hheld, hended, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hstarted, -, -, -, -,
     -, -, -, -, -, -, -, -, -, -, -, -, -⟩ := hs
   have hcode : M.code p_preempt = elaborateText p_preempt := pPreempt_code_of hE
@@ -192,7 +193,7 @@ theorem pmInvFree_init {M : CodeModel} (hE : M.elaborate = elaborateText) {s : S
     have h := (hctl 2).1
     rw [hcode, pPreempt_entry_all] at h
     simpa only [↓reduceIte] using h
-  refine ⟨pmRefInvFree_init hs hdom0 hdurn, Or.inl hpc0, ?_, ?_, ?_, ?_, ?_, Or.inl hpc2, ?_, ?_,
+  refine ⟨pmRefInvFree_init hsA hdom0 hdurn, Or.inl hpc0, ?_, ?_, ?_, ?_, ?_, Or.inl hpc2, ?_, ?_,
     ?_⟩
   · intro _
     show s.started 2 = false
