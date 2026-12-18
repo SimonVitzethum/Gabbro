@@ -210,6 +210,7 @@ theorem reading_scOrder {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
         rw [hwev]
         show (ee.kind.writes && decide (ee.loc = e.loc)) = true
         rw [hww, decide_eq_true hlw]
+        rfl
       have hS : survivesIn (readRun (State.empty dom dR) [] (run.take j)) e.loc v = true := by
         apply survivesIn_iff.mpr
         right
