@@ -57,7 +57,7 @@ theorem genB_emit_at_else_2b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
           decide
         · intro st hL
           rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hL
-          exact (linkPairB_at_29 hL).1
+          exact (linkPairB_false_at_29 hL).elim
       · refine actB_false_of_allocFail (k := 1) (stReg := 8) ?_ ?_ ?_
           ?_ ?_ ?_ hK hdisjK
         · rw [tctl_put_reg_self]
@@ -77,7 +77,7 @@ theorem genB_emit_at_else_2b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
           decide
         · intro st hL
           rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hL
-          exact Or.inl (linkPairB_at_29 hL).2
+          exact (linkPairB_false_at_29 hL).elim
         · intro st hL
           rw [hpc] at hL
           exact linkPairB_false_at_28 hL
