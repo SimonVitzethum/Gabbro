@@ -365,7 +365,8 @@ theorem r5_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
             some (.act 0 (some (.switchDomain 0 1)) visSw dSw cellSw wSw
               (Instr.switchDomain 1).readsArrival)] := by
         intro visMsg visStore visSw dMsg cellMsg wMsg dStore cellStore wStore dSw cellSw wSw
-        rw [hes1]; rfl
+        rw [hes1]
+        exact rfl
       refine ⟨r5Evs _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _,
         dC, cell1, w1, visA, dA, cell2, w2, visBr, dBr, cellBr, wBr, visAsk, dAsk, cellAsk,
         wAsk, visTake, dTake, cellTake, wTake,
@@ -379,7 +380,7 @@ theorem r5_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
                       ((((v5.ctl 0).atJoin (M.code r5)).msg 4).elim 0 Msg.label)
                       (((v5.ctl 0).atJoin (M.code r5)).msgLab 4))
                       (((v5.ctl 0).atJoin (M.code r5)).ctlLab))).next
-                  (.msgPayload 2 4)))),
+                  (.msgPayload 2 4))),
         (visibleTo v6.ref (some (.access 0 ⟨0, 0, true⟩ ⟨0, .write, 7, .sc, 7, none, 1, 0, 1⟩ none d5))),
         (h.dur (.store 1 2 2 .sc 0 1 none) (v6.uarch (h.timingCell (v6.ref.dom 0))) (ctlView (v6.ctl 0) (.store 1 2 2 .sc 0 1 none))),
         (h.timingCell (v6.ref.dom 0)),
