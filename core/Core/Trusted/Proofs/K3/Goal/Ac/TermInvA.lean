@@ -64,14 +64,14 @@ theorem term_allowed_emit {u : CSys} {e : Option CEv} (he : TermEvForm u e) :
   · rcases hst with rfl | rfl | rfl
     · exact Or.inl ⟨q, rfl⟩
     · exact Or.inr (Or.inl ⟨d, rd, rfl⟩)
-    · exact Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩))
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩)))))))
   · rcases hst with rfl | rfl
     · exact Or.inr (Or.inl ⟨d, rd, rfl⟩)
-    · exact Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩))
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩)))))))
   · rcases hst with rfl | rfl | rfl
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (rfl))))))))
     · exact Or.inr (Or.inl ⟨d, rd, rfl⟩)
-    · exact Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩))
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩)))))))
   · rcases hst with rfl
     exact Or.inr (Or.inr (Or.inr (Or.inl ⟨m, rfl, hl, hp⟩)))
   · rcases hst with rfl
@@ -81,7 +81,7 @@ theorem term_allowed_emit {u : CSys} {e : Option CEv} (he : TermEvForm u e) :
   · rcases hst with rfl
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨pc, n, cell, w, sc, ds, rfl⟩))))))
   · rcases hst with rfl
-    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩))))))
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩)))))))
 
 /-- A free admissible start at `p_term` keeps the free-start invariant. -/
 theorem invTermFree_init {M : CodeModel} (hE : M.elaborate = elaborateText)
