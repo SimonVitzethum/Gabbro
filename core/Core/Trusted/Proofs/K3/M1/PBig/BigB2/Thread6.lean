@@ -117,7 +117,7 @@ theorem noEnds_between {x : Execution} {pw : Nat} {evs : List (Nat × Ev)} {i j 
   have hcond : ¬ ((e.ctx = 0 ∧ e.ofHw = false) ∨ e = .crash) :=
     fun hc => hnotmem (hev2 f e hf hc)
   have hform := hbform f e hfj hf
-  rcases hform with ⟨_, _, _, _, _, _, _, hh, _, _, _⟩ | ⟨_, _, _, _, _, hh, _, _⟩ | ⟨_, hh, _⟩
+  rcases hform with ⟨_, _, _, _, _, _, _, hh, _, _, _⟩ | ⟨_, _, _, _, _, hh, _, _⟩ | ⟨_, _, _, _, hh, _⟩
     | ⟨_, hh⟩ | ⟨_, _, _, _, hh, _⟩ | ⟨_, _, _, _, _, _, hh, _⟩ | ⟨_, _, _, _, _, hh, _⟩
     | ⟨_, _, _, hh, _⟩ | ⟨_, hh⟩ | ⟨_, hh⟩ | ⟨_, hh⟩ | ⟨_, hh⟩ | ⟨_, hh⟩
     | ⟨_, _, _, _, _, hh⟩ | ⟨_, _, hh⟩ | ⟨_, _, hh⟩ | ⟨_, _, _, _, _, hh⟩ | hh | hh | hh | hh
@@ -166,7 +166,11 @@ theorem genB_transfer {x : Execution} {i j pc : Nat} {t t' : TCtl}
   rcases hl with ⟨a2, sz2, ow2, kd2, pu2, st2, hcr2, hcell2, hne2⟩ | ⟨hnocr, htop⟩
   · exact hall0 a2 _ sz2 _ ow2 lb kd2 pu2 hcr2
   · exfalso
-    obtain ⟨a3, sz3, own3, l3, kd3, pu3, st3, hcr3, hcell3, hst3ne⟩ := genB_alive hgenB hK
+    have hK2 : GenCapRange pc K ∨ ∃ st, LinkPair pc K st ∧ t.reg st ≠ 0 := by
+      rcases hK with h | ⟨st, hl2, hr⟩
+      · exact Or.inl h
+      · exact Or.inr ⟨st, hl2, by rw [← hreg st]; exact hr⟩
+    obtain ⟨a3, sz3, own3, l3, kd3, pu3, st3, hcr3, hcell3, hst3ne⟩ := genB_alive hgenB hK2
     obtain ⟨st4, hcell4, hst4ne⟩ := cellsAt_alive_of_alive j i (t.cap K).base sz3
       (t.cap K).gen st3 hij hcell3 hst3ne
       (fun f e hf hf1 hf2 => hends (t.cap K).base f e hf hf1 hf2)
@@ -188,7 +192,7 @@ theorem cellsAt_some_created {x : Execution} :
     cases h
   | succ i ih =>
     intro base sz gen st h
-    show Execution.cellsStep (x.event i) (x.cellsAt i) base = some (sz, gen, st) at h
+    simp only [Execution.cellsAt] at h
     cases hev : x.event i with
     | none =>
       simp only [Execution.cellsAt, Execution.cellsStep, hev] at h
@@ -199,7 +203,7 @@ theorem cellsAt_some_created {x : Execution} :
       | alloc c b2 sz2 gn2 ow2 lb2 kd2 pu2 du2 ly2 shp2 =>
         by_cases hb : base = b2
         · subst hb
-          simp only [Execution.cellsStep, hev, ↓reduceIte] at h
+          simp only [Execution.cellsAt, Execution.cellsStep, hev, ↓reduceIte] at h
           injection h with h1 h2 h3
           subst h1
           subst h2
@@ -210,7 +214,7 @@ theorem cellsAt_some_created {x : Execution} :
       | free c h d shp =>
         by_cases hb : base = h.base
         · subst hb
-          simp only [Execution.cellsStep, hev, ↓reduceIte] at h
+          simp only [Execution.cellsAt, Execution.cellsStep, hev, ↓reduceIte] at h
           cases hci : x.cellsAt i h.base with
           | none => simp only [hci, Option.map_none] at h; cases h
           | some c0 =>
@@ -227,7 +231,7 @@ theorem cellsAt_some_created {x : Execution} :
       | quarantine c h =>
         by_cases hb : base = h.base
         · subst hb
-          simp only [Execution.cellsStep, hev, ↓reduceIte] at h
+          simp only [Execution.cellsAt, Execution.cellsStep, hev, ↓reduceIte] at h
           cases hci : x.cellsAt i h.base with
           | none => simp only [hci, Option.map_none] at h; cases h
           | some c0 =>
@@ -244,7 +248,7 @@ theorem cellsAt_some_created {x : Execution} :
       | revoke c h =>
         by_cases hb : base = h.base
         · subst hb
-          simp only [Execution.cellsStep, hev, ↓reduceIte] at h
+          simp only [Execution.cellsAt, Execution.cellsStep, hev, ↓reduceIte] at h
           cases hci : x.cellsAt i h.base with
           | none => simp only [hci, Option.map_none] at h; cases h
           | some c0 =>
@@ -305,8 +309,8 @@ theorem cellsAt_gen_mono {x : Execution}
         | alloc c b2 sz2 gn2 ow2 lb2 kd2 pu2 du2 ly2 shp2 =>
           by_cases hb : base = b2
           · subst hb
-            have hgn := hgenalloc j b2 sz2 gn2 c ow2 lb2 kd2 pu2 du2 ly2 shp2 hev
-            simp only [Execution.cellsStep, hev, ↓reduceIte] at hj
+            have hgn := hgenalloc j base sz2 gn2 c ow2 lb2 kd2 pu2 du2 ly2 shp2 hev
+            simp only [Execution.cellsAt, Execution.cellsStep, hev, ↓reduceIte] at hj
             injection hj with h1 h2 h3
             subst h2
             have hle : gen ≤ (x.cellsAt j b2).elim 0 (fun c => c.2.1 + 1) := by
@@ -323,7 +327,7 @@ theorem cellsAt_gen_mono {x : Execution}
         | free c h d shp =>
           by_cases hb : base = h.base
           · subst hb
-            simp only [Execution.cellsStep, hev, ↓reduceIte] at hj
+            simp only [Execution.cellsAt, Execution.cellsStep, hev, ↓reduceIte] at hj
             cases hci : x.cellsAt j h.base with
             | none => simp only [hci, Option.map_none] at hj; cases hj
             | some c0 =>
@@ -337,7 +341,7 @@ theorem cellsAt_gen_mono {x : Execution}
         | quarantine c h =>
           by_cases hb : base = h.base
           · subst hb
-            simp only [Execution.cellsStep, hev, ↓reduceIte] at hj
+            simp only [Execution.cellsAt, Execution.cellsStep, hev, ↓reduceIte] at hj
             cases hci : x.cellsAt j h.base with
             | none => simp only [hci, Option.map_none] at hj; cases hj
             | some c0 =>
@@ -351,7 +355,7 @@ theorem cellsAt_gen_mono {x : Execution}
         | revoke c h =>
           by_cases hb : base = h.base
           · subst hb
-            simp only [Execution.cellsStep, hev, ↓reduceIte] at hj
+            simp only [Execution.cellsAt, Execution.cellsStep, hev, ↓reduceIte] at hj
             cases hci : x.cellsAt j h.base with
             | none => simp only [hci, Option.map_none] at hj; cases hj
             | some c0 =>
@@ -369,7 +373,9 @@ theorem cellsAt_gen_mono {x : Execution}
           | some c0 =>
             obtain ⟨sz0, gn0, st0⟩ := c0
             simp only [hci, Option.map_some] at hj
-            injection hj with h1 h2 h3
+            injection hj with h1
+            simp only [Prod.mk.injEq] at h1
+            obtain ⟨-, h2, -⟩ := h1
             subst h2
             exact ih i base sz gen sz0 gn0 st st0 hij' hi hci.symm
         | _ =>
@@ -377,7 +383,9 @@ theorem cellsAt_gen_mono {x : Execution}
           exact ih i base sz gen sz' gen' st st' hij' hi hj
     · have hjeq : i = j + 1 := by omega
       subst hjeq
-      injection hi.symm.trans hj with h1 h2 h3
+      injection hi.symm.trans hj with h1
+      simp only [Prod.mk.injEq] at h1
+      obtain ⟨-, h2, -⟩ := h1
       omega
 
 end Gabbro.Core.Goal.M1.BigB
