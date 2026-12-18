@@ -193,7 +193,8 @@ theorem basesDistB_succ_1 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw 
                 rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc] at hR
                 refine genCapRangeB_pred hR ?_
                 intro n hn
-                refine genStarts_ne hn ?_
+                rw [hpc]
+                refine genStarts_ne (base := pBigBase) (m := 5) hn ?_
                 decide)
             (by intro st hL
                 rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hL
@@ -209,7 +210,8 @@ theorem basesDistB_succ_1 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw 
                 rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc] at hR
                 refine genCapRangeB_pred hR ?_
                 intro n hn
-                refine genStarts_ne hn ?_
+                rw [hpc]
+                refine genStarts_ne (base := pBigBase) (m := 5) hn ?_
                 decide)
             (by intro st hL
                 rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hL
@@ -220,7 +222,8 @@ theorem basesDistB_succ_1 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw 
                 rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc] at hR
                 refine genCapRangeB_pred hR ?_
                 intro n hn
-                refine genStarts_ne hn ?_
+                rw [hpc]
+                refine genStarts_ne (base := pBigBase) (m := 5) hn ?_
                 decide)
             (by intro st hL
                 rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hL
@@ -230,7 +233,8 @@ theorem basesDistB_succ_1 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw 
                 rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc] at hR
                 refine genCapRangeB_pred hR ?_
                 intro n hn
-                refine genStarts_ne hn ?_
+                rw [hpc]
+                refine genStarts_ne (base := pBigBase) (m := 5) hn ?_
                 decide)
             (by intro st hL
                 rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hL
@@ -265,7 +269,8 @@ theorem basesDistB_succ_1 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw 
                 rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc] at hR
                 refine genCapRangeB_pred hR ?_
                 intro n hn
-                refine genStarts_ne hn ?_
+                rw [hpc]
+                refine genStarts_ne (base := pBigBase) (m := 5) hn ?_
                 decide)
             (by intro st hL
                 rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hL
@@ -275,7 +280,8 @@ theorem basesDistB_succ_1 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw 
                 rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc] at hR
                 refine genCapRangeB_pred hR ?_
                 intro n hn
-                refine genStarts_ne hn ?_
+                rw [hpc]
+                refine genStarts_ne (base := pBigBase) (m := 5) hn ?_
                 decide)
             (by intro st hL
                 rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hL
@@ -296,7 +302,8 @@ theorem basesDistB_succ_1 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw 
                 rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc] at hR
                 refine genCapRangeB_pred hR ?_
                 intro n hn
-                refine genStarts_ne hn ?_
+                rw [hpc]
+                refine genStarts_ne (base := pBigBase) (m := 8) hn ?_
                 decide)
             (by intro st hL
                 rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hL
@@ -312,7 +319,8 @@ theorem basesDistB_succ_1 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw 
                 rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc] at hR
                 refine genCapRangeB_pred hR ?_
                 intro n hn
-                refine genStarts_ne hn ?_
+                rw [hpc]
+                refine genStarts_ne (base := pBigBase) (m := 8) hn ?_
                 decide)
             (by intro st hL
                 rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hL
@@ -323,7 +331,8 @@ theorem basesDistB_succ_1 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw 
                 rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc] at hR
                 refine genCapRangeB_pred hR ?_
                 intro n hn
-                refine genStarts_ne hn ?_
+                rw [hpc]
+                refine genStarts_ne (base := pBigBase) (m := 8) hn ?_
                 decide)
             (by intro st hL
                 rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hL
@@ -333,7 +342,8 @@ theorem basesDistB_succ_1 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw 
                 rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc] at hR
                 refine genCapRangeB_pred hR ?_
                 intro n hn
-                refine genStarts_ne hn ?_
+                rw [hpc]
+                refine genStarts_ne (base := pBigBase) (m := 8) hn ?_
                 decide)
             (by intro st hL
                 rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hL
@@ -368,7 +378,8 @@ theorem basesDistB_succ_1 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw 
                 rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc] at hR
                 refine genCapRangeB_pred hR ?_
                 intro n hn
-                refine genStarts_ne hn ?_
+                rw [hpc]
+                refine genStarts_ne (base := pBigBase) (m := 8) hn ?_
                 decide)
             (by intro st hL
                 rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hL
@@ -378,7 +389,8 @@ theorem basesDistB_succ_1 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw 
                 rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc] at hR
                 refine genCapRangeB_pred hR ?_
                 intro n hn
-                refine genStarts_ne hn ?_
+                rw [hpc]
+                refine genStarts_ne (base := pBigBase) (m := 8) hn ?_
                 decide)
             (by intro st hL
                 rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hL
@@ -399,7 +411,8 @@ theorem basesDistB_succ_1 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw 
                 rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc] at hR
                 refine genCapRangeB_pred hR ?_
                 intro n hn
-                refine genStarts_ne hn ?_
+                rw [hpc]
+                refine genStarts_ne (base := pBigBase) (m := 11) hn ?_
                 decide)
             (by intro st hL
                 rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hL
@@ -415,7 +428,8 @@ theorem basesDistB_succ_1 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw 
                 rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc] at hR
                 refine genCapRangeB_pred hR ?_
                 intro n hn
-                refine genStarts_ne hn ?_
+                rw [hpc]
+                refine genStarts_ne (base := pBigBase) (m := 11) hn ?_
                 decide)
             (by intro st hL
                 rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hL
@@ -426,7 +440,8 @@ theorem basesDistB_succ_1 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw 
                 rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc] at hR
                 refine genCapRangeB_pred hR ?_
                 intro n hn
-                refine genStarts_ne hn ?_
+                rw [hpc]
+                refine genStarts_ne (base := pBigBase) (m := 11) hn ?_
                 decide)
             (by intro st hL
                 rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hL
@@ -436,7 +451,8 @@ theorem basesDistB_succ_1 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw 
                 rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc] at hR
                 refine genCapRangeB_pred hR ?_
                 intro n hn
-                refine genStarts_ne hn ?_
+                rw [hpc]
+                refine genStarts_ne (base := pBigBase) (m := 11) hn ?_
                 decide)
             (by intro st hL
                 rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hL
@@ -471,7 +487,8 @@ theorem basesDistB_succ_1 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw 
                 rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc] at hR
                 refine genCapRangeB_pred hR ?_
                 intro n hn
-                refine genStarts_ne hn ?_
+                rw [hpc]
+                refine genStarts_ne (base := pBigBase) (m := 11) hn ?_
                 decide)
             (by intro st hL
                 rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hL
@@ -481,7 +498,8 @@ theorem basesDistB_succ_1 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw 
                 rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc] at hR
                 refine genCapRangeB_pred hR ?_
                 intro n hn
-                refine genStarts_ne hn ?_
+                rw [hpc]
+                refine genStarts_ne (base := pBigBase) (m := 11) hn ?_
                 decide)
             (by intro st hL
                 rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hL
@@ -492,7 +510,7 @@ theorem basesDistB_succ_1 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw 
   · cases hem
   · cases hem
     intro K J hKJ hK' hJ' hlK hlJ
-    have hactK : ActB t.pc K t := actB_transfer_gen (pc' := 15) (m := 14) hpc
+    have hactK : ActB t.pc K t := actB_transfer_gen (pc' := 15) hpc
       (by rw [tctl_next_pc, tctl_atJoin_pc, hpc]) hK'
       (by intro hR
           refine genCapRangeB_pred hR ?_
@@ -501,7 +519,7 @@ theorem basesDistB_succ_1 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw 
           decide)
       (by intro st hL
           exact (linkPairB_false_at_15 hL).elim)
-    have hactJ : ActB t.pc J t := actB_transfer_gen (pc' := 15) (m := 14) hpc
+    have hactJ : ActB t.pc J t := actB_transfer_gen (pc' := 15) hpc
       (by rw [tctl_next_pc, tctl_atJoin_pc, hpc]) hJ'
       (by intro hR
           refine genCapRangeB_pred hR ?_
@@ -513,7 +531,7 @@ theorem basesDistB_succ_1 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw 
     exact hE K J hKJ hactK hactJ (genB_alive hgenB hactK) (genB_alive hgenB hactJ)
   · cases hem
     intro K J hKJ hK' hJ' hlK hlJ
-    have hactK : ActB t.pc K t := actB_transfer_gen (pc' := 16) (m := 15) hpc
+    have hactK : ActB t.pc K t := actB_transfer_gen (pc' := 16) hpc
       (by rw [tctl_next_pc, tctl_atJoin_pc, hpc]) hK'
       (by intro hR
           refine genCapRangeB_pred hR ?_
@@ -522,7 +540,7 @@ theorem basesDistB_succ_1 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw 
           decide)
       (by intro st hL
           exact (linkPairB_false_at_16 hL).elim)
-    have hactJ : ActB t.pc J t := actB_transfer_gen (pc' := 16) (m := 15) hpc
+    have hactJ : ActB t.pc J t := actB_transfer_gen (pc' := 16) hpc
       (by rw [tctl_next_pc, tctl_atJoin_pc, hpc]) hJ'
       (by intro hR
           refine genCapRangeB_pred hR ?_
@@ -534,7 +552,7 @@ theorem basesDistB_succ_1 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw 
     exact hE K J hKJ hactK hactJ (genB_alive hgenB hactK) (genB_alive hgenB hactJ)
   · cases hem
     intro K J hKJ hK' hJ' hlK hlJ
-    have hactK : ActB t.pc K t := actB_transfer_gen (pc' := 17) (m := 16) hpc
+    have hactK : ActB t.pc K t := actB_transfer_gen (pc' := 17) hpc
       (by rw [tctl_next_pc, tctl_atJoin_pc, hpc]) hK'
       (by intro hR
           refine genCapRangeB_pred hR ?_
@@ -543,7 +561,7 @@ theorem basesDistB_succ_1 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw 
           decide)
       (by intro st hL
           exact (linkPairB_false_at_17 hL).elim)
-    have hactJ : ActB t.pc J t := actB_transfer_gen (pc' := 17) (m := 16) hpc
+    have hactJ : ActB t.pc J t := actB_transfer_gen (pc' := 17) hpc
       (by rw [tctl_next_pc, tctl_atJoin_pc, hpc]) hJ'
       (by intro hR
           refine genCapRangeB_pred hR ?_
@@ -555,7 +573,7 @@ theorem basesDistB_succ_1 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw 
     exact hE K J hKJ hactK hactJ (genB_alive hgenB hactK) (genB_alive hgenB hactJ)
   · cases hem
     intro K J hKJ hK' hJ' hlK hlJ
-    have hactK : ActB t.pc K t := actB_transfer_gen (pc' := 18) (m := 17) hpc
+    have hactK : ActB t.pc K t := actB_transfer_gen (pc' := 18) hpc
       (by rw [tctl_next_pc, tctl_atJoin_pc, hpc]) hK'
       (by intro hR
           refine genCapRangeB_pred hR ?_
@@ -564,7 +582,7 @@ theorem basesDistB_succ_1 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw 
           decide)
       (by intro st hL
           exact (linkPairB_false_at_18 hL).elim)
-    have hactJ : ActB t.pc J t := actB_transfer_gen (pc' := 18) (m := 17) hpc
+    have hactJ : ActB t.pc J t := actB_transfer_gen (pc' := 18) hpc
       (by rw [tctl_next_pc, tctl_atJoin_pc, hpc]) hJ'
       (by intro hR
           refine genCapRangeB_pred hR ?_
@@ -576,7 +594,7 @@ theorem basesDistB_succ_1 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw 
     exact hE K J hKJ hactK hactJ (genB_alive hgenB hactK) (genB_alive hgenB hactJ)
   · cases hem
     intro K J hKJ hK' hJ' hlK hlJ
-    have hactK : ActB t.pc K t := actB_transfer_gen (pc' := 19) (m := 18) hpc
+    have hactK : ActB t.pc K t := actB_transfer_gen (pc' := 19) hpc
       (by rw [tctl_next_pc, tctl_atJoin_pc, hpc]) hK'
       (by intro hR
           refine genCapRangeB_pred hR ?_
@@ -585,7 +603,7 @@ theorem basesDistB_succ_1 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw 
           decide)
       (by intro st hL
           exact (linkPairB_false_at_19 hL).elim)
-    have hactJ : ActB t.pc J t := actB_transfer_gen (pc' := 19) (m := 18) hpc
+    have hactJ : ActB t.pc J t := actB_transfer_gen (pc' := 19) hpc
       (by rw [tctl_next_pc, tctl_atJoin_pc, hpc]) hJ'
       (by intro hR
           refine genCapRangeB_pred hR ?_
