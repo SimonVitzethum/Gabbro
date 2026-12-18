@@ -150,7 +150,7 @@ theorem dup_sysExec :
     SysExecB (fun k x => x = dupExecs k) (fun _ _ => 0) (fun _ => false) 2 [oneLink] dupExecs dupDlv := by
   refine ⟨fun k _ => rfl, fun k i j h => ?_, fun k i i' j j' h h' _ hi _ => ?_,
     fun k k' i i' j j' h h' _ hauth => ?_,
-    fun j idx c m _ _ _ hauth => by cases hauth, fun k _ => k,
+    fun j idx c m _ _ _ hauth => (Bool.false_ne_true hauth).elim, fun k _ => k,
     fun k i j _ hij _ => hij, fun k i j x h hx => ?_⟩
   · obtain ⟨rfl, rfl, hj⟩ := dupDlv_eq h
     have h0 : (dupExecs 1).event 0 = some (.recv 0 ⟨4, 0, 0⟩) := rfl
@@ -321,11 +321,11 @@ theorem sysExecB_dst_erfuellbar :
       have ho : Wiring.out [oneLink] 0 = [⟨7, 1, 0, 4⟩] := rfl
       rw [ho]; exact List.mem_cons_self, rfl, rfl⟩⟩
   · intro k i j h
-    cases h
+    exact (Bool.false_ne_true h).elim
   · intro k i i' j j' h _ _ _ _
-    cases h
+    exact (Bool.false_ne_true h).elim
   · intro k k' i i' j j' h _ _ _
-    cases h
+    exact (Bool.false_ne_true h).elim
   · intro j idx c m _ he hwire _
     obtain ⟨k', x, hx, hprog, hdst, -⟩ := hwire
     rcases hout k' x hx with ⟨-, rfl⟩ | ⟨-, rfl⟩
@@ -385,7 +385,7 @@ theorem sysExecB_dst_erfuellbar :
           rw [h1] at he
           cases he
   · intro k i j x h _
-    cases h
+    exact (Bool.false_ne_true h).elim
 
 /-- Satisfiable: after crashes of both ends, the first arrival of a post-crash peer message begins a new
     segment of the end's view (`endViewSeg` marker), and the new segment walks its session from the start. -/
