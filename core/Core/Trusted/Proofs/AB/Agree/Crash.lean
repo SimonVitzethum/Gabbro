@@ -113,19 +113,25 @@ theorem updates_AB {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
   · cases r with
     | access c v ev a d =>
       obtain ⟨h1, h2⟩ := hw
-      exact Or.inl ⟨_, _, _, _, ev_of_run hr, h1, h2⟩
+      unfold Execution.Updates Execution.WritesAt
+      refine Or.inl (Or.inl ?_)
+      exact ⟨_, _, _, _, ev_of_run hr, h1, h2⟩
     | drainDev l' =>
       have hl' : l' = l := hw
       subst hl'
       have hlt : u < run.length := (List.getElem?_eq_some_iff.mp hr).1
       have hrr : run[u] = Step.drainDev l' := by
-        rw [← List.getElem?_eq_getElem hlt]; exact Option.some.inj hr
+        have h2 := hr
+        rw [List.getElem?_eq_getElem hlt] at h2
+        exact Option.some.inj h2
       have hms := allSteps_at hR.guar.memorySafe hlt
       rw [hrr] at hms
       obtain ⟨c, E, hmem, hlocE⟩ := hms
       obtain ⟨p0, hp0⟩ : ∃ p0, ((State.empty dom dR).after (run.take u)).devPending.find?
           (fun p => p.2.loc = l') = some p0 :=
-        (List.find?_isSome).mpr ⟨(c, E), hmem, decide_eq_true hlocE⟩
+        Option.isSome_iff_exists.mp
+          ((List.find?_isSome (p := fun p : Ctx × Event => decide (p.2.loc = l'))).mpr
+            ⟨(c, E), hmem, decide_eq_true hlocE⟩)
       have hp0loc : p0.2.loc = l' := decide_eq_true_iff.mp (List.find?_some hp0)
       obtain ⟨w, h, e, hev, -, hwr, hloc, -, hltw, -⟩ :=
         pending_find_reading hR u hlt.le l' p0.1 p0.2 hp0 hp0loc
@@ -244,13 +250,17 @@ theorem value_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
       subst h2
       have hlt : u < run.length := (List.getElem?_eq_some_iff.mp hr).1
       have hrr : run[u] = Step.drainDev l' := by
-        rw [← List.getElem?_eq_getElem hlt]; exact Option.some.inj hr
+        have h2 := hr
+        rw [List.getElem?_eq_getElem hlt] at h2
+        exact Option.some.inj h2
       have hms := allSteps_at hR.guar.memorySafe hlt
       rw [hrr] at hms
       obtain ⟨c, E, hmem, hlocE⟩ := hms
       obtain ⟨p0, hp0⟩ : ∃ p0, ((State.empty dom dR).after (run.take u)).devPending.find?
           (fun p => p.2.loc = l') = some p0 :=
-        (List.find?_isSome).mpr ⟨(c, E), hmem, decide_eq_true hlocE⟩
+        Option.isSome_iff_exists.mp
+          ((List.find?_isSome (p := fun p : Ctx × Event => decide (p.2.loc = l'))).mpr
+            ⟨(c, E), hmem, decide_eq_true hlocE⟩)
       have hp0loc : p0.2.loc = l' := decide_eq_true_iff.mp (List.find?_some hp0)
       obtain ⟨w', h', e', hev', -, hwr', hloc', hval', hlt', hmax'⟩ :=
         pending_find_reading hR u hlt.le l' p0.1 p0.2 hp0 hp0loc

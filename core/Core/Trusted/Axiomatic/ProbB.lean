@@ -189,6 +189,7 @@ noncomputable def pickB (decl : Decl) (ℓ : Nat) (x : Execution) : Ev → Ev
   | .lockWait c l => .lockWait c l
   | .lockRelease c l => .lockRelease c l
   | .glitch c _ r v h => .glitch c 0 r v h
+  | .drainDev l => .drainDev l
   | e => if decl.outside e.ctx = true then e else .mark e.ctx (e.ctorIdx + 1)
 
 /-- An event of the program: a context of the program acts (not the outside, the hardware or an answer). -/
