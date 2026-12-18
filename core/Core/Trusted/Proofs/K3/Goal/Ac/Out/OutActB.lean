@@ -163,7 +163,7 @@ theorem out_act_free_early {hw : Hw} (hpw : hw.pageWords ≠ 0)
       simp only [Option.some.injEq] at hinstr
       subst hinstr
       cases hexec with
-      | branchTaken hne =>
+      | branchTaken r0 t0 hne =>
         have hphase10 := hphase'.1 hpc
         rcases hphase10 with ⟨hreg9eq, b, g, hcap1, hprog, hheld0⟩ | ⟨hreg9eq, -⟩
         · refine ⟨⟨outRefInv_tick href0 0 _ (Instr.branch 9 12).readsArrival,
@@ -192,7 +192,7 @@ theorem out_act_free_early {hw : Hw} (hpw : hw.pageWords ≠ 0)
         · exfalso
           apply hne
           exact hreg9eq
-      | branchNext hz =>
+      | branchNext r0 t0 hz =>
         have hphase10 := hphase'.1 hpc
         rcases hphase10 with ⟨hreg9eq, b, g, hcap1, hprog, hheld0⟩ | ⟨hreg9eq, hcap1⟩
         · exfalso

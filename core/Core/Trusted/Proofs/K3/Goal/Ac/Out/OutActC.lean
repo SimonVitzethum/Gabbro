@@ -219,7 +219,7 @@ theorem out_act_free_mid {hw : Hw} (hpw : hw.pageWords ≠ 0)
       simp only [Option.some.injEq] at hinstr
       subst hinstr
       cases hexec with
-      | branchTaken hne =>
+      | branchTaken r0 t0 hne =>
         have hpcv : (v.ctl 0).pc = 21 := rfl
         have hphase19 := hphase'.2.2.2.2.1 hpc
         rcases hphase19 with ⟨hreg9eq, b, g, hcap1, hprog, hheld0⟩ | ⟨hreg9eq, -⟩
@@ -251,7 +251,7 @@ theorem out_act_free_mid {hw : Hw} (hpw : hw.pageWords ≠ 0)
         · exfalso
           apply hne
           exact hreg9eq
-      | branchNext hz =>
+      | branchNext r0 t0 hz =>
         have hpcv : (v.ctl 0).pc = 20 := by
           change (u.ctl 0).pc + 1 = 20; omega
         have hphase19 := hphase'.2.2.2.2.1 hpc
