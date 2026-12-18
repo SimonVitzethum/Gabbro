@@ -326,7 +326,6 @@ def faithfulAt (s : State) : Step → Prop
       (∀ i, ev.rf = some i → ∃ w, s.events[i]? = some w ∧ w.kind.writes = true ∧ w.loc = ev.loc ∧
         (ev.kind ≠ .write → w.value = s.word ev.loc) ∧ (ev.kind = .read → ev.value = w.value)) ∧
       (ev.rf = none → ev.kind = .read → ev.value = s.word ev.loc)
-  /-- A queued device write belongs to its context and names no write it reads from. -/
   | .devWrite c _ ev => ev.ctx = c ∧ ev.rf = none
   | _ => True
 
