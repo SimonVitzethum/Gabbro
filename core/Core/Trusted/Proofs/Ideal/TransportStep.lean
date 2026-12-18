@@ -202,6 +202,17 @@ theorem apply_drainDev_coreEquiv {s s' : State} (h : coreEquivState s s') {l : L
       have hf' : s'.devPending.find? (fun p => p.2.loc = l) = none := by
         rw [← hdevPending]; exact hf
       simp only [Step.apply, hf, hf']
+      exact hdirty
+    | some p0 =>
+      have hf' : s'.devPending.find? (fun p => p.2.loc = l) = some p0 := by
+        rw [← hdevPending]; exact hf
+      simp only [Step.apply, hf, hf']
+      exact List.Perm.cons _ hdirty
+  · cases hf : s.devPending.find? (fun p => p.2.loc = l) with
+    | none =>
+      have hf' : s'.devPending.find? (fun p => p.2.loc = l) = none := by
+        rw [← hdevPending]; exact hf
+      simp only [Step.apply, hf, hf']
       exact hbypass
     | some p0 =>
       obtain ⟨c1, e1⟩ := p0
@@ -209,17 +220,6 @@ theorem apply_drainDev_coreEquiv {s s' : State} (h : coreEquivState s s') {l : L
         rw [← hdevPending]; exact hf
       simp only [Step.apply, hf, hf', hword]
       exact List.Perm.cons _ hbypass
-  · cases hf : s.devPending.find? (fun p => p.2.loc = l) with
-    | none =>
-      have hf' : s'.devPending.find? (fun p => p.2.loc = l) = none := by
-        rw [← hdevPending]; exact hf
-      simp only [Step.apply, hf, hf']
-      exact hdirty
-    | some p0 =>
-      have hf' : s'.devPending.find? (fun p => p.2.loc = l) = some p0 := by
-        rw [← hdevPending]; exact hf
-      simp only [Step.apply, hf, hf']
-      exact List.Perm.cons _ hdirty
   · show s.devPending.filter (fun p => p.2.loc ≠ l) = s'.devPending.filter (fun p => p.2.loc ≠ l)
     rw [hdevPending]
 
