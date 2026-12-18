@@ -232,6 +232,7 @@ theorem reading_scOrder {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
         unfold effIn
         rw [Bool.and_eq_true]
         refine ⟨?_, by rw [Bool.not_eq_true']; exact keepsIn_none_of (by rw [hvpre]; rfl)⟩
+        rw [Bool.or_eq_true]
         exact Or.inr hD
       rw [hE, hS] at hP
       cases hP
