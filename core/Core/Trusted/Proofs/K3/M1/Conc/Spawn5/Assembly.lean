@@ -231,6 +231,8 @@ theorem execsB_append_one {M : CodeModel} {p : String} {h : Hw}
         purpose du ly shp rfl).elim⟩, hExtendsZ, hNoBadZ, hsizeZ⟩
   intro c
   obtain ⟨evs, hEvOf, hconds⟩ := hctxdata c
-  exact ⟨evs, hEvOf, hconds⟩
+  refine ⟨evs, hEvOf, ?_, ?_⟩
+  · exact hconds.1
+  · exact hconds.2
 
 end Gabbro.Core.Goal.M1.Spawn5
