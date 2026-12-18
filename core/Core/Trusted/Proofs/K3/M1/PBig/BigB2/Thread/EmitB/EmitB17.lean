@@ -166,10 +166,6 @@ theorem genB_emit_at_else_6b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                      · exact cellsAt_alloc_succ (kind := 0) (ly := 0) hev
                      · intro hcon; cases hcon)
               · first
-                  | (refine hnocr i _ _ _ _ _ _ ⟨?_, ?_, ?_⟩
-                     · exact ⟨_, _, _, _, hev⟩
-                     · exact cellsAt_alloc_succ (kind := 0) (ly := 0) hev
-                     · intro hcon; cases hcon)
                   | (apply hneg
                      exact Or.inr ⟨s2, hL, hr⟩)
                   | (unfold LinkPair LinkPairB at hL
@@ -180,6 +176,10 @@ theorem genB_emit_at_else_6b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                   | (apply hneg
                      try simp only [TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared, TCtl.atJoin,
                        ↓reduceIte]; done)
+                  | (refine hnocr i _ _ _ _ _ _ ⟨?_, ?_, ?_⟩
+                     · exact ⟨_, _, _, _, hev⟩
+                     · exact cellsAt_alloc_succ (kind := 0) (ly := 0) hev
+                     · intro hcon; cases hcon)
 ))
 
 end Gabbro.Core.Goal.M1.BigB
