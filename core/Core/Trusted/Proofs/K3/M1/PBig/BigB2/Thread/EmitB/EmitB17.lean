@@ -132,7 +132,7 @@ theorem genB_emit_at_else_6b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                 | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
               all_goals first
                 | exact absurd h1 (by simp only [hpc]; omega)
-                | refine hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, cellsAt_alloc_succ hev, ?_⟩
+                | refine hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, @cellsAt_alloc_succ _ i _ _ _ _ _ _ 0 _ _ 0 _ _ _ hev, ?_⟩
                            intro hcon; cases hcon
                 | (simp only [TCtl.put, ↓reduceIte, Nat.zero_mod] at hr2; exact absurd rfl hr2)
                 | (rcases hdisj with hneg | hneg <;> first
@@ -177,7 +177,7 @@ theorem genB_emit_at_else_6b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                   | (exact absurd hL (by unfold LinkPair LinkPairB; clear * - hpc hpc'; omega))
                   | (apply hneg
                      rfl)
-                  | (refine hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, cellsAt_alloc_succ hev, ?_⟩
+                  | (refine hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, @cellsAt_alloc_succ _ i _ _ _ _ _ _ 0 _ _ 0 _ _ _ hev, ?_⟩
                      intro hcon; cases hcon)
 ))
 
