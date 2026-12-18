@@ -19,6 +19,26 @@ theorem allStepsFree_allowed {init : State} {run : Run} (hallowed : ∀ r ∈ ru
   intro k st hk
   exact hP _ st (hallowed st (List.mem_of_getElem? hk))
 
+/-- No allowed free-start step creates a cell, and a crash maps no cell into being: after any
+    allowed free run from a cell-free state every cell is still absent. -/
+theorem cellsNoneAfterFree {init : State} (hinit : ∀ l, init.cells l = none) {run : Run}
+    (hallowed : ∀ r ∈ run, AllowedStepFree r) : ∀ l, (init.after run).cells l = none := by
+  induction run generalizing init with
+  | nil => exact hinit
+  | cons r run ih =>
+    intro l
+    have hr := hallowed r List.mem_cons_self
+    have hcells' : ∀ x, (r.apply init).cells x = none := by
+      intro x
+      rcases hr with ⟨m, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
+        ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;>
+        first
+          | exact hinit x
+          | (show (init.cells x).map (fun cell => { cell with state := CellState.freed }) = none
+             rw [hinit x]
+             rfl)
+    exact ih hcells' (fun r' hr' => hallowed r' (List.mem_cons_of_mem _ hr')) l
+
 theorem k3_aGuaranteesFree : ∀ p h, M0.accepts p → M0.rowsHold p h → h.faults = false →
     h.cpuFaults = false → ∀ (s : State) (ctl : Ctx → Ctl), AdmissibleStart s →
       s.dom = M0.initDom p → s.durRegion = durableOfText p → AdmissibleCtl (M0.code p) ctl →
@@ -31,12 +51,12 @@ theorem k3_aGuaranteesFree : ∀ p h, M0.accepts p → M0.rowsHold p h → h.fau
   obtain ⟨-, -, hallowed⟩ := a_class_free hf hc (p0InvFree_init hs hdom hdur hctl) hr
   have hdisj : DisjointRun s (emitted CEv.emit es) := by
     refine ⟨fun n _ b cell hcell => ?_, fun n _ b b' cell cell' hb _ => ?_⟩
-    · have hnone := cells_none_after (init := s) (fun l => (p0InvFree_init hs hdom hdur hctl).1.2.2.2.2.1 l)
+    · have hnone := cellsNoneAfterFree (init := s) (fun l => (p0InvFree_init hs hdom hdur hctl).1.2.2.2.2.1 l)
         (run := (emitted CEv.emit es).take n)
         (fun r hr' => hallowed r (List.mem_of_mem_take hr')) b
       rw [hnone] at hcell
       cases hcell
-    · have hnone := cells_none_after (init := s) (fun l => (p0InvFree_init hs hdom hdur hctl).1.2.2.2.2.1 l)
+    · have hnone := cellsNoneAfterFree (init := s) (fun l => (p0InvFree_init hs hdom hdur hctl).1.2.2.2.2.1 l)
         (run := (emitted CEv.emit es).take n)
         (fun r hr' => hallowed r (List.mem_of_mem_take hr')) b
       rw [hnone] at hb
@@ -56,8 +76,9 @@ theorem k3_aGuaranteesFree : ∀ p h, M0.accepts p → M0.rowsHold p h → h.fau
           ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> exact True.intro),
       allStepsFree_allowed hallowed (by
         intro s r hr
-        rcases hr with ⟨m, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
-          ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> first | exact True.intro | exact rfl),
+        rcases hr with ⟨m, rfl, hmlab⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
+          ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> first | exact True.intro | exact rfl |
+          (rw [hmlab]) | (rw [hmlab]; rfl)),
       ⟨allStepsFree_allowed hallowed (by
         intro s r hr
         rcases hr with ⟨m, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
@@ -109,7 +130,7 @@ theorem k3_aGuaranteesFree : ∀ p h, M0.accepts p → M0.rowsHold p h → h.fau
       · exact allowedFree_ne_wrap (hallowed _ (List.mem_of_getElem? hi)) rfl
       · exact allowedFree_ne_access (hallowed _ (List.mem_of_getElem? hi)) rfl
       · exact allowedFree_ne_access (hallowed _ (List.mem_of_getElem? hj)) rfl
-      · exact allowed_not_writesMem (hallowed _ (List.mem_of_getElem? hi)) hw
+      · exact allowedFree_not_writesMem (hallowed _ (List.mem_of_getElem? hi)) hw
       · exact allowedFree_ne_ctEq (hallowed _ (List.mem_of_getElem? hi)) rfl
       · exact allowedFree_ne_crypto (hallowed _ (List.mem_of_getElem? hi)) rfl
       · exact allowedFree_ne_erase (hallowed _ (List.mem_of_getElem? hj)) rfl
