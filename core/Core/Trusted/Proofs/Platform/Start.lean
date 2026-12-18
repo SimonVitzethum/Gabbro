@@ -26,9 +26,12 @@ theorem admissibleStart_iff (s : State) :
       trivial, hshapeLab, harchElapsed, hdevCache, hdevPending⟩
   · intro h
     rw [h]
-    exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl,
-      rfl,             rfl,       rfl,       rfl,       rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl,
-      rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+    refine ⟨rfl, ?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, ?_, rfl, rfl, rfl, rfl, rfl,
+      rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+    · funext l
+      cases hb : (State.empty s.dom s.durRegion).inDurable l <;> simp [State.at, State.inDurable, hb]
+    · funext l
+      cases hb : (State.empty s.dom s.durRegion).inDurable l <;> simp [State.at, State.inDurable, hb]
 
 /-- Every declared empty start is catalogue-conformant. -/
 theorem admissibleStart_empty (dom : Ctx → Domain) (dur : Option (Nat × Nat)) :
@@ -57,7 +60,12 @@ theorem canonicalLoaderFree_ok : LoaderOkFree canonicalLoaderFree :=
 /-- The free loader delivers the empty start at zero contents. -/
 theorem State.at_zero (dom : Ctx → Domain) (dur : Option (Nat × Nat)) :
     State.at dom dur (fun _ => 0) = State.empty dom dur := by
-  simp only [State.at, State.empty]
-  congr 1 <;> first | rfl | (funext l; split <;> rfl)
+  have h0 : ∀ l, (if (State.empty dom dur).inDurable l then (fun _ => 0) l else 0) = 0 := by
+    intro l
+    cases hb : (State.empty dom dur).inDurable l <;> simp [hb]
+  simp only [State.at, State.empty, State.mk.injEq]
+  exact ⟨rfl, funext h0, rfl, trivial, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, funext h0, rfl,
+    rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl,
+    rfl, trivial, rfl, rfl, rfl, rfl⟩
 
 end Gabbro.Core.Ref
