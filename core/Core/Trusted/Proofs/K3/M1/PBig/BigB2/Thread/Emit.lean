@@ -190,7 +190,7 @@ theorem liveB_succ_of_unchanged {M : CodeModel} (F : PBigFacts M) {x : Execution
                        · unfold LinkPair LinkPairB at hLS
                          have hpcS : (t.atJoin (M.code p_big).joinAt).pc = t.pc := rfl
                          simp only [TCtl.next, hpcS, hpc] at hLS
-                         omega)
+                         omega))
            · intro hcon; cases hcon
            · intro c sz3 gn3 ow3 lb3 kd3 pu3 du3 ly3 shp3 hcon
              first
