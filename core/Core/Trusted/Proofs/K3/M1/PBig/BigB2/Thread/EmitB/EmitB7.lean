@@ -22,7 +22,9 @@ theorem basesDistB_alloc {x : Execution} {i : Nat} {t t' : TCtl} {K J b g : Nat}
       x.event b = some (.alloc c₂ base s₂ g o₂ l₂ k₂ p₂ d₂ y₂ q₂) → False)
     (hcapB : CapHistB x i t) (hgenB : GenB x i t.pc t)
     (hcapK : t'.cap K = ⟨b, g, true⟩) (hcapJ : t'.cap J = t.cap J)
-    (hevI : x.event i = some (.alloc _ b _ g _ _ _ _ _ _ _))
+    {c1 sz1 ow1 l1 pu1 du1 shp1 : Nat} {kd1 : CellKind}
+    {ly1 : Nat → Option (Nat × Nat)}
+    (hevI : x.event i = some (.alloc c1 b sz1 g ow1 l1 kd1 pu1 du1 ly1 shp1))
     (hgenf : g = ((x.cellsAt i b).elim 0 fun c => c.2.1 + 1))
     (hactJ : ActB t.pc J t)
     (hlK : LiveB x (i + 1) (t'.cap K)) (hlJ : LiveB x (i + 1) (t'.cap J)) :
