@@ -397,12 +397,13 @@ theorem outside_of_no_spawn {code : Code} {hw : Hw} {outside device : Ctx → Bo
   cases hb : outside e.ctx with
   | true => rfl
   | false =>
+    have hWF := hE.1
     obtain ⟨_, _, _, _, _, _, _, _, _, _, hctxs, _⟩ := hE
     obtain ⟨evs, hEv, hcInfo⟩ := hctxs e.ctx
     have hmem : (i, e) ∈ evs := hEv.1 i e he (Or.inl ⟨rfl, hof⟩)
     have hne : e ≠ .crash := fun hcr => hctx (by rw [hcr])
     obtain ⟨s, c₀, d, hsp, hhb, -⟩ := (hcInfo.1 hb).2.1 hctx (i, e) hmem hne
-    exact hno ⟨s, c₀, d, Nat.lt_trans (hE.1.hbForward s i hhb) hij, hsp⟩
+    exact hno ⟨s, c₀, d, Nat.lt_trans (hWF.hbForward s i hhb) hij, hsp⟩
 
 /-- An access of the reading is the reading of an access step with the same address, context, kind and order. -/
 theorem run_access_of {dom : Ctx → Domain} {run : Run} {k : Nat} {h : Handle} {e : Event} {a : Option Nat} {d : Nat}
