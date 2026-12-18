@@ -413,7 +413,7 @@ theorem out_env_free {hw : Hw} (hconf1 : hw.confined 1 = true)
     refine ⟨⟨outRefInv_share href0 hwr ⟨cell, hcells, hgen, hstate⟩, hother, hendedOther,
       hbook, hpcrange, hreg3f, hreg0f, hreg2f, ?_⟩,
       Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-        (Or.inr (Or.inr (Or.inr (Or.inl ⟨dd, cap, rfl, hddne, hwr, husable⟩)))))))))))))))⟩
+        (Or.inr (Or.inr (Or.inr (Or.inl ⟨dd, cap, rfl, hddne, hwr, husable⟩))))))))))))))⟩
     intro hendedv
     have hph := hphase hendedv
     have hheld0T : ∀ b g : Nat, (⟨b, g, true⟩ : Cap) ∈ u.ref.held 0 →
