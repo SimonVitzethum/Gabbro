@@ -330,9 +330,8 @@ theorem out_act_free_early {hw : Hw} (hpw : hw.pageWords ≠ 0)
       have hreg2a : ((u.ctl 0).atJoin (elaborateText p_out)).reg 2 = 7 := hreg2f hpc
       have hcap1a : ((u.ctl 0).atJoin (elaborateText p_out)).cap 1 = ⟨b, g, true⟩ := hcap1
       obtain ⟨cell, hcells, hstate, hgen, hsize, hkind, hlab2, hlay, hexec2, hpurp, hown, halign2, hbnd⟩ := hprog
-      have hb64 : b < 2 ^ 64 := by
-        have hpos : 0 < hw.pageWords := Nat.pos_of_ne_zero hpw
-        omega
+      have hb64 : b < 2 ^ 64 :=
+        Nat.lt_of_lt_of_le (Nat.lt_add_of_pos_right (Nat.pos_of_ne_zero hpw)) hbnd
       have haddr : ((u.ctl 0).atJoin (elaborateText p_out)).addr 1 0 = b := by
         show wrapLoc ((((u.ctl 0).atJoin (elaborateText p_out)).cap 1).loc +
           ((u.ctl 0).atJoin (elaborateText p_out)).reg 0) = b
@@ -349,7 +348,6 @@ theorem out_act_free_early {hw : Hw} (hpw : hw.pageWords ≠ 0)
         simp only [(ctlBook_atJoin hbook).1 2, (ctlBook_atJoin hbook).1 0,
           (ctlBook_atJoin hbook).2.1 1, ctlLab_atJoin_zero hbook, joinLabel, Nat.or_zero,
           Nat.zero_or]
-        rfl
       cases hexec
       simp only [hcap1a, hreg0a, hreg2a, haddr, hlabel0, authMsg]
       refine ⟨⟨outRefInv_tick (outRefInv_access_label0 href0 (ev :=
