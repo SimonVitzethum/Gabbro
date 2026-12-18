@@ -192,6 +192,23 @@ theorem basesDistB_transfer {x : Execution} {i j : Nat} {t : TCtl} (hij : i ≤ 
     rw [cellsAt_eq_of_quiet j i (t.cap J).base hij (fun f e hf hf1 hf2 => hq _ f e hf hf1 hf2)] at hcell
     exact hcell
 
+/-- The cap history transfers over an interval with no ending event: the
+    handles are unchanged, so their creations stay before the later index,
+    and the history clause only gains indices in the interval, on which no
+    event ends a cell. -/
+theorem capHistB_transfer {x : Execution} {i j : Nat} {t t' : TCtl} (hij : i ≤ j)
+    (hcap : CapHistB x i t) (hcaps : ∀ K, t'.cap K = t.cap K)
+    (hnoEnds : ∀ f e, x.event f = some e → i ≤ f → f < j →
+      ∀ h, ¬ EndsCapForm e h) :
+    CapHistB x j t' := by
+  refine ⟨fun K hK => ?_, fun f e h hf hev hends => ?_⟩
+  · rw [hcaps K] at hK
+    obtain ⟨a, sz, own, l, kd, pu, hcr, hai⟩ := hcap.1 K hK
+    exact ⟨a, sz, own, l, kd, pu, by rw [hcaps K]; exact hcr, by omega⟩
+  · by_cases hfi : f < i
+    · exact hcap.2 f e h hfi hev hends
+    · exact (hnoEnds f e hev (by omega) hf h hends).elim
+
 /-- Two allocations at the same base with the same generation are one event:
     the runtime's freshness of generations. -/
 theorem alloc_eq_of_sameGen {x : Execution}
