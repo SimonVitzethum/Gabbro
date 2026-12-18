@@ -121,7 +121,7 @@ theorem genB_silent_1 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
               try unfold GenCapRange
               unfold GenCapRangeB
               rw [hpc]
-              guard_target GenCapRangeB pBigBase (pBigBase + 7) 1)
+              exact rfl)
        · first
            | (refine hgenB _ (Or.inr ⟨8, ?_, ?_⟩) lb hl
               unfold LinkPair LinkPairB
