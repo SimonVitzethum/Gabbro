@@ -533,7 +533,7 @@ theorem swapWire_refutable {codes : Nat → Code} {decls : Nat → Decl} {hws : 
         [(1, 0, ⟨0, 0, 0⟩), (1, 0, ⟨0, 0, 1⟩)])
       else if t = 5 then (upd (upd (upd (upd (upd u0 0 v1) 0 v2) 0 v3) 0 v4) 1 r1,
         [(1, 0, ⟨0, 0, 0⟩)])
-      else (upd (upd (upd (upd (upd u0 0 v1) 0 v2) 0 v3) 0 v4) 1 r2, []),
+      else (upd (upd (upd (upd (upd (upd u0 0 v1) 0 v2) 0 v3) 0 v4) 1 r1) 1 r2, []),
     fun t => if t = 0 then only 0 (some (.act 0 (some (.send 0 ⟨0, 0, 0⟩ 0 false none)) true d0 c0 w0 false))
       else if t = 1 then only 0 (some (.act 0 none false d1 c1 w1 true))
       else if t = 2 then only 0 (some (.act 0 none false d2 c2 w2 true))
@@ -541,7 +541,11 @@ theorem swapWire_refutable {codes : Nat → Code} {decls : Nat → Decl} {hws : 
       else if t = 4 then only 1 (some (.env (.recv 0 { qid := 0, label := (decls 1).qlabel 0, payload := 1 })))
       else if t = 5 then only 1 (some (.env (.recv 0 { qid := 0, label := (decls 1).qlabel 0, payload := 0 })))
       else fun _ => none,
-    ?_, by simp only [hqlab], by simp only [hqlab], rfl⟩
+    ?_, by simp only [show ¬ ((4 : Nat) = 0) by decide, show ¬ ((4 : Nat) = 1) by decide,
+        show ¬ ((4 : Nat) = 2) by decide, show ¬ ((4 : Nat) = 3) by decide, only, ↓reduceIte, hqlab],
+      by simp only [show ¬ ((5 : Nat) = 0) by decide, show ¬ ((5 : Nat) = 1) by decide,
+        show ¬ ((5 : Nat) = 2) by decide, show ¬ ((5 : Nat) = 3) by decide,
+        show ¬ ((5 : Nat) = 4) by decide, only, ↓reduceIte, hqlab], rfl⟩
   intro t
   rcases (by omega : t = 0 ∨ t = 1 ∨ t = 2 ∨ t = 3 ∨ t = 4 ∨ t = 5 ∨ 6 ≤ t) with
     rfl | rfl | rfl | rfl | rfl | rfl | ht6
