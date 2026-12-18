@@ -56,9 +56,7 @@ theorem refCore_of_admissible {s : State} (hs : AdmissibleStart s)
   · intro p hp
     rw [hprompted] at hp
     cases hp
-  · intro p hp
-    rw [haskedBy] at hp
-    cases hp
+  · refine ⟨fun p hp => absurd hp (by rw [haskedBy]; exact List.not_mem_nil p), hdevPending⟩
 
 /-- A free-start A-guarantees theorem at a text yields the canonical conjunct there: the
     model's init is an admissible start with the entry controls. -/
