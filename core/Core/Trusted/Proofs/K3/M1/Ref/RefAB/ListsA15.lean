@@ -381,7 +381,9 @@ theorem r5_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
             some (.act 0 (some (.switchDomain 0 1)) visSw dSw cellSw wSw
               (Instr.switchDomain 1).readsArrival)] := by
         intro visMsg visStore visSw dMsg cellMsg wMsg dStore cellStore wStore dSw cellSw wSw
-        rw [hes1]; simp only [r5Evs]
+        rw [hes1]
+        simp only [r5Evs]
+        exact rfl
       refine ⟨r5Evs _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _,
         dC, cell1, w1, visA, dA, cell2, w2, visBr, dBr, cellBr, wBr, visAsk, dAsk, cellAsk,
         wAsk, visTake, dTake, cellTake, wTake,
