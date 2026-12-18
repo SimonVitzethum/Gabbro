@@ -198,7 +198,7 @@ theorem k3_progressesB_chain {h : Hw} (hrows : M0.rowsHold p0 h) (hcpu : h.cpuFa
       have hctxof5 : e5.ctx = 0 ∧ e5.ofHw = false := by
         rcases hform5 with ⟨dd, rd, rfl⟩ | ⟨cell, w, rfl⟩ <;> exact ⟨rfl, rfl⟩
       have hyE := (hchain (t5 + 1)).1
-      have hctxs := hyE.1.2.2.2.2.2.2.2.2.2.1
+      have hctxs := hyE.1.2.2.2.2.2.2.2.2.2.2.1
       obtain ⟨evs0, hEvOf0, hres0⟩ := hctxs 0
       have hth0 : Thread (xs (t5 + 1)) (M0.code p0) h 0 (TCtl.init (M0.code p0) 0) evs0 :=
         (hres0.1 (p0_declAt.1 0)).1
