@@ -275,7 +275,31 @@ theorem genStarts_ne {base m n : Nat}
       m + 1 ≠ 90 ∧ m + 1 ≠ 98 ∧ m + 1 ≠ 104 ∧ m + 1 ≠ 111 ∧ m + 1 ≠ 122 ∧
       m + 1 ≠ 131 ∧ m + 1 ≠ 11 ∧ m + 1 ≠ 14 ∧ m + 1 ≠ 114) :
     base + m + 1 ≠ base + n := by
-  omega
+  intro hEq
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18,
+    h19⟩ := hm
+  have hmn : m + 1 = n := by omega
+  rcases hn with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    | rfl | rfl | rfl | rfl | rfl | rfl
+  · exact h1 hmn
+  · exact h2 hmn
+  · exact h3 hmn
+  · exact h4 hmn
+  · exact h5 hmn
+  · exact h6 hmn
+  · exact h7 hmn
+  · exact h8 hmn
+  · exact h9 hmn
+  · exact h10 hmn
+  · exact h11 hmn
+  · exact h12 hmn
+  · exact h13 hmn
+  · exact h14 hmn
+  · exact h15 hmn
+  · exact h16 hmn
+  · exact h17 hmn
+  · exact h18 hmn
+  · exact h19 hmn
 
 set_option maxHeartbeats 30000 in
 /-- An address that is no link-pair address at or after `base + 1` for
@@ -290,7 +314,28 @@ theorem linkStarts_ne {base m n : Nat}
       m + 1 ≠ 80 ∧ m + 1 ≠ 88 ∧ m + 1 ≠ 96 ∧ m + 1 ≠ 102 ∧ m + 1 ≠ 109 ∧
       m + 1 ≠ 112 ∧ m + 1 ≠ 129) :
     base + m + 1 ≠ base + n := by
-  omega
+  intro hEq
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17⟩ := hm
+  have hmn : m + 1 = n := by omega
+  rcases hn with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    | rfl | rfl | rfl | rfl
+  · exact h1 hmn
+  · exact h2 hmn
+  · exact h3 hmn
+  · exact h4 hmn
+  · exact h5 hmn
+  · exact h6 hmn
+  · exact h7 hmn
+  · exact h8 hmn
+  · exact h9 hmn
+  · exact h10 hmn
+  · exact h11 hmn
+  · exact h12 hmn
+  · exact h13 hmn
+  · exact h14 hmn
+  · exact h15 hmn
+  · exact h16 hmn
+  · exact h17 hmn
 
 set_option maxHeartbeats 30000 in
 /-- A generation range at the successor address already held at the
