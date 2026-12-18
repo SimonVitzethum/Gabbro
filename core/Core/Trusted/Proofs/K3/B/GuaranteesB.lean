@@ -248,7 +248,7 @@ theorem k3_bGuarantees : ∀ p h, M0.accepts p → M0.rowsHold p h → h.faults 
     · intro i e c hh hi huse
       rcases hform i e hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
         ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | hd <;>
-        first | (obtain ⟨ld, hd2⟩ := hd; rw [hd2] at huse; simp only [Ev.Uses] at huse) |
+        first | (obtain ⟨ld, hd2⟩ := hd; rw [hd2] at huse; simp only [Ev.Uses] at huse <;> rcases huse with hu | ⟨d, a, shp, hu⟩ | ⟨d, shp, hu⟩ <;> cases hu) |
           (rw [heq] at huse; rcases huse with hu | ⟨d, a, shp, hu⟩ | ⟨d, shp, hu⟩ <;> cases hu) |
           simp_all only [reduceCtorEq]
     · intro a base size gen owner label kind purpose b n _ hdur
