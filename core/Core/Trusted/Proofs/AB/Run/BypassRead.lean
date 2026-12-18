@@ -84,7 +84,7 @@ theorem bypassAt_lt (x : Execution) : ∀ n, ∀ p ∈ x.bypassAt n, p.2.2.1 < n
         cases hu : x.event u with
         | none => exact Nat.lt_succ_of_lt (ih q hq)
         | some e2 =>
-          rw [hu] at hq
+          simp only [hu] at hq
           cases e2 with
           | devWrite h e =>
             rcases List.mem_cons.mp hq with rfl | hq
@@ -297,7 +297,8 @@ theorem bypass_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
         exfalso
         exact (List.find?_eq_none.mp hfA _ hmem0) (decide_eq_true rfl)
       | some p0 =>
-        have hp0loc : p0.2.1 = l := decide_eq_true_iff.mp (List.find?_some hfA)
+        have hpred := List.find?_some hfA
+        have hp0loc : p0.2.1 = l := decide_eq_true_iff.mp hpred
         have hf' : ((State.empty dom dR).after (run.take n)).devPending.find?
             (fun p => p.2.1 = l) = some (p0.1, l, p0.2.2) := by
           rw [← hp0loc] at hfA ⊢
