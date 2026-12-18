@@ -350,5 +350,3 @@ theorem genB_emit_at_else_8b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                             ↓reduceIte]))))
 
 end Gabbro.Core.Goal.M1.BigB
-
-end Gabbro.Core.Goal.M1.BigB
