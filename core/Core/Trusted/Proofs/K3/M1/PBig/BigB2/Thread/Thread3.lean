@@ -124,7 +124,7 @@ theorem thread_big_class {M : CodeModel} (F : PBigFacts M)
         have hev2 : ∀ f e0, x.event f = some e0 →
             ((e0.ctx = 0 ∧ e0.ofHw = false) ∨ e0 = .crash) → i < f → (f, e0) ∈ evs :=
           fun f e0 hf hc hif =>
-            mem_tail_of_index_gt (hevall f e0 hf hc (by show i ≤ f; omega)) hif
+            mem_tail_of_index_gt (hevall f e0 hf hc (Nat.le_of_lt hif)) hif
         have hbform_emit : ∀ f e0, f < nextIndex x evs → x.event f = some e0 →
             BEventFormBig hw.pageWords e0 := by
           intro f e0 hfnext hf
@@ -138,7 +138,7 @@ theorem thread_big_class {M : CodeModel} (F : PBigFacts M)
           · exact hbform f e0 (by omega) (fun hm => by
               rcases List.mem_cons.mp hm with h | h
               · exact hfi (congrArg Prod.fst h)
-              · have hle := nextIndex_le_of_mem
+              · have hle : nextIndex x evs ≤ f := nextIndex_le_of_mem
                   (List.pairwise_cons.mp hincr).2 (f, e0) h
                 simp only at hle
                 omega) hf
@@ -200,7 +200,7 @@ theorem thread_big_class {M : CodeModel} (F : PBigFacts M)
           F hall0 hgenB hE hcapB (fun K => rfl) rfl (fun r => rfl)
           (hev i _ List.mem_cons_self)
           (fun f e0 hf hc hif =>
-            mem_tail_of_index_gt (hevall f e0 hf hc (by show i ≤ f; omega)) hif)
+            mem_tail_of_index_gt (hevall f e0 hf hc (Nat.le_of_lt hif)) hif)
           (nextIndex_le_of_mem (List.pairwise_cons.mp hincr).2)
           (fun f e0 hfnext hif hf => form_between hbform
             (nextIndex_le_of_mem (List.pairwise_cons.mp hincr).2) (by omega) hif hfnext hf)
@@ -253,7 +253,7 @@ theorem thread_big_class {M : CodeModel} (F : PBigFacts M)
           F hall0 hgenB hE hcapB (fun K => rfl) rfl (fun r => rfl)
           (hev i _ List.mem_cons_self)
           (fun f e0 hf hc hif =>
-            mem_tail_of_index_gt (hevall f e0 hf hc (by show i ≤ f; omega)) hif)
+            mem_tail_of_index_gt (hevall f e0 hf hc (Nat.le_of_lt hif)) hif)
           (nextIndex_le_of_mem (List.pairwise_cons.mp hincr).2)
           (fun f e0 hfnext hif hf => form_between hbform
             (nextIndex_le_of_mem (List.pairwise_cons.mp hincr).2) (by omega) hif hfnext hf)
@@ -315,7 +315,7 @@ theorem thread_big_class {M : CodeModel} (F : PBigFacts M)
           F hall0 hgenB hE hcapB (fun K => rfl) rfl (fun r => rfl)
           (hev i _ List.mem_cons_self)
           (fun f e0 hf hc hif =>
-            mem_tail_of_index_gt (hevall f e0 hf hc (by show i ≤ f; omega)) hif)
+            mem_tail_of_index_gt (hevall f e0 hf hc (Nat.le_of_lt hif)) hif)
           (nextIndex_le_of_mem (List.pairwise_cons.mp hincr).2)
           (fun f e0 hfnext hif hf => form_between hbform
             (nextIndex_le_of_mem (List.pairwise_cons.mp hincr).2) (by omega) hif hfnext hf)
@@ -356,6 +356,9 @@ theorem thread_big_class {M : CodeModel} (F : PBigFacts M)
             have hev_rest : ∀ j e', (j, e') ∈ rest → x.event j = some e' :=
               fun j e' hj => hev j e' (List.mem_cons_of_mem _
                 (List.mem_append_right _ (List.mem_cons_of_mem _ hj)))
+            have hik : i < k :=
+              (List.pairwise_cons.mp hincr).1 (k, .crash)
+                (List.mem_cons_of_mem _ (List.mem_append_right _ List.mem_cons_self))
             have hevall_rest : ∀ f e0, x.event f = some e0 →
                 ((e0.ctx = 0 ∧ e0.ofHw = false) ∨ e0 = .crash) →
                 nextIndex x rest ≤ f → (f, e0) ∈ rest := by
@@ -373,21 +376,54 @@ theorem thread_big_class {M : CodeModel} (F : PBigFacts M)
                   simp only at hcross
                   omega
                 · exact mem_tail_of_index_gt h (by omega)
+            have hcrashAllow2 : AllowedBEvBig hw.pageWords 0 .crash :=
+      Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr (
+        Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr (
+        Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr (
+        Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr (
+        Or.inr ( Or.inr ( Or.inl rfl ) ) ) ) ) ) ) ) ) ) ) ) ) ) ) ) ) ) ) ) )
+        ) ) ) ) ) ) ) ) ) )
             have hbform_rest : ∀ f e0, f < N → (f, e0) ∉ rest →
                 x.event f = some e0 → BEventFormBig hw.pageWords e0 := by
               intro f e0 hfN hnot hf
-              refine hbform f e0 hfN ?_ hf
-              intro hm
-              rcases List.mem_cons.mp hm with h | h
-              · have hfi : f = i := congrArg Prod.fst h
-                omega
-              · rcases List.mem_append.mp h with h | h
-                · have hcross := (List.pairwise_append.mp
-                    (List.pairwise_cons.mp hincr).2).2.2 (f, e0) h (k, .crash)
-                    List.mem_cons_self
-                  simp only at hcross
-                  omega
-                · exact hnot (mem_tail_of_index_gt h (by omega))
+              by_cases hhead1 : (f, e0) = (i, .endCtx 0)
+              · have hfi : f = i := congrArg Prod.fst hhead1
+                have hee : e0 = .endCtx 0 := congrArg Prod.snd hhead1
+                subst hfi
+                subst hee
+                exact bevent_of_allowed allowed_endCtx (fun m hm => by cases hm)
+              · by_cases hhead2 : (f, e0) ∈ evs
+                · rcases htail.1 (f, e0) hhead2 with ⟨m, hm⟩ | hm | hm
+                  · subst hm
+                    have hrecvAllow2 : AllowedBEvBig hw.pageWords 0 (.recv 0 m) :=
+                      Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr (
+                        Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr (
+                        Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr (
+                        Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr (
+                        Or.inr ( Or.inl ⟨m, rfl⟩ ) ) ) ) ) ) ) ) ) ) ) ) ) ) ) ) ) ) ) ) ) ) )
+                        ) ) ) ) ) ) )
+                    refine bevent_of_allowed hrecvAllow2 ?_
+                    intro m' hm'
+                    cases hm'
+                    exact hrecv0 f 0 m hf
+                  · rw [hm]
+                    exact bevent_of_allowed allowed_tick (fun m hm2 => by cases hm2)
+                  · rw [hm]
+                    exact bevent_of_allowed allowed_touch (fun m hm2 => by cases hm2)
+                · by_cases hhead3 : (f, e0) = (k, .crash)
+                  · have hfk : f = k := congrArg Prod.fst hhead3
+                    have hee : e0 = .crash := congrArg Prod.snd hhead3
+                    subst hfk
+                    subst hee
+                    exact bevent_of_allowed hcrashAllow2 (fun m hm => by cases hm)
+                  · exact hbform f e0 hfN (fun hm => by
+                      rcases List.mem_cons.mp hm with h | h
+                      · exact hhead1 h
+                      · rcases List.mem_append.mp h with h | h
+                        · exact hhead2 h
+                        · rcases List.mem_cons.mp h with h | h
+                          · exact hhead3 h
+                          · exact hnot h) hf
             have hcap_init : CapHistB x (nextIndex x rest)
                 (TCtl.init (M.code p_big) 0) :=
               capHistB_init _ _ (fun f e0 h hf hev0 hends => by
@@ -410,9 +446,9 @@ theorem thread_big_class {M : CodeModel} (F : PBigFacts M)
                       rcases hends with ⟨cf, d, shp, hcon⟩ | ⟨cf, hcon⟩ | ⟨cf, hcon⟩
                         <;> cases hcon
                     · by_cases hfm : (f, e0) ∈ evs
-                      · rcases htail.1 (f, e0) hfm with ⟨m, hm⟩ | hm | hm <;> subst hm <;>
+                      · rcases htail.1 (f, e0) hfm with ⟨m, hm⟩ | hm | hm <;>
                           rcases hends with ⟨cf, d, shp, hcon⟩ | ⟨cf, hcon⟩ | ⟨cf, hcon⟩
-                            <;> cases hcon
+                            <;> rw [hm] at hcon <;> cases hcon
                       · have hnotmem : (f, e0) ∉
                             (i, .endCtx 0) :: (evs ++ (k, .crash) :: rest) := by
                           intro hm
@@ -489,7 +525,7 @@ theorem thread_big_class {M : CodeModel} (F : PBigFacts M)
           F hall0 hgenB hE hcapB (fun K => rfl) rfl (fun r => rfl)
           (hev i _ List.mem_cons_self)
           (fun f e0 hf hc hif =>
-            mem_tail_of_index_gt (hevall f e0 hf hc (by show i ≤ f; omega)) hif)
+            mem_tail_of_index_gt (hevall f e0 hf hc (Nat.le_of_lt hif)) hif)
           (nextIndex_le_of_mem (List.pairwise_cons.mp hincr).2)
           (fun f e0 hfnext hif hf => form_between hbform
             (nextIndex_le_of_mem (List.pairwise_cons.mp hincr).2) (by omega) hif hfnext hf)
@@ -552,7 +588,7 @@ theorem thread_big_class {M : CodeModel} (F : PBigFacts M)
                   rcases List.mem_cons.mp hm with h | h
                   · have hfi2 : f = i := congrArg Prod.fst h
                     exact hfeq hfi2
-                  · have hle := nextIndex_le_of_mem
+                  · have hle : nextIndex x evs ≤ f := nextIndex_le_of_mem
                       (List.pairwise_cons.mp hincr).2 (f, e0) h
                     simp only at hle
                     omega
