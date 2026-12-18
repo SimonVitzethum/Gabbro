@@ -88,7 +88,7 @@ theorem vis_run (dom : Ctx → Domain) (run : Run) (hms : MemorySafe (State.empt
   induction n with
   | zero =>
     intro _
-    refine ⟨⟨fun l => rfl, fun l => rfl, fun b => rfl, fun l c v h => by cases h⟩, fun u c h hu => ?_⟩
+    refine ⟨⟨fun l => rfl, fun l => rfl, fun b => rfl, fun l c ev h => by cases h⟩, fun u c h hu => ?_⟩
     rcases hu with hu | hu <;> cases hu
   | succ n ih =>
     intro hn
@@ -104,7 +104,7 @@ theorem vis_run (dom : Ctx → Domain) (run : Run) (hms : MemorySafe (State.empt
       · exact cellSize_usable dom run (by omega) hms'
     have hms'' := allSteps_at hms hnl
     have hdev : ∀ l, run[n] = .drainDev l →
-        ∃ c v, (c, l, v) ∈ ((State.empty dom dR).after (run.take n)).devPending := by
+        ∃ c ev, (c, ev) ∈ ((State.empty dom dR).after (run.take n)).devPending ∧ ev.loc = l := by
       intro l hl
       rw [hl] at hms''
       exact hms''

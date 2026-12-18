@@ -74,12 +74,12 @@ theorem apply_started_zero (s : State) (r : Step) (h : s.started 0 = true) : (St
     · exact h
   | crash => rfl
   | drainDev l =>
-    cases hf : s.devPending.find? (fun p => p.2.1 = l) with
+    cases hf : s.devPending.find? (fun p => p.2.loc = l) with
     | none =>
       simp only [Step.apply, hf]
       exact h
     | some p0 =>
-      obtain ⟨c1, l1, v1⟩ := p0
+      obtain ⟨c1, e1⟩ := p0
       simp only [Step.apply, hf]
       exact h
   | _ => exact h
@@ -130,12 +130,12 @@ theorem apply_ended {s : State} {c : Ctx} (r : Step) (hc : r ≠ .crash) (h : s.
     · exact h
   | crash => exact absurd rfl hc
   | drainDev l =>
-    cases hf : s.devPending.find? (fun p => p.2.1 = l) with
+    cases hf : s.devPending.find? (fun p => p.2.loc = l) with
     | none =>
       simp only [Step.apply, hf]
       exact h
     | some p0 =>
-      obtain ⟨c1, l1, v1⟩ := p0
+      obtain ⟨c1, e1⟩ := p0
       simp only [Step.apply, hf]
       exact h
   | _ => exact h
