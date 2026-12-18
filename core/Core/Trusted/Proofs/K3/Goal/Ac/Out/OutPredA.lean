@@ -111,12 +111,12 @@ theorem outStepPred_event {hw : Hw} (hpw : hw.pageWords ≠ 0)
     intro s cell w d rd
     exact ⟨⟨True.intro, True.intro, True.intro, True.intro,
       True.intro, True.intro, True.intro, True.intro, Or.inl True.intro, True.intro,
-      True.intro, fun _ cap hcap => by cases hcap,
-      fun _ _ _ _ _ _ _ _ _ _ _ _ _ hd => by rw [pOut_text.2.2.2.2] at hd; cases hd⟩,
+      True.intro, fun _ cap hcap => (by cases hcap),
+      fun _ _ _ _ _ _ _ _ _ _ _ _ _ hd => (by rw [pOut_text.2.2.2.2] at hd; cases hd)⟩,
       ⟨True.intro, True.intro, True.intro,
       True.intro, True.intro, True.intro, True.intro, True.intro, Or.inl True.intro,
-      True.intro, True.intro, fun _ cap hcap => by cases hcap,
-      fun _ _ _ _ _ _ _ _ _ _ _ _ _ hd => by rw [pOut_text.2.2.2.2] at hd; cases hd⟩⟩
+      True.intro, True.intro, fun _ cap hcap => (by cases hcap),
+      fun _ _ _ _ _ _ _ _ _ _ _ _ _ hd => (by rw [pOut_text.2.2.2.2] at hd; cases hd)⟩⟩
   rcases hev with (⟨d, cell, w, vv, rd, rfl⟩ | ⟨b, d, cell, w, vv, rd, rfl, -, hover,
       hfreed, halign, hbound⟩ | ⟨d, cell, w, vv, rd, rfl, -⟩ |
     ⟨b, g, d, cell, w, vv, rd, rfl, -, hcap1, hprog, hheld0⟩ |
@@ -140,12 +140,12 @@ theorem outStepPred_event {hw : Hw} (hpw : hw.pageWords ≠ 0)
         [.alloc 0 b hw.pageWords 0 .data 0 d (rawLayout hw.pageWords) false 0,
           .tick 0 d rd, .touch 0 cell w] := rfl
     rw [hemit]
-    refine Gabbro.Core.Goal.M1.Inout.allSteps_cons ⟨⟨hover, hfreed, fun h => by cases h,
+    refine Gabbro.Core.Goal.M1.Inout.allSteps_cons ⟨⟨hover, hfreed, fun h => (by cases h),
       Nat.pos_of_ne_zero hpw, hbound, fun off ty w2 hw2 => rawLayout_width_pos hw2,
-      fun b2 n2 hd => by rw [hdurf] at hd; cases hd⟩, True.intro, True.intro,
+      fun b2 n2 hd => (by rw [hdurf] at hd; cases hd)⟩, True.intro, True.intro,
       True.intro, True.intro, True.intro, True.intro, True.intro, Or.inl True.intro,
-      True.intro, True.intro, fun _ cap hcap => by cases hcap,
-      fun _ _ _ _ _ _ _ _ _ _ _ _ _ hd => by rw [pOut_text.2.2.2.2] at hd; cases hd⟩ ?_
+      True.intro, True.intro, fun _ cap hcap => (by cases hcap),
+      fun _ _ _ _ _ _ _ _ _ _ _ _ _ hd => (by rw [pOut_text.2.2.2.2] at hd; cases hd)⟩ ?_
     exact Gabbro.Core.Goal.M1.Inout.allSteps_cons htrue2.1
       (Gabbro.Core.Goal.M1.Inout.allSteps_cons htrue2.2
         Gabbro.Core.Goal.M1.Inout.allSteps_nil)
@@ -156,8 +156,8 @@ theorem outStepPred_event {hw : Hw} (hpw : hw.pageWords ≠ 0)
     rw [hemit]
     exact Gabbro.Core.Goal.M1.Inout.allSteps_cons ⟨True.intro, True.intro, True.intro,
       True.intro, True.intro, True.intro, True.intro, True.intro, Or.inl True.intro,
-      True.intro, True.intro, fun _ cap hcap => by cases hcap,
-      fun _ _ _ _ _ _ _ _ _ _ _ _ _ hd => by rw [pOut_text.2.2.2.2] at hd; cases hd⟩
+      True.intro, True.intro, fun _ cap hcap => (by cases hcap),
+      fun _ _ _ _ _ _ _ _ _ _ _ _ _ hd => (by rw [pOut_text.2.2.2.2] at hd; cases hd)⟩
       (Gabbro.Core.Goal.M1.Inout.allSteps_cons htrue2.1
         (Gabbro.Core.Goal.M1.Inout.allSteps_cons htrue2.2
           Gabbro.Core.Goal.M1.Inout.allSteps_nil))
@@ -181,21 +181,20 @@ theorem outStepPred_event {hw : Hw} (hpw : hw.pageWords ≠ 0)
         hexec2, hpurp, hown, halign2, hbnd⟩]
       rfl
     refine Gabbro.Core.Goal.M1.Inout.allSteps_cons ⟨⟨husable, hb64, cell, hcells,
-      Nat.le_refl b, by rw [hsize]; exact Nat.lt_add_of_pos_right
-        (Nat.pos_of_ne_zero hpw), fun _ => rfl, hlayout0, fun _ => hexec2, hwidthle⟩,
+      Nat.le_refl b, (by rw [hsize]; exact Nat.lt_add_of_pos_right
+        (Nat.pos_of_ne_zero hpw)), fun _ => rfl, hlayout0, fun _ => hexec2, hwidthle⟩,
       fun _ => hflow,
-      fun cell2 hc2 hkk => by
-        rw [(hcellfact b cell2 hc2).2.2.2.2.1] at hkk; cases hkk,
-      ⟨rfl, fun i hi => by cases hi, fun _ hk => by cases hk⟩,
+      fun cell2 hc2 hkk => (by rw [(hcellfact b cell2 hc2).2.2.2.2.1] at hkk; cases hkk),
+      ⟨rfl, fun i hi => (by cases hi), fun _ hk => (by cases hk)⟩,
       ⟨cell, hcells, Nat.le_refl b, hlayout0, fun _ => hexec2, Nat.one_pos, hwidthle⟩,
-      fun _ => hflow, fun i hi => by cases hi, True.intro, Or.inl True.intro,
+      fun _ => hflow, fun i hi => (by cases hi), True.intro, Or.inl True.intro,
       True.intro, True.intro,
       fun _ cap hcap => by
         simp only [Step.capUsed] at hcap
         cases hcap
         exact ⟨hu.1.2.2.2.2.2.2.2.2.2.2.1 b cell hcells (by rw [hstate]; intro hh;
           cases hh), ⟨cell, hcells, hgen⟩⟩,
-      fun _ _ _ _ _ _ _ _ _ _ _ _ _ hd => by rw [pOut_text.2.2.2.2] at hd; cases hd⟩ ?_
+      fun _ _ _ _ _ _ _ _ _ _ _ _ _ hd => (by rw [pOut_text.2.2.2.2] at hd; cases hd)⟩ ?_
     exact Gabbro.Core.Goal.M1.Inout.allSteps_cons htrue2.1
       (Gabbro.Core.Goal.M1.Inout.allSteps_cons htrue2.2
         Gabbro.Core.Goal.M1.Inout.allSteps_nil)
@@ -209,16 +208,15 @@ theorem outStepPred_event {hw : Hw} (hpw : hw.pageWords ≠ 0)
       ⟨hheld0, cell, hcells, hstate, hgen.symm⟩
     refine Gabbro.Core.Goal.M1.Inout.allSteps_cons ⟨husable, True.intro, True.intro,
       True.intro, True.intro, True.intro, True.intro, ⟨fun _ => ⟨⟨cell, hcells⟩, ?_,
-        fun cell2 hc2 hkk => by rw [(hcellfact b cell2 hc2).2.2.2.2.1] at hkk;
-          cases hkk, fun cell2 hc2 => ⟨(hcellfact b cell2 hc2).2.2.1,
-          (hcellfact b cell2 hc2).2.2.2.1⟩⟩, fun _ hd => by
-        rw [pOut_decl.1] at hd; cases hd⟩, Or.inl husable, True.intro, True.intro,
+        fun cell2 hc2 hkk => (by rw [(hcellfact b cell2 hc2).2.2.2.2.1] at hkk; cases hkk),
+        fun cell2 hc2 => ⟨(hcellfact b cell2 hc2).2.2.1,
+          (hcellfact b cell2 hc2).2.2.2.1⟩⟩, fun _ hd => (by rw [pOut_decl.1] at hd; cases hd)⟩, Or.inl husable, True.intro, True.intro,
       fun _ cap hcap => by
         simp only [Step.capUsed] at hcap
         cases hcap
         exact ⟨hu.1.2.2.2.2.2.2.2.2.2.2.1 b cell hcells (by rw [hstate]; intro hh;
           cases hh), ⟨cell, hcells, hgen⟩⟩,
-      fun _ _ _ _ _ _ _ _ _ _ _ _ _ hd => by rw [pOut_text.2.2.2.2] at hd; cases hd⟩ ?_
+      fun _ _ _ _ _ _ _ _ _ _ _ _ _ hd => (by rw [pOut_text.2.2.2.2] at hd; cases hd)⟩ ?_
     · rw [(hcellfact b cell hcells).2.2.2.2.2.2.1, pOut_decl.2.2]
       rfl
     exact Gabbro.Core.Goal.M1.Inout.allSteps_cons htrue2.1
@@ -234,16 +232,15 @@ theorem outStepPred_event {hw : Hw} (hpw : hw.pageWords ≠ 0)
       ⟨hheld0, cell, hcells, hstate, hgen.symm⟩
     refine Gabbro.Core.Goal.M1.Inout.allSteps_cons ⟨husable, True.intro, True.intro,
       True.intro, True.intro, True.intro, True.intro, ⟨fun _ => ⟨⟨cell, hcells⟩, ?_,
-        fun cell2 hc2 hkk => by rw [(hcellfact b cell2 hc2).2.2.2.2.1] at hkk;
-          cases hkk, fun cell2 hc2 => ⟨(hcellfact b cell2 hc2).2.2.1,
-          (hcellfact b cell2 hc2).2.2.2.1⟩⟩, fun _ hd => by
-        rw [pOut_decl.1] at hd; cases hd⟩, Or.inl husable, husable, True.intro,
+        fun cell2 hc2 hkk => (by rw [(hcellfact b cell2 hc2).2.2.2.2.1] at hkk; cases hkk),
+        fun cell2 hc2 => ⟨(hcellfact b cell2 hc2).2.2.1,
+          (hcellfact b cell2 hc2).2.2.2.1⟩⟩, fun _ hd => (by rw [pOut_decl.1] at hd; cases hd)⟩, Or.inl husable, husable, True.intro,
       fun _ cap hcap => by
         simp only [Step.capUsed] at hcap
         cases hcap
         exact ⟨hu.1.2.2.2.2.2.2.2.2.2.2.1 b cell hcells (by rw [hstate]; intro hh;
           cases hh), ⟨cell, hcells, hgen⟩⟩,
-      fun _ _ _ _ _ _ _ _ _ _ _ _ _ hd => by rw [pOut_text.2.2.2.2] at hd; cases hd⟩ ?_
+      fun _ _ _ _ _ _ _ _ _ _ _ _ _ hd => (by rw [pOut_text.2.2.2.2] at hd; cases hd)⟩ ?_
     · rw [(hcellfact b cell hcells).2.2.2.2.2.2.1, pOut_decl.2.2]
       rfl
     exact Gabbro.Core.Goal.M1.Inout.allSteps_cons htrue2.1
@@ -263,7 +260,7 @@ theorem outStepPred_event {hw : Hw} (hpw : hw.pageWords ≠ 0)
         cases hcap
         exact ⟨hu.1.2.2.2.2.2.2.2.2.2.2.1 b cell hcells (by rw [hstate]; intro hh;
           cases hh), ⟨cell, hcells, hgen⟩⟩,
-      fun _ _ _ _ _ _ _ _ _ _ _ _ _ hd => by rw [pOut_text.2.2.2.2] at hd; cases hd⟩
+      fun _ _ _ _ _ _ _ _ _ _ _ _ _ hd => (by rw [pOut_text.2.2.2.2] at hd; cases hd)⟩
       (Gabbro.Core.Goal.M1.Inout.allSteps_cons htrue2.1
         (Gabbro.Core.Goal.M1.Inout.allSteps_cons htrue2.2
           Gabbro.Core.Goal.M1.Inout.allSteps_nil))
@@ -273,8 +270,8 @@ theorem outStepPred_event {hw : Hw} (hpw : hw.pageWords ≠ 0)
     rw [hemit]
     exact Gabbro.Core.Goal.M1.Inout.allSteps_cons ⟨True.intro, rfl, True.intro,
       True.intro, True.intro, True.intro, True.intro, True.intro, Or.inl True.intro,
-      True.intro, True.intro, fun _ cap hcap => by cases hcap,
-      fun _ _ _ _ _ _ _ _ _ _ _ _ _ hd => by rw [pOut_text.2.2.2.2] at hd; cases hd⟩
+      True.intro, True.intro, fun _ cap hcap => (by cases hcap),
+      fun _ _ _ _ _ _ _ _ _ _ _ _ _ hd => (by rw [pOut_text.2.2.2.2] at hd; cases hd)⟩
       (Gabbro.Core.Goal.M1.Inout.allSteps_cons htrue2.1
         (Gabbro.Core.Goal.M1.Inout.allSteps_cons htrue2.2
           Gabbro.Core.Goal.M1.Inout.allSteps_nil))
@@ -312,22 +309,21 @@ theorem outStepPred_event {hw : Hw} (hpw : hw.pageWords ≠ 0)
           unfold cellLabel
           rw [hcellU]
           dsimp only
-          rw [if_pos ⟨hgenU.symm, by rw [hstateU]; intro hh; cases hh⟩]
+          rw [if_pos ⟨hgenU.symm, (by rw [hstateU]; intro hh; cases hh)⟩]
           exact hlabU
         refine Gabbro.Core.Goal.M1.Inout.allSteps_cons ⟨⟨husable1,
           Nat.lt_of_lt_of_le hhi hbndU, cellU, hcellU, hlo, hhi, fun _ => hwr,
           hlayoutcap, fun _ => hexecU, by omega⟩,
-          fun _ => by rw [hlab2, hcl]; rfl,
-          fun cell2 hc2 hkk => by rw [(hcellfact cap.loc cell2 hc2).2.2.2.2.1] at hkk;
-            cases hkk,
-          ⟨hevctx2, fun i hi => by rw [hrf] at hi; cases hi,
+          fun _ => (by rw [hlab2, hcl]; rfl),
+          fun cell2 hc2 hkk => (by rw [(hcellfact cap.loc cell2 hc2).2.2.2.2.1] at hkk; cases hkk),
+          ⟨hevctx2, fun i hi => (by rw [hrf] at hi; cases hi),
             fun _ hk => hreadval hk⟩,
           ⟨cellU, hcellU, hlo, hlayoutcap, fun _ => hexecU, by omega, by omega⟩,
-          fun _ => by rw [hlab2, hcl]; rfl,
-          fun i hi => by rw [hrf] at hi; cases hi, True.intro, Or.inl True.intro,
+          fun _ => (by rw [hlab2, hcl]; rfl),
+          fun i hi => (by rw [hrf] at hi; cases hi), True.intro, Or.inl True.intro,
           True.intro, True.intro,
-          fun hout1 cap2 hcap2 => by rw [pOut_decl.1] at hout1; cases hout1,
-          fun _ _ _ _ _ _ _ _ _ _ _ _ _ hd => by rw [pOut_text.2.2.2.2] at hd; cases hd⟩
+          fun hout1 cap2 hcap2 => (by rw [pOut_decl.1] at hout1; cases hout1),
+          fun _ _ _ _ _ _ _ _ _ _ _ _ _ hd => (by rw [pOut_text.2.2.2.2] at hd; cases hd)⟩
           Gabbro.Core.Goal.M1.Inout.allSteps_nil
       · rw [hflush] at hflushfalse
         cases hflushfalse
@@ -335,17 +331,17 @@ theorem outStepPred_event {hw : Hw} (hpw : hw.pageWords ≠ 0)
     rw [hemit]
     exact Gabbro.Core.Goal.M1.Inout.allSteps_cons ⟨True.intro, True.intro, True.intro,
       True.intro, True.intro, True.intro, True.intro, True.intro, Or.inl True.intro,
-      True.intro, True.intro, fun _ cap hcap => by cases hcap,
-      fun _ _ _ _ _ _ _ _ _ _ _ _ _ hd => by rw [pOut_text.2.2.2.2] at hd; cases hd⟩
+      True.intro, True.intro, fun _ cap hcap => (by cases hcap),
+      fun _ _ _ _ _ _ _ _ _ _ _ _ _ hd => (by rw [pOut_text.2.2.2.2] at hd; cases hd)⟩
       Gabbro.Core.Goal.M1.Inout.allSteps_nil
   · have hemit : CEv.emit (some (.env (.flushDev 1 loc gen))) =
         [.flushDev 1 loc gen] := rfl
     rw [hemit]
     exact Gabbro.Core.Goal.M1.Inout.allSteps_cons ⟨True.intro, True.intro, True.intro,
       True.intro, True.intro, True.intro, True.intro, True.intro, Or.inl True.intro,
-      True.intro, True.intro, fun hout1 cap hcap => by
-        rw [pOut_decl.1] at hout1; cases hout1,
-      fun _ _ _ _ _ _ _ _ _ _ _ _ _ hd => by rw [pOut_text.2.2.2.2] at hd; cases hd⟩
+      True.intro, True.intro,
+      fun hout1 cap hcap => (by rw [pOut_decl.1] at hout1; cases hout1),
+      fun _ _ _ _ _ _ _ _ _ _ _ _ _ hd => (by rw [pOut_text.2.2.2.2] at hd; cases hd)⟩
       Gabbro.Core.Goal.M1.Inout.allSteps_nil
   · have hemit : CEv.emit (some (.env (.preempt 1 0))) = [.preempt 1 0] := rfl
     rw [hemit]
@@ -354,76 +350,76 @@ theorem outStepPred_event {hw : Hw} (hpw : hw.pageWords ≠ 0)
     exact Gabbro.Core.Goal.M1.Inout.allSteps_cons ⟨True.intro, True.intro, True.intro,
       True.intro, True.intro, True.intro, True.intro, out_decl_device_false 0,
       Or.inr rfl, True.intro,
-      ⟨fun l r => by rw [hlocksf l]; intro hh; cases hh, fun l => hticketf 0 l⟩,
-      fun hout1 cap hcap => by rw [pOut_decl.1] at hout1; cases hout1,
-      fun _ _ _ _ _ _ _ _ _ _ _ _ _ hd => by rw [pOut_text.2.2.2.2] at hd; cases hd⟩
+      ⟨fun l r => (by rw [hlocksf l]; intro hh; cases hh), fun l => hticketf 0 l⟩,
+      fun hout1 cap hcap => (by rw [pOut_decl.1] at hout1; cases hout1),
+      fun _ _ _ _ _ _ _ _ _ _ _ _ _ hd => (by rw [pOut_text.2.2.2.2] at hd; cases hd)⟩
       Gabbro.Core.Goal.M1.Inout.allSteps_nil
   · have hemit : CEv.emit (some (.env (.alloc 1 base size 0 .data pup 0
         (rawLayout size) false 0))) =
         [.alloc 1 base size 0 .data pup 0 (rawLayout size) false 0] := rfl
     rw [hemit]
-    exact Gabbro.Core.Goal.M1.Inout.allSteps_cons ⟨⟨hover, hfreed, fun h => by cases h,
+    exact Gabbro.Core.Goal.M1.Inout.allSteps_cons ⟨⟨hover, hfreed, fun h => (by cases h),
       hsizepos, hbound, fun off ty w2 hw2 => rawLayout_width_pos hw2,
-      fun b2 n2 hd => by rw [hdurf] at hd; cases hd⟩, True.intro, True.intro,
+      fun b2 n2 hd => (by rw [hdurf] at hd; cases hd)⟩, True.intro, True.intro,
       True.intro, True.intro, True.intro, True.intro, True.intro, Or.inl True.intro,
       True.intro, True.intro,
-      fun hout1 cap hcap => by rw [pOut_decl.1] at hout1; cases hout1,
-      fun _ _ _ _ _ _ _ _ _ _ _ _ _ hd => by rw [pOut_text.2.2.2.2] at hd; cases hd⟩
+      fun hout1 cap hcap => (by rw [pOut_decl.1] at hout1; cases hout1),
+      fun _ _ _ _ _ _ _ _ _ _ _ _ _ hd => (by rw [pOut_text.2.2.2.2] at hd; cases hd)⟩
       Gabbro.Core.Goal.M1.Inout.allSteps_nil
   · have hemit : CEv.emit (some (.env (.grant 1 dd cap none 0))) =
         [.grant 1 dd cap none 0] := rfl
     rw [hemit]
     exact Gabbro.Core.Goal.M1.Inout.allSteps_cons ⟨husable, True.intro, True.intro,
       True.intro, True.intro, True.intro, True.intro,
-      ⟨fun hd => by
+      ⟨fun hd => (by
         have hdd : (Decl.ofText p_out).outside dd = false :=
           pOut_decl.2.1 dd hddne
-        rw [hdd] at hd; cases hd, fun h1 => by rw [pOut_decl.1] at h1; cases h1⟩,
+        rw [hdd] at hd; cases hd), fun h1 => (by rw [pOut_decl.1] at h1; cases h1)⟩,
       Or.inl husable, True.intro, True.intro,
-      fun hout1 cap2 hcap2 => by rw [pOut_decl.1] at hout1; cases hout1,
-      fun _ _ _ _ _ _ _ _ _ _ _ _ _ hd => by rw [pOut_text.2.2.2.2] at hd; cases hd⟩
+      fun hout1 cap2 hcap2 => (by rw [pOut_decl.1] at hout1; cases hout1),
+      fun _ _ _ _ _ _ _ _ _ _ _ _ _ hd => (by rw [pOut_text.2.2.2.2] at hd; cases hd)⟩
       Gabbro.Core.Goal.M1.Inout.allSteps_nil
   · have hemit : CEv.emit (some (.env (.share 1 dd cap 0))) =
         [.share 1 dd cap 0] := rfl
     rw [hemit]
     exact Gabbro.Core.Goal.M1.Inout.allSteps_cons ⟨husable, True.intro, True.intro,
       True.intro, True.intro, True.intro, True.intro,
-      ⟨fun hd => by
+      ⟨fun hd => (by
         have hdd : (Decl.ofText p_out).outside dd = false :=
           pOut_decl.2.1 dd hddne
-        rw [hdd] at hd; cases hd, fun h1 => by rw [pOut_decl.1] at h1; cases h1⟩,
+        rw [hdd] at hd; cases hd), fun h1 => (by rw [pOut_decl.1] at h1; cases h1)⟩,
       Or.inl husable, husable, True.intro,
-      fun hout1 cap2 hcap2 => by rw [pOut_decl.1] at hout1; cases hout1,
-      fun _ _ _ _ _ _ _ _ _ _ _ _ _ hd => by rw [pOut_text.2.2.2.2] at hd; cases hd⟩
+      fun hout1 cap2 hcap2 => (by rw [pOut_decl.1] at hout1; cases hout1),
+      fun _ _ _ _ _ _ _ _ _ _ _ _ _ hd => (by rw [pOut_text.2.2.2.2] at hd; cases hd)⟩
       Gabbro.Core.Goal.M1.Inout.allSteps_nil
   · have hemit : CEv.emit (some (.env .crash)) = [.crash] := rfl
     rw [hemit]
     exact Gabbro.Core.Goal.M1.Inout.allSteps_cons ⟨True.intro, True.intro, True.intro,
       True.intro, True.intro, True.intro, True.intro, True.intro, Or.inl True.intro,
-      True.intro, True.intro, fun _ cap hcap => by cases hcap,
-      fun _ _ _ _ _ _ _ _ _ _ _ _ _ hd => by rw [pOut_text.2.2.2.2] at hd; cases hd⟩
+      True.intro, True.intro, fun _ cap hcap => (by cases hcap),
+      fun _ _ _ _ _ _ _ _ _ _ _ _ _ hd => (by rw [pOut_text.2.2.2.2] at hd; cases hd)⟩
       Gabbro.Core.Goal.M1.Inout.allSteps_nil
   · have hemit : CEv.emit (some (.env (.writeBack l))) = [.writeBack l] := rfl
     rw [hemit]
     exact Gabbro.Core.Goal.M1.Inout.allSteps_cons ⟨True.intro, True.intro, True.intro,
       True.intro, True.intro, True.intro, True.intro, True.intro, Or.inl True.intro,
-      True.intro, True.intro, fun _ cap hcap => by cases hcap,
-      fun _ _ _ _ _ _ _ _ _ _ _ _ _ hd => by rw [pOut_text.2.2.2.2] at hd; cases hd⟩
+      True.intro, True.intro, fun _ cap hcap => (by cases hcap),
+      fun _ _ _ _ _ _ _ _ _ _ _ _ _ hd => (by rw [pOut_text.2.2.2.2] at hd; cases hd)⟩
       Gabbro.Core.Goal.M1.Inout.allSteps_nil
   · have hemit : CEv.emit (some (.spec 0 pc nn cell w sc ds)) =
         [.spec 0 pc nn cell w sc ds] := rfl
     rw [hemit]
     exact Gabbro.Core.Goal.M1.Inout.allSteps_cons ⟨True.intro, True.intro, True.intro,
       True.intro, True.intro, True.intro, True.intro, True.intro, Or.inl True.intro,
-      True.intro, True.intro, fun _ cap hcap => by cases hcap,
-      fun _ _ _ _ _ _ _ _ _ _ _ _ _ hd => by rw [pOut_text.2.2.2.2] at hd; cases hd⟩
+      True.intro, True.intro, fun _ cap hcap => (by cases hcap),
+      fun _ _ _ _ _ _ _ _ _ _ _ _ _ hd => (by rw [pOut_text.2.2.2.2] at hd; cases hd)⟩
       Gabbro.Core.Goal.M1.Inout.allSteps_nil
   · have hemit : CEv.emit (some (.noise cell w)) = [.noise cell w] := rfl
     rw [hemit]
     exact Gabbro.Core.Goal.M1.Inout.allSteps_cons ⟨True.intro, True.intro, True.intro,
       True.intro, True.intro, True.intro, True.intro, True.intro, Or.inl True.intro,
-      True.intro, True.intro, fun _ cap hcap => by cases hcap,
-      fun _ _ _ _ _ _ _ _ _ _ _ _ _ hd => by rw [pOut_text.2.2.2.2] at hd; cases hd⟩
+      True.intro, True.intro, fun _ cap hcap => (by cases hcap),
+      fun _ _ _ _ _ _ _ _ _ _ _ _ _ hd => (by rw [pOut_text.2.2.2.2] at hd; cases hd)⟩
       Gabbro.Core.Goal.M1.Inout.allSteps_nil
 
 end Gabbro.Core.Goal.M1.Ac
