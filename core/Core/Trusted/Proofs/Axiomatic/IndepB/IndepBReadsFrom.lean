@@ -59,7 +59,7 @@ theorem xRf_noSw : ∀ i j, ¬ Sw xRf i j := by
   intro i j h
   rcases h with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw1, hw2⟩ | h | ⟨c, c', d, e, _, hi, hj⟩ |
     ⟨c, c', hi, hj⟩ |
-    ⟨_, ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩ |
+    ⟨_, ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩⟩ | ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩ |
     ⟨_, _, _, _, hi, _, _, _, _, _⟩
   · obtain ⟨hr1, _, _⟩ := hw2
     have hc := xRf_cases i _ hi
