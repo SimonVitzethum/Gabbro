@@ -316,6 +316,7 @@ public import Core.Trusted.Proofs.K3.HardwareChoice
 public import Core.Trusted.Proofs.K3.S.ImageS
 public import Core.Trusted.Proofs.K3.S.RunsS
 public import Core.Trusted.Proofs.K3.S.RunsLegsS
+public import Core.Trusted.Proofs.K3.S.Taint.TaintSCall
 public import Core.Trusted.Proofs.K3.S.TaintS
 public import Core.Trusted.Proofs.K3.S.FlowS
 public import Core.Trusted.Proofs.K3.S.LegsS
