@@ -23,13 +23,13 @@ theorem memRefInv_allocStep {s : State} (hs : MemRefInv s) {b d shp : Nat}
     (hfreed : ∀ l cell, s.cells l = some cell → cell.state = .freed) :
     MemRefInv (Step.apply s (.alloc 0 b 512 0 .data 0 d (fun _ => some (0, 1)) false shp)) := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17,
-    h18, h19, h20, h21, h22, h23, h24, h25, h26, h27, h28, h29, h30, h31, h32⟩ := hs
+    h18, h19, h20, h21, h22, h23, h24, h25, h26, h27, h28, h29, h30, h31, h32, h33⟩ := hs
   have hkeep : s.keeps 0 b 512 0 .data false = false := by
     cases hcb : s.cells b with
     | none => simp only [State.keeps, h5, hcb]
     | some cell => simp only [State.keeps, h5, hcb]
   refine ⟨h1, h2, h3, h4, h5, ?_, ?_, ?_, ?_, ?_, ?_, ?_, h13, h14, h15, h16, h17, ?_,
-    ?_, ?_, h21, h22, h23, h24, h25, h26, h27, h28, h29, h30, h31, ?_⟩
+    ?_, ?_, h21, h22, h23, h24, h25, h26, h27, h28, h29, h30, h31, ?_, h33⟩
   · intro l cell hl
     change upd s.cells b (some _) l = some cell at hl
     by_cases hlb : l = b
@@ -113,9 +113,9 @@ theorem memRefInv_storeStep {s : State} (hs : MemRefInv s) {b g d L : Nat}
       ⟨0, .write, b, .sc, 7, none, 1, 0, L⟩ none d)) := by
   subst hL
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17,
-    h18, h19, h20, h21, h22, h23, h24, h25, h26, h27, h28, h29, h30, h31, h32⟩ := hs
+    h18, h19, h20, h21, h22, h23, h24, h25, h26, h27, h28, h29, h30, h31, h32, h33⟩ := hs
   refine ⟨h1, h2, h3, h4, h5, h6, h7, ?_, h9, ?_, ?_, ?_, h13, h14, h15, h16, h17,
-    h18, h19, ?_, ?_, h22, h23, h24, h25, h26, h27, h28, h29, h30, h31, h32⟩
+    h18, h19, ?_, ?_, h22, h23, h24, h25, h26, h27, h28, h29, h30, h31, h32, h33⟩
   · intro l
     show (if (⟨0, AccessKind.write, b, Order.sc, 7, none, 1, 0, 0⟩ : Event).kind.writes
       then upd s.word b 7 else s.word) l = 0 ∨ (if (⟨0, AccessKind.write, b, Order.sc,
@@ -163,9 +163,9 @@ theorem memRefInv_loadStep {s : State} (hs : MemRefInv s) {b g d v L : Nat} {rf 
       ⟨0, .read, b, .sc, v, rf, 1, 0, L⟩ none d)) := by
   subst hL
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17,
-    h18, h19, h20, h21, h22, h23, h24, h25, h26, h27, h28, h29, h30, h31, h32⟩ := hs
+    h18, h19, h20, h21, h22, h23, h24, h25, h26, h27, h28, h29, h30, h31, h32, h33⟩ := hs
   refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17,
-    h18, h19, h20, ?_, h22, h23, h24, h25, h26, h27, h28, h29, h30, h31, h32⟩
+    h18, h19, h20, ?_, h22, h23, h24, h25, h26, h27, h28, h29, h30, h31, h32, h33⟩
   intro ev hev
   change ev ∈ s.events ++ [⟨0, AccessKind.read, b, Order.sc, v, rf, 1, 0, 0⟩] at hev
   simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hev
