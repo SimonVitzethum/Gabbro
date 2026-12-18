@@ -149,7 +149,10 @@ theorem genB_emit_at_else_6b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
            | exact hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, cellsAt_alloc_succ hev,
                by intro hcon; cases hcon⟩
            | (rcases hK with hR | ⟨s2, hL, hr⟩
-              · first
+              · have hK4 : K = 1 ∨ K = 2 ∨ K = 3 ∨ K = 4 := by
+                  unfold GenCapRange GenCapRangeB at hR
+                  omega
+                rcases hK4 with hK1 | hK1 | hK1 | hK1 <;> first
                   | (have hcellnew := cellsAt_alloc_succ (kind := 0) hev
                      exact hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, hcellnew,
                        fun hcon => by cases hcon⟩)
