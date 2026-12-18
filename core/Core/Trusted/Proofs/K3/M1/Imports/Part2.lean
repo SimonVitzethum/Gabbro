@@ -346,3 +346,13 @@ public import Core.Trusted.Proofs.K3.Goal.FreeInoutClassA
 public import Core.Trusted.Proofs.K3.Goal.FreeInoutGuaranteesA
 public import Core.Trusted.Proofs.K3.Goal.FreeSessA
 public import Core.Trusted.Proofs.K3.Goal.FreeAssemblyM1
+public import Core.Trusted.Proofs.K3.Goal.FreeMemRunsA
+public import Core.Trusted.Proofs.K3.Goal.FreeMemAuxA
+public import Core.Trusted.Proofs.K3.Goal.FreeMemPrologA
+public import Core.Trusted.Proofs.K3.Goal.FreeMemBranchA
+public import Core.Trusted.Proofs.K3.Goal.FreeMemTailA
+public import Core.Trusted.Proofs.K3.Goal.FreeMemStepsActA
+public import Core.Trusted.Proofs.K3.Goal.FreeMemClassA
+public import Core.Trusted.Proofs.K3.Goal.FreeMemPredA
+public import Core.Trusted.Proofs.K3.Goal.FreeMemCrashA
+public import Core.Trusted.Proofs.K3.Goal.FreeMemGuaranteesA

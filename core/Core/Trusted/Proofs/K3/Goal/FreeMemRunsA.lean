@@ -41,7 +41,8 @@ def MemInvFree (base : Nat) (u : CSys) : Prop :=
   MemCtlInvFree (u.ctl 0) ∧
   True ∧
   (base + 1 ≤ (u.ctl 0).pc → (u.ctl 0).reg 0 = 512) ∧
-  (base + 6 ≤ (u.ctl 0).pc → (u.ctl 0).reg 4 = 0) ∧
+  ((u.ctl 0).pc = base + 6 ∨ (u.ctl 0).pc = base + 7 ∨ (u.ctl 0).pc = base + 8 →
+    (u.ctl 0).reg 4 = 0) ∧
   (base + 5 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ base + 8 → (u.ctl 0).reg 2 = 7) ∧
   True ∧
   ((u.ctl 0).pc = base + 8 → (u.ctl 0).reg 3 = 7) ∧
@@ -150,7 +151,7 @@ theorem memInvFree_init {M : CodeModel} {txt : String} {base : Nat}
     omega
   · intro hle
     rw [hpcinit] at hle
-    omega
+    rcases hle with hle | hle | hle <;> omega
   · intro hle
     obtain ⟨hle1, -⟩ := hle
     rw [hpcinit] at hle1
