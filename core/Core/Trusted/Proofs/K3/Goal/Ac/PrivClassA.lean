@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.Goal.Ac.PrivActLateA
+public import Core.Trusted.Proofs.K3.M1.Inout.AllStepsA
 
 @[expose] public section
 
@@ -61,29 +62,31 @@ theorem priv_class_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = 
         ctlBook_init _ 0, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_⟩
       · show (Ctl.init (elaborateText p_priv) c).pc = 10
         exact priv_entry_elab c
-      · rw [hpc10]
+      · change (10 ≤ (Ctl.init (elaborateText p_priv) 0).pc ∧
+          (Ctl.init (elaborateText p_priv) 0).pc ≤ 35)
+        rw [hpc10]
         exact ⟨by omega, by omega⟩
-      · intro h11
+      · intro h11; change 11 ≤ (Ctl.init (elaborateText p_priv) 0).pc at h11
         rw [hpc10] at h11
         omega
-      · intro h1 h2
+      · intro h1 h2; change 12 ≤ (Ctl.init (elaborateText p_priv) 0).pc at h1
         rw [hpc10] at h1
         omega
-      · intro h1 h2
+      · intro h1 h2; change 13 ≤ (Ctl.init (elaborateText p_priv) 0).pc at h1
         rw [hpc10] at h1
         omega
-      · intro h
+      · intro h; change 26 ≤ (Ctl.init (elaborateText p_priv) 0).pc at h
         rw [hpc10] at h
         omega
       · intro h
         rfl
-      · intro h1 h2
+      · intro h1 h2; change 14 ≤ (Ctl.init (elaborateText p_priv) 0).pc at h1
         rw [hpc10] at h1
         omega
-      · intro h1 h2
+      · intro h1 h2; change 17 ≤ (Ctl.init (elaborateText p_priv) 0).pc at h1
         rw [hpc10] at h1
         omega
-      · intro h
+      · intro h; change 20 ≤ (Ctl.init (elaborateText p_priv) 0).pc at h
         rw [hpc10] at h
         omega
       · intro h
@@ -105,7 +108,7 @@ theorem priv_class_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = 
       hendedLt, hpend⟩, hev, priv_allowed_emit hev⟩
   | noise htouches =>
     rename_i cellS wS
-    have hev : PrivEvForm u (some (.noise cellS wS)) := Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (⟨cellS, wS, rfl⟩)))))))))
+    have hev : PrivEvForm u (some (.noise cellS wS)) := Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨cellS, wS, rfl⟩)))))))))
     exact ⟨hu', hev, priv_allowed_emit hev⟩
   | glitch hfin hcpu hout hstarted hended =>
     rw [hc] at hcpu
@@ -153,14 +156,14 @@ theorem priv_allSteps_reaches {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFau
   intro s es u hs hr
   induction hr with
   | refl s =>
-    exact ⟨hs, allSteps_nil⟩
+    exact ⟨hs, Gabbro.Core.Goal.M1.Inout.allSteps_nil⟩
   | cons e hstep _ ih =>
     obtain ⟨hinv, hstepP⟩ := hP hs hstep
     obtain ⟨ihinv, ihall⟩ := ih hinv
     refine ⟨ihinv, ?_⟩
-    have hafter := ref_after_emit hstep
+    have hafter := Gabbro.Core.Goal.M1.Inout.ref_after_emit hstep
     rw [hafter] at ihall
     simp only [emitted, List.flatMap_cons]
-    exact allSteps_append hstepP ihall
+    exact Gabbro.Core.Goal.M1.Inout.allSteps_append hstepP ihall
 
 end Gabbro.Core.Goal.M1.Ac
