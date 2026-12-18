@@ -312,51 +312,39 @@ theorem capHistB_emit_at {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw :
     | alloc k size label kind purpose layout exec base gen owner _ _ _ _ _ hgen =>
       by_cases hk : K = k
       · subst hk
-        have hcapk : t'.cap k = ⟨base, gen, true⟩ := by simp
-        rw [hcapk]
         exact ⟨i, _, _, _, _, _, ⟨_, _, _, _, hev⟩, by omega⟩
-      · have hcap : t'.cap K = t.cap K := by simp [hk]
-        exact hold K (by rwa [hcap] at hK) hcap
+      · exact hold K (by simp only [hk, ↓reduceIte] at hK; exact hK) (by simp only [hk, ↓reduceIte])
     | allocS k st size label kind purpose layout exec base gen owner _ _ _ _ _ _ =>
       by_cases hk : K = k
       · subst hk
-        have hcapk : t'.cap k = ⟨base, gen, true⟩ := by simp
-        rw [hcapk]
         exact ⟨i, _, _, _, _, _, ⟨_, _, _, _, hev⟩, by omega⟩
-      · have hcap : t'.cap K = t.cap K := by simp [hk]
-        exact hold K (by rwa [hcap] at hK) hcap
+      · exact hold K (by simp only [hk, ↓reduceIte] at hK; exact hK) (by simp only [hk, ↓reduceIte])
     | allocP k st pages label purpose base gen owner _ _ _ _ _ _ =>
       by_cases hk : K = k
       · subst hk
-        have hcapk : t'.cap k = ⟨base, gen, true⟩ := by simp
-        rw [hcapk]
         exact ⟨i, _, _, _, _, _, ⟨_, _, _, _, hev⟩, by omega⟩
-      · have hcap : t'.cap K = t.cap K := by simp [hk]
-        exact hold K (by rwa [hcap] at hK) hcap
+      · exact hold K (by simp only [hk, ↓reduceIte] at hK; exact hK) (by simp only [hk, ↓reduceIte])
     | allocFail k size label kind purpose layout exec =>
       by_cases hk : K = k
       · subst hk
         exfalso
         apply hK
-        simp
-      · have hcap : t'.cap K = t.cap K := by simp [hk]
-        exact hold K (by rwa [hcap] at hK) hcap
+        exact if_pos rfl
+      · exact hold K (by simp only [hk, ↓reduceIte] at hK; exact hK) (by simp only [hk, ↓reduceIte])
     | allocSFail k st size label kind purpose layout exec =>
       by_cases hk : K = k
       · subst hk
         exfalso
         apply hK
-        simp
-      · have hcap : t'.cap K = t.cap K := by simp [hk]
-        exact hold K (by rwa [hcap] at hK) hcap
+        exact if_pos rfl
+      · exact hold K (by simp only [hk, ↓reduceIte] at hK; exact hK) (by simp only [hk, ↓reduceIte])
     | allocPFail k st pages label purpose =>
       by_cases hk : K = k
       · subst hk
         exfalso
         apply hK
-        simp
-      · have hcap : t'.cap K = t.cap K := by simp [hk]
-        exact hold K (by rwa [hcap] at hK) hcap
+        exact if_pos rfl
+      · exact hold K (by simp only [hk, ↓reduceIte] at hK; exact hK) (by simp only [hk, ↓reduceIte])
     | _ =>
       first
         | exact hold K hK rfl
