@@ -180,7 +180,7 @@ theorem genB_emit_at {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
              all_goals first
                | exact absurd h1 (by simp only [hpc]; omega)
                | (by_cases hcapEq : t'.cap K = t.cap K
-                    · obtain ⟨a1, sz1, own1, l1, kd1, pu1, st1, hcr1, hcell1, hne1⟩ :=
+                  · obtain ⟨a1, sz1, own1, l1, kd1, pu1, st1, hcr1, hcell1, hne1⟩ :=
                         genB_alive hgenBs (Or.inl h1)
                       obtain ⟨a2, own2, l2, kd2, pu2, hcr2, ha2i⟩ :=
                         cellsAt_some_created i (t.cap K).base sz1 (t.cap K).gen st1 hcell1
@@ -212,7 +212,7 @@ theorem genB_emit_at {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
                                    ⟨c, du3, ly3, shp3, hev⟩))
                       exact hnocr a1 sz1 own1 l1 kd1 pu1 st2
                         ⟨by rw [hcapEq]; exact hcr1, by rw [hcapEq]; exact hcell2, hne2⟩
-                    · first
+                  · first
                         | exact (hcapEq rfl).elim
                         | exact hnocr i _ _ _ _ _ _ ⟨_, _, _, _, hev, cellsAt_alloc_succ hev,
                             by intro hcon; cases hcon⟩)
@@ -220,7 +220,7 @@ theorem genB_emit_at {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
                   all_goals first
                     | exact absurd h1 (by simp only [hpc]; omega)
                     | (by_cases hcapEq : t'.cap K = t.cap K
-                    · obtain ⟨a1, sz1, own1, l1, kd1, pu1, st1, hcr1, hcell1, hne1⟩ :=
+                  · obtain ⟨a1, sz1, own1, l1, kd1, pu1, st1, hcr1, hcell1, hne1⟩ :=
                         genB_alive hgenBs (Or.inl h1)
                       obtain ⟨a2, own2, l2, kd2, pu2, hcr2, ha2i⟩ :=
                         cellsAt_some_created i (t.cap K).base sz1 (t.cap K).gen st1 hcell1
@@ -252,7 +252,7 @@ theorem genB_emit_at {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
                                    ⟨c, du3, ly3, shp3, hev⟩))
                       exact hnocr a1 sz1 own1 l1 kd1 pu1 st2
                         ⟨by rw [hcapEq]; exact hcr1, by rw [hcapEq]; exact hcell2, hne2⟩
-                    · first
+                  · first
                         | exact (hcapEq rfl).elim
                         | exact hnocr i _ _ _ _ _ _ ⟨_, _, _, _, hev, cellsAt_alloc_succ hev,
                             by intro hcon; cases hcon⟩)
@@ -260,7 +260,7 @@ theorem genB_emit_at {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
                   all_goals first
                     | exact absurd h1 (by simp only [hpc]; omega)
                     | (by_cases hcapEq : t'.cap K = t.cap K
-                    · obtain ⟨a1, sz1, own1, l1, kd1, pu1, st1, hcr1, hcell1, hne1⟩ :=
+                  · obtain ⟨a1, sz1, own1, l1, kd1, pu1, st1, hcr1, hcell1, hne1⟩ :=
                         genB_alive hgenBs (Or.inl h1)
                       obtain ⟨a2, own2, l2, kd2, pu2, hcr2, ha2i⟩ :=
                         cellsAt_some_created i (t.cap K).base sz1 (t.cap K).gen st1 hcell1
@@ -292,7 +292,7 @@ theorem genB_emit_at {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
                                    ⟨c, du3, ly3, shp3, hev⟩))
                       exact hnocr a1 sz1 own1 l1 kd1 pu1 st2
                         ⟨by rw [hcapEq]; exact hcr1, by rw [hcapEq]; exact hcell2, hne2⟩
-                    · first
+                  · first
                         | exact (hcapEq rfl).elim
                         | exact hnocr i _ _ _ _ _ _ ⟨_, _, _, _, hev, cellsAt_alloc_succ hev,
                             by intro hcon; cases hcon⟩)
@@ -300,7 +300,7 @@ theorem genB_emit_at {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
                   all_goals first
                     | exact absurd h1 (by simp only [hpc]; omega)
                     | (by_cases hcapEq : t'.cap K = t.cap K
-                    · obtain ⟨a1, sz1, own1, l1, kd1, pu1, st1, hcr1, hcell1, hne1⟩ :=
+                  · obtain ⟨a1, sz1, own1, l1, kd1, pu1, st1, hcr1, hcell1, hne1⟩ :=
                         genB_alive hgenBs (Or.inl h1)
                       obtain ⟨a2, own2, l2, kd2, pu2, hcr2, ha2i⟩ :=
                         cellsAt_some_created i (t.cap K).base sz1 (t.cap K).gen st1 hcell1
@@ -332,7 +332,7 @@ theorem genB_emit_at {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
                                    ⟨c, du3, ly3, shp3, hev⟩))
                       exact hnocr a1 sz1 own1 l1 kd1 pu1 st2
                         ⟨by rw [hcapEq]; exact hcr1, by rw [hcapEq]; exact hcell2, hne2⟩
-                    · first
+                  · first
                         | exact (hcapEq rfl).elim
                         | exact hnocr i _ _ _ _ _ _ ⟨_, _, _, _, hev, cellsAt_alloc_succ hev,
                             by intro hcon; cases hcon⟩)
@@ -340,7 +340,7 @@ theorem genB_emit_at {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
              all_goals first
                | exact absurd h1 (by simp only [hpc]; omega)
                | (by_cases hcapEq : t'.cap K = t.cap K
-                    · obtain ⟨a1, sz1, own1, l1, kd1, pu1, st1, hcr1, hcell1, hne1⟩ :=
+                  · obtain ⟨a1, sz1, own1, l1, kd1, pu1, st1, hcr1, hcell1, hne1⟩ :=
                         genB_alive hgenBs (Or.inl h1)
                       obtain ⟨a2, own2, l2, kd2, pu2, hcr2, ha2i⟩ :=
                         cellsAt_some_created i (t.cap K).base sz1 (t.cap K).gen st1 hcell1
@@ -372,7 +372,7 @@ theorem genB_emit_at {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
                                    ⟨c, du3, ly3, shp3, hev⟩))
                       exact hnocr a1 sz1 own1 l1 kd1 pu1 st2
                         ⟨by rw [hcapEq]; exact hcr1, by rw [hcapEq]; exact hcell2, hne2⟩
-                    · first
+                  · first
                         | exact (hcapEq rfl).elim
                         | exact hnocr i _ _ _ _ _ _ ⟨_, _, _, _, hev, cellsAt_alloc_succ hev,
                             by intro hcon; cases hcon⟩)
@@ -380,7 +380,7 @@ theorem genB_emit_at {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
                   all_goals first
                     | exact absurd h1 (by simp only [hpc]; omega)
                     | (by_cases hcapEq : t'.cap K = t.cap K
-                    · obtain ⟨a1, sz1, own1, l1, kd1, pu1, st1, hcr1, hcell1, hne1⟩ :=
+                  · obtain ⟨a1, sz1, own1, l1, kd1, pu1, st1, hcr1, hcell1, hne1⟩ :=
                         genB_alive hgenBs (Or.inl h1)
                       obtain ⟨a2, own2, l2, kd2, pu2, hcr2, ha2i⟩ :=
                         cellsAt_some_created i (t.cap K).base sz1 (t.cap K).gen st1 hcell1
@@ -412,7 +412,7 @@ theorem genB_emit_at {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
                                    ⟨c, du3, ly3, shp3, hev⟩))
                       exact hnocr a1 sz1 own1 l1 kd1 pu1 st2
                         ⟨by rw [hcapEq]; exact hcr1, by rw [hcapEq]; exact hcell2, hne2⟩
-                    · first
+                  · first
                         | exact (hcapEq rfl).elim
                         | exact hnocr i _ _ _ _ _ _ ⟨_, _, _, _, hev, cellsAt_alloc_succ hev,
                             by intro hcon; cases hcon⟩)
@@ -420,7 +420,7 @@ theorem genB_emit_at {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
                   all_goals first
                     | exact absurd h1 (by simp only [hpc]; omega)
                     | (by_cases hcapEq : t'.cap K = t.cap K
-                    · obtain ⟨a1, sz1, own1, l1, kd1, pu1, st1, hcr1, hcell1, hne1⟩ :=
+                  · obtain ⟨a1, sz1, own1, l1, kd1, pu1, st1, hcr1, hcell1, hne1⟩ :=
                         genB_alive hgenBs (Or.inl h1)
                       obtain ⟨a2, own2, l2, kd2, pu2, hcr2, ha2i⟩ :=
                         cellsAt_some_created i (t.cap K).base sz1 (t.cap K).gen st1 hcell1
@@ -452,7 +452,7 @@ theorem genB_emit_at {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
                                    ⟨c, du3, ly3, shp3, hev⟩))
                       exact hnocr a1 sz1 own1 l1 kd1 pu1 st2
                         ⟨by rw [hcapEq]; exact hcr1, by rw [hcapEq]; exact hcell2, hne2⟩
-                    · first
+                  · first
                         | exact (hcapEq rfl).elim
                         | exact hnocr i _ _ _ _ _ _ ⟨_, _, _, _, hev, cellsAt_alloc_succ hev,
                             by intro hcon; cases hcon⟩)
@@ -460,7 +460,7 @@ theorem genB_emit_at {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
                   all_goals first
                     | exact absurd h1 (by simp only [hpc]; omega)
                     | (by_cases hcapEq : t'.cap K = t.cap K
-                    · obtain ⟨a1, sz1, own1, l1, kd1, pu1, st1, hcr1, hcell1, hne1⟩ :=
+                  · obtain ⟨a1, sz1, own1, l1, kd1, pu1, st1, hcr1, hcell1, hne1⟩ :=
                         genB_alive hgenBs (Or.inl h1)
                       obtain ⟨a2, own2, l2, kd2, pu2, hcr2, ha2i⟩ :=
                         cellsAt_some_created i (t.cap K).base sz1 (t.cap K).gen st1 hcell1
@@ -492,7 +492,7 @@ theorem genB_emit_at {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
                                    ⟨c, du3, ly3, shp3, hev⟩))
                       exact hnocr a1 sz1 own1 l1 kd1 pu1 st2
                         ⟨by rw [hcapEq]; exact hcr1, by rw [hcapEq]; exact hcell2, hne2⟩
-                    · first
+                  · first
                         | exact (hcapEq rfl).elim
                         | exact hnocr i _ _ _ _ _ _ ⟨_, _, _, _, hev, cellsAt_alloc_succ hev,
                             by intro hcon; cases hcon⟩)
@@ -500,7 +500,7 @@ theorem genB_emit_at {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
              all_goals first
                | exact absurd h1 (by simp only [hpc]; omega)
                | (by_cases hcapEq : t'.cap K = t.cap K
-                    · obtain ⟨a1, sz1, own1, l1, kd1, pu1, st1, hcr1, hcell1, hne1⟩ :=
+                  · obtain ⟨a1, sz1, own1, l1, kd1, pu1, st1, hcr1, hcell1, hne1⟩ :=
                         genB_alive hgenBs (Or.inl h1)
                       obtain ⟨a2, own2, l2, kd2, pu2, hcr2, ha2i⟩ :=
                         cellsAt_some_created i (t.cap K).base sz1 (t.cap K).gen st1 hcell1
@@ -532,7 +532,7 @@ theorem genB_emit_at {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
                                    ⟨c, du3, ly3, shp3, hev⟩))
                       exact hnocr a1 sz1 own1 l1 kd1 pu1 st2
                         ⟨by rw [hcapEq]; exact hcr1, by rw [hcapEq]; exact hcell2, hne2⟩
-                    · first
+                  · first
                         | exact (hcapEq rfl).elim
                         | exact hnocr i _ _ _ _ _ _ ⟨_, _, _, _, hev, cellsAt_alloc_succ hev,
                             by intro hcon; cases hcon⟩)
@@ -540,7 +540,7 @@ theorem genB_emit_at {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
                   all_goals first
                     | exact absurd h1 (by simp only [hpc]; omega)
                     | (by_cases hcapEq : t'.cap K = t.cap K
-                    · obtain ⟨a1, sz1, own1, l1, kd1, pu1, st1, hcr1, hcell1, hne1⟩ :=
+                  · obtain ⟨a1, sz1, own1, l1, kd1, pu1, st1, hcr1, hcell1, hne1⟩ :=
                         genB_alive hgenBs (Or.inl h1)
                       obtain ⟨a2, own2, l2, kd2, pu2, hcr2, ha2i⟩ :=
                         cellsAt_some_created i (t.cap K).base sz1 (t.cap K).gen st1 hcell1
@@ -572,7 +572,7 @@ theorem genB_emit_at {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
                                    ⟨c, du3, ly3, shp3, hev⟩))
                       exact hnocr a1 sz1 own1 l1 kd1 pu1 st2
                         ⟨by rw [hcapEq]; exact hcr1, by rw [hcapEq]; exact hcell2, hne2⟩
-                    · first
+                  · first
                         | exact (hcapEq rfl).elim
                         | exact hnocr i _ _ _ _ _ _ ⟨_, _, _, _, hev, cellsAt_alloc_succ hev,
                             by intro hcon; cases hcon⟩)
@@ -580,7 +580,7 @@ theorem genB_emit_at {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
                   all_goals first
                     | exact absurd h1 (by simp only [hpc]; omega)
                     | (by_cases hcapEq : t'.cap K = t.cap K
-                    · obtain ⟨a1, sz1, own1, l1, kd1, pu1, st1, hcr1, hcell1, hne1⟩ :=
+                  · obtain ⟨a1, sz1, own1, l1, kd1, pu1, st1, hcr1, hcell1, hne1⟩ :=
                         genB_alive hgenBs (Or.inl h1)
                       obtain ⟨a2, own2, l2, kd2, pu2, hcr2, ha2i⟩ :=
                         cellsAt_some_created i (t.cap K).base sz1 (t.cap K).gen st1 hcell1
@@ -612,7 +612,7 @@ theorem genB_emit_at {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
                                    ⟨c, du3, ly3, shp3, hev⟩))
                       exact hnocr a1 sz1 own1 l1 kd1 pu1 st2
                         ⟨by rw [hcapEq]; exact hcr1, by rw [hcapEq]; exact hcell2, hne2⟩
-                    · first
+                  · first
                         | exact (hcapEq rfl).elim
                         | exact hnocr i _ _ _ _ _ _ ⟨_, _, _, _, hev, cellsAt_alloc_succ hev,
                             by intro hcon; cases hcon⟩)
@@ -620,7 +620,7 @@ theorem genB_emit_at {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
                   all_goals first
                     | exact absurd h1 (by simp only [hpc]; omega)
                     | (by_cases hcapEq : t'.cap K = t.cap K
-                    · obtain ⟨a1, sz1, own1, l1, kd1, pu1, st1, hcr1, hcell1, hne1⟩ :=
+                  · obtain ⟨a1, sz1, own1, l1, kd1, pu1, st1, hcr1, hcell1, hne1⟩ :=
                         genB_alive hgenBs (Or.inl h1)
                       obtain ⟨a2, own2, l2, kd2, pu2, hcr2, ha2i⟩ :=
                         cellsAt_some_created i (t.cap K).base sz1 (t.cap K).gen st1 hcell1
@@ -652,7 +652,7 @@ theorem genB_emit_at {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
                                    ⟨c, du3, ly3, shp3, hev⟩))
                       exact hnocr a1 sz1 own1 l1 kd1 pu1 st2
                         ⟨by rw [hcapEq]; exact hcr1, by rw [hcapEq]; exact hcell2, hne2⟩
-                    · first
+                  · first
                         | exact (hcapEq rfl).elim
                         | exact hnocr i _ _ _ _ _ _ ⟨_, _, _, _, hev, cellsAt_alloc_succ hev,
                             by intro hcon; cases hcon⟩)
@@ -660,7 +660,7 @@ theorem genB_emit_at {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
              all_goals first
                | exact absurd h1 (by simp only [hpc]; omega)
                | (by_cases hcapEq : t'.cap K = t.cap K
-                    · obtain ⟨a1, sz1, own1, l1, kd1, pu1, st1, hcr1, hcell1, hne1⟩ :=
+                  · obtain ⟨a1, sz1, own1, l1, kd1, pu1, st1, hcr1, hcell1, hne1⟩ :=
                         genB_alive hgenBs (Or.inl h1)
                       obtain ⟨a2, own2, l2, kd2, pu2, hcr2, ha2i⟩ :=
                         cellsAt_some_created i (t.cap K).base sz1 (t.cap K).gen st1 hcell1
@@ -692,7 +692,7 @@ theorem genB_emit_at {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
                                    ⟨c, du3, ly3, shp3, hev⟩))
                       exact hnocr a1 sz1 own1 l1 kd1 pu1 st2
                         ⟨by rw [hcapEq]; exact hcr1, by rw [hcapEq]; exact hcell2, hne2⟩
-                    · first
+                  · first
                         | exact (hcapEq rfl).elim
                         | exact hnocr i _ _ _ _ _ _ ⟨_, _, _, _, hev, cellsAt_alloc_succ hev,
                             by intro hcon; cases hcon⟩)
@@ -700,7 +700,7 @@ theorem genB_emit_at {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
                   all_goals first
                     | exact absurd h1 (by simp only [hpc]; omega)
                     | (by_cases hcapEq : t'.cap K = t.cap K
-                    · obtain ⟨a1, sz1, own1, l1, kd1, pu1, st1, hcr1, hcell1, hne1⟩ :=
+                  · obtain ⟨a1, sz1, own1, l1, kd1, pu1, st1, hcr1, hcell1, hne1⟩ :=
                         genB_alive hgenBs (Or.inl h1)
                       obtain ⟨a2, own2, l2, kd2, pu2, hcr2, ha2i⟩ :=
                         cellsAt_some_created i (t.cap K).base sz1 (t.cap K).gen st1 hcell1
@@ -732,7 +732,7 @@ theorem genB_emit_at {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
                                    ⟨c, du3, ly3, shp3, hev⟩))
                       exact hnocr a1 sz1 own1 l1 kd1 pu1 st2
                         ⟨by rw [hcapEq]; exact hcr1, by rw [hcapEq]; exact hcell2, hne2⟩
-                    · first
+                  · first
                         | exact (hcapEq rfl).elim
                         | exact hnocr i _ _ _ _ _ _ ⟨_, _, _, _, hev, cellsAt_alloc_succ hev,
                             by intro hcon; cases hcon⟩)
@@ -740,7 +740,7 @@ theorem genB_emit_at {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
                   all_goals first
                     | exact absurd h1 (by simp only [hpc]; omega)
                     | (by_cases hcapEq : t'.cap K = t.cap K
-                    · obtain ⟨a1, sz1, own1, l1, kd1, pu1, st1, hcr1, hcell1, hne1⟩ :=
+                  · obtain ⟨a1, sz1, own1, l1, kd1, pu1, st1, hcr1, hcell1, hne1⟩ :=
                         genB_alive hgenBs (Or.inl h1)
                       obtain ⟨a2, own2, l2, kd2, pu2, hcr2, ha2i⟩ :=
                         cellsAt_some_created i (t.cap K).base sz1 (t.cap K).gen st1 hcell1
@@ -772,7 +772,7 @@ theorem genB_emit_at {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
                                    ⟨c, du3, ly3, shp3, hev⟩))
                       exact hnocr a1 sz1 own1 l1 kd1 pu1 st2
                         ⟨by rw [hcapEq]; exact hcr1, by rw [hcapEq]; exact hcell2, hne2⟩
-                    · first
+                  · first
                         | exact (hcapEq rfl).elim
                         | exact hnocr i _ _ _ _ _ _ ⟨_, _, _, _, hev, cellsAt_alloc_succ hev,
                             by intro hcon; cases hcon⟩)
@@ -780,7 +780,7 @@ theorem genB_emit_at {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
                   all_goals first
                     | exact absurd h1 (by simp only [hpc]; omega)
                     | (by_cases hcapEq : t'.cap K = t.cap K
-                    · obtain ⟨a1, sz1, own1, l1, kd1, pu1, st1, hcr1, hcell1, hne1⟩ :=
+                  · obtain ⟨a1, sz1, own1, l1, kd1, pu1, st1, hcr1, hcell1, hne1⟩ :=
                         genB_alive hgenBs (Or.inl h1)
                       obtain ⟨a2, own2, l2, kd2, pu2, hcr2, ha2i⟩ :=
                         cellsAt_some_created i (t.cap K).base sz1 (t.cap K).gen st1 hcell1
@@ -812,7 +812,7 @@ theorem genB_emit_at {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
                                    ⟨c, du3, ly3, shp3, hev⟩))
                       exact hnocr a1 sz1 own1 l1 kd1 pu1 st2
                         ⟨by rw [hcapEq]; exact hcr1, by rw [hcapEq]; exact hcell2, hne2⟩
-                    · first
+                  · first
                         | exact (hcapEq rfl).elim
                         | exact hnocr i _ _ _ _ _ _ ⟨_, _, _, _, hev, cellsAt_alloc_succ hev,
                             by intro hcon; cases hcon⟩)
@@ -827,7 +827,7 @@ theorem genB_emit_at {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
                 exact absurd rfl hr2)
              | exact hnocr i _ _ _ _ _ _ ⟨_, _, _, _, hev, cellsAt_alloc_succ hev,
                  by intro hcon; cases hcon⟩
-       · first
+                  · first
            | (dsimp only at hstay; omega)
            | (obtain ⟨a1, sz1, own1, l1, kd1, pu1, st1, hcr1, hcell1, hne1⟩ :=
                 genB_alive hgenBs hK
