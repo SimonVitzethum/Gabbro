@@ -17,7 +17,7 @@ open Gabbro.Core.Goal.M1.RefAB
   branches are taken, and the second cell is shared with context `1`.
 -/
 
-/-- The instruction at address `3` of `p_out`. -/
+/-- The instruction at address `9` of `p_out`. -/
 theorem out_instr3 {M : CodeModel} (hE : M.elaborate = elaborateText) :
     (M.code p_out).instr 9 = some (.const 3 1) := by
   rw [out_code_eq hE]
@@ -25,7 +25,7 @@ theorem out_instr3 {M : CodeModel} (hE : M.elaborate = elaborateText) :
   simpa only [Nat.reduceAdd, pOutD, List.length_cons, List.length_nil, Nat.add_zero, elaborateStmt,
     elaborateOperand] using h
 
-/-- The instruction at address `4` of `p_out`. -/
+/-- The instruction at address `10` of `p_out`. -/
 theorem out_instr4 {M : CodeModel} (hE : M.elaborate = elaborateText) :
     (M.code p_out).instr 10 = some (.allocP 1 9 3 0 0) := by
   rw [out_code_eq hE]
@@ -33,7 +33,7 @@ theorem out_instr4 {M : CodeModel} (hE : M.elaborate = elaborateText) :
   simpa only [Nat.reduceAdd, pOutD, List.length_cons, List.length_nil, elaborateStmt,
     elaborateOperand] using h
 
-/-- The instruction at address `5` of `p_out`. -/
+/-- The instruction at address `11` of `p_out`. -/
 theorem out_instr5 {M : CodeModel} (hE : M.elaborate = elaborateText) :
     (M.code p_out).instr 11 = some (.branch 9 13) := by
   rw [out_code_eq hE]
@@ -41,7 +41,7 @@ theorem out_instr5 {M : CodeModel} (hE : M.elaborate = elaborateText) :
   simpa only [Nat.reduceAdd, pOutD, List.length_cons, List.length_nil, elaborateStmt,
     elaborateOperand] using h
 
-/-- The instruction at address `7` of `p_out`. -/
+/-- The instruction at address `13` of `p_out`. -/
 theorem out_instr7 {M : CodeModel} (hE : M.elaborate = elaborateText) :
     (M.code p_out).instr 13 = some (.const 0 0) := by
   rw [out_code_eq hE]
@@ -49,7 +49,7 @@ theorem out_instr7 {M : CodeModel} (hE : M.elaborate = elaborateText) :
   simpa only [Nat.reduceAdd, pOutD, List.length_cons, List.length_nil, elaborateStmt,
     elaborateOperand] using h
 
-/-- The instruction at address `8` of `p_out`. -/
+/-- The instruction at address `14` of `p_out`. -/
 theorem out_instr8 {M : CodeModel} (hE : M.elaborate = elaborateText) :
     (M.code p_out).instr 14 = some (.const 2 7) := by
   rw [out_code_eq hE]
@@ -57,7 +57,7 @@ theorem out_instr8 {M : CodeModel} (hE : M.elaborate = elaborateText) :
   simpa only [Nat.reduceAdd, pOutD, List.length_cons, List.length_nil, elaborateStmt,
     elaborateOperand] using h
 
-/-- The instruction at address `9` of `p_out`. -/
+/-- The instruction at address `15` of `p_out`. -/
 theorem out_instr9 {M : CodeModel} (hE : M.elaborate = elaborateText) :
     (M.code p_out).instr 15 = some (.store 1 0 2 .sc 0 1 none) := by
   rw [out_code_eq hE]
@@ -65,7 +65,7 @@ theorem out_instr9 {M : CodeModel} (hE : M.elaborate = elaborateText) :
   simpa only [Nat.reduceAdd, pOutD, List.length_cons, List.length_nil, elaborateStmt,
     elaborateOperand, Option.map_none] using h
 
-/-- The instruction at address `10` of `p_out`. -/
+/-- The instruction at address `16` of `p_out`. -/
 theorem out_instr10 {M : CodeModel} (hE : M.elaborate = elaborateText) :
     (M.code p_out).instr 16 = some (.const 3 1) := by
   rw [out_code_eq hE]
@@ -73,7 +73,7 @@ theorem out_instr10 {M : CodeModel} (hE : M.elaborate = elaborateText) :
   simpa only [Nat.reduceAdd, pOutD, List.length_cons, List.length_nil, elaborateStmt,
     elaborateOperand] using h
 
-/-- The instruction at address `11` of `p_out`. -/
+/-- The instruction at address `17` of `p_out`. -/
 theorem out_instr11 {M : CodeModel} (hE : M.elaborate = elaborateText) :
     (M.code p_out).instr 17 = some (.grant 1 3 none) := by
   rw [out_code_eq hE]
@@ -81,7 +81,7 @@ theorem out_instr11 {M : CodeModel} (hE : M.elaborate = elaborateText) :
   simpa only [Nat.reduceAdd, pOutD, List.length_cons, List.length_nil, elaborateStmt,
     elaborateOperand, Option.map_none] using h
 
-/-- The instruction at address `12` of `p_out`. -/
+/-- The instruction at address `18` of `p_out`. -/
 theorem out_instr12 {M : CodeModel} (hE : M.elaborate = elaborateText) :
     (M.code p_out).instr 18 = some (.const 3 1) := by
   rw [out_code_eq hE]
@@ -89,7 +89,7 @@ theorem out_instr12 {M : CodeModel} (hE : M.elaborate = elaborateText) :
   simpa only [Nat.reduceAdd, pOutD, List.length_cons, List.length_nil, elaborateStmt,
     elaborateOperand] using h
 
-/-- The instruction at address `13` of `p_out`. -/
+/-- The instruction at address `19` of `p_out`. -/
 theorem out_instr13 {M : CodeModel} (hE : M.elaborate = elaborateText) :
     (M.code p_out).instr 19 = some (.allocP 1 9 3 0 0) := by
   rw [out_code_eq hE]
@@ -97,7 +97,7 @@ theorem out_instr13 {M : CodeModel} (hE : M.elaborate = elaborateText) :
   simpa only [Nat.reduceAdd, pOutD, List.length_cons, List.length_nil, elaborateStmt,
     elaborateOperand] using h
 
-/-- The instruction at address `14` of `p_out`. -/
+/-- The instruction at address `20` of `p_out`. -/
 theorem out_instr14 {M : CodeModel} (hE : M.elaborate = elaborateText) :
     (M.code p_out).instr 20 = some (.branch 9 22) := by
   rw [out_code_eq hE]
@@ -105,7 +105,7 @@ theorem out_instr14 {M : CodeModel} (hE : M.elaborate = elaborateText) :
   simpa only [Nat.reduceAdd, pOutD, List.length_cons, List.length_nil, elaborateStmt,
     elaborateOperand] using h
 
-/-- The instruction at address `16` of `p_out`. -/
+/-- The instruction at address `22` of `p_out`. -/
 theorem out_instr16 {M : CodeModel} (hE : M.elaborate = elaborateText) :
     (M.code p_out).instr 22 = some (.const 3 1) := by
   rw [out_code_eq hE]
@@ -113,7 +113,7 @@ theorem out_instr16 {M : CodeModel} (hE : M.elaborate = elaborateText) :
   simpa only [Nat.reduceAdd, pOutD, List.length_cons, List.length_nil, elaborateStmt,
     elaborateOperand] using h
 
-/-- The instruction at address `17` of `p_out`. -/
+/-- The instruction at address `23` of `p_out`. -/
 theorem out_instr17 {M : CodeModel} (hE : M.elaborate = elaborateText) :
     (M.code p_out).instr 23 = some (.share 1 3) := by
   rw [out_code_eq hE]
@@ -302,7 +302,7 @@ theorem out_share_step {M : CodeModel} {h : Hw} {u : CSys} (hu : OutInv u)
 
 /-- NV:485 instance for `p_out`: a share step occurs. The hardware satisfies rows
     `32` and `304` of `p_out` together with `PlatformOk`; the run through both
-    successful allocations and the grant reaches the share at address `22`. -/
+    successful allocations and the grant reaches the share at address `23`. -/
 theorem k3m1_nv485_share_out {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts p_out) :
     ∃ h, M.accepts p_out ∧ M.rowsHold p_out h ∧ h.PlatformOk ∧ ∃ s e t r',

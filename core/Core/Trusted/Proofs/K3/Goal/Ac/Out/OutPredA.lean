@@ -13,10 +13,11 @@ open Gabbro.Core.Axiomatic
 /-!
   The combined per-step predicate of `p_out` over machine A: memory safety, no
   downward flow, cryptographic hygiene, faithfulness, typing, stores within label,
-  reads-from, outside clearance, confinement (except the outside preemption, whose
-  confinement clause is false: see `OutRefuteA`), shares confined, leak freedom and
+  reads-from, outside clearance, confinement (except the outside preemption, which
+  row `22` bars at `p_out`: without the row it breaks confinement, see `OutRefuteA`),
+  shares confined, leak freedom and
   crash scoping. Proved at the head step of every classified event from the free
-  invariant (the program cell at address `14`, the live cell an outside access
+  invariant (the program cell at address `15`, the live cell an outside access
   names with its recorded layout slot, the allocation extents the forms carry),
   and trivially at ticks, touches and the remaining outside steps.
 -/
