@@ -42,7 +42,8 @@ theorem priv_act_mid_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults 
       subst hinstr
       cases hexec
       have hlb : joinLabel (joinLabel ((((u.ctl 0).atJoin (elaborateText p_priv)).msg 1).elim 0 Msg.label)
-          (((u.ctl 0).atJoin (elaborateText p_priv)).msgLab 1)) (((u.ctl 0).atJoin (elaborateText p_priv)).ctlLab) = 0 := by
+          (((u.ctl 0).atJoin (elaborateText p_priv)).msgLab 1))
+            (((u.ctl 0).atJoin (elaborateText p_priv)).ctlLab) = 0 := by
         have hmsgLab1 : ((u.ctl 0).atJoin (elaborateText p_priv)).msgLab 1 = 0 :=
           (ctlBook_atJoin hbook).2.2.1 1
         have helim : (((u.ctl 0).atJoin (elaborateText p_priv)).msg 1).elim 0 Msg.label = 0 := by
@@ -172,7 +173,8 @@ theorem priv_act_mid_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults 
       subst hinstr
       cases hexec
       have hlb : joinLabel (joinLabel ((((u.ctl 0).atJoin (elaborateText p_priv)).msg 1).elim 0 Msg.label)
-          (((u.ctl 0).atJoin (elaborateText p_priv)).msgLab 1)) (((u.ctl 0).atJoin (elaborateText p_priv)).ctlLab) = 0 := by
+          (((u.ctl 0).atJoin (elaborateText p_priv)).msgLab 1))
+            (((u.ctl 0).atJoin (elaborateText p_priv)).ctlLab) = 0 := by
         have hmsgLab1 : ((u.ctl 0).atJoin (elaborateText p_priv)).msgLab 1 = 0 :=
           (ctlBook_atJoin hbook).2.2.1 1
         have helim : (((u.ctl 0).atJoin (elaborateText p_priv)).msg 1).elim 0 Msg.label = 0 := by
