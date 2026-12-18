@@ -34,7 +34,8 @@ def f1RefInv (qlab : Nat → Nat) (s : State) : Prop :=
   (∀ c, s.dom c = 0) ∧ (∀ c, s.startDom c = 0) ∧
   (∀ l, s.cells l = none) ∧
   s.durRegion = none ∧ s.asked = [] ∧ s.askedBy = [] ∧ s.prompted = [] ∧ s.dirty = [] ∧
-  ∀ p ∈ s.received, p.1 = 0 ∧ p.2.label = qlab p.2.qid ∧ p.2.payload < 2 ^ 64
+  (∀ p ∈ s.received, p.1 = 0 ∧ p.2.label = qlab p.2.qid ∧ p.2.payload < 2 ^ 64) ∧
+  s.devPending = []
 
 /-- The invariant of the states reachable at a family program: the reference invariant,
     context `0` at the head or after it, every other context at the head entry, and every
@@ -55,7 +56,7 @@ def f1AllowedStep (lbl ch : Nat) (qlab : Nat → Nat) (r : Step) : Prop :=
   (∃ cell w, r = .touch 0 cell w) ∨
   (∃ m, r = .recv 0 m ∧ m.label = qlab m.qid ∧ m.payload < 2 ^ 64) ∨ r = .crash ∨
   (∃ l, r = .writeBack l) ∨ (∃ pc n cell w sc ds, r = .spec 0 pc n cell w sc ds) ∨
-  (∃ cell w, r = .noise cell w) ∨ (∃ l v, r = .fault l v ∧ v < 2 ^ 64) ∨ ∃ l, r = .drainDev l
+  (∃ cell w, r = .noise cell w) ∨ ∃ l v, r = .fault l v ∧ v < 2 ^ 64
 
 /-- An event of a step at a family program: the send or jump of context `0`, an environment
     receive of context `0` at the declared label with a word payload, a crash, a write-back,
@@ -69,8 +70,7 @@ def f1EvForm (head lbl ch : Nat) (qlab : Nat → Nat) (u : CSys) (e : Option CEv
   (∃ pc n cell w sc ds, e = some (.spec 0 pc n cell w sc ds) ∧
     (pc = head ∨ pc = head + 1)) ∨
   (∃ cell w, e = some (.noise cell w)) ∨
-  (∃ l v, e = some (.env (.fault l v)) ∧ v < 2 ^ 64) ∨
-  ∃ l, e = some (.env (.drainDev l))
+  ∃ l v, e = some (.env (.fault l v)) ∧ v < 2 ^ 64
 
 /-- The reference invariant at the start state of a family program: the start state of
     `M.init p` has context `0` alone started, in domain `0`, with no cell and no durable
@@ -78,7 +78,7 @@ def f1EvForm (head lbl ch : Nat) (qlab : Nat → Nat) (u : CSys) (e : Option CEv
 theorem f1RefInv_init {M : CodeModel} {p : String} {qlab : Nat → Nat}
     (hdomains : ∀ c, domainsOfText p c = 0) (hdurable : durableOfText p = none) :
     f1RefInv qlab (M.init p).ref := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, rfl, rfl, rfl, rfl, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, rfl, rfl, rfl, rfl, ?_, rfl⟩
   · intro c
     rfl
   · intro c
@@ -123,15 +123,15 @@ theorem f1_ctx_eq_zero {head : Nat} {qlab : Nat → Nat} {u : CSys} (hu : f1AInv
 /-- A tick keeps the reference invariant: it charges the elapsed times only. -/
 theorem f1RefInv_tick {qlab : Nat → Nat} {s : State} (hs : f1RefInv qlab s) (c : Ctx) (d : Nat) (rd : Bool) :
     f1RefInv qlab (Step.apply s (.tick c d rd)) := by
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11⟩ := hs
-  exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11⟩
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12⟩ := hs
+  exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12⟩
 
 /-- A transient run keeps the reference invariant: it charges the elapsed time only. -/
 theorem f1RefInv_spec {qlab : Nat → Nat} {s : State} (hs : f1RefInv qlab s) (c : Ctx) (pc n cell w : Nat)
     (sc : List TChoice) (ds : Nat) :
     f1RefInv qlab (Step.apply s (.spec c pc n cell w sc ds)) := by
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11⟩ := hs
-  exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11⟩
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12⟩ := hs
+  exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12⟩
 
 /-- A receive of context `0` at label `0` with a word payload keeps the reference invariant
     when nothing was asked: the answer is recorded, nothing is prompted. -/
@@ -139,8 +139,8 @@ theorem f1RefInv_recv {qlab : Nat → Nat} {s : State} (hs : f1RefInv qlab s) {m
     (hl : m.label = qlab m.qid)
     (hp : m.payload < 2 ^ 64) :
     f1RefInv qlab (Step.apply s (.recv 0 m)) := by
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11⟩ := hs
-  refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, ?_, h10, ?_⟩
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12⟩ := hs
+  refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, ?_, h10, ?_, h12⟩
   · show (if (0, m.qid) ∈ s.askedBy then s.prompted ++ [(0, m)] else s.prompted) = []
     rw [h8]
     simp only [List.not_mem_nil, ↓reduceIte]
@@ -156,8 +156,8 @@ theorem f1RefInv_recv {qlab : Nat → Nat} {s : State} (hs : f1RefInv qlab s) {m
     no cell, the durable words (all `0`) as words, and no question, answer or mark. -/
 theorem f1RefInv_crash {qlab : Nat → Nat} {s : State} (hs : f1RefInv qlab s) :
     f1RefInv qlab (Step.apply s .crash) := by
-  obtain ⟨h1, h2, h3, h4, h5, h6, -, -, -, -, -⟩ := hs
-  refine ⟨fun c => rfl, fun c => rfl, fun c => h4 c, h4, ?_, h6, rfl, rfl, rfl, rfl, ?_⟩
+  obtain ⟨h1, h2, h3, h4, h5, h6, -, -, -, -, -, -⟩ := hs
+  refine ⟨fun c => rfl, fun c => rfl, fun c => h4 c, h4, ?_, h6, rfl, rfl, rfl, rfl, ?_, rfl⟩
   · intro l
     show (s.cells l).map (fun cell => { cell with state := CellState.freed }) = none
     rw [h5 l]
@@ -168,8 +168,8 @@ theorem f1RefInv_crash {qlab : Nat → Nat} {s : State} (hs : f1RefInv qlab s) :
 /-- A write-back keeps the reference invariant: the word written back is `0`. -/
 theorem f1RefInv_writeBack {qlab : Nat → Nat} {s : State} (hs : f1RefInv qlab s) (l : Loc) :
     f1RefInv qlab (Step.apply s (.writeBack l)) := by
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11⟩ := hs
-  refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, ?_, h11⟩
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12⟩ := hs
+  refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, ?_, h11, h12⟩
   show s.dirty.filter (fun p => !decide (p.1 = l)) = []
   rw [h10]
   rfl
@@ -178,8 +178,8 @@ theorem f1RefInv_writeBack {qlab : Nat → Nat} {s : State} (hs : f1RefInv qlab 
     at the faulted location, over which the invariant carries no clause. -/
 theorem f1RefInv_fault {qlab : Nat → Nat} {s : State} (hs : f1RefInv qlab s) (l : Loc)
     (v : Nat) : f1RefInv qlab (Step.apply s (.fault l v)) := by
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11⟩ := hs
-  refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, ?_, h11⟩
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12⟩ := hs
+  refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, ?_, h11, h12⟩
   show s.dirty.filter (fun p => !decide (p.1 = l)) = []
   rw [h10]
   rfl
@@ -187,8 +187,8 @@ theorem f1RefInv_fault {qlab : Nat → Nat} {s : State} (hs : f1RefInv qlab s) (
 /-- A drain keeps the reference invariant: it changes no field the invariant carries. -/
 theorem f1RefInv_drainDev {qlab : Nat → Nat} {s : State} (hs : f1RefInv qlab s) (l : Loc) :
     f1RefInv qlab (Step.apply s (.drainDev l)) := by
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11⟩ := hs
-  exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11⟩
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12⟩ := hs
+  exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12⟩
 
 /-- The steps a classified event emits are allowed steps. -/
 theorem f1_allowed_emit {head lbl ch : Nat} {qlab : Nat → Nat} {u : CSys} {e : Option CEv}
@@ -196,8 +196,7 @@ theorem f1_allowed_emit {head lbl ch : Nat} {qlab : Nat → Nat} {u : CSys} {e :
     ∀ st ∈ CEv.emit e, f1AllowedStep lbl ch qlab st := by
   intro st hst
   rcases he with (⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨m, rfl, hl, hp⟩ | rfl |
-    ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨l, v, rfl, hv⟩ |
-    ⟨l, rfl⟩) <;>
+    ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨l, v, rfl, hv⟩) <;>
     simp only [CEv.emit, Option.toList_some, Option.toList_none, List.cons_append,
       List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hst
   · rcases hst with rfl | rfl | rfl
@@ -218,9 +217,7 @@ theorem f1_allowed_emit {head lbl ch : Nat} {qlab : Nat → Nat} {u : CSys} {e :
   · rcases hst with rfl
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩)))))))
   · rcases hst with rfl
-    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, v, rfl, hv⟩))))))))
-  · rcases hst with rfl
-    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨l, rfl⟩))))))))
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨l, v, rfl, hv⟩)))))))
 
 /-- An outside step at a family program is a receive of context `0`, a crash, a
     write-back, or a fault with a word value: the outside parties are none, so no outside
@@ -230,7 +227,7 @@ theorem outsideStep_f1_class {d : Decl} {h : Hw} {qlab : Nat → Nat}
     {s : State} (hs : f1RefInv qlab s) {r : Step}
     (hOut : OutsideStep d h h.confined h.faults h.crashes s r) :
     (∃ c m, r = .recv c m ∧ c = 0 ∧ m.label = qlab m.qid ∧ m.payload < 2 ^ 64) ∨ r = .crash ∨
-    (∃ l, r = .writeBack l) ∨ (∃ l v, r = .fault l v ∧ v < 2 ^ 64) ∨ ∃ l, r = .drainDev l := by
+    (∃ l, r = .writeBack l) ∨ ∃ l v, r = .fault l v ∧ v < 2 ^ 64 := by
   cases r <;> simp only [OutsideStep, hout, Bool.false_eq_true, false_and] at hOut
   · refine Or.inl ⟨_, _, rfl, ?_, ?_, hOut.2.2⟩
     · have hst := hOut.1
@@ -241,9 +238,11 @@ theorem outsideStep_f1_class {d : Decl} {h : Hw} {qlab : Nat → Nat}
       rw [hqlab] at hl
       exact hl
   · exact Or.inr (Or.inl rfl)
-  · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, rfl, hOut.2⟩)))
+  · exact Or.inr (Or.inr (Or.inr ⟨_, _, rfl, hOut.2⟩))
   · exact Or.inr (Or.inr (Or.inl ⟨_, rfl⟩))
-  · exact Or.inr (Or.inr (Or.inr (Or.inr ⟨_, rfl⟩)))
+  · obtain ⟨-, c1, v1, hp⟩ := hOut
+    rw [hs.2.2.2.2.2.2.2.2.2.2.2] at hp
+    cases hp
 
 /-- Step classification at `p0`: from an invariant state, a step of machine A at `p0` under
     fault-free hardware keeps the invariant, its event is a send, a jump, a receive, a crash,
@@ -377,7 +376,7 @@ theorem cstep_f1_class {C : Code} {d : Decl} {head lbl ch : Nat} {qlab : Nat →
           ?_, hpc1⟩)
         simp only [visibleTo, Instr.readsArrival]
   | env houtStep =>
-    rcases outsideStep_f1_class hout hqlab href houtStep with (⟨c, m, rfl, hc0, hl, hp⟩ | rfl | ⟨l, rfl⟩ | ⟨l, v, rfl, hv⟩ | ⟨l, rfl⟩)
+    rcases outsideStep_f1_class hout hqlab href houtStep with (⟨c, m, rfl, hc0, hl, hp⟩ | rfl | ⟨l, rfl⟩ | ⟨l, v, rfl, hv⟩)
     · subst hc0
       refine ⟨⟨f1RefInv_recv href hl hp, hpcInv, hpcOther, hctlInv⟩, ?_, ?_⟩
       · refine Or.inr (Or.inr (Or.inl ⟨m, rfl, hl, hp⟩))
@@ -400,13 +399,9 @@ theorem cstep_f1_class {C : Code} {d : Decl} {head lbl ch : Nat} {qlab : Nat →
       · refine f1_allowed_emit (head := head) (u := u) ?_
         refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩))))
     · refine ⟨⟨f1RefInv_fault href l v, hpcInv, hpcOther, hctlInv⟩, ?_, ?_⟩
-      · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, v, rfl, hv⟩)))))))
+      · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨l, v, rfl, hv⟩)))))
       · refine f1_allowed_emit (head := head) (u := u) ?_
-        refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, v, rfl, hv⟩)))))))
-    · refine ⟨⟨f1RefInv_drainDev href l, hpcInv, hpcOther, hctlInv⟩, ?_, ?_⟩
-      · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨l, rfl⟩)))))))
-      · refine f1_allowed_emit (head := head) (u := u) ?_
-        refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨l, rfl⟩)))))))
+        refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨l, v, rfl, hv⟩)))))
   | spec hfin hout hstarted hended hpcEq hwin htrans =>
     have hc0 := f1_ctx_eq_zero ⟨href, hpcInv, hpcOther, hctlInv⟩ hstarted
     subst hc0
