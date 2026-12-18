@@ -186,7 +186,7 @@ theorem sess_progressesB_chain {M : CodeModel} {txt : String} (F : SessFacts M t
       obtain ⟨htt8, hctxof8⟩ := sess_tt_ctx_of_fair hne8 hform8
       obtain ⟨htt9, hctxof9⟩ := sess_tt_ctx_of_fair hne9 hform9
       have hyE := (hchain (t9 + 1)).1
-      have hctxs := hyE.1.2.2.2.2.2.2.2.2.2.1
+      have hctxs := hyE.1.2.2.2.2.2.2.2.2.2.2.1
       obtain ⟨evs0, hEvOf0, hres0⟩ := hctxs 0
       have hth0 : Thread (xs (t9 + 1)) (M.code txt) hw 0 (TCtl.init (M.code txt) 0) evs0 :=
         (hres0.1 (F.outsideF 0)).1
