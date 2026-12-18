@@ -30,6 +30,7 @@ theorem outside_priv_class {hw : Hw} (hf : hw.faults = false) {s : State} (hs : 
       ∃ l, r = .writeBack l := by
   have hout := priv_decl_outside
   have hqlab := priv_decl_qlabel
+  have hpend : s.devPending = [] := hs.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2
   cases r <;> simp only [OutsideStep, hout, hf, Bool.false_eq_true, false_and] at hOut
   · refine Or.inl ⟨_, _, rfl, ?_, ?_, hOut.2.2⟩
     · have hst := hOut.1
@@ -41,6 +42,9 @@ theorem outside_priv_class {hw : Hw} (hf : hw.faults = false) {s : State} (hs : 
       exact hl
   · exact Or.inr (Or.inl rfl)
   · exact Or.inr (Or.inr ⟨_, rfl⟩)
+  · obtain ⟨c, ev, hm, -⟩ := hOut.2
+    rw [hpend] at hm
+    cases hm
 
 /-- Context `0` has started in an invariant state of `p_priv`. -/
 theorem priv_started0 {u : CSys} (hu : InvPriv u) : u.ref.started 0 = true := by

@@ -278,7 +278,7 @@ theorem f1_crash_of_survForm {head lbl ch : Nat} {qlab : Nat → Nat} {c : Ctx} 
     (htim : e.timing = false) (hdisj : e = .crash ∨ (e.ctx = c ∧ e.ofHw = false)) :
     e = .crash := by
   rcases h with rfl | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl |
-    ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩
+    ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ | ⟨l, rfl⟩
   · rcases hdisj with hh | ⟨hctx, -⟩
     · cases hh
     · exact absurd hctx.symm hc
@@ -294,6 +294,7 @@ theorem f1_crash_of_survForm {head lbl ch : Nat} {qlab : Nat → Nat} {c : Ctx} 
   · rcases hdisj with hh | ⟨-, hof⟩
     · cases hh
     · simp only [Ev.ofHw, Bool.true_eq_false] at hof
+  · simp only [Ev.timing, Bool.true_eq_false] at htim
   · simp only [Ev.timing, Bool.true_eq_false] at htim
   · simp only [Ev.timing, Bool.true_eq_false] at htim
 

@@ -74,10 +74,11 @@ theorem f1_mb_step_cases {M : CodeModel} {p : String} {head lbl ch : Nat}
       M.execsB p {h with isolated := fun _ => false, wall := w} x ∧
       x.StartsWithUntimed (s ++ [e]) ∧ f1BEventForm head lbl ch qlab e.untimed ∧
       (NextFormF1 head lbl ch (phaseOf s) e.untimed ∨ (∃ l v, e.untimed = .fault l v) ∨
-        (∃ cell wv, e.untimed = .noise cell wv) ∨ ∃ lv, e.untimed = .writeBack lv) := by
+        (∃ cell wv, e.untimed = .noise cell wv) ∨ (∃ lv, e.untimed = .writeBack lv) ∨
+        ∃ l, e.untimed = .drainDev l) := by
   obtain ⟨e, x, hxB, hstart, rfl, rfl⟩ := hstep
   obtain ⟨w, hx⟩ := hxB
-  obtain ⟨hwf, -, -, -, -, -, -, -, hctxs, -⟩ := hx.1
+  obtain ⟨hwf, -, -, -, -, -, -, -, -, -, hctxs, -⟩ := hx.1
   obtain ⟨evs, hEv, hcInfo⟩ := hctxs 0
   have hThread := (hcInfo.1 (hout 0)).1
   have hsorted : evs.Pairwise (fun a b => a.1 < b.1) :=
@@ -121,7 +122,7 @@ theorem f1_mb_step_cases {M : CodeModel} {p : String} {head lbl ch : Nat}
     subst he'eq
     exact heu.symm ▸ (hφ ▸ f1_nextForm_untimed (hnext s.length _ hmem rfl))
   rcases hform_evx with rfl | ⟨d, rd, rfl⟩ | ⟨cell, wv, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl |
-    ⟨pc, nw, cell, wv, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ | ⟨cell, wv, rfl⟩ | ⟨lv, rfl⟩
+    ⟨pc, nw, cell, wv, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ | ⟨cell, wv, rfl⟩ | ⟨lv, rfl⟩ | ⟨l, rfl⟩
   · exact Or.inl (htrim hevx ⟨rfl, rfl⟩)
   · exact Or.inl (htrim hevx ⟨rfl, rfl⟩)
   · exact Or.inl (htrim hevx ⟨rfl, rfl⟩)
@@ -137,7 +138,8 @@ theorem f1_mb_step_cases {M : CodeModel} {p : String} {head lbl ch : Nat}
   · exact Or.inl (htrim hevx ⟨rfl, rfl⟩)
   · exact Or.inr (Or.inl ⟨l, v, heu⟩)
   · exact Or.inr (Or.inr (Or.inl ⟨cell, wv, heu⟩))
-  · exact Or.inr (Or.inr (Or.inr ⟨lv, heu⟩))
+  · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨lv, heu⟩)))
+  · exact Or.inr (Or.inr (Or.inr (Or.inr ⟨l, heu⟩)))
 
 /-- At phase `p0` machine B at a family program is done for context `0`: its only
     step is the visible send. -/
@@ -162,7 +164,7 @@ theorem f1_done_p0 {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Nat 
     | true =>
       rw [hof] at hactor'
       cases hactor'
-  rcases hor with hnext | ⟨l, v, hfault⟩ | ⟨cell, wv, hnoise⟩ | ⟨lv, hwb⟩
+  rcases hor with hnext | ⟨l, v, hfault⟩ | ⟨cell, wv, hnoise⟩ | ⟨lv, hwb⟩ | ⟨l, hdrain⟩
   · rw [hphase] at hnext
     rcases hnext with hsend | ⟨m, hrecv⟩ | ⟨n, cell, wv, sc, ds, hspec⟩ | hcrash
     · have hv : e.shown (fun _ => false) none s = true := by
@@ -182,6 +184,8 @@ theorem f1_done_p0 {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Nat 
   · rw [hnoise] at hofEv
     cases hofEv
   · rw [hwb] at hofEv
+    cases hofEv
+  · rw [hdrain] at hofEv
     cases hofEv
 
 /-- The shown flag of a send label at a family program is its shown bit. -/
@@ -263,6 +267,11 @@ theorem f1_midCan_label_noise {M : CodeModel} {p : String} {h : Hw}
 theorem f1_midCan_label_writeBack {M : CodeModel} {p : String} {h : Hw}
     (s : List Ev) (lv : Nat) (v : Bool) :
     (f1MB M p h).midCan s (some (.writeBack lv, v)) 0 =
+      openInstr (fun _ => false) s 0 := rfl
+
+theorem f1_midCan_label_drainDev {M : CodeModel} {p : String} {h : Hw}
+    (s : List Ev) (lv : Nat) (v : Bool) :
+    (f1MB M p h).midCan s (some (.drainDev lv, v)) 0 =
       openInstr (fun _ => false) s 0 := rfl
 
 end Gabbro.Core.Goal.M1.FamB6

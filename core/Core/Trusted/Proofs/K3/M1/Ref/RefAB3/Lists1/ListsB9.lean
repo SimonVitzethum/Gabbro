@@ -35,6 +35,9 @@ theorem execsB_of_classified_ctx0_out0 {M : CodeModel} {p : String} {hw : Hw}
     (hNoCrash : ∀ i : Nat, evs[i]? = some .crash → False)
     (hNoNoise : ∀ (i cell w : Nat), evs[i]? = some (.noise cell w) → False)
     (hNoWriteBack : ∀ (i l : Nat), evs[i]? = some (.writeBack l) → False)
+    (hNoDrain : ∀ (i l : Nat), evs[i]? = some (.drainDev l) → False)
+    (hNoDevWrite : ∀ (i : Nat) (hh : Handle) (e : Event),
+      evs[i]? = some (.devWrite hh e) → False)
     (hNoPreempt : ∀ (i c c' : Nat) (hs : List Handle),
       evs[i]? = some (.preempt c c' hs) → False)
     (hRecv : ∀ (i c : Nat) (m : Message), evs[i]? = some (.recv c m) →
@@ -85,7 +88,9 @@ theorem execsB_of_classified_ctx0_out0 {M : CodeModel} {p : String} {hw : Hw}
     fun i hi => (hNoCrash i hi).elim,
     fun hm => absurd hm (by rw [hmca]; exact Bool.false_ne_true),
     fun i cell w hi => (hNoNoise i cell w hi).elim,
-    fun i l hi => (hNoWriteBack i l hi).elim, ?_, rfl⟩,
+    fun i l hi => (hNoWriteBack i l hi).elim,
+    fun i l hi => (hNoDrain i l hi).elim,
+    fun i hh e hi => (hNoDevWrite i hh e hi).elim, ?_, rfl⟩,
     ?_, fun i c m hi => hRecv i c m hi,
     fun i hh e a d hi => hAccess i hh e a d hi,
     fun i l v hi => (hNoFault i l v hi).elim,
@@ -164,6 +169,9 @@ def classifiedEv : Ev → Bool
   | .spec .. => true
   | .glitch .. => true
   | .allocFail .. => true
+  | .devWrite .. => false
+  | .drainDev .. => false
+  | .flushDev .. => false
 
 /-- Every event of a three-event list is one of its three events. -/
 theorem three_cases {ev : Ev} {i : Nat} {e : Ev}
@@ -234,6 +242,27 @@ theorem three_no_noise {ev : Ev} (hclass : classifiedEv ev = true)
 /-- No write-back stands in a classified three-event list. -/
 theorem three_no_writeBack {ev : Ev} (hclass : classifiedEv ev = true)
     {i l : Nat} (hi : [ev, tickEvN, touchEvN][i]? = some (.writeBack l)) :
+    False := by
+  have hc := three_cases hi
+  rcases hc with hcase | hcase | hcase
+  · rw [← hcase] at hclass
+    simp only [classifiedEv, Bool.false_eq_true] at hclass
+  · simp only [tickEvN, reduceCtorEq] at hcase
+  · simp only [touchEvN, reduceCtorEq] at hcase
+
+theorem three_no_drainDev {ev : Ev} (hclass : classifiedEv ev = true)
+    {i l : Nat} (hi : [ev, tickEvN, touchEvN][i]? = some (.drainDev l)) :
+    False := by
+  have hc := three_cases hi
+  rcases hc with hcase | hcase | hcase
+  · rw [← hcase] at hclass
+    simp only [classifiedEv, Bool.false_eq_true] at hclass
+  · simp only [tickEvN, reduceCtorEq] at hcase
+  · simp only [touchEvN, reduceCtorEq] at hcase
+
+theorem three_no_devWrite {ev : Ev} (hclass : classifiedEv ev = true)
+    {i : Nat} {hh : Handle} {e : Event}
+    (hi : [ev, tickEvN, touchEvN][i]? = some (.devWrite hh e)) :
     False := by
   have hc := three_cases hi
   rcases hc with hcase | hcase | hcase
@@ -380,6 +409,8 @@ theorem execsB_of_three {M : CodeModel} {p : String} {hw : Hw} {ev : Ev}
     (fun i hi => three_no_crash hclass hi)
     (fun i cell w hi => three_no_noise hclass hi)
     (fun i l hi => three_no_writeBack hclass hi)
+    (fun i l hi => three_no_drainDev hclass hi)
+    (fun i hh e hi => three_no_devWrite hclass hi)
     (fun i c c' hs hi => three_no_preempt hclass hi)
     (fun i c m hi => (three_no_recv hclass hi).elim)
     (fun i hh e a d hi _ => (three_no_access hclass hi).elim)

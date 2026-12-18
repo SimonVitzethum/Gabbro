@@ -26,7 +26,7 @@ theorem pm_readStep_form {r : Step} (hr : PmAllowedStep r) (s : State) (evs : Li
     PmReadForm (AB.readStep s evs r) := by
   rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | ⟨c, d, rd, rfl, -⟩ | ⟨c, cell, w, rfl, -⟩ |
     ⟨c, m, rfl, -, hl, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ |
-    ⟨cell, w, rfl⟩ <;>
+    ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;>
     simp only [AB.readStep] <;>
     refine ⟨?_, ?_⟩
   · intro c m' hev
@@ -82,6 +82,10 @@ theorem pm_readStep_form {r : Step} (hr : PmAllowedStep r) (s : State) (evs : Li
     cases hev
   · intro hh e a d hev
     cases hev
+  · intro c m' hev
+    cases hev
+  · intro hh e a d hev
+    cases hev
 
 /-- Reading an allowed step of `p_preempt` does not depend on the state or on the events
     read so far. -/
@@ -90,7 +94,7 @@ theorem pm_readStep_eq_of_allowed {r : Step} (hr : PmAllowedStep r)
     AB.readStep σ evs r = AB.readStep σ evs' r := by
   rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | ⟨c, d, rd, rfl, -⟩ | ⟨c, cell, w, rfl, -⟩ |
     ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ |
-    ⟨cell, w, rfl⟩ <;> rfl
+    ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;> rfl
 
 /-- Reading a run of allowed steps of `p_preempt` after events already read appends those
     events. -/

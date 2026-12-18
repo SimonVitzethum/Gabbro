@@ -332,7 +332,7 @@ theorem f1_seg_auxB {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Nat
             List.filter_cons_of_pos hshown_crash]
           rfl
         exact eR ▸ hoist_append_left (hoist_append_left hhoist')
-      rcases hor with hnext | ⟨l, v, hfault⟩ | ⟨cell, wv, hnoise⟩ | ⟨lv, hwb⟩
+      rcases hor with hnext | ⟨l, v, hfault⟩ | ⟨cell, wv, hnoise⟩ | ⟨lv, hwb⟩ | ⟨ld, hdrain⟩
       · rw [hφs] at hnext
         cases φ with
         | p0 => exact absurd rfl hφne
@@ -465,5 +465,9 @@ theorem f1_seg_auxB {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Nat
         exact mid_case (actor_none hwb rfl)
           (by rw [hwb, f1_midCan_label_writeBack]; exact hopen) (hnoans_snoc (by cases e <;> simp only [Ev.untimed, Ev.readsAnswer, reduceCtorEq, Bool.and_false] at hwb ⊢)) hφu' hφne
           (hcr_of_form hwb (by intro hcontra; cases hcontra))
+      · have hφu' : phaseOf (s ++ [e]) = φ := by rw [hφstep hdrain]; cases φ <;> rfl
+        exact mid_case (actor_none hdrain rfl)
+          (by rw [hdrain, f1_midCan_label_drainDev]; exact hopen) (hnoans_snoc (by cases e <;> simp only [Ev.untimed, Ev.readsAnswer, reduceCtorEq, Bool.and_false] at hdrain ⊢)) hφu' hφne
+          (hcr_of_form hdrain (by intro hcontra; cases hcontra))
 
 end Gabbro.Core.Goal.M1.FamB6

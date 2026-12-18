@@ -363,7 +363,7 @@ theorem pTerm_askOnce {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw
   have hc0q0 : c = 0 ∧ q = 0 := by
     rcases hform with heq | ⟨d, rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ |
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | heq | heq | ⟨l, v, heq⟩ |
-      ⟨cell, w, heq⟩ | ⟨l, heq⟩
+      ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨ld, heq⟩
     · cases heq
       exact ⟨rfl, rfl⟩
     all_goals cases heq

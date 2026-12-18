@@ -56,7 +56,7 @@ theorem bformMem_not_spawn {base : Nat} {e : Ev} (h : BEventFormMem base e)
   rcases h with ⟨b, gen, owner, dd, rfl, -⟩ | ⟨dd, rfl⟩ | ⟨b, g, dd, rfl⟩ |
     ⟨b, g, rf, v, d, rfl⟩ | ⟨dd, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | rfl |
     ⟨m, rfl, -, -⟩ | rfl | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ |
-    ⟨l, rfl⟩ <;> cases heq
+    ⟨l, rfl⟩ | ⟨l', rfl⟩ <;> cases heq
 
 /-- A classified event of `p_mem` is no domain switch. -/
 theorem bformMem_not_switch {base : Nat} {e : Ev} (h : BEventFormMem base e)
@@ -64,7 +64,7 @@ theorem bformMem_not_switch {base : Nat} {e : Ev} (h : BEventFormMem base e)
   rcases h with ⟨b, gen, owner, dd, rfl, -⟩ | ⟨dd, rfl⟩ | ⟨b, g, dd, rfl⟩ |
     ⟨b, g, rf, v, d, rfl⟩ | ⟨dd, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | rfl |
     ⟨m, rfl, -, -⟩ | rfl | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ |
-    ⟨l, rfl⟩ <;> cases heq
+    ⟨l, rfl⟩ | ⟨l', rfl⟩ <;> cases heq
 
 /-- A classified event of `p_mem` is no end of a context. -/
 theorem bformMem_not_endCtx {base : Nat} {e : Ev} (h : BEventFormMem base e)
@@ -72,7 +72,7 @@ theorem bformMem_not_endCtx {base : Nat} {e : Ev} (h : BEventFormMem base e)
   rcases h with ⟨b, gen, owner, dd, rfl, -⟩ | ⟨dd, rfl⟩ | ⟨b, g, dd, rfl⟩ |
     ⟨b, g, rf, v, d, rfl⟩ | ⟨dd, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | rfl |
     ⟨m, rfl, -, -⟩ | rfl | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ |
-    ⟨l, rfl⟩ <;> cases heq
+    ⟨l, rfl⟩ | ⟨l', rfl⟩ <;> cases heq
 
 /-- A classified event of `p_mem` is no forced exit. -/
 theorem bformMem_not_preempt {base : Nat} {e : Ev} (h : BEventFormMem base e)
@@ -80,7 +80,7 @@ theorem bformMem_not_preempt {base : Nat} {e : Ev} (h : BEventFormMem base e)
   rcases h with ⟨b, gen, owner, dd, rfl, -⟩ | ⟨dd, rfl⟩ | ⟨b, g, dd, rfl⟩ |
     ⟨b, g, rf, v, d, rfl⟩ | ⟨dd, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | rfl |
     ⟨m, rfl, -, -⟩ | rfl | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ |
-    ⟨l, rfl⟩ <;> cases heq
+    ⟨l, rfl⟩ | ⟨l', rfl⟩ <;> cases heq
 
 /-- A built event of `p_mem` is no fault. -/
 theorem yFormMem_not_fault {e : Ev} (h : YEvFormMem e)
@@ -103,7 +103,7 @@ theorem bformMem_ne {base : Nat} {e : Ev} (h : BEventFormMem base e) :
     rcases h with ⟨b, gen, owner, dd, rfl, -⟩ | ⟨dd, rfl⟩ | ⟨b, g, dd, rfl⟩ |
       ⟨b, g, rf, v, d, rfl⟩ | ⟨dd, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | rfl |
       ⟨m, rfl, -, -⟩ | rfl | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ |
-      ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;> cases heq
+      ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ | ⟨l', rfl⟩ <;> cases heq
 
 /-- A built event of `p_mem` that is no crash is a non-hardware event of
     context `0`. -/
@@ -120,7 +120,7 @@ theorem bformMem_alloc_fields {base : Nat} {e : Ev} (h : BEventFormMem base e)
   rcases h with ⟨b2, gen2, owner2, dd, heq2, hb2⟩ | ⟨dd, heq2⟩ | ⟨b2, g2, dd, heq2⟩ |
     ⟨b2, g2, rf, v, dd, heq2⟩ | ⟨dd, _rd, heq2⟩ | ⟨cell, w, heq2⟩ | heq2 |
     ⟨m, heq2, -, -⟩ | heq2 | ⟨pc, n, cell, w, sc, ds, heq2, -⟩ |
-    ⟨cell, w, heq2⟩ | ⟨l2, heq2⟩
+    ⟨cell, w, heq2⟩ | ⟨l2, heq2⟩ | ⟨l', heq2⟩
   · have h3 : (Ev.alloc c b s g o l k p du ly shp : Ev) =
         .alloc 0 b2 512 gen2 owner2 0 .data 0 dd (fun _ => some (0, 1)) 0 :=
       heq.symm.trans heq2
@@ -139,6 +139,7 @@ theorem bformMem_alloc_fields {base : Nat} {e : Ev} (h : BEventFormMem base e)
   · cases heq2.symm.trans heq
   · cases heq2.symm.trans heq
 
+  · cases heq2.symm.trans heq
 /-- Context `0` is in domain `0` at every index of an execution of `p_mem`. -/
 theorem domainAt_zero_mem {M : CodeModel} {txt : String} {base : Nat}
     (F : MemFacts M txt base) {h : Hw} (hrows : M.rowsHold txt h)

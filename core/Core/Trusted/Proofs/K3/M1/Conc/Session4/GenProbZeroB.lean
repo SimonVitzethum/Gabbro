@@ -29,13 +29,14 @@ open Gabbro.Core.Goal.M1.FamB3
 theorem zeroEv_sessGen_of_form {ℓ : Nat} {e : Ev} (h : SessBEventForm e) :
     zeroEv ℓ e = e := by
   rcases h with rfl | ⟨v, rfl, -⟩ | ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, hl, -⟩ |
-    rfl | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩
+    rfl | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ | ⟨l, rfl⟩
   · rfl
   · rfl
   · rfl
   · rfl
   · have hfl : Flows m.label ℓ := by rw [hl]; simp only [Flows, Nat.zero_and]
     exact zeroEv_recv_of_flows hfl
+  · rfl
   · rfl
   · rfl
   · rfl
@@ -92,7 +93,7 @@ theorem domainAt_zero_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
   · rcases hstart with ⟨s, c0, hs, -⟩ | ⟨-, hdom⟩
     · rcases hform s _ hs with heq | ⟨v, heq, -⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ |
         ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ |
-        ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> cases heq
+        ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;> cases heq
     · rw [hdom0] at hdom
       show d = 0
       rw [← hdom]
@@ -106,12 +107,12 @@ theorem pickB_zeroMap_sessGen {ℓ : Nat} {decl : Decl} {x : Execution} {i : Nat
   have hz : zeroEv ℓ e = e := zeroEv_sessGen_of_form hform
   rw [hz]
   rcases hform with rfl | ⟨v, rfl, -⟩ | ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, hl, -⟩ |
-    rfl | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;> rfl
+    rfl | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ | ⟨l, rfl⟩ <;> rfl
 
 /-- No classified event of the session body is a register glitch. -/
 theorem glitchOfB_none_sessGen {e : Ev} (h : SessBEventForm e) : glitchOfB e = none := by
   rcases h with rfl | ⟨v, rfl, -⟩ | ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ |
-    rfl | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;> rfl
+    rfl | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ | ⟨l, rfl⟩ <;> rfl
 
 /-- An ask of the session body is a program event of context `0`. -/
 theorem progCtx_sessGen_ask {decl : Decl} (hout : decl.outside 0 = false) :
@@ -164,6 +165,12 @@ theorem progCtx_sessGen_writeBack {decl : Decl} (hout : decl.outside 0 = false)
     (l : Nat) : progCtx decl (.writeBack l) = none := by
   simp only [progCtx, programEv, Ev.ctx, hout] <;> rfl
 
+/-- A drain of the hardware is no program event. -/
+theorem progCtx_sessGen_drainDev {decl : Decl} (hout : decl.outside 0 = false)
+    (l : Nat) : progCtx decl (.drainDev l) = none := by
+  simp only [progCtx, programEv, Ev.ctx, hout, Ev.acts, Ev.timing, Bool.not_false,
+    Bool.not_true, Bool.true_and, Bool.false_eq_true, ↓reduceIte]
+
 /-- A touch shows in its pick only as a mark of its context. -/
 theorem pickB_touch_sessGen {decl : Decl} {ℓ : Nat} {z : Execution} {cell w : Nat}
     (hout : decl.outside 0 = false) :
@@ -183,7 +190,7 @@ theorem thread_of_execsB_sessGen {M : CodeModel} {txt : String} {outFirst : Bool
       x.domain0 = M.initDom txt ∧ x.durRegion = durableOfText txt ∧
       evs.Pairwise (fun p q => p.1 < q.1) := by
   obtain ⟨hEx, hdur, -, -, -, -⟩ := hx
-  obtain ⟨hwf, hdom, -, -, -, -, -, -, hctxs, hho⟩ := hEx
+  obtain ⟨hwf, hdom, -, -, -, -, -, -, -, -, hctxs, hho⟩ := hEx
   obtain ⟨evs, hevOf, hinfo⟩ := hctxs 0
   obtain ⟨hth, -, -, -⟩ := hinfo.1 (F.outsideF 0)
   exact ⟨evs, hevOf, hth, hwf, hho, hdom, hdur, eventsOf_pairwise_lt hwf hevOf⟩
@@ -212,7 +219,7 @@ theorem mem_coupled_of_sessForm {x : Execution} {evs eh : List (Nat × Ev)} {N :
     refine hevOf.1 N e he (Or.inl ⟨?_, hofF⟩)
     rcases hform with rfl | ⟨v, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
       ⟨m, rfl, -, -⟩ | rfl | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ |
-      ⟨cell, w, rfl⟩ | ⟨l, rfl⟩
+      ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ | ⟨l, rfl⟩
     · rfl
     · rfl
     · rfl
@@ -220,6 +227,7 @@ theorem mem_coupled_of_sessForm {x : Execution} {evs eh : List (Nat × Ev)} {N :
     · rfl
     · rfl
     · rfl
+    · simp only [Ev.ofHw, ↓reduceCtorEq] at hofF
     · simp only [Ev.ofHw, ↓reduceCtorEq] at hofF
     · simp only [Ev.ofHw, ↓reduceCtorEq] at hofF
     · simp only [Ev.ofHw, ↓reduceCtorEq] at hofF
@@ -247,7 +255,7 @@ theorem lowOutputs_agree_sessGen {x x' : Execution}
       have hfe : SessBEventForm e := hform i e (by rw [hev i]; exact hxi)
       rcases hfe with rfl | ⟨v, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
         ⟨m, rfl, -, -⟩ | rfl | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ |
-        ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;>
+        ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ | ⟨l, rfl⟩ <;>
         simp only [Execution.obsOf, Execution.viewOf, hev, hxi, ↓reduceCtorEq,
           Option.toList_none, List.map_nil, List.nil_append, wallAt_agree heqv]
 
@@ -271,7 +279,7 @@ theorem lowInputs_agree_sessGen {x x' : Execution}
       have hfe : SessBEventForm e := hform i e (by rw [hev i]; exact hxi)
       rcases hfe with rfl | ⟨v, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
         ⟨m, rfl, hl, -⟩ | rfl | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ |
-        ⟨cell, w, rfl⟩ | ⟨l, rfl⟩
+        ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ | ⟨l, rfl⟩
       · simp only [Execution.inputOf, hev, hxi, ↓reduceCtorEq, Option.map_none, Option.map_some]
       · simp only [Execution.inputOf, hev, hxi, ↓reduceCtorEq, Option.map_none, Option.map_some]
       · simp only [Execution.inputOf, hev, hxi, ↓reduceCtorEq, Option.map_none, Option.map_some]

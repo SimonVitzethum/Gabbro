@@ -43,6 +43,7 @@ theorem sessGen_execsB_secretsZero {M : CodeModel} {txt : String} {outFirst : Bo
     · cases heq
     · cases heq
     · cases heq
+    · cases heq
   · intro i hh e a d hev _ _ _
     rcases hform i _ hev with heq | ⟨v, heq, -⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ |
       ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ |

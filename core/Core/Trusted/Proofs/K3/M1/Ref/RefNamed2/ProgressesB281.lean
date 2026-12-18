@@ -98,7 +98,7 @@ theorem k3m1_nv281 {M : CodeModel} (hE : M.elaborate = elaborateText)
   · obtain ⟨e, hevent, hctx, hsync, -⟩ := hadv
     have hofw : e.ofHw = false := by
       cases e <;> simp_all only [Ev.synchronizes, Ev.ofHw]
-    obtain ⟨-, -, -, -, -, -, -, -, hforall, -⟩ := hzB.1
+    obtain ⟨-, -, -, -, -, -, -, -, -, -, hforall, -⟩ := hzB.1
     obtain ⟨evs0, hev0, hth, -⟩ := hforall 0
     have hthread := (hth (houtside 0)).1
     have hmem : (i, e) ∈ evs0 := hev0.1 i e hevent (Or.inl ⟨hctx, hofw⟩)
