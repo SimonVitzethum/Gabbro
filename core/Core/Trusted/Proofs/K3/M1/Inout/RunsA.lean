@@ -211,7 +211,7 @@ theorem inoutRefInv_writeBack {s : State} (hs : InoutRefInv s) (l : Loc) :
 theorem inoutRefInv_drainDev {s : State} (hs : InoutRefInv s) (l : Loc) :
     InoutRefInv (Step.apply s (.drainDev l)) := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13⟩ := hs
-  refine ⟨h1, h2, h3, h4, h5, h6, ?_, h8, h9, h10, h11, h12, ?_⟩
+  refine ⟨h1, h2, h3, h4, h5, ?_, h7, h8, h9, h10, h11, h12, ?_⟩
   · intro x
     show (if x = l then ((s.devPending.find? fun p => p.2.1 = l).elim (s.word x)
       (fun p => p.2.2)) else s.word x) = 0
@@ -314,8 +314,8 @@ theorem allowed_emit_inout {base : Nat} {u : CSys} {e : Option CEv}
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
       ⟨pc, n, cell, w, sc, ds, rfl⟩)))))))
   · rcases hst with rfl
-    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      ⟨cell, w, rfl⟩))))))))
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+      ⟨cell, w, rfl⟩)))))))))
   · rcases hst with rfl
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
       ⟨l, rfl⟩)))))))))
