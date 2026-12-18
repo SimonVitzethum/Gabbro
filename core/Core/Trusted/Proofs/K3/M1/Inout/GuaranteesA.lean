@@ -160,7 +160,7 @@ theorem k3m1_inoutFam_aGuarantees {M : CodeModel} {txt : String} {base : Nat}
         (fun r hr' => hallowed r (List.mem_of_mem_take hr')) b
       rw [hnone] at hb
       cases hb
-  have hmemSafe : MemorySafe (M.start txt) (emitted CEv.emit es) := by
+  have hmemSafe : AllSteps (M.start txt) (emitted CEv.emit es) memorySafeAt := by
     have hP : ∀ {u : CSys} {e : Option CEv} {v : CSys}, InoutInv base u →
         CStep (M.code txt) (M.decl txt) h u e v →
         InoutInv base v ∧ AllSteps u.ref (CEv.emit e) memorySafeAt := by
@@ -187,19 +187,19 @@ theorem k3m1_inoutFam_aGuarantees {M : CodeModel} {txt : String} {base : Nat}
           ⟨dd, cell, w, rfl, -⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l0, rfl⟩ |
           ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨l0, rfl⟩
         · simp only [CEv.emit, Option.toList_some, Option.toList_none,
-            List.mem_append, List.mem_cons, List.mem_singleton, or_false,
+            List.mem_append, List.mem_cons, List.mem_singleton, or_false, List.not_mem_nil,
             reduceCtorEq] at hmem
         · simp only [CEv.emit, Option.toList_some, Option.toList_none,
-            List.mem_append, List.mem_cons, List.mem_singleton, or_false,
+            List.mem_append, List.mem_cons, List.mem_singleton, or_false, List.not_mem_nil,
             reduceCtorEq] at hmem
         · simp only [CEv.emit, Option.toList_some, Option.toList_none,
-            List.mem_append, List.mem_cons, List.mem_singleton, or_false,
+            List.mem_append, List.mem_cons, List.mem_singleton, or_false, List.not_mem_nil,
             reduceCtorEq] at hmem
         · simp only [CEv.emit, Option.toList_some, Option.toList_none,
-            List.mem_append, List.mem_cons, List.mem_singleton, or_false,
+            List.mem_append, List.mem_cons, List.mem_singleton, or_false, List.not_mem_nil,
             reduceCtorEq] at hmem
         · simp only [CEv.emit, Option.toList_some, Option.toList_none,
-            List.mem_append, List.mem_cons, List.mem_singleton, or_false,
+            List.mem_append, List.mem_cons, List.mem_singleton, or_false, List.not_mem_nil,
             reduceCtorEq] at hmem
         · simp only [CEv.emit, List.mem_singleton, reduceCtorEq] at hmem
         · simp only [CEv.emit, List.mem_singleton, reduceCtorEq] at hmem
