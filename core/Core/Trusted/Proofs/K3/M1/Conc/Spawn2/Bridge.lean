@@ -23,7 +23,7 @@ open Gabbro.Core.Axiomatic
 /-- An allowed step at `p_preempt` is no fault. -/
 theorem pm_allowed_ne_fault {r : Step} (hr : PmAllowedStep r) {l v : Nat} :
     r ≠ .fault l v := by
-  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | ⟨c₁, d₁, rd, rfl, -⟩ | ⟨c₁, cell, w, rfl, -⟩ |
+  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | ⟨c₁, d₁, rd, rfl, -⟩ | ⟨c₁, cell, w, heq, -⟩ |
     ⟨c₁, m, rfl, -, -, -⟩ | rfl | ⟨l₁, rfl⟩ | ⟨c₁, pc, n, cell, w, sc, ds, rfl, -⟩ |
     ⟨cell, w, rfl⟩ | ⟨l₁, rfl⟩ <;> intro h <;> cases h
 
@@ -31,7 +31,7 @@ theorem pm_allowed_ne_fault {r : Step} (hr : PmAllowedStep r) {l v : Nat} :
 theorem pm_allowed_ne_alloc {r : Step} (hr : PmAllowedStep r) {c : Ctx} {base size purpose dur :
     Nat} {label : Label} {kind : Kind} {layout : Nat → Option (Nat × Nat)} {exec : Bool} {shp : Nat} :
     r ≠ .alloc c base size label kind purpose dur layout exec shp := by
-  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | ⟨c₁, d₁, rd, rfl, -⟩ | ⟨c₁, cell, w, rfl, -⟩ |
+  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | ⟨c₁, d₁, rd, rfl, -⟩ | ⟨c₁, cell, w, heq, -⟩ |
     ⟨c₁, m, rfl, -, -, -⟩ | rfl | ⟨l₁, rfl⟩ | ⟨c₁, pc, n, cell, w, sc, ds, rfl, -⟩ |
     ⟨cell, w, rfl⟩ | ⟨l₁, rfl⟩ <;> intro h <;> cases h
 
@@ -62,7 +62,7 @@ theorem k3m1_preempt_execsAB {M : CodeModel} (hE : M.elaborate = elaborateText) 
     have hall : PmAllowedStep (emitted CEv.emit es)[i] :=
       hallowed _ (List.mem_of_getElem? (List.getElem?_eq_getElem hk))
     subst hm
-    rcases hall with heq | heq | heq | heq | heq | heq | ⟨c₁, dd, rd, heq, -⟩ | ⟨c₁, cell, w, rfl, -⟩ |
+    rcases hall with heq | heq | heq | heq | heq | heq | ⟨c₁, dd, rd, heq, -⟩ | ⟨c₁, cell, w, heq, -⟩ |
       ⟨c₁, mm, heq, -, hl, hp⟩ | heq | ⟨l, heq⟩ | ⟨c₁, pc, n, cell, w, sc, ds, heq, -⟩ |
       ⟨cell, w, heq⟩ | ⟨l, heq⟩
     · cases hrstep.symm.trans heq

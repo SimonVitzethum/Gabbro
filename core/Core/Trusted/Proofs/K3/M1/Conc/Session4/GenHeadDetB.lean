@@ -152,12 +152,12 @@ theorem head_det_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
          try split at hpickeq;
          all_goals cases hpickeq;
          all_goals rfl)
+      | skip
   all_goals
     first
       | (have hpickeq := hpick (progCtx_sessGen_recv hout m);
-         simp only [pickB] at hpickeq;
-         split at hpickeq;
-         try split at hpickeq;
+         by_cases hfl : Flows m.label ℓ <;> by_cases hfl' : Flows m'.label ℓ <;>
+           simp only [pickB, hfl, hfl', ↓reduceIte] at hpickeq;
          all_goals
            first
              | (cases hpickeq; rfl)
