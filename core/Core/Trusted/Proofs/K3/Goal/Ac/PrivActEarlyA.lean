@@ -48,7 +48,8 @@ theorem priv_act_early_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFault
         fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
         hendedOther, ctlBook_set_next (ctlBook_atJoin hbook) (ctlLab_atJoin_zero hbook),
         ⟨?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hpend⟩, ?_⟩
-      · rw [updAtOther _ _ hc]
+      · show CtlBook (upd u.ctl 0 _ c)
+        rw [updAtOther _ _ hc]
         exact (hother c hc).2
       · change 10 ≤ (u.ctl 0).pc + 1
         omega
@@ -88,7 +89,7 @@ theorem priv_act_early_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFault
         change (u.ctl 0).pc + 1 < 35 at h
         show u.ref.ended 0 = false
         exact hendedLt (by omega)
-      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, cell, w, vv, rd, rfl⟩))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, _, _, _, rfl⟩))))
     · -- const `8` at `11`
       rw [hpc, priv_instr_elab] at hinstr
       simp only [show ¬((11 : Nat) = 10) by omega,
@@ -99,7 +100,8 @@ theorem priv_act_early_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFault
         fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
         hendedOther, ctlBook_set_next (ctlBook_atJoin hbook) (ctlLab_atJoin_zero hbook),
         ⟨?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hpend⟩, ?_⟩
-      · rw [updAtOther _ _ hc]
+      · show CtlBook (upd u.ctl 0 _ c)
+        rw [updAtOther _ _ hc]
         exact (hother c hc).2
       · change 10 ≤ (u.ctl 0).pc + 1
         omega
@@ -140,7 +142,7 @@ theorem priv_act_early_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFault
         change (u.ctl 0).pc + 1 < 35 at h
         show u.ref.ended 0 = false
         exact hendedLt (by omega)
-      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, cell, w, vv, rd, rfl⟩))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, _, _, _, rfl⟩))))
     · -- const `9` at `12`
       rw [hpc, priv_instr_elab] at hinstr
       simp only [show ¬((12 : Nat) = 10) by omega, show ¬((12 : Nat) = 11) by omega,
@@ -151,7 +153,8 @@ theorem priv_act_early_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFault
         fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
         hendedOther, ctlBook_set_next (ctlBook_atJoin hbook) (ctlLab_atJoin_zero hbook),
         ⟨?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hpend⟩, ?_⟩
-      · rw [updAtOther _ _ hc]
+      · show CtlBook (upd u.ctl 0 _ c)
+        rw [updAtOther _ _ hc]
         exact (hother c hc).2
       · change 10 ≤ (u.ctl 0).pc + 1
         omega
@@ -193,7 +196,7 @@ theorem priv_act_early_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFault
         change (u.ctl 0).pc + 1 < 35 at h
         show u.ref.ended 0 = false
         exact hendedLt (by omega)
-      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, cell, w, vv, rd, rfl⟩))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, _, _, _, rfl⟩))))
     · -- ask `7` at `13`
       rw [hpc, priv_instr_elab] at hinstr
       simp only [show ¬((13 : Nat) = 10) by omega, show ¬((13 : Nat) = 11) by omega,
@@ -205,7 +208,8 @@ theorem priv_act_early_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFault
         fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
         hendedOther, ctlBook_next (ctlBook_atJoin hbook),
         ⟨?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hpend⟩, ?_⟩
-      · rw [updAtOther _ _ hc]
+      · show CtlBook (upd u.ctl 0 _ c)
+        rw [updAtOther _ _ hc]
         exact (hother c hc).2
       · change 10 ≤ (u.ctl 0).pc + 1
         omega
@@ -241,7 +245,7 @@ theorem priv_act_early_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFault
         change (u.ctl 0).pc + 1 < 35 at h
         show u.ref.ended 0 = false
         exact hendedLt (by omega)
-      · refine Or.inl ⟨d, cell, w, vv, rd, ?_, hpc⟩
+      · refine Or.inl ⟨_, _, _, _, _, ?_, hpc⟩
         rw [hreg7v]
     · -- take at `14`
       rw [hpc, priv_instr_elab] at hinstr
@@ -255,7 +259,8 @@ theorem priv_act_early_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFault
         hendedOther, ctlBook_take (ctlBook_atJoin hbook)
           (fun m hm => newest_label_zero hcore hm),
         ⟨?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hpend⟩, ?_⟩
-      · rw [updAtOther _ _ hc]
+      · show CtlBook (upd u.ctl 0 _ c)
+        rw [updAtOther _ _ hc]
         exact (hother c hc).2
       · change 10 ≤ (u.ctl 0).pc + 1
         omega
@@ -290,7 +295,7 @@ theorem priv_act_early_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFault
         change (u.ctl 0).pc + 1 < 35 at h
         show u.ref.ended 0 = false
         exact hendedLt (by omega)
-      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, cell, w, vv, rd, rfl⟩))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, _, _, _, rfl⟩))))
     · -- msgPayload at `15`
       rw [hpc, priv_instr_elab] at hinstr
       simp only [show ¬((15 : Nat) = 10) by omega, show ¬((15 : Nat) = 11) by omega,
@@ -298,9 +303,8 @@ theorem priv_act_early_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFault
         show ¬((15 : Nat) = 14) by omega, ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
-      have hlb : joinLabel (joinLabel ((((u.ctl 0).atJoin (elaborateText p_priv)).msg 1).elim
-          0 Msg.label) (((u.ctl 0).atJoin (elaborateText p_priv)).msgLab 1))
-          (((u.ctl 0).atJoin (elaborateText p_priv)).ctlLab)) = 0 := by
+      have hlb : joinLabel (joinLabel ((((u.ctl 0).atJoin (elaborateText p_priv)).msg 1).elim 0 Msg.label)
+          (((u.ctl 0).atJoin (elaborateText p_priv)).msgLab 1)) (((u.ctl 0).atJoin (elaborateText p_priv)).ctlLab) = 0 := by
         have hmsgLab1 : ((u.ctl 0).atJoin (elaborateText p_priv)).msgLab 1 = 0 :=
           (ctlBook_atJoin hbook).2.2.1 1
         have helim : (((u.ctl 0).atJoin (elaborateText p_priv)).msg 1).elim 0
@@ -314,7 +318,8 @@ theorem priv_act_early_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFault
         fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
         hendedOther, ctlBook_set_next (ctlBook_atJoin hbook) hlb,
         ⟨?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hpend⟩, ?_⟩
-      · rw [updAtOther _ _ hc]
+      · show CtlBook (upd u.ctl 0 _ c)
+        rw [updAtOther _ _ hc]
         exact (hother c hc).2
       · change 10 ≤ (u.ctl 0).pc + 1
         omega
@@ -355,7 +360,7 @@ theorem priv_act_early_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFault
         change (u.ctl 0).pc + 1 < 35 at h
         show u.ref.ended 0 = false
         exact hendedLt (by omega)
-      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, cell, w, vv, rd, rfl⟩))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, _, _, _, rfl⟩))))
     · -- ask `8` at `16`
       rw [hpc, priv_instr_elab] at hinstr
       simp only [show ¬((16 : Nat) = 10) by omega, show ¬((16 : Nat) = 11) by omega,
@@ -369,7 +374,8 @@ theorem priv_act_early_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFault
         fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
         hendedOther, ctlBook_next (ctlBook_atJoin hbook),
         ⟨?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hpend⟩, ?_⟩
-      · rw [updAtOther _ _ hc]
+      · show CtlBook (upd u.ctl 0 _ c)
+        rw [updAtOther _ _ hc]
         exact (hother c hc).2
       · change 10 ≤ (u.ctl 0).pc + 1
         omega
@@ -406,7 +412,7 @@ theorem priv_act_early_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFault
         change (u.ctl 0).pc + 1 < 35 at h
         show u.ref.ended 0 = false
         exact hendedLt (by omega)
-      · refine Or.inr (Or.inl ⟨d, cell, w, vv, rd, ?_, hpc⟩)
+      · refine Or.inr (Or.inl ⟨_, _, _, _, _, ?_, hpc⟩)
         rw [hreg8v]
     · -- take at `17`
       rw [hpc, priv_instr_elab] at hinstr
@@ -421,7 +427,8 @@ theorem priv_act_early_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFault
         hendedOther, ctlBook_take (ctlBook_atJoin hbook)
           (fun m hm => newest_label_zero hcore hm),
         ⟨?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hpend⟩, ?_⟩
-      · rw [updAtOther _ _ hc]
+      · show CtlBook (upd u.ctl 0 _ c)
+        rw [updAtOther _ _ hc]
         exact (hother c hc).2
       · change 10 ≤ (u.ctl 0).pc + 1
         omega
@@ -456,6 +463,6 @@ theorem priv_act_early_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFault
         change (u.ctl 0).pc + 1 < 35 at h
         show u.ref.ended 0 = false
         exact hendedLt (by omega)
-      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, cell, w, vv, rd, rfl⟩))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, _, _, _, rfl⟩))))
 
 end Gabbro.Core.Goal.M1.Ac
