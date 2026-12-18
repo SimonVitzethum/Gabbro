@@ -146,7 +146,7 @@ theorem basesDistB_succ_4 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw 
             refine genCapRangeB_pred hR ?_
             intro n hn
             refine genStarts_ne (m := 58) hn ?_
-          decide)
+            decide)
         (by intro st hL
             exact (linkPairB_false_at_59 hL).elim)
       have hactJ : ActB t.pc J t := actB_transfer_gen (pc' := 59) hpc
@@ -155,7 +155,7 @@ theorem basesDistB_succ_4 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw 
             refine genCapRangeB_pred hR ?_
             intro n hn
             refine genStarts_ne (m := 58) hn ?_
-          decide)
+            decide)
         (by intro st hL
             exact (linkPairB_false_at_59 hL).elim)
       exact hE K J hKJ hactK hactJ (genB_alive hgenB hactK) (genB_alive hgenB hactJ)
@@ -167,7 +167,7 @@ theorem basesDistB_succ_4 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw 
             refine genCapRangeB_pred hR ?_
             intro n hn
             refine genStarts_ne (m := 59) hn ?_
-          decide)
+            decide)
         (by intro st hL
             exact (linkPairB_false_at_60 hL).elim)
       have hactJ : ActB t.pc J t := actB_transfer_gen (pc' := 60) hpc
@@ -176,7 +176,7 @@ theorem basesDistB_succ_4 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw 
             refine genCapRangeB_pred hR ?_
             intro n hn
             refine genStarts_ne (m := 59) hn ?_
-          decide)
+            decide)
         (by intro st hL
             exact (linkPairB_false_at_60 hL).elim)
       exact hE K J hKJ hactK hactJ (genB_alive hgenB hactK) (genB_alive hgenB hactJ)
@@ -493,7 +493,7 @@ theorem basesDistB_silent_3 {M : CodeModel} (F : PBigFacts M) {x : Execution}
             refine genCapRangeB_pred hR ?_
             intro n hn
             refine genStarts_ne (m := 38) hn ?_
-          decide)
+            decide)
         (by intro st hL
             exact (linkPairB_false_at_39 hL).elim)
       have hactJ : ActB t.pc J t := actB_transfer_gen (pc' := 39) hpc
@@ -502,7 +502,7 @@ theorem basesDistB_silent_3 {M : CodeModel} (F : PBigFacts M) {x : Execution}
             refine genCapRangeB_pred hR ?_
             intro n hn
             refine genStarts_ne (m := 38) hn ?_
-          decide)
+            decide)
         (by intro st hL
             exact (linkPairB_false_at_39 hL).elim)
       exact hE K J hKJ hactK hactJ hlK hlJ
@@ -528,7 +528,7 @@ theorem basesDistB_silent_3 {M : CodeModel} (F : PBigFacts M) {x : Execution}
             refine genCapRangeB_pred hR ?_
             intro n hn
             refine genStarts_ne (m := 40) hn ?_
-          decide)
+            decide)
         (by intro st hL
             exact (linkPairB_false_at_41 hL).elim)
         have hactJ : ActB t.pc J t := actB_transfer_gen (pc' := 41) hpc
@@ -537,7 +537,7 @@ theorem basesDistB_silent_3 {M : CodeModel} (F : PBigFacts M) {x : Execution}
             refine genCapRangeB_pred hR ?_
             intro n hn
             refine genStarts_ne (m := 40) hn ?_
-          decide)
+            decide)
         (by intro st hL
             exact (linkPairB_false_at_41 hL).elim)
         exact hE K J hKJ hactK hactJ hlK hlJ
@@ -560,7 +560,7 @@ theorem basesDistB_silent_3 {M : CodeModel} (F : PBigFacts M) {x : Execution}
             refine genCapRangeB_pred hR ?_
             intro n hn
             refine genStarts_ne (m := 42) hn ?_
-          decide)
+            decide)
         (by intro st hL
             exact (linkPairB_false_at_43 hL).elim)
       have hactJ : ActB t.pc J t := actB_transfer_gen (pc' := 43) hpc
@@ -569,7 +569,7 @@ theorem basesDistB_silent_3 {M : CodeModel} (F : PBigFacts M) {x : Execution}
             refine genCapRangeB_pred hR ?_
             intro n hn
             refine genStarts_ne (m := 42) hn ?_
-          decide)
+            decide)
         (by intro st hL
             exact (linkPairB_false_at_43 hL).elim)
       exact hE K J hKJ hactK hactJ hlK hlJ
@@ -581,7 +581,7 @@ theorem basesDistB_silent_3 {M : CodeModel} (F : PBigFacts M) {x : Execution}
             refine genCapRangeB_pred hR ?_
             intro n hn
             refine genStarts_ne (m := 43) hn ?_
-          decide)
+            decide)
         (by intro st hL
             exact (linkPairB_false_at_44 hL).elim)
       have hactJ : ActB t.pc J t := actB_transfer_gen (pc' := 44) hpc
@@ -590,7 +590,7 @@ theorem basesDistB_silent_3 {M : CodeModel} (F : PBigFacts M) {x : Execution}
             refine genCapRangeB_pred hR ?_
             intro n hn
             refine genStarts_ne (m := 43) hn ?_
-          decide)
+            decide)
         (by intro st hL
             exact (linkPairB_false_at_44 hL).elim)
       exact hE K J hKJ hactK hactJ hlK hlJ
