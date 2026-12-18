@@ -381,7 +381,7 @@ theorem r10_run_a {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
               (ctlView (a6.ctl 0) (.const 2 1))) (Instr.const 2 1).readsArrival),
             (.touch 0 (h.timingCell (a6.ref.dom 0)) (h.touch (a6.uarch (h.timingCell (a6.ref.dom 0))) (.const 2 1)
                 (touchOf (a6.ctl 0) ((((a6.ctl 0).atJoin (M.code r10)).set 2 1
-                      (((a6.ctl 0).atJoin (M.code r10)).ctlLab)).next) (.const 2 1))))] →] := by
+                      (((a6.ctl 0).atJoin (M.code r10)).ctlLab)).next) (.const 2 1))))] := by
       rw [hes1]; rfl
     have happ : ∀ (s : State) (l1 l2 : List CEv), s.after (l1 ++ l2) = (s.after l1).after l2 :=
       fun s l1 l2 => List.foldl_append ..
