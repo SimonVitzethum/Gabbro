@@ -28,6 +28,7 @@ theorem apply_access_coreEquiv {s s' : State} (h : coreEquivState s s') {c c' : 
       hc, hvia, hloc, hval, hc2, hlabel] <;>
     first
       | rfl
+      | exact ⟨hshapeLab, trivial, trivial⟩
       | exact List.Perm.refl _
       | assumption
       | exact ⟨hshared, hforced⟩
@@ -46,6 +47,7 @@ theorem apply_access_coreEquiv {s s' : State} (h : coreEquivState s s') {c c' : 
           (try split) <;>
           first
             | rfl
+            | exact ⟨hshapeLab, trivial, trivial⟩
             | exact List.Perm.refl _
             | assumption
             | (apply upd_congr <;> first | rfl | assumption | exact hloc.symm | exact hval.symm)
@@ -145,6 +147,7 @@ theorem apply_canon_a1 {s s' : State} (h : coreEquivState s s') {t : Step}
             List.map_nil] <;>
           first
             | rfl
+            | exact ⟨hshapeLab, trivial, trivial⟩
             | exact List.Perm.refl _
             | assumption
                   | (apply List.Perm.append <;> first
@@ -213,6 +216,7 @@ theorem apply_canon_a2a {s s' : State} (h : coreEquivState s s') {t : Step}
             List.map_nil] <;>
           first
             | rfl
+            | exact ⟨hshapeLab, trivial, trivial⟩
             | exact List.Perm.refl _
             | assumption
                   | (apply List.Perm.append <;> first
@@ -271,6 +275,7 @@ theorem apply_canon_a2b {s s' : State} (h : coreEquivState s s') {t : Step}
             List.map_nil] <;>
           first
             | rfl
+            | exact ⟨hshapeLab, trivial, trivial⟩
             | exact List.Perm.refl _
             | assumption
                   | (apply List.Perm.append <;> first
