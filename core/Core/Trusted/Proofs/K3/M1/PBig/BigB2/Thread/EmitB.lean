@@ -141,10 +141,9 @@ theorem genB_emit_at_else {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw 
              all_goals first
                | exact absurd h1 (by simp only [hpc]; omega)
                | (unfold GenCapRangeB at h1; simp only [hpc] at h1; omega)
-               | (rcases hdisj with hneg | hneg
-                  exact hneg (Or.inl (hK1.symm ▸ h1)))
-               | (rcases hdisj with hneg | hneg
-                  exact (hneg rfl).elim)
+               | (rcases hdisj with hneg | hneg <;> first
+                    | exact hneg (Or.inl (hK1.symm ▸ h1))
+                    | exact (hneg rfl).elim)
                | exact hnocr i _ _ _ _ _ _ ⟨_, _, _, _, hev, cellsAt_alloc_succ hev,
                           by intro hcon; cases hcon⟩)
           | (rw [hK1] at hR
@@ -152,10 +151,9 @@ theorem genB_emit_at_else {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw 
              all_goals first
                | exact absurd h1 (by simp only [hpc]; omega)
                | (unfold GenCapRangeB at h1; simp only [hpc] at h1; omega)
-               | (rcases hdisj with hneg | hneg
-                  exact hneg (Or.inl (hK1.symm ▸ h1)))
-               | (rcases hdisj with hneg | hneg
-                  exact (hneg rfl).elim)
+               | (rcases hdisj with hneg | hneg <;> first
+                    | exact hneg (Or.inl (hK1.symm ▸ h1))
+                    | exact (hneg rfl).elim)
                | exact hnocr i _ _ _ _ _ _ ⟨_, _, _, _, hev, cellsAt_alloc_succ hev,
                           by intro hcon; cases hcon⟩)
           | (rw [hK1] at hR
@@ -163,10 +161,9 @@ theorem genB_emit_at_else {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw 
              all_goals first
                | exact absurd h1 (by simp only [hpc]; omega)
                | (unfold GenCapRangeB at h1; simp only [hpc] at h1; omega)
-               | (rcases hdisj with hneg | hneg
-                  exact hneg (Or.inl (hK1.symm ▸ h1)))
-               | (rcases hdisj with hneg | hneg
-                  exact (hneg rfl).elim)
+               | (rcases hdisj with hneg | hneg <;> first
+                    | exact hneg (Or.inl (hK1.symm ▸ h1))
+                    | exact (hneg rfl).elim)
                | exact hnocr i _ _ _ _ _ _ ⟨_, _, _, _, hev, cellsAt_alloc_succ hev,
                           by intro hcon; cases hcon⟩)
           | (rw [hK1] at hR
@@ -174,13 +171,13 @@ theorem genB_emit_at_else {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw 
              all_goals first
                | exact absurd h1 (by simp only [hpc]; omega)
                | (unfold GenCapRangeB at h1; simp only [hpc] at h1; omega)
-               | (rcases hdisj with hneg | hneg
-                  exact hneg (Or.inl (hK1.symm ▸ h1)))
-               | (rcases hdisj with hneg | hneg
-                  exact (hneg rfl).elim)
+               | (rcases hdisj with hneg | hneg <;> first
+                    | exact hneg (Or.inl (hK1.symm ▸ h1))
+                    | exact (hneg rfl).elim)
                | exact hnocr i _ _ _ _ _ _ ⟨_, _, _, _, hev, cellsAt_alloc_succ hev,
                           by intro hcon; cases hcon⟩)
 
+            )
            | (rcases linkPairB_succ hL with h1 | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
                 | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
                 | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
@@ -191,13 +188,13 @@ theorem genB_emit_at_else {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw 
                 | (simp only [TCtl.put, ↓reduceIte, Nat.zero_mod] at hr2; exact absurd rfl hr2)
                 | exact hnocr i _ _ _ _ _ _ ⟨_, _, _, _, hev, cellsAt_alloc_succ hev,
                     by intro hcon; cases hcon⟩
-                | (rcases hdisj with hneg | hneg
-                   exact (hneg rfl).elim)))
+                | (rcases hdisj with hneg | hneg <;> first
+                     | exact hneg (Or.inr ⟨st2, h1, hr2⟩)
+                     | exact (hneg rfl).elim)))
       | (have hccontra : t.pc + 1 = t.pc := hstay; omega)
-      | (rcases hdisj with hneg | hneg
-         exact hneg hK)
-      | (rcases hdisj with hneg | hneg
-         exact (hneg rfl).elim)
+      | (rcases hdisj with hneg | hneg <;> first
+           | exact hneg hK
+           | exact (hneg rfl).elim)
 
 /-- An emitting step of `p_big` keeps the generation facts at the next index. -/
 theorem genB_emit_at {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
