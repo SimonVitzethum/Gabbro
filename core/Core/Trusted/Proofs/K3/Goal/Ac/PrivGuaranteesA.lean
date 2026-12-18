@@ -109,8 +109,7 @@ theorem k3m1_priv_aGuaranteesFree {M : CodeModel} (hE : M.elaborate = elaborateT
   intro h _ hf hc s ctl hs hdom hdurr hctl es u hr
   have hstepEq : M.step p_priv h =
       CStep (elaborateText p_priv) (Decl.ofText p_priv) h := by
-    show CStep (M.code p_priv) (M.decl p_priv) h = _
-    rw [priv_code_eq hE]
+    simp only [CodeModel.step, CodeModel.decl, priv_code_eq hE]
   rw [hstepEq] at hr
   have hinit : InvPrivFree ⟨s, ctl, fun _ => 0, []⟩ :=
     invPrivFree_init hE hs hdom (hdurr.trans pPriv_text.2.2.2.2) hctl
@@ -201,7 +200,7 @@ theorem k3m1_priv_aGuarantees {M : CodeModel} (hE : M.elaborate = elaborateText)
     ∀ h, M.rowsHold p_priv h → h.faults = false → h.cpuFaults = false →
     ∀ {es u}, ReachesBy (M.step p_priv h) (M.init p_priv) es u →
     M.AGuarantees p_priv h es :=
-  fun h hrows hf hc hr =>
+  fun h hrows hf hc {es u} hr =>
     aGuarantees_of_free (k3m1_priv_aGuaranteesFree hE h hrows hf hc) hr
 
 end Gabbro.Core.Goal.M1.Ac
