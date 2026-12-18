@@ -47,7 +47,7 @@ theorem bypassAt_eq_nil {head lbl ch : Nat} {qlab : Nat → Nat} {x : Execution}
       exact (congrArg (fun o : Option Nat => o.elim []
         (fun u => match x.event u with
           | some (.devWrite _ e) => [(e.ctx, l, i, false)] | _ => [])) hnone).trans
-        Option.elim_none
+        (Option.elim_none [] _)
   intro i
   induction i with
   | zero => rfl
