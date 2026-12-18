@@ -25,7 +25,7 @@ theorem outRefInv_recv {hw : Hw} {s : State} (hs : OutRefInv hw s)
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17,
     h18, h19, h20, h21, h22, h23, h24, h25⟩ := hs
   refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17,
-    ?_, ?_, h19, h20, h21, h22, h23, h24, h25⟩
+    ?_, ?_, h20, h21, h22, h23, h24, h25⟩
   · intro p hp'
     change p ∈ s.received ++ [(0, m)] at hp'
     simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hp'
@@ -48,15 +48,18 @@ theorem outRefInv_preempt {hw : Hw} {s : State} (hs : OutRefInv hw s)
     h18, h19, h20, h21, h22, h23, h24, h25⟩
   intro x cap hcap
   by_cases hxc' : x = c'
-  · subst hxc'
-    have h : cap ∈ ([] : List Cap) := hcap
+  · have h : cap ∈ ([] : List Cap) := by
+      have h2 := hcap
+      rw [hxc'] at h2
+      change cap ∈ upd (upd s.held c (s.held c ++ s.held c')) c' [] c' at h2
+      rwa [updAtSelf] at h2
     cases h
   · by_cases hxc : x = c
-    · subst hxc
-      have h : cap ∈ s.held c ++ s.held c' := by
+    · have h : cap ∈ s.held c ++ s.held c' := by
         have h2 := hcap
+        rw [hxc] at h2
         change cap ∈ upd (upd s.held c (s.held c ++ s.held c')) c' [] c at h2
-        rw [updAtOther _ _ hxc', updAtSelf] at h2
+        rw [updAtOther _ _ (by omega : c ≠ c'), updAtSelf] at h2
         exact h2
       simp only [List.mem_append] at h
       rcases h with h | h
@@ -90,7 +93,7 @@ theorem outRefInv_crash {hw : Hw} {s : State} (hs : OutRefInv hw s) :
   refine ⟨fun c => rfl, fun c => h3 c, h3, h4, fun l => rfl, h6, fun c l => rfl,
     fun l => h9 l, h9, ?_, ?_, ?_, ?_, h14, by
     change s.secretWrites.filter _ = []
-    rw [h15]; rfl, rfl, rfl, fun p hp => by cases hp, rfl, rfl, h21, h22, h23,
+    rw [h15]; rfl, rfl, rfl, fun p hp => by change p ∈ ([] : List (Ctx × Msg)) at hp; cases hp, rfl, rfl, h21, h22, h23,
     fun c => rfl, rfl⟩
   · intro b cell hb
     change (s.cells b).map (fun cell => { cell with state := .freed }) = some cell at hb
@@ -162,7 +165,7 @@ theorem out_env_free {hw : Hw} (hconf1 : hw.confined 1 = true)
         hbound, hother, hendedOther, hbook, hpcrange, hreg3f, hreg0f, hreg2f, ?_⟩,
       Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
         (Or.inr (Or.inl ⟨base, size, pup, rfl, hsizepos, hbasealign, hsizealign, hbound,
-          hdisj, hfreedbase⟩))))))))))⟩
+          hdisj, hfreedbase⟩)))))))))))))⟩
     intro hendedv
     have hph := hphase hendedv
     refine ⟨hph.1, hph.2.1, ?_, ?_, hph.2.2.2.2.1, hph.2.2.2.2.2.1, ?_⟩
