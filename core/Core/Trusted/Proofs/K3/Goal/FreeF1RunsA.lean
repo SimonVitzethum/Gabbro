@@ -91,7 +91,7 @@ theorem f1_allowedFree_emit {decl : Decl} {K Ls Ch : Nat} {h : Hw} {u : CSys} {e
       ⟨pc, n, cell, w, sc, ds, rfl⟩)))))))
   · rcases hst with rfl
     exact Or.inl (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      ⟨cell, w, rfl⟩))))))))
+      ⟨cell, w, rfl⟩)))))))
 
 /-- Under fault-free hardware the emitted steps of a classified free-start event are
     fault-free allowed. -/
