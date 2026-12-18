@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.Thread5c
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB
 
 @[expose] public section
 
@@ -12,357 +13,476 @@ open Gabbro.Core.Axiomatic
 /-!
   The remaining steps and the classification of `p_big` over machine B: tick,
   touch, transient runs, stop, answers and crashes, by induction on the
-  thread derivation, carrying the generation facts `GenB` along.
+  thread derivation. The generation facts `GenB`, the base distinctness
+  `BasesDistB` and the cap history `CapHistB` are carried at the index of
+  the next event of the remaining thread list (`nextIndex x evs`): an
+  emitting step re-establishes them at the following event index, a silent
+  step at the same index, and the steps that produce no event of their own
+  transfer them over the quiet interval to the next event, on which no
+  ending event stands (`quiet_clauses`). Events outside the thread's list
+  below the bound `N` have classified form by the node's form premise.
 -/
-
-
-/-- The successor address of an emitting step of `p_big` advances by one, or stays
-    (a waiting lock). -/
-theorem emit_pc_big {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
-    {dur : Instr → Nat} {c : Ctx} {i : Nat} {e : Ev} {t t' : TCtl} {ins : Instr}
-    (hins : (M.code p_big).instr t.pc = some ins)
-    (hem : Emits x hw dur c i (t.atJoin (M.code p_big).joinAt) ins e t') :
-    t'.pc = t.pc + 1 ∨ t'.pc = t.pc := by
-  cases hem <;> first
-    | exact Or.inl rfl
-    | exact Or.inr rfl
-
-/-- An emitting step of `p_big` keeps the generation facts: a successful allocation
-    creates its handle at the emitting index (label `0` by `hall0`), a failed one
-    leaves the empty handle unused, and every other step writes no handle register. -/
-theorem genB_emit {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
-    {dur : Instr → Nat} {c : Ctx} {i : Nat} {e : Ev} {t t' : TCtl} {ins : Instr}
-    (hgenB : GenB x t.pc t) (hins : (M.code p_big).instr t.pc = some ins)
-    (hem : Emits x hw dur c i (t.atJoin (M.code p_big).joinAt) ins e t')
-    (hev : x.event i = some e)
-    (hall0 : ∀ a base size gen owner l kind purpose,
-      x.Created a base size gen owner l kind purpose → l = 0) :
-    GenB x t'.pc t' := by
-  rcases F.instrCases t.pc ins hins with ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-  all_goals have hpc' := emit_pc_big F hins hem
-  all_goals cases hem
-  all_goals intro K hK lb hl
-  all_goals try dsimp only at hpc'
-  all_goals rcases hpc' with hpc' | hpc'
-  all_goals first
-    | (rw [hpc'] at hK
-       rcases hK with h | ⟨st, hpp, hreg⟩
-       · have hK4 : K = 1 ∨ K = 2 ∨ K = 3 ∨ K = 4 := by
-           unfold GenCapRange at h
-           rcases h with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩
-           · exact Or.inl rfl
-           · exact Or.inr (Or.inl rfl)
-           · exact Or.inr (Or.inr (Or.inl rfl))
-           · exact Or.inr (Or.inr (Or.inr rfl))
-         rcases hK4 with rfl | rfl | rfl | rfl
-         · rcases genCapRangeB_succ1 h with h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1
-             | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1
-           all_goals first
-             | exact hgenB _ (Or.inl h1) lb hl
-             | exact absurd h1 (by simp only [hpc]; omega)
-         · rcases genCapRangeB_succ2 h with h1 | h1 | h1
-           all_goals first
-             | exact hgenB _ (Or.inl h1) lb hl
-             | exact absurd h1 (by simp only [hpc]; omega)
-         · rcases genCapRangeB_succ3 h with h1 | h1
-           all_goals first
-             | exact hgenB _ (Or.inl h1) lb hl
-             | exact absurd h1 (by simp only [hpc]; omega)
-         · rcases genCapRangeB_succ4 h with h1 | h1
-           all_goals first
-             | exact hgenB _ (Or.inl h1) lb hl
-             | exact absurd h1 (by simp only [hpc]; omega)
-       · rcases linkPairB_succ hpp with h1 | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩
-           | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩
-           | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩
-           | ⟨h1, -, -⟩ | ⟨h1, -, -⟩
-         all_goals first
-           | exact absurd h1 (by omega)
-           | exact hgenB _ (Or.inr ⟨st, h1, hreg⟩) lb hl
-           | (rcases hl with ⟨a, size, owner, kind, purpose, hcr⟩ | ⟨hnocr, -⟩
-              <;> first
-                | exact hall0 a _ size _ owner lb kind purpose hcr
-                | (exfalso
-                   exact hnocr i _ _ _ _ _ _ ⟨_, _, _, _, hev⟩)))
-    | (rw [hpc'] at hK
-       rcases hK with h | ⟨st, hpp, hreg⟩
-       · exact hgenB _ (Or.inl h) lb hl
-       · exact hgenB _ (Or.inr ⟨st, hpp, hreg⟩) lb hl)
-
-
-/-- A tick event is allowed. -/
-theorem allowed_tick {pw : Nat} {c : Ctx} {d : Nat} {rd : Bool} :
-    AllowedBEvBig pw c (.tick c d rd) :=
-  Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-    (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inl ⟨d, rd, rfl⟩))))))))))))))))))))))))))))
-
-/-- A touch event is allowed. -/
-theorem allowed_touch {pw : Nat} {c : Ctx} {cell w : Nat} :
-    AllowedBEvBig pw c (.touch c cell w) :=
-  Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-    (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-    (Or.inr (Or.inl ⟨cell, w, rfl⟩)))))))))))))))))))))))))))))
-
-/-- Ending a context is allowed. -/
-theorem allowed_endCtx {pw : Nat} {c : Ctx} :
-    AllowedBEvBig pw c (.endCtx c) :=
-  Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
-    Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
-    Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))))))))))))))))))))))))))
-
-/-- The tick step of the thread classification for `p_big`. -/
-theorem thread_big_tick {M : CodeModel} {x : Execution} {hw : Hw} {c : Ctx}
-    {t : TCtl} {pd : Pending} {i : Nat} {evs : List (Nat × Ev)} {N : Nat}
-    (ht : BInv (M.code p_big) PBigPcFacts t) (hgenB : GenB x t.pc t) (hown : t.owed = some pd)
-    (ih : evs.Pairwise (fun p q => p.1 < q.1) →
-      BInv (M.code p_big) PBigPcFacts
-      { t with owed := some { pd with ticked := true } } →
-      GenB x { t with owed := some { pd with ticked := true } }.pc
-        { t with owed := some { pd with ticked := true } } →
-      ∀ q ∈ evs, q.1 < N → AllowedBEvBig hw.pageWords c q.2)
-    (hincr : ((i, .tick c (hw.dur pd.ins pd.w pd.view) pd.ins.readsArrival) :: evs).Pairwise
-      (fun p q => p.1 < q.1)) :
-    ∀ q ∈ (i, .tick c (hw.dur pd.ins pd.w pd.view) pd.ins.readsArrival) :: evs,
-      q.1 < N → AllowedBEvBig hw.pageWords c q.2 := by
-  have htick : BInv (M.code p_big) PBigPcFacts
-      { t with owed := some { pd with ticked := true } } :=
-    bInv_tick ht hown (pcFacts_tick (bInv_facts ht) hown)
-  intro q hq hqN
-  simp only [List.mem_cons] at hq
-  rcases hq with rfl | hq
-  · exact allowed_tick
-  · exact ih (List.pairwise_cons.mp hincr).2 htick hgenB q hq hqN
-
-/-- The touch step of the thread classification for `p_big`. -/
-theorem thread_big_touch {M : CodeModel} {x : Execution} {hw : Hw} {c : Ctx}
-    {t : TCtl} {pd : Pending} {i : Nat} {evs : List (Nat × Ev)} {N : Nat}
-    (ht : BInv (M.code p_big) PBigPcFacts t) (hgenB : GenB x t.pc t) (hown : t.owed = some pd)
-    (ih : evs.Pairwise (fun p q => p.1 < q.1) →
-      BInv (M.code p_big) PBigPcFacts { t with owed := none } →
-      GenB x { t with owed := none }.pc { t with owed := none } →
-      ∀ q ∈ evs, q.1 < N → AllowedBEvBig hw.pageWords c q.2)
-    (hincr : ((i, .touch c pd.cell (hw.touch (x.uarchAt i pd.cell) pd.ins pd.touch)) :: evs).Pairwise
-      (fun p q => p.1 < q.1)) :
-    ∀ q ∈ (i, .touch c pd.cell (hw.touch (x.uarchAt i pd.cell) pd.ins pd.touch)) :: evs,
-      q.1 < N → AllowedBEvBig hw.pageWords c q.2 := by
-  have htoch : BInv (M.code p_big) PBigPcFacts { t with owed := none } :=
-    bInv_touch ht hown (pcFacts_touch (bInv_facts ht))
-  intro q hq hqN
-  simp only [List.mem_cons] at hq
-  rcases hq with rfl | hq
-  · exact allowed_touch
-  · exact ih (List.pairwise_cons.mp hincr).2 htoch hgenB q hq hqN
-
-/-- The transient-run step of the thread classification for `p_big`. -/
-theorem thread_big_spec {M : CodeModel} (F : PBigFacts M)
-    {x : Execution} {hw : Hw} {c : Ctx}
-    {t : TCtl} {i pc n w ds : Nat} {sc : List TChoice} {evs : List (Nat × Ev)} {N dm : Nat}
-    (ht : BInv (M.code p_big) PBigPcFacts t) (hgenB : GenB x t.pc t) (hpcEq : pc = t.pc)
-    (ih : evs.Pairwise (fun p q => p.1 < q.1) →
-      BInv (M.code p_big) PBigPcFacts t → GenB x t.pc t →
-      ∀ q ∈ evs, q.1 < N → AllowedBEvBig hw.pageWords c q.2)
-    (hincr : ((i, .spec c pc n (hw.timingCell dm) w sc ds) :: evs).Pairwise
-      (fun p q => p.1 < q.1)) :
-    ∀ q ∈ (i, .spec c pc n (hw.timingCell dm) w sc ds) :: evs,
-      q.1 < N → AllowedBEvBig hw.pageWords c q.2 := by
-  intro q hq hqN
-  simp only [List.mem_cons] at hq
-  rcases hq with rfl | hq
-  · obtain ⟨hlo, hhi⟩ := pBigBInv_pc_range F.elaborateEq ht
-    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-    (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-    (Or.inr     (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨pc, n, hw.timingCell dm, w, sc, ds, rfl, by rw [hpcEq]; exact
-    ⟨hlo, hhi⟩⟩))))))))))))))))))))))))))))))))
-  · exact ih (List.pairwise_cons.mp hincr).2 ht hgenB q hq hqN
-
-/-- The stop step of the thread classification for `p_big`. -/
-theorem thread_big_stop {x : Execution} {hw : Hw} {c : Ctx}
-    {t : TCtl} {i : Nat} {evs : List (Nat × Ev)} {dm N : Nat}
-    (htail : StopTail x hw c dm t evs) :
-    ∀ q ∈ (i, .endCtx c) :: evs, q.1 < N → AllowedBEvBig hw.pageWords c q.2 := by
-  intro q hq _
-  simp only [List.mem_cons] at hq
-  rcases hq with rfl | hq
-  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-    (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-    (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))))))))))))))))))))))))))
-  · rcases htail.1 q hq with ⟨m, hm⟩ | hm | hm
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-    (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-    (Or.inr (Or.inr (Or.inr (Or.inl ⟨m, hm⟩))))))))))))))))))))))))))))))
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-    (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-    (Or.inr (Or.inl ⟨_, _, hm⟩))))))))))))))))))))))))))))
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-    (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-    (Or.inr (Or.inr (Or.inl ⟨_, _, hm⟩)))))))))))))))))))))))))))))
-
-/-- The stop-then-crash step of the thread classification for `p_big`. -/
-theorem thread_big_stopCrash {M : CodeModel} (F : PBigFacts M)
-    {x : Execution} {hw : Hw} {c : Ctx}
-    {t : TCtl} {i k : Nat} {evs rest : List (Nat × Ev)} {dm N : Nat}
-    (htail : StopTail x hw c dm t evs)
-    (ih : rest.Pairwise (fun p q => p.1 < q.1) →
-      BInv (M.code p_big) PBigPcFacts (TCtl.init (M.code p_big) c) →
-      GenB x (TCtl.init (M.code p_big) c).pc (TCtl.init (M.code p_big) c) →
-      ∀ q ∈ rest, q.1 < N → AllowedBEvBig hw.pageWords c q.2)
-    (hincr : ((i, .endCtx c) :: (evs ++ (k, .crash) :: rest)).Pairwise
-      (fun p q => p.1 < q.1)) :
-    ∀ q ∈ (i, .endCtx c) :: (evs ++ (k, .crash) :: rest),
-      q.1 < N → AllowedBEvBig hw.pageWords c q.2 := by
-  have hrest : rest.Pairwise (fun p q => p.1 < q.1) :=
-    (List.pairwise_cons.mp
-      ((List.pairwise_append.mp (List.pairwise_cons.mp hincr).2).2.1)).2
-  intro q hq hqN
-  simp only [List.mem_cons] at hq
-  rcases hq with rfl | hq
-  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-    (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-    (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))))))))))))))))))))))))))
-  · rcases List.mem_append.mp hq with hq | hq
-    · rcases htail.1 q hq with ⟨m, hm⟩ | hm | hm
-      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-    (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-    (Or.inr (Or.inr (Or.inr (Or.inl ⟨m, hm⟩))))))))))))))))))))))))))))))
-      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-    (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-    (Or.inr (Or.inl ⟨_, _, hm⟩))))))))))))))))))))))))))))
-      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-    (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-    (Or.inr (Or.inr (Or.inl ⟨_, _, hm⟩)))))))))))))))))))))))))))))
-    · simp only [List.mem_cons] at hq
-      rcases hq with rfl | hq
-      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-    (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-    (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))))))))))))))))))))))))
-      · exact ih hrest (pBigBInv_init F.elaborateEq c) (genB_init F c) q hq hqN
-
-/-- The answer step of the thread classification for `p_big`. -/
-theorem thread_big_answer {M : CodeModel} {x : Execution} {hw : Hw} {c : Ctx}
-    {t : TCtl} {i : Nat} {m : Message} {evs : List (Nat × Ev)} {N : Nat}
-    (ht : BInv (M.code p_big) PBigPcFacts t) (hgenB : GenB x t.pc t)
-    (ih : evs.Pairwise (fun p q => p.1 < q.1) →
-      BInv (M.code p_big) PBigPcFacts t → GenB x t.pc t →
-      ∀ q ∈ evs, q.1 < N → AllowedBEvBig hw.pageWords c q.2)
-    (hincr : ((i, .recv c m) :: evs).Pairwise (fun p q => p.1 < q.1)) :
-    ∀ q ∈ (i, .recv c m) :: evs, q.1 < N → AllowedBEvBig hw.pageWords c q.2 := by
-  intro q hq hqN
-  simp only [List.mem_cons] at hq
-  rcases hq with rfl | hq
-  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-    (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-    (Or.inr (Or.inr (Or.inr (Or.inl ⟨m, rfl⟩))))))))))))))))))))))))))))))
-  · exact ih (List.pairwise_cons.mp hincr).2 ht hgenB q hq hqN
-
-/-- The crash step of the thread classification for `p_big`. -/
-theorem thread_big_crash {M : CodeModel} (F : PBigFacts M)
-    {x : Execution} {hw : Hw} {c : Ctx}
-    {i : Nat} {evs : List (Nat × Ev)} {N : Nat}
-    (ih : evs.Pairwise (fun p q => p.1 < q.1) →
-      BInv (M.code p_big) PBigPcFacts (TCtl.init (M.code p_big) c) →
-      GenB x (TCtl.init (M.code p_big) c).pc (TCtl.init (M.code p_big) c) →
-      ∀ q ∈ evs, q.1 < N → AllowedBEvBig hw.pageWords c q.2)
-    (hincr : ((i, .crash) :: evs).Pairwise (fun p q => p.1 < q.1)) :
-    ∀ q ∈ (i, .crash) :: evs, q.1 < N → AllowedBEvBig hw.pageWords c q.2 := by
-  intro q hq hqN
-  simp only [List.mem_cons] at hq
-  rcases hq with rfl | hq
-  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-    (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-    (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))))))))))))))))))))))))
-  · exact ih (List.pairwise_cons.mp hincr).2 (pBigBInv_init F.elaborateEq c) (genB_init F c) q hq hqN
 
 /-- Thread classification for `p_big` over machine B: every event below `N`
     of a thread starting from an invariant control is allowed, in an execution
-    whose cells and answers have label `0` and whose memory shape is `0`. -/
+    whose cells and answers have label `0`, whose memory shape is `0`, with
+    disjointness, freshness of generations and well-formedness from the
+    runtime, and with classified form for the events below `N` outside the
+    thread's list. The generation facts, base distinctness and cap history
+    are carried at the next event index of the remaining list. -/
 theorem thread_big_class {M : CodeModel} (F : PBigFacts M)
     {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) (hpw0 : hw.pageWords ≠ 0)
     (hcell0 : ∀ i h lb, x.CellLabel i h lb → lb = 0 ∨ lb = 1 <<< 64)
     (hrecv0 : ∀ j c0 m, x.event j = some (.recv c0 m) → m.label = 0 ∧ m.payload < 2 ^ 64)
+    (hdisj : Disjoint x) (hwf : x.WellFormed)
+    (hfresh : ∀ a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ q₁ q₂, a ≠ b →
+      x.event a = some (.alloc c₁ base s₁ g o₁ l₁ k₁ p₁ d₁ y₁ q₁) →
+      x.event b = some (.alloc c₂ base s₂ g o₂ l₂ k₂ p₂ d₂ y₂ q₂) →
+      False)
     {N : Nat} (hshape0 : ∀ k, k < N → x.shapeAt k = 0)
     (hall0 : ∀ a base size gen owner l kind purpose,
-      x.Created a base size gen owner l kind purpose → l = 0) {c : Ctx} :
+      x.Created a base size gen owner l kind purpose → l = 0) {c : Ctx} (hc0 : c = 0) :
     ∀ {t : TCtl} {evs : List (Nat × Ev)}, Thread x (M.code p_big) hw c t evs →
       (∀ i e, (i, e) ∈ evs → x.event i = some e) →
+      (∀ f e, x.event f = some e →
+        ((e.ctx = c ∧ e.ofHw = false) ∨ e = .crash) → nextIndex x evs ≤ f →
+        (f, e) ∈ evs) →
       evs.Pairwise (fun p q => p.1 < q.1) →
-      BInv (M.code p_big) PBigPcFacts t → GenB x t.pc t →
+      (∀ f e, f < N → (f, e) ∉ evs → x.event f = some e →
+        BEventFormBig hw.pageWords e) →
+      BInv (M.code p_big) PBigPcFacts t → GenB x (nextIndex x evs) t.pc t →
+      BasesDistB x (nextIndex x evs) t → CapHistB x (nextIndex x evs) t →
       ∀ q ∈ evs, q.1 < N → AllowedBEvBig hw.pageWords c q.2 := by
+  subst hc0
   intro t evs hth
   induction hth with
   | done t =>
-    intro _ _ _ _ q hq _
+    intro _ _ _ _ _ _ _ _ q hq _
     cases hq
   | @silent t t' ins evs dm w hown hins hs hdm _ ih =>
-    intro hev hincr ht hgenB q hq hqN
-    exact thread_big_silent F hcell0 hrecv0 hpw0 hshape0 ht hgenB hins hs
-      (fun hincr' ht' hgenB' => ih hev hincr' ht' hgenB') hincr q hq hqN
+    intro hev hevall hincr hbform ht hgenB hE hcapB q hq hqN
+    have hnN : nextIndex x evs < N := by
+      cases hev2 : evs with
+      | nil =>
+        rw [hev2] at hq
+        cases hq
+      | cons p rest =>
+        rw [hev2] at hincr hq
+        show p.1 < N
+        rcases List.mem_cons.mp hq with rfl | hq'
+        · exact hqN
+        · have hlt := (List.pairwise_cons.mp hincr).1 q hq'
+          omega
+    have hgen' : GenB x (nextIndex x evs) t'.pc t' := genB_silent F hgenB hins hs
+    have hE' : BasesDistB x (nextIndex x evs) t' := basesDistB_silent F hE hins hs
+    have hcap' : CapHistB x (nextIndex x evs) t' := capHistB_silent F hcapB hins hs
+    have hobl := (obl_all (dur := fun _ => 0) F hcell0 hrecv0 hpw0 hshape0 t ins
+      (nextIndex x evs) (nextIndex x evs) 0 ht hgenB hins hnN).1
+    exact ih hev hevall hincr hbform (bInv_silent_step hs hobl (t.view ins)
+      (t.touchOf t' ins) (hw.timingCell dm) w rfl) hgen' hE' hcap' q hq hqN
   | @emit t t' ins i e evs dm w hown hins hem hdm _ ih =>
-    intro hev hincr ht hgenB q hq hqN
+    intro hev hevall hincr hbform ht hgenB hE hcapB q hq hqN
     have hiN : i < N := by
       rcases List.mem_cons.mp hq with rfl | hq'
       · exact hqN
       · have hlt := (List.pairwise_cons.mp hincr).1 q hq'
         omega
     have hobl := (obl_all (dur := fun ins' => hw.dur ins' w (t.view ins')) F hcell0 hrecv0 hpw0
-      hshape0 t ins (nextIndex x evs) i c ht hgenB hins hiN).2
+      hshape0 t ins (nextIndex x evs) i 0 ht hgenB hins hiN).2
     have hstep := bInv_emit_step hem hobl
-    have hgen' : GenB x t'.pc t' :=
-      genB_emit F hgenB hins hem (hev i e List.mem_cons_self) hall0
     rcases List.mem_cons.mp hq with rfl | hq
     · exact hstep.1
-    · exact ih (fun j e' hj => hev j e' (List.mem_cons_of_mem _ hj))
-        (List.pairwise_cons.mp hincr).2
-        (hstep.2 (t.view ins) (t.touchOf t' ins) (hw.timingCell dm) w rfl) hgen' q hq hqN
+    · by_cases hnext : nextIndex x evs < N
+      · have hi_next : i < nextIndex x evs := by
+          cases evs with
+          | nil =>
+            exact (hwf.domain i).mp
+              (by simp only [hev i e List.mem_cons_self, Option.isSome_some])
+          | cons p rest => exact (List.pairwise_cons.mp hincr).1 p List.mem_cons_self
+        have hev_tail : ∀ j e', (j, e') ∈ evs → x.event j = some e' :=
+          fun j e' hj => hev j e' (List.mem_cons_of_mem _ hj)
+        have hevall_tail : ∀ f e0, x.event f = some e0 →
+            ((e0.ctx = 0 ∧ e0.ofHw = false) ∨ e0 = .crash) →
+            nextIndex x evs ≤ f → (f, e0) ∈ evs := by
+          intro f e0 hf hc hle
+          have hmem := hevall f e0 hf hc (by show i ≤ f; omega)
+          exact mem_tail_of_index_gt hmem (by omega)
+        have hbform_tail : ∀ f e0, f < N → (f, e0) ∉ evs → x.event f = some e0 →
+            BEventFormBig hw.pageWords e0 :=
+          fun f e0 hfN hnot hf =>
+            hbform f e0 hfN (fun hm => hnot (List.mem_cons_of_mem _ hm)) hf
+        have hev2 : ∀ f e0, x.event f = some e0 →
+            ((e0.ctx = 0 ∧ e0.ofHw = false) ∨ e0 = .crash) → i < f → (f, e0) ∈ evs :=
+          fun f e0 hf hc hif =>
+            mem_tail_of_index_gt (hevall f e0 hf hc (by show i ≤ f; omega)) hif
+        have hbform_emit : ∀ f e0, f < nextIndex x evs → x.event f = some e0 →
+            BEventFormBig hw.pageWords e0 := by
+          intro f e0 hfnext hf
+          by_cases hfi : f = i
+          · subst hfi
+            have hee : e0 = e :=
+              Option.some.inj (hf.symm.trans (hev i e List.mem_cons_self))
+            subst hee
+            exact bevent_of_allowed hstep.1
+              (fun m hm => hrecv0 i 0 m (by rw [← hm]; exact hf))
+          · exact form_between hbform
+              (nextIndex_le_of_mem (List.pairwise_cons.mp hincr).2)
+              (by omega) (by omega) hfnext hf
+        have hgen' : GenB x (nextIndex x evs) t'.pc t' :=
+          genB_emit F hdisj hwf hfresh rfl hcapB.2 hgenB hE hins hem
+            (hev i e List.mem_cons_self) hev2 hincr hbform_emit hall0
+        have hE' : BasesDistB x (nextIndex x evs) t' :=
+          basesDistB_emit F hdisj hwf hfresh rfl hcapB.2 hcapB hgenB hE hins hem
+            (hev i e List.mem_cons_self) hev2 hincr hbform_emit
+        have hcap' : CapHistB x (nextIndex x evs) t' :=
+          capHistB_emit F hdisj hwf hfresh rfl hcapB hgenB hins hem
+            (hev i e List.mem_cons_self) hev2 hincr hbform_emit
+        exact ih hev_tail hevall_tail (List.pairwise_cons.mp hincr).2 hbform_tail
+          (hstep.2 (t.view ins) (t.touchOf t' ins) (hw.timingCell dm) w rfl)
+          hgen' hE' hcap' q hq hqN
+      · exfalso
+        have hle := nextIndex_le_of_mem (List.pairwise_cons.mp hincr).2 q hq
+        omega
   | @tick t pd i evs hown htk hu _ ih =>
-    intro hev hincr ht hgenB q hq hqN
-    exact thread_big_tick (x := x) ht hgenB hown
-      (fun hincr' ht' hgenB' => ih (fun j e' hj => hev j e' (List.mem_cons_of_mem _ hj))
-        hincr' ht' hgenB') hincr q hq hqN
+    intro hev hevall hincr hbform ht hgenB hE hcapB q hq hqN
+    have htick : BInv (M.code p_big) PBigPcFacts
+        { t with owed := some { pd with ticked := true } } :=
+      bInv_tick ht hown (pcFacts_tick (bInv_facts ht) hown)
+    rcases List.mem_cons.mp hq with rfl | hq
+    · exact allowed_tick
+    · by_cases hnext : nextIndex x evs < N
+      · have hi_next : i < nextIndex x evs := by
+          cases evs with
+          | nil =>
+            exact (hwf.domain i).mp
+              (by simp only [hev i _ List.mem_cons_self, Option.isSome_some])
+          | cons p rest => exact (List.pairwise_cons.mp hincr).1 p List.mem_cons_self
+        have hev_tail : ∀ j e', (j, e') ∈ evs → x.event j = some e' :=
+          fun j e' hj => hev j e' (List.mem_cons_of_mem _ hj)
+        have hevall_tail : ∀ f e0, x.event f = some e0 →
+            ((e0.ctx = 0 ∧ e0.ofHw = false) ∨ e0 = .crash) →
+            nextIndex x evs ≤ f → (f, e0) ∈ evs := by
+          intro f e0 hf hc hle
+          have hmem := hevall f e0 hf hc (by show i ≤ f; omega)
+          exact mem_tail_of_index_gt hmem (by omega)
+        have hbform_tail : ∀ f e0, f < N → (f, e0) ∉ evs → x.event f = some e0 →
+            BEventFormBig hw.pageWords e0 :=
+          fun f e0 hfN hnot hf =>
+            hbform f e0 hfN (fun hm => hnot (List.mem_cons_of_mem _ hm)) hf
+        have hnot : ∀ h, ¬ EndsCapForm
+            (.tick 0 (hw.dur pd.ins pd.w pd.view) pd.ins.readsArrival) h := by
+          intro h hends
+          rcases hends with ⟨cf, d, shp, hcon⟩ | ⟨cf, hcon⟩ | ⟨cf, hcon⟩ <;> cases hcon
+        obtain ⟨hgen', hE', hcap'⟩ := quiet_case (t' := { t with owed := some { pd with ticked := true } })
+          F hall0 hgenB hE hcapB (fun K => rfl) rfl (fun r => rfl)
+          (hev i _ List.mem_cons_self)
+          (fun f e0 hf hc hif =>
+            mem_tail_of_index_gt (hevall f e0 hf hc (by show i ≤ f; omega)) hif)
+          (nextIndex_le_of_mem (List.pairwise_cons.mp hincr).2)
+          (fun f e0 hfnext hif hf => form_between hbform
+            (nextIndex_le_of_mem (List.pairwise_cons.mp hincr).2) (by omega) hif hfnext hf)
+          hnot (fun hcon => by cases hcon)
+          (fun base c sz gn ow lb kd pu du ly shp hcon => by cases hcon) hi_next
+        exact ih hev_tail hevall_tail (List.pairwise_cons.mp hincr).2 hbform_tail
+          htick hgen' hE' hcap' q hq hqN
+      · exfalso
+        have hle := nextIndex_le_of_mem (List.pairwise_cons.mp hincr).2 q hq
+        omega
   | @touch t pd i evs hown htk _ ih =>
-    intro hev hincr ht hgenB q hq hqN
-    exact thread_big_touch (x := x) ht hgenB hown
-      (fun hincr' ht' hgenB' => ih (fun j e' hj => hev j e' (List.mem_cons_of_mem _ hj))
-        hincr' ht' hgenB') hincr q hq hqN
+    intro hev hevall hincr hbform ht hgenB hE hcapB q hq hqN
+    have htouch : BInv (M.code p_big) PBigPcFacts { t with owed := none } :=
+      bInv_touch ht hown (pcFacts_touch (bInv_facts ht))
+    rcases List.mem_cons.mp hq with rfl | hq
+    · exact allowed_touch
+    · by_cases hnext : nextIndex x evs < N
+      · have hi_next : i < nextIndex x evs := by
+          cases evs with
+          | nil =>
+            exact (hwf.domain i).mp
+              (by simp only [hev i _ List.mem_cons_self, Option.isSome_some])
+          | cons p rest => exact (List.pairwise_cons.mp hincr).1 p List.mem_cons_self
+        have hev_tail : ∀ j e', (j, e') ∈ evs → x.event j = some e' :=
+          fun j e' hj => hev j e' (List.mem_cons_of_mem _ hj)
+        have hevall_tail : ∀ f e0, x.event f = some e0 →
+            ((e0.ctx = 0 ∧ e0.ofHw = false) ∨ e0 = .crash) →
+            nextIndex x evs ≤ f → (f, e0) ∈ evs := by
+          intro f e0 hf hc hle
+          have hmem := hevall f e0 hf hc (by show i ≤ f; omega)
+          exact mem_tail_of_index_gt hmem (by omega)
+        have hbform_tail : ∀ f e0, f < N → (f, e0) ∉ evs → x.event f = some e0 →
+            BEventFormBig hw.pageWords e0 :=
+          fun f e0 hfN hnot hf =>
+            hbform f e0 hfN (fun hm => hnot (List.mem_cons_of_mem _ hm)) hf
+        have hnot : ∀ h, ¬ EndsCapForm
+            (.touch 0 pd.cell (hw.touch (x.uarchAt i pd.cell) pd.ins pd.touch)) h := by
+          intro h hends
+          rcases hends with ⟨cf, d, shp, hcon⟩ | ⟨cf, hcon⟩ | ⟨cf, hcon⟩ <;> cases hcon
+        obtain ⟨hgen', hE', hcap'⟩ := quiet_case (t' := { t with owed := none })
+          F hall0 hgenB hE hcapB (fun K => rfl) rfl (fun r => rfl)
+          (hev i _ List.mem_cons_self)
+          (fun f e0 hf hc hif =>
+            mem_tail_of_index_gt (hevall f e0 hf hc (by show i ≤ f; omega)) hif)
+          (nextIndex_le_of_mem (List.pairwise_cons.mp hincr).2)
+          (fun f e0 hfnext hif hf => form_between hbform
+            (nextIndex_le_of_mem (List.pairwise_cons.mp hincr).2) (by omega) hif hfnext hf)
+          hnot (fun hcon => by cases hcon)
+          (fun base c sz gn ow lb kd pu du ly shp hcon => by cases hcon) hi_next
+        exact ih hev_tail hevall_tail (List.pairwise_cons.mp hincr).2 hbform_tail
+          htouch hgen' hE' hcap' q hq hqN
+      · exfalso
+        have hle := nextIndex_le_of_mem (List.pairwise_cons.mp hincr).2 q hq
+        omega
   | @spec t i pc n w ds sc evs dm hown hdom hpcEq hn htr _ ih =>
-    intro hev hincr ht hgenB q hq hqN
-    exact thread_big_spec (x := x) F ht hgenB hpcEq
-      (fun hincr' ht' hgenB' => ih (fun j e' hj => hev j e' (List.mem_cons_of_mem _ hj))
-        hincr' ht' hgenB') hincr q hq hqN
+    intro hev hevall hincr hbform ht hgenB hE hcapB q hq hqN
+        · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+        · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))))))))))))))))))))))))
+      (Or.inr     (Or.inr (Or.inr (Or.inr (Or.inl ⟨pc, n, hw.timingCell dm, w, sc, ds, rfl, by rw [hpcEq]; exact
+      ⟨hlo, hhi⟩⟩))))))))))))))))))))))))))))))))
+    · by_cases hnext : nextIndex x evs < N
+      · have hi_next : i < nextIndex x evs := by
+          cases evs with
+          | nil =>
+            exact (hwf.domain i).mp
+              (by simp only [hev i _ List.mem_cons_self, Option.isSome_some])
+          | cons p rest => exact (List.pairwise_cons.mp hincr).1 p List.mem_cons_self
+        have hev_tail : ∀ j e', (j, e') ∈ evs → x.event j = some e' :=
+          fun j e' hj => hev j e' (List.mem_cons_of_mem _ hj)
+        have hevall_tail : ∀ f e0, x.event f = some e0 →
+            ((e0.ctx = 0 ∧ e0.ofHw = false) ∨ e0 = .crash) →
+            nextIndex x evs ≤ f → (f, e0) ∈ evs := by
+          intro f e0 hf hc hle
+          have hmem := hevall f e0 hf hc (by show i ≤ f; omega)
+          exact mem_tail_of_index_gt hmem (by omega)
+        have hbform_tail : ∀ f e0, f < N → (f, e0) ∉ evs → x.event f = some e0 →
+            BEventFormBig hw.pageWords e0 :=
+          fun f e0 hfN hnot hf =>
+            hbform f e0 hfN (fun hm => hnot (List.mem_cons_of_mem _ hm)) hf
+        have hnot : ∀ h, ¬ EndsCapForm (.spec 0 pc n (hw.timingCell dm) w sc ds) h := by
+          intro h hends
+          rcases hends with ⟨cf, d, shp, hcon⟩ | ⟨cf, hcon⟩ | ⟨cf, hcon⟩ <;> cases hcon
+        obtain ⟨hgen', hE', hcap'⟩ := quiet_case (t' := t)
+          F hall0 hgenB hE hcapB (fun K => rfl) rfl (fun r => rfl)
+          (hev i _ List.mem_cons_self)
+          (fun f e0 hf hc hif =>
+            mem_tail_of_index_gt (hevall f e0 hf hc (by show i ≤ f; omega)) hif)
+          (nextIndex_le_of_mem (List.pairwise_cons.mp hincr).2)
+          (fun f e0 hfnext hif hf => form_between hbform
+            (nextIndex_le_of_mem (List.pairwise_cons.mp hincr).2) (by omega) hif hfnext hf)
+          hnot (fun hcon => by cases hcon)
+          (fun base c sz gn ow lb kd pu du ly shp hcon => by cases hcon) hi_next
+        exact ih hev_tail hevall_tail (List.pairwise_cons.mp hincr).2 hbform_tail
+          ht hgen' hE' hcap' q hq hqN
+      · exfalso
+        have hle := nextIndex_le_of_mem (List.pairwise_cons.mp hincr).2 q hq
+        omega
   | @stop t i evs dm hown hins hdom htail =>
-    intro _ _ _ _ q hq hqN
+    intro _ _ _ _ _ _ _ _ q hq hqN
     exact thread_big_stop htail q hq hqN
   | @stopCrash t i k evs rest dm hown hins hdom htail _ ih =>
-    intro hev hincr _ _ q hq hqN
-    exact thread_big_stopCrash F htail
-      (fun hincr' ht' hgenB' => ih (fun j e' hj => hev j e'
-        (List.mem_cons_of_mem _ (List.mem_append_right _ (List.mem_cons_of_mem _ hj)))) hincr' ht' hgenB') hincr q hq hqN
+    intro hev hevall hincr hbform ht hgenB hE hcapB q hq hqN
+    have hrest : rest.Pairwise (fun p q => p.1 < q.1) :=
+      (List.pairwise_cons.mp
+        ((List.pairwise_append.mp (List.pairwise_cons.mp hincr).2).2.1)).2
+    rcases List.mem_cons.mp hq with rfl | hq
+    · exact allowed_endCtx
+    · rcases List.mem_append.mp hq with hq | hq
+      · exact thread_big_stop htail q (List.mem_cons_of_mem _ hq) hqN
+      · rcases List.mem_cons.mp hq with rfl | hq
+        · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))))))))))))))))))))))))
+        · by_cases hnext : nextIndex x rest < N
+          · have hk_next : k < nextIndex x rest := by
+              cases rest with
+              | nil =>
+                exact (hwf.domain k).mp (by simp only [hev k _
+                  (List.mem_cons_of_mem _ (List.mem_append_right _
+                    List.mem_cons_self)), Option.isSome_some])
+              | cons p rest' =>
+                exact (List.pairwise_cons.mp
+                  (List.pairwise_append.mp (List.pairwise_cons.mp hincr).2).2.1).1 p
+                  List.mem_cons_self
+            have hev_rest : ∀ j e', (j, e') ∈ rest → x.event j = some e' :=
+              fun j e' hj => hev j e' (List.mem_cons_of_mem _
+                (List.mem_append_right _ (List.mem_cons_of_mem _ hj)))
+            have hevall_rest : ∀ f e0, x.event f = some e0 →
+                ((e0.ctx = 0 ∧ e0.ofHw = false) ∨ e0 = .crash) →
+                nextIndex x rest ≤ f → (f, e0) ∈ rest := by
+              intro f e0 hf hc hle
+              have hmem := hevall f e0 hf hc (by show i ≤ f; omega)
+              rcases List.mem_cons.mp hmem with h | h
+              · exfalso
+                have hfi : f = i := congrArg Prod.fst h
+                omega
+              · rcases List.mem_append.mp h with h | h
+                · exfalso
+                  have hcross := (List.pairwise_append.mp
+                    (List.pairwise_cons.mp hincr).2).2.2 (f, e0) h (k, .crash)
+                    List.mem_cons_self
+                  simp only at hcross
+                  omega
+                · exact mem_tail_of_index_gt h (by omega)
+            have hbform_rest : ∀ f e0, f < N → (f, e0) ∉ rest →
+                x.event f = some e0 → BEventFormBig hw.pageWords e0 := by
+              intro f e0 hfN hnot hf
+              refine hbform f e0 hfN ?_ hf
+              intro hm
+              rcases List.mem_cons.mp hm with h | h
+              · have hfi : f = i := congrArg Prod.fst h
+                omega
+              · rcases List.mem_append.mp h with h | h
+                · have hcross := (List.pairwise_append.mp
+                    (List.pairwise_cons.mp hincr).2).2.2 (f, e0) h (k, .crash)
+                    List.mem_cons_self
+                  simp only at hcross
+                  omega
+                · exact hnot (mem_tail_of_index_gt h (by omega))
+            have hcap_init : CapHistB x (nextIndex x rest)
+                (TCtl.init (M.code p_big) 0) :=
+              capHistB_init _ _ (fun f e0 h hf hev0 hends => by
+                by_cases hfi : f < i
+                · exact hcapB.2 f e0 h hfi hev0 hends
+                · by_cases hfeq : f = i
+                  · subst hfeq
+                    have hee : e0 = .endCtx 0 :=
+                      Option.some.inj (hev0.symm.trans (hev i _ List.mem_cons_self))
+                    subst hee
+                    rcases hends with ⟨cf, d, shp, hcon⟩ | ⟨cf, hcon⟩ | ⟨cf, hcon⟩
+                      <;> cases hcon
+                  · by_cases hfk : f = k
+                    · subst hfk
+                      have hee : e0 = .crash :=
+                        Option.some.inj (hev0.symm.trans (hev k _
+                          (List.mem_cons_of_mem _ (List.mem_append_right _
+                            List.mem_cons_self))))
+                      subst hee
+                      rcases hends with ⟨cf, d, shp, hcon⟩ | ⟨cf, hcon⟩ | ⟨cf, hcon⟩
+                        <;> cases hcon
+                    · by_cases hfm : (f, e0) ∈ evs
+                      · rcases htail.1 (f, e0) hfm with ⟨m, hm⟩ | hm | hm <;> subst hm <;>
+                          rcases hends with ⟨cf, d, shp, hcon⟩ | ⟨cf, hcon⟩ | ⟨cf, hcon⟩
+                            <;> cases hcon
+                      · have hnotmem : (f, e0) ∉
+                            (i, .endCtx 0) :: (evs ++ (k, .crash) :: rest) := by
+                          intro hm
+                          rcases List.mem_cons.mp hm with h | h
+                          · have hfi2 : f = i := congrArg Prod.fst h
+                            exact hfeq hfi2
+                          · rcases List.mem_append.mp h with h | h
+                            · exact hfm h
+                            · rcases List.mem_cons.mp h with h | h
+                              · have hfk2 : f = k := congrArg Prod.fst h
+                                exact hfk hfk2
+                              · have hle := nextIndex_le_of_mem hrest (f, e0) h
+                                simp only at hle
+                                omega
+                        have hform := hbform f e0 (by omega) hnotmem hev0
+                        have hmem := hevall f e0 hev0
+                          (Or.inl (ends_ctx_zero_of_form hform hends))
+                          (by show i ≤ f; omega)
+                        exact (hnotmem hmem).elim)
+            exact ih hev_rest hevall_rest hrest hbform_rest
+              (pBigBInv_init F.elaborateEq 0) (genB_init F (nextIndex x rest) 0)
+              (basesDistB_init F (nextIndex x rest) 0) hcap_init q hq hqN
+          · exfalso
+            have hle := nextIndex_le_of_mem hrest q hq
+            omega
   | @answer t i m evs _ ih =>
-    intro hev hincr ht hgenB q hq hqN
-    exact thread_big_answer (x := x) ht hgenB
-      (fun hincr' ht' hgenB' => ih (fun j e' hj => hev j e' (List.mem_cons_of_mem _ hj))
-        hincr' ht' hgenB') hincr q hq hqN
+    intro hev hevall hincr hbform ht hgenB hE hcapB q hq hqN
+    rcases List.mem_cons.mp hq with rfl | hq
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+          (Or.inr (Or.inr (Or.inr (Or.inl ⟨m, rfl⟩))))))))))))))))))))))))))))))
+    · by_cases hnext : nextIndex x evs < N
+      · have hi_next : i < nextIndex x evs := by
+          cases evs with
+          | nil =>
+            exact (hwf.domain i).mp
+              (by simp only [hev i _ List.mem_cons_self, Option.isSome_some])
+          | cons p rest => exact (List.pairwise_cons.mp hincr).1 p List.mem_cons_self
+        have hev_tail : ∀ j e', (j, e') ∈ evs → x.event j = some e' :=
+          fun j e' hj => hev j e' (List.mem_cons_of_mem _ hj)
+        have hevall_tail : ∀ f e0, x.event f = some e0 →
+            ((e0.ctx = 0 ∧ e0.ofHw = false) ∨ e0 = .crash) →
+            nextIndex x evs ≤ f → (f, e0) ∈ evs := by
+          intro f e0 hf hc hle
+          have hmem := hevall f e0 hf hc (by show i ≤ f; omega)
+          exact mem_tail_of_index_gt hmem (by omega)
+        have hbform_tail : ∀ f e0, f < N → (f, e0) ∉ evs → x.event f = some e0 →
+            BEventFormBig hw.pageWords e0 :=
+          fun f e0 hfN hnot hf =>
+            hbform f e0 hfN (fun hm => hnot (List.mem_cons_of_mem _ hm)) hf
+        have hnot : ∀ h, ¬ EndsCapForm (.recv 0 m) h := by
+          intro h hends
+          rcases hends with ⟨cf, d, shp, hcon⟩ | ⟨cf, hcon⟩ | ⟨cf, hcon⟩ <;> cases hcon
+        obtain ⟨hgen', hE', hcap'⟩ := quiet_case (t' := t)
+          F hall0 hgenB hE hcapB (fun K => rfl) rfl (fun r => rfl)
+          (hev i _ List.mem_cons_self)
+          (fun f e0 hf hc hif =>
+            mem_tail_of_index_gt (hevall f e0 hf hc (by show i ≤ f; omega)) hif)
+          (nextIndex_le_of_mem (List.pairwise_cons.mp hincr).2)
+          (fun f e0 hfnext hif hf => form_between hbform
+            (nextIndex_le_of_mem (List.pairwise_cons.mp hincr).2) (by omega) hif hfnext hf)
+          hnot (fun hcon => by cases hcon)
+          (fun base c sz gn ow lb kd pu du ly shp hcon => by cases hcon) hi_next
+        exact ih hev_tail hevall_tail (List.pairwise_cons.mp hincr).2 hbform_tail
+          ht hgen' hE' hcap' q hq hqN
+      · exfalso
+        have hle := nextIndex_le_of_mem (List.pairwise_cons.mp hincr).2 q hq
+        omega
   | @crash t i evs _ ih =>
-    intro hev hincr _ _ q hq hqN
-    exact thread_big_crash (x := x) F
-      (fun hincr' ht' hgenB' => ih (fun j e' hj => hev j e' (List.mem_cons_of_mem _ hj))
-        hincr' ht' hgenB') hincr q hq hqN
+    intro hev hevall hincr hbform ht hgenB hE hcapB q hq hqN
+    rcases List.mem_cons.mp hq with rfl | hq
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))))))))))))))))))))))))
+    · by_cases hnext : nextIndex x evs < N
+      · have hev_tail : ∀ j e', (j, e') ∈ evs → x.event j = some e' :=
+          fun j e' hj => hev j e' (List.mem_cons_of_mem _ hj)
+        have hevall_tail : ∀ f e0, x.event f = some e0 →
+            ((e0.ctx = 0 ∧ e0.ofHw = false) ∨ e0 = .crash) →
+            nextIndex x evs ≤ f → (f, e0) ∈ evs := by
+          intro f e0 hf hc hle
+          have hmem := hevall f e0 hf hc (by show i ≤ f; omega)
+          exact mem_tail_of_index_gt hmem (by omega)
+        have hbform_tail : ∀ f e0, f < N → (f, e0) ∉ evs → x.event f = some e0 →
+            BEventFormBig hw.pageWords e0 :=
+          fun f e0 hfN hnot hf =>
+            hbform f e0 hfN (fun hm => hnot (List.mem_cons_of_mem _ hm)) hf
+        have hcap_init : CapHistB x (nextIndex x evs)
+            (TCtl.init (M.code p_big) 0) :=
+          capHistB_init _ _ (fun f e0 h hf hev0 hends => by
+            by_cases hfi : f < i
+            · exact hcapB.2 f e0 h hfi hev0 hends
+            · by_cases hfeq : f = i
+              · subst hfeq
+                have hee : e0 = .crash :=
+                  Option.some.inj (hev0.symm.trans (hev i _ List.mem_cons_self))
+                subst hee
+                rcases hends with ⟨cf, d, shp, hcon⟩ | ⟨cf, hcon⟩ | ⟨cf, hcon⟩
+                  <;> cases hcon
+              · have hnotmem : (f, e0) ∉ (i, .crash) :: evs := by
+                  intro hm
+                  rcases List.mem_cons.mp hm with h | h
+                  · have hfi2 : f = i := congrArg Prod.fst h
+                    exact hfeq hfi2
+                  · have hle := nextIndex_le_of_mem
+                      (List.pairwise_cons.mp hincr).2 (f, e0) h
+                    simp only at hle
+                    omega
+                have hform := hbform f e0 (by omega) hnotmem hev0
+                have hmem := hevall f e0 hev0
+                  (Or.inl (ends_ctx_zero_of_form hform hends))
+                  (by show i ≤ f; omega)
+                exact (hnotmem hmem).elim)
+        exact ih hev_tail hevall_tail (List.pairwise_cons.mp hincr).2 hbform_tail
+          (pBigBInv_init F.elaborateEq 0) (genB_init F (nextIndex x evs) 0)
+          (basesDistB_init F (nextIndex x evs) 0) hcap_init q hq hqN
+      · exfalso
+        have hle := nextIndex_le_of_mem (List.pairwise_cons.mp hincr).2 q hq
+        omega
   | @glitch t i r v h evs hg hown _ ih =>
     rw [hc] at hg
     cases hg
