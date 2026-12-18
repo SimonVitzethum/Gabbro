@@ -19,8 +19,8 @@ open Gabbro.Core.Axiomatic
 /-- Acting-step classification at `p_out` from a free start, addresses `16` to `20`. -/
 theorem out_act_free_mid {hw : Hw} (hpw : hw.pageWords ≠ 0)
     {u : CSys} (hu : InvOutFree hw u)
-    (hpcr : (u.ctl 0).pc = 16 ∨ (u.ctl 0).pc = 17 ∨ (u.ctl 0).pc = 18 ∨
-      (u.ctl 0).pc = 19 ∨ (u.ctl 0).pc = 20)
+    (hpcr : (u.ctl 0).pc = 17 ∨ (u.ctl 0).pc = 18 ∨ (u.ctl 0).pc = 19 ∨
+      (u.ctl 0).pc = 20 ∨ (u.ctl 0).pc = 21)
     {r : Option Step} {vv : Bool} {d cell w : Nat} {rd : Bool} {v : CSys}
     (hs : CStep (elaborateText p_out) (Decl.ofText p_out) hw u
       (some (.act 0 r vv d cell w rd)) v) :
@@ -34,7 +34,7 @@ theorem out_act_free_mid {hw : Hw} (hpw : hw.pageWords ≠ 0)
     have hphase' := hphase hended
     rcases hpcr with hpc | hpc | hpc | hpc | hpc
     · -- grant at `16`
-      rw [hpc, out_instr16] at hinstr
+      rw [hpc, out_instr17] at hinstr
       simp only [Option.some.injEq] at hinstr
       subst hinstr
       have hphase12 := hphase'.2.2.1 (Or.inr (Or.inr (Or.inr (Or.inr hpc))))
@@ -84,7 +84,7 @@ theorem out_act_free_mid {hw : Hw} (hpw : hw.pageWords ≠ 0)
       · intro h
         rcases h with h | h | h <;> change (u.ctl 0).pc + 1 = _ at h <;> omega
     · -- const at `17`
-      rw [hpc, out_instr17] at hinstr
+      rw [hpc, out_instr18] at hinstr
       simp only [Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
@@ -116,7 +116,7 @@ theorem out_act_free_mid {hw : Hw} (hpw : hw.pageWords ≠ 0)
       · intro h
         rcases h with h | h | h <;> change (u.ctl 0).pc + 1 = _ at h <;> omega
     · -- allocP at `18`
-      rw [hpc, out_instr18] at hinstr
+      rw [hpc, out_instr19] at hinstr
       simp only [Option.some.injEq] at hinstr
       subst hinstr
       have hreg3a : ((u.ctl 0).atJoin (elaborateText p_out)).reg 3 = 1 :=
@@ -213,14 +213,14 @@ theorem out_act_free_mid {hw : Hw} (hpw : hw.pageWords ≠ 0)
         · intro h
           rcases h with h | h | h <;> change (u.ctl 0).pc + 1 = _ at h <;> omega
     · -- branch at `19`
-      rw [hpc, out_instr19] at hinstr
+      rw [hpc, out_instr20] at hinstr
       simp only [Option.some.injEq] at hinstr
       subst hinstr
       cases hexec with
       | branchTaken r0 t0 hne =>
         have hphase19 := hphase'.2.2.2.2.1 hpc
         rcases hphase19 with ⟨hreg9eq, b, g, hcap1, hprog, hheld0⟩ | ⟨hreg9eq, -⟩
-        · refine ⟨⟨outRefInv_tick href0 0 _ (Instr.branch 9 21).readsArrival,
+        · refine ⟨⟨outRefInv_tick href0 0 _ (Instr.branch 9 22).readsArrival,
             fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
             hendedOther, ctlBook_branched (ctlBook_atJoin hbook), ?_, ?_, ?_, ?_,
             fun _ => ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩⟩,
@@ -253,7 +253,7 @@ theorem out_act_free_mid {hw : Hw} (hpw : hw.pageWords ≠ 0)
         · exfalso
           have h0 : (u.ctl 0).reg 9 = 0 := hz
           omega
-        · refine ⟨⟨outRefInv_tick href0 0 _ (Instr.branch 9 21).readsArrival,
+        · refine ⟨⟨outRefInv_tick href0 0 _ (Instr.branch 9 22).readsArrival,
             fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
             hendedOther, ctlBook_branched (ctlBook_atJoin hbook), ?_, ?_, ?_, ?_,
             fun _ => ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩⟩,
@@ -280,11 +280,11 @@ theorem out_act_free_mid {hw : Hw} (hpw : hw.pageWords ≠ 0)
           · intro h
             rcases h with h | h | h <;> change (u.ctl 0).pc + 1 = _ at h <;> omega
     · -- jump at `20`
-      rw [hpc, out_instr20] at hinstr
+      rw [hpc, out_instr21] at hinstr
       simp only [Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
-      refine ⟨⟨outRefInv_tick href0 0 _ (Instr.jump 24).readsArrival,
+      refine ⟨⟨outRefInv_tick href0 0 _ (Instr.jump 25).readsArrival,
         fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
         hendedOther, ctlBook_atJoin hbook, ?_, ?_, ?_, ?_,
         fun _ => ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩⟩,

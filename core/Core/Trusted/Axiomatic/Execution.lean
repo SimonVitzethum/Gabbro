@@ -33,9 +33,9 @@ structure Execution where
 /-- Synchronises-with: a releasing write read by an acquiring access of the same word (as A's `stepSync`, but without
 A's blocker condition and without a non-write condition on the reader: a pure write's `rf` is none in code executions,
 and B's currency of a read is `ReadsFromReal` with coherence where A's blocker is its operational newest read); a
-hand-over (`handoff`); a spawn before every later non-hardware event of the new context; the end of a context before its
-    join; every event of a context before its forced exit, and the forced exit before a join; and an access or device
-    write before a revoke of the same handle (same base and generation, no crash between), as in A: under catalogue
+    hand-over (`handoff`); a spawn before every later non-hardware event of the new context; the end of a context before its
+    join; every event of a context before its forced exit, and the forced exit before a join; and an access, device
+    write, grant or share of an outside party before a revoke of the same handle (same base and generation, no crash between), as in A: under catalogue
     row `21` the revoke withdraws the mapping only once every earlier outside access through it has completed, and
     row `21` is required for every text with an outside party or a device; without the row the device keeps writing
     through its stale translation cache after the revoke, which the legs read otherwise. The edge reaches only an
@@ -63,7 +63,15 @@ def Sw (x : Execution) (i j : Nat) : Prop :=
   (∃ h e c h2, x.event i = some (.devWrite h e) ∧ x.event j = some (.revoke c h2) ∧
       h.base = h2.base ∧ h.gen = h2.gen ∧ i < j ∧
       (∀ k, i < k → k < j → x.event k ≠ some .crash) ∧ e.ctx ≠ 0 ∧
-      ¬ ∃ s c₀ d, s < j ∧ x.event s = some (.spawn c₀ e.ctx d)))
+      ¬ ∃ s c₀ d, s < j ∧ x.event s = some (.spawn c₀ e.ctx d)) ∨
+  (∃ h c dd a shp c' h2, x.event i = some (.grant c dd h a shp) ∧ x.event j = some (.revoke c' h2) ∧
+      h.base = h2.base ∧ h.gen = h2.gen ∧ i < j ∧
+      (∀ k, i < k → k < j → x.event k ≠ some .crash) ∧ c ≠ 0 ∧
+      ¬ ∃ s c₀ d, s < j ∧ x.event s = some (.spawn c₀ c d)) ∨
+  (∃ h c dd shp c' h2, x.event i = some (.share c dd h shp) ∧ x.event j = some (.revoke c' h2) ∧
+      h.base = h2.base ∧ h.gen = h2.gen ∧ i < j ∧
+      (∀ k, i < k → k < j → x.event k ≠ some .crash) ∧ c ≠ 0 ∧
+      ¬ ∃ s c₀ d, s < j ∧ x.event s = some (.spawn c₀ c d)))
 
 /-- Happens-before: the transitive closure of program order and synchronises-with. -/
 inductive Hb (x : Execution) : Nat → Nat → Prop where

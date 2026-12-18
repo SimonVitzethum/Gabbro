@@ -433,8 +433,10 @@ domains `dom0`: every context of the program
      one writes any word, outside parties create cells outside the durable region and grant or share, never to a
      context of a
     declared device (`device`), only handles they
-    hold of cells in use (as A's `Usable`), the memory has faults, the machine crashes and the outside touches a timing
-    cell only when the hardware lets it, the
+     hold of cells in use (as A's `Usable`), an outside party preempts a context of the program only
+     when row 22 does not hold (`hw.noSignals = false`: under row 22 the host stops no single context
+     and lets no handler run in one), the memory has faults, the machine crashes and the outside touches a timing
+     cell only when the hardware lets it, the
     runtime holds, and its handoff edges are exactly the canonical ones its events justify (`canonicalHandoff`). -/
 def ExecutionOf (code : Code) (hw : Hw) (outside device : Ctx → Bool) (dom0 : Ctx → Nat) (x : Execution) : Prop :=
   x.WellFormed ∧ x.domain0 = dom0 ∧ Runtime x ∧ (∀ i l v, x.event i = some (.fault l v) → hw.faults = true) ∧
@@ -481,7 +483,7 @@ def ExecutionOf (code : Code) (hw : Hw) (outside device : Ctx → Bool) (dom0 : 
         x.LiveAt p.1 h.base h.gen) ∨
       (∃ d h shp, p.2 = .share c d h shp ∧ outside d = false ∧ device d = false ∧ x.Holds c h p.1 ∧
         x.LiveAt p.1 h.base h.gen) ∨
-      (∃ c' hs, p.2 = .preempt c c' hs ∧ outside c' = false) ∨
+      (∃ c' hs, p.2 = .preempt c c' hs ∧ outside c' = false ∧ hw.noSignals = false) ∨
       (∃ l g, p.2 = .flushDev c l g))) ∧
   x.handoff = canonicalHandoff x.event
 

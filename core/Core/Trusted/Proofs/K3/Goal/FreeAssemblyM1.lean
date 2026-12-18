@@ -7,6 +7,7 @@ public import Core.Trusted.Proofs.K3.Goal.Ac.Pg.PrivGuaranteesA
 public import Core.Trusted.Proofs.K3.Goal.Ac.Pg.GuessGuaranteesA
 public import Core.Trusted.Proofs.K3.Goal.Ac.EndsGuaranteesA
 public import Core.Trusted.Proofs.K3.Goal.Ac.TermGuaranteesA
+public import Core.Trusted.Proofs.K3.Goal.Ac.Out.OutRaceB
 public import Core.Trusted.Proofs.K3.Goal.FreeGuaranteesA
 public import Core.Trusted.Proofs.K3.Goal.FreeF1GuaranteesA
 public import Core.Trusted.Proofs.K3.Goal.FreeSpawn.FreeSjMainA
@@ -25,9 +26,9 @@ open Gabbro.Core.Axiomatic
   texts whose free-start classification is proved: `p0` (by transfer from the `M0`
   free-start theorem, the code and declaration of `p0` being the same under both
   models), the five F1 texts, `p_inout`, `p_mem`, `p_spawnjoin`, `p_preempt`,
-  `p_sessA` and `p_sessB`. The remaining texts of `L` are not discharged here:
-  `p_big`'s A guarantees are conditional on facts not yet discharged, and `p_out`
-  has no canonical A-guarantees theorem at all. The dispatch is per text, so a further text is discharged by extending
+  `p_sessA`, `p_sessB` and `p_out`. The remaining text of `L` is not discharged here:
+  `p_big`'s A guarantees are conditional on facts not yet discharged. The dispatch
+  is per text, so a further text is discharged by extending
   `freeDoneTexts` and adding one dispatch case.
 -/
 
@@ -35,7 +36,7 @@ open Gabbro.Core.Axiomatic
     order of `L`. -/
 def freeDoneTexts : List String :=
   [p0, p_det, p_fault, p_share, p_secret, p_blind, p_inout, p_mem, p_spawnjoin, p_preempt,
-    p_sessA, p_sessB, Session2.p_sessC, p_priv, p_guess, p_ends, p_term]
+    p_sessA, p_sessB, Session2.p_sessC, p_priv, p_guess, p_ends, p_term, p_out]
 
 /-- The free-start A guarantees conjunct at a text of `freeDoneTexts`. -/
 theorem k3m1_aGuaranteesFree_of_mem_done :
@@ -49,7 +50,7 @@ theorem k3m1_aGuaranteesFree_of_mem_done :
   have hEf : ∀ q, M1.elaborate q = elaborateText q := fun _ => rfl
   simp only [freeDoneTexts, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hp
   rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-    rfl | rfl | rfl
+    rfl | rfl | rfl | rfl
   · exact k3_aGuaranteesFree p0 h m0_accepts_p0 hrows hf hc s ctl hs hdom hdurr hctl hr
   · exact FamA.k3m1_p_det_aGuaranteesFree hEf hrows hf hc s ctl hs hdom hdurr hctl hr
   · exact FamA.k3m1_p_fault_aGuaranteesFree hEf hrows hf hc s ctl hs hdom hdurr hctl hr
@@ -67,11 +68,12 @@ theorem k3m1_aGuaranteesFree_of_mem_done :
   · exact Ac.k3m1_guess_aGuaranteesFree hE h hrows hf hc s ctl hs hdom hdurr hctl hr
   · exact Ac.k3m1_ends_aGuaranteesFree hE h hrows hf hc s ctl hs hdom hdurr hctl hr
   · exact Ac.k3m1_term_aGuaranteesFree hE h hrows hf hc s ctl hs hdom hdurr hctl hr
+  · exact Ac.k3m1_out_aGuaranteesFree hE h hrows hf hc s ctl hs hdom hdurr hctl hr
 
 /-- Every text of `L` outside `freeDoneTexts`, named: the cases the assembled conjunct
     still needs. -/
 def freeOpenTexts : List String :=
-  [p_big, p_out]
+  [p_big]
 
 /-- `L` is the disjoint union of the discharged and the open texts. -/
 theorem freeDone_union_open : ∀ p ∈ L, p ∈ freeDoneTexts ∨ p ∈ freeOpenTexts := by
@@ -88,7 +90,7 @@ theorem freeDone_union_open : ∀ p ∈ L, p ∈ freeDoneTexts ∨ p ∈ freeOpe
   · exact Or.inl (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))
   · exact Or.inl (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))
   · exact Or.inl (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))))
-  · exact Or.inr (Or.inl rfl)
+  · exact Or.inr rfl
   · exact Or.inl (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))
   · exact Or.inl (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))))))
   · exact Or.inl (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))))
@@ -98,5 +100,5 @@ theorem freeDone_union_open : ∀ p ∈ L, p ∈ freeDoneTexts ∨ p ∈ freeOpe
   · exact Or.inl (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (rfl)))))))))))))))))
   · exact Or.inl (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))))))))))
   · exact Or.inl (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))))))))
-  · exact Or.inr (Or.inr rfl)
+  · exact Or.inl (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr rfl))))))))))))))))))
 end Gabbro.Core.Goal.M1

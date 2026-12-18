@@ -15,95 +15,95 @@ open Gabbro.Core.Axiomatic
   program cell's handle.
 -/
 
-theorem out_instr8 : (elaborateText p_out).instr 8 = some (.const 3 1) := by
+theorem out_instr9 : (elaborateText p_out).instr 9 = some (.const 3 1) := by
   have h := pOut_code 0 (.const (.num 3) 1) rfl
   simpa only [Nat.reduceAdd, pOutD, List.length_cons, List.length_nil, elaborateStmt,
     elaborateOperand] using h
 
-theorem out_instr9 : (elaborateText p_out).instr 9 = some (.allocP 1 9 3 0 0) := by
+theorem out_instr10 : (elaborateText p_out).instr 10 = some (.allocP 1 9 3 0 0) := by
   have h := pOut_code 1 (.allocP (.num 1) (.num 9) (.num 3) 0 0) rfl
   simpa only [Nat.reduceAdd, pOutD, List.length_cons, List.length_nil, elaborateStmt,
     elaborateOperand] using h
 
-theorem out_instr10 : (elaborateText p_out).instr 10 = some (.branch 9 12) := by
-  have h := pOut_code 2 (.branch (.num 9) 12) rfl
+theorem out_instr11 : (elaborateText p_out).instr 11 = some (.branch 9 13) := by
+  have h := pOut_code 2 (.branch (.num 9) 13) rfl
   simpa only [Nat.reduceAdd, pOutD, List.length_cons, List.length_nil, elaborateStmt,
     elaborateOperand] using h
 
-theorem out_instr11 : (elaborateText p_out).instr 11 = some (.jump 24) := by
-  have h := pOut_code 3 (.jump 24) rfl
+theorem out_instr12 : (elaborateText p_out).instr 12 = some (.jump 25) := by
+  have h := pOut_code 3 (.jump 25) rfl
   simpa only [Nat.reduceAdd, pOutD, List.length_cons, List.length_nil, elaborateStmt,
     elaborateOperand] using h
 
-theorem out_instr12 : (elaborateText p_out).instr 12 = some (.const 0 0) := by
+theorem out_instr13 : (elaborateText p_out).instr 13 = some (.const 0 0) := by
   have h := pOut_code 4 (.const (.num 0) 0) rfl
   simpa only [Nat.reduceAdd, pOutD, List.length_cons, List.length_nil, elaborateStmt,
     elaborateOperand] using h
 
-theorem out_instr13 : (elaborateText p_out).instr 13 = some (.const 2 7) := by
+theorem out_instr14 : (elaborateText p_out).instr 14 = some (.const 2 7) := by
   have h := pOut_code 5 (.const (.num 2) 7) rfl
   simpa only [Nat.reduceAdd, pOutD, List.length_cons, List.length_nil, elaborateStmt,
     elaborateOperand] using h
 
-theorem out_instr14 : (elaborateText p_out).instr 14 =
+theorem out_instr15 : (elaborateText p_out).instr 15 =
     some (.store 1 0 2 .sc 0 1 none) := by
   have h := pOut_code 6 (.store (.num 1) (.num 0) (.num 2) .sc 0 1 none) rfl
   simpa only [Nat.reduceAdd, pOutD, List.length_cons, List.length_nil, elaborateStmt,
     elaborateOperand, Option.map_none] using h
 
-theorem out_instr15 : (elaborateText p_out).instr 15 = some (.const 3 1) := by
+theorem out_instr16 : (elaborateText p_out).instr 16 = some (.const 3 1) := by
   have h := pOut_code 7 (.const (.num 3) 1) rfl
   simpa only [Nat.reduceAdd, pOutD, List.length_cons, List.length_nil, elaborateStmt,
     elaborateOperand] using h
 
-theorem out_instr16 : (elaborateText p_out).instr 16 = some (.grant 1 3 none) := by
+theorem out_instr17 : (elaborateText p_out).instr 17 = some (.grant 1 3 none) := by
   have h := pOut_code 8 (.grant (.num 1) (.num 3) none) rfl
   simpa only [Nat.reduceAdd, pOutD, List.length_cons, List.length_nil, elaborateStmt,
     elaborateOperand, Option.map_none] using h
 
-theorem out_instr17 : (elaborateText p_out).instr 17 = some (.const 3 1) := by
+theorem out_instr18 : (elaborateText p_out).instr 18 = some (.const 3 1) := by
   have h := pOut_code 9 (.const (.num 3) 1) rfl
   simpa only [Nat.reduceAdd, pOutD, List.length_cons, List.length_nil, elaborateStmt,
     elaborateOperand] using h
 
-theorem out_instr18 : (elaborateText p_out).instr 18 = some (.allocP 1 9 3 0 0) := by
+theorem out_instr19 : (elaborateText p_out).instr 19 = some (.allocP 1 9 3 0 0) := by
   have h := pOut_code 10 (.allocP (.num 1) (.num 9) (.num 3) 0 0) rfl
   simpa only [Nat.reduceAdd, pOutD, List.length_cons, List.length_nil, elaborateStmt,
     elaborateOperand] using h
 
-theorem out_instr19 : (elaborateText p_out).instr 19 = some (.branch 9 21) := by
-  have h := pOut_code 11 (.branch (.num 9) 21) rfl
+theorem out_instr20 : (elaborateText p_out).instr 20 = some (.branch 9 22) := by
+  have h := pOut_code 11 (.branch (.num 9) 22) rfl
   simpa only [Nat.reduceAdd, pOutD, List.length_cons, List.length_nil, elaborateStmt,
     elaborateOperand] using h
 
-theorem out_instr20 : (elaborateText p_out).instr 20 = some (.jump 24) := by
-  have h := pOut_code 12 (.jump 24) rfl
+theorem out_instr21 : (elaborateText p_out).instr 21 = some (.jump 25) := by
+  have h := pOut_code 12 (.jump 25) rfl
   simpa only [Nat.reduceAdd, pOutD, List.length_cons, List.length_nil, elaborateStmt,
     elaborateOperand] using h
 
-theorem out_instr21 : (elaborateText p_out).instr 21 = some (.const 3 1) := by
+theorem out_instr22 : (elaborateText p_out).instr 22 = some (.const 3 1) := by
   have h := pOut_code 13 (.const (.num 3) 1) rfl
   simpa only [Nat.reduceAdd, pOutD, List.length_cons, List.length_nil, elaborateStmt,
     elaborateOperand] using h
 
-theorem out_instr22 : (elaborateText p_out).instr 22 = some (.share 1 3) := by
+theorem out_instr23 : (elaborateText p_out).instr 23 = some (.share 1 3) := by
   have h := pOut_code 14 (.share (.num 1) (.num 3)) rfl
   simpa only [Nat.reduceAdd, pOutD, List.length_cons, List.length_nil, elaborateStmt,
     elaborateOperand] using h
 
-theorem out_instr23 : (elaborateText p_out).instr 23 = some (.revoke 1) := by
+theorem out_instr24 : (elaborateText p_out).instr 24 = some (.revoke 1) := by
   have h := pOut_code 15 (.revoke (.num 1)) rfl
   simpa only [Nat.reduceAdd, pOutD, List.length_cons, List.length_nil, elaborateStmt,
     elaborateOperand] using h
 
-theorem out_instr24 : (elaborateText p_out).instr 24 =
+theorem out_instr25 : (elaborateText p_out).instr 25 =
     some (.send 0 0 0 0 false none) := by
   have h := pOut_code 16 (.send (.num 0) (.num 0) 0 0 false none) rfl
   simpa only [Nat.reduceAdd, pOutD, List.length_cons, List.length_nil, elaborateStmt,
     elaborateOperand, Option.map_none] using h
 
-theorem out_instr25 : (elaborateText p_out).instr 25 = some (.jump 24) := by
-  have h := pOut_code 17 (.jump 24) rfl
+theorem out_instr26 : (elaborateText p_out).instr 26 = some (.jump 25) := by
+  have h := pOut_code 17 (.jump 25) rfl
   simpa only [Nat.reduceAdd, pOutD, List.length_cons, List.length_nil, elaborateStmt,
     elaborateOperand] using h
 
@@ -123,38 +123,38 @@ def OutEvForm (hw : Hw) (u : CSys) (e : Option CEv) : Prop :=
   (∃ d cell w vv rd, e = some (.act 0 none vv d cell w rd)) ∨
   (∃ b d cell w vv rd, e = some (.act 0 (some (.alloc 0 b hw.pageWords 0 .data 0 d
       (rawLayout hw.pageWords) false 0)) vv d cell w rd) ∧
-    ((u.ctl 0).pc = 9 ∨ (u.ctl 0).pc = 18) ∧
+    ((u.ctl 0).pc = 10 ∨ (u.ctl 0).pc = 19) ∧
     (∀ b' cell, u.ref.cells b' = some cell → cell.state ≠ .freed →
       b' + cell.size ≤ b ∨ b + hw.pageWords ≤ b') ∧
     (∀ cell, u.ref.cells b = some cell → cell.state = .freed) ∧
     b % hw.pageWords = 0 ∧ b + hw.pageWords ≤ 2 ^ 64) ∨
   (∃ d cell w vv rd, e = some (.act 0 (some (.allocFail 0 hw.pageWords 0 .data 0 d
       (rawLayout hw.pageWords) false)) vv d cell w rd) ∧
-    ((u.ctl 0).pc = 9 ∨ (u.ctl 0).pc = 18)) ∨
+    ((u.ctl 0).pc = 10 ∨ (u.ctl 0).pc = 19)) ∨
   (∃ b g d cell w vv rd, e = some (.act 0 (some (.access 0 ⟨b, g, true⟩
       ⟨0, .write, b, .sc, 7, none, 1, 0, 0⟩ none d)) vv d cell w rd) ∧
-    (u.ctl 0).pc = 14 ∧ (u.ctl 0).cap 1 = ⟨b, g, true⟩ ∧ ProgCell hw u.ref b g ∧
+    (u.ctl 0).pc = 15 ∧ (u.ctl 0).cap 1 = ⟨b, g, true⟩ ∧ ProgCell hw u.ref b g ∧
     (⟨b, g, true⟩ : Cap) ∈ u.ref.held 0) ∨
   (∃ b g shp d cell w vv rd, e = some (.act 0 (some (.grant 0 1 ⟨b, g, true⟩ none shp))
-      vv d cell w rd) ∧ (u.ctl 0).pc = 16 ∧ shp = 0 ∧
+      vv d cell w rd) ∧ (u.ctl 0).pc = 17 ∧ shp = 0 ∧
     (∃ cell, u.ref.cells b = some cell ∧ cell.gen = g ∧ cell.state = .live) ∧
     (u.ctl 0).cap 1 = ⟨b, g, true⟩ ∧ (⟨b, g, true⟩ : Cap) ∈ u.ref.held 0) ∨
   (∃ b g shp d cell w vv rd, e = some (.act 0 (some (.share 0 1 ⟨b, g, true⟩ shp))
-      vv d cell w rd) ∧ (u.ctl 0).pc = 22 ∧ shp = 0 ∧
+      vv d cell w rd) ∧ (u.ctl 0).pc = 23 ∧ shp = 0 ∧
     (∃ cell, u.ref.cells b = some cell ∧ cell.gen = g ∧ cell.state = .live) ∧
     (u.ctl 0).cap 1 = ⟨b, g, true⟩ ∧ (⟨b, g, true⟩ : Cap) ∈ u.ref.held 0) ∨
   (∃ b g d cell w vv rd, e = some (.act 0 (some (.revoke 0 ⟨b, g, true⟩)) vv d cell w rd) ∧
-    (u.ctl 0).pc = 23 ∧
+    (u.ctl 0).pc = 24 ∧
     (∃ cell, u.ref.cells b = some cell ∧ cell.gen = g ∧ cell.state = .live) ∧
     (u.ctl 0).cap 1 = ⟨b, g, true⟩ ∧ (⟨b, g, true⟩ : Cap) ∈ u.ref.held 0) ∨
   (∃ q d cell w vv rd, e = some (.act 0 (some (.send 0 ⟨q, 0, q⟩ 0 false none))
-      vv d cell w rd) ∧ (u.ctl 0).pc = 24 ∧ (u.ctl 0).reg 0 = q) ∨
+      vv d cell w rd) ∧ (u.ctl 0).pc = 25 ∧ (u.ctl 0).reg 0 = q) ∨
   (∃ cap ev, e = some (.env (.access 1 cap ev none 0)) ∧ ev.ctx = 1 ∧ ev.label = 0 ∧
     ev.value < 2 ^ 64 ∧ (ev.kind = .write ∨ ev.kind = .read) ∧ ev.order = .rlx ∧
     ev.rf = none ∧ cap.write = true) ∨
   (∃ m, e = some (.env (.recv 0 m)) ∧ m.label = 0 ∧ m.payload < 2 ^ 64) ∨
   (∃ loc gen, e = some (.env (.flushDev 1 loc gen))) ∨
-  e = some (.env (.preempt 1 0)) ∨
+  (e = some (.env (.preempt 1 0)) ∧ hw.noSignals = false) ∨
   (∃ base size pup, e = some (.env (.alloc 1 base size 0 .data pup 0 (rawLayout size)
       false 0)) ∧ 0 < size ∧ base % hw.pageWords = 0 ∧ size % hw.pageWords = 0 ∧
     base + size ≤ 2 ^ 64 ∧
@@ -183,7 +183,7 @@ def AllowedOutFree (hw : Hw) (r : Step) : Prop :=
     ev.rf = none ∧ cap.write = true) ∨
   (∃ m, r = .recv 0 m ∧ m.label = 0 ∧ m.payload < 2 ^ 64) ∨
   (∃ loc gen, r = .flushDev 1 loc gen) ∨
-  r = .preempt 1 0 ∨
+  (r = .preempt 1 0 ∧ hw.noSignals = false) ∨
   (∃ base size pup, r = .alloc 1 base size 0 .data pup 0 (rawLayout size) false 0 ∧
     0 < size ∧ base % hw.pageWords = 0 ∧ size % hw.pageWords = 0 ∧
     base + size ≤ 2 ^ 64) ∨
@@ -204,7 +204,7 @@ theorem out_allowed_emit {hw : Hw} {u : CSys} {e : Option CEv} (he : OutEvForm h
     ⟨b, g, shp, d, cell, w, vv, rd, rfl, -, hshp, -, -, -⟩ |
     ⟨b, g, d, cell, w, vv, rd, rfl, -, -, -, -⟩ | ⟨q, d, cell, w, vv, rd, rfl, -, -⟩ |
     ⟨cap, ev, rfl, h1, h2, h3, h4, h5, h6, h7⟩ | ⟨m, rfl, h1, h2⟩ |
-    ⟨loc, gen, rfl⟩ | rfl | ⟨base, size, pup, rfl, h1, h2, h3, h4, -, -⟩ |
+    ⟨loc, gen, rfl⟩ | ⟨rfl, hsig⟩ | ⟨base, size, pup, rfl, h1, h2, h3, h4, -, -⟩ |
     ⟨dd, cap, rfl, h1, h2, -⟩ | ⟨dd, cap, rfl, h1, h2, -⟩ | rfl | ⟨l, rfl⟩ |
     ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩) <;>
     simp only [CEv.emit, Option.toList_some, Option.toList_none, List.cons_append,
@@ -269,7 +269,7 @@ theorem out_allowed_emit {hw : Hw} {u : CSys} {e : Option CEv} (he : OutEvForm h
       (Or.inl ⟨loc, gen, rfl⟩)))))))))
   · rcases hst with rfl
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inl rfl))))))))))
+      (Or.inl ⟨rfl, hsig⟩))))))))))
   · rcases hst with rfl
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
       (Or.inr (Or.inr (Or.inl ⟨base, size, pup, rfl, h1, h2, h3, h4⟩)))))))))))

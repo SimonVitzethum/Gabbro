@@ -12,10 +12,11 @@ namespace Gabbro.Core.Goal.M1
 open Gabbro.Core.Ref
 
 /-!
-  The device rows of the goal (`13 ∈ rowsOfText p ∧ 21 ∈ rowsOfText p` for a text declaring a
-  device or an outside party) over the texts of `M1`: no text of `L` but `p_out` declares a
-  device or an outside party, so the row obligation is vacuous there; `p_out` declares outside
-  party `1` (with a grant and a share to it) and selects rows `13` and `21` in its header.
+  The device rows of the goal (`13 ∈ rowsOfText p ∧ 21 ∈ rowsOfText p ∧ 22 ∈ rowsOfText p` for a
+  text declaring a device or an outside party) over the texts of `M1`: no text of `L` but `p_out`
+  declares a device or an outside party, so the row obligation is vacuous there; `p_out` declares
+  outside party `1` (with a grant and a share to it) and selects rows `13`, `21` and `22` in its
+  header.
 -/
 
 /-- A printed text whose header declares no device and no outside party declares neither: its
@@ -82,11 +83,11 @@ theorem printTextOf_noDevice_noOutside {ds : List DeclLine} {ss : List Stmt}
   · rw [decl_outside_printTextOf hds hss hne]
     exact hany ds hout c
 
-/-- Every text of `M1` except `p_out` declaring a device or an outside party selects rows `13`
-    and `21`: vacuously, since no other text of `L` declares either. -/
+/-- Every text of `M1` except `p_out` declaring a device or an outside party selects rows `13`,
+    `21` and `22`: vacuously, since no other text of `L` declares either. -/
 theorem m1_deviceRows_of_ne_pOut {p : String} (hp : p ∈ L) (hpne : p ≠ p_out)
     (htrig : devicesOfText p ≠ [] ∨ (∃ c, (M1.decl p).outside c = true)) :
-    13 ∈ rowsOfText p ∧ 21 ∈ rowsOfText p := by
+    13 ∈ rowsOfText p ∧ 21 ∈ rowsOfText p ∧ 22 ∈ rowsOfText p := by
   simp only [L, List.mem_cons, List.not_mem_nil, or_false] at hp
   rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
     rfl | rfl | rfl | rfl | rfl | rfl
@@ -252,22 +253,25 @@ theorem m1_deviceRows_of_ne_pOut {p : String} (hp : p ∈ L) (hpne : p ≠ p_out
   · exact absurd rfl hpne
 
 /-- `p_out` declares outside party `1`, to which it grants and shares cells, and its header
-    selects rows `13` and `21`. -/
+    selects rows `13`, `21` and `22`. -/
 theorem pOut_deviceRows :
     (devicesOfText p_out ≠ [] ∨ (∃ c, (M1.decl p_out).outside c = true)) ∧
-      13 ∈ rowsOfText p_out ∧ 21 ∈ rowsOfText p_out := by
-  refine ⟨Or.inr ⟨1, pOut_decl.1⟩, ?_, ?_⟩
+      13 ∈ rowsOfText p_out ∧ 21 ∈ rowsOfText p_out ∧ 22 ∈ rowsOfText p_out := by
+  refine ⟨Or.inr ⟨1, pOut_decl.1⟩, ?_, ?_, ?_⟩
   · rw [pOut_text.2.1]
     simp only [List.mem_cons, List.not_mem_nil, or_false]
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl trivial)))))
   · rw [pOut_text.2.1]
     simp only [List.mem_cons, List.not_mem_nil, or_false]
-    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr trivial)))))
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl trivial)))))
+  · rw [pOut_text.2.1]
+    simp only [List.mem_cons, List.not_mem_nil, or_false]
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr trivial))))))
 
-/-- Every text of `M1` declaring a device or an outside party selects rows `13` and `21`. -/
+/-- Every text of `M1` declaring a device or an outside party selects rows `13`, `21` and `22`. -/
 theorem m1_deviceRows {p : String} (hp : p ∈ L)
     (htrig : devicesOfText p ≠ [] ∨ (∃ c, (M1.decl p).outside c = true)) :
-    13 ∈ rowsOfText p ∧ 21 ∈ rowsOfText p := by
+    13 ∈ rowsOfText p ∧ 21 ∈ rowsOfText p ∧ 22 ∈ rowsOfText p := by
   by_cases hpne : p = p_out
   · subst hpne
     exact ⟨pOut_deviceRows.2.1, pOut_deviceRows.2.2⟩

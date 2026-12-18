@@ -125,7 +125,7 @@ theorem outStepPred_event {hw : Hw} (hpw : hw.pageWords ≠ 0)
     ⟨b, g, d, cell, w, vv, rd, rfl, -, hlive, hcap1, hheld0⟩ |
     ⟨q, d, cell, w, vv, rd, rfl, -, -⟩ |
     ⟨cap, ev, rfl, hevctx, hlab, -, -, hrf2, -⟩ | ⟨m, rfl, hl, hp⟩ | ⟨loc, gen, rfl⟩ |
-    rfl | ⟨base, size, pup, rfl, hsizepos, hbasealign, hsizealign, hbound, hover,
+    ⟨rfl, -⟩ | ⟨base, size, pup, rfl, hsizepos, hbasealign, hsizealign, hbound, hover,
       hfreed⟩ | ⟨dd, cap, rfl, hddne, hwr, husable⟩ |
     ⟨dd, cap, rfl, hddne, hwr, husable⟩ |
     rfl | ⟨l, rfl⟩ | ⟨pc, nn, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩)

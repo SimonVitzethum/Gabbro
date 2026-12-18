@@ -596,9 +596,15 @@ that does not sanitise its first durable contents reads attacker-chosen values o
 coherent or flushed by platform fiat: device writes are queued and become visible on draining (coherent at once
 only under the `dmaCoherent` row), a device may write through a stale cached translation after revocation until
 a flush (only under the `iommuFlushOnRevoke` row), and eight aligned bytes persist atomically only under the
-`persistAtomic` row; an asynchronous stop of a single thread is an outside step, excluded only under the
-`noSignals` row. A text that declares a device or an outside party selects both DMA rows, 13
-(`dmaCoherent`) and 21 (`iommuFlushOnRevoke`), visibly in its catalogue selection. An outside party's
+`persistAtomic` row; an asynchronous stop of a single thread is an outside step, and under the
+`noSignals` row (`22`) the host stops no single context of the program and lets no handler run in
+one, so no outside `preempt` step occurs there (in A and in B alike: it needs `noSignals = false`).
+A text that declares a device or an outside party selects rows 13 (`dmaCoherent`), 21
+(`iommuFlushOnRevoke`) and 22 (`noSignals`), visibly in its catalogue selection. Open work of the
+model: a host that stops a single thread without row 22, yet without handing that thread's handles
+to the outside party, is not yet carried by the legs (they would have to carry the stop without
+giving the outside party rights beyond its confinement); it is recorded as open, not assumed away.
+An outside party's
 write reaches every word of the pages its handle covers, in A as in B, with no regard for the cell's slot
 layout: a DMA device writes every word the same way, so a program that ends or reshapes a cell an outside
 party may still write breaks memory safety in both machines alike.

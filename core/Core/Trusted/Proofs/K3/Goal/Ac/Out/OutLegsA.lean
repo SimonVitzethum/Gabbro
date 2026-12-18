@@ -16,9 +16,12 @@ open Gabbro.Core.Goal.M1.OutNV
   `OutStepPred`, the remaining per-step legs from the allowed-step classification,
   disjointness from the reference invariant after every prefix, and the vacuous
   legs from the declarations (no budget, limit or protocol; recovery everywhere).
-  Confinement and the first conjunct of race freedom are not among them: both are
-  false at `p_out` (see `OutRefuteA`), confinement holding of every emitted step
-  except the outside preemption.
+  Confinement holds of every emitted step: the outside preemption, the one step
+  the combined predicate excepts, carries `noSignals = false` in its classification
+  (`out_free_preempt_noSignals`) while row `22` of `p_out` gives `noSignals = true`,
+  so it never occurs in a run of `p_out` (without row `22` it would break
+  confinement, see `OutRefuteA`). The first conjunct of race freedom is in
+  `OutRaceB`.
 -/
 
 /-- The combined predicate on the emitted run of a free-start `p_out` run. -/
@@ -29,7 +32,7 @@ theorem out_allSteps_pred {M : CodeModel} (hE : M.elaborate = elaborateText) :
     ∀ {es u}, ReachesBy (M.step p_out h) ⟨s, ctl, fun _ => 0, []⟩ es u →
     AllSteps s (emitted CEv.emit es) (OutStepPred h) := by
   intro h hrows hf hc s ctl hs hdom hdurr hctl es u hr
-  obtain ⟨hconf1, hpw, -, hdma, hflush⟩ := out_rowsFacts hE hrows
+  obtain ⟨hconf1, hpw, -, hdma, hflush, -⟩ := out_rowsFacts hE hrows
   have hstepEq : M.step p_out h =
       CStep (elaborateText p_out) (Decl.ofText p_out) h := by
     simp only [CodeModel.step, CodeModel.decl, out_code_eq hE]
@@ -48,7 +51,7 @@ theorem out_hallowed {M : CodeModel} (hE : M.elaborate = elaborateText) :
     ∀ {es u}, ReachesBy (M.step p_out h) ⟨s, ctl, fun _ => 0, []⟩ es u →
     ∀ st ∈ emitted CEv.emit es, AllowedOutFree h st := by
   intro h hrows hf hc s ctl hs hdom hdurr hctl es u hr
-  obtain ⟨hconf1, hpw, -, hdma, hflush⟩ := out_rowsFacts hE hrows
+  obtain ⟨hconf1, hpw, -, hdma, hflush, -⟩ := out_rowsFacts hE hrows
   have hstepEq : M.step p_out h =
       CStep (elaborateText p_out) (Decl.ofText p_out) h := by
     simp only [CodeModel.step, CodeModel.decl, out_code_eq hE]
@@ -57,12 +60,26 @@ theorem out_hallowed {M : CodeModel} (hE : M.elaborate = elaborateText) :
     invOutFree_init hE hs hdom hdurr hctl
   exact (out_class_reaches hpw hconf1 hdma hflush hf hc hinit hr).2.2
 
+/-- The outside preemption of `p_out`, where an allowed step is one, carries
+    `noSignals = false`: its classification has it, because an outside `preempt`
+    step occurs only on hardware without row `22`. -/
+theorem out_free_preempt_noSignals {hw : Hw} {r : Step} (hr : AllowedOutFree hw r)
+    (hpre : r = .preempt 1 0) : hw.noSignals = false := by
+  rw [hpre] at hr
+  rcases hr with ⟨b, d, h⟩ | ⟨d, h⟩ | ⟨b, g, d, h⟩ | ⟨b, g, h⟩ | ⟨b, g, h⟩ |
+    ⟨b, g, h⟩ | ⟨q, h⟩ | ⟨cap, ev, h, -⟩ | ⟨m, h, -⟩ | ⟨loc, gen, h⟩ |
+    ⟨h, hsig⟩ | ⟨base, size, pup, h, -⟩ | ⟨dd, cap, h, -⟩ |
+    ⟨dd, cap, h, -⟩ | ⟨d, rd, h⟩ | ⟨cell, w, h⟩ | h | ⟨l, h⟩ |
+    ⟨pc, n, cell, w, sc, ds, h⟩ | ⟨cell, w, h⟩ <;> first
+      | exact hsig
+      | cases h
+
 /-- An allowed step of `p_out` is no wrap. -/
 theorem out_free_ne_wrap {hw : Hw} {r : Step} (hr : AllowedOutFree hw r) {c : Ctx}
     {key : Cap} {dest : Loc} : r ≠ .wrap c key dest := by
   rcases hr with ⟨b, d, rfl⟩ | ⟨d, rfl⟩ | ⟨b, g, d, rfl⟩ | ⟨b, g, rfl⟩ | ⟨b, g, rfl⟩ |
     ⟨b, g, rfl⟩ | ⟨q, rfl⟩ | ⟨cap, ev, rfl, -, -, -, -, -, -, -⟩ | ⟨m, rfl, -, -⟩ |
-    ⟨loc, gen, rfl⟩ | rfl | ⟨base, size, pup, rfl, -, -, -, -⟩ | ⟨dd, cap, rfl, -, -⟩ |
+    ⟨loc, gen, rfl⟩ | ⟨rfl, -⟩ | ⟨base, size, pup, rfl, -, -, -, -⟩ | ⟨dd, cap, rfl, -, -⟩ |
     ⟨dd, cap, rfl, -, -⟩ | ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | rfl | ⟨l, rfl⟩ |
     ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> intro h <;> cases h
 
@@ -71,7 +88,7 @@ theorem out_free_ne_require {hw : Hw} {r : Step} (hr : AllowedOutFree hw r) {c :
     {p : Nat} : r ≠ .require c p := by
   rcases hr with ⟨b, d, rfl⟩ | ⟨d, rfl⟩ | ⟨b, g, d, rfl⟩ | ⟨b, g, rfl⟩ | ⟨b, g, rfl⟩ |
     ⟨b, g, rfl⟩ | ⟨q, rfl⟩ | ⟨cap, ev, rfl, -, -, -, -, -, -, -⟩ | ⟨m, rfl, -, -⟩ |
-    ⟨loc, gen, rfl⟩ | rfl | ⟨base, size, pup, rfl, -, -, -, -⟩ | ⟨dd, cap, rfl, -, -⟩ |
+    ⟨loc, gen, rfl⟩ | ⟨rfl, -⟩ | ⟨base, size, pup, rfl, -, -, -, -⟩ | ⟨dd, cap, rfl, -, -⟩ |
     ⟨dd, cap, rfl, -, -⟩ | ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | rfl | ⟨l, rfl⟩ |
     ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> intro h <;> cases h
 
@@ -80,7 +97,7 @@ theorem out_free_ne_lockAcquire {hw : Hw} {r : Step} (hr : AllowedOutFree hw r)
     {c : Ctx} {l rk : Nat} : r ≠ .lockAcquire c l rk := by
   rcases hr with ⟨b, d, rfl⟩ | ⟨d, rfl⟩ | ⟨b, g, d, rfl⟩ | ⟨b, g, rfl⟩ | ⟨b, g, rfl⟩ |
     ⟨b, g, rfl⟩ | ⟨q, rfl⟩ | ⟨cap, ev, rfl, -, -, -, -, -, -, -⟩ | ⟨m, rfl, -, -⟩ |
-    ⟨loc, gen, rfl⟩ | rfl | ⟨base, size, pup, rfl, -, -, -, -⟩ | ⟨dd, cap, rfl, -, -⟩ |
+    ⟨loc, gen, rfl⟩ | ⟨rfl, -⟩ | ⟨base, size, pup, rfl, -, -, -, -⟩ | ⟨dd, cap, rfl, -, -⟩ |
     ⟨dd, cap, rfl, -, -⟩ | ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | rfl | ⟨l, rfl⟩ |
     ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> intro h <;> cases h
 
@@ -89,7 +106,7 @@ theorem out_free_ne_endCtx {hw : Hw} {r : Step} (hr : AllowedOutFree hw r) {c : 
     r ≠ .endCtx c := by
   rcases hr with ⟨b, d, rfl⟩ | ⟨d, rfl⟩ | ⟨b, g, d, rfl⟩ | ⟨b, g, rfl⟩ | ⟨b, g, rfl⟩ |
     ⟨b, g, rfl⟩ | ⟨q, rfl⟩ | ⟨cap, ev, rfl, -, -, -, -, -, -, -⟩ | ⟨m, rfl, -, -⟩ |
-    ⟨loc, gen, rfl⟩ | rfl | ⟨base, size, pup, rfl, -, -, -, -⟩ | ⟨dd, cap, rfl, -, -⟩ |
+    ⟨loc, gen, rfl⟩ | ⟨rfl, -⟩ | ⟨base, size, pup, rfl, -, -, -, -⟩ | ⟨dd, cap, rfl, -, -⟩ |
     ⟨dd, cap, rfl, -, -⟩ | ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | rfl | ⟨l, rfl⟩ |
     ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> intro h <;> cases h
 
@@ -98,7 +115,7 @@ theorem out_free_ne_switchDomain {hw : Hw} {r : Step} (hr : AllowedOutFree hw r)
     {c : Ctx} {d : Domain} : r ≠ .switchDomain c d := by
   rcases hr with ⟨b, d, rfl⟩ | ⟨d, rfl⟩ | ⟨b, g, d, rfl⟩ | ⟨b, g, rfl⟩ | ⟨b, g, rfl⟩ |
     ⟨b, g, rfl⟩ | ⟨q, rfl⟩ | ⟨cap, ev, rfl, -, -, -, -, -, -, -⟩ | ⟨m, rfl, -, -⟩ |
-    ⟨loc, gen, rfl⟩ | rfl | ⟨base, size, pup, rfl, -, -, -, -⟩ | ⟨dd, cap, rfl, -, -⟩ |
+    ⟨loc, gen, rfl⟩ | ⟨rfl, -⟩ | ⟨base, size, pup, rfl, -, -, -, -⟩ | ⟨dd, cap, rfl, -, -⟩ |
     ⟨dd, cap, rfl, -, -⟩ | ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | rfl | ⟨l, rfl⟩ |
     ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> intro h <;> cases h
 
@@ -107,7 +124,7 @@ theorem out_free_ne_erase {hw : Hw} {r : Step} (hr : AllowedOutFree hw r) {c : C
     {via : Cap} : r ≠ .erase c via := by
   rcases hr with ⟨b, d, rfl⟩ | ⟨d, rfl⟩ | ⟨b, g, d, rfl⟩ | ⟨b, g, rfl⟩ | ⟨b, g, rfl⟩ |
     ⟨b, g, rfl⟩ | ⟨q, rfl⟩ | ⟨cap, ev, rfl, -, -, -, -, -, -, -⟩ | ⟨m, rfl, -, -⟩ |
-    ⟨loc, gen, rfl⟩ | rfl | ⟨base, size, pup, rfl, -, -, -, -⟩ | ⟨dd, cap, rfl, -, -⟩ |
+    ⟨loc, gen, rfl⟩ | ⟨rfl, -⟩ | ⟨base, size, pup, rfl, -, -, -, -⟩ | ⟨dd, cap, rfl, -, -⟩ |
     ⟨dd, cap, rfl, -, -⟩ | ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | rfl | ⟨l, rfl⟩ |
     ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> intro h <;> cases h
 
@@ -116,7 +133,7 @@ theorem out_free_ne_spawn {hw : Hw} {r : Step} (hr : AllowedOutFree hw r)
     {c c' dom : Nat} : r ≠ .spawn c c' dom := by
   rcases hr with ⟨b, d, rfl⟩ | ⟨d, rfl⟩ | ⟨b, g, d, rfl⟩ | ⟨b, g, rfl⟩ | ⟨b, g, rfl⟩ |
     ⟨b, g, rfl⟩ | ⟨q, rfl⟩ | ⟨cap, ev, rfl, -, -, -, -, -, -, -⟩ | ⟨m, rfl, -, -⟩ |
-    ⟨loc, gen, rfl⟩ | rfl | ⟨base, size, pup, rfl, -, -, -, -⟩ | ⟨dd, cap, rfl, -, -⟩ |
+    ⟨loc, gen, rfl⟩ | ⟨rfl, -⟩ | ⟨base, size, pup, rfl, -, -, -, -⟩ | ⟨dd, cap, rfl, -, -⟩ |
     ⟨dd, cap, rfl, -, -⟩ | ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | rfl | ⟨l, rfl⟩ |
     ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> intro h <;> cases h
 
@@ -125,7 +142,7 @@ theorem out_free_ne_ctEq {hw : Hw} {r : Step} (hr : AllowedOutFree hw r) {c : Ct
     {a b : Cap} {d : Nat} : r ≠ .ctEq c a b d := by
   rcases hr with ⟨b, d, rfl⟩ | ⟨d, rfl⟩ | ⟨b, g, d, rfl⟩ | ⟨b, g, rfl⟩ | ⟨b, g, rfl⟩ |
     ⟨b, g, rfl⟩ | ⟨q, rfl⟩ | ⟨cap, ev, rfl, -, -, -, -, -, -, -⟩ | ⟨m, rfl, -, -⟩ |
-    ⟨loc, gen, rfl⟩ | rfl | ⟨base, size, pup, rfl, -, -, -, -⟩ | ⟨dd, cap, rfl, -, -⟩ |
+    ⟨loc, gen, rfl⟩ | ⟨rfl, -⟩ | ⟨base, size, pup, rfl, -, -, -, -⟩ | ⟨dd, cap, rfl, -, -⟩ |
     ⟨dd, cap, rfl, -, -⟩ | ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | rfl | ⟨l, rfl⟩ |
     ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> intro h <;> cases h
 
@@ -134,7 +151,7 @@ theorem out_free_not_readsMem {hw : Hw} {r : Step} (hr : AllowedOutFree hw r)
     {l : Loc} : ¬ r.ReadsMem l := by
   rcases hr with ⟨b, d, rfl⟩ | ⟨d, rfl⟩ | ⟨b, g, d, rfl⟩ | ⟨b, g, rfl⟩ | ⟨b, g, rfl⟩ |
     ⟨b, g, rfl⟩ | ⟨q, rfl⟩ | ⟨cap, ev, rfl, -, -, -, -, -, -, -⟩ | ⟨m, rfl, -, -⟩ |
-    ⟨loc, gen, rfl⟩ | rfl | ⟨base, size, pup, rfl, -, -, -, -⟩ | ⟨dd, cap, rfl, -, -⟩ |
+    ⟨loc, gen, rfl⟩ | ⟨rfl, -⟩ | ⟨base, size, pup, rfl, -, -, -, -⟩ | ⟨dd, cap, rfl, -, -⟩ |
     ⟨dd, cap, rfl, -, -⟩ | ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | rfl | ⟨l, rfl⟩ |
     ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> intro h <;> exact h
 
@@ -143,7 +160,7 @@ theorem out_free_not_writesMem {hw : Hw} {r : Step} (hr : AllowedOutFree hw r)
     {l : Loc} : ¬ r.WritesMem l := by
   rcases hr with ⟨b, d, rfl⟩ | ⟨d, rfl⟩ | ⟨b, g, d, rfl⟩ | ⟨b, g, rfl⟩ | ⟨b, g, rfl⟩ |
     ⟨b, g, rfl⟩ | ⟨q, rfl⟩ | ⟨cap, ev, rfl, -, -, -, -, -, -, -⟩ | ⟨m, rfl, -, -⟩ |
-    ⟨loc, gen, rfl⟩ | rfl | ⟨base, size, pup, rfl, -, -, -, -⟩ | ⟨dd, cap, rfl, -, -⟩ |
+    ⟨loc, gen, rfl⟩ | ⟨rfl, -⟩ | ⟨base, size, pup, rfl, -, -, -, -⟩ | ⟨dd, cap, rfl, -, -⟩ |
     ⟨dd, cap, rfl, -, -⟩ | ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | rfl | ⟨l, rfl⟩ |
     ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> intro h <;> exact h
 
@@ -276,29 +293,33 @@ theorem k3m1_out_outsideCleared {M : CodeModel} (hE : M.elaborate = elaborateTex
   fun h hrows hf hc {es u} hr => k3m1_out_outsideClearedFree hE h hrows hf hc _ _
     (admissibleStart_codeModel_start _) rfl rfl (admissibleCtl_init _) hr
 
-/-- Every emitted step of a free-start `p_out` run either satisfies confinement
-    or is the outside preemption `1 → 0`. -/
-theorem k3m1_out_confinementExceptFree {M : CodeModel} (hE : M.elaborate = elaborateText) :
+/-- Every emitted step of a free-start `p_out` run satisfies confinement: the
+    outside preemption the combined predicate excepts never occurs, because its
+    classification needs `noSignals = false` and row `22` gives `true`. -/
+theorem k3m1_out_confinementFree {M : CodeModel} (hE : M.elaborate = elaborateText) :
     ∀ h, M.rowsHold p_out h → h.faults = false → h.cpuFaults = false →
     ∀ (s : State) (ctl : Ctx → Ctl), AdmissibleStart s → s.dom = M.initDom p_out →
       s.durRegion = durableOfText p_out → AdmissibleCtl (M.code p_out) ctl →
     ∀ {es u}, ReachesBy (M.step p_out h) ⟨s, ctl, fun _ => 0, []⟩ es u →
-    ∀ k st, (emitted CEv.emit es)[k]? = some st →
-      confinementAt (s.after ((emitted CEv.emit es).take k)) st ∨
-        st = .preempt 1 0 := by
+    Confinement s (emitted CEv.emit es) := by
   intro h hrows hf hc s ctl hs hdom hdurr hctl es u hr k st hk
-  exact (out_allSteps_pred hE h hrows hf hc s ctl hs hdom hdurr hctl hr
-    k st hk).2.2.2.2.2.2.2.2.1
+  rcases (out_allSteps_pred hE h hrows hf hc s ctl hs hdom hdurr hctl hr
+    k st hk).2.2.2.2.2.2.2.2.1 with hconf | hpre
+  · exact hconf
+  · exfalso
+    obtain ⟨-, -, -, -, -, hnosig⟩ := out_rowsFacts hE hrows
+    have hsig := out_free_preempt_noSignals
+      (out_hallowed hE h hrows hf hc s ctl hs hdom hdurr hctl hr st
+        (List.mem_of_getElem? hk)) hpre
+    rw [hnosig] at hsig
+    cases hsig
 
-/-- Confinement of a canonical `p_out` run holds at every emitted step except
-    possibly the outside preemption (which indeed breaks it, see `OutRefuteA`). -/
-theorem k3m1_out_confinementExcept {M : CodeModel} (hE : M.elaborate = elaborateText) :
+/-- Confinement of a canonical `p_out` run. -/
+theorem k3m1_out_confinement {M : CodeModel} (hE : M.elaborate = elaborateText) :
     ∀ h, M.rowsHold p_out h → h.faults = false → h.cpuFaults = false →
     ∀ {es u}, ReachesBy (M.step p_out h) (M.init p_out) es u →
-    ∀ k st, (emitted CEv.emit es)[k]? = some st →
-      confinementAt ((M.start p_out).after ((emitted CEv.emit es).take k)) st ∨
-        st = .preempt 1 0 :=
-  fun h hrows hf hc {es u} hr => k3m1_out_confinementExceptFree hE h hrows hf hc _ _
+    Confinement (M.start p_out) (emitted CEv.emit es) :=
+  fun h hrows hf hc {es u} hr => k3m1_out_confinementFree hE h hrows hf hc _ _
     (admissibleStart_codeModel_start _) rfl rfl (admissibleCtl_init _) hr
 
 /-- Every share of a free-start `p_out` run passes a usable handle. -/
@@ -393,7 +414,7 @@ theorem k3m1_out_disjointFree {M : CodeModel} (hE : M.elaborate = elaborateText)
     ∀ {es u}, ReachesBy (M.step p_out h) ⟨s, ctl, fun _ => 0, []⟩ es u →
     DisjointRun s (emitted CEv.emit es) := by
   intro h hrows hf hc s ctl hs hdom hdurr hctl es u hr
-  obtain ⟨hconf1, hpw, -, hdma, hflush⟩ := out_rowsFacts hE hrows
+  obtain ⟨hconf1, hpw, -, hdma, hflush, -⟩ := out_rowsFacts hE hrows
   have hstepEq : M.step p_out h =
       CStep (elaborateText p_out) (Decl.ofText p_out) h := by
     simp only [CodeModel.step, CodeModel.decl, out_code_eq hE]
