@@ -93,7 +93,8 @@ theorem priv_act_early_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFault
       · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, cell, w, vv, rd, rfl⟩))))
     · -- const `8` at `11`
       rw [hpc, priv_instr_elab] at hinstr
-      simp only [show ¬((11 : Nat) = 10) by omega, ↓reduceIte, Option.some.injEq] at hinstr
+      simp only [show ¬((11 : Nat) = 10) by omega,
+        ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
       refine ⟨⟨refCore_actRef hcore (Or.inl rfl) 0 _ _,
