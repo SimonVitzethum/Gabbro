@@ -363,7 +363,10 @@ theorem priv_hist_facts_step {M : CodeModel} (hE : M.elaborate = elaborateText)
           Bool.false_eq_true, if_false]
       cases hrnd : randomDraw (Decl.ofText p_priv) (privAdv hw (M.init p_priv) a h0).1 with
       | none =>
-        simp only [hrnd, Option.map_none]
+        rw [match_map_none_gen (show ((randomDraw (Decl.ofText p_priv)
+            (privAdv hw (M.init p_priv) a h0).1).map (fun r => r.2.2)) = none from by
+          rw [hrnd]
+          simp only [Option.map_none])]
         rw [hAdv]
         have hrnd' : randomDraw (Decl.ofText p_priv) (recvChoice u 0 m).1 = none := by
           rw [← hAdv]
