@@ -145,6 +145,7 @@ theorem r10_run_b {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
     (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields hctlP (M.code r10)).2.2.2.2.2.2.1 1 |>.trans (by
       have hshapeLaba7 : a7.ref.shapeLab = 0 := by
         rw [← hafter1, hes1]
+        simp only [State.after, emitted, CEv.emit, r10Evs1, Step.apply, joinLabel]
         rfl
       rw [hvctlP]
       show joinLabel (joinLabel (((a7.ctl 1).atJoin (M.code r10)).lab 5)
