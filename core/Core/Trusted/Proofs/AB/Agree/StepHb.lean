@@ -283,6 +283,16 @@ theorem freeAlloc_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
         | _ => cases hJ
     | _ => cases ha
 
+/-- No spawn of `ctx` before `j` in a run stays none in its reading. -/
+theorem no_spawn_read {dom : Ctx → Domain} {run : Run} {ctx j : Nat}
+    (hno : ∀ k, k < j → ∀ c₀ d, run[k]? ≠ some (.spawn c₀ ctx d)) :
+    ¬ ∃ s c₀ d, s < j ∧ (readX dom dR run).event s = some (.spawn c₀ ctx d) := by
+  rintro ⟨s, c₀, d, hsj, hev⟩
+  obtain ⟨hslen, hstep⟩ := reading_at (s₀ := State.empty dom dR)
+    (hev : (readRun (State.empty dom dR) [] run)[s]? = some (.spawn c₀ ctx d))
+  have hr : run[s] = .spawn c₀ ctx d := readStep_spawn hstep.symm
+  exact hno s hsj c₀ d (by rw [List.getElem?_eq_getElem hslen, hr])
+
 /-- Every synchronisation edge of A between two steps is a happens-before edge of the reading. -/
 theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
     {i j : Nat} (h : stepSync run i j) : Hb (readX dom dR run) i j := by
@@ -291,7 +301,8 @@ theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     ⟨hI, s, hJ⟩ | ⟨c, q, m, hI, hJ, hq⟩ |     ⟨c, cap, d, shp, b, s, a, asz, hI, hJ, hai, ha, hno, h1, h2⟩ |
     ⟨c, c', l, hI, hJ⟩ |     ⟨c1, v1, e1, a1, d1, c2, v2, e2, a2, d2, hI, hJ, hw, hrel, hacq, _, hk, hloc, hblk⟩ |
     ⟨c, c', s, hJ, hI, hgive, hnoc⟩ | ⟨c, c', c'', hI, hJ, hnoc⟩ |
-    ⟨c, v, e, a, d, c', h, hI, hJ, hloc, hgen, hnoc⟩ | ⟨c, v, e, c', h, hI, hJ, hloc, hgen, hnoc⟩
+    ⟨c, v, e, a, d, c', h, hI, hJ, hloc, hgen, hc0, hnospawn, hnoc⟩ |
+    ⟨c, v, e, c', h, hI, hJ, hloc, hgen, hc0, hnospawn, hnoc⟩
   · exact Hb.sw (Or.inr (Or.inl ⟨hij, Or.inl ⟨c, c', l, r, ev_of_run hI, ev_of_run hJ,
       fun k k1 k2 c'' r'' => ⟨fun he => (hno k k1 k2 c'' r'').1 (run_release_of (dR := dR) (dom := dom) he),
         fun he => (hno k k1 k2 c'' r'').2 (run_acquire_of (dR := dR) (dom := dom) he)⟩⟩⟩))
@@ -346,11 +357,23 @@ theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     · exact Or.inr (Or.inl ⟨c₁, toHandle h, _, _, rfl⟩)
     · exact Or.inr (Or.inr ⟨c₁, toHandle h, _, rfl⟩)
   · exact Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hij, Or.inr ⟨c, c', _, c'', ev_of_run hI, ev_of_run hJ⟩⟩)))))
-  · exact Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, _, _, _, _, ev_of_run hI, ev_of_run hJ,
-      hloc, hgen, hij, fun k k1 k2 hev => hnoc k k1 k2 ((crash_reading (dR := dR) (dom := dom)).mpr hev)⟩))))))
-  · exact Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨toHandle v, e, c', toHandle h,
+  · have hctx : e.ctx = c := ctx_of_run hR hI
+    refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, _, _, _, _, ev_of_run hI, ev_of_run hJ,
+      hloc, hgen, hij, fun k k1 k2 hev => hnoc k k1 k2 ((crash_reading (dR := dR) (dom := dom)).mpr hev), ?_, ?_⟩))))))
+    · intro h0
+      exact hc0 (hctx.symm.trans h0)
+    · intro hsp
+      obtain ⟨s, c₀, d, hsj, hev⟩ := hsp
+      exact no_spawn_read (ctx := c) hnospawn ⟨s, c₀, d, hsj, by rwa [hctx] at hev⟩
+  · have hctx : e.ctx = c := ctx_of_run hR hI
+    refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨toHandle v, e, c', toHandle h,
       ev_of_run hI, ev_of_run hJ, hloc, hgen, hij,
-      fun k k1 k2 hev => hnoc k k1 k2 ((crash_reading (dR := dR) (dom := dom)).mpr hev)⟩))))))
+      fun k k1 k2 hev => hnoc k k1 k2 ((crash_reading (dR := dR) (dom := dom)).mpr hev), ?_, ?_⟩))))))
+    · intro h0
+      exact hc0 (hctx.symm.trans h0)
+    · intro hsp
+      obtain ⟨s, c₀, d, hsj, hev⟩ := hsp
+      exact no_spawn_read (ctx := c) hnospawn ⟨s, c₀, d, hsj, by rwa [hctx] at hev⟩
 
 /-- A's happens-before on the steps of a run is part of B's on its reading. -/
 theorem stepHb_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)

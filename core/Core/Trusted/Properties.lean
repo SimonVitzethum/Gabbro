@@ -184,9 +184,12 @@ between, a context spawned and its steps, a
      access of an outside party through that mapping has completed. That is real ordering, not a merit of the program,
      and row `21` is required for every text with an outside party or a device, so the edge is stated on the steps
      alone, exactly as narrowly as that ordering reaches: only a revoke (not a free or a quarantine, which do not
-     withdraw a mapping), only the same generation, and only before the revoke (an access after the revoke stays an
-     error). Without row `21` a device keeps writing through its stale translation cache after the revoke; those
-     legs read that behaviour otherwise, so no edge is claimed for it here. B carries the same edge (`Sw` there). -/
+     withdraw a mapping), only the same generation, only before the revoke (an access after the revoke stays an
+     error), and only for an outside party — a context other than `0` that no step before the revoke spawns (a
+     context of the program other than `0` is started only by a spawn, so an access of a spawned context before a
+     revoke stays unordered unless the program synchronises it). Without row `21` a device keeps writing through
+     its stale translation cache after the revoke; those legs read that behaviour otherwise, so no edge is claimed
+     for it here. B carries the same edge (`Sw` there). -/
 def stepSync (run : Run) (i j : Nat) : Prop :=
   i < j ∧
   ((∃ c c' l r, run[i]? = some (.lockRelease c l) ∧ run[j]? = some (.lockAcquire c' l r) ∧
@@ -214,9 +217,13 @@ def stepSync (run : Run) (i j : Nat) : Prop :=
     (∃ c c' c'', run[i]? = some (.preempt c c') ∧ run[j]? = some (.join c'' c') ∧
       ∀ k, i < k → k < j → run[k]? ≠ some .crash) ∨
     (∃ c v e a d c' h, run[i]? = some (.access c v e a d) ∧ run[j]? = some (.revoke c' h) ∧
-      v.loc = h.loc ∧ v.gen = h.gen ∧ ∀ k, i < k → k < j → run[k]? ≠ some .crash) ∨
+      v.loc = h.loc ∧ v.gen = h.gen ∧ c ≠ 0 ∧
+      (∀ k, k < j → ∀ c₀ d, run[k]? ≠ some (.spawn c₀ c d)) ∧
+      ∀ k, i < k → k < j → run[k]? ≠ some .crash) ∨
     (∃ c v e c' h, run[i]? = some (.devWrite c v e) ∧ run[j]? = some (.revoke c' h) ∧
-      v.loc = h.loc ∧ v.gen = h.gen ∧ ∀ k, i < k → k < j → run[k]? ≠ some .crash))
+      v.loc = h.loc ∧ v.gen = h.gen ∧ c ≠ 0 ∧
+      (∀ k, k < j → ∀ c₀ d, run[k]? ≠ some (.spawn c₀ c d)) ∧
+      ∀ k, i < k → k < j → run[k]? ≠ some .crash))
 
 /-- Happens-before on the steps of a run: program order (steps of one context in order, the hardware's steps in none)
 and synchronisation, closed under transitivity. -/

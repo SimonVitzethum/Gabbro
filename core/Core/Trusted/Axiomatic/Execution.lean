@@ -38,7 +38,10 @@ hand-over (`handoff`); a spawn before every later non-hardware event of the new 
     write before a revoke of the same handle (same base and generation, no crash between), as in A: under catalogue
     row `21` the revoke withdraws the mapping only once every earlier outside access through it has completed, and
     row `21` is required for every text with an outside party or a device; without the row the device keeps writing
-    through its stale translation cache after the revoke, which the legs read otherwise. There is no start separation
+    through its stale translation cache after the revoke, which the legs read otherwise. The edge reaches only an
+    outside party — a context other than `0` no spawn before the revoke creates (a context of the program other
+    than `0` acts only after a spawn of it since the last crash, in `ExecutionOf`) — so an access of a spawned
+    context before a revoke stays unordered unless the program synchronises it. There is no start separation
 in this relation or in happens-before: both cross a crash along the hand-over edges (every event to a later crash and a
 crash to every later event), so a spawn before a crash happens-before the new context's events after it. The guarantees
 that need one start name their crash condition themselves (`LiveAt`, `HoldsLock`, `DomainAt` and the index conditions of
@@ -55,10 +58,12 @@ def Sw (x : Execution) (i j : Nat) : Prop :=
     (∃ c c' hs c'', x.event i = some (.preempt c c' hs) ∧ x.event j = some (.join c'' c'))) ∨
   (∃ h e a d c h2, x.event i = some (.access h e a d) ∧ x.event j = some (.revoke c h2) ∧
       h.base = h2.base ∧ h.gen = h2.gen ∧ i < j ∧
-      ∀ k, i < k → k < j → x.event k ≠ some .crash) ∨
+      (∀ k, i < k → k < j → x.event k ≠ some .crash) ∧ e.ctx ≠ 0 ∧
+      ¬ ∃ s c₀ d, s < j ∧ x.event s = some (.spawn c₀ e.ctx d)) ∨
   (∃ h e c h2, x.event i = some (.devWrite h e) ∧ x.event j = some (.revoke c h2) ∧
       h.base = h2.base ∧ h.gen = h2.gen ∧ i < j ∧
-      ∀ k, i < k → k < j → x.event k ≠ some .crash))
+      (∀ k, i < k → k < j → x.event k ≠ some .crash) ∧ e.ctx ≠ 0 ∧
+      ¬ ∃ s c₀ d, s < j ∧ x.event s = some (.spawn c₀ e.ctx d)))
 
 /-- Happens-before: the transitive closure of program order and synchronises-with. -/
 inductive Hb (x : Execution) : Nat → Nat → Prop where
