@@ -44,7 +44,10 @@ theorem bypassAt_eq_nil {head lbl ch : Nat} {qlab : Nat → Nat} {x : Execution}
           rcases hform u ev heu with rfl | ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl |
             ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨l', v, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨l', rfl⟩ |
             ⟨l', rfl⟩ <;> exact fun h => Bool.noConfusion h
-      rw [hnone]
+      exact (congrArg (fun o : Option Nat => o.elim []
+        (fun u => match x.event u with
+          | some (.devWrite _ e) => [(e.ctx, l, i, false)] | _ => [])) hnone).trans
+        Option.elim_none
   intro i
   induction i with
   | zero => rfl
