@@ -66,13 +66,14 @@ theorem printTextOf_noDevice_noOutside {ds : List DeclLine} {ss : List Stmt}
     | nil => intro _ c; rfl
     | cons d l ih =>
       intro hl c
-      simp only [List.any_cons]
-      rw [hpoint2 (d :: l) d List.mem_cons_self (hl d List.mem_cons_self) c]
-      simp only [Bool.false_or]
-      exact ih (fun d' hd' => hl d' (List.mem_cons_of_mem _ hd')) c
+      have hd := hl d List.mem_cons_self
+      cases d <;> first
+        | exact (hd _ _ rfl).elim
+        | (simp only [List.any_cons, Bool.false_or];
+            exact ih (fun d' hd' => hl d' (List.mem_cons_of_mem _ hd')) c)
   refine ⟨?_, fun c => ?_⟩
-  · rw [devicesOfText_printTextOf hds hss hne, hfilt ds hdev]
-    rfl
+  · rw [devicesOfText_printTextOf hds hss hne]
+    simp only [hfilt ds hdev, List.foldl_nil]
   · rw [decl_outside_printTextOf hds hss hne]
     exact hany ds hout c
 
