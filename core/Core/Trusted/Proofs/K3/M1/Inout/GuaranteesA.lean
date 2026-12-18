@@ -214,7 +214,7 @@ theorem k3m1_inoutFam_aGuarantees {M : CodeModel} {txt : String} {base : Nat}
             rw [hpend] at hm
             cases hm
     exact ((allSteps_reaches_inout F hf hc hP) (inoutInv_init F) hr).2
-
+  refine ⟨?_, ⟨hdisj, ?_, ?_, hask, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_, ?_⟩
   · refine ⟨hmemSafe,
       allSteps_allowed_inout hallowed (by
         intro s r hr
