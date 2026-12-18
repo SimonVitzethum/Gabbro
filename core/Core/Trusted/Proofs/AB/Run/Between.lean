@@ -211,6 +211,24 @@ theorem reading_between {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Dom
     | writeBack l =>
       rw [hr] at hofHw
       cases hofHw
+    | preempt o c' =>
+      rw [hr] at ho hctx
+      have h1 := ho.1
+      rw [show o = c from hctx, hc] at h1
+      cases h1
+    | devWrite o via ev =>
+      rw [hr] at ho hctx
+      have h1 := ho.1
+      rw [show o = c from hctx, hc] at h1
+      cases h1
+    | drainDev l =>
+      rw [hr] at hofHw
+      cases hofHw
+    | flushDev o loc gen =>
+      rw [hr] at ho hctx
+      have h1 : decl.outside o = true := ho
+      rw [show o = c from hctx, hc] at h1
+      cases h1
     | _ =>
       rw [hr] at ho
       exact (ho : False).elim
