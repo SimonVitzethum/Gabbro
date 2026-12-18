@@ -270,22 +270,52 @@ theorem r10_run_a {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
           exact hcapB 1 |>.trans
             ((Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields_gen (l := a2.ctl 0)
               (M.code r10)).2.2.2.1 1 |>.trans hcap2))))
+  have hcapLab1a5 : ((a5.ctl 0).atJoin (M.code r10)).capLab 1 = 0 :=
+    (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields_gen (M.code r10)).2.2.2.2.2.2.1 1 |>.trans (by
+      rw [hvctl5]
+      exact (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields_gen (M.code r10)).2.2.2.2.2.2.1 1 |>.trans
+        (by
+          rw [hvctl4, hvctl3]
+          exact hcapLabB 1 |>.trans
+            ((Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields_gen (l := a2.ctl 0)
+              (M.code r10)).2.2.2.2.2.2.1 1 |>.trans (by
+              rw [hcapLab2,
+                (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields hctl1 (M.code r10)).2.2.1 0 |>.trans
+                  (hlab1 0),
+                (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields hctl1 (M.code r10)).2.2.2.2.2.2.2.2.2.2,
+                hshapeLab1, joinLabel_zero_right, joinLabel_zero_left]))))
+  have hctlLaba5 : ((a5.ctl 0).atJoin (M.code r10)).ctlLab = 0 :=
+    hctlLab_of _ hatJoinA5ctl
+  have hcellsA5 : a5.ref.cells 0 =
+      some ⟨512, (M.start r10).dom 0, 0, 0, .data, 0, .live, (fun _ => some (0, 1)), false⟩ := by
+    rw [href5, href4, href3, hrefB, href2, href1]
+    repeat (rw [apply_touch])
+    rw [(apply_tick_fields _ 0 _ _).1, (apply_tick_fields _ 0 _ _).1,
+      (apply_tick_fields _ 0 _ _).1,
+      (apply_alloc_fields _ 0 0 512 0 .data 0 _ (fun _ => some (0, 1)) false 0).1, updAtSelf]
+    rfl
+  have hcellLabela5 : cellLabel a5.ref ⟨0, 0, true⟩ = 0 := by
+    unfold cellLabel
+    rw [hcellsA5]
+    dsimp only
+    rw [if_pos ⟨rfl, by decide⟩]
   have hexec6 : Exec h a5.ref 0 ((a5.ctl 0).atJoin (M.code r10))
       (h.dur (.grant 1 4 none) (a5.uarch (h.timingCell (a5.ref.dom 0)))
         (ctlView (a5.ctl 0) (.grant 1 4 none)))
       a5.wallTimeline (.grant 1 4 none)
-      (some (.grant 0 1 ⟨0, 0, true⟩ none))
+      (some (.grant 0 1 ⟨0, 0, true⟩ none 0))
       ((((a5.ctl 0).atJoin (M.code r10))).next) := by
     have h0 := Exec.grant (hw := h) (s := a5.ref) (c := 0)
       (l := (a5.ctl 0).atJoin (M.code r10))
       (d := h.dur (.grant 1 4 none) (a5.uarch (h.timingCell (a5.ref.dom 0)))
         (ctlView (a5.ctl 0) (.grant 1 4 none)))
       (tl := a5.wallTimeline) 1 4 none
-    simp only [hreg4atJoin, hcap1atJoin5, authMsg] at h0
+    simp only [hreg4atJoin, hcap1atJoin5, authMsg, hcellLabela5, hcapLab1a5, hctlLaba5,
+      joinLabel_zero_zero] at h0
     exact h0
   obtain ⟨a6, hstep6, hvctl6, hoth6, href6⟩ := act_from (M := M) (p := r10) (h := h)
     (u := a5) (c := 0) (instr := .grant 1 4 none)
-    (r := some (.grant 0 1 ⟨0, 0, true⟩ none))
+    (r := some (.grant 0 1 ⟨0, 0, true⟩ none 0))
     (l := (((a5.ctl 0).atJoin (M.code r10))).next)
     (not_codeFinal_of hstart5' hend5' hout0) hout0 hstart5' hend5' (by rw [hpc5]; exact hinstr5) hexec6
   have hpc6 : (a6.ctl 0).pc = 9 := by
@@ -306,7 +336,7 @@ theorem r10_run_a {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
     rfl
   have hheld6 : a6.ref.held 1 = [⟨0, 0, true⟩] := by
     rw [href6]
-    show (Step.apply a5.ref (.grant 0 1 ⟨0, 0, true⟩ none)).held 1 =
+    show (Step.apply a5.ref (.grant 0 1 ⟨0, 0, true⟩ none 0)).held 1 =
       [⟨0, 0, true⟩]
     rw [(apply_grant_fields a5.ref 0 1 ⟨0, 0, true⟩ none).1, updAtSelf, hheld5]
   have hctl1_6 : (a6.ctl 1) = (a5.ctl 1) := hoth6 1 (show (1 : Nat) ≠ 0 by omega)
@@ -441,7 +471,7 @@ theorem r10_run_a {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
         (ctlView (a3.ctl 0) (.spawn 3 0))) (Instr.spawn 3 0).readsArrival) := href4
   have href5' : a5.ref = Step.apply a4.ref (.tick 0 (h.dur (.const 4 1) (a4.uarch (h.timingCell (a4.ref.dom 0)))
         (ctlView (a4.ctl 0) (.const 4 1))) (Instr.const 4 1).readsArrival) := href5
-  have href6' : a6.ref = Step.apply (Step.apply a5.ref (.grant 0 1 ⟨0, 0, true⟩ none))
+  have href6' : a6.ref = Step.apply (Step.apply a5.ref (.grant 0 1 ⟨0, 0, true⟩ none 0))
       (.tick 0 (h.dur (.grant 1 4 none) (a5.uarch (h.timingCell (a5.ref.dom 0)))
         (ctlView (a5.ctl 0) (.grant 1 4 none))) (Instr.grant 1 4 none).readsArrival) := href6
   have href7' : a7.ref = Step.apply a6.ref (.tick 0 (h.dur (.const 2 1) (a6.uarch (h.timingCell (a6.ref.dom 0)))
@@ -471,7 +501,7 @@ theorem r10_run_a {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
               (h.touch (a4.uarch (h.timingCell (a4.ref.dom 0))) (.const 4 1)
                 (touchOf (a4.ctl 0) ((((a4.ctl 0).atJoin (M.code r10)).set 4 1
                       (((a4.ctl 0).atJoin (M.code r10)).ctlLab)).next) (.const 4 1)))),
-            (.grant 0 1 ⟨0, 0, true⟩ none),
+            (.grant 0 1 ⟨0, 0, true⟩ none 0),
             (.tick 0 (h.dur (.grant 1 4 none) (a5.uarch (h.timingCell (a5.ref.dom 0)))
               (ctlView (a5.ctl 0) (.grant 1 4 none))) (Instr.grant 1 4 none).readsArrival),
             (.touch 0 (h.timingCell (a5.ref.dom 0)) (h.touch (a5.uarch (h.timingCell (a5.ref.dom 0))) (.grant 1 4 none)
