@@ -373,14 +373,12 @@ theorem capHistB_emit_at {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw :
         · cases hcon
           have hKr : GenCapRange t.pc k :=
             ends_pc_genCapRange F hins (Or.inl rfl)
-          obtain ⟨a1, sz1, own1, l1, kd1, pu1, st1, hcr1, hcell1, hne1⟩ :=
+          obtain ⟨a1, sz1, own1, l1, kd1, pu1, st1, ⟨c1, du1, ly1, shp1, he1⟩, hcell1, hne1⟩ :=
             genB_alive hgenB (Or.inl hKr)
-          obtain ⟨a2, own2, l2, kd2, pu2, hcr2, ha2i⟩ :=
+          obtain ⟨a2, own2, l2, kd2, pu2, ⟨c2, du2, ly2, shp2, he2⟩, ha2i⟩ :=
             cellsAt_some_created f (t.cap k).base sz1 (t.cap k).gen st1 hcell1
-          obtain ⟨c1, du1, ly1, shp1, he1⟩ := hcr1
-          obtain ⟨c2, du2, ly2, shp2, he2⟩ := hcr2
           have haa : a1 = a2 := alloc_eq_of_sameGen hfresh he1 he2
-          exact ⟨⟨a1, sz1, own1, l1, kd1, pu1, hcr1, by omega⟩,
+          exact ⟨⟨a1, sz1, own1, l1, kd1, pu1, ⟨c1, du1, ly1, shp1, he1⟩, by omega⟩,
             ⟨sz1, st1, hcell1, hne1⟩⟩
         · cases hcon
         · cases hcon
@@ -390,14 +388,12 @@ theorem capHistB_emit_at {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw :
         · cases hcon
           have hKr : GenCapRange t.pc k :=
             ends_pc_genCapRange F hins (Or.inr (Or.inl rfl))
-          obtain ⟨a1, sz1, own1, l1, kd1, pu1, st1, hcr1, hcell1, hne1⟩ :=
+          obtain ⟨a1, sz1, own1, l1, kd1, pu1, st1, ⟨c1, du1, ly1, shp1, he1⟩, hcell1, hne1⟩ :=
             genB_alive hgenB (Or.inl hKr)
-          obtain ⟨a2, own2, l2, kd2, pu2, hcr2, ha2i⟩ :=
+          obtain ⟨a2, own2, l2, kd2, pu2, ⟨c2, du2, ly2, shp2, he2⟩, ha2i⟩ :=
             cellsAt_some_created f (t.cap k).base sz1 (t.cap k).gen st1 hcell1
-          obtain ⟨c1, du1, ly1, shp1, he1⟩ := hcr1
-          obtain ⟨c2, du2, ly2, shp2, he2⟩ := hcr2
           have haa : a1 = a2 := alloc_eq_of_sameGen hfresh he1 he2
-          exact ⟨⟨a1, sz1, own1, l1, kd1, pu1, hcr1, by omega⟩,
+          exact ⟨⟨a1, sz1, own1, l1, kd1, pu1, ⟨c1, du1, ly1, shp1, he1⟩, by omega⟩,
             ⟨sz1, st1, hcell1, hne1⟩⟩
         · cases hcon
       | revoke k =>
@@ -407,14 +403,12 @@ theorem capHistB_emit_at {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw :
         · cases hcon
           have hKr : GenCapRange t.pc k :=
             ends_pc_genCapRange F hins (Or.inr (Or.inr rfl))
-          obtain ⟨a1, sz1, own1, l1, kd1, pu1, st1, hcr1, hcell1, hne1⟩ :=
+          obtain ⟨a1, sz1, own1, l1, kd1, pu1, st1, ⟨c1, du1, ly1, shp1, he1⟩, hcell1, hne1⟩ :=
             genB_alive hgenB (Or.inl hKr)
-          obtain ⟨a2, own2, l2, kd2, pu2, hcr2, ha2i⟩ :=
+          obtain ⟨a2, own2, l2, kd2, pu2, ⟨c2, du2, ly2, shp2, he2⟩, ha2i⟩ :=
             cellsAt_some_created f (t.cap k).base sz1 (t.cap k).gen st1 hcell1
-          obtain ⟨c1, du1, ly1, shp1, he1⟩ := hcr1
-          obtain ⟨c2, du2, ly2, shp2, he2⟩ := hcr2
           have haa : a1 = a2 := alloc_eq_of_sameGen hfresh he1 he2
-          exact ⟨⟨a1, sz1, own1, l1, kd1, pu1, hcr1, by omega⟩,
+          exact ⟨⟨a1, sz1, own1, l1, kd1, pu1, ⟨c1, du1, ly1, shp1, he1⟩, by omega⟩,
             ⟨sz1, st1, hcell1, hne1⟩⟩
       | _ =>
         rcases hends with ⟨cf, d, shp, hcon⟩ | ⟨cf, hcon⟩ | ⟨cf, hcon⟩ <;> cases hcon
