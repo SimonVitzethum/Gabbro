@@ -71,9 +71,9 @@ theorem ref_after_emit {code : Code} {decl : Decl} {h : Hw} {u : CSys} {e : Opti
     rw [show List.foldl Step.apply u.ref (Option.toList _) = applyOpt u.ref _ from
       htoList _ _]
     rfl
-  | env hfin hout => rfl
+  | env hout => rfl
   | spec hfin hout hstarted hended hpcEq hwin htrans => rfl
-  | noise hfin htouches => rfl
+  | noise htouches => rfl
   | glitch hfin hcpu hout hstarted hended => rfl
 
 /-- A per-step predicate proved at every event of an ask-once run holds on the emitted
@@ -118,7 +118,7 @@ theorem askOnceRun_inout {M : CodeModel} {txt : String} {base : Nat}
       rcases hev with (⟨d, cell, w, rfl, hpc⟩ | ⟨d, cell, w, rfl, -⟩ |
         ⟨d, cell, w, rfl, -⟩ | ⟨vv, d, cell, w, rfl, -, -⟩ | ⟨d, cell, w, rfl, -⟩ |
         ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ |
-        ⟨cell, w, rfl⟩)
+        ⟨cell, w, rfl⟩ | ⟨l, rfl⟩)
       · have hemit : CEv.emit (some (.act 0 (some (.ask 0 0)) true d cell w false)) =
             [.ask 0 0, .tick 0 d false, .touch 0 cell w] := rfl
         rw [hemit]
@@ -160,6 +160,9 @@ theorem askOnceRun_inout {M : CodeModel} {txt : String} {base : Nat}
         rw [hemit]
         exact allSteps_cons True.intro allSteps_nil
       · have hemit : CEv.emit (some (.noise cell w)) = [.noise cell w] := rfl
+        rw [hemit]
+        exact allSteps_cons True.intro allSteps_nil
+      · have hemit : CEv.emit (some (.env (.drainDev l))) = [.drainDev l] := rfl
         rw [hemit]
         exact allSteps_cons True.intro allSteps_nil)
     (inoutInv_init F) hr).2
@@ -181,7 +184,7 @@ theorem askProvenance_inout {M : CodeModel} {txt : String} {base : Nat}
       rcases hev with (⟨d, cell, w, rfl, hpc⟩ | ⟨d, cell, w, rfl, -⟩ |
         ⟨d, cell, w, rfl, -⟩ | ⟨vv, d, cell, w, rfl, -, -⟩ | ⟨d, cell, w, rfl, -⟩ |
         ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ |
-        ⟨cell, w, rfl⟩)
+        ⟨cell, w, rfl⟩ | ⟨l, rfl⟩)
       · have hemit : CEv.emit (some (.act 0 (some (.ask 0 0)) true d cell w false)) =
             [.ask 0 0, .tick 0 d false, .touch 0 cell w] := rfl
         rw [hemit]
@@ -223,6 +226,9 @@ theorem askProvenance_inout {M : CodeModel} {txt : String} {base : Nat}
         rw [hemit]
         exact allSteps_cons True.intro allSteps_nil
       · have hemit : CEv.emit (some (.noise cell w)) = [.noise cell w] := rfl
+        rw [hemit]
+        exact allSteps_cons True.intro allSteps_nil
+      · have hemit : CEv.emit (some (.env (.drainDev l))) = [.drainDev l] := rfl
         rw [hemit]
         exact allSteps_cons True.intro allSteps_nil)
     (inoutInv_init F) hr).2

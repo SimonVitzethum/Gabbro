@@ -28,7 +28,7 @@ theorem shown_untimed (e : Ev) (s : List Ev) :
 /-- The classified form of `p0` is preserved by untiming. -/
 theorem bEventForm_untimed {e : Ev} (h : BEventForm e) : BEventForm e.untimed := by
   rcases h with rfl | ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, hlab, hpay⟩ | rfl |
-    ⟨pc, n, cell, w, sc, ds, rfl, hpc⟩ | ⟨cell, w, rfl⟩ | ⟨lv, rfl⟩
+    ⟨pc, n, cell, w, sc, ds, rfl, hpc⟩ | ⟨cell, w, rfl⟩ | ⟨lv, rfl⟩ | ⟨lv, rfl⟩
   · exact Or.inl rfl
   · exact Or.inr (Or.inl ⟨0, rd, rfl⟩)
   · exact Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩))
@@ -36,7 +36,8 @@ theorem bEventForm_untimed {e : Ev} (h : BEventForm e) : BEventForm e.untimed :=
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨pc, n, 0, 0, sc, ds, rfl, hpc⟩)))))
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩))))))
-  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨lv, rfl⟩))))))
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨lv, rfl⟩)))))))
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨lv, rfl⟩)))))))
 
 /-- The head form of a phase is preserved by untiming. -/
 theorem nextForm_untimed {φ : BPhaseL} {e : Ev} (h : NextForm φ e) : NextForm φ e.untimed := by
@@ -79,10 +80,10 @@ theorem mb0_step_cases {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
       M0.execsB p0 {h with isolated := fun _ => false, wall := w} x ∧
       x.StartsWithUntimed (s ++ [e]) ∧ BEventForm e.untimed ∧
       (NextForm (phaseOf s) e.untimed ∨ (∃ cell wv, e.untimed = .noise cell wv) ∨
-        ∃ lv, e.untimed = .writeBack lv) := by
+        (∃ lv, e.untimed = .writeBack lv) ∨ ∃ lv, e.untimed = .drainDev lv) := by
   obtain ⟨e, x, hxB, hstart, rfl, rfl⟩ := hstep
   obtain ⟨w, hx⟩ := hxB
-  obtain ⟨hwf, -, -, -, -, -, -, -, hctxs, -⟩ := hx.1
+  obtain ⟨hwf, -, -, -, -, -, -, -, -, -, hctxs, -⟩ := hx.1
   obtain ⟨evs, hEv, hcInfo⟩ := hctxs 0
   have hThread := (hcInfo.1 (p0_declAt.1 0)).1
   have hsorted : evs.Pairwise (fun a b => a.1 < b.1) :=
@@ -112,7 +113,7 @@ theorem mb0_step_cases {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
     exact bEventForm_untimed hform_evx
   refine ⟨e, x, w, rfl, rfl, hx, hstart, hformU, ?_⟩
   rcases hform_evx with rfl | ⟨d, rd, rfl⟩ | ⟨cell, wv, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl |
-    ⟨pc, nw, cell, wv, sc, ds, rfl, -⟩ | ⟨cell, wv, rfl⟩ | ⟨lv, rfl⟩
+    ⟨pc, nw, cell, wv, sc, ds, rfl, -⟩ | ⟨cell, wv, rfl⟩ | ⟨lv, rfl⟩ | ⟨lv, rfl⟩
   · have hcond : (Ev.send 0 ⟨0, 0, 0⟩ 0 false none).ctx = 0 ∧
         (Ev.send 0 ⟨0, 0, 0⟩ 0 false none).ofHw = false := ⟨rfl, rfl⟩
     have hmem : (s.length, Ev.send 0 ⟨0, 0, 0⟩ 0 false none) ∈ evs :=
@@ -171,7 +172,8 @@ theorem mb0_step_cases {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
       exact phaseAfter_eq_phaseOf hf hc ⟨w, hx⟩ hstart_s hEv hsorted
     exact Or.inl (heu.symm ▸ (hφ ▸ nextForm_untimed (hnext s.length _ hmem rfl)))
   · exact Or.inr (Or.inl ⟨cell, wv, heu⟩)
-  · exact Or.inr (Or.inr ⟨lv, heu⟩)
+  · exact Or.inr (Or.inr (Or.inl ⟨lv, heu⟩))
+  · exact Or.inr (Or.inr (Or.inr ⟨lv, heu⟩))
 
 /-- At phase `p0` machine B is done for context `0`: its only step is the visible send. -/
 theorem done_p0_mb0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
@@ -189,7 +191,7 @@ theorem done_p0_mb0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     | true =>
       rw [hof] at hactor'
       cases hactor'
-  rcases hor with hnext | ⟨cell, wv, hnoise⟩ | ⟨lv, hwb⟩
+  rcases hor with hnext | ⟨cell, wv, hnoise⟩ | ⟨lv, hwb⟩ | ⟨lv, hdrain⟩
   · rw [hphase] at hnext
     rcases hnext with hsend | ⟨m, hrecv⟩ | ⟨n, cell, wv, sc, ds, hspec⟩ | hcrash
     · -- the send: visible
@@ -209,6 +211,9 @@ theorem done_p0_mb0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     cases hofEv
   · rw [hwb] at hofEv
     cases hofEv
+  · show (MB0 h).visible (some (e.untimed, e.shown (fun _ => false) none s)) = true
+    rw [← shown_untimed e s, hdrain]
+    rfl
 
 /-- Appending a non-crash event keeps an open instruction open. -/
 theorem openInstr_snoc_true {s : List Ev} {e : Ev}
@@ -315,6 +320,19 @@ theorem midCan_label_noise {h : Hw} (s : List Ev) (cell w : Nat) (v : Bool) :
 
 theorem midCan_label_writeBack {h : Hw} (s : List Ev) (lv : Nat) (v : Bool) :
     (MB0 h).midCan s (some (.writeBack lv, v)) 0 = openInstr (fun _ => false) s 0 := rfl
+
+theorem midCan_label_drainDev {h : Hw} (s : List Ev) (lv : Nat) (v : Bool) :
+    (MB0 h).midCan s (some (.drainDev lv, v)) 0 = openInstr (fun _ => false) s 0 := rfl
+
+/-- The shown flag of a drain label is its shown bit. -/
+theorem shown_label_drainDev {h : Hw} (lv : Nat) (v : Bool) :
+    (MB0 h).shown (some (.drainDev lv, v)) = v := by
+  show (v || false || false || false) = v
+  simp only [Bool.or_false]
+
+/-- The visibility of a drain label is its shown bit. -/
+theorem visible_label_drainDev {h : Hw} (lv : Nat) (v : Bool) :
+    (MB0 h).visible (some (.drainDev lv, v)) = v := rfl
 
 theorem midCan_label_send {h : Hw} (s : List Ev) (v : Bool) :
     (MB0 h).midCan s (some (.send 0 ⟨0, 0, 0⟩ 0 false none, v)) 0 = false := rfl

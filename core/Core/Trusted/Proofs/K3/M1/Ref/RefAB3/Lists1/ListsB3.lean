@@ -36,6 +36,9 @@ theorem execsB_of_classified_ctx0 {M : CodeModel} {p : String} {hw : Hw}
     (hNoCrash : ∀ i : Nat, evs[i]? = some .crash → False)
     (hNoNoise : ∀ (i cell w : Nat), evs[i]? = some (.noise cell w) → False)
     (hNoWriteBack : ∀ (i l : Nat), evs[i]? = some (.writeBack l) → False)
+    (hNoDrain : ∀ (i l : Nat), evs[i]? = some (.drainDev l) → False)
+    (hNoDevWrite : ∀ (i : Nat) (hh : Handle) (e : Event),
+      evs[i]? = some (.devWrite hh e) → False)
     (hNoPreempt : ∀ (i c c' : Nat) (hs : List Handle),
       evs[i]? = some (.preempt c c' hs) → False)
     (hRecv : ∀ (i c : Nat) (m : Message), evs[i]? = some (.recv c m) →
@@ -73,7 +76,9 @@ theorem execsB_of_classified_ctx0 {M : CodeModel} {p : String} {hw : Hw}
     fun i hi => (hNoCrash i hi).elim,
     fun hm => absurd hm (by rw [hmca]; exact Bool.false_ne_true),
     fun i cell w hi => (hNoNoise i cell w hi).elim,
-    fun i l hi => (hNoWriteBack i l hi).elim, ?_, rfl⟩,
+    fun i l hi => (hNoWriteBack i l hi).elim,
+    fun i l hi => (hNoDrain i l hi).elim,
+    fun i hh e hi => (hNoDevWrite i hh e hi).elim, ?_, rfl⟩,
     ?_, fun i c m hi => hRecv i c m hi,
     fun i hh e a d hi => hAccess i hh e a d hi,
     fun i l v hi => (hNoFault i l v hi).elim,
@@ -272,6 +277,8 @@ theorem k3m1_nv230_j28 {M : CodeModel} (hE : M.elaborate = elaborateText)
         simp only [evsPlain, List.mem_cons, List.mem_singleton, List.not_mem_nil,
           or_false, sendEvN, tickEvN, touchEvN, reduceCtorEq] at hm)
       (fun i l hi => mem4_no_writeBack hmem4 hi)
+      (fun i l hi => mem4_no_drainDev hmem4 hi)
+      (fun i hh e hi => mem4_no_devWrite hmem4 hi)
       (fun i c c' hs hi => mem4_no_preempt hmem4 hi)
       (fun i c m hi => (mem4_no_recv hmem4 hi).elim)
       (fun i hh e a d hi _ => (mem4_no_access hmem4 hi).elim)

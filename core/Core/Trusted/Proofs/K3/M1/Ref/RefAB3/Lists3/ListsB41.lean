@@ -53,6 +53,19 @@ theorem raceB14_no_writeBack {i l : Nat} (hi : evsRaceB14[i]? = some (.writeBack
   simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false, tickEvN, touchEvN,
     allocEv16, spawnEvB11, storeEvB14C0, storeEvB14, tickEvB11, touchEvB11, reduceCtorEq] at hm
 
+theorem raceB14_no_drainDev {i l : Nat} (hi : evsRaceB14[i]? = some (.drainDev l)) :
+    False := by
+  have hm := evsRaceB14_mem hi
+  simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false, tickEvN, touchEvN,
+    allocEv16, spawnEvB11, storeEvB14C0, storeEvB14, tickEvB11, touchEvB11, reduceCtorEq] at hm
+
+theorem raceB14_no_devWrite {i : Nat} {hh : Handle} {e : Event}
+    (hi : evsRaceB14[i]? = some (.devWrite hh e)) :
+    False := by
+  have hm := evsRaceB14_mem hi
+  simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false, tickEvN, touchEvN,
+    allocEv16, spawnEvB11, storeEvB14C0, storeEvB14, tickEvB11, touchEvB11, reduceCtorEq] at hm
+
 /-- No forced exit stands in the race list. -/
 theorem raceB14_no_preempt {i c c' : Nat} {hs : List Handle}
     (hi : evsRaceB14[i]? = some (.preempt c c' hs)) : False := by

@@ -150,7 +150,7 @@ theorem hwNoise_erfuellbar : ∃ h : Hw, M0.rowsHold p0 h ∧
       rfl
     · show h.imageIntact = true
       rfl
-  · refine ⟨hh0, ⟨9, by decide, rfl⟩, fun _ _ _ => Nat.zero_lt_one, rfl, ?_, rfl, rfl, rfl⟩
+  · refine ⟨hh0, ⟨9, by decide, rfl⟩, fun _ _ _ => Nat.zero_lt_one, rfl, ?_⟩
     intro tl x
     show tl.foldl (fun acc p => acc + p.2) 0 + x.2 ≤ (tl ++ [x]).foldl (fun acc p => acc + p.2) 0
     rw [List.foldl_append]
@@ -305,7 +305,9 @@ theorem execsB_of_mem {evs : List Ev}
     fun i l v hi => (mem4_no_fault hmem hi).elim,
     fun i hi => (mem4_no_crash hmem hi).elim, fun _ => mem4_mca hmem,
     fun i cell w hi => htouches cell,
-    fun i l hi => (mem4_no_writeBack hmem hi).elim, ?_, rfl⟩,
+    fun i l hi => (mem4_no_writeBack hmem hi).elim,
+    fun i l hi => (mem4_no_drainDev hmem hi).elim,
+    fun i h e hi => (mem4_no_devWrite hmem hi).elim, ?_, rfl⟩,
     (p0_selections.2.2.1).symm, fun i c m hi => (mem4_no_recv hmem hi).elim,
     fun i hh e a d hi => (mem4_no_access hmem hi).elim,
     fun i l v hi => (mem4_no_fault hmem hi).elim,

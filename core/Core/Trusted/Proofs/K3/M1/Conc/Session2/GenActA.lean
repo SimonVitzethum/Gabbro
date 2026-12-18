@@ -196,7 +196,7 @@ theorem cstep_sessGen_act {M : CodeModel} {txt : String} {outFirst : Bool}
       intro m hm
       rw [hregA0] at hm
       obtain ⟨hmem, hqid⟩ := Session.newestReceived_some_mem hm
-      obtain ⟨-, hlab, hpay⟩ := href.2.2.2.2.2.2.2.2.2.2.2 (0, m) hmem
+      obtain ⟨-, hlab, hpay⟩ := href.2.2.2.2.2.2.2.2.2.2.2.1 (0, m) hmem
       exact ⟨hqid, hlab, hpay, hmem⟩
     set d := h.dur (.take 1 0) (u.uarch (h.timingCell (u.ref.dom 0)))
       (ctlView (u.ctl 0) (.take 1 0)) with hd

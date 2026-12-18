@@ -378,24 +378,26 @@ theorem pGuess_sites : sitesOf p_guess =
   sitesOf_printTextOf pGuess_textOk pGuess_ne
 
 /-- The header of `p_out`: context `1` is outside with clearance `0`, and catalogue
-    rows `32` (the confinement of outside party `1`) and `304` (pages of at most `2 ^ 9`
-    words) are selected. -/
-def pOutD : List DeclLine := [.outside 1 0, .row 32, .row 304, .row 7, .row 3, .row 18]
+    rows `32` (the confinement of outside party `1`), `304` (pages of at most `2 ^ 9`
+    words), `13` (coherent DMA) and `21` (IOMMU flush) are selected: a text declaring an
+    outside party selects rows `13` and `21`. -/
+def pOutD : List DeclLine :=
+  [.outside 1 0, .row 32, .row 304, .row 7, .row 3, .row 18, .row 13, .row 21]
 
 /-- The body of `p_out`: allocate one whole page (`allocP`, page count `1` in register `3`, status in
     register `9`) and branch on the status at once: on failure (status `0`) the handle register holds
-    `noCap`, so the program jumps straight into the send loop at address `19` without ever using the
+    `noCap`, so the program jumps straight into the send loop at address `24` without ever using the
     handle. On success it stores `7` sequentially ordered at the first word while the program still
     holds the cell, then grants it to context `1` (register `3`). A second whole-page allocation,
     likewise status-checked, is shared with context `1` and then revoked. The send loop head is at
-    address `19`; jump and branch targets are absolute text lines (the three header lines count). -/
+    address `24`; jump and branch targets are absolute text lines (the eight header lines count). -/
 def pOutS : List Stmt :=
-  [.const (.num 3) 1, .allocP (.num 1) (.num 9) (.num 3) 0 0, .branch (.num 9) 10, .jump 22,
+  [.const (.num 3) 1, .allocP (.num 1) (.num 9) (.num 3) 0 0, .branch (.num 9) 12, .jump 24,
     .const (.num 0) 0, .const (.num 2) 7, .store (.num 1) (.num 0) (.num 2) .sc 0 0 none,
     .const (.num 3) 1, .grant (.num 1) (.num 3) none, .const (.num 3) 1,
-    .allocP (.num 1) (.num 9) (.num 3) 0 0, .branch (.num 9) 19, .jump 22, .const (.num 3) 1,
+    .allocP (.num 1) (.num 9) (.num 3) 0 0, .branch (.num 9) 21, .jump 24, .const (.num 3) 1,
     .share (.num 1) (.num 3), .revoke (.num 1), .send (.num 0) (.num 0) 0 0 false none,
-    .jump 22]
+    .jump 24]
 
 /-- The outside program. -/
 def p_out : String := printTextOf pOutD pOutS
@@ -406,7 +408,7 @@ theorem pOut_ne : pOutD.length + pOutS.length ≠ 0 := by
 theorem pOut_declPrintable : ∀ d ∈ pOutD, DeclPrintable d := by
   intro d hd
   simp only [pOutD, List.mem_cons, List.not_mem_nil, or_false] at hd
-  rcases hd with rfl | rfl | rfl | rfl | rfl | rfl <;> exact True.intro
+  rcases hd with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> exact True.intro
 
 theorem pOut_textOk : ∀ s ∈ pOutS, StmtTextOk s := by
   intro s hs
@@ -437,7 +439,7 @@ theorem pOut_code : ∀ i s, pOutS[i]? = some s →
       some (elaborateStmt (namedRegs p_out) s) :=
   fun i s hs => elaborateText_printTextOf_instr pOut_textOk pOut_ne hs
 
-theorem pOut_text : declLines p_out = pOutD ∧ rowsOfText p_out = [32, 304, 7, 3, 18] ∧
+theorem pOut_text : declLines p_out = pOutD ∧ rowsOfText p_out = [32, 304, 7, 3, 18, 13, 21] ∧
     osOfText p_out = 0 ∧ entriesOfText p_out = [] ∧ durableOfText p_out = none := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;>
     simp only [p_out, declLines_printTextOf pOut_declPrintable pOut_textOk pOut_ne,

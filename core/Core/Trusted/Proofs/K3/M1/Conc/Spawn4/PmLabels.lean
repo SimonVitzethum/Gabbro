@@ -56,7 +56,7 @@ def PmLabelForm (l : Option (CEv × Bool)) : Prop :=
   (∃ c pc n sc ds, l = some (.spec c pc n 0 0 sc ds, false) ∧
     ((c = 0 ∧ (pc = 4 ∨ pc = 5 ∨ pc = 6 ∨ pc = 7 ∨ pc = 8 ∨ pc = 9 ∨ pc = 10)) ∨
       (c = 2 ∧ (pc = 11 ∨ pc = 12)))) ∨
-  ∃ cell w, l = some (FamB.f1NoiseLabel cell w)
+  (∃ cell w, l = some (FamB.f1NoiseLabel cell w)) ∨ ∃ x, l = some (.env (.drainDev x), false)
 
 theorem pm_actor_sendA {M : CodeModel} {p : String} {h : Hw} {u : CSys} :
     (impl M p h).actor u (some pmSendALabel) = some 0 := rfl
@@ -87,6 +87,9 @@ theorem pm_actor_crash {M : CodeModel} {p : String} {h : Hw} {u : CSys} :
 
 theorem pm_actor_writeBack {M : CodeModel} {p : String} {h : Hw} {u : CSys} {x : Nat} :
     (impl M p h).actor u (some (.env (.writeBack x), false)) = none := rfl
+
+theorem pm_actor_drain {M : CodeModel} {p : String} {h : Hw} {u : CSys} {x : Nat} :
+    (impl M p h).actor u (some (.env (.drainDev x), false)) = none := rfl
 
 theorem pm_actor_spec {M : CodeModel} {p : String} {h : Hw} {u : CSys} {c pc n : Nat}
     {sc : List TChoice} {ds : Nat} :
@@ -201,6 +204,9 @@ theorem pm_shown_spec {M : CodeModel} {p : String} {h : Hw} {c pc n : Nat}
 theorem pm_shown_noise {M : CodeModel} {p : String} {h : Hw} {cell w : Nat} :
     (impl M p h).shown (some (FamB.f1NoiseLabel cell w)) = true := rfl
 
+theorem pm_shown_drain {M : CodeModel} {p : String} {h : Hw} {x : Nat} :
+    (impl M p h).shown (some (.env (.drainDev x), false)) = true := rfl
+
 /-- The jump of context `2` touches no word: the footprint premise of
     `IRun.split` for its completing segment is vacuous. -/
 theorem pm_touches_jump2 {M : CodeModel} {p : String} {h : Hw} {a : Nat} :
@@ -295,7 +301,7 @@ theorem pm_releases0_of_label {M : CodeModel} {p : String} {h : Hw}
     (hne : l ≠ some (.env .crash, false)) :
     Releases (impl M p h) 0 [l] = false := by
   rcases hl with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | ⟨c, m, rfl, -⟩ | hcr |
-    ⟨x, rfl⟩ | ⟨c, pc, n, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩
+    ⟨x, rfl⟩ | ⟨c, pc, n, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨x, rfl⟩
   · rfl
   · rfl
   · rfl
@@ -306,6 +312,7 @@ theorem pm_releases0_of_label {M : CodeModel} {p : String} {h : Hw}
   · rfl
   · rfl
   · exact (hne hcr).elim
+  · rfl
   · rfl
   · rfl
   · rfl
@@ -316,7 +323,7 @@ theorem pm_releases2_of_label {M : CodeModel} {p : String} {h : Hw}
     (hne : l ≠ some (.env .crash, false)) (hne2 : l ≠ some pmPreemptLabel) :
     Releases (impl M p h) 2 [l] = false := by
   rcases hl with rfl | rfl | rfl | rfl | hpr | rfl | rfl | rfl | ⟨c, m, rfl, -⟩ | hcr |
-    ⟨x, rfl⟩ | ⟨c, pc, n, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩
+    ⟨x, rfl⟩ | ⟨c, pc, n, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨x, rfl⟩
   · rfl
   · rfl
   · rfl
@@ -327,6 +334,7 @@ theorem pm_releases2_of_label {M : CodeModel} {p : String} {h : Hw}
   · rfl
   · rfl
   · exact (hne hcr).elim
+  · rfl
   · rfl
   · rfl
   · rfl
@@ -363,7 +371,8 @@ def PmPcFact (u v : CSys) (l : Option (CEv × Bool)) : Prop :=
   (∃ x, l = some (.env (.writeBack x), false) ∧ ∀ c', (v.ctl c').pc = (u.ctl c').pc) ∨
   (∃ c pc n sc ds, l = some (.spec c pc n 0 0 sc ds, false) ∧
     ∀ c', (v.ctl c').pc = (u.ctl c').pc) ∨
-  ∃ cell w, l = some (FamB.f1NoiseLabel cell w) ∧ ∀ c', (v.ctl c').pc = (u.ctl c').pc
+  (∃ cell w, l = some (FamB.f1NoiseLabel cell w) ∧ ∀ c', (v.ctl c').pc = (u.ctl c').pc) ∨
+  ∃ x, l = some (.env (.drainDev x), false) ∧ ∀ c', (v.ctl c').pc = (u.ctl c').pc
 
 
 end Gabbro.Core.Goal.M1

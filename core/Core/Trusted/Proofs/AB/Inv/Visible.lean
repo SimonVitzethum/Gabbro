@@ -23,7 +23,13 @@ variable {dur : Option (Nat × Nat)}
 def valueIn (evs : List Ev) : Option Nat → Nat
   | some u => match evs[u]? with
     | some (.access _ e _ _) => e.value
+    | some (.devWrite _ e) => e.value
     | some (.fault _ v) => v
+    | some (.drainDev l') => ((lastWhere u (fun k => match evs[k]? with
+        | some (.devWrite _ e) => e.kind.writes && decide (e.loc = l')
+        | _ => false)).bind fun k => match evs[k]? with
+        | some (.devWrite _ e) => some e.value
+        | _ => none).getD 0
     | _ => 0
   | none => 0
 
@@ -34,6 +40,11 @@ structure VisInv (s : State) (evs : List Ev) : Prop where
   word : ∀ l, s.word l = valueIn evs (visibleUpdate s.durRegion evs l)
   durable : ∀ l, s.durable l = valueIn evs (durableUpdate s.durRegion evs l)
   labels : ∀ b, (s.cells b).map cellKey = lastKeyAt evs b evs.length
+  pending : ∀ l c ev, s.devPending.find? (fun p => p.2.loc = l) = some (c, ev) →
+    ∃ (w : Nat) (h : Handle) (e : Event), evs[w]? = some (Ev.devWrite h e) ∧ e.kind.writes = true ∧
+      e.loc = l ∧ e.value = ev.value ∧
+      ∀ (w' : Nat) (h' : Handle) (e' : Event), w < w' → evs[w']? = some (Ev.devWrite h' e') →
+        e'.loc ≠ l ∨ e'.kind.writes ≠ true
 
 theorem visibleUpdate_lt {dur : Option (Nat × Nat)} {evs : List Ev} {l : Loc} {u : Nat}
     (h : visibleUpdate dur evs l = some u) : u < evs.length :=
@@ -68,7 +79,30 @@ theorem valueIn_snoc {evs : List Ev} {e : Ev} {o : Option Nat} (h : ∀ u, o = s
     valueIn (evs ++ [e]) o = valueIn evs o := by
   cases o with
   | none => rfl
-  | some u => simp only [valueIn, get_snoc_lt (h u rfl)]
+  | some u =>
+    have hlt : u < evs.length := h u rfl
+    simp only [valueIn, get_snoc_lt hlt]
+    cases he : evs[u]? with
+    | none => rfl
+    | some x =>
+      cases x with
+      | drainDev l' =>
+        show ((lastWhere u (fun k => match (evs ++ [e])[k]? with
+            | some (.devWrite _ ee) => ee.kind.writes && decide (ee.loc = l') | _ => false)).bind
+          (fun k => match (evs ++ [e])[k]? with | some (.devWrite _ ee) => some ee.value | _ => none)).getD 0 =
+          ((lastWhere u (fun k => match evs[k]? with
+            | some (.devWrite _ ee) => ee.kind.writes && decide (ee.loc = l') | _ => false)).bind
+          (fun k => match evs[k]? with | some (.devWrite _ ee) => some ee.value | _ => none)).getD 0
+        rw [lastWhere_congr (fun v hv => by rw [get_snoc_lt (hv.trans hlt)])]
+        cases hw : lastWhere u (fun k => match evs[k]? with
+            | some (.devWrite _ ee) => ee.kind.writes && decide (ee.loc = l') | _ => false) with
+        | none => rfl
+        | some w =>
+          have hwlt : w < u := (lastWhere_some hw).1
+          show (match (evs ++ [e])[w]? with | some (.devWrite _ ee) => some ee.value | _ => none).getD 0 =
+            (match evs[w]? with | some (.devWrite _ ee) => some ee.value | _ => none).getD 0
+          rw [get_snoc_lt (hwlt.trans hlt)]
+      | _ => rfl
 
 theorem survivesIn_last (evs : List Ev) (e : Ev) (l : Loc) : survivesIn (evs ++ [e]) l evs.length = true := by
   apply survivesIn_iff.mpr
@@ -79,35 +113,40 @@ theorem survivesIn_last (evs : List Ev) (e : Ev) (l : Loc) : survivesIn (evs ++ 
 
 /-- An event that the reading counts as no update of the word: no update, or the durable cell created again. -/
 theorem effIn_last_false {evs : List Ev} {e : Ev} {l : Loc}
-    (h : updatesIn (evs ++ [e]) l (some e) = false ∨ keepsIn dur (evs ++ [e]) evs.length = true) :
+    (h : updatesIn (evs ++ [e]) l (some e) = false ∨ keepsIn dur (evs ++ [e]) evs.length = true)
+    (hd : drainedAt (evs ++ [e]) l evs.length = false) :
     effIn dur (evs ++ [e]) l evs.length = false := by
   rw [effIn_last]
   rcases h with h | h
-  · rw [h, Bool.false_and]
+  · rw [h, hd]
+    rfl
   · rw [h, Bool.not_true, Bool.and_false]
 
 /-- An event that neither updates the word nor crashes leaves the update the word shows. -/
 theorem snoc_visible_keep {evs : List Ev} {e : Ev} (hcov : CovInv evs) {l : Loc}
     (hu : updatesIn (evs ++ [e]) l (some e) = false ∨ keepsIn dur (evs ++ [e]) evs.length = true)
+    (hd : drainedAt (evs ++ [e]) l evs.length = false)
     (hc : isCrash (some e) = false) :
     visibleUpdate dur (evs ++ [e]) l = visibleUpdate dur evs l := by
-  rw [visibleUpdate_eq dur, visibleUpdate_eq dur, length_snoc, lastWhere_succ, effIn_last_false hu, Bool.false_and]
+  rw [visibleUpdate_eq dur, visibleUpdate_eq dur, length_snoc, lastWhere_succ, effIn_last_false hu hd, Bool.false_and]
   exact lastWhere_congr fun v hv => by rw [effIn_snoc hcov hv, survivesIn_snoc hcov hc hv]
 
 /-- An event that neither updates nor persists the word nor crashes leaves the updates of the word. -/
 theorem snoc_neutral {evs : List Ev} {e : Ev} (hcov : CovInv evs) {l : Loc}
     (hu : updatesIn (evs ++ [e]) l (some e) = false ∨ keepsIn dur (evs ++ [e]) evs.length = true)
+    (hd : drainedAt (evs ++ [e]) l evs.length = false)
     (hp : persistsIn (evs ++ [e]) l (some e) = false) (hc : isCrash (some e) = false) :
     visibleUpdate dur (evs ++ [e]) l = visibleUpdate dur evs l ∧
       durableUpdate dur (evs ++ [e]) l = durableUpdate dur evs l := by
-  refine ⟨snoc_visible_keep hcov hu hc, ?_⟩
+  refine ⟨snoc_visible_keep hcov hu hd hc, ?_⟩
   unfold durableUpdate
-  rw [length_snoc, lastWhere_succ, effIn_last_false hu, Bool.false_and]
+  rw [length_snoc, lastWhere_succ, effIn_last_false hu hd, Bool.false_and]
   exact lastWhere_congr fun v hv => by rw [effIn_snoc hcov hv, persistedIn_snoc hcov hp hv]
 
 /-- An update of the word that is no crash and no durable cell created again becomes the update the word
     shows. -/
-theorem snoc_update_visible {evs : List Ev} {e : Ev} {l : Loc} (hu : updatesIn (evs ++ [e]) l (some e) = true)
+theorem snoc_update_visible {evs : List Ev} {e : Ev} {l : Loc}
+    (hu : (updatesIn (evs ++ [e]) l (some e) || drainedAt (evs ++ [e]) l evs.length) = true)
     (hk : keepsIn dur (evs ++ [e]) evs.length = false) :
     visibleUpdate dur (evs ++ [e]) l = some evs.length := by
   rw [visibleUpdate_eq dur, length_snoc, lastWhere_succ, effIn_last, hu, hk, Bool.not_false, Bool.true_and,
@@ -124,7 +163,7 @@ theorem snoc_zero_durable {evs : List Ev} {e : Ev} {l : Loc} (hu : updatesIn (ev
     left
     rw [get_snoc_eq]
     exact hz
-  rw [length_snoc, lastWhere_succ, effIn_last, hu, hk, Bool.not_false, Bool.true_and, Bool.true_and, hp]
+  rw [length_snoc, lastWhere_succ, effIn_last, hu, hk, Bool.not_false, Bool.true_or, Bool.true_and, Bool.true_and, hp]
   rfl
 
 /-- A write of the word, which persists nothing, leaves its durable update. -/
@@ -148,8 +187,15 @@ theorem snoc_persist {evs : List Ev} {e : Ev} (hcov : CovInv evs) {l : Loc}
     (hu : updatesIn (evs ++ [e]) l (some e) = false) (hp : persistsIn (evs ++ [e]) l (some e) = true)
     (hc : isCrash (some e) = false) :
     durableUpdate dur (evs ++ [e]) l = visibleUpdate dur evs l := by
+  have hd : drainedAt (evs ++ [e]) l evs.length = false := by
+    unfold drainedAt
+    rw [get_snoc_eq]
+    cases e with
+    | persist c h => rfl
+    | writeBack l' => rfl
+    | _ => exact False.elim (Bool.false_ne_true hp)
   unfold durableUpdate
-  rw [visibleUpdate_eq dur, length_snoc, lastWhere_succ, effIn_last_false (Or.inl hu), Bool.false_and]
+  rw [visibleUpdate_eq dur, length_snoc, lastWhere_succ, effIn_last_false (Or.inl hu) hd, Bool.false_and]
   refine lastWhere_congr fun v hv => ?_
   rw [effIn_snoc hcov hv]
   congr 1
@@ -169,7 +215,7 @@ theorem snoc_crash_visible {evs : List Ev} (hcov : CovInv evs) (l : Loc) :
     visibleUpdate dur (evs ++ [.crash]) l = durableUpdate dur evs l := by
   have hp : persistsIn (evs ++ [.crash]) l (some .crash) = false := rfl
   unfold durableUpdate
-  rw [visibleUpdate_eq dur, length_snoc, lastWhere_succ, effIn_last_false (evs := evs) (e := .crash) (l := l) (Or.inl rfl), Bool.false_and]
+  rw [visibleUpdate_eq dur, length_snoc, lastWhere_succ, effIn_last_false (evs := evs) (e := .crash) (l := l) (Or.inl rfl) (by unfold drainedAt; rw [get_snoc_eq]), Bool.false_and]
   refine lastWhere_congr fun v hv => ?_
   rw [effIn_snoc hcov hv]
   congr 1
@@ -198,7 +244,7 @@ theorem snoc_crash_visible {evs : List Ev} (hcov : CovInv evs) (l : Loc) :
 theorem snoc_crash_durable {evs : List Ev} (hcov : CovInv evs) (l : Loc) :
     durableUpdate dur (evs ++ [.crash]) l = durableUpdate dur evs l := by
   unfold durableUpdate
-  rw [length_snoc, lastWhere_succ, effIn_last_false (evs := evs) (e := .crash) (l := l) (Or.inl rfl), Bool.false_and]
+  rw [length_snoc, lastWhere_succ, effIn_last_false (evs := evs) (e := .crash) (l := l) (Or.inl rfl) (by unfold drainedAt; rw [get_snoc_eq]), Bool.false_and]
   exact lastWhere_congr fun v hv => by rw [effIn_snoc hcov hv, persistedIn_snoc hcov rfl hv]
 
 end Gabbro.Core.AB

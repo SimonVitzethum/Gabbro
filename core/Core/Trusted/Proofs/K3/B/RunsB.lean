@@ -54,7 +54,8 @@ def BEventForm (e : Ev) : Prop :=
   e = .crash ∨
   (∃ pc n cell w sc ds, e = .spec 0 pc n cell w sc ds ∧ (pc = 3 ∨ pc = 4)) ∨
   (∃ cell w, e = .noise cell w) ∨
-  ∃ l, e = .writeBack l
+  (∃ l, e = .writeBack l) ∨
+  (∃ l, e = .drainDev l)
 
 /-- The starting control of every context at `p0` keeps the invariant: it stands at the entry
     `0` with nothing owed. -/
@@ -268,7 +269,7 @@ theorem b_class {h : Hw} (hrows : M0.rowsHold p0 h) {x : Execution}
     (hx : M0.execsB p0 h x) : ∀ i e, x.event i = some e → BEventForm e := by
   obtain ⟨hfaults, hcpu⟩ := p0_rowsHold_faultfree hrows
   obtain ⟨hexec, -, hrecv, -, -, -⟩ := hx
-  obtain ⟨-, -, -, hfaultExec, -, -, -, -, hctxs, -⟩ := hexec
+  obtain ⟨-, -, -, hfaultExec, -, -, -, -, -, -, hctxs, -⟩ := hexec
   have hout : ∀ c, (M0.decl p0).outside c = false := p0_declAt.1
   obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hlabel⟩ :=
     p0_decl
@@ -287,7 +288,8 @@ theorem b_class {h : Hw} (hrows : M0.rowsHold p0 h) {x : Execution}
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))
     · exact absurd (hfaultExec i _ _ hi) (by rw [hfaults]; exact Bool.false_ne_true)
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩))))))
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, rfl⟩))))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, rfl⟩)))))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, rfl⟩)))))))
   · have hofF : e.ofHw = false := by
       cases h2 : e.ofHw with
       | false => rfl

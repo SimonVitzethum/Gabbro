@@ -49,7 +49,7 @@ theorem act_form_mem {M : CodeModel} {txt : String} {base : Nat}
   obtain ⟨-, hev, -⟩ := cstep_mem_class F hf hc hu hs
   rw [he] at hev
   rcases hev with hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase |
-    hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase
+    hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase
   · obtain ⟨d', cell', w', h1, hpc⟩ := hcase
     simp only [Option.some.injEq, CEv.act.injEq] at h1
     obtain ⟨hc0, hr, hvv, -, -, -, -⟩ := h1
@@ -113,6 +113,8 @@ theorem act_form_mem {M : CodeModel} {txt : String} {base : Nat}
     simp only [Option.some.injEq, CEv.act.injEq] at h1
     obtain ⟨hc0, hr, hvv, -, -, -, -⟩ := h1
     exact ⟨hc0, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hpc, hr, hvv⟩)))))⟩
+  · obtain ⟨_, h1⟩ := hcase
+    simp only [Option.some.injEq, reduceCtorEq] at h1
 
 /-- The address after an acting step of context `0` in `p_mem`. -/
 theorem act_pc_next_mem {M : CodeModel} {txt : String} {base : Nat}
@@ -213,11 +215,11 @@ theorem act_pc_next_mem {M : CodeModel} {txt : String} {base : Nat}
       refine ⟨fun hbad => by omega,
         fun hbad => by omega, fun hbad => by omega, fun hbad => by omega, fun hbad => by omega, fun hbad => by omega,
         fun hbad => by omega, fun hbad => by omega, fun hbad => by omega, fun hbad => by omega, fun _ => rfl⟩
-  | env hfin houtStep =>
+  | env houtStep =>
     simp only [Option.some.injEq, reduceCtorEq] at he
   | spec hfin hout hstarted hended hpcEq hwin htrans =>
     simp only [Option.some.injEq, reduceCtorEq] at he
-  | noise hfin htouches =>
+  | noise htouches =>
     simp only [Option.some.injEq, reduceCtorEq] at he
   | glitch hfin hcpu hout hstarted hended =>
     rw [hc] at hcpu
@@ -237,15 +239,16 @@ theorem pc_preserved_mem {M : CodeModel} {txt : String} {base : Nat}
     have hc0 := mem_ctx_eq_zero hu hstarted
     subst hc0
     exact absurd rfl (hnoact _ _ _ _ _ _)
-  | env hfin houtStep =>
+  | env houtStep =>
     rcases outsideStep_mem_class F hf hu.1 houtStep with
-      (⟨c, m, rfl, hc0, -, -⟩ | rfl | ⟨l, rfl⟩)
+      (⟨c, m, rfl, hc0, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨l, rfl⟩)
     · subst hc0
       rfl
     · exact absurd rfl hnocrash
     · rfl
+    · rfl
   | spec hfin hout hstarted hended hpcEq hwin htrans => rfl
-  | noise hfin htouches => rfl
+  | noise htouches => rfl
   | glitch hfin hcpu hout hstarted hended =>
     rw [hc] at hcpu
     cases hcpu

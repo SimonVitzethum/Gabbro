@@ -293,6 +293,9 @@ theorem sj_outside_class {h : Hw} (hf : h.faults = false) {u : CSys} (hu : SjInv
       exact hl
   · exact Or.inr (Or.inl rfl)
   · exact Or.inr (Or.inr ⟨_, rfl⟩)
+  · obtain ⟨-, c1, v1, hp, -⟩ := hOut
+    rw [hu.1.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1] at hp
+    cases hp
 
 /-- The register part of the invariant after the `const` of context `0` at address `1`: register
     `0` becomes `1` with label `0` (the control label under the invariant), at address `2`. -/

@@ -40,7 +40,7 @@ def crashB : Ev → Bool
   | .persist .. => false | .clause .. => false | .share .. => false | .fault .. => false
   | .lockWait .. => false | .tick .. => false | .touch .. => false | .spec .. => false
   | .noise .. => false | .writeBack .. => false | .glitch .. => false | .preempt .. => false
-  | .allocFail .. => false
+  | .allocFail .. => false | .devWrite .. => false | .drainDev .. => false | .flushDev .. => false
 
 /-- The crash test does not see timing. -/
 theorem crashB_untimed (e : Ev) : crashB e.untimed = crashB e := by
@@ -322,7 +322,7 @@ theorem phaseAfter_eq_phaseOf {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults
       exact hcond
     have hform := hclass i ev hev
     rcases hform with rfl | ⟨d, rd, rfl⟩ | ⟨cell, wv, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl |
-      ⟨pc, nw, cell, wv, sc, ds, rfl, -⟩ | ⟨cell, wv, rfl⟩ | ⟨lv, rfl⟩
+      ⟨pc, nw, cell, wv, sc, ds, rfl, -⟩ | ⟨cell, wv, rfl⟩ | ⟨lv, rfl⟩ | ⟨lv, rfl⟩
     · have htrue : ctxCondB (.send 0 ⟨0, 0, 0⟩ 0 false none) = true :=
         rfl
       rw [hcondEv] at htrue
@@ -346,6 +346,8 @@ theorem phaseAfter_eq_phaseOf {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults
         rfl
       rw [hcondEv] at htrue
       cases htrue
+    · rw [hee]
+      cases φ <;> rfl
     · rw [hee]
       cases φ <;> rfl
     · rw [hee]

@@ -72,7 +72,7 @@ theorem act_mac96 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u
     · exact hne hstatek
     · omega
   refine ⟨?_, ?_⟩
-  · refine inv_setRelStep hu rfl rfl hlb rfl rfl rfl rfl rfl rfl ?_ ?_ ?_
+  · refine inv_setRelStep hu rfl rfl hlb rfl rfl rfl rfl rfl rfl rfl ?_ ?_ ?_
       (by show (u.ctl 0).pc ≤ (u.ctl 0).pc + 1; omega) ?_
     · intro x hx
       exact hu.noncesWeak x hx
@@ -364,7 +364,7 @@ theorem act_fence98 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
   have hpcnew : (((((u.ctl 0).atJoin (elaborateText p_big))).next)).pc = (u.ctl 0).pc + 1 := rfl
   have hpcge : (u.ctl 0).pc ≤ (((((u.ctl 0).atJoin (elaborateText p_big))).next)).pc := by omega
   refine ⟨?_, ?_⟩
-  · refine inv_nextStep hu rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl hpcge ?_
+  · refine inv_nextStep hu rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl hpcge ?_
     refine pBigPhase_intro (q := pBigBase + 135) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     · exact hpcnew.trans (by omega)
     · exact ended_convert hu.ended (by omega) (by omega)

@@ -24,6 +24,7 @@ def GabbroGoalLegs (M : CodeModel) : Prop :=
   (∀ p, M.accepts p → WellFormedText p) ∧
   (∀ p, M.accepts p → (stripText? 0 p.toList).isSome) ∧
   (∀ p, M.accepts p → AdmissibleStart (M.start p)) ∧
+  (LoaderOkFree canonicalLoaderFree) ∧
   -- The unconditional site-map pinning below, with the range property of `siteOfAddr`, bounds every named site.
   (∀ p, M.elaborate p = Gabbro.Core.Ref.elaborateText p) ∧
   (∀ p, M.accepts p → 7 ∈ M.rowsOf p) ∧
@@ -39,9 +40,16 @@ def GabbroGoalLegs (M : CodeModel) : Prop :=
       ∃ pc k st sz lb pu ly ex, (M.code p).instr pc =
         some (.allocS k st sz lb 1 pu ly ex)) →
     5 ∈ M.rowsOf p ∧ 10 ∈ M.rowsOf p ∧ 12 ∈ M.rowsOf p ∧ 15 ∈ M.rowsOf p) ∧
+  (∀ p, M.accepts p → (devicesOfText p ≠ [] ∨ (∃ c, (M.decl p).outside c = true)) →
+    13 ∈ M.rowsOf p ∧ 21 ∈ M.rowsOf p) ∧
   (∀ p h, M.accepts p → M.rowsHold p h → h.faults = false → h.cpuFaults = false → ∀ {es u}, ReachesBy (M.step p h)
     (M.init p) es u →
     M.AGuarantees p h es) ∧
+  (∀ p h, M.accepts p → M.rowsHold p h → h.faults = false → h.cpuFaults = false →
+    ∀ (s : State) (ctl : Ctx → Ctl), AdmissibleStart s → s.dom = M.initDom p →
+      s.durRegion = durableOfText p → AdmissibleCtl (M.code p) ctl → ∀ {es u},
+        ReachesBy (M.step p h) ⟨s, ctl, fun _ => 0, []⟩ es u →
+        M.AGuaranteesFrom p h s es) ∧
   (∀ p h, M.accepts p → M.rowsHold p h → h.faults = false → h.cpuFaults = false → ∀ x, M.execsB p h x → M.BGuarantees p
     h x) ∧
   (∀ p h, M.accepts p → M.rowsHold p h → ∀ x, M.execsA p h x → M.execsB p h x) ∧

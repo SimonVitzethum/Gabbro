@@ -310,51 +310,6 @@ theorem faults_to_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Nat
   rw [hf]
   exact decide_eq_true rfl
 
-theorem updates_to_upd (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfresh : FreshGen (Execution.ofList R dom dR))
-    (hcov : CovInv evs) {u : Nat} {l : Loc} (hu : u < evs.length) (h : (Execution.ofList R dom dR).Updates u l) :
-    updatesIn evs l evs[u]? = true := by
-  have hx : (Execution.ofList R dom dR).event u = evs[u]? := hpre u hu
-  rcases h with ⟨hh, e, a, d, he, hw, hl⟩ | hz | ⟨v, hf⟩
-  · rw [hx] at he
-    rw [he]
-    show (e.kind.writes && decide (e.loc = l)) = true
-    rw [hw, decide_eq_true hl]
-    rfl
-  · have hz' := zeroes_to_in hpre hfresh hcov hu hz
-    cases he : evs[u]? with
-    | none => rw [he] at hz'; cases hz'
-    | some e =>
-      rw [he] at hz'
-      cases e with
-      | access => cases hz'
-      | _ => simp only [updatesIn, setsIn, hz', Bool.true_or]
-  · have hf' : evs[u]? = some (.fault l v) := by rw [← hx]; exact hf
-    rw [hf']
-    show (zeroesIn evs l (some (Ev.fault l v)) || decide (l = l)) = true
-    rw [decide_eq_true rfl, Bool.or_true]
-
-theorem updates_of_upd (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Nat} {l : Loc} (hu : u < evs.length)
-    (h : updatesIn evs l evs[u]? = true) (hk : keepsIn dR evs u = false) :
-    (Execution.ofList R dom dR).Updates u l := by
-  have hx : (Execution.ofList R dom dR).event u = evs[u]? := hpre u hu
-  cases he : evs[u]? with
-  | none => rw [he] at h; cases h
-  | some e =>
-    rw [he] at h hx
-    cases e with
-    | access hh ev a d =>
-      change (ev.kind.writes && decide (ev.loc = l)) = true at h
-      rw [Bool.and_eq_true, decide_eq_true_eq] at h
-      exact Or.inl ⟨hh, ev, a, d, hx, h.1, h.2⟩
-    | fault l' v =>
-      change (false || decide (l' = l)) = true at h
-      rw [Bool.false_or, decide_eq_true_eq] at h
-      subst h
-      exact Or.inr (Or.inr ⟨v, hx⟩)
-    | _ =>
-      simp only [updatesIn, setsIn, faultsIn, Bool.or_false] at h
-      exact Or.inr (Or.inl (zeroes_of_in hpre hu (by rw [he]; exact h) hk))
-
 /-- An event that creates no cell creates no durable cell again. -/
 theorem keepsIn_none_of {evs : List Ev} {u : Nat} (h : allocExtent evs[u]? = none) : keepsIn dR evs u = false := by
   rcases dR with _ | ⟨b, n⟩
@@ -364,29 +319,121 @@ theorem keepsIn_none_of {evs : List Ev} {u : Nat} (h : allocExtent evs[u]? = non
     rw [h, decide_eq_false (fun (h : (none : Option Nat) = some n) => Option.some_ne_none n h.symm), Bool.and_false,
       Bool.false_and]
 
+
+theorem updates_to_upd (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfresh : FreshGen (Execution.ofList R dom dR))
+    (hcov : CovInv evs) {u : Nat} {l : Loc} (hu : u < evs.length) (h : (Execution.ofList R dom dR).Updates u l) :
+    effIn dR evs l u = true := by
+  have hx : (Execution.ofList R dom dR).event u = evs[u]? := hpre u hu
+  unfold effIn
+  rcases h with hup | hz | hfault
+  · rcases hup with ⟨hh, e, a, d, he, hw, hl⟩ | ⟨l', w, hh, e, he, hl', hw2ev, hw, hl, hlt⟩
+    · rw [hx] at he
+      rw [Bool.and_eq_true]
+      refine ⟨?_, by rw [Bool.not_eq_true']; exact keepsIn_none_of (by rw [he]; rfl)⟩
+      rw [Bool.or_eq_true]
+      left
+      rw [he]
+      show (e.kind.writes && decide (e.loc = l)) = true
+      simp only [hw, decide_eq_true hl, Bool.and_true]
+    · rw [hx] at he
+      rw [Bool.and_eq_true]
+      refine ⟨?_, by rw [Bool.not_eq_true']; exact keepsIn_none_of (by rw [he]; rfl)⟩
+      rw [Bool.or_eq_true]
+      right
+      unfold drainedAt
+      rw [he]
+      show (decide (l' = l) && (List.range u).any (fun w => match evs[w]? with
+        | some (.devWrite _ e) => e.kind.writes && decide (e.loc = l) | _ => false)) = true
+      rw [hl', decide_eq_true rfl, Bool.true_and]
+      apply List.any_eq_true.mpr
+      refine ⟨w, List.mem_range.mpr hlt, ?_⟩
+      have hw3 : evs[w]? = (Execution.ofList R dom dR).event w := (hpre w (hlt.trans hu)).symm
+      rw [hw3, hw2ev]
+      show (e.kind.writes && decide (e.loc = l)) = true
+      simp only [hw, decide_eq_true hl, Bool.and_true]
+  · have hz' := zeroes_to_in hpre hfresh hcov hu hz
+    rw [Bool.and_eq_true]
+    refine ⟨?_, by rw [Bool.not_eq_true']; exact zeroes_not_keeps hpre hu hz⟩
+    rw [Bool.or_eq_true]
+    left
+    cases he : evs[u]? with
+    | none => rw [he] at hz'; cases hz'
+    | some e =>
+      rw [he] at hz'
+      cases e with
+      | access => cases hz'
+      | devWrite _ _ => simp only [zeroesIn] at hz'; cases hz'
+      | drainDev _ => simp only [zeroesIn] at hz'; cases hz'
+      | flushDev _ _ _ => simp only [zeroesIn] at hz'; cases hz'
+      | _ => simp only [updatesIn, setsIn, hz', Bool.true_or]
+  · cases hfault with
+    | intro v hf =>
+      have hf' : evs[u]? = some (.fault l v) := by rw [← hx]; exact hf
+      rw [Bool.and_eq_true]
+      refine ⟨?_, by rw [Bool.not_eq_true']; exact keepsIn_none_of (by rw [hf']; rfl)⟩
+      rw [Bool.or_eq_true]
+      left
+      rw [hf']
+      show (zeroesIn evs l (some (Ev.fault l v)) || decide (l = l)) = true
+      rw [decide_eq_true rfl, Bool.or_true]
+
 /-- An update of B is one the reading counts. -/
 theorem updates_to_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfresh : FreshGen (Execution.ofList R dom dR))
     (hcov : CovInv evs) {u : Nat} {l : Loc} (hu : u < evs.length) (h : (Execution.ofList R dom dR).Updates u l) :
     effIn dR evs l u = true := by
-  have hup := updates_to_upd hpre hfresh hcov hu h
-  have hx : (Execution.ofList R dom dR).event u = evs[u]? := hpre u hu
-  have hk : keepsIn dR evs u = false := by
-    rcases h with ⟨hh, e, a, d, he, _, _⟩ | hz | ⟨v, hf⟩
-    · rw [hx] at he
-      exact keepsIn_none_of (by rw [he]; rfl)
-    · exact zeroes_not_keeps hpre hu hz
-    · have hf' : evs[u]? = some (.fault l v) := by rw [← hx]; exact hf
-      exact keepsIn_none_of (by rw [hf']; rfl)
-  unfold effIn
-  rw [hup, hk]
-  rfl
+  exact updates_to_upd hpre hfresh hcov hu h
 
 /-- An update the reading counts is one of B. -/
 theorem updates_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Nat} {l : Loc} (hu : u < evs.length)
     (h : effIn dR evs l u = true) : (Execution.ofList R dom dR).Updates u l := by
   unfold effIn at h
-  rw [Bool.and_eq_true, Bool.not_eq_true'] at h
-  exact updates_of_upd hpre hu h.1 h.2
+  rw [Bool.and_eq_true, Bool.or_eq_true, Bool.not_eq_true'] at h
+  have hx : (Execution.ofList R dom dR).event u = evs[u]? := hpre u hu
+  rcases h.1 with hup | hdrain
+  · cases he : evs[u]? with
+    | none => rw [he] at hup; cases hup
+    | some e =>
+      rw [he] at hup hx
+      cases e with
+      | access hh ev a d =>
+        change (ev.kind.writes && decide (ev.loc = l)) = true at hup
+        rw [Bool.and_eq_true, decide_eq_true_eq] at hup
+        exact Or.inl (Or.inl ⟨hh, ev, a, d, hx, hup.1, hup.2⟩)
+      | fault l' v =>
+        change (false || decide (l' = l)) = true at hup
+        rw [Bool.false_or, decide_eq_true_eq] at hup
+        subst hup
+        exact Or.inr (Or.inr ⟨v, hx⟩)
+      | _ =>
+        simp only [updatesIn, setsIn, faultsIn, Bool.or_false] at hup
+        exact Or.inr (Or.inl (zeroes_of_in hpre hu (by rw [he]; exact hup) h.2))
+  · cases he : evs[u]? with
+    | none =>
+      unfold drainedAt at hdrain
+      rw [he] at hdrain
+      cases hdrain
+    | some e =>
+      unfold drainedAt at hdrain
+      rw [he] at hdrain
+      cases e with
+      | drainDev l' =>
+        change (decide (l' = l) && (List.range u).any (fun w => match evs[w]? with
+          | some (.devWrite _ ee) => ee.kind.writes && decide (ee.loc = l) | _ => false)) = true at hdrain
+        rw [Bool.and_eq_true, decide_eq_true_eq] at hdrain
+        obtain ⟨w, hwmem, hpred⟩ := List.any_eq_true.mp hdrain.2
+        have hlt : w < u := List.mem_range.mp hwmem
+        cases hw2 : evs[w]? with
+        | none => rw [hw2] at hpred; cases hpred
+        | some e2 =>
+          rw [hw2] at hpred
+          cases e2 with
+          | devWrite hh ee =>
+            change (ee.kind.writes && decide (ee.loc = l)) = true at hpred
+            rw [Bool.and_eq_true, decide_eq_true_eq] at hpred
+            exact Or.inl (Or.inr ⟨l', w, hh, ee, by rw [hx, he], hdrain.1,
+              (hpre w (hlt.trans hu)).trans hw2, hpred.1, hpred.2, hlt⟩)
+          | _ => cases hpred
+      | _ => cases hdrain
 
 /-- An event of context `c` happens before a later event `c` follows: one of its own or a crash. -/
 theorem hb_to_mine {c : Ctx} {j n : Nat} {e e' : Ev} (hjn : j < n) (hj : R[j]? = some e)

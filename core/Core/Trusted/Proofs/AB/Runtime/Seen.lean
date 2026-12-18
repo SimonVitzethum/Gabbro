@@ -24,9 +24,8 @@ theorem read_value {decl : Decl} {hw : Hw} {s : State} {c : Ctx} {via : Cap} {ev
     {d : Nat} (ho : Origin decl hw s (.access c via ev a d)) (hk : ev.kind = .read) : ev.value = s.word ev.loc := by
   rcases ho with ⟨_, _, _, _, _, hp, _⟩ | ho | ⟨hTk, _⟩
   · exact hp hk
-  · obtain ⟨_, _, _, hkind, _⟩ := ho
-    rw [hkind] at hk
-    cases hk
+  · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, hval⟩ := ho
+    exact hval hk
   · cases hTk
 
 theorem after_durRegion (s : State) (run : Run) : (s.after run).durRegion = s.durRegion := by
@@ -144,38 +143,100 @@ theorem reading_readsFrom {decl : Decl} {hw : Hw} {dom' : Ctx → Domain} {run :
       fun hb => by have := hfwd j i hb; rw [hlen] at hil; omega
     have hij : i < j := by have h := hil; rw [hlen] at h; exact h
     have hx := hpre i hil
-    cases hev : (readRun (State.empty dom' dR) [] (run.take j))[i]? with
-    | none =>
-      have h1 := hE.1
-      rw [hev] at h1
-      cases h1
-    | some x =>
-      have hE1 := hE.1
-      rw [hev] at hE1 hx
-      cases x with
-      | access h' e' a' d' =>
-        left
-        have hU : (e'.kind.writes && decide (e'.loc = ev.loc)) = true := hE1
-        rw [Bool.and_eq_true, decide_eq_true_eq] at hU
-        refine ⟨h', e', a', d', hx, hU.1, hU.2, hij, hnot, fun hrd => ?_⟩
-        rw [hval hrd]
-        simp only [valueIn, hev]
-      | fault l' v =>
-        have hl : l' = ev.loc := by
-          have h1 := hE1
-          change (false || decide (l' = ev.loc)) = true at h1
-          rw [Bool.false_or, decide_eq_true_eq] at h1
-          exact h1
-        subst hl
-        refine Or.inr (Or.inr ⟨v, hx, hij, hnot, fun hrd => ?_⟩)
-        rw [hval hrd]
-        simp only [valueIn, hev]
-      | _ =>
-        have h1 := hE1
-        simp only [updatesIn, setsIn, faultsIn, Bool.or_false] at h1
-        refine Or.inr (Or.inl ⟨zeroes_of_in hpre hil (by rw [hev]; exact h1) hE.2, hij, hnot, fun hrd => ?_⟩)
-        rw [hval hrd]
-        simp only [valueIn, hev]
+    have hk2 := hE.2
+    have h1 := hE.1
+    clear hE
+    rw [Bool.or_eq_true] at h1
+    rcases h1 with hup2 | hdrain
+    · cases hev : (readRun (State.empty dom' dR) [] (run.take j))[i]? with
+      | none =>
+        rw [hev] at hup2
+        have hfalse : updatesIn (readRun (State.empty dom' dR) [] (run.take j)) ev.loc none = false := rfl
+        rw [hfalse] at hup2
+        cases hup2
+      | some x =>
+        rw [hev] at hup2 hx
+        cases x with
+        | access h' e' a' d' =>
+          left
+          have hU : (e'.kind.writes && decide (e'.loc = ev.loc)) = true := hup2
+          rw [Bool.and_eq_true, decide_eq_true_eq] at hU
+          refine ⟨h', e', a', d', hx, hU.1, hU.2, hij, hnot, fun hrd => ?_⟩
+          rw [hval hrd]
+          simp only [valueIn, hev]
+        | fault l' v =>
+          have hl : l' = ev.loc := by
+            have h1 := hup2
+            change (false || decide (l' = ev.loc)) = true at h1
+            rw [Bool.false_or, decide_eq_true_eq] at h1
+            exact h1
+          subst hl
+          refine Or.inr (Or.inr (Or.inl ⟨v, hx, hij, hnot, fun hrd => ?_⟩))
+          rw [hval hrd]
+          simp only [valueIn, hev]
+        | devWrite _ _ => cases hup2
+        | drainDev _ => cases hup2
+        | flushDev _ _ _ => cases hup2
+        | _ =>
+          have h1 := hup2
+          simp only [updatesIn, setsIn, faultsIn, Bool.or_false] at h1
+          refine Or.inr (Or.inl ⟨zeroes_of_in hpre hil (by rw [hev]; exact h1) hk2, hij, hnot, fun hrd => ?_⟩)
+          rw [hval hrd]
+          simp only [valueIn, hev]
+    · cases hev : (readRun (State.empty dom' dR) [] (run.take j))[i]? with
+      | none =>
+        unfold drainedAt at hdrain
+        rw [hev] at hdrain
+        cases hdrain
+      | some x =>
+        rw [hev] at hx
+        unfold drainedAt at hdrain
+        rw [hev] at hdrain
+        cases x with
+        | drainDev l' =>
+          change (decide (l' = ev.loc) && (List.range i).any (fun w =>
+            match (readRun (State.empty dom' dR) [] (run.take j))[w]? with
+            | some (.devWrite hh ee) => ee.kind.writes && decide (ee.loc = ev.loc) | _ => false)) = true at hdrain
+          rw [Bool.and_eq_true, decide_eq_true_eq] at hdrain
+          obtain ⟨rfl, hdiag⟩ := hdrain
+          have hex : ∃ w, lastWhere i (fun k => match (readRun (State.empty dom' dR) [] (run.take j))[k]? with
+              | some (.devWrite hh ee) => ee.kind.writes && decide (ee.loc = ev.loc) | _ => false) =
+              some w := by
+            cases hlw : lastWhere i (fun k => match (readRun (State.empty dom' dR) [] (run.take j))[k]? with
+                | some (.devWrite hh ee) => ee.kind.writes && decide (ee.loc = ev.loc) | _ => false) with
+            | none =>
+              exfalso
+              obtain ⟨w, hwmem, hpred⟩ := List.any_eq_true.mp hdiag
+              have hlt : w < i := List.mem_range.mp hwmem
+              have h2 := lastWhere_none hlw w hlt
+              rw [h2] at hpred
+              cases hpred
+            | some w => exact ⟨w, rfl⟩
+          obtain ⟨w, hlw⟩ := hex
+          have hlt : w < i := (lastWhere_some hlw).1
+          have hpred := (lastWhere_some hlw).2.1
+          cases hw2 : (readRun (State.empty dom' dR) [] (run.take j))[w]? with
+          | none => rw [hw2] at hpred; cases hpred
+          | some e2 =>
+            rw [hw2] at hpred
+            cases e2 with
+            | devWrite hh ee =>
+              change (ee.kind.writes && decide (ee.loc = ev.loc)) = true at hpred
+              rw [Bool.and_eq_true, decide_eq_true_eq] at hpred
+              refine Or.inr (Or.inr (Or.inr ⟨ev.loc, w, hh, ee, hx, rfl,
+                (hpre w (hlt.trans hil)).trans hw2, hpred.1, hpred.2, hlt, hij, hnot,
+                fun hrd => ?_⟩))
+              rw [hval hrd]
+              simp only [valueIn, hev]
+              show ((lastWhere i (fun k => match (readRun (State.empty dom' dR) [] (run.take j))[k]? with
+                  | some (.devWrite hh ee) => ee.kind.writes && decide (ee.loc = ev.loc) | _ => false)).bind
+                (fun k => match (readRun (State.empty dom' dR) [] (run.take j))[k]? with
+                  | some (.devWrite hh ee) => some ee.value | _ => none)).getD 0 = ee.value
+              rw [hlw]
+              simp only [Option.bind_some, hw2]
+              rfl
+            | _ => cases hpred
+        | _ => cases hdrain
 
 /-- The read a run of A makes at `j` names the latest surviving update of its word. -/
 theorem access_rf {dom' : Ctx → Domain} {run : Run} {j : Nat} {h : Handle} {e : Event} {a : Option Nat} {d : Nat}

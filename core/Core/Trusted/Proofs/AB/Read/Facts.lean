@@ -97,6 +97,8 @@ def ProgStep (s : State) : Step → Prop
   | .lockWait c l => s.ticket c l = none
   | .noise .. => False
   | .writeBack .. => False
+  | .drainDev .. => False
+  | .devWrite .. => False
   | _ => True
 
 /-- The step only charges or changes timing: a tick, a touch, a transient run or a touch of the outside. -/
@@ -134,6 +136,15 @@ theorem apply_started {s : State} {c : Ctx} (r : Step) (hr : r ≠ .crash) (h : 
     · rfl
     · exact h
   | crash => exact absurd rfl hr
+  | drainDev l =>
+    cases hf : s.devPending.find? (fun p => p.2.loc = l) with
+    | none =>
+      simp only [Step.apply, hf]
+      exact h
+    | some p0 =>
+      obtain ⟨c1, e1⟩ := p0
+      simp only [Step.apply, hf]
+      exact h
   | _ => exact h
 
 
@@ -175,6 +186,15 @@ theorem apply_forcedEnded (s : State) (r : Step) (h : ForcedEnded s) : ForcedEnd
     · rfl
     · exact h c hc
   | crash => exact absurd (show c ∈ ([] : List Ctx) from hc) List.not_mem_nil
+  | drainDev l =>
+    cases hf : s.devPending.find? (fun p => p.2.loc = l) with
+    | none =>
+      simp only [Step.apply, hf] at hc ⊢
+      exact h c hc
+    | some p0 =>
+      obtain ⟨c1, e1⟩ := p0
+      simp only [Step.apply, hf] at hc ⊢
+      exact h c hc
   | _ => exact h c hc
 
 theorem notForced_apply {s : State} {c : Ctx} (r : Step) (hr : ∀ c₀, r ≠ .preempt c₀ c) (hc : c ∉ s.forced) :
@@ -187,6 +207,15 @@ theorem notForced_apply {s : State} {c : Ctx} (r : Step) (hr : ∀ c₀, r ≠ .
       exact hr c₀ rfl
     · exact hc hm
   | crash => exact List.not_mem_nil
+  | drainDev l =>
+    cases hf : s.devPending.find? (fun p => p.2.loc = l) with
+    | none =>
+      simp only [Step.apply, hf]
+      exact hc
+    | some p0 =>
+      obtain ⟨c1, e1⟩ := p0
+      simp only [Step.apply, hf]
+      exact hc
   | _ => exact hc
 
 theorem exec_preempt_other {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List (Ctx × Nat)} {i : Instr} {r : Step} {l' : Ctl}
@@ -250,7 +279,7 @@ theorem reaches_origin {code : Code} {decl : Decl} {hw : Hw} {u₀ u : CSys} {es
               exact ⟨apply_started _ (fun h => by cases h) hs', hout⟩, fun c' hc' => by
               cases hc'
               exact hnf', fun _ _ h => by cases h⟩), hall⟩⟩⟩⟩
-    | @env r _ ho =>
+    | @env r ho =>
       exact ⟨hu, (allSteps_cons _ _ _).mpr ⟨Or.inr (Or.inl ho), hall⟩⟩
     | @spec c _ _ _ _ _ _ hout hs hend _ _ =>
       exact ⟨hu, (allSteps_cons _ _ _).mpr ⟨Or.inr (Or.inr ⟨rfl, fun c' hc' => by
@@ -258,7 +287,7 @@ theorem reaches_origin {code : Code} {decl : Decl} {hw : Hw} {u₀ u : CSys} {es
         exact ⟨hs, hout⟩, fun c' hc' => by
         cases hc'
         exact hnf c hend, fun _ _ h => by cases h⟩), hall⟩⟩
-    | @noise _ _ _ hn =>
+    | @noise _ _ hn =>
       exact ⟨hu, (allSteps_cons _ _ _).mpr ⟨Or.inr (Or.inr ⟨rfl, (fun c' hc' => by cases hc'),
         (fun c' hc' => by cases hc'), fun _ _ h => by
         cases h

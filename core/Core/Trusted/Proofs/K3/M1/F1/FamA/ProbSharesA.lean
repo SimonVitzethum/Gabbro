@@ -446,7 +446,7 @@ theorem k3m1_nv_faults {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateTex
       ⟨(Step.fault 0 0).apply (M.init p_fault).ref,
         afterOutside (M.code p_fault) (.fault 0 0) (M.init p_fault).ctl,
         (M.init p_fault).uarch, (M.init p_fault).timeline⟩ :=
-    CStep.env (Or.inl (f1_not_codeFinal hF.outside hu0)) ⟨hftrue, hpayload⟩
+    CStep.env ⟨hftrue, hpayload⟩
   refine ⟨p_fault, h, 1, none, hacc, hrows, pFault_decl, hftrue, by omega,
     M.readOf p_fault [(some (.env (.fault 0 0)),
       ⟨(Step.fault 0 0).apply (M.init p_fault).ref,

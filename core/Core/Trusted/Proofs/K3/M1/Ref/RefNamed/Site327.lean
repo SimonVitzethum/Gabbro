@@ -66,7 +66,7 @@ theorem inv327_step {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
           | jump k => exact Or.inr (Or.inl rfl)
     · simp only [upd, hc', ↓reduceIte]
       exact hs c'
-  | @env r _ _ =>
+  | @env r _ =>
     by_cases hr : r = .crash
     · subst hr
       refine Or.inl ?_
@@ -77,7 +77,7 @@ theorem inv327_step {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
       rw [heq]
       exact hs c'
   | @spec _ _ _ _ _ _ _ _ _ _ _ _ _ => exact hs c'
-  | @noise _ _ _ _ => exact hs c'
+  | @noise _ _ _ => exact hs c'
   | @glitch c _ _ _ _ _ _ _ _ =>
     by_cases hc' : c' = c
     · subst hc'

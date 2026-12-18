@@ -29,8 +29,25 @@ theorem bypassAt_eq_nil {head lbl ch : Nat} {qlab : Nat → Nat} {x : Execution}
     | none => simp only [Execution.bypassStep, hxi]
     | some e =>
       rcases hform i e hxi with rfl | ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl |
-        ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;>
+        ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ |
+        ⟨l, rfl⟩ <;>
         simp only [Execution.bypassStep, hxi]
+      have hnone : (List.range i).reverse.find? (fun u => match x.event u with
+          | some (.devWrite _ e) => e.kind.writes && decide (e.loc = l) | _ => false) =
+          none := by
+        rw [List.find?_eq_none]
+        intro u hu
+        rw [List.mem_reverse, List.mem_range] at hu
+        cases heu : x.event u with
+        | none => exact fun h => Bool.noConfusion h
+        | some ev =>
+          rcases hform u ev heu with rfl | ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl |
+            ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨l', v, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨l', rfl⟩ |
+            ⟨l', rfl⟩ <;> exact fun h => Bool.noConfusion h
+      exact (congrArg (fun o : Option Nat => o.elim []
+        (fun u => match x.event u with
+          | some (.devWrite _ e) => [(e.ctx, l, i, false)] | _ => [])) hnone).trans
+        (Option.elim_none [] _)
   intro i
   induction i with
   | zero => rfl
@@ -48,7 +65,7 @@ theorem bypassAt_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) {head lbl 
     obtain ⟨e0, hj0, rfl⟩ := recvMap_event_preimage hj
     have hf := hform j e0 hj0
     rcases hf with rfl | ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, hl, hp⟩ | rfl |
-      ⟨pc, n, cell, w, sc, ds, rfl, hpc⟩ | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩
+      ⟨pc, n, cell, w, sc, ds, rfl, hpc⟩ | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ | ⟨l, rfl⟩
     · rw [recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
       exact Or.inl rfl
     · rw [recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
@@ -70,7 +87,9 @@ theorem bypassAt_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) {head lbl 
     · rw [recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
       exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩)))))))
     · rw [recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
-      exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨l, rfl⟩)))))))
+      exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩))))))))
+    · rw [recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
+      exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨l, rfl⟩))))))))
   rw [bypassAt_eq_nil hformz i, bypassAt_eq_nil hform i]
 
 /-- Whether a transient choice fits is the same for a partner execution of a family

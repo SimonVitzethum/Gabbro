@@ -136,6 +136,18 @@ def CodeModel.AGuarantees (M : CodeModel) (p : String) (hw : Hw) (es : List (Opt
       (emitted CEv.emit es) ∧
     CrashScoped (durableOfText p) (M.decl p).outside (M.start p) (emitted CEv.emit es) ∧
     SwitchesDeclared (M.decl p) (M.start p) (emitted CEv.emit es)
+/-- The guarantees of the A run taking `es`, from a start state `s` other than the model's own
+    empty start: every catalogue-conformant start at the text's declared domains and durable
+    region, with the durable contents it holds there. -/
+def CodeModel.AGuaranteesFrom (M : CodeModel) (p : String) (hw : Hw) (s : State) (es : List (Option CEv)) : Prop :=
+  RunGuarantees (M.decl p) s (emitted CEv.emit es) hw ∧
+    RunGuaranteesExtra s (emitted CEv.emit es) ∧
+    ReleasesDeclared (M.decl p) s (emitted CEv.emit es) ∧
+    ProtocolsKept (M.decl p).protocol (emitted CEv.emit es) ∧
+    ReachKept { M.decl p with outside := fun c => (M.decl p).outside c || deviceCtx p c } s
+      (emitted CEv.emit es) ∧
+    CrashScoped (durableOfText p) (M.decl p).outside s (emitted CEv.emit es) ∧
+    SwitchesDeclared (M.decl p) s (emitted CEv.emit es)
 /-- The guarantees of the B execution `x` of program `p`. -/
 def CodeModel.BGuarantees (M : CodeModel) (p : String) (hw : Hw) (x : Execution) : Prop :=
   Consistent x (M.decl p).constDuration (M.decl p).budget (M.decl p).recover (M.decl p).outside ∧ MemoryWithin x (M.decl
@@ -286,7 +298,8 @@ def coreEquivState (a b : State) : Prop :=
   a.noncesSeen.Perm b.noncesSeen ∧ a.keysUsed.Perm b.keysUsed ∧ a.keysOnce.Perm b.keysOnce ∧
   a.written.Perm b.written ∧ a.dirty.Perm b.dirty ∧ a.secretWrites.Perm b.secretWrites ∧
   a.bypass.Perm b.bypass ∧ a.sinceStart.Perm b.sinceStart ∧ a.revoked.Perm b.revoked ∧
-  a.sharedCells.Perm b.sharedCells ∧ a.forced.Perm b.forced ∧ a.shapeLab = b.shapeLab
+  a.sharedCells.Perm b.sharedCells ∧ a.forced.Perm b.forced ∧ a.shapeLab = b.shapeLab ∧
+  a.devPending = b.devPending ∧ a.devCache = b.devCache
 /-- Two code states agree on the core, controls and timing cells; timeline as a multiset. -/
 def coreEquivCSys (a b : CSys) : Prop :=
   coreEquivState a.ref b.ref ∧ a.ctl = b.ctl ∧ a.uarch = b.uarch ∧ a.timeline.Perm b.timeline

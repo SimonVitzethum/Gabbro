@@ -126,7 +126,7 @@ theorem implStep_f1_class {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab
         rw [hjump] at hcr
         simp only [f1JumpLabel, Option.some.injEq, Prod.mk.injEq] at hcr
         cases hcr.1
-  | env hfin hout =>
+  | env hout =>
     rcases outsideStep_f1_class houtD hqlab hu.1 hout with (⟨c, m, rfl, hc0, hl2, hp2⟩ | rfl | ⟨x, rfl⟩ | ⟨fl, fv, rfl, hv⟩)
     · subst hc0
       have hrecv : l = some (.env (.recv 0 m), false) := by
@@ -266,7 +266,7 @@ theorem implStep_f1_class {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab
       rw [hspec] at hcr
       simp only [Option.some.injEq, Prod.mk.injEq] at hcr
       cases hcr.1
-  | noise hfin htouches =>
+  | noise htouches =>
     rename_i cell w
     have hnoise : l = some (f1NoiseLabel cell w) := by
       have hun : CEv.untimed (.noise cell w) = .noise cell w := rfl

@@ -32,7 +32,7 @@ theorem f1_enabledB {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Nat
     (hlabel : ∀ q, labelOfText p q = qlab q) (hdom0 : (M.initDom p) 0 = 0)
     (hdurable : durableOfText p = none) {h : Hw} (hcpu : h.cpuFaults = false)
     (y : Execution) (hyE : M.execsB p h y) : EnabledB (M.execsB p h) y 0 := by
-  have hctxs := hyE.1.2.2.2.2.2.2.2.2.1
+  have hctxs := hyE.1.2.2.2.2.2.2.2.2.2.2.1
   obtain ⟨evs0, hEvOf0, hres0⟩ := hctxs 0
   have hth0 : Thread y (M.code p) h 0 (TCtl.init (M.code p) 0) evs0 :=
     (hres0.1 (hout 0)).1
@@ -78,7 +78,7 @@ theorem f1_progressesB_finite {M : CodeModel} {p : String} {head lbl ch : Nat}
           (fun d => ((M.decl p).outside d || deviceCtx p d) && !(deviceCtx p d)) c i := by
   intro x hx c _ hstarted y hyE _ _ _
   rcases hstarted with rfl | ⟨i, c0, d, hi, -⟩
-  · have hctxs := hyE.1.2.2.2.2.2.2.2.2.1
+  · have hctxs := hyE.1.2.2.2.2.2.2.2.2.2.2.1
     obtain ⟨evs0, hEvOf0, hres0⟩ := hctxs 0
     have hth0 : Thread y (M.code p) h 0 (TCtl.init (M.code p) 0) evs0 :=
       (hres0.1 (hout 0)).1

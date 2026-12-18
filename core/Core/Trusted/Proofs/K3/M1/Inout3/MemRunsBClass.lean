@@ -29,7 +29,7 @@ theorem b_class_mem {M : CodeModel} {txt : String} {base : Nat}
     (hx : M.execsB txt h x) : ∀ i e, x.event i = some e → BEventFormMem base e := by
   obtain ⟨hfaults, hcpu⟩ := F.rowsFF h hrows
   obtain ⟨hexec, hdurEq, hrecv, -, -, -⟩ := hx
-  obtain ⟨hwf, -, -, hfaultExec, -, -, -, -, hctxs, -⟩ := hexec
+  obtain ⟨hwf, -, -, hfaultExec, -, -, -, -, -, -, hctxs, -⟩ := hexec
   have hout : ∀ c, (M.decl txt).outside c = false := F.outsideF
   have hbf : ∀ {i j : Nat}, Hb x i j → i < j := fun {i j} hb => hwf.hbForward i j hb
   have hdom : ∀ i, (x.event i).isSome = true ↔ i < x.size := hwf.domain
@@ -52,7 +52,8 @@ theorem b_class_mem {M : CodeModel} {txt : String} {base : Nat}
         · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))))
         · exact absurd (hfaultExec i _ _ hi) (by rw [hfaults]; exact Bool.false_ne_true)
         · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩))))))))))
-        · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, rfl⟩))))))))))
+        · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, rfl⟩)))))))))))
+        · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (⟨_, rfl⟩))))))))))))
       · have hofF : e.ofHw = false := by
           cases h2 : e.ofHw with
           | false => rfl
@@ -122,7 +123,8 @@ theorem b_class_mem {M : CodeModel} {txt : String} {base : Nat}
           have hsi : s < i := hbf hbHb
           rcases ih s hsi _ hs with ⟨b, gen, owner, dd, hh, -⟩ | ⟨d, hh⟩ | ⟨b, g, dd, hh⟩ |
             ⟨b, g, rf, v, dd, hh⟩ | ⟨dd, _rd, hh⟩ | ⟨cell, w, hh⟩ | hh | ⟨m, hh, -, -⟩ | hh |
-            ⟨pc, n, cell, w, sc, ds, hh, -⟩ | ⟨cell, w, hh⟩ | ⟨l, hh⟩ <;> simp only [reduceCtorEq] at hh
+            ⟨pc, n, cell, w, sc, ds, hh, -⟩ | ⟨cell, w, hh⟩ | ⟨l, hh⟩ | ⟨l, hh⟩ <;>
+            simp only [reduceCtorEq] at hh
   intro i e hi
   exact key i e hi
 

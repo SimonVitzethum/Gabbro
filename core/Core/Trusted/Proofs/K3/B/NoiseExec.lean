@@ -165,6 +165,24 @@ theorem mem4_no_writeBack {evs : List Ev}
   rcases hc with hcase | hcase | hcase | hcase <;> simp only [sendEvN, noiseEvN, tickEvN,
     touchEvN, reduceCtorEq] at hcase
 
+/-- The noise run has no drain. -/
+theorem mem4_no_drainDev {evs : List Ev}
+    (hmem : ∀ (i : Nat) (e : Ev), evs[i]? = some e → e = sendEvN ∨ e = noiseEvN ∨ e = tickEvN ∨
+      e = touchEvN)
+    {i l : Nat} (hi : evs[i]? = some (.drainDev l)) : False := by
+  have hc := hmem i _ hi
+  rcases hc with hcase | hcase | hcase | hcase <;> simp only [sendEvN, noiseEvN, tickEvN,
+    touchEvN, reduceCtorEq] at hcase
+
+/-- The noise run has no device write. -/
+theorem mem4_no_devWrite {evs : List Ev}
+    (hmem : ∀ (i : Nat) (e : Ev), evs[i]? = some e → e = sendEvN ∨ e = noiseEvN ∨ e = tickEvN ∨
+      e = touchEvN)
+    {i : Nat} {h : Handle} {e : Event} (hi : evs[i]? = some (.devWrite h e)) : False := by
+  have hc := hmem i _ hi
+  rcases hc with hcase | hcase | hcase | hcase <;> simp only [sendEvN, noiseEvN, tickEvN,
+    touchEvN, reduceCtorEq] at hcase
+
 /-- No event of the four gate events synchronises: there is no access reading a write, no handoff
     shape, no spawn, end or forced exit. -/
 theorem mem4_no_sw {evs : List Ev}

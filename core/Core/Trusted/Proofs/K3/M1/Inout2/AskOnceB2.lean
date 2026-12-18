@@ -22,7 +22,7 @@ theorem askOnceB_inout {M : CodeModel} {txt : String} {base : Nat}
   obtain ⟨hfaults, hcpu⟩ := F.rowsFF h hrows
   have hx2 := hx
   obtain ⟨hexec, -, hrecv, -, -, -⟩ := hx2
-  obtain ⟨hwf, -, -, -, -, -, -, -, hctxs, -⟩ := hexec
+  obtain ⟨hwf, -, -, -, -, -, -, -, -, -, hctxs, -⟩ := hexec
   have hrecv0 : ∀ i c m, x.event i = some (.recv c m) → m.label = 0 ∧
       m.payload < 2 ^ 64 := by
     intro i c m hi
@@ -32,7 +32,7 @@ theorem askOnceB_inout {M : CodeModel} {txt : String} {base : Nat}
   intro j c q hj
   have hform := b_class_inout F hrows hx j (.ask c q) hj
   rcases hform with heq | ⟨v, heq, -⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ |
-    heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩
+    heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l', heq⟩
   · obtain ⟨rfl, rfl⟩ : c = 0 ∧ q = 0 := by
       simp only [Ev.ask.injEq] at heq
       exact heq
@@ -81,8 +81,10 @@ theorem askOnceB_inout {M : CodeModel} {txt : String} {base : Nat}
           have hformk := b_class_inout F hrows hx k e hkev2
           rcases hformk with heq | ⟨v, heq, -⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ |
             ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ |
-            ⟨l, heq⟩
+            ⟨l, heq⟩ | ⟨l', heq⟩
           · exact absurd hkev2 (by rw [heq]; exact hkev)
+          · simp only [hkev2, heq] at h2
+            cases h2
           · simp only [hkev2, heq] at h2
             cases h2
           · simp only [hkev2, heq] at h2
@@ -101,6 +103,7 @@ theorem askOnceB_inout {M : CodeModel} {txt : String} {base : Nat}
             cases h2
     rw [hcount]
     exact Nat.zero_le _
+  · cases heq
   · cases heq
   · cases heq
   · cases heq

@@ -204,7 +204,7 @@ theorem threadSurvEv_none_of_bform {c : Ctx} (hc : c ≠ 0) {e : Ev} (h : BEvent
     threadSurvEv c e = none := by
   have hne0 : ¬ ((0 : Nat) = c) := fun hh => hc hh.symm
   rcases h with rfl | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl |
-    ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;>
+    ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ | ⟨l, rfl⟩ <;>
     simp only [threadSurvEv, sendEvN, Ev.ctx, Ev.ofHw, Ev.timing, hne0, Bool.true_eq_false,
       and_false, false_and, ↓reduceIte, ite_false]
 

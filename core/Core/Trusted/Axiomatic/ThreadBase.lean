@@ -219,6 +219,7 @@ def setsIn (evs : List Ev) (l : Nat) (e : Option Ev) : Bool := zeroesIn evs l e 
 /-- The event `e` updates the word `l`: it writes `l`, or sets it with its durable contents. -/
 def updatesIn (evs : List Ev) (l : Nat) : Option Ev → Bool
   | some (.access _ e _ _) => e.kind.writes && decide (e.loc = l)
+  | some (.devWrite _ _) => false
   | e => setsIn evs l e
 /-- The event `e` makes the word `l` durable: a persist of a cell that covers it. -/
 def persistsIn (evs : List Ev) (l : Nat) : Option Ev → Bool
@@ -267,9 +268,16 @@ def keepsIn (dur : Option (Nat × Nat)) (evs : List Ev) (u : Nat) : Bool :=
 /-- The B index of the update a read of the word `l` reads from after the events read so far: the latest
     update of `l` that still holds, skipping a creation of the durable cell that keeps its contents (under the
     durable region `dur`); none when there is none and the word holds zero. -/
+def drainedAt (evs : List Ev) (l : Nat) (u : Nat) : Bool :=
+  match evs[u]? with
+  | some (.drainDev l') => decide (l' = l) && (List.range u).any fun w => match evs[w]? with
+      | some (.devWrite _ e) => e.kind.writes && decide (e.loc = l)
+      | _ => false
+  | _ => false
+/-- The update a read of `l` reads from: a queued device write counts only once drained. -/
 def visibleUpdate (dur : Option (Nat × Nat)) (evs : List Ev) (l : Nat) : Option Nat :=
   (List.range evs.length).reverse.find? fun u =>
-    updatesIn evs l evs[u]? && !keepsIn dur evs u && survivesIn evs l u
+    (updatesIn evs l evs[u]? || drainedAt evs l u) && !keepsIn dur evs u && survivesIn evs l u
 /-- The first `n` events of an execution, in order. -/
 def Execution.upTo (x : Execution) (n : Nat) : List Ev := (List.range n).filterMap x.event
 /-- The entries for the bypass after event `i`, from those before it (`L`): a write adds one for its word, an
@@ -284,6 +292,13 @@ def Execution.bypassStep (x : Execution) (i : Nat) (L : List (Ctx × Nat × Nat 
     if keepsIn x.durRegion (x.upTo (i + 1)) i then L else (List.range size).map (fun k => (c, base + k, i, false)) ++ L
   | some (.erase c h) => ((List.range ((cellSizeIn (x.upTo i) h).getD 0)).map fun k => (c, h.base + k, i, false)) ++ L
   | some (.fence c _) => L.map fun p => if p.1 = c then (p.1, p.2.1, p.2.2.1, true) else p
+  | some (.drainDev l) =>
+      ((List.range i).reverse.find? fun u => match x.event u with
+        | some (.devWrite _ e) => e.kind.writes && decide (e.loc = l)
+        | _ => false).elim L fun u =>
+        match x.event u with
+        | some (.devWrite _ e) => (e.ctx, l, i, false) :: L
+        | _ => L
   | _ => L
 /-- The words held before an update that a load running past newer stores may still see after the first `i`
     events, newest first, as A keeps them (`State.bypass`): the context that updated the word, the word, the

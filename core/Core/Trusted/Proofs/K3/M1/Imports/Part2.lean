@@ -374,3 +374,7 @@ public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.EmitBCases
 public import Core.Trusted.Proofs.K3.M1.PBig.BigB.EmitBDispatch
 public import Core.Trusted.Proofs.K3.M1.PBig.EmitBDispatch2
 public import Core.Trusted.Proofs.K3.M1.PBig.EmitBDispatch3
+public import Core.Trusted.Proofs.K3.M1.F1.FamAInit.RunsA2
+public import Core.Trusted.Proofs.K3.M1.Model.DevRows
+
+public import Core.Trusted.Proofs.K3.M1.Inout.ProbSecureA2

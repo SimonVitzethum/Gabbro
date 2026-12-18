@@ -198,7 +198,7 @@ theorem recv_step_inout {M : CodeModel} {txt : String} {base : Nat}
   have hstep : CStep (M.code txt) (M.decl txt) h u (some (.env (.recv 0 m)))
       ⟨Step.apply u.ref (.recv 0 m), afterOutside (M.code txt) (.recv 0 m) u.ctl,
         u.uarch, u.timeline⟩ :=
-    CStep.env hfin hout
+    CStep.env hout
   refine ⟨_, hstep, (cstep_inout_class F hf hc hu hstep).1, rfl⟩
 
 /-- The environment crash step of the ask-once family. -/
@@ -216,7 +216,7 @@ theorem crash_step_inout {M : CodeModel} {txt : String} {base : Nat}
   have hstep : CStep (M.code txt) (M.decl txt) h u (some (.env .crash))
       ⟨Step.apply u.ref .crash, afterOutside (M.code txt) .crash u.ctl,
         u.uarch, u.timeline⟩ :=
-    CStep.env hfin hout
+    CStep.env hout
   refine ⟨_, hstep, ?_, ?_⟩
   · obtain ⟨href, -, -, -, -, -, -, -, -⟩ := hu
     refine ⟨inoutRefInv_crash href, Or.inl ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩

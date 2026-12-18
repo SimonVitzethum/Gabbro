@@ -32,6 +32,7 @@ theorem outside_ends_class {hw : Hw} (hf : hw.faults = false) {s : State} (hs : 
       ∃ l, r = .writeBack l := by
   have hout := ends_decl_outside
   have hqlab := ends_decl_qlabel
+  have hpend : s.devPending = [] := hs.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2
   cases r <;> simp only [OutsideStep, hout, hf, Bool.false_eq_true, false_and] at hOut
   · refine Or.inl ⟨_, _, rfl, ?_, ?_, hOut.2.2⟩
     · have hst := hOut.1
@@ -43,6 +44,9 @@ theorem outside_ends_class {hw : Hw} (hf : hw.faults = false) {s : State} (hs : 
       exact hl
   · exact Or.inr (Or.inl rfl)
   · exact Or.inr (Or.inr ⟨_, rfl⟩)
+  · obtain ⟨c, ev, hm, -⟩ := hOut.2
+    rw [hpend] at hm
+    cases hm
 
 /-- The invariant is preserved by a successor with the same control and ended
     flags and at least the same received answers, over a core reference state. -/
@@ -403,7 +407,7 @@ theorem ends_class {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false
       · intro cell w heq; cases heq
     · rw [hend] at hended
       cases hended
-  | env hfin hout =>
+  | env hout =>
     rcases outside_ends_class hf hcore hout with (⟨c, m, rfl, hc0, hl, hp⟩ | rfl | ⟨l, rfl⟩)
     · subst hc0
       refine ⟨invEnds_of_ctl_received hu' rfl (fun c => rfl)
@@ -458,7 +462,7 @@ theorem ends_class {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false
       obtain ⟨-, -, -, -, -, -, -⟩ := heq
       exact ⟨rfl, rfl, rfl⟩
     · intro cell w heq; cases heq
-  | noise hfin htouches =>
+  | noise htouches =>
     refine ⟨invEnds_of_ctl_received hu' rfl (fun c => rfl) (fun p hp => hp) hcore, ?_, ?_, ?_,
       ?_, ?_⟩
     · intro r vv d cell w rd heq

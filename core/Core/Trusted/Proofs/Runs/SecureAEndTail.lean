@@ -24,20 +24,17 @@ theorem final_step_recv {u v : CSys} {e : Option CEv} (hfin : CodeFinal declIso 
       have hend' := hfin _ hstart hout
       rw [hend] at hend'
       cases hend'
-  | env hcond ho =>
-      rcases hcond with h | h | ⟨c, m, rfl⟩
-      · exact absurd hfin h
-      · subst h
-        simp only [hwEnd, hwIso, aHw, hwZero] at ho
-        cases ho
-      · refine ⟨c, m, rfl, ho.1, ho.2.1, ?_, rfl, rfl, rfl, rfl⟩
-        intro c' hstart' hout'
-        exact hfin c' hstart' hout'
+  | env ho =>
+      rename_i r
+      cases r <;> simp only [OutsideStep, hwEnd, hwIso, aHw, hwZero, declIso, aDecl, ↓reduceCtorEq, false_and] at ho
+      refine ⟨_, _, rfl, ho.1, ho.2.1, ?_, rfl, rfl, rfl, rfl⟩
+      intro c' hstart' hout'
+      exact hfin c' hstart' hout'
   | spec _ hout hstart hend _ _ _ =>
       have hend' := hfin _ hstart hout
       rw [hend] at hend'
       cases hend'
-  | noise hfin' _ => exact absurd hfin hfin'
+  | noise hfin' => simp only [hwEnd, hwIso, aHw, hwZero, ↓reduceCtorEq] at hfin'
   | glitch _ _ hout hstart hend =>
       have hend' := hfin _ hstart hout
       rw [hend] at hend'
@@ -98,7 +95,7 @@ theorem trace_final_replay : ∀ {u : CSys} {suf : List (Option CEv × CSys)},
       have hstepv : CStep aEndCode declIso hwEnd v
           (some (.env (.recv c ⟨m.qid, m.label, 0⟩)))
           ⟨(Step.recv c ⟨m.qid, m.label, 0⟩).apply v.ref, v.ctl, v.uarch, v.timeline⟩ :=
-        CStep.env (Or.inr (Or.inr ⟨c, ⟨m.qid, m.label, 0⟩, rfl⟩))
+        CStep.env 
           ⟨(congrFun hstart c).trans hstartc, hlabel,
             Nat.pow_pos (show (0 : Nat) < 2 by decide)⟩
       obtain ⟨-, -, -, -, -, hfinw₂, hstartw₂, huarchw₂, htlw₂, hctlw₂⟩ :=
@@ -344,7 +341,7 @@ theorem final_recv_erfuellbar :
     | succ n => cases hstart
   exact ⟨aEndS, ⟨(Step.recv 0 ⟨0, 1, 0⟩).apply aEndS.ref, aEndS.ctl, aEndS.uarch,
       aEndS.timeline⟩, 0, ⟨0, 1, 0⟩, hfin,
-    CStep.env (Or.inr (Or.inr ⟨0, ⟨0, 1, 0⟩, rfl⟩))
+    CStep.env 
       ⟨rfl, rfl, Nat.pow_pos (show (0 : Nat) < 2 by decide)⟩⟩
 
 end Gabbro.Core.Ref

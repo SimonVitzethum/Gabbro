@@ -131,8 +131,10 @@ public import Core.Trusted.Axiomatic.FlowB
   profiling or other architectural read of them by another party, such as `ptrace`, perf sampling or
   `/proc`; transient reads stay with the row `speculationFollowsCode`) and exposes no energy, power or
   current reading of the processor, its package or its memory to another party; no other party changes a
-  thread's registers, flags or instruction pointer, runs a handler in it, or ends one thread while the others
-  run (a signal ends the whole program, which is a crash, `Hw.crashes`, that row 8 excludes, or is ignored;
+  thread's registers, flags or instruction pointer or runs a handler in it, but an outside party may at any
+  instruction boundary stop a single thread while the others run (a `preempt` outside step, its handles and
+  locks passing as at a program preempt; under row 22 (`noSignals`) no such signal step occurs, and a signal
+  that ends the whole program is a crash, `Hw.crashes`, that row 8 excludes, or is ignored;
   threads end by the exit and stop calls, a trap or a crash); and its handling of a page takes time and leaves a
   footprint that
   depend on the page's address only; its time and its footprint in the
@@ -145,10 +147,14 @@ public import Core.Trusted.Axiomatic.FlowB
   blind path (`S.SysIO.blind`, contract
   `1` of the catalogue), where it also answers an output alike whatever its payload in the arguments, at
   the same view;
-  the host backs the durable region with storage that reads zero at the program's first start and that
-  nothing but the program changes between starts, and the platform makes a line written back (a completed
-  flush, an eviction) durable at once, eight aligned bytes atomically on power failure (its persistence
-  domain, as ADR or eADR provide) (a store edited offline is no store of this contract);
+  the host backs the durable region with storage whose contents at a start are free (whatever a previous
+  deployment, a disk from another system or loader boot data left there: no start reads zero there by
+  promise, and a program reads its first durable contents as they stand, sanitising them itself or
+  carrying its recovery invariant for every such contents; outside the region a start reads zero), and
+  between starts nothing but the program changes it, and the platform makes a line written back (a completed
+  flush, an eviction) durable at once — eight aligned bytes atomically on power failure only under row 11
+  (`persistAtomic`; without it a crash may tear an aligned word between its old and new halves, which a
+  `fault` step shows) (a store edited offline is no store of this contract);
   a call keeps the registers and the flags the contract says it keeps (`S.SysIO.keeps`; the generic contract
   keeps all but `rax`, `rcx` and `r11`, as Linux does on x86-64); a stop call completes before it
   returns, and a revoke call closes its window before it returns zero; a fault of a division ends the program; a grant
@@ -174,7 +180,10 @@ public import Core.Trusted.Axiomatic.FlowB
   (power
   draw, electromagnetic emanation, probing of buses or memory, remanence of memory after power-off), that a
   device the text declares
-  reaches memory coherently with the processors (a platform without coherent DMA is no platform of these rows),
+  reaches memory only under the rows the text selects: a queued device write is visible to the processors
+  once drained, at once coherently only under row 13 (`dmaCoherent`), and behind a translation the device
+  cached it may still write through the stale translation after its window was revoked until the platform
+  flushes that cache, which it does only under row 21 (`iommuFlushOnRevoke`),
   and the fairness of hardware and host (row 19, `Hw.fair` on A and B, `Os.fairSched` under the selected
   contract on S) in the progress legs; the outside is otherwise free in all three machines. The legs
   treat the hardware's release functions as functions and nothing more: a declared release sends their value,

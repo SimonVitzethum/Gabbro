@@ -242,10 +242,10 @@ theorem f1_step_transform {code : Code} {decl : Decl} {K Ls Ch : Nat} {ψ φ : M
               ← hpDom]
             simp only [visibleTo]
         · omega
-      | env hfin2 hout2 => simp only [Option.some.injEq, reduceCtorEq] at he0e
+      | env hout2 => simp only [Option.some.injEq, reduceCtorEq] at he0e
       | spec hfin2 hout2 hs2 he2 hpc2 hwin2 htr2 =>
         simp only [Option.some.injEq, reduceCtorEq] at he0e
-      | noise hfin2 ht2 => simp only [Option.some.injEq, reduceCtorEq] at he0e
+      | noise ht2 => simp only [Option.some.injEq, reduceCtorEq] at he0e
       | glitch hfin2 hcpu2 hout2 hs2 he2 =>
         simp only [Option.some.injEq, reduceCtorEq] at he0e
     · -- jump
@@ -300,13 +300,13 @@ theorem f1_step_transform {code : Code} {decl : Decl} {K Ls Ch : Nat} {ψ φ : M
                 rw [hdEq, hpArchElapsed, hpDom]
           · simp only [F1ZeroEvOpt, F1ZeroEv, Option.map_some, ← hpCtl0, ← hpUarch, ← hpDom,
               visibleTo]
-      | env hfin2 hout2 => simp only [Option.some.injEq, reduceCtorEq] at he0e
+      | env hout2 => simp only [Option.some.injEq, reduceCtorEq] at he0e
       | spec hfin2 hout2 hs2 he2 hpc2 hwin2 htr2 =>
         simp only [Option.some.injEq, reduceCtorEq] at he0e
-      | noise hfin2 ht2 => simp only [Option.some.injEq, reduceCtorEq] at he0e
+      | noise ht2 => simp only [Option.some.injEq, reduceCtorEq] at he0e
       | glitch hfin2 hcpu2 hout2 hs2 he2 =>
         simp only [Option.some.injEq, reduceCtorEq] at he0e
-  | env hfin hout =>
+  | env hout =>
     rcases outsideStep_f1_class hF.outside huInv.1 hout with
       (⟨c, m, rfl, hc0, hl, hp⟩ | rfl | ⟨l, rfl⟩ | ⟨l, vv, rfl, hv⟩)
     · subst hc0
@@ -316,12 +316,12 @@ theorem f1_step_transform {code : Code} {decl : Decl} {K Ls Ch : Nat} {ψ φ : M
           rw [hφlabel, hφqid]
           exact hl, hφpay m hp⟩
       have hinvW : F1Inv decl K _ :=
-        (cstep_f1_class hF.cases hF.entry hF.outside hc huInv (CStep.env hfin hout)).1
+        (cstep_f1_class hF.cases hF.entry hF.outside hc huInv (CStep.env hout)).1
       refine ⟨some (.env (.recv 0 (φ m))), _,
-        CStep.env (Or.inl (f1_not_codeFinal hF.outside hvInv)) hout', ?_, rfl⟩
+        CStep.env hout', ?_, rfl⟩
       refine ⟨hinvW, ?_, ?_, hpUarch, hpTimeline, ?_⟩
       · exact (cstep_f1_class hF.cases hF.entry hF.outside hc hvInv
-          (CStep.env (Or.inl (f1_not_codeFinal hF.outside hvInv)) hout')).1
+          (CStep.env hout')).1
       · simp only [afterOutside, hpCtl]
       · refine ⟨hpCells, hpWord, hpHeld, hpDom, hpEnded, hpEvents, hpElapsed, hpNonces, hpKeysU,
           hpKeysO, hpLocks, hpAsked, hpMarked, hpDurable, hpDirty, ?_, hpAskedBy, hpLockRank,
@@ -333,11 +333,12 @@ theorem f1_step_transform {code : Code} {decl : Decl} {K Ls Ch : Nat} {ψ φ : M
         · simp only [Step.apply, List.map_append, List.map_cons, List.map_nil, hpReceived, hψφ]
     · -- crash
       have hinvW : F1Inv decl K _ :=
-        (cstep_f1_class hF.cases hF.entry hF.outside hc huInv (CStep.env hfin hout)).1
-      refine ⟨some (.env .crash), _, CStep.env (Or.inr (Or.inl rfl)) hout, ?_, rfl⟩
+        (cstep_f1_class hF.cases hF.entry hF.outside hc huInv (CStep.env hout)).1
+      have hout' : OutsideStep decl h h.confined h.faults h.crashes v.ref Step.crash := hout
+      refine ⟨some (.env .crash), _, CStep.env hout, ?_, rfl⟩
       refine ⟨hinvW, ?_, rfl, hpUarch, hpTimeline, ?_⟩
       · exact (cstep_f1_class hF.cases hF.entry hF.outside hc hvInv
-          (CStep.env (Or.inr (Or.inl rfl)) hout)).1
+          (CStep.env hout')).1
       · refine ⟨?_, hpDurable, rfl, hpStartDom, rfl, hpEvents, hpElapsed, hpNonces, hpKeysU,
           hpKeysO, rfl, rfl, rfl, hpDurable, rfl, rfl, rfl, hpLockRank, ?_, ?_, rfl, hpAcqAt,
           hpAcqDom, hpShared, hpStartDom, hpNextT, hpNextT, rfl, hpBypass, rfl, hpRevoked,
@@ -350,13 +351,13 @@ theorem f1_step_transform {code : Code} {decl : Decl} {K Ls Ch : Nat} {ψ φ : M
           rw [hpWritten]
     · -- writeBack
       have hinvW : F1Inv decl K _ :=
-        (cstep_f1_class hF.cases hF.entry hF.outside hc huInv (CStep.env hfin hout)).1
+        (cstep_f1_class hF.cases hF.entry hF.outside hc huInv (CStep.env hout)).1
       have hout' : OutsideStep decl h h.confined h.faults h.crashes v.ref (.writeBack l) := hout
       refine ⟨some (.env (.writeBack l)), _,
-        CStep.env (Or.inl (f1_not_codeFinal hF.outside hvInv)) hout', ?_, rfl⟩
+        CStep.env hout', ?_, rfl⟩
       refine ⟨hinvW, ?_, ?_, hpUarch, hpTimeline, ?_⟩
       · exact (cstep_f1_class hF.cases hF.entry hF.outside hc hvInv
-          (CStep.env (Or.inl (f1_not_codeFinal hF.outside hvInv)) hout')).1
+          (CStep.env hout')).1
       · simp only [afterOutside, hpCtl]
       · refine ⟨hpCells, hpWord, hpHeld, hpDom, hpEnded, hpEvents, hpElapsed, hpNonces, hpKeysU,
           hpKeysO, hpLocks, hpAsked, hpMarked, ?_, ?_, hpPrompted, hpAskedBy, hpLockRank,
@@ -402,18 +403,18 @@ theorem f1_step_transform {code : Code} {decl : Decl} {K Ls Ch : Nat} {ψ φ : M
         simp only [Step.apply, State.charge]
         rw [hpElapsed, hpDom]
     · simp only [F1ZeroEvOpt, F1ZeroEv, Option.map_some, ← hpDom]
-  | noise hfin htouches =>
+  | noise htouches =>
     rename_i cellS wS
     have hinvW : F1Inv decl K _ :=
-      (cstep_f1_class hF.cases hF.entry hF.outside hc huInv (CStep.noise (w := wS) hfin htouches)).1
-    refine ⟨some (.noise cellS wS), ⟨v.ref, v.ctl, upd v.uarch cellS wS, v.timeline⟩, CStep.noise (w := wS) (f1_not_codeFinal hF.outside hvInv) htouches, ?_, rfl⟩
+      (cstep_f1_class hF.cases hF.entry hF.outside hc huInv (CStep.noise (w := wS) htouches)).1
+    refine ⟨some (.noise cellS wS), ⟨v.ref, v.ctl, upd v.uarch cellS wS, v.timeline⟩, CStep.noise (w := wS) htouches, ?_, rfl⟩
     refine ⟨hinvW, ?_, hpCtl, ?_, hpTimeline, hpCells, hpWord, hpHeld, hpDom, hpEnded, hpEvents,
       hpElapsed, hpNonces, hpKeysU, hpKeysO, hpLocks, hpAsked, hpMarked, hpDurable, hpDirty,
       hpPrompted, hpAskedBy, hpLockRank, hpSecretW, hpWritten, hpStarted, hpAcqAt, hpAcqDom,
       hpShared, hpStartDom, hpNextT, hpServing, hpTicket, hpBypass, hpSince, hpRevoked,
       hpCreator, hpSpawner, hpForced, hpDurRegion, hpArchElapsed, hpReceived⟩
     · exact (cstep_f1_class hF.cases hF.entry hF.outside hc hvInv
-        (CStep.noise (w := wS) (f1_not_codeFinal hF.outside hvInv) htouches)).1
+        (CStep.noise (w := wS) htouches)).1
     · rw [hpUarch]
   | glitch hfin hcpu hout' hstarted hended =>
     rw [hc] at hcpu

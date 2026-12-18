@@ -55,6 +55,9 @@ def Step.ctx : Step → Ctx
   | .glitch c .. => c
   | .preempt c .. => c
   | .allocFail c .. => c
+  | .devWrite c .. => c
+  | .drainDev .. => 0
+  | .flushDev c .. => c
 
 /-- Context `c` holds the handle `cap`, and it names the live allocation of its generation. -/
 def Usable (s : State) (c : Ctx) (cap : Cap) : Prop :=
@@ -99,6 +102,8 @@ def memorySafeAt (s : State) : Step → Prop
       ∃ cell, s.cells b.loc = some cell ∧ 0 < cell.size
   | .grant c _ cap _ _ => Usable s c cap
   | .share c _ cap _ => Usable s c cap
+  | .drainDev l => ∃ c ev, (c, ev) ∈ s.devPending ∧ ev.loc = l
+  | .devWrite _ _ ev => ev.kind = .write
   | _ => True
 
 /-- Memory safety of a run: every step satisfies `memorySafeAt` in the state before it, the steps of outside parties and
@@ -110,6 +115,14 @@ def Step.isAccess : Step → Bool
   | .access .. => true
   | _ => false
 
+/-- The step records an event in the state: an access, or a device write, or a drain (which
+    records the drained device write, where one waits). -/
+def Step.isEvent : Step → Bool
+  | .access .. => true
+  | .devWrite .. => true
+  | .drainDev .. => true
+  | _ => false
+
 /-- The extent `(base, size)` a step allocates, if it is an allocation. -/
 def Step.allocExtent : Step → Option (Loc × Nat)
   | .alloc _ base size .. => some (base, size)
@@ -117,12 +130,14 @@ def Step.allocExtent : Step → Option (Loc × Nat)
 
 /-- The step may change what a read of the word `l` sees: a write of `l`, a fault of `l`, an allocation covering `l`, an
 erasure of a cell starting at or below `l`
-    (its end is not consulted, so it may block reads past its extent), or a crash. -/
+    (its end is not consulted, so it may block reads past its extent), a drain of `l` (it makes the
+    pending device write of `l` the visible word), or a crash. -/
 def Step.blocksRead (l : Loc) : Step → Bool
   | .access _ _ ev _ _ => ev.kind.writes && decide (ev.loc = l)
   | .alloc _ base size .. => decide (base ≤ l) && decide (l < base + size)
   | .erase _ via => decide (via.loc ≤ l)
   | .fault l' _ => decide (l' = l)
+  | .drainDev l' => decide (l' = l)
   | .crash => true
   | _ => false
 
@@ -134,10 +149,13 @@ def Step.ofHw : Step → Bool
   | .fault .. => true
   | .noise .. => true
   | .writeBack .. => true
+  | .drainDev .. => true
   | _ => false
 
-/-- The index in the event list of the access at step `i`: the accesses before it. -/
-def evIndex (run : Run) (i : Nat) : Nat := ((run.take i).filter Step.isAccess).length
+/-- The index in the event list of the event-recording step at step `i`: the recorded events
+    before it. A drain of a memory-safe run records the drained write, so the count below is the
+    event-list index of an access or device write (and of its drain) in such a run. -/
+def evIndex (run : Run) (i : Nat) : Nat := ((run.take i).filter Step.isEvent).length
 
 /-- Step `i` synchronises with the later step `j` of the run: a lock released and then acquired with nothing of the lock
 between, a context spawned and its steps, a
@@ -310,16 +328,18 @@ def OutsideCleared (decl : Decl) (hw : Hw) (init : State) (steps : Run) : Prop :
 
 /-- Faithful events: an access event belongs to the context that performs the step, and a read reports what it really
 reads. A read or read-modify-write that names a
-    write (`rf`) names an earlier write event to the same address whose value is still the current word (no intervening
-    update replaced it), and a read returns that
+    write (`rf`) names the last write event to the same address: an earlier write event whose value is still the
+    current word and after which no write event of the word follows, and a read returns that
     value; a read that names none returns the current word. So no event can invent a value or a synchronisation that
     hides a race. -/
 def faithfulAt (s : State) : Step → Prop
   | .access c _ ev _ _ =>
       ev.ctx = c ∧
       (∀ i, ev.rf = some i → ∃ w, s.events[i]? = some w ∧ w.kind.writes = true ∧ w.loc = ev.loc ∧
-        (ev.kind ≠ .write → w.value = s.word ev.loc) ∧ (ev.kind = .read → ev.value = w.value)) ∧
+        (ev.kind ≠ .write → w.value = s.word ev.loc) ∧ (ev.kind = .read → ev.value = w.value) ∧
+        (∀ j w', i < j → s.events[j]? = some w' → w'.kind.writes = true → w'.loc ≠ ev.loc)) ∧
       (ev.rf = none → ev.kind = .read → ev.value = s.word ev.loc)
+  | .devWrite c _ ev => ev.ctx = c ∧ ev.rf = none
   | _ => True
 
 /-- Faithful events in a run: every step satisfies `faithfulAt` in the state before it. -/

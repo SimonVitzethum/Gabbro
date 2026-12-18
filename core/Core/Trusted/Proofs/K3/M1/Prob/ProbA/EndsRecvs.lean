@@ -98,7 +98,7 @@ theorem recvsBy_beforeHw_eq {M : CodeModel} (hE : M.elaborate = elaborateText) {
                 cases r with
                 | recv c m =>
                   cases hCStep with
-                  | env hfin hout =>
+                  | env hout =>
                     have hstarted : (lastState (M.init p_ends) h0).ref.started c = true := hout.1
                     have hc0 : c = 0 := started_eq_zero_core hinv0.1 hstarted
                     subst hc0
@@ -159,7 +159,7 @@ theorem recvsBy_beforeHw_eq {M : CodeModel} (hE : M.elaborate = elaborateText) {
                   exact absurd (rfl : Choice.byHardware (some (.env .crash), s0) = true) hbych'
                 | writeBack l =>
                   cases hCStep with
-                  | env hfin hout =>
+                  | env hout =>
                     rw [recvsBy_append]
                     simp only [CEv.emit, List.countP_cons, List.countP_nil, ↓reduceIte,
                       Bool.false_eq_true, add_zero]
@@ -167,38 +167,43 @@ theorem recvsBy_beforeHw_eq {M : CodeModel} (hE : M.elaborate = elaborateText) {
                     congr 1
                 | fault l v =>
                   cases hCStep with
-                  | env hfin hout =>
+                  | env hout =>
                     have hf2 : hw.faults = true := hout.1
                     rw [hf] at hf2
                     cases hf2
                 | access c cap ev au dur =>
                   cases hCStep with
-                  | env hfin hout =>
+                  | env hout =>
                     have h1 : (Decl.ofText p_ends).outside c = true := hout.1
                     rw [ends_decl_outside] at h1
                     cases h1
                 | alloc c base size label kind purpose dur layout exec shp =>
                   cases hCStep with
-                  | env hfin hout =>
+                  | env hout =>
                     have h1 : (Decl.ofText p_ends).outside c = true := hout.1
                     rw [ends_decl_outside] at h1
                     cases h1
                 | grant c d' cap au =>
                   cases hCStep with
-                  | env hfin hout =>
+                  | env hout =>
                     have h1 : (Decl.ofText p_ends).outside c = true := hout.1
                     rw [ends_decl_outside] at h1
                     cases h1
                 | share c d' cap =>
                   cases hCStep with
-                  | env hfin hout =>
+                  | env hout =>
                     have h1 : (Decl.ofText p_ends).outside c = true := hout.1
                     rw [ends_decl_outside] at h1
                     cases h1
                 | _ =>
                   cases hCStep with
-                  | env hfin hout =>
-                    simp only [OutsideStep] at hout
+                  | env hout =>
+                    simp only [OutsideStep] at hout <;> first
+                      | (rw [ends_decl_outside] at hout; first | cases hout.1 | cases hout)
+                      | (obtain ⟨c, ev, hm, -⟩ := hout.2
+                         have hpend : (lastState (M.init p_ends) h0).ref.devPending = [] := hinv0.1.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2
+                         rw [hpend] at hm
+                         cases hm)
               | spec c pc n cell w sc ds =>
                 cases hCStep with
                 | spec hfin hout hstarted hended hpcEq hwin htrans =>
@@ -209,7 +214,7 @@ theorem recvsBy_beforeHw_eq {M : CodeModel} (hE : M.elaborate = elaborateText) {
                   congr 1
               | noise cell w =>
                 cases hCStep with
-                | noise hfin htouches =>
+                | noise htouches =>
                   rw [recvsBy_append]
                   simp only [CEv.emit, List.countP_cons, List.countP_nil, ↓reduceIte,
                     Bool.false_eq_true, add_zero]
@@ -284,7 +289,7 @@ theorem recvsBy_beforeHw_eq {M : CodeModel} (hE : M.elaborate = elaborateText) {
           · simp only [recvChoice] at hve1
             cases hve1
         cases hstep with
-        | env hfin hout =>
+        | env hout =>
           have hstarted : (lastState (M.init p_ends) h0).ref.started c = true := hout.1
           have hc0 : c = 0 := started_eq_zero_core hinv0.1 hstarted
           subst hc0

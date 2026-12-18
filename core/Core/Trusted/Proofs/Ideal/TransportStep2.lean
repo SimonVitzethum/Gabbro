@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.Ideal.TransportStep
+public import Core.Trusted.Proofs.Ideal.TransportStepB
 
 /- Transport of machine A steps between core-equivalent states, continued: charging, outside
    steps, transient runs and code steps. -/
@@ -63,9 +64,9 @@ theorem tick_coreEquiv {s s' : State} (h : coreEquivState s s') (c : Ctx) (d : N
   obtain ⟨hcells, hword, hdurable, hheld, hdom, hstartDom, hended, hstarted, helapsed, harchElapsed, hlocks,
     hlockRank, hacquiredAt, hacquiredDom, hnextTicket, hserving, hticket, hdurRegion, hcreator,
     hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, hevents, hnonces,
-    hkeysUsed, hkeysOnce, hwritten, hdirty, hsecret, hbypass, hsince, hrevoked, hshared, hforced, hshapeLab⟩ := h
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
-    (try dsimp only [hshapeLab, State.charge]) <;>
+    hkeysUsed, hkeysOnce, hwritten, hdirty, hsecret, hbypass, hsince, hrevoked, hshared, hforced, hshapeLab, hdevPending, hdevCache⟩ := h
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+    (try dsimp only [hshapeLab, hdevPending, hdevCache, State.charge]) <;>
     first
       | rfl
       | exact List.Perm.refl _
@@ -79,9 +80,9 @@ theorem tickApply_coreEquiv {s s' : State} (h : coreEquivState s s') (c : Ctx) (
   obtain ⟨hcells, hword, hdurable, hheld, hdom, hstartDom, hended, hstarted, helapsed, harchElapsed, hlocks,
     hlockRank, hacquiredAt, hacquiredDom, hnextTicket, hserving, hticket, hdurRegion, hcreator,
     hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, hevents, hnonces,
-    hkeysUsed, hkeysOnce, hwritten, hdirty, hsecret, hbypass, hsince, hrevoked, hshared, hforced, hshapeLab⟩ := h
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
-    (try dsimp only [hshapeLab, Step.apply, State.charge]) <;>
+    hkeysUsed, hkeysOnce, hwritten, hdirty, hsecret, hbypass, hsince, hrevoked, hshared, hforced, hshapeLab, hdevPending, hdevCache⟩ := h
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+    (try dsimp only [hshapeLab, hdevPending, hdevCache, Step.apply, State.charge]) <;>
     first
       | rfl
       | exact List.Perm.refl _
@@ -98,7 +99,7 @@ theorem outsideStep_congr {decl : Decl} {hw : Hw} {a b : State} (h : coreEquivSt
   obtain ⟨hcells, hword, hdurable, hheld, hdom, hstartDom, hended, hstarted, helapsed, harchElapsed, hlocks,
     hlockRank, hacquiredAt, hacquiredDom, hnextTicket, hserving, hticket, hdurRegion, hcreator,
     hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, hevents, hnonces,
-    hkeysUsed, hkeysOnce, hwritten, hdirty, hsecret, hbypass, hsince, hrevoked, hshared, hforced, hshapeLab⟩ := h
+    hkeysUsed, hkeysOnce, hwritten, hdirty, hsecret, hbypass, hsince, hrevoked, hshared, hforced, hshapeLab, hdevPending, hdevCache⟩ := h
   cases r <;> unfold OutsideStep at hout ⊢
   · obtain ⟨hdecl, hdur, hshape, hkind, hpos, hexec, hlabel, hreg, hdisj, hfree, hrange, hlayout, hpage, hbound⟩ := hout
     refine ⟨hdecl, hdur, hshape, hkind, hpos, hexec, hlabel, ?_, ?_, ?_, hrange, hlayout, hpage, hbound⟩
@@ -107,20 +108,24 @@ theorem outsideStep_congr {decl : Decl} {hw : Hw} {a b : State} (h : coreEquivSt
     · intro cell hc1; rw [← hcells] at hc1; exact hfree cell hc1
   · cases hout
   · have hdecl := hout.1
-    have hconf := hout.2.1
-    have hctx := hout.2.2.1
-    have hkind := hout.2.2.2.1
-    have horder := hout.2.2.2.2.1
-    have hrf := hout.2.2.2.2.2.1
-    have hlabel := hout.2.2.2.2.2.2.1
-    have hauth := hout.2.2.2.2.2.2.2.1
-    have hdur := hout.2.2.2.2.2.2.2.2.1
-    have hval := hout.2.2.2.2.2.2.2.2.2
-    refine ⟨hdecl, fun hc => ?_, hctx, hkind, horder, hrf, hlabel, hauth, hdur, hval⟩
-    obtain ⟨h1, h2, h3, h4⟩ := hconf hc
-    refine ⟨by rw [← hheld]; exact h1, h2, fun hm => h3 ((List.Perm.mem_iff hrevoked).mpr hm), ?_⟩
-    obtain ⟨cell, hc1, hc2, h3, h4⟩ := h4
-    exact ⟨cell, by rw [← hcells]; exact hc1, hc2, h3, h4⟩
+    have hdma := hout.2.1
+    have hconf := hout.2.2.1
+    have hctx := hout.2.2.2.1
+    have hkind := hout.2.2.2.2.1
+    have horder := hout.2.2.2.2.2.1
+    have hrf := hout.2.2.2.2.2.2.1
+    have hlabel := hout.2.2.2.2.2.2.2.1
+    have hauth := hout.2.2.2.2.2.2.2.2.1
+    have hdur := hout.2.2.2.2.2.2.2.2.2.1
+    have hval := hout.2.2.2.2.2.2.2.2.2.2
+    refine ⟨hdecl, hdma, fun hc => ?_, hctx, hkind, horder, hrf, hlabel, hauth, hdur, ?_⟩
+    · obtain ⟨h1, h2, h4⟩ := hconf hc
+      refine ⟨by rw [← hheld]; exact h1, h2, ?_⟩
+      rcases h4 with ⟨hnotrev, cell, hc1, hc2, hpg⟩ | ⟨hflush, sz, hcache, hpg⟩
+      · exact Or.inl ⟨fun hm => hnotrev ((List.Perm.mem_iff hrevoked).mpr hm), cell,
+          by rw [← hcells]; exact hc1, hc2, hpg⟩
+      · exact Or.inr ⟨hflush, sz, by rw [← hdevCache]; exact hcache, hpg⟩
+    · exact ⟨hval.1, fun hk => by rw [← hword]; exact hval.2 hk⟩
   · cases hout
   · refine ⟨?_, hout.2.1, hout.2.2⟩
     rw [← hstarted]; exact hout.1
@@ -163,8 +168,20 @@ theorem outsideStep_congr {decl : Decl} {hw : Hw} {a b : State} (h : coreEquivSt
   · cases hout
   · exact hout
   · cases hout
+  · obtain ⟨h1, h2, h3, h4⟩ := hout
+    exact ⟨h1, h2, by rw [← hstarted]; exact h3, by rw [← hended]; exact h4⟩
   · cases hout
-  · cases hout
+  · obtain ⟨hdecl, hdma, hkind, hconf, hctx, horder, hrf, hlabel, hval⟩ := hout
+    refine ⟨hdecl, hdma, hkind, fun hc => ?_, hctx, horder, hrf, hlabel, hval⟩
+    obtain ⟨h1, h2, h4⟩ := hconf hc
+    refine ⟨by rw [← hheld]; exact h1, h2, ?_⟩
+    rcases h4 with ⟨hnotrev, cell, hc1, hc2, hpg⟩ | ⟨hflush, sz, hcache, hpg⟩
+    · exact Or.inl ⟨fun hm => hnotrev ((List.Perm.mem_iff hrevoked).mpr hm), cell,
+        by rw [← hcells]; exact hc1, hc2, hpg⟩
+    · exact Or.inr ⟨hflush, sz, by rw [← hdevCache]; exact hcache, hpg⟩
+  · obtain ⟨h1, c, v, hm⟩ := hout
+    exact ⟨h1, c, v, by rw [← hdevPending]; exact hm⟩
+  · exact hout
 
 /-- Untimed-equal optional steps store the same words. -/
 theorem stores_congr {x y : Option Step} (h : y.map Step.untimed = x.map Step.untimed) :
@@ -315,21 +332,12 @@ theorem cstep_transport {code : Code} {decl : Decl} {hw : Hw} {a b : CSys} (h : 
               (congrFun (coreEquiv_dom happ) c0).symm
             rw [hdurEq]
             simp only [← hctl, hdomEq])
-  | env hfin houtside =>
+  | env houtside =>
       rename_i r0
       have hout' := outsideStep_congr hcore houtside
       have htickr : ∀ c d rd, r0 ≠ .tick c d rd := fun c d _rd hd => by
         rw [hd] at houtside; simp only [OutsideStep] at houtside
-      refine ⟨_, _, ⟨fun _ => w a.wallTimeline, CStep.env ?_ hout'⟩, Or.inl rfl, ?_⟩
-      · cases hfin with
-        | inl hf =>
-            refine Or.inl ?_
-            intro hfin2; apply hf
-            simp only [CodeFinal, ← hstarted, ← hended] at hfin2; exact hfin2
-        | inr hr =>
-            cases hr with
-            | inl hr => exact Or.inr (Or.inl hr)
-            | inr hr => exact Or.inr (Or.inr hr)
+      refine ⟨_, _, ⟨fun _ => w a.wallTimeline, CStep.env hout'⟩, Or.inl rfl, ?_⟩
       · refine ⟨state_coreEquiv_symm (apply_coreEquiv hcore rfl htickr), ?_, huarch.symm,
           htimeline.symm⟩
         simp only [afterOutside]
@@ -356,10 +364,8 @@ theorem cstep_transport {code : Code} {decl : Decl} {hw : Hw} {a b : CSys} (h : 
       · exact ⟨tick_coreEquiv (state_coreEquiv_symm hcore) c0 ds0, hctl.symm,
           upd_congr huarch.symm (by simp only [hcell]) rfl,
           List.Perm.append htimeline.symm (List.singleton_perm_singleton.mpr (by simp only [← hdom]))⟩
-  | noise hfin htouch =>
-      refine ⟨_, _, ⟨fun _ => w a.wallTimeline, CStep.noise ?_ htouch⟩, Or.inl rfl, ?_⟩
-      · intro hfin2; apply hfin
-        simp only [CodeFinal, ← hstarted, ← hended] at hfin2; exact hfin2
+  | noise htouch =>
+      refine ⟨_, _, ⟨fun _ => w a.wallTimeline, CStep.noise htouch⟩, Or.inl rfl, ?_⟩
       · exact ⟨state_coreEquiv_symm hcore, hctl.symm, upd_congr huarch.symm rfl rfl,
           htimeline.symm⟩
   | glitch hfin hcpu hout hstart hend =>

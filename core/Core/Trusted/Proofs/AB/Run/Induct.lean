@@ -112,7 +112,7 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
               (apply_ended_ne _ _ _ (by rw [hrc]; exact hcc) (exec_not_crash hx) (fun c₀ h => hp ⟨c₀, h⟩)) hinv
         · exact timeInv_set (u := ⟨u.ref, u.ctl, u.uarch, u.timeline ++ [(c', _, _)]⟩) hτl hrun2 rfl rfl rfl rfl
             (timeInv_tick (u := u) hτl1 hrun1 rfl rfl (timeInv_untimed (u' := u) hτl0 hrun hnt rfl rfl htime))
-    | @env r _ ho =>
+    | @env r ho =>
       obtain ⟨hτl, hrun, hdrop'⟩ := drop_cons (hdrop : run.drop τ = r :: emitted CEv.emit es)
       have hnt : r.isTime = false := by cases r <;> first | rfl | exact (ho : False).elim
       refine ih (τ + 1) hτl hdrop' ?_ ?_ (timeInv_untimed hτl hrun hnt rfl rfl htime)
@@ -131,7 +131,7 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
             rw [← Option.some.inj he']
             exact not_mine hcc rfl
         | access o cap ev a dur =>
-          obtain ⟨hout, _, hctxo, _⟩ := ho
+          obtain ⟨hout, _, _, hctxo, _⟩ := ho
           have hoc : o ≠ c := fun h => by rw [h, hc] at hout; cases hout
           refine simInv_other (fun e' he' => ?_) rfl rfl hinv
           rw [he] at he'
@@ -172,6 +172,44 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
           rw [he] at he'
           rw [← Option.some.inj he']
           exact not_mine_hw rfl rfl
+        | preempt o c' =>
+          have hout := ho.1
+          have hoc : o ≠ c := fun h => by rw [h, hc] at hout; cases hout
+          have hev : ∀ e, (readX dom dR run).event τ = some e → ¬ Mine c e := by
+            intro e' he'
+            rw [he] at he'
+            rw [← Option.some.inj he']
+            exact not_mine hoc rfl
+          by_cases hc' : c' = c
+          · subst hc'
+            rcases hinv with ⟨t, hup, hown, _⟩ | ⟨he2, τs, t, dm, hlt, hup, hS⟩
+            · exact Or.inl ⟨t, Upto.other hup hev, hown, Or.inr (Or.inr (upd_self _ _ _))⟩
+            · exact Or.inr ⟨upd_self _ _ _, τs, t, dm, by omega, hup,
+                { hS with rest := Stopped.other hS.rest hev }⟩
+          · refine simInv_other (u := u) hev rfl ?_ hinv
+            exact upd_other _ _ (fun h => hc' h.symm)
+        | devWrite o via ev =>
+          obtain ⟨hout, _, _, _, hctxo, _⟩ := ho
+          have hoc : o ≠ c := fun h => by rw [h, hc] at hout; cases hout
+          refine simInv_other (fun e' he' => ?_) rfl rfl hinv
+          rw [he] at he'
+          rw [← Option.some.inj he']
+          refine not_mine ?_ rfl
+          show ev.ctx ≠ c
+          rw [hctxo]
+          exact hoc
+        | drainDev l =>
+          refine simInv_other (fun e' he' => ?_) rfl rfl hinv
+          rw [he] at he'
+          rw [← Option.some.inj he']
+          exact not_mine_hw rfl rfl
+        | flushDev o loc gen =>
+          have hout : decl.outside o = true := ho
+          have hoc : o ≠ c := fun h => by rw [h, hc] at hout; cases hout
+          refine simInv_other (fun e' he' => ?_) rfl rfl hinv
+          rw [he] at he'
+          rw [← Option.some.inj he']
+          exact not_mine hoc rfl
         | _ => exact (ho : False).elim
     | @spec c' pc n w ds sc _ hout hst' hend' hfc hbound htr =>
       obtain ⟨hτl, hrun, hdrop'⟩ := drop_cons (hdrop : run.drop τ = .spec c' pc n _ w sc ds :: emitted CEv.emit es)
@@ -185,7 +223,7 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
           rw [readX_at hτl hrun] at he'
           rw [← Option.some.inj he']
           exact not_mine hcc rfl
-    | @noise cell w _ hn =>
+    | @noise cell w hn =>
       obtain ⟨hτl, hrun, hdrop'⟩ := drop_cons (hdrop : run.drop τ = .noise cell w :: emitted CEv.emit es)
       refine ih (τ + 1) hτl hdrop' ?_ ?_ (timeInv_set hτl hrun rfl rfl rfl rfl htime)
       · show u.ref = _
