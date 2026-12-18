@@ -39,10 +39,6 @@ theorem linkPairB_false_at_146 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 
   unfold LinkPairB at h
   omega
 
-theorem linkPairB_false_at_134 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 134) K st) :
-    False := by
-  unfold LinkPairB at h
-  omega
 
 theorem genCapRangeB_false_all_at_134 {K : Nat} (h : GenCapRangeB pBigBase (pBigBase + 134) K) :
     False := by
@@ -133,25 +129,7 @@ theorem basesDistB_silent_8 {M : CodeModel} (F : PBigFacts M) {x : Execution}
       | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
     · cases hs
     · cases hs
-      intro K J hKJ hK' hJ' hlK hlJ
-      exact (actB_false_of_altPc
-        (by intro hR
-            rw [tctl_cleared_pc, tctl_atJoin_pc, hpc] at hR
-            exact genCapRangeB_false_at_142 hR)
-        (by intro st hL
-            rw [tctl_cleared_pc, tctl_atJoin_pc, hpc] at hL
-            exact linkPairB_false_at_142 hL)
-        hK').elim
     · cases hs
-      intro K J hKJ hK' hJ' hlK hlJ
-      exact (actB_false_of_altPc
-        (by intro hR
-            rw [tctl_cleared_pc, tctl_atJoin_pc, hpc] at hR
-            exact genCapRangeB_false_at_143 hR)
-        (by intro st hL
-            rw [tctl_cleared_pc, tctl_atJoin_pc, hpc] at hL
-            exact linkPairB_false_at_143 hL)
-        hK').elim
     · cases hs
     · cases hs with
       | take m q j msg _ _ _ _ _ =>
@@ -315,7 +293,7 @@ theorem basesDistB_emit {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : 
     | nil => exact (hwf.domain i).mp (by simp only [hev, Option.isSome_some])
     | cons p rest => exact (List.pairwise_cons.mp hincr).1 p List.mem_cons_self
   have hE1 : BasesDistB x (i + 1) t' :=
-    basesDistB_emit_at F hdisj hwf hfresh rfl hhist hcapB hgenB hE hins hem hev
+    basesDistB_emit_at (evs := evs) F hdisj hwf hfresh rfl hhist hcapB hgenB hE hins hem hev
   have hmin : ∀ p ∈ evs, nextIndex x evs ≤ p.1 :=
     nextIndex_le_of_mem (List.pairwise_cons.mp hincr).2
   exact basesDistB_transfer (by omega)
