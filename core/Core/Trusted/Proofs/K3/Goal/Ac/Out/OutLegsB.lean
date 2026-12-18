@@ -21,10 +21,16 @@ open Gabbro.Core.Goal.M1.OutNV
     declared, so every clause of `boundsMetAt` is vacuous. -/
 theorem out_boundsMetAt {s : State} {r : Step} :
     boundsMetAt (Decl.ofText p_out) s r := by
-  refine ⟨fun d lim hlim => by
-    rw [out_decl_memLimit_none] at hlim; cases hlim, fun l lim c rank hlim _ => by
-    rw [out_decl_holdLimit_none] at hlim; cases hlim, fun c d _ l lim rank hlim => by
-    rw [out_decl_holdLimit_none] at hlim; cases hlim⟩
+  refine ⟨?_, ?_, ?_⟩
+  · intro d lim hlim
+    rw [out_decl_memLimit_none] at hlim
+    cases hlim
+  · intro l lim c rank hlim _
+    rw [out_decl_holdLimit_none] at hlim
+    cases hlim
+  · intro c d _ l lim rank hlim
+    rw [out_decl_holdLimit_none] at hlim
+    cases hlim
 
 /-- Every step of a free-start `p_out` run satisfies the per-step predicate `Pc`
     when every allowed step does. -/
