@@ -112,7 +112,7 @@ def SessGenRefInv (outFirst : Bool) (s : State) : Prop :=
   ((s.asked = [] ∧ s.askedBy = []) ∨
     (outFirst = false ∧ s.asked = [0] ∧ s.askedBy = [(0, 0)])) ∧
   (∀ p ∈ s.prompted, p.1 = 0 ∧ p.2.qid = 0 ∧ p.2.label = 0 ∧ p.2.payload < 2 ^ 64) ∧
-  ∀ p ∈ s.received, p.1 = 0 ∧ p.2.label = 0 ∧ p.2.payload < 2 ^ 64 ∧
+  (∀ p ∈ s.received, p.1 = 0 ∧ p.2.label = 0 ∧ p.2.payload < 2 ^ 64) ∧
   s.devPending = [] ∧ s.devCache = []
 
 /-- The invariant of the session body over machine A, generalised over the
