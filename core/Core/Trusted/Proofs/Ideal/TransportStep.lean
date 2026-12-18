@@ -131,24 +131,24 @@ def halfA : Step → Bool
 theorem apply_devCache_canon {s s' : State} (hcells : s.cells = s'.cells)
     (hdevCache : s.devCache = s'.devCache) (t : Step) :
     (t.apply s).devCache = ((Step.ofUntimed (Step.untimed t)).apply s').devCache := by
-  cases t <;> simp only [Step.apply, Step.untimed, Step.ofUntimed, hdevCache, ← hcells]
+  cases t <;> simp only [Step.apply, Step.untimed, Step.ofUntimed, State.charge, hdevCache, ← hcells]
 
 /-- The plain form of `apply_devCache_canon`. -/
 theorem apply_devCache_self {s s' : State} (hcells : s.cells = s'.cells)
     (hdevCache : s.devCache = s'.devCache) (t : Step) :
     (t.apply s).devCache = (t.apply s').devCache := by
-  cases t <;> simp only [Step.apply, hdevCache, ← hcells]
+  cases t <;> simp only [Step.apply, State.charge, hdevCache, ← hcells]
 
 /-- The queued device writes after a step: only a device write (which queues) and a drain (which
     drops the drained location) change them, and both read only the queue itself. -/
 theorem apply_devPending_canon {s s' : State} (hdevPending : s.devPending = s'.devPending) (t : Step) :
     (t.apply s).devPending = ((Step.ofUntimed (Step.untimed t)).apply s').devPending := by
-  cases t <;> simp only [Step.apply, Step.untimed, Step.ofUntimed, hdevPending]
+  cases t <;> simp only [Step.apply, Step.untimed, Step.ofUntimed, State.charge, hdevPending]
 
 /-- The plain form of `apply_devPending_canon`. -/
 theorem apply_devPending_self {s s' : State} (hdevPending : s.devPending = s'.devPending) (t : Step) :
     (t.apply s).devPending = (t.apply s').devPending := by
-  cases t <;> simp only [Step.apply, hdevPending]
+  cases t <;> simp only [Step.apply, State.charge, hdevPending]
 
 /-- A device write applied to equivalent states: the write is queued and recorded the same way in
     both, and every other field is unchanged or changed as the states already agree. -/

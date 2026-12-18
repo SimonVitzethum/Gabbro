@@ -91,8 +91,7 @@ theorem miscRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 0)
 /-- A device write at word `0` with value `0` under no handle, its drain and a flush of the
     translation cache at word `0`, generation `0`. -/
 def devRun : Run :=
-  [.devWrite 0 noCap { ctx := 0, kind := .write, loc := 0, order := .rlx, value := 0, rf := none, width := 1,
-     ty := 0, label := 0 }, .drainDev 0, .flushDev 0 0 0]
+  [.devWrite 0 noCap ⟨0, .write, 0, .rlx, 0, none, 1, 0, 0⟩, .drainDev 0, .flushDev 0 0 0]
 
 /-- The device run contains no requirement. -/
 theorem devRun_requiredOrdered : RequiredOrdered devRun := by
