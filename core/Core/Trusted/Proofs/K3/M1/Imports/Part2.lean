@@ -380,3 +380,5 @@ public import Core.Trusted.Proofs.K3.Goal.Ac.GuessClassA
 public import Core.Trusted.Proofs.K3.Goal.Ac.GuessNeA
 public import Core.Trusted.Proofs.K3.Goal.Ac.GuessLegsA
 public import Core.Trusted.Proofs.K3.Goal.Ac.GuessGuaranteesA
+public import Core.Trusted.Proofs.K3.Goal.Ac.EndsInvA
+public import Core.Trusted.Proofs.K3.Goal.Ac.EndsActA
