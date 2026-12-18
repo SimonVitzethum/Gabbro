@@ -39,7 +39,7 @@ theorem inout_fair_event_tt {M : CodeModel} {txt : String} {base : Nat}
   have hform := b_class_inout F hrows hyE i e hi
   rcases hform with rfl | ⟨v, rfl, -⟩ | ⟨dd, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
     ⟨m, rfl, -, -⟩ | rfl | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ |
-    ⟨l, rfl⟩
+    ⟨l, rfl⟩ | ⟨l', rfl⟩
   · exact Or.inr (Or.inr rfl)
   · exact (hnotsend ⟨v, rfl⟩).elim
   · exact Or.inl ⟨dd, _rd, rfl⟩
@@ -69,13 +69,18 @@ theorem inout_fair_event_tt {M : CodeModel} {txt : String} {base : Nat}
       rw [hact] at hfalse
       cases hfalse
     · cases hh
+  · rcases hfair with hact | ⟨cell, w, hh⟩
+    · have hfalse : (Ev.drainDev l').acts = false := rfl
+      rw [hact] at hfalse
+      cases hfalse
+    · cases hh
 
 /-- Context `0` is enabled at every execution of the ask-once family. -/
 theorem inout_enabledB {M : CodeModel} {txt : String} {base : Nat}
     (F : InoutFacts M txt base) {h : Hw} (hrows : M.rowsHold txt h)
     (hcpu : h.cpuFaults = false) (y : Execution) (hyE : M.execsB txt h y) :
     EnabledB (M.execsB txt h) y 0 := by
-  have hctxs := hyE.1.2.2.2.2.2.2.2.2.1
+  have hctxs := hyE.1.2.2.2.2.2.2.2.2.2.2.1
   obtain ⟨evs0, hEvOf0, hres0⟩ := hctxs 0
   have hth0 : Thread y (M.code txt) h 0 (TCtl.init (M.code txt) 0) evs0 :=
     (hres0.1 (F.outsideF 0)).1
@@ -114,7 +119,7 @@ theorem inout_progressesB_finite {M : CodeModel} {txt : String} {base : Nat}
           c i := by
   intro x hx c _ hstarted y hyE _ _ _
   rcases hstarted with rfl | ⟨i, c0, d, hi, -⟩
-  · have hctxs := hyE.1.2.2.2.2.2.2.2.2.1
+  · have hctxs := hyE.1.2.2.2.2.2.2.2.2.2.2.1
     obtain ⟨evs0, hEvOf0, hres0⟩ := hctxs 0
     have hth0 : Thread y (M.code txt) h 0 (TCtl.init (M.code txt) 0) evs0 :=
       (hres0.1 (F.outsideF 0)).1
