@@ -171,8 +171,8 @@ theorem genB_emit_at_else_6b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                   | (exact absurd hL (by unfold LinkPair LinkPairB; omega))
                   | (apply hneg
                      rfl)
-                     simp only [TCtl.put, TCtl.atJoin, ↓reduceIte] at hnocr
-                  | (have hcrI := (⟨_, _, _, _, hev⟩ : x.Created i _ _ _ _ _ _ _)
+                  | (simp only [TCtl.put, TCtl.atJoin, ↓reduceIte] at hnocr
+                     have hcrI := (⟨_, _, _, _, hev⟩ : x.Created i _ _ _ _ _ _ _)
                      have hcellnew := @cellsAt_alloc_succ _ i _ _ _ _ _ _ 0 _ _ 0 _ _ _ hev
                      exact hnocr i _ _ _ _ _ _ ⟨hcrI, hcellnew, fun hcon => by cases hcon⟩)
 ))
