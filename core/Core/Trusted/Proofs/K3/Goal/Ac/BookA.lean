@@ -30,7 +30,7 @@ theorem foldl_or_zero {xs : List (Nat × Nat)} (hx : ∀ e ∈ xs, e.1 = 0) (a :
   | nil => rfl
   | cons e xs ih =>
     simp only [List.foldl_cons]
-    rw [hx e (List.mem_cons_self e xs), Nat.or_zero]
+    rw [hx e (List.mem_cons_self : e ∈ e :: xs), Nat.or_zero]
     exact ih (fun e' he' => hx e' (List.mem_cons_of_mem e he'))
 
 /-- The open-control label of a booked control is `0`. -/
@@ -102,9 +102,9 @@ theorem ctlBook_take {l : Ctl} (hl : CtlBook l) {s : State} {c : Ctx} {q : Reg}
         ((newestReceived s c (l.reg q)).elim 0 Msg.label)) l.ctlLab),
       taken := upd l.taken 1 s.received.length,
       pc := l.pc + 1 } := by
+  have hctlLab : l.ctlLab = 0 := ctlLab_zero_of_book hl
   obtain ⟨hlab, hcapLab, hmsgLab, hrel, hctlEntries, hmsgOther, hmsg1⟩ := hl
   have hlabq : l.lab q = 0 := hlab q
-  have hctlLab : l.ctlLab = 0 := ctlLab_zero_of_book hl
   have helim : ((newestReceived s c (l.reg q)).elim 0 Msg.label) = 0 := by
     cases hnew' : newestReceived s c (l.reg q) with
     | none => rfl
@@ -124,6 +124,7 @@ theorem ctlBook_take {l : Ctl} (hl : CtlBook l) {s : State} {c : Ctx} {q : Reg}
     rw [updAtOther _ _ hr]
     exact hmsgOther r hr
   · intro m hm
+    change upd l.msg 1 (newestReceived s c (l.reg q)) 1 = some m at hm
     rw [updAtSelf] at hm
     exact hnew m hm
 
@@ -134,7 +135,7 @@ theorem ctlBook_branched {l : Ctl} (hl : CtlBook l) {r : Reg} {t : Nat} :
   obtain ⟨hlab, hcapLab, hmsgLab, hrel, hctlEntries, hmsgOther, hmsg1⟩ := hl
   refine ⟨hlab, hcapLab, hmsgLab, hrel, ?_, hmsgOther, hmsg1⟩
   intro e he
-  show e ∈ (l.lab r ||| ((l.ctl.find? fun e => e.2 == l.pc).map Prod.fst).getD 0, l.pc) ::
+  change e ∈ (l.lab r ||| ((l.ctl.find? fun e => e.2 == l.pc).map Prod.fst).getD 0, l.pc) ::
     l.ctl.filter (fun e => e.2 != l.pc) at he
   simp only [List.mem_cons] at he
   rcases he with rfl | he
