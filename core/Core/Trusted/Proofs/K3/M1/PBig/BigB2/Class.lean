@@ -46,7 +46,7 @@ theorem pBig_cellLabel_zero {M : CodeModel} (F : PBigFacts M)
   rcases hl with ⟨a, size, owner, kind, purpose, st, ha, -, -⟩ | ⟨_, hlb⟩
   · obtain ⟨c, dur, ly, shp, hev⟩ := ha
     obtain ⟨hexec, -, -, -, -, -⟩ := hx
-    obtain ⟨-, -, -, -, -, -, -, -, hctxs, -⟩ := hexec
+    obtain ⟨-, -, -, -, -, -, -, -, -, -, hctxs, -⟩ := hexec
     obtain ⟨evs, hevOf, hcInfo⟩ := hctxs c
     have hmem : (a, .alloc c hh.base size hh.gen owner lb kind purpose dur ly shp) ∈ evs :=
       hevOf.1 a _ hev (Or.inl ⟨rfl, rfl⟩)
@@ -111,6 +111,7 @@ theorem b_class_big {M : CodeModel} (F : PBigFacts M) {h : Hw}
     rw [hl, hlab]
     exact ⟨rfl, hp⟩
   have hwf : x.WellFormed := hexec.1
+  obtain ⟨-, -, hrun, hfaultExec, -, -, -, -, -, -, hctxs, -⟩ := hexec
   have hdisj : Disjoint x := hrun.disjoint
   have hfresh := hrun.freshGen
   have hfault : ∀ f l v, x.event f = some (.fault l v) → False := by
@@ -118,7 +119,6 @@ theorem b_class_big {M : CodeModel} (F : PBigFacts M) {h : Hw}
     have h1 := hfaultExec f l v hf
     rw [hfaults] at h1
     cases h1
-  obtain ⟨-, -, hrun, hfaultExec, -, -, -, -, hctxs, -⟩ := hexec
   have hall0 : ∀ a base size gen owner l kind purpose,
       x.Created a base size gen owner l kind purpose → l = 0 := by
     intro a base size gen owner l kind purpose hcr
