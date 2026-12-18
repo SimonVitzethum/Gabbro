@@ -29,7 +29,7 @@ theorem readStep_mem_form {r : Step} (hr : AllowedStepMem r) (s : State) (evs : 
     MemReadForm (AB.readStep s evs r) := by
   rcases hr with ⟨b, d, shp, rfl, -⟩ | ⟨b, g, d, rfl⟩ | ⟨b, g, d, rf, rfl⟩ |
     ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | rfl | ⟨m, rfl, hl, -⟩ | rfl | ⟨l, rfl⟩ |
-    ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨d, rfl⟩ <;>
+    ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨d, rfl⟩ | ⟨l', rfl⟩ <;>
     simp only [AB.readStep] <;>
     refine ⟨?_, ?_⟩
   · intro c m' hev
@@ -61,6 +61,10 @@ theorem readStep_mem_form {r : Step} (hr : AllowedStepMem r) (s : State) (evs : 
   · intro c m' hev
     cases hev
     exact hl
+  · intro hh e a d hev
+    cases hev
+  · intro c m' hev
+    cases hev
   · intro hh e a d hev
     cases hev
   · intro c m' hev

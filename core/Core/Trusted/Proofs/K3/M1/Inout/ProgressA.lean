@@ -35,7 +35,7 @@ theorem act_form_inout {M : CodeModel} {txt : String} {base : Nat}
   obtain ⟨-, hev, -⟩ := cstep_inout_class F hf hc hu hs
   rw [he] at hev
   rcases hev with hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase |
-    hcase
+    hcase | hcase
   · obtain ⟨_, _, _, h1, hpc⟩ := hcase
     simp only [Option.some.injEq, CEv.act.injEq] at h1
     obtain ⟨hc0, hr, hvv, -, -, -, -⟩ := h1
@@ -64,6 +64,8 @@ theorem act_form_inout {M : CodeModel} {txt : String} {base : Nat}
   · obtain ⟨_, _, _, _, _, _, h1, -⟩ := hcase
     simp only [Option.some.injEq, reduceCtorEq] at h1
   · obtain ⟨_, _, h1⟩ := hcase
+    simp only [Option.some.injEq, reduceCtorEq] at h1
+  · obtain ⟨_, h1⟩ := hcase
     simp only [Option.some.injEq, reduceCtorEq] at h1
 
 /-- The address after an acting step of context `0` in the ask-once family. -/

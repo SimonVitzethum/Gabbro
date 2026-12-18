@@ -27,7 +27,7 @@ theorem pEnds_execsB_secretsZero {M : CodeModel} (hE : M.elaborate = elaborateTe
   · intro i c m hev hnot
     rcases hform i _ hev with heq | ⟨d, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m2, heq, hl, -⟩ |
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨m2, heq, -, -⟩ | heq | heq | ⟨l, v, heq⟩ |
-      ⟨cell, w, heq⟩ | ⟨l, heq⟩
+      ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l', heq⟩
     · cases heq
     · cases heq
     · cases heq
@@ -42,22 +42,23 @@ theorem pEnds_execsB_secretsZero {M : CodeModel} (hE : M.elaborate = elaborateTe
     · cases heq
     · cases heq
     · cases heq
+    · cases heq
   · intro i hh e a d hev _ _ _
     rcases hform i _ hev with heq | ⟨d, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m2, heq, -, -⟩ |
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨m2, heq, -, -⟩ | heq | heq | ⟨l, v, heq⟩ |
-      ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> cases heq
+      ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l', heq⟩ <;> cases heq
   · intro i c b sz g o l k pu du ly shp hev hout _
     rcases hform i _ hev with heq | ⟨d, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m2, heq, -, -⟩ |
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨m2, heq, -, -⟩ | heq | heq | ⟨l, v, heq⟩ |
-      ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> cases heq
+      ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l', heq⟩ <;> cases heq
   · intro i c d hh a shp hev hout _ _
     rcases hform i _ hev with heq | ⟨d, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m2, heq, -, -⟩ |
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨m2, heq, -, -⟩ | heq | heq | ⟨l, v, heq⟩ |
-      ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> cases heq
+      ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l', heq⟩ <;> cases heq
   · intro i c d hh shp hev hout _
     rcases hform i _ hev with heq | ⟨d, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m2, heq, -, -⟩ |
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨m2, heq, -, -⟩ | heq | heq | ⟨l, v, heq⟩ |
-      ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> cases heq
+      ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l', heq⟩ <;> cases heq
 
 /-- The `Secure` leg over B (LegsGoal:34-35, B part) at `p_ends`. -/
 theorem k3m1_pEnds_secureB {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
