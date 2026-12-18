@@ -438,4 +438,37 @@ theorem indep_reach : IndependentLeg 21 := by
       | (constructor <;> first | (intro h; cases h; done) | (intro _ _; rfl))
       | exact List.Mem.head _
 
+/-- An outside access through a shared handle, then a free of the same handle by the program:
+    the p_out shape with a free where the revoke stands. -/
+def runFreeAfterAccess : Run :=
+  [.alloc 0 1 1 0 .data 0 0 secretLayout false 0, .share 0 1 (capAt 1) 0,
+   .access 1 (capAt 1) w6 none 0, .free 0 (capAt 1) 0 0]
+
+/-- The same run with the revoke of the shared handle in place of the free. -/
+def runRevokeAfterAccess : Run :=
+  [.alloc 0 1 1 0 .data 0 0 secretLayout false 0, .share 0 1 (capAt 1) 0,
+   .access 1 (capAt 1) w6 none 0, .revoke 0 (capAt 1)]
+
+/-- The outside access and the free are unordered: no synchronisation edge ends a free. -/
+theorem runFreeAfterAccess_unordered : ¬ StepHb runFreeAfterAccess 2 3 := by
+  have hs : ¬ stepSync runFreeAfterAccess 2 3 := not_stepSync_access (c1 := 1) (v1 := capAt 1)
+    (e1 := w6) (a1 := none) (d1 := 0) rfl rfl (fun e => by cases e) (fun _ _ e => by cases e)
+    (fun _ _ e => by cases e)
+  have hc : (Step.access 1 (capAt 1) w6 none 0).ctx ≠ (Step.free 0 (capAt 1) 0 0).ctx :=
+    fun e => by cases e
+  exact not_stepHb_next rfl rfl hc hs
+
+/-- Without the revoke edge (here: a free instead of the revoke) the p_out-shaped run races:
+    the outside use of the shared cell is unordered with the end of the cell. -/
+theorem runFreeAfterAccess_race :
+    StepRace (State.empty fun _ => 0) runFreeAfterAccess 2 3 :=
+  Or.inr (Or.inl ⟨capAt 1, capAt 1, rfl, rfl, rfl, rfl, by omega, runFreeAfterAccess_unordered⟩)
+
+/-- With the revoke in place of the free, the revoke synchronisation edge orders the earlier
+    outside access before the revoke. -/
+theorem runRevokeAfterAccess_hb : StepHb runRevokeAfterAccess 2 3 :=
+  StepHb.sync ⟨by omega, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+    (Or.inr (Or.inr (Or.inl ⟨1, capAt 1, w6, none, 0, 0, capAt 1, rfl, rfl, rfl, rfl,
+      fun k h1 h2 => absurd h2 (by omega)⟩)))))))))))⟩
+
 end Gabbro.Core.Ref
