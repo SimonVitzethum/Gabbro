@@ -161,7 +161,7 @@ theorem sessBInv_silent_take {M : CodeModel} {txt : String} {x : Execution} {hw 
       · subst hr1
         show joinLabel (joinLabel ((t.atJoin (M.code txt).joinAt).lab 0) msg'.label)
           ((t.atJoin (M.code txt).joinAt).ctlLab) = 0
-        rw [hlab0', hctlLab, hnow j' msg' hev]
+        rw [hlab0', hctlLab, (hnow j' msg' hev).1]
         simp only [joinLabel_zero_zero]
       · simp only [hr1, ↓reduceIte]
         exact hmsgLab r
@@ -184,10 +184,10 @@ theorem sessBInv_silent_take {M : CodeModel} {txt : String} {x : Execution} {hw 
     · intro r
       by_cases hr1 : r = 1
       · subst hr1
-        show joinLabel ((t.atJoin (M.code txt).joinAt).lab 0)
+        show joinLabel (joinLabel ((t.atJoin (M.code txt).joinAt).lab 0) 0)
           ((t.atJoin (M.code txt).joinAt).ctlLab) = 0
         rw [hlab0', hctlLab]
-        exact joinLabel_zero_zero
+        simp only [joinLabel_zero_zero]
       · simp only [hr1, ↓reduceIte]
         exact hmsgLab r
     · intro r hr
