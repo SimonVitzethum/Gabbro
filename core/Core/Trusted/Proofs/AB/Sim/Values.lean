@@ -164,8 +164,8 @@ theorem shownUpdate_vis {s : State} {evs pre : List Ev} {τ : Nat} (hvis : VisIn
                 have hpre' : pre[w']? = some (.devWrite h' e') := by
                   rw [hpre w' (hwi.trans hiτ)]; exact hev'
                 have heql : e'.loc = l' := heq.trans hl'eq.symm
-                rw [hpre'] at hmax
-                exact absurd (by rw [hw'w, heql, decide_eq_true rfl]; rfl) hmax)⟩))
+                simp only [hpre', hw'w, heql, decide_eq_true rfl, Bool.true_and] at hmax
+                exact absurd hmax (by decide))⟩))
           | _ => cases hpred
       | _ => cases hdrain
 
