@@ -210,8 +210,8 @@ theorem sw_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x : Execution) 
         exact hof
     · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨c, c', (hend i c').mp hi1, (hjoin j c c').mp hi2, hlt⟩)))
     · obtain ⟨e0, hj, rfl⟩ := recvMap_event_preimage hi2
-      refine Or.inr (Or.inr (Or.inr (Or.inr ⟨hlt, Or.inl ⟨c, c', hs, e0,
-        (hpre j c c' hs).mp hjpre, hj, ?_⟩⟩)))
+      refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hlt, Or.inl ⟨c, c', hs, e0,
+        (hpre j c c' hs).mp hjpre, hj, ?_⟩⟩))))
       rcases hcases with ⟨hctx, hof⟩ | ⟨c1, hh, a, shp, hge⟩ | ⟨c1, hh, shp, hge⟩
       · refine Or.inl ⟨?_, ?_⟩
         · rw [recvOnly_ctx hφ] at hctx
@@ -236,8 +236,8 @@ theorem sw_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x : Execution) 
             · rw [h2] at hge; cases hge)
         rw [hfix] at hge
         exact hge
-    · exact Or.inr (Or.inr (Or.inr (Or.inr ⟨hlt, Or.inr ⟨c0, c1, hs, c2,
-        (hpre i c0 c1 hs).mp hi1, (hjoin j c2 c1).mp hi2⟩⟩)))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hlt, Or.inr ⟨c0, c1, hs, c2,
+        (hpre i c0 c1 hs).mp hi1, (hjoin j c2 c1).mp hi2⟩⟩))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hh, e, a, d, c, h2,
         (hacc i hh e a d).mp hi1, (hrev j c h2).mp hi2, hb, hg, hlt,
         fun k k1 k2 hev => hnc k k1 k2 ((hcr k).mpr hev)⟩)))))
@@ -260,8 +260,8 @@ theorem sw_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x : Execution) 
       · rw [recvOnly_ofHw hφ]
         exact hof
     · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨c, c', (hend i c').mpr hi1, (hjoin j c c').mpr hi2, hlt⟩)))
-    · refine Or.inr (Or.inr (Or.inr (Or.inr ⟨hlt, Or.inl ⟨c, c', hs, φ i e,
-        (hpre j c c' hs).mpr hjpre, ?_, ?_⟩⟩)))
+    · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hlt, Or.inl ⟨c, c', hs, φ i e,
+        (hpre j c c' hs).mpr hjpre, ?_, ?_⟩⟩))))
       · show (x.event i).map (φ i) = some (φ i e)
         rw [hi2]
         rfl
@@ -281,8 +281,8 @@ theorem sw_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x : Execution) 
             recvOnly_of_ne_recv hφ (fun c0 m hc => by rw [hc] at hge; cases hge)
           rw [hfix]
           exact hge
-    · exact Or.inr (Or.inr (Or.inr (Or.inr ⟨hlt, Or.inr ⟨c0, c1, hs, c2,
-        (hpre i c0 c1 hs).mpr hi1, (hjoin j c2 c1).mpr hi2⟩⟩)))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hlt, Or.inr ⟨c0, c1, hs, c2,
+        (hpre i c0 c1 hs).mpr hi1, (hjoin j c2 c1).mpr hi2⟩⟩))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hh, e, a, d, c, h2,
         (hacc i hh e a d).mpr hi1, (hrev j c h2).mpr hi2, hb, hg, hlt,
         fun k k1 k2 hev => hnc k k1 k2 ((hcr k).mp hev)⟩)))))
