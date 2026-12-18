@@ -217,7 +217,7 @@ theorem priv_hist_facts_step_none_newest {M : CodeModel} (hE : M.elaborate = ela
     rfl
   have hrec' : (actChoice (elaborateText p_priv) hw u 0).2.ref.received =
       u.ref.received := priv_actChoice_received hi
-intro q
+  intro q
   have hnew' : newestReceived (actChoice (elaborateText p_priv) hw u 0).2.ref 0 q =
       newestReceived u.ref 0 q := by
     exact newestReceived_actChoice_gen hi q
