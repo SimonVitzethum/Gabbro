@@ -187,19 +187,11 @@ theorem out_act_free_mid {hw : Hw} (hpw : hw.pageWords ≠ 0)
           hendedOther, ctlBook_allocP (ctlBook_atJoin hbook) (by
             simp only [hlab3a, ctlLab_atJoin_zero hbook, href0.2.2.2.2.2.2.2.2.2.2.2.2.2.1,
               joinLabel, Nat.or_zero, Nat.zero_or]
-            ), ?_, ?_, ?_, ?_, fun _ => ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩⟩,
+            ), ?_, (fun _ => (atJoin_reg (code := elaborateText p_out) 3).trans (hreg3f (by omega))), (fun h => by rcases h with h | h <;> change (u.ctl 0).pc + 1 = _ at h <;> omega), (fun h => by change (u.ctl 0).pc + 1 = _ at h; omega), fun _ => ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩⟩,
           Or.inr (Or.inr (Or.inl ⟨_, _, _, _, _, rfl, Or.inr hpc⟩))⟩
         · show CtlBook (upd u.ctl 0 _ c); rw [updAtOther _ _ hc]; exact (hother c hc).2
         · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
             (Or.inr (Or.inl (by change (u.ctl 0).pc + 1 = 19; omega))))))))))))))))
-        · intro _
-          change upd ((u.ctl 0).atJoin (elaborateText p_out)).reg 9 (0 % 2 ^ 64) 3 = 1
-          rw [updAtOther _ _ (by omega : (3 : Nat) ≠ 9)]
-          exact hreg3a
-        · intro h
-          rcases h with h | h <;> change (u.ctl 0).pc + 1 = _ at h <;> omega
-        · intro h
-          change (u.ctl 0).pc + 1 = _ at h; omega
         · intro h; change (u.ctl 0).pc + 1 = _ at h; omega
         · intro h; change (u.ctl 0).pc + 1 = _ at h; omega
         · intro h
