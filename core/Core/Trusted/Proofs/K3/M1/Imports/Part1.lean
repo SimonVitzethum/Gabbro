@@ -194,6 +194,8 @@ public import Core.Trusted.Proofs.K3.M1.F1.FamA.ObsA
 public import Core.Trusted.Proofs.K3.M1.F1.FamA.ProbA
 public import Core.Trusted.Proofs.K3.M1.F1.FamA.ProbMid
 public import Core.Trusted.Proofs.K3.M1.F1.FamA.ProbB
+public import Core.Trusted.Proofs.K3.M1.F1.FamA2.SecureAPair
+public import Core.Trusted.Proofs.K3.M1.F1.FamA2.SecureALow
 public import Core.Trusted.Proofs.K3.M1.F1.FamA.SecureA
 public import Core.Trusted.Proofs.K3.M1.F1.FamA.ProbNI
 public import Core.Trusted.Proofs.K3.M1.F1.FamA.ChoiceA
