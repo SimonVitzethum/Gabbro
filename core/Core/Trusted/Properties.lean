@@ -102,6 +102,9 @@ def memorySafeAt (s : State) : Step → Prop
       ∃ cell, s.cells b.loc = some cell ∧ 0 < cell.size
   | .grant c _ cap _ _ => Usable s c cap
   | .share c _ cap _ => Usable s c cap
+  /-- A drain is memory-safe only when a device write at its word is queued: a drain of nothing is
+    no step a run may take without a queued write it makes visible. -/
+  | .drainDev l => ∃ c v, (c, l, v) ∈ s.devPending
   | _ => True
 
 /-- Memory safety of a run: every step satisfies `memorySafeAt` in the state before it, the steps of outside parties and

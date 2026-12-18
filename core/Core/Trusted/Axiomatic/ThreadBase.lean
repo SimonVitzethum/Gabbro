@@ -268,17 +268,16 @@ def keepsIn (dur : Option (Nat × Nat)) (evs : List Ev) (u : Nat) : Bool :=
 /-- The B index of the update a read of the word `l` reads from after the events read so far: the latest
     update of `l` that still holds, skipping a creation of the durable cell that keeps its contents (under the
     durable region `dur`); none when there is none and the word holds zero. -/
-def drainedDevWrite (evs : List Ev) (l : Nat) (u : Nat) : Bool :=
+def drainedAt (evs : List Ev) (l : Nat) (u : Nat) : Bool :=
   match evs[u]? with
-  | some (.devWrite _ e) => e.kind.writes && decide (e.loc = l) &&
-      (List.range evs.length).any fun k => u < k && match evs[k]? with
-        | some (.drainDev l') => decide (l' = l)
-        | _ => false
+  | some (.drainDev l') => decide (l' = l) && (List.range u).any fun w => match evs[w]? with
+      | some (.devWrite _ e) => e.kind.writes && decide (e.loc = l)
+      | _ => false
   | _ => false
 /-- The update a read of `l` reads from: a queued device write counts only once drained. -/
 def visibleUpdate (dur : Option (Nat × Nat)) (evs : List Ev) (l : Nat) : Option Nat :=
   (List.range evs.length).reverse.find? fun u =>
-    (updatesIn evs l evs[u]? || drainedDevWrite evs l u) && !keepsIn dur evs u && survivesIn evs l u
+    (updatesIn evs l evs[u]? || drainedAt evs l u) && !keepsIn dur evs u && survivesIn evs l u
 /-- The first `n` events of an execution, in order. -/
 def Execution.upTo (x : Execution) (n : Nat) : List Ev := (List.range n).filterMap x.event
 /-- The entries for the bypass after event `i`, from those before it (`L`): a write adds one for its word, an
@@ -298,7 +297,7 @@ def Execution.bypassStep (x : Execution) (i : Nat) (L : List (Ctx × Nat × Nat 
         | some (.devWrite _ e) => e.kind.writes && decide (e.loc = l)
         | _ => false).elim L fun u =>
         match x.event u with
-        | some (.devWrite _ e) => (e.ctx, l, u, false) :: L
+        | some (.devWrite _ e) => (e.ctx, l, i, false) :: L
         | _ => L
   | _ => L
 /-- The words held before an update that a load running past newer stores may still see after the first `i`

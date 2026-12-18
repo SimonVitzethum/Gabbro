@@ -92,6 +92,9 @@ theorem cstep_time_isolated {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {
   | @env r ho =>
     refine ⟨?_, rfl⟩
     cases r with
+    | drainDev l =>
+      unfold Step.apply
+      split <;> rfl
     | _ => first | rfl | exact ho.elim
   | glitch _ _ _ _ _ => exact ⟨rfl, rfl⟩
 
