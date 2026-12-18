@@ -214,7 +214,8 @@ theorem term_act_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = fa
         ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
-      have hlb : joinLabel (joinLabel (((u.ctl 0).atJoin (elaborateText p_term)).lab 3) (((u.ctl 0).atJoin (elaborateText p_term)).lab 5)) (
+      have hlb : joinLabel (joinLabel (((u.ctl 0).atJoin (elaborateText p_term)).lab 3)
+        (((u.ctl 0).atJoin (elaborateText p_term)).lab 5)) (
           ((u.ctl 0).atJoin (elaborateText p_term)).ctlLab) = 0 := by
         simp only [show ((u.ctl 0).atJoin (elaborateText p_term)).lab 3 = 0 from hbook.1 3,
           show ((u.ctl 0).atJoin (elaborateText p_term)).lab 5 = 0 from hbook.1 5, ctlLab_atJoin_zero hbook,
@@ -241,7 +242,8 @@ theorem term_act_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = fa
         ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
-      have hlb : joinLabel (joinLabel (((u.ctl 0).atJoin (elaborateText p_term)).lab 4) (((u.ctl 0).atJoin (elaborateText p_term)).lab 3)) (
+      have hlb : joinLabel (joinLabel (((u.ctl 0).atJoin (elaborateText p_term)).lab 4)
+        (((u.ctl 0).atJoin (elaborateText p_term)).lab 3)) (
           ((u.ctl 0).atJoin (elaborateText p_term)).ctlLab) = 0 := by
         simp only [show ((u.ctl 0).atJoin (elaborateText p_term)).lab 4 = 0 from hbook.1 4,
           show ((u.ctl 0).atJoin (elaborateText p_term)).lab 3 = 0 from hbook.1 3, ctlLab_atJoin_zero hbook,

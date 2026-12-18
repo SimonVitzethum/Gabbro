@@ -40,7 +40,8 @@ theorem guess_act_late_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFault
         ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
-      have hlb : joinLabel (joinLabel (((u.ctl 0).atJoin (elaborateText p_guess)).lab 2) (((u.ctl 0).atJoin (elaborateText p_guess)).lab 3)) (
+      have hlb : joinLabel (joinLabel (((u.ctl 0).atJoin (elaborateText p_guess)).lab 2)
+        (((u.ctl 0).atJoin (elaborateText p_guess)).lab 3)) (
           ((u.ctl 0).atJoin (elaborateText p_guess)).ctlLab) = 0 := by
         simp only [show ((u.ctl 0).atJoin (elaborateText p_guess)).lab 2 = 0 from hbook.1 2,
           show ((u.ctl 0).atJoin (elaborateText p_guess)).lab 3 = 0 from hbook.1 3, ctlLab_atJoin_zero hbook,
@@ -74,7 +75,8 @@ theorem guess_act_late_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFault
         ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
-      have hlb : joinLabel (joinLabel (((u.ctl 0).atJoin (elaborateText p_guess)).lab 6) (((u.ctl 0).atJoin (elaborateText p_guess)).lab 8)) (
+      have hlb : joinLabel (joinLabel (((u.ctl 0).atJoin (elaborateText p_guess)).lab 6)
+        (((u.ctl 0).atJoin (elaborateText p_guess)).lab 8)) (
           ((u.ctl 0).atJoin (elaborateText p_guess)).ctlLab) = 0 := by
         simp only [show ((u.ctl 0).atJoin (elaborateText p_guess)).lab 6 = 0 from hbook.1 6,
           show ((u.ctl 0).atJoin (elaborateText p_guess)).lab 8 = 0 from hbook.1 8, ctlLab_atJoin_zero hbook,
@@ -297,7 +299,8 @@ theorem guess_act_late_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFault
       have hrel6 : ((u.ctl 0).atJoin (elaborateText p_guess)).rel 6 = false := hbook.2.2.2.1 6
       have hlab : joinLabel (joinLabel (joinLabel 0 (((u.ctl 0).atJoin (elaborateText p_guess)).lab 0))
           (if false && ((u.ctl 0).atJoin (elaborateText p_guess)).rel 6 then 0
-            else ((u.ctl 0).atJoin (elaborateText p_guess)).lab 6)) (((u.ctl 0).atJoin (elaborateText p_guess)).ctlLab) = 0 := by
+            else ((u.ctl 0).atJoin (elaborateText p_guess)).lab 6))
+              (((u.ctl 0).atJoin (elaborateText p_guess)).ctlLab) = 0 := by
         simp only [hlab0, hlab6, hrel6, ctlLab_atJoin_zero hbook, joinLabel, Bool.false_and,
           Bool.false_eq_true, ↓reduceIte, Nat.or_zero, Nat.zero_or]
       refine ⟨⟨refCore_actRef hcore (Or.inr (Or.inr (Or.inl ⟨_, _, _, _, rfl⟩))) 0 _ false,

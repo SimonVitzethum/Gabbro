@@ -283,7 +283,8 @@ theorem priv_act_late_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults
       have hrel6 : ((u.ctl 0).atJoin (elaborateText p_priv)).rel 6 = false := hbook.2.2.2.1 6
       have hlab : joinLabel (joinLabel (joinLabel 0 (((u.ctl 0).atJoin (elaborateText p_priv)).lab 0))
           (if false && ((u.ctl 0).atJoin (elaborateText p_priv)).rel 6 then 0
-            else ((u.ctl 0).atJoin (elaborateText p_priv)).lab 6)) (((u.ctl 0).atJoin (elaborateText p_priv)).ctlLab) = 0 := by
+            else ((u.ctl 0).atJoin (elaborateText p_priv)).lab 6))
+              (((u.ctl 0).atJoin (elaborateText p_priv)).ctlLab) = 0 := by
         simp only [hlab0, hlab6, hrel6, ctlLab_atJoin_zero hbook, joinLabel, Bool.false_and,
           Bool.false_eq_true,
           ↓reduceIte, Nat.or_zero, Nat.zero_or]
