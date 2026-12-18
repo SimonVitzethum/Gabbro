@@ -151,6 +151,8 @@ theorem genB_emit_at_else_6b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                      exact Or.inl hR)
                   | (unfold GenCapRange GenCapRangeB at hR
                      exact hneg (Or.inl (by unfold GenCapRange GenCapRangeB; omega)))
+                  | (unfold GenCapRange GenCapRangeB at hR
+                     omega)
                   | (exact absurd hR (by omega))
                   | (apply hneg
                      rfl)
@@ -166,7 +168,7 @@ theorem genB_emit_at_else_6b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                      exact hneg (Or.inl (by unfold GenCapRange GenCapRangeB; omega)))
                   | (simp only [TCtl.put, ↓reduceIte] at hr
                      omega)
-                  | (exact absurd hL (by unfold LinkPair LinkPairB; clear * - hpc hpc'; omega))
+                  | (exact absurd hL (by unfold LinkPair LinkPairB; omega))
                   | (apply hneg
                      rfl)
                   | (have hcrI := (⟨_, _, _, _, hev⟩ : x.Created i _ _ _ _ _ _ _)
