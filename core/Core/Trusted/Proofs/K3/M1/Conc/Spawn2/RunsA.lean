@@ -30,7 +30,8 @@ def PMRefInv (s : State) : Prop :=
   (∀ l, s.cells l = none) ∧ (∀ l, s.word l = 0) ∧ (∀ l, s.durable l = 0) ∧
   s.durRegion = none ∧ s.asked = [] ∧ s.askedBy = [] ∧ s.prompted = [] ∧ s.dirty = [] ∧
   (∀ lk, s.locks lk = none) ∧ (∀ c lk, s.ticket c lk = none) ∧ (∀ c, s.held c = []) ∧
-  ∀ p ∈ s.received, (p.1 = 0 ∨ p.1 = 2) ∧ p.2.label = 0 ∧ p.2.payload < 2 ^ 64
+  (∀ p ∈ s.received, (p.1 = 0 ∨ p.1 = 2) ∧ p.2.label = 0 ∧ p.2.payload < 2 ^ 64) ∧
+  s.devPending = []
 
 /-- The invariant of control states reachable at `p_preempt`. -/
 def PmInv (u : CSys) : Prop :=
@@ -66,7 +67,7 @@ def PmAllowedStep (r : Step) : Prop :=
   (∃ c pc n cell w sc ds, r = .spec c pc n cell w sc ds ∧
     ((c = 0 ∧ (pc = 4 ∨ pc = 5 ∨ pc = 6 ∨ pc = 7 ∨ pc = 8 ∨ pc = 9 ∨ pc = 10)) ∨
       (c = 2 ∧ (pc = 11 ∨ pc = 12)))) ∨
-  ∃ cell w, r = .noise cell w
+  (∃ cell w, r = .noise cell w) ∨ ∃ l, r = .drainDev l
 
 /-- An event at `p_preempt`: an instruction act of context `0` (invisible `const`s, the sends,
     the spawn, the preempt, its `stop`) or of context `2` (its sending loop), an environment
@@ -94,7 +95,7 @@ def PmEvForm (u : CSys) (e : Option CEv) : Prop :=
   (∃ c pc n cell w sc ds, e = some (.spec c pc n cell w sc ds) ∧
     ((c = 0 ∧ (pc = 4 ∨ pc = 5 ∨ pc = 6 ∨ pc = 7 ∨ pc = 8 ∨ pc = 9 ∨ pc = 10)) ∨
       (c = 2 ∧ (pc = 11 ∨ pc = 12)))) ∨
-  ∃ cell w, e = some (.noise cell w)
+  (∃ cell w, e = some (.noise cell w)) ∨ ∃ l, e = some (.env (.drainDev l))
 
 /-- The reference invariant at the start state of `p_preempt`. -/
 theorem pmRefInv_init {dom : Ctx → Domain} (hdom : ∀ c, dom c = 0) :
@@ -102,7 +103,7 @@ theorem pmRefInv_init {dom : Ctx → Domain} (hdom : ∀ c, dom c = 0) :
   obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hdomains,
     hdurable⟩ := pPreempt_declAt
   refine ⟨rfl, ?_, fun _ _ => rfl, hdom, hdom, fun _ => rfl, fun _ => rfl, fun _ => rfl, rfl, rfl,
-    rfl, rfl, rfl, fun _ => rfl, fun _ _ => rfl, fun _ => rfl, ?_⟩
+    rfl, rfl, rfl, fun _ => rfl, fun _ _ => rfl, fun _ => rfl, ?_, rfl⟩
   · intro c hc
     show (decide (c = 0)) = false
     simp only [hc.1, ↓reduceIte]
@@ -184,8 +185,8 @@ theorem pmRefInv_spec {s : State} (hs : PMRefInv s) (c : Ctx) (pc n cell w : Nat
 theorem pmRefInv_recv {s : State} (hs : PMRefInv s) {c : Ctx} (hc : c = 0 ∨ c = 2) {m : Msg}
     (hl : m.label = 0) (hp : m.payload < 2 ^ 64) :
     PMRefInv (Step.apply s (.recv c m)) := by
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17⟩ := hs
-  refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, ?_, h13, h14, h15, h16, ?_⟩
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18⟩ := hs
+  refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, ?_, h13, h14, h15, h16, ?_, h18⟩
   · show (if (c, m.qid) ∈ s.askedBy then s.prompted ++ [(c, m)] else s.prompted) = []
     rw [h11]
     simp only [List.not_mem_nil, ↓reduceIte]
@@ -200,9 +201,9 @@ theorem pmRefInv_recv {s : State} (hs : PMRefInv s) {c : Ctx} (hc : c = 0 ∨ c 
 /-- A crash keeps the reference invariant. -/
 theorem pmRefInv_crash {s : State} (hs : PMRefInv s) :
     PMRefInv (Step.apply s .crash) := by
-  obtain ⟨-, -, -, h4, h5, h6, h7, h8, h9, -, -, -, -, -, -, -, -⟩ := hs
+  obtain ⟨-, -, -, h4, h5, h6, h7, h8, h9, -, -, -, -, -, -, -, -, -⟩ := hs
   refine ⟨rfl, ?_, fun _ _ => rfl, h5, h5, ?_, fun l => h8 l, h8, h9, rfl, rfl, rfl, rfl,
-    fun _ => rfl, fun _ _ => rfl, fun _ => rfl, ?_⟩
+    fun _ => rfl, fun _ _ => rfl, fun _ => rfl, ?_, rfl⟩
   · intro c hc
     show decide (c = 0) = false
     simp only [hc.1, ↓reduceIte]
@@ -217,8 +218,8 @@ theorem pmRefInv_crash {s : State} (hs : PMRefInv s) :
 /-- A write-back keeps the reference invariant. -/
 theorem pmRefInv_writeBack {s : State} (hs : PMRefInv s) (l : Loc) :
     PMRefInv (Step.apply s (.writeBack l)) := by
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17⟩ := hs
-  refine ⟨h1, h2, h3, fun c => h4 c, h5, h6, h7, ?_, h9, h10, h11, h12, ?_, h14, h15, h16, h17⟩
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18⟩ := hs
+  refine ⟨h1, h2, h3, fun c => h4 c, h5, h6, h7, ?_, h9, h10, h11, h12, ?_, h14, h15, h16, h17, h18⟩
   · intro x
     show upd s.durable l (s.word l) x = 0
     by_cases hx : x = l
@@ -230,12 +231,30 @@ theorem pmRefInv_writeBack {s : State} (hs : PMRefInv s) (l : Loc) :
     rw [h13]
     rfl
 
+/-- A drain keeps the reference invariant: no device write is pending, so the word is
+    unchanged and the pending list stays empty. -/
+theorem pmRefInv_drainDev {s : State} (hs : PMRefInv s) (l : Loc) :
+    PMRefInv (Step.apply s (.drainDev l)) := by
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18⟩ := hs
+  refine ⟨h1, h2, h3, h4, h5, h6, ?_, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, ?_⟩
+  · intro x
+    show (if x = l then ((s.devPending.find? fun p => p.2.1 = l).elim (s.word x)
+      (fun p => p.2.2)) else s.word x) = 0
+    split
+    · rw [h18]
+      simp only [List.find?_nil, Option.elim_none]
+      exact h7 x
+    · exact h7 x
+  · show s.devPending.filter (fun p => p.2.1 ≠ l) = []
+    rw [h18]
+    rfl
+
 /-- The spawn of context `2` in domain `0` keeps the reference invariant. -/
 theorem pmRefInv_spawn {s : State} (hs : PMRefInv s) :
     PMRefInv (Step.apply s (.spawn 0 2 0)) := by
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17⟩ := hs
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18⟩ := hs
   have h02 : (0 : Ctx) ≠ 2 := by decide
-  refine ⟨?_, ?_, h3, ?_, ?_, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17⟩
+  refine ⟨?_, ?_, h3, ?_, ?_, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18⟩
   · show upd s.started 2 true 0 = true
     rw [updAtOther _ _ h02]
     exact h1
@@ -271,8 +290,8 @@ theorem pmRefInv_spawn_gen {s : State} (hs : PMRefInv s) {t : Nat} (ht : t = 2) 
     ends and every held list stays empty. -/
 theorem pmRefInv_preempt {s : State} (hs : PMRefInv s) :
     PMRefInv (Step.apply s (.preempt 0 2)) := by
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17⟩ := hs
-  refine ⟨h1, h2, ?_, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, ?_, h17⟩
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18⟩ := hs
+  refine ⟨h1, h2, ?_, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, ?_, h17, h18⟩
   · intro c hc
     show upd s.ended 2 true c = false
     rw [updAtOther _ _ hc.2]
@@ -293,8 +312,8 @@ theorem pmRefInv_preempt {s : State} (hs : PMRefInv s) :
 /-- The end of context `0` keeps the (weakened) reference invariant. -/
 theorem pmRefInv_endCtx {s : State} (hs : PMRefInv s) :
     PMRefInv (Step.apply s (.endCtx 0)) := by
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17⟩ := hs
-  refine ⟨h1, h2, ?_, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, ?_, h17⟩
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18⟩ := hs
+  refine ⟨h1, h2, ?_, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, ?_, h17, h18⟩
   · intro c hc
     show upd s.ended 0 true c = false
     rw [updAtOther _ _ hc.1]
@@ -359,7 +378,7 @@ theorem pm_allowed_emit {u : CSys} {e : Option CEv} (he : PmEvForm u e) :
     ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -, -⟩ | ⟨d, cell, w, rfl, -, -, -⟩ |
     ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ |
     ⟨c, m, rfl, hc, hl, hp⟩ | rfl | ⟨l, rfl⟩ |
-    ⟨c, pc, n, cell, w, sc, ds, rfl, hpc⟩ | ⟨cell, w, rfl⟩) <;>
+    ⟨c, pc, n, cell, w, sc, ds, rfl, hpc⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩) <;>
     simp only [CEv.emit, Option.toList_some, Option.toList_none, List.cons_append,
       List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hst
   · rcases hst with rfl | rfl
@@ -403,7 +422,10 @@ theorem pm_allowed_emit {u : CSys} {e : Option CEv} (he : PmEvForm u e) :
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
       ⟨c, pc, n, cell, w, sc, ds, rfl, hpc⟩)))))))))))
   · rcases hst with rfl
-    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      ⟨cell, w, rfl⟩)))))))))))
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+      ⟨cell, w, rfl⟩)))))))))))))
+  · rcases hst with rfl
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+      ⟨l, rfl⟩))))))))))))))
 
 end Gabbro.Core.Goal.M1
