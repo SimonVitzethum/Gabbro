@@ -12,8 +12,8 @@ namespace Gabbro.Core.IdealRun
 open Gabbro.Core.Ref
 open Gabbro.Core.Goal
 
-theorem apply_canon_a2b_timing {s s' : State} (h : coreEquivState s s') {t : Step}
-    (hh : halfA t = false) (hq : quarterB t = false) (hthird : thirdC t = true) (htick : ∀ c d rd, t ≠ .tick c d rd) :
+theorem apply_canon_a2b_timing1 {s s' : State} (h : coreEquivState s s') {t : Step}
+    (hh : halfA t = false) (hq : quarterB t = false) (hthird : thirdC t = true) (hfourth : fourthD t = true) (htick : ∀ c d rd, t ≠ .tick c d rd) :
     coreEquivState (t.apply s) ((Step.ofUntimed (Step.untimed t)).apply s') := by
   have hcore := h
   obtain ⟨hcells, hword, hdurable, hheld, hdom, hstartDom, hended, hstarted, helapsed, harchElapsed, hlocks,
@@ -26,9 +26,85 @@ theorem apply_canon_a2b_timing {s s' : State} (h : coreEquivState s s') {t : Ste
       cases h1 : s.durRegion <;> cases h2 : s.cells base <;>
         simp only [State.keeps, h1, h2, ← hdurRegion, ← hcells, ← hdom]
   cases t with
-  | devWrite c via ev => dsimp only [thirdC] at hthird; cases hthird
-  | drainDev l => dsimp only [thirdC] at hthird; cases hthird
-  | flushDev c loc gen => dsimp only [thirdC] at hthird; cases hthird
+  | devWrite .. => dsimp only [thirdC] at hthird; cases hthird
+  | drainDev .. => dsimp only [thirdC] at hthird; cases hthird
+  | flushDev .. => dsimp only [thirdC] at hthird; cases hthird
+  | glitch .. => dsimp only [thirdC] at hthird; cases hthird
+  | preempt .. => dsimp only [thirdC] at hthird; cases hthird
+  | allocFail .. => dsimp only [thirdC] at hthird; cases hthird
+  | spec .. => dsimp only [fourthD] at hfourth; cases hfourth
+  | noise .. => dsimp only [fourthD] at hfourth; cases hfourth
+  | writeBack .. => dsimp only [fourthD] at hfourth; cases hfourth
+  | _ =>
+    first
+      | (dsimp only [quarterB] at hq; exact ((by decide : ¬(true = false)) hq).elim)
+      | exact (htick _ _ _ rfl).elim
+      | (dsimp only [Step.untimed, Step.ofUntimed]; exact apply_access_coreEquiv hcore rfl rfl rfl)
+      | (refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, apply_devPending_canon hdevPending _, apply_devCache_canon hcells hdevCache _⟩ <;>
+          dsimp only [hshapeLab, ← hcells, Step.apply, Step.untimed, Step.ofUntimed, State.charge, List.map_append, List.map_cons,
+            List.map_nil] <;>
+          first
+            | rfl
+            | (exact True.intro)
+            | exact List.Perm.refl _
+            | assumption
+                  | (apply List.Perm.append <;> first
+                | rfl
+                | (exact True.intro)
+                | exact List.Perm.refl _
+                | assumption
+                | (apply List.Perm.map <;> first | assumption | exact List.Perm.of_eq (congrFun hheld _)))
+            | ((try simp only [← hword, ← hdom, ← hcells]); apply List.Perm.cons <;> first | rfl | exact List.Perm.refl _ | assumption)
+            | ((try simp only [State.keeps, State.inDurable, ← hdom, ← hcells, ← hdurRegion]);
+                apply List.Perm.filter <;> assumption)
+            | (apply List.Perm.map <;> assumption)
+            | (apply upd_congr <;> first
+                | rfl
+                | assumption
+                | (simp only [← hcells, ← hword, ← hheld, ← hdom, ← hticket, ← hdurRegion,
+                    ← hreceived, ← harchElapsed, newestReceived]; first | rfl | assumption))
+            | (simp only [hacquiredAt, hacquiredDom, harchElapsed, hdom] <;> rfl)
+            | (simpa only [hkeeps, ← hword])
+            | (simpa only [← hcells, ← hword, ← hdurable, ← hheld, ← hdom, ← hstartDom, ← hended,
+                ← hstarted, ← helapsed, ← hlocks, ← hlockRank, ← hacquiredAt, ← hacquiredDom,
+                ← hnextTicket, ← hserving, ← hticket, ← hdurRegion, ← hcreator, ← hspawner,
+                ← hreceived, ← hprompted, ← hasked, ← haskedBy, ← hmarked, hkeeps])
+            | ((try simp only [hkeeps]); (try split) <;> (try split) <;> (try dsimp only [↓reduceIte]) <;> first
+                | rfl
+                | (exact True.intro)
+                | exact List.Perm.refl _
+                | assumption
+                | (apply List.Perm.append <;> first
+                    | rfl
+                    | (exact True.intro)
+                    | exact List.Perm.refl _
+                    | assumption
+                    | (simp only [← hword, ← hcells]; exact List.Perm.refl _))
+                | ((try simp only [← hword, ← hdom, ← hcells]); apply List.Perm.cons <;> first | rfl | exact List.Perm.refl _ | assumption)
+                | (apply List.Perm.filter <;> assumption) | (simp only [← hcells, hdevCache, hdevPending]; split <;> split <;> simp only [hdevCache, hdevPending, ↓reduceIte]) | (simp_all only [hshapeLab, hdevPending, hdevCache, ← hcells, ↓reduceIte, eq_self_iff_true])))
+theorem apply_canon_a2b_timing2 {s s' : State} (h : coreEquivState s s') {t : Step}
+    (hh : halfA t = false) (hq : quarterB t = false) (hthird : thirdC t = true) (hfourth : fourthD t = false) (htick : ∀ c d rd, t ≠ .tick c d rd) :
+    coreEquivState (t.apply s) ((Step.ofUntimed (Step.untimed t)).apply s') := by
+  have hcore := h
+  obtain ⟨hcells, hword, hdurable, hheld, hdom, hstartDom, hended, hstarted, helapsed, harchElapsed, hlocks,
+    hlockRank, hacquiredAt, hacquiredDom, hnextTicket, hserving, hticket, hdurRegion, hcreator,
+    hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, hevents, hnonces,
+    hkeysUsed, hkeysOnce, hwritten, hdirty, hsecret, hbypass, hsince, hrevoked, hshared, hforced, hshapeLab, hdevPending, hdevCache⟩ := h
+  have hkeeps : ∀ (c : Ctx) (base size : Nat) (label : Label) (kind : Kind) (exec : Bool),
+      s.keeps c base size label kind exec = s'.keeps c base size label kind exec :=
+    fun c base size label kind exec => by
+      cases h1 : s.durRegion <;> cases h2 : s.cells base <;>
+        simp only [State.keeps, h1, h2, ← hdurRegion, ← hcells, ← hdom]
+  cases t with
+  | devWrite .. => dsimp only [thirdC] at hthird; cases hthird
+  | drainDev .. => dsimp only [thirdC] at hthird; cases hthird
+  | flushDev .. => dsimp only [thirdC] at hthird; cases hthird
+  | glitch .. => dsimp only [thirdC] at hthird; cases hthird
+  | preempt .. => dsimp only [thirdC] at hthird; cases hthird
+  | allocFail .. => dsimp only [thirdC] at hthird; cases hthird
+  | lockWait .. => dsimp only [fourthD] at hfourth; cases hfourth
+  | tick .. => dsimp only [fourthD] at hfourth; cases hfourth
+  | touch .. => dsimp only [fourthD] at hfourth; cases hfourth
   | _ =>
     first
       | (dsimp only [quarterB] at hq; exact ((by decide : ¬(true = false)) hq).elim)
@@ -77,6 +153,15 @@ theorem apply_canon_a2b_timing {s s' : State} (h : coreEquivState s s') {t : Ste
                 | ((try simp only [← hword, ← hdom, ← hcells]); apply List.Perm.cons <;> first | rfl | exact List.Perm.refl _ | assumption)
                 | (apply List.Perm.filter <;> assumption) | (simp only [← hcells, hdevCache, hdevPending]; split <;> split <;> simp only [hdevCache, hdevPending, ↓reduceIte]) | (simp_all only [hshapeLab, hdevPending, hdevCache, ← hcells, ↓reduceIte, eq_self_iff_true])))
 
+theorem apply_canon_a2b_timing {s s' : State} (h : coreEquivState s s') {t : Step}
+    (hh : halfA t = false) (hq : quarterB t = false) (hthird : thirdC t = true)
+    (htick : ∀ c d rd, t ≠ .tick c d rd) :
+    coreEquivState (t.apply s) ((Step.ofUntimed (Step.untimed t)).apply s') := by
+  cases hfourth : fourthD t <;>
+    first
+      | exact apply_canon_a2b_timing1 h hh hq hthird hfourth htick
+      | exact apply_canon_a2b_timing2 h hh hq hthird hfourth htick
+
 /-- Application congruence at a canonical step, first half: the same canonical step applied to
 theorem apply_canon_a2b_rest {s s' : State} (h : coreEquivState s s') {t : Step}
     (hh : halfA t = false) (hq : quarterB t = false) (hthird : thirdC t = false) (htick : ∀ c d rd, t ≠ .tick c d rd) :
@@ -101,6 +186,12 @@ theorem apply_canon_a2b_rest {s s' : State} (h : coreEquivState s s') {t : Step}
   | flushDev c loc gen =>
     show coreEquivState ((Step.flushDev c loc gen).apply s) ((Step.flushDev c loc gen).apply s')
     exact apply_flushDev_coreEquiv hcore
+  | lockWait .. => dsimp only [thirdC] at hthird; cases hthird
+  | tick .. => dsimp only [thirdC] at hthird; cases hthird
+  | touch .. => dsimp only [thirdC] at hthird; cases hthird
+  | spec .. => dsimp only [thirdC] at hthird; cases hthird
+  | noise .. => dsimp only [thirdC] at hthird; cases hthird
+  | writeBack .. => dsimp only [thirdC] at hthird; cases hthird
   | _ =>
     first
       | (dsimp only [quarterB] at hq; exact ((by decide : ¬(true = false)) hq).elim)

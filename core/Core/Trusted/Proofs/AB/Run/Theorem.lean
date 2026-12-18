@@ -455,7 +455,8 @@ theorem devCache_mem_revoke {dom : Ctx → Domain} {run : Run} :
         cases hcon
         have hcontra := hne
         simp only [Bool.not_eq_true, decide_eq_false_iff_not] at hcontra
-        exact hcontra ⟨rfl, rfl⟩
+        have hcontra' : Bool.false = true := hcontra
+        cases hcontra'
     | crash =>
       change (l, g, sz) ∈ ([] : List (Loc × Nat × Nat)) at h
       cases h
@@ -703,8 +704,9 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
               base).elim 0 fun c => c.2.1 + 1) := by
           rw [cellsAt_after dom dom _ p.1 (Nat.le_of_lt hpl) base]
           cases hc : ((State.empty dom dR).after ((emitted CEv.emit es).take p.1)).cells base <;> rfl
-        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, _, _, _, _, hep,
-          fun b n hd => hdr b n ((empty_after_durRegion _ _ _).trans hd), hpos, hpb, hps, hbnd, hgen⟩)))))
+        refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, _, _, _, _, hep, ?_, hpos, hpb, hps, hbnd,
+          hgen⟩))))
+        exact fun b n hd => hdr b n ((empty_after_durRegion _ _ _).trans hd)
       | grant c' d cap a shp =>
         rw [hr] at ho hctx hep
         obtain ⟨_, hd, ⟨hheld, _⟩, ha, hshp, hdev⟩ := ho
