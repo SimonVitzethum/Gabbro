@@ -74,8 +74,8 @@ theorem sjInvFree_init {M : CodeModel} (hE : M.elaborate = elaborateText) {s : S
     SjInvFree ⟨s, ctl, fun _ => 0, []⟩ := by
   obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hdomains, -⟩ :=
     pSpawnJoin_declAt
-  obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hstarted, -, -, -, -, -, -,
-    -, -, -, -, -, -, -, -, -, -, -, -⟩ := hs
+  have hstarted : s.started = (fun c => decide (c = 0)) :=
+    hs.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
   have hcode : M.code p_spawnjoin = elaborateText p_spawnjoin := pSpawnJoin_code_of hE
   have hdom0 : ∀ c, s.dom c = 0 := fun c => (congrFun hdom c).trans (hdomains c)
   have hpc0 : (ctl 0).pc = 4 := by
