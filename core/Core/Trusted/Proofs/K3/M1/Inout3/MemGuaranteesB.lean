@@ -153,7 +153,7 @@ theorem k3m1_memFam_bGuarantees {M : CodeModel} {txt : String} {base : Nat}
         · cases heq3
         · cases heq3
         · cases heq3
-        · simp only [reduceCtorEq] at heq3
+        · cases heq3
       · rw [hlb0]
         show (0 : Nat) &&& (1 <<< 64) = 0
         rfl
@@ -216,6 +216,7 @@ theorem k3m1_memFam_bGuarantees {M : CodeModel} {txt : String} {base : Nat}
       · cases heq
       · cases heq
       · cases heq
+      · cases heq
     · intro i c hh d hi
       exact (hno_free i c hh d hi).elim
     · intro i c hh hi
@@ -249,20 +250,20 @@ theorem k3m1_memFam_bGuarantees {M : CodeModel} {txt : String} {base : Nat}
       rcases hform i e hi with ⟨b2, gen2, owner2, dd, heq, -⟩ | ⟨dd, heq⟩ | ⟨b, g, dd, heq⟩ |
         ⟨b, g, rf, v, dd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq |
         ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ |
-        ⟨l2, heq⟩ <;>
+        ⟨l2, heq⟩ | ⟨l', heq⟩ <;>
         rw [heq] at hlm <;> rcases hlm with hu | hu <;>
         simp only [Ev.ReadsMem, Ev.WritesMem] at hu
     · intro i j e e' l hi _ hwm _
       rcases hform i e hi with ⟨b2, gen2, owner2, dd, heq, -⟩ | ⟨dd, heq⟩ | ⟨b, g, dd, heq⟩ |
         ⟨b, g, rf, v, dd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq |
         ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ |
-        ⟨l2, heq⟩ <;>
+        ⟨l2, heq⟩ | ⟨l', heq⟩ <;>
         rw [heq] at hwm <;> simp only [Ev.WritesMem] at hwm
     · intro i j e l c hh hi hlm _
       rcases hform i e hi with ⟨b2, gen2, owner2, dd, heq, -⟩ | ⟨dd, heq⟩ | ⟨b, g, dd, heq⟩ |
         ⟨b, g, rf, v, dd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq |
         ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ |
-        ⟨l2, heq⟩ <;>
+        ⟨l2, heq⟩ | ⟨l', heq⟩ <;>
         rw [heq] at hlm <;> rcases hlm with hu | hu <;>
         simp only [Ev.ReadsMem, Ev.WritesMem] at hu
   · refine ⟨?_, ?_⟩
@@ -316,6 +317,8 @@ theorem k3m1_memFam_bGuarantees {M : CodeModel} {txt : String} {base : Nat}
             omega
           · have h3 := hbf hk2
             omega
+        · rw [heq] at hu
+          cases hu
         · rw [heq] at hu
           cases hu
         · rw [heq] at hu
