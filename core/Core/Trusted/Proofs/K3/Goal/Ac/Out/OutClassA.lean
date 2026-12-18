@@ -114,6 +114,7 @@ theorem outRefInv_crash {hw : Hw} {s : State} (hs : OutRefInv hw s) :
     cases hcap
   · change s.secretWrites.filter _ = []
     rw [h15]
+    exact List.filter_nil
   · intro p hp
     change p ∈ ([] : List (Ctx × Msg)) at hp
     cases hp
@@ -186,7 +187,7 @@ theorem out_env_free {hw : Hw} (hconf1 : hw.confined 1 = true)
         refine ⟨cell, ?_, hstate, hgen, hsize, hkind2, hlab2, hlay, hexec2, hpurp, hown,
           halign2, hbnd⟩
         change upd u.ref.cells base _ b = some cell
-        rw [updAtOther _ _ hne]
+        rw [updAtOther _ _ (Ne.symm hne)]
         exact hcells
       · exact Or.inr hfail
     · intro hpc12
@@ -203,7 +204,7 @@ theorem out_env_free {hw : Hw} (hconf1 : hw.confined 1 = true)
       refine ⟨cell, ?_, hstate, hgen, hsize, hkind2, hlab2, hlay, hexec2, hpurp, hown,
         halign2, hbnd⟩
       change upd u.ref.cells base _ b = some cell
-      rw [updAtOther _ _ hne]
+      rw [updAtOther _ _ (Ne.symm hne)]
       exact hcells
     · intro hpc17
       obtain ⟨b, g, hcap1, hprog⟩ := hph.2.2.2.1 hpc17
@@ -219,7 +220,7 @@ theorem out_env_free {hw : Hw} (hconf1 : hw.confined 1 = true)
       refine ⟨cell, ?_, hstate, hgen, hsize, hkind2, hlab2, hlay, hexec2, hpurp, hown,
         halign2, hbnd⟩
       change upd u.ref.cells base _ b = some cell
-      rw [updAtOther _ _ hne]
+      rw [updAtOther _ _ (Ne.symm hne)]
       exact hcells
     · intro hpc19
       rcases hph.2.2.2.2.1 hpc19 with ⟨hreg9eq, b, g, hcap1, hprog, hheld0⟩ | hfail
@@ -235,7 +236,7 @@ theorem out_env_free {hw : Hw} (hconf1 : hw.confined 1 = true)
         refine ⟨cell, ?_, hstate, hgen, hsize, hkind2, hlab2, hlay, hexec2, hpurp, hown,
           halign2, hbnd⟩
         change upd u.ref.cells base _ b = some cell
-        rw [updAtOther _ _ hne]
+        rw [updAtOther _ _ (Ne.symm hne)]
         exact hcells
       · exact Or.inr hfail
     · intro hpc21
@@ -252,7 +253,7 @@ theorem out_env_free {hw : Hw} (hconf1 : hw.confined 1 = true)
       refine ⟨cell, ?_, hstate, hgen, hsize, hkind2, hlab2, hlay, hexec2, hpurp, hown,
         halign2, hbnd⟩
       change upd u.ref.cells base _ b = some cell
-      rw [updAtOther _ _ hne]
+      rw [updAtOther _ _ (Ne.symm hne)]
       exact hcells
   | free => cases hOut
   | access c cap ev a dur =>
@@ -270,8 +271,8 @@ theorem out_env_free {hw : Hw} (hconf1 : hw.confined 1 = true)
     have hwr : cap.write = true := (outRefInv_held href0 1 cap hheldmem).1
     refine ⟨⟨outRefInv_access_label0 href0 hlab, hother, hendedOther, hbook, hpcrange,
       hreg3f, hreg0f, hreg2f, fun h => hphase h⟩,
-      Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-        ⟨cap, ev, rfl, hevctx, hlab, hval, hkind, horder, hrf, hwr⟩))))))))⟩
+      Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+        ⟨cap, ev, rfl, hevctx, hlab, hval, hkind, horder, hrf, hwr⟩))))))))⟩)
   | send => cases hOut
   | recv c m =>
     simp only [OutsideStep] at hOut
@@ -347,7 +348,7 @@ theorem out_env_free {hw : Hw} (hconf1 : hw.confined 1 = true)
         refine ⟨cell, ?_, hstate, hgen, hsize, hkind2, hlab2, hlay, hexec2, hpurp, hown,
           halign2, hbnd⟩
         change upd u.ref.cells base _ b = some cell
-        rw [updAtOther _ _ hne]
+        rw [updAtOther _ _ (Ne.symm hne)]
         exact hcells
       · exact Or.inr hfail
     · intro hpc21
@@ -449,7 +450,7 @@ theorem out_env_free {hw : Hw} (hconf1 : hw.confined 1 = true)
         refine ⟨cell, ?_, hstate, hgen, hsize, hkind2, hlab2, hlay, hexec2, hpurp, hown,
           halign2, hbnd⟩
         change upd u.ref.cells base _ b = some cell
-        rw [updAtOther _ _ hne]
+        rw [updAtOther _ _ (Ne.symm hne)]
         exact hcells
       · exact Or.inr hfail
     · intro hpc21
