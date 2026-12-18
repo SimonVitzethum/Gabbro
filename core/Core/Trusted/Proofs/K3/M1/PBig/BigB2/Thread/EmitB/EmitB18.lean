@@ -41,28 +41,10 @@ theorem genB_emit_at_else_8a3 {M : CodeModel} (F : PBigFacts M) {x : Execution} 
   rcases hl with ⟨a, sz, own, kd, pu, stt, hcr, -, -⟩ | ⟨hnocr, htop⟩
   · exact hall0 a _ sz _ own lb kd pu hcr
   · exfalso
-    rcases F.instrCases t.pc ins hins with ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-      | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-      | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-      | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-      | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-      | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-      | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-      | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-      | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-      | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-      | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-      | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-      | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-      | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-      | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-      | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-      | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-      | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-      | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-    all_goals try (exfalso; omega)
+    rcases instrCases_132_140 F hins hlo hhi with ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
+      | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
     · cases hem
-      refine actB_false_of_putNext ?hcap ?hgen ?hlink hK hdisjK
+      refine actB_false_of_putNext ?_ ?_ ?_ hK hdisjK
       · rw [tctl_next_cap, tctl_putRel_cap, tctl_atJoin_cap]
       · intro hR
         rw [tctl_next_pc, tctl_putRel_pc, tctl_atJoin_pc, hpc] at hR
@@ -75,7 +57,7 @@ theorem genB_emit_at_else_8a3 {M : CodeModel} (F : PBigFacts M) {x : Execution} 
         unfold LinkPairB at hL
         omega
     · cases hem
-      refine actB_false_of_next ?hcap ?hreg ?hgen ?hlink hK hdisjK
+      refine actB_false_of_next ?_ ?_ ?_ ?_ hK hdisjK
       · rw [tctl_next_cap, tctl_atJoin_cap]
       · intro r
         rw [tctl_next_reg, tctl_atJoin_reg]
@@ -90,7 +72,7 @@ theorem genB_emit_at_else_8a3 {M : CodeModel} (F : PBigFacts M) {x : Execution} 
         unfold LinkPairB at hL ⊢
         omega
     · cases hem
-      refine actB_false_of_next ?hcap ?hreg ?hgen ?hlink hK hdisjK
+      refine actB_false_of_next ?_ ?_ ?_ ?_ hK hdisjK
       · rw [tctl_next_cap, tctl_atJoin_cap]
       · intro r
         rw [tctl_next_reg, tctl_atJoin_reg]
@@ -105,7 +87,7 @@ theorem genB_emit_at_else_8a3 {M : CodeModel} (F : PBigFacts M) {x : Execution} 
         unfold LinkPairB at hL ⊢
         omega
     · cases hem
-      · refine actB_false_of_next ?hcap ?hreg ?hgen ?hlink hK hdisjK
+      · refine actB_false_of_next ?_ ?_ ?_ ?_ hK hdisjK
         · rw [tctl_next_cap, tctl_atJoin_cap]
         · intro r
           rw [tctl_next_reg, tctl_atJoin_reg]
@@ -119,7 +101,7 @@ theorem genB_emit_at_else_8a3 {M : CodeModel} (F : PBigFacts M) {x : Execution} 
           rw [hpc]
           unfold LinkPairB at hL ⊢
           omega
-      · refine actB_false_of_next ?hcap ?hreg ?hgen ?hlink hK hdisjK
+      · refine actB_false_of_next ?_ ?_ ?_ ?_ hK hdisjK
         · rw [tctl_atJoin_cap]
         · intro r
           rw [tctl_atJoin_reg]
@@ -130,7 +112,7 @@ theorem genB_emit_at_else_8a3 {M : CodeModel} (F : PBigFacts M) {x : Execution} 
           rw [tctl_atJoin_pc] at hL
           exact hL
     · cases hem
-      refine actB_false_of_next ?hcap ?hreg ?hgen ?hlink hK hdisjK
+      refine actB_false_of_next ?_ ?_ ?_ ?_ hK hdisjK
       · rw [tctl_next_cap, tctl_atJoin_cap]
       · intro r
         rw [tctl_next_reg, tctl_atJoin_reg]
@@ -145,7 +127,7 @@ theorem genB_emit_at_else_8a3 {M : CodeModel} (F : PBigFacts M) {x : Execution} 
         unfold LinkPairB at hL ⊢
         omega
     · cases hem
-      refine actB_false_of_next ?hcap ?hreg ?hgen ?hlink hK hdisjK
+      refine actB_false_of_next ?_ ?_ ?_ ?_ hK hdisjK
       · rw [tctl_next_cap, tctl_atJoin_cap]
       · intro r
         rw [tctl_next_reg, tctl_atJoin_reg]
@@ -160,7 +142,7 @@ theorem genB_emit_at_else_8a3 {M : CodeModel} (F : PBigFacts M) {x : Execution} 
         unfold LinkPairB at hL ⊢
         omega
     · cases hem
-      refine actB_false_of_next ?hcap ?hreg ?hgen ?hlink hK hdisjK
+      refine actB_false_of_next ?_ ?_ ?_ ?_ hK hdisjK
       · rw [tctl_next_cap, tctl_atJoin_cap]
       · intro r
         rw [tctl_next_reg, tctl_atJoin_reg]
@@ -205,28 +187,10 @@ theorem genB_emit_at_else_8b2 {M : CodeModel} (F : PBigFacts M) {x : Execution} 
   rcases hl with ⟨a, sz, own, kd, pu, stt, hcr, -, -⟩ | ⟨hnocr, htop⟩
   · exact hall0 a _ sz _ own lb kd pu hcr
   · exfalso
-    rcases F.instrCases t.pc ins hins with ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-      | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-      | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-      | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-      | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-      | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-      | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-      | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-      | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-      | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-      | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-      | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-      | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-      | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-      | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-      | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-      | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-      | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-      | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-    all_goals try (exfalso; omega)
+    rcases instrCases_140_148 F hins hlo with ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
+      | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
     · cases hem
-      refine actB_false_of_next ?hcap ?hreg ?hgen ?hlink hK hdisjK
+      refine actB_false_of_next ?_ ?_ ?_ ?_ hK hdisjK
       · rw [tctl_next_cap, tctl_atJoin_cap]
       · intro r
         rw [tctl_next_reg, tctl_atJoin_reg]
@@ -241,7 +205,7 @@ theorem genB_emit_at_else_8b2 {M : CodeModel} (F : PBigFacts M) {x : Execution} 
         unfold LinkPairB at hL ⊢
         omega
     · cases hem
-      refine actB_false_of_altPc ?hgenFalse ?hlinkFalse hK
+      refine actB_false_of_altPc ?_ ?_ hK
       · intro hR
         rw [tctl_cleared_pc, tctl_atJoin_pc, hpc] at hR
         unfold GenCapRangeB at hR
@@ -251,7 +215,7 @@ theorem genB_emit_at_else_8b2 {M : CodeModel} (F : PBigFacts M) {x : Execution} 
         unfold LinkPairB at hL
         omega
     · cases hem
-      refine actB_false_of_altPc ?hgenFalse ?hlinkFalse hK
+      refine actB_false_of_altPc ?_ ?_ hK
       · intro hR
         rw [tctl_cleared_pc, tctl_atJoin_pc, hpc] at hR
         unfold GenCapRangeB at hR
@@ -261,7 +225,7 @@ theorem genB_emit_at_else_8b2 {M : CodeModel} (F : PBigFacts M) {x : Execution} 
         unfold LinkPairB at hL
         omega
     · cases hem
-      refine actB_false_of_next ?hcap ?hreg ?hgen ?hlink hK hdisjK
+      refine actB_false_of_next ?_ ?_ ?_ ?_ hK hdisjK
       · rw [tctl_next_cap, tctl_atJoin_cap]
       · intro r
         rw [tctl_next_reg, tctl_atJoin_reg]
@@ -278,7 +242,7 @@ theorem genB_emit_at_else_8b2 {M : CodeModel} (F : PBigFacts M) {x : Execution} 
     · cases hem
     · cases hem
     · cases hem
-      refine actB_false_of_next ?hcap ?hreg ?hgen ?hlink hK hdisjK
+      refine actB_false_of_next ?_ ?_ ?_ ?_ hK hdisjK
       · rw [tctl_next_cap, tctl_atJoin_cap]
       · intro r
         rw [tctl_next_reg, tctl_atJoin_reg]

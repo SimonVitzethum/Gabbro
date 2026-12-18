@@ -1,7 +1,10 @@
 module
 
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB.EmitBDispatch
 public import Core.Trusted.Proofs.K3.M1.PBig.BigB.Step2
 public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.Dist
+public import Core.Trusted.Proofs.K3.M1.PBig.EmitBDispatch2
+public import Core.Trusted.Proofs.K3.M1.PBig.EmitBDispatch3
 
 @[expose] public section
 
