@@ -82,7 +82,7 @@ theorem f1_phaseAfter_eq_phaseOf {M : CodeModel} {p : String} {head lbl ch : Nat
       exact hcond
     have hform := hclass i ev hev
     rcases hform with rfl | ⟨d, rd, rfl⟩ | ⟨cell, wv, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl |
-      ⟨pc, nw, cell, wv, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ | ⟨cell, wv, rfl⟩ | ⟨lv, rfl⟩
+      ⟨pc, nw, cell, wv, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ | ⟨cell, wv, rfl⟩ | ⟨lv, rfl⟩ | ⟨l, rfl⟩
     · have htrue : ctxCondB (.send 0 ⟨0, lbl, 0⟩ ch false none) = true := rfl
       rw [hcondEv] at htrue
       cases htrue
@@ -101,6 +101,8 @@ theorem f1_phaseAfter_eq_phaseOf {M : CodeModel} {p : String} {head lbl ch : Nat
     · have htrue : ctxCondB (.spec 0 pc nw cell wv sc ds) = true := rfl
       rw [hcondEv] at htrue
       cases htrue
+    · rw [hee]
+      cases φ <;> rfl
     · rw [hee]
       cases φ <;> rfl
     · rw [hee]

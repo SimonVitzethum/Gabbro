@@ -331,8 +331,8 @@ theorem f1_fault_step {code : Code} {decl : Decl} {K Ls Ch : Nat} (hF : F1Facts 
       · refine ⟨hinvW, ?_, ?_, hpUarch, hpTimeline, ?_, huSec, huWri, hvSec, hvWri⟩
         · exact (cstep_f1_class hF.cases hF.entry hF.outside hc hvInv
             (CStep.env hout') :
-            F1Inv decl K ⟨Step.apply v.ref Step.crash,
-              afterOutside code Step.crash v.ctl, v.uarch, v.timeline⟩).1
+            F1Inv decl K ⟨Step.apply v.ref (.recv 0 m),
+              afterOutside code (.recv 0 m) v.ctl, v.uarch, v.timeline⟩).1
         · simp only [afterOutside, hpCtl]
         · refine ⟨hpCells, hpHeld, hpDom, hpEnded, hpEvents, hpElapsed, hpNonces, hpKeysU,
             hpKeysO, hpLocks, hpAsked, hpMarked, hpDirty, ?_, hpAskedBy, hpLockRank, hpSecretW,
@@ -385,9 +385,7 @@ theorem f1_fault_step {code : Code} {decl : Decl} {K Ls Ch : Nat} (hF : F1Facts 
       · rfl
       · refine ⟨hinvW, ?_, ?_, hpUarch, hpTimeline, ?_, huSec, huWri, hvSec, hvWri⟩
         · exact (cstep_f1_class hF.cases hF.entry hF.outside hc hvInv
-            (CStep.env hout') :
-            F1Inv decl K ⟨Step.apply v.ref Step.crash,
-              afterOutside code Step.crash v.ctl, v.uarch, v.timeline⟩).1
+            (CStep.env hout')).1
         · simp only [afterOutside, hpCtl]
         · refine ⟨hpCells, hpHeld, hpDom, hpEnded, hpEvents, hpElapsed, hpNonces, hpKeysU,
             hpKeysO, hpLocks, hpAsked, hpMarked, ?_, hpPrompted, hpAskedBy, hpLockRank,
