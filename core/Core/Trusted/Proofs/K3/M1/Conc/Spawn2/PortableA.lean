@@ -115,7 +115,7 @@ theorem threadSurv_corr_pm {rs rs' : List Step} (hcorr : PmCorrSteps rs rs') :
       rcases hk with rfl | ⟨c0, d, d', rd, rfl, rfl⟩ | ⟨c0, x, y, x', y', rfl, rfl⟩
       · rcases hhead with rfl | rfl | rfl | rfl | rfl | rfl | ⟨c₁, d₁, rd₁, rfl, -⟩ |
           ⟨c₁, cell, w, rfl, -⟩ | ⟨c₁, m, rfl, -, -, -⟩ | rfl | ⟨l₁, rfl⟩ |
-          ⟨c₁, pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩
+          ⟨c₁, pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨l₁, rfl⟩
         · rfl
         · rfl
         · rfl
@@ -131,13 +131,14 @@ theorem threadSurv_corr_pm {rs rs' : List Step} (hcorr : PmCorrSteps rs rs') :
         · rfl
         · rfl
         · rfl
+        · rfl
       · exact threadSurv_readStep_tick
       · rw [threadSurv_readStep_touch, threadSurv_readStep_touch]
     have hheld2' : (r.apply σ).held 2 = (r'.apply σ').held 2 := by
       rcases hk with rfl | ⟨c0, d, d', rd, rfl, rfl⟩ | ⟨c0, x, y, x', y', rfl, rfl⟩
       · rcases hhead with rfl | rfl | rfl | rfl | rfl | rfl | ⟨c₁, d₁, rd₁, rfl, -⟩ |
           ⟨c₁, cell, w, rfl, -⟩ | ⟨c₁, m, rfl, -, -, -⟩ | rfl | ⟨l₁, rfl⟩ |
-          ⟨c₁, pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ <;>
+          ⟨c₁, pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨l₁, rfl⟩ <;>
           first | exact hheld2 | rfl
       · exact hheld2
       · exact hheld2

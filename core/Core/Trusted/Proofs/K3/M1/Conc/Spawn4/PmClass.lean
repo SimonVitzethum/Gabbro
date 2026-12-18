@@ -157,10 +157,19 @@ theorem implStep_pm_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
       simp only [Option.map_some, CEv.untimed, hro]
     · apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr
       apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr
+      apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr
+      apply Or.inl
       refine ⟨cell, wt, ?_⟩
       have hro : readsOthers (M.code p_preempt) u (.noise cell wt) = false := rfl
       rw [hl, he']
       simp only [Option.map_some, CEv.untimed, FamB.f1NoiseLabel, hro]
+    · apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr
+      apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr
+      apply Or.inr
+      refine ⟨l, ?_⟩
+      have hro : readsOthers (M.code p_preempt) u (.env (.drainDev l)) = false := rfl
+      rw [hl, he']
+      simp only [Option.map_some, CEv.untimed, hro]
   have hpcfact : PmPcFact u v l := by
     cases hcstep with
     | act hfin hout hstarted hended hinstr hexec =>
