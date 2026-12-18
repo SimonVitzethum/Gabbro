@@ -99,11 +99,13 @@ theorem pm_pc_preserved_two {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults =
     · exact (hnoact _ _ _ _ _ _ rfl).elim
   | env hout =>
     rename_i r
-    rcases pm_outside_class hf hu' hout with (⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩)
+    rcases pm_outside_class hf hu' hout with (⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨l, rfl⟩)
     · show (afterOutside (elaborateText p_preempt) (.recv c m) u.ctl 2).pc = (u.ctl 2).pc
       simp only [afterOutside]
     · exact (hnocrash rfl).elim
     · show (afterOutside (elaborateText p_preempt) (.writeBack l) u.ctl 2).pc = (u.ctl 2).pc
+      simp only [afterOutside]
+    · show (afterOutside (elaborateText p_preempt) (.drainDev l) u.ctl 2).pc = (u.ctl 2).pc
       simp only [afterOutside]
   | spec hfin hout hstarted hended hpcEq hwin htrans =>
     rfl
