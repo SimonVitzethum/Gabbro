@@ -93,4 +93,6 @@ theorem alloc_base_live_false {x : Execution} {pw : Nat} (hdisj : Disjoint x)
   · obtain ⟨k, -, hHb1, hHb2⟩ := hcr
     have hik : i < k := hwf.hbForward i k hHb1
     have hka : k < a := hwf.hbForward k a hHb2
-    omegaend Gabbro.Core.Goal.M1.BigB
+    omega
+
+end Gabbro.Core.Goal.M1.BigB
