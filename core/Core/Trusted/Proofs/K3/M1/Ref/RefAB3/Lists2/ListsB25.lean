@@ -242,7 +242,15 @@ theorem k3m1_nv230_j16 {M : CodeModel} (hE : M.elaborate = elaborateText)
       ⟨c, base, size, gen, owner, label, kind, purpose, du, ly, _shp, he, -, -, -⟩ |
       ⟨c, hh, he, -⟩ | ⟨v, hf⟩
     all_goals
-      have hce := (hcase (k := u) (by assumption)).2
+    · have hce := (hcase he).2
+      simp only [reduceCtorEq] at hce
+    · have hce := (hcase he).2
+      simp only [reduceCtorEq] at hce
+    · have hce := (hcase he).2
+      simp only [reduceCtorEq] at hce
+    · have hce := (hcase he).2
+      simp only [reduceCtorEq] at hce
+    · have hce := (hcase hf).2
       simp only [reduceCtorEq] at hce
   have h0 : (M.decl r13).recover (fun _ => 0) = true := h16 0 rfl (fun _ => 0) himg
   have hrec : (M.decl r13).recover (fun _ => 0) = false := r13_recover_zero
