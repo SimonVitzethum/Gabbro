@@ -575,7 +575,16 @@ names:
 refuter: definitional conjuncts (the unconditional elaboration and site-map pinning, the start leg
 `AdmissibleStart (M.start p)` — definitional, since the start is by definition the empty start — and the
 unconditional `Splits` of the program rules, whose templates the reference rules pin only at M0.2), and the clause kinds,
-  whose refusers remain open (the G2 row above).
+whose refusers remain open (the G2 row above). The start leg being definitional for the model's own start does not
+make start contents vacuous: `AdmissibleStart` admits every durable contents the declared region holds (free at a
+start, `State.at`) and free entry registers (`AdmissibleCtl`), the A legs quantify over every such start at the
+text's declared domains and region, and a free loader judgement (`LoaderOkFree`) is named in the goal, so a program
+that does not sanitise its first durable contents reads attacker-chosen values observably. Likewise DMA is not
+coherent or flushed by platform fiat: device writes are queued and become visible on draining (coherent at once
+only under the `dmaCoherent` row), a device may write through a stale cached translation after revocation until
+a flush (only under the `iommuFlushOnRevoke` row), and eight aligned bytes persist atomically only under the
+`persistAtomic` row; an asynchronous stop of a single thread is an outside step, excluded only under the
+`noSignals` row.
 
 ## 3. The definitions
 
