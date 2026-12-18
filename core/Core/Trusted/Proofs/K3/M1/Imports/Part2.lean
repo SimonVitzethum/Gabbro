@@ -383,3 +383,6 @@ public import Core.Trusted.Proofs.K3.Goal.Ac.GuessGuaranteesA
 public import Core.Trusted.Proofs.K3.Goal.Ac.EndsInvA
 public import Core.Trusted.Proofs.K3.Goal.Ac.EndsActA
 public import Core.Trusted.Proofs.K3.Goal.Ac.EndsClassA
+public import Core.Trusted.Proofs.K3.Goal.Ac.EndsNeA
+public import Core.Trusted.Proofs.K3.Goal.Ac.EndsLegsA
+public import Core.Trusted.Proofs.K3.Goal.Ac.EndsGuaranteesA
