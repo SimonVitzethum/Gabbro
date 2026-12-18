@@ -26,7 +26,7 @@ theorem genB_emit_at_else_8a2 {M : CodeModel} (F : PBigFacts M) {x : Execution} 
     {K : Nat} (hK : ActB t'.pc K t')
     (hdisjK : ¬ActB t.pc K t ∨ ¬t'.cap K = t.cap K)
     (hlo : pBigBase + 135 ≤ t.pc)
-    (hhi : t.pc < pBigBase + 140) :
+    (hhi : t.pc < pBigBase + 138) :
     ∀ lb, x.CellLabel (i + 1) (t'.cap K) lb → lb = 0 := by
   subst hc0
   intro lb hl
@@ -155,7 +155,7 @@ theorem genB_emit_at_else_8a2 {M : CodeModel} (F : PBigFacts M) {x : Execution} 
                   | (unfold GenCapRange GenCapRangeB at hR
                      exact hneg (Or.inl (by unfold GenCapRange GenCapRangeB; omega)))
                   | (apply hneg
-                     simp only [TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared,
+                     simp only [TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared, TCtl.atJoin,
                        ↓reduceIte])
               · first
                   | (apply hneg
@@ -176,8 +176,10 @@ theorem genB_emit_at_else_8a2 {M : CodeModel} (F : PBigFacts M) {x : Execution} 
                        | (apply hneg
                           exact Or.inr ⟨s2, by unfold LinkPair LinkPairB; omega, hr⟩)
                        | (apply hneg
-                          simp only [TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared,
+                          simp only [TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared, TCtl.atJoin,
                             ↓reduceIte]))))
 
+
+end Gabbro.Core.Goal.M1.BigB
 
 end Gabbro.Core.Goal.M1.BigB
