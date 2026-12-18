@@ -355,32 +355,32 @@ theorem hb_swapIdx {x : Execution} {dom : Ctx → Nat} {dur : Option (Nat × Nat
           | some e =>
             rw [hev] at hmap
             simp only [Option.map_some, Option.some.injEq] at hmap
-            rw [hev, untimed_crash_swap hmap]
+            rw [untimed_crash_swap hmap.symm]
         have him : i < swapIdx pre.length k := by
           by_contra hle
           push_neg at hle
           rcases eq_or_lt_of_le hle with heq | hlt'
-          · rw [← heq, swapIdx_swapIdx] at hk1
+          · rw [heq, swapIdx_swapIdx] at hk1
             exact absurd hk1 (lt_irrefl _)
           · have hpair' : ¬ (swapIdx pre.length k = pre.length ∧ i = pre.length + 1) := by
               rintro ⟨-, rfl⟩
               rw [ht_ev] at hev1
               cases hev1
-            have hle2 := swapIdx_mono hlt' hpair'
+            have hle2 := swapIdx_lt hlt' hpair'
             rw [swapIdx_swapIdx] at hle2
             omega
         have hmj : swapIdx pre.length k < j := by
           by_contra hle
           push_neg at hle
           rcases eq_or_lt_of_le hle with heq | hlt'
-          · rw [← heq, swapIdx_swapIdx] at hk2
+          · rw [heq, swapIdx_swapIdx] at hk2
             exact absurd hk2 (lt_irrefl _)
           · have hpair'' : ¬ (j = pre.length ∧ swapIdx pre.length k = pre.length + 1) := by
               rintro ⟨rfl, hm⟩
               have hxm' : x.event (pre.length + 1) = some .crash := hm ▸ hxm
               rw [ht_ev] at hxm'
               cases hxm'
-            have hle2 := swapIdx_mono hlt' hpair''
+            have hle2 := swapIdx_lt hlt' hpair''
             rw [swapIdx_swapIdx] at hle2
             omega
         exact hnc _ him hmj hxm
