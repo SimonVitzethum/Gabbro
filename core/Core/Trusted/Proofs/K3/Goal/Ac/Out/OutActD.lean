@@ -36,12 +36,12 @@ theorem out_act_free_late {hw : Hw} (hpw : hw.pageWords ≠ 0)
       rw [hpc, out_instr21] at hinstr
       simp only [Option.some.injEq] at hinstr
       subst hinstr
-      cases hexec
       have hpcv : (v.ctl 0).pc = 22 := by
         change (u.ctl 0).pc + 1 = 22; omega
+      cases hexec
       have hphase21 := hphase'.2.2.2.2.2.2 (Or.inl hpc)
       obtain ⟨b, g, hcap1, hprog, hheld0⟩ := hphase21
-      refine ⟨⟨outRefInv_tick href0 0 d rd,
+      refine ⟨⟨outRefInv_tick href0 0 _ _,
         fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
         hendedOther, ctlBook_set_next (ctlBook_atJoin hbook) (ctlLab_atJoin_zero hbook),
         ?_, ?_, ?_, ?_, fun _ => ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩⟩,
