@@ -64,7 +64,14 @@ def touchesCells : Step → Bool
   | _ => false
 
 theorem apply_cells_other (s : State) (r : Step) (h : touchesCells r = false) : (Step.apply s r).cells = s.cells := by
-  cases r <;> first | rfl | cases h
+  cases r with
+  | drainDev l =>
+    cases hf : s.devPending.find? (fun p => p.2.1 = l) with
+    | none => simp only [Step.apply, hf]
+    | some p0 =>
+      obtain ⟨c1, l1, v1⟩ := p0
+      simp only [Step.apply, hf]
+  | _ => first | rfl | cases h
 
 /-- The cell recorded at `base` carries generation `g` or a newer one. -/
 def GenAtLeast (base g : Nat) (s : State) : Prop := ∃ cell, s.cells base = some cell ∧ g ≤ cell.gen
@@ -405,6 +412,14 @@ theorem apply_written_keep (s : State) (r : Step) {x : Ctx × Loc} (h : x ∈ s.
     cases hd : s.inDurable x.2 with
     | true => exact Or.inl (List.mem_filter.mpr ⟨h, hd⟩)
     | false => exact Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, rfl⟩)))
+  | devWrite c via ev => exact Or.inl (List.mem_cons_of_mem _ h)
+  | drainDev l =>
+    cases hf : s.devPending.find? (fun p => p.2.1 = l) with
+    | none =>
+      exact Or.inl (by simp only [Step.apply, hf]; exact h)
+    | some p0 =>
+      obtain ⟨c1, l1, v1⟩ := p0
+      exact Or.inl (by simp only [Step.apply, hf]; exact h)
   | _ => exact Or.inl h
 
 /-- A property of the states of a run that holds at `m` and not at `m + d` is lost by some step between. -/
