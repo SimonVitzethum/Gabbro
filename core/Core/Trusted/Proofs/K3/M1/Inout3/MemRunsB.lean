@@ -83,7 +83,7 @@ def BEventFormMem (base : Nat) (e : Ev) : Prop :=
     (pc = base ∨ pc = base + 1 ∨ pc = base + 2 ∨ pc = base + 3 ∨ pc = base + 4 ∨
       pc = base + 5 ∨ pc = base + 6 ∨ pc = base + 7 ∨ pc = base + 8 ∨
       pc = base + 9 ∨ pc = base + 10)) ∨
-  (∃ cell w, e = .noise cell w) ∨ ∃ l, e = .writeBack l
+  (∃ cell w, e = .noise cell w) ∨ (∃ l, e = .writeBack l) ∨ ∃ l, e = .drainDev l
 
 /-- The open-control label of a thread control whose branch labels are all `0` is `0`. -/
 theorem bCtlLab_eq_zero {t : TCtl} (hl : ∀ e ∈ t.ctl, e.1 = 0) : t.ctlLab = 0 := by
