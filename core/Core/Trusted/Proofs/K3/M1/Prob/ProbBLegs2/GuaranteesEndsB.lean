@@ -244,6 +244,7 @@ theorem k3m1_pEnds_bGuaranteesB {M : CodeModel} (hE : M.elaborate = elaborateTex
       · cases heq
       · cases heq
       · cases heq
+      · cases heq
     · intro d b hb
       have hb' : (Decl.ofText p_ends).budget d = some b := hb
       rw [hbudget d] at hb'
