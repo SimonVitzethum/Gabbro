@@ -149,14 +149,51 @@ theorem genB_emit_at_else_8a3 {M : CodeModel} (F : PBigFacts M) {x : Execution} 
            | exact hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, cellsAt_alloc_succ hev,
                by intro hcon; cases hcon⟩
            | (rcases hK with hR | ⟨s2, hL, hr⟩
-              · first
-                  | (apply hneg
-                     exact Or.inl hR)
-                  | (unfold GenCapRange GenCapRangeB at hR
-                     exact hneg (Or.inl (by unfold GenCapRange GenCapRangeB; omega)))
-                  | (apply hneg
-                     simp only [TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared, TCtl.atJoin,
-                       ↓reduceIte])
+              · have hK4 : K = 1 ∨ K = 2 ∨ K = 3 ∨ K = 4 := by
+                  unfold GenCapRange GenCapRangeB at hR
+                  omega
+                rcases hK4 with hK1 | hK1 | hK1 | hK1
+                · rw [hK1] at hR
+                  rcases genCapRangeB_succ1 hR with h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1
+                    | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1
+                  all_goals first
+                    | (apply hneg
+                       exact Or.inl (hK1.symm ▸ h1))
+                    | (simp only [TCtl.putRel, TCtl.put, TCtl.atJoin] at h1
+                       exact absurd h1 (by omega))
+                    | (apply hneg
+                       simp only [hK1, TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared, TCtl.atJoin,
+                         ↓reduceIte])
+                · rw [hK1] at hR
+                  rcases genCapRangeB_succ2 hR with h1 | h1 | h1
+                  all_goals first
+                    | (apply hneg
+                       exact Or.inl (hK1.symm ▸ h1))
+                    | (simp only [TCtl.putRel, TCtl.put, TCtl.atJoin] at h1
+                       exact absurd h1 (by omega))
+                    | (apply hneg
+                       simp only [hK1, TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared, TCtl.atJoin,
+                         ↓reduceIte])
+                · rw [hK1] at hR
+                  rcases genCapRangeB_succ3 hR with h1 | h1
+                  all_goals first
+                    | (apply hneg
+                       exact Or.inl (hK1.symm ▸ h1))
+                    | (simp only [TCtl.putRel, TCtl.put, TCtl.atJoin] at h1
+                       exact absurd h1 (by omega))
+                    | (apply hneg
+                       simp only [hK1, TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared, TCtl.atJoin,
+                         ↓reduceIte])
+                · rw [hK1] at hR
+                  rcases genCapRangeB_succ4 hR with h1 | h1
+                  all_goals first
+                    | (apply hneg
+                       exact Or.inl (hK1.symm ▸ h1))
+                    | (simp only [TCtl.putRel, TCtl.put, TCtl.atJoin] at h1
+                       exact absurd h1 (by omega))
+                    | (apply hneg
+                       simp only [hK1, TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared, TCtl.atJoin,
+                         ↓reduceIte])
               · first
                   | (apply hneg
                      exact Or.inr ⟨s2, hL, hr⟩)
@@ -319,14 +356,51 @@ theorem genB_emit_at_else_8b2 {M : CodeModel} (F : PBigFacts M) {x : Execution} 
            | exact hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, cellsAt_alloc_succ hev,
                by intro hcon; cases hcon⟩
            | (rcases hK with hR | ⟨s2, hL, hr⟩
-              · first
-                  | (apply hneg
-                     exact Or.inl hR)
-                  | (unfold GenCapRange GenCapRangeB at hR
-                     exact hneg (Or.inl (by unfold GenCapRange GenCapRangeB; omega)))
-                  | (apply hneg
-                     simp only [TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared, TCtl.atJoin,
-                       ↓reduceIte])
+              · have hK4 : K = 1 ∨ K = 2 ∨ K = 3 ∨ K = 4 := by
+                  unfold GenCapRange GenCapRangeB at hR
+                  omega
+                rcases hK4 with hK1 | hK1 | hK1 | hK1
+                · rw [hK1] at hR
+                  rcases genCapRangeB_succ1 hR with h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1
+                    | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1
+                  all_goals first
+                    | (apply hneg
+                       exact Or.inl (hK1.symm ▸ h1))
+                    | (simp only [TCtl.putRel, TCtl.put, TCtl.atJoin] at h1
+                       exact absurd h1 (by omega))
+                    | (apply hneg
+                       simp only [hK1, TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared, TCtl.atJoin,
+                         ↓reduceIte])
+                · rw [hK1] at hR
+                  rcases genCapRangeB_succ2 hR with h1 | h1 | h1
+                  all_goals first
+                    | (apply hneg
+                       exact Or.inl (hK1.symm ▸ h1))
+                    | (simp only [TCtl.putRel, TCtl.put, TCtl.atJoin] at h1
+                       exact absurd h1 (by omega))
+                    | (apply hneg
+                       simp only [hK1, TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared, TCtl.atJoin,
+                         ↓reduceIte])
+                · rw [hK1] at hR
+                  rcases genCapRangeB_succ3 hR with h1 | h1
+                  all_goals first
+                    | (apply hneg
+                       exact Or.inl (hK1.symm ▸ h1))
+                    | (simp only [TCtl.putRel, TCtl.put, TCtl.atJoin] at h1
+                       exact absurd h1 (by omega))
+                    | (apply hneg
+                       simp only [hK1, TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared, TCtl.atJoin,
+                         ↓reduceIte])
+                · rw [hK1] at hR
+                  rcases genCapRangeB_succ4 hR with h1 | h1
+                  all_goals first
+                    | (apply hneg
+                       exact Or.inl (hK1.symm ▸ h1))
+                    | (simp only [TCtl.putRel, TCtl.put, TCtl.atJoin] at h1
+                       exact absurd h1 (by omega))
+                    | (apply hneg
+                       simp only [hK1, TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared, TCtl.atJoin,
+                         ↓reduceIte])
               · first
                   | (apply hneg
                      exact Or.inr ⟨s2, hL, hr⟩)
