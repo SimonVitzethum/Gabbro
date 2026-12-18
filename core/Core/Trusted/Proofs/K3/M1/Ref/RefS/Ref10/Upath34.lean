@@ -237,7 +237,7 @@ theorem upath10_34 {img : S.SImage} {os : S.Os} {hw : S.SHw}
         | flushDone _ =>
             simp only [S.SEv.thread] at hthread
             cases hthread
-        | outsideOffer _ _ _ _ =>
+        | outsideOffer _ _ _ _ _ =>
             simp only [S.SEv.thread] at hthread
             cases hthread
         | stopNow _ _ hstopin _ =>
@@ -321,7 +321,7 @@ theorem upath10_34 {img : S.SImage} {os : S.Os} {hw : S.SHw}
         | flushDone hmem =>
             rw [hflushing] at hmem
             cases hmem
-        | outsideOffer hk _ hcode _ =>
+        | outsideOffer hk _ hcode _ _ =>
             obtain ⟨rfl, hteq⟩ := hphasek hk
             rw [hteq] at hcode
             rcases (show t0.rip = 3 ∨ t0.rip = 4 by omega) with hrr | hrr <;>

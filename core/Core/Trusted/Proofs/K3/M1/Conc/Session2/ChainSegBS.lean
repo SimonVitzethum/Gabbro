@@ -319,6 +319,7 @@ theorem bSeg_step {M : CodeModel} {hw : S.SHw} (hbuf : hw.bufLimit = some 0)
   · exact step_offer (hthj 3 (by omega)) (hdonebuf 3 (by omega)).1
       (by rw [hrip 3 (by omega)]; exact hc2)
       (by have h := (hreg 3 (by omega)).1; split at h <;> rename_i hc <;> first | exact h | exact absurd hc (by decide))
+      (by rw [hstopping _ (by omega)]; exact hstop0)
   · refine step_call_in hbuf (hthj 4 (by omega)) (hdonebuf 4 (by omega)).1
       bSegThreadAt_blocked_true.2 ?_
       (by rw [hrip 4 (by omega)]; exact hc2)

@@ -150,7 +150,7 @@ theorem ref235_7 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
         have hkk := hk0_of hk
         rw [← Option.some.inj heth]
         exact hkk
-    | outsideOffer _ _ _ _ =>
+    | outsideOffer _ _ _ _ _ =>
         change (none : Option Nat) = some k at heth
         cases heth
     | udTrap hk _ _ _ _ =>

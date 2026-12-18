@@ -169,7 +169,7 @@ theorem step_class {img : S.SImage} {tcode : List (S.SInstr × Option S.SOp)}
       rcases hcodef with h | h
       · exact absurd h ((regInstr_not_mem (hreg hicode)).2.2.1 _ _)
       · exact absurd h ((regInstr_not_mem (hreg hicode)).2.2.2 _ _)
-  | outsideOffer hk _ _ _ =>
+  | outsideOffer hk _ _ _ _ =>
       exact ⟨t, ht0, honly, hbuf, Or.inl rfl, Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, rfl⟩))), hstop0⟩
   | udTrap hk _ _ hbad _ =>
       obtain ⟨hk0, htt⟩ := hk_of_thread hk

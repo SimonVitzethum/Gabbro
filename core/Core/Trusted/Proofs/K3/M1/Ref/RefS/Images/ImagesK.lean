@@ -175,7 +175,7 @@ theorem inOutAdv_steps {img : S.SImage} {hw : S.SHw}
     rfl
   have hstep2 : S.SStep img.code S.genericOs hw inOutAdvS2
       (.offer 0 (inOutAdvT2.reg .rax)) inOutAdvS3 :=
-    S.SStep.outsideOffer ht2 ht2done (by rw [ht2rip]; exact hcode1) hblocks2
+    S.SStep.outsideOffer ht2 ht2done (by rw [ht2rip]; exact hcode1) hblocks2 (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping.map Prod.fst; decide)
   have ht3 : inOutAdvS3.threads 0 = some inOutAdvT2 := ht2
   have hstop2 : S.genericOs.stops (inOutAdvT2.reg .rax) inOutAdvT2.args ≠ some 0 := by
     intro hh

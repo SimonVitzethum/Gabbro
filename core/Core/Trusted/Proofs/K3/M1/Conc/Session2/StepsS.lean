@@ -109,10 +109,11 @@ theorem step_wait {img : S.SImage} {hw : S.SHw}
 /-- The outside offer step at the blocking input call `0` of thread `0` on S. -/
 theorem step_offer {img : S.SImage} {hw : S.SHw}
     {s : S.SState} {t : S.Thread} (hth : s.threads 0 = some t) (hdone : t.done = false)
-    (hcode : img.code t.rip = some .syscall) (hrax : t.reg .rax = 0) :
+    (hcode : img.code t.rip = some .syscall) (hrax : t.reg .rax = 0)
+    (hstopn : (0 : Nat) ∉ s.stopping.map Prod.fst) :
     S.SStep img.code S.genericOs hw s (.offer 0 (t.reg .rax))
       { s with offer := (0, t.reg .rax) :: s.offer } :=
-  S.SStep.outsideOffer hth hdone hcode (by rw [hrax]; rfl)
+  S.SStep.outsideOffer hth hdone hcode (by rw [hrax]; rfl) hstopn
 
 /-- The input call `0` of thread `0` on S, answered with `0` after its wait
     and offer, over hardware with buffer bound `0`. -/
