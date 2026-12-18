@@ -112,7 +112,8 @@ def SessGenRefInv (outFirst : Bool) (s : State) : Prop :=
   ((s.asked = [] ∧ s.askedBy = []) ∨
     (outFirst = false ∧ s.asked = [0] ∧ s.askedBy = [(0, 0)])) ∧
   (∀ p ∈ s.prompted, p.1 = 0 ∧ p.2.qid = 0 ∧ p.2.label = 0 ∧ p.2.payload < 2 ^ 64) ∧
-  ∀ p ∈ s.received, p.1 = 0 ∧ p.2.label = 0 ∧ p.2.payload < 2 ^ 64
+  ∀ p ∈ s.received, p.1 = 0 ∧ p.2.label = 0 ∧ p.2.payload < 2 ^ 64 ∧
+  s.devPending = [] ∧ s.devCache = []
 
 /-- The invariant of the session body over machine A, generalised over the
     parameter: context `0` alone started, at one of the five body addresses,
@@ -169,7 +170,7 @@ theorem sessGenRefInv_init {M : CodeModel} {txt : String} {outFirst : Bool}
     (F : SessGenFacts outFirst M txt) : SessGenRefInv outFirst (M.start txt) := by
   refine ⟨fun c => rfl, fun c => rfl, fun c => F.domainsF c, fun c => F.domainsF c,
     fun l => rfl, fun l => rfl, fun l => rfl, F.durableF, rfl, Or.inl ⟨rfl, rfl⟩,
-    ?_, ?_⟩
+    ?_, ?_, rfl, rfl⟩
   · intro p hp
     cases hp
   · intro p hp
@@ -221,24 +222,24 @@ theorem sessGen_ctx_eq_zero {outFirst : Bool} {u : CSys} (hu : SessGenInv outFir
 theorem sessGenRefInv_tick {outFirst : Bool} {s : State} (hs : SessGenRefInv outFirst s)
     (c : Ctx) (d : Nat) (rd : Bool) :
     SessGenRefInv outFirst (Step.apply s (.tick c d rd)) := by
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12⟩ := hs
-  exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12⟩
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14⟩ := hs
+  exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14⟩
 
 /-- A transient run keeps the generalised reference invariant. -/
 theorem sessGenRefInv_spec {outFirst : Bool} {s : State}
     (hs : SessGenRefInv outFirst s) (c : Ctx) (pc n cell w : Nat)
     (sc : List TChoice) (ds : Nat) :
     SessGenRefInv outFirst (Step.apply s (.spec c pc n cell w sc ds)) := by
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12⟩ := hs
-  exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12⟩
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14⟩ := hs
+  exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14⟩
 
 /-- An ask of question `0` by context `0` from the unasked state asks it in this
     start (the ask-first parameter). -/
 theorem sessGenRefInv_ask {s : State} (hs : SessGenRefInv false s)
     (hasked : s.asked = [] ∧ s.askedBy = []) :
     SessGenRefInv false (Step.apply s (.ask 0 0)) := by
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, -, h11, h12⟩ := hs
-  refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, Or.inr ⟨rfl, ?_, ?_⟩, h11, h12⟩
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, -, h11, h12, h13, h14⟩ := hs
+  refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, Or.inr ⟨rfl, ?_, ?_⟩, h11, h12, h13, h14⟩
   · show s.asked ++ [0] = [0]
     rw [hasked.1]
     rfl
@@ -254,8 +255,8 @@ theorem sessGenRefInv_recv {outFirst : Bool} {s : State}
     (hs : SessGenRefInv outFirst s) {m : Msg} (hl : m.label = 0)
     (hp : m.payload < 2 ^ 64) :
     SessGenRefInv outFirst (Step.apply s (.recv 0 m)) := by
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12⟩ := hs
-  refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, ?_, ?_⟩
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14⟩ := hs
+  refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, ?_, ?_, h13, h14⟩
   · show (∀ p ∈ (if (0, m.qid) ∈ s.askedBy then s.prompted ++ [(0, m)] else s.prompted),
       p.1 = 0 ∧ p.2.qid = 0 ∧ p.2.label = 0 ∧ p.2.payload < 2 ^ 64)
     by_cases hmem : (0, m.qid) ∈ s.askedBy
@@ -289,7 +290,7 @@ theorem sessGenRefInv_crash {outFirst : Bool} {s : State}
     SessGenRefInv outFirst (Step.apply s .crash) := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, -, -, -, -⟩ := hs
   refine ⟨fun c => rfl, fun c => rfl, fun c => h4 c, h4, ?_, fun l => h7 l, h7, h8, rfl,
-    Or.inl ⟨rfl, rfl⟩, ?_, ?_⟩
+    Or.inl ⟨rfl, rfl⟩, ?_, ?_, rfl, rfl⟩
   · intro l
     show (s.cells l).map (fun cell => { cell with state := CellState.freed }) = none
     rw [h5 l]
@@ -304,8 +305,8 @@ theorem sessGenRefInv_crash {outFirst : Bool} {s : State}
 theorem sessGenRefInv_writeBack {outFirst : Bool} {s : State}
     (hs : SessGenRefInv outFirst s) (l : Loc) :
     SessGenRefInv outFirst (Step.apply s (.writeBack l)) := by
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12⟩ := hs
-  refine ⟨h1, h2, h3, h4, h5, h6, ?_, h8, ?_, h10, h11, h12⟩
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14⟩ := hs
+  refine ⟨h1, h2, h3, h4, h5, h6, ?_, h8, ?_, h10, h11, h12, h13, h14⟩
   · intro x
     show upd s.durable l (s.word l) x = 0
     by_cases hx : x = l
@@ -349,6 +350,9 @@ theorem outsideStep_sessGen_class {M : CodeModel} {txt : String} {outFirst : Boo
       exact hl
   · exact Or.inr (Or.inl rfl)
   · exact Or.inr (Or.inr ⟨_, rfl⟩)
+  · obtain ⟨-, -, -, hp⟩ := hOut
+    rw [hs.2.2.2.2.2.2.2.2.2.2.2.2.1] at hp
+    cases hp
 
 /-- The steps a generalised classified event emits are allowed steps of the
     session body (the shared `Session.AllowedStepSess`). -/

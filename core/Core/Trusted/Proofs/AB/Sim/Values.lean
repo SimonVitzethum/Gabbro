@@ -150,7 +150,7 @@ theorem shownUpdate_vis {s : State} {evs pre : List Ev} {τ : Nat} (hvis : VisIn
             rw [Bool.and_eq_true, decide_eq_true_eq] at hpred
             refine Or.inr (Or.inr (Or.inl ⟨l', w, hh, ee, hx.symm, hl'eq,
               by rw [← hpre w (hlt.trans hiτ), hw2], hpred.1, hpred.2.trans hl'eq,
-              (by rw [hword]; simp only [valueIn, hev, hlw, hw2]), hlt⟩))
+              (by simp only [valueIn, hev, hlw, hw2]), hlt⟩))
           | _ => cases hpred
       | _ => cases hdrain
 
