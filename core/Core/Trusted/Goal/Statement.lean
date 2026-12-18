@@ -30,12 +30,17 @@ def GabbroGoal (M : CodeModel) : Prop :=
   -- The unconditional site-map pinning below, with the range property of `siteOfAddr`, bounds every named site.
   (∀ p, M.elaborate p = Gabbro.Core.Ref.elaborateText p) ∧
   -- No row is added for a program: an accepted text selects the rows its legs need, visibly. Row 7
-  -- (`reliableCompute`) and row 18 (`imageIntact`) always; row 3 (`reliable`) without a fault envelope;
-  -- row 17 (`freshRandom`) with a declared random question or guessing bound; rows 5, 10, 12, 15 with a
-  -- keyed operation or a key allocation. The `cpuFaults = false` and `faults = false` hypotheses of the
-  -- legs below then follow from the selected rows through `rowsHold`, not from a silent premise.
+  -- (`reliableCompute`), row 18 (`imageIntact`) and row 19 (`fair`, with its scheduler bound) always;
+  -- row 3 (`reliable`) without a fault envelope; row 17 (`freshRandom`) with a declared random question
+  -- or guessing bound; rows 5, 10, 12, 15 with a keyed operation or a key allocation; row 20
+  -- (`authenticLink`) with a declared connection or session. The `cpuFaults = false` and
+  -- `faults = false` hypotheses of the legs below then follow from the selected rows through
+  -- `rowsHold`, not from a silent premise.
   (∀ p, M.accepts p → 7 ∈ M.rowsOf p) ∧
   (∀ p, M.accepts p → 18 ∈ M.rowsOf p) ∧
+  (∀ p, M.accepts p → 19 ∈ M.rowsOf p) ∧
+  (∀ p, M.accepts p → (∃ ch q side ts, (M.decl p).session ch = some (q, side, ts)) →
+    20 ∈ M.rowsOf p) ∧
   (∀ p, M.accepts p → (M.decl p).faults = none → 3 ∈ M.rowsOf p) ∧
   (∀ p, M.accepts p → (∃ q, (M.decl p).random q ≠ []) → 17 ∈ M.rowsOf p) ∧
   (∀ p, M.accepts p → (∃ q a b k, (M.decl p).guess q = some (a, b, k)) → 17 ∈ M.rowsOf p) ∧
@@ -77,14 +82,17 @@ def GabbroGoal (M : CodeModel) : Prop :=
     IdealRun.RefinesIdeal (implB (M.code p) (fun x => ∃ w, M.execsB p { h with isolated := fun _ => false, wall := w } x)
       (M.decl p).outside (durableOfText p)) [] ∧
     (∀ os hw, M.hwOkS p hw → S.OsOk (M.scontract p) os → (S.implS (M.simage p) os hw).Lawful)) ∧
-  -- Fairness is row 19: the progress and shares legs name `h.fair`, and a text that wants them selects
-  -- the row, so `rowsHold` demands the field only through the selection.
-  (∀ p h, M.accepts p → M.rowsHold p h → h.fair = true → h.cpuFaults = false → ∀ state label,
+  -- Fairness is row 19: every accepted text selects it, and the field is the named assumption that
+  -- real runs are fair (with the bound `fairBound` for the shares legs) -- no step reads it, and no
+  -- `h.fair` gate stands before a leg. The legs quantify over fair runs themselves (`FairRun`/`Fair`
+  -- for progress, `BoundedFairRun`/`BoundedFair` for shares); row 19 names the platform's duty that
+  -- the runs it produces are such runs (`Hw.fair`/`Hw.fairBound`, `Os.fairSched`/`Os.fairBound` on S).
+  (∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false → ∀ state label,
     IsInfRun (M.code p) (M.decl p) h (M.init p) state label → FairRun (M.code p) (M.decl p) h state label →
     M.Progresses p state label) ∧
   (∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false → M.Continues p h) ∧
-  (∀ p h, M.accepts p → M.rowsHold p h → h.fair = true → h.cpuFaults = false → ProgressesB (M.execsB p h) (M.code p) h (fun c => (M.decl
-    p).outside c || deviceCtx p c)
+  (∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false → ProgressesB (M.execsB p h) (M.code p) h
+    (fun c => (M.decl p).outside c || deviceCtx p c)
     (deviceCtx p)) ∧
   (∀ p h, M.accepts p → M.rowsHold p h → Code.ScOnly (M.code p) → Code.ClockFree (M.code p) →
     ∀ x, M.execsB p h x → (x.NoOutsideWrites (M.decl p).outside ∨ h.mca = true) →
@@ -101,7 +109,7 @@ def GabbroGoal (M : CodeModel) : Prop :=
   (∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false → ∀ ℓ,
     ProbGuarantees (M.code p) (M.decl p) h (M.init p) ℓ ∧ ProbGuaranteesB (M.execsB p h) (M.decl p) h.outsideTouches
       h.wall h.isolated h.freshRandom ℓ (M.initDom p)) ∧
-  (∀ p h, M.accepts p → M.rowsHold p h → h.fair = true → h.cpuFaults = false →
+  (∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false →
     SharesKept (M.code p) (M.decl p) h (M.init p) (deviceCtx p) ∧
       SharesKeptB (M.execsB p h) (M.code p) h (fun c => (M.decl p).outside c || deviceCtx p c)
       (deviceCtx p) (M.decl p).share) ∧
