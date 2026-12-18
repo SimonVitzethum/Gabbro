@@ -213,7 +213,7 @@ theorem b_class_big {M : CodeModel} (F : PBigFacts M) {h : Hw}
       by_cases hc0 : e.ctx = 0
       · have hincr : evs.Pairwise (fun p q => p.1 < q.1) :=
           hevOf.2.2.imp (fun h => hwf.hbForward _ _ h)
-        have hform := thread_big_class F hcpu hpw0 hcell0 hrecv0 hfault hdisj hwf hfresh
+        have hform := thread_big_class F hcpu hpw0 hcell0 hrecv0 hdisj hwf hfresh
           hshape_lt hall0 hc0 (hcInfo.1 (F.outsideF e.ctx)).1
           (fun j e' hj => (hevOf.2.1 (j, e') hj).1)
           (fun f e0 hf hc _hle => hevOf.1 f e0 hf hc) hincr
@@ -222,16 +222,17 @@ theorem b_class_big {M : CodeModel} (F : PBigFacts M) {h : Hw}
             · exact ih f hfi e0 hf
             · have hfeq : f = i := by omega
               subst hfeq
+              have hee : e0 = e := Option.some.inj (hf.symm.trans hi)
+              subst hee
               exact (hnotmem hmem).elim)
           (pBigBInv_init F.elaborateEq e.ctx)
           (genB_init F (nextIndex x evs) e.ctx)
           (basesDistB_init F (nextIndex x evs) e.ctx)
-          (capHistB_init _ _ (fun f e0 h hf hev0 hends => by
+          (capHistB_init (nextIndex x evs) e.ctx (fun f e0 h hf hev0 hends => by
             have hle_next : nextIndex x evs ≤ i :=
               nextIndex_le_of_mem hincr (i, e) hmem
             have hnotmem : (f, e0) ∉ evs := fun hm => by
-              have hle := nextIndex_le_of_mem hincr (f, e0) hm
-              simp only at hle
+              have hle : nextIndex x evs ≤ f := nextIndex_le_of_mem hincr (f, e0) hm
               omega
             have hform2 := ih f (by omega) e0 hev0
             have hctx := ends_ctx_zero_of_form hform2 hends
