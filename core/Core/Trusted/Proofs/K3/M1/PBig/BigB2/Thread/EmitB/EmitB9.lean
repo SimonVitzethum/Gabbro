@@ -195,7 +195,7 @@ theorem basesDistB_succ_4 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw 
                   intro n hn
                   rw [hpc]
                   refine genStarts_ne (base := pBigBase) (m := 61) hn ?_
-                decide)
+                  decide)
               (by intro st hL
                   rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hL
                   exact (linkPairB_at_62 hL).1))
@@ -212,7 +212,7 @@ theorem basesDistB_succ_4 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw 
                   intro n hn
                   rw [hpc]
                   refine genStarts_ne (base := pBigBase) (m := 61) hn ?_
-                decide)
+                  decide)
               (by intro st hL
                   rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hL
                   exact (linkPairB_at_62 hL).1))
@@ -224,7 +224,7 @@ theorem basesDistB_succ_4 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw 
                   intro n hn
                   rw [hpc]
                   refine genStarts_ne (base := pBigBase) (m := 61) hn ?_
-                decide)
+                  decide)
               (by intro st hL
                   rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hL
                   exact (linkPairB_at_62 hL).1)
@@ -235,7 +235,7 @@ theorem basesDistB_succ_4 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw 
                   intro n hn
                   rw [hpc]
                   refine genStarts_ne (base := pBigBase) (m := 61) hn ?_
-                decide)
+                  decide)
               (by intro st hL
                   rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hL
                   exact (linkPairB_at_62 hL).1)
@@ -271,7 +271,7 @@ theorem basesDistB_succ_4 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw 
                   intro n hn
                   rw [hpc]
                   refine genStarts_ne (base := pBigBase) (m := 61) hn ?_
-                decide)
+                  decide)
               (by intro st hL
                   rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hL
                   exact (linkPairB_at_62 hL).1)
@@ -282,7 +282,7 @@ theorem basesDistB_succ_4 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw 
                   intro n hn
                   rw [hpc]
                   refine genStarts_ne (base := pBigBase) (m := 61) hn ?_
-                decide)
+                  decide)
               (by intro st hL
                   rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hL
                   exact (linkPairB_at_62 hL).1)
