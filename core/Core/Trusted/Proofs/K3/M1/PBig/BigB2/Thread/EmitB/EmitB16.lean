@@ -357,12 +357,6 @@ theorem genB_emit_at_else_6a2 {M : CodeModel} (F : PBigFacts M) {x : Execution} 
                      | exact (hneg rfl).elim)))
       | (rcases hdisj with hneg | hneg <;> first
            | exact hneg hK
-           | exact (hneg (by
-               solve
-                 | rfl
-                 | (by_cases h1 : K = 1 <;> by_cases h2 : K = 2 <;>
-                     by_cases h3 : K = 3 <;> by_cases h4 : K = 4 <;>
-                     simp only [h1, h2, h3, h4, TCtl.put, TCtl.atJoin, ↓reduceIte]))).elim
            | exact hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, @cellsAt_alloc_succ _ i _ _ _ _ _ _ 0 _ _ 0 _ _ _ hev,
                by intro hcon; cases hcon⟩
            | (rcases hK with hR | ⟨s2, hL, hr⟩
@@ -441,7 +435,13 @@ theorem genB_emit_at_else_6a2 {M : CodeModel} (F : PBigFacts M) {x : Execution} 
                           exact Or.inr ⟨s2, by unfold LinkPair LinkPairB; omega, hr⟩)
                        | (apply hneg
                           simp only [TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared, TCtl.atJoin,
-                            ↓reduceIte]))))
+                            ↓reduceIte]))
+           | exact (hneg (by
+               solve
+                 | rfl
+                 | (by_cases h1 : K = 1 <;> by_cases h2 : K = 2 <;>
+                     by_cases h3 : K = 3 <;> by_cases h4 : K = 4 <;>
+                     simp only [h1, h2, h3, h4, TCtl.put, TCtl.atJoin, ↓reduceIte]))).elim))
 
 
 end Gabbro.Core.Goal.M1.BigB
