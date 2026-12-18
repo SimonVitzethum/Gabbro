@@ -113,9 +113,7 @@ theorem newestReceived_codeInit_gen {code : Code} {dom : Ctx → Domain} {q : Na
 theorem newestReceived_actChoice_gen {code : Code} {hw : Hw} {u : CSys} {i : Instr}
     (hi : code.instr (u.ctl 0).pc = some i) (q : Nat) :
     newestReceived (actChoice code hw u 0).2.ref 0 q = newestReceived u.ref 0 q := by
-  simp only [newestReceived]
-  congr 1
-  exact actChoice_received_gen hi
+  simp only [newestReceived, actChoice_received_gen hi]
 
 /-- History facts at `p_priv` under the privacy adversary: the invariant, the
     address and ended flag by the acting count, the newest answers by the
