@@ -5,7 +5,7 @@ public import Core.Trusted.Proofs.Ideal.LawfulBMidB
 namespace Gabbro.Core.Axiomatic
 
 open Gabbro.Core.Ref
-open Gabbro.Core.Axiomatic
+open Gabbro.Core.IdealRun
 
 /-- Satisfiable: the pair of executions `[endCtx 0, tick, touch, recv 0 m]` and `[endCtx 0, tick, touch]`
 both are complete and crash-free, their inputs agree (`θ = id`, the trailing answer is an input at the
