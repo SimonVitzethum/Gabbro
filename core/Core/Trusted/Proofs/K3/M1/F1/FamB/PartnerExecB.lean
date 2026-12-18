@@ -286,7 +286,7 @@ theorem executionOf_recvMap {M : CodeModel} {p : String} {head lbl ch : Nat} {ql
     · rw [hout c] at htrue
       cases htrue
   refine ⟨wellFormed_recvMap hφ hwf, hdom0, runtime_recvMap hφ hInstr hentry hout hlabel hcpu hx,
-    ?_, ?_, ?_, ?_, ?_, ?_, hctxs', ?_⟩
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, hctxs', ?_⟩
   · intro i l v hi
     exact hfault i l v ((hnr (fun c m hc => by cases hc)).mp hi)
   · intro i hi
