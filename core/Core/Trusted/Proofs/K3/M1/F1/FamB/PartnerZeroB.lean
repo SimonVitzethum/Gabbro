@@ -141,16 +141,16 @@ theorem secretsZero_zeroRecvMap {M : CodeModel} {p : String} {head lbl ch : Nat}
       rfl
   · intro i hh e a d hev _ _ _
     rcases hformz i _ hev with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
-      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> cases heq
+      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;> cases heq
   · intro i c b sz g o l k pu du ly shp hev hout _
     rcases hformz i _ hev with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
-      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> cases heq
+      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;> cases heq
   · intro i c d hh a shp hev hout _ _
     rcases hformz i _ hev with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
-      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> cases heq
+      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;> cases heq
   · intro i c d hh shp hev hout _
     rcases hformz i _ hev with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
-      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> cases heq
+      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;> cases heq
 
 /-- Two functions agreeing on a list agree in `flatMap` over it. -/
 theorem flatMap_congr_mem {α β : Type} {f g : α → List β} (l : List α)
@@ -187,7 +187,7 @@ theorem lowInputs_recvMap {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab
         show (x.event i).map (φ i) = some (φ i e)
         rw [hxi, Option.map_some]
       rcases hform i e hxi with rfl | ⟨dd, rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl |
-        ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩
+        ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ | ⟨l, rfl⟩
       · rw [hz, recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
         simp only [Execution.inputOf]
       · rw [hz, recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
@@ -204,6 +204,8 @@ theorem lowInputs_recvMap {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab
             rw [hz, h2]
             have hnf : ¬ Flows m2.label ℓ := by rw [hlab]; exact hf
             simp only [Execution.inputOf, hnf, hf, ↓reduceIte]
+      · rw [hz, recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
+        simp only [Execution.inputOf]
       · rw [hz, recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
         simp only [Execution.inputOf]
       · rw [hz, recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
@@ -246,7 +248,7 @@ theorem lowOutputs_recvMap {M : CodeModel} {p : String} {head lbl ch : Nat} {qla
         show (x.event i).map (φ i) = some (φ i e)
         rw [hxi, Option.map_some]
       rcases hform i e hxi with rfl | ⟨dd, rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl |
-        ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩
+        ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ | ⟨l, rfl⟩
       · rw [hz, recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
         simp only [Execution.obsOf]
       · rw [hz, recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
@@ -269,13 +271,15 @@ theorem lowOutputs_recvMap {M : CodeModel} {p : String} {head lbl ch : Nat} {qla
         simp only [Execution.obsOf]
       · rw [hz, recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
         simp only [Execution.obsOf]
+      · rw [hz, recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
+        simp only [Execution.obsOf]
   have hview1 : ∀ i, x.viewOf (M.decl p).outside (M.decl p).level ℓ i = none := by
     intro i
     cases hxi : x.event i with
     | none => simp only [Execution.viewOf, hxi]
     | some e =>
       rcases hform i e hxi with rfl | ⟨dd, rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl |
-        ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;>
+        ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ | ⟨l, rfl⟩ <;>
         simp only [Execution.viewOf, hxi]
   have hview2 : ∀ i, (recvMap φ x).viewOf (M.decl p).outside (M.decl p).level ℓ i = none := by
     intro i
@@ -286,7 +290,7 @@ theorem lowOutputs_recvMap {M : CodeModel} {p : String} {head lbl ch : Nat} {qla
         show (x.event i).map (φ i) = some (φ i e)
         rw [hxi, Option.map_some]
       rcases hform i e hxi with rfl | ⟨dd, rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl |
-        ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩
+        ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ | ⟨l, rfl⟩
       · simp only [Execution.viewOf, hz] <;> rw [recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)] <;> simp only [Execution.viewOf]
       · simp only [Execution.viewOf, hz] <;> rw [recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)] <;> simp only [Execution.viewOf]
       · simp only [Execution.viewOf, hz] <;> rw [recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)] <;> simp only [Execution.viewOf]
@@ -294,6 +298,7 @@ theorem lowOutputs_recvMap {M : CodeModel} {p : String} {head lbl ch : Nat} {qla
         · simp only [Execution.viewOf, hz, h1]
         · cases he
           simp only [Execution.viewOf, hz, h2]
+      · simp only [Execution.viewOf, hz] <;> rw [recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)] <;> simp only [Execution.viewOf]
       · simp only [Execution.viewOf, hz] <;> rw [recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)] <;> simp only [Execution.viewOf]
       · simp only [Execution.viewOf, hz] <;> rw [recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)] <;> simp only [Execution.viewOf]
       · simp only [Execution.viewOf, hz] <;> rw [recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)] <;> simp only [Execution.viewOf]
@@ -327,7 +332,7 @@ theorem noiseList_recvMap {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab
       show (x.event i).map (φ i) = some (φ i e)
       rw [hxi, Option.map_some]
     rcases hform i e hxi with rfl | ⟨dd, rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl |
-      ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩
+      ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ | ⟨l, rfl⟩
     · rw [hz, recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
     · rw [hz, recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
     · rw [hz, recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
@@ -336,6 +341,7 @@ theorem noiseList_recvMap {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab
       · cases he
         rw [hz, h2]
         rfl
+    · rw [hz, recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
     · rw [hz, recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
     · rw [hz, recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
     · rw [hz, recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
