@@ -50,13 +50,13 @@ theorem priv_act_late_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults
       · show CtlBook (upd u.ctl 0 _ c); rw [updAtOther _ _ hc]; exact (hother c hc).2
       · change 10 ≤ (u.ctl 0).pc + 1; omega
       · change (u.ctl 0).pc + 1 ≤ 35; omega
-      · intro h11; show upd ((u.ctl 0).atJoin _).reg 5 (0 % 2 ^ 64) 7 = 0
+      · intro h11; show upd ((u.ctl 0).atJoin (elaborateText p_priv)).reg 5 (0 % 2 ^ 64) 7 = 0
         rw [updAtOther _ _ (by omega : (7 : Nat) ≠ 5)]; exact hreg7 (by omega)
-      · intro h1 h2; show upd ((u.ctl 0).atJoin _).reg 5 (0 % 2 ^ 64) 8 = 1
+      · intro h1 h2; show upd ((u.ctl 0).atJoin (elaborateText p_priv)).reg 5 (0 % 2 ^ 64) 8 = 1
         rw [updAtOther _ _ (by omega : (8 : Nat) ≠ 5)]; exact hreg8 (by omega) (by omega)
-      · intro h1 h2; show upd ((u.ctl 0).atJoin _).reg 5 (0 % 2 ^ 64) 9 = 2
+      · intro h1 h2; show upd ((u.ctl 0).atJoin (elaborateText p_priv)).reg 5 (0 % 2 ^ 64) 9 = 2
         rw [updAtOther _ _ (by omega : (9 : Nat) ≠ 5)]; exact hreg9 (by omega) (by omega)
-      · intro h; show upd ((u.ctl 0).atJoin _).reg 5 (0 % 2 ^ 64) 0 = 0
+      · intro h; show upd ((u.ctl 0).atJoin (elaborateText p_priv)).reg 5 (0 % 2 ^ 64) 0 = 0
         rw [updAtOther _ _ (by omega : (0 : Nat) ≠ 5)]; exact hreg0 (by omega)
       · intro h; change (u.ctl 0).pc + 1 ≤ 13 at h; omega
       · intro h1 h2; change 14 ≤ (u.ctl 0).pc + 1 at h1; change (u.ctl 0).pc + 1 ≤ 16 at h2; omega
@@ -83,13 +83,13 @@ theorem priv_act_late_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults
       · show CtlBook (upd u.ctl 0 _ c); rw [updAtOther _ _ hc]; exact (hother c hc).2
       · change 10 ≤ (u.ctl 0).pc + 1; omega
       · change (u.ctl 0).pc + 1 ≤ 35; omega
-      · intro h11; show upd ((u.ctl 0).atJoin _).reg 2 (0 % 2 ^ 64) 7 = 0
+      · intro h11; show upd ((u.ctl 0).atJoin (elaborateText p_priv)).reg 2 (0 % 2 ^ 64) 7 = 0
         rw [updAtOther _ _ (by omega : (7 : Nat) ≠ 2)]; exact hreg7 (by omega)
-      · intro h1 h2; show upd ((u.ctl 0).atJoin _).reg 2 (0 % 2 ^ 64) 8 = 1
+      · intro h1 h2; show upd ((u.ctl 0).atJoin (elaborateText p_priv)).reg 2 (0 % 2 ^ 64) 8 = 1
         rw [updAtOther _ _ (by omega : (8 : Nat) ≠ 2)]; exact hreg8 (by omega) (by omega)
-      · intro h1 h2; show upd ((u.ctl 0).atJoin _).reg 2 (0 % 2 ^ 64) 9 = 2
+      · intro h1 h2; show upd ((u.ctl 0).atJoin (elaborateText p_priv)).reg 2 (0 % 2 ^ 64) 9 = 2
         rw [updAtOther _ _ (by omega : (9 : Nat) ≠ 2)]; exact hreg9 (by omega) (by omega)
-      · intro h; show upd ((u.ctl 0).atJoin _).reg 2 (0 % 2 ^ 64) 0 = 0
+      · intro h; show upd ((u.ctl 0).atJoin (elaborateText p_priv)).reg 2 (0 % 2 ^ 64) 0 = 0
         rw [updAtOther _ _ (by omega : (0 : Nat) ≠ 2)]; exact hreg0 (by omega)
       · intro h; change (u.ctl 0).pc + 1 ≤ 13 at h; omega
       · intro h1 h2; change 14 ≤ (u.ctl 0).pc + 1 at h1; change (u.ctl 0).pc + 1 ≤ 16 at h2; omega
@@ -116,13 +116,13 @@ theorem priv_act_late_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults
       · show CtlBook (upd u.ctl 0 _ c); rw [updAtOther _ _ hc]; exact (hother c hc).2
       · change 10 ≤ (u.ctl 0).pc + 1; omega
       · change (u.ctl 0).pc + 1 ≤ 35; omega
-      · intro h11; show upd ((u.ctl 0).atJoin _).reg 3 (0 % 2 ^ 64) 7 = 0
+      · intro h11; show upd ((u.ctl 0).atJoin (elaborateText p_priv)).reg 3 (0 % 2 ^ 64) 7 = 0
         rw [updAtOther _ _ (by omega : (7 : Nat) ≠ 3)]; exact hreg7 (by omega)
-      · intro h1 h2; show upd ((u.ctl 0).atJoin _).reg 3 (0 % 2 ^ 64) 8 = 1
+      · intro h1 h2; show upd ((u.ctl 0).atJoin (elaborateText p_priv)).reg 3 (0 % 2 ^ 64) 8 = 1
         rw [updAtOther _ _ (by omega : (8 : Nat) ≠ 3)]; exact hreg8 (by omega) (by omega)
-      · intro h1 h2; show upd ((u.ctl 0).atJoin _).reg 3 (0 % 2 ^ 64) 9 = 2
+      · intro h1 h2; show upd ((u.ctl 0).atJoin (elaborateText p_priv)).reg 3 (0 % 2 ^ 64) 9 = 2
         rw [updAtOther _ _ (by omega : (9 : Nat) ≠ 3)]; exact hreg9 (by omega) (by omega)
-      · intro h; show upd ((u.ctl 0).atJoin _).reg 3 (0 % 2 ^ 64) 0 = 0
+      · intro h; show upd ((u.ctl 0).atJoin (elaborateText p_priv)).reg 3 (0 % 2 ^ 64) 0 = 0
         rw [updAtOther _ _ (by omega : (0 : Nat) ≠ 3)]; exact hreg0 (by omega)
       · intro h; change (u.ctl 0).pc + 1 ≤ 13 at h; omega
       · intro h1 h2; change 14 ≤ (u.ctl 0).pc + 1 at h1; change (u.ctl 0).pc + 1 ≤ 16 at h2; omega
@@ -150,13 +150,13 @@ theorem priv_act_late_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults
       · show CtlBook (upd u.ctl 0 _ c); rw [updAtOther _ _ hc]; exact (hother c hc).2
       · change 10 ≤ (u.ctl 0).pc + 1; omega
       · change (u.ctl 0).pc + 1 ≤ 35; omega
-      · intro h11; show upd ((u.ctl 0).atJoin _).reg 4 (0 % 2 ^ 64) 7 = 0
+      · intro h11; show upd ((u.ctl 0).atJoin (elaborateText p_priv)).reg 4 (0 % 2 ^ 64) 7 = 0
         rw [updAtOther _ _ (by omega : (7 : Nat) ≠ 4)]; exact hreg7 (by omega)
-      · intro h1 h2; show upd ((u.ctl 0).atJoin _).reg 4 (0 % 2 ^ 64) 8 = 1
+      · intro h1 h2; show upd ((u.ctl 0).atJoin (elaborateText p_priv)).reg 4 (0 % 2 ^ 64) 8 = 1
         rw [updAtOther _ _ (by omega : (8 : Nat) ≠ 4)]; exact hreg8 (by omega) (by omega)
-      · intro h1 h2; show upd ((u.ctl 0).atJoin _).reg 4 (0 % 2 ^ 64) 9 = 2
+      · intro h1 h2; show upd ((u.ctl 0).atJoin (elaborateText p_priv)).reg 4 (0 % 2 ^ 64) 9 = 2
         rw [updAtOther _ _ (by omega : (9 : Nat) ≠ 4)]; exact hreg9 (by omega) (by omega)
-      · intro h; show upd ((u.ctl 0).atJoin _).reg 4 (0 % 2 ^ 64) 0 = 0
+      · intro h; show upd ((u.ctl 0).atJoin (elaborateText p_priv)).reg 4 (0 % 2 ^ 64) 0 = 0
         rw [updAtOther _ _ (by omega : (0 : Nat) ≠ 4)]; exact hreg0 (by omega)
       · intro h; change (u.ctl 0).pc + 1 ≤ 13 at h; omega
       · intro h1 h2; change 14 ≤ (u.ctl 0).pc + 1 at h1; change (u.ctl 0).pc + 1 ≤ 16 at h2; omega
@@ -184,12 +184,12 @@ theorem priv_act_late_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults
       · show CtlBook (upd u.ctl 0 _ c); rw [updAtOther _ _ hc]; exact (hother c hc).2
       · change 10 ≤ (u.ctl 0).pc + 1; omega
       · change (u.ctl 0).pc + 1 ≤ 35; omega
-      · intro h11; show upd ((u.ctl 0).atJoin _).reg 7 (0 % 2 ^ 64) 7 = 0; rw [updAtSelf]
-      · intro h1 h2; show upd ((u.ctl 0).atJoin _).reg 7 (0 % 2 ^ 64) 8 = 1
+      · intro h11; show upd ((u.ctl 0).atJoin (elaborateText p_priv)).reg 7 (0 % 2 ^ 64) 7 = 0; rw [updAtSelf]
+      · intro h1 h2; show upd ((u.ctl 0).atJoin (elaborateText p_priv)).reg 7 (0 % 2 ^ 64) 8 = 1
         rw [updAtOther _ _ (by omega : (8 : Nat) ≠ 7)]; exact hreg8 (by omega) (by omega)
-      · intro h1 h2; show upd ((u.ctl 0).atJoin _).reg 7 (0 % 2 ^ 64) 9 = 2
+      · intro h1 h2; show upd ((u.ctl 0).atJoin (elaborateText p_priv)).reg 7 (0 % 2 ^ 64) 9 = 2
         rw [updAtOther _ _ (by omega : (9 : Nat) ≠ 7)]; exact hreg9 (by omega) (by omega)
-      · intro h; show upd ((u.ctl 0).atJoin _).reg 7 (0 % 2 ^ 64) 0 = 0
+      · intro h; show upd ((u.ctl 0).atJoin (elaborateText p_priv)).reg 7 (0 % 2 ^ 64) 0 = 0
         rw [updAtOther _ _ (by omega : (0 : Nat) ≠ 7)]; exact hreg0 (by omega)
       · intro h; change (u.ctl 0).pc + 1 ≤ 13 at h; omega
       · intro h1 h2; change 14 ≤ (u.ctl 0).pc + 1 at h1; change (u.ctl 0).pc + 1 ≤ 16 at h2; omega
@@ -217,12 +217,12 @@ theorem priv_act_late_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults
       · show CtlBook (upd u.ctl 0 _ c); rw [updAtOther _ _ hc]; exact (hother c hc).2
       · change 10 ≤ (u.ctl 0).pc + 1; omega
       · change (u.ctl 0).pc + 1 ≤ 35; omega
-      · intro h11; show upd ((u.ctl 0).atJoin _).reg 8 (0 % 2 ^ 64) 7 = 0
+      · intro h11; show upd ((u.ctl 0).atJoin (elaborateText p_priv)).reg 8 (0 % 2 ^ 64) 7 = 0
         rw [updAtOther _ _ (by omega : (7 : Nat) ≠ 8)]; exact hreg7 (by omega)
       · intro h1 h2; change 12 ≤ (u.ctl 0).pc + 1 at h1; change (u.ctl 0).pc + 1 ≤ 32 at h2; omega
-      · intro h1 h2; show upd ((u.ctl 0).atJoin _).reg 8 (0 % 2 ^ 64) 9 = 2
+      · intro h1 h2; show upd ((u.ctl 0).atJoin (elaborateText p_priv)).reg 8 (0 % 2 ^ 64) 9 = 2
         rw [updAtOther _ _ (by omega : (9 : Nat) ≠ 8)]; exact hreg9 (by omega) (by omega)
-      · intro h; show upd ((u.ctl 0).atJoin _).reg 8 (0 % 2 ^ 64) 0 = 0
+      · intro h; show upd ((u.ctl 0).atJoin (elaborateText p_priv)).reg 8 (0 % 2 ^ 64) 0 = 0
         rw [updAtOther _ _ (by omega : (0 : Nat) ≠ 8)]; exact hreg0 (by omega)
       · intro h; change (u.ctl 0).pc + 1 ≤ 13 at h; omega
       · intro h1 h2; change 14 ≤ (u.ctl 0).pc + 1 at h1; change (u.ctl 0).pc + 1 ≤ 16 at h2; omega
@@ -251,11 +251,11 @@ theorem priv_act_late_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults
       · show CtlBook (upd u.ctl 0 _ c); rw [updAtOther _ _ hc]; exact (hother c hc).2
       · change 10 ≤ (u.ctl 0).pc + 1; omega
       · change (u.ctl 0).pc + 1 ≤ 35; omega
-      · intro h11; show upd ((u.ctl 0).atJoin _).reg 9 (0 % 2 ^ 64) 7 = 0
+      · intro h11; show upd ((u.ctl 0).atJoin (elaborateText p_priv)).reg 9 (0 % 2 ^ 64) 7 = 0
         rw [updAtOther _ _ (by omega : (7 : Nat) ≠ 9)]; exact hreg7 (by omega)
       · intro h1 h2; change 12 ≤ (u.ctl 0).pc + 1 at h1; change (u.ctl 0).pc + 1 ≤ 32 at h2; omega
       · intro h1 h2; change 13 ≤ (u.ctl 0).pc + 1 at h1; change (u.ctl 0).pc + 1 ≤ 33 at h2; omega
-      · intro h; show upd ((u.ctl 0).atJoin _).reg 9 (0 % 2 ^ 64) 0 = 0
+      · intro h; show upd ((u.ctl 0).atJoin (elaborateText p_priv)).reg 9 (0 % 2 ^ 64) 0 = 0
         rw [updAtOther _ _ (by omega : (0 : Nat) ≠ 9)]; exact hreg0 (by omega)
       · intro h; change (u.ctl 0).pc + 1 ≤ 13 at h; omega
       · intro h1 h2; change 14 ≤ (u.ctl 0).pc + 1 at h1; change (u.ctl 0).pc + 1 ≤ 16 at h2; omega
@@ -284,6 +284,7 @@ theorem priv_act_late_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults
       have hlab : joinLabel (joinLabel (joinLabel 0 (((u.ctl 0).atJoin (elaborateText p_priv)).lab 0))
           (if false && ((u.ctl 0).atJoin (elaborateText p_priv)).rel 6 then 0 else ((u.ctl 0).atJoin (elaborateText p_priv)).lab 6)) (((u.ctl 0).atJoin (elaborateText p_priv)).ctlLab) = 0 := by
         simp only [hlab0, hlab6, hrel6, ctlLab_atJoin_zero hbook, joinLabel, Bool.false_and,
+          Bool.false_eq_true,
           ↓reduceIte, Nat.or_zero, Nat.zero_or]
       refine ⟨⟨refCore_actRef hcore (Or.inr (Or.inr (Or.inl ⟨_, _, _, _, rfl⟩))) 0 _ false,
         fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
@@ -303,7 +304,7 @@ theorem priv_act_late_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults
       · intro h; change (u.ctl 0).pc + 1 < 35 at h; show u.ref.ended 0 = false; exact hendedLt (by omega)
       · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨hw.dur (Instr.send 0 6 0 0 false none) (u.uarch (hw.timingCell (u.ref.dom 0))) (ctlView (u.ctl 0) (Instr.send 0 6 0 0 false none)),
           hw.timingCell (u.ref.dom 0),
-          hw.touch (u.uarch (hw.timingCell (u.ref.dom 0))) (Instr.send 0 6 0 0 false none) (touchOf (u.ctl 0) ((u.ctl 0).atJoin (elaborateText p_priv)).next (Instr.send 0 6 0 0 false none)), _, _, _, by rw [hreg0v, hlab], hpc⟩)))
+          hw.touch (u.uarch (hw.timingCell (u.ref.dom 0))) (Instr.send 0 6 0 0 false none) (touchOf (u.ctl 0) ((u.ctl 0).atJoin (elaborateText p_priv)).next (Instr.send 0 6 0 0 false none)), _, _, _, by rw [hreg0v, hlab]; simp only [hrel6, Bool.false_and, authMsg], hpc⟩)))
     · -- stop at `35`
       rw [hpc, priv_instr_elab] at hinstr
       simp only [show ¬((35 : Nat) = 10) by omega,
@@ -323,7 +324,8 @@ theorem priv_act_late_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults
         ?_, ctlBook_atJoin hbook,
         ⟨?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hpend⟩, ?_⟩
       · show CtlBook (upd u.ctl 0 _ c); rw [updAtOther _ _ hc]; exact (hother c hc).2
-      · show upd u.ref.ended 0 true c = false
+      · intro c hc
+        show upd u.ref.ended 0 true c = false
         rw [updAtOther _ _ hc]; exact hendedOther c hc
       · change 10 ≤ (u.ctl 0).pc; omega
       · change (u.ctl 0).pc ≤ 35; omega
