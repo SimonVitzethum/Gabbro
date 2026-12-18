@@ -395,7 +395,7 @@ theorem priv_hist_facts_step_none {M : CodeModel} (hE : M.elaborate = elaborateT
     rfl
   have hrec' : (actChoice (elaborateText p_priv) hw u 0).2.ref.received =
       u.ref.received := priv_actChoice_received hi
-  refine ⟨hinv', ?_, priv_hist_facts_step_none_rest hE hf hc ha hinv hpcEnd hnewest hform hask0 hask1 hask2 hcond hrecvAt hd⟩
+  refine ⟨hinv', ?_, ?_⟩
   · rcases hpcEnd with ⟨hpcu, hendu⟩ | ⟨hpcu, hendu, -⟩
     · by_cases his : i = .stop
       · have hpc29 : (u.ctl 0).pc = 35 := priv_pc_eq_29_of_stop hi his
@@ -416,6 +416,7 @@ theorem priv_hist_facts_step_none {M : CodeModel} (hE : M.elaborate = elaborateT
         · rw [priv_actChoice_ended_ne hi his, hendu]
     · rw [hcond.2] at hendu
       cases hendu
+  · exact priv_hist_facts_step_none_rest hE hf hc ha hinv hpcEnd hnewest hform hask0 hask1 hask2 hcond hrecvAt hd
 theorem priv_hist_facts_step {M : CodeModel} (hE : M.elaborate = elaborateText)
     {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false)
     {a : Nat} (ha : a < 2 ^ 64) {h0 : List Choice} {d : Nat}
