@@ -33,7 +33,7 @@ theorem f1_course_eq {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Na
       ∀ i c₀ c hs, x.event i ≠ some (.preempt c₀ c hs) := by
   have hx0 := hx
   obtain ⟨hEx, -, -, -, -, -⟩ := hx
-  obtain ⟨hwf, -, -, -, -, -, -, -, hctxs, -⟩ := hEx
+  obtain ⟨hwf, -, -, -, -, -, -, -, -, -, hctxs, -⟩ := hEx
   obtain ⟨evs, hevOf, hinfo⟩ := hctxs 0
   obtain ⟨hth, -, -, -⟩ := hinfo.1 (hout 0)
   have hform : ∀ i e, x.event i = some e → f1BEventForm head lbl ch qlab e :=
