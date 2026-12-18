@@ -171,8 +171,10 @@ theorem head_det_f1 {C : Code} {head lbl ch : Nat} {qlab : Nat → Nat}
            first
              | (injection hpickeq with _ hm; subst hm; rfl)
              | (injection hpickeq with _ hm;
-                cases hm;
+                have hq : m.qid = m'.qid := congrArg Message.qid hm;
+                have hl2 : m.label = m'.label := congrArg Message.label hm;
                 simp only [zeroEv];
+                rw [hl2, hq];
                 split <;> split <;> first | contradiction | rfl)
              | (injection hpickeq with _ hm; subst hm; contradiction)
              | contradiction)
