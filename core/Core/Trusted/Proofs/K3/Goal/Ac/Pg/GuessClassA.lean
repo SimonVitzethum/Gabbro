@@ -54,7 +54,8 @@ theorem guess_class_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults =
         hreg0, hask0, hask1, hask2, hendedLt, hpend⟩, hev,
         guess_allowed_emit hev⟩
     · have hpc10 : (Ctl.init (elaborateText p_guess) 0).pc = 10 := guess_entry_elab 0
-      have hev : GuessEvForm u (some (.env .crash)) := Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))
+      have hev : GuessEvForm u (some (.env .crash)) := Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+        (Or.inr (Or.inl rfl))))))
       refine ⟨⟨refCore_crash hcore, fun c _ => ⟨?_, ctlBook_init _ c⟩, fun c _ => rfl,
         ctlBook_init _ 0, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_⟩
       · show (Ctl.init (elaborateText p_guess) c).pc = 10
@@ -85,7 +86,8 @@ theorem guess_class_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults =
       · rfl
       · exact hev
       · exact guess_allowed_emit hev
-    · have hev : GuessEvForm u (some (.env (.writeBack l))) := Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩)))))))
+    · have hev : GuessEvForm u (some (.env (.writeBack l))) := Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+      (Or.inr (Or.inl ⟨l, rfl⟩)))))))
       exact ⟨⟨refCore_writeBack hcore l, hother, hendedOther, hbook, hpcb, hreg7, hreg8,
         hreg0, hask0, hask1, hask2, hendedLt, hpend⟩, hev,
         guess_allowed_emit hev⟩
@@ -101,7 +103,8 @@ theorem guess_class_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults =
       hendedLt, hpend⟩, hev, guess_allowed_emit hev⟩
   | noise htouches =>
     rename_i cellS wS
-    have hev : GuessEvForm u (some (.noise cellS wS)) := Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨cellS, wS, rfl⟩))))))))
+    have hev : GuessEvForm u (some (.noise cellS wS)) := Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+      (Or.inr (Or.inr (Or.inr ⟨cellS, wS, rfl⟩))))))))
     exact ⟨hu', hev, guess_allowed_emit hev⟩
   | glitch hfin hcpu hout hstarted hended =>
     rw [hc] at hcpu
