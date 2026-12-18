@@ -171,12 +171,23 @@ theorem genB_emit_at_else_6b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                      · exact ⟨_, _, _, _, hev⟩
                      · exact cellsAt_alloc_succ (kind := 0) (ly := 0) hev
                      · intro hcon; cases hcon)
-              · have hK4 : K = 1 ∨ K = 2 ∨ K = 3 ∨ K = 4 := by
-                  unfold LinkPair LinkPairB at hL
-                  omega
-                rcases hK4 with hK1 | hK1 | hK1 | hK1 <;> rw [hK1] at hnocr <;> first
-                  | (simp only [TCtl.put, ↓reduceIte, Nat.zero_mod] at hr
+              · rcases linkPairB_succ hL with h1 | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
+                  | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
+                  | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
+                  | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
+                all_goals first
+                  | (apply hneg
+                     exact Or.inr ⟨s2, h1, hr⟩)
+                  | (apply hneg
+                     exact Or.inl (by unfold GenCapRange GenCapRangeB; omega))
+                  | (try simp only [TCtl.put, ↓reduceIte, Nat.zero_mod] at hr
                      omega)
+                  | (exact absurd h1 (by omega))
+                  | (apply hneg
+                     rfl)
+                  | (have hcrI := (⟨_, _, _, _, hev⟩ : x.Created i _ _ _ _ _ _ _)
+                    have hcellnew := @cellsAt_alloc_succ _ i _ _ _ _ _ _ 0 _ _ 0 _ _ _ hev
+                    exact hnocr i _ _ _ _ _ _ ⟨hcrI, hcellnew, fun hcon => by cases hcon⟩)
 ))
 
 end Gabbro.Core.Goal.M1.BigB
