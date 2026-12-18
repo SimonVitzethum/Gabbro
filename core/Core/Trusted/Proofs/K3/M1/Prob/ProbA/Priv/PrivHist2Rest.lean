@@ -167,9 +167,9 @@ theorem priv_hist_facts_step_none {M : CodeModel} (hE : M.elaborate = elaborateT
   have hlast : lastState (M.init p_priv) (h0 ++ [actChoice (elaborateText p_priv) hw u 0]) =
       (actChoice (elaborateText p_priv) hw u 0).2 := lastState_append_singleton_gen
   refine ⟨?_, ?_, ?_⟩
-  · rw [hmatch, hAdv, hlast]
-    exact (priv_actChoice_step hf hc hinv hcond.2).2
   · sorry
+  · rw [hmatch, hAdv, hlast]
+    exact priv_hist_facts_step_none_pcEnd hE hf hc ha hinv hpcEnd hnewest hform hask0 hask1 hask2 hcond hrecvAt hd
   · sorry
 
 end Gabbro.Core.Goal.M1
