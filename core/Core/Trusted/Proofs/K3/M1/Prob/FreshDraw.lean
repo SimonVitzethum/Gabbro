@@ -39,14 +39,18 @@ theorem expOfG_congr {X : Type} {rnd₁ rnd₂ : List X → X → Option (List N
       exact ih (h ++ [A h])
     | some ws =>
       have hr1 : rnd₁ h (A h) = some ws := by rw [hrnd h (A h), hr2]
+      have hfun : (fun d => ((ws.getD d 0 : ℚ) / (ws.sum : ℚ)) *
+            expOfG rnd₁ fill₁ A f n (h ++ [fill₁ h (A h) d])) =
+          (fun d => ((ws.getD d 0 : ℚ) / (ws.sum : ℚ)) *
+            expOfG rnd₂ fill₂ A f n (h ++ [fill₂ h (A h) d])) := by
+        funext d
+        rw [hfill h (A h) d (by rw [hr2]; exact Option.some_ne_none ws)]
+        exact congrArg _ (ih (h ++ [fill₂ h (A h) d]))
       have hmap : (List.range ws.length).map (fun d =>
             ((ws.getD d 0 : ℚ) / (ws.sum : ℚ)) * expOfG rnd₁ fill₁ A f n (h ++ [fill₁ h (A h) d])) =
           (List.range ws.length).map (fun d =>
             ((ws.getD d 0 : ℚ) / (ws.sum : ℚ)) * expOfG rnd₂ fill₂ A f n (h ++ [fill₂ h (A h) d])) := by
-        apply List.map_congr rfl
-        intro d _
-        rw [hfill h (A h) d (by rw [hr2]; exact Option.some_ne_none ws)]
-        exact congrArg _ (ih (h ++ [fill₂ h (A h) d]))
+        rw [hfun]
       simp only [expOfG, hr1, hr2, hmap]
 
 /-! ### Machine A -/
@@ -62,7 +66,7 @@ theorem randomDraw_none_of {decl : Decl} (h : ∀ q, decl.random q = []) (ev : O
     | env r =>
       cases r <;> first
         | rfl
-        | simp only [randomDraw, h]
+        | simp only [randomDraw, h, ↓reduceIte]
     | spec c pc n cell w sc ds => rfl
     | noise cell w => rfl
     | glitch c pc r v cap => rfl
@@ -108,7 +112,7 @@ theorem probOfF_eq_probOf_of_noRandom {decl : Decl} (h : ∀ q, decl.random q = 
 theorem rndB_none_of {decl : Decl} (h : ∀ q, decl.random q = []) (dom0 : Ctx → Nat)
     (hist : List Execution) (x : Execution) : rndB decl dom0 hist x = none := by
   cases hne : newEvent dom0 hist x with
-  | none => rfl
+  | none => simp only [rndB, hne]
   | some e =>
     cases e <;> simp only [rndB, hne, h, ↓reduceIte]
 
