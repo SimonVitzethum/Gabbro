@@ -210,9 +210,12 @@ theorem ofList_wellFormed_any {evs : List Ev} {dom : Ctx → Nat} {dur : Option 
       exact h.1
     | sw h =>
       rcases h with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, -, -, -, -, -, -, hij⟩ |
-        h | ⟨c, c', d, e, hij, -, -⟩ | ⟨c, c', -, -, hij⟩ | ⟨hij, -⟩
+        h | ⟨c, c', d, e, hij, -, -⟩ | ⟨c, c', -, -, hij⟩ | ⟨hij, -⟩ |
+        ⟨_, _, _, _, _, _, _, _, _, _, hij, _⟩ | ⟨_, _, _, _, _, _, _, _, hij, _⟩
       · exact hij
       · exact h.1
+      · exact hij
+      · exact hij
       · exact hij
       · exact hij
       · exact hij
