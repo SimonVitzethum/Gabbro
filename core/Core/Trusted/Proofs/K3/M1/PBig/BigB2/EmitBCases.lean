@@ -367,6 +367,11 @@ theorem linkPairB_at_54 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 54) K s
   omega
 
 
+theorem linkPairB_false_at_29 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 29) K st) :
+    False := by
+  unfold LinkPairB at h
+  omega
+
 /-- An address that is no generation-range start at or after `base + 1`
     for the offsets of `genCapRangeB_succ1`–`genCapRangeB_succ4`: if
     `base + (m + 1)` is not any of those starts, it is not `base + n` for
