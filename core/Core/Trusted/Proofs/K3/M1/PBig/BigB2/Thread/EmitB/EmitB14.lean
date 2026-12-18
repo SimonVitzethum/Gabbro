@@ -391,21 +391,21 @@ theorem ends_ctx_zero_of_form {pw : Nat} {e : Ev} {h : Handle}
       | ⟨_, _, _, _, _, hh⟩ | ⟨_, _, hh⟩ | ⟨_, _, hh⟩ | ⟨_, _, _, _, _, hh⟩ | hh | hh | hh | hh
       | hh | hh | hh | ⟨_, hh, _⟩ | hh | ⟨_, hh, _⟩ | ⟨_, hh⟩ | ⟨_, _, hh⟩ | ⟨_, _, hh⟩
       | ⟨_, hh, _, _⟩ | hh | ⟨_, _, _, _, _, _, hh, _⟩ | hh | ⟨_, hh, _⟩ | ⟨_, hh⟩ | ⟨_, hh⟩
-      <;> first | (cases hh; exact ⟨rfl, rfl⟩) | (injection hh with hcf; subst hcf; exact ⟨rfl, rfl⟩)
+      <;> first | (cases hh; exact ⟨rfl, rfl⟩) | (injection hh with hcf; subst hcf; exact ⟨rfl, rfl⟩) | (injection hh)
   · rcases hform with ⟨_, _, _, _, _, _, _, hh, _, _, _⟩ | ⟨_, _, _, _, _, hh, _, _⟩ | ⟨_, _, _, _, hh, _⟩
       | ⟨_, hh⟩ | ⟨_, _, _, _, hh, _⟩ | ⟨_, _, _, _, _, _, hh, _⟩ | ⟨_, _, _, _, _, hh, _⟩
       | ⟨_, _, _, hh, _⟩ | ⟨_, hh⟩ | ⟨_, hh⟩ | ⟨_, hh⟩ | ⟨_, hh⟩ | ⟨_, hh⟩
       | ⟨_, _, _, _, _, hh⟩ | ⟨_, _, hh⟩ | ⟨_, _, hh⟩ | ⟨_, _, _, _, _, hh⟩ | hh | hh | hh | hh
       | hh | hh | hh | ⟨_, hh, _⟩ | hh | ⟨_, hh, _⟩ | ⟨_, hh⟩ | ⟨_, _, hh⟩ | ⟨_, _, hh⟩
       | ⟨_, hh, _, _⟩ | hh | ⟨_, _, _, _, _, _, hh, _⟩ | hh | ⟨_, hh, _⟩ | ⟨_, hh⟩ | ⟨_, hh⟩
-      <;> first | (cases hh; exact ⟨rfl, rfl⟩) | (injection hh with hcf; subst hcf; exact ⟨rfl, rfl⟩)
+      <;> first | (cases hh; exact ⟨rfl, rfl⟩) | (injection hh with hcf; subst hcf; exact ⟨rfl, rfl⟩) | (injection hh)
   · rcases hform with ⟨_, _, _, _, _, _, _, hh, _, _, _⟩ | ⟨_, _, _, _, _, hh, _, _⟩ | ⟨_, _, _, _, hh, _⟩
       | ⟨_, hh⟩ | ⟨_, _, _, _, hh, _⟩ | ⟨_, _, _, _, _, _, hh, _⟩ | ⟨_, _, _, _, _, hh, _⟩
       | ⟨_, _, _, hh, _⟩ | ⟨_, hh⟩ | ⟨_, hh⟩ | ⟨_, hh⟩ | ⟨_, hh⟩ | ⟨_, hh⟩
       | ⟨_, _, _, _, _, hh⟩ | ⟨_, _, hh⟩ | ⟨_, _, hh⟩ | ⟨_, _, _, _, _, hh⟩ | hh | hh | hh | hh
       | hh | hh | hh | ⟨_, hh, _⟩ | hh | ⟨_, hh, _⟩ | ⟨_, hh⟩ | ⟨_, _, hh⟩ | ⟨_, _, hh⟩
       | ⟨_, hh, _, _⟩ | hh | ⟨_, _, _, _, _, _, hh, _⟩ | hh | ⟨_, hh, _⟩ | ⟨_, hh⟩ | ⟨_, hh⟩
-      <;> first | (cases hh; exact ⟨rfl, rfl⟩) | (injection hh with hcf; subst hcf; exact ⟨rfl, rfl⟩)
+      <;> first | (cases hh; exact ⟨rfl, rfl⟩) | (injection hh with hcf; subst hcf; exact ⟨rfl, rfl⟩) | (injection hh)
 /-- A tick event is allowed. -/
 theorem allowed_tick {pw : Nat} {c : Ctx} {d : Nat} {rd : Bool} :
     AllowedBEvBig pw c (.tick c d rd) :=
