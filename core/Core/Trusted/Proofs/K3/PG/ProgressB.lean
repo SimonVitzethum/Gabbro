@@ -20,7 +20,7 @@ open Gabbro.Core.Axiomatic
 /-- Context `0` is enabled at every execution of `p0`. -/
 theorem k3_enabledB {h : Hw} (hrows : M0.rowsHold p0 h) (hcpu : h.cpuFaults = false)
     (y : Execution) (hyE : M0.execsB p0 h y) : EnabledB (M0.execsB p0 h) y 0 := by
-  have hctxs := hyE.1.2.2.2.2.2.2.2.2.2.1
+  have hctxs := hyE.1.2.2.2.2.2.2.2.2.2.2.1
   obtain ⟨evs0, hEvOf0, hres0⟩ := hctxs 0
   have hth0 : Thread y (M0.code p0) h 0 (TCtl.init (M0.code p0) 0) evs0 :=
     (hres0.1 (p0_declAt.1 0)).1
@@ -56,7 +56,7 @@ theorem k3_progressesB_finite {h : Hw} (hrows : M0.rowsHold p0 h) (hcpu : h.cpuF
           (fun d => ((M0.decl p0).outside d || deviceCtx p0 d) && !(deviceCtx p0 d)) c i := by
   intro x hx c _ hstarted y hyE _ _ _
   rcases hstarted with rfl | ⟨i, c0, d, hi, -⟩
-  · have hctxs := hyE.1.2.2.2.2.2.2.2.2.2.1
+  · have hctxs := hyE.1.2.2.2.2.2.2.2.2.2.2.1
     obtain ⟨evs0, hEvOf0, hres0⟩ := hctxs 0
     have hth0 : Thread y (M0.code p0) h 0 (TCtl.init (M0.code p0) 0) evs0 :=
       (hres0.1 (p0_declAt.1 0)).1
