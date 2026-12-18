@@ -325,48 +325,37 @@ theorem updates_to_upd (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfres
     effIn dR evs l u = true := by
   have hx : (Execution.ofList R dom dR).event u = evs[u]? := hpre u hu
   unfold effIn
-  rcases h with ⟨hh, e, a, d, he, hw, hl⟩ | ⟨l', w, hh, e, he, hl', hw2ev, hw, hl, hlt⟩ | hz | hz | ⟨v, hf⟩
-  · rw [hx] at he
+  rcases h with hup | hz | hfault
+  · rcases hup with ⟨hh, e, a, d, he, hw, hl⟩ | ⟨l', w, hh, e, he, hl', hw2ev, hw, hl, hlt⟩
+    · rw [hx] at he
+      rw [Bool.and_eq_true]
+      refine ⟨?_, by rw [Bool.not_eq_true']; exact keepsIn_none_of (by rw [he]; rfl)⟩
+      rw [Bool.or_eq_true]
+      left
+      rw [he]
+      show (e.kind.writes && decide (e.loc = l)) = true
+      rw [hw, decide_eq_true hl]
+      rfl
+    · rw [hx] at he
+      rw [Bool.and_eq_true]
+      refine ⟨?_, by rw [Bool.not_eq_true']; exact keepsIn_none_of (by rw [he]; rfl)⟩
+      rw [Bool.or_eq_true]
+      right
+      unfold drainedAt
+      rw [he]
+      show (decide (l' = l) && (List.range u).any (fun w => match evs[w]? with
+        | some (.devWrite _ e) => e.kind.writes && decide (e.loc = l) | _ => false)) = true
+      rw [hl', decide_eq_true rfl, Bool.true_and]
+      apply List.any_eq_true.mpr
+      refine ⟨w, List.mem_range.mpr hlt, ?_⟩
+      have hw3 : evs[w]? = (Execution.ofList R dom dR).event w := (hpre w (hlt.trans hu)).symm
+      rw [hw2ev] at hw3
+      rw [← hw3]
+      show (e.kind.writes && decide (e.loc = l)) = true
+      rw [hw, decide_eq_true hl]
+  · have hz' := zeroes_to_in hpre hfresh hcov hu hz
     rw [Bool.and_eq_true]
-    refine ⟨?_, by rw [Bool.not_eq_true']; exact keepsIn_none_of (by rw [he]; rfl)⟩
-    rw [Bool.or_eq_true]
-    left
-    rw [he]
-    show (e.kind.writes && decide (e.loc = l)) = true
-    rw [hw, decide_eq_true hl]
-    rfl
-  · rw [hx] at he
-    rw [Bool.and_eq_true]
-    refine ⟨?_, by rw [Bool.not_eq_true']; exact keepsIn_none_of (by rw [he]; rfl)⟩
-    rw [Bool.or_eq_true]
-    right
-    unfold drainedAt
-    rw [he]
-    show (decide (l' = l) && (List.range u).any (fun w => match evs[w]? with
-      | some (.devWrite _ e) => e.kind.writes && decide (e.loc = l) | _ => false)) = true
-    rw [hl', decide_eq_true rfl, Bool.true_and]
-    apply List.any_eq_true.mpr
-    refine ⟨w, List.mem_range.mpr hlt, ?_⟩
-    have hw3 : evs[w]? = (Execution.ofList R dom dR).event w := (hpre w (hlt.trans_le hu.le)).symm
-    rw [hw2ev] at hw3
-    rw [← hw3]
-    show (e.kind.writes && decide (e.loc = l)) = true
-    rw [hw, decide_eq_true hl]
-  · have hz' := zeroes_to_in hpre hfresh hcov hu (Or.inl hz)
-    rw [Bool.and_eq_true]
-    refine ⟨?_, by rw [Bool.not_eq_true']; exact zeroes_not_keeps hpre hu (Or.inl hz)⟩
-    rw [Bool.or_eq_true]
-    left
-    cases he : evs[u]? with
-    | none => rw [he] at hz'; cases hz'
-    | some e =>
-      rw [he] at hz'
-      cases e with
-      | access => cases hz'
-      | _ => simp only [updatesIn, setsIn, hz', Bool.true_or]
-  · have hz' := zeroes_to_in hpre hfresh hcov hu (Or.inr hz)
-    rw [Bool.and_eq_true]
-    refine ⟨?_, by rw [Bool.not_eq_true']; exact zeroes_not_keeps hpre hu (Or.inr hz)⟩
+    refine ⟨?_, by rw [Bool.not_eq_true']; exact zeroes_not_keeps hpre hu hz⟩
     rw [Bool.or_eq_true]
     left
     cases he : evs[u]? with
@@ -376,14 +365,16 @@ theorem updates_to_upd (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfres
       cases e with
       | access => cases hz'
       | _ => simp only [updatesIn, setsIn, hz', Bool.true_or]
-  · have hf' : evs[u]? = some (.fault l v) := by rw [← hx]; exact hf
-    rw [Bool.and_eq_true]
-    refine ⟨?_, by rw [Bool.not_eq_true']; exact keepsIn_none_of (by rw [hf']; rfl)⟩
-    rw [Bool.or_eq_true]
-    left
-    rw [hf']
-    show (zeroesIn evs l (some (Ev.fault l v)) || decide (l = l)) = true
-    rw [decide_eq_true rfl, Bool.or_true]
+  · cases hfault with
+    | intro v hf =>
+        have hf' : evs[u]? = some (.fault l v) := by rw [← hx]; exact hf
+      rw [Bool.and_eq_true]
+      refine ⟨?_, by rw [Bool.not_eq_true']; exact keepsIn_none_of (by rw [hf']; rfl)⟩
+      rw [Bool.or_eq_true]
+      left
+      rw [hf']
+      show (zeroesIn evs l (some (Ev.fault l v)) || decide (l = l)) = true
+      rw [decide_eq_true rfl, Bool.or_true]
 
 /-- An update of B is one the reading counts. -/
 theorem updates_to_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfresh : FreshGen (Execution.ofList R dom dR))
