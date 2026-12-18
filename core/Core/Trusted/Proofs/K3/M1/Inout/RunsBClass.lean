@@ -25,7 +25,7 @@ theorem b_class_inout {M : CodeModel} {txt : String} {base : Nat}
     (hx : M.execsB txt h x) : ∀ i e, x.event i = some e → BEventFormInout base e := by
   obtain ⟨hfaults, hcpu⟩ := F.rowsFF h hrows
   obtain ⟨hexec, -, hrecv, -, -, -⟩ := hx
-  obtain ⟨-, -, -, hfaultExec, -, -, -, -, hctxs, -⟩ := hexec
+  obtain ⟨-, -, -, hfaultExec, -, -, -, -, -, -, hctxs, -⟩ := hexec
   have hout : ∀ c, (M.decl txt).outside c = false := F.outsideF
   have hrecv0 : ∀ i c m, x.event i = some (.recv c m) → m.label = 0 ∧
       m.payload < 2 ^ 64 := by
