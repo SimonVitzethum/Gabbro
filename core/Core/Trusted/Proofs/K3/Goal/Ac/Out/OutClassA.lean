@@ -114,6 +114,7 @@ theorem outRefInv_crash {hw : Hw} {s : State} (hs : OutRefInv hw s) :
     cases hcap
   · change s.secretWrites.filter _ = []
     rw [h15]
+        exact List.filter_nil
   · intro p hp
     change p ∈ ([] : List (Ctx × Msg)) at hp
     cases hp
@@ -168,7 +169,7 @@ theorem out_env_free {hw : Hw} (hconf1 : hw.confined 1 = true)
         hbound, hother, hendedOther, hbook, hpcrange, hreg3f, hreg0f, hreg2f, ?_⟩,
       Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
         (Or.inr (Or.inl ⟨base, size, pup, rfl, hsizepos, hbasealign, hsizealign, hbound,
-          hdisj, hfreedbase⟩))))))))))))))⟩
+          hdisj, hfreedbase⟩))))))))))))⟩
     intro hendedv
     have hph := hphase hendedv
     refine ⟨hph.1, hph.2.1, ?_, ?_, hph.2.2.2.2.1, hph.2.2.2.2.2.1, ?_⟩
