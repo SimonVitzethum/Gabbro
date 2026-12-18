@@ -724,7 +724,8 @@ while the context's next step is silent may stand inside its unit likewise only 
 from its current address — over successors and over the transient fall-through past a jump — reads an answer.
 In both machines an answer may stand inside a unit only under the common conditions: the context has read no
 answer since its last crash or start (over A: it has received none this start, which the state carries; over
-B: no event of it since the last crash reads an answer), and no instruction reading an answer is reachable
+B: no event of it since the last crash reads an answer and no event of it since the last crash is an
+answer), and no instruction reading an answer is reachable
 (over A from the current address; over B, whose state is the event list and carries no address, from the
 entry address, the reachable over-approximation).
 It may stand there because a noise step on the timing cell can follow it inside the same unit, and then

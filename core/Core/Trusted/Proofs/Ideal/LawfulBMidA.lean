@@ -95,7 +95,7 @@ theorem implB_mid_grouping_erfuellbar :
         | stepT _ _ ih => exact ih
       exact key 0 hpc
     dsimp only [implB, Ev.untimed, Ev.ctx, Ev.ofEnv, openInstr, readsAnswerSinceCrash,
-      Ev.readsAnswer, List.foldl_cons, List.foldl_nil]
+      recvSinceCrash, Ev.readsAnswer, List.foldl_cons, List.foldl_nil]
     letI := Classical.propDecidable (ReachReadsB (⟨fun _ => none, fun _ => 0⟩ : Code) 0)
     rw [decide_eq_false hnr]
     rfl
@@ -120,8 +120,8 @@ theorem implB_mid_grouping_erfuellbar :
     have hmTo : (implB (⟨fun _ => none, fun _ => 0⟩ : Code) (fun y => y = Execution.ofList [Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1 false, Ev.recv 0 ⟨0, 0, 0⟩, Ev.touch 0 0 0] (fun _ => 0) none) (fun _ => false) none).midCan [Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1 false, Ev.recv 0 ⟨0, 0, 0⟩] (some ((Ev.touch 0 0 0).untimed, (Ev.touch 0 0 0).shown (fun _ => false) none [Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1 false, Ev.recv 0 ⟨0, 0, 0⟩]) : Option (Ev × Bool)) 0 = false := rfl
     letI := Classical.propDecidable (ReachReadsB (⟨fun _ => none, fun _ => 0⟩ : Code) 0)
     simp only [implB, Ev.untimed, Ev.ctx, Ev.ofEnv, Ev.shown, visibleAfter,
-      openInstr, readsAnswerSinceCrash, Ev.readsAnswer, List.foldl_cons, List.foldl_nil,
-      decide_eq_false hnr]
+      openInstr, readsAnswerSinceCrash, recvSinceCrash, Ev.readsAnswer, List.foldl_cons,
+      List.foldl_nil, decide_eq_false hnr]
     exact Nat.le_refl 1
   intro l u hs _
   obtain ⟨e, y, hy, hst, rfl, rfl⟩ := hs

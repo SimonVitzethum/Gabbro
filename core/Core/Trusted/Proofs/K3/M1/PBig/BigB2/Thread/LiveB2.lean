@@ -73,7 +73,7 @@ theorem liveB_succ_3 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     | skip
   all_goals cases hem
   all_goals intro lb hl
-  all_goals rcases hl with ⟨a, sz, own, kd, pu, stt, hcr, -, -⟩ | ⟨hnocr, htop⟩
+  all_goals rcases hl with ⟨a, sz, own, kd, pu, stt, -, hcr, -, -⟩ | ⟨hnocr, htop⟩
   all_goals first
     | exact hall0 a _ sz _ own lb kd pu hcr
     | (exfalso
@@ -179,7 +179,7 @@ theorem liveB_succ_4 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     | skip
   all_goals cases hem
   all_goals intro lb hl
-  all_goals rcases hl with ⟨a, sz, own, kd, pu, stt, hcr, -, -⟩ | ⟨hnocr, htop⟩
+  all_goals rcases hl with ⟨a, sz, own, kd, pu, stt, -, hcr, -, -⟩ | ⟨hnocr, htop⟩
   all_goals first
     | exact hall0 a _ sz _ own lb kd pu hcr
     | (exfalso
