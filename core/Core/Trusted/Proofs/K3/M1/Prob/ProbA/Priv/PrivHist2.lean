@@ -405,15 +405,11 @@ theorem priv_hist_facts_step {M : CodeModel} (hE : M.elaborate = elaborateText)
       obtain ⟨hstep, hinv', hex', hnewOther, hended', hpc'⟩ := hrecvFacts
       obtain ⟨m', hf1', hqid', hnew'⟩ := hex'
       have hacts' : actsCount 0 (h0 ++
-          [withDraw (Decl.ofText p_priv) u (recvChoice u 0 m) d]) = actsCount 0 h0 := by
-
-        exact actsCount_append_withDraw_recv_gen hf1'
+          [withDraw (Decl.ofText p_priv) u (recvChoice u 0 m) d]) = actsCount 0 h0 :=
+        actsCount_append_withDraw_recv_gen hf1'
       have hasks' : ∀ q, asksBy 0 q (h0 ++
-
-
-
-        exact fun q => asksBy_append_withDraw_recv_gen hf1'
-          Bool.false_eq_true, if_false]
+          [withDraw (Decl.ofText p_priv) u (recvChoice u 0 m) d]) = asksBy 0 q h0 :=
+        fun q => asksBy_append_withDraw_recv_gen hf1'
       set rd := randomDraw (Decl.ofText p_priv) (privAdv hw (M.init p_priv) a h0).1 with hrddef
       cases hrnd : rd with
       | none =>
