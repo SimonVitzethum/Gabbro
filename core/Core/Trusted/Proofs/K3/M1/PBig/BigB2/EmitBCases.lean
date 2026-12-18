@@ -291,4 +291,148 @@ theorem false_of_newHandle {x : Execution} {i : Nat} {t' : TCtl} {K base gen : N
   · intro hcon
     cases hcon
 
+theorem genCapRangeB_false_at_29 (h : GenCapRangeB pBigBase (pBigBase + 29) 1) : False := by
+  unfold GenCapRangeB at h
+  omega
+
+theorem genCapRangeB_false_at_31 (h : GenCapRangeB pBigBase (pBigBase + 31) 1) : False := by
+  unfold GenCapRangeB at h
+  omega
+
+theorem genCapRangeB_false_at_40 (h : GenCapRangeB pBigBase (pBigBase + 40) 1) : False := by
+  unfold GenCapRangeB at h
+  omega
+
+theorem genCapRangeB_false_at_49 (h : GenCapRangeB pBigBase (pBigBase + 49) 1) : False := by
+  unfold GenCapRangeB at h
+  omega
+
+theorem genCapRangeB_false_at_54 (h : GenCapRangeB pBigBase (pBigBase + 54) 1) : False := by
+  unfold GenCapRangeB at h
+  omega
+
+theorem linkPairB_false_at_28 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 28) K st) :
+    False := by
+  unfold LinkPairB at h
+  omega
+
+theorem linkPairB_false_at_30 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 30) K st) :
+    False := by
+  unfold LinkPairB at h
+  omega
+
+theorem linkPairB_false_at_39 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 39) K st) :
+    False := by
+  unfold LinkPairB at h
+  omega
+
+theorem linkPairB_false_at_48 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 48) K st) :
+    False := by
+  unfold LinkPairB at h
+  omega
+
+theorem linkPairB_false_at_53 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 53) K st) :
+    False := by
+  unfold LinkPairB at h
+  omega
+
+theorem linkPairB_false_at_37 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 37) K st) :
+    False := by
+  unfold LinkPairB at h
+  omega
+
+theorem linkPairB_false_at_46 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 46) K st) :
+    False := by
+  unfold LinkPairB at h
+  omega
+
+theorem linkPairB_at_31 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 31) K st) :
+    K = 1 ∧ st = 8 := by
+  unfold LinkPairB at h
+  omega
+
+theorem linkPairB_at_40 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 40) K st) :
+    K = 1 ∧ st = 8 := by
+  unfold LinkPairB at h
+  omega
+
+theorem linkPairB_at_49 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 49) K st) :
+    K = 1 ∧ st = 8 := by
+  unfold LinkPairB at h
+  omega
+
+theorem linkPairB_at_54 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 54) K st) :
+    K = 1 ∧ st = 8 := by
+  unfold LinkPairB at h
+  omega
+
+
+/-- An address that is no generation-range start at or after `base + 1`
+    for the offsets of `genCapRangeB_succ1`–`genCapRangeB_succ4`: if
+    `base + (m + 1)` is not any of those starts, it is not `base + n` for
+    any start `n`. -/
+theorem genStarts_ne {base m n : Nat}
+    (hn : n = 8 ∨ n = 20 ∨ n = 26 ∨ n = 33 ∨ n = 42 ∨ n = 51 ∨ n = 56 ∨
+      n = 64 ∨ n = 73 ∨ n = 82 ∨ n = 90 ∨ n = 98 ∨ n = 104 ∨ n = 111 ∨ n = 122 ∨
+      n = 131 ∨ n = 11 ∨ n = 14 ∨ n = 114)
+    (hm : m + 1 ≠ 8 ∧ m + 1 ≠ 20 ∧ m + 1 ≠ 26 ∧ m + 1 ≠ 33 ∧ m + 1 ≠ 42 ∧
+      m + 1 ≠ 51 ∧ m + 1 ≠ 56 ∧ m + 1 ≠ 64 ∧ m + 1 ≠ 73 ∧ m + 1 ≠ 82 ∧
+      m + 1 ≠ 90 ∧ m + 1 ≠ 98 ∧ m + 1 ≠ 104 ∧ m + 1 ≠ 111 ∧ m + 1 ≠ 122 ∧
+      m + 1 ≠ 131 ∧ m + 1 ≠ 11 ∧ m + 1 ≠ 14 ∧ m + 1 ≠ 114) :
+    base + (m + 1) ≠ base + n := by
+  omega
+
+/-- An address that is no link-pair address at or after `base + 1` for
+    the offsets of `linkPairB_succ`: if `base + (m + 1)` is not any of
+    those addresses, it is not `base + n` for any of them. -/
+theorem linkStarts_ne {base m n : Nat}
+    (hn : n = 6 ∨ n = 9 ∨ n = 12 ∨ n = 24 ∨ n = 31 ∨ n = 40 ∨ n = 49 ∨
+      n = 54 ∨ n = 62 ∨ n = 71 ∨ n = 80 ∨ n = 88 ∨ n = 96 ∨ n = 102 ∨ n = 109 ∨
+      n = 112 ∨ n = 129)
+    (hm : m + 1 ≠ 6 ∧ m + 1 ≠ 9 ∧ m + 1 ≠ 12 ∧ m + 1 ≠ 24 ∧ m + 1 ≠ 31 ∧
+      m + 1 ≠ 40 ∧ m + 1 ≠ 49 ∧ m + 1 ≠ 54 ∧ m + 1 ≠ 62 ∧ m + 1 ≠ 71 ∧
+      m + 1 ≠ 80 ∧ m + 1 ≠ 88 ∧ m + 1 ≠ 96 ∧ m + 1 ≠ 102 ∧ m + 1 ≠ 109 ∧
+      m + 1 ≠ 112 ∧ m + 1 ≠ 129) :
+    base + (m + 1) ≠ base + n := by
+  omega
+
+/-- A generation range at the successor address already held at the
+    current address, unless the successor address is a range start. -/
+theorem genCapRangeB_pred {base pc K : Nat} (h : GenCapRangeB base (pc + 1) K)
+    (hstart : ∀ n, (n = 8 ∨ n = 20 ∨ n = 26 ∨ n = 33 ∨ n = 42 ∨ n = 51 ∨ n = 56 ∨
+      n = 64 ∨ n = 73 ∨ n = 82 ∨ n = 90 ∨ n = 98 ∨ n = 104 ∨ n = 111 ∨ n = 122 ∨
+      n = 131 ∨ n = 11 ∨ n = 14 ∨ n = 114) → pc + 1 ≠ base + n) :
+    GenCapRangeB base pc K := by
+  have hK : K = 1 ∨ K = 2 ∨ K = 3 ∨ K = 4 := by
+    unfold GenCapRangeB at h
+    omega
+  rcases hK with rfl | rfl | rfl | rfl
+  · rcases genCapRangeB_succ1 h with h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1
+      | h1 | h1 | h1 | h1 | h1 | h1 | h1
+    · exact h1
+    all_goals exact absurd h1 (hstart _ (by omega))
+  · rcases genCapRangeB_succ2 h with h1 | h1 | h1
+    · exact h1
+    all_goals exact absurd h1 (hstart _ (by omega))
+  · rcases genCapRangeB_succ3 h with h1 | h1
+    · exact h1
+    all_goals exact absurd h1 (hstart _ (by omega))
+  · rcases genCapRangeB_succ4 h with h1 | h1
+    · exact h1
+    all_goals exact absurd h1 (hstart _ (by omega))
+
+/-- A link pair at the successor address already held at the current
+    address, unless the successor address is a link-pair address. -/
+theorem linkPairB_pred {base pc K st : Nat} (h : LinkPairB base (pc + 1) K st)
+    (hstart : ∀ n, (n = 6 ∨ n = 9 ∨ n = 12 ∨ n = 24 ∨ n = 31 ∨ n = 40 ∨ n = 49 ∨
+      n = 54 ∨ n = 62 ∨ n = 71 ∨ n = 80 ∨ n = 88 ∨ n = 96 ∨ n = 102 ∨ n = 109 ∨
+      n = 112 ∨ n = 129) → pc + 1 ≠ base + n) :
+    LinkPairB base pc K st := by
+  rcases linkPairB_succ h with h1 | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩
+    | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩
+    | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩ | ⟨h1, -, -⟩
+    | ⟨h1, -, -⟩
+  · exact h1
+  all_goals exact absurd h1 (hstart _ (by omega))
+
 end Gabbro.Core.Goal.M1.BigB
