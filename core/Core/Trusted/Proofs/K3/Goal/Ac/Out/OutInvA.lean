@@ -294,9 +294,9 @@ theorem invOutFree_init {M : CodeModel} (hE : M.elaborate = elaborateText)
     fun c _ => ⟨hentry c, ctlBook_of_admissible hctl c⟩, fun c _ => hended c,
     ctlBook_of_admissible hctl 0, Or.inl (hentry 0), fun h => by
       rw [hentry 0] at h
-      exact absurd rfl h, ⟨fun h => by
+      exact absurd rfl h, fun h => by
       rcases h with h | h <;> rw [hentry 0] at h <;> omega, fun h => by
-      rw [hentry 0] at h; omega⟩, fun _ => ⟨fun h => by rw [hentry 0] at h; omega, fun h => by
+      rw [hentry 0] at h; omega, fun _ => ⟨fun h => by rw [hentry 0] at h; omega, fun h => by
       rw [hentry 0] at h; omega, fun h => by
       rcases h with h | h | h | h | h <;> rw [hentry 0] at h <;> omega,
       fun h => by rcases h with h | h <;> rw [hentry 0] at h <;> omega,
