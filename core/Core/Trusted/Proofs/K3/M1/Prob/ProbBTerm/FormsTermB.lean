@@ -32,6 +32,15 @@ theorem term_not_access {e : Ev} (h : termBEventForm e) {hh : Handle} {ea : Even
     ⟨pc, n, cell, w, sc, ds, hcase, -⟩ | hcase | hcase | ⟨l, v, hcase⟩ | ⟨cell, w, hcase⟩ |
     ⟨l, hcase⟩ | ⟨l, hcase⟩ <;> simp only [reduceCtorEq] at hcase
 
+/-- A classified event of `p_term` is no device write. -/
+theorem term_not_devWrite {e : Ev} (h : termBEventForm e) {hh : Handle} {ea : Event} :
+    e ≠ .devWrite hh ea := by
+  intro heq
+  subst heq
+  rcases h with hcase | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ |
+    ⟨pc, n, cell, w, sc, ds, hcase, -⟩ | hcase | hcase | ⟨l, v, hcase⟩ | ⟨cell, w, hcase⟩ |
+    ⟨l, hcase⟩ | ⟨l, hcase⟩ <;> simp only [reduceCtorEq] at hcase
+
 /-- A classified event of `p_term` is no allocation. -/
 theorem term_not_alloc {e : Ev} (h : termBEventForm e) {c b s g o l p du : Nat} {k : CellKind}
     {ly : Nat → Option (Nat × Nat)} {shp : Nat} : e ≠ .alloc c b s g o l k p du ly shp := by
