@@ -28,7 +28,7 @@ theorem allowed_access_ctx_mem {c : Ctx} {v : Cap} {ev : Event} {a : Option Msg}
     {d : Nat} (hr : AllowedStepMem (.access c v ev a d)) : c = 0 ∧ ev.ctx = 0 := by
   rcases hr with ⟨b, d2, _, h, -⟩ | ⟨b, g, d2, h⟩ | ⟨b, g, d2, rf, h⟩ |
     ⟨d2, _rd, h⟩ | ⟨cell, w, h⟩ | h | ⟨m, h, -, -⟩ | h | ⟨l, h⟩ |
-    ⟨pc, n, cell, w, sc, ds, h⟩ | ⟨cell, w, h⟩ | ⟨d, h⟩
+    ⟨pc, n, cell, w, sc, ds, h⟩ | ⟨cell, w, h⟩ | ⟨d, h⟩ | ⟨l, h⟩
   · cases h
   · cases h
     exact ⟨rfl, rfl⟩
