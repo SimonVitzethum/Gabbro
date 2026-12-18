@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.Goal.Ac.PrivNeA
+public import Core.Trusted.Proofs.K3.M1.Inout.AllStepsA
 
 @[expose] public section
 
@@ -28,49 +29,49 @@ theorem priv_memorySafe_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
       · have hemit : CEv.emit (some (.act 0 (some (.ask 0 0)) vv d cell w rd)) =
             [.ask 0 0, .tick 0 d rd, .touch 0 cell w] := rfl
         rw [hemit]
-        exact allSteps_cons True.intro (allSteps_cons True.intro
-          (allSteps_cons True.intro allSteps_nil))
+        exact Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro (Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro
+          (Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro Gabbro.Core.Goal.M1.Inout.allSteps_nil))
       · have hemit : CEv.emit (some (.act 0 (some (.ask 0 1)) vv d cell w rd)) =
             [.ask 0 1, .tick 0 d rd, .touch 0 cell w] := rfl
         rw [hemit]
-        exact allSteps_cons True.intro (allSteps_cons True.intro
-          (allSteps_cons True.intro allSteps_nil))
+        exact Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro (Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro
+          (Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro Gabbro.Core.Goal.M1.Inout.allSteps_nil))
       · have hemit : CEv.emit (some (.act 0 (some (.ask 0 2)) vv d cell w rd)) =
             [.ask 0 2, .tick 0 d rd, .touch 0 cell w] := rfl
         rw [hemit]
-        exact allSteps_cons True.intro (allSteps_cons True.intro
-          (allSteps_cons True.intro allSteps_nil))
+        exact Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro (Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro
+          (Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro Gabbro.Core.Goal.M1.Inout.allSteps_nil))
       · have hemit : CEv.emit (some (.act 0 (some (.send 0 ⟨0, 0, v⟩ 0 false none))
             vv d cell w rd)) =
             [.send 0 ⟨0, 0, v⟩ 0 false none, .tick 0 d rd, .touch 0 cell w] := rfl
         rw [hemit]
-        exact allSteps_cons True.intro (allSteps_cons True.intro
-          (allSteps_cons True.intro allSteps_nil))
+        exact Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro (Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro
+          (Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro Gabbro.Core.Goal.M1.Inout.allSteps_nil))
       · have hemit : CEv.emit (some (.act 0 none vv d cell w rd)) =
             [.tick 0 d rd, .touch 0 cell w] := rfl
         rw [hemit]
-        exact allSteps_cons True.intro (allSteps_cons True.intro allSteps_nil)
+        exact Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro (Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro Gabbro.Core.Goal.M1.Inout.allSteps_nil)
       · have hemit : CEv.emit (some (.act 0 (some (.endCtx 0)) vv d cell w rd)) =
             [.endCtx 0, .tick 0 d rd, .touch 0 cell w] := rfl
         rw [hemit]
-        exact allSteps_cons True.intro (allSteps_cons True.intro
-          (allSteps_cons True.intro allSteps_nil))
+        exact Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro (Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro
+          (Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro Gabbro.Core.Goal.M1.Inout.allSteps_nil))
       · have hemit : CEv.emit (some (.env (.recv 0 m))) = [.recv 0 m] := rfl
         rw [hemit]
-        exact allSteps_cons True.intro allSteps_nil
+        exact Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro Gabbro.Core.Goal.M1.Inout.allSteps_nil
       · have hemit : CEv.emit (some (.env .crash)) = [.crash] := rfl
         rw [hemit]
-        exact allSteps_cons True.intro allSteps_nil
+        exact Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro Gabbro.Core.Goal.M1.Inout.allSteps_nil
       · have hemit : CEv.emit (some (.env (.writeBack l))) = [.writeBack l] := rfl
         rw [hemit]
-        exact allSteps_cons True.intro allSteps_nil
+        exact Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro Gabbro.Core.Goal.M1.Inout.allSteps_nil
       · have hemit : CEv.emit (some (.spec 0 pc n cell w sc ds)) =
             [.spec 0 pc n cell w sc ds] := rfl
         rw [hemit]
-        exact allSteps_cons True.intro allSteps_nil
+        exact Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro Gabbro.Core.Goal.M1.Inout.allSteps_nil
       · have hemit : CEv.emit (some (.noise cell w)) = [.noise cell w] := rfl
         rw [hemit]
-        exact allSteps_cons True.intro allSteps_nil)
+        exact Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro Gabbro.Core.Goal.M1.Inout.allSteps_nil)
     hinit hr).2
   exact hall
 
@@ -97,8 +98,8 @@ theorem priv_askOnce_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults 
       · have hemit : CEv.emit (some (.act 0 (some (.ask 0 0)) vv d cell w rd)) =
             [.ask 0 0, .tick 0 d rd, .touch 0 cell w] := rfl
         rw [hemit]
-        refine allSteps_cons ?_ (allSteps_cons True.intro
-          (allSteps_cons True.intro allSteps_nil))
+        refine Gabbro.Core.Goal.M1.Inout.allSteps_cons ?_ (Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro
+          (Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro Gabbro.Core.Goal.M1.Inout.allSteps_nil))
         show u.ref.askedBy.count (0, 0) ≤
           u.ref.received.countP (fun p => p.1 == 0 && p.2.qid == 0)
         rw [hask0 (by omega)]
@@ -106,8 +107,8 @@ theorem priv_askOnce_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults 
       · have hemit : CEv.emit (some (.act 0 (some (.ask 0 1)) vv d cell w rd)) =
             [.ask 0 1, .tick 0 d rd, .touch 0 cell w] := rfl
         rw [hemit]
-        refine allSteps_cons ?_ (allSteps_cons True.intro
-          (allSteps_cons True.intro allSteps_nil))
+        refine Gabbro.Core.Goal.M1.Inout.allSteps_cons ?_ (Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro
+          (Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro Gabbro.Core.Goal.M1.Inout.allSteps_nil))
         show u.ref.askedBy.count (0, 1) ≤
           u.ref.received.countP (fun p => p.1 == 0 && p.2.qid == 1)
         rw [hask1 (by omega) (by omega)]
@@ -115,8 +116,8 @@ theorem priv_askOnce_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults 
       · have hemit : CEv.emit (some (.act 0 (some (.ask 0 2)) vv d cell w rd)) =
             [.ask 0 2, .tick 0 d rd, .touch 0 cell w] := rfl
         rw [hemit]
-        refine allSteps_cons ?_ (allSteps_cons True.intro
-          (allSteps_cons True.intro allSteps_nil))
+        refine Gabbro.Core.Goal.M1.Inout.allSteps_cons ?_ (Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro
+          (Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro Gabbro.Core.Goal.M1.Inout.allSteps_nil))
         show u.ref.askedBy.count (0, 2) ≤
           u.ref.received.countP (fun p => p.1 == 0 && p.2.qid == 2)
         rw [hask2 (by omega) (by omega)]
@@ -125,33 +126,33 @@ theorem priv_askOnce_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults 
             vv d cell w rd)) =
             [.send 0 ⟨0, 0, v⟩ 0 false none, .tick 0 d rd, .touch 0 cell w] := rfl
         rw [hemit]
-        exact allSteps_cons True.intro (allSteps_cons True.intro
-          (allSteps_cons True.intro allSteps_nil))
+        exact Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro (Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro
+          (Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro Gabbro.Core.Goal.M1.Inout.allSteps_nil))
       · have hemit : CEv.emit (some (.act 0 none vv d cell w rd)) =
             [.tick 0 d rd, .touch 0 cell w] := rfl
         rw [hemit]
-        exact allSteps_cons True.intro (allSteps_cons True.intro allSteps_nil)
+        exact Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro (Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro Gabbro.Core.Goal.M1.Inout.allSteps_nil)
       · have hemit : CEv.emit (some (.act 0 (some (.endCtx 0)) vv d cell w rd)) =
             [.endCtx 0, .tick 0 d rd, .touch 0 cell w] := rfl
         rw [hemit]
-        exact allSteps_cons True.intro (allSteps_cons True.intro
-          (allSteps_cons True.intro allSteps_nil))
+        exact Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro (Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro
+          (Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro Gabbro.Core.Goal.M1.Inout.allSteps_nil))
       · have hemit : CEv.emit (some (.env (.recv 0 m))) = [.recv 0 m] := rfl
         rw [hemit]
-        exact allSteps_cons True.intro allSteps_nil
+        exact Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro Gabbro.Core.Goal.M1.Inout.allSteps_nil
       · have hemit : CEv.emit (some (.env .crash)) = [.crash] := rfl
         rw [hemit]
-        exact allSteps_cons True.intro allSteps_nil
+        exact Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro Gabbro.Core.Goal.M1.Inout.allSteps_nil
       · have hemit : CEv.emit (some (.env (.writeBack l))) = [.writeBack l] := rfl
         rw [hemit]
-        exact allSteps_cons True.intro allSteps_nil
+        exact Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro Gabbro.Core.Goal.M1.Inout.allSteps_nil
       · have hemit : CEv.emit (some (.spec 0 pc n cell w sc ds)) =
             [.spec 0 pc n cell w sc ds] := rfl
         rw [hemit]
-        exact allSteps_cons True.intro allSteps_nil
+        exact Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro Gabbro.Core.Goal.M1.Inout.allSteps_nil
       · have hemit : CEv.emit (some (.noise cell w)) = [.noise cell w] := rfl
         rw [hemit]
-        exact allSteps_cons True.intro allSteps_nil)
+        exact Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro Gabbro.Core.Goal.M1.Inout.allSteps_nil)
     hinit hr).2
   exact hall
 
@@ -175,8 +176,8 @@ theorem priv_askProv_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults 
       · have hemit : CEv.emit (some (.act 0 (some (.ask 0 0)) vv d cell w rd)) =
             [.ask 0 0, .tick 0 d rd, .touch 0 cell w] := rfl
         rw [hemit]
-        refine allSteps_cons ?_ (allSteps_cons True.intro
-          (allSteps_cons True.intro allSteps_nil))
+        refine Gabbro.Core.Goal.M1.Inout.allSteps_cons ?_ (Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro
+          (Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro Gabbro.Core.Goal.M1.Inout.allSteps_nil))
         show u.ref.askedBy.count (0, 0) ≤
           u.ref.received.countP (fun p => p.1 == 0 && p.2.qid == 0)
         rw [hask0 (by omega)]
@@ -184,8 +185,8 @@ theorem priv_askProv_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults 
       · have hemit : CEv.emit (some (.act 0 (some (.ask 0 1)) vv d cell w rd)) =
             [.ask 0 1, .tick 0 d rd, .touch 0 cell w] := rfl
         rw [hemit]
-        refine allSteps_cons ?_ (allSteps_cons True.intro
-          (allSteps_cons True.intro allSteps_nil))
+        refine Gabbro.Core.Goal.M1.Inout.allSteps_cons ?_ (Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro
+          (Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro Gabbro.Core.Goal.M1.Inout.allSteps_nil))
         show u.ref.askedBy.count (0, 1) ≤
           u.ref.received.countP (fun p => p.1 == 0 && p.2.qid == 1)
         rw [hask1 (by omega) (by omega)]
@@ -193,8 +194,8 @@ theorem priv_askProv_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults 
       · have hemit : CEv.emit (some (.act 0 (some (.ask 0 2)) vv d cell w rd)) =
             [.ask 0 2, .tick 0 d rd, .touch 0 cell w] := rfl
         rw [hemit]
-        refine allSteps_cons ?_ (allSteps_cons True.intro
-          (allSteps_cons True.intro allSteps_nil))
+        refine Gabbro.Core.Goal.M1.Inout.allSteps_cons ?_ (Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro
+          (Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro Gabbro.Core.Goal.M1.Inout.allSteps_nil))
         show u.ref.askedBy.count (0, 2) ≤
           u.ref.received.countP (fun p => p.1 == 0 && p.2.qid == 2)
         rw [hask2 (by omega) (by omega)]
@@ -203,33 +204,33 @@ theorem priv_askProv_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults 
             vv d cell w rd)) =
             [.send 0 ⟨0, 0, v⟩ 0 false none, .tick 0 d rd, .touch 0 cell w] := rfl
         rw [hemit]
-        exact allSteps_cons True.intro (allSteps_cons True.intro
-          (allSteps_cons True.intro allSteps_nil))
+        exact Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro (Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro
+          (Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro Gabbro.Core.Goal.M1.Inout.allSteps_nil))
       · have hemit : CEv.emit (some (.act 0 none vv d cell w rd)) =
             [.tick 0 d rd, .touch 0 cell w] := rfl
         rw [hemit]
-        exact allSteps_cons True.intro (allSteps_cons True.intro allSteps_nil)
+        exact Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro (Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro Gabbro.Core.Goal.M1.Inout.allSteps_nil)
       · have hemit : CEv.emit (some (.act 0 (some (.endCtx 0)) vv d cell w rd)) =
             [.endCtx 0, .tick 0 d rd, .touch 0 cell w] := rfl
         rw [hemit]
-        exact allSteps_cons True.intro (allSteps_cons True.intro
-          (allSteps_cons True.intro allSteps_nil))
+        exact Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro (Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro
+          (Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro Gabbro.Core.Goal.M1.Inout.allSteps_nil))
       · have hemit : CEv.emit (some (.env (.recv 0 m))) = [.recv 0 m] := rfl
         rw [hemit]
-        exact allSteps_cons True.intro allSteps_nil
+        exact Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro Gabbro.Core.Goal.M1.Inout.allSteps_nil
       · have hemit : CEv.emit (some (.env .crash)) = [.crash] := rfl
         rw [hemit]
-        exact allSteps_cons True.intro allSteps_nil
+        exact Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro Gabbro.Core.Goal.M1.Inout.allSteps_nil
       · have hemit : CEv.emit (some (.env (.writeBack l))) = [.writeBack l] := rfl
         rw [hemit]
-        exact allSteps_cons True.intro allSteps_nil
+        exact Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro Gabbro.Core.Goal.M1.Inout.allSteps_nil
       · have hemit : CEv.emit (some (.spec 0 pc n cell w sc ds)) =
             [.spec 0 pc n cell w sc ds] := rfl
         rw [hemit]
-        exact allSteps_cons True.intro allSteps_nil
+        exact Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro Gabbro.Core.Goal.M1.Inout.allSteps_nil
       · have hemit : CEv.emit (some (.noise cell w)) = [.noise cell w] := rfl
         rw [hemit]
-        exact allSteps_cons True.intro allSteps_nil)
+        exact Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro Gabbro.Core.Goal.M1.Inout.allSteps_nil)
     hinit hr).2
   exact hall
 
@@ -255,33 +256,33 @@ theorem priv_leakFree_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults
       · have hemit : CEv.emit (some (.act 0 (some (.ask 0 0)) vv d cell w rd)) =
             [.ask 0 0, .tick 0 d rd, .touch 0 cell w] := rfl
         rw [hemit]
-        exact allSteps_cons True.intro (allSteps_cons True.intro
-          (allSteps_cons True.intro allSteps_nil))
+        exact Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro (Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro
+          (Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro Gabbro.Core.Goal.M1.Inout.allSteps_nil))
       · have hemit : CEv.emit (some (.act 0 (some (.ask 0 1)) vv d cell w rd)) =
             [.ask 0 1, .tick 0 d rd, .touch 0 cell w] := rfl
         rw [hemit]
-        exact allSteps_cons True.intro (allSteps_cons True.intro
-          (allSteps_cons True.intro allSteps_nil))
+        exact Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro (Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro
+          (Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro Gabbro.Core.Goal.M1.Inout.allSteps_nil))
       · have hemit : CEv.emit (some (.act 0 (some (.ask 0 2)) vv d cell w rd)) =
             [.ask 0 2, .tick 0 d rd, .touch 0 cell w] := rfl
         rw [hemit]
-        exact allSteps_cons True.intro (allSteps_cons True.intro
-          (allSteps_cons True.intro allSteps_nil))
+        exact Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro (Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro
+          (Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro Gabbro.Core.Goal.M1.Inout.allSteps_nil))
       · have hemit : CEv.emit (some (.act 0 (some (.send 0 ⟨0, 0, v⟩ 0 false none))
             vv d cell w rd)) =
             [.send 0 ⟨0, 0, v⟩ 0 false none, .tick 0 d rd, .touch 0 cell w] := rfl
         rw [hemit]
-        exact allSteps_cons True.intro (allSteps_cons True.intro
-          (allSteps_cons True.intro allSteps_nil))
+        exact Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro (Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro
+          (Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro Gabbro.Core.Goal.M1.Inout.allSteps_nil))
       · have hemit : CEv.emit (some (.act 0 none vv d cell w rd)) =
             [.tick 0 d rd, .touch 0 cell w] := rfl
         rw [hemit]
-        exact allSteps_cons True.intro (allSteps_cons True.intro allSteps_nil)
+        exact Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro (Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro Gabbro.Core.Goal.M1.Inout.allSteps_nil)
       · have hemit : CEv.emit (some (.act 0 (some (.endCtx 0)) vv d cell w rd)) =
             [.endCtx 0, .tick 0 d rd, .touch 0 cell w] := rfl
         rw [hemit]
-        refine allSteps_cons ?_ (allSteps_cons True.intro
-          (allSteps_cons True.intro allSteps_nil))
+        refine Gabbro.Core.Goal.M1.Inout.allSteps_cons ?_ (Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro
+          (Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro Gabbro.Core.Goal.M1.Inout.allSteps_nil))
         refine ⟨?_, ?_, ?_⟩
         · intro cap hcap
           rw [congrFun hheld 0] at hcap
@@ -293,20 +294,20 @@ theorem priv_leakFree_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults
           exact congrFun (congrFun hticket 0) l
       · have hemit : CEv.emit (some (.env (.recv 0 m))) = [.recv 0 m] := rfl
         rw [hemit]
-        exact allSteps_cons True.intro allSteps_nil
+        exact Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro Gabbro.Core.Goal.M1.Inout.allSteps_nil
       · have hemit : CEv.emit (some (.env .crash)) = [.crash] := rfl
         rw [hemit]
-        exact allSteps_cons True.intro allSteps_nil
+        exact Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro Gabbro.Core.Goal.M1.Inout.allSteps_nil
       · have hemit : CEv.emit (some (.env (.writeBack l))) = [.writeBack l] := rfl
         rw [hemit]
-        exact allSteps_cons True.intro allSteps_nil
+        exact Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro Gabbro.Core.Goal.M1.Inout.allSteps_nil
       · have hemit : CEv.emit (some (.spec 0 pc n cell w sc ds)) =
             [.spec 0 pc n cell w sc ds] := rfl
         rw [hemit]
-        exact allSteps_cons True.intro allSteps_nil
+        exact Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro Gabbro.Core.Goal.M1.Inout.allSteps_nil
       · have hemit : CEv.emit (some (.noise cell w)) = [.noise cell w] := rfl
         rw [hemit]
-        exact allSteps_cons True.intro allSteps_nil)
+        exact Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro Gabbro.Core.Goal.M1.Inout.allSteps_nil)
     hinit hr).2
   exact hall
 
