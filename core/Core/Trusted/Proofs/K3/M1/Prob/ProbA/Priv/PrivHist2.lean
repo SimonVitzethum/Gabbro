@@ -115,6 +115,14 @@ theorem newestReceived_actChoice_gen {code : Code} {hw : Hw} {u : CSys} {i : Ins
     newestReceived (actChoice code hw u 0).2.ref 0 q = newestReceived u.ref 0 q := by
   simp only [newestReceived, actChoice_received_gen hi]
 
+/-- A drawn choice whose draw map is empty is the undrawn choice, in general form. -/
+theorem match_map_none_gen {decl : Decl} {ch : Choice} {u : CSys} {d : Nat}
+    (h : (randomDraw decl ch.1).map (fun r => r.2.2) = none) :
+    (match (randomDraw decl ch.1).map (fun r => r.2.2) with
+     | some val => withDraw decl u ch d
+     | none => ch) = ch := by
+  rw [h]
+
 /-- One reached-history step at `p_priv`: the step case of the
     `priv_hist_facts` induction, factored out. -/
 theorem priv_hist_facts_step {M : CodeModel} (hE : M.elaborate = elaborateText)
@@ -542,14 +550,6 @@ theorem priv_hist_facts_step {M : CodeModel} (hE : M.elaborate = elaborateText)
 
 
 
-
-/-- A drawn choice whose draw map is empty is the undrawn choice, in general form. -/
-theorem match_map_none_gen {decl : Decl} {ch : Choice} {u : CSys} {d : Nat}
-    (h : (randomDraw decl ch.1).map (fun r => r.2.2) = none) :
-    (match (randomDraw decl ch.1).map (fun r => r.2.2) with
-     | some val => withDraw decl u ch d
-     | none => ch) = ch := by
-  rw [h]
 
 /-- History facts at `p_priv` under the privacy adversary: the invariant, the
     address and ended flag by the acting count, the newest answers by the
