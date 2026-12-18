@@ -93,7 +93,7 @@ theorem threadSurv_corr_pm {rs rs' : List Step} (hcorr : PmCorrSteps rs rs') :
       exact pm_readRun_append_allowed htail
     rw [h1, threadSurvEvs_append, threadSurv_readStep_drop_pm hd, List.nil_append]
     have hheld2' : (r.apply σ).held 2 = σ'.held 2 := by
-      rcases hd with ⟨c0, pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;>
+      rcases hd with ⟨c0, pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ | ⟨l, rfl⟩ <;>
         exact hheld2
     exact ih (r.apply σ) σ' c hheld2' htail hallow0'
   | keep hk _ ih =>
