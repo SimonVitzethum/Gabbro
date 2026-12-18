@@ -161,7 +161,8 @@ theorem genB_emit_at_else_8a {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                        exact Or.inl (hK1.symm ▸ h1))
                     | exact absurd h1 (by omega)
                     | (apply hneg
-                       rfl)
+                       simp only [hK1, TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared,
+                         ↓reduceIte])
                 · rw [hK1] at hR
                   rcases genCapRangeB_succ2 hR with h1 | h1 | h1
                   all_goals first
@@ -169,7 +170,8 @@ theorem genB_emit_at_else_8a {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                        exact Or.inl (hK1.symm ▸ h1))
                     | exact absurd h1 (by omega)
                     | (apply hneg
-                       rfl)
+                       simp only [hK1, TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared,
+                         ↓reduceIte])
                 · rw [hK1] at hR
                   rcases genCapRangeB_succ3 hR with h1 | h1
                   all_goals first
@@ -177,7 +179,8 @@ theorem genB_emit_at_else_8a {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                        exact Or.inl (hK1.symm ▸ h1))
                     | exact absurd h1 (by omega)
                     | (apply hneg
-                       rfl)
+                       simp only [hK1, TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared,
+                         ↓reduceIte])
                 · rw [hK1] at hR
                   rcases genCapRangeB_succ4 hR with h1 | h1
                   all_goals first
@@ -185,7 +188,8 @@ theorem genB_emit_at_else_8a {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                        exact Or.inl (hK1.symm ▸ h1))
                     | exact absurd h1 (by omega)
                     | (apply hneg
-                       rfl)
+                       simp only [hK1, TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared,
+                         ↓reduceIte])
               · first
                   | (apply hneg
                      exact Or.inr ⟨s2, hL, hr⟩)
@@ -202,7 +206,8 @@ theorem genB_emit_at_else_8a {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                        | (apply hneg
                           exact Or.inr ⟨s2, by unfold LinkPair LinkPairB; omega, hr⟩)
                        | (apply hneg
-                          rfl))))
+                          simp only [TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared,
+                            ↓reduceIte])))
 
 /-- The remaining cases of `genB_emit_at`: a register anticipated at the
     successor address, or whose handle the step changes, is the destination of
@@ -356,7 +361,8 @@ theorem genB_emit_at_else_8b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                        exact Or.inl (hK1.symm ▸ h1))
                     | exact absurd h1 (by omega)
                     | (apply hneg
-                       rfl)
+                       simp only [hK1, TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared,
+                         ↓reduceIte])
                 · rw [hK1] at hR
                   rcases genCapRangeB_succ2 hR with h1 | h1 | h1
                   all_goals first
@@ -364,7 +370,8 @@ theorem genB_emit_at_else_8b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                        exact Or.inl (hK1.symm ▸ h1))
                     | exact absurd h1 (by omega)
                     | (apply hneg
-                       rfl)
+                       simp only [hK1, TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared,
+                         ↓reduceIte])
                 · rw [hK1] at hR
                   rcases genCapRangeB_succ3 hR with h1 | h1
                   all_goals first
@@ -372,7 +379,8 @@ theorem genB_emit_at_else_8b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                        exact Or.inl (hK1.symm ▸ h1))
                     | exact absurd h1 (by omega)
                     | (apply hneg
-                       rfl)
+                       simp only [hK1, TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared,
+                         ↓reduceIte])
                 · rw [hK1] at hR
                   rcases genCapRangeB_succ4 hR with h1 | h1
                   all_goals first
@@ -380,7 +388,8 @@ theorem genB_emit_at_else_8b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                        exact Or.inl (hK1.symm ▸ h1))
                     | exact absurd h1 (by omega)
                     | (apply hneg
-                       rfl)
+                       simp only [hK1, TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared,
+                         ↓reduceIte])
               · first
                   | (apply hneg
                      exact Or.inr ⟨s2, hL, hr⟩)
@@ -397,6 +406,7 @@ theorem genB_emit_at_else_8b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                        | (apply hneg
                           exact Or.inr ⟨s2, by unfold LinkPair LinkPairB; omega, hr⟩)
                        | (apply hneg
-                          rfl))))
+                          simp only [TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared,
+                            ↓reduceIte])))
 
 end Gabbro.Core.Goal.M1.BigB
