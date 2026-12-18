@@ -51,14 +51,15 @@ theorem head_det_f1 {C : Code} {head lbl ch : Nat} {qlab : Nat → Nat}
     · rw [hf] at hm
       cases hm
   rcases hform with heq | ⟨d, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, hl, hpl⟩ | heq |
-    ⟨pc, n, cell, w, sc, ds, heq, hpc01⟩ | ⟨l, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;>
+    ⟨pc, n, cell, w, sc, ds, heq, hpc01⟩ | ⟨l, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;>
   rcases hform' with heq' | ⟨d', _rd', heq'⟩ | ⟨cell', w', heq'⟩ | ⟨m', heq', hl', hpl'⟩ | heq' |
     ⟨pc', n', cell', w', sc', ds', heq', hpc01'⟩ | ⟨l', v', heq'⟩ | ⟨cell', w', heq'⟩ |
-    ⟨l', heq'⟩ <;>
+    ⟨l', heq'⟩ | ⟨l', heq'⟩ <;>
   subst_vars <;>
   simp only [progCtx_f1_send hout, progCtx_f1_tick hout, progCtx_f1_touch hout,
     progCtx_f1_spec hout, progCtx_f1_recv hout, progCtx_f1_crash hout,
     progCtx_f1_fault hout, progCtx_f1_noise hout, progCtx_f1_writeBack hout,
+    progCtx_f1_drainDev hout,
     ↓reduceCtorEq] at hprog
   · rfl
   · have hf1 := thread_head_form hInstr hentry hc hDom h1 ht hpair hmin (hmem_e rfl)
@@ -431,6 +432,11 @@ theorem head_det_f1 {C : Code} {head lbl ch : Nat} {qlab : Nat → Nat}
     simp only [pickB, Flows, Nat.zero_and, Ev.ctx, hout, ↓reduceIte] at hpickeq
     try split at hpickeq
     all_goals cases hpickeq
+    rfl
+  · have hpickeq := hpick (progCtx_f1_drainDev hout l)
+    simp only [pickB] at hpickeq
+    obtain rfl : l = l' := by
+      simpa only [Ev.drainDev.injEq] using hpickeq
     rfl
 
 end Gabbro.Core.Goal.M1.FamB3

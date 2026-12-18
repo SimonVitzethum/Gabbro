@@ -268,6 +268,10 @@ theorem pm_confinement_hP {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = f
       simp only [List.length_cons, List.length_nil] at hlen
       interval_cases k <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
         Option.some.injEq] at hk <;> subst hk <;> exact True.intro
+    · have hlen := (List.getElem?_eq_some_iff.mp hk).1
+      simp only [List.length_cons, List.length_nil] at hlen
+      interval_cases k <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
+        Option.some.injEq] at hk <;> subst hk <;> exact True.intro
 
 /-- The crash-scoped predicate at `p_preempt`: no allowed step uses a handle or allocates. -/
 theorem pm_crashScoped_hP {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) :
@@ -289,6 +293,11 @@ theorem pm_crashScoped_hP {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = f
         ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩) <;>
         simp only [CEv.emit, Option.toList_some, Option.toList_none, List.cons_append,
           List.nil_append] at hk
+      · have hlen := (List.getElem?_eq_some_iff.mp hk).1
+        simp only [List.length_cons, List.length_nil] at hlen
+        interval_cases k <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
+          Option.some.injEq] at hk <;> subst hk <;>
+          exact And.intro (fun _ cap hcap => by cases hcap) (fun _ _ _ _ _ _ _ _ _ _ _ _ hst _ => by cases hst)
       · have hlen := (List.getElem?_eq_some_iff.mp hk).1
         simp only [List.length_cons, List.length_nil] at hlen
         interval_cases k <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,

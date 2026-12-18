@@ -61,7 +61,9 @@ theorem shownUpdate_vis {s : State} {evs pre : List Ev} {τ : Nat} (hvis : VisIn
           evs[i]? = some (.alloc c base size gen owner label kind purpose dur ly shp)) ∨
         (∃ c h, evs[i]? = some (.erase c h))) ∧ s.word addr = 0) ∨
       (∃ l' w h e, evs[i]? = some (.drainDev l') ∧ l' = addr ∧ evs[w]? = some (.devWrite h e) ∧
-        e.kind.writes = true ∧ e.loc = addr ∧ e.value = s.word addr ∧ w < i) ∨
+        e.kind.writes = true ∧ e.loc = addr ∧ e.value = s.word addr ∧ w < i ∧
+        (∀ w' h' e', w < w' → w' < i → evs[w']? = some (.devWrite h' e') →
+          e'.kind.writes = true → e'.loc ≠ addr)) ∨
       evs[i]? = some (.fault addr (s.word addr))) := by
   have hword := hvis.word addr
   rw [hv] at hword
@@ -155,7 +157,15 @@ theorem shownUpdate_vis {s : State} {evs pre : List Ev} {τ : Nat} (hvis : VisIn
                     | some (.devWrite hh ee) => ee.kind.writes && decide (ee.loc = l') | _ => false).bind
                       fun k => match pre[k]? with
                       | some (.devWrite _ e) => some e.value | _ => none).getD 0
-                  rw [hlw]; simp only [hw2, Option.bind_some, Option.getD_some]), hlt⟩))
+                  rw [hlw]; simp only [hw2, Option.bind_some, Option.getD_some]), hlt,
+              (by
+                intro w' h' e' hw' hwi hev' hw'w heq
+                have hmax := (lastWhere_some hlw).2.2 w' hw' hwi
+                have hpre' : pre[w']? = some (.devWrite h' e') := by
+                  rw [hpre w' (hwi.trans hiτ)]; exact hev'
+                have heql : e'.loc = l' := heq.trans hl'eq.symm
+                simp only [hpre', hw'w, heql, decide_eq_true rfl, Bool.true_and,
+                  Bool.false_eq_true] at hmax)⟩))
           | _ => cases hpred
       | _ => cases hdrain
 
@@ -170,10 +180,11 @@ theorem readValue_vis {s : State} {evs pre : List Ev} {domB : Ctx → Nat} {τ :
     exact hword
   | some i =>
     rcases (shownUpdate_vis hvis hpre hlen hv).2 with ⟨h, e, a, d, he, _, _, hval⟩ | ⟨hz, h0⟩ |
-      ⟨l', w, hh, ee, he1, -, he2, -, -, hval, hlt⟩ | hf
+      ⟨l', w, hh, ee, he1, hl'eq, he2, hw2, hl2, hval, hlt, hlast⟩ | hf
     · exact Or.inl ⟨h, e, a, d, he, hval⟩
     · exact Or.inr (Or.inl ⟨hz, h0⟩)
-    · exact Or.inr (Or.inr (Or.inl ⟨l', w, hh, ee, he1, he2, hval, hlt⟩))
+    · exact Or.inr (Or.inr (Or.inl ⟨l', w, hh, ee, he1, he2, hw2, hl2.trans hl'eq.symm,
+        hval, hlt, hlast⟩))
     · exact Or.inr (Or.inr (Or.inr ⟨addr, hf⟩))
 
 /-- The update a word shows is an update among the events read so far, and A's word holds its value. -/
@@ -185,7 +196,9 @@ theorem shown_update {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → N
           evs[i]? = some (.alloc c base size gen owner label kind purpose dur ly shp)) ∨
         (∃ c h, evs[i]? = some (.erase c h))) ∧ s.word addr = 0) ∨
       (∃ l' w h e, evs[i]? = some (.drainDev l') ∧ l' = addr ∧ evs[w]? = some (.devWrite h e) ∧
-        e.kind.writes = true ∧ e.loc = addr ∧ e.value = s.word addr ∧ w < i) ∨
+        e.kind.writes = true ∧ e.loc = addr ∧ e.value = s.word addr ∧ w < i ∧
+        (∀ w' h' e', w < w' → w' < i → evs[w']? = some (.devWrite h' e') →
+          e'.kind.writes = true → e'.loc ≠ addr)) ∨
       evs[i]? = some (.fault addr (s.word addr))) :=
   shownUpdate_vis E.vis E.hpre E.hlen hv
 
@@ -229,10 +242,11 @@ theorem readsAt_of {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → Nat
       exact h1.2
     have hval : (Execution.ofList evs domB dR).UpdateValue w (s.word addr) := by
       rcases hcase with ⟨h, e, a, d, he, _, _, hval⟩ | ⟨hz, h0⟩ |
-        ⟨l', w, hh, ee, he1, -, he2, -, -, hval, hlt⟩ | hf
+        ⟨l', w, hh, ee, he1, hl'eq, he2, hw2, hl2, hval, hlt, hlast⟩ | hf
       · exact Or.inl ⟨h, e, a, d, he, hval⟩
       · exact Or.inr (Or.inl ⟨hz, h0⟩)
-      · exact Or.inr (Or.inr (Or.inl ⟨l', w, hh, ee, he1, he2, hval, hlt⟩))
+      · exact Or.inr (Or.inr (Or.inl ⟨l', w, hh, ee, he1, he2, hw2, hl2.trans hl'eq.symm,
+          hval, hlt, hlast⟩))
       · exact Or.inr (Or.inr (Or.inr ⟨addr, hf⟩))
     refine ⟨updates_of_in hpre' hwl hP.1, hval, (by rw [← E.hlen]; exact hwl), fun hb => ?_,
       survives_of_in hpre' E.hb E.hlen.symm hP.2 hkw, fun u hu hwu huτ hsure => ?_⟩
