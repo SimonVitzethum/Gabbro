@@ -204,7 +204,7 @@ theorem cstep_f1_class_free {code : Code} {decl : Decl} {K Ls Ch : Nat}
             rw [haj.2.2.2.1 r]
             exact (hctlInv 0 r).2.2.2.1
           · show ((u.ctl 0).atJoin code).msg r = none
-            rw [haj.2.2.2.2.1 r]
+            rw [haj.2.2.2.2.2.1 r]
             exact (hctlInv 0 r).2.2.2.2.1
           · show (u.ctl 0).taken r = 0
             exact (hctlInv 0 r).2.2.2.2.2.1
@@ -251,7 +251,7 @@ theorem cstep_f1_class_free {code : Code} {decl : Decl} {K Ls Ch : Nat}
             rw [haj.2.2.2.1 r]
             exact (hctlInv 0 r).2.2.2.1
           · show ((u.ctl 0).atJoin code).msg r = none
-            rw [haj.2.2.2.2.1 r]
+            rw [haj.2.2.2.2.2.1 r]
             exact (hctlInv 0 r).2.2.2.2.1
           · show (u.ctl 0).taken r = 0
             exact (hctlInv 0 r).2.2.2.2.2.1
@@ -393,6 +393,8 @@ theorem f1InvFree_init {decl : Decl} {K : Nat} {code : Code}
   · intro c _
     exact (hctl c).1.trans (hentry c)
   · intro c r
-    exact ⟨(hctl c).2.1 r, (hctl c).2.2⟩
+    exact ⟨(hctl c).2.1 r |>.1, (hctl c).2.1 r |>.2.1, (hctl c).2.1 r |>.2.2.1,
+      (hctl c).2.1 r |>.2.2.2.1, (hctl c).2.1 r |>.2.2.2.2.1,
+      (hctl c).2.1 r |>.2.2.2.2.2, (hctl c).2.2⟩
 
 end Gabbro.Core.Goal.M1.FamA
