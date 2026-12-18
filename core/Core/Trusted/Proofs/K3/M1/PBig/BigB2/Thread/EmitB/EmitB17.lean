@@ -175,8 +175,8 @@ theorem genB_emit_at_else_6b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                   | (apply hneg
                      rfl)
                   | (have hcrI := (⟨_, _, _, _, hev⟩ : x.Created i _ _ _ _ _ _ _)
-                    have hcellnew := cellsAt_alloc_succ hev
-                    exact hnocr i _ _ _ _ _ _ ⟨hcrI, hcellnew, fun hcon => by cases hcon⟩)
+                     have hcellnew := cellsAt_alloc_succ hev
+                     exact hnocr i _ _ _ _ _ _ ⟨hcrI, hcellnew, fun hcon => by cases hcon⟩)
 ))
 
 end Gabbro.Core.Goal.M1.BigB
