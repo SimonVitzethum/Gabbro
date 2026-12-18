@@ -60,7 +60,7 @@ theorem head_det_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
     rfl | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ | ⟨l, rfl⟩ <;>
     rcases hform' with rfl | ⟨v', rfl, -⟩ | ⟨d', rd', rfl⟩ | ⟨cell', w', rfl⟩ |
     ⟨m', rfl, hl', -⟩ | rfl | ⟨pc', n', cell', w', sc', ds', rfl, -⟩ | ⟨l', v', rfl⟩ |
-    ⟨cell', w', rfl⟩ | ⟨l', rfl⟩ <;>
+    ⟨cell', w', rfl⟩ | ⟨l', rfl⟩ | ⟨l', rfl⟩ <;>
     simp only [progCtx_sessGen_ask hout, progCtx_sessGen_send hout, progCtx_sessGen_tick hout,
       progCtx_sessGen_touch hout, progCtx_sessGen_spec hout, progCtx_sessGen_recv hout,
       progCtx_sessGen_crash hout, progCtx_sessGen_fault hout, progCtx_sessGen_noise hout,

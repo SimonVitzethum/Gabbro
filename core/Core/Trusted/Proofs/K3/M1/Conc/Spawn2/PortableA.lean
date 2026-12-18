@@ -59,13 +59,15 @@ theorem threadSurv_readStep_drop_pm {r : Step} (hr : PmDropStep r)
     · have hof : e.ofHw = true := hbad.resolve_left htim
       simp only [threadSurvEv, hof, Bool.true_eq_false, false_and, and_false, ↓reduceIte,
         ite_false]
-  rcases hr with ⟨c0, pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩
+  rcases hr with ⟨c0, pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ | ⟨l, rfl⟩
   · simp only [threadSurvEvs,
       hnone (AB.readStep σ evs (.spec c0 pc n cell w sc ds)) (Or.inl rfl),
       List.filterMap_cons, List.filterMap_nil, Option.toList_none, List.nil_append]
   · simp only [threadSurvEvs, hnone (AB.readStep σ evs (.noise cell w)) (Or.inr rfl),
       List.filterMap_cons, List.filterMap_nil, Option.toList_none, List.nil_append]
   · simp only [threadSurvEvs, hnone (AB.readStep σ evs (.writeBack l)) (Or.inr rfl),
+      List.filterMap_cons, List.filterMap_nil, Option.toList_none, List.nil_append]
+  · simp only [threadSurvEvs, hnone (AB.readStep σ evs (.drainDev l)) (Or.inl rfl),
       List.filterMap_cons, List.filterMap_nil, Option.toList_none, List.nil_append]
 
 /-- Corresponding runs of `p_preempt` read the same surviving events in every thread,
