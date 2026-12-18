@@ -467,7 +467,7 @@ theorem out_env_free {hw : Hw} (hconf1 : hw.confined 1 = true)
     refine ⟨⟨href0, hother, hendedOther, hbook, hpcrange, hreg3f, hreg0f, hreg2f,
       fun h => hphase h⟩,
       Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩))))))))))))))))
+        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩))))))))))))))))⟩
   | glitch => cases hOut
   | preempt c c' =>
     simp only [OutsideStep] at hOut
