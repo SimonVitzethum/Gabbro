@@ -170,7 +170,7 @@ theorem lastState_append_singleton_gen {init : CSys} {h0 : List Choice} {c : Cho
 /-- The last state over the empty history, in general form. -/
 theorem lastState_nil_gen {init : CSys} :
     lastState init ([] : List Choice) = init := by
-  simp only [lastState, List.getLast?_nil, Option.map_none, Option.getD_some]
+  simp only [lastState, List.getLast?_nil, Option.map_none, Option.getD_none]
 
 /-- History facts after a waiting step at `p_priv`: the `none` branch of
     the step case, factored out. -/
@@ -428,7 +428,6 @@ theorem priv_hist_facts_step {M : CodeModel} (hE : M.elaborate = elaborateText)
         have hqid'' := hqid'
         have hnew'' := hnew'
         have hlast : lastState (M.init p_priv) (h0 ++ [recvChoice u 0 m]) = (recvChoice u 0 m).2 := lastState_append_singleton_gen
-            Option.map_some, Option.getD_some]
         rw [hlast]
         refine ⟨hinv', ?_, ?_, ?_, ?_, ?_, ?_⟩
         · rcases hpcEnd with ⟨hpcu, hendu⟩ | ⟨hpcu, hendu, hactu⟩
