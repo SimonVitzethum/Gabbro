@@ -201,6 +201,7 @@ structure PBigInv (u : CSys) : Prop where
   msgFacts : ∀ m, (u.ctl 0).msg 1 = some m → m.label = 0 ∧ m.payload < 2 ^ 64
   failCase : PBigFailAt ((u.ctl 0).pc) u
   shapeLab : u.ref.shapeLab = 0
+  devPending : u.ref.devPending = []
 
 /-- A tick changes none of the reference fields the invariant reads. -/
 theorem tick_fields {s : State} {c : Ctx} {d : Nat} {rd : Bool} :
