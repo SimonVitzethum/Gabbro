@@ -62,7 +62,8 @@ theorem pm_refines_aux {M : CodeModel} (hE : M.elaborate = elaborateText) {h : H
             ⟨hlab, -, hpcv, -⟩ | ⟨hlab, -, hpcv, -⟩ |             ⟨hlab, -, hvpc5, -, -, -⟩ |
             ⟨hlab, -, hpcv, -, -, -⟩ | ⟨hlab, -, hvpc9, hst2f, hend2f, hvpc0keep⟩ |
             ⟨hlab, -, hvpc8, -, -, -⟩ | ⟨c, m, hlab, -⟩ | ⟨hlab, -, -⟩ |
-            ⟨x, hlab, -⟩ | ⟨c, pc, n, sc, ds, hlab, -⟩ | ⟨cell, wt, hlab, -⟩ | ⟨x, hlab, -⟩
+            ⟨x, hlab, -⟩ | ⟨c, pc, n, sc, ds, hlab, -⟩ | ⟨cell, wt, hlab, -⟩ |
+            ⟨x, hlab, -⟩
           · -- silent instruction (const) alone is a unit
             subst hlab
             have hDone : Done (impl M p_preempt h) 0 u :=
