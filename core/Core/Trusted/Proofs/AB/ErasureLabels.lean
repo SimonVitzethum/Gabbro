@@ -87,6 +87,12 @@ theorem apply_secret_keep (s : State) (r : Step) {x : Domain × Loc × Loc × Na
     cases hd : s.inDurable x.2.1 with
     | true => exact Or.inl (List.mem_filter.mpr ⟨h, hd⟩)
     | false => exact Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, rfl⟩)))
+  | devWrite c via ev =>
+    left
+    show x ∈ (if decide (0 < ev.label) then _ else s.secretWrites)
+    split
+    · exact List.mem_cons_of_mem _ h
+    · exact h
   | _ => exact Or.inl h
 
 /-- A record of a secret write stays until the word is zeroed or a crash outside the durable region
@@ -246,7 +252,7 @@ theorem agree_erasure_labels {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
       · have : cw = c0 := hc
         rw [this]
         exact hs0
-      · obtain ⟨_, _, _, _, _, _, hl0, _⟩ := ho
+      · obtain ⟨_, _, _, _, _, _, _, hl0, _⟩ := ho
         exact absurd hl0 (Nat.ne_of_gt hlab)
       · cases hT
     have hdw2 : (readX dom dR run).DomainAt cw w d := by rw [← hctxw]; exact hdw

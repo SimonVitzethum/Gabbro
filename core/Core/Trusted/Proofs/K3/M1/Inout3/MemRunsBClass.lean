@@ -53,6 +53,7 @@ theorem b_class_mem {M : CodeModel} {txt : String} {base : Nat}
         · exact absurd (hfaultExec i _ _ hi) (by rw [hfaults]; exact Bool.false_ne_true)
         · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩))))))))))
         · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, rfl⟩))))))))))
+        · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, rfl⟩))))))))))
       · have hofF : e.ofHw = false := by
           cases h2 : e.ofHw with
           | false => rfl
@@ -122,7 +123,8 @@ theorem b_class_mem {M : CodeModel} {txt : String} {base : Nat}
           have hsi : s < i := hbf hbHb
           rcases ih s hsi _ hs with ⟨b, gen, owner, dd, hh, -⟩ | ⟨d, hh⟩ | ⟨b, g, dd, hh⟩ |
             ⟨b, g, rf, v, dd, hh⟩ | ⟨dd, _rd, hh⟩ | ⟨cell, w, hh⟩ | hh | ⟨m, hh, -, -⟩ | hh |
-            ⟨pc, n, cell, w, sc, ds, hh, -⟩ | ⟨cell, w, hh⟩ | ⟨l, hh⟩ <;> simp only [reduceCtorEq] at hh
+            ⟨pc, n, cell, w, sc, ds, hh, -⟩ | ⟨cell, w, hh⟩ | ⟨l, hh⟩ | ⟨l, hh⟩ <;>
+            simp only [reduceCtorEq] at hh
   intro i e hi
   exact key i e hi
 

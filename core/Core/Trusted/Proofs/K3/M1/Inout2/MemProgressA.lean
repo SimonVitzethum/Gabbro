@@ -239,10 +239,11 @@ theorem pc_preserved_mem {M : CodeModel} {txt : String} {base : Nat}
     exact absurd rfl (hnoact _ _ _ _ _ _)
   | env houtStep =>
     rcases outsideStep_mem_class F hf hu.1 houtStep with
-      (⟨c, m, rfl, hc0, -, -⟩ | rfl | ⟨l, rfl⟩)
+      (⟨c, m, rfl, hc0, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨l, rfl⟩)
     · subst hc0
       rfl
     · exact absurd rfl hnocrash
+    · rfl
     · rfl
   | spec hfin hout hstarted hended hpcEq hwin htrans => rfl
   | noise htouches => rfl
