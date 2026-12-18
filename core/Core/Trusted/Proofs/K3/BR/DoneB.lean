@@ -306,7 +306,8 @@ theorem probe_label_spec {h : Hw} (pc n cell w : Nat) (sc : List TChoice) (ds : 
 /-- Mid-step tests on the classified labels at context `0`. -/
 theorem midCan_label_recv {h : Hw} (s : List Ev) (m : Message) (v : Bool) :
     (MB0 h).midCan s (some (.recv 0 m, v)) 0 =
-      (true && openInstr (fun _ => false) s 0) := rfl
+      (true && openInstr (fun _ => false) s 0 &&
+        !(s.any fun e => e.ctx == 0 && e.readsAnswer)) := rfl
 
 theorem midCan_label_noise {h : Hw} (s : List Ev) (cell w : Nat) (v : Bool) :
     (MB0 h).midCan s (some (.noise cell w, v)) 0 = openInstr (fun _ => false) s 0 := rfl
