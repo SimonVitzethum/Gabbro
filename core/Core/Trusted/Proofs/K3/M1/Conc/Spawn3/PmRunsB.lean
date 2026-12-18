@@ -36,7 +36,8 @@ def PmBEventForm (qlab : Nat → Nat) (e : Ev) : Prop :=
   (∃ pc n cell w sc ds, e = .spec 0 pc n cell w sc ds ∧
     (pc = 4 ∨ pc = 5 ∨ pc = 6 ∨ pc = 7 ∨ pc = 8 ∨ pc = 9 ∨ pc = 10)) ∨
   (∃ pc n cell w sc ds, e = .spec 2 pc n cell w sc ds ∧ (pc = 11 ∨ pc = 12)) ∨
-  (∃ l v, e = .fault l v) ∨ (∃ cell w, e = .noise cell w) ∨ ∃ l, e = .writeBack l
+  (∃ l v, e = .fault l v) ∨ (∃ cell w, e = .noise cell w) ∨ (∃ l, e = .writeBack l) ∨
+  ∃ l, e = .drainDev l
 
 /-- Execution classification for a `p_preempt`-shaped program (`pm_b_class`). -/
 theorem pm_b_class {M : CodeModel} {p : String} {qlab : Nat → Nat}
@@ -47,7 +48,7 @@ theorem pm_b_class {M : CodeModel} {p : String} {qlab : Nat → Nat}
     {x : Execution} (hx : M.execsB p h x) :
     ∀ i e, x.event i = some e → PmBEventForm qlab e := by
   obtain ⟨hexec, -, hrecv, -, -, -⟩ := hx
-  obtain ⟨-, -, -, -, -, -, -, -, hctxs, -⟩ := hexec
+  obtain ⟨-, -, -, -, -, -, -, -, -, -, hctxs, -⟩ := hexec
   have hspawn : ∀ (s c₀ c' d : Nat), x.event s = some (.spawn c₀ c' d) →
       c' = 2 ∧ d = 0 ∧ c₀ ≠ 2 := by
     intro s c₀ c' d hs

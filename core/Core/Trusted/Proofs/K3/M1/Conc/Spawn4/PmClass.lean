@@ -59,7 +59,7 @@ theorem implStep_pm_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
       ⟨d, cell, wt, he', hpc, -, -⟩ | ⟨d, cell, wt, he', hpc⟩ |
       ⟨d, cell, wt, he', hpc⟩ | ⟨d, cell, wt, he', hpc⟩ |
       ⟨c, m, he', hc0, -, -⟩ | he' | ⟨x, he'⟩ | ⟨c, pc, n, cell, wt, sc, ds, he', hcc⟩ |
-      ⟨cell, wt, he'⟩
+      ⟨cell, wt, he'⟩ | ⟨ld, he'⟩
     · apply Or.inl
       have hro : readsOthers (M.code p_preempt) u
           (.act 0 none false d cell wt false) = false := by
@@ -157,7 +157,6 @@ theorem implStep_pm_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
       simp only [Option.map_some, CEv.untimed, hro]
     · apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr
       apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr
-      apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr
       apply Or.inl
       refine ⟨cell, wt, ?_⟩
       have hro : readsOthers (M.code p_preempt) u (.noise cell wt) = false := rfl
@@ -166,8 +165,8 @@ theorem implStep_pm_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
     · apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr
       apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr
       apply Or.inr
-      refine ⟨l, ?_⟩
-      have hro : readsOthers (M.code p_preempt) u (.env (.drainDev l)) = false := rfl
+      refine ⟨ld, ?_⟩
+      have hro : readsOthers (M.code p_preempt) u (.env (.drainDev ld)) = false := rfl
       rw [hl, he']
       simp only [Option.map_some, CEv.untimed, hro]
   have hpcfact : PmPcFact u v l := by

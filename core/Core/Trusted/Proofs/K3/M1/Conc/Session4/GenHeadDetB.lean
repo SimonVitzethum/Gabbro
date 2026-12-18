@@ -155,7 +155,7 @@ theorem head_det_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
       | (have hpickeq := hpick (progCtx_sessGen_recv hout m);
          simp only [pickB, hl, hl', Flows, Nat.zero_and] at hpickeq;
          exact hpickeq)
-      | (have hpickeq := hpick (progCtx_sessGen_drainDev hout l);
+      | (have hpickeq := hpick (progCtx_sessGen_drainDev hout _);
          simp only [pickB, Ev.drainDev.injEq] at hpickeq;
          obtain rfl := hpickeq;
          rfl)
