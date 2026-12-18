@@ -410,6 +410,33 @@ theorem memRefInvFree_after_emit_take {base : Nat} {u : CSys} {e : Option CEv}
     · exact href
     · exact memRefInv_drainDev href l
 
-/-- The reference invariant after any prefix of the emitted run of a `p_mem` run. -/
+/-- The reference invariant after any prefix of the emitted run of a free-start
+    `p_mem` run. -/
+theorem memRefInvFree_after_take_emitted {M : CodeModel} {txt : String} {base : Nat}
+    (F : MemFacts M txt base) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) :
+    ∀ {s : CSys} {es : List (Option CEv)} {u : CSys}, MemInvFree base s →
+    ReachesBy (CStep (M.code txt) (M.decl txt) h) s es u →
+    ∀ {n : Nat}, n ≤ (emitted CEv.emit es).length →
+    MemRefInv (s.ref.after ((emitted CEv.emit es).take n)) := by
+  intro s es u hs hr
+  induction hr with
+  | refl s =>
+    intro n hn
+    simp only [emitted, List.flatMap_nil, List.length_nil] at hn
+    have hn0 : n = 0 := by omega
+    subst hn0
+    exact hs.1
+  | cons e hstep _ ih =>
+    intro n hn
+    obtain ⟨hinv, hev, -⟩ := cstep_memFree_class F hf hc hs hstep
+    simp only [emitted, List.flatMap_cons, List.length_append] at hn
+    simp only [emitted, List.flatMap_cons] at ⊢
+    by_cases hn1 : n ≤ (CEv.emit e).length
+    · rw [mem_take_append_of_le hn1]
+      exact memRefInvFree_after_emit_take hs hev hn1
+    · have hn_eq : n = (CEv.emit e).length + (n - (CEv.emit e).length) := by omega
+      rw [hn_eq]
+      rw [mem_take_append_length_add, mem_after_append, ← ref_after_emit hstep]
+      exact ih hinv (by simp only [emitted]; omega)
 
 end Gabbro.Core.Goal.M1.Inout
