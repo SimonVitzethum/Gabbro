@@ -401,6 +401,23 @@ theorem priv_hist_facts_step {M : CodeModel} (hE : M.elaborate = elaborateText)
         rw [hAdv]
         exact priv_hist_facts_step_recv_some hE hf hc ha hinv hpcEnd hnewest hform hask0 hask1 hask2
           hcond hrecvAt hd
-  · exact priv_hist_facts_step_wait hE hf hc ha hinv hpcEnd hnewest hform hask0 hask1 hask2 hcond hd
+  · have hAdv : privAdv hw (M.init p_priv) a h0 =
+        (none, lastState (M.init p_priv) h0) :=
+      schedAdv_wait (c := 0) (recvAt := recvAtPriv a) hcond
+    have hrnd : randomDraw (Decl.ofText p_priv) (privAdv hw (M.init p_priv) a h0).1 =
+        none := by
+      rw [hAdv]
+      rfl
+    have hmatch : (match (randomDraw (Decl.ofText p_priv)
+          (privAdv hw (M.init p_priv) a h0).1).map (fun r => r.2.2) with
+        | some val => withDraw (Decl.ofText p_priv) (lastState (M.init p_priv) h0) (privAdv hw (M.init p_priv) a h0) d
+        | none => privAdv hw (M.init p_priv) a h0) =
+        privAdv hw (M.init p_priv) a h0 :=
+      match_map_none_gen (u := lastState (M.init p_priv) h0) (d := d) (show ((randomDraw (Decl.ofText p_priv)
+        (privAdv hw (M.init p_priv) a h0).1).map (fun r => r.2.2)) = none from by
+      rw [hrnd]
+      simp only [Option.map_none])
+    rw [hmatch, hAdv]
+    exact priv_hist_facts_step_wait hE hf hc ha hinv hpcEnd hnewest hform hask0 hask1 hask2 hcond hd
 
 end Gabbro.Core.Goal.M1
