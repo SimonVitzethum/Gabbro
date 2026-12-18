@@ -173,24 +173,23 @@ theorem liveB_succ_of_unchanged {M : CodeModel} (F : PBigFacts M) {x : Execution
            subst hee
            refine ⟨?_, ?_, ?_⟩
            · intro c h d shp hcon hEqB
+             have hpcS : (t.atJoin (M.code p_big).joinAt).pc = t.pc := rfl
              first
                | (cases hcon; omega)
                | (cases hcon
-                  first
-                    | exact (hE K _ (by omega) hact
-                        (Or.inl (by unfold GenCapRange GenCapRangeB; omega))
-                        (genB_alive hgenBs hact)
-                        (genB_alive hgenBs (Or.inl (by
-                          unfold GenCapRange GenCapRangeB; omega)))) hEqB.symm
-                    | (rcases hKsucc with hS | ⟨s2, hLS, hrS⟩
-                       · unfold GenCapRange GenCapRangeB at hS
-                         have hpcS : (t.atJoin (M.code p_big).joinAt).pc = t.pc := rfl
-                         simp only [TCtl.next, hpcS, hpc] at hS
-                         omega
-                       · unfold LinkPair LinkPairB at hLS
-                         have hpcS : (t.atJoin (M.code p_big).joinAt).pc = t.pc := rfl
-                         simp only [TCtl.next, hpcS, hpc] at hLS
-                         omega))
+                  rcases hKsucc with hS | ⟨s2, hLS, hrS⟩
+                  · unfold GenCapRange GenCapRangeB at hS
+                    rcases hS with ⟨rfl, hSr⟩ | ⟨rfl, hSr⟩ | ⟨rfl, hSr⟩ | ⟨rfl, hSr⟩
+                    all_goals first
+                      | exact (hE K _ (by omega) hact
+                          (Or.inl (by unfold GenCapRange GenCapRangeB; omega))
+                          (genB_alive hgenBs hact)
+                          (genB_alive hgenBs (Or.inl (by
+                            unfold GenCapRange GenCapRangeB; omega)))) hEqB.symm
+                      | (simp only [TCtl.next, hpcS, hpc] at hSr; omega)
+                  · unfold LinkPair LinkPairB at hLS
+                    simp only [TCtl.next, hpcS, hpc] at hLS
+                    omega)
            · intro hcon; cases hcon
            · intro c sz3 gn3 ow3 lb3 kd3 pu3 du3 ly3 shp3 hcon
              first
