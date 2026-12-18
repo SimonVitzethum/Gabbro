@@ -123,7 +123,7 @@ theorem priv_hist_facts_step_none {M : CodeModel} (hE : M.elaborate = elaborateT
       ((actChoice (elaborateText p_priv) hw u 0).2.ref.ended 0 = false) ∨
     (((actChoice (elaborateText p_priv) hw u 0).2.ctl 0).pc = 35 ∧
       ((actChoice (elaborateText p_priv) hw u 0).2.ref.ended 0 = true ∧
-        actsCount 0 (h0 ++ [actChoice (elaborateText p_priv) hw u 0]) = 26)) := by
+        actsCount 0 (h0 ++ [actChoice (elaborateText p_priv) hw u 0]) = 26))) := by
     rcases hpcEnd with ⟨hpcu, hendu⟩ | ⟨hpcu, hendu, -⟩
     · by_cases his : i = .stop
       · have hpc29 : (u.ctl 0).pc = 35 := priv_pc_eq_29_of_stop hi his
