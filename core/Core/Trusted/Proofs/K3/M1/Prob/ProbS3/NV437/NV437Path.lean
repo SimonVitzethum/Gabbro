@@ -70,7 +70,7 @@ theorem endsSchedPath_draw {M : CodeModel} {os : S.Os} {hw : S.SHw}
       if k = 4 then some [1, 1] else none := by
   obtain ⟨hreached, hinv, -, -, -, -, hthreadk, hofferk⟩ :=
     endsSchedPath_inv hE hf ht hos hos0 hhw k
-  obtain ⟨honly, ⟨t, ht0⟩, hinvt⟩ := hinv
+  obtain ⟨honly, ⟨t, ht0⟩, hinvt, -⟩ := hinv
   obtain ⟨hentryt, hbuft, hrip16, hblockedc, hdonec, hrdi, hrax2c, hrax8c, hrax15c, hr12c,
     hraxltc, hrbxc, hflags6c, hloopc⟩ := hinvt t ht0
   obtain ⟨hdonef, hripk, hblocked2, hblocked34⟩ := hthreadk t ht0
@@ -348,7 +348,7 @@ theorem k3m1_nv437 {M : CodeModel} (hE : M.elaborate = elaborateText)
     have hctx0 : (M.simage p_ends).decl.ctxOf 0 = some 0 := by
       rw [show (M.simage p_ends).decl = M.sdeclOf p_ends from rfl]
       simp only [sdeclOf_ctxOf_single (M := M) pEnds_text.2.2.2.1, ↓reduceIte]
-    obtain ⟨-, ⟨t120, ht120⟩, hinvt120⟩ := hinv120
+    obtain ⟨-, ⟨t120, ht120⟩, hinvt120, -⟩ := hinv120
     obtain ⟨hentry120, -, -, -, -, -, -, -, -, -, -, -, -, -⟩ := hinvt120 t120 ht120
     obtain ⟨hdone120, -, -, -⟩ := hthread120 t120 ht120
     have hwithout : S.WithoutEndS (M.simage p_ends) S.genericOs 0 100

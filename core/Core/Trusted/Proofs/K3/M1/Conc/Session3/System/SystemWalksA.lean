@@ -69,69 +69,109 @@ theorem linkTrace_add (l : Link) (label : Nat → Nat → Option CEv) (a b : Nat
     `false` self-loop, or the `true` self-loop. -/
 theorem linkStep_sess_form {M : CodeModel} (hE : M.elaborate = elaborateText)
     {hs : Nat → Hw} (hrows : ∀ k, k < 2 → M.rowsHold (sessPair.getD k "") (hs k))
-    {state : Nat → Nat → CSys} {label : Nat → Nat → Option CEv}
-    (h0 : state 0 = fun k => M.init (sessPair.getD k ""))
+    {state : Nat → (Nat → CSys) × Buffer} {label : Nat → Nat → Option CEv}
+    (h0 : state 0 = ((fun k => M.init (sessPair.getD k "")), []))
     (hstep : ∀ t, SysStep (fun k => M.code (sessPair.getD k ""))
       (fun k => M.decl (sessPair.getD k "")) hs 2 sessWiring (state t) (label t)
       (state (t + 1))) (t : Nat) :
     linkStep sessLink (label t) = [] ∨ linkStep sessLink (label t) = [(false, 0)] ∨
       linkStep sessLink (label t) = [(true, 0)] := by
   obtain ⟨-, hforms⟩ := sessSysRun_inv hE hrows h0 hstep
+  have hone : label t 0 = none ∨ label t 1 = none := by
+    have hlabform : (∃ k e, label t = only k e) ∨ label t = (fun _ => none) := by
+      have hs := hstep t
+      generalize hst : state t = st at hs
+      generalize hst1 : state (t + 1) = st1 at hs
+      generalize hlab : label t = lb at hs
+      cases hs
+      · exact Or.inl ⟨_, _, rfl⟩
+      · exact Or.inl ⟨_, _, rfl⟩
+      · exact Or.inl ⟨_, _, rfl⟩
+      · exact Or.inr rfl
+      · exact Or.inr rfl
+      · exact Or.inr rfl
+      · exact Or.inr rfl
+    rcases hlabform with ⟨k, e, hlab2⟩ | hlab2
+    · rw [hlab2]
+      by_cases hk : k = 0
+      · right
+        simp only [only, hk]
+        exact if_neg (by omega)
+      · left
+        simp only [only]
+        exact if_neg (fun h => hk h.symm)
+    · rw [hlab2]
+      exact Or.inl rfl
   have h0f := hforms t 0 (show (0 : Nat) < 2 by omega)
   have h1f := hforms t 1 (show (1 : Nat) < 2 by omega)
   rcases h0f with h0n | h0form <;> rcases h1f with h1n | h1form
   · left
-    simp only [linkStep, sessLink, h0n, h1n]
-  · left
-    simp only [linkStep, sessLink, h0n]
-  · left
-    simp only [linkStep, sessLink, h1n]
-    rcases h0form with (⟨d, cell, w, hev, -⟩ | ⟨d, cell, w, hev, -⟩ |
+    simp only [linkStep, sessLink, h0n, h1n, List.nil_append]
+  · rcases h1form with (⟨d, cell, w, hev, -⟩ | ⟨d, cell, w, hev, -⟩ |
       ⟨d, cell, w, hev, -⟩ | ⟨v, d, cell, w, hev, -, -⟩ | ⟨d, cell, w, hev, -⟩ |
       ⟨m, hev, -, -⟩ | hev | ⟨l, hev⟩ | ⟨pc, n, cell, w, sc, ds, hev, -⟩ |
-      ⟨cell, w, hev⟩) <;> simp only [linkStep, sessLink, hev]
+      ⟨cell, w, hev⟩) <;>
+      simp only [linkStep, sessLink, h0n, hev, List.nil_append, List.append_nil] <;>
+      first
+        | trivial
+        | exact Or.inl rfl
+        | exact Or.inr (Or.inl rfl)
+        | exact Or.inr (Or.inr rfl)
   · rcases h0form with (⟨d, cell, w, hev, -⟩ | ⟨d, cell, w, hev, -⟩ |
       ⟨d, cell, w, hev, -⟩ | ⟨v, d, cell, w, hev, -, -⟩ | ⟨d, cell, w, hev, -⟩ |
       ⟨m, hev, -, -⟩ | hev | ⟨l, hev⟩ | ⟨pc, n, cell, w, sc, ds, hev, -⟩ |
       ⟨cell, w, hev⟩) <;>
-      rcases h1form with (⟨d', cell', w', hev', -⟩ | ⟨d', cell', w', hev', -⟩ |
-        ⟨d', cell', w', hev', -⟩ | ⟨v', d', cell', w', hev', -, -⟩ |
-        ⟨d', cell', w', hev', -⟩ | ⟨m', hev', -, -⟩ | hev' | ⟨l', hev'⟩ |
-        ⟨pc', n', cell', w', sc', ds', hev', -⟩ | ⟨cell', w', hev'⟩) <;>
-      simp only [linkStep, sessLink, hev, hev'] <;>
+      simp only [linkStep, sessLink, h1n, hev, List.nil_append, List.append_nil] <;>
       first
-        | exact True.intro
-        | exact Or.inl True.intro
-        | exact Or.inr (Or.inl True.intro)
-        | exact Or.inr (Or.inr True.intro)
+        | trivial
         | exact Or.inl rfl
         | exact Or.inr (Or.inl rfl)
         | exact Or.inr (Or.inr rfl)
+  · rcases hone with h0n | h1n
+    · rcases h1form with (⟨d', cell', w', hev', -⟩ | ⟨d', cell', w', hev', -⟩ |
+        ⟨d', cell', w', hev', -⟩ | ⟨v', d', cell', w', hev', -, -⟩ |
+        ⟨d', cell', w', hev', -⟩ | ⟨m', hev', -, -⟩ | hev' | ⟨l', hev'⟩ |
+        ⟨pc', n', cell', w', sc', ds', hev', -⟩ | ⟨cell', w', hev'⟩) <;>
+        simp only [linkStep, sessLink, h0n, hev', List.nil_append, List.append_nil] <;>
+        first
+          | trivial
+          | exact Or.inl rfl
+          | exact Or.inr (Or.inl rfl)
+          | exact Or.inr (Or.inr rfl)
+    · rcases h0form with (⟨d, cell, w, hev, -⟩ | ⟨d, cell, w, hev, -⟩ |
+        ⟨d, cell, w, hev, -⟩ | ⟨v, d, cell, w, hev, -, -⟩ | ⟨d, cell, w, hev, -⟩ |
+        ⟨m, hev, -, -⟩ | hev | ⟨l, hev⟩ | ⟨pc, n, cell, w, sc, ds, hev, -⟩ |
+        ⟨cell, w, hev⟩) <;>
+        simp only [linkStep, sessLink, h1n, hev, List.nil_append, List.append_nil] <;>
+        first
+          | trivial
+          | exact Or.inl rfl
+          | exact Or.inr (Or.inl rfl)
+          | exact Or.inr (Or.inr rfl)
 
 /-- The session-walks clause of `SystemKept` for the session pair over A: over
     every stretch, the delivered steps of the pair walk the session from `0`. -/
 theorem k3m1_sess_sysWalks {M : CodeModel} (hE : M.elaborate = elaborateText)
     {hs : Nat → Hw} (hrows : ∀ k, k < 2 → M.rowsHold (sessPair.getD k "") (hs k))
-    {state : Nat → Nat → CSys} {label : Nat → Nat → Option CEv}
-    (h0 : state 0 = fun k => M.init (sessPair.getD k ""))
+    {state : Nat → (Nat → CSys) × Buffer} {label : Nat → Nat → Option CEv}
+    (h0 : state 0 = ((fun k => M.init (sessPair.getD k "")), []))
     (hstep : ∀ t, SysStep (fun k => M.code (sessPair.getD k ""))
       (fun k => M.decl (sessPair.getD k "")) hs 2 sessWiring (state t) (label t)
       (state (t + 1))) :
-    ∀ l ∈ sessWiring, ∀ q ts t0 t,
+    ∀ l ∈ sessWiring, (hs l.a).authenticLink = true → (hs l.b).authenticLink = true →
+      ∀ q ts t0 t,
       ((fun k => M.decl (sessPair.getD k "")) l.a).session l.ch₁ = some (q, false, ts) →
       t0 ≤ t →
       (t0 = 0 ∨ ∃ sa sb, sa < t0 ∧ sb < t0 ∧
         label sa l.a = some (.env .crash) ∧ label sb l.b = some (.env .crash) ∧
         ∀ s, Nat.max sa sb ≤ s → s < t0 → linkStep l (label s) = []) →
+      (∀ x ∈ (state t0).2, ¬ (x.1 = l.b ∧ x.2.1 = l.c₂ ∧ x.2.2.qid = l.q₂) ∧
+        ¬ (x.1 = l.a ∧ x.2.1 = l.c₁ ∧ x.2.2.qid = l.q₁)) →
       (∀ s, t0 ≤ s → s < t → label s l.a ≠ some (.env .crash) ∧
-        label s l.b ≠ some (.env .crash) ∧
-        ¬ (∃ j c m, deliver (sessWiring.out l.a) (label s l.a) = some (j, c, m) ∧
-          j = l.b ∧ label s l.b = none) ∧
-        ¬ (∃ j c m, deliver (sessWiring.out l.b) (label s l.b) = some (j, c, m) ∧
-          j = l.a ∧ label s l.a = none)) →
+        label s l.b ≠ some (.env .crash)) →
       walksSession ts 0 ((linkTrace l label t).drop (linkTrace l label t0).length) =
         true := by
-  intro l hl q ts t0 t hsession ht0 _ _
+  intro l hl _ _ q ts t0 t hsession ht0 _ _ _
   simp only [sessWiring, List.mem_singleton] at hl
   subst hl
   have hts : ts = sessTs := by

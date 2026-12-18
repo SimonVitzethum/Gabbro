@@ -133,6 +133,11 @@ structure Hw where
       (`FairRun`), and on S the host's scheduler is fair (`Os.fairSched`) (row 19, `fair`); the progress
       legs name this field, so progress is promised only on hardware and hosts that carry it. -/
   fair : Bool := false
+  /-- The links into this program are authentic (row 20, `authenticLink`): no message is forged on a
+      question a link feeds to this program, linked messages arrive in the order sent, exactly once and
+      uncorrupted; without it the environment may delay, reorder, duplicate, discard and corrupt linked
+      messages in flight (`Runs.Compose`). -/
+  authenticLink : Bool := false
 
 /-- The cryptographic hardness the goal assumes of the hardware's hash functions and key store, as a
     predicate on the hardware choice: the keyed hash reveals nothing of its data to one who lacks the key
@@ -273,7 +278,9 @@ def allocWords (pw : Nat) (ins : Instr) (v : View) : Nat := match ins with
     chooses, at the declared weights (`Hw.freshRandom`); kind 18 is a platform that keeps the image and the
     runtime's bookkeeping intact against faults of memory and every outside party (`Hw.imageIntact`); kind
     19 is fairness of hardware and host (`Hw.fair`: a context enabled again and again also acts again and
-    again). Kinds 20 to 31 are no rows yet: `DeclsWellFormed` refuses a text that selects one. -/
+    again); kind 20 is an authentic link (the wire into the program forges nothing on a fed question,
+    delivers in the order sent, exactly once and uncorrupted). Kinds 21 to 31 are no rows yet:
+    `DeclsWellFormed` refuses a text that selects one. -/
 def catalogue (i : Nat) : Row :=
   match i % 32 with
   | 0 => ⟨"confined", fun h => h.confined (i / 32) = true ∧ h.pageWords ≠ 0 ∧ h.iommuFlushOnRevoke = true⟩
@@ -312,6 +319,7 @@ def catalogue (i : Nat) : Row :=
   | 17 => ⟨"freshRandom", fun h => h.freshRandom = true⟩
   | 18 => ⟨"imageIntact", fun h => h.imageIntact = true⟩
   | 19 => ⟨"fair", fun h => h.fair = true⟩
+  | 20 => ⟨"authenticLink", fun h => h.authenticLink = true⟩
   | _ => ⟨"none", fun _ => False⟩
 
 end Gabbro.Core.Ref

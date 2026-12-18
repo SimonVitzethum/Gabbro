@@ -41,7 +41,7 @@ theorem endsHistInv_preserved {M : CodeModel} {os : S.Os} {hw : S.SHw}
   obtain ⟨hreach, hinv0, hcomp, hstop⟩ := hinv
   obtain ⟨t, ht0⟩ := hinv0.2.1
   obtain ⟨hentry, hbuf, hrip16, hblocked, hdonei, hrdi, hrax2, hrax8, hrax15, hr12i,
-    hraxlt, hrbx, hflags6, hloopi⟩ := hinv0.2.2 t ht0
+    hraxlt, hrbx, hflags6, hloopi⟩ := hinv0.2.2.1 t ht0
   obtain ⟨haiff, hav, harax, har12, haloop, hsteps⟩ := hcomp t ht0
   have hio : (M.simage p_ends).io = S.genericContract.io := by
     have h := (scontract_generic (M := M) pEnds_text.2.2.1 pEnds_text.2.2.2.2).1
@@ -123,14 +123,14 @@ theorem endsHistInv_preserved {M : CodeModel} {os : S.Os} {hw : S.SHw}
         hreg h1none h2last
     · generalize hgen2 : (S.pickS (M.simage p_ends) os hw A h d).2 = st' at hstep
       cases hstep with
-      | exec hk hdonex hblockedx hcodei henc hexec hbl hmf hsp =>
+      | exec hk hdonex hblockedx hcodei henc hexec hbl hmf hsp hstopn =>
           · exact endsHistInv_preserved_exec hE hf ht hos hos0 hhw hinv0' ht0' hentry hbuf hrip16 hdonei hctx0
               hctx_of_t hreach'
               hlast hnotbad hfrozen hstop hinv0 hcomp haiff hav harax har12 haloop hsteps hgen2 he1 hio hcpu hsys
               hstops_ne hspawn_none hblocks0 hd hrdi hrax2 hrax8 hrax15 ⟨icode, hicode⟩ hreg hk hdonex hblockedx
                   hcodei henc
-              hexec hbl hmf hsp (S.SStep.exec hk hdonex hblockedx hcodei henc hexec hbl hmf hsp) rfl rfl
-      | call hk hdonex hcodei hstops hspawn hbuflim hblocks hrbound hbytes hans =>
+              hexec hbl hmf hsp (S.SStep.exec hk hdonex hblockedx hcodei henc hexec hbl hmf hsp hstopn) rfl rfl
+      | call hk hdonex hcodei hstops hspawn hbuflim hblocks hrbound hbytes hans _ =>
           by_cases hdraw : S.drawS (M.simage p_ends) (A h) = some [1, 1]
           · exact endsHistInv_preserved_call_draw hE hf ht hos hos0 hhw hinv0' ht0' hentry hbuf hrip16 hdonei hctx0
               hctx_of_t
@@ -144,7 +144,7 @@ theorem endsHistInv_preserved {M : CodeModel} {os : S.Os} {hw : S.SHw}
               hsys hstops_ne hspawn_none hblocks0 hd hrdi hrax2 hrax8 hrax15 ⟨icode, hicode⟩ hreg hk hdonex hcodei
                   hstops
               hspawn hbuflim hblocks hrbound hbytes hans hdraw rfl rfl
-      | wait hk hdonex hcodei hblocks hblockedf =>
+      | wait hk hdonex hcodei hblocks hblockedf _ =>
           · exact endsHistInv_preserved_wait hE hf ht hos hos0 hhw hinv0' ht0' hentry hbuf hrip16 hdonei hctx0
               hctx_of_t hreach'
               hlast hnotbad hfrozen hstop hinv0 hcomp haiff hav harax har12 haloop hsteps hgen2 he1 hio hcpu hsys
@@ -162,7 +162,7 @@ theorem endsHistInv_preserved {M : CodeModel} {os : S.Os} {hw : S.SHw}
               hctx_of_t hreach'
               hlast hnotbad hfrozen hstop hinv0 hcomp haiff hav harax har12 haloop hsteps hgen2 he1 hio hcpu hsys
               hstops_ne hspawn_none hblocks0 hd hrdi hrax2 hrax8 hrax15 ⟨icode, hicode⟩ hreg h1 h2 rfl
-      | spec hk hdonex hblockedx htrans =>
+      | spec hk hdonex hblockedx htrans _ =>
           · exact endsHistInv_preserved_spec hE hf ht hos hos0 hhw hinv0' ht0' hentry hbuf hrip16 hdonei hctx0
               hctx_of_t hreach'
               hlast hnotbad hfrozen hstop hinv0 hcomp haiff hav harax har12 haloop hsteps hgen2 he1 hio hcpu hsys
@@ -235,6 +235,9 @@ theorem endsHistInv_preserved {M : CodeModel} {os : S.Os} {hw : S.SHw}
               hctx_of_t hreach'
               hlast hnotbad hfrozen hstop hinv0 hcomp haiff hav harax har12 haloop hsteps hgen2 he1 hio hcpu hsys
               hstops_ne hspawn_none hblocks0 hd hrdi hrax2 hrax8 hrax15 hicode hreg hk hdonef hblockedf hbad
+      | stopNow _ _ hstopin _ =>
+          rw [hinv0'.2.2.2] at hstopin
+          exact absurd hstopin List.not_mem_nil
   · have hbad : ∃ ch ∈ h, ch.1 = some .crash ∨ ∃ a v, ch.1 = some (.fault a v) := by
       by_contra hcon
       apply hfrozen

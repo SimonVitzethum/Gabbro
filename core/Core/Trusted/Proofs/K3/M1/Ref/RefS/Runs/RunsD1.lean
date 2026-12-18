@@ -93,7 +93,7 @@ theorem ref232_7 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       (S.SState.start S.genericOs).stale,
     (S.SState.start S.genericOs).starts, (S.SState.start S.genericOs).quot,
     (S.SState.start S.genericOs).flushing, (S.SState.start S.genericOs).mapped,
-    (S.SState.start S.genericOs).offer⟩ with hs1def
+    (S.SState.start S.genericOs).offer, (S.SState.start S.genericOs).hist, (S.SState.start S.genericOs).stopping⟩ with hs1def
   have hstep0 : S.SStep (M.simage (rText [.faults 1 none, .switch 10007 10007])).code S.genericOs hw
       (S.SState.start S.genericOs) (.fault 0 1) s1 :=
     S.SStep.fault hfaultT (by omega)
@@ -121,7 +121,7 @@ theorem ref232_7 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
         rfl
       rw [hb]
       simp only [List.length_nil]
-      omega)
+      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
   set t2 : S.Thread := (t0.set .rax (S.read64 (t0.view s1.mem) (t0.addr ⟨.rbx, 0⟩))).next
     with ht2def
   set s2 := execSucc s1 0 t2 s1.mem with hs2def
@@ -137,7 +137,7 @@ theorem ref232_7 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       have hb : ((t2.set .rbx 0).next).buf = [] := rfl
       rw [hb]
       simp only [List.length_nil]
-      omega)
+      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
   set t3 : S.Thread := (t2.set .rbx 0).next with ht3def
   set s3 := execSucc s2 0 t3 s2.mem with hs3def
   have ht3 : s3.threads 0 = some t3 := by

@@ -20,18 +20,20 @@ open Gabbro.Core.Axiomatic
 /-- The reachable-state invariant of `r433` on S. -/
 def r433Inv (s : S.SState) : Prop :=
   (∀ j, j ≠ 0 → s.threads j = none) ∧ (∃ t, s.threads 0 = some t) ∧
-  ∀ t, s.threads 0 = some t →
+  (∀ t, s.threads 0 = some t →
     t.entry = 0 ∧ t.buf = [] ∧ t.rip ≤ 5 ∧
     (t.blocked = true → t.rip = 2) ∧
     (t.done = true → t.rip = 5) ∧
     (t.rip = 5 → t.done = true) ∧
     (1 ≤ t.rip → t.reg .rdi = 0) ∧
     (t.rip = 2 → t.reg .rax = 0) ∧
-    (t.rip = 4 → t.reg .rax = 4)
+    (t.rip = 4 → t.reg .rax = 4)) ∧
+  s.stopping = []
 
 /-- The start state satisfies the invariant of `r433`. -/
 theorem r433Inv_start (os : S.Os) : r433Inv (S.SState.start os) := by
-  refine ⟨fun j hj => ?_, ⟨S.Thread.start os.startRegs os.startFlags, rfl⟩, fun t ht => ?_⟩
+  refine ⟨fun j hj => ?_, ⟨S.Thread.start os.startRegs os.startFlags, rfl⟩, fun t ht => ?_,
+    rfl⟩
   · show (if j = 0 then some (S.Thread.start os.startRegs os.startFlags) else none) = none
     rw [if_neg hj]
   · have ht0 : t = S.Thread.start os.startRegs os.startFlags := by
@@ -55,7 +57,7 @@ theorem r433Inv_step {M : CodeModel} {os : S.Os} {hw : S.SHw}
     {s s' : S.SState} {e : S.SEv} (hinv : r433Inv s)
     (hstep : S.SStep (M.simage r433).code os hw s e s') : r433Inv s' := by
   have hinv0 : r433Inv s := hinv
-  obtain ⟨honly, ⟨t, ht0⟩, hinvt⟩ := hinv
+  obtain ⟨honly, ⟨t, ht0⟩, hinvt, hstopping⟩ := hinv
   obtain ⟨hentry, hbuf, hrip5, hblockedc, hdonec, hrip5donec, hrdi, hrax2c, hrax4c⟩ := hinvt t ht0
   have hos : S.OsOk S.genericContract os :=
     osOk_generic_of_scontract r433_text.2.2.1 r433_text.2.2.2.2 hos0
@@ -70,8 +72,8 @@ theorem r433Inv_step {M : CodeModel} {os : S.Os} {hw : S.SHw}
   by_cases hrip5eq : t.rip = 5
   · have hdonetrue : t.done = true := hrip5donec hrip5eq
     cases hstep with
-    | exec hk hd hb hcode henc hexec' hbl hmf hsp =>
-        rename_i k tt t' i m'
+    | exec hk hd hb hcode henc hexec' hbl hmf hsp _ =>
+        rename_i k tt t' i m' _
         by_cases hk0 : k = 0
         · subst hk0
           rw [ht0] at hk
@@ -90,8 +92,8 @@ theorem r433Inv_step {M : CodeModel} {os : S.Os} {hw : S.SHw}
           cases hbufk
         · rw [honly k hk0] at hk
           cases hk
-    | call hk hd hcodei hstops hspawn hbuflim hblocks hrbound hbytes hans =>
-        rename_i k r tt ps
+    | call hk hd hcodei hstops hspawn hbuflim hblocks hrbound hbytes hans _ =>
+        rename_i k r tt ps _
         by_cases hk0 : k = 0
         · subst hk0
           rw [ht0] at hk
@@ -100,8 +102,8 @@ theorem r433Inv_step {M : CodeModel} {os : S.Os} {hw : S.SHw}
           exact absurd hd (by rw [hdonetrue]; decide)
         · rw [honly k hk0] at hk
           cases hk
-    | flush hk hd hb hcodei henc =>
-        rename_i k tt o
+    | flush hk hd hb hcodei henc _ =>
+        rename_i k tt o _
         by_cases hk0 : k = 0
         · subst hk0
           rw [ht0] at hk
@@ -109,10 +111,10 @@ theorem r433Inv_step {M : CodeModel} {os : S.Os} {hw : S.SHw}
           exact absurd hd (by rw [hdonetrue]; decide)
         · rw [honly k hk0] at hk
           cases hk
-    | evict => exact ⟨honly, ⟨t, ht0⟩, hinvt⟩
+    | evict => exact ⟨honly, ⟨t, ht0⟩, hinvt, hstopping⟩
     | crash _ =>
         refine ⟨fun j hj => ?_, ⟨S.Thread.start (os.restartRegs (s.starts + 1))
-          (os.restartFlags (s.starts + 1)), rfl⟩, fun tt htt => ?_⟩
+          (os.restartFlags (s.starts + 1)), rfl⟩, fun tt htt => ?_, rfl⟩
         · show (if j = 0 then some (S.Thread.start (os.restartRegs (s.starts + 1))
             (os.restartFlags (s.starts + 1))) else none) = none
           rw [if_neg hj]
@@ -130,9 +132,9 @@ theorem r433Inv_step {M : CodeModel} {os : S.Os} {hw : S.SHw}
           · intro hr; rw [hrip0] at hr; exact absurd hr (by decide)
           · intro hr; rw [hrip0] at hr; exact absurd hr (by decide)
           · intro hr; rw [hrip0] at hr; exact absurd hr (by decide)
-    | fault h1 h2 => exact ⟨honly, ⟨t, ht0⟩, hinvt⟩
-    | glitch hgl hv hk hd hb =>
-        rename_i k tt r v
+    | fault h1 h2 => exact ⟨honly, ⟨t, ht0⟩, hinvt, hstopping⟩
+    | glitch hgl hv hk hd hb _ =>
+        rename_i k tt r v _
         by_cases hk0 : k = 0
         · subst hk0
           rw [ht0] at hk
@@ -140,8 +142,8 @@ theorem r433Inv_step {M : CodeModel} {os : S.Os} {hw : S.SHw}
           exact absurd hd (by rw [hdonetrue]; decide)
         · rw [honly k hk0] at hk
           cases hk
-    | spec hk hd hb htrans =>
-        rename_i k tt sc obs
+    | spec hk hd hb htrans _ =>
+        rename_i k tt sc obs _
         by_cases hk0 : k = 0
         · subst hk0
           rw [ht0] at hk
@@ -150,11 +152,11 @@ theorem r433Inv_step {M : CodeModel} {os : S.Os} {hw : S.SHw}
           exact absurd hd (by rw [hdonetrue]; decide)
         · rw [honly k hk0] at hk
           cases hk
-    | outside hvlt => exact ⟨honly, ⟨t, ht0⟩, hinvt⟩
+    | outside hvlt => exact ⟨honly, ⟨t, ht0⟩, hinvt, hstopping⟩
     | outsideRead => exact hinv0
     | sampled h1 h2 h3 h4 => exact hinv0
-    | trap hk hd hb hcodei hnd =>
-        rename_i k tt rdiv
+    | trap hk hd hb hcodei hnd _ =>
+        rename_i k tt rdiv _
         by_cases hk0 : k = 0
         · subst hk0
           rw [ht0] at hk
@@ -162,9 +164,9 @@ theorem r433Inv_step {M : CodeModel} {os : S.Os} {hw : S.SHw}
           exact absurd hd (by rw [hdonetrue]; decide)
         · rw [honly k hk0] at hk
           cases hk
-    | flushDone hmem => exact ⟨honly, ⟨t, ht0⟩, hinvt⟩
-    | wait hk hd hcodei hblocks hb =>
-        rename_i k tt
+    | flushDone hmem => exact ⟨honly, ⟨t, ht0⟩, hinvt, hstopping⟩
+    | wait hk hd hcodei hblocks hb _ =>
+        rename_i k tt _
         by_cases hk0 : k = 0
         · subst hk0
           rw [ht0] at hk
@@ -173,8 +175,8 @@ theorem r433Inv_step {M : CodeModel} {os : S.Os} {hw : S.SHw}
           exact absurd hd (by rw [hdonetrue]; decide)
         · rw [honly k hk0] at hk
           cases hk
-    | splitTrap hk hd hb henc hsplit hcodei hlt =>
-        rename_i k tt o rreg
+    | splitTrap hk hd hb henc hsplit hcodei hlt _ =>
+        rename_i k tt o rreg _
         by_cases hk0 : k = 0
         · subst hk0
           rw [ht0] at hk
@@ -192,8 +194,8 @@ theorem r433Inv_step {M : CodeModel} {os : S.Os} {hw : S.SHw}
           exact absurd hd (by rw [hdonetrue]; decide)
         · rw [honly k hk0] at hk
           cases hk
-    | udTrap hk hd hb hbad =>
-        rename_i k tt
+    | udTrap hk hd hb hbad _ =>
+        rename_i k tt _
         by_cases hk0 : k = 0
         · subst hk0
           rw [ht0] at hk
@@ -201,6 +203,9 @@ theorem r433Inv_step {M : CodeModel} {os : S.Os} {hw : S.SHw}
           exact absurd hd (by rw [hdonetrue]; decide)
         · rw [honly k hk0] at hk
           cases hk
+    | stopNow _ _ hstopin _ =>
+        rw [hstopping] at hstopin
+        exact absurd hstopin List.not_mem_nil
   ·
     have hcoderip : ∃ i, (M.simage r433).code t.rip = some i := by
       have hlt : t.rip < r433Template.length := by
@@ -226,10 +231,10 @@ theorem r433Inv_step {M : CodeModel} {os : S.Os} {hw : S.SHw}
       cases hd : t.done with
       | false => rfl
       | true => exact absurd (hdonec hd) hc
-    obtain ⟨t', ht'0, honly', hbuf', hentry', hclass⟩ :=
-      step_class (r433_image_code hf ht) r433Template_kind hos hio hcpu honly ht0 hbuf hcoderip
-        hsys hstep
-    refine ⟨honly', ⟨t', ht'0⟩, fun tt htt => ?_⟩
+    obtain ⟨t', ht'0, honly', hbuf', hentry', hclass, hstop'⟩ :=
+      step_class (r433_image_code hf ht) r433Template_kind hos hio hcpu honly ht0 hstopping
+        hbuf hcoderip hsys hstep
+    refine ⟨honly', ⟨t', ht'0⟩, fun tt htt => ?_, hstop'⟩
     rw [ht'0] at htt
     cases htt
     rcases hclass with ⟨i, t'', he, hcodei, hexec, ⟨rfl, _, _⟩⟩ |
@@ -238,8 +243,8 @@ theorem r433Inv_step {M : CodeModel} {os : S.Os} {hw : S.SHw}
       ⟨he, rfl⟩ | ⟨rfl, hthreads⟩
     · have hdonex0 : t.done = false := by
         cases hstep with
-        | exec hk hd hb hcode henc hexec' hbl hmf hsp =>
-            rename_i k tt t' i m'
+        | exec hk hd hb hcode henc hexec' hbl hmf hsp _ =>
+            rename_i k tt t' i m' _
             by_cases hk0 : k = 0
             · subst hk0
               rw [ht0] at hk
@@ -264,6 +269,7 @@ theorem r433Inv_step {M : CodeModel} {os : S.Os} {hw : S.SHw}
         | splitTrap => injection he
         | outsideOffer => injection he
         | udTrap => injection he
+        | stopNow => injection he
       have hcases : t.rip = 0 ∨ t.rip = 1 ∨ t.rip = 2 ∨ t.rip = 3 ∨ t.rip = 4 ∨ t.rip = 5 := by
         omega
       rcases hcases with h | h | h | h | h | h

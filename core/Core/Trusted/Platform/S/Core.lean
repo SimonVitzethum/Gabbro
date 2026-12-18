@@ -192,6 +192,10 @@ structure Pending where
   addr : Nat
   bytes : List Nat
 
+/-- The host history: every call answered so far in this start (call number, arguments, result and
+    stores), in order; the host's answer relation reads it (`Os.answer`). -/
+abbrev HostHist := List (Nat × List Nat × Nat × List Pending)
+
 /-- The memory with a buffered store applied. -/
 def Pending.apply (p : Pending) (m : Bytes) : Bytes :=
   fun x => if p.addr ≤ x ∧ x < p.addr + p.bytes.length then (p.bytes.getD (x - p.addr) 0) % 256 else m x
@@ -250,6 +254,15 @@ structure SState where
   /-- The outside acts outstanding for blocking calls: the (thread, call number) each outside offer made
       ready and the answering call consumes; several threads may be ready at once. -/
   offer : List (Nat × Nat) := []
+  /-- The host history of this start: every call answered so far (its number, arguments, result and
+      stores), in order; the answer relation reads it (`Os.answer`), so a host with state (file offsets,
+      sequence numbers, time) is representable. A crash keeps it (the host survives the machine), and a
+      start begins with the empty history. -/
+  hist : HostHist := []
+  /-- The threads a stop call has signalled and that have not yet stood still (`SStep.stopNow`): a
+      signalled thread executes no further instruction, but it is not yet ended, its registers are not
+      yet cleared and its store buffer not yet drained. -/
+  stopping : List Nat := []
 
 /-- What the hardware may do beyond executing the program (crash, change a byte of memory, or change a register
     of a thread), how deep its store buffers are, and the functions it computes (`hash`, and the keyed hash
@@ -322,6 +335,11 @@ structure SHw where
       runtime's bookkeeping intact against faults of memory and every outside party (row 18,
       `imageIntact`, tied by `hwOkS`); without it a fault or an outside write may overwrite them. -/
   imageIntact : Bool := false
+  /-- The links into this program are authentic (the `authenticLink` row, as on A and B): no message is
+      forged on a linked channel into it, linked messages arrive in the order sent, exactly once and
+      uncorrupted; without it the environment may delay, reorder, duplicate, discard and corrupt linked
+      messages in flight (`Platform/S/System.lean`). -/
+  authenticLink : Bool := false
 
 /-- The trivial S hardware choice: no crashes or faults, no store-buffer bound, unit flags. -/
 def shwZero : SHw where
@@ -347,16 +365,17 @@ def shwZero : SHw where
   pageBytes := 4096
   splitDetect := false
 
-/-- The contract of the operating system for system calls: for call `n` with arguments `args` and the memory as the
-thread reads it, the results it
+/-- The contract of the operating system for system calls: for call `n` with arguments `args`, the host
+    history so far and the memory as the thread reads it, the results it
     may return, the stores it may make into the thread's memory, whether the call starts a thread (at the instruction
     and with the stack the contract
     names), and whether it ends the calling thread. Which calls are the program's inputs, outputs and mappings of memory
     its rules say (`SysIO`). -/
 structure Os where
-  /-- `answer n args view mapped r ps`: with the ranges mapped in this start (`mapped`, which the host sees as
+  /-- `answer hist n args view mapped r ps`: with the host history `hist` (every earlier call and answer
+      of this start), the ranges mapped in this start (`mapped`, which the host sees as
       its own mappings) and the memory as the thread reads it, the call may return `r` and make the stores `ps`. -/
-  answer : Nat → List Nat → Bytes → List (Nat × Nat) → Nat → List Pending → Prop
+  answer : HostHist → Nat → List Nat → Bytes → List (Nat × Nat) → Nat → List Pending → Prop
   /-- The call starts a new thread at instruction `entry` with stack pointer `sp`, if any. -/
   spawn : Nat → List Nat → Option (Nat × Nat)
   /-- The call ends the calling thread. -/
@@ -374,13 +393,11 @@ structure Os where
       registers, as `clone` does, or set any others), so a program may rely on none of them. -/
   spawnRegs : Nat → List Nat → (GReg → Nat) → Flags → GReg → Nat
   spawnFlags : Nat → List Nat → (GReg → Nat) → Flags → Flags
-  /-- The thread the call forces out, if any (a hypervisor's forced guest exit; a call that names its own thread has no
-  step, as a context that
-      preempts itself has none on A): it ends between two of its instructions, and the exit drains its store buffer into
-      memory (an exit serialises
-      the processor it runs on), before the call returns: the host contract makes the stop synchronous (a host whose
-      stop only signals the thread
-      keeps no contract with a stop call). -/
+  /-- The thread the call signals a stop to, if any (a call that names its own thread has no
+      step, as a context that
+      preempts itself has none on A): the call returns at once, the signalled thread stands still at its
+      next instruction boundary (`SStep.stopNow`, its buffer draining only afterwards by ordinary drain
+      steps), as with a signal to another thread (`tgkill`). -/
   stops : Nat → List Nat → Option Nat := fun _ _ => none
   /-- The registers and flags the first thread of start `n` (after `n` crashes) begins with. -/
   restartRegs : Nat → GReg → Nat := fun _ _ => 0

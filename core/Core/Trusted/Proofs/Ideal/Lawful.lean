@@ -119,14 +119,16 @@ theorem implOf_equiv_erfuellbar {code : Code} {decl : Decl} {hw : Hw} :
     and crashes are visible. -/
 theorem implS_lawful {img : Gabbro.Core.S.SImage} {os : Gabbro.Core.S.Os} {hw : Gabbro.Core.S.SHw} :
     (Gabbro.Core.S.implS img os hw).Lawful := by
-  refine ⟨fun a => ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Perm.refl _⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨fun a => ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Perm.refl _⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro a b h
     exact equivS_symm h
   · intro a b c h₁ h₂
     exact ⟨h₁.1.trans h₂.1, h₁.2.1.trans h₂.2.1, h₁.2.2.1.trans h₂.2.2.1, h₁.2.2.2.1.trans h₂.2.2.2.1,
       h₁.2.2.2.2.1.trans h₂.2.2.2.2.1, h₁.2.2.2.2.2.1.trans h₂.2.2.2.2.2.1,
       h₁.2.2.2.2.2.2.1.trans h₂.2.2.2.2.2.2.1, h₁.2.2.2.2.2.2.2.1.trans h₂.2.2.2.2.2.2.2.1,
-      h₁.2.2.2.2.2.2.2.2.trans h₂.2.2.2.2.2.2.2.2⟩
+      h₁.2.2.2.2.2.2.2.2.1.trans h₂.2.2.2.2.2.2.2.2.1,
+      h₁.2.2.2.2.2.2.2.2.2.1.trans h₂.2.2.2.2.2.2.2.2.2.1,
+      h₁.2.2.2.2.2.2.2.2.2.2.trans h₂.2.2.2.2.2.2.2.2.2.2⟩
   · intro a b c h hd l u hs ha
     obtain ⟨e, rfl, hstep⟩ := hs
     obtain ⟨e₀, v₀, he₀, hstep₀, -⟩ := sstep_transport (equivS_symm h) hstep

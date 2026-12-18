@@ -24,7 +24,8 @@ theorem stopped_append {img : S.SImage} {os : S.Os} {h : List S.SChoice} {ch : S
     (hex : ∃ t, (S.lastS os h).threads 0 = some t ∧ img.decl.ctxOf t.entry = some 0)
     (honly : ∀ j, j ≠ 0 → ch.2.threads j = none)
     (hch : (∀ j k n args r ps, ch.1 = some (.call k n args r ps) →
-      os.stops n args ≠ some j) ∧ ∀ k, ch.1 ≠ some (.trap k)) :
+      os.stops n args ≠ some j) ∧ (∀ k, ch.1 ≠ some (.trap k)) ∧
+      ∀ j k, ch.1 ≠ some (.stopNow j k)) :
     ¬ S.StoppedS img os 0 (h ++ [ch]) := by
   rintro ⟨j, t, hj, hctx, i, ch', hi, hstopcall, u, hpre, hpre2⟩
   have hlast : S.lastS os (h ++ [ch]) = ch.2 := by
@@ -42,8 +43,8 @@ theorem stopped_append {img : S.SImage} {os : S.Os} {h : List S.SChoice} {ch : S
     subst hj0
     refine ⟨0, t0, ht0, hctx0, i, ch', ?_, ?_, u, ?_, hpre2⟩
     · rwa [List.getElem?_append_left hi2] at hi
-    · rcases hstopcall with ⟨k, n, args, r, ps, hch1, hstops⟩ | ⟨k, hch1⟩
-      · exact Or.inl ⟨k, n, args, r, ps, hch1, hstops⟩
+    · rcases hstopcall with ⟨k, hch1⟩ | ⟨k, hch1⟩
+      · exact Or.inl ⟨k, hch1⟩
       · exact Or.inr ⟨k, hch1⟩
     · have htake : (h ++ [ch]).take i = h.take i :=
         List.take_append_of_le_length (by omega)
@@ -56,9 +57,9 @@ theorem stopped_append {img : S.SImage} {os : S.Os} {h : List S.SChoice} {ch : S
     rw [List.getElem?_append_right (Nat.le_refl _)] at hi
     simp only [Nat.sub_self, List.getElem?_cons_zero, Option.some.injEq] at hi
     subst hi
-    rcases hstopcall with ⟨k, n, args, r, ps, hch1, hstops⟩ | ⟨k, hch1⟩
-    · exact hch.1 j k n args r ps hch1 hstops
-    · exact hch.2 k hch1
+    rcases hstopcall with ⟨k, hch1⟩ | ⟨k, hch1⟩
+    · exact absurd hch1 (hch.2.2 j k)
+    · exact hch.2.1 k hch1
 
 /-- The random declaration of `p_ends`: question `0` is a fair coin, others are not random. -/
 theorem ends_random_decl {M : CodeModel} (hf : M.srules.forms p_ends = [p_ends]) :
