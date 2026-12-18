@@ -122,12 +122,14 @@ def Step.allocExtent : Step → Option (Loc × Nat)
 
 /-- The step may change what a read of the word `l` sees: a write of `l`, a fault of `l`, an allocation covering `l`, an
 erasure of a cell starting at or below `l`
-    (its end is not consulted, so it may block reads past its extent), or a crash. -/
+    (its end is not consulted, so it may block reads past its extent), a drain of `l` (it makes the
+    pending device write of `l` the visible word), or a crash. -/
 def Step.blocksRead (l : Loc) : Step → Bool
   | .access _ _ ev _ _ => ev.kind.writes && decide (ev.loc = l)
   | .alloc _ base size .. => decide (base ≤ l) && decide (l < base + size)
   | .erase _ via => decide (via.loc ≤ l)
   | .fault l' _ => decide (l' = l)
+  | .drainDev l' => decide (l' = l)
   | .crash => true
   | _ => false
 
@@ -316,15 +318,16 @@ def OutsideCleared (decl : Decl) (hw : Hw) (init : State) (steps : Run) : Prop :
 
 /-- Faithful events: an access event belongs to the context that performs the step, and a read reports what it really
 reads. A read or read-modify-write that names a
-    write (`rf`) names an earlier write event to the same address whose value is still the current word (no intervening
-    update replaced it), and a read returns that
+    write (`rf`) names the last write event to the same address: an earlier write event whose value is still the
+    current word and after which no write event of the word follows, and a read returns that
     value; a read that names none returns the current word. So no event can invent a value or a synchronisation that
     hides a race. -/
 def faithfulAt (s : State) : Step → Prop
   | .access c _ ev _ _ =>
       ev.ctx = c ∧
       (∀ i, ev.rf = some i → ∃ w, s.events[i]? = some w ∧ w.kind.writes = true ∧ w.loc = ev.loc ∧
-        (ev.kind ≠ .write → w.value = s.word ev.loc) ∧ (ev.kind = .read → ev.value = w.value)) ∧
+        (ev.kind ≠ .write → w.value = s.word ev.loc) ∧ (ev.kind = .read → ev.value = w.value) ∧
+        (∀ j w', i < j → s.events[j]? = some w' → w'.kind.writes = true → w'.loc ≠ ev.loc)) ∧
       (ev.rf = none → ev.kind = .read → ev.value = s.word ev.loc)
   | .devWrite c _ ev => ev.ctx = c ∧ ev.rf = none
   | _ => True
