@@ -193,7 +193,7 @@ theorem hb_swapIdx {x : Execution} {dom : Ctx → Nat} {dur : Option (Nat × Nat
     · rw [hofa']; exact hofa
     · rw [hofb']; exact hofb
   | @sw i j hsw =>
-    rcases hsw with hacc | hho | hspawn | hend | hpre
+    rcases hsw with hacc | hho | hspawn | hend | hpre | hrev | hdev
     · obtain ⟨h1, e1, a1, d1, h2, e2, a2, d2, hev1, -⟩ := hacc
       exact ((hform i _ hev1).1 h1 e1 a1 d1 rfl).elim
     · rw [hhandoff] at hho
@@ -282,8 +282,8 @@ theorem hb_swapIdx {x : Execution} {dom : Ctx → Nat} {dur : Option (Nat × Nat
         · obtain ⟨ea', hyeva, hu1, hctxa, hofa⟩ := hσev_some heve
           obtain ⟨eb', hyevb, hu2, hctxb, hofb⟩ := hσev_some hevpre
           have heb' : eb' = .preempt c0 c' hs := untimed_preempt_swap hu2
-          refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr ⟨hσlt hlt hpair,
-            Or.inl ⟨c0, c', hs, ea', ?_, hyeva, Or.inl ⟨?_, ?_⟩⟩⟩))))
+          refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hσlt hlt hpair,
+            Or.inl ⟨c0, c', hs, ea', ?_, hyeva, Or.inl ⟨?_, ?_⟩⟩⟩)))))
           · rw [heb'] at hyevb
             exact hyevb
           · rw [hctxa]
@@ -301,12 +301,89 @@ theorem hb_swapIdx {x : Execution} {dom : Ctx → Nat} {dur : Option (Nat × Nat
         obtain ⟨eb', hyevb, hu2, -, -⟩ := hσev_some hevjoin
         have hea' : ea' = .preempt c0 c' hs := untimed_preempt_swap hu1
         have heb' : eb' = .join c'' c' := untimed_join_swap hu2
-        refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr ⟨hσlt hlt hpair,
-          Or.inr ⟨c0, c', hs, c'', ?_, ?_⟩⟩))))
+        refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hσlt hlt hpair,
+          Or.inr ⟨c0, c', hs, c'', ?_, ?_⟩⟩)))))
         · rw [hea'] at hyeva
           exact hyeva
         · rw [heb'] at hyevb
           exact hyevb
+    · obtain ⟨hh, ev, a1, d1, c1, h2, hev1, -, -, -, -, -⟩ := hrev
+      exact ((hform i _ hev1).1 hh ev a1 d1 rfl).elim
+    · obtain ⟨hh, ev, c1, h2, hev1, hev2, hbase, hgen, hlt, hnc⟩ := hdev
+      have hpair : ¬ (i = pre.length ∧ j = pre.length + 1) := by
+        rintro ⟨rfl, rfl⟩
+        rw [ht_ev] at hev2
+        cases hev2
+      obtain ⟨ea', hyeva, hu1, -, -⟩ := hσev_some hev1
+      obtain ⟨eb', hyevb, hu2, -, -⟩ := hσev_some hev2
+      have hea' : ea' = .devWrite hh ev := untimed_devWrite_swap hu1
+      have heb' : eb' = .revoke c1 h2 := untimed_revoke_swap hu2
+      refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨hh, ev, c1, h2, ?_, ?_,
+        hbase, hgen, hσlt hlt hpair, ?_⟩))))))
+      · rw [hea'] at hyeva
+        exact hyeva
+      · rw [heb'] at hyevb
+        exact hyevb
+      · intro k hk1 hk2 hkcr
+        have hksize : k < x.size := by
+          have h1 : (pre ++ [Ev.tick c d' rd, f] ++ suf)[k]? = some .crash := hkcr
+          have h2 := (List.getElem?_eq_some_iff.mp h1).1
+          simp only [List.length_append, List.length_cons, List.length_nil] at h2
+          omega
+        have hmsize : swapIdx pre.length k < x.size := by
+          by_cases hk1' : k = pre.length
+          · rw [hk1']
+            simp only [swapIdx, ↓reduceIte]
+            omega
+          · by_cases hk2' : k = pre.length + 1
+            · rw [hk2']
+              have hne : ¬ (pre.length + 1 = pre.length) := by omega
+              simp only [swapIdx, hne, ↓reduceIte]
+              omega
+            · have hσ : swapIdx pre.length k = k := by
+                simp only [swapIdx]
+                rw [if_neg hk1', if_neg hk2']
+              rw [hσ]
+              exact hksize
+        have hxm : x.event (swapIdx pre.length k) = some .crash := by
+          have hmap := hσev (swapIdx pre.length k) hmsize
+          rw [swapIdx_swapIdx, hkcr] at hmap
+          cases hev : x.event (swapIdx pre.length k) with
+          | none =>
+            rw [hev] at hmap
+            cases hmap
+          | some e =>
+            rw [hev] at hmap
+            simp only [Option.map_some, Option.some.injEq] at hmap
+            rw [hev, untimed_crash_swap hmap]
+        have him : i < swapIdx pre.length k := by
+          by_contra hle
+          push_neg at hle
+          rcases eq_or_lt_of_le hle with heq | hlt'
+          · rw [← heq, swapIdx_swapIdx] at hk1
+            exact absurd hk1 (lt_irrefl _)
+          · have hpair' : ¬ (swapIdx pre.length k = pre.length ∧ i = pre.length + 1) := by
+              rintro ⟨-, rfl⟩
+              rw [ht_ev] at hev1
+              cases hev1
+            have hle2 := swapIdx_mono hlt' hpair'
+            rw [swapIdx_swapIdx] at hle2
+            omega
+        have hmj : swapIdx pre.length k < j := by
+          by_contra hle
+          push_neg at hle
+          rcases eq_or_lt_of_le hle with heq | hlt'
+          · rw [← heq, swapIdx_swapIdx] at hk2
+            exact absurd hk2 (lt_irrefl _)
+          · have hpair'' : ¬ (j = pre.length ∧ swapIdx pre.length k = pre.length + 1) := by
+              rintro ⟨rfl, hm⟩
+              have hxm' : x.event (pre.length + 1) = some .crash := hm ▸ hxm
+              rw [ht_ev] at hxm'
+              cases hxm'
+            have hle2 := swapIdx_mono hlt' hpair''
+            rw [swapIdx_swapIdx] at hle2
+            omega
+        exact hnc _ him hmj hxm
   | @trans i j k h1 h2 ih1 ih2 =>
     have hjlt : j < x.size := by
       have h1 := hwf.hbForward j k h2

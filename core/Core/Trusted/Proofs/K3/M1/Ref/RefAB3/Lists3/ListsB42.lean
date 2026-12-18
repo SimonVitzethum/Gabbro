@@ -204,7 +204,7 @@ theorem hbRaceB14_bound : ∀ {i j : Nat}, Hb xRaceB14 i j → i < 15 →
       · exact absurd hi (by omega)
   | sw hsw =>
     intro hi
-    rcases hsw with h | h | h | h | h
+    rcases hsw with h | h | h | h | h | h | h
     · obtain ⟨h1, e1, a1, d1, h2, e2, a2, d2, -, evj, -, -, -, hrf, -, -⟩ := h
       have hjc := evsRaceB14_cases evj
       rcases hjc with ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
@@ -347,6 +347,20 @@ theorem hbRaceB14_bound : ∀ {i j : Nat}, Hb xRaceB14 i j → i < 15 →
           ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ <;>
           simp only [allocEv16, spawnEvB11, storeEvB14C0, storeEvB14, tickEvB11, touchEvB11,
             tickEvN, touchEvN, reduceCtorEq] at hcase
+    · obtain ⟨h1, e1, a1, d1, c, h2, -, evj, -, -, -, -⟩ := h
+      have hjc := evsRaceB14_cases evj
+      rcases hjc with ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
+        ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
+        ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
+        ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ <;>
+        simp only [allocEv16, spawnEvB11, storeEvB14C0, storeEvB14, tickEvB11, touchEvB11, tickEvN, touchEvN, reduceCtorEq] at hcase
+    · obtain ⟨h1, e1, c, h2, -, evj, -, -, -, -⟩ := h
+      have hjc := evsRaceB14_cases evj
+      rcases hjc with ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
+        ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
+        ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
+        ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ <;>
+        simp only [allocEv16, spawnEvB11, storeEvB14C0, storeEvB14, tickEvB11, touchEvB11, tickEvN, touchEvN, reduceCtorEq] at hcase
   | trans h1 h2 ih1 ih2 =>
     intro hi
     rcases ih1 hi with hk | hi7
