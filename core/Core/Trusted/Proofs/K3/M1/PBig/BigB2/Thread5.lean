@@ -531,7 +531,7 @@ theorem genB_silent {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
 /-- The silent step of the thread classification for `p_big`. -/
 theorem thread_big_silent {M : CodeModel} (F : PBigFacts M)
     {x : Execution} {hw : Hw}
-    (hcell0 : ∀ h lb, x.CellLabel h lb → lb = 0 ∨ lb = 1 <<< 64)
+    (hcell0 : ∀ i h lb, x.CellLabel i h lb → lb = 0 ∨ lb = 1 <<< 64)
     (hrecv0 : ∀ j c0 m, x.event j = some (.recv c0 m) → m.label = 0 ∧ m.payload < 2 ^ 64)
     (hpw0 : hw.pageWords ≠ 0) {N : Nat} (hshape0 : ∀ k, k < N → x.shapeAt k = 0)
     {c : Ctx} {t t' : TCtl} {ins : Instr}
