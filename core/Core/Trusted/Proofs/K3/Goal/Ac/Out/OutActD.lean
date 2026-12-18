@@ -39,6 +39,9 @@ theorem out_act_free_late {hw : Hw} (hpw : hw.pageWords ≠ 0)
       cases hexec
       have hphase21 := hphase'.2.2.2.2.2.2 (Or.inl hpc)
       obtain ⟨b, g, hcap1, hprog, hheld0⟩ := hphase21
+      have hpcv : (upd u.ctl 0 (((u.ctl 0).atJoin (elaborateText p_out)).set 3 1
+          (((u.ctl 0).atJoin (elaborateText p_out)).ctlLab)).next 0).pc = 22 := by
+        change (u.ctl 0).pc + 1 = 22; omega
       refine ⟨⟨outRefInv_tick href0 0 _ (Instr.const 3 1).readsArrival,
         fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
         hendedOther, ctlBook_set_next (ctlBook_atJoin hbook) (ctlLab_atJoin_zero hbook),
@@ -53,17 +56,17 @@ theorem out_act_free_late {hw : Hw} (hpw : hw.pageWords ≠ 0)
         rw [updAtSelf]
         exact Nat.mod_eq_of_lt (by omega)
       · intro h
-        rcases h with h | h <;> change (u.ctl 0).pc + 1 = _ at h <;> omega
+        rcases h with h | h <;> rw [hpcv] at h <;> omega
       · intro h
-        change (u.ctl 0).pc + 1 = _ at h; omega
-      · intro h; change (u.ctl 0).pc + 1 = _ at h; omega
-      · intro h; change (u.ctl 0).pc + 1 = _ at h; omega
+        rw [hpcv] at h; omega
+      · intro h; rw [hpcv] at h; omega
+      · intro h; rw [hpcv] at h; omega
       · intro h
-        rcases h with h | h | h | h | h <;> change (u.ctl 0).pc + 1 = _ at h <;> omega
+        rcases h with h | h | h | h | h <;> rw [hpcv] at h <;> omega
       · intro h
-        rcases h with h | h <;> change (u.ctl 0).pc + 1 = _ at h <;> omega
-      · intro h; change (u.ctl 0).pc + 1 = _ at h; omega
-      · intro h; change (u.ctl 0).pc + 1 = _ at h; omega
+        rcases h with h | h <;> rw [hpcv] at h <;> omega
+      · intro h; rw [hpcv] at h; omega
+      · intro h; rw [hpcv] at h; omega
       · exact ⟨b, g, hcap1, hprog, hheld0⟩
     · -- share at `22`
       rw [hpc, out_instr22] at hinstr
