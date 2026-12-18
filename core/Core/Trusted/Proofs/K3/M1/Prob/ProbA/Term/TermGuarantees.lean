@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbA.Term.TermSegMain
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbA.Term.TermProb
+public import Core.Trusted.Proofs.K3.M1.Prob.FreshDraw
 import Mathlib.Tactic.IntervalCases
 
 @[expose] public section
@@ -179,6 +180,10 @@ theorem k3m1_term_probGuarantees {M : CodeModel} (hE : M.elaborate = elaborateTe
     {h : Hw} (hrows : M.rowsHold p_term h) (ℓ : Nat) :
     ProbGuarantees (M.code p_term) (M.decl p_term) h (M.init p_term) ℓ := by
   obtain ⟨hf, hc⟩ := term_rowsHold_faultfree hE hrows
+  have h17 : h.freshRandom = true := hrows.1 17 (by
+    rw [term_rowsOf hE]
+    exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+      (List.mem_cons_of_mem _ List.mem_cons_self)))
   have hcode : M.code p_term = elaborateText p_term := term_code_eq hE
   have hdecl : M.decl p_term = Decl.ofText p_term := rfl
   rw [hcode, hdecl]
@@ -221,9 +226,11 @@ theorem k3m1_term_probGuarantees {M : CodeModel} (hE : M.elaborate = elaborateTe
               | false => rfl
               | true => exact absurd hb hendseg
             exact hnoProg (term_progressEnabled hf hc _ _ hinv hendF le_rfl)
+      rw [h17, Gabbro.Core.Goal.M1.ProbFresh.probOfF_true]
       exact le_trans (probOf_le_of_none_reached hP k) hε.le
     · intro c b hb k
       obtain ⟨rfl, rfl⟩ := term_decl_expected_case c b hb
+      rw [h17, Gabbro.Core.Goal.M1.ProbFresh.expOfF_true]
       refine expOf_le_of_reached (decl := Decl.ofText p_term) (u₀ := M.init p_term) (A := A)
         (f := fun hh => (actsCount 0 (beforeHw hh) : ℚ)) (B := 1000) ?_ ?_ k [] ReachedG.nil
       · norm_num

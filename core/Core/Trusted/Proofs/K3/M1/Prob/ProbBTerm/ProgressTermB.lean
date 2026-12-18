@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbBTerm.AssemblyTermB
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbB.ProbTerm
+public import Core.Trusted.Proofs.K3.M1.Prob.FreshDraw
 
 @[expose] public section
 
@@ -228,6 +229,12 @@ theorem k3m1_pTerm_probGuaranteesB {M : CodeModel} (hE : M.elaborate = elaborate
       (M.initDom p_term) := by
   refine ⟨k3m1_pTerm_probWeightsB, ?_⟩
   intro A hvalid _
+  have h17 : h.freshRandom = true := hrows.1 17 (by
+    rw [pTerm_rowsOf hE]
+    exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+      (List.mem_cons_of_mem _ List.mem_cons_self)))
+  rw [h17]
+  simp only [Gabbro.Core.Goal.M1.ProbFresh.probBF_true, Gabbro.Core.Goal.M1.ProbFresh.expBF_true]
   refine ⟨?_, k3m1_pTerm_terminatesB hE hrows hvalid, ?_, ?_, ?_⟩
   · intro c n p r hmem
     rw [k3m1_pTerm_probVacuousB.1] at hmem

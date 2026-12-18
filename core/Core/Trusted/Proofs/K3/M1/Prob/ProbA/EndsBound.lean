@@ -4,6 +4,7 @@ public import Core.Trusted.Proofs.K3.M1.Prob.ProbA.EndsRecvs
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbA.EndsGuarantees
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbA.EndsBoundStep
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbA.EndsBoundDraw
+public import Core.Trusted.Proofs.K3.M1.Prob.FreshDraw
 import Mathlib.Tactic.IntervalCases
 
 @[expose] public section
@@ -351,6 +352,10 @@ theorem k3m1_ends_probGuarantees {M : CodeModel} (hE : M.elaborate = elaborateTe
       simp only [endsBh, List.not_mem_nil, false_and, exists_false, ↓reduceIte, beforeHw, List.takeWhile_nil,
         lastState, List.getLast?_nil, Option.map_none, Option.getD_none, endsB, hend0, hpc0,
         Bool.false_eq_true]
+    have h17 : h.freshRandom = true := hrows.1 17 (by
+      rw [ends_rowsOf hE]
+      exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+        (List.mem_cons_of_mem _ List.mem_cons_self)))
     have hValidM : A.Valid (M.code p_ends) (M.decl p_ends) h (M.init p_ends) := by
       rw [hcode, hdecl]
       exact hValid
@@ -362,6 +367,7 @@ theorem k3m1_ends_probGuarantees {M : CodeModel} (hE : M.elaborate = elaborateTe
           (List.mem_cons_of_mem _ List.mem_cons_self)))
       exact hOnce h17
     have hle := ends_expOf_le hE hf hc hValidM hOnceM k [] ReachedG.nil
+    rw [h17, Gabbro.Core.Goal.M1.ProbFresh.probOfF_true]
     exact le_trans (le_trans hle (le_of_eq hBhInit)) (by norm_num)
   · intro c ht
     have h1 := ends_decl_rest.1 c
