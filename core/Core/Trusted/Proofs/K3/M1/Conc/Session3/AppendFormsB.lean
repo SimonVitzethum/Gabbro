@@ -48,6 +48,16 @@ theorem sessB_not_access {e : Ev} (h : SessBEventForm e) {hh : Handle} {ea : Eve
     ⟨cell, w, hcase⟩ | ⟨l, hcase⟩ | ⟨l, hcase⟩ <;>
     simp only [reduceCtorEq] at hcase
 
+/-- A classified session event is no device write. -/
+theorem sessB_not_devWrite {e : Ev} (h : SessBEventForm e) {hh : Handle} {ea : Event} :
+    e ≠ .devWrite hh ea := by
+  intro heq
+  subst heq
+  rcases h with hcase | ⟨v, hcase, -⟩ | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ |
+    ⟨m, hcase, -, -⟩ | hcase | ⟨pc, n, cell, w, sc, ds, hcase, -⟩ | ⟨l, v, hcase⟩ |
+    ⟨cell, w, hcase⟩ | ⟨l, hcase⟩ | ⟨l, hcase⟩ <;>
+    simp only [reduceCtorEq] at hcase
+
 /-- A classified session event is no allocation. -/
 theorem sessB_not_alloc {e : Ev} (h : SessBEventForm e) {c b s g o l p du : Nat}
     {k : CellKind} {ly : Nat → Option (Nat × Nat)} {shp : Nat} : e ≠ .alloc c b s g o l k p du ly shp := by

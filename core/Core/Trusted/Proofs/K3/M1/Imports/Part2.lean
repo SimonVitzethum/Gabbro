@@ -346,6 +346,14 @@ public import Core.Trusted.Proofs.K3.Goal.FreeInoutClassA
 public import Core.Trusted.Proofs.K3.Goal.FreeInoutGuaranteesA
 public import Core.Trusted.Proofs.K3.Goal.FreeSessA
 public import Core.Trusted.Proofs.K3.Goal.FreeAssemblyM1
+public import Core.Trusted.Proofs.K3.Goal.Ac.InitA
+public import Core.Trusted.Proofs.K3.Goal.Ac.BookA
+public import Core.Trusted.Proofs.K3.Goal.Ac.GenericA
+public import Core.Trusted.Proofs.K3.Goal.Ac.Pg.PrivInvA
+public import Core.Trusted.Proofs.K3.Goal.Ac.Pg.PrivActEarlyA
+public import Core.Trusted.Proofs.K3.Goal.Ac.Pg.PrivActMidA
+public import Core.Trusted.Proofs.K3.Goal.Ac.Pg.PrivActLateA
+public import Core.Trusted.Proofs.K3.Goal.Ac.Pg.PrivClassA
 public import Core.Trusted.Proofs.K3.Goal.FreeMem.FreeMemRunsA
 public import Core.Trusted.Proofs.K3.Goal.FreeMem.FreeMemAuxA
 public import Core.Trusted.Proofs.K3.Goal.FreeMem.FreeMemPrologA
@@ -360,7 +368,30 @@ public import Core.Trusted.Proofs.K3.Goal.FreeSessC.FreeSessCRunsA
 public import Core.Trusted.Proofs.K3.Goal.FreeSessC.FreeSessCActA
 public import Core.Trusted.Proofs.K3.Goal.FreeSessC.FreeSessCClassA
 public import Core.Trusted.Proofs.K3.Goal.FreeSessC.FreeSessCGuaranteesA
+public import Core.Trusted.Proofs.K3.Goal.Ac.Pg.PrivNeA
+public import Core.Trusted.Proofs.K3.Goal.Ac.Pg.PrivLegsA
+public import Core.Trusted.Proofs.K3.Goal.Ac.Pg.PrivGuaranteesA
+
 public import Core.Trusted.Proofs.K3.M1.Inout.ProbSecureA2
+public import Core.Trusted.Proofs.K3.Goal.Ac.Pg.GuessInvA
+public import Core.Trusted.Proofs.K3.Goal.Ac.Pg.GuessActEarlyA
+public import Core.Trusted.Proofs.K3.Goal.Ac.Pg.GuessActLateA
+public import Core.Trusted.Proofs.K3.Goal.Ac.Pg.GuessClassA
+public import Core.Trusted.Proofs.K3.Goal.Ac.Pg.GuessNeA
+public import Core.Trusted.Proofs.K3.Goal.Ac.Pg.GuessLegsA
+public import Core.Trusted.Proofs.K3.Goal.Ac.Pg.GuessGuaranteesA
+public import Core.Trusted.Proofs.K3.Goal.Ac.EndsInvA
+public import Core.Trusted.Proofs.K3.Goal.Ac.EndsActA
+public import Core.Trusted.Proofs.K3.Goal.Ac.EndsClassA
+public import Core.Trusted.Proofs.K3.Goal.Ac.EndsNeA
+public import Core.Trusted.Proofs.K3.Goal.Ac.EndsLegsA
+public import Core.Trusted.Proofs.K3.Goal.Ac.EndsGuaranteesA
+public import Core.Trusted.Proofs.K3.Goal.Ac.TermInvA
+public import Core.Trusted.Proofs.K3.Goal.Ac.TermActA
+public import Core.Trusted.Proofs.K3.Goal.Ac.TermClassA
+public import Core.Trusted.Proofs.K3.Goal.Ac.TermNeA
+public import Core.Trusted.Proofs.K3.Goal.Ac.TermLegsA
+public import Core.Trusted.Proofs.K3.Goal.Ac.TermGuaranteesA
 public import Core.Trusted.Proofs.K3.Goal.FreeSpawn.FreeSjRunsA
 public import Core.Trusted.Proofs.K3.Goal.FreeSpawn.FreeSjRegsA
 public import Core.Trusted.Proofs.K3.Goal.FreeSpawn.FreeSjClassA
@@ -376,3 +407,20 @@ public import Core.Trusted.Proofs.K3.Goal.FreeSpawn.FreePmReachA
 public import Core.Trusted.Proofs.K3.Goal.FreeSpawn.FreePmGuaranteesA
 public import Core.Trusted.Proofs.K3.Goal.FreeSpawn.FreePmMain2A
 public import Core.Trusted.Proofs.K3.Goal.FreeSpawn.FreePmMainA
+
+public import Core.Trusted.Proofs.K3.Goal.Ac.Out.OutInvA
+
+public import Core.Trusted.Proofs.K3.Goal.Ac.Out.OutRefA
+
+public import Core.Trusted.Proofs.K3.Goal.Ac.Out.OutActA
+
+public import Core.Trusted.Proofs.K3.Goal.Ac.Out.OutActB
+
+public import Core.Trusted.Proofs.K3.Goal.Ac.Out.OutActC
+public import Core.Trusted.Proofs.K3.Goal.Ac.Out.OutActD
+
+public import Core.Trusted.Proofs.K3.Goal.Ac.Out.OutClassA
+
+public import Core.Trusted.Proofs.K3.Goal.Ac.Out.OutClassB
+
+public import Core.Trusted.Proofs.K3.Goal.Ac.Out.OutClassC
