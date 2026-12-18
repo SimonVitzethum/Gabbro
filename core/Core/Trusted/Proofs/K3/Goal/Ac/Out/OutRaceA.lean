@@ -40,9 +40,9 @@ theorem not_stepHb_adjacent_grant_revoke {run : Run} {i dd : Nat} {cap : Cap}
     (hj : run[i + 1]? = some (.revoke 0 cap))
     {a b : Nat} (h : StepHb run a b) (ha : i ≤ a) (hb : b ≤ i + 1) : False := by
   induction h with
-  | po hij h1 h2 hctx hof1 hof2 =>
-    have hai : _ = i := by omega
-    have hbj : _ = i + 1 := by omega
+  | @po ii jj x y hij h1 h2 hctx hof1 hof2 =>
+    have hai : ii = i := by omega
+    have hbj : jj = i + 1 := by omega
     subst hai
     subst hbj
     have hx := Option.some.inj (h1.symm.trans hi)
@@ -50,10 +50,10 @@ theorem not_stepHb_adjacent_grant_revoke {run : Run} {i dd : Nat} {cap : Cap}
     rw [hx, hy] at hctx
     simp only [Step.ctx] at hctx
     cases hctx
-  | sync hsync =>
+  | @sync ii jj hsync =>
     obtain ⟨hab, hcases⟩ := hsync
-    have hai : _ = i := by omega
-    have hbj : _ = i + 1 := by omega
+    have hai : ii = i := by omega
+    have hbj : jj = i + 1 := by omega
     subst hai
     subst hbj
     rcases hcases with ⟨c, c', l, r, hi1, hj1, -⟩ | ⟨c, c', d, s, hi1, hj1⟩ |
@@ -332,7 +332,8 @@ theorem out_not_raceFree_run :
           (ReachesBy.cons _ hs10 (ReachesBy.cons _ hs11 (ReachesBy.cons _ hs12
             (ReachesBy.cons _ hs13 (ReachesBy.cons _ hsG
               (ReachesBy.cons _ hs15 (ReachesBy.refl _)))))))))))))))
-  refine ⟨h, _, v15, hrows, ?_, ?_⟩
+  refine ⟨h, [e1, e2, e3, e4, e5, e6, e7, e8, e9, e10, e11, e12, e13,
+    (CEv.env (.grant 1 2 ⟨512, 0, true⟩ none 0)), e15], v15, hrows, ?_, ?_⟩
   · rw [hstepEq]
     exact hreach
   · intro hrace
