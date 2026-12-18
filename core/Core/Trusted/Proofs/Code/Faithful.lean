@@ -115,7 +115,7 @@ theorem cstep_faithful {code : Code} {decl : Decl} {hw : Hw} {u t : CSys}
         cases hi
       · exact hrv hr
     | devWrite c cap ev =>
-      obtain ⟨_, _, _, hctx, _, _, hrf, _, _⟩ := ho
+      obtain ⟨_, _, _, _, hctx, _, hrf, _, _⟩ := ho
       exact ⟨hctx, hrf⟩
     | _ => exact True.intro
 
