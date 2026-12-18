@@ -1,6 +1,7 @@
 module
 
-public import Core.Trusted.Proofs.K3.Goal.FreeMemPredA
+public import Core.Trusted.Proofs.K3.Goal.FreeMem.FreeMemPredA
+public import Core.Trusted.Proofs.K3.M1.Inout2.MemCrashA
 
 @[expose] public section
 
@@ -16,15 +17,6 @@ open Gabbro.Core.Axiomatic
   classified access of context `0` uses a cell created in this start. An allocation
   meets no durable region (`durableOfText p_mem = none`).
 -/
-
-/-- The per-step crash-scoping predicate of `CrashScoped`. -/
-def MemCrashPred (outside : Ctx → Bool) (dur : Option (Nat × Nat)) (s : State)
-    (st : Step) : Prop :=
-  (outside st.ctx = false → ∀ cap, st.capUsed = some cap →
-    cap.loc ∈ s.sinceStart ∧ ∃ cell, s.cells cap.loc = some cell ∧ cell.gen = cap.gen) ∧
-  ∀ c base size label kind purpose d ly ex shp b n,
-    st = .alloc c base size label kind purpose d ly ex shp → dur = some (b, n) →
-    base < b + n → b < base + size → base = b ∧ size = n
 
 /-- A live cell of an invariant state at an address at or after the allocation line
     lies in `sinceStart`, given the same for the handle in register `1`; before that
