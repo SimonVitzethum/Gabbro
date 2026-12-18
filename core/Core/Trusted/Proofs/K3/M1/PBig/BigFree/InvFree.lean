@@ -260,10 +260,11 @@ theorem pBigInvFree_init {M : CodeModel} (hM : M.elaborate = elaborateText)
   · show s.durRegion = none
     exact hdurr.trans hdurable
   · intro c r
-    exact ⟨((hctl c).2.1 r).1, ((hctl c).2.1 r).2.1, ((hctl c).2.1 r).2.2.1, ?_⟩
+    refine ⟨((hctl c).2.1 r).1, ((hctl c).2.1 r).2.1, ((hctl c).2.1 r).2.2.1, ?_⟩
     intro e he
-    rw [(hctl c).2.2] at he
-    cases he
+    have he2 : e ∈ (ctl c).ctl := he
+    rw [(hctl c).2.2] at he2
+    cases he2
   · refine ⟨fun c r _ => ((hctl c).2.1 r).2.2.2.1, ?_⟩
     intro h
     rw [hpc0] at h
