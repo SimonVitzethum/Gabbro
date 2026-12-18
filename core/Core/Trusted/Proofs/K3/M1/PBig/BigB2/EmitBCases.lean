@@ -187,33 +187,80 @@ theorem actB_false_of_next {t t' : TCtl} {K : Nat}
       rwa [hreg st] at hr
   · exact hneg hcap
 
-/-- A successful reporting allocation: no handle register is in a
-    generation range at the successor address, and a link pair at the
-    successor address names the allocation's own handle register, whose
-    freshly written handle contradicts the no-creation hypothesis. -/
-theorem actB_false_of_allocSucc {t' : TCtl} {K k : Nat}
-    (hnew : K = k → False)
+/-- A successor whose address is in no generation range or link pair at
+    all (a domain switch, which clears the control): activity at the
+    successor address is arithmetically impossible. -/
+theorem actB_false_of_altPc {t' : TCtl} {K : Nat}
     (hgenFalse : GenCapRangeB pBigBase t'.pc K → False)
-    (hlink : ∀ st, LinkPairB pBigBase t'.pc K st → K = k)
+    (hlinkFalse : ∀ st, LinkPairB pBigBase t'.pc K st → False)
     (hK : ActB t'.pc K t') : False := by
   rcases hK with hR | ⟨st, hL, hr⟩
   · exact hgenFalse hR
+  · exact hlinkFalse st hL
+
+/-- A successor that writes one number register and advances (`put` or
+    `putRel`, then `next`): the handles are unchanged, a generation range
+    at the successor address already held at the current address, and a
+    link pair at the successor address (arithmetically impossible at the
+    addresses of `p_big` that write a register emittingly) already gives
+    activity at the current address. -/
+theorem actB_false_of_putNext {t t' : TCtl} {K : Nat}
+    (hcap : t'.cap K = t.cap K)
+    (hgen : GenCapRangeB pBigBase t'.pc K → GenCapRangeB pBigBase t.pc K)
+    (hlink : ∀ st, LinkPairB pBigBase t'.pc K st → ActB t.pc K t)
+    (hK : ActB t'.pc K t')
+    (hdisjK : ¬ActB t.pc K t ∨ ¬t'.cap K = t.cap K) : False := by
+  rcases hdisjK with hneg | hneg
+  · apply hneg
+    rcases hK with hR | ⟨st, hL, hr⟩
+    · exact Or.inl (hgen hR)
+    · exact hlink st hL
+  · exact hneg hcap
+
+/-- A successful reporting allocation into register `k`: a link pair at
+    the successor address names `k`, whose freshly written handle
+    contradicts the no-creation hypothesis; in a generation range at the
+    successor address, register `k` is handled the same way and every
+    other register was already in its range at the current address or
+    keeps its handle. -/
+theorem actB_false_of_allocSucc {t t' : TCtl} {K k : Nat}
+    (hnew : K = k → False)
+    (hcapNe : K ≠ k → t'.cap K = t.cap K)
+    (hgen : GenCapRangeB pBigBase t'.pc K → GenCapRangeB pBigBase t.pc K)
+    (hlink : ∀ st, LinkPairB pBigBase t'.pc K st → K = k)
+    (hK : ActB t'.pc K t')
+    (hdisjK : ¬ActB t.pc K t ∨ ¬t'.cap K = t.cap K) : False := by
+  rcases hK with hR | ⟨st, hL, hr⟩
+  · by_cases hKk : K = k
+    · exact hnew hKk
+    · rcases hdisjK with hneg | hneg
+      · exact hneg (Or.inl (hgen hR))
+      · exact hneg (hcapNe hKk)
   · exact hnew (hlink st hL)
 
-/-- A failed reporting allocation: no handle register is in a generation
-    range at the successor address, and a link pair at the successor address
-    either names the status register (which the failed allocation wrote
-    `0`, contradicting the link's nonzero status) or already held at the
-    current address, where it is arithmetically impossible. -/
-theorem actB_false_of_allocFail {t t' : TCtl} {K stReg : Nat}
+/-- A failed reporting allocation into register `k` with status register
+    `stReg`: a link pair at the successor address either names `stReg`
+    (which the failed allocation wrote `0`, contradicting the link's
+    nonzero status) or already held at the current address, where it is
+    arithmetically impossible; in a generation range at the successor
+    address, register `k` is in no range there and every other register
+    was already in its range at the current address or keeps its handle. -/
+theorem actB_false_of_allocFail {t t' : TCtl} {K k stReg : Nat}
     (hstatus : t'.reg stReg = 0)
-    (hgenFalse : GenCapRangeB pBigBase t'.pc K → False)
+    (hcapNe : K ≠ k → t'.cap K = t.cap K)
+    (hgenK : K = k → GenCapRangeB pBigBase t'.pc K → False)
+    (hgen : GenCapRangeB pBigBase t'.pc K → GenCapRangeB pBigBase t.pc K)
     (hlink : ∀ st, LinkPairB pBigBase t'.pc K st →
       st = stReg ∨ LinkPairB pBigBase t.pc K st)
     (hlinkPcFalse : ∀ st, LinkPairB pBigBase t.pc K st → False)
-    (hK : ActB t'.pc K t') : False := by
+    (hK : ActB t'.pc K t')
+    (hdisjK : ¬ActB t.pc K t ∨ ¬t'.cap K = t.cap K) : False := by
   rcases hK with hR | ⟨st, hL, hr⟩
-  · exact hgenFalse hR
+  · by_cases hKk : K = k
+    · exact hgenK hKk hR
+    · rcases hdisjK with hneg | hneg
+      · exact hneg (Or.inl (hgen hR))
+      · exact hneg (hcapNe hKk)
   · rcases hlink st hL with hst | hLp
     · subst hst
       rw [hstatus] at hr
@@ -237,7 +284,7 @@ theorem false_of_newHandle {x : Execution} {i : Nat} {t' : TCtl} {K base gen : N
   · rw [hcap]
     exact ⟨c, dur, ly, shp, hev⟩
   · rw [hcap]
-    exact cellsAt_alloc_succ hev
+    exact cellsAt_alloc_succ (kind := 0) (ly := 0) hev
   · intro hcon
     cases hcon
 

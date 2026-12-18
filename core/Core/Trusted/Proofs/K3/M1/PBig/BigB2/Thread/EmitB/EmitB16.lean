@@ -164,24 +164,36 @@ theorem genB_emit_at_else_6a2 {M : CodeModel} (F : PBigFacts M) {x : Execution} 
     · cases hem
     · cases hem
     · cases hem
-      · refine actB_false_of_allocSucc (k := 1) ?hnew ?hgenFalse ?hlink hK
+      · refine actB_false_of_allocSucc (k := 1) ?hnew ?hcapNe ?hgen ?hlink hK hdisjK
         · intro hK1
           subst hK1
           exact false_of_newHandle hnocr emitAlloc_cap_self hev
+        · intro hKk
+          rw [emitAlloc_cap_ne hKk, tctl_atJoin_cap]
         · intro hR
           rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hR
-          unfold GenCapRangeB at hR
+          rw [hpc]
+          unfold GenCapRangeB at hR ⊢
           omega
         · intro st hL
           rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hL
           unfold LinkPairB at hL
           omega
-      · refine actB_false_of_allocFail (stReg := 9) ?hstatus ?hgenFalse ?hlink ?hlinkPcFalse hK
+      · refine actB_false_of_allocFail (k := 1) (stReg := 9) ?hstatus ?hcapNe ?hgenK
+          ?hgen ?hlink ?hlinkPcFalse hK hdisjK
         · rw [tctl_put_reg_self]
           simp only [Nat.zero_mod]
-        · intro hR
+        · intro hKk
+          rw [emitAlloc_cap_ne hKk, tctl_atJoin_cap]
+        · intro hKk hR
+          subst hKk
           rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hR
           unfold GenCapRangeB at hR
+          omega
+        · intro hR
+          rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hR
+          rw [hpc]
+          unfold GenCapRangeB at hR ⊢
           omega
         · intro st hL
           rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hL
