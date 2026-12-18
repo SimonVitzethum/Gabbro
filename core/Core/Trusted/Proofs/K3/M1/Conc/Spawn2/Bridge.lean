@@ -25,7 +25,7 @@ theorem pm_allowed_ne_fault {r : Step} (hr : PmAllowedStep r) {l v : Nat} :
     r ≠ .fault l v := by
   rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | ⟨c₁, d₁, rd, rfl, -⟩ | ⟨c₁, cell, w, heq, -⟩ |
     ⟨c₁, m, rfl, -, -, -⟩ | rfl | ⟨l₁, rfl⟩ | ⟨c₁, pc, n, cell, w, sc, ds, rfl, -⟩ |
-    ⟨cell, w, rfl⟩ | ⟨l₁, rfl⟩ <;> intro h <;> first | cases h | (subst h; cases heq)
+    ⟨cell, w, rfl⟩ | ⟨l₁, rfl⟩ <;> intro h <;> first | (subst h; injection heq) | cases h
 
 /-- An allowed step at `p_preempt` is no allocation. -/
 theorem pm_allowed_ne_alloc {r : Step} (hr : PmAllowedStep r) {c : Ctx} {base size purpose dur :
@@ -33,7 +33,7 @@ theorem pm_allowed_ne_alloc {r : Step} (hr : PmAllowedStep r) {c : Ctx} {base si
     r ≠ .alloc c base size label kind purpose dur layout exec shp := by
   rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | ⟨c₁, d₁, rd, rfl, -⟩ | ⟨c₁, cell, w, heq, -⟩ |
     ⟨c₁, m, rfl, -, -, -⟩ | rfl | ⟨l₁, rfl⟩ | ⟨c₁, pc, n, cell, w, sc, ds, rfl, -⟩ |
-    ⟨cell, w, rfl⟩ | ⟨l₁, rfl⟩ <;> intro h <;> first | cases h | (subst h; cases heq)
+    ⟨cell, w, rfl⟩ | ⟨l₁, rfl⟩ <;> intro h <;> first | (subst h; injection heq) | cases h
 
 
 /-- The A-to-B bridge conjunct at `p_preempt` under an elaboration pinning. -/
