@@ -237,10 +237,11 @@ theorem k3m1_nv230_j16 {M : CodeModel} (hE : M.elaborate = elaborateText)
   have himg : xCrash13.DurableImage 0 (fun _ => 0) := by
     intro l
     refine Or.inr ⟨rfl, fun u hu => ?_⟩
-    rcases hu with ⟨hh, e, a, d, he, -, -⟩ | ⟨l', w, hh, e, he, -, hew, -, -, -⟩ | hz | ⟨v, hf⟩
+    rcases hu with ⟨hh, e, a, d, he, -, -⟩ | hd | hz | ⟨v, hf⟩
     · have hce := (hcase he).2
       simp only [reduceCtorEq] at hce
-    · have hce := (hcase he).2
+    · obtain ⟨l', w, hh2, e2, he2, -⟩ := hd
+      have hce := (hcase he2).2
       simp only [reduceCtorEq] at hce
     · rcases hz with ⟨c, base, size, gen, owner, label, kind, purpose, du, ly, _shp, he, -, -, -⟩ |
         ⟨c, hh, he, -⟩
