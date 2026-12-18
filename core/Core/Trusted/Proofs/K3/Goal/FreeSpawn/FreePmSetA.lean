@@ -89,7 +89,7 @@ theorem pmRegs_set_next_free {u : CSys} (hu : PmInvFree u) {v l : Nat}
       rw [updAtSelf]
       have hnewcond : ¬ (((u.ctl 0).pc + 1) = 5 ∨ ((u.ctl 0).pc + 1) = 6 ∨
           ((u.ctl 0).pc + 1) = 7) := by
-        rw [← hpc0new] at hnew
+        rw [hpc0new] at hnew
         rcases hnew with h | h | h <;> omega
       rw [if_neg hnewcond] at hregv
       exact hregv.symm
@@ -182,13 +182,31 @@ theorem pmInvFree_after_crash {u : CSys} (hu : PmInvFree u) :
   · intro c r
     refine ⟨fun hcond => ?_, fun hcond => ?_, ?_, rfl, rfl, rfl, rfl, rfl, rfl⟩
     · exfalso
-      apply hcond.2.2.elim
-      show (Ctl.init (elaborateText p_preempt) 0).pc = 4
-      simp only [Ctl.init, pPreempt_entry_all, show ¬ ((0 : Nat) = 2) by omega, ↓reduceIte]
+      have hpc0 : (Ctl.init (elaborateText p_preempt) 0).pc = 4 := by
+        simp only [Ctl.init, pPreempt_entry_all, show ¬ ((0 : Nat) = 2) by omega, ↓reduceIte]
+      rcases hcond.2.2 with h | h | h
+      · have h5 : (Ctl.init (elaborateText p_preempt) 0).pc = 5 := h
+        rw [hpc0] at h5
+        omega
+      · have h6 : (Ctl.init (elaborateText p_preempt) 0).pc = 6 := h
+        rw [hpc0] at h6
+        omega
+      · have h7 : (Ctl.init (elaborateText p_preempt) 0).pc = 7 := h
+        rw [hpc0] at h7
+        omega
     · exfalso
-      apply hcond.2.2.elim
-      show (Ctl.init (elaborateText p_preempt) 0).pc = 4
-      simp only [Ctl.init, pPreempt_entry_all, show ¬ ((0 : Nat) = 2) by omega, ↓reduceIte]
+      have hpc0 : (Ctl.init (elaborateText p_preempt) 0).pc = 4 := by
+        simp only [Ctl.init, pPreempt_entry_all, show ¬ ((0 : Nat) = 2) by omega, ↓reduceIte]
+      rcases hcond.2.2 with h | h | h
+      · have h8 : (Ctl.init (elaborateText p_preempt) 0).pc = 8 := h
+        rw [hpc0] at h8
+        omega
+      · have h9 : (Ctl.init (elaborateText p_preempt) 0).pc = 9 := h
+        rw [hpc0] at h9
+        omega
+      · have h10 : (Ctl.init (elaborateText p_preempt) 0).pc = 10 := h
+        rw [hpc0] at h10
+        omega
     · show (Ctl.init (elaborateText p_preempt) c).lab r =
         (if c = 0 ∧ r = 0 ∧ (Ctl.init (elaborateText p_preempt) 0).pc = 8 then 1 <<< 64 else 0)
       rw [if_neg (fun h => by
