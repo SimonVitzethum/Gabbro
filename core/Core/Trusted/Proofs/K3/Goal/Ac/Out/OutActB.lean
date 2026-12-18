@@ -87,14 +87,14 @@ theorem out_act_free_early {hw : Hw} (hpw : hw.pageWords ≠ 0)
         rw [hreg3a] at hover hbound
         simp only [Nat.one_mul] at hover hbound
         simp only [hreg3a, Nat.one_mul, hshp0]
-        refine ⟨⟨outRefInv_tick (outRefInv_allocP hpw href0 halign hover hfreed hbound)
+        refine ⟨⟨outRefInv_tick (outRefInv_allocCell href0 (Nat.pos_of_ne_zero hpw) (Nat.mod_self _) halign hover hfreed hbound)
             0 d rd,
           fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
           hendedOther, ctlBook_allocP (ctlBook_atJoin hbook) (by
             simp only [hlab3a, ctlLab_atJoin_zero hbook, href0.2.2.2.2.2.2.2.2.2.2.2.2.2.1,
               joinLabel, Nat.or_zero, Nat.zero_or]
             rfl), ?_, ?_, ?_, ?_, fun _ => ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩⟩,
-          Or.inr (Or.inl ⟨_, _, _, _, _, _, rfl, Or.inl hpc⟩)⟩
+          Or.inr (Or.inl ⟨_, _, _, _, _, _, rfl, Or.inl hpc, hover, hfreed⟩)⟩
         · show CtlBook (upd u.ctl 0 _ c); rw [updAtOther _ _ hc]; exact (hother c hc).2
         · rw [hpcv]; exact Or.inr (Or.inr (Or.inl rfl))
         · intro _

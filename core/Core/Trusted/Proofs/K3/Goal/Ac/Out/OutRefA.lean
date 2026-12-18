@@ -44,26 +44,27 @@ theorem outRefInv_access_label0 {hw : Hw} {s : State} (hs : OutRefInv hw s)
   exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, hsw, h16, h17,
     h18, h19, h20, h21, h22, h23, h24, h25⟩
 
-/-- The cell a page allocation creates, in the invariant's terms. -/
-theorem outRefInv_allocP {hw : Hw} (hpw : hw.pageWords ≠ 0) {s : State}
-    (hs : OutRefInv hw s) {c : Ctx} {base d : Nat}
+/-- An allocation of a whole number of pages at label `0` and shape `0` keeps the
+    reference invariant: the new cell is aligned, disjoint from every cell that is
+    not freed, and its handle is held by the allocating context. -/
+theorem outRefInv_allocCell {hw : Hw} {s : State}
+    (hs : OutRefInv hw s) {c : Ctx} {base size pup d : Nat}
+    (hpos : 0 < size) (hmod : size % hw.pageWords = 0)
     (halign : base % hw.pageWords = 0)
     (hover : ∀ b cell, s.cells b = some cell → cell.state ≠ .freed →
-      b + cell.size ≤ base ∨ base + hw.pageWords ≤ b)
+      b + cell.size ≤ base ∨ base + size ≤ b)
     (hfreed : ∀ cell, s.cells base = some cell → cell.state = .freed)
-    (hbound : base + hw.pageWords ≤ 2 ^ 64) :
-    OutRefInv hw (Step.apply s (.alloc c base hw.pageWords 0 .data 0 d
-      (rawLayout hw.pageWords) false 0)) := by
+    (hbound : base + size ≤ 2 ^ 64) :
+    OutRefInv hw (Step.apply s (.alloc c base size 0 .data pup d
+      (rawLayout size) false 0)) := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17,
     h18, h19, h20, h21, h22, h23, h24, h25⟩ := hs
-  have hpos : 0 < hw.pageWords := Nat.pos_of_ne_zero hpw
-  have hmod : hw.pageWords % hw.pageWords = 0 := Nat.mod_self _
-  have hcellnew : ∀ b cell, (Step.apply s (.alloc c base hw.pageWords 0 .data 0 d
-      (rawLayout hw.pageWords) false 0)).cells b = some cell →
-      (b = base ∧ cell.size = hw.pageWords ∧
+  have hcellnew : ∀ b cell, (Step.apply s (.alloc c base size 0 .data pup d
+      (rawLayout size) false 0)).cells b = some cell →
+      (b = base ∧ cell.size = size ∧
         cell.gen = (s.cells base).elim 0 (fun x => x.gen + 1) ∧ cell.state = .live ∧
-        cell.kind = .data ∧ cell.label = 0 ∧ cell.layout = rawLayout hw.pageWords ∧
-        cell.exec = false ∧ cell.purpose = 0 ∧ cell.owner = s.dom c) ∨
+        cell.kind = .data ∧ cell.label = 0 ∧ cell.layout = rawLayout size ∧
+        cell.exec = false ∧ cell.purpose = pup ∧ cell.owner = s.dom c) ∨
       (b ≠ base ∧ s.cells b = some cell) := by
     intro b cell hb
     by_cases hbb : b = base
@@ -79,8 +80,8 @@ theorem outRefInv_allocP {hw : Hw} (hpw : hw.pageWords ≠ 0) {s : State}
       change upd s.cells base _ b = some cell at h
       rw [updAtOther _ _ hbb] at h
       exact h
-  have hheldnew : ∀ c' cap, cap ∈ (Step.apply s (.alloc c base hw.pageWords 0 .data 0 d
-      (rawLayout hw.pageWords) false 0)).held c' →
+  have hheldnew : ∀ c' cap, cap ∈ (Step.apply s (.alloc c base size 0 .data pup d
+      (rawLayout size) false 0)).held c' →
       (c' = c ∧ (cap = ⟨base, (s.cells base).elim 0 (fun x => x.gen + 1), true⟩ ∨
         cap ∈ s.held c)) ∨ (c' ≠ c ∧ cap ∈ s.held c') := by
     intro c' cap hcap
@@ -98,9 +99,9 @@ theorem outRefInv_allocP {hw : Hw} (hpw : hw.pageWords ≠ 0) {s : State}
       rw [updAtOther _ _ hcc] at h
       exact h
   refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, ?_, ?_, ?_, ?_, by
-    show s.shapeLab ||| 0 = 0
+    change s.shapeLab ||| 0 = 0
     rw [h14, Nat.or_zero], by
-    show s.secretWrites.filter _ = []
+    change s.secretWrites.filter _ = []
     rw [h15]; rfl, h16, h17, h18, h19, h20, h21, h22, h23, h24, h25⟩
   · intro b cell hb
     rcases hcellnew b cell hb with ⟨hbb, hsz, -, -, hkind, hlab, hlay, hexec, -, hown⟩ |
@@ -136,10 +137,10 @@ theorem outRefInv_allocP {hw : Hw} (hpw : hw.pageWords ≠ 0) {s : State}
   · intro c' cap hcap
     rcases hheldnew c' cap hcap with ⟨hcc, hmem⟩ | ⟨hne, hmem⟩
     · rcases hmem with rfl | hmem
-      · have hnewEq : (Step.apply s (.alloc c base hw.pageWords 0 .data 0 d
-            (rawLayout hw.pageWords) false 0)).cells base =
-            some ⟨hw.pageWords, s.dom c, (s.cells base).elim 0 (fun x => x.gen + 1), 0,
-              .data, 0, .live, rawLayout hw.pageWords, false⟩ := by
+      · have hnewEq : (Step.apply s (.alloc c base size 0 .data pup d
+            (rawLayout size) false 0)).cells base =
+            some ⟨size, s.dom c, (s.cells base).elim 0 (fun x => x.gen + 1), 0,
+              .data, pup, .live, rawLayout size, false⟩ := by
           change upd s.cells base _ base = some _
           rw [updAtSelf]
         refine ⟨rfl, _, hnewEq, rfl, ?_⟩
@@ -161,12 +162,9 @@ theorem outRefInv_allocP {hw : Hw} (hpw : hw.pageWords ≠ 0) {s : State}
         have hfr := hfreed cell' hcell'
         rcases hstate' with hstt | hstt <;> rw [hstt] at hfr <;> cases hfr
       refine ⟨hw13, cell', ?_, hgen', hstate'⟩
-      have h := hcell'
-      show (Step.apply s (.alloc c base hw.pageWords 0 .data 0 d
-        (rawLayout hw.pageWords) false 0)).cells cap.loc = some cell'
       change upd s.cells base _ cap.loc = some cell'
       rw [updAtOther _ _ hloc]
-      exact h
+      exact hcell'
 
 /-- A grant at shape `0` of a live held handle keeps the reference invariant. -/
 theorem outRefInv_grant {hw : Hw} {s : State} (hs : OutRefInv hw s)
