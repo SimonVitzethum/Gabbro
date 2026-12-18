@@ -352,6 +352,26 @@ theorem basesDistB_succ_7 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw 
       | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
       | ⟨hpc, rfl⟩
     · cases hem
+      intro K J hKJ hK' hJ' hlK hlJ
+      have hactK : ActB t.pc K t := actB_transfer_gen (pc' := 121) hpc
+        (by rw [tctl_next_pc, tctl_atJoin_pc, hpc]) hK'
+        (by intro hR
+            refine genCapRangeB_pred hR ?_
+            intro n hn
+            refine genStarts_ne hn ?_
+            decide)
+        (by intro st hL
+            exact (linkPairB_false_at_121 hL).elim)
+      have hactJ : ActB t.pc J t := actB_transfer_gen (pc' := 121) hpc
+        (by rw [tctl_next_pc, tctl_atJoin_pc, hpc]) hJ'
+        (by intro hR
+            refine genCapRangeB_pred hR ?_
+            intro n hn
+            refine genStarts_ne hn ?_
+            decide)
+        (by intro st hL
+            exact (linkPairB_false_at_121 hL).elim)
+      exact hE K J hKJ hactK hactJ (genB_alive hgenB hactK) (genB_alive hgenB hactJ)
     · cases hem
     · cases hem
       intro K J hKJ hK' hJ' hlK hlJ
