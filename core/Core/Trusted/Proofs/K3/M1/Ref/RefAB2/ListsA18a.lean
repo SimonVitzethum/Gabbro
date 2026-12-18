@@ -28,6 +28,25 @@ theorem r10_run_a1 {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
       ReachesBy (M.step r10 h) (M.init r10) es1 a4 ∧
       es1 = List.take 5 (r10Evs1 dC cellC wC visA dA cellA wA visBr dBr cellBr wBr dC3 cellC3
         wC3 visSp dSp cellSp wSp 0 0 0 false 0 0 0 0 0 0) ∧
+      emitted CEv.emit es1 =
+        [            (.tick 0 (h.dur (.const 0 512) ((M.init r10).uarch (h.timingCell ((M.init r10).ref.dom 0)))
+              (ctlView ((M.init r10).ctl 0) (.const 0 512))) false),
+            (.touch 0 cellC wC), (.alloc 0 0 512 0 .data 0 dA (fun _ => some (0, 1)) false 0),
+            (.tick 0 dA (Instr.allocS 1 7 0 0 0 0 (fun _ => some (0, 1)) false).readsArrival), (.touch 0 cellA wA),
+            (.tick 0 (h.dur (.branch 7 5) (a2.uarch (h.timingCell (a2.ref.dom 0)))
+              (ctlView (a2.ctl 0) (.branch 7 5))) (Instr.branch 7 5).readsArrival),
+            (.touch 0 (h.timingCell (a2.ref.dom 0)) (h.touch (a2.uarch (h.timingCell (a2.ref.dom 0))) (.branch 7 5)
+                (touchOf (a2.ctl 0) (((a2.ctl 0).atJoin (M.code r10)).branched 7 5)
+                  (.branch 7 5)))),
+            (.tick 0 (h.dur (.const 3 1) (aB.uarch (h.timingCell (aB.ref.dom 0)))
+              (ctlView (aB.ctl 0) (.const 3 1))) (Instr.const 3 1).readsArrival),
+            (.touch 0 (h.timingCell (aB.ref.dom 0)) (h.touch (aB.uarch (h.timingCell (aB.ref.dom 0))) (.const 3 1)
+                (touchOf (aB.ctl 0) ((((aB.ctl 0).atJoin (M.code r10)).set 3 1
+                      (((aB.ctl 0).atJoin (M.code r10)).ctlLab)).next) (.const 3 1)))), (.spawn 0 1 0),
+            (.tick 0 (h.dur (.spawn 3 0) (a3.uarch (h.timingCell (a3.ref.dom 0)))
+              (ctlView (a3.ctl 0) (.spawn 3 0))) (Instr.spawn 3 0).readsArrival),
+            (.touch 0 (h.timingCell (a3.ref.dom 0)) (h.touch (a3.uarch (h.timingCell (a3.ref.dom 0))) (.spawn 3 0)
+                (touchOf (a3.ctl 0) (((a3.ctl 0).atJoin (M.code r10)).next) (.spawn 3 0)))), ∧
       (M.start r10).after (emitted CEv.emit es1) = a4.ref ∧
       (M.decl r10).outside 0 = false ∧ (M.code r10).joinAt 3 = some 15 ∧
       (∀ l : Ctl, (l.atJoin (M.code r10)).ctl = [(0, 3)] →
@@ -307,7 +326,7 @@ theorem r10_run_a1 {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
     rw [← href1', ← href2', ← hrefB', ← href3', ← href4']
   refine ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, a1, a2, aB, a3, a4,
     ReachesBy.cons _ hstep1 (ReachesBy.cons _ hstep2 (ReachesBy.cons _ hstepB
-      (ReachesBy.cons _ hstep3 (ReachesBy.cons _ hstep4 (ReachesBy.refl a4))))), rfl,
+      (ReachesBy.cons _ hstep3 (ReachesBy.cons _ hstep4 (ReachesBy.refl a4))))), rfl, rfl,
     hafter1 _ rfl, hout0, hj3, hctlLab_of, hpc4, hatJoinA4ctl, hstart4, hend4, hend4_1,
     hstart4_1, hctl1a4, hshapeLab1, href1', href2', hrefB', href3', href4', hreg1, hlab1,
     hctl1, hreg2all, hlab2all, hcapLab2, hregB, hlabB, hcapLabB, hcap2, hcapB, hvctl3, hvctl4⟩

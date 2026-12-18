@@ -36,7 +36,7 @@ theorem r10_run_a {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
       a7.ref.dom 0 = 0 ∧ a7.ref.secretWrites = [] ∧
       (a7.ctl 1) = Ctl.init (M.code r10) 1 := by
   obtain ⟨es1, dC, cellC, wC, visA, dA, cellA, wA, visBr, dBr, cellBr, wBr, dC3, cellC3, wC3,
-      visSp, dSp, cellSp, wSp, a1, a2, aB, a3, a4, hreach1, hes1, hafter1, hout0, hj3, hctlLab_of,
+      visSp, dSp, cellSp, wSp, a1, a2, aB, a3, a4, hreach1, hes1, hem, hafter1, hout0, hj3, hctlLab_of,
       hpc4, hatJoinA4ctl, hstart4, hend4, hend4_1, hstart4_1, hctl1a4, hshapeLab1, href1', href2',
       hrefB', href3', href4', hreg1, hlab1, hctl1, hreg2all, hlab2all, hcapLab2, hregB, hlabB,
       hcapLabB, hcap2, hcapB, hvctl3, hvctl4⟩ := r10_run_a1 hE hpage
@@ -382,7 +382,7 @@ theorem r10_run_a {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
             (.touch 0 (h.timingCell (a6.ref.dom 0)) (h.touch (a6.uarch (h.timingCell (a6.ref.dom 0))) (.const 2 1)
                 (touchOf (a6.ctl 0) ((((a6.ctl 0).atJoin (M.code r10)).set 2 1
                       (((a6.ctl 0).atJoin (M.code r10)).ctlLab)).next) (.const 2 1))))] := by
-      rw [hes1]; rfl
+      rw [hem]; rfl
     have happ : ∀ (s : State) (l1 l2 : List CEv), s.after (l1 ++ l2) = (s.after l1).after l2 :=
       fun s l1 l2 => List.foldl_append ..
     rw [hsplit, happ, hafter1 _ rfl]
