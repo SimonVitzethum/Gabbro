@@ -77,7 +77,7 @@ theorem k3m1_pEnds_endsBoundB {M : CodeModel} (hE : M.elaborate = elaborateText)
         · have hform := (pEnds_b_class hE hrows hyE').1 i _ hi
           rcases hform with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ |
             ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨m, heq, -, -⟩ | heq | heq | ⟨l, v, heq⟩ |
-            ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> cases heq
+            ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l', heq⟩ <;> cases heq
         · exact hnoPE (pEnds_progressEnabledB hE hrows hyE' hycf hnotend)
       · rw [endsVal_of_bad hnotendExists hbad]
     · rw [if_neg hSteps]
