@@ -154,6 +154,9 @@ theorem head_det_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
          all_goals rfl)
       | (have hpickeq := hpick (progCtx_sessGen_recv hout m);
          simp only [pickB, hl, hl', Flows, Nat.zero_and] at hpickeq;
+         show (if Flows m.label ℓ then Ev.recv 0 m else Ev.recv 0 { m with payload := 0 }) =
+           (if Flows m'.label ℓ then Ev.recv 0 m' else Ev.recv 0 { m' with payload := 0 });
+         rw [hl, hl'];
          exact hpickeq)
       | (have hpickeq := hpick (progCtx_sessGen_drainDev hout _);
          simp only [pickB, Ev.drainDev.injEq] at hpickeq;
