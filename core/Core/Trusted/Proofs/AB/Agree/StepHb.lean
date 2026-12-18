@@ -340,16 +340,16 @@ theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
       rw [if_neg hk, ← hloc]
       exact hvis
     exact Hb.sw (Or.inl ⟨_, _, _, _, _, _, _, _, ev_of_run hI, ev_of_run hJ, hw, hrel, hacq, hrf, hloc, hij⟩)
-  · refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr ⟨hij, Or.inl ⟨c, c', _, _, ev_of_run hJ, ev_of_run hI, ?_⟩⟩))))
+  · refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hij, Or.inl ⟨c, c', _, _, ev_of_run hJ, ev_of_run hI, ?_⟩⟩)))))
     rcases hgive with ⟨hctx, hofhw⟩ | ⟨c₁, h, a, shp, rfl⟩ | ⟨c₁, h, shp, rfl⟩
     · exact Or.inl ⟨(ctx_of_run hR hI).trans hctx, by rw [readStep_ofHw]; exact hofhw⟩
     · exact Or.inr (Or.inl ⟨c₁, toHandle h, _, _, rfl⟩)
     · exact Or.inr (Or.inr ⟨c₁, toHandle h, _, rfl⟩)
-  · exact Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr ⟨hij, Or.inr ⟨c, c', _, c'', ev_of_run hI, ev_of_run hJ⟩⟩))))
+  · exact Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hij, Or.inr ⟨c, c', _, c'', ev_of_run hI, ev_of_run hJ⟩⟩)))))
   · exact Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨toHandle v,
-      { e with rf := if e.kind = .write then none else visibleUpdate
+      ({ e with rf := if e.kind = .write then none else visibleUpdate
         ((State.empty dom dR).after (run.take i)).durRegion
-        (readRun (State.empty dom dR) [] (run.take i)) e.loc },
+        (readRun (State.empty dom dR) [] (run.take i)) e.loc } : Event),
       a.bind (answerIndex (readRun (State.empty dom dR) [] (run.take i)) c), d, c', toHandle h,
       ev_of_run hI, ev_of_run hJ, hloc, hgen, hij,
       fun k k1 k2 hev => hnoc k k1 k2 ((crash_reading (dR := dR) (dom := dom)).mpr hev)⟩))))))
