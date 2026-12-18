@@ -114,6 +114,9 @@ theorem cstep_faithful {code : Code} {decl : Decl} {hw : Hw} {u t : CSys}
       · rw [hrf] at hi
         cases hi
       · exact hrv hr
+    | devWrite c cap ev =>
+      obtain ⟨_, _, _, hctx, _, _, hrf, _, _, _⟩ := ho
+      exact ⟨hctx, hrf⟩
     | _ => exact True.intro
 
 end Gabbro.Core.Ref
