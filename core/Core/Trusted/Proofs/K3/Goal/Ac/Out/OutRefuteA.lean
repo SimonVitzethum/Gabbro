@@ -28,7 +28,7 @@ open Gabbro.Core.Goal.M1.OutNV
 /-- In a free-start invariant state of `p_out` no context has a spawner. -/
 theorem out_refInv_spawner_none {hw : Hw} {s : State} (hs : OutRefInv hw s) :
     ∀ c, s.spawner c = none := by
-  obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hspawner,
+  obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hspawner,
     -⟩ := hs
   exact hspawner
 
