@@ -102,6 +102,24 @@ theorem f1_forms_no_writeBack {lbl ch : Nat} {qlab : Nat → Nat} {evs : List Ev
   rcases hc with hcase | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ | hcase <;>
     simp only [f1SendEv, reduceCtorEq] at hcase
 
+theorem f1_forms_no_drain {lbl ch : Nat} {qlab : Nat → Nat} {evs : List Ev}
+    {dom : Ctx → Nat} {dur : Option (Nat × Nat)}
+    (hforms : ∀ e ∈ evs, f1YEvForm lbl ch qlab e) {i l : Nat}
+    (hi : (Execution.ofList evs dom dur).event i = some (.drainDev l)) : False := by
+  have hi' : evs[i]? = some (.drainDev l) := hi
+  have hc := hforms _ (List.mem_of_getElem? hi')
+  rcases hc with hcase | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ | hcase <;>
+    simp only [f1SendEv, reduceCtorEq] at hcase
+
+theorem f1_forms_no_devWrite {lbl ch : Nat} {qlab : Nat → Nat} {evs : List Ev}
+    {dom : Ctx → Nat} {dur : Option (Nat × Nat)}
+    (hforms : ∀ e ∈ evs, f1YEvForm lbl ch qlab e) {i : Nat} {hh : Handle} {e : Event}
+    (hi : (Execution.ofList evs dom dur).event i = some (.devWrite hh e)) : False := by
+  have hi' : evs[i]? = some (.devWrite hh e) := hi
+  have hc := hforms _ (List.mem_of_getElem? hi')
+  rcases hc with hcase | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ | hcase <;>
+    simp only [f1SendEv, reduceCtorEq] at hcase
+
 /-- An execution from a list of built events is well formed. -/
 theorem f1_ofList_wellFormed_forms {lbl ch : Nat} {qlab : Nat → Nat} {evs : List Ev}
     {dom : Ctx → Nat} {dur : Option (Nat × Nat)}
