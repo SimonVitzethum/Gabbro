@@ -138,10 +138,13 @@ structure Hw where
       uncorrupted; without it the environment may delay, reorder, duplicate, discard and corrupt linked
       messages in flight (`Runs.Compose`). -/
   authenticLink : Bool := false
-  /-- No signal or handler runs in a context of the program (row 22, `noSignals`): the outside may stop
-      or end a single context between two of its instructions (the `preempt` step an outside party
-      takes), but no handler entry runs in the interrupted context at an arbitrary point; the language
-      has no handler-entry form, so the absence of handler entry is this row, named in the text. -/
+  /-- No signal, handler or outside stop runs in a context of the program (row 22, `noSignals`): the
+      host stops no single context of the program and lets no handler run in one, so an outside
+      `preempt` step (the outside stopping a single context between two of its instructions) occurs
+      only when this field is `false`; the language has no handler-entry form, so the absence of
+      handler entry and of the outside stop is this row, named in the text. That a host stops a
+      single thread without this row, without giving the outside party its handles, is open work
+      of the model (PERFECT-MODEL), not an assumption here. -/
   noSignals : Bool := false
 
 /-- The cryptographic hardness the goal assumes of the hardware's hash functions and key store, as a
@@ -288,7 +291,10 @@ translation
     runtime's bookkeeping intact against faults of memory and every outside party (`Hw.imageIntact`); kind
     19 is fairness of hardware and host (`Hw.fair`: a context enabled again and again also acts again and
     again); kind 20 is an authentic link (the wire into the program forges nothing on a fed question,
-    delivers in the order sent, exactly once and uncorrupted). Kinds 21 to 31 are no rows yet:
+    delivers in the order sent, exactly once and uncorrupted); kind 21 is a flush of every device
+    translation cache at a revocation (`iommuFlushOnRevoke`); kind 22 is no signals (`noSignals`:
+    the host stops no single context of the program and lets no handler run in one, so no outside
+    `preempt` step occurs). Kinds 23 to 31 are no rows yet:
     `DeclsWellFormed` refuses a text that selects one. -/
 def catalogue (i : Nat) : Row :=
   match i % 32 with

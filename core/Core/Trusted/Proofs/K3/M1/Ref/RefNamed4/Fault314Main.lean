@@ -145,7 +145,7 @@ theorem no314_sw : ∀ i j, ¬ Sw y314 i j := by
     fun hk => no314_access hk
   have hnoC : ∀ {k : Nat}, y314.event k = some .crash → False :=
     fun hk => no314_crash hk
-  rcases hsw with h | h | h | h | h
+  rcases hsw with h | h | h | h | h | h | h | h | h
   · obtain ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, -, -⟩ := h
     exact hnoA hi
   · obtain ⟨-, hh⟩ := h
@@ -186,6 +186,20 @@ theorem no314_sw : ∀ i j, ¬ Sw y314 i j := by
       exact no314_preempt hj
     · obtain ⟨c, c', hs, c'', hj, -⟩ := hor
       exact no314_preempt hj
+  · obtain ⟨hh, e, a, d, c, h2, hi, hj, -, -, -, -⟩ := h
+    exact hnoA hi
+  · obtain ⟨hh, e, c, h2, hi, hj, -, -, -, -⟩ := h
+    have hc := evs314_cases hi
+    rcases hc with hcase | hcase | hcase <;>
+      simp only [markEv314, tickEv314, touchEv314, reduceCtorEq] at hcase
+  · obtain ⟨hh, cg, ddg, ag, shpg, cg', h2, hi, hj, -, -, -, -, -, -⟩ := h
+    have hc := evs314_cases hi
+    rcases hc with hcase | hcase | hcase <;>
+      simp only [markEv314, tickEv314, touchEv314, reduceCtorEq] at hcase
+  · obtain ⟨hh, csh, ddsh, shpsh, csh', h2, hi, hj, -, -, -, -, -, -⟩ := h
+    have hc := evs314_cases hi
+    rcases hc with hcase | hcase | hcase <;>
+      simp only [markEv314, tickEv314, touchEv314, reduceCtorEq] at hcase
 
 /-- The mark execution is well formed. -/
 theorem y314_wellFormed : y314.WellFormed :=

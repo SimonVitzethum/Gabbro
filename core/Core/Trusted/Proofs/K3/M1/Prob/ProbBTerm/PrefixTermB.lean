@@ -225,7 +225,10 @@ theorem hb_append_iff_term {y : Execution} (hWF : y.WellFormed)
       exact Hb.po ((po_append_iff_term hWF tail hi hj).mpr hpo)
     | sw hsw =>
       rcases hsw with ⟨hh1, e1, a1, d1, hh2, e2, a2, d2, hiEv, -, -, -, -, -, -, -⟩ |
-        hh | ⟨c, c', d, e, -, hsp, -, -, -⟩ | ⟨c, c', hEnd, hJoin, -⟩ | ⟨-, hpre⟩
+        hh | ⟨c, c', d, e, -, hsp, -, -, -⟩ | ⟨c, c', hEnd, hJoin, -⟩ | ⟨-, hpre⟩ |
+        ⟨hh1, e1, a1, d1, c, h2, hiEv, -, -, -, -, -⟩ | ⟨hh1, e1, c, h2, hiEv, -, -, -, -, -⟩ |
+        ⟨hh1, cg, ddg, ag, shpg, cg', h2, hiEv, -, -, -, -, -, -⟩ |
+        ⟨hh1, csh, ddsh, shpsh, csh', h2, hiEv, -, -, -, -, -⟩
       · exact (term_not_access (hcls _ _ hiEv) rfl).elim
       · rw [hHoffY] at hh
         exact Hb.sw (Or.inr (Or.inl ((canonical_append_iff_term (dom0 := dom0) (dur := dur) hWF tail hi hj).mpr hh)))
@@ -234,6 +237,10 @@ theorem hb_append_iff_term {y : Execution} (hWF : y.WellFormed)
       · rcases hpre with ⟨c, c', hs, e, hpreJ, -⟩ | ⟨c, c', hs, c'', hpreI, -⟩
         · exact (term_not_preempt (hcls _ _ hpreJ) rfl).elim
         · exact (term_not_preempt (hcls _ _ hpreI) rfl).elim
+      · exact (term_not_access (hcls _ _ hiEv) rfl).elim
+      · exact (term_not_devWrite (hcls _ _ hiEv) rfl).elim
+      · exact (term_not_grant (hcls _ _ hiEv) rfl).elim
+      · exact (term_not_share (hcls _ _ hiEv) rfl).elim
     | trans h1 h2 ih1 ih2 =>
       refine Hb.trans (ih1 hi ?_) (ih2 ?_ hj)
       · have hbc := hWF.hbForward _ _ h2
@@ -246,7 +253,10 @@ theorem hb_append_iff_term {y : Execution} (hWF : y.WellFormed)
       exact Hb.po ((po_append_iff_term hWF tail hi hj).mp hpo)
     | sw hsw =>
       rcases hsw with ⟨hh1, e1, a1, d1, hh2, e2, a2, d2, hiEv, -, -, -, -, -, -, -⟩ |
-        hh | ⟨c, c', d, e, -, hsp, -, -, -⟩ | ⟨c, c', hEnd, hJoin, -⟩ | ⟨-, hpre⟩
+        hh | ⟨c, c', d, e, -, hsp, -, -, -⟩ | ⟨c, c', hEnd, hJoin, -⟩ | ⟨-, hpre⟩ |
+        ⟨hh1, e1, a1, d1, c, h2, hiEv, -, -, -, -, -⟩ | ⟨hh1, e1, c, h2, hiEv, -, -, -, -, -⟩ |
+        ⟨hh1, cg, ddg, ag, shpg, cg', h2, hiEv, -, -, -, -, -, -⟩ |
+        ⟨hh1, csh, ddsh, shpsh, csh', h2, hiEv, -, -, -, -, -⟩
       · exact (term_not_access (hclsZ _ _ hi hiEv) rfl).elim
       · have hhY : canonicalHandoff y.event _ _ :=
           (canonical_append_iff_term (dom0 := dom0) (dur := dur) hWF tail hi hj).mp hh
@@ -256,6 +266,10 @@ theorem hb_append_iff_term {y : Execution} (hWF : y.WellFormed)
       · rcases hpre with ⟨c, c', hs, e, hpreJ, -⟩ | ⟨c, c', hs, c'', hpreI, -⟩
         · exact (term_not_preempt (hclsZ _ _ hj hpreJ) rfl).elim
         · exact (term_not_preempt (hclsZ _ _ hi hpreI) rfl).elim
+      · exact (term_not_access (hclsZ _ _ hi hiEv) rfl).elim
+      · exact (term_not_devWrite (hclsZ _ _ hi hiEv) rfl).elim
+      · exact (term_not_grant (hclsZ _ _ hi hiEv) rfl).elim
+      · exact (term_not_share (hclsZ _ _ hi hiEv) rfl).elim
     | trans h1 h2 ih1 ih2 =>
       have hbc := (ofList_wellFormed_any (evs := evList y ++ tail) (dom := dom0)
         (dur := dur)).hbForward _ _ h2

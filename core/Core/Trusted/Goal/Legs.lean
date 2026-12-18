@@ -131,11 +131,14 @@ public import Core.Trusted.Axiomatic.FlowB
   profiling or other architectural read of them by another party, such as `ptrace`, perf sampling or
   `/proc`; transient reads stay with the row `speculationFollowsCode`) and exposes no energy, power or
   current reading of the processor, its package or its memory to another party; no other party changes a
-  thread's registers, flags or instruction pointer or runs a handler in it, but an outside party may at any
+  thread's registers, flags or instruction pointer or runs a handler in it; but an outside party may at any
   instruction boundary stop a single thread while the others run (a `preempt` outside step, its handles and
-  locks passing as at a program preempt; under row 22 (`noSignals`) no such signal step occurs, and a signal
-  that ends the whole program is a crash, `Hw.crashes`, that row 8 excludes, or is ignored;
-  threads end by the exit and stop calls, a trap or a crash); and its handling of a page takes time and leaves a
+  locks passing as at a program preempt) only where row 22 (`noSignals`) does not hold: under row 22 the
+  host stops no single context of the program and lets no handler run in one, so no such step occurs there
+  (in A and in B alike); a signal that ends the whole program is a crash, `Hw.crashes`, that row 8
+  excludes, or is ignored; threads end by the exit and stop calls, a trap or a crash); that a host stops
+  a single thread without row 22 yet without handing its handles to the outside party is open work of
+  the model, not part of this contract; and its handling of a page takes time and leaves a
   footprint that
   depend on the page's address only; its time and its footprint in the
   caches on a call depend only on the call's number, the ranges it reads and fills and the addresses it stores

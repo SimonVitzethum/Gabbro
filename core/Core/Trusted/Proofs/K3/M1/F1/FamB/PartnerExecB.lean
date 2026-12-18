@@ -193,14 +193,18 @@ theorem executionOf_recvMap {M : CodeModel} {p : String} {head lbl ch : Nat} {ql
         (h.iommuFlushOnRevoke = false ∧ ∃ r c' h', r < pp.1 ∧ (recvMap φ x).event r = some (.revoke c' h') ∧ h'.base = hh.base ∧ h'.gen = hh.gen ∧
           ∀ f, r < f → f < pp.1 → (recvMap φ x).event f ≠ some (.flushDev c hh.base hh.gen))) ∧
         ∃ n c' size o lb k pu du ly shp, (recvMap φ x).event n = some (.alloc c' hh.base size hh.gen o lb k pu du ly shp) ∧
-          OnPages h hh.base size e.loc)) ∨
+          OnPages h hh.base size e.loc ∧
+          ((∀ r c' h', r < pp.1 → (recvMap φ x).event r = some (.revoke c' h') → ¬ (h'.base = hh.base ∧ h'.gen = hh.gen)) →
+            hh.base ≤ e.loc → e.loc < hh.base + size → ly (e.loc - hh.base) = some (e.ty, e.width)))) ∨
       (∃ hh e, pp.2 = .devWrite hh e ∧ e.kind = .write ∧ h.dmaCoherent = false ∧ e.order = .rlx ∧ e.label = 0 ∧
         (h.confined c = true → (recvMap φ x).Holds c hh pp.1 ∧ hh.write = true ∧
         ((∀ r c' h', r < pp.1 → (recvMap φ x).event r = some (.revoke c' h') → ¬ (h'.base = hh.base ∧ h'.gen = hh.gen)) ∨
         (h.iommuFlushOnRevoke = false ∧ ∃ r c' h', r < pp.1 ∧ (recvMap φ x).event r = some (.revoke c' h') ∧ h'.base = hh.base ∧ h'.gen = hh.gen ∧
           ∀ f, r < f → f < pp.1 → (recvMap φ x).event f ≠ some (.flushDev c hh.base hh.gen))) ∧
         ∃ n c' size o lb k pu du ly shp, (recvMap φ x).event n = some (.alloc c' hh.base size hh.gen o lb k pu du ly shp) ∧
-          OnPages h hh.base size e.loc)) ∨
+          OnPages h hh.base size e.loc ∧
+          ((∀ r c' h', r < pp.1 → (recvMap φ x).event r = some (.revoke c' h') → ¬ (h'.base = hh.base ∧ h'.gen = hh.gen)) →
+            hh.base ≤ e.loc → e.loc < hh.base + size → ly (e.loc - hh.base) = some (e.ty, e.width)))) ∨
         pp.2 = .crash ∨
       (∃ base size gen owner label purpose,
         pp.2 = .alloc c base size gen owner label .data purpose 0 (rawLayout size) label ∧
@@ -211,7 +215,7 @@ theorem executionOf_recvMap {M : CodeModel} {p : String} {head lbl ch : Nat} {ql
         (recvMap φ x).LiveAt pp.1 h.base h.gen) ∨
       (∃ d h shp, pp.2 = .share c d h shp ∧ (M.decl p).outside d = false ∧ (M.decl p).device d = false ∧ (recvMap φ x).Holds c h pp.1 ∧
         (recvMap φ x).LiveAt pp.1 h.base h.gen) ∨
-      (∃ c' hs, pp.2 = .preempt c c' hs ∧ (M.decl p).outside c' = false) ∨
+      (∃ c' hs, pp.2 = .preempt c c' hs ∧ (M.decl p).outside c' = false ∧ h.noSignals = false) ∨
       (∃ l g, pp.2 = .flushDev c l g)) := by
     intro c
     obtain ⟨evs, hevOf, hinfo⟩ := hctxs c

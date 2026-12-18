@@ -124,16 +124,25 @@ theorem sbEx_sw_false {i j : Nat} (h : Sw sbEx i j) : False := by
                   rcases sbEx_event_cases hev with ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ |
                     ⟨rfl, h2⟩ <;> cases h2
               | inr hpre =>
-                  obtain ⟨_hlt, hpre⟩ := hpre
-                  cases hpre with
-                  | inl hp1 =>
-                      obtain ⟨c, c', hs, e, hev, _hpre, _hcrash⟩ := hp1
-                      rcases sbEx_event_cases hev with ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ |
-                        ⟨rfl, h2⟩ <;> cases h2
-                  | inr hp2 =>
-                      obtain ⟨c, c', hs, c'', hev, _hpre⟩ := hp2
-                      rcases sbEx_event_cases hev with ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ |
-                        ⟨rfl, h2⟩ <;> cases h2
+                  rcases hpre with ⟨_hlt, hp1 | hp2⟩ | hrv | hrv | hrv | hrv
+                  · obtain ⟨c, c', hs, e, hev, _hpre, _hcrash⟩ := hp1
+                    rcases sbEx_event_cases hev with ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ |
+                      ⟨rfl, h2⟩ <;> cases h2
+                  · obtain ⟨c, c', hs, c'', hev, _hpre⟩ := hp2
+                    rcases sbEx_event_cases hev with ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ |
+                      ⟨rfl, h2⟩ <;> cases h2
+                  · obtain ⟨_, _, _, _, _, _, _, hev, -⟩ := hrv
+                    rcases sbEx_event_cases hev with ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ |
+                      ⟨rfl, h2⟩ <;> cases h2
+                  · obtain ⟨_, _, _, _, _, hev, -⟩ := hrv
+                    rcases sbEx_event_cases hev with ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ |
+                      ⟨rfl, h2⟩ <;> cases h2
+                  · obtain ⟨_, _, _, _, _, _, _, hev, -⟩ := hrv
+                    rcases sbEx_event_cases hev with ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ |
+                      ⟨rfl, h2⟩ <;> cases h2
+                  · obtain ⟨_, _, _, _, _, _, hev, -⟩ := hrv
+                    rcases sbEx_event_cases hev with ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ |
+                      ⟨rfl, h2⟩ <;> cases h2
 
 theorem sbEx_hb_cases {i j : Nat} (h : Hb sbEx i j) :
     (i = 0 ∧ j = 1) ∨ (i = 2 ∧ j = 3) := by

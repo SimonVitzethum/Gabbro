@@ -214,7 +214,7 @@ theorem memWB_no_sw {evs : List Ev}
     fun hk => memWB_no_access hmem hk
   have hnoC : ∀ {k : Nat}, (Execution.ofList evs (fun _ => 0) none).event k = some .crash → False :=
     fun hk => memWB_no_crash hmem hk
-  rcases hsw with h | h | h | h | h
+  rcases hsw with h | h | h | h | h | h | h | h | h
   · obtain ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, -, -⟩ := h
     exact hnoA hi
   · obtain ⟨-, hh⟩ := h
@@ -257,6 +257,16 @@ theorem memWB_no_sw {evs : List Ev}
       exact memWB_no_preempt hmem hj
     · obtain ⟨c, c', hs, c'', hj, -⟩ := hor
       exact memWB_no_preempt hmem hj
+  · obtain ⟨hh, e, a, d, c, h2, hi, hj, -, -, -, -⟩ := h
+    exact hnoA hi
+  · obtain ⟨hh, e, c, h2, hi, hj, -, -, -, -⟩ := h
+    exact memWB_no_devWrite hmem hi
+  · obtain ⟨hh, cg, ddg, ag, shpg, cg', h2, hi, hj, -, -, -, -, -, -⟩ := h
+    have hc := hmem i _ hi
+    rcases hc with hcase | hcase | hcase | hcase <;> simp only [sendEvN, wbEvN, tickEvN, touchEvN, reduceCtorEq] at hcase
+  · obtain ⟨hh, csh, ddsh, shpsh, csh', h2, hi, hj, -, -, -, -, -, -⟩ := h
+    have hc := hmem i _ hi
+    rcases hc with hcase | hcase | hcase | hcase <;> simp only [sendEvN, wbEvN, tickEvN, touchEvN, reduceCtorEq] at hcase
 
 /-- An execution whose events are the four gate events is multi-copy atomic under any outside
     reading: no access is sequentially consistent and no outside access occurs. -/

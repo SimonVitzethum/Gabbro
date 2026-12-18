@@ -151,7 +151,7 @@ theorem noLoop_sw (n : Nat) : ∀ i j, ¬ Sw (prefixExec n) i j := by
     fun hk => noLoop_access hk
   have hnoC : ∀ {k : Nat}, (prefixExec n).event k = some .crash → False :=
     fun hk => noLoop_crash hk
-  rcases hsw with h | h | h | h | h
+  rcases hsw with h | h | h | h | h | h | h | h | h
   · obtain ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, -, -⟩ := h
     exact hnoA hi
   · obtain ⟨-, hh⟩ := h
@@ -188,6 +188,17 @@ theorem noLoop_sw (n : Nat) : ∀ i j, ¬ Sw (prefixExec n) i j := by
       exact noLoop_preempt hj
     · obtain ⟨c, c', hs, c'', hj, -⟩ := hor
       exact noLoop_preempt hj
+  · obtain ⟨hh, e, a, d, c, h2, hi, hj, -, -, -, -⟩ := h
+    exact hnoA hi
+  · obtain ⟨hh, e, c, h2, hi, hj, -, -, -, -⟩ := h
+    have hc := loopEvs_cases hi
+    rcases hc with hcase | hcase <;> simp only [reduceCtorEq] at hcase
+  · obtain ⟨hh, cg, ddg, ag, shpg, cg', h2, hi, hj, -, -, -, -, -, -⟩ := h
+    have hc := loopEvs_cases hi
+    rcases hc with hcase | hcase <;> simp only [reduceCtorEq] at hcase
+  · obtain ⟨hh, csh, ddsh, shpsh, csh', h2, hi, hj, -, -, -, -, -, -⟩ := h
+    have hc := loopEvs_cases hi
+    rcases hc with hcase | hcase <;> simp only [reduceCtorEq] at hcase
 
 /-- A prefix execution is well formed. -/
 theorem prefixExec_wellFormed (n : Nat) : (prefixExec n).WellFormed :=

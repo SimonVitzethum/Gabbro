@@ -79,14 +79,24 @@ theorem execsB_append_one {M : CodeModel} {p : String} {h : Hw}
         (h.iommuFlushOnRevoke = false ∧ ∃ r c' h', r < q.1 ∧ (Execution.ofList (evList y ++ tail) (M.initDom p) none).event r = some (.revoke c' h') ∧ h'.base = hh.base ∧ h'.gen = hh.gen ∧
           ∀ f, r < f → f < q.1 → (Execution.ofList (evList y ++ tail) (M.initDom p) none).event f ≠ some (.flushDev c hh.base hh.gen))) ∧
         ∃ n c' size o lb k pu du ly shp, (Execution.ofList (evList y ++ tail) (M.initDom p) none).event n = some (.alloc c' hh.base size hh.gen o lb k pu du ly shp) ∧
-          OnPages h hh.base size e.loc)) ∨
+          OnPages h hh.base size e.loc ∧
+          ((∀ r c' h', r < q.1 →
+              (Execution.ofList (evList y ++ tail) (M.initDom p) none).event r =
+                some (.revoke c' h') → ¬ (h'.base = hh.base ∧ h'.gen = hh.gen)) →
+            hh.base ≤ e.loc → e.loc < hh.base + size →
+              ly (e.loc - hh.base) = some (e.ty, e.width)))) ∨
       (∃ hh e, q.2 = .devWrite hh e ∧ e.kind = .write ∧ h.dmaCoherent = false ∧ e.order = .rlx ∧ e.label = 0 ∧
         (h.confined c = true → (Execution.ofList (evList y ++ tail) (M.initDom p) none).Holds c hh q.1 ∧ hh.write = true ∧
         ((∀ r c' h', r < q.1 → (Execution.ofList (evList y ++ tail) (M.initDom p) none).event r = some (.revoke c' h') → ¬ (h'.base = hh.base ∧ h'.gen = hh.gen)) ∨
         (h.iommuFlushOnRevoke = false ∧ ∃ r c' h', r < q.1 ∧ (Execution.ofList (evList y ++ tail) (M.initDom p) none).event r = some (.revoke c' h') ∧ h'.base = hh.base ∧ h'.gen = hh.gen ∧
           ∀ f, r < f → f < q.1 → (Execution.ofList (evList y ++ tail) (M.initDom p) none).event f ≠ some (.flushDev c hh.base hh.gen))) ∧
         ∃ n c' size o lb k pu du ly shp, (Execution.ofList (evList y ++ tail) (M.initDom p) none).event n = some (.alloc c' hh.base size hh.gen o lb k pu du ly shp) ∧
-          OnPages h hh.base size e.loc)) ∨
+          OnPages h hh.base size e.loc ∧
+          ((∀ r c' h', r < q.1 →
+              (Execution.ofList (evList y ++ tail) (M.initDom p) none).event r =
+                some (.revoke c' h') → ¬ (h'.base = hh.base ∧ h'.gen = hh.gen)) →
+            hh.base ≤ e.loc → e.loc < hh.base + size →
+              ly (e.loc - hh.base) = some (e.ty, e.width)))) ∨
         q.2 = .crash ∨
       (∃ base size gen owner label purpose,
         q.2 = .alloc c base size gen owner label .data purpose 0 (rawLayout size) label ∧
@@ -97,7 +107,7 @@ theorem execsB_append_one {M : CodeModel} {p : String} {h : Hw}
         (Execution.ofList (evList y ++ tail) (M.initDom p) none).LiveAt q.1 h.base h.gen) ∨
       (∃ d h shp, q.2 = .share c d h shp ∧ (M.decl p).outside d = false ∧ (M.decl p).device d = false ∧ (Execution.ofList (evList y ++ tail) (M.initDom p) none).Holds c h q.1 ∧
         (Execution.ofList (evList y ++ tail) (M.initDom p) none).LiveAt q.1 h.base h.gen) ∨
-      (∃ c' hs, q.2 = .preempt c c' hs ∧ (M.decl p).outside c' = false) ∨
+      (∃ c' hs, q.2 = .preempt c c' hs ∧ (M.decl p).outside c' = false ∧ h.noSignals = false) ∨
       (∃ l g, q.2 = .flushDev c l g)))) :
     M.execsB p h (Execution.ofList (evList y ++ tail) (M.initDom p) none) ∧
     y.Extends (Execution.ofList (evList y ++ tail) (M.initDom p) none) ∧

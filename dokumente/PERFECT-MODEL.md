@@ -319,7 +319,20 @@ on EVERY run, fair or not, and follow from `Local` alone:
   programs that would synchronise only by a fence or a release sequence), and B adds the language's own
   hand-over edges (a grant or share received, a marked point required) that RC11 and A's `StepHb` do not have,
   so B's order and the RC11 graph are incomparable in general; on code runs they agree wherever the checker
-  admits the synchronisation (locks, directly read release-acquire pairs, spawns and joins).
+  admits the synchronisation (locks, directly read release-acquire pairs, spawns and joins). One
+  further edge is hardware order, not program synchronisation: an access or device write through a
+  handle by an outside party happens-before a later revoke of the same handle (same generation, no
+  crash between), in both machines alike. A revoke withdraws the mapping, and under row 21
+  (`iommuFlushOnRevoke`, an invalidation that drains the translated requests, as VT-d and the SMMU
+  provide it) the revoke is finished only once every earlier access of an outside party through that
+  mapping has completed; row 21 is required of every text with an outside party or a device, so the
+  edge is stated on the steps alone. It reaches only a revoke — a free or a quarantine of a shared
+  handle stays unordered — only accesses before the revoke (an access after the revoke is refused by
+  memory safety), and only outside parties: a context other than `0` that no step before the revoke
+  spawns (a context of the program other than `0` is started only by a spawn, in both machines), so
+  the access of a spawned context before a revoke stays unordered unless the program synchronises
+  it. Without row 21 a device keeps writing through its stale translation cache after the revoke,
+  which the legs read otherwise.
 - `ToctouFree`: every committed outside effect is `ValidAtCommit` under every outside history the selected
   rows admit; no effect is authorised by an earlier answer.
 - `LeakFree`: at every cut at which a context has ended, it holds no linear resource — region, handle, device
@@ -583,9 +596,15 @@ that does not sanitise its first durable contents reads attacker-chosen values o
 coherent or flushed by platform fiat: device writes are queued and become visible on draining (coherent at once
 only under the `dmaCoherent` row), a device may write through a stale cached translation after revocation until
 a flush (only under the `iommuFlushOnRevoke` row), and eight aligned bytes persist atomically only under the
-`persistAtomic` row; an asynchronous stop of a single thread is an outside step, excluded only under the
-`noSignals` row. A text that declares a device or an outside party selects both DMA rows, 13
-(`dmaCoherent`) and 21 (`iommuFlushOnRevoke`), visibly in its catalogue selection. An outside party's
+`persistAtomic` row; an asynchronous stop of a single thread is an outside step, and under the
+`noSignals` row (`22`) the host stops no single context of the program and lets no handler run in
+one, so no outside `preempt` step occurs there (in A and in B alike: it needs `noSignals = false`).
+A text that declares a device or an outside party selects rows 13 (`dmaCoherent`), 21
+(`iommuFlushOnRevoke`) and 22 (`noSignals`), visibly in its catalogue selection. Open work of the
+model: a host that stops a single thread without row 22, yet without handing that thread's handles
+to the outside party, is not yet carried by the legs (they would have to carry the stop without
+giving the outside party rights beyond its confinement); it is recorded as open, not assumed away.
+An outside party's
 write reaches every word of the pages its handle covers, in A as in B, with no regard for the cell's slot
 layout: a DMA device writes every word the same way, so a program that ends or reshapes a cell an outside
 party may still write breaks memory safety in both machines alike.
@@ -1252,7 +1271,10 @@ nothing and projects nothing.
    construction (`cstep_faithful`).
 4. **The outside may do anything.** In both machines answers arrive at any point with any payload,
    outside parties write any word of any cell they hold, and a crash comes at any point. A guarantee never
-   rests on the behaviour of the outside.
+   rests on the behaviour of the outside. The value written and the address reached are free; an access's
+   `ty` and `width` are no capability of the party but the recording of the access: where it lands inside a
+   live cell through a held handle, the recorded pair is the layout slot it hits (in A and in B alike); on the
+   rest of the page, and through a cached translation after a revocation, the recording stays free.
 5. **Only accepted programs, and every one of them.** Every guarantee is stated for exactly the programs
    the checker accepts, never for fewer. The checker and the elaboration are computed functions of the
    program text (`accepts : String → Bool`); the guard refuses a goal theorem whose model uses a Core

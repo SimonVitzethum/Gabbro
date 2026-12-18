@@ -48,6 +48,7 @@ public import Core.Trusted.Proofs.Ref.Independent.Tools
 public import Core.Trusted.Proofs.Ref.Independent.Extra
 public import Core.Trusted.Proofs.Ref.Independent.Runs1
 public import Core.Trusted.Proofs.Ref.Independent.Runs2
+public import Core.Trusted.Proofs.Ref.Independent.Runs2b
 public import Core.Trusted.Proofs.Ref.Independent.Runs3
 public import Core.Trusted.Proofs.Ref.Independent.RunsErasure
 public import Core.Trusted.Proofs.Ref.Independent.CrashEffect
@@ -267,6 +268,7 @@ public import Core.Trusted.Proofs.Axiomatic.IndepB.IndepBFlowKey
 public import Core.Trusted.Proofs.Axiomatic.IndepB.IndepBKey
 public import Core.Trusted.Proofs.Axiomatic.IndepB.IndepBErase
 public import Core.Trusted.Proofs.Axiomatic.IndepB.IndepBBudgetWF
+public import Core.Trusted.Proofs.Axiomatic.IndepB.IndepBWF
 public import Core.Trusted.Proofs.Axiomatic.IndepSpatial
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursRun
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursWellFormed

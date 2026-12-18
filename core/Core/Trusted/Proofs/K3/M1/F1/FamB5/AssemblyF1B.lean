@@ -46,7 +46,10 @@ theorem f1_hb_append {y : Execution} (hWF : y.WellFormed)
     exact Hb.po ((po_append_iff hWF tail hi hj).mpr hpo)
   | sw hsw =>
     rcases hsw with ⟨hh1, e1, a1, d1, hh2, e2, a2, d2, hiEv, -, -, -, -, -, -, -⟩ |
-      hh | ⟨c, c', d, e, -, hsp, -, -, -⟩ | ⟨c, c', hEnd, -, -⟩ | ⟨-, hpre⟩
+      hh | ⟨c, c', d, e, -, hsp, -, -, -⟩ | ⟨c, c', hEnd, -, -⟩ | ⟨-, hpre⟩ |
+      ⟨hh, e, a, d, c, h2, hiEv, -, -, -, -, -, -, -⟩ | ⟨hh, e, c, h2, hiEv, -, -, -, -, -, -, -⟩ |
+      ⟨hh, cg, ddg, ag, shpg, cg', h2, hiEv, -, -, -, -, -, -, -⟩ |
+      ⟨hh, csh, ddsh, shpsh, csh', h2, hiEv, -, -, -, -, -, -⟩
     · exact (f1B_not_access (hcls _ _ hiEv) rfl).elim
     · rw [hHoffY] at hh
       exact Hb.sw (Or.inr (Or.inl ((canonical_append_iff hWF tail hi hj).mpr hh)))
@@ -55,6 +58,10 @@ theorem f1_hb_append {y : Execution} (hWF : y.WellFormed)
     · rcases hpre with ⟨c, c', hs, e, hpreJ, -⟩ | ⟨c, c', hs, c'', hpreI, -⟩
       · exact (f1B_not_preempt (hcls _ _ hpreJ) rfl).elim
       · exact (f1B_not_preempt (hcls _ _ hpreI) rfl).elim
+    · exact (f1B_not_access (hcls _ _ hiEv) rfl).elim
+    · exact (f1B_not_devWrite (hcls _ _ hiEv) rfl).elim
+    · exact (f1B_not_grant (hcls _ _ hiEv) rfl).elim
+    · exact (f1B_not_share (hcls _ _ hiEv) rfl).elim
   | trans h1 h2 ih1 ih2 =>
     refine Hb.trans (ih1 hi ?_) (ih2 ?_ hj)
     · have hbc := hWF.hbForward _ _ h2
