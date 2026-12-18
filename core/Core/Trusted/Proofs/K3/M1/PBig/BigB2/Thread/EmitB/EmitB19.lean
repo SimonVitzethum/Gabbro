@@ -179,7 +179,4 @@ theorem genB_emit_at_else_8a2b {M : CodeModel} (F : PBigFacts M) {x : Execution}
                           simp only [TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared, TCtl.atJoin,
                             ↓reduceIte]))))
 
-
-end Gabbro.Core.Goal.M1.BigB
-
 end Gabbro.Core.Goal.M1.BigB
