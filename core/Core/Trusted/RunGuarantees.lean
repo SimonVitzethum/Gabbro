@@ -16,6 +16,7 @@ namespace Gabbro.Core.Ref
 /-- The step writes the word `l`. -/
 def Step.writesWord (l : Loc) : Step → Prop
   | .access _ _ ev _ _ => ev.kind.writes = true ∧ ev.loc = l
+  | .drainDev l' => l' = l
   | _ => False
 
 /-- In the state `s` before it, the step sets the word `l` in memory and durable contents at once: an allocation of a
@@ -35,12 +36,15 @@ def Step.persistsWord (s : State) (l : Loc) : Step → Prop
   | .writeBack l' => l' = l
   | _ => False
 
-/-- The value the step gives the word it updates. -/
-def Step.updateValue : Step → Nat → Prop
+/-- The value the step, taken in state `s`, gives the word it updates: a drain gives the
+    pending device write it makes visible, or the word it leaves unchanged when none waits. -/
+def Step.updateValue (s : State) : Step → Nat → Prop
   | .access _ _ ev _ _, v => ev.value = v
   | .alloc .., v => v = 0
   | .erase .., v => v = 0
   | .fault _ v', v => v' = v
+  | .drainDev l, v => ((s.devPending.find? (fun p => p.2.1 = l)).elim (s.word l)
+      (fun p => p.2.2)) = v
   | _, _ => False
 
 section
@@ -83,7 +87,8 @@ durable update replaced, the initial durable
     word where no update certainly persists, or the initial word itself where a persist or write-back before any update
     happen-before it made it durable. -/
 def DurableImageStep (k : Nat) (img : Loc → Nat) : Prop :=
-  ∀ l, (∃ u r, run[u]? = some r ∧ UpdatesStep init run u l ∧ r.updateValue (img l) ∧ u < k ∧
+  ∀ l, (∃ u r, run[u]? = some r ∧ UpdatesStep init run u l ∧
+          r.updateValue (init.after (run.take u)) (img l) ∧ u < k ∧
           MayPersistStep init run u l k ∧
           ∀ u', UpdatesStep init run u' l → StepHb run u u' → u' < k → MustPersistStep init run u' l k → False) ∨
        (img l = init.durable l ∧ ∀ u, UpdatesStep init run u l → u < k → MustPersistStep init run u l k → False) ∨

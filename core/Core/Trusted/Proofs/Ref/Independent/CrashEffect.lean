@@ -17,10 +17,10 @@ inductive WordEffect (s s' : State) (r : Step) (l : Loc) : Prop
   | none : s'.word l = s.word l → s'.durable l = s.durable l → (∀ v, (l, v) ∈ s'.dirty → (l, v) ∈ s.dirty) →
       ¬ r.writesWord l → ¬ r.setsWord s l → ¬ r.persistsWord s l → r ≠ Step.crash → WordEffect s s' r l
   | write (v : Nat) : s'.word l = v → s'.durable l = s.durable l →
-      (∀ v', (l, v') ∈ s'.dirty → v' = v ∨ (l, v') ∈ s.dirty) → r.writesWord l → r.updateValue v →
+      (∀ v', (l, v') ∈ s'.dirty → v' = v ∨ (l, v') ∈ s.dirty) → r.writesWord l → r.updateValue s v →
       ¬ r.setsWord s l → ¬ r.persistsWord s l → r ≠ Step.crash → WordEffect s s' r l
   | set (v : Nat) : s'.word l = v → s'.durable l = v → (∀ v', (l, v') ∉ s'.dirty) → r.setsWord s l →
-      r.updateValue v → ¬ r.persistsWord s l → r ≠ Step.crash → WordEffect s s' r l
+      r.updateValue s v → ¬ r.persistsWord s l → r ≠ Step.crash → WordEffect s s' r l
   | persist : s'.word l = s.word l → s'.durable l = s.word l → (∀ v', (l, v') ∉ s'.dirty) → ¬ r.writesWord l →
       ¬ r.setsWord s l → r.persistsWord s l → r ≠ Step.crash → WordEffect s s' r l
   | crash : r = Step.crash → s'.word l = s.durable l → s'.durable l = s.durable l → s'.dirty = [] →
@@ -167,6 +167,31 @@ theorem effect_of {s : State} {r : Step} (hm : memorySafeAt s r) (l : Loc) : Wor
         (fun h => by cases h)
       show (if l = l' then s.word l' else s.durable l) = s.durable l
       exact if_neg fun e => hl e.symm
+  | drainDev l' =>
+    by_cases hl : l' = l
+    · subst hl
+      obtain ⟨c0, v0, hp⟩ := hm
+      obtain ⟨p0, hp0⟩ : ∃ p0, s.devPending.find? (fun p => p.2.1 = l) = some p0 :=
+        (List.find?_isSome).mpr ⟨(c0, l, v0), hp, rfl⟩
+      obtain ⟨c1, _, v1, hp0eq⟩ : ∃ c1 v1, p0 = (c1, l, v1) := by
+        obtain ⟨c2, l2, v2⟩ := p0
+        have hpl : l2 = l := by
+          have h := List.find?_some hp0
+          simp only [decide_eq_true_eq] at h
+          exact h
+        exact ⟨c2, v2, by rw [← hpl]⟩
+      subst hp0eq
+      refine WordEffect.write v1 ?_ rfl (fun v' hv => Or.inr hv) rfl ?_ (fun h => h) (fun h => h)
+        (fun h => by cases h)
+      · show ((s.devPending.find? (fun p => p.2.1 = l)).elim (s.word l) (fun p => p.2.2)) = v1
+        rw [hp0]
+      · show ((s.devPending.find? (fun p => p.2.1 = l)).elim (s.word l) (fun p => p.2.2)) = v1
+        rw [hp0]
+    · refine WordEffect.none ?_ rfl (fun v hv => hv) (fun h => hl h) (fun h => h) (fun h => h)
+        (fun h => by cases h)
+      show (if l = l' then ((s.devPending.find? (fun p => p.2.1 = l')).elim (s.word l)
+        (fun p => p.2.2)) else s.word l) = s.word l
+      exact if_neg (fun h => hl h.symm)
   | _ => exact WordEffect.none rfl rfl (fun _ h => h) (fun h => h) (fun h => h) (fun h => h) (fun h => by cases h)
 
 end Gabbro.Core.Ref
