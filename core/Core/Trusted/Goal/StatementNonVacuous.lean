@@ -268,6 +268,32 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
   (∃ p h, h.freshRandom = false ∧ (∃ q, (M.decl p).random q ≠ []) ∧
     ¬ ProbGuaranteesB (M.execsB p h) (M.decl p) h.outsideTouches h.wall h.isolated
       h.freshRandom 0 (M.initDom p)) ∧
+  -- Row 18 is not vacuous either: a text without it is refused, and the row itself is satisfiable
+  -- together with `PlatformOk` (which does not mention the field).
+  (∃ p, ¬ M.accepts p ∧ 18 ∉ rowsOfText p) ∧
+  (∃ h, h.PlatformOk ∧ h.imageIntact = true) ∧
+  -- The secret, confinement and crypto row conjuncts are not vacuous: a text holding a secret without
+  -- row 12, a text declaring an outside party without its confinement row, and a text with a keyed
+  -- operation but without row 23 are each refused.
+  (∃ p, ¬ M.accepts p ∧
+    ((∃ q, labelOfText p q ≠ 0) ∨
+      (∃ q, (M.decl p).random q ≠ []) ∨
+      (∃ q a b, (M.decl p).privacy q = some (a, b)) ∨
+      (∃ q a b k, (M.decl p).guess q = some (a, b, k)) ∨
+      (∃ pc k sz lb kd pu ly ex, (M.code p).instr pc = some (.alloc k sz lb kd pu ly ex) ∧ lb ≠ 0) ∨
+      (∃ pc k st sz lb kd pu ly ex, (M.code p).instr pc = some (.allocS k st sz lb kd pu ly ex) ∧
+        lb ≠ 0) ∨
+      ∃ pc r a b, (M.code p).instr pc = some (.ctEq r a b)) ∧
+    12 ∉ rowsOfText p) ∧
+  (∃ p c, ¬ M.accepts p ∧ (M.decl p).outside c = true ∧ 32 * c ∉ rowsOfText p) ∧
+  (∃ p, ¬ M.accepts p ∧
+    ((∃ pc r k d pu, (M.code p).instr pc = some (.mac r k d pu)) ∨
+      (∃ pc k n pu al, (M.code p).instr pc = some (.crypto k n pu al)) ∨
+      (∃ pc k d, (M.code p).instr pc = some (.wrap k d)) ∨
+      (∃ pc k sz lb pu ly ex, (M.code p).instr pc = some (.alloc k sz lb 1 pu ly ex)) ∨
+      ∃ pc k st sz lb pu ly ex, (M.code p).instr pc =
+        some (.allocS k st sz lb 1 pu ly ex)) ∧
+    23 ∉ rowsOfText p) ∧
   M.NonVacuousRest
 
 end Gabbro.Core.Goal
