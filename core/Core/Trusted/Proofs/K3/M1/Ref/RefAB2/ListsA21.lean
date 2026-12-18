@@ -144,7 +144,7 @@ theorem r10_run_b {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
   have hcapLabP : ((b1.ctl 1).atJoin (M.code r10)).capLab 1 = 0 :=
     (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields hctlP (M.code r10)).2.2.2.2.2.2.1 1 |>.trans (by
       have hshapeLaba7 : a7.ref.shapeLab = 0 := by
-        rw [href7, href6, href5, href4, href3, hrefB, href2, href1]
+        rw [← hafter1, hes1]
         rfl
       rw [hvctlP]
       show joinLabel (joinLabel (((a7.ctl 1).atJoin (M.code r10)).lab 5)

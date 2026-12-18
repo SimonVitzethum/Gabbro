@@ -93,7 +93,7 @@ theorem silent_ctlEqCore {x : Execution} {f : Nat → Nat → Nat} {c n : Nat} {
   | take m q j msg hEv hqid hHb hCrash hMax =>
     refine ⟨{ t0 with
         msg := fun r => if r = m then some (j, msg) else t0.msg r,
-        msgLab := fun r => if r = m then joinLabel (t0.lab q) t0.ctlLab else t0.msgLab r,
+        msgLab := fun r => if r = m then joinLabel (joinLabel (t0.lab q) msg.label) t0.ctlLab else t0.msgLab r,
         pc := t0.pc + 1 },
       Silent.take m q j msg hEv (by rw [hreg]; exact hqid) hHb hCrash
         (fun j' msg' h1 h2 h3 h4 => hMax j' msg' h1 (by rw [hreg] at h2; exact h2) h3 h4), ?_⟩
@@ -102,7 +102,7 @@ theorem silent_ctlEqCore {x : Execution} {f : Nat → Nat → Nat} {c n : Nat} {
   | takeNone m q hMaxNone =>
     refine ⟨{ t0 with
         msg := fun r => if r = m then none else t0.msg r,
-        msgLab := fun r => if r = m then joinLabel (t0.lab q) t0.ctlLab else t0.msgLab r,
+        msgLab := fun r => if r = m then joinLabel (joinLabel (t0.lab q) 0) t0.ctlLab else t0.msgLab r,
         pc := t0.pc + 1 },
       Silent.takeNone m q
         (fun j msg h1 h2 h3 => hMaxNone j msg h1 (by rw [hreg] at h2; exact h2) h3), ?_⟩
@@ -342,7 +342,7 @@ theorem silent_ctlRelT {x : Execution} {f : Nat → Nat → Nat} {c n : Nat} {t 
   | take m q j msg hEv hqid hHb hCrash hMax =>
     refine ⟨{ t0 with
         msg := fun r => if r = m then some (j, msg) else t0.msg r,
-        msgLab := fun r => if r = m then joinLabel (t0.lab q) t0.ctlLab else t0.msgLab r,
+        msgLab := fun r => if r = m then joinLabel (joinLabel (t0.lab q) msg.label) t0.ctlLab else t0.msgLab r,
         pc := t0.pc + 1 },
       Silent.take m q j msg hEv (by rw [hreg]; exact hqid) hHb hCrash
         (fun j' msg' h1 h2 h3 h4 => hMax j' msg' h1 (by rw [hreg] at h2; exact h2) h3 h4), ?_⟩
@@ -363,7 +363,7 @@ theorem silent_ctlRelT {x : Execution} {f : Nat → Nat → Nat} {c n : Nat} {t 
   | takeNone m q hMaxNone =>
     refine ⟨{ t0 with
         msg := fun r => if r = m then none else t0.msg r,
-        msgLab := fun r => if r = m then joinLabel (t0.lab q) t0.ctlLab else t0.msgLab r,
+        msgLab := fun r => if r = m then joinLabel (joinLabel (t0.lab q) 0) t0.ctlLab else t0.msgLab r,
         pc := t0.pc + 1 },
       Silent.takeNone m q
         (fun j msg h1 h2 h3 => hMaxNone j msg h1 (by rw [hreg] at h2; exact h2) h3), ?_⟩
