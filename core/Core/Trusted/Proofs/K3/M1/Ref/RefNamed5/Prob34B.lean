@@ -256,9 +256,12 @@ theorem x34_hb_lt {v n a b : Nat} (h : Hb (x34 v n) a b) : a < b := by
   | sw h =>
     rcases h with ⟨_, _, _, _, _, _, _, _, hi, hj, -, -, -, -, _, hlt⟩ |
       h | ⟨c, c', d, e, hlt, -, -, -, -⟩ | ⟨c, c', -, -, hlt⟩ |
-      ⟨hlt, hor⟩
+      ⟨hlt, hor⟩ | ⟨_, _, _, _, _, _, -, -, -, -, hlt, -, -, -⟩ |
+      ⟨_, _, _, _, -, -, -, -, hlt, -, -, -⟩
     · exact hlt
     · exact h.1
+    · exact hlt
+    · exact hlt
     · exact hlt
     · exact hlt
     · exact hlt
