@@ -31,7 +31,7 @@ theorem cstep_inout_class_free {M : CodeModel} {txt : String} {base : Nat}
     exact cstep_inout_act_free F hf hc hu0 hout hstarted hended hinstr hexec
   | env houtStep =>
     rcases outsideStep_inout_class_free F hf href houtStep with
-      (⟨c, m, rfl, hc0, hl, hp⟩ | rfl | ⟨l, rfl⟩)
+      (⟨c, m, rfl, hc0, hl, hp⟩ | rfl | ⟨l, rfl⟩ | ⟨l, rfl⟩)
     · subst hc0
       have href2 : InoutRefInvFree (Step.apply u.ref (.recv 0 m)) :=
         inoutRefInvFree_recv href hl hp
@@ -101,6 +101,16 @@ theorem cstep_inout_class_free {M : CodeModel} {txt : String} {base : Nat}
       · exact hmsgMem
       · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩)))))))
       · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩)))))))
+    · have href2 : InoutRefInvFree (Step.apply u.ref (.drainDev l)) :=
+        inoutRefInvFree_drainDev href l
+      refine ⟨⟨href2, hpcInv, hpcOther, hctlInvFull, hbaseCorr, haftInv, ?_, ?_, hsendCorr⟩,
+        ?_, allowed_emit_inout_free (base := base) (u := u) ?_⟩
+      · exact htakenLe
+      · exact hmsgMem
+      · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+          ⟨l, rfl⟩)))))))))
+      · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+          ⟨l, rfl⟩)))))))))
   | spec hfin hout hstarted hended hpcEq hwin htrans =>
     have hc0 := inout_ctx_eq_zero_free hu0 hstarted
     subst hc0
@@ -118,10 +128,10 @@ theorem cstep_inout_class_free {M : CodeModel} {txt : String} {base : Nat}
       exact hpcInv
   | noise htouches =>
     refine ⟨hu0, ?_, allowed_emit_inout_free (base := base) (u := u) ?_⟩
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-        ⟨_, _, rfl⟩))))))))
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-        ⟨_, _, rfl⟩))))))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+        ⟨_, _, rfl⟩)))))))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+        ⟨_, _, rfl⟩)))))))))
   | glitch hfin hcpu hout hstarted hended =>
     rw [hc] at hcpu
     cases hcpu
@@ -198,7 +208,7 @@ theorem askOnceRun_inout_free {M : CodeModel} {txt : String} {base : Nat}
       rcases hev with (⟨q, d, cell, w, rfl, hpc⟩ | ⟨d, cell, w, rfl, -⟩ |
         ⟨d, cell, w, rfl, -⟩ | ⟨q, vv, d, cell, w, rfl, -, -⟩ | ⟨d, cell, w, rfl, -⟩ |
         ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ |
-        ⟨cell, w, rfl⟩)
+        ⟨cell, w, rfl⟩ | ⟨l, rfl⟩)
       · have hemit : CEv.emit (some (.act 0 (some (.ask 0 q)) true d cell w false)) =
             [.ask 0 q, .tick 0 d false, .touch 0 cell w] := rfl
         rw [hemit]
@@ -240,6 +250,9 @@ theorem askOnceRun_inout_free {M : CodeModel} {txt : String} {base : Nat}
         rw [hemit]
         exact allSteps_cons True.intro allSteps_nil
       · have hemit : CEv.emit (some (.noise cell w)) = [.noise cell w] := rfl
+        rw [hemit]
+        exact allSteps_cons True.intro allSteps_nil
+      · have hemit : CEv.emit (some (.env (.drainDev l))) = [.drainDev l] := rfl
         rw [hemit]
         exact allSteps_cons True.intro allSteps_nil)
     hinit hr).2
@@ -261,7 +274,7 @@ theorem askProvenance_inout_free {M : CodeModel} {txt : String} {base : Nat}
       rcases hev with (⟨q, d, cell, w, rfl, hpc⟩ | ⟨d, cell, w, rfl, -⟩ |
         ⟨d, cell, w, rfl, -⟩ | ⟨q, vv, d, cell, w, rfl, -, -⟩ | ⟨d, cell, w, rfl, -⟩ |
         ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ |
-        ⟨cell, w, rfl⟩)
+        ⟨cell, w, rfl⟩ | ⟨l, rfl⟩)
       · have hemit : CEv.emit (some (.act 0 (some (.ask 0 q)) true d cell w false)) =
             [.ask 0 q, .tick 0 d false, .touch 0 cell w] := rfl
         rw [hemit]
@@ -303,6 +316,9 @@ theorem askProvenance_inout_free {M : CodeModel} {txt : String} {base : Nat}
         rw [hemit]
         exact allSteps_cons True.intro allSteps_nil
       · have hemit : CEv.emit (some (.noise cell w)) = [.noise cell w] := rfl
+        rw [hemit]
+        exact allSteps_cons True.intro allSteps_nil
+      · have hemit : CEv.emit (some (.env (.drainDev l))) = [.drainDev l] := rfl
         rw [hemit]
         exact allSteps_cons True.intro allSteps_nil)
     hinit hr).2

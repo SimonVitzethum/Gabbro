@@ -30,7 +30,8 @@ def InoutRefInvFree (s : State) : Prop :=
   ((s.asked = [] ∧ s.askedBy = []) ∨ (∃ q, s.asked = [q] ∧ s.askedBy = [(0, q)])) ∧
   (∀ p ∈ s.prompted, p.1 = 0 ∧ p.2.label = 0 ∧ p.2.payload < 2 ^ 64 ∧
     (0, p.2.qid) ∈ s.askedBy) ∧
-  ∀ p ∈ s.received, p.1 = 0 ∧ p.2.label = 0 ∧ p.2.payload < 2 ^ 64
+  (∀ p ∈ s.received, p.1 = 0 ∧ p.2.label = 0 ∧ p.2.payload < 2 ^ 64) ∧
+  s.devPending = []
 
 /-- The control invariant of context `0` in the ask-once family from a free start. -/
 def InoutCtlInvFree (l : Ctl) : Prop :=
@@ -73,7 +74,7 @@ theorem inoutRefInvFree_init {s : State} (hs : AdmissibleStart s)
     simp only [State.inDurable, hdurn]
   refine ⟨fun c => congrFun hstarted c, fun c => congrFun hended c, hdom, fun c => ?_,
     fun l => congrFun hcells l, fun l => ?_, fun l => ?_, hdurn, hdirty,
-    Or.inl ⟨hasked, haskedBy⟩, ?_, ?_⟩
+    Or.inl ⟨hasked, haskedBy⟩, ?_, ?_, hdevPending⟩
   · rw [congrFun hstartDom c]
     exact hdom c
   · rw [congrFun hword l]
@@ -143,8 +144,8 @@ theorem inoutRefInvFree_spec {s : State} (hs : InoutRefInvFree s) (c : Ctx) (pc 
 theorem inoutRefInvFree_ask {s : State} {q : Nat} (hs : InoutRefInvFree s)
     (hasked : s.asked = [] ∧ s.askedBy = []) :
     InoutRefInvFree (Step.apply s (.ask 0 q)) := by
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, -, h11, h12⟩ := hs
-  refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, Or.inr ⟨q, ?_, ?_⟩, ?_, h12⟩
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, -, h11, h12, h13⟩ := hs
+  refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, Or.inr ⟨q, ?_, ?_⟩, ?_, h12, h13⟩
   · show s.asked ++ [q] = [q]
     rw [hasked.1]
     rfl
@@ -159,8 +160,8 @@ theorem inoutRefInvFree_ask {s : State} {q : Nat} (hs : InoutRefInvFree s)
 theorem inoutRefInvFree_recv {s : State} (hs : InoutRefInvFree s) {m : Msg}
     (hl : m.label = 0) (hp : m.payload < 2 ^ 64) :
     InoutRefInvFree (Step.apply s (.recv 0 m)) := by
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12⟩ := hs
-  refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, ?_, ?_⟩
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13⟩ := hs
+  refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, ?_, ?_, h13⟩
   · show (∀ p ∈ (if (0, m.qid) ∈ s.askedBy then s.prompted ++ [(0, m)] else s.prompted),
       p.1 = 0 ∧ p.2.label = 0 ∧ p.2.payload < 2 ^ 64 ∧ (0, p.2.qid) ∈ s.askedBy)
     by_cases hmem : (0, m.qid) ∈ s.askedBy
@@ -182,9 +183,9 @@ theorem inoutRefInvFree_recv {s : State} (hs : InoutRefInvFree s) {m : Msg}
 /-- A crash keeps the free-start reference invariant. -/
 theorem inoutRefInvFree_crash {s : State} (hs : InoutRefInvFree s) :
     InoutRefInvFree (Step.apply s .crash) := by
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, -, -, -⟩ := hs
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, -, -, -, -⟩ := hs
   refine ⟨fun c => rfl, fun c => rfl, fun c => h4 c, h4, ?_, fun l => h7 l, h7, h8, rfl,
-    Or.inl ⟨rfl, rfl⟩, ?_, ?_⟩
+    Or.inl ⟨rfl, rfl⟩, ?_, ?_, rfl⟩
   · intro l
     show (s.cells l).map (fun cell => { cell with state := CellState.freed }) = none
     rw [h5 l]
@@ -197,8 +198,8 @@ theorem inoutRefInvFree_crash {s : State} (hs : InoutRefInvFree s) :
 /-- A write-back keeps the free-start reference invariant. -/
 theorem inoutRefInvFree_writeBack {s : State} (hs : InoutRefInvFree s) (l : Loc) :
     InoutRefInvFree (Step.apply s (.writeBack l)) := by
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12⟩ := hs
-  refine ⟨h1, h2, h3, h4, h5, h6, ?_, h8, ?_, h10, h11, h12⟩
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13⟩ := hs
+  refine ⟨h1, h2, h3, h4, h5, h6, ?_, h8, ?_, h10, h11, h12, h13⟩
   · intro x
     show upd s.durable l (s.word l) x = 0
     by_cases hx : x = l
@@ -210,14 +211,31 @@ theorem inoutRefInvFree_writeBack {s : State} (hs : InoutRefInvFree s) (l : Loc)
     rw [h9]
     rfl
 
+/-- A drain keeps the free-start reference invariant: no device write is pending. -/
+theorem inoutRefInvFree_drainDev {s : State} (hs : InoutRefInvFree s) (l : Loc) :
+    InoutRefInvFree (Step.apply s (.drainDev l)) := by
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13⟩ := hs
+  refine ⟨h1, h2, h3, h4, h5, ?_, h7, h8, h9, h10, h11, h12, ?_⟩
+  · intro x
+    show (if x = l then ((s.devPending.find? fun p => p.2.1 = l).elim (s.word x)
+      (fun p => p.2.2)) else s.word x) = 0
+    split
+    · rw [h13]
+      simp only [List.find?_nil, Option.elim_none]
+      exact h6 x
+    · exact h6 x
+  · show s.devPending.filter (fun p => p.2.1 ≠ l) = []
+    rw [h13]
+    rfl
+
 /-- An outside step at an ask-once text from a free-start invariant state is a receive of
-    context `0` at label `0`, a crash, or a write-back. -/
+    context `0` at label `0`, a crash, a write-back, or a drain. -/
 theorem outsideStep_inout_class_free {M : CodeModel} {txt : String} {base : Nat}
     (F : InoutFacts M txt base) {h : Hw} (hf : h.faults = false) {s : State}
     (hs : InoutRefInvFree s) {r : Step}
     (hOut : OutsideStep (M.decl txt) h h.confined h.faults h.crashes s r) :
     (∃ c m, r = .recv c m ∧ c = 0 ∧ m.label = 0 ∧ m.payload < 2 ^ 64) ∨ r = .crash ∨
-    ∃ l, r = .writeBack l := by
+    (∃ l, r = .writeBack l) ∨ ∃ l, r = .drainDev l := by
   cases r <;> simp only [OutsideStep, F.outsideF, hf, Bool.false_eq_true, false_and] at hOut
   · refine Or.inl ⟨_, _, rfl, ?_, ?_, hOut.2.2⟩
     · have hst := hOut.1
@@ -228,7 +246,8 @@ theorem outsideStep_inout_class_free {M : CodeModel} {txt : String} {base : Nat}
       rw [F.qlabelF] at hl
       exact hl
   · exact Or.inr (Or.inl rfl)
-  · exact Or.inr (Or.inr ⟨_, rfl⟩)
+  · exact Or.inr (Or.inr (Or.inl ⟨_, rfl⟩))
+  · exact Or.inr (Or.inr (Or.inr ⟨_, rfl⟩))
 
 /-- A reference step of a run of the ask-once family from a free start. -/
 def AllowedStepInoutFree (r : Step) : Prop :=
@@ -236,7 +255,7 @@ def AllowedStepInoutFree (r : Step) : Prop :=
   (∃ d _rd, r = .tick 0 d _rd) ∨ (∃ cell w, r = .touch 0 cell w) ∨
   (∃ m, r = .recv 0 m ∧ m.label = 0 ∧ m.payload < 2 ^ 64) ∨ r = .crash ∨
   (∃ l, r = .writeBack l) ∨ (∃ pc n cell w sc ds, r = .spec 0 pc n cell w sc ds) ∨
-  ∃ cell w, r = .noise cell w
+  (∃ cell w, r = .noise cell w) ∨ ∃ l, r = .drainDev l
 
 /-- An event of a step of the ask-once family from a free start. -/
 def InoutEvFormFree (base : Nat) (u : CSys) (e : Option CEv) : Prop :=
@@ -254,7 +273,7 @@ def InoutEvFormFree (base : Nat) (u : CSys) (e : Option CEv) : Prop :=
   e = some (.env .crash) ∨ (∃ l, e = some (.env (.writeBack l))) ∨
   (∃ pc n cell w sc ds, e = some (.spec 0 pc n cell w sc ds) ∧
     (pc = base ∨ pc = base + 1 ∨ pc = base + 2 ∨ pc = base + 3 ∨ pc = base + 4)) ∨
-  ∃ cell w, e = some (.noise cell w)
+  (∃ cell w, e = some (.noise cell w)) ∨ ∃ l, e = some (.env (.drainDev l))
 
 /-- The steps a classified free-start event emits are allowed steps. -/
 theorem allowed_emit_inout_free {base : Nat} {u : CSys} {e : Option CEv}
@@ -263,7 +282,7 @@ theorem allowed_emit_inout_free {base : Nat} {u : CSys} {e : Option CEv}
   intro st hst
   rcases he with (⟨q, d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ |
     ⟨q, v, d, cell, w, rfl, -, hv⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨m, rfl, hl, hp⟩ | rfl |
-    ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩) <;>
+    ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩) <;>
     simp only [CEv.emit, Option.toList_some, Option.toList_none, List.cons_append,
       List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hst
   · rcases hst with rfl | rfl | rfl
@@ -293,8 +312,11 @@ theorem allowed_emit_inout_free {base : Nat} {u : CSys} {e : Option CEv}
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
       ⟨pc, n, cell, w, sc, ds, rfl⟩)))))))
   · rcases hst with rfl
-    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      ⟨cell, w, rfl⟩)))))))
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+      ⟨cell, w, rfl⟩))))))))
+  · rcases hst with rfl
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+      ⟨l, rfl⟩)))))))))
 
 /-- Closing the branches of a free-start invariant control changes no field but the
     (empty) branch list. -/
