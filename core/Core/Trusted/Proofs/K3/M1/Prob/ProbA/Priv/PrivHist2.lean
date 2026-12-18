@@ -244,7 +244,7 @@ theorem priv_hist_facts_step_none_rest {M : CodeModel} (hE : M.elaborate = elabo
     rw [hnew', hcnt]
     exact hnewest q
 
-    intro ch hch
+  · intro ch hch
     simp only [List.mem_append, List.mem_singleton] at hch
     rcases hch with hch | rfl
     · exact hform ch hch
@@ -259,7 +259,7 @@ theorem priv_hist_facts_step_none_rest {M : CodeModel} (hE : M.elaborate = elabo
         rw [hf1] at heq
         simp only [Option.some.injEq] at heq
         cases heq
-    intro hle
+  · intro hle
     by_cases hpc7 : (u.ctl 0).pc = 13
     · have hi7 : (elaborateText p_priv).instr (u.ctl 0).pc = some (.ask 7) := by
         rw [hpc7]
@@ -279,7 +279,7 @@ theorem priv_hist_facts_step_none_rest {M : CodeModel} (hE : M.elaborate = elabo
           · omega
           · exact absurd h1 (by omega)
       omega
-    intro hle
+  · intro hle
     by_cases hpc10 : (u.ctl 0).pc = 16
     · have hi10 : (elaborateText p_priv).instr (u.ctl 0).pc = some (.ask 8) := by
         rw [hpc10]
@@ -299,7 +299,7 @@ theorem priv_hist_facts_step_none_rest {M : CodeModel} (hE : M.elaborate = elabo
           · omega
           · exact absurd h1 (by omega)
       omega
-    intro hle
+  · intro hle
     by_cases hpc13 : (u.ctl 0).pc = 19
     · have hi13 : (elaborateText p_priv).instr (u.ctl 0).pc = some (.ask 9) := by
         rw [hpc13]
