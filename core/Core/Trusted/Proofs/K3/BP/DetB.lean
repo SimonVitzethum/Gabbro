@@ -336,6 +336,11 @@ theorem progCtx_p0_noise (cell w : Nat) : progCtx (M0.decl p0) (.noise cell w) =
 theorem progCtx_p0_writeBack (l : Nat) : progCtx (M0.decl p0) (.writeBack l) = none := by
   simp only [progCtx, programEv, Ev.ctx, p0_declAt.1] <;> rfl
 
+/-- A drain of the hardware is no program event. -/
+theorem progCtx_p0_drainDev (l : Nat) : progCtx (M0.decl p0) (.drainDev l) = none := by
+  simp only [progCtx, programEv, Ev.ctx, p0_declAt.1, Ev.acts, Ev.timing,
+    Bool.not_false, Bool.not_true, Bool.true_and, Bool.false_eq_true, ↓reduceIte]
+
 /-- An answer at label `0` shows in its pick at every level. -/
 theorem pickB_recv_p0 {ℓ : Nat} {z : Execution} {m : Message} (hl : m.label = 0) :
     pickB (M0.decl p0) ℓ z (.recv 0 m) = .recv 0 m := by
