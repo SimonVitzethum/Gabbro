@@ -118,7 +118,11 @@ theorem drainedAt_snoc {evs : List Ev} {e : Ev} {u : Nat} (hu : u < evs.length) 
   | some x =>
     cases x with
     | drainDev l' =>
-      congr 2
+      show (decide (l' = l) && (List.range u).any (fun w => match (evs ++ [e])[w]? with
+          | some (.devWrite _ ee) => ee.kind.writes && decide (ee.loc = l) | _ => false)) =
+        (decide (l' = l) && (List.range u).any (fun w => match evs[w]? with
+          | some (.devWrite _ ee) => ee.kind.writes && decide (ee.loc = l) | _ => false))
+      congr 1
       apply List.any_congr
       intro w hw
       rw [get_snoc_lt (List.mem_range.mp hw)]
