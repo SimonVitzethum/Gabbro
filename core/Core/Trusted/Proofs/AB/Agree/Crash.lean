@@ -132,7 +132,7 @@ theorem updates_AB {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
         Option.isSome_iff_exists.mp
           ((List.find?_isSome (p := fun p : Ctx × Event => decide (p.2.loc = l'))).mpr
             ⟨(c, E), hmem, decide_eq_true hlocE⟩)
-      have hp0loc : p0.2.loc = l' := decide_eq_true_iff.mp (List.find?_some hp0)
+      have hp0loc : p0.2.loc = l' := decide_eq_true_iff.mp (List.find?_some (p := fun p : Ctx × Event => decide (p.2.loc = l')) hp0)
       obtain ⟨w, h, e, hev, -, hwr, hloc, -, hltw, -⟩ :=
         pending_find_reading hR u hlt.le l' p0.1 p0.2 hp0 hp0loc
       unfold Execution.Updates Execution.WritesAt
@@ -261,7 +261,7 @@ theorem value_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
         Option.isSome_iff_exists.mp
           ((List.find?_isSome (p := fun p : Ctx × Event => decide (p.2.loc = l'))).mpr
             ⟨(c, E), hmem, decide_eq_true hlocE⟩)
-      have hp0loc : p0.2.loc = l' := decide_eq_true_iff.mp (List.find?_some hp0)
+      have hp0loc : p0.2.loc = l' := decide_eq_true_iff.mp (List.find?_some (p := fun p : Ctx × Event => decide (p.2.loc = l')) hp0)
       obtain ⟨w', h', e', hev', -, hwr', hloc', hval', hlt', hmax'⟩ :=
         pending_find_reading hR u hlt.le l' p0.1 p0.2 hp0 hp0loc
       have hweq : w = w' := by
