@@ -1,7 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.Inout2.MemAuxA
-public import Core.Trusted.Proofs.K3.Goal.FreeMemRunsA
+public import Core.Trusted.Proofs.K3.Goal.FreeMem.FreeMemRunsA
 
 @[expose] public section
 

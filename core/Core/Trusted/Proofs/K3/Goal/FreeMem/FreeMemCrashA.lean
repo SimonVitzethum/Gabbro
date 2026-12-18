@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.K3.Goal.FreeMemPredA
+public import Core.Trusted.Proofs.K3.Goal.FreeMem.FreeMemPredA
 public import Core.Trusted.Proofs.K3.M1.Inout2.MemCrashA
 
 @[expose] public section

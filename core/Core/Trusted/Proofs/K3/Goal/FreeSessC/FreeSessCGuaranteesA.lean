@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.K3.Goal.FreeSessCClassA
+public import Core.Trusted.Proofs.K3.Goal.FreeSessC.FreeSessCClassA
 
 @[expose] public section
 
