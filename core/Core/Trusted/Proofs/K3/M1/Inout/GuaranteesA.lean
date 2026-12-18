@@ -132,6 +132,71 @@ theorem cells_none_after_inout {init : State} (hinit : ∀ l, init.cells l = non
              rfl)
     exact ih hcells' (fun r' hr' => hallowed r' (List.mem_cons_of_mem _ hr')) l
 
+/-- Memory safety in a canonical ask-once run: every step is safe by its form, and a
+    drain step names a pending device write by the outside-step premise. -/
+theorem memorySafe_inout {M : CodeModel} {txt : String} {base : Nat}
+    (F : InoutFacts M txt base) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+    {es : List (Option CEv)} {u : CSys}
+    (hr : ReachesBy (CStep (M.code txt) (M.decl txt) h) (M.init txt) es u) :
+    MemorySafe (M.start txt) (emitted CEv.emit es) := by
+  have hall := (allSteps_reaches_inout F hf hc
+    (P := fun s r => memorySafeAt s r)
+    (by
+      intro u e v hu hstep
+      obtain ⟨hinv, hev, -⟩ := cstep_inout_class F hf hc hu hstep
+      refine ⟨hinv, ?_⟩
+      rcases hev with (⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ |
+        ⟨d, cell, w, rfl, -⟩ | ⟨vv, d, cell, w, rfl, -, -⟩ | ⟨d, cell, w, rfl, -⟩ |
+        ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ |
+        ⟨cell, w, rfl⟩ | ⟨l, rfl⟩)
+      · have hemit : CEv.emit (some (.act 0 (some (.ask 0 0)) true d cell w false)) =
+            [.ask 0 0, .tick 0 d false, .touch 0 cell w] := rfl
+        rw [hemit]
+        exact allSteps_cons True.intro (allSteps_cons True.intro
+          (allSteps_cons True.intro allSteps_nil))
+      · have hemit : CEv.emit (some (.act 0 none false d cell w true)) =
+            [.tick 0 d true, .touch 0 cell w] := rfl
+        rw [hemit]
+        exact allSteps_cons True.intro (allSteps_cons True.intro allSteps_nil)
+      · have hemit : CEv.emit (some (.act 0 none false d cell w false)) =
+            [.tick 0 d false, .touch 0 cell w] := rfl
+        rw [hemit]
+        exact allSteps_cons True.intro (allSteps_cons True.intro allSteps_nil)
+      · have hemit : CEv.emit (some (.act 0 (some (.send 0 ⟨0, 0, vv⟩ 0 false none)) true
+            d cell w false)) =
+            [.send 0 ⟨0, 0, vv⟩ 0 false none, .tick 0 d false, .touch 0 cell w] := rfl
+        rw [hemit]
+        exact allSteps_cons True.intro (allSteps_cons True.intro
+          (allSteps_cons True.intro allSteps_nil))
+      · have hemit : CEv.emit (some (.act 0 none false d cell w false)) =
+            [.tick 0 d false, .touch 0 cell w] := rfl
+        rw [hemit]
+        exact allSteps_cons True.intro (allSteps_cons True.intro allSteps_nil)
+      · have hemit : CEv.emit (some (.env (.recv 0 m))) = [.recv 0 m] := rfl
+        rw [hemit]
+        exact allSteps_cons True.intro allSteps_nil
+      · have hemit : CEv.emit (some (.env .crash)) = [.crash] := rfl
+        rw [hemit]
+        exact allSteps_cons True.intro allSteps_nil
+      · have hemit : CEv.emit (some (.env (.writeBack l))) = [.writeBack l] := rfl
+        rw [hemit]
+        exact allSteps_cons True.intro allSteps_nil
+      · have hemit : CEv.emit (some (.spec 0 pc n cell w sc ds)) =
+            [.spec 0 pc n cell w sc ds] := rfl
+        rw [hemit]
+        exact allSteps_cons True.intro allSteps_nil
+      · have hemit : CEv.emit (some (.noise cell w)) = [.noise cell w] := rfl
+        rw [hemit]
+        exact allSteps_cons True.intro allSteps_nil
+      · have hemit : CEv.emit (some (.env (.drainDev l))) = [.drainDev l] := rfl
+        rw [hemit]
+        refine allSteps_cons ?_ allSteps_nil
+        show memorySafeAt u.ref (.drainDev l)
+        cases hstep with
+        | env houtStep => exact houtStep.2)
+    (inoutInv_init F) hr).2
+  exact hall
+
 /-- The A guarantees conjunct of `GabbroGoal` for the ask-once family: every run keeps
     every guarantee. -/
 theorem k3m1_inoutFam_aGuarantees {M : CodeModel} {txt : String} {base : Nat}
@@ -161,11 +226,7 @@ theorem k3m1_inoutFam_aGuarantees {M : CodeModel} {txt : String} {base : Nat}
       rw [hnone] at hb
       cases hb
   refine ⟨?_, ⟨hdisj, ?_, ?_, hask, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_, ?_⟩
-  · refine ⟨allSteps_allowed_inout hallowed (by
-        intro s r hr
-        rcases hr with rfl | ⟨v, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
-          ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ |
-          ⟨cell, w, rfl⟩ | ⟨l', rfl⟩ <;> exact True.intro),
+  · refine ⟨memorySafe_inout F hf hc hr,
       allSteps_allowed_inout hallowed (by
         intro s r hr
         rcases hr with rfl | ⟨v, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
