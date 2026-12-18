@@ -70,6 +70,8 @@ theorem r10_run_a1 {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
       (∀ r, (aB.ctl 0).reg r = ((a2.ctl 0).atJoin (M.code r10)).reg r) ∧
       (∀ r, (aB.ctl 0).lab r = ((a2.ctl 0).atJoin (M.code r10)).lab r) ∧
       (∀ r, (aB.ctl 0).capLab r = ((a2.ctl 0).atJoin (M.code r10)).capLab r) ∧
+      (a2.ctl 0).cap 1 = ⟨0, 0, true⟩ ∧
+      (∀ r, (aB.ctl 0).cap r = ((a2.ctl 0).atJoin (M.code r10)).cap r) ∧
       (a3.ctl 0) = ((((aB.ctl 0).atJoin (M.code r10)).set 3 1
         (((aB.ctl 0).atJoin (M.code r10)).ctlLab)).next) ∧
       (a4.ctl 0) = (((a3.ctl 0).atJoin (M.code r10))).next := by
@@ -308,6 +310,6 @@ theorem r10_run_a1 {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
       (ReachesBy.cons _ hstep3 (ReachesBy.cons _ hstep4 (ReachesBy.refl a4))))), rfl,
     hafter1 _ rfl, hout0, hj3, hctlLab_of, hpc4, hatJoinA4ctl, hstart4, hend4, hend4_1,
     hstart4_1, hctl1a4, hshapeLab1, href1', href2', hrefB', href3', href4', hreg1, hlab1,
-    hctl1, hreg2all, hlab2all, hcapLab2, hregB, hlabB, hcapLabB, hvctl3, hvctl4⟩
+    hctl1, hreg2all, hlab2all, hcapLab2, hregB, hlabB, hcapLabB, hcap2, hcapB, hvctl3, hvctl4⟩
 
 end Gabbro.Core.Goal.M1.RefAB2
