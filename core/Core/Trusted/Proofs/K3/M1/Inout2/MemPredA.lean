@@ -302,7 +302,6 @@ theorem memStepPred_event {M : CodeModel} {txt : String} {base : Nat}
       True.intro, True.intro⟩ (allSteps_cons ⟨True.intro, True.intro, True.intro,
       True.intro, True.intro, True.intro, True.intro⟩ allSteps_nil)
 
-/-- The combined predicate on the emitted run of a `p_mem` run from its start. -/
   · exfalso
     cases hstep with
     | env hout =>
@@ -311,6 +310,8 @@ theorem memStepPred_event {M : CodeModel} {txt : String} {base : Nat}
       have hpend : u.ref.devPending = [] := href.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2
       rw [hpend] at hm
       cases hm
+
+/-- The combined predicate on the emitted run of a `p_mem` run from its start. -/
 
 theorem memStepPred_allSteps {M : CodeModel} {txt : String} {base : Nat}
     (F : MemFacts M txt base) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
