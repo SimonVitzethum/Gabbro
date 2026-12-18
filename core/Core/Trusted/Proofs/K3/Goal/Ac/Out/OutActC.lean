@@ -162,7 +162,7 @@ theorem out_act_free_mid {hw : Hw} (hpw : hw.pageWords ≠ 0)
         · intro _
           apply Or.inl
           refine ⟨?_, ?_⟩
-          · exact Nat.mod_eq_of_lt (by omega)
+          · exact Nat.mod_eq_of_lt (show (1 : Nat) < 2 ^ 64 by omega)
           · refine ⟨_, (u.ref.cells _).elim 0 (fun x => x.gen + 1), ?_, ?_, ?_⟩
             · show upd ((u.ctl 0).atJoin (elaborateText p_out)).cap 1 _ 1 = _
               rw [updAtSelf]
