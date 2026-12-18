@@ -301,11 +301,9 @@ theorem priv_act_late_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults
       · intro h1 h2; change 17 ≤ (u.ctl 0).pc + 1 at h1; change (u.ctl 0).pc + 1 ≤ 19 at h2; omega
       · intro h; show u.ref.askedBy = [(0, 0), (0, 1), (0, 2)]; exact hask3 (by omega)
       · intro h; change (u.ctl 0).pc + 1 < 35 at h; show u.ref.ended 0 = false; exact hendedLt (by omega)
-      · refine Or.inr (Or.inr (Or.inr (Or.inl ?_)))
-        refine ⟨hw.dur (Instr.send 0 6 0 0 false none) (u.uarch (hw.timingCell (u.ref.dom 0))) (ctlView (u.ctl 0) (Instr.send 0 6 0 0 false none)),
+      · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨hw.dur (Instr.send 0 6 0 0 false none) (u.uarch (hw.timingCell (u.ref.dom 0))) (ctlView (u.ctl 0) (Instr.send 0 6 0 0 false none)),
           hw.timingCell (u.ref.dom 0),
-          hw.touch (u.uarch (hw.timingCell (u.ref.dom 0))) (Instr.send 0 6 0 0 false none) (touchOf (u.ctl 0) ((u.ctl 0).atJoin (elaborateText p_priv)).next (Instr.send 0 6 0 0 false none)), _, _, _, ?_, hpc⟩
-        rw [hreg0v, hlab]
+          hw.touch (u.uarch (hw.timingCell (u.ref.dom 0))) (Instr.send 0 6 0 0 false none) (touchOf (u.ctl 0) ((u.ctl 0).atJoin (elaborateText p_priv)).next (Instr.send 0 6 0 0 false none)), _, _, _, by rw [hreg0v, hlab], hpc⟩)))
     · -- stop at `35`
       rw [hpc, priv_instr_elab] at hinstr
       simp only [show ¬((35 : Nat) = 10) by omega,
