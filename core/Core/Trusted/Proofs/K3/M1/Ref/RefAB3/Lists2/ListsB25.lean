@@ -244,10 +244,10 @@ theorem k3m1_nv230_j16 {M : CodeModel} (hE : M.elaborate = elaborateText)
     · obtain ⟨l', w, hh2, e2, he2, -⟩ := ‹_›
       have hce := (hcase he2).2
       simp only [reduceCtorEq] at hce
-    · obtain ⟨c, hh, he, -⟩ := ‹_›
+    · obtain ⟨c, hh, he, -⟩ := (by assumption : ∃ c h, xCrash13.event u = some (Ev.erase c h) ∧ xCrash13.Covers h l)
       have hce := (hcase he).2
       simp only [reduceCtorEq] at hce
-    · obtain ⟨c, base, size, gen, owner, label, kind, purpose, du, ly, _shp, he, -, -, -⟩ := ‹_›
+    · obtain ⟨c, base, size, gen, owner, label, kind, purpose, du, ly, _shp, he, -, -, -⟩ := (by assumption : ∃ c base size gen owner label kind purpose d ly shp, xCrash13.event u = some (Ev.alloc c base size gen owner label kind purpose d ly shp) ∧ base ≤ l ∧ l < base + size ∧ ¬ xCrash13.KeepsAt u)
       have hce := (hcase he).2
     · have hce := (hcase (by assumption)).2
       simp only [reduceCtorEq] at hce
