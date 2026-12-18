@@ -150,10 +150,10 @@ theorem pcFacts_take_next {pc m q j : Nat} {msg : Message} {t : TCtl}
   refine ⟨hlab, hcapLab, ?_, hctl, hrel, hrel6, h0z, h0s, h0t, h2, h30, h31, h5,
     ?_, ?_, ?_, ?_, ?_, ?_, ?_, hcapall⟩
   · intro q0
-    show (if q0 = m then joinLabel (t.lab q) t.ctlLab else t.msgLab q0) = 0
+    show (if q0 = m then joinLabel (joinLabel (t.lab q) msg.label) t.ctlLab else t.msgLab q0) = 0
     by_cases hqm : q0 = m
     · subst hqm
-      rw [if_pos rfl]
+      rw [if_pos rfl, hmsgv.1, joinLabel_zero_right]
       exact hjoin
     · rw [if_neg hqm]
       exact hmsgLab q0
@@ -229,10 +229,10 @@ theorem pcFacts_takeNone_next {pc m q : Nat} {t : TCtl}
   refine ⟨hlab, hcapLab, ?_, hctl, hrel, hrel6, h0z, h0s, h0t, h2, h30, h31, h5,
     ?_, ?_, ?_, ?_, ?_, ?_, ?_, hcapall⟩
   · intro q0
-    show (if q0 = m then joinLabel (t.lab q) t.ctlLab else t.msgLab q0) = 0
+    show (if q0 = m then joinLabel (joinLabel (t.lab q) 0) t.ctlLab else t.msgLab q0) = 0
     by_cases hqm : q0 = m
     · subst hqm
-      rw [if_pos rfl]
+      rw [if_pos rfl, joinLabel_zero_right]
       exact hjoin
     · rw [if_neg hqm]
       exact hmsgLab q0
