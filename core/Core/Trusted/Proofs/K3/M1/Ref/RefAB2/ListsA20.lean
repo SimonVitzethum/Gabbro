@@ -42,9 +42,9 @@ theorem k3m1_nv228_j24 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hholds 7 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))), es, u, hreach, ?_⟩
   intro hg
   have h24 : StoresWithinLabelRun (M.start r24) (emitted CEv.emit _) := hg
-  have h0 : Flows 1 ((((M.start r24).after (List.take 8 (emitted CEv.emit es))).cells 0).elim 0 Cell.label) :=
+  have h0 : Flows 1 (cellLabel ((M.start r24).after (List.take 8 (emitted CEv.emit es))) noCap) :=
     h24 8 (.access 0 noCap ⟨0, .write, 0, .sc, 7, none, 1, 0, 1⟩ none d4) hidx rfl
-  rw [hcells8] at h0
-  exact absurd h0 (fun hh => Nat.zero_ne_one hh)
+  simp only [cellLabel, hcells8] at h0
+  exact absurd h0 (by decide)
 
 end Gabbro.Core.Goal.M1.RefAB2
