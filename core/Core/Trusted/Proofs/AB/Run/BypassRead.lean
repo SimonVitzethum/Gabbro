@@ -73,9 +73,16 @@ theorem bypassAt_lt (x : Execution) : ∀ n, ∀ p ∈ x.bypassAt n, p.2.2.1 < n
       split
       · exact Nat.lt_succ_of_lt (ih q hq)
       · exact Nat.lt_succ_of_lt (ih q hq)
+    · split at hp
+      · exact Nat.lt_succ_of_lt (ih p hp)
+      · split at hp
+        · rcases List.mem_cons.mp hp with rfl | hq
+          · exact Nat.lt_succ_self n
+          · exact Nat.lt_succ_of_lt (ih p hq)
+        · exact Nat.lt_succ_of_lt (ih p hp)
     · exact Nat.lt_succ_of_lt (ih p hp)
 
-/-- A's entry for an update made at step `j`, as B reads it: the value is the word at `j`. -/
+ /-- A's entry for an update made at step `j`, as B reads it: the value is the word at `j`. -/
 abbrev entryOf (dom : Ctx → Domain) (dR : Option (Nat × Nat)) (run : Run) (p : Ctx × Nat × Nat × Bool) :
     Ctx × Loc × Nat × Bool :=
   (p.1, p.2.1, ((State.empty dom dR).after (run.take p.2.2.1)).word p.2.1, p.2.2.2)
@@ -150,7 +157,7 @@ theorem bypass_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
       funext p
       show (if p.1 = c then _ else _) = entryOf dom dR run (if p.1 = c then _ else _)
       split <;> rfl
-    | _ => exact hih
+    | _ => simp only [readStep]; exact hih
 
 /-- A read of the reading sees the newest update of each word it reads that still holds. -/
 theorem rfVisible_readStep (s : State) (pre : List Ev) (r : Step) : (readStep s pre r).RfVisible s.durRegion pre := by
