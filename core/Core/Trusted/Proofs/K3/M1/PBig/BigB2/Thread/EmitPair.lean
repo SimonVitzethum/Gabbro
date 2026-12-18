@@ -50,7 +50,7 @@ theorem cellsAt_pair_of_no_alloc {x : Execution} :
         | alloc c b2 sz2 gn2 ow2 lb2 kd2 pu2 du2 ly2 shp2 =>
           by_cases hb : base = b2
           · subst hb
-            exact absurd rfl (hna j (.alloc c b2 sz2 gn2 ow2 lb2 kd2 pu2 du2 ly2 shp2)
+            exact absurd rfl (hna j (.alloc c base sz2 gn2 ow2 lb2 kd2 pu2 du2 ly2 shp2)
               hev haj' (Nat.lt_succ_self j) c sz2 gn2 ow2 lb2 kd2 pu2 du2 ly2 shp2)
           · refine ⟨st0, ?_⟩
             simp only [Execution.cellsAt, Execution.cellsStep, hev, hb, ↓reduceIte]
