@@ -164,7 +164,7 @@ theorem genB_emit_at_else_5b2 {M : CodeModel} (F : PBigFacts M) {x : Execution} 
                     | (simp only [TCtl.putRel, TCtl.put, TCtl.atJoin] at h1
                        exact absurd h1 (by unfold GenCapRangeB; omega))
                     | (apply hneg
-                       simp only [hK1, TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared, TCtl.atJoin,
+                       simp only [hK1, TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared,
                          ↓reduceIte])
                 · rw [hK1] at hR
                   rcases genCapRangeB_succ2 hR with h1 | h1 | h1
@@ -176,7 +176,7 @@ theorem genB_emit_at_else_5b2 {M : CodeModel} (F : PBigFacts M) {x : Execution} 
                     | (simp only [TCtl.putRel, TCtl.put, TCtl.atJoin] at h1
                        exact absurd h1 (by unfold GenCapRangeB; omega))
                     | (apply hneg
-                       simp only [hK1, TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared, TCtl.atJoin,
+                       simp only [hK1, TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared,
                          ↓reduceIte])
                 · rw [hK1] at hR
                   rcases genCapRangeB_succ3 hR with h1 | h1
@@ -188,7 +188,7 @@ theorem genB_emit_at_else_5b2 {M : CodeModel} (F : PBigFacts M) {x : Execution} 
                     | (simp only [TCtl.putRel, TCtl.put, TCtl.atJoin] at h1
                        exact absurd h1 (by unfold GenCapRangeB; omega))
                     | (apply hneg
-                       simp only [hK1, TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared, TCtl.atJoin,
+                       simp only [hK1, TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared,
                          ↓reduceIte])
                 · rw [hK1] at hR
                   rcases genCapRangeB_succ4 hR with h1 | h1
@@ -200,7 +200,7 @@ theorem genB_emit_at_else_5b2 {M : CodeModel} (F : PBigFacts M) {x : Execution} 
                     | (simp only [TCtl.putRel, TCtl.put, TCtl.atJoin] at h1
                        exact absurd h1 (by unfold GenCapRangeB; omega))
                     | (apply hneg
-                       simp only [hK1, TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared, TCtl.atJoin,
+                       simp only [hK1, TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared,
                          ↓reduceIte])
               · first
                   | (apply hneg
@@ -214,8 +214,6 @@ theorem genB_emit_at_else_5b2 {M : CodeModel} (F : PBigFacts M) {x : Execution} 
                      all_goals first
                        | (apply hneg
                           exact Or.inl (by unfold GenCapRange GenCapRangeB; omega))
-                       | (simp only [TCtl.put, ↓reduceIte] at hr
-                          omega)
                        | (try simp only [TCtl.cleared, TCtl.next, TCtl.putRel, TCtl.put, TCtl.atJoin] at h1
                           exact absurd h1 (by omega))
                        | (refine hnocr i _ _ _ _ _ _ ⟨?_, cellsAt_alloc_succ hev, ?_⟩
@@ -224,7 +222,7 @@ theorem genB_emit_at_else_5b2 {M : CodeModel} (F : PBigFacts M) {x : Execution} 
                        | (apply hneg
                           exact Or.inr ⟨s2, by unfold LinkPair LinkPairB; omega, hr⟩)
                        | (apply hneg
-                          simp only [TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared, TCtl.atJoin,
+                          simp only [TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared,
                             ↓reduceIte]))))
 
 /-- The remaining cases of `genB_emit_at`: a register anticipated at the
@@ -382,7 +380,7 @@ theorem genB_emit_at_else_6a2 {M : CodeModel} (F : PBigFacts M) {x : Execution} 
                     | (simp only [TCtl.putRel, TCtl.put, TCtl.atJoin] at h1
                        exact absurd h1 (by unfold GenCapRangeB; omega))
                     | (apply hneg
-                       simp only [hK1, TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared, TCtl.atJoin,
+                       simp only [hK1, TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared,
                          ↓reduceIte])
                 · rw [hK1] at hR
                   rcases genCapRangeB_succ2 hR with h1 | h1 | h1
@@ -394,7 +392,7 @@ theorem genB_emit_at_else_6a2 {M : CodeModel} (F : PBigFacts M) {x : Execution} 
                     | (simp only [TCtl.putRel, TCtl.put, TCtl.atJoin] at h1
                        exact absurd h1 (by unfold GenCapRangeB; omega))
                     | (apply hneg
-                       simp only [hK1, TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared, TCtl.atJoin,
+                       simp only [hK1, TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared,
                          ↓reduceIte])
                 · rw [hK1] at hR
                   rcases genCapRangeB_succ3 hR with h1 | h1
@@ -406,7 +404,7 @@ theorem genB_emit_at_else_6a2 {M : CodeModel} (F : PBigFacts M) {x : Execution} 
                     | (simp only [TCtl.putRel, TCtl.put, TCtl.atJoin] at h1
                        exact absurd h1 (by unfold GenCapRangeB; omega))
                     | (apply hneg
-                       simp only [hK1, TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared, TCtl.atJoin,
+                       simp only [hK1, TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared,
                          ↓reduceIte])
                 · rw [hK1] at hR
                   rcases genCapRangeB_succ4 hR with h1 | h1
@@ -418,7 +416,7 @@ theorem genB_emit_at_else_6a2 {M : CodeModel} (F : PBigFacts M) {x : Execution} 
                     | (simp only [TCtl.putRel, TCtl.put, TCtl.atJoin] at h1
                        exact absurd h1 (by unfold GenCapRangeB; omega))
                     | (apply hneg
-                       simp only [hK1, TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared, TCtl.atJoin,
+                       simp only [hK1, TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared,
                          ↓reduceIte])
               · first
                   | (apply hneg
@@ -432,8 +430,6 @@ theorem genB_emit_at_else_6a2 {M : CodeModel} (F : PBigFacts M) {x : Execution} 
                      all_goals first
                        | (apply hneg
                           exact Or.inl (by unfold GenCapRange GenCapRangeB; omega))
-                       | (simp only [TCtl.put, ↓reduceIte] at hr
-                          omega)
                        | (try simp only [TCtl.cleared, TCtl.next, TCtl.putRel, TCtl.put, TCtl.atJoin] at h1
                           exact absurd h1 (by omega))
                        | (refine hnocr i _ _ _ _ _ _ ⟨?_, cellsAt_alloc_succ hev, ?_⟩
@@ -442,7 +438,7 @@ theorem genB_emit_at_else_6a2 {M : CodeModel} (F : PBigFacts M) {x : Execution} 
                        | (apply hneg
                           exact Or.inr ⟨s2, by unfold LinkPair LinkPairB; omega, hr⟩)
                        | (apply hneg
-                          simp only [TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared, TCtl.atJoin,
+                          simp only [TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared,
                             ↓reduceIte]))))
 
 
