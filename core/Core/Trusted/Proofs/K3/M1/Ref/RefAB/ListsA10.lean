@@ -111,7 +111,6 @@ theorem r18_wellFormed : WellFormedText r18 := by
           rcases hst with h | ⟨r, h⟩
           · cases h
           · cases h
-            left
             constructor <;>
               simp only [r18D, r18S, List.length_cons, List.length_nil] <;> omega
         · have h5 := List.mem_cons.mp h
@@ -119,7 +118,6 @@ theorem r18_wellFormed : WellFormedText r18 := by
           · subst h
             rcases hst with h | ⟨r, h⟩
             · cases h
-              left
               constructor <;>
                 simp only [r18D, r18S, List.length_cons, List.length_nil] <;> omega
             · cases h
@@ -331,7 +329,7 @@ theorem k3m1_nv228_j18 {M : CodeModel} (hE : M.elaborate = elaborateText)
   have hexec3 : ∃ l, Exec h v3.ref 0 ((v3.ctl 0).atJoin (M.code r18))
       (h.dur (.grant 1 2 none) (v3.uarch (h.timingCell (v3.ref.dom 0)))
         (ctlView (v3.ctl 0) (.grant 1 2 none)))
-      v3.wallTimeline (.grant 1 2 none) (some (.grant 0 1 ⟨0, 0, true⟩ none)) l := by
+      v3.wallTimeline (.grant 1 2 none) (some (.grant 0 1 ⟨0, 0, true⟩ none (joinLabel (joinLabel (cellLabel v3.ref ⟨0, 0, true⟩) (((v3.ctl 0).atJoin (M.code r18)).capLab 1)) (((v3.ctl 0).atJoin (M.code r18)).ctlLab)))) l := by
     have h0 := Exec.grant (hw := h) (s := v3.ref) (c := 0)
       (l := (v3.ctl 0).atJoin (M.code r18))
       (d := h.dur (.grant 1 2 none) (v3.uarch (h.timingCell (v3.ref.dom 0)))
@@ -356,7 +354,7 @@ theorem k3m1_nv228_j18 {M : CodeModel} (hE : M.elaborate = elaborateText)
     exact hendB
   obtain ⟨v4, hstep4, -, -, -⟩ := act_from (M := M) (p := r18) (h := h)
     (u := v3) (c := 0) (instr := .grant 1 2 none)
-    (r := some (.grant 0 1 ⟨0, 0, true⟩ none)) (l := l3)
+    (r := some (.grant 0 1 ⟨0, 0, true⟩ none (joinLabel (joinLabel (cellLabel v3.ref ⟨0, 0, true⟩) (((v3.ctl 0).atJoin (M.code r18)).capLab 1)) (((v3.ctl 0).atJoin (M.code r18)).ctlLab)))) (l := l3)
     (not_codeFinal_of hstart3 hend3 hout0) hout0 hstart3 hend3 hinstr3 hexec3
   refine ⟨r18, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
     r18_wellFormed, hrowsH, (hholds 3 List.mem_cons_self),
@@ -412,7 +410,7 @@ theorem k3m1_nv228_j18 {M : CodeModel} (hE : M.elaborate = elaborateText)
                   (((vb.ctl 0).atJoin (M.code r18)).ctlLab))) (.const 2 1)))) = v3.ref
     repeat (rw [apply_touch])
     rw [hd2def, hdBdef, hcellBdef, ← href1', ← href2, ← hrefB', ← href3']
-  have h0 : outsideClearAt (M.decl r18) h v3.ref (.grant 0 1 ⟨0, 0, true⟩ none) := by
+  have h0 : outsideClearAt (M.decl r18) h v3.ref (.grant 0 1 ⟨0, 0, true⟩ none (joinLabel (joinLabel (cellLabel v3.ref ⟨0, 0, true⟩) (((v3.ctl 0).atJoin (M.code r18)).capLab 1)) (((v3.ctl 0).atJoin (M.code r18)).ctlLab))) := by
     have h0list : outsideClearAt (M.decl r18) h ((M.start r18).after
         [.tick 0 (h.dur (.const 0 512) ((M.init r18).uarch (h.timingCell ((M.init r18).ref.dom 0)))
             (ctlView ((M.init r18).ctl 0) (.const 0 512))) false,
@@ -430,8 +428,8 @@ theorem k3m1_nv228_j18 {M : CodeModel} (hE : M.elaborate = elaborateText)
               (touchOf (vb.ctl 0)
                 (Ctl.next (((vb.ctl 0).atJoin (M.code r18)).set 2 1
                   (((vb.ctl 0).atJoin (M.code r18)).ctlLab))) (.const 2 1)))])
-        (.grant 0 1 ⟨0, 0, true⟩ none) :=
-      h18 9 (.grant 0 1 ⟨0, 0, true⟩ none) (by rfl)
+        (.grant 0 1 ⟨0, 0, true⟩ none (joinLabel (joinLabel (cellLabel v3.ref ⟨0, 0, true⟩) (((v3.ctl 0).atJoin (M.code r18)).capLab 1)) (((v3.ctl 0).atJoin (M.code r18)).ctlLab))) :=
+      h18 9 (.grant 0 1 ⟨0, 0, true⟩ none (joinLabel (joinLabel (cellLabel v3.ref ⟨0, 0, true⟩) (((v3.ctl 0).atJoin (M.code r18)).capLab 1)) (((v3.ctl 0).atJoin (M.code r18)).ctlLab))) (by rfl)
     rw [hstate3] at h0list
     exact h0list
   have hcell0 : v3.ref.cells 0 = some ⟨512, v1.ref.dom 0,
