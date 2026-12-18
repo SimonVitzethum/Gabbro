@@ -54,8 +54,6 @@ theorem guess_act_late_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFault
       · intro h11
         exact (set_reg_other (l := ((u.ctl 0).atJoin (elaborateText p_guess))) (by omega : (7 : Nat) ≠ 6)).trans (hreg7 (by omega))
       · intro h1 h2
-        exact (set_reg_other (l := ((u.ctl 0).atJoin (elaborateText p_guess))) (by omega : (7 : Nat) ≠ 6)).trans (hreg7 (by omega))
-      · intro h1 h2
         exact (set_reg_other (l := ((u.ctl 0).atJoin (elaborateText p_guess))) (by omega : (8 : Nat) ≠ 6)).trans (hreg8 (by omega) (by omega))
       · intro h; change 21 ≤ (u.ctl 0).pc + 1 at h; omega
       · intro h; change (u.ctl 0).pc + 1 ≤ 12 at h; omega
