@@ -148,9 +148,9 @@ theorem mem_consistent {M : CodeModel} {txt : String} {base : Nat}
       refine ⟨⟨a2, hb_ai, Or.inl ⟨512, owner, 0, .data, 0, dd2, fun _ => some (0, 1), shp2, ha, rfl⟩, ?_⟩,
         a2, 512, owner, 0, .data, 0, hcreated, hb_ai, ?_, ?_⟩
       · intro l hl1 hl2 hloses
-        rcases hloses with ⟨d3, a3, hl⟩ | ⟨d3, hl⟩ | hl | hl | hl | hl | hl |
+        rcases hloses with ⟨d3, a3, shp3, hl⟩ | ⟨d3, hl⟩ | hl | hl | hl | hl | hl |
           ⟨c0, hs, hl⟩ | ⟨d3, hl⟩
-        · exact (hno_grant l 0 d3 ⟨b, g, true⟩ a3 hl).elim
+        · exact (hno_grant l 0 d3 ⟨b, g, true⟩ a3 shp3 hl).elim
         · obtain ⟨shp3, hl⟩ := hl
           exact (hno_free l 0 ⟨b, g, true⟩ d3 shp3 hl).elim
         · exact (hno_quarantine l 0 ⟨b, g, true⟩ hl).elim
@@ -193,9 +193,9 @@ theorem mem_consistent {M : CodeModel} {txt : String} {base : Nat}
       refine ⟨⟨a2, hb_ai, Or.inl ⟨512, owner, 0, .data, 0, dd2, fun _ => some (0, 1), shp2, ha, rfl⟩, ?_⟩,
         a2, 512, owner, 0, .data, 0, hcreated, hb_ai, ?_, ?_⟩
       · intro l hl1 hl2 hloses
-        rcases hloses with ⟨d3, a3, hl⟩ | ⟨d3, hl⟩ | hl | hl | hl | hl | hl |
+        rcases hloses with ⟨d3, a3, shp3, hl⟩ | ⟨d3, hl⟩ | hl | hl | hl | hl | hl |
           ⟨c0, hs, hl⟩ | ⟨d3, hl⟩
-        · exact (hno_grant l 0 d3 ⟨b, g, true⟩ a3 hl).elim
+        · exact (hno_grant l 0 d3 ⟨b, g, true⟩ a3 shp3 hl).elim
         · obtain ⟨shp3, hl⟩ := hl
           exact (hno_free l 0 ⟨b, g, true⟩ d3 shp3 hl).elim
         · exact (hno_quarantine l 0 ⟨b, g, true⟩ hl).elim
