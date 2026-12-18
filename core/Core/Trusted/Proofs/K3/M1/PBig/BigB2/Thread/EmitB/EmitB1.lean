@@ -10,17 +10,8 @@ namespace Gabbro.Core.Goal.M1.BigB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-theorem genCapRangeB_false_at_6 (h : GenCapRangeB pBigBase (pBigBase + 6) 1) : False := by
-  unfold GenCapRangeB at h
-  omega
 
-theorem genCapRangeB_false_at_9 (h : GenCapRangeB pBigBase (pBigBase + 9) 2) : False := by
-  unfold GenCapRangeB at h
-  omega
 
-theorem genCapRangeB_false_at_12 (h : GenCapRangeB pBigBase (pBigBase + 12) 3) : False := by
-  unfold GenCapRangeB at h
-  omega
 
 theorem genCapRangeB_false_at_24 (h : GenCapRangeB pBigBase (pBigBase + 24) 1) : False := by
   unfold GenCapRangeB at h
@@ -46,20 +37,8 @@ theorem linkPairB_false_at_23 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 2
   unfold LinkPairB at h
   omega
 
-theorem linkPairB_at_6 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 6) K st) :
-    K = 1 ∧ st = 8 := by
-  unfold LinkPairB at h
-  omega
 
-theorem linkPairB_at_9 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 9) K st) :
-    K = 2 ∧ st = 8 := by
-  unfold LinkPairB at h
-  omega
 
-theorem linkPairB_at_12 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 12) K st) :
-    K = 3 ∧ st = 8 := by
-  unfold LinkPairB at h
-  omega
 
 theorem linkPairB_at_24 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 24) K st) :
     K = 1 ∧ st = 8 := by

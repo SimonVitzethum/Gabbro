@@ -14,19 +14,8 @@ open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
 /-!
-  Generic projections of the tier-1 successor controls of machine B
-  (`TCtl.put`, `TCtl.putRel`, `TCtl.next`, `TCtl.atJoin`, `TCtl.branched`,
-  `TCtl.cleared`, the record update of an emitting allocation, and the
-  `allocSucc`/`allocSSucc` forms of `BigB/Step2.lean`), each by `rfl` or
-  `if_pos`/`if_neg` on the small successor term, and the three per-case
-  contradictions for an emitting step of `p_big` (`EmitB16`, `EmitB17`,
-  `EmitB20`): a successor that only advances (`t.next`), a successful
-  reporting allocation (whose freshly written handle contradicts the
-  no-creation hypothesis at the successor), and a failed reporting
-  allocation (whose status register is `0`, contradicting a link pair).
-  The address facts are hypotheses discharged at each site by unfolding
-  `GenCapRangeB`/`LinkPairB` at the concrete successor address and `omega`;
-  no case is selected by trying alternatives.
+  Generic projections of the tier-1 successor controls of machine B and
+  per-case contradictions for emitting steps of `p_big`.
 -/
 
 theorem tctl_put_reg_self (t : TCtl) (r v lb : Nat) :
@@ -45,9 +34,6 @@ theorem tctl_put_pc (t : TCtl) (r v lb : Nat) :
     (t.put r v lb).pc = t.pc :=
   rfl
 
-theorem tctl_putRel_reg_self (t : TCtl) (r v lb : Nat) :
-    (t.putRel r v lb).reg r = v % 2 ^ 64 :=
-  if_pos rfl
 
 theorem tctl_putRel_cap (t : TCtl) (r v lb q : Nat) :
     (t.putRel r v lb).cap q = t.cap q :=
@@ -89,9 +75,6 @@ theorem tctl_cleared_pc (t : TCtl) :
     t.cleared.pc = t.pc + 1 :=
   rfl
 
-theorem tctl_upd_cap {t : TCtl} {F : Reg → Handle} {G : Reg → Nat} {p : Nat} {q : Reg} :
-    ({ t with cap := F, capLab := G, pc := p } : TCtl).cap q = F q :=
-  rfl
 
 theorem tctl_upd_pc {t : TCtl} {F : Reg → Handle} {G : Reg → Nat} {p : Nat} :
     ({ t with cap := F, capLab := G, pc := p } : TCtl).pc = p :=
@@ -105,25 +88,10 @@ theorem allocSucc_cap_ne {t : TCtl} {q k sz pc shp : Nat} {capv : Handle} (h : q
     (allocSucc t k sz capv pc shp).cap q = t.cap q :=
   if_neg h
 
-theorem allocSucc_pc (t : TCtl) (k sz pc shp : Nat) (capv : Handle) :
-    (allocSucc t k sz capv pc shp).pc = pc + 1 :=
-  rfl
 
-theorem allocSucc_reg (t : TCtl) (k sz pc shp q : Nat) (capv : Handle) :
-    (allocSucc t k sz capv pc shp).reg q = t.reg q :=
-  rfl
 
-theorem allocSSucc_reg_self (t : TCtl) (k st sz pv pc shp : Nat) (capv : Handle) :
-    (allocSSucc t k st sz pv capv pc shp).reg st = pv % 2 ^ 64 :=
-  tctl_put_reg_self _ _ _ _
 
-theorem allocSSucc_cap_self (t : TCtl) (k st sz pv pc shp : Nat) (capv : Handle) :
-    (allocSSucc t k st sz pv capv pc shp).cap k = capv := by
-  rw [allocSSucc, tctl_put_cap, allocSucc_cap_self]
 
-theorem allocSSucc_pc (t : TCtl) (k st sz pv pc shp : Nat) (capv : Handle) :
-    (allocSSucc t k st sz pv capv pc shp).pc = pc + 1 := by
-  rw [allocSSucc, tctl_put_pc, allocSucc_pc]
 
 theorem emitAlloc_cap_self {u : TCtl} {G : Reg → Nat} {p st pv lb k : Nat} {capv : Handle} :
     (({ u with cap := fun r => if r = k then capv else u.cap r, capLab := G, pc := p } :
@@ -470,5 +438,57 @@ theorem liveB_top_false {x : Execution} {i : Nat} {t t' : TCtl} {K : Nat} {e : E
       exact ⟨hfree, hcrash, halloc⟩)
   exact hnocr a1 sz1 own1 l1 kd1 pu1 st2
     ⟨by rw [hcapEq]; exact hcr1, by rw [hcapEq]; exact hcell2, hne2⟩
+
+theorem genCapRangeB_false_at_6 (h : GenCapRangeB pBigBase (pBigBase + 6) 1) : False := by
+  unfold GenCapRangeB at h
+  omega
+
+theorem genCapRangeB_false_at_9 (h : GenCapRangeB pBigBase (pBigBase + 9) 2) : False := by
+  unfold GenCapRangeB at h
+  omega
+
+theorem genCapRangeB_false_at_12 (h : GenCapRangeB pBigBase (pBigBase + 12) 3) : False := by
+  unfold GenCapRangeB at h
+  omega
+
+theorem linkPairB_at_6 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 6) K st) :
+    K = 1 ∧ st = 8 := by
+  unfold LinkPairB at h
+  omega
+
+theorem linkPairB_at_9 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 9) K st) :
+    K = 2 ∧ st = 8 := by
+  unfold LinkPairB at h
+  omega
+
+theorem linkPairB_at_12 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 12) K st) :
+    K = 3 ∧ st = 8 := by
+  unfold LinkPairB at h
+  omega
+
+theorem linkPairB_false_at_15 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 15) K st) :
+    False := by
+  unfold LinkPairB at h
+  omega
+
+theorem linkPairB_false_at_16 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 16) K st) :
+    False := by
+  unfold LinkPairB at h
+  omega
+
+theorem linkPairB_false_at_17 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 17) K st) :
+    False := by
+  unfold LinkPairB at h
+  omega
+
+theorem linkPairB_false_at_18 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 18) K st) :
+    False := by
+  unfold LinkPairB at h
+  omega
+
+theorem linkPairB_false_at_19 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 19) K st) :
+    False := by
+  unfold LinkPairB at h
+  omega
 
 end Gabbro.Core.Goal.M1.BigB
