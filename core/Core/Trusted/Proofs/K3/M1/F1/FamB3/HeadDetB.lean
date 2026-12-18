@@ -166,8 +166,7 @@ theorem head_det_f1 {C : Code} {head lbl ch : Nat} {qlab : Nat → Nat}
          all_goals rfl)
       | (have hpickeq := hpick (by simp only [progCtx_f1_recv hout]);
          simp only [pickB] at hpickeq;
-         split at hpickeq;
-         try split at hpickeq;
+         split at hpickeq <;> try split at hpickeq;
          all_goals
            first
              | (injection hpickeq with _ hm; subst hm; rfl)
