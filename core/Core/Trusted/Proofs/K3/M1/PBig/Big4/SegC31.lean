@@ -242,7 +242,7 @@ theorem act_stop112 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
   cases hexec
   have hpcge : (u.ctl 0).pc ≤ (((u.ctl 0).atJoin (elaborateText p_big))).pc := Nat.le_refl _
   refine ⟨?_, ?_⟩
-  · refine inv_sameStep hu rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl hpcge ?_
+  · refine inv_sameStep hu rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl hpcge ?_
     refine pBigPhase_intro (q := pBigBase + 147) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     · exact hpc
     · refine ⟨?_, fun h => absurd h (by omega), fun _ => rfl⟩
