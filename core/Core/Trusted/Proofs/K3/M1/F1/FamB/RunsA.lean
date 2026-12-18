@@ -402,7 +402,7 @@ theorem cstep_f1_class {C : Code} {d : Decl} {head lbl ch : Nat} {qlab : Nat →
     · refine ⟨⟨f1RefInv_fault href l v, hpcInv, hpcOther, hctlInv⟩, ?_, ?_⟩
       · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, v, rfl, hv⟩)))))))
       · refine f1_allowed_emit (head := head) (u := u) ?_
-        refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, v, rfl, hv⟩))))))))
+        refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, v, rfl, hv⟩)))))))
     · refine ⟨⟨f1RefInv_drainDev href l, hpcInv, hpcOther, hctlInv⟩, ?_, ?_⟩
       · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨l, rfl⟩)))))))
       · refine f1_allowed_emit (head := head) (u := u) ?_
