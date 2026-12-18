@@ -57,7 +57,7 @@ theorem runLockDiscipline_sw : ∀ i j, Sw runLockDiscipline i j → i < j := by
     exact hij
   · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ := h
     exact hij
-  · obtain ⟨_, _, _, _, _, _, _, _, _, hij, _, _, _⟩ := h
+  · obtain ⟨_, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ := h
     exact hij
 theorem runLockDiscipline_wf : runLockDiscipline.WellFormed := by
   have w := ofList_wf [Ev.lockRelease 0 7] (fun _ => 0) runLockDiscipline_sw

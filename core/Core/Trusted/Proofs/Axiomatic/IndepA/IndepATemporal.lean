@@ -57,7 +57,7 @@ theorem runTemporal_sw : ∀ i j, Sw runTemporal i j → i < j := by
     exact hij
   · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ := h
     exact hij
-  · obtain ⟨_, _, _, _, _, _, _, _, _, hij, _, _, _⟩ := h
+  · obtain ⟨_, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ := h
     exact hij
 theorem runTemporal_wf : runTemporal.WellFormed := by
   have w := ofList_wf [Ev.erase 0 ⟨7, 3, true⟩] (fun _ => 0) runTemporal_sw
