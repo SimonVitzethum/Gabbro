@@ -110,7 +110,7 @@ theorem event_none_of_le_size {x : Execution} (hx : x.WellFormed) {i : Nat}
 theorem glitchOfB_none_of_f1form {head lbl ch : Nat} {qlab : Nat → Nat} {e : Ev}
     (h : f1BEventForm head lbl ch qlab e) : glitchOfB e = none := by
   rcases h with rfl | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl |
-    ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;> rfl
+    ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ | ⟨l, rfl⟩ <;> rfl
 
 /-- The thread of context `0` of an execution of a family program, with its facts. -/
 theorem thread_of_execsB_f1 {M : CodeModel} {p : String} {h : Hw} {x : Execution}
@@ -120,7 +120,7 @@ theorem thread_of_execsB_f1 {M : CodeModel} {p : String} {h : Hw} {x : Execution
       x.domain0 = M.initDom p ∧ x.durRegion = durableOfText p ∧
       evs.Pairwise (fun p q => p.1 < q.1) := by
   obtain ⟨hEx, hdur, -, -, -, -⟩ := hx
-  obtain ⟨hwf, hdom, -, -, -, -, -, -, hctxs, hho⟩ := hEx
+  obtain ⟨hwf, hdom, -, -, -, -, -, -, -, -, hctxs, hho⟩ := hEx
   obtain ⟨evs, hevOf, hinfo⟩ := hctxs 0
   obtain ⟨hth, -, -, -⟩ := hinfo.1 hout0
   exact ⟨evs, hevOf, hth, hwf, hho, hdom, hdur, eventsOf_pairwise_lt hwf hevOf⟩
@@ -215,7 +215,7 @@ theorem pickB_zeroMap_of_f1form {head lbl ch : Nat} {qlab : Nat → Nat} {decl :
     (hform : f1BEventForm head lbl ch qlab e) (hi : x.event i = some e) :
     pickB decl ℓ (zeroMap ℓ x) (zeroEv ℓ e) = pickB decl ℓ x e := by
   rcases hform with rfl | ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl |
-    ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩
+    ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ | ⟨l, rfl⟩
   · rfl
   · rfl
   · rfl
@@ -224,6 +224,7 @@ theorem pickB_zeroMap_of_f1form {head lbl ch : Nat} {qlab : Nat → Nat} {decl :
     · have hfl0 : ¬ Flows ({ m with payload := 0 } : Message).label ℓ := hfl
       simp only [zeroEv_recv_of_not_flows hfl, pickB_recv_of_not_flows hfl0,
         pickB_recv_of_not_flows hfl]
+  · rfl
   · rfl
   · rfl
   · rfl
@@ -372,7 +373,7 @@ theorem mem_coupled_of_f1form {head lbl ch : Nat} {qlab : Nat → Nat} {x : Exec
     refine Or.inl (hpres (N, e) ?_ (le_refl N))
     refine hevOf.1 N e he (Or.inl ⟨?_, hofF⟩)
     rcases hform with rfl | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl |
-      ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩
+      ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ | ⟨l, rfl⟩
     · rfl
     · rfl
     · rfl
@@ -380,6 +381,7 @@ theorem mem_coupled_of_f1form {head lbl ch : Nat} {qlab : Nat → Nat} {x : Exec
     · rfl
     · rfl
     · rfl
+    · simp only [Ev.ofHw, ↓reduceCtorEq] at hofF
     · simp only [Ev.ofHw, ↓reduceCtorEq] at hofF
     · simp only [Ev.ofHw, ↓reduceCtorEq] at hofF
 
