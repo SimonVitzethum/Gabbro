@@ -434,8 +434,8 @@ theorem priv_hist_facts {M : CodeModel} (hE : M.elaborate = elaborateText)
                     (withDraw (Decl.ofText p_priv) u (recvChoice u 0 m) d)) = true := by
                 by_cases hc1 : (Decl.ofText p_priv).random m'.qid ≠ [] ∨
                     ((Decl.ofText p_priv).privacy m'.qid).isSome = true
-                · exact recvPred_viewOf_withDraw_true_pos_gen hf1' hc1
-                · exact recvPred_viewOf_withDraw_true_neg_gen hf1' hc1
+                · rw [← hqid']; exact recvPred_viewOf_withDraw_true_pos_gen (m' := m') hf1' hc1
+                · rw [← hqid']; exact recvPred_viewOf_withDraw_true_neg_gen (m' := m') hf1' hc1
               have hcnt : recvEvCount (Decl.ofText p_priv) 0 m.qid
                   (h0 ++ [withDraw (Decl.ofText p_priv) u (recvChoice u 0 m) d]) =
                   recvEvCount (Decl.ofText p_priv) 0 m.qid h0 + 1 := by
