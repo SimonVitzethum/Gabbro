@@ -99,7 +99,7 @@ theorem f1_progressesB_finite {M : CodeModel} {p : String} {head lbl ch : Nat}
     refine Or.inr ⟨Execution.ofList (evList y ++ tail) (M.initDom p) none, hzE, hExt,
       hNoBad, (evList y).length + k, by rw [hlen]; exact Nat.le_add_right _ _, ?_⟩
     refine ⟨f1SendEv lbl ch, hevSend, rfl, rfl, fun d hh hcase => ?_⟩
-    rcases hcase with ⟨a, hg⟩ | hg <;> simp only [f1SendEv, reduceCtorEq] at hg
+    rcases hcase with ⟨a, shp, hg⟩ | ⟨shp, hg⟩ <;> simp only [f1SendEv, reduceCtorEq] at hg
   · exact (f1B_not_spawn (f1_b_class hInstr hentry hout hlabel hcpu hx i (.spawn c0 c d) hi) rfl).elim
 
 end Gabbro.Core.Goal.M1.FamB5
