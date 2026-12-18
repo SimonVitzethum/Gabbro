@@ -134,6 +134,13 @@ theorem hb_append_iff_inout {base : Nat} {y : Execution} (hWF : y.WellFormed)
     (hHoffY : y.handoff = canonicalHandoff y.event) (dom : Ctx → Nat) (tail : List Ev)
     {i j : Nat} (hi : i < y.size) (hj : j < y.size) :
     Hb (Execution.ofList (evList y ++ tail) dom none) i j ↔ Hb y i j := by
+  have hev : ∀ k, k < y.size →
+      (Execution.ofList (evList y ++ tail) dom none).event k = y.event k := by
+    intro k hk
+    obtain ⟨e, he, hi'⟩ := getElem_evList hWF hk
+    rw [he, ofList_event, List.getElem?_append_left (by
+      rw [length_evList hWF]; exact hk)]
+    exact hi'
   constructor
   · intro hHb
     induction hHb with
@@ -181,9 +188,9 @@ theorem hb_append_iff_inout {base : Nat} {y : Execution} (hWF : y.WellFormed)
           · rw [← ofList_append_event hWF tail hj]
             exact hjEv
           · intro k hk1 hk2 hkcr
-            exact hnc hk1 hk2 ((ofList_append_event hWF tail (by omega)).trans hkcr)
+            exact hnc k hk1 hk2 ((hev k (by omega)).trans hkcr)
           · rintro ⟨s, c0, d, hsj, hsp⟩
-            exact hns ⟨s, c0, d, hsj, (ofList_append_event hWF tail (by omega)).trans hsp⟩
+            exact hns ⟨s, c0, d, hsj, (hev s (by omega)).trans hsp⟩
         · apply Hb.sw
           apply Or.inr
           apply Or.inr
@@ -197,9 +204,9 @@ theorem hb_append_iff_inout {base : Nat} {y : Execution} (hWF : y.WellFormed)
           · rw [← ofList_append_event hWF tail hj]
             exact hjEv
           · intro k hk1 hk2 hkcr
-            exact hnc hk1 hk2 ((ofList_append_event hWF tail (by omega)).trans hkcr)
+            exact hnc k hk1 hk2 ((hev k (by omega)).trans hkcr)
           · rintro ⟨s, c0, d, hsj, hsp⟩
-            exact hns ⟨s, c0, d, hsj, (ofList_append_event hWF tail (by omega)).trans hsp⟩
+            exact hns ⟨s, c0, d, hsj, (hev s (by omega)).trans hsp⟩
     | @trans i m j h1 h2 ih1 ih2 =>
       have hzWF := ofList_wellFormed_any (evs := evList y ++ tail) (dom := dom)
         (dur := none)
@@ -231,15 +238,15 @@ theorem hb_append_iff_inout {base : Nat} {y : Execution} (hWF : y.WellFormed)
           apply Or.inr
           apply Or.inl
           refine ⟨hh, e, a, d, c, h2, ?_, ?_, hbase, hgen, hlt, ?_, hctx, ?_⟩
-          · rw [ofList_append_event hWF tail hi]
+          · rw [hev i hi]
             exact hiEv
-          · rw [ofList_append_event hWF tail hj]
+          · rw [hev j hj]
             exact hjEv
           · intro k hk1 hk2 hkcr
-            exact hnc hk1 hk2 ((ofList_append_event hWF tail (by omega)).symm.trans hkcr)
+            exact hnc k hk1 hk2 ((hev k (by omega)).symm.trans hkcr)
           · rintro ⟨s, c0, d, hsj, hsp⟩
             exact hns ⟨s, c0, d, hsj,
-              (ofList_append_event hWF tail (by omega)).symm.trans hsp⟩
+              (hev s (by omega)).symm.trans hsp⟩
         · apply Hb.sw
           apply Or.inr
           apply Or.inr
@@ -248,15 +255,15 @@ theorem hb_append_iff_inout {base : Nat} {y : Execution} (hWF : y.WellFormed)
           apply Or.inr
           apply Or.inr
           refine ⟨hh, e, c, h2, ?_, ?_, hbase, hgen, hlt, ?_, hctx, ?_⟩
-          · rw [ofList_append_event hWF tail hi]
+          · rw [hev i hi]
             exact hiEv
-          · rw [ofList_append_event hWF tail hj]
+          · rw [hev j hj]
             exact hjEv
           · intro k hk1 hk2 hkcr
-            exact hnc hk1 hk2 ((ofList_append_event hWF tail (by omega)).symm.trans hkcr)
+            exact hnc k hk1 hk2 ((hev k (by omega)).symm.trans hkcr)
           · rintro ⟨s, c0, d, hsj, hsp⟩
             exact hns ⟨s, c0, d, hsj,
-              (ofList_append_event hWF tail (by omega)).symm.trans hsp⟩
+              (hev s (by omega)).symm.trans hsp⟩
     | @trans i m j h1 h2 ih1 ih2 =>
       have hki : i < m := hWF.hbForward _ _ h1
       have hkj : m < j := hWF.hbForward _ _ h2
