@@ -75,6 +75,7 @@ theorem genB_emit_at_else_8a {M : CodeModel} (F : PBigFacts M) {x : Execution} {
     all_goals first
       | exact absurd hpc (by omega)
       | skip
+    all_goals have hpc' : t'.pc = t.pc + 1 ∨ t'.pc = t.pc := emit_pc_big F hins hem
     all_goals cases hem
     all_goals first
       | (rcases hK with hR | ⟨st2, hL, hr2⟩
@@ -148,16 +149,60 @@ theorem genB_emit_at_else_8a {M : CodeModel} (F : PBigFacts M) {x : Execution} {
            | exact hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, cellsAt_alloc_succ hev,
                by intro hcon; cases hcon⟩
            | (rcases hK with hR | ⟨s2, hL, hr⟩
+              · have hK4 : K = 1 ∨ K = 2 ∨ K = 3 ∨ K = 4 := by
+                  unfold GenCapRange GenCapRangeB at hR
+                  omega
+                rcases hK4 with hK1 | hK1 | hK1 | hK1
+                · rw [hK1] at hR
+                  rcases genCapRangeB_succ1 hR with h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1
+                    | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1
+                  all_goals first
+                    | (apply hneg
+                       exact Or.inl (hK1.symm ▸ h1))
+                    | exact absurd h1 (by omega)
+                    | (apply hneg
+                       exact rfl)
+                · rw [hK1] at hR
+                  rcases genCapRangeB_succ2 hR with h1 | h1 | h1
+                  all_goals first
+                    | (apply hneg
+                       exact Or.inl (hK1.symm ▸ h1))
+                    | exact absurd h1 (by omega)
+                    | (apply hneg
+                       exact rfl)
+                · rw [hK1] at hR
+                  rcases genCapRangeB_succ3 hR with h1 | h1
+                  all_goals first
+                    | (apply hneg
+                       exact Or.inl (hK1.symm ▸ h1))
+                    | exact absurd h1 (by omega)
+                    | (apply hneg
+                       exact rfl)
+                · rw [hK1] at hR
+                  rcases genCapRangeB_succ4 hR with h1 | h1
+                  all_goals first
+                    | (apply hneg
+                       exact Or.inl (hK1.symm ▸ h1))
+                    | exact absurd h1 (by omega)
+                    | (apply hneg
+                       exact rfl)
               · first
-                  | exact hneg (Or.inl hR)
-                  | (rw [show t'.pc = t.pc + 1 from rfl] at hR
-                     unfold GenCapRange GenCapRangeB at hR
-                     exact hneg (Or.inl (by unfold GenCapRange GenCapRangeB; omega)))
-              · first
-                  | exact hneg (Or.inr ⟨s2, hL, hr⟩)
+                  | (apply hneg
+                     exact Or.inr ⟨s2, hL, hr⟩)
                   | (unfold LinkPair LinkPairB at hL
-                     exact hneg (Or.inl (by unfold GenCapRange GenCapRangeB; omega))))
-                  )
+                     rcases hL with ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
+                       | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
+                       | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
+                       | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
+                       | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
+                     all_goals first
+                       | (apply hneg
+                          exact Or.inl (by unfold GenCapRange GenCapRangeB; omega))
+                       | exact absurd h1 (by omega)
+                       | (apply hneg
+                          exact Or.inr ⟨s2, by unfold LinkPair LinkPairB; omega, hr⟩)
+                       | (apply hneg
+                          exact rfl)))
 
 /-- The remaining cases of `genB_emit_at`: a register anticipated at the
     successor address, or whose handle the step changes, is the destination of
@@ -225,6 +270,7 @@ theorem genB_emit_at_else_8b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
     all_goals first
       | exact absurd hpc (by omega)
       | skip
+    all_goals have hpc' : t'.pc = t.pc + 1 ∨ t'.pc = t.pc := emit_pc_big F hins hem
     all_goals cases hem
     all_goals first
       | (rcases hK with hR | ⟨st2, hL, hr2⟩
@@ -298,15 +344,59 @@ theorem genB_emit_at_else_8b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
            | exact hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, cellsAt_alloc_succ hev,
                by intro hcon; cases hcon⟩
            | (rcases hK with hR | ⟨s2, hL, hr⟩
+              · have hK4 : K = 1 ∨ K = 2 ∨ K = 3 ∨ K = 4 := by
+                  unfold GenCapRange GenCapRangeB at hR
+                  omega
+                rcases hK4 with hK1 | hK1 | hK1 | hK1
+                · rw [hK1] at hR
+                  rcases genCapRangeB_succ1 hR with h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1
+                    | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1
+                  all_goals first
+                    | (apply hneg
+                       exact Or.inl (hK1.symm ▸ h1))
+                    | exact absurd h1 (by omega)
+                    | (apply hneg
+                       exact rfl)
+                · rw [hK1] at hR
+                  rcases genCapRangeB_succ2 hR with h1 | h1 | h1
+                  all_goals first
+                    | (apply hneg
+                       exact Or.inl (hK1.symm ▸ h1))
+                    | exact absurd h1 (by omega)
+                    | (apply hneg
+                       exact rfl)
+                · rw [hK1] at hR
+                  rcases genCapRangeB_succ3 hR with h1 | h1
+                  all_goals first
+                    | (apply hneg
+                       exact Or.inl (hK1.symm ▸ h1))
+                    | exact absurd h1 (by omega)
+                    | (apply hneg
+                       exact rfl)
+                · rw [hK1] at hR
+                  rcases genCapRangeB_succ4 hR with h1 | h1
+                  all_goals first
+                    | (apply hneg
+                       exact Or.inl (hK1.symm ▸ h1))
+                    | exact absurd h1 (by omega)
+                    | (apply hneg
+                       exact rfl)
               · first
-                  | exact hneg (Or.inl hR)
-                  | (rw [show t'.pc = t.pc + 1 from rfl] at hR
-                     unfold GenCapRange GenCapRangeB at hR
-                     exact hneg (Or.inl (by unfold GenCapRange GenCapRangeB; omega)))
-              · first
-                  | exact hneg (Or.inr ⟨s2, hL, hr⟩)
+                  | (apply hneg
+                     exact Or.inr ⟨s2, hL, hr⟩)
                   | (unfold LinkPair LinkPairB at hL
-                     exact hneg (Or.inl (by unfold GenCapRange GenCapRangeB; omega))))
-                  )
+                     rcases hL with ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
+                       | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
+                       | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
+                       | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
+                       | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
+                     all_goals first
+                       | (apply hneg
+                          exact Or.inl (by unfold GenCapRange GenCapRangeB; omega))
+                       | exact absurd h1 (by omega)
+                       | (apply hneg
+                          exact Or.inr ⟨s2, by unfold LinkPair LinkPairB; omega, hr⟩)
+                       | (apply hneg
+                          exact rfl)))
 
 end Gabbro.Core.Goal.M1.BigB
