@@ -29,8 +29,6 @@ theorem priv_act_late_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults
     hask0, hask1, hask2, hask3, hendedLt, hpend⟩ := hu
   cases hs with
   | act hfin hout hstarted hended hinstr hexec =>
-    have hc0 := started_eq_zero_core hcore hstarted
-    subst hc0
     rcases hpcr with hpc | hpc | hpc | hpc | hpc | hpc | hpc | hpc | hpc
 
     · -- const `5` at `27`
