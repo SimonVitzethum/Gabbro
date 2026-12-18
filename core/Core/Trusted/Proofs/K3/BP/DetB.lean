@@ -76,10 +76,10 @@ theorem domainAt_zero_of_execsB {h : Hw} (hrows : M0.rowsHold p0 h) {z : Executi
   intro i d hd
   rcases hd with ⟨s, -, hs, -⟩ | ⟨-, hstart⟩
   · rcases hform s _ hs with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
-      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l2, heq⟩ <;> cases heq
+      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;> cases heq
   · rcases hstart with ⟨s, c0, hs, -⟩ | ⟨-, hdom⟩
     · rcases hform s _ hs with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
-        ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l2, heq⟩ <;> cases heq
+        ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;> cases heq
     · rw [hdom0] at hdom
       show d = 0
       rw [← hdom]
@@ -335,6 +335,11 @@ theorem progCtx_p0_noise (cell w : Nat) : progCtx (M0.decl p0) (.noise cell w) =
 /-- A write-back of the hardware is no program event. -/
 theorem progCtx_p0_writeBack (l : Nat) : progCtx (M0.decl p0) (.writeBack l) = none := by
   simp only [progCtx, programEv, Ev.ctx, p0_declAt.1] <;> rfl
+
+/-- A drain of the hardware is no program event. -/
+theorem progCtx_p0_drainDev (l : Nat) : progCtx (M0.decl p0) (.drainDev l) = none := by
+  simp only [progCtx, programEv, Ev.ctx, p0_declAt.1, Ev.acts, Ev.timing,
+    Bool.not_false, Bool.not_true, Bool.true_and, Bool.false_eq_true, ↓reduceIte]
 
 /-- An answer at label `0` shows in its pick at every level. -/
 theorem pickB_recv_p0 {ℓ : Nat} {z : Execution} {m : Message} (hl : m.label = 0) :
