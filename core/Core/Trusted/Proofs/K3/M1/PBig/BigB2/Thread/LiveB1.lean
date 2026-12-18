@@ -101,10 +101,10 @@ theorem liveB_succ_1 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
                     all_goals first
                       | (refine (hE K _ ?_ hact ?_ (genB_alive hgenBs hact) ?_) hEqB.symm
                          · omega
-                         · exact Or.inl (by unfold GenCapRange GenCapRangeB; omega)
+                         · exact Or.inl (by unfold GenCapRange GenCapRangeB; show (0:Nat) = 1)
                          · exact genB_alive hgenBs
-                             (Or.inl (by unfold GenCapRange GenCapRangeB; omega)))
-                      | (rw [show ((t.atJoin (M.code p_big).joinAt).next).pc = t.pc + 1 from rfl, hpc] at hSr; omega)
+                             (Or.inl (by unfold GenCapRange GenCapRangeB; show (0:Nat) = 1)))
+                      | (rw [show ((t.atJoin (M.code p_big).joinAt).next).pc = t.pc + 1 from rfl, hpc] at hSr; show (0:Nat) = 1)
                   · unfold LinkPair LinkPairB at hLS
                     simp only [TCtl.next, hpcS, hpc] at hLS
                     omega)
