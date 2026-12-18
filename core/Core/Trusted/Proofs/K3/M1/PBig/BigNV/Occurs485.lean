@@ -44,15 +44,15 @@ theorem k3m1_nv485_big_alloc {M : CodeModel} (hM : M.elaborate = elaborateText)
   obtain ⟨L, hnd, hszL, hlenL, hliveL⟩ := hu.support
   have hlen : L.length ≤ pBigBase + 5 := le_trans hlenL hpcu.le
   have hfit : (2 * L.length + 2) * 512 ≤ 2 ^ 64 := by
-    have hlen22 : 2 * L.length + 2 ≤ 26 :=
+    have hlen22 : 2 * L.length + 2 ≤ 34 :=
       (Nat.add_le_add_right (Nat.mul_le_mul_left 2 hlen) 2).trans
         (by rw [hb]; exact Nat.le_of_ble_eq_true rfl)
-    have hle1 : (2 * L.length + 2) * 512 ≤ 26 * 512 :=
+    have hle1 : (2 * L.length + 2) * 512 ≤ 34 * 512 :=
       Nat.mul_le_mul hlen22 (le_refl 512)
-    have hle2 : (26 : Nat) * 512 ≤ 32 * 512 :=
+    have hle2 : (34 : Nat) * 512 ≤ 64 * 512 :=
       Nat.mul_le_mul (Nat.le_of_ble_eq_true rfl) (le_refl 512)
-    have hle3 : (32 : Nat) * 512 ≤ 2 ^ 64 := by
-      rw [show (32 : Nat) * 512 = 2 ^ 14 from rfl]
+    have hle3 : (64 : Nat) * 512 ≤ 2 ^ 64 := by
+      rw [show (64 : Nat) * 512 = 2 ^ 15 from rfl]
       exact Nat.pow_le_pow_right (Nat.le_of_ble_eq_true rfl)
         (Nat.le_of_ble_eq_true rfl)
     exact le_trans hle1 (le_trans hle2 hle3)
