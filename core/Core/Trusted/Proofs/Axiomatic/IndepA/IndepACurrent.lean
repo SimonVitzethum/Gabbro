@@ -104,7 +104,7 @@ theorem runCurrent_allocAt : ∀ a base size gen owner label kind purpose,
 /-- Synchronisation of the run goes forward. -/
 theorem runCurrent_sw : ∀ i j, Sw runCurrent i j → i < j := by
   intro i j h
-  rcases h with h | h | h | h | h | h | h
+  rcases h with h | h | h | h | h | h | h | h | h
   · obtain ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw, hr1, ha1, hrf⟩ := h
     rcases runCurrent_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
       ⟨rfl, heq⟩ | ⟨rfl, heq⟩
@@ -126,6 +126,10 @@ theorem runCurrent_sw : ∀ i j, Sw runCurrent i j → i < j := by
   · obtain ⟨_, _, _, _, _, _, _, _, _, _, hij, _⟩ := h
     exact hij
   · obtain ⟨_, _, _, _, _, _, _, _, hij, _⟩ := h
+    exact hij
+  · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ := h
+    exact hij
+  · obtain ⟨_, _, _, _, _, _, _, _, _, hij, _, _, _⟩ := h
     exact hij
 theorem runCurrent_wf : runCurrent.WellFormed := by
   have w := ofList_wf
