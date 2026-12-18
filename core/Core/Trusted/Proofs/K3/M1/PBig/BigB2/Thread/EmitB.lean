@@ -186,4 +186,45 @@ theorem genB_emit_at {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
                hev2 hincr hbform hall0 hK hK rfl lb hl; omega)
            | (dsimp only at hstay; omega))
 
+/-- An emitting step of `p_big` keeps the generation facts at the next thread
+    index: at `i + 1` by `genB_emit_at`, then over the quiet interval up to the
+    next event of the thread by `genB_transfer`, whose quietness comes from
+    `noEndsAll_between` for the tail (its event membership from the head's, its
+    minimum from `nextIndex_le_of_mem`). -/
+theorem genB_emit {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
+    (hdisj : Disjoint x) (hwf : x.WellFormed) {c : Ctx} (hc0 : c = 0)
+    {dur : Instr → Nat} {i : Nat} {e : Ev} {evs : List (Nat × Ev)}
+    {t t' : TCtl} {ins : Instr}
+    (hgenB : GenB x i t.pc t) (hE : BasesDistB x i t)
+    (hins : (M.code p_big).instr t.pc = some ins)
+    (hem : Emits x hw dur c i (t.atJoin (M.code p_big).joinAt) ins e t')
+    (hev : x.event i = some e)
+    (hev2 : ∀ f e0, x.event f = some e0 →
+      ((e0.ctx = c ∧ e0.ofHw = false) ∨ e0 = .crash) → (f, e0) ∈ (i, e) :: evs)
+    (hincr : ((i, e) :: evs).Pairwise (fun p q => p.1 < q.1))
+    (hbform : ∀ f e0, f < nextIndex x evs → x.event f = some e0 →
+      BEventFormBig hw.pageWords e0)
+    (hall0 : ∀ a base size gen owner l kind purpose,
+      x.Created a base size gen owner l kind purpose → l = 0) :
+    GenB x (nextIndex x evs) t'.pc t' := by
+  subst hc0
+  have hi_next : i < nextIndex x evs := by
+    cases evs with
+    | nil => exact (hwf.domain i).mp (by rw [hev])
+    | cons p rest => exact (List.pairwise_cons.mp hincr).1 p List.mem_cons_self
+  have hbform_le : ∀ f e0, f ≤ i → x.event f = some e0 →
+      BEventFormBig hw.pageWords e0 :=
+    fun f e0 hf hf0 => hbform f e0 (lt_of_le_of_lt hf hi_next) hf0
+  have hgen1 : GenB x (i + 1) t'.pc t' := genB_emit_at F hdisj hwf rfl hgenB hE hins
+    hem hev hev2 hincr hbform_le hall0
+  have hev2_tail : ∀ f e0, x.event f = some e0 →
+      ((e0.ctx = 0 ∧ e0.ofHw = false) ∨ e0 = .crash) → i < f → (f, e0) ∈ evs :=
+    fun f e0 hf hc hif => mem_tail_of_index_gt (hev2 f e0 hf hc) hif
+  have hmin : ∀ p ∈ evs, nextIndex x evs ≤ p.1 :=
+    nextIndex_le_of_mem (List.pairwise_cons.mp hincr).2
+  exact genB_transfer hall0 hi_next hgen1 (fun K => rfl) rfl (fun r => rfl)
+    (fun base f e0 hf hf1 hf2 =>
+      let hq := noEndsAll_between hev2_tail hmin hbform base f e0 hf (by omega) hf2
+      ⟨hq.1, hq.2.2.2.1, hq.2.2.2.2⟩)
+
 end Gabbro.Core.Goal.M1.BigB
