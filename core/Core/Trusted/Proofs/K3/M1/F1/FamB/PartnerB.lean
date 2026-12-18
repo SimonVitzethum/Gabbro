@@ -243,7 +243,7 @@ theorem sw_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x : Execution) 
         fun k k1 k2 hev => hnc k k1 k2 ((hcr k).mpr hev)⟩)))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨hh, e, c, h2,
         (hdev i hh e).mp hi1, (hrev j c h2).mp hi2, hb, hg, hlt,
-        fun k k1 k2 hev => hnc k k1 k2 ((hcr k).mpr hev)⟩))))))
+        fun k k1 k2 hev => hnc k k1 k2 ((hcr k).mpr hev)⟩)))))
   · rcases h with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi1, hi2, hw, hr, ha, hrf, hloc, hlt⟩ |
       h | ⟨c, c', d, e, hlt, hi1, hi2, hctx, hof⟩ | ⟨c, c', hi1, hi2, hlt⟩ |
       ⟨hlt, (⟨c, c', hs, e, hjpre, hi2, hcases⟩ | ⟨c0, c1, hs, c2, hi1, hi2⟩)⟩ |
@@ -288,7 +288,7 @@ theorem sw_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x : Execution) 
         fun k k1 k2 hev => hnc k k1 k2 ((hcr k).mp hev)⟩)))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨hh, e, c, h2,
         (hdev i hh e).mpr hi1, (hrev j c h2).mpr hi2, hb, hg, hlt,
-        fun k k1 k2 hev => hnc k k1 k2 ((hcr k).mp hev)⟩))))))
+        fun k k1 k2 hev => hnc k k1 k2 ((hcr k).mp hev)⟩)))))
 
 /-- Happens-before is the same for a partner execution. -/
 theorem hb_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x : Execution) {i j : Nat} :
