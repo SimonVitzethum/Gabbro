@@ -111,8 +111,8 @@ theorem r10_run_b {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
       a7.wallTimeline (.pick 1 5) none
       ((((a7.ctl 1).atJoin (M.code r10)).withCap 1
         (((a7.ref.held 1)[((a7.ctl 1).atJoin (M.code r10)).reg 5]?).getD noCap)).withCapLab 1
-        (joinLabel (((a7.ctl 1).atJoin (M.code r10)).lab 5)
-          (((a7.ctl 1).atJoin (M.code r10)).ctlLab))) :=
+        (joinLabel (joinLabel (((a7.ctl 1).atJoin (M.code r10)).lab 5)
+          (((a7.ctl 1).atJoin (M.code r10)).ctlLab)) a7.ref.shapeLab))) :=
     Exec.pick 1 5
   have hfinP : ¬ CodeFinal (M.decl r10) a7 := by
     intro hfin
@@ -123,8 +123,8 @@ theorem r10_run_b {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
     (u := a7) (c := 1) (instr := .pick 1 5) (r := none)
     (l := ((((a7.ctl 1).atJoin (M.code r10)).withCap 1
       (((a7.ref.held 1)[((a7.ctl 1).atJoin (M.code r10)).reg 5]?).getD noCap)).withCapLab 1
-      (joinLabel (((a7.ctl 1).atJoin (M.code r10)).lab 5)
-        (((a7.ctl 1).atJoin (M.code r10)).ctlLab))))
+      (joinLabel (joinLabel (((a7.ctl 1).atJoin (M.code r10)).lab 5)
+        (((a7.ctl 1).atJoin (M.code r10)).ctlLab)) a7.ref.shapeLab)))
     hfinP hout1 hstart71 hend71
     (by rw [hpc1c]; exact hinstrP) hexecP
   have hpcP : (b1.ctl 1).pc = 12 := by
