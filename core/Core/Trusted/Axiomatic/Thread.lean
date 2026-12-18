@@ -90,14 +90,17 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
       AuthIdx x c i t auth ai →
       Emits x hw dur c i t (.grant k dst auth) (.grant c (t.reg dst) (t.cap k) ai (joinLabel (joinLabel
         (x.createdLabelAt (t.cap k) i) (t.capLab k)) t.ctlLab)) t.next
-  | quarantine (k : Reg) : Emits x hw dur c i t (.quarantine k) (.quarantine c (t.cap k)) t.next
-  | revoke (k : Reg) : Emits x hw dur c i t (.revoke k) (.revoke c (t.cap k)) t.next
+  | quarantine (k : Reg) : Emits x hw dur c i t (.quarantine k) (.quarantine c (t.cap k)
+      (joinLabel (joinLabel (x.createdLabelAt (t.cap k) i) (t.capLab k)) t.ctlLab)) t.next
+  | revoke (k : Reg) : Emits x hw dur c i t (.revoke k) (.revoke c (t.cap k)
+      (joinLabel (joinLabel (x.createdLabelAt (t.cap k) i) (t.capLab k)) t.ctlLab)) t.next
   | erase (k : Reg) : Emits x hw dur c i t (.erase k) (.erase c (t.cap k)) t.next
   | persist (k : Reg) : Emits x hw dur c i t (.persist k) (.persist c (t.cap k)) t.next
   | protect (k : Reg) : Emits x hw dur c i t (.protect k) (.protect c (t.cap k)) t.next
   | spawn (r : Reg) (d : Nat) : Emits x hw dur c i t (.spawn r d) (.spawn c (t.reg r) d) t.next
   | join (r : Reg) : Emits x hw dur c i t (.join r) (.join c (t.reg r)) t.next
-  | switchDomain (d : Nat) : Emits x hw dur c i t (.switchDomain d) (.switchDomain c d) t.cleared
+  | switchDomain (d : Nat) : Emits x hw dur c i t (.switchDomain d)
+      (.switchDomain c d t.ctlLab) t.cleared
   | clock (r : Reg) (v : Nat) :
       (∃ dm, x.DomainAt c i dm ∧ (hw.isolated dm = false → v = hw.wall (x.timelineBefore i)) ∧
         (hw.isolated dm = true → ∃ f : Nat → Nat,
@@ -141,7 +144,9 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
       (∀ e, e < i → (x.event e = some (.endCtx (t.reg r)) ∨ ∃ c₀ hs, x.event e = some (.preempt c₀ (t.reg r) hs)) → ∃ k,
         e ≤ k ∧ k < i ∧ x.event k = some .crash) →
       (∀ l rk, (x.locksAt i) l ≠ some (t.reg r, rk)) ∧ (∀ l, (x.ticketsAt i).1 (t.reg r) l = none) →
-      Emits x hw dur c i t (.preempt r) (.preempt c (t.reg r) (x.heldList (t.reg r) i))
+      Emits x hw dur c i t (.preempt r) (.preempt c (t.reg r) (x.heldList (t.reg r) i)
+        (joinLabel (joinLabel ((x.heldList (t.reg r) i).foldl
+          (fun a h => joinLabel a (x.createdLabelAt h i)) 0) (t.lab r)) t.ctlLab))
         (t.put r (distinct (x.heldList (t.reg r) i)).length (joinLabel (1 <<< 64) t.ctlLab)).next
     /-- A failed allocation at `i`: the provider may refuse any allocation, and one no base admits or of size zero
       always fails. Nothing is created; the handle register receives the empty handle. -/
@@ -395,13 +400,13 @@ inductive Thread (x : Execution) (code : Code) (hw : Hw) (c : Ctx) : TCtl → Li
     and no crash. -/
   | stop {t : TCtl} {i : Nat} {evs : List (Nat × Ev)} (dm : Nat) :
       t.owed = none → code.instr t.pc = some .stop → x.DomainAt c i dm → StopTail x hw c dm t evs →
-      Thread x code hw c t ((i, .endCtx c) :: evs)
+      Thread x code hw c t ((i, .endCtx c t.ctlLab) :: evs)
     /-- The context ends, and after the tick and touch of its stop and answers a crash comes: the context starts again
     from its entry. -/
   | stopCrash {t : TCtl} {i k : Nat} {evs rest : List (Nat × Ev)} (dm : Nat) :
       t.owed = none → code.instr t.pc = some .stop → x.DomainAt c i dm → StopTail x hw c dm t evs →
       Thread x code hw c (TCtl.init code c) rest →
-      Thread x code hw c t ((i, .endCtx c) :: (evs ++ (k, .crash) :: rest))
+      Thread x code hw c t ((i, .endCtx c t.ctlLab) :: (evs ++ (k, .crash) :: rest))
   /-- An answer arrives. -/
   | answer {t : TCtl} {i : Nat} {m : Message} {evs : List (Nat × Ev)} :
       Thread x code hw c t evs → Thread x code hw c t ((i, .recv c m) :: evs)
@@ -449,29 +454,29 @@ def ExecutionOf (code : Code) (hw : Hw) (outside device : Ctx → Bool) (dom0 : 
     (outside c = false → Thread x code hw c (TCtl.init code c) evs ∧
       (c ≠ 0 → ∀ p ∈ evs, p.2 ≠ .crash → ∃ s c₀ d, x.event s = some (.spawn c₀ c d) ∧ Hb x s p.1 ∧
         ¬ x.CrashBetween s p.1) ∧
-      (∀ j c₀ hs, x.event j = some (.preempt c₀ c hs) → ∀ p ∈ evs, j < p.1 →
+      (∀ j c₀ hs shp, x.event j = some (.preempt c₀ c hs shp) → ∀ p ∈ evs, j < p.1 →
         (∃ m, p.2 = .recv c m) ∨ p.2 = .crash ∨ ∃ k, j < k ∧ k < p.1 ∧ x.event k = some .crash) ∧
-      ∀ j c₀ hs, x.event j = some (.preempt c₀ c hs) → ∀ p ∈ evs, p.1 < j →
+      ∀ j c₀ hs shp, x.event j = some (.preempt c₀ c hs shp) → ∀ p ∈ evs, p.1 < j →
         (∀ q ∈ evs, p.1 < q.1 → q.1 < j → ∃ m, q.2 = .recv c m) →
         (∃ m, p.2 = .recv c m) ∨ p.2 = .crash ∨ (∃ cell w, p.2 = .touch c cell w) ∨
         (∃ pc n cell w sc ds, p.2 = .spec c pc n cell w sc ds) ∨ ∃ pc r v h, p.2 = .glitch c pc r v h) ∧
     (outside c = true → ∀ p ∈ evs, (∃ m, p.2 = .recv c m) ∨ (∃ h e, p.2 = .access h e none 0 ∧
       (e.kind = .write ∨ e.kind = .read) ∧ e.order = .rlx ∧ e.label = 0 ∧ (hw.confined c = true → x.Holds c h p.1 ∧ (e.kind = .write → h.write = true) ∧
-        ((∀ r c' h', r < p.1 → x.event r = some (.revoke c' h') → ¬ (h'.base = h.base ∧ h'.gen = h.gen)) ∨
-        (hw.iommuFlushOnRevoke = false ∧ ∃ r c' h', r < p.1 ∧ x.event r = some (.revoke c' h') ∧ h'.base = h.base ∧ h'.gen = h.gen ∧
+        ((∀ r c' h' shp, r < p.1 → x.event r = some (.revoke c' h' shp) → ¬ (h'.base = h.base ∧ h'.gen = h.gen)) ∨
+        (hw.iommuFlushOnRevoke = false ∧ ∃ r c' h' shp, r < p.1 ∧ x.event r = some (.revoke c' h' shp) ∧ h'.base = h.base ∧ h'.gen = h.gen ∧
           ∀ f, r < f → f < p.1 → x.event f ≠ some (.flushDev c h.base h.gen))) ∧
         ∃ n c' size o lb k pu du ly shp, x.event n = some (.alloc c' h.base size h.gen o lb k pu du ly shp) ∧
           OnPages hw h.base size e.loc ∧
-          ((∀ r c' h', r < p.1 → x.event r = some (.revoke c' h') → ¬ (h'.base = h.base ∧ h'.gen = h.gen)) →
+          ((∀ r c' h' shp, r < p.1 → x.event r = some (.revoke c' h' shp) → ¬ (h'.base = h.base ∧ h'.gen = h.gen)) →
             h.base ≤ e.loc → e.loc < h.base + size → ly (e.loc - h.base) = some (e.ty, e.width)))) ∨
       (∃ h e, p.2 = .devWrite h e ∧ e.kind = .write ∧ hw.dmaCoherent = false ∧ e.order = .rlx ∧ e.label = 0 ∧
         (hw.confined c = true → x.Holds c h p.1 ∧ h.write = true ∧
-        ((∀ r c' h', r < p.1 → x.event r = some (.revoke c' h') → ¬ (h'.base = h.base ∧ h'.gen = h.gen)) ∨
-        (hw.iommuFlushOnRevoke = false ∧ ∃ r c' h', r < p.1 ∧ x.event r = some (.revoke c' h') ∧ h'.base = h.base ∧ h'.gen = h.gen ∧
+        ((∀ r c' h' shp, r < p.1 → x.event r = some (.revoke c' h' shp) → ¬ (h'.base = h.base ∧ h'.gen = h.gen)) ∨
+        (hw.iommuFlushOnRevoke = false ∧ ∃ r c' h' shp, r < p.1 ∧ x.event r = some (.revoke c' h' shp) ∧ h'.base = h.base ∧ h'.gen = h.gen ∧
           ∀ f, r < f → f < p.1 → x.event f ≠ some (.flushDev c h.base h.gen))) ∧
         ∃ n c' size o lb k pu du ly shp, x.event n = some (.alloc c' h.base size h.gen o lb k pu du ly shp) ∧
           OnPages hw h.base size e.loc ∧
-          ((∀ r c' h', r < p.1 → x.event r = some (.revoke c' h') → ¬ (h'.base = h.base ∧ h'.gen = h.gen)) →
+          ((∀ r c' h' shp, r < p.1 → x.event r = some (.revoke c' h' shp) → ¬ (h'.base = h.base ∧ h'.gen = h.gen)) →
             h.base ≤ e.loc → e.loc < h.base + size → ly (e.loc - h.base) = some (e.ty, e.width)))) ∨
         p.2 = .crash ∨
       (∃ base size gen owner label purpose,
@@ -483,7 +488,7 @@ def ExecutionOf (code : Code) (hw : Hw) (outside device : Ctx → Bool) (dom0 : 
         x.LiveAt p.1 h.base h.gen) ∨
       (∃ d h shp, p.2 = .share c d h shp ∧ outside d = false ∧ device d = false ∧ x.Holds c h p.1 ∧
         x.LiveAt p.1 h.base h.gen) ∨
-      (∃ c' hs, p.2 = .preempt c c' hs ∧ outside c' = false ∧ hw.noSignals = false) ∨
+      (∃ c' hs shp, p.2 = .preempt c c' hs shp ∧ outside c' = false ∧ hw.noSignals = false) ∨
       (∃ l g, p.2 = .flushDev c l g))) ∧
   x.handoff = canonicalHandoff x.event
 

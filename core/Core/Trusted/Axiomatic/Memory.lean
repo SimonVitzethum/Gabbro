@@ -18,13 +18,13 @@ operation, a wrap, an erase, a persist, a revoke or a comparison. -/
 def Ev.Uses : Ev → Ctx → Handle → Prop
   | .access h e .., c, h' => h' = h ∧ e.ctx = c
   | .free c h .., c', h' => c' = c ∧ h' = h
-  | .quarantine c h, c', h' => c' = c ∧ h' = h
+  | .quarantine c h shp, c', h' => c' = c ∧ h' = h
   | .protect c h, c', h' => c' = c ∧ h' = h
   | .crypto c key .., c', h' => c' = c ∧ h' = key
   | .wrap c key _, c', h' => c' = c ∧ h' = key
   | .erase c h, c', h' => c' = c ∧ h' = h
   | .persist c h, c', h' => c' = c ∧ h' = h
-  | .revoke c h, c', h' => c' = c ∧ h' = h
+  | .revoke c h shp, c', h' => c' = c ∧ h' = h
   | .ctEq c a b _ _ _, c', h' => c' = c ∧ (h' = a ∨ h' = b)
   | _, _, _ => False
 
@@ -134,23 +134,23 @@ def Current (x : Execution) : Prop :=
     (named by the forced exit's handle list); the clause checks only that it holds no lock and has no
     outstanding ticket. -/
 def NoLeak (x : Execution) : Prop :=
-  (∀ i c h, x.event i = some (.endCtx c) → x.Holds c h i →
+  (∀ i c h shp, x.event i = some (.endCtx c shp) → x.Holds c h i →
     (∀ n c' size o lb k pu du ly shp, x.event n = some (.alloc c' h.base size h.gen o lb k pu du ly shp) →
       c' = 0 ∨ ∃ s c₀ d, x.event s = some (.spawn c₀ c' d) ∧ s < i ∧ ∀ k, s < k → k < i → x.event k ≠ some .crash) →
     ∃ f, x.Ends f h.base h.gen ∧ Hb x f i) ∧
-  (∀ i c l r, x.event i = some (.endCtx c) → (∀ a, x.event a = some (.lockAcquire c l r) → Hb x a i →
+  (∀ i c l r shp, x.event i = some (.endCtx c shp) → (∀ a, x.event a = some (.lockAcquire c l r) → Hb x a i →
         x.CrashBetween a i ∨ ∃ t, Hb x a t ∧ Hb x t i ∧ x.event t = some (.lockRelease c l)) ∧
       ∀ w, x.event w = some (.lockWait c l) → Hb x w i →
         x.CrashBetween w i ∨ ∃ a r', x.event a = some (.lockAcquire c l r') ∧ Hb x w a ∧ Hb x a i) ∧
-  (∀ i c d h, x.event i = some (.switchDomain c d) → x.Holds c h i →
+  (∀ i c d h shp, x.event i = some (.switchDomain c d shp) → x.Holds c h i →
     (∀ n c' size o lb k pu du ly shp, x.event n = some (.alloc c' h.base size h.gen o lb k pu du ly shp) →
       c' = 0 ∨ ∃ s c₀ d, x.event s = some (.spawn c₀ c' d) ∧ s < i ∧ ∀ k, s < k → k < i → x.event k ≠ some .crash) →
     ∃ f, x.Ends f h.base h.gen ∧ Hb x f i) ∧
-  (∀ i c d l r, x.event i = some (.switchDomain c d) → (∀ a, x.event a = some (.lockAcquire c l r) → Hb x a i →
+  (∀ i c d l r shp, x.event i = some (.switchDomain c d shp) → (∀ a, x.event a = some (.lockAcquire c l r) → Hb x a i →
         x.CrashBetween a i ∨ ∃ t, Hb x a t ∧ Hb x t i ∧ x.event t = some (.lockRelease c l)) ∧
       ∀ w, x.event w = some (.lockWait c l) → Hb x w i →
         x.CrashBetween w i ∨ ∃ a r', x.event a = some (.lockAcquire c l r') ∧ Hb x w a ∧ Hb x a i) ∧
-  ∀ i c₀ c hs l r, x.event i = some (.preempt c₀ c hs) →
+  ∀ i c₀ c hs l r shp, x.event i = some (.preempt c₀ c hs shp) →
       (∀ a, x.event a = some (.lockAcquire c l r) → Hb x a i →
         x.CrashBetween a i ∨ ∃ t, Hb x a t ∧ Hb x t i ∧ x.event t = some (.lockRelease c l)) ∧
       ∀ w, x.event w = some (.lockWait c l) → Hb x w i →

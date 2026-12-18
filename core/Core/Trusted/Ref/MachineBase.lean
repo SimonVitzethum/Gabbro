@@ -73,11 +73,11 @@ inductive Step where
   | recv (c : Ctx) (m : Msg)
   /-- A grant moves the handle from `c` to `d`. -/
   | grant (c d : Ctx) (cap : Cap) (authBy : Option Msg) (shape : Label)
-  | quarantine (c : Ctx) (via : Cap)
-  | endCtx (c : Ctx)
+  | quarantine (c : Ctx) (via : Cap) (shape : Label)
+  | endCtx (c : Ctx) (shape : Label)
   | spawn (c c' : Ctx) (d : Domain)
   | join (c c' : Ctx)
-  | switchDomain (c : Ctx) (d : Domain)
+  | switchDomain (c : Ctx) (d : Domain) (shape : Label)
   | clockRead (c : Ctx) (observed : Nat)
     /-- A cryptographic operation with a key handle, an optional nonce cell, the purpose it is used for and the outside
     answer that chose its algorithm, if any. -/
@@ -99,7 +99,7 @@ inductive Step where
   /-- A memory-ordering fence; an event without a location. -/
   | fence (c : Ctx) (order : Order)
   /-- Revoke a lent handle. -/
-  | revoke (c : Ctx) (via : Cap)
+  | revoke (c : Ctx) (via : Cap) (shape : Label)
   /-- Erase the whole cell of `via` to zero. -/
   | erase (c : Ctx) (via : Cap)
   /-- The context reaches the point `p`; later events may require it. -/
@@ -154,7 +154,7 @@ inductive Step where
     /-- Context `c` forces context `c'` out: `c'` ends between two of its instructions, and the handles it held pass to
     `c` (a hypervisor takes back what its guest
       held). -/
-  | preempt (c c' : Ctx)
+  | preempt (c c' : Ctx) (shape : Label)
     /-- An allocation of `context c` the provider refuses (always one no base admits): the instruction runs, nothing
     is created, and the handle register receives `noCap` (read-only, generation
       zero). A step of the acting context, no fault of the environment. -/

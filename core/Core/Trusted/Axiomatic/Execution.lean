@@ -53,23 +53,23 @@ def Sw (x : Execution) (i j : Nat) : Prop :=
       i < j) ∨
   x.handoff i j ∨
   (∃ c c' d e, i < j ∧ x.event i = some (.spawn c c' d) ∧ x.event j = some e ∧ e.ctx = c' ∧ e.ofHw = false) ∨
-  (∃ c c', x.event i = some (.endCtx c') ∧ x.event j = some (.join c c') ∧ i < j) ∨
-  (i < j ∧ ((∃ c c' hs e, x.event j = some (.preempt c c' hs) ∧ x.event i = some e ∧
+  (∃ c c' shp, x.event i = some (.endCtx c' shp) ∧ x.event j = some (.join c c') ∧ i < j) ∨
+  (i < j ∧ ((∃ c c' hs e shp, x.event j = some (.preempt c c' hs shp) ∧ x.event i = some e ∧
       ((e.ctx = c' ∧ e.ofHw = false) ∨ (∃ c₁ h a shp, e = .grant c₁ c' h a shp) ∨ ∃ c₁ h shp, e = .share c₁ c' h shp)) ∨
-    (∃ c c' hs c'', x.event i = some (.preempt c c' hs) ∧ x.event j = some (.join c'' c'))) ∨
-  (∃ h e a d c h2, x.event i = some (.access h e a d) ∧ x.event j = some (.revoke c h2) ∧
+    (∃ c c' hs c'' shp, x.event i = some (.preempt c c' hs shp) ∧ x.event j = some (.join c'' c'))) ∨
+  (∃ h e a d c h2 shp, x.event i = some (.access h e a d) ∧ x.event j = some (.revoke c h2 shp) ∧
       h.base = h2.base ∧ h.gen = h2.gen ∧ i < j ∧
       (∀ k, i < k → k < j → x.event k ≠ some .crash) ∧ e.ctx ≠ 0 ∧
       ¬ ∃ s c₀ d, s < j ∧ x.event s = some (.spawn c₀ e.ctx d)) ∨
-  (∃ h e c h2, x.event i = some (.devWrite h e) ∧ x.event j = some (.revoke c h2) ∧
+  (∃ h e c h2 shp, x.event i = some (.devWrite h e) ∧ x.event j = some (.revoke c h2 shp) ∧
       h.base = h2.base ∧ h.gen = h2.gen ∧ i < j ∧
       (∀ k, i < k → k < j → x.event k ≠ some .crash) ∧ e.ctx ≠ 0 ∧
       ¬ ∃ s c₀ d, s < j ∧ x.event s = some (.spawn c₀ e.ctx d)) ∨
-  (∃ h c dd a shp c' h2, x.event i = some (.grant c dd h a shp) ∧ x.event j = some (.revoke c' h2) ∧
+  (∃ h c dd a shp c' h2, x.event i = some (.grant c dd h a shp) ∧ x.event j = some (.revoke c' h2 shp) ∧
       h.base = h2.base ∧ h.gen = h2.gen ∧ i < j ∧
       (∀ k, i < k → k < j → x.event k ≠ some .crash) ∧ c ≠ 0 ∧
       ¬ ∃ s c₀ d, s < j ∧ x.event s = some (.spawn c₀ c d)) ∨
-  (∃ h c dd shp c' h2, x.event i = some (.share c dd h shp) ∧ x.event j = some (.revoke c' h2) ∧
+  (∃ h c dd shp c' h2, x.event i = some (.share c dd h shp) ∧ x.event j = some (.revoke c' h2 shp) ∧
       h.base = h2.base ∧ h.gen = h2.gen ∧ i < j ∧
       (∀ k, i < k → k < j → x.event k ≠ some .crash) ∧ c ≠ 0 ∧
       ¬ ∃ s c₀ d, s < j ∧ x.event s = some (.spawn c₀ c d)))
@@ -120,8 +120,8 @@ def Execution.Created (x : Execution) (a base size gen owner label : Nat) (kind 
 the revoked handle. -/
 def Execution.Ends (x : Execution) (f base gen : Nat) : Prop :=
   (∃ c h d shp, x.event f = some (.free c h d shp) ∧ h.base = base ∧ h.gen = gen) ∨
-  (∃ c h, x.event f = some (.quarantine c h) ∧ h.base = base ∧ h.gen = gen) ∨
-  (∃ c h, x.event f = some (.revoke c h) ∧ h.base = base ∧ h.gen = gen)
+  (∃ c h shp, x.event f = some (.quarantine c h shp) ∧ h.base = base ∧ h.gen = gen) ∨
+  (∃ c h shp, x.event f = some (.revoke c h shp) ∧ h.base = base ∧ h.gen = gen)
 
 /-- Event `i` writes the location `l`. -/
 def Execution.WritesAt (x : Execution) (i l : Nat) : Prop :=
@@ -148,9 +148,9 @@ def Execution.cellsStep (e : Option Ev) (cells : Nat → Option (Nat × Nat × C
       if b = base then some (size, gen, CellState.live) else cells b
   | some (.free _ h _ _) =>
       if b = h.base then (cells b).map fun c => (c.1, c.2.1, CellState.freed) else cells b
-  | some (.quarantine _ h) =>
+  | some (.quarantine _ h shp) =>
       if b = h.base then (cells b).map fun c => (c.1, c.2.1, CellState.quarantined) else cells b
-  | some (.revoke _ h) =>
+  | some (.revoke _ h shp) =>
       if b = h.base then (cells b).map fun c => (c.1, c.2.1, CellState.quarantined) else cells b
   | some .crash => (cells b).map fun c => (c.1, c.2.1, CellState.freed)
   | _ => cells b
@@ -180,8 +180,10 @@ def Execution.createdLabelAt (x : Execution) (h : Handle) (n : Nat) : Nat :=
   | none => 1 <<< 64
 
 /-- The label of the memory shape before event `i`: the union of the `shape` fields of the allocation, free,
-    grant and share events with index below `i` (an outside party's allocation contributes the label of its
-    cell, which is its clearance, as on A; hardware contributes 0). Whether a
+    grant, share, quarantine, revoke, preempt, end and domain-change events with index below `i` (an outside
+    party's allocation contributes the label of its cell, which is its clearance, as on A; hardware contributes
+    0). Whether a further allocation fits and which handle a `pick` sees depends on the memory shape, so an
+    allocation's status register and a picked handle carry this label. Whether a
     further allocation fits depends on the memory shape, so an allocation's status register carries this label. -/
 def Execution.shapeAt (x : Execution) : Nat → Nat
   | 0 => 0
@@ -190,6 +192,11 @@ def Execution.shapeAt (x : Execution) : Nat → Nat
       | some (.free _ _ _ sh) => joinLabel (x.shapeAt i) sh
       | some (.grant _ _ _ _ sh) => joinLabel (x.shapeAt i) sh
       | some (.share _ _ _ sh) => joinLabel (x.shapeAt i) sh
+      | some (.quarantine _ _ sh) => joinLabel (x.shapeAt i) sh
+      | some (.revoke _ _ sh) => joinLabel (x.shapeAt i) sh
+      | some (.endCtx _ sh) => joinLabel (x.shapeAt i) sh
+      | some (.switchDomain _ _ sh) => joinLabel (x.shapeAt i) sh
+      | some (.preempt _ _ _ sh) => joinLabel (x.shapeAt i) sh
       | _ => x.shapeAt i
 
 /-- The handle `h` is lost by the context `c` at event `l`: it is granted away, ended, revoked, protected, the context
@@ -198,13 +205,13 @@ ends or is forced out, or the machine crashes
 def Execution.Loses (x : Execution) (c : Ctx) (h : Handle) (l : Nat) : Prop :=
   (∃ d a shp, x.event l = some (.grant c d h a shp)) ∨
   (∃ d shp, x.event l = some (.free c h d shp)) ∨
-  x.event l = some (.quarantine c h) ∨
-  x.event l = some (.revoke c h) ∨
+  x.event l = some (.quarantine c h shp) ∨
+  x.event l = some (.revoke c h shp) ∨
   x.event l = some (.protect c h) ∨
-  x.event l = some (.endCtx c) ∨
+  x.event l = some (.endCtx c shp) ∨
   x.event l = some .crash ∨
-  (∃ c₀ hs, x.event l = some (.preempt c₀ c hs)) ∨
-  ∃ d, x.event l = some (.switchDomain c d)
+  (∃ c₀ hs shp, x.event l = some (.preempt c₀ c hs shp)) ∨
+  ∃ d shp, x.event l = some (.switchDomain c d shp)
 
 /-- Event `s` gives the context `c` the handle `h`: the creation of the cell (a writable handle, as A gives it), a grant
 or a share to `c`, a protect of a handle `c`
@@ -216,7 +223,7 @@ def Execution.Gives (x : Execution) (c : Ctx) (h : Handle) (s : Nat) : Prop :=
       h.write = true) ∨
   (∃ d a shp, x.event s = some (.grant d c h a shp)) ∨ (∃ d shp, x.event s = some (.share d c h shp)) ∨
   (∃ h0, x.event s = some (.protect c h0) ∧ h0.base = h.base ∧ h0.gen = h.gen ∧ h.write = false) ∨
-  (∃ c' hs, x.event s = some (.preempt c c' hs) ∧ c' ≠ c ∧ h ∈ hs)
+  (∃ c' hs shp, x.event s = some (.preempt c c' hs shp) ∧ c' ≠ c ∧ h ∈ hs)
 
 /-- The context `c` holds the handle `h` at event `i`: some earlier event gave it, and no event between took it away. -/
 def Execution.Holds (x : Execution) (c : Ctx) (h : Handle) (i : Nat) : Prop :=
@@ -236,9 +243,9 @@ def Execution.StartDomainAt (x : Execution) (c : Ctx) (i d : Nat) : Prop :=
 last crash names `d`, or there is none and `c`
     started in `d` (a crash puts every context back into the domain it started in). -/
 def Execution.DomainAt (x : Execution) (c : Ctx) (i d : Nat) : Prop :=
-  (∃ s, x.po s i ∧ x.event s = some (.switchDomain c d) ∧ ¬ x.CrashBetween s i ∧
-      ∀ t d', x.po s t → x.po t i → x.event t ≠ some (.switchDomain c d')) ∨
-  ((∀ s d', x.po s i → x.event s = some (.switchDomain c d') → x.CrashBetween s i) ∧ x.StartDomainAt c i d)
+  (∃ s shp, x.po s i ∧ x.event s = some (.switchDomain c d shp) ∧ ¬ x.CrashBetween s i ∧
+      ∀ t d' shp, x.po s t → x.po t i → x.event t ≠ some (.switchDomain c d' shp)) ∨
+  ((∀ s d' shp, x.po s i → x.event s = some (.switchDomain c d' shp) → x.CrashBetween s i) ∧ x.StartDomainAt c i d)
 
 open Classical in
 /-- A fixed domain of context `c` at event `i`: the domain of the last switch of `c` in program order before `i` since
@@ -248,7 +255,7 @@ it names the starting domain), else the starting domain. Where `DomainAt` admits
 this picks the index-last one: a candidate observer time, never an intersection. -/
 noncomputable def Execution.domainAtDet (x : Execution) (c : Ctx) (i : Nat) : Nat :=
   let sws := (List.range i).filterMap fun s => match x.event s with
-    | some (.switchDomain c' d) =>
+    | some (.switchDomain c' d shp) =>
         if c' == c && decide (x.po s i) && decide (¬ x.CrashBetween s i) then some (s, d) else none
     | _ => none
   match sws.getLast? with

@@ -233,7 +233,7 @@ def readsOthers (code : Code) (u : CSys) : CEv → Bool
 def Step.touchesAt (r : Step) (a : Nat) : Bool :=
   match r with
   | .alloc _ base size .. => decide (base ≤ a ∧ a < base + size)
-  | .free _ via _ _ | .erase _ via | .persist _ via | .quarantine _ via | .revoke _ via | .protect _ via
+  | .free _ via _ _ | .erase _ via | .persist _ via | .quarantine _ via shp | .revoke _ via shp | .protect _ via
     | .grant _ _ via _ _ | .share _ _ via _ => via.loc ≤ a
   | .access _ _ ev _ _ => ev.loc == a
   | .crypto _ key nonce .. => key.loc ≤ a || (match nonce with | some l => l == a | none => false)
@@ -241,14 +241,14 @@ def Step.touchesAt (r : Step) (a : Nat) : Bool :=
   | .ctEq _ x y _ => x.loc == a || y.loc == a
   | .fault l _ => l == a
   | .writeBack l => l == a
-  | .endCtx _ | .preempt _ _ | .spec .. | .switchDomain .. => true
+  | .endCtx _ shp | .preempt _ _ shp | .spec .. | .switchDomain .. => true
   | _ => false
 /-- A reference step of another context writes memory, ends a cell or spawns a context
     (whose domain a probe reads). -/
 def Step.writesOrEnds : Step → Bool
   | .access _ _ ev _ _ => ev.kind.writes
   | .alloc .. | .free .. | .erase .. | .persist .. | .quarantine .. | .revoke .. | .protect ..
-    | .grant .. | .share .. | .crypto .. | .wrap .. | .endCtx _ | .preempt .. | .spawn .. => true
+    | .grant .. | .share .. | .crypto .. | .wrap .. | .endCtx _ shp | .preempt .. | .spawn .. => true
   | _ => false
 /-- A step `x` changes the state machine A's transient run `e` reads. -/
 def probeTouchesA : CEv → CEv → Bool
@@ -402,7 +402,7 @@ noncomputable def implOf (code : Code) (decl : Decl) (hw : Hw) : IdealRun.Impl w
     | some (.glitch c .., _) => some c
     | _ => none
   forces := fun e => match e with
-    | some (.act _ (some (.preempt _ c')) .., _) => some c'
+    | some (.act _ (some (.preempt _ c' shp)) .., _) => some c'
     | _ => none
   endsAll e := match e with
     | some (.env .crash, _) => true

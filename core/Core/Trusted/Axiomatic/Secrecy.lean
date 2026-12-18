@@ -174,12 +174,12 @@ noncomputable def Execution.obsOf (x : Execution) (hw : Hw) (outside conf : Ctx 
         ∃ l, x.Covers h l ∧ x.ReadableLocLaterAt hw outside conf clearance ℓ i l) then
       some (.ended c h.base h.gen)
     else none
-  | some (.quarantine c h) =>
+  | some (.quarantine c h shp) =>
     if outside c = false ∧ (x.ReadableCell outside conf clearance ℓ h.base h.gen ∨
         ∃ l, x.Covers h l ∧ x.ReadableLocLaterAt hw outside conf clearance ℓ i l) then
       some (.ended c h.base h.gen)
     else none
-  | some (.revoke c h) =>
+  | some (.revoke c h shp) =>
     if outside c = false ∧ (x.ReadableCell outside conf clearance ℓ h.base h.gen ∨
         ∃ l, x.Covers h l ∧ x.ReadableLocLaterAt hw outside conf clearance ℓ i l) then
       some (.ended c h.base h.gen)
@@ -195,8 +195,8 @@ noncomputable def Execution.obsOf (x : Execution) (hw : Hw) (outside conf : Ctx 
     if outside c = false ∧ Observer outside clearance ℓ d then some (.gained d h) else none
   | some (.share c d h _) =>
     if outside c = false ∧ Observer outside clearance ℓ d then some (.gained d h) else none
-  | some (.endCtx c) => if outside c = false then some (.ctxEnded c) else none
-  | some (.preempt _ c _) => if outside c = false then some (.ctxEnded c) else none
+  | some (.endCtx c shp) => if outside c = false then some (.ctxEnded c) else none
+  | some (.preempt _ c _ shp) => if outside c = false then some (.ctxEnded c) else none
   | _ => none
 
 open Classical in

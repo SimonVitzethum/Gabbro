@@ -27,7 +27,7 @@ def reachAt (decl : Decl) (_ : State) : Step → Prop
   | .grant c d _ _ _ => ∀ r, decl.reach c = some r → decl.outside d = false
   | .share c d _ _ => ∀ r, decl.reach c = some r → decl.outside d = false
   | .spawn c c' _ => ∀ r, decl.reach c = some r → ∃ r', decl.reach c' = some r' ∧ reachWithin r' r
-  | .preempt c _ => ∀ r, decl.reach c = some r → False
+  | .preempt c _ shp => ∀ r, decl.reach c = some r → False
   | _ => True
 
 /-- Reach in a run of A: every step keeps the declared reach of its context. -/
@@ -46,7 +46,7 @@ def reachOk (reach : Ctx → Option (List Nat × List Nat)) (outside : Ctx → B
   | .grant c d _ _ _ => ∀ r, reach c = some r → outside d = false
   | .share c d _ _ => ∀ r, reach c = some r → outside d = false
   | .spawn c c' _ => ∀ r, reach c = some r → ∃ r', reach c' = some r' ∧ reachWithin r' r
-  | .preempt c _ _ => ∀ r, reach c = some r → False
+  | .preempt c _ _ shp => ∀ r, reach c = some r → False
   | _ => True
 
 /-- Reach in an execution of B: every event keeps the declared reach of its context. -/

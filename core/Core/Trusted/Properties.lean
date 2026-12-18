@@ -24,7 +24,7 @@ def Step.ctx : Step → Ctx
   | .recv c .. => c
   | .grant c .. => c
   | .quarantine c .. => c
-  | .endCtx c => c
+  | .endCtx c shp => c
   | .spawn c .. => c
   | .join c .. => c
   | .switchDomain c .. => c
@@ -90,13 +90,13 @@ def memorySafeAt (s : State) : Step → Prop
         (ev.kind.writes = true → via.write = true) ∧ cell.layout (ev.loc - via.loc) = some (ev.ty, ev.width) ∧
         (ev.kind.writes = true → cell.exec = false) ∧ ev.loc - via.loc + ev.width ≤ cell.size
   | .free c via .. => Usable s c via ∧ via.write = true
-  | .quarantine c via => Usable s c via
+  | .quarantine c via shp => Usable s c via
   | .crypto c key nonce .. => Usable s c key ∧ ∀ n, nonce = some n → ∃ ncap, Usable s c ncap ∧ ncap.loc = n
   | .wrap c key dest => Usable s c key ∧ ∃ cell, s.cells dest = some cell ∧ cell.state = .live ∧ 0 < cell.size ∧
       cell.exec = false ∧ ∃ dcap, Usable s c dcap ∧ dcap.loc = dest ∧ dcap.write = true
   | .erase c via => Usable s c via ∧ via.write = true
   | .persist c via => Usable s c via
-  | .revoke c via => Usable s c via
+  | .revoke c via shp => Usable s c via
   | .protect c via => Usable s c via
   | .ctEq c a b _ => Usable s c a ∧ Usable s c b ∧ (∃ cell, s.cells a.loc = some cell ∧ 0 < cell.size) ∧
       ∃ cell, s.cells b.loc = some cell ∧ 0 < cell.size
@@ -196,7 +196,7 @@ def stepSync (run : Run) (i j : Nat) : Prop :=
   ((∃ c c' l r, run[i]? = some (.lockRelease c l) ∧ run[j]? = some (.lockAcquire c' l r) ∧
       ∀ k, i < k → k < j → ∀ c'' r', run[k]? ≠ some (.lockRelease c'' l) ∧ run[k]? ≠ some (.lockAcquire c'' l r')) ∨
     (∃ c c' d s, run[i]? = some (.spawn c c' d) ∧ run[j]? = some s ∧ s.ctx = c') ∨
-    (∃ c c', run[i]? = some (.endCtx c') ∧ run[j]? = some (.join c c') ∧
+    (∃ c c' shp, run[i]? = some (.endCtx c' shp) ∧ run[j]? = some (.join c c') ∧
       ∀ k, i < k → k < j → run[k]? ≠ some .crash) ∨
     ((∃ s, run[i]? = some s) ∧ run[j]? = some .crash) ∨
     (run[i]? = some .crash ∧ ∃ s, run[j]? = some s) ∨
@@ -211,25 +211,25 @@ def stepSync (run : Run) (i j : Nat) : Prop :=
       run[j]? = some (.access c2 v2 e2 a2 d2) ∧ e1.kind.writes = true ∧ e1.order.releases = true ∧
       e2.order.acquires = true ∧ e2.rf = some (evIndex run i) ∧ e2.kind ≠ .write ∧ e1.loc = e2.loc ∧
       ∀ k, i < k → k < j → ∀ st, run[k]? = some st → st.blocksRead e2.loc = false) ∨
-    (∃ c c' s, run[j]? = some (.preempt c c') ∧ run[i]? = some s ∧
+    (∃ c c' s shp, run[j]? = some (.preempt c c' shp) ∧ run[i]? = some s ∧
       ((s.ctx = c' ∧ s.ofHw = false) ∨ (∃ c₁ h a shp, s = .grant c₁ c' h a shp) ∨ ∃ c₁ h shp,
         s = .share c₁ c' h shp) ∧
       ∀ k, i < k → k < j → run[k]? ≠ some .crash) ∨
-    (∃ c c' c'', run[i]? = some (.preempt c c') ∧ run[j]? = some (.join c'' c') ∧
+    (∃ c c' c'' shp, run[i]? = some (.preempt c c' shp) ∧ run[j]? = some (.join c'' c') ∧
       ∀ k, i < k → k < j → run[k]? ≠ some .crash) ∨
-    (∃ c v e a d c' h, run[i]? = some (.access c v e a d) ∧ run[j]? = some (.revoke c' h) ∧
+    (∃ c v e a d c' h shp, run[i]? = some (.access c v e a d) ∧ run[j]? = some (.revoke c' h shp) ∧
       v.loc = h.loc ∧ v.gen = h.gen ∧ c ≠ 0 ∧
       (∀ k, k < j → ∀ c₀ d, run[k]? ≠ some (.spawn c₀ c d)) ∧
       ∀ k, i < k → k < j → run[k]? ≠ some .crash) ∨
-    (∃ c v e c' h, run[i]? = some (.devWrite c v e) ∧ run[j]? = some (.revoke c' h) ∧
+    (∃ c v e c' h shp, run[i]? = some (.devWrite c v e) ∧ run[j]? = some (.revoke c' h shp) ∧
       v.loc = h.loc ∧ v.gen = h.gen ∧ c ≠ 0 ∧
       (∀ k, k < j → ∀ c₀ d, run[k]? ≠ some (.spawn c₀ c d)) ∧
       ∀ k, i < k → k < j → run[k]? ≠ some .crash) ∨
-    (∃ c v dd a shp c' h, run[i]? = some (.grant c dd v a shp) ∧ run[j]? = some (.revoke c' h) ∧
+    (∃ c v dd a shp c' h, run[i]? = some (.grant c dd v a shp) ∧ run[j]? = some (.revoke c' h shp) ∧
       v.loc = h.loc ∧ v.gen = h.gen ∧ c ≠ 0 ∧
       (∀ k, k < j → ∀ c₀ d, run[k]? ≠ some (.spawn c₀ c d)) ∧
       ∀ k, i < k → k < j → run[k]? ≠ some .crash) ∨
-    (∃ c v dd shp c' h, run[i]? = some (.share c dd v shp) ∧ run[j]? = some (.revoke c' h) ∧
+    (∃ c v dd shp c' h, run[i]? = some (.share c dd v shp) ∧ run[j]? = some (.revoke c' h shp) ∧
       v.loc = h.loc ∧ v.gen = h.gen ∧ c ≠ 0 ∧
       (∀ k, k < j → ∀ c₀ d, run[k]? ≠ some (.spawn c₀ c d)) ∧
       ∀ k, i < k → k < j → run[k]? ≠ some .crash))
@@ -246,13 +246,13 @@ inductive StepHb (run : Run) : Nat → Nat → Prop
 def Step.capUsed : Step → Option Cap
   | .access _ via .. => some via
   | .free _ via _ _ => some via
-  | .quarantine _ via => some via
+  | .quarantine _ via shp => some via
   | .protect _ via => some via
   | .crypto _ key .. => some key
   | .wrap _ key _ => some key
   | .erase _ via => some via
   | .persist _ via => some via
-  | .revoke _ via => some via
+  | .revoke _ via shp => some via
   | .grant _ _ cap _ _ => some cap
   | .share _ _ cap _ => some cap
   | _ => none
@@ -260,8 +260,8 @@ def Step.capUsed : Step → Option Cap
 /-- The handle whose cell a step ends, if any. -/
 def Step.capEnded : Step → Option Cap
   | .free _ via _ _ => some via
-  | .quarantine _ via => some via
-  | .revoke _ via => some via
+  | .quarantine _ via shp => some via
+  | .revoke _ via shp => some via
   | _ => none
 
 /-- A word a step reads from memory besides an access: a word a comparison compares, the nonce of a cryptographic
@@ -318,9 +318,9 @@ stronger than race freedom in the C11
     only after every end of a cell it still holds (as at its end). -/
 def RaceFree (init : State) (steps : Run) : Prop :=
   (∀ i j, ¬ StepRace init steps i j) ∧
-  (∀ i f c cap e, steps[i]? = some (.endCtx c) → cap ∈ (init.after (steps.take i)).held c →
+  (∀ i f c cap e shp, steps[i]? = some (.endCtx c shp) → cap ∈ (init.after (steps.take i)).held c →
     (steps[f]?).bind Step.capEnded = some e → e.loc = cap.loc → e.gen = cap.gen → f < i → StepHb steps f i) ∧
-  (∀ i c d' z cz e, steps[i]? = some (.switchDomain c d') → steps[z]? = some (.erase cz e) → z < i →
+  (∀ i c d' z cz e shp, steps[i]? = some (.switchDomain c d' shp) → steps[z]? = some (.erase cz e) → z < i →
     (∃ l b g, ((init.after (steps.take i)).dom c, l, b, g) ∈ (init.after (steps.take z)).secretWrites ∧ e.loc ≤ l ∧
       l < e.loc + ((init.after (steps.take z)).cells e.loc).elim 1 Cell.size) →
     StepHb steps z i) ∧
@@ -328,7 +328,7 @@ def RaceFree (init : State) (steps : Run) : Prop :=
     steps[z]? = some (.erase cz e) → w < z → e.loc ≤ ev.loc →
     ev.loc < e.loc + ((init.after (steps.take z)).cells e.loc).elim 1 Cell.size →
     (∀ k, w < k → k < z → steps[k]? ≠ some .crash) → StepHb steps w z) ∧
-  ∀ i f c d' cap e, steps[i]? = some (.switchDomain c d') → cap ∈ (init.after (steps.take i)).held c →
+  ∀ i f c d' cap e shp, steps[i]? = some (.switchDomain c d' shp) → cap ∈ (init.after (steps.take i)).held c →
     (steps[f]?).bind Step.capEnded = some e → e.loc = cap.loc → e.gen = cap.gen → f < i → StepHb steps f i
 
 /-- No cell reaches an outside party above its clearance: a handle granted or shared to an outside party names a cell
@@ -348,7 +348,7 @@ def outsideClearAt (decl : Decl) (hw : Hw) (s : State) : Step → Prop
       ∀ cell, s.cells cap.loc = some cell → cap.loc % hw.pageWords = 0 ∧ cell.size % hw.pageWords = 0) ∧
       (decl.outside c = false → decl.outside d = false → s.started d = true ∧ s.ended d = false)
   | .spawn _ c' _ => decl.outside c' = false
-  | .preempt _ c' => decl.device c' = false
+  | .preempt _ c' shp => decl.device c' = false
   | _ => True
 
 /-- Outside clearance in a run: every step satisfies `outsideClearAt` in the state before it. -/
@@ -399,15 +399,15 @@ def ToctouFree (init : State) (steps : Run) : Prop := AllSteps init steps toctou
     clause checks only that it holds no lock and no outstanding ticket. A domain change loses the
     context's handles as an end does, so it owes the same clause. -/
 def leakFreeAt (s : State) : Step → Prop
-  | .endCtx c =>
+  | .endCtx c shp =>
       (∀ cap ∈ s.held c, ∀ cell, s.cells cap.loc = some cell → cap.gen = cell.gen →
         s.started (s.creator cap.loc cap.gen) = true → cell.state ≠ .live) ∧
       (∀ l r, s.locks l ≠ some (c, r)) ∧ (∀ l, s.ticket c l = none)
-  | .switchDomain c _ =>
+  | .switchDomain c _ shp =>
       (∀ cap ∈ s.held c, ∀ cell, s.cells cap.loc = some cell → cap.gen = cell.gen →
         s.started (s.creator cap.loc cap.gen) = true → cell.state ≠ .live) ∧
       (∀ l r, s.locks l ≠ some (c, r)) ∧ (∀ l, s.ticket c l = none)
-  | .preempt _ c' =>
+  | .preempt _ c' shp =>
       (∀ l r, s.locks l ≠ some (c', r)) ∧ (∀ l, s.ticket c' l = none)
   | _ => True
 

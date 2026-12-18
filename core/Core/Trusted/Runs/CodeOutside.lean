@@ -82,8 +82,9 @@ def OutsideStep (decl : Decl) (hw : Hw) (conf : Ctx → Bool) (faults crashes : 
       ev.ctx = c ∧ ev.order = .rlx ∧ ev.rf = none ∧ ev.label = 0 ∧ ev.value < 2 ^ 64
   | .drainDev l => hw.dmaCoherent = false ∧ ∃ c ev, (c, ev) ∈ s.devPending ∧ ev.loc = l
   | .flushDev c _ _ => decl.outside c = true
-  | .preempt c c' => decl.outside c = true ∧ decl.outside c' = false ∧ s.started c' = true ∧
-      s.ended c' = false ∧ hw.noSignals = false
+  | .preempt c c' shp => decl.outside c = true ∧ decl.outside c' = false ∧ s.started c' = true ∧
+      s.ended c' = false ∧ hw.noSignals = false ∧
+      shp = joinLabel ((s.held c').foldl (fun a h => joinLabel a (cellLabel s h)) 0) (decl.clearance c)
   | .crash => crashes = true
   | .fault _ v => faults = true ∧ v < 2 ^ 64
   | .writeBack _ => crashes = true

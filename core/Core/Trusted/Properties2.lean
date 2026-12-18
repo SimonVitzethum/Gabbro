@@ -25,7 +25,7 @@ def SecretsErased (outside : Ctx → Bool) (s : State) (d : Domain) : Prop :=
 wrote was erased through the cell it was
     written to. -/
 def erasureAt (outside : Ctx → Bool) (s : State) : Step → Prop
-  | .switchDomain c _ => SecretsErased outside s (s.dom c) ∧ ∀ w ∈ s.secretWrites, w.1 ≠ s.dom c
+  | .switchDomain c _ shp => SecretsErased outside s (s.dom c) ∧ ∀ w ∈ s.secretWrites, w.1 ≠ s.dom c
   | _ => True
 
 /-- Erasure in a run: every step satisfies `erasureAt` in the state before it. -/
@@ -40,7 +40,7 @@ def confinementAt (s : State) : Step → Prop
   | .grant c _ cap _ _ => Usable s c cap
   | .share c _ cap _ => Usable s c cap
   | .spawn _ c' _ => s.started c' = false
-  | .preempt c c' => s.spawner c' = some c
+  | .preempt c c' shp => s.spawner c' = some c
   | .join _ c' => s.ended c' = true
   | _ => True
 
@@ -118,7 +118,7 @@ def boundsMetAt (decl : Decl) (s : State) (r : Step) : Prop :=
   (∀ l lim c rank, decl.holdLimit l = some lim → (r.apply s).locks l = some (c, rank) →
     (r.apply s).archElapsed ((r.apply s).dom c) - (r.apply s).acquiredAt l ≤ lim ∧
       (r.apply s).archElapsed ((r.apply s).acquiredDom l) - (r.apply s).acquiredAt l ≤ lim) ∧
-  ∀ c d, r = .switchDomain c d → ∀ l lim rank, decl.holdLimit l = some lim → s.locks l ≠ some (c, rank)
+  ∀ c d shp, r = .switchDomain c d shp → ∀ l lim rank, decl.holdLimit l = some lim → s.locks l ≠ some (c, rank)
 
 /-- Declared bounds are met in a run: every step satisfies `boundsMetAt` in the state before it. -/
 def BoundsMet (decl : Decl) (init : State) (steps : Run) : Prop := AllSteps init steps (boundsMetAt decl)
@@ -270,7 +270,7 @@ switch`), so a budget, share or limit of its
     declares for it (its start domain), as S starts
     every thread of a context in that domain, so a spawn changes no domain the text does not fix. -/
 def switchDeclaredAt (decl : Decl) (s : State) : Step → Prop
-  | .switchDomain c d => decl.switches (s.dom c) d = true
+  | .switchDomain c d shp => decl.switches (s.dom c) d = true
   | .spawn _ c' d => d = s.startDom c'
   | _ => True
 

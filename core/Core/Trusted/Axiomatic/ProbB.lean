@@ -93,9 +93,9 @@ def ProgressEnabledB (E : Execution → Prop) (outside : Ctx → Bool) (x : Exec
     forced out, or is deadlocked in it, and has not stopped by itself. -/
 def StepsWithoutEndB (E : Execution → Prop) (outside : Ctx → Bool) (dom0 : Ctx → Nat) (c : Ctx) (n : Nat)
     (h : List Execution) : Prop :=
-  (n ≤ (lastExec dom0 h).actsOf c ∨ (∃ i c₀ hs, (lastExec dom0 h).event i = some (.preempt c₀ c hs)) ∨
+  (n ≤ (lastExec dom0 h).actsOf c ∨ (∃ i c₀ hs shp, (lastExec dom0 h).event i = some (.preempt c₀ c hs shp)) ∨
     ¬ ProgressEnabledB E outside (lastExec dom0 h) c) ∧
-    ∀ i, (lastExec dom0 h).event i ≠ some (.endCtx c)
+    ∀ i shp, (lastExec dom0 h).event i ≠ some (.endCtx c shp)
 
 /-- The messages sent in an execution, in the order of its events. -/
 def Execution.sends (x : Execution) : List (Ctx × Nat × Nat × Nat) :=

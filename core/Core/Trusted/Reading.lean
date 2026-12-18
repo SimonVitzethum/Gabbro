@@ -69,11 +69,11 @@ def readStep (s : State) (evs : List Ev) : Step → Ev
       .send c (toMessage m) channel released (authBy.bind (answerIndex evs c))
   | .recv c m => .recv c (toMessage m)
   | .grant c d cap authBy shp => .grant c d (toHandle cap) (authBy.bind (answerIndex evs c)) shp
-  | .quarantine c via => .quarantine c (toHandle via)
-  | .endCtx c => .endCtx c
+  | .quarantine c via shp => .quarantine c (toHandle via) shp
+  | .endCtx c shp => .endCtx c shp
   | .spawn c c' d => .spawn c c' d
   | .join c c' => .join c c'
-  | .switchDomain c d => .switchDomain c d
+  | .switchDomain c d shp => .switchDomain c d shp
   | .clockRead c o => .clockRead c o
   | .crypto c key nonce purpose algoFrom dur =>
       .crypto c (toHandle key) (nonce.map fun n => (n, s.word n)) purpose (algoFrom.bind (answerIndex evs c)) dur
@@ -86,7 +86,7 @@ def readStep (s : State) (evs : List Ev) : Step → Ev
       (visibleUpdate s.durRegion evs b.loc)
   | .protect c via => .protect c (toHandle via)
   | .fence c o => .fence c o
-  | .revoke c via => .revoke c (toHandle via)
+  | .revoke c via shp => .revoke c (toHandle via) shp
   | .erase c via => .erase c (toHandle via)
   | .mark c p => .mark c p
   | .require c p => .require c p
@@ -99,7 +99,7 @@ def readStep (s : State) (evs : List Ev) : Step → Ev
   | .spec c pc n cell w sc ds => .spec c pc n cell w sc ds
   | .noise cell w => .noise cell w
   | .glitch c pc r v cap => .glitch c pc r v (toHandle cap)
-  | .preempt c c' => .preempt c c' ((s.held c').map toHandle)
+  | .preempt c c' shp => .preempt c c' ((s.held c').map toHandle) shp
   | .devWrite c via ev => .devWrite (toHandle via) ev
   | .drainDev l => .drainDev l
   | .flushDev c loc gen => .flushDev c loc gen

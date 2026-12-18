@@ -29,7 +29,7 @@ def aExchangesAll (run : Run) : List (Nat × Bool × Nat × Nat × Nat × List N
     | .send c m ch _ _ => some (c, true, ch, m.qid, m.payload, [])
     | .recv c m => some (c, false, 0, m.qid, m.payload, [])
     | .crash => some crashExchange
-    | .preempt c c' => some (c, false, 2, c', 0, [])
+    | .preempt c c' shp => some (c, false, 2, c', 0, [])
     | _ => none
 
 /-- The creations of cells in a run of A, in order, each as its base, generation, size and creator (the generation
@@ -101,7 +101,7 @@ def aMarkList : Step → List (Nat × Nat)
     | .share _ d cap _ => [(3, Nat.pair d (if cap.write then 1 else 0))]
   | .lockAcquire _ l rank => [(4, Nat.pair l rank)]
   | .lockRelease _ l => [(5, l)]
-  | .switchDomain _ d => [(6, d)]
+  | .switchDomain _ d shp => [(6, d)]
   | .clause _ b => [(7, if b then 1 else 0)]
   | .mark _ p => [(8, p)]
   | .require _ p => [(9, p)]

@@ -64,11 +64,11 @@ def OutsideCleared (x : Execution) (hw : Hw) (outside : Ctx → Bool) (clearance
         h.base % hw.pageWords = 0 ∧ size % hw.pageWords = 0) ∧
   (∀ i c d h a shp, x.event i = some (.grant c d h a shp) → outside c = false → outside d = false →
     (d = 0 ∨ ∃ s c₀ dm, x.event s = some (.spawn c₀ d dm) ∧ s < i ∧ ∀ k, s < k → k < i → x.event k ≠ some .crash) ∧
-    ∀ e, e < i → (x.event e = some (.endCtx d) ∨ ∃ c₀ hs, x.event e = some (.preempt c₀ d hs)) →
+    ∀ e shp, e < i → (x.event e = some (.endCtx d shp) ∨ ∃ c₀ hs shp, x.event e = some (.preempt c₀ d hs shp)) →
       ∃ k, e ≤ k ∧ k < i ∧ x.event k = some .crash) ∧
   (∀ i c d h shp, x.event i = some (.share c d h shp) → outside c = false → outside d = false →
     (d = 0 ∨ ∃ s c₀ dm, x.event s = some (.spawn c₀ d dm) ∧ s < i ∧ ∀ k, s < k → k < i → x.event k ≠ some .crash) ∧
-    ∀ e, e < i → (x.event e = some (.endCtx d) ∨ ∃ c₀ hs, x.event e = some (.preempt c₀ d hs)) →
+    ∀ e shp, e < i → (x.event e = some (.endCtx d shp) ∨ ∃ c₀ hs shp, x.event e = some (.preempt c₀ d hs shp)) →
       ∃ k, e ≤ k ∧ k < i ∧ x.event k = some .crash) ∧
   ∀ i c c' d, x.event i = some (.spawn c c' d) → outside c' = false
 
@@ -90,7 +90,7 @@ def HoldWithin (x : Execution) (holdLimit : Nat → Option Nat) : Prop :=
       (∀ k ∈ ks, (∃ e dm, x.event k = some e ∧ x.DomainAt c i dm ∧ x.DomainAt e.ctx k dm) ∧ i < k ∧
         ¬ x.CrashBetween i k ∧ ∀ j, i < j → j < k → x.event j ≠ some (.lockRelease c l)) →
       (ks.map fun k => (x.event k).elim 0 Ev.archDuration).sum ≤ lim) ∧
-    ∀ j d, i < j → x.event j = some (.switchDomain c d) → ¬ x.CrashBetween i j →
+    ∀ j d shp, i < j → x.event j = some (.switchDomain c d shp) → ¬ x.CrashBetween i j →
       (∀ t, i < t → t < j → x.event t ≠ some (.lockRelease c l)) → False
 
 /-- Every declared clause holds where it is reached. -/

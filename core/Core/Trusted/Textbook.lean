@@ -125,7 +125,7 @@ def toctouFree_noStaleAussage : Prop :=
 /-! Clean context end: a context owns no live allocation of a generation it holds. -/
 
 def ctxEndsCleanAt (s : State) : Step → Prop
-  | .endCtx c => ¬ ∃ cap ∈ s.held c, ∃ cell, s.cells cap.loc = some cell ∧ cap.gen = cell.gen ∧
+  | .endCtx c shp => ¬ ∃ cap ∈ s.held c, ∃ cell, s.cells cap.loc = some cell ∧ cap.gen = cell.gen ∧
       s.started (s.creator cap.loc cap.gen) = true ∧ cell.state = .live
   | _ => True
 

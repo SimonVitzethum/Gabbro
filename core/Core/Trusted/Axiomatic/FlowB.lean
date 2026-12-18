@@ -172,7 +172,7 @@ inductive ShadowVisits (x : Execution) (code : Code) (hw : Hw) (c : Ctx) :
       ShadowVisits x code hw c (TCtl.init code c) (sh.keepDur fun l => match x.durRegion with
         | some (b, n) => decide (b ≤ l ∧ l < b + n)
         | none => false) rest u sh' rest' →
-      ShadowVisits x code hw c t sh ((i, .endCtx c) :: (evs ++ (k, .crash) :: rest)) u sh' rest'
+      ShadowVisits x code hw c t sh ((i, .endCtx c t.ctlLab) :: (evs ++ (k, .crash) :: rest)) u sh' rest'
 
 /-- Flows through control in B, as in A: wherever a context of the program executes an effect in an execution in
     `E`, the effect, with what it reads and its open control, stays within the level of those who see it
@@ -207,8 +207,8 @@ def FlowsKeptB (E : Execution → Prop) (code : Code) (hw : Hw) (outside : Ctx �
     | .spawn .. | .join _ | .lock .. | .unlock _ | .stop | .preempt _ =>
       ((sh.at u.pc).course ||| (sh.at u.pc).inLab ins) = 0
     | _ => True) ∧
-  ∀ x, E x → ∀ c evs u sh i rest, outside c = false → x.EventsOf c evs →
-    ShadowVisits x code hw c (TCtl.init code c) Shadow.empty evs u sh ((i, .endCtx c) :: rest) → u.owed = none →
+  ∀ x, E x → ∀ c evs u sh i rest shp, outside c = false → x.EventsOf c evs →
+    ShadowVisits x code hw c (TCtl.init code c) Shadow.empty evs u sh ((i, .endCtx c shp) :: rest) → u.owed = none →
     code.instr u.pc = some .stop → ((sh.at u.pc).course ||| (sh.at u.pc).inLab .stop) = 0
 
 /-- Current answers in B, as in A; the clock's timeline phantom (`x.size + 1`) is current itself. -/
@@ -218,8 +218,8 @@ def AnswersCurrentB (E : Execution → Prop) (code : Code) (hw : Hw) (outside : 
     code.instr u.pc = some ins → Emits x hw (fun ins' => hw.dur ins' w (u.view ins')) c i u ins e t' →
     ∀ j ∈ (sh.at u.pc).deps ins (fun m => ((u.msg m).map Prod.fst).toList),
       j = x.size + 1 ∨ ∃ c' msg, x.event j = some (.recv c' msg) ∧ sh.taken msg.qid = some j) ∧
-  ∀ x, E x → ∀ c evs u sh i rest, outside c = false → x.EventsOf c evs →
-    ShadowVisits x code hw c (TCtl.init code c) Shadow.empty evs u sh ((i, .endCtx c) :: rest) → u.owed = none →
+  ∀ x, E x → ∀ c evs u sh i rest shp, outside c = false → x.EventsOf c evs →
+    ShadowVisits x code hw c (TCtl.init code c) Shadow.empty evs u sh ((i, .endCtx c shp) :: rest) → u.owed = none →
     code.instr u.pc = some .stop →
     ∀ j ∈ (sh.at u.pc).deps .stop (fun m => ((u.msg m).map Prod.fst).toList),
       j = x.size + 1 ∨ ∃ c' msg, x.event j = some (.recv c' msg) ∧ sh.taken msg.qid = some j
