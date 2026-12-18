@@ -71,6 +71,7 @@ theorem cellsAt_eq_of_quiet {x : Execution} :
     intro i base hij _
     have hi0 : i = 0 := by omega
     subst hi0
+    rfl
   | succ j ih =>
     intro i base hij hq
     by_cases hij' : i ≤ j
@@ -103,6 +104,7 @@ theorem cellsAt_eq_of_quiet {x : Execution} :
         (fun f e hf hf1 hf2 => hq f e hf hf1 (lt_trans hf2 (Nat.lt_succ_self j)))
     · have hjeq : i = j + 1 := by omega
       subst hjeq
+      rfl
 
 /-- Between two consecutive events of the thread in `evs` no classified event
     ends, quarantines or revokes a cell at a given base, crashes, or allocates
@@ -157,11 +159,11 @@ theorem basesDistB_transfer {x : Execution} {i j : Nat} {t : TCtl} (hij : i ≤ 
   apply h K J hKJ hK hJ
   · obtain ⟨a, sz, own, l, kd, pu, st, hcr, hcell, hne⟩ := hlK
     refine ⟨a, sz, own, l, kd, pu, st, hcr, ?_, hne⟩
-    rw [cellsAt_eq_of_quiet j i (t.cap K).base hij (fun f e hf hf1 hf2 => hq _ f e hf hf1 hf2)]
+    rw [cellsAt_eq_of_quiet j i (t.cap K).base hij (fun f e hf hf1 hf2 => hq _ f e hf hf1 hf2)] at hcell
     exact hcell
   · obtain ⟨a, sz, own, l, kd, pu, st, hcr, hcell, hne⟩ := hlJ
     refine ⟨a, sz, own, l, kd, pu, st, hcr, ?_, hne⟩
-    rw [cellsAt_eq_of_quiet j i (t.cap J).base hij (fun f e hf hf1 hf2 => hq _ f e hf hf1 hf2)]
+    rw [cellsAt_eq_of_quiet j i (t.cap J).base hij (fun f e hf hf1 hf2 => hq _ f e hf hf1 hf2)] at hcell
     exact hcell
 
 /-- Two allocations at the same base with the same generation are one event:
@@ -192,7 +194,7 @@ theorem nextIndex_le_of_mem {x : Execution} {evs : List (Nat × Ev)}
   | cons q rest =>
     intro p hp
     rcases List.mem_cons.mp hp with rfl | hp
-    · obtain ⟨a, b⟩ := q
+    · obtain ⟨a, b⟩ := p
       exact Nat.le_refl a
     · exact Nat.le_of_lt ((List.pairwise_cons.mp hincr).1 p hp)
 
