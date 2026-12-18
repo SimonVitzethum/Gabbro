@@ -91,18 +91,20 @@ theorem cover_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR
 /-- An update B reads is an update of the same step of A. -/
 theorem updates_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
     {u l : Nat} (h : (readX dom dR run).Updates u l) : UpdatesStep (State.empty dom dR) run u l := by
-  rcases h with (⟨hh, e, a, d, he, hw, hl⟩ | ⟨l', w, hh, e, he, hl', _hew, _hkw, _hloc, _hlt⟩) |
-    (⟨c, base, size, gen, o, lb, kd, p, du, ly, shp, he, h1, h2, hnk⟩ |
-    ⟨c, hh, he, hcov⟩) | ⟨v, he⟩
-  · obtain ⟨c, v, E, a', d', hr, hl', _, hk', _⟩ := run_access_of he
-    exact ⟨_, hr, Or.inl ⟨by rw [← hk']; exact hw, by rw [← hl']; exact hl⟩⟩
-  · exact ⟨_, run_drainDev_of he, Or.inl hl'⟩
-  · obtain ⟨kd', ex, shp, hr, _, _⟩ := run_alloc_of he
-    exact ⟨_, hr, Or.inr ⟨Bool.eq_false_iff.mpr fun ht => hnk ((keepsAt_run hR hr).mpr ht), h1, h2⟩⟩
-  · obtain ⟨via, hr, hv⟩ := run_erase_of he
-    subst hv
-    exact ⟨_, hr, Or.inr ((cover_iff hR hr rfl l).mpr hcov)⟩
-  · exact ⟨_, run_fault_of he, Or.inr rfl⟩
+  rcases h with hw' | hz | hf
+  · rcases hw' with ⟨hh, e, a, d, he, hw, hl⟩ | ⟨l', w, hh2, e, he, hl', _hew, _hkw, _hloc, _hlt⟩
+    · obtain ⟨c, v, E, a', d', hr, hl', _, hk', _⟩ := run_access_of he
+      exact ⟨_, hr, Or.inl ⟨by rw [← hk']; exact hw, by rw [← hl']; exact hl⟩⟩
+    · exact ⟨_, run_drainDev_of he, Or.inl hl'⟩
+  · rcases hz with ⟨c, base, size, gen, o, lb, kd, p, du, ly, shp, he, h1, h2, hnk⟩ |
+      ⟨c, hh, he, hcov⟩
+    · obtain ⟨kd', ex, shp, hr, _, _⟩ := run_alloc_of he
+      exact ⟨_, hr, Or.inr ⟨Bool.eq_false_iff.mpr fun ht => hnk ((keepsAt_run hR hr).mpr ht), h1, h2⟩⟩
+    · obtain ⟨via, hr, hv⟩ := run_erase_of he
+      subst hv
+      exact ⟨_, hr, Or.inr ((cover_iff hR hr rfl l).mpr hcov)⟩
+  · obtain ⟨v, he⟩ := hf
+    exact ⟨_, run_fault_of he, Or.inr rfl⟩
 
 /-- An update of a step of A is an update B reads. -/
 theorem updates_AB {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
@@ -125,6 +127,7 @@ theorem updates_AB {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
       have hp0loc : p0.2.loc = l' := decide_eq_true_iff.mp (List.find?_some hp0)
       obtain ⟨w, h, e, hev, -, hwr, hloc, -, hltw, -⟩ :=
         pending_find_reading hR u hlt.le l' p0.1 p0.2 hp0 hp0loc
+      unfold Execution.Updates Execution.WritesAt
       exact Or.inl (Or.inr ⟨l', w, h, e, ev_of_run hr, rfl, hev, hwr, hloc, hltw⟩)
     | _ => exact hw.elim
   · cases r with
@@ -215,7 +218,8 @@ theorem noCrash_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
 /-- The value B gives an update is the value of the step of A. -/
 theorem value_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
     {u v : Nat} {r : Step} (hr : run[u]? = some r)
-    (h : (readX dom dR run).UpdateValue u v) : r.updateValue v := by
+    (h : (readX dom dR run).UpdateValue u v) :
+    Step.updateValue ((State.empty dom dR).after (run.take u)) r v := by
   have he := ev_of_run (dR := dR) (dom := dom) hr
   rcases h with ⟨hh, e, a, d, hu, hv⟩ | ⟨⟨c, base, size, gen, o, lb, kd, p, du, ly, shp, hu⟩ | ⟨c, hh, hu⟩, hv⟩ |
     ⟨l', w, hh, e, hu, hew, hkw, hloc, hval, hlt, hmax⟩ | ⟨l, hu⟩

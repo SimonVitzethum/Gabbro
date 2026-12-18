@@ -161,35 +161,5 @@ theorem head_det_f1 {C : Code} {head lbl ch : Nat} {qlab : Nat → Nat}
          try rw [pickB_touch_f1 hout] at hpickeq;
          simp only [pickB, Flows, Nat.zero_and, Ev.ctx, hout, ↓reduceIte] at hpickeq;
          try split at hpickeq <;> cases hpickeq <;> rfl)
-      | (have hpickeq := hpick (by simp only [progCtx_f1_touch hout, progCtx_f1_spec hout,
-            progCtx_f1_recv hout, progCtx_f1_crash hout, progCtx_f1_fault hout,
-            progCtx_f1_noise hout, progCtx_f1_writeBack hout, progCtx_f1_drainDev hout]);
-         simp only [pickB, hl, hl', Flows, Nat.zero_and, Ev.ctx, hout, ↓reduceIte] at hpickeq;
-         try split at hpickeq <;> cases hpickeq <;> rfl)
-      | (have hpickeq := hpick (progCtx_f1_recv hout m);
-         by_cases hfl : Flows m.label ℓ <;> by_cases hfl' : Flows m'.label ℓ <;>
-           first
-             | (simp only [pickB, hfl, hfl', ↓reduceIte] at hpickeq;
-                simp only [zeroEv, hfl, hfl', ↓reduceIte];
-                exact hpickeq)
-             | (rw [pickB_recv_of_flows hfl, pickB_recv_of_not_flows hfl'] at hpickeq;
-                simp only [Ev.recv.injEq] at hpickeq;
-                obtain ⟨-, hm⟩ := hpickeq;
-                have hlab : m'.label = m.label := (congrArg Message.label hm).symm;
-                exact (hfl' (by rw [hlab]; exact hfl)).elim)
-             | (rw [pickB_recv_of_not_flows hfl, pickB_recv_of_flows hfl'] at hpickeq;
-                simp only [Ev.recv.injEq] at hpickeq;
-                obtain ⟨-, hm⟩ := hpickeq;
-                have hlab : m.label = m'.label := by rw [← hm];
-                rw [← hlab] at hfl';
-                exact (hfl hfl').elim)
-             | (simp only [pickB, hfl, hfl', ↓reduceIte, Ev.recv.injEq] at hpickeq;
-                obtain ⟨-, hm⟩ := hpickeq;
-                simp only [zeroEv, hfl, hfl', ↓reduceIte];
-                rw [hm]))
-      | (have hpickeq := hpick (progCtx_f1_drainDev hout lD);
-         simp only [pickB] at hpickeq;
-         obtain rfl : lD = lD' := by simpa only [Ev.drainDev.injEq] using hpickeq;
-         rfl)
 
 end Gabbro.Core.Goal.M1.FamB3
