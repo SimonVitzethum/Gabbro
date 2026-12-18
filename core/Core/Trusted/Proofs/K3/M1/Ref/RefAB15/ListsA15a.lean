@@ -97,7 +97,13 @@ theorem r5_run_a {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
         taken := upd ((v4.ctl 0).atJoin (M.code r5)).taken 4 v4.ref.received.length,
         pc := ((v4.ctl 0).atJoin (M.code r5)).pc + 1 } ∧
       v4.ctl = afterOutside (M.code r5) (.recv 0 ⟨0, 1, 7⟩) v3.ctl ∧
-      (v3.ctl 0) = (((vb.ctl 0).atJoin (M.code r5))).next := by
+      (v3.ctl 0) = (((vb.ctl 0).atJoin (M.code r5))).next ∧
+      (v2.ctl 0).cap 1 = ⟨0, 0, true⟩ ∧
+      (∀ r, (vb.ctl 0).cap r = ((v2.ctl 0).atJoin (M.code r5)).cap r) ∧
+      (v2.ctl 0).capLab 1 = joinLabel (joinLabel (((v1.ctl 0).atJoin (M.code r5)).lab 0)
+        (((v1.ctl 0).atJoin (M.code r5)).ctlLab)) v1.ref.shapeLab ∧
+      (∀ r, (vb.ctl 0).capLab r = ((v2.ctl 0).atJoin (M.code r5)).capLab r) ∧
+      (v1.ctl 0).ctl = [] ∧ (∀ k, (v1.ctl 0).lab k = 0) ∧ v1.ref.shapeLab = 0 := by
   have hout0 : (M.decl r5).outside 0 = false := by
     show (Decl.ofText (printTextOf r5D r5S)).outside 0 = false
     rw [decl_outside_printTextOf r5_declPrintable r5_textOk r5_ne]
@@ -356,6 +362,6 @@ theorem r5_run_a {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
           (ReachesBy.refl v5)))))), rfl, rfl, hafter1 _ rfl,
       hout0, hqlabel, hcode, hj3, hctlLab_of, hpc5, hatJoinV4ctl, hctlLabV4, hlab3v4,
       hreg3v4, hrecvlist, hstart4, hend4, ⟨_, hexec3⟩, hdAdef, href1', href2', hrefB',
-      href3', href4', href5', hvctl5, hctl4eq, hvctl3⟩
+      href3', href4', href5', hvctl5, hctl4eq, hvctl3, hcap2, hcapB, hcapLab2, hcapLabB, hctl1, hlab1, hshapeLab1⟩
 
 end Gabbro.Core.Goal.M1.RefAB
