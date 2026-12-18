@@ -151,7 +151,7 @@ theorem dup_sysExec :
   refine ⟨fun k _ => rfl, fun k i j h => ?_, fun k i i' j j' h h' _ hi _ => ?_,
     fun k k' i i' j j' h h' _ hauth => ?_,
     fun j idx c m _ _ _ hauth => (Bool.false_ne_true hauth).elim, fun k i => 2 * k + i,
-    fun k i j _ hij _ => by omega, fun k i j x h hx => ?_⟩
+    fun k i j _ hij _ => by show 2 * k + i < 2 * k + j; omega, fun k i j x h hx => ?_⟩
   · obtain ⟨rfl, rfl, hj⟩ := dupDlv_eq h
     have h0 : (dupExecs 1).event 0 = some (.recv 0 ⟨4, 0, 0⟩) := rfl
     have h1 : (dupExecs 1).event 1 = some (.recv 0 ⟨4, 0, 0⟩) := rfl
