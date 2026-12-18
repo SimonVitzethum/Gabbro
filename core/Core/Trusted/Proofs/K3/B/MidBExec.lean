@@ -262,9 +262,11 @@ theorem memWB_no_sw {evs : List Ev}
   · obtain ⟨hh, e, c, h2, hi, hj, -, -, -, -⟩ := h
     exact memWB_no_devWrite hmem hi
   · obtain ⟨hh, cg, ddg, ag, shpg, cg', h2, hi, hj, -, -, -, -, -, -⟩ := h
-    exact memWB_no_devWrite hmem hi
+    have hc := hmem i _ hi
+    rcases hc with hcase | hcase | hcase | hcase <;> simp only [sendEvN, wbEvN, tickEvN, touchEvN, reduceCtorEq] at hcase
   · obtain ⟨hh, csh, ddsh, shpsh, csh', h2, hi, hj, -, -, -, -, -, -⟩ := h
-    exact memWB_no_devWrite hmem hi
+    have hc := hmem i _ hi
+    rcases hc with hcase | hcase | hcase | hcase <;> simp only [sendEvN, wbEvN, tickEvN, touchEvN, reduceCtorEq] at hcase
 
 /-- An execution whose events are the four gate events is multi-copy atomic under any outside
     reading: no access is sequentially consistent and no outside access occurs. -/
