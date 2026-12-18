@@ -103,6 +103,9 @@ def Step.apply (s : State) : Step → State
   | .revoke c via =>
       { s with
         revoked := (via.loc, via.gen) :: s.revoked
+        devCache := (match s.cells via.loc with
+          | some cell => if cell.gen = via.gen then (via.loc, via.gen, cell.size) :: s.devCache else s.devCache
+          | none => s.devCache)
         held := upd s.held c ((s.held c).filter fun x => x ≠ via)
         cells := upd s.cells via.loc ((s.cells via.loc).map fun (cell : Cell) => { cell with state := .quarantined }) }
   | .erase c via =>
@@ -129,6 +132,8 @@ def Step.apply (s : State) : Step → State
         secretWrites := s.secretWrites.filter fun w => s.inDurable w.2.1
         word := s.durable
         dirty := []
+        devPending := []
+        devCache := []
         locks := fun _ => none
         serving := s.nextTicket
         ticket := fun _ _ => none
@@ -167,6 +172,46 @@ def Step.apply (s : State) : Step → State
   | .preempt c c' =>
       { s with ended := upd s.ended c' true, held := upd (upd s.held c (s.held c ++ s.held c')) c' [],
                sharedCells := (s.held c').map Cap.loc ++ s.sharedCells, forced := c' :: s.forced }
+  | .devWrite c via ev =>
+      ({ s with
+        events := s.events ++ [ev]
+        bypass := (c, ev.loc, s.word ev.loc, false) :: s.bypass
+        secretWrites := if decide (0 < ev.label) then
+            (s.dom c, ev.loc, via.loc, via.gen) :: s.secretWrites else s.secretWrites
+        devPending := (ev.loc, ev.value) :: s.devPending
+        dirty := (ev.loc, ev.value) :: s.dirty
+        written := (c, ev.loc) :: s.written })
+  | .drainDev l =>
+      { s with
+        word := upd s.word l ((s.devPending.find? fun p => p.1 = l).elim (s.word l) Prod.snd)
+        devPending := s.devPending.filter fun p => p.1 ≠ l }
+  | .flushDev _ loc gen =>
+      { s with devCache := s.devCache.filter fun e => !(e.1 = loc ∧ e.2.1 = gen) }
+  | .crashMix img =>
+      { s with
+        cells := fun l => (s.cells l).map fun cell => { cell with state := .freed }
+        held := fun _ => []
+        written := s.written.filter fun p => s.inDurable p.2
+        secretWrites := s.secretWrites.filter fun w => s.inDurable w.2.1
+        word := img
+        durable := img
+        dirty := []
+        devPending := []
+        devCache := []
+        locks := fun _ => none
+        serving := s.nextTicket
+        ticket := fun _ _ => none
+        dom := s.startDom
+        started := fun c => decide (c = 0)
+        asked := []
+        received := []
+        prompted := []
+        askedBy := []
+        marked := []
+        ended := fun _ => false
+        spawner := fun _ => none
+        forced := []
+        sinceStart := [] }
   | .allocFail .. => s
 
 /-- A run is a list of steps. -/

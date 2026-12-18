@@ -137,6 +137,16 @@ inductive Ev where
       context receives the empty handle. In the program order of `c`, like an allocation. -/
   | allocFail (c : Ctx) (size : Nat) (label : Nat) (kind : CellKind) (purpose dur : Nat)
       (layout : Nat → Option (Nat × Nat)) (exec : Bool)
+  /-- The interconnect drains the queued device write at `l`: without row 13 (`dmaCoherent`) a
+    device write (an outside `access` write in B) becomes visible to the processors only here;
+    B admits the write event itself whenever it occurs and orders reads after the drain by
+    happens-before through `po`/`handoff` on the executions that matter, so B admits at least
+    what A runs. A hardware event, in no context's program order. -/
+  | drainDev (l : Nat)
+  /-- An outside party flushes a device translation cache for the cell at `l` of generation `gen`:
+    the stale translation a revocation left behind is forgotten (row 21 guarantees it at the
+    revocation; without the row this step may come late or never). -/
+  | flushDev (c : Ctx) (l gen : Nat)
 
 /-- The event is the hardware's: a crash, a fault of memory, noise or a write-back of the cache. `Ev.ctx` files
     it under context `0`, but it is in no context's program order. -/
@@ -145,6 +155,7 @@ def Ev.ofHw : Ev → Bool
   | .fault .. => true
   | .noise .. => true
   | .writeBack .. => true
+  | .drainDev .. => true
   | _ => false
 
 /-- The context that acts in an event. -/
@@ -187,6 +198,8 @@ def Ev.ctx : Ev → Ctx
   | .glitch c .. => c
   | .preempt c .. => c
   | .allocFail c .. => c
+  | .drainDev _ => 0
+  | .flushDev c .. => c
 
 /-- The duration an event charges to its context's domain: a tick charges the duration of its instruction;
     the duration fields of other events record the duration of their instruction, which its tick charges. -/
