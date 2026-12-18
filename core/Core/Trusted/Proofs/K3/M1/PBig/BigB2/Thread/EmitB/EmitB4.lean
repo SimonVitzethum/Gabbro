@@ -37,7 +37,6 @@ theorem genB_emit_at_else_5b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
   rcases hl with ⟨a, sz, own, kd, pu, stt, hcr, -, -⟩ | ⟨hnocr, htop⟩
   · exact hall0 a _ sz _ own lb kd pu hcr
   · exfalso
-    have hpc' := emit_pc_big F hins hem
     have hdisj := hdisjK
     rcases F.instrCases t.pc ins hins with ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
       | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
@@ -81,10 +80,8 @@ theorem genB_emit_at_else_5b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
       | exact absurd hpc (by omega)
       | skip
     all_goals cases hem
-    all_goals rcases hpc' with hsucc | hstay
     all_goals first
-      | (rw [hsucc] at hK
-         rcases hK with hR | ⟨st2, hL, hr2⟩
+      | (rcases hK with hR | ⟨st2, hL, hr2⟩
          all_goals first
            | (have hK4 : K = 1 ∨ K = 2 ∨ K = 3 ∨ K = 4 := by
                 unfold GenCapRange GenCapRangeB at hR
@@ -149,7 +146,6 @@ theorem genB_emit_at_else_5b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                 | (rcases hdisj with hneg | hneg <;> first
                      | exact hneg (Or.inr ⟨st2, h1, hr2⟩)
                      | exact (hneg rfl).elim)))
-      | (have hccontra : t.pc + 1 = t.pc := hstay; omega)
       | (rcases hdisj with hneg | hneg <;> first
            | exact hneg hK
            | exact (hneg rfl).elim)
@@ -182,7 +178,6 @@ theorem genB_emit_at_else_6a {M : CodeModel} (F : PBigFacts M) {x : Execution} {
   rcases hl with ⟨a, sz, own, kd, pu, stt, hcr, -, -⟩ | ⟨hnocr, htop⟩
   · exact hall0 a _ sz _ own lb kd pu hcr
   · exfalso
-    have hpc' := emit_pc_big F hins hem
     have hdisj := hdisjK
     rcases F.instrCases t.pc ins hins with ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
       | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
@@ -226,10 +221,8 @@ theorem genB_emit_at_else_6a {M : CodeModel} (F : PBigFacts M) {x : Execution} {
       | exact absurd hpc (by omega)
       | skip
     all_goals cases hem
-    all_goals rcases hpc' with hsucc | hstay
     all_goals first
-      | (rw [hsucc] at hK
-         rcases hK with hR | ⟨st2, hL, hr2⟩
+      | (rcases hK with hR | ⟨st2, hL, hr2⟩
          all_goals first
            | (have hK4 : K = 1 ∨ K = 2 ∨ K = 3 ∨ K = 4 := by
                 unfold GenCapRange GenCapRangeB at hR
@@ -294,7 +287,6 @@ theorem genB_emit_at_else_6a {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                 | (rcases hdisj with hneg | hneg <;> first
                      | exact hneg (Or.inr ⟨st2, h1, hr2⟩)
                      | exact (hneg rfl).elim)))
-      | (have hccontra : t.pc + 1 = t.pc := hstay; omega)
       | (rcases hdisj with hneg | hneg <;> first
            | exact hneg hK
            | exact (hneg rfl).elim)
@@ -327,7 +319,6 @@ theorem genB_emit_at_else_6b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
   rcases hl with ⟨a, sz, own, kd, pu, stt, hcr, -, -⟩ | ⟨hnocr, htop⟩
   · exact hall0 a _ sz _ own lb kd pu hcr
   · exfalso
-    have hpc' := emit_pc_big F hins hem
     have hdisj := hdisjK
     rcases F.instrCases t.pc ins hins with ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
       | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
@@ -371,10 +362,8 @@ theorem genB_emit_at_else_6b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
       | exact absurd hpc (by omega)
       | skip
     all_goals cases hem
-    all_goals rcases hpc' with hsucc | hstay
     all_goals first
-      | (rw [hsucc] at hK
-         rcases hK with hR | ⟨st2, hL, hr2⟩
+      | (rcases hK with hR | ⟨st2, hL, hr2⟩
          all_goals first
            | (have hK4 : K = 1 ∨ K = 2 ∨ K = 3 ∨ K = 4 := by
                 unfold GenCapRange GenCapRangeB at hR
@@ -439,7 +428,6 @@ theorem genB_emit_at_else_6b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                 | (rcases hdisj with hneg | hneg <;> first
                      | exact hneg (Or.inr ⟨st2, h1, hr2⟩)
                      | exact (hneg rfl).elim)))
-      | (have hccontra : t.pc + 1 = t.pc := hstay; omega)
       | (rcases hdisj with hneg | hneg <;> first
            | exact hneg hK
            | exact (hneg rfl).elim)
