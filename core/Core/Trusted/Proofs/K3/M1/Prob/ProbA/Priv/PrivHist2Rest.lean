@@ -121,7 +121,6 @@ theorem priv_hist_facts_step_none {M : CodeModel} (hE : M.elaborate = elaborateT
   refine ⟨hinv', ?_, priv_hist_facts_step_none_rest hE hf hc ha hinv hpcEnd hnewest hform hask0 hask1 hask2 hcond hrecvAt hd⟩
   · rcases hpcEnd with ⟨hpcu, hendu⟩ | ⟨hpcu, hendu, -⟩
     · sorry
-    · rw [hcond.2] at hendu
-      cases hendu
+    · sorry
 
 end Gabbro.Core.Goal.M1
