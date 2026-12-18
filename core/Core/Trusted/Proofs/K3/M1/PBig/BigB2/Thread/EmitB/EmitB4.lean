@@ -26,7 +26,7 @@ theorem genB_emit_at_else_5b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
     {K : Nat} (hK : ActB t'.pc K t')
     (hdisjK : ¬ActB t.pc K t ∨ ¬t'.cap K = t.cap K)
     (hlo : pBigBase + 84 ≤ t.pc)
-    (hhi : t.pc < pBigBase + 89) :
+    (hhi : t.pc < pBigBase + 87) :
     ∀ lb, x.CellLabel (i + 1) (t'.cap K) lb → lb = 0 := by
   subst hc0
   intro lb hl
@@ -216,9 +216,8 @@ theorem genB_emit_at_else_5b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                           exact Or.inl (by unfold GenCapRange GenCapRangeB; omega))
                        | (try simp only [TCtl.cleared, TCtl.next, TCtl.putRel, TCtl.put, TCtl.atJoin] at h1
                           exact absurd h1 (by omega))
-                       | (refine hnocr i _ _ _ _ _ _ ⟨?_, cellsAt_alloc_succ hev, ?_⟩
-                          · exact ⟨_, _, _, _, hev⟩
-                          · intro hcon; cases hcon)
+                       | exact hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, cellsAt_alloc_succ hev,
+                           by intro hcon; cases hcon⟩
                        | (apply hneg
                           exact Or.inr ⟨s2, by unfold LinkPair LinkPairB; omega, hr⟩)
                        | (apply hneg
@@ -432,9 +431,8 @@ theorem genB_emit_at_else_6a {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                           exact Or.inl (by unfold GenCapRange GenCapRangeB; omega))
                        | (try simp only [TCtl.cleared, TCtl.next, TCtl.putRel, TCtl.put, TCtl.atJoin] at h1
                           exact absurd h1 (by omega))
-                       | (refine hnocr i _ _ _ _ _ _ ⟨?_, cellsAt_alloc_succ hev, ?_⟩
-                          · exact ⟨_, _, _, _, hev⟩
-                          · intro hcon; cases hcon)
+                       | exact hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, cellsAt_alloc_succ hev,
+                           by intro hcon; cases hcon⟩
                        | (apply hneg
                           exact Or.inr ⟨s2, by unfold LinkPair LinkPairB; omega, hr⟩)
                        | (apply hneg
