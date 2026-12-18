@@ -57,7 +57,7 @@ theorem not_stepHb_adjacent_grant_revoke {run : Run} {i dd : Nat} {cap : Cap}
     subst hai
     subst hbj
     rcases hcases with ⟨c, c', l, r, hi1, hj1, -⟩ | ⟨c, c', d, s, hi1, hj1⟩ |
-      ⟨c, c', hi1, hj1, -⟩ | ⟨s, hi1, hj1⟩ | ⟨hi1, s, hj1⟩ |
+      ⟨c, c', hi1, hj1, -⟩ | ⟨⟨s, hi1⟩, hj1⟩ | ⟨hi1, s, hj1⟩ |
       ⟨c, cap0, m, hi1, hj1, -⟩ | ⟨c, cap0, d0, shp, b0, s0, a0, asz, hi1, hj1, -⟩ |
       ⟨c, c', l, hi1, hj1⟩ |
       ⟨c1, v1, e1, a1, d1, c2, v2, e2, a2, d2, hi1, hj1, -⟩ |
@@ -345,8 +345,10 @@ theorem out_not_raceFree_run :
         emitted CEv.emit [some e1, some e2, some e3, some e4, some e5, some e6, some e7, some e8, some e9, some e10, some e11, some e12, some e13] ++
           [Step.grant 1 2 ⟨512, 0, true⟩ none 0, Step.revoke 0 ⟨512, 0, true⟩,
             .tick 0 dR rdR, .touch 0 cellR wR] := by
+      have hemEnv : CEv.emit (some (CEv.env (.grant 1 2 ⟨512, 0, true⟩ none 0))) =
+          [Step.grant 1 2 ⟨512, 0, true⟩ none 0] := rfl
       simp only [emitted, List.flatMap_append, List.flatMap_cons, List.flatMap_nil,
-        List.append_nil, List.cons_append, hEmitR, CEv.emit]
+        List.append_nil, List.cons_append, hEmitR, hemEnv]
     set L := (emitted CEv.emit
       [e1, e2, e3, e4, e5, e6, e7, e8, e9, e10, e11, e12, e13]).length with hL
     have hgi : (emitted CEv.emit
