@@ -41,8 +41,15 @@ theorem admissibleStart_iff (s : State) :
 
 /-- Every declared empty start is catalogue-conformant. -/
 theorem admissibleStart_empty (dom : Ctx → Domain) (dur : Option (Nat × Nat)) :
-    AdmissibleStart (State.empty dom dur) :=
-  (admissibleStart_iff _).mpr (State.at_zero dom dur).symm
+    AdmissibleStart (State.empty dom dur) := by
+  refine ⟨rfl, ?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, ?_, rfl, rfl, rfl, rfl, rfl,
+    rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+  · funext l
+    show (0 : Nat) = (if (State.empty dom dur).inDurable l then 0 else 0)
+    cases hb : (State.empty dom dur).inDurable l <;> simp only [hb, Bool.false_eq_true, if_false, if_true]
+  · funext l
+    show (0 : Nat) = (if (State.empty dom dur).inDurable l then 0 else 0)
+    cases hb : (State.empty dom dur).inDurable l <;> simp only [hb, Bool.false_eq_true, if_false, if_true]
 
 /-- A catalogue-conformant start exists (for every declaration of domains and durable region). -/
 theorem admissibleStart_satisfiable (dom : Ctx → Domain) (dur : Option (Nat × Nat)) :
@@ -66,10 +73,29 @@ theorem canonicalLoaderFree_ok : LoaderOkFree canonicalLoaderFree :=
 /-- The free loader delivers the empty start at zero contents. -/
 theorem State.at_zero (dom : Ctx → Domain) (dur : Option (Nat × Nat)) :
     State.at dom dur (fun _ => 0) = State.empty dom dur := by
-  have h0 : ∀ l, (if (State.empty dom dur).inDurable l then (fun _ => 0) l else 0) = 0 := by
-    intro l
+  have hAdm : AdmissibleStart (State.at dom dur (fun _ => 0)) := by
+    refine ⟨rfl, ?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, ?_, rfl, rfl, rfl, rfl, rfl,
+      rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+    · funext l
+      show (if (State.empty dom dur).inDurable l then (0 : Nat) else 0) =
+        (if (State.empty dom dur).inDurable l then
+          (if (State.empty dom dur).inDurable l then (0 : Nat) else 0) else 0)
+      cases hb : (State.empty dom dur).inDurable l <;> simp only [hb, Bool.false_eq_true, if_false, if_true]
+    · funext l
+      show (if (State.empty dom dur).inDurable l then (0 : Nat) else 0) =
+        (if (State.empty dom dur).inDurable l then
+          (if (State.empty dom dur).inDurable l then (0 : Nat) else 0) else 0)
+      cases hb : (State.empty dom dur).inDurable l <;> simp only [hb, Bool.false_eq_true, if_false, if_true]
+  have h1 := (admissibleStart_iff (State.at dom dur (fun _ => 0))).mp hAdm
+  have h2 := (admissibleStart_iff (State.empty dom dur)).mp (admissibleStart_empty dom dur)
+  rw [h1]
+  show State.at dom dur (fun l => if (State.empty dom dur).inDurable l then (fun _ => 0) l else 0) =
+    State.empty dom dur
+  have hF : (fun l => if (State.empty dom dur).inDurable l then (fun _ => 0) l else 0) =
+      (fun _ => 0) := by
+    funext l
     cases hb : (State.empty dom dur).inDurable l <;> simp only [hb, Bool.false_eq_true, if_false, if_true]
-  unfold State.at
-  congr 1 <;> first | rfl | exact funext h0
+  rw [hF]
+  exact h2.symm ▸ rfl
 
 end Gabbro.Core.Ref
