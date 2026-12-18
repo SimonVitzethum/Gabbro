@@ -124,10 +124,7 @@ theorem f1_ctx_eq_zero {head : Nat} {qlab : Nat → Nat} {u : CSys} (hu : f1AInv
 theorem f1RefInv_tick {qlab : Nat → Nat} {s : State} (hs : f1RefInv qlab s) (c : Ctx) (d : Nat) (rd : Bool) :
     f1RefInv qlab (Step.apply s (.tick c d rd)) := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12⟩ := hs
-  refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, ?_⟩
-  show s.devPending.filter (fun p => p.2.1 ≠ l) = []
-  rw [h12]
-  rfl
+  exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12⟩
 
 /-- A transient run keeps the reference invariant: it charges the elapsed time only. -/
 theorem f1RefInv_spec {qlab : Nat → Nat} {s : State} (hs : f1RefInv qlab s) (c : Ctx) (pc n cell w : Nat)
@@ -191,7 +188,10 @@ theorem f1RefInv_fault {qlab : Nat → Nat} {s : State} (hs : f1RefInv qlab s) (
 theorem f1RefInv_drainDev {qlab : Nat → Nat} {s : State} (hs : f1RefInv qlab s) (l : Loc) :
     f1RefInv qlab (Step.apply s (.drainDev l)) := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12⟩ := hs
-  exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12⟩
+  refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, ?_⟩
+  show s.devPending.filter (fun p => p.2.1 ≠ l) = []
+  rw [h12]
+  rfl
 
 /-- The steps a classified event emits are allowed steps. -/
 theorem f1_allowed_emit {head lbl ch : Nat} {qlab : Nat → Nat} {u : CSys} {e : Option CEv}
