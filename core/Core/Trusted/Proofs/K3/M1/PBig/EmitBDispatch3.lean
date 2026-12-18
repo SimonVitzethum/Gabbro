@@ -49,7 +49,7 @@ theorem instrCases_120_130 {M : CodeModel} (F : PBigFacts M) {pc : Nat} {ins : I
     | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩
     | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩
     | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩
-  all_goals try (exfalso; omega)
+  all_goals try (exact absurd h1 (by omega))
   · exact Or.inl ⟨h1, h2⟩
   · exact Or.inr (Or.inl ⟨h1, h2⟩)
   · exact Or.inr (Or.inr (Or.inl ⟨h1, h2⟩))
@@ -92,7 +92,7 @@ theorem instrCases_130_140 {M : CodeModel} (F : PBigFacts M) {pc : Nat} {ins : I
     | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩
     | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩
     | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩
-  all_goals try (exfalso; omega)
+  all_goals try (exact absurd h1 (by omega))
   · exact Or.inl ⟨h1, h2⟩
   · exact Or.inr (Or.inl ⟨h1, h2⟩)
   · exact Or.inr (Or.inr (Or.inl ⟨h1, h2⟩))
@@ -129,7 +129,7 @@ theorem instrCases_140_143 {M : CodeModel} (F : PBigFacts M) {pc : Nat} {ins : I
     | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩
     | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩
     | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩
-  all_goals try (exfalso; omega)
+  all_goals try (exact absurd h1 (by omega))
   · exact Or.inl ⟨h1, h2⟩
   · exact Or.inr (Or.inl ⟨h1, h2⟩)
   · exact Or.inr (Or.inr ⟨h1, h2⟩)
@@ -157,7 +157,7 @@ theorem instrCases_135_136 {M : CodeModel} (F : PBigFacts M) {pc : Nat} {ins : I
     | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩
     | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩
     | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩
-  all_goals try (exfalso; omega)
+  all_goals try (exact absurd h1 (by omega))
   · exact ⟨h1, h2⟩
 
 theorem instrCases_138_140 {M : CodeModel} (F : PBigFacts M) {pc : Nat} {ins : Instr}
@@ -184,7 +184,7 @@ theorem instrCases_138_140 {M : CodeModel} (F : PBigFacts M) {pc : Nat} {ins : I
     | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩
     | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩
     | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩
-  all_goals try (exfalso; omega)
+  all_goals try (exact absurd h1 (by omega))
   · exact Or.inl ⟨h1, h2⟩
   · exact Or.inr ⟨h1, h2⟩
 
@@ -212,7 +212,7 @@ theorem instrCases_136_138 {M : CodeModel} (F : PBigFacts M) {pc : Nat} {ins : I
     | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩
     | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩
     | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩
-  all_goals try (exfalso; omega)
+  all_goals try (exact absurd h1 (by omega))
   · exact Or.inl ⟨h1, h2⟩
   · exact Or.inr ⟨h1, h2⟩
 
@@ -245,7 +245,7 @@ theorem instrCases_132_140 {M : CodeModel} (F : PBigFacts M) {pc : Nat} {ins : I
     | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩
     | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩
     | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩
-  all_goals try (exfalso; omega)
+  all_goals try (exact absurd h1 (by omega))
   · exact Or.inl ⟨h1, h2⟩
   · exact Or.inr (Or.inl ⟨h1, h2⟩)
   · exact Or.inr (Or.inr (Or.inl ⟨h1, h2⟩))
@@ -284,7 +284,7 @@ theorem instrCases_140_148 {M : CodeModel} (F : PBigFacts M) {pc : Nat} {ins : I
     | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩
     | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩
     | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩
-  all_goals try (exfalso; omega)
+  all_goals try (exact absurd h1 (by omega))
   · exact Or.inl ⟨h1, h2⟩
   · exact Or.inr (Or.inl ⟨h1, h2⟩)
   · exact Or.inr (Or.inr (Or.inl ⟨h1, h2⟩))
