@@ -263,13 +263,16 @@ theorem out_act_free_early {hw : Hw} (hpw : hw.pageWords ≠ 0)
         (fun h => by change (u.ctl 0).pc + 1 = _ at h; omega),
         fun _ => ⟨(fun h => by change (u.ctl 0).pc + 1 = _ at h; omega),
           (fun h => by change (u.ctl 0).pc + 1 = _ at h; omega),
-          (fun h => by obtain ⟨b, g, hcap1, hreg9eq, hprog, hheld0⟩ := hphase'.2.2.1 h;
+          (fun h => by
+            obtain ⟨b, g, hcap1, hreg9eq, hprog, hheld0⟩ := hphase'.2.2.1 h
             exact ⟨b, g, hcap1, hreg9eq, hprog, hheld0⟩),
-          (fun h => by obtain ⟨b, g, hcap1, hprog⟩ := hphase'.2.2.2.1 h;
+          (fun h => by
+            obtain ⟨b, g, hcap1, hprog⟩ := hphase'.2.2.2.1 h
             exact ⟨b, g, hcap1, hprog⟩),
           (fun h => by change (u.ctl 0).pc + 1 = _ at h; omega),
           (fun h => by change (u.ctl 0).pc + 1 = _ at h; omega),
-          (fun h => by obtain ⟨b, g, hcap1, hprog, hheld0⟩ := hphase'.2.2.2.2.2.2 h;
+          (fun h => by
+            obtain ⟨b, g, hcap1, hprog, hheld0⟩ := hphase'.2.2.2.2.2.2 h
             exact ⟨b, g, hcap1, hprog, hheld0⟩)⟩⟩,
         Or.inl ⟨_, _, _, _, _, rfl⟩⟩
       · show CtlBook (upd u.ctl 0 _ c); rw [updAtOther _ _ hc]; exact (hother c hc).2
