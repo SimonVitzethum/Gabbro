@@ -118,7 +118,7 @@ theorem taintInv_args {τ : S.Taint} (hτ : taintInv τ) (k : Nat) :
 
 /-- One classified call step preserves the taint invariant: the image's only call is
     the output call `1`, which is no input and reads an empty range. -/
-theorem taintInv_step_call {s : S.SState} {k n r : Nat} {args : List Nat} {ps : List Pending}
+theorem taintInv_step_call {s : S.SState} {k n r : Nat} {args : List Nat} {ps : List S.Pending}
     (hinv : p0Inv s) (hex : (s.threads 0).isSome = true)
     (hclass : sClassP0 (.call k n args r ps)) {τ : S.Taint} (hτ : taintInv τ) :
     taintInv (S.Taint.step (M0.simage p0) τ (s, .call k n args r ps)) := by

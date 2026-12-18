@@ -24,10 +24,10 @@ theorem cStep_act_ctl_other {code : Code} {decl : Decl} {hw : Hw} {u v : CSys} {
 theorem r10_run_a1 {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
     (hpage : h.pageWords = 512) :
     ∃ es1 dC cellC wC visA dA cellA wA visBr dBr cellBr wBr dC3 cellC3 wC3 visSp dSp cellSp
-        wSp a1 a2 aB a3 a4,
+        wSp (a1 a2 aB a3 a4 : CSys),
       ReachesBy (M.step r10 h) (M.init r10) es1 a4 ∧
       es1 = List.take 5 (r10Evs1 dC cellC wC visA dA cellA wA visBr dBr cellBr wBr dC3 cellC3
-        wC3 visSp dSp cellSp wSp 0 0 0 false 0 0 false 0 0 0) ∧
+        wC3 visSp dSp cellSp wSp 0 0 0 false 0 0 0 0 0 0) ∧
       (M.start r10).after (emitted CEv.emit es1) = a4.ref ∧
       (M.decl r10).outside 0 = false ∧ (M.code r10).joinAt 3 = some 15 ∧
       (∀ l : Ctl, (l.atJoin (M.code r10)).ctl = [(0, 3)] →
@@ -281,6 +281,7 @@ theorem r10_run_a1 {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
       cStep_act_ctl_other hstepB 1 (show (1 : Nat) ≠ 0 by omega)]
     exact hctl1a2
   have hafter1 : ∀ es : List (Option CEv), emitted CEv.emit es =
+        [            (.tick 0 (h.dur (.const 0 512) ((M.init r10).uarch (h.timingCell ((M.init r10).ref.dom 0)))
               (ctlView ((M.init r10).ctl 0) (.const 0 512))) false),
             (.touch 0 cellC wC), (.alloc 0 0 512 0 .data 0 dA (fun _ => some (0, 1)) false 0),
             (.tick 0 dA (Instr.allocS 1 7 0 0 0 0 (fun _ => some (0, 1)) false).readsArrival), (.touch 0 cellA wA),
@@ -297,7 +298,7 @@ theorem r10_run_a1 {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
             (.tick 0 (h.dur (.spawn 3 0) (a3.uarch (h.timingCell (a3.ref.dom 0)))
               (ctlView (a3.ctl 0) (.spawn 3 0))) (Instr.spawn 3 0).readsArrival),
             (.touch 0 (h.timingCell (a3.ref.dom 0)) (h.touch (a3.uarch (h.timingCell (a3.ref.dom 0))) (.spawn 3 0)
-                (touchOf (a3.ctl 0) (((a3.ctl 0).atJoin (M.code r10)).next) (.spawn 3 0)))),
+                (touchOf (a3.ctl 0) (((a3.ctl 0).atJoin (M.code r10)).next) (.spawn 3 0))))] →
       (M.start r10).after (emitted CEv.emit es) = a4.ref := by
     intro es hes
     rw [hes]
