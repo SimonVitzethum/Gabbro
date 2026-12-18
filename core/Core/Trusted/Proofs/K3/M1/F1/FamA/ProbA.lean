@@ -351,7 +351,7 @@ theorem f1_fault_step {code : Code} {decl : Decl} {K Ls Ch : Nat} (hF : F1Facts 
             u.timeline⟩ (CStep.env hout)).1
       have hout' : OutsideStep decl h h.confined h.faults h.crashes v.ref
           Step.crash := hout
-      refine Or.inr ⟨_, _, CStep.env hout, ?_, ?_, ?_⟩
+      refine Or.inr ⟨_, _, CStep.env hout', ?_, ?_, ?_⟩
       · rfl
       · refine ⟨hinvW, ?_, rfl, hpUarch, hpTimeline, ?_, ?_, ?_, ?_, ?_⟩
         · exact (cstep_f1_class hF.cases hF.entry hF.outside hc hvInv
