@@ -39,7 +39,6 @@ theorem apply_access_coreEquiv {s s' : State} (h : coreEquivState s s') {c c' : 
             | (exact True.intro)
             | exact List.Perm.refl _
             | assumption
-            | (rw [hshapeLab])
             | (apply List.singleton_perm_singleton.mpr; first | rfl | exact hproj | exact hproj.symm |
                 simp only [hc1, hc2, hloc, hord, hval, hw, hty, hlabel]))
       | ((try simp only [hc, hloc, hval, hvia, ← hdom, ← hword, ← hdevPending, ← hdevCache]);
@@ -51,7 +50,6 @@ theorem apply_access_coreEquiv {s s' : State} (h : coreEquivState s s') {c c' : 
           first
             | rfl
             | (exact True.intro)
-            | (rw [hshapeLab])
             | exact List.Perm.refl _
             | assumption
             | (apply upd_congr <;> first | rfl | assumption | exact hloc.symm | exact hval.symm)
@@ -61,7 +59,6 @@ theorem apply_access_coreEquiv {s s' : State} (h : coreEquivState s s') {c c' : 
                   | (exact True.intro)
                   | exact List.Perm.refl _
                   | assumption
-                  | (rw [hshapeLab])
                   | (apply List.singleton_perm_singleton.mpr;
                       first | rfl | exact hproj | exact hproj.symm |
                         simp only [hc1, hc2, hloc, hord, hval, hw, hty, hlabel]))
@@ -154,7 +151,6 @@ theorem apply_canon_a1 {s s' : State} (h : coreEquivState s s') {t : Step}
           first
             | rfl
             | (exact True.intro)
-            | (rw [hshapeLab])
             | exact List.Perm.refl _
             | assumption
                   | (apply List.Perm.append <;> first
@@ -162,7 +158,6 @@ theorem apply_canon_a1 {s s' : State} (h : coreEquivState s s') {t : Step}
                 | (exact True.intro)
                 | exact List.Perm.refl _
                 | assumption
-                | (rw [hshapeLab])
                 | (apply List.Perm.map <;> first | assumption | exact List.Perm.of_eq (congrFun hheld _)))
             | ((try simp only [← hword, ← hdevPending, ← hdevCache, ← hdom, ← hcells]); apply List.Perm.cons <;> first | rfl | exact List.Perm.refl _ | assumption)
             | ((try simp only [State.keeps, State.inDurable, ← hdom, ← hcells, ← hdurRegion]);
@@ -184,13 +179,11 @@ theorem apply_canon_a1 {s s' : State} (h : coreEquivState s s') {t : Step}
                 | (exact True.intro)
                 | exact List.Perm.refl _
                 | assumption
-                | (rw [hshapeLab])
                 | (apply List.Perm.append <;> first
                     | rfl
                     | (exact True.intro)
                     | exact List.Perm.refl _
                     | assumption
-                    | (rw [hshapeLab])
                     | (simp only [← hword, ← hdevPending, ← hdevCache, ← hcells]; exact List.Perm.refl _))
                 | ((try simp only [← hword, ← hdevPending, ← hdevCache, ← hdom, ← hcells]); apply List.Perm.cons <;> first | rfl | exact List.Perm.refl _ | assumption)
                 | (apply List.Perm.filter <;> assumption) | (rw [hshapeLab, hdevPending, hdevCache])))
@@ -234,7 +227,6 @@ theorem apply_canon_a2a {s s' : State} (h : coreEquivState s s') {t : Step}
           first
             | rfl
             | (exact True.intro)
-            | (rw [hshapeLab])
             | exact List.Perm.refl _
             | assumption
                   | (apply List.Perm.append <;> first
@@ -242,7 +234,6 @@ theorem apply_canon_a2a {s s' : State} (h : coreEquivState s s') {t : Step}
                 | (exact True.intro)
                 | exact List.Perm.refl _
                 | assumption
-                | (rw [hshapeLab])
                 | (apply List.Perm.map <;> first | assumption | exact List.Perm.of_eq (congrFun hheld _)))
             | ((try simp only [← hword, ← hdevPending, ← hdevCache, ← hdom, ← hcells]); apply List.Perm.cons <;> first | rfl | exact List.Perm.refl _ | assumption)
             | ((try simp only [State.keeps, State.inDurable, ← hdom, ← hcells, ← hdurRegion]);
@@ -264,13 +255,11 @@ theorem apply_canon_a2a {s s' : State} (h : coreEquivState s s') {t : Step}
                 | (exact True.intro)
                 | exact List.Perm.refl _
                 | assumption
-                | (rw [hshapeLab])
                 | (apply List.Perm.append <;> first
                     | rfl
                     | (exact True.intro)
                     | exact List.Perm.refl _
                     | assumption
-                    | (rw [hshapeLab])
                     | (simp only [← hword, ← hdevPending, ← hdevCache, ← hcells]; exact List.Perm.refl _))
                 | ((try simp only [← hword, ← hdevPending, ← hdevCache, ← hdom, ← hcells]); apply List.Perm.cons <;> first | rfl | exact List.Perm.refl _ | assumption)
                 | (apply List.Perm.filter <;> assumption) | (rw [hshapeLab, hdevPending, hdevCache])))
@@ -338,7 +327,6 @@ theorem apply_canon_a2b {s s' : State} (h : coreEquivState s s') {t : Step}
           first
             | rfl
             | (exact True.intro)
-            | (rw [hshapeLab])
             | exact List.Perm.refl _
             | assumption
                   | (apply List.Perm.append <;> first
@@ -346,7 +334,6 @@ theorem apply_canon_a2b {s s' : State} (h : coreEquivState s s') {t : Step}
                 | (exact True.intro)
                 | exact List.Perm.refl _
                 | assumption
-                | (rw [hshapeLab])
                 | (apply List.Perm.map <;> first | assumption | exact List.Perm.of_eq (congrFun hheld _)))
             | ((try simp only [← hword, ← hdevPending, ← hdevCache, ← hdom, ← hcells]); apply List.Perm.cons <;> first | rfl | exact List.Perm.refl _ | assumption)
             | ((try simp only [State.keeps, State.inDurable, ← hdom, ← hcells, ← hdurRegion]);
@@ -368,13 +355,11 @@ theorem apply_canon_a2b {s s' : State} (h : coreEquivState s s') {t : Step}
                 | (exact True.intro)
                 | exact List.Perm.refl _
                 | assumption
-                | (rw [hshapeLab])
                 | (apply List.Perm.append <;> first
                     | rfl
                     | (exact True.intro)
                     | exact List.Perm.refl _
                     | assumption
-                    | (rw [hshapeLab])
                     | (simp only [← hword, ← hdevPending, ← hdevCache, ← hcells]; exact List.Perm.refl _))
                 | ((try simp only [← hword, ← hdevPending, ← hdevCache, ← hdom, ← hcells]); apply List.Perm.cons <;> first | rfl | exact List.Perm.refl _ | assumption)
                 | (apply List.Perm.filter <;> assumption) | (rw [hshapeLab, hdevPending, hdevCache])))
@@ -406,13 +391,11 @@ theorem apply_canon_b1 {s s' : State} (h : coreEquivState s s') {t : Step}
               | (exact True.intro)
               | exact List.Perm.refl _
               | assumption
-              | (rw [hshapeLab])
                       | (apply List.Perm.append <;> first
                 | rfl
                 | (exact True.intro)
                 | exact List.Perm.refl _
                 | assumption
-                | (rw [hshapeLab])
                 | (apply List.Perm.map <;> first | assumption | exact List.Perm.of_eq (congrFun hheld _)))
               | ((try simp only [← hword, ← hdevPending, ← hdevCache, ← hdom, ← hcells]); apply List.Perm.cons <;> first | rfl | exact List.Perm.refl _ | assumption)
               | ((try simp only [State.keeps, State.inDurable, ← hdom, ← hcells, ← hdurRegion]);
@@ -434,13 +417,11 @@ theorem apply_canon_b1 {s s' : State} (h : coreEquivState s s') {t : Step}
                   | (exact True.intro)
                   | exact List.Perm.refl _
                   | assumption
-                  | (rw [hshapeLab])
                   | (apply List.Perm.append <;> first
                       | rfl
                       | (exact True.intro)
                       | exact List.Perm.refl _
                       | assumption
-                      | (rw [hshapeLab])
                       | (simp only [← hword, ← hdevPending, ← hdevCache, ← hcells]; exact List.Perm.refl _))
                   | ((try simp only [← hword, ← hdevPending, ← hdevCache, ← hdom, ← hcells]); apply List.Perm.cons <;> first | rfl | exact List.Perm.refl _ | assumption)
                   | (apply List.Perm.filter <;> assumption) | (rw [hshapeLab, hdevPending, hdevCache])))
@@ -475,13 +456,11 @@ theorem apply_canon_b2a {s s' : State} (h : coreEquivState s s') {t : Step}
               | (exact True.intro)
               | exact List.Perm.refl _
               | assumption
-              | (rw [hshapeLab])
                       | (apply List.Perm.append <;> first
                 | rfl
                 | (exact True.intro)
                 | exact List.Perm.refl _
                 | assumption
-                | (rw [hshapeLab])
                 | (apply List.Perm.map <;> first | assumption | exact List.Perm.of_eq (congrFun hheld _)))
               | ((try simp only [← hword, ← hdevPending, ← hdevCache, ← hdom, ← hcells]); apply List.Perm.cons <;> first | rfl | exact List.Perm.refl _ | assumption)
               | ((try simp only [State.keeps, State.inDurable, ← hdom, ← hcells, ← hdurRegion]);
@@ -503,13 +482,11 @@ theorem apply_canon_b2a {s s' : State} (h : coreEquivState s s') {t : Step}
                   | (exact True.intro)
                   | exact List.Perm.refl _
                   | assumption
-                  | (rw [hshapeLab])
                   | (apply List.Perm.append <;> first
                       | rfl
                       | (exact True.intro)
                       | exact List.Perm.refl _
                       | assumption
-                      | (rw [hshapeLab])
                       | (simp only [← hword, ← hdevPending, ← hdevCache, ← hcells]; exact List.Perm.refl _))
                   | ((try simp only [← hword, ← hdevPending, ← hdevCache, ← hdom, ← hcells]); apply List.Perm.cons <;> first | rfl | exact List.Perm.refl _ | assumption)
                   | (apply List.Perm.filter <;> assumption) | (rw [hshapeLab, hdevPending, hdevCache])))
@@ -578,13 +555,11 @@ theorem apply_canon_b2b {s s' : State} (h : coreEquivState s s') {t : Step}
               | (exact True.intro)
               | exact List.Perm.refl _
               | assumption
-              | (rw [hshapeLab])
                       | (apply List.Perm.append <;> first
                 | rfl
                 | (exact True.intro)
                 | exact List.Perm.refl _
                 | assumption
-                | (rw [hshapeLab])
                 | (apply List.Perm.map <;> first | assumption | exact List.Perm.of_eq (congrFun hheld _)))
               | ((try simp only [← hword, ← hdevPending, ← hdevCache, ← hdom, ← hcells]); apply List.Perm.cons <;> first | rfl | exact List.Perm.refl _ | assumption)
               | ((try simp only [State.keeps, State.inDurable, ← hdom, ← hcells, ← hdurRegion]);
@@ -606,13 +581,11 @@ theorem apply_canon_b2b {s s' : State} (h : coreEquivState s s') {t : Step}
                   | (exact True.intro)
                   | exact List.Perm.refl _
                   | assumption
-                  | (rw [hshapeLab])
                   | (apply List.Perm.append <;> first
                       | rfl
                       | (exact True.intro)
                       | exact List.Perm.refl _
                       | assumption
-                      | (rw [hshapeLab])
                       | (simp only [← hword, ← hdevPending, ← hdevCache, ← hcells]; exact List.Perm.refl _))
                   | ((try simp only [← hword, ← hdevPending, ← hdevCache, ← hdom, ← hcells]); apply List.Perm.cons <;> first | rfl | exact List.Perm.refl _ | assumption)
                   | (apply List.Perm.filter <;> assumption) | (rw [hshapeLab, hdevPending, hdevCache])))
