@@ -73,7 +73,7 @@ theorem refHwExists : ∃ h : Hw, h.PlatformOk ∧ h.faults = false ∧ h.cpuFau
     · exact rfl
     · exact rfl
     · exact rfl
-    · exact ⟨rfl, by show (512 : Nat) ≠ 0; omega, rfl⟩
+    · exact ⟨rfl, by show (512 : Nat) ≠ 0; omega⟩
     · exact rfl
 
 /-- Overwriting the fault, crash, atomicity, confinement and blind-host fields of a
