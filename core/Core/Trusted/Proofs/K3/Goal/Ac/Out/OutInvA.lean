@@ -22,7 +22,8 @@ open Gabbro.Core.Goal.M1.OutNV
   Every cell is a data cell of a whole number of pages at a page-aligned base, not
   executable, at label `0`, with a raw layout and owner domain `0`; the cells that are
   not freed are pairwise disjoint and were created in the current start. A held handle
-  is writable and names a live or quarantined cell of its generation.
+  is writable and names a live cell of its generation, or a quarantined cell whose
+  generation stands revoked (a quarantine here comes only from a revoke).
 
   The program's own cells are tracked against the control of context `0`: after the
   first page allocation succeeds, handle register `1` holds the first cell (live, at
@@ -146,7 +147,8 @@ def OutRefInv (hw : Hw) (s : State) : Prop :=
     cell.state ≠ .freed → cell'.state ≠ .freed → b + cell.size ≤ b' ∨ b' + cell'.size ≤ b) ∧
   (∀ b cell, s.cells b = some cell → cell.state ≠ .freed → b ∈ s.sinceStart) ∧
   (∀ c cap, cap ∈ s.held c → cap.write = true ∧ ∃ cell, s.cells cap.loc = some cell ∧
-    cap.gen = cell.gen ∧ (cell.state = .live ∨ cell.state = .quarantined)) ∧
+    cap.gen = cell.gen ∧ (cell.state = .live ∨
+      (cell.state = .quarantined ∧ (cap.loc, cap.gen) ∈ s.revoked))) ∧
   s.shapeLab = 0 ∧ s.secretWrites = [] ∧ s.askedBy = [] ∧ s.asked = [] ∧
   (∀ p ∈ s.received, p.1 = 0 ∧ p.2.label = 0 ∧ p.2.payload < 2 ^ 64) ∧
   s.prompted = [] ∧ s.marked = [] ∧ s.noncesSeen = [] ∧ s.keysUsed = [] ∧
@@ -275,7 +277,7 @@ theorem invOutFree_init {M : CodeModel} (hE : M.elaborate = elaborateText)
     cases hb
   have hheldFact : ∀ c cap, cap ∈ s.held c → cap.write = true ∧
       ∃ cell, s.cells cap.loc = some cell ∧ cap.gen = cell.gen ∧
-      (cell.state = .live ∨ cell.state = .quarantined) := by
+      (cell.state = .live ∨ (cell.state = .quarantined ∧ (cap.loc, cap.gen) ∈ s.revoked)) := by
     intro c cap hcap
     rw [congrFun hheld c] at hcap
     cases hcap
