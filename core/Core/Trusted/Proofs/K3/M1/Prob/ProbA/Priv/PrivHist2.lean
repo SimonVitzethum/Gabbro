@@ -220,6 +220,7 @@ theorem priv_hist_facts_step_none_rest {M : CodeModel} (hE : M.elaborate = elabo
     schedAdv_act (code := elaborateText p_priv) (hw := hw) hcond hrecvAt
   have hrnd : randomDraw (Decl.ofText p_priv) (privAdv hw (M.init p_priv) a h0).1 =
       none := by
+    rw [hAdv]
     exact randomDraw_actChoice _ _ _ _ _
   have hlast : lastState (M.init p_priv) (h0 ++ [actChoice (elaborateText p_priv) hw u 0]) =
       (actChoice (elaborateText p_priv) hw u 0).2 := lastState_append_singleton_gen
