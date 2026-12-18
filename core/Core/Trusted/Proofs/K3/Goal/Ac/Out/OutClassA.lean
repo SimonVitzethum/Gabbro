@@ -366,7 +366,7 @@ theorem out_env_free {hw : Hw} (hconf1 : hw.confined 1 = true)
   | crash =>
     simp only [OutsideStep] at hOut
     have hpcv : ((⟨Step.crash.apply u.ref, afterOutside (elaborateText p_out) Step.crash
-        u.ctl, u.uarch, u.timeline⟩ : CSys).ctl 0).pc = 8 := out_entry_elab 0
+        u.ctl, u.uarch, u.timeline⟩ : CSys).ctl 0).pc = 9 := out_entry_elab 0
     refine ⟨⟨outRefInv_crash href0, fun c _ => ⟨?_, ctlBook_init _ c⟩, fun c _ => rfl,
       ctlBook_init _ 0, Or.inl (out_entry_elab 0), fun h => by
         rw [hpcv] at h
@@ -379,7 +379,7 @@ theorem out_env_free {hw : Hw} (hconf1 : hw.confined 1 = true)
         fun h => by rw [hpcv] at h; omega, fun h => by
         rw [hpcv] at h; omega, fun h => by
         rcases h with h | h | h <;> rw [hpcv] at h <;> omega⟩⟩, ?_⟩
-    · show (Ctl.init (elaborateText p_out) _).pc = 8
+    · show (Ctl.init (elaborateText p_out) _).pc = 9
       exact out_entry_elab _
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
         (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))))))))
@@ -448,7 +448,7 @@ theorem out_env_free {hw : Hw} (hconf1 : hw.confined 1 = true)
   | glitch => cases hOut
   | preempt c c' =>
     simp only [OutsideStep] at hOut
-    obtain ⟨houtc, houtc', hst', hend'⟩ := hOut
+    obtain ⟨houtc, houtc', hst', hend', hnoSig⟩ := hOut
     have hc1 : c = 1 := by
       by_contra hc
       rw [houtne c hc] at houtc
@@ -464,7 +464,7 @@ theorem out_env_free {hw : Hw} (hconf1 : hw.confined 1 = true)
     refine ⟨⟨outRefInv_preempt href0, hother, ?_, hbook, hpcrange, hreg3f, hreg0f, hreg2f,
       ?_⟩,
       Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-        (Or.inr (Or.inl rfl)))))))))))⟩
+        (Or.inr (Or.inl ⟨rfl, hnoSig⟩)))))))))))⟩
     · intro x hx
       change upd u.ref.ended 0 true x = false
       rw [updAtOther _ _ hx]

@@ -18,8 +18,8 @@ open Gabbro.Core.Axiomatic
 /-- Acting-step classification at `p_out` from a free start, addresses `21` to `25`. -/
 theorem out_act_free_late {hw : Hw} (hpw : hw.pageWords ≠ 0)
     {u : CSys} (hu : InvOutFree hw u)
-    (hpcr : (u.ctl 0).pc = 21 ∨ (u.ctl 0).pc = 22 ∨ (u.ctl 0).pc = 23 ∨
-      (u.ctl 0).pc = 24 ∨ (u.ctl 0).pc = 25)
+    (hpcr : (u.ctl 0).pc = 22 ∨ (u.ctl 0).pc = 23 ∨ (u.ctl 0).pc = 24 ∨
+      (u.ctl 0).pc = 25 ∨ (u.ctl 0).pc = 26)
     {r : Option Step} {vv : Bool} {d cell w : Nat} {rd : Bool} {v : CSys}
     (hs : CStep (elaborateText p_out) (Decl.ofText p_out) hw u
       (some (.act 0 r vv d cell w rd)) v) :
@@ -33,14 +33,14 @@ theorem out_act_free_late {hw : Hw} (hpw : hw.pageWords ≠ 0)
     have hphase' := hphase hended
     rcases hpcr with hpc | hpc | hpc | hpc | hpc
     · -- const at `21`
-      rw [hpc, out_instr21] at hinstr
+      rw [hpc, out_instr22] at hinstr
       simp only [Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
       have hphase21 := hphase'.2.2.2.2.2.2 (Or.inl hpc)
       obtain ⟨b, g, hcap1, hprog, hheld0⟩ := hphase21
       have hpcv : (upd u.ctl 0 (((u.ctl 0).atJoin (elaborateText p_out)).set 3 1
-          (((u.ctl 0).atJoin (elaborateText p_out)).ctlLab)).next 0).pc = 22 := by
+          (((u.ctl 0).atJoin (elaborateText p_out)).ctlLab)).next 0).pc = 23 := by
         change (u.ctl 0).pc + 1 = 22; omega
       refine ⟨⟨outRefInv_tick href0 0 _ (Instr.const 3 1).readsArrival,
         fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
@@ -69,7 +69,7 @@ theorem out_act_free_late {hw : Hw} (hpw : hw.pageWords ≠ 0)
       · intro _
         exact ⟨b, g, hcap1, hprog, hheld0⟩
     · -- share at `22`
-      rw [hpc, out_instr22] at hinstr
+      rw [hpc, out_instr23] at hinstr
       simp only [Option.some.injEq] at hinstr
       subst hinstr
       have hphase21 := hphase'.2.2.2.2.2.2 (Or.inr (Or.inl hpc))
@@ -121,7 +121,7 @@ theorem out_act_free_late {hw : Hw} (hpw : hw.pageWords ≠ 0)
         exact ⟨b, g, hcap1, ⟨cell, hcells, hstate, hgen, hsize, hkind, hlab2, hlay,
           hexec2, hpurp, hown, halign2, hbnd⟩, hheld0⟩
     · -- revoke at `23`
-      rw [hpc, out_instr23] at hinstr
+      rw [hpc, out_instr24] at hinstr
       simp only [Option.some.injEq] at hinstr
       subst hinstr
       have hphase21 := hphase'.2.2.2.2.2.2 (Or.inr (Or.inr hpc))
@@ -158,7 +158,7 @@ theorem out_act_free_late {hw : Hw} (hpw : hw.pageWords ≠ 0)
       · intro h
         rcases h with h | h | h <;> change (u.ctl 0).pc + 1 = _ at h <;> omega
     · -- send at `24`
-      rw [hpc, out_instr24] at hinstr
+      rw [hpc, out_instr25] at hinstr
       simp only [Option.some.injEq] at hinstr
       subst hinstr
       have hlab0 : joinLabel (joinLabel (joinLabel 0
@@ -200,13 +200,13 @@ theorem out_act_free_late {hw : Hw} (hpw : hw.pageWords ≠ 0)
       · intro h
         rcases h with h | h | h <;> simp only [hpcv] at h <;> omega
     · -- jump at `25`
-      rw [hpc, out_instr25] at hinstr
+      rw [hpc, out_instr26] at hinstr
       simp only [Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
       have hpcv : (upd u.ctl 0 ({ ((u.ctl 0).atJoin (elaborateText p_out)) with
-          pc := 24 } : Ctl) 0).pc = 24 := rfl
-      refine ⟨⟨outRefInv_tick href0 0 _ (Instr.jump 24).readsArrival,
+          pc := 24 } : Ctl) 0).pc = 25 := rfl
+      refine ⟨⟨outRefInv_tick href0 0 _ (Instr.jump 25).readsArrival,
         fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
         hendedOther, ctlBook_atJoin hbook, ?_, ?_, ?_, ?_,
         fun _ => ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩⟩,

@@ -39,10 +39,13 @@ context ended, so answers to ended contexts are steps too, as PERFECT-MODEL §3.
     event: the outside read, state unchanged, as on S `.outsideRead`); an unconfined party (a bus master
     without an IOMMU) writes and reads any word of any
     cell, with any handle or none of the above limits, which breaks memory safety (`MemorySafe`), so only programs whose rows confine every outside party can be
-    accepted. An outside party may also stop a single context of the program between two of its
-    instructions (`Step.preempt`, its handles passing to the outside party as at a program `preempt`):
-    the asynchronous interruption of one context; no handler entry runs in it (row 22, `noSignals`;
-    the language has no handler-entry form). An outside party (the host, a device)
+     accepted. An outside party may also stop a single context of the program between two of its
+     instructions (`Step.preempt`, its handles passing to the outside party as at a program `preempt`)
+     only when row 22 does not hold (`hw.noSignals = false`): under row 22 (`noSignals`) the host
+     stops no single context of the program and lets no handler run in one (the language has no
+     handler-entry form). The case of a host that stops a single thread without row 22, without
+     handing its handles to the outside party, is open work of the model, not an assumption here.
+     An outside party (the host, a device)
     may also provide memory: it allocates a fresh data cell of whole pages (a host maps and a device window covers whole
     pages; no key, never executable, of the
     label the party may receive (its `shape` field carries that label, the party's clearance, so where the cell
@@ -80,7 +83,7 @@ def OutsideStep (decl : Decl) (hw : Hw) (conf : Ctx → Bool) (faults crashes : 
   | .drainDev l => hw.dmaCoherent = false ∧ ∃ c ev, (c, ev) ∈ s.devPending ∧ ev.loc = l
   | .flushDev c _ _ => decl.outside c = true
   | .preempt c c' => decl.outside c = true ∧ decl.outside c' = false ∧ s.started c' = true ∧
-      s.ended c' = false
+      s.ended c' = false ∧ hw.noSignals = false
   | .crash => crashes = true
   | .fault _ v => faults = true ∧ v < 2 ^ 64
   | .writeBack _ => crashes = true

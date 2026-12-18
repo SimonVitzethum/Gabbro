@@ -41,7 +41,7 @@ open Gabbro.Core.Goal.M1.OutNV
 -/
 
 /-- Every context enters `p_out` at its first body line `8`, under the elaboration. -/
-theorem out_entry_elab : ∀ c, (elaborateText p_out).entry c = 8 := by
+theorem out_entry_elab : ∀ c, (elaborateText p_out).entry c = 9 := by
   intro c
   rw [p_out]
   have h := entry_printTextOf_default pOut_declPrintable pOut_textOk pOut_ne c
@@ -107,13 +107,13 @@ theorem out_decl_device_false : ∀ c, (Decl.ofText p_out).device c = false := b
 
 /-- The hardware facts the selected rows of `p_out` carry: party `1` is confined
     (row `32`, which also gives a nonzero page size), pages have at most `512` words
-    (row `304`), DMA is coherent (row `13`), and a revoke flushes the translation
-    cache (row `21`). -/
+    (row `304`), DMA is coherent (row `13`), a revoke flushes the translation
+    cache (row `21`), and no outside stop of a single context occurs (row `22`). -/
 theorem out_rowsFacts {M : CodeModel} (hE : M.elaborate = elaborateText)
     {h : Hw} (hrows : M.rowsHold p_out h) :
     h.confined 1 = true ∧ h.pageWords ≠ 0 ∧ h.pageWords ≤ 2 ^ 9 ∧
-      h.dmaCoherent = true ∧ h.iommuFlushOnRevoke = true := by
-  have hmem : ∀ i ∈ [32, 304, 7, 3, 18, 13, 21], (catalogue i).holds h := by
+      h.dmaCoherent = true ∧ h.iommuFlushOnRevoke = true ∧ h.noSignals = true := by
+  have hmem : ∀ i ∈ [32, 304, 7, 3, 18, 13, 21, 22], (catalogue i).holds h := by
     intro i hi
     exact hrows.1 i (by rw [out_rowsOf hE]; exact hi)
   have h32 := hmem 32 List.mem_cons_self
@@ -124,7 +124,11 @@ theorem out_rowsFacts {M : CodeModel} (hE : M.elaborate = elaborateText)
   have h21 := hmem 21 (List.mem_cons_of_mem 32 (List.mem_cons_of_mem 304
     (List.mem_cons_of_mem 7 (List.mem_cons_of_mem 3
       (List.mem_cons_of_mem 18 (List.mem_cons_of_mem 13 List.mem_cons_self))))))
-  exact ⟨h32.1, h32.2, h304, h13, h21⟩
+  have h22 := hmem 22 (List.mem_cons_of_mem 32 (List.mem_cons_of_mem 304
+    (List.mem_cons_of_mem 7 (List.mem_cons_of_mem 3
+      (List.mem_cons_of_mem 18 (List.mem_cons_of_mem 13
+        (List.mem_cons_of_mem 21 List.mem_cons_self)))))))
+  exact ⟨h32.1, h32.2, h304, h13, h21, h22⟩
 
 /-- A program cell of `p_out`: the live one-page data cell at base `b` of generation
     `g` that a successful page allocation at label and purpose `0` created. -/
@@ -157,37 +161,37 @@ def OutRefInv (hw : Hw) (s : State) : Prop :=
 /-- The phase facts of context `0` of `p_out`, while it has not been forced out. -/
 def OutPhase (hw : Hw) (u : CSys) : Prop :=
   u.ref.ended 0 = false →
-  ((u.ctl 0).pc = 10 → ((u.ctl 0).reg 9 = 1 ∧ ∃ b g, (u.ctl 0).cap 1 = ⟨b, g, true⟩ ∧
+  ((u.ctl 0).pc = 11 → ((u.ctl 0).reg 9 = 1 ∧ ∃ b g, (u.ctl 0).cap 1 = ⟨b, g, true⟩ ∧
       ProgCell hw u.ref b g ∧ (⟨b, g, true⟩ : Cap) ∈ u.ref.held 0) ∨
     ((u.ctl 0).reg 9 = 0 ∧ (u.ctl 0).cap 1 = noCap)) ∧
-  ((u.ctl 0).pc = 11 → (u.ctl 0).reg 9 = 0 ∧ (u.ctl 0).cap 1 = noCap) ∧
-  (((u.ctl 0).pc = 12 ∨ (u.ctl 0).pc = 13 ∨ (u.ctl 0).pc = 14 ∨ (u.ctl 0).pc = 15 ∨
-      (u.ctl 0).pc = 16) → ∃ b g, (u.ctl 0).cap 1 = ⟨b, g, true⟩ ∧ (u.ctl 0).reg 9 = 1 ∧
+  ((u.ctl 0).pc = 12 → (u.ctl 0).reg 9 = 0 ∧ (u.ctl 0).cap 1 = noCap) ∧
+  (((u.ctl 0).pc = 13 ∨ (u.ctl 0).pc = 14 ∨ (u.ctl 0).pc = 15 ∨ (u.ctl 0).pc = 16 ∨
+      (u.ctl 0).pc = 17) → ∃ b g, (u.ctl 0).cap 1 = ⟨b, g, true⟩ ∧ (u.ctl 0).reg 9 = 1 ∧
       ProgCell hw u.ref b g ∧ (⟨b, g, true⟩ : Cap) ∈ u.ref.held 0) ∧
-  (((u.ctl 0).pc = 17 ∨ (u.ctl 0).pc = 18) → ∃ b g, (u.ctl 0).cap 1 = ⟨b, g, true⟩ ∧
+  (((u.ctl 0).pc = 18 ∨ (u.ctl 0).pc = 19) → ∃ b g, (u.ctl 0).cap 1 = ⟨b, g, true⟩ ∧
       ProgCell hw u.ref b g) ∧
-  ((u.ctl 0).pc = 19 → ((u.ctl 0).reg 9 = 1 ∧ ∃ b g, (u.ctl 0).cap 1 = ⟨b, g, true⟩ ∧
+  ((u.ctl 0).pc = 20 → ((u.ctl 0).reg 9 = 1 ∧ ∃ b g, (u.ctl 0).cap 1 = ⟨b, g, true⟩ ∧
       ProgCell hw u.ref b g ∧ (⟨b, g, true⟩ : Cap) ∈ u.ref.held 0) ∨
     ((u.ctl 0).reg 9 = 0 ∧ (u.ctl 0).cap 1 = noCap)) ∧
-  ((u.ctl 0).pc = 20 → (u.ctl 0).reg 9 = 0 ∧ (u.ctl 0).cap 1 = noCap) ∧
-  (((u.ctl 0).pc = 21 ∨ (u.ctl 0).pc = 22 ∨ (u.ctl 0).pc = 23) →
+  ((u.ctl 0).pc = 21 → (u.ctl 0).reg 9 = 0 ∧ (u.ctl 0).cap 1 = noCap) ∧
+  (((u.ctl 0).pc = 22 ∨ (u.ctl 0).pc = 23 ∨ (u.ctl 0).pc = 24) →
     ∃ b g, (u.ctl 0).cap 1 = ⟨b, g, true⟩ ∧ ProgCell hw u.ref b g ∧
       (⟨b, g, true⟩ : Cap) ∈ u.ref.held 0)
 
 /-- The free-start invariant of `p_out`. -/
 def InvOutFree (hw : Hw) (u : CSys) : Prop :=
   OutRefInv hw u.ref ∧
-  (∀ c, c ≠ 0 → (u.ctl c).pc = 8 ∧ CtlBook (u.ctl c)) ∧
+  (∀ c, c ≠ 0 → (u.ctl c).pc = 9 ∧ CtlBook (u.ctl c)) ∧
   (∀ c, c ≠ 0 → u.ref.ended c = false) ∧
   CtlBook (u.ctl 0) ∧
-  ((u.ctl 0).pc = 8 ∨ (u.ctl 0).pc = 9 ∨ (u.ctl 0).pc = 10 ∨ (u.ctl 0).pc = 11 ∨
-    (u.ctl 0).pc = 12 ∨ (u.ctl 0).pc = 13 ∨ (u.ctl 0).pc = 14 ∨ (u.ctl 0).pc = 15 ∨
-    (u.ctl 0).pc = 16 ∨ (u.ctl 0).pc = 17 ∨ (u.ctl 0).pc = 18 ∨ (u.ctl 0).pc = 19 ∨
-    (u.ctl 0).pc = 20 ∨ (u.ctl 0).pc = 21 ∨ (u.ctl 0).pc = 22 ∨ (u.ctl 0).pc = 23 ∨
-    (u.ctl 0).pc = 24 ∨ (u.ctl 0).pc = 25) ∧
-  ((u.ctl 0).pc ≠ 8 → (u.ctl 0).reg 3 = 1) ∧
-  (((u.ctl 0).pc = 13 ∨ (u.ctl 0).pc = 14) → (u.ctl 0).reg 0 = 0) ∧
-  ((u.ctl 0).pc = 14 → (u.ctl 0).reg 2 = 7) ∧
+  ((u.ctl 0).pc = 9 ∨ (u.ctl 0).pc = 10 ∨ (u.ctl 0).pc = 11 ∨ (u.ctl 0).pc = 12 ∨
+    (u.ctl 0).pc = 13 ∨ (u.ctl 0).pc = 14 ∨ (u.ctl 0).pc = 15 ∨ (u.ctl 0).pc = 16 ∨
+    (u.ctl 0).pc = 17 ∨ (u.ctl 0).pc = 18 ∨ (u.ctl 0).pc = 19 ∨ (u.ctl 0).pc = 20 ∨
+    (u.ctl 0).pc = 21 ∨ (u.ctl 0).pc = 22 ∨ (u.ctl 0).pc = 23 ∨ (u.ctl 0).pc = 24 ∨
+    (u.ctl 0).pc = 25 ∨ (u.ctl 0).pc = 26) ∧
+  ((u.ctl 0).pc ≠ 9 → (u.ctl 0).reg 3 = 1) ∧
+  (((u.ctl 0).pc = 14 ∨ (u.ctl 0).pc = 15) → (u.ctl 0).reg 0 = 0) ∧
+  ((u.ctl 0).pc = 15 → (u.ctl 0).reg 2 = 7) ∧
   OutPhase hw u
 
 /-- A context that has started in an invariant state of `p_out` is context `0`. -/
@@ -245,7 +249,7 @@ theorem invOutFree_init {M : CodeModel} (hE : M.elaborate = elaborateText)
       simp only [pOutD]
       rfl
     exact (congrFun hdom c).trans (congrFun hdomT c)
-  have hentry : ∀ c, (ctl c).pc = 8 := by
+  have hentry : ∀ c, (ctl c).pc = 9 := by
     intro c
     rw [(hctl c).1, out_code_eq hE]
     exact out_entry_elab c

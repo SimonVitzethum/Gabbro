@@ -177,8 +177,9 @@ between, a context spawned and its steps, a
     grant or share of a handle and a marked point do
     not synchronise here: B's executions may order them (`handoff`), but its legs hold for executions without these
     edges too, so a context that receives a handle or
-     requires a point orders itself after the giver by a lock, a releasing write or a join. An access or device write
-     through a handle and a later revoke of the same handle (same location and generation, no crash between) also
+     requires a point orders itself after the giver by a lock, a releasing write or a join. An access, device write,
+     grant or share of an outside party through a handle and a later revoke of the same handle (same location
+     and generation, no crash between) also
      synchronise: a revoke removes the mapping, and under catalogue row `21` (`iommuFlush`, an invalidation that
      drains the translated requests, as VT-d and the SMMU provide it) the revoke is finished only once every earlier
      access of an outside party through that mapping has completed. That is real ordering, not a merit of the program,
@@ -221,6 +222,14 @@ def stepSync (run : Run) (i j : Nat) : Prop :=
       (∀ k, k < j → ∀ c₀ d, run[k]? ≠ some (.spawn c₀ c d)) ∧
       ∀ k, i < k → k < j → run[k]? ≠ some .crash) ∨
     (∃ c v e c' h, run[i]? = some (.devWrite c v e) ∧ run[j]? = some (.revoke c' h) ∧
+      v.loc = h.loc ∧ v.gen = h.gen ∧ c ≠ 0 ∧
+      (∀ k, k < j → ∀ c₀ d, run[k]? ≠ some (.spawn c₀ c d)) ∧
+      ∀ k, i < k → k < j → run[k]? ≠ some .crash) ∨
+    (∃ c v dd a shp c' h, run[i]? = some (.grant c dd v a shp) ∧ run[j]? = some (.revoke c' h) ∧
+      v.loc = h.loc ∧ v.gen = h.gen ∧ c ≠ 0 ∧
+      (∀ k, k < j → ∀ c₀ d, run[k]? ≠ some (.spawn c₀ c d)) ∧
+      ∀ k, i < k → k < j → run[k]? ≠ some .crash) ∨
+    (∃ c v dd shp c' h, run[i]? = some (.share c dd v shp) ∧ run[j]? = some (.revoke c' h) ∧
       v.loc = h.loc ∧ v.gen = h.gen ∧ c ≠ 0 ∧
       (∀ k, k < j → ∀ c₀ d, run[k]? ≠ some (.spawn c₀ c d)) ∧
       ∀ k, i < k → k < j → run[k]? ≠ some .crash))

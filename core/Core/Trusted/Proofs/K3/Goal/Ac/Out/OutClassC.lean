@@ -30,7 +30,7 @@ theorem outRefInv_after_emit_take {hw : Hw} (hpw : hw.pageWords ≠ 0)
       hlive, -, -⟩ | ⟨b, g, shp, d, cell, w, vv, rd, rfl, -, hshp, hlive, -, -⟩ |
     ⟨b, g, d, cell, w, vv, rd, rfl, -, hlive, -, -⟩ | ⟨q, d, cell, w, vv, rd, rfl, -, -⟩ |
     ⟨cap, ev, rfl, -, hlab, -, -, -, -, -⟩ | ⟨m, rfl, hl, hp⟩ | ⟨loc, gen, rfl⟩ |
-    rfl | ⟨base, size, pup, rfl, hsizepos, hbasealign, hsizealign, hbound, hover,
+    ⟨rfl, -⟩ | ⟨base, size, pup, rfl, hsizepos, hbasealign, hsizealign, hbound, hover,
       hfreed⟩ | ⟨dd, cap, rfl, -, hwr, husable⟩ | ⟨dd, cap, rfl, -, hwr, husable⟩ |
     rfl | ⟨l, rfl⟩ | ⟨pc, nn, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩)
   · have hemit : CEv.emit (some (.act 0 none vv d cell w rd)) =

@@ -13,32 +13,45 @@ open Gabbro.Core.Axiomatic
 open Gabbro.Core.Goal.M1.OutNV
 
 /-!
-  Why the confinement leg is false at `p_out` (a finding, not a weakening): the
-  outside party `1` may preempt context `0` at any point (`OutsideStep`), but
-  confinement demands that a context force out only a context it spawned in this
-  start, and this start spawns nobody (`spawner` is nowhere `some`). So the
-  one-step run consisting of that preemption breaks `Confinement`, hence no
-  `AGuaranteesFrom` for `p_out` holds. The two earlier counterexamples of this
-  file are gone: the store width repair (`pOutS`, width `1` against
-  `rawLayout`) and the recording rule for outside accesses (`OutsideStep`,
-  `ExecutionOf`) remove their premises.
+  Non-vacuity refuter for row `22` at `p_out`: without the row
+  (`hw.noSignals = false`) the outside party `1` may preempt context `0`
+  (`OutsideStep`), but confinement demands that a context force out only a
+  context it spawned in this start, and this start spawns nobody (`spawner`
+  is nowhere `some`). So the one-step run consisting of that preemption
+  breaks `Confinement`. With row `22` an outside `preempt` step is not legal
+  at all (`out_preempt_blocked_by_row22`), which is why the confinement leg
+  of `p_out` holds (`OutLegsA`). That a host stops a single thread without
+  row `22` yet without handing its handles to the outside party is open
+  work of the model, not shown here.
 -/
 
 /-- In a free-start invariant state of `p_out` no context has a spawner. -/
 theorem out_refInv_spawner_none {hw : Hw} {s : State} (hs : OutRefInv hw s) :
     ∀ c, s.spawner c = none := by
-  obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hspawner,
+  obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hspawner,
     -⟩ := hs
   exact hspawner
 
-/-- The outside preemption of context `0` is a legal outside step in a
-    free-start invariant state where context `0` has not ended. -/
-theorem out_preempt_legal_free {hw : Hw} {u : CSys} (hu : InvOutFree hw u)
-    (hended0 : u.ref.ended 0 = false) :
+/-- Without row `22` (`hw.noSignals = false`), the outside preemption of
+    context `0` is a legal outside step in a free-start invariant state
+    where context `0` has not ended. -/
+theorem out_preempt_legal_free {hw : Hw} (hns : hw.noSignals = false) {u : CSys}
+    (hu : InvOutFree hw u) (hended0 : u.ref.ended 0 = false) :
     OutsideStep (Decl.ofText p_out) hw hw.confined hw.faults hw.crashes u.ref
       (.preempt 1 0) := by
   simp only [OutsideStep]
-  exact ⟨pOut_decl.1, out_outside0, hu.1.1 0, hended0⟩
+  exact ⟨pOut_decl.1, out_outside0, hu.1.1 0, hended0, hns⟩
+
+/-- With row `22` (`hw.noSignals = true`) no outside preemption of context
+    `0` is a legal outside step, in any state. -/
+theorem out_preempt_blocked_by_row22 {hw : Hw} (hns : hw.noSignals = true) {u : CSys} :
+    ¬ OutsideStep (Decl.ofText p_out) hw hw.confined hw.faults hw.crashes u.ref
+      (.preempt 1 0) := by
+  intro h
+  simp only [OutsideStep] at h
+  have hsig := h.2.2.2.2
+  rw [hns] at hsig
+  cases hsig
 
 /-- Confinement fails at the outside preemption in every free-start invariant
     state of `p_out`: context `0` has no spawner, let alone `1`. -/
@@ -49,14 +62,15 @@ theorem out_preempt_not_confinementAt_free {hw : Hw} {u : CSys} (hu : InvOutFree
   rw [out_refInv_spawner_none hu.1 0] at h
   cases h
 
-/-- The outside preemption is the first step of a canonical run of `p_out`. -/
-theorem out_preempt_first_step_canonical {hw : Hw} :
+/-- Without row `22`, the outside preemption is the first step of a canonical
+    run of `p_out`. -/
+theorem out_preempt_first_step_canonical {hw : Hw} (hns : hw.noSignals = false) :
     ∃ v, CStep (elaborateText p_out) (Decl.ofText p_out) hw (M1.init p_out)
       (some (.env (.preempt 1 0))) v := by
   have hout : OutsideStep (Decl.ofText p_out) hw hw.confined hw.faults hw.crashes
       (M1.init p_out).ref (.preempt 1 0) := by
     simp only [OutsideStep]
-    exact ⟨pOut_decl.1, out_outside0, rfl, rfl⟩
+    exact ⟨pOut_decl.1, out_outside0, rfl, rfl, hns⟩
   exact ⟨_, CStep.env hout⟩
 
 /-- The one-step emitted run of that preemption breaks confinement from the
@@ -81,20 +95,14 @@ theorem out_not_aGuaranteesFrom_preempt {hw : Hw} :
   rw [hsp] at hconf
   cases hconf
 
-/-- There is a hardware choice satisfying the rows of `p_out` and a one-step
-    canonical run of `p_out` whose `AGuaranteesFrom` fails. -/
-theorem out_exists_run_not_aGuarantees :
-    ∃ (hw : Hw) (es : List (Option CEv)) (u : CSys),
-      M1.rowsHold p_out hw ∧
-      ReachesBy (M1.step p_out hw) (M1.init p_out) es u ∧
-      ¬ M1.AGuaranteesFrom p_out hw (M1.start p_out) es := by
-  obtain ⟨hw, hrows, -, -, -, -⟩ := out_rowsHold_witness (M := M1) rfl
-  obtain ⟨v, hstep⟩ := out_preempt_first_step_canonical (hw := hw)
-  refine ⟨hw, [some (.env (.preempt 1 0))], v, hrows, ?_, out_not_aGuaranteesFrom_preempt⟩
-  have hstepEq : M1.step p_out hw =
-      CStep (elaborateText p_out) (Decl.ofText p_out) hw := by
-    simp only [CodeModel.step, CodeModel.decl, out_code_eq (M := M1) rfl]
-  rw [hstepEq]
-  exact ReachesBy.cons _ hstep (ReachesBy.refl _)
+/-- Non-vacuity of row `22` at `p_out`: on hardware without the row there is a
+    canonical run of `p_out` (the outside preemption) whose confinement fails;
+    with the row the step is not legal (`out_preempt_blocked_by_row22`). -/
+theorem out_preempt_without_row22_not_confinement :
+    ∃ hw : Hw, hw.noSignals = false ∧
+      (∃ v, CStep (elaborateText p_out) (Decl.ofText p_out) hw (M1.init p_out)
+        (some (.env (.preempt 1 0))) v) ∧
+      ¬ Confinement (M1.start p_out) [.preempt 1 0] :=
+  ⟨hwZero, rfl, out_preempt_first_step_canonical rfl, out_preempt_run_not_confinement⟩
 
 end Gabbro.Core.Goal.M1.Ac
