@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Proofs.K3.Goal.FreeSessCActA
 public import Core.Trusted.Proofs.K3.M1.Conc.Session2.Rows
+public import Core.Trusted.Proofs.K3.M1.Conc.Session.AllStepsA
 
 @[expose] public section
 
