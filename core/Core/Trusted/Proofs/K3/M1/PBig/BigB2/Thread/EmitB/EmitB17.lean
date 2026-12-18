@@ -85,7 +85,8 @@ theorem genB_emit_at_else_6b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
               rcases hK4 with hK1 | hK1 | hK1 | hK1
               all_goals first
           | (rw [hK1] at hR
-             rcases genCapRangeB_succ1 hR with h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1
+             rcases genCapRangeB_succ1 hR with h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1
+               | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1
              all_goals first
                | exact absurd h1 (by simp only [hpc]; omega)
                | (rcases hdisj with hneg | hneg <;> first
