@@ -350,7 +350,7 @@ theorem out_act_free_early {hw : Hw} (hpw : hw.pageWords ≠ 0)
           Nat.zero_or]
       cases hexec
       have hpcv : (upd u.ctl 0 (((u.ctl 0).atJoin (elaborateText p_out)).next) 0).pc =
-          15 := by
+          16 := by
         change (u.ctl 0).pc + 1 = 16; omega
       simp only [hcap1a, hreg0a, hreg2a, haddr, hlabel0, authMsg]
       refine ⟨⟨outRefInv_tick (@outRefInv_access_label0 hw u.ref href0 0 ⟨b, g, true⟩
