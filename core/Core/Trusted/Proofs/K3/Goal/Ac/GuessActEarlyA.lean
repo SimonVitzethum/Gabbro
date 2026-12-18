@@ -17,8 +17,7 @@ open Gabbro.Core.Axiomatic
 /-- Acting-step classification at `p_guess` from a free start. -/
 theorem guess_act_early_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false)
     {u : CSys} (hu : InvGuessFree u)
-    (hpcr : (u.ctl 0).pc = 10 ∨ (u.ctl 0).pc = 11 ∨ (u.ctl 0).pc = 12 ∨ (u.ctl 0).pc = 13 ∨
-      (u.ctl 0).pc = 14 ∨ (u.ctl 0).pc = 15 ∨ (u.ctl 0).pc = 16 ∨ (u.ctl 0).pc = 17)
+    (hpcr : (u.ctl 0).pc = 10 ∨ (u.ctl 0).pc = 11 ∨ (u.ctl 0).pc = 12 ∨ (u.ctl 0).pc = 13 ∨ (u.ctl 0).pc = 14 ∨ (u.ctl 0).pc = 15 ∨ (u.ctl 0).pc = 16 ∨ (u.ctl 0).pc = 17)
     {r : Option Step} {vv : Bool} {d cell w : Nat} {rd : Bool} {v : CSys}
     (hs : CStep (elaborateText p_guess) (Decl.ofText p_guess) hw u
       (some (.act 0 r vv d cell w rd)) v) :
@@ -96,8 +95,7 @@ theorem guess_act_early_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
         rfl
       · intro h; change 16 ≤ (u.ctl 0).pc + 1 at h; omega
       · intro h; change (u.ctl 0).pc + 1 < 27 at h; show u.ref.ended 0 = false; exact hendedLt (by omega)
-      · exact Or.inl ⟨hw.dur (Instr.ask 7) (u.uarch (hw.timingCell (u.ref.dom 0))) (ctlView (u.ctl 0) (Instr.ask 7)),
-          hw.timingCell (u.ref.dom 0), hw.touch (u.uarch (hw.timingCell (u.ref.dom 0))) (Instr.ask 7) (touchOf (u.ctl 0) ((u.ctl 0).atJoin (elaborateText p_guess)).next (Instr.ask 7)), _, _, by rw [show ((u.ctl 0).atJoin (elaborateText p_guess)).reg 7 = 0 from hreg7 (by omega)], hpc⟩
+      · exact Or.inl ⟨hw.dur (Instr.ask 7) (u.uarch (hw.timingCell (u.ref.dom 0))) (ctlView (u.ctl 0) (Instr.ask 7)), hw.timingCell (u.ref.dom 0), hw.touch (u.uarch (hw.timingCell (u.ref.dom 0))) (Instr.ask 7) (touchOf (u.ctl 0) ((u.ctl 0).atJoin (elaborateText p_guess)).next (Instr.ask 7)), _, _, by rw [show ((u.ctl 0).atJoin (elaborateText p_guess)).reg 7 = 0 from hreg7 (by omega)], hpc⟩
     · -- take at `13`
       rw [hpc, guess_instr_elab] at hinstr
       simp only [show ¬((13 : Nat) = 10) by omega,
@@ -128,8 +126,7 @@ theorem guess_act_early_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
       subst hinstr
       cases hexec
       have hlb : joinLabel (joinLabel ((((u.ctl 0).atJoin (elaborateText p_guess)).msg 1).elim 0 Msg.label)
-          (((u.ctl 0).atJoin (elaborateText p_guess)).msgLab 1))
-          (((u.ctl 0).atJoin (elaborateText p_guess)).ctlLab) = 0 := by
+          (((u.ctl 0).atJoin (elaborateText p_guess)).msgLab 1)) (((u.ctl 0).atJoin (elaborateText p_guess)).ctlLab) = 0 := by
         have hmsgLab1 : ((u.ctl 0).atJoin (elaborateText p_guess)).msgLab 1 = 0 := (ctlBook_atJoin hbook).2.2.1 1
         have helim : (((u.ctl 0).atJoin (elaborateText p_guess)).msg 1).elim 0 Msg.label = 0 := by
           cases hmsg : ((u.ctl 0).atJoin (elaborateText p_guess)).msg 1 with
@@ -178,12 +175,10 @@ theorem guess_act_early_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
       · intro h; change (u.ctl 0).pc + 1 ≤ 12 at h; omega
       · intro h1 h2; change 13 ≤ (u.ctl 0).pc + 1 at h1; change (u.ctl 0).pc + 1 ≤ 15 at h2; omega
       · intro h; show u.ref.askedBy ++ [(0, ((u.ctl 0).atJoin (elaborateText p_guess)).reg 8)] = [(0, 0), (0, 1)]
-        rw [show ((u.ctl 0).atJoin (elaborateText p_guess)).reg 8 = 1
-          from hreg8 (by omega) (by omega), hask1 (by omega) (by omega)]
+        rw [show ((u.ctl 0).atJoin (elaborateText p_guess)).reg 8 = 1 from hreg8 (by omega) (by omega), hask1 (by omega) (by omega)]
         rfl
       · intro h; change (u.ctl 0).pc + 1 < 27 at h; show u.ref.ended 0 = false; exact hendedLt (by omega)
-      · exact Or.inr (Or.inl ⟨hw.dur (Instr.ask 8) (u.uarch (hw.timingCell (u.ref.dom 0))) (ctlView (u.ctl 0) (Instr.ask 8)),
-          hw.timingCell (u.ref.dom 0), hw.touch (u.uarch (hw.timingCell (u.ref.dom 0))) (Instr.ask 8) (touchOf (u.ctl 0) ((u.ctl 0).atJoin (elaborateText p_guess)).next (Instr.ask 8)), _, _, by rw [show ((u.ctl 0).atJoin (elaborateText p_guess)).reg 8 = 1 from hreg8 (by omega) (by omega)], hpc⟩)
+      · exact Or.inr (Or.inl ⟨hw.dur (Instr.ask 8) (u.uarch (hw.timingCell (u.ref.dom 0))) (ctlView (u.ctl 0) (Instr.ask 8)), hw.timingCell (u.ref.dom 0), hw.touch (u.uarch (hw.timingCell (u.ref.dom 0))) (Instr.ask 8) (touchOf (u.ctl 0) ((u.ctl 0).atJoin (elaborateText p_guess)).next (Instr.ask 8)), _, _, by rw [show ((u.ctl 0).atJoin (elaborateText p_guess)).reg 8 = 1 from hreg8 (by omega) (by omega)], hpc⟩)
     · -- take at `16`
       rw [hpc, guess_instr_elab] at hinstr
       simp only [show ¬((16 : Nat) = 10) by omega,
@@ -216,8 +211,7 @@ theorem guess_act_early_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
       subst hinstr
       cases hexec
       have hlb : joinLabel (joinLabel ((((u.ctl 0).atJoin (elaborateText p_guess)).msg 1).elim 0 Msg.label)
-          (((u.ctl 0).atJoin (elaborateText p_guess)).msgLab 1))
-          (((u.ctl 0).atJoin (elaborateText p_guess)).ctlLab) = 0 := by
+          (((u.ctl 0).atJoin (elaborateText p_guess)).msgLab 1)) (((u.ctl 0).atJoin (elaborateText p_guess)).ctlLab) = 0 := by
         have hmsgLab1 : ((u.ctl 0).atJoin (elaborateText p_guess)).msgLab 1 = 0 := (ctlBook_atJoin hbook).2.2.1 1
         have helim : (((u.ctl 0).atJoin (elaborateText p_guess)).msg 1).elim 0 Msg.label = 0 := by
           cases hmsg : ((u.ctl 0).atJoin (elaborateText p_guess)).msg 1 with
