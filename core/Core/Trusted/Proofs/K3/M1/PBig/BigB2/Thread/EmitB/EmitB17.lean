@@ -102,7 +102,7 @@ theorem genB_emit_at_else_6b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                     | exact hneg (Or.inl (hK1.symm ▸ h1))
                     | exact (hneg rfl).elim)
                | refine hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, cellsAt_alloc_succ (kind := 0) (ly := 0) hev, ?_⟩
-                          intro hcon; cases hcon
+                       intro hcon; cases hcon
                | (rw [hpc] at h1; unfold GenCapRangeB at h1; omega))
           | (rw [hK1] at hR
              rcases genCapRangeB_succ3 hR with h1 | h1
@@ -112,7 +112,7 @@ theorem genB_emit_at_else_6b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                     | exact hneg (Or.inl (hK1.symm ▸ h1))
                     | exact (hneg rfl).elim)
                | refine hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, cellsAt_alloc_succ (kind := 0) (ly := 0) hev, ?_⟩
-                          intro hcon; cases hcon
+                       intro hcon; cases hcon
                | (rw [hpc] at h1; unfold GenCapRangeB at h1; omega))
           | (rw [hK1] at hR
              rcases genCapRangeB_succ4 hR with h1 | h1
@@ -122,7 +122,7 @@ theorem genB_emit_at_else_6b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                     | exact hneg (Or.inl (hK1.symm ▸ h1))
                     | exact (hneg rfl).elim)
                | refine hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, cellsAt_alloc_succ (kind := 0) (ly := 0) hev, ?_⟩
-                          intro hcon; cases hcon
+                       intro hcon; cases hcon
                | (rw [hpc] at h1; unfold GenCapRangeB at h1; omega))
 
             )
@@ -162,14 +162,24 @@ theorem genB_emit_at_else_6b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                      try simp only [TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared, TCtl.atJoin,
                        ↓reduceIte]; done)
                   | (refine hnocr i _ _ _ _ _ _ ⟨?_, ?_, ?_⟩
-                          · exact ⟨_, _, _, _, hev⟩
-                          · exact @cellsAt_alloc_succ _ i _ _ _ _ _ _ _ 0 _ _ 0 _ _ hev
-                          · intro hcon; cases hcon)
+                     · exact ⟨_, _, _, _, hev⟩
+                     · exact @cellsAt_alloc_succ _ i _ _ _ _ _ _ _ 0 _ _ 0 _ _ hev
+                     · intro hcon; cases hcon)
               · first
                   | (refine hnocr i _ _ _ _ _ _ ⟨?_, ?_, ?_⟩
-                          · exact ⟨_, _, _, _, hev⟩
-                          · exact @cellsAt_alloc_succ _ i _ _ _ _ _ _ _ 0 _ _ 0 _ _ hev
-                          · intro hcon; cases hcon)
+                     · exact ⟨_, _, _, _, hev⟩
+                     · exact @cellsAt_alloc_succ _ i _ _ _ _ _ _ _ 0 _ _ 0 _ _ hev
+                     · intro hcon; cases hcon)
+                  | (apply hneg
+                     exact Or.inr ⟨s2, hL, hr⟩)
+                  | (unfold LinkPair LinkPairB at hL
+                     exact hneg (Or.inl (by unfold GenCapRange GenCapRangeB; omega)))
+                  | (simp only [TCtl.put, ↓reduceIte] at hr
+                     omega)
+                  | (exact absurd hL (by unfold LinkPair LinkPairB; clear * - hpc hpc'; omega))
+                  | (apply hneg
+                     try simp only [TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared, TCtl.atJoin,
+                       ↓reduceIte]; done)
 ))
 
 end Gabbro.Core.Goal.M1.BigB
