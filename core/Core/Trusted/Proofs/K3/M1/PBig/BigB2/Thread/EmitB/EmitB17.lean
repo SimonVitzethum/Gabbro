@@ -157,7 +157,7 @@ theorem genB_emit_at_else_6b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                      exact Or.inl hR)
                   | (unfold GenCapRange GenCapRangeB at hR
                      exact hneg (Or.inl (by unfold GenCapRange GenCapRangeB; omega)))
-                  | (exact absurd hR (by unfold GenCapRange GenCapRangeB; omega))
+                  | (exact absurd hR (by omega))
                   | (apply hneg
                      try simp only [TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared, TCtl.atJoin,
                        ↓reduceIte]; done)
