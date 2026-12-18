@@ -24,7 +24,7 @@ def a6 : Event := { ctx := 1, kind := .write, loc := 1, order := .rlx, value := 
 def crash6Decl : Decl := { trivialDecl with recover := fun img => img 1 == 6 }
 
 def runCrashImg : Run :=
-  [.alloc 0 1 1 0 .data 0 0 secretLayout false 0, .spawn 0 1 0, .share 0 1 (capAt 1),
+  [.alloc 0 1 1 0 .data 0 0 secretLayout false 0, .spawn 0 1 0, .share 0 1 (capAt 1) 0,
    .access 0 (capAt 1) a5 none 0, .access 1 (capAt 1) a6 none 0, .persist 1 (capAt 1), .crash]
 
 /-- The contents in which the first write is durable. -/
