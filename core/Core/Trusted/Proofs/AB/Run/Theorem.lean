@@ -361,10 +361,11 @@ revocation at its index (whose cell it names), and no flush of its window came s
 theorem devCache_mem_revoke {dom : Ctx → Domain} {run : Run} :
     ∀ n, n ≤ run.length → ∀ (l : Loc) (g sz : Nat),
       (l, g, sz) ∈ ((State.empty dom dR).after (run.take n)).devCache →
-      ∃ r c' via' cell, r < n ∧ run[r] = .revoke c' via' ∧ via'.loc = l ∧ via'.gen = g ∧
+      ∃ r (hrlen : r < run.length) c' via' cell, r < n ∧ run[r] = .revoke c' via' ∧ via'.loc = l ∧
+        via'.gen = g ∧
         (((State.empty dom dR).after (run.take r)).cells l) = some cell ∧ cell.gen = g ∧
         cell.size = sz ∧
-        ∀ f cf, r < f → f < n → run[f] ≠ .flushDev cf l g := by
+        ∀ f cf, r < f → f < n → ∀ (hf : f < run.length), run[f] ≠ .flushDev cf l g := by
   intro n
   induction n with
   | zero =>
@@ -387,10 +388,10 @@ theorem devCache_mem_revoke {dom : Ctx → Domain} {run : Run} :
             else ((State.empty dom dR).after (run.take n)).devCache
           | none => ((State.empty dom dR).after (run.take n)).devCache) at h
         rw [hcell] at h
-        obtain ⟨r, c0, via0, cell, hr, hstep, hloc, hgen, hcell0, hgen0, hsz0, hfree⟩ :=
+        obtain ⟨r, hrlen, c0, via0, cell, hr, hstep, hloc, hgen, hcell0, hgen0, hsz0, hfree⟩ :=
           ih (by omega) l g sz h
-        exact ⟨r, c0, via0, cell, by omega, hstep, hloc, hgen, hcell0, hgen0, hsz0,
-          fun f cf hf1 hf2 => hfree f cf hf1 (by omega)⟩
+        exact ⟨r, hrlen, c0, via0, cell, by omega, hstep, hloc, hgen, hcell0, hgen0, hsz0,
+          fun f cf hf1 hf2 _ => hfree f cf hf1 (by omega) (by omega)⟩
       | some cell =>
         by_cases hgen : cell.gen = via'.gen
         · change (l, g, sz) ∈ (match ((State.empty dom dR).after (run.take n)).cells via'.loc with
@@ -402,12 +403,12 @@ theorem devCache_mem_revoke {dom : Ctx → Domain} {run : Run} :
           simp only [hgen, ↓reduceIte] at h
           rcases List.mem_cons.mp h with hhead | htail
           · cases hhead
-            exact ⟨n, c', via', cell, Nat.lt_succ_self n, rfl, rfl, rfl, hcell, hgen, rfl,
-              fun f cf hf1 hf2 _ => by omega⟩
-          · obtain ⟨r, c0, via0, cell0, hr, hstep, hloc, hgen0, hcell0, hgen00, hsz0, hfree⟩ :=
+            exact ⟨n, by omega, c', via', cell, Nat.lt_succ_self n, rfl, rfl, rfl, hcell, hgen, rfl,
+              fun f cf hf1 hf2 _ _ => by omega⟩
+          · obtain ⟨r, hrlen, c0, via0, cell0, hr, hstep, hloc, hgen0, hcell0, hgen00, hsz0, hfree⟩ :=
               ih (by omega) l g sz htail
-            exact ⟨r, c0, via0, cell0, by omega, hstep, hloc, hgen0, hcell0, hgen00, hsz0,
-              fun f cf hf1 hf2 => hfree f cf hf1 (by omega)⟩
+            exact ⟨r, hrlen, c0, via0, cell0, by omega, hstep, hloc, hgen0, hcell0, hgen00, hsz0,
+              fun f cf hf1 hf2 _ => hfree f cf hf1 (by omega) (by omega)⟩
         · change (l, g, sz) ∈ (match ((State.empty dom dR).after (run.take n)).cells via'.loc with
             | some cell => if cell.gen = via'.gen then
                 (via'.loc, via'.gen, cell.size) :: ((State.empty dom dR).after (run.take n)).devCache
@@ -415,21 +416,21 @@ theorem devCache_mem_revoke {dom : Ctx → Domain} {run : Run} :
             | none => ((State.empty dom dR).after (run.take n)).devCache) at h
           rw [hcell] at h
           simp only [hgen, ↓reduceIte] at h
-          obtain ⟨r, c0, via0, cell0, hr, hstep, hloc, hgen0, hcell0, hgen00, hsz0, hfree⟩ :=
+          obtain ⟨r, hrlen, c0, via0, cell0, hr, hstep, hloc, hgen0, hcell0, hgen00, hsz0, hfree⟩ :=
             ih (by omega) l g sz h
-          exact ⟨r, c0, via0, cell0, by omega, hstep, hloc, hgen0, hcell0, hgen00, hsz0,
-            fun f cf hf1 hf2 => hfree f cf hf1 (by omega)⟩
+          exact ⟨r, hrlen, c0, via0, cell0, by omega, hstep, hloc, hgen0, hcell0, hgen00, hsz0,
+            fun f cf hf1 hf2 _ => hfree f cf hf1 (by omega) (by omega)⟩
     | flushDev cf' loc' gen' =>
       change (l, g, sz) ∈ (((State.empty dom dR).after (run.take n)).devCache.filter
         (fun e => !(e.1 = loc' ∧ e.2.1 = gen'))) at h
       rw [List.mem_filter] at h
       obtain ⟨hmem, hne⟩ := h
-      obtain ⟨r, c0, via0, cell0, hr, hstep, hloc, hgen0, hcell0, hgen00, hsz0, hfree⟩ :=
+      obtain ⟨r, hrlen, c0, via0, cell0, hr, hstep, hloc, hgen0, hcell0, hgen00, hsz0, hfree⟩ :=
         ih (by omega) l g sz hmem
-      refine ⟨r, c0, via0, cell0, by omega, hstep, hloc, hgen0, hcell0, hgen00, hsz0, ?_⟩
-      intro f cf hf1 hf2 hcon
+      refine ⟨r, hrlen, c0, via0, cell0, by omega, hstep, hloc, hgen0, hcell0, hgen00, hsz0, ?_⟩
+      intro f cf hf1 hf2 _ hcon
       by_cases hf3 : f < n
-      · exact hfree f cf hf1 hf3 hcon
+      · exact hfree f cf hf1 hf3 (by omega) hcon
       · have hfn : f = n := by omega
         subst hfn
         cases hcon
@@ -439,12 +440,12 @@ theorem devCache_mem_revoke {dom : Ctx → Domain} {run : Run} :
       change (l, g, sz) ∈ ([] : List (Loc × Nat × Nat)) at h
       cases h
     | _ =>
-      obtain ⟨r, c0, via0, cell0, hr, hstep, hloc, hgen0, hcell0, hgen00, hsz0, hfree⟩ :=
+      obtain ⟨r, hrlen, c0, via0, cell0, hr, hstep, hloc, hgen0, hcell0, hgen00, hsz0, hfree⟩ :=
         ih (by omega) l g sz h
-      refine ⟨r, c0, via0, cell0, by omega, hstep, hloc, hgen0, hcell0, hgen00, hsz0, ?_⟩
-      intro f cf hf1 hf2 hcon
+      refine ⟨r, hrlen, c0, via0, cell0, by omega, hstep, hloc, hgen0, hcell0, hgen00, hsz0, ?_⟩
+      intro f cf hf1 hf2 _ hcon
       by_cases hf3 : f < n
-      · exact hfree f cf hf1 hf3 hcon
+      · exact hfree f cf hf1 hf3 (by omega) hcon
       · have hfn : f = n := by omega
         subst hfn
         cases hcon
@@ -584,7 +585,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
             rw [hl, hgg] at hin
             exact hnotrev hin
           · right
-            obtain ⟨r, c', via', cellU, hrlt, hrevstep, hloc', hgen', hcellU, hgenU, hszU, hfree⟩ :=
+            obtain ⟨r, _, c', via', cellU, hrlt, hrevstep, hloc', hgen', hcellU, hgenU, hszU, hfree⟩ :=
               devCache_mem_revoke (run := emitted CEv.emit es) p.1 (Nat.le_of_lt hpl) via.loc via.gen sz hcache
             refine ⟨hflush, r, c', toHandle via', hrlt, ?_, ?_, ?_, ?_⟩
             · exact reading_at_step (s₀ := State.empty dom dR) hrevstep
@@ -596,7 +597,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
               | flushDev cf l g =>
                 simp only [hrf, readStep] at hfstep
                 cases hfstep
-                exact hfree f o hf1 hf2 hrf
+                exact hfree f o hf1 hf2 (by omega) hrf
               | _ =>
                 simp only [hrf, readStep] at hfstep
                 cases hfstep
@@ -610,7 +611,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
                 (toCellKind cellU.kind cellU.exec) cellU.purpose du cellU.layout shp)
             rw [hgenU]
             exact he
-          · obtain ⟨r, c', via', cellU, hrlt, hrevstep, hloc', hgen', hcellU, hgenU, hszU, hfree⟩ :=
+          · obtain ⟨r, _, c', via', cellU, hrlt, hrevstep, hloc', hgen', hcellU, hgenU, hszU, hfree⟩ :=
               devCache_mem_revoke (run := emitted CEv.emit es) p.1 (Nat.le_of_lt hpl) via.loc via.gen sz hcache
             obtain ⟨a, c'', du, shp, _, he⟩ :=
               cells_created_kind dom (emitted CEv.emit es) r (by omega) via.loc cellU hcellU
