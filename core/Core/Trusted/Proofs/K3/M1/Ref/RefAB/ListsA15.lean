@@ -384,7 +384,7 @@ theorem r5_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
         rw [hes1]
         simp only [r5Evs]
         exact rfl
-      refine ⟨r5Evs _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _,
+      refine ⟨
         dC, cell1, w1, visA, dA, cell2, w2, visBr, dBr, cellBr, wBr, visAsk, dAsk, cellAsk,
         wAsk, visTake, dTake, cellTake, wTake,
         (visibleTo v5.ref none),
