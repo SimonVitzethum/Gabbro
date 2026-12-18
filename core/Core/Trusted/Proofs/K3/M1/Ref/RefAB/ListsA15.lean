@@ -37,7 +37,7 @@ theorem r5_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
       cellAsk, wAsk, visTake, dTake, cellTake, wTake, v1, v2, vb, v3, v4, v5, hreach1, hes1,
       hem, hafter1, hout0, hqlabel, hcode, hj3, hctlLab_of, hpc5, hatJoinV4ctl, hctlLabV4,
       hlab3v4, hreg3v4, hrecvlist, hstart4, hend4, hexec3ex, hdA, href1', href2', hrefB', href3',
-      href4', href5'⟩ := r5_run_a hE hpage
+      href4', href5', hvctl5⟩ := r5_run_a hE hpage
   obtain ⟨l4, hexec3⟩ := hexec3ex
   have hexec3' := hexec3
   cases hexec3' with
@@ -64,8 +64,8 @@ theorem r5_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
       rw [updAtSelf, hlab3v4, hctlLabV4, hreg3v4]
       simp only [newestReceived, hrecvlist]
       rfl
-    have hstart5' : v5.ref.started 0 = true := by rw [href5]; exact hstart4
-    have hend5 : v5.ref.ended 0 = false := by rw [href5]; exact hend4
+    have hstart5' : v5.ref.started 0 = true := by rw [href5']; exact hstart4
+    have hend5 : v5.ref.ended 0 = false := by rw [href5']; exact hend4
     have hinstr4 : (M.code r5).instr (v5.ctl 0).pc = some (.msgPayload 2 4) := by
       rw [hpc5, hcode]
       have h0 := elaborateText_printTextOf_instr r5_textOk r5_ne (i := 6) (s := .msgPayload (.num 2) (.num 4))
@@ -222,6 +222,7 @@ theorem r5_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
           (.access 0 ⟨0, 0, true⟩ ⟨0, .write, 7, .sc, 7, none, 1, 0, 1⟩ none d5))
           (.tick 0 (h.dur (.store 1 2 2 .sc 0 1 none) (v6.uarch (h.timingCell (v6.ref.dom 0)))
             (ctlView (v6.ctl 0) (.store 1 2 2 .sc 0 1 none)))
+            (Instr.store 1 2 2 .sc 0 1 none).readsArrival) := href7
       have hstate : ∀ es : List (Option CEv), List.take 18 (emitted CEv.emit es) =
             [            (.tick 0 (h.dur (.const 0 512) ((M.init r5).uarch (h.timingCell ((M.init r5).ref.dom 0)))
               (ctlView ((M.init r5).ctl 0) (.const 0 512))) false),
