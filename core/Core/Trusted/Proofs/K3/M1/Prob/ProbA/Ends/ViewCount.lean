@@ -151,6 +151,18 @@ theorem recvsBy_eq_recvEvCount {decl : Decl} {c q : Nat} {h : List Choice}
         · simp only [recvPred, h1, CEv.emit, List.countP_nil, List.filter_cons,
             List.filter_nil, List.length_nil, ↓reduceIte, Bool.false_eq_true, if_false,
             eq_self_iff_true]
+        · simp only [h1, CEv.emit, answersTo, List.countP_cons, List.countP_nil,
+            List.filter_cons, List.filter_nil, List.length_nil, List.length_cons,
+            ↓reduceIte, Bool.false_eq_true, add_zero, List.cons_append, List.nil_append,
+            zero_add, eq_self_iff_true]
+        · simp only [h1, CEv.emit, answersTo, List.countP_cons, List.countP_nil,
+            List.filter_cons, List.filter_nil, List.length_nil, List.length_cons,
+            ↓reduceIte, Bool.false_eq_true, add_zero, List.cons_append, List.nil_append,
+            zero_add, eq_self_iff_true]
+        · simp only [h1, CEv.emit, answersTo, List.countP_cons, List.countP_nil,
+            List.filter_cons, List.filter_nil, List.length_nil, List.length_cons,
+            ↓reduceIte, Bool.false_eq_true, add_zero, List.cons_append, List.nil_append,
+            zero_add, eq_self_iff_true]
       | some ev =>
         cases ev with
         | act c1 r vv dd cell w rd =>
