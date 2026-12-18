@@ -314,6 +314,8 @@ def Execution.UpdateValue (x : Execution) (u v : Nat) : Prop :=
     x.event u = some (.alloc c base size gen owner label kind purpose d
     ly shp)) ∨
     (∃ c h, x.event u = some (.erase c h))) ∧ v = 0 ∨
+  (∃ l' w h e, x.event u = some (.drainDev l') ∧ x.event w = some (.devWrite h e) ∧
+    e.value = v ∧ w < u) ∨
   ∃ l, x.Faults u l v
 
 end Gabbro.Core.Axiomatic
