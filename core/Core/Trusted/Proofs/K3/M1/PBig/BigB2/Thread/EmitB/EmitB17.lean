@@ -145,13 +145,7 @@ theorem genB_emit_at_else_6b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                  | rfl
                  | (by_cases h1 : K = 1 <;> by_cases h2 : K = 2 <;>
                      by_cases h3 : K = 3 <;> by_cases h4 : K = 4 <;>
-                     simp only [h1, h2, h3, h4, TCtl.put, TCtl.atJoin, ↓reduceIte] <;>
-                       first
-                         | (exact absurd h1 (by omega))
-                         | (exact absurd h2 (by omega))
-                         | (exact absurd h3 (by omega))
-                         | (exact absurd h4 (by omega))
-                         | rfl))).elim
+                     simp only [h1, h2, h3, h4, TCtl.put, TCtl.atJoin, ↓reduceIte] <;> done))).elim
            | exact hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, cellsAt_alloc_succ (kind := 0) (ly := 0) hev,
                by intro hcon; cases hcon⟩
            | (rcases hK with hR | ⟨s2, hL, hr⟩
@@ -178,7 +172,7 @@ theorem genB_emit_at_else_6b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                      exact Or.inr ⟨s2, hL, hr⟩)
                   | (unfold LinkPair LinkPairB at hL
                      exact hneg (Or.inl (by unfold GenCapRange GenCapRangeB; omega)))
-                  | (exact absurd hr (by simp only [TCtl.put, ↓reduceIte, Nat.zero_mod]))
+                  | (exact absurd hr (by simp only [TCtl.put, ↓reduceIte, Nat.zero_mod]; omega))
                   | (exact absurd hL (by unfold LinkPair LinkPairB; clear * - hpc hpc'; omega))
                   | (apply hneg
                      rfl)
