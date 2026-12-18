@@ -98,6 +98,25 @@ theorem recvPred_viewOf_withDraw_false_neg_gen {decl : Decl} {u : CSys} {q : Nat
   | false => rfl
   | true => exact absurd (beq_iff_eq.mp hbeq) hne
 
+/-- The ended flag of a fresh code-init state, in general form. -/
+theorem codeInit_ended_gen {code : Code} {dom : Ctx → Domain} :
+    (codeInit code dom none).ref.ended 0 = false := by
+  simp only [codeInit, State.empty]
+
+/-- No answer is newest in a fresh code-init state, in general form. -/
+theorem newestReceived_codeInit_gen {code : Code} {dom : Ctx → Domain} {q : Nat} :
+    newestReceived (codeInit code dom none).ref 0 q = none := by
+  simp only [codeInit, newestReceived, State.empty, List.filter_nil, List.getLast?_nil,
+    Option.map_none]
+
+/-- An acting choice does not change the newest answer, in general form. -/
+theorem newestReceived_actChoice_gen {code : Code} {hw : Hw} {u : CSys} {i : Instr}
+    (hi : code.instr (u.ctl 0).pc = some i) (q : Nat) :
+    newestReceived (actChoice code hw u 0).2.ref 0 q = newestReceived u.ref 0 q := by
+  simp only [newestReceived]
+  congr 1
+  exact actChoice_received_gen hi
+
 /-- History facts at `p_priv` under the privacy adversary: the invariant, the
     address and ended flag by the acting count, the newest answers by the
     view-receive counts, the form of the choices, and the asks made. -/
@@ -133,12 +152,11 @@ theorem priv_hist_facts {M : CodeModel} (hE : M.elaborate = elaborateText)
       rw [hdom]
     have hend0 : (M.init p_priv).ref.ended 0 = false := by
       rw [hinit]
-      simp only [codeInit, State.empty]
+      exact codeInit_ended_gen
     have hnew0 : ∀ q, newestReceived (M.init p_priv).ref 0 q = none := by
       intro q
       rw [hinit]
-      simp only [codeInit, newestReceived, State.empty, List.filter_nil, List.getLast?_nil,
-        Option.map_none]
+      exact newestReceived_codeInit_gen
     refine ⟨invPriv_init hE, Or.inl ⟨?_, ?_⟩, ?_, ?_, ?_, ?_, ?_⟩
     · simp only [lastState, List.getLast?_nil, Option.map_none, Option.getD_none, actsCount,
         List.filter_nil, List.length_nil]
@@ -217,7 +235,7 @@ theorem priv_hist_facts {M : CodeModel} (hE : M.elaborate = elaborateText)
         · intro q
           have hnew' : newestReceived (actChoice (elaborateText p_priv) hw u 0).2.ref 0 q =
               newestReceived u.ref 0 q := by
-            simp only [newestReceived, hrec']
+            exact newestReceived_actChoice_gen hi q
           have hvp : recvPred 0 q
               (viewOf (Decl.ofText p_priv) (actChoice (elaborateText p_priv) hw u 0)) = false :=
             actChoice_recvPred_gen
