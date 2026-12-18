@@ -340,5 +340,5 @@ theorem pm_hPrace {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) :
   · have hlen := (List.getElem?_eq_some_iff.mp hk).1
     simp only [List.length_cons, List.length_nil] at hlen
     interval_cases k <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
-      Option.some.injEq] at hk <;> subst hk <;> exact True.intro
+      Option.some.injEq] at hk <;> subst hk <;> intro c' cap hst _ <;> cases hst
 end Gabbro.Core.Goal.M1

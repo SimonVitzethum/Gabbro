@@ -397,7 +397,7 @@ theorem progCtx_f1_writeBack {decl : Decl} (hout : decl.outside 0 = false) (l : 
 /-- A drain of the hardware is no program event. -/
 theorem progCtx_f1_drainDev {decl : Decl} (hout : decl.outside 0 = false) (l : Nat) :
     progCtx decl (.drainDev l) = none := by
-  simp only [progCtx, programEv, Ev.ctx, hout, Ev.acts, Ev.timing]
+  simp only [progCtx, programEv, Ev.ctx, hout, Ev.acts, Ev.timing, Bool.not_false, Bool.true_and, ↓reduceIte]
 
 /-- A fault is no program event. -/
 theorem progCtx_f1_fault {decl : Decl} (hout : decl.outside 0 = false) (l v : Nat) :
