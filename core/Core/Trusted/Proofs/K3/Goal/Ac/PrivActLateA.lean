@@ -285,7 +285,7 @@ theorem priv_act_late_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults
           (if false && ((u.ctl 0).atJoin (elaborateText p_priv)).rel 6 then 0 else ((u.ctl 0).atJoin (elaborateText p_priv)).lab 6)) (((u.ctl 0).atJoin (elaborateText p_priv)).ctlLab) = 0 := by
         simp only [hlab0, hlab6, hrel6, ctlLab_atJoin_zero hbook, joinLabel, Bool.false_and,
           ↓reduceIte, Nat.or_zero, Nat.zero_or]
-      refine ⟨⟨refCore_actRef hcore (Or.inr (Or.inr (Or.inl ⟨_, _, _, _, rfl⟩))) 0 _ _,
+      refine ⟨⟨refCore_actRef hcore (Or.inr (Or.inr (Or.inl ⟨_, _, _, _, rfl⟩))) 0 _ false,
         fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
         hendedOther, ctlBook_next (ctlBook_atJoin hbook),
         ⟨?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hpend⟩, ?_⟩
@@ -317,7 +317,7 @@ theorem priv_act_late_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults
         ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
-      refine ⟨⟨refCore_actRef hcore (Or.inr (Or.inr (Or.inr rfl))) 0 _ _,
+      refine ⟨⟨refCore_actRef hcore (Or.inr (Or.inr (Or.inr rfl))) 0 _ false,
         fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
         ?_, ctlBook_atJoin hbook,
         ⟨?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hpend⟩, ?_⟩
