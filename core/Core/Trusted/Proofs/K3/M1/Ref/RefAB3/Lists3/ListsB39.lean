@@ -164,7 +164,7 @@ theorem k3m1_nv230_j32 {M : CodeModel} (hE : M.elaborate = elaborateText)
       (idxFrom 15 [eraseEvB12, tickEvB11, touchEvB11]) :=
     threadEraseB12_1 hE hdur htouch tcell
   have hexecs : M.execsB rB12 h xEraseB12 := by
-    refine ⟨⟨ofList_wellFormed_any, ?_, hruntime, ?_, ?_, ?_, ?_, ?_, ?_, rfl⟩,
+    refine ⟨⟨ofList_wellFormed_any, ?_, hruntime, ?_, ?_, ?_, ?_, ?_, ?_, ?_, rfl⟩,
       ?_, ?_, ?_, ?_, ?_⟩
     · funext c
       show (0 : Nat) = M.initDom rB12 c
@@ -180,6 +180,10 @@ theorem k3m1_nv230_j32 {M : CodeModel} (hE : M.elaborate = elaborateText)
       exact (eraseB12_no_noise hi).elim
     · intro i l hi
       exact (eraseB12_no_writeBack hi).elim
+    · intro i l hi
+      exact (eraseB12_no_drainDev hi).elim
+    · intro i hh e hi
+      exact (eraseB12_no_devWrite hi).elim
     · intro c
       by_cases hc0 : c = 0
       · subst hc0
