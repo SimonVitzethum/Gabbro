@@ -46,7 +46,7 @@ theorem r10_run_a1 {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
             (.tick 0 (h.dur (.spawn 3 0) (a3.uarch (h.timingCell (a3.ref.dom 0)))
               (ctlView (a3.ctl 0) (.spawn 3 0))) (Instr.spawn 3 0).readsArrival),
             (.touch 0 (h.timingCell (a3.ref.dom 0)) (h.touch (a3.uarch (h.timingCell (a3.ref.dom 0))) (.spawn 3 0)
-                (touchOf (a3.ctl 0) (((a3.ctl 0).atJoin (M.code r10)).next) (.spawn 3 0)))), ∧
+                (touchOf (a3.ctl 0) (((a3.ctl 0).atJoin (M.code r10)).next) (.spawn 3 0)))] ∧
       (M.start r10).after (emitted CEv.emit es1) = a4.ref ∧
       (M.decl r10).outside 0 = false ∧ (M.code r10).joinAt 3 = some 15 ∧
       (∀ l : Ctl, (l.atJoin (M.code r10)).ctl = [(0, 3)] →
