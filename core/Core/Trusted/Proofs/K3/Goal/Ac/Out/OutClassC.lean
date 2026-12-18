@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.Goal.Ac.Out.OutClassB
+public import Core.Trusted.Proofs.K3.M1.Inout2.MemAllStepsA
 
 @[expose] public section
 
@@ -35,6 +36,7 @@ theorem outRefInv_after_emit_take {hw : Hw} (hpw : hw.pageWords ≠ 0)
   · have hemit : CEv.emit (some (.act 0 none vv d cell w rd)) =
         [.tick 0 d rd, .touch 0 cell w] := rfl
     rw [hemit] at hn ⊢
+    have hn2 : n ≤ 2 := hn
     rcases (show n = 0 ∨ n = 1 ∨ n = 2 by omega) with rfl | rfl | rfl
     · exact href0
     · exact outRefInv_tick href0 0 d rd
@@ -44,6 +46,7 @@ theorem outRefInv_after_emit_take {hw : Hw} (hpw : hw.pageWords ≠ 0)
         [.alloc 0 b hw.pageWords 0 .data 0 d (rawLayout hw.pageWords) false 0,
           .tick 0 d rd, .touch 0 cell w] := rfl
     rw [hemit] at hn ⊢
+    have hn2 : n ≤ 3 := hn
     have halloc : OutRefInv hw (Step.apply u.ref (.alloc 0 b hw.pageWords 0 .data 0 d
         (rawLayout hw.pageWords) false 0)) :=
       outRefInv_allocCell href0 (Nat.pos_of_ne_zero hpw) (Nat.mod_self _) halign hover
@@ -58,6 +61,7 @@ theorem outRefInv_after_emit_take {hw : Hw} (hpw : hw.pageWords ≠ 0)
         [.allocFail 0 hw.pageWords 0 .data 0 d (rawLayout hw.pageWords) false,
           .tick 0 d rd, .touch 0 cell w] := rfl
     rw [hemit] at hn ⊢
+    have hn2 : n ≤ 3 := hn
     rcases (show n = 0 ∨ n = 1 ∨ n = 2 ∨ n = 3 by omega) with rfl | rfl | rfl | rfl
     · exact href0
     · exact href0
@@ -68,6 +72,7 @@ theorem outRefInv_after_emit_take {hw : Hw} (hpw : hw.pageWords ≠ 0)
         [.access 0 ⟨b, g, true⟩ ⟨0, .write, b, .sc, 7, none, 0, 0, 0⟩ none d,
           .tick 0 d rd, .touch 0 cell w] := rfl
     rw [hemit] at hn ⊢
+    have hn2 : n ≤ 3 := hn
     have hacc : OutRefInv hw (Step.apply u.ref (.access 0 ⟨b, g, true⟩
         ⟨0, .write, b, .sc, 7, none, 0, 0, 0⟩ none d)) :=
       outRefInv_access_label0 href0 rfl
@@ -81,8 +86,10 @@ theorem outRefInv_after_emit_take {hw : Hw} (hpw : hw.pageWords ≠ 0)
         vv d cell w rd)) =
         [.grant 0 1 ⟨b, g, true⟩ none 0, .tick 0 d rd, .touch 0 cell w] := rfl
     rw [hemit] at hn ⊢
+    have hn2 : n ≤ 3 := hn
+    obtain ⟨cell2, hcells2, hgen2, hstate2⟩ := hlive
     have hgrant : OutRefInv hw (Step.apply u.ref (.grant 0 1 ⟨b, g, true⟩ none 0)) :=
-      outRefInv_grant href0 rfl hlive
+      outRefInv_grant href0 rfl ⟨cell2, hcells2, hgen2.symm, hstate2⟩
     rcases (show n = 0 ∨ n = 1 ∨ n = 2 ∨ n = 3 by omega) with rfl | rfl | rfl | rfl
     · exact href0
     · exact hgrant
@@ -93,8 +100,10 @@ theorem outRefInv_after_emit_take {hw : Hw} (hpw : hw.pageWords ≠ 0)
         vv d cell w rd)) =
         [.share 0 1 ⟨b, g, true⟩ 0, .tick 0 d rd, .touch 0 cell w] := rfl
     rw [hemit] at hn ⊢
+    have hn2 : n ≤ 3 := hn
+    obtain ⟨cell2, hcells2, hgen2, hstate2⟩ := hlive
     have hshare : OutRefInv hw (Step.apply u.ref (.share 0 1 ⟨b, g, true⟩ 0)) :=
-      outRefInv_share href0 rfl hlive
+      outRefInv_share href0 rfl ⟨cell2, hcells2, hgen2.symm, hstate2⟩
     rcases (show n = 0 ∨ n = 1 ∨ n = 2 ∨ n = 3 by omega) with rfl | rfl | rfl | rfl
     · exact href0
     · exact hshare
@@ -103,8 +112,10 @@ theorem outRefInv_after_emit_take {hw : Hw} (hpw : hw.pageWords ≠ 0)
   · have hemit : CEv.emit (some (.act 0 (some (.revoke 0 ⟨b, g, true⟩)) vv d cell w rd)) =
         [.revoke 0 ⟨b, g, true⟩, .tick 0 d rd, .touch 0 cell w] := rfl
     rw [hemit] at hn ⊢
+    have hn2 : n ≤ 3 := hn
+    obtain ⟨cell2, hcells2, hgen2, hstate2⟩ := hlive
     have hrevoke : OutRefInv hw (Step.apply u.ref (.revoke 0 ⟨b, g, true⟩)) :=
-      outRefInv_revoke href0 hlive
+      outRefInv_revoke href0 ⟨cell2, hcells2, hgen2.symm, hstate2⟩
     rcases (show n = 0 ∨ n = 1 ∨ n = 2 ∨ n = 3 by omega) with rfl | rfl | rfl | rfl
     · exact href0
     · exact hrevoke
@@ -114,6 +125,7 @@ theorem outRefInv_after_emit_take {hw : Hw} (hpw : hw.pageWords ≠ 0)
         vv d cell w rd)) =
         [.send 0 ⟨q, 0, q⟩ 0 false none, .tick 0 d rd, .touch 0 cell w] := rfl
     rw [hemit] at hn ⊢
+    have hn2 : n ≤ 3 := hn
     rcases (show n = 0 ∨ n = 1 ∨ n = 2 ∨ n = 3 by omega) with rfl | rfl | rfl | rfl
     · exact href0
     · exact outRefInv_send href0 0 ⟨q, 0, q⟩ 0 false none
@@ -122,22 +134,26 @@ theorem outRefInv_after_emit_take {hw : Hw} (hpw : hw.pageWords ≠ 0)
   · have hemit : CEv.emit (some (.env (.access 1 cap ev none 0))) =
         [.access 1 cap ev none 0] := rfl
     rw [hemit] at hn ⊢
+    have hn2 : n ≤ 1 := hn
     rcases (show n = 0 ∨ n = 1 by omega) with rfl | rfl
     · exact href0
     · exact outRefInv_access_label0 href0 hlab
   · have hemit : CEv.emit (some (.env (.recv 0 m))) = [.recv 0 m] := rfl
     rw [hemit] at hn ⊢
+    have hn2 : n ≤ 1 := hn
     rcases (show n = 0 ∨ n = 1 by omega) with rfl | rfl
     · exact href0
     · exact outRefInv_recv href0 hl hp
   · have hemit : CEv.emit (some (.env (.flushDev 1 loc gen))) =
         [.flushDev 1 loc gen] := rfl
     rw [hemit] at hn ⊢
+    have hn2 : n ≤ 1 := hn
     rcases (show n = 0 ∨ n = 1 by omega) with rfl | rfl
     · exact href0
     · exact href0
   · have hemit : CEv.emit (some (.env (.preempt 1 0))) = [.preempt 1 0] := rfl
     rw [hemit] at hn ⊢
+    have hn2 : n ≤ 1 := hn
     rcases (show n = 0 ∨ n = 1 by omega) with rfl | rfl
     · exact href0
     · exact outRefInv_preempt href0
@@ -145,6 +161,7 @@ theorem outRefInv_after_emit_take {hw : Hw} (hpw : hw.pageWords ≠ 0)
         (rawLayout size) false 0))) =
         [.alloc 1 base size 0 .data pup 0 (rawLayout size) false 0] := rfl
     rw [hemit] at hn ⊢
+    have hn2 : n ≤ 1 := hn
     have halloc : OutRefInv hw (Step.apply u.ref (.alloc 1 base size 0 .data pup 0
         (rawLayout size) false 0)) :=
       outRefInv_allocCell href0 hsizepos hsizealign hbasealign hover hfreed hbound
@@ -154,6 +171,7 @@ theorem outRefInv_after_emit_take {hw : Hw} (hpw : hw.pageWords ≠ 0)
   · have hemit : CEv.emit (some (.env (.grant 1 dd cap none 0))) =
         [.grant 1 dd cap none 0] := rfl
     rw [hemit] at hn ⊢
+    have hn2 : n ≤ 1 := hn
     obtain ⟨cell, hcells, hstate, hgen⟩ := husable.2
     have hgrant : OutRefInv hw (Step.apply u.ref (.grant 1 dd cap none 0)) :=
       outRefInv_grant href0 hwr ⟨cell, hcells, hgen, hstate⟩
@@ -163,6 +181,7 @@ theorem outRefInv_after_emit_take {hw : Hw} (hpw : hw.pageWords ≠ 0)
   · have hemit : CEv.emit (some (.env (.share 1 dd cap 0))) =
         [.share 1 dd cap 0] := rfl
     rw [hemit] at hn ⊢
+    have hn2 : n ≤ 1 := hn
     obtain ⟨cell, hcells, hstate, hgen⟩ := husable.2
     have hshare : OutRefInv hw (Step.apply u.ref (.share 1 dd cap 0)) :=
       outRefInv_share href0 hwr ⟨cell, hcells, hgen, hstate⟩
@@ -171,22 +190,26 @@ theorem outRefInv_after_emit_take {hw : Hw} (hpw : hw.pageWords ≠ 0)
     · exact hshare
   · have hemit : CEv.emit (some (.env .crash)) = [.crash] := rfl
     rw [hemit] at hn ⊢
+    have hn2 : n ≤ 1 := hn
     rcases (show n = 0 ∨ n = 1 by omega) with rfl | rfl
     · exact href0
     · exact outRefInv_crash href0
   · have hemit : CEv.emit (some (.env (.writeBack l))) = [.writeBack l] := rfl
     rw [hemit] at hn ⊢
+    have hn2 : n ≤ 1 := hn
     rcases (show n = 0 ∨ n = 1 by omega) with rfl | rfl
     · exact href0
     · exact href0
   · have hemit : CEv.emit (some (.spec 0 pc n cell w sc ds)) =
         [.spec 0 pc n cell w sc ds] := rfl
     rw [hemit] at hn ⊢
+    have hn2 : n ≤ 1 := hn
     rcases (show n = 0 ∨ n = 1 by omega) with rfl | rfl
     · exact href0
     · exact href0
   · have hemit : CEv.emit (some (.noise cell w)) = [.noise cell w] := rfl
     rw [hemit] at hn ⊢
+    have hn2 : n ≤ 1 := hn
     rcases (show n = 0 ∨ n = 1 by omega) with rfl | rfl
     · exact href0
     · exact href0
