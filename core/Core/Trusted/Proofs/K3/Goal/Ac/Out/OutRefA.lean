@@ -67,13 +67,13 @@ theorem outRefInv_allocP {hw : Hw} (hpw : hw.pageWords ≠ 0) {s : State}
       (b ≠ base ∧ s.cells b = some cell) := by
     intro b cell hb
     by_cases hbb : b = base
-    · subst hbb
+    · rw [hbb] at hb
       have h := hb
       change upd s.cells base _ base = some cell at h
       rw [updAtSelf] at h
       simp only [Option.some.injEq] at h
       subst h
-      exact Or.inl ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+      exact Or.inl ⟨hbb, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
     · refine Or.inr ⟨hbb, ?_⟩
       have h := hb
       change upd s.cells base _ b = some cell at h
@@ -88,13 +88,13 @@ theorem outRefInv_allocP {hw : Hw} (hpw : hw.pageWords ≠ 0) {s : State}
     · refine Or.inl ⟨hcc, ?_⟩
       subst hcc
       have h := hcap
-      change upd s.held c _ c = _ at h
+      change cap ∈ upd s.held c _ c at h
       rw [updAtSelf] at h
       simp only [List.mem_cons] at h
       exact h
     · refine Or.inr ⟨hcc, ?_⟩
       have h := hcap
-      change upd s.held c _ c' = _ at h
+      change cap ∈ upd s.held c _ c' at h
       rw [updAtOther _ _ hcc] at h
       exact h
   refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, ?_, ?_, ?_, ?_, by
@@ -114,28 +114,26 @@ theorem outRefInv_allocP {hw : Hw} (hpw : hw.pageWords ≠ 0) {s : State}
       · rw [hown]; exact h2 c
     · exact h10 b cell hb'
   · intro b b' cell cell' hb hb' hne hst hst'
-    rcases hcellnew b cell hb with ⟨rfl, rfl⟩ | ⟨hbne, hb'old⟩
+    rcases hcellnew b cell hb with ⟨rfl, -⟩ | ⟨hbne, hb'old⟩
     · rcases hcellnew b' cell' hb' with ⟨hbeq, -⟩ | ⟨-, hb'old⟩
-      · exact absurd hbeq hne
+      · exact (hne hbeq.symm).elim
       · rcases hover b' cell' hb'old hst' with h | h
         · exact Or.inl h
         · exact Or.inr h
-    · rcases hcellnew b' cell' hb' with ⟨rfl, rfl⟩ | ⟨-, hb'old⟩
+    · rcases hcellnew b' cell' hb' with ⟨rfl, -⟩ | ⟨-, hb'old⟩
       · rcases hover b cell hb'old hst with h | h
         · exact Or.inr h
         · exact Or.inl h
       · exact h11 b b' cell cell' hb'old hb'old hne hst hst'
   · intro b cell hb hst
     rcases hcellnew b cell hb with ⟨rfl, -⟩ | ⟨-, hb'⟩
-    · show base ∈ base :: s.sinceStart
-      exact List.mem_cons_self
+    · exact List.mem_cons_self
     · have hmem := h12 b cell hb' hst
       show b ∈ base :: s.sinceStart
       exact List.mem_cons_of_mem base hmem
   · intro c' cap hcap
     rcases hheldnew c' cap hcap with ⟨rfl, hmem⟩ | ⟨hne, hmem⟩
-    · simp only [List.mem_cons] at hmem
-      rcases hmem with rfl | hmem
+    · rcases hmem with rfl | hmem
       · refine ⟨rfl, _, ?_, rfl, Or.inl rfl⟩
         change upd s.cells base _ base = some _
         rw [updAtSelf]
@@ -146,15 +144,9 @@ theorem outRefInv_allocP {hw : Hw} (hpw : hw.pageWords ≠ 0) {s : State}
           have hfr := hfreed cell' hcell'
           rcases hstate' with hstt | hstt <;> rw [hstt] at hfr <;> cases hfr
         refine ⟨hw13, cell', ?_, hgen', hstate'⟩
-        rcases hcellnew cap.loc cell' (by
-          show (Step.apply s (.alloc c base hw.pageWords 0 .data 0 d
-            (rawLayout hw.pageWords) false 0)).cells cap.loc = some cell'
-          have h := hcell'
-          change upd s.cells base _ cap.loc = some cell' at h ⊢
-          rw [updAtOther _ _ hloc] at h
-          exact h) with ⟨hbeq, -⟩ | ⟨-, hold⟩
-        · exact absurd hbeq hloc
-        · exact hcell'
+        change upd s.cells base _ cap.loc = some cell'
+        rw [updAtOther _ _ hloc]
+        exact hcell'
     · obtain ⟨hw13, cell', hcell', hgen', hstate'⟩ := h13 c' cap hmem
       have hloc : cap.loc ≠ base := by
         intro hl
@@ -182,7 +174,7 @@ theorem outRefInv_grant {hw : Hw} {s : State} (hs : OutRefInv hw s)
     rw [h14, Nat.or_zero], h15, h16, h17, h18, h19, h20, h21, h22, h23, h24, h25⟩
   intro c' cap' hcap'
   by_cases hc' : c' = d
-  · subst hc'
+  · rw [hc'] at hcap'
     have h : cap' ∈ cap :: s.held d := hcap'
     simp only [List.mem_cons] at h
     rcases h with rfl | h
@@ -190,12 +182,18 @@ theorem outRefInv_grant {hw : Hw} {s : State} (hs : OutRefInv hw s)
       exact ⟨hwr, cell, hc, hg, Or.inl hst⟩
     · exact h13 d cap' h
   · by_cases hc'c : c' = c
-    · subst hc'c
-      have h : cap' ∈ s.held c.filter (fun x => decide (x ≠ cap)) := hcap'
+    · rw [hc'c] at hcap'
+      have hcd : c ≠ d := by rw [← hc'c]; exact hc'
+      have h : cap' ∈ (s.held c).filter (fun x => decide (x ≠ cap)) := by
+        have h2 := hcap'
+        change cap' ∈ upd (upd s.held c ((s.held c).filter fun x => decide (x ≠ cap))) d
+          (cap :: s.held d) c at h2
+        rw [updAtOther _ _ hcd, updAtSelf] at h2
+        exact h2
       exact h13 c cap' (List.mem_filter.mp h).1
     · have h : cap' ∈ s.held c' := by
         have h2 := hcap'
-        change upd (upd s.held c (s.held c.filter fun x => decide (x ≠ cap))) d
+        change upd (upd s.held c ((s.held c).filter fun x => decide (x ≠ cap))) d
           (cap :: s.held d) c' = _ at h2
         rw [updAtOther _ _ hc', updAtOther _ _ hc'c] at h2
         exact h2
@@ -214,7 +212,7 @@ theorem outRefInv_share {hw : Hw} {s : State} (hs : OutRefInv hw s)
     rw [h14, Nat.or_zero], h15, h16, h17, h18, h19, h20, h21, h22, h23, h24, h25⟩
   intro c' cap' hcap'
   by_cases hc' : c' = d
-  · subst hc'
+  · rw [hc'] at hcap'
     have h : cap' ∈ cap :: s.held d := hcap'
     simp only [List.mem_cons] at h
     rcases h with rfl | h
@@ -253,7 +251,7 @@ theorem outRefInv_revoke {hw : Hw} {s : State} (hs : OutRefInv hw s)
       rcases hcell : s.cells via.loc with _ | cell0
       · rw [hcell] at h
         cases h
-      · refine ⟨cell0, hcell, ?_⟩
+      · refine ⟨cell0, rfl, ?_⟩
         rw [hcell] at h
         simp only [Option.map_some, Option.some.injEq] at h
         exact h.symm
@@ -276,43 +274,44 @@ theorem outRefInv_revoke {hw : Hw} {s : State} (hs : OutRefInv hw s)
       · exact absurd hbeq hne
       · obtain ⟨cellv, hvcell, _, hvstate⟩ := hlive
         have hcc : cell0 = cellv := Option.some.inj (hb0.symm.trans hvcell)
-        subst hcc
-        have hst0 : cellv.state ≠ .freed := by
-          rw [hvstate]
-          exact fun h => by cases h
-        exact h11 via.loc b' cellv cell' hvcell hb'0 hne hst0 hst'
+        have hst0 : cell0.state ≠ .freed := by
+          rw [hcc, hvstate]
+          intro h
+          cases h
+        exact h11 via.loc b' cell0 cell' hb0 hb'0 hne hst0 hst'
     · rcases hcellmap b' cell' hb' with ⟨rfl, cell0', hb0', rfl⟩ | ⟨-, hb'0⟩
       · obtain ⟨cellv, hvcell, _, hvstate⟩ := hlive
         have hcc : cell0' = cellv := Option.some.inj (hb0'.symm.trans hvcell)
-        subst hcc
-        have hst0 : cellv.state ≠ .freed := by
-          rw [hvstate]
-          exact fun h => by cases h
-        exact h11 b _ cell cellv hb0 hvcell hne hst hst0
+        have hst0 : cell0'.state ≠ .freed := by
+          rw [hcc, hvstate]
+          intro h
+          cases h
+        exact h11 b _ cell cell0' hb0 hb0' hne hst hst0
       · exact h11 b b' cell cell' hb0 hb'0 hne hst hst'
   · intro b cell hb hst
     rcases hcellmap b cell hb with ⟨rfl, cell0, hb0, -⟩ | ⟨-, hb0⟩
     · obtain ⟨cellv, hvcell, _, hvstate⟩ := hlive
       have hcc : cell0 = cellv := Option.some.inj (hb0.symm.trans hvcell)
-      subst hcc
-      have hst0 : cellv.state ≠ .freed := by
-        rw [hvstate]
-        exact fun h => by cases h
-      exact h12 via.loc cellv hvcell hst0
+      have hst0 : cell0.state ≠ .freed := by
+        rw [hcc, hvstate]
+        intro h
+        cases h
+      exact h12 via.loc cell0 hb0 hst0
     · exact h12 b cell hb0 hst
   · intro c' cap' hcap'
     have hmem : cap' ∈ s.held c' := by
       by_cases hc' : c' = c
-      · subst hc'
-        have h : cap' ∈ s.held c.filter (fun x => x ≠ via) := hcap'
+      · rw [hc'] at hcap'
+        rw [hc']
+        have h : cap' ∈ (s.held c).filter (fun x => x ≠ via) := hcap'
         exact (List.mem_filter.mp h).1
       · have h := hcap'
-        change upd s.held c (s.held c.filter fun x => x ≠ via) c' = _ at h
+        change cap' ∈ upd s.held c ((s.held c).filter fun x => x ≠ via) c' at h
         rw [updAtOther _ _ hc'] at h
         exact h
     obtain ⟨hwr, cell', hcell', hgen', hstate'⟩ := h13 c' cap' hmem
     by_cases hloc : cap'.loc = via.loc
-    · subst hloc
+    · rw [hloc] at hcell' ⊢
       refine ⟨hwr, { cell' with state := .quarantined }, ?_, hgen', Or.inr rfl⟩
       change upd s.cells via.loc ((s.cells via.loc).map fun cell => { cell with
         state := .quarantined }) via.loc = some _
