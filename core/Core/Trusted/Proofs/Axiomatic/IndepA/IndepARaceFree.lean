@@ -151,7 +151,7 @@ theorem runRaceFree_sw : ∀ i j, Sw runRaceFree i j → i < j := by
     exact hij
   · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ := h
     exact hij
-  · obtain ⟨_, _, _, _, _, _, _, _, _, hij, _, _, _⟩ := h
+  · obtain ⟨_, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ := h
     exact hij
 theorem runRaceFree_wf : runRaceFree.WellFormed := by
   have w := ofList_wf
