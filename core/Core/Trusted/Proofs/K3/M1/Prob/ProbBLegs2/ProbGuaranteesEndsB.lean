@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbBEnds.ProbEndsB
+public import Core.Trusted.Proofs.K3.M1.Prob.FreshDraw
 import Mathlib.Tactic.NormNum
 
 @[expose] public section
@@ -44,6 +45,7 @@ theorem k3m1_pEnds_probGuaranteesB {M : CodeModel} (hE : M.elaborate = elaborate
       rw [pEnds_rowsOf hE]
       exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _
         (List.mem_cons_of_mem _ List.mem_cons_self)))
+    rw [h17, Gabbro.Core.Goal.M1.ProbFresh.probBF_true]
     exact le_trans (k3m1_pEnds_endsBoundB hE hrows hvalid (honce h17) k) (by norm_num)
   · intro c ht
     have hterm : (M.decl p_ends).terminates c = false :=

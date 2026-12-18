@@ -1,6 +1,8 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbS.EndsB
+public import Core.Trusted.Proofs.K3.M1.Prob.ProbB.Decl
+public import Core.Trusted.Proofs.K3.M1.Prob.FreshDraw
 
 @[expose] public section
 
@@ -341,38 +343,53 @@ theorem k3m1_ends_probGuaranteesS {M : CodeModel} (hE : M.elaborate = elaborateT
     (hos : S.OsOk S.genericContract os) (hos0 : S.OsOk (M.scontract p_ends) os)
     (hhw : M.hwOkS p_ends hw) :
     S.ProbGuaranteesS (M.simage p_ends) os hw := by
-  intro _hfresh A hvalid
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · intro c n p r hmem m
-    have hends : (M.simage p_ends).decl.ends = [(0, 100, 1, 2)] := pEnds_decl.1
-    rw [hends] at hmem
-    simp only [List.mem_singleton, Prod.mk.injEq] at hmem
-    obtain ⟨rfl, rfl, rfl, rfl⟩ := hmem
-    have hprob : S.probS (M.simage p_ends) os hw A
-        (fun h => S.WithoutEndS (M.simage p_ends) os 0 100 (S.beforeHwS h)) m ≤ 1 / 2 := by
-      have hle := ends_expOfG_le hE hf ht hos hos0 hhw hvalid m [] ReachedG.nil
-      have hB : endsBoundS (M := M) ([] : List S.SChoice) = 1 / 2 := endsB_of_none rfl
-      rw [hB] at hle
-      exact hle
-    have h12 : (1 : ℚ) - ((1 : Nat) : ℚ) / ((2 : Nat) : ℚ) = 1 / 2 := by
-      simp only [Nat.cast_one, Nat.cast_ofNat]
-      exact (eq_sub_of_add_eq (add_halves (1 : ℚ))).symm
-    exact le_trans hprob (le_of_eq h12.symm)
-  · intro c hc
-    have hterm : (M.simage p_ends).decl.terminates c = false := ends_decl_terminates_false
-    rw [hterm] at hc
-    cases hc
-  · intro c b hb
-    have hexp : (M.simage p_ends).decl.expected c = none := ends_decl_expected_none
-    rw [hexp] at hb
-    cases hb
-  · intro q p r A' ℓ hpriv
-    have hpriv' : (M.simage p_ends).decl.privacy q = none := ends_decl_privacy_none
-    rw [hpriv'] at hpriv
-    cases hpriv
-  · intro q p r b hguess
-    have hguess' : (M.simage p_ends).decl.guess q = none := ends_decl_guess_none
-    rw [hguess'] at hguess
-    cases hguess
+  have hf_os : os.freshRandom = true := (hos.freshRandom rfl).1
+  refine ⟨?_, ?_⟩
+  · intro q ws hws hne
+    by_cases hq : q = 0
+    · subst hq
+      have hr0 : (M.simage p_ends).decl.random 0 = [1, 1] := pEnds_decl.2
+      rw [hr0] at hws
+      subst hws
+      simp only [List.sum_cons, List.sum_nil]
+      omega
+    · have hrq : (M.simage p_ends).decl.random q = [] :=
+        Gabbro.Core.Goal.M1.ProbB.pEnds_random.2 q hq
+      rw [hrq] at hws
+      exact absurd hws.symm hne
+  · intro A hvalid
+    refine ⟨?_, ?_, ?_, ?_, ?_⟩
+    · intro c n p r hmem m
+      have hends : (M.simage p_ends).decl.ends = [(0, 100, 1, 2)] := pEnds_decl.1
+      rw [hends] at hmem
+      simp only [List.mem_singleton, Prod.mk.injEq] at hmem
+      obtain ⟨rfl, rfl, rfl, rfl⟩ := hmem
+      have hprob : S.probSF (M.simage p_ends) os hw A
+          (fun h => S.WithoutEndS (M.simage p_ends) os 0 100 (S.beforeHwS h)) m ≤ 1 / 2 := by
+        rw [Gabbro.Core.Goal.M1.ProbFresh.probSF_of_fresh hf_os]
+        have hle := ends_expOfG_le hE hf ht hos hos0 hhw hvalid m [] ReachedG.nil
+        have hB : endsBoundS (M := M) ([] : List S.SChoice) = 1 / 2 := endsB_of_none rfl
+        rw [hB] at hle
+        exact hle
+      have h12 : (1 : ℚ) - ((1 : Nat) : ℚ) / ((2 : Nat) : ℚ) = 1 / 2 := by
+        simp only [Nat.cast_one, Nat.cast_ofNat]
+        exact (eq_sub_of_add_eq (add_halves (1 : ℚ))).symm
+      exact le_trans hprob (le_of_eq h12.symm)
+    · intro c hc
+      have hterm : (M.simage p_ends).decl.terminates c = false := ends_decl_terminates_false
+      rw [hterm] at hc
+      cases hc
+    · intro c b hb
+      have hexp : (M.simage p_ends).decl.expected c = none := ends_decl_expected_none
+      rw [hexp] at hb
+      cases hb
+    · intro q p r A' ℓ hpriv
+      have hpriv' : (M.simage p_ends).decl.privacy q = none := ends_decl_privacy_none
+      rw [hpriv'] at hpriv
+      cases hpriv
+    · intro q p r b hguess
+      have hguess' : (M.simage p_ends).decl.guess q = none := ends_decl_guess_none
+      rw [hguess'] at hguess
+      cases hguess
 
 end Gabbro.Core.Goal.M1
