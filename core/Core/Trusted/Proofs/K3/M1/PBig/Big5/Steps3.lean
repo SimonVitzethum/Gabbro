@@ -23,7 +23,7 @@ theorem pBig_toctouFreeAt_formX {h : Hw} {s : State} {r : Step} (hf : PBigFormX 
   | send c m ch rl a =>
     rcases pBig_send_formX hf with ⟨hc, -, -, ha, -, -⟩ | ⟨hc, -, -, ha, -, -⟩ | ⟨hc, -, -, ha, -, -⟩ <;>
       subst hc <;> subst ha <;> exact True.intro
-  | grant c dst cap a =>
+  | grant c dst cap a shp =>
     rcases pBig_grant_formX hf with ⟨hc, -, ha, -⟩ | ⟨hc, -, ha, -⟩ <;>
       subst hc <;> subst ha <;> exact True.intro
   | alloc x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 => exact True.intro
@@ -36,7 +36,7 @@ theorem pBig_toctouFreeAt_formX {h : Hw} {s : State} {r : Step} (hf : PBigFormX 
   | revoke x1 x2 => exact True.intro
   | erase x1 x2 => exact True.intro
   | persist x1 x2 => exact True.intro
-  | share x1 x2 x3 => exact True.intro
+  | share x1 x2 x3 x4 => exact True.intro
   | recv x1 x2 => exact True.intro
   | endCtx x1 => exact True.intro
   | spawn x1 x2 x3 => exact True.intro
@@ -82,7 +82,7 @@ theorem pBig_leakFreeAt_formX {h : Hw} {s : State} {r : Step} (hf : PBigFormX h 
   | alloc x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 => exact True.intro
   | free x1 x2 x3 shp => exact True.intro
   | access x1 x2 x3 x4 x5 => exact True.intro
-  | grant x1 x2 x3 x4 => exact True.intro
+  | grant x1 x2 x3 x4 x5 => exact True.intro
   | quarantine x1 x2 => exact True.intro
   | crypto x1 x2 x3 x4 x5 x6 => exact True.intro
   | wrap x1 x2 x3 => exact True.intro
@@ -91,7 +91,7 @@ theorem pBig_leakFreeAt_formX {h : Hw} {s : State} {r : Step} (hf : PBigFormX h 
   | revoke x1 x2 => exact True.intro
   | erase x1 x2 => exact True.intro
   | persist x1 x2 => exact True.intro
-  | share x1 x2 x3 => exact True.intro
+  | share x1 x2 x3 x4 => exact True.intro
   | send x1 x2 x3 x4 x5 => exact True.intro
   | recv x1 x2 => exact True.intro
   | spawn x1 x2 x3 => exact True.intro
@@ -133,7 +133,7 @@ theorem pBig_noDownFlowAt_formX {h : Hw} {s : State} {r : Step} (hf : PBigFormX 
     simp only [Flows, Nat.zero_and]
   | alloc x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 => exact True.intro
   | free x1 x2 x3 shp => exact True.intro
-  | grant x1 x2 x3 x4 => exact True.intro
+  | grant x1 x2 x3 x4 x5 => exact True.intro
   | quarantine x1 x2 => exact True.intro
   | crypto x1 x2 x3 x4 x5 x6 => exact True.intro
   | wrap x1 x2 x3 => exact True.intro
@@ -142,7 +142,7 @@ theorem pBig_noDownFlowAt_formX {h : Hw} {s : State} {r : Step} (hf : PBigFormX 
   | revoke x1 x2 => exact True.intro
   | erase x1 x2 => exact True.intro
   | persist x1 x2 => exact True.intro
-  | share x1 x2 x3 => exact True.intro
+  | share x1 x2 x3 x4 => exact True.intro
   | recv x1 x2 => exact True.intro
   | endCtx x1 => exact True.intro
   | spawn x1 x2 x3 => exact True.intro
@@ -211,13 +211,13 @@ theorem pBig_cryptoHygienicAt_formX {h : Hw} {s : State} {r : Step} (hf : PBigFo
       cases hh
   | alloc x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 => exact True.intro
   | free x1 x2 x3 shp => exact True.intro
-  | grant x1 x2 x3 x4 => exact True.intro
+  | grant x1 x2 x3 x4 x5 => exact True.intro
   | quarantine x1 x2 => exact True.intro
   | protect x1 x2 => exact True.intro
   | revoke x1 x2 => exact True.intro
   | erase x1 x2 => exact True.intro
   | persist x1 x2 => exact True.intro
-  | share x1 x2 x3 => exact True.intro
+  | share x1 x2 x3 x4 => exact True.intro
   | send x1 x2 x3 x4 x5 => exact True.intro
   | recv x1 x2 => exact True.intro
   | endCtx x1 => exact True.intro
@@ -253,7 +253,7 @@ theorem pBig_erasureAt_formX {h : Hw} {s : State} {r : Step} (hf : PBigFormX h s
   | alloc x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 => exact True.intro
   | free x1 x2 x3 shp => exact True.intro
   | access x1 x2 x3 x4 x5 => exact True.intro
-  | grant x1 x2 x3 x4 => exact True.intro
+  | grant x1 x2 x3 x4 x5 => exact True.intro
   | quarantine x1 x2 => exact True.intro
   | crypto x1 x2 x3 x4 x5 x6 => exact True.intro
   | wrap x1 x2 x3 => exact True.intro
@@ -262,7 +262,7 @@ theorem pBig_erasureAt_formX {h : Hw} {s : State} {r : Step} (hf : PBigFormX h s
   | revoke x1 x2 => exact True.intro
   | erase x1 x2 => exact True.intro
   | persist x1 x2 => exact True.intro
-  | share x1 x2 x3 => exact True.intro
+  | share x1 x2 x3 x4 => exact True.intro
   | send x1 x2 x3 x4 x5 => exact True.intro
   | recv x1 x2 => exact True.intro
   | endCtx x1 => exact True.intro
