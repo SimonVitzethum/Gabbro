@@ -67,8 +67,8 @@ theorem sess_afterCtl_exists {M : CodeModel} {txt : String} (F : SessFacts M txt
     · rw [rins] at hs
       cases hs
     · subst rins
-      have hsucc : SessBInv { t' with owed := some ⟨Instr.jump 2,
-          t.view (Instr.jump 2), t.touchOf t' (Instr.jump 2),
+      have hsucc : SessBInv { t' with owed := some ⟨Instr.jump 5,
+          t.view (Instr.jump 5), t.touchOf t' (Instr.jump 5),
           hw.timingCell dm, w, false⟩ } :=
         sessBInv_silent_jump ht hs
       obtain ⟨u, eh, hB, hThread, hchar, hpairEh⟩ := ih hsucc hpair

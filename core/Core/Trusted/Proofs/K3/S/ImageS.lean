@@ -146,8 +146,10 @@ theorem word_one : S.word 1 = 1 := by
 theorem p0_hwOkS_facts {hw : S.SHw} (hhw : M0.hwOkS p0 hw) :
     hw.cpuFaults = false ∧ hw.faults = false ∧ (∃ n, hw.bufLimit = some n) ∧
     hw.pageBytes = 4096 ∧ ∀ c, hw.confined c = false := by
-  obtain ⟨h, hrows, -, -, -, -, -, hpb, -, hfimpl, -, -, -, -, -, -, -, hcpu, hbuf, hconf, -⟩ := hhw
-  have h3 : h.faults = false := hrows 3 (by rw [p0_rowsOfS]; exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_singleton_self _)))
+  obtain ⟨h, hrows, -, -, -, -, -, hpb, -, hfimpl, -, -, -, -, -, -, -, hcpu, -, hbuf, hconf, -⟩ := hhw
+  have hcpuF : hw.cpuFaults = false :=
+    hcpu ⟨7, by rw [p0_rowsOfS]; exact List.mem_cons_self, rfl⟩
+  have h3 : h.faults = false := hrows 3 (by rw [p0_rowsOfS]; exact List.mem_cons_of_mem _ List.mem_cons_self)
   have hfaults : hw.faults = false := by
     cases hf : hw.faults with
     | false => rfl
@@ -156,7 +158,7 @@ theorem p0_hwOkS_facts {hw : S.SHw} (hhw : M0.hwOkS p0 hw) :
         rw [h3] at hcontra
         change (false = true) at hcontra
         cases hcontra
-  refine ⟨hcpu, hfaults, hbuf, hpb, fun c => ?_⟩
+  refine ⟨hcpuF, hfaults, hbuf, hpb, fun c => ?_⟩
   cases hc : hw.confined c with
   | false => rfl
   | true =>

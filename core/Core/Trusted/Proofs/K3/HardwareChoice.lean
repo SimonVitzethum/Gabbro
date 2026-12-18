@@ -23,12 +23,12 @@ theorem p0_witnesses : ∃ h hw, M0.rowsHold p0 h ∧ M0.hwOkS p0 hw ∧
     wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0, storeBypass := false,
     bufferSampling := false, specBarrier := true, specFollowsCode := true, cpuFaults := false,
     faults := false, crashes := false, dmaCoherent := true, iommuFlushOnRevoke := true,
-    persistAtomic8 := true, blindHost := false, specWindow := 0 } with hhdef
+    persistAtomic8 := true, blindHost := false, specWindow := 0, imageIntact := true } with hhdef
   set hw : S.SHw := { S.shwZero with
     hash := h.hash, mac := h.mac, keyOf := h.keyOf,
     retAddr := fun i => i % 2 ^ 32, doit := true, fixedFreq := true, valPrefetch := false,
     specBarrier := true, specFollowsCode := true, sampling := false, bufLimit := some 0,
-    pageBytes := 4096, confined := fun _ => false } with hwdef
+    pageBytes := 4096, confined := fun _ => false, imageIntact := true } with hwdef
   have hplat : h.PlatformOk := by
     refine ⟨hh0, ⟨9, by decide, rfl⟩, fun _ _ _ => Nat.zero_lt_one, rfl, ?_, rfl, rfl, rfl⟩
     intro tl x
@@ -46,15 +46,17 @@ theorem p0_witnesses : ∃ h hw, M0.rowsHold p0 h ∧ M0.hwOkS p0 hw ∧
       ((S.osCatalogue (osOfText p0)).map fun c => c.io.blind).getD false := by
     rw [p0_blind_false]
   refine ⟨h, hw, ⟨?_, hplat, hblindEq⟩, ⟨h, ?_, hplat, rfl, rfl, rfl, rfl, rfl, ?_, ?_, ?_,
-    ?_, ?_, fun _ => ⟨rfl, rfl, rfl⟩, fun _ => rfl, fun _ => rfl, fun _ => rfl, rfl,
-    ⟨0, rfl⟩, ?_, rfl⟩, rfl, rfl, rfl, rfl, ?_⟩
+    ?_, ?_, fun _ => ⟨rfl, rfl, rfl⟩, fun _ => rfl, fun _ => rfl, fun _ => rfl, (fun _ => rfl),
+    (fun _ => rfl), ⟨0, rfl⟩, ?_, rfl⟩, rfl, rfl, rfl, rfl, ?_⟩
   · intro i hi
     rw [p0_rowsOf] at hi
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-    rcases hi with rfl | rfl
+    rcases hi with rfl | rfl | rfl
     · show h.cpuFaults = false
       rfl
     · show h.faults = false
+      rfl
+    · show h.imageIntact = true
       rfl
   · intro i hi
     rw [p0_rowsOfS] at hi
@@ -62,9 +64,9 @@ theorem p0_witnesses : ∃ h hw, M0.rowsHold p0 h ∧ M0.hwOkS p0 hw ∧
     rcases hi with rfl | rfl | rfl
     · show h.cpuFaults = false
       rfl
-    · show h.cpuFaults = false
-      rfl
     · show h.faults = false
+      rfl
+    · show h.imageIntact = true
       rfl
   · intro hc
     change (false = true) at hc

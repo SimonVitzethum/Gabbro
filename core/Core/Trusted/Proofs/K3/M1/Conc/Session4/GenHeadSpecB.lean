@@ -37,9 +37,9 @@ theorem thread_head_spec_sessGen {M : CodeModel} {txt : String} {outFirst : Bool
     TransientB z (M.code txt) hw 0 N [] [] n { t with pc := pc }
       (z.uarchAt N cell) w ds sc := by
   have hInstr6 : ∀ pc i, (M.code txt).instr pc = some i →
-      (pc = 1 ∧ i = .send 0 2 0 0 false none) ∨ (pc = 1 ∧ i = .ask 0) ∨
-      (pc = 2 ∧ i = .take 1 0) ∨ (pc = 3 ∧ i = .msgPayload 2 1) ∨
-      (pc = 4 ∧ i = .send 0 2 0 0 false none) ∨ (pc = 5 ∧ i = .jump 2) :=
+      (pc = 4 ∧ i = .send 0 2 0 0 false none) ∨ (pc = 4 ∧ i = .ask 0) ∨
+      (pc = 5 ∧ i = .take 1 0) ∨ (pc = 6 ∧ i = .msgPayload 2 1) ∨
+      (pc = 7 ∧ i = .send 0 2 0 0 false none) ∨ (pc = 8 ∧ i = .jump 5) :=
     fun pc i h => instrCases_sessGen_six F.instrCases h
   obtain ⟨rest, heh⟩ := pairwise_head_eq hpair hmem hmin
   subst heh

@@ -24,11 +24,11 @@ theorem sj_done_append_tick_true {C : Code} (hF : SjInstrTableF C) {hw : Hw}
     {dur : Option (Nat × Nat)} {qlab : Nat → Nat}
     (hL : ∀ e ∈ L, SjBEventForm qlab e) {t : TCtl} {p : Pending}
     (ht : SjBInv0 t) (hown : t.owed = some p) (htk : p.ticked = false)
-    (hcombos : (p.ins = .const 0 1 ∧ t.pc = 2) ∨
+    (hcombos : (p.ins = .const 0 1 ∧ t.pc = 5) ∨
       (p.ins = .send 0 0 0 0 false none ∧
-        (t.pc = 3 ∨ t.pc = 5 ∨ t.pc = 7 ∨ t.pc = 10)) ∨
-      (p.ins = .spawn 0 0 ∧ t.pc = 4) ∨ (p.ins = .join 0 ∧ t.pc = 6) ∨
-      (p.ins = .jump 9 ∧ t.pc = 9)) :
+        (t.pc = 6 ∨ t.pc = 8 ∨ t.pc = 10 ∨ t.pc = 13)) ∨
+      (p.ins = .spawn 0 0 ∧ t.pc = 7) ∨ (p.ins = .join 0 ∧ t.pc = 9) ∨
+      (p.ins = .jump 12 ∧ t.pc = 12)) :
     ∃ (tu : TCtl) (tail : List Ev),
       CtrlRel t tu ∧ (∀ e ∈ tail, SjTailForm e) ∧
       (∃ (k : Nat) (e : Ev), tail[k]? = some e ∧
@@ -60,13 +60,13 @@ theorem sj_done_append_tick_true {C : Code} (hF : SjInstrTableF C) {hw : Hw}
         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩))))
       · rw [htouch]
         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩))))))
-  have hpcCases : { t with owed := none }.pc = 1 ∨ { t with owed := none }.pc = 2 ∨
-      { t with owed := none }.pc = 3 ∨ { t with owed := none }.pc = 4 ∨
-      { t with owed := none }.pc = 5 ∨ { t with owed := none }.pc = 6 ∨
-      { t with owed := none }.pc = 7 ∨ { t with owed := none }.pc = 9 ∨
-      { t with owed := none }.pc = 10 := by
-    show t.pc = 1 ∨ t.pc = 2 ∨ t.pc = 3 ∨ t.pc = 4 ∨ t.pc = 5 ∨ t.pc = 6 ∨
-      t.pc = 7 ∨ t.pc = 9 ∨ t.pc = 10
+  have hpcCases : { t with owed := none }.pc = 4 ∨ { t with owed := none }.pc = 5 ∨
+      { t with owed := none }.pc = 6 ∨ { t with owed := none }.pc = 7 ∨
+      { t with owed := none }.pc = 8 ∨ { t with owed := none }.pc = 9 ∨
+      { t with owed := none }.pc = 10 ∨ { t with owed := none }.pc = 12 ∨
+      { t with owed := none }.pc = 13 := by
+    show t.pc = 4 ∨ t.pc = 5 ∨ t.pc = 6 ∨ t.pc = 7 ∨ t.pc = 8 ∨ t.pc = 9 ∨
+      t.pc = 10 ∨ t.pc = 12 ∨ t.pc = 13
     rcases hcombos with ⟨-, hpc⟩ | ⟨-, hpc⟩ | ⟨-, hpc⟩ | ⟨-, hpc⟩ | ⟨-, hpc⟩ <;> omega
   obtain ⟨tailPc, hformsP, ⟨k, e, hk, he⟩, hnocP, hthP⟩ :=
     sj_done_append_none_true hF hdom0 hL' ht1 rfl hpcCases
@@ -141,11 +141,11 @@ theorem sj_done_append_touch_true {C : Code} (hF : SjInstrTableF C) {hw : Hw}
     {dur : Option (Nat × Nat)} {qlab : Nat → Nat}
     (hL : ∀ e ∈ L, SjBEventForm qlab e) {t : TCtl} {p : Pending}
     (ht : SjBInv0 t) (hown : t.owed = some p) (htk : p.ticked = true)
-    (hcombos : (p.ins = .const 0 1 ∧ t.pc = 2) ∨
+    (hcombos : (p.ins = .const 0 1 ∧ t.pc = 5) ∨
       (p.ins = .send 0 0 0 0 false none ∧
-        (t.pc = 3 ∨ t.pc = 5 ∨ t.pc = 7 ∨ t.pc = 10)) ∨
-      (p.ins = .spawn 0 0 ∧ t.pc = 4) ∨ (p.ins = .join 0 ∧ t.pc = 6) ∨
-      (p.ins = .jump 9 ∧ t.pc = 9)) :
+        (t.pc = 6 ∨ t.pc = 8 ∨ t.pc = 10 ∨ t.pc = 13)) ∨
+      (p.ins = .spawn 0 0 ∧ t.pc = 7) ∨ (p.ins = .join 0 ∧ t.pc = 9) ∨
+      (p.ins = .jump 12 ∧ t.pc = 12)) :
     ∃ (tu : TCtl) (tail : List Ev),
       CtrlRel t tu ∧ (∀ e ∈ tail, SjTailForm e) ∧
       (∃ (k : Nat) (e : Ev), tail[k]? = some e ∧
@@ -164,13 +164,13 @@ theorem sj_done_append_touch_true {C : Code} (hF : SjInstrTableF C) {hw : Hw}
       subst hh
       rw [htouch]
       exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩))))))
-  have hpcCases : { t with owed := none }.pc = 1 ∨ { t with owed := none }.pc = 2 ∨
-      { t with owed := none }.pc = 3 ∨ { t with owed := none }.pc = 4 ∨
-      { t with owed := none }.pc = 5 ∨ { t with owed := none }.pc = 6 ∨
-      { t with owed := none }.pc = 7 ∨ { t with owed := none }.pc = 9 ∨
-      { t with owed := none }.pc = 10 := by
-    show t.pc = 1 ∨ t.pc = 2 ∨ t.pc = 3 ∨ t.pc = 4 ∨ t.pc = 5 ∨ t.pc = 6 ∨
-      t.pc = 7 ∨ t.pc = 9 ∨ t.pc = 10
+  have hpcCases : { t with owed := none }.pc = 4 ∨ { t with owed := none }.pc = 5 ∨
+      { t with owed := none }.pc = 6 ∨ { t with owed := none }.pc = 7 ∨
+      { t with owed := none }.pc = 8 ∨ { t with owed := none }.pc = 9 ∨
+      { t with owed := none }.pc = 10 ∨ { t with owed := none }.pc = 12 ∨
+      { t with owed := none }.pc = 13 := by
+    show t.pc = 4 ∨ t.pc = 5 ∨ t.pc = 6 ∨ t.pc = 7 ∨ t.pc = 8 ∨ t.pc = 9 ∨
+      t.pc = 10 ∨ t.pc = 12 ∨ t.pc = 13
     rcases hcombos with ⟨-, hpc⟩ | ⟨-, hpc⟩ | ⟨-, hpc⟩ | ⟨-, hpc⟩ | ⟨-, hpc⟩ <;> omega
   obtain ⟨tailPc, hformsP, ⟨k, e, hk, he⟩, hnocP, hthP⟩ :=
     sj_done_append_none_true hF hdom0 hL' ht1 rfl hpcCases

@@ -34,6 +34,11 @@ structure OsContract where
   exitCall : Nat
   /-- The addresses the operating system backs with persistent memory. -/
   persistent : Nat → Bool := fun _ => false
+  /-- The program selects row 17 (`freshRandom`) for its host contract: the host's random service is fresh
+      (the text selects it, `Goal.CodeModel.scontract`). -/
+  freshRandom : Bool := false
+  /-- The program selects row 19 (`fair`) for its host contract: the host's scheduler is fair. -/
+  fairSched : Bool := false
 
 /-- The memory `v` and `v'` agree wherever the call `n` with `args` reads under the contract `c`. -/
 def SameReads (c : OsContract) (n : Nat) (args : List Nat) (v v' : Bytes) : Prop :=
@@ -108,6 +113,17 @@ structure OsOk (c : OsContract) (os : Os) : Prop where
   mapped ranges every answer is given, as a kernel chooses a fresh range from its own mappings. -/
   disjointMaps : ∀ hist n args view mapped r ps a len a' len', os.answer hist n args view mapped r ps →
     os.maps n args r = some (a, len) → (a', len') ∈ mapped → os.fixed n = true ∨ a + len ≤ a' ∨ a' + len' ≤ a
+  /-- Where the contract selects row 17 (`freshRandom`), the host's random service is fresh: it carries the
+      field, and an answer to an input is available for every host history, whatever memory and mapped
+      ranges the host has seen, so no answer depends on the course of the run before it (independence of
+      the answer relation from the history and everything the run chose before). Without the field the
+      operating system may answer replaying an earlier draw: `drawS`/`fillS` then do not describe the
+      source, and the probabilistic legs on S assert nothing (`ProbGuaranteesS`). -/
+  freshRandom : c.freshRandom = true → os.freshRandom = true ∧
+    ∀ hist hist' n args view view' mapped mapped' r ps, (c.io.input n args).isSome →
+      os.answer hist n args view mapped r ps → os.answer hist' n args view' mapped' r ps
+  /-- Where the contract selects row 19 (`fair`), the host's scheduler is fair (`Os.fairSched`). -/
+  fairSched : c.fairSched = true → os.fairSched = true
 
 /-- The generic contract: call `0` asks the question `rdi` and returns the answer in `rax`; call `1` sends `rdx` on
 channel `rdi` as an answer to
@@ -201,5 +217,7 @@ def genericOs : Os where
       r + args.getD (if n = 2 then 0 else 1) 0 ≤ 2 ^ 47 then some (r, args.getD (if n = 2 then 0 else 1) 0)
     else none
   fixed := fun n => decide (n = 5)
+  fairSched := true
+  freshRandom := true
 
 end Gabbro.Core.S

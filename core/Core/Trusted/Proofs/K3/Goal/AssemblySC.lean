@@ -26,7 +26,7 @@ theorem k3_goal_legs_of_sr (hsr : ∀ p, M0.accepts p → M0.SRealises p) : Gabb
     have hp0 : p = p0 := (m0_accepts_iff p).mp hp
     subst hp0
     exact k3_sc h hr
-  · intro p h hp hr hcpu
+  · intro p h hp hr _ hcpu
     have hp0 : p = p0 := (m0_accepts_iff p).mp hp
     subst hp0
     exact k3_progressesB hr hcpu

@@ -16,9 +16,9 @@ open Gabbro.Core.Ref
   the concrete header (switches, the release of channel `0`, and no outside party).
 -/
 
-/-- The header of `p_big` has four lines. -/
-theorem pBigD_length : pBigD.length = 4 := by
-  simp only [pBigD, List.length_cons, List.length_nil]
+/-- The header of `p_big` has eleven lines. -/
+theorem pBigD_length : pBigD.length = 11 := by
+  simp only [pBigD, List.length_cons, List.length_nil, Nat.reduceAdd]
 
 /-- The body of `p_big` has 148 forms. -/
 theorem pBigS_length : pBigS.length = 148 := by

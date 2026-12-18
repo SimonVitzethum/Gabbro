@@ -26,9 +26,9 @@ open Gabbro.Core.Goal.M1.FamB3
     the bound on both sides, or stopping at the bound. -/
 theorem couple_spec_sessGen {C : Code} {outFirst : Bool}
     (hInstr : ∀ pc i, C.instr pc = some i →
-      (pc = 1 ∧ i = (if outFirst then .send 0 2 0 0 false none else .ask 0)) ∨
-      (pc = 2 ∧ i = .take 1 0) ∨ (pc = 3 ∧ i = .msgPayload 2 1) ∨
-      (pc = 4 ∧ i = .send 0 2 0 0 false none) ∨ (pc = 5 ∧ i = .jump 2))
+      (pc = 4 ∧ i = (if outFirst then .send 0 2 0 0 false none else .ask 0)) ∨
+      (pc = 5 ∧ i = .take 1 0) ∨ (pc = 6 ∧ i = .msgPayload 2 1) ∨
+      (pc = 7 ∧ i = .send 0 2 0 0 false none) ∨ (pc = 8 ∧ i = .jump 5))
     {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {N : Nat}
     (hNoRecv : ∀ j c m, z.event j ≠ some (.recv c m))
     (hNoRecv' : ∀ j c m, z'.event j ≠ some (.recv c m))
@@ -56,9 +56,9 @@ theorem couple_spec_sessGen {C : Code} {outFirst : Bool}
       List.Sublist eh ((i, .spec 0 pc n (hw.timingCell dm) w sc ds) :: evs) ∧
       List.Sublist eh' evs' := by
   have hInstr6 : ∀ pc i, C.instr pc = some i →
-      (pc = 1 ∧ i = .send 0 2 0 0 false none) ∨ (pc = 1 ∧ i = .ask 0) ∨
-      (pc = 2 ∧ i = .take 1 0) ∨ (pc = 3 ∧ i = .msgPayload 2 1) ∨
-      (pc = 4 ∧ i = .send 0 2 0 0 false none) ∨ (pc = 5 ∧ i = .jump 2) :=
+      (pc = 4 ∧ i = .send 0 2 0 0 false none) ∨ (pc = 4 ∧ i = .ask 0) ∨
+      (pc = 5 ∧ i = .take 1 0) ∨ (pc = 6 ∧ i = .msgPayload 2 1) ∨
+      (pc = 7 ∧ i = .send 0 2 0 0 false none) ∨ (pc = 8 ∧ i = .jump 5) :=
     fun pc i h => instrCases_sessGen_six hInstr h
   by_cases hiN : i < N
   · obtain ⟨rest', hev'⟩ := pairwise_head_eq hpair2

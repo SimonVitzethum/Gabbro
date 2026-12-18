@@ -118,7 +118,7 @@ theorem k3m1_pSecret_secureB {M : CodeModel} (hE : M.elaborate = elaborateText) 
 /-- The `ProbGuaranteesB` leg (LegsGoal:60-62, B part) at `p_det`: vacuous. -/
 theorem k3m1_pDet_probGuaranteesB {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
     (_hrows : M.rowsHold p_det h) (_hc : h.cpuFaults = false) (ℓ : Nat) :
-    ProbGuaranteesB (M.execsB p_det h) (M.decl p_det) h.outsideTouches h.wall h.isolated ℓ
+    ProbGuaranteesB (M.execsB p_det h) (M.decl p_det) h.outsideTouches h.wall h.isolated h.freshRandom ℓ
       (M.initDom p_det) := by
   obtain ⟨-, -, -, -, -, -, hrandom, hends, hterm, hexp, hpriv, hguess, -, -, -, -, -, -, -, -,
     -, -, -, -, -, -, -⟩ := pDet_declF1
@@ -127,7 +127,7 @@ theorem k3m1_pDet_probGuaranteesB {M : CodeModel} (hE : M.elaborate = elaborateT
 /-- The `ProbGuaranteesB` leg (LegsGoal:60-62, B part) at `p_fault`: vacuous. -/
 theorem k3m1_pFault_probGuaranteesB {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
     (_hrows : M.rowsHold p_fault h) (_hc : h.cpuFaults = false) (ℓ : Nat) :
-    ProbGuaranteesB (M.execsB p_fault h) (M.decl p_fault) h.outsideTouches h.wall h.isolated ℓ
+    ProbGuaranteesB (M.execsB p_fault h) (M.decl p_fault) h.outsideTouches h.wall h.isolated h.freshRandom ℓ
       (M.initDom p_fault) := by
   obtain ⟨-, -, -, -, -, -, hrandom, hends, hterm, hexp, hpriv, hguess, -, -, -, -, -, -, -, -,
     -, -, -, -, -, -, -⟩ := pFault_declF1
@@ -136,7 +136,7 @@ theorem k3m1_pFault_probGuaranteesB {M : CodeModel} (hE : M.elaborate = elaborat
 /-- The `ProbGuaranteesB` leg (LegsGoal:60-62, B part) at `p_share`: vacuous. -/
 theorem k3m1_pShare_probGuaranteesB {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
     (_hrows : M.rowsHold p_share h) (_hc : h.cpuFaults = false) (ℓ : Nat) :
-    ProbGuaranteesB (M.execsB p_share h) (M.decl p_share) h.outsideTouches h.wall h.isolated ℓ
+    ProbGuaranteesB (M.execsB p_share h) (M.decl p_share) h.outsideTouches h.wall h.isolated h.freshRandom ℓ
       (M.initDom p_share) := by
   obtain ⟨-, -, -, -, -, -, hrandom, hends, hterm, hexp, hpriv, hguess, -, -, -, -, -, -, -, -,
     -, -, -, -, -, -, -⟩ := pShare_declF1
@@ -145,7 +145,7 @@ theorem k3m1_pShare_probGuaranteesB {M : CodeModel} (hE : M.elaborate = elaborat
 /-- The `ProbGuaranteesB` leg (LegsGoal:60-62, B part) at `p_secret`: vacuous. -/
 theorem k3m1_pSecret_probGuaranteesB {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
     (_hrows : M.rowsHold p_secret h) (_hc : h.cpuFaults = false) (ℓ : Nat) :
-    ProbGuaranteesB (M.execsB p_secret h) (M.decl p_secret) h.outsideTouches h.wall h.isolated ℓ
+    ProbGuaranteesB (M.execsB p_secret h) (M.decl p_secret) h.outsideTouches h.wall h.isolated h.freshRandom ℓ
       (M.initDom p_secret) := by
   obtain ⟨-, -, -, -, -, -, hrandom, hends, hterm, hexp, hpriv, hguess, -, -, -, -, -, -, -, -,
     -, -, -, -, -, -, -⟩ := pSecret_declF1
@@ -154,7 +154,7 @@ theorem k3m1_pSecret_probGuaranteesB {M : CodeModel} (hE : M.elaborate = elabora
 /-- The `ProbGuaranteesB` leg (LegsGoal:60-62, B part) at `p_blind`: vacuous. -/
 theorem k3m1_pBlind_probGuaranteesB {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
     (_hrows : M.rowsHold p_blind h) (_hc : h.cpuFaults = false) (ℓ : Nat) :
-    ProbGuaranteesB (M.execsB p_blind h) (M.decl p_blind) h.outsideTouches h.wall h.isolated ℓ
+    ProbGuaranteesB (M.execsB p_blind h) (M.decl p_blind) h.outsideTouches h.wall h.isolated h.freshRandom ℓ
       (M.initDom p_blind) := by
   obtain ⟨-, -, -, -, -, -, hrandom, hends, hterm, hexp, hpriv, hguess, -, -, -, -, -, -, -, -,
     -, -, -, -, -, -, -⟩ := pBlind_declF1

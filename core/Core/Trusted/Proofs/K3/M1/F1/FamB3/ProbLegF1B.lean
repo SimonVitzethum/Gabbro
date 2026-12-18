@@ -90,7 +90,7 @@ theorem k3m1_pDet_probNoninterferentB {M : CodeModel} (hE : M.elaborate = elabor
       (M.lowObsB p_det h ℓ) := by
   obtain ⟨ho, -, -, -, -, -, hrandom, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -,
     hdomtxt, hlab⟩ := pDet_declF1
-  exact f1_probNoninterferentB (head := 1) (lbl := 0) (ch := 0) (qlab := fun _ => 0)
+  exact f1_probNoninterferentB (head := 4) (lbl := 0) (ch := 0) (qlab := fun _ => 0)
     (fun pc i hi => pDet_instr_cases hE hi) (pDet_entry hE) ho (fun q => hlab q) hc
     (fun c => hdomtxt c) hrandom ℓ
 
@@ -102,7 +102,7 @@ theorem k3m1_pFault_probNoninterferentB {M : CodeModel} (hE : M.elaborate = elab
       (M.lowObsB p_fault h ℓ) := by
   obtain ⟨ho, -, -, -, -, -, hrandom, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -,
     hdomtxt, hlab⟩ := pFault_declF1
-  exact f1_probNoninterferentB (head := 1) (lbl := 0) (ch := 0) (qlab := fun _ => 0)
+  exact f1_probNoninterferentB (head := 3) (lbl := 0) (ch := 0) (qlab := fun _ => 0)
     (fun pc i hi => pFault_instr_cases hE hi) (pFault_entry hE) ho (fun q => hlab q) hc
     (fun c => hdomtxt c) hrandom ℓ
 
@@ -114,7 +114,7 @@ theorem k3m1_pShare_probNoninterferentB {M : CodeModel} (hE : M.elaborate = elab
       (M.lowObsB p_share h ℓ) := by
   obtain ⟨ho, -, -, -, -, -, hrandom, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -,
     hdomtxt, hlab⟩ := pShare_declF1
-  exact f1_probNoninterferentB (head := 1) (lbl := 0) (ch := 0) (qlab := fun _ => 0)
+  exact f1_probNoninterferentB (head := 4) (lbl := 0) (ch := 0) (qlab := fun _ => 0)
     (fun pc i hi => pShare_instr_cases hE hi) (pShare_entry hE) ho (fun q => hlab q) hc
     (fun c => hdomtxt c) hrandom ℓ
 
@@ -126,7 +126,7 @@ theorem k3m1_pSecret_probNoninterferentB {M : CodeModel}
       (M.lowObsB p_secret h ℓ) := by
   obtain ⟨ho, -, -, -, -, -, hrandom, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -,
     hdomtxt, hlab⟩ := pSecret_declF1
-  exact f1_probNoninterferentB (head := 1) (lbl := 0) (ch := 0)
+  exact f1_probNoninterferentB (head := 4) (lbl := 0) (ch := 0)
     (qlab := fun q => if q = 0 then 1 else 0)
     (fun pc i hi => pSecret_instr_cases hE hi) (pSecret_entry hE) ho (fun q => hlab q) hc
     (fun c => hdomtxt c) hrandom ℓ
@@ -139,7 +139,7 @@ theorem k3m1_pBlind_probNoninterferentB {M : CodeModel}
       (M.lowObsB p_blind h ℓ) := by
   obtain ⟨ho, -, -, -, -, -, hrandom, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -,
     hdomtxt, hlab⟩ := pBlind_declF1
-  exact f1_probNoninterferentB (head := 2) (lbl := 1) (ch := 1) (qlab := fun _ => 0)
+  exact f1_probNoninterferentB (head := 7) (lbl := 1) (ch := 1) (qlab := fun _ => 0)
     (fun pc i hi => pBlind_instr_cases hE hi) (pBlind_entry hE) ho (fun q => hlab q) hc
     (fun c => hdomtxt c) hrandom ℓ
 

@@ -20,7 +20,7 @@ theorem cstep_sj_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
   have hctlLabA0 : ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).ctlLab = 0 := by
     simp only [Ctl.ctlLab, haj0.2.2.2.2.2.2, List.foldl_nil]
   have hregA0 : ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).reg 0 =
-      if (u.ctl 0).pc = 1 then 0 else 1 := by
+      if (u.ctl 0).pc = 4 then 0 else 1 := by
     rw [haj0.2.1 0]
     have hreg := sj_reg_zero ⟨href, hpcDisj, hcorr1, hcorr2, hcorr3, hpc1, hpcOther, hctlInv⟩
     rw [hreg]
@@ -35,8 +35,8 @@ theorem cstep_sj_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
         cases hexec
         have hvpc : ((upd u.ctl 0
             (((u.ctl 0).atJoin (elaborateText p_spawnjoin)).set 0 1
-              ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).ctlLab).next) 0).pc = 2 := by
-          rw [updAtSelf]; show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).pc + 1 = 2; rw [haj0.1, hpc]
+              ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).ctlLab).next) 0).pc = 5 := by
+          rw [updAtSelf]; show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).pc + 1 = 5; rw [haj0.1, hpc]
         refine ⟨⟨sjRefInv_tick href _ _ false, ?_, ?_, ?_, ?_, ?_, ?_,
           sjRegs_const ⟨href, hpcDisj, hcorr1, hcorr2, hcorr3, hpc1, hpcOther, hctlInv⟩ hpc⟩, ?_, ?_⟩
         · refine Or.inr (Or.inl ?_); exact hvpc
@@ -73,11 +73,11 @@ theorem cstep_sj_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
             (by simp only [visibleTo, Instr.readsArrival]), Or.inl hpc⟩)
       · -- send at 2
         cases hexec
-        have hvpc : ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).next) 0).pc = 3 := by
-          rw [updAtSelf]; show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).pc + 1 = 3; rw [haj0.1, hpc]
-        have hpcne : (u.ctl 0).pc ≠ 1 := by rw [hpc]; omega
+        have hvpc : ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).next) 0).pc = 6 := by
+          rw [updAtSelf]; show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).pc + 1 = 6; rw [haj0.1, hpc]
+        have hpcne : (u.ctl 0).pc ≠ 4 := by rw [hpc]; omega
         have hregA : ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).reg 0 = 1 := by
-          rw [hregA0]; simp only [hpc, show ¬ ((2 : Nat) = 1) by omega, ↓reduceIte]
+          rw [hregA0]; simp only [hpc, show ¬ ((5 : Nat) = 4) by omega, ↓reduceIte]
         have hrelA : ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).rel 0 = false :=
           (haj0.2.2.2.1 0).trans (hctlInv 0 0).2.2.1
         have hstar1 : u.ref.started 1 = false := hcorr1 (Or.inr (Or.inl hpc))
@@ -120,11 +120,11 @@ theorem cstep_sj_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
               joinLabel_zero_zero, Bool.false_eq_true, ite_false], Or.inl hpc⟩))
       · -- spawn at 3
         cases hexec
-        have hvpc : ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).next) 0).pc = 4 := by
-          rw [updAtSelf]; show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).pc + 1 = 4; rw [haj0.1, hpc]
-        have hpcne : (u.ctl 0).pc ≠ 1 := by rw [hpc]; omega
+        have hvpc : ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).next) 0).pc = 7 := by
+          rw [updAtSelf]; show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).pc + 1 = 7; rw [haj0.1, hpc]
+        have hpcne : (u.ctl 0).pc ≠ 4 := by rw [hpc]; omega
         have hregA : ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).reg 0 = 1 := by
-          rw [hregA0]; simp only [hpc, show ¬ ((3 : Nat) = 1) by omega, ↓reduceIte]
+          rw [hregA0]; simp only [hpc, show ¬ ((6 : Nat) = 4) by omega, ↓reduceIte]
         have hstar1 : u.ref.started 1 = false := hcorr1 (Or.inr (Or.inr hpc))
         refine ⟨⟨sjRefInv_tick (sjRefInv_spawn_gen href hregA) _ _ false, ?_, ?_, ?_,
           ?_, ?_, ?_, sjRegs_next ⟨href, hpcDisj, hcorr1, hcorr2, hcorr3, hpc1, hpcOther, hctlInv⟩ hpcne⟩,
@@ -164,11 +164,11 @@ theorem cstep_sj_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
             simp only [visibleTo, Instr.readsArrival], hpc, hstar1⟩)))
       · -- send at 4
         cases hexec
-        have hvpc : ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).next) 0).pc = 5 := by
-          rw [updAtSelf]; show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).pc + 1 = 5; rw [haj0.1, hpc]
-        have hpcne : (u.ctl 0).pc ≠ 1 := by rw [hpc]; omega
+        have hvpc : ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).next) 0).pc = 8 := by
+          rw [updAtSelf]; show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).pc + 1 = 8; rw [haj0.1, hpc]
+        have hpcne : (u.ctl 0).pc ≠ 4 := by rw [hpc]; omega
         have hregA : ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).reg 0 = 1 := by
-          rw [hregA0]; simp only [hpc, show ¬ ((4 : Nat) = 1) by omega, ↓reduceIte]
+          rw [hregA0]; simp only [hpc, show ¬ ((7 : Nat) = 4) by omega, ↓reduceIte]
         have hrelA : ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).rel 0 = false :=
           (haj0.2.2.2.1 0).trans (hctlInv 0 0).2.2.1
         refine ⟨⟨sjRefInv_tick href _ _ false, ?_, ?_, ?_,
@@ -209,11 +209,11 @@ theorem cstep_sj_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
               joinLabel_zero_zero, Bool.false_eq_true, ite_false], Or.inr (Or.inl hpc)⟩))
       · -- join at 5
         cases hexec
-        have hvpc : ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).next) 0).pc = 6 := by
-          rw [updAtSelf]; show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).pc + 1 = 6; rw [haj0.1, hpc]
-        have hpcne : (u.ctl 0).pc ≠ 1 := by rw [hpc]; omega
+        have hvpc : ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).next) 0).pc = 9 := by
+          rw [updAtSelf]; show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).pc + 1 = 9; rw [haj0.1, hpc]
+        have hpcne : (u.ctl 0).pc ≠ 4 := by rw [hpc]; omega
         have hregA : ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).reg 0 = 1 := by
-          rw [hregA0]; simp only [hpc, show ¬ ((5 : Nat) = 1) by omega, ↓reduceIte]
+          rw [hregA0]; simp only [hpc, show ¬ ((8 : Nat) = 4) by omega, ↓reduceIte]
         have hendedJ : u.ref.ended 1 = true := by
           have hJ : u.ref.ended (((u.ctl 0).atJoin (elaborateText p_spawnjoin)).reg 0) = true := by
             assumption
@@ -253,11 +253,11 @@ theorem cstep_sj_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
             simp only [visibleTo, Instr.readsArrival], hpc, hendedJ⟩))))
       · -- send at 6
         cases hexec
-        have hvpc : ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).next) 0).pc = 7 := by
-          rw [updAtSelf]; show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).pc + 1 = 7; rw [haj0.1, hpc]
-        have hpcne : (u.ctl 0).pc ≠ 1 := by rw [hpc]; omega
+        have hvpc : ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).next) 0).pc = 10 := by
+          rw [updAtSelf]; show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).pc + 1 = 10; rw [haj0.1, hpc]
+        have hpcne : (u.ctl 0).pc ≠ 4 := by rw [hpc]; omega
         have hregA : ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).reg 0 = 1 := by
-          rw [hregA0]; simp only [hpc, show ¬ ((6 : Nat) = 1) by omega, ↓reduceIte]
+          rw [hregA0]; simp only [hpc, show ¬ ((9 : Nat) = 4) by omega, ↓reduceIte]
         have hrelA : ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).rel 0 = false :=
           (haj0.2.2.2.1 0).trans (hctlInv 0 0).2.2.1
         refine ⟨⟨sjRefInv_tick href _ _ false, ?_, ?_, ?_,
@@ -294,14 +294,14 @@ theorem cstep_sj_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
             rw [hregA, hlabA0, hrelA, hctlLabA0]
             simp only [authMsg, visibleTo, Instr.readsArrival, Bool.false_and, ↓reduceIte,
               joinLabel_zero_zero, Bool.false_eq_true, ite_false], Or.inr (Or.inr (Or.inl hpc))⟩))
-      · -- jump at 7
+      · -- jump at 13
         cases hexec
         have hvpc : (upd u.ctl 0 ({ ((u.ctl 0).atJoin (elaborateText p_spawnjoin))
-            with pc := 9 }) 0).pc = 9 := by
+            with pc := 12 }) 0).pc = 12 := by
           rw [updAtSelf]
         refine ⟨⟨sjRefInv_tick href _ _ false, ?_, ?_, ?_,
           ?_, ?_, ?_, sjRegs_jump ⟨href, hpcDisj, hcorr1, hcorr2, hcorr3, hpc1, hpcOther, hctlInv⟩
-            (show (9 : Nat) ≠ 1 by omega) (by rw [hpc]; omega)⟩, ?_, ?_⟩
+            (show (12 : Nat) ≠ 4 by omega) (by rw [hpc]; omega)⟩, ?_, ?_⟩
         · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ?_))))))); exact hvpc
         · intro h
           exfalso
@@ -315,29 +315,29 @@ theorem cstep_sj_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
         · intro c hc
           simp only [upd, hc.1, ↓reduceIte]
           exact hpcOther c hc
-        · exact Or.inl ⟨h.dur (.jump 9) (u.uarch (h.timingCell (u.ref.dom 0)))
-            (ctlView (u.ctl 0) (.jump 9)), h.timingCell (u.ref.dom 0),
-            h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.jump 9)
+        · exact Or.inl ⟨h.dur (.jump 12) (u.uarch (h.timingCell (u.ref.dom 0)))
+            (ctlView (u.ctl 0) (.jump 12)), h.timingCell (u.ref.dom 0),
+            h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.jump 12)
             (touchOf (u.ctl 0) ({ ((u.ctl 0).atJoin (elaborateText p_spawnjoin))
-              with pc := 9 }) (.jump 9)), by
+              with pc := 12 }) (.jump 12)), by
             simp only [visibleTo, Instr.readsArrival], Or.inr (Or.inl hpc)⟩
-        · exact sj_allowed_emit (u := u) (Or.inl ⟨h.dur (.jump 9)
-            (u.uarch (h.timingCell (u.ref.dom 0))) (ctlView (u.ctl 0) (.jump 9)),
+        · exact sj_allowed_emit (u := u) (Or.inl ⟨h.dur (.jump 12)
+            (u.uarch (h.timingCell (u.ref.dom 0))) (ctlView (u.ctl 0) (.jump 12)),
             h.timingCell (u.ref.dom 0),
-            h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.jump 9)
+            h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.jump 12)
             (touchOf (u.ctl 0) ({ ((u.ctl 0).atJoin (elaborateText p_spawnjoin))
-              with pc := 9 }) (.jump 9)),
+              with pc := 12 }) (.jump 12)),
             (by simp only [visibleTo, Instr.readsArrival]), Or.inr (Or.inl hpc)⟩)
       · -- stop at 8 for context 0: impossible by the pc invariant
         exfalso
         rcases hpcDisj with h' | h' | h' | h' | h' | h' | h' | h' | h' <;> omega
       · -- send at 9
         cases hexec
-        have hvpc : ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).next) 0).pc = 10 := by
-          rw [updAtSelf]; show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).pc + 1 = 10; rw [haj0.1, hpc]
-        have hpcne : (u.ctl 0).pc ≠ 1 := by rw [hpc]; omega
+        have hvpc : ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).next) 0).pc = 13 := by
+          rw [updAtSelf]; show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).pc + 1 = 13; rw [haj0.1, hpc]
+        have hpcne : (u.ctl 0).pc ≠ 4 := by rw [hpc]; omega
         have hregA : ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).reg 0 = 1 := by
-          rw [hregA0]; simp only [hpc, show ¬ ((9 : Nat) = 1) by omega, ↓reduceIte]
+          rw [hregA0]; simp only [hpc, show ¬ ((12 : Nat) = 4) by omega, ↓reduceIte]
         have hrelA : ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).rel 0 = false :=
           (haj0.2.2.2.1 0).trans (hctlInv 0 0).2.2.1
         refine ⟨⟨sjRefInv_tick href _ _ false, ?_, ?_, ?_,
@@ -377,11 +377,11 @@ theorem cstep_sj_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
       · -- jump at 10
         cases hexec
         have hvpc : (upd u.ctl 0 ({ ((u.ctl 0).atJoin (elaborateText p_spawnjoin))
-            with pc := 9 }) 0).pc = 9 := by
+            with pc := 12 }) 0).pc = 12 := by
           rw [updAtSelf]
         refine ⟨⟨sjRefInv_tick href _ _ false, ?_, ?_, ?_,
           ?_, ?_, ?_, sjRegs_jump ⟨href, hpcDisj, hcorr1, hcorr2, hcorr3, hpc1, hpcOther, hctlInv⟩
-            (show (9 : Nat) ≠ 1 by omega) (by rw [hpc]; omega)⟩, ?_, ?_⟩
+            (show (12 : Nat) ≠ 4 by omega) (by rw [hpc]; omega)⟩, ?_, ?_⟩
         · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ?_))))))); exact hvpc
         · intro h
           exfalso
@@ -395,27 +395,27 @@ theorem cstep_sj_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
         · intro c hc
           simp only [upd, hc.1, ↓reduceIte]
           exact hpcOther c hc
-        · exact Or.inl ⟨h.dur (.jump 9) (u.uarch (h.timingCell (u.ref.dom 0)))
-            (ctlView (u.ctl 0) (.jump 9)), h.timingCell (u.ref.dom 0),
-            h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.jump 9)
+        · exact Or.inl ⟨h.dur (.jump 12) (u.uarch (h.timingCell (u.ref.dom 0)))
+            (ctlView (u.ctl 0) (.jump 12)), h.timingCell (u.ref.dom 0),
+            h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.jump 12)
             (touchOf (u.ctl 0) ({ ((u.ctl 0).atJoin (elaborateText p_spawnjoin))
-              with pc := 9 }) (.jump 9)), by
+              with pc := 12 }) (.jump 12)), by
             simp only [visibleTo, Instr.readsArrival], Or.inr (Or.inr hpc)⟩
-        · exact sj_allowed_emit (u := u) (Or.inl ⟨h.dur (.jump 9)
-            (u.uarch (h.timingCell (u.ref.dom 0))) (ctlView (u.ctl 0) (.jump 9)),
+        · exact sj_allowed_emit (u := u) (Or.inl ⟨h.dur (.jump 12)
+            (u.uarch (h.timingCell (u.ref.dom 0))) (ctlView (u.ctl 0) (.jump 12)),
             h.timingCell (u.ref.dom 0),
-            h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.jump 9)
+            h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.jump 12)
             (touchOf (u.ctl 0) ({ ((u.ctl 0).atJoin (elaborateText p_spawnjoin))
-              with pc := 9 }) (.jump 9)),
+              with pc := 12 }) (.jump 12)),
             (by simp only [visibleTo, Instr.readsArrival]), Or.inr (Or.inr hpc)⟩)
-    · -- context 1: stop at 8
+    · -- context 1: stop at 11
       have haj1 := ctl_atJoin_fields (hctlInv 1 0).2.2.2.2.2.2.2.2 (elaborateText p_spawnjoin)
       have hinstr8 : (elaborateText p_spawnjoin).instr (u.ctl 1).pc = some .stop := by
         rw [hpc1, pSpawnJoin_instr]
-        simp only [show ¬ ((8 : Nat) = 1) by omega, show ¬ ((8 : Nat) = 2) by omega,
-          show ¬ ((8 : Nat) = 3) by omega, show ¬ ((8 : Nat) = 4) by omega,
-          show ¬ ((8 : Nat) = 5) by omega, show ¬ ((8 : Nat) = 6) by omega,
-          show ¬ ((8 : Nat) = 7) by omega, ↓reduceIte]
+        simp only [show ¬ ((11 : Nat) = 4) by omega, show ¬ ((11 : Nat) = 5) by omega,
+          show ¬ ((11 : Nat) = 6) by omega, show ¬ ((11 : Nat) = 7) by omega,
+          show ¬ ((11 : Nat) = 8) by omega, show ¬ ((11 : Nat) = 9) by omega,
+          show ¬ ((11 : Nat) = 10) by omega, ↓reduceIte]
       rw [hinstr8] at hinstr
       simp only [Option.some.injEq] at hinstr
       subst hinstr

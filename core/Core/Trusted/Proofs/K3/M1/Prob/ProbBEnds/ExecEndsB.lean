@@ -23,7 +23,7 @@ open Gabbro.Core.Axiomatic
 def endsBEventForm (e : Ev) : Prop :=
   e = .ask 0 0 ∨ (∃ d rd, e = .tick 0 d rd) ∨ (∃ cell w, e = .touch 0 cell w) ∨
   (∃ m, e = .recv 0 m ∧ m.label = 0 ∧ m.payload < 2 ^ 64) ∨
-  (∃ pc n cell w sc ds, e = .spec 0 pc n cell w sc ds ∧ pc ≤ 10) ∨
+  (∃ pc n cell w sc ds, e = .spec 0 pc n cell w sc ds ∧ pc ≤ 14) ∨
   (∃ m, e = .send 0 m 0 false none ∧ m.qid = 0 ∧ m.payload = 0) ∨
   e = .endCtx 0 ∨ e = .crash ∨ (∃ l v, e = .fault l v) ∨
   (∃ cell w, e = .noise cell w) ∨ ∃ l, e = .writeBack l
@@ -221,7 +221,7 @@ theorem pEnds_b_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw
       fun p hp hc =>
         hcrashfree p.1 ((hevOf0.2.1 p hp).1.trans (congrArg Option.some hc))
     have hask := hask0 hnc
-    have hpc2 : (TCtl.init (M.code p_ends) 0).pc = 2 := pEnds_entry hE 0
+    have hpc2 : (TCtl.init (M.code p_ends) 0).pc = 6 := pEnds_entry hE 0
     simp only [hpc2, ↓reduceIte] at hask
     have hle : x.countEv (fun e => match e with | .ask c q => c == 0 && q == 0 | _ => false)
         ≤ askCountOf evs0 := by

@@ -117,8 +117,12 @@ theorem big_scontract_facts {M : CodeModel} :
     faults and a bounded store buffer. -/
 theorem big_hwOkS_facts {M : CodeModel} {hw : S.SHw} (hhw : M.hwOkS p_big hw) :
     hw.cpuFaults = false ∧ ∃ n, hw.bufLimit = some n := by
-  obtain ⟨h, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hcpu, hbuf, _, _⟩ := hhw
-  exact ⟨hcpu, hbuf⟩
+  obtain ⟨h, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hcpu, _, hbuf, _⟩ := hhw
+  have h7 : 7 ∈ M.rowsOfS p_big := by
+    rw [CodeModel.rowsOfS, CodeModel.rowsOf, pBig_text.2.1]
+    exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+      (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))))
+  exact ⟨hcpu ⟨7, h7, rfl⟩, hbuf⟩
 
 /-- The reachable-state invariant for runs of the image of `p_big`: only thread `0`, entry `0`,
     at a template address other than `8`, `.rax` staged at call sites while not done, blocked

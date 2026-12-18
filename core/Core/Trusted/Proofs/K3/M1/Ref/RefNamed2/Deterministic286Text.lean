@@ -190,9 +190,9 @@ theorem r286_code_cases {M : CodeModel} (hE : M.elaborate = elaborateText)
           · simp only [h2, h3, h4, h5, h6, ↓reduceIte] at hi
             cases hi
 
-/-- `r286` selects only row `7` (it declares its faults). -/
+/-- `r286` selects no rows (it declares its faults but no row line). -/
 theorem r286_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    M.rowsOf r286 = [7] := by
+    M.rowsOf r286 = [] := by
   have hmac : ¬ ((∃ pc r k d pu, (M.code r286).instr pc = some (.mac r k d pu)) ∨
       (∃ pc k n pu al, (M.code r286).instr pc = some (.crypto k n pu al)) ∨
       (∃ pc k d, (M.code r286).instr pc = some (.wrap k d)) ∨
@@ -231,8 +231,7 @@ theorem r286_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
     rw [hf]
     intro h
     cases h
-  simp only [CodeModel.rowsOf, hrowsText, if_neg hmac, if_neg hct, if_neg hblind,
-    if_neg hfne, List.append_nil, List.cons_append, List.nil_append]
+  simp only [CodeModel.rowsOf, hrowsText]
 
 /-- Context `0` of `r286` starts at address `2`. -/
 theorem r286_entry {M : CodeModel} (hE : M.elaborate = elaborateText) :

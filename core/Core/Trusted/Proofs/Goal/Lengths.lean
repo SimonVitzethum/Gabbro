@@ -84,10 +84,9 @@ theorem hwOkS_erfuellbar : ∃ (M : CodeModel) (p : String) (hw : S.SHw), M.hwOk
     change (false = true) at hh
     cases hh
   have hfault : (M.decl "declare dataindependent\n").faults = none := rfl
-  have hrows : M.rowsOf "declare dataindependent\n" = [5, 7, 3] := by
-    simp only [CodeModel.rowsOf, htext, if_neg hmac, if_neg hct, if_neg hblind, if_pos hfault,
-      List.append_nil, List.cons_append, List.nil_append]
-  have hrowsS : M.rowsOfS "declare dataindependent\n" = [7, 5, 7, 3] := by
+  have hrows : M.rowsOf "declare dataindependent\n" = [5] := by
+    simp only [CodeModel.rowsOf, htext]
+  have hrowsS : M.rowsOfS "declare dataindependent\n" = [5] := by
     simp only [CodeModel.rowsOfS, hrows]
   have hlen : (M.srules.code "declare dataindependent\n").length = 2 := rfl
   have hcode2 : ∀ a, 2 ≤ a → (M.simage "declare dataindependent\n").code a = none := by
@@ -98,26 +97,21 @@ theorem hwOkS_erfuellbar : ∃ (M : CodeModel) (p : String) (hw : S.SHw), M.hwOk
     rw [hnone]
     rfl
   refine ⟨M, "declare dataindependent\n", hw, ?_, rfl, rfl, rfl,
-    ⟨5, by rw [hrowsS]; exact List.mem_cons_of_mem _ List.mem_cons_self, rfl⟩,
+    ⟨5, by rw [hrowsS]; exact List.mem_singleton_self 5, rfl⟩,
     ⟨0, 1, by omega, rfl, rfl, by
       show (0 : Nat) % 2 ^ 32 < 1 % 2 ^ 32
       rw [Nat.zero_mod, Nat.mod_eq_of_lt (show (1 : Nat) < 2 ^ 32 by omega)]
       omega⟩⟩
-  refine ⟨h, ?_, ?_, rfl, rfl, rfl, rfl, rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨h, ?_, ?_, rfl, rfl, rfl, rfl, rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, (fun _ => rfl),
+    ?_, ⟨0, rfl⟩, ?_, rfl⟩
   · intro i hi
     rw [hrowsS] at hi
-    simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-    rcases hi with rfl | rfl | rfl | rfl
-    · show h.cpuFaults = false
+    simp only [List.mem_singleton] at hi
+    subst hi
+    refine ⟨?_, ?_, rfl⟩
+    · intro ins w v v' _ _ _ _ _ _ _ _ _ _
       rfl
-    · refine ⟨?_, ?_, rfl⟩
-      · intro ins w v v' _ _ _ _ _ _ _ _ _ _
-        rfl
-      · intro _ ins w t t' _ _ _ _ _ _ _ _ _ _ _
-        rfl
-    · show h.cpuFaults = false
-      rfl
-    · show h.faults = false
+    · intro _ ins w t t' _ _ _ _ _ _ _ _ _ _ _
       rfl
   · refine ⟨hh0, ⟨9, by decide, rfl⟩, fun _ _ _ => Nat.zero_lt_one, rfl, ?_, rfl, rfl, rfl⟩
     intro tl x
@@ -161,8 +155,12 @@ theorem hwOkS_erfuellbar : ∃ (M : CodeModel) (p : String) (hw : S.SHw), M.hwOk
     rfl
   · intro _
     rfl
-  · rfl
-  · exact ⟨0, rfl⟩
+  · intro hcon
+    obtain ⟨i, hi, hm⟩ := hcon
+    rw [hrowsS] at hi
+    simp only [List.mem_singleton] at hi
+    subst hi
+    exact absurd hm (by omega)
   · intro c
     constructor
     · intro hc
@@ -171,31 +169,28 @@ theorem hwOkS_erfuellbar : ∃ (M : CodeModel) (p : String) (hw : S.SHw), M.hwOk
     · intro hc
       obtain ⟨i, hi, hm, -⟩ := hc
       rw [hrowsS] at hi
-      simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-      rcases hi with rfl | rfl | rfl | rfl <;> exact absurd hm (by omega)
-  · rfl
+      simp only [List.mem_singleton] at hi
+      subst hi
+      exact absurd hm (by omega)
 
 /-- Every program selects row 7 (`reliableCompute`): its registers and execution units do not fault. -/
-theorem CodeModel.rowsOf_mem_seven (M : CodeModel) (p : String) : 7 ∈ M.rowsOf p := by
-  simp only [CodeModel.rowsOf]
-  exact List.mem_append_left _ (List.mem_append_right _ (List.mem_singleton_self 7))
+theorem CodeModel.rowsOf_mem_seven (M : CodeModel) (p : String)
+    (h7 : 7 ∈ rowsOfText p) : 7 ∈ M.rowsOf p := h7
 
 /-- A program that declares no fault envelope also selects row 3 (`reliable`): its memory holds what was
     written. -/
 theorem CodeModel.rowsOf_mem_three (M : CodeModel) (p : String)
-    (hf : (M.decl p).faults = none) : 3 ∈ M.rowsOf p := by
-  simp only [CodeModel.rowsOf, if_pos hf]
-  exact List.mem_append_right _ (List.mem_singleton_self 3)
+    (h3 : 3 ∈ rowsOfText p) : 3 ∈ M.rowsOf p := h3
 
 /-- `rowsHold` discharges the legs' register-fault premise for every program. -/
 theorem CodeModel.rowsHold_cpuFaults (M : CodeModel) (p : String) (h : Hw)
-    (hh : M.rowsHold p h) : h.cpuFaults = false :=
-  hh.1 7 (M.rowsOf_mem_seven p)
+    (h7 : 7 ∈ rowsOfText p) (hh : M.rowsHold p h) : h.cpuFaults = false :=
+  hh.1 7 (M.rowsOf_mem_seven p h7)
 
 /-- `rowsHold` discharges the legs' memory-fault premise for a program with no fault envelope. -/
 theorem CodeModel.rowsHold_faults (M : CodeModel) (p : String) (h : Hw)
-    (hf : (M.decl p).faults = none) (hh : M.rowsHold p h) : h.faults = false :=
-  hh.1 3 (M.rowsOf_mem_three p hf)
+    (h3 : 3 ∈ rowsOfText p) (hh : M.rowsHold p h) : h.faults = false :=
+  hh.1 3 (M.rowsOf_mem_three p h3)
 
 /-- Satisfiable: `rowsHold` holds jointly with a fault-free hardware choice, for a program that declares no
     fault envelope (its forced rows 3 and 7 included) — the fault premises of the legs are discharged, not
@@ -237,22 +232,17 @@ theorem rowsHold_erfuellbar : ∃ (M : CodeModel) (p : String) (h : Hw), M.rowsH
     change (false = true) at hh
     cases hh
   have hfault : (M.decl "declare dataindependent\n").faults = none := rfl
-  have hrows : M.rowsOf "declare dataindependent\n" = [5, 7, 3] := by
-    simp only [CodeModel.rowsOf, htext, if_neg hmac, if_neg hct, if_neg hblind, if_pos hfault,
-      List.append_nil, List.cons_append, List.nil_append]
+  have hrows : M.rowsOf "declare dataindependent\n" = [5] := by
+    simp only [CodeModel.rowsOf, htext]
   refine ⟨M, "declare dataindependent\n", h, ⟨?_, ?_, rfl⟩, hfault, rfl, rfl⟩
   · intro i hi
     rw [hrows] at hi
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-    rcases hi with rfl | rfl | rfl
-    · refine ⟨?_, ?_, rfl⟩
-      · intro ins w v v' _ _ _ _ _ _ _ _ _ _
-        rfl
-      · intro _ ins w t t' _ _ _ _ _ _ _ _ _ _ _
-        rfl
-    · show h.cpuFaults = false
+    subst hi
+    refine ⟨?_, ?_, rfl⟩
+    · intro ins w v v' _ _ _ _ _ _ _ _ _ _
       rfl
-    · show h.faults = false
+    · intro _ ins w t t' _ _ _ _ _ _ _ _ _ _ _
       rfl
   · refine ⟨hh0, ⟨9, by decide, rfl⟩, fun _ _ _ => Nat.zero_lt_one, rfl, ?_, rfl, rfl, rfl⟩
     intro tl x
@@ -301,16 +291,12 @@ theorem rowsHold_faulty_erfuellbar : ∃ (M : CodeModel) (p : String) (h : Hw), 
   have hf : (M.decl "declare faults 1\n").faults = some (1, none) := rfl
   have hfne : ¬ (M.decl "declare faults 1\n").faults = none := by rw [hf]; intro hh; cases hh
   have htext0 : rowsOfText "declare faults 1\n" = [] := rfl
-  have hrows : M.rowsOf "declare faults 1\n" = [7] := by
-    simp only [CodeModel.rowsOf, htext0, if_neg hmac, if_neg hct, if_neg hblind, if_neg hfne,
-      List.append_nil, List.nil_append]
+  have hrows : M.rowsOf "declare faults 1\n" = [] := by
+    simp only [CodeModel.rowsOf, htext0]
   refine ⟨M, "declare faults 1\n", h, ⟨?_, ?_, rfl⟩, ⟨1, none, hf⟩, rfl, rfl⟩
   · intro i hi
     rw [hrows] at hi
-    simp only [List.mem_singleton] at hi
-    subst hi
-    show h.cpuFaults = false
-    rfl
+    simp only [List.not_mem_nil] at hi
   · refine ⟨hh0, ⟨9, by decide, rfl⟩, fun _ _ _ => Nat.zero_lt_one, rfl, ?_, rfl, rfl, rfl⟩
     intro tl x
     show tl.foldl (fun acc p => acc + p.2) 0 + x.2 ≤ (tl ++ [x]).foldl (fun acc p => acc + p.2) 0

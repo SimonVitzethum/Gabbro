@@ -138,19 +138,17 @@ theorem ref235_secure_setup {M : CodeModel} (hE : ∀ p, M.elaborate p = elabora
     show (Decl.ofText (printTextOf [.label 0 1, .switch n n] [p0Send])).faults = none
     rw [decl_faults_printTextOf hprint rText_textOk (rText_ne _)]
     simp only [List.foldl_cons, List.foldl_nil]
-  have hrows : M.rowsOfS (rText [.label 0 1, .switch n n]) = [7, 7, 3] := by
+  have hrows : M.rowsOfS (rText [.label 0 1, .switch n n]) = [] := by
     rw [rText_rowsOfS hE hprint hdev hos, hrowsText]
-    simp only [CodeModel.decl, hfaultsNone, ↓reduceIte, List.nil_append, List.cons_append]
+
   obtain ⟨hw, hhw, hcrashes, hfaults, hbufLim, hcpu, hsamp, -, hspec, hdoit, hfixed, hvalpref, -,
     -, -⟩ :=
     exists_hwOkS_rText (crashes := false) (faults := false) hrows
       (fun i hi => by
-        simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-        rcases hi with rfl | rfl | rfl <;> first | exact Or.inl rfl | exact Or.inr (Or.inl rfl))
+        simp only [List.not_mem_nil] at hi)
       (fun c hc => by
         obtain ⟨i, hi, hm, -⟩ := hc
-        simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-        rcases hi with rfl | rfl | rfl <;> omega)
+        simp only [List.not_mem_nil] at hi)
       (image_code_lt hforms hT) (by simp only [inOutTemplate, List.length_cons, List.length_nil]; omega)
       (fun _ => rfl)
   have hcodeOf : ∀ a, (M.simage (rText [.label 0 1, .switch n n])).code a =
@@ -196,7 +194,9 @@ theorem ref235_secure_setup {M : CodeModel} (hE : ∀ p, M.elaborate p = elabora
         have hq : q ∈ inOutTemplate := List.mem_of_getElem? h
         simp only [h, Option.bind_some, hmem2 q hq]
   have hio : (M.simage (rText [.label 0 1, .switch n n])).io = S.genericContract.io :=
-    simage_io_of_scontract (rText_scontract hprint hos hdur)
+    simage_io_of_scontract (rText_scontract hprint hos hdur
+      (by rw [hrowsText]; intro hh; cases hh)
+      (by rw [hrowsText]; intro hh; cases hh))
   have hql : (M.simage (rText [.label 0 1, .switch n n])).decl.qlabel 0 = 1 :=
     label_simage_qlabel hprintLabel
   exact ⟨hw, hhw, hcrashes, hfaults, hcpu, hsamp, hspec, hbufLim, hdoit, hfixed,

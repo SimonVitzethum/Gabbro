@@ -31,11 +31,7 @@ theorem k3m1_nv310 {M : CodeModel} (hE : M.elaborate = elaborateText)
     refine ⟨?_, hplat, ?_⟩
     · intro i hi
       rw [r309stale_rowsOf hE] at hi
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
-      rcases hi with rfl | rfl
-      · exact hholds 7 (List.mem_cons_of_mem _
-          (List.mem_cons_of_mem _ List.mem_cons_self))
-      · exact hholds 3 List.mem_cons_self
+      cases hi
     · rw [r309stale_os (M := M)]
       exact hblindH
   have hx310 : M.execsB r309stale h0 x310 := by

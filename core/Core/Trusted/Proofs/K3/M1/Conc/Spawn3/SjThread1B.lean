@@ -19,7 +19,7 @@ open Gabbro.Core.Axiomatic
 
 /-- Thread classification for the context-`1` shape of `p_spawnjoin` (`sj_thread1_class`). -/
 theorem sj_thread1_class {C : Code} (hInstr : SjInstrTable C) {x : Execution} {hw : Hw}
-    (hc : hw.cpuFaults = false) {c : Ctx} (hentry : C.entry c = 8) :
+    (hc : hw.cpuFaults = false) {c : Ctx} (hentry : C.entry c = 11) :
     ∀ {t : TCtl} {evs : List (Nat × Ev)}, Thread x C hw c t evs → SjBInv1 t →
       ∀ p ∈ evs, SjAllowedB1Ev c p.2 := by
   intro t evs hth

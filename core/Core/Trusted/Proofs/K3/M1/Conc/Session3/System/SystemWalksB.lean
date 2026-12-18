@@ -385,7 +385,7 @@ theorem sess_waitsOnB_char {M : CodeModel} (hE : M.elaborate = elaborateText)
       (∃ evs u, (xs k).EventsOf c evs ∧
         Visits (xs k) (M.code (sessPair.getD k "")) (hs k) c
           (TCtl.init (M.code (sessPair.getD k "")) c) evs u [] ∧
-        u.owed = none ∧ u.pc = 2 ∧ u.reg 0 = 0 ∧
+        u.owed = none ∧ u.pc = 5 ∧ u.reg 0 = 0 ∧
         (xs k).StartedThisStart c ∧ (xs k).NotEnded c ∧
         (∀ j msg, (xs k).event j = some (.recv c msg) → msg.qid = u.reg 0 →
           (∃ i, (xs k).event i = some .crash ∧ Hb (xs k) j i) ∨

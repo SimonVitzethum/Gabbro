@@ -102,7 +102,7 @@ theorem k3m1_preempt_probGuarantees {M : CodeModel} {h : Hw} (ℓ : Nat) :
 /-- The probabilistic guarantees of `p_spawnjoin` over B are vacuous. -/
 theorem k3m1_spawnjoin_probGuaranteesB {M : CodeModel} {h : Hw} (ℓ : Nat) :
     ProbGuaranteesB (M.execsB p_spawnjoin h) (M.decl p_spawnjoin) h.outsideTouches h.wall
-      h.isolated ℓ (M.initDom p_spawnjoin) := by
+      h.isolated h.freshRandom ℓ (M.initDom p_spawnjoin) := by
   obtain ⟨-, -, hrandom, hends, hterm, hexp, hpriv, hguess, -⟩ := sj_decl_prob (M := M)
   refine ⟨?_, ?_⟩
   · intro q ws hws hne
@@ -130,7 +130,7 @@ theorem k3m1_spawnjoin_probGuaranteesB {M : CodeModel} {h : Hw} (ℓ : Nat) :
 /-- The probabilistic guarantees of `p_preempt` over B are vacuous. -/
 theorem k3m1_preempt_probGuaranteesB {M : CodeModel} {h : Hw} (ℓ : Nat) :
     ProbGuaranteesB (M.execsB p_preempt h) (M.decl p_preempt) h.outsideTouches h.wall
-      h.isolated ℓ (M.initDom p_preempt) := by
+      h.isolated h.freshRandom ℓ (M.initDom p_preempt) := by
   obtain ⟨-, -, hrandom, hends, hterm, hexp, hpriv, hguess, -⟩ := pm_decl_prob (M := M)
   refine ⟨?_, ?_⟩
   · intro q ws hws hne

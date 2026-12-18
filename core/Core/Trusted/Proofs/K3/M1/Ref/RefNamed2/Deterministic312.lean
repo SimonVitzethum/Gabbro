@@ -196,9 +196,7 @@ theorem k3m1_nv312 {M : CodeModel} (hE : M.elaborate = elaborateText)
     refine ⟨?_, hplat', ?_⟩
     · intro i hi
       rw [r286_rowsOf hE] at hi
-      simp only [List.mem_singleton] at hi
-      subst hi
-      exact hcpu'
+      cases hi
     · have hos : osOfText r286 = 0 := by
         show osOfText (printTextOf r286D r286S) = 0
         rw [osOfText_printTextOf r286_declPrintable r286_textOk r286_ne]

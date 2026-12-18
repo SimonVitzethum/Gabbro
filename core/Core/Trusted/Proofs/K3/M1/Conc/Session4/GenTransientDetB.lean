@@ -38,9 +38,9 @@ def sessPostMsgPayload (t : TCtl) : TCtl :=
     the same total duration, in the same number of steps. -/
 theorem transientB_det_sessGen {C : Code} {outFirst : Bool}
     (hInstr : ∀ pc i, C.instr pc = some i →
-      (pc = 1 ∧ i = (if outFirst then .send 0 2 0 0 false none else .ask 0)) ∨
-      (pc = 2 ∧ i = .take 1 0) ∨ (pc = 3 ∧ i = .msgPayload 2 1) ∨
-      (pc = 4 ∧ i = .send 0 2 0 0 false none) ∨ (pc = 5 ∧ i = .jump 2))
+      (pc = 4 ∧ i = (if outFirst then .send 0 2 0 0 false none else .ask 0)) ∨
+      (pc = 5 ∧ i = .take 1 0) ∨ (pc = 6 ∧ i = .msgPayload 2 1) ∨
+      (pc = 7 ∧ i = .send 0 2 0 0 false none) ∨ (pc = 8 ∧ i = .jump 5))
     {x x' : Execution} {hw : Hw} {c i : Nat}
     (hxnr : ∀ j c' m, x.event j ≠ some (.recv c' m))
     (hx'nr : ∀ j c' m, x'.event j ≠ some (.recv c' m))
@@ -53,9 +53,9 @@ theorem transientB_det_sessGen {C : Code} {outFirst : Bool}
         (∀ r, t.msg r = none) → (∀ r, t2.msg r = none) →
         t.ctl = [] → t2.ctl = [] → n = n2 ∧ w1 = w2 ∧ ds1 = ds2 := by
   have hInstr6 : ∀ pc i, C.instr pc = some i →
-      (pc = 1 ∧ i = .send 0 2 0 0 false none) ∨ (pc = 1 ∧ i = .ask 0) ∨
-      (pc = 2 ∧ i = .take 1 0) ∨ (pc = 3 ∧ i = .msgPayload 2 1) ∨
-      (pc = 4 ∧ i = .send 0 2 0 0 false none) ∨ (pc = 5 ∧ i = .jump 2) :=
+      (pc = 4 ∧ i = .send 0 2 0 0 false none) ∨ (pc = 4 ∧ i = .ask 0) ∨
+      (pc = 5 ∧ i = .take 1 0) ∨ (pc = 6 ∧ i = .msgPayload 2 1) ∨
+      (pc = 7 ∧ i = .send 0 2 0 0 false none) ∨ (pc = 8 ∧ i = .jump 5) :=
     fun pc i h => instrCases_sessGen_six hInstr h
   intro n t w w1 ds1 sc h1
   induction h1 with
@@ -261,12 +261,12 @@ theorem transientB_det_sessGen {C : Code} {outFirst : Bool}
                 · subst rins2
                   cases hsil2 with
                   | jump k2 =>
-                      have hdureq : hw.dur (.jump 2) w (t.view (.jump 2)) =
-                          hw.dur (.jump 2) w (t2.view (.jump 2)) := by
+                      have hdureq : hw.dur (.jump 5) w (t.view (.jump 5)) =
+                          hw.dur (.jump 5) w (t2.view (.jump 5)) := by
                         rw [view_eq_of_reg_zero_sessGen hpc hreg1 hreg2
                           (Or.inr (Or.inr (Or.inr (Or.inr rfl))))]
-                      have htouch : t.touchOf { t with pc := 2 } (.jump 2) =
-                          t2.touchOf { t2 with pc := 2 } (.jump 2) :=
+                      have htouch : t.touchOf { t with pc := 5 } (.jump 5) =
+                          t2.touchOf { t2 with pc := 5 } (.jump 5) :=
                         touchOf_eq_of_reg_zero_sessGen hpc rfl
                           hreg1 hreg2 hreg1 hreg2 (Or.inr (Or.inr (Or.inr (Or.inr rfl))))
                           (by rw [takenPayload_sessGen (Or.inr (Or.inr (Or.inr rfl))),
@@ -292,10 +292,10 @@ theorem transientB_det_sessGen {C : Code} {outFirst : Bool}
                 obtain (⟨-, rins2⟩ | ⟨-, rins2⟩ | ⟨-, rins2⟩ | ⟨-, rins2⟩ | ⟨-, rins2⟩ |
                   ⟨-, rins2⟩) := hInstr6 t2.pc _ hinstr2 <;> cases rins2
             | @squash done2 fw2 t2 w2 ch sc2 hnotfits2 =>
-                have hinstr2 : C.instr t2.pc = some (.jump 2) := by
+                have hinstr2 : C.instr t2.pc = some (.jump 5) := by
                   rw [← hpc]
                   exact hinstr
-                exact (hnotfits2 ⟨.jump 2, hinstr2, htrans, hpass⟩).elim
+                exact (hnotfits2 ⟨.jump 5, hinstr2, htrans, hpass⟩).elim
   | @emit done fw n t t' ins e w w' ds sc lab hinstr htrans hpass _ hem _ _ htail ih =>
       intro n2 t2 w2 ds2 h2 hpc hreg1 hreg2 hmsg1 hmsg2 hctl1 hctl2
       obtain (⟨hpc1, rins⟩ | ⟨hpc1, rins⟩ | ⟨hpc1, rins⟩ | ⟨hpc1, rins⟩ | ⟨hpc1, rins⟩ |

@@ -21,7 +21,7 @@ open Gabbro.Core.Axiomatic
 
 /-- The selected rows of `p_mem` are `7` and `3`. -/
 theorem rowsOf_mem {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    M.rowsOf p_mem = [7, 3] := by
+    M.rowsOf p_mem = [7, 3, 18] := by
   have F := memFacts_p_mem hE
   have hno : ¬ ((∃ pc r k d pu, (M.code p_mem).instr pc = some (.mac r k d pu)) ∨
       (∃ pc k n pu al, (M.code p_mem).instr pc = some (.crypto k n pu al)) ∨
@@ -48,13 +48,12 @@ theorem rowsOf_mem {M : CodeModel} (hE : M.elaborate = elaborateText) :
     rfl
   simp only [CodeModel.rowsOf, pMem_text.2.1, hno, hnoct, hblind, F.faultsF,
     Bool.false_eq_true, ↓reduceIte, List.nil_append, List.append_nil]
-  rfl
 
 /-- Some hardware choice satisfies the selected rows of `p_mem`. -/
 theorem rowsHold_mem_witness {M : CodeModel} (hE : M.elaborate = elaborateText) :
     ∃ h, M.rowsHold p_mem h := by
   obtain ⟨h0, hh0⟩ := p0_rowsHold_witness
-  have hrows : M.rowsOf p_mem = [7, 3] := rowsOf_mem hE
+  have hrows : M.rowsOf p_mem = [7, 3, 18] := rowsOf_mem hE
   have hblind : h0.blindHost =
       ((S.osCatalogue (osOfText p_mem)).map fun c => c.io.blind).getD false := by
     have h0b := hh0.2.2
@@ -64,9 +63,10 @@ theorem rowsHold_mem_witness {M : CodeModel} (hE : M.elaborate = elaborateText) 
   refine ⟨h0, ⟨fun i hi => ?_, hh0.2.1, hblind⟩⟩
   rw [hrows] at hi
   simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-  rcases hi with rfl | rfl
+  rcases hi with rfl | rfl | rfl
   · exact hh0.1 7 (by rw [p0_rowsOf]; exact List.mem_cons_self)
   · exact hh0.1 3 (by rw [p0_rowsOf]; exact List.mem_cons_of_mem _ List.mem_cons_self)
+  · exact hh0.1 18 (by rw [p0_rowsOf]; exact List.mem_cons_of_mem 7 (List.mem_cons_of_mem 3 List.mem_cons_self))
 
 /-- Reading a run appends at the state and events the first part reaches. -/
 theorem readRun_append_mem {s : State} {acc : List Ev} {rs1 rs2 : Run} :
@@ -99,7 +99,7 @@ theorem k3m1_nv483_act_alloc {M : CodeModel} (hE : M.elaborate = elaborateText)
   obtain ⟨h, hrows⟩ := rowsHold_mem_witness hE
   have F := memFacts_p_mem hE
   obtain ⟨hf, hc⟩ := F.rowsFF h hrows
-  have hpc0 : ((M.init p_mem).ctl 0).pc = 0 := F.entryEq 0
+  have hpc0 : ((M.init p_mem).ctl 0).pc = 3 := F.entryEq 0
   obtain ⟨d1, cell1, w1, v1, hstep1, hinv1, hpc1⟩ :=
     const0_step_mem F hf hc (memInv_init F) hpc0
   obtain ⟨d2, cell2, w2, v2, hstep2, hinv2, hpc2, hreg82⟩ :=
@@ -131,7 +131,7 @@ theorem k3m1_nv483_act_store {M : CodeModel} (hE : M.elaborate = elaborateText)
   obtain ⟨h, hrows⟩ := rowsHold_mem_witness hE
   have F := memFacts_p_mem hE
   obtain ⟨hf, hc⟩ := F.rowsFF h hrows
-  have hpc0 : ((M.init p_mem).ctl 0).pc = 0 := F.entryEq 0
+  have hpc0 : ((M.init p_mem).ctl 0).pc = 3 := F.entryEq 0
   obtain ⟨d1, cell1, w1, v1, hstep1, hinv1, hpc1⟩ :=
     const0_step_mem F hf hc (memInv_init F) hpc0
   obtain ⟨d2, cell2, w2, v2, hstep2, hinv2, hpc2, hreg82⟩ :=
@@ -172,7 +172,7 @@ theorem k3m1_nv485_alloc {M : CodeModel} (hE : M.elaborate = elaborateText)
   obtain ⟨h, hrows⟩ := rowsHold_mem_witness hE
   have F := memFacts_p_mem hE
   obtain ⟨hf, hc⟩ := F.rowsFF h hrows
-  have hpc0 : ((M.init p_mem).ctl 0).pc = 0 := F.entryEq 0
+  have hpc0 : ((M.init p_mem).ctl 0).pc = 3 := F.entryEq 0
   obtain ⟨d1, cell1, w1, v1, hstep1, hinv1, hpc1⟩ :=
     const0_step_mem F hf hc (memInv_init F) hpc0
   obtain ⟨d2, cell2, w2, v2, hstep2, hinv2, hpc2, hreg82⟩ :=
@@ -206,7 +206,7 @@ theorem k3m1_nv485_store {M : CodeModel} (hE : M.elaborate = elaborateText)
   obtain ⟨h, hrows⟩ := rowsHold_mem_witness hE
   have F := memFacts_p_mem hE
   obtain ⟨hf, hc⟩ := F.rowsFF h hrows
-  have hpc0 : ((M.init p_mem).ctl 0).pc = 0 := F.entryEq 0
+  have hpc0 : ((M.init p_mem).ctl 0).pc = 3 := F.entryEq 0
   obtain ⟨d1, cell1, w1, v1, hstep1, hinv1, hpc1⟩ :=
     const0_step_mem F hf hc (memInv_init F) hpc0
   obtain ⟨d2, cell2, w2, v2, hstep2, hinv2, hpc2, hreg82⟩ :=
@@ -248,7 +248,7 @@ theorem k3m1_nv485_load {M : CodeModel} (hE : M.elaborate = elaborateText)
   obtain ⟨h, hrows⟩ := rowsHold_mem_witness hE
   have F := memFacts_p_mem hE
   obtain ⟨hf, hc⟩ := F.rowsFF h hrows
-  have hpc0 : ((M.init p_mem).ctl 0).pc = 0 := F.entryEq 0
+  have hpc0 : ((M.init p_mem).ctl 0).pc = 3 := F.entryEq 0
   obtain ⟨d1, cell1, w1, v1, hstep1, hinv1, hpc1⟩ :=
     const0_step_mem F hf hc (memInv_init F) hpc0
   obtain ⟨d2, cell2, w2, v2, hstep2, hinv2, hpc2, hreg82⟩ :=

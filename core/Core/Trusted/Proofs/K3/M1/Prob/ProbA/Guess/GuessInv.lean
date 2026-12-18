@@ -51,66 +51,66 @@ def Reg6FrozenG (u : CSys) : Prop :=
 def InvGuess (u : CSys) : Prop :=
   RefCore u.ref ∧ (∀ c, c ≠ 0 → u.ctl c = Ctl.init (elaborateText p_guess) c) ∧
   (∀ c, c ≠ 0 → u.ref.ended c = false) ∧ (u.ctl 0).reg 0 = 0 ∧ (u.ctl 0).reg 1 = 0 ∧
-  (((u.ctl 0).pc = 4 ∧ (u.ctl 0).reg 2 = 0 ∧ (u.ctl 0).reg 3 = 0 ∧ (u.ctl 0).reg 6 = 0 ∧
+  (((u.ctl 0).pc = 10 ∧ (u.ctl 0).reg 2 = 0 ∧ (u.ctl 0).reg 3 = 0 ∧ (u.ctl 0).reg 6 = 0 ∧
       (u.ctl 0).reg 7 = 0 ∧ (u.ctl 0).reg 8 = 0 ∧ (u.ctl 0).msg 1 = none ∧
       u.ref.ended 0 = false ∧ True) ∨
-    ((u.ctl 0).pc = 5 ∧ (u.ctl 0).reg 2 = 0 ∧ (u.ctl 0).reg 3 = 0 ∧ (u.ctl 0).reg 6 = 0 ∧
+    ((u.ctl 0).pc = 11 ∧ (u.ctl 0).reg 2 = 0 ∧ (u.ctl 0).reg 3 = 0 ∧ (u.ctl 0).reg 6 = 0 ∧
       (u.ctl 0).reg 7 = 0 ∧ (u.ctl 0).reg 8 = 0 ∧ (u.ctl 0).msg 1 = none ∧
       u.ref.ended 0 = false ∧ True) ∨
-    ((u.ctl 0).pc = 6 ∧ (u.ctl 0).reg 2 = 0 ∧ (u.ctl 0).reg 3 = 0 ∧ (u.ctl 0).reg 6 = 0 ∧
+    ((u.ctl 0).pc = 12 ∧ (u.ctl 0).reg 2 = 0 ∧ (u.ctl 0).reg 3 = 0 ∧ (u.ctl 0).reg 6 = 0 ∧
       (u.ctl 0).reg 7 = 0 ∧ (u.ctl 0).reg 8 = 1 ∧ (u.ctl 0).msg 1 = none ∧
       u.ref.ended 0 = false ∧ True) ∨
-    ((u.ctl 0).pc = 7 ∧ (u.ctl 0).reg 2 = 0 ∧ (u.ctl 0).reg 3 = 0 ∧ (u.ctl 0).reg 6 = 0 ∧
+    ((u.ctl 0).pc = 13 ∧ (u.ctl 0).reg 2 = 0 ∧ (u.ctl 0).reg 3 = 0 ∧ (u.ctl 0).reg 6 = 0 ∧
       (u.ctl 0).reg 7 = 0 ∧ (u.ctl 0).reg 8 = 1 ∧ (u.ctl 0).msg 1 = none ∧
       u.ref.ended 0 = false ∧ True) ∨
-    ((u.ctl 0).pc = 8 ∧ (u.ctl 0).reg 2 = 0 ∧ (u.ctl 0).reg 3 = 0 ∧ (u.ctl 0).reg 6 = 0 ∧
+    ((u.ctl 0).pc = 14 ∧ (u.ctl 0).reg 2 = 0 ∧ (u.ctl 0).reg 3 = 0 ∧ (u.ctl 0).reg 6 = 0 ∧
       (u.ctl 0).reg 7 = 0 ∧ (u.ctl 0).reg 8 = 1 ∧ MsgFrozenQ 0 u ∧
       u.ref.ended 0 = false ∧ True) ∨
-    ((u.ctl 0).pc = 9 ∧ (u.ctl 0).reg 2 = ((u.ctl 0).msg 1).elim 0 Msg.payload ∧
+    ((u.ctl 0).pc = 15 ∧ (u.ctl 0).reg 2 = ((u.ctl 0).msg 1).elim 0 Msg.payload ∧
       (u.ctl 0).reg 3 = 0 ∧ (u.ctl 0).reg 6 = 0 ∧ (u.ctl 0).reg 7 = 0 ∧
       (u.ctl 0).reg 8 = 1 ∧ MsgFrozenQ 0 u ∧ u.ref.ended 0 = false ∧ True) ∨
-    ((u.ctl 0).pc = 10 ∧ RegFrozenQ 0 2 u ∧ (u.ctl 0).reg 3 = 0 ∧ (u.ctl 0).reg 6 = 0 ∧
+    ((u.ctl 0).pc = 16 ∧ RegFrozenQ 0 2 u ∧ (u.ctl 0).reg 3 = 0 ∧ (u.ctl 0).reg 6 = 0 ∧
       (u.ctl 0).reg 7 = 0 ∧ (u.ctl 0).reg 8 = 1 ∧ MsgFrozenQ 0 u ∧
       u.ref.ended 0 = false ∧ True) ∨
-    ((u.ctl 0).pc = 11 ∧ RegFrozenQ 0 2 u ∧ (u.ctl 0).reg 3 = 0 ∧ (u.ctl 0).reg 6 = 0 ∧
+    ((u.ctl 0).pc = 17 ∧ RegFrozenQ 0 2 u ∧ (u.ctl 0).reg 3 = 0 ∧ (u.ctl 0).reg 6 = 0 ∧
       (u.ctl 0).reg 7 = 0 ∧ (u.ctl 0).reg 8 = 1 ∧ MsgFrozenQ 1 u ∧
       u.ref.ended 0 = false ∧ True) ∨
-    ((u.ctl 0).pc = 12 ∧ RegFrozenQ 0 2 u ∧
+    ((u.ctl 0).pc = 18 ∧ RegFrozenQ 0 2 u ∧
       (u.ctl 0).reg 3 = ((u.ctl 0).msg 1).elim 0 Msg.payload ∧ (u.ctl 0).reg 6 = 0 ∧
       (u.ctl 0).reg 7 = 0 ∧ (u.ctl 0).reg 8 = 1 ∧ MsgFrozenQ 1 u ∧
       u.ref.ended 0 = false ∧ True) ∨
-    ((u.ctl 0).pc = 13 ∧ RegFrozenQ 0 2 u ∧ RegFrozenQ 1 3 u ∧
+    ((u.ctl 0).pc = 19 ∧ RegFrozenQ 0 2 u ∧ RegFrozenQ 1 3 u ∧
       (u.ctl 0).reg 6 = ((u.ctl 0).reg 2 + (u.ctl 0).reg 3) % 2 ^ 64 ∧
       (u.ctl 0).reg 7 = 0 ∧ (u.ctl 0).reg 8 = 1 ∧ MsgFrozenQ 1 u ∧
       u.ref.ended 0 = false ∧ True) ∨
-    ((u.ctl 0).pc = 14 ∧ RegFrozenQ 0 2 u ∧ RegFrozenQ 1 3 u ∧
+    ((u.ctl 0).pc = 20 ∧ RegFrozenQ 0 2 u ∧ RegFrozenQ 1 3 u ∧
       (u.ctl 0).reg 6 =
         (Nat.land (((u.ctl 0).reg 2 + (u.ctl 0).reg 3) % 2 ^ 64)
           ((u.ctl 0).reg 8)) % 2 ^ 64 ∧
       (u.ctl 0).reg 7 = 0 ∧ (u.ctl 0).reg 8 = 1 ∧ MsgFrozenQ 1 u ∧
       u.ref.ended 0 = false ∧ True) ∨
-    ((u.ctl 0).pc = 15 ∧ RegFrozenQ 0 2 u ∧ RegFrozenQ 1 3 u ∧ Reg6FrozenG u ∧
+    ((u.ctl 0).pc = 21 ∧ RegFrozenQ 0 2 u ∧ RegFrozenQ 1 3 u ∧ Reg6FrozenG u ∧
       (u.ctl 0).reg 7 = 0 ∧ (u.ctl 0).reg 8 = 1 ∧ MsgFrozenQ 1 u ∧
       u.ref.ended 0 = false ∧ True) ∨
-    ((u.ctl 0).pc = 16 ∧ RegFrozenQ 0 2 u ∧ RegFrozenQ 1 3 u ∧ Reg6FrozenG u ∧
+    ((u.ctl 0).pc = 22 ∧ RegFrozenQ 0 2 u ∧ RegFrozenQ 1 3 u ∧ Reg6FrozenG u ∧
       (u.ctl 0).reg 7 = 0 ∧ (u.ctl 0).reg 8 = 1 ∧ MsgFrozenQ 1 u ∧
       u.ref.ended 0 = false ∧ True) ∨
-    ((u.ctl 0).pc = 17 ∧ (u.ctl 0).reg 2 = 0 ∧ RegFrozenQ 1 3 u ∧ Reg6FrozenG u ∧
+    ((u.ctl 0).pc = 23 ∧ (u.ctl 0).reg 2 = 0 ∧ RegFrozenQ 1 3 u ∧ Reg6FrozenG u ∧
       (u.ctl 0).reg 7 = 0 ∧ (u.ctl 0).reg 8 = 1 ∧ MsgFrozenQ 1 u ∧
       u.ref.ended 0 = false ∧ True) ∨
-    ((u.ctl 0).pc = 18 ∧ (u.ctl 0).reg 2 = 0 ∧ (u.ctl 0).reg 3 = 0 ∧ Reg6FrozenG u ∧
+    ((u.ctl 0).pc = 24 ∧ (u.ctl 0).reg 2 = 0 ∧ (u.ctl 0).reg 3 = 0 ∧ Reg6FrozenG u ∧
       (u.ctl 0).reg 7 = 0 ∧ (u.ctl 0).reg 8 = 1 ∧ MsgFrozenQ 1 u ∧
       u.ref.ended 0 = false ∧ True) ∨
-    ((u.ctl 0).pc = 19 ∧ (u.ctl 0).reg 2 = 0 ∧ (u.ctl 0).reg 3 = 0 ∧ Reg6FrozenG u ∧
+    ((u.ctl 0).pc = 25 ∧ (u.ctl 0).reg 2 = 0 ∧ (u.ctl 0).reg 3 = 0 ∧ Reg6FrozenG u ∧
       (u.ctl 0).reg 7 = 0 ∧ (u.ctl 0).reg 8 = 1 ∧ MsgFrozenQ 1 u ∧
       u.ref.ended 0 = false ∧ True) ∨
-    ((u.ctl 0).pc = 20 ∧ (u.ctl 0).reg 2 = 0 ∧ (u.ctl 0).reg 3 = 0 ∧ Reg6FrozenG u ∧
+    ((u.ctl 0).pc = 26 ∧ (u.ctl 0).reg 2 = 0 ∧ (u.ctl 0).reg 3 = 0 ∧ Reg6FrozenG u ∧
       (u.ctl 0).reg 7 = 0 ∧ (u.ctl 0).reg 8 = 0 ∧ MsgFrozenQ 1 u ∧
       u.ref.ended 0 = false ∧ True) ∨
-    ((u.ctl 0).pc = 21 ∧ (u.ctl 0).reg 2 = 0 ∧ (u.ctl 0).reg 3 = 0 ∧ Reg6FrozenG u ∧
+    ((u.ctl 0).pc = 27 ∧ (u.ctl 0).reg 2 = 0 ∧ (u.ctl 0).reg 3 = 0 ∧ Reg6FrozenG u ∧
       (u.ctl 0).reg 7 = 0 ∧ (u.ctl 0).reg 8 = 0 ∧ MsgFrozenQ 1 u ∧
       u.ref.ended 0 = false ∧ True) ∨
-    ((u.ctl 0).pc = 21 ∧ (u.ctl 0).reg 2 = 0 ∧ (u.ctl 0).reg 3 = 0 ∧ Reg6FrozenG u ∧
+    ((u.ctl 0).pc = 27 ∧ (u.ctl 0).reg 2 = 0 ∧ (u.ctl 0).reg 3 = 0 ∧ Reg6FrozenG u ∧
       (u.ctl 0).reg 7 = 0 ∧ (u.ctl 0).reg 8 = 0 ∧ MsgFrozenQ 1 u ∧
       u.ref.ended 0 = true ∧ True))
 
@@ -129,7 +129,7 @@ theorem invGuess_init {M : CodeModel} (hE : M.elaborate = elaborateText) :
   rw [hinit]
   refine ⟨refCore_init, fun c _ => rfl, fun c _ => rfl, rfl, rfl, Or.inl ⟨?_, rfl, rfl, rfl,
     rfl, rfl, rfl, rfl, True.intro⟩⟩
-  show (Ctl.init (elaborateText p_guess) 0).pc = 4
+  show (Ctl.init (elaborateText p_guess) 0).pc = 10
   simp only [Ctl.init, guess_entry_elab]
 
 /-- The invariant is preserved by a successor with the same control and
@@ -267,7 +267,7 @@ theorem invGuess_crash {u : CSys} (hu : InvGuess u) :
   obtain ⟨hcore, -, -, -, -, -⟩ := hu
   refine ⟨refCore_crash hcore, fun c _ => rfl, fun c _ => rfl, rfl, rfl,
     Or.inl ⟨?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl, True.intro⟩⟩
-  show (Ctl.init (elaborateText p_guess) 0).pc = 4
+  show (Ctl.init (elaborateText p_guess) 0).pc = 10
   simp only [Ctl.init, guess_entry_elab]
 
 end Gabbro.Core.Goal.M1

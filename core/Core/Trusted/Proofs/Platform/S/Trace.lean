@@ -13,7 +13,8 @@ namespace Gabbro.Core.S
     add nothing; thread indices stay `Nat`, threads being an unbounded slot map. -/
 theorem STrace.ends_lt {tr : STrace} {i k : Nat} (h : tr.ends i k) : i < tr.length := by
   have hi : ∃ s e, tr[i]? = some (s, e) := by
-    rcases h with ⟨s, _, _, _, _, _, hi, -, -⟩ | ⟨s, _, hi, -, -⟩
+    rcases h with ⟨s, _, _, _, _, _, hi, -, -⟩ | ⟨s, _, hi, -, -⟩ | ⟨s, _, hi, -, -⟩
+    · exact ⟨s, _, hi⟩
     · exact ⟨s, _, hi⟩
     · exact ⟨s, _, hi⟩
   obtain ⟨_, _, hi⟩ := hi
@@ -38,6 +39,8 @@ def witWrapState (rip : Nat) : SState where
   threads := fun j => if j = 0 then some { witWrapThread with rip := rip } else none
   mem := fun _ => 0
   durable := fun _ => 0
+  hist := []
+  stopping := []
 
 /-- The image of the wrap witness trace: an allocation of the key region (kind `1`) at `0`, of the
     destination region at `1`, a wrap of the key into the destination word at `2`, a store overwriting
@@ -195,7 +198,8 @@ theorem cryptoHygiene_wrap_erfuellbar : ∃ img tr, CryptoHygiene tr img ∧
     · exact hendsNever 1 base hE
     · rw [hop1] at hop; cases hop
     · rw [hop1] at hop; cases hop
-    · rcases hends with ⟨s, k', n, args, r, ps, htr, -, -⟩ | ⟨s, k', htr, -, -⟩
+    · rcases hends with ⟨s, k', n, args, r, ps, htr, -, -⟩ | ⟨s, k', htr, -, -⟩ | ⟨s, kk, htr, -, -⟩
+      · obtain ⟨-, -, he⟩ := hevent htr; cases he
       · obtain ⟨-, -, he⟩ := hevent htr; cases he
       · obtain ⟨-, -, he⟩ := hevent htr; cases he
     · rw [hop1] at hop; cases hop
@@ -338,7 +342,7 @@ theorem wrapHealed_drain_erfuellbar : ∃ img tr, WrapHealed tr img 0 2 8192 (so
     le_rfl, Or.inl ⟨1, by omega, ?_⟩⟩)
   refine ⟨0, 3, ⟨.rbx, 0⟩, .rax, witWrapState 3, { witWrapThread with rip := 3 }, 0, rfl, rfl, rfl,
     by omega, by omega, Or.inl rfl, ?_,
-    Or.inl ⟨witWrapState 3, ⟨8192, [0, 0, 0, 0, 0, 0, 0, 0]⟩, rfl, rfl, rfl⟩⟩
+    ⟨witWrapState 3, ⟨8192, [0, 0, 0, 0, 0, 0, 0, 0]⟩, rfl, rfl, rfl⟩⟩
   rintro ⟨k, s, hk1, hk2, hk⟩
   interval_cases k
   · change (some (witWrapState 3, SEv.exec 0 3)) = some (s, SEv.crash) at hk
@@ -365,34 +369,36 @@ theorem wrapHealed_callDrain_erfuellbar : ∃ img tr, WrapHealed tr img 0 2 8192
       some (s, SEv.crash) at hk
     cases hk
 
-/-- The state at the stop step of the call-stop witness: thread 0 still holds the call's store in its
-    buffer, thread 1 is about to stop it. -/
+/-- The state at the drain step of the call-stop witness: thread 0, signalled to stop (on the
+    stopping list), still holds the call's store in its buffer; thread 1 is the stopper. -/
 def witStopState : SState where
   threads := fun j => if j = 0 then
     some { witWrapThread with buf := [⟨8192, [0, 0, 0, 0, 0, 0, 0, 0]⟩] }
     else if j = 1 then some witWrapThread else none
   mem := fun _ => 0
   durable := fun _ => 0
+  hist := []
+  stopping := [0]
 
-/-- Satisfiable: `WrapHealed` by a stop draining the issuing thread's buffered call store at its exit
-    (the call at step 1 issued the store after the wrap, the stop call at step 2 names thread 0), the
-    stop disjunct for call stores. -/
+/-- Satisfiable: `WrapHealed` by the ordinary drain of a signalled thread's buffered call store
+    (the call at step 1 issued the store after the wrap; at step 2 thread 0, on the stopping list,
+    drains it — a stop itself drains nothing, the buffer drains afterwards), the drain disjunct's
+    call subcase, with no reading thread. -/
 theorem wrapHealed_callStop_erfuellbar : ∃ img tr, WrapHealed tr img 0 2 8192 none := by
   refine ⟨witWrapImg, [(witWrapState 2, .exec 0 2),
     (witWrapState 2, .call 0 0 [] 0 [⟨8192, [0, 0, 0, 0, 0, 0, 0, 0]⟩]),
-    (witStopState, .call 1 8 [0] 0 [])], ?_⟩
-  refine Or.inr (Or.inr (Or.inl ⟨0, { witWrapThread with buf := [⟨8192, [0, 0, 0, 0, 0, 0, 0, 0]⟩] },
-    ⟨8192, [0, 0, 0, 0, 0, 0, 0, 0]⟩, 1, witWrapState 2, 0, [], 0,
-    [⟨8192, [0, 0, 0, 0, 0, 0, 0, 0]⟩], [], [], 0, ?_, List.mem_singleton_self _, le_rfl,
-    le_rfl, rfl, rfl, by omega, by omega, Nat.zero_le _, Or.inl rfl, ?_⟩))
-  · exact ⟨witStopState, 1, 8, [0], 0, [], rfl, rfl, rfl, by omega, rfl⟩
-  · rintro ⟨k, s, hk1, hk2, hk⟩
-    interval_cases k
-    · change (some (witWrapState 2, SEv.call 0 0 [] 0 [⟨8192, [0, 0, 0, 0, 0, 0, 0, 0]⟩])) =
-        some (s, SEv.crash) at hk
-      cases hk
-    · change (some (witStopState, SEv.call 1 8 [0] 0 [])) = some (s, SEv.crash) at hk
-      cases hk
+    (witStopState, .drain 0 ⟨8192, [0, 0, 0, 0, 0, 0, 0, 0]⟩)], ?_⟩
+  refine Or.inr (Or.inl ⟨witStopState, 0, ⟨8192, [0, 0, 0, 0, 0, 0, 0, 0]⟩, rfl, le_rfl,
+    le_rfl, Or.inr ⟨1, witWrapState 2, 0, [], 0, [⟨8192, [0, 0, 0, 0, 0, 0, 0, 0]⟩], [],
+      [], 0, rfl, rfl, by omega, Nat.zero_le _, Or.inl rfl, ?_, rfl⟩⟩)
+  rintro ⟨k, s, hk1, hk2, hk⟩
+  interval_cases k
+  · change (some (witWrapState 2, SEv.call 0 0 [] 0 [⟨8192, [0, 0, 0, 0, 0, 0, 0, 0]⟩])) =
+      some (s, SEv.crash) at hk
+    cases hk
+  · change (some (witStopState, SEv.drain 0 ⟨8192, [0, 0, 0, 0, 0, 0, 0, 0]⟩)) =
+      some (s, SEv.crash) at hk
+    cases hk
 
 /-- Satisfiable: without split-lock detection (`SHw.splitDetect = false`), a locked instruction crossing a
     cache line runs atomically (`SStep.exec` with `Exec.xchg`, the bus-lock case) instead of trapping. -/
@@ -401,6 +407,6 @@ theorem splitExec_erfuellbar : ∃ s', SStep (fun _ => some (.xchg ⟨.rax, 60�
   ⟨_, @SStep.exec (fun _ => some (.xchg ⟨.rax, 60⟩ .rax)) genericOs shwZero (SState.start genericOs) 0
     (Thread.start genericOs.startRegs genericOs.startFlags) _ (.xchg ⟨.rax, 60⟩ .rax) _ rfl rfl rfl rfl rfl
     (Exec.xchg ⟨.rax, 60⟩ .rax rfl) (fun n h => by change (none : Option Nat) = some n at h; cases h)
-    (by intro h; cases h) (fun _ _ _ => Or.inl rfl)⟩
+    (by intro h; cases h) (fun _ _ _ => Or.inl rfl) List.not_mem_nil⟩
 
 end Gabbro.Core.S

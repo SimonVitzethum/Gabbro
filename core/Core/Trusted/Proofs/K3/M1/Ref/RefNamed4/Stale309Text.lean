@@ -230,7 +230,7 @@ theorem r309stale_code_cases {M : CodeModel} (hE : M.elaborate = elaborateText)
 
 /-- `r309stale` selects rows `7` and `3` (no fault envelope, nothing else). -/
 theorem r309stale_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    M.rowsOf r309stale = [7, 3] := by
+    M.rowsOf r309stale = [] := by
   have hmac : ¬ ((∃ pc r k d pu, (M.code r309stale).instr pc = some (.mac r k d pu)) ∨
       (∃ pc k n pu al, (M.code r309stale).instr pc = some (.crypto k n pu al)) ∨
       (∃ pc k d, (M.code r309stale).instr pc = some (.wrap k d)) ∨
@@ -265,8 +265,7 @@ theorem r309stale_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
     show (Decl.ofText (printTextOf r309staleD r309staleS)).faults = none
     rw [decl_faults_printTextOf r309stale_declPrintable r309stale_textOk r309stale_ne]
     simp only [r309staleD, List.foldl_cons, List.foldl_nil]
-  simp only [CodeModel.rowsOf, hrowsText, if_neg hmac, if_neg hct, if_neg hblind,
-    if_pos hf, List.append_nil, List.cons_append, List.nil_append]
+  simp only [CodeModel.rowsOf, hrowsText]
 
 /-- Every context of `r309stale` starts at address `1`. -/
 theorem r309stale_entry_all {M : CodeModel} (hE : M.elaborate = elaborateText) :

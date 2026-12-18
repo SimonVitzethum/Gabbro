@@ -64,17 +64,14 @@ theorem ref232_20 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     show (Decl.ofText (printTextOf [.sends 0 [], .asks 0 [], .switch 10020 10020] [p0Send])).faults = none
     rw [decl_faults_printTextOf hprint rText_textOk (rText_ne _)]
     simp only [List.foldl_cons, List.foldl_nil]
-  have hrows : M.rowsOfS (rText [.sends 0 [], .asks 0 [], .switch 10020 10020]) = [7, 7, 3] := by
+  have hrows : M.rowsOfS (rText [.sends 0 [], .asks 0 [], .switch 10020 10020]) = [] := by
     rw [rText_rowsOfS hE hprint hdev hos, hrowsText]
-    simp only [CodeModel.decl, hfaults, ↓reduceIte, List.nil_append, List.cons_append]
   obtain ⟨hw, hhw, -, -, -, -, -⟩ := hw_of_rows hrows
     (fun i hi => by
-      simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-      rcases hi with rfl | rfl | rfl <;> first | exact Or.inl rfl | exact Or.inr (Or.inl rfl))
+      simp only [List.not_mem_nil] at hi)
     (fun c hc => by
       obtain ⟨i, hi, hm, -⟩ := hc
-      simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-      rcases hi with rfl | rfl | rfl <;> omega)
+      simp only [List.not_mem_nil] at hi)
     hforms hT (by simp only [List.length_cons, List.length_nil]; omega)
   have hcode0 : (M.simage (rText [.sends 0 [], .asks 0 [], .switch 10020 10020])).code 0 = some (.movRI .rdi 0) := by
     rw [(image_code_of hforms hT 0).1]

@@ -18,14 +18,14 @@ open Gabbro.Core.Ref
 
 /-- The header of `p_ends`: question `0` is a fair coin, and context `0` ends with
     probability `1/2` within `100` steps. -/
-def pEndsD : List DeclLine := [.random 0 [1, 1], .ends 0 100 1 2]
+def pEndsD : List DeclLine := [.random 0 [1, 1], .ends 0 100 1 2, .row 7, .row 3, .row 18, .row 17]
 
 /-- The body of `p_ends`: ask once, branch on the payload to a long sending loop at
     body index `5`, else stop. -/
 def pEndsS : List Stmt :=
   [.ask (.num 0), .take (.num 1) (.num 0), .msgPayload (.num 2) (.num 1),
-    .branch (.num 2) 7, .stop, .take (.num 1) (.num 0),
-    .send (.num 0) (.num 0) 0 0 false none, .jump 7]
+    .branch (.num 2) 11, .stop, .take (.num 1) (.num 0),
+    .send (.num 0) (.num 0) 0 0 false none, .jump 11]
 
 /-- The probabilistic ending program. -/
 def p_ends : String := printTextOf pEndsD pEndsS
@@ -36,8 +36,12 @@ theorem pEnds_ne : pEndsD.length + pEndsS.length ≠ 0 := by
 theorem pEnds_declPrintable : ∀ d ∈ pEndsD, DeclPrintable d := by
   intro d hd
   simp only [pEndsD, List.mem_cons, List.not_mem_nil, or_false] at hd
-  rcases hd with rfl | rfl
+  rcases hd with rfl | rfl | rfl | rfl | rfl | rfl
   · exact List.cons_ne_nil _ _
+  · exact True.intro
+  · exact True.intro
+  · exact True.intro
+  · exact True.intro
   · exact True.intro
 
 theorem pEnds_textOk : ∀ s ∈ pEndsS, StmtTextOk s := by
@@ -58,7 +62,7 @@ theorem pEnds_code : ∀ i s, pEndsS[i]? = some s →
       some (elaborateStmt (namedRegs p_ends) s) :=
   fun i s hs => elaborateText_printTextOf_instr pEnds_textOk pEnds_ne hs
 
-theorem pEnds_text : declLines p_ends = pEndsD ∧ rowsOfText p_ends = [] ∧
+theorem pEnds_text : declLines p_ends = pEndsD ∧ rowsOfText p_ends = [7, 3, 18, 17] ∧
     osOfText p_ends = 0 ∧ entriesOfText p_ends = [] ∧ durableOfText p_ends = none := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;>
     simp only [p_ends, declLines_printTextOf pEnds_declPrintable pEnds_textOk pEnds_ne,
@@ -84,15 +88,16 @@ theorem pEnds_sites : sitesOf p_ends =
 
 /-- The header of `p_term`: question `0` is a fair coin, context `0` terminates,
     with expected time at most `1000`. -/
-def pTermD : List DeclLine := [.random 0 [1, 1], .terminates 0, .expected 0 1000]
+def pTermD : List DeclLine :=
+  [.random 0 [1, 1], .terminates 0, .expected 0 1000, .row 7, .row 3, .row 18, .row 17]
 
 /-- The body of `p_term`: ask once, then take answers in a counting loop of at most
     ten rounds, branching to the stop at body index `10` on a nonzero payload. -/
 def pTermS : List Stmt :=
   [.ask (.num 0), .const (.num 3) 0, .const (.num 4) 10, .const (.num 5) 1,
-    .take (.num 1) (.num 0), .msgPayload (.num 2) (.num 1), .branch (.num 2) 13,
+    .take (.num 1) (.num 0), .msgPayload (.num 2) (.num 1), .branch (.num 2) 17,
     .arith .add (.num 3) (.num 3) (.num 5), .arith .sub (.num 6) (.num 4) (.num 3),
-    .branch (.num 6) 7, .stop]
+    .branch (.num 6) 11, .stop]
 
 /-- The terminating probabilistic program. -/
 def p_term : String := printTextOf pTermD pTermS
@@ -103,8 +108,12 @@ theorem pTerm_ne : pTermD.length + pTermS.length ≠ 0 := by
 theorem pTerm_declPrintable : ∀ d ∈ pTermD, DeclPrintable d := by
   intro d hd
   simp only [pTermD, List.mem_cons, List.not_mem_nil, or_false] at hd
-  rcases hd with rfl | rfl | rfl
+  rcases hd with rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · exact List.cons_ne_nil _ _
+  · exact True.intro
+  · exact True.intro
+  · exact True.intro
+  · exact True.intro
   · exact True.intro
   · exact True.intro
 
@@ -129,7 +138,7 @@ theorem pTerm_code : ∀ i s, pTermS[i]? = some s →
       some (elaborateStmt (namedRegs p_term) s) :=
   fun i s hs => elaborateText_printTextOf_instr pTerm_textOk pTerm_ne hs
 
-theorem pTerm_text : declLines p_term = pTermD ∧ rowsOfText p_term = [] ∧
+theorem pTerm_text : declLines p_term = pTermD ∧ rowsOfText p_term = [7, 3, 18, 17] ∧
     osOfText p_term = 0 ∧ entriesOfText p_term = [] ∧ durableOfText p_term = none := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;>
     simp only [p_term, declLines_printTextOf pTerm_declPrintable pTerm_textOk pTerm_ne,
@@ -158,9 +167,11 @@ theorem pTerm_sites : sitesOf p_term =
   sitesOf_printTextOf pTerm_textOk pTerm_ne
 
 /-- The header of `p_priv`: question `0` has privacy parameters `(4, 2)`,
-    questions `1` and `2` are fair coins, and the host is the blind one (`os 1`,
-    which selects catalogue rows `5` and `15` through `rowsOf`). -/
-def pPrivD : List DeclLine := [.privacy 0 4 2, .random 1 [1, 1], .random 2 [1, 1], .os 1]
+    questions `1` and `2` are fair coins, the host is the blind one (`os 1`), and
+    catalogue rows `5`, `15`, `7`, `3`, `18` and `17` are selected. -/
+def pPrivD : List DeclLine :=
+  [.privacy 0 4 2, .random 1 [1, 1], .random 2 [1, 1], .os 1, .row 5, .row 15, .row 7, .row 3,
+    .row 18, .row 17]
 
 /-- The body of `p_priv`: the question numbers `0`, `1`, `2` are set by `const` into
     the dedicated registers `7`, `8`, `9`; ask all three questions once, reduce the
@@ -187,10 +198,16 @@ theorem pPriv_ne : pPrivD.length + pPrivS.length ≠ 0 := by
 theorem pPriv_declPrintable : ∀ d ∈ pPrivD, DeclPrintable d := by
   intro d hd
   simp only [pPrivD, List.mem_cons, List.not_mem_nil, or_false] at hd
-  rcases hd with rfl | rfl | rfl | rfl
+  rcases hd with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · exact True.intro
   · exact List.cons_ne_nil _ _
   · exact List.cons_ne_nil _ _
+  · exact True.intro
+  · exact True.intro
+  · exact True.intro
+  · exact True.intro
+  · exact True.intro
+  · exact True.intro
   · exact True.intro
 
 theorem pPriv_textOk : ∀ s ∈ pPrivS, StmtTextOk s := by
@@ -230,7 +247,7 @@ theorem pPriv_code : ∀ i s, pPrivS[i]? = some s →
       some (elaborateStmt (namedRegs p_priv) s) :=
   fun i s hs => elaborateText_printTextOf_instr pPriv_textOk pPriv_ne hs
 
-theorem pPriv_text : declLines p_priv = pPrivD ∧ rowsOfText p_priv = [] ∧
+theorem pPriv_text : declLines p_priv = pPrivD ∧ rowsOfText p_priv = [5, 15, 7, 3, 18, 17] ∧
     osOfText p_priv = 1 ∧ entriesOfText p_priv = [] ∧ durableOfText p_priv = none := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;>
     simp only [p_priv, declLines_printTextOf pPriv_declPrintable pPriv_textOk pPriv_ne,
@@ -262,10 +279,12 @@ theorem pPriv_sites : sitesOf p_priv =
   sitesOf_printTextOf pPriv_textOk pPriv_ne
 
 /-- The header of `p_guess`: questions `0` and `1` are fair coins, question `0`
-    is guessable from the answers within parameters `(1, 2, 2)`, and the host is
-    the blind one (`os 1`, which selects catalogue rows `5` and `15` through
-    `rowsOf`). -/
-def pGuessD : List DeclLine := [.random 0 [1, 1], .random 1 [1, 1], .guess 0 1 2 2, .os 1]
+    is guessable from the answers within parameters `(1, 2, 2)`, the host is
+    the blind one (`os 1`), and catalogue rows `5`, `15`, `7`, `3`, `18` and `17`
+    are selected. -/
+def pGuessD : List DeclLine :=
+  [.random 0 [1, 1], .random 1 [1, 1], .guess 0 1 2 2, .os 1, .row 5, .row 15, .row 7, .row 3,
+    .row 18, .row 17]
 
 /-- The body of `p_guess`: the question numbers `0` and `1` are set by `const` into
     the dedicated registers `7` and `8`; ask both questions once, send the parity
@@ -290,9 +309,15 @@ theorem pGuess_ne : pGuessD.length + pGuessS.length ≠ 0 := by
 theorem pGuess_declPrintable : ∀ d ∈ pGuessD, DeclPrintable d := by
   intro d hd
   simp only [pGuessD, List.mem_cons, List.not_mem_nil, or_false] at hd
-  rcases hd with rfl | rfl | rfl | rfl
+  rcases hd with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · exact List.cons_ne_nil _ _
   · exact List.cons_ne_nil _ _
+  · exact True.intro
+  · exact True.intro
+  · exact True.intro
+  · exact True.intro
+  · exact True.intro
+  · exact True.intro
   · exact True.intro
   · exact True.intro
 
@@ -325,7 +350,7 @@ theorem pGuess_code : ∀ i s, pGuessS[i]? = some s →
       some (elaborateStmt (namedRegs p_guess) s) :=
   fun i s hs => elaborateText_printTextOf_instr pGuess_textOk pGuess_ne hs
 
-theorem pGuess_text : declLines p_guess = pGuessD ∧ rowsOfText p_guess = [] ∧
+theorem pGuess_text : declLines p_guess = pGuessD ∧ rowsOfText p_guess = [5, 15, 7, 3, 18, 17] ∧
     osOfText p_guess = 1 ∧ entriesOfText p_guess = [] ∧ durableOfText p_guess = none := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;>
     simp only [p_guess, declLines_printTextOf pGuess_declPrintable pGuess_textOk pGuess_ne,
@@ -355,7 +380,7 @@ theorem pGuess_sites : sitesOf p_guess =
 /-- The header of `p_out`: context `1` is outside with clearance `0`, and catalogue
     rows `32` (the confinement of outside party `1`) and `304` (pages of at most `2 ^ 9`
     words) are selected. -/
-def pOutD : List DeclLine := [.outside 1 0, .row 32, .row 304]
+def pOutD : List DeclLine := [.outside 1 0, .row 32, .row 304, .row 7, .row 3, .row 18]
 
 /-- The body of `p_out`: allocate one whole page (`allocP`, page count `1` in register `3`, status in
     register `9`) and branch on the status at once: on failure (status `0`) the handle register holds
@@ -365,12 +390,12 @@ def pOutD : List DeclLine := [.outside 1 0, .row 32, .row 304]
     likewise status-checked, is shared with context `1` and then revoked. The send loop head is at
     address `19`; jump and branch targets are absolute text lines (the three header lines count). -/
 def pOutS : List Stmt :=
-  [.const (.num 3) 1, .allocP (.num 1) (.num 9) (.num 3) 0 0, .branch (.num 9) 7, .jump 19,
+  [.const (.num 3) 1, .allocP (.num 1) (.num 9) (.num 3) 0 0, .branch (.num 9) 10, .jump 22,
     .const (.num 0) 0, .const (.num 2) 7, .store (.num 1) (.num 0) (.num 2) .sc 0 0 none,
     .const (.num 3) 1, .grant (.num 1) (.num 3) none, .const (.num 3) 1,
-    .allocP (.num 1) (.num 9) (.num 3) 0 0, .branch (.num 9) 16, .jump 19, .const (.num 3) 1,
+    .allocP (.num 1) (.num 9) (.num 3) 0 0, .branch (.num 9) 19, .jump 22, .const (.num 3) 1,
     .share (.num 1) (.num 3), .revoke (.num 1), .send (.num 0) (.num 0) 0 0 false none,
-    .jump 19]
+    .jump 22]
 
 /-- The outside program. -/
 def p_out : String := printTextOf pOutD pOutS
@@ -381,7 +406,7 @@ theorem pOut_ne : pOutD.length + pOutS.length ≠ 0 := by
 theorem pOut_declPrintable : ∀ d ∈ pOutD, DeclPrintable d := by
   intro d hd
   simp only [pOutD, List.mem_cons, List.not_mem_nil, or_false] at hd
-  rcases hd with rfl | rfl | rfl <;> exact True.intro
+  rcases hd with rfl | rfl | rfl | rfl | rfl | rfl <;> exact True.intro
 
 theorem pOut_textOk : ∀ s ∈ pOutS, StmtTextOk s := by
   intro s hs
@@ -412,7 +437,7 @@ theorem pOut_code : ∀ i s, pOutS[i]? = some s →
       some (elaborateStmt (namedRegs p_out) s) :=
   fun i s hs => elaborateText_printTextOf_instr pOut_textOk pOut_ne hs
 
-theorem pOut_text : declLines p_out = pOutD ∧ rowsOfText p_out = [32, 304] ∧
+theorem pOut_text : declLines p_out = pOutD ∧ rowsOfText p_out = [32, 304, 7, 3, 18] ∧
     osOfText p_out = 0 ∧ entriesOfText p_out = [] ∧ durableOfText p_out = none := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;>
     simp only [p_out, declLines_printTextOf pOut_declPrintable pOut_textOk pOut_ne,

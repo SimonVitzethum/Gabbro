@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Proofs.K3.M1.Ref.RefS.Base
 public import Core.Trusted.Proofs.Platform.S.Contract
+public import Core.Trusted.Proofs.K3.M1.Prob.ProbS.StepClass
 
 @[expose] public section
 
@@ -53,8 +54,9 @@ theorem exists_hwOkS_rText {M : CodeModel} {p : String} {rows : List Nat} {N : N
     · show h.faults = false
       exact h3 hi
     · exact ⟨by omega, fun _ _ _ _ _ => rfl⟩
-  refine ⟨hw, ⟨h, ?_, hplat, rfl, rfl, rfl, rfl, rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, rfl,
-    ⟨0, rfl⟩, ?_, rfl⟩, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+  refine ⟨hw, ⟨h, ?_, hplat, rfl, rfl, rfl, rfl, rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+    (fun _ => rfl), ?_, ⟨0, rfl⟩, ?_, rfl⟩, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl,
+    rfl, rfl⟩
   · intro i hi
     rw [hrows] at hi
     exact hholds i hi
@@ -87,6 +89,10 @@ theorem exists_hwOkS_rText {M : CodeModel} {p : String} {rows : List Nat} {N : N
   · intro hcon
     obtain ⟨i, hi, hm⟩ := hcon
     rw [hrows] at hi
+  · intro hcon
+    obtain ⟨i, hi, hm⟩ := hcon
+    rw [hrows] at hi
+    rcases hsub i hi with rfl | rfl | rfl <;> exact absurd hm (by omega)
   · intro c
     constructor
     · intro hc
@@ -101,7 +107,8 @@ theorem exists_hwOkS_rText {M : CodeModel} {p : String} {rows : List Nat} {N : N
     by `os0`. -/
 theorem rText_scontract {M : CodeModel} {ds : List DeclLine} (hds : ∀ d ∈ ds, DeclPrintable d)
     (hos : ∀ d ∈ ds, ∀ n, d ≠ DeclLine.os n)
-    (hdur : ∀ d ∈ ds, ∀ b n, d ≠ DeclLine.durable b n) :
+    (hdur : ∀ d ∈ ds, ∀ b n, d ≠ DeclLine.durable b n)
+    (h17 : 17 ∉ rowsOfText (rText ds)) (h19 : 19 ∉ rowsOfText (rText ds)) :
     M.scontract (rText ds) = S.genericContract := by
   have hos0 : osOfText (rText ds) = 0 := rText_osOfText hds hos
   have hdur0 : durableOfText (rText ds) = none := by
@@ -120,7 +127,11 @@ theorem rText_scontract {M : CodeModel} {ds : List DeclLine} (hds : ∀ d ∈ ds
           simp only [List.foldl_cons]
           exact ih (fun x hx => hh x (List.mem_cons_of_mem _ hx))
     exact key ds hdur
-  simp only [CodeModel.scontract, hos0, hdur0, S.osCatalogue, Option.getD_some]
+  have hf : (decide (17 ∈ rowsOfText (rText ds))) = false := by
+    rw [decide_eq_false_iff_not]; exact h17
+  have hs : (decide (19 ∈ rowsOfText (rText ds))) = false := by
+    rw [decide_eq_false_iff_not]; exact h19
+  simp only [CodeModel.scontract, hos0, hdur0, S.osCatalogue, Option.getD_some, hf, hs]
   rfl
 
 /-- A host keeping the contract of a refuter text (any durable region), from the
@@ -189,11 +200,24 @@ theorem rText_osOk_generic {M : CodeModel} {ds : List DeclLine}
     (hds : ∀ d ∈ ds, DeclPrintable d) (hos : ∀ d ∈ ds, ∀ n, d ≠ DeclLine.os n)
     (hdur : ∀ d ∈ ds, ∀ b n, d ≠ DeclLine.durable b n) :
     S.OsOk (M.scontract (rText ds)) S.genericOs := by
-  rw [rText_scontract hds hos hdur]
-  exact S.osOk_genericOs.1
-
-/-- The successor state of an execution step that leaves stale entries and the quotient
-    unchanged (moves, loads, stores and jumps). -/
+  have hos0 : osOfText (rText ds) = 0 := rText_osOfText hds hos
+  have hdur0 : durableOfText (rText ds) = none := by
+    show durableOfText (printTextOf ds [p0Send]) = none
+    rw [durableOfText_printTextOf hds rText_textOk (rText_ne ds)]
+    have key : ∀ ds : List DeclLine, (∀ d ∈ ds, ∀ b n, d ≠ DeclLine.durable b n) →
+        ds.foldl (fun o d => match d with | .durable b n => some (b, n) | _ => o) none = none := by
+      intro ds
+      induction ds with
+      | nil => intro _; rfl
+      | cons d ds ih =>
+        intro hh
+        cases d with
+        | durable b n => exact absurd rfl (hh _ List.mem_cons_self b n)
+        | _ =>
+          simp only [List.foldl_cons]
+          exact ih (fun x hx => hh x (List.mem_cons_of_mem _ hx))
+    exact key ds hdur
+  exact osOk_scontract_genericOs hos0 hdur0
 def execSucc (s : S.SState) (k : Nat) (t' : S.Thread) (m' : S.Bytes) : S.SState :=
   ⟨fun j => if j = k then some t' else s.threads j, m', s.durable, s.stale, s.starts, s.quot,
     s.flushing, s.mapped, s.offer, s.hist, s.stopping⟩

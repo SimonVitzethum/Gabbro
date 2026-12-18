@@ -292,24 +292,18 @@ theorem ref235_12 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     show (Decl.ofText (printTextOf [.faults 1 (some 0), .switch 20012 20012] [p0Send])).faults = some (1, some 0)
     rw [decl_faults_printTextOf hprint rText_textOk (rText_ne _)]
     simp only [List.foldl_cons, List.foldl_nil]
-  have hrows : M.rowsOfS (rText [.faults 1 (some 0), .switch 20012 20012]) = [7, 7] := by
+  have hrows : M.rowsOfS (rText [.faults 1 (some 0), .switch 20012 20012]) = [] := by
     rw [rText_rowsOfS hE hprint hdev hos, hrowsText]
-    simp only [CodeModel.decl, hfaultsDecl, ↓reduceIte, List.nil_append, List.cons_append]
-    rfl
   obtain ⟨hw, hhw, -, -, -, -, -, -, -, -, -, -, -, -, -⟩ :=
     exists_hwOkS_rText (crashes := false) (faults := false) hrows
-      (fun i hi => by
-        simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-        rcases hi with rfl | rfl <;> exact Or.inl rfl)
+      (fun i hi => by cases hi)
       (fun c hc => by
         obtain ⟨i, hi, hm, -⟩ := hc
-        simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-        rcases hi with rfl | rfl <;> omega)
+        cases hi)
       (image_code_lt hforms hT) (by simp only [List.length_cons, List.length_nil]; omega)
       (by
         intro hm
-        simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hm
-        rcases hm with h | h <;> exact absurd h (show ¬ ((3 : Nat) = 7) by omega))
+        cases hm)
   have hcode0 : (M.simage (rText [.faults 1 (some 0), .switch 20012 20012])).code 0 = some (.movRI .rax 0) := by
     rw [(image_code_of hforms hT 0).1]
     simp only [List.getElem?_cons_zero, Option.map_some]

@@ -302,7 +302,8 @@ def Execution.countEv (x : Execution) (p : Ev → Bool) : Nat :=
   ((List.range x.size).filter fun i => (x.event i).any p).length
 
 /-- The adversary lets an answer to a random question reach a context only for a question the context asked
-    and not yet had answered, as over A (`Adversary.OncePerAsk`). -/
+    and not yet had answered, as over A (`Adversary.OncePerAsk`): the source policy of row 17, assumed by
+    `ProbGuaranteesB` only where its `freshRandom` argument is set. -/
 def AdversaryB.OncePerAsk (decl : Decl) (dom0 : Ctx → Nat) (A : AdversaryB) : Prop :=
   ∀ h c m, ReachedB decl dom0 A h → newEvent dom0 h (A h) = some (.recv c m) → decl.random m.qid ≠ [] →
     (lastExec dom0 h).countEv (fun e => match e with | .recv c' m' => c' == c && m'.qid == m.qid | _ => false) <
@@ -317,11 +318,14 @@ def NeighbourB (dom0 : Ctx → Nat) (q : Nat) (A A' : AdversaryB) : Prop :=
 
 /-- The probabilistic guarantees over the executions `E` of B, as over machine A: the declared random
     weights are positive; ending and expected-steps bounds hold up to the first crash or fault, and privacy
-    and guessing hold over the whole chain. -/
+    and guessing hold over the whole chain. The `freshRandom` argument is `Hw.freshRandom` of the hardware
+    choice (row 17): only where it is set must an adversary let each random answer arrive once per ask;
+    without it the leg quantifies over every valid adversary, replaying sources included. -/
 def ProbGuaranteesB (E : Execution → Prop) (decl : Decl) (shared : Nat → Bool) (wall : List (Ctx × Nat) → Nat) (isolated
-  : Nat → Bool) (ℓ : Nat)
+  : Nat → Bool) (freshRandom : Bool) (ℓ : Nat)
     (dom0 : Ctx → Nat) : Prop :=
-  (∀ q ws, decl.random q = ws → ws ≠ [] → 0 < ws.sum) ∧ ∀ A : AdversaryB, A.Valid E decl dom0 → A.OncePerAsk decl dom0 →
+  (∀ q ws, decl.random q = ws → ws ≠ [] → 0 < ws.sum) ∧ ∀ A : AdversaryB, A.Valid E decl dom0 →
+    (freshRandom = true → A.OncePerAsk decl dom0) →
     (∀ c n p r, (c, n, p, r) ∈ decl.ends → ∀ k,
       probB decl dom0 A (fun h => StepsWithoutEndB E decl.outside dom0 c n (beforeHwB h)) k ≤ 1 - (p : ℚ) / r) ∧
     (∀ c, decl.terminates c = true → ∀ ε : ℚ, 0 < ε → ∃ n, ∀ k,
@@ -329,7 +333,7 @@ def ProbGuaranteesB (E : Execution → Prop) (decl : Decl) (shared : Nat → Boo
     (∀ c b, decl.expected c = some b → ∀ k,
       expB decl dom0 A (fun h => ((lastExec dom0 (beforeHwB h)).actsOf c : ℚ)) k ≤ b) ∧
     (∀ q p r A', decl.privacy q = some (p, r) → A.Blind E decl shared wall isolated ℓ dom0 → A'.Valid E decl dom0 →
-      A'.OncePerAsk decl dom0 →
+      (freshRandom = true → A'.OncePerAsk decl dom0) →
       A'.Blind E decl shared wall isolated ℓ dom0 → NeighbourB dom0 q A A' →
       ∀ k (T : List (Ctx × Nat × Nat × Nat) × List Nat × List ((Nat → Option Nat) × Nat) ×
         List ((Ctx → Prop) × Nat) → Prop),

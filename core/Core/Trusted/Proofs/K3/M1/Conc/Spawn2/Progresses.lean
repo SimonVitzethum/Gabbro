@@ -161,7 +161,7 @@ theorem k3m1_preempt_progresses {M : CodeModel} (hE : M.elaborate = elaborateTex
         intro n0
         exact ⟨max n0 a, Nat.le_max_left n0 a,
           pm_enabled_zero hf hcpu (hinv_all _) (hend0_all _ (Nat.le_max_right n0 a))⟩
-      have hsecond : ∀ (mp p : Nat), a ≤ mp → ((state mp).ctl 0).pc = p → p = 2 ∨ p = 6 →
+      have hsecond : ∀ (mp p : Nat), a ≤ mp → ((state mp).ctl 0).pc = p → p = 5 ∨ p = 9 →
           ∃ m, n ≤ m ∧ (AdvancesAt (elaborateText p_preempt) (deviceCtx p_preempt)
             (M.decl p_preempt).outside state label m 0 ∨
             (state m).ref.ended 0 = true ∨
@@ -284,7 +284,7 @@ theorem k3m1_preempt_progresses {M : CodeModel} (hE : M.elaborate = elaborateTex
                   subst hr1
                   have hvv1 := hE1.2.2
                   subst hvv1
-                  have hpc5 : ((state (m1 + 1)).ctl 0).pc = 5 :=
+                  have hpc5 : ((state (m1 + 1)).ctl 0).pc = 8 :=
                     (pm_act_preempt_pc hf hcpu (hinv_all m1) hstep1).1
                   have hex2 : ∃ m, m1 + 1 ≤ m ∧ ActsAt label m 0 :=
                     hfair 0 henabled0 (m1 + 1)
@@ -292,7 +292,7 @@ theorem k3m1_preempt_progresses {M : CodeModel} (hE : M.elaborate = elaborateTex
                   set m2 := Nat.find hex2 with hm2def
                   have hm2 : m1 + 1 ≤ m2 ∧ ActsAt label m2 0 := Nat.find_spec hex2
                   obtain ⟨r2, vv2, d2, cell2, w2, rd2, hlab2⟩ := hm2.2
-                  have hpc_all : ∀ k, m1 + 1 ≤ k → k ≤ m2 → ((state k).ctl 0).pc = 5 := by
+                  have hpc_all : ∀ k, m1 + 1 ≤ k → k ≤ m2 → ((state k).ctl 0).pc = 8 := by
                     intro k hk1 hk2
                     induction k, hk1 using Nat.le_induction with
                     | base => exact hpc5
@@ -312,7 +312,7 @@ theorem k3m1_preempt_progresses {M : CodeModel} (hE : M.elaborate = elaborateTex
                         exact ih'
                       · rw [hwait]
                         exact ih'
-                  have hpc2 : ((state m2).ctl 0).pc = 5 := hpc_all m2 hm2.1 (Nat.le_refl m2)
+                  have hpc2 : ((state m2).ctl 0).pc = 8 := hpc_all m2 hm2.1 (Nat.le_refl m2)
                   have hstep2 : CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h
                       (state m2) (some (.act 0 r2 vv2 d2 cell2 w2 rd2)) (state (m2 + 1)) := by
                     rcases hinf.2 m2 with hstep | ⟨hwait, -⟩
@@ -324,7 +324,7 @@ theorem k3m1_preempt_progresses {M : CodeModel} (hE : M.elaborate = elaborateTex
                   | inl hL2 =>
                     cases hL2.2 with
                     | inl hA2 =>
-                      have hpc6 : ((state (m2 + 1)).ctl 0).pc = 6 := by
+                      have hpc6 : ((state (m2 + 1)).ctl 0).pc = 9 := by
                         have h6 := pm_act_const_pc hf hcpu (hinv_all m2) (by
                           have hr2 := hA2.2.1
                           subst hr2
@@ -333,7 +333,7 @@ theorem k3m1_preempt_progresses {M : CodeModel} (hE : M.elaborate = elaborateTex
                           exact hstep2) hA2.1
                         rw [hpc2] at h6
                         exact h6
-                      exact hsecond (m2 + 1) 6 (by omega) hpc6 (Or.inr rfl)
+                      exact hsecond (m2 + 1) 9 (by omega) hpc6 (Or.inr rfl)
                     | inr hB2 =>
                       cases hB2 with
                       | inl hB21 =>
@@ -419,7 +419,7 @@ theorem k3m1_preempt_progresses {M : CodeModel} (hE : M.elaborate = elaborateTex
             exact ⟨m1, by omega, Or.inl (Or.inl ⟨.send 2 ⟨0, 0, 0⟩ 0 false none, vv1, d1, cell1,
               w1, rd1, hlab1, rfl, True.intro⟩)⟩
           | inr hJ =>
-            have hpc8 : ((state (m1 + 1)).ctl 2).pc = 8 :=
+            have hpc8 : ((state (m1 + 1)).ctl 2).pc = 11 :=
               (pm_act_jump2_pc hf hcpu (hinv_all m1) (by
                 have hr1 := hJ.2.1
                 subst hr1
@@ -431,7 +431,7 @@ theorem k3m1_preempt_progresses {M : CodeModel} (hE : M.elaborate = elaborateTex
             set m2 := Nat.find hex2 with hm2def
             have hm2 : m1 + 1 ≤ m2 ∧ ActsAt label m2 2 := Nat.find_spec hex2
             obtain ⟨r2, vv2, d2, cell2, w2, rd2, hlab2⟩ := hm2.2
-            have hpc_all : ∀ k, m1 + 1 ≤ k → k ≤ m2 → ((state k).ctl 2).pc = 8 := by
+            have hpc_all : ∀ k, m1 + 1 ≤ k → k ≤ m2 → ((state k).ctl 2).pc = 11 := by
               intro k hk1 hk2
               induction k, hk1 using Nat.le_induction with
               | base => exact hpc8
@@ -448,7 +448,7 @@ theorem k3m1_preempt_progresses {M : CodeModel} (hE : M.elaborate = elaborateTex
                   exact ih'
                 · rw [hwait]
                   exact ih'
-            have hpc2 : ((state m2).ctl 2).pc = 8 := hpc_all m2 hm2.1 (Nat.le_refl m2)
+            have hpc2 : ((state m2).ctl 2).pc = 11 := hpc_all m2 hm2.1 (Nat.le_refl m2)
             have hstep2 : CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h (state m2)
                 (some (.act 2 r2 vv2 d2 cell2 w2 rd2)) (state (m2 + 1)) := by
               rcases hinf.2 m2 with hstep | ⟨hwait, -⟩

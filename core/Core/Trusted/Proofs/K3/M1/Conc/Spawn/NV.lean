@@ -18,7 +18,7 @@ open Gabbro.Core.Ref
 -/
 
 /-- Some hardware satisfies the rows of `p_spawnjoin` under an elaboration pinning: the `p0`
-    witness, whose rows are the same `[7, 3]` and whose blind host matches the generic contract
+    witness, whose rows are the same `[7, 3, 18]` and whose blind host matches the generic contract
     that both texts select. -/
 theorem sj_rowsHold_witness {M : CodeModel} (hE : M.elaborate = elaborateText) :
     ∃ h, M.rowsHold p_spawnjoin h ∧ h.faults = false ∧ h.cpuFaults = false := by
@@ -30,9 +30,10 @@ theorem sj_rowsHold_witness {M : CodeModel} (hE : M.elaborate = elaborateText) :
     · intro i hi
       rw [pSpawnJoin_rowsOf hE] at hi
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-      rcases hi with rfl | rfl
+      rcases hi with rfl | rfl | rfl
       · exact hh.1 7 (by rw [p0_rowsOf]; exact List.mem_cons_self)
       · exact hh.1 3 (by rw [p0_rowsOf]; exact List.mem_cons_of_mem _ List.mem_cons_self)
+      · exact hh.1 18 (by rw [p0_rowsOf]; exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))
     · rw [hh.2.2, hos, hos0]
   exact ⟨h, hrows, p0_rowsHold_faultfree hh⟩
 
@@ -46,8 +47,8 @@ theorem k3m1_nv485_spawnjoin_spawn {M : CodeModel} (hE : M.elaborate = elaborate
   refine ⟨h, hrows, ?_⟩
   rw [sj_init_of hE, sj_step_of hE]
   have hpc0 : ((codeInit (elaborateText p_spawnjoin) (domainsOfText p_spawnjoin)
-      none).ctl 0).pc = 1 := by
-    show (Ctl.init (elaborateText p_spawnjoin) 0).pc = 1
+      none).ctl 0).pc = 4 := by
+    show (Ctl.init (elaborateText p_spawnjoin) 0).pc = 4
     simp only [Ctl.init, pSpawnJoin_entry_all, show ¬ ((0 : Nat) = 1) by omega, ↓reduceIte]
   obtain ⟨d1, c1, w1, v1, hs1, hinv1, hpc1, he1⟩ :=
     const_step_sj hf hc sjInv_init hpc0
@@ -66,8 +67,8 @@ theorem k3m1_nv485_spawnjoin_endctx {M : CodeModel} (hE : M.elaborate = elaborat
   refine ⟨h, hrows, ?_⟩
   rw [sj_init_of hE, sj_step_of hE]
   have hpc0 : ((codeInit (elaborateText p_spawnjoin) (domainsOfText p_spawnjoin)
-      none).ctl 0).pc = 1 := by
-    show (Ctl.init (elaborateText p_spawnjoin) 0).pc = 1
+      none).ctl 0).pc = 4 := by
+    show (Ctl.init (elaborateText p_spawnjoin) 0).pc = 4
     simp only [Ctl.init, pSpawnJoin_entry_all, show ¬ ((0 : Nat) = 1) by omega, ↓reduceIte]
   obtain ⟨d1, c1, w1, v1, hs1, hinv1, hpc1, he1⟩ :=
     const_step_sj hf hc sjInv_init hpc0
@@ -93,8 +94,8 @@ theorem k3m1_nv485_spawnjoin_join {M : CodeModel} (hE : M.elaborate = elaborateT
   refine ⟨h, hrows, ?_⟩
   rw [sj_init_of hE, sj_step_of hE]
   have hpc0 : ((codeInit (elaborateText p_spawnjoin) (domainsOfText p_spawnjoin)
-      none).ctl 0).pc = 1 := by
-    show (Ctl.init (elaborateText p_spawnjoin) 0).pc = 1
+      none).ctl 0).pc = 4 := by
+    show (Ctl.init (elaborateText p_spawnjoin) 0).pc = 4
     simp only [Ctl.init, pSpawnJoin_entry_all, show ¬ ((0 : Nat) = 1) by omega, ↓reduceIte]
   obtain ⟨d1, c1, w1, v1, hs1, hinv1, hpc1, he1⟩ :=
     const_step_sj hf hc sjInv_init hpc0
@@ -111,7 +112,7 @@ theorem k3m1_nv485_spawnjoin_join {M : CodeModel} (hE : M.elaborate = elaborateT
     send_step_sj hf hc hinv4 (Or.inr (Or.inl (by rw [hctl4]; exact hpc3)))
   obtain ⟨d6, c6, w6, v6, hs6, -, -⟩ :=
     join_step_sj hf hc hinv5
-      (by rw [hpc5, show (v4.ctl 0).pc = 4 from by rw [hctl4]; exact hpc3])
+      (by rw [hpc5, show (v4.ctl 0).pc = 7 from by rw [hctl4]; exact hpc3])
       (by rw [he5]; exact hend4)
   exact ⟨v5, v6, d6, c6, w6,
     Reaches.cons _ hs1 (Reaches.cons _ hs2 (Reaches.cons _ hs3

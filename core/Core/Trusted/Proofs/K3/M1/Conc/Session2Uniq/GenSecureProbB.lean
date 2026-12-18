@@ -23,7 +23,7 @@ open Gabbro.Core.Axiomatic
 theorem k3m1_sessGenFam_probGuaranteesB {M : CodeModel} {txt : String}
     {outFirst : Bool} (F : SessGenFacts outFirst M txt) {h : Hw} (ℓ : Nat) :
     ProbGuaranteesB (M.execsB txt h) (M.decl txt) h.outsideTouches h.wall
-      h.isolated ℓ (M.initDom txt) := by
+      h.isolated h.freshRandom ℓ (M.initDom txt) := by
   refine ⟨?_, ?_⟩
   · intro q ws hws hne
     rw [F.randomF q] at hws
@@ -88,7 +88,7 @@ theorem k3m1_sessGenFam_faultsMaskedB {M : CodeModel} {txt : String}
 theorem k3m1_sessC_probGuaranteesB {M : CodeModel} (hE : M.elaborate = elaborateText) :
     ∀ h, M.rowsHold p_sessC h → h.cpuFaults = false → ∀ ℓ,
     ProbGuaranteesB (M.execsB p_sessC h) (M.decl p_sessC) h.outsideTouches h.wall
-      h.isolated ℓ (M.initDom p_sessC) :=
+      h.isolated h.freshRandom ℓ (M.initDom p_sessC) :=
   fun h _ _ ℓ => k3m1_sessGenFam_probGuaranteesB (sessGenFacts_p_sessC hE) ℓ
 
 /-- Determinism over B at `p_sessC` is vacuous. -/

@@ -166,7 +166,7 @@ theorem r327_code_cases {M : CodeModel} (hE : M.elaborate = elaborateText)
 
 /-- `r327` selects rows `7` and `3`. -/
 theorem r327_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    M.rowsOf r327 = [7, 3] := by
+    M.rowsOf r327 = [] := by
   have hmac : ¬ ((∃ pc r k d pu, (M.code r327).instr pc = some (.mac r k d pu)) ∨
       (∃ pc k n pu al, (M.code r327).instr pc = some (.crypto k n pu al)) ∨
       (∃ pc k d, (M.code r327).instr pc = some (.wrap k d)) ∨
@@ -201,8 +201,7 @@ theorem r327_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
     show (Decl.ofText (printTextOf [] r327S)).faults = none
     rw [decl_faults_printTextOf r327_declPrintable r327_textOk r327_ne]
     rfl
-  simp only [CodeModel.rowsOf, hrowsText, if_neg hmac, if_neg hct, if_neg hblind,
-    if_pos hf, List.append_nil, List.cons_append, List.nil_append]
+  simp only [CodeModel.rowsOf, hrowsText]
 
 /-- A hardware choice satisfying the rows of `r327`. -/
 theorem r327_rowsHold {M : CodeModel} (hE : M.elaborate = elaborateText) :
@@ -212,13 +211,7 @@ theorem r327_rowsHold {M : CodeModel} (hE : M.elaborate = elaborateText) :
   refine ⟨h, ⟨?_, hplat, ?_⟩⟩
   · intro i hi
     rw [r327_rowsOf hE] at hi
-    simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-    rcases hi with rfl | rfl
-    · have hmem7 : (7 : Nat) ∈ [3, 5, 7, 10, 12, 15] :=
-        List.mem_cons_of_mem 3 (List.mem_cons_of_mem 5 List.mem_cons_self)
-      exact hholds 7 hmem7
-    · have hmem3 : (3 : Nat) ∈ [3, 5, 7, 10, 12, 15] := List.mem_cons_self
-      exact hholds 3 hmem3
+    cases hi
   · have hos : osOfText r327 = 0 := by
       show osOfText (printTextOf [] r327S) = 0
       rw [osOfText_printTextOf r327_declPrintable r327_textOk r327_ne]

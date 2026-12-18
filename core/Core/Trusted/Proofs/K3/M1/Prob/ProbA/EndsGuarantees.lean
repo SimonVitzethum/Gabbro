@@ -47,13 +47,13 @@ theorem ends_decl_rest : (∀ c, (Decl.ofText p_ends).terminates c = false) ∧
 
 /-- Every instruction of `p_ends`. -/
 theorem ends_instr_cases : ∀ pc i, (elaborateText p_ends).instr pc = some i →
-    (pc = 2 ∧ i = .ask 0) ∨ (pc = 3 ∧ i = .take 1 0) ∨
-    (pc = 4 ∧ i = .msgPayload 2 1) ∨ (pc = 5 ∧ i = .branch 2 7) ∨
-    (pc = 6 ∧ i = .stop) ∨ (pc = 7 ∧ i = .take 1 0) ∨
-    (pc = 8 ∧ i = .send 0 0 0 0 false none) ∨ (pc = 9 ∧ i = .jump 7) := by
+    (pc = 6 ∧ i = .ask 0) ∨ (pc = 7 ∧ i = .take 1 0) ∨
+    (pc = 8 ∧ i = .msgPayload 2 1) ∨ (pc = 9 ∧ i = .branch 2 11) ∨
+    (pc = 10 ∧ i = .stop) ∨ (pc = 11 ∧ i = .take 1 0) ∨
+    (pc = 12 ∧ i = .send 0 0 0 0 false none) ∨ (pc = 13 ∧ i = .jump 11) := by
   intro pc i hi
   rw [ends_instr_elab] at hi
-  by_cases hlt : pc < 10
+  by_cases hlt : pc < 14
   · interval_cases pc <;>
       norm_num at hi <;>
       first
@@ -74,20 +74,20 @@ theorem ends_instr_cases : ∀ pc i, (elaborateText p_ends).instr pc = some i �
         | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, hi⟩))))))
         | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, hi.symm⟩))))))
         | cases hi
-  · have n2 : ¬ pc = 2 := by omega
-    have n3 : ¬ pc = 3 := by omega
-    have n4 : ¬ pc = 4 := by omega
-    have n5 : ¬ pc = 5 := by omega
-    have n6 : ¬ pc = 6 := by omega
-    have n7 : ¬ pc = 7 := by omega
-    have n8 : ¬ pc = 8 := by omega
-    have n9 : ¬ pc = 9 := by omega
+  · have n2 : ¬ pc = 6 := by omega
+    have n3 : ¬ pc = 7 := by omega
+    have n4 : ¬ pc = 8 := by omega
+    have n5 : ¬ pc = 9 := by omega
+    have n6 : ¬ pc = 10 := by omega
+    have n7 : ¬ pc = 11 := by omega
+    have n8 : ¬ pc = 12 := by omega
+    have n9 : ¬ pc = 13 := by omega
     rw [if_neg n2, if_neg n3, if_neg n4, if_neg n5, if_neg n6, if_neg n7, if_neg n8, if_neg n9] at hi
     cases hi
 
 /-- The rows `p_ends` selects: the forced rows `7` and `3` only. -/
 theorem ends_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    M.rowsOf p_ends = [7, 3] := by
+    M.rowsOf p_ends = [7, 3, 18, 17] := by
   have hcode : M.code p_ends = elaborateText p_ends := ends_code_eq hE
   have hmac : ¬ ((∃ pc r k d pu, (M.code p_ends).instr pc = some (.mac r k d pu)) ∨
       (∃ pc k n pu al, (M.code p_ends).instr pc = some (.crypto k n pu al)) ∨
@@ -115,8 +115,7 @@ theorem ends_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
     rw [h0]
     exact Bool.false_ne_true
   have hf' : (M.decl p_ends).faults = none := ends_decl_rest.2.2.2.2.1
-  simp only [CodeModel.rowsOf, pEnds_text.2.1, if_neg hmac, if_neg hct, if_neg hblind,
-    if_pos hf', List.append_nil, List.cons_append, List.nil_append]
+  exact pEnds_text.2.1
 
 /-- Hardware satisfying the rows of `p_ends` has neither fault kind. -/
 theorem ends_rowsHold_faultfree {M : CodeModel} {h : Hw} (hE : M.elaborate = elaborateText)
@@ -133,15 +132,15 @@ theorem ends_rowsHold_faultfree {M : CodeModel} {h : Hw} (hE : M.elaborate = ela
     short path, `1` in the long loop. -/
 def endsB (u : CSys) : ℚ :=
   if u.ref.ended 0 then 0
-  else if (u.ctl 0).pc = 2 then 1 / 2
-  else if (u.ctl 0).pc = 3 then
+  else if (u.ctl 0).pc = 6 then 1 / 2
+  else if (u.ctl 0).pc = 7 then
     (match newestReceived u.ref 0 0 with
       | none => 1 / 2
       | some m => if m.payload = 0 then 0 else 1)
-  else if (u.ctl 0).pc = 4 then
+  else if (u.ctl 0).pc = 8 then
     (if ((u.ctl 0).msg 1).elim 0 Msg.payload = 0 then 0 else 1)
-  else if (u.ctl 0).pc = 5 then (if (u.ctl 0).reg 2 = 0 then 0 else 1)
-  else if (u.ctl 0).pc = 6 then 0
+  else if (u.ctl 0).pc = 9 then (if (u.ctl 0).reg 2 = 0 then 0 else 1)
+  else if (u.ctl 0).pc = 10 then 0
   else 1
 
 open Classical in
@@ -179,9 +178,9 @@ theorem endsB_ind_le {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = fal
       ends_progressEnabled hf hc _ _ hinv hnotended le_rfl
     rcases hW.1 with hacts | ⟨ch', hmem, c0, vv, d, cell, w, rd, hform⟩ | hnoProg
     · -- at least `100` acting steps: the long loop
-      have hpcases : ((lastState u0 (beforeHw h)).ctl 0).pc = 7 ∨
-          ((lastState u0 (beforeHw h)).ctl 0).pc = 8 ∨
-          ((lastState u0 (beforeHw h)).ctl 0).pc = 9 := by
+      have hpcases : ((lastState u0 (beforeHw h)).ctl 0).pc = 11 ∨
+          ((lastState u0 (beforeHw h)).ctl 0).pc = 12 ∨
+          ((lastState u0 (beforeHw h)).ctl 0).pc = 13 := by
         obtain ⟨-, -, -, -, -, hphase⟩ := hinv
         rcases hphase with ⟨hpc, -, -, -, -⟩ | ⟨hpc, -, -, -, -⟩ | ⟨hpc, -, -, -, -⟩ |
           ⟨hpc, -, -, -, -⟩ | ⟨hpc, -, -, hendseg, -⟩ | ⟨hpc, -, -, -, -⟩ |
@@ -204,15 +203,15 @@ theorem endsB_ind_le {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = fal
         simp only [endsB, hnotended, Bool.false_eq_true, ↓reduceIte]
         rcases hpcases with hpc | hpc | hpc <;>
           simp only [hpc, ↓reduceIte,
-            show ¬((7 : Nat) = 2) by omega, show ¬((7 : Nat) = 3) by omega,
-            show ¬((7 : Nat) = 4) by omega, show ¬((7 : Nat) = 5) by omega,
-            show ¬((7 : Nat) = 6) by omega,
-            show ¬((8 : Nat) = 2) by omega, show ¬((8 : Nat) = 3) by omega,
-            show ¬((8 : Nat) = 4) by omega, show ¬((8 : Nat) = 5) by omega,
-            show ¬((8 : Nat) = 6) by omega,
-            show ¬((9 : Nat) = 2) by omega, show ¬((9 : Nat) = 3) by omega,
-            show ¬((9 : Nat) = 4) by omega, show ¬((9 : Nat) = 5) by omega,
-            show ¬((9 : Nat) = 6) by omega]
+            show ¬((11 : Nat) = 6) by omega, show ¬((11 : Nat) = 7) by omega,
+            show ¬((11 : Nat) = 8) by omega, show ¬((11 : Nat) = 9) by omega,
+            show ¬((11 : Nat) = 10) by omega,
+            show ¬((12 : Nat) = 6) by omega, show ¬((12 : Nat) = 7) by omega,
+            show ¬((12 : Nat) = 8) by omega, show ¬((12 : Nat) = 9) by omega,
+            show ¬((12 : Nat) = 10) by omega,
+            show ¬((13 : Nat) = 6) by omega, show ¬((13 : Nat) = 7) by omega,
+            show ¬((13 : Nat) = 8) by omega, show ¬((13 : Nat) = 9) by omega,
+            show ¬((13 : Nat) = 10) by omega]
       rw [hBeq]
     · exact absurd hform (hnoPre ch' hmem c0 0 vv d cell w rd)
     · exact absurd hprog hnoProg

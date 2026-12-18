@@ -46,9 +46,14 @@ theorem endsHistInv_preserved {M : CodeModel} {os : S.Os} {hw : S.SHw}
   have hio : (M.simage p_ends).io = S.genericContract.io := by
     have h := (scontract_generic (M := M) pEnds_text.2.2.1 pEnds_text.2.2.2.2).1
     exact h
+  have h7mem : 7 ∈ M.rowsOfS p_ends := by
+    rw [CodeModel.rowsOfS, ends_rowsOf hE]
+    exact List.mem_cons_self
+  have h3mem : 3 ∈ M.rowsOfS p_ends := by
+    rw [CodeModel.rowsOfS, ends_rowsOf hE]
+    exact List.mem_cons_of_mem 7 List.mem_cons_self
   have hcpu : hw.cpuFaults = false :=
-    (hwOkS_facts (M := M) (p := p_ends)
-      (by simp only [CodeModel.rowsOfS, ends_rowsOf hE]) hhw).1
+    (hwOkS_facts (M := M) (p := p_ends) h7mem h3mem hhw).1
   have hctx0 : (M.simage p_ends).decl.ctxOf 0 = some 0 := by
     rw [show (M.simage p_ends).decl = M.sdeclOf p_ends from rfl]
     simp only [sdeclOf_ctxOf_single (M := M) pEnds_text.2.2.2.1, ↓reduceIte]
