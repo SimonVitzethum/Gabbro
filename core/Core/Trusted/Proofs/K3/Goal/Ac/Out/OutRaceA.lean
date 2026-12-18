@@ -40,10 +40,9 @@ theorem not_stepHb_adjacent_grant_revoke {run : Run} {i dd : Nat} {cap : Cap}
     (hj : run[i + 1]? = some (.revoke 0 cap))
     {a b : Nat} (h : StepHb run a b) (ha : i ≤ a) (hb : b ≤ i + 1) : False := by
   induction h with
-  | po hij h1 h2 hctx _ _ =>
-    rename_i ii jj
-    have hai : ii = i := by omega
-    have hbj : jj = i + 1 := by omega
+  | po hij h1 h2 hctx hof1 hof2 =>
+    have hai : _ = i := by omega
+    have hbj : _ = i + 1 := by omega
     subst hai
     subst hbj
     have hx := Option.some.inj (h1.symm.trans hi)
@@ -52,10 +51,9 @@ theorem not_stepHb_adjacent_grant_revoke {run : Run} {i dd : Nat} {cap : Cap}
     simp only [Step.ctx] at hctx
     cases hctx
   | sync hsync =>
-    rename_i ii jj
     obtain ⟨hab, hcases⟩ := hsync
-    have hai : ii = i := by omega
-    have hbj : jj = i + 1 := by omega
+    have hai : _ = i := by omega
+    have hbj : _ = i + 1 := by omega
     subst hai
     subst hbj
     rcases hcases with ⟨c, c', l, r, hi1, hj1, -⟩ | ⟨c, c', d, s, hi1, hj1⟩ |
@@ -79,8 +77,7 @@ theorem not_stepHb_adjacent_grant_revoke {run : Run} {i dd : Nat} {cap : Cap}
     · cases Option.some.inj (hi1.symm.trans hi)
     · cases Option.some.inj (hi1.symm.trans hi)
     · cases Option.some.inj (hi1.symm.trans hi)
-  | trans h1 h2 ih1 ih2 =>
-    exact ih1 (by assumption) (Nat.le_trans (stepHb_le h2) (by assumption))
+  | trans h1 h2 ih1 ih2 => exact ih1 ha (Nat.le_trans (stepHb_le h2) hb)
 
 /-- The share step of `p_out`: context `0` advances one line, every register
     kept, the shared cell's handle now held by context `1`. -/
@@ -302,11 +299,25 @@ theorem out_not_raceFree_run :
   have houtG : OutsideStep (Decl.ofText p_out) h h.confined h.faults h.crashes
       v13.ref (.grant 1 2 ⟨512, 0, true⟩ none 0) := by
     simp only [OutsideStep]
-    refine ⟨pOut_decl.1, pOut_decl.2.1 2 (by omega), husableG, rfl, ?_,
+    refine ⟨pOut_decl.1, pOut_decl.2.1 2 (by omega), husableG, True.intro, ?_,
       out_decl_device_false 2⟩
     rw [pOut_decl.2.2]
+  set v14 : CSys := ⟨(Step.grant 1 2 ⟨512, 0, true⟩ none 0).apply v13.ref,
+    afterOutside (elaborateText p_out) (.grant 1 2 ⟨512, 0, true⟩ none 0) v13.ctl,
+    v13.uarch, v13.timeline⟩ with hv14
+  have hinv14 : OutInv v14 := by
+    rw [hv14]
+    refine ⟨?_, ?_, ?_⟩ <;> simp only [Step.apply, State.charge]
+    · exact hu13.started0
+    · exact hu13.ended0
+    · exact hu13.durNone
+  have hpc14 : (v14.ctl 0).pc = 21 + 1 + 1 := hpc13
+  have hcap14 : (v14.ctl 0).cap 1 = ⟨512, 0, true⟩ := hcap13
+  have hsG : CStep (elaborateText p_out) (Decl.ofText p_out) h v13
+      (some (.env (.grant 1 2 ⟨512, 0, true⟩ none 0))) v14 := CStep.env houtG
   obtain ⟨v15, e15, hs15, dR, cellR, wR, rdR, hEmitR⟩ :=
-    out_revoke_step_full hu13 hpc13 (by rw [hpc13, out_code_eq (M := M1) rfl]; exact out_instr23) hcap13
+    out_revoke_step_full hinv14 hpc14 (by
+      rw [hpc14, out_code_eq (M := M1) rfl]; exact out_instr23) hcap14
   have hstepEq : M1.step p_out h =
       CStep (elaborateText p_out) (Decl.ofText p_out) h := by
     simp only [CodeModel.step, CodeModel.decl, out_code_eq (M := M1) rfl]
@@ -319,7 +330,7 @@ theorem out_not_raceFree_run :
       (ReachesBy.cons _ hs4 (ReachesBy.cons _ hs5 (ReachesBy.cons _ hs6
         (ReachesBy.cons _ hs7 (ReachesBy.cons _ hs8 (ReachesBy.cons _ hs9
           (ReachesBy.cons _ hs10 (ReachesBy.cons _ hs11 (ReachesBy.cons _ hs12
-            (ReachesBy.cons _ hs13 (ReachesBy.cons _ (CStep.env houtG)
+            (ReachesBy.cons _ hs13 (ReachesBy.cons _ hsG
               (ReachesBy.cons _ hs15 (ReachesBy.refl _))))))))))))))
   refine ⟨h, _, v15, hrows, ?_, ?_⟩
   · rw [hstepEq]
