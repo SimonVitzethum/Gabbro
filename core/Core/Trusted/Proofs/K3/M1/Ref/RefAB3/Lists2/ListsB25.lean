@@ -238,23 +238,21 @@ theorem k3m1_nv230_j16 {M : CodeModel} (hE : M.elaborate = elaborateText)
     intro l
     refine Or.inr ⟨rfl, fun u hu => ?_⟩
     unfold Execution.Updates Execution.WritesAt Execution.Zeroes Execution.Faults at hu
-    rcases hu with ⟨hh, e, a, d, he, -, -⟩ | ⟨l', w, hh, e, he, -, hew, -, -, -⟩ |
-      ⟨c, base, size, gen, owner, label, kind, purpose, du, ly, _shp, he, -, -, -⟩ |
-      ⟨c, hh, he, -⟩ | ⟨v, hf⟩ <;>
+    rcases hu with hx | hx | hx | hx | hx <;>
     first
-      | (obtain ⟨hh, e, a, d, he, -, -⟩ := ‹_› ∧ e.kind.writes = true ∧ e.loc = l)
+      | (obtain ⟨hh, e, a, d, he, -, -⟩ := hx
          have hce := (hcase he).2
          simp only [reduceCtorEq] at hce)
-      | (obtain ⟨l', w, hh, e, he, -, hew, -, -, -⟩ := ‹_› ∧ l' = l ∧ xCrash13.event w = some (Ev.devWrite h e) ∧ e.kind.writes = true ∧ e.loc = l ∧ w < u)
+      | (obtain ⟨l', w, hh, e, he, -, hew, -, -, -⟩ := hx
          have hce := (hcase he).2
          simp only [reduceCtorEq] at hce)
-      | (obtain ⟨c, base, size, gen, owner, label, kind, purpose, du, ly, _shp, he, -, -, -⟩ := ‹_› ∧ base ≤ l ∧ l < base + size ∧ ¬ xCrash13.KeepsAt u)
+      | (obtain ⟨c, base, size, gen, owner, label, kind, purpose, du, ly, _shp, he, -, -, -⟩ := hx
          have hce := (hcase he).2
          simp only [reduceCtorEq] at hce)
-      | (obtain ⟨c, hh, he, -⟩ := ‹_› ∧ xCrash13.Covers h l)
+      | (obtain ⟨c, hh, he, -⟩ := hx
          have hce := (hcase he).2
          simp only [reduceCtorEq] at hce)
-      | (obtain ⟨v, hf⟩ := ‹_›)
+      | (obtain ⟨v, hf⟩ := hx
          have hce := (hcase hf).2
          simp only [reduceCtorEq] at hce)
   have h0 : (M.decl r13).recover (fun _ => 0) = true := h16 0 rfl (fun _ => 0) himg
