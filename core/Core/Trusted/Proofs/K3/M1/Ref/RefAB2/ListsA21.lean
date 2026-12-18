@@ -190,7 +190,8 @@ theorem r10_run_b {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
         rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
           simp only [CEv.emit, Option.toList_some, Option.toList_none, List.mem_append,
             List.mem_cons, List.not_mem_nil, or_false, List.mem_singleton] at hr <;>
-          rcases hr with rfl | rfl | rfl <;> first | rfl | exact True.intro
+          rcases hr with h1 | h1 | h1 <;>
+            first | (subst h1; rfl) | (subst h1; exact True.intro) | cases h1
       rw [hvctlP]
       show joinLabel (joinLabel (((a7.ctl 1).atJoin (M.code r10)).lab 5)
           (((a7.ctl 1).atJoin (M.code r10)).ctlLab)) a7.ref.shapeLab = 0
