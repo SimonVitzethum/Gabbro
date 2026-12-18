@@ -278,17 +278,17 @@ theorem choice_eq_of_pickMatch_inout {M : CodeModel} {txt : String} {base : Nat}
                 rfl
           | spec fa2 fo2 fs2 fe2 hpc2 hn2 htrans2 =>
               have hpe := hpick1 rfl rfl
-              simp only [pickOf] at hpe
               rcases outsideStep_inout_class F hf hu.1 hout1 with
                 (⟨c1, m1, rfl, rfl, hla, -⟩ | rfl | ⟨l1, rfl⟩ | ⟨l3, rfl⟩) <;>
+              simp only [pickOf] at hpe <;>
               (try split at hpe) <;>
               simp only [Option.some.injEq, CEv.env.injEq, CEv.spec.injEq, reduceCtorEq]
                 at hpe
           | noise ht2 =>
               have hpe := hpick1 rfl rfl
-              simp only [pickOf] at hpe
               rcases outsideStep_inout_class F hf hu.1 hout1 with
                 (⟨c1, m1, rfl, rfl, hla, -⟩ | rfl | ⟨l1, rfl⟩ | ⟨l3, rfl⟩) <;>
+              simp only [pickOf] at hpe <;>
               (try split at hpe) <;>
               simp only [Option.some.injEq, CEv.env.injEq, CEv.noise.injEq, reduceCtorEq]
                 at hpe
