@@ -269,7 +269,7 @@ theorem out_env_free {hw : Hw} (hconf1 : hw.confined 1 = true)
     subst hdur
     obtain ⟨hheldmem, -, hpathdisj⟩ := hconfpath hconf1
     have hwr : cap.write = true := (outRefInv_held href0 1 cap hheldmem).1
-    refine ⟨⟨outRefInv_access_label0 href0 hlab, hother, hendedOther, hbook, hpcrange,
+    refine ⟨⟨@outRefInv_access_label0 hw u.ref href0 1 cap ev none 0 hlab, hother, hendedOther, hbook, hpcrange,
       hreg3f, hreg0f, hreg2f, fun h => hphase h⟩,
       Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
         ⟨cap, ev, rfl, hevctx, hlab, hval, hkind, horder, hrf, hwr⟩))))))))⟩)
