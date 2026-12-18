@@ -61,8 +61,9 @@ theorem alloc_base_live_false {x : Execution} {pw : Nat} (hdisj : Disjoint x)
     (hcri : x.Created i base sz2 gn2 ow2 l2 kd2 pu2) : False := by
   have hmemge : ∀ {f : Nat} {e0 : Ev}, (f, e0) ∈ (i, e) :: evs → i ≤ f := by
     intro f e0 hm
-    rcases List.mem_cons.mp hm with rfl | hm
-    · exact Nat.le_refl i
+    rcases List.mem_cons.mp hm with hEq | hm
+    · have hfi : f = i := congrArg Prod.fst hEq
+      omega
     · exact Nat.le_of_lt ((List.pairwise_cons.mp hincr).1 (f, e0) hm)
   have hsz1 : 0 < sz := (hdisj.1 a base sz g ow1 l1 kd1 pu1 hcrA).1
   have hsz2 : 0 < sz2 := (hdisj.1 i base sz2 gn2 ow2 l2 kd2 pu2 hcri).1
@@ -113,8 +114,9 @@ theorem genB_emit_at {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
   subst hc0
   have hmemge : ∀ {f : Nat} {e0 : Ev}, (f, e0) ∈ (i, e) :: evs → i ≤ f := by
     intro f e0 hm
-    rcases List.mem_cons.mp hm with rfl | hm
-    · exact Nat.le_refl i
+    rcases List.mem_cons.mp hm with hEq | hm
+    · have hfi : f = i := congrArg Prod.fst hEq
+      omega
     · exact Nat.le_of_lt ((List.pairwise_cons.mp hincr).1 (f, e0) hm)
   have hgenBs : GenB x i (t.atJoin (M.code p_big).joinAt).pc
       (t.atJoin (M.code p_big).joinAt) := hgenB
@@ -155,13 +157,13 @@ theorem genB_emit_at {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
     | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
     | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
+  all_goals have hpc' := emit_pc_big F hins hem
   all_goals cases hem
   all_goals intro K hK lb hl
   all_goals rcases hl with ⟨a, sz, own, kd, pu, stt, hcr, -, -⟩ | ⟨hnocr, htop⟩
   all_goals first
     | exact hall0 a sz _ _ own lb kd pu hcr
     | (exfalso
-       have hpc' := emit_pc_big F hins hem
        rcases hpc' with hsucc | hstay
        · rw [hsucc] at hK
          rcases hK with hR | ⟨st2, hL, hr2⟩
@@ -175,7 +177,7 @@ theorem genB_emit_at {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
            rcases hK4 with rfl | rfl | rfl | rfl
            all_goals first
              | (rcases genCapRangeB_succ1 hR with h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1
-                h1 | h1 | h1
+                | h1 | h1 | h1
                 all_goals first
                   | exact absurd h1 (by simp only [hpc]; omega)
                   | (by_cases hcapEq : t'.cap K = t.cap K
