@@ -117,8 +117,8 @@ theorem priv_act_mid_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults 
         rw [hreg9v, hask2 (by omega) (by omega)]
         rfl
       · intro h; change (u.ctl 0).pc + 1 < 35 at h; show u.ref.ended 0 = false; exact hendedLt (by omega)
-      · refine Or.inr (Or.inr (Or.inl ?_
-        refine ⟨_, _, _, _, _, ?_, hpc⟩))
+      · refine Or.inr (Or.inr (Or.inl ?_))
+        refine ⟨_, _, _, _, _, ?_, hpc⟩
         rw [hreg9v]
     · -- take at `20`
       rw [hpc, priv_instr_elab] at hinstr
