@@ -232,7 +232,7 @@ theorem inv280_step {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
           exact hreg0
         rw [hregAJ, hended0] at hend
         cases hend
-  | env hOR houtstep =>
+  | env houtstep =>
     rename_i r
     have hrne : r ≠ .crash := fun hh => he.1 (by rw [hh])
     have hctlEq : afterOutside (M.code r280) r s.ctl = s.ctl := by
