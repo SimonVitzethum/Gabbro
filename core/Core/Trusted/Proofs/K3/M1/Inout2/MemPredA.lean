@@ -150,6 +150,12 @@ theorem memStepPred_event {M : CodeModel} {txt : String} {base : Nat}
         simp only [Nat.sub_self]
         exact Nat.succ_le_of_lt (show (0 : Nat) < 512 by omega)
     · intro _
+      have hcellLabel : cellLabel u.ref ⟨b, g, true⟩ = (u.ref.cells b).elim 0 Cell.label := by
+        unfold cellLabel
+        rw [hcellsb]
+        dsimp only
+        rw [if_pos ⟨hgenb, by rw [hstateb]; decide⟩]
+      rw [hcellLabel]
       exact hflow
     · intro cell2 hc2 hkind
       rw [(hcellProp b cell2 hc2).2.2.2.1] at hkind

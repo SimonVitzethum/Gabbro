@@ -289,6 +289,7 @@ theorem r10_run_a {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
   have hcellsA5 : a5.ref.cells 0 =
       some ⟨512, (M.start r10).dom 0, 0, 0, .data, 0, .live, (fun _ => some (0, 1)), false⟩ := by
     rw [href5, href4, href3, hrefB, href2, href1]
+    simp only [applyOpt]
     repeat (rw [apply_touch])
     rw [(apply_tick_fields _ 0 _ _).1, (apply_tick_fields _ 0 _ _).1,
       (apply_tick_fields _ 0 _ _).1,
