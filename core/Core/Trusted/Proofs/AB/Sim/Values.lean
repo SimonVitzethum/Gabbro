@@ -77,9 +77,12 @@ theorem shownUpdate_vis {s : State} {evs pre : List Ev} {τ : Nat} (hvis : VisIn
   have hx := hpre i hiτ
   cases hev : pre[i]? with
   | none =>
-    unfold effIn at hP
-    rw [hev] at hP
-    simp only [updatesIn, drainedAt, setsIn, zeroesIn, faultsIn, Bool.false_and, Bool.false_eq_true] at hP
+    have h1 : effIn s.durRegion pre addr i = false := by
+      unfold effIn drainedAt
+      rw [hev]
+      rfl
+    rw [h1] at hP
+    cases hP.1
   | some x =>
     unfold effIn at hP
     rw [hev] at hP hx
@@ -145,10 +148,11 @@ theorem shownUpdate_vis {s : State} {evs pre : List Ev} {τ : Nat} (hvis : VisIn
           | devWrite hh ee =>
             change (ee.kind.writes && decide (ee.loc = l')) = true at hpred
             rw [Bool.and_eq_true, decide_eq_true_eq] at hpred
-            refine Or.inr (Or.inr (Or.inl ⟨addr, w, hh, ee, (by rw [← hl'eq]; exact hx.symm.trans hev), rfl,
-              by rw [← hpre w (hlt.trans hiτ), hw2], hpred.1, (by rw [hl'eq] at hpred; exact hpred.2), ((by simp only [valueIn, hev, hlw, hw2] : valueIn pre (some i) = ee.value).symm.trans hword.symm), hlt⟩))
+            refine Or.inr (Or.inr (Or.inl ⟨l', w, hh, ee, hx.symm, hl'eq,
+              by rw [← hpre w (hlt.trans hiτ), hw2], hpred.1, hpred.2.trans hl'eq,
+              (by rw [hword]; simp only [valueIn, hev, hlw, hw2]), hlt⟩))
           | _ => cases hpred
-        | _ => cases hdrain
+      | _ => cases hdrain
 
 /-- The value A holds in a word is the value of the update the events `pre` name, or zero when they name none. -/
 theorem readValue_vis {s : State} {evs pre : List Ev} {domB : Ctx → Nat} {τ : Nat} (hvis : VisInv s pre)
@@ -164,8 +168,8 @@ theorem readValue_vis {s : State} {evs pre : List Ev} {domB : Ctx → Nat} {τ :
       ⟨l', w, hh, ee, he1, -, he2, -, -, hval, hlt⟩ | hf
     · exact Or.inl ⟨h, e, a, d, he, hval⟩
     · exact Or.inr (Or.inl ⟨hz, h0⟩)
-    · exact Or.inr (Or.inr (Or.inl (⟨l', w, hh, ee, he1, he2, hval, hlt⟩ : ∃ l' w h e, (Execution.ofList evs domB dR).event i = some (.drainDev l') ∧ (Execution.ofList evs domB dR).event w = some (.devWrite h e) ∧ e.value = s.word addr ∧ w < i)))
-    · exact Or.inr (Or.inr ⟨addr, hf⟩)
+    · exact Or.inr (Or.inr (Or.inl ⟨l', w, hh, ee, he1, he2, hval, hlt⟩))
+    · exact Or.inr (Or.inr (Or.inr ⟨addr, hf⟩))
 
 /-- The update a word shows is an update among the events read so far, and A's word holds its value. -/
 theorem shown_update {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → Nat} {τ : Nat}
@@ -219,10 +223,12 @@ theorem readsAt_of {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → Nat
       rw [Bool.and_eq_true, Bool.not_eq_true'] at h1
       exact h1.2
     have hval : (Execution.ofList evs domB dR).UpdateValue w (s.word addr) := by
-      rcases hcase with ⟨h, e, a, d, he, _, _, hval⟩ | ⟨hz, h0⟩ | hf
+      rcases hcase with ⟨h, e, a, d, he, _, _, hval⟩ | ⟨hz, h0⟩ |
+        ⟨l', w, hh, ee, he1, -, he2, -, -, hval, hlt⟩ | hf
       · exact Or.inl ⟨h, e, a, d, he, hval⟩
       · exact Or.inr (Or.inl ⟨hz, h0⟩)
-      · exact Or.inr (Or.inr ⟨addr, hf⟩)
+      · exact Or.inr (Or.inr (Or.inl ⟨l', w, hh, ee, he1, he2, hval, hlt⟩))
+      · exact Or.inr (Or.inr (Or.inr ⟨addr, hf⟩))
     refine ⟨updates_of_in hpre' hwl hP.1, hval, (by rw [← E.hlen]; exact hwl), fun hb => ?_,
       survives_of_in hpre' E.hb E.hlen.symm hP.2 hkw, fun u hu hwu huτ hsure => ?_⟩
     · have := E.hb _ _ hb
