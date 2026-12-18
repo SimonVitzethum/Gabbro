@@ -160,6 +160,8 @@ public import Core.Trusted.Proofs.Ideal.TransportA
 public import Core.Trusted.Proofs.Ideal.TransportStep
 public import Core.Trusted.Proofs.Ideal.TransportStep2
 public import Core.Trusted.Proofs.Ideal.LawfulB
+public import Core.Trusted.Proofs.Ideal.LawfulBMidA
+public import Core.Trusted.Proofs.Ideal.LawfulBMidB
 public import Core.Trusted.Proofs.Ideal.LawfulBMid
 public import Core.Trusted.Proofs.Ideal.LawfulS
 public import Core.Trusted.Proofs.Ideal.LawfulS2
@@ -271,6 +273,8 @@ public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursConsistent
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursEvery
 public import Core.Trusted.Proofs.Axiomatic.Independence
 public import Core.Trusted.Proofs.Axiomatic.Extra.Defs
+public import Core.Trusted.Proofs.Axiomatic.Extra.ChecksAlloc
+public import Core.Trusted.Proofs.Axiomatic.Extra.ChecksGrant
 public import Core.Trusted.Proofs.Axiomatic.Extra.ChecksBase
 public import Core.Trusted.Proofs.Axiomatic.Extra.Checks
 public import Core.Trusted.Proofs.Axiomatic.Extra.CrashChecks
@@ -313,6 +317,7 @@ public import Core.Trusted.Proofs.K3.HardwareChoice
 public import Core.Trusted.Proofs.K3.S.ImageS
 public import Core.Trusted.Proofs.K3.S.RunsS
 public import Core.Trusted.Proofs.K3.S.RunsLegsS
+public import Core.Trusted.Proofs.K3.S.Taint.TaintSCall
 public import Core.Trusted.Proofs.K3.S.TaintS
 public import Core.Trusted.Proofs.K3.S.FlowS
 public import Core.Trusted.Proofs.K3.S.LegsS

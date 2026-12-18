@@ -111,7 +111,7 @@ theorem r286race_wellFormed : WellFormedText r286race := by
       · simp only [Stmt.branch.injEq] at h
         obtain ⟨-, ht9⟩ := h
         subst ht9
-        exact Or.inl ⟨by simp only [r286raceD, List.length_cons, List.length_nil]; omega,
+        exact ⟨by simp only [r286raceD, List.length_cons, List.length_nil]; omega,
           by simp only [r286raceD, r286raceS, List.length_cons, List.length_nil]; omega⟩
     · rcases hst with h | ⟨r, h⟩ <;>
         simp only [Stmt.spawn.injEq, reduceCtorEq, or_false] at h

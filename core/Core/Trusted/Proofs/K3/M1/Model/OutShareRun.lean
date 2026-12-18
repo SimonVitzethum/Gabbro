@@ -282,7 +282,10 @@ theorem out_share_step {M : CodeModel} {h : Hw} {u : CSys} (hu : OutInv u)
     (hinstr : (M.code p_out).instr (u.ctl 0).pc = some (.share 1 3))
     (hreg3 : (u.ctl 0).reg 3 = 1) (hcap : (u.ctl 0).cap 1 = ⟨512, 0, true⟩) :
     ∃ v e, M.step p_out h u (some e) v ∧
-      ∃ r', r' ∈ CEv.emit (some e) ∧ r' = .share 0 1 ⟨512, 0, true⟩ := by
+      ∃ r', r' ∈ CEv.emit (some e) ∧ r' = .share 0 1 ⟨512, 0, true⟩
+        (joinLabel (joinLabel (cellLabel u.ref ⟨512, 0, true⟩)
+          (((u.ctl 0).atJoin (M.code p_out)).capLab 1))
+          (((u.ctl 0).atJoin (M.code p_out)).ctlLab)) := by
   have hregA : ((u.ctl 0).atJoin (M.code p_out)).reg 3 = 1 := hreg3
   have hcapA : ((u.ctl 0).atJoin (M.code p_out)).cap 1 = ⟨512, 0, true⟩ := hcap
   have hexec := @Exec.share h u.ref 0 ((u.ctl 0).atJoin (M.code p_out))
@@ -290,7 +293,10 @@ theorem out_share_step {M : CodeModel} {h : Hw} {u : CSys} (hu : OutInv u)
       (ctlView (u.ctl 0) (.share 1 3))) u.wallTimeline 1 3
   rw [hregA, hcapA] at hexec
   obtain ⟨v, hstep, -, -⟩ := out_act hu hinstr hexec
-  refine ⟨v, _, hstep, .share 0 1 ⟨512, 0, true⟩, ?_, rfl⟩
+  refine ⟨v, _, hstep, .share 0 1 ⟨512, 0, true⟩
+    (joinLabel (joinLabel (cellLabel u.ref ⟨512, 0, true⟩)
+      (((u.ctl 0).atJoin (M.code p_out)).capLab 1))
+      (((u.ctl 0).atJoin (M.code p_out)).ctlLab)), ?_, rfl⟩
   simp only [CEv.emit, Option.toList_some]
   exact List.mem_append_left _ List.mem_cons_self
 
@@ -302,7 +308,7 @@ theorem k3m1_nv485_share_out {M : CodeModel} (hE : M.elaborate = elaborateText)
     ∃ h, M.accepts p_out ∧ M.rowsHold p_out h ∧ h.PlatformOk ∧ ∃ s e t r',
       Reaches (M.step p_out h) (M.init p_out) s ∧ M.step p_out h s e t ∧
       r' ∈ CEv.emit e ∧ r'.ctorIdx =
-        (Step.share 0 1 ⟨512, 0, true⟩).ctorIdx := by
+        (Step.share 0 1 ⟨512, 0, true⟩ 0).ctorIdx := by
   obtain ⟨h, hrows, hplat, hpage, -, -⟩ := out_rowsHold_witness hE
   have hu0 : OutInv (M.init p_out) := outInv_init
   have hpc0 : ((M.init p_out).ctl 0).pc = 6 := out_pc_init hE
@@ -446,6 +452,7 @@ theorem k3m1_nv485_share_out {M : CodeModel} (hE : M.elaborate = elaborateText)
         (Reaches.cons _ hs7 (Reaches.cons _ hs8 (Reaches.cons _ hs9
           (Reaches.cons _ hs10 (Reaches.cons _ hs11 (Reaches.cons _ hs12
             (Reaches.refl _))))))))))))
-  exact ⟨h, hacc, hrows, hplat, v12, _, v13, r', hreaches, hs13, hmem, by rw [hr']⟩
+  exact ⟨h, hacc, hrows, hplat, v12, _, v13, r', hreaches, hs13, hmem, by
+    rw [hr']; simp only [Step.ctorIdx]⟩
 
 end Gabbro.Core.Goal.M1.OutNV

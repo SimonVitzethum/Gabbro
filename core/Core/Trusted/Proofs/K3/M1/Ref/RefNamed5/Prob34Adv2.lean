@@ -61,7 +61,7 @@ theorem canonicalHandoff_recv_congr {l : List Ev} {c : Ctx} {m m' : Message}
       · by_cases hj : j = l.length
         · subst hj; rw [hls] at e2; simp only [Option.some.injEq, reduceCtorEq] at e2
         · rw [← hne j hj]; exact e2
-    · obtain ⟨c1, d, hh2, aa, e, e1, e2, he⟩ := h1
+    · obtain ⟨c1, d, hh2, aa, shp, e, e1, e2, he⟩ := h1
       by_cases hj : j = l.length
       · subst hj
         rw [hls] at e2
@@ -69,13 +69,13 @@ theorem canonicalHandoff_recv_congr {l : List Ev} {c : Ctx} {m m' : Message}
         have hd : c = d := by
           rw [← e2] at he
           exact he
-        refine Or.inr (Or.inr (Or.inl ⟨c1, d, hh2, aa, Ev.recv c mt, ?_, ?_, ?_⟩))
+        refine Or.inr (Or.inr (Or.inl ⟨c1, d, hh2, aa, shp, Ev.recv c mt, ?_, ?_, ?_⟩))
         · by_cases hi : i = l.length
           · subst hi; rw [hls] at e1; simp only [Option.some.injEq, reduceCtorEq] at e1
           · rw [← hne i hi]; exact e1
         · exact hlt
         · exact hd
-      · refine Or.inr (Or.inr (Or.inl ⟨c1, d, hh2, aa, e, ?_, ?_, he⟩))
+      · refine Or.inr (Or.inr (Or.inl ⟨c1, d, hh2, aa, shp, e, ?_, ?_, he⟩))
         · by_cases hi : i = l.length
           · subst hi; rw [hls] at e1; simp only [Option.some.injEq, reduceCtorEq] at e1
           · rw [← hne i hi]; exact e1
@@ -93,7 +93,7 @@ theorem canonicalHandoff_recv_congr {l : List Ev} {c : Ctx} {m m' : Message}
         · by_cases hj : j = l.length
           · subst hj; rw [hls] at e2; simp only [Option.some.injEq, reduceCtorEq] at e2
           · rw [← hne j hj]; exact e2
-    · obtain ⟨c1, d, hh2, e, e1, e2, he⟩ := h1
+    · obtain ⟨c1, d, hh2, shp, e, e1, e2, he⟩ := h1
       by_cases hj : j = l.length
       · subst hj
         rw [hls] at e2
@@ -101,13 +101,13 @@ theorem canonicalHandoff_recv_congr {l : List Ev} {c : Ctx} {m m' : Message}
         have hd : c = d := by
           rw [← e2] at he
           exact he
-        refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c1, d, hh2, Ev.recv c mt, ?_, ?_, ?_⟩))))
+        refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c1, d, hh2, shp, Ev.recv c mt, ?_, ?_, ?_⟩))))
         · by_cases hi : i = l.length
           · subst hi; rw [hls] at e1; simp only [Option.some.injEq, reduceCtorEq] at e1
           · rw [← hne i hi]; exact e1
         · exact hlt
         · exact hd
-      · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c1, d, hh2, e, ?_, ?_, he⟩))))
+      · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c1, d, hh2, shp, e, ?_, ?_, he⟩))))
         · by_cases hi : i = l.length
           · subst hi; rw [hls] at e1; simp only [Option.some.injEq, reduceCtorEq] at e1
           · rw [← hne i hi]; exact e1

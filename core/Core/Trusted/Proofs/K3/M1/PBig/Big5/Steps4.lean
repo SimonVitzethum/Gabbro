@@ -14,10 +14,10 @@ open Gabbro.Core.Goal
 theorem pBig_confinementAt_formX {h : Hw} {s : State} {r : Step} (hf : PBigFormX h s r) :
     confinementAt s r := by
   cases r with
-  | grant c dst cap a =>
+  | grant c dst cap a shp =>
     rcases pBig_grant_formX hf with ⟨hc, -, -, hUs⟩ | ⟨hc, -, -, hUs⟩ <;> subst hc <;>
       exact hUs
-  | share c dst cap =>
+  | share c dst cap shp =>
     rcases pBig_share_formX hf with ⟨hc, -, hUs⟩ | ⟨hc, -, hUs⟩ <;> subst hc <;> exact hUs
   | spawn c c' d =>
     rcases hf.1 with ⟨c', dd', rd', heq, -⟩ | ⟨c', cell', w', heq, -⟩ | ⟨c', pc, n, cell', w', sc, ds, heq, -⟩ |
@@ -99,7 +99,7 @@ theorem pBig_lockDisciplineAt_formX {h : Hw} {s : State} {r : Step} (hf : PBigFo
   | alloc x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 => exact True.intro
   | free x1 x2 x3 shp => exact True.intro
   | access x1 x2 x3 x4 x5 => exact True.intro
-  | grant x1 x2 x3 x4 => exact True.intro
+  | grant x1 x2 x3 x4 x5 => exact True.intro
   | quarantine x1 x2 => exact True.intro
   | crypto x1 x2 x3 x4 x5 x6 => exact True.intro
   | wrap x1 x2 x3 => exact True.intro
@@ -108,7 +108,7 @@ theorem pBig_lockDisciplineAt_formX {h : Hw} {s : State} {r : Step} (hf : PBigFo
   | revoke x1 x2 => exact True.intro
   | erase x1 x2 => exact True.intro
   | persist x1 x2 => exact True.intro
-  | share x1 x2 x3 => exact True.intro
+  | share x1 x2 x3 x4 => exact True.intro
   | send x1 x2 x3 x4 x5 => exact True.intro
   | recv x1 x2 => exact True.intro
   | endCtx x1 => exact True.intro
@@ -146,7 +146,7 @@ theorem pBig_askProvenanceAt_formX {h : Hw} {s : State} {r : Step} (hf : PBigFor
   | send c m ch rl a =>
     rcases pBig_send_formX hf with ⟨hc, -, -, ha, -, -⟩ | ⟨hc, -, -, ha, -, -⟩ | ⟨hc, -, -, ha, -, -⟩ <;>
       subst hc <;> subst ha <;> exact True.intro
-  | grant c dst cap a =>
+  | grant c dst cap a shp =>
     rcases pBig_grant_formX hf with ⟨hc, -, ha, -⟩ | ⟨hc, -, ha, -⟩ <;>
       subst hc <;> subst ha <;> exact True.intro
   | crypto c key nonce purpose alg d =>
@@ -164,7 +164,7 @@ theorem pBig_askProvenanceAt_formX {h : Hw} {s : State} {r : Step} (hf : PBigFor
   | revoke x1 x2 => exact True.intro
   | erase x1 x2 => exact True.intro
   | persist x1 x2 => exact True.intro
-  | share x1 x2 x3 => exact True.intro
+  | share x1 x2 x3 x4 => exact True.intro
   | recv x1 x2 => exact True.intro
   | endCtx x1 => exact True.intro
   | spawn x1 x2 x3 => exact True.intro

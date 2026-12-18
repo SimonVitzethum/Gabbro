@@ -68,7 +68,7 @@ noncomputable def tB3 {M : CodeModel} : TCtl :=
     msg := fun r => if r = 9 then some (5, ⟨7, 0, 1⟩)
       else ((tB2 (M := M)).atJoin (M.code r309stale).joinAt).msg r,
     msgLab := fun r => if r = 9 then
-        joinLabel (((tB2 (M := M)).atJoin (M.code r309stale).joinAt).lab 3)
+        joinLabel (joinLabel (((tB2 (M := M)).atJoin (M.code r309stale).joinAt).lab 3) 0)
           ((tB2 (M := M)).atJoin (M.code r309stale).joinAt).ctlLab
       else ((tB2 (M := M)).atJoin (M.code r309stale).joinAt).msgLab r,
     pc := ((tB2 (M := M)).atJoin (M.code r309stale).joinAt).pc + 1 }
@@ -90,7 +90,7 @@ noncomputable def tB5 {M : CodeModel} : TCtl :=
     msg := fun r => if r = 9 then some (10, ⟨7, 0, 2⟩)
       else ((tB4 (M := M)).atJoin (M.code r309stale).joinAt).msg r,
     msgLab := fun r => if r = 9 then
-        joinLabel (((tB4 (M := M)).atJoin (M.code r309stale).joinAt).lab 3)
+        joinLabel (joinLabel (((tB4 (M := M)).atJoin (M.code r309stale).joinAt).lab 3) 0)
           ((tB4 (M := M)).atJoin (M.code r309stale).joinAt).ctlLab
       else ((tB4 (M := M)).atJoin (M.code r309stale).joinAt).msgLab r,
     pc := ((tB4 (M := M)).atJoin (M.code r309stale).joinAt).pc + 1 }
@@ -234,7 +234,8 @@ theorem thread310 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
     exact h0
   have hsilentTake1 : Silent x310 hw.hash 0 6 ((tB2 (M := M)).atJoin (M.code r309stale).joinAt)
       (.take 9 3) (tB3 (M := M)) := by
-    refine Silent.take 9 3 5 ⟨7, 0, 1⟩ rfl rfl ?_ ?_ ?_
+    refine Silent.take (t := ((tB2 (M := M)).atJoin (M.code r309stale).joinAt))
+      9 3 5 ⟨7, 0, 1⟩ rfl rfl ?_ ?_ ?_
     · exact Hb.po ⟨by omega, recvAEv310, tickTEv310, rfl, rfl, rfl, rfl, rfl⟩
     · rintro ⟨k, hk, -, -⟩
       exact (no310_crash hk).elim
@@ -246,7 +247,8 @@ theorem thread310 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
         omega
   have hsilentTake2 : Silent x310 hw.hash 0 11 ((tB4 (M := M)).atJoin (M.code r309stale).joinAt)
       (.take 9 3) (tB5 (M := M)) := by
-    refine Silent.take 9 3 10 ⟨7, 0, 2⟩ rfl rfl ?_ ?_ ?_
+    refine Silent.take (t := ((tB4 (M := M)).atJoin (M.code r309stale).joinAt))
+      9 3 10 ⟨7, 0, 2⟩ rfl rfl ?_ ?_ ?_
     · exact Hb.po ⟨by omega, recvBEv310, tickTEv310, rfl, rfl, rfl, rfl, rfl⟩
     · rintro ⟨k, hk, -, -⟩
       exact (no310_crash hk).elim
