@@ -48,7 +48,7 @@ theorem f1_fair_event_tt {M : CodeModel} {p : String} {head lbl ch : Nat}
     (∃ d rd, e = .tick 0 d rd) ∨ (∃ cell w, e = .touch 0 cell w) := by
   have hform := f1_b_class hInstr hentry hout hlabel hcpu hyE i e hi
   rcases hform with rfl | ⟨dd, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl |
-    ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩
+    ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ | ⟨l, rfl⟩
   · exact (hnotsend rfl).elim
   · exact Or.inl ⟨dd, _rd, rfl⟩
   · exact Or.inr ⟨cell, w, rfl⟩
@@ -79,6 +79,11 @@ theorem f1_fair_event_tt {M : CodeModel} {p : String} {head lbl ch : Nat}
     · cases hh
   · rcases hfair with hact | ⟨cell, w, hh⟩
     · have hfalse : (Ev.writeBack l).acts = false := rfl
+      rw [hact] at hfalse
+      cases hfalse
+    · cases hh
+  · rcases hfair with hact | ⟨cell, w, hh⟩
+    · have hfalse : (Ev.drainDev l).acts = false := rfl
       rw [hact] at hfalse
       cases hfalse
     · cases hh
@@ -172,7 +177,7 @@ theorem f1_progressesB_chain {M : CodeModel} {p : String} {head lbl ch : Nat}
       have hctxof5 : e5.ctx = 0 ∧ e5.ofHw = false := by
         rcases hform5 with ⟨dd, rd, rfl⟩ | ⟨cell, w, rfl⟩ <;> exact ⟨rfl, rfl⟩
       have hyE := (hchain (t5 + 1)).1
-      have hctxs := hyE.1.2.2.2.2.2.2.2.2.1
+      have hctxs := hyE.1.2.2.2.2.2.2.2.2.2.2.1
       obtain ⟨evs0, hEvOf0, hres0⟩ := hctxs 0
       have hth0 : Thread (xs (t5 + 1)) (M.code p) h 0 (TCtl.init (M.code p) 0) evs0 :=
         (hres0.1 (hout 0)).1

@@ -134,8 +134,7 @@ theorem f1_refinesB_aux {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab :
                 f1_b_class (h := {h with isolated := fun _ => false, wall := w}) hInstr hentry hout
                   hlabel hcpu hx _ _ hevx
               rcases hform_evx with rfl | ⟨d, rd, rfl⟩ | ⟨cell, wv, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl |
-                ⟨pc, nw, cell, wv, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ | ⟨cell, wv, rfl⟩ | ⟨lv, rfl⟩ |
-                ⟨lv, rfl⟩
+                ⟨pc, nw, cell, wv, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ | ⟨cell, wv, rfl⟩ | ⟨lv, rfl⟩ | ⟨ld, rfl⟩
               · rfl
               all_goals
                 rw [heu] at hsend
