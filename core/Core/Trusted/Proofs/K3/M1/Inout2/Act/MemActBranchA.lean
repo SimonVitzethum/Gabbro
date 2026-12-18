@@ -405,8 +405,8 @@ theorem cstep_mem_act_branch {M : CodeModel} {txt : String} {base : Nat}
         Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hpc')))))), ?_, ?_, ?_, ?_,
         ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩,
         Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨d, cell, w, ?_,
-          hpc⟩))))))))))))))), ?_⟩
+          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, cell, w, ?_,
+          hpc⟩)))))))))))))))), ?_⟩
       · intro c hc
         simp only [upd, hc, ↓reduceIte]
         exact hpcOther c hc
@@ -469,8 +469,8 @@ theorem cstep_mem_act_branch {M : CodeModel} {txt : String} {base : Nat}
       · simp only [visibleTo, Instr.readsArrival]
       · apply allowed_emit_mem
         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨d, cell, w,
-          by simp only [visibleTo, Instr.readsArrival], hpc⟩)))))))))))))))
+          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, cell, w,
+          by simp only [visibleTo, Instr.readsArrival], hpc⟩))))))))))))))))
     · exfalso
       rcases hpcdisj with hdisj | hdisj | hdisj | hdisj <;> omega
 
