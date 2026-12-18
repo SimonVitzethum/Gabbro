@@ -123,6 +123,11 @@ theorem match_map_none_gen {decl : Decl} {ch : Choice} {u : CSys} {d : Nat}
      | none => ch) = ch := by
   rw [h]
 
+/-- The view-receive predicate of the waiting choice is false, in general form. -/
+theorem recvPred_viewOf_none_gen {decl : Decl} {q : Nat} {u : CSys} :
+    recvPred 0 q (viewOf decl (none, u)) = false := by
+  simp only [viewOf, recvPred]
+
 /-- One reached-history step at `p_priv`: the step case of the
     `priv_hist_facts` induction, factored out. -/
 theorem priv_hist_facts_step {M : CodeModel} (hE : M.elaborate = elaborateText)
@@ -522,7 +527,7 @@ theorem priv_hist_facts_step {M : CodeModel} (hE : M.elaborate = elaborateText)
       have hcnt : recvEvCount (Decl.ofText p_priv) 0 q (h0 ++ [(none, u)]) =
           recvEvCount (Decl.ofText p_priv) 0 q h0 := by
         rw [recvEvCount_append]
-        simp only [viewOf, recvPred, List.filter_cons, List.filter_nil, ↓reduceIte,
+        simp only [recvPred_viewOf_none_gen, List.filter_cons, List.filter_nil, ↓reduceIte,
           List.length_nil, Nat.add_zero, Bool.false_eq_true, if_false]
       rw [hcnt]
       exact hnewest q
