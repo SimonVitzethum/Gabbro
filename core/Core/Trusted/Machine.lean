@@ -180,13 +180,13 @@ def Step.apply (s : State) : Step → State
         devPending := (c, ev.loc, ev.value) :: s.devPending
         dirty := (ev.loc, ev.value) :: s.dirty
         written := (c, ev.loc) :: s.written })
-  | .drainDev l => match s.devPending.find? (fun p => p.2.1 = l) with
-    | some (c, _, v) =>
-        { s with
-          word := upd s.word l v
-          bypass := (c, l, s.word l, false) :: s.bypass
-          devPending := s.devPending.filter fun p => p.2.1 ≠ l }
-    | none => s
+  | .drainDev l =>
+      { s with
+        word := fun x => if x = l then
+          (s.devPending.find? (fun p => p.2.1 = l)).elim (s.word x) (fun p => p.2.2) else s.word x,
+        bypass := (s.devPending.find? (fun p => p.2.1 = l)).elim s.bypass
+          (fun p => (p.1, l, s.word l, false) :: s.bypass),
+        devPending := s.devPending.filter fun p => p.2.1 ≠ l }
   | .flushDev _ loc gen =>
       { s with devCache := s.devCache.filter fun e => !(e.1 = loc ∧ e.2.1 = gen) }
   | .allocFail .. => s
