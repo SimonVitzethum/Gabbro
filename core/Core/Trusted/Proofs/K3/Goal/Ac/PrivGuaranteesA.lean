@@ -117,7 +117,7 @@ theorem k3m1_priv_aGuaranteesFree {M : CodeModel} (hE : M.elaborate = elaborateT
   have hcells0 : ∀ l, s.cells l = none := fun l => congrFun hs.1 l
   have hdisj : DisjointRun s (emitted CEv.emit es) := by
     refine ⟨fun n _ b cell hcell => ?_, fun n _ b b' cell cell' hb _ => ?_⟩
-    · have hnone := cells_none_after_gen hcells0 (by
+    · have hnone := cells_none_after_gen (init := s) (run := (emitted CEv.emit es).take n) hcells0 (by
         intro s r hr hcell l
         rcases hr with ⟨q, -, rfl⟩ | ⟨v, rfl⟩ | ⟨d0, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
           ⟨m, rfl, -, -⟩ | rfl | ⟨l', rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ |
@@ -130,7 +130,7 @@ theorem k3m1_priv_aGuaranteesFree {M : CodeModel} (hE : M.elaborate = elaborateT
                rfl)) (fun r hr' => hallowed r (List.mem_of_mem_take hr')) b
       rw [hnone] at hcell
       cases hcell
-    · have hnone := cells_none_after_gen hcells0 (by
+    · have hnone := cells_none_after_gen (init := s) (run := (emitted CEv.emit es).take n) hcells0 (by
         intro s r hr hcell l
         rcases hr with ⟨q, -, rfl⟩ | ⟨v, rfl⟩ | ⟨d0, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
           ⟨m, rfl, -, -⟩ | rfl | ⟨l', rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ |
