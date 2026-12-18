@@ -282,23 +282,23 @@ theorem priv_hist_facts_step_none_form {M : CodeModel} (hE : M.elaborate = elabo
   have hrec' : (actChoice (elaborateText p_priv) hw u 0).2.ref.received =
       u.ref.received := priv_actChoice_received hi
   intro ch hch
-    simp only [List.mem_append, List.mem_singleton] at hch
-    rcases hch with hch | rfl
-    · exact hform ch hch
-    · refine ⟨?_, ?_⟩
-      · intro c1 r' vv' dd' cell' w' rd' heq c2 m hr'
-        rw [hf1] at heq
-        simp only [Option.some.injEq, CEv.act.injEq] at heq
-        obtain ⟨-, rfl, rfl, rfl, rfl, rfl, rfl⟩ := heq
-        rw [hrdef] at hr'
-        exact execStepOf_ne_recv_gen hr'
-      · intro c2 m heq
-        rw [hf1] at heq
-        simp only [Option.some.injEq] at heq
-        cases heq
+  simp only [List.mem_append, List.mem_singleton] at hch
+  rcases hch with hch | rfl
+  · exact hform ch hch
+  · refine ⟨?_, ?_⟩
+    · intro c1 r' vv' dd' cell' w' rd' heq c2 m hr'
+      rw [hf1] at heq
+      simp only [Option.some.injEq, CEv.act.injEq] at heq
+      obtain ⟨-, rfl, rfl, rfl, rfl, rfl, rfl⟩ := heq
+      rw [hrdef] at hr'
+      exact execStepOf_ne_recv_gen hr'
+    · intro c2 m heq
+      rw [hf1] at heq
+      simp only [Option.some.injEq] at heq
+      cases heq
 
 /-- History facts after a waiting step at `p_priv`: the newest, form and
-    ask components of `priv_hist_facts_step_none`, factored out. -/
+  ask components of `priv_hist_facts_step_none`, factored out. -/
 theorem priv_hist_facts_step_none_rest {M : CodeModel} (hE : M.elaborate = elaborateText)
     {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false)
     {a : Nat} (ha : a < 2 ^ 64) {h0 : List Choice} {d : Nat}
