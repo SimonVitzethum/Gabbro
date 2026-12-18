@@ -330,8 +330,10 @@ theorem alloc_base_live_false' {x : Execution} (hdisj : Disjoint x)
         rcases hqev with h | h
         · exact ⟨_, h⟩
         · exact ⟨_, h⟩
-      have hLiveQ := (htemp.1 q _ cq hq (by rcases hqev with h | h <;> exact h)
-        ⟨rfl, rfl⟩).2
+      have hLiveQ : x.LiveAt q hq.base hq.gen := by
+        rcases hqev with h | h
+        · exact (htemp.1 q (.quarantine cq hq) cq hq h ⟨rfl, rfl⟩).2
+        · exact (htemp.1 q (.revoke cq hq) cq hq h ⟨rfl, rfl⟩).2
       obtain ⟨a', sz', ow', l', kd', pu', hcr', hHb', hNoCrash', hEnds'⟩ := hLiveQ
       rw [hhbase] at hcr'
       have ha'q : a' < q := hwf.hbForward a' q hHb'
@@ -348,8 +350,7 @@ theorem alloc_base_live_false' {x : Execution} (hdisj : Disjoint x)
           obtain ⟨c2, du2, ly2, shp2, he2⟩ := hcr
           rw [he1] at he2
           have hee := Option.some.inj he2
-          injection hee with _ _ _ hgen _ _ _ _ _ _ _
-          exact hgen
+          cases hee
         · exfalso
           have haa' : a' < a := by omega
           have hsz' : 0 < sz' := (hdisj.1 a' base sz' hq.gen ow' l' kd' pu' hcr').1
@@ -359,7 +360,7 @@ theorem alloc_base_live_false' {x : Execution} (hdisj : Disjoint x)
           rcases hc' with ⟨f1, ⟨cf1, hh1, df1, shpf1, hf1ev, hhb1, hhg1⟩, hHb1⟩
             | ⟨f1, ⟨cf1, hh1, df1, shpf1, hf1ev, hhb1, hhg1⟩, hHb1⟩ | hcrash | hcrash
           · have hf1a : f1 < a := hwf.hbForward f1 a hHb1
-            rcases hEnds' f1 (Or.inl ⟨cf1, hh1, df1, shpf1, hf1ev, hhb1, hhg1⟩) with h1 | h1
+            rcases hEnds' f1 (Or.inl ⟨cf1, hh1, df1, shpf1, hf1ev, hhb1.trans hhbase.symm, hhg1⟩) with h1 | h1
             · omega
             · have := hwf.hbForward q f1 h1
               omega
@@ -370,8 +371,7 @@ theorem alloc_base_live_false' {x : Execution} (hdisj : Disjoint x)
             rw [hhb1, hhg1] at hcr''
             have haa2 : a'' = a := htemp.2.2.2.2 a'' a base sz'' sz g ow'' ow l'' l kd'' kd
               pu'' pu hcr'' hcr
-            subst haa2
-            have := hwf.hbForward a f1 hHb''
+            have := hwf.hbForward a'' f1 hHb''
             omega
           · obtain ⟨k, hk, h1k, h2k⟩ := hcrash
             have hka : k < a := hwf.hbForward k a h2k
@@ -391,7 +391,7 @@ theorem alloc_base_live_false' {x : Execution} (hdisj : Disjoint x)
         · by_cases hfq2 : f = q
           · subst hfq2
             rcases hqev with h | h <;> rw [h] at hf <;> cases hf
-          · rcases hEnds' f (Or.inl ⟨cf, hh, df, shpf, hf, hhb, hhg⟩) with h1 | h1
+          · rcases hEnds' f (Or.inl ⟨cf, hh, df, shpf, hf, hhb.trans hhbase.symm, hhg.trans hgeng.symm⟩) with h1 | h1
             · exact absurd h1 hfq2
             · have := hwf.hbForward q f h1
               omega
