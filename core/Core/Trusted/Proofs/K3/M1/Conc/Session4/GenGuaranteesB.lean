@@ -26,7 +26,7 @@ theorem sessGen_askOnceB {M : CodeModel} {txt : String} {outFirst : Bool}
     AskOnce x := by
   have hx2 := hx
   obtain ⟨hexec, -, hrecvB, -, -, -⟩ := hx
-  obtain ⟨hwf, -, -, -, -, -, -, -, hctxs, -⟩ := hexec
+  obtain ⟨hwf, -, -, -, -, -, -, -, -, -, hctxs, -⟩ := hexec
   have hrecv : ∀ (c : Ctx) (j : Nat) (m : Message), x.event j = some (.recv c m) →
       m.label = 0 ∧ m.payload < 2 ^ 64 := by
     intro c j m hj
@@ -37,7 +37,7 @@ theorem sessGen_askOnceB {M : CodeModel} {txt : String} {outFirst : Bool}
   have hform := sessGen_b_class F hc hx2 j _ hj
   rcases hform with heq | ⟨v, heq, -⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ |
     ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ |
-    ⟨cell, w, heq⟩ | ⟨l, heq⟩
+    ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩
   · cases heq
     suffices h0 : x.askCount j 0 0 = 0 by rw [h0]; exact Nat.zero_le _
     unfold Execution.askCount
@@ -245,7 +245,7 @@ theorem k3m1_sessGenFam_bGuarantees {M : CodeModel} {txt : String} {outFirst : B
     · intro i ev c hh hi huses
       rcases hform i ev hi with heq | ⟨v, heq, -⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ |
         ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ |
-        ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;>
+        ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;>
         rw [heq] at huses <;> cases huses
     · intro f g base gen hf _
       rcases hf with ⟨c, hh, d, shp, he⟩ | ⟨c, hh, he⟩ | ⟨c, hh, he⟩
@@ -258,16 +258,16 @@ theorem k3m1_sessGenFam_bGuarantees {M : CodeModel} {txt : String} {outFirst : B
     · intro i c m ch r a hi
       rcases hform i _ hi with heq | ⟨v, heq, -⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ |
         ⟨m2, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ |
-        ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> cases heq
+        ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;> cases heq
     · intro i e a c m hi hcite _
       rcases hform i e hi with heq | ⟨v, heq, -⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ |
         ⟨m2, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ |
-        ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;>
+        ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;>
         rw [heq] at hcite <;> cases hcite
     · intro i c m ch r a hi
       rcases hform i _ hi with heq | ⟨v, heq, -⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ |
         ⟨m2, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ |
-        ⟨cell, w, heq⟩ | ⟨l, heq⟩
+        ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩
       · cases heq
       · cases heq
         show (0 : Nat) &&& 0 = 0
@@ -333,25 +333,25 @@ theorem k3m1_sessGenFam_bGuarantees {M : CodeModel} {txt : String} {outFirst : B
     · intro i j e l _ _ _ _ hi hlm
       rcases hform i e hi with heq | ⟨v, heq, -⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ |
         ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ |
-        ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;>
+        ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;>
         rw [heq] at hlm <;> rcases hlm with hu | hu <;>
         simp only [Ev.ReadsMem, Ev.WritesMem] at hu
     · intro i j e e' l hi _ hwm _
       rcases hform i e hi with heq | ⟨v, heq, -⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ |
         ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ |
-        ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;>
+        ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;>
         rw [heq] at hwm <;> simp only [Ev.WritesMem] at hwm
     · intro i j e l c hh hi hlm _
       rcases hform i e hi with heq | ⟨v, heq, -⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ |
         ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ |
-        ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;>
+        ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;>
         rw [heq] at hlm <;> rcases hlm with hu | hu <;>
         simp only [Ev.ReadsMem, Ev.WritesMem] at hu
   · refine ⟨?_, ?_⟩
     · intro i e c hh hi huse
       rcases hform i e hi with heq | ⟨v, heq, -⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ |
         ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ |
-        ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;>
+        ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;>
         rw [heq] at huse <;> rcases huse with hu | ⟨d, a, shp, hu⟩ | ⟨d, shp, hu⟩ <;> first | cases hu | exact absurd hu (by decide)
     · intro a base size gen owner label kind purpose b n _ hdur
       rw [F.durableF] at hdur
