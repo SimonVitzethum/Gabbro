@@ -54,7 +54,7 @@ theorem r5_run_a {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
       ((v4.ctl 0).atJoin (M.code r5)).ctlLab = 0 ∧
       ((v4.ctl 0).atJoin (M.code r5)).lab 3 = 0 ∧
       ((v4.ctl 0).atJoin (M.code r5)).reg 3 = 0 ∧
-      v4.ref.received = [(0, (⟨0, 1, 7⟩ : Msg)] ∧
+      v4.ref.received = [(0, (⟨0, 1, 7⟩ : Msg))] ∧
       v4.ref.started 0 = true ∧ v4.ref.ended 0 = false ∧
       (∃ l, Exec h v4.ref 0 ((v4.ctl 0).atJoin (M.code r5))
         (h.dur (.take 4 3) (v4.uarch (h.timingCell (v4.ref.dom 0)))
