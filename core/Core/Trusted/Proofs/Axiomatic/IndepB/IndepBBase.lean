@@ -223,9 +223,12 @@ theorem ofList_hb_forward_all (evs : List Ev) (dom0 : Ctx → Nat) :
   | sw h =>
     rcases h with ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hij⟩ | h | ⟨_, _, _, _, hij, _, _, _, _⟩ |
       ⟨_, _, _, _, hij⟩ | ⟨hij, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, hij, _⟩ |
-      ⟨_, _, _, _, _, _, _, _, hij, _⟩
+      ⟨_, _, _, _, _, _, _, _, hij, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ |
+      ⟨_, _, _, _, _, _, _, _, _, hij, _, _, _⟩
     · exact hij
     · exact h.1
+    · exact hij
+    · exact hij
     · exact hij
     · exact hij
     · exact hij
