@@ -347,3 +347,5 @@ public import Core.Trusted.Proofs.K3.Goal.FreeInoutGuaranteesA
 public import Core.Trusted.Proofs.K3.Goal.FreeSessA
 public import Core.Trusted.Proofs.K3.Goal.FreeAssemblyM1
 public import Core.Trusted.Proofs.K3.Goal.Ac.InitA
+public import Core.Trusted.Proofs.K3.Goal.Ac.BookA
+public import Core.Trusted.Proofs.K3.Goal.Ac.GenericA
