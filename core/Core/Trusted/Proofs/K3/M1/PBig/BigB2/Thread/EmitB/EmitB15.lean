@@ -12,6 +12,7 @@ open Gabbro.Core.Axiomatic
     range at the current address. At `pBigBase + 135` the instruction is the
     lock: acquired, its successor only advances; waiting, its successor
     stands at the same address with the same registers and handles. -/
+set_option maxHeartbeats 30000 in
 theorem genB_emit_at_else_8a2 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     (hdisj : Disjoint x) (hwf : x.WellFormed) {c : Ctx} (hc0 : c = 0)
     {dur : Instr → Nat} {i : Nat} {e : Ev} {evs : List (Nat × Ev)}

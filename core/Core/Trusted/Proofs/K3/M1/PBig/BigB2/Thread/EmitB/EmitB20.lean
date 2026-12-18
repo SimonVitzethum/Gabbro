@@ -32,6 +32,7 @@ theorem linkPairB_at_88 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 88) K s
     reporting allocation into register `1` with status register `8` (success:
     the new handle; failure: status `0`); at `pBigBase + 88` the instruction
     is a branch, which emits no event. -/
+set_option maxHeartbeats 30000 in
 theorem genB_emit_at_else_5b2x {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     (hdisj : Disjoint x) (hwf : x.WellFormed) {c : Ctx} (hc0 : c = 0)
     {dur : Instr → Nat} {i : Nat} {e : Ev} {evs : List (Nat × Ev)}

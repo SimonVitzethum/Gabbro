@@ -226,6 +226,7 @@ theorem bevent_of_allowed {pw : Nat} {e : Ev} (hform : AllowedBEvBig pw 0 e)
 /-- An emitting step in address range `pBigBase + 19..pBigBase + 37` keeps the distinctness of active
     live bases at the next index: unchanged active handles were distinct
     before the step, an allocated handle differs by `basesDistB_alloc`. -/
+set_option maxHeartbeats 30000 in
 theorem basesDistB_succ_2 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     (hdisj : Disjoint x) (hwf : x.WellFormed)
     (hfresh : ∀ a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ q₁ q₂, a ≠ b →

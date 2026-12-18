@@ -46,6 +46,7 @@ theorem linkPairB_false_at_133 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 
     advances; waiting: successor stands), the unlock at `pBigBase + 136`,
     the mark at `pBigBase + 137` and the require at `pBigBase + 138`
     (successors only advance); the other instruction emits no event. -/
+set_option maxHeartbeats 30000 in
 theorem genB_emit_at_else_8a3 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     (hdisj : Disjoint x) (hwf : x.WellFormed) {c : Ctx} (hc0 : c = 0)
     {dur : Instr → Nat} {i : Nat} {e : Ev} {evs : List (Nat × Ev)}
@@ -217,6 +218,7 @@ theorem genB_emit_at_else_8a3 {M : CodeModel} (F : PBigFacts M) {x : Execution} 
     `pBigBase + 142` (their successors clear the control at addresses in
     no generation range or link pair); the other instructions emit no
     event. -/
+set_option maxHeartbeats 30000 in
 theorem genB_emit_at_else_8b2 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     (hdisj : Disjoint x) (hwf : x.WellFormed) {c : Ctx} (hc0 : c = 0)
     {dur : Instr → Nat} {i : Nat} {e : Ev} {evs : List (Nat × Ev)}

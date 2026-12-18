@@ -53,6 +53,7 @@ theorem linkPairB_at_24 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 24) K s
     instructions are the reporting allocations at `pBigBase + 5` (register
     `1`) and `pBigBase + 8` (register `2`), both with status register `8`;
     the other instructions emit no event. -/
+set_option maxHeartbeats 30000 in
 theorem genB_emit_at_else_1a {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     (hdisj : Disjoint x) (hwf : x.WellFormed) {c : Ctx} (hc0 : c = 0)
     {dur : Instr → Nat} {i : Nat} {e : Ev} {evs : List (Nat × Ev)}
@@ -171,6 +172,7 @@ theorem genB_emit_at_else_1a {M : CodeModel} (F : PBigFacts M) {x : Execution} {
     at `pBigBase + 11` into register `3` with status register `8` and the
     advancing instructions at `pBigBase + 14` to `pBigBase + 18`; the other
     instructions emit no event. -/
+set_option maxHeartbeats 30000 in
 theorem genB_emit_at_else_1b {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     (hdisj : Disjoint x) (hwf : x.WellFormed) {c : Ctx} (hc0 : c = 0)
     {dur : Instr → Nat} {i : Nat} {e : Ev} {evs : List (Nat × Ev)}
@@ -341,6 +343,7 @@ theorem genB_emit_at_else_1b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
     `pBigBase + 20`, `pBigBase + 21` and `pBigBase + 26` (successors only
     advance) and the reporting allocation at `pBigBase + 23` into register
     `1` with status register `8`; the other instructions emit no event. -/
+set_option maxHeartbeats 30000 in
 theorem genB_emit_at_else_2a {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     (hdisj : Disjoint x) (hwf : x.WellFormed) {c : Ctx} (hc0 : c = 0)
     {dur : Instr → Nat} {i : Nat} {e : Ev} {evs : List (Nat × Ev)}
