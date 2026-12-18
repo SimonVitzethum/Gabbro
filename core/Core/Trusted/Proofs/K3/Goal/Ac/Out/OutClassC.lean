@@ -32,7 +32,7 @@ theorem outRefInv_after_emit_take {hw : Hw} (hpw : hw.pageWords ≠ 0)
     ⟨cap, ev, rfl, -, hlab, -, -, -, -, -⟩ | ⟨m, rfl, hl, hp⟩ | ⟨loc, gen, rfl⟩ |
     rfl | ⟨base, size, pup, rfl, hsizepos, hbasealign, hsizealign, hbound, hover,
       hfreed⟩ | ⟨dd, cap, rfl, -, hwr, husable⟩ | ⟨dd, cap, rfl, -, hwr, husable⟩ |
-    rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩)
+    rfl | ⟨l, rfl⟩ | ⟨pc, nn, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩)
   · have hemit : CEv.emit (some (.act 0 none vv d cell w rd)) =
         [.tick 0 d rd, .touch 0 cell w] := rfl
     rw [hemit] at hn ⊢
@@ -137,7 +137,9 @@ theorem outRefInv_after_emit_take {hw : Hw} (hpw : hw.pageWords ≠ 0)
     have hn2 : n ≤ 1 := hn
     rcases (show n = 0 ∨ n = 1 by omega) with rfl | rfl
     · exact href0
-    · exact outRefInv_access_label0 href0 hlab
+    · have hacc : OutRefInv hw (Step.apply u.ref (.access 1 cap ev none 0)) :=
+        outRefInv_access_label0 href0 hlab
+      exact hacc
   · have hemit : CEv.emit (some (.env (.recv 0 m))) = [.recv 0 m] := rfl
     rw [hemit] at hn ⊢
     have hn2 : n ≤ 1 := hn
@@ -200,8 +202,8 @@ theorem outRefInv_after_emit_take {hw : Hw} (hpw : hw.pageWords ≠ 0)
     rcases (show n = 0 ∨ n = 1 by omega) with rfl | rfl
     · exact href0
     · exact href0
-  · have hemit : CEv.emit (some (.spec 0 pc n cell w sc ds)) =
-        [.spec 0 pc n cell w sc ds] := rfl
+  · have hemit : CEv.emit (some (.spec 0 pc nn cell w sc ds)) =
+        [.spec 0 pc nn cell w sc ds] := rfl
     rw [hemit] at hn ⊢
     have hn2 : n ≤ 1 := hn
     rcases (show n = 0 ∨ n = 1 by omega) with rfl | rfl
