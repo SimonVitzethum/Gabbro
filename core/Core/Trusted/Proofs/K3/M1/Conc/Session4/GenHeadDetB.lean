@@ -60,285 +60,139 @@ theorem head_det_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
     rfl | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ | ⟨l, rfl⟩ <;>
     rcases hform' with rfl | ⟨v', rfl, -⟩ | ⟨d', rd', rfl⟩ | ⟨cell', w', rfl⟩ |
     ⟨m', rfl, hl', -⟩ | rfl | ⟨pc', n', cell', w', sc', ds', rfl, -⟩ | ⟨l', v', rfl⟩ |
-    ⟨cell', w', rfl⟩ | ⟨l', rfl⟩ <;>
+    ⟨cell', w', rfl⟩ | ⟨l', rfl⟩ | ⟨l', rfl⟩ <;>
     simp only [progCtx_sessGen_ask hout, progCtx_sessGen_send hout, progCtx_sessGen_tick hout,
       progCtx_sessGen_touch hout, progCtx_sessGen_spec hout, progCtx_sessGen_recv hout,
       progCtx_sessGen_crash hout, progCtx_sessGen_fault hout, progCtx_sessGen_noise hout,
-      progCtx_sessGen_writeBack hout, ↓reduceCtorEq] at hprog
-  · rfl
-  · have hf1 := thread_head_ask_sessGen F hc hNoRecv h1 ht hpair hmin (hmem_e rfl)
-    have hf2 := thread_head_sendLoop_sessGen F hc hNoRecv' h2 ht2 hpair' hmin' (hmem_e' rfl)
-    rcases hf2.1 with hph2 | ⟨hph2, hout2⟩
-    · simp only [SessGenBRel, hf1.1, hph2] at hrel
-      exact absurd hrel (by omega)
-    · rw [hf1.2] at hout2
-      cases hout2
-  · have hf1 := thread_head_ask_sessGen F hc hNoRecv h1 ht hpair hmin (hmem_e rfl)
-    have hf2 := thread_head_tick_sessGen F hc hDom' hNoRecv' h2 ht2 hpair' hmin' (hmem_e' rfl)
-    rcases hf2 with ⟨-, -, hph2, -⟩ | ⟨-, -, hph2, -⟩ | ⟨-, -, hph2 | hph2⟩ |
-      ⟨-, -, hph2 | hph2⟩ | ⟨-, -, hph2⟩ | ⟨-, -, hph2 | hph2⟩ <;>
-      simp only [SessGenBRel, hf1.1, hph2] at hrel <;>
-      exact absurd hrel (by omega)
-  · have hf1 := thread_head_sendLoop_sessGen F hc hNoRecv h1 ht hpair hmin (hmem_e rfl)
-    have hf2 := thread_head_ask_sessGen F hc hNoRecv' h2 ht2 hpair' hmin' (hmem_e' rfl)
-    rcases hf1.1 with hph1 | ⟨hph1, hout1⟩
-    · simp only [SessGenBRel, hph1, hf2.1] at hrel
-      exact absurd hrel (by omega)
-    · rw [hf2.2] at hout1
-      cases hout1
-  · have hf1 := thread_head_sendLoop_sessGen F hc hNoRecv h1 ht hpair hmin (hmem_e rfl)
-    have hf2 := thread_head_sendLoop_sessGen F hc hNoRecv' h2 ht2 hpair' hmin' (hmem_e' rfl)
-    rcases hf1.1 with hph1 | ⟨hph1, -⟩ <;> rcases hf2.1 with hph2 | ⟨hph2, -⟩
-    · rw [hf1.2, hf2.2]
-    · simp only [SessGenBRel, hph1, hph2] at hrel
-      exact absurd hrel (by omega)
-    · simp only [SessGenBRel, hph1, hph2] at hrel
-      exact absurd hrel (by omega)
-    · rw [hf1.2, hf2.2]
-  · have hf1 := thread_head_sendLoop_sessGen F hc hNoRecv h1 ht hpair hmin (hmem_e rfl)
-    have hf2 := thread_head_tick_sessGen F hc hDom' hNoRecv' h2 ht2 hpair' hmin' (hmem_e' rfl)
-    rcases hf1.1 with hph1 | ⟨hph1, -⟩ <;>
-      rcases hf2 with ⟨-, -, hph2, -⟩ | ⟨-, -, hph2, -⟩ | ⟨-, -, hph2 | hph2⟩ |
-        ⟨-, -, hph2 | hph2⟩ | ⟨-, -, hph2⟩ | ⟨-, -, hph2 | hph2⟩ <;>
-      simp only [SessGenBRel, hph1, hph2] at hrel <;>
-      exact absurd hrel (by omega)
-  · have hf1 := thread_head_tick_sessGen F hc hDom hNoRecv h1 ht hpair hmin (hmem_e rfl)
-    have hf2 := thread_head_ask_sessGen F hc hNoRecv' h2 ht2 hpair' hmin' (hmem_e' rfl)
-    rcases hf1 with ⟨-, -, hph1, -⟩ | ⟨-, -, hph1, -⟩ | ⟨-, -, hph1 | hph1⟩ |
-      ⟨-, -, hph1 | hph1⟩ | ⟨-, -, hph1⟩ | ⟨-, -, hph1 | hph1⟩ <;>
-      simp only [SessGenBRel, hph1, hf2.1] at hrel <;>
-      exact absurd hrel (by omega)
-  · have hf1 := thread_head_tick_sessGen F hc hDom hNoRecv h1 ht hpair hmin (hmem_e rfl)
-    have hf2 := thread_head_sendLoop_sessGen F hc hNoRecv' h2 ht2 hpair' hmin' (hmem_e' rfl)
-    rcases hf2.1 with hph2 | ⟨hph2, -⟩ <;>
-      rcases hf1 with ⟨-, -, hph1, -⟩ | ⟨-, -, hph1, -⟩ | ⟨-, -, hph1 | hph1⟩ |
-        ⟨-, -, hph1 | hph1⟩ | ⟨-, -, hph1⟩ | ⟨-, -, hph1 | hph1⟩ <;>
-      simp only [SessGenBRel, hph1, hph2] at hrel <;>
-      exact absurd hrel (by omega)
-  · obtain ⟨hd, hrd⟩ := thread_head_tick_det_sessGen F hc hDom hDom' hNoRecv hNoRecv' hEv
-      h1 h2 ht ht2 hrel hpair hpair' hmin hmin' (hmem_e rfl) (hmem_e' rfl)
-    rw [hd, hrd]
-  · obtain ⟨hcell, hw⟩ := thread_head_touch_det_sessGen F hc hDom hDom' hNoRecv hNoRecv' hEv
-      h1 h2 ht ht2 hrel hpair hpair' hmin hmin' (hmem_e rfl) (hmem_e' rfl)
-    rw [hcell, hw]
-  · have hpickeq := hpick (progCtx_sessGen_touch hout _ _)
-    rw [pickB_touch_sessGen hout] at hpickeq
-    simp only [pickB, hl', Flows, Nat.zero_and, Ev.ctx, hout, ↓reduceIte] at hpickeq
-    try split at hpickeq
-    all_goals cases hpickeq
-  · have hpickeq := hpick (progCtx_sessGen_touch hout _ _)
-    rw [pickB_touch_sessGen hout] at hpickeq
-    simp only [pickB, Flows, Nat.zero_and, Ev.ctx, hout, ↓reduceIte] at hpickeq
-    try split at hpickeq
-    all_goals cases hpickeq
-  · have hpickeq := hpick (progCtx_sessGen_touch hout _ _)
-    rw [pickB_touch_sessGen hout] at hpickeq
-    simp only [pickB, Flows, Nat.zero_and, Ev.ctx, hout, ↓reduceIte] at hpickeq
-    try split at hpickeq
-    all_goals cases hpickeq
-  · have hpickeq := hpick (progCtx_sessGen_touch hout _ _)
-    rw [pickB_touch_sessGen hout] at hpickeq
-    simp only [pickB, Flows, Nat.zero_and, Ev.ctx, hout, ↓reduceIte] at hpickeq
-    try split at hpickeq
-    all_goals cases hpickeq
-  · have hpickeq := hpick (progCtx_sessGen_touch hout _ _)
-    rw [pickB_touch_sessGen hout] at hpickeq
-    simp only [pickB, Flows, Nat.zero_and, Ev.ctx, hout, ↓reduceIte] at hpickeq
-    try split at hpickeq
-    all_goals cases hpickeq
-  · have hpickeq := hpick (progCtx_sessGen_touch hout _ _)
-    rw [pickB_touch_sessGen hout] at hpickeq
-    simp only [pickB, Flows, Nat.zero_and, Ev.ctx, hout, ↓reduceIte] at hpickeq
-    try split at hpickeq
-    all_goals cases hpickeq
-  · have hpickeq := hpick (progCtx_sessGen_recv hout _)
-    simp only [pickB, hl, Flows, Nat.zero_and, Ev.ctx, hout, ↓reduceIte] at hpickeq
-    try split at hpickeq
-    all_goals cases hpickeq
-  · have hpickeq := hpick (progCtx_sessGen_recv hout _)
-    simp only [pickB, hl, hl', Flows, Nat.zero_and] at hpickeq
-    exact hpickeq
-  · have hpickeq := hpick (progCtx_sessGen_recv hout _)
-    simp only [pickB, hl, Flows, Nat.zero_and, Ev.ctx, hout, ↓reduceIte] at hpickeq
-    try split at hpickeq
-    all_goals cases hpickeq
-  · have hpickeq := hpick (progCtx_sessGen_recv hout _)
-    simp only [pickB, hl, Flows, Nat.zero_and, Ev.ctx, hout, ↓reduceIte] at hpickeq
-    try split at hpickeq
-    all_goals cases hpickeq
-  · have hpickeq := hpick (progCtx_sessGen_recv hout _)
-    simp only [pickB, hl, Flows, Nat.zero_and, Ev.ctx, hout, ↓reduceIte] at hpickeq
-    try split at hpickeq
-    all_goals cases hpickeq
-  · have hpickeq := hpick (progCtx_sessGen_recv hout _)
-    simp only [pickB, hl, Flows, Nat.zero_and, Ev.ctx, hout, ↓reduceIte] at hpickeq
-    try split at hpickeq
-    all_goals cases hpickeq
-  · have hpickeq := hpick (progCtx_sessGen_recv hout _)
-    simp only [pickB, hl, Flows, Nat.zero_and, Ev.ctx, hout, ↓reduceIte] at hpickeq
-    try split at hpickeq
-    all_goals cases hpickeq
-  · have hpickeq := hpick (progCtx_sessGen_crash hout)
-    simp only [pickB, Ev.ctx, hout, ↓reduceIte] at hpickeq
-    try split at hpickeq
-    all_goals cases hpickeq
-  · have hpickeq := hpick (progCtx_sessGen_crash hout)
-    simp only [pickB, Ev.ctx, hout, ↓reduceIte] at hpickeq
-    try split at hpickeq
-    all_goals cases hpickeq
-  · rfl
-  · have hpickeq := hpick (progCtx_sessGen_crash hout)
-    simp only [pickB, Ev.ctx, hout, ↓reduceIte] at hpickeq
-    try split at hpickeq
-    all_goals cases hpickeq
-  · have hpickeq := hpick (progCtx_sessGen_crash hout)
-    simp only [pickB, Ev.ctx, hout, ↓reduceIte] at hpickeq
-    try split at hpickeq
-    all_goals cases hpickeq
-  · have hpickeq := hpick (progCtx_sessGen_crash hout)
-    simp only [pickB, Ev.ctx, hout, ↓reduceIte] at hpickeq
-    try split at hpickeq
-    all_goals cases hpickeq
-  · have hpickeq := hpick (progCtx_sessGen_crash hout)
-    simp only [pickB, Ev.ctx, hout, ↓reduceIte] at hpickeq
-    try split at hpickeq
-    all_goals cases hpickeq
-  · have hpickeq := hpick (progCtx_sessGen_spec hout _ _ _ _ _ _)
-    simp only [pickB, Flows, Nat.zero_and, Ev.ctx, hout, ↓reduceIte] at hpickeq
-    try split at hpickeq
-    all_goals cases hpickeq
-  · have hpickeq := hpick (progCtx_sessGen_spec hout _ _ _ _ _ _)
-    simp only [pickB, Flows, Nat.zero_and, Ev.ctx, hout, ↓reduceIte] at hpickeq
-    try split at hpickeq
-    all_goals cases hpickeq
-  · have hpickeq := hpick (progCtx_sessGen_spec hout _ _ _ _ _ _)
-    simp only [pickB, Flows, Nat.zero_and, Ev.ctx, hout, ↓reduceIte] at hpickeq
-    try split at hpickeq
-    all_goals cases hpickeq
-  · have hf1 := thread_head_spec_sessGen F hc hDom hNoRecv h1 ht hpair hmin (hmem_e rfl)
-    have hf2 := thread_head_spec_sessGen F hc hDom' hNoRecv' h2 ht2 hpair' hmin' (hmem_e' rfl)
-    obtain ⟨hcell1, hpc1, hown1, hph1, htr1⟩ := hf1
-    obtain ⟨hcell2, hpc2, hown2, hph2, htr2⟩ := hf2
-    have hpickeq := hpick (progCtx_sessGen_spec hout _ _ _ _ _ _)
-    simp only [pickB] at hpickeq
-    simp only [Ev.spec.injEq] at hpickeq
-    obtain ⟨-, -, -, -, -, hsc, -⟩ := hpickeq
-    subst hsc
-    have hu : z.uarchAt N cell = z'.uarchAt N cell' := by
-      rw [hcell1, hcell2]
-      exact uarchAt_eq_of_event_eq hEv N le_rfl (hw.timingCell 0)
-    rw [← hu] at htr2
-    have hmatch : pc = pc' →
-        Ev.spec 0 pc n cell w sc ds = Ev.spec 0 pc' n' cell' w' sc ds' := by
-      intro hpcEq
-      obtain ⟨hn, hw_eq, hds⟩ := transientB_det_sessGen F.instrCases hNoRecv hNoRecv'
-        htr1 htr2 hpcEq (fun r => sessGenBInvD_reg_zero ht r)
-        (fun r => sessGenBInvD_reg_zero ht2 r)
-        ht.2.2.1 ht2.2.2.1 ht.1.2.2.2.2.1 ht2.1.2.2.2.2.1
-      rw [hcell1, hcell2, hpcEq, hn, hw_eq, hds]
-    rcases sessGenPhase_none_pre ht hown1 with ⟨hph1n, hpcn1⟩ | ⟨hph1n, hpcn1⟩ |
-      ⟨hph1n, hpcn1⟩ | ⟨hph1n, hpcn1⟩ | ⟨hph1n, hpcn1⟩ <;>
-      rcases sessGenPhase_none_pre ht2 hown2 with ⟨hph2n, hpcn2⟩ | ⟨hph2n, hpcn2⟩ |
-        ⟨hph2n, hpcn2⟩ | ⟨hph2n, hpcn2⟩ | ⟨hph2n, hpcn2⟩ <;>
-      first
-        | exact hmatch (by omega)
-        | (simp only [SessGenBRel, hph1n, hph2n] at hrel;
-            exact absurd hrel (by omega))
-  · have hpickeq := hpick (progCtx_sessGen_spec hout _ _ _ _ _ _)
-    simp only [pickB, Flows, Nat.zero_and, Ev.ctx, hout, ↓reduceIte] at hpickeq
-    try split at hpickeq
-    all_goals cases hpickeq
-  · have hpickeq := hpick (progCtx_sessGen_spec hout _ _ _ _ _ _)
-    simp only [pickB, Flows, Nat.zero_and, Ev.ctx, hout, ↓reduceIte] at hpickeq
-    try split at hpickeq
-    all_goals cases hpickeq
-  · have hpickeq := hpick (progCtx_sessGen_spec hout _ _ _ _ _ _)
-    simp only [pickB, Flows, Nat.zero_and, Ev.ctx, hout, ↓reduceIte] at hpickeq
-    try split at hpickeq
-    all_goals cases hpickeq
-  · have hpickeq := hpick (progCtx_sessGen_fault hout _ _)
-    simp only [pickB, Ev.ctx, hout, ↓reduceIte] at hpickeq
-    try split at hpickeq
-    all_goals cases hpickeq
-  · have hpickeq := hpick (progCtx_sessGen_fault hout _ _)
-    simp only [pickB, Ev.ctx, hout, ↓reduceIte] at hpickeq
-    try split at hpickeq
-    all_goals cases hpickeq
-  · have hpickeq := hpick (progCtx_sessGen_fault hout _ _)
-    simp only [pickB, Ev.ctx, hout, ↓reduceIte] at hpickeq
-    try split at hpickeq
-    all_goals cases hpickeq
-  · have hpickeq := hpick (progCtx_sessGen_fault hout _ _)
-    simp only [pickB, Ev.ctx, hout, ↓reduceIte] at hpickeq
-    try split at hpickeq
-    all_goals cases hpickeq
-  · have hpickeq := hpick (progCtx_sessGen_fault hout _ _)
-    simp only [pickB, Ev.fault.injEq] at hpickeq
-    obtain ⟨rfl, rfl⟩ := hpickeq
-    rfl
-  · have hpickeq := hpick (progCtx_sessGen_fault hout _ _)
-    simp only [pickB, Ev.ctx, hout, ↓reduceIte] at hpickeq
-    try split at hpickeq
-    all_goals cases hpickeq
-  · have hpickeq := hpick (progCtx_sessGen_fault hout _ _)
-    simp only [pickB, Ev.ctx, hout, ↓reduceIte] at hpickeq
-    try split at hpickeq
-    all_goals cases hpickeq
-  · have hpickeq := hpick (progCtx_sessGen_noise hout _ _)
-    simp only [pickB, Ev.ctx, hout, ↓reduceIte] at hpickeq
-    try split at hpickeq
-    all_goals cases hpickeq
-  · have hpickeq := hpick (progCtx_sessGen_noise hout _ _)
-    simp only [pickB, Ev.ctx, hout, ↓reduceIte] at hpickeq
-    try split at hpickeq
-    all_goals cases hpickeq
-  · have hpickeq := hpick (progCtx_sessGen_noise hout _ _)
-    simp only [pickB, Ev.ctx, hout, ↓reduceIte] at hpickeq
-    try split at hpickeq
-    all_goals cases hpickeq
-  · have hpickeq := hpick (progCtx_sessGen_noise hout _ _)
-    simp only [pickB, Ev.ctx, hout, ↓reduceIte] at hpickeq
-    try split at hpickeq
-    all_goals cases hpickeq
-  · have hpickeq := hpick (progCtx_sessGen_noise hout _ _)
-    simp only [pickB, Ev.ctx, hout, ↓reduceIte] at hpickeq
-    try split at hpickeq
-    all_goals cases hpickeq
-  · have hpickeq := hpick (progCtx_sessGen_noise hout _ _)
-    simp only [pickB, Ev.noise.injEq] at hpickeq
-    obtain ⟨rfl, rfl⟩ := hpickeq
-    rfl
-  · have hpickeq := hpick (progCtx_sessGen_noise hout _ _)
-    simp only [pickB, Ev.ctx, hout, ↓reduceIte] at hpickeq
-    try split at hpickeq
-    all_goals cases hpickeq
-  · have hpickeq := hpick (progCtx_sessGen_writeBack hout _)
-    simp only [pickB, Ev.ctx, hout, ↓reduceIte] at hpickeq
-    try split at hpickeq
-    all_goals cases hpickeq
-  · have hpickeq := hpick (progCtx_sessGen_writeBack hout _)
-    simp only [pickB, Ev.ctx, hout, ↓reduceIte] at hpickeq
-    try split at hpickeq
-    all_goals cases hpickeq
-  · have hpickeq := hpick (progCtx_sessGen_writeBack hout _)
-    simp only [pickB, Ev.ctx, hout, ↓reduceIte] at hpickeq
-    try split at hpickeq
-    all_goals cases hpickeq
-  · have hpickeq := hpick (progCtx_sessGen_writeBack hout _)
-    simp only [pickB, Ev.ctx, hout, ↓reduceIte] at hpickeq
-    try split at hpickeq
-    all_goals cases hpickeq
-  · have hpickeq := hpick (progCtx_sessGen_writeBack hout _)
-    simp only [pickB, Ev.ctx, hout, ↓reduceIte] at hpickeq
-    try split at hpickeq
-    all_goals cases hpickeq
-  · have hpickeq := hpick (progCtx_sessGen_writeBack hout _)
-    simp only [pickB, Ev.ctx, hout, ↓reduceIte] at hpickeq
-    try split at hpickeq
-    all_goals cases hpickeq
-  · have hpickeq := hpick (progCtx_sessGen_writeBack hout _)
-    simp only [pickB, Ev.writeBack.injEq] at hpickeq
-    obtain rfl := hpickeq
-    rfl
+      progCtx_sessGen_writeBack hout, progCtx_sessGen_drainDev hout, ↓reduceCtorEq] at hprog
+  all_goals
+    first
+      | rfl
+      | (have hf1 := thread_head_ask_sessGen F hc hNoRecv h1 ht hpair hmin (hmem_e rfl);
+         have hf2 := thread_head_sendLoop_sessGen F hc hNoRecv' h2 ht2 hpair' hmin' (hmem_e' rfl);
+         rcases hf2.1 with hph2 | ⟨hph2, hout2⟩ <;>
+           first
+             | (simp only [SessGenBRel, hf1.1, hph2] at hrel; exact absurd hrel (by omega))
+             | (rw [hf1.2] at hout2; cases hout2))
+      | (have hf1 := thread_head_ask_sessGen F hc hNoRecv h1 ht hpair hmin (hmem_e rfl);
+         have hf2 := thread_head_tick_sessGen F hc hDom' hNoRecv' h2 ht2 hpair' hmin' (hmem_e' rfl);
+         rcases hf2 with ⟨-, -, hph2, -⟩ | ⟨-, -, hph2, -⟩ | ⟨-, -, hph2 | hph2⟩ |
+           ⟨-, -, hph2 | hph2⟩ | ⟨-, -, hph2⟩ | ⟨-, -, hph2 | hph2⟩ <;>
+           simp only [SessGenBRel, hf1.1, hph2] at hrel <;> exact absurd hrel (by omega))
+      | (have hf1 := thread_head_sendLoop_sessGen F hc hNoRecv h1 ht hpair hmin (hmem_e rfl);
+         have hf2 := thread_head_ask_sessGen F hc hNoRecv' h2 ht2 hpair' hmin' (hmem_e' rfl);
+         rcases hf1.1 with hph1 | ⟨hph1, hout1⟩ <;>
+           first
+             | (simp only [SessGenBRel, hph1, hf2.1] at hrel; exact absurd hrel (by omega))
+             | (rw [hf2.2] at hout1; cases hout1))
+      | (have hf1 := thread_head_sendLoop_sessGen F hc hNoRecv h1 ht hpair hmin (hmem_e rfl);
+         have hf2 := thread_head_sendLoop_sessGen F hc hNoRecv' h2 ht2 hpair' hmin' (hmem_e' rfl);
+         rcases hf1.1 with hph1 | ⟨hph1, -⟩ <;> rcases hf2.1 with hph2 | ⟨hph2, -⟩ <;>
+           first
+             | rw [hf1.2, hf2.2]
+             | (simp only [SessGenBRel, hph1, hph2] at hrel; exact absurd hrel (by omega)))
+      | (have hf1 := thread_head_sendLoop_sessGen F hc hNoRecv h1 ht hpair hmin (hmem_e rfl);
+         have hf2 := thread_head_tick_sessGen F hc hDom' hNoRecv' h2 ht2 hpair' hmin' (hmem_e' rfl);
+         rcases hf1.1 with hph1 | ⟨hph1, -⟩ <;>
+           rcases hf2 with ⟨-, -, hph2, -⟩ | ⟨-, -, hph2, -⟩ | ⟨-, -, hph2 | hph2⟩ |
+             ⟨-, -, hph2 | hph2⟩ | ⟨-, -, hph2⟩ | ⟨-, -, hph2 | hph2⟩ <;>
+           simp only [SessGenBRel, hph1, hph2] at hrel <;> exact absurd hrel (by omega))
+      | (have hf1 := thread_head_tick_sessGen F hc hDom hNoRecv h1 ht hpair hmin (hmem_e rfl);
+         have hf2 := thread_head_ask_sessGen F hc hNoRecv' h2 ht2 hpair' hmin' (hmem_e' rfl);
+         rcases hf1 with ⟨-, -, hph1, -⟩ | ⟨-, -, hph1, -⟩ | ⟨-, -, hph1 | hph1⟩ |
+           ⟨-, -, hph1 | hph1⟩ | ⟨-, -, hph1⟩ | ⟨-, -, hph1 | hph1⟩ <;>
+           simp only [SessGenBRel, hph1, hf2.1] at hrel <;> exact absurd hrel (by omega))
+      | (have hf1 := thread_head_tick_sessGen F hc hDom hNoRecv h1 ht hpair hmin (hmem_e rfl);
+         have hf2 := thread_head_sendLoop_sessGen F hc hNoRecv' h2 ht2 hpair' hmin' (hmem_e' rfl);
+         rcases hf2.1 with hph2 | ⟨hph2, -⟩ <;>
+           rcases hf1 with ⟨-, -, hph1, -⟩ | ⟨-, -, hph1, -⟩ | ⟨-, -, hph1 | hph1⟩ |
+             ⟨-, -, hph1 | hph1⟩ | ⟨-, -, hph1⟩ | ⟨-, -, hph1 | hph1⟩ <;>
+           simp only [SessGenBRel, hph1, hph2] at hrel <;> exact absurd hrel (by omega))
+      | (have hdet := thread_head_tick_det_sessGen F hc hDom hDom' hNoRecv hNoRecv' hEv
+           h1 h2 ht ht2 hrel hpair hpair' hmin hmin' (hmem_e rfl) (hmem_e' rfl);
+         obtain ⟨hd, hrd⟩ := hdet;
+         rw [hd, hrd])
+      | (have hdet := thread_head_touch_det_sessGen F hc hDom hDom' hNoRecv hNoRecv' hEv
+           h1 h2 ht ht2 hrel hpair hpair' hmin hmin' (hmem_e rfl) (hmem_e' rfl);
+         obtain ⟨hcell, hw⟩ := hdet;
+         rw [hcell, hw])
+      | (have hf1 := thread_head_spec_sessGen F hc hDom hNoRecv h1 ht hpair hmin (hmem_e rfl);
+         have hf2 := thread_head_spec_sessGen F hc hDom' hNoRecv' h2 ht2 hpair' hmin' (hmem_e' rfl);
+         obtain ⟨hcell1, hpc1, hown1, hph1, htr1⟩ := hf1;
+         obtain ⟨hcell2, hpc2, hown2, hph2, htr2⟩ := hf2;
+         have hpickeq := hpick (progCtx_sessGen_spec hout _ _ _ _ _ _);
+         simp only [pickB] at hpickeq;
+         simp only [Ev.spec.injEq] at hpickeq;
+         obtain ⟨-, -, -, -, -, hsc, -⟩ := hpickeq;
+         subst hsc;
+         have hu : z.uarchAt N cell = z'.uarchAt N cell' := by
+           rw [hcell1, hcell2];
+           exact uarchAt_eq_of_event_eq hEv N le_rfl (hw.timingCell 0);
+         rw [← hu] at htr2;
+         have hmatch : pc = pc' →
+             Ev.spec 0 pc n cell w sc ds = Ev.spec 0 pc' n' cell' w' sc ds' := by
+           intro hpcEq;
+           obtain ⟨hn, hw_eq, hds⟩ := transientB_det_sessGen F.instrCases hNoRecv hNoRecv'
+             htr1 htr2 hpcEq (fun r => sessGenBInvD_reg_zero ht r)
+             (fun r => sessGenBInvD_reg_zero ht2 r)
+             ht.2.2.1 ht2.2.2.1 ht.1.2.2.2.2.1 ht2.1.2.2.2.2.1;
+           rw [hcell1, hcell2, hpcEq, hn, hw_eq, hds];
+         rcases sessGenPhase_none_pre ht hown1 with ⟨hph1n, hpcn1⟩ | ⟨hph1n, hpcn1⟩ |
+           ⟨hph1n, hpcn1⟩ | ⟨hph1n, hpcn1⟩ | ⟨hph1n, hpcn1⟩ <;>
+           rcases sessGenPhase_none_pre ht2 hown2 with ⟨hph2n, hpcn2⟩ | ⟨hph2n, hpcn2⟩ |
+             ⟨hph2n, hpcn2⟩ | ⟨hph2n, hpcn2⟩ | ⟨hph2n, hpcn2⟩ <;>
+           first
+             | exact hmatch (by omega)
+             | (simp only [SessGenBRel, hph1n, hph2n] at hrel; exact absurd hrel (by omega)))
+      | (have hpickeq := hpick (by simp only [progCtx_sessGen_touch hout, progCtx_sessGen_spec hout,
+            progCtx_sessGen_recv hout, progCtx_sessGen_crash hout, progCtx_sessGen_fault hout,
+            progCtx_sessGen_noise hout, progCtx_sessGen_writeBack hout,
+            progCtx_sessGen_drainDev hout]);
+         try rw [pickB_touch_sessGen hout] at hpickeq;
+         simp only [pickB, Flows, Nat.zero_and, Ev.ctx, hout, ↓reduceIte] at hpickeq;
+         try split at hpickeq;
+         try split at hpickeq;
+         all_goals cases hpickeq;
+         all_goals rfl)
+      | skip
+  all_goals
+    first
+      | (have hpickeq := hpick (progCtx_sessGen_recv hout m);
+         by_cases hfl : Flows m.label ℓ <;> by_cases hfl' : Flows m'.label ℓ <;>
+           simp only [pickB, hfl, hfl', ↓reduceIte] at hpickeq;
+         all_goals
+           first
+             | (cases hpickeq; rfl)
+             | (cases hpickeq;
+                simp_all only [labelOfText_eq_qlabel, F.qlabelF, Flows, Nat.zero_and])
+             | (simp_all only [labelOfText_eq_qlabel, F.qlabelF, Flows, Nat.zero_and]))
+      | (have hf1 := thread_head_spec_sessGen F hc hDom hNoRecv h1 ht hpair hmin (hmem_e rfl);
+         have hf2 := thread_head_spec_sessGen F hc hDom' hNoRecv' h2 ht2 hpair' hmin' (hmem_e' rfl);
+         obtain ⟨hcell1, hpc1, hown1, hph1, htr1⟩ := hf1;
+         obtain ⟨hcell2, hpc2, hown2, hph2, htr2⟩ := hf2;
+         have hpickeq := hpick (progCtx_sessGen_spec hout _ _ _ _ _ _);
+         simp only [pickB] at hpickeq;
+         simp only [Ev.spec.injEq] at hpickeq;
+         obtain ⟨-, -, -, -, -, hsc, -⟩ := hpickeq;
+         subst hsc;
+         have hu : z.uarchAt N cell = z'.uarchAt N cell' := by
+           rw [hcell1, hcell2];
+           exact uarchAt_eq_of_event_eq hEv N le_rfl (hw.timingCell 0);
+         rw [← hu] at htr2;
+         have hmatch : pc = pc' →
+             Ev.spec 0 pc n cell w sc ds = Ev.spec 0 pc' n' cell' w' sc ds' := by
+           intro hpcEq;
+           obtain ⟨hn, hw_eq, hds⟩ := transientB_det_sessGen F.instrCases hNoRecv hNoRecv'
+             htr1 htr2 hpcEq (fun r => sessGenBInvD_reg_zero ht r)
+             (fun r => sessGenBInvD_reg_zero ht2 r)
+             ht.2.2.1 ht2.2.2.1 ht.1.2.2.2.2.1 ht2.1.2.2.2.2.1;
+           rw [hcell1, hcell2, hpcEq, hn, hw_eq, hds];
+         rcases sessGenPhase_none_pre ht hown1 with ⟨hph1n, hpcn1⟩ | ⟨hph1n, hpcn1⟩ |
+           ⟨hph1n, hpcn1⟩ | ⟨hph1n, hpcn1⟩ | ⟨hph1n, hpcn1⟩ <;>
+           rcases sessGenPhase_none_pre ht2 hown2 with ⟨hph2n, hpcn2⟩ | ⟨hph2n, hpcn2⟩ |
+             ⟨hph2n, hpcn2⟩ | ⟨hph2n, hpcn2⟩ | ⟨hph2n, hpcn2⟩ <;>
+           first
+             | exact hmatch (by omega)
+             | (simp only [SessGenBRel, hph1n, hph2n] at hrel; exact absurd hrel (by omega)))
 
 end Gabbro.Core.Goal.M1.Session4

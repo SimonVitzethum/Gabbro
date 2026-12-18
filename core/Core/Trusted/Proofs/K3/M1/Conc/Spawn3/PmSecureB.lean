@@ -32,7 +32,7 @@ theorem pm_execsB_secretsZero {M : CodeModel} {p : String} {qlab : Nat → Nat}
     rcases hform i _ hev with heq | heq | heq | heq | ⟨hs0, heq⟩ | heq | ⟨dd, _rd, heq⟩ |
       ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨cell, w, heq⟩ | ⟨m2, heq, hl, -⟩ |
       ⟨m2, heq, hl, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ |
-      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩
+      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩
     · cases heq
     · cases heq
     · cases heq
@@ -51,6 +51,7 @@ theorem pm_execsB_secretsZero {M : CodeModel} {p : String} {qlab : Nat → Nat}
       refine (hnot ?_).elim
       rw [hl]
       exact hflows m.qid
+    · cases heq
     · cases heq
     · cases heq
     · cases heq
@@ -61,25 +62,25 @@ theorem pm_execsB_secretsZero {M : CodeModel} {p : String} {qlab : Nat → Nat}
     rcases hform i _ hev with heq | heq | heq | heq | ⟨hs0, heq⟩ | heq | ⟨dd, _rd, heq⟩ |
       ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨cell, w, heq⟩ | ⟨m2, heq, -, -⟩ |
       ⟨m2, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ |
-      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;>
+      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;>
       cases heq
   · intro i c b sz g o l k pu du ly shp hev hout _
     rcases hform i _ hev with heq | heq | heq | heq | ⟨hs0, heq⟩ | heq | ⟨dd, _rd, heq⟩ |
       ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨cell, w, heq⟩ | ⟨m2, heq, -, -⟩ |
       ⟨m2, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ |
-      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;>
+      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;>
       cases heq
   · intro i c d hh a shp hev hout _ _
     rcases hform i _ hev with heq | heq | heq | heq | ⟨hs0, heq⟩ | heq | ⟨dd, _rd, heq⟩ |
       ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨cell, w, heq⟩ | ⟨m2, heq, -, -⟩ |
       ⟨m2, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ |
-      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;>
+      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;>
       cases heq
   · intro i c d hh shp hev hout _
     rcases hform i _ hev with heq | heq | heq | heq | ⟨hs0, heq⟩ | heq | ⟨dd, _rd, heq⟩ |
       ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨cell, w, heq⟩ | ⟨m2, heq, -, -⟩ |
       ⟨m2, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ |
-      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;>
+      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;>
       cases heq
 
 /-- Secrecy over machine B for a `p_preempt`-shaped program (`pm_secureB`). -/

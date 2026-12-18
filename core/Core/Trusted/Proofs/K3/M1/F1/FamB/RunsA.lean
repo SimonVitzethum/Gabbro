@@ -188,7 +188,12 @@ theorem f1RefInv_fault {qlab : Nat → Nat} {s : State} (hs : f1RefInv qlab s) (
 theorem f1RefInv_drainDev {qlab : Nat → Nat} {s : State} (hs : f1RefInv qlab s) (l : Loc) :
     f1RefInv qlab (Step.apply s (.drainDev l)) := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12⟩ := hs
-  refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, ?_⟩
+  refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, ?_, h11, ?_⟩
+  · show (s.devPending.find? fun p => p.2.loc = l).elim s.dirty
+      (fun p => (l, p.2.value) :: s.dirty) = []
+    rw [h12]
+    simp only [List.find?_nil, Option.elim_none]
+    exact h10
   show s.devPending.filter (fun p => p.2.loc ≠ l) = []
   rw [h12]
   rfl
@@ -243,7 +248,7 @@ theorem outsideStep_f1_class {d : Decl} {h : Hw} {qlab : Nat → Nat}
   · exact Or.inr (Or.inl rfl)
   · exact Or.inr (Or.inr (Or.inr ⟨_, _, rfl, hOut.2⟩))
   · exact Or.inr (Or.inr (Or.inl ⟨_, rfl⟩))
-  · obtain ⟨-, c1, v1, hp⟩ := hOut
+  · obtain ⟨-, c1, v1, hp, -⟩ := hOut
     rw [hs.2.2.2.2.2.2.2.2.2.2.2] at hp
     cases hp
 

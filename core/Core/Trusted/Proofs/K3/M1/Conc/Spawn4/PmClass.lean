@@ -59,7 +59,7 @@ theorem implStep_pm_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
       ⟨d, cell, wt, he', hpc, -, -⟩ | ⟨d, cell, wt, he', hpc⟩ |
       ⟨d, cell, wt, he', hpc⟩ | ⟨d, cell, wt, he', hpc⟩ |
       ⟨c, m, he', hc0, -, -⟩ | he' | ⟨x, he'⟩ | ⟨c, pc, n, cell, wt, sc, ds, he', hcc⟩ |
-      ⟨cell, wt, he'⟩
+      ⟨cell, wt, he'⟩ | ⟨ld, he'⟩
     · apply Or.inl
       have hro : readsOthers (M.code p_preempt) u
           (.act 0 none false d cell wt false) = false := by
@@ -157,10 +157,18 @@ theorem implStep_pm_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
       simp only [Option.map_some, CEv.untimed, hro]
     · apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr
       apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr
+      apply Or.inl
       refine ⟨cell, wt, ?_⟩
       have hro : readsOthers (M.code p_preempt) u (.noise cell wt) = false := rfl
       rw [hl, he']
       simp only [Option.map_some, CEv.untimed, FamB.f1NoiseLabel, hro]
+    · apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr
+      apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr
+      apply Or.inr
+      refine ⟨ld, ?_⟩
+      have hro : readsOthers (M.code p_preempt) u (.env (.drainDev ld)) = false := rfl
+      rw [hl, he']
+      simp only [Option.map_some, CEv.untimed, hro]
   have hpcfact : PmPcFact u v l := by
     cases hcstep with
     | act hfin hout hstarted hended hinstr hexec =>
@@ -453,7 +461,8 @@ theorem implStep_pm_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
           rw [hl]
           exact rfl
         apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr
-        apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr
+        apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr
+        apply Or.inr
         refine ⟨x, hlab, ?_⟩
         intro c'
         show ((afterOutside (elaborateText p_preempt) (.drainDev x) u.ctl) c').pc =
@@ -478,9 +487,8 @@ theorem implStep_pm_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
         exact rfl
       apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr
       apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr
-      refine ⟨celln, wn, hlab, ?_⟩
-      intro c'
-      rfl
+      apply Or.inl
+      refine ⟨celln, wn, hlab⟩
     | glitch hfin hcpu hout hstarted hended =>
       rw [hc'] at hcpu
       cases hcpu
