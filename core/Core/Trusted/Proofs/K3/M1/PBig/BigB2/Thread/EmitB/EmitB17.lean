@@ -101,9 +101,74 @@ theorem genB_emit_at_else_6b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                | (rcases hdisj with hneg | hneg <;> first
                     | exact hneg (Or.inl (hK1.symm ▸ h1))
                     | exact (hneg rfl).elim)
+               | refine hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, cellsAt_alloc_succ (kind := 0) (ly := 0) hev, ?_⟩
+                          intro hcon; cases hcon
+               | (rw [hpc] at h1; unfold GenCapRangeB at h1; omega))
+          | (rw [hK1] at hR
+             rcases genCapRangeB_succ3 hR with h1 | h1
+             all_goals first
+               | exact absurd h1 (by simp only [hpc]; omega)
+               | (rcases hdisj with hneg | hneg <;> first
+                    | exact hneg (Or.inl (hK1.symm ▸ h1))
+                    | exact (hneg rfl).elim)
+               | refine hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, cellsAt_alloc_succ (kind := 0) (ly := 0) hev, ?_⟩
+                          intro hcon; cases hcon
+               | (rw [hpc] at h1; unfold GenCapRangeB at h1; omega))
+          | (rw [hK1] at hR
+             rcases genCapRangeB_succ4 hR with h1 | h1
+             all_goals first
+               | exact absurd h1 (by simp only [hpc]; omega)
+               | (rcases hdisj with hneg | hneg <;> first
+                    | exact hneg (Or.inl (hK1.symm ▸ h1))
+                    | exact (hneg rfl).elim)
+               | refine hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, cellsAt_alloc_succ (kind := 0) (ly := 0) hev, ?_⟩
+                          intro hcon; cases hcon
+               | (rw [hpc] at h1; unfold GenCapRangeB at h1; omega))
+
+            )
+           | (rcases linkPairB_succ hL with h1 | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
+                | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
+                | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
+                | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
+              all_goals first
+                | exact absurd h1 (by simp only [hpc]; omega)
+                | exact hnocr i _ _ _ _ _ _ ⟨_, _, _, _, hev, cellsAt_alloc_succ (kind := 0) (ly := 0) hev,
+                    by intro hcon; cases hcon⟩
+                | (simp only [TCtl.put, ↓reduceIte, Nat.zero_mod] at hr2; exact absurd rfl hr2)
+                | (rcases hdisj with hneg | hneg <;> first
+                     | exact hneg (Or.inr ⟨st2, h1, hr2⟩)
+                     | exact (hneg rfl).elim)))
+      | (rcases hdisj with hneg | hneg <;> first
+           | exact hneg hK
+           | exact (hneg (by
+               first
+                 | rfl
+                 | (by_cases h1 : K = 1 <;> by_cases h2 : K = 2 <;>
+                     by_cases h3 : K = 3 <;> by_cases h4 : K = 4 <;>
+                     simp only [h1, h2, h3, h4, TCtl.put, TCtl.atJoin, ↓reduceIte]))).elim
+           | exact hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, cellsAt_alloc_succ (kind := 0) (ly := 0) hev,
+               by intro hcon; cases hcon⟩
+           | (rcases hK with hR | ⟨s2, hL, hr⟩
+              · have hK4 : K = 1 ∨ K = 2 ∨ K = 3 ∨ K = 4 := by
+                  unfold GenCapRange GenCapRangeB at hR
+                  omega
+                rcases hK4 with hK1 | hK1 | hK1 | hK1 <;> first
+                  | (apply hneg
+                     exact Or.inl hR)
+                  | (unfold GenCapRange GenCapRangeB at hR
+                     exact hneg (Or.inl (by unfold GenCapRange GenCapRangeB; omega)))
+                  | (exact absurd hR (by omega))
+                  | (apply hneg
+                     try simp only [TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared, TCtl.atJoin,
+                       ↓reduceIte]; done)
                   | (refine hnocr i _ _ _ _ _ _ ⟨?_, ?_, ?_⟩
                           · exact ⟨_, _, _, _, hev⟩
-                          · exact cellsAt_alloc_succ (kind := 0) (ly := 0) hev
+                          · exact @cellsAt_alloc_succ _ i _ _ _ _ _ _ _ 0 _ _ 0 _ _ hev
+                          · intro hcon; cases hcon)
+              · first
+                  | (refine hnocr i _ _ _ _ _ _ ⟨?_, ?_, ?_⟩
+                          · exact ⟨_, _, _, _, hev⟩
+                          · exact @cellsAt_alloc_succ _ i _ _ _ _ _ _ _ 0 _ _ 0 _ _ hev
                           · intro hcon; cases hcon)
 ))
 
