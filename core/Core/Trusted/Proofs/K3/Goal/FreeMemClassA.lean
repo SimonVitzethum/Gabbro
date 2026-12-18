@@ -225,7 +225,8 @@ theorem memRefInvFree_after_emit_take {base : Nat} {u : CSys} {e : Option CEv}
     ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ |
     ⟨m, rfl, hl, hp⟩ | rfl | ⟨l, rfl⟩ |
     ⟨pcs, ns, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ |
-    ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩
+    ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ |
+    ⟨l, rfl⟩
   · have hemit : CEv.emit (some (.act 0 none false d cell w false)) =
         [.tick 0 d false, .touch 0 cell w] := rfl
     rw [hemit] at hn ⊢
