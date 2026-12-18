@@ -153,7 +153,6 @@ theorem priv_hist_facts_step {M : CodeModel} (hE : M.elaborate = elaborateText)
       1 ≤ asksBy 0 1 (h0 ++ [privAdv hw (M.init p_priv) a h0])) ∧
     (20 ≤ ((lastState (M.init p_priv) (h0 ++ [privAdv hw (M.init p_priv) a h0])).ctl 0).pc →
       1 ≤ asksBy 0 2 (h0 ++ [privAdv hw (M.init p_priv) a h0])) := by
-  obtain ⟨hinv, hpcEnd, hnewest, hform, hask0, hask1, hask2⟩ := ih
   set u := lastState (M.init p_priv) h0 with hu
   have hstarted : u.ref.started 0 = true := priv_started0 hinv
   by_cases hcond : u.ref.started 0 = true ∧ u.ref.ended 0 = false
