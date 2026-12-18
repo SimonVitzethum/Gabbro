@@ -93,7 +93,7 @@ theorem out_exists_run_not_aGuarantees :
   refine ⟨hw, [some (.env (.preempt 1 0))], v, hrows, ?_, out_not_aGuaranteesFrom_preempt⟩
   have hstepEq : M1.step p_out hw =
       CStep (elaborateText p_out) (Decl.ofText p_out) hw := by
-    simp only [CodeModel.step, CodeModel.decl, out_code_eq rfl]
+    simp only [CodeModel.step, CodeModel.decl, out_code_eq (M := M1) rfl]
   rw [hstepEq]
   exact ReachesBy.cons _ hstep (ReachesBy.refl _)
 
