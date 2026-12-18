@@ -429,7 +429,7 @@ theorem f1_recv_step_form {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab
   have hc' : hw'.cpuFaults = false := hc
   cases hcstep with
   | env hout =>
-      rcases outsideStep_f1_class houtD hqlab hu.1 hout with (⟨c, m', rfl, hc0, -, -⟩ | rfl | ⟨x, rfl⟩ | ⟨l, v, rfl, -⟩)
+      rcases outsideStep_f1_class houtD hqlab hu.1 hout with (⟨c, m', rfl, hc0, -, -⟩ | rfl | ⟨x, rfl⟩ | ⟨l, v, rfl, -⟩ | ⟨x, rfl⟩)
       · subst hc0
         have hun : CEv.untimed (.env (.recv 0 m')) = .env (.recv 0 m') := rfl
         have hro : readsOthers (M.code p) u (.env (.recv 0 m')) = false := rfl
@@ -450,6 +450,11 @@ theorem f1_recv_step_form {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab
         simp only [f1RecvLabel] at hfst
         cases hfst
       · have hun : CEv.untimed (.env (.fault l v)) = .env (.fault l v) := rfl
+        simp only [Option.map_some, hun] at hl
+        have hfst := congrArg Prod.fst (Option.some.inj hl)
+        simp only [f1RecvLabel] at hfst
+        cases hfst
+      · have hun : CEv.untimed (.env (.drainDev x)) = .env (.drainDev x) := rfl
         simp only [Option.map_some, hun] at hl
         have hfst := congrArg Prod.fst (Option.some.inj hl)
         simp only [f1RecvLabel] at hfst
