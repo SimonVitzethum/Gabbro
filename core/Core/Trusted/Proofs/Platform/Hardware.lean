@@ -31,7 +31,7 @@ theorem Hw.CryptoOk_erfuellbar : ∃ h : Hw, h.CryptoOk := by
         rw [Nat.mod_eq_sub_mod (by omega : 2 ^ 64 ≤ S % 2 ^ 64 + t),
           Nat.mod_eq_of_lt (by omega : S % 2 ^ 64 + t - 2 ^ 64 < 2 ^ 64)]
       omega
-  refine ⟨{ dur := fun _ _ _ => 0, timingCell := fun _ _ => 0, touch := fun _ _ _ => 0, wall := fun _ => 0,
+  refine ⟨{ dur := fun _ _ _ => 0, timingCell := fun _ => 0, touch := fun _ _ _ => 0, wall := fun _ => 0,
             isolated := fun _ => false, hash := Nat.pair, confined := fun _ => false, faults := false,
             cpuFaults := false, crashes := false, mca := false, outsideTouches := fun _ => true,
             specBarrier := false,
@@ -52,7 +52,7 @@ theorem Hw.CryptoOk_erfuellbar : ∃ h : Hw, h.CryptoOk := by
     have hmodlt : d % 2 ^ 64 < 2 ^ 64 := Nat.mod_lt _ hM
     have hS : (a0 + (2 ^ 64 - d % 2 ^ 64)) + (b0 + 1) * d + c0 * d * d =
         (a0 + b0 * d + c0 * d * d) + (2 ^ 64 * (d / 2 ^ 64) + 2 ^ 64) := by
-      simp only [add_mul, one_mul]
+      simp only [Nat.add_mul, Nat.one_mul]
       omega
     refine ⟨(Nat.unpair (Nat.pair (a0 + (2 ^ 64 - d % 2 ^ 64)) (Nat.pair (b0 + 1) c0))).1,
       (Nat.unpair (Nat.pair (a0 + (2 ^ 64 - d % 2 ^ 64)) (Nat.pair (b0 + 1) c0))).2, ?_, ?_⟩
@@ -65,7 +65,7 @@ theorem Hw.CryptoOk_erfuellbar : ∃ h : Hw, h.CryptoOk := by
       rw [Nat.pair_unpair, hK0]
       simp only [Nat.unpair_pair]
       rw [hS]
-      simp only [Nat.add_mod, Nat.mul_mod_left, Nat.mod_self, Nat.add_zero, Nat.zero_add, Nat.mod_mod]
+      omega
   · intro b g b' g' h
     have h2 : Nat.pair b g = Nat.pair b' g' := h
     exact Nat.pair_eq_pair.mp h2
@@ -75,14 +75,14 @@ theorem Hw.CryptoOk_erfuellbar : ∃ h : Hw, h.CryptoOk := by
     obtain ⟨a0, b0, c0, hK0⟩ := hunpair2 b g
     have hSd : (a0 + (2 ^ 64 - d)) + (b0 + 1) * d + c0 * d * d =
         (a0 + b0 * d + c0 * d * d) + 2 ^ 64 := by
-      simp only [add_mul, one_mul]
+      simp only [Nat.add_mul, Nat.one_mul]
       omega
     have hne' : ((a0 + (2 ^ 64 - d)) + (b0 + 1) * d' + c0 * d' * d') % 2 ^ 64 ≠
         (a0 + b0 * d' + c0 * d' * d') % 2 ^ 64 := by
       by_cases hle : d ≤ d'
       · have hSd' : (a0 + (2 ^ 64 - d)) + (b0 + 1) * d' + c0 * d' * d' =
             (a0 + b0 * d' + c0 * d' * d') + (2 ^ 64 + (d' - d)) := by
-          simp only [add_mul, one_mul]
+          simp only [Nat.add_mul, Nat.one_mul]
           omega
         rw [hSd']
         have h1 : (a0 + b0 * d' + c0 * d' * d') + (2 ^ 64 + (d' - d)) =
@@ -91,7 +91,7 @@ theorem Hw.CryptoOk_erfuellbar : ∃ h : Hw, h.CryptoOk := by
         exact hne_mod _ _ (by omega) (by omega)
       · have hSd' : (a0 + (2 ^ 64 - d)) + (b0 + 1) * d' + c0 * d' * d' =
             (a0 + b0 * d' + c0 * d' * d') + (2 ^ 64 - (d - d')) := by
-          simp only [add_mul, one_mul]
+          simp only [Nat.add_mul, Nat.one_mul]
           omega
         rw [hSd']
         exact hne_mod _ _ (by omega) (by omega)
@@ -101,7 +101,7 @@ theorem Hw.CryptoOk_erfuellbar : ∃ h : Hw, h.CryptoOk := by
       rw [Nat.pair_unpair, hK0]
       simp only [Nat.unpair_pair, Nat.mod_mod]
       rw [hSd]
-      simp only [Nat.add_mod, Nat.mod_self, Nat.add_zero, Nat.mod_mod]
+      omega
     · dsimp only
       rw [Nat.pair_unpair, hK0]
       simp only [Nat.unpair_pair, Nat.mod_mod]
