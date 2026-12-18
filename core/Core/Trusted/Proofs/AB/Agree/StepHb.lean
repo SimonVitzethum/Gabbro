@@ -143,6 +143,26 @@ theorem updatesIn_read (s : State) (evs' evs : List Ev) (l : Loc) :
   | crash => cases h
   | _ => rfl
 
+/-- A step that does not block reads of `l` is no drain of `l` in the reading: the event it is
+    read as at `k` is not a drain of `l` that a device write feeds. -/
+theorem drainedAt_read {dom : Ctx → Domain} {run : Run} {j k : Nat} {l : Loc}
+    (hk : k < run.length) (hj : k < j) (hjlen : j ≤ run.length)
+    (hblk : (run[k]).blocksRead l = false) :
+    drainedAt (readRun (State.empty dom dR) [] (run.take j)) l k = false := by
+  have hget : (readRun (State.empty dom dR) [] (run.take j))[k]? =
+      some (readStep ((State.empty dom dR).after (run.take k))
+        (readRun (State.empty dom dR) [] (run.take k)) run[k]) := by
+    rw [← reading_get_prefix _ run hj hjlen, readRun_get _ run k hk]
+  unfold drainedAt
+  rw [hget]
+  cases hr : run[k] with
+  | drainDev l' =>
+    have hdec : decide (l' = l) = false := by
+      rw [hr] at hblk
+      exact hblk
+    simp only [readStep, hdec, Bool.false_and]
+  | _ => rfl
+
 /-- The update a read sees in the reading is a write no step before the read can hide. -/
 theorem visible_read {dom : Ctx → Domain} {run : Run} {i j : Nat} (hij : i < j) (hj : j ≤ run.length)
     {c1 : Ctx} {v1 : Cap} {e1 : Event} {a1 : Option Msg} {d1 : Nat} (hI : run[i]? = some (.access c1 v1 e1 a1 d1))
@@ -189,7 +209,8 @@ theorem visible_read {dom : Ctx → Domain} {run : Run} {i j : Nat} (hij : i < j
       · rw [decide_eq_false hik]
         rfl
   · have hkl : k < run.length := by omega
-    rw [hget k hkl h2, updatesIn_read _ _ _ _ run[k] (hblk k h1 h2 run[k] (List.getElem?_eq_getElem hkl))]
+    have hb := hblk k h1 h2 run[k] (List.getElem?_eq_getElem hkl)
+    rw [hget k hkl h2, updatesIn_read _ _ _ _ run[k] hb, drainedAt_read hkl h2 hj hb]
     rfl
 
 theorem ctx_of_run {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
