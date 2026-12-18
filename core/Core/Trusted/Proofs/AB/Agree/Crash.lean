@@ -306,7 +306,7 @@ theorem stepHb_to_hw {run : Run} (hsp : ∀ (i : Nat) (c : Ctx) (d : Domain), ru
       ⟨hI, _⟩ | ⟨c, q, m, hI, hJ, _⟩ | ⟨c, cap, d, shp, b, sz, a, asz, hI, hJ, _⟩ | ⟨c, c', l, hI, hJ⟩ |
       ⟨c1, v1, e1, a1, d1, c2, v2, e2, a2, d2, hI, hJ, _⟩ | ⟨c, c', s, hJ, _⟩ | ⟨c, c', c'', hI, hJ, _⟩ |
       ⟨_, _, _, _, _, _, _, _, hJ, _, _, _⟩ | ⟨_, _, _, _, _, _, hJ, _, _, _, _⟩ |
-      ⟨_, _, _, _, _, _, _, _, hJ, _, _, _, _, _, _⟩ | ⟨_, _, _, _, _, _, _, hJ, _, _, _, _, _⟩
+      ⟨_, _, _, _, _, _, _, _, hJ, _, _, _⟩ | ⟨_, _, _, _, _, _, _, hJ, _, _, _⟩
     · rw [hJ] at hr; cases hr; cases hhw
     · rw [hJ] at hr
       cases hr
