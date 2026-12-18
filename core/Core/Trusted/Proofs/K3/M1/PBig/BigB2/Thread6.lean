@@ -289,6 +289,66 @@ theorem cellsAt_some_created {x : Execution} :
         obtain ⟨a, own, l, kd, pu, ha⟩ := ih base sz gen st h
         exact ⟨a, own, l, kd, pu, ha.1, by omega⟩
 
+/-- A recorded cell stays recorded (in some state) at later indices. -/
+theorem cellsAt_some_of_some {x : Execution} :
+    ∀ (j i base sz gen : Nat) (st : CellState), i ≤ j →
+      x.cellsAt i base = some (sz, gen, st) →
+      ∃ sz' gen' st', x.cellsAt j base = some (sz', gen', st') := by
+  intro j
+  induction j with
+  | zero =>
+    intro i base sz gen st hij hi
+    have hi0 : i = 0 := by omega
+    subst hi0
+    exact ⟨sz, gen, st, hi⟩
+  | succ j ih =>
+    intro i base sz gen st hij hi
+    by_cases hij' : i ≤ j
+    · obtain ⟨sz', gen', st', hj⟩ := ih i base sz gen st hij' hi
+      cases hev : x.event j with
+      | none =>
+        exact ⟨sz', gen', st', by
+          simp only [Execution.cellsAt, Execution.cellsStep, hev]; exact hj⟩
+      | some e0 =>
+        cases e0 with
+        | alloc c b2 sz2 gn2 ow2 lb2 kd2 pu2 du2 ly2 shp2 =>
+          by_cases hb : base = b2
+          · subst hb
+            exact ⟨sz2, gn2, CellState.live, by
+              simp only [Execution.cellsAt, Execution.cellsStep, hev, ↓reduceIte]⟩
+          · exact ⟨sz', gen', st', by
+              simp only [Execution.cellsAt, Execution.cellsStep, hev, hb, ↓reduceIte]; exact hj⟩
+        | free c hh d shp =>
+          by_cases hb : base = hh.base
+          · subst hb
+            exact ⟨sz', gen', CellState.freed, by
+              simp only [Execution.cellsAt, Execution.cellsStep, hev, ↓reduceIte, hj, Option.map_some]⟩
+          · exact ⟨sz', gen', st', by
+              simp only [Execution.cellsAt, Execution.cellsStep, hev, hb, ↓reduceIte]; exact hj⟩
+        | quarantine c hh =>
+          by_cases hb : base = hh.base
+          · subst hb
+            exact ⟨sz', gen', CellState.quarantined, by
+              simp only [Execution.cellsAt, Execution.cellsStep, hev, ↓reduceIte, hj, Option.map_some]⟩
+          · exact ⟨sz', gen', st', by
+              simp only [Execution.cellsAt, Execution.cellsStep, hev, hb, ↓reduceIte]; exact hj⟩
+        | revoke c hh =>
+          by_cases hb : base = hh.base
+          · subst hb
+            exact ⟨sz', gen', CellState.quarantined, by
+              simp only [Execution.cellsAt, Execution.cellsStep, hev, ↓reduceIte, hj, Option.map_some]⟩
+          · exact ⟨sz', gen', st', by
+              simp only [Execution.cellsAt, Execution.cellsStep, hev, hb, ↓reduceIte]; exact hj⟩
+        | crash =>
+          exact ⟨sz', gen', CellState.freed, by
+            simp only [Execution.cellsAt, Execution.cellsStep, hev, hj, Option.map_some]⟩
+        | _ =>
+          exact ⟨sz', gen', st', by
+            simp only [Execution.cellsAt, Execution.cellsStep, hev]; exact hj⟩
+    · have hjeq : i = j + 1 := by omega
+      subst hjeq
+      exact ⟨sz, gen, st, hi⟩
+
 /-- Along thread allocations at a base, recorded generations do not decrease. -/
 theorem cellsAt_gen_mono {x : Execution}
     (hgenalloc : ∀ (f base sz gn : Nat) (c own lb kd pu du ly shp),
@@ -327,11 +387,19 @@ theorem cellsAt_gen_mono {x : Execution}
             subst h2
             have hle : gen ≤ (x.cellsAt j base).elim 0 (fun c => c.2.1 + 1) := by
               cases hcj : x.cellsAt j base with
-              | none => dsimp only [hcj] at hgn ⊢; omega
+              | none =>
+                obtain ⟨sz', gen'', st', hcj'⟩ :=
+                  cellsAt_some_of_some j i base sz gen st hij' hi
+                rw [hcj] at hcj'
+                cases hcj'
               | some c0 =>
                 obtain ⟨sz0, gn0, st0⟩ := c0
                 have hle1 := ih i base sz gen sz0 gn0 st st0 hij' hi hcj
-                dsimp only [hcj] at hgn ⊢
+                have hgn2 : gn2 = gn0 + 1 := by
+                  rw [hcj] at hgn
+                  exact hgn
+                rw [hcj]
+                show gen ≤ gn0 + 1
                 omega
             omega
           · simp only [Execution.cellsAt, Execution.cellsStep, hev, hb, ↓reduceIte] at hj
