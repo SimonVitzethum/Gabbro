@@ -31,7 +31,7 @@ theorem f1_advances_of_chain_send {xs : Nat → Execution} {outside : Ctx → Bo
     (xs (m + 1)).AdvancesIn outside 0 (xs m).size := by
   refine ⟨f1SendEv lbl ch, hm, rfl, rfl, ?_⟩
   intro d hh hcase
-  rcases hcase with ⟨a, hg⟩ | hg <;> simp only [f1SendEv, reduceCtorEq] at hg
+  rcases hcase with ⟨a, shp, hg⟩ | ⟨shp, hg⟩ <;> simp only [f1SendEv, reduceCtorEq] at hg
 
 /-- A fair event of context `0` at a family program that is not the send is its tick
     or its touch. -/
