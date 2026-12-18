@@ -38,7 +38,7 @@ theorem runTemporal_event : ∀ i v, runTemporal.event i = some v →
 /-- Synchronisation of the run goes forward (there is none). -/
 theorem runTemporal_sw : ∀ i j, Sw runTemporal i j → i < j := by
   intro i j h
-  rcases h with h | h | h | h | h
+  rcases h with h | h | h | h | h | h | h | h | h
   · obtain ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw, hr1, ha1, hrf⟩ := h
     obtain ⟨rfl, heq⟩ := runTemporal_event i _ hi
     cases heq
@@ -51,6 +51,14 @@ theorem runTemporal_sw : ∀ i j, Sw runTemporal i j → i < j := by
     obtain ⟨rfl, heq⟩ := runTemporal_event i _ hi
     cases heq
   · exact h.1
+  · obtain ⟨_, _, _, _, _, _, _, _, _, _, hij, _⟩ := h
+    exact hij
+  · obtain ⟨_, _, _, _, _, _, _, _, hij, _⟩ := h
+    exact hij
+  · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ := h
+    exact hij
+  · obtain ⟨_, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ := h
+    exact hij
 theorem runTemporal_wf : runTemporal.WellFormed := by
   have w := ofList_wf [Ev.erase 0 ⟨7, 3, true⟩] (fun _ => 0) runTemporal_sw
   exact w

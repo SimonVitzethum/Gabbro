@@ -43,6 +43,26 @@ theorem f1B_not_access {head lbl ch : Nat} {qlab : Nat → Nat} {e : Ev}
     ⟨pc, n, cell, w, sc, ds, hcase, -⟩ | ⟨l, v, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨l, hcase⟩ | ⟨l, hcase⟩ <;>
     simp only [reduceCtorEq] at hcase
 
+/-- A classified family event is no grant. -/
+theorem f1B_not_grant {head lbl ch : Nat} {qlab : Nat → Nat} {e : Ev}
+    (h : f1BEventForm head lbl ch qlab e) {c d : Ctx} {hh : Handle}
+    {a : Option Nat} {shp : Nat} : e ≠ .grant c d hh a shp := by
+  intro heq
+  subst heq
+  rcases h with hcase | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ | hcase |
+    ⟨pc, n, cell, w, sc, ds, hcase, -⟩ | ⟨l, v, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨l, hcase⟩ | ⟨l, hcase⟩ <;>
+    simp only [reduceCtorEq] at hcase
+
+/-- A classified family event is no share. -/
+theorem f1B_not_share {head lbl ch : Nat} {qlab : Nat → Nat} {e : Ev}
+    (h : f1BEventForm head lbl ch qlab e) {c d : Ctx} {hh : Handle}
+    {shp : Nat} : e ≠ .share c d hh shp := by
+  intro heq
+  subst heq
+  rcases h with hcase | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ | hcase |
+    ⟨pc, n, cell, w, sc, ds, hcase, -⟩ | ⟨l, v, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨l, hcase⟩ | ⟨l, hcase⟩ <;>
+    simp only [reduceCtorEq] at hcase
+
 /-- A classified family event is no allocation. -/
 theorem f1B_not_alloc {head lbl ch : Nat} {qlab : Nat → Nat} {e : Ev}
     (h : f1BEventForm head lbl ch qlab e) {c b s g o l p du : Nat} {k : CellKind}
@@ -121,6 +141,16 @@ theorem f1B_not_endCtx {head lbl ch : Nat} {qlab : Nat → Nat} {e : Ev}
 theorem f1B_not_glitch {head lbl ch : Nat} {qlab : Nat → Nat} {e : Ev}
     (h : f1BEventForm head lbl ch qlab e) {c pc r v : Nat} {hh : Handle} :
     e ≠ .glitch c pc r v hh := by
+  intro heq
+  subst heq
+  rcases h with hcase | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ | hcase |
+    ⟨pc, n, cell, w, sc, ds, hcase, -⟩ | ⟨l, v, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨l, hcase⟩ | ⟨l, hcase⟩ <;>
+    simp only [reduceCtorEq] at hcase
+
+/-- A classified family event is no device write. -/
+theorem f1B_not_devWrite {head lbl ch : Nat} {qlab : Nat → Nat} {e : Ev}
+    (h : f1BEventForm head lbl ch qlab e) {hh : Handle} {ea : Event} :
+    e ≠ .devWrite hh ea := by
   intro heq
   subst heq
   rcases h with hcase | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ | hcase |

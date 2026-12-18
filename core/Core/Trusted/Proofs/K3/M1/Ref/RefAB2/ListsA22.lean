@@ -150,6 +150,22 @@ theorem k3m1_nv228_j10 {M : CodeModel} (hE : M.elaborate = elaborateText)
       simp only [List.length_append, List.length_cons, List.length_nil,
         List.getElem?_append, List.getElem?_cons_succ, List.getElem?_cons_zero,
         Option.some.injEq, reduceCtorEq, ↓reduceIte] at hk <;> cases hk
+  have hnoRevoke : ∀ (k : Nat) c hh, (emitted CEv.emit (es1 ++ (r10Evs2 dP cellP wP visS1
+        dS1 cellS1 wS1 dJ cellJ wJ visS0 dS0 cellS0 wS0)))[k]? ≠
+      some (.revoke c hh) := by
+    intro k c hh hk
+    rw [hrun, hem1, hem2] at hk
+    have hk27 : k < 29 := by
+      have hlen := (List.getElem?_eq_some_iff.mp hk).1
+      simpa only [List.length_append, List.length_cons, List.length_nil] using hlen
+    rcases (show k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4 ∨ k = 5 ∨ k = 6 ∨ k = 7 ∨ k = 8 ∨ k = 9 ∨ k = 10 ∨ k = 11 ∨ k =
+      12 ∨ k = 13 ∨ k = 14 ∨ k = 15 ∨ k = 16 ∨ k = 17 ∨ k = 18 ∨ k = 19 ∨ k = 20 ∨ k = 21 ∨ k = 22 ∨ k = 23 ∨ k = 24 ∨
+      k = 25 ∨ k = 26 ∨ k = 27 ∨ k = 28 by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+        rfl | rfl | rfl | rfl | rfl
+      | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+      simp only [List.length_append, List.length_cons, List.length_nil,
+        List.getElem?_append, List.getElem?_cons_succ, List.getElem?_cons_zero,
+        Option.some.injEq, reduceCtorEq, ↓reduceIte] at hk <;> cases hk
   have hctxfull : ∀ (j : Nat) (s : Step), (emitted CEv.emit (es1 ++ (r10Evs2 dP cellP wP
         visS1 dS1 cellS1 wS1 dJ cellJ wJ visS0 dS0 cellS0 wS0)))[j]? = some s →
       s.ctx = 1 → j ≤ 23 := by
@@ -213,8 +229,13 @@ theorem k3m1_nv228_j10 {M : CodeModel} (hE : M.elaborate = elaborateText)
         ⟨⟨s, hi⟩, hj⟩ | ⟨hi, s, hj⟩ | ⟨c, q, m, hi, hj, -⟩ |
         ⟨c, cap, d, shp, b, s, a, asz, hi, -, -, -, -, -, -⟩ | ⟨c, c', l, hi, hj⟩ |
         ⟨c1, v1, e1, a1, d1, c2, v2, e2, a2, d2, hi, hj, -, hrel, -, -, -, -, -⟩ |
-        ⟨c, c', s, hj, hi, -, -⟩ | ⟨c, c', c'', hi, hj, -⟩ <;>
+        ⟨c, c', s, hj, hi, -, -⟩ | ⟨c, c', c'', hi, hj, -⟩ |
+        ⟨c, v, e, a, d, c', hh, hi, hj, -, -, -, -, -⟩ |
+        ⟨c, v, e, c', hh, hi, hj, -, -, -, -, -⟩ |
+        ⟨c, v, dd, a, shp, c', hh, hi, hj, -, -, -, -, -⟩ |
+        ⟨c, v, dd, shp, c', hh, hi, hj, -, -, -, -, -⟩ <;>
         first
+          | exact absurd hj (hnoRevoke j _ _)
           | exact absurd hj (hnoCrash j)
           | exact absurd hj (hnoPreempt j _ _)
           | exact absurd hi (hnoCrash i)

@@ -138,7 +138,7 @@ theorem created_preempt {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
   have hes := reading_at_step (s₀ := State.empty dom dR) hrs
   have hsw : ∀ e, (readX dom dR run).event g = some e → (e.ctx = c'' ∧ e.ofHw = false) →
       Hb (readX dom dR run) g s := fun e he hc =>
-    Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr ⟨hgs, Or.inl ⟨c₀, c'', _, e, hes, he, Or.inl hc⟩⟩))))
+    Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hgs, Or.inl ⟨c₀, c'', _, e, hes, he, Or.inl hc⟩⟩)))))
   -- a grant or share to the context synchronises with its forced exit
   have hord : ∀ r, run[g]? = some r → ((∃ d h a shp, r = .grant d c'' h a shp) ∨ (∃ d h shp, r = .share d c'' h shp)) →
       Hb (readX dom dR run) g s := by

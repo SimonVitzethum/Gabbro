@@ -138,7 +138,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
           · obtain ⟨a, c', du, shp, _, he⟩ :=
               cells_created_kind dom (emitted CEv.emit es) p.1 (Nat.le_of_lt hpl) cap.loc cellU hcellU
             refine ⟨a, c', cellU.size, cellU.owner, cellU.label, toCellKind cellU.kind cellU.exec,
-              cellU.purpose, du, cellU.layout, shp, ?_, hpg⟩
+              cellU.purpose, du, cellU.layout, shp, ?_, ⟨hpg.1, fun _ => hpg.2⟩⟩
             show (readRun (State.empty dom dR) [] (emitted CEv.emit es))[a]? =
               some (.alloc c' cap.loc cellU.size cap.gen cellU.owner cellU.label
                 (toCellKind cellU.kind cellU.exec) cellU.purpose du cellU.layout shp)
@@ -156,7 +156,11 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
               rw [← hgenU]
               exact he
             · rw [hszU]
-              exact hpg
+              exact ⟨hpg, fun hno _ _ =>
+                (hno r c' (toHandle via') hrlt
+                  (reading_at_step (s₀ := State.empty dom dR)
+                    ((List.getElem?_eq_getElem (by omega : r < (emitted CEv.emit es).length)).trans
+                      (congrArg some hrevstep))) ⟨hloc', hgen'⟩).elim⟩
       | devWrite o via ev =>
         right
         right
@@ -207,7 +211,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
           · obtain ⟨a, c', du, shp, _, he⟩ :=
               cells_created_kind dom (emitted CEv.emit es) p.1 (Nat.le_of_lt hpl) via.loc cellU hcellU
             refine ⟨a, c', cellU.size, cellU.owner, cellU.label, toCellKind cellU.kind cellU.exec,
-              cellU.purpose, du, cellU.layout, shp, ?_, hpg⟩
+              cellU.purpose, du, cellU.layout, shp, ?_, ⟨hpg.1, fun _ => hpg.2⟩⟩
             show (readRun (State.empty dom dR) [] (emitted CEv.emit es))[a]? =
               some (.alloc c' via.loc cellU.size via.gen cellU.owner cellU.label
                 (toCellKind cellU.kind cellU.exec) cellU.purpose du cellU.layout shp)
@@ -225,7 +229,11 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
               rw [← hgenU]
               exact he
             · rw [hszU]
-              exact hpg
+              exact ⟨hpg, fun hno _ _ =>
+                (hno r c' (toHandle via') hrlt
+                  (reading_at_step (s₀ := State.empty dom dR)
+                    ((List.getElem?_eq_getElem (by omega : r < (emitted CEv.emit es).length)).trans
+                      (congrArg some hrevstep))) ⟨hloc', hgen'⟩).elim⟩
       | crash =>
         rw [hr] at hep
         exact Or.inr (Or.inr (Or.inr (Or.inl hep)))
@@ -277,10 +285,10 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
         cases h2
       | preempt o c' =>
         rw [hr] at ho hctx hep
-        obtain ⟨_, hout', _, _⟩ := ho
+        obtain ⟨_, hout', _, _, hnoSig⟩ := ho
         have hoc : o = c := hctx
         subst hoc
-        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c' , _, hep, hout'⟩)))))))
+        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c' , _, hep, hout', hnoSig⟩)))))))
       | flushDev o loc gen =>
         rw [hr] at hep hctx
         have hoc : o = c := hctx

@@ -205,12 +205,20 @@ theorem x310_hb_lt {a b : Nat} (h : Hb x310 a b) : a < b := by
   | sw h =>
     rcases h with ⟨_, _, _, _, _, _, _, _, hi, hj, -, -, -, -, _, hlt⟩ |
       h | ⟨c, c', d, e, hlt, -, -, -, -⟩ | ⟨c, c', -, -, hlt⟩ |
-      ⟨hlt, hor⟩
+      ⟨hlt, hor⟩ | hrev
     · exact hlt
     · exact h.1
     · exact hlt
     · exact hlt
     · exact hlt
+    · rcases hrev with ⟨_, _, _, _, _, _, -, -, -, -, hlt, -, -, -⟩ |
+        ⟨_, _, _, _, -, -, -, -, hlt, -, -, -⟩ |
+        ⟨_, _, _, _, _, _, _, _, _, _, _, hlt, -, -, -⟩ |
+        ⟨_, _, _, _, _, _, _, _, _, _, hlt, -, -, -⟩
+      · exact hlt
+      · exact hlt
+      · exact hlt
+      · exact hlt
   | trans _ _ ih1 ih2 => exact Nat.lt_trans ih1 ih2
 
 /-- The stale execution is well formed. -/

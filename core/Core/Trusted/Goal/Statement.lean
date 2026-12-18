@@ -49,9 +49,11 @@ def GabbroGoal (M : CodeModel) : Prop :=
     5 ∈ M.rowsOf p ∧ 10 ∈ M.rowsOf p ∧ 12 ∈ M.rowsOf p ∧ 15 ∈ M.rowsOf p) ∧
   -- A text that declares a device or an outside party, whose writes reach memory through handles
   -- and cached translations, selects the DMA rows: coherence (13) and a flush of every device
-  -- translation cache at a revocation (21).
+  -- translation cache at a revocation (21); and row 22 (`noSignals`), under which the host stops
+  -- no single context of the program and lets no handler run in one, so no outside preemption
+  -- hands a stopped context's handles to the outside party.
   (∀ p, M.accepts p → (devicesOfText p ≠ [] ∨ (∃ c, (M.decl p).outside c = true)) →
-    13 ∈ M.rowsOf p ∧ 21 ∈ M.rowsOf p) ∧
+    13 ∈ M.rowsOf p ∧ 21 ∈ M.rowsOf p ∧ 22 ∈ M.rowsOf p) ∧
   (∀ p h, M.accepts p → M.rowsHold p h → h.faults = false → h.cpuFaults = false → ∀ {es u}, ReachesBy (M.step p h)
     (M.init p) es u →
     M.AGuarantees p h es) ∧
