@@ -73,7 +73,12 @@ theorem printTextOf_noDevice_noOutside {ds : List DeclLine} {ss : List Stmt}
             exact ih (fun d' hd' => hl d' (List.mem_cons_of_mem _ hd')) c)
   refine ⟨?_, fun c => ?_⟩
   · rw [devicesOfText_printTextOf hds hss hne]
-    simp only [hfilt ds hdev, List.foldl_nil]
+    change List.foldl (fun acc x => if acc.any (fun y => y.2.1 == x.2.1) then acc else acc ++ [x]) []
+      (ds.filterMap fun d => match d with
+        | .device dv c ps => some (dv, c, (paramsOf ps).normalize)
+        | _ => none) = []
+    rw [hfilt ds hdev]
+    rfl
   · rw [decl_outside_printTextOf hds hss hne]
     exact hany ds hout c
 
