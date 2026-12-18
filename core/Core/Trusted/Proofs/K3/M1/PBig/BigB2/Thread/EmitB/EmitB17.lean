@@ -166,13 +166,12 @@ theorem genB_emit_at_else_6b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                      exact Or.inr ⟨s2, hL, hr⟩)
                   | (unfold LinkPair LinkPairB at hL
                      exact hneg (Or.inl (by unfold GenCapRange GenCapRangeB; omega)))
-                  | contradiction
+                  | (simp only [TCtl.put, ↓reduceIte, Nat.zero_mod] at hr
+                     omega)
                   | (exact absurd hL (by unfold LinkPair LinkPairB; omega))
                   | (apply hneg
                      rfl)
                   | (simp only [TCtl.put, TCtl.atJoin, ↓reduceIte] at hnocr
-                     change ∀ a sz own l kd pu st, ¬(x.Created a _ sz _ own l kd pu ∧
-                       x.cellsAt (i + 1) _ = some (sz, _, st) ∧ st ≠ CellState.freed) at hnocr
                      have hcrI := (⟨_, _, _, _, hev⟩ : x.Created i _ _ _ _ _ _ _)
                      have hcellnew := @cellsAt_alloc_succ _ i _ _ _ _ _ _ 0 _ _ 0 _ _ _ hev
                      exact hnocr i _ _ _ _ _ _ ⟨hcrI, hcellnew, fun hcon => by cases hcon⟩)
