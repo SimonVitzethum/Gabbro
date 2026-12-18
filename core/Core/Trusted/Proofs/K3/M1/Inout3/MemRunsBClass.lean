@@ -29,7 +29,7 @@ theorem b_class_mem {M : CodeModel} {txt : String} {base : Nat}
     (hx : M.execsB txt h x) : ∀ i e, x.event i = some e → BEventFormMem base e := by
   obtain ⟨hfaults, hcpu⟩ := F.rowsFF h hrows
   obtain ⟨hexec, hdurEq, hrecv, -, -, -⟩ := hx
-  obtain ⟨hwf, -, -, hfaultExec, -, -, -, -, hctxs, -⟩ := hexec
+  obtain ⟨hwf, -, -, hfaultExec, -, -, -, -, -, -, hctxs, -⟩ := hexec
   have hout : ∀ c, (M.decl txt).outside c = false := F.outsideF
   have hbf : ∀ {i j : Nat}, Hb x i j → i < j := fun {i j} hb => hwf.hbForward i j hb
   have hdom : ∀ i, (x.event i).isSome = true ↔ i < x.size := hwf.domain
