@@ -88,7 +88,7 @@ theorem priv_askOnce_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults 
     (by
       intro u e v hu hstep
       obtain ⟨hinv, hev, -⟩ := priv_class_free hf hc hu hstep
-      obtain ⟨_, _, _, _, _, _, _, _, _, hask0, hask1, hask2, _, _⟩ := hu
+      obtain ⟨_, _, _, _, _, _, _, _, _, hask0, hask1, hask2, _, _, _⟩ := hu
       refine ⟨hinv, ?_⟩
       rcases hev with (⟨d, cell, w, vv, rd, rfl, hpc⟩ | ⟨d, cell, w, vv, rd, rfl, hpc⟩ |
         ⟨d, cell, w, vv, rd, rfl, hpc⟩ | ⟨d, cell, w, vv, rd, v, rfl, -⟩ |
@@ -166,7 +166,7 @@ theorem priv_askProv_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults 
     (by
       intro u e v hu hstep
       obtain ⟨hinv, hev, -⟩ := priv_class_free hf hc hu hstep
-      obtain ⟨_, _, _, _, _, _, _, _, _, hask0, hask1, hask2, _, _⟩ := hu
+      obtain ⟨_, _, _, _, _, _, _, _, _, hask0, hask1, hask2, _, _, _⟩ := hu
       refine ⟨hinv, ?_⟩
       rcases hev with (⟨d, cell, w, vv, rd, rfl, hpc⟩ | ⟨d, cell, w, vv, rd, rfl, hpc⟩ |
         ⟨d, cell, w, vv, rd, rfl, hpc⟩ | ⟨d, cell, w, vv, rd, v, rfl, -⟩ |
@@ -244,7 +244,7 @@ theorem priv_leakFree_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults
     (by
       intro u e v hu hstep
       obtain ⟨hinv, hev, -⟩ := priv_class_free hf hc hu hstep
-      obtain ⟨hcore, _, _, _, _, _, _, _, _, _, _, _, _, _⟩ := hu
+      obtain ⟨hcore, _, _, _, _, _, _, _, _, _, _, _, _, _, _⟩ := hu
       obtain ⟨_, _, _, _, _, _, _, hlocks, hticket, hheld, _, _, _, _, _, _, _, _, _⟩ :=
         hcore
       refine ⟨hinv, ?_⟩

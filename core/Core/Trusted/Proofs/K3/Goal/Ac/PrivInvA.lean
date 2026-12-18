@@ -1,7 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.Goal.Ac.BookA
-public import Core.Trusted.Proofs.K3.M1.Prob.ProbA.Priv.PrivClass
+public import Core.Trusted.Proofs.K3.M1.Prob.ProbA.Priv.PrivInv
 
 @[expose] public section
 
@@ -37,7 +37,8 @@ def InvPrivFree (u : CSys) : Prop :=
   (14 ≤ (u.ctl 0).pc → (u.ctl 0).pc ≤ 16 → u.ref.askedBy = [(0, 0)]) ∧
   (17 ≤ (u.ctl 0).pc → (u.ctl 0).pc ≤ 19 → u.ref.askedBy = [(0, 0), (0, 1)]) ∧
   (20 ≤ (u.ctl 0).pc → u.ref.askedBy = [(0, 0), (0, 1), (0, 2)]) ∧
-  ((u.ctl 0).pc < 35 → u.ref.ended 0 = false)
+  ((u.ctl 0).pc < 35 → u.ref.ended 0 = false) ∧
+  u.ref.devPending = []
 
 /-- The steps a free-start run of `p_priv` emits. -/
 def AllowedPrivFree (r : Step) : Prop :=
@@ -135,9 +136,14 @@ theorem invPrivFree_init {M : CodeModel} (hE : M.elaborate = elaborateText)
   have hended : ∀ c, s.ended c = false := fun c => congrFun hs.2.2.2.1 c
   have haskedBy : s.askedBy = [] := hs.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
   have hpc0 : (ctl 0).pc = 10 := hentry 0
+  have hpend : s.devPending = [] := by
+    obtain ⟨hc1, hc2, hc3, hc4, hc5, hc6, hc7, hc8, hc9, hc10, hc11, hc12, hc13, hc14,
+      hc15, hc16, hc17, hc18, hc19, hc20, hc21, hc22, hc23, hc24, hc25, hc26, hc27,
+      hc28, hc29, hc30, hc31, hc32, hc33, hc34, hc35, hc36, hc37, hdevPending⟩ := hs
+    exact hdevPending
   refine ⟨refCore_of_admissible hs hdom0 hdur, fun c _ => ⟨hentry c,
       ctlBook_of_admissible hctl c⟩, fun c hc => hended c, ctlBook_of_admissible hctl 0,
-    ⟨?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    ⟨?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · rw [hentry 0]
   · rw [hentry 0]
   · intro h
@@ -158,5 +164,30 @@ theorem invPrivFree_init {M : CodeModel} (hE : M.elaborate = elaborateText)
     exact absurd h (by omega)
   · intro h
     exact hended 0
+  · exact hpend
+
+/-- An outside step at `p_priv` in a core state with no device write pending is a
+    receive of context `0`, a crash or a write-back. -/
+theorem priv_outside_free {hw : Hw} (hf : hw.faults = false) {s : State} (hs : RefCore s)
+    (hpend : s.devPending = []) {r : Step}
+    (hOut : OutsideStep (Decl.ofText p_priv) hw hw.confined hw.faults hw.crashes s r) :
+    (∃ c m, r = .recv c m ∧ c = 0 ∧ m.label = 0 ∧ m.payload < 2 ^ 64) ∨ r = .crash ∨
+      ∃ l, r = .writeBack l := by
+  have hout := priv_decl_outside
+  have hqlab := priv_decl_qlabel
+  cases r <;> simp only [OutsideStep, hout, hf, Bool.false_eq_true, false_and] at hOut
+  · refine Or.inl ⟨_, _, rfl, ?_, ?_, hOut.2.2⟩
+    · have hst := hOut.1
+      rw [hs.1] at hst
+      simp only [decide_eq_true_eq] at hst
+      exact hst
+    · have hl := hOut.2.1
+      rw [hqlab] at hl
+      exact hl
+  · obtain ⟨-, c, v, hc⟩ := hOut
+    rw [hpend] at hc
+    cases hc
+  · exact Or.inr (Or.inl rfl)
+  · exact Or.inr (Or.inr ⟨_, rfl⟩)
 
 end Gabbro.Core.Goal.M1.Ac

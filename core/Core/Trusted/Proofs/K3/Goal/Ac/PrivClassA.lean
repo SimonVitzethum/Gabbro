@@ -22,7 +22,7 @@ theorem priv_class_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = 
     InvPrivFree v ∧ PrivEvForm u e ∧ (∀ st ∈ CEv.emit e, AllowedPrivFree st) := by
   have hu' := hu
   obtain ⟨hcore, hother, hendedOther, hbook, hpcb, hreg7, hreg8, hreg9, hreg0,
-    hask0, hask1, hask2, hask3, hendedLt⟩ := hu
+    hask0, hask1, hask2, hask3, hendedLt, hpend⟩ := hu
   have hpcL : 10 ≤ (u.ctl 0).pc := hpcb.1
   have hpcH : (u.ctl 0).pc ≤ 35 := hpcb.2
   cases hs with
@@ -48,17 +48,17 @@ theorem priv_class_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = 
             (u.ctl 0).pc = 33 ∨ (u.ctl 0).pc = 34 ∨ (u.ctl 0).pc = 35) hC
         exact ⟨hinv, hev, priv_allowed_emit hev⟩
   | env houtStep =>
-    rcases outside_priv_class hf hcore houtStep with
+    rcases priv_outside_free hf hcore hpend houtStep with
       (⟨c, m, rfl, hc0, hl, hp⟩ | rfl | ⟨l, rfl⟩)
     · subst hc0
       refine ⟨⟨refCore_recv hcore hl hp, hother, hendedOther, hbook, hpcb, hreg7, hreg8,
-        hreg9, hreg0, hask0, hask1, hask2, hask3, hendedLt⟩, ?_, ?_⟩
+        hreg9, hreg0, hask0, hask1, hask2, hask3, hendedLt, hpend⟩, ?_, ?_⟩
       · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨m, rfl, hl, hp⟩))))))
       · exact priv_allowed_emit (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
           (Or.inl ⟨m, rfl, hl, hp⟩)))))))
     · have hpc10 : (Ctl.init (elaborateText p_priv) 0).pc = 10 := priv_entry_elab 0
       refine ⟨⟨refCore_crash hcore, fun c _ => ⟨?_, ctlBook_init _ c⟩, fun c _ => rfl,
-        ctlBook_init _ 0, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_⟩
+        ctlBook_init _ 0, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_⟩
       · show (Ctl.init (elaborateText p_priv) c).pc = 10
         exact priv_entry_elab c
       · rw [hpc10]
@@ -88,11 +88,12 @@ theorem priv_class_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = 
         omega
       · intro h
         rfl
+      · rfl
       · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))
       · exact priv_allowed_emit (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
           (Or.inr (Or.inl rfl))))))))
     · refine ⟨⟨refCore_writeBack hcore l, hother, hendedOther, hbook, hpcb, hreg7, hreg8,
-        hreg9, hreg0, hask0, hask1, hask2, hask3, hendedLt⟩, ?_, ?_⟩
+        hreg9, hreg0, hask0, hask1, hask2, hask3, hendedLt, hpend⟩, ?_, ?_⟩
       · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
           (Or.inl ⟨l, rfl⟩))))))))
       · exact priv_allowed_emit (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
