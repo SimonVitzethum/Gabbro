@@ -146,7 +146,7 @@ theorem inv_crash {u : CSys}
       subst hb
       exact ⟨c0, rfl, rfl⟩
   refine ⟨?_, ?_, ?_, ?_, hu.startDom, ?_, ?_, ?_, hu.durRegion, ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro c'
     rfl
   · refine ⟨fun c _ => rfl, fun _ => rfl, ?_⟩
@@ -313,4 +313,5 @@ theorem inv_crash {u : CSys}
       fun h => absurd h (by omega)⟩
   · exact hu.shapeLab
 
+  · rfl
 end Gabbro.Core.Goal.M1
