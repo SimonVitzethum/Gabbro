@@ -44,7 +44,7 @@ theorem r5_run_a {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
                   msgLab := upd ((v4.ctl 0).atJoin (M.code r5)).msgLab 4
                     (joinLabel (((v4.ctl 0).atJoin (M.code r5)).lab 3)
                       (((v4.ctl 0).atJoin (M.code r5)).ctlLab)), taken := upd ((v4.ctl 0).atJoin (M.code r5)).taken 4
-                    v4.ref.received.length, pc := ((v4.ctl 0).atJoin (M.code r5)).pc + 1 } (.take 4 3)))), ∧
+                    v4.ref.received.length, pc := ((v4.ctl 0).atJoin (M.code r5)).pc + 1 } (.take 4 3)]))] ∧
       (M.start r5).after (emitted CEv.emit es1) = v5.ref ∧
       (M.decl r5).outside 0 = false ∧ (M.decl r5).qlabel 0 = 1 ∧
       M.code r5 = elaborateText r5 ∧ (M.code r5).joinAt 3 = some 10 ∧
@@ -331,7 +331,7 @@ theorem r5_run_a {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
                   msgLab := upd ((v4.ctl 0).atJoin (M.code r5)).msgLab 4
                     (joinLabel (((v4.ctl 0).atJoin (M.code r5)).lab 3)
                       (((v4.ctl 0).atJoin (M.code r5)).ctlLab)), taken := upd ((v4.ctl 0).atJoin (M.code r5)).taken 4
-                    v4.ref.received.length, pc := ((v4.ctl 0).atJoin (M.code r5)).pc + 1 } (.take 4 3)))), →
+                    v4.ref.received.length, pc := ((v4.ctl 0).atJoin (M.code r5)).pc + 1 } (.take 4 3)]))] →
         (M.start r5).after (emitted CEv.emit es) = v5.ref := by
       intro es hes
       rw [hes]
