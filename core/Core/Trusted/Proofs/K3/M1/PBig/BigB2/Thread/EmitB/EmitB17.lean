@@ -154,10 +154,8 @@ theorem genB_emit_at_else_6b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                   | (exact absurd hR (by omega))
                   | (apply hneg
                      rfl)
-                  | (refine hnocr i _ _ _ _ _ _ ⟨?_, ?_, ?_⟩
-                     · exact ⟨_, _, _, _, hev⟩
-                     · exact cellsAt_alloc_succ (kind := 0) (ly := 0) hev
-                     · intro hcon; cases hcon)
+                  | exact hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, cellsAt_alloc_succ hev,
+                      fun hcon => by cases hcon⟩
               · have hK4 : K = 1 ∨ K = 2 ∨ K = 3 ∨ K = 4 := by
                   unfold LinkPair LinkPairB at hL
                   omega
