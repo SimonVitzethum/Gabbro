@@ -272,7 +272,7 @@ theorem f1_b_class {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Nat 
     {x : Execution} (hx : M.execsB p h x) :
     ∀ i e, x.event i = some e → f1BEventForm head lbl ch qlab e := by
   obtain ⟨hexec, -, hrecv, -, -, -⟩ := hx
-  obtain ⟨-, -, -, -, -, -, -, -, hctxs, -⟩ := hexec
+  obtain ⟨-, -, -, -, -, -, -, -, -, -, hctxs, -⟩ := hexec
   have hspawn : ∀ (s : Nat) (c₀ c' d : Nat), x.event s ≠ some (.spawn c₀ c' d) := by
     intro s c₀ c' d hs
     obtain ⟨evs, hevOf, hcInfo⟩ := hctxs c₀
@@ -281,14 +281,14 @@ theorem f1_b_class {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Nat 
     have hform := thread_f1_class hInstr hentry hcpu (hcInfo.1 (hout c₀)).1
       (f1BInv_init hentry c₀) (s, .spawn c₀ c' d) hmem
     rcases hform with hh | ⟨dd, _rd, hh⟩ | ⟨cell, w, hh⟩ | ⟨m, hh⟩ | hh |
-      ⟨pc, n, cell, w, sc, ds, hh, -⟩ | ⟨l, hh⟩ <;> cases hh
+      ⟨pc, n, cell, w, sc, ds, hh, -⟩ <;> cases hh
   intro i e hi
   by_cases hof : e.ofHw = true
   · cases e <;> simp only [Ev.ofHw, Bool.false_eq_true, reduceCtorEq] at hof
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩))))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩)))))))
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, rfl⟩)))))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, rfl⟩))))))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, rfl⟩))))))))
   · have hofF : e.ofHw = false := by
       cases h2 : e.ofHw with
@@ -300,7 +300,7 @@ theorem f1_b_class {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Nat 
       (f1BInv_init hentry e.ctx) (i, e) hmem
     by_cases hc0 : e.ctx = 0
     · rcases hform with hh | ⟨dd, _rd, hh⟩ | ⟨cell, w, hh⟩ | ⟨m, hh⟩ | hh |
-        ⟨pc, n, cell, w, sc, ds, hh, hpc⟩ | ⟨l, hh⟩
+        ⟨pc, n, cell, w, sc, ds, hh, hpc⟩
       · have hh' : e = .send e.ctx ⟨0, lbl, 0⟩ ch false none := hh
         rw [hh', hc0]
         exact Or.inl rfl
@@ -323,7 +323,6 @@ theorem f1_b_class {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Nat 
         rw [hh', hc0]
         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨pc, n, cell, w, sc, ds, rfl,
           hpc⟩)))))
-      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨l, hh⟩))))))))
     · by_cases hcr : e = .crash
       · rw [hcr]
         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))
