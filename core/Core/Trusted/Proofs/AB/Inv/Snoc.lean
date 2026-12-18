@@ -109,14 +109,30 @@ theorem keepsIn_snoc {dur : Option (Nat × Nat)} {evs : List Ev} {e : Ev} {u : N
         keyFlowsInto (lastKeyAt evs b u) (allocKey evs[u]?))
     rw [get_snoc_lt hu, lastKeyAt_snoc (Nat.le_of_lt hu)]
 
+theorem drainedAt_snoc {evs : List Ev} {e : Ev} {u : Nat} (hu : u < evs.length) (l : Loc) :
+    drainedAt (evs ++ [e]) l u = drainedAt evs l u := by
+  unfold drainedAt
+  rw [get_snoc_lt hu]
+  cases he : evs[u]? with
+  | none => rfl
+  | some x =>
+    cases x with
+    | drainDev l' =>
+      congr 2
+      apply List.any_congr
+      intro w hw
+      rw [get_snoc_lt (List.mem_range.mp hw)]
+    | _ => rfl
+
 theorem effIn_snoc {dur : Option (Nat × Nat)} {evs : List Ev} {e : Ev} (hcov : CovInv evs) {u : Nat}
     (hu : u < evs.length) (l : Loc) : effIn dur (evs ++ [e]) l u = effIn dur evs l u := by
   unfold effIn
-  rw [updatesIn_snoc hcov hu, keepsIn_snoc hu]
+  rw [updatesIn_snoc hcov hu, drainedAt_snoc hu, keepsIn_snoc hu]
 
 theorem effIn_last (dur : Option (Nat × Nat)) (evs : List Ev) (e : Ev) (l : Loc) :
     effIn dur (evs ++ [e]) l evs.length =
-      (updatesIn (evs ++ [e]) l (some e) && !keepsIn dur (evs ++ [e]) evs.length) := by
+      ((updatesIn (evs ++ [e]) l (some e) || drainedAt (evs ++ [e]) l evs.length) &&
+        !keepsIn dur (evs ++ [e]) evs.length) := by
   unfold effIn
   rw [get_snoc_eq]
 

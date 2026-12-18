@@ -23,11 +23,12 @@ def capSize (s : State) (via : Cap) : Nat := (s.cells via.loc).elim 1 fun cell =
 theorem vis_keep {s s' : State} {evs : List Ev} {e : Ev} (hv : VisInv s evs) (hcov : CovInv evs) {l : Loc}
     (hw : s'.word l = s.word l) (hd : s'.durable l = s.durable l)
     (hu : updatesIn (evs ++ [e]) l (some e) = false ∨ keepsIn s.durRegion (evs ++ [e]) evs.length = true)
+    (hdrain : drainedAt (evs ++ [e]) l evs.length = false)
     (hp : persistsIn (evs ++ [e]) l (some e) = false)
     (hc : isCrash (some e) = false) :
     s'.word l = valueIn (evs ++ [e]) (visibleUpdate s.durRegion (evs ++ [e]) l) ∧
       s'.durable l = valueIn (evs ++ [e]) (durableUpdate s.durRegion (evs ++ [e]) l) := by
-  obtain ⟨h1, h2⟩ := snoc_neutral hcov hu hp hc
+  obtain ⟨h1, h2⟩ := snoc_neutral hcov hu hdrain hp hc
   rw [h1, h2, hw, hd, valueIn_snoc (fun u h => visibleUpdate_lt h), valueIn_snoc (fun u h => durableUpdate_lt h)]
   exact ⟨hv.word l, hv.durable l⟩
 
@@ -160,7 +161,8 @@ theorem keepsIn_alloc {s : State} {evs : List Ev}
 /-- The word and durable contents of `l` after a step of A follow the updates of the events read so far. -/
 theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) (hcov : CovInv evs)
     (hcell : ∀ c via, (r = .erase c via ∨ r = .persist c via) →
-      cellSizeIn evs (toHandle via) = some (capSize s via)) (l : Loc) :
+      cellSizeIn evs (toHandle via) = some (capSize s via))
+    (hdev : ∀ l, r = .drainDev l → ∃ c v, (c, l, v) ∈ s.devPending) (l : Loc) :
     (Step.apply s r).word l =
         valueIn (evs ++ [readStep s evs r]) (visibleUpdate s.durRegion (evs ++ [readStep s evs r]) l) ∧
       (Step.apply s r).durable l =
@@ -173,7 +175,11 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
         show (ev.kind.writes && decide (ev.loc = l)) = true
         rw [hw.1, decide_eq_true hw.2]
         rfl
-      rw [snoc_update_visible hu (keepsIn_last_of rfl), snoc_write_durable hcov rfl rfl]
+      have hu2 : (updatesIn (evs ++ [readStep s evs (.access c via ev a d)]) l
+          (some (readStep s evs (.access c via ev a d))) ||
+          drainedAt (evs ++ [readStep s evs (.access c via ev a d)]) l evs.length) = true :=
+        Bool.or_eq_true.mpr (Or.inl hu)
+      rw [snoc_update_visible hu2 (keepsIn_last_of rfl), snoc_write_durable hcov rfl rfl]
       refine ⟨?_, ?_⟩
       · show (if ev.kind.writes = true then upd s.word ev.loc ev.value else s.word) l = _
         rw [if_pos hw.1]
@@ -183,7 +189,7 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
       · show s.durable l = _
         rw [valueIn_snoc (fun u h => durableUpdate_lt h)]
         exact hv.durable l
-    · refine vis_keep hv hcov ?_ rfl (Or.inl ?_) rfl rfl
+    · refine vis_keep hv hcov ?_ rfl (Or.inl ?_) (by unfold drainedAt; rw [get_snoc_eq]; rfl) rfl rfl
       · show (if ev.kind.writes = true then upd s.word ev.loc ev.value else s.word) l = s.word l
         split
         · next hk =>
@@ -200,7 +206,7 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
     cases hkeep : s.keeps c base size label kind exec with
     | true =>
       rw [hkeep] at hk
-      refine vis_keep hv hcov ?_ ?_ (Or.inr hk) rfl rfl
+      refine vis_keep hv hcov ?_ ?_ (Or.inr hk) (by unfold drainedAt; rw [get_snoc_eq]; rfl) rfl rfl
       · show (if s.keeps c base size label kind exec = false ∧ base ≤ l ∧ l < base + size then 0 else s.word l) = s.word l
         rw [hkeep, if_neg (fun h => Bool.noConfusion h.1)]
       · show (if s.keeps c base size label kind exec = false ∧ base ≤ l ∧ l < base + size then 0 else s.durable l) = s.durable l
@@ -225,7 +231,7 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
         show (decide (base ≤ l) && decide (l < base + size)) = false
         rw [decide_range]
         exact decide_eq_false hin
-      refine vis_keep hv hcov ?_ ?_ (Or.inl (by show setsIn _ l _ = false; unfold setsIn; rw [hz]; rfl)) rfl rfl
+      refine vis_keep hv hcov ?_ ?_ (Or.inl (by show setsIn _ l _ = false; unfold setsIn; rw [hz]; rfl)) (by unfold drainedAt; rw [get_snoc_eq]; rfl) rfl rfl
       · show (if s.keeps c base size label kind exec = false ∧ base ≤ l ∧ l < base + size then 0 else s.word l) = s.word l
         rw [if_neg (fun h => hin h.2)]
       · show (if s.keeps c base size label kind exec = false ∧ base ≤ l ∧ l < base + size then 0 else s.durable l) = s.durable l
@@ -251,7 +257,7 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
         show coversIn (evs ++ [readStep s evs (.erase c via)]) (toHandle via) l = false
         rw [hcov']
         exact decide_eq_false hin
-      refine vis_keep hv hcov ?_ ?_ (Or.inl (by show setsIn _ l _ = false; unfold setsIn; rw [hz]; rfl)) rfl rfl
+      refine vis_keep hv hcov ?_ ?_ (Or.inl (by show setsIn _ l _ = false; unfold setsIn; rw [hz]; rfl)) (by unfold drainedAt; rw [get_snoc_eq]; rfl) rfl rfl
       · show (if via.loc ≤ l ∧ l < via.loc + capSize s via then 0 else s.word l) = s.word l
         rw [if_neg hin]
       · show (if via.loc ≤ l ∧ l < via.loc + capSize s via then 0 else s.durable l) = s.durable l
@@ -266,7 +272,7 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
         show coversIn (evs ++ [readStep s evs (.persist c via)]) (toHandle via) l = true
         rw [hcov']
         exact decide_eq_true hin
-      have hv' := snoc_visible_keep (dur := s.durRegion) (e := readStep s evs (.persist c via)) hcov (l := l) (Or.inl rfl) rfl
+      have hv' := snoc_visible_keep (dur := s.durRegion) (e := readStep s evs (.persist c via)) hcov (l := l) (Or.inl rfl) (by unfold drainedAt; rw [get_snoc_eq]; rfl) rfl
       rw [hv', snoc_persist hcov rfl hp rfl, valueIn_snoc (fun u h => visibleUpdate_lt h)]
       refine ⟨hv.word l, ?_⟩
       show (if via.loc ≤ l ∧ l < via.loc + capSize s via then s.word l else s.durable l) = _
@@ -276,7 +282,7 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
         show coversIn (evs ++ [readStep s evs (.persist c via)]) (toHandle via) l = false
         rw [hcov']
         exact decide_eq_false hin
-      refine vis_keep hv hcov rfl ?_ (Or.inl rfl) hp rfl
+      refine vis_keep hv hcov rfl ?_ (Or.inl rfl) (by unfold drainedAt; rw [get_snoc_eq]; rfl) hp rfl
       show (if via.loc ≤ l ∧ l < via.loc + capSize s via then s.word l else s.durable l) = s.durable l
       rw [if_neg hin]
   | crash =>
@@ -290,7 +296,11 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
       have hu : updatesIn (evs ++ [readStep s evs (.fault l' v)]) l' (some (readStep s evs (.fault l' v))) = true := by
         show (zeroesIn (evs ++ [Ev.fault l' v]) l' (some (Ev.fault l' v)) || decide (l' = l')) = true
         rw [decide_eq_true rfl, Bool.or_true]
-      rw [snoc_update_visible hu (keepsIn_last_of rfl), snoc_zero_durable hu (keepsIn_last_of rfl) hu]
+      have hu2 : (updatesIn (evs ++ [readStep s evs (.fault l' v)]) l'
+          (some (readStep s evs (.fault l' v))) ||
+          drainedAt (evs ++ [readStep s evs (.fault l' v)]) l' evs.length) = true :=
+        Bool.or_eq_true.mpr (Or.inl hu)
+      rw [snoc_update_visible hu2 (keepsIn_last_of rfl), snoc_zero_durable hu (keepsIn_last_of rfl) hu]
       refine ⟨?_, ?_⟩
       · show (if l' = l' then v else s.word l') = valueIn (evs ++ [Ev.fault l' v]) (some evs.length)
         rw [if_pos rfl]
@@ -298,7 +308,7 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
       · show (if l' = l' then v else s.durable l') = valueIn (evs ++ [Ev.fault l' v]) (some evs.length)
         rw [if_pos rfl]
         simp only [valueIn, get_snoc_eq]
-    · refine vis_keep hv hcov ?_ ?_ (Or.inl ?_) rfl rfl
+    · refine vis_keep hv hcov ?_ ?_ (Or.inl ?_) (by unfold drainedAt; rw [get_snoc_eq]; rfl) rfl rfl
       · show (if l = l' then v else s.word l) = s.word l
         rw [if_neg (fun h => hl h.symm)]
       · show (if l = l' then v else s.durable l) = s.durable l
@@ -313,7 +323,7 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
           true := by
         show decide (l' = l') = true
         exact decide_eq_true rfl
-      have hv' := snoc_visible_keep (dur := s.durRegion) (e := readStep s evs (.writeBack l')) hcov (l := l') (Or.inl rfl) rfl
+      have hv' := snoc_visible_keep (dur := s.durRegion) (e := readStep s evs (.writeBack l')) hcov (l := l') (Or.inl rfl) (by unfold drainedAt; rw [get_snoc_eq]; rfl) rfl
       rw [hv', snoc_persist hcov rfl hp rfl, valueIn_snoc (fun u h => visibleUpdate_lt h)]
       refine ⟨hv.word l', ?_⟩
       show (if l' = l' then s.word l' else s.durable l') = _
@@ -323,23 +333,210 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
           false := by
         show decide (l' = l) = false
         exact decide_eq_false hl
-      refine vis_keep hv hcov rfl ?_ (Or.inl rfl) hp rfl
+      refine vis_keep hv hcov rfl ?_ (Or.inl rfl) (by unfold drainedAt; rw [get_snoc_eq]; rfl) hp rfl
       show (if l = l' then s.word l' else s.durable l) = s.durable l
       rw [if_neg (fun h => hl h.symm)]
-  | _ => exact vis_keep hv hcov rfl rfl (Or.inl rfl) rfl rfl
+  | drainDev l' =>
+    by_cases hl : l' = l
+    · subst hl
+      obtain ⟨c0, v0, hc0⟩ := hdev l' rfl
+      cases hf : s.devPending.find? (fun p => p.2.1 = l') with
+      | none =>
+        exfalso
+        have h1 := List.find?_eq_none.mp hf (c0, l', v0) hc0
+        rw [decide_eq_true rfl] at h1
+        cases h1
+      | some p0 =>
+        obtain ⟨hmem, hpred⟩ := List.find?_some hf
+        have hploc : p0.2.1 = l' := decide_eq_true_iff.mp hpred
+        obtain ⟨c1, l1, v1⟩ := p0
+        subst hploc
+        obtain ⟨w, e, hw, hkind, hloc, hval, hmax⟩ := hv.pending l' c1 v1 hf
+        have hlt : w < evs.length := (List.getElem?_eq_some_iff.mp hw).1
+        have hwr : e.kind.writes = true := hkind
+        have hu : (updatesIn (evs ++ [readStep s evs (.drainDev l')] ) l'
+            (some (readStep s evs (.drainDev l'))) ||
+            drainedAt (evs ++ [readStep s evs (.drainDev l')]) l' evs.length) = true := by
+          apply Bool.or_eq_true.mpr
+          right
+          unfold drainedAt
+          rw [get_snoc_eq]
+          show (decide (l' = l') && (List.range evs.length).any (fun w => match evs[w]? with
+            | some (.devWrite _ e) => e.kind.writes && decide (e.loc = l') | _ => false)) = true
+          rw [decide_eq_true rfl, Bool.true_and]
+          apply List.any_eq_true.mpr
+          exact ⟨w, List.mem_range.mpr hlt, by rw [hw]; exact Bool.and_eq_true.mpr ⟨hwr, decide_eq_true hloc⟩⟩
+        rw [snoc_update_visible hu (keepsIn_last_of rfl), snoc_write_durable hcov rfl rfl]
+        refine ⟨?_, ?_⟩
+        · have hword : (Step.apply s (.drainDev l')).word l' = v1 := by
+            unfold Step.apply
+            rw [hf]
+            show (upd s.word l' v1) l' = v1
+            unfold upd
+            rw [if_pos rfl]
+          rw [hword]
+          show v1 = valueIn (evs ++ [readStep s evs (.drainDev l')]) (some evs.length)
+          simp only [valueIn, get_snoc_eq]
+          have hlw : lastWhere evs.length (fun k => match (evs ++ [readStep s evs (.drainDev l')])[k]? with
+              | some (.devWrite _ ee) => ee.kind.writes && decide (ee.loc = l') | _ => false) = some w := by
+            apply lastWhere_of hlt
+            · rw [get_snoc_lt hlt, hw]
+              exact Bool.and_eq_true.mpr ⟨hwr, decide_eq_true hloc⟩
+            · intro v hv1 hv2
+              rw [get_snoc_lt (by omega)]
+              cases hv' : evs[v]? with
+              | none => rfl
+              | some e2 =>
+                cases e2 with
+                | devWrite h2 e' =>
+                  rcases hmax v e' hv1 hv' with h | h
+                  · rw [decide_eq_false h, Bool.and_false]
+                  · cases hkw : e'.kind.writes with
+                    | false => rfl
+                    | true => exact (h hkw).elim
+                | _ => rfl
+          rw [hlw]
+          show v1 = (match evs[w]? with | some (.devWrite _ ee) => some ee.value | _ => none).getD 0
+          rw [hw]
+          exact hval.symm
+        · rw [valueIn_snoc (fun u h => durableUpdate_lt h)]
+          exact hv.durable l'
+    · refine vis_keep hv hcov ?_ rfl (Or.inl rfl) ?_ rfl rfl
+      · cases hf : s.devPending.find? (fun p => p.2.1 = l') with
+        | none =>
+          show (Step.apply s (.drainDev l')).word l = s.word l
+          unfold Step.apply
+          rw [hf]
+        | some p0 =>
+          obtain ⟨c1, l1, v1⟩ := p0
+          show (Step.apply s (.drainDev l')).word l = s.word l
+          unfold Step.apply
+          rw [hf]
+          show (upd s.word l' v1) l = s.word l
+          unfold upd
+          rw [if_neg (fun h => hl h.symm)]
+      · unfold drainedAt
+        rw [get_snoc_eq]
+        show (decide (l' = l) && (List.range evs.length).any (fun w => match evs[w]? with
+          | some (.devWrite _ e) => e.kind.writes && decide (e.loc = l) | _ => false)) = false
+        rw [decide_eq_false hl]
+        rfl
+  | _ => exact vis_keep hv hcov rfl rfl (Or.inl rfl) (by unfold drainedAt; rw [get_snoc_eq]; rfl) rfl rfl
 
-/-- A step of A keeps `VisInv`. -/
 theorem visInv_step {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) (hcov : CovInv evs)
     (hcell : ∀ c via, (r = .erase c via ∨ r = .persist c via) →
-      cellSizeIn evs (toHandle via) = some (capSize s via)) :
+      cellSizeIn evs (toHandle via) = some (capSize s via))
+    (hdev : ∀ l, r = .drainDev l → ∃ c v, (c, l, v) ∈ s.devPending)
+    (hdevw : ∀ c via ev, r = .devWrite c via ev → ev.kind = .write) :
     VisInv (Step.apply s r) (evs ++ [readStep s evs r]) := by
-  refine ⟨fun l => ?_, fun l => ?_, fun b => ?_⟩
+  refine ⟨fun l => ?_, fun l => ?_, fun b => ?_, ?_⟩
   · rw [apply_durRegion]
-    exact (visInv_point r hv hcov hcell l).1
+    exact (visInv_point r hv hcov hcell hdev l).1
   · rw [apply_durRegion]
-    exact (visInv_point r hv hcov hcell l).2
+    exact (visInv_point r hv hcov hcell hdev l).2
   · rw [length_snoc, lastKeyAt_last, ← hv.labels b]
     exact labels_step s evs r b
+  · intro l c v hf
+    cases r with
+    | devWrite c0 via ev =>
+      by_cases hl : ev.loc = l
+      · subst hl
+        have hf1 : ((c0, l, ev.value) :: s.devPending).find? (fun p => p.2.1 = l) =
+            some (c0, l, ev.value) := by
+          rw [List.find?_cons, if_pos (decide_eq_true rfl)]
+        change ((c0, l, ev.value) :: s.devPending).find? (fun p => p.2.1 = l) = some (c, l, v) at hf
+        rw [hf1] at hf
+        cases hf
+        refine ⟨evs.length, ev, ?_, by rw [hdevw c0 via ev rfl]; rfl, rfl, rfl, ?_⟩
+        · rw [get_snoc_eq]
+          rfl
+        · intro w' e' hw' hev
+          have h2 := (List.getElem?_eq_some_iff.mp hev).1
+          rw [length_snoc] at h2
+          omega
+      · have hf' : s.devPending.find? (fun p => p.2.1 = l) = some (c, l, v) := by
+          change ((c0, ev.loc, ev.value) :: s.devPending).find? (fun p => p.2.1 = l) =
+            some (c, l, v) at hf
+          rw [List.find?_cons, if_neg (by rw [decide_eq_false hl]; exact Bool.false_ne_true)] at hf
+          exact hf
+        obtain ⟨w, e, hw, hkind, hloc, hval, hmax⟩ := hv.pending l c v hf'
+        refine ⟨w, e, ?_, hkind, hloc, hval, ?_⟩
+        · rw [get_snoc_lt (List.getElem?_eq_some_iff.mp hw).1]
+          exact hw
+        · intro w' e' hw' hev
+          by_cases hlt : w' < evs.length
+          · exact hmax w' e' hw' (by rw [get_snoc_lt hlt] at hev; exact hev)
+          · have hlen : w' = evs.length := by
+              have h2 := (List.getElem?_eq_some_iff.mp hev).1
+              rw [length_snoc] at h2
+              omega
+            subst hlen
+            rw [get_snoc_eq] at hev
+            cases hev
+            exact Or.inl hl
+    | drainDev l0 =>
+      by_cases hl : l0 = l
+      · subst hl
+        exfalso
+        change (s.devPending.filter (fun p => p.2.1 ≠ l)).find? (fun p => p.2.1 = l) =
+          some (c, l, v) at hf
+        have hmem : (c, l, v) ∈ s.devPending.filter (fun p => p.2.1 ≠ l) :=
+          (List.find?_some hf).1
+        rw [List.mem_filter] at hmem
+        have h2 := hmem.2
+        rw [decide_eq_false (fun h : l ≠ l => h rfl)] at h2
+        cases h2
+      · have hfind : (s.devPending.filter (fun p => p.2.1 ≠ l0)).find? (fun p => p.2.1 = l) =
+            s.devPending.find? (fun p => p.2.1 = l) := by
+          induction s.devPending with
+          | nil => rfl
+          | cons x xs ih =>
+            by_cases hx : x.2.1 = l
+            · by_cases hx0 : x.2.1 = l0
+              · exact (hl (hx.symm.trans hx0)).elim
+              · simp only [List.filter_cons, List.find?_cons, hx, hx0, decide_true, ↓reduceIte, if_true]
+            · by_cases hx0 : x.2.1 = l0
+              · simp only [List.filter_cons, List.find?_cons, hx, hx0, decide_true, ↓reduceIte, if_true, ih]
+                rw [ih]
+              · simp only [List.filter_cons, List.find?_cons, hx, hx0, decide_true, ↓reduceIte, if_true, ih]
+                rw [ih]
+        have hf' : s.devPending.find? (fun p => p.2.1 = l) = some (c, l, v) := by
+          change (s.devPending.filter (fun p => p.2.1 ≠ l0)).find? (fun p => p.2.1 = l) =
+            some (c, l, v) at hf
+          rw [hfind] at hf
+          exact hf
+        obtain ⟨w, e, hw, hkind, hloc, hval, hmax⟩ := hv.pending l c v hf'
+        refine ⟨w, e, ?_, hkind, hloc, hval, ?_⟩
+        · rw [get_snoc_lt (List.getElem?_eq_some_iff.mp hw).1]
+          exact hw
+        · intro w' e' hw' hev
+          by_cases hlt : w' < evs.length
+          · exact hmax w' e' hw' (by rw [get_snoc_lt hlt] at hev; exact hev)
+          · have hlen : w' = evs.length := by
+              have h2 := (List.getElem?_eq_some_iff.mp hev).1
+              rw [length_snoc] at h2
+              omega
+            subst hlen
+            rw [get_snoc_eq] at hev
+            cases hev
+    | crash =>
+      cases hf
+    | _ =>
+      have hf' : s.devPending.find? (fun p => p.2.1 = l) = some (c, l, v) := hf
+      obtain ⟨w, e, hw, hkind, hloc, hval, hmax⟩ := hv.pending l c v hf'
+      refine ⟨w, e, ?_, hkind, hloc, hval, ?_⟩
+      · rw [get_snoc_lt (List.getElem?_eq_some_iff.mp hw).1]
+        exact hw
+      · intro w' e' hw' hev
+        by_cases hlt : w' < evs.length
+        · exact hmax w' e' hw' (by rw [get_snoc_lt hlt] at hev; exact hev)
+        · have hlen : w' = evs.length := by
+            have h2 := (List.getElem?_eq_some_iff.mp hev).1
+            rw [length_snoc] at h2
+            omega
+          subst hlen
+          rw [get_snoc_eq] at hev
+          cases hev
 
 /-- A step of A keeps `CovInv`. -/
 theorem covInv_step {s : State} {evs : List Ev} (r : Step) (hcov : CovInv evs)
