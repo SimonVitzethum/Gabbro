@@ -216,7 +216,9 @@ theorem hb_append_iff_gen {y : Execution} (hWF : y.WellFormed)
         hrf2, hloc2, hij⟩ | hh | ⟨c, c', d, e, -, hsp, -, -, -⟩ |
         ⟨c, c', hEnd, -, -⟩ | ⟨-, hpre⟩ |
         ⟨h, e, a, d, c, h2, hiEv, hjEv, hbase, hgen, hij2, hnoc, hctx, hnosp⟩ |
-        ⟨h, e, c, h2, hiEv, hjEv, hbase, hgen, hij2, hnoc, hctx, hnosp⟩
+        ⟨h, e, c, h2, hiEv, hjEv, hbase, hgen, hij2, hnoc, hctx, hnosp⟩ |
+        ⟨h, cg, ddg, ag, shpg, c, h2, hiEv, hjEv, hbase, hgen, hij2, hnoc, hctx, hnosp⟩ |
+        ⟨h, csh, ddsh, shpsh, c, h2, hiEv, hjEv, hbase, hgen, hij2, hnoc, hctx, hnosp⟩
       · refine Hb.sw (Or.inl ⟨hh1, e1, a1, d1, hh2, e2, a2, d2, ?_, ?_, hw1, hr1,
           ha2, hrf2, hloc2, hij⟩)
         · rw [hevEq hi] at hiEv
@@ -273,8 +275,40 @@ theorem hb_append_iff_gen {y : Execution} (hWF : y.WellFormed)
           rintro ⟨s, c0, d0, hsj, hsp⟩
           rw [← hevEq (show s < y.size by omega)] at hsp
           exact hnosp ⟨s, c0, d0, hsj, hsp⟩
-        exact Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-          ⟨h, e, c, h2, hiEv', hjEv', hbase, hgen, hij2, hnoc', hctx, hnosp'⟩))))))
+        exact Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+          ⟨h, e, c, h2, hiEv', hjEv', hbase, hgen, hij2, hnoc', hctx, hnosp'⟩)))))))
+      · have hiEv' : y.event i = some (.grant cg ddg h ag shpg) := by
+          rw [← hevEq hi]
+          exact hiEv
+        have hjEv' : y.event j = some (.revoke c h2) := by
+          rw [← hevEq hj]
+          exact hjEv
+        have hnoc' : ∀ k, i < k → k < j → y.event k ≠ some .crash := by
+          intro k hik hkj
+          rw [← hevEq (show k < y.size by omega)]
+          exact hnoc k hik hkj
+        have hnosp' : ¬∃ s c₀ d, s < j ∧ y.event s = some (.spawn c₀ cg d) := by
+          rintro ⟨s, c0, d0, hsj, hsp⟩
+          rw [← hevEq (show s < y.size by omega)] at hsp
+          exact hnosp ⟨s, c0, d0, hsj, hsp⟩
+        exact Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+          ⟨h, cg, ddg, ag, shpg, c, h2, hiEv', hjEv', hbase, hgen, hij2, hnoc', hctx, hnosp'⟩))))))))
+      · have hiEv' : y.event i = some (.share csh ddsh h shpsh) := by
+          rw [← hevEq hi]
+          exact hiEv
+        have hjEv' : y.event j = some (.revoke c h2) := by
+          rw [← hevEq hj]
+          exact hjEv
+        have hnoc' : ∀ k, i < k → k < j → y.event k ≠ some .crash := by
+          intro k hik hkj
+          rw [← hevEq (show k < y.size by omega)]
+          exact hnoc k hik hkj
+        have hnosp' : ¬∃ s c₀ d, s < j ∧ y.event s = some (.spawn c₀ csh d) := by
+          rintro ⟨s, c0, d0, hsj, hsp⟩
+          rw [← hevEq (show s < y.size by omega)] at hsp
+          exact hnosp ⟨s, c0, d0, hsj, hsp⟩
+        exact Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+          ⟨h, csh, ddsh, shpsh, c, h2, hiEv', hjEv', hbase, hgen, hij2, hnoc', hctx, hnosp'⟩)))))))
     | @trans i m j h1 h2 ih1 ih2 =>
       have hzWF := ofList_wellFormed_any (evs := evList y ++ tail) (dom := dom)
         (dur := none)
@@ -290,7 +324,9 @@ theorem hb_append_iff_gen {y : Execution} (hWF : y.WellFormed)
         hrf2, hloc2, hij⟩ | hh | ⟨c, c', d, e, -, hsp, -, -, -⟩ |
         ⟨c, c', hEnd, -, -⟩ | ⟨-, hpre⟩ |
         ⟨h, e, a, d, c, h2, hiEv, hjEv, hbase, hgen, hij2, hnoc, hctx, hnosp⟩ |
-        ⟨h, e, c, h2, hiEv, hjEv, hbase, hgen, hij2, hnoc, hctx, hnosp⟩
+        ⟨h, e, c, h2, hiEv, hjEv, hbase, hgen, hij2, hnoc, hctx, hnosp⟩ |
+        ⟨h, cg, ddg, ag, shpg, c, h2, hiEv, hjEv, hbase, hgen, hij2, hnoc, hctx, hnosp⟩ |
+        ⟨h, csh, ddsh, shpsh, c, h2, hiEv, hjEv, hbase, hgen, hij2, hnoc, hctx, hnosp⟩
       · refine Hb.sw (Or.inl ⟨hh1, e1, a1, d1, hh2, e2, a2, d2, ?_, ?_, hw1, hr1,
           ha2, hrf2, hloc2, hij⟩)
         · rw [hevEq hi]
@@ -344,8 +380,50 @@ theorem hb_append_iff_gen {y : Execution} (hWF : y.WellFormed)
           rintro ⟨s, c0, d0, hsj, hsp⟩
           rw [hevEq (show s < y.size by omega)] at hsp
           exact hnosp ⟨s, c0, d0, hsj, hsp⟩
-        exact Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-          ⟨h, e, c, h2, hiEv', hjEv', hbase, hgen, hij2, hnoc', hctx, hnosp'⟩))))))
+        exact Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+          ⟨h, e, c, h2, hiEv', hjEv', hbase, hgen, hij2, hnoc', hctx, hnosp'⟩)))))))
+      · have hiEv' : (Execution.ofList (evList y ++ tail) dom none).event i =
+            some (.grant cg ddg h ag shpg) := by
+          rw [hevEq hi]
+          exact hiEv
+        have hjEv' : (Execution.ofList (evList y ++ tail) dom none).event j =
+            some (.revoke c h2) := by
+          rw [hevEq hj]
+          exact hjEv
+        have hnoc' : ∀ k, i < k → k < j →
+            (Execution.ofList (evList y ++ tail) dom none).event k ≠ some .crash := by
+          intro k hik hkj
+          rw [hevEq (show k < y.size by omega)]
+          exact hnoc k hik hkj
+        have hnosp' : ¬∃ s c₀ d, s < j ∧
+            (Execution.ofList (evList y ++ tail) dom none).event s =
+              some (.spawn c₀ cg d) := by
+          rintro ⟨s, c0, d0, hsj, hsp⟩
+          rw [hevEq (show s < y.size by omega)] at hsp
+          exact hnosp ⟨s, c0, d0, hsj, hsp⟩
+        exact Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+          ⟨h, cg, ddg, ag, shpg, c, h2, hiEv', hjEv', hbase, hgen, hij2, hnoc', hctx, hnosp'⟩))))))))
+      · have hiEv' : (Execution.ofList (evList y ++ tail) dom none).event i =
+            some (.share csh ddsh h shpsh) := by
+          rw [hevEq hi]
+          exact hiEv
+        have hjEv' : (Execution.ofList (evList y ++ tail) dom none).event j =
+            some (.revoke c h2) := by
+          rw [hevEq hj]
+          exact hjEv
+        have hnoc' : ∀ k, i < k → k < j →
+            (Execution.ofList (evList y ++ tail) dom none).event k ≠ some .crash := by
+          intro k hik hkj
+          rw [hevEq (show k < y.size by omega)]
+          exact hnoc k hik hkj
+        have hnosp' : ¬∃ s c₀ d, s < j ∧
+            (Execution.ofList (evList y ++ tail) dom none).event s =
+              some (.spawn c₀ csh d) := by
+          rintro ⟨s, c0, d0, hsj, hsp⟩
+          rw [hevEq (show s < y.size by omega)] at hsp
+          exact hnosp ⟨s, c0, d0, hsj, hsp⟩
+        exact Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+          ⟨h, csh, ddsh, shpsh, c, h2, hiEv', hjEv', hbase, hgen, hij2, hnoc', hctx, hnosp'⟩)))))))
     | @trans i m j h1 h2 ih1 ih2 =>
       have hki : i < m := hWF.hbForward _ _ h1
       have hkj : m < j := hWF.hbForward _ _ h2

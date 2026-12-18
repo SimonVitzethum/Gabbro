@@ -301,7 +301,7 @@ theorem hb_append_iff_ends {y : Execution} (hWF : y.WellFormed)
           apply Or.inr
           apply Or.inr
           apply Or.inr
-          refine ⟨hh, csh, ddg, ag, shpg, c, h2, ?_, ?_, hbase, hgen, hlt, ?_, hctx, ?_⟩
+          refine ⟨hh, csh, ddsh, shpsh, c, h2, ?_, ?_, hbase, hgen, hlt, ?_, hctx, ?_⟩
           · exact (hevZ _ hi).trans hiEv
           · exact (hevZ _ hj).trans hjEv
           · intro k hk1 hk2 hkcr
@@ -388,7 +388,7 @@ theorem hb_append_iff_ends {y : Execution} (hWF : y.WellFormed)
           apply Or.inr
           apply Or.inr
           apply Or.inr
-          refine ⟨hh, csh, ddg, ag, shpg, c, h2, ?_, ?_, hbase, hgen, hlt, ?_, hctx, ?_⟩
+          refine ⟨hh, csh, ddsh, shpsh, c, h2, ?_, ?_, hbase, hgen, hlt, ?_, hctx, ?_⟩
           · exact (hevZ _ hi).symm.trans hiEv
           · exact (hevZ _ hj).symm.trans hjEv
           · intro k hk1 hk2 hkcr
