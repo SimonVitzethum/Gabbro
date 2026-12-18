@@ -75,7 +75,7 @@ theorem pmRegs_next0_free {u : CSys} (hu : PmInvFree u)
   by_cases hc0 : c = 0
   · subst hc0
     refine ⟨fun hcond => ?_, fun hcond => ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-    · obtain ⟨-, hr0, -⟩ := hcond
+    · obtain ⟨-, hr0, hnew⟩ := hcond
       subst hr0
       rw [updAtSelf]
       show ((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0 = 2
@@ -84,20 +84,20 @@ theorem pmRegs_next0_free {u : CSys} (hu : PmInvFree u)
       · exact (hctlInv 0 0).1 ⟨rfl, rfl, Or.inl h1⟩
       · exact (hctlInv 0 0).1 ⟨rfl, rfl, Or.inr (Or.inl h1)⟩
       · exfalso
-        rw [hpcnext, h1] at hcond
-        rcases hcond.2.2 with h2 | h2 | h2 <;> omega
-    · obtain ⟨-, hr0, -⟩ := hcond
+        rw [hpcnext, h1] at hnew
+        rcases hnew with h2 | h2 | h2 <;> omega
+    · obtain ⟨-, hr0, hnew⟩ := hcond
       subst hr0
       rw [updAtSelf]
       show ((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0 = 0
       rw [haj.2.1 0]
       rcases hpcmem with h1 | h1 | h1
       · exfalso
-        rw [hpcnext, h1] at hcond
-        rcases hcond.2.2 with h2 | h2 | h2 <;> omega
+        rw [hpcnext, h1] at hnew
+        rcases hnew with h2 | h2 | h2 <;> omega
       · exfalso
-        rw [hpcnext, h1] at hcond
-        rcases hcond.2.2 with h2 | h2 | h2 <;> omega
+        rw [hpcnext, h1] at hnew
+        rcases hnew with h2 | h2 | h2 <;> omega
       · exact (hctlInv 0 0).2.1 ⟨rfl, rfl, Or.inr (Or.inl h1)⟩
     · rw [updAtSelf]
       show ((u.ctl 0).atJoin (elaborateText p_preempt)).lab r =
@@ -297,18 +297,18 @@ theorem pmRegs_stop0_free {u : CSys} (hu : PmInvFree u) :
   by_cases hc0 : c = 0
   · subst hc0
     refine ⟨fun hcond => ?_, fun hcond => ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-    · obtain ⟨-, hr0, -⟩ := hcond
+    · obtain ⟨-, hr0, hnew⟩ := hcond
       subst hr0
       rw [updAtSelf]
       show ((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0 = 2
       rw [haj.2.1 0]
-      exact (hctlInv 0 0).1 ⟨rfl, rfl, by rw [← hpc0eq]; exact hcond.2.2⟩
-    · obtain ⟨-, hr0, -⟩ := hcond
+      exact (hctlInv 0 0).1 ⟨rfl, rfl, by rw [← hpc0eq]; exact hnew⟩
+    · obtain ⟨-, hr0, hnew⟩ := hcond
       subst hr0
       rw [updAtSelf]
       show ((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0 = 0
       rw [haj.2.1 0]
-      exact (hctlInv 0 0).2.1 ⟨rfl, rfl, by rw [← hpc0eq]; exact hcond.2.2⟩
+      exact (hctlInv 0 0).2.1 ⟨rfl, rfl, by rw [← hpc0eq]; exact hnew⟩
     · rw [updAtSelf]
       show ((u.ctl 0).atJoin (elaborateText p_preempt)).lab r =
         (if (0 : Ctx) = 0 ∧ r = 0 ∧
