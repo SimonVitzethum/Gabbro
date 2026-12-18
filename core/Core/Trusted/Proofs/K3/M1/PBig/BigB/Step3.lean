@@ -105,9 +105,9 @@ def takeNoneSucc (t : TCtl) (m q pc : Nat) : TCtl :=
       pc := pc + 1 }
 
 /-- A taken answer and advance keep the pc-indexed facts at the successor. -/
-theorem pcFacts_take_next {pc m q j : Nat} {msg : Message} {t : TCtl}
+theorem pcFacts_take_next {pc m q j : Nat} {msg : Message} {t : TCtl} {pd : Pending}
     (ht : PBigPcFacts pc t) (hpcEq : pc = t.pc) (hjoin : joinLabel (t.lab q) t.ctlLab = 0)
-    (hmsgv : msg.label = 0 ∧ msg.payload < 2 ^ 64)
+    (hmsgv : msg.label = 0 ∧ msg.payload < 2 ^ 64) (hp : pd.view.pc ≤ pc + 1)
     (hrel6 : ((pBigBase + 119 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 121) →
       (takeSucc t m q j msg t.pc).rel 6 = true ∧
       (takeSucc t m q j msg t.pc).reg 6 < 2 ^ 64) ∧
@@ -144,7 +144,8 @@ theorem pcFacts_take_next {pc m q j : Nat} {msg : Message} {t : TCtl}
     (h5 : (pc + 1 = pBigBase + 1 ∨ pc + 1 = pBigBase + 2 ∨
       pc + 1 = pBigBase + 3 ∨ pc + 1 = pBigBase + 140) →
       (takeSucc t m q j msg t.pc).reg 5 = 1) :
-    PBigPcFacts (takeSucc t m q j msg t.pc).pc (takeSucc t m q j msg t.pc) := by
+    PBigPcFacts ({ takeSucc t m q j msg t.pc with owed := some pd } : TCtl).pc
+      { takeSucc t m q j msg t.pc with owed := some pd } := by
   obtain ⟨hlab, hcapLab, hmsgLab, hctl, hrel, -, -, -, -, -, -, -, -, -, -, -, -, -, hmsg, howed, hcapall⟩ := ht
   subst hpcEq
   refine ⟨hlab, hcapLab, ?_, hctl, hrel, hrel6, h0z, h0s, h0t, h2, h30, h31, h5,
@@ -182,11 +183,13 @@ theorem pcFacts_take_next {pc m q j : Nat} {msg : Message} {t : TCtl}
         rw [if_neg h1m]
       exact hmsg mm (by rw [h1] at hmm; exact hmm)
   · intro q hq
-    exact le_trans (howed q hq) (Nat.le_succ t.pc)
+    have hq2 : q = pd := (Option.some.inj hq).symm
+    subst hq2
+    exact hp
 
 /-- An untaken answer and advance keep the pc-indexed facts at the successor. -/
-theorem pcFacts_takeNone_next {pc m q : Nat} {t : TCtl}
-    (ht : PBigPcFacts pc t) (hpcEq : pc = t.pc) (hjoin : joinLabel (t.lab q) t.ctlLab = 0)
+theorem pcFacts_takeNone_next {pc m q : Nat} {t : TCtl} {pd : Pending}
+    (ht : PBigPcFacts pc t) (hpcEq : pc = t.pc) (hjoin : joinLabel (t.lab q) t.ctlLab = 0) (hp : pd.view.pc ≤ pc + 1)
     (hrel6 : ((pBigBase + 119 ≤ pc + 1 ∧ pc + 1 ≤ pBigBase + 121) →
       (takeNoneSucc t m q t.pc).rel 6 = true ∧
       (takeNoneSucc t m q t.pc).reg 6 < 2 ^ 64) ∧
@@ -223,7 +226,8 @@ theorem pcFacts_takeNone_next {pc m q : Nat} {t : TCtl}
     (h5 : (pc + 1 = pBigBase + 1 ∨ pc + 1 = pBigBase + 2 ∨
       pc + 1 = pBigBase + 3 ∨ pc + 1 = pBigBase + 140) →
       (takeNoneSucc t m q t.pc).reg 5 = 1) :
-    PBigPcFacts (takeNoneSucc t m q t.pc).pc (takeNoneSucc t m q t.pc) := by
+    PBigPcFacts ({ takeNoneSucc t m q t.pc with owed := some pd } : TCtl).pc
+      { takeNoneSucc t m q t.pc with owed := some pd } := by
   obtain ⟨hlab, hcapLab, hmsgLab, hctl, hrel, -, -, -, -, -, -, -, -, -, -, -, -, -, hmsg, howed, hcapall⟩ := ht
   subst hpcEq
   refine ⟨hlab, hcapLab, ?_, hctl, hrel, hrel6, h0z, h0s, h0t, h2, h30, h31, h5,
@@ -259,6 +263,8 @@ theorem pcFacts_takeNone_next {pc m q : Nat} {t : TCtl}
         rw [if_neg h1m]
       exact hmsg mm (by rw [h1] at hmm; exact hmm)
   · intro q hq
-    exact le_trans (howed q hq) (Nat.le_succ t.pc)
+    have hq2 : q = pd := (Option.some.inj hq).symm
+    subst hq2
+    exact hp
 
 end Gabbro.Core.Goal.M1.BigB
