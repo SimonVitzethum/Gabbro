@@ -354,8 +354,8 @@ theorem r5_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
         induction h1 with
         | refl => exact h2
         | cons e hstep _ ih => exact ReachesBy.cons _ hstep (ih h2)
-      have hsplitR : ∀ (visMsg : Bool) (dMsg cellMsg wMsg visStore dStore cellStore wStore visSw dSw
-            cellSw wSw : Nat),
+      have hsplitR : ∀ (visMsg visStore visSw : Bool)
+            (dMsg cellMsg wMsg dStore cellStore wStore dSw cellSw wSw : Nat),
           (r5Evs dC cell1 w1 visA dA cell2 w2 visBr dBr cellBr wBr visAsk dAsk cellAsk wAsk
             visTake dTake cellTake wTake visMsg dMsg cellMsg wMsg visStore dStore cellStore
             wStore visSw dSw cellSw wSw) =
@@ -364,22 +364,22 @@ theorem r5_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
               visStore dStore cellStore wStore (Instr.store 1 2 2 .sc 0 1 none).readsArrival),
             some (.act 0 (some (.switchDomain 0 1)) visSw dSw cellSw wSw
               (Instr.switchDomain 1).readsArrival)] := by
-        intro visMsg dMsg cellMsg wMsg visStore dStore cellStore wStore visSw dSw cellSw wSw
+        intro visMsg visStore visSw dMsg cellMsg wMsg dStore cellStore wStore dSw cellSw wSw
         rw [hes1]; rfl
       refine ⟨r5Evs _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _,
         dC, cell1, w1, visA, dA, cell2, w2, visBr, dBr, cellBr, wBr, visAsk, dAsk, cellAsk,
         wAsk, visTake, dTake, cellTake, wTake,
         (visibleTo v5.ref none),
         (h.dur (.msgPayload 2 4) (v5.uarch (h.timingCell (v5.ref.dom 0))) (ctlView (v5.ctl 0) (.msgPayload 2 4))),
-        (h.timingCell (v5.ref.dom 0)), (h.touch (v5.uarch (h.timingCell (v5.ref.dom 0))) (.msgPayload 2 4)
-                  (touchOf (v5.ctl 0)
-                    ((((v5.ctl 0).atJoin (M.code r5))).set 2
-                      ((((v5.ctl 0).atJoin (M.code r5)).msg 4).elim 0 Msg.payload)
-                      (joinLabel (joinLabel
-                        ((((v5.ctl 0).atJoin (M.code r5)).msg 4).elim 0 Msg.label)
-                        (((v5.ctl 0).atJoin (M.code r5)).msgLab 4))
-                        (((v5.ctl 0).atJoin (M.code r5)).ctlLab))).next)
-                    (.msgPayload 2 4))),
+        (h.timingCell (v5.ref.dom 0)), (h.touch (v5.uarch (h.timingCell (v5.ref.dom 0)))
+                (.msgPayload 2 4) (touchOf (v5.ctl 0)
+                  ((((v5.ctl 0).atJoin (M.code r5))).set 2
+                    ((((v5.ctl 0).atJoin (M.code r5)).msg 4).elim 0 Msg.payload)
+                    (joinLabel (joinLabel
+                      ((((v5.ctl 0).atJoin (M.code r5)).msg 4).elim 0 Msg.label)
+                      (((v5.ctl 0).atJoin (M.code r5)).msgLab 4))
+                      (((v5.ctl 0).atJoin (M.code r5)).ctlLab))).next
+                  (.msgPayload 2 4)))),
         (visibleTo v6.ref (some (.access 0 ⟨0, 0, true⟩ ⟨0, .write, 7, .sc, 7, none, 1, 0, 1⟩ none d5))),
         (h.dur (.store 1 2 2 .sc 0 1 none) (v6.uarch (h.timingCell (v6.ref.dom 0))) (ctlView (v6.ctl 0) (.store 1 2 2 .sc 0 1 none))),
         (h.timingCell (v6.ref.dom 0)),
