@@ -169,7 +169,7 @@ theorem liveB_succ_of_unchanged {M : CodeModel} (F : PBigFacts M) {x : Execution
            intro f e0 hf hf1 hf2
            have hfi : f = i := by omega
            subst hfi
-           have hee : e = e0 := Option.some.inj (hev.symm.trans hf)
+           have hee := Option.some.inj (hev.symm.trans hf)
            subst hee
            refine ⟨?_, ?_, ?_⟩
            · intro c h d shp hcon hEqB
