@@ -41,6 +41,7 @@ theorem not_stepHb_adjacent_grant_revoke {run : Run} {i dd : Nat} {cap : Cap}
     {a b : Nat} (h : StepHb run a b) (ha : i ≤ a) (hb : b ≤ i + 1) : False := by
   induction h with
   | po hij h1 h2 hctx _ _ =>
+    intro ha hb
     have hai : a = i := by omega
     have hbj : b = i + 1 := by omega
     subst hai
@@ -51,6 +52,7 @@ theorem not_stepHb_adjacent_grant_revoke {run : Run} {i dd : Nat} {cap : Cap}
     simp only [Step.ctx] at hctx
     cases hctx
   | sync hsync =>
+    intro ha hb
     obtain ⟨hab, hcases⟩ := hsync
     have hai : a = i := by omega
     have hbj : b = i + 1 := by omega
@@ -64,20 +66,22 @@ theorem not_stepHb_adjacent_grant_revoke {run : Run} {i dd : Nat} {cap : Cap}
       ⟨c, c', s, hj1, hi1, -⟩ | ⟨c, c', c'', hi1, hj1, -⟩ |
       ⟨c, v, e, a, d, c', hcap, hi1, hj1, -, -, -⟩ |
       ⟨c, v, e, c', hcap, hi1, hj1, -, -, -⟩
-    · rw [hi] at hi1; cases hi1
-    · rw [hi] at hi1; cases hi1
-    · rw [hi] at hi1; cases hi1
-    · rw [hj] at hj1; cases hj1
-    · rw [hi] at hi1; cases hi1
-    · rw [hi] at hi1; cases hi1
-    · rw [hi] at hi1; cases hi1
-    · rw [hi] at hi1; cases hi1
-    · rw [hi] at hi1; cases hi1
-    · rw [hj] at hj1; cases hj1
-    · rw [hi] at hi1; cases hi1
-    · rw [hi] at hi1; cases hi1
-    · rw [hi] at hi1; cases hi1
-  | trans h1 h2 ih1 ih2 => exact ih1 (by assumption) (Nat.le_trans (stepHb_le h2) (by assumption))
+    · cases Option.some.inj (hi1.symm.trans hi)
+    · cases Option.some.inj (hi1.symm.trans hi)
+    · cases Option.some.inj (hi1.symm.trans hi)
+    · cases Option.some.inj (hj1.symm.trans hj)
+    · cases Option.some.inj (hi1.symm.trans hi)
+    · cases Option.some.inj (hi1.symm.trans hi)
+    · cases Option.some.inj (hi1.symm.trans hi)
+    · cases Option.some.inj (hi1.symm.trans hi)
+    · cases Option.some.inj (hi1.symm.trans hi)
+    · cases Option.some.inj (hj1.symm.trans hj)
+    · cases Option.some.inj (hi1.symm.trans hi)
+    · cases Option.some.inj (hi1.symm.trans hi)
+    · cases Option.some.inj (hi1.symm.trans hi)
+  | trans h1 h2 ih1 ih2 =>
+    intro ha hb
+    exact ih1 ha (Nat.le_trans (stepHb_le h2) hb)
 
 /-- The share step of `p_out`: context `0` advances one line, every register
     kept, the shared cell's handle now held by context `1`. -/
@@ -148,11 +152,12 @@ theorem out_not_raceFree_run :
       M1.rowsHold p_out hw ∧
       ReachesBy (M1.step p_out hw) (M1.init p_out) es u ∧
       ¬ RaceFree (M1.start p_out) (emitted CEv.emit es) := by
+  have hE : M1.elaborate = elaborateText := rfl
   obtain ⟨h, hrows, hplat, hpage, -, -⟩ := out_rowsHold_witness hE
   have hu0 : OutInv (M1.init p_out) := outInv_init
   have hpc0 : ((M1.init p_out).ctl 0).pc = 8 := out_pc_init hE
   have hinstr3 : (M1.code p_out).instr ((M1.init p_out).ctl 0).pc =
-      some (.const 3 1) := by rw [hpc0]; exact out_instr3 hE
+      some (.const 3 1) := by rw [hpc0]; exact Gabbro.Core.Goal.M1.OutNV.out_instr3 hE
   obtain ⟨v1, e1, hs1, hu1, hcell1, hpc1, hreg31, -, -⟩ :=
     out_const_step hu0 (show (1 : Nat) < 2 ^ 64 by omega) hpc0 hinstr3
   have hcells1 : ∀ b, v1.ref.cells b = none := by
@@ -160,7 +165,7 @@ theorem out_not_raceFree_run :
     rw [hcell1]
     exact out_cells_init b
   have hinstr4 : (M1.code p_out).instr (v1.ctl 0).pc =
-      some (.allocP 1 9 3 0 0) := by rw [hpc1]; exact out_instr4 hE
+      some (.allocP 1 9 3 0 0) := by rw [hpc1]; exact Gabbro.Core.Goal.M1.OutNV.out_instr4 hE
   have hover0 : ∀ b cell, v1.ref.cells b = some cell → cell.state ≠ .freed →
       b + cell.size ≤ 0 ∨ 0 + 512 ≤ b := by
     intro b cell hc _
@@ -182,7 +187,7 @@ theorem out_not_raceFree_run :
       rw [updAtOther _ _ hb, hcells1 b] at hc
       cases hc
   have hinstr5 : (M1.code p_out).instr (v2.ctl 0).pc =
-      some (.branch 9 12) := by rw [hpc2]; exact out_instr5 hE
+      some (.branch 9 12) := by rw [hpc2]; exact Gabbro.Core.Goal.M1.OutNV.out_instr5 hE
   have hreg9ne2 : (v2.ctl 0).reg 9 ≠ 0 := by rw [hreg92]; omega
   obtain ⟨v3, e3, hs3, hu3, hcell3, hpc3, hregpres3, hcappres3⟩ :=
     out_branch_step hu2 hpc2 hreg9ne2 hinstr5
@@ -192,7 +197,7 @@ theorem out_not_raceFree_run :
     rw [hcell3] at hc
     exact hcells2 b cell hc
   have hinstr7 : (M1.code p_out).instr (v3.ctl 0).pc =
-      some (.const 0 0) := by rw [hpc3]; exact out_instr7 hE
+      some (.const 0 0) := by rw [hpc3]; exact Gabbro.Core.Goal.M1.OutNV.out_instr7 hE
   obtain ⟨v4, e4, hs4, hu4, hcell4, hpc4, -, hregpres4, hcappres4⟩ :=
     out_const_step hu3 (show (0 : Nat) < 2 ^ 64 by omega) hpc3 hinstr7
   have hcells4 : ∀ b cell, v4.ref.cells b = some cell →
@@ -204,7 +209,7 @@ theorem out_not_raceFree_run :
     rw [hregpres4 9 (by omega), hregpres3 9]
     exact hreg92
   have hinstr8 : (M1.code p_out).instr (v4.ctl 0).pc =
-      some (.const 2 7) := by rw [hpc4]; exact out_instr8 hE
+      some (.const 2 7) := by rw [hpc4]; exact Gabbro.Core.Goal.M1.OutNV.out_instr8 hE
   obtain ⟨v5, e5, hs5, hu5, hcell5, hpc5, -, hregpres5, hcappres5⟩ :=
     out_const_step hu4 (show (7 : Nat) < 2 ^ 64 by omega) hpc4 hinstr8
   have hcells5 : ∀ b cell, v5.ref.cells b = some cell →
@@ -213,7 +218,7 @@ theorem out_not_raceFree_run :
     rw [hcell5] at hc
     exact hcells4 b cell hc
   have hinstr9 : (M1.code p_out).instr (v5.ctl 0).pc =
-      some (.store 1 0 2 .sc 0 1 none) := by rw [hpc5]; exact out_instr9 hE
+      some (.store 1 0 2 .sc 0 1 none) := by rw [hpc5]; exact Gabbro.Core.Goal.M1.OutNV.out_instr9 hE
   obtain ⟨v6, e6, hs6, hu6, hcell6, hpc6, hregpres6⟩ :=
     out_store_step hu5 hpc5 hinstr9
   have hcells6 : ∀ b cell, v6.ref.cells b = some cell →
@@ -222,7 +227,7 @@ theorem out_not_raceFree_run :
     rw [hcell6] at hc
     exact hcells5 b cell hc
   have hinstr10 : (M1.code p_out).instr (v6.ctl 0).pc =
-      some (.const 3 1) := by rw [hpc6]; exact out_instr10 hE
+      some (.const 3 1) := by rw [hpc6]; exact Gabbro.Core.Goal.M1.OutNV.out_instr10 hE
   obtain ⟨v7, e7, hs7, hu7, hcell7, hpc7, hreg37, -, -⟩ :=
     out_const_step hu6 (show (1 : Nat) < 2 ^ 64 by omega) hpc6 hinstr10
   have hcells7 : ∀ b cell, v7.ref.cells b = some cell →
@@ -231,7 +236,7 @@ theorem out_not_raceFree_run :
     rw [hcell7] at hc
     exact hcells6 b cell hc
   have hinstr11 : (M1.code p_out).instr (v7.ctl 0).pc =
-      some (.grant 1 3 none) := by rw [hpc7]; exact out_instr11 hE
+      some (.grant 1 3 none) := by rw [hpc7]; exact Gabbro.Core.Goal.M1.OutNV.out_instr11 hE
   obtain ⟨v8, e8, hs8, hu8, hcell8, hpc8, hregpres8⟩ :=
     out_grant_step hu7 hpc7 hinstr11
   have hcells8 : ∀ b cell, v8.ref.cells b = some cell →
@@ -240,7 +245,7 @@ theorem out_not_raceFree_run :
     rw [hcell8] at hc
     exact hcells7 b cell hc
   have hinstr12 : (M1.code p_out).instr (v8.ctl 0).pc =
-      some (.const 3 1) := by rw [hpc8]; exact out_instr12 hE
+      some (.const 3 1) := by rw [hpc8]; exact Gabbro.Core.Goal.M1.OutNV.out_instr12 hE
   obtain ⟨v9, e9, hs9, hu9, hcell9, hpc9, hreg39, -, -⟩ :=
     out_const_step hu8 (show (1 : Nat) < 2 ^ 64 by omega) hpc8 hinstr12
   have hcells9 : ∀ b cell, v9.ref.cells b = some cell →
@@ -249,7 +254,7 @@ theorem out_not_raceFree_run :
     rw [hcell9] at hc
     exact hcells8 b cell hc
   have hinstr13 : (M1.code p_out).instr (v9.ctl 0).pc =
-      some (.allocP 1 9 3 0 0) := by rw [hpc9]; exact out_instr13 hE
+      some (.allocP 1 9 3 0 0) := by rw [hpc9]; exact Gabbro.Core.Goal.M1.OutNV.out_instr13 hE
   have hover512 : ∀ b cell, v9.ref.cells b = some cell → cell.state ≠ .freed →
       b + cell.size ≤ 512 ∨ 512 + 512 ≤ b := by
     intro b cell hc _
@@ -267,12 +272,12 @@ theorem out_not_raceFree_run :
   obtain ⟨v10, e10, hs10, hu10, hpc10, hreg910, hreg310, hcap10, hcells10eq⟩ :=
     out_allocP_step hpage hu9 (Or.inr rfl) hpc9 hinstr13 hreg39 hbase512 hover512
   have hinstr14 : (M1.code p_out).instr (v10.ctl 0).pc =
-      some (.branch 9 21) := by rw [hpc10]; exact out_instr14 hE
+      some (.branch 9 21) := by rw [hpc10]; exact Gabbro.Core.Goal.M1.OutNV.out_instr14 hE
   have hreg9ne10 : (v10.ctl 0).reg 9 ≠ 0 := by rw [hreg910]; omega
   obtain ⟨v11, e11, hs11, hu11, hcells11eq, hpc11, hregpres11, hcappres11⟩ :=
     out_branch_step hu10 hpc10 hreg9ne10 hinstr14
   have hinstr16 : (M1.code p_out).instr (v11.ctl 0).pc =
-      some (.const 3 1) := by rw [hpc11]; exact out_instr16 hE
+      some (.const 3 1) := by rw [hpc11]; exact Gabbro.Core.Goal.M1.OutNV.out_instr16 hE
   obtain ⟨v12, e12, hs12, hu12, hcells12eq, hpc12, hreg312, -, hcappres12⟩ :=
     out_const_step hu11 (show (1 : Nat) < 2 ^ 64 by omega) hpc11 hinstr16
   have hreg311 : (v11.ctl 0).reg 3 = 1 := by
@@ -282,14 +287,15 @@ theorem out_not_raceFree_run :
     rw [hcappres12 1, hcappres11 1]
     exact hcap10
   have hinstr17 : (M1.code p_out).instr (v12.ctl 0).pc =
-      some (.share 1 3) := by rw [hpc12]; exact out_instr17 hE
+      some (.share 1 3) := by rw [hpc12]; exact Gabbro.Core.Goal.M1.OutNV.out_instr17 hE
   obtain ⟨v13, e13, hs13, hu13, hcells13eq, hpc13, hcappres13, hheld1⟩ :=
     out_share_step_full hu12 hpc12 hinstr17 hreg312 hcap12
   have hcap13 : (v13.ctl 0).cap 1 = ⟨512, 0, true⟩ := (hcappres13 1).trans hcap12
   have hcell2 : v13.ref.cells 512 =
-      some { size := 512, owner := v9.ref.dom 0, gen := 0, label := 0,
-        kind := .data, purpose := 0, state := .live, layout := rawLayout 512,
-        exec := false } := by
+      some
+        { size := 512, owner := v9.ref.dom 0, gen := 0, label := 0,
+          kind := .data, purpose := 0, state := .live, layout := rawLayout 512,
+          exec := false } := by
     rw [hcells13eq, hcells12eq, hcells11eq, hcells10eq, updAtSelf, hbase512]
   have husableG : Usable v13.ref 1 ⟨512, 0, true⟩ :=
     ⟨hheld1, _, hcell2, rfl, rfl⟩
@@ -300,7 +306,7 @@ theorem out_not_raceFree_run :
       out_decl_device_false 2⟩
     rw [pOut_decl.2.2]
   obtain ⟨v15, e15, hs15, dR, cellR, wR, rdR, hEmitR⟩ :=
-    out_revoke_step_full hu13 hpc13 (by rw [hpc13]; exact out_instr23 rfl) hcap13
+    out_revoke_step_full hu13 hpc13 (by rw [hpc13, out_code_eq (M := M1) rfl]; exact out_instr23) hcap13
   have hstepEq : M1.step p_out h =
       CStep (elaborateText p_out) (Decl.ofText p_out) h := by
     simp only [CodeModel.step, CodeModel.decl, out_code_eq (M := M1) rfl]
