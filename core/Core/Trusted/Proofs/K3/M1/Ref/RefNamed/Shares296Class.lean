@@ -126,7 +126,9 @@ theorem execsB296_empty {M : CodeModel} (hE : M.elaborate = elaborateText) {hw :
     fun i l v hi => (mem4_no_fault hmem hi).elim,
     fun i hi => (mem4_no_crash hmem hi).elim, fun _ => mem4_mca hmem,
     hnoise,
-    fun i l hi => (mem4_no_writeBack hmem hi).elim, ?_, rfl⟩,
+    fun i l hi => (mem4_no_writeBack hmem hi).elim,
+    fun i l hi => (mem4_no_drainDev hmem hi).elim,
+    fun i hh e hi => (mem4_no_devWrite hmem hi).elim, ?_, rfl⟩,
     ?_, fun i c m hi => (mem4_no_recv hmem hi).elim,
     fun i hh e a d hi => (mem4_no_access hmem hi).elim,
     fun i l v hi => (mem4_no_fault hmem hi).elim,
@@ -185,7 +187,9 @@ theorem execsB296 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
     fun i cell w hi => by
       have hc := evs296_cases hi
       rcases hc with h1 | h1 <;> simp only [tickEvN, touchEvN, reduceCtorEq] at h1,
-    fun i l hi => (mem4_no_writeBack evs296_mem hi).elim, ?_, rfl⟩,
+    fun i l hi => (mem4_no_writeBack evs296_mem hi).elim,
+    fun i l hi => (mem4_no_drainDev evs296_mem hi).elim,
+    fun i hh e hi => (mem4_no_devWrite evs296_mem hi).elim, ?_, rfl⟩,
     ?_, fun i c m hi => (mem4_no_recv evs296_mem hi).elim,
     fun i hh e a d hi => (mem4_no_access evs296_mem hi).elim,
     fun i l v hi => (mem4_no_fault evs296_mem hi).elim,
@@ -327,7 +331,7 @@ theorem k3m1_nv296 {M : CodeModel} (hE : M.elaborate = elaborateText)
   · obtain ⟨e, hevent, hctx, hsync, -⟩ := hadv
     have hofw : e.ofHw = false := by
       cases e <;> simp_all only [Ev.synchronizes, Ev.ofHw]
-    obtain ⟨-, -, -, -, -, -, -, -, hforall, -⟩ := hzB.1
+    obtain ⟨-, -, -, -, -, -, -, -, -, -, hforall, -⟩ := hzB.1
     obtain ⟨evs0, hev0, hth, -⟩ := hforall 0
     have hthread := (hth (houtside 0)).1
     have hmem : (i, e) ∈ evs0 := hev0.1 i e hevent (Or.inl ⟨hctx, hofw⟩)
