@@ -177,8 +177,10 @@ theorem effect_of {s : State} {r : Step} (hm : memorySafeAt s r) (l : Loc) : Wor
       obtain ⟨c1, E1⟩ := p0
       refine WordEffect.write E1.value ?_ rfl (by
         intro v' hv
-        rw [hp0] at hv
-        exact (List.mem_cons.mp hv).elim (fun h => Or.inl (Prod.mk.inj h).2) Or.inr) hl ?_
+        have hv' : (l, v') ∈ (s.devPending.find? (fun p => p.2.loc = l')).elim s.dirty
+            (fun p => (l', p.2.value) :: s.dirty) := hv
+        rw [hp0] at hv'
+        exact (List.mem_cons.mp hv').elim (fun h => Or.inl (Prod.mk.inj h).2) Or.inr) hl ?_
         (fun h => h) (fun h => h)
         (fun h => by cases h)
       · show (if l = l' then ((s.devPending.find? (fun p => p.2.loc = l')).elim (s.word l)
@@ -188,11 +190,12 @@ theorem effect_of {s : State} {r : Step} (hm : memorySafeAt s r) (l : Loc) : Wor
         rw [hp0]
     · refine WordEffect.none ?_ rfl (by
         intro v hv
+        have hv' : (l, v) ∈ (s.devPending.find? (fun p => p.2.loc = l')).elim s.dirty
+            (fun p => (l', p.2.value) :: s.dirty) := hv
         cases hf : s.devPending.find? (fun p => p.2.loc = l') with
-        | none => exact hv
+        | none => exact hv'
         | some p0 =>
-          rw [hf] at hv
-          have hv' : (l, v) ∈ (l', p0.2.value) :: s.dirty := hv
+          rw [hf] at hv'
           rcases List.mem_cons.mp hv' with h | h
           · exact absurd (Prod.mk.inj h).1 (fun hh => hl hh.symm)
           · exact h) (fun h => hl h) (fun h => h) (fun h => h)
