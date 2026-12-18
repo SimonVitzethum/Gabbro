@@ -53,8 +53,8 @@ def exchanges (img : SImage) (tr : STrace) (c : Nat) : List (Bool × Nat × Nat 
     | _ => none
 
 /-- Everything the contexts sent and received, in order, each with its context: what the system calls of the
-    trace exchanged with the outside, the memory sent with an output included, every forced exit of a started
-    thread of another context (of one that ended by itself as well: forcing it out changes nothing) (as
+    trace exchanged with the outside, the memory sent with an output included, every stop taking effect
+    on a started thread of another context (of one that ended by itself as well: stopping it changes nothing) (as
     `Goal.aExchangesAll`: an input on channel `2` naming the context forced out),
     and every crash (as `Ref.crashExchange`: context `0`, an input on channel `1`, which no input uses); a
     trap is coded on channel `3`, which no input uses either, and A has no trap image, so the exchange
@@ -65,13 +65,14 @@ def exchangesAll (img : SImage) (tr : STrace) : List (Nat × Bool × Nat × Nat 
       | some c => match img.io.output n args, img.io.input n args with
         | some (ch, q, v), _ => some (c, true, ch, q, v, sentBytes img s k n args)
         | none, some q => some (c, false, 0, q, word r, ps.flatMap fun p => p.addr :: p.bytes.length :: p.bytes)
-        | none, none =>
-          if img.io.stops n = true ∧ args.getD 0 0 ≠ k then
-            match s.threads (args.getD 0 0) with
-            | some u => (img.decl.ctxOf u.entry).map fun c' => (c, false, 2, c', 0, [])
-            | none => none
-          else none
+        | none, none => none
       | none => none
+    | some (s, SEv.stopNow j k) => match s.threads k, s.threads j with
+      | some _, some u => (img.decl.ctxOf u.entry).map fun c' =>
+          match (s.threads k).bind (fun t => img.decl.ctxOf t.entry) with
+          | some c => (c, false, 2, c', 0, [])
+          | none => (0, false, 2, c', 0, [])
+      | _, _ => none
     | some (_, SEv.crash) => some (0, false, 1, 0, 0, [])
     | some (_, SEv.trap _) => some (0, false, 3, 0, 0, [])
     | _ => none
@@ -168,10 +169,13 @@ def SysRun (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (n : N
   (∀ k, k < n → Runs (imgs k) (oss k) (hws k) (trs k)) ∧ (∀ k, n ≤ k → trs k = [] ∧ ∀ i, dlv k i = none) ∧
   (∀ l ∈ w, ∀ e ∈ l.ends,
     (∀ i j v, dlv e.1 i = some j → SendsOn (imgs e.1) (trs e.1) i e.2.1 v →
-      RecvsOn (imgs e.2.2.1) (trs e.2.2.1) j e.2.2.2 v) ∧
+      ∃ v', RecvsOn (imgs e.2.2.1) (trs e.2.2.1) j e.2.2.2 v' ∧
+        ((hws e.2.2.1).authenticLink = true → v' = v)) ∧
     (∀ i i' j' v v', i < i' → SendsOn (imgs e.1) (trs e.1) i e.2.1 v → SendsOn (imgs e.1) (trs e.1) i' e.2.1 v' →
-      dlv e.1 i' = some j' → ∃ j, dlv e.1 i = some j ∧ j < j') ∧
-    ∀ j v, RecvsOn (imgs e.2.2.1) (trs e.2.2.1) j e.2.2.2 v → ∃ i, dlv e.1 i = some j ∧ SendsOn (imgs e.1) (trs e.1) i
+      dlv e.1 i' = some j' → (hws e.2.2.1).authenticLink = true →
+        ∃ j, dlv e.1 i = some j ∧ j < j') ∧
+    ∀ j v, RecvsOn (imgs e.2.2.1) (trs e.2.2.1) j e.2.2.2 v → (hws e.2.2.1).authenticLink = true →
+      ∃ i, dlv e.1 i = some j ∧ SendsOn (imgs e.1) (trs e.1) i
       e.2.1 v) ∧
   ∃ rank : Nat → Nat → Nat, (∀ k i j, k < n → i < j → j < (trs k).length → rank k i < rank k j) ∧
     ∀ l ∈ w, ∀ e ∈ l.ends, ∀ i j v, dlv e.1 i = some j → SendsOn (imgs e.1) (trs e.1) i e.2.1 v →
@@ -292,7 +296,8 @@ def FairSysS (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (n :
     for ever, each for a linked message from another member's program that no longer comes. -/
 def SystemKept (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (n : Nat) (w : List SLink) : Prop :=
   ((∀ l ∈ w, DualLink imgs l) → ∀ trs dlv, SysRun imgs oss hws n w trs dlv →
-    (∀ l ∈ w, ∀ e ∈ l.ends, ∀ q side ts, (imgs e.1).decl.session e.2.1 = some (q, side, ts) →
+    (∀ l ∈ w, (hws l.a).authenticLink = true → (hws l.b).authenticLink = true →
+      ∀ e ∈ l.ends, ∀ q side ts, (imgs e.1).decl.session e.2.1 = some (q, side, ts) →
       SessionWalksStarts ts 0 (endViewSegS imgs trs dlv e side)) ∧
     ((∀ k (i : Nat) (s : SState), (trs k)[i]? ≠ some (s, SEv.crash)) →
     (CallersBelow imgs w → ∀ k t th s, k < n → SRun (imgs k) (oss k) (hws k) (SState.start (oss k)) (trs k) s →

@@ -190,37 +190,37 @@ theorem cS_run {M : CodeModel} {hw : S.SHw} (hbuf : hw.bufLimit = some 0)
     cS_threads0 hw
   have h0 : cS0.threads 0 = some cT0 := rfl
   refine S.SRun.cons (step_exec_movRI hbuf (by omega) h0 cT0_facts.2.1 cT0_facts.2.2.1
-      cT0_facts.2.2.2.1 (by rw [cT0_facts.1]; exact hc0))
+      cT0_facts.2.2.2.1 (by rw [cT0_facts.1]; exact hc0) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide))
     (S.SRun.cons (step_exec_movRI hbuf (by omega) hS1 cT1_facts.2.1 cT1_facts.2.2.1
-        cT1_facts.2.2.2 (by rw [cT1_facts.1]; exact hc1))
+        cT1_facts.2.2.2 (by rw [cT1_facts.1]; exact hc1) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide))
       (S.SRun.cons (step_exec_movRI hbuf (by omega) hS2 cT2_facts.2.1 cT2_facts.2.2.1
-          cT2_facts.2.2.2 (by rw [cT2_facts.1]; exact hc2))
+          cT2_facts.2.2.2 (by rw [cT2_facts.1]; exact hc2) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide))
         (S.SRun.cons (step_exec_movRI hbuf (by omega) hS3 cT3_facts.2.1 cT3_facts.2.2.1
-            cT3_facts.2.2.2 (by rw [cT3_facts.1]; exact hc3))
+            cT3_facts.2.2.2 (by rw [cT3_facts.1]; exact hc3) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide))
           (S.SRun.cons (step_exec_movRI hbuf (by omega) hS4 cT4_facts.2.1 cT4_facts.2.2.1
-              cT4_facts.2.2.2 (by rw [cT4_facts.1]; exact hc4))
+              cT4_facts.2.2.2 (by rw [cT4_facts.1]; exact hc4) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide))
             (S.SRun.cons (step_call_out hbuf hS5 cT5_facts.2.1
                 (by rw [cT5_facts.1]; exact hc5) cT5_facts.2.2.2.2.1
                 cT5_facts.2.2.2.2.2.1 cT5_facts.2.2.2.2.2.2.1 cT5_facts.2.2.2.2.2.2.2.1
-                cT5_facts.2.2.2.1)
+                cT5_facts.2.2.2.1 (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide))
               (S.SRun.cons (step_exec_movRI hbuf (by omega) hS6 (cT6_facts hw).2.1
                   (cT6_facts hw).2.2.1 (cT6_facts hw).2.2.2.1
-                  (by rw [(cT6_facts hw).1]; exact hc6))
+                  (by rw [(cT6_facts hw).1]; exact hc6) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide))
                 (S.SRun.cons (step_exec_movRI hbuf (by omega) hS7 (cT7_facts hw).2.1
                     (cT7_facts hw).2.2.1 (cT7_facts hw).2.2.2.1
-                    (by rw [(cT7_facts hw).1]; exact hc7))
+                    (by rw [(cT7_facts hw).1]; exact hc7) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide))
                   (S.SRun.cons (step_wait hS8 (cT8_facts hw).2.1 (cT8_facts hw).2.2.1
-                      (by rw [(cT8_facts hw).1]; exact hc8) (cT8_facts hw).2.2.2.2.1)
+                      (by rw [(cT8_facts hw).1]; exact hc8) (cT8_facts hw).2.2.2.2.1 (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide))
                     (S.SRun.cons (step_offer hS9 (cT8w_facts hw).2.1
                         (by rw [(cT8w_facts hw).1]; exact hc8) (cT8w_facts hw).2.2.2.2.1)
                       (S.SRun.cons (step_call_in hbuf hS10 (cT8w_facts hw).2.1
                           (cT8w_facts hw).2.2.1 List.mem_cons_self
                           (by rw [(cT8w_facts hw).1]; exact hc8) (cT8w_facts hw).2.2.2.2.1
-                          (cT8w_facts hw).2.2.2.1)
+                          (cT8w_facts hw).2.2.2.1 (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide))
                         
                         (S.SRun.cons (step_exec_movRR hbuf hS11 (cT10_facts hw).2.1
                             (cT10_facts hw).2.2.1 (cT10_facts hw).2.2.2.1
-                            (by rw [(cT10_facts hw).1]; exact hc9))
+                            (by rw [(cT10_facts hw).1]; exact hc9) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide))
                           (S.SRun.nil _))))))))))))
 
 /-- The thread of `p_sessB` after `movRI rax 0`. -/
@@ -390,38 +390,38 @@ theorem bS_run {M : CodeModel} {hw : S.SHw} (hbuf : hw.bufLimit = some 0)
     bS_threads0 hw
   have h0 : bS0.threads 0 = some cT0 := rfl
   refine S.SRun.cons (step_exec_movRI hbuf (by omega) h0 cT0_facts.2.1 cT0_facts.2.2.1
-      cT0_facts.2.2.2.1 (by rw [cT0_facts.1]; exact hc0))
+      cT0_facts.2.2.2.1 (by rw [cT0_facts.1]; exact hc0) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide))
     (S.SRun.cons (step_exec_movRI hbuf (by omega) hS1 bT1_facts.2.1 bT1_facts.2.2.1
-        bT1_facts.2.2.2 (by rw [bT1_facts.1]; exact hc1))
+        bT1_facts.2.2.2 (by rw [bT1_facts.1]; exact hc1) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide))
       (S.SRun.cons (step_wait hS2 bT2_facts.2.1 bT2_facts.2.2.1
-          (by rw [bT2_facts.1]; exact hc2) bT2_facts.2.2.2.2.1)
+          (by rw [bT2_facts.1]; exact hc2) bT2_facts.2.2.2.2.1 (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide))
         (S.SRun.cons (step_offer hS3w bT2w_facts.2.1
             (by rw [bT2w_facts.1]; exact hc2) bT2w_facts.2.2.2.2.1)
           (S.SRun.cons (step_call_in hbuf hS3o bT2w_facts.2.1 bT2w_facts.2.2.1
               List.mem_cons_self (by rw [bT2w_facts.1]; exact hc2)
-              bT2w_facts.2.2.2.2.1 bT2w_facts.2.2.2.1)
+              bT2w_facts.2.2.2.2.1 bT2w_facts.2.2.2.1 (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide))
             (S.SRun.cons (step_exec_movRR hbuf hS4 (bT3_facts hw).2.1
                 (bT3_facts hw).2.2.1 (bT3_facts hw).2.2.2.1
-                (by rw [(bT3_facts hw).1]; exact hc3))
+                (by rw [(bT3_facts hw).1]; exact hc3) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide))
               (S.SRun.cons (step_exec_movRI hbuf (by omega) hS5 (bT4_facts hw).2.1
                   (bT4_facts hw).2.2.1 (bT4_facts hw).2.2.2.1
-                  (by rw [(bT4_facts hw).1]; exact hc4))
+                  (by rw [(bT4_facts hw).1]; exact hc4) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide))
                 (S.SRun.cons (step_exec_movRI hbuf (by omega) hS6 (bT5_facts hw).2.1
                     (bT5_facts hw).2.2.1 (bT5_facts hw).2.2.2.1
-                    (by rw [(bT5_facts hw).1]; exact hc5))
+                    (by rw [(bT5_facts hw).1]; exact hc5) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide))
                   (S.SRun.cons (step_exec_movRI hbuf (by omega) hS7 (bT6_facts hw).2.1
                       (bT6_facts hw).2.2.1 (bT6_facts hw).2.2.2.1
-                      (by rw [(bT6_facts hw).1]; exact hc6))
+                      (by rw [(bT6_facts hw).1]; exact hc6) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide))
                     (S.SRun.cons (step_exec_movRI hbuf (by omega) hS8 (bT7_facts hw).2.1
                         (bT7_facts hw).2.2.1 (bT7_facts hw).2.2.2.1
-                        (by rw [(bT7_facts hw).1]; exact hc7))
+                        (by rw [(bT7_facts hw).1]; exact hc7) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide))
                       (S.SRun.cons (step_exec_movRI hbuf (by omega) hS9 (bT8_facts hw).2.1
                           (bT8_facts hw).2.2.1 (bT8_facts hw).2.2.2.1
-                          (by rw [(bT8_facts hw).1]; exact hc8))
+                          (by rw [(bT8_facts hw).1]; exact hc8) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide))
                         (S.SRun.cons (step_call_out hbuf hS10 (bT9_facts hw).2.1
                             (by rw [(bT9_facts hw).1]; exact hc9) (bT9_facts hw).2.2.2.2.1
                             (bT9_facts hw).2.2.2.2.2.1 (bT9_facts hw).2.2.2.2.2.2.1
-                            (bT9_facts hw).2.2.2.2.2.2.2.1 (bT9_facts hw).2.2.2.1)
+                            (bT9_facts hw).2.2.2.2.2.2.2.1 (bT9_facts hw).2.2.2.1 (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide))
                           (S.SRun.nil _))))))))))))
 
 end Gabbro.Core.Goal.M1.Session2

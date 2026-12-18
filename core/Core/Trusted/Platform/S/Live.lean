@@ -35,8 +35,9 @@ def WaitsOutside (s : SState) (k : Nat) : Prop :=
 
 end
 
-/-- A strongly fair scheduler: a thread that can step again and again does step again and again, every
-    buffered store reaches memory or the buffer empties otherwise (a stop drains it), and every issued flush
+/-- A strongly fair scheduler: a thread that can step again and again does step again and again (a stop
+    signalled by it takes effect: the `stopNow` step is its own), every
+    buffered store reaches memory or the buffer empties otherwise, and every issued flush
     completes, unless the machine crashes first. -/
 def Fair (img : SImage) (os : Os) (hw : SHw) (st : Nat → SState) (lb : Nat → SEv) : Prop :=
   (∀ k, (∀ n, ∃ m, n ≤ m ∧ Enabled img os hw (st m) k) → ∀ n, ∃ m, n ≤ m ∧ ((lb m).thread = some k ∨ lb m = .crash)) ∧
@@ -163,6 +164,71 @@ def Continues (os : Os) (hw : SHw) : Prop :=
       tr.length ≤ m ∧ m < tr.length + tr'.length ∧
       Advances img os hw (fun i => ((tr ++ tr')[i]?).elim s' Prod.fst) (fun i => ((tr ++ tr')[i]?).elim .crash Prod.snd)
         m k
+
+/-- The run ends in the start `n` with every thread done: at its last step no thread runs. -/
+def STrace.DoneIn (tr : STrace) (n : Nat) : Prop :=
+  tr.startOf (tr.length - 1) = n ∧ ∀ s e, tr.getLast? = some (s, e) → ∀ k t, s.threads k = some t →
+    t.done = true
+
+/-- Under the range renaming `θ` of the addresses of `tr₁`, the telling in the start `n` of both runs
+    agrees as far as both go. -/
+def ToldAgree (tr₁ tr₂ : STrace) (n : Nat) (θ : Nat → Nat) : Prop :=
+  RangeRenaming img tr₁ tr₂ n θ ∧ ∀ c', toldIn img θ tr₁ c' n <+: toldIn img (fun a => a) tr₂ c' n ∨
+    toldIn img (fun a => a) tr₂ c' n <+: toldIn img θ tr₁ c' n
+
+/-- Determinism on S: when some range renaming of a start's addresses makes the telling agree, some
+    such renaming also makes every context do the same in that start (a prefix of the other until one
+    stops; the same when both end the start with every thread done). A requested mapping's success,
+    failure and size are behaviour; the base the host chose is neither told nor behaviour as a number. -/
+def Deterministic (os : Os) (hw : SHw) : Prop :=
+  img.decl.deterministic = true → hw.cpuFaults = false → ∀ tr₁ tr₂, Runs img os hw tr₁ → Runs img os hw tr₂
+    →
+    ∀ n, (∃ θ, ToldAgree img tr₁ tr₂ n θ) → ∃ θ, ToldAgree img tr₁ tr₂ n θ ∧
+      (∀ c, behaviourIn img θ tr₁ c n <+: behaviourIn img (fun a => a) tr₂ c n ∨
+        behaviourIn img (fun a => a) tr₂ c n <+: behaviourIn img θ tr₁ c n) ∧
+      ((∀ c', toldIn img θ tr₁ c' n = toldIn img (fun a => a) tr₂ c' n) → tr₁.DoneIn n → tr₂.DoneIn n →
+        ∀ c, behaviourIn img θ tr₁ c n = behaviourIn img (fun a => a) tr₂ c n)
+
+/-- The steps of the environment and the hardware along a run, in order: writes of outside parties, crashes,
+    faults of memory and faults of the processor; a run that stands for another takes the same ones, so it
+    cannot invent a fault or a write to reach what it must show. -/
+def envSeq (tr : STrace) : List SEv :=
+  tr.filterMap fun p => match p.2 with
+    | .outside .. | .crash | .fault .. | .glitch .. => some p.2
+    | _ => none
+
+/-- A sequentially consistent run: every store reaches memory in the step right after it, as the only store its
+    thread buffers, and the stores the host makes for a call reach memory in the steps right after the call. -/
+def SCRun (tr : STrace) : Prop :=
+  (∀ i (s : SState) k rip o r, tr[i]? = some (s, SEv.exec k rip) → img.code rip = some (.store o r) →
+    i + 1 < tr.length → ∃ s' p t, tr[i + 1]? = some (s', SEv.drain k p) ∧ s'.threads k = some t ∧
+      t.buf = [p]) ∧
+  ∀ i (s : SState) k n args r ps m, tr[i]? = some (s, SEv.call k n args r ps) → m < ps.length →
+    i + 1 + m < tr.length → ∃ s' p, tr[i + 1 + m]? = some (s', SEv.drain k p)
+
+/-- Sequential consistency on S: every run of the code in which no plain store marked atomic executes (atomic
+    stores are locked) has a sequentially consistent run in which every context behaves the same, taking the
+    same environment and hardware steps (`envSeq`). -/
+def SeqConsistent (os : Os) (hw : SHw) : Prop :=
+  ∀ tr, Runs img os hw tr →
+    (∀ (i : Nat) (s : SState) k rip o r, tr[i]? = some (s, SEv.exec k rip) → img.code rip = some (.store o r) →
+      img.ann rip ≠ some .atomic) →
+    ∃ tr', Runs img os hw tr' ∧ SCRun img tr' ∧ envSeq tr' = envSeq tr ∧ ∀ c, behaviour img tr' c =
+      behaviour img tr c
+
+/-- Portability on S: the code behaves alike on every x86-64 processor whatever its store-buffer depth and whatever it
+leaves free (undefined flags,
+    `rcx` and `r11` after a syscall, `hash` and `mac`, its timing and transient behaviour): every run on `hw` has a run
+    on every hardware with the
+    same `hash`, `mac`, keys, crashes, memory and processor faults, confinement and page size, taking the same
+    environment and hardware steps
+    (`envSeq`), in which every context behaves the same. -/
+def Portable (os : Os) (hw : SHw) : Prop :=
+  ∀ hw' tr, hw'.hash = hw.hash → hw'.mac = hw.mac → hw'.keyOf = hw.keyOf → hw'.crashes = hw.crashes →
+    hw'.faults = hw.faults → hw'.cpuFaults = hw.cpuFaults →
+    hw'.confined = hw.confined → hw'.pageBytes = hw.pageBytes →
+    Runs img os hw tr → ∃ tr', Runs img os hw' tr' ∧ envSeq tr' = envSeq tr ∧ ∀ c, behaviour img tr' c =
+      behaviour img tr c
 
 end
 

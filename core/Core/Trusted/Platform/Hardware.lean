@@ -117,6 +117,11 @@ structure Hw where
   /-- The most instructions one transient run may execute (its window). Its summed hardware duration
       charges the timeline and observation time, never a declared budget or hold limit. -/
   specWindow : Nat := 0
+  /-- The links into this program are authentic (row 20, `authenticLink`): no message is forged on a
+      question a link feeds to this program, linked messages arrive in the order sent, exactly once and
+      uncorrupted; without it the environment may delay, reorder, duplicate, discard and corrupt linked
+      messages in flight (`Runs.Compose`). -/
+  authenticLink : Bool := false
 
 /-- The cryptographic hardness the goal assumes of the hardware's hash functions and key store, as a
     predicate on the hardware choice: the keyed hash reveals nothing of its data to one who lacks the key
@@ -249,8 +254,11 @@ def allocWords (pw : Nat) (ins : Instr) (v : View) : Nat := match ins with
     TSA-L1), register-file leaks (RFDS, Zenbleed), load value injection (LVI), load-address and load-value
     prediction (SLAP, FLOP) and forwarding stale data of another context; kind 16 bounds the page size of the
     hardware by `2 ^ arg` words, which a program that allocates whole pages for an outside party selects so
-    that a page allocation of it has room in the address word. Kinds 17 to 31 are no rows yet: `DeclsWellFormed`
-    refuses a text that selects one. -/
+    that a page allocation of it has room in the address word; kind 20 is an authentic link (the wire
+    into the program forges nothing on a fed question, delivers in the order sent, exactly once and
+    uncorrupted). Kinds 17 to 19 are reserved for rows not yet in the catalogue, and kinds 21 to 31 are
+    no rows yet: `DeclsWellFormed` refuses a text that selects one of those, and a reserved kind holds
+    of no hardware. -/
 def catalogue (i : Nat) : Row :=
   match i % 32 with
   | 0 => ⟨"confined", fun h => h.confined (i / 32) = true ∧ h.pageWords ≠ 0 ∧ h.iommuFlushOnRevoke = true⟩
@@ -286,6 +294,7 @@ def catalogue (i : Nat) : Row :=
       ∀ w w' v v', h.dur .flushTiming w v = h.dur .flushTiming w' v'⟩
   | 15 => ⟨"bufferSamplingOff", fun h => h.bufferSampling = false⟩
   | 16 => ⟨"pageBound", fun h => h.pageWords ≤ 2 ^ (i / 32)⟩
+  | 20 => ⟨"authenticLink", fun h => h.authenticLink = true⟩
   | _ => ⟨"none", fun _ => False⟩
 
 end Gabbro.Core.Ref

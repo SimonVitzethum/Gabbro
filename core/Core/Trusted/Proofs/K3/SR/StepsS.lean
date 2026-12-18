@@ -132,6 +132,7 @@ theorem s_step_cases_s {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) 
   | flushDone k a => cases hclass
   | wait k => cases hclass
   | offer k n => cases hclass
+  | stopNow j k => cases hclass
 
 /-- The sources a sample step from a `p0Inv` state can read: stale and memory words (peeks),
     registers and flags of thread `0` (probes), and the quot, rem, key, env and zero sources
@@ -219,7 +220,7 @@ theorem mov_succ_ripS {os : S.Os} {hw : S.SHw} {s u : S.SState} {r : Nat} {d : G
     (hcode : (M0.simage p0).code r = some (.movRI d imm)) :
     ∃ t', u.threads 0 = some t' ∧ t'.rip = r + 1 := by
   cases hstep with
-  | exec hk hdone hblocked hcodeStep henc hexec hbuflim hmf hsplit =>
+  | exec hk hdone hblocked hcodeStep henc hexec hbuflim hmf hsplit hstopn =>
       rename_i t t' i m'
       have hi : i = .movRI d imm := Option.some.inj (hcodeStep.symm.trans hcode)
       subst hi
@@ -232,7 +233,7 @@ theorem jmp_succ_ripS {os : S.Os} {hw : S.SHw} {s u : S.SState} {r : Nat}
     (hcode : (M0.simage p0).code r = some (.jmp 0)) :
     ∃ t', u.threads 0 = some t' ∧ t'.rip = 0 := by
   cases hstep with
-  | exec hk hdone hblocked hcodeStep henc hexec hbuflim hmf hsplit =>
+  | exec hk hdone hblocked hcodeStep henc hexec hbuflim hmf hsplit hstopn =>
       rename_i t t' i m'
       have hi : i = .jmp 0 := Option.some.inj (hcodeStep.symm.trans hcode)
       subst hi
@@ -245,7 +246,7 @@ theorem call_rip6S {os : S.Os} {hw : S.SHw} {s u : S.SState} {n rr : Nat}
     (hstep : S.SStep (M0.simage p0).code os hw s (.call 0 n args rr ps) u) :
     ∃ t', s.threads 0 = some t' ∧ t'.rip = 6 := by
   cases hstep with
-  | call hk hdone hcode hstops hspawn hbuflim hblocks hrword hbytes hans =>
+  | call hk hdone hcode hstops hspawn hbuflim hblocks hrword hbytes hans hstopn =>
       rename_i t
       have htrip : t.rip = 6 := by
         rcases p0_simage_code_cases t.rip .syscall hcode with
@@ -279,7 +280,7 @@ theorem call_succ_ripS {os : S.Os} {hw : S.SHw} {s u : S.SState} {n rr : Nat}
     ∃ t', u.threads 0 = some t' ∧ t'.rip = 7 := by
   obtain ⟨t0, ht0, htrip0⟩ := call_rip6S hstep
   cases hstep with
-  | call hk hdone hcode hstops hspawn hbuflim hblocks hrword hbytes hans =>
+  | call hk hdone hcode hstops hspawn hbuflim hblocks hrword hbytes hans hstopn =>
       rename_i t
       have htt : t = t0 := Option.some.inj (hk.symm.trans ht0)
       subst htt
@@ -293,7 +294,7 @@ theorem spec_threadsS {os : S.Os} {hw : S.SHw} {s u : S.SState} {sc : List S.Spe
     (hstep : S.SStep (M0.simage p0).code os hw s (.spec 0 sc obs) u) :
     u.threads = s.threads := by
   cases hstep with
-  | spec hk hdone hblocked htrans => rfl
+  | spec hk hdone hblocked htrans hstopn => rfl
 
 /-- An eviction leaves the threads unchanged. -/
 theorem evict_threadsS {os : S.Os} {hw : S.SHw} {s u : S.SState} {w : Nat}
@@ -310,10 +311,11 @@ theorem openUnitS_of_execS {os : S.Os} {hw : S.SHw} {s : S.SState} {t t' : S.Thr
     (henc : i.encodable = true)
     (hexec : S.Exec hw s.starts s.mem t i t' m') (hmf : i ≠ .mfence)
     (hsplit1 : ∀ o r, i ≠ .xchg o r) (hsplit2 : ∀ o r, i ≠ .cmpxchg o r)
-    (hvis : SEv.visibleB (M0.simage p0) (.exec 0 t.rip) = false) :
+    (hvis : SEv.visibleB (M0.simage p0) (.exec 0 t.rip) = false)
+    (hstopn : (0 : Nat) ∉ s.stopping) :
     openUnitS (M0.simage p0) os hw s 0 := by
   refine ⟨t.rip, _, @SStep.exec (M0.simage p0).code os hw s 0 t t' i m' ht hdone hblocked
-    hcode henc hexec ?_ ?_ ?_, hvis⟩
+    hcode henc hexec ?_ ?_ ?_ hstopn, hvis⟩
   · intro n _
     rw [hbuf]
     exact Nat.zero_le _
@@ -330,7 +332,7 @@ theorem openUnitS_of_ne6S {os : S.Os} {hw : S.SHw} {s : S.SState} (hinv : p0Inv 
     (h6 : ∃ t, s.threads 0 = some t ∧ t.rip ≠ 6) :
     openUnitS (M0.simage p0) os hw s 0 := by
   obtain ⟨t, ht, hripne⟩ := h6
-  obtain ⟨-, hinv0, -, -⟩ := hinv
+  obtain ⟨-, hinv0, -, -, hinvstop⟩ := hinv
   obtain ⟨hentry, hdone, hblocked, hbuf0, hrip7, -, -, -, -, -, -⟩ := hinv0 t ht
   obtain ⟨i, hi⟩ := p0_simage_code_some hrip7
   have henc : i.encodable = true := p0_simage_encodable t.rip i hi
@@ -338,26 +340,26 @@ theorem openUnitS_of_ne6S {os : S.Os} {hw : S.SHw} {s : S.SState} (hinv : p0Inv 
     ⟨-, rfl⟩ | ⟨-, rfl⟩ | ⟨hrip6, -⟩ | ⟨-, rfl⟩
   · exact openUnitS_of_execS (t' := (t.set .rdx 0).next) ht hdone hblocked hbuf0 hi henc
       (S.Exec.movRI .rdx 0) (by intro h; cases h)
-      (fun o r h => by cases h) (fun o r h => by cases h) (visibleB_exec_movS hi)
+      (fun o r h => by cases h) (fun o r h => by cases h) (visibleB_exec_movS hi) (by rw [hinvstop]; simp)
   · exact openUnitS_of_execS (t' := (t.set .rdi 0).next) ht hdone hblocked hbuf0 hi henc
       (S.Exec.movRI .rdi 0) (by intro h; cases h)
-      (fun o r h => by cases h) (fun o r h => by cases h) (visibleB_exec_movS hi)
+      (fun o r h => by cases h) (fun o r h => by cases h) (visibleB_exec_movS hi) (by rw [hinvstop]; simp)
   · exact openUnitS_of_execS (t' := (t.set .rsi 0).next) ht hdone hblocked hbuf0 hi henc
       (S.Exec.movRI .rsi 0) (by intro h; cases h)
-      (fun o r h => by cases h) (fun o r h => by cases h) (visibleB_exec_movS hi)
+      (fun o r h => by cases h) (fun o r h => by cases h) (visibleB_exec_movS hi) (by rw [hinvstop]; simp)
   · exact openUnitS_of_execS (t' := (t.set .rcx 0).next) ht hdone hblocked hbuf0 hi henc
       (S.Exec.movRI .rcx 0) (by intro h; cases h)
-      (fun o r h => by cases h) (fun o r h => by cases h) (visibleB_exec_movS hi)
+      (fun o r h => by cases h) (fun o r h => by cases h) (visibleB_exec_movS hi) (by rw [hinvstop]; simp)
   · exact openUnitS_of_execS (t' := (t.set .r8 0).next) ht hdone hblocked hbuf0 hi henc
       (S.Exec.movRI .r8 0) (by intro h; cases h)
-      (fun o r h => by cases h) (fun o r h => by cases h) (visibleB_exec_movS hi)
+      (fun o r h => by cases h) (fun o r h => by cases h) (visibleB_exec_movS hi) (by rw [hinvstop]; simp)
   · exact openUnitS_of_execS (t' := (t.set .rax 1).next) ht hdone hblocked hbuf0 hi henc
       (S.Exec.movRI .rax 1) (by intro h; cases h)
-      (fun o r h => by cases h) (fun o r h => by cases h) (visibleB_exec_movS hi)
+      (fun o r h => by cases h) (fun o r h => by cases h) (visibleB_exec_movS hi) (by rw [hinvstop]; simp)
   · exact absurd hrip6 hripne
   · exact openUnitS_of_execS (t' := { t with rip := 0 }) ht hdone hblocked hbuf0 hi henc
       (S.Exec.jmp 0) (by intro h; cases h)
-      (fun o r h => by cases h) (fun o r h => by cases h) (visibleB_exec_jmpS hi)
+      (fun o r h => by cases h) (fun o r h => by cases h) (visibleB_exec_jmpS hi) (by rw [hinvstop]; simp)
 
 /-- At the call address, thread `0` is at a unit end in a `p0Inv` state: its only step there is
     the visible output call. -/
@@ -373,7 +375,7 @@ theorem doneS_rip6 {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
       have hk : k = 0 := Option.some.inj hactor
       subst hk
       cases hS with
-      | exec hk2 hdone hblocked hcode henc hexec hbuflim hmf hsplit =>
+      | exec hk2 hdone hblocked hcode henc hexec hbuflim hmf hsplit hstopn =>
           rename_i t2 t2' i m'
           have htt : t2 = t := Option.some.inj (hk2.symm.trans ht)
           subst htt
@@ -411,6 +413,7 @@ theorem doneS_rip6 {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
   | flushDone k a => cases hclass
   | wait k => cases hclass
   | offer k n => cases hclass
+  | stopNow j k => cases hclass
 
 /-- A state with an open unit of thread `0` is not at a unit end for thread `0`. -/
 theorem not_doneS_of_open {os : S.Os} {hw : S.SHw} {s : S.SState}

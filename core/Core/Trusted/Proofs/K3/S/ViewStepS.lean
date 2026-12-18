@@ -30,10 +30,10 @@ theorem viewS_inj {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
           obtain ⟨rfl, -⟩ := hv
           subst hk0
           cases hstep with
-          | exec hk1 hdone1 hblocked1 hcode1 henc1 hexec1 _ _ _ =>
+          | exec hk1 hdone1 hblocked1 hcode1 henc1 hexec1 _ _ _ _ =>
               rename_i t1 t1' i1 m1'
               cases hstep' with
-              | exec hk2 hdone2 hblocked2 hcode2 henc2 hexec2 _ _ _ =>
+              | exec hk2 hdone2 hblocked2 hcode2 henc2 hexec2 _ _ _ _ =>
                   rename_i t2 t2' i2 m2'
                   rw [hk1] at hk2
                   simp only [Option.some.injEq] at hk2
@@ -94,6 +94,7 @@ theorem viewS_inj {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
       | fault a' v' => simp only [sClassP0] at hclass' | glitch k' r' v' => simp only [sClassP0] at hclass'
       | trap k' => simp only [sClassP0] at hclass' | flushDone k' a' => simp only [sClassP0] at hclass'
       | wait k' => simp only [sClassP0] at hclass' | offer k' n' => simp only [sClassP0] at hclass'
+      | stopNow j' k' => simp only [sClassP0] at hclass'
   | call k n args r ps =>
       cases e' with
       | exec k' rip' =>
@@ -117,10 +118,10 @@ theorem viewS_inj {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
           subst hk0
           subst hps
           cases hstep with
-          | call hk1 hdone1 hcode1 hstops1 hspawn1 hbuflim1 hblocks1 hrword1 hbytes1 hans1 =>
+          | call hk1 hdone1 hcode1 hstops1 hspawn1 hbuflim1 hblocks1 hrword1 hbytes1 hans1 _ =>
               rename_i t1
               cases hstep' with
-              | call hk2 hdone2 hcode2 hstops2 hspawn2 hbuflim2 hblocks2 hrword2 hbytes2 hans2 =>
+              | call hk2 hdone2 hcode2 hstops2 hspawn2 hbuflim2 hblocks2 hrword2 hbytes2 hans2 _ =>
                   rename_i t2
                   rw [hk1] at hk2
                   simp only [Option.some.injEq] at hk2
@@ -172,6 +173,7 @@ theorem viewS_inj {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
       | fault a' v' => simp only [sClassP0] at hclass' | glitch k' r' v' => simp only [sClassP0] at hclass'
       | trap k' => simp only [sClassP0] at hclass' | flushDone k' a' => simp only [sClassP0] at hclass'
       | wait k' => simp only [sClassP0] at hclass' | offer k' n' => simp only [sClassP0] at hclass'
+      | stopNow j' k' => simp only [sClassP0] at hclass'
   | spec k sc obs =>
       cases e' with
       | exec k' rip' =>
@@ -191,10 +193,10 @@ theorem viewS_inj {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
           obtain ⟨rfl, rfl⟩ := hv
           subst hk0
           cases hstep with
-          | spec hk1 hdone1 hblocked1 htrans1 =>
+          | spec hk1 hdone1 hblocked1 htrans1 hstopn1 =>
               rename_i t1
               cases hstep' with
-              | spec hk2 hdone2 hblocked2 htrans2 =>
+              | spec hk2 hdone2 hblocked2 htrans2 hstopn2 =>
                   rename_i t2
                   rw [hk1] at hk2
                   simp only [Option.some.injEq] at hk2
@@ -224,6 +226,7 @@ theorem viewS_inj {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
       | fault a' v' => simp only [sClassP0] at hclass' | glitch k' r' v' => simp only [sClassP0] at hclass'
       | trap k' => simp only [sClassP0] at hclass' | flushDone k' a' => simp only [sClassP0] at hclass'
       | wait k' => simp only [sClassP0] at hclass' | offer k' n' => simp only [sClassP0] at hclass'
+      | stopNow j' k' => simp only [sClassP0] at hclass'
   | sampled src v =>
       cases e' with
       | exec k' rip' =>
@@ -266,6 +269,7 @@ theorem viewS_inj {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
       | fault a' v' => simp only [sClassP0] at hclass' | glitch k' r' v' => simp only [sClassP0] at hclass'
       | trap k' => simp only [sClassP0] at hclass' | flushDone k' a' => simp only [sClassP0] at hclass'
       | wait k' => simp only [sClassP0] at hclass' | offer k' n' => simp only [sClassP0] at hclass'
+      | stopNow j' k' => simp only [sClassP0] at hclass'
   | crash =>
       cases e' with
       | exec k' rip' =>
@@ -303,6 +307,7 @@ theorem viewS_inj {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
       | fault a' v' => simp only [sClassP0] at hclass' | glitch k' r' v' => simp only [sClassP0] at hclass'
       | trap k' => simp only [sClassP0] at hclass' | flushDone k' a' => simp only [sClassP0] at hclass'
       | wait k' => simp only [sClassP0] at hclass' | offer k' n' => simp only [sClassP0] at hclass'
+      | stopNow j' k' => simp only [sClassP0] at hclass'
   | outside party a v =>
       cases e' with
       | exec k' rip' =>
@@ -348,6 +353,7 @@ theorem viewS_inj {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
       | fault a' v' => simp only [sClassP0] at hclass' | glitch k' r' v' => simp only [sClassP0] at hclass'
       | trap k' => simp only [sClassP0] at hclass' | flushDone k' a' => simp only [sClassP0] at hclass'
       | wait k' => simp only [sClassP0] at hclass' | offer k' n' => simp only [sClassP0] at hclass'
+      | stopNow j' k' => simp only [sClassP0] at hclass'
   | outsideRead party a =>
       cases e' with
       | exec k' rip' =>
@@ -387,6 +393,7 @@ theorem viewS_inj {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
       | fault a' v' => simp only [sClassP0] at hclass' | glitch k' r' v' => simp only [sClassP0] at hclass'
       | trap k' => simp only [sClassP0] at hclass' | flushDone k' a' => simp only [sClassP0] at hclass'
       | wait k' => simp only [sClassP0] at hclass' | offer k' n' => simp only [sClassP0] at hclass'
+      | stopNow j' k' => simp only [sClassP0] at hclass'
   | evict w =>
       cases e' with
       | exec k' rip' =>
@@ -426,6 +433,7 @@ theorem viewS_inj {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
       | fault a' v' => simp only [sClassP0] at hclass' | glitch k' r' v' => simp only [sClassP0] at hclass'
       | trap k' => simp only [sClassP0] at hclass' | flushDone k' a' => simp only [sClassP0] at hclass'
       | wait k' => simp only [sClassP0] at hclass' | offer k' n' => simp only [sClassP0] at hclass'
+      | stopNow j' k' => simp only [sClassP0] at hclass'
   | drain k p =>
       simp only [sClassP0] at hclass
   | flush k a =>
@@ -441,6 +449,8 @@ theorem viewS_inj {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
   | wait k =>
       simp only [sClassP0] at hclass
   | offer k n =>
+      simp only [sClassP0] at hclass
+  | stopNow j k =>
       simp only [sClassP0] at hclass
 
 end Gabbro.Core.Goal

@@ -138,8 +138,8 @@ theorem endsHistInv_preserved_sampled
     have hch : (∀ j k n args r ps,
           (S.pickS (M.simage p_ends) os hw A h d).1 = some (.call k n args r ps) →
           os.stops n args ≠ some j) ∧
-        ∀ k, (S.pickS (M.simage p_ends) os hw A h d).1 ≠ some (.trap k) := by
-      refine ⟨fun j k n args r ps hh _ => ?_, fun k hh => ?_⟩ <;>
+        (∀ k, (S.pickS (M.simage p_ends) os hw A h d).1 ≠ some (.trap k)) ∧ ∀ j k, (S.pickS (M.simage p_ends) os hw A h d).1 ≠ some (.stopNow j k) := by
+      refine ⟨fun j k n args r ps hh _ => ?_, fun k hh => ?_, fun j k hh => ?_⟩ <;>
         rw [he1] at hh <;> simp only [Option.some.injEq] at hh <;> cases hh
     have honly : ∀ j, j ≠ 0 →
         (S.pickS (M.simage p_ends) os hw A h d).2.threads j = none := by
@@ -206,7 +206,7 @@ theorem endsHistInv_preserved_evict
       fun x => if w * 8 ≤ x ∧ x < w * 8 + 8 ∧ os.persistent x = true then
         (S.lastS os h).mem x else (S.lastS os h).durable x,
       (S.lastS os h).stale, (S.lastS os h).starts, (S.lastS os h).quot,
-      (S.lastS os h).flushing, (S.lastS os h).mapped, (S.lastS os h).offer⟩)
+      (S.lastS os h).flushing, (S.lastS os h).mapped, (S.lastS os h).offer, (S.lastS os h).hist, (S.lastS os h).stopping⟩)
     (he : e = .evict w)
     : endsHistInv (M := M) (os := os) (hw := hw) A
       (h ++ [S.pickS (M.simage p_ends) os hw A h d]) := by
@@ -267,8 +267,8 @@ theorem endsHistInv_preserved_evict
     have hch : (∀ j k n args r ps,
           (S.pickS (M.simage p_ends) os hw A h d).1 = some (.call k n args r ps) →
           os.stops n args ≠ some j) ∧
-        ∀ k, (S.pickS (M.simage p_ends) os hw A h d).1 ≠ some (.trap k) := by
-      refine ⟨fun j k n args r ps hh _ => ?_, fun k hh => ?_⟩ <;>
+        (∀ k, (S.pickS (M.simage p_ends) os hw A h d).1 ≠ some (.trap k)) ∧ ∀ j k, (S.pickS (M.simage p_ends) os hw A h d).1 ≠ some (.stopNow j k) := by
+      refine ⟨fun j k n args r ps hh _ => ?_, fun k hh => ?_, fun j k hh => ?_⟩ <;>
         rw [he1] at hh <;> simp only [Option.some.injEq] at hh <;> cases hh
     have honly : ∀ j, j ≠ 0 →
         (S.pickS (M.simage p_ends) os hw A h d).2.threads j = none := by
@@ -335,7 +335,7 @@ theorem endsHistInv_preserved_flushDone
       fun x => if a ≤ x ∧ x < a + 8 ∧ os.persistent x = true then (S.lastS os h).mem x
         else (S.lastS os h).durable x,
       (S.lastS os h).stale, (S.lastS os h).starts, (S.lastS os h).quot,
-      (S.lastS os h).flushing.erase (k, a), (S.lastS os h).mapped, (S.lastS os h).offer⟩)
+      (S.lastS os h).flushing.erase (k, a), (S.lastS os h).mapped, (S.lastS os h).offer, (S.lastS os h).hist, (S.lastS os h).stopping⟩)
     (he : e = .flushDone k a)
     : endsHistInv (M := M) (os := os) (hw := hw) A
       (h ++ [S.pickS (M.simage p_ends) os hw A h d]) := by
@@ -397,8 +397,8 @@ theorem endsHistInv_preserved_flushDone
     have hch : (∀ j k n args r ps,
           (S.pickS (M.simage p_ends) os hw A h d).1 = some (.call k n args r ps) →
           os.stops n args ≠ some j) ∧
-        ∀ k, (S.pickS (M.simage p_ends) os hw A h d).1 ≠ some (.trap k) := by
-      refine ⟨fun j k n args r ps hh _ => ?_, fun k hh => ?_⟩ <;>
+        (∀ k, (S.pickS (M.simage p_ends) os hw A h d).1 ≠ some (.trap k)) ∧ ∀ j k, (S.pickS (M.simage p_ends) os hw A h d).1 ≠ some (.stopNow j k) := by
+      refine ⟨fun j k n args r ps hh _ => ?_, fun k hh => ?_, fun j k hh => ?_⟩ <;>
         rw [he1] at hh <;> simp only [Option.some.injEq] at hh <;> cases hh
     have honly : ∀ j, j ≠ 0 →
         (S.pickS (M.simage p_ends) os hw A h d).2.threads j = none := by

@@ -27,9 +27,9 @@ theorem big_step_exec {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
     (hcode : (M.simage p_big).code t.rip = some i)
     (hexec : S.Exec hw s.starts s.mem t i t' m')
     (hthreads : s'.threads = fun j => if j = k then some t' else s.threads j)
-    (hflushing : s'.flushing = s.flushing) :
+    (hflushing : s'.flushing = s.flushing) (hstopping : s'.stopping = s.stopping) :
     bigInv s' ∧ bigClass (.exec k t.rip) := by
-  obtain ⟨hinv_threads, hinv0, hinv_flushing⟩ := hinv
+  obtain ⟨hinv_threads, hinv0, hinv_flushing, hinv_stopping⟩ := hinv
   have hk0 : k = 0 := by
     by_cases hk0 : k = 0
     · exact hk0
@@ -52,7 +52,7 @@ theorem big_step_exec {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
       tg ≠ 437 := by
     intro cc tg htg
     exact bigTargets_facts ((bigTemplate_facts ho).2.2 cc tg (by rw [htg]))
-  refine ⟨⟨?_, ?_, ?_⟩, ⟨rfl, hrip8⟩⟩
+  refine ⟨⟨?_, ?_, ?_, ?_⟩, ⟨rfl, hrip8⟩⟩
   · intro j hj
     rw [hthreads]
     change (if j = 0 then some t' else s.threads j) = none
@@ -243,17 +243,17 @@ theorem big_step_exec {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
           rw [hdone] at hd
           cases hd
     | jmp k =>
-        obtain ⟨hcomp, -⟩ := big_step_exec_jump hS hT ⟨hinv_threads, hinv0, hinv_flushing⟩
+        obtain ⟨hcomp, -⟩ := big_step_exec_jump hS hT ⟨hinv_threads, hinv0, hinv_flushing, hinv_stopping⟩
           hk hdone hblocked hcode
           (S.Exec.jmp k : S.Exec hw s.starts s.mem t (.jmp k) { t with rip := k } s.mem)
-          (Or.inl ⟨k, rfl⟩) hthreads hflushing
+          (Or.inl ⟨k, rfl⟩) hthreads hflushing hstopping
         exact hcomp.2.1 _ (by simp only [hthreads, ↓reduceIte])
     | jccTaken cc k hholds =>
-        obtain ⟨hcomp, -⟩ := big_step_exec_jump hS hT ⟨hinv_threads, hinv0, hinv_flushing⟩
+        obtain ⟨hcomp, -⟩ := big_step_exec_jump hS hT ⟨hinv_threads, hinv0, hinv_flushing, hinv_stopping⟩
           hk hdone hblocked hcode
           (S.Exec.jccTaken cc k hholds :
             S.Exec hw s.starts s.mem t (.jcc cc k) { t with rip := k } s.mem) (Or.inr ⟨cc, k, rfl⟩)
-          hthreads hflushing
+          hthreads hflushing hstopping
         exact hcomp.2.1 _ (by simp only [hthreads, ↓reduceIte])
     | jccNext cc k _ =>
         refine ⟨hentry, ?_, ?_, ?_, ?_, ?_⟩
@@ -481,5 +481,7 @@ theorem big_step_exec {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
   · intro x hx
     rw [hflushing] at hx
     exact hinv_flushing x hx
+  · rw [hstopping]
+    exact hinv_stopping
 
 end Gabbro.Core.Goal.M1

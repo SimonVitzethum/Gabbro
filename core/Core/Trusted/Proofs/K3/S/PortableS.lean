@@ -52,7 +52,7 @@ theorem portable_transfer {os : S.Os} {hw hw' : S.SHw} (hos : S.OsOk (M0.scontra
         · rw [hinv.1 k hk0] at hk
           cases hk
       cases hstep with
-      | exec hk hdone hblocked hcode henc hexec hbuflim hflcond hsplitcond =>
+      | exec hk hdone hblocked hcode henc hexec hbuflim hflcond hsplitcond hstopn =>
           rename_i k t t' i m'
           have hk0 : k = 0 := hk_of_thread hk
           subst hk0
@@ -67,7 +67,7 @@ theorem portable_transfer {os : S.Os} {hw hw' : S.SHw} (hos : S.OsOk (M0.scontra
             ⟨hrip, rfl⟩ | ⟨hrip, rfl⟩ | ⟨hrip, rfl⟩) := p0_simage_code_cases t.rip i hcode
           · cases hexec
             obtain ⟨s'_next, hstep', heq_next, hterm⟩ :=
-              transfer_exec_mov (hw := hw) heq hk htu hteq hcode hdone hblocked hbuf0 (S.Exec.movRI _ _)
+              transfer_exec_mov (hw := hw) heq hk htu hteq hcode hdone hblocked hbuf0 (by rw [hinv.2.2.2.2]; simp) (S.Exec.movRI _ _)
             obtain ⟨tr', s1', hrun', heq1, hform, hbeh, henv⟩ :=
               ih hinv_mid hout_tail heq_next
             refine ⟨(s0', .exec 0 u.rip) :: tr', s1', S.SRun.cons hstep' hrun', heq1, ?_, ?_, ?_⟩
@@ -88,7 +88,7 @@ theorem portable_transfer {os : S.Os} {hw hw' : S.SHw} (hos : S.OsOk (M0.scontra
                   (fun k r v h => by cases h) (fun party a v h => by cases h), henv]
           · cases hexec
             obtain ⟨s'_next, hstep', heq_next, hterm⟩ :=
-              transfer_exec_mov (hw := hw) heq hk htu hteq hcode hdone hblocked hbuf0 (S.Exec.movRI _ _)
+              transfer_exec_mov (hw := hw) heq hk htu hteq hcode hdone hblocked hbuf0 (by rw [hinv.2.2.2.2]; simp) (S.Exec.movRI _ _)
             obtain ⟨tr', s1', hrun', heq1, hform, hbeh, henv⟩ :=
               ih hinv_mid hout_tail heq_next
             refine ⟨(s0', .exec 0 u.rip) :: tr', s1', S.SRun.cons hstep' hrun', heq1, ?_, ?_, ?_⟩
@@ -109,7 +109,7 @@ theorem portable_transfer {os : S.Os} {hw hw' : S.SHw} (hos : S.OsOk (M0.scontra
                   (fun k r v h => by cases h) (fun party a v h => by cases h), henv]
           · cases hexec
             obtain ⟨s'_next, hstep', heq_next, hterm⟩ :=
-              transfer_exec_mov (hw := hw) heq hk htu hteq hcode hdone hblocked hbuf0 (S.Exec.movRI _ _)
+              transfer_exec_mov (hw := hw) heq hk htu hteq hcode hdone hblocked hbuf0 (by rw [hinv.2.2.2.2]; simp) (S.Exec.movRI _ _)
             obtain ⟨tr', s1', hrun', heq1, hform, hbeh, henv⟩ :=
               ih hinv_mid hout_tail heq_next
             refine ⟨(s0', .exec 0 u.rip) :: tr', s1', S.SRun.cons hstep' hrun', heq1, ?_, ?_, ?_⟩
@@ -130,7 +130,7 @@ theorem portable_transfer {os : S.Os} {hw hw' : S.SHw} (hos : S.OsOk (M0.scontra
                   (fun k r v h => by cases h) (fun party a v h => by cases h), henv]
           · cases hexec
             obtain ⟨s'_next, hstep', heq_next, hterm⟩ :=
-              transfer_exec_mov (hw := hw) heq hk htu hteq hcode hdone hblocked hbuf0 (S.Exec.movRI _ _)
+              transfer_exec_mov (hw := hw) heq hk htu hteq hcode hdone hblocked hbuf0 (by rw [hinv.2.2.2.2]; simp) (S.Exec.movRI _ _)
             obtain ⟨tr', s1', hrun', heq1, hform, hbeh, henv⟩ :=
               ih hinv_mid hout_tail heq_next
             refine ⟨(s0', .exec 0 u.rip) :: tr', s1', S.SRun.cons hstep' hrun', heq1, ?_, ?_, ?_⟩
@@ -151,7 +151,7 @@ theorem portable_transfer {os : S.Os} {hw hw' : S.SHw} (hos : S.OsOk (M0.scontra
                   (fun k r v h => by cases h) (fun party a v h => by cases h), henv]
           · cases hexec
             obtain ⟨s'_next, hstep', heq_next, hterm⟩ :=
-              transfer_exec_mov (hw := hw) heq hk htu hteq hcode hdone hblocked hbuf0 (S.Exec.movRI _ _)
+              transfer_exec_mov (hw := hw) heq hk htu hteq hcode hdone hblocked hbuf0 (by rw [hinv.2.2.2.2]; simp) (S.Exec.movRI _ _)
             obtain ⟨tr', s1', hrun', heq1, hform, hbeh, henv⟩ :=
               ih hinv_mid hout_tail heq_next
             refine ⟨(s0', .exec 0 u.rip) :: tr', s1', S.SRun.cons hstep' hrun', heq1, ?_, ?_, ?_⟩
@@ -172,7 +172,7 @@ theorem portable_transfer {os : S.Os} {hw hw' : S.SHw} (hos : S.OsOk (M0.scontra
                   (fun k r v h => by cases h) (fun party a v h => by cases h), henv]
           · cases hexec
             obtain ⟨s'_next, hstep', heq_next, hterm⟩ :=
-              transfer_exec_mov (hw := hw) heq hk htu hteq hcode hdone hblocked hbuf0 (S.Exec.movRI _ _)
+              transfer_exec_mov (hw := hw) heq hk htu hteq hcode hdone hblocked hbuf0 (by rw [hinv.2.2.2.2]; simp) (S.Exec.movRI _ _)
             obtain ⟨tr', s1', hrun', heq1, hform, hbeh, henv⟩ :=
               ih hinv_mid hout_tail heq_next
             refine ⟨(s0', .exec 0 u.rip) :: tr', s1', S.SRun.cons hstep' hrun', heq1, ?_, ?_, ?_⟩
@@ -194,7 +194,7 @@ theorem portable_transfer {os : S.Os} {hw hw' : S.SHw} (hos : S.OsOk (M0.scontra
           · cases hexec
           · cases hexec
             obtain ⟨s'_next, hstep', heq_next, hterm⟩ :=
-              transfer_exec_jmp (hw := hw) heq hk htu hteq hcode hdone hblocked hbuf0 (S.Exec.jmp 0)
+              transfer_exec_jmp (hw := hw) heq hk htu hteq hcode hdone hblocked hbuf0 (by rw [hinv.2.2.2.2]; simp) (S.Exec.jmp 0)
             obtain ⟨tr', s1', hrun', heq1, hform, hbeh, henv⟩ :=
               ih hinv_mid hout_tail heq_next
             refine ⟨(s0', .exec 0 u.rip) :: tr', s1', S.SRun.cons hstep' hrun', heq1, ?_, ?_, ?_⟩
@@ -215,7 +215,7 @@ theorem portable_transfer {os : S.Os} {hw hw' : S.SHw} (hos : S.OsOk (M0.scontra
                   (fun k r v h => by cases h) (fun party a v h => by cases h), henv]
       | drain hk _ =>
           simp only [sClassP0] at hclass
-      | call hk hdone hcode hstops hspawncond hbuflim hblockscond hrword hbytes hans =>
+      | call hk hdone hcode hstops hspawncond hbuflim hblockscond hrword hbytes hans hstopn =>
           rename_i k r t ps
           have hk0 : k = 0 := hk_of_thread hk
           subst hk0
@@ -229,7 +229,7 @@ theorem portable_transfer {os : S.Os} {hw hw' : S.SHw} (hos : S.OsOk (M0.scontra
           obtain ⟨-, -, -, hbuf0, -, -, -, -, -, -, -⟩ := hinv.2.1 t hk
           obtain ⟨s'_next, hstep', heq_next, hterm⟩ :=
             transfer_call hos heq hk htu hteq hdone hbuf0 hcode hrax1 hg4 hstops hspawncond
-              hrword hans
+              hrword hans hstopn
           obtain ⟨tr', s1', hrun', heq1, hform, hbeh, henv⟩ :=
             ih hinv_mid hout_tail heq_next
           refine ⟨(s0', .call 0 (u.reg .rax) u.args r []) :: tr', s1',
@@ -249,7 +249,7 @@ theorem portable_transfer {os : S.Os} {hw hw' : S.SHw} (hos : S.OsOk (M0.scontra
                 (fun k r v h => by cases h) (fun party a v h => by cases h),
               envSeq_cons_none (fun h => by cases h) (fun a v h => by cases h)
                 (fun k r v h => by cases h) (fun party a v h => by cases h), henv]
-      | flush _ _ _ _ _ =>
+      | flush _ _ _ _ _ _ =>
           simp only [sClassP0] at hclass
       | evict =>
           rename_i w
@@ -285,9 +285,9 @@ theorem portable_transfer {os : S.Os} {hw hw' : S.SHw} (hos : S.OsOk (M0.scontra
             rw [h1, h2, henv]
       | fault _ _ =>
           simp only [sClassP0] at hclass
-      | glitch _ _ _ _ _ =>
+      | glitch _ _ _ _ _ _ =>
           simp only [sClassP0] at hclass
-      | spec hk hdone hblocked htrans =>
+      | spec hk hdone hblocked htrans hstopn =>
           rename_i k t sc obs
           obtain ⟨tr', s1', hrun', heq1, hform, hbeh, henv⟩ :=
             ih hinv_mid hout_tail heq
@@ -319,17 +319,19 @@ theorem portable_transfer {os : S.Os} {hw hw' : S.SHw} (hos : S.OsOk (M0.scontra
           · rw [envSeq_cons_none (fun h => by cases h) (fun a v h => by cases h)
               (fun k r v h => by cases h) (fun party a v h => by cases h)]
             exact henv
-      | trap _ _ _ _ _ =>
+      | trap _ _ _ _ _ _ =>
+          simp only [sClassP0] at hclass
+      | stopNow _ _ _ _ =>
           simp only [sClassP0] at hclass
       | flushDone _ =>
           simp only [sClassP0] at hclass
-      | wait _ _ _ _ _ =>
+      | wait _ _ _ _ _ _ =>
           simp only [sClassP0] at hclass
-      | splitTrap _ _ _ _ _ _ _ =>
+      | splitTrap _ _ _ _ _ _ _ _ =>
           simp only [sClassP0] at hclass
       | outsideOffer _ _ _ _ =>
           simp only [sClassP0] at hclass
-      | udTrap _ _ _ _ =>
+      | udTrap _ _ _ _ _ =>
           simp only [sClassP0] at hclass
 
 /-- Portability of the image of `p0` on S. -/
@@ -352,7 +354,7 @@ theorem k3_s_portable {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) o
       rw [hev] at hi
       exact (s_no_outside (os := os) hkeep).2 i st party a hi
   have hrefl : stateEqMod (S.SState.start os) (S.SState.start os) := by
-    refine ⟨?_, fun j => rfl, rfl, rfl, rfl⟩
+    refine ⟨?_, fun j => rfl, rfl, rfl, rfl, rfl, rfl⟩
     intro j t t' h1 h2
     rw [h1] at h2
     cases h2

@@ -37,6 +37,7 @@ theorem p0_op_none (tr : S.STrace) (i : Nat) : tr.op (M0.simage p0) i = none := 
             simp only [STrace.op, hi, hth, p0_simage_ann_none, Option.map_none] <;>
             rfl
       | drain k p => simp only [STrace.op, hi]
+      | stopNow j k => simp only [STrace.op, hi]
       | flush k a => simp only [STrace.op, hi]
       | evict w => simp only [STrace.op, hi]
       | crash => simp only [STrace.op, hi]
@@ -126,14 +127,7 @@ def sExchEntry (p : S.SState × S.SEv) :
           | none, some q =>
               some (c, false, 0, q, S.word r,
                 ps.flatMap fun p' => p'.addr :: p'.bytes.length :: p'.bytes)
-          | none, none =>
-              if (M0.simage p0).io.stops n = true ∧ args.getD 0 0 ≠ k then
-                match p.1.threads (args.getD 0 0) with
-                | some u =>
-                    ((M0.simage p0).decl.ctxOf u.entry).map
-                      fun c' => (c, false, 2, c', 0, [])
-                | none => none
-              else none
+          | none, none => none
       | none => none
   | .crash => some (0, false, 1, 0, 0, [])
   | .trap _ => some (0, false, 3, 0, 0, [])
@@ -150,6 +144,14 @@ def sExchEntry (p : S.SState × S.SEv) :
   | .flushDone _ _ => none
   | .wait _ => none
   | .offer _ _ => none
+  | .stopNow j k =>
+      match p.1.threads k, p.1.threads j with
+      | some _, some u =>
+          ((M0.simage p0).decl.ctxOf u.entry).map fun c' =>
+            match (p.1.threads k).bind (fun t => (M0.simage p0).decl.ctxOf t.entry) with
+            | some c => (c, false, 2, c', 0, [])
+            | none => (0, false, 2, c', 0, [])
+      | _, _ => none
 
 /-- A filterMap over a list is the filterMap over its index range. -/
 theorem filterMap_range_bindS {α β : Type} (l : List α) (g : α → Option β) :

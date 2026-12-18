@@ -29,7 +29,7 @@ def fixedAnswer (args : List Nat) : Nat :=
 
 /-- The concrete host keeping the contract of `p0`. -/
 def os0 : S.Os where
-  answer := fun n args _ _ r ps => ps = [] ∧
+  answer := fun _ n args _ _ r ps => ps = [] ∧
     (if n = 5 then r = fixedAnswer args
      else if n = 0 then r < 2 ^ 64
      else if n = 3 then r < 2 ^ 64 else r = 0)
@@ -111,7 +111,7 @@ theorem os0_ok : S.OsOk (M0.scontract p0) os0 := by
     rw [p0_scontract.1]
     rfl
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · intro n args view mapped
+  · intro hist n args view mapped
     by_cases hn5 : n = 5
     · subst hn5
       exact ⟨fixedAnswer args, [], by
@@ -128,7 +128,7 @@ theorem os0_ok : S.OsOk (M0.scontract p0) os0 := by
             exact pow_pos (by omega) 64⟩
         · exact ⟨0, [], by
             simp only [os0, hn5, hn0, hn3, ↓reduceIte, eq_self_iff_true, true_and]⟩
-  · intro n args view mapped r ps hans
+  · intro hist n args view mapped r ps hans
     obtain ⟨-, hr⟩ := hans
     by_cases hn5 : n = 5
     · subst hn5
@@ -146,7 +146,7 @@ theorem os0_ok : S.OsOk (M0.scontract p0) os0 := by
         · simp only [hn5, hn0, hn3, ↓reduceIte] at hr
           rw [hr]
           exact pow_pos (by omega) 64
-  · intro n args view view' mapped r r' ps ps' hin hans hr' hps'
+  · intro hist n args view view' mapped r r' ps ps' hin hans hr' _ hps'
     have hn0 : n = 0 := by
       rw [p0_scontract.1] at hin
       change (if n = 0 then some (args.getD 0 0) else none).isSome at hin
@@ -167,9 +167,9 @@ theorem os0_ok : S.OsOk (M0.scontract p0) os0 := by
     refine ⟨rfl, ?_⟩
     simp only [os0, show ¬ ((0 : Nat) = 5) by omega, ↓reduceIte]
     exact hr'
-  · intro n args v v' mapped r ps _ _ hans
+  · intro hist n args v v' mapped r ps _ _ hans
     exact hans
-  · intro n args view mapped r ps hans p hp
+  · intro hist n args view mapped r ps hans p hp
     obtain ⟨hps, -⟩ := hans
     rw [hps] at hp
     exact (List.not_mem_nil hp).elim
@@ -206,7 +206,7 @@ theorem os0_ok : S.OsOk (M0.scontract p0) os0 := by
         change decide (n = 8) = true at h1
         simp only [decide_eq_true_eq] at h1
         exact absurd h1 hn8
-  · intro n args view mapped r hsp hrlt
+  · intro hist n args view mapped r hsp hrlt
     by_cases hn3 : n = 3
     · subst hn3
       refine ⟨[], ?_⟩
@@ -214,7 +214,7 @@ theorem os0_ok : S.OsOk (M0.scontract p0) os0 := by
       exact ⟨True.intro, hrlt⟩
     · simp only [os0, hn3, ↓reduceIte, Option.isSome_none] at hsp
       cases hsp
-  · intro n args view mapped r ps hspawns hspawn hans
+  · intro hist n args view mapped r ps hspawns hspawn hans
     have hn3 : n = 3 := by
       rw [p0_scontract.1] at hspawns
       change decide (n = 3) = true at hspawns
@@ -222,7 +222,7 @@ theorem os0_ok : S.OsOk (M0.scontract p0) os0 := by
     subst hn3
     simp only [os0, ↓reduceIte] at hspawn
     cases hspawn
-  · intro n args view mapped r ps hstop hans
+  · intro hist n args view mapped r ps hstop hans
     have hn8 : n = 8 := by
       rw [p0_scontract.1] at hstop
       change decide (n = 8) = true at hstop
@@ -237,7 +237,7 @@ theorem os0_ok : S.OsOk (M0.scontract p0) os0 := by
         · omega
         · simp only [hn5, hn0, hn3, ↓reduceIte] at hr
           exact hr
-  · intro n args view mapped r ps hfixed hans hrargs
+  · intro hist n args view mapped r ps hfixed hans hrargs
     have hn5 : n = 5 := by
       have hf := hio n
       rw [hf] at hfixed
@@ -260,11 +260,11 @@ theorem os0_ok : S.OsOk (M0.scontract p0) os0 := by
     show os0.persistent x = (M0.scontract p0).persistent x
     rw [p0_scontract.2.2.2 x]
     rfl
-  · intro n args args' view mapped r ps hblind _ _ _ hans
+  · intro hist n args args' view mapped r ps hblind _ _ _ hans
     rw [p0_scontract.1] at hblind
     change (false = true) at hblind
     cases hblind
-  · intro n args view mapped r ps hrevoke hans
+  · intro hist n args view mapped r ps hrevoke hans
     have hn7 : n = 7 := by
       rw [p0_scontract.1] at hrevoke
       change (if n = 7 then some (args.getD 0 0, args.getD 1 0) else none).isSome = true at hrevoke
@@ -295,7 +295,7 @@ theorem os0_ok : S.OsOk (M0.scontract p0) os0 := by
   · intro n args
     rw [p0_scontract.1]
     rfl
-  · intro n args view mapped r ps a len a' len' hans hmaps _
+  · intro hist n args view mapped r ps a len a' len' hans hmaps _
     obtain ⟨hfirst, h32, -, -, -, -⟩ := os0_maps_some hmaps
     by_cases hn5 : n = 5
     · subst hn5

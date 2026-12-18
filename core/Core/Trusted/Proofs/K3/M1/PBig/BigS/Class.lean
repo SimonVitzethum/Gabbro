@@ -129,7 +129,7 @@ def bigInv (s : S.SState) : Prop :=
     (t.done = false → ∀ p ∈ bigCallTable, t.rip = p.1 → t.reg .rax = p.2) ∧
     (t.blocked = true → t.rip = 437) ∧
     (t.done = true → t.rip = 449 ∨ ((∀ r, r ≠ .rsp → t.reg r = 0) ∧ t.buf = []))) ∧
-  (∀ x ∈ s.flushing, x.1 = 0 ∧ x.2 % 8 = 0)
+  (∀ x ∈ s.flushing, x.1 = 0 ∧ x.2 % 8 = 0) ∧ s.stopping = []
 
 /-- The classification of a step event of the image of `p_big` (weak form: traps admitted). -/
 def bigClass : S.SEv → Prop
@@ -149,6 +149,7 @@ def bigClass : S.SEv → Prop
   | .flushDone _ _ => True
   | .wait k => k = 0
   | .offer k _ => k = 0
+  | .stopNow j _ => j = 0
 
 /-- The instruction at address `7` of the image is the jump over the division gadget. -/
 theorem big_code7 {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
@@ -183,7 +184,7 @@ theorem big_code_pred {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
 
 /-- The start state satisfies the invariant. -/
 theorem big_inv_start (os : S.Os) : bigInv (S.SState.start os) := by
-  refine ⟨fun j hj => ?_, fun t ht => ?_, fun x hx => ?_⟩
+  refine ⟨fun j hj => ?_, fun t ht => ?_, fun x hx => ?_, rfl⟩
   · show (if j = 0 then some (S.Thread.start os.startRegs os.startFlags) else none) = none
     rw [if_neg hj]
   · have ht0 : t = S.Thread.start os.startRegs os.startFlags := by
@@ -221,9 +222,9 @@ theorem big_step_exec_jump {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
     (hexec : S.Exec hw s.starts s.mem t i t' m')
     (hjump : (∃ tg, i = S.SInstr.jmp tg) ∨ ∃ cc tg, i = S.SInstr.jcc cc tg)
     (hthreads : s'.threads = fun j => if j = k then some t' else s.threads j)
-    (hflushing : s'.flushing = s.flushing) :
+    (hflushing : s'.flushing = s.flushing) (hstopping : s'.stopping = s.stopping) :
     bigInv s' ∧ bigClass (.exec k t.rip) := by
-  obtain ⟨hinv_threads, hinv0, hinv_flushing⟩ := hinv
+  obtain ⟨hinv_threads, hinv0, hinv_flushing, hinv_stopping⟩ := hinv
   have hk0 : k = 0 := by
     by_cases hk0 : k = 0
     · exact hk0
@@ -245,7 +246,7 @@ theorem big_step_exec_jump {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
     have hk439 := bigTargets_facts hkT
     cases hexec with
     | jmp k =>
-        refine ⟨⟨?_, ?_, ?_⟩, ⟨rfl, hrip8⟩⟩
+        refine ⟨⟨?_, ?_, ?_, ?_⟩, ⟨rfl, hrip8⟩⟩
         · intro j hj
           rw [hthreads]
           change (if j = 0 then some { t with rip := tg } else s.threads j) = none
@@ -278,11 +279,13 @@ theorem big_step_exec_jump {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
         · intro x hx
           rw [hflushing] at hx
           exact hinv_flushing x hx
+        · rw [hstopping]
+          exact hinv_stopping
   · have hkT : tg ∈ bigJumpTargets := (bigTemplate_facts ho).2.2 cc tg rfl
     have hk439 := bigTargets_facts hkT
     cases hexec with
     | jccTaken cc' k _ =>
-        refine ⟨⟨?_, ?_, ?_⟩, ⟨rfl, hrip8⟩⟩
+        refine ⟨⟨?_, ?_, ?_, ?_⟩, ⟨rfl, hrip8⟩⟩
         · intro j hj
           rw [hthreads]
           change (if j = 0 then some { t with rip := tg } else s.threads j) = none
@@ -315,8 +318,10 @@ theorem big_step_exec_jump {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
         · intro x hx
           rw [hflushing] at hx
           exact hinv_flushing x hx
+        · rw [hstopping]
+          exact hinv_stopping
     | jccNext cc' k _ =>
-        refine ⟨⟨?_, ?_, ?_⟩, ⟨rfl, hrip8⟩⟩
+        refine ⟨⟨?_, ?_, ?_, ?_⟩, ⟨rfl, hrip8⟩⟩
         · intro j hj
           rw [hthreads]
           change (if j = 0 then some t.next else s.threads j) = none
@@ -354,5 +359,7 @@ theorem big_step_exec_jump {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
         · intro x hx
           rw [hflushing] at hx
           exact hinv_flushing x hx
+        · rw [hstopping]
+          exact hinv_stopping
 
 end Gabbro.Core.Goal.M1

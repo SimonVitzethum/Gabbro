@@ -47,7 +47,7 @@ theorem upath10_34 {img : S.SImage} {os : S.Os} {hw : S.SHw}
   | cons hstep hP hrest ih =>
       rename_i s u tend l ls1 nn
       intro hs hrip
-      obtain ⟨t0, hthreads, hbuf, hdone0, hblocked0, hentry, hrip4, hflushing⟩ := hs
+      obtain ⟨t0, hthreads, hbuf, hdone0, hblocked0, hentry, hrip4, hflushing, hstopping⟩ := hs
       obtain ⟨ts, hts, hts3⟩ := hrip
       have ht0 : s.threads 0 = some t0 := by
         have hh := hthreads 0
@@ -90,7 +90,7 @@ theorem upath10_34 {img : S.SImage} {os : S.Os} {hw : S.SHw}
                           rw [if_pos rfl, if_pos rfl]
                         · rw [if_neg hj, if_neg hj, hthreads j, if_neg hj],
                       hbuf, hdone0, hblocked0, hentry, by show t0.rip + 1 ≤ 4; omega,
-                      hflushing⟩
+                      hflushing, hstopping⟩
                     ⟨(t0.set .rax (S.read64 s.mem (t0.addr ⟨.rbx, 0⟩))).next,
                       by
                         show (if (0 : Nat) = 0 then
@@ -133,7 +133,8 @@ theorem upath10_34 {img : S.SImage} {os : S.Os} {hw : S.SHw}
                         · subst hj
                           rw [if_pos rfl, if_pos rfl]
                         · rw [if_neg hj, if_neg hj, hthreads j, if_neg hj],
-                      hbuf, hdone0, hblocked0, hentry, Nat.le_refl 4, hflushing⟩
+                      hbuf, hdone0, hblocked0, hentry, Nat.le_refl 4, hflushing,
+                      hstopping⟩
                     ⟨{ t0 with rip := 4 },
                       by
                         show (if (0 : Nat) = 0 then some { t0 with rip := 4 } else s.threads 0) =
@@ -239,6 +240,9 @@ theorem upath10_34 {img : S.SImage} {os : S.Os} {hw : S.SHw}
         | outsideOffer _ _ _ _ =>
             simp only [S.SEv.thread] at hthread
             cases hthread
+        | stopNow _ _ hstopin _ =>
+            rw [hstopping] at hstopin
+            exact absurd hstopin List.not_mem_nil
       · have hthread : e.thread = none := hax.symm.trans hactor
         cases hss with
         | exec _ _ _ _ _ _ _ _ _ =>
@@ -268,7 +272,7 @@ theorem upath10_34 {img : S.SImage} {os : S.Os} {hw : S.SHw}
             cases hbufd
         | spec _ _ _ _ =>
             obtain ⟨hweak_t, hrel_t, hvis_t⟩ := ih
-              ⟨t0, hthreads, hbuf, hdone0, hblocked0, hentry, hrip4, hflushing⟩
+              ⟨t0, hthreads, hbuf, hdone0, hblocked0, hentry, hrip4, hflushing, hstopping⟩
               ⟨t0, ht0, hts3⟩
             refine ⟨hweak_t, fun ts1 tt1 h1 h2 => ?_, fun l1 hl1 hvis1 => ?_⟩
             · obtain rfl : t0 = ts1 := Option.some.inj (ht0.symm.trans h1)
@@ -279,7 +283,7 @@ theorem upath10_34 {img : S.SImage} {os : S.Os} {hw : S.SHw}
               · exact hvis_t l1 hl1 hvis1
         | evict =>
             obtain ⟨hweak_t, hrel_t, hvis_t⟩ := ih
-              ⟨t0, hthreads, hbuf, hdone0, hblocked0, hentry, hrip4, hflushing⟩
+              ⟨t0, hthreads, hbuf, hdone0, hblocked0, hentry, hrip4, hflushing, hstopping⟩
               ⟨t0, ht0, hts3⟩
             refine ⟨hweak_t, fun ts1 tt1 h1 h2 => ?_, fun l1 hl1 hvis1 => ?_⟩
             · obtain rfl : t0 = ts1 := Option.some.inj (ht0.symm.trans h1)
@@ -323,6 +327,9 @@ theorem upath10_34 {img : S.SImage} {os : S.Os} {hw : S.SHw}
             rcases (show t0.rip = 3 ∨ t0.rip = 4 by omega) with hrr | hrr <;>
               (first | rw [hrr, hcode3] at hcode | rw [hrr, hcode4] at hcode) <;>
                 (have hh := Option.some.inj hcode; cases hh)
+        | stopNow _ _ _ _ =>
+            simp only [S.SEv.thread] at hthread
+            cases hthread
 
 end Gabbro.Core.Goal.M1.RefS
 

@@ -44,12 +44,12 @@ theorem hwOkS_facts {M : CodeModel} {p : String} {hw : S.SHw}
 
 /-- An operating system keeping the generic contract stores nothing on any call. -/
 theorem os_ps_nil {os : S.Os} (hos : S.OsOk S.genericContract os) :
-    ∀ n args view mapped r ps, os.answer n args view mapped r ps → ps = [] := by
-  intro n args view mapped r ps hans
+    ∀ hist n args view mapped r ps, os.answer hist n args view mapped r ps → ps = [] := by
+  intro hist n args view mapped r ps hans
   cases ps with
   | nil => rfl
   | cons p ps =>
-      obtain ⟨-, -, a, len, hfills, -⟩ := hos.stores n args view mapped r (p :: ps) hans p
+      obtain ⟨-, -, a, len, hfills, -⟩ := hos.stores hist n args view mapped r (p :: ps) hans p
         List.mem_cons_self
       cases hfills
 
@@ -150,7 +150,7 @@ theorem call_props {img : S.SImage} {os : S.Os} {hw : S.SHw} {s s' : S.SState}
   cases hcall with
   | exec => cases hgen
   | drain => cases hgen
-  | call hthread _ _ _ _ _ _ _ _ _ =>
+  | call hthread _ _ _ _ _ _ _ _ _ _ =>
       simp only [S.SEv.call.injEq] at hgen
       obtain ⟨rfl, -, -, rfl, rfl⟩ := hgen
       rw [ht0] at hthread
@@ -165,7 +165,6 @@ theorem call_props {img : S.SImage} {os : S.Os} {hw : S.SHw} {s s' : S.SState}
           S.Thread.next, hq1, hq2, hq3, ↓reduceIte]
       · simp only [S.callState, hstop, hspn, hmaps, hkeeps, S.SState.stopped, S.Thread.set,
           hj, honly j hj, ↓reduceIte, Option.map_none]
-        split <;> rfl
   | flush => cases hgen
   | evict => cases hgen
   | crash => cases hgen
@@ -181,6 +180,7 @@ theorem call_props {img : S.SImage} {os : S.Os} {hw : S.SHw} {s s' : S.SState}
   | splitTrap => cases hgen
   | outsideOffer => cases hgen
   | udTrap => cases hgen
+  | stopNow => cases hgen
 
 /-- A template instruction is no flush, division or locked memory instruction. -/
 theorem regInstr_not_mem {i : S.SInstr} (hi : RegInstr i) :
@@ -203,7 +203,7 @@ theorem step_class {img : S.SImage} {tcode : List (S.SInstr × Option S.SOp)}
     (hcpu : hw.cpuFaults = false)
     {s s' : S.SState} {e : S.SEv} {t : S.Thread}
     (honly : ∀ j, j ≠ 0 → s.threads j = none) (ht0 : s.threads 0 = some t)
-    (hbuf : t.buf = []) (hcoderip : ∃ i, img.code t.rip = some i)
+    (hstop0 : s.stopping = []) (hbuf : t.buf = []) (hcoderip : ∃ i, img.code t.rip = some i)
     (hsys : img.code t.rip = some .syscall → t.reg .rax = 0 ∨ t.reg .rax = 1 ∨ t.reg .rax = 4)
     (hstep : S.SStep img.code os hw s e s') :
     ∃ t', s'.threads 0 = some t' ∧ (∀ j, j ≠ 0 → s'.threads j = none) ∧ t'.buf = [] ∧
@@ -221,7 +221,7 @@ theorem step_class {img : S.SImage} {tcode : List (S.SInstr × Option S.SOp)}
           t'.flags = t.flags ∧ t'.done = t.done) ∨
         (e = .crash ∧ t' = S.Thread.start (os.restartRegs (s.starts + 1))
           (os.restartFlags (s.starts + 1))) ∨
-        (t' = t ∧ s'.threads = s.threads)) := by
+        (t' = t ∧ s'.threads = s.threads)) ∧ s'.stopping = [] := by
   have hreg : ∀ {a i}, img.code a = some i → RegInstr i := by
     intro a i hi
     rw [hcode] at hi
@@ -250,7 +250,7 @@ theorem step_class {img : S.SImage} {tcode : List (S.SInstr × Option S.SOp)}
     exact beq_iff_eq.mp hba.symm
   obtain ⟨icode, hicode⟩ := hcoderip
   cases hstep with
-  | exec hk hdonex hblockedx hcodei _ hexec _ _ _ =>
+  | exec hk hdonex hblockedx hcodei _ hexec _ _ _ _ =>
       obtain ⟨hk0, htt⟩ := hk_of_thread hk
       subst hk0
       subst htt
@@ -258,7 +258,7 @@ theorem step_class {img : S.SImage} {tcode : List (S.SInstr × Option S.SOp)}
       obtain ⟨hentry', hbuf', -, -, hm'⟩ := exec_props hregi hexec
       subst hm'
       refine ⟨_, rfl, fun j hj => ?_, ?_, Or.inl hentry', Or.inl ⟨_, _, rfl, hcodei, hexec, rfl,
-        hdonex, hblockedx⟩⟩
+        hdonex, hblockedx⟩, hstop0⟩
       · simp only [hj, honly j hj, ↓reduceIte]
       · rw [hbuf', hbuf]
   | drain hk hbufk =>
@@ -266,20 +266,37 @@ theorem step_class {img : S.SImage} {tcode : List (S.SInstr × Option S.SOp)}
       subst htt
       rw [hbuf] at hbufk
       cases hbufk
-  | call hk hdone hcodei hstops hspawn hbuflim hblocks hrbound hbytes hans =>
+  | call hk hdone hcodei hstops hspawn hbuflim hblocks hrbound hbytes hans hstopn =>
+      rename_i _ _ tth _
       obtain ⟨hk0, htt⟩ := hk_of_thread hk
       subst hk0
       subst htt
-      have hps := os_ps_nil hos _ _ _ _ _ _ hans
+      have hps := os_ps_nil hos _ _ _ _ _ _ _ hans
       subst hps
       obtain ⟨t', ht'0, hentry, hrip, hdone', hblocked, hbuf', hflags, hrax, hregq, honly'⟩ :=
         call_props hos hio honly ht0 (hsys hcodei)
-          (S.SStep.call hk hdone hcodei hstops hspawn hbuflim hblocks hrbound hbytes hans)
+          (S.SStep.call hk hdone hcodei hstops hspawn hbuflim hblocks hrbound hbytes hans
+            hstopn)
+      have hstoppednone : s.stopped os 0 tth = none := by
+        show (match os.stops (tth.reg .rax) tth.args with
+          | some j => if j = 0 then none else (s.threads j).map fun u => (j, u)
+          | none => none) = none
+        cases hst : os.stops (tth.reg .rax) tth.args with
+        | none => rfl
+        | some j =>
+            obtain ⟨h1, -⟩ := (hos.stops (tth.reg .rax) tth.args j).mp (by rw [hst])
+            change decide (tth.reg .rax = 8) = true at h1
+            simp only [decide_eq_true_eq] at h1
+            have hn := hsys hcodei
+            rcases hn with h | h | h <;> rw [h] at h1 <;> cases h1
       refine ⟨t', ht'0, honly', ?_, Or.inl hentry, Or.inr (Or.inl ⟨_, rfl, hcodei, hrip, hdone',
-        hblocked, hrax, hregq, hflags, hrbound⟩)⟩
-      rw [hbuf', hbuf]
-      rfl
-  | flush hk _ _ hcodef _ =>
+        hblocked, hrax, hregq, hflags, hrbound⟩), ?_⟩
+      · rw [hbuf', hbuf]
+        rfl
+      · show (match s.stopped os 0 tth with
+          | some (j, _) => j :: s.stopping | none => s.stopping) = []
+        rw [hstoppednone, hstop0]
+  | flush hk _ _ hcodef _ _ =>
       obtain ⟨hk0, htt⟩ := hk_of_thread hk
       subst hk0
       subst htt
@@ -287,27 +304,27 @@ theorem step_class {img : S.SImage} {tcode : List (S.SInstr × Option S.SOp)}
       simp only [Option.some.injEq] at hcodef
       exact absurd hcodef ((regInstr_not_mem (hreg hicode)).1 _)
   | evict =>
-      exact ⟨t, ht0, honly, hbuf, Or.inl rfl, Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, rfl⟩)))⟩
+      exact ⟨t, ht0, honly, hbuf, Or.inl rfl, Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, rfl⟩))), hstop0⟩
   | crash _ =>
       refine ⟨S.Thread.start (os.restartRegs (s.starts + 1)) (os.restartFlags (s.starts + 1)),
-        rfl, fun j hj => ?_, rfl, Or.inr rfl, Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩)))⟩
+        rfl, fun j hj => ?_, rfl, Or.inr rfl, Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩))), rfl⟩
       show (if j = 0 then some (S.Thread.start (os.restartRegs (s.starts + 1))
         (os.restartFlags (s.starts + 1))) else none) = none
       rw [if_neg hj]
   | fault _ _ =>
-      exact ⟨t, ht0, honly, hbuf, Or.inl rfl, Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, rfl⟩)))⟩
-  | glitch hgl _ _ _ _ =>
+      exact ⟨t, ht0, honly, hbuf, Or.inl rfl, Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, rfl⟩))), hstop0⟩
+  | glitch hgl _ _ _ _ _ =>
       rw [hcpu] at hgl
       cases hgl
-  | spec _ _ _ _ =>
-      exact ⟨t, ht0, honly, hbuf, Or.inl rfl, Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, rfl⟩)))⟩
+  | spec _ _ _ _ _ =>
+      exact ⟨t, ht0, honly, hbuf, Or.inl rfl, Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, rfl⟩))), hstop0⟩
   | outside _ =>
-      exact ⟨t, ht0, honly, hbuf, Or.inl rfl, Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, rfl⟩)))⟩
+      exact ⟨t, ht0, honly, hbuf, Or.inl rfl, Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, rfl⟩))), hstop0⟩
   | outsideRead =>
-      exact ⟨t, ht0, honly, hbuf, Or.inl rfl, Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, rfl⟩)))⟩
+      exact ⟨t, ht0, honly, hbuf, Or.inl rfl, Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, rfl⟩))), hstop0⟩
   | sampled _ _ _ _ =>
-      exact ⟨t, ht0, honly, hbuf, Or.inl rfl, Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, rfl⟩)))⟩
-  | trap hk _ _ hcodef _ =>
+      exact ⟨t, ht0, honly, hbuf, Or.inl rfl, Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, rfl⟩))), hstop0⟩
+  | trap hk _ _ hcodef _ _ =>
       obtain ⟨hk0, htt⟩ := hk_of_thread hk
       subst hk0
       subst htt
@@ -315,16 +332,17 @@ theorem step_class {img : S.SImage} {tcode : List (S.SInstr × Option S.SOp)}
       simp only [Option.some.injEq] at hcodef
       exact absurd hcodef ((regInstr_not_mem (hreg hicode)).2.1 _)
   | flushDone _ =>
-      exact ⟨t, ht0, honly, hbuf, Or.inl rfl, Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, rfl⟩)))⟩
-  | wait hk _ hcodei hblocks _ =>
+      exact ⟨t, ht0, honly, hbuf, Or.inl rfl, Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, rfl⟩))), hstop0⟩
+  | wait hk _ hcodei hblocks _ _ =>
       obtain ⟨hk0, htt⟩ := hk_of_thread hk
       subst hk0
       subst htt
       refine ⟨_, rfl, fun j hj => ?_, ?_, Or.inl rfl,
-        Or.inr (Or.inr (Or.inl ⟨rfl, hcodei, hblocks0 _ _ hblocks, rfl, rfl, rfl, rfl, rfl⟩))⟩
+        Or.inr (Or.inr (Or.inl ⟨rfl, hcodei, hblocks0 _ _ hblocks, rfl, rfl, rfl, rfl, rfl⟩)),
+        hstop0⟩
       · simp only [hj, honly j hj, ↓reduceIte]
       · exact hbuf
-  | splitTrap hk _ _ _ _ hcodef _ =>
+  | splitTrap hk _ _ _ _ hcodef _ _ =>
       obtain ⟨hk0, htt⟩ := hk_of_thread hk
       subst hk0
       subst htt
@@ -334,8 +352,8 @@ theorem step_class {img : S.SImage} {tcode : List (S.SInstr × Option S.SOp)}
       · exact absurd h ((regInstr_not_mem (hreg hicode)).2.2.1 _ _)
       · exact absurd h ((regInstr_not_mem (hreg hicode)).2.2.2 _ _)
   | outsideOffer hk _ _ _ =>
-      exact ⟨t, ht0, honly, hbuf, Or.inl rfl, Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, rfl⟩)))⟩
-  | udTrap hk _ _ hbad =>
+      exact ⟨t, ht0, honly, hbuf, Or.inl rfl, Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, rfl⟩))), hstop0⟩
+  | udTrap hk _ _ hbad _ =>
       obtain ⟨hk0, htt⟩ := hk_of_thread hk
       subst hk0
       subst htt
@@ -347,5 +365,8 @@ theorem step_class {img : S.SImage} {tcode : List (S.SInstr × Option S.SOp)}
         subst hi
         rw [regInstr_encodable (hreg hicode)] at henc
         cases henc
+  | stopNow _ _ hstopin _ =>
+      rw [hstop0] at hstopin
+      exact absurd hstopin List.not_mem_nil
 
 end Gabbro.Core.Goal.M1
