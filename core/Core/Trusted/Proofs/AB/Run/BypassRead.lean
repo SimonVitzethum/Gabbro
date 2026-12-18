@@ -84,9 +84,9 @@ theorem bypassAt_lt (x : Execution) : ∀ n, ∀ p ∈ x.bypassAt n, p.2.2.1 < n
         cases hu : x.event u with
         | none => exact Nat.lt_succ_of_lt (ih q hq)
         | some e2 =>
-          simp only [hu] at hq
           cases e2 with
           | devWrite h e =>
+            dsimp only at hq
             rcases List.mem_cons.mp hq with rfl | hq
             · exact Nat.lt_succ_self n
             · exact Nat.lt_succ_of_lt (ih q hq)
