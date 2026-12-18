@@ -375,13 +375,15 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
               (s.devPending.find? (fun p => p.2.1 = l')).elim (s.word l') (fun p => p.2.2)
               else s.word l') = p0.2.2
             rw [if_pos rfl, hf]
+            rfl
           rw [hword]
           show p0.2.2 = valueIn (evs ++ [readStep s evs (.drainDev l')]) (some evs.length)
           simp only [valueIn, get_snoc_eq, readStep]
-          have hlw : lastWhere evs.length (fun k => match (evs ++ [readStep s evs (.drainDev l')])[k]? with
+          have hlw : lastWhere evs.length (fun k => match (evs ++ [Ev.drainDev l'])[k]? with
               | some (.devWrite _ ee) => ee.kind.writes && decide (ee.loc = l') | _ => false) = some w := by
             apply lastWhere_of hlt
             · rw [get_snoc_lt hlt, hw]
+              show (e.kind.writes && decide (e.loc = l')) = true
               rw [hwr, decide_eq_true hloc]
             · intro v hv1 hv2
               rw [get_snoc_lt (by omega)]
@@ -414,6 +416,7 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
         show (decide (l' = l) && (List.range evs.length).any (fun w => match (evs ++ [readStep s evs (.drainDev l')])[w]? with
           | some (.devWrite _ e) => e.kind.writes && decide (e.loc = l) | _ => false)) = false
         rw [decide_eq_false hl]
+        rfl
   | _ => exact vis_keep hv hcov rfl rfl (Or.inl rfl) (by unfold drainedAt; rw [get_snoc_eq]; rfl) rfl rfl
 
 theorem visInv_step {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) (hcov : CovInv evs)
