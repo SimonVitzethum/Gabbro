@@ -171,8 +171,9 @@ theorem genB_emit_at_else_1a {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                   | (exact absurd h1 (by omega))
                   | (apply hneg
                      rfl)
-                  | exact hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, cellsAt_alloc_succ hev,
-                      fun hcon => by cases hcon⟩
+                  | (simp only [TCtl.put, TCtl.atJoin, ↓reduceIte] at hnocr
+                     exact hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, cellsAt_alloc_succ hev,
+                       fun hcon => by cases hcon⟩)
 ))
 
 /-- The remaining cases of `genB_emit_at`: a register anticipated at the
@@ -338,8 +339,9 @@ theorem genB_emit_at_else_1b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                   | (exact absurd h1 (by omega))
                   | (apply hneg
                      rfl)
-                  | exact hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, cellsAt_alloc_succ hev,
-                      fun hcon => by cases hcon⟩
+                  | (simp only [TCtl.put, TCtl.atJoin, ↓reduceIte] at hnocr
+                     exact hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, cellsAt_alloc_succ hev,
+                       fun hcon => by cases hcon⟩)
 ))
                   | (simp only [TCtl.put, ↓reduceIte] at hr
                      omega)
@@ -512,8 +514,9 @@ theorem genB_emit_at_else_2a {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                   | (exact absurd h1 (by omega))
                   | (apply hneg
                      rfl)
-                  | exact hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, cellsAt_alloc_succ hev,
-                      fun hcon => by cases hcon⟩
+                  | (simp only [TCtl.put, TCtl.atJoin, ↓reduceIte] at hnocr
+                     exact hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, cellsAt_alloc_succ hev,
+                       fun hcon => by cases hcon⟩)
 ))
                   | (simp only [TCtl.put, ↓reduceIte] at hr
                      omega)
