@@ -504,7 +504,6 @@ theorem basesDistB_silent_4 {M : CodeModel} (F : PBigFacts M) {x : Execution}
   · rcases instrCases_56_65 F hins hlo h65 with ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
       | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
     · cases hs
-    · cases hs
       intro K J hKJ hK' hJ' hlK hlJ
       have hactK : ActB t.pc K t := actB_transfer_gen (pc' := 57) hpc
         (by rw [tctl_next_pc, tctl_put_pc, tctl_atJoin_pc, hpc]) hK'
@@ -548,6 +547,27 @@ theorem basesDistB_silent_4 {M : CodeModel} (F : PBigFacts M) {x : Execution}
       exact hE K J hKJ hactK hactJ hlK hlJ
     · cases hs
     · cases hs
+    · cases hs
+      intro K J hKJ hK' hJ' hlK hlJ
+      have hactK : ActB t.pc K t := actB_transfer_gen (pc' := 61) hpc
+        (by rw [tctl_next_pc, tctl_put_pc, tctl_atJoin_pc, hpc]) hK'
+        (by intro hR
+            refine genCapRangeB_pred hR ?_
+            intro n hn
+            refine genStarts_ne (m := 60) hn ?_
+            decide)
+        (by intro st hL
+            exact (linkPairB_false_at_61 hL).elim)
+      have hactJ : ActB t.pc J t := actB_transfer_gen (pc' := 61) hpc
+        (by rw [tctl_next_pc, tctl_put_pc, tctl_atJoin_pc, hpc]) hJ'
+        (by intro hR
+            refine genCapRangeB_pred hR ?_
+            intro n hn
+            refine genStarts_ne (m := 60) hn ?_
+            decide)
+        (by intro st hL
+            exact (linkPairB_false_at_61 hL).elim)
+      exact hE K J hKJ hactK hactJ hlK hlJ
     · cases hs
     · cases hs with
       | branchTaken r k hr =>
@@ -618,7 +638,6 @@ theorem basesDistB_silent_4 {M : CodeModel} (F : PBigFacts M) {x : Execution}
     rcases instrCases_65_74 F hins h65' (by omega) with ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
       | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
     · cases hs
-    · cases hs
       intro K J hKJ hK' hJ' hlK hlJ
       have hactK : ActB t.pc K t := actB_transfer_gen (pc' := 66) hpc
         (by rw [tctl_next_pc, tctl_put_pc, tctl_atJoin_pc, hpc]) hK'
@@ -641,6 +660,28 @@ theorem basesDistB_silent_4 {M : CodeModel} (F : PBigFacts M) {x : Execution}
       exact hE K J hKJ hactK hactJ hlK hlJ
     · cases hs
     · cases hs
+    · cases hs
+    · cases hs
+      intro K J hKJ hK' hJ' hlK hlJ
+      have hactK : ActB t.pc K t := actB_transfer_gen (pc' := 70) hpc
+        (by rw [tctl_next_pc, tctl_put_pc, tctl_atJoin_pc, hpc]) hK'
+        (by intro hR
+            refine genCapRangeB_pred hR ?_
+            intro n hn
+            refine genStarts_ne (m := 69) hn ?_
+            decide)
+        (by intro st hL
+            exact (linkPairB_false_at_70 hL).elim)
+      have hactJ : ActB t.pc J t := actB_transfer_gen (pc' := 70) hpc
+        (by rw [tctl_next_pc, tctl_put_pc, tctl_atJoin_pc, hpc]) hJ'
+        (by intro hR
+            refine genCapRangeB_pred hR ?_
+            intro n hn
+            refine genStarts_ne (m := 69) hn ?_
+            decide)
+        (by intro st hL
+            exact (linkPairB_false_at_70 hL).elim)
+      exact hE K J hKJ hactK hactJ hlK hlJ
     · cases hs
     · cases hs with
       | branchTaken r k hr =>
