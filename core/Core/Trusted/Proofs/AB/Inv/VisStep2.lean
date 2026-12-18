@@ -35,7 +35,7 @@ theorem visInv_step {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) (
         change ((c0, ev) :: s.devPending).find? (fun p => p.2.loc = l) = some (c, E) at hf
         rw [hf1] at hf
         cases hf
-        refine ⟨evs.length, toHandle via, ev, ?_, by rw [hdevw c via ev rfl]; rfl, rfl, rfl, ?_⟩
+        refine ⟨evs.length, toHandle via, E, ?_, by rw [hdevw c via E rfl]; rfl, hl, rfl, ?_⟩
         · rw [get_snoc_eq]
           rfl
         · intro w' h' e' hw' hev
@@ -72,7 +72,7 @@ theorem visInv_step {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) (
           List.mem_of_find?_eq_some hf
         rw [List.mem_filter] at hmem
         have h2 := decide_eq_true_iff.mp hmem.2
-        have h3 := decide_eq_true_iff.mp (List.find?_some hf)
+        have h3 := decide_eq_true_iff.mp (List.find?_some (p := fun p => decide (p.2.loc = l)) hf)
         exact h2 h3
       · have hfind : (s.devPending.filter (fun p => p.2.loc ≠ l0)).find? (fun p => p.2.loc = l) =
             s.devPending.find? (fun p => p.2.loc = l) := by
