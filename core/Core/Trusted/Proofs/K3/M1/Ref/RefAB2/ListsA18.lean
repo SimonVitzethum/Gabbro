@@ -383,7 +383,7 @@ theorem r10_run_a {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
                 (touchOf (a6.ctl 0) ((((a6.ctl 0).atJoin (M.code r10)).set 2 1
                       (((a6.ctl 0).atJoin (M.code r10)).ctlLab)).next) (.const 2 1))))] := by
       rw [hem]; rfl
-    have happ : ∀ (s : State) (l1 l2 : List CEv), s.after (l1 ++ l2) = (s.after l1).after l2 :=
+    have happ : ∀ (s : State) (l1 l2 : Run), s.after (l1 ++ l2) = (s.after l1).after l2 :=
       fun s l1 l2 => List.foldl_append ..
     rw [hsplit, happ, hafter1 _ rfl]
     simp only [State.after, List.foldl_cons, List.foldl_nil]
@@ -395,15 +395,15 @@ theorem r10_run_a {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
     intro s t u l1 l2 h1 h2
     induction h1 with
     | refl => exact h2
-    | cons e hstep _ ih => exact ReachesBy.cons _ hstep ih
-  have hsplitR : ∀ (dC2 cellC2 wC2 : Nat),
+    | cons e hstep _ ih => exact ReachesBy.cons _ hstep (ih h2)
+  have hsplitR : ∀ (dC4 cellC4 wC4 dG cellG wG dC2 cellC2 wC2 : Nat) (visG : Bool),
       (r10Evs1 dC cellC wC visA dA cellA wA visBr dBr cellBr wBr dC3 cellC3 wC3 visSp dSp
         cellSp wSp dC4 cellC4 wC4 visG dG cellG wG dC2 cellC2 wC2) =
       es1 ++ [some (.act 0 none false dC4 cellC4 wC4 (Instr.const 4 1).readsArrival),
         some (.act 0 (some (.grant 0 1 ⟨0, 0, true⟩ none 0)) visG dG cellG wG
           (Instr.grant 1 4 none).readsArrival),
         some (.act 0 none false dC2 cellC2 wC2 (Instr.const 2 1).readsArrival)] := by
-    intro dC2 cellC2 wC2
+    intro dC4 cellC4 wC4 dG cellG wG dC2 cellC2 wC2 visG
     rw [hes1]; rfl
   refine ⟨r10Evs1 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _,
     _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, a7, ?_, rfl,
