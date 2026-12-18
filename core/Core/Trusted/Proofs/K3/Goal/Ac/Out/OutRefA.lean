@@ -114,14 +114,16 @@ theorem outRefInv_allocP {hw : Hw} (hpw : hw.pageWords ≠ 0) {s : State}
       · rw [hown]; exact h2 c
     · exact h10 b cell hb'
   · intro b b' cell cell' hb hb' hne hst hst'
-    rcases hcellnew b cell hb with ⟨rfl, -⟩ | ⟨hbne, hb1old⟩
+    rcases hcellnew b cell hb with ⟨rfl, hsz, -⟩ | ⟨hbne, hb1old⟩
     · rcases hcellnew b' cell' hb' with ⟨hbeq, -⟩ | ⟨-, hb'old⟩
       · exact (hne hbeq.symm).elim
-      · rcases hover b' cell' hb'old hst' with h | h
+      · rw [hsz]
+        rcases hover b' cell' hb'old hst' with h | h
         · exact Or.inr h
         · exact Or.inl h
-    · rcases hcellnew b' cell' hb' with ⟨rfl, -⟩ | ⟨-, hb'old⟩
-      · rcases hover b cell hb'old hst with h | h
+    · rcases hcellnew b' cell' hb' with ⟨rfl, hsz', -⟩ | ⟨-, hb'old⟩
+      · rw [hsz']
+        rcases hover b cell hb1old hst with h | h
         · exact Or.inl h
         · exact Or.inr h
       · exact h11 b b' cell cell' hb1old hb'old hne hst hst'
@@ -133,8 +135,7 @@ theorem outRefInv_allocP {hw : Hw} (hpw : hw.pageWords ≠ 0) {s : State}
       exact List.mem_cons_of_mem base hmem
   · intro c' cap hcap
     rcases hheldnew c' cap hcap with ⟨hcc, hmem⟩ | ⟨hne, hmem⟩
-    · rw [hcc] at hmem
-      rcases hmem with rfl | hmem
+    · rcases hmem with rfl | hmem
       · have hnewEq : (Step.apply s (.alloc c base hw.pageWords 0 .data 0 d
             (rawLayout hw.pageWords) false 0)).cells base = some _ := by
           change upd s.cells base _ base = some _
