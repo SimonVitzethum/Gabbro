@@ -114,7 +114,6 @@ theorem outRefInv_crash {hw : Hw} {s : State} (hs : OutRefInv hw s) :
     cases hcap
   · change s.secretWrites.filter _ = []
     rw [h15]
-        exact List.filter_nil
   · intro p hp
     change p ∈ ([] : List (Ctx × Msg)) at hp
     cases hp
@@ -165,7 +164,7 @@ theorem out_env_free {hw : Hw} (hconf1 : hw.confined 1 = true)
     subst hkind
     subst hexecfalse
     subst hlayout
-    refine ⟨⟨outRefInv_allocCell href0 hsizepos hsizealign hbasealign hdisj hfreedbase
+    refine ⟨⟨@outRefInv_allocCell hw u.ref href0 1 base size pup 0 hsizepos hsizealign hbasealign hdisj hfreedbase
         hbound, hother, hendedOther, hbook, hpcrange, hreg3f, hreg0f, hreg2f, ?_⟩,
       Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
         (Or.inr (Or.inl ⟨base, size, pup, rfl, hsizepos, hbasealign, hsizealign, hbound,
@@ -238,7 +237,7 @@ theorem out_env_free {hw : Hw} (hconf1 : hw.confined 1 = true)
     refine ⟨⟨outRefInv_access_label0 href0 hlab, hother, hendedOther, hbook, hpcrange,
       hreg3f, hreg0f, hreg2f, fun h => hphase h⟩,
       Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨cap, ev, rfl, hevctx,
-        hlab, hval, hkind, horder, hrf, hwr⟩))))))⟩
+        hlab, hval, hkind, horder, hrf, hwr⟩))))))))⟩
   | send => cases hOut
   | recv c m =>
     simp only [OutsideStep] at hOut
