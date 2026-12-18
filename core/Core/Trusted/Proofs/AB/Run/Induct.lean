@@ -186,7 +186,7 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
             · exact Or.inl ⟨t, Upto.other hup hev, hown, Or.inr (Or.inr (upd_self _ _ _))⟩
             · exact Or.inr ⟨upd_self _ _ _, τs, t, dm, by omega, hup,
                 { hS with rest := Stopped.other hS.rest hev }⟩
-          · refine simInv_other hev rfl ?_ hinv
+          · refine simInv_other (u := u) hev rfl ?_ hinv
             exact upd_other _ _ (fun h => hc' h.symm)
         | devWrite o via ev =>
           obtain ⟨hout, _, _, _, hctxo, _⟩ := ho
