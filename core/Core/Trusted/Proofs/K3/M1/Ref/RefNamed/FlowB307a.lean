@@ -148,7 +148,7 @@ theorem no305_sw : ∀ i j, ¬ Sw x305 i j := by
     fun hk => no305_access hk
   have hnoC : ∀ {k : Nat}, x305.event k = some .crash → False :=
     fun hk => no305_crash hk
-  rcases hsw with h | h | h | h | h | h | h
+  rcases hsw with h | h | h | h | h | h | h | h | h
   · obtain ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, -, -⟩ := h
     exact hnoA hi
   · obtain ⟨-, hh⟩ := h
@@ -194,6 +194,14 @@ theorem no305_sw : ∀ i j, ¬ Sw x305 i j := by
   · obtain ⟨hh, e, a, d, c, h2, hi, hj, -, -, -, -⟩ := h
     exact hnoA hi
   · obtain ⟨hh, e, c, h2, hi, hj, -, -, -, -⟩ := h
+    have hc := evs305_cases hi
+    rcases hc with hcase | hcase | hcase <;>
+      simp only [sendEv305, tickEv305, touchEv305, reduceCtorEq] at hcase
+  · obtain ⟨hh, cg, ddg, ag, shpg, cg', h2, hi, hj, -, -, -, -, -, -⟩ := h
+    have hc := evs305_cases hi
+    rcases hc with hcase | hcase | hcase <;>
+      simp only [sendEv305, tickEv305, touchEv305, reduceCtorEq] at hcase
+  · obtain ⟨hh, csh, ddsh, shpsh, csh', h2, hi, hj, -, -, -, -, -, -⟩ := h
     have hc := evs305_cases hi
     rcases hc with hcase | hcase | hcase <;>
       simp only [sendEv305, tickEv305, touchEv305, reduceCtorEq] at hcase
