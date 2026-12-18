@@ -209,7 +209,7 @@ theorem genB_emit_at_else_5b2x {M : CodeModel} (F : PBigFacts M) {x : Execution}
                        | (apply hneg
                           exact Or.inl (by unfold GenCapRange GenCapRangeB; omega))
                        | exact absurd h1 (by omega)
-                       | exact absurd hr rfl
+                       | exact absurd hr (by simp only [TCtl.put, ↓reduceIte, Nat.zero_mod])
                        | exact hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, @cellsAt_alloc_succ _ i _ _ _ _ _ _ 0 _ _ 0 _ _ _ hev,
                            by intro hcon; cases hcon⟩
                        | (apply hneg
