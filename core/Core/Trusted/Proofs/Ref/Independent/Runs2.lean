@@ -468,8 +468,8 @@ theorem runFreeAfterAccess_race :
     outside access before the revoke. -/
 theorem runRevokeAfterAccess_hb : StepHb runRevokeAfterAccess 2 3 := by
   refine StepHb.sync ⟨by omega, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-    (Or.inr (Or.inr (Or.inl ⟨1, capAt 1, w6, none, 0, 0, capAt 1, rfl, rfl, rfl, rfl, ?_, ?_,
-      ?_⟩)))))))))))⟩
+    (Or.inr (Or.inr (Or.inr (Or.inl ⟨1, capAt 1, w6, none, 0, 0, capAt 1, rfl, rfl, rfl, rfl, ?_,
+      ?_, ?_⟩))))))))))))⟩
   · intro hh
     cases hh
   · intro k hk c₀ d hh
