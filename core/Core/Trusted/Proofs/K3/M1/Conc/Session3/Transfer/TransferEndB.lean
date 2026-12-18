@@ -62,7 +62,7 @@ theorem sess_thread_transfer_append_end {M : CodeModel} {txt : String} (F : Sess
           (evs ++ idxList (evList y).length tail) ∧
         (∀ e ∈ tail, SessYEvForm e) ∧ tail ≠ [] ∧ P tail := by
   have hWF : y.WellFormed := hyE.1.1
-  have hHoffY : y.handoff = canonicalHandoff y.event := hyE.1.2.2.2.2.2.2.2.2.2
+  have hHoffY : y.handoff = canonicalHandoff y.event := hyE.1.2.2.2.2.2.2.2.2.2.2.2
   have hcls : ∀ i e, y.event i = some e → SessBEventForm e := sess_b_class F hc hyE
   have hLforms : ∀ e ∈ evList y, SessBEventForm e := sessBform_evList F hc hyE
   have hdomZ : ∀ (tail : List Ev), (∀ e ∈ tail, SessYEvForm e) → ∀ i,
