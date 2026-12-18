@@ -332,6 +332,26 @@ theorem basesDistB_silent_8 {M : CodeModel} (F : PBigFacts M) {x : Execution}
             exact (linkPairB_false_at_145 hL).elim)
       exact hE K J hKJ hactK hactJ hlK hlJ
     · cases hs
+      intro K J hKJ hK' hJ' hlK hlJ
+      have hactK : ActB t.pc K t := actB_transfer_gen (pc' := 146) hpc
+        (by rw [tctl_next_pc, tctl_put_pc, tctl_atJoin_pc, hpc]) hK'
+        (by intro hR
+            refine genCapRangeB_pred hR ?_
+            intro n hn
+            refine genStarts_ne (m := 145) hn ?_
+            decide)
+        (by intro st hL
+            exact (linkPairB_false_at_146 hL).elim)
+      have hactJ : ActB t.pc J t := actB_transfer_gen (pc' := 146) hpc
+        (by rw [tctl_next_pc, tctl_put_pc, tctl_atJoin_pc, hpc]) hJ'
+        (by intro hR
+            refine genCapRangeB_pred hR ?_
+            intro n hn
+            refine genStarts_ne (m := 145) hn ?_
+            decide)
+        (by intro st hL
+            exact (linkPairB_false_at_146 hL).elim)
+      exact hE K J hKJ hactK hactJ hlK hlJ
     · cases hs
       intro K J hKJ hK' hJ' hlK hlJ
       have hactK : ActB t.pc K t := actB_transfer_gen (pc' := 147) hpc
@@ -354,27 +374,6 @@ theorem basesDistB_silent_8 {M : CodeModel} (F : PBigFacts M) {x : Execution}
             exact (linkPairB_false_at_147 hL).elim)
       exact hE K J hKJ hactK hactJ hlK hlJ
     · cases hs
-    · cases hs
-      intro K J hKJ hK' hJ' hlK hlJ
-      have hactK : ActB t.pc K t := actB_transfer_gen (pc' := 146) hpc
-        (by rw [tctl_next_pc, tctl_put_pc, tctl_atJoin_pc, hpc]) hK'
-        (by intro hR
-            refine genCapRangeB_pred hR ?_
-            intro n hn
-            refine genStarts_ne (m := 145) hn ?_
-            decide)
-        (by intro st hL
-            exact (linkPairB_false_at_146 hL).elim)
-      have hactJ : ActB t.pc J t := actB_transfer_gen (pc' := 146) hpc
-        (by rw [tctl_next_pc, tctl_put_pc, tctl_atJoin_pc, hpc]) hJ'
-        (by intro hR
-            refine genCapRangeB_pred hR ?_
-            intro n hn
-            refine genStarts_ne (m := 145) hn ?_
-            decide)
-        (by intro st hL
-            exact (linkPairB_false_at_146 hL).elim)
-      exact hE K J hKJ hactK hactJ hlK hlJ
 /-- An emitting step of `p_big` keeps the distinctness of active live bases
     at the next index, dispatched by address segment. -/
 theorem basesDistB_emit_at {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
