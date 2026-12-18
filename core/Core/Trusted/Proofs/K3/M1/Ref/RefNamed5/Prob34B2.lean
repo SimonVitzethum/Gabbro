@@ -120,16 +120,16 @@ theorem canonicalHandoff_congr {a b : Nat → Option Ev} {n : Nat}
       refine Or.inr (Or.inl ⟨c, c', p, ?_, ?_⟩)
       · rw [← key i hi]; exact e1
       · rw [← key j hj]; exact e2
-    · obtain ⟨c, d, hh2, aa, e, e1, e2, he⟩ := h1
-      refine Or.inr (Or.inr (Or.inl ⟨c, d, hh2, aa, e, ?_, ?_, he⟩))
+    · obtain ⟨c, d, hh2, aa, shp, e, e1, e2, he⟩ := h1
+      refine Or.inr (Or.inr (Or.inl ⟨c, d, hh2, aa, shp, e, ?_, ?_, he⟩))
       · rw [← key i hi]; exact e1
       · rw [← key j hj]; exact e2
     · obtain ⟨⟨e, e1⟩, e2⟩ := h1
       refine Or.inr (Or.inr (Or.inr (Or.inl ⟨⟨e, ?_⟩, ?_⟩)))
       · rw [← key i hi]; exact e1
       · rw [← key j hj]; exact e2
-    · obtain ⟨c, d, hh2, e, e1, e2, he⟩ := h1
-      refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c, d, hh2, e, ?_, ?_, he⟩))))
+    · obtain ⟨c, d, hh2, shp, e, e1, e2, he⟩ := h1
+      refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c, d, hh2, shp, e, ?_, ?_, he⟩))))
       · rw [← key i hi]; exact e1
       · rw [← key j hj]; exact e2
     · obtain ⟨c, hh2, d, sz, aa, shf, c2, bb, s, g, o, l, kk, p, du, ly, e1, halt, hex, shp2, e2, hb1,
