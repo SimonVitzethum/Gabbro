@@ -51,93 +51,93 @@ theorem priv_hist_facts_step_recv_none {M : CodeModel} (hE : M.elaborate = elabo
       1 ≤ asksBy 0 2 (h0 ++ [recvChoice (lastState (M.init p_priv) h0) 0 m])) := by
   set u := lastState (M.init p_priv) h0 with hu
   have hstarted : u.ref.started 0 = true := priv_started0 hinv
-      have hrecvFacts := priv_recv_facts hf hc ha hinv hstarted hrecvAt hd
-      obtain ⟨hstep, hinv', hex', hnewOther, hended', hpc'⟩ := hrecvFacts
-      obtain ⟨m', hf1', hqid', hnew'⟩ := hex'
-      have hacts' : actsCount 0 (h0 ++
-          [withDraw (Decl.ofText p_priv) u (recvChoice u 0 m) d]) = actsCount 0 h0 :=
-        actsCount_append_withDraw_recv_gen hf1'
-      have hasks' : ∀ q, asksBy 0 q (h0 ++
-          [withDraw (Decl.ofText p_priv) u (recvChoice u 0 m) d]) = asksBy 0 q h0 :=
-        fun q => asksBy_append_withDraw_recv_gen hf1'
+  have hrecvFacts := priv_recv_facts hf hc ha hinv hstarted hrecvAt hd
+  obtain ⟨hstep, hinv', hex', hnewOther, hended', hpc'⟩ := hrecvFacts
+  obtain ⟨m', hf1', hqid', hnew'⟩ := hex'
+  have hacts' : actsCount 0 (h0 ++
+      [withDraw (Decl.ofText p_priv) u (recvChoice u 0 m) d]) = actsCount 0 h0 :=
+    actsCount_append_withDraw_recv_gen hf1'
+  have hasks' : ∀ q, asksBy 0 q (h0 ++
+      [withDraw (Decl.ofText p_priv) u (recvChoice u 0 m) d]) = asksBy 0 q h0 :=
+    fun q => asksBy_append_withDraw_recv_gen hf1'
   have hrnd' : randomDraw (Decl.ofText p_priv) (recvChoice u 0 m).1 = none := hrnd
-        have hwd : withDraw (Decl.ofText p_priv) u (recvChoice u 0 m) d =
-            recvChoice u 0 m := withDraw_of_none hrnd'
-        rw [hwd] at hstep hinv' hf1' hnew' hnewOther hended' hpc'
-        have hf1'' := hf1'
-        have hqid'' := hqid'
-        have hnew'' := hnew'
-        have hlast : lastState (M.init p_priv) (h0 ++ [recvChoice u 0 m]) = (recvChoice u 0 m).2 := lastState_append_singleton_gen
-        rw [hlast]
-        refine ⟨hinv', ?_, ?_, ?_, ?_, ?_, ?_⟩
-        · rcases hpcEnd with ⟨hpcu, hendu⟩ | ⟨hpcu, hendu, hactu⟩
-          · refine Or.inl ⟨?_, ?_⟩
-            · rw [hpc', hpcu, ← hwd, hacts']
-            · rw [hended', hendu]
-          · refine Or.inr ⟨?_, ?_, ?_⟩
-            · rw [hpc', hpcu]
-            · rw [hended', hendu]
-            · rw [← hwd, hacts', hactu]
-        · intro q
-          by_cases hqq : q = m.qid
-          · subst hqq
-            have hvp : recvPred 0 m.qid
-                (viewOf (Decl.ofText p_priv) (recvChoice u 0 m)) = true := by
-              by_cases hc1 : (Decl.ofText p_priv).random m.qid ≠ [] ∨
-                  ((Decl.ofText p_priv).privacy m.qid).isSome
-              · exact recvPred_viewOf_recvChoice_true_pos_gen hc1
-              · exact recvPred_viewOf_recvChoice_true_neg_gen hc1
-            have hcnt : recvEvCount (Decl.ofText p_priv) 0 m.qid
-                (h0 ++ [recvChoice u 0 m]) = recvEvCount (Decl.ofText p_priv) 0 m.qid h0 + 1 := by
-              rw [recvEvCount_append]
-              simp only [hvp, List.filter_cons, List.filter_nil, ↓reduceIte, List.length_cons,
-                List.length_nil, Bool.false_eq_true, if_false]
-            constructor
-            · intro hnone
-              rw [hnew''] at hnone
-              cases hnone
-            · intro hzero
-              rw [hcnt] at hzero
-              exact (Nat.succ_ne_zero _ hzero).elim
-          · have hvp : recvPred 0 q
-                (viewOf (Decl.ofText p_priv) (recvChoice u 0 m)) = false := by
-              have hne : m.qid ≠ q := fun hh => hqq hh.symm
-              by_cases hc1 : (Decl.ofText p_priv).random m.qid ≠ [] ∨
-                  ((Decl.ofText p_priv).privacy m.qid).isSome
-              · exact recvPred_viewOf_recvChoice_false_pos_gen hc1 hne
-              · exact recvPred_viewOf_recvChoice_false_neg_gen hc1 hne
-            have hcnt : recvEvCount (Decl.ofText p_priv) 0 q
-                (h0 ++ [recvChoice u 0 m]) = recvEvCount (Decl.ofText p_priv) 0 q h0 := by
-              rw [recvEvCount_append]
-              simp only [hvp, List.filter_cons, List.filter_nil, ↓reduceIte, List.length_nil,
-                Nat.add_zero, Bool.false_eq_true, if_false]
-            rw [hnewOther q hqq, hcnt]
-            exact hnewest q
-        · intro ch hch
-          simp only [List.mem_append, List.mem_singleton] at hch
-          rcases hch with hch | rfl
-          · exact hform ch hch
-          · refine ⟨?_, ?_⟩
-            · intro c1 r' vv' dd' cell' w' rd' heq
-              rw [hf1''] at heq
-              simp only [Option.some.injEq] at heq
-              cases heq
-            · intro c2 m2 heq
-              rw [hf1''] at heq
-              simp only [Option.some.injEq, CEv.env.injEq, Step.recv.injEq] at heq
-              exact heq.1.symm
-        · intro hle
-          have hge : 1 ≤ asksBy 0 0 h0 := hask0 (hpc' ▸ hle)
-          rw [← hwd, hasks' 0]
-          exact hge
-        · intro hle
-          have hge : 1 ≤ asksBy 0 1 h0 := hask1 (hpc' ▸ hle)
-          rw [← hwd, hasks' 1]
-          exact hge
-        · intro hle
-          have hge : 1 ≤ asksBy 0 2 h0 := hask2 (hpc' ▸ hle)
-          rw [← hwd, hasks' 2]
-          exact hge
+  have hwd : withDraw (Decl.ofText p_priv) u (recvChoice u 0 m) d =
+      recvChoice u 0 m := withDraw_of_none hrnd'
+  rw [hwd] at hstep hinv' hf1' hnew' hnewOther hended' hpc'
+  have hf1'' := hf1'
+  have hqid'' := hqid'
+  have hnew'' := hnew'
+  have hlast : lastState (M.init p_priv) (h0 ++ [recvChoice u 0 m]) = (recvChoice u 0 m).2 := lastState_append_singleton_gen
+  rw [hlast]
+  refine ⟨hinv', ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · rcases hpcEnd with ⟨hpcu, hendu⟩ | ⟨hpcu, hendu, hactu⟩
+    · refine Or.inl ⟨?_, ?_⟩
+      · rw [hpc', hpcu, ← hwd, hacts']
+      · rw [hended', hendu]
+    · refine Or.inr ⟨?_, ?_, ?_⟩
+      · rw [hpc', hpcu]
+      · rw [hended', hendu]
+      · rw [← hwd, hacts', hactu]
+  · intro q
+    by_cases hqq : q = m.qid
+    · subst hqq
+      have hvp : recvPred 0 m.qid
+          (viewOf (Decl.ofText p_priv) (recvChoice u 0 m)) = true := by
+        by_cases hc1 : (Decl.ofText p_priv).random m.qid ≠ [] ∨
+            ((Decl.ofText p_priv).privacy m.qid).isSome
+        · exact recvPred_viewOf_recvChoice_true_pos_gen hc1
+        · exact recvPred_viewOf_recvChoice_true_neg_gen hc1
+      have hcnt : recvEvCount (Decl.ofText p_priv) 0 m.qid
+          (h0 ++ [recvChoice u 0 m]) = recvEvCount (Decl.ofText p_priv) 0 m.qid h0 + 1 := by
+        rw [recvEvCount_append]
+        simp only [hvp, List.filter_cons, List.filter_nil, ↓reduceIte, List.length_cons,
+          List.length_nil, Bool.false_eq_true, if_false]
+      constructor
+      · intro hnone
+        rw [hnew''] at hnone
+        cases hnone
+      · intro hzero
+        rw [hcnt] at hzero
+        exact (Nat.succ_ne_zero _ hzero).elim
+    · have hvp : recvPred 0 q
+          (viewOf (Decl.ofText p_priv) (recvChoice u 0 m)) = false := by
+        have hne : m.qid ≠ q := fun hh => hqq hh.symm
+        by_cases hc1 : (Decl.ofText p_priv).random m.qid ≠ [] ∨
+            ((Decl.ofText p_priv).privacy m.qid).isSome
+        · exact recvPred_viewOf_recvChoice_false_pos_gen hc1 hne
+        · exact recvPred_viewOf_recvChoice_false_neg_gen hc1 hne
+      have hcnt : recvEvCount (Decl.ofText p_priv) 0 q
+          (h0 ++ [recvChoice u 0 m]) = recvEvCount (Decl.ofText p_priv) 0 q h0 := by
+        rw [recvEvCount_append]
+        simp only [hvp, List.filter_cons, List.filter_nil, ↓reduceIte, List.length_nil,
+          Nat.add_zero, Bool.false_eq_true, if_false]
+      rw [hnewOther q hqq, hcnt]
+      exact hnewest q
+  · intro ch hch
+    simp only [List.mem_append, List.mem_singleton] at hch
+    rcases hch with hch | rfl
+    · exact hform ch hch
+    · refine ⟨?_, ?_⟩
+      · intro c1 r' vv' dd' cell' w' rd' heq
+        rw [hf1''] at heq
+        simp only [Option.some.injEq] at heq
+        cases heq
+      · intro c2 m2 heq
+        rw [hf1''] at heq
+        simp only [Option.some.injEq, CEv.env.injEq, Step.recv.injEq] at heq
+        exact heq.1.symm
+  · intro hle
+    have hge : 1 ≤ asksBy 0 0 h0 := hask0 (hpc' ▸ hle)
+    rw [← hwd, hasks' 0]
+    exact hge
+  · intro hle
+    have hge : 1 ≤ asksBy 0 1 h0 := hask1 (hpc' ▸ hle)
+    rw [← hwd, hasks' 1]
+    exact hge
+  · intro hle
+    have hge : 1 ≤ asksBy 0 2 h0 := hask2 (hpc' ▸ hle)
+    rw [← hwd, hasks' 2]
+    exact hge
 
 /-- One reached-history step at `p_priv` after a receive whose draw is present:
     the `some m`, `some` case of `priv_hist_facts_step`, factored out. -/
@@ -181,87 +181,87 @@ theorem priv_hist_facts_step_recv_some {M : CodeModel} (hE : M.elaborate = elabo
       1 ≤ asksBy 0 2 (h0 ++ [withDraw (Decl.ofText p_priv) (lastState (M.init p_priv) h0) (recvChoice (lastState (M.init p_priv) h0) 0 m) d])) := by
   set u := lastState (M.init p_priv) h0 with hu
   have hstarted : u.ref.started 0 = true := priv_started0 hinv
-      have hrecvFacts := priv_recv_facts hf hc ha hinv hstarted hrecvAt hd
-      obtain ⟨hstep, hinv', hex', hnewOther, hended', hpc'⟩ := hrecvFacts
-      obtain ⟨m', hf1', hqid', hnew'⟩ := hex'
-      have hacts' : actsCount 0 (h0 ++
-          [withDraw (Decl.ofText p_priv) u (recvChoice u 0 m) d]) = actsCount 0 h0 :=
-        actsCount_append_withDraw_recv_gen hf1'
-      have hasks' : ∀ q, asksBy 0 q (h0 ++
-          [withDraw (Decl.ofText p_priv) u (recvChoice u 0 m) d]) = asksBy 0 q h0 :=
-        fun q => asksBy_append_withDraw_recv_gen hf1'
-        have hlast : lastState (M.init p_priv) (h0 ++ [withDraw (Decl.ofText p_priv) u (recvChoice u 0 m) d]) =
-      (withDraw (Decl.ofText p_priv) u (recvChoice u 0 m) d).2 := lastState_append_singleton_gen
-        rw [hlast]
-        refine ⟨hinv', ?_, ?_, ?_, ?_, ?_, ?_⟩
-        · rcases hpcEnd with ⟨hpcu, hendu⟩ | ⟨hpcu, hendu, hactu⟩
-          · refine Or.inl ⟨?_, ?_⟩
-            · rw [hpc', hpcu, hacts']
-            · rw [hended', hendu]
-          · refine Or.inr ⟨?_, ?_, ?_⟩
-            · rw [hpc', hpcu]
-            · rw [hended', hendu]
-            · rw [hacts', hactu]
-        · intro q
-          by_cases hqq : q = m.qid
-          · subst hqq
-            have hvp : recvPred 0 m.qid
-                (viewOf (Decl.ofText p_priv)
-                  (withDraw (Decl.ofText p_priv) u (recvChoice u 0 m) d)) = true := by
-              by_cases hc1 : (Decl.ofText p_priv).random m'.qid ≠ [] ∨
-                  ((Decl.ofText p_priv).privacy m'.qid).isSome = true
-              · rw [← hqid']; exact recvPred_viewOf_withDraw_true_pos_gen (m' := m') hf1' hc1
-              · rw [← hqid']; exact recvPred_viewOf_withDraw_true_neg_gen (m' := m') hf1' hc1
-            have hcnt : recvEvCount (Decl.ofText p_priv) 0 m.qid
-                (h0 ++ [withDraw (Decl.ofText p_priv) u (recvChoice u 0 m) d]) =
-                recvEvCount (Decl.ofText p_priv) 0 m.qid h0 + 1 :=
-              recvEvCount_append_withDraw_true_gen hvp
-            constructor
-            · intro hnone
-              rw [hnew'] at hnone
-              cases hnone
-            · intro hzero
-              rw [hcnt] at hzero
-              exact (Nat.succ_ne_zero _ hzero).elim
-          · have hvp : recvPred 0 q
-                (viewOf (Decl.ofText p_priv)
-                  (withDraw (Decl.ofText p_priv) u (recvChoice u 0 m) d)) = false := by
-              have hne : m.qid ≠ q := fun hh => hqq hh.symm
-              by_cases hc1 : (Decl.ofText p_priv).random m'.qid ≠ [] ∨
-                  ((Decl.ofText p_priv).privacy m'.qid).isSome = true
-              · exact recvPred_viewOf_withDraw_false_pos_gen hf1' hc1 (by rw [hqid']; exact hne)
-              · exact recvPred_viewOf_withDraw_false_neg_gen hf1' hc1 (by rw [hqid']; exact hne)
-            have hcnt : recvEvCount (Decl.ofText p_priv) 0 q
-                (h0 ++ [withDraw (Decl.ofText p_priv) u (recvChoice u 0 m) d]) =
-                recvEvCount (Decl.ofText p_priv) 0 q h0 :=
-              recvEvCount_append_withDraw_false_gen hvp
-            rw [hnewOther q hqq, hcnt]
-            exact hnewest q
-        · intro ch hch
-          simp only [List.mem_append, List.mem_singleton] at hch
-          rcases hch with hch | rfl
-          · exact hform ch hch
-          · refine ⟨?_, ?_⟩
-            · intro c1 r' vv' dd' cell' w' rd' heq
-              rw [hf1'] at heq
-              simp only [Option.some.injEq] at heq
-              cases heq
-            · intro c2 m2 heq
-              rw [hf1'] at heq
-              simp only [Option.some.injEq, CEv.env.injEq, Step.recv.injEq] at heq
-              exact heq.1.symm
-        · intro hle
-          have hge : 1 ≤ asksBy 0 0 h0 := hask0 (hpc' ▸ hle)
-          rw [hasks' 0]
-          exact hge
-        · intro hle
-          have hge : 1 ≤ asksBy 0 1 h0 := hask1 (hpc' ▸ hle)
-          rw [hasks' 1]
-          exact hge
-        · intro hle
-          have hge : 1 ≤ asksBy 0 2 h0 := hask2 (hpc' ▸ hle)
-          rw [hasks' 2]
-          exact hge
+  have hrecvFacts := priv_recv_facts hf hc ha hinv hstarted hrecvAt hd
+  obtain ⟨hstep, hinv', hex', hnewOther, hended', hpc'⟩ := hrecvFacts
+  obtain ⟨m', hf1', hqid', hnew'⟩ := hex'
+  have hacts' : actsCount 0 (h0 ++
+      [withDraw (Decl.ofText p_priv) u (recvChoice u 0 m) d]) = actsCount 0 h0 :=
+    actsCount_append_withDraw_recv_gen hf1'
+  have hasks' : ∀ q, asksBy 0 q (h0 ++
+      [withDraw (Decl.ofText p_priv) u (recvChoice u 0 m) d]) = asksBy 0 q h0 :=
+    fun q => asksBy_append_withDraw_recv_gen hf1'
+  have hlast : lastState (M.init p_priv) (h0 ++ [withDraw (Decl.ofText p_priv) u (recvChoice u 0 m) d]) =
+(withDraw (Decl.ofText p_priv) u (recvChoice u 0 m) d).2 := lastState_append_singleton_gen
+  rw [hlast]
+  refine ⟨hinv', ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · rcases hpcEnd with ⟨hpcu, hendu⟩ | ⟨hpcu, hendu, hactu⟩
+    · refine Or.inl ⟨?_, ?_⟩
+      · rw [hpc', hpcu, hacts']
+      · rw [hended', hendu]
+    · refine Or.inr ⟨?_, ?_, ?_⟩
+      · rw [hpc', hpcu]
+      · rw [hended', hendu]
+      · rw [hacts', hactu]
+  · intro q
+    by_cases hqq : q = m.qid
+    · subst hqq
+      have hvp : recvPred 0 m.qid
+          (viewOf (Decl.ofText p_priv)
+            (withDraw (Decl.ofText p_priv) u (recvChoice u 0 m) d)) = true := by
+        by_cases hc1 : (Decl.ofText p_priv).random m'.qid ≠ [] ∨
+            ((Decl.ofText p_priv).privacy m'.qid).isSome = true
+        · rw [← hqid']; exact recvPred_viewOf_withDraw_true_pos_gen (m' := m') hf1' hc1
+        · rw [← hqid']; exact recvPred_viewOf_withDraw_true_neg_gen (m' := m') hf1' hc1
+      have hcnt : recvEvCount (Decl.ofText p_priv) 0 m.qid
+          (h0 ++ [withDraw (Decl.ofText p_priv) u (recvChoice u 0 m) d]) =
+          recvEvCount (Decl.ofText p_priv) 0 m.qid h0 + 1 :=
+        recvEvCount_append_withDraw_true_gen hvp
+      constructor
+      · intro hnone
+        rw [hnew'] at hnone
+        cases hnone
+      · intro hzero
+        rw [hcnt] at hzero
+        exact (Nat.succ_ne_zero _ hzero).elim
+    · have hvp : recvPred 0 q
+          (viewOf (Decl.ofText p_priv)
+            (withDraw (Decl.ofText p_priv) u (recvChoice u 0 m) d)) = false := by
+        have hne : m.qid ≠ q := fun hh => hqq hh.symm
+        by_cases hc1 : (Decl.ofText p_priv).random m'.qid ≠ [] ∨
+            ((Decl.ofText p_priv).privacy m'.qid).isSome = true
+        · exact recvPred_viewOf_withDraw_false_pos_gen hf1' hc1 (by rw [hqid']; exact hne)
+        · exact recvPred_viewOf_withDraw_false_neg_gen hf1' hc1 (by rw [hqid']; exact hne)
+      have hcnt : recvEvCount (Decl.ofText p_priv) 0 q
+          (h0 ++ [withDraw (Decl.ofText p_priv) u (recvChoice u 0 m) d]) =
+          recvEvCount (Decl.ofText p_priv) 0 q h0 :=
+        recvEvCount_append_withDraw_false_gen hvp
+      rw [hnewOther q hqq, hcnt]
+      exact hnewest q
+  · intro ch hch
+    simp only [List.mem_append, List.mem_singleton] at hch
+    rcases hch with hch | rfl
+    · exact hform ch hch
+    · refine ⟨?_, ?_⟩
+      · intro c1 r' vv' dd' cell' w' rd' heq
+        rw [hf1'] at heq
+        simp only [Option.some.injEq] at heq
+        cases heq
+      · intro c2 m2 heq
+        rw [hf1'] at heq
+        simp only [Option.some.injEq, CEv.env.injEq, Step.recv.injEq] at heq
+        exact heq.1.symm
+  · intro hle
+    have hge : 1 ≤ asksBy 0 0 h0 := hask0 (hpc' ▸ hle)
+    rw [hasks' 0]
+    exact hge
+  · intro hle
+    have hge : 1 ≤ asksBy 0 1 h0 := hask1 (hpc' ▸ hle)
+    rw [hasks' 1]
+    exact hge
+  · intro hle
+    have hge : 1 ≤ asksBy 0 2 h0 := hask2 (hpc' ▸ hle)
+    rw [hasks' 2]
+    exact hge
 
 /-- One reached-history step at `p_priv` at a waiting call: the non-started
     case of `priv_hist_facts_step`, factored out. -/
