@@ -417,7 +417,7 @@ theorem implStep_pm_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
           apply Or.inr; apply Or.inl
           exact ⟨hlab, hpc, hvpc, hstarted, hended, hvpc0⟩
     | env houtStep =>
-      rcases pm_outside_class hf' hu' houtStep with (⟨c, m, rfl, -, -, -⟩ | rfl | ⟨x, rfl⟩)
+      rcases pm_outside_class hf' hu' houtStep with (⟨c, m, rfl, -, -, -⟩ | rfl | ⟨x, rfl⟩ | ⟨x, rfl⟩)
       · have hlab : l = some (.env (.recv c m), false) := by
           rw [hl]
           exact rfl
@@ -447,6 +447,16 @@ theorem implStep_pm_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
         refine ⟨x, hlab, ?_⟩
         intro c'
         show ((afterOutside (elaborateText p_preempt) (.writeBack x) u.ctl) c').pc =
+          (u.ctl c').pc
+        simp only [afterOutside]
+      · have hlab : l = some (.env (.drainDev x), false) := by
+          rw [hl]
+          exact rfl
+        apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr
+        apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr
+        refine ⟨x, hlab, ?_⟩
+        intro c'
+        show ((afterOutside (elaborateText p_preempt) (.drainDev x) u.ctl) c').pc =
           (u.ctl c').pc
         simp only [afterOutside]
     | spec hfin hout hstarted hended hpcEq hwin htrans =>

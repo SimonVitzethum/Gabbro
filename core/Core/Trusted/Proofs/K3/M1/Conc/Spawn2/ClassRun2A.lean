@@ -169,7 +169,7 @@ theorem pm_env_class {h : Hw} (hf : h.faults = false) {u : CSys} (hu : PmInv u) 
   obtain ⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv, hspw⟩ := hu
   have hu' : PmInv u := ⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv, hspw⟩
   rcases pm_outside_class hf hu' houtStep
-    with (⟨c, m, rfl, hc, hl, hp⟩ | rfl | ⟨l, rfl⟩)
+    with (⟨c, m, rfl, hc, hl, hp⟩ | rfl | ⟨l, rfl⟩ | ⟨l, rfl⟩)
   · refine ⟨⟨pmRefInv_recv href hc hl hp, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d,
       hpcOther, hctlInv, hspw⟩, ?_, ?_⟩
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c, m, rfl, hc, hl, hp⟩))))))))
@@ -184,6 +184,13 @@ theorem pm_env_class {h : Hw} (hf : h.faults = false) {u : CSys} (hu : PmInv u) 
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩))))))))))
     · exact pm_allowed_emit (u := u)
         (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩)))))))))))
+  · refine ⟨⟨pmRefInv_drainDev href l, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d,
+      hpcOther, hctlInv, hspw⟩, ?_, ?_⟩
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+        ⟨l, rfl⟩)))))))))))))
+    · exact pm_allowed_emit (u := u)
+        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+        ⟨l, rfl⟩)))))))))))))
 
 /-- The transient steps of context `2` at `p_preempt` keep the invariant, are classified,
     and emit allowed steps. -/
