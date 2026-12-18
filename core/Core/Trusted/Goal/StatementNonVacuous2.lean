@@ -28,7 +28,7 @@ def CodeModel.NonVacuousRest (M : CodeModel) : Prop :=
     ℓ (M.lowObs p h ℓ)) ∧
   (∃ p h ℓ, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.cpuFaults = false ∧
     ¬ ProbNoninterferentB (M.execsB p h) (M.decl p)
-    (M.initDom p) ℓ (M.lowObsB p h ℓ)) ∧
+    (M.initDom p) ℓ (M.lowObsB p h ℓ) h.freshRandom) ∧
   (∃ p h ℓ, ∃ A A' : Adversary, M.accepts p ∧ M.rowsHold p h ∧
     (∃ hs, Reached (M.decl p) (M.init p) A hs ∧ Reached (M.decl p) (M.init p) A' hs ∧ A hs ≠ A' hs) ∧
     A.Valid (M.code p) (M.decl p) h (M.init p) ∧ A'.Valid (M.code p) (M.decl p) h (M.init p) ∧

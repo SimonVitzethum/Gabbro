@@ -65,9 +65,10 @@ public import Core.Trusted.Axiomatic.FlowB
   outcomes are inputs, as `InputAt` reads them), up to renaming the instances allocations receive, on hardware
   whose registers do not fault, in A and in B (a fault of a register is no answer; a clock reading is an
   answer like any other, so the declaration speaks of runs that read the same clock values); and under every
-  valid adversary (letting each answer to a declared random question arrive once per ask only on hardware
-  carrying row 17, `freshRandom`; without the row every valid adversary, replaying sources included) drawn
-  by its declared weights, every
+  valid adversary (letting each answer to a declared random question arrive at most once per ask and
+  drawing its payload afresh at the declared weights only on hardware carrying row 17, `freshRandom`;
+  without the row the payload is the adversary's, every valid adversary and replaying or correlated
+  sources included), every
   declared bound on ending, on almost-sure ending and on the expected number of steps holds, and every
   declared private source is differentially private with its declared factor against every adversary that
   decides from its view, and no adversary that decides from its view guesses the
@@ -222,13 +223,16 @@ public import Core.Trusted.Axiomatic.FlowB
   of the catalogue or the host's random service, under the host contract) is fresh only under row 17
   (`Hw.freshRandom` on A and B, `Os.freshRandom` under the selected contract on S, tied by
   `OsOk.freshRandom`): it draws each answer anew, independent
-  of every earlier draw and of everything the outside chooses, with the weights the text declares for the
-  question, answers each ask at most once (no second answer to an ask arrives), and shows the draw to no
-  party but the program. Every accepted text that declares a random question or a guessing bound selects
-  row 17 (`GabbroGoal`), so the probabilistic legs (bounds on ending, on
-  expected steps and on guessing, over A, B and S) rest on the selected row there, as noninterference rests
-  on the host keeping answers to itself; without the row they quantify over every source, replaying ones
-  included.
+  of every earlier draw and of everything the outside chooses, answers each ask at most once (no second
+  answer to an ask arrives), and shows the draw to no party but the program. The weights the text declares
+  for the question are the semantics of the `random` question, not of the device or the host: the draw
+  replaces the answer's payload with a fresh draw at those weights only under the row (`expOfF` on A,
+  `probBF` on B, `probSF` on S). Every accepted text that declares a random question or a guessing bound
+  selects row 17 (`GabbroGoal`), so the probabilistic legs (bounds on ending, on expected steps and on
+  guessing, over A, B and S) rest on the selected row there, as noninterference rests on the host keeping
+  answers to itself; without the row they quantify over every valid adversary's payloads, replaying and
+  correlated ones included (the bounds on ending, expected steps and privacy, which need no fresh source,
+  hold over those histories on A, B and S alike).
 -/
 @[expose] public section
 

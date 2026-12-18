@@ -120,10 +120,12 @@ structure Hw where
   /-- The most instructions one transient run may execute (its window). Its summed hardware duration
       charges the timeline and observation time, never a declared budget or hold limit. -/
   specWindow : Nat := 0
-  /-- The source that answers a declared random question answers each ask exactly once, with a fresh draw
-      independent of every earlier draw and of everything the outside chooses, at the declared weights
-      (row 17, `freshRandom`); without it the probabilistic legs quantify over every source, replaying
-      ones included, and the fresh-draw expectation (`expOf`) is not the source's semantics. -/
+  /-- The source that answers a declared random question answers each ask at most once, with a fresh draw
+      independent of every earlier draw and of everything the outside chooses (row 17, `freshRandom`).
+      The declared weights are the semantics of the `random` question, not of the device: sampling at
+      them is the language form's draw (`expOfF`), which replaces the answer's payload only under this
+      row. Without it the payload is the adversary's, as for every other answer, and the probabilistic
+      legs quantify over every source, replaying and correlated ones included. -/
   freshRandom : Bool := false
   /-- The platform keeps the program's image and the runtime's bookkeeping (which cells exist, which
       handles and locks are held, the return addresses) intact: no fault of memory and no party outside
@@ -286,8 +288,9 @@ translation
     prediction (SLAP, FLOP) and forwarding stale data of another context; kind 16 bounds the page size of the
     hardware by `2 ^ arg` words, which a program that allocates whole pages for an outside party selects so
     that a page allocation of it has room in the address word; kind 17 is a random source that answers each
-    ask exactly once with a fresh draw independent of every earlier draw and of everything the outside
-    chooses, at the declared weights (`Hw.freshRandom`); kind 18 is a platform that keeps the image and the
+    ask at most once with a fresh draw independent of every earlier draw and of everything the outside
+    chooses (the declared weights are the semantics of the `random` question, not of the device:
+    `Hw.freshRandom`); kind 18 is a platform that keeps the image and the
     runtime's bookkeeping intact against faults of memory and every outside party (`Hw.imageIntact`); kind
     19 is fairness of hardware and host (`Hw.fair`: a context enabled again and again also acts again and
     again); kind 20 is an authentic link (the wire into the program forges nothing on a fed question,

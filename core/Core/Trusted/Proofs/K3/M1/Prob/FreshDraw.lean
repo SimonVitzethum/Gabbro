@@ -1,0 +1,219 @@
+module
+
+public import Core.Trusted.Runs.ProbSecure
+public import Core.Trusted.Axiomatic.ProbB
+public import Core.Trusted.Platform.S.Prob
+
+@[expose] public section
+
+namespace Gabbro.Core.Goal.M1.ProbFresh
+
+open Gabbro.Core.Ref
+open Gabbro.Core.Axiomatic
+
+/-!
+  The field-dependent draw (`expOfF` on A, `expBF` on B, `expSF` on S): the expectation changes only
+  where a draw can happen, so two draw policies that agree on every step (and on the fill wherever a
+  draw happens) give the same expectation. In particular the field-dependent expectation is the old
+  fresh-draw expectation where row 17 is set, and, for a declaration with no random question at all,
+  it is the old expectation under either field value: without a random declaration nothing is drawn,
+  and the payload stands as the adversary chose it.
+-/
+
+/-- Two draw policies that agree on every step, and on the fill wherever the second draws, give the
+    same expectation. -/
+theorem expOfG_congr {X : Type} {rnd₁ rnd₂ : List X → X → Option (List Nat)}
+    {fill₁ fill₂ : List X → X → Nat → X} {A : List X → X} {f : List X → ℚ}
+    (hrnd : ∀ h x, rnd₁ h x = rnd₂ h x)
+    (hfill : ∀ h x d, rnd₂ h x ≠ none → fill₁ h x d = fill₂ h x d) :
+    ∀ (n : Nat) (h : List X), expOfG rnd₁ fill₁ A f n h = expOfG rnd₂ fill₂ A f n h := by
+  intro n
+  induction n with
+  | zero => intro h; rfl
+  | succ n ih =>
+    intro h
+    cases hr2 : rnd₂ h (A h) with
+    | none =>
+      have hr1 : rnd₁ h (A h) = none := by rw [hrnd h (A h), hr2]
+      simp only [expOfG, hr1, hr2]
+      exact ih (h ++ [A h])
+    | some ws =>
+      have hr1 : rnd₁ h (A h) = some ws := by rw [hrnd h (A h), hr2]
+      have hmap : (List.range ws.length).map (fun d =>
+            ((ws.getD d 0 : ℚ) / (ws.sum : ℚ)) * expOfG rnd₁ fill₁ A f n (h ++ [fill₁ h (A h) d])) =
+          (List.range ws.length).map (fun d =>
+            ((ws.getD d 0 : ℚ) / (ws.sum : ℚ)) * expOfG rnd₂ fill₂ A f n (h ++ [fill₂ h (A h) d])) := by
+        apply List.map_congr rfl
+        intro d _
+        rw [hfill h (A h) d (by rw [hr2]; exact Option.some_ne_none ws)]
+        exact congrArg _ (ih (h ++ [fill₂ h (A h) d]))
+      simp only [expOfG, hr1, hr2, hmap]
+
+/-! ### Machine A -/
+
+/-- Without a random declaration no answer is a random draw. -/
+theorem randomDraw_none_of {decl : Decl} (h : ∀ q, decl.random q = []) (ev : Option CEv) :
+    randomDraw decl ev = none := by
+  cases ev with
+  | none => rfl
+  | some e =>
+    cases e with
+    | act c r v d cell w => rfl
+    | env r =>
+      cases r <;> first
+        | rfl
+        | simp only [randomDraw, h]
+    | spec c pc n cell w sc ds => rfl
+    | noise cell w => rfl
+    | glitch c pc r v cap => rfl
+
+/-- The field-dependent draw of a declaration with no random question is no draw, under either field. -/
+theorem rndF_none_of {decl : Decl} (h : ∀ q, decl.random q = []) (fresh : Bool) (ev : Option CEv) :
+    rndF fresh decl ev = none := by
+  cases fresh with
+  | false => rfl
+  | true => simp only [rndF, randomDraw_none_of h, Option.map_none]
+
+/-- The field-dependent expectation over A is the fresh-draw expectation where row 17 is set. -/
+theorem expOfF_true (decl : Decl) (u₀ : CSys) (A : Adversary) (f : List Choice → ℚ) (n : Nat)
+    (h : List Choice) : expOfF true decl u₀ A f n h = expOf decl u₀ A f n h :=
+  expOfG_congr (fun _ _ => rfl) (fun _ _ _ _ => rfl) n h
+
+/-- The field-dependent probability over A is the fresh-draw probability where row 17 is set. -/
+theorem probOfF_true (decl : Decl) (u₀ : CSys) (A : Adversary) (P : List Choice → Prop) (n : Nat) :
+    probOfF true decl u₀ A P n = probOf decl u₀ A P n :=
+  expOfF_true decl u₀ A _ n []
+
+/-- Without a random declaration the field-dependent expectation over A is the old expectation:
+    the draw is the identity, the payload stands as the adversary chose it. -/
+theorem expOfF_eq_expOf_of_noRandom {decl : Decl} (h : ∀ q, decl.random q = []) (fresh : Bool)
+    (u₀ : CSys) (A : Adversary) (f : List Choice → ℚ) (n : Nat) (h' : List Choice) :
+    expOfF fresh decl u₀ A f n h' = expOf decl u₀ A f n h' := by
+  apply expOfG_congr
+  · intro hh ch
+    rw [rndF_none_of h, randomDraw_none_of h, Option.map_none]
+  · intro hh ch d hne
+    rw [randomDraw_none_of h, Option.map_none] at hne
+    cases hne
+
+/-- Without a random declaration the field-dependent probability over A is the old probability. -/
+theorem probOfF_eq_probOf_of_noRandom {decl : Decl} (h : ∀ q, decl.random q = []) (fresh : Bool)
+    (u₀ : CSys) (A : Adversary) (P : List Choice → Prop) (n : Nat) :
+    probOfF fresh decl u₀ A P n = probOf decl u₀ A P n :=
+  expOfF_eq_expOf_of_noRandom h fresh u₀ A _ n []
+
+/-! ### Machine B -/
+
+/-- Without a random declaration no new event is a random draw. -/
+theorem rndB_none_of {decl : Decl} (h : ∀ q, decl.random q = []) (dom0 : Ctx → Nat)
+    (hist : List Execution) (x : Execution) : rndB decl dom0 hist x = none := by
+  cases hne : newEvent dom0 hist x with
+  | none => rfl
+  | some e =>
+    cases e <;> simp only [rndB, hne, h, ↓reduceIte]
+
+/-- The field-dependent draw of a declaration with no random question is no draw, under either field. -/
+theorem rndBF_none_of {decl : Decl} (h : ∀ q, decl.random q = []) (fresh : Bool) (dom0 : Ctx → Nat)
+    (hist : List Execution) (x : Execution) : rndBF fresh decl dom0 hist x = none := by
+  cases fresh with
+  | false => rfl
+  | true => simp only [rndBF, rndB_none_of h]
+
+/-- The field-dependent expectation over B is the fresh-draw expectation where row 17 is set. -/
+theorem expBF_true (decl : Decl) (dom0 : Ctx → Nat) (A : AdversaryB) (f : List Execution → ℚ) (n : Nat) :
+    expBF true decl dom0 A f n = expB decl dom0 A f n :=
+  expOfG_congr (fun _ _ => rfl) (fun _ _ _ _ => rfl) n []
+
+/-- The field-dependent probability over B is the fresh-draw probability where row 17 is set. -/
+theorem probBF_true (decl : Decl) (dom0 : Ctx → Nat) (A : AdversaryB) (P : List Execution → Prop) (n : Nat) :
+    probBF true decl dom0 A P n = probB decl dom0 A P n :=
+  expBF_true decl dom0 A _ n
+
+/-- Without a random declaration the field-dependent expectation over B is the old expectation. -/
+theorem expBF_eq_expB_of_noRandom {decl : Decl} (h : ∀ q, decl.random q = []) (fresh : Bool)
+    (dom0 : Ctx → Nat) (A : AdversaryB) (f : List Execution → ℚ) (n : Nat) :
+    expBF fresh decl dom0 A f n = expB decl dom0 A f n := by
+  apply expOfG_congr
+  · intro hh x
+    rw [rndBF_none_of h, rndB_none_of h]
+  · intro hh x d hne
+    rw [rndB_none_of h] at hne
+    cases hne
+
+/-- Without a random declaration the field-dependent probability over B is the old probability. -/
+theorem probBF_eq_probB_of_noRandom {decl : Decl} (h : ∀ q, decl.random q = []) (fresh : Bool)
+    (dom0 : Ctx → Nat) (A : AdversaryB) (P : List Execution → Prop) (n : Nat) :
+    probBF fresh decl dom0 A P n = probB decl dom0 A P n :=
+  expBF_eq_expB_of_noRandom h fresh dom0 A _ n
+
+/-! ### Machine S -/
+
+/-- Without a random declaration no call is a random draw. -/
+theorem drawS_none_of {img : S.SImage} (h : ∀ q, img.decl.random q = []) (ch : S.SChoice) :
+    S.drawS img ch = none := by
+  cases ch with
+  | mk ev st =>
+    cases ev with
+    | call k n args r ps =>
+      cases hinput : img.io.input n args with
+      | none => simp only [S.drawS, hinput]
+      | some q => simp only [S.drawS, hinput, h q, ↓reduceIte]
+    | exec k rip => rfl
+    | drain k p => rfl
+    | flush k addr => rfl
+    | evict word => rfl
+    | crash => rfl
+    | fault addr v => rfl
+    | glitch k r v => rfl
+    | spec k script obs => rfl
+    | outside party a v => rfl
+    | outsideRead party a => rfl
+    | sampled src v => rfl
+    | trap k => rfl
+    | flushDone k addr => rfl
+    | wait k => rfl
+    | offer k n => rfl
+    | stopNow j k => rfl
+
+/-- The field-dependent draw of a declaration with no random question is no draw, under either field. -/
+theorem drawSF_none_of {img : S.SImage} {os : S.Os} (h : ∀ q, img.decl.random q = []) (ch : S.SChoice) :
+    S.drawSF img os ch = none := by
+  cases hfr : os.freshRandom with
+  | false => rfl
+  | true => simp only [S.drawSF, hfr, drawS_none_of h]
+
+/-- The field-dependent expectation on S is the fresh-draw expectation where row 17 is set. -/
+theorem expSF_of_fresh {img : S.SImage} {os : S.Os} {hw : S.SHw} (hf : os.freshRandom = true)
+    (A : S.SAdversary) (f : List S.SChoice → ℚ) (n : Nat) :
+    S.expSF img os hw A f n = S.expS img os hw A f n := by
+  apply expOfG_congr
+  · intro hh ch
+    simp only [S.drawSF, hf]
+  · intro hh ch d _
+    simp only [S.fillSF, hf]
+
+/-- The field-dependent probability on S is the fresh-draw probability where row 17 is set. -/
+theorem probSF_of_fresh {img : S.SImage} {os : S.Os} {hw : S.SHw} (hf : os.freshRandom = true)
+    (A : S.SAdversary) (P : List S.SChoice → Prop) (n : Nat) :
+    S.probSF img os hw A P n = S.probS img os hw A P n :=
+  expSF_of_fresh hf A _ n
+
+/-- Without a random declaration the field-dependent expectation on S is the old expectation: the
+    draw is the identity, the answer stands as the host gave it. -/
+theorem expSF_eq_expS_of_noRandom {img : S.SImage} {os : S.Os} {hw : S.SHw}
+    (h : ∀ q, img.decl.random q = []) (A : S.SAdversary) (f : List S.SChoice → ℚ) (n : Nat) :
+    S.expSF img os hw A f n = S.expS img os hw A f n := by
+  apply expOfG_congr
+  · intro hh ch
+    rw [drawSF_none_of h, drawS_none_of h]
+  · intro hh ch d hne
+    rw [drawS_none_of h] at hne
+    cases hne
+
+/-- Without a random declaration the field-dependent probability on S is the old probability. -/
+theorem probSF_eq_probS_of_noRandom {img : S.SImage} {os : S.Os} {hw : S.SHw}
+    (h : ∀ q, img.decl.random q = []) (A : S.SAdversary) (P : List S.SChoice → Prop) (n : Nat) :
+    S.probSF img os hw A P n = S.probS img os hw A P n :=
+  expSF_eq_expS_of_noRandom h A _ n
+
+end Gabbro.Core.Goal.M1.ProbFresh

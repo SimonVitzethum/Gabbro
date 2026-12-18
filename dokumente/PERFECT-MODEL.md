@@ -387,12 +387,14 @@ kinds, and only the first two kinds are premises of the promise at all:
   in hardware, or guard rows between domains that the checker decides for the program's frame allocator
   (LOW-LEVEL-SYNTAX-PLAN §4.22); DRAM without one has no selectable row. Three further hardware
   facts are named fields with rows of their own, because legs rested on them silently: freshness of the
-  random source (row `freshRandom`, kind 17: each ask answered exactly once, independently of every earlier
-  draw and of everything the outside chooses, at the declared weights), the platform keeping the image and
+  random source (row `freshRandom`, kind 17: each ask answered at most once, independently of every earlier
+  draw and of everything the outside chooses; the declared weights are the semantics of the `random`
+  question, not of the device or the host), the platform keeping the image and
   the runtime's bookkeeping intact (row `imageIntact`, kind 18), and fairness of hardware and host (row
   `fair`, kind 19). No leg assumes any of them without its row: the probabilistic legs bind once-per-ask
-  only under `freshRandom` and otherwise quantify over every source, replaying ones included, and the
-  progress legs name `fair`. Rows come only from the text, and none is added for a program: the goal
+  and draw a random answer's payload afresh at the declared weights only under `freshRandom`; without
+  the row the payload is the adversary's (on S, the host's answer), so they quantify over every source,
+  replaying and correlated ones included, on A, B and S alike, and the progress legs name `fair`. Rows come only from the text, and none is added for a program: the goal
   requires every accepted text to select rows `7` and `18`, row `3` without a fault envelope, rows `5`,
   `10`, `12` and `15` with a keyed operation or a key allocation, and row `17` with a declared random
   question or guessing bound, so the `cpuFaults = false` and `faults = false` premises of the legs follow

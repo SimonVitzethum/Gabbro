@@ -59,11 +59,14 @@ def Adversary.SameLow {Obs : Type} (decl : Decl) (u₀ : CSys) (ℓ : Nat) (obs 
 
 /-- Noninterference in probability at level `ℓ` for the observation `obs` of a run: any two valid adversaries
     that decide from what the observer sees and make the same choices on what it sees give every set of
-    observations the same probability after every number of steps. -/
+    observations the same probability after every number of steps. The probabilities are those of the
+    field-dependent draw (`probOfF hw.freshRandom`): a random answer's payload is drawn afresh only
+    under row 17, and is the adversary's choice without it, as in `ProbGuarantees`. -/
 def ProbNoninterferent {Obs : Type} (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (ℓ : Nat)
     (obs : List Choice → Obs) : Prop :=
   ∀ A A', A.Valid code decl hw u₀ → A'.Valid code decl hw u₀ → A.BlindAt decl u₀ ℓ obs → A'.BlindAt decl u₀ ℓ obs →
     A.SameLow decl u₀ ℓ obs A' →
-    ∀ k (T : Obs → Prop), probOf decl u₀ A (fun h => T (obs h)) k = probOf decl u₀ A' (fun h => T (obs h)) k
+    ∀ k (T : Obs → Prop), probOfF hw.freshRandom decl u₀ A (fun h => T (obs h)) k =
+      probOfF hw.freshRandom decl u₀ A' (fun h => T (obs h)) k
 
 end Gabbro.Core.Ref

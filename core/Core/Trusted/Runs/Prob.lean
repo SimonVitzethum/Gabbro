@@ -9,9 +9,11 @@ public import Core.Trusted.Runs.Shared
   checker ahead of time: it holds whatever the scheduler and the outside do. A run is driven by an
   adversary, an arbitrary function of the history so far, that picks the next step (a context step, an
   outside step, a crash or fault when the hardware has them, or waiting); ending and expected bounds are
-  claimed up to the first crash or fault of memory. Only answers to declared random questions are drawn, with the
-  declared
-  weights, independently of everything before, and probabilities are finite sums over the rationals. The
+  claimed up to the first crash or fault of memory. Only where the hardware carries row 17 (`Hw.freshRandom`)
+  are answers to declared random questions drawn afresh, with the declared weights, independently of
+  everything before; without the row the payload of every answer is the adversary's choice, as for every
+  other answer (replaying and correlated payloads are then runs). Probabilities are finite sums over the
+  rationals. The
   legs: every declared bound on ending, almost-sure ending and expected steps (for every adversary), and, for
   adversaries that decide from their view only, differential privacy of the declared private sources and bounds on
   guessing a random secret.
@@ -36,13 +38,29 @@ def randomDraw (decl : Decl) : Option CEv → Option (Ctx × Msg × List Nat)
   | _ => none
 
 /-- The step taken when the adversary picks `ch` in the state `u` and the draw is `d`: a random answer
-    carries the draw as its payload; every other step is the adversary's. -/
+    carries the draw as its payload; every other step is the adversary's. This is the fresh-draw
+    replacement, the semantics of the source only under row 17 (`Hw.freshRandom`); without the row the
+    payload stands as the adversary chose it (`withDrawF`, `rndF`). -/
 def withDraw (decl : Decl) (u : CSys) (ch : Choice) (d : Nat) : Choice :=
   match randomDraw decl ch.1 with
   | some (c, m, _) =>
     (some (.env (.recv c { m with payload := d })), ⟨(Step.recv c { m with payload := d }).apply u.ref, u.ctl, u.uarch,
       u.timeline⟩)
   | none => ch
+
+/-- The weights of the draw a step makes, under the source policy `fresh`: the declared weights of a
+    random answer where the row is set, no draw where it is not (the payload is then the adversary's). -/
+def rndF (fresh : Bool) (decl : Decl) (ev : Option CEv) : Option (List Nat) :=
+  match fresh with
+  | true => (randomDraw decl ev).map fun r => r.2.2
+  | false => none
+
+/-- The step a pick becomes under the source policy `fresh`: the fresh draw of `withDraw` where the row
+    is set, the pick itself where it is not. -/
+def withDrawF (fresh : Bool) (decl : Decl) (u : CSys) (ch : Choice) (d : Nat) : Choice :=
+  match fresh with
+  | true => withDraw decl u ch d
+  | false => ch
 
 /-- The histories the adversary `A` reaches from `u₀`. -/
 def Reached (decl : Decl) (u₀ : CSys) (A : Adversary) : List Choice → Prop :=
@@ -70,7 +88,8 @@ def recvsBy (c : Ctx) (q : Nat) (h : List Choice) : Nat :=
 /-- The adversary lets an answer to a random question reach a context only for a question the context asked
     and not yet had answered: the source answers each ask once. This is the source policy of row 17
     (`Hw.freshRandom`): `ProbGuarantees` assumes it only where the field is set, and without the field
-    quantifies over every adversary, ones that let a second answer to one ask arrive included. -/
+    quantifies over every adversary, ones that let a second answer to one ask arrive included; the
+    payloads of those answers are then the adversary's own (`probOfF`), replaying ones included. -/
 def Adversary.OncePerAsk (decl : Decl) (u₀ : CSys) (A : Adversary) : Prop :=
   ∀ h c m ws, Reached decl u₀ A h → randomDraw decl (A h).1 = some (c, m, ws) →
     recvsBy c m.qid h < asksBy c m.qid h
@@ -96,10 +115,24 @@ def expOf (decl : Decl) (u₀ : CSys) (A : Adversary) (f : List Choice → ℚ) 
   expOfG (fun _ ch => (randomDraw decl ch.1).map fun r => r.2.2) (fun h ch d => withDraw decl (lastState u₀ h) ch d)
     A f n h
 
+/-- The expectation under the source policy `fresh`: the fresh draw replaces a random answer's payload
+    only where row 17 is set (`fresh = true`); without it every step is the adversary's pick, payload
+    included, exactly as for an answer to any other question. -/
+def expOfF (fresh : Bool) (decl : Decl) (u₀ : CSys) (A : Adversary) (f : List Choice → ℚ) (n : Nat)
+    (h : List Choice) : ℚ :=
+  expOfG (fun _ ch => rndF fresh decl ch.1) (fun h ch d => withDrawF fresh decl (lastState u₀ h) ch d)
+    A f n h
+
 open Classical in
 /-- The probability that the history after `n` steps from the start satisfies `P`. -/
 noncomputable def probOf (decl : Decl) (u₀ : CSys) (A : Adversary) (P : List Choice → Prop) (n : Nat) : ℚ :=
   expOf decl u₀ A (fun h => if P h then 1 else 0) n []
+
+open Classical in
+/-- The probability under the source policy `fresh` (`expOfF`). -/
+noncomputable def probOfF (fresh : Bool) (decl : Decl) (u₀ : CSys) (A : Adversary) (P : List Choice → Prop)
+    (n : Nat) : ℚ :=
+  expOfF fresh decl u₀ A (fun h => if P h then 1 else 0) n []
 
 /-- The steps context `c` takes in the history. -/
 def actsCount (c : Ctx) (h : List Choice) : Nat :=
@@ -264,7 +297,9 @@ def StepsWithoutEnd (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (c : Ctx
 
 /-- The probabilistic guarantees of `code` from `u₀` at level `ℓ`: the declared random weights are positive;
     and for every valid adversary (letting each random answer arrive once per ask only where `hw` carries
-    row 17, `freshRandom`; without the field every valid adversary, replaying sources included), ending
+    row 17, `freshRandom`, and drawing a random answer's payload afresh at the declared weights only
+    there; without the field the payload is the adversary's, so every valid adversary counts, replaying
+    and correlated sources included), ending
     and expected-step bounds hold up to the first crash or fault of memory (taken exactly when the hardware
     has them), every private source is differentially private over the whole run (its sent messages with
     their times, the shared timing cells and the enabled changes) against adversaries deciding from their
@@ -274,23 +309,23 @@ def ProbGuarantees (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (ℓ : Na
   (∀ q ws, decl.random q = ws → ws ≠ [] → 0 < ws.sum) ∧ ∀ A, A.Valid code decl hw u₀ →
     (hw.freshRandom = true → A.OncePerAsk decl u₀) →
     (∀ c n p r, (c, n, p, r) ∈ decl.ends → ∀ k,
-      probOf decl u₀ A (fun h => StepsWithoutEnd code decl hw u₀ c n (beforeHw h)) k ≤ 1 - (p : ℚ) / r) ∧
+      probOfF hw.freshRandom decl u₀ A (fun h => StepsWithoutEnd code decl hw u₀ c n (beforeHw h)) k ≤ 1 - (p : ℚ) / r) ∧
     (∀ c, decl.terminates c = true → ∀ ε : ℚ, 0 < ε → ∃ n, ∀ k,
-      probOf decl u₀ A (fun h => StepsWithoutEnd code decl hw u₀ c n (beforeHw h)) k ≤ ε) ∧
-    (∀ c b, decl.expected c = some b → ∀ k, expOf decl u₀ A (fun h => (actsCount c (beforeHw h) : ℚ)) k [] ≤ b) ∧
+      probOfF hw.freshRandom decl u₀ A (fun h => StepsWithoutEnd code decl hw u₀ c n (beforeHw h)) k ≤ ε) ∧
+    (∀ c b, decl.expected c = some b → ∀ k, expOfF hw.freshRandom decl u₀ A (fun h => (actsCount c (beforeHw h) : ℚ)) k [] ≤ b) ∧
     (∀ q p r A', decl.privacy q = some (p, r) → A.Blind code decl hw u₀ ℓ → A'.Valid code decl hw u₀ →
       (hw.freshRandom = true → A'.OncePerAsk decl u₀) →
       A'.Blind code decl hw u₀ ℓ → Neighbour u₀ q A A' →
       ∀ k (T : List (Ctx × Nat × Nat × Nat) × List Nat × List ((Nat → Option Nat) × Nat) ×
         List ((Ctx → Prop) × Nat) → Prop),
-        probOf decl u₀ A (fun h => T (sendsOf h, sendTimes hw h, sharedSeen hw h,
+        probOfF hw.freshRandom decl u₀ A (fun h => T (sendsOf h, sendTimes hw h, sharedSeen hw h,
           enabledChanges code decl hw u₀ ℓ h)) k ≤
-          (p : ℚ) / r * probOf decl u₀ A' (fun h => T (sendsOf h, sendTimes hw h, sharedSeen hw h,
+          (p : ℚ) / r * probOfF hw.freshRandom decl u₀ A' (fun h => T (sendsOf h, sendTimes hw h, sharedSeen hw h,
             enabledChanges code decl hw u₀ ℓ h)) k) ∧
     (∀ q p r b, decl.guess q = some (p, r, b) → decl.random q ≠ [] → A.Blind code decl hw u₀ ℓ →
       ∀ (G : (List (Option CEv) × List (Ctx × Nat × Nat × Nat) × List ((Nat → Option Nat) × Nat) × List Nat) ×
           List ((Ctx → Prop) × Nat) → Nat) k,
-        probOf decl u₀ A (fun h => answersAll h ≤ b ∧
+        probOfF hw.freshRandom decl u₀ A (fun h => answersAll h ≤ b ∧
           firstAnswer q h =
             some (G (advView decl hw h, enabledChanges code decl hw u₀ ℓ h))) k ≤ (p : ℚ) / r)
 

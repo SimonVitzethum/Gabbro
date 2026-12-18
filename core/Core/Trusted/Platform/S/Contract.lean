@@ -116,9 +116,11 @@ structure OsOk (c : OsContract) (os : Os) : Prop where
   /-- Where the contract selects row 17 (`freshRandom`), the host's random service is fresh: it carries the
       field, and an answer to an input is available for every host history, whatever memory and mapped
       ranges the host has seen, so no answer depends on the course of the run before it (independence of
-      the answer relation from the history and everything the run chose before). Without the field the
-      operating system may answer replaying an earlier draw: `drawS`/`fillS` then do not describe the
-      source, and the probabilistic legs on S assert nothing (`ProbGuaranteesS`). -/
+      the answer relation from the history and everything the run chose before; this names the draw
+      semantics of `drawSF`, it is no checkable restriction of the host's answer choice). Without the
+      field the operating system may answer replaying an earlier draw: the payload is then the host's
+      answer (`probSF` draws nothing), and the probabilistic legs on S quantify over those histories
+      (`ProbGuaranteesS`), as over A and B. -/
   freshRandom : c.freshRandom = true → os.freshRandom = true ∧
     ∀ hist hist' n args view view' mapped mapped' r ps, (c.io.input n args).isSome →
       os.answer hist n args view mapped r ps → os.answer hist' n args view' mapped' r ps
