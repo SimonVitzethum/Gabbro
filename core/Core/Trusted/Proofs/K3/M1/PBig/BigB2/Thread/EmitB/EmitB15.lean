@@ -26,7 +26,7 @@ theorem genB_emit_at_else_8a2 {M : CodeModel} (F : PBigFacts M) {x : Execution} 
     {K : Nat} (hK : ActB t'.pc K t')
     (hdisjK : ¬ActB t.pc K t ∨ ¬t'.cap K = t.cap K)
     (hlo : pBigBase + 135 ≤ t.pc)
-    (hhi : t.pc < pBigBase + 138) :
+    (hhi : t.pc < pBigBase + 136) :
     ∀ lb, x.CellLabel (i + 1) (t'.cap K) lb → lb = 0 := by
   subst hc0
   intro lb hl
