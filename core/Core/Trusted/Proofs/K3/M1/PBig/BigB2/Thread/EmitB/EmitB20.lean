@@ -49,10 +49,12 @@ theorem genB_emit_at_else_5b2x {M : CodeModel} (F : PBigFacts M) {x : Execution}
           rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hR
           rw [hpc]
           unfold GenCapRangeB at hR ⊢
+          clear * - hR
           omega
         · intro st hL
           rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hL
           unfold LinkPairB at hL
+          clear * - hL
           omega
       · refine actB_false_of_allocFail (k := 1) (stReg := 8) ?_ ?_ ?_
           ?_ ?_ ?_ hK hdisjK
@@ -64,19 +66,23 @@ theorem genB_emit_at_else_5b2x {M : CodeModel} (F : PBigFacts M) {x : Execution}
           subst hKk
           rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hR
           unfold GenCapRangeB at hR
+          clear * - hR
           omega
         · intro hR
           rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hR
           rw [hpc]
           unfold GenCapRangeB at hR ⊢
+          clear * - hR
           omega
         · intro st hL
           rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hL
           unfold LinkPairB at hL ⊢
+          clear * - hL
           omega
         · intro st hL
           rw [hpc] at hL
           unfold LinkPairB at hL
+          clear * - hL
           omega
     · cases hem
 

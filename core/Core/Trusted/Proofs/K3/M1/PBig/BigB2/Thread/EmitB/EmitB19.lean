@@ -47,11 +47,13 @@ theorem genB_emit_at_else_8a2b {M : CodeModel} (F : PBigFacts M) {x : Execution}
         rw [tctl_next_pc, tctl_atJoin_pc, hpc] at hR
         rw [hpc]
         unfold GenCapRangeB at hR ⊢
+        clear * - hR
         omega
       · intro st hL
         rw [tctl_next_pc, tctl_atJoin_pc, hpc] at hL
         rw [hpc]
         unfold LinkPairB at hL ⊢
+        clear * - hL
         omega
     · cases hem
 
@@ -92,11 +94,13 @@ theorem genB_emit_at_else_8a2x {M : CodeModel} (F : PBigFacts M) {x : Execution}
         rw [tctl_next_pc, tctl_atJoin_pc, hpc] at hR
         rw [hpc]
         unfold GenCapRangeB at hR ⊢
+        clear * - hR
         omega
       · intro st hL
         rw [tctl_next_pc, tctl_atJoin_pc, hpc] at hL
         rw [hpc]
         unfold LinkPairB at hL ⊢
+        clear * - hL
         omega
     · cases hem
       refine actB_false_of_next ?_ ?_ ?_ ?_ hK hdisjK
@@ -107,11 +111,13 @@ theorem genB_emit_at_else_8a2x {M : CodeModel} (F : PBigFacts M) {x : Execution}
         rw [tctl_next_pc, tctl_atJoin_pc, hpc] at hR
         rw [hpc]
         unfold GenCapRangeB at hR ⊢
+        clear * - hR
         omega
       · intro st hL
         rw [tctl_next_pc, tctl_atJoin_pc, hpc] at hL
         rw [hpc]
         unfold LinkPairB at hL ⊢
+        clear * - hL
         omega
 
 end Gabbro.Core.Goal.M1.BigB
