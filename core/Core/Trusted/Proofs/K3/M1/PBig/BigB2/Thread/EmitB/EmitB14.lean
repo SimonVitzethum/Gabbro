@@ -446,6 +446,14 @@ theorem thread_big_stop {x : Execution} {hw : Hw} {c : Ctx}
       Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
       Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
       Or.inr (Or.inr (Or.inr (Or.inl ⟨m, hm⟩))))))))))))))))))))))))))))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+      Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+      Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+      Or.inr (Or.inl ⟨_, _, hm⟩))))))))))))))))))))))))))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+      Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+      Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+      Or.inr (Or.inr (Or.inl ⟨_, _, hm⟩)))))))))))))))))))))))))))))
 /-- The three invariants transfer over a quiet interval to the next event
     when the step in between changes only the owed record (or nothing):
     the generation facts by `genB_transfer`, base distinctness by
@@ -485,10 +493,17 @@ theorem quiet_case {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
         · exact hc1.2.2.1 cf h hcon rfl)⟩
   intro K J hKJ hK' hJ' hlK hlJ
   rw [hpcEq] at hK' hJ'
-  simp only [hregEq] at hK' hJ'
+  have hK'' : ActB t.pc K t := by
+    rcases hK' with hR | ⟨st, hL, hr⟩
+    · exact Or.inl hR
+    · exact Or.inr ⟨st, hL, by rw [hregEq st] at hr; exact hr⟩
+  have hJ'' : ActB t.pc J t := by
+    rcases hJ' with hR | ⟨st, hL, hr⟩
+    · exact Or.inl hR
+    · exact Or.inr ⟨st, hL, by rw [hregEq st] at hr; exact hr⟩
   rw [hcapEq K] at hlK
   rw [hcapEq J] at hlJ
   rw [hcapEq K, hcapEq J]
-  exact hE1 K J hKJ hK' hJ' hlK hlJ
+  exact hE1 K J hKJ hK'' hJ'' hlK hlJ
 
 end Gabbro.Core.Goal.M1.BigB
