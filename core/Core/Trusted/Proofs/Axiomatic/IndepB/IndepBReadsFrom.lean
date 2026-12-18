@@ -322,13 +322,14 @@ theorem xRf_viol : ¬ ReadsFromReal xRf := by
     rw [h0'] at he1
     cases he1
   · have h0' : xRf.event 0 = some (.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0) := rfl
-    have hf' : xRf.event 0 = _ := hf
-    rw [h0'] at hf'
-    cases hf'
-  · have h0' : xRf.event 0 = some (.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0) := rfl
     rw [h0'] at h0
     cases h0
   · exact absurd (hv rfl) (by decide)
+  · have h0' : xRf.event 0 = some (.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0) := rfl
+    have hf' : xRf.event 0 = _ := hf
+    rw [h0'] at hf'
+    cases hf'
+
 
 /-- Real reads-from is independent: the reads-from run satisfies every other guarantee. -/
 theorem readsFrom_independent_core :
