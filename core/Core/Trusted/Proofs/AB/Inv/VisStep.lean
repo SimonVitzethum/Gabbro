@@ -361,12 +361,12 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
             drainedAt (evs ++ [readStep s evs (.drainDev l')]) l' evs.length) = true := by
           have hdtrue : drainedAt (evs ++ [readStep s evs (.drainDev l')]) l' evs.length = true := by
             unfold drainedAt
-          rw [get_snoc_eq]
-          show (decide (l' = l') && (List.range evs.length).any (fun w => match evs[w]? with
-            | some (.devWrite _ e) => e.kind.writes && decide (e.loc = l') | _ => false)) = true
-          rw [decide_eq_true rfl, Bool.true_and]
-          apply List.any_eq_true.mpr
-          exact ⟨w, List.mem_range.mpr hlt, by rw [hw]; exact Bool.and_eq_true.mpr ⟨hwr, decide_eq_true hloc⟩⟩
+            rw [get_snoc_eq]
+            show (decide (l' = l') && (List.range evs.length).any (fun w => match evs[w]? with
+              | some (.devWrite _ e) => e.kind.writes && decide (e.loc = l') | _ => false)) = true
+            rw [decide_eq_true rfl, Bool.true_and]
+            apply List.any_eq_true.mpr
+            exact ⟨w, List.mem_range.mpr hlt, by rw [hw, hwr, decide_eq_true hloc]⟩
           rw [hdtrue, Bool.or_true]
         rw [snoc_update_visible hu (keepsIn_last_of rfl), snoc_write_durable hcov rfl rfl]
         refine ⟨?_, ?_⟩
@@ -377,12 +377,12 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
             rw [if_pos rfl, hf]
           rw [hword]
           show p0.2.2 = valueIn (evs ++ [readStep s evs (.drainDev l')]) (some evs.length)
-          simp only [valueIn, get_snoc_eq]
+          simp only [valueIn, get_snoc_eq, readStep]
           have hlw : lastWhere evs.length (fun k => match (evs ++ [readStep s evs (.drainDev l')])[k]? with
               | some (.devWrite _ ee) => ee.kind.writes && decide (ee.loc = l') | _ => false) = some w := by
             apply lastWhere_of hlt
             · rw [get_snoc_lt hlt, hw]
-              exact Bool.and_eq_true.mpr ⟨hwr, decide_eq_true hloc⟩
+              rw [hwr, decide_eq_true hloc]
             · intro v hv1 hv2
               rw [get_snoc_lt (by omega)]
               cases hv' : evs[v]? with
@@ -390,6 +390,7 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
               | some e2 =>
                 cases e2 with
                 | devWrite h2 e' =>
+                  show (e'.kind.writes && decide (e'.loc = l')) = false
                   rcases hmax v h2 e' hv1 hv' with h | h
                   · rw [decide_eq_false h, Bool.and_false]
                   · cases hkw : e'.kind.writes with
@@ -410,6 +411,8 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
       · unfold drainedAt
         rw [get_snoc_eq]
         simp only [readStep]
+        show (decide (l' = l) && (List.range evs.length).any (fun w => match (evs ++ [readStep s evs (.drainDev l')])[w]? with
+          | some (.devWrite _ e) => e.kind.writes && decide (e.loc = l) | _ => false)) = false
         rw [decide_eq_false hl]
   | _ => exact vis_keep hv hcov rfl rfl (Or.inl rfl) (by unfold drainedAt; rw [get_snoc_eq]; rfl) rfl rfl
 
