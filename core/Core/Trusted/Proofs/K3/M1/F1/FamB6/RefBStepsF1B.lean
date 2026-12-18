@@ -77,7 +77,7 @@ theorem f1_mb_step_cases {M : CodeModel} {p : String} {head lbl ch : Nat}
         (∃ cell wv, e.untimed = .noise cell wv) ∨ ∃ lv, e.untimed = .writeBack lv) := by
   obtain ⟨e, x, hxB, hstart, rfl, rfl⟩ := hstep
   obtain ⟨w, hx⟩ := hxB
-  obtain ⟨hwf, -, -, -, -, -, -, -, hctxs, -⟩ := hx.1
+  obtain ⟨hwf, -, -, -, -, -, -, -, -, -, hctxs, -⟩ := hx.1
   obtain ⟨evs, hEv, hcInfo⟩ := hctxs 0
   have hThread := (hcInfo.1 (hout 0)).1
   have hsorted : evs.Pairwise (fun a b => a.1 < b.1) :=
