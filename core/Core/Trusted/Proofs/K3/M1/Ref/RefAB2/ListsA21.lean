@@ -124,7 +124,7 @@ theorem r10_run_b {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
     (l := ((((a7.ctl 1).atJoin (M.code r10)).withCap 1
       (((a7.ref.held 1)[((a7.ctl 1).atJoin (M.code r10)).reg 5]?).getD noCap)).withCapLab 1
       (joinLabel (joinLabel (((a7.ctl 1).atJoin (M.code r10)).lab 5)
-        (((a7.ctl 1).atJoin (M.code r10)).ctlLab)) a7.ref.shapeLab))))
+        (((a7.ctl 1).atJoin (M.code r10)).ctlLab)) a7.ref.shapeLab)))
     hfinP hout1 hstart71 hend71
     (by rw [hpc1c]; exact hinstrP) hexecP
   have hpcP : (b1.ctl 1).pc = 12 := by
