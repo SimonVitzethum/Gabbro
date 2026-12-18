@@ -59,7 +59,7 @@ theorem outRefInv_preempt {hw : Hw} {s : State} (hs : OutRefInv hw s)
         have h2 := hcap
         rw [hxc] at h2
         change cap ∈ upd (upd s.held c (s.held c ++ s.held c')) c' [] c at h2
-        rw [updAtOther _ _ (by omega : c ≠ c'), updAtSelf] at h2
+        rw [updAtOther _ _ (fun hh => hxc' (hxc.trans hh)), updAtSelf] at h2
         exact h2
       simp only [List.mem_append] at h
       rcases h with h | h
@@ -163,7 +163,7 @@ theorem out_env_free {hw : Hw} (hconf1 : hw.confined 1 = true)
     subst hlayout
     refine ⟨⟨outRefInv_allocCell href0 hsizepos hsizealign hbasealign hdisj hfreedbase
         hbound, hother, hendedOther, hbook, hpcrange, hreg3f, hreg0f, hreg2f, ?_⟩,
-      Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+      Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
         (Or.inr (Or.inl ⟨base, size, pup, rfl, hsizepos, hbasealign, hsizealign, hbound,
           hdisj, hfreedbase⟩)))))))))))))⟩
     intro hendedv
