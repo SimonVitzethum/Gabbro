@@ -40,10 +40,6 @@ theorem linkPairB_false_at_126 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 
   unfold LinkPairB at h
   omega
 
-theorem linkPairB_false_at_128 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 128) K st) :
-    False := by
-  unfold LinkPairB at h
-  omega
 
 theorem linkPairB_false_at_130 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 130) K st) :
     False := by
@@ -55,10 +51,6 @@ theorem linkPairB_false_at_131 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 
   unfold LinkPairB at h
   omega
 
-theorem linkPairB_false_at_133 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 133) K st) :
-    False := by
-  unfold LinkPairB at h
-  omega
 
 theorem linkPairB_false_at_134 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 134) K st) :
     False := by
@@ -105,25 +97,33 @@ theorem linkPairB_false_at_147 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 
   unfold LinkPairB at h
   omega
 
-theorem genCapRangeB_false_all_at_123 {K : Nat} (h : GenCapRangeB pBigBase (pBigBase + 123) K) :
+
+theorem linkPairB_false_at_122 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 122) K st) :
     False := by
-  unfold GenCapRangeB at h
+  unfold LinkPairB at h
+  omega
+
+theorem linkPairB_false_at_127 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 127) K st) :
+    False := by
+  unfold LinkPairB at h
   omega
 
 theorem genCapLink_112_114 {K : Nat} (h : GenCapRangeB pBigBase (pBigBase + 114) K) :
     GenCapRangeB pBigBase (pBigBase + 112) K ∨ LinkPairB pBigBase (pBigBase + 112) K 8 := by
   unfold GenCapRangeB at h
   rcases h with ⟨rfl, -⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩
-  exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
-    Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl, rfl⟩))))))))))))))))
-  all_goals exact absurd h2 (by omega)
+  · exact Or.inl (by unfold GenCapRangeB; omega)
+  · exact absurd h2 (by omega)
+  · exact absurd h2 (by omega)
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+      Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl, rfl⟩))))))))))))))))
 
 theorem genCapLink_129_131 {K : Nat} (h : GenCapRangeB pBigBase (pBigBase + 131) K) :
     GenCapRangeB pBigBase (pBigBase + 129) K ∨ LinkPairB pBigBase (pBigBase + 129) K 8 := by
   unfold GenCapRangeB at h
   rcases h with ⟨rfl, -⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩
   exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
-    Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl, rfl⟩))))))))))))))))
+    Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl, rfl⟩)))))))))))))))))
   all_goals exact absurd h2 (by omega)
 
 theorem genCapRangeB_122_113 {K : Nat} (h : GenCapRangeB pBigBase (pBigBase + 122) K) :
@@ -204,62 +204,62 @@ theorem basesDistB_succ_8 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw 
       have hactK : ActB t.pc K t := actB_transfer_gen (pc' := 135) hpc
         (by rw [tctl_next_pc, tctl_atJoin_pc, hpc]) hK'
         (by intro hR
-            refine genCapRangeB_pred hR ?_
-            intro n hn
-            refine genStarts_ne hn ?_
-            decide)
+                refine genCapRangeB_pred hR ?_
+                intro n hn
+                refine genStarts_ne hn ?_
+                decide)
         (by intro st hL
-            exact (linkPairB_false_at_135 hL).elim)
+                exact (linkPairB_false_at_135 hL).elim)
       have hactJ : ActB t.pc J t := actB_transfer_gen (pc' := 135) hpc
         (by rw [tctl_next_pc, tctl_atJoin_pc, hpc]) hJ'
         (by intro hR
-            refine genCapRangeB_pred hR ?_
-            intro n hn
-            refine genStarts_ne hn ?_
-            decide)
+                    refine genCapRangeB_pred hR ?_
+                    intro n hn
+                refine genStarts_ne hn ?_
+                decide)
         (by intro st hL
-            exact (linkPairB_false_at_135 hL).elim)
+                exact (linkPairB_false_at_135 hL).elim)
       exact hE K J hKJ hactK hactJ (genB_alive hgenB hactK) (genB_alive hgenB hactJ)
     · cases hem
       · intro K J hKJ hK' hJ' hlK hlJ
         have hactK : ActB t.pc K t := actB_transfer_gen (pc' := 136) hpc
-      (by rw [tctl_next_pc, tctl_atJoin_pc, hpc]) hK'
-      (by intro hR
-          refine genCapRangeB_pred hR ?_
-          intro n hn
-          refine genStarts_ne (m := 135) hn ?_
-          decide)
-      (by intro st hL
-          exact (linkPairB_false_at_136 hL).elim)
+          (by rw [tctl_next_pc, tctl_atJoin_pc, hpc]) hK'
+          (by intro hR
+              refine genCapRangeB_pred hR ?_
+              intro n hn
+              refine genStarts_ne (m := 135) hn ?_
+              decide)
+          (by intro st hL
+              exact (linkPairB_false_at_136 hL).elim)
         have hactJ : ActB t.pc J t := actB_transfer_gen (pc' := 136) hpc
-      (by rw [tctl_next_pc, tctl_atJoin_pc, hpc]) hJ'
-      (by intro hR
-          refine genCapRangeB_pred hR ?_
-          intro n hn
-          refine genStarts_ne (m := 135) hn ?_
-          decide)
-      (by intro st hL
-          exact (linkPairB_false_at_136 hL).elim)
+          (by rw [tctl_next_pc, tctl_atJoin_pc, hpc]) hJ'
+          (by intro hR
+                  refine genCapRangeB_pred hR ?_
+                  intro n hn
+              refine genStarts_ne (m := 135) hn ?_
+              decide)
+          (by intro st hL
+              exact (linkPairB_false_at_136 hL).elim)
         exact hE K J hKJ hactK hactJ (genB_alive hgenB hactK) (genB_alive hgenB hactJ)
       · intro K J hKJ hK' hJ' hlK hlJ
         have hactK : ActB t.pc K t := actB_transfer_gen (pc' := 135) hpc
-      (by rw [tctl_atJoin_pc, hpc]) hK'
-      (fun hR => hR)
-      (fun st hL => (linkPairB_false_at_135 hL).elim)
+          (by rw [tctl_atJoin_pc, hpc]) hK'
+          (fun hR => hR)
+          (fun st hL => (linkPairB_false_at_135 hL).elim)
         have hactJ : ActB t.pc J t := actB_transfer_gen (pc' := 135) hpc
-      (by rw [tctl_atJoin_pc, hpc]) hJ'
-      (fun hR => hR)
-      (fun st hL => (linkPairB_false_at_135 hL).elim)
+          (by rw [tctl_atJoin_pc, hpc]) hJ'
+          (fun hR => hR)
+          (fun st hL => (linkPairB_false_at_135 hL).elim)
         exact hE K J hKJ hactK hactJ (genB_alive hgenB hactK) (genB_alive hgenB hactJ)
     · cases hem
       intro K J hKJ hK' hJ' hlK hlJ
       have hactK : ActB t.pc K t := actB_transfer_gen (pc' := 137) hpc
         (by rw [tctl_next_pc, tctl_atJoin_pc, hpc]) hK'
         (by intro hR
-            refine genCapRangeB_pred hR ?_
-            intro n hn
-            refine genStarts_ne hn ?_
-            decide)
+                refine genCapRangeB_pred hR ?_
+                intro n hn
+                refine genStarts_ne hn ?_
+                decide)
         (by intro st hL
             exact (linkPairB_false_at_137 hL).elim)
       have hactJ : ActB t.pc J t := actB_transfer_gen (pc' := 137) hpc
@@ -457,11 +457,11 @@ theorem basesDistB_silent_7 {M : CodeModel} (F : PBigFacts M) {x : Execution}
       intro K J hKJ hK' hJ' hlK hlJ
       have hactK : ActB t.pc K t := actB_transfer_gen (pc' := 122) hpc
         (by rfl) hK'
-        (fun hR => (genCapRangeB_false_all_at_122 hR).elim)
+        (fun hR => genCapRangeB_122_113 hR)
         (fun st hL => (linkPairB_false_at_122 hL).elim)
       have hactJ : ActB t.pc J t := actB_transfer_gen (pc' := 122) hpc
         (by rfl) hJ'
-        (fun hR => (genCapRangeB_false_all_at_122 hR).elim)
+        (fun hR => genCapRangeB_122_113 hR)
         (fun st hL => (linkPairB_false_at_122 hL).elim)
       exact hE K J hKJ hactK hactJ hlK hlJ
     · cases hs
@@ -619,11 +619,11 @@ theorem basesDistB_silent_7 {M : CodeModel} (F : PBigFacts M) {x : Execution}
         have hactK : ActB t.pc K t := actB_silent_transfer (pc' := 131) hpc
           (by rw [tctl_branched_pc]) hK' hr
           (fun hR => genCapLink_129_131 hR)
-          (fun st hL => (linkPairB_false_at_1301 hL).elim)
+          (fun st hL => (linkPairB_false_at_131 hL).elim)
         have hactJ : ActB t.pc J t := actB_silent_transfer (pc' := 131) hpc
           (by rw [tctl_branched_pc]) hJ' hr
           (fun hR => genCapLink_129_131 hR)
-          (fun st hL => (linkPairB_false_at_1301 hL).elim)
+          (fun st hL => (linkPairB_false_at_131 hL).elim)
         exact hE K J hKJ hactK hactJ hlK hlJ
       | branchNext r k hr =>
       intro K J hKJ hK' hJ' hlK hlJ
