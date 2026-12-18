@@ -29,7 +29,7 @@ def InoutRefInv (s : State) : Prop :=
   s.durRegion = none ∧ s.dirty = [] ∧
   ((s.asked = [] ∧ s.askedBy = []) ∨ (s.asked = [0] ∧ s.askedBy = [(0, 0)])) ∧
   (∀ p ∈ s.prompted, p.1 = 0 ∧ p.2.qid = 0 ∧ p.2.label = 0 ∧ p.2.payload < 2 ^ 64) ∧
-  ∀ p ∈ s.received, p.1 = 0 ∧ p.2.label = 0 ∧ p.2.payload < 2 ^ 64 ∧
+  (∀ p ∈ s.received, p.1 = 0 ∧ p.2.label = 0 ∧ p.2.payload < 2 ^ 64) ∧
   s.devPending = []
 
 /-- The control invariant of context `0` in the ask-once family. -/
