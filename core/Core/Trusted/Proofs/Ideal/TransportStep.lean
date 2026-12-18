@@ -36,8 +36,10 @@ theorem apply_access_coreEquiv {s s' : State} (h : coreEquivState s s') {c c' : 
       | (simp only [List.map_append, List.map_cons, List.map_nil];
           apply List.Perm.append <;> first
             | rfl
+            | trivial
             | exact List.Perm.refl _
             | assumption
+            | (rw [hshapeLab])
             | (apply List.singleton_perm_singleton.mpr; first | rfl | exact hproj | exact hproj.symm |
                 simp only [hc1, hc2, hloc, hord, hval, hw, hty, hlabel]))
       | ((try simp only [hc, hloc, hval, hvia, ← hdom, ← hword, ← hdevPending, ← hdevCache]);
@@ -56,8 +58,10 @@ theorem apply_access_coreEquiv {s s' : State} (h : coreEquivState s s') {c c' : 
             | (simp only [List.map_append, List.map_cons, List.map_nil];
                 apply List.Perm.append <;> first
                   | rfl
+                  | trivial
                   | exact List.Perm.refl _
                   | assumption
+                  | (rw [hshapeLab])
                   | (apply List.singleton_perm_singleton.mpr;
                       first | rfl | exact hproj | exact hproj.symm |
                         simp only [hc1, hc2, hloc, hord, hval, hw, hty, hlabel]))
@@ -155,8 +159,10 @@ theorem apply_canon_a1 {s s' : State} (h : coreEquivState s s') {t : Step}
             | assumption
                   | (apply List.Perm.append <;> first
                 | rfl
+                | trivial
                 | exact List.Perm.refl _
                 | assumption
+                | (rw [hshapeLab])
                 | (apply List.Perm.map <;> first | assumption | exact List.Perm.of_eq (congrFun hheld _)))
             | ((try simp only [← hword, ← hdevPending, ← hdevCache, ← hdom, ← hcells]); apply List.Perm.cons <;> first | rfl | exact List.Perm.refl _ | assumption)
             | ((try simp only [State.keeps, State.inDurable, ← hdom, ← hcells, ← hdurRegion]);
@@ -175,12 +181,16 @@ theorem apply_canon_a1 {s s' : State} (h : coreEquivState s s') {t : Step}
                 ← hreceived, ← hprompted, ← hasked, ← haskedBy, ← hmarked, hkeeps])
             | ((try simp only [hkeeps]); (try split) <;> (try split) <;> (try dsimp only [↓reduceIte]) <;> first
                 | rfl
+                | trivial
                 | exact List.Perm.refl _
                 | assumption
+                | (rw [hshapeLab])
                 | (apply List.Perm.append <;> first
                     | rfl
+                    | trivial
                     | exact List.Perm.refl _
                     | assumption
+                    | (rw [hshapeLab])
                     | (simp only [← hword, ← hdevPending, ← hdevCache, ← hcells]; exact List.Perm.refl _))
                 | ((try simp only [← hword, ← hdevPending, ← hdevCache, ← hdom, ← hcells]); apply List.Perm.cons <;> first | rfl | exact List.Perm.refl _ | assumption)
                 | (apply List.Perm.filter <;> assumption) | (rw [hshapeLab, hdevPending, hdevCache])))
@@ -209,7 +219,11 @@ theorem apply_canon_a2a {s s' : State} (h : coreEquivState s s') {t : Step}
     fun c base size label kind exec => by
       cases h1 : s.durRegion <;> cases h2 : s.cells base <;>
         simp only [State.keeps, h1, h2, ← hdurRegion, ← hcells, ← hdom]
-  cases t <;>
+  cases t with
+  | devWrite c via ev => dsimp only [quarterB] at hq; cases hq
+  | drainDev l => dsimp only [quarterB] at hq; cases hq
+  | flushDev c loc gen => dsimp only [quarterB] at hq; cases hq
+  | _ =>
     first
       | (dsimp only [quarterB] at hq; exact (Bool.false_ne_true hq).elim)
       | exact (htick _ _ _ rfl).elim
@@ -225,8 +239,10 @@ theorem apply_canon_a2a {s s' : State} (h : coreEquivState s s') {t : Step}
             | assumption
                   | (apply List.Perm.append <;> first
                 | rfl
+                | trivial
                 | exact List.Perm.refl _
                 | assumption
+                | (rw [hshapeLab])
                 | (apply List.Perm.map <;> first | assumption | exact List.Perm.of_eq (congrFun hheld _)))
             | ((try simp only [← hword, ← hdevPending, ← hdevCache, ← hdom, ← hcells]); apply List.Perm.cons <;> first | rfl | exact List.Perm.refl _ | assumption)
             | ((try simp only [State.keeps, State.inDurable, ← hdom, ← hcells, ← hdurRegion]);
@@ -245,12 +261,16 @@ theorem apply_canon_a2a {s s' : State} (h : coreEquivState s s') {t : Step}
                 ← hreceived, ← hprompted, ← hasked, ← haskedBy, ← hmarked, hkeeps])
             | ((try simp only [hkeeps]); (try split) <;> (try split) <;> (try dsimp only [↓reduceIte]) <;> first
                 | rfl
+                | trivial
                 | exact List.Perm.refl _
                 | assumption
+                | (rw [hshapeLab])
                 | (apply List.Perm.append <;> first
                     | rfl
+                    | trivial
                     | exact List.Perm.refl _
                     | assumption
+                    | (rw [hshapeLab])
                     | (simp only [← hword, ← hdevPending, ← hdevCache, ← hcells]; exact List.Perm.refl _))
                 | ((try simp only [← hword, ← hdevPending, ← hdevCache, ← hdom, ← hcells]); apply List.Perm.cons <;> first | rfl | exact List.Perm.refl _ | assumption)
                 | (apply List.Perm.filter <;> assumption) | (rw [hshapeLab, hdevPending, hdevCache])))
@@ -269,7 +289,41 @@ theorem apply_canon_a2b {s s' : State} (h : coreEquivState s s') {t : Step}
     fun c base size label kind exec => by
       cases h1 : s.durRegion <;> cases h2 : s.cells base <;>
         simp only [State.keeps, h1, h2, ← hdurRegion, ← hcells, ← hdom]
-  cases t <;>
+  cases t with
+  | devWrite c via ev =>
+    show coreEquivState ((Step.devWrite c via ev).apply s) ((Step.devWrite c via ev).apply s')
+    refine ⟨hcells, hword, hdurable, hheld, hdom, hstartDom, hended, hstarted, helapsed, harchElapsed, hlocks, hlockRank, hacquiredAt, hacquiredDom, hnextTicket, hserving, hticket, hdurRegion, hcreator, hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, ?_, hnonces, hkeysUsed, hkeysOnce, ?_, ?_, ?_, hbypass, hsince, hrevoked, hshared, hforced, hshapeLab, ?_, hdevCache⟩
+    · simp only [Step.apply, List.map_append, List.map_cons, List.map_nil]
+      exact List.Perm.append hevents (List.Perm.refl _)
+    · exact List.Perm.cons _ hwritten
+    · exact List.Perm.cons _ hdirty
+    · by_cases hl : 0 < ev.label <;> simp only [Step.apply, hl, ↓reduceIte] <;>
+        first | exact hsecret | exact List.Perm.cons _ hsecret
+    · rw [hdevPending]
+  | drainDev l =>
+    show coreEquivState ((Step.drainDev l).apply s) ((Step.drainDev l).apply s')
+    refine ⟨hcells, ?_, hdurable, hheld, hdom, hstartDom, hended, hstarted, helapsed, harchElapsed, hlocks, hlockRank, hacquiredAt, hacquiredDom, hnextTicket, hserving, hticket, hdurRegion, hcreator, hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, hevents, hnonces, hkeysUsed, hkeysOnce, hwritten, hdirty, hsecret, ?_, hsince, hrevoked, hshared, hforced, hshapeLab, ?_, hdevCache⟩
+    · show (fun x => if x = l then (s.devPending.find? (fun p => p.2.1 = l)).elim (s.word x) (fun p => p.2.2) else s.word x) =
+        (fun x => if x = l then (s'.devPending.find? (fun p => p.2.1 = l)).elim (s'.word x) (fun p => p.2.2) else s'.word x)
+      rw [hdevPending, hword]
+    · cases hf : s.devPending.find? (fun p => p.2.1 = l) with
+      | none =>
+        have hf' : s'.devPending.find? (fun p => p.2.1 = l) = none := by
+          rw [← hdevPending]; exact hf
+        simp only [Step.apply, hf, hf']
+        exact hbypass
+      | some p0 =>
+        obtain ⟨c1, l1, v1⟩ := p0
+        have hf' : s'.devPending.find? (fun p => p.2.1 = l) = some (c1, l1, v1) := by
+          rw [← hdevPending]; exact hf
+        simp only [Step.apply, hf, hf', hword]
+        exact List.Perm.cons _ hbypass
+    · rw [hdevPending]
+  | flushDev c loc gen =>
+    show coreEquivState ((Step.flushDev c loc gen).apply s) ((Step.flushDev c loc gen).apply s')
+    refine ⟨hcells, hword, hdurable, hheld, hdom, hstartDom, hended, hstarted, helapsed, harchElapsed, hlocks, hlockRank, hacquiredAt, hacquiredDom, hnextTicket, hserving, hticket, hdurRegion, hcreator, hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, hevents, hnonces, hkeysUsed, hkeysOnce, hwritten, hdirty, hsecret, hbypass, hsince, hrevoked, hshared, hforced, hshapeLab, hdevPending, ?_⟩
+    rw [hdevCache]
+  | _ =>
     first
       | (dsimp only [quarterB] at hq; exact ((by decide : ¬(true = false)) hq).elim)
       | exact (htick _ _ _ rfl).elim
@@ -285,8 +339,10 @@ theorem apply_canon_a2b {s s' : State} (h : coreEquivState s s') {t : Step}
             | assumption
                   | (apply List.Perm.append <;> first
                 | rfl
+                | trivial
                 | exact List.Perm.refl _
                 | assumption
+                | (rw [hshapeLab])
                 | (apply List.Perm.map <;> first | assumption | exact List.Perm.of_eq (congrFun hheld _)))
             | ((try simp only [← hword, ← hdevPending, ← hdevCache, ← hdom, ← hcells]); apply List.Perm.cons <;> first | rfl | exact List.Perm.refl _ | assumption)
             | ((try simp only [State.keeps, State.inDurable, ← hdom, ← hcells, ← hdurRegion]);
@@ -305,12 +361,16 @@ theorem apply_canon_a2b {s s' : State} (h : coreEquivState s s') {t : Step}
                 ← hreceived, ← hprompted, ← hasked, ← haskedBy, ← hmarked, hkeeps])
             | ((try simp only [hkeeps]); (try split) <;> (try split) <;> (try dsimp only [↓reduceIte]) <;> first
                 | rfl
+                | trivial
                 | exact List.Perm.refl _
                 | assumption
+                | (rw [hshapeLab])
                 | (apply List.Perm.append <;> first
                     | rfl
+                    | trivial
                     | exact List.Perm.refl _
                     | assumption
+                    | (rw [hshapeLab])
                     | (simp only [← hword, ← hdevPending, ← hdevCache, ← hcells]; exact List.Perm.refl _))
                 | ((try simp only [← hword, ← hdevPending, ← hdevCache, ← hdom, ← hcells]); apply List.Perm.cons <;> first | rfl | exact List.Perm.refl _ | assumption)
                 | (apply List.Perm.filter <;> assumption) | (rw [hshapeLab, hdevPending, hdevCache])))
@@ -339,12 +399,16 @@ theorem apply_canon_b1 {s s' : State} (h : coreEquivState s s') {t : Step}
             dsimp only [hshapeLab, hdevPending, hdevCache, Step.apply, Step.untimed, Step.ofUntimed, State.charge, List.map_append, List.map_cons, List.map_nil] <;>
             first
               | rfl
+              | trivial
               | exact List.Perm.refl _
               | assumption
+              | (rw [hshapeLab])
                       | (apply List.Perm.append <;> first
                 | rfl
+                | trivial
                 | exact List.Perm.refl _
                 | assumption
+                | (rw [hshapeLab])
                 | (apply List.Perm.map <;> first | assumption | exact List.Perm.of_eq (congrFun hheld _)))
               | ((try simp only [← hword, ← hdevPending, ← hdevCache, ← hdom, ← hcells]); apply List.Perm.cons <;> first | rfl | exact List.Perm.refl _ | assumption)
               | ((try simp only [State.keeps, State.inDurable, ← hdom, ← hcells, ← hdurRegion]);
@@ -363,12 +427,16 @@ theorem apply_canon_b1 {s s' : State} (h : coreEquivState s s') {t : Step}
                   ← hreceived, ← hprompted, ← hasked, ← haskedBy, ← hmarked, hkeeps])
               | ((try simp only [hkeeps]); (try split) <;> (try split) <;> (try dsimp only [↓reduceIte]) <;> first
                   | rfl
+                  | trivial
                   | exact List.Perm.refl _
                   | assumption
+                  | (rw [hshapeLab])
                   | (apply List.Perm.append <;> first
                       | rfl
+                      | trivial
                       | exact List.Perm.refl _
                       | assumption
+                      | (rw [hshapeLab])
                       | (simp only [← hword, ← hdevPending, ← hdevCache, ← hcells]; exact List.Perm.refl _))
                   | ((try simp only [← hword, ← hdevPending, ← hdevCache, ← hdom, ← hcells]); apply List.Perm.cons <;> first | rfl | exact List.Perm.refl _ | assumption)
                   | (apply List.Perm.filter <;> assumption) | (rw [hshapeLab, hdevPending, hdevCache])))
@@ -387,7 +455,11 @@ theorem apply_canon_b2a {s s' : State} (h : coreEquivState s s') {t : Step}
     fun c base size label kind exec => by
       cases h1 : s.durRegion <;> cases h2 : s.cells base <;>
         simp only [State.keeps, h1, h2, ← hdurRegion, ← hcells, ← hdom]
-  cases t <;>
+  cases t with
+  | devWrite c via ev => dsimp only [quarterB] at hq; cases hq
+  | drainDev l => dsimp only [quarterB] at hq; cases hq
+  | flushDev c loc gen => dsimp only [quarterB] at hq; cases hq
+  | _ =>
     first
       | (dsimp only [quarterB] at hq; exact (Bool.false_ne_true hq).elim)
       | (apply apply_access_coreEquiv hcore <;> rfl)
@@ -396,12 +468,16 @@ theorem apply_canon_b2a {s s' : State} (h : coreEquivState s s') {t : Step}
             dsimp only [hshapeLab, hdevPending, hdevCache, Step.apply, Step.untimed, Step.ofUntimed, State.charge, List.map_append, List.map_cons, List.map_nil] <;>
             first
               | rfl
+              | trivial
               | exact List.Perm.refl _
               | assumption
+              | (rw [hshapeLab])
                       | (apply List.Perm.append <;> first
                 | rfl
+                | trivial
                 | exact List.Perm.refl _
                 | assumption
+                | (rw [hshapeLab])
                 | (apply List.Perm.map <;> first | assumption | exact List.Perm.of_eq (congrFun hheld _)))
               | ((try simp only [← hword, ← hdevPending, ← hdevCache, ← hdom, ← hcells]); apply List.Perm.cons <;> first | rfl | exact List.Perm.refl _ | assumption)
               | ((try simp only [State.keeps, State.inDurable, ← hdom, ← hcells, ← hdurRegion]);
@@ -420,12 +496,16 @@ theorem apply_canon_b2a {s s' : State} (h : coreEquivState s s') {t : Step}
                   ← hreceived, ← hprompted, ← hasked, ← haskedBy, ← hmarked, hkeeps])
               | ((try simp only [hkeeps]); (try split) <;> (try split) <;> (try dsimp only [↓reduceIte]) <;> first
                   | rfl
+                  | trivial
                   | exact List.Perm.refl _
                   | assumption
+                  | (rw [hshapeLab])
                   | (apply List.Perm.append <;> first
                       | rfl
+                      | trivial
                       | exact List.Perm.refl _
                       | assumption
+                      | (rw [hshapeLab])
                       | (simp only [← hword, ← hdevPending, ← hdevCache, ← hcells]; exact List.Perm.refl _))
                   | ((try simp only [← hword, ← hdevPending, ← hdevCache, ← hdom, ← hcells]); apply List.Perm.cons <;> first | rfl | exact List.Perm.refl _ | assumption)
                   | (apply List.Perm.filter <;> assumption) | (rw [hshapeLab, hdevPending, hdevCache])))
@@ -444,7 +524,41 @@ theorem apply_canon_b2b {s s' : State} (h : coreEquivState s s') {t : Step}
     fun c base size label kind exec => by
       cases h1 : s.durRegion <;> cases h2 : s.cells base <;>
         simp only [State.keeps, h1, h2, ← hdurRegion, ← hcells, ← hdom]
-  cases t <;>
+  cases t with
+  | devWrite c via ev =>
+    show coreEquivState ((Step.devWrite c via ev).apply s) ((Step.devWrite c via ev).apply s')
+    refine ⟨hcells, hword, hdurable, hheld, hdom, hstartDom, hended, hstarted, helapsed, harchElapsed, hlocks, hlockRank, hacquiredAt, hacquiredDom, hnextTicket, hserving, hticket, hdurRegion, hcreator, hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, ?_, hnonces, hkeysUsed, hkeysOnce, ?_, ?_, ?_, hbypass, hsince, hrevoked, hshared, hforced, hshapeLab, ?_, hdevCache⟩
+    · simp only [Step.apply, List.map_append, List.map_cons, List.map_nil]
+      exact List.Perm.append hevents (List.Perm.refl _)
+    · exact List.Perm.cons _ hwritten
+    · exact List.Perm.cons _ hdirty
+    · by_cases hl : 0 < ev.label <;> simp only [Step.apply, hl, ↓reduceIte] <;>
+        first | exact hsecret | exact List.Perm.cons _ hsecret
+    · rw [hdevPending]
+  | drainDev l =>
+    show coreEquivState ((Step.drainDev l).apply s) ((Step.drainDev l).apply s')
+    refine ⟨hcells, ?_, hdurable, hheld, hdom, hstartDom, hended, hstarted, helapsed, harchElapsed, hlocks, hlockRank, hacquiredAt, hacquiredDom, hnextTicket, hserving, hticket, hdurRegion, hcreator, hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, hevents, hnonces, hkeysUsed, hkeysOnce, hwritten, hdirty, hsecret, ?_, hsince, hrevoked, hshared, hforced, hshapeLab, ?_, hdevCache⟩
+    · show (fun x => if x = l then (s.devPending.find? (fun p => p.2.1 = l)).elim (s.word x) (fun p => p.2.2) else s.word x) =
+        (fun x => if x = l then (s'.devPending.find? (fun p => p.2.1 = l)).elim (s'.word x) (fun p => p.2.2) else s'.word x)
+      rw [hdevPending, hword]
+    · cases hf : s.devPending.find? (fun p => p.2.1 = l) with
+      | none =>
+        have hf' : s'.devPending.find? (fun p => p.2.1 = l) = none := by
+          rw [← hdevPending]; exact hf
+        simp only [Step.apply, hf, hf']
+        exact hbypass
+      | some p0 =>
+        obtain ⟨c1, l1, v1⟩ := p0
+        have hf' : s'.devPending.find? (fun p => p.2.1 = l) = some (c1, l1, v1) := by
+          rw [← hdevPending]; exact hf
+        simp only [Step.apply, hf, hf', hword]
+        exact List.Perm.cons _ hbypass
+    · rw [hdevPending]
+  | flushDev c loc gen =>
+    show coreEquivState ((Step.flushDev c loc gen).apply s) ((Step.flushDev c loc gen).apply s')
+    refine ⟨hcells, hword, hdurable, hheld, hdom, hstartDom, hended, hstarted, helapsed, harchElapsed, hlocks, hlockRank, hacquiredAt, hacquiredDom, hnextTicket, hserving, hticket, hdurRegion, hcreator, hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, hevents, hnonces, hkeysUsed, hkeysOnce, hwritten, hdirty, hsecret, hbypass, hsince, hrevoked, hshared, hforced, hshapeLab, hdevPending, ?_⟩
+    rw [hdevCache]
+  | _ =>
     first
       | (dsimp only [quarterB] at hq; exact ((by decide : ¬(true = false)) hq).elim)
       | (apply apply_access_coreEquiv hcore <;> rfl)
@@ -453,12 +567,16 @@ theorem apply_canon_b2b {s s' : State} (h : coreEquivState s s') {t : Step}
             dsimp only [hshapeLab, hdevPending, hdevCache, Step.apply, Step.untimed, Step.ofUntimed, State.charge, List.map_append, List.map_cons, List.map_nil] <;>
             first
               | rfl
+              | trivial
               | exact List.Perm.refl _
               | assumption
+              | (rw [hshapeLab])
                       | (apply List.Perm.append <;> first
                 | rfl
+                | trivial
                 | exact List.Perm.refl _
                 | assumption
+                | (rw [hshapeLab])
                 | (apply List.Perm.map <;> first | assumption | exact List.Perm.of_eq (congrFun hheld _)))
               | ((try simp only [← hword, ← hdevPending, ← hdevCache, ← hdom, ← hcells]); apply List.Perm.cons <;> first | rfl | exact List.Perm.refl _ | assumption)
               | ((try simp only [State.keeps, State.inDurable, ← hdom, ← hcells, ← hdurRegion]);
@@ -477,12 +595,16 @@ theorem apply_canon_b2b {s s' : State} (h : coreEquivState s s') {t : Step}
                   ← hreceived, ← hprompted, ← hasked, ← haskedBy, ← hmarked, hkeeps])
               | ((try simp only [hkeeps]); (try split) <;> (try split) <;> (try dsimp only [↓reduceIte]) <;> first
                   | rfl
+                  | trivial
                   | exact List.Perm.refl _
                   | assumption
+                  | (rw [hshapeLab])
                   | (apply List.Perm.append <;> first
                       | rfl
+                      | trivial
                       | exact List.Perm.refl _
                       | assumption
+                      | (rw [hshapeLab])
                       | (simp only [← hword, ← hdevPending, ← hdevCache, ← hcells]; exact List.Perm.refl _))
                   | ((try simp only [← hword, ← hdevPending, ← hdevCache, ← hdom, ← hcells]); apply List.Perm.cons <;> first | rfl | exact List.Perm.refl _ | assumption)
                   | (apply List.Perm.filter <;> assumption) | (rw [hshapeLab, hdevPending, hdevCache])))
