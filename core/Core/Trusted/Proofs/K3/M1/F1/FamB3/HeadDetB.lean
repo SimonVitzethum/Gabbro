@@ -82,7 +82,7 @@ theorem head_det_f1 {C : Code} {head lbl ch : Nat} {qlab : Nat → Nat}
               obtain ⟨_, hd_eq1, hrd1⟩ := hev1;
               obtain ⟨_, hd_eq2, hrd2⟩ := hev2;
               rw [hd_eq1, hd1, hd_eq2, hd2, hrd1, hrd2,
-                uarchAt_eq_of_event_eq hEv N le_rfl (hw.timingCell 0)])
+                uarchAt_eq_of_event_eq hEv N le_rfl (hw.timingCell 0)]; done)
            | (obtain ⟨cell1, w1, hrest1⟩ := hf1d;
               obtain ⟨cell2, w2, hrest2⟩ := hf2d;
               have hev1 := hrest1.1;
@@ -95,7 +95,7 @@ theorem head_det_f1 {C : Code} {head lbl ch : Nat} {qlab : Nat → Nat}
               obtain ⟨-, hcell1, hw1⟩ := hev1;
               obtain ⟨-, hcell2, hw3⟩ := hev2;
               rw [hcell1, hw1, hcell2, hw3, hcell, hw2, hcell', hw2',
-                uarchAt_eq_of_event_eq hEv N le_rfl (hw.timingCell 0)])
+                uarchAt_eq_of_event_eq hEv N le_rfl (hw.timingCell 0)]; done)
            | (obtain ⟨pc1, n1, w1, sc1, ds1, hrest1⟩ := hf1d;
               obtain ⟨pc2, n2, w2, sc2, ds2, hrest2⟩ := hf2d;
               have hev1 := hrest1.1;
@@ -126,7 +126,7 @@ theorem head_det_f1 {C : Code} {head lbl ch : Nat} {qlab : Nat → Nat}
               rw [← uarchAt_eq_of_event_eq hEv N le_rfl (hw.timingCell 0)] at htr2;
               obtain ⟨hn, hwdet, hddet⟩ := transientB_det_f1 hInstr htr1 htr2 hpcEq ht.1.1 ht2.1.1
                 ht.1.2.2.2.2.2.2.2.1 ht2.1.2.2.2.2.2.2.2.1;
-              rw [hpcEq, hn, hwdet, hddet])
+              rw [hpcEq, hn, hwdet, hddet]; done)
            | (obtain ⟨-, hph1⟩ := hf1d;
               obtain ⟨-, -, -, hph2⟩ := hf2d;
               simp only [BRel, hph1, hph2] at hrel;
