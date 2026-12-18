@@ -135,7 +135,7 @@ theorem r309stale_shadow_succ_const {M : CodeModel} {k : Nat} {r : Option Step}
           (fun q => ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) k).ctl 0).cap q
             |>.loc)
           ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) k).ctl 0).addr)
-        ⟨2 ^ 64, 0, 2 ^ 64⟩ (2 ^ 64) := by
+        0 0 ⟨2 ^ 64, 0, 2 ^ 64⟩ (2 ^ 64) := by
   simp only [shadowOf, hlab, hins, if_true]
 
 /-- Successor shadow at the ask of the stale run. -/
@@ -160,7 +160,7 @@ theorem r309stale_shadow_succ_ask {M : CodeModel} {k : Nat} {r : Option Step}
           (fun q => ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) k).ctl 0).cap q
             |>.loc)
           ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) k).ctl 0).addr)
-        ⟨2 ^ 64, 0, 2 ^ 64⟩ (2 ^ 64) := by
+        0 0 ⟨2 ^ 64, 0, 2 ^ 64⟩ (2 ^ 64) := by
   simp only [shadowOf, hlab, hins, if_true]
 
 /-- Successor shadow at a take of the stale run. -/
@@ -187,7 +187,10 @@ theorem r309stale_shadow_succ_take {M : CodeModel} {k : Nat} {r : Option Step}
           (fun q => ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) k).ctl 0).cap q
             |>.loc)
           ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) k).ctl 0).addr)
-        ⟨2 ^ 64, 0, 2 ^ 64⟩ (2 ^ 64) := by
+        ((newestReceived (preState (r309staleU0 (M := M)) (r309staleTr (M := M)) k).ref 0
+          (((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) k).ctl 0).reg 3)).elim
+            0 Msg.label)
+        0 ⟨2 ^ 64, 0, 2 ^ 64⟩ (2 ^ 64) := by
   simp only [shadowOf, hlab, hins, if_true]
 
 /-- Successor shadow at the payload read of the stale run. -/
@@ -212,7 +215,7 @@ theorem r309stale_shadow_succ_payload {M : CodeModel} {k : Nat} {r : Option Step
           (fun q => ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) k).ctl 0).cap q
             |>.loc)
           ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) k).ctl 0).addr)
-        ⟨2 ^ 64, 0, 2 ^ 64⟩ (2 ^ 64) := by
+        0 0 ⟨2 ^ 64, 0, 2 ^ 64⟩ (2 ^ 64) := by
   simp only [shadowOf, hlab, hins, if_true]
 
 /-- The shadow after the constant: nothing depends on an answer yet. -/
@@ -239,7 +242,7 @@ theorem r309stale_shadow1 {M : CodeModel} (hE : M.elaborate = elaborateText) :
           (fun q => ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) 0).ctl 0).cap q
             |>.loc)
           ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) 0).ctl 0).addr)
-        ⟨2 ^ 64, 0, 2 ^ 64⟩ (2 ^ 64) :=
+        0 0 ⟨2 ^ 64, 0, 2 ^ 64⟩ (2 ^ 64) :=
     r309stale_shadow_succ_const hlab (r309stale_instr0 hE)
   have e0 : shadowOf (M.code r309stale) (r309staleU0 (M := M)) (r309staleTr (M := M)) 0 0 =
       Shadow.empty := rfl
@@ -277,7 +280,7 @@ theorem r309stale_shadow2 {M : CodeModel} (hE : M.elaborate = elaborateText) :
           (fun q => ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) 1).ctl 0).cap q
             |>.loc)
           ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) 1).ctl 0).addr)
-        ⟨2 ^ 64, 0, 2 ^ 64⟩ (2 ^ 64) :=
+        0 0 ⟨2 ^ 64, 0, 2 ^ 64⟩ (2 ^ 64) :=
     r309stale_shadow_succ_ask hlab (r309stale_instr1 hE)
   obtain ⟨h4, h5, hctl, htaken, hcap⟩ := r309stale_shadow1 hE
   rw [e2]
@@ -330,7 +333,10 @@ theorem r309stale_shadow4 {M : CodeModel} (hE : M.elaborate = elaborateText) :
           (fun q => ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) 3).ctl 0).cap q
             |>.loc)
           ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) 3).ctl 0).addr)
-        ⟨2 ^ 64, 0, 2 ^ 64⟩ (2 ^ 64) :=
+        ((newestReceived (preState (r309staleU0 (M := M)) (r309staleTr (M := M)) 3).ref 0
+          (((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) 3).ctl 0).reg 3)).elim
+            0 Msg.label)
+        0 ⟨2 ^ 64, 0, 2 ^ 64⟩ (2 ^ 64) :=
     r309stale_shadow_succ_take hlab (r309stale_instr3 hE)
   obtain ⟨h4, h5, hctl, htaken, hcap⟩ := r309stale_shadow3 hE
   rw [e4]
@@ -365,7 +371,7 @@ theorem r309stale_shadow5 {M : CodeModel} (hE : M.elaborate = elaborateText) :
           (fun q => ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) 4).ctl 0).cap q
             |>.loc)
           ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) 4).ctl 0).addr)
-        ⟨2 ^ 64, 0, 2 ^ 64⟩ (2 ^ 64) :=
+        0 0 ⟨2 ^ 64, 0, 2 ^ 64⟩ (2 ^ 64) :=
     r309stale_shadow_succ_payload hlab (r309stale_instr4 hE)
   obtain ⟨h4, h5, hctl, htaken, hcap⟩ := r309stale_shadow4 hE
   rw [e5]
@@ -421,7 +427,10 @@ theorem r309stale_shadow7 {M : CodeModel} (hE : M.elaborate = elaborateText) :
           (fun q => ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) 6).ctl 0).cap q
             |>.loc)
           ((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) 6).ctl 0).addr)
-        ⟨2 ^ 64, 0, 2 ^ 64⟩ (2 ^ 64) :=
+        ((newestReceived (preState (r309staleU0 (M := M)) (r309staleTr (M := M)) 6).ref 0
+          (((preState (r309staleU0 (M := M)) (r309staleTr (M := M)) 6).ctl 0).reg 3)).elim
+            0 Msg.label)
+        0 ⟨2 ^ 64, 0, 2 ^ 64⟩ (2 ^ 64) :=
     r309stale_shadow_succ_take hlab (r309stale_instr6 hE)
   obtain ⟨h4, h5, hctl, htaken, hcap⟩ := r309stale_shadow6 hE
   rw [e7]

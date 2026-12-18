@@ -42,12 +42,12 @@ theorem prefixExec_handoff_false {N i j : Nat} : ¬ (prefixExec N).handoff i j :
     exact noLoop_lockAcquire (show (loopEvs N)[j]? = some (.lockAcquire c' l rank) from hj)
   · obtain ⟨c, c', p, hi, hj⟩ := h
     exact noLoop_require (show (loopEvs N)[j]? = some (.require c' p) from hj)
-  · obtain ⟨c, d, hh, a, e, hi, hj, hctx⟩ := h
+  · obtain ⟨c, d, hh, a, shp, e, hi, hj, hctx⟩ := h
     rcases prefixExec_event_cases hi with h1 | h1 <;>
       simp only [reduceCtorEq] at h1
   · obtain ⟨⟨e, hi⟩, hj⟩ := h
     exact noLoop_crash (show (loopEvs N)[j]? = some .crash from hj)
-  · obtain ⟨c, d, hh, e, hi, hj, hctx⟩ := h
+  · obtain ⟨c, d, hh, shp, e, hi, hj, hctx⟩ := h
     rcases prefixExec_event_cases hi with h1 | h1 <;>
       simp only [reduceCtorEq] at h1
   · obtain ⟨c, hh, d, sz, a, shf, c2, b, s, g, o, l, k, p, du, ly, hfree, -, -,
