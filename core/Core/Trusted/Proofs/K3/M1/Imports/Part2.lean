@@ -377,3 +377,6 @@ public import Core.Trusted.Proofs.K3.Goal.Ac.GuessInvA
 public import Core.Trusted.Proofs.K3.Goal.Ac.GuessActEarlyA
 public import Core.Trusted.Proofs.K3.Goal.Ac.GuessActLateA
 public import Core.Trusted.Proofs.K3.Goal.Ac.GuessClassA
+public import Core.Trusted.Proofs.K3.Goal.Ac.GuessNeA
+public import Core.Trusted.Proofs.K3.Goal.Ac.GuessLegsA
+public import Core.Trusted.Proofs.K3.Goal.Ac.GuessGuaranteesA
