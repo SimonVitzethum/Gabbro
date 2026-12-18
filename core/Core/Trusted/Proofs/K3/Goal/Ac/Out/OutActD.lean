@@ -66,7 +66,8 @@ theorem out_act_free_late {hw : Hw} (hpw : hw.pageWords ≠ 0)
         rcases h with h | h <;> simp only [hpcv] at h <;> omega
       · intro h; simp only [hpcv] at h; omega
       · intro h; simp only [hpcv] at h; omega
-      · exact ⟨b, g, hcap1, hprog, hheld0⟩
+      · intro _
+        exact ⟨b, g, hcap1, hprog, hheld0⟩
     · -- share at `22`
       rw [hpc, out_instr22] at hinstr
       simp only [Option.some.injEq] at hinstr
@@ -87,7 +88,7 @@ theorem out_act_free_late {hw : Hw} (hpw : hw.pageWords ≠ 0)
       obtain ⟨cell, hcells, hstate, hgen, hsize, hkind, hlab2, hlay, hexec2, hpurp, hown,
         halign2, hbnd⟩ := hprog
       cases hexec
-      simp only [hreg3a, hcap1a, hshp0]
+      rw [hreg3a, hcap1a, hshp0]
       refine ⟨⟨outRefInv_tick (outRefInv_share href0 rfl ⟨cell, hcells, hgen.symm, hstate⟩)
           0 _ (Instr.share 1 3).readsArrival,
         fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
