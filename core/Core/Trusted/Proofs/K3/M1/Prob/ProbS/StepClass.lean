@@ -41,17 +41,17 @@ theorem osOk_generic_of_scontract {M : CodeModel} {p : String} {os : S.Os}
   obtain ⟨hio, hsp, hex, hpers⟩ := scontract_generic (M := M) hos0 hdur0
   refine ⟨hos.total, hos.answerWord, ?_, ?_, ?_, ?_, ?_, ?_, hos.spawnAnswers, ?_, ?_,
     ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hos.disjointMaps, ?_, ?_⟩
-  · intro n args view view' mapped r r' ps ps' hinput hanswer hr' hps'
-    exact hos.inputsFree n args view view' mapped r r' ps ps' (by rw [hio]; exact hinput)
+  · intro hist n args view view' mapped r r' ps ps' hinput hanswer hr' hps'
+    exact hos.inputsFree hist n args view view' mapped r r' ps ps' (by rw [hio]; exact hinput)
       hanswer hr' hps'
-  · intro n args v v' mapped r ps hinput hsame hanswer
+  · intro hist n args v v' mapped r ps hinput hsame hanswer
     have hsame' : S.SameReads (M.scontract p) n args v v' := by
       intro a b len hr hab hlt
       exact hsame a b len (by rw [← hio]; exact hr) hab hlt
-    exact hos.readsOnly n args v v' mapped r ps (by rw [hio]; exact hinput) hsame' hanswer
-  · intro n args view mapped r ps hanswer pp hp
+    exact hos.readsOnly hist n args v v' mapped r ps (by rw [hio]; exact hinput) hsame' hanswer
+  · intro hist n args view mapped r ps hanswer pp hp
     obtain ⟨h1, h2, a, len, hfill, hle1, hle2⟩ :=
-      hos.stores n args view mapped r ps hanswer pp hp
+      hos.stores hist n args view mapped r ps hanswer pp hp
     exact ⟨h1, h2, a, len, by rw [← hio]; exact hfill, hle1, hle2⟩
   · intro n args e sp h
     have h' := hos.spawns n args e sp h
@@ -64,25 +64,25 @@ theorem osOk_generic_of_scontract {M : CodeModel} {p : String} {os : S.Os}
   · intro n args k
     have h' := hos.stops n args k
     rwa [hio] at h'
-  · intro n args view mapped r ps hsp hspawn hans
-    exact hos.spawnFails n args view mapped r ps (by rw [hio]; exact hsp) hspawn hans
-  · intro n args view mapped r ps h1 hanswer
-    exact hos.stopAnswer n args view mapped r ps (by rw [hio]; exact h1) hanswer
-  · intro n args view mapped r ps h1 hanswer hr
-    have h' := hos.mapsFixed n args view mapped r ps (by rw [hio]; exact h1) hanswer hr
+  · intro hist n args view mapped r ps hsp hspawn hans
+    exact hos.spawnFails hist n args view mapped r ps (by rw [hio]; exact hsp) hspawn hans
+  · intro hist n args view mapped r ps h1 hanswer
+    exact hos.stopAnswer hist n args view mapped r ps (by rw [hio]; exact h1) hanswer
+  · intro hist n args view mapped r ps h1 hanswer hr
+    have h' := hos.mapsFixed hist n args view mapped r ps (by rw [hio]; exact h1) hanswer hr
     rwa [hio] at h'
   · intro x
     rw [hos.persists x]
     exact hpers x
-  · intro n args args' view mapped r ps hblind houtput hlen hagree hanswer
+  · intro hist n args args' view mapped r ps hblind houtput hlen hagree hanswer
     have hagree' : ∀ j, (M.scontract p).io.payloadArg n ≠ some j →
         args[j]? = args'[j]? := by
       intro j hj
       exact hagree j (by rw [← hio]; exact hj)
-    exact hos.blindAnswers n args args' view mapped r ps (by rw [hio]; exact hblind)
+    exact hos.blindAnswers hist n args args' view mapped r ps (by rw [hio]; exact hblind)
       (by rw [hio]; exact houtput) hlen hagree' hanswer
-  · intro n args view mapped r ps h1 hanswer
-    exact hos.revokeAnswer n args view mapped r ps (by rw [hio]; exact h1) hanswer
+  · intro hist n args view mapped r ps h1 hanswer
+    exact hos.revokeAnswer hist n args view mapped r ps (by rw [hio]; exact h1) hanswer
   · intro n args regs f r h
     exact hos.keepsRegs n args regs f r (by rw [hio]; exact h)
   · intro n args regs f h
@@ -111,18 +111,18 @@ theorem osOk_scontract_genericOs {M : CodeModel} {p : String}
   have hg := S.osOk_genericOs.1
   refine ⟨hg.total, hg.answerWord, ?_, ?_, ?_, ?_, ?_, ?_, hg.spawnAnswers, ?_, ?_,
     ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hg.disjointMaps, ?_, ?_⟩
-  · intro n args view view' mapped r r' ps ps' hinput hanswer hr' hps'
+  · intro hist n args view view' mapped r r' ps ps' hinput hanswer hr' hps'
     rw [hio] at hinput
-    exact hg.inputsFree n args view view' mapped r r' ps ps' hinput hanswer hr' hps'
-  · intro n args v v' mapped r ps hinput hsame hanswer
+    exact hg.inputsFree hist n args view view' mapped r r' ps ps' hinput hanswer hr' hps'
+  · intro hist n args v v' mapped r ps hinput hsame hanswer
     rw [hio] at hinput
     have hsame' : S.SameReads S.genericContract n args v v' := by
       intro a b len hr hab hlt
       exact hsame a b len (by rw [hio]; exact hr) hab hlt
-    exact hg.readsOnly n args v v' mapped r ps hinput hsame' hanswer
-  · intro n args view mapped r ps hanswer pp hp
+    exact hg.readsOnly hist n args v v' mapped r ps hinput hsame' hanswer
+  · intro hist n args view mapped r ps hanswer pp hp
     obtain ⟨h1, h2, a, len, hfill, hle1, hle2⟩ :=
-      hg.stores n args view mapped r ps hanswer pp hp
+      hg.stores hist n args view mapped r ps hanswer pp hp
     exact ⟨h1, h2, a, len, by rw [hio]; exact hfill, hle1, hle2⟩
   · intro n args e sp h
     have h' := hg.spawns n args e sp h
@@ -134,25 +134,25 @@ theorem osOk_scontract_genericOs {M : CodeModel} {p : String}
   · intro n args k
     rw [hio]
     exact hg.stops n args k
-  · intro n args view mapped r ps hsp hspawn hans
+  · intro hist n args view mapped r ps hsp hspawn hans
     rw [hio] at hsp
-    exact hg.spawnFails n args view mapped r ps hsp hspawn hans
-  · intro n args view mapped r ps h1 hanswer
+    exact hg.spawnFails hist n args view mapped r ps hsp hspawn hans
+  · intro hist n args view mapped r ps h1 hanswer
     rw [hio] at h1
-    exact hg.stopAnswer n args view mapped r ps h1 hanswer
-  · intro n args view mapped r ps h1 hanswer hr
+    exact hg.stopAnswer hist n args view mapped r ps h1 hanswer
+  · intro hist n args view mapped r ps h1 hanswer hr
     rw [hio] at h1
     rw [hio]
-    exact hg.mapsFixed n args view mapped r ps h1 hanswer hr
+    exact hg.mapsFixed hist n args view mapped r ps h1 hanswer hr
   · intro x
     rw [hpers x]
     rfl
-  · intro n args args' view mapped r ps hblind houtput hlen hagree hanswer
+  · intro hist n args args' view mapped r ps hblind houtput hlen hagree hanswer
     rw [hio] at hblind houtput hagree
-    exact hg.blindAnswers n args args' view mapped r ps hblind houtput hlen hagree hanswer
-  · intro n args view mapped r ps h1 hanswer
+    exact hg.blindAnswers hist n args args' view mapped r ps hblind houtput hlen hagree hanswer
+  · intro hist n args view mapped r ps h1 hanswer
     rw [hio] at h1
-    exact hg.revokeAnswer n args view mapped r ps h1 hanswer
+    exact hg.revokeAnswer hist n args view mapped r ps h1 hanswer
   · intro n args regs f r h
     rw [hio] at h
     exact hg.keepsRegs n args regs f r h
@@ -170,7 +170,7 @@ theorem osOk_scontract_genericOs {M : CodeModel} {p : String}
     exact hg.blocksAgree n args
   · intro hf
     refine ⟨rfl, ?_⟩
-    intro n args view view' mapped mapped' r ps hinput hanswer
+    intro hist hist' n args view view' mapped mapped' r ps hinput hanswer
     rw [hio] at hinput
     have hn0 : n = 0 := by
       by_contra hn
