@@ -6,8 +6,6 @@ public import Core.Trusted.Ideal
 
 namespace Gabbro.Core.IdealRun
 
-/-- Environment steps of a path standing before an ideal run, and appending one step to a path. -/
-
 /-- Appending one step to a path. -/
 theorem Path.append_step {M : IdealRun.Impl} {P : M.State → Option M.Label → Prop}
     {s t : M.State} {ls : List (Option M.Label)}
@@ -37,8 +35,7 @@ theorem path_env_irun_prepend {M : IdealRun.Impl} {E : Nat → Prop} {susp : Lis
   | nil s =>
       intro _ _ hcont
       exact hcont
-  | cons hstep _ hpath ih =>
-      rename_i s u t l ls'
+  | @cons _ _ s u t l ls' hstep _ hpath ih =>
       intro hactor hrel hcont
       have hactor' : ∀ (x : M.State) (l' : Option M.Label) (v : M.State),
           M.step x l' v → l' ∈ ls' → M.actor x l' = none :=
