@@ -67,13 +67,15 @@ theorem genB_emit_at_else_5b2 {M : CodeModel} (F : PBigFacts M) {x : Execution} 
         refine genCapRangeB_pred hR ?_
         intro n hn
         rw [hpc]
-        exact genStarts_ne hn (by decide)
+        refine genStarts_ne hn ?_
+        decide
       · intro st hL
         rw [tctl_next_pc, tctl_atJoin_pc] at hL
         refine linkPairB_pred hL ?_
         intro n hn
         rw [hpc]
-        exact linkStarts_ne hn (by decide)
+        refine linkStarts_ne hn ?_
+        decide
 
 /-- The remaining cases of `genB_emit_at`: a register anticipated at the
     successor address, or whose handle the step changes, is the destination of
@@ -118,7 +120,8 @@ theorem genB_emit_at_else_6a2 {M : CodeModel} (F : PBigFacts M) {x : Execution} 
           refine genCapRangeB_pred hR ?_
           intro n hn
           rw [hpc]
-          exact genStarts_ne hn (by decide)
+          refine genStarts_ne hn ?_
+          decide
         · intro st hL
           rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hL
           exact (linkPairB_at_102 hL).1
@@ -137,7 +140,8 @@ theorem genB_emit_at_else_6a2 {M : CodeModel} (F : PBigFacts M) {x : Execution} 
           refine genCapRangeB_pred hR ?_
           intro n hn
           rw [hpc]
-          exact genStarts_ne hn (by decide)
+          refine genStarts_ne hn ?_
+          decide
         · intro st hL
           rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hL
           exact Or.inl (linkPairB_at_102 hL).2

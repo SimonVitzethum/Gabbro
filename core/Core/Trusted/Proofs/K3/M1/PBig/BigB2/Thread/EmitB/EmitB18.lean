@@ -76,7 +76,8 @@ theorem genB_emit_at_else_8a3 {M : CodeModel} (F : PBigFacts M) {x : Execution} 
         refine genCapRangeB_pred hR ?_
         intro n hn
         rw [hpc]
-        exact genStarts_ne hn (by decide)
+        refine genStarts_ne hn ?_
+        decide
       · intro st hL
         rw [tctl_next_pc, tctl_putRel_pc, tctl_atJoin_pc, hpc] at hL
         exact (linkPairB_false_at_133 hL).elim
@@ -90,13 +91,15 @@ theorem genB_emit_at_else_8a3 {M : CodeModel} (F : PBigFacts M) {x : Execution} 
         refine genCapRangeB_pred hR ?_
         intro n hn
         rw [hpc]
-        exact genStarts_ne hn (by decide)
+        refine genStarts_ne hn ?_
+        decide
       · intro st hL
         rw [tctl_next_pc, tctl_atJoin_pc] at hL
         refine linkPairB_pred hL ?_
         intro n hn
         rw [hpc]
-        exact linkStarts_ne hn (by decide)
+        refine linkStarts_ne hn ?_
+        decide
     · cases hem
       refine actB_false_of_next ?_ ?_ ?_ ?_ hK hdisjK
       · rw [tctl_next_cap, tctl_atJoin_cap]
@@ -107,13 +110,15 @@ theorem genB_emit_at_else_8a3 {M : CodeModel} (F : PBigFacts M) {x : Execution} 
         refine genCapRangeB_pred hR ?_
         intro n hn
         rw [hpc]
-        exact genStarts_ne hn (by decide)
+        refine genStarts_ne hn ?_
+        decide
       · intro st hL
         rw [tctl_next_pc, tctl_atJoin_pc] at hL
         refine linkPairB_pred hL ?_
         intro n hn
         rw [hpc]
-        exact linkStarts_ne hn (by decide)
+        refine linkStarts_ne hn ?_
+        decide
     · cases hem
       · refine actB_false_of_next ?_ ?_ ?_ ?_ hK hdisjK
         · rw [tctl_next_cap, tctl_atJoin_cap]
@@ -124,13 +129,15 @@ theorem genB_emit_at_else_8a3 {M : CodeModel} (F : PBigFacts M) {x : Execution} 
           refine genCapRangeB_pred hR ?_
           intro n hn
           rw [hpc]
-          exact genStarts_ne hn (by decide)
+          refine genStarts_ne hn ?_
+          decide
         · intro st hL
           rw [tctl_next_pc, tctl_atJoin_pc] at hL
           refine linkPairB_pred hL ?_
           intro n hn
           rw [hpc]
-          exact linkStarts_ne hn (by decide)
+          refine linkStarts_ne hn ?_
+          decide
       · refine actB_false_of_next ?_ ?_ ?_ ?_ hK hdisjK
         · rw [tctl_atJoin_cap]
         · intro r
@@ -151,13 +158,15 @@ theorem genB_emit_at_else_8a3 {M : CodeModel} (F : PBigFacts M) {x : Execution} 
         refine genCapRangeB_pred hR ?_
         intro n hn
         rw [hpc]
-        exact genStarts_ne hn (by decide)
+        refine genStarts_ne hn ?_
+        decide
       · intro st hL
         rw [tctl_next_pc, tctl_atJoin_pc] at hL
         refine linkPairB_pred hL ?_
         intro n hn
         rw [hpc]
-        exact linkStarts_ne hn (by decide)
+        refine linkStarts_ne hn ?_
+        decide
     · cases hem
       refine actB_false_of_next ?_ ?_ ?_ ?_ hK hdisjK
       · rw [tctl_next_cap, tctl_atJoin_cap]
@@ -168,13 +177,15 @@ theorem genB_emit_at_else_8a3 {M : CodeModel} (F : PBigFacts M) {x : Execution} 
         refine genCapRangeB_pred hR ?_
         intro n hn
         rw [hpc]
-        exact genStarts_ne hn (by decide)
+        refine genStarts_ne hn ?_
+        decide
       · intro st hL
         rw [tctl_next_pc, tctl_atJoin_pc] at hL
         refine linkPairB_pred hL ?_
         intro n hn
         rw [hpc]
-        exact linkStarts_ne hn (by decide)
+        refine linkStarts_ne hn ?_
+        decide
     · cases hem
       refine actB_false_of_next ?_ ?_ ?_ ?_ hK hdisjK
       · rw [tctl_next_cap, tctl_atJoin_cap]
@@ -185,13 +196,15 @@ theorem genB_emit_at_else_8a3 {M : CodeModel} (F : PBigFacts M) {x : Execution} 
         refine genCapRangeB_pred hR ?_
         intro n hn
         rw [hpc]
-        exact genStarts_ne hn (by decide)
+        refine genStarts_ne hn ?_
+        decide
       · intro st hL
         rw [tctl_next_pc, tctl_atJoin_pc] at hL
         refine linkPairB_pred hL ?_
         intro n hn
         rw [hpc]
-        exact linkStarts_ne hn (by decide)
+        refine linkStarts_ne hn ?_
+        decide
     · cases hem
 
 /-- The remaining cases of `genB_emit_at`: a register anticipated at the
@@ -235,13 +248,15 @@ theorem genB_emit_at_else_8b2 {M : CodeModel} (F : PBigFacts M) {x : Execution} 
         refine genCapRangeB_pred hR ?_
         intro n hn
         rw [hpc]
-        exact genStarts_ne hn (by decide)
+        refine genStarts_ne hn ?_
+        decide
       · intro st hL
         rw [tctl_next_pc, tctl_atJoin_pc] at hL
         refine linkPairB_pred hL ?_
         intro n hn
         rw [hpc]
-        exact linkStarts_ne hn (by decide)
+        refine linkStarts_ne hn ?_
+        decide
     · cases hem
       refine actB_false_of_altPc ?_ ?_ hK
       · intro hR
@@ -268,13 +283,15 @@ theorem genB_emit_at_else_8b2 {M : CodeModel} (F : PBigFacts M) {x : Execution} 
         refine genCapRangeB_pred hR ?_
         intro n hn
         rw [hpc]
-        exact genStarts_ne hn (by decide)
+        refine genStarts_ne hn ?_
+        decide
       · intro st hL
         rw [tctl_next_pc, tctl_atJoin_pc] at hL
         refine linkPairB_pred hL ?_
         intro n hn
         rw [hpc]
-        exact linkStarts_ne hn (by decide)
+        refine linkStarts_ne hn ?_
+        decide
     · cases hem
     · cases hem
     · cases hem
@@ -287,13 +304,15 @@ theorem genB_emit_at_else_8b2 {M : CodeModel} (F : PBigFacts M) {x : Execution} 
         refine genCapRangeB_pred hR ?_
         intro n hn
         rw [hpc]
-        exact genStarts_ne hn (by decide)
+        refine genStarts_ne hn ?_
+        decide
       · intro st hL
         rw [tctl_next_pc, tctl_atJoin_pc] at hL
         refine linkPairB_pred hL ?_
         intro n hn
         rw [hpc]
-        exact linkStarts_ne hn (by decide)
+        refine linkStarts_ne hn ?_
+        decide
     · cases hem
 
 end Gabbro.Core.Goal.M1.BigB
