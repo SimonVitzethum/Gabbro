@@ -232,7 +232,7 @@ theorem inout_progressesB_chain {M : CodeModel} {txt : String} {base : Nat}
       have hctxof9 : e9.ctx = 0 ∧ e9.ofHw = false := by
         rcases hform9 with ⟨dd, rd, rfl⟩ | ⟨cell, w, rfl⟩ | rfl <;> exact ⟨rfl, rfl⟩
       have hyE := (hchain (t9 + 1)).1
-      have hctxs := hyE.1.2.2.2.2.2.2.2.2.1
+      have hctxs := hyE.1.2.2.2.2.2.2.2.2.2.2.1
       obtain ⟨evs0, hEvOf0, hres0⟩ := hctxs 0
       have hth0 : Thread (xs (t9 + 1)) (M.code txt) h 0 (TCtl.init (M.code txt) 0)
           evs0 :=
