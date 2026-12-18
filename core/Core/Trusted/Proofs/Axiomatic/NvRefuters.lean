@@ -38,9 +38,12 @@ false, so the flush row (21) is load-bearing where a text wants it. -/
 theorem dmaStale_step :
     OutsideStep dmaDecl dmaHw (fun _ => true) false false dmaState (.devWrite 0 dmaCap dmaEv) := by
   refine ⟨rfl, rfl, rfl, fun _ => ⟨List.mem_cons_self, rfl,
-    Or.inr ⟨rfl, 512, List.mem_cons_self _ _, ?_⟩⟩, rfl, rfl, rfl, rfl, ?_⟩
-  · exact ⟨Nat.le_refl 0, by omega⟩
-  · omega
+    Or.inr ⟨rfl, 512, List.mem_cons_self _, ?_⟩⟩, rfl, rfl, rfl, rfl, ?_⟩
+  · refine ⟨Nat.le_refl 0, ?_⟩
+    show (0 : Nat) < (0 + 512 + 512 - 1) / 512 * 512
+    omega
+  · show (7 : Nat) < 2 ^ 64
+    omega
 
 theorem dmaStale_refutable :
     ¬ ∀ (s : State) (cap : Cap) (ev : Event),
@@ -101,6 +104,7 @@ theorem outsideRead_step :
       (.access 0 dmaCap readEv none 0) := by
   refine ⟨rfl, fun hw2 => absurd hw2 (by decide), fun hc => absurd hc (by decide), rfl, Or.inr rfl,
     rfl, rfl, rfl, rfl, rfl, ?_, fun _ => rfl⟩
+  show (0 : Nat) < 2 ^ 64
   omega
 
 theorem outsideRead_refutable :
