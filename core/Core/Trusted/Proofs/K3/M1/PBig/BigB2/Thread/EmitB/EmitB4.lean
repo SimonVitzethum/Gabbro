@@ -147,9 +147,82 @@ theorem genB_emit_at_else_5b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                      simp only [h1, h2, h3, h4, TCtl.put, ↓reduceIte]))).elim
            | exact hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, cellsAt_alloc_succ hev,
                by intro hcon; cases hcon⟩
-           | (rcases hK with hR | ⟨s2, hL, hr⟩ <;> first
-               | exact hneg (Or.inl hR)
-               | exact hneg (Or.inr ⟨s2, hL, hr⟩)))
+           | (rcases hK with hR | ⟨s2, hL, hr⟩
+              · have hK4 : K = 1 ∨ K = 2 ∨ K = 3 ∨ K = 4 := by
+                  unfold GenCapRange GenCapRangeB at hR
+                  omega
+                rcases hK4 with hK1 | hK1 | hK1 | hK1
+                · rw [hK1] at hR
+                  rcases genCapRangeB_succ1 hR with h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1
+                    | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1
+                  all_goals first
+                    | (apply hneg
+                       exact Or.inl (hK1.symm ▸ h1))
+                    | (simp only [TCtl.putRel, TCtl.put, TCtl.atJoin] at h1
+                       exact absurd h1 (by omega))
+                    | (simp only [TCtl.putRel, TCtl.put, TCtl.atJoin] at h1
+                       exact absurd h1 (by unfold GenCapRangeB; omega))
+                    | (apply hneg
+                       simp only [hK1, TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared,
+                         ↓reduceIte])
+                · rw [hK1] at hR
+                  rcases genCapRangeB_succ2 hR with h1 | h1 | h1
+                  all_goals first
+                    | (apply hneg
+                       exact Or.inl (hK1.symm ▸ h1))
+                    | (simp only [TCtl.putRel, TCtl.put, TCtl.atJoin] at h1
+                       exact absurd h1 (by omega))
+                    | (simp only [TCtl.putRel, TCtl.put, TCtl.atJoin] at h1
+                       exact absurd h1 (by unfold GenCapRangeB; omega))
+                    | (apply hneg
+                       simp only [hK1, TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared,
+                         ↓reduceIte])
+                · rw [hK1] at hR
+                  rcases genCapRangeB_succ3 hR with h1 | h1
+                  all_goals first
+                    | (apply hneg
+                       exact Or.inl (hK1.symm ▸ h1))
+                    | (simp only [TCtl.putRel, TCtl.put, TCtl.atJoin] at h1
+                       exact absurd h1 (by omega))
+                    | (simp only [TCtl.putRel, TCtl.put, TCtl.atJoin] at h1
+                       exact absurd h1 (by unfold GenCapRangeB; omega))
+                    | (apply hneg
+                       simp only [hK1, TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared,
+                         ↓reduceIte])
+                · rw [hK1] at hR
+                  rcases genCapRangeB_succ4 hR with h1 | h1
+                  all_goals first
+                    | (apply hneg
+                       exact Or.inl (hK1.symm ▸ h1))
+                    | (simp only [TCtl.putRel, TCtl.put, TCtl.atJoin] at h1
+                       exact absurd h1 (by omega))
+                    | (simp only [TCtl.putRel, TCtl.put, TCtl.atJoin] at h1
+                       exact absurd h1 (by unfold GenCapRangeB; omega))
+                    | (apply hneg
+                       simp only [hK1, TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared,
+                         ↓reduceIte])
+              · first
+                  | (apply hneg
+                     exact Or.inr ⟨s2, hL, hr⟩)
+                  | (unfold LinkPair LinkPairB at hL
+                     rcases hL with ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
+                       | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
+                       | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
+                       | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
+                       | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
+                     all_goals first
+                       | (apply hneg
+                          exact Or.inl (by unfold GenCapRange GenCapRangeB; omega))
+                       | (simp only [TCtl.cleared, TCtl.next, TCtl.putRel, TCtl.put, TCtl.atJoin] at h1
+                          exact absurd h1 (by omega))
+                       | (refine hnocr i _ _ _ _ _ _ ⟨?_, cellsAt_alloc_succ hev, ?_⟩
+                          · exact ⟨_, _, _, _, hev⟩
+                          · intro hcon; cases hcon)
+                       | (apply hneg
+                          exact Or.inr ⟨s2, by unfold LinkPair LinkPairB; omega, hr⟩)
+                       | (apply hneg
+                          simp only [TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared,
+                            ↓reduceIte]))))
 
 /-- The remaining cases of `genB_emit_at`: a register anticipated at the
     successor address, or whose handle the step changes, is the destination of
@@ -289,9 +362,82 @@ theorem genB_emit_at_else_6a {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                      simp only [h1, h2, h3, h4, TCtl.put, ↓reduceIte]))).elim
            | exact hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, cellsAt_alloc_succ hev,
                by intro hcon; cases hcon⟩
-           | (rcases hK with hR | ⟨s2, hL, hr⟩ <;> first
-               | exact hneg (Or.inl hR)
-               | exact hneg (Or.inr ⟨s2, hL, hr⟩)))
+           | (rcases hK with hR | ⟨s2, hL, hr⟩
+              · have hK4 : K = 1 ∨ K = 2 ∨ K = 3 ∨ K = 4 := by
+                  unfold GenCapRange GenCapRangeB at hR
+                  omega
+                rcases hK4 with hK1 | hK1 | hK1 | hK1
+                · rw [hK1] at hR
+                  rcases genCapRangeB_succ1 hR with h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1
+                    | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1
+                  all_goals first
+                    | (apply hneg
+                       exact Or.inl (hK1.symm ▸ h1))
+                    | (simp only [TCtl.putRel, TCtl.put, TCtl.atJoin] at h1
+                       exact absurd h1 (by omega))
+                    | (simp only [TCtl.putRel, TCtl.put, TCtl.atJoin] at h1
+                       exact absurd h1 (by unfold GenCapRangeB; omega))
+                    | (apply hneg
+                       simp only [hK1, TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared,
+                         ↓reduceIte])
+                · rw [hK1] at hR
+                  rcases genCapRangeB_succ2 hR with h1 | h1 | h1
+                  all_goals first
+                    | (apply hneg
+                       exact Or.inl (hK1.symm ▸ h1))
+                    | (simp only [TCtl.putRel, TCtl.put, TCtl.atJoin] at h1
+                       exact absurd h1 (by omega))
+                    | (simp only [TCtl.putRel, TCtl.put, TCtl.atJoin] at h1
+                       exact absurd h1 (by unfold GenCapRangeB; omega))
+                    | (apply hneg
+                       simp only [hK1, TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared,
+                         ↓reduceIte])
+                · rw [hK1] at hR
+                  rcases genCapRangeB_succ3 hR with h1 | h1
+                  all_goals first
+                    | (apply hneg
+                       exact Or.inl (hK1.symm ▸ h1))
+                    | (simp only [TCtl.putRel, TCtl.put, TCtl.atJoin] at h1
+                       exact absurd h1 (by omega))
+                    | (simp only [TCtl.putRel, TCtl.put, TCtl.atJoin] at h1
+                       exact absurd h1 (by unfold GenCapRangeB; omega))
+                    | (apply hneg
+                       simp only [hK1, TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared,
+                         ↓reduceIte])
+                · rw [hK1] at hR
+                  rcases genCapRangeB_succ4 hR with h1 | h1
+                  all_goals first
+                    | (apply hneg
+                       exact Or.inl (hK1.symm ▸ h1))
+                    | (simp only [TCtl.putRel, TCtl.put, TCtl.atJoin] at h1
+                       exact absurd h1 (by omega))
+                    | (simp only [TCtl.putRel, TCtl.put, TCtl.atJoin] at h1
+                       exact absurd h1 (by unfold GenCapRangeB; omega))
+                    | (apply hneg
+                       simp only [hK1, TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared,
+                         ↓reduceIte])
+              · first
+                  | (apply hneg
+                     exact Or.inr ⟨s2, hL, hr⟩)
+                  | (unfold LinkPair LinkPairB at hL
+                     rcases hL with ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
+                       | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
+                       | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
+                       | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
+                       | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
+                     all_goals first
+                       | (apply hneg
+                          exact Or.inl (by unfold GenCapRange GenCapRangeB; omega))
+                       | (simp only [TCtl.cleared, TCtl.next, TCtl.putRel, TCtl.put, TCtl.atJoin] at h1
+                          exact absurd h1 (by omega))
+                       | (refine hnocr i _ _ _ _ _ _ ⟨?_, cellsAt_alloc_succ hev, ?_⟩
+                          · exact ⟨_, _, _, _, hev⟩
+                          · intro hcon; cases hcon)
+                       | (apply hneg
+                          exact Or.inr ⟨s2, by unfold LinkPair LinkPairB; omega, hr⟩)
+                       | (apply hneg
+                          simp only [TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared,
+                            ↓reduceIte]))))
 
 /-- The remaining cases of `genB_emit_at`: a register anticipated at the
     successor address, or whose handle the step changes, is the destination of
@@ -431,8 +577,81 @@ theorem genB_emit_at_else_6b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                      simp only [h1, h2, h3, h4, TCtl.put, ↓reduceIte]))).elim
            | exact hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, cellsAt_alloc_succ hev,
                by intro hcon; cases hcon⟩
-           | (rcases hK with hR | ⟨s2, hL, hr⟩ <;> first
-               | exact hneg (Or.inl hR)
-               | exact hneg (Or.inr ⟨s2, hL, hr⟩)))
+           | (rcases hK with hR | ⟨s2, hL, hr⟩
+              · have hK4 : K = 1 ∨ K = 2 ∨ K = 3 ∨ K = 4 := by
+                  unfold GenCapRange GenCapRangeB at hR
+                  omega
+                rcases hK4 with hK1 | hK1 | hK1 | hK1
+                · rw [hK1] at hR
+                  rcases genCapRangeB_succ1 hR with h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1
+                    | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1
+                  all_goals first
+                    | (apply hneg
+                       exact Or.inl (hK1.symm ▸ h1))
+                    | (simp only [TCtl.putRel, TCtl.put, TCtl.atJoin] at h1
+                       exact absurd h1 (by omega))
+                    | (simp only [TCtl.putRel, TCtl.put, TCtl.atJoin] at h1
+                       exact absurd h1 (by unfold GenCapRangeB; omega))
+                    | (apply hneg
+                       simp only [hK1, TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared,
+                         ↓reduceIte])
+                · rw [hK1] at hR
+                  rcases genCapRangeB_succ2 hR with h1 | h1 | h1
+                  all_goals first
+                    | (apply hneg
+                       exact Or.inl (hK1.symm ▸ h1))
+                    | (simp only [TCtl.putRel, TCtl.put, TCtl.atJoin] at h1
+                       exact absurd h1 (by omega))
+                    | (simp only [TCtl.putRel, TCtl.put, TCtl.atJoin] at h1
+                       exact absurd h1 (by unfold GenCapRangeB; omega))
+                    | (apply hneg
+                       simp only [hK1, TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared,
+                         ↓reduceIte])
+                · rw [hK1] at hR
+                  rcases genCapRangeB_succ3 hR with h1 | h1
+                  all_goals first
+                    | (apply hneg
+                       exact Or.inl (hK1.symm ▸ h1))
+                    | (simp only [TCtl.putRel, TCtl.put, TCtl.atJoin] at h1
+                       exact absurd h1 (by omega))
+                    | (simp only [TCtl.putRel, TCtl.put, TCtl.atJoin] at h1
+                       exact absurd h1 (by unfold GenCapRangeB; omega))
+                    | (apply hneg
+                       simp only [hK1, TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared,
+                         ↓reduceIte])
+                · rw [hK1] at hR
+                  rcases genCapRangeB_succ4 hR with h1 | h1
+                  all_goals first
+                    | (apply hneg
+                       exact Or.inl (hK1.symm ▸ h1))
+                    | (simp only [TCtl.putRel, TCtl.put, TCtl.atJoin] at h1
+                       exact absurd h1 (by omega))
+                    | (simp only [TCtl.putRel, TCtl.put, TCtl.atJoin] at h1
+                       exact absurd h1 (by unfold GenCapRangeB; omega))
+                    | (apply hneg
+                       simp only [hK1, TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared,
+                         ↓reduceIte])
+              · first
+                  | (apply hneg
+                     exact Or.inr ⟨s2, hL, hr⟩)
+                  | (unfold LinkPair LinkPairB at hL
+                     rcases hL with ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
+                       | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
+                       | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
+                       | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
+                       | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
+                     all_goals first
+                       | (apply hneg
+                          exact Or.inl (by unfold GenCapRange GenCapRangeB; omega))
+                       | (simp only [TCtl.cleared, TCtl.next, TCtl.putRel, TCtl.put, TCtl.atJoin] at h1
+                          exact absurd h1 (by omega))
+                       | (refine hnocr i _ _ _ _ _ _ ⟨?_, cellsAt_alloc_succ hev, ?_⟩
+                          · exact ⟨_, _, _, _, hev⟩
+                          · intro hcon; cases hcon)
+                       | (apply hneg
+                          exact Or.inr ⟨s2, by unfold LinkPair LinkPairB; omega, hr⟩)
+                       | (apply hneg
+                          simp only [TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared,
+                            ↓reduceIte]))))
 
 end Gabbro.Core.Goal.M1.BigB
