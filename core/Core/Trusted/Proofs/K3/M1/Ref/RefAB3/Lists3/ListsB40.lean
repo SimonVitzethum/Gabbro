@@ -88,7 +88,7 @@ theorem rB14_wellFormed : WellFormedText rB14 := by
     rcases hs with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
       rcases hst with h | ⟨r, h⟩ <;>
       first
-        | (cases h <;> left <;> constructor <;>
+        | (cases h <;> constructor <;>
             simp only [rB14D, rB14S, List.length_cons, List.length_nil] <;> omega)
         | cases h
   · intro c l hl
