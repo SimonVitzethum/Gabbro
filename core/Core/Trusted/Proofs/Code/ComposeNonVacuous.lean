@@ -538,10 +538,10 @@ theorem swapWire_refutable {codes : Nat → Code} {decls : Nat → Decl} {hws : 
       else if t = 1 then only 0 (some (.act 0 none false d1 c1 w1 true))
       else if t = 2 then only 0 (some (.act 0 none false d2 c2 w2 true))
       else if t = 3 then only 0 (some (.act 0 (some (.send 0 ⟨1, 0, 1⟩ 0 false none)) true d3 c3 w3 false))
-      else if t = 4 then only 1 (some (.env (.recv 0 ⟨0, 0, 1⟩)))
-      else if t = 5 then only 1 (some (.env (.recv 0 ⟨0, 0, 0⟩)))
+      else if t = 4 then only 1 (some (.env (.recv 0 { qid := 0, label := (decls 1).qlabel 0, payload := 1 })))
+      else if t = 5 then only 1 (some (.env (.recv 0 { qid := 0, label := (decls 1).qlabel 0, payload := 0 })))
       else fun _ => none,
-    ?_, rfl, rfl, rfl⟩
+    ?_, by simp only [hqlab], by simp only [hqlab], rfl⟩
   intro t
   rcases (by omega : t = 0 ∨ t = 1 ∨ t = 2 ∨ t = 3 ∨ t = 4 ∨ t = 5 ∨ 6 ≤ t) with
     rfl | rfl | rfl | rfl | rfl | rfl | ht6
