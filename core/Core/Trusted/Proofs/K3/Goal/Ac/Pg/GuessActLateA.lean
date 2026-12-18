@@ -18,8 +18,9 @@ open Gabbro.Core.Axiomatic
 /-- Acting-step classification at `p_guess` from a free start. -/
 theorem guess_act_late_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false)
     {u : CSys} (hu : InvGuessFree u)
-    (hpcr : (u.ctl 0).pc = 18 ∨ (u.ctl 0).pc = 19 ∨ (u.ctl 0).pc = 20 ∨ (u.ctl 0).pc = 21 ∨ (u.ctl 0).pc = 22 ∨
-      (u.ctl 0).pc = 23 ∨ (u.ctl 0).pc = 24 ∨ (u.ctl 0).pc = 25 ∨ (u.ctl 0).pc = 26 ∨ (u.ctl 0).pc = 27)
+    (hpcr : (u.ctl 0).pc = 18 ∨ (u.ctl 0).pc = 19 ∨ (u.ctl 0).pc = 20 ∨
+      (u.ctl 0).pc = 21 ∨ (u.ctl 0).pc = 22 ∨ (u.ctl 0).pc = 23 ∨ (u.ctl 0).pc = 24 ∨
+      (u.ctl 0).pc = 25 ∨ (u.ctl 0).pc = 26 ∨ (u.ctl 0).pc = 27)
     {r : Option Step} {vv : Bool} {d cell w : Nat} {rd : Bool} {v : CSys}
     (hs : CStep (elaborateText p_guess) (Decl.ofText p_guess) hw u
       (some (.act 0 r vv d cell w rd)) v) :
