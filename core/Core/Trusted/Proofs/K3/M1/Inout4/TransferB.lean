@@ -39,7 +39,7 @@ theorem inout_thread_transfer_append {M : CodeModel} {txt : String} {base : Nat}
         (sendMode = false → ∃ e, tail = [e] ∧ e.ctx = 0 ∧
           (e.acts = true ∨ ∃ cell w, e = .touch 0 cell w)) ∧
         (∀ e ∈ tail, e ≠ .crash) := by
-  obtain ⟨hWF, -, -, -, -, -, -, -, -, hHoffY⟩ := hyE.1
+  obtain ⟨hWF, -, -, -, -, -, -, -, -, -, -, hHoffY⟩ := hyE.1
   have hcls : ∀ i e, y.event i = some e → BEventFormInout base e :=
     b_class_inout F hrows hyE
   have hLforms : ∀ e ∈ evList y, BEventFormInout base e := by

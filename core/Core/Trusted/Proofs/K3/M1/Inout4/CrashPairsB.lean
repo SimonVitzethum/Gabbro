@@ -98,13 +98,14 @@ theorem crashPairs_pairwise_inout {dom : Ctx → Nat} {dur : Option (Nat × Nat)
     · have hbeq : (match e with | .crash => true | _ => false) = false := by
         rcases hformE with rfl | ⟨v, rfl, -⟩ | ⟨dd, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
           ⟨m, rfl, -, -⟩ | hcase | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ |
-          ⟨cell, w, rfl⟩ | ⟨l, rfl⟩
+          ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ | ⟨l', rfl⟩
         · rfl
         · rfl
         · rfl
         · rfl
         · rfl
         · exact absurd hcase hcrash
+        · rfl
         · rfl
         · rfl
         · rfl
@@ -176,13 +177,14 @@ theorem thread_crashPairs_inout {code : Code} {dom : Ctx → Nat}
     · have hbeq : (match e with | .crash => true | _ => false) = false := by
         rcases hformE with rfl | ⟨v, rfl, -⟩ | ⟨dd, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
           ⟨m, rfl, -, -⟩ | hcase | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ |
-          ⟨cell, w, rfl⟩ | ⟨l, rfl⟩
+          ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ | ⟨l', rfl⟩
         · rfl
         · rfl
         · rfl
         · rfl
         · rfl
         · exact absurd hcase hcrash
+        · rfl
         · rfl
         · rfl
         · rfl
