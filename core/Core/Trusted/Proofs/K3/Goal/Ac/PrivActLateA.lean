@@ -46,7 +46,7 @@ theorem priv_act_late_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults
       refine ⟨⟨refCore_actRef hcore (Or.inl rfl) 0 _ _,
         fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
         hendedOther, ctlBook_set_next (ctlBook_atJoin hbook) (ctlLab_atJoin_zero hbook),
-        ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hpend⟩, ?_⟩
+        ⟨?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hpend⟩, ?_⟩
       · rw [updAtOther _ _ hc]; exact (hother c hc).2
       · change 10 ≤ (u.ctl 0).pc + 1; omega
       · change (u.ctl 0).pc + 1 ≤ 35; omega
@@ -79,7 +79,7 @@ theorem priv_act_late_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults
       refine ⟨⟨refCore_actRef hcore (Or.inl rfl) 0 _ _,
         fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
         hendedOther, ctlBook_set_next (ctlBook_atJoin hbook) (ctlLab_atJoin_zero hbook),
-        ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hpend⟩, ?_⟩
+        ⟨?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hpend⟩, ?_⟩
       · rw [updAtOther _ _ hc]; exact (hother c hc).2
       · change 10 ≤ (u.ctl 0).pc + 1; omega
       · change (u.ctl 0).pc + 1 ≤ 35; omega
@@ -112,7 +112,7 @@ theorem priv_act_late_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults
       refine ⟨⟨refCore_actRef hcore (Or.inl rfl) 0 _ _,
         fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
         hendedOther, ctlBook_set_next (ctlBook_atJoin hbook) (ctlLab_atJoin_zero hbook),
-        ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hpend⟩, ?_⟩
+        ⟨?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hpend⟩, ?_⟩
       · rw [updAtOther _ _ hc]; exact (hother c hc).2
       · change 10 ≤ (u.ctl 0).pc + 1; omega
       · change (u.ctl 0).pc + 1 ≤ 35; omega
@@ -146,7 +146,7 @@ theorem priv_act_late_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults
       refine ⟨⟨refCore_actRef hcore (Or.inl rfl) 0 _ _,
         fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
         hendedOther, ctlBook_set_next (ctlBook_atJoin hbook) (ctlLab_atJoin_zero hbook),
-        ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hpend⟩, ?_⟩
+        ⟨?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hpend⟩, ?_⟩
       · rw [updAtOther _ _ hc]; exact (hother c hc).2
       · change 10 ≤ (u.ctl 0).pc + 1; omega
       · change (u.ctl 0).pc + 1 ≤ 35; omega
@@ -180,7 +180,7 @@ theorem priv_act_late_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults
       refine ⟨⟨refCore_actRef hcore (Or.inl rfl) 0 _ _,
         fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
         hendedOther, ctlBook_set_next (ctlBook_atJoin hbook) (ctlLab_atJoin_zero hbook),
-        ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hpend⟩, ?_⟩
+        ⟨?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hpend⟩, ?_⟩
       · rw [updAtOther _ _ hc]; exact (hother c hc).2
       · change 10 ≤ (u.ctl 0).pc + 1; omega
       · change (u.ctl 0).pc + 1 ≤ 35; omega
@@ -213,7 +213,7 @@ theorem priv_act_late_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults
       refine ⟨⟨refCore_actRef hcore (Or.inl rfl) 0 _ _,
         fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
         hendedOther, ctlBook_set_next (ctlBook_atJoin hbook) (ctlLab_atJoin_zero hbook),
-        ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hpend⟩, ?_⟩
+        ⟨?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hpend⟩, ?_⟩
       · rw [updAtOther _ _ hc]; exact (hother c hc).2
       · change 10 ≤ (u.ctl 0).pc + 1; omega
       · change (u.ctl 0).pc + 1 ≤ 35; omega
@@ -247,7 +247,7 @@ theorem priv_act_late_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults
       refine ⟨⟨refCore_actRef hcore (Or.inl rfl) 0 _ _,
         fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
         hendedOther, ctlBook_set_next (ctlBook_atJoin hbook) (ctlLab_atJoin_zero hbook),
-        ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hpend⟩, ?_⟩
+        ⟨?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hpend⟩, ?_⟩
       · rw [updAtOther _ _ hc]; exact (hother c hc).2
       · change 10 ≤ (u.ctl 0).pc + 1; omega
       · change (u.ctl 0).pc + 1 ≤ 35; omega
@@ -288,7 +288,7 @@ theorem priv_act_late_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults
       refine ⟨⟨refCore_actRef hcore (Or.inr (Or.inr (Or.inl ⟨_, _, _, _, rfl⟩))) 0 _ _,
         fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
         hendedOther, ctlBook_next (ctlBook_atJoin hbook),
-        ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hpend⟩, ?_⟩
+        ⟨?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hpend⟩, ?_⟩
       · rw [updAtOther _ _ hc]; exact (hother c hc).2
       · change 10 ≤ (u.ctl 0).pc + 1; omega
       · change (u.ctl 0).pc + 1 ≤ 35; omega
@@ -320,7 +320,7 @@ theorem priv_act_late_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults
       refine ⟨⟨refCore_actRef hcore (Or.inr (Or.inr (Or.inr rfl))) 0 _ _,
         fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
         ?_, ctlBook_atJoin hbook,
-        ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hpend⟩, ?_⟩
+        ⟨?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hpend⟩, ?_⟩
       · rw [updAtOther _ _ hc]; exact (hother c hc).2
       · show upd u.ref.ended 0 true c = false
         rw [updAtOther _ _ hc]; exact hendedOther c hc
