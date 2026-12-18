@@ -191,6 +191,9 @@ theorem outsideStep_f1_class {decl : Decl} (hout : ∀ c, decl.outside c = false
   · obtain ⟨-, c1, v1, hp⟩ := hOut
     rw [hs.2.2.2.2.2.2.2.2.2.2.2.1] at hp
     cases hp
+  · obtain ⟨-, c1, v1, hp, -⟩ := hOut
+    rw [hs.2.2.2.2.2.2.2.2.2.2.2.1] at hp
+    cases hp
 
 /-- Step classification at F1: from an invariant state, a step of machine A under
     register-fault-free hardware keeps the invariant, its event is classified, and the
