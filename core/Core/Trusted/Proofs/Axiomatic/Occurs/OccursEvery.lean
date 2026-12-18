@@ -112,6 +112,7 @@ theorem xAF_noSw : ∀ i j, ¬ Sw xAF i j := by
   · rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
   · rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
   · rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
+  · rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
 
 /-- The allocation-failure run is well formed. -/
 theorem xAF_wf : xAF.WellFormed := ofList_wellFormed _ _ xAF_noSw
