@@ -35,8 +35,6 @@ theorem xEx_cases : ∀ i (e : Ev), xEx.event i = some e →
     exact Or.inl ⟨rfl, h'.symm⟩
   · simp only [List.getElem?_cons_zero, List.getElem?_cons_succ, Option.some.injEq] at h'
     exact Or.inr ⟨rfl, h'.symm⟩
-  · simp only [List.getElem?_cons_zero, List.getElem?_cons_succ, Option.some.injEq] at h'
-    exact Or.inr ⟨rfl, h'.symm⟩
 
 /-- Membership in the exclusion list is one of its acquisitions. -/
 theorem xEx_mem_cases : ∀ {e : Ev}, e ∈ evsX → e = .lockAcquire 0 7 1 ∨ e = .lockAcquire 1 7 1 := by
