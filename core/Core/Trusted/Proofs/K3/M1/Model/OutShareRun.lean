@@ -452,6 +452,7 @@ theorem k3m1_nv485_share_out {M : CodeModel} (hE : M.elaborate = elaborateText)
         (Reaches.cons _ hs7 (Reaches.cons _ hs8 (Reaches.cons _ hs9
           (Reaches.cons _ hs10 (Reaches.cons _ hs11 (Reaches.cons _ hs12
             (Reaches.refl _))))))))))))
-  exact ⟨h, hacc, hrows, hplat, v12, _, v13, r', hreaches, hs13, hmem, by rw [hr']⟩
+  exact ⟨h, hacc, hrows, hplat, v12, _, v13, r', hreaches, hs13, hmem, by
+    rw [hr']; simp only [Step.ctorIdx]⟩
 
 end Gabbro.Core.Goal.M1.OutNV
