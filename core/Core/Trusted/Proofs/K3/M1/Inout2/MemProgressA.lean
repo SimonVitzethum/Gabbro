@@ -49,7 +49,7 @@ theorem act_form_mem {M : CodeModel} {txt : String} {base : Nat}
   obtain ⟨-, hev, -⟩ := cstep_mem_class F hf hc hu hs
   rw [he] at hev
   rcases hev with hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase |
-    hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase
+    hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase
   · obtain ⟨d', cell', w', h1, hpc⟩ := hcase
     simp only [Option.some.injEq, CEv.act.injEq] at h1
     obtain ⟨hc0, hr, hvv, -, -, -, -⟩ := h1
@@ -113,6 +113,8 @@ theorem act_form_mem {M : CodeModel} {txt : String} {base : Nat}
     simp only [Option.some.injEq, CEv.act.injEq] at h1
     obtain ⟨hc0, hr, hvv, -, -, -, -⟩ := h1
     exact ⟨hc0, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hpc, hr, hvv⟩)))))⟩
+  · obtain ⟨_, h1⟩ := hcase
+    simp only [Option.some.injEq, reduceCtorEq] at h1
 
 /-- The address after an acting step of context `0` in `p_mem`. -/
 theorem act_pc_next_mem {M : CodeModel} {txt : String} {base : Nat}

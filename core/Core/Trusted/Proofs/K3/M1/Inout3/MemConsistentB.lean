@@ -94,7 +94,7 @@ theorem mem_consistent {M : CodeModel} {txt : String} {base : Nat}
     rcases hform i _ hi with ⟨b2, gen2, owner2, dd, heq, -⟩ | ⟨dd, heq⟩ | ⟨b, g, dd, heq⟩ |
       ⟨b, g, rf, v, dd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq |
       ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ |
-      ⟨l, heq⟩
+      ⟨l, heq⟩ | ⟨l', heq⟩
     · cases heq
     · cases heq
     · obtain ⟨a2, owner, dd2, shp2, ha, halt, hbound, -⟩ :=
@@ -123,11 +123,12 @@ theorem mem_consistent {M : CodeModel} {txt : String} {base : Nat}
     · have h2 : (0 : Nat) = 1 := congrArg (fun ev : Ev => match ev with
         | .access _ _ _ _ => 0 | _ => 1) heq
       cases h2
+    · cases heq
   · intro i ev c hh hi huses
     rcases hform i ev hi with ⟨b2, gen2, owner2, dd, heq, -⟩ | ⟨dd, heq⟩ | ⟨b, g, dd, heq⟩ |
       ⟨b, g, rf, v, dd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq |
       ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ |
-      ⟨l, heq⟩
+      ⟨l, heq⟩ | ⟨l', heq⟩
     · rw [heq] at huses
       cases huses
     · rw [heq] at huses
@@ -238,6 +239,8 @@ theorem mem_consistent {M : CodeModel} {txt : String} {base : Nat}
       cases huses
     · rw [heq] at huses
       cases huses
+    · rw [heq] at huses
+      cases huses
   · intro f g base gen hf _
     rcases hf with ⟨c, hh, d, he⟩ | ⟨c, hh, he⟩ | ⟨c, hh, he⟩
     · obtain ⟨shp, heq, -, -⟩ := he
@@ -257,7 +260,7 @@ theorem mem_consistent {M : CodeModel} {txt : String} {base : Nat}
       rcases hform i _ hi with ⟨b2, gen2, owner2, dd, heq, -⟩ | ⟨dd, heq⟩ | ⟨b, g, dd, heq⟩ |
         ⟨b, g, rf, v, dd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq |
         ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ |
-        ⟨l, heq⟩
+        ⟨l, heq⟩ | ⟨l', heq⟩
       · cases heq
       · exact congrArg Ev.ctx heq
       · exact congrArg Ev.ctx heq
@@ -270,11 +273,12 @@ theorem mem_consistent {M : CodeModel} {txt : String} {base : Nat}
       · cases heq
       · cases heq
       · cases heq
+      · exact congrArg Ev.ctx heq
     have hctx2 : e2.ctx = 0 := by
       rcases hform j _ hj with ⟨b2, gen2, owner2, dd, heq, -⟩ | ⟨dd, heq⟩ | ⟨b, g, dd, heq⟩ |
         ⟨b, g, rf, v, dd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq |
         ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ |
-        ⟨l, heq⟩
+        ⟨l, heq⟩ | ⟨l', heq⟩
       · cases heq
       · exact congrArg Ev.ctx heq
       · exact congrArg Ev.ctx heq
@@ -287,12 +291,13 @@ theorem mem_consistent {M : CodeModel} {txt : String} {base : Nat}
       · cases heq
       · cases heq
       · cases heq
+      · exact congrArg Ev.ctx heq
     exact absurd (hctx1.trans hctx2.symm) hne
   · intro i hh e a d hi
     rcases hform i _ hi with ⟨b2, gen2, owner2, dd, heq, -⟩ | ⟨dd, heq⟩ | ⟨b, g, dd, heq⟩ |
       ⟨b, g, rf, v, dd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq |
       ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ |
-      ⟨l, heq⟩
+      ⟨l, heq⟩ | ⟨l', heq⟩
     · cases heq
     · have h2 := congrArg (fun ev : Ev => match ev with
         | .access _ _ a _ => a | _ => none) heq
@@ -313,11 +318,12 @@ theorem mem_consistent {M : CodeModel} {txt : String} {base : Nat}
     · have h2 : (0 : Nat) = 1 := congrArg (fun ev : Ev => match ev with
         | .access _ _ _ _ => 0 | _ => 1) heq
       cases h2
+    · cases heq
   · intro i c m ch r a hi
     rcases hform i _ hi with ⟨b2, gen2, owner2, dd, heq, -⟩ | ⟨dd, heq⟩ | ⟨b, g, dd, heq⟩ |
       ⟨b, g, rf, v, dd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq |
       ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ |
-      ⟨l, heq⟩
+      ⟨l, heq⟩ | ⟨l', heq⟩
     · cases heq
     · cases heq
     · cases heq
@@ -334,16 +340,17 @@ theorem mem_consistent {M : CodeModel} {txt : String} {base : Nat}
     · have h2 : (0 : Nat) = 1 := congrArg (fun ev : Ev => match ev with
         | .send _ _ _ _ _ => 0 | _ => 1) heq
       cases h2
+    · cases heq
   · intro i e a c m hi hcite _
     rcases hform i e hi with ⟨b2, gen2, owner2, dd, heq, -⟩ | ⟨dd, heq⟩ | ⟨b, g, dd, heq⟩ |
       ⟨b, g, rf, v, dd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq |
       ⟨m2, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ |
-      ⟨l, heq⟩ <;> rw [heq] at hcite <;> cases hcite
+      ⟨l, heq⟩ | ⟨l', heq⟩ <;> rw [heq] at hcite <;> cases hcite
   · intro i c m ch r a hi
     rcases hform i _ hi with ⟨b2, gen2, owner2, dd, heq, -⟩ | ⟨dd, heq⟩ | ⟨b, g, dd, heq⟩ |
       ⟨b, g, rf, v, dd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq |
       ⟨m2, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ |
-      ⟨l, heq⟩
+      ⟨l, heq⟩ | ⟨l', heq⟩
     · cases heq
     · cases heq
     · cases heq
@@ -358,19 +365,20 @@ theorem mem_consistent {M : CodeModel} {txt : String} {base : Nat}
     · cases heq
     · cases heq
     · cases heq
+    · cases heq
   · intro i hh e a d hi n size owner label purpose hcreated
     obtain ⟨c2, dur2, ly2, shp2, hevent⟩ := hcreated
     rcases hform i _ hi with ⟨b2, gen2, owner2, dd, heq, -⟩ | ⟨dd, heq⟩ | ⟨b, g, dd, heq⟩ |
       ⟨b, g, rf, v, dd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq |
       ⟨m, heq, -, -⟩ | heq | ⟨pc, n2, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ |
-      ⟨l, heq⟩
+      ⟨l, heq⟩ | ⟨l', heq⟩
     · cases heq
     · cases heq
     · cases heq
       rcases hform n _ hevent with ⟨b3, gen3, owner3, dd3, heq3, -⟩ | ⟨dd3, heq3⟩ |
         ⟨b3, g3, dd3, heq3⟩ | ⟨b3, g3, rf3, v3, dd3, heq3⟩ | ⟨dd3, _rd, heq3⟩ |
         ⟨cell, w, heq3⟩ | heq3 | ⟨m, heq3, -, -⟩ | heq3 |
-        ⟨pc, n3, cell, w, sc, ds, heq3, -⟩ | ⟨cell, w, heq3⟩ | ⟨l, heq3⟩
+        ⟨pc, n3, cell, w, sc, ds, heq3, -⟩ | ⟨cell, w, heq3⟩ | ⟨l, heq3⟩ | ⟨l', heq3⟩
       · have hkind : CellKind.key = .data := congrArg (fun ev : Ev => match ev with
           | .alloc _ _ _ _ _ _ k _ _ _ shp => k | _ => .data) heq3
         cases hkind
@@ -385,11 +393,12 @@ theorem mem_consistent {M : CodeModel} {txt : String} {base : Nat}
       · simp only [reduceCtorEq] at heq3
       · simp only [reduceCtorEq] at heq3
       · simp only [reduceCtorEq] at heq3
+      · simp only [reduceCtorEq] at heq3
     · cases heq
       rcases hform n _ hevent with ⟨b3, gen3, owner3, dd3, heq3, -⟩ | ⟨dd3, heq3⟩ |
         ⟨b3, g3, dd3, heq3⟩ | ⟨b3, g3, rf3, v3, dd3, heq3⟩ | ⟨dd3, _rd, heq3⟩ |
         ⟨cell, w, heq3⟩ | heq3 | ⟨m, heq3, -, -⟩ | heq3 |
-        ⟨pc, n3, cell, w, sc, ds, heq3, -⟩ | ⟨cell, w, heq3⟩ | ⟨l, heq3⟩
+        ⟨pc, n3, cell, w, sc, ds, heq3, -⟩ | ⟨cell, w, heq3⟩ | ⟨l, heq3⟩ | ⟨l', heq3⟩
       · have hkind : CellKind.key = .data := congrArg (fun ev : Ev => match ev with
           | .alloc _ _ _ _ _ _ k _ _ _ shp => k | _ => .data) heq3
         cases hkind
@@ -404,6 +413,8 @@ theorem mem_consistent {M : CodeModel} {txt : String} {base : Nat}
       · simp only [reduceCtorEq] at heq3
       · simp only [reduceCtorEq] at heq3
       · simp only [reduceCtorEq] at heq3
+      · simp only [reduceCtorEq] at heq3
+    · cases heq
     · cases heq
     · cases heq
     · cases heq
