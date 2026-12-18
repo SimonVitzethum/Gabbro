@@ -364,19 +364,11 @@ theorem aStepZFin : CStep aCode aDecl aHw aZU10 (some (.act 0 none (visibleTo aZ
 
 theorem aStepS2 : CStep aCode aDecl aHw aSU1 (some (.env (.recv 0 ⟨0, 1, 1⟩))) aSU2 := by
   refine CStep.env ⟨rfl, rfl, ?_⟩
-  · intro hfin
-    have hend := hfin 0 rfl rfl
-    change false = true at hend
-    cases hend
   · show (1 : Nat) < 2 ^ 64
     omega
 
 theorem aStepZ2 : CStep aCode aDecl aHw aZU1 (some (.env (.recv 0 ⟨0, 1, 0⟩))) aZU2 := by
   refine CStep.env ⟨rfl, rfl, ?_⟩
-  · intro hfin
-    have hend := hfin 0 rfl rfl
-    change false = true at hend
-    cases hend
   · show (0 : Nat) < 2 ^ 64
     omega
 
