@@ -150,7 +150,7 @@ theorem outRefInv_allocCell {hw : Hw} {s : State}
           intro hl
           rw [hl] at hcell'
           have hfr := hfreed cell' hcell'
-          rcases hstate' with hstt | hstt <;> rw [hstt] at hfr <;> cases hfr
+          rcases hstate' with hstt | ⟨hstt, -⟩ <;> rw [hstt] at hfr <;> cases hfr
         refine ⟨hw13, cell', ?_, hgen', hstate'⟩
         change upd s.cells base _ cap.loc = some cell'
         rw [updAtOther _ _ hloc]
@@ -160,7 +160,7 @@ theorem outRefInv_allocCell {hw : Hw} {s : State}
         intro hl
         rw [hl] at hcell'
         have hfr := hfreed cell' hcell'
-        rcases hstate' with hstt | hstt <;> rw [hstt] at hfr <;> cases hfr
+        rcases hstate' with hstt | ⟨hstt, -⟩ <;> rw [hstt] at hfr <;> cases hfr
       refine ⟨hw13, cell', ?_, hgen', hstate'⟩
       change upd s.cells base _ cap.loc = some cell'
       rw [updAtOther _ _ hloc]
@@ -330,14 +330,25 @@ theorem outRefInv_revoke {hw : Hw} {s : State} (hs : OutRefInv hw s)
     obtain ⟨hwr, cell', hcell', hgen', hstate'⟩ := h13 c' cap' hmem
     by_cases hloc : cap'.loc = via.loc
     · rw [hloc] at hcell' ⊢
-      refine ⟨hwr, { cell' with state := .quarantined }, ?_, hgen', Or.inr rfl⟩
-      change upd s.cells via.loc ((s.cells via.loc).map fun cell => { cell with
-        state := .quarantined }) via.loc = some _
-      rw [updAtSelf, hcell']
-      simp only [Option.map_some]
-    · refine ⟨hwr, cell', ?_, hgen', hstate'⟩
-      change upd s.cells via.loc _ cap'.loc = some cell'
-      rw [updAtOther _ _ hloc]
-      exact hcell'
+      obtain ⟨cellv, hvcell, hvgen, -⟩ := hlive
+      have hcc : cell' = cellv := Option.some.inj (hcell'.symm.trans hvcell)
+      have hgencap : cap'.gen = via.gen := hgen'.trans (by rw [hcc]; exact hvgen.symm)
+      refine ⟨hwr, { cell' with state := .quarantined }, ?_, hgen', Or.inr ⟨rfl, ?_⟩⟩
+      · change upd s.cells via.loc ((s.cells via.loc).map fun cell => { cell with
+          state := .quarantined }) via.loc = some _
+        rw [updAtSelf, hcell']
+        simp only [Option.map_some]
+      · change (via.loc, cap'.gen) ∈ (via.loc, via.gen) :: s.revoked
+        rw [hgencap]
+        exact List.mem_cons_self
+    · refine ⟨hwr, cell', ?_, hgen', ?_⟩
+      · change upd s.cells via.loc _ cap'.loc = some cell'
+        rw [updAtOther _ _ hloc]
+        exact hcell'
+      · rcases hstate' with hstt | ⟨hstt, hmemr⟩
+        · exact Or.inl hstt
+        · refine Or.inr ⟨hstt, ?_⟩
+          change (cap'.loc, cap'.gen) ∈ (via.loc, via.gen) :: s.revoked
+          exact List.mem_cons_of_mem _ hmemr
 
 end Gabbro.Core.Goal.M1.Ac
