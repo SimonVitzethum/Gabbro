@@ -357,9 +357,9 @@ context ended, so answers to ended contexts are steps too, as PERFECT-MODEL §3.
     host's memory protection) writes only through
     writable handles it holds, on the pages the cell of the handle's generation touches (the protection maps whole
     pages: a write beside the cell on such a page
-    breaks memory safety, so a program gives an outside party only cells that fill their pages), inside the cell to a
-    slot of its layout (into executable memory too,
-    where it was given a writable handle to it, which breaks memory safety); it keeps its handle when the program frees
+    breaks memory safety, so a program gives an outside party only cells that fill their pages) — every word of
+    those pages, into executable memory too where it was given a writable handle to it, which breaks memory safety,
+    with no regard for the cell's slot layout (a DMA device writes every word the same way, as in B); it keeps its handle when the program frees
     or quarantines the cell (a device keeps its
     mapping), so its write may come after the end of the cell, which breaks memory safety: a program ends no cell an
     outside party may still write (as in B), unless
@@ -367,7 +367,7 @@ context ended, so answers to ended contexts are steps too, as PERFECT-MODEL §3.
     device cached in its own translation cache is state (`State.devCache`): without row 21
     (`iommuFlush`) the device may still write through that cached translation after the revocation,
     until a flush step (`Step.flushDev`) empties the cache; a confined party also reads, through a
-    handle it holds (write or not), on the pages and slots above (`Step.access` with a reading
+    handle it holds (write or not), on the pages above (`Step.access` with a reading
     event: the outside read, state unchanged, as on S `.outsideRead`); an unconfined party (a bus master
     without an IOMMU) writes and reads any word of any
     cell, with any handle or none of the above limits, which breaks memory safety (`MemorySafe`), so only programs whose rows confine every outside party can be
@@ -393,8 +393,7 @@ def OutsideStep (decl : Decl) (hw : Hw) (conf : Ctx → Bool) (faults crashes : 
   | .access c cap ev a dur => decl.outside c = true ∧ (ev.kind = .write → hw.dmaCoherent = true) ∧
       (conf c = true → cap ∈ s.held c ∧ (ev.kind = .write → cap.write = true) ∧
         (((cap.loc, cap.gen) ∉ s.revoked ∧
-          ∃ cell, s.cells cap.loc = some cell ∧ cap.gen = cell.gen ∧ OnPages hw cap.loc cell.size ev.loc ∧
-          (cap.loc ≤ ev.loc → ev.loc < cap.loc + cell.size → cell.layout (ev.loc - cap.loc) = some (ev.ty, ev.width))) ∨
+          ∃ cell, s.cells cap.loc = some cell ∧ cap.gen = cell.gen ∧ OnPages hw cap.loc cell.size ev.loc) ∨
         (hw.iommuFlushOnRevoke = false ∧ ∃ sz, (cap.loc, cap.gen, sz) ∈ s.devCache ∧
           OnPages hw cap.loc sz ev.loc))) ∧
       ev.ctx = c ∧ (ev.kind = .write ∨ ev.kind = .read) ∧ ev.order = .rlx ∧ ev.rf = none ∧ ev.label = 0 ∧ a = none ∧ dur = 0 ∧
@@ -402,8 +401,7 @@ def OutsideStep (decl : Decl) (hw : Hw) (conf : Ctx → Bool) (faults crashes : 
   | .devWrite c cap ev => decl.outside c = true ∧ hw.dmaCoherent = false ∧ ev.kind = .write ∧
       (conf c = true → cap ∈ s.held c ∧ cap.write = true ∧
         (((cap.loc, cap.gen) ∉ s.revoked ∧
-          ∃ cell, s.cells cap.loc = some cell ∧ cap.gen = cell.gen ∧ OnPages hw cap.loc cell.size ev.loc ∧
-          (cap.loc ≤ ev.loc → ev.loc < cap.loc + cell.size → cell.layout (ev.loc - cap.loc) = some (ev.ty, ev.width))) ∨
+          ∃ cell, s.cells cap.loc = some cell ∧ cap.gen = cell.gen ∧ OnPages hw cap.loc cell.size ev.loc) ∨
         (hw.iommuFlushOnRevoke = false ∧ ∃ sz, (cap.loc, cap.gen, sz) ∈ s.devCache ∧
           OnPages hw cap.loc sz ev.loc))) ∧
       ev.ctx = c ∧ ev.order = .rlx ∧ ev.rf = none ∧ ev.label = 0 ∧ ev.value < 2 ^ 64
