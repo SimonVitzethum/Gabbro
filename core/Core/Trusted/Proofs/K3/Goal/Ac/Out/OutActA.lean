@@ -126,7 +126,8 @@ def OutEvForm (hw : Hw) (u : CSys) (e : Option CEv) : Prop :=
     ((u.ctl 0).pc = 9 ∨ (u.ctl 0).pc = 18) ∧
     (∀ b' cell, u.ref.cells b' = some cell → cell.state ≠ .freed →
       b' + cell.size ≤ b ∨ b + hw.pageWords ≤ b') ∧
-    (∀ cell, u.ref.cells b = some cell → cell.state = .freed)) ∨
+    (∀ cell, u.ref.cells b = some cell → cell.state = .freed) ∧
+    b % hw.pageWords = 0 ∧ b + hw.pageWords ≤ 2 ^ 64) ∨
   (∃ d cell w vv rd, e = some (.act 0 (some (.allocFail 0 hw.pageWords 0 .data 0 d
       (rawLayout hw.pageWords) false)) vv d cell w rd) ∧
     ((u.ctl 0).pc = 9 ∨ (u.ctl 0).pc = 18)) ∨
@@ -134,11 +135,14 @@ def OutEvForm (hw : Hw) (u : CSys) (e : Option CEv) : Prop :=
       ⟨0, .write, b, .sc, 7, none, 0, 0, 0⟩ none d)) vv d cell w rd) ∧
     (u.ctl 0).pc = 14) ∨
   (∃ b g shp d cell w vv rd, e = some (.act 0 (some (.grant 0 1 ⟨b, g, true⟩ none shp))
-      vv d cell w rd) ∧ (u.ctl 0).pc = 16 ∧ shp = 0) ∨
+      vv d cell w rd) ∧ (u.ctl 0).pc = 16 ∧ shp = 0 ∧
+    (∃ cell, u.ref.cells b = some cell ∧ cell.gen = g ∧ cell.state = .live)) ∨
   (∃ b g shp d cell w vv rd, e = some (.act 0 (some (.share 0 1 ⟨b, g, true⟩ shp))
-      vv d cell w rd) ∧ (u.ctl 0).pc = 22 ∧ shp = 0) ∨
+      vv d cell w rd) ∧ (u.ctl 0).pc = 22 ∧ shp = 0 ∧
+    (∃ cell, u.ref.cells b = some cell ∧ cell.gen = g ∧ cell.state = .live)) ∨
   (∃ b g d cell w vv rd, e = some (.act 0 (some (.revoke 0 ⟨b, g, true⟩)) vv d cell w rd) ∧
-    (u.ctl 0).pc = 23) ∨
+    (u.ctl 0).pc = 23 ∧
+    (∃ cell, u.ref.cells b = some cell ∧ cell.gen = g ∧ cell.state = .live)) ∨
   (∃ q d cell w vv rd, e = some (.act 0 (some (.send 0 ⟨q, 0, q⟩ 0 false none))
       vv d cell w rd) ∧ (u.ctl 0).pc = 24 ∧ (u.ctl 0).reg 0 = q) ∨
   (∃ cap ev, e = some (.env (.access 1 cap ev none 0)) ∧ ev.ctx = 1 ∧ ev.label = 0 ∧
@@ -190,11 +194,11 @@ def AllowedOutFree (hw : Hw) (r : Step) : Prop :=
 theorem out_allowed_emit {hw : Hw} {u : CSys} {e : Option CEv} (he : OutEvForm hw u e) :
     ∀ st ∈ CEv.emit e, AllowedOutFree hw st := by
   intro st hst
-  rcases he with (⟨d, cell, w, vv, rd, rfl⟩ | ⟨b, d, cell, w, vv, rd, rfl, -, -, -⟩ |
+  rcases he with (⟨d, cell, w, vv, rd, rfl⟩ | ⟨b, d, cell, w, vv, rd, rfl, -, -, -, -, -⟩ |
     ⟨d, cell, w, vv, rd, rfl, -⟩ | ⟨b, g, d, cell, w, vv, rd, rfl, -⟩ |
-    ⟨b, g, shp, d, cell, w, vv, rd, rfl, -, hshp⟩ |
-    ⟨b, g, shp, d, cell, w, vv, rd, rfl, -, hshp⟩ |
-    ⟨b, g, d, cell, w, vv, rd, rfl, -⟩ | ⟨q, d, cell, w, vv, rd, rfl, -, -⟩ |
+    ⟨b, g, shp, d, cell, w, vv, rd, rfl, -, hshp, -⟩ |
+    ⟨b, g, shp, d, cell, w, vv, rd, rfl, -, hshp, -⟩ |
+    ⟨b, g, d, cell, w, vv, rd, rfl, -, -⟩ | ⟨q, d, cell, w, vv, rd, rfl, -, -⟩ |
     ⟨cap, ev, rfl, h1, h2, h3, h4, h5, h6, h7⟩ | ⟨m, rfl, h1, h2⟩ |
     ⟨loc, gen, rfl⟩ | rfl | ⟨base, size, pup, rfl, h1, h2, h3, h4, -, -⟩ |
     ⟨dd, cap, rfl, h1, h2, -⟩ | ⟨dd, cap, rfl, h1, h2, -⟩ | rfl | ⟨l, rfl⟩ |
