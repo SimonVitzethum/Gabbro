@@ -111,6 +111,27 @@ theorem impl_mid_recv_unit_erfuellbar :
     show (Ctl.init (M0.code p0) 0).pc = 3
     simp only [Ctl.init, p0_code_entry]
   obtain ⟨s1, hstep1, hpc1, hinv1, -⟩ := send_step_exists hf hc p0Inv_init hpc0
+  have hrec1 : (s1.ref.received.filter fun p => decide (p.1 = 0)).length = 0 := by
+    obtain ⟨e', w, hcs, hl⟩ := hstep1
+    cases hcs with
+    | act hfin hout hstarted hended hinstr hexec =>
+      obtain ⟨-, rfl⟩ | ⟨hpc4, rfl⟩ := p0_code_instr_cases _ _ hinstr
+      · cases hexec
+        rfl
+      · rw [hpc0] at hpc4
+        cases hpc4
+    | env =>
+      simp only [sendLabel, Option.map_some, CEv.untimed, Option.some.injEq, Prod.mk.injEq,
+        reduceCtorEq] at hl
+    | spec =>
+      simp only [sendLabel, Option.map_some, CEv.untimed, Option.some.injEq, Prod.mk.injEq,
+        reduceCtorEq] at hl
+    | noise =>
+      simp only [sendLabel, Option.map_some, noiseLabel, Option.some.injEq, Prod.mk.injEq,
+        reduceCtorEq] at hl
+    | glitch =>
+      simp only [sendLabel, Option.map_some, CEv.untimed, Option.some.injEq, Prod.mk.injEq,
+        reduceCtorEq] at hl
   obtain ⟨s2, hstep2, hs2eq, hinv2⟩ :=
     recv_step_exists hf hc hinv1 (m := ⟨0, 0, 0⟩) rfl (show (0 : Nat) < 2 ^ 64 by omega)
   have hpc2 : (s2.ctl 0).pc = 4 := by
@@ -123,12 +144,12 @@ theorem impl_mid_recv_unit_erfuellbar :
       !((impl M0 p0 h).midCan s1 (some (recvLabel ⟨0, 0, 0⟩)) 0) then 1 else 0) = 0 := by
     have hvis : (impl M0 p0 h).visible (some (recvLabel ⟨0, 0, 0⟩)) = true :=
       impl_visible_recv
-    rw [hvis, impl_mid_recv_pc1 hf hc hinv1 hpc1]
+    rw [hvis, impl_mid_recv_pc1 hf hc hinv1 hpc1 hrec1]
     rfl
   have hup2 := UnitPath.append_step hup1 hstep2
     (show unitPred h 0 s1 (some (recvLabel ⟨0, 0, 0⟩)) from
       Or.inr ⟨impl_actor_recv,
-        Or.inr (Or.inr (Or.inr (impl_mid_recv_pc1 hf hc hinv1 hpc1)))⟩)
+        Or.inr (Or.inr (Or.inr (impl_mid_recv_pc1 hf hc hinv1 hpc1 hrec1)))⟩)
   have hup2 := hcontribRecv ▸ hup2
   have hcontribJump : (if (impl M0 p0 h).visible (some jumpLabel) &&
       !((impl M0 p0 h).midCan s2 (some jumpLabel) 0) then 1 else 0) = 0 := rfl

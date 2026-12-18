@@ -41,7 +41,7 @@ theorem liveB_succ_1 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
   all_goals cases hem
   all_goals intro lb hl
-  all_goals rcases hl with ⟨a, sz, own, kd, pu, stt, hcr, -, -⟩ | ⟨hnocr, htop⟩
+  all_goals rcases hl with ⟨a, sz, own, kd, pu, stt, -, hcr, -, -⟩ | ⟨hnocr, htop⟩
   all_goals first
     | exact hall0 a _ sz _ own lb kd pu hcr
     | (exfalso
@@ -169,7 +169,7 @@ theorem liveB_succ_2 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
   · cases hem
   · cases hem
     intro lb hl
-    rcases hl with ⟨a, sz, own, kd, pu, stt, hcr, -, -⟩ | ⟨hnocr, htop⟩
+    rcases hl with ⟨a, sz, own, kd, pu, stt, -, hcr, -, -⟩ | ⟨hnocr, htop⟩
     · exact hall0 a _ sz _ own lb kd pu hcr
     · refine (liveB_top_false hgenBs hact hcapEq hev ?_ ?_ ?_ hnocr).elim
       · intro c h d shp hcon hEqB
@@ -182,7 +182,7 @@ theorem liveB_succ_2 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
         cases hcon
   · cases hem
     intro lb hl
-    rcases hl with ⟨a, sz, own, kd, pu, stt, hcr, -, -⟩ | ⟨hnocr, htop⟩
+    rcases hl with ⟨a, sz, own, kd, pu, stt, -, hcr, -, -⟩ | ⟨hnocr, htop⟩
     · exact hall0 a _ sz _ own lb kd pu hcr
     · refine (liveB_top_false hgenBs hact hcapEq hev ?_ ?_ ?_ hnocr).elim
       · intro c h d shp hcon hEqB
@@ -196,7 +196,7 @@ theorem liveB_succ_2 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
   · cases hem
   · cases hem
     · intro lb hl
-      rcases hl with ⟨a, sz, own, kd, pu, stt, hcr, -, -⟩ | ⟨hnocr, htop⟩
+      rcases hl with ⟨a, sz, own, kd, pu, stt, -, hcr, -, -⟩ | ⟨hnocr, htop⟩
       · exact hall0 a _ sz _ own lb kd pu hcr
       · obtain ⟨a1, sz1, own1, l1, kd1, pu1, st1, hcr1, hcell1, hne1⟩ := genB_alive hgenBs hact
         refine (liveB_top_false hgenBs hact hcapEq hev ?_ ?_ ?_ hnocr).elim
@@ -208,7 +208,7 @@ theorem liveB_succ_2 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
           cases hcon
           exact alloc_base_live_false' hdisj hwf hfresh hhist ⟨_, _, _, _, hev⟩ hcell1 hne1
     · intro lb hl
-      rcases hl with ⟨a, sz, own, kd, pu, stt, hcr, -, -⟩ | ⟨hnocr, htop⟩
+      rcases hl with ⟨a, sz, own, kd, pu, stt, -, hcr, -, -⟩ | ⟨hnocr, htop⟩
       · exact hall0 a _ sz _ own lb kd pu hcr
       · refine (liveB_top_false hgenBs hact hcapEq hev ?_ ?_ ?_ hnocr).elim
         · intro c h d shp hcon hEqB
@@ -221,7 +221,7 @@ theorem liveB_succ_2 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
   · cases hem
   · cases hem
     intro lb hl
-    rcases hl with ⟨a, sz, own, kd, pu, stt, hcr, -, -⟩ | ⟨hnocr, htop⟩
+    rcases hl with ⟨a, sz, own, kd, pu, stt, -, hcr, -, -⟩ | ⟨hnocr, htop⟩
     · exact hall0 a _ sz _ own lb kd pu hcr
     · refine (liveB_top_false hgenBs hact hcapEq hev ?_ ?_ ?_ hnocr).elim
       · intro c h d shp hcon hEqB
@@ -235,7 +235,7 @@ theorem liveB_succ_2 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
   · cases hem
   · cases hem
     · intro lb hl
-      rcases hl with ⟨a, sz, own, kd, pu, stt, hcr, -, -⟩ | ⟨hnocr, htop⟩
+      rcases hl with ⟨a, sz, own, kd, pu, stt, -, hcr, -, -⟩ | ⟨hnocr, htop⟩
       · exact hall0 a _ sz _ own lb kd pu hcr
       · obtain ⟨a1, sz1, own1, l1, kd1, pu1, st1, hcr1, hcell1, hne1⟩ := genB_alive hgenBs hact
         refine (liveB_top_false hgenBs hact hcapEq hev ?_ ?_ ?_ hnocr).elim
@@ -247,7 +247,7 @@ theorem liveB_succ_2 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
           cases hcon
           exact alloc_base_live_false' hdisj hwf hfresh hhist ⟨_, _, _, _, hev⟩ hcell1 hne1
     · intro lb hl
-      rcases hl with ⟨a, sz, own, kd, pu, stt, hcr, -, -⟩ | ⟨hnocr, htop⟩
+      rcases hl with ⟨a, sz, own, kd, pu, stt, -, hcr, -, -⟩ | ⟨hnocr, htop⟩
       · exact hall0 a _ sz _ own lb kd pu hcr
       · refine (liveB_top_false hgenBs hact hcapEq hev ?_ ?_ ?_ hnocr).elim
         · intro c h d shp hcon hEqB
@@ -259,7 +259,7 @@ theorem liveB_succ_2 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
   · cases hem
   · cases hem
     · intro lb hl
-      rcases hl with ⟨a, sz, own, kd, pu, stt, hcr, -, -⟩ | ⟨hnocr, htop⟩
+      rcases hl with ⟨a, sz, own, kd, pu, stt, -, hcr, -, -⟩ | ⟨hnocr, htop⟩
       · exact hall0 a _ sz _ own lb kd pu hcr
       · obtain ⟨a1, sz1, own1, l1, kd1, pu1, st1, hcr1, hcell1, hne1⟩ := genB_alive hgenBs hact
         refine (liveB_top_false hgenBs hact hcapEq hev ?_ ?_ ?_ hnocr).elim
@@ -271,7 +271,7 @@ theorem liveB_succ_2 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
           cases hcon
           exact alloc_base_live_false' hdisj hwf hfresh hhist ⟨_, _, _, _, hev⟩ hcell1 hne1
     · intro lb hl
-      rcases hl with ⟨a, sz, own, kd, pu, stt, hcr, -, -⟩ | ⟨hnocr, htop⟩
+      rcases hl with ⟨a, sz, own, kd, pu, stt, -, hcr, -, -⟩ | ⟨hnocr, htop⟩
       · exact hall0 a _ sz _ own lb kd pu hcr
       · refine (liveB_top_false hgenBs hact hcapEq hev ?_ ?_ ?_ hnocr).elim
         · intro c h d shp hcon hEqB
@@ -286,7 +286,7 @@ theorem liveB_succ_2 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
   · cases hem
   · cases hem
     intro lb hl
-    rcases hl with ⟨a, sz, own, kd, pu, stt, hcr, -, -⟩ | ⟨hnocr, htop⟩
+    rcases hl with ⟨a, sz, own, kd, pu, stt, -, hcr, -, -⟩ | ⟨hnocr, htop⟩
     · exact hall0 a _ sz _ own lb kd pu hcr
     · refine (liveB_top_false hgenBs hact hcapEq hev ?_ ?_ ?_ hnocr).elim
       · intro c h d shp hcon hEqB
@@ -297,7 +297,7 @@ theorem liveB_succ_2 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
         cases hcon
   · cases hem
     intro lb hl
-    rcases hl with ⟨a, sz, own, kd, pu, stt, hcr, -, -⟩ | ⟨hnocr, htop⟩
+    rcases hl with ⟨a, sz, own, kd, pu, stt, -, hcr, -, -⟩ | ⟨hnocr, htop⟩
     · exact hall0 a _ sz _ own lb kd pu hcr
     · refine (liveB_top_false hgenBs hact hcapEq hev ?_ ?_ ?_ hnocr).elim
       · intro c h d shp hcon hEqB

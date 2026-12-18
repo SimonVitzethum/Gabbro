@@ -37,11 +37,12 @@ def MemoryWithin (x : Execution) (limit : Nat → Option Nat) : Prop :=
     creation is the current cell version at `i` (the recorded cell at its base then has its generation and
     is not freed), or the top label (`1 <<< 64`) otherwise, as on A (`cellLabel`): a stale, freed or empty
     handle names no current cell of its generation, so what it touches is labelled as by nothing known,
-    never by the label of a cell of another generation at the same base. -/
+    never by the label of a cell of another generation at the same base. Only a creation before `i`
+    counts, so the label is functional on its own, as A's is. -/
 def Execution.CellLabel (x : Execution) (i : Nat) (h : Handle) (lb : Nat) : Prop :=
-  (∃ a size owner kind purpose st, x.Created a h.base size h.gen owner lb kind purpose ∧
+  (∃ a size owner kind purpose st, a < i ∧ x.Created a h.base size h.gen owner lb kind purpose ∧
     x.cellsAt i h.base = some (size, h.gen, st) ∧ st ≠ CellState.freed) ∨
-  ((∀ a size owner l kind purpose st, ¬ (x.Created a h.base size h.gen owner l kind purpose ∧
+  ((∀ a size owner l kind purpose st, ¬ (a < i ∧ x.Created a h.base size h.gen owner l kind purpose ∧
     x.cellsAt i h.base = some (size, h.gen, st) ∧ st ≠ CellState.freed)) ∧ lb = 1 <<< 64)
 
 /-- No write stores data of a higher label than the label of its cell. -/

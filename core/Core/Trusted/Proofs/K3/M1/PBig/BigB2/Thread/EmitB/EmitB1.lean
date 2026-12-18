@@ -69,7 +69,7 @@ theorem genB_emit_at_else_1a {M : CodeModel} (F : PBigFacts M) {x : Execution} {
     ∀ lb, x.CellLabel (i + 1) (t'.cap K) lb → lb = 0 := by
   subst hc0
   intro lb hl
-  rcases hl with ⟨a, sz, own, kd, pu, stt, hcr, -, -⟩ | ⟨hnocr, htop⟩
+  rcases hl with ⟨a, sz, own, kd, pu, stt, -, hcr, -, -⟩ | ⟨hnocr, htop⟩
   · exact hall0 a _ sz _ own lb kd pu hcr
   · exfalso
     rcases instrCases_0_9 F hins hhi with ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
@@ -188,7 +188,7 @@ theorem genB_emit_at_else_1b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
     ∀ lb, x.CellLabel (i + 1) (t'.cap K) lb → lb = 0 := by
   subst hc0
   intro lb hl
-  rcases hl with ⟨a, sz, own, kd, pu, stt, hcr, -, -⟩ | ⟨hnocr, htop⟩
+  rcases hl with ⟨a, sz, own, kd, pu, stt, -, hcr, -, -⟩ | ⟨hnocr, htop⟩
   · exact hall0 a _ sz _ own lb kd pu hcr
   · exfalso
     rcases instrCases_9_19 F hins hlo hhi with ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
@@ -358,7 +358,7 @@ theorem genB_emit_at_else_2a {M : CodeModel} (F : PBigFacts M) {x : Execution} {
     ∀ lb, x.CellLabel (i + 1) (t'.cap K) lb → lb = 0 := by
   subst hc0
   intro lb hl
-  rcases hl with ⟨a, sz, own, kd, pu, stt, hcr, -, -⟩ | ⟨hnocr, htop⟩
+  rcases hl with ⟨a, sz, own, kd, pu, stt, -, hcr, -, -⟩ | ⟨hnocr, htop⟩
   · exact hall0 a _ sz _ own lb kd pu hcr
   · exfalso
     rcases instrCases_19_28 F hins hlo hhi with ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩

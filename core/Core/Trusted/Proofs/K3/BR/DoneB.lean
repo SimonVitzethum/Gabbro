@@ -312,6 +312,7 @@ theorem probe_label_spec {h : Hw} (pc n cell w : Nat) (sc : List TChoice) (ds : 
 theorem midCan_label_recv {h : Hw} (s : List Ev) (m : Message) (v : Bool) :
     (MB0 h).midCan s (some (.recv 0 m, v)) 0 =
       (0 == 0 && openInstr (fun _ => false) s 0 && !readsAnswerSinceCrash s 0 &&
+        !recvSinceCrash s 0 &&
         !@decide (ReachReadsB (M0.code p0) ((M0.code p0).entry 0))
           (Classical.propDecidable _)) := rfl
 
@@ -322,7 +323,7 @@ theorem midCan_label_writeBack {h : Hw} (s : List Ev) (lv : Nat) (v : Bool) :
     (MB0 h).midCan s (some (.writeBack lv, v)) 0 = openInstr (fun _ => false) s 0 := rfl
 
 theorem midCan_label_drainDev {h : Hw} (s : List Ev) (lv : Nat) (v : Bool) :
-    (MB0 h).midCan s (some (.drainDev lv, v)) 0 = openInstr (fun _ => false) s 0 := rfl
+    (MB0 h).midCan s (some (.drainDev lv, v)) 0 = false := rfl
 
 /-- The shown flag of a drain label is its shown bit. -/
 theorem shown_label_drainDev {h : Hw} (lv : Nat) (v : Bool) :

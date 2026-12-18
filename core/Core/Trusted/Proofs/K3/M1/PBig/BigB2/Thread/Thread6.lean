@@ -145,7 +145,8 @@ theorem genB_alive {x : Execution} {i pc : Nat} {t : TCtl} (hgenB : GenB x i pc 
   · exact hex
   · exfalso
     have htop : x.CellLabel i (t.cap K) (1 <<< 64) :=
-      Or.inr ⟨fun a sz own l kd pu st hpair => hex ⟨a, sz, own, l, kd, pu, st, hpair⟩, rfl⟩
+      Or.inr ⟨fun a sz own l kd pu st hpair =>
+        hex ⟨a, sz, own, l, kd, pu, st, hpair.2.1, hpair.2.2.1, hpair.2.2.2⟩, rfl⟩
     have h00 := hgenB K hK (1 <<< 64) htop
     omega
 
@@ -163,7 +164,7 @@ theorem genB_transfer {x : Execution} {i j pc : Nat} {t t' : TCtl}
     GenB x j t'.pc t' := by
   intro K hK lb hl
   rw [hpc'] at hK
-  rcases hl with ⟨a2, sz2, ow2, kd2, pu2, st2, hcr2, hcell2, hne2⟩ | ⟨hnocr, htop⟩
+  rcases hl with ⟨a2, sz2, ow2, kd2, pu2, st2, hai2, hcr2, hcell2, hne2⟩ | ⟨hnocr, htop⟩
   · exact hall0 a2 _ sz2 _ ow2 lb kd2 pu2 hcr2
   · exfalso
     have hK2 : GenCapRange pc K ∨ ∃ st, LinkPair pc K st ∧ t.reg st ≠ 0 := by
@@ -171,11 +172,13 @@ theorem genB_transfer {x : Execution} {i j pc : Nat} {t t' : TCtl}
       · exact Or.inl h
       · exact Or.inr ⟨st, hl2, by rw [← hreg st]; exact hr⟩
     obtain ⟨a3, sz3, own3, l3, kd3, pu3, st3, hcr3, hcell3, hst3ne⟩ := genB_alive hgenB hK2
+    obtain ⟨a4, own4, l4, kd4, pu4, hcr4, ha4i⟩ :=
+      cellsAt_some_created i (t.cap K).base sz3 (t.cap K).gen st3 hcell3
     obtain ⟨st4, hcell4, hst4ne⟩ := cellsAt_alive_of_alive j i (t.cap K).base sz3
       (t.cap K).gen st3 hij hcell3 hst3ne
       (fun f e hf hf1 hf2 => hends (t.cap K).base f e hf hf1 hf2)
-    refine hnocr a3 sz3 own3 l3 kd3 pu3 st4 ⟨?_, ?_, hst4ne⟩
-    · rw [hcap K]; exact hcr3
+    refine hnocr a4 sz3 own4 l4 kd4 pu4 st4 ⟨by omega, ?_, ?_, hst4ne⟩
+    · rw [hcap K]; exact hcr4
     · rw [hcap K]; exact hcell4
 
 
