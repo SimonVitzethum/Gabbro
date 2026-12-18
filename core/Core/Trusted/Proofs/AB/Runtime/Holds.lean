@@ -162,9 +162,7 @@ theorem reading_scOrder {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
     have hP := hmax v hlt hvl
     have hpre := prefix_get (dR := dR) (dom' := dom) hjl
     rcases hwr with ⟨h', e', a', d', hv', hw', hl'⟩ | ⟨l', w, hh, ee, hv', hl'eq, hew, hww, hlw, hltw⟩
-    ·     have hvpre : (readRun (State.empty dom dR) [] (run.take j))[v]? = some (.access h' e' a' d') := by
-        rw [← hpre v hvl]
-        exact hv'
+    · have hvpre : (readRun (State.empty dom dR) [] (run.take j))[v]? = some (.access h' e' a' d') := by rw [← hpre v hvl]; exact hv'
       have hU : updatesIn (readRun (State.empty dom dR) [] (run.take j)) e.loc
           (readRun (State.empty dom dR) [] (run.take j))[v]? = true := by
         rw [hvpre]
