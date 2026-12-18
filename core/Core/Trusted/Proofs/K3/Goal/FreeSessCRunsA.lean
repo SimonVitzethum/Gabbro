@@ -37,7 +37,7 @@ def SessGenInvFree (u : CSys) : Prop :=
   SessGenRefInv true u.ref ∧
   ((u.ctl 0).pc = 4 ∨ (u.ctl 0).pc = 5 ∨ (u.ctl 0).pc = 6 ∨
     (u.ctl 0).pc = 7 ∨ (u.ctl 0).pc = 8) ∧
-  (∀ c, c ≠ 0 → (u.ctl c).pc = 4 ∧ CtlZeroInvFree (u.ctl c)) ∧
+  (∀ c, c ≠ 0 → (u.ctl c).pc = 4 ∧ Inout.CtlZeroInvFree (u.ctl c)) ∧
   SessCtlInvFree (u.ctl 0) ∧
   ((u.ctl 0).pc = 4 → u.ref.askedBy = [] ∧ u.ref.asked = [] ∧
     (u.ctl 0).msg 1 = none ∧ (u.ctl 0).taken 1 = 0) ∧
@@ -112,7 +112,7 @@ theorem sessGenInvFree_init {M : CodeModel} {txt : String}
     (hdurn : s.durRegion = none) (hctl : AdmissibleCtl (M.code txt) ctl) :
     SessGenInvFree ⟨s, ctl, fun _ => 0, []⟩ := by
   have hdom0 : ∀ c, s.dom c = 0 := fun c => (congrFun hdom c).trans (F.domainsF c)
-  have hzero : ∀ c, CtlZeroInvFree (ctl c) := fun c =>
+  have hzero : ∀ c, Inout.CtlZeroInvFree (ctl c) := fun c =>
     ⟨fun r => (hctl c).2.1 r |>.1, fun r => (hctl c).2.1 r |>.2.2.2.1,
       fun r => (hctl c).2.1 r |>.2.2.2.2.1, fun r => (hctl c).2.1 r |>.2.1,
       fun r => (hctl c).2.1 r |>.2.2.1, fun r => (hctl c).2.1 r |>.2.2.2.2.2, (hctl c).2.2⟩
@@ -126,7 +126,7 @@ theorem sessGenInvFree_init {M : CodeModel} {txt : String}
     exact ⟨(hctl c).1.trans (F.entryEq c), hzero c⟩
   · refine ⟨True.intro, True.intro, fun r => (hctl 0).2.1 r |>.1,
       fun r => (hctl 0).2.1 r |>.2.2.2.1, True.intro, fun r => (hctl 0).2.1 r |>.2.1,
-      fun r => (hctl 0).2.1 r |>.2.1, (hctl 0).2.2,
+      fun r => (hctl 0).2.1 r |>.2.2.1, (hctl 0).2.2,
       fun r _ => (hctl 0).2.1 r |>.2.2.2.2.1, ?_,
       fun r _ => (hctl 0).2.1 r |>.2.2.2.2.2⟩
     intro m hm

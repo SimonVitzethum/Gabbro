@@ -60,8 +60,8 @@ theorem cstep_sessGenFree_class {M : CodeModel} {txt : String}
       · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨m, rfl, hl, hp⟩)))))
     · have href2 : SessGenRefInv true (Step.apply u.ref .crash) :=
         sessGenRefInv_crash href
-      have hctlInit : ∀ c, CtlZeroInvFree (Ctl.init (M.code txt) c) :=
-        fun c => ctlZeroInvFree_init
+      have hctlInit : ∀ c, Inout.CtlZeroInvFree (Ctl.init (M.code txt) c) :=
+        fun c => Inout.ctlZeroInvFree_init
       refine ⟨⟨href2, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩,
         Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))),
         allowed_emit_sessGenFree (u := u) ?_⟩

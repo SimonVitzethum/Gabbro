@@ -138,7 +138,7 @@ theorem memInvFree_init {M : CodeModel} {txt : String} {base : Nat}
   · intro c _
     exact ⟨(hctl c).1.trans (F.entryEq c), hzero c⟩
   · exact ⟨fun r => (hctl 0).2.1 r |>.1, fun r => (hctl 0).2.1 r |>.2.2.2.1,
-      fun r => (hctl 0).2.1 r |>.2.2.2.2.1, fun r => (hctl 0).2.1 r |>.2.1,
+      fun r => (hctl 0).2.1 r |>.2.2.2.2.1, fun r => (hctl 0).2.1 r |>.2.2.1,
       fun r => (hctl 0).2.1 r |>.2.2.2.2.2,
       fun e he => by rw [(hctl 0).2.2] at he; exact (List.not_mem_nil he).elim,
       True.intro, fun r => (hctl 0).2.1 r |>.2.1, True.intro, True.intro, True.intro,
