@@ -65,24 +65,24 @@ theorem k3m1_preempt_execsAB {M : CodeModel} (hE : M.elaborate = elaborateText) 
     rcases hall with heq | heq | heq | heq | heq | heq | ⟨c₁, dd, rd, heq, -⟩ | ⟨c₁, cell, w, heq, -⟩ |
       ⟨c₁, mm, heq, -, hl, hp⟩ | heq | ⟨l, heq⟩ | ⟨c₁, pc, n, cell, w, sc, ds, heq, -⟩ |
       ⟨cell, w, heq⟩ | ⟨l, heq⟩
-    · cases hrstep.symm.trans heq
-    · cases hrstep.symm.trans heq
-    · cases hrstep.symm.trans heq
-    · cases hrstep.symm.trans heq
-    · cases hrstep.symm.trans heq
-    · cases hrstep.symm.trans heq
-    · cases hrstep.symm.trans heq
-    · cases hrstep.symm.trans heq
-    · cases hrstep.symm.trans heq
+    · have hcontra := hrstep.symm.trans heq; simp only [reduceCtorEq] at hcontra
+    · have hcontra := hrstep.symm.trans heq; simp only [reduceCtorEq] at hcontra
+    · have hcontra := hrstep.symm.trans heq; simp only [reduceCtorEq] at hcontra
+    · have hcontra := hrstep.symm.trans heq; simp only [reduceCtorEq] at hcontra
+    · have hcontra := hrstep.symm.trans heq; simp only [reduceCtorEq] at hcontra
+    · have hcontra := hrstep.symm.trans heq; simp only [reduceCtorEq] at hcontra
+    · have hcontra := hrstep.symm.trans heq; simp only [reduceCtorEq] at hcontra
+    · have hcontra := hrstep.symm.trans heq; simp only [reduceCtorEq] at hcontra
+    · have hcontra := hrstep.symm.trans heq; simp only [reduceCtorEq] at hcontra
       refine ⟨?_, hp⟩
       show m'.label = labelOfText p_preempt m'.qid
       rw [hl]
       exact (pm_labelOfText _).symm
-    · cases hrstep.symm.trans heq
-    · cases hrstep.symm.trans heq
-    · cases hrstep.symm.trans heq
-    · cases hrstep.symm.trans heq
-    · cases hrstep.symm.trans heq
+    · have hcontra := hrstep.symm.trans heq; simp only [reduceCtorEq] at hcontra
+    · have hcontra := hrstep.symm.trans heq; simp only [reduceCtorEq] at hcontra
+    · have hcontra := hrstep.symm.trans heq; simp only [reduceCtorEq] at hcontra
+    · have hcontra := hrstep.symm.trans heq; simp only [reduceCtorEq] at hcontra
+    · have hcontra := hrstep.symm.trans heq; simp only [reduceCtorEq] at hcontra
   · intro i hh e a d hi _
     have hR : (AB.readRun (M.start p_preempt) [] (emitted CEv.emit es))[i]? =
         some (.access hh e a d) := hi

@@ -422,7 +422,7 @@ theorem replay_pm {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
                           rw [hseg]
                           simp only [CEv.emit]
                           exact PmCorrSteps.append
-                            (PmCorrSteps.drop (Or.inr (Or.inr ⟨l, rfl⟩)) PmCorrSteps.nil) hcorr
+                            (PmCorrSteps.drop (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩))) PmCorrSteps.nil) hcorr
                         · rcases h12 with h12 | h13
                           · -- transient run: dropped
                             obtain ⟨c, pc, n, cell, w, sc, ds, he, -⟩ := h12
