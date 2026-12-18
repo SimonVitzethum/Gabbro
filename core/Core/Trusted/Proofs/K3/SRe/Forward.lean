@@ -189,7 +189,7 @@ theorem forward_aux {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
           have hstepA : CStep (M0.code p0) (M0.decl p0) h u0 (some (.env .crash))
               ⟨Step.apply u0.ref .crash, afterOutside (M0.code p0) .crash u0.ctl,
                 u0.uarch, u0.timeline⟩ :=
-            CStep.env 
+            CStep.env
               (show OutsideStep (M0.decl p0) h h.confined h.faults h.crashes u0.ref
                 .crash from hcr1)
           have hinvA : P0Inv ⟨Step.apply u0.ref .crash,

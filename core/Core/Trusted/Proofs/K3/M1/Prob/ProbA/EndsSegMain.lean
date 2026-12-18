@@ -140,7 +140,7 @@ theorem ends_segInv {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
                       simp only [randomDraw, hq0, ends_decl_random_cases, ↓reduceIte,
                         List.cons_ne_nil, Option.some_ne_none, not_false_eq_true] at hrnd
                     exact endsSegInv_recv hf hc ih' hseg0
-                      hl hp (CStep.env hfin hout) hOnceQ
+                      hl hp (CStep.env hout) hOnceQ
                 | crash =>
                   exact absurd (show Choice.byHardware (some (.env .crash), s0) from by
                     simp only [Choice.byHardware]) hbych
@@ -326,7 +326,7 @@ theorem ends_segInv {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
               have hlt := hOnce h0 0 m [1, 1] hr hrndEq
               rwa [hmq] at hlt
             exact endsSegInv_recv hf hc ih' hseg0
-              hl hp (CStep.env hfin hout) hOnceQ
+              hl hp (CStep.env hout) hOnceQ
         · simp only [recvChoice] at hve1
           cases hve1
 

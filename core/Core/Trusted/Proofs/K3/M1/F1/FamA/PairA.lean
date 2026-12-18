@@ -316,7 +316,7 @@ theorem f1_step_transform {code : Code} {decl : Decl} {K Ls Ch : Nat} {ψ φ : M
           rw [hφlabel, hφqid]
           exact hl, hφpay m hp⟩
       have hinvW : F1Inv decl K _ :=
-        (cstep_f1_class hF.cases hF.entry hF.outside hc huInv (CStep.env hfin hout)).1
+        (cstep_f1_class hF.cases hF.entry hF.outside hc huInv (CStep.env hout)).1
       refine ⟨some (.env (.recv 0 (φ m))), _,
         CStep.env hout', ?_, rfl⟩
       refine ⟨hinvW, ?_, ?_, hpUarch, hpTimeline, ?_⟩
@@ -333,7 +333,7 @@ theorem f1_step_transform {code : Code} {decl : Decl} {K Ls Ch : Nat} {ψ φ : M
         · simp only [Step.apply, List.map_append, List.map_cons, List.map_nil, hpReceived, hψφ]
     · -- crash
       have hinvW : F1Inv decl K _ :=
-        (cstep_f1_class hF.cases hF.entry hF.outside hc huInv (CStep.env hfin hout)).1
+        (cstep_f1_class hF.cases hF.entry hF.outside hc huInv (CStep.env hout)).1
       refine ⟨some (.env .crash), _, CStep.env hout, ?_, rfl⟩
       refine ⟨hinvW, ?_, rfl, hpUarch, hpTimeline, ?_⟩
       · exact (cstep_f1_class hF.cases hF.entry hF.outside hc hvInv
@@ -350,7 +350,7 @@ theorem f1_step_transform {code : Code} {decl : Decl} {K Ls Ch : Nat} {ψ φ : M
           rw [hpWritten]
     · -- writeBack
       have hinvW : F1Inv decl K _ :=
-        (cstep_f1_class hF.cases hF.entry hF.outside hc huInv (CStep.env hfin hout)).1
+        (cstep_f1_class hF.cases hF.entry hF.outside hc huInv (CStep.env hout)).1
       have hout' : OutsideStep decl h h.confined h.faults h.crashes v.ref (.writeBack l) := hout
       refine ⟨some (.env (.writeBack l)), _,
         CStep.env hout', ?_, rfl⟩

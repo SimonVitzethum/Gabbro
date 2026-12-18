@@ -406,7 +406,7 @@ theorem f1_recv_step_exists {M : CodeModel} {p : String} {head lbl ch : Nat} {ql
       (.recv 0 m) :=
     ⟨hstarted, by rw [hqlab]; exact hl, hp⟩
   have hstepC := CStep.env (code := M.code p) (decl := M.decl p) (hw := hw')
-    (Or.inr (Or.inr ⟨0, m, rfl⟩)) hOutside
+    hOutside
   refine ⟨_, ⟨some _, fun _ => 0, hstepC, ?_⟩, rfl, ?_⟩
   · have hun : CEv.untimed (.env (.recv 0 m)) = .env (.recv 0 m) := rfl
     have hro : readsOthers (M.code p) u (.env (.recv 0 m)) = false := rfl

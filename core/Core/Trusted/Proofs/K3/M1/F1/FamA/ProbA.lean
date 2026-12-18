@@ -324,7 +324,7 @@ theorem f1_fault_step {code : Code} {decl : Decl} {K Ls Ch : Nat} (hF : F1Facts 
       have hout' : OutsideStep decl h h.confined h.faults h.crashes v.ref (.recv 0 m) :=
         ⟨f1_started_zero hvInv, hl, hp⟩
       have hinvW : F1Inv decl K _ :=
-        (cstep_f1_class hF.cases hF.entry hF.outside hc huInv (CStep.env hfin hout)).1
+        (cstep_f1_class hF.cases hF.entry hF.outside hc huInv (CStep.env hout)).1
       refine Or.inr ⟨_, _, CStep.env hout', ?_, ?_,
         ?_⟩
       · rfl
@@ -346,7 +346,7 @@ theorem f1_fault_step {code : Code} {decl : Decl} {K Ls Ch : Nat} (hF : F1Facts 
         subst hst
         exact Or.inr (Or.inr (Or.inr (Or.inl ⟨m, rfl, hl, hp⟩)))
     · have hinvW : F1Inv decl K _ :=
-        (cstep_f1_class hF.cases hF.entry hF.outside hc huInv (CStep.env hfin hout)).1
+        (cstep_f1_class hF.cases hF.entry hF.outside hc huInv (CStep.env hout)).1
       refine Or.inr ⟨_, _, CStep.env hout, ?_, ?_, ?_⟩
       · rfl
       · refine ⟨hinvW, ?_, rfl, hpUarch, hpTimeline, ?_, ?_, ?_, ?_, ?_⟩
@@ -370,7 +370,7 @@ theorem f1_fault_step {code : Code} {decl : Decl} {K Ls Ch : Nat} (hF : F1Facts 
         subst hst
         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))
     · have hinvW : F1Inv decl K _ :=
-        (cstep_f1_class hF.cases hF.entry hF.outside hc huInv (CStep.env hfin hout)).1
+        (cstep_f1_class hF.cases hF.entry hF.outside hc huInv (CStep.env hout)).1
       have hout' : OutsideStep decl h h.confined h.faults h.crashes v.ref (.writeBack l) :=
         hout
       refine Or.inr ⟨_, _, CStep.env hout', ?_, ?_,
@@ -394,7 +394,7 @@ theorem f1_fault_step {code : Code} {decl : Decl} {K Ls Ch : Nat} (hF : F1Facts 
         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩)))))
     · refine Or.inl ⟨l, vv, rfl, ?_⟩
       have hinvW : F1Inv decl K _ :=
-        (cstep_f1_class hF.cases hF.entry hF.outside hc huInv (CStep.env hfin hout)).1
+        (cstep_f1_class hF.cases hF.entry hF.outside hc huInv (CStep.env hout)).1
       refine ⟨hinvW, hvInv, ?_, hpUarch, hpTimeline, ?_, ?_, ?_, hvSec, hvWri⟩
       · exact hpCtl
       · refine ⟨hpCells, hpHeld, hpDom, hpEnded, hpEvents, hpElapsed, hpNonces, hpKeysU,
@@ -461,8 +461,7 @@ theorem f1_fault_step {code : Code} {decl : Decl} {K Ls Ch : Nat} (hF : F1Facts 
         (CStep.noise (w := wS) htouches)).1
     have hstepV : CStep code decl h v (some (.noise cellS wS))
         ⟨v.ref, v.ctl, upd v.uarch cellS wS, v.timeline⟩ :=
-      CStep.noise (w := wS) htouches
-    refine Or.inr ⟨_, _, hstepV, rfl, ?_, ?_⟩
+      CStep.noise (w := wS) refine Or.inr ⟨_, _, hstepV, rfl, ?_, ?_⟩
     · refine ⟨hinvW, ?_, hpCtl, ?_, hpTimeline, ⟨hpCells, hpHeld, hpDom, hpEnded, hpEvents,
         hpElapsed, hpNonces, hpKeysU, hpKeysO, hpLocks, hpAsked, hpMarked, hpDirty, hpPrompted,
         hpAskedBy, hpLockRank, hpSecretW, hpWritten, hpStarted, hpAcqAt, hpAcqDom, hpShared,
