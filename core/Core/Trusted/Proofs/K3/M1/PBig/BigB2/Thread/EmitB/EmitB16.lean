@@ -214,7 +214,7 @@ theorem genB_emit_at_else_5b2 {M : CodeModel} (F : PBigFacts M) {x : Execution} 
                      all_goals first
                        | (apply hneg
                           exact Or.inl (by unfold GenCapRange GenCapRangeB; omega))
-                       | exact absurd hr (by rfl)
+                       | omega
                        | exact absurd h1 (by omega)
                        | exact hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, @cellsAt_alloc_succ _ i _ _ _ _ _ _ 0 _ _ 0 _ _ _ hev,
                            by intro hcon; cases hcon⟩
@@ -423,7 +423,7 @@ theorem genB_emit_at_else_6a2 {M : CodeModel} (F : PBigFacts M) {x : Execution} 
                      all_goals first
                        | (apply hneg
                           exact Or.inl (by unfold GenCapRange GenCapRangeB; omega))
-                       | exact absurd hr (by rfl)
+                       | omega
                        | exact absurd h1 (by omega)
                        | exact hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, @cellsAt_alloc_succ _ i _ _ _ _ _ _ 0 _ _ 0 _ _ _ hev,
                            by intro hcon; cases hcon⟩
@@ -437,7 +437,7 @@ theorem genB_emit_at_else_6a2 {M : CodeModel} (F : PBigFacts M) {x : Execution} 
                  | rfl
                  | (by_cases h1 : K = 1 <;> by_cases h2 : K = 2 <;>
                      by_cases h3 : K = 3 <;> by_cases h4 : K = 4 <;>
-                     try simp only [h1, h2, h3, h4, TCtl.put, TCtl.atJoin, ↓reduceIte]))).elim)
+                     simp only [h1, h2, h3, h4, TCtl.put, TCtl.atJoin, ↓reduceIte]))).elim)
 
 
 end Gabbro.Core.Goal.M1.BigB

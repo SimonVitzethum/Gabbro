@@ -169,7 +169,7 @@ theorem genB_emit_at_else_6b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                   | (simp only [TCtl.put, TCtl.atJoin, LinkPair, LinkPairB] at hL;
                      simp only [TCtl.put, TCtl.atJoin, ↓reduceIte] at hr; omega)
                   | (exact absurd hL (by
-                       show ¬LinkPairB pBigBase (t.pc + 1) K s2; unfold LinkPairB; omega))
+                       simp only [TCtl.put, TCtl.atJoin, LinkPair, LinkPairB]; omega))
                   | (apply hneg
                      rfl)
                   | (simp only [TCtl.put, TCtl.atJoin, ↓reduceIte] at hnocr
