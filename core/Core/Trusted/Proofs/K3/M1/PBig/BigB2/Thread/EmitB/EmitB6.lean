@@ -147,9 +147,9 @@ theorem genB_emit_at_else_8a {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                      simp only [h1, h2, h3, h4, TCtl.put, ↓reduceIte]))).elim
            | exact hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, cellsAt_alloc_succ hev,
                by intro hcon; cases hcon⟩
-           | (rcases hK with hR | ⟨s2, hL, hr⟩ <;> first
-               | exact hneg (Or.inl hR)
-               | exact hneg (Or.inr ⟨s2, hL, hr⟩)))
+           | (rcases hK with hR | ⟨s2, hL, hr⟩
+              · exact hneg (Or.inl hR)
+              · exact hneg (Or.inr ⟨s2, hL, hr⟩)))
 
 /-- The remaining cases of `genB_emit_at`: a register anticipated at the
     successor address, or whose handle the step changes, is the destination of
@@ -289,8 +289,8 @@ theorem genB_emit_at_else_8b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                      simp only [h1, h2, h3, h4, TCtl.put, ↓reduceIte]))).elim
            | exact hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, cellsAt_alloc_succ hev,
                by intro hcon; cases hcon⟩
-           | (rcases hK with hR | ⟨s2, hL, hr⟩ <;> first
-               | exact hneg (Or.inl hR)
-               | exact hneg (Or.inr ⟨s2, hL, hr⟩)))
+           | (rcases hK with hR | ⟨s2, hL, hr⟩
+              · exact hneg (Or.inl hR)
+              · exact hneg (Or.inr ⟨s2, hL, hr⟩)))
 
 end Gabbro.Core.Goal.M1.BigB
