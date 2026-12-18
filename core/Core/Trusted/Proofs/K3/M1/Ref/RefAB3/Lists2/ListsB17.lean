@@ -88,7 +88,6 @@ theorem rB7_wellFormed : WellFormedText rB7 :=
           rcases hst with h | ⟨r, h⟩
           · cases h
           · cases h
-            left
             simp only [rB7S, List.length_cons, List.length_nil]
             omega
         · have h5 := List.mem_cons.mp h
@@ -96,7 +95,6 @@ theorem rB7_wellFormed : WellFormedText rB7 :=
           · subst h
             rcases hst with h | ⟨r, h⟩
             · cases h
-              left
               simp only [rB7S, List.length_cons, List.length_nil]
               omega
             · cases h
