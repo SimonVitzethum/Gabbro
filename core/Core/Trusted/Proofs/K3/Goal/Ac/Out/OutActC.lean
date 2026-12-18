@@ -274,8 +274,9 @@ theorem out_act_free_mid {hw : Hw} (hpw : hw.pageWords ≠ 0)
           · intro h
             rcases h with h | h <;> change (u.ctl 0).pc + 1 = _ at h <;> omega
           · intro _
+            exact Or.inr ⟨hreg9eq, hcap1⟩
+          · intro _
             exact ⟨hreg9eq, hcap1⟩
-          · intro h; change (u.ctl 0).pc + 1 = _ at h; omega
           · intro h
             rcases h with h | h | h <;> change (u.ctl 0).pc + 1 = _ at h <;> omega
     · -- jump at `20`
