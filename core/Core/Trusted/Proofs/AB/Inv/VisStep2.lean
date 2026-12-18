@@ -72,7 +72,7 @@ theorem visInv_step {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) (
           List.mem_of_find?_eq_some hf
         rw [List.mem_filter] at hmem
         have h2 := decide_eq_true_iff.mp hmem.2
-        have h3 := decide_eq_true_iff.mp (List.find?_some (p := fun p => decide (p.2.loc = l)) hf)
+        have h3 := decide_eq_true_iff.mp (List.find?_some (p := fun p : Ctx × Event => decide (p.2.loc = l)) hf)
         exact h2 h3
       · have hfind : (s.devPending.filter (fun p => p.2.loc ≠ l0)).find? (fun p => p.2.loc = l) =
             s.devPending.find? (fun p => p.2.loc = l) := by
