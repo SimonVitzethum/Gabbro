@@ -331,7 +331,8 @@ def execCtlOf (s : State) (l : Ctl) : Instr → Ctl
   | .ask _ => l.next
   | .take m q => { l with
       msg := upd l.msg m (newestReceived s 0 (l.reg q)),
-      msgLab := upd l.msgLab m (joinLabel (l.lab q) l.ctlLab),
+      msgLab := upd l.msgLab m (joinLabel (joinLabel (l.lab q)
+        ((newestReceived s 0 (l.reg q)).elim 0 Msg.label)) l.ctlLab),
       taken := upd l.taken m s.received.length,
       pc := l.pc + 1 }
   | .stop => l
