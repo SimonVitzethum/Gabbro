@@ -51,7 +51,7 @@ theorem rB5_wellFormed : WellFormedText rB5 :=
 
 /-- The grant event of the outside-cleared refuter: the empty handle to
     context `1`. -/
-def grantEvB5 : Ev := .grant 0 1 noHandle none
+def grantEvB5 : Ev := .grant 0 1 noHandle none (1 <<< 64)
 
 /-- The events of the outside-cleared refuter: the constant's tick and
     touch, the grant, its tick and touch. -/
@@ -127,8 +127,15 @@ theorem k3m1_nv230_j22 {M : CodeModel} (hE : M.elaborate = elaborateText)
     rfl
   have hemits1 : Emits xGrantB5 h (fun ins' => h.dur ins' 0 (t1.view ins')) 0 2
       (t1.atJoin (M.code rB5).joinAt) (.grant 0 0 none) grantEvB5
-      ((t1.atJoin (M.code rB5).joinAt).next) :=
-    Emits.grant 0 0 none none rfl
+      ((t1.atJoin (M.code rB5).joinAt).next) := by
+    have h0 := Emits.grant (x := xGrantB5) (hw := h)
+      (dur := fun ins' => h.dur ins' 0 (t1.view ins')) (c := 0) (i := 2)
+      (t := (t1.atJoin (M.code rB5).joinAt)) 0 0 none none rfl
+    convert h0 using 2
+    simp only [grantEvB5, ht1def, TCtl.atJoin, TCtl.put, TCtl.next, TCtl.init, TCtl.ctlLab,
+      Execution.createdLabelAt, Execution.cellsAt, Execution.cellsStep, xGrantB5, evsGrantB5,
+      tickEvN, touchEvN, Execution.ofList, joinLabel, Nat.or_zero, List.filter_nil,
+      List.foldl_nil]
   have hthread1 : Thread xGrantB5 (M.code rB5) h 0 t1
       (idxFrom 2 [grantEvB5, tickEvN, touchEvN]) :=
     thread_emit_tick_touch0 rfl hinstr1 hemits1 hdom2 hu3 (hdur _ _ _) rfl
@@ -180,7 +187,7 @@ theorem k3m1_nv230_j22 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hholds 7 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))), xGrantB5, hexecs, ?_⟩
   intro hg
   have h22 : OutsideCleared xGrantB5 h (M.decl rB5).outside (M.decl rB5).clearance := hg
-  have hgrant := (h22.2.1 2 0 1 noHandle none rfl (houtall 0) (houtall 1)).1
+  have hgrant := (h22.2.1 2 0 1 noHandle none (1 <<< 64) rfl (houtall 0) (houtall 1)).1
   rcases hgrant with h10 | ⟨s, c₀, dm, hs, -⟩
   · cases h10
   · exact mem_no_spawn hclassAll hs
