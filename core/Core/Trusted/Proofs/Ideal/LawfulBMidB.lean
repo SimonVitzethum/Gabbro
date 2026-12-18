@@ -4,6 +4,8 @@ public import Core.Trusted.Proofs.Ideal.LawfulBMidA
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Data.List.Sort
 
+@[expose] public section
+
 namespace Gabbro.Core.Axiomatic
 
 open Gabbro.Core.Ref
