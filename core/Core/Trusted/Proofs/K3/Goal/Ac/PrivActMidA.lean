@@ -59,17 +59,20 @@ theorem priv_act_mid_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults 
       · change 10 ≤ (u.ctl 0).pc + 1; omega
       · change (u.ctl 0).pc + 1 ≤ 35; omega
       · intro h11
-        show upd ((u.ctl 0).atJoin _).reg 3 ((((u.ctl 0).atJoin _).msg 1).elim 0 Msg.payload
+        show upd ((u.ctl 0).atJoin (elaborateText p_priv)).reg 3 ((((u.ctl 0).
+          atJoin (elaborateText p_priv)).msg 1).elim 0 Msg.payload
           % 2 ^ 64) 7 = 0
         rw [updAtOther _ _ (by omega : (7 : Nat) ≠ 3)]
         exact hreg7 (by omega)
       · intro h1 h2
-        show upd ((u.ctl 0).atJoin _).reg 3 ((((u.ctl 0).atJoin _).msg 1).elim 0 Msg.payload
+        show upd ((u.ctl 0).atJoin (elaborateText p_priv)).reg 3 ((((u.ctl 0).
+          atJoin (elaborateText p_priv)).msg 1).elim 0 Msg.payload
           % 2 ^ 64) 8 = 1
         rw [updAtOther _ _ (by omega : (8 : Nat) ≠ 3)]
         exact hreg8 (by omega) (by omega)
       · intro h1 h2
-        show upd ((u.ctl 0).atJoin _).reg 3 ((((u.ctl 0).atJoin _).msg 1).elim 0 Msg.payload
+        show upd ((u.ctl 0).atJoin (elaborateText p_priv)).reg 3 ((((u.ctl 0).
+          atJoin (elaborateText p_priv)).msg 1).elim 0 Msg.payload
           % 2 ^ 64) 9 = 2
         rw [updAtOther _ _ (by omega : (9 : Nat) ≠ 3)]
         exact hreg9 (by omega) (by omega)
@@ -183,17 +186,20 @@ theorem priv_act_mid_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults 
       · change 10 ≤ (u.ctl 0).pc + 1; omega
       · change (u.ctl 0).pc + 1 ≤ 35; omega
       · intro h11
-        show upd ((u.ctl 0).atJoin _).reg 4 ((((u.ctl 0).atJoin _).msg 1).elim 0 Msg.payload
+        show upd ((u.ctl 0).atJoin (elaborateText p_priv)).reg 4 ((((u.ctl 0).
+          atJoin (elaborateText p_priv)).msg 1).elim 0 Msg.payload
           % 2 ^ 64) 7 = 0
         rw [updAtOther _ _ (by omega : (7 : Nat) ≠ 4)]
         exact hreg7 (by omega)
       · intro h1 h2
-        show upd ((u.ctl 0).atJoin _).reg 4 ((((u.ctl 0).atJoin _).msg 1).elim 0 Msg.payload
+        show upd ((u.ctl 0).atJoin (elaborateText p_priv)).reg 4 ((((u.ctl 0).
+          atJoin (elaborateText p_priv)).msg 1).elim 0 Msg.payload
           % 2 ^ 64) 8 = 1
         rw [updAtOther _ _ (by omega : (8 : Nat) ≠ 4)]
         exact hreg8 (by omega) (by omega)
       · intro h1 h2
-        show upd ((u.ctl 0).atJoin _).reg 4 ((((u.ctl 0).atJoin _).msg 1).elim 0 Msg.payload
+        show upd ((u.ctl 0).atJoin (elaborateText p_priv)).reg 4 ((((u.ctl 0).
+          atJoin (elaborateText p_priv)).msg 1).elim 0 Msg.payload
           % 2 ^ 64) 9 = 2
         rw [updAtOther _ _ (by omega : (9 : Nat) ≠ 4)]
         exact hreg9 (by omega) (by omega)
@@ -218,7 +224,7 @@ theorem priv_act_mid_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults 
       cases hexec
       have hlb : joinLabel (joinLabel (((u.ctl 0).atJoin (elaborateText p_priv)).lab 2) (
           ((u.ctl 0).atJoin (elaborateText p_priv)).lab 8))
-          (((u.ctl 0).atJoin (elaborateText p_priv)).ctlLab)) = 0 := by
+          (((u.ctl 0).atJoin (elaborateText p_priv)).ctlLab) = 0 := by
         simp only [show ((u.ctl 0).atJoin (elaborateText p_priv)).lab 2 = 0 from hbook.1 2,
           show ((u.ctl 0).atJoin (elaborateText p_priv)).lab 8 = 0 from hbook.1 8, ctlLab_atJoin_zero hbook, joinLabel,
           Nat.or_zero, Nat.zero_or]
@@ -230,17 +236,20 @@ theorem priv_act_mid_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults 
       · change 10 ≤ (u.ctl 0).pc + 1; omega
       · change (u.ctl 0).pc + 1 ≤ 35; omega
       · intro h11
-        show upd ((u.ctl 0).atJoin _).reg 5 ((Nat.land (((u.ctl 0).atJoin _).reg 2) (((u.ctl 0).atJoin _).reg 8))
+        show upd ((u.ctl 0).atJoin (elaborateText p_priv)).reg 5 ((Nat.land (((u.ctl 0).
+          atJoin (elaborateText p_priv)).reg 2) (((u.ctl 0).atJoin (elaborateText p_priv)).reg 8))
           % 2 ^ 64) 7 = 0
         rw [updAtOther _ _ (by omega : (7 : Nat) ≠ 5)]
         exact hreg7 (by omega)
       · intro h1 h2
-        show upd ((u.ctl 0).atJoin _).reg 5 ((Nat.land (((u.ctl 0).atJoin _).reg 2) (((u.ctl 0).atJoin _).reg 8))
+        show upd ((u.ctl 0).atJoin (elaborateText p_priv)).reg 5 ((Nat.land (((u.ctl 0).
+          atJoin (elaborateText p_priv)).reg 2) (((u.ctl 0).atJoin (elaborateText p_priv)).reg 8))
           % 2 ^ 64) 8 = 1
         rw [updAtOther _ _ (by omega : (8 : Nat) ≠ 5)]
         exact hreg8 (by omega) (by omega)
       · intro h1 h2
-        show upd ((u.ctl 0).atJoin _).reg 5 ((Nat.land (((u.ctl 0).atJoin _).reg 2) (((u.ctl 0).atJoin _).reg 8))
+        show upd ((u.ctl 0).atJoin (elaborateText p_priv)).reg 5 ((Nat.land (((u.ctl 0).
+          atJoin (elaborateText p_priv)).reg 2) (((u.ctl 0).atJoin (elaborateText p_priv)).reg 8))
           % 2 ^ 64) 9 = 2
         rw [updAtOther _ _ (by omega : (9 : Nat) ≠ 5)]
         exact hreg9 (by omega) (by omega)
@@ -265,7 +274,7 @@ theorem priv_act_mid_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults 
       cases hexec
       have hlb : joinLabel (joinLabel (((u.ctl 0).atJoin (elaborateText p_priv)).lab 5) (
           ((u.ctl 0).atJoin (elaborateText p_priv)).lab 4))
-          (((u.ctl 0).atJoin (elaborateText p_priv)).ctlLab)) = 0 := by
+          (((u.ctl 0).atJoin (elaborateText p_priv)).ctlLab) = 0 := by
         simp only [show ((u.ctl 0).atJoin (elaborateText p_priv)).lab 5 = 0 from hbook.1 5,
           show ((u.ctl 0).atJoin (elaborateText p_priv)).lab 4 = 0 from hbook.1 4, ctlLab_atJoin_zero hbook, joinLabel,
           Nat.or_zero, Nat.zero_or]
@@ -277,17 +286,20 @@ theorem priv_act_mid_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults 
       · change 10 ≤ (u.ctl 0).pc + 1; omega
       · change (u.ctl 0).pc + 1 ≤ 35; omega
       · intro h11
-        show upd ((u.ctl 0).atJoin _).reg 5 ((Nat.lor (((u.ctl 0).atJoin _).reg 5) (((u.ctl 0).atJoin _).reg 4))
+        show upd ((u.ctl 0).atJoin (elaborateText p_priv)).reg 5 ((Nat.lor (((u.ctl 0).
+          atJoin (elaborateText p_priv)).reg 5) (((u.ctl 0).atJoin (elaborateText p_priv)).reg 4))
           % 2 ^ 64) 7 = 0
         rw [updAtOther _ _ (by omega : (7 : Nat) ≠ 5)]
         exact hreg7 (by omega)
       · intro h1 h2
-        show upd ((u.ctl 0).atJoin _).reg 5 ((Nat.lor (((u.ctl 0).atJoin _).reg 5) (((u.ctl 0).atJoin _).reg 4))
+        show upd ((u.ctl 0).atJoin (elaborateText p_priv)).reg 5 ((Nat.lor (((u.ctl 0).
+          atJoin (elaborateText p_priv)).reg 5) (((u.ctl 0).atJoin (elaborateText p_priv)).reg 4))
           % 2 ^ 64) 8 = 1
         rw [updAtOther _ _ (by omega : (8 : Nat) ≠ 5)]
         exact hreg8 (by omega) (by omega)
       · intro h1 h2
-        show upd ((u.ctl 0).atJoin _).reg 5 ((Nat.lor (((u.ctl 0).atJoin _).reg 5) (((u.ctl 0).atJoin _).reg 4))
+        show upd ((u.ctl 0).atJoin (elaborateText p_priv)).reg 5 ((Nat.lor (((u.ctl 0).
+          atJoin (elaborateText p_priv)).reg 5) (((u.ctl 0).atJoin (elaborateText p_priv)).reg 4))
           % 2 ^ 64) 9 = 2
         rw [updAtOther _ _ (by omega : (9 : Nat) ≠ 5)]
         exact hreg9 (by omega) (by omega)
@@ -313,7 +325,7 @@ theorem priv_act_mid_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults 
       cases hexec
       have hlb : joinLabel (joinLabel (((u.ctl 0).atJoin (elaborateText p_priv)).lab 3) (
           ((u.ctl 0).atJoin (elaborateText p_priv)).lab 5))
-          (((u.ctl 0).atJoin (elaborateText p_priv)).ctlLab)) = 0 := by
+          (((u.ctl 0).atJoin (elaborateText p_priv)).ctlLab) = 0 := by
         simp only [show ((u.ctl 0).atJoin (elaborateText p_priv)).lab 3 = 0 from hbook.1 3,
           show ((u.ctl 0).atJoin (elaborateText p_priv)).lab 5 = 0 from hbook.1 5, ctlLab_atJoin_zero hbook, joinLabel,
           Nat.or_zero, Nat.zero_or]
@@ -325,17 +337,20 @@ theorem priv_act_mid_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults 
       · change 10 ≤ (u.ctl 0).pc + 1; omega
       · change (u.ctl 0).pc + 1 ≤ 35; omega
       · intro h11
-        show upd ((u.ctl 0).atJoin _).reg 6 ((Nat.land (((u.ctl 0).atJoin _).reg 3) (((u.ctl 0).atJoin _).reg 5))
+        show upd ((u.ctl 0).atJoin (elaborateText p_priv)).reg 6 ((Nat.land (((u.ctl 0).
+          atJoin (elaborateText p_priv)).reg 3) (((u.ctl 0).atJoin (elaborateText p_priv)).reg 5))
           % 2 ^ 64) 7 = 0
         rw [updAtOther _ _ (by omega : (7 : Nat) ≠ 6)]
         exact hreg7 (by omega)
       · intro h1 h2
-        show upd ((u.ctl 0).atJoin _).reg 6 ((Nat.land (((u.ctl 0).atJoin _).reg 3) (((u.ctl 0).atJoin _).reg 5))
+        show upd ((u.ctl 0).atJoin (elaborateText p_priv)).reg 6 ((Nat.land (((u.ctl 0).
+          atJoin (elaborateText p_priv)).reg 3) (((u.ctl 0).atJoin (elaborateText p_priv)).reg 5))
           % 2 ^ 64) 8 = 1
         rw [updAtOther _ _ (by omega : (8 : Nat) ≠ 6)]
         exact hreg8 (by omega) (by omega)
       · intro h1 h2
-        show upd ((u.ctl 0).atJoin _).reg 6 ((Nat.land (((u.ctl 0).atJoin _).reg 3) (((u.ctl 0).atJoin _).reg 5))
+        show upd ((u.ctl 0).atJoin (elaborateText p_priv)).reg 6 ((Nat.land (((u.ctl 0).
+          atJoin (elaborateText p_priv)).reg 3) (((u.ctl 0).atJoin (elaborateText p_priv)).reg 5))
           % 2 ^ 64) 9 = 2
         rw [updAtOther _ _ (by omega : (9 : Nat) ≠ 6)]
         exact hreg9 (by omega) (by omega)
