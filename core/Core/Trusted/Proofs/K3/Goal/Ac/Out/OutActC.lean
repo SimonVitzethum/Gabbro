@@ -37,7 +37,7 @@ theorem out_act_free_mid {hw : Hw} (hpw : hw.pageWords ≠ 0)
       rw [hpc, out_instr16] at hinstr
       simp only [Option.some.injEq] at hinstr
       subst hinstr
-      have hphase12 := hphase'.2.2.1 (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hpc)))))
+      have hphase12 := hphase'.2.2.1 (Or.inr (Or.inr (Or.inr (Or.inr hpc))))
       obtain ⟨b, g, hcap1, hreg9eq, hprog, hheld0⟩ := hphase12
       have hreg3a : ((u.ctl 0).atJoin (elaborateText p_out)).reg 3 = 1 :=
         hreg3f (by omega)
