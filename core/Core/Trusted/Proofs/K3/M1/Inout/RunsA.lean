@@ -29,7 +29,8 @@ def InoutRefInv (s : State) : Prop :=
   s.durRegion = none ∧ s.dirty = [] ∧
   ((s.asked = [] ∧ s.askedBy = []) ∨ (s.asked = [0] ∧ s.askedBy = [(0, 0)])) ∧
   (∀ p ∈ s.prompted, p.1 = 0 ∧ p.2.qid = 0 ∧ p.2.label = 0 ∧ p.2.payload < 2 ^ 64) ∧
-  ∀ p ∈ s.received, p.1 = 0 ∧ p.2.label = 0 ∧ p.2.payload < 2 ^ 64
+  ∀ p ∈ s.received, p.1 = 0 ∧ p.2.label = 0 ∧ p.2.payload < 2 ^ 64 ∧
+  s.devPending = []
 
 /-- The control invariant of context `0` in the ask-once family. -/
 def InoutCtlInv (l : Ctl) : Prop :=
@@ -65,7 +66,7 @@ theorem inoutRefInv_init {M : CodeModel} {txt : String} {base : Nat}
     (F : InoutFacts M txt base) : InoutRefInv (M.start txt) := by
   refine ⟨fun c => rfl, fun c => rfl, fun c => F.domainsF c, fun c => F.domainsF c,
     fun l => rfl, fun l => rfl, fun l => rfl, F.durableF, rfl, Or.inl ⟨rfl, rfl⟩,
-    ?_, ?_⟩
+    ?_, ?_, rfl⟩
   · intro p hp
     cases hp
   · intro p hp
@@ -117,22 +118,22 @@ theorem inout_ctx_eq_zero {base : Nat} {u : CSys} (hu : InoutInv base u) {c : Ct
 /-- A tick keeps the reference invariant. -/
 theorem inoutRefInv_tick {s : State} (hs : InoutRefInv s) (c : Ctx) (d : Nat) (rd : Bool) :
     InoutRefInv (Step.apply s (.tick c d rd)) := by
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12⟩ := hs
-  exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12⟩
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13⟩ := hs
+  exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13⟩
 
 /-- A transient run keeps the reference invariant. -/
 theorem inoutRefInv_spec {s : State} (hs : InoutRefInv s) (c : Ctx) (pc n cell w : Nat)
     (sc : List TChoice) (ds : Nat) :
     InoutRefInv (Step.apply s (.spec c pc n cell w sc ds)) := by
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12⟩ := hs
-  exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12⟩
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13⟩ := hs
+  exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13⟩
 
 /-- An ask of question `0` by context `0` from the unasked state asks it in this start. -/
 theorem inoutRefInv_ask {s : State} (hs : InoutRefInv s)
     (hasked : s.asked = [] ∧ s.askedBy = []) :
     InoutRefInv (Step.apply s (.ask 0 0)) := by
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, -, h11, h12⟩ := hs
-  refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, Or.inr ⟨?_, ?_⟩, h11, h12⟩
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, -, h11, h12, h13⟩ := hs
+  refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, Or.inr ⟨?_, ?_⟩, h11, h12, h13⟩
   · show s.asked ++ [0] = [0]
     rw [hasked.1]
     rfl
@@ -146,8 +147,8 @@ theorem inoutRefInv_ask {s : State} (hs : InoutRefInv s)
 theorem inoutRefInv_recv {s : State} (hs : InoutRefInv s) {m : Msg} (hl : m.label = 0)
     (hp : m.payload < 2 ^ 64) :
     InoutRefInv (Step.apply s (.recv 0 m)) := by
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12⟩ := hs
-  refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, ?_, ?_⟩
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13⟩ := hs
+  refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, ?_, ?_, h13⟩
   · show (∀ p ∈ (if (0, m.qid) ∈ s.askedBy then s.prompted ++ [(0, m)] else s.prompted),
       p.1 = 0 ∧ p.2.qid = 0 ∧ p.2.label = 0 ∧ p.2.payload < 2 ^ 64)
     by_cases hmem : (0, m.qid) ∈ s.askedBy
@@ -177,9 +178,9 @@ theorem inoutRefInv_recv {s : State} (hs : InoutRefInv s) {m : Msg} (hl : m.labe
     with no cell, the durable words (all `0`) as words, and no question or answer. -/
 theorem inoutRefInv_crash {s : State} (hs : InoutRefInv s) :
     InoutRefInv (Step.apply s .crash) := by
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, -, -, -, -⟩ := hs
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, -, -, -, -, -⟩ := hs
   refine ⟨fun c => rfl, fun c => rfl, fun c => h4 c, h4, ?_, fun l => h7 l, h7, h8, rfl,
-    Or.inl ⟨rfl, rfl⟩, ?_, ?_⟩
+    Or.inl ⟨rfl, rfl⟩, ?_, ?_, rfl⟩
   · intro l
     show (s.cells l).map (fun cell => { cell with state := CellState.freed }) = none
     rw [h5 l]
@@ -192,8 +193,8 @@ theorem inoutRefInv_crash {s : State} (hs : InoutRefInv s) :
 /-- A write-back keeps the reference invariant: the word written back is `0`. -/
 theorem inoutRefInv_writeBack {s : State} (hs : InoutRefInv s) (l : Loc) :
     InoutRefInv (Step.apply s (.writeBack l)) := by
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12⟩ := hs
-  refine ⟨h1, h2, h3, h4, h5, h6, ?_, h8, ?_, h10, h11, h12⟩
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13⟩ := hs
+  refine ⟨h1, h2, h3, h4, h5, h6, ?_, h8, ?_, h10, h11, h12, h13⟩
   · intro x
     show upd s.durable l (s.word l) x = 0
     by_cases hx : x = l
@@ -205,18 +206,36 @@ theorem inoutRefInv_writeBack {s : State} (hs : InoutRefInv s) (l : Loc) :
     rw [h9]
     rfl
 
+/-- A drain keeps the reference invariant: no device write is pending, so the word is unchanged
+    and the pending list stays empty. -/
+theorem inoutRefInv_drainDev {s : State} (hs : InoutRefInv s) (l : Loc) :
+    InoutRefInv (Step.apply s (.drainDev l)) := by
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13⟩ := hs
+  refine ⟨h1, h2, h3, h4, h5, h6, ?_, h8, h9, h10, h11, h12, ?_⟩
+  · intro x
+    show (if x = l then ((s.devPending.find? fun p => p.2.1 = l).elim (s.word x)
+      (fun p => p.2.2)) else s.word x) = 0
+    split
+    · rw [h13]
+      simp only [List.find?_nil, Option.elim_none]
+      exact h6 x
+    · exact h6 x
+  · show s.devPending.filter (fun p => p.2.1 ≠ l) = []
+    rw [h13]
+    rfl
+
 /-- Applying a send step changes no reference state. -/
 theorem apply_send_eq_inout (s : State) (c : Ctx) (m : Msg) (ch : Nat) (rel : Bool)
     (a : Option Msg) : Step.apply s (.send c m ch rel a) = s := rfl
 
 /-- An outside step at an ask-once text is a receive of context `0` at label `0`, a
-    crash, or a write-back. -/
+    crash, a write-back, or a drain. -/
 theorem outsideStep_inout_class {M : CodeModel} {txt : String} {base : Nat}
     (F : InoutFacts M txt base) {h : Hw} (hf : h.faults = false) {s : State}
     (hs : InoutRefInv s) {r : Step}
     (hOut : OutsideStep (M.decl txt) h h.confined h.faults h.crashes s r) :
     (∃ c m, r = .recv c m ∧ c = 0 ∧ m.label = 0 ∧ m.payload < 2 ^ 64) ∨ r = .crash ∨
-    ∃ l, r = .writeBack l := by
+    (∃ l, r = .writeBack l) ∨ ∃ l, r = .drainDev l := by
   cases r <;> simp only [OutsideStep, F.outsideF, hf, Bool.false_eq_true, false_and] at hOut
   · refine Or.inl ⟨_, _, rfl, ?_, ?_, hOut.2.2⟩
     · have hst := hOut.1
@@ -227,7 +246,8 @@ theorem outsideStep_inout_class {M : CodeModel} {txt : String} {base : Nat}
       rw [F.qlabelF] at hl
       exact hl
   · exact Or.inr (Or.inl rfl)
-  · exact Or.inr (Or.inr ⟨_, rfl⟩)
+  · exact Or.inr (Or.inr (Or.inl ⟨_, rfl⟩))
+  · exact Or.inr (Or.inr (Or.inr ⟨_, rfl⟩))
 
 /-- A reference step of a run of the ask-once family: the ask of context `0`, a send
     at label `0` with a word payload, its tick or touch, a receive of context `0` at
@@ -237,7 +257,7 @@ def AllowedStepInout (r : Step) : Prop :=
   (∃ d _rd, r = .tick 0 d _rd) ∨ (∃ cell w, r = .touch 0 cell w) ∨
   (∃ m, r = .recv 0 m ∧ m.label = 0 ∧ m.payload < 2 ^ 64) ∨ r = .crash ∨
   (∃ l, r = .writeBack l) ∨ (∃ pc n cell w sc ds, r = .spec 0 pc n cell w sc ds) ∨
-  ∃ cell w, r = .noise cell w
+  (∃ cell w, r = .noise cell w) ∨ ∃ l, r = .drainDev l
 
 /-- An event of a step of the ask-once family. -/
 def InoutEvForm (base : Nat) (u : CSys) (e : Option CEv) : Prop :=
@@ -255,7 +275,7 @@ def InoutEvForm (base : Nat) (u : CSys) (e : Option CEv) : Prop :=
   e = some (.env .crash) ∨ (∃ l, e = some (.env (.writeBack l))) ∨
   (∃ pc n cell w sc ds, e = some (.spec 0 pc n cell w sc ds) ∧
     (pc = base ∨ pc = base + 1 ∨ pc = base + 2 ∨ pc = base + 3 ∨ pc = base + 4)) ∨
-  ∃ cell w, e = some (.noise cell w)
+  (∃ cell w, e = some (.noise cell w)) ∨ ∃ l, e = some (.env (.drainDev l))
 
 /-- The steps a classified event emits are allowed steps. -/
 theorem allowed_emit_inout {base : Nat} {u : CSys} {e : Option CEv}
@@ -264,7 +284,7 @@ theorem allowed_emit_inout {base : Nat} {u : CSys} {e : Option CEv}
   intro st hst
   rcases he with (⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ |
     ⟨v, d, cell, w, rfl, -, hv⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨m, rfl, hl, hp⟩ | rfl |
-    ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩) <;>
+    ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩) <;>
     simp only [CEv.emit, Option.toList_some, Option.toList_none, List.cons_append,
       List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hst
   · rcases hst with rfl | rfl | rfl
@@ -295,7 +315,10 @@ theorem allowed_emit_inout {base : Nat} {u : CSys} {e : Option CEv}
       ⟨pc, n, cell, w, sc, ds, rfl⟩)))))))
   · rcases hst with rfl
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      ⟨cell, w, rfl⟩)))))))
+      ⟨cell, w, rfl⟩))))))))
+  · rcases hst with rfl
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+      ⟨l, rfl⟩)))))))))
 
 /-- Closing the branches of an invariant control changes no field but the (empty)
     branch list. -/
