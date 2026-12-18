@@ -116,7 +116,7 @@ theorem genB_emit_at {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
   all_goals intro K hK lb hl
   all_goals rcases hl with ⟨a, sz, own, kd, pu, stt, hcr, -, -⟩ | ⟨hnocr, htop⟩
   all_goals first
-    | exact hall0 a sz _ _ own lb kd pu hcr
+    | exact hall0 a _ sz _ own lb kd pu hcr
     | (exfalso
        rcases hpc' with hsucc | hstay
        · rw [hsucc] at hK
