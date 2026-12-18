@@ -203,8 +203,8 @@ theorem ends_leakFree_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults
       rcases hev with (⟨q, d, cell, w, vv, rd, rfl, -, -⟩ | ⟨q, d, cell, w, vv, rd, rfl, -, -⟩ |
         ⟨d, cell, w, vv, rd, rfl⟩ | ⟨d, cell, w, vv, rd, rfl, -⟩ | ⟨m, rfl, -, -⟩ | rfl |
         ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩)
-      · have hemit : CEv.emit (some (.act 0 (some (.ask 0 0)) vv d cell w rd)) =
-            [.ask 0 0, .tick 0 d rd, .touch 0 cell w] := rfl
+      · have hemit : CEv.emit (some (.act 0 (some (.ask 0 q)) vv d cell w rd)) =
+            [.ask 0 q, .tick 0 d rd, .touch 0 cell w] := rfl
         rw [hemit]
         exact Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro (Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro
           (Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro Gabbro.Core.Goal.M1.Inout.allSteps_nil))
