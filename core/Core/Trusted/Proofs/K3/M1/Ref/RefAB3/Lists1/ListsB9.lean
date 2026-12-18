@@ -74,14 +74,16 @@ theorem execsB_of_classified_ctx0_out0 {M : CodeModel} {p : String} {hw : Hw}
     fun i c base size gen owner label kind purpose du ly shp hi hou =>
       ⟨(hAlloc i c base size gen owner label purpose du shp kind ly hi hou).1,
         (hAlloc i c base size gen owner label purpose du shp kind ly hi hou).2,
-        fun j c' d hh a shp' hj hou' => by
+        ⟨fun j c' d hh a shp' hj hou' => by
           have h0 : c' = 0 := hctx0 j (.grant c' d hh a shp') hj
-          rw [h0, hout0] at hou'
+          subst h0
+          rw [hout0] at hou'
           cases hou',
         fun j c' d hh shp' hj hou' => by
           have h0 : c' = 0 := hctx0 j (.share c' d hh shp') hj
-          rw [h0, hout0] at hou'
-          cases hou'⟩⟩
+          subst h0
+          rw [hout0] at hou'
+          cases hou'⟩⟩⟩
   · funext c
     show (0 : Nat) = M.initDom p c
     exact (hdoms c).symm
