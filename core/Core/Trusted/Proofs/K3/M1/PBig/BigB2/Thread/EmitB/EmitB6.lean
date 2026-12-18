@@ -13,7 +13,7 @@ open Gabbro.Core.Axiomatic
     successor address, or whose handle the step changes, is the destination of
     an allocation of the step, or its range at the successor address is the
     range at the current address. -/
-theorem genB_emit_at_else_3 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
+theorem genB_emit_at_else_8a {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     (hdisj : Disjoint x) (hwf : x.WellFormed) {c : Ctx} (hc0 : c = 0)
     {dur : Instr → Nat} {i : Nat} {e : Ev} {evs : List (Nat × Ev)}
     {t t' : TCtl} {ins : Instr}
@@ -29,8 +29,8 @@ theorem genB_emit_at_else_3 {M : CodeModel} (F : PBigFacts M) {x : Execution} {h
       x.Created a base size gen owner l kind purpose → l = 0)
     {K : Nat} (hK : ActB t'.pc K t')
     (hdisjK : ¬ActB t.pc K t ∨ ¬t'.cap K = t.cap K)
-    (hlo : pBigBase + 37 ≤ t.pc)
-    (hhi : t.pc < pBigBase + 56) :
+    (hlo : pBigBase + 130 ≤ t.pc)
+    (hhi : t.pc < pBigBase + 140) :
     ∀ lb, x.CellLabel (i + 1) (t'.cap K) lb → lb = 0 := by
   subst hc0
   intro lb hl
@@ -154,13 +154,12 @@ theorem genB_emit_at_else_3 {M : CodeModel} (F : PBigFacts M) {x : Execution} {h
       | (rcases hdisj with hneg | hneg <;> first
            | exact hneg hK
            | exact (hneg rfl).elim)
-
 
 /-- The remaining cases of `genB_emit_at`: a register anticipated at the
     successor address, or whose handle the step changes, is the destination of
     an allocation of the step, or its range at the successor address is the
     range at the current address. -/
-theorem genB_emit_at_else_4 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
+theorem genB_emit_at_else_8b {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     (hdisj : Disjoint x) (hwf : x.WellFormed) {c : Ctx} (hc0 : c = 0)
     {dur : Instr → Nat} {i : Nat} {e : Ev} {evs : List (Nat × Ev)}
     {t t' : TCtl} {ins : Instr}
@@ -176,8 +175,8 @@ theorem genB_emit_at_else_4 {M : CodeModel} (F : PBigFacts M) {x : Execution} {h
       x.Created a base size gen owner l kind purpose → l = 0)
     {K : Nat} (hK : ActB t'.pc K t')
     (hdisjK : ¬ActB t.pc K t ∨ ¬t'.cap K = t.cap K)
-    (hlo : pBigBase + 56 ≤ t.pc)
-    (hhi : t.pc < pBigBase + 74) :
+    (hlo : pBigBase + 140 ≤ t.pc)
+ :
     ∀ lb, x.CellLabel (i + 1) (t'.cap K) lb → lb = 0 := by
   subst hc0
   intro lb hl
@@ -301,6 +300,5 @@ theorem genB_emit_at_else_4 {M : CodeModel} (F : PBigFacts M) {x : Execution} {h
       | (rcases hdisj with hneg | hneg <;> first
            | exact hneg hK
            | exact (hneg rfl).elim)
-
 
 end Gabbro.Core.Goal.M1.BigB

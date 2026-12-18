@@ -329,8 +329,10 @@ public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.LiveB1
 public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.LiveB2
 public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.LiveB3
 public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.LiveB4
-public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB1
-public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB2
-public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB3
-public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB4
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.EmitB1
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.EmitB2
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.EmitB3
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.EmitB4
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.EmitB5
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.EmitB6
 public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB
