@@ -118,9 +118,8 @@ theorem priv_hist_facts_step_none {M : CodeModel} (hE : M.elaborate = elaborateT
     rfl
   have hrec' : (actChoice (elaborateText p_priv) hw u 0).2.ref.received =
       u.ref.received := priv_actChoice_received hi
-  refine ⟨hinv', ?_, priv_hist_facts_step_none_rest hE hf hc ha hinv hpcEnd hnewest hform hask0 hask1 hask2 hcond hrecvAt hd⟩
-  · rcases hpcEnd with ⟨hpcu, hendu⟩ | ⟨hpcu, hendu, -⟩
-    · sorry
-    · sorry
+  rcases hpcEnd with ⟨hpcu, hendu⟩ | ⟨hpcu, hendu, -⟩
+  · sorry
+  · sorry
 
 end Gabbro.Core.Goal.M1
