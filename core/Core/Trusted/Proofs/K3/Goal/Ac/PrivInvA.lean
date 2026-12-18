@@ -99,7 +99,7 @@ theorem priv_allowed_emit {u : CSys} {e : Option CEv} (he : PrivEvForm u e) :
     · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩)))
   · rcases hst with rfl | rfl | rfl
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-        (Or.inr rfl)))))))
+        (Or.inr rfl))))))))
     · exact Or.inr (Or.inr (Or.inl ⟨d, rd, rfl⟩))
     · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩)))
   · rcases hst with rfl
@@ -144,24 +144,17 @@ theorem invPrivFree_init {M : CodeModel} (hE : M.elaborate = elaborateText)
   refine ⟨refCore_of_admissible hs hdom0 hdur, fun c _ => ⟨hentry c,
       ctlBook_of_admissible hctl c⟩, fun c hc => hended c, ctlBook_of_admissible hctl 0,
     ⟨?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [hentry 0]
-  · rw [hentry 0]
-  · intro h
-    exact absurd h (by omega)
-  · intro h1 h2
-    exact absurd h1 (by omega)
-  · intro h1 h2
-    exact absurd h1 (by omega)
-  · intro h
-    exact absurd h (by omega)
+  · change 10 ≤ (ctl 0).pc; omega
+  · change (ctl 0).pc ≤ 35; omega
+  · intro h; change 11 ≤ (ctl 0).pc at h; exact absurd h (by omega)
+  · intro h1 h2; change 12 ≤ (ctl 0).pc at h1; exact absurd h1 (by omega)
+  · intro h1 h2; change 13 ≤ (ctl 0).pc at h1; exact absurd h1 (by omega)
+  · intro h; change 26 ≤ (ctl 0).pc at h; exact absurd h (by omega)
   · intro h
     rw [haskedBy]
-  · intro h1 h2
-    exact absurd h1 (by omega)
-  · intro h1 h2
-    exact absurd h1 (by omega)
-  · intro h
-    exact absurd h (by omega)
+  · intro h1 h2; change 14 ≤ (ctl 0).pc at h1; exact absurd h1 (by omega)
+  · intro h1 h2; change 17 ≤ (ctl 0).pc at h1; exact absurd h1 (by omega)
+  · intro h; change 20 ≤ (ctl 0).pc at h; exact absurd h (by omega)
   · intro h
     exact hended 0
   · exact hpend
@@ -184,10 +177,10 @@ theorem priv_outside_free {hw : Hw} (hf : hw.faults = false) {s : State} (hs : R
     · have hl := hOut.2.1
       rw [hqlab] at hl
       exact hl
+  · exact Or.inr (Or.inl rfl)
+  · exact Or.inr (Or.inr ⟨_, rfl⟩)
   · obtain ⟨-, c, v, hc⟩ := hOut
     rw [hpend] at hc
     cases hc
-  · exact Or.inr (Or.inl rfl)
-  · exact Or.inr (Or.inr ⟨_, rfl⟩)
 
 end Gabbro.Core.Goal.M1.Ac
