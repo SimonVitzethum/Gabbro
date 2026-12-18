@@ -297,7 +297,7 @@ theorem waitsGroupWitnessB_erfuellbar : ∃ M : CodeModel, M.WaitsGroupWitnessB 
       (runGuarantees_nil _ _ _) hconf hsh
   refine ⟨waitModel, [waitTextA, waitTextB], fun _ => h, [⟨0, 1, 0, 0, 0, 0, 0, 0⟩],
     fun k => Execution.ofList [] (waitModel.initDom ([waitTextA, waitTextB].getD k ""))
-      (durableOfText ([waitTextA, waitTextB].getD k "")), fun _ _ => none, [(0, 0), (1, 0)],
+      (durableOfText ([waitTextA, waitTextB].getD k "")), fun _ _ _ => false, [(0, 0), (1, 0)],
     ?_, ⟨fun k => k, fun l hl => ?_⟩, ?_, ?_, waitsGroup_dual, ?_, ?_, ?_, ?_⟩
   · intro hh
     cases hh
@@ -317,18 +317,18 @@ theorem waitsGroupWitnessB_erfuellbar : ∃ M : CodeModel, M.WaitsGroupWitnessB 
     · intro k hk
       exact hexecB k hk
     · intro k i j hj
-      cases hj
+      exact (Bool.false_ne_true hj).elim
     · intro k i i' j j' hj
-      cases hj
-    · intro k k' i i' j hj
-      cases hj
+      exact (Bool.false_ne_true hj).elim
+    · intro k k' i i' j j' hj
+      exact (Bool.false_ne_true hj).elim
     · intro j idx c m _ hj
       exact (ofList_nil_event_false hj).elim
     · intro k i j _ _ hj
       have hj0 : j < 0 := hj
       omega
     · intro k i j x hj _
-      cases hj
+      exact (Bool.false_ne_true hj).elim
   · intro k i _ hkcr
     have hn : (Execution.ofList [] (waitModel.initDom ([waitTextA, waitTextB].getD k ""))
         (durableOfText ([waitTextA, waitTextB].getD k ""))).event i = none :=
