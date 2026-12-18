@@ -143,12 +143,12 @@ theorem genB_emit_at_else_7a {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                 | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
               all_goals first
                 | exact absurd h1 (by simp only [hpc]; omega)
-                | exact hnocr i _ _ _ _ _ _ ⟨_, _, _, _, hev, cellsAt_alloc_succ hev,
-                    by intro hcon; cases hcon⟩
                 | (simp only [TCtl.put, ↓reduceIte, Nat.zero_mod] at hr2; exact absurd rfl hr2)
                 | (rcases hdisj with hneg | hneg <;> first
                      | exact hneg (Or.inr ⟨st2, h1, hr2⟩)
                      | exact (hneg rfl).elim)))
+                | exact hnocr i _ _ _ _ _ _ ⟨_, _, _, _, hev, cellsAt_alloc_succ hev,
+                    by intro hcon; cases hcon⟩
       | (have hccontra : t.pc + 1 = t.pc := hstay; omega)
       | (rcases hdisj with hneg | hneg <;> first
            | exact hneg hK
