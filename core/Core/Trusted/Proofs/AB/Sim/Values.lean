@@ -77,10 +77,11 @@ theorem shownUpdate_vis {s : State} {evs pre : List Ev} {τ : Nat} (hvis : VisIn
   have hx := hpre i hiτ
   cases hev : pre[i]? with
   | none =>
-    rw [hev] at hP
     unfold effIn at hP
-    simp only [updatesIn, drainedAt, setsIn, zeroesIn, faultsIn, Bool.false_eq_true] at hP
+    rw [hev] at hP
+    simp only [updatesIn, drainedAt, setsIn, zeroesIn, faultsIn, Bool.false_and, Bool.false_eq_true] at hP
   | some x =>
+    unfold effIn at hP
     rw [hev] at hP hx
     rw [hword]
     have hE := hP.1
@@ -162,7 +163,7 @@ theorem readValue_vis {s : State} {evs pre : List Ev} {domB : Ctx → Nat} {τ :
       ⟨l', w, hh, ee, he1, -, he2, -, -, hval, hlt⟩ | hf
     · exact Or.inl ⟨h, e, a, d, he, hval⟩
     · exact Or.inr (Or.inl ⟨hz, h0⟩)
-    · exact Or.inr (Or.inr (Or.inl ⟨l', w, hh, ee, he1, he2, hval, hlt⟩))
+    · exact Or.inr (Or.inr (Or.inl (⟨l', w, hh, ee, he1, he2, hval, hlt⟩ : ∃ l' w h e, (Execution.ofList evs domB dR).event i = some (.drainDev l') ∧ (Execution.ofList evs domB dR).event w = some (.devWrite h e) ∧ e.value = s.word addr ∧ w < i)))
     · exact Or.inr (Or.inr ⟨addr, hf⟩)
 
 /-- The update a word shows is an update among the events read so far, and A's word holds its value. -/
@@ -173,6 +174,8 @@ theorem shown_update {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → N
       (((∃ c base size gen owner label kind purpose dur ly shp,
           evs[i]? = some (.alloc c base size gen owner label kind purpose dur ly shp)) ∨
         (∃ c h, evs[i]? = some (.erase c h))) ∧ s.word addr = 0) ∨
+      (∃ l' w h e, evs[i]? = some (.drainDev l') ∧ l' = addr ∧ evs[w]? = some (.devWrite h e) ∧
+        e.kind.writes = true ∧ e.loc = addr ∧ e.value = s.word addr ∧ w < i) ∨
       evs[i]? = some (.fault addr (s.word addr))) :=
   shownUpdate_vis E.vis E.hpre E.hlen hv
 
