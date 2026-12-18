@@ -292,43 +292,77 @@ theorem k3m1_preempt_aGuarantees {M : CodeModel} (hE : M.elaborate = elaborateTe
     · rw [hstart]
       refine pm_allSteps_transfer hf hc ?_ pmInv_init hr'
       intro u hu e v hstep k st hk
-      obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, -, hpend⟩ := hu.1
-      cases hstep with
-      | act _ _ _ _ _ _ =>
+      obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hpend⟩ := hu.1
+      obtain ⟨-, hev, -⟩ := cstep_pm_class hf hc hu hstep
+      rcases hev with (⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ |
+        ⟨d, cell, w, rfl, -, -⟩ | ⟨d, cell, w, rfl, -, -, -⟩ | ⟨d, cell, w, rfl, -⟩ |
+        ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ |
+        ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩) <;>
         simp only [CEv.emit, Option.toList_some, Option.toList_none, List.cons_append,
           List.nil_append] at hk
-        have hlen := (List.getElem?_eq_some_iff.mp hk).1
-        simp only [List.length_append, List.length_cons, List.length_nil,
-          Option.length_toList] at hlen
+      · have hlen := (List.getElem?_eq_some_iff.mp hk).1
+        simp only [List.length_cons, List.length_nil] at hlen
         interval_cases k <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
-          Option.some.injEq, List.getElem?_append_left, List.getElem?_append_right] at hk <;>
-          subst hk <;> exact True.intro
-      | env ho =>
-        rcases pm_outside_class hf hu ho with ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨l, rfl⟩
-        · simp only [CEv.emit, List.getElem?_cons_zero, Option.some.injEq] at hk
-          subst hk
-          exact True.intro
-        · simp only [CEv.emit, List.getElem?_cons_zero, Option.some.injEq] at hk
-          subst hk
-          exact True.intro
-        · simp only [CEv.emit, List.getElem?_cons_zero, Option.some.injEq] at hk
-          subst hk
-          exact True.intro
-        · obtain ⟨-, c, ev, hmem, -⟩ := ho
-          rw [hpend] at hmem
-          cases hmem
-      | spec _ _ _ _ _ _ _ =>
-        simp only [CEv.emit, List.getElem?_cons_zero, Option.some.injEq] at hk
-        subst hk
-        exact True.intro
-      | noise _ =>
-        simp only [CEv.emit, List.getElem?_cons_zero, Option.some.injEq] at hk
-        subst hk
-        exact True.intro
-      | glitch _ _ _ _ _ =>
-        simp only [CEv.emit, List.getElem?_cons_zero, Option.some.injEq] at hk
-        subst hk
-        exact True.intro
+          Option.some.injEq] at hk <;> subst hk <;> exact True.intro
+      · have hlen := (List.getElem?_eq_some_iff.mp hk).1
+        simp only [List.length_cons, List.length_nil] at hlen
+        interval_cases k <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
+          Option.some.injEq] at hk <;> subst hk <;> exact True.intro
+      · have hlen := (List.getElem?_eq_some_iff.mp hk).1
+        simp only [List.length_cons, List.length_nil] at hlen
+        interval_cases k <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
+          Option.some.injEq] at hk <;> subst hk <;> exact True.intro
+      · have hlen := (List.getElem?_eq_some_iff.mp hk).1
+        simp only [List.length_cons, List.length_nil] at hlen
+        interval_cases k <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
+          Option.some.injEq] at hk <;> subst hk <;> exact True.intro
+      · have hlen := (List.getElem?_eq_some_iff.mp hk).1
+        simp only [List.length_cons, List.length_nil] at hlen
+        interval_cases k <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
+          Option.some.injEq] at hk <;> subst hk <;> exact True.intro
+      · have hlen := (List.getElem?_eq_some_iff.mp hk).1
+        simp only [List.length_cons, List.length_nil] at hlen
+        interval_cases k <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
+          Option.some.injEq] at hk <;> subst hk <;> exact True.intro
+      · have hlen := (List.getElem?_eq_some_iff.mp hk).1
+        simp only [List.length_cons, List.length_nil] at hlen
+        interval_cases k <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
+          Option.some.injEq] at hk <;> subst hk <;> exact True.intro
+      · have hlen := (List.getElem?_eq_some_iff.mp hk).1
+        simp only [List.length_cons, List.length_nil] at hlen
+        interval_cases k <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
+          Option.some.injEq] at hk <;> subst hk <;> exact True.intro
+      · have hlen := (List.getElem?_eq_some_iff.mp hk).1
+        simp only [List.length_cons, List.length_nil] at hlen
+        interval_cases k <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
+          Option.some.injEq] at hk <;> subst hk <;> exact True.intro
+      · have hlen := (List.getElem?_eq_some_iff.mp hk).1
+        simp only [List.length_cons, List.length_nil] at hlen
+        interval_cases k <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
+          Option.some.injEq] at hk <;> subst hk <;> exact True.intro
+      · have hlen := (List.getElem?_eq_some_iff.mp hk).1
+        simp only [List.length_cons, List.length_nil] at hlen
+        interval_cases k <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
+          Option.some.injEq] at hk <;> subst hk <;> exact True.intro
+      · have hlen := (List.getElem?_eq_some_iff.mp hk).1
+        simp only [List.length_cons, List.length_nil] at hlen
+        interval_cases k <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
+          Option.some.injEq] at hk <;> subst hk <;> exact True.intro
+      · have hlen := (List.getElem?_eq_some_iff.mp hk).1
+        simp only [List.length_cons, List.length_nil] at hlen
+        interval_cases k <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
+          Option.some.injEq] at hk <;> subst hk <;> exact True.intro
+      · have hlen := (List.getElem?_eq_some_iff.mp hk).1
+        simp only [List.length_cons, List.length_nil] at hlen
+        interval_cases k <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
+          Option.some.injEq] at hk <;> subst hk
+        have ho : OutsideStep (Decl.ofText p_preempt) h h.confined h.faults h.crashes u.ref
+            (Step.drainDev l) := by
+          cases hstep with
+          | env ho => exact ho
+        obtain ⟨-, c, ev, hmem, -⟩ := ho
+        rw [hpend] at hmem
+        cases hmem
     · exact pm_allSteps_allowed hallowed (by
         intro s r hr
         refine ⟨?_, ?_, ?_⟩
