@@ -118,7 +118,8 @@ theorem probNoninterferent_refutable :
     rw [secretAdv_prob, if_pos (secretAdv_first 5)]
   have h0 : probOf (secDecl) emptyStart (secretAdv 0) (fun h => firstAnswer 0 h = some 5) 1 = 0 := by
     rw [secretAdv_prob, if_neg (by show ¬ firstAnswer 0 ([] ++ [secretAdv 0 []]) = some 5; rw [secretAdv_first 0]; intro hc; cases hc)]
-  rw [h5, h0] at he
+  rw [Gabbro.Core.Goal.M1.ProbFresh.probOfF_eq_probOf_of_noRandom (fun q => rfl),
+    Gabbro.Core.Goal.M1.ProbFresh.probOfF_eq_probOf_of_noRandom (fun q => rfl), h5, h0] at he
   exact one_ne_zero he
 
 end Gabbro.Core.Ref
