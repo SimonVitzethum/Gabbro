@@ -360,7 +360,7 @@ theorem k3m1_nv485_big_recv {M : CodeModel} (hM : M.elaborate = elaborateText)
       ⟨Step.apply (M.init p_big).ref (.recv 0 ⟨0, 0, 7⟩),
         afterOutside (M.code p_big) (.recv 0 ⟨0, 0, 7⟩) (M.init p_big).ctl,
         (M.init p_big).uarch, (M.init p_big).timeline⟩ :=
-    CStep.env hcrash
+    CStep.env hout
   have hstepM : M.step p_big h (M.init p_big) _ _ := hstep
   exact ⟨h, hacc, hrows, M.init p_big, _, _, _, Reaches.refl _, hstepM, by
     simp only [CEv.emit, List.mem_singleton]
@@ -378,7 +378,7 @@ theorem k3m1_nv485_big_crash {M : CodeModel} (hM : M.elaborate = elaborateText)
       ⟨Step.apply (M.init p_big).ref .crash,
         afterOutside (M.code p_big) .crash (M.init p_big).ctl,
         (M.init p_big).uarch, (M.init p_big).timeline⟩ :=
-    CStep.env hcrash
+    CStep.env hout
   have hstepM : M.step p_big h (M.init p_big) _ _ := hstep
   exact ⟨h, hacc, hrows, M.init p_big, _, _, _, Reaches.refl _, hstepM, by
     simp only [CEv.emit, List.mem_singleton]
@@ -397,7 +397,7 @@ theorem k3m1_nv485_big_writeBack {M : CodeModel} (hM : M.elaborate = elaborateTe
       ⟨Step.apply (M.init p_big).ref (.writeBack 0),
         afterOutside (M.code p_big) (.writeBack 0) (M.init p_big).ctl,
         (M.init p_big).uarch, (M.init p_big).timeline⟩ :=
-    CStep.env hcrash
+    CStep.env hout
   have hstepM : M.step p_big h (M.init p_big) _ _ := hstep
   exact ⟨h, hacc, hrows, M.init p_big, _, _, _, Reaches.refl _, hstepM, by
     simp only [CEv.emit, List.mem_singleton]
