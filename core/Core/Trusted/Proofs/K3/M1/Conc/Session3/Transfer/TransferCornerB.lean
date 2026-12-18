@@ -107,7 +107,7 @@ theorem sess_thread_transfer_take_corner {M : CodeModel} {txt : String}
       msg := (fun r => if r = 1 then some (j', msg') else
         (t.atJoin (M.code txt).joinAt).msg r),
       msgLab := (fun r => if r = 1 then
-        joinLabel ((t.atJoin (M.code txt).joinAt).lab 0)
+        joinLabel (joinLabel ((t.atJoin (M.code txt).joinAt).lab 0) msg'.label)
           ((t.atJoin (M.code txt).joinAt).ctlLab)
         else (t.atJoin (M.code txt).joinAt).msgLab r),
       pc := (t.atJoin (M.code txt).joinAt).pc + 1 } with htzdef
@@ -237,7 +237,7 @@ theorem sess_thread_transfer_take_corner {M : CodeModel} {txt : String}
     set t'none : TCtl := { t.atJoin (M.code txt).joinAt with
       msg := (fun r => if r = 1 then none else (t.atJoin (M.code txt).joinAt).msg r),
       msgLab := (fun r => if r = 1 then
-        joinLabel ((t.atJoin (M.code txt).joinAt).lab 0)
+        joinLabel (joinLabel ((t.atJoin (M.code txt).joinAt).lab 0) 0)
           ((t.atJoin (M.code txt).joinAt).ctlLab)
         else (t.atJoin (M.code txt).joinAt).msgLab r),
       pc := (t.atJoin (M.code txt).joinAt).pc + 1 } with htnonedef
