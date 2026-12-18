@@ -330,8 +330,8 @@ theorem k3m1_memFam_bGuarantees {M : CodeModel} {txt : String} {base : Nat}
           cases hu
         · rw [heq] at hu
           cases hu
-      · exact (hno_grant i c d hh a2 hi).elim
-      · exact (hno_share i c d hh hi).elim
+      · exact (hno_grant i c d hh a2 shp hi).elim
+      · exact (hno_share i c d hh shp hi).elim
     · intro a base size gen owner label kind purpose b2 n hcreated hdur _ _
       rw [hdurable] at hdur
       cases hdur
