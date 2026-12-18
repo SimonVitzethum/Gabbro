@@ -141,7 +141,7 @@ theorem hb_append_iff_inout {base : Nat} {y : Execution} (hWF : y.WellFormed)
       exact Hb.po ((po_append_iff hWF tail hi hj).mp hpo)
     | @sw i j hsw =>
       rcases hsw with ⟨hh1, e1, a1, d1, hh2, e2, a2, d2, hiEv, -, -, -, -, -, -, -⟩ |
-        hh | ⟨c, c', d, e, -, hsp, -, -, -⟩ | ⟨c, c', hEnd, -, -⟩ | ⟨-, hpre⟩
+        hh | ⟨c, c', d, e, -, hsp, -, -, -⟩ | ⟨c, c', hEnd, -, -⟩ | ⟨-, hpre⟩ | hrev
       · have hiy : y.event i = some (.access hh1 e1 a1 d1) := by
           rw [← ofList_append_event hWF tail hi]
           exact hiEv
@@ -166,6 +166,40 @@ theorem hb_append_iff_inout {base : Nat} {y : Execution} (hWF : y.WellFormed)
             rw [← ofList_append_event hWF tail hi]
             exact hpreI
           exact (bformInout_not_preempt (hcls _ _ hiy) rfl).elim
+      · rcases hrev with ⟨hh, e, a, d, c, h2, hiEv, hjEv, hbase, hgen, hlt, hnc, hctx, hns⟩ |
+          ⟨hh, e, c, h2, hiEv, hjEv, hbase, hgen, hlt, hnc, hctx, hns⟩
+        · apply Hb.sw
+          apply Or.inr
+          apply Or.inr
+          apply Or.inr
+          apply Or.inr
+          apply Or.inr
+          apply Or.inl
+          refine ⟨hh, e, a, d, c, h2, ?_, ?_, hbase, hgen, hlt, ?_, hctx, ?_⟩
+          · rw [← ofList_append_event hWF tail hi]
+            exact hiEv
+          · rw [← ofList_append_event hWF tail hj]
+            exact hjEv
+          · intro k hk1 hk2 hkcr
+            exact hnc hk1 hk2 ((ofList_append_event hWF tail (by omega)).trans hkcr)
+          · rintro ⟨s, c0, d, hsj, hsp⟩
+            exact hns ⟨s, c0, d, hsj, (ofList_append_event hWF tail (by omega)).trans hsp⟩
+        · apply Hb.sw
+          apply Or.inr
+          apply Or.inr
+          apply Or.inr
+          apply Or.inr
+          apply Or.inr
+          apply Or.inr
+          refine ⟨hh, e, c, h2, ?_, ?_, hbase, hgen, hlt, ?_, hctx, ?_⟩
+          · rw [← ofList_append_event hWF tail hi]
+            exact hiEv
+          · rw [← ofList_append_event hWF tail hj]
+            exact hjEv
+          · intro k hk1 hk2 hkcr
+            exact hnc hk1 hk2 ((ofList_append_event hWF tail (by omega)).trans hkcr)
+          · rintro ⟨s, c0, d, hsj, hsp⟩
+            exact hns ⟨s, c0, d, hsj, (ofList_append_event hWF tail (by omega)).trans hsp⟩
     | @trans i m j h1 h2 ih1 ih2 =>
       have hzWF := ofList_wellFormed_any (evs := evList y ++ tail) (dom := dom)
         (dur := none)
@@ -178,7 +212,7 @@ theorem hb_append_iff_inout {base : Nat} {y : Execution} (hWF : y.WellFormed)
       exact Hb.po ((po_append_iff hWF tail hi hj).mpr hpo)
     | @sw i j hsw =>
       rcases hsw with ⟨hh1, e1, a1, d1, hh2, e2, a2, d2, hiEv, -, -, -, -, -, -, -⟩ |
-        hh | ⟨c, c', d, e, -, hsp, -, -, -⟩ | ⟨c, c', hEnd, -, -⟩ | ⟨-, hpre⟩
+        hh | ⟨c, c', d, e, -, hsp, -, -, -⟩ | ⟨c, c', hEnd, -, -⟩ | ⟨-, hpre⟩ | hrev
       · exact (bformInout_not_access (hcls _ _ hiEv) rfl).elim
       · rw [hHoffY] at hh
         exact Hb.sw (Or.inr (Or.inl ((canonical_append_iff hWF tail hi hj).mpr hh)))
@@ -187,6 +221,42 @@ theorem hb_append_iff_inout {base : Nat} {y : Execution} (hWF : y.WellFormed)
       · rcases hpre with ⟨c, c', hs, e, hpreJ, -⟩ | ⟨c, c', hs, c'', hpreI, -⟩
         · exact (bformInout_not_preempt (hcls _ _ hpreJ) rfl).elim
         · exact (bformInout_not_preempt (hcls _ _ hpreI) rfl).elim
+      · rcases hrev with ⟨hh, e, a, d, c, h2, hiEv, hjEv, hbase, hgen, hlt, hnc, hctx, hns⟩ |
+          ⟨hh, e, c, h2, hiEv, hjEv, hbase, hgen, hlt, hnc, hctx, hns⟩
+        · apply Hb.sw
+          apply Or.inr
+          apply Or.inr
+          apply Or.inr
+          apply Or.inr
+          apply Or.inr
+          apply Or.inl
+          refine ⟨hh, e, a, d, c, h2, ?_, ?_, hbase, hgen, hlt, ?_, hctx, ?_⟩
+          · rw [ofList_append_event hWF tail hi]
+            exact hiEv
+          · rw [ofList_append_event hWF tail hj]
+            exact hjEv
+          · intro k hk1 hk2 hkcr
+            exact hnc hk1 hk2 ((ofList_append_event hWF tail (by omega)).symm.trans hkcr)
+          · rintro ⟨s, c0, d, hsj, hsp⟩
+            exact hns ⟨s, c0, d, hsj,
+              (ofList_append_event hWF tail (by omega)).symm.trans hsp⟩
+        · apply Hb.sw
+          apply Or.inr
+          apply Or.inr
+          apply Or.inr
+          apply Or.inr
+          apply Or.inr
+          apply Or.inr
+          refine ⟨hh, e, c, h2, ?_, ?_, hbase, hgen, hlt, ?_, hctx, ?_⟩
+          · rw [ofList_append_event hWF tail hi]
+            exact hiEv
+          · rw [ofList_append_event hWF tail hj]
+            exact hjEv
+          · intro k hk1 hk2 hkcr
+            exact hnc hk1 hk2 ((ofList_append_event hWF tail (by omega)).symm.trans hkcr)
+          · rintro ⟨s, c0, d, hsj, hsp⟩
+            exact hns ⟨s, c0, d, hsj,
+              (ofList_append_event hWF tail (by omega)).symm.trans hsp⟩
     | @trans i m j h1 h2 ih1 ih2 =>
       have hki : i < m := hWF.hbForward _ _ h1
       have hkj : m < j := hWF.hbForward _ _ h2
