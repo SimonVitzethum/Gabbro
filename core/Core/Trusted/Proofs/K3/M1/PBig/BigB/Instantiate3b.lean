@@ -288,7 +288,7 @@ theorem pBigFacts_of_elaborate {M : CodeModel} (hM : M.elaborate = elaborateText
     rw [hrowsEq]
     exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
       (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-      List.mem_cons_self)))))
+      List.mem_cons_self))))))
   have h7m : 7 ∈ M.rowsOf p_big := by
     rw [hrowsEq]
     exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
