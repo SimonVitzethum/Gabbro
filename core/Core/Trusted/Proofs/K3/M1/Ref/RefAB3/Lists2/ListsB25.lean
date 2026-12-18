@@ -238,7 +238,7 @@ theorem k3m1_nv230_j16 {M : CodeModel} (hE : M.elaborate = elaborateText)
     intro l
     refine Or.inr ⟨rfl, fun u hu => ?_⟩
     unfold Execution.Updates Execution.WritesAt Execution.Zeroes Execution.Faults at hu
-    rcases hu with ⟨hh, e, a, d, he, -, -⟩ | ⟨ld, wd, hd2, evd, hev2, -, hew2, -, -, -⟩ | hz | ⟨v, hf⟩
+    rcases hu with ⟨hh, e, a, d, he, -, -⟩ | ⟨ld, wd, hd2, evd, hev2, -, hew2, -, -, -⟩ | hz | hff
     · have hce := (hcase he).2
       simp only [reduceCtorEq] at hce
     · have hce := (hcase hev2).2
@@ -249,7 +249,8 @@ theorem k3m1_nv230_j16 {M : CodeModel} (hE : M.elaborate = elaborateText)
         simp only [reduceCtorEq] at hce
       · have hce := (hcase he).2
         simp only [reduceCtorEq] at hce
-    · have hce := (hcase hf).2
+    · obtain ⟨v, hf⟩ := hff
+      have hce := (hcase hf).2
       simp only [reduceCtorEq] at hce
   have h0 : (M.decl r13).recover (fun _ => 0) = true := h16 0 rfl (fun _ => 0) himg
   have hrec : (M.decl r13).recover (fun _ => 0) = false := r13_recover_zero
