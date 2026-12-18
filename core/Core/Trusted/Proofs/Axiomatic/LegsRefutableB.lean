@@ -150,8 +150,8 @@ theorem dup_sysExec :
     SysExecB (fun k x => x = dupExecs k) (fun _ _ => 0) (fun _ => false) 2 [oneLink] dupExecs dupDlv := by
   refine ⟨fun k _ => rfl, fun k i j h => ?_, fun k i i' j j' h h' _ hi _ => ?_,
     fun k k' i i' j j' h h' _ hauth => ?_,
-    fun j idx c m _ _ _ hauth => (Bool.false_ne_true hauth).elim, fun k _ => k,
-    fun k i j _ hij _ => hij, fun k i j x h hx => ?_⟩
+    fun j idx c m _ _ _ hauth => (Bool.false_ne_true hauth).elim, fun k i => 2 * k + i,
+    fun k i j _ hij _ => by omega, fun k i j x h hx => ?_⟩
   · obtain ⟨rfl, rfl, hj⟩ := dupDlv_eq h
     have h0 : (dupExecs 1).event 0 = some (.recv 0 ⟨4, 0, 0⟩) := rfl
     have h1 : (dupExecs 1).event 1 = some (.recv 0 ⟨4, 0, 0⟩) := rfl
@@ -179,7 +179,8 @@ theorem dup_sysExec :
     have hw : sendWire [oneLink] dupExecs 0 0 = some ⟨7, 1, 0, 4⟩ := rfl
     rw [hw] at hx
     cases hx
-    exact Nat.zero_lt_one
+    show 2 * 0 + 0 < 2 * 1 + j
+    omega
 
 /-- A duplicating wire without `authenticLink` breaks the naive session leg on B: the duplicated send is
     a system execution, yet the receiving end's view is two arrivals of the one send, which does not walk
