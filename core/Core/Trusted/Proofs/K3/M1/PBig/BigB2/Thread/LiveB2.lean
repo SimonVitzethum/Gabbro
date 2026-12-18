@@ -10,9 +10,6 @@ open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
 theorem liveB_succ_3 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
-    label `0` at the next index: a created handle by `hall0`, otherwise its cell
-    stays recorded not freed over the emitting event. -/
-theorem liveB_succ_3 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     (hdisj : Disjoint x) (hwf : x.WellFormed) {c : Ctx} (hc0 : c = 0)
     {dur : Instr → Nat} {i : Nat} {e : Ev} {evs : List (Nat × Ev)}
     {t t' : TCtl} {ins : Instr}
@@ -118,9 +115,6 @@ theorem liveB_succ_3 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
        exact hnocr a1 sz1 own1 l1 kd1 pu1 st2
          ⟨by rw [hcapEq]; exact hcr1, by rw [hcapEq]; exact hcell2, hne2⟩)
 
-theorem liveB_succ_4 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
-    label `0` at the next index: a created handle by `hall0`, otherwise its cell
-    stays recorded not freed over the emitting event. -/
 theorem liveB_succ_4 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     (hdisj : Disjoint x) (hwf : x.WellFormed) {c : Ctx} (hc0 : c = 0)
     {dur : Instr → Nat} {i : Nat} {e : Ev} {evs : List (Nat × Ev)}
