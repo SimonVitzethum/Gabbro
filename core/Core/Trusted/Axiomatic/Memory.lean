@@ -17,6 +17,7 @@ open Gabbro.Core.Ref
 operation, a wrap, an erase, a persist, a revoke or a comparison. -/
 def Ev.Uses : Ev → Ctx → Handle → Prop
   | .access h e .., c, h' => h' = h ∧ e.ctx = c
+  | .devWrite h e, c, h' => h' = h ∧ e.ctx = c
   | .free c h .., c', h' => c' = c ∧ h' = h
   | .quarantine c h, c', h' => c' = c ∧ h' = h
   | .protect c h, c', h' => c' = c ∧ h' = h
@@ -42,13 +43,19 @@ def Ev.WritesMem : Ev → Nat → Prop
 
 /-- Spatial safety of accesses: an access lies inside the extent of the cell of its
     handle, inside the 64-bit address word, the cell was created before the access, and
-    a write needs the write right and never goes to a cell of code. -/
+    a write needs the write right and never goes to a cell of code. A queued device write is
+    checked exactly as a writing access, so incoherent DMA is no less checked than coherent. -/
 def SpatialAccess (x : Execution) : Prop :=
-  ∀ i h e a d, x.event i = some (.access h e a d) →
+  (∀ i h e a d, x.event i = some (.access h e a d) →
     (e.kind.writes = true → h.write = true) ∧ e.loc < 2 ^ 64 ∧
     ∃ n size owner label kind purpose, x.Created n h.base size h.gen owner label kind purpose ∧
       h.base ≤ e.loc ∧ e.loc < h.base + size ∧ n < i ∧ h.base + size ≤ 2 ^ 64 ∧
-      (e.kind.writes = true → kind ≠ .code)
+      (e.kind.writes = true → kind ≠ .code)) ∧
+  (∀ i h e, x.event i = some (.devWrite h e) →
+    (e.kind.writes = true → h.write = true) ∧ e.loc < 2 ^ 64 ∧
+    ∃ n size owner label kind purpose, x.Created n h.base size h.gen owner label kind purpose ∧
+      h.base ≤ e.loc ∧ e.loc < h.base + size ∧ n < i ∧ h.base + size ≤ 2 ^ 64 ∧
+      (e.kind.writes = true → kind ≠ .code))
 
 /-- Spatial safety of comparisons: a comparison compares the base words of two cells of positive size created before the
 comparison, so neither word lies outside its cell. -/
@@ -88,12 +95,26 @@ def Disjoint (x : Execution) : Prop :=
       x.CrashBetween b a)
 
 /-- Race freedom: two conflicting accesses of different contexts, one of which writes and one of which is non-atomic,
-are ordered by happens-before. -/
+are ordered by happens-before. An access and the drain that makes another context's queued device
+write visible at its word are likewise ordered (the drain is the visibility point of the write; the
+write itself happens-before its drain, `Sw`), in either order of the two events. -/
 def RaceFree (x : Execution) : Prop :=
-  ∀ i j h1 e1 a1 d1 h2 e2 a2 d2, x.event i = some (.access h1 e1 a1 d1) →
+  (∀ i j h1 e1 a1 d1 h2 e2 a2 d2, x.event i = some (.access h1 e1 a1 d1) →
     x.event j = some (.access h2 e2 a2 d2) → e1.ctx ≠ e2.ctx → e1.loc = e2.loc →
     (e1.kind.writes = true ∨ e2.kind.writes = true) → (e1.order.atomic = false ∨ e2.order.atomic = false) →
-    Hb x i j ∨ Hb x j i
+    Hb x i j ∨ Hb x j i) ∧
+  (∀ i j h e a d l w h' e', x.event i = some (.access h e a d) → x.event j = some (.drainDev l) →
+    e.loc = l → e'.ctx ≠ e.ctx → e'.loc = l → x.event w = some (.devWrite h' e') → e'.kind.writes = true →
+    w < j → (∀ w' h'' e'', w < w' → w' < j → x.event w' = some (.devWrite h'' e'') →
+      e''.kind.writes = true → e''.loc ≠ l) →
+    (∀ k, w < k → k < j → x.event k ≠ some (.drainDev l)) →
+    (∀ k, w < k → k < j → x.event k ≠ some .crash) → Hb x i j ∨ Hb x j i) ∧
+  ∀ i j l w h' e' h e a d, x.event i = some (.drainDev l) → x.event j = some (.access h e a d) →
+    e.loc = l → e'.ctx ≠ e.ctx → e'.loc = l → x.event w = some (.devWrite h' e') → e'.kind.writes = true →
+    w < i → (∀ w' h'' e'', w < w' → w' < i → x.event w' = some (.devWrite h'' e'') →
+      e''.kind.writes = true → e''.loc ≠ l) →
+    (∀ k, w < k → k < i → x.event k ≠ some (.drainDev l)) →
+    (∀ k, w < k → k < i → x.event k ≠ some .crash) → Hb x i j ∨ Hb x j i
 
 /-- Erasures and the words of comparisons, nonces and wraps are ordered: an access through a handle and an erasure of
 its cell are ordered by happens-before, so no
@@ -109,6 +130,16 @@ def ErasesOrdered (x : Execution) : Prop :=
   (∀ i j e e' l, x.event i = some e → x.event j = some e' → e.WritesMem l → (e'.ReadsMem l ∨ e'.WritesMem l) →
     i ≠ j → Hb x i j ∨ Hb x j i) ∧
   ∀ i j e l c h, x.event i = some e → (e.ReadsMem l ∨ e.WritesMem l) → x.event j = some (.erase c h) →
+    (∃ a size o lb kd pu, x.Created a h.base size h.gen o lb kd pu ∧ h.base ≤ l ∧ l < h.base + size) →
+    Hb x i j ∨ Hb x j i) ∧
+  (∀ i j h e c h', x.event i = some (.devWrite h e) → x.event j = some (.erase c h') → h'.base = h.base →
+    h'.gen = h.gen → Hb x i j ∨ Hb x j i) ∧
+  ∀ i j l w h' e' c h, x.event i = some (.drainDev l) → x.event j = some (.erase c h) →
+    x.event w = some (.devWrite h' e') → e'.kind.writes = true → e'.loc = l → w < i →
+    (∀ w'' h'' e'', w < w'' → w'' < i → x.event w'' = some (.devWrite h'' e'') →
+      e''.kind.writes = true → e''.loc ≠ l) →
+    (∀ k, w < k → k < i → x.event k ≠ some (.drainDev l)) →
+    (∀ k, w < k → k < i → x.event k ≠ some .crash) →
     (∃ a size o lb kd pu, x.Created a h.base size h.gen o lb kd pu ∧ h.base ≤ l ∧ l < h.base + size) →
     Hb x i j ∨ Hb x j i
 
@@ -175,6 +206,10 @@ def ReadsFromReal (x : Execution) : Prop :=
     (∃ v, x.Faults i e.loc v ∧ i < j ∧ ¬ Hb x j i ∧ (e.kind = .read → e.value = v)) ∨
     (∃ l' w h e', x.event i = some (.drainDev l') ∧ l' = e.loc ∧ x.event w = some (.devWrite h e') ∧
       e'.kind.writes = true ∧ e'.loc = e.loc ∧ w < i ∧ i < j ∧ ¬ Hb x j i ∧
+      (∀ w' h'' e'', w < w' → w' < i → x.event w' = some (.devWrite h'' e'') →
+        e''.kind.writes = true → e''.loc ≠ l') ∧
+      (∀ k, w < k → k < i → x.event k ≠ some (.drainDev l')) ∧
+      (∀ k, w < k → k < i → x.event k ≠ some .crash) ∧
       (e.kind = .read → e.value = e'.value))
 
 /-- A crash ends the memory of its start, as on S and in A: an event of a program context uses, grants or shares no
