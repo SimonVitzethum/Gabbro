@@ -177,29 +177,48 @@ theorem executionOf_recvMap {M : CodeModel} {p : String} {head lbl ch : Nat} {ql
   have hnr : ∀ {k : Nat} {e : Ev}, (∀ c m, e ≠ .recv c m) →
       ((recvMap φ x).event k = some e ↔ x.event k = some e) :=
     fun hk => recvMap_event_eq_of_not_recv hφ hk
-  refine ⟨wellFormed_recvMap hφ hwf, hdom0, runtime_recvMap hφ hInstr hentry hout hlabel hcpu hx,
-    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · intro i l v hi
-    exact hfault i l v ((hnr (fun c m hc => by cases hc)).mp hi)
-  · intro i hi
-    exact hcrashx i ((hnr (fun c m hc => by cases hc)).mp hi)
-  · intro _
-    exact mca_recvMap hφ hform (M.decl p).outside
-  · intro i cell w hi
-    exact hnoise i cell w ((hnr (fun c m hc => by cases hc)).mp hi)
-  · intro i l hi
-    exact hwb i l ((hnr (fun c m hc => by cases hc)).mp hi)
-  · intro i l hi
-    exact hdrain i l ((hnr (fun c m hc => by cases hc)).mp hi)
-  · intro i h e hi
-    exact hdevW i h e ((hnr (fun c m hc => by cases hc)).mp hi)
-  case refine_9 =>
-    intro k
-    obtain ⟨evs, hevOf, hinfo⟩ := hctxs k
+  have hctxs' : ∀ c, ∃ evs, (recvMap φ x).EventsOf c evs ∧
+    ((M.decl p).outside c = false → Thread (recvMap φ x) (M.code p) h c (TCtl.init (M.code p) c) evs ∧
+      (c ≠ 0 → ∀ pp ∈ evs, pp.2 ≠ .crash → ∃ s c₀ d, (recvMap φ x).event s = some (.spawn c₀ c d) ∧ Hb (recvMap φ x) s pp.1 ∧
+        ¬ (recvMap φ x).CrashBetween s pp.1) ∧
+      (∀ j c₀ hs, (recvMap φ x).event j = some (.preempt c₀ c hs) → ∀ pp ∈ evs, j < pp.1 →
+        (∃ m, pp.2 = .recv c m) ∨ pp.2 = .crash ∨ ∃ k, j < k ∧ k < pp.1 ∧ (recvMap φ x).event k = some .crash) ∧
+      ∀ j c₀ hs, (recvMap φ x).event j = some (.preempt c₀ c hs) → ∀ pp ∈ evs, pp.1 < j →
+        (∀ q ∈ evs, pp.1 < q.1 → q.1 < j → ∃ m, q.2 = .recv c m) →
+        (∃ m, pp.2 = .recv c m) ∨ pp.2 = .crash ∨ (∃ cell w, pp.2 = .touch c cell w) ∨
+        (∃ pc n cell w sc ds, pp.2 = .spec c pc n cell w sc ds) ∨ ∃ pc r v h, pp.2 = .glitch c pc r v h) ∧
+    ((M.decl p).outside c = true → ∀ pp ∈ evs, (∃ m, pp.2 = .recv c m) ∨ (∃ hh e, pp.2 = .access hh e none 0 ∧
+      (e.kind = .write ∨ e.kind = .read) ∧ e.order = .rlx ∧ e.label = 0 ∧ (h.confined c = true → (recvMap φ x).Holds c hh pp.1 ∧ (e.kind = .write → hh.write = true) ∧
+        ((∀ r c' h', r < pp.1 → (recvMap φ x).event r = some (.revoke c' h') → ¬ (h'.base = hh.base ∧ h'.gen = hh.gen)) ∨
+        (h.iommuFlushOnRevoke = false ∧ ∃ r c' h', r < pp.1 ∧ (recvMap φ x).event r = some (.revoke c' h') ∧ h'.base = hh.base ∧ h'.gen = hh.gen ∧
+          ∀ f, r < f → f < pp.1 → (recvMap φ x).event f ≠ some (.flushDev c hh.base hh.gen))) ∧
+        ∃ n c' size o lb k pu du ly shp, (recvMap φ x).event n = some (.alloc c' hh.base size hh.gen o lb k pu du ly shp) ∧
+          OnPages h hh.base size e.loc)) ∨
+      (∃ hh e, pp.2 = .devWrite hh e ∧ e.kind = .write ∧ h.dmaCoherent = false ∧ e.order = .rlx ∧ e.label = 0 ∧
+        (h.confined c = true → (recvMap φ x).Holds c hh pp.1 ∧ hh.write = true ∧
+        ((∀ r c' h', r < pp.1 → (recvMap φ x).event r = some (.revoke c' h') → ¬ (h'.base = hh.base ∧ h'.gen = hh.gen)) ∨
+        (h.iommuFlushOnRevoke = false ∧ ∃ r c' h', r < pp.1 ∧ (recvMap φ x).event r = some (.revoke c' h') ∧ h'.base = hh.base ∧ h'.gen = hh.gen ∧
+          ∀ f, r < f → f < pp.1 → (recvMap φ x).event f ≠ some (.flushDev c hh.base hh.gen))) ∧
+        ∃ n c' size o lb k pu du ly shp, (recvMap φ x).event n = some (.alloc c' hh.base size hh.gen o lb k pu du ly shp) ∧
+          OnPages h hh.base size e.loc)) ∨
+        pp.2 = .crash ∨
+      (∃ base size gen owner label purpose,
+        pp.2 = .alloc c base size gen owner label .data purpose 0 (rawLayout size) label ∧
+        (∀ b n, (recvMap φ x).durRegion = some (b, n) → base + size ≤ b ∨ b + n ≤ base) ∧
+        0 < size ∧ base % h.pageWords = 0 ∧ size % h.pageWords = 0 ∧ base + size ≤ 2 ^ 64 ∧
+        gen = (((recvMap φ x).cellsAt pp.1 base).elim 0 fun c => c.2.1 + 1)) ∨
+      (∃ d h shp, pp.2 = .grant c d h none shp ∧ (M.decl p).outside d = false ∧ (M.decl p).device d = false ∧ (recvMap φ x).Holds c h pp.1 ∧
+        (recvMap φ x).LiveAt pp.1 h.base h.gen) ∨
+      (∃ d h shp, pp.2 = .share c d h shp ∧ (M.decl p).outside d = false ∧ (M.decl p).device d = false ∧ (recvMap φ x).Holds c h pp.1 ∧
+        (recvMap φ x).LiveAt pp.1 h.base h.gen) ∨
+      (∃ c' hs, pp.2 = .preempt c c' hs ∧ (M.decl p).outside c' = false) ∨
+      (∃ l g, pp.2 = .flushDev c l g)) := by
+    intro c
+    obtain ⟨evs, hevOf, hinfo⟩ := hctxs c
     refine ⟨evs.map (fun p => (p.1, φ p.1 p.2)), eventsOf_recvMap hφ hevOf, ?_, fun htrue => ?_⟩
     · intro _
-      obtain ⟨hth, hspawn, hpre1, hpre2⟩ := hinfo.1 (hout k)
-      refine ⟨thread_recvMap hφ hform hInstr hentry hcpu hth (f1BInv_init hentry k), ?_, ?_, ?_⟩
+      obtain ⟨hth, hspawn, hpre1, hpre2⟩ := hinfo.1 (hout c)
+      refine ⟨thread_recvMap hφ hform hInstr hentry hcpu hth (f1BInv_init hentry c), ?_, ?_, ?_⟩
       · intro hc0 p hp hnc
         obtain ⟨q, hq, rfl⟩ := List.mem_map.mp hp
         have hnc0 : q.2 ≠ .crash := by
@@ -264,10 +283,25 @@ theorem executionOf_recvMap {M : CodeModel} {p : String} {head lbl ch : Nat} {ql
             recvOnly_of_ne_recv hφ (fun c1 m hc => by rw [hc] at hm; cases hm)
           rw [hfix]
           exact hm
-    · rw [hout k] at htrue
+    · rw [hout c] at htrue
       cases htrue
-  case refine_8 =>
-    funext i j
+  refine ⟨wellFormed_recvMap hφ hwf, hdom0, runtime_recvMap hφ hInstr hentry hout hlabel hcpu hx,
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, hctxs', ?_⟩
+  · intro i l v hi
+    exact hfault i l v ((hnr (fun c m hc => by cases hc)).mp hi)
+  · intro i hi
+    exact hcrashx i ((hnr (fun c m hc => by cases hc)).mp hi)
+  · intro _
+    exact mca_recvMap hφ hform (M.decl p).outside
+  · intro i cell w hi
+    exact hnoise i cell w ((hnr (fun c m hc => by cases hc)).mp hi)
+  · intro i l hi
+    exact hwb i l ((hnr (fun c m hc => by cases hc)).mp hi)
+  · intro i l hi
+    exact hdrain i l ((hnr (fun c m hc => by cases hc)).mp hi)
+  · intro i h e hi
+    exact hdevW i h e ((hnr (fun c m hc => by cases hc)).mp hi)
+  · funext i j
     rw [show (recvMap φ x).handoff = x.handoff from rfl, hhand]
     exact propext (canonicalHandoff_recvMap hφ x).symm
 
