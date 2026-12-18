@@ -130,6 +130,7 @@ theorem shownUpdate_vis {s : State} {evs pre : List Ev} {τ : Nat} (hvis : VisIn
             obtain ⟨w, hwmem, hpred⟩ := List.any_eq_true.mp hdiag
             have hlt : w < i := List.mem_range.mp hwmem
             have h2 := lastWhere_none hlw w hlt
+            rw [hl'eq] at h2
             rw [h2] at hpred
             cases hpred
           | some w => exact ⟨w, rfl⟩
@@ -144,10 +145,8 @@ theorem shownUpdate_vis {s : State} {evs pre : List Ev} {τ : Nat} (hvis : VisIn
           | devWrite hh ee =>
             change (ee.kind.writes && decide (ee.loc = l')) = true at hpred
             rw [Bool.and_eq_true, decide_eq_true_eq] at hpred
-            refine Or.inr (Or.inr (Or.inl ⟨addr, w, hh, ee, hx.symm.trans hev, hl'eq,
-              by rw [← hpre w (hlt.trans hiτ), hw2], hpred.1, hpred.2, ?_, hlt⟩))
-            rw [hword]
-            simp only [valueIn, hev, hlw, hw2]
+            refine Or.inr (Or.inr (Or.inl ⟨addr, w, hh, ee, hl'eq ▸ hx.symm.trans hev, rfl,
+              by rw [← hpre w (hlt.trans hiτ), hw2], hpred.1, hl'eq ▸ hpred.2, (by simp only [valueIn, hev, hlw, hw2] : valueIn pre (some i) = ee.value).trans hword.symm, hlt⟩))
           | _ => cases hpred
         | _ => cases hdrain
       have h1 := hP.1
