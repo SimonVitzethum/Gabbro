@@ -86,10 +86,9 @@ theorem bypassAt_lt (x : Execution) : ∀ n, ∀ p ∈ x.bypassAt n, p.2.2.1 < n
         | some e2 =>
           cases e2 with
           | devWrite h e =>
-            dsimp only at hq
-            rcases List.mem_cons.mp hq with rfl | hq
-            · exact Nat.lt_succ_self n
-            · exact Nat.lt_succ_of_lt (ih q hq)
+            cases hq with
+            | head => exact Nat.lt_succ_self n
+            | tail _ hq => exact Nat.lt_succ_of_lt (ih q hq)
           | _ => exact Nat.lt_succ_of_lt (ih q hq))
     · exact Nat.lt_succ_of_lt (ih p hp)
 
