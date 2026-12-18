@@ -157,7 +157,7 @@ theorem basesDistB_silent_1 {M : CodeModel} (F : PBigFacts M) {x : Execution}
       (by intro hR
           refine genCapRangeB_pred hR ?_
           intro n hn
-          refine genStarts_ne hn ?_
+          refine genStarts_ne (m := 0) hn ?_
           decide)
       (by intro st hL
           exact (linkPairB_false_at_1 hL).elim)
@@ -166,7 +166,7 @@ theorem basesDistB_silent_1 {M : CodeModel} (F : PBigFacts M) {x : Execution}
       (by intro hR
           refine genCapRangeB_pred hR ?_
           intro n hn
-          refine genStarts_ne hn ?_
+          refine genStarts_ne (m := 0) hn ?_
           decide)
       (by intro st hL
           exact (linkPairB_false_at_1 hL).elim)
@@ -190,7 +190,7 @@ theorem basesDistB_silent_1 {M : CodeModel} (F : PBigFacts M) {x : Execution}
       (by intro hR
           refine genCapRangeB_pred hR ?_
           intro n hn
-          refine genStarts_ne hn ?_
+          refine genStarts_ne (m := 1) hn ?_
           decide)
       (by intro st hL
           exact (linkPairB_false_at_2 hL).elim)
@@ -199,7 +199,7 @@ theorem basesDistB_silent_1 {M : CodeModel} (F : PBigFacts M) {x : Execution}
       (by intro hR
           refine genCapRangeB_pred hR ?_
           intro n hn
-          refine genStarts_ne hn ?_
+          refine genStarts_ne (m := 1) hn ?_
           decide)
       (by intro st hL
           exact (linkPairB_false_at_2 hL).elim)
@@ -211,7 +211,7 @@ theorem basesDistB_silent_1 {M : CodeModel} (F : PBigFacts M) {x : Execution}
       (by intro hR
           refine genCapRangeB_pred hR ?_
           intro n hn
-          refine genStarts_ne hn ?_
+          refine genStarts_ne (m := 2) hn ?_
           decide)
       (by intro st hL
           exact (linkPairB_false_at_3 hL).elim)
@@ -220,7 +220,7 @@ theorem basesDistB_silent_1 {M : CodeModel} (F : PBigFacts M) {x : Execution}
       (by intro hR
           refine genCapRangeB_pred hR ?_
           intro n hn
-          refine genStarts_ne hn ?_
+          refine genStarts_ne (m := 2) hn ?_
           decide)
       (by intro st hL
           exact (linkPairB_false_at_3 hL).elim)
@@ -232,7 +232,7 @@ theorem basesDistB_silent_1 {M : CodeModel} (F : PBigFacts M) {x : Execution}
       (by intro hR
           refine genCapRangeB_pred hR ?_
           intro n hn
-          refine genStarts_ne hn ?_
+          refine genStarts_ne (m := 3) hn ?_
           decide)
       (by intro st hL
           exact (linkPairB_false_at_4 hL).elim)
@@ -241,7 +241,7 @@ theorem basesDistB_silent_1 {M : CodeModel} (F : PBigFacts M) {x : Execution}
       (by intro hR
           refine genCapRangeB_pred hR ?_
           intro n hn
-          refine genStarts_ne hn ?_
+          refine genStarts_ne (m := 3) hn ?_
           decide)
       (by intro st hL
           exact (linkPairB_false_at_4 hL).elim)
@@ -253,7 +253,7 @@ theorem basesDistB_silent_1 {M : CodeModel} (F : PBigFacts M) {x : Execution}
       (by intro hR
           refine genCapRangeB_pred hR ?_
           intro n hn
-          refine genStarts_ne hn ?_
+          refine genStarts_ne (m := 4) hn ?_
           decide)
       (by intro st hL
           exact (linkPairB_false_at_5 hL).elim)
@@ -262,7 +262,7 @@ theorem basesDistB_silent_1 {M : CodeModel} (F : PBigFacts M) {x : Execution}
       (by intro hR
           refine genCapRangeB_pred hR ?_
           intro n hn
-          refine genStarts_ne hn ?_
+          refine genStarts_ne (m := 4) hn ?_
           decide)
       (by intro st hL
           exact (linkPairB_false_at_5 hL).elim)
@@ -287,7 +287,7 @@ theorem basesDistB_silent_1 {M : CodeModel} (F : PBigFacts M) {x : Execution}
       (by intro hR
           refine genCapRangeB_pred hR ?_
           intro n hn
-          refine genStarts_ne hn ?_
+          refine genStarts_ne (m := 6) hn ?_
           decide)
       (by intro st hL
           exact (linkPairB_false_at_7 hL).elim)
@@ -296,7 +296,7 @@ theorem basesDistB_silent_1 {M : CodeModel} (F : PBigFacts M) {x : Execution}
       (by intro hR
           refine genCapRangeB_pred hR ?_
           intro n hn
-          refine genStarts_ne hn ?_
+          refine genStarts_ne (m := 6) hn ?_
           decide)
       (by intro st hL
           exact (linkPairB_false_at_7 hL).elim)
@@ -332,7 +332,7 @@ theorem basesDistB_silent_1 {M : CodeModel} (F : PBigFacts M) {x : Execution}
       (by intro hR
           refine genCapRangeB_pred hR ?_
           intro n hn
-          refine genStarts_ne hn ?_
+          refine genStarts_ne (m := 9) hn ?_
           decide)
       (by intro st hL
           exact (linkPairB_false_at_10 hL).elim)
@@ -341,7 +341,7 @@ theorem basesDistB_silent_1 {M : CodeModel} (F : PBigFacts M) {x : Execution}
       (by intro hR
           refine genCapRangeB_pred hR ?_
           intro n hn
-          refine genStarts_ne hn ?_
+          refine genStarts_ne (m := 9) hn ?_
           decide)
       (by intro st hL
           exact (linkPairB_false_at_10 hL).elim)
@@ -377,7 +377,7 @@ theorem basesDistB_silent_1 {M : CodeModel} (F : PBigFacts M) {x : Execution}
       (by intro hR
           refine genCapRangeB_pred hR ?_
           intro n hn
-          refine genStarts_ne hn ?_
+          refine genStarts_ne (m := 12) hn ?_
           decide)
       (by intro st hL
           exact (linkPairB_false_at_13 hL).elim)
@@ -386,7 +386,7 @@ theorem basesDistB_silent_1 {M : CodeModel} (F : PBigFacts M) {x : Execution}
       (by intro hR
           refine genCapRangeB_pred hR ?_
           intro n hn
-          refine genStarts_ne hn ?_
+          refine genStarts_ne (m := 12) hn ?_
           decide)
       (by intro st hL
           exact (linkPairB_false_at_13 hL).elim)
