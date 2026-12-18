@@ -21,7 +21,8 @@ open Gabbro.Core.Axiomatic
 theorem reg0_set_two {l : Ctl} {v lb q : Nat} (hq : l.reg 0 = q) :
     ((l.set 2 v lb).next).reg 0 = q := by
   show upd l.reg 2 (v % 2 ^ 64) 0 = q
-  rw [updAtOther _ _ (show (0 : Reg) ≠ 2 by omega)]
+  have h02 : (0 : Reg) ≠ 2 := by omega
+  rw [updAtOther _ _ h02]
   exact hq
 
 /-- Step classification, acting case, for the ask-once family from a free start. -/
@@ -104,13 +105,13 @@ theorem cstep_inout_act_free {M : CodeModel} {txt : String} {base : Nat}
       omega
     · intro _
       refine ⟨((u.ctl 0).atJoin (M.code txt)).reg 0, ?_, ?_, rfl⟩
-      · show u.ref.askedBy ++ [(0, ((u.ctl 0).atJoin (M.code txt)).reg 0)] =
-          [(0, ((u.ctl 0).atJoin (M.code txt)).reg 0)]
-        rw [(hbaseCorr hpc).1]
-        rfl
       · show u.ref.asked ++ [((u.ctl 0).atJoin (M.code txt)).reg 0] =
           [((u.ctl 0).atJoin (M.code txt)).reg 0]
         rw [(hbaseCorr hpc).2.1]
+        rfl
+      · show u.ref.askedBy ++ [(0, ((u.ctl 0).atJoin (M.code txt)).reg 0)] =
+          [(0, ((u.ctl 0).atJoin (M.code txt)).reg 0)]
+        rw [(hbaseCorr hpc).1]
         rfl
     · exact htakenLe
     · exact hmsgMem
@@ -135,7 +136,7 @@ theorem cstep_inout_act_free {M : CodeModel} {txt : String} {base : Nat}
         m.label = 0 ∧ m.payload < 2 ^ 64 ∧ (0, m) ∈ u.ref.received := by
       intro m hm
       obtain ⟨hmem, -⟩ := newestReceived_some_mem hm
-      obtain ⟨-, hlab, hpay⟩ := href.2.2.2.2.2.2.2.2.2.2.2 (0, m) hmem
+      obtain ⟨-, hlab, hpay⟩ := href.2.2.2.2.2.2.2.2.2.2.2.1 (0, m) hmem
       exact ⟨hlab, hpay, hmem⟩
     set d := h.dur (.take 1 0) (u.uarch (h.timingCell (u.ref.dom 0)))
       (ctlView (u.ctl 0) (.take 1 0)) with hd
@@ -192,7 +193,7 @@ theorem cstep_inout_act_free {M : CodeModel} {txt : String} {base : Nat}
               (newestReceived u.ref 0 (((u.ctl 0).atJoin (M.code txt)).reg 0)) r = none
           rw [updAtOther _ _ hr, hmsgA r]
           exact hmsgInv r hr,
-        fun m hm => by ⟨(hnew m hm).1, (hnew m hm).2.1⟩,
+        fun m hm => ⟨(hnew m hm).1, (hnew m hm).2.1⟩,
         fun r hr => by
           show upd ((u.ctl 0).atJoin (M.code txt)).taken 1 u.ref.received.length r = 0
           rw [updAtOther _ _ hr]
