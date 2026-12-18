@@ -59,7 +59,8 @@ theorem memStepPred_event {M : CodeModel} {txt : String} {base : Nat}
     ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ |
     ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
     ⟨pcs, ns, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ |
-    ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩
+    ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ |
+    ⟨l, rfl⟩
   · have hemit : CEv.emit (some (.act 0 none false d cell w false)) =
         [.tick 0 d false, .touch 0 cell w] := rfl
     rw [hemit]
@@ -301,6 +302,14 @@ theorem memStepPred_event {M : CodeModel} {txt : String} {base : Nat}
     exact allSteps_cons ⟨True.intro, True.intro, True.intro, True.intro, True.intro,
       True.intro, True.intro⟩ (allSteps_cons ⟨True.intro, True.intro, True.intro,
       True.intro, True.intro, True.intro, True.intro⟩ allSteps_nil)
+
+  · have hemit : CEv.emit (some (.env (.drainDev l))) = [.drainDev l] := rfl
+    rw [hemit]
+    refine allSteps_cons ⟨?_, True.intro, True.intro, True.intro, True.intro,
+      True.intro, True.intro⟩ allSteps_nil
+    show memorySafeAt u.ref (.drainDev l)
+    cases hstep with
+    | env houtStep => exact houtStep.2
 
 /-- The combined predicate on the emitted run of a `p_mem` run from its start. -/
 theorem memStepPred_allSteps {M : CodeModel} {txt : String} {base : Nat}

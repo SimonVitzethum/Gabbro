@@ -54,7 +54,7 @@ theorem askOnceRun_memFree {M : CodeModel} {txt : String} {base : Nat}
     intro s r hr
     rcases hr with ⟨b, d, _, rfl, -⟩ | ⟨b, g, d, rfl⟩ | ⟨b, g, d, rf, rfl⟩ |
       ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | rfl | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
-      ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨d, rfl⟩ <;> exact True.intro)
+      ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨d, rfl⟩ | ⟨l, rfl⟩ <;> exact True.intro)
 
 /-- Ask provenance in a `p_mem` run: no ask and no effect cites an answer. -/
 theorem askProvenance_memFree {M : CodeModel} {txt : String} {base : Nat}
@@ -68,7 +68,7 @@ theorem askProvenance_memFree {M : CodeModel} {txt : String} {base : Nat}
     intro s r hr
     rcases hr with ⟨b, d, _, rfl, -⟩ | ⟨b, g, d, rfl⟩ | ⟨b, g, d, rf, rfl⟩ |
       ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | rfl | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
-      ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨d, rfl⟩ <;> exact True.intro)
+      ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨d, rfl⟩ | ⟨l, rfl⟩ <;> exact True.intro)
 
 /-- The A guarantees conjunct of `GabbroGoal` for `p_mem`: every run keeps every
     guarantee. -/
@@ -106,12 +106,12 @@ theorem k3m1_memFam_aGuaranteesFree {M : CodeModel} {txt : String} {base : Nat}
         intro s r hr
         rcases hr with ⟨b, d, _, rfl, -⟩ | ⟨b, g, d, rfl⟩ | ⟨b, g, d, rf, rfl⟩ |
           ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | rfl | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
-          ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨d, rfl⟩ <;> exact True.intro),
+          ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨d, rfl⟩ | ⟨l, rfl⟩ <;> exact True.intro),
       allSteps_allowed_mem hallowed (by
         intro s r hr
         rcases hr with ⟨b, d, _, rfl, -⟩ | ⟨b, g, d, rfl⟩ | ⟨b, g, d, rf, rfl⟩ |
           ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | rfl | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
-          ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨d, rfl⟩ <;> exact True.intro),
+          ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨d, rfl⟩ | ⟨l, rfl⟩ <;> exact True.intro),
       noDownFlow_memFree F hf hc hinit hr,
       ⟨cryptoHygienicAt_memFree F hf hc hinit hr,
        fun i j c₀ key₀ dest c₁ via₀ ev authBy₀ dur₀ hi _ _ _ _ =>
@@ -124,24 +124,24 @@ theorem k3m1_memFam_aGuaranteesFree {M : CodeModel} {txt : String} {base : Nat}
         intro s r hr
         rcases hr with ⟨b, d, _, rfl, -⟩ | ⟨b, g, d, rfl⟩ | ⟨b, g, d, rf, rfl⟩ |
           ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | rfl | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
-          ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨d, rfl⟩ <;> exact True.intro),
+          ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨d, rfl⟩ | ⟨l, rfl⟩ <;> exact True.intro),
       allSteps_allowed_mem hallowed (by
         intro s r hr
         rcases hr with ⟨b, d, _, rfl, -⟩ | ⟨b, g, d, rfl⟩ | ⟨b, g, d, rf, rfl⟩ |
           ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | rfl | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
-          ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨d, rfl⟩ <;> exact True.intro),
+          ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨d, rfl⟩ | ⟨l, rfl⟩ <;> exact True.intro),
       allSteps_allowed_mem hallowed (by
         intro s r hr
         rcases hr with ⟨b, d, _, rfl, -⟩ | ⟨b, g, d, rfl⟩ | ⟨b, g, d, rf, rfl⟩ |
           ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | rfl | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
-          ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨d, rfl⟩ <;> exact True.intro),
+          ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨d, rfl⟩ | ⟨l, rfl⟩ <;> exact True.intro),
       askProvenance_memFree F hf hc hinit hr,
       ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, faithful_memFree F hf hc hinit hr, ?_⟩
     · exact allSteps_allowed_mem hallowed (by
         intro s r hr
         rcases hr with ⟨b, d, _, rfl, -⟩ | ⟨b, g, d, rfl⟩ | ⟨b, g, d, rf, rfl⟩ |
           ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | rfl | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
-          ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨d, rfl⟩ <;> exact True.intro)
+          ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨d, rfl⟩ | ⟨l, rfl⟩ <;> exact True.intro)
     · refine ⟨fun i j hrace => ?_, fun i f c cap e hi _ _ _ _ _ =>
         absurd rfl (allowed_ne_endCtx_mem (hallowed _ (List.mem_of_getElem? hi))),
         fun i c d' z cz e hi _ _ =>
@@ -177,14 +177,14 @@ theorem k3m1_memFam_aGuaranteesFree {M : CodeModel} {txt : String} {base : Nat}
         intro s r hr
         rcases hr with ⟨b, d, _, rfl, -⟩ | ⟨b, g, d, rfl⟩ | ⟨b, g, d, rf, rfl⟩ |
           ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | rfl | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
-          ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨d, rfl⟩ <;> exact True.intro),
+          ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨d, rfl⟩ | ⟨l, rfl⟩ <;> exact True.intro),
         fun i c p hi => absurd rfl (allowed_ne_require_mem
           (hallowed _ (List.mem_of_getElem? hi)))⟩
     · exact allSteps_allowed_mem hallowed (by
         intro s r hr
         rcases hr with ⟨b, d, _, rfl, -⟩ | ⟨b, g, d, rfl⟩ | ⟨b, g, d, rf, rfl⟩ |
           ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | rfl | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
-          ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨d, rfl⟩ <;> first | exact True.intro |
+          ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨d, rfl⟩ | ⟨l, rfl⟩ <;> first | exact True.intro |
           exact fun img _ => hrecover img)
     · intro k _ img _
       exact hrecover img
@@ -192,12 +192,12 @@ theorem k3m1_memFam_aGuaranteesFree {M : CodeModel} {txt : String} {base : Nat}
         intro s r hr
         rcases hr with ⟨b, d, _, rfl, -⟩ | ⟨b, g, d, rfl⟩ | ⟨b, g, d, rf, rfl⟩ |
           ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | rfl | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
-          ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨d, rfl⟩ <;> exact True.intro)
+          ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨d, rfl⟩ | ⟨l, rfl⟩ <;> exact True.intro)
     · exact allSteps_allowed_mem hallowed (by
         intro s r hr
         rcases hr with ⟨b, d, _, rfl, -⟩ | ⟨b, g, d, rfl⟩ | ⟨b, g, d, rf, rfl⟩ |
           ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | rfl | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
-          ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨d, rfl⟩ <;> refine ⟨?_, ?_, ?_⟩ <;>
+          ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨d, rfl⟩ | ⟨l, rfl⟩ <;> refine ⟨?_, ?_, ?_⟩ <;>
           first
             | (intro d lim hlim; rw [hmem d] at hlim; cases hlim)
             | (intro l lim c rank hlim _; rw [hhold l] at hlim; cases hlim)
@@ -206,7 +206,7 @@ theorem k3m1_memFam_aGuaranteesFree {M : CodeModel} {txt : String} {base : Nat}
         intro s r hr
         rcases hr with ⟨b, d, _, rfl, -⟩ | ⟨b, g, d, rfl⟩ | ⟨b, g, d, rf, rfl⟩ |
           ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | rfl | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
-          ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨d, rfl⟩ <;> exact True.intro)
+          ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨d, rfl⟩ | ⟨l, rfl⟩ <;> exact True.intro)
   · intro i j c c' l r r' _ hi
     exact absurd rfl (allowed_ne_lockAcquire_mem (hallowed _ (List.mem_of_getElem? hi)))
   · exact typed_memFree F hf hc hinit hr
@@ -214,19 +214,19 @@ theorem k3m1_memFam_aGuaranteesFree {M : CodeModel} {txt : String} {base : Nat}
       intro s r hr
       rcases hr with ⟨b, d, _, rfl, -⟩ | ⟨b, g, d, rfl⟩ | ⟨b, g, d, rf, rfl⟩ |
         ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | rfl | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
-        ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨d, rfl⟩ <;> exact True.intro)
+        ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨d, rfl⟩ | ⟨l, rfl⟩ <;> exact True.intro)
   · exact storesWithinLabel_memFree F hf hc hinit hr
   · exact allSteps_allowed_mem hallowed (by
       intro s r hr
       rcases hr with ⟨b, d, _, rfl, -⟩ | ⟨b, g, d, rfl⟩ | ⟨b, g, d, rf, rfl⟩ |
         ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | rfl | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
-        ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨d, rfl⟩ <;> exact True.intro)
+        ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨d, rfl⟩ | ⟨l, rfl⟩ <;> exact True.intro)
   · exact readsFromReal_memFree F hf hc hinit hr
   · exact allSteps_allowed_mem hallowed (by
       intro s r hr
       rcases hr with ⟨b, d, _, rfl, -⟩ | ⟨b, g, d, rfl⟩ | ⟨b, g, d, rf, rfl⟩ |
         ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | rfl | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
-        ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨d, rfl⟩ <;> first | exact True.intro |
+        ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨d, rfl⟩ | ⟨l, rfl⟩ <;> first | exact True.intro |
         exact fun hrel => by cases hrel)
   · intro ch ts hch
     rw [hproto ch] at hch
@@ -235,7 +235,7 @@ theorem k3m1_memFam_aGuaranteesFree {M : CodeModel} {txt : String} {base : Nat}
       intro s r hr
       rcases hr with ⟨b, d, _, rfl, -⟩ | ⟨b, g, d, rfl⟩ | ⟨b, g, d, rf, rfl⟩ |
         ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | rfl | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
-        ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨d, rfl⟩ <;> first | exact True.intro |
+        ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨d, rfl⟩ | ⟨l, rfl⟩ <;> first | exact True.intro |
         exact fun rr hr' => by
           change (M.decl txt).reach 0 = some rr at hr'
           rw [hreach 0] at hr'
@@ -245,7 +245,7 @@ theorem k3m1_memFam_aGuaranteesFree {M : CodeModel} {txt : String} {base : Nat}
       intro s r hr
       rcases hr with ⟨b, d, _, rfl, -⟩ | ⟨b, g, d, rfl⟩ | ⟨b, g, d, rf, rfl⟩ |
         ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | rfl | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
-        ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨d, rfl⟩ <;> exact True.intro)
+        ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨d, rfl⟩ | ⟨l, rfl⟩ <;> exact True.intro)
 
 /-- The free-start A guarantees conjunct at `p_mem`. -/
 theorem k3m1_mem_aGuaranteesFree {M : CodeModel} (hE : M.elaborate = elaborateText) :
