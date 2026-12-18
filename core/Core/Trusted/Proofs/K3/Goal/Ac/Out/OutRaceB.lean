@@ -50,6 +50,7 @@ theorem out_access_order_atomic {hw : Hw} {r : Step} (hr : AllowedOutFree hw r)
   · cases haccess
   · cases haccess
     rw [horder]
+    rfl
   · cases haccess
   · cases haccess
   · cases haccess
@@ -88,15 +89,15 @@ theorem out_capUsed_cases {hw : Hw} {r : Step} (hr : AllowedOutFree hw r) {u : C
   · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨b, g, rfl, (Option.some.inj hbind).symm⟩)))
   · cases hbind
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨cap, ev, rfl,
-      (Option.some.inj hbind).symm⟩)))
+      (Option.some.inj hbind).symm⟩)))))
   · cases hbind
   · cases hbind
   · cases hbind
   · cases hbind
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨dd, cap, rfl,
-      (Option.some.inj hbind).symm⟩)))
+      (Option.some.inj hbind).symm⟩))))))
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨dd, cap, rfl,
-      (Option.some.inj hbind).symm⟩)))
+      (Option.some.inj hbind).symm⟩)))))))
   · cases hbind
   · cases hbind
   · cases hbind
@@ -135,6 +136,16 @@ theorem out_capEnded_form {hw : Hw} {r : Step} (hr : AllowedOutFree hw r) {e : C
   · cases hbind
   · cases hbind
 
+/-- A bind equation on a run entry names the entry and its image. -/
+theorem out_bind_some_exists {run : Run} {i : Nat} {f : Step → Option Cap} {u : Cap}
+    (hu : (run[i]?).bind f = some u) : ∃ x, run[i]? = some x ∧ f x = some u := by
+  cases hxi : run[i]? with
+  | none =>
+    simp only [hxi, Option.bind_none] at hu
+    cases hu
+  | some x =>
+    exact ⟨x, rfl, by simpa only [hxi, Option.bind_some] using hu⟩
+
 /-- Every race of an allowed run of `p_out` is an outside grant or share of a
     cell followed by its revoke (the case of `OutRaceA`). -/
 theorem out_stepRace_cases {hw : Hw} {s : State} {run : Run}
@@ -162,8 +173,8 @@ theorem out_stepRace_cases {hw : Hw} {s : State} {run : Run}
       cases h
     · rw [h2] at h
       cases h
-  · obtain ⟨x, hxeq, hxu⟩ := Option.bind_eq_some.mp hu
-    obtain ⟨y, hyeq, hyv⟩ := Option.bind_eq_some.mp he
+  · obtain ⟨x, hxeq, hxu⟩ := out_bind_some_exists hu
+    obtain ⟨y, hyeq, hyv⟩ := out_bind_some_exists he
     obtain ⟨b2, g2, hyform, heeq⟩ :=
       out_capEnded_form (hallowed _ (List.mem_of_getElem? hyeq)) hyv
     have hj2 : run[j]? = some (.revoke 0 ⟨b2, g2, true⟩) :=
@@ -198,7 +209,7 @@ theorem out_stepRace_cases {hw : Hw} {s : State} {run : Run}
         · refine StepHb.sync ⟨hij, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
             (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
             (Or.inl ⟨1, cap, ev, none, 0, 0, ⟨b2, g2, true⟩, hi2, hj2, hloc, hgen,
-              by decide, ?_, ?_⟩)))))))))))⟩
+              by decide, ?_, ?_⟩))))))))))))⟩
           · intro k _ c0 dd0 hsp
             exact out_free_ne_spawn (hallowed _ (List.mem_of_getElem? hsp)) hsp
           · intro k hk1 hk2 hk
