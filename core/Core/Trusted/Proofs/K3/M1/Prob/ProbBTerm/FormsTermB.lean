@@ -247,7 +247,7 @@ theorem crashPairs_pairwise_term {dom : Ctx → Nat} {dur : Option (Nat × Nat)}
     · have hbeq : (match e with | .crash => true | _ => false) = false := by
         rcases hformE with rfl | ⟨dd, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ |
           ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | rfl | rfl | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ |
-          ⟨l, rfl⟩
+          ⟨l, rfl⟩ | ⟨l, rfl⟩
         · rfl
         · rfl
         · rfl
@@ -255,6 +255,7 @@ theorem crashPairs_pairwise_term {dom : Ctx → Nat} {dur : Option (Nat × Nat)}
         · rfl
         · rfl
         · exact absurd rfl hcrash
+        · rfl
         · rfl
         · rfl
         · rfl
@@ -323,7 +324,7 @@ theorem thread_crashPairs_term {dom : Ctx → Nat} {dur : Option (Nat × Nat)} {
     · have hbeq : (match e with | .crash => true | _ => false) = false := by
         rcases hformE with rfl | ⟨dd, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ |
           ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | rfl | rfl | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ |
-          ⟨l, rfl⟩
+          ⟨l, rfl⟩ | ⟨l, rfl⟩
         · rfl
         · rfl
         · rfl
@@ -331,6 +332,7 @@ theorem thread_crashPairs_term {dom : Ctx → Nat} {dur : Option (Nat × Nat)} {
         · rfl
         · rfl
         · exact absurd rfl hcrash
+        · rfl
         · rfl
         · rfl
         · rfl

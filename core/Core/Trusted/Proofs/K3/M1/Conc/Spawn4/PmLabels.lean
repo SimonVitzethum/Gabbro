@@ -371,7 +371,8 @@ def PmPcFact (u v : CSys) (l : Option (CEv × Bool)) : Prop :=
   (∃ x, l = some (.env (.writeBack x), false) ∧ ∀ c', (v.ctl c').pc = (u.ctl c').pc) ∨
   (∃ c pc n sc ds, l = some (.spec c pc n 0 0 sc ds, false) ∧
     ∀ c', (v.ctl c').pc = (u.ctl c').pc) ∨
-  (∃ cell w, l = some (FamB.f1NoiseLabel cell w)) ∨ ∃ x, l = some (.env (.drainDev x), false) ∧ ∀ c', (v.ctl c').pc = (u.ctl c').pc
+  (∃ cell w, l = some (FamB.f1NoiseLabel cell w) ∧ ∀ c', (v.ctl c').pc = (u.ctl c').pc) ∨
+  ∃ x, l = some (.env (.drainDev x), false) ∧ ∀ c', (v.ctl c').pc = (u.ctl c').pc
 
 
 end Gabbro.Core.Goal.M1
