@@ -334,7 +334,7 @@ theorem updates_to_upd (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfres
       left
       rw [he]
       show (e.kind.writes && decide (e.loc = l)) = true
-      rw [hw, decide_eq_true hl]
+      simp only [hw, decide_eq_true hl, Bool.and_true]
       rfl
     · rw [hx] at he
       rw [Bool.and_eq_true]
@@ -363,9 +363,9 @@ theorem updates_to_upd (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfres
       rw [he] at hz'
       cases e with
       | access => cases hz'
-      | devWrite _ _ => simp only [zeroesIn] at hz'
-      | drainDev _ => simp only [zeroesIn] at hz'
-      | flushDev _ _ _ => simp only [zeroesIn] at hz'
+      | devWrite _ _ => simp only [zeroesIn, Bool.false_eq_true] at hz'
+      | drainDev _ => simp only [zeroesIn, Bool.false_eq_true] at hz'
+      | flushDev _ _ _ => simp only [zeroesIn, Bool.false_eq_true] at hz'
       | _ => simp only [updatesIn, setsIn, hz', Bool.true_or]
   · cases hfault with
     | intro v hf =>
