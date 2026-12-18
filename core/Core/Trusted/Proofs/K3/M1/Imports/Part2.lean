@@ -337,3 +337,4 @@ public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.EmitB5
 public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.EmitB6
 public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB
 public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitCells
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitQuar
