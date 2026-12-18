@@ -121,13 +121,13 @@ theorem f1Free_cells_none_after {decl : Decl} {Ls Ch : Nat} {init : State}
     intro l
     have hr := hallowed r List.mem_cons_self
     have hcells' : ∀ x, (r.apply init).cells x = none := by
-      intro x
-      rcases hr with ⟨x, rfl⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
+      intro loc
+      rcases hr with ⟨q, rfl⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
         ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;>
         first
-          | exact hinit x
-          | (show (init.cells x).map (fun cell => { cell with state := CellState.freed }) = none
-             rw [hinit x]
+          | exact hinit loc
+          | (show (init.cells loc).map (fun cell => { cell with state := CellState.freed }) = none
+             rw [hinit loc]
              rfl)
     exact ih hcells' (fun r' hr' => hallowed r' (List.mem_cons_of_mem _ hr')) l
 
