@@ -56,17 +56,17 @@ theorem out_act_free_late {hw : Hw} (hpw : hw.pageWords ≠ 0)
         rw [updAtSelf]
         exact Nat.mod_eq_of_lt (by omega)
       · intro h
-        rcases h with h | h <;> rw [hpcv] at h <;> omega
+        rcases h with h | h <;> simp only [hpcv] at h <;> omega
       · intro h
-        rw [hpcv] at h; omega
-      · intro h; rw [hpcv] at h; omega
-      · intro h; rw [hpcv] at h; omega
+        simp only [hpcv] at h; omega
+      · intro h; simp only [hpcv] at h; omega
+      · intro h; simp only [hpcv] at h; omega
       · intro h
-        rcases h with h | h | h | h | h <;> rw [hpcv] at h <;> omega
+        rcases h with h | h | h | h | h <;> simp only [hpcv] at h <;> omega
       · intro h
-        rcases h with h | h <;> rw [hpcv] at h <;> omega
-      · intro h; rw [hpcv] at h; omega
-      · intro h; rw [hpcv] at h; omega
+        rcases h with h | h <;> simp only [hpcv] at h <;> omega
+      · intro h; simp only [hpcv] at h; omega
+      · intro h; simp only [hpcv] at h; omega
       · exact ⟨b, g, hcap1, hprog, hheld0⟩
     · -- share at `22`
       rw [hpc, out_instr22] at hinstr
