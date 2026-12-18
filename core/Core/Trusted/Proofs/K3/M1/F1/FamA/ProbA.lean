@@ -330,7 +330,9 @@ theorem f1_fault_step {code : Code} {decl : Decl} {K Ls Ch : Nat} (hF : F1Facts 
       · rfl
       · refine ⟨hinvW, ?_, ?_, hpUarch, hpTimeline, ?_, huSec, huWri, hvSec, hvWri⟩
         · exact (cstep_f1_class hF.cases hF.entry hF.outside hc hvInv
-            (CStep.env hout')).1
+            (CStep.env hout') :
+            F1Inv decl K ⟨Step.apply v.ref Step.crash,
+              afterOutside code Step.crash v.ctl, v.uarch, v.timeline⟩).1
         · simp only [afterOutside, hpCtl]
         · refine ⟨hpCells, hpHeld, hpDom, hpEnded, hpEvents, hpElapsed, hpNonces, hpKeysU,
             hpKeysO, hpLocks, hpAsked, hpMarked, hpDirty, ?_, hpAskedBy, hpLockRank, hpSecretW,
@@ -345,7 +347,8 @@ theorem f1_fault_step {code : Code} {decl : Decl} {K Ls Ch : Nat} (hF : F1Facts 
           List.not_mem_nil, or_false] at hst
         subst hst
         exact Or.inr (Or.inr (Or.inr (Or.inl ⟨m, rfl, hl, hp⟩)))
-    · have hinvW : F1Inv decl K _ :=
+    · have hinvW : F1Inv decl K ⟨Step.apply u.ref Step.crash,
+          afterOutside code Step.crash u.ctl, u.uarch, u.timeline⟩ :=
         (cstep_f1_class hF.cases hF.entry hF.outside hc huInv (CStep.env hout)).1
       have hout' : OutsideStep decl h h.confined h.faults h.crashes v.ref
           Step.crash := hout
@@ -353,7 +356,9 @@ theorem f1_fault_step {code : Code} {decl : Decl} {K Ls Ch : Nat} (hF : F1Facts 
       · rfl
       · refine ⟨hinvW, ?_, rfl, hpUarch, hpTimeline, ?_, ?_, ?_, ?_, ?_⟩
         · exact (cstep_f1_class hF.cases hF.entry hF.outside hc hvInv
-            (CStep.env hout')).1
+            (CStep.env hout') :
+            F1Inv decl K ⟨Step.apply v.ref Step.crash,
+              afterOutside code Step.crash v.ctl, v.uarch, v.timeline⟩).1
         · refine ⟨?_, rfl, hpStartDom, rfl, hpEvents, hpElapsed, hpNonces, hpKeysU, hpKeysO,
             rfl, rfl, rfl, rfl, rfl, rfl, hpLockRank, ?_, ?_, rfl, hpAcqAt, hpAcqDom, hpShared,
             hpStartDom, hpNextT, hpNextT, rfl, hpBypass, rfl, hpRevoked, hpCreator, rfl, rfl,
@@ -380,7 +385,9 @@ theorem f1_fault_step {code : Code} {decl : Decl} {K Ls Ch : Nat} (hF : F1Facts 
       · rfl
       · refine ⟨hinvW, ?_, ?_, hpUarch, hpTimeline, ?_, huSec, huWri, hvSec, hvWri⟩
         · exact (cstep_f1_class hF.cases hF.entry hF.outside hc hvInv
-            (CStep.env hout')).1
+            (CStep.env hout') :
+            F1Inv decl K ⟨Step.apply v.ref Step.crash,
+              afterOutside code Step.crash v.ctl, v.uarch, v.timeline⟩).1
         · simp only [afterOutside, hpCtl]
         · refine ⟨hpCells, hpHeld, hpDom, hpEnded, hpEvents, hpElapsed, hpNonces, hpKeysU,
             hpKeysO, hpLocks, hpAsked, hpMarked, ?_, hpPrompted, hpAskedBy, hpLockRank,
