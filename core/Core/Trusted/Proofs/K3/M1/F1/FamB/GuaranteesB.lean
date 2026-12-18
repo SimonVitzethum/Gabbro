@@ -164,7 +164,7 @@ theorem f1_bGuarantees {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : 
     · intro i ev c hh hi huses
       rcases hform i ev hi with rfl | ⟨dd, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl |
         ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨l0, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ | ⟨l, rfl⟩ <;>
-        dsimp only [Ev.UsesMem] at huses <;> cases huses
+        simp only [Ev.Uses] at huses <;> cases huses
     · intro f g base gen hf _
       rcases hf with ⟨c, hh, d, shp, he⟩ | ⟨c, hh, he⟩ | ⟨c, hh, he⟩
       · exact (hno_free f c hh d shp he.1).elim
@@ -178,11 +178,30 @@ theorem f1_bGuarantees {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : 
         ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;> cases heq
     · intro i e a c m hi hcite _
       rcases hform i e hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m2, heq, -, -⟩ | heq |
-        ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨ld, heq⟩ <;>
+        ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨ld, heq⟩
+      · rw [heq] at hcite
+        cases hcite
+      · rw [heq] at hcite
+        cases hcite
+      · rw [heq] at hcite
+        cases hcite
+      · rw [heq] at hcite
+        cases hcite
+      · rw [heq] at hcite
+        cases hcite
+      · rw [heq] at hcite
+        cases hcite
+      · rw [heq] at hcite
+        cases hcite
+      · rw [heq] at hcite
+        cases hcite
+      · rw [heq] at hcite
+        cases hcite
+      · rw [heq] at hcite
         cases hcite
     · intro i c m ch r a hi
       rcases hform i _ hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m2, heq, -, -⟩ | heq |
-        ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩
+        ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩
       · cases heq
         exact hndf
       all_goals cases heq
