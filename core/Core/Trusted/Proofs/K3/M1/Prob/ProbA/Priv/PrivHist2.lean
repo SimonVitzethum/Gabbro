@@ -201,17 +201,17 @@ theorem priv_hist_facts_step_none_rest {M : CodeModel} (hE : M.elaborate = elabo
     (hrecvAt : recvAtPriv a (lastState (M.init p_priv) h0) = none)
     (hd : Drawable ((randomDraw (Decl.ofText p_priv)
       (privAdv hw (M.init p_priv) a h0).1).map (fun r => r.2.2)) d) :
-    (∀ q, newestReceived (lastState (M.init p_priv) (h0 ++ [actChoice (elaborateText p_priv) hw (lastState (M.init p_priv) h0) 0])).ref 0 q = none ↔
+    (∀ q, newestReceived ((actChoice (elaborateText p_priv) hw (lastState (M.init p_priv) h0) 0).2).ref 0 q = none ↔
       recvEvCount (Decl.ofText p_priv) 0 q (h0 ++ [actChoice (elaborateText p_priv) hw (lastState (M.init p_priv) h0) 0]) = 0) ∧
     (∀ ch ∈ h0 ++ [actChoice (elaborateText p_priv) hw (lastState (M.init p_priv) h0) 0],
       (∀ c1 r vv dd cell w rd, ch.1 = some (.act c1 r vv dd cell w rd) →
         ∀ c2 m2, r ≠ some (.recv c2 m2)) ∧
       (∀ c2 m2, ch.1 = some (.env (.recv c2 m2)) → c2 = 0)) ∧
-    (14 ≤ ((lastState (M.init p_priv) (h0 ++ [actChoice (elaborateText p_priv) hw (lastState (M.init p_priv) h0) 0])).ctl 0).pc →
+    (14 ≤ (((actChoice (elaborateText p_priv) hw (lastState (M.init p_priv) h0) 0).2).ctl 0).pc →
       1 ≤ asksBy 0 0 (h0 ++ [actChoice (elaborateText p_priv) hw (lastState (M.init p_priv) h0) 0])) ∧
-    (17 ≤ ((lastState (M.init p_priv) (h0 ++ [actChoice (elaborateText p_priv) hw (lastState (M.init p_priv) h0) 0])).ctl 0).pc →
+    (17 ≤ (((actChoice (elaborateText p_priv) hw (lastState (M.init p_priv) h0) 0).2).ctl 0).pc →
       1 ≤ asksBy 0 1 (h0 ++ [actChoice (elaborateText p_priv) hw (lastState (M.init p_priv) h0) 0])) ∧
-    (20 ≤ ((lastState (M.init p_priv) (h0 ++ [actChoice (elaborateText p_priv) hw (lastState (M.init p_priv) h0) 0])).ctl 0).pc →
+    (20 ≤ (((actChoice (elaborateText p_priv) hw (lastState (M.init p_priv) h0) 0).2).ctl 0).pc →
       1 ≤ asksBy 0 2 (h0 ++ [actChoice (elaborateText p_priv) hw (lastState (M.init p_priv) h0) 0])) := by
   set u := lastState (M.init p_priv) h0 with hu
   have hstarted : u.ref.started 0 = true := priv_started0 hinv
