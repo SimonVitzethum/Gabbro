@@ -239,8 +239,8 @@ theorem basesDistB_succ_4 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw 
               (by intro st hL
                   rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hL
                   exact (linkPairB_at_62 hL).1)
-            rw [emitAlloc_cap_ne hKk, emitAlloc_cap_ne hJk, tctl_atJoin_cap, tctl_atJoin_cap]
-            exact hE K J hKJ hactK hactJ (genB_alive hgenB hactK) (genB_alive hgenB hactJ)
+                  rw [emitAlloc_cap_ne hKk, emitAlloc_cap_ne hJk, tctl_atJoin_cap, tctl_atJoin_cap]
+                  exact hE K J hKJ hactK hactJ (genB_alive hgenB hactK) (genB_alive hgenB hactJ)
     · intro K J hKJ hK' hJ' hlK hlJ
       by_cases hKk : K = 1
       · subst hKk
@@ -286,8 +286,8 @@ theorem basesDistB_succ_4 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw 
               (by intro st hL
                   rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hL
                   exact (linkPairB_at_62 hL).1)
-            rw [emitAlloc_cap_ne hKk, emitAlloc_cap_ne hJk, tctl_atJoin_cap, tctl_atJoin_cap]
-            exact hE K J hKJ hactK hactJ (genB_alive hgenB hactK) (genB_alive hgenB hactJ)
+                  rw [emitAlloc_cap_ne hKk, emitAlloc_cap_ne hJk, tctl_atJoin_cap, tctl_atJoin_cap]
+                  exact hE K J hKJ hactK hactJ (genB_alive hgenB hactK) (genB_alive hgenB hactJ)
     · cases hem
     · cases hem
     · cases hem
