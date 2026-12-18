@@ -293,7 +293,7 @@ theorem hb_append_iff_gen {y : Execution} (hWF : y.WellFormed)
           exact hnosp ⟨s, c0, d0, hsj, hsp⟩
         exact Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
           ⟨h, cg, ddg, ag, shpg, c, h2, hiEv', hjEv', hbase, hgen, hij2, hnoc', hctx, hnosp'⟩))))))))
-      · have hiEv' : y.event i = some (.share csh ddsh h shpsh) := by)
+      · have hiEv' : y.event i = some (.share csh ddsh h shpsh) := by
           rw [← hevEq hi]
           exact hiEv
         have hjEv' : y.event j = some (.revoke c h2) := by
