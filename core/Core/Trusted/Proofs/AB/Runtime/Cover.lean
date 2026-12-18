@@ -310,6 +310,16 @@ theorem faults_to_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Nat
   rw [hf]
   exact decide_eq_true rfl
 
+/-- An event that creates no cell creates no durable cell again. -/
+theorem keepsIn_none_of {evs : List Ev} {u : Nat} (h : allocExtent evs[u]? = none) : keepsIn dR evs u = false := by
+  rcases dR with _ | ⟨b, n⟩
+  · rfl
+  · show (allocAt b evs[u]? && decide (allocExtent evs[u]? = some n) &&
+        keyFlowsInto (lastKeyAt evs b u) (allocKey evs[u]?)) = false
+    rw [h, decide_eq_false (fun (h : (none : Option Nat) = some n) => Option.some_ne_none n h.symm), Bool.and_false,
+      Bool.false_and]
+
+
 theorem updates_to_upd (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfresh : FreshGen (Execution.ofList R dom dR))
     (hcov : CovInv evs) {u : Nat} {l : Loc} (hu : u < evs.length) (h : (Execution.ofList R dom dR).Updates u l) :
     effIn dR evs l u = true := by
@@ -319,6 +329,7 @@ theorem updates_to_upd (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfres
   · rw [hx] at he
     rw [Bool.and_eq_true]
     refine ⟨?_, by rw [Bool.not_eq_true']; exact keepsIn_none_of (by rw [he]; rfl)⟩
+    rw [Bool.or_eq_true]
     left
     rw [he]
     show (e.kind.writes && decide (e.loc = l)) = true
@@ -327,6 +338,7 @@ theorem updates_to_upd (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfres
   · rw [hx] at he
     rw [Bool.and_eq_true]
     refine ⟨?_, by rw [Bool.not_eq_true']; exact keepsIn_none_of (by rw [he]; rfl)⟩
+    rw [Bool.or_eq_true]
     right
     unfold drainedAt
     rw [he]
@@ -343,6 +355,7 @@ theorem updates_to_upd (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfres
   · have hz' := zeroes_to_in hpre hfresh hcov hu hz
     rw [Bool.and_eq_true]
     refine ⟨?_, by rw [Bool.not_eq_true']; exact zeroes_not_keeps hpre hu hz⟩
+    rw [Bool.or_eq_true]
     left
     cases he : evs[u]? with
     | none => rw [he] at hz'; cases hz'
@@ -354,19 +367,11 @@ theorem updates_to_upd (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfres
   · have hf' : evs[u]? = some (.fault l v) := by rw [← hx]; exact hf
     rw [Bool.and_eq_true]
     refine ⟨?_, by rw [Bool.not_eq_true']; exact keepsIn_none_of (by rw [hf']; rfl)⟩
+    rw [Bool.or_eq_true]
     left
     rw [hf']
     show (zeroesIn evs l (some (Ev.fault l v)) || decide (l = l)) = true
     rw [decide_eq_true rfl, Bool.or_true]
-
-/-- An event that creates no cell creates no durable cell again. -/
-theorem keepsIn_none_of {evs : List Ev} {u : Nat} (h : allocExtent evs[u]? = none) : keepsIn dR evs u = false := by
-  rcases dR with _ | ⟨b, n⟩
-  · rfl
-  · show (allocAt b evs[u]? && decide (allocExtent evs[u]? = some n) &&
-        keyFlowsInto (lastKeyAt evs b u) (allocKey evs[u]?)) = false
-    rw [h, decide_eq_false (fun (h : (none : Option Nat) = some n) => Option.some_ne_none n h.symm), Bool.and_false,
-      Bool.false_and]
 
 /-- An update of B is one the reading counts. -/
 theorem updates_to_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfresh : FreshGen (Execution.ofList R dom dR))
@@ -378,7 +383,7 @@ theorem updates_to_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfresh
 theorem updates_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Nat} {l : Loc} (hu : u < evs.length)
     (h : effIn dR evs l u = true) : (Execution.ofList R dom dR).Updates u l := by
   unfold effIn at h
-  rw [Bool.and_eq_true, Bool.not_eq_true'] at h
+  rw [Bool.and_eq_true, Bool.or_eq_true, Bool.not_eq_true'] at h
   have hx : (Execution.ofList R dom dR).event u = evs[u]? := hpre u hu
   rcases h.1 with hup | hdrain
   · cases he : evs[u]? with
@@ -408,7 +413,7 @@ theorem updates_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Na
       rw [he] at hdrain
       cases e with
       | drainDev l' =>
-        show (decide (l' = l) && (List.range u).any (fun w => match evs[w]? with
+        change (decide (l' = l) && (List.range u).any (fun w => match evs[w]? with
           | some (.devWrite _ ee) => ee.kind.writes && decide (ee.loc = l) | _ => false)) = true at hdrain
         rw [Bool.and_eq_true, decide_eq_true_eq] at hdrain
         obtain ⟨w, hwmem, hpred⟩ := List.any_eq_true.mp hdrain.2
@@ -419,7 +424,7 @@ theorem updates_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Na
           rw [hw2] at hpred
           cases e2 with
           | devWrite hh ee =>
-            show (ee.kind.writes && decide (ee.loc = l)) = true at hpred
+            change (ee.kind.writes && decide (ee.loc = l)) = true at hpred
             rw [Bool.and_eq_true, decide_eq_true_eq] at hpred
             exact Or.inl (Or.inr ⟨l', w, hh, ee, by rw [hx, he], hdrain.1,
               by rw [← hpre w (hlt.trans hu), hw2], hpred.1, hpred.2, hlt⟩)
