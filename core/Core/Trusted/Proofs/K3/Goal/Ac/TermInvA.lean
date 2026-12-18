@@ -141,8 +141,8 @@ theorem term_outside_free {hw : Hw} (hf : hw.faults = false) {s : State} (hs : R
       exact hl
   · exact Or.inr (Or.inl rfl)
   · exact Or.inr (Or.inr ⟨_, rfl⟩)
-  · obtain ⟨-, c, v, hc⟩ := hOut
-    rw [hpend] at hc
-    cases hc
+  · obtain ⟨-, c, v, hmem, -⟩ := hOut
+    rw [hpend] at hmem
+    cases hmem
 
 end Gabbro.Core.Goal.M1.Ac
