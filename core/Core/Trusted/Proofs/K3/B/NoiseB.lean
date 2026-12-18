@@ -307,7 +307,7 @@ theorem execsB_of_mem {evs : List Ev}
     fun i cell w hi => htouches cell,
     fun i l hi => (mem4_no_writeBack hmem hi).elim,
     fun i l hi => (mem4_no_drainDev hmem hi).elim,
-    fun i h e hi => (mem4_no_devWrite hmem hi).elim⟩,
+    fun i h e hi => (mem4_no_devWrite hmem hi).elim, ?_, rfl⟩,
     (p0_selections.2.2.1).symm, fun i c m hi => (mem4_no_recv hmem hi).elim,
     fun i hh e a d hi => (mem4_no_access hmem hi).elim,
     fun i l v hi => (mem4_no_fault hmem hi).elim,
