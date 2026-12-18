@@ -12,6 +12,13 @@ namespace Gabbro.Core.Goal
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
+/-- Every step of a run satisfying a per-step predicate at every allowed free-start step
+    satisfies it in the run. -/
+theorem allStepsFree_allowed {init : State} {run : Run} (hallowed : ∀ r ∈ run, AllowedStepFree r)
+    {P : State → Step → Prop} (hP : ∀ s r, AllowedStepFree r → P s r) : AllSteps init run P := by
+  intro k st hk
+  exact hP _ st (hallowed st (List.mem_of_getElem? hk))
+
 theorem k3_aGuaranteesFree : ∀ p h, M0.accepts p → M0.rowsHold p h → h.faults = false →
     h.cpuFaults = false → ∀ (s : State) (ctl : Ctx → Ctl), AdmissibleStart s →
       s.dom = M0.initDom p → s.durRegion = durableOfText p → AdmissibleCtl (M0.code p) ctl →
@@ -35,23 +42,23 @@ theorem k3_aGuaranteesFree : ∀ p h, M0.accepts p → M0.rowsHold p h → h.fau
       rw [hnone] at hb
       cases hb
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · refine ⟨allSteps_allowed hallowed (by
+  · refine ⟨allStepsFree_allowed hallowed (by
         intro s r hr
         rcases hr with ⟨m, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
           ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> exact True.intro),
-      allSteps_allowed hallowed (by
+      allStepsFree_allowed hallowed (by
         intro s r hr
         rcases hr with ⟨m, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
           ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> exact True.intro),
-      allSteps_allowed hallowed (by
+      allStepsFree_allowed hallowed (by
         intro s r hr
         rcases hr with ⟨m, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
           ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> exact True.intro),
-      allSteps_allowed hallowed (by
+      allStepsFree_allowed hallowed (by
         intro s r hr
         rcases hr with ⟨m, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
           ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> first | exact True.intro | exact rfl),
-      ⟨allSteps_allowed hallowed (by
+      ⟨allStepsFree_allowed hallowed (by
         intro s r hr
         rcases hr with ⟨m, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
           ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> exact True.intro),
@@ -61,24 +68,24 @@ theorem k3_aGuaranteesFree : ∀ p h, M0.accepts p → M0.rowsHold p h → h.fau
         absurd rfl (allowedFree_ne_wrap (hallowed _ (List.mem_of_getElem? hi))),
        fun i j c₀ key₀ dest c₂ via hi _ _ _ =>
         absurd rfl (allowedFree_ne_wrap (hallowed _ (List.mem_of_getElem? hi)))⟩,
-      allSteps_allowed hallowed (by
+      allStepsFree_allowed hallowed (by
         intro s r hr
         rcases hr with ⟨m, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
           ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> exact True.intro),
-      allSteps_allowed hallowed (by
+      allStepsFree_allowed hallowed (by
         intro s r hr
         rcases hr with ⟨m, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
           ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> exact True.intro),
-      allSteps_allowed hallowed (by
+      allStepsFree_allowed hallowed (by
         intro s r hr
         rcases hr with ⟨m, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
           ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> exact True.intro),
-      allSteps_allowed hallowed (by
+      allStepsFree_allowed hallowed (by
         intro s r hr
         rcases hr with ⟨m, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
           ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> exact True.intro),
       ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-    · exact allSteps_allowed hallowed (by
+    · exact allStepsFree_allowed hallowed (by
         intro s r hr
         rcases hr with ⟨m, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
           ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> exact True.intro)
@@ -109,23 +116,23 @@ theorem k3_aGuaranteesFree : ∀ p h, M0.accepts p → M0.rowsHold p h → h.fau
     · intro d b hb
       rw [hbudget d] at hb
       cases hb
-    · refine ⟨allSteps_allowed hallowed (by
+    · refine ⟨allStepsFree_allowed hallowed (by
         intro s r hr
         rcases hr with ⟨m, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
           ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> exact True.intro),
         fun i c p hi => absurd rfl (allowedFree_ne_require (hallowed _ (List.mem_of_getElem? hi)))⟩
-    · exact allSteps_allowed hallowed (by
+    · exact allStepsFree_allowed hallowed (by
         intro s r hr
         rcases hr with ⟨m, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
           ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;>
           first | exact True.intro | exact fun img _ => hrecover img)
     · intro k _ img _
       exact hrecover img
-    · exact allSteps_allowed hallowed (by
+    · exact allStepsFree_allowed hallowed (by
         intro s r hr
         rcases hr with ⟨m, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
           ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> exact True.intro)
-    · exact allSteps_allowed hallowed (by
+    · exact allStepsFree_allowed hallowed (by
         intro s r hr
         rcases hr with ⟨m, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
           ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> refine ⟨?_, ?_, ?_⟩ <;>
@@ -133,41 +140,41 @@ theorem k3_aGuaranteesFree : ∀ p h, M0.accepts p → M0.rowsHold p h → h.fau
             | (intro d lim hlim; rw [hmem d] at hlim; cases hlim)
             | (intro l lim c rank hlim _; rw [hhold l] at hlim; cases hlim)
             | (intro c d hsw; cases hsw))
-    · exact allSteps_allowed hallowed (by
+    · exact allStepsFree_allowed hallowed (by
         intro s r hr
         rcases hr with ⟨m, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
           ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> exact True.intro)
-    · exact allSteps_allowed hallowed (by
+    · exact allStepsFree_allowed hallowed (by
         intro s r hr
         rcases hr with ⟨m, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
           ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> exact True.intro)
   · refine ⟨hdisj, fun i j c c' l r r' _ hi =>
       absurd rfl (allowedFree_ne_lockAcquire (hallowed _ (List.mem_of_getElem? hi))),
-      allSteps_allowed hallowed (by
+      allStepsFree_allowed hallowed (by
         intro s r hr
         rcases hr with ⟨m, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
           ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> exact True.intro),
-      allSteps_allowed hallowed (by
+      allStepsFree_allowed hallowed (by
         intro s r hr
         rcases hr with ⟨m, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
           ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> exact True.intro),
-      allSteps_allowed hallowed (by
+      allStepsFree_allowed hallowed (by
         intro s r hr
         rcases hr with ⟨m, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
           ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> exact True.intro),
-      allSteps_allowed hallowed (by
+      allStepsFree_allowed hallowed (by
         intro s r hr
         rcases hr with ⟨m, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
           ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> exact True.intro),
-      allSteps_allowed hallowed (by
+      allStepsFree_allowed hallowed (by
         intro s r hr
         rcases hr with ⟨m, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
           ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> exact True.intro),
-      allSteps_allowed hallowed (by
+      allStepsFree_allowed hallowed (by
         intro s r hr
         rcases hr with ⟨m, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
           ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> exact True.intro)⟩
-  · exact allSteps_allowed hallowed (by
+  · exact allStepsFree_allowed hallowed (by
       intro s r hr
       rcases hr with ⟨m, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
         ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;>
@@ -175,7 +182,7 @@ theorem k3_aGuaranteesFree : ∀ p h, M0.accepts p → M0.rowsHold p h → h.fau
   · intro ch ts hch
     rw [hproto ch] at hch
     cases hch
-  · exact allSteps_allowed hallowed (by
+  · exact allStepsFree_allowed hallowed (by
       intro s r hr
       rcases hr with ⟨m, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
         ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;>
@@ -184,12 +191,12 @@ theorem k3_aGuaranteesFree : ∀ p h, M0.accepts p → M0.rowsHold p h → h.fau
             change (M0.decl p0).reach 0 = some rr at hr'
             rw [hreach 0] at hr'
             cases hr')
-  · exact allSteps_allowed hallowed (by
+  · exact allStepsFree_allowed hallowed (by
       intro s r hr
       rcases hr with ⟨m, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
         ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;>
         exact ⟨fun _ cap hcap => (by cases hcap), fun _ _ _ _ _ _ _ _ _ _ _ _ hst _ => (by cases hst)⟩)
-  · exact allSteps_allowed hallowed (by
+  · exact allStepsFree_allowed hallowed (by
       intro s r hr
       rcases hr with ⟨m, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
         ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> exact True.intro)
