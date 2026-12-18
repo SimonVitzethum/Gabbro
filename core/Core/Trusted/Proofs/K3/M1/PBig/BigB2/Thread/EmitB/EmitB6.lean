@@ -216,9 +216,6 @@ theorem genB_emit_at_else_8a {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                           exact Or.inl (by unfold GenCapRange GenCapRangeB; omega))
                        | (simp only [TCtl.cleared, TCtl.next, TCtl.putRel, TCtl.put, TCtl.atJoin] at h1
                           exact absurd h1 (by omega))
-                       | (refine hnocr i _ _ _ _ _ _ ⟨?_, cellsAt_alloc_succ hev, ?_⟩
-                          · exact ⟨_, _, _, _, hev⟩
-                          · intro hcon; cases hcon)
                        | (apply hneg
                           exact Or.inr ⟨s2, by unfold LinkPair LinkPairB; omega, hr⟩)
                        | (apply hneg
@@ -432,9 +429,6 @@ theorem genB_emit_at_else_8b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                           exact Or.inl (by unfold GenCapRange GenCapRangeB; omega))
                        | (simp only [TCtl.cleared, TCtl.next, TCtl.putRel, TCtl.put, TCtl.atJoin] at h1
                           exact absurd h1 (by omega))
-                       | (refine hnocr i _ _ _ _ _ _ ⟨?_, cellsAt_alloc_succ hev, ?_⟩
-                          · exact ⟨_, _, _, _, hev⟩
-                          · intro hcon; cases hcon)
                        | (apply hneg
                           exact Or.inr ⟨s2, by unfold LinkPair LinkPairB; omega, hr⟩)
                        | (apply hneg
