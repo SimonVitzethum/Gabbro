@@ -39,6 +39,7 @@ theorem inv_nextStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {st : Step} {
     (hfkeysU : (Step.apply u.ref st).keysUsed = u.ref.keysUsed)
     (hfkeysO : (Step.apply u.ref st).keysOnce = u.ref.keysOnce)
     (hfreceived : (Step.apply u.ref st).received = u.ref.received)
+    (hfdpend : (Step.apply u.ref st).devPending = u.ref.devPending)
     (hpcge : (u.ctl 0).pc ≤ (l0.next).pc)
     (hphase : PBigPhase ⟨Step.apply (Step.apply u.ref st) (.tick c d rd),
       upd u.ctl c (l0.next), upd u.uarch c w, u.timeline ++ [(c, u.ref.dom c, d)]⟩)
@@ -106,7 +107,7 @@ theorem inv_nextStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {st : Step} {
   refine ⟨hstartedT, hEnded, hPc, hDom, hstartDomT, ?_, ?_, ?_, hdurT, ?_, ?_,
     ⟨hReg0a, hReg0b, hReg0c⟩, ⟨hRegVals.1, hRegVals.2.1, hRegVals.2.2, hReg5⟩, ⟨hCap1, hCapKey, hCap4, hCap2, hCap3⟩,
     hCapDist, hContent, hMarked, hAsked, hweakNT, hNoncesS,
-    hweakKUT, hKeysUS, hweakKOT, hKeysOS, hTicket, ?_, ?_, hFail, hfshape.trans hu.shapeLab, hu.devPending⟩
+    hweakKUT, hKeysUS, hweakKOT, hKeysOS, hTicket, ?_, ?_, hFail, hfshape.trans hu.shapeLab, by show (Step.apply u.ref st).devPending = []; rw [hfdpend]; exact hu.devPending⟩
   · intro b cell hb
     exact hu.cells b cell (hcellsT b cell hb)
   · intro b b' cell cell' hb hb' hne hst hst'
