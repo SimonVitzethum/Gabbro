@@ -242,11 +242,8 @@ theorem priv_hist_facts_step_none_rest {M : CodeModel} (hE : M.elaborate = elabo
         (viewOf (Decl.ofText p_priv) (actChoice (elaborateText p_priv) hw u 0)) = false :=
       actChoice_recvPred_gen
     have hcnt : recvEvCount (Decl.ofText p_priv) 0 q
-        (h0 ++ [actChoice (elaborateText p_priv) hw u 0]) =
-        recvEvCount (Decl.ofText p_priv) 0 q h0 := by
-      rw [recvEvCount_append]
-      simp only [hvp, List.filter_cons, List.filter_nil, List.length_nil,
-        Bool.false_eq_true, ↓reduceIte, Nat.add_zero]
+        (h0 ++ [actChoice (elaborateText p_priv) hw u 0]) = recvEvCount (Decl.ofText p_priv) 0 q h0 :=
+      recvEvCount_append_actChoice_gen hi
     rw [hnew', hcnt]
     exact hnewest q
   · intro ch hch
@@ -328,6 +325,14 @@ theorem priv_hist_facts_step_none_rest {M : CodeModel} (hE : M.elaborate = elabo
 
 /-- One reached-history step at `p_priv`: the step case of the
     `priv_hist_facts` induction, factored out. -/
+
+/-- The view-receive count over an appended acting choice, in general form. -/
+theorem recvEvCount_append_actChoice_gen {decl : Decl} {code : Code} {hw : Hw} {u : CSys} {i : Instr} {h0 : List Choice} {q : Nat}
+    (hi : code.instr (u.ctl 0).pc = some i) :
+    recvEvCount decl 0 q (h0 ++ [actChoice code hw u 0]) = recvEvCount decl 0 q h0 := by
+  rw [recvEvCount_append]
+  simp only [actChoice_recvPred_gen, List.filter_cons, List.filter_nil, ↓reduceIte, List.length_nil,
+    Nat.add_zero, Bool.false_eq_true, if_false]
 
 /-- History facts after a waiting step at `p_priv`: the `none` branch of
     the step case, factored out. -/
