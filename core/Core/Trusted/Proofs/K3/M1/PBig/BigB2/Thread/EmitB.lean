@@ -149,7 +149,7 @@ theorem genB_emit_at_else {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw 
                               · by_cases h135 : t.pc < pBigBase + 135
                                 · by_cases h132 : t.pc < pBigBase + 132
                                   · exact genB_emit_at_else_8a (evs := evs) F hdisj hwf hc0 hgenB hE hins hem hev
-                                      hall0 hK hdisjK (by omega) h132
+                                      hall0 hK hdisjK (by omega) h14
                                   · exact genB_emit_at_else_8a3 (evs := evs) F hdisj hwf hc0 hgenB hE hins hem hev
                                       hall0 hK hdisjK (by omega) (by omega)
                                 · by_cases h138 : t.pc < pBigBase + 138
@@ -340,21 +340,21 @@ theorem capHistB_emit_at {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw :
         exfalso
         apply hK
         exact if_pos rfl
-      · exact hold K (by simp only [TCtl.put, hk, ↓reduceIte] at hK; exact hK) (by simp only [TCtl.put, hk, ↓reduceIte])
+      · exact hold K (by simp only [TCtl.put, hk, ↓reduceIte] at hK; exact hK) (by simp only [TCtl.put, hk, ↓reduceIte]; rfl)
     | allocSFail k st size label kind purpose layout exec =>
       by_cases hk : K = k
       · subst hk
         exfalso
         apply hK
         exact if_pos rfl
-      · exact hold K (by simp only [TCtl.put, hk, ↓reduceIte] at hK; exact hK) (by simp only [TCtl.put, hk, ↓reduceIte])
+      · exact hold K (by simp only [TCtl.put, hk, ↓reduceIte] at hK; exact hK) (by simp only [TCtl.put, hk, ↓reduceIte]; rfl)
     | allocPFail k st pages label purpose =>
       by_cases hk : K = k
       · subst hk
         exfalso
         apply hK
         exact if_pos rfl
-      · exact hold K (by simp only [TCtl.put, hk, ↓reduceIte] at hK; exact hK) (by simp only [TCtl.put, hk, ↓reduceIte])
+      · exact hold K (by simp only [TCtl.put, hk, ↓reduceIte] at hK; exact hK) (by simp only [TCtl.put, hk, ↓reduceIte]; rfl)
     | _ =>
       first
         | exact hold K hK rfl
@@ -376,7 +376,7 @@ theorem capHistB_emit_at {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw :
           obtain ⟨a1, sz1, own1, l1, kd1, pu1, st1, hcr1, hcell1, hne1⟩ :=
             genB_alive hgenB (Or.inl hKr)
           obtain ⟨a2, own2, l2, kd2, pu2, hcr2, ha2i⟩ :=
-            cellsAt_some_created i (t.cap k).base sz1 (t.cap k).gen st1 hcell1
+            cellsAt_some_created f (t.cap k).base sz1 (t.cap k).gen st1 hcell1
           obtain ⟨c1, du1, ly1, shp1, he1⟩ := hcr1
           obtain ⟨c2, du2, ly2, shp2, he2⟩ := hcr2
           have haa : a1 = a2 := alloc_eq_of_sameGen hfresh he1 he2
@@ -393,7 +393,7 @@ theorem capHistB_emit_at {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw :
           obtain ⟨a1, sz1, own1, l1, kd1, pu1, st1, hcr1, hcell1, hne1⟩ :=
             genB_alive hgenB (Or.inl hKr)
           obtain ⟨a2, own2, l2, kd2, pu2, hcr2, ha2i⟩ :=
-            cellsAt_some_created i (t.cap k).base sz1 (t.cap k).gen st1 hcell1
+            cellsAt_some_created f (t.cap k).base sz1 (t.cap k).gen st1 hcell1
           obtain ⟨c1, du1, ly1, shp1, he1⟩ := hcr1
           obtain ⟨c2, du2, ly2, shp2, he2⟩ := hcr2
           have haa : a1 = a2 := alloc_eq_of_sameGen hfresh he1 he2
@@ -410,7 +410,7 @@ theorem capHistB_emit_at {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw :
           obtain ⟨a1, sz1, own1, l1, kd1, pu1, st1, hcr1, hcell1, hne1⟩ :=
             genB_alive hgenB (Or.inl hKr)
           obtain ⟨a2, own2, l2, kd2, pu2, hcr2, ha2i⟩ :=
-            cellsAt_some_created i (t.cap k).base sz1 (t.cap k).gen st1 hcell1
+            cellsAt_some_created f (t.cap k).base sz1 (t.cap k).gen st1 hcell1
           obtain ⟨c1, du1, ly1, shp1, he1⟩ := hcr1
           obtain ⟨c2, du2, ly2, shp2, he2⟩ := hcr2
           have haa : a1 = a2 := alloc_eq_of_sameGen hfresh he1 he2
@@ -446,7 +446,7 @@ theorem capHistB_emit {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
     | nil => exact (hwf.domain i).mp (by simp only [hev, Option.isSome_some])
     | cons p rest => exact (List.pairwise_cons.mp hincr).1 p List.mem_cons_self
   have hcap1 : CapHistB x (i + 1) t' :=
-    capHistB_emit_at F hfresh rfl hcapB hgenB hins hem hev
+    capHistB_emit_at (evs := evs) F hfresh rfl hcapB hgenB hins hem hev
   have hmin : ∀ p ∈ evs, nextIndex x evs ≤ p.1 :=
     nextIndex_le_of_mem (List.pairwise_cons.mp hincr).2
   refine capHistB_transfer (by omega) hcap1 (fun K => rfl) ?_
