@@ -513,9 +513,9 @@ theorem basesDistB_silent_5 {M : CodeModel} (F : PBigFacts M) {x : Execution}
 (hlo : pBigBase + 74 ≤ t.pc) (hhi : t.pc < pBigBase + 93) :
 BasesDistB x n t' := by
   rcases instrCases_74_93 F hins hlo hhi with ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-| ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-| ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-| ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
+    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
+    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
+    | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
   · cases hs
     intro K J hKJ hK' hJ' hlK hlJ
     have hactK : ActB t.pc K t := actB_transfer_gen (pc' := 75) hpc
@@ -563,49 +563,49 @@ BasesDistB x n t' := by
     exact hE K J hKJ hactK hactJ hlK hlJ
   · cases hs
   · cases hs with
-| branchTaken r k hr =>
-  intro K J hKJ hK' hJ' hlK hlJ
-  have hactK : ActB t.pc K t := actB_silent_transfer (pc' := 82) hpc
-    (by rw [tctl_branched_pc]) hK' hr
-    (fun hR => genCapLink_80_82 hR)
-    (fun st hL => (linkPairB_false_at_82 hL).elim)
-  have hactJ : ActB t.pc J t := actB_silent_transfer (pc' := 82) hpc
-    (by rw [tctl_branched_pc]) hJ' hr
-    (fun hR => genCapLink_80_82 hR)
-    (fun st hL => (linkPairB_false_at_82 hL).elim)
-  exact hE K J hKJ hactK hactJ hlK hlJ
-| branchNext r k hr =>
-intro K J hKJ hK' hJ' hlK hlJ
-have hactK : ActB t.pc K t := actB_transfer_gen (pc' := 81) hpc
-  (by rw [tctl_branched_pc, tctl_atJoin_pc, hpc]) hK'
-  (by intro hR
-      refine genCapRangeB_pred hR ?_
-      intro n hn
-      refine genStarts_ne (m := 80) hn ?_
-      decide)
-  (by intro st hL
-      exact (linkPairB_false_at_81 hL).elim)
-have hactJ : ActB t.pc J t := actB_transfer_gen (pc' := 81) hpc
-  (by rw [tctl_branched_pc, tctl_atJoin_pc, hpc]) hJ'
-  (by intro hR
-      refine genCapRangeB_pred hR ?_
-      intro n hn
-      refine genStarts_ne (m := 80) hn ?_
-      decide)
-  (by intro st hL
-      exact (linkPairB_false_at_81 hL).elim)
-exact hE K J hKJ hactK hactJ hlK hlJ
+    | branchTaken r k hr =>
+      intro K J hKJ hK' hJ' hlK hlJ
+      have hactK : ActB t.pc K t := actB_silent_transfer (pc' := 82) hpc
+        (by rw [tctl_branched_pc]) hK' hr
+        (fun hR => genCapLink_80_82 hR)
+        (fun st hL => (linkPairB_false_at_82 hL).elim)
+      have hactJ : ActB t.pc J t := actB_silent_transfer (pc' := 82) hpc
+        (by rw [tctl_branched_pc]) hJ' hr
+        (fun hR => genCapLink_80_82 hR)
+        (fun st hL => (linkPairB_false_at_82 hL).elim)
+      exact hE K J hKJ hactK hactJ hlK hlJ
+    | branchNext r k hr =>
+    intro K J hKJ hK' hJ' hlK hlJ
+    have hactK : ActB t.pc K t := actB_transfer_gen (pc' := 81) hpc
+      (by rw [tctl_branched_pc, tctl_atJoin_pc, hpc]) hK'
+      (by intro hR
+          refine genCapRangeB_pred hR ?_
+          intro n hn
+          refine genStarts_ne (m := 80) hn ?_
+          decide)
+      (by intro st hL
+          exact (linkPairB_false_at_81 hL).elim)
+    have hactJ : ActB t.pc J t := actB_transfer_gen (pc' := 81) hpc
+      (by rw [tctl_branched_pc, tctl_atJoin_pc, hpc]) hJ'
+      (by intro hR
+          refine genCapRangeB_pred hR ?_
+          intro n hn
+          refine genStarts_ne (m := 80) hn ?_
+          decide)
+      (by intro st hL
+          exact (linkPairB_false_at_81 hL).elim)
+    exact hE K J hKJ hactK hactJ hlK hlJ
   · cases hs
-intro K J hKJ hK' hJ' hlK hlJ
-have hactK : ActB t.pc K t := actB_transfer_gen (pc' := 86) hpc
-  (by rfl) hK'
-  (fun hR => (genCapRangeB_false_all_at_86 hR).elim)
-  (fun st hL => (linkPairB_false_at_86 hL).elim)
-have hactJ : ActB t.pc J t := actB_transfer_gen (pc' := 86) hpc
-  (by rfl) hJ'
-  (fun hR => (genCapRangeB_false_all_at_86 hR).elim)
-  (fun st hL => (linkPairB_false_at_86 hL).elim)
-exact hE K J hKJ hactK hactJ hlK hlJ
+    intro K J hKJ hK' hJ' hlK hlJ
+    have hactK : ActB t.pc K t := actB_transfer_gen (pc' := 86) hpc
+      (by rfl) hK'
+      (fun hR => (genCapRangeB_false_all_at_86 hR).elim)
+      (fun st hL => (linkPairB_false_at_86 hL).elim)
+    have hactJ : ActB t.pc J t := actB_transfer_gen (pc' := 86) hpc
+      (by rfl) hJ'
+      (fun hR => (genCapRangeB_false_all_at_86 hR).elim)
+      (fun st hL => (linkPairB_false_at_86 hL).elim)
+    exact hE K J hKJ hactK hactJ hlK hlJ
   · cases hs
     intro K J hKJ hK' hJ' hlK hlJ
     have hactK : ActB t.pc K t := actB_transfer_gen (pc' := 83) hpc
@@ -673,49 +673,49 @@ exact hE K J hKJ hactK hactJ hlK hlJ
     exact hE K J hKJ hactK hactJ hlK hlJ
   · cases hs
   · cases hs with
-| branchTaken r k hr =>
-  intro K J hKJ hK' hJ' hlK hlJ
-  have hactK : ActB t.pc K t := actB_silent_transfer (pc' := 90) hpc
-    (by rw [tctl_branched_pc]) hK' hr
-    (fun hR => genCapLink_88_90 hR)
-    (fun st hL => (linkPairB_false_at_90 hL).elim)
-  have hactJ : ActB t.pc J t := actB_silent_transfer (pc' := 90) hpc
-    (by rw [tctl_branched_pc]) hJ' hr
-    (fun hR => genCapLink_88_90 hR)
-    (fun st hL => (linkPairB_false_at_90 hL).elim)
-  exact hE K J hKJ hactK hactJ hlK hlJ
-| branchNext r k hr =>
-intro K J hKJ hK' hJ' hlK hlJ
-have hactK : ActB t.pc K t := actB_transfer_gen (pc' := 89) hpc
-  (by rw [tctl_branched_pc, tctl_atJoin_pc, hpc]) hK'
-  (by intro hR
-      refine genCapRangeB_pred hR ?_
-      intro n hn
-      refine genStarts_ne (m := 88) hn ?_
-      decide)
-  (by intro st hL
-      exact (linkPairB_false_at_89 hL).elim)
-have hactJ : ActB t.pc J t := actB_transfer_gen (pc' := 89) hpc
-  (by rw [tctl_branched_pc, tctl_atJoin_pc, hpc]) hJ'
-  (by intro hR
-      refine genCapRangeB_pred hR ?_
-      intro n hn
-      refine genStarts_ne (m := 88) hn ?_
-      decide)
-  (by intro st hL
-      exact (linkPairB_false_at_89 hL).elim)
-exact hE K J hKJ hactK hactJ hlK hlJ
+    | branchTaken r k hr =>
+      intro K J hKJ hK' hJ' hlK hlJ
+      have hactK : ActB t.pc K t := actB_silent_transfer (pc' := 90) hpc
+        (by rw [tctl_branched_pc]) hK' hr
+        (fun hR => genCapLink_88_90 hR)
+        (fun st hL => (linkPairB_false_at_90 hL).elim)
+      have hactJ : ActB t.pc J t := actB_silent_transfer (pc' := 90) hpc
+        (by rw [tctl_branched_pc]) hJ' hr
+        (fun hR => genCapLink_88_90 hR)
+        (fun st hL => (linkPairB_false_at_90 hL).elim)
+      exact hE K J hKJ hactK hactJ hlK hlJ
+    | branchNext r k hr =>
+    intro K J hKJ hK' hJ' hlK hlJ
+    have hactK : ActB t.pc K t := actB_transfer_gen (pc' := 89) hpc
+      (by rw [tctl_branched_pc, tctl_atJoin_pc, hpc]) hK'
+      (by intro hR
+          refine genCapRangeB_pred hR ?_
+          intro n hn
+          refine genStarts_ne (m := 88) hn ?_
+          decide)
+      (by intro st hL
+          exact (linkPairB_false_at_89 hL).elim)
+    have hactJ : ActB t.pc J t := actB_transfer_gen (pc' := 89) hpc
+      (by rw [tctl_branched_pc, tctl_atJoin_pc, hpc]) hJ'
+      (by intro hR
+          refine genCapRangeB_pred hR ?_
+          intro n hn
+          refine genStarts_ne (m := 88) hn ?_
+          decide)
+      (by intro st hL
+          exact (linkPairB_false_at_89 hL).elim)
+    exact hE K J hKJ hactK hactJ hlK hlJ
   · cases hs
-intro K J hKJ hK' hJ' hlK hlJ
-have hactK : ActB t.pc K t := actB_transfer_gen (pc' := 94) hpc
-  (by rfl) hK'
-  (fun hR => (genCapRangeB_false_all_at_94 hR).elim)
-  (fun st hL => (linkPairB_false_at_94 hL).elim)
-have hactJ : ActB t.pc J t := actB_transfer_gen (pc' := 94) hpc
-  (by rfl) hJ'
-  (fun hR => (genCapRangeB_false_all_at_94 hR).elim)
-  (fun st hL => (linkPairB_false_at_94 hL).elim)
-exact hE K J hKJ hactK hactJ hlK hlJ
+    intro K J hKJ hK' hJ' hlK hlJ
+    have hactK : ActB t.pc K t := actB_transfer_gen (pc' := 94) hpc
+      (by rfl) hK'
+      (fun hR => (genCapRangeB_false_all_at_94 hR).elim)
+      (fun st hL => (linkPairB_false_at_94 hL).elim)
+    have hactJ : ActB t.pc J t := actB_transfer_gen (pc' := 94) hpc
+      (by rfl) hJ'
+      (fun hR => (genCapRangeB_false_all_at_94 hR).elim)
+      (fun st hL => (linkPairB_false_at_94 hL).elim)
+    exact hE K J hKJ hactK hactJ hlK hlJ
   · cases hs
     intro K J hKJ hK' hJ' hlK hlJ
     have hactK : ActB t.pc K t := actB_transfer_gen (pc' := 91) hpc
