@@ -295,7 +295,7 @@ theorem pm_releases0_of_label {M : CodeModel} {p : String} {h : Hw}
     (hne : l ≠ some (.env .crash, false)) :
     Releases (impl M p h) 0 [l] = false := by
   rcases hl with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | ⟨c, m, rfl, -⟩ | hcr |
-    ⟨x, rfl⟩ | ⟨c, pc, n, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩
+    ⟨x, rfl⟩ | ⟨c, pc, n, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨x, rfl⟩
   · rfl
   · rfl
   · rfl
@@ -306,6 +306,7 @@ theorem pm_releases0_of_label {M : CodeModel} {p : String} {h : Hw}
   · rfl
   · rfl
   · exact (hne hcr).elim
+  · rfl
   · rfl
   · rfl
   · rfl
@@ -316,7 +317,7 @@ theorem pm_releases2_of_label {M : CodeModel} {p : String} {h : Hw}
     (hne : l ≠ some (.env .crash, false)) (hne2 : l ≠ some pmPreemptLabel) :
     Releases (impl M p h) 2 [l] = false := by
   rcases hl with rfl | rfl | rfl | rfl | hpr | rfl | rfl | rfl | ⟨c, m, rfl, -⟩ | hcr |
-    ⟨x, rfl⟩ | ⟨c, pc, n, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩
+    ⟨x, rfl⟩ | ⟨c, pc, n, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨x, rfl⟩
   · rfl
   · rfl
   · rfl
@@ -327,6 +328,7 @@ theorem pm_releases2_of_label {M : CodeModel} {p : String} {h : Hw}
   · rfl
   · rfl
   · exact (hne hcr).elim
+  · rfl
   · rfl
   · rfl
   · rfl
