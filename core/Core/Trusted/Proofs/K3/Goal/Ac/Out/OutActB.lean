@@ -105,8 +105,7 @@ theorem out_act_free_early {hw : Hw} (hpw : hw.pageWords ≠ 0)
           refine ⟨?_, ?_⟩
           · exact Nat.mod_eq_of_lt (by omega)
           · refine ⟨base0, (u.ref.cells base0).elim 0 (fun x => x.gen + 1), ?_, ?_, ?_⟩
-            · show upd ((u.ctl 0).atJoin (elaborateText p_out)).cap 1 _ 1 = _
-              rw [updAtSelf]
+            · exact rfl
             · refine ⟨⟨hw.pageWords, u.ref.dom 0, (u.ref.cells _).elim 0
                 (fun x => x.gen + 1), 0, .data, 0, .live, rawLayout hw.pageWords, false⟩,
                 ?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, href0.2.1 0, halign, hbound⟩
