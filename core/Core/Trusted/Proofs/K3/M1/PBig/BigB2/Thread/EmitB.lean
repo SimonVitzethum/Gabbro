@@ -90,11 +90,17 @@ theorem genB_emit_at_else {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw 
         · exact genB_emit_at_else_4 F hdisj hwf hc0 hgenB hE hins hem hev hev2 hincr hbform
             hall0 hK hdisjK (by omega) h4
         · by_cases h5 : t.pc < pBigBase + 93
-          · exact genB_emit_at_else_5 F hdisj hwf hc0 hgenB hE hins hem hev hev2 hincr hbform
-              hall0 hK hdisjK (by omega) h5
+          · by_cases h5a : t.pc < pBigBase + 84
+              · exact genB_emit_at_else_5a F hdisj hwf hc0 hgenB hE hins hem hev hev2 hincr hbform
+                  hall0 hK hdisjK (by omega) h5a
+              · exact genB_emit_at_else_5b F hdisj hwf hc0 hgenB hE hins hem hev hev2 hincr hbform
+                  hall0 hK hdisjK (by omega) h5
           · by_cases h6 : t.pc < pBigBase + 111
-            · exact genB_emit_at_else_6 F hdisj hwf hc0 hgenB hE hins hem hev hev2 hincr hbform
-                hall0 hK hdisjK (by omega) h6
+            · by_cases h6a : t.pc < pBigBase + 102
+                · exact genB_emit_at_else_6a F hdisj hwf hc0 hgenB hE hins hem hev hev2 hincr hbform
+                    hall0 hK hdisjK (by omega) h6a
+                · exact genB_emit_at_else_6b F hdisj hwf hc0 hgenB hE hins hem hev hev2 hincr hbform
+                    hall0 hK hdisjK (by omega) h6
             · by_cases h7 : t.pc < pBigBase + 130
               · exact genB_emit_at_else_7 F hdisj hwf hc0 hgenB hE hins hem hev hev2 hincr hbform
                   hall0 hK hdisjK (by omega) h7
