@@ -310,97 +310,97 @@ theorem consistent_single_dev (e0 : Ev)
       ctor.ctorIdx ∈ ([2, 17, 13, 12, 0, 1, 6, 20, 7, 10, 36, 14, 15, 29, 5, 3, 22, 27, 25, 16] :
         List Nat) → False := by
     intro ctor i hi hk
-    exact hidx _ hk (congrArg Ev.ctorIdx (hmem i _ hi).2)
+    exact hidx _ hk (congrArg Ev.ctorIdx (hmem i _ hi).2).symm
   have hnoSw : ∀ i j, ¬ Sw (Execution.ofList [e0] (fun _ => 0)) i j := by
     intro i j h
     rcases h with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw1, hw2⟩ | h | ⟨c, c', d, e, _, hi, hj⟩ |
       ⟨c, c', hi, hj⟩ | ⟨c, c', hs, e, hj, hi, hh⟩
-    · exact hcontra hi (by decide)
+    · exact hcontra hi (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr))
     · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, hi, _, _⟩ |
-        ⟨⟨_, hi⟩, hj⟩ | ⟨_, _, _, _, _, hi, _, _⟩ |
+        ⟨⟨_, ho⟩, hi⟩ | ⟨_, _, _, _, _, hi, _, _⟩ |
         ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, hi, _, _⟩ | ⟨hi, _⟩ |
         ⟨_, _, _, hi, _⟩⟩ <;>
-        first | exact hcontra hi (by decide) | exact hcontra hj (by decide)
-    · exact hcontra hi (by decide)
-    · exact hcontra hi (by decide)
-    · exact hcontra hj (by decide)
+        exact hcontra hi (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr))
+    · exact hcontra hi (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr))
+    · exact hcontra hi (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr))
+    · exact hcontra hj (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr))
   refine ⟨ofList_wellFormed _ _ hnoSw, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     required_ofList _ _ ?_, crash_ofList _ _ ?_, exclusive_ofList _ _ ?_,
     readsFromReal_ofList _ _ ?_⟩
   · refine ⟨?_, spatialCompare_ofList _ _ ?_⟩
     · intro i h e a d hi
-      exact (hcontra hi (by decide)).elim
+      exact (hcontra hi (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr))).elim
     · simp only [List.all_cons, List.all_nil, hct, Bool.not_false, Bool.and_true]
   · refine ⟨?_, ?_, ?_, ?_, ?_⟩
     · intro i ev c h hi hu
       obtain ⟨_, rfl⟩ := hmem i ev hi
       exact (huses c h hu).elim
     · intro i c key dest hev
-      exact (hcontra hev (by decide)).elim
+      exact (hcontra hev (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr))).elim
     · intro i c key nl v purpose algo dur nf hev
-      exact (hcontra hev (by decide)).elim
+      exact (hcontra hev (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr))).elim
     · intro f g base gen hf _
       rcases hf with ⟨c, h, d, shp, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ <;>
-        exact (hcontra heq (by decide)).elim
+        exact (hcontra heq (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr))).elim
     · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 p2 h1 _
       obtain ⟨c, dur, ly, shp, heq⟩ := h1
-      exact (hcontra heq (by decide)).elim
+      exact (hcontra heq (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr))).elim
   · refine ⟨?_, ?_⟩
     · intro a b s g o l k p hCr
       obtain ⟨c, dur, ly, shp, heq⟩ := hCr
-      exact (hcontra heq (by decide)).elim
+      exact (hcontra heq (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr))).elim
     · intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 h1 _ _ _ _
       obtain ⟨c, dur, ly, shp, heq⟩ := h1
-      exact (hcontra heq (by decide)).elim
+      exact (hcontra heq (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr))).elim
   · intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hne hloc hw hna
-    exact (hcontra hi (by decide)).elim
+    exact (hcontra hi (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr))).elim
   · refine ⟨?_, ?_, ?_⟩
     · intro i h e a d hev
-      exact (hcontra hev (by decide)).elim
+      exact (hcontra hev (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr))).elim
     · intro i c m ch r a hev
-      exact (hcontra hev (by decide)).elim
+      exact (hcontra hev (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr))).elim
     · intro i c d h a shp hev
-      exact (hcontra hev (by decide)).elim
+      exact (hcontra hev (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr))).elim
   · refine ⟨?_, ?_, ?_, ?_, ?_⟩
     · intro i c h hev _ _
-      exact (hcontra hev (by decide)).elim
+      exact (hcontra hev (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr))).elim
     · intro i c l r hev _ _
-      exact (hcontra hev (by decide)).elim
+      exact (hcontra hev (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr))).elim
     · intro i c d h hev _ _
-      exact (hcontra hev (by decide)).elim
+      exact (hcontra hev (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr))).elim
     · intro i c d l r hev _ _
-      exact (hcontra hev (by decide)).elim
+      exact (hcontra hev (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr))).elim
     · intro i c₀ c hs l r hev _ _
-      exact (hcontra hev (by decide)).elim
+      exact (hcontra hev (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr))).elim
   · intro i c d h a shp hev
-    exact (hcontra hev (by decide)).elim
+    exact (hcontra hev (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr))).elim
   · refine ⟨?_, ?_⟩
     · intro i c l rank hev _ _
-      exact (hcontra hev (by decide)).elim
+      exact (hcontra hev (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr))).elim
     · intro i c l hev _
-      exact (hcontra hev (by decide)).elim
+      exact (hcontra hev (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr))).elim
   · intro i e a c m hi hc _
     obtain ⟨_, rfl⟩ := hmem i e hi
     rw [hcites] at hc
     cases hc
   · intro i c a b dur fa fb n hev _
-    exact (hcontra hev (by decide)).elim
+    exact (hcontra hev (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr))).elim
   · intro i c m ch r a hev
-    exact (hcontra hev (by decide)).elim
+    exact (hcontra hev (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr))).elim
   · refine ⟨?_, ?_, ?_, ?_⟩
     · intro i h e a d hev _
-      exact (hcontra hev (by decide)).elim
+      exact (hcontra hev (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr))).elim
     · intro i c key nonce purpose algo d nf hev
-      exact (hcontra hev (by decide)).elim
+      exact (hcontra hev (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr))).elim
     · intro i c key dest hev
-      exact (hcontra hev (by decide)).elim
+      exact (hcontra hev (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr))).elim
     · intro i c a b dur fa fb hev
-      exact (hcontra hev (by decide)).elim
+      exact (hcontra hev (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr))).elim
   · refine ⟨?_, ?_⟩
     · intro i c d' hev
-      exact (hcontra hev (by decide)).elim
+      exact (hcontra hev (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr))).elim
     · intro i c d' hev
-      exact (hcontra hev (by decide)).elim
+      exact (hcontra hev (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr))).elim
   · intro d b hb
     cases hb
   · simp only [List.all_cons, List.all_nil, hreq, Bool.not_false, Bool.and_true]
