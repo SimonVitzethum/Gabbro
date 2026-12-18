@@ -133,7 +133,7 @@ theorem inv_stateStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {st : Step} 
   refine ⟨hstartedT, hEnded, hPc, hDom, hstartDomT, ?_, ?_, ?_, hdurT, ?_, ?_,
     ⟨hReg0a, hReg0b, hReg0c⟩, ⟨hRegVals.1, hRegVals.2.1, hRegVals.2.2, hReg5⟩, ⟨hCap1, hCapKey, hCap4, hCap2, hCap3⟩,
     hCapDist, hContent, hMarked, hAsked, ?_, hNoncesS, ?_, hKeysUS,
-    ?_, hKeysOS, hTicket, ?_, ?_, hFail, hfshape.trans hu.shapeLab⟩
+    ?_, hKeysOS, hTicket, ?_, ?_, hFail, hfshape.trans hu.shapeLab, hu.devPending⟩
   · intro b cell hb
     have hb' : (Step.apply u.ref st).cells b = some cell := hb
     rw [hcells] at hb'
@@ -264,7 +264,7 @@ theorem inv_switchStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {domv d w :
   refine ⟨?_, hEnded, hPc, hDom, hu.startDom, ?_, hu.disjoint, ?_, hu.durRegion, ?_, ?_,
     ⟨hReg0a, hReg0b, hReg0c⟩, ⟨hRegVals.1, hRegVals.2.1, hRegVals.2.2, hReg5⟩, ⟨hCap1, hCapKey, hCap4, hCap2, hCap3⟩,
     hCapDist, hContent, hMarked, hAsked, hu.noncesWeak, hNoncesS,
-    hu.keysUsedWeak, hKeysUS, hu.keysOnceWeak, hKeysOS, hTicket, hu.received, ?_, hFail, by exact hu.shapeLab⟩
+    hu.keysUsedWeak, hKeysUS, hu.keysOnceWeak, hKeysOS, hTicket, hu.received, ?_, hFail, by exact hu.shapeLab, hu.devPending⟩
   · intro c'
     exact hu.started c'
   · intro b cell hb
