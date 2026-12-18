@@ -360,7 +360,7 @@ theorem k3m1_nv485_big_recv {M : CodeModel} (hM : M.elaborate = elaborateText)
       ⟨Step.apply (M.init p_big).ref (.recv 0 ⟨0, 0, 7⟩),
         afterOutside (M.code p_big) (.recv 0 ⟨0, 0, 7⟩) (M.init p_big).ctl,
         (M.init p_big).uarch, (M.init p_big).timeline⟩ :=
-    CStep.env hout
+    CStep.env hcrash
   have hstepM : M.step p_big h (M.init p_big) _ _ := hstep
   exact ⟨h, hacc, hrows, M.init p_big, _, _, _, Reaches.refl _, hstepM, by
     simp only [CEv.emit, List.mem_singleton]

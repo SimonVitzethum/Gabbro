@@ -278,7 +278,7 @@ theorem term_segInv {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
             have hstarted : (lastState (M.init p_term) h0).ref.started c = true := hout.1
             have hc0 : c = 0 := started_eq_zero_core hinv0.1 hstarted
             subst hc0
-            have hclass := term_class hf hc hinv0' (CStep.env hfin hout)
+            have hclass := term_class hf hc hinv0' (CStep.env hout)
             have hclause := hclass.2.2.1 ({ m with payload := d }) rfl
             refine termSegInv_transport ih' hseg0
               hclause.1 hclause.2.1 hclass.1 ?_ ?_ ?_

@@ -386,7 +386,7 @@ theorem recv_step_exists {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fa
       (.recv 0 m) :=
     ⟨hstarted, by rw [hqlab]; exact hl, hp⟩
   have hstepC := CStep.env (code := M0.code p0) (decl := M0.decl p0) (hw := hw')
-    (Or.inr (Or.inr ⟨0, m, rfl⟩)) hOutside
+    hOutside
   refine ⟨_, ⟨some _, fun _ => 0, hstepC, ?_⟩, rfl, ?_⟩
   · have hun : CEv.untimed (.env (.recv 0 m)) = .env (.recv 0 m) := rfl
     have hro : readsOthers (M0.code p0) u (.env (.recv 0 m)) = false := rfl
