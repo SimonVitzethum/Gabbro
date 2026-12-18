@@ -453,7 +453,9 @@ theorem devCache_mem_revoke {dom : Ctx → Domain} {run : Run} :
         subst hfn
         rw [hgenx] at hcon
         cases hcon
-        cases hne
+        have hcontra := hne
+        simp only [Bool.not_eq_true, decide_eq_false_iff_not] at hcontra
+        exact hcontra ⟨rfl, rfl⟩
     | crash =>
       change (l, g, sz) ∈ ([] : List (Loc × Nat × Nat)) at h
       cases h
@@ -557,7 +559,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
           (outside_not_ended hR hc p.1 (Nat.le_of_lt hpl))
         refine ⟨holds_of_given hR.sw (Nat.le_refl _) hpe (Or.inl hpc) (fun l _ h1 h2 _ => absurd h2 (by omega))
           hg' hgive hnone, hwr, ?_, ?_⟩
-        · rcases hrev with ⟨hnotrev, cellU, hcellU, hgenU, hpg, hlay⟩ | ⟨hflush, sz, hcache, hpg⟩
+        · rcases hrev with ⟨hnotrev, cellU, hcellU, hgenU, hpg⟩ | ⟨hflush, sz, hcache, hpg⟩
           · left
             intro r c' h' hrp hev hbg
             obtain ⟨_, hs⟩ := reading_at (hev : (readRun (State.empty dom dR) [] (emitted CEv.emit es))[r]? = _)
@@ -574,7 +576,9 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
             obtain ⟨r, _, c', via', cellU, hrlt, hrevstep, hloc', hgen', hcellU, hgenU, hszU, hfree⟩ :=
               devCache_mem_revoke (run := emitted CEv.emit es) p.1 (Nat.le_of_lt hpl) cap.loc cap.gen sz hcache
             refine ⟨hflush, r, c', toHandle via', hrlt, ?_, ?_, ?_, ?_⟩
-            · exact reading_at_step (s₀ := State.empty dom dR) hrevstep
+            · exact reading_at_step (s₀ := State.empty dom dR)
+                ((List.getElem?_eq_getElem (by omega : r < (emitted CEv.emit es).length)).trans
+                  (congrArg some hrevstep))
             · exact hloc'
             · exact hgen'
             · intro f hf1 hf2 hcon
@@ -583,12 +587,11 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
               | flushDev cf l g =>
                 simp only [hrf, readStep] at hfstep
                 cases hfstep
-                exact hfree f o hf1 hf2 (by omega) (by
-                  rw [List.getElem?_eq_getElem (by omega : f < (emitted CEv.emit es).length), hrf])
+                exact hfree f o hf1 hf2 (by omega) hrf
               | _ =>
                 simp only [hrf, readStep] at hfstep
                 cases hfstep
-        · rcases hrev with ⟨hnotrev, cellU, hcellU, hgenU, hpg, hlay⟩ | ⟨hflush, sz, hcache, hpg⟩
+        · rcases hrev with ⟨hnotrev, cellU, hcellU, hgenU, hpg⟩ | ⟨hflush, sz, hcache, hpg⟩
           · obtain ⟨a, c', du, shp, _, he⟩ :=
               cells_created_kind dom (emitted CEv.emit es) p.1 (Nat.le_of_lt hpl) cap.loc cellU hcellU
             refine ⟨a, c', cellU.size, cellU.owner, cellU.label, toCellKind cellU.kind cellU.exec,
@@ -607,9 +610,9 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
             · show (readRun (State.empty dom dR) [] (emitted CEv.emit es))[a]? =
                 some (.alloc c'' cap.loc cellU.size cap.gen cellU.owner cellU.label
                   (toCellKind cellU.kind cellU.exec) cellU.purpose du cellU.layout shp)
-              rw [hgenU]
+              rw [← hgenU]
               exact he
-            · rw [← hszU]
+            · rw [hszU]
               exact hpg
       | devWrite o via ev =>
         right
@@ -625,7 +628,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
           (outside_not_ended hR hc p.1 (Nat.le_of_lt hpl))
         refine ⟨holds_of_given hR.sw (Nat.le_refl _) hpe (Or.inl hpc)
           (fun l _ h1 h2 _ => absurd h2 (by omega)) hg' hgive hnone, hwr, ?_, ?_⟩
-        · rcases hrev with ⟨hnotrev, cellU, hcellU, hgenU, hpg, hlay⟩ | ⟨hflush, sz, hcache, hpg⟩
+        · rcases hrev with ⟨hnotrev, cellU, hcellU, hgenU, hpg⟩ | ⟨hflush, sz, hcache, hpg⟩
           · left
             intro r c' h' hrp hev hbg
             obtain ⟨_, hs⟩ := reading_at (hev : (readRun (State.empty dom dR) [] (emitted CEv.emit es))[r]? = _)
@@ -642,7 +645,9 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
             obtain ⟨r, _, c', via', cellU, hrlt, hrevstep, hloc', hgen', hcellU, hgenU, hszU, hfree⟩ :=
               devCache_mem_revoke (run := emitted CEv.emit es) p.1 (Nat.le_of_lt hpl) via.loc via.gen sz hcache
             refine ⟨hflush, r, c', toHandle via', hrlt, ?_, ?_, ?_, ?_⟩
-            · exact reading_at_step (s₀ := State.empty dom dR) hrevstep
+            · exact reading_at_step (s₀ := State.empty dom dR)
+                ((List.getElem?_eq_getElem (by omega : r < (emitted CEv.emit es).length)).trans
+                  (congrArg some hrevstep))
             · exact hloc'
             · exact hgen'
             · intro f hf1 hf2 hcon
@@ -655,7 +660,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
               | _ =>
                 simp only [hrf, readStep] at hfstep
                 cases hfstep
-        · rcases hrev with ⟨hnotrev, cellU, hcellU, hgenU, hpg, hlay⟩ | ⟨hflush, sz, hcache, hpg⟩
+        · rcases hrev with ⟨hnotrev, cellU, hcellU, hgenU, hpg⟩ | ⟨hflush, sz, hcache, hpg⟩
           · obtain ⟨a, c', du, shp, _, he⟩ :=
               cells_created_kind dom (emitted CEv.emit es) p.1 (Nat.le_of_lt hpl) via.loc cellU hcellU
             refine ⟨a, c', cellU.size, cellU.owner, cellU.label, toCellKind cellU.kind cellU.exec,
@@ -674,9 +679,9 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
             · show (readRun (State.empty dom dR) [] (emitted CEv.emit es))[a]? =
                 some (.alloc c'' via.loc cellU.size via.gen cellU.owner cellU.label
                   (toCellKind cellU.kind cellU.exec) cellU.purpose du cellU.layout shp)
-              rw [hgenU]
+              rw [← hgenU]
               exact he
-            · rw [← hszU]
+            · rw [hszU]
               exact hpg
       | crash =>
         rw [hr] at hep
