@@ -164,7 +164,10 @@ theorem genB_emit_at_else_6b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                      · exact ⟨_, _, _, _, hev⟩
                      · exact cellsAt_alloc_succ (kind := 0) (ly := 0) hev
                      · intro hcon; cases hcon)
-              · first
+              · have hK4 : K = 1 ∨ K = 2 ∨ K = 3 ∨ K = 4 := by
+                  unfold LinkPair LinkPairB at hL
+                  omega
+                rcases hK4 with hK1 | hK1 | hK1 | hK1 <;> rw [hK1] at hnocr <;> first
                   | (apply hneg
                      exact Or.inr ⟨s2, hL, hr⟩)
                   | (unfold LinkPair LinkPairB at hL
