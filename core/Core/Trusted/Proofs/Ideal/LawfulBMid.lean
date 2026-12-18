@@ -1,6 +1,8 @@
 module
 
 public import Core.Trusted.Proofs.Ideal.LawfulBMidB
+import Mathlib.Tactic.IntervalCases
+import Mathlib.Data.List.Sort
 
 namespace Gabbro.Core.Axiomatic
 
