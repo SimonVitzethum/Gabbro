@@ -192,7 +192,7 @@ theorem sjBad_not_continuesUntimed_touchSwap {M : CodeModel}
   have huarch10 : y.uarchAt 10 0 = 4 :=
     (swap_uarchAt_eq_take_fold hagree 10 (by show (10 : Nat) ≤ 11; omega)).trans rfl
   obtain ⟨hexecY, -, -, -, -, -⟩ := hy
-  obtain ⟨-, -, -, -, -, -, -, -, hctxs, -⟩ := hexecY
+  obtain ⟨-, -, -, -, -, -, -, -, -, -, hctxs, -⟩ := hexecY
   obtain ⟨evs1, hevOf, hcInfo⟩ := hctxs 1
   have hmem : (10, .touch 1 0 3) ∈ evs1 :=
     hevOf.1 10 (.touch 1 0 3) hyEv10 (Or.inl ⟨rfl, rfl⟩)
@@ -221,7 +221,7 @@ theorem sjBadSwap_not_execsB {M : CodeModel} (hE : M.elaborate = elaborateText)
       (durableOfText p_spawnjoin)) := by
   intro hy
   obtain ⟨hexecY, -, -, -, -, -⟩ := hy
-  obtain ⟨-, -, -, -, -, -, -, -, hctxs, -⟩ := hexecY
+  obtain ⟨-, -, -, -, -, -, -, -, -, -, hctxs, -⟩ := hexecY
   obtain ⟨evs1, hevOf, hcInfo⟩ := hctxs 1
   have hout : ∀ c, (M.decl p_spawnjoin).outside c = false := fun c => pSpawnJoin_declAt.1 c
   have hyEv10 : (Execution.ofList evsSjBadSwap (domainsOfText p_spawnjoin)
