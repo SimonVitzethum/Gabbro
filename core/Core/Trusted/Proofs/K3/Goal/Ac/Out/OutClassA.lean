@@ -287,8 +287,8 @@ theorem out_env_free {hw : Hw} (hconf1 : hw.confined 1 = true)
     rw [hql m.qid] at hl
     exact ⟨⟨outRefInv_recv href0 hl hp, hother, hendedOther, hbook, hpcrange, hreg3f,
       hreg0f, hreg2f, fun h => hphase h⟩,
-      Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨m, rfl, hl,
-        hp⟩))))))))⟩
+      Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨m, rfl, hl,
+        hp⟩))))))))⟩)
   | grant c dd cap a shp =>
     simp only [OutsideStep] at hOut
     obtain ⟨houtc, houtdd, husable, ha, hshp, hdev⟩ := hOut
@@ -309,8 +309,8 @@ theorem out_env_free {hw : Hw} (hconf1 : hw.confined 1 = true)
     obtain ⟨cell, hcells, hstate, hgen⟩ := husable.2
     refine ⟨⟨outRefInv_grant href0 hwr ⟨cell, hcells, hgen, hstate⟩, hother, hendedOther,
       hbook, hpcrange, hreg3f, hreg0f, hreg2f, ?_⟩,
-      Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-        (Or.inr (Or.inr (Or.inl ⟨dd, cap, rfl, hddne, hwr, husable⟩))))))))))⟩
+      Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+        (Or.inr (Or.inr (Or.inl ⟨dd, cap, rfl, hddne, hwr, husable⟩))))))))))⟩)
     intro hendedv
     have hph := hphase hendedv
     have hheld0T : ∀ b g : Nat, (⟨b, g, true⟩ : Cap) ∈ u.ref.held 0 →
@@ -413,8 +413,8 @@ theorem out_env_free {hw : Hw} (hconf1 : hw.confined 1 = true)
     obtain ⟨cell, hcells, hstate, hgen⟩ := husable.2
     refine ⟨⟨outRefInv_share href0 hwr ⟨cell, hcells, hgen, hstate⟩, hother, hendedOther,
       hbook, hpcrange, hreg3f, hreg0f, hreg2f, ?_⟩,
-      Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-        (Or.inr (Or.inr (Or.inr (Or.inl ⟨dd, cap, rfl, hddne, hwr, husable⟩))))))))))⟩
+      Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+        (Or.inr (Or.inr (Or.inr (Or.inl ⟨dd, cap, rfl, hddne, hwr, husable⟩))))))))))⟩)
     intro hendedv
     have hph := hphase hendedv
     have hheld0T : ∀ b g : Nat, (⟨b, g, true⟩ : Cap) ∈ u.ref.held 0 →
@@ -467,8 +467,8 @@ theorem out_env_free {hw : Hw} (hconf1 : hw.confined 1 = true)
   | writeBack l =>
     refine ⟨⟨href0, hother, hendedOther, hbook, hpcrange, hreg3f, hreg0f, hreg2f,
       fun h => hphase h⟩,
-      Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩)))))))))))))⟩
+      Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩)))))))))))))⟩)
   | glitch => cases hOut
   | preempt c c' =>
     simp only [OutsideStep] at hOut
@@ -487,8 +487,8 @@ theorem out_env_free {hw : Hw} (hconf1 : hw.confined 1 = true)
     subst hc'0
     refine ⟨⟨outRefInv_preempt href0, hother, ?_, hbook, hpcrange, hreg3f, hreg0f, hreg2f,
       ?_⟩,
-      Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-        (Or.inr rfl))))))))))⟩
+      Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+        (Or.inr rfl))))))))))⟩)
     · intro x hx
       change upd u.ref.ended 0 true x = false
       rw [updAtOther _ _ hx]
