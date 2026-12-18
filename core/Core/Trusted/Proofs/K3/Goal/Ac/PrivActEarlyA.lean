@@ -1,0 +1,462 @@
+module
+
+public import Core.Trusted.Proofs.K3.Goal.Ac.PrivInvA
+
+@[expose] public section
+
+namespace Gabbro.Core.Goal.M1.Ac
+
+open Gabbro.Core.Ref
+open Gabbro.Core.Axiomatic
+
+/-!
+  Acting-step classification at `p_priv` from a free start, early addresses `10` to
+  `17`: the three `const`s setting the question registers, the first ask/take/message
+  segment and the second ask and take. A booked control stays booked at each
+  instruction, the asked-by list grows exactly at the asks, and context `0` moves to
+  the next address.
+-/
+
+/-- An answer received in a core state carries label `0`. -/
+theorem newest_label_zero {s : State} (hs : RefCore s) {c q : Nat} {m : Msg}
+    (h : newestReceived s c q = some m) : m.label = 0 := by
+  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hrec, _, _⟩ := hs
+  exact (hrec (c, m) (newestReceived_some_mem h).1).2.1
+
+/-- Acting-step classification at `p_priv` from a free start, early range. -/
+theorem priv_act_early_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false)
+    {u : CSys} (hu : InvPrivFree u)
+    (hpcr : (u.ctl 0).pc = 10 ∨ (u.ctl 0).pc = 11 ∨ (u.ctl 0).pc = 12 ∨
+      (u.ctl 0).pc = 13 ∨ (u.ctl 0).pc = 14 ∨ (u.ctl 0).pc = 15 ∨
+      (u.ctl 0).pc = 16 ∨ (u.ctl 0).pc = 17)
+    {r : Option Step} {vv : Bool} {d cell w : Nat} {rd : Bool} {v : CSys}
+    (hs : CStep (elaborateText p_priv) (Decl.ofText p_priv) hw u
+      (some (.act 0 r vv d cell w rd)) v) :
+    InvPrivFree v ∧ PrivEvForm u (some (.act 0 r vv d cell w rd)) := by
+  have hu' := hu
+  obtain ⟨hcore, hother, hendedOther, hbook, hpcb, hreg7, hreg8, hreg9, hreg0,
+    hask0, hask1, hask2, hask3, hendedLt⟩ := hu
+  cases hs with
+  | act hfin hout hstarted hended hinstr hexec =>
+    have hc0 := started_eq_zero_core hcore hstarted
+    subst hc0
+    rcases hpcr with hpc | hpc | hpc | hpc | hpc | hpc | hpc | hpc
+    · -- const `7` at `10`
+      rw [hpc, priv_instr_elab] at hinstr
+      simp only [↓reduceIte, Option.some.injEq] at hinstr
+      subst hinstr
+      cases hexec
+      refine ⟨⟨refCore_actRef hcore (Or.inl rfl) 0 _ _,
+        fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
+        hendedOther, ctlBook_set_next (ctlBook_atJoin hbook) (ctlLab_atJoin_zero hbook),
+        ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩
+      · rw [updAtOther _ _ hc]
+        exact (hother c hc).2
+      · change 10 ≤ (u.ctl 0).pc + 1
+        omega
+      · change (u.ctl 0).pc + 1 ≤ 35
+        omega
+      · intro h11
+        change 11 ≤ (u.ctl 0).pc + 1 at h11
+        show upd ((u.ctl 0).atJoin (elaborateText p_priv)).reg 7 (0 % 2 ^ 64) 7 = 0
+        rw [updAtSelf]
+      · intro h1 h2
+        change 12 ≤ (u.ctl 0).pc + 1 at h1
+        change (u.ctl 0).pc + 1 ≤ 32 at h2
+        omega
+      · intro h1 h2
+        change 13 ≤ (u.ctl 0).pc + 1 at h1
+        change (u.ctl 0).pc + 1 ≤ 33 at h2
+        omega
+      · intro h
+        change 26 ≤ (u.ctl 0).pc + 1 at h
+        omega
+      · intro h
+        change (u.ctl 0).pc + 1 ≤ 13 at h
+        show u.ref.askedBy = []
+        exact hask0 (by omega)
+      · intro h1 h2
+        change 14 ≤ (u.ctl 0).pc + 1 at h1
+        change (u.ctl 0).pc + 1 ≤ 16 at h2
+        omega
+      · intro h1 h2
+        change 17 ≤ (u.ctl 0).pc + 1 at h1
+        change (u.ctl 0).pc + 1 ≤ 19 at h2
+        omega
+      · intro h
+        change 20 ≤ (u.ctl 0).pc + 1 at h
+        omega
+      · intro h
+        change (u.ctl 0).pc + 1 < 35 at h
+        show u.ref.ended 0 = false
+        exact hendedLt (by omega)
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, cell, w, vv, rd, rfl⟩))))
+    · -- const `8` at `11`
+      rw [hpc, priv_instr_elab] at hinstr
+      simp only [show ¬((11 : Nat) = 10) by omega, ↓reduceIte, Option.some.injEq] at hinstr
+      subst hinstr
+      cases hexec
+      refine ⟨⟨refCore_actRef hcore (Or.inl rfl) 0 _ _,
+        fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
+        hendedOther, ctlBook_set_next (ctlBook_atJoin hbook) (ctlLab_atJoin_zero hbook),
+        ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩
+      · rw [updAtOther _ _ hc]
+        exact (hother c hc).2
+      · change 10 ≤ (u.ctl 0).pc + 1
+        omega
+      · change (u.ctl 0).pc + 1 ≤ 35
+        omega
+      · intro h11
+        change 11 ≤ (u.ctl 0).pc + 1 at h11
+        show upd ((u.ctl 0).atJoin (elaborateText p_priv)).reg 8 (1 % 2 ^ 64) 7 = 0
+        rw [updAtOther _ _ (by omega : (7 : Nat) ≠ 8)]
+        exact hreg7 (by omega)
+      · intro h1 h2
+        change 12 ≤ (u.ctl 0).pc + 1 at h1
+        show upd ((u.ctl 0).atJoin (elaborateText p_priv)).reg 8 (1 % 2 ^ 64) 8 = 1
+        rw [updAtSelf]
+      · intro h1 h2
+        change 13 ≤ (u.ctl 0).pc + 1 at h1
+        change (u.ctl 0).pc + 1 ≤ 33 at h2
+        omega
+      · intro h
+        change 26 ≤ (u.ctl 0).pc + 1 at h
+        omega
+      · intro h
+        change (u.ctl 0).pc + 1 ≤ 13 at h
+        show u.ref.askedBy = []
+        exact hask0 (by omega)
+      · intro h1 h2
+        change 14 ≤ (u.ctl 0).pc + 1 at h1
+        change (u.ctl 0).pc + 1 ≤ 16 at h2
+        omega
+      · intro h1 h2
+        change 17 ≤ (u.ctl 0).pc + 1 at h1
+        change (u.ctl 0).pc + 1 ≤ 19 at h2
+        omega
+      · intro h
+        change 20 ≤ (u.ctl 0).pc + 1 at h
+        omega
+      · intro h
+        change (u.ctl 0).pc + 1 < 35 at h
+        show u.ref.ended 0 = false
+        exact hendedLt (by omega)
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, cell, w, vv, rd, rfl⟩))))
+    · -- const `9` at `12`
+      rw [hpc, priv_instr_elab] at hinstr
+      simp only [show ¬((12 : Nat) = 10) by omega, show ¬((12 : Nat) = 11) by omega,
+        ↓reduceIte, Option.some.injEq] at hinstr
+      subst hinstr
+      cases hexec
+      refine ⟨⟨refCore_actRef hcore (Or.inl rfl) 0 _ _,
+        fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
+        hendedOther, ctlBook_set_next (ctlBook_atJoin hbook) (ctlLab_atJoin_zero hbook),
+        ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩
+      · rw [updAtOther _ _ hc]
+        exact (hother c hc).2
+      · change 10 ≤ (u.ctl 0).pc + 1
+        omega
+      · change (u.ctl 0).pc + 1 ≤ 35
+        omega
+      · intro h11
+        change 11 ≤ (u.ctl 0).pc + 1 at h11
+        show upd ((u.ctl 0).atJoin (elaborateText p_priv)).reg 9 (2 % 2 ^ 64) 7 = 0
+        rw [updAtOther _ _ (by omega : (7 : Nat) ≠ 9)]
+        exact hreg7 (by omega)
+      · intro h1 h2
+        change 12 ≤ (u.ctl 0).pc + 1 at h1
+        show upd ((u.ctl 0).atJoin (elaborateText p_priv)).reg 9 (2 % 2 ^ 64) 8 = 1
+        rw [updAtOther _ _ (by omega : (8 : Nat) ≠ 9)]
+        exact hreg8 (by omega) (by omega)
+      · intro h1 h2
+        change 13 ≤ (u.ctl 0).pc + 1 at h1
+        show upd ((u.ctl 0).atJoin (elaborateText p_priv)).reg 9 (2 % 2 ^ 64) 9 = 2
+        rw [updAtSelf]
+      · intro h
+        change 26 ≤ (u.ctl 0).pc + 1 at h
+        omega
+      · intro h
+        change (u.ctl 0).pc + 1 ≤ 13 at h
+        show u.ref.askedBy = []
+        exact hask0 (by omega)
+      · intro h1 h2
+        change 14 ≤ (u.ctl 0).pc + 1 at h1
+        change (u.ctl 0).pc + 1 ≤ 16 at h2
+        omega
+      · intro h1 h2
+        change 17 ≤ (u.ctl 0).pc + 1 at h1
+        change (u.ctl 0).pc + 1 ≤ 19 at h2
+        omega
+      · intro h
+        change 20 ≤ (u.ctl 0).pc + 1 at h
+        omega
+      · intro h
+        change (u.ctl 0).pc + 1 < 35 at h
+        show u.ref.ended 0 = false
+        exact hendedLt (by omega)
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, cell, w, vv, rd, rfl⟩))))
+    · -- ask `7` at `13`
+      rw [hpc, priv_instr_elab] at hinstr
+      simp only [show ¬((13 : Nat) = 10) by omega, show ¬((13 : Nat) = 11) by omega,
+        show ¬((13 : Nat) = 12) by omega, ↓reduceIte, Option.some.injEq] at hinstr
+      subst hinstr
+      cases hexec
+      have hreg7v : ((u.ctl 0).atJoin (elaborateText p_priv)).reg 7 = 0 := hreg7 (by omega)
+      refine ⟨⟨refCore_actRef hcore (Or.inr (Or.inl ⟨_, rfl⟩)) 0 _ _,
+        fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
+        hendedOther, ctlBook_next (ctlBook_atJoin hbook),
+        ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩
+      · rw [updAtOther _ _ hc]
+        exact (hother c hc).2
+      · change 10 ≤ (u.ctl 0).pc + 1
+        omega
+      · change (u.ctl 0).pc + 1 ≤ 35
+        omega
+      · intro h11
+        show (u.ctl 0).reg 7 = 0
+        exact hreg7 (by omega)
+      · intro h1 h2
+        show (u.ctl 0).reg 8 = 1
+        exact hreg8 (by omega) (by omega)
+      · intro h1 h2
+        show (u.ctl 0).reg 9 = 2
+        exact hreg9 (by omega) (by omega)
+      · intro h
+        change 26 ≤ (u.ctl 0).pc + 1 at h
+        omega
+      · intro h
+        change (u.ctl 0).pc + 1 ≤ 13 at h
+        omega
+      · intro h1 h2
+        show u.ref.askedBy ++ [(0, ((u.ctl 0).atJoin (elaborateText p_priv)).reg 7)] = [(0, 0)]
+        rw [hreg7v, hask0 (by omega)]
+        rfl
+      · intro h1 h2
+        change 17 ≤ (u.ctl 0).pc + 1 at h1
+        change (u.ctl 0).pc + 1 ≤ 19 at h2
+        omega
+      · intro h
+        change 20 ≤ (u.ctl 0).pc + 1 at h
+        omega
+      · intro h
+        change (u.ctl 0).pc + 1 < 35 at h
+        show u.ref.ended 0 = false
+        exact hendedLt (by omega)
+      · refine Or.inl ⟨d, cell, w, vv, rd, ?_, hpc⟩
+        rw [hreg7v]
+    · -- take at `14`
+      rw [hpc, priv_instr_elab] at hinstr
+      simp only [show ¬((14 : Nat) = 10) by omega, show ¬((14 : Nat) = 11) by omega,
+        show ¬((14 : Nat) = 12) by omega, show ¬((14 : Nat) = 13) by omega,
+        ↓reduceIte, Option.some.injEq] at hinstr
+      subst hinstr
+      cases hexec
+      refine ⟨⟨refCore_actRef hcore (Or.inl rfl) 0 _ _,
+        fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
+        hendedOther, ctlBook_take (ctlBook_atJoin hbook)
+          (fun m hm => newest_label_zero hcore hm),
+        ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩
+      · rw [updAtOther _ _ hc]
+        exact (hother c hc).2
+      · change 10 ≤ (u.ctl 0).pc + 1
+        omega
+      · change (u.ctl 0).pc + 1 ≤ 35
+        omega
+      · intro h11
+        show (u.ctl 0).reg 7 = 0
+        exact hreg7 (by omega)
+      · intro h1 h2
+        show (u.ctl 0).reg 8 = 1
+        exact hreg8 (by omega) (by omega)
+      · intro h1 h2
+        show (u.ctl 0).reg 9 = 2
+        exact hreg9 (by omega) (by omega)
+      · intro h
+        change 26 ≤ (u.ctl 0).pc + 1 at h
+        omega
+      · intro h
+        change (u.ctl 0).pc + 1 ≤ 13 at h
+        omega
+      · intro h1 h2
+        show u.ref.askedBy = [(0, 0)]
+        exact hask1 (by omega) (by omega)
+      · intro h1 h2
+        change 17 ≤ (u.ctl 0).pc + 1 at h1
+        change (u.ctl 0).pc + 1 ≤ 19 at h2
+        omega
+      · intro h
+        change 20 ≤ (u.ctl 0).pc + 1 at h
+        omega
+      · intro h
+        change (u.ctl 0).pc + 1 < 35 at h
+        show u.ref.ended 0 = false
+        exact hendedLt (by omega)
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, cell, w, vv, rd, rfl⟩))))
+    · -- msgPayload at `15`
+      rw [hpc, priv_instr_elab] at hinstr
+      simp only [show ¬((15 : Nat) = 10) by omega, show ¬((15 : Nat) = 11) by omega,
+        show ¬((15 : Nat) = 12) by omega, show ¬((15 : Nat) = 13) by omega,
+        show ¬((15 : Nat) = 14) by omega, ↓reduceIte, Option.some.injEq] at hinstr
+      subst hinstr
+      cases hexec
+      have hlb : joinLabel (joinLabel (((u.ctl 0).atJoin (elaborateText p_priv)).msg 1).elim
+          0 Msg.label) (((u.ctl 0).atJoin (elaborateText p_priv)).msgLab 1))
+          (((u.ctl 0).atJoin (elaborateText p_priv)).ctlLab) = 0 := by
+        have hmsgLab1 : ((u.ctl 0).atJoin (elaborateText p_priv)).msgLab 1 = 0 :=
+          (ctlBook_atJoin hbook).2.2.1 1
+        have helim : (((u.ctl 0).atJoin (elaborateText p_priv)).msg 1).elim 0
+            Msg.label = 0 := by
+          cases hmsg : ((u.ctl 0).atJoin (elaborateText p_priv)).msg 1 with
+          | none => rfl
+          | some m => exact (ctlBook_atJoin hbook).2.2.2.2.2.2 m hmsg
+        simp only [helim, hmsgLab1, ctlLab_atJoin_zero hbook, joinLabel, Nat.or_zero,
+          Nat.zero_or]
+      refine ⟨⟨refCore_actRef hcore (Or.inl rfl) 0 _ _,
+        fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
+        hendedOther, ctlBook_set_next (ctlBook_atJoin hbook) hlb,
+        ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩
+      · rw [updAtOther _ _ hc]
+        exact (hother c hc).2
+      · change 10 ≤ (u.ctl 0).pc + 1
+        omega
+      · change (u.ctl 0).pc + 1 ≤ 35
+        omega
+      · intro h11
+        show upd ((u.ctl 0).atJoin (elaborateText p_priv)).reg 2
+          ((((u.ctl 0).atJoin (elaborateText p_priv)).msg 1).elim 0 Msg.payload % 2 ^ 64) 7 = 0
+        rw [updAtOther _ _ (by omega : (7 : Nat) ≠ 2)]
+        exact hreg7 (by omega)
+      · intro h1 h2
+        show upd ((u.ctl 0).atJoin (elaborateText p_priv)).reg 2
+          ((((u.ctl 0).atJoin (elaborateText p_priv)).msg 1).elim 0 Msg.payload % 2 ^ 64) 8 = 1
+        rw [updAtOther _ _ (by omega : (8 : Nat) ≠ 2)]
+        exact hreg8 (by omega) (by omega)
+      · intro h1 h2
+        show upd ((u.ctl 0).atJoin (elaborateText p_priv)).reg 2
+          ((((u.ctl 0).atJoin (elaborateText p_priv)).msg 1).elim 0 Msg.payload % 2 ^ 64) 9 = 2
+        rw [updAtOther _ _ (by omega : (9 : Nat) ≠ 2)]
+        exact hreg9 (by omega) (by omega)
+      · intro h
+        change 26 ≤ (u.ctl 0).pc + 1 at h
+        omega
+      · intro h
+        change (u.ctl 0).pc + 1 ≤ 13 at h
+        omega
+      · intro h1 h2
+        show u.ref.askedBy = [(0, 0)]
+        exact hask1 (by omega) (by omega)
+      · intro h1 h2
+        change 17 ≤ (u.ctl 0).pc + 1 at h1
+        change (u.ctl 0).pc + 1 ≤ 19 at h2
+        omega
+      · intro h
+        change 20 ≤ (u.ctl 0).pc + 1 at h
+        omega
+      · intro h
+        change (u.ctl 0).pc + 1 < 35 at h
+        show u.ref.ended 0 = false
+        exact hendedLt (by omega)
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, cell, w, vv, rd, rfl⟩))))
+    · -- ask `8` at `16`
+      rw [hpc, priv_instr_elab] at hinstr
+      simp only [show ¬((16 : Nat) = 10) by omega, show ¬((16 : Nat) = 11) by omega,
+        show ¬((16 : Nat) = 12) by omega, show ¬((16 : Nat) = 13) by omega,
+        show ¬((16 : Nat) = 14) by omega, show ¬((16 : Nat) = 15) by omega,
+        ↓reduceIte, Option.some.injEq] at hinstr
+      subst hinstr
+      cases hexec
+      have hreg8v : ((u.ctl 0).atJoin (elaborateText p_priv)).reg 8 = 1 := hreg8 (by omega) (by omega)
+      refine ⟨⟨refCore_actRef hcore (Or.inr (Or.inl ⟨_, rfl⟩)) 0 _ _,
+        fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
+        hendedOther, ctlBook_next (ctlBook_atJoin hbook),
+        ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩
+      · rw [updAtOther _ _ hc]
+        exact (hother c hc).2
+      · change 10 ≤ (u.ctl 0).pc + 1
+        omega
+      · change (u.ctl 0).pc + 1 ≤ 35
+        omega
+      · intro h11
+        show (u.ctl 0).reg 7 = 0
+        exact hreg7 (by omega)
+      · intro h1 h2
+        show (u.ctl 0).reg 8 = 1
+        exact hreg8 (by omega) (by omega)
+      · intro h1 h2
+        show (u.ctl 0).reg 9 = 2
+        exact hreg9 (by omega) (by omega)
+      · intro h
+        change 26 ≤ (u.ctl 0).pc + 1 at h
+        omega
+      · intro h
+        change (u.ctl 0).pc + 1 ≤ 13 at h
+        omega
+      · intro h1 h2
+        change 14 ≤ (u.ctl 0).pc + 1 at h1
+        change (u.ctl 0).pc + 1 ≤ 16 at h2
+        omega
+      · intro h1 h2
+        show u.ref.askedBy ++ [(0, ((u.ctl 0).atJoin (elaborateText p_priv)).reg 8)] =
+          [(0, 0), (0, 1)]
+        rw [hreg8v, hask1 (by omega) (by omega)]
+        rfl
+      · intro h
+        change 20 ≤ (u.ctl 0).pc + 1 at h
+        omega
+      · intro h
+        change (u.ctl 0).pc + 1 < 35 at h
+        show u.ref.ended 0 = false
+        exact hendedLt (by omega)
+      · refine Or.inr (Or.inl ⟨d, cell, w, vv, rd, ?_, hpc⟩)
+        rw [hreg8v]
+    · -- take at `17`
+      rw [hpc, priv_instr_elab] at hinstr
+      simp only [show ¬((17 : Nat) = 10) by omega, show ¬((17 : Nat) = 11) by omega,
+        show ¬((17 : Nat) = 12) by omega, show ¬((17 : Nat) = 13) by omega,
+        show ¬((17 : Nat) = 14) by omega, show ¬((17 : Nat) = 15) by omega,
+        show ¬((17 : Nat) = 16) by omega, ↓reduceIte, Option.some.injEq] at hinstr
+      subst hinstr
+      cases hexec
+      refine ⟨⟨refCore_actRef hcore (Or.inl rfl) 0 _ _,
+        fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
+        hendedOther, ctlBook_take (ctlBook_atJoin hbook)
+          (fun m hm => newest_label_zero hcore hm),
+        ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩
+      · rw [updAtOther _ _ hc]
+        exact (hother c hc).2
+      · change 10 ≤ (u.ctl 0).pc + 1
+        omega
+      · change (u.ctl 0).pc + 1 ≤ 35
+        omega
+      · intro h11
+        show (u.ctl 0).reg 7 = 0
+        exact hreg7 (by omega)
+      · intro h1 h2
+        show (u.ctl 0).reg 8 = 1
+        exact hreg8 (by omega) (by omega)
+      · intro h1 h2
+        show (u.ctl 0).reg 9 = 2
+        exact hreg9 (by omega) (by omega)
+      · intro h
+        change 26 ≤ (u.ctl 0).pc + 1 at h
+        omega
+      · intro h
+        change (u.ctl 0).pc + 1 ≤ 13 at h
+        omega
+      · intro h1 h2
+        change 14 ≤ (u.ctl 0).pc + 1 at h1
+        change (u.ctl 0).pc + 1 ≤ 16 at h2
+        omega
+      · intro h1 h2
+        show u.ref.askedBy = [(0, 0), (0, 1)]
+        exact hask2 (by omega) (by omega)
+      · intro h
+        change 20 ≤ (u.ctl 0).pc + 1 at h
+        omega
+      · intro h
+        change (u.ctl 0).pc + 1 < 35 at h
+        show u.ref.ended 0 = false
+        exact hendedLt (by omega)
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, cell, w, vv, rd, rfl⟩))))
+
+end Gabbro.Core.Goal.M1.Ac

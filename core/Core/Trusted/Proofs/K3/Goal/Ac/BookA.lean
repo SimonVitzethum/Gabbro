@@ -31,7 +31,7 @@ theorem foldl_or_zero {xs : List (Nat × Nat)} (hx : ∀ e ∈ xs, e.1 = 0) (a :
   | cons e xs ih =>
     simp only [List.foldl_cons]
     rw [hx e (List.mem_cons_self : e ∈ e :: xs), Nat.or_zero]
-    exact ih (fun e' he' => hx e' (List.mem_cons_of_mem e he'))
+    exact ih (fun e' he' => hx e' (List.mem_cons_of_mem e he')) a
 
 /-- The open-control label of a booked control is `0`. -/
 theorem ctlLab_zero_of_book {l : Ctl} (hl : CtlBook l) : l.ctlLab = 0 := by
