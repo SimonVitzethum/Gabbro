@@ -237,25 +237,26 @@ theorem k3m1_nv230_j16 {M : CodeModel} (hE : M.elaborate = elaborateText)
   have himg : xCrash13.DurableImage 0 (fun _ => 0) := by
     intro l
     refine Or.inr ⟨rfl, fun u hu => ?_⟩
-    have hev : ∃ e, xCrash13.event u = some e := by
-      unfold Execution.Updates Execution.WritesAt Execution.Zeroes Execution.Faults at hu
-      refine hu.elim (fun h => ?_) (fun h => ?_)
+    unfold Execution.Updates Execution.WritesAt Execution.Zeroes Execution.Faults at hu
+    refine hu.elim (fun h => ?_) (fun h => ?_)
       · refine h.elim (fun ha => ?_) (fun hd => ?_)
         · obtain ⟨hh, e, a, d, he, -, -⟩ := ha
-          exact ⟨e, he⟩
+          have hce := (hcase he).2
+          simp only [reduceCtorEq] at hce
         · obtain ⟨l', w, hh, e, he, -, hew, -, -, -⟩ := hd
-          exact ⟨.drainDev l', he⟩
+          have hce := (hcase he).2
+          simp only [reduceCtorEq] at hce
       · refine h.elim (fun hz => ?_) (fun hf => ?_)
         · refine hz.elim (fun ha => ?_) (fun he2 => ?_)
           · obtain ⟨c, base, size, gen, owner, label, kind, purpose, du, ly, _shp, he, -, -, -⟩ := ha
-            exact ⟨.alloc c base size gen owner label kind purpose du ly _shp, he⟩
+            have hce := (hcase he).2
+            simp only [reduceCtorEq] at hce
           · obtain ⟨c, hh, he, -⟩ := he2
-            exact ⟨.erase c hh, he⟩
+            have hce := (hcase he).2
+            simp only [reduceCtorEq] at hce
         · obtain ⟨v, hf⟩ := hf
-          exact ⟨.fault l v, hf⟩
-    obtain ⟨e, he⟩ := hev
-    have hce := (hcase he).2
-    simp only [reduceCtorEq] at hce
+          have hce := (hcase hf).2
+          simp only [reduceCtorEq] at hce
   have h0 : (M.decl r13).recover (fun _ => 0) = true := h16 0 rfl (fun _ => 0) himg
   have h0 : (M.decl r13).recover (fun _ => 0) = true := h16 0 rfl (fun _ => 0) himg
   have hrec : (M.decl r13).recover (fun _ => 0) = false := r13_recover_zero
