@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.K3.Goal.Ac.PrivLegsA
+public import Core.Trusted.Proofs.K3.Goal.Ac.Pg.PrivLegsA
 public import Core.Trusted.Proofs.K3.Goal.Ac.GenericA
 
 @[expose] public section

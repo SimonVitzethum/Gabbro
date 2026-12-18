@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.K3.Goal.Ac.GuessLegsA
+public import Core.Trusted.Proofs.K3.Goal.Ac.Pg.GuessLegsA
 public import Core.Trusted.Proofs.K3.Goal.Ac.GenericA
 
 @[expose] public section

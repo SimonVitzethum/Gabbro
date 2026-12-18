@@ -54,8 +54,12 @@ theorem term_act_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = fa
         rw [hq0, hask0 hpc]
         rfl
       · intro h; show u.ref.ended 0 = false; exact hendedImpl (by omega)
-      · exact Or.inl ⟨q, hw.dur (Instr.ask 0) (u.uarch (hw.timingCell (u.ref.dom 0))) (ctlView (u.ctl 0) (Instr.ask 0)),
-          hw.timingCell (u.ref.dom 0), hw.touch (u.uarch (hw.timingCell (u.ref.dom 0))) (Instr.ask 0) (touchOf (u.ctl 0) ((u.ctl 0).atJoin (elaborateText p_term)).next (Instr.ask 0)), _, _, by rw [hq0], hpc, hreg0⟩
+      · exact Or.inl ⟨q, hw.dur (Instr.ask 0) (u.uarch (hw.timingCell (u.ref.dom 0)))
+        (ctlView (u.ctl 0) (Instr.ask 0)),
+          hw.timingCell (u.ref.dom 0),
+            hw.touch (u.uarch (hw.timingCell (u.ref.dom 0))) (Instr.ask 0)
+              (touchOf (u.ctl 0) ((u.ctl 0).atJoin (elaborateText p_term)).next (Instr.ask 0)), _, _, by rw [hq0]
+                , hpc, hreg0⟩
     · -- const `3` at `8`
       rw [hpc, term_instr_elab] at hinstr
       simp only [show ¬((8 : Nat) = 7) by omega,
@@ -213,7 +217,8 @@ theorem term_act_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = fa
       have hlb : joinLabel (joinLabel (((u.ctl 0).atJoin (elaborateText p_term)).lab 3) (((u.ctl 0).atJoin (elaborateText p_term)).lab 5)) (
           ((u.ctl 0).atJoin (elaborateText p_term)).ctlLab) = 0 := by
         simp only [show ((u.ctl 0).atJoin (elaborateText p_term)).lab 3 = 0 from hbook.1 3,
-          show ((u.ctl 0).atJoin (elaborateText p_term)).lab 5 = 0 from hbook.1 5, ctlLab_atJoin_zero hbook, joinLabel,
+          show ((u.ctl 0).atJoin (elaborateText p_term)).lab 5 = 0 from hbook.1 5, ctlLab_atJoin_zero hbook,
+            joinLabel,
           Nat.or_zero, Nat.zero_or]
       refine ⟨⟨refCore_actRef hcore (Or.inl rfl) 0 _ false,
         fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
@@ -239,7 +244,8 @@ theorem term_act_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = fa
       have hlb : joinLabel (joinLabel (((u.ctl 0).atJoin (elaborateText p_term)).lab 4) (((u.ctl 0).atJoin (elaborateText p_term)).lab 3)) (
           ((u.ctl 0).atJoin (elaborateText p_term)).ctlLab) = 0 := by
         simp only [show ((u.ctl 0).atJoin (elaborateText p_term)).lab 4 = 0 from hbook.1 4,
-          show ((u.ctl 0).atJoin (elaborateText p_term)).lab 3 = 0 from hbook.1 3, ctlLab_atJoin_zero hbook, joinLabel,
+          show ((u.ctl 0).atJoin (elaborateText p_term)).lab 3 = 0 from hbook.1 3, ctlLab_atJoin_zero hbook,
+            joinLabel,
           Nat.or_zero, Nat.zero_or]
       refine ⟨⟨refCore_actRef hcore (Or.inl rfl) 0 _ false,
         fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,

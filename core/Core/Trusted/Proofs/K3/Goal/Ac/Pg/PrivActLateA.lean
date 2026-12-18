@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.K3.Goal.Ac.PrivActMidA
+public import Core.Trusted.Proofs.K3.Goal.Ac.Pg.PrivActMidA
 
 @[expose] public section
 
@@ -282,7 +282,8 @@ theorem priv_act_late_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults
       have hlab6 : ((u.ctl 0).atJoin (elaborateText p_priv)).lab 6 = 0 := hbook.1 6
       have hrel6 : ((u.ctl 0).atJoin (elaborateText p_priv)).rel 6 = false := hbook.2.2.2.1 6
       have hlab : joinLabel (joinLabel (joinLabel 0 (((u.ctl 0).atJoin (elaborateText p_priv)).lab 0))
-          (if false && ((u.ctl 0).atJoin (elaborateText p_priv)).rel 6 then 0 else ((u.ctl 0).atJoin (elaborateText p_priv)).lab 6)) (((u.ctl 0).atJoin (elaborateText p_priv)).ctlLab) = 0 := by
+          (if false && ((u.ctl 0).atJoin (elaborateText p_priv)).rel 6 then 0
+            else ((u.ctl 0).atJoin (elaborateText p_priv)).lab 6)) (((u.ctl 0).atJoin (elaborateText p_priv)).ctlLab) = 0 := by
         simp only [hlab0, hlab6, hrel6, ctlLab_atJoin_zero hbook, joinLabel, Bool.false_and,
           Bool.false_eq_true,
           ↓reduceIte, Nat.or_zero, Nat.zero_or]
@@ -302,9 +303,12 @@ theorem priv_act_late_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults
       · intro h1 h2; change 17 ≤ (u.ctl 0).pc + 1 at h1; change (u.ctl 0).pc + 1 ≤ 19 at h2; omega
       · intro h; show u.ref.askedBy = [(0, 0), (0, 1), (0, 2)]; exact hask3 (by omega)
       · intro h; change (u.ctl 0).pc + 1 < 35 at h; show u.ref.ended 0 = false; exact hendedLt (by omega)
-      · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨hw.dur (Instr.send 0 6 0 0 false none) (u.uarch (hw.timingCell (u.ref.dom 0))) (ctlView (u.ctl 0) (Instr.send 0 6 0 0 false none)),
+      · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨hw.dur (Instr.send 0 6 0 0 false none) (u.uarch
+        (hw.timingCell (u.ref.dom 0))) (ctlView (u.ctl 0) (Instr.send 0 6 0 0 false none)),
           hw.timingCell (u.ref.dom 0),
-          hw.touch (u.uarch (hw.timingCell (u.ref.dom 0))) (Instr.send 0 6 0 0 false none) (touchOf (u.ctl 0) ((u.ctl 0).atJoin (elaborateText p_priv)).next (Instr.send 0 6 0 0 false none)), _, _, ((u.ctl 0).atJoin (elaborateText p_priv)).reg 6,
+          hw.touch (u.uarch (hw.timingCell (u.ref.dom 0))) (Instr.send 0 6 0 0 false none)
+            (touchOf (u.ctl 0) ((u.ctl 0).atJoin (elaborateText p_priv)).next (Instr.send 0 6 0 0 false none)), _, _
+              , ((u.ctl 0).atJoin (elaborateText p_priv)).reg 6,
           by rw [hreg0v, hlab]; simp only [hrel6, Bool.false_and, authMsg]; rfl, hpc⟩)))
     · -- stop at `35`
       rw [hpc, priv_instr_elab] at hinstr

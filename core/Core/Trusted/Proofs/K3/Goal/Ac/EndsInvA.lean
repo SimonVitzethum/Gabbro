@@ -1,7 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.Goal.Ac.BookA
-public import Core.Trusted.Proofs.K3.Goal.Ac.PrivActEarlyA
+public import Core.Trusted.Proofs.K3.Goal.Ac.Pg.PrivActEarlyA
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbA.EndsInv
 
 @[expose] public section

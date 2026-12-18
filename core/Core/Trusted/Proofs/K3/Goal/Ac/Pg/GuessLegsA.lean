@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.K3.Goal.Ac.GuessNeA
+public import Core.Trusted.Proofs.K3.Goal.Ac.Pg.GuessNeA
 public import Core.Trusted.Proofs.K3.M1.Inout.AllStepsA
 
 @[expose] public section
@@ -45,7 +45,8 @@ theorem guess_memorySafe_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFau
       · have hemit : CEv.emit (some (.act 0 none vv d cell w rd)) =
             [.tick 0 d rd, .touch 0 cell w] := rfl
         rw [hemit]
-        exact Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro (Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro Gabbro.Core.Goal.M1.Inout.allSteps_nil)
+        exact Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro
+          (Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro Gabbro.Core.Goal.M1.Inout.allSteps_nil)
       · have hemit : CEv.emit (some (.act 0 (some (.endCtx 0)) vv d cell w rd)) =
             [.endCtx 0, .tick 0 d rd, .touch 0 cell w] := rfl
         rw [hemit]
@@ -117,7 +118,8 @@ theorem guess_askOnce_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults
       · have hemit : CEv.emit (some (.act 0 none vv d cell w rd)) =
             [.tick 0 d rd, .touch 0 cell w] := rfl
         rw [hemit]
-        exact Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro (Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro Gabbro.Core.Goal.M1.Inout.allSteps_nil)
+        exact Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro
+          (Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro Gabbro.Core.Goal.M1.Inout.allSteps_nil)
       · have hemit : CEv.emit (some (.act 0 (some (.endCtx 0)) vv d cell w rd)) =
             [.endCtx 0, .tick 0 d rd, .touch 0 cell w] := rfl
         rw [hemit]
@@ -186,7 +188,8 @@ theorem guess_askProv_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults
       · have hemit : CEv.emit (some (.act 0 none vv d cell w rd)) =
             [.tick 0 d rd, .touch 0 cell w] := rfl
         rw [hemit]
-        exact Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro (Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro Gabbro.Core.Goal.M1.Inout.allSteps_nil)
+        exact Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro
+          (Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro Gabbro.Core.Goal.M1.Inout.allSteps_nil)
       · have hemit : CEv.emit (some (.act 0 (some (.endCtx 0)) vv d cell w rd)) =
             [.endCtx 0, .tick 0 d rd, .touch 0 cell w] := rfl
         rw [hemit]
@@ -249,7 +252,8 @@ theorem guess_leakFree_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFault
       · have hemit : CEv.emit (some (.act 0 none vv d cell w rd)) =
             [.tick 0 d rd, .touch 0 cell w] := rfl
         rw [hemit]
-        exact Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro (Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro Gabbro.Core.Goal.M1.Inout.allSteps_nil)
+        exact Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro
+          (Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro Gabbro.Core.Goal.M1.Inout.allSteps_nil)
       · have hemit : CEv.emit (some (.act 0 (some (.endCtx 0)) vv d cell w rd)) =
             [.endCtx 0, .tick 0 d rd, .touch 0 cell w] := rfl
         rw [hemit]

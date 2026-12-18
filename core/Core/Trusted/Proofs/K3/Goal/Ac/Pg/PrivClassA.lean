@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.K3.Goal.Ac.PrivActLateA
+public import Core.Trusted.Proofs.K3.Goal.Ac.Pg.PrivActLateA
 public import Core.Trusted.Proofs.K3.M1.Inout.AllStepsA
 
 @[expose] public section
@@ -52,7 +52,8 @@ theorem priv_class_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = 
     rcases priv_outside_free hf hcore hpend houtStep with
       (⟨c, m, rfl, hc0, hl, hp⟩ | rfl | ⟨l, rfl⟩)
     · subst hc0
-      have hev : PrivEvForm u (some (.env (.recv 0 m))) := Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨m, rfl, hl, hp⟩))))))
+      have hev : PrivEvForm u (some (.env (.recv 0 m))) := Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨m,
+        rfl, hl, hp⟩))))))
       exact ⟨⟨refCore_recv hcore hl hp, hother, hendedOther, hbook, hpcb, hreg7, hreg8,
         hreg9, hreg0, hask0, hask1, hask2, hask3, hendedLt, hpend⟩, hev,
         priv_allowed_emit hev⟩
@@ -103,7 +104,8 @@ theorem priv_class_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = 
     subst hc0
     rename_i pcS nS wS dsS scS
     have hev : PrivEvForm u (some (.spec 0 pcS nS (hw.timingCell (u.ref.dom 0)) wS scS dsS)) :=
-      Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨pcS, nS, hw.timingCell (u.ref.dom 0), wS, scS, dsS, rfl, hpcEq.symm⟩)))))))))
+      Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨pcS, nS,
+        hw.timingCell (u.ref.dom 0), wS, scS, dsS, rfl, hpcEq.symm⟩)))))))))
     exact ⟨⟨refCore_spec hcore 0 pcS nS (hw.timingCell (u.ref.dom 0)) wS dsS scS, hother,
       hendedOther, hbook, hpcb, hreg7, hreg8, hreg9, hreg0, hask0, hask1, hask2, hask3,
       hendedLt, hpend⟩, hev, priv_allowed_emit hev⟩

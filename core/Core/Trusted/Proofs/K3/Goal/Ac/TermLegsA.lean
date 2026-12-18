@@ -33,7 +33,8 @@ theorem term_memorySafe_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
       · have hemit : CEv.emit (some (.act 0 none vv d cell w rd)) =
             [.tick 0 d rd, .touch 0 cell w] := rfl
         rw [hemit]
-        exact Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro (Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro Gabbro.Core.Goal.M1.Inout.allSteps_nil)
+        exact Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro
+          (Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro Gabbro.Core.Goal.M1.Inout.allSteps_nil)
       · have hemit : CEv.emit (some (.act 0 (some (.endCtx 0)) vv d cell w rd)) =
             [.endCtx 0, .tick 0 d rd, .touch 0 cell w] := rfl
         rw [hemit]
@@ -89,7 +90,8 @@ theorem term_askOnce_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults 
       · have hemit : CEv.emit (some (.act 0 none vv d cell w rd)) =
             [.tick 0 d rd, .touch 0 cell w] := rfl
         rw [hemit]
-        exact Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro (Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro Gabbro.Core.Goal.M1.Inout.allSteps_nil)
+        exact Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro
+          (Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro Gabbro.Core.Goal.M1.Inout.allSteps_nil)
       · have hemit : CEv.emit (some (.act 0 (some (.endCtx 0)) vv d cell w rd)) =
             [.endCtx 0, .tick 0 d rd, .touch 0 cell w] := rfl
         rw [hemit]
@@ -142,7 +144,8 @@ theorem term_askProv_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults 
       · have hemit : CEv.emit (some (.act 0 none vv d cell w rd)) =
             [.tick 0 d rd, .touch 0 cell w] := rfl
         rw [hemit]
-        exact Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro (Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro Gabbro.Core.Goal.M1.Inout.allSteps_nil)
+        exact Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro
+          (Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro Gabbro.Core.Goal.M1.Inout.allSteps_nil)
       · have hemit : CEv.emit (some (.act 0 (some (.endCtx 0)) vv d cell w rd)) =
             [.endCtx 0, .tick 0 d rd, .touch 0 cell w] := rfl
         rw [hemit]
@@ -193,7 +196,8 @@ theorem term_leakFree_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults
       · have hemit : CEv.emit (some (.act 0 none vv d cell w rd)) =
             [.tick 0 d rd, .touch 0 cell w] := rfl
         rw [hemit]
-        exact Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro (Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro Gabbro.Core.Goal.M1.Inout.allSteps_nil)
+        exact Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro
+          (Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro Gabbro.Core.Goal.M1.Inout.allSteps_nil)
       · have hemit : CEv.emit (some (.act 0 (some (.endCtx 0)) vv d cell w rd)) =
             [.endCtx 0, .tick 0 d rd, .touch 0 cell w] := rfl
         rw [hemit]
