@@ -280,7 +280,7 @@ theorem k3m1_nv230_j33 {M : CodeModel} (hE : M.elaborate = elaborateText)
       durableOfText_printTextOf rB11_declPrintable rB11_textOk rB11_ne]; rfl
   have hruntime : Runtime xCrashB11 := k3m1_nv230_j33_runtime
   have hexecs : M.execsB rB11 h' xCrashB11 :=
-    k3m1_nv230_j33_execs hmcaE hdoms hdurable houtall hruntime hthread0 hthread1
+    k3m1_nv230_j33_execs hmcaE rfl hdoms hdurable houtall hruntime hthread0 hthread1
   refine ⟨rB11, h', by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
     rB11_wellFormed, hrowsH, (hholds 3 List.mem_cons_self),
     (hholds 7 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))), xCrashB11, hexecs, ?_⟩

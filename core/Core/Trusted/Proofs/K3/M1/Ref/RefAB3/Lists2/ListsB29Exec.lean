@@ -90,8 +90,9 @@ theorem k3m1_nv230_j33_runtime : Runtime xCrashB11 := by
 
 /-- The `rB11` execution over the crash hardware state, from its thread,
     outside, domain, durable and runtime facts. -/
-theorem k3m1_nv230_j33_execs {M : CodeModel} {h' : Hw} (hmcaE : h'.mca = false) (hdoms : ∀ c, M.initDom rB11 c = 0)
-    (hdurable : durableOfText rB11 = none) (houtall : ∀ c, (M.decl rB11).outside c = false)
+theorem k3m1_nv230_j33_execs {M : CodeModel} {h' : Hw} (hmcaE : h'.mca = false) (hcrashes : h'.crashes = true)
+    (hdoms : ∀ c, M.initDom rB11 c = 0) (hdurable : durableOfText rB11 = none)
+    (houtall : ∀ c, (M.decl rB11).outside c = false)
     (hruntime : Runtime xCrashB11)
     (hthread0 : Thread xCrashB11 (M.code rB11) h' 0 (TCtl.init (M.code rB11) 0)
       ((idxFrom 0 [tickEvN, touchEvN, allocEv16, tickEvN, touchEvN, tickEvN, touchEvN, tickEvN,
@@ -109,7 +110,7 @@ theorem k3m1_nv230_j33_execs {M : CodeModel} {h' : Hw} (hmcaE : h'.mca = false) 
     · intro i l v hi
       exact (crashB11_no_fault hi).elim
     · intro i _
-      rfl
+      exact hcrashes
     · intro hm
       rw [show h'.mca = false from hmcaE] at hm; cases hm
     · intro i cell w hi
