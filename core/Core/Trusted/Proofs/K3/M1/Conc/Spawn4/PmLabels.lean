@@ -56,7 +56,7 @@ def PmLabelForm (l : Option (CEv × Bool)) : Prop :=
   (∃ c pc n sc ds, l = some (.spec c pc n 0 0 sc ds, false) ∧
     ((c = 0 ∧ (pc = 4 ∨ pc = 5 ∨ pc = 6 ∨ pc = 7 ∨ pc = 8 ∨ pc = 9 ∨ pc = 10)) ∨
       (c = 2 ∧ (pc = 11 ∨ pc = 12)))) ∨
-  ∃ cell w, l = some (FamB.f1NoiseLabel cell w)
+  ∃ cell w, l = some (FamB.f1NoiseLabel cell w) ∨ ∃ x, l = some (.env (.drainDev x), false)
 
 theorem pm_actor_sendA {M : CodeModel} {p : String} {h : Hw} {u : CSys} :
     (impl M p h).actor u (some pmSendALabel) = some 0 := rfl
@@ -363,7 +363,7 @@ def PmPcFact (u v : CSys) (l : Option (CEv × Bool)) : Prop :=
   (∃ x, l = some (.env (.writeBack x), false) ∧ ∀ c', (v.ctl c').pc = (u.ctl c').pc) ∨
   (∃ c pc n sc ds, l = some (.spec c pc n 0 0 sc ds, false) ∧
     ∀ c', (v.ctl c').pc = (u.ctl c').pc) ∨
-  ∃ cell w, l = some (FamB.f1NoiseLabel cell w) ∧ ∀ c', (v.ctl c').pc = (u.ctl c').pc
+  ∃ cell w, l = some (FamB.f1NoiseLabel cell w) ∨ ∃ x, l = some (.env (.drainDev x), false) ∧ ∀ c', (v.ctl c').pc = (u.ctl c').pc
 
 
 end Gabbro.Core.Goal.M1
