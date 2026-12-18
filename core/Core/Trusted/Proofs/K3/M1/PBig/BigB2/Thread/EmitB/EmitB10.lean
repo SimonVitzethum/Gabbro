@@ -21,10 +21,6 @@ theorem linkPairB_false_at_58 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 5
   unfold LinkPairB at h
   omega
 
-theorem linkPairB_false_at_61 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 61) K st) :
-    False := by
-  unfold LinkPairB at h
-  omega
 
 theorem linkPairB_false_at_63 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 63) K st) :
     False := by
@@ -46,10 +42,6 @@ theorem linkPairB_false_at_66 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 6
   unfold LinkPairB at h
   omega
 
-theorem linkPairB_false_at_70 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 70) K st) :
-    False := by
-  unfold LinkPairB at h
-  omega
 
 theorem linkPairB_false_at_72 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 72) K st) :
     False := by
@@ -110,7 +102,7 @@ theorem genCapLink_62_64 {K : Nat} (h : GenCapRangeB pBigBase (pBigBase + 64) K)
     GenCapRangeB pBigBase (pBigBase + 62) K ∨ LinkPairB pBigBase (pBigBase + 62) K 8 := by
   unfold GenCapRangeB at h
   rcases h with ⟨rfl, -⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩
-  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl, rfl⟩))))))))
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl, rfl⟩)))))))))
   all_goals exact absurd h2 (by omega)
 
 theorem genCapLink_71_73 {K : Nat} (h : GenCapRangeB pBigBase (pBigBase + 73) K) :
