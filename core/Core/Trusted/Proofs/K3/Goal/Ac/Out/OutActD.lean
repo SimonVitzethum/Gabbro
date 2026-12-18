@@ -54,7 +54,6 @@ theorem out_act_free_late {hw : Hw} (hpw : hw.pageWords ≠ 0)
       · intro _
         show upd ((u.ctl 0).atJoin (elaborateText p_out)).reg 3 (1 % 2 ^ 64) 3 = 1
         rw [updAtSelf]
-        exact Nat.mod_eq_of_lt (by omega)
       · intro h
         rcases h with h | h <;> simp only [hpcv] at h <;> omega
       · intro h
