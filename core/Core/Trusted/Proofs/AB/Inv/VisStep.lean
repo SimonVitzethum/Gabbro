@@ -362,11 +362,11 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
           have hdtrue : drainedAt (evs ++ [readStep s evs (.drainDev l')]) l' evs.length = true := by
             unfold drainedAt
             rw [get_snoc_eq]
-            show (decide (l' = l') && (List.range evs.length).any (fun w => match evs[w]? with
+            show (decide (l' = l') && (List.range evs.length).any (fun w => match (evs ++ [readStep s evs (.drainDev l')])[w]? with
               | some (.devWrite _ e) => e.kind.writes && decide (e.loc = l') | _ => false)) = true
             rw [decide_eq_true rfl, Bool.true_and]
             apply List.any_eq_true.mpr
-            exact ⟨w, List.mem_range.mpr hlt, by rw [hw, hwr, decide_eq_true hloc]⟩
+            exact ⟨w, List.mem_range.mpr hlt, by rw [get_snoc_lt hlt, hw]; show (e.kind.writes && decide (e.loc = l')) = true; simp only [hwr, decide_eq_true hloc, Bool.and_true]⟩
           rw [hdtrue, Bool.or_true]
         rw [snoc_update_visible hu (keepsIn_last_of rfl), snoc_write_durable hcov rfl rfl]
         refine ⟨?_, ?_⟩
@@ -384,7 +384,7 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
             apply lastWhere_of hlt
             · rw [get_snoc_lt hlt, hw]
               show (e.kind.writes && decide (e.loc = l')) = true
-              rw [hwr, decide_eq_true hloc]
+              simp only [hwr, decide_eq_true hloc, Bool.and_true]
             · intro v hv1 hv2
               rw [get_snoc_lt (by omega)]
               cases hv' : evs[v]? with
@@ -399,9 +399,9 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
                     | false => rfl
                     | true => exact (h hkw).elim
                 | _ => rfl
-          rw [hlw]
-          show p0.2.2 = (match evs[w]? with | some (.devWrite _ ee) => some ee.value | _ => none).getD 0
-          rw [hw]
+          simp only [hlw]
+          show p0.2.2 = (match (evs ++ [Ev.drainDev l'])[w]? with | some (.devWrite _ ee) => some ee.value | _ => none).getD 0
+          rw [get_snoc_lt hlt, hw]
           exact hval.symm
         · rw [valueIn_snoc (fun u h => durableUpdate_lt h)]
           exact hv.durable l'
