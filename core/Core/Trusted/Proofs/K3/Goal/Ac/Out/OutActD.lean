@@ -1,0 +1,237 @@
+module
+
+public import Core.Trusted.Proofs.K3.Goal.Ac.Out.OutActA
+
+@[expose] public section
+
+namespace Gabbro.Core.Goal.M1.Ac
+
+open Gabbro.Core.Ref
+open Gabbro.Core.Axiomatic
+
+/-!
+  Acting-step classification at `p_out` from a free start, addresses `21` to `25`:
+  context `0` sets the share target, shares the second cell with the outside party
+  `1`, revokes it, and sends at label `0` in the loop at `24`.
+-/
+
+/-- Acting-step classification at `p_out` from a free start, addresses `21` to `25`. -/
+theorem out_act_free_late {hw : Hw} (hpw : hw.pageWords ≠ 0)
+    {u : CSys} (hu : InvOutFree hw u)
+    (hpcr : (u.ctl 0).pc = 21 ∨ (u.ctl 0).pc = 22 ∨ (u.ctl 0).pc = 23 ∨
+      (u.ctl 0).pc = 24 ∨ (u.ctl 0).pc = 25)
+    {r : Option Step} {vv : Bool} {d cell w : Nat} {rd : Bool} {v : CSys}
+    (hs : CStep (elaborateText p_out) (Decl.ofText p_out) hw u
+      (some (.act 0 r vv d cell w rd)) v) :
+    InvOutFree hw v ∧ OutEvForm hw u (some (.act 0 r vv d cell w rd)) := by
+  have hu' := hu
+  obtain ⟨href, hother, hendedOther, hbook, hpcrange, hreg3f, hreg0f, hreg2f,
+    hphase⟩ := hu
+  have href0 := href
+  cases hs with
+  | act hfin hout hstarted hended hinstr hexec =>
+    have hphase' := hphase hended
+    rcases hpcr with hpc | hpc | hpc | hpc | hpc
+    · -- const at `21`
+      rw [hpc, out_instr21] at hinstr
+      simp only [Option.some.injEq] at hinstr
+      subst hinstr
+      cases hexec
+      have hpcv : (v.ctl 0).pc = 22 := by
+        change (u.ctl 0).pc + 1 = 22; omega
+      have hphase21 := hphase'.2.2.2.2.2.2 (Or.inl hpc)
+      obtain ⟨b, g, hcap1, hprog, hheld0, -⟩ := hphase21
+      refine ⟨⟨outRefInv_tick href0 0 d rd,
+        fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
+        hendedOther, ctlBook_set_next (ctlBook_atJoin hbook) (ctlLab_atJoin_zero hbook),
+        ?_, ?_, ?_, ?_, fun _ => ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩⟩,
+        Or.inl ⟨_, _, _, _, _, rfl⟩⟩
+      · show CtlBook (upd u.ctl 0 _ c); rw [updAtOther _ _ hc]; exact (hother c hc).2
+      · rw [hpcv]
+        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))))
+      · intro _
+        show upd ((u.ctl 0).atJoin (elaborateText p_out)).reg 3 (1 % 2 ^ 64) 3 = 1
+        rw [updAtSelf]
+        exact Nat.mod_eq_of_lt (by omega)
+      · intro h
+        rcases h with h | h <;> rw [hpcv] at h <;> omega
+      · intro h
+        rw [hpcv] at h; omega
+      · intro h; rw [hpcv] at h; omega
+      · intro h; rw [hpcv] at h; omega
+      · intro h
+        rcases h with h | h | h | h | h <;> rw [hpcv] at h <;> omega
+      · intro h
+        rcases h with h | h <;> rw [hpcv] at h <;> omega
+      · intro h; rw [hpcv] at h; omega
+      · intro h; rw [hpcv] at h; omega
+      · exact ⟨b, g, hcap1, hprog, hheld0, fun h => by rw [hpcv] at h; omega⟩
+    · -- share at `22`
+      rw [hpc, out_instr22] at hinstr
+      simp only [Option.some.injEq] at hinstr
+      subst hinstr
+      have hphase21 := hphase'.2.2.2.2.2.2 (Or.inr (Or.inl hpc))
+      obtain ⟨b, g, hcap1, hprog, hheld0, -⟩ := hphase21
+      have hreg3a : ((u.ctl 0).atJoin (elaborateText p_out)).reg 3 = 1 :=
+        hreg3f (by omega)
+      have hcap1a : ((u.ctl 0).atJoin (elaborateText p_out)).cap 1 = ⟨b, g, true⟩ := hcap1
+      have hshp0 : joinLabel (joinLabel (cellLabel u.ref
+            ((u.ctl 0).atJoin (elaborateText p_out)).cap 1)
+          (((u.ctl 0).atJoin (elaborateText p_out)).capLab 1))
+          (((u.ctl 0).atJoin (elaborateText p_out)).ctlLab) = 0 := by
+        rw [hcap1a, cellLabel_progCell hprog]
+        simp only [(ctlBook_atJoin hbook).2.1 1, ctlLab_atJoin_zero hbook, joinLabel,
+          Nat.or_zero, Nat.zero_or]
+        rfl
+      obtain ⟨cell, hcells, hstate, hgen, hsize, hkind, hlab2, hlay, hexec2, hpurp, hown,
+        halign2, hbnd⟩ := hprog
+      cases hexec
+      have hpcv : (v.ctl 0).pc = 23 := by
+        change (u.ctl 0).pc + 1 = 23; omega
+      simp only [hreg3a, hcap1a, hshp0]
+      refine ⟨⟨outRefInv_tick (outRefInv_share href0 rfl ⟨cell, hcells, hgen.symm, hstate⟩)
+          0 d rd,
+        fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
+        hendedOther, ctlBook_next (ctlBook_atJoin hbook), ?_, ?_, ?_, ?_,
+        fun _ => ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩⟩,
+        Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨b, g, 0, _, _, _, _, _, rfl, hpc,
+          rfl⟩)))))⟩
+      · show CtlBook (upd u.ctl 0 _ c); rw [updAtOther _ _ hc]; exact (hother c hc).2
+      · rw [hpcv]
+        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))))))))
+      · intro _
+        exact (atJoin_reg (code := elaborateText p_out) 3).trans (hreg3f (by omega))
+      · intro h
+        rcases h with h | h <;> rw [hpcv] at h <;> omega
+      · intro h
+        rw [hpcv] at h; omega
+      · intro h; rw [hpcv] at h; omega
+      · intro h; rw [hpcv] at h; omega
+      · intro h
+        rcases h with h | h | h | h | h <;> rw [hpcv] at h <;> omega
+      · intro h
+        rcases h with h | h <;> rw [hpcv] at h <;> omega
+      · intro h; rw [hpcv] at h; omega
+      · intro h; rw [hpcv] at h; omega
+      · refine ⟨b, g, hcap1, ⟨cell, hcells, hstate, hgen, hsize, hkind, hlab2, hlay,
+          hexec2, hpurp, hown, halign2, hbnd⟩, hheld0, fun _ => ?_⟩
+        change (⟨b, g, true⟩ : Cap) ∈ upd u.ref.held 1 _ 1
+        rw [updAtSelf]
+        exact List.mem_cons_self
+    · -- revoke at `23`
+      rw [hpc, out_instr23] at hinstr
+      simp only [Option.some.injEq] at hinstr
+      subst hinstr
+      have hphase21 := hphase'.2.2.2.2.2.2 (Or.inr (Or.inr (Or.inl hpc)))
+      obtain ⟨b, g, hcap1, hprog, hheld0, hheld1⟩ := hphase21
+      have hcap1a : ((u.ctl 0).atJoin (elaborateText p_out)).cap 1 = ⟨b, g, true⟩ := hcap1
+      obtain ⟨cell, hcells, hstate, hgen, -⟩ := hprog
+      cases hexec
+      have hpcv : (v.ctl 0).pc = 24 := by
+        change (u.ctl 0).pc + 1 = 24; omega
+      simp only [hcap1a]
+      refine ⟨⟨outRefInv_tick (outRefInv_revoke href0 ⟨cell, hcells, hgen.symm, hstate⟩)
+          0 d rd,
+        fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
+        hendedOther, ctlBook_next (ctlBook_atJoin hbook), ?_, ?_, ?_, ?_,
+        fun _ => ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩⟩,
+        Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨b, g, _, _, _, _, _,
+          rfl, hpc⟩))))))⟩
+      · show CtlBook (upd u.ctl 0 _ c); rw [updAtOther _ _ hc]; exact (hother c hc).2
+      · rw [hpcv]
+        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))))))))
+      · intro _
+        exact (atJoin_reg (code := elaborateText p_out) 3).trans (hreg3f (by omega))
+      · intro h
+        rcases h with h | h <;> rw [hpcv] at h <;> omega
+      · intro h
+        rw [hpcv] at h; omega
+      · intro h; rw [hpcv] at h; omega
+      · intro h; rw [hpcv] at h; omega
+      · intro h
+        rcases h with h | h | h | h | h <;> rw [hpcv] at h <;> omega
+      · intro h
+        rcases h with h | h <;> rw [hpcv] at h <;> omega
+      · intro h; rw [hpcv] at h; omega
+      · intro h; rw [hpcv] at h; omega
+      · intro h
+        rcases h with h | h | h <;> rw [hpcv] at h <;> omega
+    · -- send at `24`
+      rw [hpc, out_instr24] at hinstr
+      simp only [Option.some.injEq] at hinstr
+      subst hinstr
+      have hlab0 : joinLabel (joinLabel (joinLabel 0
+            (((u.ctl 0).atJoin (elaborateText p_out)).lab 0))
+          (if false && (((u.ctl 0).atJoin (elaborateText p_out)).rel 0) then 0
+            else (((u.ctl 0).atJoin (elaborateText p_out)).lab 0)))
+          (((u.ctl 0).atJoin (elaborateText p_out)).ctlLab) = 0 := by
+        simp only [(ctlBook_atJoin hbook).1 0, ctlLab_atJoin_zero hbook, joinLabel,
+          Bool.false_and, ↓reduceIte, Nat.or_zero, Nat.zero_or]
+        rfl
+      cases hexec
+      have hpcv : (v.ctl 0).pc = 25 := by
+        change (u.ctl 0).pc + 1 = 25; omega
+      simp only [hlab0, Bool.false_and, authMsg]
+      refine ⟨⟨outRefInv_tick (outRefInv_send href0 0
+          ⟨(u.ctl 0).reg 0, 0, (u.ctl 0).reg 0⟩ 0 false none) 0 d rd,
+        fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
+        hendedOther, ctlBook_next (ctlBook_atJoin hbook), ?_, ?_, ?_, ?_,
+        fun _ => ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩⟩,
+        Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+          ⟨(u.ctl 0).reg 0, _, _, _, _, _, rfl, hpc, rfl⟩))))))⟩
+      · show CtlBook (upd u.ctl 0 _ c); rw [updAtOther _ _ hc]; exact (hother c hc).2
+      · rw [hpcv]
+        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr rfl))))))))))))))
+      · intro _
+        exact (atJoin_reg (code := elaborateText p_out) 3).trans (hreg3f (by omega))
+      · intro h
+        rcases h with h | h <;> rw [hpcv] at h <;> omega
+      · intro h
+        rw [hpcv] at h; omega
+      · intro h; rw [hpcv] at h; omega
+      · intro h; rw [hpcv] at h; omega
+      · intro h
+        rcases h with h | h | h | h | h <;> rw [hpcv] at h <;> omega
+      · intro h
+        rcases h with h | h <;> rw [hpcv] at h <;> omega
+      · intro h; rw [hpcv] at h; omega
+      · intro h; rw [hpcv] at h; omega
+      · intro h
+        rcases h with h | h | h <;> rw [hpcv] at h <;> omega
+    · -- jump at `25`
+      rw [hpc, out_instr25] at hinstr
+      simp only [Option.some.injEq] at hinstr
+      subst hinstr
+      cases hexec
+      have hpcv : (v.ctl 0).pc = 24 := rfl
+      refine ⟨⟨outRefInv_tick href0 0 d rd,
+        fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
+        hendedOther, ctlBook_atJoin hbook, ?_, ?_, ?_, ?_,
+        fun _ => ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩⟩,
+        Or.inl ⟨_, _, _, _, _, rfl⟩⟩
+      · show CtlBook (upd u.ctl 0 _ c); rw [updAtOther _ _ hc]; exact (hother c hc).2
+      · rw [hpcv]
+        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))))))))
+      · intro _
+        exact (atJoin_reg (code := elaborateText p_out) 3).trans (hreg3f (by omega))
+      · intro h
+        rcases h with h | h <;> rw [hpcv] at h <;> omega
+      · intro h
+        rw [hpcv] at h; omega
+      · intro h; rw [hpcv] at h; omega
+      · intro h; rw [hpcv] at h; omega
+      · intro h
+        rcases h with h | h | h | h | h <;> rw [hpcv] at h <;> omega
+      · intro h
+        rcases h with h | h <;> rw [hpcv] at h <;> omega
+      · intro h; rw [hpcv] at h; omega
+      · intro h; rw [hpcv] at h; omega
+      · intro h
+        rcases h with h | h | h <;> rw [hpcv] at h <;> omega
+
+end Gabbro.Core.Goal.M1.Ac
