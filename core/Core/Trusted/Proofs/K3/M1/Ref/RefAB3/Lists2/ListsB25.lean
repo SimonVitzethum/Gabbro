@@ -238,30 +238,19 @@ theorem k3m1_nv230_j16 {M : CodeModel} (hE : M.elaborate = elaborateText)
     intro l
     refine Or.inr ⟨rfl, fun u hu => ?_⟩
     unfold Execution.Updates Execution.WritesAt Execution.Zeroes Execution.Faults at hu
-    rcases hu with ha | hd | h1 | h2 | hff
-    · obtain ⟨hh, e, a, d, he, -, -⟩ := ha
-      have hce := (hcase he).2
+    rcases hu with ⟨hh, e, a, d, he, -, -⟩ | ⟨l', w, hh, e, he, -, hew, -, -, -⟩ |
+      ⟨c, base, size, gen, owner, label, kind, purpose, du, ly, _shp, he, -, -, -⟩ |
+      ⟨c, hh, he, -⟩ | ⟨v, hf⟩
+    · have hce := (hcase he).2
       simp only [reduceCtorEq] at hce
-    · obtain ⟨l', w, hh, e, he, -, hew, -, -, -⟩ := hd
-      have hce := (hcase he).2
+    · have hce := (hcase he).2
       simp only [reduceCtorEq] at hce
-    · obtain ⟨c, base, size, gen, owner, label, kind, purpose, du, ly, _shp, he, -, -, -⟩ := h1
-      have hce := (hcase he).2
+    · have hce := (hcase he).2
       simp only [reduceCtorEq] at hce
-    · obtain ⟨c, hh, he, -⟩ := h2
-      have hce := (hcase he).2
+    · have hce := (hcase he).2
       simp only [reduceCtorEq] at hce
-    · obtain ⟨v, hf⟩ := hff
-      have hce := (hcase hf).2
+    · have hce := (hcase hf).2
       simp only [reduceCtorEq] at hce
-            have hce := (hcase he).2
-            simp only [reduceCtorEq] at hce
-          · obtain ⟨c, hh, he, -⟩ := he2
-            have hce := (hcase he).2
-            simp only [reduceCtorEq] at hce
-        · obtain ⟨v, hf⟩ := hf
-          have hce := (hcase hf).2
-          simp only [reduceCtorEq] at hce
   have h0 : (M.decl r13).recover (fun _ => 0) = true := h16 0 rfl (fun _ => 0) himg
   have hrec : (M.decl r13).recover (fun _ => 0) = false := r13_recover_zero
   rw [hrec] at h0
