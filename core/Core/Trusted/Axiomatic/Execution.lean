@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Axiomatic.Vocabulary
+public import Core.Trusted.Platform.Hardware
 
 /- A run of machine B: a finite set of events (indices below `size`) with the relations the axioms read. Program order
 orders the events of one context.
