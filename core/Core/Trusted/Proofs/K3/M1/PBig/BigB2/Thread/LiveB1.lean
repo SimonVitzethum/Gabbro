@@ -76,7 +76,7 @@ theorem liveB_succ_1 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
   all_goals intro lb hl
   all_goals rcases hl with ⟨a, sz, own, kd, pu, stt, hcr, -, -⟩ | ⟨hnocr, htop⟩
   all_goals first
-    | exact hall0 a sz _ _ own lb kd pu hcr
+    | exact hall0 a _ sz _ own lb kd pu hcr
     | (exfalso
        obtain ⟨a1, sz1, own1, l1, kd1, pu1, st1, hcr1, hcell1, hne1⟩ :=
          genB_alive hgenBs hact
@@ -182,7 +182,7 @@ theorem liveB_succ_2 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
   all_goals intro lb hl
   all_goals rcases hl with ⟨a, sz, own, kd, pu, stt, hcr, -, -⟩ | ⟨hnocr, htop⟩
   all_goals first
-    | exact hall0 a sz _ _ own lb kd pu hcr
+    | exact hall0 a _ sz _ own lb kd pu hcr
     | (exfalso
        obtain ⟨a1, sz1, own1, l1, kd1, pu1, st1, hcr1, hcell1, hne1⟩ :=
          genB_alive hgenBs hact
