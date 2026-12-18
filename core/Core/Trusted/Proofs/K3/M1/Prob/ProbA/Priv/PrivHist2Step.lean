@@ -110,7 +110,7 @@ theorem priv_hist_facts_step {M : CodeModel} (hE : M.elaborate = elaborateText)
               cases hnone
             · intro hzero
               rw [hcnt] at hzero
-              omega
+              exact (Nat.succ_ne_zero _ hzero).elim
           · have hvp : recvPred 0 q
                 (viewOf (Decl.ofText p_priv) (recvChoice u 0 m)) = false := by
               have hne : m.qid ≠ q := fun hh => hqq hh.symm
@@ -139,15 +139,15 @@ theorem priv_hist_facts_step {M : CodeModel} (hE : M.elaborate = elaborateText)
               simp only [Option.some.injEq, CEv.env.injEq, Step.recv.injEq] at heq
               exact heq.1.symm
         · intro hle
-          have hge : 1 ≤ asksBy 0 0 h0 := hask0 (by omega)
+          have hge : 1 ≤ asksBy 0 0 h0 := hask0 (hpc' ▸ hle)
           rw [← hwd, hasks' 0]
           exact hge
         · intro hle
-          have hge : 1 ≤ asksBy 0 1 h0 := hask1 (by omega)
+          have hge : 1 ≤ asksBy 0 1 h0 := hask1 (hpc' ▸ hle)
           rw [← hwd, hasks' 1]
           exact hge
         · intro hle
-          have hge : 1 ≤ asksBy 0 2 h0 := hask2 (by omega)
+          have hge : 1 ≤ asksBy 0 2 h0 := hask2 (hpc' ▸ hle)
           rw [← hwd, hasks' 2]
           exact hge
       | some ws =>
@@ -185,15 +185,15 @@ theorem priv_hist_facts_step {M : CodeModel} (hE : M.elaborate = elaborateText)
               cases hnone
             · intro hzero
               rw [hcnt] at hzero
-              omega
+              exact (Nat.succ_ne_zero _ hzero).elim
           · have hvp : recvPred 0 q
                 (viewOf (Decl.ofText p_priv)
                   (withDraw (Decl.ofText p_priv) u (recvChoice u 0 m) d)) = false := by
               have hne : m.qid ≠ q := fun hh => hqq hh.symm
               by_cases hc1 : (Decl.ofText p_priv).random m'.qid ≠ [] ∨
                   ((Decl.ofText p_priv).privacy m'.qid).isSome = true
-              · exact recvPred_viewOf_withDraw_false_pos_gen hf1' hc1 (by omega)
-              · exact recvPred_viewOf_withDraw_false_neg_gen hf1' hc1 (by omega)
+              · exact recvPred_viewOf_withDraw_false_pos_gen hf1' hc1 (by rw [hqid']; exact hne)
+              · exact recvPred_viewOf_withDraw_false_neg_gen hf1' hc1 (by rw [hqid']; exact hne)
             have hcnt : recvEvCount (Decl.ofText p_priv) 0 q
                 (h0 ++ [withDraw (Decl.ofText p_priv) u (recvChoice u 0 m) d]) =
                 recvEvCount (Decl.ofText p_priv) 0 q h0 :=
@@ -214,15 +214,15 @@ theorem priv_hist_facts_step {M : CodeModel} (hE : M.elaborate = elaborateText)
               simp only [Option.some.injEq, CEv.env.injEq, Step.recv.injEq] at heq
               exact heq.1.symm
         · intro hle
-          have hge : 1 ≤ asksBy 0 0 h0 := hask0 (by omega)
+          have hge : 1 ≤ asksBy 0 0 h0 := hask0 (hpc' ▸ hle)
           rw [hasks' 0]
           exact hge
         · intro hle
-          have hge : 1 ≤ asksBy 0 1 h0 := hask1 (by omega)
+          have hge : 1 ≤ asksBy 0 1 h0 := hask1 (hpc' ▸ hle)
           rw [hasks' 1]
           exact hge
         · intro hle
-          have hge : 1 ≤ asksBy 0 2 h0 := hask2 (by omega)
+          have hge : 1 ≤ asksBy 0 2 h0 := hask2 (hpc' ▸ hle)
           rw [hasks' 2]
           exact hge
   · have hAdv : privAdv hw (M.init p_priv) a h0 = (none, u) :=
@@ -231,10 +231,16 @@ theorem priv_hist_facts_step {M : CodeModel} (hE : M.elaborate = elaborateText)
         none := by
       rw [hAdv]
       rfl
-    rw [match_map_none_gen (show ((randomDraw (Decl.ofText p_priv)
+    have hmatch : (match (randomDraw (Decl.ofText p_priv)
+          (privAdv hw (M.init p_priv) a h0).1).map (fun r => r.2.2) with
+        | some val => withDraw (Decl.ofText p_priv) u (privAdv hw (M.init p_priv) a h0) d
+        | none => privAdv hw (M.init p_priv) a h0) =
+        privAdv hw (M.init p_priv) a h0 :=
+      match_map_none_gen (u := u) (d := d) (show ((randomDraw (Decl.ofText p_priv)
         (privAdv hw (M.init p_priv) a h0).1).map (fun r => r.2.2)) = none from by
       rw [hrnd]
-      simp only [Option.map_none])]
+      simp only [Option.map_none])
+    rw [hmatch]
     rw [hAdv]
     have hlast : lastState (M.init p_priv) (h0 ++ [(none, u)]) = u := lastState_append_singleton_gen
     rw [hlast]
