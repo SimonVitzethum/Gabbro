@@ -101,8 +101,8 @@ theorem obl_t144 {M : CodeModel} (hM : M.elaborate = elaborateText)
       refine bInv_of_pc_range hM
         (hsuccpc.symm ▸ (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 147 from
           ⟨by omega, by omega⟩))
-        (by simpa only [takeSucc] using pcFacts_take_next (m := 1) (j := j0) htA rfl hjoinA hmsgv
-              ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_)
+        (pcFacts_take_next (m := 1) (j := j0) htA rfl hjoinA hmsgv
+          (by show v.pc ≤ t.pc + 1; omega) ?_ ?_ ?_ ?_ ?_ ?_ ?_)
       · refine ⟨fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
       · intro h
         exact absurd h (by omega)
