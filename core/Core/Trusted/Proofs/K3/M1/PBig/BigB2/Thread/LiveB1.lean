@@ -104,7 +104,7 @@ theorem liveB_succ_1 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
                          · exact Or.inl (by unfold GenCapRange GenCapRangeB; omega)
                          · exact genB_alive hgenBs
                              (Or.inl (by unfold GenCapRange GenCapRangeB; omega)))
-                      | (simp only [TCtl.next, hpcS, hpc] at hSr; omega)
+                      | (simp only [TCtl.next, TCtl.atJoin, hpc] at hSr; omega)
                   · unfold LinkPair LinkPairB at hLS
                     simp only [TCtl.next, hpcS, hpc] at hLS
                     omega)
@@ -210,7 +210,7 @@ theorem liveB_succ_2 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
                          · exact Or.inl (by unfold GenCapRange GenCapRangeB; omega)
                          · exact genB_alive hgenBs
                              (Or.inl (by unfold GenCapRange GenCapRangeB; omega)))
-                      | (simp only [TCtl.next, hpcS, hpc] at hSr; omega)
+                      | (simp only [TCtl.next, TCtl.atJoin, hpc] at hSr; omega)
                   · unfold LinkPair LinkPairB at hLS
                     simp only [TCtl.next, hpcS, hpc] at hLS
                     omega)
