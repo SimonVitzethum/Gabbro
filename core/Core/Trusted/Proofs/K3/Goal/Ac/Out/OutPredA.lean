@@ -243,6 +243,7 @@ theorem outStepPred_event {hw : Hw} (hpw : hw.pageWords ≠ 0)
       fun _ _ _ _ _ _ _ _ _ _ _ _ _ hd => (by rw [pOut_text.2.2.2.2] at hd; cases hd)⟩ ?_
     · show Flows ((u.ref.cells b).elim 0 Cell.label) ((Decl.ofText p_out).clearance 1)
       rw [hcells]
+      show Flows cellp.label ((Decl.ofText p_out).clearance 1)
       rw [(hcellfact b cellp hcells).2.2.2.2.2.2.1, pOut_decl.2.2]
       rfl
     exact Gabbro.Core.Goal.M1.Inout.allSteps_cons (htrue2 (cell := cell) (w := w) (d := d) (rd := rd)).1
@@ -279,6 +280,7 @@ theorem outStepPred_event {hw : Hw} (hpw : hw.pageWords ≠ 0)
       fun _ _ _ _ _ _ _ _ _ _ _ _ _ hd => (by rw [pOut_text.2.2.2.2] at hd; cases hd)⟩ ?_
     · show Flows ((u.ref.cells b).elim 0 Cell.label) ((Decl.ofText p_out).clearance 1)
       rw [hcells]
+      show Flows cellp.label ((Decl.ofText p_out).clearance 1)
       rw [(hcellfact b cellp hcells).2.2.2.2.2.2.1, pOut_decl.2.2]
       rfl
     exact Gabbro.Core.Goal.M1.Inout.allSteps_cons (htrue2 (cell := cell) (w := w) (d := d) (rd := rd)).1
