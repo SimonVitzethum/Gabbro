@@ -27,8 +27,9 @@ theorem trailingRecv_pre :
       (∀ c n i, y.InCourse (fun _ => false) c n i ↔ (c = 0 ∧ n = 0 ∧ i = 0)) ∧
       (∀ i, x.InputAt (fun _ => false) i ↔ i = 3) ∧
       (∀ i, ¬ y.InputAt (fun _ => false) i) ∧
-      (∀ c n vs, x.InputViewIn (fun _ => false) c n vs → vs = if c = 0 ∧ n = 0 then [none, some (Ev.recv 0 ⟨0, 0, 0⟩)] else []) ∧
-      (∀ c n vs, y.InputViewIn (fun _ => false) c n vs → vs = if c = 0 ∧ n = 0 then [none] else []):= by
+      (∀ c n vs, x.InputViewIn (fun _ => false) c n vs → vs = if c = 0 ∧ n = 0 then
+          [none, some (Ev.recv 0 ⟨0, 0, 0⟩)] else []) ∧
+      (∀ c n vs, y.InputViewIn (fun _ => false) c n vs → vs = if c = 0 ∧ n = 0 then [none] else []) := by
   set x : Execution := Execution.ofList [Ev.endCtx 0, Ev.tick 0 1 false, Ev.touch 0 0 0,
     Ev.recv 0 ⟨0, 0, 0⟩] (fun _ => 0) with hxdef
   set y : Execution := Execution.ofList [Ev.endCtx 0, Ev.tick 0 1 false, Ev.touch 0 0 0]
