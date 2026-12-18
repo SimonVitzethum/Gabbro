@@ -344,7 +344,7 @@ theorem r5_run_a {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
         (ReachesBy.cons _ hstep3 (ReachesBy.cons _ hstep4 (ReachesBy.cons _ hstep5
           (ReachesBy.refl v5)))))), rfl, rfl, hafter1 _ rfl,
       hout0, hqlabel, hcode, hj3, hctlLab_of, hpc5, hatJoinV4ctl, hctlLabV4, hlab3v4,
-      hreg3v4, hrecvlist, hstart4, hend4, ⟨l4, hexec3⟩, hdAdef, href1', href2', hrefB',
+      hreg3v4, hrecvlist, hstart4, hend4, ⟨_, hexec3⟩, hdAdef, href1', href2', hrefB',
       href3', href4', href5'⟩
 
 end Gabbro.Core.Goal.M1.RefAB
