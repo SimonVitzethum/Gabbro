@@ -228,7 +228,7 @@ theorem act_ctEq86 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
     show (u.ctl 0).pc ≤ (u.ctl 0).pc + 1
     omega
   refine ⟨?_, ?_⟩
-  · refine inv_setRelStep hu rfl rfl hlb rfl rfl rfl rfl rfl rfl
+  · refine inv_setRelStep hu rfl rfl hlb rfl rfl rfl rfl rfl rfl rfl
       (fun x hx => hu.noncesWeak x hx) (fun x hx => hu.keysUsedWeak x hx)
       (fun x hx => hu.keysOnceWeak x hx) hpcge ?_
     refine pBigPhase_intro (q := pBigBase + 119) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_

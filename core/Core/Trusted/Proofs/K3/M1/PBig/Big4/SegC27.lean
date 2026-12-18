@@ -72,7 +72,7 @@ theorem act_mac96 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u
     · exact hne hstatek
     · omega
   refine ⟨?_, ?_⟩
-  · refine inv_setRelStep hu rfl rfl hlb rfl rfl rfl rfl rfl rfl ?_ ?_ ?_
+  · refine inv_setRelStep hu rfl rfl hlb rfl rfl rfl rfl rfl rfl rfl ?_ ?_ ?_
       (by show (u.ctl 0).pc ≤ (u.ctl 0).pc + 1; omega) ?_
     · intro x hx
       exact hu.noncesWeak x hx
