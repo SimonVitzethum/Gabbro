@@ -44,7 +44,7 @@ theorem priv_act_early_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFault
       simp only [↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
-      refine ⟨⟨refCore_actRef hcore (Or.inl rfl) 0 _ _,
+      refine ⟨⟨refCore_actRef hcore (Or.inl rfl) 0 _ false,
         fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
         hendedOther, ctlBook_set_next (ctlBook_atJoin hbook) (ctlLab_atJoin_zero hbook),
         ⟨?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hpend⟩, ?_⟩
@@ -95,10 +95,10 @@ theorem priv_act_early_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFault
         ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
-      refine ⟨⟨refCore_actRef hcore (Or.inl rfl) 0 _ _,
+      refine ⟨⟨refCore_actRef hcore (Or.inl rfl) 0 _ false,
         fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
         hendedOther, ctlBook_set_next (ctlBook_atJoin hbook) (ctlLab_atJoin_zero hbook),
-        ?_, ⟨?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hpend⟩, ?_⟩
+        ⟨?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hpend⟩, ?_⟩
       · rw [updAtOther _ _ hc]
         exact (hother c hc).2
       · change 10 ≤ (u.ctl 0).pc + 1
@@ -147,10 +147,10 @@ theorem priv_act_early_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFault
         ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
-      refine ⟨⟨refCore_actRef hcore (Or.inl rfl) 0 _ _,
+      refine ⟨⟨refCore_actRef hcore (Or.inl rfl) 0 _ false,
         fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
         hendedOther, ctlBook_set_next (ctlBook_atJoin hbook) (ctlLab_atJoin_zero hbook),
-        ?_, ⟨?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hpend⟩, ?_⟩
+        ⟨?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hpend⟩, ?_⟩
       · rw [updAtOther _ _ hc]
         exact (hother c hc).2
       · change 10 ≤ (u.ctl 0).pc + 1
@@ -250,7 +250,7 @@ theorem priv_act_early_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFault
         ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
-      refine ⟨⟨refCore_actRef hcore (Or.inl rfl) 0 _ _,
+      refine ⟨⟨refCore_actRef hcore (Or.inl rfl) 0 _ true,
         fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
         hendedOther, ctlBook_take (ctlBook_atJoin hbook)
           (fun m hm => newest_label_zero hcore hm),
@@ -298,7 +298,7 @@ theorem priv_act_early_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFault
         show ¬((15 : Nat) = 14) by omega, ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
-      have hlb : joinLabel (joinLabel (((u.ctl 0).atJoin (elaborateText p_priv)).msg 1).elim
+      have hlb : joinLabel (joinLabel ((((u.ctl 0).atJoin (elaborateText p_priv)).msg 1).elim
           0 Msg.label) (((u.ctl 0).atJoin (elaborateText p_priv)).msgLab 1))
           (((u.ctl 0).atJoin (elaborateText p_priv)).ctlLab)) = 0 := by
         have hmsgLab1 : ((u.ctl 0).atJoin (elaborateText p_priv)).msgLab 1 = 0 :=
@@ -310,7 +310,7 @@ theorem priv_act_early_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFault
           | some m => exact (ctlBook_atJoin hbook).2.2.2.2.2.2 m hmsg
         simp only [helim, hmsgLab1, ctlLab_atJoin_zero hbook, joinLabel, Nat.or_zero,
           Nat.zero_or]
-      refine ⟨⟨refCore_actRef hcore (Or.inl rfl) 0 _ _,
+      refine ⟨⟨refCore_actRef hcore (Or.inl rfl) 0 _ false,
         fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
         hendedOther, ctlBook_set_next (ctlBook_atJoin hbook) hlb,
         ⟨?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hpend⟩, ?_⟩
@@ -416,7 +416,7 @@ theorem priv_act_early_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFault
         show ¬((17 : Nat) = 16) by omega, ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
-      refine ⟨⟨refCore_actRef hcore (Or.inl rfl) 0 _ _,
+      refine ⟨⟨refCore_actRef hcore (Or.inl rfl) 0 _ true,
         fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
         hendedOther, ctlBook_take (ctlBook_atJoin hbook)
           (fun m hm => newest_label_zero hcore hm),

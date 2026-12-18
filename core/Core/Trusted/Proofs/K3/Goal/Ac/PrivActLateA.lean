@@ -43,7 +43,7 @@ theorem priv_act_late_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults
         ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
-      refine ⟨⟨refCore_actRef hcore (Or.inl rfl) 0 _ _,
+      refine ⟨⟨refCore_actRef hcore (Or.inl rfl) 0 _ false,
         fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
         hendedOther, ctlBook_set_next (ctlBook_atJoin hbook) (ctlLab_atJoin_zero hbook),
         ⟨?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hpend⟩, ?_⟩
@@ -76,7 +76,7 @@ theorem priv_act_late_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults
         ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
-      refine ⟨⟨refCore_actRef hcore (Or.inl rfl) 0 _ _,
+      refine ⟨⟨refCore_actRef hcore (Or.inl rfl) 0 _ false,
         fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
         hendedOther, ctlBook_set_next (ctlBook_atJoin hbook) (ctlLab_atJoin_zero hbook),
         ⟨?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hpend⟩, ?_⟩
@@ -109,7 +109,7 @@ theorem priv_act_late_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults
         ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
-      refine ⟨⟨refCore_actRef hcore (Or.inl rfl) 0 _ _,
+      refine ⟨⟨refCore_actRef hcore (Or.inl rfl) 0 _ false,
         fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
         hendedOther, ctlBook_set_next (ctlBook_atJoin hbook) (ctlLab_atJoin_zero hbook),
         ⟨?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hpend⟩, ?_⟩
@@ -143,7 +143,7 @@ theorem priv_act_late_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults
         ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
-      refine ⟨⟨refCore_actRef hcore (Or.inl rfl) 0 _ _,
+      refine ⟨⟨refCore_actRef hcore (Or.inl rfl) 0 _ false,
         fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
         hendedOther, ctlBook_set_next (ctlBook_atJoin hbook) (ctlLab_atJoin_zero hbook),
         ⟨?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hpend⟩, ?_⟩
@@ -177,7 +177,7 @@ theorem priv_act_late_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults
         ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
-      refine ⟨⟨refCore_actRef hcore (Or.inl rfl) 0 _ _,
+      refine ⟨⟨refCore_actRef hcore (Or.inl rfl) 0 _ false,
         fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
         hendedOther, ctlBook_set_next (ctlBook_atJoin hbook) (ctlLab_atJoin_zero hbook),
         ⟨?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hpend⟩, ?_⟩
@@ -210,7 +210,7 @@ theorem priv_act_late_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults
         ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
-      refine ⟨⟨refCore_actRef hcore (Or.inl rfl) 0 _ _,
+      refine ⟨⟨refCore_actRef hcore (Or.inl rfl) 0 _ false,
         fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
         hendedOther, ctlBook_set_next (ctlBook_atJoin hbook) (ctlLab_atJoin_zero hbook),
         ⟨?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hpend⟩, ?_⟩
@@ -244,7 +244,7 @@ theorem priv_act_late_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults
         ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
-      refine ⟨⟨refCore_actRef hcore (Or.inl rfl) 0 _ _,
+      refine ⟨⟨refCore_actRef hcore (Or.inl rfl) 0 _ false,
         fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
         hendedOther, ctlBook_set_next (ctlBook_atJoin hbook) (ctlLab_atJoin_zero hbook),
         ⟨?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hpend⟩, ?_⟩
