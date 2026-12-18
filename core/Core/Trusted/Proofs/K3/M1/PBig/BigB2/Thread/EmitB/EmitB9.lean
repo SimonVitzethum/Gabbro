@@ -162,8 +162,6 @@ theorem basesDistB_succ_4 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw 
             exact (linkPairB_false_at_59 hL).elim)
       exact hE K J hKJ hactK hactJ (genB_alive hgenB hactK) (genB_alive hgenB hactJ)
     · cases hem
-    · cases hem
-    · cases hem
       intro K J hKJ hK' hJ' hlK hlJ
       have hactK : ActB t.pc K t := actB_transfer_gen (pc' := 60) hpc
         (by rw [tctl_next_pc, tctl_atJoin_pc, hpc]) hK'
@@ -184,6 +182,8 @@ theorem basesDistB_succ_4 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw 
         (by intro st hL
             exact (linkPairB_false_at_60 hL).elim)
       exact hE K J hKJ hactK hactJ (genB_alive hgenB hactK) (genB_alive hgenB hactJ)
+    · cases hem
+    · cases hem
       · intro K J hKJ hK' hJ' hlK hlJ
         by_cases hKk : K = 1
         · subst hKk
