@@ -115,37 +115,17 @@ theorem cstep_mem_class {M : CodeModel} {txt : String} {base : Nat}
     · refine ⟨⟨memRefInv_drainDev hrefFull l, hpcInv, hpcOther, hctlInvFull, hpcbase,
         hreg0, hreg2a, hreg2b, hreg3a, hreg3b, hreg3c, hfreed, ?_⟩, ?_,
         allowed_emit_mem (base := base) (u := u) ?_⟩
-      · exact ⟨hcellInv.1, hcellInv.2⟩
-      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
-          Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (⟨l, rfl⟩)))))))))))))))))
-      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
-          Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (⟨l, rfl⟩)))))))))))))))))
-  | spec hfin hout hstarted hended hpcEq hwin htrans =>
-    have hc0 := mem_ctx_eq_zero hu0 hstarted
-    subst hc0
-    rename_i pcS nS wS dsS scS
-    refine ⟨⟨memRefInv_spec hrefFull 0 pcS nS (h.timingCell (u.ref.dom 0)) wS scS dsS,
-      hpcInv, hpcOther, hctlInvFull, hpcbase, hreg0, hreg2a, hreg2b, hreg3a, hreg3b,
-      hreg3c, hfreed, ?_⟩, ?_, allowed_emit_mem (base := base) (u := u) ?_⟩
-    · exact ⟨hcellInv.1, hcellInv.2⟩
-    · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-        (Or.inr (Or.inr (Or.inr (Or.inl ⟨pcS, nS, h.timingCell (u.ref.dom 0), wS, scS,
-          dsS, rfl, ?_⟩))))))))))))
-      rw [hpcEq]
-      exact hpcInv
-    · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-        (Or.inr (Or.inr (Or.inr (Or.inl ⟨pcS, nS, h.timingCell (u.ref.dom 0), wS, scS,
-          dsS, rfl, ?_⟩))))))))))))
-      rw [hpcEq]
-      exact hpcInv
-  | noise htouches =>
-    refine ⟨hu0, ?_, allowed_emit_mem (base := base) (u := u) ?_⟩
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
-        Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩)))))))))))))
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
-        Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩)))))))))))))
-  | glitch hfin hcpu hout hstarted hended =>
-    rw [hc] at hcpu
-    cases hcpu
-
-end Gabbro.Core.Goal.M1.Inout
+      · refine ⟨hcellInv.1, fun hle => ?_⟩
+        have hword : ∀ x, (Step.apply u.ref (.drainDev l)).word x = u.ref.word x := by
+          intro x
+          show (if x = l then ((u.ref.devPending.find? fun p => p.2.1 = l).elim
+            (u.ref.word x) (fun p => p.2.2)) else u.ref.word x) = u.ref.word x
+          rw [href.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2]
+          simp only [List.find?_nil, Option.elim_none]
+          split <;> rfl
+        rcases hcellInv.2 hle with hs | hf
+        · obtain ⟨b, g, hcap1, hcellb, hheld, hb512, hreg8, hpcne, hw0, hw7, hr3⟩ := hs
+          exact Or.inl ⟨b, g, hcap1, hcellb, hheld, hb512, hreg8, hpcne,
+            fun hle2 => by rw [hword]; exact hw0 hle2,
+            fun hle2 => by rw [hword]; exact hw7 hle2, hr3⟩
+        · exact Or.inr hf

@@ -118,7 +118,7 @@ theorem sessGenInvFree_init {M : CodeModel} {txt : String}
       fun r => (hctl c).2.1 r |>.2.2.1, fun r => (hctl c).2.1 r |>.2.2.2.2.2, (hctl c).2.2⟩
   have hsA := hs
   obtain ⟨-, -, -, -, -, -, -, -, -, -, hasked0, -, -, -, hreceived0, -, haskedBy0, -, -, -,
-    -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -⟩ := hs
+    -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -⟩ := hs
   have hpcinit : (ctl 0).pc = 4 := (hctl 0).1.trans (F.entryEq 0)
   have hmsg1 : (ctl 0).msg 1 = none := (hctl 0).2.1 1 |>.2.2.2.2.1
   refine ⟨sessGenRefInvFree_init hsA hdom0 hdurn, Or.inl hpcinit, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
