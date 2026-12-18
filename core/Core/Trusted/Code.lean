@@ -62,6 +62,16 @@ def Ctl.init (code : Code) (c : Ctx) : Ctl :=
     rel := fun _ => false }
 
 /-- Continue at the next address. -/
+/-- The controls a loader may hand over at a start: every context at its entry address, its number
+    and handle registers holding any word or handle a loader or firmware may have left there, and
+    the label and message bookkeeping canonical (no answer taken yet, no branch label open, no
+    release value held): a label is tracked by the program's own instructions, never invented by a
+    loader, while a register value is exactly what boot code leaves behind. -/
+def AdmissibleCtl (code : Code) (ctl : Ctx → Ctl) : Prop :=
+  ∀ c, (ctl c).pc = code.entry c ∧ (∀ r, (ctl c).lab r = 0 ∧ (ctl c).capLab r = 0 ∧
+    (ctl c).msgLab r = 0 ∧ (ctl c).rel r = false ∧ (ctl c).msg r = none ∧ (ctl c).taken r = 0) ∧
+    (ctl c).ctl = []
+
 def Ctl.next (l : Ctl) : Ctl := { l with pc := l.pc + 1 }
 
 /-- The control after a domain switch: the next instruction, with every register empty (no value, label, handle or
