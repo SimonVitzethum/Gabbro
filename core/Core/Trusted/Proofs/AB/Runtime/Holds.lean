@@ -161,41 +161,82 @@ theorem reading_scOrder {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
     have hvl : v < (readRun (State.empty dom dR) [] (run.take j)).length := by rw [hlen]; exact hvj'
     have hP := hmax v hlt hvl
     have hpre := prefix_get (dR := dR) (dom' := dom) hjl
-    obtain ⟨h', e', a', d', hv', hw', hl'⟩ := hwr
-    have hvpre : (readRun (State.empty dom dR) [] (run.take j))[v]? = some (.access h' e' a' d') := by
-      rw [← hpre v hvl]
-      exact hv'
-    have hU : updatesIn (readRun (State.empty dom dR) [] (run.take j)) e.loc
-        (readRun (State.empty dom dR) [] (run.take j))[v]? = true := by
-      rw [hvpre]
-      show (e'.kind.writes && decide (e'.loc = e.loc)) = true
-      rw [hw', decide_eq_true hl']
-      rfl
-    have hS : survivesIn (readRun (State.empty dom dR) [] (run.take j)) e.loc v = true := by
-      apply survivesIn_iff.mpr
-      right
-      intro k hk' hvk hck
-      exfalso
-      apply hnc
-      have hkj : k < j := by rw [hlen] at hk'; exact hk'
-      have hkc : (readRun (State.empty dom dR) [] run)[k]? = some .crash := by
-        rw [hpre k hk']
-        cases hx : (readRun (State.empty dom dR) [] (run.take j))[k]? with
-        | none => rw [hx] at hck; cases hck
-        | some x =>
-          rw [hx] at hck
-          cases x <;> first | rfl | cases hck
-      have hv'' : (readRun (State.empty dom dR) [] run)[v]? = some (.access h' e' a' d') := hv'
-      have hj' : (readRun (State.empty dom dR) [] run)[j]? = some (.access h e a d) := hj
-      exact ⟨k, hkc, hb_to_crash hvk (by rw [hv'']; rfl) hkc, hb_from_crash hkj hkc (by rw [hj']; rfl)⟩
-    have hE : effIn ((State.empty dom dR).after (run.take j)).durRegion
-        (readRun (State.empty dom dR) [] (run.take j)) e.loc v = true := by
-      unfold effIn
-      rw [hU, keepsIn_none_of (by rw [hvpre]; rfl)]
-      rfl
-    rw [hE, hS] at hP
-    cases hP
-
+    rcases hwr with ⟨h', e', a', d', hv', hw', hl'⟩ | ⟨l', w, hh, ee, hv', hl'eq, hew, hww, hlw, hltw⟩
+    ·     have hvpre : (readRun (State.empty dom dR) [] (run.take j))[v]? = some (.access h' e' a' d') := by
+        rw [← hpre v hvl]
+        exact hv'
+      have hU : updatesIn (readRun (State.empty dom dR) [] (run.take j)) e.loc
+          (readRun (State.empty dom dR) [] (run.take j))[v]? = true := by
+        rw [hvpre]
+        show (e'.kind.writes && decide (e'.loc = e.loc)) = true
+        rw [hw', decide_eq_true hl']
+        rfl
+      have hS : survivesIn (readRun (State.empty dom dR) [] (run.take j)) e.loc v = true := by
+        apply survivesIn_iff.mpr
+        right
+        intro k hk' hvk hck
+        exfalso
+        apply hnc
+        have hkj : k < j := by rw [hlen] at hk'; exact hk'
+        have hkc : (readRun (State.empty dom dR) [] run)[k]? = some .crash := by
+          rw [hpre k hk']
+          cases hx : (readRun (State.empty dom dR) [] (run.take j))[k]? with
+          | none => rw [hx] at hck; cases hck
+          | some x =>
+            rw [hx] at hck
+            cases x <;> first | rfl | cases hck
+        have hv'' : (readRun (State.empty dom dR) [] run)[v]? = some (.access h' e' a' d') := hv'
+        have hj' : (readRun (State.empty dom dR) [] run)[j]? = some (.access h e a d) := hj
+        exact ⟨k, hkc, hb_to_crash hvk (by rw [hv'']; rfl) hkc, hb_from_crash hkj hkc (by rw [hj']; rfl)⟩
+      have hE : effIn ((State.empty dom dR).after (run.take j)).durRegion
+          (readRun (State.empty dom dR) [] (run.take j)) e.loc v = true := by
+        unfold effIn
+        rw [hU, keepsIn_none_of (by rw [hvpre]; rfl)]
+        rfl
+      rw [hE, hS] at hP
+      cases hP
+    · have hvpre : (readRun (State.empty dom dR) [] (run.take j))[v]? = some (.drainDev l') := by
+        rw [← hpre v hvl]
+        exact hv'
+      have hD : drainedAt (readRun (State.empty dom dR) [] (run.take j)) e.loc v = true := by
+        unfold drainedAt
+        rw [hvpre]
+        show (decide (l' = e.loc) && (List.range v).any (fun w => match (readRun (State.empty dom dR) [] (run.take j))[w]? with
+          | some (.devWrite _ ee) => ee.kind.writes && decide (ee.loc = e.loc) | _ => false)) = true
+        rw [hl'eq, decide_eq_true rfl, Bool.true_and]
+        apply List.any_eq_true.mpr
+        refine ⟨w, List.mem_range.mpr hltw, ?_⟩
+        have hwev : (readRun (State.empty dom dR) [] (run.take j))[w]? = some (.devWrite hh ee) := by
+          rw [← hpre w (hltw.trans hvl)]
+          exact hew
+        rw [hwev]
+        show (ee.kind.writes && decide (ee.loc = e.loc)) = true
+        rw [hww, decide_eq_true hlw]
+      have hS : survivesIn (readRun (State.empty dom dR) [] (run.take j)) e.loc v = true := by
+        apply survivesIn_iff.mpr
+        right
+        intro k hk' hvk hck
+        exfalso
+        apply hnc
+        have hkj : k < j := by rw [hlen] at hk'; exact hk'
+        have hkc : (readRun (State.empty dom dR) [] run)[k]? = some .crash := by
+          rw [hpre k hk']
+          cases hx : (readRun (State.empty dom dR) [] (run.take j))[k]? with
+          | none => rw [hx] at hck; cases hck
+          | some x =>
+            rw [hx] at hck
+            cases x <;> first | rfl | cases hck
+        have hv'' : (readRun (State.empty dom dR) [] run)[v]? = some (.drainDev l') := hv'
+        have hj' : (readRun (State.empty dom dR) [] run)[j]? = some (.access h e a d) := hj
+        exact ⟨k, hkc, hb_to_crash hvk (by rw [hv'']; rfl) hkc, hb_from_crash hkj hkc (by rw [hj']; rfl)⟩
+      have hE : effIn ((State.empty dom dR).after (run.take j)).durRegion
+          (readRun (State.empty dom dR) [] (run.take j)) e.loc v = true := by
+        unfold effIn
+        rw [Bool.and_eq_true]
+        refine ⟨?_, by rw [Bool.not_eq_true']; exact keepsIn_none_of (by rw [hvpre]; rfl)⟩
+        exact Or.inr hD
+      rw [hE, hS] at hP
+      cases hP
 /-- The reading of a code run that keeps A's guarantees satisfies every runtime axiom of B. -/
 theorem reading_runtime {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     (horig : AllSteps (State.empty dom dR) run (Origin decl hw))
