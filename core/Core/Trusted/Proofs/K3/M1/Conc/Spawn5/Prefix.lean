@@ -47,8 +47,8 @@ theorem hb_append_iff_gen {y : Execution} (hWF : y.WellFormed)
           hloc, hlt⟩ | hh | ⟨c, c', d, e, hlt, hsp, hjEv, hctx, hof⟩ |
         ⟨c, c', hEnd, hJoin, hlt⟩ | ⟨hlt, ⟨c, c', hs, e, hjEv, hiEv, hcase⟩ |
           ⟨c, c', hs, c'', hpreI, hpreJ⟩⟩ |
-        ⟨hh1, e1, a1, d1, c, h2, hiEv, hjEv, hbase, hgen, hlt, hnc⟩ |
-        ⟨hh1, e1, c, h2, hiEv, hjEv, hbase, hgen, hlt, hnc⟩
+        ⟨hh1, e1, a1, d1, c, h2, hiEv, hjEv, hbase, hgen, hlt, hncrash, hctxne, hnospawn⟩ |
+        ⟨hh1, e1, c, h2, hiEv, hjEv, hbase, hgen, hlt, hncrash, hctxne, hnospawn⟩
       · refine Hb.sw (Or.inl ⟨hh1, e1, a1, d1, hh2, e2, a2, d2, ?_, ?_, hw1, hr1, ha1, hrf,
           hloc, hlt⟩)
         · rw [hevZ a hi]; exact hiEv
@@ -68,17 +68,23 @@ theorem hb_append_iff_gen {y : Execution} (hWF : y.WellFormed)
         · rw [hevZ a hi]; exact hpreI
         · rw [hevZ b hj]; exact hpreJ
       · refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hh1, e1, a1, d1, c, h2, ?_, ?_,
-          hbase, hgen, hlt, ?_⟩))))))
+          hbase, hgen, hlt, ?_, ?_, ?_⟩))))))
         · rw [hevZ a hi]; exact hiEv
         · rw [hevZ b hj]; exact hjEv
         · intro k hak hkb hkcr
-          exact hnc k hak hkb (by rw [← hevZ k (by omega)]; exact hkcr)
+          exact hncrash k hak hkb (by rw [← hevZ k (by omega)]; exact hkcr)
+        · exact hctxne
+        · rintro ⟨s, c0, d0, hsb, hsp⟩
+          exact hnospawn ⟨s, c0, d0, hsb, by rw [← hevZ s (by omega)]; exact hsp⟩
       · refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨hh1, e1, c, h2, ?_, ?_,
-          hbase, hgen, hlt, ?_⟩))))))
+          hbase, hgen, hlt, ?_, ?_, ?_⟩))))))
         · rw [hevZ a hi]; exact hiEv
         · rw [hevZ b hj]; exact hjEv
         · intro k hak hkb hkcr
-          exact hnc k hak hkb (by rw [← hevZ k (by omega)]; exact hkcr)
+          exact hncrash k hak hkb (by rw [← hevZ k (by omega)]; exact hkcr)
+        · exact hctxne
+        · rintro ⟨s, c0, d0, hsb, hsp⟩
+          exact hnospawn ⟨s, c0, d0, hsb, by rw [← hevZ s (by omega)]; exact hsp⟩
     | @trans a b c h1 h2 ih1 ih2 =>
       refine Hb.trans (ih1 hi ?_) (ih2 ?_ hj)
       · have hbc := hWF.hbForward _ _ h2
@@ -94,8 +100,8 @@ theorem hb_append_iff_gen {y : Execution} (hWF : y.WellFormed)
           hloc, hlt⟩ | hh | ⟨c, c', d, e, hlt, hsp, hjEv, hctx, hof⟩ |
         ⟨c, c', hEnd, hJoin, hlt⟩ | ⟨hlt, ⟨c, c', hs, e, hjEv, hiEv, hcase⟩ |
           ⟨c, c', hs, c'', hpreI, hpreJ⟩⟩ |
-        ⟨hh1, e1, a1, d1, c, h2, hiEv, hjEv, hbase, hgen, hlt, hnc⟩ |
-        ⟨hh1, e1, c, h2, hiEv, hjEv, hbase, hgen, hlt, hnc⟩
+        ⟨hh1, e1, a1, d1, c, h2, hiEv, hjEv, hbase, hgen, hlt, hncrash, hctxne, hnospawn⟩ |
+        ⟨hh1, e1, c, h2, hiEv, hjEv, hbase, hgen, hlt, hncrash, hctxne, hnospawn⟩
       · refine Hb.sw (Or.inl ⟨hh1, e1, a1, d1, hh2, e2, a2, d2, ?_, ?_, hw1, hr1, ha1, hrf,
           hloc, hlt⟩)
         · rw [← hevZ a hi]; exact hiEv
@@ -115,17 +121,23 @@ theorem hb_append_iff_gen {y : Execution} (hWF : y.WellFormed)
         · rw [← hevZ a hi]; exact hpreI
         · rw [← hevZ b hj]; exact hpreJ
       · refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hh1, e1, a1, d1, c, h2, ?_, ?_,
-          hbase, hgen, hlt, ?_⟩))))))
+          hbase, hgen, hlt, ?_, ?_, ?_⟩))))))
         · rw [← hevZ a hi]; exact hiEv
         · rw [← hevZ b hj]; exact hjEv
         · intro k hak hkb hkcr
-          exact hnc k hak hkb (by rw [hevZ k (by omega)]; exact hkcr)
+          exact hncrash k hak hkb (by rw [hevZ k (by omega)]; exact hkcr)
+        · exact hctxne
+        · rintro ⟨s, c0, d0, hsb, hsp⟩
+          exact hnospawn ⟨s, c0, d0, hsb, by rw [hevZ s (by omega)]; exact hsp⟩
       · refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨hh1, e1, c, h2, ?_, ?_,
-          hbase, hgen, hlt, ?_⟩))))))
+          hbase, hgen, hlt, ?_, ?_, ?_⟩))))))
         · rw [← hevZ a hi]; exact hiEv
         · rw [← hevZ b hj]; exact hjEv
         · intro k hak hkb hkcr
-          exact hnc k hak hkb (by rw [hevZ k (by omega)]; exact hkcr)
+          exact hncrash k hak hkb (by rw [hevZ k (by omega)]; exact hkcr)
+        · exact hctxne
+        · rintro ⟨s, c0, d0, hsb, hsp⟩
+          exact hnospawn ⟨s, c0, d0, hsb, by rw [hevZ s (by omega)]; exact hsp⟩
     | @trans a b c h1 h2 ih1 ih2 =>
       have hbc := (ofList_wellFormed_any (evs := evList y ++ tail) (dom := dom0)
         (dur := dur)).hbForward _ _ h2
