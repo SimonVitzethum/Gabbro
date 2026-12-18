@@ -65,7 +65,8 @@ theorem priv_hist_facts_step_none_ask0 {M : CodeModel} (hE : M.elaborate = elabo
     have hinc : asksBy 0 0 (h0 ++ [actChoice (elaborateText p_priv) hw u 0]) =
         asksBy 0 0 h0 + 1 := priv_ask_increment hi7 hreg
     exact hinc ▸ Nat.le_add_left 1 (asksBy 0 0 h0)
-  · sorry
+  · rw [asksBy_append]
+    sorry
 
 /-- History facts after a waiting step at `p_priv`: ask component 1. -/
 theorem priv_hist_facts_step_none_ask1 {M : CodeModel} (hE : M.elaborate = elaborateText)
