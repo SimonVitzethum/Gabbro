@@ -33,7 +33,7 @@ theorem basesDistB_alloc {x : Execution} {i : Nat} {t t' : TCtl} {K J b g : Nat}
   obtain ⟨aJ, szJ, ownJ, lJ, kdJ, puJ, stJ, hcrJ, hcellJ, hneJ⟩ := hlJ
   obtain ⟨aK, szK, ownK, lK, kdK, puK, stK, hcrK, hcellK, hneK⟩ := hlK
   have hnew : x.cellsAt (i + 1) b = some (_, g, CellState.live) :=
-    cellsAt_alloc_succ hevI
+    cellsAt_alloc_succ (kind := 0) (ly := 0) hevI
   simp only [hcapK] at hcellK hEqB
   rw [← hEqB] at hcellJ
   have he2 := Option.some.inj (hcellK.symm.trans hcellJ)

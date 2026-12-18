@@ -326,7 +326,7 @@ theorem basesDistB_succ_1 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw 
     | (intro hEqB
        obtain ⟨aJ, szJ, ownJ, lJ, kdJ, puJ, stJ, hcrJ, hcellJ, hneJ⟩ := hlJ
        obtain ⟨aK, szK, ownK, lK, kdK, puK, stK, hcrK, hcellK, hneK⟩ := hlK
-       have hnew := cellsAt_alloc_succ hev
+       have hnew := cellsAt_alloc_succ (kind := 0) (ly := 0) hev
        have he := Option.some.inj (hnew.symm.trans hcellK)
        simp only [Prod.mk.injEq] at he
        obtain ⟨-, hgenK, -⟩ := he
@@ -364,7 +364,7 @@ theorem basesDistB_succ_1 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw 
     | (intro hEqB
        obtain ⟨aJ, szJ, ownJ, lJ, kdJ, puJ, stJ, hcrJ, hcellJ, hneJ⟩ := hlJ
        obtain ⟨aK, szK, ownK, lK, kdK, puK, stK, hcrK, hcellK, hneK⟩ := hlK
-       have hnew := cellsAt_alloc_succ hev
+       have hnew := cellsAt_alloc_succ (kind := 0) (ly := 0) hev
        have he := Option.some.inj (hnew.symm.trans hcellJ)
        simp only [Prod.mk.injEq] at he
        obtain ⟨-, hgenJ, -⟩ := he
