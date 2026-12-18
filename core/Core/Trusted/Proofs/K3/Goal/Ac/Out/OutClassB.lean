@@ -68,7 +68,7 @@ theorem out_class_free {hw : Hw} (hpw : hw.pageWords ≠ 0)
       exact ⟨hinv, hev, out_allowed_emit hev⟩
     · obtain ⟨hinv, hev⟩ := out_act_free_late hpw hu' (by omega) hC
       exact ⟨hinv, hev, out_allowed_emit hev⟩
-    · obtain ⟨hinv, hev⟩ := out_act_free_late hpw hu' (by omega) hC)
+    · obtain ⟨hinv, hev⟩ := out_act_free_late hpw hu' (by omega) hC
       exact ⟨hinv, hev, out_allowed_emit hev⟩
     · obtain ⟨hinv, hev⟩ := out_act_free_late hpw hu' (by omega) hC
       exact ⟨hinv, hev, out_allowed_emit hev⟩
