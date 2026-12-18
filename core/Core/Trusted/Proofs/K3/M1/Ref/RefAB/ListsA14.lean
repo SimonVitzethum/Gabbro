@@ -128,7 +128,6 @@ theorem r5_wellFormed : WellFormedText r5 := by
           rcases hst with h | ⟨r, h⟩
           · cases h
           · cases h
-            left
             constructor <;>
               simp only [r5D, r5S, List.length_cons, List.length_nil] <;> omega
         · have h5 := List.mem_cons.mp h
@@ -136,7 +135,6 @@ theorem r5_wellFormed : WellFormedText r5 := by
           · subst h
             rcases hst with h | ⟨r, h⟩
             · cases h
-              left
               constructor <;>
                 simp only [r5D, r5S, List.length_cons, List.length_nil] <;> omega
             · cases h
