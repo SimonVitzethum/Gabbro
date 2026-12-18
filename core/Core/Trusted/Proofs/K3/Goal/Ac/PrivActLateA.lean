@@ -301,7 +301,8 @@ theorem priv_act_late_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults
       · intro h1 h2; change 17 ≤ (u.ctl 0).pc + 1 at h1; change (u.ctl 0).pc + 1 ≤ 19 at h2; omega
       · intro h; show u.ref.askedBy = [(0, 0), (0, 1), (0, 2)]; exact hask3 (by omega)
       · intro h; change (u.ctl 0).pc + 1 < 35 at h; show u.ref.ended 0 = false; exact hendedLt (by omega)
-      · refine Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, _, _, _, _, ?_, hpc⟩)))
+      · refine Or.inr (Or.inr (Or.inr (Or.inl ?_
+        refine ⟨_, _, _, _, _, _, ?_, hpc⟩)))
         rw [hreg0v, hlab]
     · -- stop at `35`
       rw [hpc, priv_instr_elab] at hinstr
