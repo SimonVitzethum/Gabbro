@@ -137,7 +137,7 @@ theorem sess_thread_done_append_first {M : CodeModel} {txt : String} (F : SessFa
             msg := fun r => if r = 1 then some (j, msg0)
               else (t.atJoin (M.code txt).joinAt).msg r,
             msgLab := fun r => if r = 1 then
-              joinLabel (joinLabel ((t.atJoin (M.code txt).joinAt).lab 0) 0)
+              joinLabel (joinLabel ((t.atJoin (M.code txt).joinAt).lab 0) msg0.label)
                 ((t.atJoin (M.code txt).joinAt).ctlLab)
               else (t.atJoin (M.code txt).joinAt).msgLab r,
             pc := (t.atJoin (M.code txt).joinAt).pc + 1 } :=
