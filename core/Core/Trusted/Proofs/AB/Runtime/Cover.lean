@@ -335,7 +335,6 @@ theorem updates_to_upd (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfres
       rw [he]
       show (e.kind.writes && decide (e.loc = l)) = true
       simp only [hw, decide_eq_true hl, Bool.and_true]
-      rfl
     · rw [hx] at he
       rw [Bool.and_eq_true]
       refine ⟨?_, by rw [Bool.not_eq_true']; exact keepsIn_none_of (by rw [he]; rfl)⟩
@@ -351,7 +350,7 @@ theorem updates_to_upd (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfres
       have hw3 : evs[w]? = (Execution.ofList R dom dR).event w := (hpre w (hlt.trans hu)).symm
       rw [hw3, hw2ev]
       show (e.kind.writes && decide (e.loc = l)) = true
-      rw [hw, decide_eq_true hl]
+      simp only [hw, decide_eq_true hl, Bool.and_true]
   · have hz' := zeroes_to_in hpre hfresh hcov hu hz
     rw [Bool.and_eq_true]
     refine ⟨?_, by rw [Bool.not_eq_true']; exact zeroes_not_keeps hpre hu hz⟩

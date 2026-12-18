@@ -20,7 +20,7 @@ theorem upd_congr {α β : Type} [DecidableEq α] {f f' : α → β} {a a' : α}
 
 /-- A reference state is core-equivalent to itself. -/
 theorem state_coreEquiv_refl (s : State) : coreEquivState s s := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
     first | rfl | exact List.Perm.refl _
 
 /-- Core equivalence of reference states is symmetric. -/
@@ -199,7 +199,7 @@ theorem exec_congr {hw hw' : Hw} (hiso : hw'.isolated = hw.isolated)
     ∃ r', Exec hw' b c l d tl' i r' l' ∧ r'.map Step.untimed = r.map Step.untimed ∧
       visibleTo b r' = visibleTo a r ∧ (∀ v, r' = some (.clockRead c v) → r = some (.clockRead c v)) ∧
       (∀ cc dd _rd, r ≠ some (.tick cc dd _rd)) ∧ (∀ cc dd _rd, r' ≠ some (.tick cc dd _rd)) := by
-  obtain ⟨hcells, hword, -, hheld, hdom, -, hended, hstarted, helapsed, harchElapsed, hlocks, -, -, -, -, hserving, hticket, hdurRegion, -, -, hreceived, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hshared, -, hshapeLab⟩ := h
+  obtain ⟨hcells, hword, -, hheld, hdom, -, hended, hstarted, helapsed, harchElapsed, hlocks, -, -, -, -, hserving, hticket, hdurRegion, -, -, hreceived, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hshared, -, hshapeLab, hdevPending, hdevCache⟩ := h
   have hcellLabel : ∀ cap : Cap, cellLabel a cap = cellLabel b cap := fun cap => by
     simp only [cellLabel, hcells]
   cases hexec with
