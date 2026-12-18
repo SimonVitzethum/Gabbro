@@ -388,7 +388,7 @@ def OutsideStep (decl : Decl) (hw : Hw) (conf : Ctx → Bool) (faults crashes : 
         (hw.iommuFlushOnRevoke = false ∧ ∃ sz, (cap.loc, cap.gen, sz) ∈ s.devCache ∧
           OnPages hw cap.loc sz ev.loc))) ∧
       ev.ctx = c ∧ (ev.kind = .write ∨ ev.kind = .read) ∧ ev.order = .rlx ∧ ev.rf = none ∧ ev.label = 0 ∧ a = none ∧ dur = 0 ∧
-      ev.value < 2 ^ 64
+      ev.value < 2 ^ 64 ∧ (ev.kind = .read → ev.value = s.word ev.loc)
   | .devWrite c cap ev => decl.outside c = true ∧ hw.dmaCoherent = false ∧ ev.kind = .write ∧
       (conf c = true → cap ∈ s.held c ∧ cap.write = true ∧
         (((cap.loc, cap.gen) ∉ s.revoked ∧
