@@ -91,9 +91,7 @@ theorem outRefInv_crash {hw : Hw} {s : State} (hs : OutRefInv hw s) :
       simp only [Option.map_some, Option.some.injEq] at hb
       rw [← hb]
   refine ⟨fun c => rfl, fun c => h3 c, h3, h4, fun l => rfl, h6, fun c l => rfl,
-    fun l => h9 l, h9, ?_, ?_, ?_, ?_, h14, by
-    change s.secretWrites.filter _ = []
-    rw [h15]; rfl, rfl, rfl, fun p hp => by change p ∈ ([] : List (Ctx × Msg)) at hp; cases hp, rfl, rfl, h21, h22, h23,
+    fun l => h9 l, h9, ?_, ?_, ?_, ?_, h14, ?_, rfl, rfl, ?_, rfl, rfl, h21, h22, h23,
     fun c => rfl, rfl⟩
   · intro b cell hb
     change (s.cells b).map (fun cell => { cell with state := .freed }) = some cell at hb
@@ -114,6 +112,11 @@ theorem outRefInv_crash {hw : Hw} {s : State} (hs : OutRefInv hw s) :
   · intro c cap hcap
     change cap ∈ ([] : List Cap) at hcap
     cases hcap
+  · change s.secretWrites.filter _ = []
+    rw [h15]
+  · intro p hp
+    change p ∈ ([] : List (Ctx × Msg)) at hp
+    cases hp
 
 /-- The held fact of the reference invariant, read off its thirteenth component. -/
 theorem outRefInv_held {hw : Hw} {s : State} (hs : OutRefInv hw s) :
@@ -165,7 +168,7 @@ theorem out_env_free {hw : Hw} (hconf1 : hw.confined 1 = true)
         hbound, hother, hendedOther, hbook, hpcrange, hreg3f, hreg0f, hreg2f, ?_⟩,
       Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
         (Or.inr (Or.inl ⟨base, size, pup, rfl, hsizepos, hbasealign, hsizealign, hbound,
-          hdisj, hfreedbase⟩)))))))))))))⟩
+          hdisj, hfreedbase⟩))))))))))))))⟩
     intro hendedv
     have hph := hphase hendedv
     refine ⟨hph.1, hph.2.1, ?_, ?_, hph.2.2.2.2.1, hph.2.2.2.2.2.1, ?_⟩
