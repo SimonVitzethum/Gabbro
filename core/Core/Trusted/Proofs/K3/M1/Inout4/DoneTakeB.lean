@@ -148,7 +148,7 @@ theorem silent_take_fresh_rest_inout {M : CodeModel} {txt : String} {base : Nat}
           msg := fun r => if r = 1 then some (j0, msg0) else
             (t.atJoin (M.code txt).joinAt).msg r,
           msgLab := fun r => if r = 1 then
-            joinLabel ((t.atJoin (M.code txt).joinAt).lab 0)
+            joinLabel (joinLabel ((t.atJoin (M.code txt).joinAt).lab 0) msg0.label)
               ((t.atJoin (M.code txt).joinAt).ctlLab)
             else (t.atJoin (M.code txt).joinAt).msgLab r,
           pc := (t.atJoin (M.code txt).joinAt).pc + 1 } := by
@@ -192,7 +192,7 @@ theorem silent_take_fresh_rest_inout {M : CodeModel} {txt : String} {base : Nat}
         { t.atJoin (M.code txt).joinAt with
           msg := fun r => if r = 1 then none else (t.atJoin (M.code txt).joinAt).msg r,
           msgLab := fun r => if r = 1 then
-            joinLabel ((t.atJoin (M.code txt).joinAt).lab 0)
+            joinLabel (joinLabel ((t.atJoin (M.code txt).joinAt).lab 0) 0)
               ((t.atJoin (M.code txt).joinAt).ctlLab)
             else (t.atJoin (M.code txt).joinAt).msgLab r,
           pc := (t.atJoin (M.code txt).joinAt).pc + 1 } := by
