@@ -143,4 +143,11 @@ theorem succ_pc_value {x : Execution} {hashf : Nat → Nat → Nat} {c n : Nat} 
 
 
 
+theorem link_test1 : LinkPairB pBigBase (pBigBase + 6) 1 8 := by
+  unfold LinkPairB
+  decide
+theorem link_test2 : LinkPairB pBigBase (pBigBase + 9) 2 8 := by
+  unfold LinkPairB
+  decide
+
 end Gabbro.Core.Goal.M1.BigB
