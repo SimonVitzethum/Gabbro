@@ -376,7 +376,7 @@ theorem devCache_mem_revoke {dom : Ctx → Domain} {run : Run} :
     have hnl : n < run.length := by omega
     rw [after_succ _ run hnl] at h
     revert h
-    generalize run[n] = st
+    generalize hgenx : run[n] = st
     intro h
     cases st with
     | revoke c' via' =>
@@ -390,8 +390,14 @@ theorem devCache_mem_revoke {dom : Ctx → Domain} {run : Run} :
         rw [hcell] at h
         obtain ⟨r, hrlen, c0, via0, cell, hr, hstep, hloc, hgen, hcell0, hgen0, hsz0, hfree⟩ :=
           ih (by omega) l g sz h
-        exact ⟨r, hrlen, c0, via0, cell, by omega, hstep, hloc, hgen, hcell0, hgen0, hsz0,
-          fun f cf hf1 hf2 _ => hfree f cf hf1 (by omega) (by omega)⟩
+        refine ⟨r, hrlen, c0, via0, cell, by omega, hstep, hloc, hgen, hcell0, hgen0, hsz0, ?_⟩
+        intro f cf hf1 hf2 _ hcon
+        by_cases hf3 : f < n
+        · exact hfree f cf hf1 hf3 (by omega) hcon
+        · have hfn : f = n := by omega
+          subst hfn
+          rw [hgenx] at hcon
+          cases hcon
       | some cell =>
         by_cases hgen : cell.gen = via'.gen
         · change (l, g, sz) ∈ (match ((State.empty dom dR).after (run.take n)).cells via'.loc with
@@ -403,12 +409,18 @@ theorem devCache_mem_revoke {dom : Ctx → Domain} {run : Run} :
           simp only [hgen, ↓reduceIte] at h
           rcases List.mem_cons.mp h with hhead | htail
           · cases hhead
-            exact ⟨n, by omega, c', via', cell, Nat.lt_succ_self n, rfl, rfl, rfl, hcell, hgen, rfl,
+            exact ⟨n, by omega, c', via', cell, Nat.lt_succ_self n, hgenx, rfl, rfl, hcell, hgen, rfl,
               fun f cf hf1 hf2 _ _ => by omega⟩
           · obtain ⟨r, hrlen, c0, via0, cell0, hr, hstep, hloc, hgen0, hcell0, hgen00, hsz0, hfree⟩ :=
               ih (by omega) l g sz htail
-            exact ⟨r, hrlen, c0, via0, cell0, by omega, hstep, hloc, hgen0, hcell0, hgen00, hsz0,
-              fun f cf hf1 hf2 _ => hfree f cf hf1 (by omega) (by omega)⟩
+            refine ⟨r, hrlen, c0, via0, cell0, by omega, hstep, hloc, hgen0, hcell0, hgen00, hsz0, ?_⟩
+            intro f cf hf1 hf2 _ hcon
+            by_cases hf3 : f < n
+            · exact hfree f cf hf1 hf3 (by omega) hcon
+            · have hfn : f = n := by omega
+              subst hfn
+              rw [hgenx] at hcon
+              cases hcon
         · change (l, g, sz) ∈ (match ((State.empty dom dR).after (run.take n)).cells via'.loc with
             | some cell => if cell.gen = via'.gen then
                 (via'.loc, via'.gen, cell.size) :: ((State.empty dom dR).after (run.take n)).devCache
@@ -418,8 +430,14 @@ theorem devCache_mem_revoke {dom : Ctx → Domain} {run : Run} :
           simp only [hgen, ↓reduceIte] at h
           obtain ⟨r, hrlen, c0, via0, cell0, hr, hstep, hloc, hgen0, hcell0, hgen00, hsz0, hfree⟩ :=
             ih (by omega) l g sz h
-          exact ⟨r, hrlen, c0, via0, cell0, by omega, hstep, hloc, hgen0, hcell0, hgen00, hsz0,
-            fun f cf hf1 hf2 _ => hfree f cf hf1 (by omega) (by omega)⟩
+          refine ⟨r, hrlen, c0, via0, cell0, by omega, hstep, hloc, hgen0, hcell0, hgen00, hsz0, ?_⟩
+          intro f cf hf1 hf2 _ hcon
+          by_cases hf3 : f < n
+          · exact hfree f cf hf1 hf3 (by omega) hcon
+          · have hfn : f = n := by omega
+            subst hfn
+            rw [hgenx] at hcon
+            cases hcon
     | flushDev cf' loc' gen' =>
       change (l, g, sz) ∈ (((State.empty dom dR).after (run.take n)).devCache.filter
         (fun e => !(e.1 = loc' ∧ e.2.1 = gen'))) at h
@@ -433,6 +451,7 @@ theorem devCache_mem_revoke {dom : Ctx → Domain} {run : Run} :
       · exact hfree f cf hf1 hf3 (by omega) hcon
       · have hfn : f = n := by omega
         subst hfn
+        rw [hgenx] at hcon
         cases hcon
         simp only [Bool.not_eq_true, decide_eq_true_eq] at hne
         exact hne ⟨rfl, rfl⟩
@@ -448,6 +467,7 @@ theorem devCache_mem_revoke {dom : Ctx → Domain} {run : Run} :
       · exact hfree f cf hf1 hf3 (by omega) hcon
       · have hfn : f = n := by omega
         subst hfn
+        rw [hgenx] at hcon
         cases hcon
 
 theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Domain}
