@@ -163,7 +163,7 @@ theorem apply_devWrite_coreEquiv {s s' : State} (h : coreEquivState s s') {c : C
   · simp only [Step.apply, List.map_append, List.map_cons, List.map_nil]
     exact List.Perm.append hevents (List.Perm.refl _)
   · exact List.Perm.cons _ hwritten
-  · exact List.Perm.cons _ hdirty
+  · exact hdirty
   · by_cases hl : 0 < ev.label <;> simp only [Step.apply, hl, ↓reduceIte, hdom] <;>
       first | exact hsecret | exact List.Perm.cons _ hsecret
   · show (c, ev) :: s.devPending = (c, ev) :: s'.devPending
@@ -177,7 +177,7 @@ theorem apply_drainDev_coreEquiv {s s' : State} (h : coreEquivState s s') {l : L
     hlockRank, hacquiredAt, hacquiredDom, hnextTicket, hserving, hticket, hdurRegion, hcreator,
     hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, hevents, hnonces,
     hkeysUsed, hkeysOnce, hwritten, hdirty, hsecret, hbypass, hsince, hrevoked, hshared, hforced, hshapeLab, hdevPending, hdevCache⟩ := h
-  refine ⟨hcells, ?_, hdurable, hheld, hdom, hstartDom, hended, hstarted, helapsed, harchElapsed, hlocks, hlockRank, hacquiredAt, hacquiredDom, hnextTicket, hserving, hticket, hdurRegion, hcreator, hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, ?_, hnonces, hkeysUsed, hkeysOnce, hwritten, hdirty, hsecret, ?_, hsince, hrevoked, hshared, hforced, hshapeLab, ?_, hdevCache⟩
+  refine ⟨hcells, ?_, hdurable, hheld, hdom, hstartDom, hended, hstarted, helapsed, harchElapsed, hlocks, hlockRank, hacquiredAt, hacquiredDom, hnextTicket, hserving, hticket, hdurRegion, hcreator, hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, ?_, hnonces, hkeysUsed, hkeysOnce, hwritten, ?_, hsecret, ?_, hsince, hrevoked, hshared, hforced, hshapeLab, ?_, hdevCache⟩
   · show (fun x => if x = l then (s.devPending.find? (fun p => p.2.loc = l)).elim (s.word x) (fun p => p.2.value) else s.word x) =
       (fun x => if x = l then (s'.devPending.find? (fun p => p.2.loc = l)).elim (s'.word x) (fun p => p.2.value) else s'.word x)
     rw [hdevPending, hword]
@@ -209,6 +209,17 @@ theorem apply_drainDev_coreEquiv {s s' : State} (h : coreEquivState s s') {l : L
         rw [← hdevPending]; exact hf
       simp only [Step.apply, hf, hf', hword]
       exact List.Perm.cons _ hbypass
+  · cases hf : s.devPending.find? (fun p => p.2.loc = l) with
+    | none =>
+      have hf' : s'.devPending.find? (fun p => p.2.loc = l) = none := by
+        rw [← hdevPending]; exact hf
+      simp only [Step.apply, hf, hf']
+      exact hdirty
+    | some p0 =>
+      have hf' : s'.devPending.find? (fun p => p.2.loc = l) = some p0 := by
+        rw [← hdevPending]; exact hf
+      simp only [Step.apply, hf, hf']
+      exact List.Perm.cons _ hdirty
   · show s.devPending.filter (fun p => p.2.loc ≠ l) = s'.devPending.filter (fun p => p.2.loc ≠ l)
     rw [hdevPending]
 
