@@ -152,16 +152,45 @@ theorem head_det_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
          try split at hpickeq;
          all_goals cases hpickeq;
          all_goals rfl)
+  all_goals
+    first
       | (have hpickeq := hpick (progCtx_sessGen_recv hout m);
-         have h0 : m.label = 0 := by
-           rw [hl, labelOfText_eq_qlabel]; exact F.qlabelF m.qid;
-         have h0' : m'.label = 0 := by
-           rw [hl', labelOfText_eq_qlabel]; exact F.qlabelF m'.qid;
-         simp only [pickB, h0, h0', Flows, Nat.zero_and] at hpickeq;
-         exact hpickeq)
-      | (have hpickeq := hpick (progCtx_sessGen_drainDev hout _);
-         simp only [pickB, Ev.drainDev.injEq] at hpickeq;
-         obtain rfl := hpickeq;
-         rfl)
+         simp only [pickB] at hpickeq;
+         split at hpickeq;
+         try split at hpickeq;
+         all_goals
+           first
+             | (cases hpickeq; rfl)
+             | (cases hpickeq;
+                simp_all only [labelOfText_eq_qlabel, F.qlabelF, Flows, Nat.zero_and])
+             | (simp_all only [labelOfText_eq_qlabel, F.qlabelF, Flows, Nat.zero_and]))
+      | (have hf1 := thread_head_spec_sessGen F hc hDom hNoRecv h1 ht hpair hmin (hmem_e rfl);
+         have hf2 := thread_head_spec_sessGen F hc hDom' hNoRecv' h2 ht2 hpair' hmin' (hmem_e' rfl);
+         obtain ⟨hcell1, hpc1, hown1, hph1, htr1⟩ := hf1;
+         obtain ⟨hcell2, hpc2, hown2, hph2, htr2⟩ := hf2;
+         have hpickeq := hpick (progCtx_sessGen_spec hout _ _ _ _ _ _);
+         simp only [pickB] at hpickeq;
+         simp only [Ev.spec.injEq] at hpickeq;
+         obtain ⟨-, -, -, -, -, hsc, -⟩ := hpickeq;
+         subst hsc;
+         have hu : z.uarchAt N cell = z'.uarchAt N cell' := by
+           rw [hcell1, hcell2];
+           exact uarchAt_eq_of_event_eq hEv N le_rfl (hw.timingCell 0);
+         rw [← hu] at htr2;
+         have hmatch : pc = pc' →
+             Ev.spec 0 pc n cell w sc ds = Ev.spec 0 pc' n' cell' w' sc ds' := by
+           intro hpcEq;
+           obtain ⟨hn, hw_eq, hds⟩ := transientB_det_sessGen F.instrCases hNoRecv hNoRecv'
+             htr1 htr2 hpcEq (fun r => sessGenBInvD_reg_zero ht r)
+             (fun r => sessGenBInvD_reg_zero ht2 r)
+             ht.2.2.1 ht2.2.2.1 ht.1.2.2.2.2.1 ht2.1.2.2.2.2.1;
+           rw [hcell1, hcell2, hpcEq, hn, hw_eq, hds];
+         rcases sessGenPhase_none_pre ht hown1 with ⟨hph1n, hpcn1⟩ | ⟨hph1n, hpcn1⟩ |
+           ⟨hph1n, hpcn1⟩ | ⟨hph1n, hpcn1⟩ | ⟨hph1n, hpcn1⟩ <;>
+           rcases sessGenPhase_none_pre ht2 hown2 with ⟨hph2n, hpcn2⟩ | ⟨hph2n, hpcn2⟩ |
+             ⟨hph2n, hpcn2⟩ | ⟨hph2n, hpcn2⟩ | ⟨hph2n, hpcn2⟩ <;>
+           first
+             | exact hmatch (by omega)
+             | (simp only [SessGenBRel, hph1n, hph2n] at hrel; exact absurd hrel (by omega)))
 
 end Gabbro.Core.Goal.M1.Session4
