@@ -83,6 +83,9 @@ theorem occursTemporal : Temporal occursX := by
     | writeBack _ => cases huses
     | glitch _ _ _ _ _ => cases huses
     | preempt _ _ _ => cases huses
+    | devWrite _ _ => cases huses
+    | drainDev _ => cases huses
+    | flushDev _ _ _ => cases huses
     | free cf hf df shp =>
       obtain ⟨h1, h2⟩ := huses
       rcases uniqFree i cf hf df shp hev with ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩ |

@@ -399,7 +399,11 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
                     | false => rfl
                     | true => exact (h hkw).elim
                 | _ => rfl
-          simp only [hlw]
+          show p0.2.2 = ((lastWhere evs.length (fun k => match (evs ++ [Ev.drainDev l'])[k]? with
+              | some (.devWrite _ ee) => ee.kind.writes && decide (ee.loc = l') | x => false)).bind
+            (fun k => match (evs ++ [Ev.drainDev l'])[k]? with
+              | some (.devWrite _ ee) => some ee.value | _ => none)).getD 0
+          rw [hlw]
           show p0.2.2 = (match (evs ++ [Ev.drainDev l'])[w]? with | some (.devWrite _ ee) => some ee.value | _ => none).getD 0
           rw [get_snoc_lt hlt, hw]
           exact hval.symm
