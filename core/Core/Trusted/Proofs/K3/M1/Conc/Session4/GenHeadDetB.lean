@@ -153,10 +153,11 @@ theorem head_det_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
          all_goals cases hpickeq;
          all_goals rfl)
       | (have hpickeq := hpick (progCtx_sessGen_recv hout m);
-         simp only [pickB, hl, hl', Flows, Nat.zero_and] at hpickeq;
-         show (if Flows m.label ℓ then Ev.recv 0 m else Ev.recv 0 { m with payload := 0 }) =
-           (if Flows m'.label ℓ then Ev.recv 0 m' else Ev.recv 0 { m' with payload := 0 });
-         rw [hl, hl'];
+         have h0 : m.label = 0 := by
+           rw [hl, labelOfText_eq_qlabel]; exact F.qlabelF m.qid;
+         have h0' : m'.label = 0 := by
+           rw [hl', labelOfText_eq_qlabel]; exact F.qlabelF m'.qid;
+         simp only [pickB, h0, h0', Flows, Nat.zero_and] at hpickeq;
          exact hpickeq)
       | (have hpickeq := hpick (progCtx_sessGen_drainDev hout _);
          simp only [pickB, Ev.drainDev.injEq] at hpickeq;
