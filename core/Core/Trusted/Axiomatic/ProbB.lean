@@ -11,8 +11,9 @@ public import Core.Trusted.Axiomatic.IdealB
 public import Core.Trusted.Axiomatic.Secrecy
 
 /- Probabilities over machine B: a run is a chain of executions, each extending the last by one event; an
-  adversary picks the next, resolving scheduling, weak reads and outside answers, and only a declared
-  random answer is drawn. The legs are those of A, read on events. -/
+  adversary picks the next, resolving scheduling, weak reads and outside answers, and only under row 17
+  (`freshRandom`) is a declared random answer drawn afresh; without it its payload is the adversary's.
+  The legs are those of A, read on events. -/
 
 @[expose] public section
 
@@ -40,6 +41,23 @@ def fillB (dom0 : Ctx → Nat) (h : List Execution) (x : Execution) (d : Nat) : 
   | some (.recv c m) =>
     { x with event := fun i => if i = x.size - 1 then some (.recv c { m with payload := d }) else x.event i }
   | _ => x
+
+/-- The weights of the draw the new event makes, under the source policy `fresh`: the declared weights
+    of a random answer where row 17 is set, no draw where it is not (the payload is then the
+    adversary's, replaying ones included). -/
+def rndBF (freshRandom : Bool) (decl : Decl) (dom0 : Ctx → Nat) (h : List Execution) (x : Execution) :
+    Option (List Nat) :=
+  match freshRandom with
+  | true => rndB decl dom0 h x
+  | false => none
+
+/-- The execution `x` under the source policy `fresh`: the fresh draw of `fillB` where row 17 is set,
+    `x` itself where it is not. -/
+def fillBF (freshRandom : Bool) (dom0 : Ctx → Nat) (h : List Execution) (x : Execution) (d : Nat) :
+    Execution :=
+  match freshRandom with
+  | true => fillB dom0 h x d
+  | false => x
 
 /-- An adversary of B: from the chain it picks the next execution. -/
 abbrev AdversaryB := List Execution → Execution
@@ -69,6 +87,19 @@ open Classical in
 /-- The probability that the chain after `n` steps satisfies `P`. -/
 noncomputable def probB (decl : Decl) (dom0 : Ctx → Nat) (A : AdversaryB) (P : List Execution → Prop) (n : Nat) : ℚ :=
   expB decl dom0 A (fun h => if P h then 1 else 0) n
+
+/-- The expectation of `f` over the chain after `n` steps from the start, under the source policy
+    `freshRandom`: a random answer is drawn afresh at its declared weights only where row 17 is set;
+    without it every step is the adversary's pick, payload included. -/
+def expBF (freshRandom : Bool) (decl : Decl) (dom0 : Ctx → Nat) (A : AdversaryB) (f : List Execution → ℚ)
+    (n : Nat) : ℚ :=
+  expOfG (rndBF freshRandom decl dom0) (fillBF freshRandom dom0) A f n []
+
+open Classical in
+/-- The probability under the source policy `freshRandom` (`expBF`). -/
+noncomputable def probBF (freshRandom : Bool) (decl : Decl) (dom0 : Ctx → Nat) (A : AdversaryB)
+    (P : List Execution → Prop) (n : Nat) : ℚ :=
+  expBF freshRandom decl dom0 A (fun h => if P h then 1 else 0) n
 
 open Classical in
 /-- The instructions context `c` executed in `x`: its ticks, one for each, as A counts its acts. -/
@@ -252,12 +283,16 @@ def AdversaryB.SameLow {Obs : Type} (decl : Decl) (dom0 : Ctx → Nat) (ℓ : Na
     PickMatchB decl ℓ (A h) (A' h') (newEvent dom0 h (A h)) (newEvent dom0 h' (A' h'))
 
 /-- Noninterference in probability over `E` at `ℓ` for `obs`, as over A: two valid adversaries deciding
-    from the observation and adding the same events there give every set of observations the same probability. -/
+    from the observation and adding the same events there give every set of observations the same
+    probability. The probabilities are those of the field-dependent draw (`probBF freshRandom`, `Hw.
+    freshRandom` at the goal): a random answer's payload is drawn afresh only under row 17, and is
+    the adversary's choice without it, as in `ProbGuaranteesB`. -/
 def ProbNoninterferentB {Obs : Type} (E : Execution → Prop) (decl : Decl) (dom0 : Ctx → Nat) (ℓ : Nat)
-    (obs : List Execution → Obs) : Prop :=
+    (obs : List Execution → Obs) (freshRandom : Bool) : Prop :=
   ∀ A A' : AdversaryB, A.Valid E decl dom0 → A'.Valid E decl dom0 → A.BlindAt decl dom0 ℓ obs →
     A'.BlindAt decl dom0 ℓ obs → A.SameLow decl dom0 ℓ obs A' →
-    ∀ k (T : Obs → Prop), probB decl dom0 A (fun h => T (obs h)) k = probB decl dom0 A' (fun h => T (obs h)) k
+    ∀ k (T : Obs → Prop), probBF freshRandom decl dom0 A (fun h => T (obs h)) k =
+      probBF freshRandom decl dom0 A' (fun h => T (obs h)) k
 
 /-- The payload of an answer to a private question the event lets arrive, which the adversary chooses. -/
 def privPayloadB (decl : Decl) : Ev → Option Nat
@@ -320,33 +355,35 @@ def NeighbourB (dom0 : Ctx → Nat) (q : Nat) (A A' : AdversaryB) : Prop :=
 /-- The probabilistic guarantees over the executions `E` of B, as over machine A: the declared random
     weights are positive; ending and expected-steps bounds hold up to the first crash or fault, and privacy
     and guessing hold over the whole chain. The `freshRandom` argument is `Hw.freshRandom` of the hardware
-    choice (row 17): only where it is set must an adversary let each random answer arrive once per ask;
-    without it the leg quantifies over every valid adversary, replaying sources included. -/
+    choice (row 17): only where it is set must an adversary let each random answer arrive once per ask, and
+    only there is a random answer's payload drawn afresh at the declared weights (`probBF`); without it
+    the payload is the adversary's, so the leg quantifies over every valid adversary, replaying and
+    correlated sources included. -/
 def ProbGuaranteesB (E : Execution → Prop) (decl : Decl) (shared : Nat → Bool) (wall : List (Ctx × Nat) → Nat) (isolated
   : Nat → Bool) (freshRandom : Bool) (ℓ : Nat)
     (dom0 : Ctx → Nat) : Prop :=
   (∀ q ws, decl.random q = ws → ws ≠ [] → 0 < ws.sum) ∧ ∀ A : AdversaryB, A.Valid E decl dom0 →
     (freshRandom = true → A.OncePerAsk decl dom0) →
     (∀ c n p r, (c, n, p, r) ∈ decl.ends → ∀ k,
-      probB decl dom0 A (fun h => StepsWithoutEndB E decl.outside dom0 c n (beforeHwB h)) k ≤ 1 - (p : ℚ) / r) ∧
+      probBF freshRandom decl dom0 A (fun h => StepsWithoutEndB E decl.outside dom0 c n (beforeHwB h)) k ≤ 1 - (p : ℚ) / r) ∧
     (∀ c, decl.terminates c = true → ∀ ε : ℚ, 0 < ε → ∃ n, ∀ k,
-      probB decl dom0 A (fun h => StepsWithoutEndB E decl.outside dom0 c n (beforeHwB h)) k ≤ ε) ∧
+      probBF freshRandom decl dom0 A (fun h => StepsWithoutEndB E decl.outside dom0 c n (beforeHwB h)) k ≤ ε) ∧
     (∀ c b, decl.expected c = some b → ∀ k,
-      expB decl dom0 A (fun h => ((lastExec dom0 (beforeHwB h)).actsOf c : ℚ)) k ≤ b) ∧
+      expBF freshRandom decl dom0 A (fun h => ((lastExec dom0 (beforeHwB h)).actsOf c : ℚ)) k ≤ b) ∧
     (∀ q p r A', decl.privacy q = some (p, r) → A.Blind E decl shared wall isolated ℓ dom0 → A'.Valid E decl dom0 →
       (freshRandom = true → A'.OncePerAsk decl dom0) →
       A'.Blind E decl shared wall isolated ℓ dom0 → NeighbourB dom0 q A A' →
       ∀ k (T : List (Ctx × Nat × Nat × Nat) × List Nat × List ((Nat → Option Nat) × Nat) ×
         List ((Ctx → Prop) × Nat) → Prop),
-        probB decl dom0 A (fun h => T ((lastExec dom0 h).sends, (lastExec dom0 h).sendTimes wall isolated,
+        probBF freshRandom decl dom0 A (fun h => T ((lastExec dom0 h).sends, (lastExec dom0 h).sendTimes wall isolated,
           (lastExec dom0 h).sharedSeen shared wall, enabledChangesB E decl wall isolated ℓ dom0 h)) k ≤
-          (p : ℚ) / r * probB decl dom0 A' (fun h => T ((lastExec dom0 h).sends,
+          (p : ℚ) / r * probBF freshRandom decl dom0 A' (fun h => T ((lastExec dom0 h).sends,
             (lastExec dom0 h).sendTimes wall isolated, (lastExec dom0 h).sharedSeen shared wall,
             enabledChangesB E decl wall isolated ℓ dom0 h)) k) ∧
     (∀ q p r b, decl.guess q = some (p, r, b) → decl.random q ≠ [] → A.Blind E decl shared wall isolated ℓ dom0 →
       ∀ (G : List (List (Option (Ev × Bool)) × List (Ctx × Nat × Nat × Nat) × List ((Nat → Option Nat) × Nat) ×
           List Nat) × List ((Ctx → Prop) × Nat) → Nat) k,
-        probB decl dom0 A (fun h => (lastExec dom0 h).answersAll ≤ b ∧
+        probBF freshRandom decl dom0 A (fun h => (lastExec dom0 h).answersAll ≤ b ∧
           (lastExec dom0 h).firstAnswer q =
             some (G ((h.map (viewB decl shared wall isolated)), enabledChangesB E decl wall isolated ℓ dom0 h))) k ≤ (p
               : ℚ) / r)
