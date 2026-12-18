@@ -319,7 +319,7 @@ theorem out_env_free {hw : Hw} (hconf1 : hw.confined 1 = true)
       by_cases hdd0 : dd = 0
       · subst hdd0
         change (⟨b, g, true⟩ : Cap) ∈ upd (upd u.ref.held 1
-          ((u.ref.held 1).filter fun x => decide (x ≠ cap)) 0 (cap :: u.ref.held 0) 0
+          ((u.ref.held 1).filter fun x => decide (x ≠ cap)) 0 (cap :: u.ref.held 0) 0)
         rw [updAtSelf]
         exact List.mem_cons_of_mem _ hmem
       · change (⟨b, g, true⟩ : Cap) ∈ upd (upd u.ref.held 1
