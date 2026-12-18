@@ -130,16 +130,10 @@ theorem genB_emit_at_else_6b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                 | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
                 | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
                 | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
-              all_goals first
-                | exact absurd h1 (by simp only [hpc]; omega)
-                | (refine hnocr i _ _ _ _ _ _ ⟨?_, ?_, ?_⟩
-                     · exact ⟨_, _, _, _, hev⟩
-                     · exact cellsAt_alloc_succ (kind := 0) (ly := 0) hev
-                     · intro hcon; cases hcon)
-                | (simp only [TCtl.put, ↓reduceIte, Nat.zero_mod] at hr2; exact absurd rfl hr2)
-                | (rcases hdisj with hneg | hneg <;> first
-                     | exact hneg (Or.inr ⟨st2, h1, hr2⟩)
-                     | exact (hneg rfl).elim)))
+              all_goals refine hnocr i _ _ _ _ _ _ ⟨?_, ?_, ?_⟩
+                · exact ⟨_, _, _, _, hev⟩
+                · exact cellsAt_alloc_succ (kind := 0) (ly := 0) hev
+                · intro hcon; cases hcon
       | (rcases hdisj with hneg | hneg <;> first
            | exact hneg hK
            | exact (hneg (by
