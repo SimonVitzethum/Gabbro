@@ -67,15 +67,13 @@ theorem not_stepHb_adjacent_grant_revoke {run : Run} {i dd : Nat} {cap : Cap}
     · cases Option.some.inj (hi1.symm.trans hi)
     · cases Option.some.inj (hi1.symm.trans hi)
     · cases Option.some.inj (hi1.symm.trans hi)
-    · have hcontra := Option.some.inj (hj1.symm.trans hj)
-      cases hcontra
+    · exact Step.noConfusion (Option.some.inj (hj1.symm.trans hj))
     · cases Option.some.inj (hi1.symm.trans hi)
     · cases Option.some.inj (hi1.symm.trans hi)
     · cases Option.some.inj (hi1.symm.trans hi)
     · cases Option.some.inj (hi1.symm.trans hi)
     · cases Option.some.inj (hi1.symm.trans hi)
-    · have hcontra := Option.some.inj (hj1.symm.trans hj)
-      cases hcontra
+    · exact Step.noConfusion (Option.some.inj (hj1.symm.trans hj))
     · cases Option.some.inj (hi1.symm.trans hi)
     · cases Option.some.inj (hi1.symm.trans hi)
     · cases Option.some.inj (hi1.symm.trans hi)
@@ -344,9 +342,7 @@ theorem out_not_raceFree_run :
           (CEv.env (.grant 1 2 ⟨512, 0, true⟩ none 0)), e15] =
         emitted CEv.emit [e1, e2, e3, e4, e5, e6, e7, e8, e9, e10, e11, e12, e13] ++
           [Step.grant 1 2 ⟨512, 0, true⟩ none 0, Step.revoke 0 ⟨512, 0, true⟩,
-            .tick 0 dR rdR, .touch 0 cellR wR] := by
-      simp only [emitted, List.flatMap_cons, List.flatMap_nil, List.append_assoc,
-        List.append_nil, List.cons_append, hEmitR, CEv.emit]
+            .tick 0 dR rdR, .touch 0 cellR wR] := rfl
     set L := (emitted CEv.emit
       [e1, e2, e3, e4, e5, e6, e7, e8, e9, e10, e11, e12, e13]).length with hL
     have hgi : (emitted CEv.emit
