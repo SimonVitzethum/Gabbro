@@ -118,8 +118,10 @@ theorem updates_AB {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
       have hl' : l' = l := hw
       subst hl'
       have hlt : u < run.length := (List.getElem?_eq_some_iff.mp hr).1
+      have hrr : run[u] = Step.drainDev l' := by
+        rw [← List.getElem?_eq_getElem hlt]; exact Option.some.inj hr
       have hms := allSteps_at hR.guar.memorySafe hlt
-      rw [hr] at hms
+      rw [hrr] at hms
       obtain ⟨c, E, hmem, hlocE⟩ := hms
       obtain ⟨p0, hp0⟩ : ∃ p0, ((State.empty dom dR).after (run.take u)).devPending.find?
           (fun p => p.2.loc = l') = some p0 :=
@@ -128,7 +130,8 @@ theorem updates_AB {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
       obtain ⟨w, h, e, hev, -, hwr, hloc, -, hltw, -⟩ :=
         pending_find_reading hR u hlt.le l' p0.1 p0.2 hp0 hp0loc
       unfold Execution.Updates Execution.WritesAt
-      exact Or.inl (Or.inr ⟨l', w, h, e, ev_of_run hr, rfl, hev, hwr, hloc, hltw⟩)
+      refine Or.inl (Or.inr ?_)
+      exact ⟨l', w, h, e, ev_of_run hr, rfl, hev, hwr, hloc, hltw⟩
     | _ => exact hw.elim
   · cases r with
     | alloc c base size lb kd p du ly ex shp =>
@@ -240,8 +243,10 @@ theorem value_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
       injection he' with h2
       subst h2
       have hlt : u < run.length := (List.getElem?_eq_some_iff.mp hr).1
+      have hrr : run[u] = Step.drainDev l' := by
+        rw [← List.getElem?_eq_getElem hlt]; exact Option.some.inj hr
       have hms := allSteps_at hR.guar.memorySafe hlt
-      rw [hr] at hms
+      rw [hrr] at hms
       obtain ⟨c, E, hmem, hlocE⟩ := hms
       obtain ⟨p0, hp0⟩ : ∃ p0, ((State.empty dom dR).after (run.take u)).devPending.find?
           (fun p => p.2.loc = l') = some p0 :=
