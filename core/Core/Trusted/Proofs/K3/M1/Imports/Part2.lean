@@ -336,6 +336,14 @@ public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.EmitB3
 public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.EmitB4
 public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.EmitB5
 public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.EmitB6
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.EmitB7
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.EmitB8
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.EmitB9
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.EmitB10
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.EmitB11
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.EmitB12
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.EmitB13
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.EmitB14
 public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB
 public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitCells
 public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitPair
