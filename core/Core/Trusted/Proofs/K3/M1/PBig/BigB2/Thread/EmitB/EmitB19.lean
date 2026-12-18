@@ -17,7 +17,6 @@ open Gabbro.Core.Axiomatic
     `pBigBase + 139` the emitting instruction is the require at
     `pBigBase + 138` (its successor only advances); the other instruction
     emits no event. -/
-set_option maxHeartbeats 30000 in
 theorem genB_emit_at_else_8a2b {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     (hdisj : Disjoint x) (hwf : x.WellFormed) {c : Ctx} (hc0 : c = 0)
     {dur : Instr → Nat} {i : Nat} {e : Ev} {evs : List (Nat × Ev)}
@@ -67,7 +66,6 @@ theorem genB_emit_at_else_8a2b {M : CodeModel} (F : PBigFacts M) {x : Execution}
     `pBigBase + 137` the emitting instructions are the unlock at
     `pBigBase + 136` and the mark at `pBigBase + 137` (successors only
     advance). -/
-set_option maxHeartbeats 30000 in
 theorem genB_emit_at_else_8a2x {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     (hdisj : Disjoint x) (hwf : x.WellFormed) {c : Ctx} (hc0 : c = 0)
     {dur : Instr → Nat} {i : Nat} {e : Ev} {evs : List (Nat × Ev)}

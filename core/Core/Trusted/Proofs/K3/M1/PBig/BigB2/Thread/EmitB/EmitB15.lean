@@ -12,7 +12,6 @@ open Gabbro.Core.Axiomatic
     range at the current address. At `pBigBase + 135` the instruction is the
     lock: acquired, its successor only advances; waiting, its successor
     stands at the same address with the same registers and handles. -/
-set_option maxHeartbeats 30000 in
 theorem genB_emit_at_else_8a2 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     (hdisj : Disjoint x) (hwf : x.WellFormed) {c : Ctx} (hc0 : c = 0)
     {dur : Instr → Nat} {i : Nat} {e : Ev} {evs : List (Nat × Ev)}
@@ -140,7 +139,6 @@ theorem genCapRangeB_20_13 {K : Nat} (h : GenCapRangeB pBigBase (pBigBase + 20) 
     live bases: the handles do not change, and the two registers active at
     the successor address were both active before it (a taken branch's
     register was active by its link pair). -/
-set_option maxHeartbeats 30000 in
 theorem basesDistB_silent_1 {M : CodeModel} (F : PBigFacts M) {x : Execution}
     {hashf : Nat → Nat → Nat} {c n : Nat} {t t' : TCtl} {ins : Instr}
     (hE : BasesDistB x n t)

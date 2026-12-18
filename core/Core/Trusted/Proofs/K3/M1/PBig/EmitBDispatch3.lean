@@ -18,7 +18,6 @@ open Gabbro.Core.Axiomatic
   the elimination in every declaration.
 -/
 
-set_option maxHeartbeats 30000 in
 theorem instrCases_120_130 {M : CodeModel} (F : PBigFacts M) {pc : Nat} {ins : Instr}
     (hins : (M.code p_big).instr pc = some ins)
     (hlo : pBigBase + 120 ≤ pc) (hhi : pc < pBigBase + 130) :
@@ -64,7 +63,6 @@ theorem instrCases_120_130 {M : CodeModel} (F : PBigFacts M) {pc : Nat} {ins : I
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, h2⟩))))))))
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨h1, h2⟩))))))))
 
-set_option maxHeartbeats 30000 in
 theorem instrCases_130_140 {M : CodeModel} (F : PBigFacts M) {pc : Nat} {ins : Instr}
     (hins : (M.code p_big).instr pc = some ins)
     (hlo : pBigBase + 130 ≤ pc) (hhi : pc < pBigBase + 140) :
@@ -110,7 +108,6 @@ theorem instrCases_130_140 {M : CodeModel} (F : PBigFacts M) {pc : Nat} {ins : I
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, h2⟩))))))))
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨h1, h2⟩))))))))
 
-set_option maxHeartbeats 30000 in
 theorem instrCases_140_143 {M : CodeModel} (F : PBigFacts M) {pc : Nat} {ins : Instr}
     (hins : (M.code p_big).instr pc = some ins)
     (hlo : pBigBase + 140 ≤ pc) (hhi : pc < pBigBase + 143) :
@@ -142,7 +139,6 @@ theorem instrCases_140_143 {M : CodeModel} (F : PBigFacts M) {pc : Nat} {ins : I
   · exact Or.inr (Or.inl ⟨h1, h2⟩)
   · exact Or.inr (Or.inr ⟨h1, h2⟩)
 
-set_option maxHeartbeats 30000 in
 theorem instrCases_135_136 {M : CodeModel} (F : PBigFacts M) {pc : Nat} {ins : Instr}
     (hins : (M.code p_big).instr pc = some ins)
     (hlo : pBigBase + 135 ≤ pc) (hhi : pc < pBigBase + 136) :
@@ -170,7 +166,6 @@ theorem instrCases_135_136 {M : CodeModel} (F : PBigFacts M) {pc : Nat} {ins : I
   all_goals try (exfalso; omega)
   · exact ⟨h1, h2⟩
 
-set_option maxHeartbeats 30000 in
 theorem instrCases_138_140 {M : CodeModel} (F : PBigFacts M) {pc : Nat} {ins : Instr}
     (hins : (M.code p_big).instr pc = some ins)
     (hlo : pBigBase + 138 ≤ pc) (hhi : pc < pBigBase + 140) :
@@ -200,7 +195,6 @@ theorem instrCases_138_140 {M : CodeModel} (F : PBigFacts M) {pc : Nat} {ins : I
   · exact Or.inl ⟨h1, h2⟩
   · exact Or.inr ⟨h1, h2⟩
 
-set_option maxHeartbeats 30000 in
 theorem instrCases_136_138 {M : CodeModel} (F : PBigFacts M) {pc : Nat} {ins : Instr}
     (hins : (M.code p_big).instr pc = some ins)
     (hlo : pBigBase + 136 ≤ pc) (hhi : pc < pBigBase + 138) :
@@ -230,7 +224,6 @@ theorem instrCases_136_138 {M : CodeModel} (F : PBigFacts M) {pc : Nat} {ins : I
   · exact Or.inl ⟨h1, h2⟩
   · exact Or.inr ⟨h1, h2⟩
 
-set_option maxHeartbeats 30000 in
 theorem instrCases_132_140 {M : CodeModel} (F : PBigFacts M) {pc : Nat} {ins : Instr}
     (hins : (M.code p_big).instr pc = some ins)
     (hlo : pBigBase + 132 ≤ pc) (hhi : pc < pBigBase + 140) :
@@ -271,7 +264,6 @@ theorem instrCases_132_140 {M : CodeModel} (F : PBigFacts M) {pc : Nat} {ins : I
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, h2⟩))))))
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨h1, h2⟩))))))
 
-set_option maxHeartbeats 30000 in
 theorem instrCases_140_148 {M : CodeModel} (F : PBigFacts M) {pc : Nat} {ins : Instr}
     (hins : (M.code p_big).instr pc = some ins)
     (hlo : pBigBase + 140 ≤ pc) :
