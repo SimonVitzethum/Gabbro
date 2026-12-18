@@ -103,7 +103,31 @@ theorem r5_run_a {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
       (v2.ctl 0).capLab 1 = joinLabel (joinLabel (((v1.ctl 0).atJoin (M.code r5)).lab 0)
         (((v1.ctl 0).atJoin (M.code r5)).ctlLab)) v1.ref.shapeLab ∧
       (∀ r, (vb.ctl 0).capLab r = ((v2.ctl 0).atJoin (M.code r5)).capLab r) ∧
-      (v1.ctl 0).ctl = [] ∧ (∀ k, (v1.ctl 0).lab k = 0) ∧ v1.ref.shapeLab = 0 := by
+      (v1.ctl 0).ctl = [] ∧ (∀ k, (v1.ctl 0).lab k = 0) ∧ v1.ref.shapeLab = 0 ∧
+      dC = h.dur (.const 0 512) ((M.init r5).uarch (h.timingCell ((M.init r5).ref.dom 0)))
+        (ctlView ((M.init r5).ctl 0) (.const 0 512)) ∧
+      dBr = h.dur (.branch 5 5) (v2.uarch (h.timingCell (v2.ref.dom 0)))
+        (ctlView (v2.ctl 0) (.branch 5 5)) ∧
+      cellBr = h.timingCell (v2.ref.dom 0) ∧
+      wBr = h.touch (v2.uarch (h.timingCell (v2.ref.dom 0))) (.branch 5 5)
+        (touchOf (v2.ctl 0) (((v2.ctl 0).atJoin (M.code r5)).branched 5 5) (.branch 5 5)) ∧
+      dAsk = h.dur (.ask 3) (vb.uarch (h.timingCell (vb.ref.dom 0)))
+        (ctlView (vb.ctl 0) (.ask 3)) ∧
+      cellAsk = h.timingCell (vb.ref.dom 0) ∧
+      wAsk = h.touch (vb.uarch (h.timingCell (vb.ref.dom 0))) (.ask 3)
+        (touchOf (vb.ctl 0) (((vb.ctl 0).atJoin (M.code r5)).next) (.ask 3)) ∧
+      dTake = h.dur (.take 4 3) (v4.uarch (h.timingCell (v4.ref.dom 0)))
+        (ctlView (v4.ctl 0) (.take 4 3)) ∧
+      cellTake = h.timingCell (v4.ref.dom 0) ∧
+      wTake = h.touch (v4.uarch (h.timingCell (v4.ref.dom 0))) (.take 4 3)
+        (touchOf (v4.ctl 0) { ((v4.ctl 0).atJoin (M.code r5)) with
+          msg := upd ((v4.ctl 0).atJoin (M.code r5)).msg 4
+            (newestReceived v4.ref 0 (((v4.ctl 0).atJoin (M.code r5)).reg 3)),
+          msgLab := upd ((v4.ctl 0).atJoin (M.code r5)).msgLab 4
+            (joinLabel (((v4.ctl 0).atJoin (M.code r5)).lab 3)
+              (((v4.ctl 0).atJoin (M.code r5)).ctlLab)),
+          taken := upd ((v4.ctl 0).atJoin (M.code r5)).taken 4 v4.ref.received.length,
+          pc := ((v4.ctl 0).atJoin (M.code r5)).pc + 1 } (.take 4 3)) := by
   have hout0 : (M.decl r5).outside 0 = false := by
     show (Decl.ofText (printTextOf r5D r5S)).outside 0 = false
     rw [decl_outside_printTextOf r5_declPrintable r5_textOk r5_ne]
@@ -362,6 +386,6 @@ theorem r5_run_a {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
           (ReachesBy.refl v5)))))), rfl, rfl, hafter1 _ rfl,
       hout0, hqlabel, hcode, hj3, hctlLab_of, hpc5, hatJoinV4ctl, hctlLabV4, hlab3v4,
       hreg3v4, hrecvlist, hstart4, hend4, ⟨_, hexec3⟩, hdAdef, href1', href2', hrefB',
-      href3', href4', href5', hvctl5, hctl4eq, hvctl3, hcap2, hcapB, hcapLab2, hcapLabB, hctl1, hlab1, hshapeLab1⟩
+      href3', href4', href5', hvctl5, hctl4eq, hvctl3, hcap2, hcapB, hcapLab2, hcapLabB, hctl1, hlab1, hshapeLab1, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 end Gabbro.Core.Goal.M1.RefAB
