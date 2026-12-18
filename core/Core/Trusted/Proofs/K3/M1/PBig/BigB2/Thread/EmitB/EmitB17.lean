@@ -153,9 +153,8 @@ theorem genB_emit_at_else_6b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                   unfold GenCapRange GenCapRangeB at hR
                   omega
                 rcases hK4 with hK1 | hK1 | hK1 | hK1 <;> first
-                  | (have hcrI : x.Created i (t'.cap K).base _ (t'.cap K).gen _ _ _ _ :=
-                       ⟨_, _, _, _, hev⟩
-                     have hcellnew := cellsAt_alloc_succ hev
+                  | (have hcrI := (⟨_, _, _, _, hev⟩ : x.Created i _ _ _ _ _ _ _)
+                    have hcellnew := cellsAt_alloc_succ hev
                      exact hnocr i _ _ _ _ _ _ ⟨hcrI, hcellnew, fun hcon => by cases hcon⟩)
                   | (apply hneg
                      exact Or.inl hR)
@@ -166,9 +165,8 @@ theorem genB_emit_at_else_6b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                      simp only [TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared, TCtl.atJoin,
                        ↓reduceIte])
               · first
-                  | (have hcrI : x.Created i (t'.cap K).base _ (t'.cap K).gen _ _ _ _ :=
-                       ⟨_, _, _, _, hev⟩
-                     have hcellnew := cellsAt_alloc_succ hev
+                  | (have hcrI := (⟨_, _, _, _, hev⟩ : x.Created i _ _ _ _ _ _ _)
+                    have hcellnew := cellsAt_alloc_succ hev
                      exact hnocr i _ _ _ _ _ _ ⟨hcrI, hcellnew, fun hcon => by cases hcon⟩)
                   | (apply hneg
                      exact Or.inr ⟨s2, hL, hr⟩)
