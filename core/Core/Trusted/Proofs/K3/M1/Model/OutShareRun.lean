@@ -59,9 +59,9 @@ theorem out_instr8 {M : CodeModel} (hE : M.elaborate = elaborateText) :
 
 /-- The instruction at address `9` of `p_out`. -/
 theorem out_instr9 {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    (M.code p_out).instr 14 = some (.store 1 0 2 .sc 0 0 none) := by
+    (M.code p_out).instr 14 = some (.store 1 0 2 .sc 0 1 none) := by
   rw [out_code_eq hE]
-  have h := pOut_code 6 (.store (.num 1) (.num 0) (.num 2) .sc 0 0 none) rfl
+  have h := pOut_code 6 (.store (.num 1) (.num 0) (.num 2) .sc 0 1 none) rfl
   simpa only [Nat.reduceAdd, pOutD, List.length_cons, List.length_nil, elaborateStmt,
     elaborateOperand, Option.map_none] using h
 
@@ -124,12 +124,12 @@ theorem out_instr17 {M : CodeModel} (hE : M.elaborate = elaborateText) :
 /-- The store step of `p_out`: context `0` advances one line, every register kept. -/
 theorem out_store_step {M : CodeModel} {h : Hw} {u : CSys} (hu : OutInv u)
     {P k off v : Nat} (hpc : (u.ctl 0).pc = P)
-    (hinstr : (M.code p_out).instr (u.ctl 0).pc = some (.store k off v .sc 0 0 none)) :
+    (hinstr : (M.code p_out).instr (u.ctl 0).pc = some (.store k off v .sc 0 1 none)) :
     ∃ v e, M.step p_out h u (some e) v ∧ OutInv v ∧ v.ref.cells = u.ref.cells ∧
       (v.ctl 0).pc = P + 1 ∧ ∀ x, (v.ctl 0).reg x = (u.ctl 0).reg x := by
   have hexec := @Exec.store h u.ref 0 ((u.ctl 0).atJoin (M.code p_out))
-    (h.dur (.store k off v .sc 0 0 none) (u.uarch (h.timingCell (u.ref.dom 0)))
-      (ctlView (u.ctl 0) (.store k off v .sc 0 0 none))) u.wallTimeline k off v .sc 0 0 none
+    (h.dur (.store k off v .sc 0 1 none) (u.uarch (h.timingCell (u.ref.dom 0)))
+      (ctlView (u.ctl 0) (.store k off v .sc 0 1 none))) u.wallTimeline k off v .sc 0 1 none
   obtain ⟨v', hstep, hvctl, hvref⟩ := out_act hu hinstr hexec
   have hcellv : v'.ref.cells = u.ref.cells := by
     rw [hvref]
@@ -374,7 +374,7 @@ theorem k3m1_nv485_share_out {M : CodeModel} (hE : M.elaborate = elaborateText)
     rw [hcell5] at hc
     exact hcells4 b cell hc
   have hinstr9 : (M.code p_out).instr (v5.ctl 0).pc =
-      some (.store 1 0 2 .sc 0 0 none) := by rw [hpc5]; exact out_instr9 hE
+      some (.store 1 0 2 .sc 0 1 none) := by rw [hpc5]; exact out_instr9 hE
   obtain ⟨v6, e6, hs6, hu6, hcell6, hpc6, hregpres6⟩ :=
     out_store_step hu5 hpc5 hinstr9
   have hcells6 : ∀ b cell, v6.ref.cells b = some cell →

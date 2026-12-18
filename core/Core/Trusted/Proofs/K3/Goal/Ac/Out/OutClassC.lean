@@ -68,13 +68,13 @@ theorem outRefInv_after_emit_take {hw : Hw} (hpw : hw.pageWords ≠ 0)
     · exact outRefInv_tick href0 0 d rd
     · exact outRefInv_tick href0 0 d rd
   · have hemit : CEv.emit (some (.act 0 (some (.access 0 ⟨b, g, true⟩
-        ⟨0, .write, b, .sc, 7, none, 0, 0, 0⟩ none d)) vv d cell w rd)) =
-        [.access 0 ⟨b, g, true⟩ ⟨0, .write, b, .sc, 7, none, 0, 0, 0⟩ none d,
+        ⟨0, .write, b, .sc, 7, none, 1, 0, 0⟩ none d)) vv d cell w rd)) =
+        [.access 0 ⟨b, g, true⟩ ⟨0, .write, b, .sc, 7, none, 1, 0, 0⟩ none d,
           .tick 0 d rd, .touch 0 cell w] := rfl
     rw [hemit] at hn ⊢
     have hn2 : n ≤ 3 := hn
     have hacc : OutRefInv hw (Step.apply u.ref (.access 0 ⟨b, g, true⟩
-        ⟨0, .write, b, .sc, 7, none, 0, 0, 0⟩ none d)) :=
+        ⟨0, .write, b, .sc, 7, none, 1, 0, 0⟩ none d)) :=
       outRefInv_access_label0 href0 rfl
     rcases (show n = 0 ∨ n = 1 ∨ n = 2 ∨ n = 3 by omega) with rfl | rfl | rfl | rfl
     · exact href0

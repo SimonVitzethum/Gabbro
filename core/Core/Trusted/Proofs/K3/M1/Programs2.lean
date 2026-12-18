@@ -393,7 +393,7 @@ def pOutD : List DeclLine :=
     address `24`; jump and branch targets are absolute text lines (the eight header lines count). -/
 def pOutS : List Stmt :=
   [.const (.num 3) 1, .allocP (.num 1) (.num 9) (.num 3) 0 0, .branch (.num 9) 12, .jump 24,
-    .const (.num 0) 0, .const (.num 2) 7, .store (.num 1) (.num 0) (.num 2) .sc 0 0 none,
+    .const (.num 0) 0, .const (.num 2) 7, .store (.num 1) (.num 0) (.num 2) .sc 0 1 none,
     .const (.num 3) 1, .grant (.num 1) (.num 3) none, .const (.num 3) 1,
     .allocP (.num 1) (.num 9) (.num 3) 0 0, .branch (.num 9) 21, .jump 24, .const (.num 3) 1,
     .share (.num 1) (.num 3), .revoke (.num 1), .send (.num 0) (.num 0) 0 0 false none,
