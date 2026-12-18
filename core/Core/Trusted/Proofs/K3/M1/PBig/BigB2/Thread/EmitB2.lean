@@ -103,8 +103,8 @@ theorem genB_emit_at_else_3 {M : CodeModel} (F : PBigFacts M) {x : Execution} {h
                | (rcases hdisj with hneg | hneg <;> first
                     | exact hneg (Or.inl (hK1.symm ▸ h1))
                     | exact (hneg rfl).elim)
-               | exact hnocr i _ _ _ _ _ _ ⟨_, _, _, _, hev, cellsAt_alloc_succ hev,
-                          by intro hcon; cases hcon⟩)
+               | skip -- hnocr diagnostic
+
           | (rw [hK1] at hR
              rcases genCapRangeB_succ2 hR with h1 | h1 | h1
              all_goals first
