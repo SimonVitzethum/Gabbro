@@ -248,12 +248,12 @@ theorem value_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
     | drainDev l'' =>
       injection he' with h2
       subst h2
-      have hlt : u < run.length := (List.getElem?_eq_some_iff.mp hr).1
+      have hlenU : u < run.length := (List.getElem?_eq_some_iff.mp hr).1
       have hrr : run[u] = Step.drainDev l' := by
         have h2 := hr
-        rw [List.getElem?_eq_getElem hlt] at h2
+        rw [List.getElem?_eq_getElem hlenU] at h2
         exact Option.some.inj h2
-      have hms := allSteps_at hR.guar.memorySafe hlt
+      have hms := allSteps_at hR.guar.memorySafe hlenU
       rw [hrr] at hms
       obtain ⟨c, E, hmem, hlocE⟩ := hms
       obtain ⟨p0, hp0⟩ : ∃ p0, ((State.empty dom dR).after (run.take u)).devPending.find?
@@ -263,13 +263,14 @@ theorem value_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
             ⟨(c, E), hmem, decide_eq_true hlocE⟩)
       have hp0loc : p0.2.loc = l' := decide_eq_true_iff.mp (List.find?_some (p := fun p : Ctx × Event => decide (p.2.loc = l')) hp0)
       obtain ⟨w', h', e', hev', -, hwr', hloc', hval', hlt', hmax'⟩ :=
-        pending_find_reading hR u hlt.le l' p0.1 p0.2 hp0 hp0loc
+        pending_find_reading hR u hlenU.le l' p0.1 p0.2 hp0 hp0loc
       have hweq : w = w' := by
         rcases Nat.lt_trichotomy w w' with hlt2 | heq2 | hgt2
         · exact ((hmax w' h' e' hlt2 hlt' hev' hwr') hloc').elim
         · exact heq2
         · exact (hmax' w hh e hgt2 hlt hew hloc hkw).elim
       subst hweq
+      rw [hev'] at hew
       injection hew with h1 h2
       subst h1
       subst h2
