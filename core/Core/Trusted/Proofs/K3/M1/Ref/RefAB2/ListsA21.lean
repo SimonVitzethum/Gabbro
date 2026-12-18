@@ -112,7 +112,7 @@ theorem r10_run_b {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
       ((((a7.ctl 1).atJoin (M.code r10)).withCap 1
         (((a7.ref.held 1)[((a7.ctl 1).atJoin (M.code r10)).reg 5]?).getD noCap)).withCapLab 1
         (joinLabel (joinLabel (((a7.ctl 1).atJoin (M.code r10)).lab 5)
-          (((a7.ctl 1).atJoin (M.code r10)).ctlLab)) a7.ref.shapeLab)))) :=
+          (((a7.ctl 1).atJoin (M.code r10)).ctlLab)) a7.ref.shapeLab)) :=
     Exec.pick 1 5
   have hfinP : ¬ CodeFinal (M.decl r10) a7 := by
     intro hfin
