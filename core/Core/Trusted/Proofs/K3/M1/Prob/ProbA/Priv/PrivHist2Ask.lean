@@ -70,7 +70,7 @@ theorem priv_hist_facts_step_none_ask0 {M : CodeModel} (hE : M.elaborate = elabo
       apply hask0
       rcases hactc.2.2.2.2.2 with h1 | ⟨h1, -⟩
       · rw [h1] at hle
-        exact Nat.lt_of_le_of_ne (Nat.le_of_succ_le hle) (Ne.symm hpc7)
+        exact Nat.lt_of_le_of_ne (Nat.succ_le_succ_iff.mp hle) (Ne.symm hpc7)
       · rw [h1]
         exact Nat.le_add_left 14 21
     exact Nat.le_trans hge (Nat.le_add_right _ _)
@@ -137,7 +137,7 @@ theorem priv_hist_facts_step_none_ask1 {M : CodeModel} (hE : M.elaborate = elabo
       apply hask1
       rcases hactc.2.2.2.2.2 with h1 | ⟨h1, -⟩
       · rw [h1] at hle
-        exact Nat.lt_of_le_of_ne (Nat.le_of_succ_le hle) (Ne.symm hpc10)
+        exact Nat.lt_of_le_of_ne (Nat.succ_le_succ_iff.mp hle) (Ne.symm hpc10)
       · rw [h1]
         exact Nat.le_add_left 17 18
     exact Nat.le_trans hge (Nat.le_add_right _ _)
@@ -204,7 +204,7 @@ theorem priv_hist_facts_step_none_ask2 {M : CodeModel} (hE : M.elaborate = elabo
       apply hask2
       rcases hactc.2.2.2.2.2 with h1 | ⟨h1, -⟩
       · rw [h1] at hle
-        exact Nat.lt_of_le_of_ne (Nat.le_of_succ_le hle) (Ne.symm hpc13)
+        exact Nat.lt_of_le_of_ne (Nat.succ_le_succ_iff.mp hle) (Ne.symm hpc13)
       · rw [h1]
         exact Nat.le_add_left 20 15
     exact Nat.le_trans hge (Nat.le_add_right _ _)
