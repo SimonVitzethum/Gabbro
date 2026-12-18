@@ -48,7 +48,7 @@ def MemRefInv (s : State) : Prop :=
   s.noncesSeen = [] ∧ s.keysUsed = [] ∧ s.keysOnce = [] ∧ s.sharedCells = [] ∧
   s.revoked = [] ∧ s.forced = [] ∧ (∀ l, s.locks l = none) ∧
   (∀ c l, s.ticket c l = none) ∧ (∀ l, s.lockRank l = none) ∧
-  (∀ c, s.spawner c = none) ∧ ∀ l g, s.creator l g = 0
+  (∀ c, s.spawner c = none) ∧ (∀ l g, s.creator l g = 0) ∧ s.devPending = []
 
 /-- The control invariant of context `0` for `p_mem`, apart from the registers and the
     handle correlated with the address in `MemInv`. The open branch labels all carry `0`
@@ -124,7 +124,7 @@ theorem memRefInv_init {M : CodeModel} {txt : String} {base : Nat}
   refine ⟨fun c => rfl, fun c => rfl, fun c => F.domainsF c, fun c => F.domainsF c,
     F.durableF, ?_, ?_, fun l => Or.inl rfl, fun l => Or.inl rfl, ?_, ?_, rfl, ?_,
     rfl, rfl, rfl, rfl, fun c _ => rfl, ?_, ?_, ?_, rfl, rfl, rfl, rfl, rfl, rfl,
-    fun l => rfl, fun c l => rfl, fun l => rfl, fun c => rfl, fun l g => rfl⟩
+    fun l => rfl, fun c l => rfl, fun l => rfl, fun c => rfl, fun l g => rfl, rfl⟩
   · intro l cell hl
     cases hl
   · intro l₁ l₂ c₁ c₂ h1 _ h2 _
@@ -196,18 +196,18 @@ theorem mem_ctx_eq_zero {base : Nat} {u : CSys} (hu : MemInv base u) {c : Ctx}
 theorem memRefInv_tick {s : State} (hs : MemRefInv s) (c : Ctx) (d : Nat) (rd : Bool) :
     MemRefInv (Step.apply s (.tick c d rd)) := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17,
-    h18, h19, h20, h21, h22, h23, h24, h25, h26, h27, h28, h29, h30, h31, h32⟩ := hs
+    h18, h19, h20, h21, h22, h23, h24, h25, h26, h27, h28, h29, h30, h31, h32, h33⟩ := hs
   exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17,
-    h18, h19, h20, h21, h22, h23, h24, h25, h26, h27, h28, h29, h30, h31, h32⟩
+    h18, h19, h20, h21, h22, h23, h24, h25, h26, h27, h28, h29, h30, h31, h32, h33⟩
 
 /-- A transient run keeps the reference invariant of `p_mem`. -/
 theorem memRefInv_spec {s : State} (hs : MemRefInv s) (c : Ctx) (pc n cell w : Nat)
     (sc : List TChoice) (ds : Nat) :
     MemRefInv (Step.apply s (.spec c pc n cell w sc ds)) := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17,
-    h18, h19, h20, h21, h22, h23, h24, h25, h26, h27, h28, h29, h30, h31, h32⟩ := hs
+    h18, h19, h20, h21, h22, h23, h24, h25, h26, h27, h28, h29, h30, h31, h32, h33⟩ := hs
   exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17,
-    h18, h19, h20, h21, h22, h23, h24, h25, h26, h27, h28, h29, h30, h31, h32⟩
+    h18, h19, h20, h21, h22, h23, h24, h25, h26, h27, h28, h29, h30, h31, h32, h33⟩
 
 /-- A receive of context `0` at label `0` with a word payload keeps the reference
     invariant of `p_mem` (no question was asked, so nothing is prompted). -/
@@ -215,9 +215,9 @@ theorem memRefInv_recv {s : State} (hs : MemRefInv s) {m : Msg} (hl : m.label = 
     (hp : m.payload < 2 ^ 64) :
     MemRefInv (Step.apply s (.recv 0 m)) := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17,
-    h18, h19, h20, h21, h22, h23, h24, h25, h26, h27, h28, h29, h30, h31, h32⟩ := hs
+    h18, h19, h20, h21, h22, h23, h24, h25, h26, h27, h28, h29, h30, h31, h32, h33⟩ := hs
   refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, ?_, ?_, h15, h16, h17,
-    h18, h19, h20, h21, h22, h23, h24, h25, h26, h27, h28, h29, h30, h31, h32⟩
+    h18, h19, h20, h21, h22, h23, h24, h25, h26, h27, h28, h29, h30, h31, h32, h33⟩
   · intro p hpmem
     change p ∈ s.received ++ [(0, m)] at hpmem
     simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hpmem
@@ -233,10 +233,10 @@ theorem memRefInv_recv {s : State} (hs : MemRefInv s) {m : Msg} (hl : m.label = 
 theorem memRefInv_crash {s : State} (hs : MemRefInv s) :
     MemRefInv (Step.apply s .crash) := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17,
-    h18, h19, h20, h21, h22, h23, h24, h25, h26, h27, h28, h29, h30, h31, h32⟩ := hs
+    h18, h19, h20, h21, h22, h23, h24, h25, h26, h27, h28, h29, h30, h31, h32, h33⟩ := hs
   refine ⟨fun c => rfl, fun c => rfl, fun c => h4 c, h4, h5, ?_, ?_, h9, h9, ?_, ?_,
     ?_, ?_, rfl, rfl, rfl, rfl, fun c _ => rfl, ?_, h20, h21, h22, h23, h24, h25,
-    h26, rfl, fun l => rfl, fun c l => rfl, h30, fun c => rfl, h32⟩
+    h26, rfl, fun l => rfl, fun c l => rfl, h30, fun c => rfl, h32, rfl⟩
   · intro l cell hl
     change (s.cells l).map (fun cell => { cell with state := CellState.freed }) =
       some cell at hl
@@ -280,9 +280,9 @@ theorem memRefInv_crash {s : State} (hs : MemRefInv s) :
 theorem memRefInv_writeBack {s : State} (hs : MemRefInv s) (l : Loc) :
     MemRefInv (Step.apply s (.writeBack l)) := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17,
-    h18, h19, h20, h21, h22, h23, h24, h25, h26, h27, h28, h29, h30, h31, h32⟩ := hs
+    h18, h19, h20, h21, h22, h23, h24, h25, h26, h27, h28, h29, h30, h31, h32, h33⟩ := hs
   refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, ?_, ?_, h11, h12, h13, h14, h15, h16, h17,
-    h18, h19, h20, h21, h22, h23, h24, h25, h26, h27, h28, h29, h30, h31, h32⟩
+    h18, h19, h20, h21, h22, h23, h24, h25, h26, h27, h28, h29, h30, h31, h32, h33⟩
   · intro x
     show upd s.durable l (s.word l) x = 0 ∨ upd s.durable l (s.word l) x = 7
     by_cases hx : x = l
@@ -293,14 +293,44 @@ theorem memRefInv_writeBack {s : State} (hs : MemRefInv s) (l : Loc) :
   · intro p hp
     exact h10 p (List.mem_filter.mp hp).1
 
-/-- An outside step at `p_mem` is a receive of context `0` at label `0`, a crash, or a
-    write-back. -/
+/-- A drain keeps the reference invariant of `p_mem`: no device write is pending, so the
+    word, the bypass list and the pending list are unchanged. -/
+theorem memRefInv_drainDev {s : State} (hs : MemRefInv s) (l : Loc) :
+    MemRefInv (Step.apply s (.drainDev l)) := by
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17,
+    h18, h19, h20, h21, h22, h23, h24, h25, h26, h27, h28, h29, h30, h31, h32, h33⟩ := hs
+  refine ⟨h1, h2, h3, h4, h5, h6, h7, ?_, h9, h10, h11, h12, h13, h14, h15, h16, h17,
+    h18, h19, ?_, h21, h22, h23, h24, h25, h26, h27, h28, h29, h30, h31, h32, ?_⟩
+  · intro x
+    show (if x = l then ((s.devPending.find? fun p => p.2.1 = l).elim (s.word x)
+      (fun p => p.2.2)) else s.word x) = 0 ∨
+      (if x = l then ((s.devPending.find? fun p => p.2.1 = l).elim (s.word x)
+      (fun p => p.2.2)) else s.word x) = 7
+    split
+    · rw [h33]
+      simp only [List.find?_nil, Option.elim_none]
+      exact h8 x
+    · exact h8 x
+  · intro p hp
+    have hbyp : (Step.apply s (.drainDev l)).bypass = s.bypass := by
+      show ((s.devPending.find? fun p => p.2.1 = l).elim s.bypass
+        (fun p => (p.1, l, s.word l, false) :: s.bypass)) = s.bypass
+      rw [h33]
+      rfl
+    rw [hbyp] at hp
+    exact h20 p hp
+  · show s.devPending.filter (fun p => p.2.1 ≠ l) = []
+    rw [h33]
+    rfl
+
+/-- An outside step at `p_mem` is a receive of context `0` at label `0`, a crash, a
+    write-back, or a drain. -/
 theorem outsideStep_mem_class {M : CodeModel} {txt : String} {base : Nat}
     (F : MemFacts M txt base) {h : Hw} (hf : h.faults = false) {s : State}
     (hs : MemRefInv s) {r : Step}
     (hOut : OutsideStep (M.decl txt) h h.confined h.faults h.crashes s r) :
     (∃ c m, r = .recv c m ∧ c = 0 ∧ m.label = 0 ∧ m.payload < 2 ^ 64) ∨ r = .crash ∨
-    ∃ l, r = .writeBack l := by
+    (∃ l, r = .writeBack l) ∨ ∃ l, r = .drainDev l := by
   cases r <;> simp only [OutsideStep, F.outsideF, hf, Bool.false_eq_true, false_and] at hOut
   · refine Or.inl ⟨_, _, rfl, ?_, ?_, hOut.2.2⟩
     · have hst := hOut.1
@@ -311,7 +341,8 @@ theorem outsideStep_mem_class {M : CodeModel} {txt : String} {base : Nat}
       rw [F.qlabelF] at hl
       exact hl
   · exact Or.inr (Or.inl rfl)
-  · exact Or.inr (Or.inr ⟨_, rfl⟩)
+  · exact Or.inr (Or.inr (Or.inl ⟨_, rfl⟩))
+  · exact Or.inr (Or.inr (Or.inr ⟨_, rfl⟩))
 
 /-- The steps a classified event of `p_mem` emits are allowed steps. -/
 def AllowedStepMem (r : Step) : Prop :=
@@ -324,7 +355,8 @@ def AllowedStepMem (r : Step) : Prop :=
   (∃ m, r = .recv 0 m ∧ m.label = 0 ∧ m.payload < 2 ^ 64) ∨ r = .crash ∨
   (∃ l, r = .writeBack l) ∨ (∃ pc n cell w sc ds, r = .spec 0 pc n cell w sc ds) ∨
   (∃ cell w, r = .noise cell w) ∨
-  (∃ d, r = .allocFail 0 512 0 .data 0 d (fun _ => some (0, 1)) false)
+  (∃ d, r = .allocFail 0 512 0 .data 0 d (fun _ => some (0, 1)) false) ∨
+  ∃ l, r = .drainDev l
 
 /-- An event of a step of `p_mem`. -/
 def MemEvForm (base : Nat) (u : CSys) (e : Option CEv) : Prop :=
@@ -362,7 +394,8 @@ def MemEvForm (base : Nat) (u : CSys) (e : Option CEv) : Prop :=
   (∃ d cell w, e = some (.act 0 none false d cell w false) ∧
     (u.ctl 0).pc = base + 4) ∨
   (∃ d cell w, e = some (.act 0 none false d cell w false) ∧
-    (u.ctl 0).pc = base + 5)
+    (u.ctl 0).pc = base + 5) ∨
+  ∃ l, e = some (.env (.drainDev l))
 
 /-- The steps a classified event emits are allowed steps. -/
 theorem allowed_emit_mem {base : Nat} {u : CSys} {e : Option CEv}
@@ -374,7 +407,7 @@ theorem allowed_emit_mem {base : Nat} {u : CSys} {e : Option CEv}
     ⟨b, g, d, cell, w, rfl, -, -⟩ | ⟨d, cell, w, rfl, -⟩ |
     ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨m, rfl, hl, hp⟩ | rfl |
     ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨d, cell, w, rfl, -⟩ |
-    ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ <;>
+    ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨l, rfl⟩ <;>
     simp only [CEv.emit, Option.toList_some, Option.toList_none, List.cons_append,
       List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hst
   · rcases hst with rfl | rfl
@@ -420,7 +453,7 @@ theorem allowed_emit_mem {base : Nat} {u : CSys} {e : Option CEv}
   · rcases hst with rfl
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩))))))))))
   · rcases hst with rfl | rfl | rfl
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨d, rfl⟩))))))))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, rfl⟩)))))))))))
     · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨d, false, rfl⟩)))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩))))
   · rcases hst with rfl | rfl
@@ -429,6 +462,9 @@ theorem allowed_emit_mem {base : Nat} {u : CSys} {e : Option CEv}
   · rcases hst with rfl | rfl
     · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨d, false, rfl⟩)))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩))))
+  · rcases hst with rfl
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+      ⟨l, rfl⟩))))))))))))
 
 /-- Closing the branches of an invariant control of `p_mem` keeps the invariant. -/
 theorem memCtlInv_atJoin {l : Ctl} (hl : MemCtlInv l) (code : Code) :
