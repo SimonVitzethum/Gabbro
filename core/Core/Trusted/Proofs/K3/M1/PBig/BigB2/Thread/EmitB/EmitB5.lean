@@ -149,10 +149,6 @@ theorem genB_emit_at_else_7a {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                      | exact (hneg rfl).elim)))
                 | exact hnocr i _ _ _ _ _ _ ⟨_, _, _, _, hev, cellsAt_alloc_succ hev,
                     by intro hcon; cases hcon⟩
-      | (have hccontra : t.pc + 1 = t.pc := hstay; omega)
-      | (rcases hdisj with hneg | hneg <;> first
-           | exact hneg hK
-           | exact (hneg rfl).elim)
 
 /-- The remaining cases of `genB_emit_at`: a register anticipated at the
     successor address, or whose handle the step changes, is the destination of
