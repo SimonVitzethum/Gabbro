@@ -120,65 +120,67 @@ theorem genB_emit_at {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
       first
         | (rw [hsucc] at hK
            rcases hK with hR | ⟨st2, hL, hr2⟩
-           · have hK4 : K = 1 ∨ K = 2 ∨ K = 3 ∨ K = 4 := by
-               unfold GenCapRange GenCapRangeB at hR
-               rcases hR with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩
-               · exact Or.inl rfl
-               · exact Or.inr (Or.inl rfl)
-               · exact Or.inr (Or.inr (Or.inl rfl))
-               · exact Or.inr (Or.inr (Or.inr rfl))
-             rcases hK4 with hK1 | hK1 | hK1 | hK1
-             · rw [hK1] at hR
-                rcases genCapRangeB_succ1 hR with h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1
+           all_goals first
+             | (have hK4 : K = 1 ∨ K = 2 ∨ K = 3 ∨ K = 4 := by
+                  unfold GenCapRange GenCapRangeB at hR
+                  rcases hR with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩
+                  · exact Or.inl rfl
+                  · exact Or.inr (Or.inl rfl)
+                  · exact Or.inr (Or.inr (Or.inl rfl))
+                  · exact Or.inr (Or.inr (Or.inr rfl))
+                rcases hK4 with hK1 | hK1 | hK1 | hK1
                 all_goals first
-                  | exact absurd h1 (by simp only [hpc]; omega)
-                  | (unfold GenCapRangeB at h1; simp only [hpc] at h1; omega)
-                  | (have h0 := liveB_succ_of_unchanged F hdisj hwf rfl hgenB hE hins hem hev
-                      hev2 hincr hbform hall0 (Or.inl (hK1.symm ▸ h1)) (Or.inl (hK1.symm ▸ hR)) hcapEq lb hl; omega)
-                  | exact (hcapEq rfl).elim
-                  | exact hnocr i _ _ _ _ _ _ ⟨_, _, _, _, hev, cellsAt_alloc_succ hev,
-                      by intro hcon; cases hcon⟩
-             · rw [hK1] at hR
-                rcases genCapRangeB_succ2 hR with h1 | h1 | h1
-                all_goals first
-                  | exact absurd h1 (by simp only [hpc]; omega)
-                  | (unfold GenCapRangeB at h1; simp only [hpc] at h1; omega)
-                  | (have h0 := liveB_succ_of_unchanged F hdisj hwf rfl hgenB hE hins hem hev
-                      hev2 hincr hbform hall0 (Or.inl (hK1.symm ▸ h1)) (Or.inl (hK1.symm ▸ hR)) hcapEq lb hl; omega)
-                  | exact (hcapEq rfl).elim
-                  | exact hnocr i _ _ _ _ _ _ ⟨_, _, _, _, hev, cellsAt_alloc_succ hev,
-                      by intro hcon; cases hcon⟩
-             · rw [hK1] at hR
-                rcases genCapRangeB_succ3 hR with h1 | h1
-                all_goals first
-                  | exact absurd h1 (by simp only [hpc]; omega)
-                  | (unfold GenCapRangeB at h1; simp only [hpc] at h1; omega)
-                  | (have h0 := liveB_succ_of_unchanged F hdisj hwf rfl hgenB hE hins hem hev
-                      hev2 hincr hbform hall0 (Or.inl (hK1.symm ▸ h1)) (Or.inl (hK1.symm ▸ hR)) hcapEq lb hl; omega)
-                  | exact (hcapEq rfl).elim
-                  | exact hnocr i _ _ _ _ _ _ ⟨_, _, _, _, hev, cellsAt_alloc_succ hev,
-                      by intro hcon; cases hcon⟩
-             · rw [hK1] at hR
-                rcases genCapRangeB_succ4 hR with h1 | h1
-                all_goals first
-                  | exact absurd h1 (by simp only [hpc]; omega)
-                  | (unfold GenCapRangeB at h1; simp only [hpc] at h1; omega)
-                  | (have h0 := liveB_succ_of_unchanged F hdisj hwf rfl hgenB hE hins hem hev
-                      hev2 hincr hbform hall0 (Or.inl (hK1.symm ▸ h1)) (Or.inl (hK1.symm ▸ hR)) hcapEq lb hl; omega)
-                  | exact (hcapEq rfl).elim
-                  | exact hnocr i _ _ _ _ _ _ ⟨_, _, _, _, hev, cellsAt_alloc_succ hev,
-                      by intro hcon; cases hcon⟩
-           · rcases linkPairB_succ hL with h1 | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
-               | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
-               | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
-               | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
+          | (rw [hK1] at hR
+             rcases genCapRangeB_succ1 hR with h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1
              all_goals first
-               | (unfold LinkPair LinkPairB at h1; simp only [hpc] at h1; omega)
                | exact absurd h1 (by simp only [hpc]; omega)
-               | (simp only [TCtl.put, ↓reduceIte, Nat.zero_mod] at hr2; exact absurd rfl hr2)
+               | (unfold GenCapRangeB at h1; simp only [hpc] at h1; omega)
+               | (have h0 := liveB_succ_of_unchanged F hdisj hwf rfl hgenB hE hins hem hev
+                          hev2 hincr hbform hall0 (Or.inl (hK1.symm ▸ h1)) (Or.inl (hK1.symm ▸ hR)) hcapEq lb hl; omega)
+               | exact (hcapEq rfl).elim
                | exact hnocr i _ _ _ _ _ _ ⟨_, _, _, _, hev, cellsAt_alloc_succ hev,
-                   by intro hcon; cases hcon⟩
-               | exact (hcapEq rfl).elim)
+                          by intro hcon; cases hcon⟩)
+          | (rw [hK1] at hR
+             rcases genCapRangeB_succ2 hR with h1 | h1 | h1
+             all_goals first
+               | exact absurd h1 (by simp only [hpc]; omega)
+               | (unfold GenCapRangeB at h1; simp only [hpc] at h1; omega)
+               | (have h0 := liveB_succ_of_unchanged F hdisj hwf rfl hgenB hE hins hem hev
+                          hev2 hincr hbform hall0 (Or.inl (hK1.symm ▸ h1)) (Or.inl (hK1.symm ▸ hR)) hcapEq lb hl; omega)
+               | exact (hcapEq rfl).elim
+               | exact hnocr i _ _ _ _ _ _ ⟨_, _, _, _, hev, cellsAt_alloc_succ hev,
+                          by intro hcon; cases hcon⟩)
+          | (rw [hK1] at hR
+             rcases genCapRangeB_succ3 hR with h1 | h1
+             all_goals first
+               | exact absurd h1 (by simp only [hpc]; omega)
+               | (unfold GenCapRangeB at h1; simp only [hpc] at h1; omega)
+               | (have h0 := liveB_succ_of_unchanged F hdisj hwf rfl hgenB hE hins hem hev
+                          hev2 hincr hbform hall0 (Or.inl (hK1.symm ▸ h1)) (Or.inl (hK1.symm ▸ hR)) hcapEq lb hl; omega)
+               | exact (hcapEq rfl).elim
+               | exact hnocr i _ _ _ _ _ _ ⟨_, _, _, _, hev, cellsAt_alloc_succ hev,
+                          by intro hcon; cases hcon⟩)
+          | (rw [hK1] at hR
+             rcases genCapRangeB_succ4 hR with h1 | h1
+             all_goals first
+               | exact absurd h1 (by simp only [hpc]; omega)
+               | (unfold GenCapRangeB at h1; simp only [hpc] at h1; omega)
+               | (have h0 := liveB_succ_of_unchanged F hdisj hwf rfl hgenB hE hins hem hev
+                          hev2 hincr hbform hall0 (Or.inl (hK1.symm ▸ h1)) (Or.inl (hK1.symm ▸ hR)) hcapEq lb hl; omega)
+               | exact (hcapEq rfl).elim
+               | exact hnocr i _ _ _ _ _ _ ⟨_, _, _, _, hev, cellsAt_alloc_succ hev,
+                          by intro hcon; cases hcon⟩))
+             | (rcases linkPairB_succ hL with h1 | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
+                  | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
+                  | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
+                  | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
+                all_goals first
+                  | (unfold LinkPair LinkPairB at h1; simp only [hpc] at h1; omega)
+                  | exact absurd h1 (by simp only [hpc]; omega)
+                  | (simp only [TCtl.put, ↓reduceIte, Nat.zero_mod] at hr2; exact absurd rfl hr2)
+                  | exact hnocr i _ _ _ _ _ _ ⟨_, _, _, _, hev, cellsAt_alloc_succ hev,
+                      by intro hcon; cases hcon⟩
+                  | exact (hcapEq rfl).elim))
         | (have hccontra : t.pc + 1 = t.pc := hstay; omega)
         | exact (hcapEq rfl).elim
         | (have h0 := liveB_succ_of_unchanged F hdisj hwf rfl hgenB hE hins hem hev
