@@ -202,11 +202,6 @@ theorem head_det_f1 {C : Code} {head lbl ch : Nat} {qlab : Nat → Nat}
     simp only [pickB, Flows, Nat.zero_and, Ev.ctx, hout, ↓reduceIte] at hpickeq
     try split at hpickeq
     all_goals cases hpickeq
-  · have hpickeq := hpick (progCtx_f1_touch hout cell w)
-    rw [pickB_touch_f1 hout] at hpickeq
-    simp only [pickB, Flows, Nat.zero_and, Ev.ctx, hout, ↓reduceIte] at hpickeq
-    try split at hpickeq
-    all_goals cases hpickeq
   · have hpickeq := hpick (progCtx_f1_recv hout m)
     rw [pickB_touch_f1 hout] at hpickeq
     simp only [pickB, hl, Flows, Nat.zero_and, Ev.ctx, hout, ↓reduceIte] at hpickeq
@@ -252,10 +247,6 @@ theorem head_det_f1 {C : Code} {head lbl ch : Nat} {qlab : Nat → Nat}
     simp only [pickB, hl, Flows, Nat.zero_and, Ev.ctx, hout, ↓reduceIte] at hpickeq
     try split at hpickeq
     all_goals cases hpickeq
-  · have hpickeq := hpick (progCtx_f1_recv hout m)
-    simp only [pickB, hl, Flows, Nat.zero_and, Ev.ctx, hout, ↓reduceIte] at hpickeq
-    try split at hpickeq
-    all_goals cases hpickeq
   · have hpickeq := hpick (progCtx_f1_crash hout)
     rw [pickB_touch_f1 hout] at hpickeq
     simp only [pickB, Flows, Nat.zero_and, Ev.ctx, hout, ↓reduceIte] at hpickeq
@@ -266,10 +257,6 @@ theorem head_det_f1 {C : Code} {head lbl ch : Nat} {qlab : Nat → Nat}
     try split at hpickeq
     all_goals cases hpickeq
   · rfl
-  · have hpickeq := hpick (progCtx_f1_crash hout)
-    simp only [pickB, Flows, Nat.zero_and, Ev.ctx, hout, ↓reduceIte] at hpickeq
-    try split at hpickeq
-    all_goals cases hpickeq
   · have hpickeq := hpick (progCtx_f1_crash hout)
     simp only [pickB, Flows, Nat.zero_and, Ev.ctx, hout, ↓reduceIte] at hpickeq
     try split at hpickeq
@@ -362,9 +349,6 @@ theorem head_det_f1 {C : Code} {head lbl ch : Nat} {qlab : Nat → Nat}
     simp only [pickB, Flows, Nat.zero_and, Ev.ctx, hout, ↓reduceIte] at hpickeq
     try split at hpickeq
     all_goals cases hpickeq
-  · have hpickeq := hpick (progCtx_f1_spec hout pc n cell w sc ds)
-    simp only [pickB] at hpickeq
-    cases hpickeq
   · have hpickeq := hpick (progCtx_f1_fault hout l v)
     rw [pickB_touch_f1 hout] at hpickeq
     simp only [pickB] at hpickeq
@@ -389,10 +373,6 @@ theorem head_det_f1 {C : Code} {head lbl ch : Nat} {qlab : Nat → Nat}
   · have hpickeq := hpick (progCtx_f1_fault hout l v)
     simp only [pickB] at hpickeq
     cases hpickeq
-  · have hpickeq := hpick (progCtx_f1_fault hout l v)
-    simp only [pickB, Flows, Nat.zero_and, Ev.ctx, hout, ↓reduceIte] at hpickeq
-    try split at hpickeq
-    all_goals cases hpickeq
   · have hpickeq := hpick (progCtx_f1_noise hout cell w)
     rw [pickB_touch_f1 hout] at hpickeq
     simp only [pickB, Flows, Nat.zero_and, Ev.ctx, hout, ↓reduceIte] at hpickeq
@@ -419,14 +399,6 @@ theorem head_det_f1 {C : Code} {head lbl ch : Nat} {qlab : Nat → Nat}
     try split at hpickeq
     all_goals cases hpickeq
     rfl
-  · have hpickeq := hpick (progCtx_f1_noise hout cell w)
-    simp only [pickB, Flows, Nat.zero_and, Ev.ctx, hout, ↓reduceIte] at hpickeq
-    try split at hpickeq
-    all_goals cases hpickeq
-  · have hpickeq := hpick (progCtx_f1_noise hout cell w)
-    simp only [pickB, Flows, Nat.zero_and, Ev.ctx, hout, ↓reduceIte] at hpickeq
-    try split at hpickeq
-    all_goals cases hpickeq
   · have hpickeq := hpick (progCtx_f1_noise hout cell w)
     simp only [pickB, Flows, Nat.zero_and, Ev.ctx, hout, ↓reduceIte] at hpickeq
     try split at hpickeq
@@ -461,30 +433,6 @@ theorem head_det_f1 {C : Code} {head lbl ch : Nat} {qlab : Nat → Nat}
     try split at hpickeq
     all_goals cases hpickeq
     rfl
-  · have hpickeq := hpick (progCtx_f1_writeBack hout l)
-    simp only [pickB, Flows, Nat.zero_and, Ev.ctx, hout, ↓reduceIte] at hpickeq
-    try split at hpickeq
-    all_goals cases hpickeq
-  · have hpickeq := hpick (progCtx_f1_drainDev hout l)
-    simp only [pickB, Flows, Nat.zero_and, Ev.ctx, hout, ↓reduceIte] at hpickeq
-    try split at hpickeq
-    all_goals cases hpickeq
-  · have hpickeq := hpick (progCtx_f1_drainDev hout l)
-    simp only [pickB, Flows, Nat.zero_and, Ev.ctx, hout, ↓reduceIte] at hpickeq
-    try split at hpickeq
-    all_goals cases hpickeq
-  · have hpickeq := hpick (progCtx_f1_drainDev hout l)
-    simp only [pickB, Flows, Nat.zero_and, Ev.ctx, hout, ↓reduceIte] at hpickeq
-    try split at hpickeq
-    all_goals cases hpickeq
-  · have hpickeq := hpick (progCtx_f1_drainDev hout l)
-    simp only [pickB, Flows, Nat.zero_and, Ev.ctx, hout, ↓reduceIte] at hpickeq
-    try split at hpickeq
-    all_goals cases hpickeq
-  · have hpickeq := hpick (progCtx_f1_drainDev hout l)
-    simp only [pickB, Flows, Nat.zero_and, Ev.ctx, hout, ↓reduceIte] at hpickeq
-    try split at hpickeq
-    all_goals cases hpickeq
   · have hpickeq := hpick (progCtx_f1_drainDev hout l)
     simp only [pickB] at hpickeq
     obtain rfl : l = l' := by
