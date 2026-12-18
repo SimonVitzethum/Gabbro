@@ -129,3 +129,36 @@ theorem cstep_mem_class {M : CodeModel} {txt : String} {base : Nat}
             fun hle2 => by rw [hword]; exact hw0 hle2,
             fun hle2 => by rw [hword]; exact hw7 hle2, hr3⟩
         · exact Or.inr hf
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+          Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (⟨l, rfl⟩)))))))))))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+          Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (⟨l, rfl⟩)))))))))))))))))
+  | spec hfin hout hstarted hended hpcEq hwin htrans =>
+    have hc0 := mem_ctx_eq_zero hu0 hstarted
+    subst hc0
+    rename_i pcS nS wS dsS scS
+    refine ⟨⟨memRefInv_spec hrefFull 0 pcS nS (h.timingCell (u.ref.dom 0)) wS scS dsS,
+      hpcInv, hpcOther, hctlInvFull, hpcbase, hreg0, hreg2a, hreg2b, hreg3a, hreg3b,
+      hreg3c, hfreed, ?_⟩, ?_, allowed_emit_mem (base := base) (u := u) ?_⟩
+    · exact ⟨hcellInv.1, hcellInv.2⟩
+    · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+        (Or.inr (Or.inr (Or.inr (Or.inl ⟨pcS, nS, h.timingCell (u.ref.dom 0), wS, scS,
+          dsS, rfl, ?_⟩))))))))))))
+      rw [hpcEq]
+      exact hpcInv
+    · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+        (Or.inr (Or.inr (Or.inr (Or.inl ⟨pcS, nS, h.timingCell (u.ref.dom 0), wS, scS,
+          dsS, rfl, ?_⟩))))))))))))
+      rw [hpcEq]
+      exact hpcInv
+  | noise htouches =>
+    refine ⟨hu0, ?_, allowed_emit_mem (base := base) (u := u) ?_⟩
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+        Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩)))))))))))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+        Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩)))))))))))))
+  | glitch hfin hcpu hout hstarted hended =>
+    rw [hc] at hcpu
+    cases hcpu
+
+end Gabbro.Core.Goal.M1.Inout
