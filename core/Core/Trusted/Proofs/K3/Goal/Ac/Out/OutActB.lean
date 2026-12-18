@@ -220,30 +220,33 @@ theorem out_act_free_early {hw : Hw} (hpw : hw.pageWords ≠ 0)
       simp only [Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
+      have hpcv : (upd u.ctl 0 ({ ((u.ctl 0).atJoin (elaborateText p_out)) with
+          pc := 24 } : Ctl) 0).pc = 24 := rfl
       refine ⟨⟨outRefInv_tick href0 0 _ (Instr.jump 24).readsArrival,
         fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
         hendedOther, ctlBook_atJoin hbook, ?_, ?_, ?_, ?_,
         fun _ => ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩⟩,
         Or.inl ⟨_, _, _, _, _, rfl⟩⟩
       · show CtlBook (upd u.ctl 0 _ c); rw [updAtOther _ _ hc]; exact (hother c hc).2
-      ·         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (by change (24 : Nat) = 24; omega)))))))))))))))))
+      · rw [hpcv]
+        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))))))))))
       · intro _
         exact (atJoin_reg (code := elaborateText p_out) 3).trans (hreg3f (by omega))
       · intro h
-        rcases h with h | h <;> change (24 : Nat) = _ at h <;> omega
+        rcases h with h | h <;> simp only [hpcv] at h <;> omega
       · intro h
-        change (24 : Nat) = _ at h; omega
-      · intro h; change (24 : Nat) = _ at h; omega
-      · intro h; change (24 : Nat) = _ at h; omega
+        simp only [hpcv] at h; omega
+      · intro h; simp only [hpcv] at h; omega
+      · intro h; simp only [hpcv] at h; omega
       · intro h
-        rcases h with h | h | h | h | h <;> change (24 : Nat) = _ at h <;> omega
+        rcases h with h | h | h | h | h <;> simp only [hpcv] at h <;> omega
       · intro h
-        rcases h with h | h <;> change (24 : Nat) = _ at h <;> omega
-      · intro h; change (24 : Nat) = _ at h; omega
-      · intro h; change (24 : Nat) = _ at h; omega
+        rcases h with h | h <;> simp only [hpcv] at h <;> omega
+      · intro h; simp only [hpcv] at h; omega
+      · intro h; simp only [hpcv] at h; omega
       · intro h
-        rcases h with h | h | h <;> change (24 : Nat) = _ at h <;> omega
+        rcases h with h | h | h <;> simp only [hpcv] at h <;> omega
     · -- const at `12`
       rw [hpc, out_instr12] at hinstr
       simp only [Option.some.injEq] at hinstr
