@@ -10,6 +10,21 @@ namespace Gabbro.Core.Goal.M1.BigB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
+theorem genCapRangeB_false_at_88 (h : GenCapRangeB pBigBase (pBigBase + 88) 1) : False := by
+  unfold GenCapRangeB at h
+  omega
+
+theorem linkPairB_false_at_87 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 87) K st) :
+    False := by
+  unfold LinkPairB at h
+  omega
+
+theorem linkPairB_at_88 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 88) K st) :
+    K = 1 ∧ st = 8 := by
+  unfold LinkPairB at h
+  omega
+
+
 /-- The remaining cases of `genB_emit_at`: a register anticipated at the
     successor address, or whose handle the step changes, is the destination of
     an allocation of the step, or its range at the successor address is the
@@ -46,16 +61,14 @@ theorem genB_emit_at_else_5b2x {M : CodeModel} (F : PBigFacts M) {x : Execution}
         · intro hKk
           rw [emitAlloc_cap_ne hKk, tctl_atJoin_cap]
         · intro hR
-          rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hR
+          rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc] at hR
+          refine genCapRangeB_pred hR ?_
+          intro n hn
           rw [hpc]
-          unfold GenCapRangeB at hR ⊢
-          clear * - hR
-          omega
+          exact genStarts_ne hn (by decide)
         · intro st hL
           rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hL
-          unfold LinkPairB at hL
-          clear * - hL
-          omega
+          exact (linkPairB_at_88 hL).1
       · refine actB_false_of_allocFail (k := 1) (stReg := 8) ?_ ?_ ?_
           ?_ ?_ ?_ hK hdisjK
         · rw [tctl_put_reg_self]
@@ -65,25 +78,19 @@ theorem genB_emit_at_else_5b2x {M : CodeModel} (F : PBigFacts M) {x : Execution}
         · intro hKk hR
           subst hKk
           rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hR
-          unfold GenCapRangeB at hR
-          clear * - hR
-          omega
+          exact genCapRangeB_false_at_88 hR
         · intro hR
-          rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hR
+          rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc] at hR
+          refine genCapRangeB_pred hR ?_
+          intro n hn
           rw [hpc]
-          unfold GenCapRangeB at hR ⊢
-          clear * - hR
-          omega
+          exact genStarts_ne hn (by decide)
         · intro st hL
           rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hL
-          unfold LinkPairB at hL ⊢
-          clear * - hL
-          omega
+          exact Or.inl (linkPairB_at_88 hL).2
         · intro st hL
           rw [hpc] at hL
-          unfold LinkPairB at hL
-          clear * - hL
-          omega
+          exact linkPairB_false_at_87 hL
     · cases hem
 
 end Gabbro.Core.Goal.M1.BigB
