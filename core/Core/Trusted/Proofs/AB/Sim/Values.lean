@@ -150,7 +150,12 @@ theorem shownUpdate_vis {s : State} {evs pre : List Ev} {τ : Nat} (hvis : VisIn
             rw [Bool.and_eq_true, decide_eq_true_eq] at hpred
             refine Or.inr (Or.inr (Or.inl ⟨l', w, hh, ee, hx.symm, hl'eq,
               by rw [← hpre w (hlt.trans hiτ), hw2], hpred.1, hpred.2.trans hl'eq,
-              (by simp only [valueIn, hev]; rw [hlw]; simp only [hw2, Option.bind_some, Option.getD_some]), hlt⟩))
+              (by simp only [valueIn, hev]
+                  show ee.value = ((lastWhere i fun k => match pre[k]? with
+                    | some (.devWrite hh ee) => ee.kind.writes && decide (ee.loc = l') | _ => false).bind
+                      fun k => match pre[k]? with
+                      | some (.devWrite _ e) => some e.value | _ => none).getD 0
+                  rw [hlw]; simp only [hw2, Option.bind_some, Option.getD_some]), hlt⟩))
           | _ => cases hpred
       | _ => cases hdrain
 
