@@ -99,18 +99,15 @@ theorem memRefInvFree_init {s : State} (hs : AdmissibleStart s)
     rw [hwritten] at hp
     cases hp
   · rw [hsecret]
-    rfl
   · intro p hp
     rw [hreceived] at hp
     cases hp
   · rw [hprompted]
-    rfl
   · exact hasked
   · exact haskedBy
   · exact hmarked
   · intro c _
     rw [congrFun hheld c]
-    exact fun p hp => (List.not_mem_nil hp).elim
   · intro l hl
     rw [hsince] at hl
     exact (List.not_mem_nil hl).elim
@@ -120,7 +117,6 @@ theorem memRefInvFree_init {s : State} (hs : AdmissibleStart s)
   · rw [hevents]
     exact fun ev hev => (List.not_mem_nil hev).elim
   · rw [congrFun (congrFun hticket c) l]
-    rfl
 
 /-- A free admissible start at `p_mem` keeps the free-start invariant. -/
 theorem memInvFree_init {M : CodeModel} {txt : String} {base : Nat}
@@ -134,9 +130,10 @@ theorem memInvFree_init {M : CodeModel} {txt : String} {base : Nat}
       fun r => (hctl c).2.1 r |>.2.2.2.2.1, fun r => (hctl c).2.1 r |>.2.1,
       fun r => (hctl c).2.1 r |>.2.2.1, fun r => (hctl c).2.1 r |>.2.2.2.2.2, (hctl c).2.2⟩
   have hpcinit : (ctl 0).pc = base := (hctl 0).1.trans (F.entryEq 0)
+  have hsA := hs
   obtain ⟨hcells, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, _, -,
     -, -, -, -, -, -, -, -, hshape, -, -, -⟩ := hs
-  refine ⟨memRefInvFree_init hs hdom0 hdurn, Or.inl hpcinit, ?_, ?_, True.intro, ?_, ?_, ?_,
+  refine ⟨memRefInvFree_init hsA hdom0 hdurn, Or.inl hpcinit, ?_, ?_, True.intro, ?_, ?_, ?_,
     True.intro, ?_, True.intro, ?_, ?_, ?_⟩
   · intro c _
     exact ⟨(hctl c).1.trans (F.entryEq c), hzero c⟩
