@@ -153,7 +153,7 @@ theorem pcFacts_take_next {pc m q j : Nat} {msg : Message} {t : TCtl}
     show (if q0 = m then joinLabel (joinLabel (t.lab q) msg.label) t.ctlLab else t.msgLab q0) = 0
     by_cases hqm : q0 = m
     · subst hqm
-      rw [if_pos rfl, hmsgv.1, joinLabel_zero_right]
+      rw [if_pos rfl, hmsgv.1]; simp only [joinLabel, Nat.or_zero]
       exact hjoin
     · rw [if_neg hqm]
       exact hmsgLab q0
@@ -232,7 +232,7 @@ theorem pcFacts_takeNone_next {pc m q : Nat} {t : TCtl}
     show (if q0 = m then joinLabel (joinLabel (t.lab q) 0) t.ctlLab else t.msgLab q0) = 0
     by_cases hqm : q0 = m
     · subst hqm
-      rw [if_pos rfl, joinLabel_zero_right]
+      rw [if_pos rfl]; simp only [joinLabel, Nat.or_zero]
       exact hjoin
     · rw [if_neg hqm]
       exact hmsgLab q0
