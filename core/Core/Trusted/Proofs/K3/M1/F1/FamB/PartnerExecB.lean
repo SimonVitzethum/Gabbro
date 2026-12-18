@@ -193,7 +193,7 @@ theorem executionOf_recvMap {M : CodeModel} {p : String} {head lbl ch : Nat} {ql
     exact hdrain i l ((hnr (fun c m hc => by cases hc)).mp hi)
   · intro i h e hi
     exact hdevW i h e ((hnr (fun c m hc => by cases hc)).mp hi)
-  case refine_8 =>
+  case refine_9 =>
     intro k
     obtain ⟨evs, hevOf, hinfo⟩ := hctxs k
     refine ⟨evs.map (fun p => (p.1, φ p.1 p.2)), eventsOf_recvMap hφ hevOf, ?_, fun htrue => ?_⟩
@@ -266,7 +266,8 @@ theorem executionOf_recvMap {M : CodeModel} {p : String} {head lbl ch : Nat} {ql
           exact hm
     · rw [hout k] at htrue
       cases htrue
-  · funext i j
+  case refine_8 =>
+    funext i j
     rw [show (recvMap φ x).handoff = x.handoff from rfl, hhand]
     exact propext (canonicalHandoff_recvMap hφ x).symm
 
