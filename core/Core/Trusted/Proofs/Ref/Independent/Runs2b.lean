@@ -68,7 +68,8 @@ theorem runSpawnAccessRevoke_not_sync : ¬ stepSync runSpawnAccessRevoke 3 4 := 
   rcases h with ⟨_, _, _, _, h1, _⟩ | ⟨_, _, _, _, h1, _⟩ | ⟨_, _, h1, _⟩ | ⟨_, h2⟩ | ⟨h1, _⟩ |
     ⟨_, _, _, h1, _⟩ | ⟨_, _, _, _, _, _, _, _, h1, _⟩ | ⟨_, _, _, h1, _⟩ |
     ⟨_, _, e, _, _, _, _, _, _, _, h1, _, _, hr, _⟩ | ⟨c, c', _, hjp', _⟩ | ⟨_, _, _, h1, _⟩ |
-    ⟨_, _, _, _, _, _, _, hi, _, _, _, _, hnospawn, _⟩ | ⟨_, _, _, _, _, h1, _, _, _, _, _, _⟩
+    ⟨_, _, _, _, _, _, _, hi, _, _, _, _, hnospawn, _⟩ | ⟨_, _, _, _, _, h1, _, _, _, _, _, _⟩ |
+    ⟨_, _, _, _, _, _, _, h1, _, _, _, _, _, _⟩ | ⟨_, _, _, _, _, _, h1, _, _, _, _, _, _⟩
   all_goals first
     | (rw [hi3] at h1; cases h1; done)
     | exact h4crash h2
