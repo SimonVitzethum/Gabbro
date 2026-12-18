@@ -290,7 +290,7 @@ theorem inv312_step {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
     have hpend' : (r.apply s.ref).devPending = [] := by
       cases r <;>
         simp only [Step.apply, OutsideStep, State.charge, r286_outside,
-          Bool.false_eq_true, hpend, List.filter_nil] at houtstep ⊢
+          Bool.false_eq_true, false_and, hpend, List.filter_nil] at houtstep ⊢
     have hctlEq : ∀ r' : Step, r' ≠ .crash → afterOutside (M.code r286) r' s.ctl = s.ctl := by
       intro r' hr'
       cases r' <;> simp only [afterOutside] <;> exact absurd rfl hr'
