@@ -21,7 +21,7 @@ open Gabbro.Core.Axiomatic
 theorem reg0_set_two {l : Ctl} {v lb q : Nat} (hq : l.reg 0 = q) :
     ((l.set 2 v lb).next).reg 0 = q := by
   show upd l.reg 2 (v % 2 ^ 64) 0 = q
-  have h02 : (0 : Reg) ≠ 2 := by omega
+  have h02 : (0 : Reg) ≠ 2 := by decide
   rw [updAtOther _ _ h02]
   exact hq
 
