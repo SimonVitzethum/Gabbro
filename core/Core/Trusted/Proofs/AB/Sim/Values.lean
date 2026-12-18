@@ -147,7 +147,7 @@ theorem shownUpdate_vis {s : State} {evs pre : List Ev} {τ : Nat} (hvis : VisIn
             simp only [valueIn, hev, hlw, hw2]
           | _ => cases hpred
       | _ => cases hdrain
-    | _ =>
+      | _ =>
       have h1 := hP.1
       cases h1
 
