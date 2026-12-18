@@ -338,7 +338,8 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (C
         (((l.withCap k noCap).withCapLab k (joinLabel (joinLabel (l.lab pages) l.ctlLab) s.shapeLab)).set st 0
           (joinLabel (joinLabel (l.lab pages) l.ctlLab) s.shapeLab))
 
-/-- The outside steps in state `s`: a message to any running context, with any question and any payload that is a word
+/-- The outside steps in state `s`: a message to any started context (`started` stays true after the
+context ended, so answers to ended contexts are steps too, as PERFECT-MODEL §3.5 states), with any question and any payload that is a word
 (asked or not) and the label the text declares
     for answers to its question (`Decl.qlabel`), a relaxed write of an outside party, a crash when the hardware or the
     host may stop the machine, and a fault of the
@@ -352,10 +353,18 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (C
     or quarantines the cell (a device keeps its
     mapping), so its write may come after the end of the cell, which breaks memory safety: a program ends no cell an
     outside party may still write (as in B), unless
-    it revokes the cell, which takes the mapping away (an unmapping, `State.revoked`); an unconfined party (a bus master
-    without an IOMMU) writes any word of any
-    cell, which breaks memory safety (`MemorySafe`), so only programs whose rows confine every outside party can be
-    accepted. An outside party (the host, a device)
+    it revokes the cell, which takes the mapping away (an unmapping, `State.revoked`) — the mapping a
+    device cached in its own translation cache is state (`State.devCache`): without row 21
+    (`iommuFlush`) the device may still write through that cached translation after the revocation,
+    until a flush step (`Step.flushDev`) empties the cache; a confined party also reads, through a
+    handle it holds (write or not), on the pages and slots above (`Step.access` with a reading
+    event: the outside read, state unchanged, as on S `.outsideRead`); an unconfined party (a bus master
+    without an IOMMU) writes and reads any word of any
+    cell, with any handle or none of the above limits, which breaks memory safety (`MemorySafe`), so only programs whose rows confine every outside party can be
+    accepted. An outside party may also stop a single context of the program between two of its
+    instructions (`Step.preempt`, its handles passing to the outside party as at a program `preempt`):
+    the asynchronous interruption of one context; no handler entry runs in it (row 22, `noSignals`;
+    the language has no handler-entry form). An outside party (the host, a device)
     may also provide memory: it allocates a fresh data cell of whole pages (a host maps and a device window covers whole
     pages; no key, never executable, of the
     label the party may receive (its `shape` field carries that label, the party's clearance, so where the cell
@@ -371,12 +380,29 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (C
     (`Hw.crashes`), never a step the program sees. -/
 def OutsideStep (decl : Decl) (hw : Hw) (conf : Ctx → Bool) (faults crashes : Bool) (s : State) : Step → Prop
   | .recv c m => s.started c = true ∧ m.label = decl.qlabel m.qid ∧ m.payload < 2 ^ 64
-  | .access c cap ev a dur => decl.outside c = true ∧
-      (conf c = true → cap ∈ s.held c ∧ cap.write = true ∧ (cap.loc, cap.gen) ∉ s.revoked ∧
-        ∃ cell, s.cells cap.loc = some cell ∧ cap.gen = cell.gen ∧ OnPages hw cap.loc cell.size ev.loc ∧
-        (cap.loc ≤ ev.loc → ev.loc < cap.loc + cell.size → cell.layout (ev.loc - cap.loc) = some (ev.ty, ev.width))) ∧
-      ev.ctx = c ∧ ev.kind = .write ∧ ev.order = .rlx ∧ ev.rf = none ∧ ev.label = 0 ∧ a = none ∧ dur = 0 ∧
+  | .access c cap ev a dur => decl.outside c = true ∧ (ev.kind = .write → hw.dmaCoherent = true) ∧
+      (conf c = true → cap ∈ s.held c ∧ (ev.kind = .write → cap.write = true) ∧
+        (((cap.loc, cap.gen) ∉ s.revoked ∧
+          ∃ cell, s.cells cap.loc = some cell ∧ cap.gen = cell.gen ∧ OnPages hw cap.loc cell.size ev.loc ∧
+          (cap.loc ≤ ev.loc → ev.loc < cap.loc + cell.size → cell.layout (ev.loc - cap.loc) = some (ev.ty, ev.width))) ∨
+        (hw.iommuFlushOnRevoke = false ∧ ∃ sz, (cap.loc, cap.gen, sz) ∈ s.devCache ∧
+          OnPages hw cap.loc sz ev.loc))) ∧
+      ev.ctx = c ∧ (ev.kind = .write ∨ ev.kind = .read) ∧ ev.order = .rlx ∧ ev.rf = none ∧ ev.label = 0 ∧ a = none ∧ dur = 0 ∧
       ev.value < 2 ^ 64
+  | .devWrite c cap ev => decl.outside c = true ∧ hw.dmaCoherent = false ∧ ev.kind = .write ∧
+      (conf c = true → cap ∈ s.held c ∧ cap.write = true ∧
+        (((cap.loc, cap.gen) ∉ s.revoked ∧
+          ∃ cell, s.cells cap.loc = some cell ∧ cap.gen = cell.gen ∧ OnPages hw cap.loc cell.size ev.loc ∧
+          (cap.loc ≤ ev.loc → ev.loc < cap.loc + cell.size → cell.layout (ev.loc - cap.loc) = some (ev.ty, ev.width))) ∨
+        (hw.iommuFlushOnRevoke = false ∧ ∃ sz, (cap.loc, cap.gen, sz) ∈ s.devCache ∧
+          OnPages hw cap.loc sz ev.loc))) ∧
+      ev.ctx = c ∧ ev.order = .rlx ∧ ev.rf = none ∧ ev.label = 0 ∧ ev.value < 2 ^ 64
+  | .drainDev l => hw.dmaCoherent = false ∧ ∃ v, (l, v) ∈ s.devPending
+  | .flushDev c _ _ => decl.outside c = true
+  | .crashMix img => crashes = true ∧ hw.persistAtomic8 = false ∧
+      ∀ l, img l = s.durable l ∨ (l, img l) ∈ s.dirty
+  | .preempt c c' => decl.outside c = true ∧ decl.outside c' = false ∧ s.started c' = true ∧
+      s.ended c' = false
   | .crash => crashes = true
   | .fault _ v => faults = true ∧ v < 2 ^ 64
   | .writeBack _ => crashes = true

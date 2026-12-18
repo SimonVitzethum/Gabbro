@@ -231,7 +231,6 @@ inductive CStep (code : Code) (decl : Decl) (hw : Hw) : CSys → Option CEv → 
           u.timeline ++ [(c, (applyOpt u.ref r).dom c, hw.dur i (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl
             c) i))]⟩
   | env {u : CSys} {r : Step} :
-      (¬ CodeFinal decl u ∨ r = .crash ∨ ∃ c m, r = .recv c m) →
       OutsideStep decl hw hw.confined hw.faults hw.crashes u.ref r →
       CStep code decl hw u (some (.env r)) ⟨r.apply u.ref, afterOutside code r u.ctl, u.uarch, u.timeline⟩
   | spec {u : CSys} {c : Ctx} {pc n w ds : Nat} {sc : List TChoice} :
@@ -243,7 +242,7 @@ inductive CStep (code : Code) (decl : Decl) (hw : Hw) : CSys → Option CEv → 
         (u.ref.dom c)) w sc ds).apply u.ref, u.ctl, upd u.uarch (hw.timingCell (u.ref.dom c)) w, u.timeline ++ [(c,
         u.ref.dom c, ds)]⟩
   | noise {u : CSys} {cell w : Nat} :
-      ¬ CodeFinal decl u → hw.outsideTouches cell = true →
+      hw.outsideTouches cell = true →
       CStep code decl hw u (some (.noise cell w)) ⟨u.ref, u.ctl, upd u.uarch cell w, u.timeline⟩
   | glitch {u : CSys} {c : Ctx} {r : Reg} {v : Nat} {cap : Cap} :
       ¬ CodeFinal decl u → hw.cpuFaults = true → decl.outside c = false → u.ref.started c = true →

@@ -77,7 +77,7 @@ the rows of S (`rowsOfS`)
     where row 7 (`reliableCompute`) is selected. The host exposes no
     counter of the execution and refuses supervisor access to the program's pages: duties of the platform in
     `Goal.Legs`, not fields of `SHw`. Eight
-    aligned bytes persist atomically (`Hw.persistAtomic8`, which `PlatformOk` requires), as the flush completion of S
+    aligned bytes persist atomically only under row 11 (`Hw.persistAtomic8`), as the flush completion of S
     writes one word in a step, never
     a whole line. -/
 def CodeModel.hwOkS (M : CodeModel) (p : String) (hw : S.SHw) : Prop :=
