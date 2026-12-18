@@ -181,8 +181,8 @@ theorem out_act_free_late {hw : Hw} (hpw : hw.pageWords ≠ 0)
         Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
           ⟨(u.ctl 0).reg 0, _, _, _, _, _, rfl, hpc, rfl⟩)))))))⟩
       · show CtlBook (upd u.ctl 0 _ c); rw [updAtOther _ _ hc]; exact (hother c hc).2
-      ·         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr rfl))))))))))))))
+      ·         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr rfl))))))))))))))))
       · intro _
         exact (atJoin_reg (code := elaborateText p_out) 3).trans (hreg3f (by omega))
       · intro h
