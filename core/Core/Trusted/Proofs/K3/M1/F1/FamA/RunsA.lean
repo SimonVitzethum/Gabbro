@@ -466,7 +466,7 @@ theorem f1RefInv_init {p : String} (hdom : ∀ c, domainsOfText p c = 0)
     (hdur : durableOfText p = none) (M : CodeModel) :
     F1RefInv (M.decl p) (M.start p) := by
   refine ⟨fun c => rfl, fun c => rfl, fun c => ?_, fun c => ?_, fun l => rfl, ?_, rfl, rfl, rfl, rfl,
-    ⟨fun p hp => by cases hp, rfl, rfl⟩⟩
+    And.intro (fun p hp => by cases hp) ⟨rfl, rfl⟩⟩
   · show domainsOfText p c = 0
     exact hdom c
   · show domainsOfText p c = 0
