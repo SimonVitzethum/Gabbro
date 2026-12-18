@@ -94,7 +94,7 @@ theorem expOfF_eq_expOf_of_noRandom {decl : Decl} (h : ∀ q, decl.random q = []
     rw [rndF_none_of h, randomDraw_none_of h, Option.map_none]
   · intro hh ch d hne
     rw [randomDraw_none_of h, Option.map_none] at hne
-    cases hne
+    exact (hne rfl).elim
 
 /-- Without a random declaration the field-dependent probability over A is the old probability. -/
 theorem probOfF_eq_probOf_of_noRandom {decl : Decl} (h : ∀ q, decl.random q = []) (fresh : Bool)
@@ -138,7 +138,7 @@ theorem expBF_eq_expB_of_noRandom {decl : Decl} (h : ∀ q, decl.random q = []) 
     rw [rndBF_none_of h, rndB_none_of h]
   · intro hh x d hne
     rw [rndB_none_of h] at hne
-    cases hne
+    exact (hne rfl).elim
 
 /-- Without a random declaration the field-dependent probability over B is the old probability. -/
 theorem probBF_eq_probB_of_noRandom {decl : Decl} (h : ∀ q, decl.random q = []) (fresh : Bool)
@@ -154,32 +154,35 @@ theorem drawS_none_of {img : S.SImage} (h : ∀ q, img.decl.random q = []) (ch :
   cases ch with
   | mk ev st =>
     cases ev with
-    | call k n args r ps =>
-      cases hinput : img.io.input n args with
-      | none => simp only [S.drawS, hinput]
-      | some q => simp only [S.drawS, hinput, h q, ↓reduceIte]
-    | exec k rip => rfl
-    | drain k p => rfl
-    | flush k addr => rfl
-    | evict word => rfl
-    | crash => rfl
-    | fault addr v => rfl
-    | glitch k r v => rfl
-    | spec k script obs => rfl
-    | outside party a v => rfl
-    | outsideRead party a => rfl
-    | sampled src v => rfl
-    | trap k => rfl
-    | flushDone k addr => rfl
-    | wait k => rfl
-    | offer k n => rfl
-    | stopNow j k => rfl
+    | none => rfl
+    | some e =>
+      cases e with
+      | call k n args r ps =>
+        cases hinput : img.io.input n args with
+        | none => simp only [S.drawS, hinput]
+        | some q => simp only [S.drawS, hinput, h q, ↓reduceIte]
+      | exec k rip => rfl
+      | drain k p => rfl
+      | flush k addr => rfl
+      | evict word => rfl
+      | crash => rfl
+      | fault addr v => rfl
+      | glitch k r v => rfl
+      | spec k script obs => rfl
+      | outside party a v => rfl
+      | outsideRead party a => rfl
+      | sampled src v => rfl
+      | trap k => rfl
+      | flushDone k addr => rfl
+      | wait k => rfl
+      | offer k n => rfl
+      | stopNow j k => rfl
 
 /-- The field-dependent draw of a declaration with no random question is no draw, under either field. -/
 theorem drawSF_none_of {img : S.SImage} {os : S.Os} (h : ∀ q, img.decl.random q = []) (ch : S.SChoice) :
     S.drawSF img os ch = none := by
   cases hfr : os.freshRandom with
-  | false => rfl
+  | false => simp only [S.drawSF, hfr]
   | true => simp only [S.drawSF, hfr, drawS_none_of h]
 
 /-- The field-dependent expectation on S is the fresh-draw expectation where row 17 is set. -/
@@ -208,7 +211,7 @@ theorem expSF_eq_expS_of_noRandom {img : S.SImage} {os : S.Os} {hw : S.SHw}
     rw [drawSF_none_of h, drawS_none_of h]
   · intro hh ch d hne
     rw [drawS_none_of h] at hne
-    cases hne
+    exact (hne rfl).elim
 
 /-- Without a random declaration the field-dependent probability on S is the old probability. -/
 theorem probSF_eq_probS_of_noRandom {img : S.SImage} {os : S.Os} {hw : S.SHw}
