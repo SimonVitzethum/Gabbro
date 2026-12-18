@@ -163,7 +163,7 @@ theorem k3m1_nv230_j4 {M : CodeModel} (hE : M.elaborate = elaborateText)
       (idxFrom 15 [storeEvB14, tickEvB11, touchEvB11]) :=
     threadRaceB14_1 hE hdur htouch tcell
   have hexecs : M.execsB rB14 h xRaceB14 := by
-    refine ⟨⟨ofList_wellFormed_any, ?_, hruntime, ?_, ?_, ?_, ?_, ?_, ?_, rfl⟩,
+    refine ⟨⟨ofList_wellFormed_any, ?_, hruntime, ?_, ?_, ?_, ?_, ?_, ?_, ?_, rfl⟩,
       ?_, ?_, ?_, ?_, ?_⟩
     · funext c
       show (0 : Nat) = M.initDom rB14 c
@@ -179,6 +179,10 @@ theorem k3m1_nv230_j4 {M : CodeModel} (hE : M.elaborate = elaborateText)
       exact (raceB14_no_noise hi).elim
     · intro i l hi
       exact (raceB14_no_writeBack hi).elim
+    · intro i l hi
+      exact (raceB14_no_drainDev hi).elim
+    · intro i hh e hi
+      exact (raceB14_no_devWrite hi).elim
     · intro c
       by_cases hc0 : c = 0
       · subst hc0
