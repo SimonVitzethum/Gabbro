@@ -186,7 +186,7 @@ theorem act_revoke69 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
         fun h => absurd h (by omega), fun h => absurd h (by omega),
         fun h => absurd h (by omega), fun _ => hu.ticketLocks.2.2.2.2.2 (by omega)⟩
   refine ⟨?_, ?_⟩
-  · exact inv_stateStep (k := 1) hu rfl rfl hpcge (fun b => rfl) rfl rfl rfl rfl rfl rfl rfl
+  · exact inv_stateStep (k := 1) hu rfl rfl hpcge (fun b => rfl) rfl rfl rfl rfl rfl rfl rfl rfl
       ⟨cq0, hc0q, hliveq⟩ hphase
   · intro st hst
     simp only [Option.some.injEq] at hst
