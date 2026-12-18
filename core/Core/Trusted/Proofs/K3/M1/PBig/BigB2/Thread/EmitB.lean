@@ -4,6 +4,10 @@ public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.LiveB1
 public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.LiveB2
 public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.LiveB3
 public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.LiveB4
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB1
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB2
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB3
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB4
 
 @[expose] public section
 
@@ -55,10 +59,7 @@ theorem liveB_succ_of_unchanged {M : CodeModel} (F : PBigFacts M) {x : Execution
               · exact liveB_succ_8 F hdisj hwf hc0 hgenB hE hins hem hev hev2 hincr hbform hall0
                   hact hKsucc hcapEq (by omega)
 
-/-- The remaining cases of `genB_emit_at`: a register anticipated at the
-    successor address, or whose handle the step changes, is the destination of
-    an allocation of the step, or its range at the successor address is the
-    range at the current address. -/
+/-- The remaining cases of `genB_emit_at`, dispatched by address segment. -/
 theorem genB_emit_at_else {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     (hdisj : Disjoint x) (hwf : x.WellFormed) {c : Ctx} (hc0 : c = 0)
     {dur : Instr → Nat} {i : Nat} {e : Ev} {evs : List (Nat × Ev)}
@@ -76,123 +77,29 @@ theorem genB_emit_at_else {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw 
     {K : Nat} (hK : ActB t'.pc K t')
     (hdisjK : ¬ActB t.pc K t ∨ ¬t'.cap K = t.cap K) :
     ∀ lb, x.CellLabel (i + 1) (t'.cap K) lb → lb = 0 := by
-  subst hc0
-  intro lb hl
-  rcases hl with ⟨a, sz, own, kd, pu, stt, hcr, -, -⟩ | ⟨hnocr, htop⟩
-  · exact hall0 a _ sz _ own lb kd pu hcr
-  · exfalso
-    have hpc' := emit_pc_big F hins hem
-    have hdisj := hdisjK
-    rcases F.instrCases t.pc ins hins with ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-      | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-      | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-      | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-      | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-      | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-      | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-      | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-      | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-      | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-      | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-      | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-      | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-      | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-      | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-      | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-      | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-      | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-      | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-      | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-      | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-      | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-      | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-      | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-      | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-      | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-      | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-      | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-      | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-      | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-      | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-      | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-      | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-      | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-      | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-      | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-      | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-
-    all_goals cases hem
-    all_goals rcases hpc' with hsucc | hstay
-    all_goals first
-      | (rw [hsucc] at hK
-         rcases hK with hR | ⟨st2, hL, hr2⟩
-         all_goals first
-           | (have hK4 : K = 1 ∨ K = 2 ∨ K = 3 ∨ K = 4 := by
-                unfold GenCapRange GenCapRangeB at hR
-                rcases hR with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩
-                · exact Or.inl rfl
-                · exact Or.inr (Or.inl rfl)
-                · exact Or.inr (Or.inr (Or.inl rfl))
-                · exact Or.inr (Or.inr (Or.inr rfl))
-              rcases hK4 with hK1 | hK1 | hK1 | hK1
-              all_goals first
-          | (rw [hK1] at hR
-             rcases genCapRangeB_succ1 hR with h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1
-             all_goals first
-               | exact absurd h1 (by simp only [hpc]; omega)
-               | (unfold GenCapRangeB at h1; simp only [hpc] at h1; omega)
-               | (rcases hdisj with hneg | hneg <;> first
-                    | exact hneg (Or.inl (hK1.symm ▸ h1))
-                    | exact (hneg rfl).elim)
-               | exact hnocr i _ _ _ _ _ _ ⟨_, _, _, _, hev, cellsAt_alloc_succ hev,
-                          by intro hcon; cases hcon⟩)
-          | (rw [hK1] at hR
-             rcases genCapRangeB_succ2 hR with h1 | h1 | h1
-             all_goals first
-               | exact absurd h1 (by simp only [hpc]; omega)
-               | (unfold GenCapRangeB at h1; simp only [hpc] at h1; omega)
-               | (rcases hdisj with hneg | hneg <;> first
-                    | exact hneg (Or.inl (hK1.symm ▸ h1))
-                    | exact (hneg rfl).elim)
-               | exact hnocr i _ _ _ _ _ _ ⟨_, _, _, _, hev, cellsAt_alloc_succ hev,
-                          by intro hcon; cases hcon⟩)
-          | (rw [hK1] at hR
-             rcases genCapRangeB_succ3 hR with h1 | h1
-             all_goals first
-               | exact absurd h1 (by simp only [hpc]; omega)
-               | (unfold GenCapRangeB at h1; simp only [hpc] at h1; omega)
-               | (rcases hdisj with hneg | hneg <;> first
-                    | exact hneg (Or.inl (hK1.symm ▸ h1))
-                    | exact (hneg rfl).elim)
-               | exact hnocr i _ _ _ _ _ _ ⟨_, _, _, _, hev, cellsAt_alloc_succ hev,
-                          by intro hcon; cases hcon⟩)
-          | (rw [hK1] at hR
-             rcases genCapRangeB_succ4 hR with h1 | h1
-             all_goals first
-               | exact absurd h1 (by simp only [hpc]; omega)
-               | (unfold GenCapRangeB at h1; simp only [hpc] at h1; omega)
-               | (rcases hdisj with hneg | hneg <;> first
-                    | exact hneg (Or.inl (hK1.symm ▸ h1))
-                    | exact (hneg rfl).elim)
-               | exact hnocr i _ _ _ _ _ _ ⟨_, _, _, _, hev, cellsAt_alloc_succ hev,
-                          by intro hcon; cases hcon⟩)
-
-            )
-           | (rcases linkPairB_succ hL with h1 | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
-                | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
-                | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
-                | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
-              all_goals first
-                | (unfold LinkPair LinkPairB at h1; simp only [hpc] at h1; omega)
-                | exact absurd h1 (by simp only [hpc]; omega)
-                | (simp only [TCtl.put, ↓reduceIte, Nat.zero_mod] at hr2; exact absurd rfl hr2)
-                | exact hnocr i _ _ _ _ _ _ ⟨_, _, _, _, hev, cellsAt_alloc_succ hev,
-                    by intro hcon; cases hcon⟩
-                | (rcases hdisj with hneg | hneg <;> first
-                     | exact hneg (Or.inr ⟨st2, h1, hr2⟩)
-                     | exact (hneg rfl).elim)))
-      | (have hccontra : t.pc + 1 = t.pc := hstay; omega)
-      | skip
+  by_cases h1 : t.pc < pBigBase + 19
+  · exact genB_emit_at_else_1 F hdisj hwf hc0 hgenB hE hins hem hev hev2 hincr hbform
+      hall0 hK hdisjK h1
+  · by_cases h2 : t.pc < pBigBase + 37
+    · exact genB_emit_at_else_2 F hdisj hwf hc0 hgenB hE hins hem hev hev2 hincr hbform
+        hall0 hK hdisjK (by omega) h2
+    · by_cases h3 : t.pc < pBigBase + 56
+      · exact genB_emit_at_else_3 F hdisj hwf hc0 hgenB hE hins hem hev hev2 hincr hbform
+          hall0 hK hdisjK (by omega) h3
+      · by_cases h4 : t.pc < pBigBase + 74
+        · exact genB_emit_at_else_4 F hdisj hwf hc0 hgenB hE hins hem hev hev2 hincr hbform
+            hall0 hK hdisjK (by omega) h4
+        · by_cases h5 : t.pc < pBigBase + 93
+          · exact genB_emit_at_else_5 F hdisj hwf hc0 hgenB hE hins hem hev hev2 hincr hbform
+              hall0 hK hdisjK (by omega) h5
+          · by_cases h6 : t.pc < pBigBase + 111
+            · exact genB_emit_at_else_6 F hdisj hwf hc0 hgenB hE hins hem hev hev2 hincr hbform
+                hall0 hK hdisjK (by omega) h6
+            · by_cases h7 : t.pc < pBigBase + 130
+              · exact genB_emit_at_else_7 F hdisj hwf hc0 hgenB hE hins hem hev hev2 hincr hbform
+                  hall0 hK hdisjK (by omega) h7
+              · exact genB_emit_at_else_8 F hdisj hwf hc0 hgenB hE hins hem hev hev2 hincr hbform
+                  hall0 hK hdisjK (by omega)
 
 /-- An emitting step of `p_big` keeps the generation facts at the next index. -/
 theorem genB_emit_at {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
@@ -246,7 +153,7 @@ theorem genB_emit {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
   subst hc0
   have hi_next : i < nextIndex x evs := by
     cases evs with
-    | nil => exact (hwf.domain i).mp (by rw [hev])
+    | nil => exact (hwf.domain i).mp (by simp only [hev, Option.isSome_some])
     | cons p rest => exact (List.pairwise_cons.mp hincr).1 p List.mem_cons_self
   have hbform_le : ∀ f e0, f ≤ i → x.event f = some e0 →
       BEventFormBig hw.pageWords e0 :=
