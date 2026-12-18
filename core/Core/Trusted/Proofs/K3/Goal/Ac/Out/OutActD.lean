@@ -66,7 +66,7 @@ theorem out_act_free_late {hw : Hw} (hpw : hw.pageWords ≠ 0)
         rcases h with h | h <;> rw [hpcv] at h <;> omega
       · intro h; rw [hpcv] at h; omega
       · intro h; rw [hpcv] at h; omega
-      · exact ⟨b, g, hcap1, hprog, hheld0, fun h => by rw [hpcv] at h; omega⟩
+      · exact ⟨b, g, hcap1, hprog, hheld0⟩
     · -- share at `22`
       rw [hpc, out_instr22] at hinstr
       simp only [Option.some.injEq] at hinstr
@@ -116,16 +116,13 @@ theorem out_act_free_late {hw : Hw} (hpw : hw.pageWords ≠ 0)
       · intro h; rw [hpcv] at h; omega
       · intro h; rw [hpcv] at h; omega
       · refine ⟨b, g, hcap1, ⟨cell, hcells, hstate, hgen, hsize, hkind, hlab2, hlay,
-          hexec2, hpurp, hown, halign2, hbnd⟩, hheld0, fun _ => ?_⟩
-        change (⟨b, g, true⟩ : Cap) ∈ upd u.ref.held 1 _ 1
-        rw [updAtSelf]
-        exact List.mem_cons_self
+          hexec2, hpurp, hown, halign2, hbnd⟩, hheld0⟩
     · -- revoke at `23`
       rw [hpc, out_instr23] at hinstr
       simp only [Option.some.injEq] at hinstr
       subst hinstr
       have hphase21 := hphase'.2.2.2.2.2.2 (Or.inr (Or.inr (Or.inl hpc)))
-      obtain ⟨b, g, hcap1, hprog, hheld0, hheld1⟩ := hphase21
+      obtain ⟨b, g, hcap1, hprog, hheld0⟩ := hphase21
       have hcap1a : ((u.ctl 0).atJoin (elaborateText p_out)).cap 1 = ⟨b, g, true⟩ := hcap1
       obtain ⟨cell, hcells, hstate, hgen, -⟩ := hprog
       cases hexec

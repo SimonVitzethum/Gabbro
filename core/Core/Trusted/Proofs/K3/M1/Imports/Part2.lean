@@ -418,3 +418,5 @@ public import Core.Trusted.Proofs.K3.Goal.Ac.Out.OutActB
 
 public import Core.Trusted.Proofs.K3.Goal.Ac.Out.OutActC
 public import Core.Trusted.Proofs.K3.Goal.Ac.Out.OutActD
+
+public import Core.Trusted.Proofs.K3.Goal.Ac.Out.OutClassA

@@ -248,7 +248,7 @@ theorem out_act_free_mid {hw : Hw} (hpw : hw.pageWords ≠ 0)
             rcases h with h | h <;> rw [hpcv] at h <;> omega
           · intro h; rw [hpcv] at h; omega
           · intro h; rw [hpcv] at h; omega
-          · exact ⟨b, g, hcap1, hprog, hheld0, fun h => by rw [hpcv] at h; omega⟩
+          · exact ⟨b, g, hcap1, hprog, hheld0⟩
         · exfalso
           apply hne
           exact hreg9eq
