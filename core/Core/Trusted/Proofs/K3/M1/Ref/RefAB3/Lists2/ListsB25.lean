@@ -241,10 +241,10 @@ theorem k3m1_nv230_j16 {M : CodeModel} (hE : M.elaborate = elaborateText)
     rcases hu with ⟨hh, e, a, d, he, -, -⟩ | hd | hz1 | hz2 | ⟨v, hf⟩
     · have hce := (hcase he).2
       simp only [reduceCtorEq] at hce
-    · obtain ⟨l', w, hh2, e2, he2, -⟩ := hd
+    · obtain ⟨l', w, hh2, e2, he2, -⟩ := ‹_›
       have hce := (hcase he2).2
       simp only [reduceCtorEq] at hce
-    · obtain ⟨c, base, size, gen, owner, label, kind, purpose, du, ly, _shp, he, -, -, -⟩ := hz1
+    · obtain ⟨c, base, size, gen, owner, label, kind, purpose, du, ly, _shp, he, -, -, -⟩ := ‹_›
       have hce := (hcase he).2
       simp only [reduceCtorEq] at hce
     · have hce := (hcase (by assumption)).2
