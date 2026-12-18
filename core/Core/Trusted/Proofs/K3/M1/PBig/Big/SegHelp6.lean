@@ -30,6 +30,7 @@ theorem inv_setStepGen {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {st : Step}
     (hfkeysU : (Step.apply u.ref st).keysUsed = u.ref.keysUsed)
     (hfkeysO : (Step.apply u.ref st).keysOnce = u.ref.keysOnce)
     (hfreceived : (Step.apply u.ref st).received = u.ref.received)
+    (hfdpend : (Step.apply u.ref st).devPending = u.ref.devPending)
     (hpcge : (u.ctl 0).pc ≤ ((l0.set rn val lb).next).pc)
     (hphase : PBigPhase ⟨Step.apply (Step.apply u.ref st) (.tick c d rd),
       upd u.ctl c ((l0.set rn val lb).next), upd u.uarch c w,
@@ -125,7 +126,7 @@ theorem inv_setStepGen {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {st : Step}
   refine ⟨hstartedT, hEnded, hPc, hDom, hstartDomT, ?_, ?_, ?_, hdurT, ?_, ?_,
     ⟨hReg0a, hReg0b, hReg0c⟩, ⟨hRegVals.1, hRegVals.2.1, hRegVals.2.2, hReg5⟩, ⟨hCap1, hCapKey, hCap4, hCap2, hCap3⟩,
     hCapDist, hContent, hMarked, hAsked, hweakNT, hNoncesS,
-    hweakKUT, hKeysUS, hweakKOT, hKeysOS, hTicket, ?_, ?_, hFail, hfshape.trans hu.shapeLab⟩
+    hweakKUT, hKeysUS, hweakKOT, hKeysOS, hTicket, ?_, ?_, hFail, hfshape.trans hu.shapeLab, by show (Step.apply u.ref st).devPending = []; rw [hfdpend]; exact hu.devPending⟩
   · intro b cell hb
     exact hu.cells b cell (hcellsT b cell hb)
   · intro b b' cell cell' hb hb' hne hst hst'
@@ -177,6 +178,7 @@ theorem inv_setRelStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {st : Step}
     (hfstartDom : (Step.apply u.ref st).startDom = u.ref.startDom)
     (hfdur : (Step.apply u.ref st).durRegion = u.ref.durRegion)
     (hfreceived : (Step.apply u.ref st).received = u.ref.received)
+    (hfdpend : (Step.apply u.ref st).devPending = u.ref.devPending)
     (hweakN : ∀ x ∈ (Step.apply u.ref st).noncesSeen, ∃ cell,
       (Step.apply u.ref st).cells x.1.1 = some cell ∧ x.1.2 ≤ cell.gen)
     (hweakKU : ∀ x ∈ (Step.apply u.ref st).keysUsed, ∃ cell,
@@ -261,7 +263,7 @@ theorem inv_setRelStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {st : Step}
   refine ⟨hstartedT, hEnded, hPc, hDom, hstartDomT, ?_, ?_, ?_, hdurT, ?_, ?_,
     ⟨hReg0a, hReg0b, hReg0c⟩, ⟨hRegVals.1, hRegVals.2.1, hRegVals.2.2, hReg5⟩, ⟨hCap1, hCapKey, hCap4, hCap2, hCap3⟩,
     hCapDist, hContent, hMarked, hAsked, hweakNT, hNoncesS,
-    hweakKUT, hKeysUS, hweakKOT, hKeysOS, hTicket, ?_, ?_, hFail, hfshape.trans hu.shapeLab⟩
+    hweakKUT, hKeysUS, hweakKOT, hKeysOS, hTicket, ?_, ?_, hFail, hfshape.trans hu.shapeLab, by show (Step.apply u.ref st).devPending = []; rw [hfdpend]; exact hu.devPending⟩
   · intro b cell hb
     exact hu.cells b cell (hcellsT b cell hb)
   · intro b b' cell cell' hb hb' hne hst hst'
@@ -327,7 +329,7 @@ theorem inv_allocFailStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {k sizeR
   refine ⟨?_, hEnded, hPc, hDom, hu.startDom, ?_, hu.disjoint, ?_, hu.durRegion, ?_, ?_,
     ⟨hReg0a, hReg0b, hReg0c⟩, ⟨hRegVals.1, hRegVals.2.1, hRegVals.2.2, hReg5⟩, ⟨hCap1, hCapKey, hCap4, hCap2, hCap3⟩,
     hCapDist, hContent, hMarked, hAsked, hu.noncesWeak, hNoncesS,
-    hu.keysUsedWeak, hKeysUS, hu.keysOnceWeak, hKeysOS, hTicket, hu.received, ?_, hFail, by exact hu.shapeLab⟩
+    hu.keysUsedWeak, hKeysUS, hu.keysOnceWeak, hKeysOS, hTicket, hu.received, ?_, hFail, by exact hu.shapeLab, hu.devPending⟩
   · intro c'
     exact hu.started c'
   · intro b cell hb
@@ -420,7 +422,7 @@ theorem inv_allocSFailStepGen {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {st 
   refine ⟨?_, hEnded, hPc, hDom, hu.startDom, ?_, hu.disjoint, ?_, hu.durRegion, ?_, ?_,
     ⟨hReg0a, hReg0b, hReg0c⟩, ⟨hRegVals.1, hRegVals.2.1, hRegVals.2.2, hReg5⟩, ⟨hCap1, hCapKey, hCap4, hCap2, hCap3⟩,
     hCapDist, hContent, hMarked, hAsked, hu.noncesWeak, hNoncesS,
-    hu.keysUsedWeak, hKeysUS, hu.keysOnceWeak, hKeysOS, hTicket, hu.received, ?_, hFail, by exact hu.shapeLab⟩
+    hu.keysUsedWeak, hKeysUS, hu.keysOnceWeak, hKeysOS, hTicket, hu.received, ?_, hFail, by exact hu.shapeLab, hu.devPending⟩
   · intro c'
     exact hu.started c'
   · intro b cell hb

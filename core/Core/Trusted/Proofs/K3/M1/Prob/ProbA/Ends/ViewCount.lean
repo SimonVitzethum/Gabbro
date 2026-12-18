@@ -446,6 +446,18 @@ theorem recvsBy_eq_recvEvCount {decl : Decl} {c q : Nat} {h : List Choice}
                 List.filter_cons, List.filter_nil, List.length_nil, List.length_cons,
                 ↓reduceIte, Bool.false_eq_true, add_zero, List.cons_append, List.nil_append,
                 zero_add, eq_self_iff_true]
+            · simp only [h1, CEv.emit, answersTo, List.countP_cons, List.countP_nil,
+                List.filter_cons, List.filter_nil, List.length_nil, List.length_cons,
+                ↓reduceIte, Bool.false_eq_true, add_zero, List.cons_append, List.nil_append,
+                zero_add, eq_self_iff_true]
+            · simp only [h1, CEv.emit, answersTo, List.countP_cons, List.countP_nil,
+                List.filter_cons, List.filter_nil, List.length_nil, List.length_cons,
+                ↓reduceIte, Bool.false_eq_true, add_zero, List.cons_append, List.nil_append,
+                zero_add, eq_self_iff_true]
+            · simp only [h1, CEv.emit, answersTo, List.countP_cons, List.countP_nil,
+                List.filter_cons, List.filter_nil, List.length_nil, List.length_cons,
+                ↓reduceIte, Bool.false_eq_true, add_zero, List.cons_append, List.nil_append,
+                zero_add, eq_self_iff_true]
           | spec c1 pc n cell w sc ds =>
             simp only [h1, CEv.emit, answersTo, List.countP_cons, List.countP_nil,
               List.filter_cons, ↓reduceIte, Bool.false_eq_true, add_zero, eq_self_iff_true,

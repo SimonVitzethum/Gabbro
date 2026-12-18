@@ -55,7 +55,9 @@ theorem execsB34_of {M : CodeModel} {h : Hw} {t : String} {b v : Nat}
     fun i hi => (no34_crash hi).elim,
     fun _ => mca34 hout,
     fun i cell w hi => (no34_noise hi).elim,
-    fun i l hi => (no34_writeBack hi).elim, ?_, rfl⟩,
+    fun i l hi => (no34_writeBack hi).elim,
+    fun i l hi => (no34_drainDev hi).elim,
+    fun i hh e hi => (no34_devWrite hi).elim, ?_, rfl⟩,
     ?_, ?_, fun i hh e a d hi _ => (no34_access hi).elim,
     fun i l val hi => (no34_fault hi).elim,
     fun i c bs sz g o l kk p du ly shp hi => (no34_alloc hi).elim⟩

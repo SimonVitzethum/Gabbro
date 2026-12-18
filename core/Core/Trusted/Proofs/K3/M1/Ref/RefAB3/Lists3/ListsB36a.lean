@@ -103,6 +103,24 @@ theorem evsEraseB13_noWriteBack : ∀ {i l : Nat}, evsEraseB13[i]? = some (.writ
     ⟨-, hcase⟩ <;>
     simp only [allocEvB13, clockEvB13, storeEvB13, switchEvB13, tickEvN, touchEvN,
       reduceCtorEq] at hcase
+
+theorem evsEraseB13_no_drainDev : ∀ {i l : Nat}, evsEraseB13[i]? = some (.drainDev l) → False := by
+  intro i l hi
+  have hc := evsEraseB13_cases hi
+  rcases hc with ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
+    ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
+    ⟨-, hcase⟩ <;>
+    simp only [allocEvB13, clockEvB13, storeEvB13, switchEvB13, tickEvN, touchEvN,
+      reduceCtorEq] at hcase
+
+theorem evsEraseB13_no_devWrite : ∀ {i : Nat} {hh : Handle} {e : Event}, evsEraseB13[i]? = some (.devWrite hh e) → False := by
+  intro i hh e hi
+  have hc := evsEraseB13_cases hi
+  rcases hc with ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
+    ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
+    ⟨-, hcase⟩ <;>
+    simp only [allocEvB13, clockEvB13, storeEvB13, switchEvB13, tickEvN, touchEvN,
+      reduceCtorEq] at hcase
 theorem evsEraseB13_noPreempt : ∀ {i c c' : Nat} {hs : List Handle},
     evsEraseB13[i]? = some (.preempt c c' hs) → False := by
   intro i c c' hs hi

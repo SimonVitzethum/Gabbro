@@ -211,7 +211,7 @@ theorem inoutRefInv_writeBack {s : State} (hs : InoutRefInv s) (l : Loc) :
 theorem inoutRefInv_drainDev {s : State} (hs : InoutRefInv s) (l : Loc) :
     InoutRefInv (Step.apply s (.drainDev l)) := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13⟩ := hs
-  refine ⟨h1, h2, h3, h4, h5, ?_, h7, h8, h9, h10, h11, h12, ?_⟩
+  refine ⟨h1, h2, h3, h4, h5, ?_, h7, h8, ?_, h10, h11, h12, ?_⟩
   · intro x
     show (if x = l then ((s.devPending.find? fun p => p.2.loc = l).elim (s.word x)
       (fun p => p.2.value)) else s.word x) = 0
@@ -220,6 +220,11 @@ theorem inoutRefInv_drainDev {s : State} (hs : InoutRefInv s) (l : Loc) :
       simp only [List.find?_nil, Option.elim_none]
       exact h6 x
     · exact h6 x
+  · show (s.devPending.find? fun p => p.2.loc = l).elim s.dirty
+      (fun p => (l, p.2.value) :: s.dirty) = []
+    rw [h13]
+    simp only [List.find?_nil, Option.elim_none]
+    exact h9
   · show s.devPending.filter (fun p => p.2.loc ≠ l) = []
     rw [h13]
     rfl

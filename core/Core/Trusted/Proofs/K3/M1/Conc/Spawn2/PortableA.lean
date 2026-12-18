@@ -27,7 +27,7 @@ open Gabbro.Core.Axiomatic
     or a write-back. -/
 def PmDropStep (r : Step) : Prop :=
   (∃ c pc n cell w sc ds, r = .spec c pc n cell w sc ds) ∨ (∃ cell w, r = .noise cell w) ∨
-    ∃ l, r = .writeBack l
+    (∃ l, r = .writeBack l) ∨ ∃ l, r = .drainDev l
 
 /-- Correspondence of the steps of a replayed run of `p_preempt`: dropped steps are gone,
     kept steps are kept (ticks up to duration, touches up to cell and value). -/
@@ -59,13 +59,15 @@ theorem threadSurv_readStep_drop_pm {r : Step} (hr : PmDropStep r)
     · have hof : e.ofHw = true := hbad.resolve_left htim
       simp only [threadSurvEv, hof, Bool.true_eq_false, false_and, and_false, ↓reduceIte,
         ite_false]
-  rcases hr with ⟨c0, pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩
+  rcases hr with ⟨c0, pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ | ⟨l, rfl⟩
   · simp only [threadSurvEvs,
       hnone (AB.readStep σ evs (.spec c0 pc n cell w sc ds)) (Or.inl rfl),
       List.filterMap_cons, List.filterMap_nil, Option.toList_none, List.nil_append]
   · simp only [threadSurvEvs, hnone (AB.readStep σ evs (.noise cell w)) (Or.inr rfl),
       List.filterMap_cons, List.filterMap_nil, Option.toList_none, List.nil_append]
   · simp only [threadSurvEvs, hnone (AB.readStep σ evs (.writeBack l)) (Or.inr rfl),
+      List.filterMap_cons, List.filterMap_nil, Option.toList_none, List.nil_append]
+  · simp only [threadSurvEvs, hnone (AB.readStep σ evs (.drainDev l)) (Or.inl rfl),
       List.filterMap_cons, List.filterMap_nil, Option.toList_none, List.nil_append]
 
 /-- Corresponding runs of `p_preempt` read the same surviving events in every thread,
@@ -91,7 +93,7 @@ theorem threadSurv_corr_pm {rs rs' : List Step} (hcorr : PmCorrSteps rs rs') :
       exact pm_readRun_append_allowed htail
     rw [h1, threadSurvEvs_append, threadSurv_readStep_drop_pm hd, List.nil_append]
     have hheld2' : (r.apply σ).held 2 = σ'.held 2 := by
-      rcases hd with ⟨c0, pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;>
+      rcases hd with ⟨c0, pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ | ⟨l, rfl⟩ <;>
         exact hheld2
     exact ih (r.apply σ) σ' c hheld2' htail hallow0'
   | keep hk _ ih =>
@@ -115,7 +117,7 @@ theorem threadSurv_corr_pm {rs rs' : List Step} (hcorr : PmCorrSteps rs rs') :
       rcases hk with rfl | ⟨c0, d, d', rd, rfl, rfl⟩ | ⟨c0, x, y, x', y', rfl, rfl⟩
       · rcases hhead with rfl | rfl | rfl | rfl | rfl | rfl | ⟨c₁, d₁, rd₁, rfl, -⟩ |
           ⟨c₁, cell, w, rfl, -⟩ | ⟨c₁, m, rfl, -, -, -⟩ | rfl | ⟨l₁, rfl⟩ |
-          ⟨c₁, pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩
+          ⟨c₁, pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨l₁, rfl⟩
         · rfl
         · rfl
         · rfl
@@ -131,13 +133,14 @@ theorem threadSurv_corr_pm {rs rs' : List Step} (hcorr : PmCorrSteps rs rs') :
         · rfl
         · rfl
         · rfl
+        · rfl
       · exact threadSurv_readStep_tick
       · rw [threadSurv_readStep_touch, threadSurv_readStep_touch]
     have hheld2' : (r.apply σ).held 2 = (r'.apply σ').held 2 := by
       rcases hk with rfl | ⟨c0, d, d', rd, rfl, rfl⟩ | ⟨c0, x, y, x', y', rfl, rfl⟩
       · rcases hhead with rfl | rfl | rfl | rfl | rfl | rfl | ⟨c₁, d₁, rd₁, rfl, -⟩ |
           ⟨c₁, cell, w, rfl, -⟩ | ⟨c₁, m, rfl, -, -, -⟩ | rfl | ⟨l₁, rfl⟩ |
-          ⟨c₁, pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ <;>
+          ⟨c₁, pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨l₁, rfl⟩ <;>
           first | exact hheld2 | rfl
       · exact hheld2
       · exact hheld2

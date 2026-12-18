@@ -107,13 +107,14 @@ theorem silent_take_fresh_rest_inout {M : CodeModel} {txt : String} {base : Nat}
       have hmem : (.recv 0 m) ∈ L := List.mem_of_getElem? hiL'
       rcases hL _ hmem with h1 | ⟨v, h1, -⟩ | ⟨dd, _rd, h1⟩ | ⟨cell, w2, h1⟩ |
         ⟨m2, h1, hl, hp⟩ | h1 | ⟨pc, n, cell, w2, sc, ds, h1, -⟩ | ⟨cell, w2, h1⟩ |
-        ⟨l, h1⟩
+        ⟨l, h1⟩ | ⟨l', h1⟩
       · cases h1
       · cases h1
       · cases h1
       · cases h1
       · cases h1
         exact ⟨hl, hp⟩
+      · cases h1
       · cases h1
       · cases h1
       · cases h1

@@ -110,6 +110,21 @@ theorem no310_writeBack {i l : Nat} (hi : evs310[i]? = some (.writeBack l)) :
     simp only [tickEv310, tickTEv310, touchEv310, askEv310, recvAEv310, recvBEv310,
       accessEv310, reduceCtorEq] at h
 
+theorem no310_drainDev {i l : Nat} (hi : evs310[i]? = some (.drainDev l)) :
+    False := by
+  have hc := evs310_cases hi
+  rcases hc with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h <;>
+    simp only [tickEv310, tickTEv310, touchEv310, askEv310, recvAEv310, recvBEv310,
+      accessEv310, reduceCtorEq] at h
+
+theorem no310_devWrite {i : Nat} {hh : Handle} {e : Event}
+    (hi : evs310[i]? = some (.devWrite hh e)) :
+    False := by
+  have hc := evs310_cases hi
+  rcases hc with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h <;>
+    simp only [tickEv310, tickTEv310, touchEv310, askEv310, recvAEv310, recvBEv310,
+      accessEv310, reduceCtorEq] at h
+
 theorem no310_lockWait {i c l : Nat} (hi : evs310[i]? = some (.lockWait c l)) :
     False := by
   have hc := evs310_cases hi

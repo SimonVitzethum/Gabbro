@@ -40,7 +40,7 @@ theorem pm_act_form {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     ⟨d', cell', w', h1, hpc⟩ | ⟨d', cell', w', h1, hpc, -⟩ | ⟨d', cell', w', h1, hpc, -, -⟩ |
     ⟨d', cell', w', h1, hpc⟩ | ⟨d', cell', w', h1, hpc⟩ | ⟨d', cell', w', h1, hpc⟩ |
     ⟨c', m, h1, -, -, -⟩ | h1 | ⟨l, h1⟩ | ⟨c', pc, n, cell', w', sc, ds, h1, -⟩ |
-    ⟨cell', w', h1⟩)
+    ⟨cell', w', h1⟩ | ⟨l, h1⟩)
   · simp only [Option.some.injEq, CEv.act.injEq] at h1
     obtain ⟨hc0, hr, hvv, -, -, -, -⟩ := h1
     exact Or.inl ⟨hc0, Or.inl ⟨hpc, hr, hvv⟩⟩
@@ -65,6 +65,7 @@ theorem pm_act_form {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
   · simp only [Option.some.injEq, CEv.act.injEq] at h1
     obtain ⟨hc2, hr, hvv, -, -, -, -⟩ := h1
     exact Or.inr ⟨hc2, Or.inr ⟨hpc, hr, hvv⟩⟩
+  · cases h1
   · cases h1
   · cases h1
   · cases h1

@@ -242,10 +242,10 @@ theorem f1_step_transform {code : Code} {decl : Decl} {K Ls Ch : Nat} {ψ φ : M
               ← hpDom]
             simp only [visibleTo]
         · omega
-      | env hfin2 hout2 => simp only [Option.some.injEq, reduceCtorEq] at he0e
+      | env hout2 => simp only [Option.some.injEq, reduceCtorEq] at he0e
       | spec hfin2 hout2 hs2 he2 hpc2 hwin2 htr2 =>
         simp only [Option.some.injEq, reduceCtorEq] at he0e
-      | noise hfin2 ht2 => simp only [Option.some.injEq, reduceCtorEq] at he0e
+      | noise ht2 => simp only [Option.some.injEq, reduceCtorEq] at he0e
       | glitch hfin2 hcpu2 hout2 hs2 he2 =>
         simp only [Option.some.injEq, reduceCtorEq] at he0e
     · -- jump
@@ -300,10 +300,10 @@ theorem f1_step_transform {code : Code} {decl : Decl} {K Ls Ch : Nat} {ψ φ : M
                 rw [hdEq, hpArchElapsed, hpDom]
           · simp only [F1ZeroEvOpt, F1ZeroEv, Option.map_some, ← hpCtl0, ← hpUarch, ← hpDom,
               visibleTo]
-      | env hfin2 hout2 => simp only [Option.some.injEq, reduceCtorEq] at he0e
+      | env hout2 => simp only [Option.some.injEq, reduceCtorEq] at he0e
       | spec hfin2 hout2 hs2 he2 hpc2 hwin2 htr2 =>
         simp only [Option.some.injEq, reduceCtorEq] at he0e
-      | noise hfin2 ht2 => simp only [Option.some.injEq, reduceCtorEq] at he0e
+      | noise ht2 => simp only [Option.some.injEq, reduceCtorEq] at he0e
       | glitch hfin2 hcpu2 hout2 hs2 he2 =>
         simp only [Option.some.injEq, reduceCtorEq] at he0e
   | env hout =>
@@ -334,10 +334,11 @@ theorem f1_step_transform {code : Code} {decl : Decl} {K Ls Ch : Nat} {ψ φ : M
     · -- crash
       have hinvW : F1Inv decl K _ :=
         (cstep_f1_class hF.cases hF.entry hF.outside hc huInv (CStep.env hout)).1
+      have hout' : OutsideStep decl h h.confined h.faults h.crashes v.ref Step.crash := hout
       refine ⟨some (.env .crash), _, CStep.env hout, ?_, rfl⟩
       refine ⟨hinvW, ?_, rfl, hpUarch, hpTimeline, ?_⟩
       · exact (cstep_f1_class hF.cases hF.entry hF.outside hc hvInv
-          (CStep.env hout)).1
+          (CStep.env hout')).1
       · refine ⟨?_, hpDurable, rfl, hpStartDom, rfl, hpEvents, hpElapsed, hpNonces, hpKeysU,
           hpKeysO, rfl, rfl, rfl, hpDurable, rfl, rfl, rfl, hpLockRank, ?_, ?_, rfl, hpAcqAt,
           hpAcqDom, hpShared, hpStartDom, hpNextT, hpNextT, rfl, hpBypass, rfl, hpRevoked,

@@ -43,7 +43,7 @@ theorem thread_transfer_append_term {M : CodeModel} (hE : M.elaborate = elaborat
           ∃ j, y.event j = some (.ask 0 0)) ∧
         (∀ e ∈ tail, e ≠ .crash) := by
   have hWF : y.WellFormed := hyE.1.1
-  obtain ⟨_, _, _, _, _, _, -, -, -, hHoffY⟩ := hyE.1
+  obtain ⟨_, _, _, _, _, _, -, -, -, -, -, hHoffY⟩ := hyE.1
   have hclsY : ∀ i e, y.event i = some e → termBEventForm e :=
     (pTerm_b_class hE hrows hyE).1
   have hL : ∀ e ∈ evList y, termBEventForm e := by

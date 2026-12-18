@@ -128,7 +128,7 @@ theorem pm_heldList_nil {x : Execution} {qlab : Nat → Nat}
           ⟨dd, _rd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨cell, w, heq⟩ |
           ⟨m2, heq, -, -⟩ | ⟨m2, heq, -, -⟩ | heq |
           ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨pc, n, cell, w, sc, ds, heq, -⟩ |
-          ⟨l0, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;>
+          ⟨l0, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;>
           rw [heq] <;> first
             | rfl
             | simp only [heldStep]
@@ -162,7 +162,7 @@ theorem pm_holds_none {M : CodeModel} {p : String} {qlab : Nat → Nat}
       x.event i = some (.preempt 0 2 hs) → hs = [] := by
     intro i hs hi
     obtain ⟨hexec, -, -, -, -, -⟩ := hx2
-    obtain ⟨-, -, -, -, -, -, -, -, hctxs, -⟩ := hexec
+    obtain ⟨-, -, -, -, -, -, -, -, -, -, hctxs, -⟩ := hexec
     obtain ⟨evs0, hevOf, hcInfo⟩ := hctxs 0
     have hth := (hcInfo.1 (hout 0)).1
     have hmem : (i, Ev.preempt 0 2 hs) ∈ evs0 := hevOf.1 i _ hi (Or.inl ⟨rfl, rfl⟩)
@@ -176,27 +176,27 @@ theorem pm_holds_none {M : CodeModel} {p : String} {qlab : Nat → Nat}
       ⟨dd, _rd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨cell, w, heq⟩ |
       ⟨m2, heq, -, -⟩ | ⟨m2, heq, -, -⟩ | heq |
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨pc, n, cell, w, sc, ds, heq, -⟩ |
-      ⟨l0, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> cases heq
+      ⟨l0, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;> cases heq
   · rcases hform s _ hev with heq | heq | heq | heq | ⟨hsP, heq⟩ | heq |
       ⟨dd, _rd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨cell, w, heq⟩ |
       ⟨m2, heq, -, -⟩ | ⟨m2, heq, -, -⟩ | heq |
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨pc, n, cell, w, sc, ds, heq, -⟩ |
-      ⟨l0, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> cases heq
+      ⟨l0, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;> cases heq
   · rcases hform s _ hev with heq | heq | heq | heq | ⟨hsP, heq⟩ | heq |
       ⟨dd, _rd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨cell, w, heq⟩ |
       ⟨m2, heq, -, -⟩ | ⟨m2, heq, -, -⟩ | heq |
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨pc, n, cell, w, sc, ds, heq, -⟩ |
-      ⟨l0, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> cases heq
+      ⟨l0, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;> cases heq
   · rcases hform s _ hev with heq | heq | heq | heq | ⟨hsP, heq⟩ | heq |
       ⟨dd, _rd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨cell, w, heq⟩ |
       ⟨m2, heq, -, -⟩ | ⟨m2, heq, -, -⟩ | heq |
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨pc, n, cell, w, sc, ds, heq, -⟩ |
-      ⟨l0, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> cases heq
+      ⟨l0, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;> cases heq
   · rcases hform s _ hev with heq | heq | heq | heq | ⟨hsP, heq⟩ | heq |
       ⟨dd, _rd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨cell, w, heq⟩ |
       ⟨m2, heq, -, -⟩ | ⟨m2, heq, -, -⟩ | heq |
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨pc, n, cell, w, sc, ds, heq, -⟩ |
-      ⟨l0, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩
+      ⟨l0, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩
     · cases heq
     · cases heq
     · cases heq

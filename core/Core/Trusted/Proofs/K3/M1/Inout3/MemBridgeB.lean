@@ -24,7 +24,7 @@ theorem allowed_ne_fault_mem {r : Step} (hr : AllowedStepMem r) {l v : Nat} :
     r ≠ .fault l v := by
   rcases hr with ⟨b, d, shp, rfl, -⟩ | ⟨b, g, d, rfl⟩ | ⟨b, g, d, rf, rfl⟩ |
     ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | rfl | ⟨m, rfl, -, -⟩ | rfl | ⟨l0, rfl⟩ |
-    ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨d, rfl⟩ <;> intro h <;> cases h
+    ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨d, rfl⟩ | ⟨l', rfl⟩ <;> intro h <;> cases h
 
 /-- The A-to-B bridge conjunct for `p_mem`: every A run is a B execution. -/
 theorem k3m1_memFam_execsAB {M : CodeModel} {txt : String} {base : Nat}
@@ -54,7 +54,7 @@ theorem k3m1_memFam_execsAB {M : CodeModel} {txt : String} {base : Nat}
     subst hm
     rcases hall with ⟨b, d, shp, heq, -⟩ | ⟨b, g, d, heq⟩ | ⟨b, g, d, rf, heq⟩ |
       ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq | ⟨m'', heq, hl, hpl⟩ | heq |
-      ⟨l, heq⟩ | ⟨pc, n, cell, w, sc, ds, heq⟩ | ⟨cell, w, heq⟩ | ⟨d, heq⟩
+      ⟨l, heq⟩ | ⟨pc, n, cell, w, sc, ds, heq⟩ | ⟨cell, w, heq⟩ | ⟨d, heq⟩ | ⟨l', heq⟩
     · rw [hrstep] at heq
       cases heq
     · rw [hrstep] at heq
@@ -72,6 +72,8 @@ theorem k3m1_memFam_execsAB {M : CodeModel} {txt : String} {base : Nat}
       refine ⟨?_, hpl⟩
       show m'.label = labelOfText txt m'.qid
       rw [hl, labelOfText_eq_qlabel, F.qlabelF]
+    · rw [hrstep] at heq
+      cases heq
     · rw [hrstep] at heq
       cases heq
     · rw [hrstep] at heq
@@ -113,10 +115,11 @@ theorem k3m1_memFam_execsAB {M : CodeModel} {txt : String} {base : Nat}
     rw [hrstep] at hall
     rcases hall with ⟨b, d, shp, heq, -⟩ | ⟨b, g, d, heq⟩ | ⟨b, g, d, rf, heq⟩ |
       ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq | ⟨m'', heq, -, -⟩ | heq |
-      ⟨l, heq⟩ | ⟨pc, n, cell, w, sc, ds, heq⟩ | ⟨cell, w, heq⟩ | ⟨d, heq⟩
+      ⟨l, heq⟩ | ⟨pc, n, cell, w, sc, ds, heq⟩ | ⟨cell, w, heq⟩ | ⟨d, heq⟩ | ⟨l', heq⟩
     · cases heq
       rw [F.outsideF 0] at hout
       cases hout
+    · cases heq
     · cases heq
     · cases heq
     · cases heq

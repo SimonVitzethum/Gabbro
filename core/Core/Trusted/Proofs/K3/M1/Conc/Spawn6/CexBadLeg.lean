@@ -84,7 +84,9 @@ theorem sjBad_execsB {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw
     fun i hi => (evsSjBad_no_crash hi).elim,
     fun hm => absurd hm (by rw [hmca]; exact Bool.false_ne_true),
     fun i cell w hi => (evsSjBad_no_noise hi).elim,
-    fun i l hi => (evsSjBad_no_writeBack hi).elim, ?_, rfl⟩,
+    fun i l hi => (evsSjBad_no_writeBack hi).elim,
+    fun i l hi => (evsSjBad_no_drain hi).elim,
+    fun i hh e hi => (evsSjBad_no_devWrite hi).elim, ?_, rfl⟩,
     rfl, fun i c m hi => (evsSjBad_no_recv hi).elim,
     fun i hh e a d hi => (evsSjBad_no_access hi).elim,
     fun i l v hi => (evsSjBad_no_fault hi).elim,
@@ -129,13 +131,11 @@ theorem sjBad_witness :
       h.faults = false ∧ h.cpuFaults = false ∧ h.mca = false ∧
       (∀ ins w v, h.dur ins w v = w + 1) ∧ (∀ w ins t, h.touch w ins t = w + 1) ∧
       (∀ d, h.timingCell d = 0) := by
-  obtain ⟨h, hplat, hfault, hcpu, -, hblind, -, -, -, -, -, -, -, -, -, htcell,
-    -, hmca, hholds⟩ := refHwExists
+  obtain ⟨h, ⟨hCrypto, hk, -, hwall0, hwallmono⟩, hfault, hcpu, -, hblind,
+    -, -, -, -, -, -, -, -, -, htcell, -, hmca, hholds⟩ := refHwExists
   have hE0 : M0.elaborate = elaborateText := rfl
-  have hplat' : ({ h with dur := fun _ w _ => w + 1, touch := fun w _ _ => w + 1 } : Hw).PlatformOk := by
-    obtain ⟨hCrypto, hpage, -, hwall0, hwallmono, hda, hiommu, hpersist⟩ := hplat
-    exact ⟨hCrypto, hpage, fun _ w _ => Nat.succ_pos w, hwall0, hwallmono, hda, hiommu,
-      hpersist⟩
+  have hplat' : ({ h with dur := fun _ w _ => w + 1, touch := fun w _ _ => w + 1 } : Hw).PlatformOk :=
+    ⟨hCrypto, hk, fun _ w _ => Nat.succ_pos w, hwall0, hwallmono⟩
   have hrows : M0.rowsHold p_spawnjoin
       { h with dur := fun _ w _ => w + 1, touch := fun w _ _ => w + 1 } := by
     apply rowsHold_of _ hplat'

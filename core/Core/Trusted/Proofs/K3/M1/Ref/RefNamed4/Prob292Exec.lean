@@ -35,7 +35,7 @@ theorem execsB_loop_prefix {M : CodeModel} {h : Hw} {t : String}
   have hjump : (M.code t).instr 5 = some (.jump 4) := by
     rw [hcode 5]
     exact rfl
-  refine ⟨⟨prefixExec_wellFormed n, ?_, runtimePrefix n, ?_, ?_, ?_, ?_, ?_, ?_, rfl⟩,
+  refine ⟨⟨prefixExec_wellFormed n, ?_, runtimePrefix n, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, rfl⟩,
     ?_, ?_, ?_, ?_, ?_⟩
   · funext c
     exact (hdom c).symm
@@ -49,6 +49,10 @@ theorem execsB_loop_prefix {M : CodeModel} {h : Hw} {t : String}
     exact (noLoop_noise hi).elim
   · intro i l hi
     exact (noLoop_writeBack hi).elim
+  · intro i l hi
+    exact (noLoop_drainDev hi).elim
+  · intro i hh e hi
+    exact (noLoop_devWrite hi).elim
   · intro c
     by_cases hc : c = 0
     · subst hc

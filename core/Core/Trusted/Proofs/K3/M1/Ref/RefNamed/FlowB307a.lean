@@ -127,6 +127,18 @@ theorem no305_writeBack {i l : Nat} (hi : evs305[i]? = some (.writeBack l)) :
   rcases hc with hcase | hcase | hcase <;>
     simp only [sendEv305, tickEv305, touchEv305, reduceCtorEq] at hcase
 
+theorem no305_drainDev {i l : Nat} (hi : evs305[i]? = some (.drainDev l)) :
+    False := by
+  have hc := evs305_cases hi
+  rcases hc with hcase | hcase | hcase <;>
+    simp only [sendEv305, tickEv305, touchEv305, reduceCtorEq] at hcase
+
+theorem no305_devWrite {i : Nat} {h : Handle} {e : Event}
+    (hi : evs305[i]? = some (.devWrite h e)) : False := by
+  have hc := evs305_cases hi
+  rcases hc with hcase | hcase | hcase <;>
+    simp only [sendEv305, tickEv305, touchEv305, reduceCtorEq] at hcase
+
 /-- No event of the three synchronises: there is no access reading a write, no handoff
     shape, no spawn, end or forced exit. -/
 theorem no305_sw : ∀ i j, ¬ Sw x305 i j := by

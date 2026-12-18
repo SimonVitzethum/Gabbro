@@ -24,35 +24,35 @@ theorem bformInout_not_alloc {base : Nat} {e : Ev} (h : BEventFormInout base e)
     (heq : e = .alloc c b s g o l kk p du ly shp) : False := by
   rcases h with rfl | ⟨v, rfl, -⟩ | ⟨dd, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
     ⟨m, rfl, -, -⟩ | rfl | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ |
-    ⟨l, rfl⟩ <;> cases heq
+    ⟨l, rfl⟩ | ⟨l', rfl⟩ <;> cases heq
 
 /-- A classified event of the family is no lock wait. -/
 theorem bformInout_not_lockWait {base : Nat} {e : Ev} (h : BEventFormInout base e)
     {c l : Nat} (heq : e = .lockWait c l) : False := by
   rcases h with rfl | ⟨v, rfl, -⟩ | ⟨dd, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
     ⟨m, rfl, -, -⟩ | rfl | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ |
-    ⟨l0, rfl⟩ <;> cases heq
+    ⟨l0, rfl⟩ | ⟨l', rfl⟩ <;> cases heq
 
 /-- A classified event of the family is no lock acquire. -/
 theorem bformInout_not_lockAcquire {base : Nat} {e : Ev} (h : BEventFormInout base e)
     {c l r : Nat} (heq : e = .lockAcquire c l r) : False := by
   rcases h with rfl | ⟨v, rfl, -⟩ | ⟨dd, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
     ⟨m, rfl, -, -⟩ | rfl | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ |
-    ⟨l0, rfl⟩ <;> cases heq
+    ⟨l0, rfl⟩ | ⟨l', rfl⟩ <;> cases heq
 
 /-- A classified event of the family is no join. -/
 theorem bformInout_not_join {base : Nat} {e : Ev} (h : BEventFormInout base e)
     {c c' : Nat} (heq : e = .join c c') : False := by
   rcases h with rfl | ⟨v, rfl, -⟩ | ⟨dd, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
     ⟨m, rfl, -, -⟩ | rfl | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ |
-    ⟨l, rfl⟩ <;> cases heq
+    ⟨l, rfl⟩ | ⟨l', rfl⟩ <;> cases heq
 
 /-- A classified event of the family is an event of context `0`. -/
 theorem ctx0_of_bformInout {base : Nat} {e : Ev} (h : BEventFormInout base e) :
     e.ctx = 0 := by
   rcases h with rfl | ⟨v, rfl, -⟩ | ⟨dd, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
     ⟨m, rfl, -, -⟩ | rfl | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ |
-    ⟨l, rfl⟩ <;> rfl
+    ⟨l, rfl⟩ | ⟨l', rfl⟩ <;> rfl
 
 /-- The crash pairs of a list of classified events of the family are pairwise in
     happens-before. -/
@@ -98,13 +98,14 @@ theorem crashPairs_pairwise_inout {dom : Ctx → Nat} {dur : Option (Nat × Nat)
     · have hbeq : (match e with | .crash => true | _ => false) = false := by
         rcases hformE with rfl | ⟨v, rfl, -⟩ | ⟨dd, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
           ⟨m, rfl, -, -⟩ | hcase | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ |
-          ⟨cell, w, rfl⟩ | ⟨l, rfl⟩
+          ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ | ⟨l', rfl⟩
         · rfl
         · rfl
         · rfl
         · rfl
         · rfl
         · exact absurd hcase hcrash
+        · rfl
         · rfl
         · rfl
         · rfl
@@ -176,13 +177,14 @@ theorem thread_crashPairs_inout {code : Code} {dom : Ctx → Nat}
     · have hbeq : (match e with | .crash => true | _ => false) = false := by
         rcases hformE with rfl | ⟨v, rfl, -⟩ | ⟨dd, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
           ⟨m, rfl, -, -⟩ | hcase | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ |
-          ⟨cell, w, rfl⟩ | ⟨l, rfl⟩
+          ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ | ⟨l', rfl⟩
         · rfl
         · rfl
         · rfl
         · rfl
         · rfl
         · exact absurd hcase hcrash
+        · rfl
         · rfl
         · rfl
         · rfl

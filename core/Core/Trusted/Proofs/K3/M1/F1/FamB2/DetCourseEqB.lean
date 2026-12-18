@@ -33,7 +33,7 @@ theorem f1_course_eq {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Na
       ∀ i c₀ c hs, x.event i ≠ some (.preempt c₀ c hs) := by
   have hx0 := hx
   obtain ⟨hEx, -, -, -, -, -⟩ := hx
-  obtain ⟨hwf, -, -, -, -, -, -, -, hctxs, -⟩ := hEx
+  obtain ⟨hwf, -, -, -, -, -, -, -, -, -, hctxs, -⟩ := hEx
   obtain ⟨evs, hevOf, hinfo⟩ := hctxs 0
   obtain ⟨hth, -, -, -⟩ := hinfo.1 (hout 0)
   have hform : ∀ i e, x.event i = some e → f1BEventForm head lbl ch qlab e :=
@@ -48,13 +48,13 @@ theorem f1_course_eq {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Na
     intro i c hi
     have hf := hform i _ hi
     rcases hf with heq | ⟨dd, rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
-      ⟨pc, n0, cell, w, sc, ds, heq, -⟩ | ⟨l, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;>
+      ⟨pc, n0, cell, w, sc, ds, heq, -⟩ | ⟨l, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;>
       cases heq
   have hnopre : ∀ i c₀ c hs, x.event i ≠ some (.preempt c₀ c hs) := by
     intro i c₀ c hs hi
     have hf := hform i _ hi
     rcases hf with heq | ⟨dd, rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
-      ⟨pc, n0, cell, w, sc, ds, heq, -⟩ | ⟨l, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;>
+      ⟨pc, n0, cell, w, sc, ds, heq, -⟩ | ⟨l, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;>
       cases heq
   have hnocand : ∀ {c : Ctx}, c ≠ 0 → ∀ (n i : Nat),
       ¬ x.CourseCand (M.decl p).outside c n i := by
@@ -67,7 +67,7 @@ theorem f1_course_eq {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Na
         cases houtEq
     have hf := hform i e hi
     rcases hf with rfl | ⟨dd, rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl |
-      ⟨pc, n0, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩
+      ⟨pc, n0, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ | ⟨l, rfl⟩
     · simp only [Ev.ctx] at hctx0
       exact hc0 hctx0.symm
     · simp only [Ev.ctx] at hctx0
@@ -79,6 +79,7 @@ theorem f1_course_eq {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Na
     · simp only [Ev.ofHw, ↓reduceCtorEq] at hof
     · simp only [Ev.ctx] at hctx0
       exact hc0 hctx0.symm
+    · simp only [Ev.ofHw, ↓reduceCtorEq] at hof
     · simp only [Ev.ofHw, ↓reduceCtorEq] at hof
     · simp only [Ev.ofHw, ↓reduceCtorEq] at hof
     · simp only [Ev.ofHw, ↓reduceCtorEq] at hof
@@ -108,13 +109,14 @@ theorem f1_course_eq {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Na
         mem_segPairs.mpr ⟨hmem, fun hcon => hne (ctorIdx_eq_crash.mp hcon), hcount⟩
       have hf := hform i e hi
       rcases hf with rfl | ⟨dd, rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl |
-        ⟨pc, n0, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩
+        ⟨pc, n0, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ | ⟨l, rfl⟩
       · exact mem_courseIdx.mpr ⟨_, hseg, by simp only [courseEv_send, Option.isSome_some]⟩
       · exact mem_courseIdx.mpr ⟨_, hseg, by simp only [courseEv_tick, Option.isSome_some]⟩
       · simp only [Ev.timing, ↓reduceCtorEq] at htm
       · exact mem_courseIdx.mpr ⟨_, hseg, by simp only [courseEv_recv, Option.isSome_some]⟩
       · exact (hne rfl).elim
       · simp only [Ev.timing, ↓reduceCtorEq] at htm
+      · simp only [Ev.ofHw, ↓reduceCtorEq] at hof
       · simp only [Ev.ofHw, ↓reduceCtorEq] at hof
       · simp only [Ev.ofHw, ↓reduceCtorEq] at hof
       · simp only [Ev.ofHw, ↓reduceCtorEq] at hof
@@ -129,7 +131,7 @@ theorem f1_course_eq {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Na
           (startOf_eq_crashCountBefore hwf hevOf hi2 hne).trans hcount⟩
       have hf := hform i e hi_eq
       rcases hf with rfl | ⟨dd, rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl |
-        ⟨pc, n0, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩
+        ⟨pc, n0, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ | ⟨l, rfl⟩
       · exact hcourseCand_to_in (hcand_of hi_eq rfl rfl rfl (fun hcon => by cases hcon))
       · exact hcourseCand_to_in (hcand_of hi_eq rfl rfl rfl (fun hcon => by cases hcon))
       · rw [courseEv_touch] at hce
@@ -138,6 +140,9 @@ theorem f1_course_eq {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Na
       · exact (hctor rfl).elim
       · rw [courseEv_spec] at hce
         simp only [Option.isSome_none, Bool.false_eq_true] at hce
+      · rcases hev2.2 with ⟨-, hof2⟩ | hcr2
+        · simp only [Ev.ofHw, ↓reduceCtorEq] at hof2
+        · cases hcr2
       · rcases hev2.2 with ⟨-, hof2⟩ | hcr2
         · simp only [Ev.ofHw, ↓reduceCtorEq] at hof2
         · cases hcr2

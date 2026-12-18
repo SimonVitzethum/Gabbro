@@ -122,7 +122,7 @@ theorem pm_seg_preempt_aux {M : CodeModel} (hE : M.elaborate = elaborateText) {h
           ⟨hlab, hpc1, -, -, -, -⟩ | ⟨hlab, -, -, -, hend2, -⟩ |
           ⟨hlab, -, -, -, hend2, -⟩ | ⟨c, m, hlab, hpcKeep⟩ | ⟨hlab, -, -⟩ |
           ⟨x, hlab, hpcKeep⟩ | ⟨c, pc, n, sc, ds, hlab, hpcKeep⟩ |
-          ⟨cell, wt, hlab, hpcKeep⟩
+          ⟨cell, wt, hlab, hpcKeep⟩ | ⟨x, hlab, hpcKeep⟩
         · -- the overwriting const closes the unit by split
           subst hlab
           have hvpc6 : (u.ctl 0).pc = 9 := by
@@ -447,6 +447,48 @@ theorem pm_seg_preempt_aux {M : CodeModel} (hE : M.elaborate = elaborateText) {h
                 Option (impl M p_preempt h).Label)])) ++ ls) =
               (([(some pmPreemptLabel : Option (impl M p_preempt h).Label)] ++ omLabels) ++
                 ((some (FamB.f1NoiseLabel cell wt) :
+                  Option (impl M p_preempt h).Label) :: ls)) := by
+            simp only [List.append_assoc, List.cons_append, List.nil_append]
+          refine ⟨t', obs', hrun', hequiv', ?_, hinv'⟩
+          exact heq ▸ hhoist'
+        · -- drain: into the foreign run
+          subst hlab
+          have hpcu : (u.ctl 0).pc = 8 := (hpcKeep 0).trans hpc
+          have e1 : ([(some (.env (.drainDev x), false) :
+              Option (impl M p_preempt h).Label)].filter
+              (impl M p_preempt h).shown) =
+              [(some (.env (.drainDev x), false) :
+                Option (impl M p_preempt h).Label)] :=
+            List.filter_cons_of_pos pm_shown_drain
+          have hrel' : Releases (impl M p_preempt h) 0
+              (omObs ++ ([(some (.env (.drainDev x), false) :
+                Option (impl M p_preempt h).Label)].filter
+                (impl M p_preempt h).shown)) = false := by
+            rw [e1]
+            exact releases_append_false hrel rfl
+          have hom' : omObs ++ ([(some (.env (.drainDev x), false) :
+              Option (impl M p_preempt h).Label)].filter
+              (impl M p_preempt h).shown) =
+              (omLabels ++ [(some (.env (.drainDev x), false) :
+                Option (impl M p_preempt h).Label)]).filter
+                (impl M p_preempt h).shown := by
+            rw [List.filter_append, ← homobs]
+          have hlen' : (omLabels ++ [(some (.env (.drainDev x), false) :
+              Option (impl M p_preempt h).Label)]).length + ls.length + 1 = N := by
+            simp only [List.length_append, List.length_cons, List.length_nil] at hlenN ⊢
+            omega
+          have hk : ∀ c', (none : Option Nat) = some c' →
+              c' ∉ [(0 : Nat)].filter (fun d => !Releases (impl M p_preempt h) d omObs) := by
+            intro c' hc'
+            cases hc'
+          obtain ⟨t', obs', hrun', hequiv', hhoist', hinv'⟩ :=
+            ih hsusp hup (OmRun4.append_step hom (IStep.env hstep pm_actor_drain) hk)
+              hom' hrel' hu' hpcu hlen' hpathrest
+          have heq : (([(some pmPreemptLabel : Option (impl M p_preempt h).Label)] ++
+              (omLabels ++ [(some (.env (.drainDev x), false) :
+                Option (impl M p_preempt h).Label)])) ++ ls) =
+              (([(some pmPreemptLabel : Option (impl M p_preempt h).Label)] ++ omLabels) ++
+                ((some (.env (.drainDev x), false) :
                   Option (impl M p_preempt h).Label) :: ls)) := by
             simp only [List.append_assoc, List.cons_append, List.nil_append]
           refine ⟨t', obs', hrun', hequiv', ?_, hinv'⟩

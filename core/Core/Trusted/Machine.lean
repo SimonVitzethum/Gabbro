@@ -178,7 +178,6 @@ def Step.apply (s : State) : Step → State
         secretWrites := if decide (0 < ev.label) then
             (s.dom c, ev.loc, via.loc, via.gen) :: s.secretWrites else s.secretWrites
         devPending := (c, ev) :: s.devPending
-        dirty := (ev.loc, ev.value) :: s.dirty
         written := (c, ev.loc) :: s.written })
   | .drainDev l =>
       { s with
@@ -188,6 +187,8 @@ def Step.apply (s : State) : Step → State
           (s.devPending.find? (fun p => p.2.loc = l)).elim (s.word x) (fun p => p.2.value) else s.word x,
         bypass := (s.devPending.find? (fun p => p.2.loc = l)).elim s.bypass
           (fun p => (p.1, l, s.word l, false) :: s.bypass),
+        dirty := (s.devPending.find? (fun p => p.2.loc = l)).elim s.dirty
+          (fun p => (l, p.2.value) :: s.dirty),
         devPending := s.devPending.filter fun p => p.2.loc ≠ l }
   | .flushDev _ loc gen =>
       { s with devCache := s.devCache.filter fun e => !(e.1 = loc ∧ e.2.1 = gen) }
