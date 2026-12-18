@@ -150,12 +150,12 @@ theorem noLoop_sw (n : Nat) : ∀ i j, ¬ Sw (prefixExec n) i j := by
       rcases hc with hcase | hcase <;> simp only [reduceCtorEq] at hcase
     · obtain ⟨c, c', p, hi, hj⟩ := h
       exact noLoop_require hj
-    · obtain ⟨c, d, hh, a, e, hi, -⟩ := h
+    · obtain ⟨c, d, hh, a, shp, e, hi, -⟩ := h
       have hc := loopEvs_cases hi
       rcases hc with hcase | hcase <;> simp only [reduceCtorEq] at hcase
     · obtain ⟨⟨e, hi⟩, hj⟩ := h
       exact hnoC hj
-    · obtain ⟨c, d, hh, e, hi, -⟩ := h
+    · obtain ⟨c, d, hh, shp, e, hi, -⟩ := h
       have hc := loopEvs_cases hi
       rcases hc with hcase | hcase <;> simp only [reduceCtorEq] at hcase
     · obtain ⟨c, hh, d, sz, a, shp, c2, b, s2, g, o, l, k, p2, du, ly, -, -, -, shp2, hj, -, -⟩ := h

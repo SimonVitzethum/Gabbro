@@ -243,7 +243,7 @@ theorem pBigCellsOk_apply_formX {h : Hw} {s : State} {r : Step} (hok : PBigCells
   | access x1 x2 x3 x4 x5 => exact hok
   | send x1 x2 x3 x4 x5 => exact hok
   | recv x1 x2 => exact hok
-  | grant x1 x2 x3 x4 => exact hok
+  | grant x1 x2 x3 x4 x5 => exact hok
   | endCtx x1 => exact hok
   | spawn x1 x2 x3 => exact hok
   | join x1 x2 => exact hok
@@ -262,7 +262,7 @@ theorem pBigCellsOk_apply_formX {h : Hw} {s : State} {r : Step} (hok : PBigCells
   | require x1 x2 => exact hok
   | persist x1 x2 => exact hok
   | clause x1 x2 => exact hok
-  | share x1 x2 x3 => exact hok
+  | share x1 x2 x3 x4 => exact hok
   | fault x1 x2 => exact hok
   | lockWait x1 x2 => exact hok
   | touch x1 x2 x3 => exact hok

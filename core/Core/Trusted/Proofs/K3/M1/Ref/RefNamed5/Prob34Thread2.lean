@@ -206,7 +206,7 @@ noncomputable def s34_2 {code : Code} (v : Nat) : TCtl :=
     msg := fun r => if r = 1 then some (3, ⟨0, 1, v⟩)
       else ((s34_1 (code := code)).atJoin code.joinAt).msg r,
     msgLab := fun r => if r = 1 then
-        joinLabel (((s34_1 (code := code)).atJoin code.joinAt).lab 0)
+        joinLabel (joinLabel (((s34_1 (code := code)).atJoin code.joinAt).lab 0) 1)
           ((s34_1 (code := code)).atJoin code.joinAt).ctlLab
       else ((s34_1 (code := code)).atJoin code.joinAt).msgLab r,
     pc := ((s34_1 (code := code)).atJoin code.joinAt).pc + 1 }
@@ -260,7 +260,7 @@ theorem s34_3_lab2 {code : Code} (v : Nat) :
     (s34_3 (code := code) v).lab 2 = 1 := by
   simp only [s34_3, s34_2, s34_1, s34_0, TCtl.put, TCtl.next, TCtl.atJoin, TCtl.init,
     TCtl.ctlLab, joinLabel, List.filter_nil, List.foldl_nil, Nat.or_zero, Nat.zero_or,
-    ↓reduceIte, Option.elim_some]
+    Nat.or_self, ↓reduceIte, Option.elim_some]
 
 theorem s34_3_ctlLab {code : Code} (v : Nat) :
     (s34_3 (code := code) v).ctlLab = 0 := by
@@ -300,7 +300,7 @@ theorem thread34 {code : Code} {hw : Hw} {b v N : Nat}
       Silent (x34 v M) hw.hash 0 4 ((s34_1 (code := code)).atJoin code.joinAt)
         (.take 1 0) (s34_2 (code := code) v) := by
     intro M hM
-    refine Silent.take 1 0 3 ⟨0, 1, v⟩
+    refine Silent.take (t := ((s34_1 (code := code)).atJoin code.joinAt)) 1 0 3 ⟨0, 1, v⟩
       (x34_event_lt (Nat.lt_of_lt_of_le (by decide) hM)) ?_ ?_ ?_ ?_
     · rw [show ((s34_1 (code := code)).atJoin code.joinAt).reg 0 = 0 from rfl]
     · refine Hb.po ⟨by decide, recvEv34 v, tickTEv34, ?_, ?_, ?_, ?_, ?_⟩

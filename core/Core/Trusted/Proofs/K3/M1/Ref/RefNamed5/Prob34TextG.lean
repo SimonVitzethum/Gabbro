@@ -115,7 +115,7 @@ theorem r34g_wellFormed : WellFormedText r34g := by
     · rcases hst with h | ⟨r, h⟩
       · simp only [Stmt.jump.injEq] at h
         subst h
-        exact Or.inl ⟨by simp only [r34gD, List.length_cons, List.length_nil]; omega,
+        exact ⟨by simp only [r34gD, List.length_cons, List.length_nil]; omega,
           by simp only [r34gD, r34gS, List.length_cons, List.length_nil]; omega⟩
       · simp only [Stmt.branch.injEq, reduceCtorEq, or_false] at h
   · intro c l hl

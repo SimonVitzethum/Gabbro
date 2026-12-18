@@ -120,11 +120,11 @@ structure PBigDeclFacts (M : CodeModel) : Prop where
 structure PBigFacts (M : CodeModel) (h : Hw) : Prop where
   decl : PBigDeclFacts M
   stepClass : PBigStepClass (M := M) h
-  grantStarted : ∀ {s : State} {c dst : Ctx} {cap : Cap} {a : Option Msg},
-    PBigFormX h s (.grant c dst cap a) → (M.decl p_big).outside c = false →
+  grantStarted : ∀ {s : State} {c dst : Ctx} {cap : Cap} {a : Option Msg} {shp : Label},
+    PBigFormX h s (.grant c dst cap a shp) → (M.decl p_big).outside c = false →
     (M.decl p_big).outside dst = false → s.started dst = true ∧ s.ended dst = false
-  shareStarted : ∀ {s : State} {c dst : Ctx} {cap : Cap},
-    PBigFormX h s (.share c dst cap) → (M.decl p_big).outside c = false →
+  shareStarted : ∀ {s : State} {c dst : Ctx} {cap : Cap} {shp : Label},
+    PBigFormX h s (.share c dst cap shp) → (M.decl p_big).outside c = false →
     (M.decl p_big).outside dst = false → s.started dst = true ∧ s.ended dst = false
 
 /-- The race-relevant interactions of two steps of a run, without the happens-before
@@ -358,8 +358,8 @@ theorem pBigInv_cell_bound {u : CSys} (hu : PBigInv u) {via : Cap} {cell : Cell}
   (hu.cells via.loc cell hcell).2.2.2.2.1
 
 /-- No grant step is in classified form at `p_big`. -/
-theorem pBigForm_no_grant {s : State} {c dst : Ctx} {cap : Cap} {a : Option Msg} :
-    ¬ PBigForm s (.grant c dst cap a) := by
+theorem pBigForm_no_grant {s : State} {c dst : Ctx} {cap : Cap} {a : Option Msg} {shp : Label} :
+    ¬ PBigForm s (.grant c dst cap a shp) := by
   intro hf
   rcases hf with ⟨c', dd', rd', heq, -⟩ | ⟨c', cell', w', heq, -⟩ |
     ⟨c', pc, n, cell', w', sc, ds, heq, -⟩ | ⟨cell', w', heq⟩ | ⟨m, heq, -⟩ | heq | ⟨l, heq⟩ |
@@ -373,8 +373,8 @@ theorem pBigForm_no_grant {s : State} {c dst : Ctx} {cap : Cap} {a : Option Msg}
     cases heq
 
 /-- No share step is in classified form at `p_big`. -/
-theorem pBigForm_no_share {s : State} {c dst : Ctx} {cap : Cap} :
-    ¬ PBigForm s (.share c dst cap) := by
+theorem pBigForm_no_share {s : State} {c dst : Ctx} {cap : Cap} {shp : Label} :
+    ¬ PBigForm s (.share c dst cap shp) := by
   intro hf
   rcases hf with ⟨c', dd', rd', heq, -⟩ | ⟨c', cell', w', heq, -⟩ |
     ⟨c', pc, n, cell', w', sc, ds, heq, -⟩ | ⟨cell', w', heq⟩ | ⟨m, heq, -⟩ | heq | ⟨l, heq⟩ |
@@ -389,12 +389,13 @@ theorem pBigForm_no_share {s : State} {c dst : Ctx} {cap : Cap} :
 
 /-- The extra fact of a grant step holds vacuously at `p_big`. -/
 theorem pBigExtra_grant_of_form {h : Hw} {s : State} {c dst : Ctx} {cap : Cap} {a : Option Msg}
-    (hf : PBigForm s (.grant c dst cap a)) : PBigExtra h s (.grant c dst cap a) :=
+    {shp : Label} (hf : PBigForm s (.grant c dst cap a shp)) :
+    PBigExtra h s (.grant c dst cap a shp) :=
   (pBigForm_no_grant hf).elim
 
 /-- The extra fact of a share step holds vacuously at `p_big`. -/
-theorem pBigExtra_share_of_form {h : Hw} {s : State} {c dst : Ctx} {cap : Cap}
-    (hf : PBigForm s (.share c dst cap)) : PBigExtra h s (.share c dst cap) :=
+theorem pBigExtra_share_of_form {h : Hw} {s : State} {c dst : Ctx} {cap : Cap} {shp : Label}
+    (hf : PBigForm s (.share c dst cap shp)) : PBigExtra h s (.share c dst cap shp) :=
   (pBigForm_no_share hf).elim
 
 /-- A classified crypto step with a nonce uses a usable key handle. -/

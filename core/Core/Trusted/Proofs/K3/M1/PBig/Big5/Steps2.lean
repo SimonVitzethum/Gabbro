@@ -47,7 +47,7 @@ theorem pBig_memorySafeAt_formX {h : Hw} {s : State} {r : Step} (hf : PBigFormX 
       rw [hloc, hwidth]
       simp only [Nat.sub_self, Nat.zero_add]
       exact hs
-  | grant c dst cap a =>
+  | grant c dst cap a shp =>
     rcases pBig_grant_formX hf with ⟨hc, -, -, hUs⟩ | ⟨hc, -, -, hUs⟩ <;> subst hc
     · exact hUs
     · exact hUs
@@ -88,7 +88,7 @@ theorem pBig_memorySafeAt_formX {h : Hw} {s : State} {r : Step} (hf : PBigFormX 
     obtain ⟨hc, hUs⟩ := pBig_revoke_formX hf
     subst hc
     exact hUs
-  | share c dst cap =>
+  | share c dst cap shp =>
     rcases pBig_share_formX hf with ⟨hc, -, hUs⟩ | ⟨hc, -, hUs⟩ <;> subst hc
     · exact hUs
     · exact hUs
