@@ -32,85 +32,85 @@ theorem k3_bGuarantees : ∀ p h, M0.accepts p → M0.rowsHold p h → h.faults 
   have hno_access : ∀ i hh e a d, x.event i ≠ some (.access hh e a d) := by
     intro i hh e a d hi
     rcases hform i _ hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
-      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;> cases heq
+      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | hd | ⟨l, heq⟩ <;> first | cases heq | (obtain ⟨ld, hd2⟩ := hd; cases hd2)
   have hno_alloc : ∀ i c base size gen owner label kind purpose dur ly shp,
       x.event i ≠ some (.alloc c base size gen owner label kind purpose dur ly shp) := by
     intro i c base size gen owner label kind purpose dur ly shp hi
     rcases hform i _ hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
-      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;> cases heq
+      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | hd | ⟨l, heq⟩ <;> first | cases heq | (obtain ⟨ld, hd2⟩ := hd; cases hd2)
   have hno_grant : ∀ i c d hh a shp, x.event i ≠ some (.grant c d hh a shp) := by
     intro i c d hh a shp hi
     rcases hform i _ hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
-      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;> cases heq
+      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | hd | ⟨l, heq⟩ <;> first | cases heq | (obtain ⟨ld, hd2⟩ := hd; cases hd2)
   have hno_share : ∀ i c d hh shp, x.event i ≠ some (.share c d hh shp) := by
     intro i c d hh shp hi
     rcases hform i _ hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
-      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;> cases heq
+      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | hd | ⟨l, heq⟩ <;> first | cases heq | (obtain ⟨ld, hd2⟩ := hd; cases hd2)
   have hno_spawn : ∀ i c c' d, x.event i ≠ some (.spawn c c' d) := by
     intro i c c' d hi
     rcases hform i _ hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
-      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;> cases heq
+      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | hd | ⟨l, heq⟩ <;> first | cases heq | (obtain ⟨ld, hd2⟩ := hd; cases hd2)
   have hno_preempt : ∀ i c c' hs, x.event i ≠ some (.preempt c c' hs) := by
     intro i c c' hs hi
     rcases hform i _ hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
-      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;> cases heq
+      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | hd | ⟨l, heq⟩ <;> first | cases heq | (obtain ⟨ld, hd2⟩ := hd; cases hd2)
   have hno_endCtx : ∀ i c, x.event i ≠ some (.endCtx c) := by
     intro i c hi
     rcases hform i _ hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
-      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;> cases heq
+      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | hd | ⟨l, heq⟩ <;> first | cases heq | (obtain ⟨ld, hd2⟩ := hd; cases hd2)
   have hno_switch : ∀ i c d, x.event i ≠ some (.switchDomain c d) := by
     intro i c d hi
     rcases hform i _ hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
-      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;> cases heq
+      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | hd | ⟨l, heq⟩ <;> first | cases heq | (obtain ⟨ld, hd2⟩ := hd; cases hd2)
   have hno_lockAcquire : ∀ i c l r, x.event i ≠ some (.lockAcquire c l r) := by
     intro i c l r hi
     rcases hform i _ hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
-      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;> cases heq
+      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | hd | ⟨l, heq⟩ <;> first | cases heq | (obtain ⟨ld, hd2⟩ := hd; cases hd2)
   have hno_lockRelease : ∀ i c l, x.event i ≠ some (.lockRelease c l) := by
     intro i c l hi
     rcases hform i _ hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
-      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;> cases heq
+      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | hd | ⟨l, heq⟩ <;> first | cases heq | (obtain ⟨ld, hd2⟩ := hd; cases hd2)
   have hno_ask : ∀ i c q, x.event i ≠ some (.ask c q) := by
     intro i c q hi
     rcases hform i _ hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
-      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;> cases heq
+      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | hd | ⟨l, heq⟩ <;> first | cases heq | (obtain ⟨ld, hd2⟩ := hd; cases hd2)
   have hno_require : ∀ i c p, x.event i ≠ some (.require c p) := by
     intro i c p hi
     rcases hform i _ hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
-      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;> cases heq
+      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | hd | ⟨l, heq⟩ <;> first | cases heq | (obtain ⟨ld, hd2⟩ := hd; cases hd2)
   have hno_clause : ∀ i c holds, x.event i ≠ some (.clause c holds) := by
     intro i c holds hi
     rcases hform i _ hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
-      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;> cases heq
+      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | hd | ⟨l, heq⟩ <;> first | cases heq | (obtain ⟨ld, hd2⟩ := hd; cases hd2)
   have hno_crypto : ∀ i c key nonce purpose algo dur nf,
       x.event i ≠ some (.crypto c key nonce purpose algo dur nf) := by
     intro i c key nonce purpose algo dur nf hi
     rcases hform i _ hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
-      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;> cases heq
+      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | hd | ⟨l, heq⟩ <;> first | cases heq | (obtain ⟨ld, hd2⟩ := hd; cases hd2)
   have hno_wrap : ∀ i c key dest, x.event i ≠ some (.wrap c key dest) := by
     intro i c key dest hi
     rcases hform i _ hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
-      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;> cases heq
+      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | hd | ⟨l, heq⟩ <;> first | cases heq | (obtain ⟨ld, hd2⟩ := hd; cases hd2)
   have hno_ctEq : ∀ i c a b dur fa fb, x.event i ≠ some (.ctEq c a b dur fa fb) := by
     intro i c a b dur fa fb hi
     rcases hform i _ hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
-      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;> cases heq
+      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | hd | ⟨l, heq⟩ <;> first | cases heq | (obtain ⟨ld, hd2⟩ := hd; cases hd2)
   have hno_erase : ∀ i c hh, x.event i ≠ some (.erase c hh) := by
     intro i c hh hi
     rcases hform i _ hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
-      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;> cases heq
+      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | hd | ⟨l, heq⟩ <;> first | cases heq | (obtain ⟨ld, hd2⟩ := hd; cases hd2)
   have hno_free : ∀ i c hh d shp, x.event i ≠ some (.free c hh d shp) := by
     intro i c hh d shp hi
     rcases hform i _ hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
-      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;> cases heq
+      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | hd | ⟨l, heq⟩ <;> first | cases heq | (obtain ⟨ld, hd2⟩ := hd; cases hd2)
   have hno_quarantine : ∀ i c hh, x.event i ≠ some (.quarantine c hh) := by
     intro i c hh hi
     rcases hform i _ hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
-      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;> cases heq
+      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | hd | ⟨l, heq⟩ <;> first | cases heq | (obtain ⟨ld, hd2⟩ := hd; cases hd2)
   have hno_revoke : ∀ i c hh, x.event i ≠ some (.revoke c hh) := by
     intro i c hh hi
     rcases hform i _ hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
-      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;> cases heq
+      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | hd | ⟨l, heq⟩ <;> first | cases heq | (obtain ⟨ld, hd2⟩ := hd; cases hd2)
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · refine {
       wellFormed := hx.1.1
@@ -153,7 +153,7 @@ theorem k3_bGuarantees : ∀ p h, M0.accepts p → M0.rowsHold p h → h.faults 
       readsFrom := hx.1.2.2.1.readsFrom }
     · intro i ev c hh hi huses
       rcases hform i ev hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
-        ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;>
+        ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | hd <;>
         rw [heq] at huses <;> cases huses
     · intro f g base gen hf _
       rcases hf with ⟨c, hh, d, shp, he⟩ | ⟨c, hh, he⟩ | ⟨c, hh, he⟩
@@ -165,17 +165,17 @@ theorem k3_bGuarantees : ∀ p h, M0.accepts p → M0.rowsHold p h → h.faults 
       exact (hno_alloc a c base sz1 gen o1 l1 k1 p1 dur ly shp ha).elim
     · intro i c m ch r a hi
       rcases hform i _ hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m2, heq, -, -⟩ | heq |
-        ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;> cases heq
+        ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | hd | ⟨l, heq⟩ <;> first | cases heq | (obtain ⟨ld, hd2⟩ := hd; cases hd2)
     · intro i e a c m hi hcite _
       rcases hform i e hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m2, heq, -, -⟩ | heq |
-        ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;>
+        ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | hd <;>
         rw [heq] at hcite <;> cases hcite
     · intro i c m ch r a hi
       rcases hform i _ hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m2, heq, -, -⟩ | heq |
-        ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩
+        ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | hd
       · cases heq
         rfl
-      all_goals cases heq
+      all_goals first | cases heq | (obtain ⟨ld, hd2⟩ := hd; cases hd2)
     · intro d b hb
       rw [hbudget d] at hb
       cases hb
@@ -199,7 +199,7 @@ theorem k3_bGuarantees : ∀ p h, M0.accepts p → M0.rowsHold p h → h.faults 
     exact (hno_lockAcquire i c l rank hi).elim
   · intro i c m ch a hi
     rcases hform i _ hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m2, heq, -, -⟩ | heq |
-      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;> cases heq
+      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | hd | ⟨l, heq⟩ <;> first | cases heq | (obtain ⟨ld, hd2⟩ := hd; cases hd2)
   · refine ⟨fun i hh e a d hi => (hno_access i hh e a d hi).elim,
       fun i c hh d shp hi => (hno_free i c hh d shp hi).elim,
       fun i c hh hi => (hno_erase i c hh hi).elim, ?_⟩
@@ -210,7 +210,7 @@ theorem k3_bGuarantees : ∀ p h, M0.accepts p → M0.rowsHold p h → h.faults 
     cases hts
   · intro i e hi
     rcases hform i e hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
-      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;>
+      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | hd <;>
       first
         | (rw [heq]
            show ∀ r, (M0.decl p0).reach 0 = some r → 0 ∈ r.1
@@ -219,6 +219,7 @@ theorem k3_bGuarantees : ∀ p h, M0.accepts p → M0.rowsHold p h → h.faults 
            cases hr)
         | (rw [heq]
            exact True.intro)
+        | (obtain ⟨ld, hd2⟩ := hd; cases hd2)
   · intro j c q hi
     exact (hno_ask j c q hi).elim
   · refine ⟨fun i c d hi => (hno_spawn i c 0 d hi).elim,
@@ -229,22 +230,22 @@ theorem k3_bGuarantees : ∀ p h, M0.accepts p → M0.rowsHold p h → h.faults 
   · refine ⟨fun i j hh e a d c hh' hi => (hno_access i hh e a d hi).elim, ?_, ?_, ?_⟩
     · intro i j e l _ _ _ _ hi hlm
       rcases hform i e hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
-        ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l2, heq⟩ | ⟨l2, heq⟩ <;>
+        ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l2, heq⟩ | hd <;>
         rw [heq] at hlm <;> rcases hlm with hu | hu <;>
         simp only [Ev.ReadsMem, Ev.WritesMem] at hu
     · intro i j e e' l hi _ hwm _
       rcases hform i e hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
-        ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l2, heq⟩ | ⟨l2, heq⟩ <;>
+        ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l2, heq⟩ | hd <;>
         rw [heq] at hwm <;> simp only [Ev.WritesMem] at hwm
     · intro i j e l c hh hi hlm _
       rcases hform i e hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
-        ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l2, heq⟩ | ⟨l2, heq⟩ <;>
+        ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l2, heq⟩ | hd <;>
         rw [heq] at hlm <;> rcases hlm with hu | hu <;>
         simp only [Ev.ReadsMem, Ev.WritesMem] at hu
   · refine ⟨?_, ?_⟩
     · intro i e c hh hi huse
       rcases hform i e hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
-        ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;>
+        ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | hd <;>
         rw [heq] at huse <;> rcases huse with hu | ⟨d, a, shp, hu⟩ | ⟨d, shp, hu⟩ <;> cases hu
     · intro a base size gen owner label kind purpose b n _ hdur
       rw [hdurable] at hdur
