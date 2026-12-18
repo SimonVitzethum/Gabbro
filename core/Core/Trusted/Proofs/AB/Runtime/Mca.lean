@@ -220,7 +220,9 @@ theorem reading_mca {dom : Ctx → Domain} {run : Run} (outside : Ctx → Bool)
           unfold effIn at hwupd
           rw [hw'] at hwupd
           simp only [updatesIn, Bool.and_eq_true, decide_eq_true_eq] at hwupd
-          rcases Bool.or_eq_true.mp hwupd.1 with hU | hD
+          have h1 := hwupd.1
+          rw [Bool.or_eq_true] at h1
+          rcases h1 with hU | hD
           · exact ⟨(Bool.and_eq_true.mp hU).1, decide_eq_true_iff.mp (Bool.and_eq_true.mp hU).2⟩
           · unfold drainedAt at hD
             rw [hw'] at hD
@@ -232,7 +234,9 @@ theorem reading_mca {dom : Ctx → Domain} {run : Run} (outside : Ctx → Bool)
           unfold effIn at hwupd
           rw [hw'] at hwupd
           simp only [updatesIn, Bool.and_eq_true, decide_eq_true_eq] at hwupd
-          rcases Bool.or_eq_true.mp hwupd.1 with hU | hD
+          have h1 := hwupd.1
+          rw [Bool.or_eq_true] at h1
+          rcases h1 with hU | hD
           · exact ⟨(Bool.and_eq_true.mp hU).1, decide_eq_true_iff.mp (Bool.and_eq_true.mp hU).2⟩
           · unfold drainedAt at hD
             rw [hw'] at hD
