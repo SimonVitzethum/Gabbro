@@ -211,8 +211,9 @@ theorem done_p0_mb0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     cases hofEv
   · rw [hwb] at hofEv
     cases hofEv
-  · rw [hdrain] at hofEv
-    cases hofEv
+  · show (MB0 h).visible (some (e.untimed, e.shown (fun _ => false) none s)) = true
+    rw [← shown_untimed e s, hdrain]
+    rfl
 
 /-- Appending a non-crash event keeps an open instruction open. -/
 theorem openInstr_snoc_true {s : List Ev} {e : Ev}
@@ -321,7 +322,7 @@ theorem midCan_label_writeBack {h : Hw} (s : List Ev) (lv : Nat) (v : Bool) :
     (MB0 h).midCan s (some (.writeBack lv, v)) 0 = openInstr (fun _ => false) s 0 := rfl
 
 theorem midCan_label_drainDev {h : Hw} (s : List Ev) (lv : Nat) (v : Bool) :
-    (MB0 h).midCan s (some (.drainDev lv, v)) 0 = openInstr (fun _ => false) s 0 := rfl
+    (MB0 h).midCan s (some (.drainDev lv, v)) 0 = false := rfl
 
 theorem midCan_label_send {h : Hw} (s : List Ev) (v : Bool) :
     (MB0 h).midCan s (some (.send 0 ⟨0, 0, 0⟩ 0 false none, v)) 0 = false := rfl
