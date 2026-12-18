@@ -413,6 +413,6 @@ theorem out_act_free_early {hw : Hw} (hpw : hw.pageWords ≠ 0)
             exact ⟨b, g, hcap1, hprog, hheld0⟩)⟩⟩,
         Or.inl ⟨_, _, _, _, _, rfl⟩⟩
       · show CtlBook (upd u.ctl 0 _ c); rw [updAtOther _ _ hc]; exact (hother c hc).2
-      ·         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (by change (u.ctl 0).pc + 1 = 16; omega))))))))))
+      ·         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (by change (u.ctl 0).pc + 1 = 16; omega)))))))))
 
 end Gabbro.Core.Goal.M1.Ac
