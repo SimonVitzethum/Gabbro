@@ -143,13 +143,13 @@ theorem no314_sw : ∀ i j, ¬ Sw y314 i j := by
         simp only [markEv314, tickEv314, touchEv314, reduceCtorEq] at hcase
     · obtain ⟨c, c', p, hi, hj⟩ := h
       exact no314_require hj
-    · obtain ⟨c, d, hh, a, e, hi, -⟩ := h
+    · obtain ⟨c, d, hh, a, shp, e, hi, -⟩ := h
       have hc := evs314_cases hi
       rcases hc with hcase | hcase | hcase <;>
         simp only [markEv314, tickEv314, touchEv314, reduceCtorEq] at hcase
     · obtain ⟨⟨e, hi⟩, hj⟩ := h
       exact hnoC hj
-    · obtain ⟨c, d, hh, e, hi, -⟩ := h
+    · obtain ⟨c, d, hh, shp, e, hi, -⟩ := h
       have hc := evs314_cases hi
       rcases hc with hcase | hcase | hcase <;>
         simp only [markEv314, tickEv314, touchEv314, reduceCtorEq] at hcase
