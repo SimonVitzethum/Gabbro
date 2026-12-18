@@ -161,10 +161,10 @@ theorem genB_emit_at_else_6b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                   | (apply hneg
                      try simp only [TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared, TCtl.atJoin,
                        ↓reduceIte]; done)
-                  | exact hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, cellsAt_alloc_succ hev,
+                  | exact hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, @cellsAt_alloc_succ _ i _ _ _ _ _ _ _ 0 _ _ 0 _ _ hev,
                       fun hcon => by cases hcon⟩
               · first
-                  | exact hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, cellsAt_alloc_succ hev,
+                  | exact hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, @cellsAt_alloc_succ _ i _ _ _ _ _ _ _ 0 _ _ 0 _ _ hev,
                       fun hcon => by cases hcon⟩
                   | (apply hneg
                      exact Or.inr ⟨s2, hL, hr⟩)
