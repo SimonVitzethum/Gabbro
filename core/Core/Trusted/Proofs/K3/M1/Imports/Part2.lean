@@ -388,3 +388,4 @@ public import Core.Trusted.Proofs.K3.Goal.Ac.EndsLegsA
 public import Core.Trusted.Proofs.K3.Goal.Ac.EndsGuaranteesA
 public import Core.Trusted.Proofs.K3.Goal.Ac.TermInvA
 public import Core.Trusted.Proofs.K3.Goal.Ac.TermActA
+public import Core.Trusted.Proofs.K3.Goal.Ac.TermClassA
