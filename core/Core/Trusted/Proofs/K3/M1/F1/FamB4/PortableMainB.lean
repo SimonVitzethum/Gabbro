@@ -177,7 +177,7 @@ theorem f1_threadSurvEv_none_of_bform {head lbl ch : Nat} {qlab : Nat → Nat} {
     threadSurvEv c e = none := by
   have hne0 : ¬ ((0 : Nat) = c) := fun hh => hc hh.symm
   rcases h with rfl | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl |
-    ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;>
+    ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ | ⟨l, rfl⟩ <;>
     simp only [threadSurvEv, Ev.ctx, Ev.ofHw, Ev.timing, hne0, Bool.true_eq_false,
       and_false, false_and, ↓reduceIte, ite_false]
 
@@ -248,7 +248,7 @@ theorem f1_portableB {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Na
   have hxB := hx
   obtain ⟨hexec, -, hrecvExec, -, -, -⟩ := hx
   have hcrashCl := hexec.2.2.2.2.1
-  have hctxs := hexec.2.2.2.2.2.2.2.2.1
+  have hctxs := hexec.2.2.2.2.2.2.2.2.2.2.1
   obtain ⟨evs0, hev0, hres0⟩ := hctxs 0
   have hth0 : Thread x (M.code p) h 0 (TCtl.init (M.code p) 0) evs0 :=
     (hres0.1 (hout 0)).1
