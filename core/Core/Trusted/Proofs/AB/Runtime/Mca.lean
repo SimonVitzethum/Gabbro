@@ -184,7 +184,6 @@ theorem reading_mca {dom : Ctx → Domain} {run : Run} (outside : Ctx → Bool)
           show (ee.kind.writes && decide (ee.loc = e.loc)) = true
           rw [hww, decide_eq_true hlw]
           rfl
-        refine Classical.byContradiction fun hnc => ?_
         have hS : survivesIn (readRun (State.empty dom dR) [] (run.take j)) e.loc v = true := by
           apply survivesIn_iff.mpr
           right
