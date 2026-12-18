@@ -107,7 +107,7 @@ theorem act_lock99 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
       · have hpcge : (u.ctl 0).pc ≤ (((u.ctl 0).atJoin (elaborateText p_big))).pc :=
           Nat.le_refl _
         refine ⟨?_, ?_⟩
-        · refine inv_sameStep hu rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl hpcge ?_
+        · refine inv_sameStep hu rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl hpcge ?_
           refine pBigPhase_intro (q := pBigBase + 135) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
           · exact hpc
           · exact ended_convert hu.ended (by omega) (by omega)
