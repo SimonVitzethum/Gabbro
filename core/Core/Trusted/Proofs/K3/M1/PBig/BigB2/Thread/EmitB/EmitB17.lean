@@ -155,8 +155,12 @@ theorem genB_emit_at_else_6b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                   | (unfold GenCapRange GenCapRangeB at hR
                      exact hneg (Or.inl (by unfold GenCapRange GenCapRangeB; clear * - hpc hpc'; omega)))
                   | (exact absurd hR (by unfold GenCapRange GenCapRangeB; clear * - hpc hpc'; omega))
-                  | exact hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, cellsAt_alloc_succ hev,
-                      by intro hcon; cases hcon⟩
+                  | (have hcellnew : x.cellsAt (i + 1) (t'.cap K).base =
+                        some (((TCtl.atJoin (M.code p_big).joinAt t).reg 0), (t'.cap K).gen,
+                          CellState.live) :=
+                      cellsAt_alloc_succ hev
+                    exact hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, hcellnew,
+                      fun hcon => by cases hcon⟩)
                   | (apply hneg
                      simp only [TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared, TCtl.atJoin,
                        ↓reduceIte])
@@ -168,8 +172,12 @@ theorem genB_emit_at_else_6b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                   | (simp only [TCtl.put, ↓reduceIte] at hr
                      omega)
                   | (exact absurd hL (by unfold LinkPair LinkPairB; clear * - hpc hpc'; omega))
-                  | exact hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, cellsAt_alloc_succ hev,
-                      by intro hcon; cases hcon⟩
+                  | (have hcellnew : x.cellsAt (i + 1) (t'.cap K).base =
+                        some (((TCtl.atJoin (M.code p_big).joinAt t).reg 0), (t'.cap K).gen,
+                          CellState.live) :=
+                      cellsAt_alloc_succ hev
+                    exact hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, hcellnew,
+                      fun hcon => by cases hcon⟩)
                   | (apply hneg
                      simp only [TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared, TCtl.atJoin,
                        ↓reduceIte])))
