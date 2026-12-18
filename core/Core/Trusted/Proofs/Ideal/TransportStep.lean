@@ -191,9 +191,9 @@ theorem apply_drainDev_coreEquiv {s s' : State} (h : coreEquivState s s') {l : L
       have hf' : s'.devPending.find? (fun p => p.2.loc = l) = some p0 := by
         rw [← hdevPending]; exact hf
       simp only [Step.apply, hf, hf']
-      show ((s.events ++ [{ p0.2 with loc := l, ctx := p0.1, rf := none }]).map
+      show ((s.events ++ [({ p0.2 with loc := l, ctx := p0.1, rf := none } : Event)]).map
           (fun ev => { ev with rf := none })).Perm
-        ((s'.events ++ [{ p0.2 with loc := l, ctx := p0.1, rf := none }]).map
+        ((s'.events ++ [({ p0.2 with loc := l, ctx := p0.1, rf := none } : Event)]).map
           (fun ev => { ev with rf := none }))
       simp only [List.map_append, List.map_cons, List.map_nil]
       exact List.Perm.append hevents (List.Perm.refl _)
