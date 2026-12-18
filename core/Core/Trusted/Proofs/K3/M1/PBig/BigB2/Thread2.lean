@@ -150,4 +150,12 @@ theorem link_test2 : LinkPairB pBigBase (pBigBase + 9) 2 8 := by
   unfold LinkPairB
   decide
 
+theorem linkAlt_test {x : Execution} {n : Nat} {t : TCtl}
+    (hgenB : GenB x n (pBigBase + 6) t) (h8 : t.reg 8 ≠ 0) (lb : Nat)
+    (hl : x.CellLabel n (t.cap 1) lb) : lb = 0 := by
+  refine hgenB 1 (Or.inr ⟨8, ?_, ?_⟩) lb hl
+  · unfold LinkPair LinkPairB
+    decide
+  · exact h8
+
 end Gabbro.Core.Goal.M1.BigB
