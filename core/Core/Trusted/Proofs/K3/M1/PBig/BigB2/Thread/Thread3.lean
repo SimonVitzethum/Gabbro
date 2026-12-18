@@ -154,7 +154,7 @@ theorem thread_big_class {M : CodeModel} (F : PBigFacts M)
           (hstep.2 (t.view ins) (t.touchOf t' ins) (hw.timingCell dm) w rfl)
           hgen' hE' hcap' q hq hqN
       · exfalso
-        have hle := nextIndex_le_of_mem (List.pairwise_cons.mp hincr).2 q hq
+        have hle : nextIndex x evs ≤ q.1 := nextIndex_le_of_mem (List.pairwise_cons.mp hincr).2 q hq
         omega
   | @tick t pd i evs hown htk hu _ ih =>
     intro hev hevall hincr hbform ht hgenB hE hcapB q hq hqN
@@ -208,7 +208,7 @@ theorem thread_big_class {M : CodeModel} (F : PBigFacts M)
         exact ih hev_tail hevall_tail (List.pairwise_cons.mp hincr).2 hbform_tail
           htick hgen' hE' hcap' q hq hqN
       · exfalso
-        have hle := nextIndex_le_of_mem (List.pairwise_cons.mp hincr).2 q hq
+        have hle : nextIndex x evs ≤ q.1 := nextIndex_le_of_mem (List.pairwise_cons.mp hincr).2 q hq
         omega
   | @touch t pd i evs hown htk _ ih =>
     intro hev hevall hincr hbform ht hgenB hE hcapB q hq hqN
@@ -261,7 +261,7 @@ theorem thread_big_class {M : CodeModel} (F : PBigFacts M)
         exact ih hev_tail hevall_tail (List.pairwise_cons.mp hincr).2 hbform_tail
           htouch hgen' hE' hcap' q hq hqN
       · exfalso
-        have hle := nextIndex_le_of_mem (List.pairwise_cons.mp hincr).2 q hq
+        have hle : nextIndex x evs ≤ q.1 := nextIndex_le_of_mem (List.pairwise_cons.mp hincr).2 q hq
         omega
   | @spec t i pc n w ds sc evs dm hown hdom hpcEq hn htr _ ih =>
     intro hev hevall hincr hbform ht hgenB hE hcapB q hq hqN
@@ -323,7 +323,7 @@ theorem thread_big_class {M : CodeModel} (F : PBigFacts M)
         exact ih hev_tail hevall_tail (List.pairwise_cons.mp hincr).2 hbform_tail
           ht hgen' hE' hcap' q hq hqN
       · exfalso
-        have hle := nextIndex_le_of_mem (List.pairwise_cons.mp hincr).2 q hq
+        have hle : nextIndex x evs ≤ q.1 := nextIndex_le_of_mem (List.pairwise_cons.mp hincr).2 q hq
         omega
   | @stop t i evs dm hown hins hdom htail =>
     intro _ _ _ _ _ _ _ _ q hq hqN
@@ -405,9 +405,9 @@ theorem thread_big_class {M : CodeModel} (F : PBigFacts M)
                     intro m' hm'
                     cases hm'
                     exact hrecv0 f 0 m hf
-                  · rw [hm]
+                  · rw [show e0 = (f, e0).2 from rfl, hm]
                     exact bevent_of_allowed allowed_tick (fun m hm2 => by cases hm2)
-                  · rw [hm]
+                  · rw [show e0 = (f, e0).2 from rfl, hm]
                     exact bevent_of_allowed allowed_touch (fun m hm2 => by cases hm2)
                 · by_cases hhead3 : (f, e0) = (k, .crash)
                   · have hfk : f = k := congrArg Prod.fst hhead3
@@ -447,7 +447,7 @@ theorem thread_big_class {M : CodeModel} (F : PBigFacts M)
                     · by_cases hfm : (f, e0) ∈ evs
                       · rcases htail.1 (f, e0) hfm with ⟨m, hm⟩ | hm | hm <;>
                           rcases hends with ⟨cf, d, shp, hcon⟩ | ⟨cf, hcon⟩ | ⟨cf, hcon⟩
-                            <;> rw [hm] at hcon <;> cases hcon
+                            <;> rw [show e0 = (f, e0).2 from rfl] at hcon <;> rw [hm] at hcon <;> cases hcon
                       · have hnotmem : (f, e0) ∉
                             (i, .endCtx 0) :: (evs ++ (k, .crash) :: rest) := by
                           intro hm
@@ -459,8 +459,8 @@ theorem thread_big_class {M : CodeModel} (F : PBigFacts M)
                             · rcases List.mem_cons.mp h with h | h
                               · have hfk2 : f = k := congrArg Prod.fst h
                                 exact hfk hfk2
-                              · have hle := nextIndex_le_of_mem hrest (f, e0) h
-                                simp only at hle
+                              · have hle : nextIndex x rest ≤ f :=
+                                  nextIndex_le_of_mem hrest (f, e0) h
                                 omega
                         have hform := hbform f e0 (by omega) hnotmem hev0
                         have hmem := hevall f e0 hev0
@@ -471,7 +471,7 @@ theorem thread_big_class {M : CodeModel} (F : PBigFacts M)
               (pBigBInv_init F.elaborateEq 0) (genB_init F (nextIndex x rest) 0)
               (basesDistB_init F (nextIndex x rest) 0) hcap_init q hq hqN
           · exfalso
-            have hle := nextIndex_le_of_mem hrest q hq
+            have hle : nextIndex x rest ≤ q.1 := nextIndex_le_of_mem hrest q hq
             omega
   | @answer t i m evs _ ih =>
     intro hev hevall hincr hbform ht hgenB hE hcapB q hq hqN
@@ -533,7 +533,7 @@ theorem thread_big_class {M : CodeModel} (F : PBigFacts M)
         exact ih hev_tail hevall_tail (List.pairwise_cons.mp hincr).2 hbform_tail
           ht hgen' hE' hcap' q hq hqN
       · exfalso
-        have hle := nextIndex_le_of_mem (List.pairwise_cons.mp hincr).2 q hq
+        have hle : nextIndex x evs ≤ q.1 := nextIndex_le_of_mem (List.pairwise_cons.mp hincr).2 q hq
         omega
   | @crash t i evs _ ih =>
     intro hev hevall hincr hbform ht hgenB hE hcapB q hq hqN
@@ -605,7 +605,7 @@ theorem thread_big_class {M : CodeModel} (F : PBigFacts M)
           (pBigBInv_init F.elaborateEq 0) (genB_init F (nextIndex x evs) 0)
           (basesDistB_init F (nextIndex x evs) 0) hcap_init q hq hqN
       · exfalso
-        have hle := nextIndex_le_of_mem (List.pairwise_cons.mp hincr).2 q hq
+        have hle : nextIndex x evs ≤ q.1 := nextIndex_le_of_mem (List.pairwise_cons.mp hincr).2 q hq
         omega
   | @glitch t i r v h evs hg hown _ ih =>
     rw [hc] at hg
