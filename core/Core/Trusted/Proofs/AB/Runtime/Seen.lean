@@ -171,9 +171,12 @@ theorem reading_readsFrom {decl : Decl} {hw : Hw} {dom' : Ctx → Domain} {run :
             rw [Bool.false_or, decide_eq_true_eq] at h1
             exact h1
           subst hl
-          refine Or.inr (Or.inr ⟨v, hx, hij, hnot, fun hrd => ?_⟩)
+          refine Or.inr (Or.inr (Or.inl ⟨v, hx, hij, hnot, fun hrd => ?_⟩))
           rw [hval hrd]
           simp only [valueIn, hev]
+        | devWrite _ _ => cases hup2
+        | drainDev _ => cases hup2
+        | flushDev _ _ _ => cases hup2
         | _ =>
           have h1 := hup2
           simp only [updatesIn, setsIn, faultsIn, Bool.or_false] at h1
@@ -220,7 +223,7 @@ theorem reading_readsFrom {decl : Decl} {hw : Hw} {dom' : Ctx → Domain} {run :
               change (ee.kind.writes && decide (ee.loc = ev.loc)) = true at hpred
               rw [Bool.and_eq_true, decide_eq_true_eq] at hpred
               refine Or.inr (Or.inr (Or.inr ⟨l', w, hh, ee, hx, hdrain.1,
-                by rw [← hpre w (hlt.trans hil), hw2], hpred.1, hpred.2, hlt, hij, hnot,
+                (hpre w (hlt.trans hil)).trans hw2, hpred.1, hpred.2, hlt, hij, hnot,
                 fun hrd => ?_⟩))
               rw [hval hrd]
               simp only [valueIn, hev, hlw, hw2]
