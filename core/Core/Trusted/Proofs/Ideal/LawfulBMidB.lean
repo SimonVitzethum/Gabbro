@@ -2,11 +2,12 @@ module
 
 public import Core.Trusted.Proofs.Ideal.LawfulBMidA
 import Mathlib.Tactic.IntervalCases
+import Mathlib.Data.List.Sort
 
 namespace Gabbro.Core.Axiomatic
 
 open Gabbro.Core.Ref
-open Gabbro.Core.Axiomatic
+open Gabbro.Core.IdealRun
 
 theorem trailingRecv_pre :
     ∃ x y : Execution,
