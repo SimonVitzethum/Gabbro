@@ -94,14 +94,14 @@ theorem startFault_refutable :
   exact absurd (h 7 hv) (by decide)
 
 /-- The read event of an unconfined outside party at word `0` of the empty start. -/
-def readEv : Event := ⟨0, .read, 0, .rlx, 0, none, 1, 0, 0⟩
+def outsideReadEv : Event := ⟨0, .read, 0, .rlx, 0, none, 1, 0, 0⟩
 
 /-- An unconfined outside party reads any word with any handle or none: the would-be invariant
 "an outside read goes only through a held handle" is false without confinement, so confinement is
 load-bearing where a text wants it. -/
 theorem outsideRead_step :
     OutsideStep dmaDecl dmaHw (fun _ => false) false false (State.empty (fun _ => 0) none)
-      (.access 0 dmaCap readEv none 0) := by
+      (.access 0 dmaCap outsideReadEv none 0) := by
   refine ⟨rfl, fun hw2 => absurd hw2 (by decide), fun hc => absurd hc (by decide), rfl, Or.inr rfl,
     rfl, rfl, rfl, rfl, rfl, ?_, fun _ => rfl⟩
   show (0 : Nat) < 2 ^ 64
