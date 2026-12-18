@@ -324,3 +324,15 @@ public import Core.Trusted.Proofs.K3.M1.Prob.ProbA.Priv.PrivHist2A
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbA.Priv.PrivHist2Ask
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbA.Priv.PrivHist2Rest
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbA.Priv.PrivHist2Step
+public import Core.Trusted.Proofs.K3.M1.Conc.Session.SessionS.SessionS1
+public import Core.Trusted.Proofs.K3.M1.Conc.Session.SessionS.SessionS2
+public import Core.Trusted.Proofs.K3.M1.Conc.Spawn3.SjGuaranteesB1
+public import Core.Trusted.Proofs.K3.M1.Prob.ProbA.Priv.PrivHistA
+public import Core.Trusted.Proofs.K3.M1.Prob.ProbA.Priv.PrivHistB
+public import Core.Trusted.Proofs.K3.M1.Prob.ProbS.StepClassA
+public import Core.Trusted.Proofs.K3.M1.Prob.ProbS.StepClassB
+public import Core.Trusted.Proofs.K3.M1.Ref.RefAB3.Lists2.ListsB29Exec
+public import Core.Trusted.Proofs.K3.M1.Ref.RefNamed4.Prob292Loop
+public import Core.Trusted.Proofs.K3.M1.Ref.RefNamed4.Prob292Reach
+public import Core.Trusted.Proofs.K3.M1.Model.TextOf.TextOfBase
+public import Core.Trusted.Proofs.K3.M1.Model.TextOf.TextOfLines
