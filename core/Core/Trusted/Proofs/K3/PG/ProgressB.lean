@@ -76,7 +76,7 @@ theorem k3_progressesB_finite {h : Hw} (hrows : M0.rowsHold p0 h) (hcpu : h.cpuF
     refine Or.inr ⟨Execution.ofList (evList y ++ tail) (M0.initDom p0) none, hzE, hExt,
       hNoBad, (evList y).length + k, by rw [hlen]; exact Nat.le_add_right _ _, ?_⟩
     refine ⟨sendEvN, hevSend, rfl, rfl, fun d hh hcase => ?_⟩
-    rcases hcase with ⟨a, hg⟩ | hg <;> simp only [sendEvN, reduceCtorEq] at hg
+    rcases hcase with ⟨a, shp, hg⟩ | ⟨shp, hg⟩ <;> simp only [sendEvN, reduceCtorEq] at hg
   · exact (bform_not_spawn (b_class hrows hx i (.spawn c0 c d) hi) rfl).elim
 
 end Gabbro.Core.Goal
