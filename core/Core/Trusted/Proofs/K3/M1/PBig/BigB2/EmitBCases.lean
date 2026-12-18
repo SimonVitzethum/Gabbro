@@ -491,4 +491,9 @@ theorem linkPairB_false_at_19 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 1
   unfold LinkPairB at h
   omega
 
+theorem linkPairB_false_at_36 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 36) K st) :
+    False := by
+  unfold LinkPairB at h
+  omega
+
 end Gabbro.Core.Goal.M1.BigB
