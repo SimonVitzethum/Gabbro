@@ -140,13 +140,13 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
       (fun t => label t k)) ∧ (∀ t, ¬ Broken w ps.length state label t) ∧
     LinksFlow (fun k => M.decl (ps.getD k "")) w ∧
     ∃ t k, (deliver (w.out k) (label t k)).isSome) ∧
-  (∃ (ps : List String) (hs : Nat → Hw) (w : Wiring) (xs : Nat → Execution) (dlv : Nat → Nat → Option Nat),
+  (∃ (ps : List String) (hs : Nat → Hw) (w : Wiring) (xs : Nat → Execution) (dlv : DlvB),
     w ≠ [] ∧ w.Ranked ∧ (∀ p ∈ ps, M.accepts p) ∧
     (∀ k, k < ps.length → M.rowsHold (ps.getD k "") (hs k)) ∧ DualSessions (fun k => M.decl (ps.getD k "")) ps.length w
       ∧
     SysExecB (fun k => M.execsB (ps.getD k "") (hs k)) (fun k => (M.decl (ps.getD k "")).qlabel) (fun k => (hs k).authenticLink) ps.length w xs dlv ∧
       SysIntactB w ps.length xs dlv ∧
-    LinksFlow (fun k => M.decl (ps.getD k "")) w ∧ ∃ k i j, dlv k i = some j) ∧
+    LinksFlow (fun k => M.decl (ps.getD k "")) w ∧ ∃ k i j, dlv k i j = true) ∧
   (∃ (ps : List String) (oss : Nat → S.Os) (hws : Nat → S.SHw) (w : List S.SLink) (trs : Nat → S.STrace)
     (dlv : Nat → Nat → Option Nat), w ≠ [] ∧
     (∀ p ∈ ps, M.accepts p) ∧ (∀ k, k < ps.length → M.hwOkS (ps.getD k "") (hws k) ∧
@@ -156,14 +156,14 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
     ∃ l ∈ w, ∃ e ∈ l.ends, ∃ i j v, dlv e.1 i = some j ∧ S.SendsOn (M.simage (ps.getD e.1 "")) (trs e.1) i e.2.1 v ∧
     ∃ kk tt th, S.AtEndS (fun k => M.simage (ps.getD k "")) oss hws trs kk tt th ∧ th.done = false ∧
       ∀ k, k < ps.length → ∀ (i : Nat) (s : S.SState), (trs k)[i]? ≠ some (s, S.SEv.crash)) ∧
-  (∃ (ps : List String) (hs : Nat → Hw) (w : Wiring) (xs : Nat → Nat → Execution) (dlvs : Nat → Nat → Nat → Option Nat),
+  (∃ (ps : List String) (hs : Nat → Hw) (w : Wiring) (xs : Nat → Nat → Execution) (dlvs : Nat → DlvB),
     w ≠ [] ∧ w.Ranked ∧ (∀ p ∈ ps, M.accepts p) ∧ (∀ k, k < ps.length → M.rowsHold (ps.getD k "") (hs k)) ∧
     DualSessions (fun k => M.decl (ps.getD k "")) ps.length w ∧
     SysChainB (fun k => M.execsB (ps.getD k "") (hs k)) (fun k => (M.decl (ps.getD k "")).qlabel) (fun k => (hs k).authenticLink) ps.length w xs dlvs ∧
     FairSysChainB (fun k => M.execsB (ps.getD k "") (hs k)) (fun k => (M.decl (ps.getD k "")).qlabel) (fun k => (hs k).authenticLink) ps.length w xs
       dlvs ∧
     (∀ t k i, k < ps.length → (xs t k).event i ≠ some .crash) ∧
-    (∀ t k i, (sendWire w (xs t) k i).isSome → ∃ t', (dlvs t' k i).isSome)) ∧
+    (∀ t k i, (sendWire w (xs t) k i).isSome → ∃ t' j, dlvs t' k i j = true)) ∧
   (∃ (ps : List String) (oss : Nat → S.Os) (hws : Nat → S.SHw) (w : List S.SLink) (trs : Nat → Nat → S.STrace)
     (dlvs : Nat → Nat → Nat → Option Nat), w ≠ [] ∧
     (∀ p ∈ ps, M.accepts p) ∧ (∀ k, k < ps.length → M.hwOkS (ps.getD k "") (hws k) ∧

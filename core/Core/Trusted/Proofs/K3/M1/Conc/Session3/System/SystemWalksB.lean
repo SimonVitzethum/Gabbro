@@ -21,7 +21,7 @@ open Gabbro.Core.Axiomatic
 -/
 
 /-- The step function of `endViewSeg`, named for the fold lemma below. -/
-noncomputable def sessViewStep (l : Link) (xs : Nat → Execution) (dlv : Nat → Nat → Option Nat)
+noncomputable def sessViewStep (l : Link) (xs : Nat → Execution) (dlv : DlvB)
     (k mine peer peerCh : Nat)
     (acc : List (Option (Bool × Nat)) × Bool × Option Nat × Bool) (i : Nat) :
     List (Option (Bool × Nat)) × Bool × Option Nat × Bool :=
@@ -34,7 +34,7 @@ noncomputable def sessViewStep (l : Link) (xs : Nat → Execution) (dlv : Nat �
       let bc := (arrivalFrom xs dlv peer peerCh i).bind fun i' =>
         ((List.range i').filter fun c =>
           match (xs peer).event c with | some .crash => true | _ => false).getLast?
-      let pc := match dlv k i with
+      let pc := match sentArrival xs dlv k peer i with
         | some j => ((List.range j).filter fun c =>
             match (xs peer).event c with | some .crash => true | _ => false).getLast?
         | none => ((List.range (xs peer).size).filter fun c =>
@@ -45,15 +45,15 @@ noncomputable def sessViewStep (l : Link) (xs : Nat → Execution) (dlv : Nat �
         (out, true, lastReset, ownCrash)
       else if ownCrash && pc.any (fun cMax => lastReset.all (· < cMax)) &&
           (sentQid (xs k) mine i).isSome then
-        (out ++ [none, some step], (dlv k i).isNone, pc, false)
+        (out ++ [none, some step], (sentArrival xs dlv k peer i).isNone, pc, false)
       else if stopped then acc
-      else if (sentQid (xs k) mine i).isSome && (dlv k i).isNone then
+      else if (sentQid (xs k) mine i).isSome && (sentArrival xs dlv k peer i).isNone then
         (out ++ [some step], true, lastReset, ownCrash)
       else (out ++ [some step], false, lastReset, ownCrash)
 
 /-- `endViewSeg` is the fold of `sessViewStep` over the events of the end. -/
 theorem endViewSeg_eq_sessViewStep (l : Link) (xs : Nat → Execution)
-    (dlv : Nat → Nat → Option Nat) (k : Nat) :
+    (dlv : DlvB) (k : Nat) :
     endViewSeg l xs dlv k =
       ((List.range (xs k).size).foldl
         (sessViewStep l xs dlv k (linkSide l k).2.1 (linkSide l k).2.2.1
@@ -96,7 +96,7 @@ theorem sentQid_sess_zero {x : Execution}
 /-- One session step of the pair over B is nothing or `(dir, 0)`. -/
 theorem endStep_sess_form {xs : Nat → Execution}
     (hform : ∀ kk, kk < 2 → ∀ i e, (xs kk).event i = some e → SessBEventForm e)
-    {k : Nat} (hk : k < 2) (dlv : Nat → Nat → Option Nat) (i : Nat) :
+    {k : Nat} (hk : k < 2) (dlv : DlvB) (i : Nat) :
     endStep sessLink xs dlv k i = none ∨
       ∃ b, endStep sessLink xs dlv k i = some (b, 0) := by
   rcases (by omega : k = 0 ∨ k = 1) with rfl | rfl
@@ -177,7 +177,7 @@ theorem walksSessionStarts_sess_steps {ss : List (Option (Bool × Nat))}
 
 /-- One `endViewSeg` fold step keeps the session-step form of its output. -/
 theorem sessViewStep_fst_mem {l : Link} {xs : Nat → Execution}
-    {dlv : Nat → Nat → Option Nat} {k mine peer peerCh : Nat}
+    {dlv : DlvB} {k mine peer peerCh : Nat}
     {acc : List (Option (Bool × Nat)) × Bool × Option Nat × Bool} {i : Nat}
     (hacc : ∀ z ∈ acc.1, z = none ∨ z = some (false, 0) ∨ z = some (true, 0))
     (hstep : endStep l xs dlv k i = none ∨
@@ -265,7 +265,7 @@ theorem sessViewStep_fst_mem {l : Link} {xs : Nat → Execution}
 
 /-- The fold of `endViewSeg` keeps the session-step form. -/
 theorem sessViewStep_foldl_mem {l : Link} {xs : Nat → Execution}
-    {dlv : Nat → Nat → Option Nat} {k mine peer peerCh : Nat}
+    {dlv : DlvB} {k mine peer peerCh : Nat}
     (hstep : ∀ i, endStep l xs dlv k i = none ∨
       ∃ b, endStep l xs dlv k i = some (b, 0)) :
     ∀ (L : List Nat)
@@ -287,7 +287,7 @@ theorem sessViewStep_foldl_mem {l : Link} {xs : Nat → Execution}
     session self-loop step. -/
 theorem endViewSeg_sess_mem {xs : Nat → Execution}
     (hform : ∀ kk, kk < 2 → ∀ i e, (xs kk).event i = some e → SessBEventForm e)
-    {k : Nat} (hk : k < 2) (dlv : Nat → Nat → Option Nat) :
+    {k : Nat} (hk : k < 2) (dlv : DlvB) :
     ∀ z ∈ endViewSeg sessLink xs dlv k,
       z = none ∨ z = some (false, 0) ∨ z = some (true, 0) := by
   rw [endViewSeg_eq_sessViewStep]
@@ -348,7 +348,7 @@ theorem k3m1_sess_sysFlowsB {M : CodeModel} (hE : M.elaborate = elaborateText)
     ∀ xs dlv, SysExecB (fun k => M.execsB (sessPair.getD k "") (hs k))
         (fun k q => ((fun k => M.decl (sessPair.getD k "")) k).qlabel q)
         (fun k => (hs k).authenticLink) 2 sessWiring
-        xs dlv → ∀ k i j c m ch r a x, dlv k i = some j →
+        xs dlv → ∀ k i j c m ch r a x, dlv k i j = true →
       (xs k).event i = some (.send c m ch r a) → wireOf sessWiring k ch = some x →
       Flows m.label (((fun k => M.decl (sessPair.getD k "")) x.prog).qlabel x.qid) := by
   intro xs dlv hsys k i j c m ch r a x hdlv hev _
