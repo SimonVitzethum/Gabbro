@@ -81,7 +81,7 @@ theorem bInv_silent_inout {M : CodeModel} {txt : String} {base : Nat}
           msg := fun r => if r = 1 then some (j, msg) else
             (t.atJoin (M.code txt).joinAt).msg r,
           msgLab := fun r => if r = 1 then
-            joinLabel ((t.atJoin (M.code txt).joinAt).lab 0)
+            joinLabel (joinLabel ((t.atJoin (M.code txt).joinAt).lab 0) msg.label)
               ((t.atJoin (M.code txt).joinAt).ctlLab)
             else (t.atJoin (M.code txt).joinAt).msgLab r,
           pc := (t.atJoin (M.code txt).joinAt).pc + 1 } with ht'def
@@ -90,12 +90,12 @@ theorem bInv_silent_inout {M : CodeModel} {txt : String} {base : Nat}
         · intro r
           by_cases hr1 : r = 1
           · subst hr1
-            show (if 1 = 1 then joinLabel ((t.atJoin (M.code txt).joinAt).lab 0)
+            show (if 1 = 1 then joinLabel (joinLabel ((t.atJoin (M.code txt).joinAt).lab 0) msg.label)
                 ((t.atJoin (M.code txt).joinAt).ctlLab)
               else (t.atJoin (M.code txt).joinAt).msgLab 1) = 0
-            rw [if_pos rfl, hlabA0, hctlLabA]
-            simp only [joinLabel, Nat.or_zero]
-          · show (if r = 1 then joinLabel ((t.atJoin (M.code txt).joinAt).lab 0)
+            rw [if_pos rfl, hlabA0, hctlLabA, (hrecv j msg hev).1]
+            simp only [joinLabel_zero_zero]
+          · show (if r = 1 then joinLabel (joinLabel ((t.atJoin (M.code txt).joinAt).lab 0) msg.label)
                 ((t.atJoin (M.code txt).joinAt).ctlLab)
               else (t.atJoin (M.code txt).joinAt).msgLab r) = 0
             rw [if_neg hr1]
@@ -128,7 +128,7 @@ theorem bInv_silent_inout {M : CodeModel} {txt : String} {base : Nat}
           msg := fun r => if r = 1 then none else
             (t.atJoin (M.code txt).joinAt).msg r,
           msgLab := fun r => if r = 1 then
-            joinLabel ((t.atJoin (M.code txt).joinAt).lab 0)
+            joinLabel (joinLabel ((t.atJoin (M.code txt).joinAt).lab 0) 0)
               ((t.atJoin (M.code txt).joinAt).ctlLab)
             else (t.atJoin (M.code txt).joinAt).msgLab r,
           pc := (t.atJoin (M.code txt).joinAt).pc + 1 } with ht'def

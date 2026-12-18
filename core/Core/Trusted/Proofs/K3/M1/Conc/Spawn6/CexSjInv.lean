@@ -173,7 +173,7 @@ abbrev sjCexE (h : Hw) : Execution → Prop :=
   fun x => ∃ w, M0.execsB p_spawnjoin { h with isolated := fun _ => false, wall := w } x
 
 /-- Machine B at `p_spawnjoin` under `h`, outside `false`, no durable region. -/
-abbrev sjCexMB (h : Hw) : IdealRun.Impl := implB (M0.code p_spawnjoin) (sjCexE h) (fun _ => false) none
+noncomputable abbrev sjCexMB (h : Hw) : IdealRun.Impl := implB (M0.code p_spawnjoin) (sjCexE h) (fun _ => false) none
 
 /-- The labels of the eleven steps of the interleaving execution, untimed with
     their shown bits at their prefixes. -/
