@@ -10,10 +10,6 @@ namespace Gabbro.Core.Goal.M1.BigB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-theorem linkPairB_false_at_95 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 95) K st) :
-    False := by
-  unfold LinkPairB at h
-  omega
 
 theorem linkPairB_false_at_97 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 97) K st) :
     False := by
@@ -35,10 +31,6 @@ theorem linkPairB_false_at_100 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 
   unfold LinkPairB at h
   omega
 
-theorem linkPairB_false_at_101 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 101) K st) :
-    False := by
-  unfold LinkPairB at h
-  omega
 
 theorem linkPairB_false_at_103 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 103) K st) :
     False := by
@@ -60,20 +52,12 @@ theorem linkPairB_false_at_106 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 
   unfold LinkPairB at h
   omega
 
-theorem linkPairB_false_at_108 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 108) K st) :
-    False := by
-  unfold LinkPairB at h
-  omega
 
 theorem linkPairB_false_at_110 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 110) K st) :
     False := by
   unfold LinkPairB at h
   omega
 
-theorem linkPairB_false_at_111 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 111) K st) :
-    False := by
-  unfold LinkPairB at h
-  omega
 
 theorem linkPairB_false_at_117 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 117) K st) :
     False := by
@@ -85,10 +69,6 @@ theorem linkPairB_false_at_118 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 
   unfold LinkPairB at h
   omega
 
-theorem linkPairB_false_at_119 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 119) K st) :
-    False := by
-  unfold LinkPairB at h
-  omega
 
 theorem linkPairB_false_at_120 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 120) K st) :
     False := by
@@ -129,24 +109,24 @@ theorem genCapLink_96_98 {K : Nat} (h : GenCapRangeB pBigBase (pBigBase + 98) K)
     GenCapRangeB pBigBase (pBigBase + 96) K ∨ LinkPairB pBigBase (pBigBase + 96) K 9 := by
   unfold GenCapRangeB at h
   rcases h with ⟨rfl, -⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩
-  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
-      Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl, rfl⟩))))))))))))
+  exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+    Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl, rfl⟩)))))))))))))
   all_goals exact absurd h2 (by omega)
 
 theorem genCapLink_102_104 {K : Nat} (h : GenCapRangeB pBigBase (pBigBase + 104) K) :
     GenCapRangeB pBigBase (pBigBase + 102) K ∨ LinkPairB pBigBase (pBigBase + 102) K 9 := by
   unfold GenCapRangeB at h
   rcases h with ⟨rfl, -⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩
-  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
-      Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl, rfl⟩)))))))))))))
+  exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+    Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl, rfl⟩))))))))))))))
   all_goals exact absurd h2 (by omega)
 
 theorem genCapLink_109_111 {K : Nat} (h : GenCapRangeB pBigBase (pBigBase + 111) K) :
     GenCapRangeB pBigBase (pBigBase + 109) K ∨ LinkPairB pBigBase (pBigBase + 109) K 8 := by
   unfold GenCapRangeB at h
   rcases h with ⟨rfl, -⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩
-  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
-      Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl, rfl⟩))))))))))))))
+  exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+    Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl, rfl⟩)))))))))))))))
   all_goals exact absurd h2 (by omega)
 
 
@@ -328,20 +308,20 @@ theorem basesDistB_succ_7 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw 
     · cases hem
       intro K J hKJ hK' hJ' hlK hlJ
       have hactK : ActB t.pc K t := actB_transfer_gen (pc' := 119) hpc
-        (by rw [tctl_next_pc, tctl_atJoin_pc, hpc]) hK'
+        (by rw [tctl_next_pc, tctl_putRel_pc, tctl_atJoin_pc, hpc]) hK'
         (by intro hR
             refine genCapRangeB_pred hR ?_
             intro n hn
-            refine genStarts_ne hn ?_
+            refine genStarts_ne (m := 118) hn ?_
             decide)
         (by intro st hL
             exact (linkPairB_false_at_119 hL).elim)
       have hactJ : ActB t.pc J t := actB_transfer_gen (pc' := 119) hpc
-        (by rw [tctl_next_pc, tctl_atJoin_pc, hpc]) hJ'
+        (by rw [tctl_next_pc, tctl_putRel_pc, tctl_atJoin_pc, hpc]) hJ'
         (by intro hR
             refine genCapRangeB_pred hR ?_
             intro n hn
-            refine genStarts_ne hn ?_
+            refine genStarts_ne (m := 118) hn ?_
             decide)
         (by intro st hL
             exact (linkPairB_false_at_119 hL).elim)
