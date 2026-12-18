@@ -10,6 +10,14 @@ public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.EmitB3
 public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.EmitB4
 public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.EmitB5
 public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.EmitB6
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.EmitB7
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.EmitB8
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.EmitB9
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.EmitB10
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.EmitB11
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.EmitB12
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.EmitB13
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.EmitB14
 
 @[expose] public section
 
@@ -165,7 +173,7 @@ theorem genB_emit {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     (hem : Emits x hw dur c i (t.atJoin (M.code p_big).joinAt) ins e t')
     (hev : x.event i = some e)
     (hev2 : ∀ f e0, x.event f = some e0 →
-      ((e0.ctx = c ∧ e0.ofHw = false) ∨ e0 = .crash) → (f, e0) ∈ (i, e) :: evs)
+      ((e0.ctx = c ∧ e0.ofHw = false) ∨ e0 = .crash) → i < f → (f, e0) ∈ evs)
     (hincr : ((i, e) :: evs).Pairwise (fun p q => p.1 < q.1))
     (hbform : ∀ f e0, f < nextIndex x evs → x.event f = some e0 →
       BEventFormBig hw.pageWords e0)
@@ -182,14 +190,11 @@ theorem genB_emit {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     fun f e0 hf hf0 => hbform f e0 (lt_of_le_of_lt hf hi_next) hf0
   have hgen1 : GenB x (i + 1) t'.pc t' := genB_emit_at F hdisj hwf hfresh rfl hhist hgenB hE hins
     hem hev hall0
-  have hev2_tail : ∀ f e0, x.event f = some e0 →
-      ((e0.ctx = 0 ∧ e0.ofHw = false) ∨ e0 = .crash) → i < f → (f, e0) ∈ evs :=
-    fun f e0 hf hc hif => mem_tail_of_index_gt (hev2 f e0 hf hc) hif
   have hmin : ∀ p ∈ evs, nextIndex x evs ≤ p.1 :=
     nextIndex_le_of_mem (List.pairwise_cons.mp hincr).2
   exact genB_transfer hall0 hi_next hgen1 (fun K => rfl) rfl (fun r => rfl)
     (fun base f e0 hf hf1 hf2 =>
-      let hq := noEndsAll_between hev2_tail hmin hbform base f e0 hf (by omega) hf2
+      let hq := noEndsAll_between hev2 hmin hbform base f e0 hf (by omega) hf2
       ⟨hq.1, hq.2.2.2.1, hq.2.2.2.2⟩)
 
 /-- At an address whose instruction ends a cell (a free, a quarantine or a
@@ -405,7 +410,7 @@ theorem capHistB_emit {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
     (hem : Emits x hw dur c i (t.atJoin (M.code p_big).joinAt) ins e t')
     (hev : x.event i = some e)
     (hev2 : ∀ f e0, x.event f = some e0 →
-      ((e0.ctx = c ∧ e0.ofHw = false) ∨ e0 = .crash) → (f, e0) ∈ (i, e) :: evs)
+      ((e0.ctx = c ∧ e0.ofHw = false) ∨ e0 = .crash) → i < f → (f, e0) ∈ evs)
     (hincr : ((i, e) :: evs).Pairwise (fun p q => p.1 < q.1))
     (hbform : ∀ f e0, f < nextIndex x evs → x.event f = some e0 →
       BEventFormBig hw.pageWords e0) :
@@ -417,14 +422,11 @@ theorem capHistB_emit {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
     | cons p rest => exact (List.pairwise_cons.mp hincr).1 p List.mem_cons_self
   have hcap1 : CapHistB x (i + 1) t' :=
     capHistB_emit_at F hfresh rfl hcapB hgenB hins hem hev
-  have hev2_tail : ∀ f e0, x.event f = some e0 →
-      ((e0.ctx = 0 ∧ e0.ofHw = false) ∨ e0 = .crash) → i < f → (f, e0) ∈ evs :=
-    fun f e0 hf hc hif => mem_tail_of_index_gt (hev2 f e0 hf hc) hif
   have hmin : ∀ p ∈ evs, nextIndex x evs ≤ p.1 :=
     nextIndex_le_of_mem (List.pairwise_cons.mp hincr).2
   refine capHistB_transfer (by omega) hcap1 (fun K => rfl) ?_
   intro f e0 hf hf1 hf2 h hends
-  have hq := noEndsAll_between hev2_tail hmin hbform h.base f e0 hf (by omega) hf2
+  have hq := noEndsAll_between hev2 hmin hbform h.base f e0 hf (by omega) hf2
   rcases hends with ⟨cf, d, shp, hcon⟩ | ⟨cf, hcon⟩ | ⟨cf, hcon⟩
   · exact hq.1 cf h d shp hcon rfl
   · exact hq.2.1 cf h hcon rfl
