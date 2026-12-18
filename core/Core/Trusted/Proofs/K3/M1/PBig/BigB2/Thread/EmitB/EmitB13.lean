@@ -204,21 +204,21 @@ theorem basesDistB_succ_8 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw 
       have hactK : ActB t.pc K t := actB_transfer_gen (pc' := 135) hpc
           (by rw [tctl_next_pc, tctl_atJoin_pc, hpc]) hK'
           (by intro hR
-                refine genCapRangeB_pred hR ?_
-                intro n hn
-                refine genStarts_ne hn ?_
-                decide)
+              refine genCapRangeB_pred hR ?_
+              intro n hn
+              refine genStarts_ne hn ?_
+              decide)
           (by intro st hL
-                exact (linkPairB_false_at_135 hL).elim)
+              exact (linkPairB_false_at_135 hL).elim)
       have hactJ : ActB t.pc J t := actB_transfer_gen (pc' := 135) hpc
           (by rw [tctl_next_pc, tctl_atJoin_pc, hpc]) hJ'
           (by intro hR
-                    refine genCapRangeB_pred hR ?_
-                    intro n hn
-                refine genStarts_ne hn ?_
-                decide)
+              refine genCapRangeB_pred hR ?_
+              intro n hn
+              refine genStarts_ne hn ?_
+              decide)
           (by intro st hL
-                exact (linkPairB_false_at_135 hL).elim)
+              exact (linkPairB_false_at_135 hL).elim)
       exact hE K J hKJ hactK hactJ (genB_alive hgenB hactK) (genB_alive hgenB hactJ)
     · cases hem
       · intro K J hKJ hK' hJ' hlK hlJ
@@ -234,8 +234,8 @@ theorem basesDistB_succ_8 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw 
         have hactJ : ActB t.pc J t := actB_transfer_gen (pc' := 136) hpc
           (by rw [tctl_next_pc, tctl_atJoin_pc, hpc]) hJ'
           (by intro hR
-                  refine genCapRangeB_pred hR ?_
-                  intro n hn
+              refine genCapRangeB_pred hR ?_
+              intro n hn
               refine genStarts_ne (m := 135) hn ?_
               decide)
           (by intro st hL
@@ -256,10 +256,10 @@ theorem basesDistB_succ_8 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw 
       have hactK : ActB t.pc K t := actB_transfer_gen (pc' := 137) hpc
         (by rw [tctl_next_pc, tctl_atJoin_pc, hpc]) hK'
         (by intro hR
-                refine genCapRangeB_pred hR ?_
-                intro n hn
-                refine genStarts_ne hn ?_
-                decide)
+            refine genCapRangeB_pred hR ?_
+            intro n hn
+            refine genStarts_ne hn ?_
+            decide)
         (by intro st hL
             exact (linkPairB_false_at_137 hL).elim)
       have hactJ : ActB t.pc J t := actB_transfer_gen (pc' := 137) hpc
