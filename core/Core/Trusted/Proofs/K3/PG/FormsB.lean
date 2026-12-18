@@ -49,7 +49,7 @@ theorem bform_not_fault {e : Ev} (h : BEventForm e) {l v : Nat} : e ≠ .fault l
   intro heq
   subst heq
   rcases h with hcase | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ | hcase |
-    ⟨pc, n, cell, w, sc, ds, hcase, -⟩ | ⟨cell, w, hcase⟩ | ⟨l', hcase⟩ <;>
+    ⟨pc, n, cell, w, sc, ds, hcase, -⟩ | ⟨cell, w, hcase⟩ | ⟨l', hcase⟩ | ⟨ld, hcase⟩ <;>
     simp only [reduceCtorEq] at hcase
 
 /-- A classified event is no spawn. -/
@@ -116,7 +116,7 @@ theorem bform_not_endCtx {e : Ev} (h : BEventForm e) {c : Nat} : e ≠ .endCtx c
 /-- Every classified event is filed under context `0`. -/
 theorem ctx0_of_bform {e : Ev} (h : BEventForm e) : e.ctx = 0 := by
   rcases h with rfl | ⟨dd, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl |
-    ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;> rfl
+    ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ | ⟨l, rfl⟩ <;> rfl
 
 /-- An execution from any event list is well formed. -/
 theorem ofList_wellFormed_any {evs : List Ev} {dom : Ctx → Nat} {dur : Option (Nat × Nat)} :
