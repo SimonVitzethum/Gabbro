@@ -435,7 +435,6 @@ theorem out_env_free {hw : Hw} (hconf1 : hw.confined 1 = true)
       · exact Or.inr hfail
   | fault =>
     simp only [OutsideStep, hf, Bool.false_eq_true, false_and] at hOut
-    cases hOut
   | lockWait => cases hOut
   | tick => cases hOut
   | touch => cases hOut
