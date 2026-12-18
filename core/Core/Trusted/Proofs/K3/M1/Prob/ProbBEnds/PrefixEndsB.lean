@@ -256,7 +256,7 @@ theorem hb_append_iff_ends {y : Execution} (hWF : y.WellFormed)
           · exact (hevZ i hi).symm.trans hiEv
           · exact (hevZ j hj).symm.trans hjEv
           · intro k hk1 hk2 hkcr
-            exact hnc hk1 hk2 ((hevZ k (by omega)).symm.trans hkcr)
+            exact hnc k hk1 hk2 ((hevZ k (by omega)).symm.trans hkcr)
           · rintro ⟨s, c0, d, hsj, hsp⟩
             exact hns ⟨s, c0, d, hsj, (hevZ s (by omega)).symm.trans hsp⟩
         · apply Hb.sw
@@ -270,7 +270,7 @@ theorem hb_append_iff_ends {y : Execution} (hWF : y.WellFormed)
           · exact (hevZ i hi).symm.trans hiEv
           · exact (hevZ j hj).symm.trans hjEv
           · intro k hk1 hk2 hkcr
-            exact hnc hk1 hk2 ((hevZ k (by omega)).symm.trans hkcr)
+            exact hnc k hk1 hk2 ((hevZ k (by omega)).symm.trans hkcr)
           · rintro ⟨s, c0, d, hsj, hsp⟩
             exact hns ⟨s, c0, d, hsj, (hevZ s (by omega)).symm.trans hsp⟩
     | trans h1 h2 ih1 ih2 =>
@@ -308,7 +308,7 @@ theorem hb_append_iff_ends {y : Execution} (hWF : y.WellFormed)
           · exact (hevZ i hi).trans hiEv
           · exact (hevZ j hj).trans hjEv
           · intro k hk1 hk2 hkcr
-            exact hnc hk1 hk2 ((hevZ k (by omega)).trans hkcr)
+            exact hnc k hk1 hk2 ((hevZ k (by omega)).trans hkcr)
           · rintro ⟨s, c0, d, hsj, hsp⟩
             exact hns ⟨s, c0, d, hsj, (hevZ s (by omega)).trans hsp⟩
         · apply Hb.sw
@@ -322,7 +322,7 @@ theorem hb_append_iff_ends {y : Execution} (hWF : y.WellFormed)
           · exact (hevZ i hi).trans hiEv
           · exact (hevZ j hj).trans hjEv
           · intro k hk1 hk2 hkcr
-            exact hnc hk1 hk2 ((hevZ k (by omega)).trans hkcr)
+            exact hnc k hk1 hk2 ((hevZ k (by omega)).trans hkcr)
           · rintro ⟨s, c0, d, hsj, hsp⟩
             exact hns ⟨s, c0, d, hsj, (hevZ s (by omega)).trans hsp⟩
     | trans h1 h2 ih1 ih2 =>
