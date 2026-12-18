@@ -156,8 +156,8 @@ theorem genB_emit_at_else_6b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                   | (apply hneg
                      exact Or.inl hR)
                   | (unfold GenCapRange GenCapRangeB at hR
-                     exact hneg (Or.inl (by unfold GenCapRange GenCapRangeB; clear * - hpc hpc'; omega)))
-                  | (exact absurd hR (by unfold GenCapRange GenCapRangeB; clear * - hpc hpc'; omega))
+                     exact hneg (Or.inl (by unfold GenCapRange GenCapRangeB; omega)))
+                  | (exact absurd hR (by unfold GenCapRange GenCapRangeB; omega))
                   | (apply hneg
                      try simp only [TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared, TCtl.atJoin,
                        ↓reduceIte]; done)
@@ -170,11 +170,12 @@ theorem genB_emit_at_else_6b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                        have hcrI := (⟨_, _, _, _, hev⟩ : x.Created i _ _ _ _ _ _ _)
                        have hcellnew := cellsAt_alloc_succ hev
                        exact hnocr i _ _ _ _ _ _ ⟨hcrI, hcellnew, fun hcon => by cases hcon⟩
-                     · refine (halloc ⟨_, _, _, _, _, _, _, _, _, _, _, hev⟩).elim)
+                     · apply halloc
+                       exact ⟨_, _, _, _, _, _, _, _, _, _, _, hev⟩
                   | (apply hneg
                      exact Or.inr ⟨s2, hL, hr⟩)
                   | (unfold LinkPair LinkPairB at hL
-                     exact hneg (Or.inl (by unfold GenCapRange GenCapRangeB; clear * - hpc hpc'; omega)))
+                     exact hneg (Or.inl (by unfold GenCapRange GenCapRangeB; omega)))
                   | (simp only [TCtl.put, ↓reduceIte] at hr
                      omega)
                   | (exact absurd hL (by unfold LinkPair LinkPairB; clear * - hpc hpc'; omega))
@@ -189,7 +190,8 @@ theorem genB_emit_at_else_6b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                        have hcrI := (⟨_, _, _, _, hev⟩ : x.Created i _ _ _ _ _ _ _)
                        have hcellnew := cellsAt_alloc_succ hev
                        exact hnocr i _ _ _ _ _ _ ⟨hcrI, hcellnew, fun hcon => by cases hcon⟩
-                     · refine (halloc ⟨_, _, _, _, _, _, _, _, _, _, _, hev⟩).elim)
+                     · apply halloc
+                       exact ⟨_, _, _, _, _, _, _, _, _, _, _, hev⟩
 ))
 
 end Gabbro.Core.Goal.M1.BigB
