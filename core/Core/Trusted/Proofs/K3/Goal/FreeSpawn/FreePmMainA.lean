@@ -55,11 +55,79 @@ theorem k3m1_preempt_aGuaranteesFree {M : CodeModel} (hE : M.elaborate = elabora
     simp only [pPreemptD, List.any_cons, List.any_nil, Bool.or_false]
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-    · exact pm_allSteps_allowed_free hallowed (by
-        intro s r hr
-        rcases hr with rfl | rfl | ⟨q₁, rfl⟩ | rfl | rfl | rfl | ⟨c, d, rd, rfl, -⟩ | ⟨c, cell, w, rfl, -⟩ |
-          ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ |
-          ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;> exact True.intro)
+    · refine pm_allSteps_transfer_free hf hc ?_ hinit hr'
+      intro u hu e v hstep k st hk
+      obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hpend⟩ := hu.1
+      obtain ⟨-, hev, -⟩ := cstep_pm_class_free hf hc hu hstep
+      rcases hev with (⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ |
+        ⟨d, cell, w, rfl, -, -⟩ | ⟨d, cell, w, rfl, -, -, -⟩ | ⟨d, cell, w, rfl, -⟩ |
+        ⟨q, d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ |
+        ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩) <;>
+        simp only [CEv.emit, Option.toList_some, Option.toList_none, List.cons_append,
+          List.nil_append] at hk
+      · have hlen := (List.getElem?_eq_some_iff.mp hk).1
+        simp only [List.length_cons, List.length_nil] at hlen
+        interval_cases k <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
+          Option.some.injEq] at hk <;> subst hk <;> exact True.intro
+      · have hlen := (List.getElem?_eq_some_iff.mp hk).1
+        simp only [List.length_cons, List.length_nil] at hlen
+        interval_cases k <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
+          Option.some.injEq] at hk <;> subst hk <;> exact True.intro
+      · have hlen := (List.getElem?_eq_some_iff.mp hk).1
+        simp only [List.length_cons, List.length_nil] at hlen
+        interval_cases k <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
+          Option.some.injEq] at hk <;> subst hk <;> exact True.intro
+      · have hlen := (List.getElem?_eq_some_iff.mp hk).1
+        simp only [List.length_cons, List.length_nil] at hlen
+        interval_cases k <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
+          Option.some.injEq] at hk <;> subst hk <;> exact True.intro
+      · have hlen := (List.getElem?_eq_some_iff.mp hk).1
+        simp only [List.length_cons, List.length_nil] at hlen
+        interval_cases k <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
+          Option.some.injEq] at hk <;> subst hk <;> exact True.intro
+      · have hlen := (List.getElem?_eq_some_iff.mp hk).1
+        simp only [List.length_cons, List.length_nil] at hlen
+        interval_cases k <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
+          Option.some.injEq] at hk <;> subst hk <;> exact True.intro
+      · have hlen := (List.getElem?_eq_some_iff.mp hk).1
+        simp only [List.length_cons, List.length_nil] at hlen
+        interval_cases k <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
+          Option.some.injEq] at hk <;> subst hk <;> exact True.intro
+      · have hlen := (List.getElem?_eq_some_iff.mp hk).1
+        simp only [List.length_cons, List.length_nil] at hlen
+        interval_cases k <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
+          Option.some.injEq] at hk <;> subst hk <;> exact True.intro
+      · have hlen := (List.getElem?_eq_some_iff.mp hk).1
+        simp only [List.length_cons, List.length_nil] at hlen
+        interval_cases k <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
+          Option.some.injEq] at hk <;> subst hk <;> exact True.intro
+      · have hlen := (List.getElem?_eq_some_iff.mp hk).1
+        simp only [List.length_cons, List.length_nil] at hlen
+        interval_cases k <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
+          Option.some.injEq] at hk <;> subst hk <;> exact True.intro
+      · have hlen := (List.getElem?_eq_some_iff.mp hk).1
+        simp only [List.length_cons, List.length_nil] at hlen
+        interval_cases k <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
+          Option.some.injEq] at hk <;> subst hk <;> exact True.intro
+      · have hlen := (List.getElem?_eq_some_iff.mp hk).1
+        simp only [List.length_cons, List.length_nil] at hlen
+        interval_cases k <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
+          Option.some.injEq] at hk <;> subst hk <;> exact True.intro
+      · have hlen := (List.getElem?_eq_some_iff.mp hk).1
+        simp only [List.length_cons, List.length_nil] at hlen
+        interval_cases k <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
+          Option.some.injEq] at hk <;> subst hk <;> exact True.intro
+      · have hlen := (List.getElem?_eq_some_iff.mp hk).1
+        simp only [List.length_cons, List.length_nil] at hlen
+        interval_cases k <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
+          Option.some.injEq] at hk <;> subst hk
+        have ho : OutsideStep (Decl.ofText p_preempt) h h.confined h.faults h.crashes u.ref
+            (Step.drainDev l) := by
+          cases hstep with
+          | env ho => exact ho
+        obtain ⟨-, c, ev, hmem, -⟩ := ho
+        rw [hpend] at hmem
+        cases hmem
     · exact pm_allSteps_allowed_free hallowed (by
         intro s r hr
         rcases hr with rfl | rfl | ⟨q₁, rfl⟩ | rfl | rfl | rfl | ⟨c, d, rd, rfl, -⟩ | ⟨c, cell, w, rfl, -⟩ |
@@ -70,7 +138,7 @@ theorem k3m1_preempt_aGuaranteesFree {M : CodeModel} (hE : M.elaborate = elabora
         intro s r hr
         rcases hr with rfl | rfl | ⟨q₁, rfl⟩ | rfl | rfl | rfl | ⟨c, d, rd, rfl, -⟩ | ⟨c, cell, w, rfl, -⟩ |
           ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ |
-          ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;> first | exact True.intro | exact rfl)
+          ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;> first | exact True.intro | exact rfl | (show Flows 0 0; rfl))
     · refine ⟨pm_allSteps_allowed_free hallowed (by
         intro s r hr
         rcases hr with rfl | rfl | ⟨q₁, rfl⟩ | rfl | rfl | rfl | ⟨c, d, rd, rfl, -⟩ | ⟨c, cell, w, rfl, -⟩ |
