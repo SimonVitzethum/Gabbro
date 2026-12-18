@@ -25,7 +25,7 @@ theorem inout_advances_of_chain_send {xs : Nat → Execution} {outside : Ctx →
     (xs (m + 1)).AdvancesIn outside 0 (xs m).size := by
   refine ⟨Ev.send 0 ⟨0, 0, v⟩ 0 false none, hm, rfl, rfl, ?_⟩
   intro d hh hcase
-  rcases hcase with ⟨a, hg⟩ | hg <;> cases hg
+  rcases hcase with ⟨a, shp, hg⟩ | ⟨shp, hg⟩ <;> cases hg
 
 /-- A fair event of context `0` at the ask-once family that is not the send is its
     ask, its tick or its touch. -/
@@ -135,7 +135,7 @@ theorem inout_progressesB_finite {M : CodeModel} {txt : String} {base : Nat}
     refine Or.inr ⟨Execution.ofList (evList y ++ tail) (M.initDom txt) none, hzE, hExt,
       hNoBad, (evList y).length + k, by rw [hlen]; exact Nat.le_add_right _ _, ?_⟩
     refine ⟨Ev.send 0 ⟨0, 0, v⟩ 0 false none, hevSend, rfl, rfl, fun d hh hcase => ?_⟩
-    rcases hcase with ⟨a, hg⟩ | hg <;> cases hg
+    rcases hcase with ⟨a, shp, hg⟩ | ⟨shp, hg⟩ <;> cases hg
   · exact (bformInout_not_spawn (b_class_inout F hrows hx i (.spawn c0 c d) hi)
       rfl).elim
 
