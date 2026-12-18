@@ -101,7 +101,9 @@ theorem guess_act_early_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
       · exact ⟨hw.dur (Instr.ask 7) (u.uarch (hw.timingCell (u.ref.dom 0))) (ctlView (u.ctl 0) (Instr.ask 7)),
           hw.timingCell (u.ref.dom 0),
           hw.touch (u.uarch (hw.timingCell (u.ref.dom 0))) (Instr.ask 7)
-          (touchOf (u.ctl 0) ((u.ctl 0).atJoin (elaborateText p_guess)).next (Instr.ask 7)), _, _, by rw [show ((u.ctl 0).atJoin (elaborateText p_guess)).reg 7 = 0 from hreg7 (by omega)], hpc⟩
+
+          (touchOf (u.ctl 0) ((u.ctl 0).atJoin (elaborateText p_guess)).next (Instr.ask 7)), _, _,
+          by rw [show ((u.ctl 0).atJoin (elaborateText p_guess)).reg 7 = 0 from hreg7 (by omega)], hpc⟩
     · -- take at `13`
       rw [hpc, guess_instr_elab] at hinstr
       simp only [show ¬((13 : Nat) = 10) by omega,
@@ -186,10 +188,13 @@ theorem guess_act_early_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
           from hreg8 (by omega) (by omega), hask1 (by omega) (by omega)]
         rfl
       · intro h; change (u.ctl 0).pc + 1 < 27 at h; show u.ref.ended 0 = false; exact hendedLt (by omega)
-      · exact Or.inr (Or.inl ⟨hw.dur (Instr.ask 8) (u.uarch (hw.timingCell (u.ref.dom 0))) (ctlView (u.ctl 0) (Instr.ask 8)),
+      · exact Or.inr (Or.inl ⟨hw.dur (Instr.ask 8) (u.uarch (hw.timingCell (u.ref.dom 0))) (ctlView (u.ctl 0)
+          (Instr.ask 8)),
           hw.timingCell (u.ref.dom 0),
           hw.touch (u.uarch (hw.timingCell (u.ref.dom 0))) (Instr.ask 8)
-          (touchOf (u.ctl 0) ((u.ctl 0).atJoin (elaborateText p_guess)).next (Instr.ask 8)), _, _, by rw [show ((u.ctl 0).atJoin (elaborateText p_guess)).reg 8 = 1 from hreg8 (by omega) (by omega)], hpc⟩)
+
+          (touchOf (u.ctl 0) ((u.ctl 0).atJoin (elaborateText p_guess)).next (Instr.ask 8)), _, _,
+          by rw [show ((u.ctl 0).atJoin (elaborateText p_guess)).reg 8 = 1 from hreg8 (by omega) (by omega)], hpc⟩)
     · -- take at `16`
       rw [hpc, guess_instr_elab] at hinstr
       simp only [show ¬((16 : Nat) = 10) by omega,
