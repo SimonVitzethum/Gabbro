@@ -154,7 +154,7 @@ theorem k3_bGuarantees : ∀ p h, M0.accepts p → M0.rowsHold p h → h.faults 
     · intro i ev c hh hi huses
       rcases hform i ev hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
         ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | hd <;>
-        rw [heq] at huses <;> cases huses
+        first | (rw [heq] at huses; cases huses) | (obtain ⟨ld, hd2⟩ := hd; cases hd2)
     · intro f g base gen hf _
       rcases hf with ⟨c, hh, d, shp, he⟩ | ⟨c, hh, he⟩ | ⟨c, hh, he⟩
       · exact (hno_free f c hh d shp he.1).elim
@@ -169,7 +169,7 @@ theorem k3_bGuarantees : ∀ p h, M0.accepts p → M0.rowsHold p h → h.faults 
     · intro i e a c m hi hcite _
       rcases hform i e hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m2, heq, -, -⟩ | heq |
         ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | hd <;>
-        rw [heq] at hcite <;> cases hcite
+        first | (rw [heq] at hcite; cases hcite) | (obtain ⟨ld, hd2⟩ := hd; cases hd2)
     · intro i c m ch r a hi
       rcases hform i _ hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m2, heq, -, -⟩ | heq |
         ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | hd
@@ -219,7 +219,7 @@ theorem k3_bGuarantees : ∀ p h, M0.accepts p → M0.rowsHold p h → h.faults 
            cases hr)
         | (rw [heq]
            exact True.intro)
-        | (obtain ⟨ld, hd2⟩ := hd; cases hd2)
+        | (obtain ⟨ld, hd2⟩ := hd; rw [hd2]; show ∀ r, (M0.decl p0).reach 0 = some r → 0 ∈ r.1; intro r hr; rw [hreach 0] at hr; cases hr)
   · intro j c q hi
     exact (hno_ask j c q hi).elim
   · refine ⟨fun i c d hi => (hno_spawn i c 0 d hi).elim,
@@ -231,12 +231,12 @@ theorem k3_bGuarantees : ∀ p h, M0.accepts p → M0.rowsHold p h → h.faults 
     · intro i j e l _ _ _ _ hi hlm
       rcases hform i e hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
         ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l2, heq⟩ | hd <;>
-        rw [heq] at hlm <;> rcases hlm with hu | hu <;>
-        simp only [Ev.ReadsMem, Ev.WritesMem] at hu
+        first | (rw [heq] at hlm; rcases hlm with hu | hu <;> simp only [Ev.ReadsMem, Ev.WritesMem] at hu) |
+          (obtain ⟨ld, hd2⟩ := hd; cases hd2)
     · intro i j e e' l hi _ hwm _
       rcases hform i e hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
         ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l2, heq⟩ | hd <;>
-        rw [heq] at hwm <;> simp only [Ev.WritesMem] at hwm
+        first | (rw [heq] at hwm; simp only [Ev.WritesMem] at hwm) | (obtain ⟨ld, hd2⟩ := hd; cases hd2)
     · intro i j e l c hh hi hlm _
       rcases hform i e hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
         ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l2, heq⟩ | hd <;>
@@ -246,7 +246,8 @@ theorem k3_bGuarantees : ∀ p h, M0.accepts p → M0.rowsHold p h → h.faults 
     · intro i e c hh hi huse
       rcases hform i e hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
         ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | hd <;>
-        rw [heq] at huse <;> rcases huse with hu | ⟨d, a, shp, hu⟩ | ⟨d, shp, hu⟩ <;> cases hu
+        first | (rw [heq] at huse; rcases huse with hu | ⟨d, a, shp, hu⟩ | ⟨d, shp, hu⟩ <;> cases hu) |
+          (obtain ⟨ld, hd2⟩ := hd; cases hd2)
     · intro a base size gen owner label kind purpose b n _ hdur
       rw [hdurable] at hdur
       cases hdur
