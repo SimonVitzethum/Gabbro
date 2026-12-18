@@ -350,7 +350,7 @@ theorem r10_run_a {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
     rw [href6]
     show (Step.apply a5.ref (.grant 0 1 ⟨0, 0, true⟩ none 0)).held 1 =
       [⟨0, 0, true⟩]
-    rw [(apply_grant_fields a5.ref 0 1 ⟨0, 0, true⟩ none).1, updAtSelf, hheld5]
+    rw [(apply_grant_fields a5.ref 0 1 ⟨0, 0, true⟩ none 0).1, updAtSelf, hheld5]
   have hctl1_6 : (a6.ctl 1) = (a5.ctl 1) := hoth6 1 (show (1 : Nat) ≠ 0 by omega)
   have hinstr6 : (M.code r10).instr 9 = some (.const 2 1) := by
     have h0 := r10_instr hE (i := 8) (s := .const (.num 2) 1)

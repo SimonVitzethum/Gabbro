@@ -168,6 +168,13 @@ theorem memStepPred_event {M : CodeModel} {txt : String} {base : Nat}
         cases hk
     · exact ⟨cellb, hcellsb, Nat.le_refl b, hlayout, fun _ => hexec6, by show (0 : Nat) < 1; omega, by show b - b + 1 ≤ cellb.size; simp only [hsizeb, Nat.sub_self]; exact Nat.succ_le_succ (Nat.zero_le 511)⟩
     · intro _
+      have hcellLabel2 : cellLabel u.ref ⟨b, g, true⟩ = (u.ref.cells b).elim 0 Cell.label := by
+        unfold cellLabel
+        rw [hcellsb]
+        dsimp only
+        rw [if_pos ⟨hgenb, by rw [hstateb]; decide⟩]
+        rfl
+      rw [hcellLabel2]
       exact hflow
     · intro i hi
       cases hi
