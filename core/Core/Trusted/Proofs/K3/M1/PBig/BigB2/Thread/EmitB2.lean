@@ -145,8 +145,8 @@ theorem genB_emit_at_else_3 {M : CodeModel} (F : PBigFacts M) {x : Execution} {h
                 | (unfold LinkPair LinkPairB at h1; simp only [hpc] at h1; omega)
                 | exact absurd h1 (by simp only [hpc]; omega)
                 | (simp only [TCtl.put, ↓reduceIte, Nat.zero_mod] at hr2; exact absurd rfl hr2)
-                skip
-
+                | exact hnocr i _ _ _ _ _ _ ⟨_, _, _, _, hev, cellsAt_alloc_succ hev,
+                    by intro hcon; cases hcon⟩
                 | (rcases hdisj with hneg | hneg <;> first
                      | exact hneg (Or.inr ⟨st2, h1, hr2⟩)
                      | exact (hneg rfl).elim)))
