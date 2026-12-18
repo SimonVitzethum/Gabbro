@@ -159,7 +159,7 @@ theorem genB_emit_at_else_6b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                      exact hneg (Or.inl (by unfold GenCapRange GenCapRangeB; clear * - hpc hpc'; omega)))
                   | (exact absurd hR (by unfold GenCapRange GenCapRangeB; clear * - hpc hpc'; omega))
                   | (apply hneg
-                     simp only [TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared, TCtl.atJoin,
+                     try simp only [TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared, TCtl.atJoin,
                        ↓reduceIte]; done)
               · first
                   | (have hcrI := (⟨_, _, _, _, hev⟩ : x.Created i _ _ _ _ _ _ _)
@@ -173,11 +173,17 @@ theorem genB_emit_at_else_6b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                      omega)
                   | (exact absurd hL (by unfold LinkPair LinkPairB; clear * - hpc hpc'; omega))
                   | (apply hneg
-                     simp only [TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared, TCtl.atJoin,
+                     try simp only [TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared, TCtl.atJoin,
                        ↓reduceIte]; done)
-                  | (have hcrI := (⟨_, _, _, _, hev⟩ : x.Created i _ _ _ _ _ _ _)
-                    have hcellnew := cellsAt_alloc_succ hev
-                    exact hnocr i _ _ _ _ _ _ ⟨hcrI, hcellnew, fun hcon => by cases hcon⟩)
+                  | (by_cases halloc : ∃ c b sz g ow lb kd pu du ly shp,
+                       e = .alloc c b sz g ow lb kd pu du ly shp
+                     · obtain ⟨c1, b1, sz1, g1, ow1, l1, kd1, pu1, du1, ly1, shp1, heq⟩ :=
+                         halloc
+                       cases heq
+                       have hcrI := (⟨_, _, _, _, hev⟩ : x.Created i _ _ _ _ _ _ _)
+                       have hcellnew := cellsAt_alloc_succ hev
+                       exact hnocr i _ _ _ _ _ _ ⟨hcrI, hcellnew, fun hcon => by cases hcon⟩
+                     · exact (halloc ⟨_, _, _, _, _, _, _, _, _, _, _, hev⟩).elim)
 ))
 
 end Gabbro.Core.Goal.M1.BigB
