@@ -29,9 +29,15 @@ theorem admissibleStart_iff (s : State) :
     refine ⟨rfl, ?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, ?_, rfl, rfl, rfl, rfl, rfl,
       rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
     · funext l
-      cases hb : (State.empty s.dom s.durRegion).inDurable l <;> simp [State.at, State.inDurable, hb]
+      show (if (State.empty s.dom s.durRegion).inDurable l then s.durable l else 0) =
+        (if (State.empty s.dom s.durRegion).inDurable l then
+          (if (State.empty s.dom s.durRegion).inDurable l then s.durable l else 0) else 0)
+      split <;> first | rfl | (split <;> rfl)
     · funext l
-      cases hb : (State.empty s.dom s.durRegion).inDurable l <;> simp [State.at, State.inDurable, hb]
+      show (if (State.empty s.dom s.durRegion).inDurable l then s.durable l else 0) =
+        (if (State.empty s.dom s.durRegion).inDurable l then
+          (if (State.empty s.dom s.durRegion).inDurable l then s.durable l else 0) else 0)
+      split <;> first | rfl | (split <;> rfl)
 
 /-- Every declared empty start is catalogue-conformant. -/
 theorem admissibleStart_empty (dom : Ctx → Domain) (dur : Option (Nat × Nat)) :
@@ -62,10 +68,8 @@ theorem State.at_zero (dom : Ctx → Domain) (dur : Option (Nat × Nat)) :
     State.at dom dur (fun _ => 0) = State.empty dom dur := by
   have h0 : ∀ l, (if (State.empty dom dur).inDurable l then (fun _ => 0) l else 0) = 0 := by
     intro l
-    cases hb : (State.empty dom dur).inDurable l <;> simp [hb]
-  simp only [State.at, State.empty, State.mk.injEq]
-  exact ⟨rfl, funext h0, rfl, trivial, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, funext h0, rfl,
-    rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl,
-    rfl, trivial, rfl, rfl, rfl, rfl⟩
+    cases hb : (State.empty dom dur).inDurable l <;> simp only [hb, Bool.false_eq_true, if_false, if_true]
+  unfold State.at
+  congr 1 <;> first | rfl | exact funext h0
 
 end Gabbro.Core.Ref
