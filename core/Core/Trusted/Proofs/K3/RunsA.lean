@@ -50,7 +50,7 @@ def P0RefInv (s : State) : Prop :=
   (∀ c, s.dom c = 0) ∧ (∀ c, s.startDom c = 0) ∧
   (∀ l, s.cells l = none) ∧ (∀ l, s.word l = 0) ∧ (∀ l, s.durable l = 0) ∧
   s.durRegion = none ∧ s.asked = [] ∧ s.askedBy = [] ∧ s.prompted = [] ∧ s.dirty = [] ∧
-  ∀ p ∈ s.received, p.1 = 0 ∧ p.2.label = 0 ∧ p.2.payload < 2 ^ 64
+  (∀ p ∈ s.received, p.1 = 0 ∧ p.2.label = 0 ∧ p.2.payload < 2 ^ 64) ∧ s.devPending = []
 
 /-- The invariant of the states reachable at `p0`: the reference invariant, context `0` at
     program counter `0` or `1`, every other context at its entry `0`, and every control
@@ -137,6 +137,7 @@ theorem p0RefInv_init : P0RefInv (M0.init p0).ref := by
     exact hdurable
   · intro p hp
     cases hp
+  · rfl
 
 /-- The start state of `M0` at `p0` keeps the invariant. -/
 theorem p0Inv_init : P0Inv (M0.init p0) := by
@@ -161,23 +162,23 @@ theorem p0_ctx_eq_zero {u : CSys} (hu : P0Inv u) {c : Ctx} (hst : u.ref.started 
 /-- A tick keeps the reference invariant: it charges the elapsed times only. -/
 theorem p0RefInv_tick {s : State} (hs : P0RefInv s) (c : Ctx) (d : Nat) (rd : Bool) :
     P0RefInv (Step.apply s (.tick c d rd)) := by
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13⟩ := hs
-  exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13⟩
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14⟩ := hs
+  exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14⟩
 
 /-- A transient run keeps the reference invariant: it charges the elapsed time only. -/
 theorem p0RefInv_spec {s : State} (hs : P0RefInv s) (c : Ctx) (pc n cell w : Nat)
     (sc : List TChoice) (ds : Nat) :
     P0RefInv (Step.apply s (.spec c pc n cell w sc ds)) := by
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13⟩ := hs
-  exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13⟩
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14⟩ := hs
+  exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14⟩
 
 /-- A receive of context `0` at label `0` with a word payload keeps the reference invariant
     when nothing was asked: the answer is recorded, nothing is prompted. -/
 theorem p0RefInv_recv {s : State} (hs : P0RefInv s) {m : Msg} (hl : m.label = 0)
     (hp : m.payload < 2 ^ 64) :
     P0RefInv (Step.apply s (.recv 0 m)) := by
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13⟩ := hs
-  refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, ?_, h12, ?_⟩
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14⟩ := hs
+  refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, ?_, h12, ?_, h14⟩
   · show (if (0, m.qid) ∈ s.askedBy then s.prompted ++ [(0, m)] else s.prompted) = []
     rw [h10]
     simp only [List.not_mem_nil, ↓reduceIte]
@@ -193,9 +194,9 @@ theorem p0RefInv_recv {s : State} (hs : P0RefInv s) {m : Msg} (hl : m.label = 0)
     no cell, the durable words (all `0`) as words, and no question, answer or mark. -/
 theorem p0RefInv_crash {s : State} (hs : P0RefInv s) :
     P0RefInv (Step.apply s .crash) := by
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, -, -, -, -, -⟩ := hs
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, -, -, -, -, -, -⟩ := hs
   refine ⟨fun c => rfl, fun c => rfl, fun c => h4 c, h4, ?_, fun l => h7 l, h7, h8, rfl, rfl,
-    rfl, rfl, ?_⟩
+    rfl, rfl, ?_, rfl⟩
   · intro l
     show (s.cells l).map (fun cell => { cell with state := CellState.freed }) = none
     rw [h5 l]
@@ -206,8 +207,8 @@ theorem p0RefInv_crash {s : State} (hs : P0RefInv s) :
 /-- A write-back keeps the reference invariant: the word written back is `0`. -/
 theorem p0RefInv_writeBack {s : State} (hs : P0RefInv s) (l : Loc) :
     P0RefInv (Step.apply s (.writeBack l)) := by
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13⟩ := hs
-  refine ⟨h1, h2, h3, h4, h5, h6, ?_, h8, h9, h10, h11, ?_, h13⟩
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14⟩ := hs
+  refine ⟨h1, h2, h3, h4, h5, h6, ?_, h8, h9, h10, h11, ?_, h13, h14⟩
   · intro x
     show upd s.durable l (s.word l) x = 0
     by_cases hx : x = l
@@ -253,6 +254,7 @@ theorem outsideStep_p0_class {h : Hw} (hf : h.faults = false) {s : State} (hs : 
     (∃ c m, r = .recv c m ∧ c = 0 ∧ m.label = 0 ∧ m.payload < 2 ^ 64) ∨ r = .crash ∨
     ∃ l, r = .writeBack l := by
   obtain ⟨hout, hqlab, -, -, -, -, -, -, -, -, -⟩ := p0_declAt
+  have hpend : s.devPending = [] := hs.2.2.2.2.2.2.2.2.2.2.2.2.2
   cases r <;> simp only [OutsideStep, hout, hf, Bool.false_eq_true, false_and] at hOut
   · refine Or.inl ⟨_, _, rfl, ?_, ?_, hOut.2.2⟩
     · have hst := hOut.1
@@ -264,6 +266,9 @@ theorem outsideStep_p0_class {h : Hw} (hf : h.faults = false) {s : State} (hs : 
       exact hl
   · exact Or.inr (Or.inl rfl)
   · exact Or.inr (Or.inr ⟨_, rfl⟩)
+  · obtain ⟨c, v, hc⟩ := hOut.2
+    rw [hpend] at hc
+    cases hc
 
 /-- Step classification at `p0`: from an invariant state, a step of machine A at `p0` under
     fault-free hardware keeps the invariant, its event is a send, a jump, a receive, a crash,
