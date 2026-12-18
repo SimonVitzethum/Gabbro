@@ -55,7 +55,7 @@ theorem out_act_free_mid {hw : Hw} (hpw : hw.pageWords ≠ 0)
       have hauth : authMsg u.ref 0 ((u.ctl 0).atJoin (elaborateText p_out)) none = none :=
         rfl
       rw [hreg3a, hshp0, hcap1a, hauth]
-      refine ⟨⟨outRefInv_tick (outRefInv_grant href0 rfl ⟨cell, hcells, hgen.symm, hstate⟩)
+      refine ⟨⟨outRefInv_tick (@outRefInv_grant hw u.ref href0 0 1 ⟨b, g, true⟩ none rfl ⟨cell, hcells, hgen.symm, hstate⟩)
           0 _ (Instr.grant 1 3 none).readsArrival,
         fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
         hendedOther, ctlBook_next (ctlBook_atJoin hbook), ?_, ?_, ?_, ?_,
