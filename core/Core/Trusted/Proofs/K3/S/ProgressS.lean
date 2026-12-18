@@ -322,7 +322,7 @@ theorem k3_s_progresses {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
             simp only [sClassP0] at hclass
         | splitTrap _ _ _ _ _ _ _ _ =>
             simp only [sClassP0] at hclass
-        | outsideOffer _ _ _ _ =>
+        | outsideOffer _ _ _ _ _ =>
             simp only [sClassP0] at hclass
         | udTrap _ _ _ _ _ =>
             simp only [sClassP0] at hclass
@@ -470,7 +470,7 @@ theorem k3_s_progresses {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
       simp only [sClassP0] at hclass
   | splitTrap _ _ _ _ _ _ _ _ =>
       simp only [sClassP0] at hclass
-  | outsideOffer _ _ _ _ =>
+  | outsideOffer _ _ _ _ _ =>
       simp only [sClassP0] at hclass
   | udTrap _ _ _ _ _ =>
       simp only [sClassP0] at hclass

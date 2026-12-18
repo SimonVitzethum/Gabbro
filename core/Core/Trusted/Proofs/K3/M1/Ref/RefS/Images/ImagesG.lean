@@ -251,7 +251,7 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
       · have h5 := hcode5 5 (Nat.le_refl 5)
         rw [hrip, h5] at hcode
         rcases hcode with h | h <;> cases h
-  | outsideOffer hk hdone hcode hblocks =>
+  | outsideOffer hk hdone hcode hblocks _ =>
       obtain ⟨rfl, rfl⟩ := inOut_thread_eq hthreads hk
       rcases hphase with ⟨hrip, hraxe, hrdx, hrdi, hblocked_t, hbuf_t, hseen⟩ |
         ⟨hrip, hraxe, hrdx, hrdi, hblocked_t, hbuf_t, hseen⟩ |

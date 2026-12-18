@@ -129,7 +129,7 @@ theorem jmp_inv {img : S.SImage} {hw : S.SHw}
         exfalso
         rw [ht0rip, hcode0] at hcode
         rcases hcode with h | h <;> cases h
-    | outsideOffer hk hdone hcode hblocks =>
+    | outsideOffer hk hdone hcode hblocks _ =>
         obtain ⟨rfl, rfl⟩ := hk0t hk
         exfalso
         rw [ht0rip, hcode0] at hcode

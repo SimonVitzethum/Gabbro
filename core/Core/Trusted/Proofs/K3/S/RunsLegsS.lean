@@ -126,7 +126,7 @@ theorem s_step_thread0 {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) 
       show ((s.threads 0).map _).isSome = true
       rw [Option.isSome_map]
       exact hex
-  | outsideOffer hk hd hcode hblocks => exact hex
+  | outsideOffer hk hd hcode hblocks _ => exact hex
   | udTrap hk hd hb hfetch hstopn =>
       rename_i k t
       have hk0 : k = 0 := hk_of_thread hk

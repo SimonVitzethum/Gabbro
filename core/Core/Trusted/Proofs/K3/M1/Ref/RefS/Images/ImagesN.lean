@@ -247,7 +247,7 @@ theorem port6_preserve {img : S.SImage} {hw : S.SHw}
                 exact hmem
             · rw [hdone_t] at hdone
               cases hdone
-        | outsideOffer hk hdone hcode hblocks =>
+        | outsideOffer hk hdone hcode hblocks _ =>
             obtain ⟨rfl, rfl⟩ := inOut_thread_eq hthreads hk
             rcases hphase with ⟨hrip, -, -, -, -, -⟩ | ⟨hrip, -, -, -, -, -⟩ |
               ⟨hrip, -, -, -, -, -⟩ | ⟨-, hrip, -⟩
