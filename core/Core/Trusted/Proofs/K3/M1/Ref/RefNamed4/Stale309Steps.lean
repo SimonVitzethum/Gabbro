@@ -44,7 +44,8 @@ noncomputable def r309staleTakeCtl (M : CodeModel) (u : CSys) (c : Ctx) : Ctl :=
   let l := (u.ctl c).atJoin (M.code r309stale)
   { l with
     msg := upd l.msg 9 (newestReceived u.ref c (l.reg 3)),
-    msgLab := upd l.msgLab 9 (joinLabel (l.lab 3) l.ctlLab),
+    msgLab := upd l.msgLab 9 (joinLabel
+      (joinLabel (l.lab 3) ((newestReceived u.ref c (l.reg 3)).elim 0 Msg.label)) l.ctlLab),
     taken := upd l.taken 9 u.ref.received.length,
     pc := l.pc + 1 }
 
