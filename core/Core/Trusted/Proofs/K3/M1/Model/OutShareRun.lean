@@ -67,7 +67,7 @@ theorem out_instr9 {M : CodeModel} (hE : M.elaborate = elaborateText) :
 
 /-- The instruction at address `10` of `p_out`. -/
 theorem out_instr10 {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    (M.code p_out).instr 17 = some (.const 3 1) := by
+    (M.code p_out).instr 15 = some (.const 3 1) := by
   rw [out_code_eq hE]
   have h := pOut_code 7 (.const (.num 3) 1) rfl
   simpa only [Nat.reduceAdd, pOutD, List.length_cons, List.length_nil, elaborateStmt,
@@ -83,7 +83,7 @@ theorem out_instr11 {M : CodeModel} (hE : M.elaborate = elaborateText) :
 
 /-- The instruction at address `12` of `p_out`. -/
 theorem out_instr12 {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    (M.code p_out).instr 15 = some (.const 3 1) := by
+    (M.code p_out).instr 17 = some (.const 3 1) := by
   rw [out_code_eq hE]
   have h := pOut_code 9 (.const (.num 3) 1) rfl
   simpa only [Nat.reduceAdd, pOutD, List.length_cons, List.length_nil, elaborateStmt,
