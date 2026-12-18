@@ -237,7 +237,7 @@ theorem pBig_protect_formX {h : Hw} {s : State} {c : Ctx} {via : Cap}
 
 /-- The components of a grant step in classified form at `p_big`. -/
 theorem pBig_grant_formX {h : Hw} {s : State} {c dst : Ctx} {cap : Cap} {a : Option Msg}
-    (hf : PBigFormX h s (.grant c dst cap a)) :
+    {shp : Label} (hf : PBigFormX h s (.grant c dst cap a shp)) :
     (c = 0 ∧ dst = 1 ∧ a = none ∧ Usable s 0 cap) ∨
       (c = 1 ∧ dst ≠ 1 ∧ a = none ∧ Usable s 1 cap) := by
   rcases hf.1 with ⟨c', dd', rd', heq, -⟩ | ⟨c', cell', w', heq, -⟩ | ⟨c', pc, n, cell', w', sc, ds, heq, -⟩ |
@@ -252,8 +252,8 @@ theorem pBig_grant_formX {h : Hw} {s : State} {c dst : Ctx} {cap : Cap} {a : Opt
     cases heq
 
 /-- The components of a share step in classified form at `p_big`. -/
-theorem pBig_share_formX {h : Hw} {s : State} {c dst : Ctx} {cap : Cap}
-    (hf : PBigFormX h s (.share c dst cap)) :
+theorem pBig_share_formX {h : Hw} {s : State} {c dst : Ctx} {cap : Cap} {shp : Label}
+    (hf : PBigFormX h s (.share c dst cap shp)) :
     (c = 0 ∧ dst = 1 ∧ Usable s 0 cap) ∨ (c = 1 ∧ dst ≠ 1 ∧ Usable s 1 cap) := by
   rcases hf.1 with ⟨c', dd', rd', heq, -⟩ | ⟨c', cell', w', heq, -⟩ | ⟨c', pc, n, cell', w', sc, ds, heq, -⟩ |
       ⟨cell', w', heq⟩ | ⟨m, heq, -⟩ | heq | ⟨l, heq⟩ | ⟨cap', ev, aa, dd', cell', heq, -⟩ |
