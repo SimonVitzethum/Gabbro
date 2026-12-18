@@ -84,11 +84,10 @@ theorem out_act_free_late {hw : Hw} (hpw : hw.pageWords ≠ 0)
         rw [hcap1a, cellLabel_progCell hprog]
         simp only [(ctlBook_atJoin hbook).2.1 1, ctlLab_atJoin_zero hbook, joinLabel,
           Nat.or_zero, Nat.zero_or]
-        rfl
       obtain ⟨cell, hcells, hstate, hgen, hsize, hkind, hlab2, hlay, hexec2, hpurp, hown,
         halign2, hbnd⟩ := hprog
       cases hexec
-      rw [hreg3a, hcap1a, hshp0]
+      rw [hreg3a, hshp0, hcap1a]
       refine ⟨⟨outRefInv_tick (outRefInv_share href0 rfl ⟨cell, hcells, hgen.symm, hstate⟩)
           0 _ (Instr.share 1 3).readsArrival,
         fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
