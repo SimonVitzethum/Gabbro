@@ -175,12 +175,21 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
         | preempt o c' =>
           have hout := ho.1
           have hoc : o ≠ c := fun h => by rw [h, hc] at hout; cases hout
-          refine simInv_other (fun e' he' => ?_) rfl rfl hinv
-          rw [he] at he'
-          rw [← Option.some.inj he']
-          exact not_mine hoc rfl
+          have hev : ∀ e, (readX dom dR run).event τ = some e → ¬ Mine c e := by
+            intro e' he'
+            rw [he] at he'
+            rw [← Option.some.inj he']
+            exact not_mine hoc rfl
+          by_cases hc' : c' = c
+          · subst hc'
+            rcases hinv with ⟨t, hup, hown, _⟩ | ⟨he2, τs, t, dm, hlt, hup, hS⟩
+            · exact Or.inl ⟨t, Upto.other hup hev, hown, Or.inr (Or.inr (upd_self _ _ _))⟩
+            · exact Or.inr ⟨upd_self _ _ _, τs, t, dm, by omega, hup,
+                { hS with rest := Stopped.other hS.rest hev }⟩
+          · refine simInv_other hev rfl ?_ hinv
+            exact upd_other _ _ (fun h => hc' h.symm)
         | devWrite o via ev =>
-          obtain ⟨hout, _, _, hctxo, _⟩ := ho
+          obtain ⟨hout, _, _, _, hctxo, _⟩ := ho
           have hoc : o ≠ c := fun h => by rw [h, hc] at hout; cases hout
           refine simInv_other (fun e' he' => ?_) rfl rfl hinv
           rw [he] at he'
@@ -195,7 +204,7 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
           rw [← Option.some.inj he']
           exact not_mine_hw rfl rfl
         | flushDev o loc gen =>
-          have hout := ho.1
+          have hout : decl.outside o = true := ho
           have hoc : o ≠ c := fun h => by rw [h, hc] at hout; cases hout
           refine simInv_other (fun e' he' => ?_) rfl rfl hinv
           rw [he] at he'
