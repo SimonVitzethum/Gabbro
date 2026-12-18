@@ -114,10 +114,12 @@ theorem inoutInvFree_init {M : CodeModel} {txt : String} {base : Nat}
       fun r _ => (hctl 0).2.1 r |>.2.2.2.2.1,
       hmsg1inv,
       fun r _ => (hctl 0).2.1 r |>.2.2.2.2.2⟩,
-    fun _ => ⟨haskedBy0, hasked0, hmsg1, (hctl 0).2.1 1 |>.2.2.2.2.2⟩,
-    ?_, ?_, ?_, ?_⟩
+    ?_, ?_, ?_, ?_, ?_⟩
+  · intro _
+    exact ⟨haskedBy0, hasked0, hmsg1, (hctl 0).2.1 1 |>.2.2.2.2.2⟩
   · intro hle
-    have hpc : (⟨s, ctl, fun _ => 0, []⟩.ctl 0).pc = base := (hctl 0).1.trans (F.entryEq 0)
+    have hpc : (ctl 0).pc = base := (hctl 0).1.trans (F.entryEq 0)
+    change base + 1 ≤ (ctl 0).pc at hle
     omega
   · show (ctl 0).taken 1 ≤ s.received.length
     rw [(hctl 0).2.1 1 |>.2.2.2.2.2]
@@ -126,8 +128,8 @@ theorem inoutInvFree_init {M : CodeModel} {txt : String} {base : Nat}
     rw [hmsg1] at hm
     cases hm
   · intro hbad
-    have hpc : (⟨s, ctl, fun _ => 0, []⟩.ctl 0).pc = base := (hctl 0).1.trans (F.entryEq 0)
-    rcases hbad with hbad | hbad <;> rw [hpc] at hbad <;> omega
+    have hpc : (ctl 0).pc = base := (hctl 0).1.trans (F.entryEq 0)
+    rcases hbad with hbad | hbad <;> change (ctl 0).pc = _ at hbad <;> rw [hpc] at hbad <;> omega
 
 /-- The context of a step from a free-start invariant state which has started is `0`. -/
 theorem inout_ctx_eq_zero_free {base : Nat} {u : CSys} (hu : InoutInvFree base u) {c : Ctx}
