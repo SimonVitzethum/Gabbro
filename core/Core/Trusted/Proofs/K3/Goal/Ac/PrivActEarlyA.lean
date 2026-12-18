@@ -245,7 +245,8 @@ theorem priv_act_early_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFault
         change (u.ctl 0).pc + 1 < 35 at h
         show u.ref.ended 0 = false
         exact hendedLt (by omega)
-      · refine Or.inl ⟨_, _, _, _, _, ?_, hpc⟩
+      · refine Or.inl ?_
+        refine ⟨_, _, _, _, _, ?_, hpc⟩
         rw [hreg7v]
     · -- take at `14`
       rw [hpc, priv_instr_elab] at hinstr
@@ -412,7 +413,8 @@ theorem priv_act_early_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFault
         change (u.ctl 0).pc + 1 < 35 at h
         show u.ref.ended 0 = false
         exact hendedLt (by omega)
-      · refine Or.inr (Or.inl ⟨_, _, _, _, _, ?_, hpc⟩)
+      · refine Or.inr (Or.inl ?_
+        refine ⟨_, _, _, _, _, ?_, hpc⟩)
         rw [hreg8v]
     · -- take at `17`
       rw [hpc, priv_instr_elab] at hinstr
