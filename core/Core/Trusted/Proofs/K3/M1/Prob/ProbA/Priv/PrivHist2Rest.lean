@@ -85,8 +85,42 @@ theorem priv_hist_facts_step_none {M : CodeModel} (hE : M.elaborate = elaborateT
     (20 ≤ ((lastState (M.init p_priv) (h0 ++ [match (randomDraw (Decl.ofText p_priv) (privAdv hw (M.init p_priv) a h0).1).map (fun r => r.2.2) with | some val => withDraw (Decl.ofText p_priv) (lastState (M.init p_priv) h0) (privAdv hw (M.init p_priv) a h0) d | none => privAdv hw (M.init p_priv) a h0])).ctl 0).pc →
       1 ≤ asksBy 0 2 (h0 ++ [match (randomDraw (Decl.ofText p_priv) (privAdv hw (M.init p_priv) a h0).1).map (fun r => r.2.2) with | some val => withDraw (Decl.ofText p_priv) (lastState (M.init p_priv) h0) (privAdv hw (M.init p_priv) a h0) d | none => privAdv hw (M.init p_priv) a h0])) := by
   set u := lastState (M.init p_priv) h0 with hu
-  rcases hpcEnd with ⟨hpcu, hendu⟩ | ⟨hpcu, hendu, -⟩
-  · sorry
-  · sorry
+  have hstarted : u.ref.started 0 = true := priv_started0 hinv
+  have hAdv : privAdv hw (M.init p_priv) a h0 =
+      actChoice (elaborateText p_priv) hw u 0 :=
+    schedAdv_act (code := elaborateText p_priv) (hw := hw) hcond hrecvAt
+  have hrnd : randomDraw (Decl.ofText p_priv) (privAdv hw (M.init p_priv) a h0).1 =
+      none := by
+    rw [hAdv]
+    exact randomDraw_actChoice _ _ _ _ _
+  have hmatch : (match (randomDraw (Decl.ofText p_priv)
+        (privAdv hw (M.init p_priv) a h0).1).map (fun r => r.2.2) with
+      | some val => withDraw (Decl.ofText p_priv) u (privAdv hw (M.init p_priv) a h0) d
+      | none => privAdv hw (M.init p_priv) a h0) =
+      privAdv hw (M.init p_priv) a h0 :=
+    match_map_none_gen (u := u) (d := d) (show ((randomDraw (Decl.ofText p_priv)
+      (privAdv hw (M.init p_priv) a h0).1).map (fun r => r.2.2)) = none from by
+    rw [hrnd]
+    simp only [Option.map_none])
+  rw [hmatch]
+  rw [hAdv]
+  have hlast : lastState (M.init p_priv) (h0 ++ [actChoice (elaborateText p_priv) hw u 0]) =
+      (actChoice (elaborateText p_priv) hw u 0).2 := lastState_append_singleton_gen
+  rw [hlast]
+  obtain ⟨i, hi⟩ := priv_instr_exists_of_inv hf hc hinv hcond.2
+  obtain ⟨r, vv, dd, cell, w, rd, hrdef, hf1⟩ := priv_actChoice_form hi
+  have hstep := (priv_actChoice_step hf hc hinv hcond.2).1
+  have hinv' := (priv_actChoice_step hf hc hinv hcond.2).2
+  have hactc := (priv_class hf hc hinv hstep).2.1 r vv dd cell w rd hf1
+  have hacts' : actsCount 0
+      (h0 ++ [actChoice (elaborateText p_priv) hw u 0]) = actsCount 0 h0 + 1 := by
+    rw [actsCount_append, hf1]
+    rfl
+  have hrec' : (actChoice (elaborateText p_priv) hw u 0).2.ref.received =
+      u.ref.received := priv_actChoice_received hi
+  refine ⟨hinv', ?_, priv_hist_facts_step_none_rest hE hf hc ha hinv hpcEnd hnewest hform hask0 hask1 hask2 hcond hrecvAt hd⟩
+  · rcases hpcEnd with ⟨hpcu, hendu⟩ | ⟨hpcu, hendu, -⟩
+    · sorry
+    · sorry
 
 end Gabbro.Core.Goal.M1
