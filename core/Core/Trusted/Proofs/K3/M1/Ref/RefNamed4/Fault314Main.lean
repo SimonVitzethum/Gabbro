@@ -71,6 +71,19 @@ theorem no314_writeBack {i l : Nat} (hi : evs314[i]? = some (.writeBack l)) :
   rcases hc with h | h | h <;>
     simp only [markEv314, tickEv314, touchEv314, reduceCtorEq] at h
 
+theorem no314_drainDev {i l : Nat} (hi : evs314[i]? = some (.drainDev l)) :
+    False := by
+  have hc := evs314_cases hi
+  rcases hc with h | h | h <;>
+    simp only [markEv314, tickEv314, touchEv314, reduceCtorEq] at h
+
+theorem no314_devWrite {i : Nat} {hh : Handle} {e : Event}
+    (hi : evs314[i]? = some (.devWrite hh e)) :
+    False := by
+  have hc := evs314_cases hi
+  rcases hc with h | h | h <;>
+    simp only [markEv314, tickEv314, touchEv314, reduceCtorEq] at h
+
 theorem no314_lockWait {i c l : Nat} (hi : evs314[i]? = some (.lockWait c l)) :
     False := by
   have hc := evs314_cases hi
@@ -395,7 +408,9 @@ theorem k3m1_nv314 {M : CodeModel} (hE : M.elaborate = elaborateText)
       fun i hi => (no314_crash hi).elim,
       fun _ => mca314,
       fun i cell w hi => (no314_noise hi).elim,
-      fun i l hi => (no314_writeBack hi).elim, ?_, rfl⟩,
+      fun i l hi => (no314_writeBack hi).elim,
+      fun i l hi => (no314_drainDev hi).elim,
+      fun i hh e hi => (no314_devWrite hi).elim, ?_, rfl⟩,
       r314mark_durable_none.symm, ?_, ?_,
       fun i l v hi => (no314_fault hi).elim,
       fun i c b s g o l kk p du ly shp hi => (no314_alloc hi).elim⟩
