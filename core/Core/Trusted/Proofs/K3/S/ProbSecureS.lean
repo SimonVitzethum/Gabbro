@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.S.ViewStepS
+public import Core.Trusted.Proofs.K3.M1.Prob.FreshDraw
 
 @[expose] public section
 
@@ -192,6 +193,11 @@ theorem k3_s_probSecure {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
         apply ih
         · rwa [hA] at hstep_reach
         · exact hstep_reach'
+  have hrandom : ∀ q, (M0.simage p0).decl.random q = [] := by
+    intro q
+    rw [p0_simage_decl]
+    exact p0_sdeclOf.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 q
+  simp only [Gabbro.Core.Goal.M1.ProbFresh.probSF_eq_probS_of_noRandom hrandom]
   exact key k [] ReachedG.nil ReachedG.nil
 
 end Gabbro.Core.Goal

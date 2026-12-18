@@ -190,8 +190,17 @@ theorem k3_s_sharesKept {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
     ending, no almost-sure ending, no expected bound, no privacy and no guessing bound. -/
 theorem k3_s_probGuaranteesS {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
     (hhw : M0.hwOkS p0 hw) : S.ProbGuaranteesS (M0.simage p0) os hw := by
-  intro _ A _
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  have hrandom : ∀ q, (M0.simage p0).decl.random q = [] := by
+    intro q
+    rw [p0_simage_decl]
+    exact p0_sdeclOf.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 q
+  refine ⟨?_, ?_⟩
+  · intro q ws hws hne
+    rw [hrandom q] at hws
+    subst hws
+    exact (hne rfl).elim
+  · intro A _
+    refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro c n p r hends
     rw [p0_decl_fields.2.2.2.2.2.2.2.2.2.2.1] at hends
     exact (List.not_mem_nil hends).elim
