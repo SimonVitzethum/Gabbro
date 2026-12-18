@@ -10,13 +10,13 @@ open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
 /-!
-  Acting-step classification at `p_out` from a free start, addresses `16` to `20`:
+  Acting-step classification at `p_out` from a free start, addresses `17` to `21`:
   context `0` grants the first cell to the outside party `1`, allocates the second
   page or fails into the sending loop, shares the second cell with `1`, revokes it,
-  and sends at label `0` in the loop at `24`.
+  and sends at label `0` in the loop at `25`.
 -/
 
-/-- Acting-step classification at `p_out` from a free start, addresses `16` to `20`. -/
+/-- Acting-step classification at `p_out` from a free start, addresses `17` to `21`. -/
 theorem out_act_free_mid {hw : Hw} (hpw : hw.pageWords ≠ 0)
     {u : CSys} (hu : InvOutFree hw u)
     (hpcr : (u.ctl 0).pc = 17 ∨ (u.ctl 0).pc = 18 ∨ (u.ctl 0).pc = 19 ∨
@@ -33,7 +33,7 @@ theorem out_act_free_mid {hw : Hw} (hpw : hw.pageWords ≠ 0)
   | act hfin hout hstarted hended hinstr hexec =>
     have hphase' := hphase hended
     rcases hpcr with hpc | hpc | hpc | hpc | hpc
-    · -- grant at `16`
+    · -- grant at `17`
       rw [hpc, out_instr17] at hinstr
       simp only [Option.some.injEq] at hinstr
       subst hinstr
@@ -65,7 +65,7 @@ theorem out_act_free_mid {hw : Hw} (hpw : hw.pageWords ≠ 0)
           ⟨b, g, 0, _, _, _, _, _, rfl, hpc, rfl, ⟨cell, hcells, hgen, hstate⟩, hcap1, hheld0⟩))))⟩
       · show CtlBook (upd u.ctl 0 _ c); rw [updAtOther _ _ hc]; exact (hother c hc).2
       ·         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-          (Or.inr (Or.inl (by change (u.ctl 0).pc + 1 = 17; omega))))))))))
+          (Or.inr (Or.inl (by change (u.ctl 0).pc + 1 = 18; omega))))))))))
       · intro _
         exact (atJoin_reg (code := elaborateText p_out) 3).trans (hreg3f (by omega))
       · intro h
@@ -83,7 +83,7 @@ theorem out_act_free_mid {hw : Hw} (hpw : hw.pageWords ≠ 0)
       · intro h; change (u.ctl 0).pc + 1 = _ at h; omega
       · intro h
         rcases h with h | h | h <;> change (u.ctl 0).pc + 1 = _ at h <;> omega
-    · -- const at `17`
+    · -- const at `18`
       rw [hpc, out_instr18] at hinstr
       simp only [Option.some.injEq] at hinstr
       subst hinstr
@@ -97,7 +97,7 @@ theorem out_act_free_mid {hw : Hw} (hpw : hw.pageWords ≠ 0)
         Or.inl ⟨_, _, _, _, _, rfl⟩⟩
       · show CtlBook (upd u.ctl 0 _ c); rw [updAtOther _ _ hc]; exact (hother c hc).2
       ·         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-          (Or.inl (by change (u.ctl 0).pc + 1 = 18; omega)))))))))))
+          (Or.inl (by change (u.ctl 0).pc + 1 = 19; omega)))))))))))
       · intro _
         show upd ((u.ctl 0).atJoin (elaborateText p_out)).reg 3 (1 % 2 ^ 64) 3 = 1
         rw [updAtSelf]
@@ -115,7 +115,7 @@ theorem out_act_free_mid {hw : Hw} (hpw : hw.pageWords ≠ 0)
       · intro h; change (u.ctl 0).pc + 1 = _ at h; omega
       · intro h
         rcases h with h | h | h <;> change (u.ctl 0).pc + 1 = _ at h <;> omega
-    · -- allocP at `18`
+    · -- allocP at `19`
       rw [hpc, out_instr19] at hinstr
       simp only [Option.some.injEq] at hinstr
       subst hinstr
@@ -144,7 +144,7 @@ theorem out_act_free_mid {hw : Hw} (hpw : hw.pageWords ≠ 0)
           Or.inr (Or.inl ⟨_, _, _, _, _, _, rfl, Or.inr hpc, hover, hfreed, halign, hbound⟩)⟩
         · show CtlBook (upd u.ctl 0 _ c); rw [updAtOther _ _ hc]; exact (hother c hc).2
         · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-            (Or.inr (Or.inl (by change (u.ctl 0).pc + 1 = 19; omega))))))))))))
+            (Or.inr (Or.inl (by change (u.ctl 0).pc + 1 = 20; omega))))))))))))
         · intro _
           change upd ((u.ctl 0).atJoin (elaborateText p_out)).reg 9 (1 % 2 ^ 64) 3 = 1
           rw [updAtOther _ _ (by omega : (3 : Nat) ≠ 9)]
@@ -188,7 +188,7 @@ theorem out_act_free_mid {hw : Hw} (hpw : hw.pageWords ≠ 0)
           Or.inr (Or.inr (Or.inl ⟨_, _, _, _, _, rfl, Or.inr hpc⟩))⟩
         · show CtlBook (upd u.ctl 0 _ c); rw [updAtOther _ _ hc]; exact (hother c hc).2
         · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-            (Or.inr (Or.inl (by change (u.ctl 0).pc + 1 = 19; omega))))))))))))
+            (Or.inr (Or.inl (by change (u.ctl 0).pc + 1 = 20; omega))))))))))))
         · intro _
           change upd ((u.ctl 0).atJoin (elaborateText p_out)).reg 9 (0 % 2 ^ 64) 3 = 1
           rw [updAtOther _ _ (by omega : (3 : Nat) ≠ 9)]
@@ -212,7 +212,7 @@ theorem out_act_free_mid {hw : Hw} (hpw : hw.pageWords ≠ 0)
         · intro h; change (u.ctl 0).pc + 1 = _ at h; omega
         · intro h
           rcases h with h | h | h <;> change (u.ctl 0).pc + 1 = _ at h <;> omega
-    · -- branch at `19`
+    · -- branch at `20`
       rw [hpc, out_instr20] at hinstr
       simp only [Option.some.injEq] at hinstr
       subst hinstr
@@ -231,17 +231,17 @@ theorem out_act_free_mid {hw : Hw} (hpw : hw.pageWords ≠ 0)
           · intro _
             exact (atJoin_reg (code := elaborateText p_out) 3).trans (hreg3f (by omega))
           · intro h
-            rcases h with h | h <;> change (21 : Nat) = _ at h <;> omega
+            rcases h with h | h <;> change (22 : Nat) = _ at h <;> omega
           · intro h
-            change (21 : Nat) = _ at h; omega
-          · intro h; change (21 : Nat) = _ at h; omega
-          · intro h; change (21 : Nat) = _ at h; omega
+            change (22 : Nat) = _ at h; omega
+          · intro h; change (22 : Nat) = _ at h; omega
+          · intro h; change (22 : Nat) = _ at h; omega
           · intro h
-            rcases h with h | h | h | h | h <;> change (21 : Nat) = _ at h <;> omega
+            rcases h with h | h | h | h | h <;> change (22 : Nat) = _ at h <;> omega
           · intro h
-            rcases h with h | h <;> change (21 : Nat) = _ at h <;> omega
-          · intro h; change (21 : Nat) = _ at h; omega
-          · intro h; change (21 : Nat) = _ at h; omega
+            rcases h with h | h <;> change (22 : Nat) = _ at h <;> omega
+          · intro h; change (22 : Nat) = _ at h; omega
+          · intro h; change (22 : Nat) = _ at h; omega
           · intro _
             exact ⟨b, g, hcap1, hprog, hheld0⟩
         · exfalso
@@ -260,7 +260,7 @@ theorem out_act_free_mid {hw : Hw} (hpw : hw.pageWords ≠ 0)
             Or.inl ⟨_, _, _, _, _, rfl⟩⟩
           · show CtlBook (upd u.ctl 0 _ c); rw [updAtOther _ _ hc]; exact (hother c hc).2
           · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-              (Or.inr (Or.inr (Or.inr (Or.inl (by change (u.ctl 0).pc + 1 = 20; omega)))))))))))))
+              (Or.inr (Or.inr (Or.inr (Or.inl (by change (u.ctl 0).pc + 1 = 21; omega)))))))))))))
           · intro _
             exact (atJoin_reg (code := elaborateText p_out) 3).trans (hreg3f (by omega))
           · intro h
@@ -279,7 +279,7 @@ theorem out_act_free_mid {hw : Hw} (hpw : hw.pageWords ≠ 0)
             exact ⟨hreg9eq, hcap1⟩
           · intro h
             rcases h with h | h | h <;> change (u.ctl 0).pc + 1 = _ at h <;> omega
-    · -- jump at `20`
+    · -- jump at `21`
       rw [hpc, out_instr21] at hinstr
       simp only [Option.some.injEq] at hinstr
       subst hinstr
@@ -295,18 +295,18 @@ theorem out_act_free_mid {hw : Hw} (hpw : hw.pageWords ≠ 0)
       · intro _
         exact (atJoin_reg (code := elaborateText p_out) 3).trans (hreg3f (by omega))
       · intro h
-        rcases h with h | h <;> change (24 : Nat) = _ at h <;> omega
+        rcases h with h | h <;> change (25 : Nat) = _ at h <;> omega
       · intro h
-        change (24 : Nat) = _ at h; omega
-      · intro h; change (24 : Nat) = _ at h; omega
-      · intro h; change (24 : Nat) = _ at h; omega
+        change (25 : Nat) = _ at h; omega
+      · intro h; change (25 : Nat) = _ at h; omega
+      · intro h; change (25 : Nat) = _ at h; omega
       · intro h
-        rcases h with h | h | h | h | h <;> change (24 : Nat) = _ at h <;> omega
+        rcases h with h | h | h | h | h <;> change (25 : Nat) = _ at h <;> omega
       · intro h
-        rcases h with h | h <;> change (24 : Nat) = _ at h <;> omega
-      · intro h; change (24 : Nat) = _ at h; omega
-      · intro h; change (24 : Nat) = _ at h; omega
+        rcases h with h | h <;> change (25 : Nat) = _ at h <;> omega
+      · intro h; change (25 : Nat) = _ at h; omega
+      · intro h; change (25 : Nat) = _ at h; omega
       · intro h
-        rcases h with h | h | h <;> change (24 : Nat) = _ at h <;> omega
+        rcases h with h | h | h <;> change (25 : Nat) = _ at h <;> omega
 
 end Gabbro.Core.Goal.M1.Ac
