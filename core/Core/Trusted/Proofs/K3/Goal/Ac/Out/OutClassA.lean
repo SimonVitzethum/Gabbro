@@ -319,14 +319,18 @@ theorem out_env_free {hw : Hw} (hconf1 : hw.confined 1 = true)
       by_cases hdd0 : dd = 0
       · subst hdd0
         change (⟨b, g, true⟩ : Cap) ∈ upd (upd u.ref.held 1
-          ((u.ref.held 1).filter fun x => decide (x ≠ cap)) 0 (cap :: u.ref.held 0) 0)
+          ((u.ref.held 1).filter fun x => decide (x ≠ cap))) 0 (cap :: u.ref.held 0) 0)
         rw [updAtSelf]
         exact List.mem_cons_of_mem _ hmem
       · change (⟨b, g, true⟩ : Cap) ∈ upd (upd u.ref.held 1
           ((u.ref.held 1).filter fun x => decide (x ≠ cap))) dd (cap :: u.ref.held dd) 0
         rw [updAtOther _ _ (Ne.symm hdd0), updAtOther _ _ (by omega : (0 : Nat) ≠ 1)]
         exact hmem
-    refine ⟨hph.1, hph.2.1, ?_, hph.2.2.2.1, ?_, hph.2.2.2.2.2.1, ?_⟩
+    refine ⟨?_, hph.2.1, ?_, hph.2.2.2.1, ?_, hph.2.2.2.2.2.1, ?_⟩
+    · intro hpc10
+      rcases hph.1 hpc10 with ⟨hreg9eq, b, g, hcap1, hprog, hheld0⟩ | hfail
+      · exact Or.inl ⟨hreg9eq, b, g, hcap1, hprog, hheld0T b g hheld0⟩
+      · exact Or.inr hfail
     · intro hpc12
       obtain ⟨b, g, hcap1, hreg9eq, hprog, hheld0⟩ := hph.2.2.1 hpc12
       exact ⟨b, g, hcap1, hreg9eq, hprog, hheld0T b g hheld0⟩
@@ -335,20 +339,7 @@ theorem out_env_free {hw : Hw} (hconf1 : hw.confined 1 = true)
       exact ⟨b, g, hcap1, hprog⟩
     · intro hpc19
       rcases hph.2.2.2.2.1 hpc19 with ⟨hreg9eq, b, g, hcap1, hprog, hheld0⟩ | hfail
-      · refine Or.inl ⟨hreg9eq, b, g, hcap1, ?_, hheld0⟩
-        obtain ⟨cell, hcells, hstate, hgen, hsize, hkind2, hlab2, hlay, hexec2, hpurp,
-          hown, halign2, hbnd⟩ := hprog
-        have hne : base ≠ b := by
-          intro hb
-          subst hb
-          have hfr := hfreedbase cell hcells
-          rw [hstate] at hfr
-          cases hfr
-        refine ⟨cell, ?_, hstate, hgen, hsize, hkind2, hlab2, hlay, hexec2, hpurp, hown,
-          halign2, hbnd⟩
-        change upd u.ref.cells base _ b = some cell
-        rw [updAtOther _ _ (Ne.symm hne)]
-        exact hcells
+      · exact Or.inl ⟨hreg9eq, b, g, hcap1, hprog, hheld0T b g hheld0⟩
       · exact Or.inr hfail
     · intro hpc21
       obtain ⟨b, g, hcap1, hprog, hheld0⟩ := hph.2.2.2.2.2.2 hpc21
@@ -374,7 +365,7 @@ theorem out_env_free {hw : Hw} (hconf1 : hw.confined 1 = true)
   | persist => cases hOut
   | crash =>
     simp only [OutsideStep] at hOut
-    have hpcv : (((⟨Step.crash.apply u.ref, afterOutside (elaborateText p_out) Step.crash
+    have hpcv : ((⟨Step.crash.apply u.ref, afterOutside (elaborateText p_out) Step.crash
         u.ctl, u.uarch, u.timeline⟩ : CSys).ctl 0).pc = 8 := out_entry_elab 0
     refine ⟨⟨outRefInv_crash href0, fun c _ => ⟨?_, ctlBook_init _ c⟩, fun c _ => rfl,
       ctlBook_init _ 0, Or.inl (out_entry_elab 0), fun h => by
@@ -427,7 +418,11 @@ theorem out_env_free {hw : Hw} (hconf1 : hw.confined 1 = true)
       · change (⟨b, g, true⟩ : Cap) ∈ upd u.ref.held dd (cap :: u.ref.held dd) 0
         rw [updAtOther _ _ (Ne.symm hdd0)]
         exact hmem
-    refine ⟨hph.1, hph.2.1, ?_, hph.2.2.2.1, ?_, hph.2.2.2.2.2.1, ?_⟩
+    refine ⟨?_, hph.2.1, ?_, hph.2.2.2.1, ?_, hph.2.2.2.2.2.1, ?_⟩
+    · intro hpc10
+      rcases hph.1 hpc10 with ⟨hreg9eq, b, g, hcap1, hprog, hheld0⟩ | hfail
+      · exact Or.inl ⟨hreg9eq, b, g, hcap1, hprog, hheld0T b g hheld0⟩
+      · exact Or.inr hfail
     · intro hpc12
       obtain ⟨b, g, hcap1, hreg9eq, hprog, hheld0⟩ := hph.2.2.1 hpc12
       exact ⟨b, g, hcap1, hreg9eq, hprog, hheld0T b g hheld0⟩
