@@ -253,8 +253,8 @@ theorem hb_append_iff_ends {y : Execution} (hWF : y.WellFormed)
           apply Or.inr
           apply Or.inl
           refine ⟨hh, e, a, d, c, h2, ?_, ?_, hbase, hgen, hlt, ?_, hctx, ?_⟩
-          · exact (hevZ _ hi).symm.trans hiEv
-          · exact (hevZ _ hj).symm.trans hjEv
+          · exact (hevZ _ hi).trans hiEv
+          · exact (hevZ _ hj).trans hjEv
           · intro k hk1 hk2 hkcr
             exact hnc k hk1 hk2 ((hevZ k (by omega)).symm.trans hkcr)
           · rintro ⟨s, c0, d, hsj, hsp⟩
@@ -267,8 +267,8 @@ theorem hb_append_iff_ends {y : Execution} (hWF : y.WellFormed)
           apply Or.inr
           apply Or.inr
           refine ⟨hh, e, c, h2, ?_, ?_, hbase, hgen, hlt, ?_, hctx, ?_⟩
-          · exact (hevZ _ hi).symm.trans hiEv
-          · exact (hevZ _ hj).symm.trans hjEv
+          · exact (hevZ _ hi).trans hiEv
+          · exact (hevZ _ hj).trans hjEv
           · intro k hk1 hk2 hkcr
             exact hnc k hk1 hk2 ((hevZ k (by omega)).symm.trans hkcr)
           · rintro ⟨s, c0, d, hsj, hsp⟩
@@ -305,8 +305,8 @@ theorem hb_append_iff_ends {y : Execution} (hWF : y.WellFormed)
           apply Or.inr
           apply Or.inl
           refine ⟨hh, e, a, d, c, h2, ?_, ?_, hbase, hgen, hlt, ?_, hctx, ?_⟩
-          · exact (hevZ _ hi).trans hiEv
-          · exact (hevZ _ hj).trans hjEv
+          · exact (hevZ _ hi).symm.trans hiEv
+          · exact (hevZ _ hj).symm.trans hjEv
           · intro k hk1 hk2 hkcr
             exact hnc k hk1 hk2 ((hevZ k (by omega)).trans hkcr)
           · rintro ⟨s, c0, d, hsj, hsp⟩
@@ -319,8 +319,8 @@ theorem hb_append_iff_ends {y : Execution} (hWF : y.WellFormed)
           apply Or.inr
           apply Or.inr
           refine ⟨hh, e, c, h2, ?_, ?_, hbase, hgen, hlt, ?_, hctx, ?_⟩
-          · exact (hevZ _ hi).trans hiEv
-          · exact (hevZ _ hj).trans hjEv
+          · exact (hevZ _ hi).symm.trans hiEv
+          · exact (hevZ _ hj).symm.trans hjEv
           · intro k hk1 hk2 hkcr
             exact hnc k hk1 hk2 ((hevZ k (by omega)).trans hkcr)
           · rintro ⟨s, c0, d, hsj, hsp⟩
