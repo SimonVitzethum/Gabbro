@@ -127,7 +127,7 @@ theorem implStep_f1_class {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab
         simp only [f1JumpLabel, Option.some.injEq, Prod.mk.injEq] at hcr
         cases hcr.1
   | env hout =>
-    rcases outsideStep_f1_class houtD hqlab hu.1 hout with (⟨c, m, rfl, hc0, hl2, hp2⟩ | rfl | ⟨x, rfl⟩ | ⟨fl, fv, rfl, hv⟩)
+    rcases outsideStep_f1_class houtD hqlab hu.1 hout with (⟨c, m, rfl, hc0, hl2, hp2⟩ | rfl | ⟨x, rfl⟩ | ⟨fl, fv, rfl, hv⟩ | ⟨x, rfl⟩)
     · subst hc0
       have hrecv : l = some (.env (.recv 0 m), false) := by
         have hun : CEv.untimed (.env (.recv 0 m)) = .env (.recv 0 m) := rfl
@@ -233,6 +233,32 @@ theorem implStep_f1_class {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab
         cases hln.1
       · intro hcr
         rw [hfault] at hcr
+        simp only [Option.some.injEq, Prod.mk.injEq] at hcr
+        cases hcr.1
+    · have hdrain : l = some (.env (.drainDev x), false) := by
+        have hun : CEv.untimed (.env (.drainDev x)) = .env (.drainDev x) := rfl
+        have hro : readsOthers (M.code p) u (.env (.drainDev x)) = false := rfl
+        rw [hl]
+        simp only [Option.map_some, hun, hro]
+      have hpcnext : ((⟨Step.apply u.ref (.drainDev x),
+          afterOutside (M.code p) (.drainDev x) u.ctl, u.uarch, u.timeline⟩ : CSys).ctl 0).pc =
+          (u.ctl 0).pc := rfl
+      refine ⟨hinv, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+        ⟨x, hdrain⟩))))))), ?_, ?_, ?_, fun _ => hpcnext, ?_⟩
+      · intro hs2
+        rw [hdrain] at hs2
+        simp only [f1SendLabel, Option.some.injEq, Prod.mk.injEq] at hs2
+        cases hs2.1
+      · intro hj
+        rw [hdrain] at hj
+        simp only [f1JumpLabel, Option.some.injEq, Prod.mk.injEq] at hj
+        cases hj.1
+      · intro cell w hln
+        rw [hdrain] at hln
+        simp only [f1NoiseLabel, Option.some.injEq, Prod.mk.injEq] at hln
+        cases hln.1
+      · intro hcr
+        rw [hdrain] at hcr
         simp only [Option.some.injEq, Prod.mk.injEq] at hcr
         cases hcr.1
   | spec hfin hout hstarted hended hpcEq hwin htrans =>
