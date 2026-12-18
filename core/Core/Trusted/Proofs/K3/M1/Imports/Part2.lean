@@ -364,3 +364,7 @@ public import Core.Trusted.Proofs.K3.Goal.Ac.PrivActEarlyA
 public import Core.Trusted.Proofs.K3.Goal.Ac.PrivActMidA
 public import Core.Trusted.Proofs.K3.Goal.Ac.PrivActLateA
 public import Core.Trusted.Proofs.K3.Goal.Ac.PrivClassA
+public import Core.Trusted.Proofs.K3.Goal.FreeSessCRunsA
+public import Core.Trusted.Proofs.K3.Goal.FreeSessCActA
+public import Core.Trusted.Proofs.K3.Goal.FreeSessCClassA
+public import Core.Trusted.Proofs.K3.Goal.FreeSessCGuaranteesA
