@@ -195,12 +195,12 @@ theorem p0_io_one : (M0.simage p0).io.output 1 = (fun args => some (args.getD 0 
 /-- A host keeping the contract of `p0` answers call `1` only with the empty list of stores: the
     contract's `fills` is nowhere. -/
 theorem p0_os_call1_ps_nil {os : S.Os} (hos : S.OsOk (M0.scontract p0) os) :
-    ∀ args view mapped r ps, os.answer 1 args view mapped r ps → ps = [] := by
-  intro args view mapped r ps hans
+    ∀ hist args view mapped r ps, os.answer hist 1 args view mapped r ps → ps = [] := by
+  intro hist args view mapped r ps hans
   cases ps with
   | nil => rfl
   | cons p ps =>
-      obtain ⟨-, -, a, len, hfills, -, -⟩ := hos.stores 1 args view mapped r (p :: ps) hans p (by
+      obtain ⟨-, -, a, len, hfills, -, -⟩ := hos.stores hist 1 args view mapped r (p :: ps) hans p (by
         simp only [List.mem_cons, eq_self_iff_true, true_or])
       have hio : (M0.scontract p0).io = S.genericContract.io := p0_scontract.1
       rw [hio] at hfills
@@ -254,7 +254,7 @@ def p0Inv (s : S.SState) : Prop :=
     t.rip ≤ 7 ∧ (1 ≤ t.rip → t.reg .rdx = 0) ∧ (2 ≤ t.rip → t.reg .rdi = 0) ∧
     (3 ≤ t.rip → t.reg .rsi = 0) ∧ (4 ≤ t.rip → t.rip ≤ 6 → t.reg .rcx = 0) ∧
     (5 ≤ t.rip → t.reg .r8 = 0) ∧ (t.rip = 6 → t.reg .rax = 1)) ∧
-  s.flushing = [] ∧ s.mapped = []
+  s.flushing = [] ∧ s.mapped = [] ∧ s.stopping = []
 
 /-- The classification of a step from a state satisfying `p0Inv`: an execution of a move or of the jump
     back by thread `0`, the output call `1` of thread `0` with channel, question, payload and the last
@@ -276,7 +276,7 @@ def sClassP0 (e : S.SEv) : Prop :=
 
 /-- The start state satisfies the invariant. -/
 theorem p0_inv_start (os : S.Os) : p0Inv (S.SState.start os) := by
-  refine ⟨fun j hj => ?_, fun t ht => ?_, rfl, rfl⟩
+  refine ⟨fun j hj => ?_, fun t ht => ?_, rfl, rfl, rfl⟩
   · show (if j = 0 then some (S.Thread.start os.startRegs os.startFlags) else none) = none
     rw [if_neg hj]
   · have ht0 : t = S.Thread.start os.startRegs os.startFlags := by

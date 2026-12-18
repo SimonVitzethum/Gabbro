@@ -91,7 +91,7 @@ theorem step_exec_mov {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) o
     ∃ s', S.SStep (M0.simage p0).code os hw s (.exec 0 t.rip) s' ∧ p0Inv s' ∧
       s'.threads 0 = some (t.set d imm).next := by
   have hinv_copy := hinv
-  obtain ⟨-, hinv0, -, -⟩ := hinv
+  obtain ⟨-, hinv0, -, -, hinvstop⟩ := hinv
   obtain ⟨-, hdone, hblocked, hbuf, -, -, -, -, -, -, -⟩ := hinv0 t ht0
   have hbuflim : ∀ n, hw.bufLimit = some n → ((t.set d imm).next).buf.length ≤ n + 1 := by
     intro n _
@@ -100,9 +100,10 @@ theorem step_exec_mov {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) o
     exact Nat.zero_le _
   have hstep : S.SStep (M0.simage p0).code os hw s (.exec 0 t.rip)
       ⟨fun j => if j = 0 then some (t.set d imm).next else s.threads j, s.mem, s.durable, s.stale,
-        s.starts, s.quot, s.flushing, s.mapped, s.offer⟩ :=
+        s.starts, s.quot, s.flushing, s.mapped, s.offer, s.hist, s.stopping⟩ :=
     S.SStep.exec ht0 hdone hblocked hcode (p0_simage_encodable t.rip _ hcode) (S.Exec.movRI d imm)
       hbuflim (fun h => by cases h) (fun o r h => by rcases h with h | h <;> cases h)
+      (by rw [hinvstop]; simp)
   exact ⟨_, hstep, (s_step_class hos hhw hinv_copy hstep).1, rfl⟩
 
 /-- The jump-back step of the image of `p0` from address `7` reaches address `0`. -/
@@ -112,7 +113,7 @@ theorem step_exec_jmp {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) o
     ∃ s', S.SStep (M0.simage p0).code os hw s (.exec 0 t.rip) s' ∧ p0Inv s' ∧
       ∃ t', s'.threads 0 = some t' ∧ t'.rip = 0 := by
   have hinv_copy := hinv
-  obtain ⟨-, hinv0, -, -⟩ := hinv
+  obtain ⟨-, hinv0, -, -, hinvstop⟩ := hinv
   obtain ⟨-, hdone, hblocked, hbuf, -, -, -, -, -, -, -⟩ := hinv0 t ht0
   have hcode : (M0.simage p0).code t.rip = some (.jmp 0) := by
     rw [hrip]
@@ -124,9 +125,10 @@ theorem step_exec_jmp {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) o
     exact Nat.zero_le _
   have hstep : S.SStep (M0.simage p0).code os hw s (.exec 0 t.rip)
       ⟨fun j => if j = 0 then some ({ t with rip := 0 } : S.Thread) else s.threads j, s.mem,
-        s.durable, s.stale, s.starts, s.quot, s.flushing, s.mapped, s.offer⟩ :=
+        s.durable, s.stale, s.starts, s.quot, s.flushing, s.mapped, s.offer, s.hist, s.stopping⟩ :=
     S.SStep.exec ht0 hdone hblocked hcode (p0_simage_encodable t.rip _ hcode) (S.Exec.jmp 0)
       hbuflim (fun h => by cases h) (fun o r h => by rcases h with h | h <;> cases h)
+      (by rw [hinvstop]; simp)
   exact ⟨_, hstep, (s_step_class hos hhw hinv_copy hstep).1, ⟨{ t with rip := 0 }, rfl, rfl⟩⟩
 
 /-- The output call of the image of `p0` at address `6` is a step with no stores. -/
@@ -135,20 +137,20 @@ theorem step_call_one {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) o
     (hinv : p0Inv s) (ht0 : s.threads 0 = some t) (hrip : t.rip = 6) :
     ∃ s' r, S.SStep (M0.simage p0).code os hw s (.call 0 1 t.args r []) s' ∧ p0Inv s' := by
   have hinv_copy := hinv
-  obtain ⟨-, hinv0, -, -⟩ := hinv
+  obtain ⟨-, hinv0, -, -, hinvstop⟩ := hinv
   obtain ⟨-, hdone, -, hbuf, -, -, -, -, -, -, hrax⟩ := hinv0 t ht0
   have hcode : (M0.simage p0).code t.rip = some .syscall := by
     rw [hrip]
     exact p0_simage_code_table 6
   have hrax1 : t.reg .rax = 1 := hrax hrip
   obtain ⟨hspawn1, hstops1, -, hblocks1, hmaps1⟩ := p0_os_call1 hos
-  obtain ⟨r, ps, hans⟩ := hos.total 1 t.args (t.view s.mem) s.mapped
-  have hps : ps = [] := p0_os_call1_ps_nil hos t.args (t.view s.mem) s.mapped r ps hans
+  obtain ⟨r, ps, hans⟩ := hos.total s.hist 1 t.args (t.view s.mem) s.mapped
+  have hps : ps = [] := p0_os_call1_ps_nil hos s.hist t.args (t.view s.mem) s.mapped r ps hans
   subst hps
-  have hrword : r < 2 ^ 64 := hos.answerWord 1 t.args (t.view s.mem) s.mapped r [] hans
+  have hrword : r < 2 ^ 64 := hos.answerWord s.hist 1 t.args (t.view s.mem) s.mapped r [] hans
   have hstep : S.SStep (M0.simage p0).code os hw s (.call 0 (t.reg .rax) t.args r [])
       (S.callState os hw s 0 t r []) := by
-    refine S.SStep.call ht0 hdone hcode ?_ ?_ ?_ ?_ hrword ?_ ?_
+    refine S.SStep.call ht0 hdone hcode ?_ ?_ ?_ ?_ hrword ?_ ?_ ?_
     · rw [hrax1]
       exact hstops1 t.args 0
     · intro hsp
@@ -164,6 +166,8 @@ theorem step_call_one {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) o
       exact (List.not_mem_nil hp).elim
     · rw [hrax1]
       exact hans
+    · rw [hinvstop]
+      simp
   rw [hrax1] at hstep
   exact ⟨_, r, hstep, (s_step_class hos hhw hinv_copy hstep).1⟩
 

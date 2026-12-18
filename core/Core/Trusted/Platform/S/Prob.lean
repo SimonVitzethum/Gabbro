@@ -163,7 +163,7 @@ def RunningS (c : Nat) (h : List SChoice) : Prop :=
     (of any thread) ended every thread. -/
 def StoppedS (c : Nat) (h : List SChoice) : Prop :=
   ∃ j t, (lastS os h).threads j = some t ∧ img.decl.ctxOf t.entry = some c ∧ ∃ i ch, h[i]? = some ch ∧
-    ((∃ k n args r ps, ch.1 = some (.call k n args r ps) ∧ os.stops n args = some j) ∨ ∃ k, ch.1 = some (.trap k)) ∧
+    ((∃ k, ch.1 = some (.stopNow j k)) ∨ ∃ k, ch.1 = some (.trap k)) ∧
     ∃ u, (lastS os (h.take i)).threads j = some u ∧ u.done = false
 /-- Context `c` has taken `n` steps and not ended by itself, as A's `StepsWithoutEnd`: a context forced out
     counts as one that did not end in time (forcing it out never meets a bound it declares). -/

@@ -80,7 +80,7 @@ theorem endsHistInv_preserved_call_nodraw
     (hblocks : os.blocks (tt.reg .rax) tt.args = true →
       tt.blocked = true ∧ (k, tt.reg .rax) ∈ (S.lastS os h).offer)
     (hrbound : r < 2 ^ 64) (hbytes : ∀ p ∈ ps, ∀ b ∈ p.bytes, b < 256)
-    (hans : os.answer (tt.reg .rax) tt.args (tt.view (S.lastS os h).mem)
+    (hans : os.answer (S.lastS os h).hist (tt.reg .rax) tt.args (tt.view (S.lastS os h).mem)
       (S.lastS os h).mapped r ps)
     (hdraw : ¬ S.drawS (M.simage p_ends) (A h) = some [1, 1])
     (hst' : st' = S.callState os hw (S.lastS os h) k tt r ps)
@@ -97,7 +97,7 @@ theorem endsHistInv_preserved_call_nodraw
   rw [ht0'] at hk
   have htt : t = tt := Option.some.inj hk
   subst htt
-  have hps : ps = [] := os_ps_nil hos _ _ _ _ _ _ hans
+  have hps : ps = [] := os_ps_nil hos _ _ _ _ _ _ _ hans
   subst hps
   have hrip27 : t.rip = 2 ∨ t.rip = 8 ∨ t.rip = 15 := by
     have hcases : t.rip = 0 ∨ t.rip = 1 ∨ t.rip = 2 ∨ t.rip = 3 ∨ t.rip = 4 ∨
@@ -115,7 +115,7 @@ theorem endsHistInv_preserved_call_nodraw
   obtain ⟨t'', ht''0, -, hrip'', hdone'', hblocked'', -, hflags'', hrax'', hregq,
     honly''⟩ :=
     call_props hos hio hinv0'.1 ht0' (hsys hcodei)
-      (S.SStep.call ht0' hdonex hcodei hstops hspawn hbuflim hblocks hrbound hbytes hans)
+      (S.SStep.call ht0' hdonex hcodei hstops hspawn hbuflim hblocks hrbound hbytes hans (by rw [hinv0'.2.2.2]; exact List.not_mem_nil))
   have ht'0 : (S.pickS (M.simage p_ends) os hw A h d).2.threads 0 = some t'' := by
     rw [hgen2, hst']
     exact ht''0
@@ -130,7 +130,7 @@ theorem endsHistInv_preserved_call_nodraw
       (h ++ [S.pickS (M.simage p_ends) os hw A h d]))) := by
     rw [hbefore, hlast, hgen2, hst']
     exact endsInv_step hE hf ht hos0 hhw hinv0'
-      (S.SStep.call ht0' hdonex hcodei hstops hspawn hbuflim hblocks hrbound hbytes hans)
+      (S.SStep.call ht0' hdonex hcodei hstops hspawn hbuflim hblocks hrbound hbytes hans (by rw [hinv0'.2.2.2]; exact List.not_mem_nil))
   · have hrip8or15 : t.rip = 8 ∨ t.rip = 15 := by
       rcases hrip27 with h8 | h8 | h8
       · exfalso
@@ -310,12 +310,15 @@ theorem endsHistInv_preserved_call_nodraw
       have hch : (∀ j k n args r ps,
             (S.pickS (M.simage p_ends) os hw A h d).1 = some (.call k n args r ps) →
             os.stops n args ≠ some j) ∧
-          ∀ k, (S.pickS (M.simage p_ends) os hw A h d).1 ≠ some (.trap k) := by
-        refine ⟨fun j k n args r ps hh hst => ?_, fun k hh => ?_⟩
+          (∀ k, (S.pickS (M.simage p_ends) os hw A h d).1 ≠ some (.trap k)) ∧ ∀ j k, (S.pickS (M.simage p_ends) os hw A h d).1 ≠ some (.stopNow j k) := by
+        refine ⟨fun j k n args r ps hh hst => ?_, fun k hh => ?_, fun j k hh => ?_⟩
         · rw [he1] at hh
           simp only [Option.some.injEq, S.SEv.call.injEq] at hh
           obtain ⟨-, hn0c2, -, -, -⟩ := hh
           exact hstops_ne (n := n) (by omega) _ _ hst
+        · rw [he1] at hh
+          simp only [Option.some.injEq] at hh
+          cases hh
         · rw [he1] at hh
           simp only [Option.some.injEq] at hh
           cases hh

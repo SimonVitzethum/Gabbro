@@ -170,24 +170,24 @@ theorem sessPair_sysRunS {M : CodeModel} {hwC hwB : S.SHw}
       · intro i j v hd hs
         obtain ⟨rfl, rfl⟩ := pairDlv0_eq hd
         obtain ⟨-, -, rfl⟩ := sendsOn_c hs
-        exact recvsOn_b4
-      · intro i i' j' v v' hii' hs hs' hd
+        exact ⟨0, recvsOn_b4, fun _ => rfl⟩
+      · intro i i' j' v v' hii' hs hs' hd _
         obtain ⟨rfl, rfl⟩ := pairDlv0_eq hd
         obtain ⟨rfl, -, -⟩ := sendsOn_c hs
         exact absurd hii' (by omega)
-      · intro j v hrec
+      · intro j v hrec _
         obtain ⟨rfl, -, rfl⟩ := recvsOn_b hrec
         exact ⟨5, pairDlv0_5, sendsOn_c5⟩
     · refine ⟨?_, ?_, ?_⟩
       · intro i j v hd hs
         obtain ⟨rfl, rfl⟩ := pairDlv1_eq hd
         obtain ⟨-, -, rfl⟩ := sendsOn_b hs
-        exact recvsOn_c10
-      · intro i i' j' v v' hii' hs hs' hd
+        exact ⟨0, recvsOn_c10, fun _ => rfl⟩
+      · intro i i' j' v v' hii' hs hs' hd _
         obtain ⟨rfl, rfl⟩ := pairDlv1_eq hd
         obtain ⟨rfl, -, -⟩ := sendsOn_b hs
         exact absurd hii' (by omega)
-      · intro j v hrec
+      · intro j v hrec _
         obtain ⟨rfl, -, rfl⟩ := recvsOn_c hrec
         exact ⟨11, pairDlv1_11, sendsOn_b11⟩
   · refine ⟨fun k i => if k = 0 then (if i ≤ 5 then i else i + 12) else i + 6, ?_, ?_⟩

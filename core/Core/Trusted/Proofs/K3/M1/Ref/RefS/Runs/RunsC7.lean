@@ -59,7 +59,7 @@ theorem ref232_6 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       have hb : ((t0.set .rax 0).next).buf = [] := rfl
       rw [hb]
       simp only [List.length_nil]
-      omega)
+      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
   set t1 : S.Thread := (t0.set .rax 0).next with ht1def
   set s1 := execSucc (S.SState.start S.genericOs) 0 t1 (S.SState.start S.genericOs).mem
     with hs1def
@@ -75,7 +75,7 @@ theorem ref232_6 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       have hb : ((t1.set .rax 4).next).buf = [] := rfl
       rw [hb]
       simp only [List.length_nil]
-      omega)
+      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
   set t2 : S.Thread := (t1.set .rax 4).next with ht2def
   set s2 := execSucc s1 0 t2 s1.mem with hs2def
   have ht2 : s2.threads 0 = some t2 := by
@@ -122,6 +122,7 @@ theorem ref232_6 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     (by
       rw [hrax2]
       exact generic_answer_other (by omega) (by omega) (by omega) (by omega) (by omega))
+    (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
   set s3 := S.callState S.genericOs hw s2 0 t2 0 [] with hs3def
   have hrun : S.SRun (M.simage (rText [.switch 10006 10006])) S.genericOs hw (S.SState.start S.genericOs)
       [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1),
@@ -203,7 +204,10 @@ theorem ref232_6 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       cases hop3
     · rw [hop1none] at hoprev
       cases hoprev
-    · rcases hendsThread with ⟨s, k2, n, args, r, ps, hi, -, -⟩ | ⟨s, k2, hi, -, -⟩
+    · rcases hendsThread with ⟨s, k2, n, args, r, ps, hi, -, -⟩ | ⟨s, k2, hi, -, -⟩ |
+        ⟨s, k2, hi, -, -⟩
+      · rw [htr1] at hi
+        cases hi
       · rw [htr1] at hi
         cases hi
       · rw [htr1] at hi

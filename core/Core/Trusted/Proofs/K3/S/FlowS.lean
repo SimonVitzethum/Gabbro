@@ -99,6 +99,7 @@ theorem k3_s_answersCurrent {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract
       obtain ⟨-, hclass2⟩ := hclass
       rcases hclass2 with ⟨d, imm, hcode⟩ | ⟨-, hcode⟩ <;>
         simp only [hi, hcode, p0_simage_ann_none, List.nil_append, List.not_mem_nil] at hmem
+  | stopNow j k => cases hclass
   | call k' n args r ps =>
       obtain ⟨-, rfl, -, -, -, -, hg4⟩ := hclass
       have hreads1 : (M0.simage p0).io.reads 1 args = some (args.getD 3 0, 0) := by

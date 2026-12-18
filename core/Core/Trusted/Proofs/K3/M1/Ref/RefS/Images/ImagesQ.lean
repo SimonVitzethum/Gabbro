@@ -169,6 +169,11 @@ theorem actor_wait10 {img : S.SImage} {os : S.Os} {hw : S.SHw} {s : S.SState} {k
     (S.implS img os hw).actor s
       (some (S.SEv.wait k, S.touchedWords img os s (S.SEv.wait k))) = some k := rfl
 
+/-- The actor of a stopNow label is its target thread. -/
+theorem actor_stopNow10 {img : S.SImage} {os : S.Os} {hw : S.SHw} {s : S.SState} {j k : Nat} :
+    (S.implS img os hw).actor s
+      (some (S.SEv.stopNow j k, S.touchedWords img os s (S.SEv.stopNow j k))) = some j := rfl
+
 /-- The environment steps of S from a weak gadget state, with the hardware
     faults off and no buffer sampling: a transient run, an outside write, an
     eviction, an outside read, or an offer. -/
@@ -183,17 +188,19 @@ theorem step10_env {img : S.SImage} {os : S.Os} {hw : S.SHw}
         (∃ w, e = .evict w) ∨ (∃ party a, e = .outsideRead party a) ∨
         (∃ k n, e = .offer k n)) ∧ (u.mem = s.mem ∨ ∃ party a v, e = .outside party a v ∧
         u.mem = S.setByte s.mem a v) := by
-  obtain ⟨t, hthreads, hbuf, hdone, hblocked, hentry, hrip, hflushing⟩ := hs
+  obtain ⟨t, hthreads, hbuf, hdone, hblocked, hentry, hrip, hflushing, hstopping⟩ := hs
   have hweak : ∀ {u : S.SState}, u.threads = s.threads → u.flushing = s.flushing →
-      Weak10 u := by
-    intro u' hth hfl
-    refine ⟨t, fun j => ?_, hbuf, hdone, hblocked, hentry, hrip, ?_⟩
+      u.stopping = s.stopping → Weak10 u := by
+    intro u' hth hfl hst
+    refine ⟨t, fun j => ?_, hbuf, hdone, hblocked, hentry, hrip, ?_, ?_⟩
     · rw [hth]
       exact hthreads j
     · rw [hfl]
       exact hflushing
+    · rw [hst]
+      exact hstopping
   cases hstep with
-  | exec hk _ _ _ _ _ _ _ _ =>
+  | exec hk _ _ _ _ _ _ _ _ _ =>
       rw [actor_exec10] at hactor
       cases hactor
   | drain hk hbufd =>
@@ -210,53 +217,56 @@ theorem step10_env {img : S.SImage} {os : S.Os} {hw : S.SHw}
         rw [if_neg hk0] at hkn
         rw [hkn] at hk
         cases hk
-  | call _ _ _ _ _ _ _ _ _ _ =>
+  | call _ _ _ _ _ _ _ _ _ _ _ =>
       rw [actor_call10] at hactor
       cases hactor
-  | flush _ _ _ _ _ =>
+  | flush _ _ _ _ _ _ =>
       rw [actor_flush10] at hactor
       cases hactor
   | evict =>
-      exact ⟨hweak rfl rfl, rfl, rfl, Or.inr (Or.inr (Or.inl ⟨_, rfl⟩)), Or.inl rfl⟩
+      exact ⟨hweak rfl rfl rfl, rfl, rfl, Or.inr (Or.inr (Or.inl ⟨_, rfl⟩)), Or.inl rfl⟩
   | crash hcr =>
       rw [hcr] at hcrash
       cases hcrash
   | fault hf _ =>
       rw [hf] at hfault
       cases hfault
-  | glitch hg _ _ _ _ =>
+  | glitch hg _ _ _ _ _ =>
       rw [hg] at hcpu
       cases hcpu
-  | spec _ _ _ _ =>
-      exact ⟨hweak rfl rfl, rfl, rfl, Or.inl ⟨_, _, _, rfl⟩, Or.inl rfl⟩
+  | spec _ _ _ _ _ =>
+      exact ⟨hweak rfl rfl rfl, rfl, rfl, Or.inl ⟨_, _, _, rfl⟩, Or.inl rfl⟩
   | outside _ =>
-      exact ⟨hweak rfl rfl, rfl, rfl, Or.inr (Or.inl ⟨_, _, _, rfl⟩),
+      exact ⟨hweak rfl rfl rfl, rfl, rfl, Or.inr (Or.inl ⟨_, _, _, rfl⟩),
         Or.inr ⟨_, _, _, rfl, rfl⟩⟩
   | outsideRead =>
-      exact ⟨hweak rfl rfl, rfl, rfl, Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩))),
+      exact ⟨hweak rfl rfl rfl, rfl, rfl, Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩))),
         Or.inl rfl⟩
   | sampled h1 _ _ _ =>
       rw [hsamp, hspecf] at h1
       rcases h1 with h | h
       · cases h
       · cases h.1
-  | trap _ _ _ _ _ =>
+  | trap _ _ _ _ _ _ =>
       rw [actor_trap10] at hactor
       cases hactor
   | flushDone hmem =>
       rw [hflushing] at hmem
       cases hmem
-  | wait _ _ _ _ _ =>
+  | wait _ _ _ _ _ _ =>
       rw [actor_wait10] at hactor
       cases hactor
-  | splitTrap _ _ _ _ _ _ _ =>
+  | splitTrap _ _ _ _ _ _ _ _ =>
       rw [actor_trap10] at hactor
       cases hactor
   | outsideOffer _ _ _ _ =>
-      exact ⟨hweak rfl rfl, rfl, rfl, Or.inr (Or.inr (Or.inr (Or.inr ⟨_, _, rfl⟩))),
+      exact ⟨hweak rfl rfl rfl, rfl, rfl, Or.inr (Or.inr (Or.inr (Or.inr ⟨_, _, rfl⟩))),
         Or.inl rfl⟩
-  | udTrap _ _ _ _ =>
+  | udTrap _ _ _ _ _ =>
       rw [actor_trap10] at hactor
+      cases hactor
+  | stopNow _ _ _ _ =>
+      rw [actor_stopNow10] at hactor
       cases hactor
 
 /-- The actor of an S label is the thread of its event. -/
@@ -288,6 +298,7 @@ theorem error10 {img : S.SImage} {os : S.Os} {hw : S.SHw}
   | flushDone k a => rfl
   | wait k => rfl
   | offer k n => rfl
+  | stopNow j k => rfl
 
 /-- Only spec and buffer/register/flags sample labels are probes. -/
 theorem probe10 {img : S.SImage} {os : S.Os} {hw : S.SHw}
@@ -326,6 +337,7 @@ theorem probe10 {img : S.SImage} {os : S.Os} {hw : S.SHw}
   | flushDone k a => rfl
   | wait k => rfl
   | offer k n => rfl
+  | stopNow j k => rfl
 
 /-- Only memory and stale sample labels are peeks. -/
 theorem peek10 {img : S.SImage} {os : S.Os} {hw : S.SHw}
@@ -362,6 +374,7 @@ theorem peek10 {img : S.SImage} {os : S.Os} {hw : S.SHw}
   | flushDone k a => rfl
   | wait k => rfl
   | offer k n => rfl
+  | stopNow j k => rfl
 
 /-- The mid-run test of S is false outside drains, samples and evictions. -/
 theorem midCan10 {img : S.SImage} {os : S.Os} {hw : S.SHw} {s : S.SState}
@@ -386,101 +399,7 @@ theorem midCan10 {img : S.SImage} {os : S.Os} {hw : S.SHw} {s : S.SState}
   | flushDone k a => rfl
   | wait k => rfl
   | offer k n => rfl
+  | stopNow j k => rfl
 
-/-- `Done` for the gadget thread characterizes address `3`: at every other
-    gadget address its next step is silent. -/
-theorem done10_rip {img : S.SImage} {os : S.Os} {hw : S.SHw}
-    (hcode0 : img.code 0 = some (.movRI .rbx 60))
-    (hcode1 : img.code 1 = some (.load .rdx ⟨.rbx, 0⟩))
-    (hcode2 : img.code 2 = some (.load .rcx ⟨.rbx, 0⟩))
-    (hcode4 : img.code 4 = some (.jmp 4))
-    (hann : ∀ a, img.ann a = none)
-    {s : S.SState} (hs : Weak10 s)
-    (hdone : IdealRun.Done (S.implS img os hw) 0 s) :
-    ∃ t, s.threads 0 = some t ∧ t.rip = 3 := by
-  obtain ⟨t, hthreads, hbuf, hdone_t, hblocked, hentry, hrip4, -⟩ := hs
-  have ht0 : s.threads 0 = some t := by
-    have h := hthreads 0
-    simp only [↓reduceIte] at h
-    exact h
-  rcases (show t.rip = 0 ∨ t.rip = 1 ∨ t.rip = 2 ∨ t.rip = 3 ∨ t.rip = 4 by omega) with
-    hrip | hrip | hrip | hrip | hrip
-  · exfalso
-    have hstep := step_movRI (img := img) (os := os) (hw := hw) ht0 hdone_t hblocked
-      (by rw [hrip]; exact hcode0) (by omega)
-      (fun m hm => by
-        have hb : ((t.set .rbx 60).next).buf = [] := hbuf
-        rw [hb]
-        simp only [List.length_nil]
-        omega)
-    have hvis := hdone (some (S.SEv.exec 0 t.rip, S.touchedWords img os s (S.SEv.exec 0 t.rip)))
-      (execSucc s 0 (t.set .rbx 60).next s.mem) ⟨S.SEv.exec 0 t.rip, rfl, hstep⟩ actor_exec10
-    rw [hrip] at hvis
-    have hvf : (S.implS img os hw).visible
-        (some (S.SEv.exec 0 0, S.touchedWords img os s (S.SEv.exec 0 0))) = false := by
-      show S.SEv.visibleB img (S.SEv.exec 0 0) = false
-      simp only [S.SEv.visibleB, hcode0]
-    rw [hvf] at hvis
-    cases hvis
-  · exfalso
-    have hstep := step_load (img := img) (os := os) (hw := hw) ht0 hdone_t hblocked
-      (by rw [hrip]; exact hcode1)
-      (by simp only [S.Mem.encodable, decide_eq_true_eq]; exact Or.inl (by omega))
-      (fun m hm => by
-        have hb : ((t.set .rdx (S.read64 (t.view s.mem) (t.addr ⟨.rbx, 0⟩))).next).buf =
-            [] := hbuf
-        rw [hb]
-        simp only [List.length_nil]
-        omega)
-    have hvis := hdone (some (S.SEv.exec 0 t.rip, S.touchedWords img os s (S.SEv.exec 0 t.rip)))
-      (execSucc s 0 (t.set .rdx (S.read64 (t.view s.mem) (t.addr ⟨.rbx, 0⟩))).next s.mem)
-      ⟨S.SEv.exec 0 t.rip, rfl, hstep⟩ actor_exec10
-    rw [hrip] at hvis
-    have hvf : (S.implS img os hw).visible
-        (some (S.SEv.exec 0 1, S.touchedWords img os s (S.SEv.exec 0 1))) = false := by
-      show S.SEv.visibleB img (S.SEv.exec 0 1) = false
-      simp only [S.SEv.visibleB, hcode1, hann]
-      rfl
-    rw [hvf] at hvis
-    cases hvis
-  · exfalso
-    have hstep := step_load (img := img) (os := os) (hw := hw) ht0 hdone_t hblocked
-      (by rw [hrip]; exact hcode2)
-      (by simp only [S.Mem.encodable, decide_eq_true_eq]; exact Or.inl (by omega))
-      (fun m hm => by
-        have hb : ((t.set .rcx (S.read64 (t.view s.mem) (t.addr ⟨.rbx, 0⟩))).next).buf =
-            [] := hbuf
-        rw [hb]
-        simp only [List.length_nil]
-        omega)
-    have hvis := hdone (some (S.SEv.exec 0 t.rip, S.touchedWords img os s (S.SEv.exec 0 t.rip)))
-      (execSucc s 0 (t.set .rcx (S.read64 (t.view s.mem) (t.addr ⟨.rbx, 0⟩))).next s.mem)
-      ⟨S.SEv.exec 0 t.rip, rfl, hstep⟩ actor_exec10
-    rw [hrip] at hvis
-    have hvf : (S.implS img os hw).visible
-        (some (S.SEv.exec 0 2, S.touchedWords img os s (S.SEv.exec 0 2))) = false := by
-      show S.SEv.visibleB img (S.SEv.exec 0 2) = false
-      simp only [S.SEv.visibleB, hcode2, hann]
-      rfl
-    rw [hvf] at hvis
-    cases hvis
-  · exact ⟨t, ht0, hrip⟩
-  · exfalso
-    have hstep := step_jmp (img := img) (os := os) (hw := hw) ht0 hdone_t hblocked
-      (by rw [hrip]; exact hcode4)
-      (fun m hm => by
-        have hb : ({ t with rip := 4 } : S.Thread).buf = [] := hbuf
-        rw [hb]
-        simp only [List.length_nil]
-        omega)
-    have hvis := hdone (some (S.SEv.exec 0 t.rip, S.touchedWords img os s (S.SEv.exec 0 t.rip)))
-      (execSucc s 0 { t with rip := 4 } s.mem) ⟨S.SEv.exec 0 t.rip, rfl, hstep⟩ actor_exec10
-    rw [hrip] at hvis
-    have hvf : (S.implS img os hw).visible
-        (some (S.SEv.exec 0 4, S.touchedWords img os s (S.SEv.exec 0 4))) = false := by
-      show S.SEv.visibleB img (S.SEv.exec 0 4) = false
-      simp only [S.SEv.visibleB, hcode4]
-    rw [hvf] at hvis
-    cases hvis
 
 end Gabbro.Core.Goal.M1.RefS
