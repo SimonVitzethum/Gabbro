@@ -240,20 +240,26 @@ theorem k3m1_nv230_j16 {M : CodeModel} (hE : M.elaborate = elaborateText)
     unfold Execution.Updates Execution.WritesAt Execution.Zeroes Execution.Faults at hu
     rcases hu with ⟨hh, e, a, d, he, -, -⟩ | ⟨l', w, hh, e, he, -, hew, -, -, -⟩ |
       ⟨c, base, size, gen, owner, label, kind, purpose, du, ly, _shp, he, -, -, -⟩ |
-      ⟨c, hh, he, -⟩ | ⟨v, hf⟩
-    · have hce := (hcase he).2
-      simp only [reduceCtorEq] at hce
-    · have hce := (hcase he).2
-      simp only [reduceCtorEq] at hce
-    · have hce := (hcase he).2
-      simp only [reduceCtorEq] at hce
-    · have hce := (hcase he).2
-      simp only [reduceCtorEq] at hce
-    · have hce := (hcase hf).2
-      simp only [reduceCtorEq] at hce
+      ⟨c, hh, he, -⟩ | ⟨v, hf⟩ <;>
+    first
+      | (obtain ⟨hh, e, a, d, he, -, -⟩ := (by assumption : ∃ hh e a d, xCrash13.event u = some (Ev.access hh e a d) ∧ e.kind.writes = true ∧ e.loc = l)
+         have hce := (hcase he).2
+         simp only [reduceCtorEq] at hce)
+      | (obtain ⟨l', w, hh, e, he, -, hew, -, -, -⟩ := (by assumption : ∃ l' w h e, xCrash13.event u = some (Ev.drainDev l') ∧ l' = l ∧ xCrash13.event w = some (Ev.devWrite h e) ∧ e.kind.writes = true ∧ e.loc = l ∧ w < u)
+         have hce := (hcase he).2
+         simp only [reduceCtorEq] at hce)
+      | (obtain ⟨c, base, size, gen, owner, label, kind, purpose, du, ly, _shp, he, -, -, -⟩ := (by assumption : ∃ c base size gen owner label kind purpose d ly shp, xCrash13.event u = some (Ev.alloc c base size gen owner label kind purpose d ly shp) ∧ base ≤ l ∧ l < base + size ∧ ¬ xCrash13.KeepsAt u)
+         have hce := (hcase he).2
+         simp only [reduceCtorEq] at hce)
+      | (obtain ⟨c, hh, he, -⟩ := (by assumption : ∃ c h, xCrash13.event u = some (Ev.erase c h) ∧ xCrash13.Covers h l)
+         have hce := (hcase he).2
+         simp only [reduceCtorEq] at hce)
+      | (obtain ⟨v, hf⟩ := (by assumption : ∃ v, xCrash13.event u = some (Ev.fault l v))
+         have hce := (hcase hf).2
+         simp only [reduceCtorEq] at hce)
   have h0 : (M.decl r13).recover (fun _ => 0) = true := h16 0 rfl (fun _ => 0) himg
   have hrec : (M.decl r13).recover (fun _ => 0) = false := r13_recover_zero
   rw [hrec] at h0
   cases h0
 
-end Gabbro.Core.Goal.M1.RefAB3    unfold Execution.Updates Execution.WritesAt Execution.Zeroes Execution.Faults at hu
+end Gabbro.Core.Goal.M1.RefAB3
