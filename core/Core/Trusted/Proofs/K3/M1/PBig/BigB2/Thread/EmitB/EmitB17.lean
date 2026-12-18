@@ -131,9 +131,9 @@ theorem genB_emit_at_else_6b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                 | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
                 | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
               all_goals refine hnocr i _ _ _ _ _ _ ⟨?_, ?_, ?_⟩
-                · exact ⟨_, _, _, _, hev⟩
-                · exact cellsAt_alloc_succ (kind := 0) (ly := 0) hev
-                · intro hcon; cases hcon)
+                          · exact ⟨_, _, _, _, hev⟩
+                          · exact cellsAt_alloc_succ (kind := 0) (ly := 0) hev
+                          · intro hcon; cases hcon)
       | (rcases hdisj with hneg | hneg <;> first
            | exact hneg hK
            | exact (hneg (by
