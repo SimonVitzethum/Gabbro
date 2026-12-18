@@ -322,7 +322,17 @@ theorem midCan_label_writeBack {h : Hw} (s : List Ev) (lv : Nat) (v : Bool) :
     (MB0 h).midCan s (some (.writeBack lv, v)) 0 = openInstr (fun _ => false) s 0 := rfl
 
 theorem midCan_label_drainDev {h : Hw} (s : List Ev) (lv : Nat) (v : Bool) :
-    (MB0 h).midCan s (some (.drainDev lv, v)) 0 = false := rfl
+    (MB0 h).midCan s (some (.drainDev lv, v)) 0 = openInstr (fun _ => false) s 0 := rfl
+
+/-- The shown flag of a drain label is its shown bit. -/
+theorem shown_label_drainDev {h : Hw} (lv : Nat) (v : Bool) :
+    (MB0 h).shown (some (.drainDev lv, v)) = v := by
+  show (v || false || false || false) = v
+  simp only [Bool.or_false]
+
+/-- The visibility of a drain label is its shown bit. -/
+theorem visible_label_drainDev {h : Hw} (lv : Nat) (v : Bool) :
+    (MB0 h).visible (some (.drainDev lv, v)) = v := rfl
 
 theorem midCan_label_send {h : Hw} (s : List Ev) (v : Bool) :
     (MB0 h).midCan s (some (.send 0 ⟨0, 0, 0⟩ 0 false none, v)) 0 = false := rfl

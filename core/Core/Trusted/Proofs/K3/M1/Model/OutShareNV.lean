@@ -32,9 +32,9 @@ theorem out_code_eq {M : CodeModel} (hE : M.elaborate = elaborateText) :
     M.code p_out = elaborateText p_out := by
   simp only [CodeModel.code, hE, out_devices, Gabbro.Core.LibAB.withDevices]
 
-/-- Every context enters `p_out` at its first body line `6`. -/
+/-- Every context enters `p_out` at its first body line `8`. -/
 theorem out_entry {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    ∀ c, (M.code p_out).entry c = 6 := by
+    ∀ c, (M.code p_out).entry c = 8 := by
   intro c
   rw [out_code_eq hE, p_out]
   have h := entry_printTextOf_default pOut_declPrintable pOut_textOk pOut_ne c
@@ -54,15 +54,15 @@ theorem out_faults_none : (Decl.ofText p_out).faults = none := by
 /-- Every instruction of `p_out` is one of its eighteen body lines. -/
 theorem out_instr_cases {M : CodeModel} (hE : M.elaborate = elaborateText) {pc : Nat}
     {i : Instr} (hi : (M.code p_out).instr pc = some i) :
-    (pc = 6 ∧ i = .const 3 1) ∨ (pc = 7 ∧ i = .allocP 1 9 3 0 0) ∨
-      (pc = 8 ∧ i = .branch 9 10) ∨ (pc = 9 ∧ i = .jump 22) ∨
-      (pc = 10 ∧ i = .const 0 0) ∨ (pc = 11 ∧ i = .const 2 7) ∨
-      (pc = 12 ∧ i = .store 1 0 2 .sc 0 0 none) ∨ (pc = 13 ∧ i = .const 3 1) ∨
-      (pc = 14 ∧ i = .grant 1 3 none) ∨ (pc = 15 ∧ i = .const 3 1) ∨
-      (pc = 16 ∧ i = .allocP 1 9 3 0 0) ∨ (pc = 17 ∧ i = .branch 9 19) ∨
-      (pc = 18 ∧ i = .jump 22) ∨ (pc = 19 ∧ i = .const 3 1) ∨
-      (pc = 20 ∧ i = .share 1 3) ∨ (pc = 21 ∧ i = .revoke 1) ∨
-      (pc = 22 ∧ i = .send 0 0 0 0 false none) ∨ (pc = 23 ∧ i = .jump 22) := by
+    (pc = 8 ∧ i = .const 3 1) ∨ (pc = 9 ∧ i = .allocP 1 9 3 0 0) ∨
+      (pc = 10 ∧ i = .branch 9 12) ∨ (pc = 11 ∧ i = .jump 24) ∨
+      (pc = 12 ∧ i = .const 0 0) ∨ (pc = 13 ∧ i = .const 2 7) ∨
+      (pc = 14 ∧ i = .store 1 0 2 .sc 0 0 none) ∨ (pc = 15 ∧ i = .const 3 1) ∨
+      (pc = 16 ∧ i = .grant 1 3 none) ∨ (pc = 17 ∧ i = .const 3 1) ∨
+      (pc = 18 ∧ i = .allocP 1 9 3 0 0) ∨ (pc = 19 ∧ i = .branch 9 21) ∨
+      (pc = 20 ∧ i = .jump 24) ∨ (pc = 21 ∧ i = .const 3 1) ∨
+      (pc = 22 ∧ i = .share 1 3) ∨ (pc = 23 ∧ i = .revoke 1) ∨
+      (pc = 24 ∧ i = .send 0 0 0 0 false none) ∨ (pc = 25 ∧ i = .jump 24) := by
   rw [out_code_eq hE, p_out] at hi
   obtain ⟨k, s, hpc, hs, hi2⟩ :=
     ProbB.instr_cases_gen pOut_code pOut_textOk pOut_ne hi
@@ -72,7 +72,7 @@ theorem out_instr_cases {M : CodeModel} (hE : M.elaborate = elaborateText) {pc :
     have hle : pOutS.length ≤ k := by omega
     rw [List.getElem?_eq_none_iff.mpr hle] at hs
     cases hs
-  have hdl : pOutD.length = 6 := rfl
+  have hdl : pOutD.length = 8 := rfl
   interval_cases k
   · have hs0 : pOutS[0]? = some (.const (.num 3) 1) := rfl
     rw [hs0] at hs
@@ -90,7 +90,7 @@ theorem out_instr_cases {M : CodeModel} (hE : M.elaborate = elaborateText) {pc :
     subst hpc
     subst hi2
     exact Or.inr (Or.inl ⟨rfl, rfl⟩)
-  · have hs2 : pOutS[2]? = some (.branch (.num 9) 10) := rfl
+  · have hs2 : pOutS[2]? = some (.branch (.num 9) 12) := rfl
     rw [hs2] at hs
     simp only [Option.some.injEq] at hs
     subst hs
@@ -99,7 +99,7 @@ theorem out_instr_cases {M : CodeModel} (hE : M.elaborate = elaborateText) {pc :
     subst hpc
     subst hi2
     exact Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩))
-  · have hs3 : pOutS[3]? = some (.jump 22) := rfl
+  · have hs3 : pOutS[3]? = some (.jump 24) := rfl
     rw [hs3] at hs
     simp only [Option.some.injEq] at hs
     subst hs
@@ -171,7 +171,7 @@ theorem out_instr_cases {M : CodeModel} (hE : M.elaborate = elaborateText) {pc :
     subst hpc
     subst hi2
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩))))))))))
-  · have hs11 : pOutS[11]? = some (.branch (.num 9) 19) := rfl
+  · have hs11 : pOutS[11]? = some (.branch (.num 9) 21) := rfl
     rw [hs11] at hs
     simp only [Option.some.injEq] at hs
     subst hs
@@ -183,7 +183,7 @@ theorem out_instr_cases {M : CodeModel} (hE : M.elaborate = elaborateText) {pc :
       Or.inr (Or.inr (Or.inr (
       Or.inr (Or.inr (Or.inr (
       Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩)))))))))))
-  · have hs12 : pOutS[12]? = some (.jump 22) := rfl
+  · have hs12 : pOutS[12]? = some (.jump 24) := rfl
     rw [hs12] at hs
     simp only [Option.some.injEq] at hs
     subst hs
@@ -250,7 +250,7 @@ theorem out_instr_cases {M : CodeModel} (hE : M.elaborate = elaborateText) {pc :
       Or.inr (Or.inr (Or.inr (
             Or.inr (Or.inr (Or.inr (
       Or.inr (Or.inl ⟨rfl, rfl⟩))))))))))))))))
-  · have hs17 : pOutS[17]? = some (.jump 22) := rfl
+  · have hs17 : pOutS[17]? = some (.jump 24) := rfl
     rw [hs17] at hs
     simp only [Option.some.injEq] at hs
     subst hs
@@ -265,9 +265,10 @@ theorem out_instr_cases {M : CodeModel} (hE : M.elaborate = elaborateText) {pc :
             Or.inr (Or.inr (Or.inr (
       Or.inr (Or.inr (⟨rfl, rfl⟩)))))))))))))))))
 
-/-- The selected rows of `p_out` are `32`, `304`, and the forced rows `7` and `3`. -/
+/-- The selected rows of `p_out` are `32`, `304`, the forced rows `7` and `3`, and the
+    device rows `13` and `21` its outside party requires. -/
 theorem out_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    M.rowsOf p_out = [32, 304, 7, 3, 18] := by
+    M.rowsOf p_out = [32, 304, 7, 3, 18, 13, 21] := by
   have hno : ¬ ((∃ pc r k d pu, (M.code p_out).instr pc = some (.mac r k d pu)) ∨
       (∃ pc k n pu al, (M.code p_out).instr pc = some (.crypto k n pu al)) ∨
       (∃ pc k d, (M.code p_out).instr pc = some (.wrap k d)) ∨
@@ -317,12 +318,12 @@ theorem out_rowsHold_witness {M : CodeModel} (hE : M.elaborate = elaborateText) 
       ((S.osCatalogue (osOfText p_out)).map fun c => c.io.blind).getD false := by
     rw [pOut_text.2.2.1]
     rfl
-  have hrows : M.rowsOf p_out = [32, 304, 7, 3, 18] := out_rowsOf hE
+  have hrows : M.rowsOf p_out = [32, 304, 7, 3, 18, 13, 21] := out_rowsOf hE
   refine ⟨h, ⟨fun i hi => ?_, hplat, hblind⟩, hplat, rfl, rfl, rfl⟩
   rw [hrows] at hi
   simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-  rcases hi with rfl | rfl | rfl | rfl | rfl
-  · refine ⟨rfl, ?_, rfl⟩
+  rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · refine ⟨rfl, ?_⟩
     show (512 : Nat) ≠ 0
     omega
   · show h.pageWords ≤ 2 ^ 9
@@ -333,6 +334,10 @@ theorem out_rowsHold_witness {M : CodeModel} (hE : M.elaborate = elaborateText) 
   · show h.faults = false
     rfl
   · show h.imageIntact = true
+    rfl
+  · show h.dmaCoherent = true
+    rfl
+  · show h.iommuFlushOnRevoke = true
     rfl
 
 /-- The state facts the concrete run of `p_out` carries through every acting step:
@@ -355,8 +360,8 @@ theorem out_cells_init {M : CodeModel} : ∀ b, (M.init p_out).ref.cells b = non
 
 /-- Context `0` stands at the first body line in the initial state. -/
 theorem out_pc_init {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    ((M.init p_out).ctl 0).pc = 6 := by
-  show (Ctl.init (M.code p_out) 0).pc = 6
+    ((M.init p_out).ctl 0).pc = 8 := by
+  show (Ctl.init (M.code p_out) 0).pc = 8
   simp only [Ctl.init, out_entry hE]
 
 /-- A tick preserves the started, ended, cells and durable-region fields. -/
