@@ -72,13 +72,14 @@ theorem execsB_of_classified_ctx0_out0 {M : CodeModel} {p : String} {hw : Hw}
     fun i hh e a d hi => hAccess i hh e a d hi,
     fun i l v hi => (hNoFault i l v hi).elim,
     fun i c base size gen owner label kind purpose du ly shp hi hou =>
-      ⟨hAlloc i c base size gen owner label purpose du shp kind ly hi hou,
+      ⟨(hAlloc i c base size gen owner label purpose du shp kind ly hi hou).1,
+        (hAlloc i c base size gen owner label purpose du shp kind ly hi hou).2,
         fun j c' d hh a shp' hj hou' => by
-          have h0 : c' = 0 := hctx0 j _ hj
+          have h0 : c' = 0 := hctx0 j (.grant c' d hh a shp') hj
           rw [h0, hout0] at hou'
           cases hou',
         fun j c' d hh shp' hj hou' => by
-          have h0 : c' = 0 := hctx0 j _ hj
+          have h0 : c' = 0 := hctx0 j (.share c' d hh shp') hj
           rw [h0, hout0] at hou'
           cases hou'⟩⟩
   · funext c
