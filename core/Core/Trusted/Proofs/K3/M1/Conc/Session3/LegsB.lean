@@ -30,7 +30,7 @@ theorem sess_execsB_secretsZero {M : CodeModel} {txt : String} (F : SessFacts M 
   · intro i c m hev hnot
     rcases hform i _ hev with heq | ⟨v, heq, -⟩ | ⟨d, _rd, heq⟩ | ⟨cell, w, heq⟩ |
       ⟨m2, heq, hl, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ |
-      ⟨cell, w, heq⟩ | ⟨l, heq⟩
+      ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩
     · cases heq
     · cases heq
     · cases heq
@@ -44,22 +44,23 @@ theorem sess_execsB_secretsZero {M : CodeModel} {txt : String} (F : SessFacts M 
     · cases heq
     · cases heq
     · cases heq
+    · cases heq
   · intro i hh e a d hev _ _ _
     rcases hform i _ hev with heq | ⟨v, heq, -⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ |
       ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ |
-      ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> cases heq
+      ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;> cases heq
   · intro i c b sz g o l k pu du ly shp hev hout _
     rcases hform i _ hev with heq | ⟨v, heq, -⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ |
       ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ |
-      ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> cases heq
+      ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;> cases heq
   · intro i c d hh a shp hev hout _ _
     rcases hform i _ hev with heq | ⟨v, heq, -⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ |
       ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ |
-      ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> cases heq
+      ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;> cases heq
   · intro i c d hh shp hev hout _
     rcases hform i _ hev with heq | ⟨v, heq, -⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ |
       ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ |
-      ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> cases heq
+      ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;> cases heq
 
 /-- Secrecy over B for the session body, by the identity pairing. -/
 theorem k3m1_sessFam_secureB {M : CodeModel} {txt : String} (F : SessFacts M txt)
