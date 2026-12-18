@@ -239,6 +239,7 @@ theorem out_env_free {hw : Hw} (hconf1 : hw.confined 1 = true)
         rw [updAtOther _ _ (Ne.symm hne)]
         exact hcells
       · exact Or.inr hfail
+    · intro hpc21
       obtain ⟨b, g, hcap1, hprog, hheld0⟩ := hph.2.2.2.2.2.2 hpc21
       refine ⟨b, g, hcap1, ?_, hheld0⟩
       obtain ⟨cell, hcells, hstate, hgen, hsize, hkind2, hlab2, hlay, hexec2, hpurp,
