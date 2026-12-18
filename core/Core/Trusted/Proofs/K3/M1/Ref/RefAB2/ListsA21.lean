@@ -146,7 +146,9 @@ theorem r10_run_b {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
       have hshapeLaba7 : a7.ref.shapeLab = 0 := by
         rw [← hafter1, hes1]
         simp only [State.after, emitted, CEv.emit, r10Evs1, Step.apply, joinLabel,
-          List.flatMap_cons, List.flatMap_nil, List.foldl_cons, List.foldl_nil]
+          List.flatMap_cons, List.flatMap_nil, List.foldl_cons, List.foldl_nil,
+          List.foldl_append, Option.toList_some, Option.toList_none, List.append_assoc,
+          List.nil_append, List.cons_append]
         rfl
       rw [hvctlP]
       show joinLabel (joinLabel (((a7.ctl 1).atJoin (M.code r10)).lab 5)
