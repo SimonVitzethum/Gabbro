@@ -370,7 +370,7 @@ theorem offer_erfuellbar : ∃ s s', SStep (fun _ => some SInstr.syscall) generi
     (.offer 0 0) s' ∧ s'.offer = [(0, 0)] :=
   ⟨SState.start genericOs, _,
     @SStep.outsideOffer _ genericOs shwZero (SState.start genericOs) 0
-      (Thread.start genericOs.startRegs genericOs.startFlags) rfl rfl rfl rfl, rfl⟩
+      (Thread.start genericOs.startRegs genericOs.startFlags) rfl rfl rfl rfl List.not_mem_nil, rfl⟩
 
 /-- Satisfiable: a blocked thread whose exact call an offer has made ready answers it (`SStep.call` with its
     offer premise): the offer is consumed and the thread is unblocked in the state after it. -/
