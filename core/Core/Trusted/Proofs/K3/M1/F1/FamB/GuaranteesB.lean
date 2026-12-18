@@ -164,7 +164,7 @@ theorem f1_bGuarantees {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : 
     · intro i ev c hh hi huses
       rcases hform i ev hi with rfl | ⟨dd, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl |
         ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨l0, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ | ⟨l, rfl⟩ <;>
-        dsimp only [Ev.UsesMem] at huses <;> cases huses
+        dsimp only at huses <;> cases huses
     · intro f g base gen hf _
       rcases hf with ⟨c, hh, d, shp, he⟩ | ⟨c, hh, he⟩ | ⟨c, hh, he⟩
       · exact (hno_free f c hh d shp he.1).elim
