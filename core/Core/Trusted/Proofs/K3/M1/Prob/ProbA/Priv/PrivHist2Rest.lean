@@ -130,7 +130,7 @@ theorem priv_hist_facts_step_none {M : CodeModel} (hE : M.elaborate = elaborateT
           · exact h1
         · exact priv_actChoice_ended_stop hi his
         · have h25 : actsCount 0 h0 = 25 :=
-            Nat.add_left_cancel (a := 10) (b := actsCount 0 h0) (c := 25) (by
+            Nat.add_left_cancel (show 10 + actsCount 0 h0 = 10 + 25 from by
               rw [hpc29] at hpcu
               exact hpcu.symm)
           rw [hacts', h25]
