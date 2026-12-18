@@ -295,17 +295,30 @@ theorem out_act_free_early {hw : Hw} (hpw : hw.pageWords ≠ 0)
       refine ⟨⟨outRefInv_tick href0 0 _ (Instr.const 2 7).readsArrival,
         fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
         hendedOther, ctlBook_set_next (ctlBook_atJoin hbook) (ctlLab_atJoin_zero hbook),
-        ?_, (fun _ => (atJoin_reg (code := elaborateText p_out) 3).trans (hreg3f (by omega))), (fun _ => (atJoin_reg (code := elaborateText p_out) 0).trans (hreg0f (Or.inl hpc))), (fun _ => Nat.mod_eq_of_lt (by omega)), fun _ => ⟨(fun h => by change (u.ctl 0).pc + 1 = _ at h; omega), (fun h => by change (u.ctl 0).pc + 1 = _ at h; omega), ?_, ?_, ?_, ?_, ?_⟩⟩,
+        ?_, (fun _ => (atJoin_reg (code := elaborateText p_out) 3).trans (hreg3f (by omega))), (fun _ => (atJoin_reg (code := elaborateText p_out) 0).trans (hreg0f (Or.inl hpc))), (fun _ => Nat.mod_eq_of_lt (by omega)), fun _ => ⟨(fun h => by change (u.ctl 0).pc + 1 = _ at h; omega),
+          (fun h => by change (u.ctl 0).pc + 1 = _ at h; omega),
+          (fun h => by
+            have h' : (u.ctl 0).pc = 12 ∨ (u.ctl 0).pc = 13 ∨ (u.ctl 0).pc = 14 ∨
+                (u.ctl 0).pc = 15 ∨ (u.ctl 0).pc = 16 := by
+              rcases h with h | h | h | h | h <;> change (u.ctl 0).pc + 1 = _ at h <;>
+                omega
+            obtain ⟨b, g, hcap1, hreg9eq, hprog, hheld0⟩ := hphase'.2.2.1 h'
+            exact ⟨b, g, hcap1, hreg9eq, hprog, hheld0⟩),
+          (fun h => by
+            have h' : (u.ctl 0).pc = 17 ∨ (u.ctl 0).pc = 18 := by
+              rcases h with h | h <;> change (u.ctl 0).pc + 1 = _ at h <;> omega
+            obtain ⟨b, g, hcap1, hprog⟩ := hphase'.2.2.2.1 h'
+            exact ⟨b, g, hcap1, hprog⟩),
+          (fun h => by change (u.ctl 0).pc + 1 = _ at h; omega),
+          (fun h => by change (u.ctl 0).pc + 1 = _ at h; omega),
+          (fun h => by
+            have h' : (u.ctl 0).pc = 21 ∨ (u.ctl 0).pc = 22 ∨ (u.ctl 0).pc = 23 := by
+              rcases h with h | h | h <;> change (u.ctl 0).pc + 1 = _ at h <;> omega
+            obtain ⟨b, g, hcap1, hprog, hheld0⟩ := hphase'.2.2.2.2.2.2 h'
+            exact ⟨b, g, hcap1, hprog, hheld0⟩)⟩⟩,
         Or.inl ⟨_, _, _, _, _, rfl⟩⟩
       · show CtlBook (upd u.ctl 0 _ c); rw [updAtOther _ _ hc]; exact (hother c hc).2
       ·         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (by change (u.ctl 0).pc + 1 = 14; omega))))))))
-      · intro h; change (u.ctl 0).pc + 1 = _ at h; omega
-      · intro _
-        exact ⟨b, g, hcap1, hreg9eq, hprog, hheld0⟩
-      · intro h
-        rcases h with h | h <;> change (u.ctl 0).pc + 1 = _ at h <;> omega
-      · intro h
-        rcases h with h | h | h <;> change (u.ctl 0).pc + 1 = _ at h <;> omega
     · -- store at `14`
       rw [hpc, out_instr14] at hinstr
       simp only [Option.some.injEq] at hinstr
