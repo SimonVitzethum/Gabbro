@@ -207,7 +207,7 @@ theorem genB_emit_at_else_8a {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                           exact Or.inr ⟨s2, by unfold LinkPair LinkPairB; omega, hr⟩)
                        | (apply hneg
                           simp only [TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared,
-                            ↓reduceIte])))
+                            ↓reduceIte]))))
 
 /-- The remaining cases of `genB_emit_at`: a register anticipated at the
     successor address, or whose handle the step changes, is the destination of
@@ -407,6 +407,6 @@ theorem genB_emit_at_else_8b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                           exact Or.inr ⟨s2, by unfold LinkPair LinkPairB; omega, hr⟩)
                        | (apply hneg
                           simp only [TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared,
-                            ↓reduceIte])))
+                            ↓reduceIte]))))
 
 end Gabbro.Core.Goal.M1.BigB
