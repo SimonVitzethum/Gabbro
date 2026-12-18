@@ -201,20 +201,20 @@ theorem k3_s_probGuaranteesS {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontrac
     exact (hne rfl).elim
   · intro A _
     refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · intro c n p r hends
-    rw [p0_decl_fields.2.2.2.2.2.2.2.2.2.2.1] at hends
-    exact (List.not_mem_nil hends).elim
-  · intro c hterm
-    rw [p0_decl_fields.2.2.2.2.2.2.2.2.2.2.2.1 c] at hterm
-    cases hterm
-  · intro c b hexp
-    rw [p0_decl_fields.2.2.2.2.2.2.2.2.2.2.2.2.1 c] at hexp
-    cases hexp
-  · intro q p r A' ℓ hpriv
-    rw [p0_decl_fields.2.2.2.2.2.2.2.2.2.2.2.2.2.1 q] at hpriv
-    cases hpriv
-  · intro q p r b hguess
-    rw [p0_decl_fields.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 q] at hguess
-    cases hguess
+    · intro c n p r hends
+      rw [p0_decl_fields.2.2.2.2.2.2.2.2.2.2.1] at hends
+      exact (List.not_mem_nil hends).elim
+    · intro c hterm
+      rw [p0_decl_fields.2.2.2.2.2.2.2.2.2.2.2.1 c] at hterm
+      cases hterm
+    · intro c b hexp
+      rw [p0_decl_fields.2.2.2.2.2.2.2.2.2.2.2.2.1 c] at hexp
+      cases hexp
+    · intro q p r A' ℓ hpriv
+      rw [p0_decl_fields.2.2.2.2.2.2.2.2.2.2.2.2.2.1 q] at hpriv
+      cases hpriv
+    · intro q p r b hguess
+      rw [p0_decl_fields.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 q] at hguess
+      cases hguess
 
 end Gabbro.Core.Goal
