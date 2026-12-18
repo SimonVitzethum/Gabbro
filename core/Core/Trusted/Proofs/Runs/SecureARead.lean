@@ -372,9 +372,9 @@ theorem aReadZ_secretsZero : (aReadOf aTrZ).SecretsZero aDecl.outside aDecl.clea
     exact (Bool.false_ne_true hout).elim
   · intro i c b sz g o l k pu du ly shp hev hout _
     exact (Bool.false_ne_true hout).elim
-  · intro i c d hh a hev hout _ _
+  · intro i c d hh a shp hev hout _ _
     exact (Bool.false_ne_true hout).elim
-  · intro i c d hh hev hout _
+  · intro i c d hh shp hev hout _
     exact (Bool.false_ne_true hout).elim
 
 /-- The shared timing cells never change in the secret run: no cell is shared, and the one entry is at
