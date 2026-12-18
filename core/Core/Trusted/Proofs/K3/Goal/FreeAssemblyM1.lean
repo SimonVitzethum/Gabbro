@@ -3,8 +3,8 @@ module
 public import Core.Trusted.Proofs.K3.Goal.FreeSessA
 public import Core.Trusted.Proofs.K3.Goal.FreeMem.FreeMemGuaranteesA
 public import Core.Trusted.Proofs.K3.Goal.FreeSessC.FreeSessCGuaranteesA
-public import Core.Trusted.Proofs.K3.Goal.Ac.PrivGuaranteesA
-public import Core.Trusted.Proofs.K3.Goal.Ac.GuessGuaranteesA
+public import Core.Trusted.Proofs.K3.Goal.Ac.Pg.PrivGuaranteesA
+public import Core.Trusted.Proofs.K3.Goal.Ac.Pg.GuessGuaranteesA
 public import Core.Trusted.Proofs.K3.Goal.Ac.EndsGuaranteesA
 public import Core.Trusted.Proofs.K3.Goal.Ac.TermGuaranteesA
 public import Core.Trusted.Proofs.K3.Goal.FreeGuaranteesA

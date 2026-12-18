@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.K3.Goal.Ac.PrivActEarlyA
+public import Core.Trusted.Proofs.K3.Goal.Ac.Pg.PrivActEarlyA
 
 @[expose] public section
 
@@ -120,9 +120,12 @@ theorem priv_act_mid_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults 
         rw [hreg9v, hask2 (by omega) (by omega)]
         rfl
       · intro h; change (u.ctl 0).pc + 1 < 35 at h; show u.ref.ended 0 = false; exact hendedLt (by omega)
-      · exact Or.inr (Or.inr (Or.inl ⟨hw.dur (Instr.ask 9) (u.uarch (hw.timingCell (u.ref.dom 0))) (ctlView (u.ctl 0) (Instr.ask 9)),
+      · exact Or.inr (Or.inr (Or.inl ⟨hw.dur (Instr.ask 9) (u.uarch (hw.timingCell (u.ref.dom 0)))
+        (ctlView (u.ctl 0) (Instr.ask 9)),
           hw.timingCell (u.ref.dom 0),
-          hw.touch (u.uarch (hw.timingCell (u.ref.dom 0))) (Instr.ask 9) (touchOf (u.ctl 0) ((u.ctl 0).atJoin (elaborateText p_priv)).next (Instr.ask 9)), _, _, by rw [hreg9v], hpc⟩))
+          hw.touch (u.uarch (hw.timingCell (u.ref.dom 0))) (Instr.ask 9)
+            (touchOf (u.ctl 0) ((u.ctl 0).atJoin (elaborateText p_priv)).next (Instr.ask 9)), _, _, by rw [hreg9v]
+              , hpc⟩))
     · -- take at `20`
       rw [hpc, priv_instr_elab] at hinstr
       simp only [show ¬((20 : Nat) = 10) by omega,
@@ -226,7 +229,8 @@ theorem priv_act_mid_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults 
           ((u.ctl 0).atJoin (elaborateText p_priv)).lab 8))
           (((u.ctl 0).atJoin (elaborateText p_priv)).ctlLab) = 0 := by
         simp only [show ((u.ctl 0).atJoin (elaborateText p_priv)).lab 2 = 0 from hbook.1 2,
-          show ((u.ctl 0).atJoin (elaborateText p_priv)).lab 8 = 0 from hbook.1 8, ctlLab_atJoin_zero hbook, joinLabel,
+          show ((u.ctl 0).atJoin (elaborateText p_priv)).lab 8 = 0 from hbook.1 8, ctlLab_atJoin_zero hbook,
+            joinLabel,
           Nat.or_zero, Nat.zero_or]
       refine ⟨⟨refCore_actRef hcore (Or.inl rfl) 0 _ false,
         fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
@@ -276,7 +280,8 @@ theorem priv_act_mid_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults 
           ((u.ctl 0).atJoin (elaborateText p_priv)).lab 4))
           (((u.ctl 0).atJoin (elaborateText p_priv)).ctlLab) = 0 := by
         simp only [show ((u.ctl 0).atJoin (elaborateText p_priv)).lab 5 = 0 from hbook.1 5,
-          show ((u.ctl 0).atJoin (elaborateText p_priv)).lab 4 = 0 from hbook.1 4, ctlLab_atJoin_zero hbook, joinLabel,
+          show ((u.ctl 0).atJoin (elaborateText p_priv)).lab 4 = 0 from hbook.1 4, ctlLab_atJoin_zero hbook,
+            joinLabel,
           Nat.or_zero, Nat.zero_or]
       refine ⟨⟨refCore_actRef hcore (Or.inl rfl) 0 _ false,
         fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
@@ -327,7 +332,8 @@ theorem priv_act_mid_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults 
           ((u.ctl 0).atJoin (elaborateText p_priv)).lab 5))
           (((u.ctl 0).atJoin (elaborateText p_priv)).ctlLab) = 0 := by
         simp only [show ((u.ctl 0).atJoin (elaborateText p_priv)).lab 3 = 0 from hbook.1 3,
-          show ((u.ctl 0).atJoin (elaborateText p_priv)).lab 5 = 0 from hbook.1 5, ctlLab_atJoin_zero hbook, joinLabel,
+          show ((u.ctl 0).atJoin (elaborateText p_priv)).lab 5 = 0 from hbook.1 5, ctlLab_atJoin_zero hbook,
+            joinLabel,
           Nat.or_zero, Nat.zero_or]
       refine ⟨⟨refCore_actRef hcore (Or.inl rfl) 0 _ false,
         fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,

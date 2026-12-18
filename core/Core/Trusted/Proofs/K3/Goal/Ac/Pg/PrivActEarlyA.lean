@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.K3.Goal.Ac.PrivInvA
+public import Core.Trusted.Proofs.K3.Goal.Ac.Pg.PrivInvA
 
 @[expose] public section
 
@@ -247,7 +247,9 @@ theorem priv_act_early_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFault
         exact hendedLt (by omega)
       · exact Or.inl ⟨hw.dur (Instr.ask 7) (u.uarch (hw.timingCell (u.ref.dom 0))) (ctlView (u.ctl 0) (Instr.ask 7)),
           hw.timingCell (u.ref.dom 0),
-          hw.touch (u.uarch (hw.timingCell (u.ref.dom 0))) (Instr.ask 7) (touchOf (u.ctl 0) ((u.ctl 0).atJoin (elaborateText p_priv)).next (Instr.ask 7)), _, _, by rw [hreg7v], hpc⟩
+          hw.touch (u.uarch (hw.timingCell (u.ref.dom 0))) (Instr.ask 7)
+            (touchOf (u.ctl 0) ((u.ctl 0).atJoin (elaborateText p_priv)).next (Instr.ask 7)), _, _, by rw [hreg7v]
+              , hpc⟩
     · -- take at `14`
       rw [hpc, priv_instr_elab] at hinstr
       simp only [show ¬((14 : Nat) = 10) by omega, show ¬((14 : Nat) = 11) by omega,
@@ -413,9 +415,12 @@ theorem priv_act_early_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFault
         change (u.ctl 0).pc + 1 < 35 at h
         show u.ref.ended 0 = false
         exact hendedLt (by omega)
-      · exact Or.inr (Or.inl ⟨hw.dur (Instr.ask 8) (u.uarch (hw.timingCell (u.ref.dom 0))) (ctlView (u.ctl 0) (Instr.ask 8)),
+      · exact Or.inr (Or.inl ⟨hw.dur (Instr.ask 8) (u.uarch (hw.timingCell (u.ref.dom 0)))
+        (ctlView (u.ctl 0) (Instr.ask 8)),
           hw.timingCell (u.ref.dom 0),
-          hw.touch (u.uarch (hw.timingCell (u.ref.dom 0))) (Instr.ask 8) (touchOf (u.ctl 0) ((u.ctl 0).atJoin (elaborateText p_priv)).next (Instr.ask 8)), _, _, by rw [hreg8v], hpc⟩)
+          hw.touch (u.uarch (hw.timingCell (u.ref.dom 0))) (Instr.ask 8)
+            (touchOf (u.ctl 0) ((u.ctl 0).atJoin (elaborateText p_priv)).next (Instr.ask 8)), _, _, by rw [hreg8v]
+              , hpc⟩)
     · -- take at `17`
       rw [hpc, priv_instr_elab] at hinstr
       simp only [show ¬((17 : Nat) = 10) by omega, show ¬((17 : Nat) = 11) by omega,
