@@ -347,7 +347,7 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
         have h1 := List.find?_eq_none.mp hf (c0, l', v0) hc0
         exact h1 (decide_eq_true rfl)
       | some p0 =>
-        have hpred := (List.find?_some hf).2
+        have hpred := List.find?_some hf
         have hploc : p0.2.1 = l' := decide_eq_true_iff.mp hpred
         have hf' : s.devPending.find? (fun p => p.2.1 = l') = some (p0.1, l', p0.2.2) := by
           have h2 := hf
@@ -410,8 +410,6 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
       · unfold drainedAt
         rw [get_snoc_eq]
         simp only [readStep]
-        show (decide (l' = l) && (List.range evs.length).any (fun w => match evs[w]? with
-          | some (.devWrite _ e) => e.kind.writes && decide (e.loc = l) | _ => false)) = false
         rw [decide_eq_false hl]
   | _ => exact vis_keep hv hcov rfl rfl (Or.inl rfl) (by unfold drainedAt; rw [get_snoc_eq]; rfl) rfl rfl
 
@@ -472,7 +470,7 @@ theorem visInv_step {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) (
         change (s.devPending.filter (fun p => p.2.1 ≠ l)).find? (fun p => p.2.1 = l) =
           some (c, l, v) at hf
         have hmem : (c, l, v) ∈ s.devPending.filter (fun p => p.2.1 ≠ l) :=
-          (List.find?_some hf).1
+          List.mem_of_find?_eq_some hf
         rw [List.mem_filter] at hmem
         have h2 := hmem.2
         rw [decide_eq_false (fun h : l ≠ l => h rfl)] at h2
