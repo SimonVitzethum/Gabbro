@@ -326,6 +326,160 @@ theorem priv_hist_facts_step_none_rest {M : CodeModel} (hE : M.elaborate = elabo
 /-- One reached-history step at `p_priv`: the step case of the
     `priv_hist_facts` induction, factored out. -/
 
+/-- History facts after a waiting step at `p_priv`: the newest, form and
+    ask components of `priv_hist_facts_step_none`, factored out. -/
+theorem priv_hist_facts_step_none_rest {M : CodeModel} (hE : M.elaborate = elaborateText)
+    {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false)
+    {a : Nat} (ha : a < 2 ^ 64) {h0 : List Choice} {d : Nat}
+    (hinv : InvPriv (lastState (M.init p_priv) h0))
+    (hpcEnd : (((lastState (M.init p_priv) h0).ctl 0).pc = 10 + actsCount 0 h0 ∧
+        (lastState (M.init p_priv) h0).ref.ended 0 = false) ∨
+      (((lastState (M.init p_priv) h0).ctl 0).pc = 35 ∧ (lastState (M.init p_priv) h0).ref.ended 0 = true ∧ actsCount 0 h0 = 26))
+    (hnewest : ∀ q, newestReceived (lastState (M.init p_priv) h0).ref 0 q = none ↔
+      recvEvCount (Decl.ofText p_priv) 0 q h0 = 0)
+    (hform : ∀ ch ∈ h0, (∀ c1 r vv dd cell w rd, ch.1 = some (.act c1 r vv dd cell w rd) →
+        ∀ c2 m, r ≠ some (.recv c2 m)) ∧
+      (∀ c2 m, ch.1 = some (.env (.recv c2 m)) → c2 = 0))
+    (hask0 : 14 ≤ ((lastState (M.init p_priv) h0).ctl 0).pc → 1 ≤ asksBy 0 0 h0)
+    (hask1 : 17 ≤ ((lastState (M.init p_priv) h0).ctl 0).pc → 1 ≤ asksBy 0 1 h0)
+    (hask2 : 20 ≤ ((lastState (M.init p_priv) h0).ctl 0).pc → 1 ≤ asksBy 0 2 h0)
+    (hcond : (lastState (M.init p_priv) h0).ref.started 0 = true ∧ (lastState (M.init p_priv) h0).ref.ended 0 = false)
+    (hrecvAt : recvAtPriv a (lastState (M.init p_priv) h0) = none)
+    (hd : Drawable ((randomDraw (Decl.ofText p_priv)
+      (privAdv hw (M.init p_priv) a h0).1).map (fun r => r.2.2)) d) :
+    (∀ q, newestReceived (lastState (M.init p_priv) (h0 ++ [match (randomDraw (Decl.ofText p_priv) (privAdv hw (M.init p_priv) a h0).1).map (fun r => r.2.2) with | some val => withDraw (Decl.ofText p_priv) (lastState (M.init p_priv) h0) (privAdv hw (M.init p_priv) a h0) d | none => privAdv hw (M.init p_priv) a h0])).ref 0 q = none ↔
+      recvEvCount (Decl.ofText p_priv) 0 q (h0 ++ [match (randomDraw (Decl.ofText p_priv) (privAdv hw (M.init p_priv) a h0).1).map (fun r => r.2.2) with | some val => withDraw (Decl.ofText p_priv) (lastState (M.init p_priv) h0) (privAdv hw (M.init p_priv) a h0) d | none => privAdv hw (M.init p_priv) a h0]) = 0) ∧
+    (∀ ch ∈ h0 ++ [match (randomDraw (Decl.ofText p_priv) (privAdv hw (M.init p_priv) a h0).1).map (fun r => r.2.2) with | some val => withDraw (Decl.ofText p_priv) (lastState (M.init p_priv) h0) (privAdv hw (M.init p_priv) a h0) d | none => privAdv hw (M.init p_priv) a h0],
+      (∀ c1 r vv dd cell w rd, ch.1 = some (.act c1 r vv dd cell w rd) →
+        ∀ c2 m2, r ≠ some (.recv c2 m2)) ∧
+      (∀ c2 m2, ch.1 = some (.env (.recv c2 m2)) → c2 = 0)) ∧
+    (14 ≤ ((lastState (M.init p_priv) (h0 ++ [match (randomDraw (Decl.ofText p_priv) (privAdv hw (M.init p_priv) a h0).1).map (fun r => r.2.2) with | some val => withDraw (Decl.ofText p_priv) (lastState (M.init p_priv) h0) (privAdv hw (M.init p_priv) a h0) d | none => privAdv hw (M.init p_priv) a h0])).ctl 0).pc →
+      1 ≤ asksBy 0 0 (h0 ++ [match (randomDraw (Decl.ofText p_priv) (privAdv hw (M.init p_priv) a h0).1).map (fun r => r.2.2) with | some val => withDraw (Decl.ofText p_priv) (lastState (M.init p_priv) h0) (privAdv hw (M.init p_priv) a h0) d | none => privAdv hw (M.init p_priv) a h0])) ∧
+    (17 ≤ ((lastState (M.init p_priv) (h0 ++ [match (randomDraw (Decl.ofText p_priv) (privAdv hw (M.init p_priv) a h0).1).map (fun r => r.2.2) with | some val => withDraw (Decl.ofText p_priv) (lastState (M.init p_priv) h0) (privAdv hw (M.init p_priv) a h0) d | none => privAdv hw (M.init p_priv) a h0])).ctl 0).pc →
+      1 ≤ asksBy 0 1 (h0 ++ [match (randomDraw (Decl.ofText p_priv) (privAdv hw (M.init p_priv) a h0).1).map (fun r => r.2.2) with | some val => withDraw (Decl.ofText p_priv) (lastState (M.init p_priv) h0) (privAdv hw (M.init p_priv) a h0) d | none => privAdv hw (M.init p_priv) a h0])) ∧
+    (20 ≤ ((lastState (M.init p_priv) (h0 ++ [match (randomDraw (Decl.ofText p_priv) (privAdv hw (M.init p_priv) a h0).1).map (fun r => r.2.2) with | some val => withDraw (Decl.ofText p_priv) (lastState (M.init p_priv) h0) (privAdv hw (M.init p_priv) a h0) d | none => privAdv hw (M.init p_priv) a h0])).ctl 0).pc →
+      1 ≤ asksBy 0 2 (h0 ++ [match (randomDraw (Decl.ofText p_priv) (privAdv hw (M.init p_priv) a h0).1).map (fun r => r.2.2) with | some val => withDraw (Decl.ofText p_priv) (lastState (M.init p_priv) h0) (privAdv hw (M.init p_priv) a h0) d | none => privAdv hw (M.init p_priv) a h0])) := by
+  set u := lastState (M.init p_priv) h0 with hu
+  have hstarted : u.ref.started 0 = true := priv_started0 hinv
+  have hAdv : privAdv hw (M.init p_priv) a h0 =
+      actChoice (elaborateText p_priv) hw u 0 :=
+    schedAdv_act (code := elaborateText p_priv) (hw := hw) hcond hrecvAt
+  have hrnd : randomDraw (Decl.ofText p_priv) (privAdv hw (M.init p_priv) a h0).1 =
+      none := by
+    rw [hAdv]
+    exact randomDraw_actChoice _ _ _ _ _
+  rw [match_map_none_gen (show ((randomDraw (Decl.ofText p_priv)
+      (privAdv hw (M.init p_priv) a h0).1).map (fun r => r.2.2)) = none from by
+    rw [hrnd]
+    simp only [Option.map_none])]
+  rw [hAdv]
+  have hlast : lastState (M.init p_priv) (h0 ++ [actChoice (elaborateText p_priv) hw u 0]) =
+      (actChoice (elaborateText p_priv) hw u 0).2 := lastState_append_singleton_gen
+  rw [hlast]
+  obtain ⟨i, hi⟩ := priv_instr_exists_of_inv hf hc hinv hcond.2
+  obtain ⟨r, vv, dd, cell, w, rd, hrdef, hf1⟩ := priv_actChoice_form hi
+  have hstep := (priv_actChoice_step hf hc hinv hcond.2).1
+  have hinv' := (priv_actChoice_step hf hc hinv hcond.2).2
+  have hactc := (priv_class hf hc hinv hstep).2.1 r vv dd cell w rd hf1
+  have hacts' : actsCount 0
+      (h0 ++ [actChoice (elaborateText p_priv) hw u 0]) = actsCount 0 h0 + 1 := by
+    rw [actsCount_append, hf1]
+    rfl
+  have hrec' : (actChoice (elaborateText p_priv) hw u 0).2.ref.received =
+      u.ref.received := priv_actChoice_received hi
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · intro q
+    have hnew' : newestReceived (actChoice (elaborateText p_priv) hw u 0).2.ref 0 q =
+        newestReceived u.ref 0 q := by
+      exact newestReceived_actChoice_gen hi q
+    have hvp : recvPred 0 q
+        (viewOf (Decl.ofText p_priv) (actChoice (elaborateText p_priv) hw u 0)) = false :=
+      actChoice_recvPred_gen
+    have hcnt : recvEvCount (Decl.ofText p_priv) 0 q
+        (h0 ++ [actChoice (elaborateText p_priv) hw u 0]) = recvEvCount (Decl.ofText p_priv) 0 q h0 :=
+      recvEvCount_append_actChoice_gen hi
+    rw [hnew', hcnt]
+    exact hnewest q
+  · intro ch hch
+    simp only [List.mem_append, List.mem_singleton] at hch
+    rcases hch with hch | rfl
+    · exact hform ch hch
+    · refine ⟨?_, ?_⟩
+      · intro c1 r' vv' dd' cell' w' rd' heq c2 m hr'
+        rw [hf1] at heq
+        simp only [Option.some.injEq, CEv.act.injEq] at heq
+        obtain ⟨-, rfl, rfl, rfl, rfl, rfl, rfl⟩ := heq
+        rw [hrdef] at hr'
+        exact execStepOf_ne_recv_gen hr'
+      · intro c2 m heq
+        rw [hf1] at heq
+        simp only [Option.some.injEq] at heq
+        cases heq
+  · intro hle
+    by_cases hpc7 : (u.ctl 0).pc = 13
+    · have hi7 : (elaborateText p_priv).instr (u.ctl 0).pc = some (.ask 7) := by
+        rw [hpc7]
+        exact priv_instr_ask7
+      have hreg : ((u.ctl 0).atJoin (elaborateText p_priv)).reg 7 = 0 := by
+        have h1 : ((u.ctl 0).atJoin (elaborateText p_priv)).reg 7 =
+            (u.ctl 0).reg 7 := rfl
+        rw [h1]
+        exact priv_reg7_of_pc7 hinv hpc7
+      rw [priv_ask_increment hi7 hreg]
+      omega
+    · rw [asksBy_append]
+      have hge : 1 ≤ asksBy 0 0 h0 := by
+        by_cases hpc14 : 14 ≤ (u.ctl 0).pc
+        · exact hask0 hpc14
+        · rcases hactc.2.2.2.2.2 with h1 | ⟨h1, h2⟩
+          · omega
+          · exact absurd h1 (by omega)
+      omega
+  · intro hle
+    by_cases hpc10 : (u.ctl 0).pc = 16
+    · have hi10 : (elaborateText p_priv).instr (u.ctl 0).pc = some (.ask 8) := by
+        rw [hpc10]
+        exact priv_instr_ask8
+      have hreg : ((u.ctl 0).atJoin (elaborateText p_priv)).reg 8 = 1 := by
+        have h1 : ((u.ctl 0).atJoin (elaborateText p_priv)).reg 8 =
+            (u.ctl 0).reg 8 := rfl
+        rw [h1]
+        exact priv_reg8_of_pc10 hinv hpc10
+      rw [priv_ask_increment hi10 hreg]
+      omega
+    · rw [asksBy_append]
+      have hge : 1 ≤ asksBy 0 1 h0 := by
+        by_cases hpc17 : 17 ≤ (u.ctl 0).pc
+        · exact hask1 hpc17
+        · rcases hactc.2.2.2.2.2 with h1 | ⟨h1, h2⟩
+          · omega
+          · exact absurd h1 (by omega)
+      omega
+  · intro hle
+    by_cases hpc13 : (u.ctl 0).pc = 19
+    · have hi13 : (elaborateText p_priv).instr (u.ctl 0).pc = some (.ask 9) := by
+        rw [hpc13]
+        exact priv_instr_ask9
+      have hreg : ((u.ctl 0).atJoin (elaborateText p_priv)).reg 9 = 2 := by
+        have h1 : ((u.ctl 0).atJoin (elaborateText p_priv)).reg 9 =
+            (u.ctl 0).reg 9 := rfl
+        rw [h1]
+        exact priv_reg9_of_pc13 hinv hpc13
+      rw [priv_ask_increment hi13 hreg]
+      omega
+    · rw [asksBy_append]
+      have hge : 1 ≤ asksBy 0 2 h0 := by
+        by_cases hpc20 : 20 ≤ (u.ctl 0).pc
+        · exact hask2 hpc20
+        · rcases hactc.2.2.2.2.2 with h1 | ⟨h1, h2⟩
+          · omega
+          · exact absurd h1 (by omega)
+      omega
+
+
+/-- One reached-history step at `p_priv`: the step case of the
+    `priv_hist_facts` induction, factored out. -/
+
 /-- The view-receive count over an appended acting choice, in general form. -/
 theorem recvEvCount_append_actChoice_gen {decl : Decl} {code : Code} {hw : Hw} {u : CSys} {i : Instr} {h0 : List Choice} {q : Nat}
     (hi : code.instr (u.ctl 0).pc = some i) :
