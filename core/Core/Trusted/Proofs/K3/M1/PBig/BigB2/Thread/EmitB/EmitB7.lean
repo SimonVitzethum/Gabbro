@@ -48,9 +48,9 @@ theorem basesDistB_alloc {x : Execution} {i : Nat} {t t' : TCtl} {K J b g : Nat}
       genB_alive hgenB hactJ
     rw [← hcapJ, ← hEqB] at hcellJ2
     have hstep : g = (t'.cap J).gen + 1 := by
-      rw [hgenf, hcellJ2]
+      simp only [hgenf, hcellJ2, Option.elim]
     have hgen0 : (t'.cap J).gen = 0 := by
-      rw [hcapJ, hcapJ0]
+      simp only [hcapJ, hcapJ0, noHandle]
     omega
   · obtain ⟨aJ', szJ', ownJ', lJ', kdJ', puJ', hcrJ', haJ'i⟩ := hcapB.1 J hcapJ0
     rw [← hcapJ] at hcrJ'
