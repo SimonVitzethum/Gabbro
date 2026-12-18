@@ -64,7 +64,7 @@ theorem head_det_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
     simp only [progCtx_sessGen_ask hout, progCtx_sessGen_send hout, progCtx_sessGen_tick hout,
       progCtx_sessGen_touch hout, progCtx_sessGen_spec hout, progCtx_sessGen_recv hout,
       progCtx_sessGen_crash hout, progCtx_sessGen_fault hout, progCtx_sessGen_noise hout,
-      progCtx_sessGen_writeBack hout, ↓reduceCtorEq] at hprog
+      progCtx_sessGen_writeBack hout, progCtx_sessGen_drainDev hout, ↓reduceCtorEq] at hprog
   · rfl
   · have hf1 := thread_head_ask_sessGen F hc hNoRecv h1 ht hpair hmin (hmem_e rfl)
     have hf2 := thread_head_sendLoop_sessGen F hc hNoRecv' h2 ht2 hpair' hmin' (hmem_e' rfl)
@@ -151,6 +151,11 @@ theorem head_det_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
     simp only [pickB, Flows, Nat.zero_and, Ev.ctx, hout, ↓reduceIte] at hpickeq
     try split at hpickeq
     all_goals cases hpickeq
+  · have hpickeq := hpick (progCtx_sessGen_touch hout _ _)
+    rw [pickB_touch_sessGen hout] at hpickeq
+    simp only [pickB, Flows, Nat.zero_and, Ev.ctx, hout, ↓reduceIte] at hpickeq
+    try split at hpickeq
+    all_goals cases hpickeq
   · have hpickeq := hpick (progCtx_sessGen_recv hout _)
     simp only [pickB, hl, Flows, Nat.zero_and, Ev.ctx, hout, ↓reduceIte] at hpickeq
     try split at hpickeq
@@ -158,6 +163,10 @@ theorem head_det_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
   · have hpickeq := hpick (progCtx_sessGen_recv hout _)
     simp only [pickB, hl, hl', Flows, Nat.zero_and] at hpickeq
     exact hpickeq
+  · have hpickeq := hpick (progCtx_sessGen_recv hout _)
+    simp only [pickB, hl, Flows, Nat.zero_and, Ev.ctx, hout, ↓reduceIte] at hpickeq
+    try split at hpickeq
+    all_goals cases hpickeq
   · have hpickeq := hpick (progCtx_sessGen_recv hout _)
     simp only [pickB, hl, Flows, Nat.zero_and, Ev.ctx, hout, ↓reduceIte] at hpickeq
     try split at hpickeq
@@ -201,6 +210,10 @@ theorem head_det_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
     all_goals cases hpickeq
   · have hpickeq := hpick (progCtx_sessGen_crash hout)
     simp only [pickB, Ev.ctx, hout, ↓reduceIte] at hpickeq
+    try split at hpickeq
+    all_goals cases hpickeq
+  · have hpickeq := hpick (progCtx_sessGen_crash hout)
+    simp only [pickB, Flows, Nat.zero_and, Ev.ctx, hout, ↓reduceIte] at hpickeq
     try split at hpickeq
     all_goals cases hpickeq
   · have hpickeq := hpick (progCtx_sessGen_spec hout _ _ _ _ _ _)
@@ -256,6 +269,10 @@ theorem head_det_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
     simp only [pickB, Flows, Nat.zero_and, Ev.ctx, hout, ↓reduceIte] at hpickeq
     try split at hpickeq
     all_goals cases hpickeq
+  · have hpickeq := hpick (progCtx_sessGen_spec hout _ _ _ _ _ _)
+    simp only [pickB, Flows, Nat.zero_and, Ev.ctx, hout, ↓reduceIte] at hpickeq
+    try split at hpickeq
+    all_goals cases hpickeq
   · have hpickeq := hpick (progCtx_sessGen_fault hout _ _)
     simp only [pickB, Ev.ctx, hout, ↓reduceIte] at hpickeq
     try split at hpickeq
@@ -282,6 +299,10 @@ theorem head_det_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
     all_goals cases hpickeq
   · have hpickeq := hpick (progCtx_sessGen_fault hout _ _)
     simp only [pickB, Ev.ctx, hout, ↓reduceIte] at hpickeq
+    try split at hpickeq
+    all_goals cases hpickeq
+  · have hpickeq := hpick (progCtx_sessGen_fault hout _ _)
+    simp only [pickB, Flows, Nat.zero_and, Ev.ctx, hout, ↓reduceIte] at hpickeq
     try split at hpickeq
     all_goals cases hpickeq
   · have hpickeq := hpick (progCtx_sessGen_noise hout _ _)
@@ -312,6 +333,10 @@ theorem head_det_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
     simp only [pickB, Ev.ctx, hout, ↓reduceIte] at hpickeq
     try split at hpickeq
     all_goals cases hpickeq
+  · have hpickeq := hpick (progCtx_sessGen_noise hout _ _)
+    simp only [pickB, Flows, Nat.zero_and, Ev.ctx, hout, ↓reduceIte] at hpickeq
+    try split at hpickeq
+    all_goals cases hpickeq
   · have hpickeq := hpick (progCtx_sessGen_writeBack hout _)
     simp only [pickB, Ev.ctx, hout, ↓reduceIte] at hpickeq
     try split at hpickeq
@@ -338,6 +363,43 @@ theorem head_det_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
     all_goals cases hpickeq
   · have hpickeq := hpick (progCtx_sessGen_writeBack hout _)
     simp only [pickB, Ev.writeBack.injEq] at hpickeq
+    obtain rfl := hpickeq
+    rfl
+  · have hpickeq := hpick (progCtx_sessGen_writeBack hout _)
+    simp only [pickB, Flows, Nat.zero_and, Ev.ctx, hout, ↓reduceIte] at hpickeq
+    try split at hpickeq
+    all_goals cases hpickeq
+  · have hpickeq := hpick (progCtx_sessGen_touch hout _ _)
+    rw [pickB_touch_sessGen hout] at hpickeq
+    simp only [pickB, Flows, Nat.zero_and, Ev.ctx, hout, ↓reduceIte] at hpickeq
+    try split at hpickeq
+    all_goals cases hpickeq
+  · have hpickeq := hpick (progCtx_sessGen_recv hout _)
+    simp only [pickB, hl, Flows, Nat.zero_and, Ev.ctx, hout, ↓reduceIte] at hpickeq
+    try split at hpickeq
+    all_goals cases hpickeq
+  · have hpickeq := hpick (progCtx_sessGen_crash hout)
+    simp only [pickB, Flows, Nat.zero_and, Ev.ctx, hout, ↓reduceIte] at hpickeq
+    try split at hpickeq
+    all_goals cases hpickeq
+  · have hpickeq := hpick (progCtx_sessGen_spec hout _ _ _ _ _ _)
+    simp only [pickB, Flows, Nat.zero_and, Ev.ctx, hout, ↓reduceIte] at hpickeq
+    try split at hpickeq
+    all_goals cases hpickeq
+  · have hpickeq := hpick (progCtx_sessGen_fault hout _ _)
+    simp only [pickB, Flows, Nat.zero_and, Ev.ctx, hout, ↓reduceIte] at hpickeq
+    try split at hpickeq
+    all_goals cases hpickeq
+  · have hpickeq := hpick (progCtx_sessGen_noise hout _ _)
+    simp only [pickB, Flows, Nat.zero_and, Ev.ctx, hout, ↓reduceIte] at hpickeq
+    try split at hpickeq
+    all_goals cases hpickeq
+  · have hpickeq := hpick (progCtx_sessGen_writeBack hout _)
+    simp only [pickB, Flows, Nat.zero_and, Ev.ctx, hout, ↓reduceIte] at hpickeq
+    try split at hpickeq
+    all_goals cases hpickeq
+  · have hpickeq := hpick (progCtx_sessGen_drainDev hout _)
+    simp only [pickB, Ev.drainDev.injEq] at hpickeq
     obtain rfl := hpickeq
     rfl
 

@@ -165,6 +165,12 @@ theorem progCtx_sessGen_writeBack {decl : Decl} (hout : decl.outside 0 = false)
     (l : Nat) : progCtx decl (.writeBack l) = none := by
   simp only [progCtx, programEv, Ev.ctx, hout] <;> rfl
 
+/-- A drain of the hardware is no program event. -/
+theorem progCtx_sessGen_drainDev {decl : Decl} (hout : decl.outside 0 = false)
+    (l : Nat) : progCtx decl (.drainDev l) = none := by
+  simp only [progCtx, programEv, Ev.ctx, hout, Ev.acts, Ev.timing, Bool.not_false,
+    Bool.not_true, Bool.true_and, Bool.false_eq_true, ↓reduceIte]
+
 /-- A touch shows in its pick only as a mark of its context. -/
 theorem pickB_touch_sessGen {decl : Decl} {ℓ : Nat} {z : Execution} {cell w : Nat}
     (hout : decl.outside 0 = false) :
