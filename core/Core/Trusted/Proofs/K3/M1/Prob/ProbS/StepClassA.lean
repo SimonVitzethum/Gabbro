@@ -220,5 +220,4 @@ theorem lt_two_pow64 : ∀ n, n ≤ 10 → n < 2 ^ 64 := by
   have h64 : (2 : Nat) ^ 64 = 2 ^ 63 * 2 := pow_succ 2 63
   omega
 
-/-- The instructions the templates use: register moves with small immediates, arithmetic,
 end Gabbro.Core.Goal.M1

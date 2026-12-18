@@ -11,6 +11,7 @@ namespace Gabbro.Core.Goal.M1
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
+/-- The instructions the templates use: register moves with small immediates, arithmetic,
     comparison, jumps and the system call. -/
 def RegInstr (i : S.SInstr) : Prop :=
   (∃ d n, n < 2 ^ 64 ∧ i = .movRI d n) ∨ (∃ d s, i = .movRR d s) ∨
