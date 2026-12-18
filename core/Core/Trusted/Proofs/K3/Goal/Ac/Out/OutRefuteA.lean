@@ -1,6 +1,7 @@
 module
 
-public import Core.Trusted.Proofs.K3.Goal.Ac.Out.OutInvA
+public import Core.Trusted.Proofs.K3.Goal.Ac.Out.OutClassC
+public import Core.Trusted.Proofs.K3.M1.Model.OutShareNV
 
 @[expose] public section
 
@@ -8,78 +9,91 @@ namespace Gabbro.Core.Goal.M1.Ac
 
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
+open Gabbro.Core.Goal.M1.OutNV
 
 /-!
-  Why the memory-safety leg is false at `p_out` (BEFUND, k3acan r4): the program
-  store at address `14` executes with event width `0` against a cell whose layout
-  is `rawLayout`, which declares width `1` at offset `0`; and an outside access
-  step carries an event whose `ty`/`width` the outside-step premise does not
-  constrain at all. Both violate `memorySafeAt`, so no `AGuaranteesFrom` conjunct
-  for `p_out` can hold. The theorems below are the two counterexamples at the
-  state level, in the exact form the invariant states are in.
+  Why the confinement leg is false at `p_out` (a finding, not a weakening): the
+  outside party `1` may preempt context `0` at any point (`OutsideStep`), but
+  confinement demands that a context force out only a context it spawned in this
+  start, and this start spawns nobody (`spawner` is nowhere `some`). So the
+  one-step run consisting of that preemption breaks `Confinement`, hence no
+  `AGuaranteesFrom` for `p_out` holds. The two earlier counterexamples of this
+  file are gone: the store width repair (`pOutS`, width `1` against
+  `rawLayout`) and the recording rule for outside accesses (`OutsideStep`,
+  `ExecutionOf`) remove their premises.
 -/
 
-/-- The layout component of memory safety at an access whose location is the
-    handle's own base: the cell at the base must declare the event's
-    `(ty, width)` pair at offset `0`. -/
-theorem layout_eq_of_memorySafeAt_base {s : State} {c : Ctx} {via : Cap} {ev : Event}
-    {a : Option Msg} {d : Nat} {cell : Cell} (hcells : s.cells via.loc = some cell)
-    (hloc : ev.loc = via.loc)
-    (h : memorySafeAt s (.access c via ev a d)) :
-    cell.layout 0 = some (ev.ty, ev.width) := by
-  obtain ⟨-, -, cell', hcells', -, -, -, hlayout, -, -⟩ := h
-  rw [hloc] at hlayout
-  simp only [Nat.sub_self] at hlayout
-  rw [hcells] at hcells'
-  cases hcells'
-  exact hlayout
+/-- In a free-start invariant state of `p_out` no context has a spawner. -/
+theorem out_refInv_spawner_none {hw : Hw} {s : State} (hs : OutRefInv hw s) :
+    ∀ c, s.spawner c = none := by
+  obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hspawner,
+    -⟩ := hs
+  exact hspawner
 
-/-- Counterexample 1: the program store of `p_out` at address `14` is not memory
-    safe in a state whose cell at the handle base has layout `rawLayout
-    hw.pageWords` — the store event carries width `0`, the layout declares
-    `(0, 1)` at offset `0`. -/
-theorem out_store_not_memorySafeAt {hw : Hw} (hpw : hw.pageWords ≠ 0)
-    {s : State} {b g d : Nat} {cell : Cell}
-    (hcells : s.cells b = some cell) (hlayout : cell.layout = rawLayout hw.pageWords) :
-    ¬ memorySafeAt s (.access 0 ⟨b, g, true⟩ ⟨0, .write, b, .sc, 7, none, 0, 0, 0⟩ none d) := by
+/-- The outside preemption of context `0` is a legal outside step in a
+    free-start invariant state where context `0` has not ended. -/
+theorem out_preempt_legal_free {hw : Hw} {u : CSys} (hu : InvOutFree hw u)
+    (hended0 : u.ref.ended 0 = false) :
+    OutsideStep (Decl.ofText p_out) hw hw.confined hw.faults hw.crashes u.ref
+      (.preempt 1 0) := by
+  simp only [OutsideStep]
+  exact ⟨pOut_decl.1, out_outside0, hu.1.1 0, hended0⟩
+
+/-- Confinement fails at the outside preemption in every free-start invariant
+    state of `p_out`: context `0` has no spawner, let alone `1`. -/
+theorem out_preempt_not_confinementAt_free {hw : Hw} {u : CSys} (hu : InvOutFree hw u) :
+    ¬ confinementAt u.ref (.preempt 1 0) := by
   intro h
-  have h0 := layout_eq_of_memorySafeAt_base (s := s) (c := 0)
-    (via := ⟨b, g, true⟩) (ev := ⟨0, .write, b, .sc, 7, none, 0, 0, 0⟩)
-    (a := none) (d := d) (cell := cell) hcells rfl h
-  rw [hlayout] at h0
-  simp only [rawLayout, Nat.pos_of_ne_zero hpw, ↓reduceIte] at h0
-  cases Option.some.inj h0
+  change u.ref.spawner 0 = some 1 at h
+  rw [out_refInv_spawner_none hu.1 0] at h
+  cases h
 
-/-- Counterexample 2: an outside access whose event declares a `(ty, width)`
-    pair other than `(0, 1)` at the handle base is not memory safe in a state
-    whose cell there has layout `rawLayout cell.size`. The outside-step premise
-    (`OutsideStep`, tier 1) constrains the access location onto the cell's pages
-    but not the event's type or width, so both counterexamples occur in accepted
-    `p_out` runs. -/
-theorem out_env_access_not_memorySafeAt {s : State} {c : Ctx} {cap : Cap} {ev : Event}
-    {cell : Cell} {d : Nat}
-    (hcells : s.cells cap.loc = some cell) (hlayout : cell.layout = rawLayout cell.size)
-    (hsize : 0 < cell.size) (hloc : ev.loc = cap.loc)
-    (hbad : (ev.ty, ev.width) ≠ (0, 1)) :
-    ¬ memorySafeAt s (.access c cap ev none d) := by
+/-- The outside preemption is the first step of a canonical run of `p_out`. -/
+theorem out_preempt_first_step_canonical {hw : Hw} :
+    ∃ v, CStep (elaborateText p_out) (Decl.ofText p_out) hw (M1.init p_out)
+      (some (.env (.preempt 1 0))) v := by
+  have hout : OutsideStep (Decl.ofText p_out) hw hw.confined hw.faults hw.crashes
+      (M1.init p_out).ref (.preempt 1 0) := by
+    simp only [OutsideStep]
+    exact ⟨pOut_decl.1, out_outside0, rfl, rfl⟩
+  exact ⟨_, CStep.env hout⟩
+
+/-- The one-step emitted run of that preemption breaks confinement from the
+    canonical start: its spawner map is `none` everywhere. -/
+theorem out_preempt_run_not_confinement :
+    ¬ Confinement (M1.start p_out) [.preempt 1 0] := by
   intro h
-  have h0 := layout_eq_of_memorySafeAt_base (s := s) (c := c)
-    (via := cap) (ev := ev) (a := none) (d := d) (cell := cell) hcells hloc h
-  rw [hlayout] at h0
-  simp only [rawLayout, hsize, ↓reduceIte] at h0
-  exact hbad (Option.some.inj h0.symm)
+  have h0 := h 0 (.preempt 1 0) rfl
+  change (M1.start p_out).spawner 0 = some 1 at h0
+  have hsp : (M1.start p_out).spawner 0 = none := rfl
+  rw [hsp] at h0
+  cases h0
 
-/-- In every invariant state of `p_out` at address `14` (not ended), the store
-    step the program executes there violates memory safety: the phase clause
-    hands over exactly the program cell and handle of counterexample 1. -/
-theorem out_pc14_store_not_memorySafeAt {hw : Hw} (hpw : hw.pageWords ≠ 0)
-    {u : CSys} (hu : InvOutFree hw u) (hended : u.ref.ended 0 = false)
-    (hpc : (u.ctl 0).pc = 14) :
-    ∃ b g, ∀ d, ¬ memorySafeAt u.ref
-      (.access 0 ⟨b, g, true⟩ ⟨0, .write, b, .sc, 7, none, 0, 0, 0⟩ none d) := by
-  obtain ⟨-, -, -, -, -, -, -, -, hphase⟩ := hu
-  obtain ⟨b, g, -, -, hprog, -⟩ := (hphase hended).2.2.1 (Or.inr (Or.inr (Or.inl hpc)))
-  obtain ⟨cell, hcells, -, -, -, -, -, hlayout, -, -, -, -, -⟩ := hprog
-  exact ⟨b, g, fun d => out_store_not_memorySafeAt hpw hcells hlayout⟩
+/-- Hence the canonical `AGuaranteesFrom` conjunct at `p_out` is false for the
+    one-step preemption event list, on every hardware choice. -/
+theorem out_not_aGuaranteesFrom_preempt {hw : Hw} :
+    ¬ M1.AGuaranteesFrom p_out hw (M1.start p_out) [some (.env (.preempt 1 0))] := by
+  intro h
+  have hconf := h.1.confinement 0 (.preempt 1 0) rfl
+  change (M1.start p_out).spawner 0 = some 1 at hconf
+  have hsp : (M1.start p_out).spawner 0 = none := rfl
+  rw [hsp] at hconf
+  cases hconf
+
+/-- There is a hardware choice satisfying the rows of `p_out` and a one-step
+    canonical run of `p_out` whose `AGuaranteesFrom` fails. -/
+theorem out_exists_run_not_aGuarantees :
+    ∃ (hw : Hw) (es : List (Option CEv)) (u : CSys),
+      M1.rowsHold p_out hw ∧
+      ReachesBy (M1.step p_out hw) (M1.init p_out) es u ∧
+      ¬ M1.AGuaranteesFrom p_out hw (M1.start p_out) es := by
+  obtain ⟨hw, hrows, -, -, -, -⟩ := out_rowsHold_witness (M := M1) rfl
+  obtain ⟨v, hstep⟩ := out_preempt_first_step_canonical (hw := hw)
+  refine ⟨hw, [some (.env (.preempt 1 0))], v, hrows, ?_, out_not_aGuaranteesFrom_preempt⟩
+  have hstepEq : M1.step p_out hw =
+      CStep (elaborateText p_out) (Decl.ofText p_out) hw := by
+    simp only [CodeModel.step, CodeModel.decl, out_code_eq rfl]
+  rw [hstepEq]
+  exact ReachesBy.cons _ hstep (ReachesBy.refl _)
 
 end Gabbro.Core.Goal.M1.Ac
