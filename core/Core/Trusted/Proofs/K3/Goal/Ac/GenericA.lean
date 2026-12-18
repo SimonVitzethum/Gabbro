@@ -95,7 +95,7 @@ theorem aGuaranteesFrom_of_allowed_gen {M : CodeModel} {p : String} {h : Hw}
     ?_, hall1 _ (fun s r hr => (hAt1 s r hr).2.2.2.2.2.2.2.2.2)⟩
   · refine ⟨hmem, hall1 _ (fun s r hr => (hAt1 s r hr).1), hleak,
       hall1 _ (fun s r hr => (hAt2 s r hr).1),
-      ⟨hall1 _ (fun s r hr => (hAt1 s r hr).2.2.2.2.2.2.2.1),
+      ⟨hall1 _ (fun s r hr => (hAt1 s r hr).2.2.2.2.2.2.2.2.1),
        fun i j c₀ key₀ dest c₁ via₀ ev authBy₀ dur₀ hi _ _ _ _ =>
          absurd rfl (hneWrap (hallowed _ (List.mem_of_getElem? hi))),
        fun i j c₀ key₀ dest c₂ a b dur₁ hi _ _ _ =>
@@ -190,7 +190,7 @@ theorem aGuaranteesFrom_of_allowed_gen {M : CodeModel} {p : String} {h : Hw}
     cases hch
   · exact hall1 _ (by
       intro s r hr
-      refine ⟨fun _ cap hcap => ?_, fun c base size label kind purpose d ly ex shp heq _ =>
+      refine ⟨fun _ cap hcap => ?_, fun c base size label kind purpose d ly ex shp _ _ heq _ =>
         absurd heq (hneAlloc hr)⟩
       rw [hcapUsed hr] at hcap
       cases hcap)
