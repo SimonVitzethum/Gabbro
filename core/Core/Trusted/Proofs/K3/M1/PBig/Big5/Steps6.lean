@@ -303,7 +303,7 @@ theorem pBig_readsFromRealRun_formX {M : CodeModel} {h : Hw} {s : State} {r : St
   | access c via ev a d =>
     intro i hi
     obtain ⟨w, hw1, hw2, hw3, -, hw5⟩ := hf.2.1.2.2.2.1 i hi
-    exact ⟨w, hw1, hw2, hw3, hw5⟩
+    exact ⟨w, hw1, hw2, hw3, hw5.1⟩
   | alloc x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 => exact True.intro
   | free x1 x2 x3 shp => exact True.intro
   | grant x1 x2 x3 x4 x5 => exact True.intro
