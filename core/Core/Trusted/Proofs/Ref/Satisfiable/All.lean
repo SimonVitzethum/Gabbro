@@ -140,7 +140,7 @@ theorem devRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 0) 
     | exact List.Mem.head _
     | exact Or.inr rfl
     | exact Nat.zero_le _
-    | exact ⟨0, 0, List.Mem.head _⟩
+    | exact ⟨0, _, List.Mem.head _, rfl⟩
     | exact ⟨rfl, rfl⟩
     | (intro _ h; cases h; done)
     | (intro h; cases h; done)

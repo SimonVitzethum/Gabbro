@@ -189,7 +189,7 @@ theorem f1RefInv_drainDev {qlab : Nat → Nat} {s : State} (hs : f1RefInv qlab s
     f1RefInv qlab (Step.apply s (.drainDev l)) := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12⟩ := hs
   refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, ?_⟩
-  show s.devPending.filter (fun p => p.2.1 ≠ l) = []
+  show s.devPending.filter (fun p => p.2.loc ≠ l) = []
   rw [h12]
   rfl
 

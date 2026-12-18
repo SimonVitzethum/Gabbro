@@ -169,28 +169,22 @@ theorem effect_of {s : State} {r : Step} (hm : memorySafeAt s r) (l : Loc) : Wor
       exact if_neg fun e => hl e.symm
   | drainDev l' =>
     by_cases hl : l' = l
-    · subst hl
-      obtain ⟨c0, v0, hp⟩ := hm
-      obtain ⟨p0, hp0⟩ : ∃ p0, s.devPending.find? (fun p => p.2.1 = l) = some p0 :=
-        (List.find?_isSome).mpr ⟨(c0, l, v0), hp, rfl⟩
-      obtain ⟨c1, _, v1, hp0eq⟩ : ∃ c1 v1, p0 = (c1, l, v1) := by
-        obtain ⟨c2, l2, v2⟩ := p0
-        have hpl : l2 = l := by
-          have h := List.find?_some hp0
-          simp only [decide_eq_true_eq] at h
-          exact h
-        exact ⟨c2, v2, by rw [← hpl]⟩
-      subst hp0eq
-      refine WordEffect.write v1 ?_ rfl (fun v' hv => Or.inr hv) rfl ?_ (fun h => h) (fun h => h)
+    · obtain ⟨c0, e0, hp, hloc0⟩ := hm
+      obtain ⟨p0, hp0⟩ : ∃ p0, s.devPending.find? (fun p => p.2.loc = l') = some p0 :=
+        (List.find?_isSome (p := fun p : Ctx × Event => decide (p.2.loc = l'))).mpr
+          ⟨(c0, e0), hp, decide_eq_true hloc0⟩
+      obtain ⟨c1, E1⟩ := p0
+      refine WordEffect.write E1.value ?_ rfl (fun v' hv => Or.inr hv) hl ?_ (fun h => h) (fun h => h)
         (fun h => by cases h)
-      · show ((s.devPending.find? (fun p => p.2.1 = l)).elim (s.word l) (fun p => p.2.2)) = v1
-        rw [hp0]
-      · show ((s.devPending.find? (fun p => p.2.1 = l)).elim (s.word l) (fun p => p.2.2)) = v1
+      · show (if l = l' then ((s.devPending.find? (fun p => p.2.loc = l')).elim (s.word l)
+          (fun p => p.2.value)) else s.word l) = E1.value
+        rw [if_pos hl.symm, hp0]
+      · show ((s.devPending.find? (fun p => p.2.loc = l')).elim (s.word l') (fun p => p.2.value)) = E1.value
         rw [hp0]
     · refine WordEffect.none ?_ rfl (fun v hv => hv) (fun h => hl h) (fun h => h) (fun h => h)
         (fun h => by cases h)
-      show (if l = l' then ((s.devPending.find? (fun p => p.2.1 = l')).elim (s.word l)
-        (fun p => p.2.2)) else s.word l) = s.word l
+      show (if l = l' then ((s.devPending.find? (fun p => p.2.loc = l')).elim (s.word l)
+        (fun p => p.2.value)) else s.word l) = s.word l
       exact if_neg (fun h => hl h.symm)
   | _ => exact WordEffect.none rfl rfl (fun _ h => h) (fun h => h) (fun h => h) (fun h => h) (fun h => by cases h)
 
