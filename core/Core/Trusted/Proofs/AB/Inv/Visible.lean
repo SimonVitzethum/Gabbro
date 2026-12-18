@@ -41,8 +41,8 @@ structure VisInv (s : State) (evs : List Ev) : Prop where
   durable : ∀ l, s.durable l = valueIn evs (durableUpdate s.durRegion evs l)
   labels : ∀ b, (s.cells b).map cellKey = lastKeyAt evs b evs.length
   pending : ∀ l c v, s.devPending.find? (fun p => p.2.1 = l) = some (c, l, v) →
-    ∃ w e, evs[w]? = some (.devWrite _ e) ∧ e.kind.writes = true ∧ e.loc = l ∧ e.value = v ∧
-      ∀ w' e', w < w' → evs[w']? = some (.devWrite _ e') → e'.loc ≠ l ∨ e'.kind.writes ≠ true
+    ∃ w (e : Event), evs[w]? = some (Ev.devWrite _ e) ∧ e.kind.writes = true ∧ e.loc = l ∧ e.value = v ∧
+      ∀ w' (e' : Event), w < w' → evs[w']? = some (Ev.devWrite _ e') → e'.loc ≠ l ∨ e'.kind.writes ≠ true
 
 theorem visibleUpdate_lt {dur : Option (Nat × Nat)} {evs : List Ev} {l : Loc} {u : Nat}
     (h : visibleUpdate dur evs l = some u) : u < evs.length :=
@@ -77,7 +77,22 @@ theorem valueIn_snoc {evs : List Ev} {e : Ev} {o : Option Nat} (h : ∀ u, o = s
     valueIn (evs ++ [e]) o = valueIn evs o := by
   cases o with
   | none => rfl
-  | some u => simp only [valueIn, get_snoc_lt (h u rfl)]
+  | some u =>
+    have hlt : u < evs.length := h u rfl
+    simp only [valueIn, get_snoc_lt hlt]
+    cases he : evs[u]? with
+    | none => rfl
+    | some x =>
+      cases x with
+      | drainDev l' =>
+        rw [lastWhere_congr (fun v hv => by rw [get_snoc_lt (hv.trans hlt)])]
+        cases hw : lastWhere u (fun k => match evs[k]? with
+            | some (.devWrite _ ee) => ee.kind.writes && decide (ee.loc = l') | _ => false) with
+        | none => rfl
+        | some w =>
+          have hwlt : w < u := (lastWhere_some hw).1
+          rw [get_snoc_lt (hwlt.trans hlt)]
+      | _ => rfl
 
 theorem survivesIn_last (evs : List Ev) (e : Ev) (l : Loc) : survivesIn (evs ++ [e]) l evs.length = true := by
   apply survivesIn_iff.mpr
@@ -138,7 +153,7 @@ theorem snoc_zero_durable {evs : List Ev} {e : Ev} {l : Loc} (hu : updatesIn (ev
     left
     rw [get_snoc_eq]
     exact hz
-  rw [length_snoc, lastWhere_succ, effIn_last, hu, hk, Bool.not_false, Bool.true_and, Bool.true_and, hp]
+  rw [length_snoc, lastWhere_succ, effIn_last, hu, hk, Bool.not_false, Bool.true_or, Bool.true_and, Bool.true_and, hp]
   rfl
 
 /-- A write of the word, which persists nothing, leaves its durable update. -/
@@ -168,7 +183,7 @@ theorem snoc_persist {evs : List Ev} {e : Ev} (hcov : CovInv evs) {l : Loc}
     cases e with
     | persist c h => rfl
     | writeBack l' => rfl
-    | _ => simp only [persistsIn] at hp
+    | _ => exact False.elim (Bool.false_ne_true hp)
   unfold durableUpdate
   rw [visibleUpdate_eq dur, length_snoc, lastWhere_succ, effIn_last_false (Or.inl hu) hd, Bool.false_and]
   refine lastWhere_congr fun v hv => ?_
