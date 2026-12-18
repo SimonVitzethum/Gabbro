@@ -119,7 +119,7 @@ theorem pEnds_b_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw
         apply Or.inr
         apply Or.inr
         apply Or.inr
-        exact ⟨_, rfl⟩
+        exact Or.inl ⟨_, rfl⟩
       · apply Or.inr
         apply Or.inr
         apply Or.inr
