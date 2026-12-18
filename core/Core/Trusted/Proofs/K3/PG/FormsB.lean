@@ -339,12 +339,13 @@ theorem crashPairs_pairwise_bform {dom : Ctx → Nat} {dur : Option (Nat × Nat)
       · exact ih'
     · have hbeq : (match e with | .crash => true | _ => false) = false := by
         rcases hformE with rfl | ⟨dd, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | hcase |
-          ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩
+          ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ | ⟨l, rfl⟩
         · rfl
         · rfl
         · rfl
         · rfl
         · exact absurd hcase hcrash
+        · rfl
         · rfl
         · rfl
         · rfl
@@ -411,12 +412,13 @@ theorem thread_crashPairs_bform {dom : Ctx → Nat} {dur : Option (Nat × Nat)} 
       exact Thread.crash ih'
     · have hbeq : (match e with | .crash => true | _ => false) = false := by
         rcases hformE with rfl | ⟨dd, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | hcase |
-          ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩
+          ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ | ⟨l, rfl⟩
         · rfl
         · rfl
         · rfl
         · rfl
         · exact absurd hcase hcrash
+        · rfl
         · rfl
         · rfl
         · rfl
