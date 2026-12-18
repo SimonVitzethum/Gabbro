@@ -12,23 +12,23 @@ theorem trailingRecv_pre :
       x = Execution.ofList [Ev.endCtx 0, Ev.tick 0 1 false, Ev.touch 0 0 0, Ev.recv 0 ⟨0, 0, 0⟩]
           (fun _ => 0) ∧
       y = Execution.ofList [Ev.endCtx 0, Ev.tick 0 1 false, Ev.touch 0 0 0] (fun _ => 0) ∧
-      x.event 0 = some (Ev.endCtx 0) ∧
-      x.event 1 = some (Ev.tick 0 1 false) ∧
-      x.event 2 = some (Ev.touch 0 0 0) ∧
-      x.event 3 = some (Ev.recv 0 ⟨0, 0, 0⟩) ∧
-      y.event 0 = some (Ev.endCtx 0) ∧
-      y.event 1 = some (Ev.tick 0 1 false) ∧
-      y.event 2 = some (Ev.touch 0 0 0) ∧
-      ∀ i, 4 ≤ i → x.event i = none ∧
-      ∀ i, 3 ≤ i → y.event i = none ∧
-      ∀ k, x.event k ≠ some .crash ∧
-      ∀ k, y.event k ≠ some .crash ∧
-      ∀ c n i, x.InCourse (fun _ => false) c n i ↔ (c = 0 ∧ n = 0 ∧ i = 0) ∧
-      ∀ c n i, y.InCourse (fun _ => false) c n i ↔ (c = 0 ∧ n = 0 ∧ i = 0) ∧
-      ∀ i, x.InputAt (fun _ => false) i ↔ i = 3 ∧
-      ∀ i, ¬ y.InputAt (fun _ => false) i ∧
-      ∀ c n vs, x.InputViewIn (fun _ => false) c n vs → vs = if c = 0 ∧ n = 0 then [none, some (Ev.recv 0 ⟨0, 0, 0⟩)] else [] ∧
-      ∀ c n vs, y.InputViewIn (fun _ => false) c n vs → vs = if c = 0 ∧ n = 0 then [none] else [] := by
+      (x.event 0 = some (Ev.endCtx 0)) ∧
+      (x.event 1 = some (Ev.tick 0 1 false)) ∧
+      (x.event 2 = some (Ev.touch 0 0 0)) ∧
+      (x.event 3 = some (Ev.recv 0 ⟨0, 0, 0⟩)) ∧
+      (y.event 0 = some (Ev.endCtx 0)) ∧
+      (y.event 1 = some (Ev.tick 0 1 false)) ∧
+      (y.event 2 = some (Ev.touch 0 0 0)) ∧
+      (∀ i, 4 ≤ i → x.event i = none) ∧
+      (∀ i, 3 ≤ i → y.event i = none) ∧
+      (∀ k, x.event k ≠ some .crash) ∧
+      (∀ k, y.event k ≠ some .crash) ∧
+      (∀ c n i, x.InCourse (fun _ => false) c n i ↔ (c = 0 ∧ n = 0 ∧ i = 0)) ∧
+      (∀ c n i, y.InCourse (fun _ => false) c n i ↔ (c = 0 ∧ n = 0 ∧ i = 0)) ∧
+      (∀ i, x.InputAt (fun _ => false) i ↔ i = 3) ∧
+      (∀ i, ¬ y.InputAt (fun _ => false) i) ∧
+      (∀ c n vs, x.InputViewIn (fun _ => false) c n vs → vs = if c = 0 ∧ n = 0 then [none, some (Ev.recv 0 ⟨0, 0, 0⟩)] else []) ∧
+      (∀ c n vs, y.InputViewIn (fun _ => false) c n vs → vs = if c = 0 ∧ n = 0 then [none] else []):= by
   set x : Execution := Execution.ofList [Ev.endCtx 0, Ev.tick 0 1 false, Ev.touch 0 0 0,
     Ev.recv 0 ⟨0, 0, 0⟩] (fun _ => 0) with hxdef
   set y : Execution := Execution.ofList [Ev.endCtx 0, Ev.tick 0 1 false, Ev.touch 0 0 0]
