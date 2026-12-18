@@ -227,7 +227,10 @@ theorem reading_readsFrom {decl : Decl} {hw : Hw} {dom' : Ctx → Domain} {run :
                 (hpre w (hlt.trans hil)).trans hw2, hpred.1, hpred.2, hlt, hij, hnot,
                 fun hrd => ?_⟩))
               rw [hval hrd]
-              simp only [valueIn, hev, hlw, hw2]
+              unfold valueIn
+              rw [hev, hlw]
+              dsimp only
+              rw [hw2]
             | _ => cases hpred
         | _ => cases hdrain
 
