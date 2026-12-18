@@ -86,7 +86,7 @@ theorem sess_thread_done_append_first {M : CodeModel} {txt : String} (F : SessFa
           { t.atJoin (M.code txt).joinAt with
             msg := fun r => if r = 1 then none else (t.atJoin (M.code txt).joinAt).msg r,
             msgLab := fun r => if r = 1 then
-              joinLabel ((t.atJoin (M.code txt).joinAt).lab 0)
+              joinLabel (joinLabel ((t.atJoin (M.code txt).joinAt).lab 0) 0)
                 ((t.atJoin (M.code txt).joinAt).ctlLab)
               else (t.atJoin (M.code txt).joinAt).msgLab r,
             pc := (t.atJoin (M.code txt).joinAt).pc + 1 } :=
@@ -137,7 +137,7 @@ theorem sess_thread_done_append_first {M : CodeModel} {txt : String} (F : SessFa
             msg := fun r => if r = 1 then some (j, msg0)
               else (t.atJoin (M.code txt).joinAt).msg r,
             msgLab := fun r => if r = 1 then
-              joinLabel ((t.atJoin (M.code txt).joinAt).lab 0)
+              joinLabel (joinLabel ((t.atJoin (M.code txt).joinAt).lab 0) 0)
                 ((t.atJoin (M.code txt).joinAt).ctlLab)
               else (t.atJoin (M.code txt).joinAt).msgLab r,
             pc := (t.atJoin (M.code txt).joinAt).pc + 1 } :=

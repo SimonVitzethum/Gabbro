@@ -117,7 +117,7 @@ theorem sess_transientB_transfer_append {M : CodeModel} {txt : String}
         refine TransientB.silent lab (by rw [hpc]; exact hinstr) htrans hpass hsilZ ?_
         have htouch : t2.touchOf {t2 with
               msg := (fun r => if r = 1 then some (j, msg) else t2.msg r),
-              msgLab := (fun r => if r = 1 then joinLabel (t2.lab 0) t2.ctlLab else
+              msgLab := (fun r => if r = 1 then joinLabel (joinLabel (t2.lab 0) msg.label) t2.ctlLab else
                 t2.msgLab r),
               pc := t2.pc + 1} (Instr.take 1 0) =
             t.touchOf {t with
@@ -147,7 +147,8 @@ theorem sess_transientB_transfer_append {M : CodeModel} {txt : String}
         · intro r
           by_cases hr1 : r = 1
           · subst hr1
-            show joinLabel (t2.lab 0) t2.ctlLab = joinLabel (t.lab 0) t.ctlLab
+            show joinLabel (joinLabel (t2.lab 0) msg.label) t2.ctlLab =
+              joinLabel (joinLabel (t.lab 0) msg.label) t.ctlLab
             rw [hlab 0, hctlLab]
           · simp only [hr1, ↓reduceIte]
             exact hmsgLab r
@@ -157,7 +158,7 @@ theorem sess_transientB_transfer_append {M : CodeModel} {txt : String}
             h.hash c i t2 (Instr.take 1 0)
             { t2 with
               msg :=  (fun r => if r = 1 then none else t2.msg r),
-              msgLab := (fun r => if r = 1 then joinLabel (t2.lab 0) t2.ctlLab else t2.msgLab r), 
+              msgLab := (fun r => if r = 1 then joinLabel (joinLabel (t2.lab 0) 0) t2.ctlLab else t2.msgLab r), 
               pc := t2.pc + 1 } :=
           Silent.takeNone 1 0 (fun j' msg' hev' hqid' hHb' => by
             have hj'lt : j' < y.size := Nat.lt_trans
@@ -183,7 +184,7 @@ theorem sess_transientB_transfer_append {M : CodeModel} {txt : String}
         refine TransientB.silent lab (by rw [hpc]; exact hinstr) htrans hpass hsilZ ?_
         have htouch : t2.touchOf {t2 with
               msg := (fun r => if r = 1 then none else t2.msg r),
-              msgLab := (fun r => if r = 1 then joinLabel (t2.lab 0) t2.ctlLab else
+              msgLab := (fun r => if r = 1 then joinLabel (joinLabel (t2.lab 0) msg.label) t2.ctlLab else
                 t2.msgLab r),
               pc := t2.pc + 1} (Instr.take 1 0) =
             t.touchOf {t with
@@ -213,7 +214,8 @@ theorem sess_transientB_transfer_append {M : CodeModel} {txt : String}
         · intro r
           by_cases hr1 : r = 1
           · subst hr1
-            show joinLabel (t2.lab 0) t2.ctlLab = joinLabel (t.lab 0) t.ctlLab
+            show joinLabel (joinLabel (t2.lab 0) 0) t2.ctlLab =
+              joinLabel (joinLabel (t.lab 0) 0) t.ctlLab
             rw [hlab 0, hctlLab]
           · simp only [hr1, ↓reduceIte]
             exact hmsgLab r
