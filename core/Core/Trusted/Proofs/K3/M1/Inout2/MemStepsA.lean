@@ -118,8 +118,8 @@ theorem cstep_mem_class {M : CodeModel} {txt : String} {base : Nat}
       · refine ⟨hcellInv.1, fun hle => ?_⟩
         have hword : ∀ x, (Step.apply u.ref (.drainDev l)).word x = u.ref.word x := by
           intro x
-          show (if x = l then ((u.ref.devPending.find? fun p => p.2.1 = l).elim
-            (u.ref.word x) (fun p => p.2.2)) else u.ref.word x) = u.ref.word x
+          show (if x = l then ((u.ref.devPending.find? fun p => p.2.loc = l).elim
+            (u.ref.word x) (fun p => p.2.value)) else u.ref.word x) = u.ref.word x
           rw [href.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2]
           simp only [List.find?_nil, Option.elim_none]
           split <;> rfl
