@@ -141,6 +141,38 @@ theorem reading_writeBack {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : 
     · cases hT
   | _ => rw [hr] at he; cases he
 
+/-- A device drain in the reading comes from incoherent DMA hardware. -/
+theorem reading_drainDev {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
+    (horig : AllSteps (State.empty dom dR) run (Origin decl hw)) :
+    ∀ i l, (readX dom dR run).event i = some (.drainDev l) → hw.dmaCoherent = false := by
+  intro i l hi
+  obtain ⟨hk, he⟩ := reading_at (hi : (readRun (State.empty dom dR) [] run)[i]? = _)
+  have ho := allSteps_at horig hk
+  cases hr : run[i] with
+  | drainDev l' =>
+    rw [hr] at ho
+    rcases ho with ⟨_, _, _, _, _, hp, _⟩ | ho | ⟨hT, _⟩
+    · exact hp.elim
+    · exact ho.1
+    · cases hT
+  | _ => rw [hr] at he; cases he
+
+/-- A device write in the reading comes from incoherent DMA hardware. -/
+theorem reading_devWrite {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
+    (horig : AllSteps (State.empty dom dR) run (Origin decl hw)) :
+    ∀ i h e, (readX dom dR run).event i = some (.devWrite h e) → hw.dmaCoherent = false := by
+  intro i h e hi
+  obtain ⟨hk, he⟩ := reading_at (hi : (readRun (State.empty dom dR) [] run)[i]? = _)
+  have ho := allSteps_at horig hk
+  cases hr : run[i] with
+  | devWrite c via ev =>
+    rw [hr] at ho he
+    rcases ho with ⟨_, _, _, _, _, hp, _⟩ | ho | ⟨hT, _⟩
+    · exact hp.elim
+    · exact ho.2.1
+    · cases hT
+  | _ => rw [hr] at he; cases he
+
 /-- The reading of a run of A is an execution of B, given that B finds every grant and share of the reading on
     a held handle of a live cell (`Agree.Temporal` proves both). -/
 theorem revoked_apply (s : State) (r : Step) {p : Loc × Nat} (h : p ∈ s.revoked) :
@@ -281,6 +313,26 @@ theorem reading_preempted {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : 
       have h2 := hpc.2
       rw [hep] at h2
       cases h2
+    | preempt o c' =>
+      rw [hr] at ho hctx
+      have h1 := ho.1
+      rw [show o = c from hctx, hc] at h1
+      cases h1
+    | devWrite o via ev =>
+      rw [hr] at ho hctx
+      have h1 := ho.1
+      rw [show o = c from hctx, hc] at h1
+      cases h1
+    | drainDev l =>
+      rw [hr] at hep
+      have h2 := hpc.2
+      rw [hep] at h2
+      cases h2
+    | flushDev o loc gen =>
+      rw [hr] at ho hctx
+      have h1 : decl.outside o = true := ho
+      rw [show o = c from hctx, hc] at h1
+      cases h1
     | _ =>
       rw [hr] at ho
       exact (ho : False).elim
@@ -316,6 +368,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
   have hdom := hR.wf.domain
   refine ⟨hR.wf, rfl, reading_runtime horig hg, reading_faults horig, reading_crashes horig,
     fun _ => reading_mca decl.outside (reading_hb_forward horig hg), reading_noise horig, reading_writeBack horig,
+    reading_drainDev horig, reading_devWrite horig,
     fun c => ⟨evsFrom (readX dom dR (emitted CEv.emit es)) c 0, ⟨?_, ?_, ?_⟩, ?_, ?_⟩, rfl⟩
   · exact fun i e he hc => (mem_evsFrom hdom _ 0 rfl (i, e)).mpr ⟨Nat.zero_le _, he, mine_iff.mpr hc⟩
   · exact fun p hp => have h := (mem_evsFrom hdom _ 0 rfl p).mp hp; ⟨h.2.1, mine_iff.mp h.2.2⟩
