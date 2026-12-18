@@ -245,8 +245,9 @@ theorem priv_act_early_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFault
         change (u.ctl 0).pc + 1 < 35 at h
         show u.ref.ended 0 = false
         exact hendedLt (by omega)
-      · simp only [PrivEvForm]; refine Or.inl ?_
-        refine ⟨_, _, _, _, _, ?_, hpc⟩
+      · refine Or.inl ?_
+        refine ⟨hw.dur (Instr.ask 7) (u.uarch (hw.timingCell (u.ref.dom 0))) (ctlView (u.ctl 0) (Instr.ask 7)), hw.timingCell (u.ref.dom 0),
+          hw.touch (u.uarch (hw.timingCell (u.ref.dom 0))) (Instr.ask 7) (touchOf (u.ctl 0) ((u.ctl 0).atJoin (elaborateText p_priv)).next (Instr.ask 7)), _, _, ?_, hpc⟩
         rw [hreg7v]
     · -- take at `14`
       rw [hpc, priv_instr_elab] at hinstr
@@ -413,8 +414,9 @@ theorem priv_act_early_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFault
         change (u.ctl 0).pc + 1 < 35 at h
         show u.ref.ended 0 = false
         exact hendedLt (by omega)
-      · simp only [PrivEvForm]; refine Or.inr (Or.inl ?_)
-        refine ⟨_, _, _, _, _, ?_, hpc⟩
+      · refine Or.inr (Or.inl ?_)
+        refine ⟨hw.dur (Instr.ask 8) (u.uarch (hw.timingCell (u.ref.dom 0))) (ctlView (u.ctl 0) (Instr.ask 8)), hw.timingCell (u.ref.dom 0),
+          hw.touch (u.uarch (hw.timingCell (u.ref.dom 0))) (Instr.ask 8) (touchOf (u.ctl 0) ((u.ctl 0).atJoin (elaborateText p_priv)).next (Instr.ask 8)), _, _, ?_, hpc⟩
         rw [hreg8v]
     · -- take at `17`
       rw [hpc, priv_instr_elab] at hinstr
