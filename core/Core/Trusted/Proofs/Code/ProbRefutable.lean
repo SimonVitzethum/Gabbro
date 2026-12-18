@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Runs.Prob
+public import Core.Trusted.Proofs.K3.M1.Prob.FreshDraw
 public import Mathlib.Tactic.NormNum
 
 /-
@@ -49,7 +50,7 @@ theorem probGuarantees_refutable :
   obtain ⟨h1, -⟩ := hpos (waitAdversary _) (waitAdversary_valid _ _ _ _)
     (fun _ => waitAdversary_once _ _)
   have hb := h1 0 0 1 1 (List.mem_singleton_self _) 0
-  have hp : probOf (probDecl [(0, 0, 1, 1)]) (codeInit emptyCode fun _ => 0) (waitAdversary (codeInit emptyCode fun _ => 0))
+  have hp : probOfF plainHw.freshRandom (probDecl [(0, 0, 1, 1)]) (codeInit emptyCode fun _ => 0) (waitAdversary (codeInit emptyCode fun _ => 0))
       (fun h => StepsWithoutEnd emptyCode (probDecl [(0, 0, 1, 1)]) plainHw (codeInit emptyCode fun _ => 0) 0 0 (beforeHw h)) 0 = 1 := by
     show (if StepsWithoutEnd emptyCode (probDecl [(0, 0, 1, 1)]) plainHw (codeInit emptyCode fun _ => 0) 0 0 [] then (1 : ℚ) else 0) = 1
     rw [if_pos ⟨Or.inl (Nat.zero_le _), fun _ h => absurd h List.not_mem_nil⟩]
@@ -318,7 +319,8 @@ theorem probGuarantees_privacyFull_erfuellbar :
             enabledChanges emptyCode privacyDecl plainHw idleStart 0 h)) k := by
       unfold probOf
       exact expOf_eq_of_idle A A' hA hA'Valid _ k [] ReachedG.nil ReachedG.nil
-    rw [hprob]
+    rw [Gabbro.Core.Goal.M1.ProbFresh.probOfF_eq_probOf_of_noRandom (fun q => rfl),
+      Gabbro.Core.Goal.M1.ProbFresh.probOfF_eq_probOf_of_noRandom (fun q => rfl), hprob]
     simp only [Nat.cast_one, div_one, one_mul]
     exact le_rfl
   · intro q p r b hguess
