@@ -392,7 +392,8 @@ theorem alloc_base_live_false' {x : Execution} (hdisj : Disjoint x)
         · by_cases hfq2 : f = q
           · subst hfq2
             rcases hqev with h | h <;> rw [h] at hf <;> cases hf
-          · rcases hEnds' f (Or.inl ⟨cf, hh, df, shpf, hf, hhb.trans hhbase.symm, hhg.trans hgeng.symm⟩) with h1 | h1
+          · rcases hEnds' f (Or.inl ⟨cf, hh, df, shpf, hf, hhb.trans hhbase.symm,
+              hhg.trans hgeng.symm⟩) with h1 | h1
             · exact absurd h1 hfq2
             · have := hwf.hbForward q f h1
               omega
