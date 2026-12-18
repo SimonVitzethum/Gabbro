@@ -19,6 +19,8 @@ public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.EmitB12
 public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.EmitB13
 public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.EmitB14
 public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.EmitB15
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.EmitB16
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.EmitB17
 
 @[expose] public section
 
@@ -113,9 +115,17 @@ theorem genB_emit_at_else {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw 
                   by_cases h8 : t.pc < pBigBase + 84
                   · exact genB_emit_at_else_5a F hdisj hwf hc0 hgenB hE hins hem hev                      hall0 hK hdisjK (by omega) h8
                     by_cases h9 : t.pc < pBigBase + 93
-                    · exact genB_emit_at_else_5b F hdisj hwf hc0 hgenB hE hins hem hev                        hall0 hK hdisjK (by omega) h9
+                    · by_cases h89 : t.pc < pBigBase + 89
+                      · exact genB_emit_at_else_5b F hdisj hwf hc0 hgenB hE hins hem hev
+                          hall0 hK hdisjK (by omega) h89
+                      · exact genB_emit_at_else_5b2 F hdisj hwf hc0 hgenB hE hins hem hev
+                          hall0 hK hdisjK (by omega) (by omega)
                       by_cases h10 : t.pc < pBigBase + 102
-                      · exact genB_emit_at_else_6a F hdisj hwf hc0 hgenB hE hins hem hev                          hall0 hK hdisjK (by omega) h10
+                      · by_cases h98 : t.pc < pBigBase + 98
+                        · exact genB_emit_at_else_6a F hdisj hwf hc0 hgenB hE hins hem hev
+                            hall0 hK hdisjK (by omega) h98
+                        · exact genB_emit_at_else_6a2 F hdisj hwf hc0 hgenB hE hins hem hev
+                            hall0 hK hdisjK (by omega) (by omega)
                         by_cases h11 : t.pc < pBigBase + 111
                         · exact genB_emit_at_else_6b F hdisj hwf hc0 hgenB hE hins hem hev                            hall0 hK hdisjK (by omega) h11
                           by_cases h12 : t.pc < pBigBase + 120
