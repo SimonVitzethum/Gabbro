@@ -257,12 +257,10 @@ theorem out_act_free_early {hw : Hw} (hpw : hw.pageWords ≠ 0)
       refine ⟨⟨outRefInv_tick href0 0 _ (Instr.const 0 0).readsArrival,
         fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
         hendedOther, ctlBook_set_next (ctlBook_atJoin hbook) (ctlLab_atJoin_zero hbook),
-        ?_, (fun _ => (atJoin_reg (code := elaborateText p_out) 3).trans (hreg3f (by omega))), (fun _ => Nat.mod_eq_of_lt (by omega)), (fun h => by change (u.ctl 0).pc + 1 = _ at h; omega), fun _ => ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩⟩,
+        ?_, (fun _ => (atJoin_reg (code := elaborateText p_out) 3).trans (hreg3f (by omega))), (fun _ => Nat.mod_eq_of_lt (by omega)), (fun h => by change (u.ctl 0).pc + 1 = _ at h; omega), fun _ => ⟨(fun h => by change (u.ctl 0).pc + 1 = _ at h; omega), (fun h => by change (u.ctl 0).pc + 1 = _ at h; omega), ?_, ?_, ?_, ?_, ?_⟩⟩,
         Or.inl ⟨_, _, _, _, _, rfl⟩⟩
       · show CtlBook (upd u.ctl 0 _ c); rw [updAtOther _ _ hc]; exact (hother c hc).2
       ·         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (by change (u.ctl 0).pc + 1 = 13; omega)))))))
-      · intro h; change (u.ctl 0).pc + 1 = _ at h; omega
-      · intro h; change (u.ctl 0).pc + 1 = _ at h; omega
       · exact ⟨b, g, hcap1, hreg9eq, hprog, hheld0⟩
       · intro h
         rcases h with h | h <;> change (u.ctl 0).pc + 1 = _ at h <;> omega
