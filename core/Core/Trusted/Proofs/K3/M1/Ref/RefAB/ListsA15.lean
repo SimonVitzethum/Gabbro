@@ -406,7 +406,7 @@ theorem r5_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
         (h.dur (.switchDomain 1) (v7.uarch (h.timingCell (v7.ref.dom 0))) (ctlView (v7.ctl 0) (.switchDomain 1))),
         (h.timingCell (v7.ref.dom 0)),
         (h.touch (v7.uarch (h.timingCell (v7.ref.dom 0))) (.switchDomain 1) (touchOf (v7.ctl 0) (((v7.ctl 0).atJoin (M.code r5)).cleared) (.switchDomain 1))), v8,
-        by rw [hsplitR]; exact happR hreach1 (ReachesBy.cons _ hstep6 (ReachesBy.cons _ hstep7 (ReachesBy.cons _ hstep8 (ReachesBy.refl v8)))), rfl,
+        by rw [hsplitR]; exact happR hreach1 (ReachesBy.cons _ hstep6 (ReachesBy.cons _ hstep7 (ReachesBy.cons _ hstep8 (ReachesBy.refl v8)))),
         by rfl,
         by convert hsw7 using 2; exact hstate _ rfl,
         by convert hdom7 using 2; exact hstate _ rfl,
