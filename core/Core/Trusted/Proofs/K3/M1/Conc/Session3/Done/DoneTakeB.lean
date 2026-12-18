@@ -29,7 +29,7 @@ theorem sess_thread_append_takeRecv {M : CodeModel} {txt : String} (F : SessFact
         msg := fun r => if r = 1 then some (L.length, ⟨0, 0, vv⟩)
           else (u.atJoin (M.code txt).joinAt).msg r,
         msgLab := fun r => if r = 1 then
-          joinLabel ((u.atJoin (M.code txt).joinAt).lab 0)
+          joinLabel (joinLabel ((u.atJoin (M.code txt).joinAt).lab 0) 0)
             ((u.atJoin (M.code txt).joinAt).ctlLab)
           else (u.atJoin (M.code txt).joinAt).msgLab r,
         pc := (u.atJoin (M.code txt).joinAt).pc + 1 } ∧
@@ -50,7 +50,7 @@ theorem sess_thread_append_takeRecv {M : CodeModel} {txt : String} (F : SessFact
     msg := fun r => if r = 1 then some (L.length, ⟨0, 0, vv⟩)
       else (u.atJoin (M.code txt).joinAt).msg r,
     msgLab := fun r => if r = 1 then
-      joinLabel ((u.atJoin (M.code txt).joinAt).lab 0)
+      joinLabel (joinLabel ((u.atJoin (M.code txt).joinAt).lab 0) 0)
         ((u.atJoin (M.code txt).joinAt).ctlLab)
       else (u.atJoin (M.code txt).joinAt).msgLab r,
     pc := (u.atJoin (M.code txt).joinAt).pc + 1 } with ht'def

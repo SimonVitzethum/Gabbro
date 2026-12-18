@@ -27,7 +27,7 @@ theorem sess_thread_append_takeExisting {M : CodeModel} {txt : String}
         msg := fun r => if r = 1 then some (j, msg0)
           else (u.atJoin (M.code txt).joinAt).msg r,
         msgLab := fun r => if r = 1 then
-          joinLabel ((u.atJoin (M.code txt).joinAt).lab 0)
+          joinLabel (joinLabel ((u.atJoin (M.code txt).joinAt).lab 0) msg0.label)
             ((u.atJoin (M.code txt).joinAt).ctlLab)
           else (u.atJoin (M.code txt).joinAt).msgLab r,
         pc := (u.atJoin (M.code txt).joinAt).pc + 1 } ∧
@@ -49,7 +49,7 @@ theorem sess_thread_append_takeExisting {M : CodeModel} {txt : String}
     msg := fun r => if r = 1 then some (j, msg0)
       else (u.atJoin (M.code txt).joinAt).msg r,
     msgLab := fun r => if r = 1 then
-      joinLabel ((u.atJoin (M.code txt).joinAt).lab 0)
+      joinLabel (joinLabel ((u.atJoin (M.code txt).joinAt).lab 0) msg0.label)
         ((u.atJoin (M.code txt).joinAt).ctlLab)
       else (u.atJoin (M.code txt).joinAt).msgLab r,
     pc := (u.atJoin (M.code txt).joinAt).pc + 1 } with ht'def
