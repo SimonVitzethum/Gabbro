@@ -8,6 +8,8 @@ import Mathlib.Data.List.Sort
 
 /- The mid grouping witness for machine B, split out of `LawfulB` for size. -/
 
+@[expose] public section
+
 namespace Gabbro.Core.IdealRun
 
 open Gabbro.Core.Ref
