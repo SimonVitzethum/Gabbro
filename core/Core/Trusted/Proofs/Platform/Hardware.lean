@@ -19,7 +19,7 @@ theorem Hw.CryptoOk_erfuellbar : ∃ h : Hw, h.CryptoOk := by
     intro b g
     exact ⟨(Nat.unpair (Nat.pair b g)).1, (Nat.unpair (Nat.unpair (Nat.pair b g)).2).1,
       (Nat.unpair (Nat.unpair (Nat.pair b g)).2).2, by simp only [Nat.pair_unpair]⟩
-  have hM : 0 < 2 ^ 64 := pow_pos (by norm_num) 64
+  have hM : 0 < 2 ^ 64 := Nat.two_pow_pos 64
   have hne_mod : ∀ S t : Nat, 0 < t → t < 2 ^ 64 → (S + t) % 2 ^ 64 ≠ S % 2 ^ 64 := by
     intro S t ht0 htM heq
     have hr : S % 2 ^ 64 < 2 ^ 64 := Nat.mod_lt _ hM
@@ -111,10 +111,7 @@ theorem Hw.CryptoOk_erfuellbar : ∃ h : Hw, h.CryptoOk := by
     and the summed timeline as its clock (`CryptoOk` is row 23 now, no part of `PlatformOk`). -/
 theorem Hw.PlatformOk_erfuellbar : ∃ h : Hw, h.PlatformOk := by
   obtain ⟨h, _⟩ := Hw.CryptoOk_erfuellbar
-  refine ⟨{ h with pageWords := 512, dur := fun _ _ _ => 1,
-    wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0, dmaCoherent := true,
-    iommuFlushOnRevoke := true, persistAtomic8 := true }, ⟨9, by decide, rfl⟩,
-    fun _ _ _ => Nat.zero_lt_one, rfl, ?_⟩
+  refine ⟨{ h with pageWords := 512, dur := fun _ _ _ => 1, wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0, dmaCoherent := true, iommuFlushOnRevoke := true, persistAtomic8 := true }, ⟨9, by decide, rfl⟩, fun _ _ _ => Nat.zero_lt_one, rfl, ?_⟩
   intro tl x
   show tl.foldl (fun acc p => acc + p.2) 0 + x.2 ≤ (tl ++ [x]).foldl (fun acc p => acc + p.2) 0
   rw [List.foldl_append]
@@ -131,10 +128,7 @@ theorem Hw.PlatformOk_imageIntact_erfuellbar : ∃ h : Hw, h.PlatformOk ∧ h.im
 theorem catalogue_crypto_erfuellbar :
     ∃ h : Hw, h.PlatformOk ∧ (catalogue 23).holds h := by
   obtain ⟨h, hh⟩ := Hw.CryptoOk_erfuellbar
-  refine ⟨{ h with pageWords := 512, dur := fun _ _ _ => 1,
-    wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0, dmaCoherent := true,
-    iommuFlushOnRevoke := true, persistAtomic8 := true }, ⟨⟨9, by decide, rfl⟩,
-    fun _ _ _ => Nat.zero_lt_one, rfl, ?_⟩, hh⟩
+  refine ⟨{ h with pageWords := 512, dur := fun _ _ _ => 1, wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0, dmaCoherent := true, iommuFlushOnRevoke := true, persistAtomic8 := true }, ⟨⟨9, by decide, rfl⟩, fun _ _ _ => Nat.zero_lt_one, rfl, ?_⟩, hh⟩
   intro tl x
   show tl.foldl (fun acc p => acc + p.2) 0 + x.2 ≤ (tl ++ [x]).foldl (fun acc p => acc + p.2) 0
   rw [List.foldl_append]
