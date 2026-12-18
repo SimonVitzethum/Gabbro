@@ -183,7 +183,7 @@ theorem pBig_spawnOnceRun_formX {M : CodeModel} {h : Hw} {s : State} {r : Step} 
 theorem pBig_storesWithinLabelRun_formX {M : CodeModel} {h : Hw} {s : State} {r : Step} (hf : PBigFormX h s r) :
     (fun s r => match r with
       | .access _ via ev _ _ => ev.kind.writes = true →
-          Flows ev.label ((s.cells via.loc).elim 0 Cell.label)
+          Flows ev.label (cellLabel s via)
       | _ => True) s r := by
   cases r with
   | access c via ev a d =>
@@ -192,7 +192,7 @@ theorem pBig_storesWithinLabelRun_formX {M : CodeModel} {h : Hw} {s : State} {r 
       hevlab, hval, hdur⟩ := hcellEx
     subst hc
     intro _
-    rw [hevlab, hcell]
+    rw [hevlab]
     simp only [Flows, Nat.zero_and]
   | alloc x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 => exact True.intro
   | free x1 x2 x3 shp => exact True.intro
