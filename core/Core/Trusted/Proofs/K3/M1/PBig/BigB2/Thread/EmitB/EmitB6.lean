@@ -52,11 +52,13 @@ theorem genB_emit_at_else_8a {M : CodeModel} (F : PBigFacts M) {x : Execution} {
         rw [tctl_next_pc, tctl_putRel_pc, tctl_atJoin_pc, hpc] at hR
         rw [hpc]
         unfold GenCapRangeB at hR ⊢
+        clear * - hR
         omega
       · intro st hL
         exfalso
         rw [tctl_next_pc, tctl_putRel_pc, tctl_atJoin_pc, hpc] at hL
         unfold LinkPairB at hL
+        clear * - hL
         omega
     · cases hem
       refine actB_false_of_next ?_ ?_ ?_ ?_ hK hdisjK
@@ -67,11 +69,13 @@ theorem genB_emit_at_else_8a {M : CodeModel} (F : PBigFacts M) {x : Execution} {
         rw [tctl_next_pc, tctl_atJoin_pc, hpc] at hR
         rw [hpc]
         unfold GenCapRangeB at hR ⊢
+        clear * - hR
         omega
       · intro st hL
         rw [tctl_next_pc, tctl_atJoin_pc, hpc] at hL
         rw [hpc]
         unfold LinkPairB at hL ⊢
+        clear * - hL
         omega
     · cases hem
       refine actB_false_of_next ?_ ?_ ?_ ?_ hK hdisjK
@@ -82,11 +86,13 @@ theorem genB_emit_at_else_8a {M : CodeModel} (F : PBigFacts M) {x : Execution} {
         rw [tctl_next_pc, tctl_atJoin_pc, hpc] at hR
         rw [hpc]
         unfold GenCapRangeB at hR ⊢
+        clear * - hR
         omega
       · intro st hL
         rw [tctl_next_pc, tctl_atJoin_pc, hpc] at hL
         rw [hpc]
         unfold LinkPairB at hL ⊢
+        clear * - hL
         omega
     · cases hem
       · refine actB_false_of_next ?_ ?_ ?_ ?_ hK hdisjK
@@ -97,11 +103,13 @@ theorem genB_emit_at_else_8a {M : CodeModel} (F : PBigFacts M) {x : Execution} {
           rw [tctl_next_pc, tctl_atJoin_pc, hpc] at hR
           rw [hpc]
           unfold GenCapRangeB at hR ⊢
+          clear * - hR
           omega
         · intro st hL
           rw [tctl_next_pc, tctl_atJoin_pc, hpc] at hL
           rw [hpc]
           unfold LinkPairB at hL ⊢
+          clear * - hL
           omega
       · refine actB_false_of_next ?_ ?_ ?_ ?_ hK hdisjK
         · rw [tctl_atJoin_cap]
@@ -122,11 +130,13 @@ theorem genB_emit_at_else_8a {M : CodeModel} (F : PBigFacts M) {x : Execution} {
         rw [tctl_next_pc, tctl_atJoin_pc, hpc] at hR
         rw [hpc]
         unfold GenCapRangeB at hR ⊢
+        clear * - hR
         omega
       · intro st hL
         rw [tctl_next_pc, tctl_atJoin_pc, hpc] at hL
         rw [hpc]
         unfold LinkPairB at hL ⊢
+        clear * - hL
         omega
     · cases hem
       refine actB_false_of_next ?_ ?_ ?_ ?_ hK hdisjK
@@ -137,11 +147,13 @@ theorem genB_emit_at_else_8a {M : CodeModel} (F : PBigFacts M) {x : Execution} {
         rw [tctl_next_pc, tctl_atJoin_pc, hpc] at hR
         rw [hpc]
         unfold GenCapRangeB at hR ⊢
+        clear * - hR
         omega
       · intro st hL
         rw [tctl_next_pc, tctl_atJoin_pc, hpc] at hL
         rw [hpc]
         unfold LinkPairB at hL ⊢
+        clear * - hL
         omega
     · cases hem
       refine actB_false_of_next ?_ ?_ ?_ ?_ hK hdisjK
@@ -152,11 +164,13 @@ theorem genB_emit_at_else_8a {M : CodeModel} (F : PBigFacts M) {x : Execution} {
         rw [tctl_next_pc, tctl_atJoin_pc, hpc] at hR
         rw [hpc]
         unfold GenCapRangeB at hR ⊢
+        clear * - hR
         omega
       · intro st hL
         rw [tctl_next_pc, tctl_atJoin_pc, hpc] at hL
         rw [hpc]
         unfold LinkPairB at hL ⊢
+        clear * - hL
         omega
     · cases hem
 
@@ -198,31 +212,37 @@ theorem genB_emit_at_else_8b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
         rw [tctl_next_pc, tctl_atJoin_pc, hpc] at hR
         rw [hpc]
         unfold GenCapRangeB at hR ⊢
+        clear * - hR
         omega
       · intro st hL
         rw [tctl_next_pc, tctl_atJoin_pc, hpc] at hL
         rw [hpc]
         unfold LinkPairB at hL ⊢
+        clear * - hL
         omega
     · cases hem
       refine actB_false_of_altPc ?_ ?_ hK
       · intro hR
         rw [tctl_cleared_pc, tctl_atJoin_pc, hpc] at hR
         unfold GenCapRangeB at hR
+        clear * - hR
         omega
       · intro st hL
         rw [tctl_cleared_pc, tctl_atJoin_pc, hpc] at hL
         unfold LinkPairB at hL
+        clear * - hL
         omega
     · cases hem
       refine actB_false_of_altPc ?_ ?_ hK
       · intro hR
         rw [tctl_cleared_pc, tctl_atJoin_pc, hpc] at hR
         unfold GenCapRangeB at hR
+        clear * - hR
         omega
       · intro st hL
         rw [tctl_cleared_pc, tctl_atJoin_pc, hpc] at hL
         unfold LinkPairB at hL
+        clear * - hL
         omega
 
 end Gabbro.Core.Goal.M1.BigB

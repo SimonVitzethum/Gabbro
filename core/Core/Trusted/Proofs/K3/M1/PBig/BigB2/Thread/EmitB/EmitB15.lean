@@ -46,11 +46,13 @@ theorem genB_emit_at_else_8a2 {M : CodeModel} (F : PBigFacts M) {x : Execution} 
           rw [tctl_next_pc, tctl_atJoin_pc, hpc] at hR
           rw [hpc]
           unfold GenCapRangeB at hR ⊢
+          clear * - hR
           omega
         · intro st hL
           rw [tctl_next_pc, tctl_atJoin_pc, hpc] at hL
           rw [hpc]
           unfold LinkPairB at hL ⊢
+          clear * - hL
           omega
       · refine actB_false_of_next ?_ ?_ ?_ ?_ hK hdisjK
         · rw [tctl_atJoin_cap]

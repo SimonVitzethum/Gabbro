@@ -55,10 +55,12 @@ theorem genB_emit_at_else_1a {M : CodeModel} (F : PBigFacts M) {x : Execution} {
           rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hR
           rw [hpc]
           unfold GenCapRangeB at hR ⊢
+          clear * - hR
           omega
         · intro st hL
           rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hL
           unfold LinkPairB at hL
+          clear * - hL
           omega
       · refine actB_false_of_allocFail (k := 1) (stReg := 8) ?_ ?_ ?_
           ?_ ?_ ?_ hK hdisjK
@@ -70,19 +72,23 @@ theorem genB_emit_at_else_1a {M : CodeModel} (F : PBigFacts M) {x : Execution} {
           subst hKk
           rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hR
           unfold GenCapRangeB at hR
+          clear * - hR
           omega
         · intro hR
           rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hR
           rw [hpc]
           unfold GenCapRangeB at hR ⊢
+          clear * - hR
           omega
         · intro st hL
           rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hL
           unfold LinkPairB at hL ⊢
+          clear * - hL
           omega
         · intro st hL
           rw [hpc] at hL
           unfold LinkPairB at hL
+          clear * - hL
           omega
     · cases hem
     · cases hem
@@ -97,10 +103,12 @@ theorem genB_emit_at_else_1a {M : CodeModel} (F : PBigFacts M) {x : Execution} {
           rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hR
           rw [hpc]
           unfold GenCapRangeB at hR ⊢
+          clear * - hR
           omega
         · intro st hL
           rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hL
           unfold LinkPairB at hL
+          clear * - hL
           omega
       · refine actB_false_of_allocFail (k := 2) (stReg := 8) ?_ ?_ ?_
           ?_ ?_ ?_ hK hdisjK
@@ -112,19 +120,23 @@ theorem genB_emit_at_else_1a {M : CodeModel} (F : PBigFacts M) {x : Execution} {
           subst hKk
           rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hR
           unfold GenCapRangeB at hR
+          clear * - hR
           omega
         · intro hR
           rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hR
           rw [hpc]
           unfold GenCapRangeB at hR ⊢
+          clear * - hR
           omega
         · intro st hL
           rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hL
           unfold LinkPairB at hL ⊢
+          clear * - hL
           omega
         · intro st hL
           rw [hpc] at hL
           unfold LinkPairB at hL
+          clear * - hL
           omega
 
 /-- The remaining cases of `genB_emit_at`: a register anticipated at the
@@ -170,10 +182,12 @@ theorem genB_emit_at_else_1b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
           rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hR
           rw [hpc]
           unfold GenCapRangeB at hR ⊢
+          clear * - hR
           omega
         · intro st hL
           rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hL
           unfold LinkPairB at hL
+          clear * - hL
           omega
       · refine actB_false_of_allocFail (k := 3) (stReg := 8) ?_ ?_ ?_
           ?_ ?_ ?_ hK hdisjK
@@ -185,19 +199,23 @@ theorem genB_emit_at_else_1b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
           subst hKk
           rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hR
           unfold GenCapRangeB at hR
+          clear * - hR
           omega
         · intro hR
           rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hR
           rw [hpc]
           unfold GenCapRangeB at hR ⊢
+          clear * - hR
           omega
         · intro st hL
           rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hL
           unfold LinkPairB at hL ⊢
+          clear * - hL
           omega
         · intro st hL
           rw [hpc] at hL
           unfold LinkPairB at hL
+          clear * - hL
           omega
     · cases hem
     · cases hem
@@ -210,11 +228,13 @@ theorem genB_emit_at_else_1b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
         rw [tctl_next_pc, tctl_atJoin_pc, hpc] at hR
         rw [hpc]
         unfold GenCapRangeB at hR ⊢
+        clear * - hR
         omega
       · intro st hL
         rw [tctl_next_pc, tctl_atJoin_pc, hpc] at hL
         rw [hpc]
         unfold LinkPairB at hL ⊢
+        clear * - hL
         omega
     · cases hem
       refine actB_false_of_next ?_ ?_ ?_ ?_ hK hdisjK
@@ -225,11 +245,13 @@ theorem genB_emit_at_else_1b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
         rw [tctl_next_pc, tctl_atJoin_pc, hpc] at hR
         rw [hpc]
         unfold GenCapRangeB at hR ⊢
+        clear * - hR
         omega
       · intro st hL
         rw [tctl_next_pc, tctl_atJoin_pc, hpc] at hL
         rw [hpc]
         unfold LinkPairB at hL ⊢
+        clear * - hL
         omega
     · cases hem
       refine actB_false_of_next ?_ ?_ ?_ ?_ hK hdisjK
@@ -240,11 +262,13 @@ theorem genB_emit_at_else_1b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
         rw [tctl_next_pc, tctl_atJoin_pc, hpc] at hR
         rw [hpc]
         unfold GenCapRangeB at hR ⊢
+        clear * - hR
         omega
       · intro st hL
         rw [tctl_next_pc, tctl_atJoin_pc, hpc] at hL
         rw [hpc]
         unfold LinkPairB at hL ⊢
+        clear * - hL
         omega
     · cases hem
       refine actB_false_of_next ?_ ?_ ?_ ?_ hK hdisjK
@@ -255,11 +279,13 @@ theorem genB_emit_at_else_1b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
         rw [tctl_next_pc, tctl_atJoin_pc, hpc] at hR
         rw [hpc]
         unfold GenCapRangeB at hR ⊢
+        clear * - hR
         omega
       · intro st hL
         rw [tctl_next_pc, tctl_atJoin_pc, hpc] at hL
         rw [hpc]
         unfold LinkPairB at hL ⊢
+        clear * - hL
         omega
     · cases hem
       refine actB_false_of_next ?_ ?_ ?_ ?_ hK hdisjK
@@ -270,11 +296,13 @@ theorem genB_emit_at_else_1b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
         rw [tctl_next_pc, tctl_atJoin_pc, hpc] at hR
         rw [hpc]
         unfold GenCapRangeB at hR ⊢
+        clear * - hR
         omega
       · intro st hL
         rw [tctl_next_pc, tctl_atJoin_pc, hpc] at hL
         rw [hpc]
         unfold LinkPairB at hL ⊢
+        clear * - hL
         omega
 
 /-- The remaining cases of `genB_emit_at`: a register anticipated at the
@@ -317,11 +345,13 @@ theorem genB_emit_at_else_2a {M : CodeModel} (F : PBigFacts M) {x : Execution} {
         rw [tctl_next_pc, tctl_atJoin_pc, hpc] at hR
         rw [hpc]
         unfold GenCapRangeB at hR ⊢
+        clear * - hR
         omega
       · intro st hL
         rw [tctl_next_pc, tctl_atJoin_pc, hpc] at hL
         rw [hpc]
         unfold LinkPairB at hL ⊢
+        clear * - hL
         omega
     · cases hem
       refine actB_false_of_next ?_ ?_ ?_ ?_ hK hdisjK
@@ -332,11 +362,13 @@ theorem genB_emit_at_else_2a {M : CodeModel} (F : PBigFacts M) {x : Execution} {
         rw [tctl_next_pc, tctl_atJoin_pc, hpc] at hR
         rw [hpc]
         unfold GenCapRangeB at hR ⊢
+        clear * - hR
         omega
       · intro st hL
         rw [tctl_next_pc, tctl_atJoin_pc, hpc] at hL
         rw [hpc]
         unfold LinkPairB at hL ⊢
+        clear * - hL
         omega
     · cases hem
     · cases hem
@@ -350,10 +382,12 @@ theorem genB_emit_at_else_2a {M : CodeModel} (F : PBigFacts M) {x : Execution} {
           rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hR
           rw [hpc]
           unfold GenCapRangeB at hR ⊢
+          clear * - hR
           omega
         · intro st hL
           rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hL
           unfold LinkPairB at hL
+          clear * - hL
           omega
       · refine actB_false_of_allocFail (k := 1) (stReg := 8) ?_ ?_ ?_
           ?_ ?_ ?_ hK hdisjK
@@ -365,19 +399,23 @@ theorem genB_emit_at_else_2a {M : CodeModel} (F : PBigFacts M) {x : Execution} {
           subst hKk
           rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hR
           unfold GenCapRangeB at hR
+          clear * - hR
           omega
         · intro hR
           rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hR
           rw [hpc]
           unfold GenCapRangeB at hR ⊢
+          clear * - hR
           omega
         · intro st hL
           rw [tctl_put_pc, tctl_upd_pc, tctl_atJoin_pc, hpc] at hL
           unfold LinkPairB at hL ⊢
+          clear * - hL
           omega
         · intro st hL
           rw [hpc] at hL
           unfold LinkPairB at hL
+          clear * - hL
           omega
     · cases hem
     · cases hem
@@ -390,11 +428,13 @@ theorem genB_emit_at_else_2a {M : CodeModel} (F : PBigFacts M) {x : Execution} {
         rw [tctl_next_pc, tctl_atJoin_pc, hpc] at hR
         rw [hpc]
         unfold GenCapRangeB at hR ⊢
+        clear * - hR
         omega
       · intro st hL
         rw [tctl_next_pc, tctl_atJoin_pc, hpc] at hL
         rw [hpc]
         unfold LinkPairB at hL ⊢
+        clear * - hL
         omega
     · cases hem
 
