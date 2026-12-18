@@ -32,7 +32,7 @@ theorem bform_not_access {e : Ev} (h : BEventForm e) {hh : Handle} {ea : Event}
   intro heq
   subst heq
   rcases h with hcase | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ | hcase |
-    ⟨pc, n, cell, w, sc, ds, hcase, -⟩ | ⟨cell, w, hcase⟩ | ⟨l, hcase⟩ <;>
+    ⟨pc, n, cell, w, sc, ds, hcase, -⟩ | ⟨cell, w, hcase⟩ | ⟨l, hcase⟩ | ⟨l, hcase⟩ <;>
     simp only [reduceCtorEq] at hcase
 
 /-- A classified event is no allocation. -/
@@ -41,7 +41,7 @@ theorem bform_not_alloc {e : Ev} (h : BEventForm e) {c b s g o l p du : Nat} {k 
   intro heq
   subst heq
   rcases h with hcase | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ | hcase |
-    ⟨pc, n, cell, w, sc, ds, hcase, -⟩ | ⟨cell, w, hcase⟩ | ⟨l, hcase⟩ <;>
+    ⟨pc, n, cell, w, sc, ds, hcase, -⟩ | ⟨cell, w, hcase⟩ | ⟨l, hcase⟩ | ⟨l, hcase⟩ <;>
     simp only [reduceCtorEq] at hcase
 
 /-- A classified event is no memory fault. -/
@@ -58,7 +58,7 @@ theorem bform_not_spawn {e : Ev} (h : BEventForm e) {c c' d : Nat} :
   intro heq
   subst heq
   rcases h with hcase | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ | hcase |
-    ⟨pc, n, cell, w, sc, ds, hcase, -⟩ | ⟨cell, w, hcase⟩ | ⟨l, hcase⟩ <;>
+    ⟨pc, n, cell, w, sc, ds, hcase, -⟩ | ⟨cell, w, hcase⟩ | ⟨l, hcase⟩ | ⟨l, hcase⟩ <;>
     simp only [reduceCtorEq] at hcase
 
 /-- A classified event is no forced exit. -/
@@ -67,7 +67,7 @@ theorem bform_not_preempt {e : Ev} (h : BEventForm e) {c c' : Nat} {hs : List Ha
   intro heq
   subst heq
   rcases h with hcase | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ | hcase |
-    ⟨pc, n, cell, w, sc, ds, hcase, -⟩ | ⟨cell, w, hcase⟩ | ⟨l, hcase⟩ <;>
+    ⟨pc, n, cell, w, sc, ds, hcase, -⟩ | ⟨cell, w, hcase⟩ | ⟨l, hcase⟩ | ⟨l, hcase⟩ <;>
     simp only [reduceCtorEq] at hcase
 
 /-- A classified event is no domain switch. -/
@@ -76,7 +76,7 @@ theorem bform_not_switch {e : Ev} (h : BEventForm e) {c d : Nat} :
   intro heq
   subst heq
   rcases h with hcase | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ | hcase |
-    ⟨pc, n, cell, w, sc, ds, hcase, -⟩ | ⟨cell, w, hcase⟩ | ⟨l, hcase⟩ <;>
+    ⟨pc, n, cell, w, sc, ds, hcase, -⟩ | ⟨cell, w, hcase⟩ | ⟨l, hcase⟩ | ⟨l, hcase⟩ <;>
     simp only [reduceCtorEq] at hcase
 
 /-- A classified event is no join. -/
@@ -84,7 +84,7 @@ theorem bform_not_join {e : Ev} (h : BEventForm e) {c c' : Nat} : e ≠ .join c 
   intro heq
   subst heq
   rcases h with hcase | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ | hcase |
-    ⟨pc, n, cell, w, sc, ds, hcase, -⟩ | ⟨cell, w, hcase⟩ | ⟨l, hcase⟩ <;>
+    ⟨pc, n, cell, w, sc, ds, hcase, -⟩ | ⟨cell, w, hcase⟩ | ⟨l, hcase⟩ | ⟨l, hcase⟩ <;>
     simp only [reduceCtorEq] at hcase
 
 /-- A classified event is no lock acquisition. -/
@@ -93,7 +93,7 @@ theorem bform_not_lockAcquire {e : Ev} (h : BEventForm e) {c l r : Nat} :
   intro heq
   subst heq
   rcases h with hcase | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ | hcase |
-    ⟨pc, n, cell, w, sc, ds, hcase, -⟩ | ⟨cell, w, hcase⟩ | ⟨l, hcase⟩ <;>
+    ⟨pc, n, cell, w, sc, ds, hcase, -⟩ | ⟨cell, w, hcase⟩ | ⟨l, hcase⟩ | ⟨l, hcase⟩ <;>
     simp only [reduceCtorEq] at hcase
 
 /-- A classified event is no lock wait. -/
@@ -102,7 +102,7 @@ theorem bform_not_lockWait {e : Ev} (h : BEventForm e) {c l : Nat} :
   intro heq
   subst heq
   rcases h with hcase | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ | hcase |
-    ⟨pc, n, cell, w, sc, ds, hcase, -⟩ | ⟨cell, w, hcase⟩ | ⟨l, hcase⟩ <;>
+    ⟨pc, n, cell, w, sc, ds, hcase, -⟩ | ⟨cell, w, hcase⟩ | ⟨l, hcase⟩ | ⟨l, hcase⟩ <;>
     simp only [reduceCtorEq] at hcase
 
 /-- A classified event is no end of a context. -/
@@ -110,7 +110,7 @@ theorem bform_not_endCtx {e : Ev} (h : BEventForm e) {c : Nat} : e ≠ .endCtx c
   intro heq
   subst heq
   rcases h with hcase | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ | hcase |
-    ⟨pc, n, cell, w, sc, ds, hcase, -⟩ | ⟨cell, w, hcase⟩ | ⟨l, hcase⟩ <;>
+    ⟨pc, n, cell, w, sc, ds, hcase, -⟩ | ⟨cell, w, hcase⟩ | ⟨l, hcase⟩ | ⟨l, hcase⟩ <;>
     simp only [reduceCtorEq] at hcase
 
 /-- Every classified event is filed under context `0`. -/
