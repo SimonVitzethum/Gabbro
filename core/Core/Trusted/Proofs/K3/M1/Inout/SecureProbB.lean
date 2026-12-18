@@ -47,11 +47,11 @@ theorem execsB_secretsZero_inout {M : CodeModel} {txt : String} {base : Nat}
     rcases hform i _ hev with heq | ⟨v, heq, -⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ |
       ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;>
       cases heq
-  · intro i c d hh a hev hout _ _
+  · intro i c d hh a shp hev hout _ _
     rcases hform i _ hev with heq | ⟨v, heq, -⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ |
       ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;>
       cases heq
-  · intro i c d hh hev hout _
+  · intro i c d hh shp hev hout _
     rcases hform i _ hev with heq | ⟨v, heq, -⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ |
       ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;>
       cases heq
@@ -61,11 +61,11 @@ theorem k3m1_inoutFam_secureB {M : CodeModel} {txt : String} {base : Nat}
     (F : InoutFacts M txt base) {h : Hw} (hrows : M.rowsHold txt h) (ℓ : Nat) :
     M.Secure txt h ℓ (M.execsB txt h) := by
   intro x hx
-  refine ⟨x, hx, execsB_secretsZero_inout F hrows ℓ hx, rfl, rfl, rfl, rfl, rfl, ?_, ?_⟩
+  refine ⟨x, hx, execsB_secretsZero_inout F hrows ℓ hx, (fun i a b ha hb _ => congrArg Prod.snd (Option.some.inj (ha.symm.trans hb))), rfl, rfl, rfl, rfl, rfl, ?_, ?_⟩
   · intro z hz hext
-    exact ⟨z, hz, hext, execsB_secretsZero_inout F hrows ℓ hz, rfl, rfl, rfl, rfl, rfl⟩
+    exact ⟨z, hz, hext, execsB_secretsZero_inout F hrows ℓ hz, (fun i a b ha hb _ => congrArg Prod.snd (Option.some.inj (ha.symm.trans hb))), rfl, rfl, rfl, rfl, rfl⟩
   · intro z' hz' hext
-    exact ⟨z', hz', hext, rfl, rfl, rfl, rfl, rfl⟩
+    exact ⟨z', hz', hext, (fun i a b ha hb _ => congrArg Prod.snd (Option.some.inj (ha.symm.trans hb))), rfl, rfl, rfl, rfl, rfl⟩
 
 /-- Secrecy over machine B at `p_inout`, for a model elaborating by `elaborateText`. -/
 theorem k3m1_inout_secureB {M : CodeModel} (hE : M.elaborate = elaborateText) :
