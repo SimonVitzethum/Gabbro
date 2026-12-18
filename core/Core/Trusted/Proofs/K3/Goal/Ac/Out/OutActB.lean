@@ -101,8 +101,7 @@ theorem out_act_free_early {hw : Hw} (hpw : hw.pageWords ≠ 0)
         · intro h
           change (u.ctl 0).pc + 1 = _ at h; omega
         · intro _
-          refine Or.inl ⟨?_, _⟩
-          · show upd ((u.ctl 0).atJoin (elaborateText p_out)).reg 9 (1 % 2 ^ 64) 9 = 1
+            exact Nat.mod_eq_of_lt (by omega)
             rw [updAtSelf]
           · refine ⟨base0, (u.ref.cells base0).elim 0 (fun x => x.gen + 1), ?_, ?_, ?_⟩
             · show upd ((u.ctl 0).atJoin (elaborateText p_out)).cap 1 _ 1 = _
