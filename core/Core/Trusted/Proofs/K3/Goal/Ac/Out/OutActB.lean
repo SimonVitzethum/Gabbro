@@ -364,7 +364,9 @@ theorem out_act_free_early {hw : Hw} (hpw : hw.pageWords ≠ 0)
         (fun h => by rcases h with h | h <;> change (u.ctl 0).pc + 1 = _ at h <;> omega),
         (fun h => by change (u.ctl 0).pc + 1 = _ at h; omega),
         fun _ => ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩⟩,
-        Or.inr (Or.inr (Or.inr (Or.inl ⟨b, g, _, _, _, _, _, rfl, hpc⟩)))⟩
+        Or.inr (Or.inr (Or.inr (Or.inl ⟨b, g, _, _, _, _, _, rfl, hpc, hcap1,
+          ⟨cell, hcells, hstate, hgen, hsize, hkind, hlab2, hlay, hexec2, hpurp, hown,
+            halign2, hbnd⟩, hheld0⟩)))⟩
       · show CtlBook (upd u.ctl 0 _ c); rw [updAtOther _ _ hc]; exact (hother c hc).2
       ·         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (by change (u.ctl 0).pc + 1 = 15; omega))))))))
       · intro _
