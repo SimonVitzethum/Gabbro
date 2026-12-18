@@ -21,67 +21,67 @@ open Gabbro.Core.Axiomatic
 theorem allowedFree_ne_access {r : Step} (hr : AllowedStepInoutFree r) {c : Ctx} {cap : Cap}
     {ev : Event} {a : Option Msg} {d : Nat} : r ≠ .access c cap ev a d := by
   rcases hr with ⟨q, rfl⟩ | ⟨q, v, rfl, -⟩ | ⟨d0, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ |
-    rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> intro h <;> cases h
+    rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;> intro h <;> cases h
 
 /-- An allowed free-start step is no wrap. -/
 theorem allowedFree_ne_wrap {r : Step} (hr : AllowedStepInoutFree r) {c : Ctx} {key : Cap}
     {dest : Loc} : r ≠ .wrap c key dest := by
   rcases hr with ⟨q, rfl⟩ | ⟨q, v, rfl, -⟩ | ⟨d0, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ |
-    rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> intro h <;> cases h
+    rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;> intro h <;> cases h
 
 /-- An allowed free-start step is no constant-time comparison. -/
 theorem allowedFree_ne_ctEq {r : Step} (hr : AllowedStepInoutFree r) {c : Ctx} {a b : Cap}
     {d : Nat} : r ≠ .ctEq c a b d := by
   rcases hr with ⟨q, rfl⟩ | ⟨q, v, rfl, -⟩ | ⟨d0, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ |
-    rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> intro h <;> cases h
+    rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;> intro h <;> cases h
 
 /-- An allowed free-start step is no cryptographic step. -/
 theorem allowedFree_ne_crypto {r : Step} (hr : AllowedStepInoutFree r) {c : Ctx} {key : Cap}
     {n : Option Loc} {p : Nat} {al : Option Msg} {d : Nat} :
     r ≠ .crypto c key n p al d := by
   rcases hr with ⟨q, rfl⟩ | ⟨q, v, rfl, -⟩ | ⟨d0, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ |
-    rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> intro h <;> cases h
+    rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;> intro h <;> cases h
 
 /-- An allowed free-start step is no erasure. -/
 theorem allowedFree_ne_erase {r : Step} (hr : AllowedStepInoutFree r) {c : Ctx} {via : Cap} :
     r ≠ .erase c via := by
   rcases hr with ⟨q, rfl⟩ | ⟨q, v, rfl, -⟩ | ⟨d0, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ |
-    rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> intro h <;> cases h
+    rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;> intro h <;> cases h
 
 /-- An allowed free-start step is no lock acquisition. -/
 theorem allowedFree_ne_lockAcquire {r : Step} (hr : AllowedStepInoutFree r) {c : Ctx} {l : Nat}
     {rk : Nat} : r ≠ .lockAcquire c l rk := by
   rcases hr with ⟨q, rfl⟩ | ⟨q, v, rfl, -⟩ | ⟨d0, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ |
-    rfl | ⟨l0, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> intro h <;> cases h
+    rfl | ⟨l0, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;> intro h <;> cases h
 
 /-- An allowed free-start step ends no context. -/
 theorem allowedFree_ne_endCtx {r : Step} (hr : AllowedStepInoutFree r) {c : Ctx} :
     r ≠ .endCtx c := by
   rcases hr with ⟨q, rfl⟩ | ⟨q, v, rfl, -⟩ | ⟨d0, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ |
-    rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> intro h <;> cases h
+    rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;> intro h <;> cases h
 
 /-- An allowed free-start step switches no domain. -/
 theorem allowedFree_ne_switchDomain {r : Step} (hr : AllowedStepInoutFree r) {c : Ctx}
     {d : Domain} : r ≠ .switchDomain c d := by
   rcases hr with ⟨q, rfl⟩ | ⟨q, v, rfl, -⟩ | ⟨d0, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ |
-    rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> intro h <;> cases h
+    rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;> intro h <;> cases h
 
 /-- An allowed free-start step requires no point. -/
 theorem allowedFree_ne_require {r : Step} (hr : AllowedStepInoutFree r) {c : Ctx} {p : Nat} :
     r ≠ .require c p := by
   rcases hr with ⟨q, rfl⟩ | ⟨q, v, rfl, -⟩ | ⟨d0, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ |
-    rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> intro h <;> cases h
+    rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;> intro h <;> cases h
 
 /-- An allowed free-start step uses no handle. -/
 theorem allowedFree_capUsed_none {r : Step} (hr : AllowedStepInoutFree r) : r.capUsed = none := by
   rcases hr with ⟨q, rfl⟩ | ⟨q, v, rfl, -⟩ | ⟨d0, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ |
-    rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> rfl
+    rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;> rfl
 
 /-- An allowed free-start step writes no word by wrapping. -/
 theorem allowedFree_not_writesMem {r : Step} (hr : AllowedStepInoutFree r) {l : Loc} :
     ¬ r.WritesMem l := by
   rcases hr with ⟨q, rfl⟩ | ⟨q, v, rfl, -⟩ | ⟨d0, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ |
-    rfl | ⟨l0, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;>
+    rfl | ⟨l0, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;>
     intro h <;> exact h
 
 /-- No step of an allowed free-start run uses a handle. -/
@@ -129,6 +129,72 @@ theorem cells_none_after_inout_free {init : State} (hinit : ∀ l, init.cells l 
              rfl)
     exact ih hcells' (fun r' hr' => hallowed r' (List.mem_cons_of_mem _ hr')) l
 
+/-- Memory safety in a free-start ask-once run: every step is safe by its form, and a
+    drain step names a pending device write by the outside-step premise. -/
+theorem memorySafe_inout_free {M : CodeModel} {txt : String} {base : Nat}
+    (F : InoutFacts M txt base) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+    {s0 : CSys} (hinit : InoutInvFree base s0)
+    {es : List (Option CEv)} {u : CSys}
+    (hr : ReachesBy (CStep (M.code txt) (M.decl txt) h) s0 es u) :
+    MemorySafe s0.ref (emitted CEv.emit es) := by
+  have hall := (allSteps_reaches_inout_free F hf hc
+    (P := fun s r => memorySafeAt s r)
+    (by
+      intro u e v hu hstep
+      obtain ⟨hinv, hev, -⟩ := cstep_inout_class_free F hf hc hu hstep
+      refine ⟨hinv, ?_⟩
+      rcases hev with (⟨q, d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ |
+        ⟨d, cell, w, rfl, -⟩ | ⟨q, vv, d, cell, w, rfl, -, -⟩ | ⟨d, cell, w, rfl, -⟩ |
+        ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ |
+        ⟨cell, w, rfl⟩ | ⟨l, rfl⟩)
+      · have hemit : CEv.emit (some (.act 0 (some (.ask 0 q)) true d cell w false)) =
+            [.ask 0 q, .tick 0 d false, .touch 0 cell w] := rfl
+        rw [hemit]
+        exact allSteps_cons True.intro (allSteps_cons True.intro
+          (allSteps_cons True.intro allSteps_nil))
+      · have hemit : CEv.emit (some (.act 0 none false d cell w true)) =
+            [.tick 0 d true, .touch 0 cell w] := rfl
+        rw [hemit]
+        exact allSteps_cons True.intro (allSteps_cons True.intro allSteps_nil)
+      · have hemit : CEv.emit (some (.act 0 none false d cell w false)) =
+            [.tick 0 d false, .touch 0 cell w] := rfl
+        rw [hemit]
+        exact allSteps_cons True.intro (allSteps_cons True.intro allSteps_nil)
+      · have hemit : CEv.emit (some (.act 0 (some (.send 0 ⟨q, 0, vv⟩ 0 false none)) true
+            d cell w false)) =
+            [.send 0 ⟨q, 0, vv⟩ 0 false none, .tick 0 d false, .touch 0 cell w] := rfl
+        rw [hemit]
+        exact allSteps_cons True.intro (allSteps_cons True.intro
+          (allSteps_cons True.intro allSteps_nil))
+      · have hemit : CEv.emit (some (.act 0 none false d cell w false)) =
+            [.tick 0 d false, .touch 0 cell w] := rfl
+        rw [hemit]
+        exact allSteps_cons True.intro (allSteps_cons True.intro allSteps_nil)
+      · have hemit : CEv.emit (some (.env (.recv 0 m))) = [.recv 0 m] := rfl
+        rw [hemit]
+        exact allSteps_cons True.intro allSteps_nil
+      · have hemit : CEv.emit (some (.env .crash)) = [.crash] := rfl
+        rw [hemit]
+        exact allSteps_cons True.intro allSteps_nil
+      · have hemit : CEv.emit (some (.env (.writeBack l))) = [.writeBack l] := rfl
+        rw [hemit]
+        exact allSteps_cons True.intro allSteps_nil
+      · have hemit : CEv.emit (some (.spec 0 pc n cell w sc ds)) =
+            [.spec 0 pc n cell w sc ds] := rfl
+        rw [hemit]
+        exact allSteps_cons True.intro allSteps_nil
+      · have hemit : CEv.emit (some (.noise cell w)) = [.noise cell w] := rfl
+        rw [hemit]
+        exact allSteps_cons True.intro allSteps_nil
+      · have hemit : CEv.emit (some (.env (.drainDev l))) = [.drainDev l] := rfl
+        rw [hemit]
+        refine allSteps_cons ?_ allSteps_nil
+        show memorySafeAt u.ref (.drainDev l)
+        cases hstep with
+        | env houtStep => exact houtStep.2)
+    hinit hr).2
+  exact hall
+
 /-- The A guarantees conjunct of `GabbroGoal` for the ask-once family, from a free
     start. -/
 theorem k3m1_inoutFam_aGuaranteesFree {M : CodeModel} {txt : String} {base : Nat}
@@ -164,11 +230,7 @@ theorem k3m1_inoutFam_aGuaranteesFree {M : CodeModel} {txt : String} {base : Nat
       rw [hnone] at hb
       cases hb
   refine ⟨?_, ⟨hdisj, ?_, ?_, hask, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_, ?_⟩
-  · refine ⟨allSteps_allowed_inout_free hallowed (by
-        intro s r hr
-        rcases hr with ⟨q, rfl⟩ | ⟨q, v, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
-          ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ |
-          ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;> exact True.intro),
+  · refine ⟨memorySafe_inout_free F hf hc hinit hr,
       allSteps_allowed_inout_free hallowed (by
         intro s r hr
         rcases hr with ⟨q, rfl⟩ | ⟨q, v, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
