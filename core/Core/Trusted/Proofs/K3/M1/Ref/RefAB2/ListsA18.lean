@@ -364,7 +364,7 @@ theorem r10_run_a {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
               (ctlView (a6.ctl 0) (.const 2 1))) (Instr.const 2 1).readsArrival),
             (.touch 0 (h.timingCell (a6.ref.dom 0)) (h.touch (a6.uarch (h.timingCell (a6.ref.dom 0))) (.const 2 1)
                 (touchOf (a6.ctl 0) ((((a6.ctl 0).atJoin (M.code r10)).set 2 1
-                      (((a6.ctl 0).atJoin (M.code r10)).ctlLab)).next) (.const 2 1))))] → =
+                      (((a6.ctl 0).atJoin (M.code r10)).ctlLab)).next) (.const 2 1))))] =
         emitted CEv.emit es1 ++
           [(.tick 0 (h.dur (.const 4 1) (a4.uarch (h.timingCell (a4.ref.dom 0)))
               (ctlView (a4.ctl 0) (.const 4 1))) (Instr.const 4 1).readsArrival),
