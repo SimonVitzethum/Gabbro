@@ -236,7 +236,7 @@ theorem k3_bGuarantees : ∀ p h, M0.accepts p → M0.rowsHold p h → h.faults 
     · intro i j e e' l hi _ hwm _
       rcases hform i e hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
         ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l2, heq⟩ | hd <;>
-        first | (rw [heq] at hwm; simp only [Ev.WritesMem] at hwm) | simp_all only [reduceCtorEq] | simp_all only [reduceCtorEq] | (obtain ⟨ld, hd2⟩ := hd; simp_all only [Ev.ReadsMem, Ev.WritesMem, Ev.Uses, reduceCtorEq])
+        first | simp_all only [reduceCtorEq] | (rw [heq] at hwm; simp only [Ev.WritesMem] at hwm) | simp_all only [reduceCtorEq] | (obtain ⟨ld, hd2⟩ := hd; simp_all only [Ev.ReadsMem, Ev.WritesMem, Ev.Uses, reduceCtorEq])
     · intro i j e l c hh hi hlm _
       rcases hform i e hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
         ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l2, heq⟩ | hd <;>
@@ -246,7 +246,7 @@ theorem k3_bGuarantees : ∀ p h, M0.accepts p → M0.rowsHold p h → h.faults 
     · intro i e c hh hi huse
       rcases hform i e hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
         ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | hd <;>
-        first | (rw [heq] at huse; rcases huse with hu | ⟨d, a, shp, hu⟩ | ⟨d, shp, hu⟩ <;> cases hu) |
+        first | simp_all only [reduceCtorEq] | (rw [heq] at huse; rcases huse with hu | ⟨d, a, shp, hu⟩ | ⟨d, shp, hu⟩ <;> cases hu) |
           simp_all only [reduceCtorEq] | (obtain ⟨ld, hd2⟩ := hd; simp_all only [Ev.ReadsMem, Ev.WritesMem, Ev.Uses, reduceCtorEq])
     · intro a base size gen owner label kind purpose b n _ hdur
       rw [hdurable] at hdur
