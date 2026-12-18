@@ -268,6 +268,7 @@ public import Core.Trusted.Proofs.Axiomatic.IndepB.IndepBFlowKey
 public import Core.Trusted.Proofs.Axiomatic.IndepB.IndepBKey
 public import Core.Trusted.Proofs.Axiomatic.IndepB.IndepBErase
 public import Core.Trusted.Proofs.Axiomatic.IndepB.IndepBBudgetWF
+public import Core.Trusted.Proofs.Axiomatic.IndepB.IndepBWF
 public import Core.Trusted.Proofs.Axiomatic.IndepSpatial
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursRun
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursWellFormed
