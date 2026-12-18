@@ -130,7 +130,7 @@ theorem lowOutputs_agree_f1 {head lbl ch : Nat} {qlab : Nat → Nat} {x x' : Exe
   | some e =>
       have hfe : f1BEventForm head lbl ch qlab e := hform i e (by rw [hev i]; exact hxi)
       rcases hfe with rfl | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -⟩ | rfl |
-        ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩
+        ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ | ⟨l, rfl⟩
       · simp only [Execution.obsOf, Execution.viewOf, hev, hxi, ↓reduceCtorEq,
           Option.toList_none, List.map_nil, List.nil_append,
           wallAt_agree heqv]
@@ -155,7 +155,7 @@ theorem lowInputs_agree_f1 {head lbl ch : Nat} {qlab : Nat → Nat} {x x' : Exec
   | some e =>
       have hfe : f1BEventForm head lbl ch qlab e := hform i e (by rw [hev i]; exact hxi)
       rcases hfe with rfl | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -⟩ | rfl |
-        ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩
+        ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ | ⟨l, rfl⟩
       · simp only [Execution.inputOf, hev, hxi, ↓reduceCtorEq, Option.map_none, Option.map_some]
       · simp only [Execution.inputOf, hev, hxi, ↓reduceCtorEq, Option.map_none, Option.map_some]
       · simp only [Execution.inputOf, hev, hxi, ↓reduceCtorEq, Option.map_none, Option.map_some]

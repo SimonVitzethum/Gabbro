@@ -29,7 +29,7 @@ theorem sessGen_b_class {M : CodeModel} {txt : String} {outFirst : Bool}
     {x : Execution} (hx : M.execsB txt h x) :
     ∀ i e, x.event i = some e → SessBEventForm e := by
   obtain ⟨hexec, -, hrecvB, -, -, -⟩ := hx
-  obtain ⟨-, -, -, -, -, -, -, -, hctxs, -⟩ := hexec
+  obtain ⟨-, -, -, -, -, -, -, -, -, -, hctxs, -⟩ := hexec
   have hrecv : ∀ (c : Ctx) (j : Nat) (m : Message), x.event j = some (.recv c m) →
       m.label = 0 ∧ m.payload < 2 ^ 64 := by
     intro c j m hj
@@ -53,8 +53,8 @@ theorem sessGen_b_class {M : CodeModel} {txt : String} {outFirst : Bool}
         (Or.inl ⟨_, _, rfl⟩)))))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
         (Or.inl ⟨_, _, rfl⟩))))))))
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-        (Or.inr ⟨_, rfl⟩))))))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, rfl⟩)))))))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (⟨_, rfl⟩))))))))))
   · have hofF : e.ofHw = false := by
       cases h2 : e.ofHw with
       | false => rfl
