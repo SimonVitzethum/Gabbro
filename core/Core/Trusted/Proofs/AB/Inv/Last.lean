@@ -83,7 +83,7 @@ theorem lastWhere_congr {n : Nat} {P Q : Nat → Bool} (h : ∀ v, v < n → P v
 /-- The event at `u` updates the word `l` as the reading counts it under the durable region `dur`: it updates
     `l` and is no creation of the durable cell that keeps its contents. -/
 def effIn (dur : Option (Nat × Nat)) (evs : List Ev) (l : Loc) (u : Nat) : Bool :=
-  updatesIn evs l evs[u]? && !keepsIn dur evs u
+  (updatesIn evs l evs[u]? || drainedDevWrite evs l u) && !keepsIn dur evs u
 
 theorem visibleUpdate_eq (dur : Option (Nat × Nat)) (evs : List Ev) (l : Loc) :
     visibleUpdate dur evs l = lastWhere evs.length fun u => effIn dur evs l u && survivesIn evs l u := rfl
