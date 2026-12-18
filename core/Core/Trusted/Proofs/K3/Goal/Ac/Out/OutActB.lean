@@ -350,8 +350,11 @@ theorem out_act_free_early {hw : Hw} (hpw : hw.pageWords ≠ 0)
           Nat.zero_or]
       cases hexec
       simp only [hcap1a, hreg0a, hreg2a, haddr, hlabel0, authMsg]
-      refine ⟨⟨outRefInv_tick (outRefInv_access_label0 href0 (ev :=
-          ⟨0, .write, b, .sc, 7, none, 0, 0, 0⟩) rfl) 0 _ (Instr.store 1 0 2 .sc 0 0 none).readsArrival,
+      refine ⟨⟨outRefInv_tick (@outRefInv_access_label0 hw u.ref href0 0 ⟨b, g, true⟩
+          ⟨0, .write, b, .sc, 7, none, 0, 0, 0⟩ none
+          (hw.dur (Instr.store 1 0 2 .sc 0 0 none) (u.uarch (hw.timingCell (u.ref.dom 0)))
+            (ctlView (u.ctl 0) (Instr.store 1 0 2 .sc 0 0 none))) rfl)
+          0 _ (Instr.store 1 0 2 .sc 0 0 none).readsArrival,
         fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
         hendedOther, ctlBook_next (ctlBook_atJoin hbook), ?_, ?_, ?_, ?_,
         fun _ => ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩⟩,
