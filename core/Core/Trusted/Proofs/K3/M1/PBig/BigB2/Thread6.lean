@@ -124,11 +124,13 @@ theorem noEnds_between {x : Execution} {pw : Nat} {evs : List (Nat × Ev)} {i j 
     | hh | hh | hh | ⟨_, hh, _⟩ | hh | ⟨_, hh, _⟩ | ⟨_, hh⟩ | ⟨_, _, hh⟩ | ⟨_, _, hh⟩
     | ⟨_, hh, _, _⟩ | hh | ⟨_, _, _, _, _, _, hh, _, _⟩ | hh | ⟨_, hh, _⟩ | ⟨_, hh⟩
     <;> first
-      | exact (hcond (Or.inl ⟨by rw [hh], by rw [hh]⟩)).elim
+      | (cases hh; exact (hcond (Or.inl ⟨rfl, rfl⟩)).elim)
       | exact (hcond (Or.inr hh)).elim
-      | refine ⟨fun c h d shp hcon => by rw [hh] at hcon; cases hcon,
-          fun hcon => by rw [hh] at hcon; cases hcon,
-          fun c sz gn ow lb kd pu du ly shp hcon => by rw [hh] at hcon; cases hcon⟩
+      | (cases hh
+        refine ⟨?_, ?_, ?_⟩
+        · intro c h d shp hcon; cases hcon
+        · intro hcon; cases hcon
+        · intro c sz gn ow lb kd pu du ly shp hcon; cases hcon)
 
 /-- A handle used at a success-path address or just after a successful
     allocation is recorded alive at the current index. -/
