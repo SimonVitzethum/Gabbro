@@ -178,8 +178,7 @@ theorem genB_emit_at_else_6b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                      exact Or.inr ⟨s2, hL, hr⟩)
                   | (unfold LinkPair LinkPairB at hL
                      exact hneg (Or.inl (by unfold GenCapRange GenCapRangeB; omega)))
-                  | (simp only [TCtl.put, ↓reduceIte] at hr
-                     omega)
+                  | (exact absurd hr (by simp only [TCtl.put, ↓reduceIte, Nat.zero_mod]))
                   | (exact absurd hL (by unfold LinkPair LinkPairB; clear * - hpc hpc'; omega))
                   | (apply hneg
                      rfl)
