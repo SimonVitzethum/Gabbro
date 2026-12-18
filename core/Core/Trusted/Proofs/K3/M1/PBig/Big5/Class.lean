@@ -35,7 +35,8 @@ def PBigExtra (h : Hw) (s : State) (r : Step) : Prop :=
   | .access c via ev _ _ => (ev.kind.writes = true → via.write = true) ∧
       (∀ cell, s.cells via.loc = some cell → via.loc + cell.size ≤ 2 ^ 64) ∧ ev.ctx = c ∧
       (∀ i, ev.rf = some i → ∃ w, s.events[i]? = some w ∧ w.kind.writes = true ∧ w.loc = ev.loc ∧
-        (ev.kind ≠ .write → w.value = s.word ev.loc) ∧ (ev.kind = .read → ev.value = w.value)) ∧
+        (ev.kind ≠ .write → w.value = s.word ev.loc) ∧ (ev.kind = .read → ev.value = w.value) ∧
+        (∀ j w', i < j → s.events[j]? = some w' → w'.kind.writes = true → w'.loc ≠ ev.loc)) ∧
       (ev.rf = none → ev.kind = .read → ev.value = s.word ev.loc)
   | .send .. => True
   | .recv .. => True

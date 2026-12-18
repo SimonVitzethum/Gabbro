@@ -48,6 +48,66 @@ theorem readsFrom_spec {s : State} {l i : Nat} (h : readsFrom s l = some i) :
       exact ⟨e, he, hw, hloc, hv⟩
     · cases h
 
+/-- The write `lastWriteAt` names is the last write of the address: no later event writes it. -/
+theorem lastWriteAt_max {es : List Event} {l i : Nat} (h : lastWriteAt es l = some i) :
+    ∀ j w', i < j → es[j]? = some w' → w'.kind.writes = true → w'.loc ≠ l := by
+  have key : ∀ (n : Nat) (P : Nat → Bool) {u : Nat},
+      (List.range n).reverse.find? P = some u → ∀ v, u < v → v < n → P v = false := by
+    intro n
+    induction n with
+    | zero =>
+      intro P u h
+      rw [show (List.range 0).reverse.find? P = none from rfl] at h
+      cases h
+    | succ n ih =>
+      intro P u h v huv hv
+      have hsucc : (List.range (n + 1)).reverse.find? P =
+          (if P n = true then some n else (List.range n).reverse.find? P) := by
+        rw [List.range_succ, List.reverse_append, List.reverse_singleton, List.singleton_append,
+          List.find?_cons]
+        cases P n <;> rfl
+      rw [hsucc] at h
+      split at h
+      · next hp =>
+        cases h
+        have hcontra : False := by omega
+        cases hcontra
+      · next hp =>
+        rcases Nat.lt_succ_iff_lt_or_eq.mp hv with hv | hv
+        · exact ih P h v huv hv
+        · rw [hv]
+          cases hpn : P n
+          · rfl
+          · exact absurd hpn hp
+  intro j w' hij hj hw hloc
+  have hjn : j < es.length := (List.getElem?_eq_some_iff.mp hj).1
+  have hpj : (match es[j]? with
+      | some e => e.kind.writes && decide (e.loc = l)
+      | none => false) = true := by
+    rw [hj]
+    show (w'.kind.writes && decide (w'.loc = l)) = true
+    rw [hw, hloc, decide_eq_true rfl]
+    rfl
+  have hmax := key es.length _ h j hij hjn
+  have hcontra : (true : Bool) = false := hpj.symm.trans hmax
+  cases hcontra
+
+/-- The write a load reads from is the last write of the word in the events so far. -/
+theorem readsFrom_max {s : State} {l i : Nat} (h : readsFrom s l = some i) :
+    ∀ j w', i < j → s.events[j]? = some w' → w'.kind.writes = true → w'.loc ≠ l := by
+  unfold readsFrom at h
+  cases hl : lastWriteAt s.events l with
+  | none =>
+    rw [hl] at h
+    cases h
+  | some j =>
+    rw [hl] at h
+    simp only at h
+    split at h
+    · cases h
+      exact lastWriteAt_max hl
+    · cases h
+
 /-- A load or swap event built from `readsFrom` is faithful. -/
 theorem faithfulAt_read {s : State} {c : Ctx} {cap : Cap} {kind : AccessKind} {l : Loc} {order : Order}
     {v width ty lb : Nat} {a : Option Msg} {d : Nat} (hv : kind = .read → v = s.word l) :
@@ -55,7 +115,8 @@ theorem faithfulAt_read {s : State} {c : Ctx} {cap : Cap} {kind : AccessKind} {l
   refine ⟨rfl, ?_, ?_⟩
   · intro i hi
     obtain ⟨w, hw, hwr, hloc, hval⟩ := readsFrom_spec hi
-    exact ⟨w, hw, hwr, hloc, fun _ => hval, fun hk => (hv hk).trans hval.symm⟩
+    exact ⟨w, hw, hwr, hloc, fun _ => hval, fun hk => (hv hk).trans hval.symm,
+      fun j w' hij hj hw => readsFrom_max hi j w' hij hj hw⟩
   · intro _ hk
     exact hv hk
 

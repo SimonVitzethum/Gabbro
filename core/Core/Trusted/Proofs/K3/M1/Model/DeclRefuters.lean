@@ -40,7 +40,7 @@ def lHeaders : List (List DeclLine) :=
    [.random 0 [1, 1], .terminates 0, .expected 0 1000, .row 7, .row 3, .row 18, .row 17],
    [.privacy 0 4 2, .random 1 [1, 1], .random 2 [1, 1], .os 1, .row 5, .row 15, .row 7, .row 3, .row 18, .row 17],
    [.random 0 [1, 1], .random 1 [1, 1], .guess 0 1 2 2, .os 1, .row 5, .row 15, .row 7, .row 3, .row 18, .row 17],
-   [.outside 1 0, .row 32, .row 304, .row 7, .row 3, .row 18]]
+   [.outside 1 0, .row 32, .row 304, .row 7, .row 3, .row 18, .row 13, .row 21]]
 
 theorem declLines_p_det : declLines p_det = [.deterministic, .row 7, .row 3, .row 18] := pDet_text.1
 
@@ -76,7 +76,8 @@ theorem declLines_p_priv : declLines p_priv = [.privacy 0 4 2, .random 1 [1, 1],
 
 theorem declLines_p_guess : declLines p_guess = [.random 0 [1, 1], .random 1 [1, 1], .guess 0 1 2 2, .os 1, .row 5, .row 15, .row 7, .row 3, .row 18, .row 17] := pGuess_text.1
 
-theorem declLines_p_out : declLines p_out = [.outside 1 0, .row 32, .row 304, .row 7, .row 3, .row 18] := pOut_text.1
+theorem declLines_p_out : declLines p_out =
+    [.outside 1 0, .row 32, .row 304, .row 7, .row 3, .row 18, .row 13, .row 21] := pOut_text.1
 
 /-- The header of every text of `L` is one of the sixteen headers. -/
 theorem l_declLines_mem {x : String} (hx : x ∈ L) : declLines x ∈ lHeaders := by

@@ -294,6 +294,9 @@ theorem refinesB_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
         · exact env_case hwb rfl
             (by rw [phaseOf_append_one, hphase, ← phaseStep_untimed, hwb]; rfl)
             (hnoans_snoc (by cases e <;> simp only [Ev.untimed, Ev.readsAnswer, reduceCtorEq, Bool.and_false] at hwb ⊢))
+        · exact env_case hdrain rfl
+            (by rw [phaseOf_append_one, hphase, ← phaseStep_untimed, hdrain]; rfl)
+            (hnoans_snoc (by cases e <;> simp only [Ev.untimed, Ev.readsAnswer, reduceCtorEq, Bool.and_false] at hdrain ⊢))
   intro ls s t hphase hnoans hpath
   exact key ls.length ls rfl hphase hnoans hpath
 /-- The B leg of `GabbroGoal` holds for `M0` at `p0`: every accepted program under rows-holding hardware refines. -/

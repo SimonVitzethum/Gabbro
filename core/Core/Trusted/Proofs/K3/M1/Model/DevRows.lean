@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Proofs.K3.M1.Model.Model
 public import Core.Trusted.Proofs.K3.M1.DeclOf
+public import Core.Trusted.Proofs.K3.RunsA
 import Mathlib.Tactic.FinCases
 
 @[expose] public section
@@ -14,8 +15,7 @@ open Gabbro.Core.Ref
   The device rows of the goal (`13 ∈ rowsOfText p ∧ 21 ∈ rowsOfText p` for a text declaring a
   device or an outside party) over the texts of `M1`: no text of `L` but `p_out` declares a
   device or an outside party, so the row obligation is vacuous there; `p_out` declares outside
-  party `1` (with a grant and a share to it) and selects neither row `13` nor row `21`, which is
-  the counterexample recorded at the end of this file.
+  party `1` (with a grant and a share to it) and selects rows `13` and `21` in its header.
 -/
 
 /-- A printed text whose header declares no device and no outside party declares neither: its
@@ -35,7 +35,7 @@ theorem printTextOf_noDevice_noOutside {ds : List DeclLine} {ss : List Stmt}
     intro l d _ hdv
     cases d <;> first
       | rfl
-      | exact absurd rfl hdv
+      | exact absurd rfl (hdv _ _ _)
   have hfilt : ∀ l : List DeclLine, (∀ d ∈ l, ∀ dv c ps, d ≠ .device dv c ps) →
       l.filterMap (fun d => match d with
         | .device dv c ps => some (dv, c, (paramsOf ps).normalize)
@@ -45,7 +45,7 @@ theorem printTextOf_noDevice_noOutside {ds : List DeclLine} {ss : List Stmt}
     | nil => intro _; rfl
     | cons d l ih =>
       intro hl
-      have hd1 := hpoint (d :: l) d (List.mem_cons_self _ _) (hl d (List.mem_cons_self _ _))
+      have hd1 := hpoint (d :: l) d List.mem_cons_self (hl d List.mem_cons_self)
       simp only [List.filterMap_cons, hd1, Option.toList_none, List.nil_append]
       exact ih (fun d' hd' => hl d' (List.mem_cons_of_mem _ hd'))
   have hpoint2 : ∀ (l : List DeclLine) (d : DeclLine), d ∈ l →
@@ -66,12 +66,18 @@ theorem printTextOf_noDevice_noOutside {ds : List DeclLine} {ss : List Stmt}
     | nil => intro _ c; rfl
     | cons d l ih =>
       intro hl c
-      simp only [List.any_cons]
-      rw [hpoint2 (d :: l) d (List.mem_cons_self _ _) (hl d (List.mem_cons_self _ _)) c]
-      simp only [Bool.false_or]
-      exact ih (fun d' hd' => hl d' (List.mem_cons_of_mem _ hd')) c
+      have hd := hl d List.mem_cons_self
+      cases d <;> first
+        | exact (hd _ _ rfl).elim
+        | (simp only [List.any_cons, Bool.false_or];
+            exact ih (fun d' hd' => hl d' (List.mem_cons_of_mem _ hd')) c)
   refine ⟨?_, fun c => ?_⟩
-  · rw [devicesOfText_printTextOf hds hss hne, hfilt ds hdev]
+  · rw [devicesOfText_printTextOf hds hss hne]
+    change List.foldl (fun acc x => if acc.any (fun y => y.2.1 == x.2.1) then acc else acc ++ [x]) []
+      (ds.filterMap fun d => match d with
+        | .device dv c ps => some (dv, c, (paramsOf ps).normalize)
+        | _ => none) = []
+    rw [hfilt ds hdev]
     rfl
   · rw [decl_outside_printTextOf hds hss hne]
     exact hany ds hout c
@@ -86,7 +92,7 @@ theorem m1_deviceRows_of_ne_pOut {p : String} (hp : p ∈ L) (hpne : p ≠ p_out
     rfl | rfl | rfl | rfl | rfl | rfl
   · rcases htrig with h1 | ⟨c, hc1⟩
     · exact absurd p0_selections.2.2.2.1 h1
-    · have hout : (M0.decl p0).outside c = false := p0_declAt.1 c
+    · have hout : (M1.decl p0).outside c = false := p0_declAt.1 c
       rw [hout] at hc1
       cases hc1
   · obtain ⟨hdevEq, houtEq⟩ := printTextOf_noDevice_noOutside (ds := pDetD) (ss := pDetS)
@@ -197,13 +203,14 @@ theorem m1_deviceRows_of_ne_pOut {p : String} (hp : p ∈ L) (hpne : p ≠ p_out
     · have hc1' : (Decl.ofText (printTextOf pSessBD pSessBS)).outside c = true := hc1
       rw [houtEq c] at hc1'
       cases hc1'
-  · obtain ⟨hdevEq, houtEq⟩ := printTextOf_noDevice_noOutside (ds := pSessCD) (ss := pSessCS)
-      pSessC_declPrintable pSessC_textOk pSessC_ne
-      (by intro d hd dv c ps hcon; simp only [pSessCD] at hd; fin_cases hd <;> cases hcon)
-      (by intro d hd c k hcon; simp only [pSessCD] at hd; fin_cases hd <;> cases hcon)
+  · obtain ⟨hdevEq, houtEq⟩ := printTextOf_noDevice_noOutside (ds := Session2.pSessCD)
+      (ss := Session2.pSessCS)
+      Session2.pSessC_declPrintable Session2.pSessC_textOk Session2.pSessC_ne
+      (by intro d hd dv c ps hcon; simp only [Session2.pSessCD] at hd; fin_cases hd <;> cases hcon)
+      (by intro d hd c k hcon; simp only [Session2.pSessCD] at hd; fin_cases hd <;> cases hcon)
     rcases htrig with h1 | ⟨c, hc1⟩
     · exact absurd hdevEq h1
-    · have hc1' : (Decl.ofText (printTextOf pSessCD pSessCS)).outside c = true := hc1
+    · have hc1' : (Decl.ofText (printTextOf Session2.pSessCD Session2.pSessCS)).outside c = true := hc1
       rw [houtEq c] at hc1'
       cases hc1'
   · obtain ⟨hdevEq, houtEq⟩ := printTextOf_noDevice_noOutside (ds := pEndsD) (ss := pEndsS)
@@ -244,15 +251,26 @@ theorem m1_deviceRows_of_ne_pOut {p : String} (hp : p ∈ L) (hpne : p ≠ p_out
       cases hc1'
   · exact absurd rfl hpne
 
-/-- The counterexample for the device rows over `M1`: `p_out` declares outside party `1`, to
-    which it grants and shares cells, and selects neither row `13` nor row `21`. -/
-theorem pOut_deviceRows_counterexample :
+/-- `p_out` declares outside party `1`, to which it grants and shares cells, and its header
+    selects rows `13` and `21`. -/
+theorem pOut_deviceRows :
     (devicesOfText p_out ≠ [] ∨ (∃ c, (M1.decl p_out).outside c = true)) ∧
-      13 ∉ rowsOfText p_out ∧ 21 ∉ rowsOfText p_out := by
-  refine ⟨Or.inr ⟨1, pOut_decl.1⟩, ?_, ?_⟩ <;>
-    · rw [pOut_text.2.1]
-      intro h
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at h
-      rcases h with h | h | h | h | h <;> omega
+      13 ∈ rowsOfText p_out ∧ 21 ∈ rowsOfText p_out := by
+  refine ⟨Or.inr ⟨1, pOut_decl.1⟩, ?_, ?_⟩
+  · rw [pOut_text.2.1]
+    simp only [List.mem_cons, List.not_mem_nil, or_false]
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl trivial)))))
+  · rw [pOut_text.2.1]
+    simp only [List.mem_cons, List.not_mem_nil, or_false]
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr trivial)))))
+
+/-- Every text of `M1` declaring a device or an outside party selects rows `13` and `21`. -/
+theorem m1_deviceRows {p : String} (hp : p ∈ L)
+    (htrig : devicesOfText p ≠ [] ∨ (∃ c, (M1.decl p).outside c = true)) :
+    13 ∈ rowsOfText p ∧ 21 ∈ rowsOfText p := by
+  by_cases hpne : p = p_out
+  · subst hpne
+    exact ⟨pOut_deviceRows.2.1, pOut_deviceRows.2.2⟩
+  · exact m1_deviceRows_of_ne_pOut hp hpne htrig
 
 end Gabbro.Core.Goal.M1
