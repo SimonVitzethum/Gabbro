@@ -21,6 +21,11 @@ theorem actChoice_recvPred_gen {code : Code} {decl : Decl} {hw : Hw} {u : CSys} 
   | none => simp only [actChoice, hi2, viewOf, recvPred]
   | some j => cases j <;> simp only [actChoice, hi2, execStepOf, viewOf, recvPred]
 
+/-- An executed instruction step is never a receive step, in general form. -/
+theorem execStepOf_ne_recv_gen {c : Ctx} {s : State} {l : Ctl} {i : Instr} {c2 : Ctx} {m : Msg}
+    (h : execStepOf c s l i = some (.recv c2 m)) : False := by
+  cases i <;> simp only [execStepOf] at h
+
 /-- History facts at `p_priv` under the privacy adversary: the invariant, the
     address and ended flag by the acting count, the newest answers by the
     view-receive counts, the form of the choices, and the asks made. -/
@@ -162,7 +167,7 @@ theorem priv_hist_facts {M : CodeModel} (hE : M.elaborate = elaborateText)
               simp only [Option.some.injEq, CEv.act.injEq] at heq
               obtain ⟨-, rfl, rfl, rfl, rfl, rfl, rfl⟩ := heq
               rw [hrdef] at hr'
-              cases i <;> simp only [execStepOf] at hr' <;> cases hr'
+              exact execStepOf_ne_recv_gen hr'
             · intro c2 m heq
               rw [hf1] at heq
               simp only [Option.some.injEq] at heq
