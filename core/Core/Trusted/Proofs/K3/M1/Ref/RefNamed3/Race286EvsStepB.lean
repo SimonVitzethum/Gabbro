@@ -74,7 +74,7 @@ theorem r286raceVisWrite {evs : List Ev} {e : Ev}
     (hu : updatesIn (evs ++ [e]) 0 (some e) = true)
     (hk : keepsIn none (evs ++ [e]) evs.length = false) :
     visibleUpdate none (evs ++ [e]) 0 = some evs.length :=
-  AB.snoc_update_visible (Bool.or_eq_true_eq_eq_true_or_eq_true.mpr (Or.inl hu)) hk
+  AB.snoc_update_visible (by rw [hu]; exact Bool.true_or _) hk
 
 /-- Before the first load of trace B there is no visible update of word `0`:
     the tick and the touch at the head update nothing. -/

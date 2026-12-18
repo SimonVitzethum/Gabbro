@@ -87,6 +87,17 @@ theorem noLoop_writeBack {n i l : Nat} (hi : (loopEvs n)[i]? = some (.writeBack 
   have hc := loopEvs_cases hi
   rcases hc with h | h <;> simp only [reduceCtorEq] at h
 
+theorem noLoop_drainDev {n i l : Nat} (hi : (loopEvs n)[i]? = some (.drainDev l)) :
+    False := by
+  have hc := loopEvs_cases hi
+  rcases hc with h | h <;> simp only [reduceCtorEq] at h
+
+theorem noLoop_devWrite {n i : Nat} {hh : Handle} {e : Event}
+    (hi : (loopEvs n)[i]? = some (.devWrite hh e)) :
+    False := by
+  have hc := loopEvs_cases hi
+  rcases hc with h | h <;> simp only [reduceCtorEq] at h
+
 theorem noLoop_lockWait {n i c l : Nat} (hi : (loopEvs n)[i]? = some (.lockWait c l)) :
     False := by
   have hc := loopEvs_cases hi
