@@ -264,15 +264,23 @@ theorem out_act_free_early {hw : Hw} (hpw : hw.pageWords ≠ 0)
         fun _ => ⟨(fun h => by change (u.ctl 0).pc + 1 = _ at h; omega),
           (fun h => by change (u.ctl 0).pc + 1 = _ at h; omega),
           (fun h => by
-            obtain ⟨b, g, hcap1, hreg9eq, hprog, hheld0⟩ := hphase'.2.2.1 h
+            have h' : (u.ctl 0).pc = 12 ∨ (u.ctl 0).pc = 13 ∨ (u.ctl 0).pc = 14 ∨
+                (u.ctl 0).pc = 15 ∨ (u.ctl 0).pc = 16 := by
+              rcases h with h | h | h | h | h <;> change (u.ctl 0).pc + 1 = _ at h <;>
+                omega
+            obtain ⟨b, g, hcap1, hreg9eq, hprog, hheld0⟩ := hphase'.2.2.1 h'
             exact ⟨b, g, hcap1, hreg9eq, hprog, hheld0⟩),
           (fun h => by
-            obtain ⟨b, g, hcap1, hprog⟩ := hphase'.2.2.2.1 h
+            have h' : (u.ctl 0).pc = 17 ∨ (u.ctl 0).pc = 18 := by
+              rcases h with h | h <;> change (u.ctl 0).pc + 1 = _ at h <;> omega
+            obtain ⟨b, g, hcap1, hprog⟩ := hphase'.2.2.2.1 h'
             exact ⟨b, g, hcap1, hprog⟩),
           (fun h => by change (u.ctl 0).pc + 1 = _ at h; omega),
           (fun h => by change (u.ctl 0).pc + 1 = _ at h; omega),
           (fun h => by
-            obtain ⟨b, g, hcap1, hprog, hheld0⟩ := hphase'.2.2.2.2.2.2 h
+            have h' : (u.ctl 0).pc = 21 ∨ (u.ctl 0).pc = 22 ∨ (u.ctl 0).pc = 23 := by
+              rcases h with h | h | h <;> change (u.ctl 0).pc + 1 = _ at h <;> omega
+            obtain ⟨b, g, hcap1, hprog, hheld0⟩ := hphase'.2.2.2.2.2.2 h'
             exact ⟨b, g, hcap1, hprog, hheld0⟩)⟩⟩,
         Or.inl ⟨_, _, _, _, _, rfl⟩⟩
       · show CtlBook (upd u.ctl 0 _ c); rw [updAtOther _ _ hc]; exact (hother c hc).2
