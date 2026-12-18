@@ -189,7 +189,7 @@ theorem outsideStep_f1_class {decl : Decl} (hout : ∀ c, decl.outside c = false
   · exact Or.inr (Or.inr (Or.inr ⟨_, _, rfl, hOut.2⟩))
   · exact Or.inr (Or.inr (Or.inl ⟨_, rfl⟩))
   · obtain ⟨-, c1, v1, hp⟩ := hOut
-    rw [hs.2.2.2.2.2.2.2.2.2.2.2.2] at hp
+    rw [hs.2.2.2.2.2.2.2.2.2.2.2.1] at hp
     cases hp
 
 /-- Step classification at F1: from an invariant state, a step of machine A under
@@ -466,7 +466,7 @@ theorem f1RefInv_init {p : String} (hdom : ∀ c, domainsOfText p c = 0)
     (hdur : durableOfText p = none) (M : CodeModel) :
     F1RefInv (M.decl p) (M.start p) := by
   refine ⟨fun c => rfl, fun c => rfl, fun c => ?_, fun c => ?_, fun l => rfl, ?_, rfl, rfl, rfl, rfl,
-    fun p hp => by cases hp, rfl, rfl⟩
+    ⟨fun p hp => by cases hp, rfl, rfl⟩⟩
   · show domainsOfText p c = 0
     exact hdom c
   · show domainsOfText p c = 0
