@@ -299,7 +299,7 @@ theorem out_not_raceFree_run :
   have houtG : OutsideStep (Decl.ofText p_out) h h.confined h.faults h.crashes
       v13.ref (.grant 1 2 ⟨512, 0, true⟩ none 0) := by
     simp only [OutsideStep]
-    refine ⟨pOut_decl.1, pOut_decl.2.1 2 (by omega), husableG, True.intro, ?_,
+    refine ⟨pOut_decl.1, pOut_decl.2.1 2 (by decide), husableG, True.intro, ?_,
       out_decl_device_false 2⟩
     rw [pOut_decl.2.2]
   set v14 : CSys := ⟨(Step.grant 1 2 ⟨512, 0, true⟩ none 0).apply v13.ref,
@@ -331,7 +331,7 @@ theorem out_not_raceFree_run :
         (ReachesBy.cons _ hs7 (ReachesBy.cons _ hs8 (ReachesBy.cons _ hs9
           (ReachesBy.cons _ hs10 (ReachesBy.cons _ hs11 (ReachesBy.cons _ hs12
             (ReachesBy.cons _ hs13 (ReachesBy.cons _ hsG
-              (ReachesBy.cons _ hs15 (ReachesBy.refl _))))))))))))))
+              (ReachesBy.cons _ hs15 (ReachesBy.refl _)))))))))))))))
   refine ⟨h, _, v15, hrows, ?_, ?_⟩
   · rw [hstepEq]
     exact hreach
