@@ -49,6 +49,10 @@ theorem execsB_loop_prefix {M : CodeModel} {h : Hw} {t : String}
     exact (noLoop_noise hi).elim
   · intro i l hi
     exact (noLoop_writeBack hi).elim
+  · intro i l hi
+    exact (noLoop_drainDev hi).elim
+  · intro i hh e hi
+    exact (noLoop_devWrite hi).elim
   · intro c
     by_cases hc : c = 0
     · subst hc
