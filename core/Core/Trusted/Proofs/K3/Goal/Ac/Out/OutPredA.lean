@@ -186,7 +186,7 @@ theorem outStepPred_event {hw : Hw} (hpw : hw.pageWords ≠ 0)
         hexec2, hpurp, hown, halign2, hbnd⟩]
       rfl
     have hsince : b ∈ u.ref.sinceStart := by
-      apply hu.1.2.2.2.2.2.2.2.2.2.2.1 b cellp hcells
+      apply hu.1.2.2.2.2.2.2.2.2.2.2.2.1 b cellp hcells
       rw [hstate]
       intro hh
       cases hh
@@ -220,7 +220,7 @@ theorem outStepPred_event {hw : Hw} (hpw : hw.pageWords ≠ 0)
     have husable : Usable u.ref 0 ⟨b, g, true⟩ :=
       ⟨hheld0, cellp, hcells, hstate, hgen.symm⟩
     have hsince : b ∈ u.ref.sinceStart := by
-      apply hu.1.2.2.2.2.2.2.2.2.2.2.1 b cellp hcells
+      apply hu.1.2.2.2.2.2.2.2.2.2.2.2.1 b cellp hcells
       rw [hstate]
       intro hh
       cases hh
@@ -241,7 +241,10 @@ theorem outStepPred_event {hw : Hw} (hpw : hw.pageWords ≠ 0)
       True.intro,
       fun _ cap hcap => hcap12 cap hcap,
       fun _ _ _ _ _ _ _ _ _ _ _ _ _ hd => (by rw [pOut_text.2.2.2.2] at hd; cases hd)⟩ ?_
-    · rw [(hcellfact b cellp hcells).2.2.2.2.2.2.1, pOut_decl.2.2]
+    · show Flows ((u.ref.cells b).elim 0 Cell.label) ((Decl.ofText p_out).clearance 1)
+      rw [hcells]
+      dsimp only
+      rw [(hcellfact b cellp hcells).2.2.2.2.2.2.1, pOut_decl.2.2]
       rfl
     exact Gabbro.Core.Goal.M1.Inout.allSteps_cons (htrue2 (cell := cell) (w := w) (d := d) (rd := rd)).1
       (Gabbro.Core.Goal.M1.Inout.allSteps_cons (htrue2 (cell := cell) (w := w) (d := d) (rd := rd)).2
@@ -255,7 +258,7 @@ theorem outStepPred_event {hw : Hw} (hpw : hw.pageWords ≠ 0)
     have husable : Usable u.ref 0 ⟨b, g, true⟩ :=
       ⟨hheld0, cellp, hcells, hstate, hgen.symm⟩
     have hsince : b ∈ u.ref.sinceStart := by
-      apply hu.1.2.2.2.2.2.2.2.2.2.2.1 b cellp hcells
+      apply hu.1.2.2.2.2.2.2.2.2.2.2.2.1 b cellp hcells
       rw [hstate]
       intro hh
       cases hh
@@ -275,7 +278,10 @@ theorem outStepPred_event {hw : Hw} (hpw : hw.pageWords ≠ 0)
       True.intro,
       fun _ cap hcap => hcap12 cap hcap,
       fun _ _ _ _ _ _ _ _ _ _ _ _ _ hd => (by rw [pOut_text.2.2.2.2] at hd; cases hd)⟩ ?_
-    · rw [(hcellfact b cellp hcells).2.2.2.2.2.2.1, pOut_decl.2.2]
+    · show Flows ((u.ref.cells b).elim 0 Cell.label) ((Decl.ofText p_out).clearance 1)
+      rw [hcells]
+      dsimp only
+      rw [(hcellfact b cellp hcells).2.2.2.2.2.2.1, pOut_decl.2.2]
       rfl
     exact Gabbro.Core.Goal.M1.Inout.allSteps_cons (htrue2 (cell := cell) (w := w) (d := d) (rd := rd)).1
       (Gabbro.Core.Goal.M1.Inout.allSteps_cons (htrue2 (cell := cell) (w := w) (d := d) (rd := rd)).2
@@ -287,7 +293,7 @@ theorem outStepPred_event {hw : Hw} (hpw : hw.pageWords ≠ 0)
     have husable : Usable u.ref 0 ⟨b, g, true⟩ :=
       ⟨hheld0, cellp, hcells, hstate, hgen.symm⟩
     have hsince : b ∈ u.ref.sinceStart := by
-      apply hu.1.2.2.2.2.2.2.2.2.2.2.1 b cellp hcells
+      apply hu.1.2.2.2.2.2.2.2.2.2.2.2.1 b cellp hcells
       rw [hstate]
       intro hh
       cases hh
@@ -343,7 +349,8 @@ theorem outStepPred_event {hw : Hw} (hpw : hw.pageWords ≠ 0)
         have hty : (ev.ty, ev.width) = (0, 1) := by
           have h1 := hlayoutcap
           rw [hlayU] at h1
-          have hofflt : ev.loc - cap.loc < cellU.size := by omega
+          have hofflt : ev.loc - cap.loc < cellU.size :=
+            (Nat.sub_lt_iff_lt_add hlo).mpr (by rw [Nat.add_comm]; exact hhi)
           simp only [rawLayout, hofflt, ↓reduceIte] at h1
           exact (Option.some.inj h1).symm
         have hwidth1 : ev.width = 1 := congrArg Prod.snd hty
@@ -355,16 +362,17 @@ theorem outStepPred_event {hw : Hw} (hpw : hw.pageWords ≠ 0)
           exact hlabU
         refine Gabbro.Core.Goal.M1.Inout.allSteps_cons ⟨⟨husable1,
           Nat.lt_of_lt_of_le hhi hbndU, cellU, hcellU, hlo, hhi, fun _ => hwr,
-          hlayoutcap, fun _ => hexecU, by omega⟩,
+          hlayoutcap, fun _ => hexecU, by rw [hwidth1]; exact Nat.succ_le_of_lt hofflt⟩,
           fun _ => (by rw [hlab2, hcl]; rfl),
           fun cell2 hc2 hkk => (by rw [(hcellfact cap.loc cell2 hc2).2.2.2.2.1] at hkk; cases hkk),
           ⟨hevctx2, fun i hi => (by rw [hrf] at hi; cases hi),
             fun _ hk => hreadval hk⟩,
-          ⟨cellU, hcellU, hlo, hlayoutcap, fun _ => hexecU, by omega, by omega⟩,
+          ⟨cellU, hcellU, hlo, hlayoutcap, fun _ => hexecU, by rw [hwidth1]; exact Nat.one_pos,
+          by rw [hwidth1]; exact Nat.succ_le_of_lt hofflt⟩,
           fun _ => (by rw [hlab2, hcl]; rfl),
           fun i hi => (by rw [hrf] at hi; cases hi), True.intro, Or.inl True.intro,
           True.intro, True.intro,
-          fun hout1 cap2 hcap2 => (by rw [pOut_decl.1] at hout1; cases hout1),
+          fun hout1 cap2 hcap2 => (by simp only [Step.ctx] at hout1; rw [pOut_decl.1] at hout1; cases hout1),
           fun _ _ _ _ _ _ _ _ _ _ _ _ _ hd => (by rw [pOut_text.2.2.2.2] at hd; cases hd)⟩
           Gabbro.Core.Goal.M1.Inout.allSteps_nil
       · rw [hflush] at hflushfalse
@@ -382,7 +390,7 @@ theorem outStepPred_event {hw : Hw} (hpw : hw.pageWords ≠ 0)
     exact Gabbro.Core.Goal.M1.Inout.allSteps_cons ⟨True.intro, True.intro, True.intro,
       True.intro, True.intro, True.intro, True.intro, True.intro, Or.inl True.intro,
       True.intro, True.intro,
-      fun hout1 cap hcap => (by rw [pOut_decl.1] at hout1; cases hout1),
+      fun hout1 cap hcap => (by simp only [Step.ctx] at hout1; rw [pOut_decl.1] at hout1; cases hout1),
       fun _ _ _ _ _ _ _ _ _ _ _ _ _ hd => (by rw [pOut_text.2.2.2.2] at hd; cases hd)⟩
       Gabbro.Core.Goal.M1.Inout.allSteps_nil
   · have hemit : CEv.emit (some (.env (.preempt 1 0))) = [.preempt 1 0] := rfl
@@ -393,7 +401,7 @@ theorem outStepPred_event {hw : Hw} (hpw : hw.pageWords ≠ 0)
       True.intro, True.intro, True.intro, True.intro, out_decl_device_false 0,
       Or.inr rfl, True.intro,
       ⟨fun l r => (by rw [hlocksf l]; intro hh; cases hh), fun l => hticketf 0 l⟩,
-      fun hout1 cap hcap => (by rw [pOut_decl.1] at hout1; cases hout1),
+      fun hout1 cap hcap => (by simp only [Step.ctx] at hout1; rw [pOut_decl.1] at hout1; cases hout1),
       fun _ _ _ _ _ _ _ _ _ _ _ _ _ hd => (by rw [pOut_text.2.2.2.2] at hd; cases hd)⟩
       Gabbro.Core.Goal.M1.Inout.allSteps_nil
   · have hemit : CEv.emit (some (.env (.alloc 1 base size 0 .data pup 0
@@ -405,7 +413,7 @@ theorem outStepPred_event {hw : Hw} (hpw : hw.pageWords ≠ 0)
       fun b2 n2 hd => (by rw [hdurf] at hd; cases hd)⟩, True.intro, True.intro,
       True.intro, True.intro, True.intro, True.intro, True.intro, Or.inl True.intro,
       True.intro, True.intro,
-      fun hout1 cap hcap => (by rw [pOut_decl.1] at hout1; cases hout1),
+      fun hout1 cap hcap => (by simp only [Step.ctx] at hout1; rw [pOut_decl.1] at hout1; cases hout1),
       fun _ _ _ _ _ _ _ _ _ _ _ _ _ hd => (by rw [pOut_text.2.2.2.2] at hd; cases hd)⟩
       Gabbro.Core.Goal.M1.Inout.allSteps_nil
   · have hemit : CEv.emit (some (.env (.grant 1 dd cap none 0))) =
@@ -418,7 +426,7 @@ theorem outStepPred_event {hw : Hw} (hpw : hw.pageWords ≠ 0)
           pOut_decl.2.1 dd hddne
         rw [hdd] at hd; cases hd), fun h1 => (by rw [pOut_decl.1] at h1; cases h1)⟩,
       Or.inl husable, True.intro, True.intro,
-      fun hout1 cap2 hcap2 => (by rw [pOut_decl.1] at hout1; cases hout1),
+      fun hout1 cap2 hcap2 => (by simp only [Step.ctx] at hout1; rw [pOut_decl.1] at hout1; cases hout1),
       fun _ _ _ _ _ _ _ _ _ _ _ _ _ hd => (by rw [pOut_text.2.2.2.2] at hd; cases hd)⟩
       Gabbro.Core.Goal.M1.Inout.allSteps_nil
   · have hemit : CEv.emit (some (.env (.share 1 dd cap 0))) =
@@ -431,7 +439,7 @@ theorem outStepPred_event {hw : Hw} (hpw : hw.pageWords ≠ 0)
           pOut_decl.2.1 dd hddne
         rw [hdd] at hd; cases hd), fun h1 => (by rw [pOut_decl.1] at h1; cases h1)⟩,
       Or.inl husable, husable, True.intro,
-      fun hout1 cap2 hcap2 => (by rw [pOut_decl.1] at hout1; cases hout1),
+      fun hout1 cap2 hcap2 => (by simp only [Step.ctx] at hout1; rw [pOut_decl.1] at hout1; cases hout1),
       fun _ _ _ _ _ _ _ _ _ _ _ _ _ hd => (by rw [pOut_text.2.2.2.2] at hd; cases hd)⟩
       Gabbro.Core.Goal.M1.Inout.allSteps_nil
   · have hemit : CEv.emit (some (.env .crash)) = [.crash] := rfl
