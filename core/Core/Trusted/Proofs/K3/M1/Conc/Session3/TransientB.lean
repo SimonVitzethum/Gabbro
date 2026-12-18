@@ -184,12 +184,12 @@ theorem sess_transientB_transfer_append {M : CodeModel} {txt : String}
         refine TransientB.silent lab (by rw [hpc]; exact hinstr) htrans hpass hsilZ ?_
         have htouch : t2.touchOf {t2 with
               msg := (fun r => if r = 1 then none else t2.msg r),
-              msgLab := (fun r => if r = 1 then joinLabel (joinLabel (t2.lab 0) msg.label) t2.ctlLab else
+              msgLab := (fun r => if r = 1 then joinLabel (joinLabel (t2.lab 0) 0) t2.ctlLab else
                 t2.msgLab r),
               pc := t2.pc + 1} (Instr.take 1 0) =
             t.touchOf {t with
               msg := (fun r => if r = 1 then none else t.msg r),
-              msgLab := (fun r => if r = 1 then joinLabel (joinLabel (t.lab 0) msg.label) t.ctlLab else
+              msgLab := (fun r => if r = 1 then joinLabel (joinLabel (t.lab 0) 0) t.ctlLab else
                 t.msgLab r),
               pc := t.pc + 1} (Instr.take 1 0) := by
           show (⟨t2.pc, t2.pc + 1, 0, t2.reg, t2.reg, [t2.reg 0], 0⟩ : Touch) =

@@ -71,10 +71,10 @@ theorem sess_thread_append_takeExisting {M : CodeModel} {txt : String}
     · intro r
       by_cases hr1 : r = 1
       · subst hr1
-        show joinLabel ((u.atJoin (M.code txt).joinAt).lab 0)
+        show joinLabel (joinLabel ((u.atJoin (M.code txt).joinAt).lab 0) msg0.label)
           ((u.atJoin (M.code txt).joinAt).ctlLab) = 0
-        rw [hlab0', hctlLab]
-        exact joinLabel_zero_zero
+        rw [hlab0', hctlLab, hlab0]
+        simp only [joinLabel_zero_zero]
       · simp only [hu1def, ht'def, hr1, ↓reduceIte]
         exact hmsgLab r
     · intro r hr
