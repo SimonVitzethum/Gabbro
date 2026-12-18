@@ -137,7 +137,9 @@ theorem outRefInv_allocP {hw : Hw} (hpw : hw.pageWords ≠ 0) {s : State}
     rcases hheldnew c' cap hcap with ⟨hcc, hmem⟩ | ⟨hne, hmem⟩
     · rcases hmem with rfl | hmem
       · have hnewEq : (Step.apply s (.alloc c base hw.pageWords 0 .data 0 d
-            (rawLayout hw.pageWords) false 0)).cells base = some _ := by
+            (rawLayout hw.pageWords) false 0)).cells base =
+            some ⟨hw.pageWords, s.dom c, (s.cells base).elim 0 (fun x => x.gen + 1), 0,
+              .data, 0, .live, rawLayout hw.pageWords, false⟩ := by
           change upd s.cells base _ base = some _
           rw [updAtSelf]
         refine ⟨rfl, _, hnewEq, rfl, ?_⟩
