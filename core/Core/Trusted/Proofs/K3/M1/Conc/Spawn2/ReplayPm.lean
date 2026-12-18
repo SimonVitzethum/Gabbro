@@ -456,34 +456,34 @@ theorem replay_pm {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
                                 PmCorrSteps.nil) hcorr
                           · rcases h13 with ⟨cell, w, he⟩ | ⟨x, he⟩
                             · -- noise: dropped
-                            subst he
-                            have hpres1 : v0.ref.started 2 = s0.ref.started 2 ∧
-                                v0.ref.ended 2 = s0.ref.ended 2 ∧
-                                v0.ref.ended 0 = s0.ref.ended 0 ∧
-                                v0.ref.spawner 2 = s0.ref.spawner 2 := by
-                              cases hstep with
-                              | noise _ => exact ⟨rfl, rfl, rfl, rfl⟩
-                            have hpcEq1 : (v0.ctl 0).pc = (u'.ctl 0).pc := by
-                              have hp1 := pm_pc_preserved_zero hf hc hu hstep
-                                (fun _ _ _ _ _ _ heq => by cases heq) (fun heq => by cases heq)
-                              rw [hp1, hpcEq]
-                            have hpc2Eq1 : (v0.ctl 2).pc = (u'.ctl 2).pc := by
-                              have hp2 := pm_pc_preserved_two hf hc hu hstep
-                                (fun _ _ _ _ _ _ heq => by cases heq) (fun heq => by cases heq)
-                              rw [hp2, hpc2Eq]
-                            obtain ⟨es'', v', hr', hinv', hpcEq', hpc2Eq', hstartedEq',
-                              hended2Eq', hended0Eq', hspwEq', hcorr⟩ :=
-                              ih hinvv hu' hpcEq1 hpc2Eq1 (by rw [hpres1.1, hstartedEq])
-                                (by rw [hpres1.2.1, hended2Eq])
-                                (by rw [hpres1.2.2.1, hended0Eq])
-                                (by rw [hpres1.2.2.2, hspwEq])
-                            refine ⟨es'', v', hr', hinv', hpcEq', hpc2Eq', hstartedEq',
-                              hended2Eq', hended0Eq', hspwEq', ?_⟩
-                            rw [hseg]
-                            simp only [CEv.emit]
-                            exact PmCorrSteps.append
-                              (PmCorrSteps.drop (Or.inr (Or.inl ⟨cell, w, rfl⟩))
-                                PmCorrSteps.nil) hcorr
+                              subst he
+                              have hpres1 : v0.ref.started 2 = s0.ref.started 2 ∧
+                                  v0.ref.ended 2 = s0.ref.ended 2 ∧
+                                  v0.ref.ended 0 = s0.ref.ended 0 ∧
+                                  v0.ref.spawner 2 = s0.ref.spawner 2 := by
+                                cases hstep with
+                                | noise _ => exact ⟨rfl, rfl, rfl, rfl⟩
+                              have hpcEq1 : (v0.ctl 0).pc = (u'.ctl 0).pc := by
+                                have hp1 := pm_pc_preserved_zero hf hc hu hstep
+                                  (fun _ _ _ _ _ _ heq => by cases heq) (fun heq => by cases heq)
+                                rw [hp1, hpcEq]
+                              have hpc2Eq1 : (v0.ctl 2).pc = (u'.ctl 2).pc := by
+                                have hp2 := pm_pc_preserved_two hf hc hu hstep
+                                  (fun _ _ _ _ _ _ heq => by cases heq) (fun heq => by cases heq)
+                                rw [hp2, hpc2Eq]
+                              obtain ⟨es'', v', hr', hinv', hpcEq', hpc2Eq', hstartedEq',
+                                hended2Eq', hended0Eq', hspwEq', hcorr⟩ :=
+                                ih hinvv hu' hpcEq1 hpc2Eq1 (by rw [hpres1.1, hstartedEq])
+                                  (by rw [hpres1.2.1, hended2Eq])
+                                  (by rw [hpres1.2.2.1, hended0Eq])
+                                  (by rw [hpres1.2.2.2, hspwEq])
+                              refine ⟨es'', v', hr', hinv', hpcEq', hpc2Eq', hstartedEq',
+                                hended2Eq', hended0Eq', hspwEq', ?_⟩
+                              rw [hseg]
+                              simp only [CEv.emit]
+                              exact PmCorrSteps.append
+                                (PmCorrSteps.drop (Or.inr (Or.inl ⟨cell, w, rfl⟩))
+                                  PmCorrSteps.nil) hcorr
                             · -- drain: dropped
                               subst he
                               have hpres1 : v0.ref.started 2 = s0.ref.started 2 ∧

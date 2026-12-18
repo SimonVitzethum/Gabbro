@@ -25,7 +25,7 @@ theorem pm_allowed_ne_fault {r : Step} (hr : PmAllowedStep r) {l v : Nat} :
     r ≠ .fault l v := by
   rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | ⟨c₁, d₁, rd, rfl, -⟩ | ⟨c₁, cell, w, heq, -⟩ |
     ⟨c₁, m, rfl, -, -, -⟩ | rfl | ⟨l₁, rfl⟩ | ⟨c₁, pc, n, cell, w, sc, ds, rfl, -⟩ |
-    ⟨cell, w, rfl⟩ | ⟨l₁, rfl⟩ <;> intro h <;> simp only [↓reduceCtorEq] at h
+    ⟨cell, w, rfl⟩ | ⟨l₁, rfl⟩ <;> intro h <;> cases h
 
 /-- An allowed step at `p_preempt` is no allocation. -/
 theorem pm_allowed_ne_alloc {r : Step} (hr : PmAllowedStep r) {c : Ctx} {base size purpose dur :
@@ -33,7 +33,7 @@ theorem pm_allowed_ne_alloc {r : Step} (hr : PmAllowedStep r) {c : Ctx} {base si
     r ≠ .alloc c base size label kind purpose dur layout exec shp := by
   rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | ⟨c₁, d₁, rd, rfl, -⟩ | ⟨c₁, cell, w, heq, -⟩ |
     ⟨c₁, m, rfl, -, -, -⟩ | rfl | ⟨l₁, rfl⟩ | ⟨c₁, pc, n, cell, w, sc, ds, rfl, -⟩ |
-    ⟨cell, w, rfl⟩ | ⟨l₁, rfl⟩ <;> intro h <;> simp only [↓reduceCtorEq] at h
+    ⟨cell, w, rfl⟩ | ⟨l₁, rfl⟩ <;> intro h <;> cases h
 
 
 /-- The A-to-B bridge conjunct at `p_preempt` under an elaboration pinning. -/
@@ -65,24 +65,24 @@ theorem k3m1_preempt_execsAB {M : CodeModel} (hE : M.elaborate = elaborateText) 
     rcases hall with heq | heq | heq | heq | heq | heq | ⟨c₁, dd, rd, heq, -⟩ | ⟨c₁, cell, w, heq, -⟩ |
       ⟨c₁, mm, heq, -, hl, hp⟩ | heq | ⟨l, heq⟩ | ⟨c₁, pc, n, cell, w, sc, ds, heq, -⟩ |
       ⟨cell, w, heq⟩ | ⟨l, heq⟩
-    · have hcontra := hrstep.symm.trans heq; simp only [↓reduceCtorEq] at hcontra
-    · have hcontra := hrstep.symm.trans heq; simp only [↓reduceCtorEq] at hcontra
-    · have hcontra := hrstep.symm.trans heq; simp only [↓reduceCtorEq] at hcontra
-    · have hcontra := hrstep.symm.trans heq; simp only [↓reduceCtorEq] at hcontra
-    · have hcontra := hrstep.symm.trans heq; simp only [↓reduceCtorEq] at hcontra
-    · have hcontra := hrstep.symm.trans heq; simp only [↓reduceCtorEq] at hcontra
-    · have hcontra := hrstep.symm.trans heq; simp only [↓reduceCtorEq] at hcontra
-    · have hcontra := hrstep.symm.trans heq; simp only [↓reduceCtorEq] at hcontra
-    · have hcontra := hrstep.symm.trans heq; simp only [↓reduceCtorEq] at hcontra
+    · rw [hrstep] at heq; cases heq
+    · rw [hrstep] at heq; cases heq
+    · rw [hrstep] at heq; cases heq
+    · rw [hrstep] at heq; cases heq
+    · rw [hrstep] at heq; cases heq
+    · rw [hrstep] at heq; cases heq
+    · rw [hrstep] at heq; cases heq
+    · rw [hrstep] at heq; cases heq
+    · rw [hrstep] at heq; cases heq
       refine ⟨?_, hp⟩
       show m'.label = labelOfText p_preempt m'.qid
       rw [hl]
       exact (pm_labelOfText _).symm
-    · have hcontra := hrstep.symm.trans heq; simp only [↓reduceCtorEq] at hcontra
-    · have hcontra := hrstep.symm.trans heq; simp only [↓reduceCtorEq] at hcontra
-    · have hcontra := hrstep.symm.trans heq; simp only [↓reduceCtorEq] at hcontra
-    · have hcontra := hrstep.symm.trans heq; simp only [↓reduceCtorEq] at hcontra
-    · have hcontra := hrstep.symm.trans heq; simp only [↓reduceCtorEq] at hcontra
+    · rw [hrstep] at heq; cases heq
+    · rw [hrstep] at heq; cases heq
+    · rw [hrstep] at heq; cases heq
+    · rw [hrstep] at heq; cases heq
+    · rw [hrstep] at heq; cases heq
   · intro i hh e a d hi _
     have hR : (AB.readRun (M.start p_preempt) [] (emitted CEv.emit es))[i]? =
         some (.access hh e a d) := hi
