@@ -193,78 +193,80 @@ theorem executionOf_recvMap {M : CodeModel} {p : String} {head lbl ch : Nat} {ql
     exact hdrain i l ((hnr (fun c m hc => by cases hc)).mp hi)
   · intro i h e hi
     exact hdevW i h e ((hnr (fun c m hc => by cases hc)).mp hi)
-  · exact fun c => by
-      obtain ⟨evs, hevOf, hinfo⟩ := hctxs c
-      refine ⟨evs.map (fun p => (p.1, φ p.1 p.2)), eventsOf_recvMap hφ hevOf, ?_, fun htrue => ?_⟩
-      · intro _
-        obtain ⟨hth, hspawn, hpre1, hpre2⟩ := hinfo.1 (hout c)
-        refine ⟨thread_recvMap hφ hform hInstr hentry hcpu hth (f1BInv_init hentry c), ?_, ?_, ?_⟩
-        · intro hc0 p hp hnc
-          obtain ⟨q, hq, rfl⟩ := List.mem_map.mp hp
-          have hnc0 : q.2 ≠ .crash := by
-            intro hcr
-            apply hnc
-            rw [hcr]
-            exact recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)
-          obtain ⟨s, c0, d, hs, hhb, hcb⟩ := hspawn hc0 q hq hnc0
-          refine ⟨s, c0, d, (hnr (fun c1 m hc => by cases hc)).mpr hs,
-            (hb_recvMap hφ x).mpr hhb, fun hc => hcb ((crashBetween_recvMap hφ x).mp hc)⟩
-        · intro j c0 hs hj p hp hlt
-          obtain ⟨q, hq, rfl⟩ := List.mem_map.mp hp
-          have hj0 := (hnr (fun c1 m hc => by cases hc)).mp hj
-          rcases hpre1 j c0 hs hj0 q hq hlt with ⟨m, hm⟩ | hm | ⟨k, hk1, hk2, hk3⟩
-          · refine Or.inl ?_
-            rcases hφ q.1 q.2 with h1 | ⟨c1, m1, m2, he, h2, -, -, -⟩
-            · exact ⟨m, by show φ q.1 q.2 = .recv c m; rw [h1]; exact hm⟩
-            · rw [he] at hm
-              cases hm
-              exact ⟨m2, h2⟩
-          · refine Or.inr (Or.inl ?_)
-            rw [hm]
-            exact recvOnly_of_ne_recv hφ (fun c1 m hc => by cases hc)
-          · refine Or.inr (Or.inr ⟨k, hk1, hk2, ?_⟩)
-            exact (hnr (fun c1 m hc => by cases hc)).mpr hk3
-        · intro j c0 hs hj p hp hlt hall
-          obtain ⟨q, hq, rfl⟩ := List.mem_map.mp hp
-          have hj0 := (hnr (fun c1 m hc => by cases hc)).mp hj
-          have hall0 : ∀ q0 ∈ evs, q.1 < q0.1 → q0.1 < j → ∃ m, q0.2 = .recv c m := by
-            intro q0 hq0 hlt1 hlt2
-            obtain ⟨m', hm'⟩ := hall (q0.1, φ q0.1 q0.2)
-              (List.mem_map.mpr ⟨q0, hq0, rfl⟩) hlt1 hlt2
-            rcases hφ q0.1 q0.2 with h1 | ⟨c1, m1, m2, he, h2, -, -, -⟩
-            · rw [h1] at hm'
-              exact ⟨m', hm'⟩
-            · rw [h2] at hm'
-              cases hm'
-              exact ⟨m1, he⟩
-          rcases hpre2 j c0 hs hj0 q hq hlt hall0 with ⟨m, hm⟩ | hm | ⟨cell, w, hm⟩ |
-            ⟨pc, n, cell, w, sc, ds, hm⟩ | ⟨pc, r, v, hh, hm⟩
-          · refine Or.inl ?_
-            rcases hφ q.1 q.2 with h1 | ⟨c1, m1, m2, he, h2, -, -, -⟩
-            · exact ⟨m, by show φ q.1 q.2 = .recv c m; rw [h1]; exact hm⟩
-            · rw [he] at hm
-              cases hm
-              exact ⟨m2, h2⟩
-          · refine Or.inr (Or.inl ?_)
-            rw [hm]
-            exact recvOnly_of_ne_recv hφ (fun c1 m hc => by cases hc)
-          · refine Or.inr (Or.inr (Or.inl ⟨cell, w, ?_⟩))
-            have hfix : φ q.1 q.2 = q.2 :=
-              recvOnly_of_ne_recv hφ (fun c1 m hc => by rw [hc] at hm; cases hm)
-            rw [hfix]
-            exact hm
-          · refine Or.inr (Or.inr (Or.inr (Or.inl ⟨pc, n, cell, w, sc, ds, ?_⟩)))
-            have hfix : φ q.1 q.2 = q.2 :=
-              recvOnly_of_ne_recv hφ (fun c1 m hc => by rw [hc] at hm; cases hm)
-            rw [hfix]
-            exact hm
-          · refine Or.inr (Or.inr (Or.inr (Or.inr ⟨pc, r, v, hh, ?_⟩)))
-            have hfix : φ q.1 q.2 = q.2 :=
-              recvOnly_of_ne_recv hφ (fun c1 m hc => by rw [hc] at hm; cases hm)
-            rw [hfix]
-            exact hm
-      · rw [hout c] at htrue
-        cases htrue
+  · show ∀ c : Ctx, ∃ evs, (recvMap φ x).EventsOf c evs ∧
+      (((M.decl p).outside c = false → _) ∧ ((M.decl p).outside c = true → _))
+    intro c
+    obtain ⟨evs, hevOf, hinfo⟩ := hctxs c
+    refine ⟨evs.map (fun p => (p.1, φ p.1 p.2)), eventsOf_recvMap hφ hevOf, ?_, fun htrue => ?_⟩
+    · intro _
+      obtain ⟨hth, hspawn, hpre1, hpre2⟩ := hinfo.1 (hout c)
+      refine ⟨thread_recvMap hφ hform hInstr hentry hcpu hth (f1BInv_init hentry c), ?_, ?_, ?_⟩
+      · intro hc0 p hp hnc
+        obtain ⟨q, hq, rfl⟩ := List.mem_map.mp hp
+        have hnc0 : q.2 ≠ .crash := by
+          intro hcr
+          apply hnc
+          rw [hcr]
+          exact recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)
+        obtain ⟨s, c0, d, hs, hhb, hcb⟩ := hspawn hc0 q hq hnc0
+        refine ⟨s, c0, d, (hnr (fun c1 m hc => by cases hc)).mpr hs,
+          (hb_recvMap hφ x).mpr hhb, fun hc => hcb ((crashBetween_recvMap hφ x).mp hc)⟩
+      · intro j c0 hs hj p hp hlt
+        obtain ⟨q, hq, rfl⟩ := List.mem_map.mp hp
+        have hj0 := (hnr (fun c1 m hc => by cases hc)).mp hj
+        rcases hpre1 j c0 hs hj0 q hq hlt with ⟨m, hm⟩ | hm | ⟨k, hk1, hk2, hk3⟩
+        · refine Or.inl ?_
+          rcases hφ q.1 q.2 with h1 | ⟨c1, m1, m2, he, h2, -, -, -⟩
+          · exact ⟨m, by show φ q.1 q.2 = .recv c m; rw [h1]; exact hm⟩
+          · rw [he] at hm
+            cases hm
+            exact ⟨m2, h2⟩
+        · refine Or.inr (Or.inl ?_)
+          rw [hm]
+          exact recvOnly_of_ne_recv hφ (fun c1 m hc => by cases hc)
+        · refine Or.inr (Or.inr ⟨k, hk1, hk2, ?_⟩)
+          exact (hnr (fun c1 m hc => by cases hc)).mpr hk3
+      · intro j c0 hs hj p hp hlt hall
+        obtain ⟨q, hq, rfl⟩ := List.mem_map.mp hp
+        have hj0 := (hnr (fun c1 m hc => by cases hc)).mp hj
+        have hall0 : ∀ q0 ∈ evs, q.1 < q0.1 → q0.1 < j → ∃ m, q0.2 = .recv c m := by
+          intro q0 hq0 hlt1 hlt2
+          obtain ⟨m', hm'⟩ := hall (q0.1, φ q0.1 q0.2)
+            (List.mem_map.mpr ⟨q0, hq0, rfl⟩) hlt1 hlt2
+          rcases hφ q0.1 q0.2 with h1 | ⟨c1, m1, m2, he, h2, -, -, -⟩
+          · rw [h1] at hm'
+            exact ⟨m', hm'⟩
+          · rw [h2] at hm'
+            cases hm'
+            exact ⟨m1, he⟩
+        rcases hpre2 j c0 hs hj0 q hq hlt hall0 with ⟨m, hm⟩ | hm | ⟨cell, w, hm⟩ |
+          ⟨pc, n, cell, w, sc, ds, hm⟩ | ⟨pc, r, v, hh, hm⟩
+        · refine Or.inl ?_
+          rcases hφ q.1 q.2 with h1 | ⟨c1, m1, m2, he, h2, -, -, -⟩
+          · exact ⟨m, by show φ q.1 q.2 = .recv c m; rw [h1]; exact hm⟩
+          · rw [he] at hm
+            cases hm
+            exact ⟨m2, h2⟩
+        · refine Or.inr (Or.inl ?_)
+          rw [hm]
+          exact recvOnly_of_ne_recv hφ (fun c1 m hc => by cases hc)
+        · refine Or.inr (Or.inr (Or.inl ⟨cell, w, ?_⟩))
+          have hfix : φ q.1 q.2 = q.2 :=
+            recvOnly_of_ne_recv hφ (fun c1 m hc => by rw [hc] at hm; cases hm)
+          rw [hfix]
+          exact hm
+        · refine Or.inr (Or.inr (Or.inr (Or.inl ⟨pc, n, cell, w, sc, ds, ?_⟩)))
+          have hfix : φ q.1 q.2 = q.2 :=
+            recvOnly_of_ne_recv hφ (fun c1 m hc => by rw [hc] at hm; cases hm)
+          rw [hfix]
+          exact hm
+        · refine Or.inr (Or.inr (Or.inr (Or.inr ⟨pc, r, v, hh, ?_⟩)))
+          have hfix : φ q.1 q.2 = q.2 :=
+            recvOnly_of_ne_recv hφ (fun c1 m hc => by rw [hc] at hm; cases hm)
+          rw [hfix]
+          exact hm
+    · rw [hout c] at htrue
+      cases htrue
   · funext i j
     rw [show (recvMap φ x).handoff = x.handoff from rfl, hhand]
     exact propext (canonicalHandoff_recvMap hφ x).symm
