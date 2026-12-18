@@ -152,7 +152,8 @@ theorem genB_emit_at_else_6b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                      exact Or.inl hR)
                   | (unfold GenCapRange GenCapRangeB at hR
                      exact hneg (Or.inl (by unfold GenCapRange GenCapRangeB; omega)))
-                  | (exact absurd hR (by omega))
+                  | (simp only [TCtl.put, TCtl.atJoin] at hR
+                     exact absurd hR (by omega))
                   | (apply hneg
                      rfl)
                   | exact hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, @cellsAt_alloc_succ _ i _ _ _ _ _ _ 0 _ _ 0 _ _ _ hev,
@@ -166,7 +167,7 @@ theorem genB_emit_at_else_6b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                   | (unfold LinkPair LinkPairB at hL
                      exact hneg (Or.inl (by unfold GenCapRange GenCapRangeB; omega)))
                   | (exact absurd hr (by simp only [TCtl.put, ↓reduceIte, Nat.zero_mod]; omega))
-                  | (exact absurd hL (by unfold LinkPair LinkPairB; clear * - hpc hpc'; omega))
+                  | (exact absurd hL (by unfold LinkPair LinkPairB; clear * - hpc hpc' hK1; omega))
                   | (apply hneg
                      rfl)
                   | (refine hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, @cellsAt_alloc_succ _ i _ _ _ _ _ _ 0 _ _ 0 _ _ _ hev, ?_⟩
