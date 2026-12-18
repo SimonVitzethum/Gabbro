@@ -149,7 +149,6 @@ theorem out_act_free_early {hw : Hw} (hpw : hw.pageWords ≠ 0)
           refine Or.inr ⟨?_, ?_⟩
           · show upd ((u.ctl 0).atJoin (elaborateText p_out)).reg 9 (0 % 2 ^ 64) 9 = 0
             rw [updAtSelf]
-            exact Nat.mod_eq_of_lt (by omega)
           · show upd ((u.ctl 0).atJoin (elaborateText p_out)).cap 1 noCap 1 = noCap
             rw [updAtSelf]
         · intro h; change (u.ctl 0).pc + 1 = _ at h; omega
