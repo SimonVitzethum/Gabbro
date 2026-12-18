@@ -33,6 +33,7 @@ theorem linkPairB_at_109 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 109) K
     `pBigBase + 106` (the successor only advances) and the reporting
     allocation at `pBigBase + 108` into register `1` with status register
     `8`; the other instructions emit no event. -/
+set_option maxHeartbeats 30000 in
 theorem genB_emit_at_else_6b {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     (hdisj : Disjoint x) (hwf : x.WellFormed) {c : Ctx} (hc0 : c = 0)
     {dur : Instr → Nat} {i : Nat} {e : Ev} {evs : List (Nat × Ev)}
