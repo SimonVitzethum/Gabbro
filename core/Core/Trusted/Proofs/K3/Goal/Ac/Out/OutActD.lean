@@ -176,7 +176,7 @@ theorem out_act_free_late {hw : Hw} (hpw : hw.pageWords ≠ 0)
       refine ⟨⟨outRefInv_tick (outRefInv_send href0 0
           ⟨(u.ctl 0).reg 0, 0, (u.ctl 0).reg 0⟩ 0 false none) 0 _ (Instr.send 0 0 0 0 false none).readsArrival,
         fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
-        hendedOther, ctlBook_next (ctlBook_atJoin hbook), _, (fun _ => by exact (atJoin_reg (code := elaborateText p_out) 3).trans (hreg3f (by omega))),
+        hendedOther, ctlBook_next (ctlBook_atJoin hbook), ?_, (fun _ => by exact (atJoin_reg (code := elaborateText p_out) 3).trans (hreg3f (by omega))),
         (fun h => by rcases h with h | h <;> change (u.ctl 0).pc + 1 = _ at h <;> omega),
         (fun h => by change (u.ctl 0).pc + 1 = _ at h; omega),
         fun _ => ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩⟩,
