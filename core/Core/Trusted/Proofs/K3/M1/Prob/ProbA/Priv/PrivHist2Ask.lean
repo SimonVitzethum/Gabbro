@@ -69,8 +69,10 @@ theorem priv_hist_facts_step_none_ask0 {M : CodeModel} (hE : M.elaborate = elabo
     have hge : 1 ≤ asksBy 0 0 h0 := by
       apply hask0
       rcases hactc.2.2.2.2.2 with h1 | ⟨h1, -⟩
-      · sorry
-      · sorry
+      · rw [h1] at hle
+        exact Nat.lt_of_le_of_ne (Nat.le_of_succ_le hle) (Ne.symm hpc7)
+      · rw [h1]
+        exact Nat.le_add_left 14 21
     exact Nat.le_trans hge (Nat.le_add_right _ _)
 
 /-- History facts after a waiting step at `p_priv`: ask component 1. -/
@@ -132,11 +134,12 @@ theorem priv_hist_facts_step_none_ask1 {M : CodeModel} (hE : M.elaborate = elabo
     exact hinc ▸ Nat.le_add_left 1 (asksBy 0 1 h0)
   · rw [asksBy_append]
     have hge : 1 ≤ asksBy 0 1 h0 := by
-      by_cases hpc17 : 17 ≤ (u.ctl 0).pc
-      · exact hask1 hpc17
-      · rcases hactc.2.2.2.2.2 with h1 | ⟨h1, h2⟩
-        · exact (hpc17 (show 17 ≤ (u.ctl 0).pc by omega)).elim
-        · exact absurd h1 (by omega)
+      apply hask1
+      rcases hactc.2.2.2.2.2 with h1 | ⟨h1, -⟩
+      · rw [h1] at hle
+        exact Nat.lt_of_le_of_ne (Nat.le_of_succ_le hle) (Ne.symm hpc10)
+      · rw [h1]
+        exact Nat.le_add_left 17 18
     exact Nat.le_trans hge (Nat.le_add_right _ _)
 
 /-- History facts after a waiting step at `p_priv`: ask component 2. -/
@@ -198,11 +201,12 @@ theorem priv_hist_facts_step_none_ask2 {M : CodeModel} (hE : M.elaborate = elabo
     exact hinc ▸ Nat.le_add_left 1 (asksBy 0 2 h0)
   · rw [asksBy_append]
     have hge : 1 ≤ asksBy 0 2 h0 := by
-      by_cases hpc20 : 20 ≤ (u.ctl 0).pc
-      · exact hask2 hpc20
-      · rcases hactc.2.2.2.2.2 with h1 | ⟨h1, h2⟩
-        · exact (hpc20 (show 20 ≤ (u.ctl 0).pc by omega)).elim
-        · exact absurd h1 (by omega)
+      apply hask2
+      rcases hactc.2.2.2.2.2 with h1 | ⟨h1, -⟩
+      · rw [h1] at hle
+        exact Nat.lt_of_le_of_ne (Nat.le_of_succ_le hle) (Ne.symm hpc13)
+      · rw [h1]
+        exact Nat.le_add_left 20 15
     exact Nat.le_trans hge (Nat.le_add_right _ _)
 
 end Gabbro.Core.Goal.M1
