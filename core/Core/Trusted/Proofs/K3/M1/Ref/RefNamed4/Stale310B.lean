@@ -110,6 +110,21 @@ theorem no310_writeBack {i l : Nat} (hi : evs310[i]? = some (.writeBack l)) :
     simp only [tickEv310, tickTEv310, touchEv310, askEv310, recvAEv310, recvBEv310,
       accessEv310, reduceCtorEq] at h
 
+theorem no310_drainDev {i l : Nat} (hi : evs310[i]? = some (.drainDev l)) :
+    False := by
+  have hc := evs310_cases hi
+  rcases hc with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h <;>
+    simp only [tickEv310, tickTEv310, touchEv310, askEv310, recvAEv310, recvBEv310,
+      accessEv310, reduceCtorEq] at h
+
+theorem no310_devWrite {i : Nat} {hh : Handle} {e : Event}
+    (hi : evs310[i]? = some (.devWrite hh e)) :
+    False := by
+  have hc := evs310_cases hi
+  rcases hc with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h <;>
+    simp only [tickEv310, tickTEv310, touchEv310, askEv310, recvAEv310, recvBEv310,
+      accessEv310, reduceCtorEq] at h
+
 theorem no310_lockWait {i c l : Nat} (hi : evs310[i]? = some (.lockWait c l)) :
     False := by
   have hc := evs310_cases hi
@@ -190,12 +205,16 @@ theorem x310_hb_lt {a b : Nat} (h : Hb x310 a b) : a < b := by
   | sw h =>
     rcases h with ⟨_, _, _, _, _, _, _, _, hi, hj, -, -, -, -, _, hlt⟩ |
       h | ⟨c, c', d, e, hlt, -, -, -, -⟩ | ⟨c, c', -, -, hlt⟩ |
-      ⟨hlt, hor⟩
+      ⟨hlt, hor⟩ | hrev
     · exact hlt
     · exact h.1
     · exact hlt
     · exact hlt
     · exact hlt
+    · rcases hrev with ⟨_, _, _, _, _, _, -, -, -, -, hlt, -, -, -⟩ |
+        ⟨_, _, _, _, -, -, -, -, hlt, -, -, -⟩
+      · exact hlt
+      · exact hlt
   | trans _ _ ih1 ih2 => exact Nat.lt_trans ih1 ih2
 
 /-- The stale execution is well formed. -/

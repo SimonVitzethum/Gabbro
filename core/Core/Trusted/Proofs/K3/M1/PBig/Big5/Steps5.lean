@@ -59,6 +59,11 @@ theorem pBig_ctEqDurAt_formX {M : CodeModel} (F : PBigDeclFacts M)
   | glitch x1 x2 x3 x4 x5 => exact True.intro
   | preempt x1 x2 => exact True.intro
   | allocFail x1 x2 x3 x4 x5 x6 x7 x8 => exact True.intro
+  | devWrite c via ev =>
+    have h1 := hf.1
+    simp only [PBigForm, reduceCtorEq, false_or, exists_false, false_and, or_false] at h1
+  | drainDev x1 => exact True.intro
+  | flushDev x1 x2 x3 => exact True.intro
 
 /-- Declared clauses at a classified step of `p_big`. -/
 theorem pBig_clausesHoldAt_formX {M : CodeModel} {h : Hw} {s : State} {r : Step} (hf : PBigFormX h s r) :
@@ -113,6 +118,11 @@ theorem pBig_clausesHoldAt_formX {M : CodeModel} {h : Hw} {s : State} {r : Step}
   | glitch x1 x2 x3 x4 x5 => exact True.intro
   | preempt x1 x2 => exact True.intro
   | allocFail x1 x2 x3 x4 x5 x6 x7 x8 => exact True.intro
+  | devWrite c via ev =>
+    have h1 := hf.1
+    simp only [PBigForm, reduceCtorEq, false_or, exists_false, false_and, or_false] at h1
+  | drainDev x1 => exact True.intro
+  | flushDev x1 x2 x3 => exact True.intro
 
 /-- Declared bounds at any step of `p_big` from the declaration facts. -/
 theorem pBig_boundsMetAt_any {M : CodeModel} (F : PBigDeclFacts M) {s : State} {r : Step} :
@@ -176,6 +186,11 @@ theorem pBig_faithfulAt_formX {M : CodeModel} {h : Hw} {s : State} {r : Step} (h
   | glitch x1 x2 x3 x4 x5 => exact True.intro
   | preempt x1 x2 => exact True.intro
   | allocFail x1 x2 x3 x4 x5 x6 x7 x8 => exact True.intro
+  | devWrite c via ev =>
+    have h1 := hf.1
+    simp only [PBigForm, reduceCtorEq, false_or, exists_false, false_and, or_false] at h1
+  | drainDev x1 => exact True.intro
+  | flushDev x1 x2 x3 => exact True.intro
 
 /-- Outside clearance at a classified step of `p_big`. -/
 theorem pBig_outsideClearAt_formX {M : CodeModel}
@@ -236,6 +251,11 @@ theorem pBig_outsideClearAt_formX {M : CodeModel}
   | writeBack x1 => exact True.intro
   | glitch x1 x2 x3 x4 x5 => exact True.intro
   | allocFail x1 x2 x3 x4 x5 x6 x7 x8 => exact True.intro
+  | devWrite c via ev =>
+    have h1 := hf.1
+    simp only [PBigForm, reduceCtorEq, false_or, exists_false, false_and, or_false] at h1
+  | drainDev x1 => exact True.intro
+  | flushDev x1 x2 x3 => exact True.intro
 
 
 end Gabbro.Core.Goal.M1

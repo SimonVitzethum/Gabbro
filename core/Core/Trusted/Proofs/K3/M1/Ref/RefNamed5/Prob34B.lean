@@ -176,6 +176,21 @@ theorem no34_writeBack {v n i l : Nat} (hi : (x34 v n).event i = some (.writeBac
     simp only [askEv34, tickEv34, touchEv34, recvEv34, tickTEv34, sendEv34,
       reduceCtorEq] at he
 
+theorem no34_drainDev {v n i l : Nat} (hi : (x34 v n).event i = some (.drainDev l)) :
+    False := by
+  obtain ⟨-, he⟩ := x34_event_cases hi
+  rcases ev34val_cases5 v i with h | h | h | h | h | h <;> rw [h] at he <;>
+    simp only [askEv34, tickEv34, touchEv34, recvEv34, tickTEv34, sendEv34,
+      reduceCtorEq] at he
+
+theorem no34_devWrite {v n i : Nat} {hh : Handle} {e : Event}
+    (hi : (x34 v n).event i = some (.devWrite hh e)) :
+    False := by
+  obtain ⟨-, he⟩ := x34_event_cases hi
+  rcases ev34val_cases5 v i with h | h | h | h | h | h <;> rw [h] at he <;>
+    simp only [askEv34, tickEv34, touchEv34, recvEv34, tickTEv34, sendEv34,
+      reduceCtorEq] at he
+
 theorem no34_lockWait {v n i c l : Nat} (hi : (x34 v n).event i = some (.lockWait c l)) :
     False := by
   obtain ⟨-, he⟩ := x34_event_cases hi

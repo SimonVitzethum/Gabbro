@@ -201,6 +201,7 @@ structure PBigInv (u : CSys) : Prop where
   msgFacts : ∀ m, (u.ctl 0).msg 1 = some m → m.label = 0 ∧ m.payload < 2 ^ 64
   failCase : PBigFailAt ((u.ctl 0).pc) u
   shapeLab : u.ref.shapeLab = 0
+  devPending : u.ref.devPending = []
 
 /-- A tick changes none of the reference fields the invariant reads. -/
 theorem tick_fields {s : State} {c : Ctx} {d : Nat} {rd : Bool} :
@@ -308,7 +309,7 @@ theorem pBigInv_init {M : CodeModel} (hM : M.elaborate = elaborateText) :
   have hpc3 : ((codeInit (elaborateText p_big) (domainsOfText p_big) none).ctl 0).pc = pBigBase :=
     hpcAll 0
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro c
     rfl
   · refine ⟨fun c _ => rfl, fun _ => rfl, ?_⟩
@@ -465,5 +466,6 @@ theorem pBigInv_init {M : CodeModel} (hM : M.elaborate = elaborateText) :
       fun h => absurd h (by omega), fun h => absurd h (by omega),
       fun h => absurd h (by omega)⟩
 
+  · rfl
   · rfl
 end Gabbro.Core.Goal.M1

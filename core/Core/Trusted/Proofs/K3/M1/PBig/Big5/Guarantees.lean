@@ -56,6 +56,9 @@ theorem pBig_requiredAt_formX {h : Hw} {s : State} {r : Step} (hf : PBigFormX h 
   | glitch x1 x2 x3 x4 x5 => exact True.intro
   | preempt x1 x2 => exact True.intro
   | allocFail x1 x2 x3 x4 x5 x6 x7 x8 => exact True.intro
+  | devWrite x1 x2 x3 => exact True.intro
+  | drainDev x1 => exact True.intro
+  | flushDev x1 x2 x3 => exact True.intro
 
 /-- Crash consistency at a classified step of `p_big`: recovery holds everywhere. -/
 theorem pBig_crashConsistentAt_formX {M : CodeModel} (F : PBigDeclFacts M) {h : Hw}
@@ -102,6 +105,9 @@ theorem pBig_crashConsistentAt_formX {M : CodeModel} (F : PBigDeclFacts M) {h : 
   | glitch x1 x2 x3 x4 x5 => exact True.intro
   | preempt x1 x2 => exact True.intro
   | allocFail x1 x2 x3 x4 x5 x6 x7 x8 => exact True.intro
+  | devWrite x1 x2 x3 => exact True.intro
+  | drainDev x1 => exact True.intro
+  | flushDev x1 x2 x3 => exact True.intro
 
 /-- Reach keeping at a classified step of `p_big`: no context declares a reach. -/
 theorem pBig_reachAt_formX {M : CodeModel} (F : PBigDeclFacts M) {h : Hw} {s : State}
@@ -170,6 +176,9 @@ theorem pBig_reachAt_formX {M : CodeModel} (F : PBigDeclFacts M) {h : Hw} {s : S
   | writeBack x1 => exact True.intro
   | glitch x1 x2 x3 x4 x5 => exact True.intro
   | allocFail x1 x2 x3 x4 x5 x6 x7 x8 => exact True.intro
+  | devWrite x1 x2 x3 => exact True.intro
+  | drainDev x1 => exact True.intro
+  | flushDev x1 x2 x3 => exact True.intro
 
 /-- The A guarantees of `p_big` over the facts bundle and the run hypothesis. -/
 theorem k3m1_pBigFam_aGuarantees {M : CodeModel} (hE : M.elaborate = elaborateText) :
