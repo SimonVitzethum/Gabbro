@@ -165,10 +165,10 @@ theorem priv_hist_facts_step {M : CodeModel} (hE : M.elaborate = elaborateText)
           none := by
         rw [hAdv]
         exact randomDraw_actChoice _ _ _ _ _
-      simp only [show ((randomDraw (Decl.ofText p_priv)
+      rw [match_map_none_gen (show ((randomDraw (Decl.ofText p_priv)
           (privAdv hw (M.init p_priv) a h0).1).map (fun r => r.2.2)) = none from by
         rw [hrnd]
-        simp only [Option.map_none]]
+        simp only [Option.map_none])]
       rw [hAdv]
       have hlast : lastState (M.init p_priv)
           (h0 ++ [actChoice (elaborateText p_priv) hw u 0]) =
@@ -317,7 +317,10 @@ theorem priv_hist_facts_step {M : CodeModel} (hE : M.elaborate = elaborateText)
           Bool.false_eq_true, if_false]
       cases hrnd : randomDraw (Decl.ofText p_priv) (privAdv hw (M.init p_priv) a h0).1 with
       | none =>
-        simp only [hrnd, Option.map_none]
+        rw [match_map_none_gen (show ((randomDraw (Decl.ofText p_priv)
+            (privAdv hw (M.init p_priv) a h0).1).map (fun r => r.2.2)) = none from by
+          rw [hrnd]
+          simp only [Option.map_none])]
         rw [hAdv]
         have hrnd' : randomDraw (Decl.ofText p_priv) (recvChoice u 0 m).1 = none := by
           rw [← hAdv]
@@ -490,10 +493,10 @@ theorem priv_hist_facts_step {M : CodeModel} (hE : M.elaborate = elaborateText)
         none := by
       rw [hAdv]
       rfl
-    simp only [show ((randomDraw (Decl.ofText p_priv)
+    rw [match_map_none_gen (show ((randomDraw (Decl.ofText p_priv)
         (privAdv hw (M.init p_priv) a h0).1).map (fun r => r.2.2)) = none from by
       rw [hrnd]
-      simp only [Option.map_none]]
+      simp only [Option.map_none])]
     rw [hAdv]
     have hlast : lastState (M.init p_priv) (h0 ++ [(none, u)]) = u := by
       simp only [lastState, List.getLast?_append, List.getLast?_singleton, Option.some_or,
@@ -539,6 +542,14 @@ theorem priv_hist_facts_step {M : CodeModel} (hE : M.elaborate = elaborateText)
 
 
 
+
+/-- A drawn choice whose draw map is empty is the undrawn choice, in general form. -/
+theorem match_map_none_gen {decl : Decl} {ch : Choice} {u : CSys} {d : Nat}
+    (h : (randomDraw decl ch.1).map (fun r => r.2.2) = none) :
+    (match (randomDraw decl ch.1).map (fun r => r.2.2) with
+     | some val => withDraw decl u ch d
+     | none => ch) = ch := by
+  rw [h]
 
 /-- History facts at `p_priv` under the privacy adversary: the invariant, the
     address and ended flag by the acting count, the newest answers by the
