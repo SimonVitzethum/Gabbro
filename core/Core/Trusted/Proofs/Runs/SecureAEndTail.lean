@@ -25,7 +25,8 @@ theorem final_step_recv {u v : CSys} {e : Option CEv} (hfin : CodeFinal declIso 
       rw [hend] at hend'
       cases hend'
   | env ho =>
-      cases r <;> simp only [OutsideStep, hwEnd, hwIso, aHw, hwZero, declIso, aDecl] at ho
+      rename_i r
+      cases r <;> simp only [OutsideStep, hwEnd, hwIso, aHw, hwZero, declIso, aDecl, ↓reduceCtorEq, false_and] at ho
       refine ⟨_, _, rfl, ho.1, ho.2.1, ?_, rfl, rfl, rfl, rfl⟩
       intro c' hstart' hout'
       exact hfin c' hstart' hout'
@@ -33,7 +34,7 @@ theorem final_step_recv {u v : CSys} {e : Option CEv} (hfin : CodeFinal declIso 
       have hend' := hfin _ hstart hout
       rw [hend] at hend'
       cases hend'
-  | noise hfin' => simp only [hwEnd, hwIso, aHw, hwZero] at hfin'
+  | noise hfin' => simp only [hwEnd, hwIso, aHw, hwZero, ↓reduceCtorEq] at hfin'
   | glitch _ _ hout hstart hend =>
       have hend' := hfin _ hstart hout
       rw [hend] at hend'
