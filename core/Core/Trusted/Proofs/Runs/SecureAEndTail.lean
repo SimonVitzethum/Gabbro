@@ -30,7 +30,7 @@ theorem final_step_recv {u v : CSys} {e : Option CEv} (hfin : CodeFinal declIso 
       | recv c m =>
         obtain ⟨hstart, hl, -⟩ := ho
         refine ⟨c, m, rfl, hstart, ?_, ?_, rfl, rfl, rfl, rfl⟩
-        · rw [hl]
+        · simp only [hl, declIso, aDecl]
         · intro c' hstart' hout'
           exact hfin c' hstart' hout'
       | _ =>
