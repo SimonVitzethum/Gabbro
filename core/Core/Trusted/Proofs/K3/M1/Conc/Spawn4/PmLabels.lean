@@ -88,6 +88,9 @@ theorem pm_actor_crash {M : CodeModel} {p : String} {h : Hw} {u : CSys} :
 theorem pm_actor_writeBack {M : CodeModel} {p : String} {h : Hw} {u : CSys} {x : Nat} :
     (impl M p h).actor u (some (.env (.writeBack x), false)) = none := rfl
 
+theorem pm_actor_drain {M : CodeModel} {p : String} {h : Hw} {u : CSys} {x : Nat} :
+    (impl M p h).actor u (some (.env (.drainDev x), false)) = none := rfl
+
 theorem pm_actor_spec {M : CodeModel} {p : String} {h : Hw} {u : CSys} {c pc n : Nat}
     {sc : List TChoice} {ds : Nat} :
     (impl M p h).actor u (some (.spec c pc n 0 0 sc ds, false)) = none := rfl
