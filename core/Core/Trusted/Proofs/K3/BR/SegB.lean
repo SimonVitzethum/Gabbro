@@ -424,6 +424,10 @@ theorem seg_auxB {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N 
         exact mid_case (actor_none hwb rfl)
           (by rw [hwb, midCan_label_writeBack]; exact hopen) (hnoans_snoc (by cases e <;> simp only [Ev.untimed, Ev.readsAnswer, reduceCtorEq, Bool.and_false] at hwb ⊢)) hφu' hφne
           (hcr_of_form hwb (by intro hcontra; cases hcontra))
+      · have hφu' : phaseOf (s ++ [e]) = φ := by rw [hφstep hdrain]; cases φ <;> rfl
+        exact mid_case (actor_none hdrain rfl)
+          (by rw [hdrain, midCan_label_drainDev]; exact hopen) (hnoans_snoc (by cases e <;> simp only [Ev.untimed, Ev.readsAnswer, reduceCtorEq, Bool.and_false] at hdrain ⊢)) hφu' hφne
+          (hcr_of_form hdrain (by intro hcontra; cases hcontra))
 
 
 end Gabbro.Core.Goal
