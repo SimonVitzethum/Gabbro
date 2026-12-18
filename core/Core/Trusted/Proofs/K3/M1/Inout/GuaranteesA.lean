@@ -161,7 +161,9 @@ theorem k3m1_inoutFam_aGuarantees {M : CodeModel} {txt : String} {base : Nat}
       rw [hnone] at hb
       cases hb
   have hmemSafe : MemorySafe (M.start txt) (emitted CEv.emit es) := by
-    have hall := (allSteps_reaches_inout F hf hc (P := memorySafeAt) (by
+    have hP : ∀ {u : CSys} {e : Option CEv} {v : CSys}, InoutInv base u →
+        CStep (M.code txt) (M.decl txt) h u e v →
+        InoutInv base v ∧ AllSteps u.ref (CEv.emit e) memorySafeAt := by
       intro u e v hu hstep
       obtain ⟨hinv, hev, hemit⟩ := cstep_inout_class F hf hc hu hstep
       refine ⟨hinv, ?_⟩
@@ -171,24 +173,47 @@ theorem k3m1_inoutFam_aGuarantees {M : CodeModel} {txt : String} {base : Nat}
       rcases hst with rfl | ⟨v, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
         ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ |
         ⟨cell, w, rfl⟩ | ⟨l', rfl⟩
-      all_goals first
-        | exact True.intro
-        | (rcases hev with ⟨dd, cell, w, rfl, -⟩ | ⟨dd, cell, w, rfl, -⟩ |
-            ⟨dd, cell, w, rfl, -⟩ | ⟨vv, dd, cell, w, rfl, -, -⟩ |
-            ⟨dd, cell, w, rfl, -⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l0, rfl⟩ |
-            ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨l0, rfl⟩
-           all_goals first
-             | (simp only [CEv.emit, Option.toList_some, Option.toList_none,
-                 List.mem_append, List.mem_cons, List.mem_singleton, or_false] at hmem
-                rcases hmem with rfl | rfl | rfl)
-             | (cases hstep with
-                | env hout =>
-                  simp only [OutsideStep] at hout
-                  obtain ⟨c, ev, hm, -⟩ := hout.2
-                  have hpend : u.ref.devPending = [] := hu.1.2.2.2.2.2.2.2.2.2.2.2.2
-                  rw [hpend] at hm
-                  cases hm)))
-    exact hall.2 (inoutInv_init F) hr
+      · exact True.intro
+      · exact True.intro
+      · exact True.intro
+      · exact True.intro
+      · exact True.intro
+      · exact True.intro
+      · exact True.intro
+      · exact True.intro
+      · exact True.intro
+      · rcases hev with ⟨dd, cell, w, rfl, -⟩ | ⟨dd, cell, w, rfl, -⟩ |
+          ⟨dd, cell, w, rfl, -⟩ | ⟨vv, dd, cell, w, rfl, -, -⟩ |
+          ⟨dd, cell, w, rfl, -⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l0, rfl⟩ |
+          ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨l0, rfl⟩
+        · simp only [CEv.emit, Option.toList_some, Option.toList_none,
+            List.mem_append, List.mem_cons, List.mem_singleton, or_false,
+            reduceCtorEq] at hmem
+        · simp only [CEv.emit, Option.toList_some, Option.toList_none,
+            List.mem_append, List.mem_cons, List.mem_singleton, or_false,
+            reduceCtorEq] at hmem
+        · simp only [CEv.emit, Option.toList_some, Option.toList_none,
+            List.mem_append, List.mem_cons, List.mem_singleton, or_false,
+            reduceCtorEq] at hmem
+        · simp only [CEv.emit, Option.toList_some, Option.toList_none,
+            List.mem_append, List.mem_cons, List.mem_singleton, or_false,
+            reduceCtorEq] at hmem
+        · simp only [CEv.emit, Option.toList_some, Option.toList_none,
+            List.mem_append, List.mem_cons, List.mem_singleton, or_false,
+            reduceCtorEq] at hmem
+        · simp only [CEv.emit, List.mem_singleton, reduceCtorEq] at hmem
+        · simp only [CEv.emit, List.mem_singleton, reduceCtorEq] at hmem
+        · simp only [CEv.emit, List.mem_singleton, reduceCtorEq] at hmem
+        · simp only [CEv.emit, List.mem_singleton, reduceCtorEq] at hmem
+        · simp only [CEv.emit, List.mem_singleton, reduceCtorEq] at hmem
+        · cases hstep with
+          | env hout =>
+            simp only [OutsideStep] at hout
+            obtain ⟨c, ev, hm, -⟩ := hout.2
+            have hpend : u.ref.devPending = [] := hu.1.2.2.2.2.2.2.2.2.2.2.2.2
+            rw [hpend] at hm
+            cases hm
+    exact ((allSteps_reaches_inout F hf hc hP) (inoutInv_init F) hr).2
 
   · refine ⟨hmemSafe,
       allSteps_allowed_inout hallowed (by
