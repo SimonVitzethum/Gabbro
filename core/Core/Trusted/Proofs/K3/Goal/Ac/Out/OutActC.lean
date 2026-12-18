@@ -49,15 +49,16 @@ theorem out_act_free_mid {hw : Hw} (hpw : hw.pageWords ≠ 0)
         rw [hcap1a, cellLabel_progCell hprog]
         simp only [(ctlBook_atJoin hbook).2.1 1, ctlLab_atJoin_zero hbook, joinLabel,
           Nat.or_zero, Nat.zero_or]
-        rfl
       obtain ⟨cell, hcells, hstate, hgen, hsize, hkind, hlab2, hlay, hexec2, hpurp, hown,
         halign2, hbnd⟩ := hprog
-      cases hexec
       have hpcv : (v.ctl 0).pc = 17 := by
         change (u.ctl 0).pc + 1 = 17; omega
-      simp only [hreg3a, hcap1a, hshp0, authMsg]
+      cases hexec
+      have hauth : authMsg u.ref 0 ((u.ctl 0).atJoin (elaborateText p_out)) none = none :=
+        rfl
+      rw [hreg3a, hcap1a, hshp0, hauth]
       refine ⟨⟨outRefInv_tick (outRefInv_grant href0 rfl ⟨cell, hcells, hgen.symm, hstate⟩)
-          0 d rd,
+          0 _ (Instr.grant 1 3 none).readsArrival,
         fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
         hendedOther, ctlBook_next (ctlBook_atJoin hbook), ?_, ?_, ?_, ?_,
         fun _ => ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩⟩,
@@ -233,7 +234,7 @@ theorem out_act_free_mid {hw : Hw} (hpw : hw.pageWords ≠ 0)
           · show CtlBook (upd u.ctl 0 _ c); rw [updAtOther _ _ hc]; exact (hother c hc).2
           · rw [hpcv]
             exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-              (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))))))
+              (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))))))))
           · intro _
             exact (atJoin_reg (code := elaborateText p_out) 3).trans (hreg3f (by omega))
           · intro h
