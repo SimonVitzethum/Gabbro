@@ -294,6 +294,7 @@ theorem cellsAt_quarantined {x : Execution} :
             · intro c2 h2 hcon; cases hcon
             · intro c2 h2 hcon; cases hcon
             · intro hcon; cases hcon
+            · intro c2 sz' gn' ow' lb' kd' pu' du' ly' shp' hcon; cases hcon
 
 /-- No allocation at `i` at the base of a cell recorded not freed at `i`:
     disjointness puts a free of one of the two cells or a crash between the
