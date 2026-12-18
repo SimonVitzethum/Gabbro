@@ -197,7 +197,14 @@ theorem b_class_big {M : CodeModel} (F : PBigFacts M) {h : Hw}
     rw [hl, hlab]
     exact ⟨rfl, hp⟩
   have hwf : x.WellFormed := hexec.1
-  obtain ⟨-, -, -, hfaultExec, -, -, -, -, hctxs, -⟩ := hexec
+  have hdisj : Disjoint x := hrun.disjoint
+  have hfresh := hrun.freshGen
+  have hfault : ∀ f l v, x.event f = some (.fault l v) → False := by
+    intro f l v hf
+    have h1 := hfaultExec f l v hf
+    rw [hfaults] at h1
+    cases h1
+  obtain ⟨-, -, hrun, hfaultExec, -, -, -, -, hctxs, -⟩ := hexec
   have hall0 : ∀ a base size gen owner l kind purpose,
       x.Created a base size gen owner l kind purpose → l = 0 := by
     intro a base size gen owner l kind purpose hcr
@@ -274,10 +281,32 @@ theorem b_class_big {M : CodeModel} (F : PBigFacts M) {h : Hw}
       by_cases hc0 : e.ctx = 0
       · have hincr : evs.Pairwise (fun p q => p.1 < q.1) :=
           hevOf.2.2.imp (fun h => hwf.hbForward _ _ h)
-        have hform := thread_big_class F hcpu hpw0 hcell0 hrecv0 hshape_lt hall0
-          (hcInfo.1 (F.outsideF e.ctx)).1 (fun j e' hj => (hevOf.2.1 (j, e') hj).1) hincr
-          (pBigBInv_init F.elaborateEq e.ctx) (genB_init F e.ctx) (i, e) hmem
-          (Nat.lt_succ_self i)
+        have hform := thread_big_class F hcpu hpw0 hcell0 hrecv0 hfault hdisj hwf hfresh
+          hshape_lt hall0 hc0 (hcInfo.1 (F.outsideF e.ctx)).1
+          (fun j e' hj => (hevOf.2.1 (j, e') hj).1)
+          (fun f e0 hf hc _hle => hevOf.1 f e0 hf hc) hincr
+          (fun f e0 hfN hnotmem hf => by
+            by_cases hfi : f < i
+            · exact ih f hfi e0 hf
+            · have hfeq : f = i := by omega
+              subst hfeq
+              exact (hnotmem hmem).elim)
+          (pBigBInv_init F.elaborateEq e.ctx)
+          (genB_init F (nextIndex x evs) e.ctx)
+          (basesDistB_init F (nextIndex x evs) e.ctx)
+          (capHistB_init _ _ (fun f e0 h hf hev0 hends => by
+            have hle_next : nextIndex x evs ≤ i :=
+              nextIndex_le_of_mem hincr (i, e) hmem
+            have hnotmem : (f, e0) ∉ evs := fun hm => by
+              have hle := nextIndex_le_of_mem hincr (f, e0) hm
+              simp only at hle
+              omega
+            have hform2 := ih f (by omega) e0 hev0
+            have hctx := ends_ctx_zero_of_form hform2 hends
+            have hmem2 := hevOf.1 f e0 hev0
+              (Or.inl ⟨by rw [hctx.1, hc0], hctx.2⟩)
+            exact (hnotmem hmem2).elim))
+          (i, e) hmem (Nat.lt_succ_self i)
         rw [hc0] at hform
         exact allowed_to_bevent hform (fun m hm => hrecv0 i 0 m (by rw [← hm]; exact hi))
       · by_cases hcrash : e = .crash

@@ -206,4 +206,194 @@ theorem basesDistB_emit {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : 
     (fun base f e0 hf hf1 hf2 =>
       noEndsAll_between hev2 hmin hbform base f e0 hf (by omega) hf2) hE1
 
+/-- The classified form of an event strictly between two consecutive thread
+    events, from the node's form premise for events outside its list. -/
+theorem form_between {x : Execution} {pw N j : Nat} {evs : List (Nat × Ev)}
+    {e0 : Ev}
+    (hbform : ∀ f e, f < N → (f, e) ∉ (j, e0) :: evs → x.event f = some e →
+      BEventFormBig pw e)
+    (hmin : ∀ p ∈ evs, nextIndex x evs ≤ p.1)
+    {f : Nat} {e : Ev} (hfN : f < N) (hfj : j < f) (hfnext : f < nextIndex x evs)
+    (hf : x.event f = some e) :
+    BEventFormBig pw e :=
+  hbform f e hfN (fun hm => by
+    rcases List.mem_cons.mp hm with h | h
+    · have hfj2 : f = j := congrArg Prod.fst h
+      omega
+    · have hle := hmin (f, e) h
+      simp only at hle
+      omega) hf
+
+/-- On the quiet interval from a thread event `e0` at `j` to the next thread
+    event, no event frees, quarantines or revokes at a given base, crashes,
+    or allocates at that base: at `j` the event itself is none of those, and
+    after `j` its classified form would put it in the thread's list. -/
+theorem quiet_clauses {x : Execution} {pw j : Nat} {evs : List (Nat × Ev)}
+    {e0 : Ev}
+    (hev0 : x.event j = some e0)
+    (hev_all : ∀ f e, x.event f = some e →
+      ((e.ctx = 0 ∧ e.ofHw = false) ∨ e = .crash) → j < f → (f, e) ∈ evs)
+    (hmin : ∀ p ∈ evs, nextIndex x evs ≤ p.1)
+    (hbform : ∀ f e, f < nextIndex x evs → j < f → x.event f = some e →
+      BEventFormBig pw e)
+    (hnot : ∀ h, ¬ EndsCapForm e0 h)
+    (hcrash : e0 ≠ .crash)
+    (halloc0 : ∀ base c sz gn ow lb kd pu du ly shp,
+      e0 = .alloc c base sz gn ow lb kd pu du ly shp → False) :
+    ∀ base f e, x.event f = some e → j ≤ f → f < nextIndex x evs →
+      (∀ c h d shp, e = .free c h d shp → h.base ≠ base) ∧
+      (∀ c h, e = .quarantine c h → h.base ≠ base) ∧
+      (∀ c h, e = .revoke c h → h.base ≠ base) ∧ e ≠ .crash ∧
+      (∀ c sz gn ow lb kd pu du ly shp,
+        e = .alloc c base sz gn ow lb kd pu du ly shp → False) := by
+  intro base f e hf hf1 hf2
+  by_cases hfj : f = j
+  · subst hfj
+    have hee : e = e0 := Option.some.inj (hf.symm.trans hev0)
+    subst hee
+    refine ⟨?_, ?_, ?_, hcrash, ?_⟩
+    · intro c h d shp hcon
+      exact (hnot h (Or.inl ⟨c, d, shp, hcon⟩)).elim
+    · intro c h hcon
+      exact (hnot h (Or.inr (Or.inl ⟨c, hcon⟩))).elim
+    · intro c h hcon
+      exact (hnot h (Or.inr (Or.inr ⟨c, hcon⟩))).elim
+    · intro c sz gn ow lb kd pu du ly shp hcon
+      exact halloc0 base c sz gn ow lb kd pu du ly shp hcon
+  · have hfj' : j < f := by omega
+    have hform := hbform f e hf2 hfj' hf
+    have hnotmem : (f, e) ∉ evs := fun hm => by
+      have hle := hmin (f, e) hm
+      simp only at hle
+      omega
+    have hcond : ¬ ((e.ctx = 0 ∧ e.ofHw = false) ∨ e = .crash) :=
+      fun hc => hnotmem (hev_all f e hf hc hfj')
+    rcases hform with ⟨_, _, _, _, _, _, _, hh, _, _, _⟩ | ⟨_, _, _, _, _, hh, _, _⟩ | ⟨_, _, _, _, hh, _⟩
+      | ⟨_, hh⟩ | ⟨_, _, _, _, hh, _⟩ | ⟨_, _, _, _, _, _, hh, _⟩ | ⟨_, _, _, _, _, hh, _⟩
+      | ⟨_, _, _, hh, _⟩ | ⟨_, hh⟩ | ⟨_, hh⟩ | ⟨_, hh⟩ | ⟨_, hh⟩
+      | ⟨_, _, _, _, _, hh⟩ | ⟨_, _, hh⟩ | ⟨_, _, hh⟩ | ⟨_, _, _, _, _, hh⟩ | hh | hh | hh | hh
+      | hh | hh | hh | ⟨_, hh, _⟩ | hh | ⟨_, hh, _⟩ | ⟨_, hh⟩ | ⟨_, _, hh⟩ | ⟨_, _, hh⟩
+      | ⟨_, hh, _, _⟩ | hh | ⟨_, _, _, _, _, _, hh, _⟩ | hh | ⟨_, hh, _⟩ | ⟨_, hh⟩ | ⟨_, hh⟩
+      <;> first
+        | (cases hh; exact (hcond (Or.inl ⟨rfl, rfl⟩)).elim)
+        | exact (hcond (Or.inr hh)).elim
+        | (cases hh
+           refine ⟨?_, ?_, ?_, ?_, ?_⟩
+           · intro c h d shp hcon; cases hcon
+           · intro c h hcon; cases hcon
+           · intro c h hcon; cases hcon
+           · intro hcon; cases hcon
+           · intro c sz gn ow lb kd pu du ly shp hcon; cases hcon)
+
+/-- An ending event in classified form is a context-`0` non-hardware event:
+    the free, quarantine and revoke disjuncts are the only ones matching. -/
+theorem ends_ctx_zero_of_form {pw : Nat} {e : Ev} {h : Handle}
+    (hform : BEventFormBig pw e) (hends : EndsCapForm e h) :
+    e.ctx = 0 ∧ e.ofHw = false := by
+  rcases hends with ⟨cf, d, shp, rfl⟩ | ⟨cf, rfl⟩ | ⟨cf, rfl⟩
+  · rcases hform with ⟨_, _, _, _, _, _, _, hh, _, _, _⟩ | ⟨_, _, _, _, _, hh, _, _⟩ | ⟨_, _, _, _, hh, _⟩
+      | ⟨_, hh⟩ | ⟨_, _, _, _, hh, _⟩ | ⟨_, _, _, _, _, _, hh, _⟩ | ⟨_, _, _, _, _, hh, _⟩
+      | ⟨_, _, _, hh, _⟩ | ⟨_, hh⟩ | ⟨_, hh⟩ | ⟨_, hh⟩ | ⟨_, hh⟩
+      | ⟨_, _, _, _, _, hh⟩ | ⟨_, _, hh⟩ | ⟨_, _, hh⟩ | ⟨_, _, _, _, _, hh⟩ | hh | hh | hh | hh
+      | hh | hh | hh | ⟨_, hh, _⟩ | hh | ⟨_, hh, _⟩ | ⟨_, hh⟩ | ⟨_, _, hh⟩ | ⟨_, _, hh⟩
+      | ⟨_, hh, _, _⟩ | hh | ⟨_, _, _, _, _, _, hh, _⟩ | hh | ⟨_, hh, _⟩ | ⟨_, hh⟩ | ⟨_, hh⟩
+      <;> cases hh <;> exact ⟨rfl, rfl⟩
+  · rcases hform with ⟨_, _, _, _, _, _, _, hh, _, _, _⟩ | ⟨_, _, _, _, _, hh, _, _⟩ | ⟨_, _, _, _, hh, _⟩
+      | ⟨_, hh⟩ | ⟨_, _, _, _, hh, _⟩ | ⟨_, _, _, _, _, _, hh, _⟩ | ⟨_, _, _, _, _, hh, _⟩
+      | ⟨_, _, _, hh, _⟩ | ⟨_, hh⟩ | ⟨_, hh⟩ | ⟨_, hh⟩ | ⟨_, hh⟩
+      | ⟨_, _, _, _, _, hh⟩ | ⟨_, _, hh⟩ | ⟨_, _, hh⟩ | ⟨_, _, _, _, _, hh⟩ | hh | hh | hh | hh
+      | hh | hh | hh | ⟨_, hh, _⟩ | hh | ⟨_, hh, _⟩ | ⟨_, hh⟩ | ⟨_, _, hh⟩ | ⟨_, _, hh⟩
+      | ⟨_, hh, _, _⟩ | hh | ⟨_, _, _, _, _, _, hh, _⟩ | hh | ⟨_, hh, _⟩ | ⟨_, hh⟩ | ⟨_, hh⟩
+      <;> cases hh <;> exact ⟨rfl, rfl⟩
+  · rcases hform with ⟨_, _, _, _, _, _, _, hh, _, _, _⟩ | ⟨_, _, _, _, _, hh, _, _⟩ | ⟨_, _, _, _, hh, _⟩
+      | ⟨_, hh⟩ | ⟨_, _, _, _, hh, _⟩ | ⟨_, _, _, _, _, _, hh, _⟩ | ⟨_, _, _, _, _, hh, _⟩
+      | ⟨_, _, _, hh, _⟩ | ⟨_, hh⟩ | ⟨_, hh⟩ | ⟨_, hh⟩ | ⟨_, hh⟩
+      | ⟨_, _, _, _, _, hh⟩ | ⟨_, _, hh⟩ | ⟨_, _, hh⟩ | ⟨_, _, _, _, _, hh⟩ | hh | hh | hh | hh
+      | hh | hh | hh | ⟨_, hh, _⟩ | hh | ⟨_, hh, _⟩ | ⟨_, hh⟩ | ⟨_, _, hh⟩ | ⟨_, _, hh⟩
+      | ⟨_, hh, _, _⟩ | hh | ⟨_, _, _, _, _, _, hh, _⟩ | hh | ⟨_, hh, _⟩ | ⟨_, hh⟩ | ⟨_, hh⟩
+      <;> cases hh <;> exact ⟨rfl, rfl⟩
+/-- A tick event is allowed. -/
+theorem allowed_tick {pw : Nat} {c : Ctx} {d : Nat} {rd : Bool} :
+    AllowedBEvBig pw c (.tick c d rd) :=
+  Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+    (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+      (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, rd, rfl⟩))))))))))))))))))))))))))))
+
+/-- A touch event is allowed. -/
+theorem allowed_touch {pw : Nat} {c : Ctx} {cell w : Nat} :
+    AllowedBEvBig pw c (.touch c cell w) :=
+  Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+    (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+      (Or.inr (Or.inl ⟨cell, w, rfl⟩)))))))))))))))))))))))))))))
+
+/-- Ending a context is allowed. -/
+theorem allowed_endCtx {pw : Nat} {c : Ctx} :
+    AllowedBEvBig pw c (.endCtx c) :=
+  Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+    Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+    Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))))))))))))))))))))))
+
+theorem thread_big_stop {x : Execution} {hw : Hw} {c : Ctx}
+    {t : TCtl} {i : Nat} {evs : List (Nat × Ev)} {dm N : Nat}
+    (htail : StopTail x hw c dm t evs) :
+    ∀ q ∈ (i, .endCtx c) :: evs, q.1 < N → AllowedBEvBig hw.pageWords c q.2 := by
+  intro q hq _
+  simp only [List.mem_cons] at hq
+  rcases hq with rfl | hq
+  · exact allowed_endCtx
+  · rcases htail.1 q hq with ⟨m, hm⟩ | hm | hm
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+      (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+      (Or.inr (Or.inr (Or.inr (Or.inl ⟨m, hm⟩))))))))))))))))))))))))))))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+      (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, hm⟩))))))))))))))))))))))))))))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+      (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, hm⟩))))))))))))))))))))))))))))))
+
+
+/-- The three invariants transfer over a quiet interval to the next event
+    when the step in between changes only the owed record (or nothing):
+    the generation facts by `genB_transfer`, base distinctness by
+    `basesDistB_transfer` and the cap history by `capHistB_transfer`, all
+    over the quiet clauses. -/
+theorem quiet_case {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
+    (hall0 : ∀ a base size gen owner l kind purpose,
+      x.Created a base size gen owner l kind purpose → l = 0)
+    {i : Nat} {e0 : Ev} {evs : List (Nat × Ev)} {t t' : TCtl}
+    (hgenB : GenB x i t.pc t) (hE : BasesDistB x i t) (hcapB : CapHistB x i t)
+    (hcapEq : ∀ K, t'.cap K = t.cap K) (hpcEq : t'.pc = t.pc)
+    (hregEq : ∀ r, t'.reg r = t.reg r)
+    (hev0 : x.event i = some e0)
+    (hev_all : ∀ f e, x.event f = some e →
+      ((e.ctx = 0 ∧ e.ofHw = false) ∨ e = .crash) → i < f → (f, e) ∈ evs)
+    (hmin : ∀ p ∈ evs, nextIndex x evs ≤ p.1)
+    (hbform : ∀ f e, f < nextIndex x evs → i < f → x.event f = some e →
+      BEventFormBig hw.pageWords e)
+    (hnot : ∀ h, ¬ EndsCapForm e0 h) (hcrash : e0 ≠ .crash)
+    (halloc0 : ∀ base c sz gn ow lb kd pu du ly shp,
+      e0 = .alloc c base sz gn ow lb kd pu du ly shp → False)
+    (hi_next : i < nextIndex x evs) :
+    GenB x (nextIndex x evs) t'.pc t' ∧ BasesDistB x (nextIndex x evs) t' ∧
+      CapHistB x (nextIndex x evs) t' := by
+  have hq := quiet_clauses hev0 hev_all hmin hbform hnot hcrash halloc0
+  have hE1 : BasesDistB x (nextIndex x evs) t := basesDistB_transfer (Nat.le_of_lt hi_next) hq hE
+  refine ⟨genB_transfer hall0 (Nat.le_of_lt hi_next) hgenB hcapEq hpcEq hregEq
+    (fun base f e0 hf hf1 hf2 =>
+      ⟨(hq base f e0 hf hf1 hf2).1, (hq base f e0 hf hf1 hf2).2.2.2.1,
+        (hq base f e0 hf hf1 hf2).2.2.2.2⟩), ?_,
+    capHistB_transfer (Nat.le_of_lt hi_next) hcapB hcapEq
+      (fun f e0 hf hf1 hf2 h hends => by
+        have hc1 := hq h.base f e0 hf hf1 hf2
+        rcases hends with ⟨cf, d, shp, hcon⟩ | ⟨cf, hcon⟩ | ⟨cf, hcon⟩
+        · exact hc1.1 cf h d shp hcon rfl
+        · exact hc1.2.1 cf h hcon rfl
+        · exact hc1.2.2.1 cf h hcon rfl)⟩
+  intro K J hKJ hK' hJ' hlK hlJ
+  rw [hpcEq] at hK' hJ'
+  simp only [hregEq] at hK' hJ'
+  rw [hcapEq K] at hlK
+  rw [hcapEq J] at hlJ
+  rw [hcapEq K, hcapEq J]
+  exact hE1 K J hKJ hK' hJ' hlK hlJ
+
 end Gabbro.Core.Goal.M1.BigB

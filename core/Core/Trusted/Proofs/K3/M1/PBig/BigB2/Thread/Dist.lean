@@ -209,6 +209,16 @@ theorem capHistB_transfer {x : Execution} {i j : Nat} {t t' : TCtl} (hij : i ≤
     · exact hcap.2 f e h hfi hev hends
     · exact (hnoEnds f e hev (by omega) hf h hends).elim
 
+/-- The starting control has the cap history at any index whose history
+    clause holds: it holds no handle. -/
+theorem capHistB_init {M : CodeModel} {x : Execution} (i : Nat) (c : Ctx)
+    (hhist : ∀ f e h, f < i → x.event f = some e → EndsCapForm e h →
+      (∃ a sz own l kd pu, x.Created a h.base sz h.gen own l kd pu ∧ a < f) ∧
+        (∃ sz st, x.cellsAt f h.base = some (sz, h.gen, st) ∧
+          st ≠ CellState.freed)) :
+    CapHistB x i (TCtl.init (M.code p_big) c) :=
+  ⟨fun K hK => absurd rfl hK, hhist⟩
+
 /-- Two allocations at the same base with the same generation are one event:
     the runtime's freshness of generations. -/
 theorem alloc_eq_of_sameGen {x : Execution}
