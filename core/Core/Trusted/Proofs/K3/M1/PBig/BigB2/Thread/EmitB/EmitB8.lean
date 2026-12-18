@@ -601,11 +601,11 @@ theorem basesDistB_silent_2 {M : CodeModel} (F : PBigFacts M) {x : Execution}
   · cases hs with
     | branchTaken r k hr =>
       intro K J hKJ hK' hJ' hlK hlJ
-      have hactK : ActB t.pc K t := actB_silent_transfer (pc' := 26) (st0 := r) hpc
+      have hactK : ActB t.pc K t := actB_silent_transfer (pc' := 26) (st0 := 8) hpc
         (by rw [tctl_branched_pc]) hK' hr
         (fun hR => genCapLink_24_26 hR)
         (fun st hL => (linkPairB_false_at_26 hL).elim)
-      have hactJ : ActB t.pc J t := actB_silent_transfer (pc' := 26) (st0 := r) hpc
+      have hactJ : ActB t.pc J t := actB_silent_transfer (pc' := 26) (st0 := 8) hpc
         (by rw [tctl_branched_pc]) hJ' hr
         (fun hR => genCapLink_24_26 hR)
         (fun st hL => (linkPairB_false_at_26 hL).elim)
@@ -690,11 +690,11 @@ theorem basesDistB_silent_2 {M : CodeModel} (F : PBigFacts M) {x : Execution}
   · cases hs with
     | branchTaken r k hr =>
       intro K J hKJ hK' hJ' hlK hlJ
-      have hactK : ActB t.pc K t := actB_silent_transfer (pc' := 33) (st0 := r) hpc
+      have hactK : ActB t.pc K t := actB_silent_transfer (pc' := 33) (st0 := 8) hpc
         (by rw [tctl_branched_pc]) hK' hr
         (fun hR => genCapLink_31_33 hR)
         (fun st hL => (linkPairB_false_at_33 hL).elim)
-      have hactJ : ActB t.pc J t := actB_silent_transfer (pc' := 33) (st0 := r) hpc
+      have hactJ : ActB t.pc J t := actB_silent_transfer (pc' := 33) (st0 := 8) hpc
         (by rw [tctl_branched_pc]) hJ' hr
         (fun hR => genCapLink_31_33 hR)
         (fun st hL => (linkPairB_false_at_33 hL).elim)
