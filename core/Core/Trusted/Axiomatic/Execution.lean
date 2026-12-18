@@ -205,10 +205,10 @@ ends or is forced out, or the machine crashes
 def Execution.Loses (x : Execution) (c : Ctx) (h : Handle) (l : Nat) : Prop :=
   (∃ d a shp, x.event l = some (.grant c d h a shp)) ∨
   (∃ d shp, x.event l = some (.free c h d shp)) ∨
-  x.event l = some (.quarantine c h shp) ∨
-  x.event l = some (.revoke c h shp) ∨
+  (∃ shp, x.event l = some (.quarantine c h shp)) ∨
+  (∃ shp, x.event l = some (.revoke c h shp)) ∨
   x.event l = some (.protect c h) ∨
-  x.event l = some (.endCtx c shp) ∨
+  (∃ shp, x.event l = some (.endCtx c shp)) ∨
   x.event l = some .crash ∨
   (∃ c₀ hs shp, x.event l = some (.preempt c₀ c hs shp)) ∨
   ∃ d shp, x.event l = some (.switchDomain c d shp)
