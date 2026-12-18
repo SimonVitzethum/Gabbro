@@ -327,11 +327,11 @@ theorem cellsAt_gen_mono {x : Execution}
             subst h2
             have hle : gen ≤ (x.cellsAt j base).elim 0 (fun c => c.2.1 + 1) := by
               cases hcj : x.cellsAt j base with
-              | none => simp only [hcj] at hgn ⊢; omega
+              | none => dsimp only [hcj] at hgn ⊢; omega
               | some c0 =>
                 obtain ⟨sz0, gn0, st0⟩ := c0
-                have hle1 := ih i base sz gen sz0 gn0 st st0 hij' hi hcj.symm
-                simp only [hcj] at hgn ⊢
+                have hle1 := ih i base sz gen sz0 gn0 st st0 hij' hi hcj
+                dsimp only [hcj] at hgn ⊢
                 omega
             omega
           · simp only [Execution.cellsAt, Execution.cellsStep, hev, hb, ↓reduceIte] at hj
