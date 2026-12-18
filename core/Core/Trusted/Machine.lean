@@ -59,7 +59,7 @@ def Step.apply (s : State) : Step → State
       { s with
         cells := upd s.cells via.loc ((s.cells via.loc).map fun (cell : Cell) => { cell with state := .quarantined })
         held := upd s.held c ((s.held c).filter fun x => x ≠ via) }
-  | .endCtx c => { s with ended := upd s.ended c true, held := upd s.held c [] }
+  | .endCtx c (shape := shp) => { s with shapeLab := s.shapeLab ||| shp, ended := upd s.ended c true, held := upd s.held c [] }
   | .spawn c c' d =>
       { s with
         dom := upd s.dom c' d
