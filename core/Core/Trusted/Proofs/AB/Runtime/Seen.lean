@@ -223,7 +223,7 @@ theorem reading_readsFrom {decl : Decl} {hw : Hw} {dom' : Ctx → Domain} {run :
             | devWrite hh ee =>
               change (ee.kind.writes && decide (ee.loc = ev.loc)) = true at hpred
               rw [Bool.and_eq_true, decide_eq_true_eq] at hpred
-              refine Or.inr (Or.inr (Or.inr ⟨l', w, hh, ee, hx, rfl,
+              refine Or.inr (Or.inr (Or.inr ⟨ev.loc, w, hh, ee, hx, rfl,
                 (hpre w (hlt.trans hil)).trans hw2, hpred.1, hpred.2, hlt, hij, hnot,
                 fun hrd => ?_⟩))
               rw [hval hrd]
