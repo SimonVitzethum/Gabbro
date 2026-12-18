@@ -42,7 +42,7 @@ theorem cstep_memFree_class {M : CodeModel} {txt : String} {base : Nat}
         hreg0, hreg2a, hreg2b, hreg3a, hreg3b, hreg3c, hfreed, ?_⟩, ?_,
         allowed_emit_mem (base := base) (u := u) ?_⟩
       · exact ⟨hcellInv.1, hcellInv.2⟩
-      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
           (Or.inl ⟨m, rfl, hl, hp⟩)))))))))
       · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
           (Or.inl ⟨m, rfl, hl, hp⟩)))))))))
@@ -100,18 +100,18 @@ theorem cstep_memFree_class {M : CodeModel} {txt : String} {base : Nat}
         have hpcv : (Ctl.init (M.code txt) 0).pc = base := by
           simp only [Ctl.init, F.entryEq 0]
         omega
-      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-          (Or.inr (Or.inl rfl)))))))))))
-      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-          (Or.inr (Or.inl rfl)))))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+          (Or.inr (Or.inl rfl))))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+          (Or.inr (Or.inl rfl))))))))))
     · refine ⟨⟨memRefInv_writeBack hrefFull l, hpcInv, hpcOther, hctlInvFull, hpcbase,
         hreg0, hreg2a, hreg2b, hreg3a, hreg3b, hreg3c, hfreed, ?_⟩, ?_,
         allowed_emit_mem (base := base) (u := u) ?_⟩
       · exact ⟨hcellInv.1, hcellInv.2⟩
-      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-          (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩))))))))))))
-      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-          (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩))))))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+          (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩)))))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+          (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩)))))))))))
     · refine ⟨⟨memRefInv_drainDev hrefFull l, hpcInv, hpcOther, hctlInvFull, hpcbase,
         hreg0, hreg2a, hreg2b, hreg3a, hreg3b, hreg3c, hfreed, ?_⟩, ?_,
         allowed_emit_mem (base := base) (u := u) ?_⟩
@@ -161,7 +161,7 @@ theorem cstep_memFree_class {M : CodeModel} {txt : String} {base : Nat}
     rw [hc] at hcpu
     cases hcpu
 
-
+end Gabbro.Core.Goal.M1.Inout
 /-- Reachable-state classification for `p_mem` from a free start. -/
 theorem a_class_memFree {M : CodeModel} {txt : String} {base : Nat}
     (F : MemFacts M txt base) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) :
