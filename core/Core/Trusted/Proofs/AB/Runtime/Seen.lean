@@ -151,7 +151,9 @@ theorem reading_readsFrom {decl : Decl} {hw : Hw} {dom' : Ctx → Domain} {run :
     · cases hev : (readRun (State.empty dom' dR) [] (run.take j))[i]? with
       | none =>
         rw [hev] at hup2
-        simp only [updatesIn, setsIn, zeroesIn, faultsIn, Bool.false_eq_true] at hup2
+        have hfalse : updatesIn (readRun (State.empty dom' dR) [] (run.take j)) ev.loc none = false := rfl
+        rw [hfalse] at hup2
+        cases hup2
       | some x =>
         rw [hev] at hup2 hx
         cases x with
@@ -193,8 +195,22 @@ theorem reading_readsFrom {decl : Decl} {hw : Hw} {dom' : Ctx → Domain} {run :
             match (readRun (State.empty dom' dR) [] (run.take j))[w]? with
             | some (.devWrite _ ee) => ee.kind.writes && decide (ee.loc = ev.loc) | _ => false)) = true at hdrain
           rw [Bool.and_eq_true, decide_eq_true_eq] at hdrain
-          obtain ⟨w, hwmem, hpred⟩ := List.any_eq_true.mp hdrain.2
-          have hlt : w < i := List.mem_range.mp hwmem
+          have hex : ∃ w, lastWhere i (fun k => match (readRun (State.empty dom' dR) [] (run.take j))[k]? with
+              | some (.devWrite _ ee) => ee.kind.writes && decide (ee.loc = ev.loc) | _ => false) =
+              some w := by
+            cases hlw : lastWhere i (fun k => match (readRun (State.empty dom' dR) [] (run.take j))[k]? with
+                | some (.devWrite _ ee) => ee.kind.writes && decide (ee.loc = ev.loc) | _ => false) with
+            | none =>
+              exfalso
+              obtain ⟨w, hwmem, hpred⟩ := List.any_eq_true.mp hdrain.2
+              have hlt : w < i := List.mem_range.mp hwmem
+              have h2 := lastWhere_none hlw w hlt
+              rw [h2] at hpred
+              cases hpred
+            | some w => exact ⟨w, rfl⟩
+          obtain ⟨w, hlw⟩ := hex
+          have hlt : w < i := (lastWhere_some hlw).1
+          have hpred := (lastWhere_some hlw).2.1
           cases hw2 : (readRun (State.empty dom' dR) [] (run.take j))[w]? with
           | none => rw [hw2] at hpred; cases hpred
           | some e2 =>
@@ -203,11 +219,11 @@ theorem reading_readsFrom {decl : Decl} {hw : Hw} {dom' : Ctx → Domain} {run :
             | devWrite hh ee =>
               change (ee.kind.writes && decide (ee.loc = ev.loc)) = true at hpred
               rw [Bool.and_eq_true, decide_eq_true_eq] at hpred
-              refine Or.inr (Or.inl ⟨i, Or.inl (Or.inr ⟨l', w, hh, ee, hx, hdrain.1,
-                by rw [← hpre w (hlt.trans hil), hw2], hpred.1, hpred.2, hlt⟩), rfl, hij, hnot,
-                fun hrd => ?_⟩)
+              refine Or.inr (Or.inr (Or.inr ⟨l', w, hh, ee, hx, hdrain.1,
+                by rw [← hpre w (hlt.trans hil), hw2], hpred.1, hpred.2, hlt, hij, hnot,
+                fun hrd => ?_⟩))
               rw [hval hrd]
-              simp only [valueIn, hev]
+              simp only [valueIn, hev, hlw, hw2]
             | _ => cases hpred
         | _ => cases hdrain
 
