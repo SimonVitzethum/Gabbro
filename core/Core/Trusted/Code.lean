@@ -199,8 +199,10 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (C
           (joinLabel (joinLabel (l.lab size) l.ctlLab) s.shapeLab))
   /-- A free adds to the memory shape the label of the freed cell, of its handle and of the open control: which cell
       is freed decides where a later allocation fits, and a handle may name a cell chosen by a secret (the order
-      of grants decides `pick`). A quarantine, revoke, erase or end of a context frees no base (a quarantined cell
-      still blocks its range), so it adds nothing; a crash frees every cell and keeps the shape label. -/
+      of grants decides `pick`). A quarantine or revoke adds the same (they take the handle from its place in the
+      held list, which decides `pick`); a preempt adds the labels of the cells of the handles it passes on, of the
+      victim and of the open control; the end of a context and a change of domain add the open control (they empty
+      the held list). A crash frees every cell and keeps the shape label. -/
   | free (k : Reg) : Exec hw s c l d tl (.free k)
       (some (.free c (l.cap k) d (joinLabel (joinLabel (cellLabel s (l.cap k)) (l.capLab k)) l.ctlLab))) l.next
   | load (r : Reg) (k : Reg) (off : Reg) (order : Order) (ty : Nat) (width : Nat) :
@@ -241,15 +243,18 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (C
   | pick (k : Reg) (i : Reg) :
       Exec hw s c l d tl (.pick k i) none ((l.withCap k (((s.held c)[l.reg i]?).getD noCap)).withCapLab k (joinLabel
         (joinLabel (l.lab i) l.ctlLab) s.shapeLab))
-  | quarantine (k : Reg) : Exec hw s c l d tl (.quarantine k) (some (.quarantine c (l.cap k))) l.next
-  | revoke (k : Reg) : Exec hw s c l d tl (.revoke k) (some (.revoke c (l.cap k))) l.next
+  | quarantine (k : Reg) : Exec hw s c l d tl (.quarantine k) (some (.quarantine c (l.cap k)
+      (joinLabel (joinLabel (cellLabel s (l.cap k)) (l.capLab k)) l.ctlLab))) l.next
+  | revoke (k : Reg) : Exec hw s c l d tl (.revoke k) (some (.revoke c (l.cap k)
+      (joinLabel (joinLabel (cellLabel s (l.cap k)) (l.capLab k)) l.ctlLab))) l.next
   | erase (k : Reg) : Exec hw s c l d tl (.erase k) (some (.erase c (l.cap k))) l.next
   | persist (k : Reg) : Exec hw s c l d tl (.persist k) (some (.persist c (l.cap k))) l.next
   | protect (k : Reg) : Exec hw s c l d tl (.protect k) (some (.protect c (l.cap k))) l.next
   | spawn (r : Reg) (dom : Nat) : Exec hw s c l d tl (.spawn r dom) (some (.spawn c (l.reg r) dom)) l.next
   | join (r : Reg) : s.ended (l.reg r) = true → Exec hw s c l d tl (.join r) (some (.join c (l.reg r))) l.next
-  | stop : Exec hw s c l d tl .stop (some (.endCtx c)) l
-  | switchDomain (dom : Nat) : Exec hw s c l d tl (.switchDomain dom) (some (.switchDomain c dom)) l.cleared
+  | stop : Exec hw s c l d tl .stop (some (.endCtx c l.ctlLab)) l
+  | switchDomain (dom : Nat) : Exec hw s c l d tl (.switchDomain dom)
+      (some (.switchDomain c dom l.ctlLab)) l.cleared
   | clock (r : Reg) (v : Nat) : (hw.isolated (s.dom c) = true → v = s.elapsed (s.dom c)) ∧ (hw.isolated (s.dom c) =
     false → v = hw.wall tl) →
       Exec hw s c l d tl (.clock r) (some (.clockRead c v)) (l.set r v (joinLabel (1 <<< 64) l.ctlLab)).next
@@ -289,7 +294,9 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (C
   | flushTiming : Exec hw s c l d tl .flushTiming none l.next
   | preempt (r : Reg) : l.reg r ≠ c ∧ s.started (l.reg r) = true ∧ s.ended (l.reg r) = false ∧ (∀ lk rk, s.locks lk ≠
     some (l.reg r, rk)) ∧ (∀ lk, s.ticket (l.reg r) lk = none) →
-      Exec hw s c l d tl (.preempt r) (some (.preempt c (l.reg r))) (l.set r (distinct (s.held (l.reg r))).length
+      Exec hw s c l d tl (.preempt r) (some (.preempt c (l.reg r)
+        (joinLabel (joinLabel ((s.held (l.reg r)).foldl (fun a h => joinLabel a (cellLabel s h)) 0) (l.lab r))
+          l.ctlLab))) (l.set r (distinct (s.held (l.reg r))).length
         (joinLabel (1 <<< 64) l.ctlLab)).next
     /-- A failed allocation: the provider may refuse any allocation (it need not say why, and a request no base admits
       or one of size zero always fails); the instruction still runs, creates nothing, and the handle register gets
@@ -382,8 +389,8 @@ def visibleTo (s : State) : Option Step → Bool
   | some (.allocFail ..) => false
   | some (.free _ via _ _) => s.sharedCells.contains via.loc
   | some (.erase _ via) => s.sharedCells.contains via.loc
-  | some (.quarantine _ via) => s.sharedCells.contains via.loc
-  | some (.revoke _ via) => s.sharedCells.contains via.loc
+  | some (.quarantine _ via shp) => s.sharedCells.contains via.loc
+  | some (.revoke _ via shp) => s.sharedCells.contains via.loc
   | some (.protect _ via) => s.sharedCells.contains via.loc
   | some (.wrap _ _ dest) => s.sharedCells.contains dest
   | some (.ctEq _ a b _) => s.sharedCells.contains a.loc || s.sharedCells.contains b.loc

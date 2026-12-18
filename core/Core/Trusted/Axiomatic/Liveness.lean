@@ -99,7 +99,7 @@ def chainSteps (xs : Nat → Execution) (outside : Ctx → Bool) (a b : Nat) : N
 /-- Context `c` has not ended since the last crash in `y`: every end of it, and every forced exit of it, lies
     before a crash (as A's `ended`, which both set). -/
 def Execution.NotEnded (y : Execution) (c : Ctx) : Prop :=
-  ∀ i, (y.event i = some (.endCtx c) ∨ ∃ c₀ hs, y.event i = some (.preempt c₀ c hs)) →
+  ∀ i shp, (y.event i = some (.endCtx c shp) ∨ ∃ c₀ hs shp, y.event i = some (.preempt c₀ c hs shp)) →
     ∃ k, i < k ∧ y.event k = some .crash
 
 /-- An infinite chain in `E`: each execution extends the one before by exactly one event. -/

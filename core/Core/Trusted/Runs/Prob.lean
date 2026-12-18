@@ -258,9 +258,9 @@ def ProgressEnabled (code : Code) (decl : Decl) (hw : Hw) (u : CSys) (c : Ctx) :
     state, as B's `StepsWithoutEndB` counts; starving a context that could progress, and stalling the
     context it waits for, are the fairness premise's affair, not this event's. -/
 def StepsWithoutEnd (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (c : Ctx) (n : Nat) (h : List Choice) : Prop :=
-  (n ≤ actsCount c h ∨ (∃ ch ∈ h, ∃ c₀ v d cell w rd, ch.1 = some (.act c₀ (some (.preempt c₀ c)) v d cell w rd)) ∨
+  (n ≤ actsCount c h ∨ (∃ ch ∈ h, ∃ c₀ v d cell w rd shp, ch.1 = some (.act c₀ (some (.preempt c₀ c shp)) v d cell w rd)) ∨
     ¬ ProgressEnabled code decl hw (lastState u₀ h) c) ∧
-    ∀ ch ∈ h, ∀ v d cell w rd, ch.1 ≠ some (.act c (some (.endCtx c)) v d cell w rd)
+    ∀ ch ∈ h, ∀ v d cell w rd shp, ch.1 ≠ some (.act c (some (.endCtx c shp)) v d cell w rd)
 
 /-- The probabilistic guarantees of `code` from `u₀` at level `ℓ`: the declared random weights are positive;
     and for every valid adversary (letting each random answer arrive once per ask only where `hw` carries

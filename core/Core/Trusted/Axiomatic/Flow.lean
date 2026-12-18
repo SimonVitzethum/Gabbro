@@ -82,7 +82,7 @@ keeps it does not erase — has been overwritten since (an erasure or a creation
 crash came since outside the durable region; this part follows the order of the execution, as A follows its trace.
 Outside data carries no secret of the domain. -/
 def Erasure (x : Execution) (outside : Ctx → Bool) : Prop :=
-  (∀ i c d', x.event i = some (.switchDomain c d') → ∀ d, x.DomainAt c i d →
+  (∀ i c d' shp, x.event i = some (.switchDomain c d' shp) → ∀ d, x.DomainAt c i d →
     ∀ w h e a dur, x.event w = some (.access h e a dur) → e.kind.writes = true → 0 < e.label →
       x.DomainAt e.ctx w d → w < i →
         (∃ z, ((∃ c h, x.event z = some (.erase c h) ∧ x.Covers h e.loc) ∧ Hb x w z ∧ Hb x z i) ∨
@@ -90,7 +90,7 @@ def Erasure (x : Execution) (outside : Ctx → Bool) : Prop :=
               kind purpose d ly shp) ∧ base ≤ e.loc ∧ e.loc < base + size ∧ ¬ x.KeepsAt z) ∨
             ∃ v, x.Faults z e.loc v ∧ v = 0) ∧ w < z ∧ z < i)) ∨
         (x.CrashBetween w i ∧ ∀ b n, x.durRegion = some (b, n) → ¬ (b ≤ e.loc ∧ e.loc < b + n))) ∧
-  ∀ i c d', x.event i = some (.switchDomain c d') → ∀ d, x.DomainAt c i d →
+  ∀ i c d' shp, x.event i = some (.switchDomain c d' shp) → ∀ d, x.DomainAt c i d →
     ∀ w h e a dur, x.event w = some (.access h e a dur) → e.kind.writes = true → outside e.ctx = false → w < i →
       (∃ n size label kind purpose, x.Created n h.base size h.gen d label kind purpose ∧ 0 < label) →
       (∀ u c' size' gen' o' l' k' p' d'' ly' shp, w < u → u < i →

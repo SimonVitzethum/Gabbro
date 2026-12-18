@@ -159,15 +159,15 @@ def heldStep (c : Ctx) (hs : List Handle) : Ev → List Handle
   | .alloc c' base _ gen .. => if c' = c then ⟨base, gen, true⟩ :: hs else hs
   | .free c' h _ _ => if c' = c then hs.filter fun h' => h' ≠ h else hs
   | .grant c' d h _ _ => if d = c then h :: hs else if c' = c then hs.filter fun h' => h' ≠ h else hs
-  | .quarantine c' h => if c' = c then hs.filter fun h' => h' ≠ h else hs
-  | .revoke c' h => if c' = c then hs.filter fun h' => h' ≠ h else hs
+  | .quarantine c' h shp => if c' = c then hs.filter fun h' => h' ≠ h else hs
+  | .revoke c' h shp => if c' = c then hs.filter fun h' => h' ≠ h else hs
   | .protect c' h => if c' = c then hs.map fun h' => if h' = h then { h' with write := false } else h'
       else hs
   | .share _ d h _ => if d = c then h :: hs else hs
-  | .endCtx c' => if c' = c then [] else hs
-  | .switchDomain c' _ => if c' = c then [] else hs
+  | .endCtx c' shp => if c' = c then [] else hs
+  | .switchDomain c' _ shp => if c' = c then [] else hs
   | .crash => []
-  | .preempt c₀ c' hs' => if c' = c then [] else if c₀ = c then hs ++ hs' else hs
+  | .preempt c₀ c' hs' shp => if c' = c then [] else if c₀ = c then hs ++ hs' else hs
   | _ => hs
 /-- The handles context `c` holds before event `n`, in order: the events before `n` applied in the order of
     their indices, the order in which the run takes them. A `pick` reads its handle from this list. -/
@@ -461,8 +461,8 @@ structure Runtime (x : Execution) : Prop where
     /-- A context is joined only once it has ended in the same start: every join has an end or a forced exit of the
     joined context before it with no crash between (so
       it synchronises with the join, `Sw`). -/
-  joinEnded : ∀ j c c', x.event j = some (.join c c') → ∃ e, (x.event e = some (.endCtx c') ∨
-    ∃ c₀ hs, x.event e = some (.preempt c₀ c' hs)) ∧ e < j ∧ ∀ k, e < k → k < j → x.event k ≠ some .crash
+  joinEnded : ∀ j c c', x.event j = some (.join c c') → ∃ e shp, (x.event e = some (.endCtx c' shp) ∨
+    ∃ c₀ hs shp, x.event e = some (.preempt c₀ c' hs shp)) ∧ e < j ∧ ∀ k, e < k → k < j → x.event k ≠ some .crash
   /-- A context acquires a lock only after waiting for it since its last acquisition and the last crash. -/
   waitBeforeAcquire : ∀ a c l r, x.event a = some (.lockAcquire c l r) →
     ∃ w, x.event w = some (.lockWait c l) ∧ Hb x w a ∧ ¬ x.CrashBetween w a ∧

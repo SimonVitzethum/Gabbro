@@ -55,11 +55,12 @@ def Step.apply (s : State) : Step → State
       { s with shapeLab := s.shapeLab ||| shape,
                held := upd (upd s.held c ((s.held c).filter fun x => decide (x ≠ cap))) d (cap :: s.held d),
                sharedCells := cap.loc :: s.sharedCells }
-  | .quarantine c via =>
+  | .quarantine c via shp =>
       { s with
+        shapeLab := s.shapeLab ||| shp
         cells := upd s.cells via.loc ((s.cells via.loc).map fun (cell : Cell) => { cell with state := .quarantined })
         held := upd s.held c ((s.held c).filter fun x => x ≠ via) }
-  | .endCtx c => { s with ended := upd s.ended c true, held := upd s.held c [] }
+  | .endCtx c shp => { s with shapeLab := s.shapeLab ||| shp, ended := upd s.ended c true, held := upd s.held c [] }
   | .spawn c c' d =>
       { s with
         dom := upd s.dom c' d
@@ -67,7 +68,7 @@ def Step.apply (s : State) : Step → State
         startDom := upd s.startDom c' d
         spawner := upd s.spawner c' (some c) }
   | .join .. => s
-  | .switchDomain c d => { s with dom := upd s.dom c d, held := upd s.held c [], }
+  | .switchDomain c d shp => { s with shapeLab := s.shapeLab ||| shp, dom := upd s.dom c d, held := upd s.held c [], }
   | .clockRead .. => s
   | .crypto c key nonce _ _ dur =>
       ({ s with
@@ -100,8 +101,9 @@ def Step.apply (s : State) : Step → State
       { s with held := upd s.held c ((s.held c).map fun cap =>
           if cap = via then { cap with write := false } else cap) }
   | .fence c _ => { s with bypass := s.bypass.map fun p => if p.1 = c then (p.1, p.2.1, p.2.2.1, true) else p }
-  | .revoke c via =>
+  | .revoke c via shp =>
       { s with
+        shapeLab := s.shapeLab ||| shp
         revoked := (via.loc, via.gen) :: s.revoked
         devCache := (match s.cells via.loc with
           | some cell => if cell.gen = via.gen then (via.loc, via.gen, cell.size) :: s.devCache else s.devCache
@@ -169,8 +171,8 @@ def Step.apply (s : State) : Step → State
   | .writeBack l =>
       { s with durable := upd s.durable l (s.word l), dirty := s.dirty.filter fun p => !decide (p.1 = l) }
   | .glitch .. => s
-  | .preempt c c' =>
-      { s with ended := upd s.ended c' true, held := upd (upd s.held c (s.held c ++ s.held c')) c' [],
+  | .preempt c c' shp =>
+      { s with shapeLab := s.shapeLab ||| shp, ended := upd s.ended c' true, held := upd (upd s.held c (s.held c ++ s.held c')) c' [],
                sharedCells := (s.held c').map Cap.loc ++ s.sharedCells, forced := c' :: s.forced }
   | .devWrite c via ev =>
       ({ s with

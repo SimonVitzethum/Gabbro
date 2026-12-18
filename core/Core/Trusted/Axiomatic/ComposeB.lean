@@ -70,8 +70,8 @@ def SysExecB (E : Nat → Execution → Prop) (qlabel : Nat → Nat → Nat) (au
   (∀ k, k < n → E k (xs k)) ∧
   (∀ k i j, dlv k i j = true → k < n ∧ ∃ c m ch r a x, (xs k).event i = some (.send c m ch r a) ∧
     wireOf w k ch = some x ∧
-    (∀ i', i' < j → ((xs x.prog).event i' = some (.endCtx x.dst) ∨
-      ∃ c₀ hs, (xs x.prog).event i' = some (.preempt c₀ x.dst hs)) →
+    (∀ i' shp, i' < j → ((xs x.prog).event i' = some (.endCtx x.dst shp) ∨
+      ∃ c₀ hs shp, (xs x.prog).event i' = some (.preempt c₀ x.dst hs shp)) →
       ∃ k', i' < k' ∧ k' < j ∧ (xs x.prog).event k' = some .crash) ∧
     ∃ m'', (xs x.prog).event j = some (.recv x.dst m'') ∧ m''.qid = x.qid ∧
       m''.label = qlabel x.prog x.qid ∧ (auth x.prog = true → m''.payload = m.payload)) ∧

@@ -64,15 +64,15 @@ inductive Ev where
   /-- The handle moves from `c` to `d`. -/
   | grant (c d : Ctx) (h : Handle) (auth : Option Nat) (shape : Nat)
   /-- The cell of the handle is quarantined: no further use. -/
-  | quarantine (c : Ctx) (h : Handle)
+  | quarantine (c : Ctx) (h : Handle) (shape : Nat)
   /-- A context ends. -/
-  | endCtx (c : Ctx)
+  | endCtx (c : Ctx) (shape : Nat)
   /-- A context creates the context `c'` in domain `d`. -/
   | spawn (c c' d : Nat)
   /-- A context waits for the end of `c'`. -/
   | join (c c' : Ctx)
   /-- A context changes its domain. -/
-  | switchDomain (c : Ctx) (d : Nat)
+  | switchDomain (c : Ctx) (d : Nat) (shape : Nat)
   /-- A clock reading. -/
   | clockRead (c : Ctx) (observed : Nat)
   /-- A cryptographic operation with a key handle, an optional nonce (its cell and the value read from it),
@@ -96,7 +96,7 @@ inductive Ev where
   /-- A memory fence. -/
   | fence (c : Ctx) (order : Order)
   /-- A lent handle is revoked. -/
-  | revoke (c : Ctx) (h : Handle)
+  | revoke (c : Ctx) (h : Handle) (shape : Nat)
   /-- The contents of the handle's cell are erased to zero. -/
   | erase (c : Ctx) (h : Handle)
   /-- The context reaches the point `p`. -/
@@ -132,7 +132,7 @@ inductive Ev where
   | glitch (c : Ctx) (pc r v : Nat) (h : Handle)
   /-- Context `c` forces context `c'` out: `c'` ends between two of its instructions, and the handles `hs` it
       held pass to `c`. -/
-  | preempt (c c' : Ctx) (hs : List Handle)
+  | preempt (c c' : Ctx) (hs : List Handle) (shape : Nat)
   /-- An allocation of `c` the provider refuses (always one no base admits): nothing is created, and the acting
       context receives the empty handle. In the program order of `c`, like an allocation. -/
   | allocFail (c : Ctx) (size : Nat) (label : Nat) (kind : CellKind) (purpose dur : Nat)
@@ -169,7 +169,7 @@ def Ev.ctx : Ev → Ctx
   | .recv c .. => c
   | .grant c .. => c
   | .quarantine c .. => c
-  | .endCtx c => c
+  | .endCtx c shp => c
   | .spawn c .. => c
   | .join c .. => c
   | .switchDomain c .. => c

@@ -93,7 +93,7 @@ def Code.ClockFree (code : Code) : Prop :=
 /-- Every context of the program that acted has ended, by itself or forced out. -/
 def Execution.Complete (x : Execution) (outside : Ctx → Bool) : Prop :=
   ∀ c, outside c = false → (∃ i e, x.event i = some e ∧ e.ctx = c ∧ e.ofHw = false) →
-    ∃ i, x.event i = some (.endCtx c) ∨ ∃ c₀ hs, x.event i = some (.preempt c₀ c hs)
+    ∃ i shp, x.event i = some (.endCtx c shp) ∨ ∃ c₀ hs shp, x.event i = some (.preempt c₀ c hs shp)
 
 /-- A message sent. -/
 def Ev.isSend : Ev → Bool
@@ -134,7 +134,7 @@ def Execution.CourseCand (x : Execution) (outside : Ctx → Bool) (c n i : Nat) 
 in that start. The course ends with the end; an answer arriving afterwards is input without course effect
 (the ended context takes no program step), kept in `InputViewIn` only as an input. -/
 def Execution.InCourse (x : Execution) (outside : Ctx → Bool) (c n i : Nat) : Prop :=
-  x.CourseCand outside c n i ∧ ∀ j < i, x.startOf j = n → x.event j ≠ some (.endCtx c)
+  x.CourseCand outside c n i ∧ ∀ j < i shp, x.startOf j = n → x.event j ≠ some (.endCtx c shp)
 
 /-- `es` is the course of context `c` in start `n` of the machine: its events there and the handles outside
     parties give it, in the order of the execution, each without the indices of other events and without its
@@ -191,19 +191,19 @@ def Ev.renamed (θ : Nat → Nat) : Ev → Ev
       { e with loc := if h.base ≤ e.loc then instBase θ h.base h.gen + (e.loc - h.base)
         else addrRenamed θ e.loc } a d
   | .grant c d' h a shp => .grant c d' (h.renamed θ) a shp
-  | .quarantine c h => .quarantine c (h.renamed θ)
+  | .quarantine c h shp => .quarantine c (h.renamed θ) shp
   | .crypto c k n p a d f => .crypto c (k.renamed θ) (n.map fun q => (addrRenamed θ q.1, q.2)) p a d f
   | .wrap c k dest => .wrap c (k.renamed θ) (addrRenamed θ dest)
   | .ctEq c a b d x y => .ctEq c (a.renamed θ) (b.renamed θ) d x y
   | .protect c h => .protect c (h.renamed θ)
-  | .revoke c h => .revoke c (h.renamed θ)
+  | .revoke c h shp => .revoke c (h.renamed θ) shp
   | .erase c h => .erase c (h.renamed θ)
   | .persist c h => .persist c (h.renamed θ)
   | .share c d' h shp => .share c d' (h.renamed θ) shp
   | .fault l v => .fault (addrRenamed θ l) v
   | .writeBack l => .writeBack (addrRenamed θ l)
   | .glitch c pc r v h => .glitch c pc r v (h.renamed θ)
-  | .preempt c c' hs => .preempt c c' (hs.map (Handle.renamed θ))
+  | .preempt c c' hs shp => .preempt c c' shp (hs.map (Handle.renamed θ)) shp
   | e => e
 
 /-- Under the injective renaming `θ` of the instances of `x`, the inputs from outside the start `n` of

@@ -10,7 +10,7 @@ def sharedIn (evs : List Ev) (loc : Nat) : Bool :=
   evs.any fun e => match e with
     | .share _ _ h _ => h.base == loc
     | .grant _ _ h _ _ => h.base == loc
-    | .preempt _ _ hs => hs.any fun h => h.base == loc
+    | .preempt _ _ hs shp => hs.any fun h => h.base == loc
     | _ => false
 /-- The word `l` lies in the durable region `dur`, as A's `State.inDurable`. -/
 def inDurableB (dur : Option (Nat × Nat)) (l : Nat) : Bool :=
@@ -28,8 +28,8 @@ def visibleAfter (dur : Option (Nat × Nat)) (evs : List Ev) : Ev → Bool
   | .alloc _ base _ _ _ _ _ _ _ _ _ => true
   | .free _ h _ _ => true
   | .erase _ h => sharedIn evs h.base
-  | .quarantine _ h => sharedIn evs h.base
-  | .revoke _ h => sharedIn evs h.base
+  | .quarantine _ h shp => sharedIn evs h.base
+  | .revoke _ h shp => sharedIn evs h.base
   | .protect _ h => sharedIn evs h.base
   | .wrap _ _ dest => sharedIn evs dest
   | .ctEq _ a b _ _ _ => sharedIn evs a.base || sharedIn evs b.base
@@ -111,7 +111,7 @@ def ContinuesUntimed (E : Execution → Prop) (outside : Ctx → Bool) (dur : Op
 def Ev.touchesAt (e : Ev) (a : Nat) : Bool :=
   match e with
   | .alloc _ base size .. => decide (base ≤ a ∧ a < base + size)
-  | .free _ h _ _ | .erase _ h | .persist _ h | .quarantine _ h | .revoke _ h | .protect _ h
+  | .free _ h _ _ | .erase _ h | .persist _ h | .quarantine _ h shp | .revoke _ h shp | .protect _ h
     | .grant _ _ h _ _ | .share _ _ h _ => h.base ≤ a
   | .access _ ev _ _ => ev.loc == a
   | .crypto _ key nonce .. => key.base ≤ a ||
@@ -120,13 +120,13 @@ def Ev.touchesAt (e : Ev) (a : Nat) : Bool :=
   | .ctEq _ x y .. => x.base == a || y.base == a
   | .fault l _ => l == a
   | .writeBack l => l == a
-  | .endCtx _ | .preempt .. | .spec .. | .switchDomain .. => true
+  | .endCtx _ shp | .preempt .. | .spec .. | .switchDomain .. => true
   | _ => false
 /-- An event `x` changes the state machine B's transient run `e` reads. -/
 def Ev.probeTouchesEv (p x : Ev) : Bool :=
   match p with
   | .spec c .. => match x with
-    | .recv d _ | .glitch d .. | .protect d _ | .switchDomain d _ | .endCtx d => d == c
+    | .recv d _ | .glitch d .. | .protect d _ | .switchDomain d _ shp | .endCtx d shp => d == c
     | .grant _ d _ _ _ | .share _ d _ _ | .spawn _ d _ => d == c
     | .access _ e .. => e.kind.writes
     | .alloc .. | .free .. | .erase .. | .persist .. | .quarantine .. | .revoke .. | .crypto ..
@@ -164,7 +164,7 @@ noncomputable def implB (code : Code) (E : Execution → Prop) (outside : Ctx �
     | some (.drainDev _, _) => openInstr outside evs c
     | _ => false
   equiv a b := (a.map Ev.untimed).Perm (b.map Ev.untimed) ∧
-    (∀ c, (a.filter fun e => e.ctx == c).map Ev.untimed =
+    (∀ c shp, (a.filter fun e => e.ctx == c).map Ev.untimed =
       (b.filter fun e => e.ctx == c).map Ev.untimed) ∧
     ContinuesUntimed E outside dur a b ∧ ContinuesUntimed E outside dur b a
   faultLoc l := match l with | some (.fault a _, _) => some a | _ => none
@@ -172,6 +172,6 @@ noncomputable def implB (code : Code) (E : Execution → Prop) (outside : Ctx �
   probeTouches e x := match e, x with
     | some (pe, _), some (xe, _) => pe.probeTouchesEv xe | _, _ => true
   strikes l := match l with | some (.glitch c .., _) => some c | _ => none
-  forces l := match l with | some (.preempt _ c' _, _) => some c' | _ => none
+  forces l := match l with | some (.preempt _ c' _ shp, _) => some c' | _ => none
   endsAll l := match l with | some (.crash, _) => true | _ => false
 end Gabbro.Core.Axiomatic
