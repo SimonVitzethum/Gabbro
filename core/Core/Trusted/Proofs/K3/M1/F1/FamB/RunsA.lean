@@ -124,7 +124,10 @@ theorem f1_ctx_eq_zero {head : Nat} {qlab : Nat → Nat} {u : CSys} (hu : f1AInv
 theorem f1RefInv_tick {qlab : Nat → Nat} {s : State} (hs : f1RefInv qlab s) (c : Ctx) (d : Nat) (rd : Bool) :
     f1RefInv qlab (Step.apply s (.tick c d rd)) := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12⟩ := hs
-  exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12⟩
+  refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, ?_⟩
+  show s.devPending.filter (fun p => p.2.1 ≠ l) = []
+  rw [h12]
+  rfl
 
 /-- A transient run keeps the reference invariant: it charges the elapsed time only. -/
 theorem f1RefInv_spec {qlab : Nat → Nat} {s : State} (hs : f1RefInv qlab s) (c : Ctx) (pc n cell w : Nat)
@@ -399,9 +402,9 @@ theorem cstep_f1_class {C : Code} {d : Decl} {head lbl ch : Nat} {qlab : Nat →
       · refine f1_allowed_emit (head := head) (u := u) ?_
         refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩))))
     · refine ⟨⟨f1RefInv_fault href l v, hpcInv, hpcOther, hctlInv⟩, ?_, ?_⟩
-      · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨l, v, rfl, hv⟩)))))
+      · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨l, v, rfl, hv⟩))))))
       · refine f1_allowed_emit (head := head) (u := u) ?_
-        refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨l, v, rfl, hv⟩)))))
+        refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨l, v, rfl, hv⟩))))))
   | spec hfin hout hstarted hended hpcEq hwin htrans =>
     have hc0 := f1_ctx_eq_zero ⟨href, hpcInv, hpcOther, hctlInv⟩ hstarted
     subst hc0

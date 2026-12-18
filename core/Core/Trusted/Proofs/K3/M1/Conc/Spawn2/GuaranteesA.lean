@@ -24,21 +24,21 @@ theorem pm_allowed_ne_access {r : Step} (hr : PmAllowedStep r) {c : Ctx} {cap : 
     {a : Option Msg} {d : Nat} : r ≠ .access c cap ev a d := by
   rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | ⟨c₁, d₁, rd, rfl, -⟩ | ⟨c₁, cell, w, rfl, -⟩ |
     ⟨c₁, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c₁, pc, n, cell, w, sc, ds, rfl, -⟩ |
-    ⟨cell, w, rfl⟩ <;> intro h <;> cases h
+    ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;> intro h <;> cases h
 
 /-- An allowed step at `p_preempt` is no wrap. -/
 theorem pm_allowed_ne_wrap {r : Step} (hr : PmAllowedStep r) {c : Ctx} {key : Cap} {dest : Loc} :
     r ≠ .wrap c key dest := by
   rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | ⟨c₁, d₁, rd, rfl, -⟩ | ⟨c₁, cell, w, rfl, -⟩ |
     ⟨c₁, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c₁, pc, n, cell, w, sc, ds, rfl, -⟩ |
-    ⟨cell, w, rfl⟩ <;> intro h <;> cases h
+    ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;> intro h <;> cases h
 
 /-- An allowed step at `p_preempt` is no constant-time comparison. -/
 theorem pm_allowed_ne_ctEq {r : Step} (hr : PmAllowedStep r) {c : Ctx} {a b : Cap} {d : Nat} :
     r ≠ .ctEq c a b d := by
   rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | ⟨c₁, d₁, rd, rfl, -⟩ | ⟨c₁, cell, w, rfl, -⟩ |
     ⟨c₁, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c₁, pc, n, cell, w, sc, ds, rfl, -⟩ |
-    ⟨cell, w, rfl⟩ <;> intro h <;> cases h
+    ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;> intro h <;> cases h
 
 /-- An allowed step at `p_preempt` is no cryptographic step. -/
 theorem pm_allowed_ne_crypto {r : Step} (hr : PmAllowedStep r) {c : Ctx} {key : Cap}
@@ -46,41 +46,41 @@ theorem pm_allowed_ne_crypto {r : Step} (hr : PmAllowedStep r) {c : Ctx} {key : 
     r ≠ .crypto c key n p al d := by
   rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | ⟨c₁, d₁, rd, rfl, -⟩ | ⟨c₁, cell, w, rfl, -⟩ |
     ⟨c₁, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c₁, pc, n, cell, w, sc, ds, rfl, -⟩ |
-    ⟨cell, w, rfl⟩ <;> intro h <;> cases h
+    ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;> intro h <;> cases h
 
 /-- An allowed step at `p_preempt` is no erasure. -/
 theorem pm_allowed_ne_erase {r : Step} (hr : PmAllowedStep r) {c : Ctx} {via : Cap} :
     r ≠ .erase c via := by
   rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | ⟨c₁, d₁, rd, rfl, -⟩ | ⟨c₁, cell, w, rfl, -⟩ |
     ⟨c₁, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c₁, pc, n, cell, w, sc, ds, rfl, -⟩ |
-    ⟨cell, w, rfl⟩ <;> intro h <;> cases h
+    ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;> intro h <;> cases h
 
 /-- An allowed step at `p_preempt` is no lock acquisition. -/
 theorem pm_allowed_ne_lockAcquire {r : Step} (hr : PmAllowedStep r) {c : Ctx} {l : Nat}
     {rk : Nat} : r ≠ .lockAcquire c l rk := by
   rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | ⟨c₁, d₁, rd, rfl, -⟩ | ⟨c₁, cell, w, rfl, -⟩ |
     ⟨c₁, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c₁, pc, n, cell, w, sc, ds, rfl, -⟩ |
-    ⟨cell, w, rfl⟩ <;> intro h <;> cases h
+    ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;> intro h <;> cases h
 
 /-- An allowed step at `p_preempt` switches no domain. -/
 theorem pm_allowed_ne_switchDomain {r : Step} (hr : PmAllowedStep r) {c : Ctx} {d : Domain} :
     r ≠ .switchDomain c d := by
   rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | ⟨c₁, d₁, rd, rfl, -⟩ | ⟨c₁, cell, w, rfl, -⟩ |
     ⟨c₁, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c₁, pc, n, cell, w, sc, ds, rfl, -⟩ |
-    ⟨cell, w, rfl⟩ <;> intro h <;> cases h
+    ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;> intro h <;> cases h
 
 /-- An allowed step at `p_preempt` requires no point. -/
 theorem pm_allowed_ne_require {r : Step} (hr : PmAllowedStep r) {c : Ctx} {p : Nat} :
     r ≠ .require c p := by
   rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | ⟨c₁, d₁, rd, rfl, -⟩ | ⟨c₁, cell, w, rfl, -⟩ |
     ⟨c₁, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c₁, pc, n, cell, w, sc, ds, rfl, -⟩ |
-    ⟨cell, w, rfl⟩ <;> intro h <;> cases h
+    ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;> intro h <;> cases h
 
 /-- An allowed step at `p_preempt` uses no handle. -/
 theorem pm_allowed_capUsed_none {r : Step} (hr : PmAllowedStep r) : r.capUsed = none := by
   rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | ⟨c₁, d₁, rd, rfl, -⟩ | ⟨c₁, cell, w, rfl, -⟩ |
     ⟨c₁, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c₁, pc, n, cell, w, sc, ds, rfl, -⟩ |
-    ⟨cell, w, rfl⟩ <;> rfl
+    ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;> rfl
 
 /-- No step of an allowed run at `p_preempt` uses a handle. -/
 theorem pm_allowed_bind_capUsed_false {run : Run} (hallowed : ∀ r ∈ run, PmAllowedStep r)
@@ -101,7 +101,7 @@ theorem pm_allowed_not_writesMem {r : Step} (hr : PmAllowedStep r) {l : Loc} :
     ¬ r.WritesMem l := by
   rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | ⟨c₁, d₁, rd, rfl, -⟩ | ⟨c₁, cell, w, rfl, -⟩ |
     ⟨c₁, m, rfl, -, -, -⟩ | rfl | ⟨l₁, rfl⟩ | ⟨c₁, pc, n, cell, w, sc, ds, rfl, -⟩ |
-    ⟨cell, w, rfl⟩ <;> intro h <;> exact h
+    ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;> intro h <;> exact h
 
 /-- Every step of a run satisfying a per-step predicate at every allowed step satisfies it in
     the run. -/
@@ -123,7 +123,7 @@ theorem pm_cells_none_after {init : State} (hinit : ∀ l, init.cells l = none) 
       intro x
       rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | ⟨c₁, d₁, rd, rfl, -⟩ |
         ⟨c₁, cell, w, rfl, -⟩ | ⟨c₁, m, rfl, -, -, -⟩ | rfl | ⟨l₁, rfl⟩ |
-        ⟨c₁, pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ <;>
+        ⟨c₁, pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;>
         first
           | exact hinit x
           | (show (init.cells x).map (fun cell => { cell with state := CellState.freed }) = none
@@ -207,7 +207,7 @@ theorem pm_confinement_hP {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = f
     rcases hev with (⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ |
       ⟨d, cell, w, rfl, -, hst2⟩ | ⟨d, cell, w, rfl, hpcp, -, -⟩ | ⟨d, cell, w, rfl, -⟩ |
       ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ |
-      ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩) <;>
+      ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩) <;>
       simp only [CEv.emit, Option.toList_some, Option.toList_none, List.cons_append,
         List.nil_append] at hk
     · have hlen := (List.getElem?_eq_some_iff.mp hk).1
@@ -286,7 +286,7 @@ theorem pm_crashScoped_hP {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = f
       rcases hev with (⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ |
         ⟨d, cell, w, rfl, -, -⟩ | ⟨d, cell, w, rfl, -, -, -⟩ | ⟨d, cell, w, rfl, -⟩ |
         ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ |
-        ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩) <;>
+        ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩) <;>
         simp only [CEv.emit, Option.toList_some, Option.toList_none, List.cons_append,
           List.nil_append] at hk
       · have hlen := (List.getElem?_eq_some_iff.mp hk).1
