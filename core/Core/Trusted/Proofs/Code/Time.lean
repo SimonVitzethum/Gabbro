@@ -45,6 +45,8 @@ theorem apply_elapsed_other (s : State) (r : Step) (d : Nat) (hc : r ≠ .crash)
   | tick c dur => exact charge_other _ c dur d h
   | spec c _ _ _ _ _ durSum => exact charge_other _ c durSum d h
   | crash => exact absurd rfl hc
+  | drainDev l =>
+    cases hf : s.devPending.find? (fun p => p.2.1 = l) <;> unfold Step.apply <;> rw [hf] <;> rfl
   | _ => rfl
 
 /-- The clock of a time-partitioned domain shows its elapsed time. -/
@@ -93,8 +95,7 @@ theorem cstep_time_isolated {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {
     refine ⟨?_, rfl⟩
     cases r with
     | drainDev l =>
-      unfold Step.apply
-      split <;> rfl
+      cases hf : u.ref.devPending.find? (fun p => p.2.1 = l) <;> unfold Step.apply <;> rw [hf] <;> rfl
     | _ => first | rfl | exact ho.elim
   | glitch _ _ _ _ _ => exact ⟨rfl, rfl⟩
 
