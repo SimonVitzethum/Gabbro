@@ -78,7 +78,7 @@ theorem out_act_free_late {hw : Hw} (hpw : hw.pageWords ≠ 0)
         hreg3f (by omega)
       have hcap1a : ((u.ctl 0).atJoin (elaborateText p_out)).cap 1 = ⟨b, g, true⟩ := hcap1
       have hshp0 : joinLabel (joinLabel (cellLabel u.ref
-            ((u.ctl 0).atJoin (elaborateText p_out)).cap 1)
+            (((u.ctl 0).atJoin (elaborateText p_out)).cap 1))
           (((u.ctl 0).atJoin (elaborateText p_out)).capLab 1))
           (((u.ctl 0).atJoin (elaborateText p_out)).ctlLab) = 0 := by
         rw [hcap1a, cellLabel_progCell hprog]
