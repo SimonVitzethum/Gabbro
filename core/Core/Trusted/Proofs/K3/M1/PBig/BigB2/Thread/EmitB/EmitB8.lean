@@ -77,14 +77,14 @@ theorem genCapLink_24_26 {K : Nat} (h : GenCapRangeB pBigBase (pBigBase + 26) K)
     GenCapRangeB pBigBase (pBigBase + 24) K ∨ LinkPairB pBigBase (pBigBase + 24) K 8 := by
   unfold GenCapRangeB at h
   rcases h with ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩
-  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl, rfl⟩)))
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl, rfl⟩))))
   all_goals exact absurd h2 (by omega)
 
 theorem genCapLink_31_33 {K : Nat} (h : GenCapRangeB pBigBase (pBigBase + 33) K) :
     GenCapRangeB pBigBase (pBigBase + 31) K ∨ LinkPairB pBigBase (pBigBase + 31) K 8 := by
   unfold GenCapRangeB at h
   rcases h with ⟨rfl, -⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩
-  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl, rfl⟩))))
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl, rfl⟩)))))
   all_goals exact absurd h2 (by omega)
 
 /-- An emitting step in address range `pBigBase + 37..pBigBase + 56` keeps the distinctness of active
@@ -597,6 +597,7 @@ theorem basesDistB_silent_2 {M : CodeModel} (F : PBigFacts M) {x : Execution}
       (by intro st hL
           exact (linkPairB_false_at_23 hL).elim)
     exact hE K J hKJ hactK hactJ hlK hlJ
+  · cases hs
   · cases hs with
     | branchTaken r k hr =>
       intro K J hKJ hK' hJ' hlK hlJ
@@ -685,6 +686,7 @@ theorem basesDistB_silent_2 {M : CodeModel} (F : PBigFacts M) {x : Execution}
       (by intro st hL
           exact (linkPairB_false_at_30 hL).elim)
     exact hE K J hKJ hactK hactJ hlK hlJ
+  · cases hs
   · cases hs with
     | branchTaken r k hr =>
       intro K J hKJ hK' hJ' hlK hlJ
