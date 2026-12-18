@@ -308,7 +308,7 @@ theorem hb_append_iff_gen {y : Execution} (hWF : y.WellFormed)
           rw [← hevEq (show s < y.size by omega)] at hsp
           exact hnosp ⟨s, c0, d0, hsj, hsp⟩
         exact Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-          ⟨h, csh, ddsh, shpsh, c, h2, hiEv', hjEv', hbase, hgen, hij2, hnoc', hctx, hnosp'⟩)))))))
+          ⟨h, csh, ddsh, shpsh, c, h2, hiEv', hjEv', hbase, hgen, hij2, hnoc', hctx, hnosp'⟩))))))))
     | @trans i m j h1 h2 ih1 ih2 =>)
       have hzWF := ofList_wellFormed_any (evs := evList y ++ tail) (dom := dom)
         (dur := none)
@@ -423,7 +423,7 @@ theorem hb_append_iff_gen {y : Execution} (hWF : y.WellFormed)
           rw [hevEq (show s < y.size by omega)] at hsp
           exact hnosp ⟨s, c0, d0, hsj, hsp⟩
         exact Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-          ⟨h, csh, ddsh, shpsh, c, h2, hiEv', hjEv', hbase, hgen, hij2, hnoc', hctx, hnosp'⟩)))))))
+          ⟨h, csh, ddsh, shpsh, c, h2, hiEv', hjEv', hbase, hgen, hij2, hnoc', hctx, hnosp'⟩))))))))
     | @trans i m j h1 h2 ih1 ih2 =>)
       have hki : i < m := hWF.hbForward _ _ h1
       have hkj : m < j := hWF.hbForward _ _ h2
