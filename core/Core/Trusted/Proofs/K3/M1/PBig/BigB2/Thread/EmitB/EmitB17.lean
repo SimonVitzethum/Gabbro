@@ -130,10 +130,14 @@ theorem genB_emit_at_else_6b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                 | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
                 | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
                 | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
-              all_goals refine hnocr i _ _ _ _ _ _ ⟨?_, ?_, ?_⟩
-                          · exact ⟨_, _, _, _, hev⟩
-                          · exact cellsAt_alloc_succ (kind := 0) (ly := 0) hev
-                          · intro hcon; cases hcon)
+              all_goals first
+                | exact absurd h1 (by simp only [hpc]; omega)
+                | exact hnocr i _ _ _ _ _ _ ⟨_, _, _, _, hev, cellsAt_alloc_succ (kind := 0) (ly := 0) hev,
+                    by intro hcon; cases hcon⟩
+                | (simp only [TCtl.put, ↓reduceIte, Nat.zero_mod] at hr2; exact absurd rfl hr2)
+                | (rcases hdisj with hneg | hneg <;> first
+                     | exact hneg (Or.inr ⟨st2, h1, hr2⟩)
+                     | exact (hneg rfl).elim)))
       | (rcases hdisj with hneg | hneg <;> first
            | exact hneg hK
            | exact (hneg (by
@@ -157,11 +161,11 @@ theorem genB_emit_at_else_6b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                   | (apply hneg
                      try simp only [TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared, TCtl.atJoin,
                        ↓reduceIte]; done)
-                  | (refine hnocr i _ _ _ _ _ _ ⟨?_, ?_, ?_⟩
-                          · exact ⟨_, _, _, _, hev⟩
-                          · exact cellsAt_alloc_succ (kind := 0) (ly := 0) hev
-                          · intro hcon; cases hcon)
+                  | exact hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, cellsAt_alloc_succ hev,
+                      fun hcon => by cases hcon⟩
               · first
+                  | exact hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, cellsAt_alloc_succ hev,
+                      fun hcon => by cases hcon⟩
                   | (apply hneg
                      exact Or.inr ⟨s2, hL, hr⟩)
                   | (unfold LinkPair LinkPairB at hL
@@ -172,10 +176,6 @@ theorem genB_emit_at_else_6b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                   | (apply hneg
                      try simp only [TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared, TCtl.atJoin,
                        ↓reduceIte]; done)
-                  | (refine hnocr i _ _ _ _ _ _ ⟨?_, ?_, ?_⟩
-                          · exact ⟨_, _, _, _, hev⟩
-                          · exact cellsAt_alloc_succ (kind := 0) (ly := 0) hev
-                          · intro hcon; cases hcon)
 ))
 
 end Gabbro.Core.Goal.M1.BigB
