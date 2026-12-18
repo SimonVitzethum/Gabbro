@@ -41,7 +41,7 @@ theorem priv_act_mid_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults 
         ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
-      have hlb : joinLabel (joinLabel (((u.ctl 0).atJoin (elaborateText p_priv)).msg 1).elim
+      have hlb : joinLabel (joinLabel ((((u.ctl 0).atJoin (elaborateText p_priv)).msg 1).elim
           0 Msg.label) (((u.ctl 0).atJoin (elaborateText p_priv)).msgLab 1))
           (((u.ctl 0).atJoin (elaborateText p_priv)).ctlLab)) = 0 := by
         have hmsgLab1 : ((u.ctl 0).atJoin (elaborateText p_priv)).msgLab 1 = 0 :=
@@ -52,7 +52,7 @@ theorem priv_act_mid_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults 
           | some m => exact (ctlBook_atJoin hbook).2.2.2.2.2.2 m hmsg
         simp only [helim, hmsgLab1, ctlLab_atJoin_zero hbook, joinLabel, Nat.or_zero,
           Nat.zero_or]
-      refine ⟨⟨refCore_actRef hcore (Or.inl rfl) 0 _ _,
+      refine ⟨⟨refCore_actRef hcore (Or.inl rfl) 0 _ false,
         fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
         hendedOther, ctlBook_set_next (ctlBook_atJoin hbook) hlb,
         ⟨?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hpend⟩, ?_⟩
@@ -129,7 +129,7 @@ theorem priv_act_mid_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults 
         ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
-      refine ⟨⟨refCore_actRef hcore (Or.inl rfl) 0 _ _,
+      refine ⟨⟨refCore_actRef hcore (Or.inl rfl) 0 _ true,
         fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
         hendedOther, ctlBook_take (ctlBook_atJoin hbook)
           (fun m hm => newest_label_zero hcore hm),
@@ -165,7 +165,7 @@ theorem priv_act_mid_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults 
         ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
-      have hlb : joinLabel (joinLabel (((u.ctl 0).atJoin (elaborateText p_priv)).msg 1).elim
+      have hlb : joinLabel (joinLabel ((((u.ctl 0).atJoin (elaborateText p_priv)).msg 1).elim
           0 Msg.label) (((u.ctl 0).atJoin (elaborateText p_priv)).msgLab 1))
           (((u.ctl 0).atJoin (elaborateText p_priv)).ctlLab)) = 0 := by
         have hmsgLab1 : ((u.ctl 0).atJoin (elaborateText p_priv)).msgLab 1 = 0 :=
@@ -176,7 +176,7 @@ theorem priv_act_mid_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults 
           | some m => exact (ctlBook_atJoin hbook).2.2.2.2.2.2 m hmsg
         simp only [helim, hmsgLab1, ctlLab_atJoin_zero hbook, joinLabel, Nat.or_zero,
           Nat.zero_or]
-      refine ⟨⟨refCore_actRef hcore (Or.inl rfl) 0 _ _,
+      refine ⟨⟨refCore_actRef hcore (Or.inl rfl) 0 _ false,
         fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
         hendedOther, ctlBook_set_next (ctlBook_atJoin hbook) hlb,
         ⟨?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hpend⟩, ?_⟩
@@ -223,7 +223,7 @@ theorem priv_act_mid_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults 
         simp only [show ((u.ctl 0).atJoin (elaborateText p_priv)).lab 2 = 0 from hbook.1 2,
           show ((u.ctl 0).atJoin (elaborateText p_priv)).lab 8 = 0 from hbook.1 8, ctlLab_atJoin_zero hbook, joinLabel,
           Nat.or_zero, Nat.zero_or]
-      refine ⟨⟨refCore_actRef hcore (Or.inl rfl) 0 _ _,
+      refine ⟨⟨refCore_actRef hcore (Or.inl rfl) 0 _ false,
         fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
         hendedOther, ctlBook_set_next (ctlBook_atJoin hbook) hlb,
         ⟨?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hpend⟩, ?_⟩
@@ -270,7 +270,7 @@ theorem priv_act_mid_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults 
         simp only [show ((u.ctl 0).atJoin (elaborateText p_priv)).lab 5 = 0 from hbook.1 5,
           show ((u.ctl 0).atJoin (elaborateText p_priv)).lab 4 = 0 from hbook.1 4, ctlLab_atJoin_zero hbook, joinLabel,
           Nat.or_zero, Nat.zero_or]
-      refine ⟨⟨refCore_actRef hcore (Or.inl rfl) 0 _ _,
+      refine ⟨⟨refCore_actRef hcore (Or.inl rfl) 0 _ false,
         fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
         hendedOther, ctlBook_set_next (ctlBook_atJoin hbook) hlb,
         ⟨?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hpend⟩, ?_⟩
@@ -318,7 +318,7 @@ theorem priv_act_mid_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults 
         simp only [show ((u.ctl 0).atJoin (elaborateText p_priv)).lab 3 = 0 from hbook.1 3,
           show ((u.ctl 0).atJoin (elaborateText p_priv)).lab 5 = 0 from hbook.1 5, ctlLab_atJoin_zero hbook, joinLabel,
           Nat.or_zero, Nat.zero_or]
-      refine ⟨⟨refCore_actRef hcore (Or.inl rfl) 0 _ _,
+      refine ⟨⟨refCore_actRef hcore (Or.inl rfl) 0 _ false,
         fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
         hendedOther, ctlBook_set_next (ctlBook_atJoin hbook) hlb,
         ⟨?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hpend⟩, ?_⟩
@@ -360,7 +360,7 @@ theorem priv_act_mid_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults 
         ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
-      refine ⟨⟨refCore_actRef hcore (Or.inl rfl) 0 _ _,
+      refine ⟨⟨refCore_actRef hcore (Or.inl rfl) 0 _ false,
         fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
         hendedOther, ctlBook_set_next (ctlBook_atJoin hbook) (ctlLab_atJoin_zero hbook),
         ⟨?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hpend⟩, ?_⟩
@@ -401,7 +401,7 @@ theorem priv_act_mid_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults 
         ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
-      refine ⟨⟨refCore_actRef hcore (Or.inl rfl) 0 _ _,
+      refine ⟨⟨refCore_actRef hcore (Or.inl rfl) 0 _ false,
         fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
         hendedOther, ctlBook_set_next (ctlBook_atJoin hbook) (ctlLab_atJoin_zero hbook),
         ⟨?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hpend⟩, ?_⟩
