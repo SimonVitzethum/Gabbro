@@ -62,7 +62,7 @@ theorem pm_refines_aux {M : CodeModel} (hE : M.elaborate = elaborateText) {h : H
             ⟨hlab, -, hpcv, -⟩ | ⟨hlab, -, hpcv, -⟩ |             ⟨hlab, -, hvpc5, -, -, -⟩ |
             ⟨hlab, -, hpcv, -, -, -⟩ | ⟨hlab, -, hvpc9, hst2f, hend2f, hvpc0keep⟩ |
             ⟨hlab, -, hvpc8, -, -, -⟩ | ⟨c, m, hlab, -⟩ | ⟨hlab, -, -⟩ |
-            ⟨x, hlab, -⟩ | ⟨c, pc, n, sc, ds, hlab, -⟩ | ⟨cell, wt, hlab, -⟩
+            ⟨x, hlab, -⟩ | ⟨c, pc, n, sc, ds, hlab, -⟩ | ⟨cell, wt, hlab, -⟩ | ⟨x, hlab, -⟩
           · -- silent instruction (const) alone is a unit
             subst hlab
             have hDone : Done (impl M p_preempt h) 0 u :=
@@ -270,6 +270,13 @@ theorem pm_refines_aux {M : CodeModel} (hE : M.elaborate = elaborateText) {h : H
             obtain ⟨t', obs', hrun', hequiv', hhoist', hinv'⟩ :=
               ihmain ls' hlen' hu' hpathrest
             refine ⟨t', _, IRun.cons (IStep.env hstep FamB.impl_actor_noise)
+              (fun c hc => by cases hc) hrun', hequiv', ?_, hinv'⟩
+            exact FamB.hoist_append_left hhoist'
+          · -- drain: one environment step
+            subst hlab
+            obtain ⟨t', obs', hrun', hequiv', hhoist', hinv'⟩ :=
+              ihmain ls' hlen' hu' hpathrest
+            refine ⟨t', _, IRun.cons (IStep.env hstep pm_actor_drain)
               (fun c hc => by cases hc) hrun', hequiv', ?_, hinv'⟩
             exact FamB.hoist_append_left hhoist'
   intro ls s t hu hpath
