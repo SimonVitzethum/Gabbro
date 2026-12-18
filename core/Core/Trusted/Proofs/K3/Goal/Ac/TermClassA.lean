@@ -71,7 +71,7 @@ theorem term_class_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = 
     subst hc0
     rename_i pcS nS wS dsS scS
     have hev : TermEvForm u (some (.spec 0 pcS nS (hw.timingCell (u.ref.dom 0)) wS scS dsS)) :=
-      Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+      Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
         ⟨pcS, nS, hw.timingCell (u.ref.dom 0), wS, scS, dsS, rfl, hpcEq.symm⟩)))))))
     exact ⟨⟨refCore_spec hcore 0 pcS nS (hw.timingCell (u.ref.dom 0)) wS dsS scS, hother,
       hendedOther, hbook, q, hreg0, hpcb, hask0, hask1, hendedImpl, hpend⟩, hev,
@@ -79,8 +79,8 @@ theorem term_class_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = 
   | noise htouches =>
     rename_i cellS wS
     have hev : TermEvForm u (some (.noise cellS wS)) :=
-      Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-        (⟨cellS, wS, rfl⟩))))))))
+      Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+        ⟨cellS, wS, rfl⟩)))))))
     exact ⟨hu', hev, term_allowed_emit hev⟩
   | glitch hfin hcpu hout hstarted hended =>
     rw [hc] at hcpu
