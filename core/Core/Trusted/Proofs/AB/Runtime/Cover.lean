@@ -325,8 +325,9 @@ theorem updates_to_upd (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfres
     effIn dR evs l u = true := by
   have hx : (Execution.ofList R dom dR).event u = evs[u]? := hpre u hu
   unfold effIn
-  rcases h with ⟨hh, e, a, d, he, hw, hl⟩ | ⟨l', w, hh, e, he, hl', hw2ev, hw, hl, hlt⟩ | hz | ⟨v, hf⟩
-  · rw [hx] at he
+  rcases h with hup | hup | hz | hfault
+  · obtain ⟨hh, e, a, d, he, hw, hl⟩ := hup
+    rw [hx] at he
     rw [Bool.and_eq_true]
     refine ⟨?_, by rw [Bool.not_eq_true']; exact keepsIn_none_of (by rw [he]; rfl)⟩
     rw [Bool.or_eq_true]
@@ -335,7 +336,8 @@ theorem updates_to_upd (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfres
     show (e.kind.writes && decide (e.loc = l)) = true
     rw [hw, decide_eq_true hl]
     rfl
-  · rw [hx] at he
+  · obtain ⟨l', w, hh, e, he, hl', hw2ev, hw, hl, hlt⟩ := hup
+    rw [hx] at he
     rw [Bool.and_eq_true]
     refine ⟨?_, by rw [Bool.not_eq_true']; exact keepsIn_none_of (by rw [he]; rfl)⟩
     rw [Bool.or_eq_true]
@@ -364,7 +366,8 @@ theorem updates_to_upd (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfres
       cases e with
       | access => cases hz'
       | _ => simp only [updatesIn, setsIn, hz', Bool.true_or]
-  · have hf' : evs[u]? = some (.fault l v) := by rw [← hx]; exact hf
+  · obtain ⟨v, hf⟩ := hfault
+    have hf' : evs[u]? = some (.fault l v) := by rw [← hx]; exact hf
     rw [Bool.and_eq_true]
     refine ⟨?_, by rw [Bool.not_eq_true']; exact keepsIn_none_of (by rw [hf']; rfl)⟩
     rw [Bool.or_eq_true]
@@ -427,7 +430,8 @@ theorem updates_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Na
             change (ee.kind.writes && decide (ee.loc = l)) = true at hpred
             rw [Bool.and_eq_true, decide_eq_true_eq] at hpred
             exact Or.inl (Or.inr ⟨l', w, hh, ee, by rw [hx, he], hdrain.1,
-              by rw [← hpre w (hlt.trans hu), hw2], hpred.1, hpred.2, hlt⟩)
+              by rw [hpre w (hlt.trans hu), hw2], hpred.1, hpred.2, hlt⟩)
+      | _ => cases hdrain
           | _ => cases hpred
 
 /-- An event of context `c` happens before a later event `c` follows: one of its own or a crash. -/
