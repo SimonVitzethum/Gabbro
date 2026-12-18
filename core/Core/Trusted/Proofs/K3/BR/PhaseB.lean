@@ -58,7 +58,7 @@ theorem b_class0 {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false) 
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))
     · exact absurd (hfaultExec i _ _ hi) (by rw [hf]; exact Bool.false_ne_true)
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩))))))
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, rfl⟩))))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, rfl⟩)))))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, rfl⟩)))))))
   · have hofF : e.ofHw = false := by
       cases h2 : e.ofHw with
