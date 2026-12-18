@@ -193,12 +193,13 @@ theorem executionOf_recvMap {M : CodeModel} {p : String} {head lbl ch : Nat} {ql
     exact hdrain i l ((hnr (fun c m hc => by cases hc)).mp hi)
   · intro i h e hi
     exact hdevW i h e ((hnr (fun c m hc => by cases hc)).mp hi)
-  · intro c0
-    obtain ⟨evs, hevOf, hinfo⟩ := hctxs c0
+  case refine_8 =>
+    intro k
+    obtain ⟨evs, hevOf, hinfo⟩ := hctxs k
     refine ⟨evs.map (fun p => (p.1, φ p.1 p.2)), eventsOf_recvMap hφ hevOf, ?_, fun htrue => ?_⟩
     · intro _
-      obtain ⟨hth, hspawn, hpre1, hpre2⟩ := hinfo.1 (hout c0)
-      refine ⟨thread_recvMap hφ hform hInstr hentry hcpu hth (f1BInv_init hentry c0), ?_, ?_, ?_⟩
+      obtain ⟨hth, hspawn, hpre1, hpre2⟩ := hinfo.1 (hout k)
+      refine ⟨thread_recvMap hφ hform hInstr hentry hcpu hth (f1BInv_init hentry k), ?_, ?_, ?_⟩
       · intro hc0 p hp hnc
         obtain ⟨q, hq, rfl⟩ := List.mem_map.mp hp
         have hnc0 : q.2 ≠ .crash := by
@@ -263,7 +264,7 @@ theorem executionOf_recvMap {M : CodeModel} {p : String} {head lbl ch : Nat} {ql
             recvOnly_of_ne_recv hφ (fun c1 m hc => by rw [hc] at hm; cases hm)
           rw [hfix]
           exact hm
-    · rw [hout c0] at htrue
+    · rw [hout k] at htrue
       cases htrue
   · funext i j
     rw [show (recvMap φ x).handoff = x.handoff from rfl, hhand]
