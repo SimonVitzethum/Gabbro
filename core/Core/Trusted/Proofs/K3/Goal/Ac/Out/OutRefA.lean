@@ -86,7 +86,7 @@ theorem outRefInv_allocP {hw : Hw} (hpw : hw.pageWords ≠ 0) {s : State}
     intro c' cap hcap
     by_cases hcc : c' = c
     · refine Or.inl ⟨hcc, ?_⟩
-      subst hcc
+      rw [hcc] at hcap
       have h := hcap
       change cap ∈ upd s.held c _ c at h
       rw [updAtSelf] at h
@@ -114,17 +114,17 @@ theorem outRefInv_allocP {hw : Hw} (hpw : hw.pageWords ≠ 0) {s : State}
       · rw [hown]; exact h2 c
     · exact h10 b cell hb'
   · intro b b' cell cell' hb hb' hne hst hst'
-    rcases hcellnew b cell hb with ⟨rfl, -⟩ | ⟨hbne, hb'old⟩
+    rcases hcellnew b cell hb with ⟨rfl, -⟩ | ⟨hbne, hb1old⟩
     · rcases hcellnew b' cell' hb' with ⟨hbeq, -⟩ | ⟨-, hb'old⟩
       · exact (hne hbeq.symm).elim
       · rcases hover b' cell' hb'old hst' with h | h
-        · exact Or.inl h
         · exact Or.inr h
+        · exact Or.inl h
     · rcases hcellnew b' cell' hb' with ⟨rfl, -⟩ | ⟨-, hb'old⟩
       · rcases hover b cell hb'old hst with h | h
-        · exact Or.inr h
         · exact Or.inl h
-      · exact h11 b b' cell cell' hb'old hb'old hne hst hst'
+        · exact Or.inr h
+      · exact h11 b b' cell cell' hb1old hb'old hne hst hst'
   · intro b cell hb hst
     rcases hcellnew b cell hb with ⟨rfl, -⟩ | ⟨-, hb'⟩
     · exact List.mem_cons_self
@@ -132,11 +132,15 @@ theorem outRefInv_allocP {hw : Hw} (hpw : hw.pageWords ≠ 0) {s : State}
       show b ∈ base :: s.sinceStart
       exact List.mem_cons_of_mem base hmem
   · intro c' cap hcap
-    rcases hheldnew c' cap hcap with ⟨rfl, hmem⟩ | ⟨hne, hmem⟩
-    · rcases hmem with rfl | hmem
-      · refine ⟨rfl, _, ?_, rfl, Or.inl rfl⟩
-        change upd s.cells base _ base = some _
-        rw [updAtSelf]
+    rcases hheldnew c' cap hcap with ⟨hcc, hmem⟩ | ⟨hne, hmem⟩
+    · rw [hcc] at hmem
+      rcases hmem with rfl | hmem
+      · have hnewEq : (Step.apply s (.alloc c base hw.pageWords 0 .data 0 d
+            (rawLayout hw.pageWords) false 0)).cells base = some _ := by
+          change upd s.cells base _ base = some _
+          rw [updAtSelf]
+        refine ⟨rfl, _, hnewEq, rfl, ?_⟩
+        exact Or.inl rfl
       · obtain ⟨hw13, cell', hcell', hgen', hstate'⟩ := h13 c cap hmem
         have hloc : cap.loc ≠ base := by
           intro hl
@@ -175,7 +179,12 @@ theorem outRefInv_grant {hw : Hw} {s : State} (hs : OutRefInv hw s)
   intro c' cap' hcap'
   by_cases hc' : c' = d
   · rw [hc'] at hcap'
-    have h : cap' ∈ cap :: s.held d := hcap'
+    have h : cap' ∈ cap :: s.held d := by
+      have h2 := hcap'
+      change cap' ∈ upd (upd s.held c ((s.held c).filter fun x => decide (x ≠ cap))) d
+        (cap :: s.held d) d at h2
+      rw [updAtSelf] at h2
+      exact h2
     simp only [List.mem_cons] at h
     rcases h with rfl | h
     · obtain ⟨cell, hc, hg, hst⟩ := hlive
@@ -193,8 +202,8 @@ theorem outRefInv_grant {hw : Hw} {s : State} (hs : OutRefInv hw s)
       exact h13 c cap' (List.mem_filter.mp h).1
     · have h : cap' ∈ s.held c' := by
         have h2 := hcap'
-        change upd (upd s.held c ((s.held c).filter fun x => decide (x ≠ cap))) d
-          (cap :: s.held d) c' = _ at h2
+        change cap' ∈ upd (upd s.held c ((s.held c).filter fun x => decide (x ≠ cap))) d
+          (cap :: s.held d) c' at h2
         rw [updAtOther _ _ hc', updAtOther _ _ hc'c] at h2
         exact h2
       exact h13 c' cap' h
@@ -213,7 +222,11 @@ theorem outRefInv_share {hw : Hw} {s : State} (hs : OutRefInv hw s)
   intro c' cap' hcap'
   by_cases hc' : c' = d
   · rw [hc'] at hcap'
-    have h : cap' ∈ cap :: s.held d := hcap'
+    have h : cap' ∈ cap :: s.held d := by
+      have h2 := hcap'
+      change cap' ∈ upd s.held d (cap :: s.held d) d at h2
+      rw [updAtSelf] at h2
+      exact h2
     simp only [List.mem_cons] at h
     rcases h with rfl | h
     · obtain ⟨cell, hc, hg, hst⟩ := hlive
@@ -221,7 +234,7 @@ theorem outRefInv_share {hw : Hw} {s : State} (hs : OutRefInv hw s)
     · exact h13 d cap' h
   · have h : cap' ∈ s.held c' := by
       have h2 := hcap'
-      change upd s.held d (cap :: s.held d) c' = _ at h2
+      change cap' ∈ upd s.held d (cap :: s.held d) c' at h2
       rw [updAtOther _ _ hc'] at h2
       exact h2
     exact h13 c' cap' h
@@ -271,7 +284,7 @@ theorem outRefInv_revoke {hw : Hw} {s : State} (hs : OutRefInv hw s)
     rcases hcellmap b cell hb with ⟨rfl, cell0, hb0, rfl⟩ |
       ⟨hbne, hb0⟩
     · rcases hcellmap b' cell' hb' with ⟨hbeq, -⟩ | ⟨-, hb'0⟩
-      · exact absurd hbeq hne
+      · exact (hne hbeq.symm).elim
       · obtain ⟨cellv, hvcell, _, hvstate⟩ := hlive
         have hcc : cell0 = cellv := Option.some.inj (hb0.symm.trans hvcell)
         have hst0 : cell0.state ≠ .freed := by
@@ -303,7 +316,11 @@ theorem outRefInv_revoke {hw : Hw} {s : State} (hs : OutRefInv hw s)
       by_cases hc' : c' = c
       · rw [hc'] at hcap'
         rw [hc']
-        have h : cap' ∈ (s.held c).filter (fun x => x ≠ via) := hcap'
+        have h : cap' ∈ (s.held c).filter (fun x => x ≠ via) := by
+          have h2 := hcap'
+          change cap' ∈ upd s.held c ((s.held c).filter fun x => x ≠ via) c at h2
+          rw [updAtSelf] at h2
+          exact h2
         exact (List.mem_filter.mp h).1
       · have h := hcap'
         change cap' ∈ upd s.held c ((s.held c).filter fun x => x ≠ via) c' at h
