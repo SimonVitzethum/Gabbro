@@ -83,9 +83,9 @@ theorem sess_progressesB_chain {M : CodeModel} {txt : String} (F : SessFacts M t
       refine ⟨m, le_trans ha_n hm, Or.inl ?_⟩
       rcases hmev with ⟨v, hmEv⟩ | hmEv
       · exact ⟨.send 0 ⟨0, 0, v⟩ 0 false none, hmEv, rfl, rfl, fun d _ hcase => by
-          rcases hcase with ⟨a2, hg⟩ | hg <;> cases hg⟩
+          rcases hcase with ⟨a2, shp, hg⟩ | ⟨shp, hg⟩ <;> cases hg⟩
       · exact ⟨.ask 0 0, hmEv, rfl, rfl, fun d _ hcase => by
-          rcases hcase with ⟨a2, hg⟩ | hg <;> cases hg⟩
+          rcases hcase with ⟨a2, shp, hg⟩ | ⟨shp, hg⟩ <;> cases hg⟩
     · have hneAdv : ∀ m, a ≤ m → ¬((∃ v, chainEvent xs m =
           some (.send 0 ⟨0, 0, v⟩ 0 false none)) ∨ chainEvent xs m = some (.ask 0 0)) :=
         fun m hm hme => hAdvEx ⟨m, hm, hme⟩
