@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread5c
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.Thread5c
 public import Core.Trusted.Axiomatic.Memory
 
 @[expose] public section

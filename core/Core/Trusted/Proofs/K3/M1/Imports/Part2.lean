@@ -276,7 +276,7 @@ public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Seg13
 public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Seg13b
 public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Seg14
 public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Labels
-public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.Main
 public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Class
 public import Core.Trusted.Proofs.K3.M1.PBig.Big4a.SegC21b
 public import Core.Trusted.Proofs.K3.M1.PBig.Big4a.SegC22b
@@ -319,7 +319,7 @@ public import Core.Trusted.Proofs.K3.M1.Inout2.Transient.MemTransientDet
 public import Core.Trusted.Proofs.K3.M1.Inout3.MemThreadEmitAllocB
 public import Core.Trusted.Proofs.K3.M1.Inout3.MemThreadEmitStepsB
 public import Core.Trusted.Proofs.K3.M1.Ref.RefAB3.Lists3.ListsB36a
-public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread6
-public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread4b
-public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread5b
-public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread5c
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.Thread6
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.Thread4b
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.Thread5b
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.Thread5c
