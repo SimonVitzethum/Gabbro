@@ -126,7 +126,6 @@ theorem out_act_free_mid {hw : Hw} (hpw : hw.pageWords ≠ 0)
       have hshp0 : joinLabel (((u.ctl 0).atJoin (elaborateText p_out)).lab 3)
           (((u.ctl 0).atJoin (elaborateText p_out)).ctlLab) = 0 := by
         simp only [hlab3a, ctlLab_atJoin_zero hbook, joinLabel, Nat.or_zero, Nat.zero_or]
-        rfl
       cases hexec with
       | allocP hpos halign hover hfreed hbound hdur =>
         rw [hreg3a] at hover hbound
@@ -145,7 +144,7 @@ theorem out_act_free_mid {hw : Hw} (hpw : hw.pageWords ≠ 0)
         ·           exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
             (Or.inr (Or.inl (by change (u.ctl 0).pc + 1 = 19; omega)))))))))))
         · intro _
-          show upd ((u.ctl 0).atJoin (elaborateText p_out)).reg 3 (1 % 2 ^ 64) 3 = 1
+          change upd ((u.ctl 0).atJoin (elaborateText p_out)).reg 9 (1 % 2 ^ 64) 3 = 1
           rw [updAtOther _ _ (by omega : (3 : Nat) ≠ 9)]
           exact hreg3a
         · intro h
@@ -188,9 +187,9 @@ theorem out_act_free_mid {hw : Hw} (hpw : hw.pageWords ≠ 0)
           Or.inr (Or.inr (Or.inl ⟨_, _, _, _, _, rfl, Or.inr hpc⟩))⟩
         · show CtlBook (upd u.ctl 0 _ c); rw [updAtOther _ _ hc]; exact (hother c hc).2
         ·           exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-            (Or.inr (Or.inl rfl))))))))))
+            (Or.inr (Or.inl (by change (u.ctl 0).pc + 1 = 19; omega))))))))))))
         · intro _
-          show upd ((u.ctl 0).atJoin (elaborateText p_out)).reg 3 (1 % 2 ^ 64) 3 = 1
+          change upd ((u.ctl 0).atJoin (elaborateText p_out)).reg 9 (0 % 2 ^ 64) 3 = 1
           rw [updAtOther _ _ (by omega : (3 : Nat) ≠ 9)]
           exact hreg3a
         · intro h
