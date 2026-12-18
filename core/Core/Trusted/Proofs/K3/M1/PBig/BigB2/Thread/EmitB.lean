@@ -128,7 +128,7 @@ theorem genB_emit_at {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
                · exact Or.inr (Or.inr (Or.inl rfl))
                · exact Or.inr (Or.inr (Or.inr rfl))
              rcases hK4 with hK1 | hK1 | hK1 | hK1
-              · rw [hK1] at hR
+             · rw [hK1] at hR
                 rcases genCapRangeB_succ1 hR with h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1
                 all_goals first
                   | exact absurd h1 (by simp only [hpc]; omega)
@@ -138,7 +138,7 @@ theorem genB_emit_at {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
                   | exact (hcapEq rfl).elim
                   | exact hnocr i _ _ _ _ _ _ ⟨_, _, _, _, hev, cellsAt_alloc_succ hev,
                       by intro hcon; cases hcon⟩
-              · rw [hK1] at hR
+             · rw [hK1] at hR
                 rcases genCapRangeB_succ2 hR with h1 | h1 | h1
                 all_goals first
                   | exact absurd h1 (by simp only [hpc]; omega)
@@ -148,7 +148,7 @@ theorem genB_emit_at {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
                   | exact (hcapEq rfl).elim
                   | exact hnocr i _ _ _ _ _ _ ⟨_, _, _, _, hev, cellsAt_alloc_succ hev,
                       by intro hcon; cases hcon⟩
-              · rw [hK1] at hR
+             · rw [hK1] at hR
                 rcases genCapRangeB_succ3 hR with h1 | h1
                 all_goals first
                   | exact absurd h1 (by simp only [hpc]; omega)
@@ -158,7 +158,7 @@ theorem genB_emit_at {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
                   | exact (hcapEq rfl).elim
                   | exact hnocr i _ _ _ _ _ _ ⟨_, _, _, _, hev, cellsAt_alloc_succ hev,
                       by intro hcon; cases hcon⟩
-              · rw [hK1] at hR
+             · rw [hK1] at hR
                 rcases genCapRangeB_succ4 hR with h1 | h1
                 all_goals first
                   | exact absurd h1 (by simp only [hpc]; omega)
