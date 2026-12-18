@@ -80,13 +80,7 @@ theorem tctl_upd_pc {t : TCtl} {F : Reg → Handle} {G : Reg → Nat} {p : Nat} 
     ({ t with cap := F, capLab := G, pc := p } : TCtl).pc = p :=
   rfl
 
-theorem allocSucc_cap_self (t : TCtl) (k sz pc shp : Nat) (capv : Handle) :
-    (allocSucc t k sz capv pc shp).cap k = capv :=
-  if_pos rfl
 
-theorem allocSucc_cap_ne {t : TCtl} {q k sz pc shp : Nat} {capv : Handle} (h : q ≠ k) :
-    (allocSucc t k sz capv pc shp).cap q = t.cap q :=
-  if_neg h
 
 
 
@@ -449,94 +443,6 @@ theorem linkPairB_false_at_22 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 2
   omega
 
 theorem linkPairB_false_at_27 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 27) K st) :
-    False := by
-  unfold LinkPairB at h
-  omega
-
-/-- The top-label case of `liveB_succ`: a handle active before the step
-    and unchanged by it keeps a created, recorded-not-freed cell at the
-    next index, unless the step's event frees it at its base, crashes, or
-    allocates at its base. -/
-theorem liveB_top_false {x : Execution} {i : Nat} {t t' : TCtl} {K : Nat} {e : Ev}
-    {ja : Nat → Option Nat}
-    (hgenBs : GenB x i (t.atJoin ja).pc (t.atJoin ja))
-    (hact : ActB t.pc K t)
-    (hcapEq : t'.cap K = t.cap K)
-    (hev : x.event i = some e)
-    (hfree : ∀ c h d shp, e = .free c h d shp → h.base ≠ (t.cap K).base)
-    (hcrash : e ≠ .crash)
-    (halloc : ∀ c sz gn ow lb kd pu du ly shp,
-      e = .alloc c (t.cap K).base sz gn ow lb kd pu du ly shp → False)
-    (hnocr : ∀ a size owner l kind purpose st,
-      ¬(x.Created a (t'.cap K).base size (t'.cap K).gen owner l kind purpose ∧
-        x.cellsAt (i + 1) (t'.cap K).base = some (size, (t'.cap K).gen, st) ∧
-        st ≠ CellState.freed)) :
-    False := by
-  obtain ⟨a1, sz1, own1, l1, kd1, pu1, st1, hcr1, hcell1, hne1⟩ := genB_alive hgenBs hact
-  obtain ⟨st2, hcell2, hne2⟩ := cellsAt_alive_of_alive (i + 1) i (t.cap K).base sz1
-    (t.cap K).gen st1 (by omega) hcell1 hne1 (by
-      intro f e0 hf hf1 hf2
-      have hfi : f = i := by omega
-      subst hfi
-      have hee := Option.some.inj (hev.symm.trans hf)
-      subst hee
-      exact ⟨hfree, hcrash, halloc⟩)
-  exact hnocr a1 sz1 own1 l1 kd1 pu1 st2
-    ⟨by rw [hcapEq]; exact hcr1, by rw [hcapEq]; exact hcell2, hne2⟩
-
-theorem genCapRangeB_false_at_6 (h : GenCapRangeB pBigBase (pBigBase + 6) 1) : False := by
-  unfold GenCapRangeB at h
-  omega
-
-theorem genCapRangeB_false_at_9 (h : GenCapRangeB pBigBase (pBigBase + 9) 2) : False := by
-  unfold GenCapRangeB at h
-  omega
-
-theorem genCapRangeB_false_at_12 (h : GenCapRangeB pBigBase (pBigBase + 12) 3) : False := by
-  unfold GenCapRangeB at h
-  omega
-
-theorem linkPairB_at_6 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 6) K st) :
-    K = 1 ∧ st = 8 := by
-  unfold LinkPairB at h
-  omega
-
-theorem linkPairB_at_9 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 9) K st) :
-    K = 2 ∧ st = 8 := by
-  unfold LinkPairB at h
-  omega
-
-theorem linkPairB_at_12 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 12) K st) :
-    K = 3 ∧ st = 8 := by
-  unfold LinkPairB at h
-  omega
-
-theorem linkPairB_false_at_15 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 15) K st) :
-    False := by
-  unfold LinkPairB at h
-  omega
-
-theorem linkPairB_false_at_16 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 16) K st) :
-    False := by
-  unfold LinkPairB at h
-  omega
-
-theorem linkPairB_false_at_17 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 17) K st) :
-    False := by
-  unfold LinkPairB at h
-  omega
-
-theorem linkPairB_false_at_18 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 18) K st) :
-    False := by
-  unfold LinkPairB at h
-  omega
-
-theorem linkPairB_false_at_19 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 19) K st) :
-    False := by
-  unfold LinkPairB at h
-  omega
-
-theorem linkPairB_false_at_36 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 36) K st) :
     False := by
   unfold LinkPairB at h
   omega
