@@ -219,7 +219,7 @@ theorem k3_bGuarantees : ∀ p h, M0.accepts p → M0.rowsHold p h → h.faults 
            cases hr)
         | (rw [heq]
            exact True.intro)
-        | (obtain ⟨ld, hd2⟩ := hd; rw [hd2]; show ∀ r, (M0.decl p0).reach 0 = some r → 0 ∈ r.1; intro r hr; rw [hreach 0] at hr; cases hr)
+        | (obtain ⟨ld, hd2⟩ := hd; rw [hd2]; exact True.intro)
   · intro j c q hi
     exact (hno_ask j c q hi).elim
   · refine ⟨fun i c d hi => (hno_spawn i c 0 d hi).elim,
@@ -236,7 +236,7 @@ theorem k3_bGuarantees : ∀ p h, M0.accepts p → M0.rowsHold p h → h.faults 
     · intro i j e e' l hi _ hwm _
       rcases hform i e hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
         ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l2, heq⟩ | hd <;>
-        first | (rw [heq] at hwm; simp only [Ev.WritesMem] at hwm) | (obtain ⟨ld, hd2⟩ := hd; cases hd2)
+        first | (rw [heq] at hwm; simp only [Ev.WritesMem] at hwm) | simp_all only [reduceCtorEq] | (obtain ⟨ld, hd2⟩ := hd; cases hd2)
     · intro i j e l c hh hi hlm _
       rcases hform i e hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
         ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l2, heq⟩ | hd <;>

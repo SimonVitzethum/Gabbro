@@ -85,7 +85,6 @@ theorem reading_mca {dom : Ctx → Domain} {run : Run} (outside : Ctx → Bool)
         rw [hww, decide_eq_true hlw]
         rfl
       refine Classical.byContradiction fun hnc => ?_
-      refine Classical.byContradiction fun hnc => ?_
       have hS : survivesIn (readRun (State.empty dom dR) [] (run.take j)) e.loc v = true := by
         apply survivesIn_iff.mpr
         right
@@ -221,7 +220,11 @@ theorem reading_mca {dom : Ctx → Domain} {run : Run} (outside : Ctx → Bool)
           unfold effIn at hwupd
           rw [hw'] at hwupd
           simp only [updatesIn, Bool.and_eq_true, decide_eq_true_eq] at hwupd
-          exact ⟨hwupd.1.1.1, hwupd.1.1.2⟩
+          rcases Bool.or_eq_true.mp hwupd.1 with hU | hD
+          · exact ⟨(Bool.and_eq_true.mp hU).1, decide_eq_true_iff.mp (Bool.and_eq_true.mp hU).2⟩
+          · unfold drainedAt at hD
+            rw [hw'] at hD
+            cases hD
         · refine Or.inl ⟨h1, e1, a1, d1, he1, ?_⟩
           have hw' : (readRun (State.empty dom dR) [] (run.take j))[w]? = some (.access h1 e1 a1 d1) := by
             rw [← hpre0 w hwlt]
@@ -229,7 +232,11 @@ theorem reading_mca {dom : Ctx → Domain} {run : Run} (outside : Ctx → Bool)
           unfold effIn at hwupd
           rw [hw'] at hwupd
           simp only [updatesIn, Bool.and_eq_true, decide_eq_true_eq] at hwupd
-          exact ⟨hwupd.1.1.1, hwupd.1.1.2⟩
+          rcases Bool.or_eq_true.mp hwupd.1 with hU | hD
+          · exact ⟨(Bool.and_eq_true.mp hU).1, decide_eq_true_iff.mp (Bool.and_eq_true.mp hU).2⟩
+          · unfold drainedAt at hD
+            rw [hw'] at hD
+            cases hD
       obtain ⟨k, hkc, hwk, hkj⟩ := hmaxv w hwP hwW hvw hwj
       apply hnc
       have hvk : v < k := Nat.lt_trans hvw (hfwd w k hwk)
