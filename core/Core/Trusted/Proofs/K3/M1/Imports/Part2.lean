@@ -338,3 +338,5 @@ public import Core.Trusted.Proofs.K3.M1.Model.TextOf.TextOfBase
 public import Core.Trusted.Proofs.K3.M1.Model.TextOf.TextOfLines
 public import Core.Trusted.Proofs.K3.M1.F1.FamAInit.RunsA2
 public import Core.Trusted.Proofs.K3.M1.Model.DevRows
+
+public import Core.Trusted.Proofs.K3.M1.Inout.ProbSecureA2
