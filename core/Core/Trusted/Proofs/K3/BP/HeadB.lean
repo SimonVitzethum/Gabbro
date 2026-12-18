@@ -44,15 +44,6 @@ theorem head_det_p0 {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {N 
     · exact hm
     · rw [hf] at hm
       cases hm
-  rcases hform with heq | ⟨d, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, hl, hpl⟩ | heq |
-    ⟨pc, n, cellS, wS, sc, ds, heq, hpc01⟩ | ⟨cellN, wN, heq⟩ | ⟨l, heq⟩ | ⟨lD, hdrain⟩ <;>
-  rcases hform' with heq' | ⟨d', _rd', heq'⟩ | ⟨cell', w', heq'⟩ | ⟨m', heq', hl', hpl'⟩ | heq' |
-    ⟨pc', n', cellS', wS', sc', ds', heq', hpc01'⟩ | ⟨cellN', wN', heq'⟩ | ⟨l', heq'⟩ |
-    ⟨lD', hdrain'⟩ <;>
-  subst_vars <;>
-  simp only [progCtx_p0_send, progCtx_p0_tick, progCtx_p0_touch, progCtx_p0_spec,
-    progCtx_p0_recv, progCtx_p0_crash, progCtx_p0_noise, progCtx_p0_writeBack,
-    progCtx_p0_drainDev, ↓reduceCtorEq] at hprog
   rcases hform with hsend | ⟨d, _rd, htick⟩ | ⟨cell, w, htouch⟩ | ⟨m, hrecv, hl, _hpl⟩ | hcrash |
     ⟨pc, n, cellS, wS, sc, ds, hspec, _hpc01⟩ | ⟨cellN, wN, hnoise⟩ |
     ⟨lW, hwb⟩ | ⟨lD, hdrain⟩ <;>
