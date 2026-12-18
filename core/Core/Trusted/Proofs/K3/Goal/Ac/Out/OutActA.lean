@@ -123,7 +123,10 @@ def OutEvForm (hw : Hw) (u : CSys) (e : Option CEv) : Prop :=
   (∃ d cell w vv rd, e = some (.act 0 none vv d cell w rd)) ∨
   (∃ b d cell w vv rd, e = some (.act 0 (some (.alloc 0 b hw.pageWords 0 .data 0 d
       (rawLayout hw.pageWords) false 0)) vv d cell w rd) ∧
-    ((u.ctl 0).pc = 9 ∨ (u.ctl 0).pc = 18)) ∨
+    ((u.ctl 0).pc = 9 ∨ (u.ctl 0).pc = 18) ∧
+    (∀ b' cell, u.ref.cells b' = some cell → cell.state ≠ .freed →
+      b' + cell.size ≤ b ∨ b + hw.pageWords ≤ b') ∧
+    (∀ cell, u.ref.cells b = some cell → cell.state = .freed)) ∨
   (∃ d cell w vv rd, e = some (.act 0 (some (.allocFail 0 hw.pageWords 0 .data 0 d
       (rawLayout hw.pageWords) false)) vv d cell w rd) ∧
     ((u.ctl 0).pc = 9 ∨ (u.ctl 0).pc = 18)) ∨
@@ -146,9 +149,14 @@ def OutEvForm (hw : Hw) (u : CSys) (e : Option CEv) : Prop :=
   e = some (.env (.preempt 1 0)) ∨
   (∃ base size pup, e = some (.env (.alloc 1 base size 0 .data pup 0 (rawLayout size)
       false 0)) ∧ 0 < size ∧ base % hw.pageWords = 0 ∧ size % hw.pageWords = 0 ∧
-    base + size ≤ 2 ^ 64) ∨
-  (∃ dd cap, e = some (.env (.grant 1 dd cap none 0)) ∧ dd ≠ 1 ∧ cap.write = true) ∨
-  (∃ dd cap, e = some (.env (.share 1 dd cap 0)) ∧ dd ≠ 1 ∧ cap.write = true) ∨
+    base + size ≤ 2 ^ 64 ∧
+    (∀ b' cell, u.ref.cells b' = some cell → cell.state ≠ .freed →
+      b' + cell.size ≤ base ∨ base + size ≤ b') ∧
+    (∀ cell, u.ref.cells base = some cell → cell.state = .freed)) ∨
+  (∃ dd cap, e = some (.env (.grant 1 dd cap none 0)) ∧ dd ≠ 1 ∧ cap.write = true ∧
+    Usable u.ref 1 cap) ∨
+  (∃ dd cap, e = some (.env (.share 1 dd cap 0)) ∧ dd ≠ 1 ∧ cap.write = true ∧
+    Usable u.ref 1 cap) ∨
   e = some (.env .crash) ∨ (∃ l, e = some (.env (.writeBack l))) ∨
   (∃ pc n cell w sc ds, e = some (.spec 0 pc n cell w sc ds) ∧ (u.ctl 0).pc = pc) ∨
   ∃ cell w, e = some (.noise cell w)
@@ -182,14 +190,14 @@ def AllowedOutFree (hw : Hw) (r : Step) : Prop :=
 theorem out_allowed_emit {hw : Hw} {u : CSys} {e : Option CEv} (he : OutEvForm hw u e) :
     ∀ st ∈ CEv.emit e, AllowedOutFree hw st := by
   intro st hst
-  rcases he with (⟨d, cell, w, vv, rd, rfl⟩ | ⟨b, d, cell, w, vv, rd, rfl, -⟩ |
+  rcases he with (⟨d, cell, w, vv, rd, rfl⟩ | ⟨b, d, cell, w, vv, rd, rfl, -, -, -⟩ |
     ⟨d, cell, w, vv, rd, rfl, -⟩ | ⟨b, g, d, cell, w, vv, rd, rfl, -⟩ |
     ⟨b, g, shp, d, cell, w, vv, rd, rfl, -, hshp⟩ |
     ⟨b, g, shp, d, cell, w, vv, rd, rfl, -, hshp⟩ |
     ⟨b, g, d, cell, w, vv, rd, rfl, -⟩ | ⟨q, d, cell, w, vv, rd, rfl, -, -⟩ |
     ⟨cap, ev, rfl, h1, h2, h3, h4, h5, h6, h7⟩ | ⟨m, rfl, h1, h2⟩ |
-    ⟨loc, gen, rfl⟩ | rfl | ⟨base, size, pup, rfl, h1, h2, h3, h4⟩ |
-    ⟨dd, cap, rfl, h1, h2⟩ | ⟨dd, cap, rfl, h1, h2⟩ | rfl | ⟨l, rfl⟩ |
+    ⟨loc, gen, rfl⟩ | rfl | ⟨base, size, pup, rfl, h1, h2, h3, h4, -, -⟩ |
+    ⟨dd, cap, rfl, h1, h2, -⟩ | ⟨dd, cap, rfl, h1, h2, -⟩ | rfl | ⟨l, rfl⟩ |
     ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩) <;>
     simp only [CEv.emit, Option.toList_some, Option.toList_none, List.cons_append,
       List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hst
