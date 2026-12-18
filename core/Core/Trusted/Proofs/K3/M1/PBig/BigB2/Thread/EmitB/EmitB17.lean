@@ -161,17 +161,19 @@ theorem genB_emit_at_else_6b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                   | (apply hneg
                      try simp only [TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared, TCtl.atJoin,
                        ↓reduceIte]; done)
+                  | (by_cases halloc : ∃ c b sz g ow lb kd pu du ly shp,
+                       x.event i = some (.alloc c b sz g ow lb kd pu du ly shp)
+                     · exact hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, cellsAt_alloc_succ hev,
+                         fun hcon => by cases hcon⟩
+                     · apply halloc
+                       exact ⟨_, _, _, _, _, _, _, _, _, _, _, hev⟩)
               · first
                   | (by_cases halloc : ∃ c b sz g ow lb kd pu du ly shp,
-                       e = .alloc c b sz g ow lb kd pu du ly shp
-                     · obtain ⟨c1, b1, sz1, g1, ow1, l1, kd1, pu1, du1, ly1, shp1, heq⟩ :=
-                         halloc
-                       cases heq
-                       have hcrI := (⟨_, _, _, _, hev⟩ : x.Created i _ _ _ _ _ _ _)
-                       have hcellnew := cellsAt_alloc_succ hev
-                       exact hnocr i _ _ _ _ _ _ ⟨hcrI, hcellnew, fun hcon => by cases hcon⟩
+                       x.event i = some (.alloc c b sz g ow lb kd pu du ly shp)
+                     · exact hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, cellsAt_alloc_succ hev,
+                         fun hcon => by cases hcon⟩
                      · apply halloc
-                       exact ⟨_, _, _, _, _, _, _, _, _, _, _, hev⟩
+                       exact ⟨_, _, _, _, _, _, _, _, _, _, _, hev⟩)
                   | (apply hneg
                      exact Or.inr ⟨s2, hL, hr⟩)
                   | (unfold LinkPair LinkPairB at hL
@@ -182,16 +184,6 @@ theorem genB_emit_at_else_6b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                   | (apply hneg
                      try simp only [TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared, TCtl.atJoin,
                        ↓reduceIte]; done)
-                  | (by_cases halloc : ∃ c b sz g ow lb kd pu du ly shp,
-                       e = .alloc c b sz g ow lb kd pu du ly shp
-                     · obtain ⟨c1, b1, sz1, g1, ow1, l1, kd1, pu1, du1, ly1, shp1, heq⟩ :=
-                         halloc
-                       cases heq
-                       have hcrI := (⟨_, _, _, _, hev⟩ : x.Created i _ _ _ _ _ _ _)
-                       have hcellnew := cellsAt_alloc_succ hev
-                       exact hnocr i _ _ _ _ _ _ ⟨hcrI, hcellnew, fun hcon => by cases hcon⟩
-                     · apply halloc
-                       exact ⟨_, _, _, _, _, _, _, _, _, _, _, hev⟩
 ))
 
 end Gabbro.Core.Goal.M1.BigB
