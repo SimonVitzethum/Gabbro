@@ -45,10 +45,6 @@ theorem xSpatial_cases : ∀ i (e : Ev), xSpatial.event i = some e →
     exact Or.inl ⟨rfl, h'.symm⟩
   · simp only [List.getElem?_cons_zero, List.getElem?_cons_succ, Option.some.injEq] at h'
     exact Or.inr (Or.inl ⟨rfl, h'.symm⟩)
-  · have hc := xSpatial_cases j _ hj
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · simp only [List.getElem?_cons_zero, List.getElem?_cons_succ, Option.some.injEq] at h'
-    exact Or.inr (Or.inr ⟨rfl, h'.symm⟩)
   · simp only [List.getElem?_cons_zero, List.getElem?_cons_succ, Option.some.injEq] at h'
     exact Or.inr (Or.inr ⟨rfl, h'.symm⟩)
 

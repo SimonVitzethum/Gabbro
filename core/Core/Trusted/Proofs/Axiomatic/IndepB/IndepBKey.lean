@@ -39,10 +39,6 @@ theorem xKey_cases : ∀ i (e : Ev), xKey.event i = some e →
   interval_cases i
   · simp only [List.getElem?_cons_zero, Option.some.injEq] at h'
     exact Or.inl ⟨rfl, h'.symm⟩
-  · have hc := xKey_cases j _ hj
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · simp only [List.getElem?_cons_zero, List.getElem?_cons_succ, Option.some.injEq] at h'
-    exact Or.inr ⟨rfl, h'.symm⟩
   · simp only [List.getElem?_cons_zero, List.getElem?_cons_succ, Option.some.injEq] at h'
     exact Or.inr ⟨rfl, h'.symm⟩
 
