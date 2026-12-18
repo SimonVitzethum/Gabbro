@@ -43,8 +43,8 @@ def Step.updateValue (s : State) : Step → Nat → Prop
   | .alloc .., v => v = 0
   | .erase .., v => v = 0
   | .fault _ v', v => v' = v
-  | .drainDev l, v => ((s.devPending.find? (fun p => p.2.1 = l)).elim (s.word l)
-      (fun p => p.2.2)) = v
+  | .drainDev l, v => ((s.devPending.find? (fun p => p.2.loc = l)).elim (s.word l)
+      (fun p => p.2.value)) = v
   | _, _ => False
 
 section
