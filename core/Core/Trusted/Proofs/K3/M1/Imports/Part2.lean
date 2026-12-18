@@ -371,3 +371,6 @@ public import Core.Trusted.Proofs.K3.M1.Ref.RefNamed4.Prob292Reach
 public import Core.Trusted.Proofs.K3.M1.Model.TextOf.TextOfBase
 public import Core.Trusted.Proofs.K3.M1.Model.TextOf.TextOfLines
 public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.EmitBCases
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB.EmitBDispatch
+public import Core.Trusted.Proofs.K3.M1.PBig.EmitBDispatch2
+public import Core.Trusted.Proofs.K3.M1.PBig.EmitBDispatch3
