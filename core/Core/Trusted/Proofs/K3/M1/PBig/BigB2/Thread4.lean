@@ -103,7 +103,7 @@ theorem genB_silent_1 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
          rcases hK4 with rfl | rfl | rfl | rfl
          all_goals first
            | (exfalso; simp only [hpcv] at h; unfold GenCapRange at h; unfold GenCapRangeB at h
-             have h2 : (t.atJoin (M.code p_big).joinAt).pc + 1 = nv := hpcv; omega)
+              have h2 : (t.atJoin (M.code p_big).joinAt).pc + 1 = nv := hpcv; omega)
            | (refine hgenB _ (Or.inr ⟨8, ?_, ?_⟩) lb hl
               unfold LinkPair LinkPairB
               rw [hpc]
@@ -131,7 +131,7 @@ theorem genB_silent_1 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
               decide
               assumption)
            | (exfalso; simp only [hpcv] at hpp; unfold LinkPair at hpp; unfold LinkPairB at hpp
-             have h2 : (t.atJoin (M.code p_big).joinAt).pc + 1 = nv := hpcv; omega))
+              have h2 : (t.atJoin (M.code p_big).joinAt).pc + 1 = nv := hpcv; omega))
 
 theorem genB_silent_2 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     {c : Ctx} {n : Nat} {t t' : TCtl} {ins : Instr}
@@ -221,7 +221,7 @@ theorem genB_silent_2 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
          rcases hK4 with rfl | rfl | rfl | rfl
          all_goals first
            | (exfalso; simp only [hpcv] at h; unfold GenCapRange at h; unfold GenCapRangeB at h
-             have h2 : (t.atJoin (M.code p_big).joinAt).pc + 1 = nv := hpcv; omega)
+              have h2 : (t.atJoin (M.code p_big).joinAt).pc + 1 = nv := hpcv; omega)
            | (refine hgenB _ (Or.inr ⟨8, ?_, ?_⟩) lb hl
               unfold LinkPair LinkPairB
               rw [hpc]
@@ -249,7 +249,7 @@ theorem genB_silent_2 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
               decide
               assumption)
            | (exfalso; simp only [hpcv] at hpp; unfold LinkPair at hpp; unfold LinkPairB at hpp
-             have h2 : (t.atJoin (M.code p_big).joinAt).pc + 1 = nv := hpcv; omega))
+              have h2 : (t.atJoin (M.code p_big).joinAt).pc + 1 = nv := hpcv; omega))
 
 theorem genB_silent_3 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     {c : Ctx} {n : Nat} {t t' : TCtl} {ins : Instr}
@@ -339,7 +339,7 @@ theorem genB_silent_3 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
          rcases hK4 with rfl | rfl | rfl | rfl
          all_goals first
            | (exfalso; simp only [hpcv] at h; unfold GenCapRange at h; unfold GenCapRangeB at h
-             have h2 : (t.atJoin (M.code p_big).joinAt).pc + 1 = nv := hpcv; omega)
+              have h2 : (t.atJoin (M.code p_big).joinAt).pc + 1 = nv := hpcv; omega)
            | (refine hgenB _ (Or.inr ⟨8, ?_, ?_⟩) lb hl
               unfold LinkPair LinkPairB
               rw [hpc]
@@ -367,7 +367,7 @@ theorem genB_silent_3 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
               decide
               assumption)
            | (exfalso; simp only [hpcv] at hpp; unfold LinkPair at hpp; unfold LinkPairB at hpp
-             have h2 : (t.atJoin (M.code p_big).joinAt).pc + 1 = nv := hpcv; omega))
+              have h2 : (t.atJoin (M.code p_big).joinAt).pc + 1 = nv := hpcv; omega))
 
 theorem genB_silent_4 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     {c : Ctx} {n : Nat} {t t' : TCtl} {ins : Instr}
@@ -457,7 +457,7 @@ theorem genB_silent_4 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
          rcases hK4 with rfl | rfl | rfl | rfl
          all_goals first
            | (exfalso; simp only [hpcv] at h; unfold GenCapRange at h; unfold GenCapRangeB at h
-             have h2 : (t.atJoin (M.code p_big).joinAt).pc + 1 = nv := hpcv; omega)
+              have h2 : (t.atJoin (M.code p_big).joinAt).pc + 1 = nv := hpcv; omega)
            | (refine hgenB _ (Or.inr ⟨8, ?_, ?_⟩) lb hl
               unfold LinkPair LinkPairB
               rw [hpc]
@@ -485,6 +485,6 @@ theorem genB_silent_4 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
               decide
               assumption)
            | (exfalso; simp only [hpcv] at hpp; unfold LinkPair at hpp; unfold LinkPairB at hpp
-             have h2 : (t.atJoin (M.code p_big).joinAt).pc + 1 = nv := hpcv; omega))
+              have h2 : (t.atJoin (M.code p_big).joinAt).pc + 1 = nv := hpcv; omega))
 
 end Gabbro.Core.Goal.M1.BigB
