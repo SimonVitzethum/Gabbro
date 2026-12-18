@@ -154,6 +154,7 @@ theorem genB_emit_at_else_5 {M : CodeModel} (F : PBigFacts M) {x : Execution} {h
       | (rcases hdisj with hneg | hneg <;> first
            | exact hneg hK
            | exact (hneg rfl).elim)
+      | skip
 
 
 /-- The remaining cases of `genB_emit_at`: a register anticipated at the
