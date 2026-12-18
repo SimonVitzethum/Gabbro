@@ -403,7 +403,7 @@ theorem hb_append_iff_gen {y : Execution} (hWF : y.WellFormed)
           exact hnosp ⟨s, c0, d0, hsj, hsp⟩
         exact Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
           ⟨h, cg, ddg, ag, shpg, c, h2, hiEv', hjEv', hbase, hgen, hij2, hnoc', hctx, hnosp'⟩))))))))
-      · have hiEv' : (Execution.ofList (evList y ++ tail) dom none).event i =)
+      · have hiEv' : (Execution.ofList (evList y ++ tail) dom none).event i =
             some (.share csh ddsh h shpsh) := by
           rw [hevEq hi]
           exact hiEv
@@ -424,7 +424,7 @@ theorem hb_append_iff_gen {y : Execution} (hWF : y.WellFormed)
           exact hnosp ⟨s, c0, d0, hsj, hsp⟩
         exact Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
           ⟨h, csh, ddsh, shpsh, c, h2, hiEv', hjEv', hbase, hgen, hij2, hnoc', hctx, hnosp'⟩))))))))
-    | @trans i m j h1 h2 ih1 ih2 =>)
+    | @trans i m j h1 h2 ih1 ih2 =>
       have hki : i < m := hWF.hbForward _ _ h1
       have hkj : m < j := hWF.hbForward _ _ h2
       exact Hb.trans (ih1 hi (by omega)) (ih2 (by omega) hj)
