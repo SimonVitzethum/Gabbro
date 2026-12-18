@@ -27,7 +27,7 @@ theorem cstep_memFree_act_prolog {M : CodeModel} {txt : String} {base : Nat}
     (hexec : Exec h u.ref 0 ((u.ctl 0).atJoin (M.code txt))
       (h.dur i (u.uarch (h.timingCell (u.ref.dom 0))) (ctlView (u.ctl 0) i))
       u.wallTimeline i r l) :
-    MemInv base ⟨Step.apply (applyOpt u.ref r) (.tick 0
+    MemInvFree base ⟨Step.apply (applyOpt u.ref r) (.tick 0
         (h.dur i (u.uarch (h.timingCell (u.ref.dom 0))) (ctlView (u.ctl 0) i)) i.readsArrival),
       upd u.ctl 0 l,
       upd u.uarch (h.timingCell (u.ref.dom 0))
