@@ -123,10 +123,10 @@ theorem sess_thread_transfer_take_corner {M : CodeModel} {txt : String}
       · intro r
         by_cases hr1 : r = 1
         · subst hr1
-          show joinLabel ((t.atJoin (M.code txt).joinAt).lab 0)
+          show joinLabel (joinLabel ((t.atJoin (M.code txt).joinAt).lab 0) msg'.label)
             ((t.atJoin (M.code txt).joinAt).ctlLab) = 0
-          rw [hlab0', hctlLab]
-          exact joinLabel_zero_zero
+          rw [hlab0', hctlLab, hlabm]
+          simp only [joinLabel_zero_zero]
         · simp only [htzdef, hr1, ↓reduceIte]
           exact hmsgLab r
       · intro r hr
@@ -253,10 +253,10 @@ theorem sess_thread_transfer_take_corner {M : CodeModel} {txt : String}
       · intro r
         by_cases hr1 : r = 1
         · subst hr1
-          show joinLabel ((t.atJoin (M.code txt).joinAt).lab 0)
+          show joinLabel (joinLabel ((t.atJoin (M.code txt).joinAt).lab 0) 0)
             ((t.atJoin (M.code txt).joinAt).ctlLab) = 0
           rw [hlab0', hctlLab]
-          exact joinLabel_zero_zero
+          simp only [joinLabel_zero_zero]
         · simp only [htnonedef, hr1, ↓reduceIte]
           exact hmsgLab r
       · intro r hr

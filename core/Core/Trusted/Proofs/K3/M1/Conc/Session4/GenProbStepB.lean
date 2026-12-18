@@ -226,7 +226,7 @@ theorem sessGenBInvD_emit_sendLoop {outFirst : Bool} {hw : Hw} {t : TCtl}
 def sessPostTake (t : TCtl) : TCtl :=
   { t with
       msg := fun r => if r = 1 then none else t.msg r,
-      msgLab := fun r => if r = 1 then joinLabel (t.lab 0) t.ctlLab else t.msgLab r,
+      msgLab := fun r => if r = 1 then joinLabel (joinLabel (t.lab 0) 0) t.ctlLab else t.msgLab r,
       pc := t.pc + 1 }
 
 /-- The silent take-none from an invariant control at `2` leaves the
