@@ -75,7 +75,7 @@ theorem out_act_free_early {hw : Hw} (hpw : hw.pageWords ≠ 0)
           (((u.ctl 0).atJoin (elaborateText p_out)).ctlLab) = 0 := by
         simp only [hlab3a, ctlLab_atJoin_zero hbook, joinLabel, Nat.or_zero, Nat.zero_or]
       cases hexec with
-      | allocP hpos halign hover hfreed hbound hdur =>
+      | allocP k0 st0 pg0 lab0 pur0 base0 hpos halign hover hfreed hbound hdur =>
         rw [hreg3a] at hover hbound
         simp only [Nat.one_mul] at hover hbound
         simp only [hreg3a, Nat.one_mul, hshp0]
