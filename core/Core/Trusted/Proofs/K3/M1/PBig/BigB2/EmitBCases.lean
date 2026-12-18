@@ -372,6 +372,11 @@ theorem linkPairB_false_at_29 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 2
   unfold LinkPairB at h
   omega
 
+theorem linkPairB_false_at_37 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 37) K st) :
+    False := by
+  unfold LinkPairB at h
+  omega
+
 /-- An address that is no generation-range start at or after `base + 1`
     for the offsets of `genCapRangeB_succ1`–`genCapRangeB_succ4`: if
     `base + (m + 1)` is not any of those starts, it is not `base + n` for
@@ -439,5 +444,142 @@ theorem linkPairB_pred {base pc K st : Nat} (h : LinkPairB base (pc + 1) K st)
     | ⟨h1, -, -⟩
   · exact h1
   all_goals exact absurd h1 (hstart _ (by omega))
+
+/-- Activity at the successor address transfers to the current address
+    when both generation ranges and link pairs do. -/
+theorem actB_transfer_gen {t t' : TCtl} {K pc pc' : Nat}
+    (hpc : t.pc = pBigBase + pc) (hpc' : t'.pc = pBigBase + pc')
+    (hK : ActB t'.pc K t')
+    (hgen : GenCapRangeB pBigBase (pBigBase + pc') K →
+      GenCapRangeB pBigBase (pBigBase + pc) K)
+    (hlink : ∀ st, LinkPairB pBigBase (pBigBase + pc') K st →
+      GenCapRangeB pBigBase (pBigBase + pc) K) :
+    ActB t.pc K t := by
+  rcases hK with hR | ⟨st, hL, hr⟩
+  · rw [hpc'] at hR
+    exact Or.inl (by rw [hpc]; exact hgen hR)
+  · rw [hpc'] at hL
+    exact Or.inl (by rw [hpc]; exact hlink st hL)
+
+/-- Activity at the successor address transfers to the current address
+    through a link pair at register `st0` when every range and link pair
+    at the successor address already gives a range or that link pair at
+    the current address, and `st0` is nonzero at the current control. -/
+theorem actB_silent_transfer {t t' : TCtl} {K pc pc' st0 : Nat}
+    (hpc : t.pc = pBigBase + pc) (hpc' : t'.pc = pBigBase + pc')
+    (hK : ActB t'.pc K t') (hreg0 : t.reg st0 ≠ 0)
+    (hgen : GenCapRangeB pBigBase (pBigBase + pc') K →
+      GenCapRangeB pBigBase (pBigBase + pc) K ∨ LinkPairB pBigBase (pBigBase + pc) K st0)
+    (hlink : ∀ st, LinkPairB pBigBase (pBigBase + pc') K st →
+      GenCapRangeB pBigBase (pBigBase + pc) K ∨ LinkPairB pBigBase (pBigBase + pc) K st0) :
+    ActB t.pc K t := by
+  rcases hK with hR | ⟨st, hL, hr⟩
+  · rw [hpc'] at hR
+    rcases hgen hR with h1 | h1
+    · exact Or.inl (by rw [hpc]; exact h1)
+    · exact Or.inr ⟨st0, by rw [hpc]; exact h1, hreg0⟩
+  · rw [hpc'] at hL
+    rcases hlink st hL with h1 | h1
+    · exact Or.inl (by rw [hpc]; exact h1)
+    · exact Or.inr ⟨st0, by rw [hpc]; exact h1, hreg0⟩
+
+/-- Activity at the successor address of an allocation step, for a
+    register other than the allocation's handle register, transfers to
+    the current address: ranges transfer and link pairs at the successor
+    address name the handle register. -/
+theorem actB_of_alloc_ne {t t' : TCtl} {K k : Nat}
+    (hK : ActB t'.pc K t') (hKk : K ≠ k)
+    (hgen : GenCapRangeB pBigBase t'.pc K → GenCapRangeB pBigBase t.pc K)
+    (hlinkK : ∀ st, LinkPairB pBigBase t'.pc K st → K = k) :
+    ActB t.pc K t := by
+  rcases hK with hR | ⟨st, hL, hr⟩
+  · exact Or.inl (hgen hR)
+  · exact absurd (hlinkK st hL) hKk
+
+/-- No register is active at the successor address of a failed allocation
+    into register `k` when the status register is `stReg`: ranges at the
+    successor address for `k` are impossible there, and a link pair there
+    names the status register, which the failure wrote `0`. -/
+theorem actB_false_of_allocFail_k {t' : TCtl} {k stReg : Nat}
+    (hstatus : t'.reg stReg = 0)
+    (hgenK : GenCapRangeB pBigBase t'.pc k → False)
+    (hlink : ∀ st, LinkPairB pBigBase t'.pc k st → st = stReg)
+    (hK : ActB t'.pc k t') : False := by
+  rcases hK with hR | ⟨st, hL, hr⟩
+  · exact hgenK hR
+  · have hst := hlink st hL
+    subst hst
+    rw [hstatus] at hr
+    exact hr rfl
+
+theorem genCapRangeB_at_20 : GenCapRangeB pBigBase (pBigBase + 20) 2 := by
+  unfold GenCapRangeB
+  omega
+
+theorem genCapRangeB_at_21 : GenCapRangeB pBigBase (pBigBase + 21) 1 := by
+  unfold GenCapRangeB
+  omega
+
+theorem genCapRangeB_at_26 : GenCapRangeB pBigBase (pBigBase + 26) 1 := by
+  unfold GenCapRangeB
+  omega
+
+theorem genCapRangeB_false_at_21 (h : GenCapRangeB pBigBase (pBigBase + 21) 2) : False := by
+  unfold GenCapRangeB at h
+  omega
+
+theorem genCapRangeB_false_at_22 (h : GenCapRangeB pBigBase (pBigBase + 22) 1) : False := by
+  unfold GenCapRangeB at h
+  omega
+
+theorem genCapRangeB_false_at_27 (h : GenCapRangeB pBigBase (pBigBase + 27) 1) : False := by
+  unfold GenCapRangeB at h
+  omega
+
+theorem linkPairB_false_at_21 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 21) K st) :
+    False := by
+  unfold LinkPairB at h
+  omega
+
+theorem linkPairB_false_at_22 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 22) K st) :
+    False := by
+  unfold LinkPairB at h
+  omega
+
+theorem linkPairB_false_at_27 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 27) K st) :
+    False := by
+  unfold LinkPairB at h
+  omega
+
+/-- The top-label case of `liveB_succ`: a handle active before the step
+    and unchanged by it keeps a created, recorded-not-freed cell at the
+    next index, unless the step's event frees it at its base, crashes, or
+    allocates at its base. -/
+theorem liveB_top_false {x : Execution} {i : Nat} {t t' : TCtl} {K : Nat} {e : Ev}
+    {ja : Nat → Option Nat}
+    (hgenBs : GenB x i (t.atJoin ja).pc (t.atJoin ja))
+    (hact : ActB t.pc K t)
+    (hcapEq : t'.cap K = t.cap K)
+    (hev : x.event i = some e)
+    (hfree : ∀ c h d shp, e = .free c h d shp → h.base ≠ (t.cap K).base)
+    (hcrash : e ≠ .crash)
+    (halloc : ∀ c sz gn ow lb kd pu du ly shp,
+      e = .alloc c (t.cap K).base sz gn ow lb kd pu du ly shp → False)
+    (hnocr : ∀ a size owner l kind purpose st,
+      ¬(x.Created a (t'.cap K).base size (t'.cap K).gen owner l kind purpose ∧
+        x.cellsAt (i + 1) (t'.cap K).base = some (size, (t'.cap K).gen, st) ∧
+        st ≠ CellState.freed)) :
+    False := by
+  obtain ⟨a1, sz1, own1, l1, kd1, pu1, st1, hcr1, hcell1, hne1⟩ := genB_alive hgenBs hact
+  obtain ⟨st2, hcell2, hne2⟩ := cellsAt_alive_of_alive (i + 1) i (t.cap K).base sz1
+    (t.cap K).gen st1 (by omega) hcell1 hne1 (by
+      intro f e0 hf hf1 hf2
+      have hfi : f = i := by omega
+      subst hfi
+      have hee := Option.some.inj (hev.symm.trans hf)
+      subst hee
+      exact ⟨hfree, hcrash, halloc⟩)
+  exact hnocr a1 sz1 own1 l1 kd1 pu1 st2
+    ⟨by rw [hcapEq]; exact hcr1, by rw [hcapEq]; exact hcell2, hne2⟩
 
 end Gabbro.Core.Goal.M1.BigB
