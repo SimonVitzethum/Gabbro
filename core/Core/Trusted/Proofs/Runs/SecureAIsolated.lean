@@ -307,21 +307,13 @@ theorem isoStepZFin : CStep aCode declIso hwIso aZU10 (some (.act 0 none (visibl
 
 theorem isoStepS2 : CStep aCode declIso hwIso aSU1 (some (.env (.recv 0 ⟨0, 1, 1⟩))) aSU2 := by
   refine CStep.env ⟨rfl, rfl, ?_⟩
-  · intro hfin
-    have hend := hfin 0 rfl rfl
-    change false = true at hend
-    cases hend
-  · show (1 : Nat) < 2 ^ 64
-    omega
+  show (1 : Nat) < 2 ^ 64
+  omega
 
 theorem isoStepZ2 : CStep aCode declIso hwIso aZU1 (some (.env (.recv 0 ⟨0, 1, 0⟩))) aZU2 := by
   refine CStep.env ⟨rfl, rfl, ?_⟩
-  · intro hfin
-    have hend := hfin 0 rfl rfl
-    change false = true at hend
-    cases hend
-  · show (0 : Nat) < 2 ^ 64
-    omega
+  show (0 : Nat) < 2 ^ 64
+  omega
 theorem isoTraceS : Trace (CStep aCode declIso hwIso) aU0 aTrS :=
   Trace.cons isoStepS1 (Trace.cons isoStepS2 (Trace.cons isoStepS3 (Trace.cons isoStepS4
     (Trace.cons isoStepS5 (Trace.cons isoStepS6 (Trace.cons isoStepS7 (Trace.nil _)))))))
