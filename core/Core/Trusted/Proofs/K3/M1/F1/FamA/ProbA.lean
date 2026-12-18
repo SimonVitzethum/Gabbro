@@ -345,9 +345,8 @@ theorem f1_fault_step {code : Code} {decl : Decl} {K Ls Ch : Nat} (hF : F1Facts 
           List.not_mem_nil, or_false] at hst
         subst hst
         exact Or.inr (Or.inr (Or.inr (Or.inl ⟨m, rfl, hl, hp⟩)))
-    · have hinvW : F1Inv decl K ⟨Step.apply u.ref Step.crash,
-          afterOutside code Step.crash u.ctl, u.uarch, u.timeline⟩ :=
-        (cstep_f1_class hF.cases hF.entry hF.outside hc huInv (CStep.env hout)).1
+    · have hinvW : F1Inv decl K _ :=
+        (cstep_f1_class (u := u) hF.cases hF.entry hF.outside hc huInv (CStep.env hout)).1
       have hout' : OutsideStep decl h h.confined h.faults h.crashes v.ref
           Step.crash := hout
       refine Or.inr ⟨_, _, CStep.env hout, ?_, ?_, ?_⟩
