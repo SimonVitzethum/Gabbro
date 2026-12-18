@@ -62,9 +62,9 @@ theorem k3m1_preempt_execsAB {M : CodeModel} (hE : M.elaborate = elaborateText) 
     have hall : PmAllowedStep (emitted CEv.emit es)[i] :=
       hallowed _ (List.mem_of_getElem? (List.getElem?_eq_getElem hk))
     subst hm
-    rcases hall with heq | heq | heq | heq | heq | heq | ⟨c₁, dd, rd, heq, -⟩ | ⟨c₁, cell, w, heq, -⟩ |
+    rcases hall with heq | heq | heq | heq | heq | heq | ⟨c₁, dd, rd, heq, -⟩ | ⟨c₁, cell, w, rfl, -⟩ |
       ⟨c₁, mm, heq, -, hl, hp⟩ | heq | ⟨l, heq⟩ | ⟨c₁, pc, n, cell, w, sc, ds, heq, -⟩ |
-      ⟨cell, w, heq⟩
+      ⟨cell, w, heq⟩ | ⟨l, heq⟩
     · rw [hrstep] at heq
       cases heq
     · rw [hrstep] at heq
@@ -87,6 +87,8 @@ theorem k3m1_preempt_execsAB {M : CodeModel} (hE : M.elaborate = elaborateText) 
       show m'.label = labelOfText p_preempt m'.qid
       rw [hl]
       exact (pm_labelOfText _).symm
+    · rw [hrstep] at heq
+      cases heq
     · rw [hrstep] at heq
       cases heq
     · rw [hrstep] at heq

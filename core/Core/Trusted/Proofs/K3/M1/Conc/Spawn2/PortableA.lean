@@ -27,7 +27,7 @@ open Gabbro.Core.Axiomatic
     or a write-back. -/
 def PmDropStep (r : Step) : Prop :=
   (∃ c pc n cell w sc ds, r = .spec c pc n cell w sc ds) ∨ (∃ cell w, r = .noise cell w) ∨
-    ∃ l, r = .writeBack l
+    (∃ l, r = .writeBack l) ∨ ∃ l, r = .drainDev l
 
 /-- Correspondence of the steps of a replayed run of `p_preempt`: dropped steps are gone,
     kept steps are kept (ticks up to duration, touches up to cell and value). -/
