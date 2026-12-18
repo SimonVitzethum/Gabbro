@@ -162,7 +162,8 @@ theorem lockish_sw_lt (h : lockishOk evs = true) (hsp : noSpawn evs = true) :
     ∀ i j, Sw (Execution.ofList evs dom) i j → i < j := by
   intro i j hs
   rcases hs with ⟨_, _, _, _, _, _, _, _, hi, _⟩ | ⟨hlt, _⟩ | ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, hi, _⟩ | ⟨hlt, _⟩ |
-    ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, _, hi, _, _, _, _, _⟩
+    ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, _, hi, _, _, _, _, _⟩ |
+    ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩
   · have := lockish_of (dom := dom) h hi
     cases this
   · exact hlt
@@ -171,6 +172,10 @@ theorem lockish_sw_lt (h : lockishOk evs = true) (hsp : noSpawn evs = true) :
   · have := lockish_of (dom := dom) h hi
     cases this
   · exact hlt
+  · have := lockish_of (dom := dom) h hi
+    cases this
+  · have := lockish_of (dom := dom) h hi
+    cases this
   · have := lockish_of (dom := dom) h hi
     cases this
   · have := lockish_of (dom := dom) h hi
