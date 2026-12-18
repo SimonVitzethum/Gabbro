@@ -1,6 +1,8 @@
 module
 
 public import Core.Trusted.Proofs.K3.Goal.Ac.Out.OutClassA
+public import Core.Trusted.Proofs.K3.Goal.Ac.Out.OutActB
+public import Core.Trusted.Proofs.K3.Goal.Ac.Out.OutActC
 public import Core.Trusted.Proofs.K3.M1.Inout.AllStepsA
 
 @[expose] public section
