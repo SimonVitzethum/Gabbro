@@ -91,7 +91,7 @@ theorem genB_emit_at_else_6b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                | (rcases hdisj with hneg | hneg <;> first
                     | exact hneg (Or.inl (hK1.symm ▸ h1))
                     | exact (hneg rfl).elim)
-               | refine hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, cellsAt_alloc_succ hev, ?_⟩
+               | refine hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, cellsAt_alloc_succ (kind := 0) (ly := 0) hev, ?_⟩
                           intro hcon; cases hcon
                | (rw [hpc] at h1; unfold GenCapRangeB at h1; omega))
           | (rw [hK1] at hR
@@ -101,7 +101,7 @@ theorem genB_emit_at_else_6b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                | (rcases hdisj with hneg | hneg <;> first
                     | exact hneg (Or.inl (hK1.symm ▸ h1))
                     | exact (hneg rfl).elim)
-               | refine hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, cellsAt_alloc_succ hev, ?_⟩
+               | refine hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, cellsAt_alloc_succ (kind := 0) (ly := 0) hev, ?_⟩
                           intro hcon; cases hcon
                | (rw [hpc] at h1; unfold GenCapRangeB at h1; omega))
           | (rw [hK1] at hR
@@ -111,7 +111,7 @@ theorem genB_emit_at_else_6b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                | (rcases hdisj with hneg | hneg <;> first
                     | exact hneg (Or.inl (hK1.symm ▸ h1))
                     | exact (hneg rfl).elim)
-               | refine hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, cellsAt_alloc_succ hev, ?_⟩
+               | refine hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, cellsAt_alloc_succ (kind := 0) (ly := 0) hev, ?_⟩
                           intro hcon; cases hcon
                | (rw [hpc] at h1; unfold GenCapRangeB at h1; omega))
           | (rw [hK1] at hR
@@ -121,7 +121,7 @@ theorem genB_emit_at_else_6b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                | (rcases hdisj with hneg | hneg <;> first
                     | exact hneg (Or.inl (hK1.symm ▸ h1))
                     | exact (hneg rfl).elim)
-               | refine hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, cellsAt_alloc_succ hev, ?_⟩
+               | refine hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, cellsAt_alloc_succ (kind := 0) (ly := 0) hev, ?_⟩
                           intro hcon; cases hcon
                | (rw [hpc] at h1; unfold GenCapRangeB at h1; omega))
 
@@ -132,7 +132,7 @@ theorem genB_emit_at_else_6b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                 | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
               all_goals first
                 | exact absurd h1 (by simp only [hpc]; omega)
-                | exact hnocr i _ _ _ _ _ _ ⟨_, _, _, _, hev, cellsAt_alloc_succ hev,
+                | exact hnocr i _ _ _ _ _ _ ⟨_, _, _, _, hev, cellsAt_alloc_succ (kind := 0) (ly := 0) hev,
                     by intro hcon; cases hcon⟩
                 | (simp only [TCtl.put, ↓reduceIte, Nat.zero_mod] at hr2; exact absurd rfl hr2)
                 | (rcases hdisj with hneg | hneg <;> first
@@ -146,7 +146,7 @@ theorem genB_emit_at_else_6b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                  | (by_cases h1 : K = 1 <;> by_cases h2 : K = 2 <;>
                      by_cases h3 : K = 3 <;> by_cases h4 : K = 4 <;>
                      simp only [h1, h2, h3, h4, TCtl.put, TCtl.atJoin, ↓reduceIte]))).elim
-           | exact hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, cellsAt_alloc_succ hev,
+           | exact hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, cellsAt_alloc_succ (kind := 0) (ly := 0) hev,
                by intro hcon; cases hcon⟩
            | (rcases hK with hR | ⟨s2, hL, hr⟩
               · have hK4 : K = 1 ∨ K = 2 ∨ K = 3 ∨ K = 4 := by
@@ -165,7 +165,7 @@ theorem genB_emit_at_else_6b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                        x.event i = some (.alloc c b sz g ow lb kd pu du ly shp)
                      · refine hnocr i _ _ _ _ _ _ ⟨?_, ?_, ?_⟩
                        · exact ⟨_, _, _, _, hev⟩
-                       · exact cellsAt_alloc_succ hev
+                       · exact cellsAt_alloc_succ (kind := 0) (ly := 0) hev
                        · intro hcon; cases hcon
                      · apply halloc
                        exact ⟨_, _, _, _, _, _, _, _, _, _, _, hev⟩)
@@ -174,7 +174,7 @@ theorem genB_emit_at_else_6b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                        x.event i = some (.alloc c b sz g ow lb kd pu du ly shp)
                      · refine hnocr i _ _ _ _ _ _ ⟨?_, ?_, ?_⟩
                        · exact ⟨_, _, _, _, hev⟩
-                       · exact cellsAt_alloc_succ hev
+                       · exact cellsAt_alloc_succ (kind := 0) (ly := 0) hev
                        · intro hcon; cases hcon
                      · apply halloc
                        exact ⟨_, _, _, _, _, _, _, _, _, _, _, hev⟩)
