@@ -307,7 +307,7 @@ def Execution.SurelySurvives (x : Execution) (u l j : Nat) : Prop :=
   ∀ k, x.event k = some .crash → Hb x u k → Hb x k j → x.MustPersist u l k
 
 /-- The value the update `u` gives its word: the value of a write, zero for an allocation or erasure, the value of a
-fault. -/
+fault, or, for a drain, the value of the last device write of its word before it. -/
 def Execution.UpdateValue (x : Execution) (u v : Nat) : Prop :=
   (∃ h e a d, x.event u = some (.access h e a d) ∧ e.value = v) ∨
   ((∃ c base size gen owner label kind purpose d ly shp,
@@ -315,7 +315,9 @@ def Execution.UpdateValue (x : Execution) (u v : Nat) : Prop :=
     ly shp)) ∨
     (∃ c h, x.event u = some (.erase c h))) ∧ v = 0 ∨
   (∃ l' w h e, x.event u = some (.drainDev l') ∧ x.event w = some (.devWrite h e) ∧
-    e.value = v ∧ w < u) ∨
+    e.kind.writes = true ∧ e.loc = l' ∧ e.value = v ∧ w < u ∧
+    (∀ w' h' e', w < w' → w' < u → x.event w' = some (.devWrite h' e') →
+      e'.kind.writes = true → e'.loc ≠ l')) ∨
   ∃ l, x.Faults u l v
 
 end Gabbro.Core.Axiomatic
