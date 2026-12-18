@@ -88,6 +88,17 @@ theorem evsAsk8_no_writeBack {i l : Nat} (hi : evsAsk8[i]? = some (.writeBack l)
   rcases hc with hcase | hcase | hcase <;>
     simp only [askEv8, tickEvN, touchEvN, reduceCtorEq] at hcase
 
+theorem evsAsk8_no_drainDev {i l : Nat} (hi : evsAsk8[i]? = some (.drainDev l)) : False := by
+  have hc := evsAsk8_cases hi
+  rcases hc with hcase | hcase | hcase <;>
+    simp only [askEv8, tickEvN, touchEvN, reduceCtorEq] at hcase
+
+theorem evsAsk8_no_devWrite {i : Nat} {hh : Handle} {e : Event}
+    (hi : evsAsk8[i]? = some (.devWrite hh e)) : False := by
+  have hc := evsAsk8_cases hi
+  rcases hc with hcase | hcase | hcase <;>
+    simp only [askEv8, tickEvN, touchEvN, reduceCtorEq] at hcase
+
 /-- No noise stands in the ask list. -/
 theorem evsAsk8_no_noise {i cell w : Nat} (hi : evsAsk8[i]? = some (.noise cell w)) :
     False := by
@@ -166,6 +177,18 @@ theorem evsSpawn6_no_crash {i : Nat} (hi : evsSpawn6[i]? = some .crash) : False 
 /-- No write-back stands in the spawn list. -/
 theorem evsSpawn6_no_writeBack {i l : Nat} (hi : evsSpawn6[i]? = some (.writeBack l)) :
     False := by
+  have hc := evsSpawn6_cases hi
+  rcases hc with hcase | hcase | hcase <;>
+    simp only [spawnEv6, tickEvN, touchEvN, reduceCtorEq] at hcase
+
+theorem evsSpawn6_no_drainDev {i l : Nat} (hi : evsSpawn6[i]? = some (.drainDev l)) :
+    False := by
+  have hc := evsSpawn6_cases hi
+  rcases hc with hcase | hcase | hcase <;>
+    simp only [spawnEv6, tickEvN, touchEvN, reduceCtorEq] at hcase
+
+theorem evsSpawn6_no_devWrite {i : Nat} {hh : Handle} {e : Event}
+    (hi : evsSpawn6[i]? = some (.devWrite hh e)) : False := by
   have hc := evsSpawn6_cases hi
   rcases hc with hcase | hcase | hcase <;>
     simp only [spawnEv6, tickEvN, touchEvN, reduceCtorEq] at hcase
