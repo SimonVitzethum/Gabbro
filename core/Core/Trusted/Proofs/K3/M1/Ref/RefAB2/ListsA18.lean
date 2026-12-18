@@ -385,7 +385,7 @@ theorem r10_run_a {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
       rw [hem]; rfl
     have happ : ∀ (s : State) (l1 l2 : Run), s.after (l1 ++ l2) = (s.after l1).after l2 :=
       fun s l1 l2 => List.foldl_append ..
-    rw [hsplit, happ, hafter1 _ rfl]
+    rw [hsplit, happ, hafter1]
     simp only [State.after, List.foldl_cons, List.foldl_nil]
     repeat (rw [apply_touch])
     rw [← href5', ← href6', ← href7']
