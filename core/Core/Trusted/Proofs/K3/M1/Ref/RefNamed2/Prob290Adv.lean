@@ -246,7 +246,7 @@ theorem actAdv290_label {M : CodeModel} {t : String} {hw : Hw} {u0 : CSys} {h : 
 /-- After three steps of the acting adversary from a start at the constant, three acts counted. -/
 theorem actAdv290_exp3 {M : CodeModel} {t : String} {hw : Hw} {u0 : CSys}
     (hpcInit : (u0.ctl 0).pc = 4) :
-    expOf (M.decl t) u0 (actAdv290 (M := M) (t := t) hw u0)
+    expOfF hw.freshRandom (M.decl t) u0 (actAdv290 (M := M) (t := t) hw u0)
       (fun h => ((actsCount 0 (beforeHw h) : Nat) : ℚ)) 3 [] = 3 := by
   have hls1 : ∀ x : Choice, lastState u0 [x] = x.2 := by
     intro x
@@ -286,12 +286,13 @@ theorem actAdv290_exp3 {M : CodeModel} {t : String} {hw : Hw} {u0 : CSys}
   obtain ⟨v3, d3, cell3, w3, rd3, hl3⟩ := actAdv290_label (M := M) (t := t) (hw := hw) (u0 := u0)
     (h := [(actAdv290 (M := M) (t := t) hw u0) [],
       (actAdv290 (M := M) (t := t) hw u0) [(actAdv290 (M := M) (t := t) hw u0) []]]) (Or.inl hpc2)
-  have hrnd : ∀ hh : List Choice, Option.map (fun r => r.2.2)
-      (randomDraw (M.decl t) ((actAdv290 (M := M) (t := t) hw u0) hh).1) = none := by
+  have hrnd : ∀ hh : List Choice, rndF hw.freshRandom (M.decl t)
+      ((actAdv290 (M := M) (t := t) hw u0) hh).1 = none := by
     intro hh
-    rw [actAdv290_draw]
-    rfl
-  unfold expOf
+    cases hfr : hw.freshRandom with
+    | false => simp only [rndF, hfr]
+    | true => simp only [rndF, hfr, actAdv290_draw, Option.map_none]
+  unfold expOfF
   simp only [expOfG, hrnd, List.nil_append, List.cons_append, List.nil_append]
   simp only [actsCount, beforeHw, hl1, hl2, hl3, Choice.byHardware, List.filter_cons,
     List.filter_nil, List.takeWhile_cons, List.length_cons, List.length_nil, Bool.not_false,

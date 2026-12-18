@@ -81,7 +81,7 @@ theorem k3m1_nv290_k0 {M : CodeModel} (hE : M.elaborate = elaborateText)
   obtain ⟨hendsB, -⟩ := hpos (waitAdversary (M.init r290e))
     (waitAdversary_valid _ _ _ _) (fun _ => waitAdversary_once _ _)
   have hb := hendsB 0 10 1 2 (by rw [hends]; exact List.mem_singleton_self _) 0
-  have hp : probOf (M.decl r290e) (M.init r290e) (waitAdversary (M.init r290e))
+  have hp : probOfF h0.freshRandom (M.decl r290e) (M.init r290e) (waitAdversary (M.init r290e))
       (fun h => StepsWithoutEnd (M.code r290e) (M.decl r290e) h0 (M.init r290e) 0 10
         (beforeHw h)) 0 = 1 := by
     show (if StepsWithoutEnd (M.code r290e) (M.decl r290e) h0 (M.init r290e) 0 10 []
@@ -136,7 +136,7 @@ theorem k3m1_nv290_k1 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (waitAdversary_valid _ _ _ _) (fun _ => waitAdversary_once _ _)
   obtain ⟨n, hn⟩ := htermB 0 ht (1 / 2) (by norm_num)
   have hb := hn 0
-  have hp : probOf (M.decl r290t) (M.init r290t) (waitAdversary (M.init r290t))
+  have hp : probOfF h0.freshRandom (M.decl r290t) (M.init r290t) (waitAdversary (M.init r290t))
       (fun h => StepsWithoutEnd (M.code r290t) (M.decl r290t) h0 (M.init r290t) 0 n
         (beforeHw h)) 0 = 1 := by
     show (if StepsWithoutEnd (M.code r290t) (M.decl r290t) h0 (M.init r290t) 0 n []
