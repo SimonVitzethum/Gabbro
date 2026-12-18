@@ -53,27 +53,27 @@ theorem liveB_succ_of_unchanged {M : CodeModel} (F : PBigFacts M) {x : Execution
     (hcapEq : t'.cap K = t.cap K) :
     ∀ lb, x.CellLabel (i + 1) (t'.cap K) lb → lb = 0 := by
   by_cases h1 : t.pc < pBigBase + 19
-  · exact liveB_succ_1 F hdisj hwf hfresh hc0 hhist hgenB hE hins hem hev hall0 hact
+  · exact liveB_succ_1 (evs := evs) F hdisj hwf hfresh hc0 hhist hgenB hE hins hem hev hall0 hact
       hKsucc hcapEq h1
   · by_cases h2 : t.pc < pBigBase + 37
-    · exact liveB_succ_2 F hdisj hwf hfresh hc0 hhist hgenB hE hins hem hev hall0 hact
+    · exact liveB_succ_2 (evs := evs) F hdisj hwf hfresh hc0 hhist hgenB hE hins hem hev hall0 hact
         hKsucc hcapEq (by omega) h2
     · by_cases h3 : t.pc < pBigBase + 56
-      · exact liveB_succ_3 F hdisj hwf hfresh hc0 hhist hgenB hE hins hem hev hall0 hact
+      · exact liveB_succ_3 (evs := evs) F hdisj hwf hfresh hc0 hhist hgenB hE hins hem hev hall0 hact
           hKsucc hcapEq (by omega) h3
       · by_cases h4 : t.pc < pBigBase + 74
-        · exact liveB_succ_4 F hdisj hwf hfresh hc0 hhist hgenB hE hins hem hev hall0 hact
+        · exact liveB_succ_4 (evs := evs) F hdisj hwf hfresh hc0 hhist hgenB hE hins hem hev hall0 hact
             hKsucc hcapEq (by omega) h4
         · by_cases h5 : t.pc < pBigBase + 93
-          · exact liveB_succ_5 F hdisj hwf hfresh hc0 hhist hgenB hE hins hem hev hall0 hact
+          · exact liveB_succ_5 (evs := evs) F hdisj hwf hfresh hc0 hhist hgenB hE hins hem hev hall0 hact
               hKsucc hcapEq (by omega) h5
           · by_cases h6 : t.pc < pBigBase + 111
-            · exact liveB_succ_6 F hdisj hwf hfresh hc0 hhist hgenB hE hins hem hev hall0
+            · exact liveB_succ_6 (evs := evs) F hdisj hwf hfresh hc0 hhist hgenB hE hins hem hev hall0
                 hact hKsucc hcapEq (by omega) h6
             · by_cases h7 : t.pc < pBigBase + 130
-              · exact liveB_succ_7 F hdisj hwf hfresh hc0 hhist hgenB hE hins hem hev hall0
+              · exact liveB_succ_7 (evs := evs) F hdisj hwf hfresh hc0 hhist hgenB hE hins hem hev hall0
                   hact hKsucc hcapEq (by omega) h7
-              · exact liveB_succ_8 F hdisj hwf hfresh hc0 hhist hgenB hE hins hem hev hall0
+              · exact liveB_succ_8 (evs := evs) F hdisj hwf hfresh hc0 hhist hgenB hE hins hem hev hall0
                   hact hKsucc hcapEq (by omega)
 
 /-- The remaining cases of `genB_emit_at`, dispatched by address segment. -/
@@ -278,16 +278,9 @@ theorem ends_pc_genCapRange {M : CodeModel} (F : PBigFacts M)
     | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
     | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
   all_goals rcases hends with h1 | h1 | h1
-  all_goals first
-    | (cases h1
-       unfold GenCapRange GenCapRangeB
-       omega)
-    | (simp only [Instr.free.injEq, Instr.quarantine.injEq, Instr.revoke.injEq] at h1
-       subst h1
-       unfold GenCapRange GenCapRangeB
-       omega)
-    | (unfold GenCapRange GenCapRangeB
-       omega)
+  all_goals cases h1
+  all_goals unfold GenCapRange GenCapRangeB
+  all_goals omega
 
 /-- An emitting step of `p_big` keeps the cap history at the next index: a
     freshly allocated handle was created at the emitting index, an unchanged
