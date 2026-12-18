@@ -364,10 +364,13 @@ theorem updates_to_upd (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfres
       rw [he] at hz'
       cases e with
       | access => cases hz'
+      | devWrite _ _ => cases hz'
+      | drainDev _ => cases hz'
+      | flushDev _ _ _ => cases hz'
       | _ => simp only [updatesIn, setsIn, hz', Bool.true_or]
   · cases hfault with
     | intro v hf =>
-        have hf' : evs[u]? = some (.fault l v) := by rw [← hx]; exact hf
+      have hf' : evs[u]? = some (.fault l v) := by rw [← hx]; exact hf
       rw [Bool.and_eq_true]
       refine ⟨?_, by rw [Bool.not_eq_true']; exact keepsIn_none_of (by rw [hf']; rfl)⟩
       rw [Bool.or_eq_true]
@@ -430,7 +433,7 @@ theorem updates_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Na
             change (ee.kind.writes && decide (ee.loc = l)) = true at hpred
             rw [Bool.and_eq_true, decide_eq_true_eq] at hpred
             exact Or.inl (Or.inr ⟨l', w, hh, ee, by rw [hx, he], hdrain.1,
-              by rw [hpre w (hlt.trans hu), hw2], hpred.1, hpred.2, hlt⟩)
+              (hpre w (hlt.trans hu)).trans hw2, hpred.1, hpred.2, hlt⟩)
           | _ => cases hpred
       | _ => cases hdrain
 
