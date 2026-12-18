@@ -102,10 +102,10 @@ theorem genB_silent_1 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
            · exact Or.inr (Or.inr (Or.inr rfl))
          rcases hK4 with rfl | rfl | rfl | rfl
          all_goals (refine hgenB _ (Or.inr ⟨8, ?_, ?_⟩) lb hl
-           unfold LinkPair LinkPairB
-           rw [hpc]
-           decide
-           assumption)
+                    unfold LinkPair LinkPairB
+                    rw [hpc]
+                    decide
+                    assumption)
        · first
            | (refine hgenB _ (Or.inr ⟨8, ?_, ?_⟩) lb hl
               unfold LinkPair LinkPairB
