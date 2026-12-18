@@ -117,7 +117,7 @@ def CodeModel.WaitsGroupWitnessA (M : CodeModel) : Prop :=
     from another member (`WaitsOnB`). -/
 def CodeModel.WaitsGroupWitnessB (M : CodeModel) : Prop :=
   ∃ (ps : List String) (hs : Nat → Hw) (w : Wiring) (xs : Nat → Execution)
-    (dlv : Nat → Nat → Option Nat) (g : List (Nat × Ctx)),
+    (dlv : DlvB) (g : List (Nat × Ctx)),
     w ≠ [] ∧ w.Ranked ∧ (∀ p ∈ ps, M.accepts p) ∧
     (∀ k, k < ps.length → M.rowsHold (ps.getD k "") (hs k)) ∧
     DualSessions (fun k => M.decl (ps.getD k "")) ps.length w ∧

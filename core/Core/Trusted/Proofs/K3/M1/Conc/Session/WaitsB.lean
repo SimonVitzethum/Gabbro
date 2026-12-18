@@ -305,7 +305,7 @@ theorem sessWaitsGroupWitnessB {M : CodeModel} (hE : M.elaborate = elaborateText
     sessWaitsOnB_ask FB hdB hcellB hwB (Or.inr ⟨rfl, rfl⟩)
   refine ⟨sessPair, fun _ => h, sessWiring,
     fun k => if k = 0 then sessAskExec M p_sessA dA cA wA else sessAskExec M p_sessB dB cB wB,
-    fun _ _ => none, [(0, 0), (1, 0)], sessWiring_ne, sessWiring_ranked, ?_, ?_,
+    fun _ _ _ => false, [(0, 0), (1, 0)], sessWiring_ne, sessWiring_ranked, ?_, ?_,
     sessPair_dual, ?_, ?_, List.cons_ne_nil _ _, ?_⟩
   · intro p hp
     simp only [sessPair, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hp
@@ -328,7 +328,7 @@ theorem sessWaitsGroupWitnessB {M : CodeModel} (hE : M.elaborate = elaborateText
       cases hd
     · intro k k' i i' j j' hd
       cases hd
-    · intro k k' i i' j hd
+    · intro k k' i i' j j' hd
       cases hd
     · intro j idx c m hj0 hev _
       have hj2 : j < 2 := hj0

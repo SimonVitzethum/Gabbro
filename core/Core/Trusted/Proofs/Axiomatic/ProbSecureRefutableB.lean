@@ -329,9 +329,9 @@ def endingExecs (k : Nat) : Execution :=
     though the whole execution has ended, so no whole-execution `NotEnded` holds of it. -/
 theorem endingReceiver_sysExecB_erfuellbar :
     ∃ (E : Nat → Execution → Prop) (qlabel : Nat → Nat → Nat) (auth : Nat → Bool) (n : Nat) (w : Wiring)
-      (xs : Nat → Execution) (dlv : Nat → Nat → Option Nat),
+      (xs : Nat → Execution) (dlv : DlvB),
       SysExecB E qlabel auth n w xs dlv ∧ (xs 1).event 1 = some (.endCtx 0) ∧
-        ¬ (xs 1).NotEnded 0 ∧ dlv 0 0 = some 0 := by
+        ¬ (xs 1).NotEnded 0 ∧ dlv 0 0 0 = true := by
   have hnot : ¬ (endingExecs 1).NotEnded 0 := by
     intro h
     obtain ⟨k, hk1, hk2⟩ := h 1 (Or.inl rfl)
@@ -340,7 +340,7 @@ theorem endingReceiver_sysExecB_erfuellbar :
     omega
   have hsys : SysExecB (fun k x => x = endingExecs k) (fun _ _ => 0) (fun _ => true) 2 [oneLink] endingExecs linkedDlv := by
     refine ⟨fun k _ => rfl, fun k i j h => ?_, fun k i i' j j' h h' _ hi _ => ?_,
-      fun k k' i i' j h h' _ _ => ?_, fun j idx c m hj he _ _ => ?_, fun k i => k + i,
+      fun k k' i i' j j' h h' _ _ => ?_, fun j idx c m hj he _ _ => ?_, fun k i => k + i,
       fun k i j _ hij _ => by show k + i < k + j; omega, fun k i j x h hx => ?_⟩
     · obtain ⟨rfl, rfl, rfl⟩ := linkedDlv_eq h
       exact ⟨Nat.zero_lt_two, 0, ⟨1, 0, 0⟩, 7, false, none, ⟨7, 1, 0, 4⟩, rfl, rfl,
@@ -349,8 +349,8 @@ theorem endingReceiver_sysExecB_erfuellbar :
       obtain ⟨_, rfl, rfl⟩ := linkedDlv_eq h'
       exact absurd hi (Nat.lt_irrefl 0)
     · obtain ⟨rfl, rfl, rfl⟩ := linkedDlv_eq h
-      obtain ⟨rfl, rfl, _⟩ := linkedDlv_eq h'
-      exact ⟨rfl, rfl⟩
+      obtain ⟨rfl, rfl, rfl⟩ := linkedDlv_eq h'
+      exact ⟨fun _ => ⟨rfl, rfl⟩, fun _ => rfl⟩
     · match j, idx, hj, he with
       | 0, i, _, he =>
         exfalso

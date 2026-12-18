@@ -106,7 +106,9 @@ def Ev.probeTouchesEv (p x : Ev) : Bool :=
     | _ => false
   | _ => false
 /-- Executions `E` as a machine: a step adds the next event; faults are errors, transient runs probes,
-a preempt forces its context out, a crash ends every context. -/
+a preempt forces its context out, a crash ends every context. An answer is mid-instruction only under the
+reachability condition of A's `midACan` in the form B's event list carries: the context has an instruction
+open and no event of it in `evs` reads an answer. -/
 def implB (E : Execution → Prop) (outside : Ctx → Bool) (dur : Option (Nat × Nat)) : IdealRun.Impl where
   State := List Ev
   Label := Ev × Bool
@@ -122,7 +124,8 @@ def implB (E : Execution → Prop) (outside : Ctx → Bool) (dur : Option (Nat �
   error l := match l with | some (.fault .., _) | some (.glitch .., _) => true | _ => false
   probe l := match l with | some (.spec c .., _) => some c | _ => none
   midCan evs l c := match l with
-    | some (.recv c' _, _) => c' == c && openInstr outside evs c
+    | some (.recv c' _, _) => c' == c && openInstr outside evs c &&
+        !(evs.any fun e => e.ctx == c && e.readsAnswer)
     | some (.noise _ _, _) => openInstr outside evs c
     | some (.writeBack _, _) => openInstr outside evs c
     | _ => false
