@@ -56,7 +56,7 @@ theorem inout_transientB_transfer {M : CodeModel} {txt : String} {base : Nat}
               msg := fun r => if r = 1 then some (j, msg) else
                 t2.msg r,
               msgLab := fun r => if r = 1 then
-                joinLabel (t2.lab 0)
+                joinLabel (joinLabel (t2.lab 0) 0)
                   (t2.ctlLab)
                 else t2.msgLab r,
               pc := t2.pc + 1 } (.take 1 0) =
