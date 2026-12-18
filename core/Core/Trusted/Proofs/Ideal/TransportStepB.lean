@@ -162,7 +162,7 @@ theorem apply_canon_a2b_timing {s s' : State} (h : coreEquivState s s') {t : Ste
       | exact apply_canon_a2b_timing1 h hh hq hthird hfourth htick
       | exact apply_canon_a2b_timing2 h hh hq hthird hfourth htick
 
-/-- Application congruence at a canonical step, first half: the same canonical step applied to
+/-- Application congruence to the canonical form, second half, remaining constructors. -/
 theorem apply_canon_a2b_rest {s s' : State} (h : coreEquivState s s') {t : Step}
     (hh : halfA t = false) (hq : quarterB t = false) (hthird : thirdC t = false) (htick : ∀ c d rd, t ≠ .tick c d rd) :
     coreEquivState (t.apply s) ((Step.ofUntimed (Step.untimed t)).apply s') := by
@@ -240,7 +240,6 @@ theorem apply_canon_a2b_rest {s s' : State} (h : coreEquivState s s') {t : Step}
                 | ((try simp only [← hword, ← hdom, ← hcells]); apply List.Perm.cons <;> first | rfl | exact List.Perm.refl _ | assumption)
                 | (apply List.Perm.filter <;> assumption) | (simp only [← hcells, hdevCache, hdevPending]; split <;> split <;> simp only [hdevCache, hdevPending, ↓reduceIte]) | (simp_all only [hshapeLab, hdevPending, hdevCache, ← hcells, ↓reduceIte, eq_self_iff_true])))
 
-/-- Application congruence at a canonical step, first half: the same canonical step applied to
 
 theorem apply_canon_a2b {s s' : State} (h : coreEquivState s s') {t : Step}
     (hh : halfA t = false) (hq : quarterB t = false) (htick : ∀ c d rd, t ≠ .tick c d rd) :
@@ -249,7 +248,6 @@ theorem apply_canon_a2b {s s' : State} (h : coreEquivState s s') {t : Step}
     first
       | exact apply_canon_a2b_timing h hh hq hthird htick
       | exact apply_canon_a2b_rest h hh hq hthird htick
-    core-equivalent states. -/
 theorem apply_canon_b1 {s s' : State} (h : coreEquivState s s') {t : Step}
     (hh : halfA t = true) (hnorm : Step.untimed t = t) :
     coreEquivState (t.apply s) (t.apply s') := by

@@ -738,7 +738,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
         obtain ⟨_, hout', _, _⟩ := ho
         have hoc : o = c := hctx
         subst hoc
-        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c', _, hep, hout'⟩))))))))
+        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c', _, hep, hout'⟩))))))))
       | flushDev o loc gen =>
         rw [hr] at hep hctx
         have hoc : o = c := hctx
