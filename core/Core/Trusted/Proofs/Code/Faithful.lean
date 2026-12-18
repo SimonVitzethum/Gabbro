@@ -98,23 +98,22 @@ theorem cstep_faithful {code : Code} {decl : Decl} {hw : Hw} {u t : CSys}
   | spec _ _ _ _ _ =>
     rw [List.mem_singleton.mp he]
     exact True.intro
-  | noise _ _ =>
+  | noise _ =>
     rw [List.mem_singleton.mp he]
     exact True.intro
   | glitch _ _ _ _ _ =>
     rw [List.mem_singleton.mp he]
     exact True.intro
-  | env _ ho =>
+  | env ho =>
     have h2 := List.mem_singleton.mp he
     subst h2
     cases r with
     | access c cap ev a dur' =>
-      obtain ⟨_, _, hctx, hk, _, hrf, _, _, _⟩ := ho
+      obtain ⟨_, _, _, hctx, hk, _, hrf, _, _, _, _, hrv⟩ := ho
       refine ⟨hctx, fun _ hi => ?_, fun _ hr => ?_⟩
       · rw [hrf] at hi
         cases hi
-      · rw [hk] at hr
-        cases hr
+      · exact hrv hr
     | _ => exact True.intro
 
 end Gabbro.Core.Ref
