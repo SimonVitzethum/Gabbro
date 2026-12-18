@@ -102,9 +102,8 @@ def Execution.Ends (x : Execution) (f base gen : Nat) : Prop :=
 /-- Event `i` writes the location `l`. -/
 def Execution.WritesAt (x : Execution) (i l : Nat) : Prop :=
   (∃ h e a d, x.event i = some (.access h e a d) ∧ e.kind.writes = true ∧ e.loc = l) ∨
-  (∃ h e, x.event i = some (.devWrite h e) ∧ e.kind.writes = true ∧ e.loc = l) ∨
   (∃ l' w h e, x.event i = some (.drainDev l') ∧ l' = l ∧ x.event w = some (.devWrite h e) ∧
-    e.kind.writes = true ∧ e.loc = l ∧ Hb x w i)
+    e.kind.writes = true ∧ e.loc = l ∧ w < i)
 
 /-- A crash lies between the events `a` and `b`. -/
 def Execution.CrashBetween (x : Execution) (a b : Nat) : Prop :=
