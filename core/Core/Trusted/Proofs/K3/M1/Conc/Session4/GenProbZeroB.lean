@@ -88,7 +88,7 @@ theorem domainAt_zero_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
   rcases hd with ⟨s, -, hs, -⟩ | ⟨-, hstart⟩
   · rcases hform s _ hs with heq | ⟨v, heq, -⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ |
       ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ |
-      ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> cases heq
+      ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;> cases heq
   · rcases hstart with ⟨s, c0, hs, -⟩ | ⟨-, hdom⟩
     · rcases hform s _ hs with heq | ⟨v, heq, -⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ |
         ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ |

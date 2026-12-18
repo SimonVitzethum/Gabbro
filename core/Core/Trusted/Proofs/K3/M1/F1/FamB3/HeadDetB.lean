@@ -147,12 +147,12 @@ theorem head_det_f1 {C : Code} {head lbl ch : Nat} {qlab : Nat → Nat}
               obtain ⟨-, hph2⟩ := hf2d;
               rcases hph1 with hph1 | hph1 <;>
                 simp only [BRel, hph1, hph2] at hrel <;> exact absurd hrel (by omega))
-           | (obtain ⟨-, -, -, -, -, hph1⟩ := hf1d;
-              obtain ⟨-, -, -, -, -, hph2⟩ := hf2d;
+           | (obtain ⟨-, -, -, hph1⟩ := hf1d;
+              obtain ⟨-, -, -, hph2⟩ := hf2d;
               rcases hph2 with hph2 | hph2 <;>
                 simp only [BRel, hph1, hph2] at hrel <;> exact absurd hrel (by omega))
-           | (obtain ⟨-, -, -, -, -, hph1⟩ := hf1d;
-              obtain ⟨-, -, -, -, -, hph2⟩ := hf2d;
+           | (obtain ⟨-, -, -, hph1⟩ := hf1d;
+              obtain ⟨-, -, -, hph2⟩ := hf2d;
               rcases hph1 with hph1 | hph1 <;>
                 simp only [BRel, hph1, hph2] at hrel <;> exact absurd hrel (by omega)))
       | (have hpickeq := hpick (by simp only [progCtx_f1_touch hout, progCtx_f1_spec hout,
@@ -160,6 +160,20 @@ theorem head_det_f1 {C : Code} {head lbl ch : Nat} {qlab : Nat → Nat}
             progCtx_f1_noise hout, progCtx_f1_writeBack hout, progCtx_f1_drainDev hout]);
          try rw [pickB_touch_f1 hout] at hpickeq;
          simp only [pickB, Flows, Nat.zero_and, Ev.ctx, hout, ↓reduceIte] at hpickeq;
-         try split at hpickeq <;> cases hpickeq <;> rfl)
+         try split at hpickeq;
+         try split at hpickeq;
+         all_goals cases hpickeq;
+         all_goals rfl)
+      | (have hpickeq := hpick (by simp only [progCtx_f1_recv hout]);
+         simp only [pickB] at hpickeq;
+         split at hpickeq <;> try split at hpickeq;
+         all_goals
+           first
+             | (injection hpickeq with _ hm; subst hm; rfl)
+             | (injection hpickeq with _ hm;
+                rw [zeroEv_recv_of_not_flows (by assumption),
+                  zeroEv_recv_of_not_flows (by assumption), hm])
+             | (injection hpickeq with _ hm; subst hm; contradiction)
+             | contradiction)
 
 end Gabbro.Core.Goal.M1.FamB3

@@ -45,7 +45,7 @@ theorem sessB_not_access {e : Ev} (h : SessBEventForm e) {hh : Handle} {ea : Eve
   subst heq
   rcases h with hcase | ⟨v, hcase, -⟩ | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ |
     ⟨m, hcase, -, -⟩ | hcase | ⟨pc, n, cell, w, sc, ds, hcase, -⟩ | ⟨l, v, hcase⟩ |
-    ⟨cell, w, hcase⟩ | ⟨l, hcase⟩ <;>
+    ⟨cell, w, hcase⟩ | ⟨l, hcase⟩ | ⟨l, hcase⟩ <;>
     simp only [reduceCtorEq] at hcase
 
 /-- A classified session event is no allocation. -/
@@ -55,7 +55,7 @@ theorem sessB_not_alloc {e : Ev} (h : SessBEventForm e) {c b s g o l p du : Nat}
   subst heq
   rcases h with hcase | ⟨v, hcase, -⟩ | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ |
     ⟨m, hcase, -, -⟩ | hcase | ⟨pc, n, cell, w, sc, ds, hcase, -⟩ | ⟨l, v, hcase⟩ |
-    ⟨cell, w, hcase⟩ | ⟨l, hcase⟩ <;>
+    ⟨cell, w, hcase⟩ | ⟨l, hcase⟩ | ⟨l, hcase⟩ <;>
     simp only [reduceCtorEq] at hcase
 
 /-- A classified session event is no spawn. -/
@@ -65,7 +65,7 @@ theorem sessB_not_spawn {e : Ev} (h : SessBEventForm e) {c c' d : Nat} :
   subst heq
   rcases h with hcase | ⟨v, hcase, -⟩ | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ |
     ⟨m, hcase, -, -⟩ | hcase | ⟨pc, n, cell, w, sc, ds, hcase, -⟩ | ⟨l, v, hcase⟩ |
-    ⟨cell, w, hcase⟩ | ⟨l, hcase⟩ <;>
+    ⟨cell, w, hcase⟩ | ⟨l, hcase⟩ | ⟨l, hcase⟩ <;>
     simp only [reduceCtorEq] at hcase
 
 /-- A classified session event is no forced exit. -/
@@ -75,7 +75,7 @@ theorem sessB_not_preempt {e : Ev} (h : SessBEventForm e) {c c' : Nat}
   subst heq
   rcases h with hcase | ⟨v, hcase, -⟩ | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ |
     ⟨m, hcase, -, -⟩ | hcase | ⟨pc, n, cell, w, sc, ds, hcase, -⟩ | ⟨l, v, hcase⟩ |
-    ⟨cell, w, hcase⟩ | ⟨l, hcase⟩ <;>
+    ⟨cell, w, hcase⟩ | ⟨l, hcase⟩ | ⟨l, hcase⟩ <;>
     simp only [reduceCtorEq] at hcase
 
 /-- A classified session event is no domain switch. -/
@@ -85,7 +85,7 @@ theorem sessB_not_switch {e : Ev} (h : SessBEventForm e) {c d : Nat} :
   subst heq
   rcases h with hcase | ⟨v, hcase, -⟩ | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ |
     ⟨m, hcase, -, -⟩ | hcase | ⟨pc, n, cell, w, sc, ds, hcase, -⟩ | ⟨l, v, hcase⟩ |
-    ⟨cell, w, hcase⟩ | ⟨l, hcase⟩ <;>
+    ⟨cell, w, hcase⟩ | ⟨l, hcase⟩ | ⟨l, hcase⟩ <;>
     simp only [reduceCtorEq] at hcase
 
 /-- A classified session event is no join. -/
@@ -95,7 +95,7 @@ theorem sessB_not_join {e : Ev} (h : SessBEventForm e) {c c' : Nat} :
   subst heq
   rcases h with hcase | ⟨v, hcase, -⟩ | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ |
     ⟨m, hcase, -, -⟩ | hcase | ⟨pc, n, cell, w, sc, ds, hcase, -⟩ | ⟨l, v, hcase⟩ |
-    ⟨cell, w, hcase⟩ | ⟨l, hcase⟩ <;>
+    ⟨cell, w, hcase⟩ | ⟨l, hcase⟩ | ⟨l, hcase⟩ <;>
     simp only [reduceCtorEq] at hcase
 
 /-- A classified session event is no lock acquisition. -/
@@ -105,7 +105,7 @@ theorem sessB_not_lockAcquire {e : Ev} (h : SessBEventForm e) {c l r : Nat} :
   subst heq
   rcases h with hcase | ⟨v, hcase, -⟩ | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ |
     ⟨m, hcase, -, -⟩ | hcase | ⟨pc, n, cell, w, sc, ds, hcase, -⟩ | ⟨l, v, hcase⟩ |
-    ⟨cell, w, hcase⟩ | ⟨l, hcase⟩ <;>
+    ⟨cell, w, hcase⟩ | ⟨l, hcase⟩ | ⟨l, hcase⟩ <;>
     simp only [reduceCtorEq] at hcase
 
 /-- A classified session event is no lock wait. -/
@@ -115,7 +115,7 @@ theorem sessB_not_lockWait {e : Ev} (h : SessBEventForm e) {c l : Nat} :
   subst heq
   rcases h with hcase | ⟨v, hcase, -⟩ | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ |
     ⟨m, hcase, -, -⟩ | hcase | ⟨pc, n, cell, w, sc, ds, hcase, -⟩ | ⟨l, v, hcase⟩ |
-    ⟨cell, w, hcase⟩ | ⟨l, hcase⟩ <;>
+    ⟨cell, w, hcase⟩ | ⟨l, hcase⟩ | ⟨l, hcase⟩ <;>
     simp only [reduceCtorEq] at hcase
 
 /-- A classified session event is no end of a context. -/
@@ -125,7 +125,7 @@ theorem sessB_not_endCtx {e : Ev} (h : SessBEventForm e) {c : Nat} :
   subst heq
   rcases h with hcase | ⟨v, hcase, -⟩ | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ |
     ⟨m, hcase, -, -⟩ | hcase | ⟨pc, n, cell, w, sc, ds, hcase, -⟩ | ⟨l, v, hcase⟩ |
-    ⟨cell, w, hcase⟩ | ⟨l, hcase⟩ <;>
+    ⟨cell, w, hcase⟩ | ⟨l, hcase⟩ | ⟨l, hcase⟩ <;>
     simp only [reduceCtorEq] at hcase
 
 /-- A classified session event is no register fault. -/
@@ -135,14 +135,14 @@ theorem sessB_not_glitch {e : Ev} (h : SessBEventForm e) {c pc r v : Nat}
   subst heq
   rcases h with hcase | ⟨v, hcase, -⟩ | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ |
     ⟨m, hcase, -, -⟩ | hcase | ⟨pc, n, cell, w, sc, ds, hcase, -⟩ | ⟨l, v, hcase⟩ |
-    ⟨cell, w, hcase⟩ | ⟨l, hcase⟩ <;>
+    ⟨cell, w, hcase⟩ | ⟨l, hcase⟩ | ⟨l, hcase⟩ <;>
     simp only [reduceCtorEq] at hcase
 
 /-- Every classified session event is filed under context `0`. -/
 theorem sessB_ctx0 {e : Ev} (h : SessBEventForm e) : e.ctx = 0 := by
   rcases h with rfl | ⟨v, rfl, -⟩ | ⟨dd, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ |
     rfl | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ |
-    ⟨l, rfl⟩ <;> rfl
+    ⟨l, rfl⟩ | ⟨l, rfl⟩ <;> rfl
 
 /-- A built event is no memory fault. -/
 theorem sessY_not_fault {e : Ev} {l v : Nat} (h : SessYEvForm e) :
@@ -281,13 +281,14 @@ theorem sessB_crashPairs_pairwise {dom : Ctx → Nat} {dur : Option (Nat × Nat)
     · have hbeq : (match e with | .crash => true | _ => false) = false := by
         rcases hformE with rfl | ⟨v, rfl, -⟩ | ⟨dd, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
           ⟨m, rfl, -, -⟩ | rfl | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ |
-          ⟨cell, w, rfl⟩ | ⟨l, rfl⟩
+          ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ | ⟨l, rfl⟩
         · rfl
         · rfl
         · rfl
         · rfl
         · rfl
         · exact absurd rfl hcrash
+        · rfl
         · rfl
         · rfl
         · rfl
@@ -359,13 +360,14 @@ theorem sessB_thread_crashPairs {C : Code} {dom : Ctx → Nat}
     · have hbeq : (match e with | .crash => true | _ => false) = false := by
         rcases hformE with rfl | ⟨v, rfl, -⟩ | ⟨dd, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
           ⟨m, rfl, -, -⟩ | rfl | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ |
-          ⟨cell, w, rfl⟩ | ⟨l, rfl⟩
+          ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ | ⟨l, rfl⟩
         · rfl
         · rfl
         · rfl
         · rfl
         · rfl
         · exact absurd rfl hcrash
+        · rfl
         · rfl
         · rfl
         · rfl
@@ -417,11 +419,11 @@ theorem sess_domainAt_zero {M : CodeModel} {txt : String} (F : SessFacts M txt)
   rcases hd with ⟨s, -, hs, -⟩ | ⟨-, hstart⟩
   · rcases hform s _ hs with heq | ⟨v, heq, -⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ |
       ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l, v, heq⟩ |
-      ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> cases heq
+      ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;> cases heq
   · rcases hstart with ⟨s, c0, hs, -⟩ | ⟨-, hdom⟩
     · rcases hform s _ hs with heq | ⟨v, heq, -⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ |
         ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l, v, heq⟩ |
-        ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> cases heq
+        ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;> cases heq
     · rw [hdom0'] at hdom
       rw [← hdom]
       exact F.domainsF 0

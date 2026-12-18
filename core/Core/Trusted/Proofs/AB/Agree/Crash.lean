@@ -113,22 +113,31 @@ theorem updates_AB {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
   · cases r with
     | access c v ev a d =>
       obtain ⟨h1, h2⟩ := hw
-      exact Or.inl ⟨_, _, _, _, ev_of_run hr, h1, h2⟩
+      unfold Execution.Updates Execution.WritesAt
+      refine Or.inl (Or.inl ?_)
+      exact ⟨_, _, _, _, ev_of_run hr, h1, h2⟩
     | drainDev l' =>
       have hl' : l' = l := hw
       subst hl'
       have hlt : u < run.length := (List.getElem?_eq_some_iff.mp hr).1
+      have hrr : run[u] = Step.drainDev l' := by
+        have h2 := hr
+        rw [List.getElem?_eq_getElem hlt] at h2
+        exact Option.some.inj h2
       have hms := allSteps_at hR.guar.memorySafe hlt
-      rw [hr] at hms
+      rw [hrr] at hms
       obtain ⟨c, E, hmem, hlocE⟩ := hms
       obtain ⟨p0, hp0⟩ : ∃ p0, ((State.empty dom dR).after (run.take u)).devPending.find?
           (fun p => p.2.loc = l') = some p0 :=
-        (List.find?_isSome).mpr ⟨(c, E), hmem, decide_eq_true hlocE⟩
-      have hp0loc : p0.2.loc = l' := decide_eq_true_iff.mp (List.find?_some hp0)
+        Option.isSome_iff_exists.mp
+          ((List.find?_isSome (p := fun p : Ctx × Event => decide (p.2.loc = l'))).mpr
+            ⟨(c, E), hmem, decide_eq_true hlocE⟩)
+      have hp0loc : p0.2.loc = l' := decide_eq_true_iff.mp (List.find?_some (p := fun p : Ctx × Event => decide (p.2.loc = l')) hp0)
       obtain ⟨w, h, e, hev, -, hwr, hloc, -, hltw, -⟩ :=
         pending_find_reading hR u hlt.le l' p0.1 p0.2 hp0 hp0loc
       unfold Execution.Updates Execution.WritesAt
-      exact Or.inl (Or.inr ⟨l', w, h, e, ev_of_run hr, rfl, hev, hwr, hloc, hltw⟩)
+      refine Or.inl (Or.inr ?_)
+      exact ⟨l', w, h, e, ev_of_run hr, rfl, hev, hwr, hloc, hltw⟩
     | _ => exact hw.elim
   · cases r with
     | alloc c base size lb kd p du ly ex shp =>
@@ -239,25 +248,30 @@ theorem value_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
     | drainDev l'' =>
       injection he' with h2
       subst h2
-      have hlt : u < run.length := (List.getElem?_eq_some_iff.mp hr).1
-      have hms := allSteps_at hR.guar.memorySafe hlt
-      rw [hr] at hms
+      have hlenU : u < run.length := (List.getElem?_eq_some_iff.mp hr).1
+      have hrr : run[u] = Step.drainDev l' := by
+        have h2 := hr
+        rw [List.getElem?_eq_getElem hlenU] at h2
+        exact Option.some.inj h2
+      have hms := allSteps_at hR.guar.memorySafe hlenU
+      rw [hrr] at hms
       obtain ⟨c, E, hmem, hlocE⟩ := hms
       obtain ⟨p0, hp0⟩ : ∃ p0, ((State.empty dom dR).after (run.take u)).devPending.find?
           (fun p => p.2.loc = l') = some p0 :=
-        (List.find?_isSome).mpr ⟨(c, E), hmem, decide_eq_true hlocE⟩
-      have hp0loc : p0.2.loc = l' := decide_eq_true_iff.mp (List.find?_some hp0)
+        Option.isSome_iff_exists.mp
+          ((List.find?_isSome (p := fun p : Ctx × Event => decide (p.2.loc = l'))).mpr
+            ⟨(c, E), hmem, decide_eq_true hlocE⟩)
+      have hp0loc : p0.2.loc = l' := decide_eq_true_iff.mp (List.find?_some (p := fun p : Ctx × Event => decide (p.2.loc = l')) hp0)
       obtain ⟨w', h', e', hev', -, hwr', hloc', hval', hlt', hmax'⟩ :=
-        pending_find_reading hR u hlt.le l' p0.1 p0.2 hp0 hp0loc
+        pending_find_reading hR u hlenU.le l' p0.1 p0.2 hp0 hp0loc
       have hweq : w = w' := by
         rcases Nat.lt_trichotomy w w' with hlt2 | heq2 | hgt2
         · exact ((hmax w' h' e' hlt2 hlt' hev' hwr') hloc').elim
         · exact heq2
         · exact (hmax' w hh e hgt2 hlt hew hloc hkw).elim
       subst hweq
-      injection hew with h1 h2
-      subst h1
-      subst h2
+      rw [hev'] at hew
+      cases hew
       show (((State.empty dom dR).after (run.take u)).devPending.find?
         (fun p => p.2.loc = l')).elim (((State.empty dom dR).after (run.take u)).word l')
         (fun p => p.2.value) = v

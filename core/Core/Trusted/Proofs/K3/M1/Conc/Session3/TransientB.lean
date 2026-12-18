@@ -35,7 +35,7 @@ theorem sess_transientB_transfer_append {M : CodeModel} {txt : String}
         TransientB (Execution.ofList (evList y ++ tail) (M.initDom txt) none)
           (M.code txt) h c i done fw n t2 w w1 ds sc := by
   have hWF : y.WellFormed := hyE.1.1
-  have hHoffY : y.handoff = canonicalHandoff y.event := hyE.1.2.2.2.2.2.2.2.2.2
+  have hHoffY : y.handoff = canonicalHandoff y.event := hyE.1.2.2.2.2.2.2.2.2.2.2.2
   have hcls : ∀ i e, y.event i = some e → SessBEventForm e := sess_b_class F hc hyE
   intro n t w w1 ds sc h1
   induction h1 with

@@ -84,7 +84,7 @@ theorem fair_event_tt_pg {h : Hw} (hrows : M0.rowsHold p0 h) {y : Execution}
     (∃ d rd, e = .tick 0 d rd) ∨ (∃ cell w, e = .touch 0 cell w) := by
   have hform := b_class hrows hyE i e hi
   rcases hform with rfl | ⟨dd, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl |
-    ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩
+    ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ | ⟨l, rfl⟩
   · exact (hnotsend rfl).elim
   · exact Or.inl ⟨dd, _rd, rfl⟩
   · exact Or.inr ⟨cell, w, rfl⟩
@@ -110,6 +110,11 @@ theorem fair_event_tt_pg {h : Hw} (hrows : M0.rowsHold p0 h) {y : Execution}
     · cases hh
   · rcases hfair with hact | ⟨cell, w, hh⟩
     · have hfalse : (Ev.writeBack l).acts = false := rfl
+      rw [hfalse] at hact
+      cases hact
+    · cases hh
+  · rcases hfair with hact | ⟨cell, w, hh⟩
+    · have hfalse : (Ev.drainDev l).acts = false := rfl
       rw [hfalse] at hact
       cases hact
     · cases hh
@@ -193,7 +198,7 @@ theorem k3_progressesB_chain {h : Hw} (hrows : M0.rowsHold p0 h) (hcpu : h.cpuFa
       have hctxof5 : e5.ctx = 0 ∧ e5.ofHw = false := by
         rcases hform5 with ⟨dd, rd, rfl⟩ | ⟨cell, w, rfl⟩ <;> exact ⟨rfl, rfl⟩
       have hyE := (hchain (t5 + 1)).1
-      have hctxs := hyE.1.2.2.2.2.2.2.2.2.1
+      have hctxs := hyE.1.2.2.2.2.2.2.2.2.2.2.1
       obtain ⟨evs0, hEvOf0, hres0⟩ := hctxs 0
       have hth0 : Thread (xs (t5 + 1)) (M0.code p0) h 0 (TCtl.init (M0.code p0) 0) evs0 :=
         (hres0.1 (p0_declAt.1 0)).1
