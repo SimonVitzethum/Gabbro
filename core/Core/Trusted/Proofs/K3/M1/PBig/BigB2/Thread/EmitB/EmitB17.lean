@@ -161,23 +161,15 @@ theorem genB_emit_at_else_6b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                   | (apply hneg
                      try simp only [TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared, TCtl.atJoin,
                        ↓reduceIte]; done)
-                  | (by_cases halloc : ∃ c b sz g ow lb kd pu du ly shp,
-                       x.event i = some (.alloc c b sz g ow lb kd pu du ly shp)
-                     · refine hnocr i _ _ _ _ _ _ ⟨?_, ?_, ?_⟩
-                       · exact ⟨_, _, _, _, hev⟩
-                       · exact cellsAt_alloc_succ (kind := 0) (ly := 0) hev
-                       · intro hcon; cases hcon
-                     · apply halloc
-                       exact ⟨_, _, _, _, _, _, _, _, _, _, _, hev⟩)
+                  | (refine hnocr i _ _ _ _ _ _ ⟨?_, ?_, ?_⟩
+                     · exact ⟨_, _, _, _, hev⟩
+                     · exact cellsAt_alloc_succ (kind := 0) (ly := 0) hev
+                     · intro hcon; cases hcon)
               · first
-                  | (by_cases halloc : ∃ c b sz g ow lb kd pu du ly shp,
-                       x.event i = some (.alloc c b sz g ow lb kd pu du ly shp)
-                     · refine hnocr i _ _ _ _ _ _ ⟨?_, ?_, ?_⟩
-                       · exact ⟨_, _, _, _, hev⟩
-                       · exact cellsAt_alloc_succ (kind := 0) (ly := 0) hev
-                       · intro hcon; cases hcon
-                     · apply halloc
-                       exact ⟨_, _, _, _, _, _, _, _, _, _, _, hev⟩)
+                  | (refine hnocr i _ _ _ _ _ _ ⟨?_, ?_, ?_⟩
+                     · exact ⟨_, _, _, _, hev⟩
+                     · exact cellsAt_alloc_succ (kind := 0) (ly := 0) hev
+                     · intro hcon; cases hcon)
                   | (apply hneg
                      exact Or.inr ⟨s2, hL, hr⟩)
                   | (unfold LinkPair LinkPairB at hL
