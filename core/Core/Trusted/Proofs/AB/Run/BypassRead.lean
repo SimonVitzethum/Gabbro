@@ -98,7 +98,7 @@ theorem bypassAt_lt (x : Execution) : ∀ n, ∀ p ∈ x.bypassAt n, p.2.2.1 < n
             rcases List.mem_cons.mp hq with rfl | hq
             · exact Nat.lt_succ_self n
             · exact Nat.lt_succ_of_lt (ih q hq)
-          | _ => exact Nat.lt_succ_of_lt (ih q hq))
+          | _ => exact Nat.lt_succ_of_lt (ih q hq)) p hp
     · exact Nat.lt_succ_of_lt (ih p hp)
 
  /-- A's entry for an update made at step `j`, as B reads it: the value is the word at `j`. -/
