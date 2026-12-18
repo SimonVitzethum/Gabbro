@@ -21,6 +21,8 @@ public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.EmitB14
 public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.EmitB15
 public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.EmitB16
 public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.EmitB17
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.EmitB18
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.EmitB19
 
 @[expose] public section
 
@@ -134,11 +136,21 @@ theorem genB_emit_at_else {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw 
                             · exact genB_emit_at_else_7b F hdisj hwf hc0 hgenB hE hins hem hev                                hall0 hK hdisjK (by omega) h13
                               by_cases h14 : t.pc < pBigBase + 140
                               · by_cases h135 : t.pc < pBigBase + 135
-                                · exact genB_emit_at_else_8a F hdisj hwf hc0 hgenB hE hins hem hev
-                                    hall0 hK hdisjK (by omega) h135
-                                · exact genB_emit_at_else_8a2 F hdisj hwf hc0 hgenB hE hins hem hev
-                                    hall0 hK hdisjK (by omega) (by omega)
-                              · exact genB_emit_at_else_8b F hdisj hwf hc0 hgenB hE hins hem hev (by omega)
+                                · by_cases h132 : t.pc < pBigBase + 132
+                                  · exact genB_emit_at_else_8a F hdisj hwf hc0 hgenB hE hins hem hev
+                                      hall0 hK hdisjK (by omega) h132
+                                  · exact genB_emit_at_else_8a3 F hdisj hwf hc0 hgenB hE hins hem hev
+                                      hall0 hK hdisjK (by omega) (by omega)
+                                · by_cases h138 : t.pc < pBigBase + 138
+                                  · exact genB_emit_at_else_8a2 F hdisj hwf hc0 hgenB hE hins hem hev
+                                      hall0 hK hdisjK (by omega) h138
+                                  · exact genB_emit_at_else_8a2b F hdisj hwf hc0 hgenB hE hins hem hev
+                                      hall0 hK hdisjK (by omega) (by omega)
+                              · by_cases h143 : t.pc < pBigBase + 143
+                                · exact genB_emit_at_else_8b F hdisj hwf hc0 hgenB hE hins hem hev
+                                    hall0 hK hdisjK (by omega) h143
+                                · exact genB_emit_at_else_8b2 F hdisj hwf hc0 hgenB hE hins hem hev
+                                    hall0 hK hdisjK (by omega)
 
 /-- An emitting step of `p_big` keeps the generation facts at the next index. -/
 theorem genB_emit_at {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
