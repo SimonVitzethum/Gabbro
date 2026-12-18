@@ -205,7 +205,8 @@ theorem out_act_free_early {hw : Hw} (hpw : hw.pageWords ≠ 0)
             Or.inl ⟨_, _, _, _, _, rfl⟩⟩
           · show CtlBook (upd u.ctl 0 _ c); rw [updAtOther _ _ hc]; exact (hother c hc).2
           · exact Or.inr (Or.inr (Or.inr (Or.inl (by change (u.ctl 0).pc + 1 = 11; omega)))))
-          · exact ⟨hreg9eq, hcap1⟩
+          · intro _
+            exact ⟨hreg9eq, hcap1⟩
           · intro h
             rcases h with h | h | h | h | h <;> change (u.ctl 0).pc + 1 = _ at h <;> omega
           · intro h
