@@ -147,7 +147,11 @@ theorem memStepPredFree_event {M : CodeModel} {txt : String} {base : Nat}
         cases hi
       · intro _ hk
         cases hk
-    · exact ⟨cellb, hcellsb, Nat.le_refl b, hlayout, fun _ => hexec6, by show (0 : Nat) < 1; omega, by show b - b + 1 ≤ cellb.size; simp only [hsizeb, Nat.sub_self]; exact Nat.succ_le_succ (Nat.zero_le 511)⟩
+    · exact ⟨cellb, hcellsb, Nat.le_refl b, hlayout, fun _ => hexec6,
+        by show (0 : Nat) < 1; omega,
+        by show b - b + 1 ≤ cellb.size
+           simp only [hsizeb, Nat.sub_self]
+           exact Nat.succ_le_succ (Nat.zero_le 511)⟩
     · intro _
       have hcellLabel2 : cellLabel u.ref ⟨b, g, true⟩ = (u.ref.cells b).elim 0 Cell.label := by
         unfold cellLabel
@@ -209,7 +213,11 @@ theorem memStepPredFree_event {M : CodeModel} {txt : String} {base : Nat}
     · exact faithfulAt_read (s := u.ref) (c := 0) (cap := ⟨b, g, true⟩) (kind := .read)
         (l := b) (order := .sc) (v := 7) (width := 1) (ty := 0) (lb := 0) (a := none)
         (d := d) (fun _ => (hword7 (by omega)).symm)
-    · exact ⟨cellb, hcellsb, Nat.le_refl b, hlayout, fun _ => hexec6, by show (0 : Nat) < 1; omega, by show b - b + 1 ≤ cellb.size; simp only [hsizeb, Nat.sub_self]; exact Nat.succ_le_succ (Nat.zero_le 511)⟩
+    · exact ⟨cellb, hcellsb, Nat.le_refl b, hlayout, fun _ => hexec6,
+        by show (0 : Nat) < 1; omega,
+        by show b - b + 1 ≤ cellb.size
+           simp only [hsizeb, Nat.sub_self]
+           exact Nat.succ_le_succ (Nat.zero_le 511)⟩
     · intro hk
       cases hk
     · intro i hi
