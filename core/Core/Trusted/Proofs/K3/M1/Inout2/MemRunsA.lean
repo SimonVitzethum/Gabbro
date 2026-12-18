@@ -299,14 +299,8 @@ theorem memRefInv_drainDev {s : State} (hs : MemRefInv s) (l : Loc) :
     MemRefInv (Step.apply s (.drainDev l)) := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17,
     h18, h19, h20, h21, h22, h23, h24, h25, h26, h27, h28, h29, h30, h31, h32, h33⟩ := hs
-  refine ⟨h1, h2, h3, h4, h5, h6, h7, ?_, h9, h10, h11, h12, h13, h14, h15, h16, h17,
-    h18, h19, ?_, fun ev hev => h21 ev (by
-      have hevents : (Step.apply s (.drainDev l)).events = s.events := by
-        show ((s.devPending.find? fun p => p.2.loc = l).elim s.events
-          (fun p => s.events ++ [{p.2 with loc := l, ctx := p.1, rf := none}])) = s.events
-        rw [h33]
-        rfl
-      rwa [hevents] at hev), h22, h23, h24, h25, h26, h27, h28, h29, h30, h31, h32, ?_⟩
+  refine ⟨h1, h2, h3, h4, h5, h6, h7, ?_, h9, ?_, h11, h12, h13, h14, h15, h16, h17,
+    h18, h19, ?_, h21, h22, h23, h24, h25, h26, h27, h28, h29, h30, h31, h32, ?_⟩
   · intro x
     show (if x = l then ((s.devPending.find? fun p => p.2.loc = l).elim (s.word x)
       (fun p => p.2.value)) else s.word x) = 0 ∨
@@ -317,6 +311,12 @@ theorem memRefInv_drainDev {s : State} (hs : MemRefInv s) (l : Loc) :
       simp only [List.find?_nil, Option.elim_none]
       exact h8 x
     · exact h8 x
+  · intro p hp
+    have hp' : p ∈ (s.devPending.find? fun p => p.2.loc = l).elim s.dirty
+        (fun p => (l, p.2.value) :: s.dirty) := hp
+    rw [h33] at hp'
+    simp only [List.find?_nil, Option.elim_none] at hp'
+    exact h10 p hp'
   · intro p hp
     have hbyp : (Step.apply s (.drainDev l)).bypass = s.bypass := by
       show ((s.devPending.find? fun p => p.2.loc = l).elim s.bypass
