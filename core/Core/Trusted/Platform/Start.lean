@@ -60,16 +60,6 @@ def State.at (dom : Ctx → Domain) (dur : Option (Nat × Nat)) (img : Loc → N
     durable := fun l => if (State.empty dom dur).inDurable l then img l else 0,
     word := fun l => if (State.empty dom dur).inDurable l then img l else 0 }
 
-/-- The controls a loader may hand over at a start: every context at its entry address, its number
-    and handle registers holding any word or handle a loader or firmware may have left there, and
-    the label and message bookkeeping canonical (no answer taken yet, no branch label open, no
-    release value held): a label is tracked by the program's own instructions, never invented by a
-    loader, while a register value is exactly what boot code leaves behind. -/
-def AdmissibleCtl (code : Code) (ctl : Ctx → Ctl) : Prop :=
-  ∀ c, (ctl c).pc = code.entry c ∧ (∀ r, (ctl c).lab r = 0 ∧ (ctl c).capLab r = 0 ∧
-    (ctl c).msgLab r = 0 ∧ (ctl c).rel r = false ∧ (ctl c).msg r = none ∧ (ctl c).taken r = 0) ∧
-    (ctl c).ctl = []
-
 /-- The loader row of the catalogue: a loading function from a boot input (the declared
     domains and durable region) to a start, or failure, that drops no legal boot input —
     every declared start is delivered as the empty start at exactly its declared domains and
