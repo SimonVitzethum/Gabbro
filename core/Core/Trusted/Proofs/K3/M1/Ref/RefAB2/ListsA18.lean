@@ -39,7 +39,7 @@ theorem r10_run_a {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
       visSp, dSp, cellSp, wSp, a1, a2, aB, a3, a4, hreach1, hes1, hem, hafter1, hout0, hj3, hctlLab_of,
       hpc4, hatJoinA4ctl, hstart4, hend4, hend4_1, hstart4_1, hctl1a4, hshapeLab1, href1', href2',
       hrefB', href3', href4', hreg1, hlab1, hctl1, hreg2all, hlab2all, hcapLab2, hregB, hlabB,
-      hcapLabB, hcap2, hcapB, hvctl3, hvctl4, hdC, hdBr, hdC3, hdSp⟩ := r10_run_a1 hE hpage
+      hcapLabB, hcap2, hcapB, hvctl3, hvctl4, hdC, hdBr, hdC3, hdSp, hcellBr, hwBr, hcellC3, hwC3, hcellSp, hwSp⟩ := r10_run_a1 hE hpage
   have hinstr4 : (M.code r10).instr 7 = some (.const 4 1) := by
     have h0 := r10_instr hE (i := 6) (s := .const (.num 4) 1)
       (by simp only [r10S, List.getElem?_cons_succ, List.getElem?_cons_succ, List.getElem?_cons_succ,
@@ -416,7 +416,7 @@ theorem r10_run_a {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
     (h.dur (.const 2 1) (a6.uarch (h.timingCell (a6.ref.dom 0))) (ctlView (a6.ctl 0) (.const 2 1))),
     (h.timingCell (a6.ref.dom 0)), (h.touch (a6.uarch (h.timingCell (a6.ref.dom 0))) (.const 2 1) (touchOf (a6.ctl 0) ((((a6.ctl 0).atJoin (M.code r10)).set 2 1 (((a6.ctl 0).atJoin (M.code r10)).ctlLab)).next) (.const 2 1))), a7,
     by rw [hsplitR]; exact happR hreach1 (ReachesBy.cons _ hstep5 (ReachesBy.cons _ hstep6 (ReachesBy.cons _ hstep7 (ReachesBy.refl a7)))), rfl,
-    by rfl, hafter _ (by rw [hdC, hdBr, hdC3, hdSp]), hpc7,
+    by rfl, hafter _ (by rw [hdC, hdBr, hdC3, hdSp, hcellBr, hwBr, hcellC3, hwC3, hcellSp, hwSp]), hpc7,
     hctl7, hstart7, hend7, hstart7_1, hend7_1, hheld7, hcap1a7,
     (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields_gen (M.code r10)).2.1 2 |>.trans hreg2a7, hreg6a7, hlab2a7,
     hlab6a7, hcapLab1a7, hctlLab7, hdom7, hsw7, hctl1a7⟩

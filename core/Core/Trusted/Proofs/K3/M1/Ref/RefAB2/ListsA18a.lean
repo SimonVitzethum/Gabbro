@@ -101,7 +101,17 @@ theorem r10_run_a1 {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
       dC3 = h.dur (.const 3 1) (aB.uarch (h.timingCell (aB.ref.dom 0)))
         (ctlView (aB.ctl 0) (.const 3 1)) ∧
       dSp = h.dur (.spawn 3 0) (a3.uarch (h.timingCell (a3.ref.dom 0)))
-        (ctlView (a3.ctl 0) (.spawn 3 0)) := by
+        (ctlView (a3.ctl 0) (.spawn 3 0)) ∧
+      cellBr = h.timingCell (a2.ref.dom 0) ∧
+      wBr = h.touch (a2.uarch (h.timingCell (a2.ref.dom 0))) (.branch 7 5)
+        (touchOf (a2.ctl 0) (((a2.ctl 0).atJoin (M.code r10)).branched 7 5) (.branch 7 5)) ∧
+      cellC3 = h.timingCell (aB.ref.dom 0) ∧
+      wC3 = h.touch (aB.uarch (h.timingCell (aB.ref.dom 0))) (.const 3 1)
+        (touchOf (aB.ctl 0) ((((aB.ctl 0).atJoin (M.code r10)).set 3 1
+          (((aB.ctl 0).atJoin (M.code r10)).ctlLab)).next) (.const 3 1)) ∧
+      cellSp = h.timingCell (a3.ref.dom 0) ∧
+      wSp = h.touch (a3.uarch (h.timingCell (a3.ref.dom 0))) (.spawn 3 0)
+        (touchOf (a3.ctl 0) (((a3.ctl 0).atJoin (M.code r10)).next) (.spawn 3 0)) := by
   have hout0 : (M.decl r10).outside 0 = false := by
     show (Decl.ofText (printTextOf r10D r10S)).outside 0 = false
     rw [decl_outside_printTextOf r10_declPrintable r10_textOk r10_ne]
@@ -337,6 +347,6 @@ theorem r10_run_a1 {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
       (ReachesBy.cons _ hstep3 (ReachesBy.cons _ hstep4 (ReachesBy.refl a4))))), rfl, rfl,
     hafter1 _ rfl, hout0, hj3, hctlLab_of, hpc4, hatJoinA4ctl, hstart4, hend4, hend4_1,
     hstart4_1, hctl1a4, hshapeLab1, href1', href2', hrefB', href3', href4', hreg1, hlab1,
-    hctl1, hreg2all, hlab2all, hcapLab2, hregB, hlabB, hcapLabB, hcap2, hcapB, hvctl3, hvctl4, rfl, rfl, rfl, rfl⟩
+    hctl1, hreg2all, hlab2all, hcapLab2, hregB, hlabB, hcapLabB, hcap2, hcapB, hvctl3, hvctl4, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 end Gabbro.Core.Goal.M1.RefAB2
