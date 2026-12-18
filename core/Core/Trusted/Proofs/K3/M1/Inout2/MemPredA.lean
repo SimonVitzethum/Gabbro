@@ -155,6 +155,7 @@ theorem memStepPred_event {M : CodeModel} {txt : String} {base : Nat}
         rw [hcellsb]
         dsimp only
         rw [if_pos ⟨hgenb, by rw [hstateb]; decide⟩]
+        rfl
       rw [hcellLabel]
       exact hflow
     · intro cell2 hc2 hkind

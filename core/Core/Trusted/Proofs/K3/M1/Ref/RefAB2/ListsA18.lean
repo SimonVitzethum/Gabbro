@@ -287,7 +287,7 @@ theorem r10_run_a {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
   have hctlLaba5 : ((a5.ctl 0).atJoin (M.code r10)).ctlLab = 0 :=
     hctlLab_of _ hatJoinA5ctl
   have hcellsA5 : a5.ref.cells 0 =
-      some ⟨512, (M.start r10).dom 0, 0, 0, .data, 0, .live, (fun _ => some (0, 1)), false⟩ := by
+      some ⟨512, a1.ref.dom 0, 0, 0, .data, 0, .live, (fun _ => some (0, 1)), false⟩ := by
     have h5 : a5.ref.cells = a4.ref.cells := by
       rw [href5]; exact (apply_tick_fields _ _ _ _).1
     have h4 : a4.ref.cells = a3.ref.cells := by
@@ -296,12 +296,15 @@ theorem r10_run_a {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
       rw [href3]; exact (apply_tick_fields _ _ _ _).1
     have hB : aB.ref.cells = a2.ref.cells := by
       rw [hrefB]; exact rfl
-    have h2 : a2.ref.cells = a1.ref.cells := by
-      rw [href2]; exact (apply_tick_fields _ _ _ _).1
-    rw [h5, h4, h3, hB, h2, href1]
-    show (Step.apply (M.start r10) (.alloc 0 0 512 0 .data 0 _ (fun _ => some (0, 1)) false 0)).cells 0 =
-      some ⟨512, (M.start r10).dom 0, 0, 0, .data, 0, .live, (fun _ => some (0, 1)), false⟩
-    rw [(apply_alloc_fields _ 0 0 512 0 .data 0 _ (fun _ => some (0, 1)) false 0).1, updAtSelf]
+    have h1 : a1.ref.cells = (M.start r10).cells := by
+      rw [href1]; exact (apply_tick_fields _ _ _ _).1
+    rw [h5, h4, h3, hB, href2]
+    show (Step.apply (Step.apply a1.ref (.alloc 0 0 512 0 .data 0 _ (fun _ => some (0, 1)) false 0))
+      (.tick 0 _ _)).cells 0 =
+      some ⟨512, a1.ref.dom 0, 0, 0, .data, 0, .live, (fun _ => some (0, 1)), false⟩
+    rw [(apply_tick_fields _ _ _ _).1,
+      (apply_alloc_fields _ 0 0 512 0 .data 0 _ (fun _ => some (0, 1)) false 0).1,
+      updAtSelf, h1]
     rfl
   have hcellLabela5 : cellLabel a5.ref ⟨0, 0, true⟩ = 0 := by
     unfold cellLabel
