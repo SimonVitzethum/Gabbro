@@ -49,7 +49,6 @@ theorem priv_hist_facts_step_recv_none {M : CodeModel} (hE : M.elaborate = elabo
       1 ≤ asksBy 0 1 (h0 ++ [recvChoice (lastState (M.init p_priv) h0) 0 m])) ∧
     (20 ≤ ((lastState (M.init p_priv) (h0 ++ [recvChoice (lastState (M.init p_priv) h0) 0 m])).ctl 0).pc →
       1 ≤ asksBy 0 2 (h0 ++ [recvChoice (lastState (M.init p_priv) h0) 0 m])) := by
- := by
   set u := lastState (M.init p_priv) h0 with hu
   have hstarted : u.ref.started 0 = true := priv_started0 hinv
       have hrecvFacts := priv_recv_facts hf hc ha hinv hstarted hrecvAt hd
@@ -180,7 +179,6 @@ theorem priv_hist_facts_step_recv_some {M : CodeModel} (hE : M.elaborate = elabo
       1 ≤ asksBy 0 1 (h0 ++ [withDraw (Decl.ofText p_priv) (lastState (M.init p_priv) h0) (recvChoice (lastState (M.init p_priv) h0) 0 m) d])) ∧
     (20 ≤ ((lastState (M.init p_priv) (h0 ++ [withDraw (Decl.ofText p_priv) (lastState (M.init p_priv) h0) (recvChoice (lastState (M.init p_priv) h0) 0 m) d])).ctl 0).pc →
       1 ≤ asksBy 0 2 (h0 ++ [withDraw (Decl.ofText p_priv) (lastState (M.init p_priv) h0) (recvChoice (lastState (M.init p_priv) h0) 0 m) d])) := by
- := by
   set u := lastState (M.init p_priv) h0 with hu
   have hstarted : u.ref.started 0 = true := priv_started0 hinv
       have hrecvFacts := priv_recv_facts hf hc ha hinv hstarted hrecvAt hd
@@ -304,7 +302,6 @@ theorem priv_hist_facts_step_wait {M : CodeModel} (hE : M.elaborate = elaborateT
       1 ≤ asksBy 0 1 (h0 ++ [(none, (lastState (M.init p_priv) h0))])) ∧
     (20 ≤ ((lastState (M.init p_priv) (h0 ++ [(none, (lastState (M.init p_priv) h0))])).ctl 0).pc →
       1 ≤ asksBy 0 2 (h0 ++ [(none, (lastState (M.init p_priv) h0))])) := by
- := by
   set u := lastState (M.init p_priv) h0 with hu
   have hlast : lastState (M.init p_priv) (h0 ++ [(none, u)]) = u := lastState_append_singleton_gen
   rw [hlast]
