@@ -100,10 +100,9 @@ def readStep (s : State) (evs : List Ev) : Step → Ev
   | .noise cell w => .noise cell w
   | .glitch c pc r v cap => .glitch c pc r v (toHandle cap)
   | .preempt c c' => .preempt c c' ((s.held c').map toHandle)
-  | .devWrite c via ev => .access (toHandle via) { ev with rf := none } none 0
+  | .devWrite c via ev => .devWrite (toHandle via) ev
   | .drainDev l => .drainDev l
   | .flushDev c loc gen => .flushDev c loc gen
-  | .crashMix _ => .crash
 
 /-- A run of A from state `s`, read after the events `evs`. -/
 def readRun : State → List Ev → Run → List Ev

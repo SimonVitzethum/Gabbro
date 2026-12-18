@@ -58,7 +58,6 @@ def Step.ctx : Step → Ctx
   | .devWrite c .. => c
   | .drainDev .. => 0
   | .flushDev c .. => c
-  | .crashMix .. => 0
 
 /-- Context `c` holds the handle `cap`, and it names the live allocation of its generation. -/
 def Usable (s : State) (c : Ctx) (cap : Cap) : Prop :=

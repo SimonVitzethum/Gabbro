@@ -175,43 +175,20 @@ def Step.apply (s : State) : Step → State
   | .devWrite c via ev =>
       ({ s with
         events := s.events ++ [ev]
-        bypass := (c, ev.loc, s.word ev.loc, false) :: s.bypass
         secretWrites := if decide (0 < ev.label) then
             (s.dom c, ev.loc, via.loc, via.gen) :: s.secretWrites else s.secretWrites
-        devPending := (ev.loc, ev.value) :: s.devPending
+        devPending := (c, ev.loc, ev.value) :: s.devPending
         dirty := (ev.loc, ev.value) :: s.dirty
         written := (c, ev.loc) :: s.written })
-  | .drainDev l =>
-      { s with
-        word := upd s.word l ((s.devPending.find? fun p => p.1 = l).elim (s.word l) Prod.snd)
-        devPending := s.devPending.filter fun p => p.1 ≠ l }
+  | .drainDev l => match s.devPending.find? (fun p => p.2.1 = l) with
+    | some (c, _, v) =>
+        { s with
+          word := upd s.word l v
+          bypass := (c, l, s.word l, false) :: s.bypass
+          devPending := s.devPending.filter fun p => p.2.1 ≠ l }
+    | none => s
   | .flushDev _ loc gen =>
       { s with devCache := s.devCache.filter fun e => !(e.1 = loc ∧ e.2.1 = gen) }
-  | .crashMix img =>
-      { s with
-        cells := fun l => (s.cells l).map fun cell => { cell with state := .freed }
-        held := fun _ => []
-        written := s.written.filter fun p => s.inDurable p.2
-        secretWrites := s.secretWrites.filter fun w => s.inDurable w.2.1
-        word := img
-        durable := img
-        dirty := []
-        devPending := []
-        devCache := []
-        locks := fun _ => none
-        serving := s.nextTicket
-        ticket := fun _ _ => none
-        dom := s.startDom
-        started := fun c => decide (c = 0)
-        asked := []
-        received := []
-        prompted := []
-        askedBy := []
-        marked := []
-        ended := fun _ => false
-        spawner := fun _ => none
-        forced := []
-        sinceStart := [] }
   | .allocFail .. => s
 
 /-- A run is a list of steps. -/

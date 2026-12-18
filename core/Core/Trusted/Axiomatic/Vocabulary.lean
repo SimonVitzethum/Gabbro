@@ -137,11 +137,13 @@ inductive Ev where
       context receives the empty handle. In the program order of `c`, like an allocation. -/
   | allocFail (c : Ctx) (size : Nat) (label : Nat) (kind : CellKind) (purpose dur : Nat)
       (layout : Nat → Option (Nat × Nat)) (exec : Bool)
-  /-- The interconnect drains the queued device write at `l`: without row 13 (`dmaCoherent`) a
-    device write (an outside `access` write in B) becomes visible to the processors only here;
-    B admits the write event itself whenever it occurs and orders reads after the drain by
-    happens-before through `po`/`handoff` on the executions that matter, so B admits at least
-    what A runs. A hardware event, in no context's program order. -/
+  /-- A write of an outside party on hardware without coherent DMA (row 13): recorded like an
+    outside write, but it is the update a later read reads from only once a `drainDev` of its word
+    follows it (`visibleUpdate`); before its drain it is visible to no processor, as A's
+    `devWrite` queues it in `State.devPending`. -/
+  | devWrite (h : Handle) (e : Event)
+  /-- The interconnect drains the queued device write at `l`: the newest queued write to `l`
+    becomes visible. A hardware event, in no context's program order. -/
   | drainDev (l : Nat)
   /-- An outside party flushes a device translation cache for the cell at `l` of generation `gen`:
     the stale translation a revocation left behind is forgotten (row 21 guarantees it at the
@@ -198,6 +200,7 @@ def Ev.ctx : Ev → Ctx
   | .glitch c .. => c
   | .preempt c .. => c
   | .allocFail c .. => c
+  | .devWrite _ e => e.ctx
   | .drainDev _ => 0
   | .flushDev c .. => c
 

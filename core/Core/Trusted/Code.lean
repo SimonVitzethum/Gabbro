@@ -397,10 +397,8 @@ def OutsideStep (decl : Decl) (hw : Hw) (conf : Ctx → Bool) (faults crashes : 
         (hw.iommuFlushOnRevoke = false ∧ ∃ sz, (cap.loc, cap.gen, sz) ∈ s.devCache ∧
           OnPages hw cap.loc sz ev.loc))) ∧
       ev.ctx = c ∧ ev.order = .rlx ∧ ev.rf = none ∧ ev.label = 0 ∧ ev.value < 2 ^ 64
-  | .drainDev l => hw.dmaCoherent = false ∧ ∃ v, (l, v) ∈ s.devPending
+  | .drainDev l => hw.dmaCoherent = false ∧ ∃ c v, (c, l, v) ∈ s.devPending
   | .flushDev c _ _ => decl.outside c = true
-  | .crashMix img => crashes = true ∧ hw.persistAtomic8 = false ∧
-      ∀ l, img l = s.durable l ∨ (l, img l) ∈ s.dirty
   | .preempt c c' => decl.outside c = true ∧ decl.outside c' = false ∧ s.started c' = true ∧
       s.ended c' = false
   | .crash => crashes = true
