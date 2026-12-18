@@ -38,7 +38,7 @@ false, so the flush row (21) is load-bearing where a text wants it. -/
 theorem dmaStale_step :
     OutsideStep dmaDecl dmaHw (fun _ => true) false false dmaState (.devWrite 0 dmaCap dmaEv) := by
   refine ⟨rfl, rfl, rfl, fun _ => ⟨List.mem_cons_self, rfl,
-    Or.inr ⟨rfl, 512, List.mem_cons_self _, ?_⟩⟩, rfl, rfl, rfl, rfl, ?_⟩
+    Or.inr ⟨rfl, 512, List.mem_cons_self, ?_⟩⟩, rfl, rfl, rfl, rfl, ?_⟩
   · refine ⟨Nat.le_refl 0, ?_⟩
     show (0 : Nat) < (0 + 512 + 512 - 1) / 512 * 512
     omega
