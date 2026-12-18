@@ -231,8 +231,8 @@ theorem k3_bGuarantees : ∀ p h, M0.accepts p → M0.rowsHold p h → h.faults 
     · intro i j e l _ _ _ _ hi hlm
       rcases hform i e hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
         ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l2, heq⟩ | hd <;>
-        first | (rw [heq] at hlm; rcases hlm with hu | hu <;> simp only [Ev.ReadsMem, Ev.WritesMem] at hu) |
-          simp_all only [reduceCtorEq] | (obtain ⟨ld, hd2⟩ := hd; simp_all only [Ev.ReadsMem, Ev.WritesMem, Ev.Uses, reduceCtorEq])
+        first | simp_all only [reduceCtorEq] | (rw [heq] at hlm; rcases hlm with hu | hu <;> simp only [Ev.ReadsMem, Ev.WritesMem] at hu) |
+          (obtain ⟨ld, hd2⟩ := hd; simp_all only [Ev.ReadsMem, Ev.WritesMem, Ev.Uses, reduceCtorEq])
     · intro i j e e' l hi _ hwm _
       rcases hform i e hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
         ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l2, heq⟩ | hd <;>
@@ -240,8 +240,8 @@ theorem k3_bGuarantees : ∀ p h, M0.accepts p → M0.rowsHold p h → h.faults 
     · intro i j e l c hh hi hlm _
       rcases hform i e hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
         ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l2, heq⟩ | hd <;>
-        first | (rw [heq] at hlm; rcases hlm with hu | hu <;> simp only [Ev.ReadsMem, Ev.WritesMem] at hu) |
-          simp_all only [reduceCtorEq] | (obtain ⟨ld, hd2⟩ := hd; rw [hd2] at hlm; rcases hlm with hu | hu <;> cases hu)
+        first | simp_all only [reduceCtorEq] | (rw [heq] at hlm; rcases hlm with hu | hu <;> simp only [Ev.ReadsMem, Ev.WritesMem] at hu) |
+          (obtain ⟨ld, hd2⟩ := hd; rw [hd2] at hlm; rcases hlm with hu | hu <;> cases hu)
   · refine ⟨?_, ?_⟩
     · intro i e c hh hi huse
       rcases hform i e hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
