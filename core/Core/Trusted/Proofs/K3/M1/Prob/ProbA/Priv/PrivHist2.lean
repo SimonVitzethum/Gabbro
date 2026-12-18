@@ -406,18 +406,18 @@ theorem priv_hist_facts_step {M : CodeModel} (hE : M.elaborate = elaborateText)
       obtain ⟨m', hf1', hqid', hnew'⟩ := hex'
       have hacts' : actsCount 0 (h0 ++
           [withDraw (Decl.ofText p_priv) u (recvChoice u 0 m) d]) = actsCount 0 h0 := by
-        rw [actsCount_append]
-        simp only [hf1', Nat.add_zero]
+
+        exact actsCount_append_withDraw_recv_gen hf1'
       have hasks' : ∀ q, asksBy 0 q (h0 ++
-          [withDraw (Decl.ofText p_priv) u (recvChoice u 0 m) d]) = asksBy 0 q h0 := by
-        intro q
-        rw [asksBy_append]
-        simp only [hf1', CEv.emit, List.countP_cons, List.countP_nil, ↓reduceIte, Nat.add_zero,
+
+
+
+        exact fun q => asksBy_append_withDraw_recv_gen hf1'
           Bool.false_eq_true, if_false]
       set rd := randomDraw (Decl.ofText p_priv) (privAdv hw (M.init p_priv) a h0).1 with hrddef
       cases hrnd : rd with
       | none =>
-        simp only [hrnd, Option.map_none]
+        simp only [Option.map_none]
         rw [hAdv]
         have hrnd' : randomDraw (Decl.ofText p_priv) (recvChoice u 0 m).1 = none := by
           rw [← hAdv]
@@ -500,7 +500,7 @@ theorem priv_hist_facts_step {M : CodeModel} (hE : M.elaborate = elaborateText)
           rw [← hwd, hasks' 2]
           exact hge
       | some ws =>
-        simp only [hrnd, Option.map_some]
+        simp only [Option.map_some]
         rw [hAdv]
         have hlast : lastState (M.init p_priv) (h0 ++ [withDraw (Decl.ofText p_priv) u (recvChoice u 0 m) d]) =
       (withDraw (Decl.ofText p_priv) u (recvChoice u 0 m) d).2 := lastState_append_singleton_gen
