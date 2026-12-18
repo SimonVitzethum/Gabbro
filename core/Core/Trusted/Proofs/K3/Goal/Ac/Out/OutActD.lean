@@ -87,7 +87,7 @@ theorem out_act_free_late {hw : Hw} (hpw : hw.pageWords ≠ 0)
       obtain ⟨cell, hcells, hstate, hgen, hsize, hkind, hlab2, hlay, hexec2, hpurp, hown,
         halign2, hbnd⟩ := hprog
       have hpcv : (upd u.ctl 0 (((u.ctl 0).atJoin (elaborateText p_out)).next) 0).pc =
-          23 := by
+          24 := by
         change (u.ctl 0).pc + 1 = 24; omega
       cases hexec
       rw [hreg3a, hshp0, hcap1a]
@@ -171,7 +171,7 @@ theorem out_act_free_late {hw : Hw} (hpw : hw.pageWords ≠ 0)
         rfl
       cases hexec
       have hpcv : (upd u.ctl 0 (((u.ctl 0).atJoin (elaborateText p_out)).next) 0).pc =
-          25 := by
+          26 := by
         change (u.ctl 0).pc + 1 = 26; omega
       have hauth : authMsg u.ref 0 ((u.ctl 0).atJoin (elaborateText p_out)) none = none :=
         rfl
