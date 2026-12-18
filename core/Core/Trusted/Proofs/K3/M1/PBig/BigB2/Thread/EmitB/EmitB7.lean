@@ -251,24 +251,20 @@ theorem basesDistB_succ_2 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw 
     have hactK : ActB t.pc K t := actB_transfer_gen (pc' := 21) hpc
       (by rw [tctl_next_pc, tctl_atJoin_pc, hpc]) hK'
       (by intro hR
-          rw [tctl_next_pc, tctl_atJoin_pc, hpc] at hR
           refine genCapRangeB_pred hR ?_
           intro n hn
           refine genStarts_ne hn ?_
           decide)
       (by intro st hL
-          rw [tctl_next_pc, tctl_atJoin_pc, hpc] at hL
           exact (linkPairB_false_at_21 hL).elim)
     have hactJ : ActB t.pc J t := actB_transfer_gen (pc' := 21) hpc
       (by rw [tctl_next_pc, tctl_atJoin_pc, hpc]) hJ'
       (by intro hR
-          rw [tctl_next_pc, tctl_atJoin_pc, hpc] at hR
           refine genCapRangeB_pred hR ?_
           intro n hn
           refine genStarts_ne hn ?_
           decide)
       (by intro st hL
-          rw [tctl_next_pc, tctl_atJoin_pc, hpc] at hL
           exact (linkPairB_false_at_21 hL).elim)
     exact hE K J hKJ hactK hactJ (genB_alive hgenB hactK) (genB_alive hgenB hactJ)
   · cases hem
@@ -276,24 +272,20 @@ theorem basesDistB_succ_2 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw 
     have hactK : ActB t.pc K t := actB_transfer_gen (pc' := 22) hpc
       (by rw [tctl_next_pc, tctl_atJoin_pc, hpc]) hK'
       (by intro hR
-          rw [tctl_next_pc, tctl_atJoin_pc, hpc] at hR
           refine genCapRangeB_pred hR ?_
           intro n hn
           refine genStarts_ne hn ?_
           decide)
       (by intro st hL
-          rw [tctl_next_pc, tctl_atJoin_pc, hpc] at hL
           exact (linkPairB_false_at_22 hL).elim)
     have hactJ : ActB t.pc J t := actB_transfer_gen (pc' := 22) hpc
       (by rw [tctl_next_pc, tctl_atJoin_pc, hpc]) hJ'
       (by intro hR
-          rw [tctl_next_pc, tctl_atJoin_pc, hpc] at hR
           refine genCapRangeB_pred hR ?_
           intro n hn
           refine genStarts_ne hn ?_
           decide)
       (by intro st hL
-          rw [tctl_next_pc, tctl_atJoin_pc, hpc] at hL
           exact (linkPairB_false_at_22 hL).elim)
     exact hE K J hKJ hactK hactJ (genB_alive hgenB hactK) (genB_alive hgenB hactJ)
   · cases hem
@@ -501,24 +493,20 @@ theorem basesDistB_succ_2 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw 
     have hactK : ActB t.pc K t := actB_transfer_gen (pc' := 27) hpc
       (by rw [tctl_next_pc, tctl_atJoin_pc, hpc]) hK'
       (by intro hR
-          rw [tctl_next_pc, tctl_atJoin_pc, hpc] at hR
           refine genCapRangeB_pred hR ?_
           intro n hn
           refine genStarts_ne hn ?_
           decide)
       (by intro st hL
-          rw [tctl_next_pc, tctl_atJoin_pc, hpc] at hL
           exact (linkPairB_false_at_27 hL).elim)
     have hactJ : ActB t.pc J t := actB_transfer_gen (pc' := 27) hpc
       (by rw [tctl_next_pc, tctl_atJoin_pc, hpc]) hJ'
       (by intro hR
-          rw [tctl_next_pc, tctl_atJoin_pc, hpc] at hR
           refine genCapRangeB_pred hR ?_
           intro n hn
           refine genStarts_ne hn ?_
           decide)
       (by intro st hL
-          rw [tctl_next_pc, tctl_atJoin_pc, hpc] at hL
           exact (linkPairB_false_at_27 hL).elim)
     exact hE K J hKJ hactK hactJ (genB_alive hgenB hactK) (genB_alive hgenB hactJ)
   · cases hem
@@ -734,24 +722,20 @@ theorem basesDistB_succ_2 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw 
     have hactK : ActB t.pc K t := actB_transfer_gen (pc' := 36) hpc
       (by rw [tctl_next_pc, tctl_atJoin_pc, hpc]) hK'
       (by intro hR
-          rw [tctl_next_pc, tctl_atJoin_pc, hpc] at hR
           refine genCapRangeB_pred hR ?_
           intro n hn
           refine genStarts_ne hn ?_
           decide)
       (by intro st hL
-          rw [tctl_next_pc, tctl_atJoin_pc, hpc] at hL
           exact (linkPairB_false_at_36 hL).elim)
     have hactJ : ActB t.pc J t := actB_transfer_gen (pc' := 36) hpc
       (by rw [tctl_next_pc, tctl_atJoin_pc, hpc]) hJ'
       (by intro hR
-          rw [tctl_next_pc, tctl_atJoin_pc, hpc] at hR
           refine genCapRangeB_pred hR ?_
           intro n hn
           refine genStarts_ne hn ?_
           decide)
       (by intro st hL
-          rw [tctl_next_pc, tctl_atJoin_pc, hpc] at hL
           exact (linkPairB_false_at_36 hL).elim)
     exact hE K J hKJ hactK hactJ (genB_alive hgenB hactK) (genB_alive hgenB hactJ)
   · cases hem
@@ -759,24 +743,20 @@ theorem basesDistB_succ_2 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw 
     have hactK : ActB t.pc K t := actB_transfer_gen (pc' := 37) hpc
       (by rw [tctl_next_pc, tctl_put_pc, tctl_atJoin_pc, hpc]) hK'
       (by intro hR
-          rw [tctl_next_pc, tctl_put_pc, tctl_atJoin_pc, hpc] at hR
           refine genCapRangeB_pred hR ?_
           intro n hn
           refine genStarts_ne hn ?_
           decide)
       (by intro st hL
-          rw [tctl_next_pc, tctl_put_pc, tctl_atJoin_pc, hpc] at hL
           exact (linkPairB_false_at_37 hL).elim)
     have hactJ : ActB t.pc J t := actB_transfer_gen (pc' := 37) hpc
       (by rw [tctl_next_pc, tctl_put_pc, tctl_atJoin_pc, hpc]) hJ'
       (by intro hR
-          rw [tctl_next_pc, tctl_put_pc, tctl_atJoin_pc, hpc] at hR
           refine genCapRangeB_pred hR ?_
           intro n hn
           refine genStarts_ne hn ?_
           decide)
       (by intro st hL
-          rw [tctl_next_pc, tctl_atJoin_pc, hpc] at hL
           exact (linkPairB_false_at_37 hL).elim)
     exact hE K J hKJ hactK hactJ (genB_alive hgenB hactK) (genB_alive hgenB hactJ)
 
