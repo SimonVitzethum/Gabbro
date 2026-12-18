@@ -64,6 +64,9 @@ theorem pBig_toctouFreeAt_formX {h : Hw} {s : State} {r : Step} (hf : PBigFormX 
   | devWrite x1 x2 x3 => exact True.intro
   | drainDev x1 => exact True.intro
   | flushDev x1 x2 x3 => exact True.intro
+  | devWrite x1 x2 x3 => exact True.intro
+  | drainDev x1 => exact True.intro
+  | flushDev x1 x2 x3 => exact True.intro
 
 /-- Leak freedom at a classified step of `p_big`. -/
 theorem pBig_leakFreeAt_formX {h : Hw} {s : State} {r : Step} (hf : PBigFormX h s r) :
@@ -118,6 +121,9 @@ theorem pBig_leakFreeAt_formX {h : Hw} {s : State} {r : Step} (hf : PBigFormX h 
   | writeBack x1 => exact True.intro
   | glitch x1 x2 x3 x4 x5 => exact True.intro
   | allocFail x1 x2 x3 x4 x5 x6 x7 x8 => exact True.intro
+  | devWrite x1 x2 x3 => exact True.intro
+  | drainDev x1 => exact True.intro
+  | flushDev x1 x2 x3 => exact True.intro
   | devWrite x1 x2 x3 => exact True.intro
   | drainDev x1 => exact True.intro
   | flushDev x1 x2 x3 => exact True.intro
@@ -177,6 +183,9 @@ theorem pBig_noDownFlowAt_formX {h : Hw} {s : State} {r : Step} (hf : PBigFormX 
   | glitch x1 x2 x3 x4 x5 => exact True.intro
   | preempt x1 x2 => exact True.intro
   | allocFail x1 x2 x3 x4 x5 x6 x7 x8 => exact True.intro
+  | devWrite x1 x2 x3 => exact True.intro
+  | drainDev x1 => exact True.intro
+  | flushDev x1 x2 x3 => exact True.intro
   | devWrite x1 x2 x3 => exact True.intro
   | drainDev x1 => exact True.intro
   | flushDev x1 x2 x3 => exact True.intro
@@ -259,6 +268,9 @@ theorem pBig_cryptoHygienicAt_formX {h : Hw} {s : State} {r : Step} (hf : PBigFo
   | devWrite x1 x2 x3 => exact True.intro
   | drainDev x1 => exact True.intro
   | flushDev x1 x2 x3 => exact True.intro
+  | devWrite x1 x2 x3 => exact True.intro
+  | drainDev x1 => exact True.intro
+  | flushDev x1 x2 x3 => exact True.intro
 
 /-- Erasure at a classified step of `p_big`. -/
 theorem pBig_erasureAt_formX {h : Hw} {s : State} {r : Step} (hf : PBigFormX h s r) :
@@ -303,6 +315,9 @@ theorem pBig_erasureAt_formX {h : Hw} {s : State} {r : Step} (hf : PBigFormX h s
   | glitch x1 x2 x3 x4 x5 => exact True.intro
   | preempt x1 x2 => exact True.intro
   | allocFail x1 x2 x3 x4 x5 x6 x7 x8 => exact True.intro
+  | devWrite x1 x2 x3 => exact True.intro
+  | drainDev x1 => exact True.intro
+  | flushDev x1 x2 x3 => exact True.intro
   | devWrite x1 x2 x3 => exact True.intro
   | drainDev x1 => exact True.intro
   | flushDev x1 x2 x3 => exact True.intro

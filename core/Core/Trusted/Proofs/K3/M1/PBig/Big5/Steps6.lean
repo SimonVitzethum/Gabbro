@@ -76,6 +76,9 @@ theorem pBig_typedRun_formX {M : CodeModel} {h : Hw} {s : State} {r : Step} (hf 
   | glitch x1 x2 x3 x4 x5 => exact True.intro
   | preempt x1 x2 => exact True.intro
   | allocFail x1 x2 x3 x4 x5 x6 x7 x8 => exact True.intro
+  | devWrite x1 x2 x3 => exact True.intro
+  | drainDev x1 => exact True.intro
+  | flushDev x1 x2 x3 => exact True.intro
 
 /-- Answer-once at a classified step of `p_big`. -/
 theorem pBig_askOnceRun_formX {M : CodeModel} {h : Hw} {s : State} {r : Step} (hf : PBigFormX h s r) :
@@ -123,6 +126,9 @@ theorem pBig_askOnceRun_formX {M : CodeModel} {h : Hw} {s : State} {r : Step} (h
   | glitch x1 x2 x3 x4 x5 => exact True.intro
   | preempt x1 x2 => exact True.intro
   | allocFail x1 x2 x3 x4 x5 x6 x7 x8 => exact True.intro
+  | devWrite x1 x2 x3 => exact True.intro
+  | drainDev x1 => exact True.intro
+  | flushDev x1 x2 x3 => exact True.intro
 
 /-- Spawn-once at a classified step of `p_big`. -/
 theorem pBig_spawnOnceRun_formX {M : CodeModel} {h : Hw} {s : State} {r : Step} (hf : PBigFormX h s r) :
@@ -178,6 +184,9 @@ theorem pBig_spawnOnceRun_formX {M : CodeModel} {h : Hw} {s : State} {r : Step} 
   | glitch x1 x2 x3 x4 x5 => exact True.intro
   | preempt x1 x2 => exact True.intro
   | allocFail x1 x2 x3 x4 x5 x6 x7 x8 => exact True.intro
+  | devWrite x1 x2 x3 => exact True.intro
+  | drainDev x1 => exact True.intro
+  | flushDev x1 x2 x3 => exact True.intro
 
 /-- Stores within label at a classified step of `p_big`. -/
 theorem pBig_storesWithinLabelRun_formX {M : CodeModel} {h : Hw} {s : State} {r : Step} (hf : PBigFormX h s r) :
@@ -231,6 +240,9 @@ theorem pBig_storesWithinLabelRun_formX {M : CodeModel} {h : Hw} {s : State} {r 
   | glitch x1 x2 x3 x4 x5 => exact True.intro
   | preempt x1 x2 => exact True.intro
   | allocFail x1 x2 x3 x4 x5 x6 x7 x8 => exact True.intro
+  | devWrite x1 x2 x3 => exact True.intro
+  | drainDev x1 => exact True.intro
+  | flushDev x1 x2 x3 => exact True.intro
 
 /-- Shares confined at a classified step of `p_big`. -/
 theorem pBig_sharesConfinedRun_formX {M : CodeModel} {h : Hw} {s : State} {r : Step} (hf : PBigFormX h s r) :
@@ -277,6 +289,9 @@ theorem pBig_sharesConfinedRun_formX {M : CodeModel} {h : Hw} {s : State} {r : S
   | glitch x1 x2 x3 x4 x5 => exact True.intro
   | preempt x1 x2 => exact True.intro
   | allocFail x1 x2 x3 x4 x5 x6 x7 x8 => exact True.intro
+  | devWrite x1 x2 x3 => exact True.intro
+  | drainDev x1 => exact True.intro
+  | flushDev x1 x2 x3 => exact True.intro
 
 /-- Reads from real writes at a classified step of `p_big`. -/
 theorem pBig_readsFromRealRun_formX {M : CodeModel} {h : Hw} {s : State} {r : Step} (hf : PBigFormX h s r) :
@@ -326,6 +341,9 @@ theorem pBig_readsFromRealRun_formX {M : CodeModel} {h : Hw} {s : State} {r : St
   | glitch x1 x2 x3 x4 x5 => exact True.intro
   | preempt x1 x2 => exact True.intro
   | allocFail x1 x2 x3 x4 x5 x6 x7 x8 => exact True.intro
+  | devWrite x1 x2 x3 => exact True.intro
+  | drainDev x1 => exact True.intro
+  | flushDev x1 x2 x3 => exact True.intro
 
 /-- Declared releases at a classified step of `p_big`. -/
 theorem pBig_releaseDeclaredAt_formX {M : CodeModel} (F : PBigDeclFacts M)
@@ -381,6 +399,9 @@ theorem pBig_releaseDeclaredAt_formX {M : CodeModel} (F : PBigDeclFacts M)
   | glitch x1 x2 x3 x4 x5 => exact True.intro
   | preempt x1 x2 => exact True.intro
   | allocFail x1 x2 x3 x4 x5 x6 x7 x8 => exact True.intro
+  | devWrite x1 x2 x3 => exact True.intro
+  | drainDev x1 => exact True.intro
+  | flushDev x1 x2 x3 => exact True.intro
 
 /-- Declared switches at a classified step of `p_big`. -/
 theorem pBig_switchDeclaredAt_formX {M : CodeModel} (F : PBigDeclFacts M)
@@ -446,6 +467,9 @@ theorem pBig_switchDeclaredAt_formX {M : CodeModel} (F : PBigDeclFacts M)
   | glitch x1 x2 x3 x4 x5 => exact True.intro
   | preempt x1 x2 => exact True.intro
   | allocFail x1 x2 x3 x4 x5 x6 x7 x8 => exact True.intro
+  | devWrite x1 x2 x3 => exact True.intro
+  | drainDev x1 => exact True.intro
+  | flushDev x1 x2 x3 => exact True.intro
 
 /-- Crash scoping at a classified step of `p_big`. -/
 theorem pBig_crashScoped_formX {M : CodeModel} (F : PBigDeclFacts M) {h : Hw} {s : State}
