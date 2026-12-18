@@ -478,3 +478,23 @@ public import Core.Trusted.Proofs.K3.Goal.Ac.Out.OutLegsC
 public import Core.Trusted.Proofs.K3.Goal.Ac.Out.OutRaceA
 
 public import Core.Trusted.Proofs.K3.Goal.Ac.Out.OutRaceB
+
+public import Core.Trusted.Proofs.K3.M1.PBig.BigFree.InvFree
+
+public import Core.Trusted.Proofs.K3.M1.PBig.BigFree.PhaseFree
+
+public import Core.Trusted.Proofs.K3.M1.PBig.BigFree.StepFree
+
+public import Core.Trusted.Proofs.K3.M1.PBig.BigFree.CrashFree
+
+public import Core.Trusted.Proofs.K3.M1.PBig.BigFree.BranchFree
+
+public import Core.Trusted.Proofs.K3.M1.PBig.BigFree.ClassFree
+
+public import Core.Trusted.Proofs.K3.M1.PBig.BigFree.TransferFree
+
+public import Core.Trusted.Proofs.K3.M1.PBig.BigFree.RaceFree
+
+public import Core.Trusted.Proofs.K3.M1.PBig.BigFree.DisjointFree
+
+public import Core.Trusted.Proofs.K3.M1.PBig.BigFree.GuaranteesFree
