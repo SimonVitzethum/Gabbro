@@ -58,6 +58,20 @@ theorem untimed_join_swap {e : Ev} {c c' : Nat}
   cases h
   rfl
 
+/-- An event whose untimed image is a device write is that device write. -/
+theorem untimed_devWrite_swap {e : Ev} {h : Handle} {ev : Event}
+    (hu : e.untimed = .devWrite h ev) : e = .devWrite h ev := by
+  cases e <;> simp only [Ev.untimed, reduceCtorEq] at hu
+  cases hu
+  rfl
+
+/-- An event whose untimed image is a revoke is that revoke. -/
+theorem untimed_revoke_swap {e : Ev} {c : Ctx} {h : Handle}
+    (hu : e.untimed = .revoke c h) : e = .revoke c h := by
+  cases e <;> simp only [Ev.untimed, reduceCtorEq] at hu
+  cases hu
+  rfl
+
 /-- An event whose untimed image is a preempt is that preempt. -/
 theorem untimed_preempt_swap {e : Ev} {c c' : Nat} {hs : List Handle}
     (h : e.untimed = .preempt c c' hs) : e = .preempt c c' hs := by
