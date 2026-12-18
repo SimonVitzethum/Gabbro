@@ -136,6 +136,7 @@ theorem k3m1_nv230_j22 {M : CodeModel} (hE : M.elaborate = elaborateText)
       Execution.createdLabelAt, Execution.cellsAt, Execution.cellsStep, xGrantB5, evsGrantB5,
       tickEvN, touchEvN, Execution.ofList, joinLabel, Nat.or_zero, List.filter_nil,
       List.foldl_nil]
+    rfl
   have hthread1 : Thread xGrantB5 (M.code rB5) h 0 t1
       (idxFrom 2 [grantEvB5, tickEvN, touchEvN]) :=
     thread_emit_tick_touch0 rfl hinstr1 hemits1 hdom2 hu3 (hdur _ _ _) rfl
