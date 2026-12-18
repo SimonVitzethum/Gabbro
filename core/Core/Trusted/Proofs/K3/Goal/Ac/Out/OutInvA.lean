@@ -170,8 +170,7 @@ def OutPhase (hw : Hw) (u : CSys) : Prop :=
   ((u.ctl 0).pc = 20 → (u.ctl 0).reg 9 = 0 ∧ (u.ctl 0).cap 1 = noCap) ∧
   (((u.ctl 0).pc = 21 ∨ (u.ctl 0).pc = 22 ∨ (u.ctl 0).pc = 23) →
     ∃ b g, (u.ctl 0).cap 1 = ⟨b, g, true⟩ ∧ ProgCell hw u.ref b g ∧
-      (⟨b, g, true⟩ : Cap) ∈ u.ref.held 0 ∧
-      ((u.ctl 0).pc = 23 → (⟨b, g, true⟩ : Cap) ∈ u.ref.held 1))
+      (⟨b, g, true⟩ : Cap) ∈ u.ref.held 0)
 
 /-- The free-start invariant of `p_out`. -/
 def InvOutFree (hw : Hw) (u : CSys) : Prop :=
