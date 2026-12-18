@@ -15,7 +15,7 @@ open Gabbro.Core.Axiomatic
 theorem visInv_step {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) (hcov : CovInv evs)
     (hcell : ∀ c via, (r = .erase c via ∨ r = .persist c via) →
       cellSizeIn evs (toHandle via) = some (capSize s via))
-    (hdev : ∀ l, r = .drainDev l → ∃ c v, (c, l, v) ∈ s.devPending)
+    (hdev : ∀ l, r = .drainDev l → ∃ c ev, (c, ev) ∈ s.devPending ∧ ev.loc = l)
     (hdevw : ∀ c via ev, r = .devWrite c via ev → ev.kind = .write) :
     VisInv (Step.apply s r) (evs ++ [readStep s evs r]) := by
   refine ⟨fun l => ?_, fun l => ?_, fun b => ?_, ?_⟩
@@ -25,14 +25,14 @@ theorem visInv_step {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) (
     exact (visInv_point r hv hcov hcell hdev l).2
   · rw [length_snoc, lastKeyAt_last, ← hv.labels b]
     exact labels_step s evs r b
-  · intro l c v hf
+  · intro l c E hf
     cases r with
     | devWrite c0 via ev =>
       by_cases hl : ev.loc = l
-      · have hf1 : ((c0, ev.loc, ev.value) :: s.devPending).find? (fun p => p.2.1 = l) =
-            some (c0, ev.loc, ev.value) := by
+      · have hf1 : ((c0, ev) :: s.devPending).find? (fun p => p.2.loc = l) =
+            some (c0, ev) := by
           rw [List.find?_cons, decide_eq_true hl]
-        change ((c0, ev.loc, ev.value) :: s.devPending).find? (fun p => p.2.1 = l) = some (c, l, v) at hf
+        change ((c0, ev) :: s.devPending).find? (fun p => p.2.loc = l) = some (c, E) at hf
         rw [hf1] at hf
         cases hf
         refine ⟨evs.length, toHandle via, ev, ?_, by rw [hdevw c via ev rfl]; rfl, rfl, rfl, ?_⟩
@@ -42,12 +42,12 @@ theorem visInv_step {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) (
           have h2 := (List.getElem?_eq_some_iff.mp hev).1
           rw [length_snoc] at h2
           omega
-      · have hf' : s.devPending.find? (fun p => p.2.1 = l) = some (c, l, v) := by
-          change ((c0, ev.loc, ev.value) :: s.devPending).find? (fun p => p.2.1 = l) =
-            some (c, l, v) at hf
+      · have hf' : s.devPending.find? (fun p => p.2.loc = l) = some (c, E) := by
+          change ((c0, ev) :: s.devPending).find? (fun p => p.2.loc = l) =
+            some (c, E) at hf
           rw [List.find?_cons, decide_eq_false hl] at hf
           exact hf
-        obtain ⟨w, _hh, e, hw, hkind, hloc, hval, hmax⟩ := hv.pending l c v hf'
+        obtain ⟨w, _hh, e, hw, hkind, hloc, hval, hmax⟩ := hv.pending l c E hf'
         refine ⟨w, _hh, e, ?_, hkind, hloc, hval, ?_⟩
         · rw [get_snoc_lt (List.getElem?_eq_some_iff.mp hw).1]
           exact hw
@@ -66,33 +66,33 @@ theorem visInv_step {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) (
       by_cases hl : l0 = l
       · obtain rfl : l = l0 := hl.symm
         exfalso
-        change (s.devPending.filter (fun p => p.2.1 ≠ l)).find? (fun p => p.2.1 = l) =
-          some (c, l, v) at hf
-        have hmem : (c, l, v) ∈ s.devPending.filter (fun p => p.2.1 ≠ l) :=
+        change (s.devPending.filter (fun p => p.2.loc ≠ l)).find? (fun p => p.2.loc = l) =
+          some (c, E) at hf
+        have hmem : (c, E) ∈ s.devPending.filter (fun p => p.2.loc ≠ l) :=
           List.mem_of_find?_eq_some hf
         rw [List.mem_filter] at hmem
-        have h2 := hmem.2
-        rw [decide_eq_false (fun h : l ≠ l => h rfl)] at h2
-        cases h2
-      · have hfind : (s.devPending.filter (fun p => p.2.1 ≠ l0)).find? (fun p => p.2.1 = l) =
-            s.devPending.find? (fun p => p.2.1 = l) := by
+        have h2 := decide_eq_true_iff.mp hmem.2
+        have h3 := decide_eq_true_iff.mp (List.find?_some hf)
+        exact h2 h3
+      · have hfind : (s.devPending.filter (fun p => p.2.loc ≠ l0)).find? (fun p => p.2.loc = l) =
+            s.devPending.find? (fun p => p.2.loc = l) := by
           induction s.devPending with
           | nil => rfl
           | cons x xs ih =>
-            by_cases hx : x.2.1 = l
-            · by_cases hx0 : x.2.1 = l0
+            by_cases hx : x.2.loc = l
+            · by_cases hx0 : x.2.loc = l0
               · exact (hl (hx0.symm.trans hx)).elim
               · rw [List.filter_cons, decide_eq_true hx0, if_pos rfl, List.find?_cons, List.find?_cons, decide_eq_true hx]
-            · by_cases hx0 : x.2.1 = l0
-              · rw [List.filter_cons, decide_eq_false (p := x.2.1 ≠ l0) (fun h => h hx0), if_neg Bool.false_ne_true,
+            · by_cases hx0 : x.2.loc = l0
+              · rw [List.filter_cons, decide_eq_false (p := x.2.loc ≠ l0) (fun h => h hx0), if_neg Bool.false_ne_true,
                   List.find?_cons, decide_eq_false hx, ih]
               · rw [List.filter_cons, decide_eq_true hx0, if_pos rfl, List.find?_cons, List.find?_cons, decide_eq_false hx, ih]
-        have hf' : s.devPending.find? (fun p => p.2.1 = l) = some (c, l, v) := by
-          change (s.devPending.filter (fun p => p.2.1 ≠ l0)).find? (fun p => p.2.1 = l) =
-            some (c, l, v) at hf
+        have hf' : s.devPending.find? (fun p => p.2.loc = l) = some (c, E) := by
+          change (s.devPending.filter (fun p => p.2.loc ≠ l0)).find? (fun p => p.2.loc = l) =
+            some (c, E) at hf
           rw [hfind] at hf
           exact hf
-        obtain ⟨w, _hh, e, hw, hkind, hloc, hval, hmax⟩ := hv.pending l c v hf'
+        obtain ⟨w, _hh, e, hw, hkind, hloc, hval, hmax⟩ := hv.pending l c E hf'
         refine ⟨w, _hh, e, ?_, hkind, hloc, hval, ?_⟩
         · rw [get_snoc_lt (List.getElem?_eq_some_iff.mp hw).1]
           exact hw
@@ -109,8 +109,8 @@ theorem visInv_step {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) (
     | crash =>
       cases hf
     | _ =>
-      have hf' : s.devPending.find? (fun p => p.2.1 = l) = some (c, l, v) := hf
-      obtain ⟨w, _hh, e, hw, hkind, hloc, hval, hmax⟩ := hv.pending l c v hf'
+      have hf' : s.devPending.find? (fun p => p.2.loc = l) = some (c, E) := hf
+      obtain ⟨w, _hh, e, hw, hkind, hloc, hval, hmax⟩ := hv.pending l c E hf'
       refine ⟨w, _hh, e, ?_, hkind, hloc, hval, ?_⟩
       · rw [get_snoc_lt (List.getElem?_eq_some_iff.mp hw).1]
         exact hw
