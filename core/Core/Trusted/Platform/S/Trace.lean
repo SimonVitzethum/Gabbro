@@ -125,7 +125,11 @@ inductive SRun (img : SImage) (os : Os) (hw : SHw) : SState → List (SState × 
 abbrev STrace := List (SState × SEv)
 
 /-- The thread whose instruction, system call or flush the step at `i` is; drains, evictions, crashes and
-    faults are no instruction of a thread. -/
+    faults are no instruction of a thread. A `stopNow` is no thread's instruction: it is attributed
+    here to its stopper (the thread whose earlier stop call it takes effect), because this attribution
+    is program order (the stopper's steps before and after it are the ones happens-before relates, and
+    the victim's regions pass to it). `SEv.thread` attributes the same step to the victim instead, for
+    scheduling and fairness; the two attributions are deliberately different and are not interchangeable. -/
 def STrace.thread (tr : STrace) (i : Nat) : Option Nat :=
   (tr[i]?).bind fun p => match p.2 with
     | .exec k _ => some k

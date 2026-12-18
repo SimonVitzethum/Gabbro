@@ -246,7 +246,7 @@ theorem k3_sgoal_system :
 theorem prematureStop_refutable :
     ∃ (os : S.Os) (hw : S.SHw) (s s' : S.SState) (k j : Nat),
       S.SStep (fun _ => some .syscall) os hw s (.call k 8 [1, 0, 0, 0, 0, 0] 0 []) s' ∧
-        (s'.threads j).map S.Thread.done ≠ some true ∧ j ∈ s'.stopping := by
+        (s'.threads j).map S.Thread.done ≠ some true ∧ (j, k) ∈ s'.stopping := by
   let t0 : S.Thread := S.Thread.start
     (fun q => if q = .rax then 8 else if q = .rdi then 1 else 0)
     ⟨false, false, false, false, false, false, false⟩

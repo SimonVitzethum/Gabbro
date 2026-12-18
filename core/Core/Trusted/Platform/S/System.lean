@@ -53,26 +53,26 @@ def exchanges (img : SImage) (tr : STrace) (c : Nat) : List (Bool × Nat × Nat 
     | _ => none
 
 /-- Everything the contexts sent and received, in order, each with its context: what the system calls of the
-    trace exchanged with the outside, the memory sent with an output included, every stop taking effect
-    on a started thread of another context (of one that ended by itself as well: stopping it changes nothing) (as
-    `Goal.aExchangesAll`: an input on channel `2` naming the context forced out),
+    trace exchanged with the outside, the memory sent with an output included, every stop call that signals
+    a started, not yet ended thread of another context, emitted at the call (as `Goal.aExchangesAll`: an
+    input on channel `2` naming the context forced out; the later `stopNow` that stands the victim still
+    emits nothing, a machine-internal step with no A counterpart),
     and every crash (as `Ref.crashExchange`: context `0`, an input on channel `1`, which no input uses); a
     trap is coded on channel `3`, which no input uses either, and A has no trap image, so the exchange
     equality forbids traps in forward runs. -/
 def exchangesAll (img : SImage) (tr : STrace) : List (Nat × Bool × Nat × Nat × Nat × List Nat) :=
   (List.range tr.length).filterMap fun i => match tr[i]? with
     | some (s, SEv.call k n args r ps) => match (s.threads k).bind (fun t => img.decl.ctxOf t.entry) with
-      | some c => match img.io.output n args, img.io.input n args with
+      | some c =>
+        if img.io.stops n = true ∧ args.getD 0 0 ≠ k ∧
+            ((s.threads (args.getD 0 0)).map Thread.done = some false) then
+          ((s.threads (args.getD 0 0)).bind fun u => img.decl.ctxOf u.entry).map fun c' =>
+            (c, false, 2, c', 0, [])
+        else match img.io.output n args, img.io.input n args with
         | some (ch, q, v), _ => some (c, true, ch, q, v, sentBytes img s k n args)
         | none, some q => some (c, false, 0, q, word r, ps.flatMap fun p => p.addr :: p.bytes.length :: p.bytes)
         | none, none => none
       | none => none
-    | some (s, SEv.stopNow j k) => match s.threads k, s.threads j with
-      | some _, some u => (img.decl.ctxOf u.entry).map fun c' =>
-          match (s.threads k).bind (fun t => img.decl.ctxOf t.entry) with
-          | some c => (c, false, 2, c', 0, [])
-          | none => (0, false, 2, c', 0, [])
-      | _, _ => none
     | some (_, SEv.crash) => some (0, false, 1, 0, 0, [])
     | some (_, SEv.trap _) => some (0, false, 3, 0, 0, [])
     | _ => none

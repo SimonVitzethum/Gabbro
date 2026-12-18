@@ -15,7 +15,7 @@ public import Core.Trusted.Platform.S.TraceOut
   ends the calling thread exactly for the exit call; signals the thread a stop call names, which
   stands still at its next instruction boundary and drains its buffer only afterwards, and has no step
   for a stop that names the calling thread itself; the answer to a call may depend on the whole host
-  history of the start (earlier calls and their answers), on the call's arguments, the memory it reads
+  history of the run (earlier calls, their callers and their answers), on the call's arguments, the memory it reads
   and the mapped ranges, and on nothing else; opens and
   closes windows exactly for the window calls; maps at the address the program passes for the fixed mapping;
   and maps fresh memory: the machine zeroes a fresh range itself (`SStep.call` with `Os.maps`, which `OsOk`
@@ -43,6 +43,22 @@ structure OsContract where
 /-- The memory `v` and `v'` agree wherever the call `n` with `args` reads under the contract `c`. -/
 def SameReads (c : OsContract) (n : Nat) (args : List Nat) (v v' : Bytes) : Prop :=
   ∀ a b len, c.io.reads n args = some (b, len) → b ≤ a → a < b + len → v a = v' a
+
+/-- A host-history entry with an output call's payload argument, result and stores blanked: what a blind
+    host may not learn from the entry. Every other entry stands unchanged. -/
+def blindBlankEntry (io : SysIO) (e : Nat × Nat × List Nat × Nat × List Pending) :
+    Nat × Nat × List Nat × Nat × List Pending :=
+  let (k, n, args, r, ps) := e
+  if (io.output n args).isSome = true then
+    (k, n, args.mapIdx fun j a => if io.payloadArg n = some j then 0 else a, 0, [])
+  else e
+
+/-- Two host histories are blindly alike under `c`: they agree entry by entry once the payload argument,
+    the result and the stores of every output entry are blanked (`blindBlankEntry`). A blind host's
+    answer may not distinguish blindly alike histories, so a payload can reach no later answer through
+    the history either (not only at the call that carries it). -/
+def HistBlindEq (c : OsContract) (h h' : HostHist) : Prop :=
+  h.map (blindBlankEntry c.io) = h'.map (blindBlankEntry c.io)
 
 /-- The operating system `os` keeps the contract `c`. -/
 structure OsOk (c : OsContract) (os : Os) : Prop where
@@ -90,11 +106,14 @@ structure OsOk (c : OsContract) (os : Os) : Prop where
   /-- The operating system backs exactly the addresses the contract names with persistent memory. -/
   persists : ∀ x, os.persistent x = c.persistent x
   /-- Where the output path is blind, the host answers an output alike whatever its payload in the
-      arguments, at the same view; a payload the host reads from memory is part of the view and may
+      arguments, at the same view, and alike on blindly alike histories (`HistBlindEq`: histories
+      differing only in output payloads and their results and stores), so no earlier payload reaches
+      this answer through the history; a payload the host reads from memory is part of the view and may
       still shape the answer. -/
-  blindAnswers : ∀ hist n args args' view mapped r ps, c.io.blind = true → (c.io.output n args).isSome = true →
+  blindAnswers : ∀ hist hist' n args args' view mapped r ps, HistBlindEq c hist hist' → c.io.blind = true →
+    (c.io.output n args).isSome = true →
     args.length = args'.length → (∀ j, c.io.payloadArg n ≠ some j → args[j]? = args'[j]?) →
-    os.answer hist n args view mapped r ps → os.answer hist n args' view mapped r ps
+    os.answer hist n args view mapped r ps → os.answer hist' n args' view mapped r ps
   /-- A call that closes a window returns zero and closes it before it returns: a host whose unmapping may
       fail, or completes later, keeps no contract with a revoke call. -/
   revokeAnswer : ∀ hist n args view mapped r ps, (c.io.revokes n args).isSome = true →

@@ -196,7 +196,7 @@ theorem osOk_genericOs : OsOk genericContract genericOs ∧ OsOk blindContract g
           rw [hr] at hcond
           exact he hcond
     · intro x; rfl
-    · intro hist n args args' view mapped r ps hblind _ hlen hagree hanswer
+    · intro hist _ n args args' view mapped r ps _ hblind _ hlen hagree hanswer
       cases hblind
     · intro hist n args view mapped r ps hrevoke hanswer
       have hn7 : n = 7 := by
@@ -244,7 +244,7 @@ theorem osOk_genericOs : OsOk genericContract genericOs ∧ OsOk blindContract g
     hg.stops, hg.spawnAnswers, hg.spawnFails, hg.stopAnswer, hg.mapsFixed, hg.persists, ?_,
     hg.revokeAnswer, hg.keepsRegs, hg.keepsFlags, hg.mapsAgree, hg.fixedAgree, hg.blocksAgree,
     hg.disjointMaps, hg.freshRandom, hg.fairSched⟩⟩
-  intro hist n args args' view mapped r ps hblind houtput hlen hagree hanswer
+  intro hist _ n args args' view mapped r ps _ hblind houtput hlen hagree hanswer
   have hn1 : n = 1 := by
     by_contra hn
     change (if n = 1 then some (args.getD 0 0, args.getD 1 0, args.getD 2 0) else none).isSome = true at houtput
@@ -318,9 +318,11 @@ theorem osOk_erfuellbar (c : OsContract)
       rw [hio]
       exact hg.mapsFixed hist n args view mapped r ps h1 hanswer hr
     · intro x; rfl
-    · intro hist n args args' view mapped r ps hblind houtput hlen hagree hanswer
+    · intro hist hist' n args args' view mapped r ps heq hblind houtput hlen hagree hanswer
       rw [hio] at hblind houtput hagree
-      exact hg.blindAnswers hist n args args' view mapped r ps hblind houtput hlen hagree hanswer
+      simp only [HistBlindEq] at heq
+      rw [hio] at heq
+      exact hg.blindAnswers hist hist' n args args' view mapped r ps heq hblind houtput hlen hagree hanswer
     · intro hist n args view mapped r ps h1 hanswer
       rw [hio] at h1
       exact hg.revokeAnswer hist n args view mapped r ps h1 hanswer

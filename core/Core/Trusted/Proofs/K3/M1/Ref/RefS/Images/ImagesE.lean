@@ -60,7 +60,7 @@ theorem ref235_7 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
         have hb : ({ t0 with rip := 0 } : S.Thread).buf = [] := rfl
         rw [hb]
         simp only [List.length_nil]
-        omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
+        omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping.map Prod.fst; decide)
     have hseq : execSucc (S.SState.start S.genericOs) 0 { t0 with rip := 0 }
         (S.SState.start S.genericOs).mem = S.SState.start S.genericOs := by
       simp only [execSucc, S.SState.start]
