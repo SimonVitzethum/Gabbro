@@ -172,7 +172,7 @@ theorem k3m1_nv230_j16 {M : CodeModel} (hE : M.elaborate = elaborateText)
         exact absurd hp List.not_mem_nil
       · exact List.Pairwise.nil
   have hexecs : M.execsB r13 h' xCrash13 := by
-    refine ⟨⟨?_, ?_, hruntime, ?_, ?_, ?_, ?_, ?_, ?_, rfl⟩, ?_, ?_, ?_, ?_, ?_⟩
+    refine ⟨⟨?_, ?_, hruntime, ?_, ?_, ?_, ?_, ?_, ?_, ?_, rfl⟩, ?_, ?_, ?_, ?_, ?_⟩
     · exact ofList_wellFormed_any
     · funext c
       show (0 : Nat) = M.initDom r13 c
@@ -190,6 +190,12 @@ theorem k3m1_nv230_j16 {M : CodeModel} (hE : M.elaborate = elaborateText)
       have hce := (hcase hi).2
       simp only [reduceCtorEq] at hce
     · intro i l hi
+      have hce := (hcase hi).2
+      simp only [reduceCtorEq] at hce
+    · intro i l hi
+      have hce := (hcase hi).2
+      simp only [reduceCtorEq] at hce
+    · intro i hh e hi
       have hce := (hcase hi).2
       simp only [reduceCtorEq] at hce
     · intro c
