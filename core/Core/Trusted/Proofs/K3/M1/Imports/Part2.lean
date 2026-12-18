@@ -407,3 +407,5 @@ public import Core.Trusted.Proofs.K3.Goal.FreeSpawn.FreePmReachA
 public import Core.Trusted.Proofs.K3.Goal.FreeSpawn.FreePmGuaranteesA
 public import Core.Trusted.Proofs.K3.Goal.FreeSpawn.FreePmMain2A
 public import Core.Trusted.Proofs.K3.Goal.FreeSpawn.FreePmMainA
+
+public import Core.Trusted.Proofs.K3.Goal.Ac.Out.OutInvA
