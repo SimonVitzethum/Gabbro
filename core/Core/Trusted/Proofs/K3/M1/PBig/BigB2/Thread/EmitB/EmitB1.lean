@@ -74,6 +74,7 @@ theorem genB_emit_at_else_1a {M : CodeModel} (F : PBigFacts M) {x : Execution} {
     all_goals first
       | exact absurd hpc (by omega)
       | skip
+    all_goals have hpc' : t'.pc = t.pc + 1 ∨ t'.pc = t.pc := emit_pc_big F hins hem
     all_goals cases hem
     all_goals first
       | (rcases hK with hR | ⟨st2, hL, hr2⟩
@@ -289,6 +290,7 @@ theorem genB_emit_at_else_1b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
     all_goals first
       | exact absurd hpc (by omega)
       | skip
+    all_goals have hpc' : t'.pc = t.pc + 1 ∨ t'.pc = t.pc := emit_pc_big F hins hem
     all_goals cases hem
     all_goals first
       | (rcases hK with hR | ⟨st2, hL, hr2⟩
@@ -504,6 +506,7 @@ theorem genB_emit_at_else_2a {M : CodeModel} (F : PBigFacts M) {x : Execution} {
     all_goals first
       | exact absurd hpc (by omega)
       | skip
+    all_goals have hpc' : t'.pc = t.pc + 1 ∨ t'.pc = t.pc := emit_pc_big F hins hem
     all_goals cases hem
     all_goals first
       | (rcases hK with hR | ⟨st2, hL, hr2⟩
