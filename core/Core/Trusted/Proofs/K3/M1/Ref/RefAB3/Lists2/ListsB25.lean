@@ -252,7 +252,7 @@ theorem k3m1_nv230_j16 {M : CodeModel} (hE : M.elaborate = elaborateText)
       | (obtain ⟨c, hh, he, -⟩ := hx
          have hce := (hcase he).2
          simp only [reduceCtorEq] at hce)
-      | (obtain ⟨v, hf⟩ := hx
+      | (obtain ⟨v, hf⟩ := ‹_›
          have hce := (hcase hf).2
          simp only [reduceCtorEq] at hce)
   have h0 : (M.decl r13).recover (fun _ => 0) = true := h16 0 rfl (fun _ => 0) himg
