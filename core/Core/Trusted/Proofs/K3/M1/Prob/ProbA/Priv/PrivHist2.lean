@@ -128,6 +128,39 @@ theorem recvPred_viewOf_none_gen {decl : Decl} {q : Nat} {u : CSys} :
     recvPred 0 q (viewOf decl (none, u)) = false := by
   simp only [viewOf, recvPred]
 
+/-- The acting count over an appended drawn receive, in general form. -/
+theorem actsCount_append_withDraw_recv_gen {decl : Decl} {u : CSys} {m m' : Msg} {d : Nat} {h0 : List Choice}
+    (hf1' : (withDraw decl u (recvChoice u 0 m) d).1 = some (.env (.recv 0 m'))) :
+    actsCount 0 (h0 ++ [withDraw decl u (recvChoice u 0 m) d]) = actsCount 0 h0 := by
+  rw [actsCount_append]
+  simp only [hf1', Nat.add_zero]
+
+/-- The ask count over an appended drawn receive, in general form. -/
+theorem asksBy_append_withDraw_recv_gen {decl : Decl} {u : CSys} {m m' : Msg} {d : Nat} {h0 : List Choice} {q : Nat}
+    (hf1' : (withDraw decl u (recvChoice u 0 m) d).1 = some (.env (.recv 0 m'))) :
+    asksBy 0 q (h0 ++ [withDraw decl u (recvChoice u 0 m) d]) = asksBy 0 q h0 := by
+  rw [asksBy_append]
+  simp only [hf1', CEv.emit, List.countP_cons, List.countP_nil, ↓reduceIte, Nat.add_zero,
+    Bool.false_eq_true, if_false]
+
+/-- The view-receive count over an appended drawn receive seen at its question, in general form. -/
+theorem recvEvCount_append_withDraw_true_gen {decl : Decl} {u : CSys} {m : Msg} {d : Nat} {h0 : List Choice} {q : Nat}
+    (hvp : recvPred 0 q (viewOf decl (withDraw decl u (recvChoice u 0 m) d)) = true) :
+    recvEvCount decl 0 q (h0 ++ [withDraw decl u (recvChoice u 0 m) d]) =
+      recvEvCount decl 0 q h0 + 1 := by
+  rw [recvEvCount_append]
+  simp only [hvp, List.filter_cons, List.filter_nil, ↓reduceIte, List.length_cons,
+    List.length_nil, Bool.false_eq_true, if_false]
+
+/-- The view-receive count over an appended drawn receive seen at another question, in general form. -/
+theorem recvEvCount_append_withDraw_false_gen {decl : Decl} {u : CSys} {m : Msg} {d : Nat} {h0 : List Choice} {q : Nat}
+    (hvp : recvPred 0 q (viewOf decl (withDraw decl u (recvChoice u 0 m) d)) = false) :
+    recvEvCount decl 0 q (h0 ++ [withDraw decl u (recvChoice u 0 m) d]) =
+      recvEvCount decl 0 q h0 := by
+  rw [recvEvCount_append]
+  simp only [hvp, List.filter_cons, List.filter_nil, ↓reduceIte, List.length_nil,
+    Nat.add_zero, Bool.false_eq_true, if_false]
+
 /-- One reached-history step at `p_priv`: the step case of the
     `priv_hist_facts` induction, factored out. -/
 theorem priv_hist_facts_step {M : CodeModel} (hE : M.elaborate = elaborateText)
@@ -445,10 +478,8 @@ theorem priv_hist_facts_step {M : CodeModel} (hE : M.elaborate = elaborateText)
               · rw [← hqid']; exact recvPred_viewOf_withDraw_true_neg_gen (m' := m') hf1' hc1
             have hcnt : recvEvCount (Decl.ofText p_priv) 0 m.qid
                 (h0 ++ [withDraw (Decl.ofText p_priv) u (recvChoice u 0 m) d]) =
-                recvEvCount (Decl.ofText p_priv) 0 m.qid h0 + 1 := by
-              rw [recvEvCount_append]
-              simp only [hvp, List.filter_cons, List.filter_nil, ↓reduceIte, List.length_cons,
-                List.length_nil, Bool.false_eq_true, if_false]
+                recvEvCount (Decl.ofText p_priv) 0 m.qid h0 + 1 :=
+              recvEvCount_append_withDraw_true_gen hvp
             constructor
             · intro hnone
               rw [hnew'] at hnone
@@ -466,10 +497,8 @@ theorem priv_hist_facts_step {M : CodeModel} (hE : M.elaborate = elaborateText)
               · exact recvPred_viewOf_withDraw_false_neg_gen hf1' hc1 (by omega)
             have hcnt : recvEvCount (Decl.ofText p_priv) 0 q
                 (h0 ++ [withDraw (Decl.ofText p_priv) u (recvChoice u 0 m) d]) =
-                recvEvCount (Decl.ofText p_priv) 0 q h0 := by
-              rw [recvEvCount_append]
-              simp only [hvp, List.filter_cons, List.filter_nil, ↓reduceIte, List.length_nil,
-                Nat.add_zero, Bool.false_eq_true, if_false]
+                recvEvCount (Decl.ofText p_priv) 0 q h0 :=
+              recvEvCount_append_withDraw_false_gen hvp
             rw [hnewOther q hqq, hcnt]
             exact hnewest q
         · intro ch hch
