@@ -350,8 +350,9 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
         obtain ⟨hmem, hpred⟩ := List.find?_some hf
         have hploc : p0.2.1 = l' := decide_eq_true_iff.mp hpred
         have hf' : s.devPending.find? (fun p => p.2.1 = l') = some (p0.1, l', p0.2.2) := by
-          rw [← hploc]
-          exact hf
+          have h2 := hf
+          rw [← hploc] at h2 ⊢
+          exact h2
         obtain ⟨w, _hh, e, hw, hkind, hloc, hval, hmax⟩ := hv.pending l' p0.1 p0.2.2 hf'
         have hlt : w < evs.length := (List.getElem?_eq_some_iff.mp hw).1
         have hwr : e.kind.writes = true := hkind
@@ -408,10 +409,8 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
         rw [if_neg (fun h => hl h.symm)]
       · unfold drainedAt
         rw [get_snoc_eq]
-        show (decide (l' = l) && (List.range evs.length).any (fun w => match evs[w]? with
-          | some (.devWrite _ e) => e.kind.writes && decide (e.loc = l) | _ => false)) = false
+        simp only [readStep]
         rw [decide_eq_false hl]
-        rfl
   | _ => exact vis_keep hv hcov rfl rfl (Or.inl rfl) (by unfold drainedAt; rw [get_snoc_eq]; rfl) rfl rfl
 
 theorem visInv_step {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) (hcov : CovInv evs)
@@ -437,7 +436,7 @@ theorem visInv_step {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) (
         change ((c0, ev.loc, ev.value) :: s.devPending).find? (fun p => p.2.1 = l) = some (c, l, v) at hf
         rw [hf1] at hf
         cases hf
-        refine ⟨evs.length, _, ev, ?_, by rw [hdevw c via ev rfl]; rfl, rfl, rfl, ?_⟩
+        refine ⟨evs.length, toHandle via, ev, ?_, by rw [hdevw c via ev rfl]; rfl, rfl, rfl, ?_⟩
         · rw [get_snoc_eq]
           rfl
         · intro w' h' e' hw' hev
@@ -484,10 +483,10 @@ theorem visInv_step {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) (
             by_cases hx : x.2.1 = l
             · by_cases hx0 : x.2.1 = l0
               · exact (hl (hx0.symm.trans hx)).elim
-              · rw [List.filter_cons, decide_eq_true hx0, List.find?_cons, List.find?_cons, decide_eq_true hx]
+              · simp only [List.filter_cons, List.find?_cons, decide_eq_true hx0, decide_eq_true hx]
             · by_cases hx0 : x.2.1 = l0
-              · rw [List.filter_cons, decide_eq_false (fun h => h hx0), List.find?_cons, decide_eq_false hx, ih]
-              · rw [List.filter_cons, decide_eq_true hx0, List.find?_cons, List.find?_cons, decide_eq_false hx, ih]
+              · simp only [List.filter_cons, List.find?_cons, decide_eq_false (fun h => h hx0), decide_eq_false hx, ih]
+              · simp only [List.filter_cons, List.find?_cons, decide_eq_true hx0, decide_eq_false hx, ih]
         have hf' : s.devPending.find? (fun p => p.2.1 = l) = some (c, l, v) := by
           change (s.devPending.filter (fun p => p.2.1 ≠ l0)).find? (fun p => p.2.1 = l) =
             some (c, l, v) at hf
