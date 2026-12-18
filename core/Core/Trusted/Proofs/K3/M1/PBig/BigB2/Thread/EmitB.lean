@@ -142,8 +142,11 @@ theorem genB_emit_at_else {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw 
                                   · exact genB_emit_at_else_8a3 F hdisj hwf hc0 hgenB hE hins hem hev
                                       hall0 hK hdisjK (by omega) (by omega)
                                 · by_cases h138 : t.pc < pBigBase + 138
-                                  · exact genB_emit_at_else_8a2 F hdisj hwf hc0 hgenB hE hins hem hev
-                                      hall0 hK hdisjK (by omega) h138
+                                  · by_cases h136 : t.pc < pBigBase + 136
+                                    · exact genB_emit_at_else_8a2 F hdisj hwf hc0 hgenB hE hins hem hev
+                                        hall0 hK hdisjK (by omega) h136
+                                    · exact genB_emit_at_else_8a2x F hdisj hwf hc0 hgenB hE hins hem hev
+                                        hall0 hK hdisjK (by omega) (by omega)
                                   · exact genB_emit_at_else_8a2b F hdisj hwf hc0 hgenB hE hins hem hev
                                       hall0 hK hdisjK (by omega) (by omega)
                               · by_cases h143 : t.pc < pBigBase + 143
