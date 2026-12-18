@@ -100,7 +100,7 @@ theorem inoutInvFree_init {M : CodeModel} {txt : String} {base : Nat}
       fun r => (hctl c).2.1 r |>.2.2.2.2.1, fun r => (hctl c).2.1 r |>.2.1,
       fun r => (hctl c).2.1 r |>.2.2.1, fun r => (hctl c).2.1 r |>.2.2.2.2.2, (hctl c).2.2⟩
   obtain ⟨_, _, _, _, _, _, _, _, _, _, hasked0, _, _, _, _, _, haskedBy0, _, _, _, _, _, _, _,
-    -, _, _, _, _, _, _, _, _, _, _, _, _, _, _⟩ := hs
+    _, _, _, _, _, _, _, _, _, _, _, _, _, _⟩ := hs
   have hmsg1 : (ctl 0).msg 1 = none := (hctl 0).2.1 1 |>.2.2.2.2.1
   refine ⟨inoutRefInvFree_init hs hdom0 hdurn, Or.inl ((hctl 0).1.trans (F.entryEq 0)),
     fun c _ => ⟨(hctl c).1.trans (F.entryEq c), hzero c⟩,
