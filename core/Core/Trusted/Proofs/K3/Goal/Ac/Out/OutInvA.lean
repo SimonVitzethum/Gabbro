@@ -115,14 +115,14 @@ theorem out_rowsFacts {M : CodeModel} (hE : M.elaborate = elaborateText)
   have hmem : ∀ i ∈ [32, 304, 7, 3, 18, 13, 21], (catalogue i).holds h := by
     intro i hi
     exact hrows.1 i (by rw [out_rowsOf hE]; exact hi)
-  have h32 := hmem 32 (by simp only [List.mem_cons, List.mem_singleton]; exact Or.inl rfl)
-  have h304 := hmem 304 (by simp only [List.mem_cons, List.mem_singleton]; exact Or.inr (Or.inl (Or.inl rfl)))
-  have h13 := hmem 13 (by
-    simp only [List.mem_cons, List.mem_singleton]
-    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))
-  have h21 := hmem 21 (by
-    simp only [List.mem_cons, List.mem_singleton]
-    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr rfl)))))))
+  have h32 := hmem 32 List.mem_cons_self
+  have h304 := hmem 304 (List.mem_cons_of_mem 32 List.mem_cons_self)
+  have h13 := hmem 13 (List.mem_cons_of_mem 32 (List.mem_cons_of_mem 304
+    (List.mem_cons_of_mem 7 (List.mem_cons_of_mem 3
+      (List.mem_cons_of_mem 18 List.mem_cons_self)))))
+  have h21 := hmem 21 (List.mem_cons_of_mem 32 (List.mem_cons_of_mem 304
+    (List.mem_cons_of_mem 7 (List.mem_cons_of_mem 3
+      (List.mem_cons_of_mem 18 (List.mem_cons_of_mem 13 List.mem_cons_self))))))
   exact ⟨h32.1, h32.2, h304, h13, h21⟩
 
 /-- A program cell of `p_out`: the live one-page data cell at base `b` of generation
@@ -255,7 +255,7 @@ theorem invOutFree_init {M : CodeModel} (hE : M.elaborate = elaborateText)
     hforced, hshapeLab, harchElapsed, hdevCache, hdevPending⟩ := hs
   refine ⟨⟨fun c => congrFun hstarted c, hdom0, fun c => by
       rw [congrFun hstartDom c]; exact hdom0 c, hdurn, fun l => congrFun hlocks l,
-    fun l => congrFun hlockRank l, fun c l => congrFun hticket c l,
+    fun l => congrFun hlockRank l, fun c l => congrFun (congrFun hticket c) l,
     fun l => congrFun hserving l, fun l => congrFun hnextTicket l, fun b cell hb => by
       rw [congrFun hcells b] at hb
       cases hb, fun b b' cell cell' hb _ _ _ _ => by
