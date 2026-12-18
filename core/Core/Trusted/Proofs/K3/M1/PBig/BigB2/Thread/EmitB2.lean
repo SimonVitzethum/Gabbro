@@ -150,10 +150,6 @@ theorem genB_emit_at_else_3 {M : CodeModel} (F : PBigFacts M) {x : Execution} {h
                 | (rcases hdisj with hneg | hneg <;> first
                      | exact hneg (Or.inr ⟨st2, h1, hr2⟩)
                      | exact (hneg rfl).elim)))
-      | (have hccontra : t.pc + 1 = t.pc := hstay; omega)
-      | (rcases hdisj with hneg | hneg <;> first
-           | exact hneg hK
-           | exact (hneg rfl).elim)
 
 
 /-- The remaining cases of `genB_emit_at`: a register anticipated at the
