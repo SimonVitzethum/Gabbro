@@ -94,14 +94,16 @@ theorem pcFacts_branched {r k : Nat} {t : TCtl} {pd : Pending}
 def takeSucc (t : TCtl) (m q j : Nat) (msg : Message) (pc : Nat) : TCtl :=
   { t with
       msg := fun q0 => if q0 = m then some (j, msg) else t.msg q0,
-      msgLab := fun q0 => if q0 = m then joinLabel (t.lab q) t.ctlLab else t.msgLab q0,
+      msgLab := fun q0 => if q0 = m then joinLabel (joinLabel (t.lab q) msg.label) t.ctlLab
+        else t.msgLab q0,
       pc := pc + 1 }
 
 /-- The successor control of an untaken answer of `p_big`. -/
 def takeNoneSucc (t : TCtl) (m q pc : Nat) : TCtl :=
   { t with
       msg := fun q0 => if q0 = m then none else t.msg q0,
-      msgLab := fun q0 => if q0 = m then joinLabel (t.lab q) t.ctlLab else t.msgLab q0,
+      msgLab := fun q0 => if q0 = m then joinLabel (joinLabel (t.lab q) 0) t.ctlLab
+        else t.msgLab q0,
       pc := pc + 1 }
 
 /-- A taken answer and advance keep the pc-indexed facts at the successor. -/
@@ -151,10 +153,11 @@ theorem pcFacts_take_next {pc m q j : Nat} {msg : Message} {t : TCtl} {pd : Pend
   refine ⟨hlab, hcapLab, ?_, hctl, hrel, hrel6, h0z, h0s, h0t, h2, h30, h31, h5,
     ?_, ?_, ?_, ?_, ?_, ?_, ?_, hcapall⟩
   · intro q0
-    show (if q0 = m then joinLabel (t.lab q) t.ctlLab else t.msgLab q0) = 0
+    show (if q0 = m then joinLabel (joinLabel (t.lab q) msg.label) t.ctlLab else t.msgLab q0) = 0
     by_cases hqm : q0 = m
     · subst hqm
-      rw [if_pos rfl]
+      rw [if_pos rfl, hmsgv.1]
+      simp only [joinLabel, Nat.or_zero]
       exact hjoin
     · rw [if_neg hqm]
       exact hmsgLab q0
@@ -234,10 +237,11 @@ theorem pcFacts_takeNone_next {pc m q : Nat} {t : TCtl} {pd : Pending}
   refine ⟨hlab, hcapLab, ?_, hctl, hrel, hrel6, h0z, h0s, h0t, h2, h30, h31, h5,
     ?_, ?_, ?_, ?_, ?_, ?_, ?_, hcapall⟩
   · intro q0
-    show (if q0 = m then joinLabel (t.lab q) t.ctlLab else t.msgLab q0) = 0
+    show (if q0 = m then joinLabel (joinLabel (t.lab q) 0) t.ctlLab else t.msgLab q0) = 0
     by_cases hqm : q0 = m
     · subst hqm
       rw [if_pos rfl]
+      simp only [joinLabel, Nat.or_zero]
       exact hjoin
     · rw [if_neg hqm]
       exact hmsgLab q0
