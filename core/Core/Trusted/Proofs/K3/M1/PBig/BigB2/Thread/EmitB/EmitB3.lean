@@ -103,7 +103,8 @@ theorem genB_emit_at_else_4a {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                     | exact hneg (Or.inl (hK1.symm ▸ h1))
                     | exact (hneg rfl).elim)
                | refine hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, cellsAt_alloc_succ hev, ?_⟩
-                          intro hcon; cases hcon)
+                          intro hcon; cases hcon
+               | (rw [hpc] at h1; unfold GenCapRangeB at h1; omega))
           | (rw [hK1] at hR
              rcases genCapRangeB_succ2 hR with h1 | h1 | h1
              all_goals first
@@ -112,7 +113,8 @@ theorem genB_emit_at_else_4a {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                     | exact hneg (Or.inl (hK1.symm ▸ h1))
                     | exact (hneg rfl).elim)
                | refine hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, cellsAt_alloc_succ hev, ?_⟩
-                          intro hcon; cases hcon)
+                          intro hcon; cases hcon
+               | (rw [hpc] at h1; unfold GenCapRangeB at h1; omega))
           | (rw [hK1] at hR
              rcases genCapRangeB_succ3 hR with h1 | h1
              all_goals first
@@ -121,7 +123,8 @@ theorem genB_emit_at_else_4a {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                     | exact hneg (Or.inl (hK1.symm ▸ h1))
                     | exact (hneg rfl).elim)
                | refine hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, cellsAt_alloc_succ hev, ?_⟩
-                          intro hcon; cases hcon)
+                          intro hcon; cases hcon
+               | (rw [hpc] at h1; unfold GenCapRangeB at h1; omega))
           | (rw [hK1] at hR
              rcases genCapRangeB_succ4 hR with h1 | h1
              all_goals first
@@ -130,7 +133,8 @@ theorem genB_emit_at_else_4a {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                     | exact hneg (Or.inl (hK1.symm ▸ h1))
                     | exact (hneg rfl).elim)
                | refine hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, cellsAt_alloc_succ hev, ?_⟩
-                          intro hcon; cases hcon)
+                          intro hcon; cases hcon
+               | (rw [hpc] at h1; unfold GenCapRangeB at h1; omega))
 
             )
            | (rcases linkPairB_succ hL with h1 | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
@@ -244,7 +248,8 @@ theorem genB_emit_at_else_4b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                     | exact hneg (Or.inl (hK1.symm ▸ h1))
                     | exact (hneg rfl).elim)
                | refine hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, cellsAt_alloc_succ hev, ?_⟩
-                          intro hcon; cases hcon)
+                          intro hcon; cases hcon
+               | (rw [hpc] at h1; unfold GenCapRangeB at h1; omega))
           | (rw [hK1] at hR
              rcases genCapRangeB_succ2 hR with h1 | h1 | h1
              all_goals first
@@ -253,7 +258,8 @@ theorem genB_emit_at_else_4b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                     | exact hneg (Or.inl (hK1.symm ▸ h1))
                     | exact (hneg rfl).elim)
                | refine hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, cellsAt_alloc_succ hev, ?_⟩
-                          intro hcon; cases hcon)
+                          intro hcon; cases hcon
+               | (rw [hpc] at h1; unfold GenCapRangeB at h1; omega))
           | (rw [hK1] at hR
              rcases genCapRangeB_succ3 hR with h1 | h1
              all_goals first
@@ -262,7 +268,8 @@ theorem genB_emit_at_else_4b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                     | exact hneg (Or.inl (hK1.symm ▸ h1))
                     | exact (hneg rfl).elim)
                | refine hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, cellsAt_alloc_succ hev, ?_⟩
-                          intro hcon; cases hcon)
+                          intro hcon; cases hcon
+               | (rw [hpc] at h1; unfold GenCapRangeB at h1; omega))
           | (rw [hK1] at hR
              rcases genCapRangeB_succ4 hR with h1 | h1
              all_goals first
@@ -271,7 +278,8 @@ theorem genB_emit_at_else_4b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                     | exact hneg (Or.inl (hK1.symm ▸ h1))
                     | exact (hneg rfl).elim)
                | refine hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, cellsAt_alloc_succ hev, ?_⟩
-                          intro hcon; cases hcon)
+                          intro hcon; cases hcon
+               | (rw [hpc] at h1; unfold GenCapRangeB at h1; omega))
 
             )
            | (rcases linkPairB_succ hL with h1 | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
@@ -385,7 +393,8 @@ theorem genB_emit_at_else_5a {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                     | exact hneg (Or.inl (hK1.symm ▸ h1))
                     | exact (hneg rfl).elim)
                | refine hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, cellsAt_alloc_succ hev, ?_⟩
-                          intro hcon; cases hcon)
+                          intro hcon; cases hcon
+               | (rw [hpc] at h1; unfold GenCapRangeB at h1; omega))
           | (rw [hK1] at hR
              rcases genCapRangeB_succ2 hR with h1 | h1 | h1
              all_goals first
@@ -394,7 +403,8 @@ theorem genB_emit_at_else_5a {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                     | exact hneg (Or.inl (hK1.symm ▸ h1))
                     | exact (hneg rfl).elim)
                | refine hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, cellsAt_alloc_succ hev, ?_⟩
-                          intro hcon; cases hcon)
+                          intro hcon; cases hcon
+               | (rw [hpc] at h1; unfold GenCapRangeB at h1; omega))
           | (rw [hK1] at hR
              rcases genCapRangeB_succ3 hR with h1 | h1
              all_goals first
@@ -403,7 +413,8 @@ theorem genB_emit_at_else_5a {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                     | exact hneg (Or.inl (hK1.symm ▸ h1))
                     | exact (hneg rfl).elim)
                | refine hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, cellsAt_alloc_succ hev, ?_⟩
-                          intro hcon; cases hcon)
+                          intro hcon; cases hcon
+               | (rw [hpc] at h1; unfold GenCapRangeB at h1; omega))
           | (rw [hK1] at hR
              rcases genCapRangeB_succ4 hR with h1 | h1
              all_goals first
@@ -412,7 +423,8 @@ theorem genB_emit_at_else_5a {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                     | exact hneg (Or.inl (hK1.symm ▸ h1))
                     | exact (hneg rfl).elim)
                | refine hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, cellsAt_alloc_succ hev, ?_⟩
-                          intro hcon; cases hcon)
+                          intro hcon; cases hcon
+               | (rw [hpc] at h1; unfold GenCapRangeB at h1; omega))
 
             )
            | (rcases linkPairB_succ hL with h1 | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
