@@ -121,11 +121,13 @@ theorem pm_pc_preserved_zero {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults 
     · simp only [upd, show ¬ ((0 : Ctx) = 2) from by decide, ↓reduceIte]
   | env hout =>
     rename_i r
-    rcases pm_outside_class hf hu' hout with (⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩)
+    rcases pm_outside_class hf hu' hout with (⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨l, rfl⟩)
     · show (afterOutside (elaborateText p_preempt) (.recv c m) u.ctl 0).pc = (u.ctl 0).pc
       simp only [afterOutside]
     · exact (hnocrash rfl).elim
     · show (afterOutside (elaborateText p_preempt) (.writeBack l) u.ctl 0).pc = (u.ctl 0).pc
+      simp only [afterOutside]
+    · show (afterOutside (elaborateText p_preempt) (.drainDev l) u.ctl 0).pc = (u.ctl 0).pc
       simp only [afterOutside]
   | spec hfin hout hstarted hended hpcEq hwin htrans =>
     rfl

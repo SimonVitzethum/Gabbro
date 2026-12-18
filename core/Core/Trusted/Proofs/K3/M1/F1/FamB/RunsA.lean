@@ -55,7 +55,7 @@ def f1AllowedStep (lbl ch : Nat) (qlab : Nat → Nat) (r : Step) : Prop :=
   (∃ cell w, r = .touch 0 cell w) ∨
   (∃ m, r = .recv 0 m ∧ m.label = qlab m.qid ∧ m.payload < 2 ^ 64) ∨ r = .crash ∨
   (∃ l, r = .writeBack l) ∨ (∃ pc n cell w sc ds, r = .spec 0 pc n cell w sc ds) ∨
-  (∃ cell w, r = .noise cell w) ∨ ∃ l v, r = .fault l v ∧ v < 2 ^ 64
+  (∃ cell w, r = .noise cell w) ∨ (∃ l v, r = .fault l v ∧ v < 2 ^ 64) ∨ ∃ l, r = .drainDev l
 
 /-- An event of a step at a family program: the send or jump of context `0`, an environment
     receive of context `0` at the declared label with a word payload, a crash, a write-back,
@@ -69,7 +69,8 @@ def f1EvForm (head lbl ch : Nat) (qlab : Nat → Nat) (u : CSys) (e : Option CEv
   (∃ pc n cell w sc ds, e = some (.spec 0 pc n cell w sc ds) ∧
     (pc = head ∨ pc = head + 1)) ∨
   (∃ cell w, e = some (.noise cell w)) ∨
-  ∃ l v, e = some (.env (.fault l v)) ∧ v < 2 ^ 64
+  (∃ l v, e = some (.env (.fault l v)) ∧ v < 2 ^ 64) ∨
+  ∃ l, e = some (.env (.drainDev l))
 
 /-- The reference invariant at the start state of a family program: the start state of
     `M.init p` has context `0` alone started, in domain `0`, with no cell and no durable
@@ -183,13 +184,20 @@ theorem f1RefInv_fault {qlab : Nat → Nat} {s : State} (hs : f1RefInv qlab s) (
   rw [h10]
   rfl
 
+/-- A drain keeps the reference invariant: it changes no field the invariant carries. -/
+theorem f1RefInv_drainDev {qlab : Nat → Nat} {s : State} (hs : f1RefInv qlab s) (l : Loc) :
+    f1RefInv qlab (Step.apply s (.drainDev l)) := by
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11⟩ := hs
+  exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11⟩
+
 /-- The steps a classified event emits are allowed steps. -/
 theorem f1_allowed_emit {head lbl ch : Nat} {qlab : Nat → Nat} {u : CSys} {e : Option CEv}
     (he : @f1EvForm head lbl ch qlab u e) :
     ∀ st ∈ CEv.emit e, f1AllowedStep lbl ch qlab st := by
   intro st hst
   rcases he with (⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨m, rfl, hl, hp⟩ | rfl |
-    ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨l, v, rfl, hv⟩) <;>
+    ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨l, v, rfl, hv⟩ |
+    ⟨l, rfl⟩) <;>
     simp only [CEv.emit, Option.toList_some, Option.toList_none, List.cons_append,
       List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hst
   · rcases hst with rfl | rfl | rfl
@@ -210,7 +218,9 @@ theorem f1_allowed_emit {head lbl ch : Nat} {qlab : Nat → Nat} {u : CSys} {e :
   · rcases hst with rfl
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩)))))))
   · rcases hst with rfl
-    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨l, v, rfl, hv⟩)))))))
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, v, rfl, hv⟩))))))))
+  · rcases hst with rfl
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨l, rfl⟩))))))))
 
 /-- An outside step at a family program is a receive of context `0`, a crash, a
     write-back, or a fault with a word value: the outside parties are none, so no outside
@@ -220,7 +230,7 @@ theorem outsideStep_f1_class {d : Decl} {h : Hw} {qlab : Nat → Nat}
     {s : State} (hs : f1RefInv qlab s) {r : Step}
     (hOut : OutsideStep d h h.confined h.faults h.crashes s r) :
     (∃ c m, r = .recv c m ∧ c = 0 ∧ m.label = qlab m.qid ∧ m.payload < 2 ^ 64) ∨ r = .crash ∨
-    (∃ l, r = .writeBack l) ∨ ∃ l v, r = .fault l v ∧ v < 2 ^ 64 := by
+    (∃ l, r = .writeBack l) ∨ (∃ l v, r = .fault l v ∧ v < 2 ^ 64) ∨ ∃ l, r = .drainDev l := by
   cases r <;> simp only [OutsideStep, hout, Bool.false_eq_true, false_and] at hOut
   · refine Or.inl ⟨_, _, rfl, ?_, ?_, hOut.2.2⟩
     · have hst := hOut.1
@@ -231,8 +241,9 @@ theorem outsideStep_f1_class {d : Decl} {h : Hw} {qlab : Nat → Nat}
       rw [hqlab] at hl
       exact hl
   · exact Or.inr (Or.inl rfl)
-  · exact Or.inr (Or.inr (Or.inr ⟨_, _, rfl, hOut.2⟩))
+  · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, rfl, hOut.2⟩)))
   · exact Or.inr (Or.inr (Or.inl ⟨_, rfl⟩))
+  · exact Or.inr (Or.inr (Or.inr (Or.inr ⟨_, rfl⟩)))
 
 /-- Step classification at `p0`: from an invariant state, a step of machine A at `p0` under
     fault-free hardware keeps the invariant, its event is a send, a jump, a receive, a crash,
@@ -366,7 +377,7 @@ theorem cstep_f1_class {C : Code} {d : Decl} {head lbl ch : Nat} {qlab : Nat →
           ?_, hpc1⟩)
         simp only [visibleTo, Instr.readsArrival]
   | env houtStep =>
-    rcases outsideStep_f1_class hout hqlab href houtStep with (⟨c, m, rfl, hc0, hl, hp⟩ | rfl | ⟨l, rfl⟩ | ⟨l, v, rfl, hv⟩)
+    rcases outsideStep_f1_class hout hqlab href houtStep with (⟨c, m, rfl, hc0, hl, hp⟩ | rfl | ⟨l, rfl⟩ | ⟨l, v, rfl, hv⟩ | ⟨l, rfl⟩)
     · subst hc0
       refine ⟨⟨f1RefInv_recv href hl hp, hpcInv, hpcOther, hctlInv⟩, ?_, ?_⟩
       · refine Or.inr (Or.inr (Or.inl ⟨m, rfl, hl, hp⟩))
@@ -389,9 +400,13 @@ theorem cstep_f1_class {C : Code} {d : Decl} {head lbl ch : Nat} {qlab : Nat →
       · refine f1_allowed_emit (head := head) (u := u) ?_
         refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩))))
     · refine ⟨⟨f1RefInv_fault href l v, hpcInv, hpcOther, hctlInv⟩, ?_, ?_⟩
-      · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨l, v, rfl, hv⟩))))))
+      · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, v, rfl, hv⟩)))))))
       · refine f1_allowed_emit (head := head) (u := u) ?_
-        refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨l, v, rfl, hv⟩))))))
+        refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, v, rfl, hv⟩)))))))
+    · refine ⟨⟨f1RefInv_drainDev href l, hpcInv, hpcOther, hctlInv⟩, ?_, ?_⟩
+      · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨l, rfl⟩)))))))
+      · refine f1_allowed_emit (head := head) (u := u) ?_
+        refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨l, rfl⟩)))))))
   | spec hfin hout hstarted hended hpcEq hwin htrans =>
     have hc0 := f1_ctx_eq_zero ⟨href, hpcInv, hpcOther, hctlInv⟩ hstarted
     subst hc0

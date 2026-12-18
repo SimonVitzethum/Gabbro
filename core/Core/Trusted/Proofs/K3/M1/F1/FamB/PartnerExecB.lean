@@ -27,7 +27,7 @@ theorem f1BEventForm_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) {head 
   obtain ⟨e0, hi0, rfl⟩ := recvMap_event_preimage hi
   have hf := hform i e0 hi0
   rcases hf with rfl | ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, hl, hp⟩ | rfl |
-    ⟨pc, n, cell, w, sc, ds, rfl, hpc⟩ | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩
+    ⟨pc, n, cell, w, sc, ds, rfl, hpc⟩ | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ | ⟨l, rfl⟩
   · rw [recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
     exact Or.inl rfl
   · rw [recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
@@ -49,7 +49,9 @@ theorem f1BEventForm_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) {head 
   · rw [recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩)))))))
   · rw [recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
-    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨l, rfl⟩)))))))
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩))))))))
+  · rw [recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨l, rfl⟩))))))))
 
 /-- The runtime conditions of a partner execution of a family program: every field but
     crash totality quantifies over access, allocation, lock or join events, none of
@@ -69,24 +71,24 @@ theorem runtime_recvMap {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab :
   have hno_access : ∀ i hh e a d, (recvMap φ x).event i ≠ some (.access hh e a d) := by
     intro i hh e a d hi
     rcases hformz i _ hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
-      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> cases heq
+      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;> cases heq
   have hno_alloc : ∀ i c base size gen owner label kind purpose dur ly shp,
       (recvMap φ x).event i ≠ some (.alloc c base size gen owner label kind purpose dur ly shp) := by
     intro i c base size gen owner label kind purpose dur ly shp hi
     rcases hformz i _ hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
-      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> cases heq
+      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;> cases heq
   have hno_lockAcquire : ∀ i c l r, (recvMap φ x).event i ≠ some (.lockAcquire c l r) := by
     intro i c l r hi
     rcases hformz i _ hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
-      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> cases heq
+      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;> cases heq
   have hno_lockWait : ∀ i c l, (recvMap φ x).event i ≠ some (.lockWait c l) := by
     intro i c l hi
     rcases hformz i _ hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
-      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> cases heq
+      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;> cases heq
   have hno_join : ∀ i c c', (recvMap φ x).event i ≠ some (.join c c') := by
     intro i c c' hi
     rcases hformz i _ hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
-      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> cases heq
+      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;> cases heq
   have hcrash : ∀ k, (recvMap φ x).event k = some .crash ↔ x.event k = some .crash :=
     fun k => recvMap_event_eq_of_not_recv hφ (fun c m hc => by cases hc)
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
@@ -142,7 +144,7 @@ theorem mca_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) {head lbl ch : 
   have hno_access : ∀ i hh e a d, (recvMap φ x).event i ≠ some (.access hh e a d) := by
     intro i hh e a d hi
     rcases hformz i _ hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
-      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> cases heq
+      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;> cases heq
   refine ⟨fun _ _ => False, fun i h => h, fun i j k _ h => h, ?_, ?_, ?_, ?_⟩
   · intro i j hi _
     rcases hi with ⟨hh, e, a, d, hev, -⟩ | ⟨hh, e, a, d, hev, -, -⟩
@@ -171,12 +173,12 @@ theorem executionOf_recvMap {M : CodeModel} {p : String} {head lbl ch : Nat} {ql
     ExecutionOf (M.code p) h (M.decl p).outside (M.decl p).device (M.initDom p) (recvMap φ x) := by
   have hform : ∀ i e, x.event i = some e → f1BEventForm head lbl ch qlab e :=
     f1_b_class hInstr hentry hout hlabel hcpu hx
-  obtain ⟨hwf, hdom0, hrun, hfault, hcrashx, hmca, hnoise, hwb, hctxs, hhand⟩ := hx.1
+  obtain ⟨hwf, hdom0, hrun, hfault, hcrashx, hmca, hnoise, hwb, hdrain, hdevW, hctxs, hhand⟩ := hx.1
   have hnr : ∀ {k : Nat} {e : Ev}, (∀ c m, e ≠ .recv c m) →
       ((recvMap φ x).event k = some e ↔ x.event k = some e) :=
     fun hk => recvMap_event_eq_of_not_recv hφ hk
   refine ⟨wellFormed_recvMap hφ hwf, hdom0, runtime_recvMap hφ hInstr hentry hout hlabel hcpu hx,
-    ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i l v hi
     exact hfault i l v ((hnr (fun c m hc => by cases hc)).mp hi)
   · intro i hi
@@ -187,12 +189,16 @@ theorem executionOf_recvMap {M : CodeModel} {p : String} {head lbl ch : Nat} {ql
     exact hnoise i cell w ((hnr (fun c m hc => by cases hc)).mp hi)
   · intro i l hi
     exact hwb i l ((hnr (fun c m hc => by cases hc)).mp hi)
-  · intro c
-    obtain ⟨evs, hevOf, hinfo⟩ := hctxs c
+  · intro i l hi
+    exact hdrain i l ((hnr (fun c m hc => by cases hc)).mp hi)
+  · intro i h e hi
+    exact hdevW i h e ((hnr (fun c m hc => by cases hc)).mp hi)
+  · intro c0
+    obtain ⟨evs, hevOf, hinfo⟩ := hctxs c0
     refine ⟨evs.map (fun p => (p.1, φ p.1 p.2)), eventsOf_recvMap hφ hevOf, ?_, fun htrue => ?_⟩
     · intro _
-      obtain ⟨hth, hspawn, hpre1, hpre2⟩ := hinfo.1 (hout c)
-      refine ⟨thread_recvMap hφ hform hInstr hentry hcpu hth (f1BInv_init hentry c), ?_, ?_, ?_⟩
+      obtain ⟨hth, hspawn, hpre1, hpre2⟩ := hinfo.1 (hout c0)
+      refine ⟨thread_recvMap hφ hform hInstr hentry hcpu hth (f1BInv_init hentry c0), ?_, ?_, ?_⟩
       · intro hc0 p hp hnc
         obtain ⟨q, hq, rfl⟩ := List.mem_map.mp hp
         have hnc0 : q.2 ≠ .crash := by
@@ -257,7 +263,7 @@ theorem executionOf_recvMap {M : CodeModel} {p : String} {head lbl ch : Nat} {ql
             recvOnly_of_ne_recv hφ (fun c1 m hc => by rw [hc] at hm; cases hm)
           rw [hfix]
           exact hm
-    · rw [hout c] at htrue
+    · rw [hout c0] at htrue
       cases htrue
   · funext i j
     rw [show (recvMap φ x).handoff = x.handoff from rfl, hhand]
