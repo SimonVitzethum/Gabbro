@@ -216,13 +216,13 @@ theorem genB_emit_at_else_5b2x {M : CodeModel} (F : PBigFacts M) {x : Execution}
                           exact Or.inr ⟨s2, by unfold LinkPair LinkPairB; omega, hr⟩)
                        | (apply hneg
                           simp only [TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared,
-                            ↓reduceIte]))
+                            ↓reduceIte])))
            | exact (hneg (by
                solve
                  | rfl
                  | (by_cases h1 : K = 1 <;> by_cases h2 : K = 2 <;>
                      by_cases h3 : K = 3 <;> by_cases h4 : K = 4 <;>
-                     simp only [h1, h2, h3, h4, TCtl.put, ↓reduceIte]))).elim))
+                     simp only [h1, h2, h3, h4, TCtl.put, ↓reduceIte]))).elim)
 
 
 end Gabbro.Core.Goal.M1.BigB
