@@ -26,15 +26,15 @@ theorem apply_canon_a2b_timing1 {s s' : State} (h : coreEquivState s s') {t : St
       cases h1 : s.durRegion <;> cases h2 : s.cells base <;>
         simp only [State.keeps, h1, h2, ← hdurRegion, ← hcells, ← hdom]
   cases t with
-  | devWrite .. => dsimp only [thirdC] at hthird; cases hthird
-  | drainDev .. => dsimp only [thirdC] at hthird; cases hthird
-  | flushDev .. => dsimp only [thirdC] at hthird; cases hthird
-  | glitch .. => dsimp only [thirdC] at hthird; cases hthird
-  | preempt .. => dsimp only [thirdC] at hthird; cases hthird
-  | allocFail .. => dsimp only [thirdC] at hthird; cases hthird
-  | spec .. => dsimp only [fourthD] at hfourth; cases hfourth
-  | noise .. => dsimp only [fourthD] at hfourth; cases hfourth
-  | writeBack .. => dsimp only [fourthD] at hfourth; cases hfourth
+  | devWrite a1 a2 a3 => dsimp only [thirdC] at hthird; cases hthird
+  | drainDev a1 => dsimp only [thirdC] at hthird; cases hthird
+  | flushDev a1 a2 a3 => dsimp only [thirdC] at hthird; cases hthird
+  | glitch a1 a2 a3 a4 a5 => dsimp only [thirdC] at hthird; cases hthird
+  | preempt a1 a2 => dsimp only [thirdC] at hthird; cases hthird
+  | allocFail a1 a2 a3 a4 a5 a6 a7 a8 => dsimp only [thirdC] at hthird; cases hthird
+  | spec a1 a2 a3 a4 a5 a6 a7 => dsimp only [fourthD] at hfourth; cases hfourth
+  | noise a1 a2 => dsimp only [fourthD] at hfourth; cases hfourth
+  | writeBack a1 => dsimp only [fourthD] at hfourth; cases hfourth
   | _ =>
     first
       | (dsimp only [quarterB] at hq; exact ((by decide : ¬(true = false)) hq).elim)
@@ -96,15 +96,15 @@ theorem apply_canon_a2b_timing2 {s s' : State} (h : coreEquivState s s') {t : St
       cases h1 : s.durRegion <;> cases h2 : s.cells base <;>
         simp only [State.keeps, h1, h2, ← hdurRegion, ← hcells, ← hdom]
   cases t with
-  | devWrite .. => dsimp only [thirdC] at hthird; cases hthird
-  | drainDev .. => dsimp only [thirdC] at hthird; cases hthird
-  | flushDev .. => dsimp only [thirdC] at hthird; cases hthird
-  | glitch .. => dsimp only [thirdC] at hthird; cases hthird
-  | preempt .. => dsimp only [thirdC] at hthird; cases hthird
-  | allocFail .. => dsimp only [thirdC] at hthird; cases hthird
-  | lockWait .. => dsimp only [fourthD] at hfourth; cases hfourth
-  | tick .. => dsimp only [fourthD] at hfourth; cases hfourth
-  | touch .. => dsimp only [fourthD] at hfourth; cases hfourth
+  | devWrite a1 a2 a3 => dsimp only [thirdC] at hthird; cases hthird
+  | drainDev a1 => dsimp only [thirdC] at hthird; cases hthird
+  | flushDev a1 a2 a3 => dsimp only [thirdC] at hthird; cases hthird
+  | glitch a1 a2 a3 a4 a5 => dsimp only [thirdC] at hthird; cases hthird
+  | preempt a1 a2 => dsimp only [thirdC] at hthird; cases hthird
+  | allocFail a1 a2 a3 a4 a5 a6 a7 a8 => dsimp only [thirdC] at hthird; cases hthird
+  | lockWait a1 a2 => dsimp only [fourthD] at hfourth; cases hfourth
+  | tick a1 a2 a3 => dsimp only [fourthD] at hfourth; cases hfourth
+  | touch a1 a2 a3 => dsimp only [fourthD] at hfourth; cases hfourth
   | _ =>
     first
       | (dsimp only [quarterB] at hq; exact ((by decide : ¬(true = false)) hq).elim)
@@ -186,12 +186,12 @@ theorem apply_canon_a2b_rest {s s' : State} (h : coreEquivState s s') {t : Step}
   | flushDev c loc gen =>
     show coreEquivState ((Step.flushDev c loc gen).apply s) ((Step.flushDev c loc gen).apply s')
     exact apply_flushDev_coreEquiv hcore
-  | lockWait .. => dsimp only [thirdC] at hthird; cases hthird
-  | tick .. => dsimp only [thirdC] at hthird; cases hthird
-  | touch .. => dsimp only [thirdC] at hthird; cases hthird
-  | spec .. => dsimp only [thirdC] at hthird; cases hthird
-  | noise .. => dsimp only [thirdC] at hthird; cases hthird
-  | writeBack .. => dsimp only [thirdC] at hthird; cases hthird
+  | lockWait a1 a2 => dsimp only [thirdC] at hthird; cases hthird
+  | tick a1 a2 a3 => dsimp only [thirdC] at hthird; cases hthird
+  | touch a1 a2 a3 => dsimp only [thirdC] at hthird; cases hthird
+  | spec a1 a2 a3 a4 a5 a6 a7 => dsimp only [thirdC] at hthird; cases hthird
+  | noise a1 a2 => dsimp only [thirdC] at hthird; cases hthird
+  | writeBack a1 => dsimp only [thirdC] at hthird; cases hthird
   | _ =>
     first
       | (dsimp only [quarterB] at hq; exact ((by decide : ¬(true = false)) hq).elim)

@@ -725,22 +725,22 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
         subst hcc
         obtain ⟨g, hg', hgive, hnone⟩ := held_inv dom _ dom p.1 (Nat.le_of_lt hpl) c' cap hheld
           (outside_not_ended hR hc p.1 (Nat.le_of_lt hpl))
-        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, _, shp, hep, hd, hdev,
+        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, _, shp, hep, hd, hdev,
           holds_of_given hR.sw (Nat.le_refl _) hpe (Or.inl hpc) (fun l _ h1 h2 _ => absurd h2 (by omega))
-            hg' hgive hnone, (hsh _ _ _ _ _ (hep ▸ hpe)).2⟩)))))
+            hg' hgive hnone, (hsh _ _ _ _ _ (hep ▸ hpe)).2⟩))))))
       | writeBack l =>
         rw [hr] at hep
         have h2 := hpc.2
         rw [hep] at h2
         cases h2
       | preempt o c' =>
-        rw [hr] at ho hep
+        rw [hr] at ho hctx hep
         obtain ⟨_, hout', _, _⟩ := ho
         have hoc : o = c := hctx
         subst hoc
         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c', _, hep, hout'⟩))))))))
       | flushDev o loc gen =>
-        rw [hr] at hep
+        rw [hr] at hep hctx
         have hoc : o = c := hctx
         subst hoc
         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨loc, gen, hep⟩)))))))
