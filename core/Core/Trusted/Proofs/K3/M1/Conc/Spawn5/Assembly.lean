@@ -235,5 +235,6 @@ theorem execsB_append_one {M : CodeModel} {p : String} {h : Hw}
   · exact hconds.1
   · intro ht q hq
     convert hconds.2 ht q hq using 4
+    exact Iff.rfl
 
 end Gabbro.Core.Goal.M1.Spawn5
