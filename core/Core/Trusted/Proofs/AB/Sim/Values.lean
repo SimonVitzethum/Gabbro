@@ -119,12 +119,12 @@ theorem shownUpdate_vis {s : State} {evs pre : List Ev} {τ : Nat} (hvis : VisIn
         change (decide (l' = addr) && (List.range i).any (fun w => match pre[w]? with
           | some (.devWrite _ ee) => ee.kind.writes && decide (ee.loc = addr) | _ => false)) = true at hdrain
         rw [Bool.and_eq_true, decide_eq_true_eq] at hdrain
-        obtain ⟨rfl, hdiag⟩ := hdrain
+        obtain ⟨hl'eq, hdiag⟩ := hdrain
         have hex : ∃ w, lastWhere i (fun k => match pre[k]? with
-            | some (.devWrite hh ee) => ee.kind.writes && decide (ee.loc = addr) | _ => false) =
+            | some (.devWrite hh ee) => ee.kind.writes && decide (ee.loc = l') | _ => false) =
             some w := by
           cases hlw : lastWhere i (fun k => match pre[k]? with
-              | some (.devWrite hh ee) => ee.kind.writes && decide (ee.loc = addr) | _ => false) with
+              | some (.devWrite hh ee) => ee.kind.writes && decide (ee.loc = l') | _ => false) with
           | none =>
             exfalso
             obtain ⟨w, hwmem, hpred⟩ := List.any_eq_true.mp hdiag
@@ -142,9 +142,9 @@ theorem shownUpdate_vis {s : State} {evs pre : List Ev} {τ : Nat} (hvis : VisIn
           rw [hw2] at hpred
           cases e2 with
           | devWrite hh ee =>
-            change (ee.kind.writes && decide (ee.loc = addr)) = true at hpred
+            change (ee.kind.writes && decide (ee.loc = l')) = true at hpred
             rw [Bool.and_eq_true, decide_eq_true_eq] at hpred
-            refine Or.inr (Or.inr (Or.inl ⟨addr, w, hh, ee, hx.symm.trans hev, rfl,
+            refine Or.inr (Or.inr (Or.inl ⟨addr, w, hh, ee, hx.symm.trans hev, hl'eq,
               by rw [← hpre w (hlt.trans hiτ), hw2], hpred.1, hpred.2, ?_, hlt⟩))
             rw [hword]
             simp only [valueIn, hev, hlw, hw2]

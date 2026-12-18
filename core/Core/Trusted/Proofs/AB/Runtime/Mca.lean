@@ -223,7 +223,9 @@ theorem reading_mca {dom : Ctx → Domain} {run : Run} (outside : Ctx → Bool)
           have h1 := hwupd.1
           rw [Bool.or_eq_true] at h1
           rcases h1 with hU | hD
-          · exact ⟨(Bool.and_eq_true.mp hU).1, decide_eq_true_iff.mp (Bool.and_eq_true.mp hU).2⟩
+          · have hU1 := hU
+            rw [Bool.and_eq_true] at hU1
+            exact ⟨hU1.1, decide_eq_true_iff.mp hU1.2⟩
           · unfold drainedAt at hD
             rw [hw'] at hD
             cases hD
@@ -237,7 +239,9 @@ theorem reading_mca {dom : Ctx → Domain} {run : Run} (outside : Ctx → Bool)
           have h1 := hwupd.1
           rw [Bool.or_eq_true] at h1
           rcases h1 with hU | hD
-          · exact ⟨(Bool.and_eq_true.mp hU).1, decide_eq_true_iff.mp (Bool.and_eq_true.mp hU).2⟩
+          · have hU1 := hU
+            rw [Bool.and_eq_true] at hU1
+            exact ⟨hU1.1, decide_eq_true_iff.mp hU1.2⟩
           · unfold drainedAt at hD
             rw [hw'] at hD
             cases hD
