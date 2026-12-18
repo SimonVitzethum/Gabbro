@@ -196,14 +196,14 @@ theorem reading_readsFrom {decl : Decl} {hw : Hw} {dom' : Ctx → Domain} {run :
         | drainDev l' =>
           change (decide (l' = ev.loc) && (List.range i).any (fun w =>
             match (readRun (State.empty dom' dR) [] (run.take j))[w]? with
-            | some (.devWrite _ ee) => ee.kind.writes && decide (ee.loc = ev.loc) | _ => false)) = true at hdrain
+            | some (.devWrite hh ee) => ee.kind.writes && decide (ee.loc = ev.loc) | _ => false)) = true at hdrain
           rw [Bool.and_eq_true, decide_eq_true_eq] at hdrain
           obtain ⟨rfl, hdiag⟩ := hdrain
           have hex : ∃ w, lastWhere i (fun k => match (readRun (State.empty dom' dR) [] (run.take j))[k]? with
-              | some (.devWrite _ ee) => ee.kind.writes && decide (ee.loc = ev.loc) | _ => false) =
+              | some (.devWrite hh ee) => ee.kind.writes && decide (ee.loc = ev.loc) | _ => false) =
               some w := by
             cases hlw : lastWhere i (fun k => match (readRun (State.empty dom' dR) [] (run.take j))[k]? with
-                | some (.devWrite _ ee) => ee.kind.writes && decide (ee.loc = ev.loc) | _ => false) with
+                | some (.devWrite hh ee) => ee.kind.writes && decide (ee.loc = ev.loc) | _ => false) with
             | none =>
               exfalso
               obtain ⟨w, hwmem, hpred⟩ := List.any_eq_true.mp hdiag
