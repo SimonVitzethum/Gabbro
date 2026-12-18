@@ -32,9 +32,11 @@ theorem admissibleStart_codeModel_start {M : CodeModel} (p : String) :
 /-- An admissible start at domain `0` everywhere and no durable region is a core state. -/
 theorem refCore_of_admissible {s : State} (hs : AdmissibleStart s)
     (hdom : ∀ c, s.dom c = 0) (hdur : s.durRegion = none) : RefCore s := by
-  obtain ⟨hcells, hword, hheld, _, _, _, _, _, _, hlocks, _, hmarked, hdurableS, hdirty,
-    hreceived, hprompted, haskedBy, _, hsecret, hwritten, hstarted, _, _, _, hstartDom, _,
-    hnextTicket, hserving, hticket, _, _, _, _, _, _, _, _, _, _⟩ := hs
+  obtain ⟨hcells, hword, hheld, hended, hevents, helapsed, hnonces, hkeysUsed,
+    hkeysOnce, hlocks, hasked, hmarked, hdurableS, hdirty, hreceived, hprompted, haskedBy,
+    hlockRank, hsecret, hwritten, hstarted, hacquiredAt, hacquiredDom, hshared, hstartDom,
+    hnextTicket, hserving, hticket, hbypass, hsince, hrevoked, hcreator, hspawner,
+    hforced, hshapeLab, harchElapsed, hdevCache, hdevPending⟩ := hs
   have hinDur : ∀ l, s.inDurable l = false := fun l => by
     simp only [State.inDurable, hdur]
   refine ⟨fun c => congrFun hstarted c, hdom, fun c => ?_, fun l => congrFun hcells l,
