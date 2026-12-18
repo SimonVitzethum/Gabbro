@@ -37,7 +37,7 @@ theorem r5_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
       cellAsk, wAsk, visTake, dTake, cellTake, wTake, v1, v2, vb, v3, v4, v5, hreach1, hes1,
       hem, hafter1, hout0, hqlabel, hcode, hj3, hctlLab_of, hpc5, hatJoinV4ctl, hctlLabV4,
       hlab3v4, hreg3v4, hrecvlist, hstart4, hend4, hexec3ex, hdA, href1', href2', hrefB', href3',
-      href4', href5', hvctl5, hctl4eq, hvctl3⟩ := r5_run_a hE hpage
+      href4', href5', hvctl5, hctl4eq, hvctl3, hcap2, hcapB, hcapLab2, hcapLabB, hctl1, hlab1, hshapeLab1⟩ := r5_run_a hE hpage
   obtain ⟨l4, hexec3⟩ := hexec3ex
   have hexec3' := hexec3
   cases hexec3' with
@@ -339,7 +339,7 @@ theorem r5_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
               (h.touch (v6.uarch (h.timingCell (v6.ref.dom 0)))
                 (.store 1 2 2 .sc 0 1 none)
                 (touchOf (v6.ctl 0) (((v6.ctl 0).atJoin (M.code r5)).next)
-                  (.store 1 2 2 .sc 0 1 none))))] →] := by
+                  (.store 1 2 2 .sc 0 1 none))))] := by
           rw [hem]; rfl
         have happ : ∀ (s : State) (l1 l2 : Run), s.after (l1 ++ l2) = (s.after l1).after l2 :=
           fun s l1 l2 => List.foldl_append ..
