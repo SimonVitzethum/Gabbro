@@ -62,7 +62,7 @@ theorem priv_hist_facts_step_none_ask0 {M : CodeModel} (hE : M.elaborate = elabo
           (u.ctl 0).reg 7 := rfl
       rw [h1]
       exact priv_reg7_of_pc7 hinv hpc7
-    rw [priv_ask_increment hi7 hreg]
+    have hinc := priv_ask_increment hi7 hreg
     omega
   · rw [asksBy_append]
     have hge : 1 ≤ asksBy 0 0 h0 := by
@@ -127,7 +127,7 @@ theorem priv_hist_facts_step_none_ask1 {M : CodeModel} (hE : M.elaborate = elabo
           (u.ctl 0).reg 8 := rfl
       rw [h1]
       exact priv_reg8_of_pc10 hinv hpc10
-    rw [priv_ask_increment hi10 hreg]
+    have hinc := priv_ask_increment hi10 hreg
     omega
   · rw [asksBy_append]
     have hge : 1 ≤ asksBy 0 1 h0 := by
@@ -192,7 +192,7 @@ theorem priv_hist_facts_step_none_ask2 {M : CodeModel} (hE : M.elaborate = elabo
           (u.ctl 0).reg 9 := rfl
       rw [h1]
       exact priv_reg9_of_pc13 hinv hpc13
-    rw [priv_ask_increment hi13 hreg]
+    have hinc := priv_ask_increment hi13 hreg
     omega
   · rw [asksBy_append]
     have hge : 1 ≤ asksBy 0 2 h0 := by
