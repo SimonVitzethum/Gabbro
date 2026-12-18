@@ -92,7 +92,7 @@ theorem mem_crash_event {M : CodeModel} {txt : String} {base : Nat}
     ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ |
     ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
     ⟨pcs, ns, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ |
-    ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩
+    ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨l, rfl⟩
   · have hemit : CEv.emit (some (.act 0 none false d cell w false)) =
         [.tick 0 d false, .touch 0 cell w] := rfl
     have hceq : ∀ l, v.ref.cells l = u.ref.cells l := fun l => by
@@ -404,6 +404,20 @@ theorem mem_crash_event {M : CodeModel} {txt : String} {base : Nat}
       exact allSteps_cons (hstepNone rfl) (allSteps_cons (hstepNone rfl) allSteps_nil)
 
 /-- Crash scoping of a `p_mem` run. -/
+  · have hemit : CEv.emit (some (.env (.drainDev l))) = [.drainDev l] := rfl
+    have hceq : ∀ l, v.ref.cells l = u.ref.cells l := fun l => by
+      rw [ref_after_emit hstep, hemit]
+      rfl
+    have hss : v.ref.sinceStart = u.ref.sinceStart := by
+      rw [ref_after_emit hstep, hemit]
+      rfl
+    refine ⟨?_, ?_⟩
+    · intro b g _ cell2 hc2 hstate2
+      rw [hss]
+      exact mem_sinceStart_aux hu0 hP (by rw [← hceq b]; exact hc2) hstate2
+    · rw [hemit]
+      exact allSteps_cons (hstepNone rfl) allSteps_nil
+
 theorem mem_crashScoped {M : CodeModel} {txt : String} {base : Nat}
     (F : MemFacts M txt base) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     {es : List (Option CEv)} {u : CSys}

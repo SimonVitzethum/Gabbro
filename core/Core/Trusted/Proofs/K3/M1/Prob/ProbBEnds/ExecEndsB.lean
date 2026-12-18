@@ -26,7 +26,7 @@ def endsBEventForm (e : Ev) : Prop :=
   (∃ pc n cell w sc ds, e = .spec 0 pc n cell w sc ds ∧ pc ≤ 14) ∨
   (∃ m, e = .send 0 m 0 false none ∧ m.qid = 0 ∧ m.payload = 0) ∨
   e = .endCtx 0 ∨ e = .crash ∨ (∃ l v, e = .fault l v) ∨
-  (∃ cell w, e = .noise cell w) ∨ ∃ l, e = .writeBack l
+  (∃ cell w, e = .noise cell w) ∨ (∃ l, e = .writeBack l) ∨ ∃ l, e = .drainDev l
 
 /-- The thread of context `0` of an execution of `p_ends`, with pairwise indices. -/
 theorem pEnds_thread0 {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
@@ -34,7 +34,7 @@ theorem pEnds_thread0 {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw
     ∃ evs, x.EventsOf 0 evs ∧ evs.Pairwise (fun p q => p.1 < q.1) ∧
       Thread x (M.code p_ends) h 0 (TCtl.init (M.code p_ends) 0) evs := by
   obtain ⟨hEx, -, -, -, -, -⟩ := hx
-  obtain ⟨hwf, -, -, -, -, -, -, -, hctxs, -⟩ := hEx
+  obtain ⟨hwf, -, -, -, -, -, -, -, -, -, hctxs, -⟩ := hEx
   obtain ⟨evs, hevOf, hcInfo⟩ := hctxs 0
   have hout : (M.decl p_ends).outside 0 = false := pEnds_declB.1 0
   obtain ⟨hth, -, -⟩ := hcInfo.1 hout
@@ -51,7 +51,7 @@ theorem pEnds_b_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw
         x.countEv (fun e => match e with | .ask c q => c == 0 && q == 0 | _ => false) ≤ 1) := by
   have hx' := hx
   obtain ⟨hEx, -, hrecv, -, -, -⟩ := hx
-  obtain ⟨hwf, -, -, -, -, -, -, -, hctxs, -⟩ := hEx
+  obtain ⟨hwf, -, -, -, -, -, -, -, -, -, hctxs, -⟩ := hEx
   have hout : ∀ c, (M.decl p_ends).outside c = false := pEnds_declB.1
   have hcpu : h.cpuFaults = false := (pEnds_rowsHold_faultfree hE hrows).2
   obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hlab⟩ :=
@@ -110,6 +110,18 @@ theorem pEnds_b_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw
         apply Or.inr
         exact Or.inl ⟨_, _, rfl⟩
       · apply Or.inr
+        apply Or.inr
+        apply Or.inr
+        apply Or.inr
+        apply Or.inr
+        apply Or.inr
+        apply Or.inr
+        apply Or.inr
+        apply Or.inr
+        apply Or.inr
+        exact ⟨_, rfl⟩
+      · apply Or.inr
+        apply Or.inr
         apply Or.inr
         apply Or.inr
         apply Or.inr
