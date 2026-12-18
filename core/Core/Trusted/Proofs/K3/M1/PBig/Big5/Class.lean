@@ -75,6 +75,9 @@ def PBigExtra (h : Hw) (s : State) (r : Step) : Prop :=
   | .glitch .. => True
   | .preempt .. => True
   | .allocFail .. => True
+  | .devWrite .. => True
+  | .drainDev .. => True
+  | .flushDev .. => True
 
 /-- Every handle a step of a program context uses names a cell created in this start. -/
 def PBigExtraCap (s : State) (r : Step) : Prop :=

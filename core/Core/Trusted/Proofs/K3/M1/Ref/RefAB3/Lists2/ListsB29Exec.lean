@@ -102,7 +102,7 @@ theorem k3m1_nv230_j33_execs {M : CodeModel} {h' : Hw} (hmcaE : h'.mca = false) 
     (hthread1 : Thread xCrashB11 (M.code rB11) h' 1 (TCtl.init (M.code rB11) 1)
       ([(12, Ev.crash)] ++ (idxFrom 25 [freeEvB11, tickEvB11, touchEvB11])))
     : M.execsB rB11 h' xCrashB11 := by
-    refine ⟨⟨?_, ?_, hruntime, ?_, ?_, ?_, ?_, ?_, ?_, rfl⟩, ?_, ?_, ?_, ?_, ?_⟩
+    refine ⟨⟨?_, ?_, hruntime, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, rfl⟩, ?_, ?_, ?_, ?_, ?_⟩
     · exact ofList_wellFormed_any
     · funext c
       show (0 : Nat) = M.initDom rB11 c
@@ -116,6 +116,26 @@ theorem k3m1_nv230_j33_execs {M : CodeModel} {h' : Hw} (hmcaE : h'.mca = false) 
     · intro i cell w hi
       exact (crashB11_no_noise hi).elim
     · intro i l hi
+      have hce : False := by
+        have hc := evsCrashB11_cases hi
+        rcases hc with ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
+          ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
+          ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
+          ⟨-, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ <;>
+          simp only [freeEvB11, tickEvB11, touchEvB11, allocEv16, allocEvB11, spawnEvB11,
+            tickEvN, touchEvN, reduceCtorEq] at hcase
+      exact hce.elim
+    · intro i l hi
+      have hce : False := by
+        have hc := evsCrashB11_cases hi
+        rcases hc with ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
+          ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
+          ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
+          ⟨-, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ <;>
+          simp only [freeEvB11, tickEvB11, touchEvB11, allocEv16, allocEvB11, spawnEvB11,
+            tickEvN, touchEvN, reduceCtorEq] at hcase
+      exact hce.elim
+    · intro i hh e hi
       have hce : False := by
         have hc := evsCrashB11_cases hi
         rcases hc with ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |

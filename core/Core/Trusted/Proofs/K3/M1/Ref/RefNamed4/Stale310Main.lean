@@ -40,7 +40,9 @@ theorem k3m1_nv310 {M : CodeModel} (hE : M.elaborate = elaborateText)
       fun i hi => (no310_crash hi).elim,
       fun _ => mca310 (fun c => r309stale_outside c),
       fun i cell w hi => (no310_noise hi).elim,
-      fun i l hi => (no310_writeBack hi).elim, ?_, rfl⟩,
+      fun i l hi => (no310_writeBack hi).elim,
+      fun i l hi => (no310_drainDev hi).elim,
+      fun i hh e hi => (no310_devWrite hi).elim, ?_, rfl⟩,
       r309stale_durable_none.symm, ?_, ?_,
       fun i l v hi => (no310_fault hi).elim,
       fun i c b s g o l kk p du ly shp hi => (no310_alloc hi).elim⟩

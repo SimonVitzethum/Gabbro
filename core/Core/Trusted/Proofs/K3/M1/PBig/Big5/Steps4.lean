@@ -85,6 +85,9 @@ theorem pBig_confinementAt_formX {h : Hw} {s : State} {r : Step} (hf : PBigFormX
   | writeBack x1 => exact True.intro
   | glitch x1 x2 x3 x4 x5 => exact True.intro
   | allocFail x1 x2 x3 x4 x5 x6 x7 x8 => exact True.intro
+  | devWrite x1 x2 x3 => exact True.intro
+  | drainDev x1 => exact True.intro
+  | flushDev x1 x2 x3 => exact True.intro
 
 /-- Lock discipline at a classified step of `p_big`. -/
 theorem pBig_lockDisciplineAt_formX {h : Hw} {s : State} {r : Step} (hf : PBigFormX h s r) :
@@ -131,6 +134,9 @@ theorem pBig_lockDisciplineAt_formX {h : Hw} {s : State} {r : Step} (hf : PBigFo
   | glitch x1 x2 x3 x4 x5 => exact True.intro
   | preempt x1 x2 => exact True.intro
   | allocFail x1 x2 x3 x4 x5 x6 x7 x8 => exact True.intro
+  | devWrite x1 x2 x3 => exact True.intro
+  | drainDev x1 => exact True.intro
+  | flushDev x1 x2 x3 => exact True.intro
 
 /-- Answer provenance at a classified step of `p_big`. -/
 theorem pBig_askProvenanceAt_formX {h : Hw} {s : State} {r : Step} (hf : PBigFormX h s r) :
@@ -188,5 +194,8 @@ theorem pBig_askProvenanceAt_formX {h : Hw} {s : State} {r : Step} (hf : PBigFor
   | glitch x1 x2 x3 x4 x5 => exact True.intro
   | preempt x1 x2 => exact True.intro
   | allocFail x1 x2 x3 x4 x5 x6 x7 x8 => exact True.intro
+  | devWrite x1 x2 x3 => exact True.intro
+  | drainDev x1 => exact True.intro
+  | flushDev x1 x2 x3 => exact True.intro
 
 end Gabbro.Core.Goal.M1
