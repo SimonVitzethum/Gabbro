@@ -72,7 +72,7 @@ theorem priv_hist_facts_step_none_ask0 {M : CodeModel} (hE : M.elaborate = elabo
       · rcases hactc.2.2.2.2.2 with h1 | ⟨h1, h2⟩
         · exact (hpc14 (show 14 ≤ (u.ctl 0).pc by omega)).elim
         · exact absurd h1 (by omega)
-    exact Nat.le_add_right hge _
+    exact Nat.le_trans hge (Nat.le_add_right _ _)
 
 /-- History facts after a waiting step at `p_priv`: ask component 1. -/
 theorem priv_hist_facts_step_none_ask1 {M : CodeModel} (hE : M.elaborate = elaborateText)
@@ -130,15 +130,15 @@ theorem priv_hist_facts_step_none_ask1 {M : CodeModel} (hE : M.elaborate = elabo
       exact priv_reg8_of_pc10 hinv hpc10
     have hinc : asksBy 0 1 (h0 ++ [actChoice (elaborateText p_priv) hw u 0]) =
         asksBy 0 1 h0 + 1 := priv_ask_increment hi10 hreg
-    omega
+    exact hinc ▸ Nat.le_add_left 1 (asksBy 0 1 h0)
   · rw [asksBy_append]
     have hge : 1 ≤ asksBy 0 1 h0 := by
       by_cases hpc17 : 17 ≤ (u.ctl 0).pc
       · exact hask1 hpc17
       · rcases hactc.2.2.2.2.2 with h1 | ⟨h1, h2⟩
-        · omega
+        · exact (hpc17 (show 17 ≤ (u.ctl 0).pc by omega)).elim
         · exact absurd h1 (by omega)
-    omega
+    exact Nat.le_trans hge (Nat.le_add_right _ _)
 
 /-- History facts after a waiting step at `p_priv`: ask component 2. -/
 theorem priv_hist_facts_step_none_ask2 {M : CodeModel} (hE : M.elaborate = elaborateText)
@@ -196,14 +196,14 @@ theorem priv_hist_facts_step_none_ask2 {M : CodeModel} (hE : M.elaborate = elabo
       exact priv_reg9_of_pc13 hinv hpc13
     have hinc : asksBy 0 2 (h0 ++ [actChoice (elaborateText p_priv) hw u 0]) =
         asksBy 0 2 h0 + 1 := priv_ask_increment hi13 hreg
-    omega
+    exact hinc ▸ Nat.le_add_left 1 (asksBy 0 2 h0)
   · rw [asksBy_append]
     have hge : 1 ≤ asksBy 0 2 h0 := by
       by_cases hpc20 : 20 ≤ (u.ctl 0).pc
       · exact hask2 hpc20
       · rcases hactc.2.2.2.2.2 with h1 | ⟨h1, h2⟩
-        · omega
+        · exact (hpc20 (show 20 ≤ (u.ctl 0).pc by omega)).elim
         · exact absurd h1 (by omega)
-    omega
+    exact Nat.le_trans hge (Nat.le_add_right _ _)
 
 end Gabbro.Core.Goal.M1
