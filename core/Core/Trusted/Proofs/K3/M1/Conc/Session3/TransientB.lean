@@ -69,7 +69,7 @@ theorem sess_transientB_transfer_append {M : CodeModel} {txt : String}
             h.hash c i t2 (Instr.take 1 0)
             { t2 with
               msg :=  (fun r => if r = 1 then some (j, msg) else t2.msg r),
-              msgLab := (fun r => if r = 1 then joinLabel (t2.lab 0) t2.ctlLab else t2.msgLab r), 
+              msgLab := (fun r => if r = 1 then joinLabel (joinLabel (t2.lab 0) msg.label) t2.ctlLab else t2.msgLab r), 
               pc := t2.pc + 1 } :=
           Silent.take 1 0 j msg hevZ (by rw [hreg 0]; exact hqid)
             (by
