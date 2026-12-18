@@ -144,7 +144,7 @@ theorem pending_find_reading {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
           some (c, E) at hf
         rw [hf1] at hf
         cases hf
-        refine ⟨n, toHandle via, ev, hev, hf2.1, ?_, hl, rfl, Nat.lt_succ_self n, ?_⟩
+        refine ⟨n, toHandle via, E, hev, hf2.1, ?_, hl, rfl, Nat.lt_succ_self n, ?_⟩
         · have hk : ev.kind = .write := hms2
           simp only [hk, AccessKind.writes]
         · intro w' h' e' hw1 hw2 _ _ _
