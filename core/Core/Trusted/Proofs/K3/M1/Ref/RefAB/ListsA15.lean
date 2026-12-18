@@ -215,6 +215,22 @@ theorem r5_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
         (u := v7) (c := 0) (instr := .switchDomain 1) (r := some (.switchDomain 0 1))
         (l := (((v7.ctl 0).atJoin (M.code r5)).cleared))
         (not_codeFinal_of hstart7' hend7 hout0) hout0 hstart7' hend7 hinstr6 hexec6
+      have hdom6 : v6.ref.dom 0 = 0 := by
+        rw [href6, href5', href4', href3', hrefB', href2', href1']
+        show domainsOfText (printTextOf r5D r5S) 0 = 0
+        rw [domainsOfText_printTextOf r5_declPrintable r5_textOk r5_ne]
+        rfl
+      have hdom7 : v7.ref.dom 0 = 0 := by
+        rw [href7, (apply_tick_fields _ 0 _ _).2.2.2.2.1]; exact hdom6
+      have hsw6 : v6.ref.secretWrites = [] := by rw [href6, href5', href4', href3', hrefB', href2', href1']; rfl
+      have hsw7 : v7.ref.secretWrites = [(0, 7, 0, 0)] := by
+        rw [href7]
+        show (Step.apply (Step.apply v6.ref
+          (.access 0 ⟨0, 0, true⟩ ⟨0, .write, 7, .sc, 7, none, 1, 0, 1⟩ none d5))
+          (.tick 0 _ _)).secretWrites = [(0, 7, 0, 0)]
+        rw [apply_tick_secretWrites]
+        show (v6.ref.dom 0, 7, 0, 0) :: v6.ref.secretWrites = [(0, 7, 0, 0)]
+        rw [hdom6, hsw6]
       have href6' : v6.ref = Step.apply v5.ref
           (.tick 0 (h.dur (.msgPayload 2 4) (v5.uarch (h.timingCell (v5.ref.dom 0)))
             (ctlView (v5.ctl 0) (.msgPayload 2 4))) (Instr.msgPayload 2 4).readsArrival) := href6
@@ -365,9 +381,8 @@ theorem r5_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
             some (.act 0 (some (.switchDomain 0 1)) visSw dSw cellSw wSw
               (Instr.switchDomain 1).readsArrival)] := by
         intro visMsg visStore visSw dMsg cellMsg wMsg dStore cellStore wStore dSw cellSw wSw
-        rw [hes1]
-        exact rfl
-      refine ⟨r5Evs _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _,
+        rw [hes1]; simp only [r5Evs]
+      refine ⟨r5Evs _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _,
         dC, cell1, w1, visA, dA, cell2, w2, visBr, dBr, cellBr, wBr, visAsk, dAsk, cellAsk,
         wAsk, visTake, dTake, cellTake, wTake,
         (visibleTo v5.ref none),
