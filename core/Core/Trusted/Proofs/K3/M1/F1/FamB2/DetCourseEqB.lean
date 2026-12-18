@@ -119,6 +119,7 @@ theorem f1_course_eq {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Na
       · simp only [Ev.ofHw, ↓reduceCtorEq] at hof
       · simp only [Ev.ofHw, ↓reduceCtorEq] at hof
       · simp only [Ev.ofHw, ↓reduceCtorEq] at hof
+      · simp only [Ev.ofHw, ↓reduceCtorEq] at hof
     · intro hi
       obtain ⟨e, hseg, hce⟩ := mem_courseIdx.mp hi
       obtain ⟨hevev, hctor, hcount⟩ := mem_segPairs.mp hseg

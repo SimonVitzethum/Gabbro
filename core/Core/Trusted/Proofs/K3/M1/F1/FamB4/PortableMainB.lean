@@ -177,7 +177,7 @@ theorem f1_threadSurvEv_none_of_bform {head lbl ch : Nat} {qlab : Nat → Nat} {
     threadSurvEv c e = none := by
   have hne0 : ¬ ((0 : Nat) = c) := fun hh => hc hh.symm
   rcases h with rfl | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl |
-    ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;>
+    ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ | ⟨l, rfl⟩ <;>
     simp only [threadSurvEv, Ev.ctx, Ev.ofHw, Ev.timing, hne0, Bool.true_eq_false,
       and_false, false_and, ↓reduceIte, ite_false]
 
@@ -248,7 +248,7 @@ theorem f1_portableB {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Na
   have hxB := hx
   obtain ⟨hexec, -, hrecvExec, -, -, -⟩ := hx
   have hcrashCl := hexec.2.2.2.2.1
-  have hctxs := hexec.2.2.2.2.2.2.2.2.1
+  have hctxs := hexec.2.2.2.2.2.2.2.2.2.2.1
   obtain ⟨evs0, hev0, hres0⟩ := hctxs 0
   have hth0 : Thread x (M.code p) h 0 (TCtl.init (M.code p) 0) evs0 :=
     (hres0.1 (hout 0)).1
@@ -281,7 +281,9 @@ theorem f1_portableB {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Na
   · refine ⟨⟨f1_ofList_wellFormed_forms hforms', rfl, f1_forms_runtime hforms',
       fun i l v hi => (f1_forms_no_fault hforms' hi).elim, ?_,
       fun _ => f1_forms_mca hforms', ?_,
-      fun i l hi => (f1_forms_no_writeBack hforms' hi).elim, ?_, rfl⟩,
+      fun i l hi => (f1_forms_no_writeBack hforms' hi).elim,
+      fun i l hi => (f1_forms_no_drain hforms' hi).elim,
+      fun i hh e hi => (f1_forms_no_devWrite hforms' hi).elim, ?_, rfl⟩,
       hdurable.symm, ?_,
       fun i hh e a d hi _ => (f1_forms_no_access hforms' hi).elim,
       fun i l v hi => (f1_forms_no_fault hforms' hi).elim,
