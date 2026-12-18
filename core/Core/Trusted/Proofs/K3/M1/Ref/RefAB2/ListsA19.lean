@@ -203,13 +203,16 @@ theorem r24_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw} :
         (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields hctlv2 (M.code r24)).2.2.2.2.2.2.2.2.2.2
       have hmsgL : ((v3.ctl 0).atJoin (M.code r24)).msg 1 = some ⟨0, 1, 7⟩ :=
         (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields hctl3 (M.code r24)).2.2.2.2.1 1 |>.trans hmsg3
-      have hmsgLabL : ((v3.ctl 0).atJoin (M.code r24)).msgLab 1 = 0 := by
-        have h1 : (v3.ctl 0).msgLab 1 = 0 := by
+      have hmsgLabL : ((v3.ctl 0).atJoin (M.code r24)).msgLab 1 = 1 := by
+        have h1 : (v3.ctl 0).msgLab 1 = 1 := by
           rw [hvctl3]
           show upd ((v2.ctl 0).atJoin (M.code r24)).msgLab 1
-              (joinLabel (((v2.ctl 0).atJoin (M.code r24)).lab 0)
-                (((v2.ctl 0).atJoin (M.code r24)).ctlLab)) 1 = 0
-          rw [updAtSelf, hlabv2L, hctlLabv2, joinLabel_zero_right]
+              (joinLabel (joinLabel (((v2.ctl 0).atJoin (M.code r24)).lab 0)
+                ((newestReceived v2.ref 0 (((v2.ctl 0).atJoin (M.code r24)).reg 0)).elim 0
+                  Msg.label)) (((v2.ctl 0).atJoin (M.code r24)).ctlLab)) 1 = 1
+          rw [updAtSelf, hlabv2L, hctlLabv2, hregL]
+          simp only [newestReceived, hrecvlist]
+          rfl
         exact (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields hctl3 (M.code r24)).2.2.2.2.2.2.2.1 1 |>.trans h1
       have hctlLabL : ((v3.ctl 0).atJoin (M.code r24)).ctlLab = 0 :=
         (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields hctl3 (M.code r24)).2.2.2.2.2.2.2.2.2.2
