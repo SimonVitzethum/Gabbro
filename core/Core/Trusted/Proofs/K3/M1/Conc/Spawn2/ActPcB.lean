@@ -19,7 +19,7 @@ theorem pm_act_spawn_pc {h : Hw} {u v : CSys} {d cell w : Nat} {rd : Bool}
     (hu : PmInv u)
     (hs : CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h u
       (some (.act 0 (some (.spawn 0 2 0)) true d cell w rd)) v) :
-    (v.ctl 0).pc = 4 ∧ (v.ctl 2).pc = (u.ctl 2).pc ∧ v.ref.spawner 2 = some 0 := by
+    (v.ctl 0).pc = 7 ∧ (v.ctl 2).pc = (u.ctl 2).pc ∧ v.ref.spawner 2 = some 0 := by
   cases hs with
   | act _ _ _ _ hinstr hexec =>
     have hctlInv := hu.2.2.2.2.2.2.2.2.2.1
@@ -35,7 +35,7 @@ theorem pm_act_spawn_pc {h : Hw} {u v : CSys} {d cell w : Nat} {rd : Bool}
       cases hexec
       refine ⟨?_, ?_, ?_⟩
       · simp only [upd, ↓reduceIte]
-        show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = 4
+        show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = 7
         rw [haj.1, hpc']
       · simp only [upd, show ¬ ((2 : Ctx) = 0) from by decide, ↓reduceIte]
       · show upd u.ref.spawner 2 (some 0) 2 = some 0
@@ -52,7 +52,7 @@ theorem pm_act_send8_pc2 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fa
     (hu : PmInv u)
     (hs : CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h u
       (some (.act 2 (some (.send 2 ⟨0, 0, 0⟩ 0 false none)) true d cell w rd)) v) :
-    (v.ctl 2).pc = 9 ∧ (v.ctl 0).pc = (u.ctl 0).pc ∧ v.ref.spawner 2 = u.ref.spawner 2 ∧
+    (v.ctl 2).pc = 12 ∧ (v.ctl 0).pc = (u.ctl 0).pc ∧ v.ref.spawner 2 = u.ref.spawner 2 ∧
       v.ref.ended 0 = u.ref.ended 0 := by
   cases hs with
   | act hfin hout hstarted hended hinstr hexec =>
@@ -163,7 +163,7 @@ theorem pm_act_send8_pc2 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fa
       cases hexec
       refine ⟨?_, ?_, rfl, rfl⟩
       · simp only [upd, ↓reduceIte]
-        show ((u.ctl 2).atJoin (elaborateText p_preempt)).pc + 1 = 9
+        show ((u.ctl 2).atJoin (elaborateText p_preempt)).pc + 1 = 12
         rw [haj2.1, hpc']
       · simp only [upd, show ¬ ((0 : Ctx) = 2) from by decide, ↓reduceIte]
     · exfalso

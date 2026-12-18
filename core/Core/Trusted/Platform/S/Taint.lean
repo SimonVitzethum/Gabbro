@@ -315,8 +315,6 @@ noncomputable def Taint.step0 (img : SImage) (τ : Taint) : SState × SEv → Ta
       | _, _ => []
     let as := ((img.io.input n args).map fun q => (q, τ.now)).toList ++ τ.argsAns k ++ ra ++
       (if img.io.mapsKind n args then τ.shapeAns else [])
-    let stopped : Option (Nat × Thread) := if img.io.stops n = true ∧ args.getD 0 0 ≠ k then
-      (s.threads (args.getD 0 0)).map fun u => (args.getD 0 0, u) else none
     let caller : List (Pending × Nat) := match s.threads k with | some t => t.buf.zip (τ.buf k) | none => []
     let callerA : List (Pending × List (Nat × Nat)) := match s.threads k with
       | some t => t.buf.zip (τ.bufAns k) | none => []
@@ -324,9 +322,8 @@ noncomputable def Taint.step0 (img : SImage) (τ : Taint) : SState × SEv → Ta
       ≤ x ∧ x < q.1.addr + q.1.bytes.length then q.2 else m x) m
     let applyA : (Nat → List (Nat × Nat)) → List (Pending × List (Nat × Nat)) → Nat → List (Nat × Nat) := fun m bs =>
       bs.foldl (fun m q => fun x => if q.1.addr ≤ x ∧ x < q.1.addr + q.1.bytes.length then q.2 else m x) m
-    let mem1 : Nat → Nat := match stopped with | some (j, u) => applyL τ.mem (u.buf.zip (τ.buf j)) | none => τ.mem
-    let memAns1 : Nat → List (Nat × Nat) := match stopped with
-      | some (j, u) => applyA τ.memAns (u.buf.zip (τ.bufAns j)) | none => τ.memAns
+    let mem1 : Nat → Nat := τ.mem
+    let memAns1 : Nat → List (Nat × Nat) := τ.memAns
     let mem2 : Nat → Nat := match img.io.maps n args r with
       | some (a, len) => fun x => if a ≤ x ∧ x < a + len ∧ Taint.inDurable img x = false then 0
           else applyL (applyL mem1 caller) (ps.map fun p => (p, l)) x
@@ -361,9 +358,9 @@ noncomputable def Taint.step0 (img : SImage) (τ : Taint) : SState × SEv → Ta
              mem := mem2,
              memAns := memAns2,
              buf := fun k' => if k' = k then if isMap then [] else τ.buf k ++ ps.map (fun _ => l)
-               else if stopped.map Prod.fst = some k' then [] else τ.buf k',
+               else τ.buf k',
              bufAns := fun k' => if k' = k then if isMap then [] else τ.bufAns k ++ ps.map (fun _ => as)
-               else if stopped.map Prod.fst = some k' then [] else τ.bufAns k' }
+               else τ.bufAns k' }
   | (_, .flushDone k a) =>
     { τ with dur := fun x => if a ≤ x ∧ x < a + 8 ∧ Taint.inDurable img x then τ.mem x else τ.dur x,
              durAns := fun x => if a ≤ x ∧ x < a + 8 ∧ Taint.inDurable img x then τ.memAns x else τ.durAns x }
@@ -406,6 +403,12 @@ noncomputable def Taint.step0 (img : SImage) (τ : Taint) : SState × SEv → Ta
              memAns := dmA.foldl (fun m q => fun x => if q.1.addr ≤ x ∧ x < q.1.addr + q.1.bytes.length then q.2 else m
                x) τ.memAns,
              quot := 0 }
+  | (_, .stopNow j _) =>
+    { τ with reg := fun k' q => if k' = j ∧ q ≠ .rsp then 0 else τ.reg k' q,
+             flag := fun k' => if k' = j then 0 else τ.flag k',
+             flagAns := fun k' => if k' = j then [] else τ.flagAns k',
+             rel := fun k' q => if k' = j ∧ q ≠ .rsp then false else τ.rel k' q,
+             ans := fun k' q => if k' = j ∧ q ≠ .rsp then [] else τ.ans k' q }
   | (_, _) => τ
 
 /-- The labels after one step, which is counted. -/

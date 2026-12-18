@@ -89,7 +89,7 @@ theorem k3m1_sessB_secureB {M : CodeModel} (hE : M.elaborate = elaborateText)
 /-- The probabilistic guarantees over B of the session body are vacuous. -/
 theorem k3m1_sessFam_probGuaranteesB {M : CodeModel} {txt : String}
     (F : SessFacts M txt) {h : Hw} (ℓ : Nat) :
-    ProbGuaranteesB (M.execsB txt h) (M.decl txt) h.outsideTouches h.wall h.isolated ℓ
+    ProbGuaranteesB (M.execsB txt h) (M.decl txt) h.outsideTouches h.wall h.isolated h.freshRandom ℓ
       (M.initDom txt) := by
   refine ⟨?_, ?_⟩
   · intro q ws hws hne
@@ -118,14 +118,14 @@ theorem k3m1_sessFam_probGuaranteesB {M : CodeModel} {txt : String}
 theorem k3m1_sessA_probGuaranteesB {M : CodeModel} (hE : M.elaborate = elaborateText)
     {h : Hw} (_hr : M.rowsHold p_sessA h) (_hc : h.cpuFaults = false) (ℓ : Nat) :
     ProbGuaranteesB (M.execsB p_sessA h) (M.decl p_sessA) h.outsideTouches h.wall
-      h.isolated ℓ (M.initDom p_sessA) :=
+      h.isolated h.freshRandom ℓ (M.initDom p_sessA) :=
   k3m1_sessFam_probGuaranteesB (sessFacts_p_sessA hE) ℓ
 
 /-- The `ProbGuaranteesB` leg at `p_sessB`: vacuous. -/
 theorem k3m1_sessB_probGuaranteesB {M : CodeModel} (hE : M.elaborate = elaborateText)
     {h : Hw} (_hr : M.rowsHold p_sessB h) (_hc : h.cpuFaults = false) (ℓ : Nat) :
     ProbGuaranteesB (M.execsB p_sessB h) (M.decl p_sessB) h.outsideTouches h.wall
-      h.isolated ℓ (M.initDom p_sessB) :=
+      h.isolated h.freshRandom ℓ (M.initDom p_sessB) :=
   k3m1_sessFam_probGuaranteesB (sessFacts_p_sessB hE) ℓ
 
 /-- Determinism over B for the session body is vacuous: it declares none. -/

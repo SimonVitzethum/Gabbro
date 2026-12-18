@@ -67,18 +67,15 @@ theorem ref232_18 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     show (Decl.ofText (printTextOf [.durable 0 1, .recover [.eq 0 1], .switch 10018 10018] [p0Send])).faults = none
     rw [decl_faults_printTextOf hprint rText_textOk (rText_ne _)]
     simp only [List.foldl_cons, List.foldl_nil]
-  have hrows : M.rowsOfS (rText [.durable 0 1, .recover [.eq 0 1], .switch 10018 10018]) = [7, 7, 3] := by
+  have hrows : M.rowsOfS (rText [.durable 0 1, .recover [.eq 0 1], .switch 10018 10018]) = [] := by
     rw [rText_rowsOfS hE hprint hdev hos, hrowsText]
-    simp only [CodeModel.decl, hfaults, ↓reduceIte, List.nil_append, List.cons_append]
   obtain ⟨hw, hhw, hcrash, -, -, -, -, -, -, -, -, -, -, -⟩ :=
     exists_hwOkS_rText (crashes := true) (faults := false) hrows
       (fun i hi => by
-        simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-        rcases hi with rfl | rfl | rfl <;> first | exact Or.inl rfl | exact Or.inr (Or.inl rfl))
+        simp only [List.not_mem_nil] at hi)
       (fun c hc => by
         obtain ⟨i, hi, hm, -⟩ := hc
-        simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-        rcases hi with rfl | rfl | rfl <;> omega)
+        simp only [List.not_mem_nil] at hi)
       (image_code_lt hforms hT) (by simp only [List.length_cons, List.length_nil]; omega)
       (fun _ => rfl)
   obtain ⟨os, hosOk⟩ := rText_osOk_ex hprint hos
@@ -159,17 +156,14 @@ theorem ref232_5 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     show (Decl.ofText (printTextOf [.outside 1 0, .switch 10005 10005] [p0Send])).faults = none
     rw [decl_faults_printTextOf hprint rText_textOk (rText_ne _)]
     simp only [List.foldl_cons, List.foldl_nil]
-  have hrows : M.rowsOfS (rText [.outside 1 0, .switch 10005 10005]) = [7, 7, 3] := by
+  have hrows : M.rowsOfS (rText [.outside 1 0, .switch 10005 10005]) = [] := by
     rw [rText_rowsOfS hE hprint hdev hos, hrowsText]
-    simp only [CodeModel.decl, hfaults, ↓reduceIte, List.nil_append, List.cons_append]
   obtain ⟨hw, hhw, -, -, -, -, -⟩ := hw_of_rows hrows
     (fun i hi => by
-      simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-      rcases hi with rfl | rfl | rfl <;> first | exact Or.inl rfl | exact Or.inr (Or.inl rfl))
+      simp only [List.not_mem_nil] at hi)
     (fun c hc => by
       obtain ⟨i, hi, hm, -⟩ := hc
-      simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-      rcases hi with rfl | rfl | rfl <;> omega)
+      simp only [List.not_mem_nil] at hi)
     hforms hT (by simp only [List.length_cons, List.length_nil]; omega)
   have hcode0 : (M.simage (rText [.outside 1 0, .switch 10005 10005])).code 0 = some (.movRI .rax 0) := by
     rw [(image_code_of hforms hT 0).1]
@@ -186,7 +180,7 @@ theorem ref232_5 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       have hb : ((t0.set .rax 0).next).buf = [] := rfl
       rw [hb]
       simp only [List.length_nil]
-      omega)
+      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
   set s1 := execSucc (S.SState.start S.genericOs) 0 ((t0.set .rax 0).next)
     (S.SState.start S.genericOs).mem with hs1def
   have hrun : S.SRun (M.simage (rText [.outside 1 0, .switch 10005 10005])) S.genericOs hw

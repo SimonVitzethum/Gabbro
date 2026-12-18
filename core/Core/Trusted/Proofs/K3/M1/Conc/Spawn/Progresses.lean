@@ -83,18 +83,18 @@ theorem sj_started1_mono {h : Hw} (hc : h.cpuFaults = false)
 
 /-- A join step of context `0` at `p_spawnjoin` requires context `1` to have ended. -/
 theorem sj_join_ended {h : Hw} {u v : CSys} {vv : Bool} {d cell w : Nat} {rd : Bool}
-    (hu : SjInv u) (hpc : (u.ctl 0).pc = 5)
+    (hu : SjInv u) (hpc : (u.ctl 0).pc = 8)
     (hstep : CStep (elaborateText p_spawnjoin) (Decl.ofText p_spawnjoin) h u
       (some (.act 0 (some (.join 0 1)) vv d cell w rd)) v) :
     u.ref.ended 1 = true := by
   cases hstep with
   | act _ _ _ _ hinstr hexec =>
     rw [hpc, pSpawnJoin_instr] at hinstr
-    simp only [show ¬ ((5 : Nat) = 1) by omega, show ¬ ((5 : Nat) = 2) by omega,
-      show ¬ ((5 : Nat) = 3) by omega, show ¬ ((5 : Nat) = 4) by omega,
+    simp only [show ¬ ((8 : Nat) = 4) by omega, show ¬ ((8 : Nat) = 5) by omega,
+      show ¬ ((8 : Nat) = 6) by omega, show ¬ ((8 : Nat) = 7) by omega,
       ↓reduceIte, Option.some.injEq] at hinstr
     subst hinstr
-    have hpcne : (u.ctl 0).pc ≠ 1 := by rw [hpc]; omega
+    have hpcne : (u.ctl 0).pc ≠ 4 := by rw [hpc]; omega
     have haj := ctl_atJoin_fields (hu.2.2.2.2.2.2.2 0 0).2.2.2.2.2.2.2.2
       (elaborateText p_spawnjoin)
     have hregA : ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).reg 0 = 1 := by
@@ -158,14 +158,14 @@ theorem k3m1_spawnjoin_progresses {M : CodeModel} (hE : M.elaborate = elaborateT
       by_cases hended : ∃ m, max n0 a ≤ m ∧ (state m).ref.ended 1 = true
       · obtain ⟨m, hm1, hm2⟩ := hended
         refine ⟨m, Nat.le_trans (Nat.le_max_left n0 a) hm1, ?_⟩
-        by_cases hpc5 : ((state m).ctl 0).pc = 5
+        by_cases hpc5 : ((state m).ctl 0).pc = 8
         · obtain ⟨d, cell, w, v, hstep, -, -⟩ := join_step_sj hf hcpu (hinv_all m) hpc5 hm2
           exact ⟨some (.join 0 1), true, d, cell, w, false, v, hstep⟩
         · exact sj_enabled_zero hf hcpu (hinv_all m) hpc5
       · push_neg at hended
-        by_cases hpc5 : ((state (max n0 a)).ctl 0).pc = 5
+        by_cases hpc5 : ((state (max n0 a)).ctl 0).pc = 8
         · exfalso
-          have hpres : ∀ k, ((state (max n0 a + k)).ctl 0).pc = 5 ∧
+          have hpres : ∀ k, ((state (max n0 a + k)).ctl 0).pc = 8 ∧
               (state (max n0 a + k)).ref.ended 1 = false := by
             intro k
             induction k with
@@ -180,7 +180,7 @@ theorem k3m1_spawnjoin_progresses {M : CodeModel} (hE : M.elaborate = elaborateT
               set m := max n0 a + k with hmdef
               have hmge : a ≤ m := by omega
               have hmge' : max n0 a ≤ m := by omega
-              have hpc_next : ((state (m + 1)).ctl 0).pc = 5 := by
+              have hpc_next : ((state (m + 1)).ctl 0).pc = 8 := by
                 by_cases hact0 : ∃ r vv d cell w rd, label m = some (.act 0 r vv d cell w rd)
                 · obtain ⟨r, vv, d, cell, w, rd, hlab⟩ := hact0
                   exfalso
@@ -264,7 +264,7 @@ theorem k3m1_spawnjoin_progresses {M : CodeModel} (hE : M.elaborate = elaborateT
       · rwa [hlab1] at hstep
       · rw [hwait] at hlab1
         cases hlab1
-    have hsecond : ∀ p : Nat, ((state (m1 + 1)).ctl 0).pc = p → p = 2 ∨ p = 6 ∨ p = 9 →
+    have hsecond : ∀ p : Nat, ((state (m1 + 1)).ctl 0).pc = p → p = 5 ∨ p = 9 ∨ p = 12 →
         ∃ m, n ≤ m ∧ (AdvancesAt (elaborateText p_spawnjoin) (deviceCtx p_spawnjoin)
           (M.decl p_spawnjoin).outside state label m 0 ∨
           (state m).ref.ended 0 = true ∨
@@ -340,18 +340,18 @@ theorem k3m1_spawnjoin_progresses {M : CodeModel} (hE : M.elaborate = elaborateT
         | inl h1 =>
           subst hr1
           subst hvv1
-          exact hsecond 2 (sj_act_const_pc hf hcpu (hinv_all m1) hstep1 h1) (Or.inl rfl)
+          exact hsecond 5 (sj_act_const_pc hf hcpu (hinv_all m1) hstep1 h1) (Or.inl rfl)
         | inr hpc1' =>
           cases hpc1' with
           | inl h1 =>
             subst hr1
             subst hvv1
-            exact hsecond 9 (sj_act_jump_pc hf hcpu (hinv_all m1) hstep1 (Or.inl h1))
+            exact hsecond 12 (sj_act_jump_pc hf hcpu (hinv_all m1) hstep1 (Or.inl h1))
               (Or.inr (Or.inr rfl))
           | inr h1 =>
             subst hr1
             subst hvv1
-            exact hsecond 9 (sj_act_jump_pc hf hcpu (hinv_all m1) hstep1 (Or.inr h1))
+            exact hsecond 12 (sj_act_jump_pc hf hcpu (hinv_all m1) hstep1 (Or.inr h1))
               (Or.inr (Or.inr rfl))
       | inr hB =>
         cases hB with
@@ -372,7 +372,7 @@ theorem k3m1_spawnjoin_progresses {M : CodeModel} (hE : M.elaborate = elaborateT
             have hvv1 := hD.2.2
             subst hr1
             subst hvv1
-            exact hsecond 6 (sj_act_join_pc hf hcpu (hinv_all m1) hstep1) (Or.inr (Or.inl rfl))
+            exact hsecond 9 (sj_act_join_pc hf hcpu (hinv_all m1) hstep1) (Or.inr (Or.inl rfl))
     | inr hR =>
       cases hR.1
   · -- context 1

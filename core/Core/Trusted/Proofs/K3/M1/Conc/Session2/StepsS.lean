@@ -17,7 +17,7 @@ open Gabbro.Core.Axiomatic
 
 def stepState (s : S.SState) (t' : S.Thread) : S.SState :=
   ⟨fun j => if j = 0 then some t' else s.threads j, s.mem, s.durable, s.stale,
-   s.starts, s.quot, s.flushing, s.mapped, s.offer⟩
+   s.starts, s.quot, s.flushing, s.mapped, s.offer, s.hist, s.stopping⟩
 
 /-- The thread after a system call of thread `t` answered with `r` under the
     generic host (whose call registers and flags are the identity), at the
@@ -56,11 +56,12 @@ theorem callState_threads0 {hw : S.SHw} {s : S.SState} {t : S.Thread} {r : Nat}
 theorem step_exec_movRI {img : S.SImage} {hw : S.SHw} (hbuf : hw.bufLimit = some 0)
     {s : S.SState} {t : S.Thread} {d : S.GReg} {imm : Nat} (himm : imm < 2 ^ 64)
     (hth : s.threads 0 = some t) (hdone : t.done = false) (hblocked : t.blocked = false)
-    (hbufT : t.buf = []) (hcode : img.code t.rip = some (.movRI d imm)) :
+    (hbufT : t.buf = []) (hcode : img.code t.rip = some (.movRI d imm))
+    (hstopn : (0 : Nat) ∉ s.stopping) :
     S.SStep img.code S.genericOs hw s (.exec 0 t.rip) (stepState s (t.set d imm).next) := by
   have hstep : S.SStep img.code S.genericOs hw s (.exec 0 t.rip)
       ⟨fun j => if j = 0 then some (t.set d imm).next else s.threads j, s.mem, s.durable,
-       s.stale, s.starts, s.quot, s.flushing, s.mapped, s.offer⟩ :=
+       s.stale, s.starts, s.quot, s.flushing, s.mapped, s.offer, s.hist, s.stopping⟩ :=
     S.SStep.exec hth hdone hblocked hcode (by
       simp only [S.SInstr.encodable, decide_eq_true_eq]
       exact himm) (S.Exec.movRI d imm)
@@ -71,19 +72,20 @@ theorem step_exec_movRI {img : S.SImage} {hw : S.SHw} (hbuf : hw.bufLimit = some
         show ((t.set d imm).next).buf.length ≤ 1
         simp only [S.Thread.next, S.Thread.set, hbufT]
         exact Nat.zero_le _) (fun h => by cases h) (fun o r h => by
-        rcases h with h | h <;> cases h)
+        rcases h with h | h <;> cases h) hstopn
   exact hstep
 
 /-- An exec step of the payload move `movRR rdx rax` of thread `0` on S. -/
 theorem step_exec_movRR {img : S.SImage} {hw : S.SHw} (hbuf : hw.bufLimit = some 0)
     {s : S.SState} {t : S.Thread}
     (hth : s.threads 0 = some t) (hdone : t.done = false) (hblocked : t.blocked = false)
-    (hbufT : t.buf = []) (hcode : img.code t.rip = some (.movRR .rdx .rax)) :
+    (hbufT : t.buf = []) (hcode : img.code t.rip = some (.movRR .rdx .rax))
+    (hstopn : (0 : Nat) ∉ s.stopping) :
     S.SStep img.code S.genericOs hw s (.exec 0 t.rip)
       (stepState s (t.set .rdx (t.reg .rax)).next) := by
   have hstep : S.SStep img.code S.genericOs hw s (.exec 0 t.rip)
       ⟨fun j => if j = 0 then some (t.set .rdx (t.reg .rax)).next else s.threads j, s.mem,
-       s.durable, s.stale, s.starts, s.quot, s.flushing, s.mapped, s.offer⟩ :=
+       s.durable, s.stale, s.starts, s.quot, s.flushing, s.mapped, s.offer, s.hist, s.stopping⟩ :=
     S.SStep.exec hth hdone hblocked hcode rfl (S.Exec.movRR .rdx .rax)
       (fun n hn => by
         rw [hbuf] at hn
@@ -92,16 +94,17 @@ theorem step_exec_movRR {img : S.SImage} {hw : S.SHw} (hbuf : hw.bufLimit = some
         show ((t.set .rdx (t.reg .rax)).next).buf.length ≤ 1
         simp only [S.Thread.next, S.Thread.set, hbufT]
         exact Nat.zero_le _) (fun h => by cases h) (fun o r h => by
-        rcases h with h | h <;> cases h)
+        rcases h with h | h <;> cases h) hstopn
   exact hstep
 
 /-- The wait step at the blocking input call `0` of thread `0` on S. -/
 theorem step_wait {img : S.SImage} {hw : S.SHw}
     {s : S.SState} {t : S.Thread}
     (hth : s.threads 0 = some t) (hdone : t.done = false) (hblocked : t.blocked = false)
-    (hcode : img.code t.rip = some .syscall) (hrax : t.reg .rax = 0) :
+    (hcode : img.code t.rip = some .syscall) (hrax : t.reg .rax = 0)
+    (hstopn : (0 : Nat) ∉ s.stopping) :
     S.SStep img.code S.genericOs hw s (.wait 0) (stepState s { t with blocked := true }) :=
-  S.SStep.wait hth hdone hcode (by rw [hrax]; rfl) hblocked
+  S.SStep.wait hth hdone hcode (by rw [hrax]; rfl) hblocked hstopn
 
 /-- The outside offer step at the blocking input call `0` of thread `0` on S. -/
 theorem step_offer {img : S.SImage} {hw : S.SHw}
@@ -118,7 +121,7 @@ theorem step_call_in {img : S.SImage} {hw : S.SHw} (hbuf : hw.bufLimit = some 0)
     (hth : s.threads 0 = some t) (hdone : t.done = false) (hblocked : t.blocked = true)
     (hoffer : (0, 0) ∈ s.offer)
     (hcode : img.code t.rip = some .syscall) (hrax : t.reg .rax = 0)
-    (hbufT : t.buf = []) :
+    (hbufT : t.buf = []) (hstopn : (0 : Nat) ∉ s.stopping) :
     S.SStep img.code S.genericOs hw s (.call 0 (t.reg .rax) t.args 0 [])
       (S.callState S.genericOs hw s 0 t 0 []) := by
   have hstop : S.genericOs.stops (t.reg .rax) t.args ≠ some 0 := by
@@ -132,7 +135,7 @@ theorem step_call_in {img : S.SImage} {hw : S.SHw} (hbuf : hw.bufLimit = some 0)
     change (if t.reg .rax = 3 then some (t.args.getD 0 0, t.args.getD 1 0) else none) = none
     rw [if_neg (by omega)]
   refine S.SStep.call hth hdone hcode hstop (fun h => ?_) (fun n hn => ?_)
-    (fun _ => ⟨hblocked, ?_⟩) (by omega) (fun p hp => by cases hp) ?_
+    (fun _ => ⟨hblocked, ?_⟩) (by omega) (fun p hp => by cases hp) ?_ hstopn
   · rw [hspawn] at h
     cases h
   · rw [hbuf] at hn
@@ -154,7 +157,7 @@ theorem step_call_out {img : S.SImage} {hw : S.SHw} (hbuf : hw.bufLimit = some 0
     (hth : s.threads 0 = some t) (hdone : t.done = false)
     (hcode : img.code t.rip = some .syscall) (hrax : t.reg .rax = 1)
     (hrdi : t.reg .rdi = 0) (hrsi : t.reg .rsi = 0) (hr8 : t.reg .r8 = 0)
-    (hbufT : t.buf = []) :
+    (hbufT : t.buf = []) (hstopn : (0 : Nat) ∉ s.stopping) :
     S.SStep img.code S.genericOs hw s (.call 0 (t.reg .rax) t.args 0 [])
       (S.callState S.genericOs hw s 0 t 0 []) := by
   have hstop : S.genericOs.stops (t.reg .rax) t.args ≠ some 0 := by
@@ -171,7 +174,7 @@ theorem step_call_out {img : S.SImage} {hw : S.SHw} (hbuf : hw.bufLimit = some 0
     change (t.reg .rax == 0) = false
     rw [hrax]; rfl
   refine S.SStep.call hth hdone hcode hstop (fun h => ?_) (fun n hn => ?_)
-    (fun h => ?_) (by omega) (fun p hp => by cases hp) ?_
+    (fun h => ?_) (by omega) (fun p hp => by cases hp) ?_ hstopn
   · rw [hspawn] at h
     cases h
   · rw [hbuf] at hn

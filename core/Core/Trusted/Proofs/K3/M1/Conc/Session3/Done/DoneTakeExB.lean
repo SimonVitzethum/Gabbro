@@ -16,7 +16,7 @@ open Gabbro.Core.Goal
 theorem sess_thread_append_takeExisting {M : CodeModel} {txt : String}
     (F : SessFacts M txt) {hw : Hw} {L : List Ev}
     (hL : ∀ e ∈ L, SessBEventForm e) {u : TCtl}
-    (hu : SessBInv u) (h0 : u.owed = none) (hpc : u.pc = 2)
+    (hu : SessBInv u) (h0 : u.owed = none) (hpc : u.pc = 5)
     {j : Nat} {msg0 : Message} (hj : L[j]? = some (.recv 0 msg0))
     (hqid0 : msg0.qid = 0) (hlab0 : msg0.label = 0) (hpay0 : msg0.payload < 2 ^ 64)
     (hnocrash : ∀ k, j < k → L[k]? ≠ some .crash)
@@ -85,10 +85,10 @@ theorem sess_thread_append_takeExisting {M : CodeModel} {txt : String}
       simp only [Option.some.injEq, Prod.mk.injEq] at h2
       obtain ⟨rfl, rfl⟩ := h2
       exact ⟨hqid0, hlab0, hpay0⟩
-    · show u.pc + 1 = 3
+    · show u.pc + 1 = 6
       rw [hpc]
-  have hpc1 : u1.pc = 3 := by
-    show u.pc + 1 = 3
+  have hpc1 : u1.pc = 6 := by
+    show u.pc + 1 = 6
     rw [hpc]
   have hL' : ∀ e ∈ L ++ [tickEv, touchEv], SessBEventForm e := by
     intro e he

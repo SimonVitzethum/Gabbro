@@ -49,7 +49,7 @@ theorem a_class_inout {M : CodeModel} {txt : String} {base : Nat}
 theorem a_class_p_inout {M : CodeModel} (hE : M.elaborate = elaborateText)
     {h : Hw} (hrows : M.rowsHold p_inout h) {es : List (Option CEv)} {u : CSys}
     (hr : ReachesBy (M.step p_inout h) (M.init p_inout) es u) :
-    InoutInv 0 u ∧ (∀ e ∈ es, ∃ s, @InoutEvForm 0 s e) ∧
+    InoutInv 3 u ∧ (∀ e ∈ es, ∃ s, @InoutEvForm 3 s e) ∧
     (∀ st ∈ emitted CEv.emit es, AllowedStepInout st) := by
   have F := inoutFacts_p_inout hE
   obtain ⟨hf, hc⟩ := F.rowsFF h hrows

@@ -55,15 +55,6 @@ def WrapHealed (w m dest : Nat) (own : Option Nat) : Prop :=
       (∃ o s₃ n args r ps pre suf a, tr[o]? = some (s₃, SEv.call k₂ n args r ps) ∧ ps = pre ++ p :: suf ∧
         w < o ∧ a ≤ o ∧ (a = 0 ∨ ∃ sc, tr[a - 1]? = some (sc, SEv.crash)) ∧
         ¬ CrashBetween tr (a - 1) (m + 1) ∧ tr.storesIn img k₂ a o + pre.length = tr.drainsIn img k₂ a m))) ∨
-  (∃ j₂ u p o s₃ n args r ps pre suf a, tr.stopDrains img m j₂ u ∧ p ∈ u.buf ∧
-    p.addr ≤ dest ∧ dest + 8 ≤ p.addr + p.bytes.length ∧
-    tr[o]? = some (s₃, SEv.call j₂ n args r ps) ∧ ps = pre ++ p :: suf ∧ w < o ∧ o < m ∧ a ≤ o ∧
-    (a = 0 ∨ ∃ sc, tr[a - 1]? = some (sc, SEv.crash)) ∧ ¬ CrashBetween tr (a - 1) (m + 1)) ∨
-  (∃ j₂ u p o s₃ rip₃ t₃ o₃ r₃, tr.stopDrains img m j₂ u ∧ p ∈ u.buf ∧
-    p.addr ≤ dest ∧ dest + 8 ≤ p.addr + p.bytes.length ∧
-    tr[o]? = some (s₃, SEv.exec j₂ rip₃) ∧ img.code rip₃ = some (.store o₃ r₃) ∧
-    s₃.threads j₂ = some t₃ ∧ p = ⟨t₃.addr o₃, bytesOf (t₃.reg r₃)⟩ ∧
-    w < o ∧ o < m ∧ ¬ CrashBetween tr o m) ∨
   (∃ s₂ k₂ rip₂ t₂ o₂, tr[m]? = some (s₂, SEv.exec k₂ rip₂) ∧ s₂.threads k₂ = some t₂ ∧
     ((∃ r, img.code rip₂ = some (.xchg o₂ r)) ∨
       (∃ r, img.code rip₂ = some (.cmpxchg o₂ r) ∧

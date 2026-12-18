@@ -45,10 +45,10 @@ theorem k3m1_nv230_j16 {M : CodeModel} (hE : M.elaborate = elaborateText)
   have hplat' : h'.PlatformOk :=
     platformOk_with hplat false false true false false (fun _ => true)
   have hblind' : h'.blindHost = false := hblind
-  have hholds' : ∀ i ∈ ([3, 5, 7, 10, 12, 15, 32] : List Nat), (catalogue i).holds h' := by
+  have hholds' : ∀ i ∈ ([3, 5, 7, 10, 12, 15, 32, 18] : List Nat), (catalogue i).holds h' := by
     intro i hi
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-    rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact hholds 3 List.mem_cons_self
     · exact hholds 5 (List.mem_cons_of_mem _ List.mem_cons_self)
     · exact hholds 7 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))
@@ -62,6 +62,10 @@ theorem k3m1_nv230_j16 {M : CodeModel} (hE : M.elaborate = elaborateText)
     · exact hholds 32 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
         (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
           (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))))))
+    · exact hholds 18 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+        (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+          (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+          (List.mem_cons_of_mem _ List.mem_cons_self)))))))
   have hrow : ∀ i ∈ rowsOfText r13, (catalogue i).holds h' := by
     intro i hi
     have h1 : rowsOfText r13 = [] := by

@@ -37,6 +37,7 @@ theorem p0_op_none (tr : S.STrace) (i : Nat) : tr.op (M0.simage p0) i = none := 
             simp only [STrace.op, hi, hth, p0_simage_ann_none, Option.map_none] <;>
             rfl
       | drain k p => simp only [STrace.op, hi]
+      | stopNow j k => simp only [STrace.op, hi]
       | flush k a => simp only [STrace.op, hi]
       | evict w => simp only [STrace.op, hi]
       | crash => simp only [STrace.op, hi]
@@ -126,14 +127,7 @@ def sExchEntry (p : S.SState × S.SEv) :
           | none, some q =>
               some (c, false, 0, q, S.word r,
                 ps.flatMap fun p' => p'.addr :: p'.bytes.length :: p'.bytes)
-          | none, none =>
-              if (M0.simage p0).io.stops n = true ∧ args.getD 0 0 ≠ k then
-                match p.1.threads (args.getD 0 0) with
-                | some u =>
-                    ((M0.simage p0).decl.ctxOf u.entry).map
-                      fun c' => (c, false, 2, c', 0, [])
-                | none => none
-              else none
+          | none, none => none
       | none => none
   | .crash => some (0, false, 1, 0, 0, [])
   | .trap _ => some (0, false, 3, 0, 0, [])
@@ -150,6 +144,14 @@ def sExchEntry (p : S.SState × S.SEv) :
   | .flushDone _ _ => none
   | .wait _ => none
   | .offer _ _ => none
+  | .stopNow j k =>
+      match p.1.threads k, p.1.threads j with
+      | some _, some u =>
+          ((M0.simage p0).decl.ctxOf u.entry).map fun c' =>
+            match (p.1.threads k).bind (fun t => (M0.simage p0).decl.ctxOf t.entry) with
+            | some c => (c, false, 2, c', 0, [])
+            | none => (0, false, 2, c', 0, [])
+      | _, _ => none
 
 /-- A filterMap over a list is the filterMap over its index range. -/
 theorem filterMap_range_bindS {α β : Type} (l : List α) (g : α → Option β) :
@@ -231,8 +233,8 @@ theorem crash_thread0 {os : S.Os} {hw : S.SHw} {s u : S.SState}
     while context `0` of A stands at the send, and at the jump back exactly while A stands
     at the jump. -/
 def Phase (s : S.SState) (u : CSys) : Prop :=
-  ∃ t, s.threads 0 = some t ∧ ((t.rip ≤ 6 ∧ (u.ctl 0).pc = 0) ∨
-    (t.rip = 7 ∧ (u.ctl 0).pc = 1))
+  ∃ t, s.threads 0 = some t ∧ ((t.rip ≤ 6 ∧ (u.ctl 0).pc = 3) ∨
+    (t.rip = 7 ∧ (u.ctl 0).pc = 4))
 
 /-- The ends of a coupled pair agree: context `0` has started and not ended, in domain
     `0`, on both machines, and no other context has started. -/
@@ -334,7 +336,10 @@ theorem forward_hw {hw : S.SHw} (hhw : M0.hwOkS p0 hw) :
     -, -⟩ := hhw
   have hm3 : 3 ∈ M0.rowsOfS p0 := by
     rw [p0_rowsOfS]
-    exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_singleton_self _))
+    exact List.mem_cons_of_mem _ List.mem_cons_self
+  have hm18 : 18 ∈ M0.rowsOfS p0 := by
+    rw [p0_rowsOfS]
+    exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)
   have hm7 : 7 ∈ M0.rowsOfS p0 := by
     rw [p0_rowsOfS]
     exact List.mem_cons_self
@@ -345,9 +350,10 @@ theorem forward_hw {hw : S.SHw} (hhw : M0.hwOkS p0 hw) :
   · intro i hi
     rw [p0_rowsOf] at hi
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-    rcases hi with rfl | rfl
+    rcases hi with rfl | rfl | rfl
     · exact h7
     · exact h3
+    · exact hrowsS 18 hm18
   · show false = ((S.osCatalogue (osOfText p0)).map fun c => c.io.blind).getD false
     exact p0_blind_false.symm
   · show h0.faults = hw.faults

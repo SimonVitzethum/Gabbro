@@ -21,7 +21,7 @@ open Gabbro.Core.Axiomatic
 /-- A control owing an instruction under the invariant of `p_ends` is not at the
     initial address `2`. -/
 theorem endsInvX_pc_ne_two_of_owed_some {x : Execution} {t : TCtl} {p : Pending}
-    (ht : endsInvX x t) (hown : t.owed = some p) : t.pc ≠ 2 := by
+    (ht : endsInvX x t) (hown : t.owed = some p) : t.pc ≠ 6 := by
   obtain ⟨-, -, -, -, -, -, hph⟩ := ht
   rcases hph with (⟨ho, hpc, -, -⟩ | ⟨q, ho, -, hpc, -, -⟩ |
     ⟨ho, hpc, -, -⟩ | ⟨q, ho, -, hpc, -, -⟩ |
@@ -52,15 +52,15 @@ theorem endsInvX_pc_ne_two_of_owed_some {x : Execution} {t : TCtl} {p : Pending}
 /-- An emitting step producing the ask of `p_ends` stands at the initial address. -/
 theorem endsInvX_emit_ask_pc {C : Code}
     (hInstr : ∀ pc i, C.instr pc = some i →
-      (pc = 2 ∧ i = .ask 0) ∨ (pc = 3 ∧ i = .take 1 0) ∨
-      (pc = 4 ∧ i = .msgPayload 2 1) ∨ (pc = 5 ∧ i = .branch 2 7) ∨
-      (pc = 6 ∧ i = .stop) ∨ (pc = 7 ∧ i = .take 1 0) ∨
-      (pc = 8 ∧ i = .send 0 0 0 0 false none) ∨ (pc = 9 ∧ i = .jump 7))
+      (pc = 6 ∧ i = .ask 0) ∨ (pc = 7 ∧ i = .take 1 0) ∨
+      (pc = 8 ∧ i = .msgPayload 2 1) ∨ (pc = 9 ∧ i = .branch 2 11) ∨
+      (pc = 10 ∧ i = .stop) ∨ (pc = 11 ∧ i = .take 1 0) ∨
+      (pc = 12 ∧ i = .send 0 0 0 0 false none) ∨ (pc = 13 ∧ i = .jump 11))
     {x : Execution} {hw : Hw} {t t' : TCtl} {ins : Instr} {i : Nat} {e : Ev}
     {w : Nat}
     (ht : endsInvX x t) (hown : t.owed = none) (hins : C.instr t.pc = some ins)
     (hem : Emits x hw (fun ins' => hw.dur ins' w (t.view ins')) 0 i
-      (t.atJoin C.joinAt) ins e t') (he : e = .ask 0 0) : t.pc = 2 := by
+      (t.atJoin C.joinAt) ins e t') (he : e = .ask 0 0) : t.pc = 6 := by
   obtain ⟨-, -, -, -, -, -, hph⟩ := ht
   have hins' : ∀ pc, t.pc = pc → C.instr pc = some ins := fun pc hpc => hpc ▸ hins
   rcases hph with (⟨ho, hpc, -, -⟩ | ⟨p, ho, -, hpc, -, -⟩ |
@@ -77,45 +77,45 @@ theorem endsInvX_emit_ask_pc {C : Code}
   · have hie : ins = .take 1 0 := by
       obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
         ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
-        hInstr 3 ins (hins' 3 hpc) <;> first | exact h2 | cases h1
+        hInstr 7 ins (hins' 7 hpc) <;> first | exact h2 | cases h1
     rw [hie] at hem; cases hem
   · exact (Option.some_ne_none p (ho.symm.trans hown)).elim
   · have hie : ins = .msgPayload 2 1 := by
       obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
         ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
-        hInstr 4 ins (hins' 4 hpc) <;> first | exact h2 | cases h1
+        hInstr 8 ins (hins' 8 hpc) <;> first | exact h2 | cases h1
     rw [hie] at hem; cases hem
   · exact (Option.some_ne_none p (ho.symm.trans hown)).elim
-  · have hie : ins = .branch 2 7 := by
+  · have hie : ins = .branch 2 11 := by
       obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
         ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
-        hInstr 5 ins (hins' 5 hpc) <;> first | exact h2 | cases h1
+        hInstr 9 ins (hins' 9 hpc) <;> first | exact h2 | cases h1
     rw [hie] at hem; cases hem
   · exact (Option.some_ne_none p (ho.symm.trans hown)).elim
   · have hie : ins = .take 1 0 := by
       obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
         ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
-        hInstr 7 ins (hins' 7 hpc) <;> first | exact h2 | cases h1
+        hInstr 11 ins (hins' 11 hpc) <;> first | exact h2 | cases h1
     rw [hie] at hem; cases hem
   · exact (Option.some_ne_none p (ho.symm.trans hown)).elim
   · have hie : ins = .stop := by
       obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
         ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
-        hInstr 6 ins (hins' 6 hpc) <;> first | exact h2 | cases h1
+        hInstr 10 ins (hins' 10 hpc) <;> first | exact h2 | cases h1
     rw [hie] at hem; cases hem
   · exact (Option.some_ne_none p (ho.symm.trans hown)).elim
   · have hie : ins = .send 0 0 0 0 false none := by
       obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
         ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
-        hInstr 8 ins (hins' 8 hpc) <;> first | exact h2 | cases h1
+        hInstr 12 ins (hins' 12 hpc) <;> first | exact h2 | cases h1
     rw [hie] at hem
     cases hem with
     | send q p label channel released auth ai hAuth => cases he
   · exact (Option.some_ne_none p (ho.symm.trans hown)).elim
-  · have hie : ins = .jump 7 := by
+  · have hie : ins = .jump 11 := by
       obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
         ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
-        hInstr 9 ins (hins' 9 hpc) <;> first | exact h2 | cases h1
+        hInstr 13 ins (hins' 13 hpc) <;> first | exact h2 | cases h1
     rw [hie] at hem; cases hem
   · exact (Option.some_ne_none p (ho.symm.trans hown)).elim
 
@@ -137,18 +137,18 @@ theorem askCountOf_eq_zero {evs : List (Nat × Ev)}
     once at the initial address. -/
 theorem thread_ends_class {C : Code}
     (hInstr : ∀ pc i, C.instr pc = some i →
-      (pc = 2 ∧ i = .ask 0) ∨ (pc = 3 ∧ i = .take 1 0) ∨
-      (pc = 4 ∧ i = .msgPayload 2 1) ∨ (pc = 5 ∧ i = .branch 2 7) ∨
-      (pc = 6 ∧ i = .stop) ∨ (pc = 7 ∧ i = .take 1 0) ∨
-      (pc = 8 ∧ i = .send 0 0 0 0 false none) ∨ (pc = 9 ∧ i = .jump 7))
-    (hentry : C.entry 0 = 2)
+      (pc = 6 ∧ i = .ask 0) ∨ (pc = 7 ∧ i = .take 1 0) ∨
+      (pc = 8 ∧ i = .msgPayload 2 1) ∨ (pc = 9 ∧ i = .branch 2 11) ∨
+      (pc = 10 ∧ i = .stop) ∨ (pc = 11 ∧ i = .take 1 0) ∨
+      (pc = 12 ∧ i = .send 0 0 0 0 false none) ∨ (pc = 13 ∧ i = .jump 11))
+    (hentry : C.entry 0 = 6)
     {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) :
     ∀ {t : TCtl} {evs : List (Nat × Ev)}, Thread x C hw 0 t evs → endsInvX x t →
       evs.Pairwise (fun p q => p.1 < q.1) →
       (∀ p ∈ evs, endsAllowedEv 0 p.2) ∧
         ((∀ p ∈ evs, p.2 ≠ .crash) → ticksOf evs ≤ endsPot t ∨ endsBadRecv x) ∧
         ((∀ p ∈ evs, p.2 ≠ .crash) →
-          askCountOf evs ≤ (if t.pc = 2 then 1 else 0)) := by
+          askCountOf evs ≤ (if t.pc = 6 then 1 else 0)) := by
   intro t evs hth
   induction hth with
   | @done t =>
@@ -176,7 +176,7 @@ theorem thread_ends_class {C : Code}
     · intro hnc
       have hb := hask hnc
       have hpcne : ({ t' with owed := some ⟨ins, t.view ins, t.touchOf
-            t' ins, hw.timingCell dm, w, false⟩ } : TCtl).pc ≠ 2 :=
+            t' ins, hw.timingCell dm, w, false⟩ } : TCtl).pc ≠ 6 :=
         endsInvX_pc_ne_two_of_owed_some hcontinv rfl
       rw [if_neg hpcne] at hb
       omega
@@ -218,7 +218,7 @@ theorem thread_ends_class {C : Code}
     · intro hnc
       have hb := hask (fun p hp => hnc p (List.mem_cons_of_mem _ hp))
       have hpcne : ({ t' with owed := some ⟨ins, t.view ins, t.touchOf
-            t' ins, hw.timingCell dm, w, false⟩ } : TCtl).pc ≠ 2 :=
+            t' ins, hw.timingCell dm, w, false⟩ } : TCtl).pc ≠ 6 :=
         endsInvX_pc_ne_two_of_owed_some hcontinv rfl
       rw [if_neg hpcne] at hb
       rcases heform with rfl | ⟨m, rfl, -, -⟩
@@ -314,7 +314,7 @@ theorem thread_ends_class {C : Code}
     obtain ⟨hstopforms, hstoptick, -⟩ := htail
     have hticks1 : ticksOf evs ≤ 1 :=
       ticksOf_le_one_stop hstoptick (List.pairwise_cons.mp hpair).2
-    have hpc6 : t.pc = 6 := by
+    have hpc6 : t.pc = 10 := by
       obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
         ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
         hInstr t.pc .stop hins <;> first | exact h1 | cases h2

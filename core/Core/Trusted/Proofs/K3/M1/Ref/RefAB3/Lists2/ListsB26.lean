@@ -97,7 +97,7 @@ theorem rB11_wellFormed : WellFormedText rB11 := by
 
 /-- The free event of the crash-scoped refuter: context `1` frees the
     empty handle after the crash. -/
-def freeEvB11 : Ev := .free 1 noHandle 1 0
+def freeEvB11 : Ev := .free 1 noHandle 1 (1 <<< 64)
 
 /-- The tick event of context `1` after its free. -/
 def tickEvB11 : Ev := .tick 1 1 false

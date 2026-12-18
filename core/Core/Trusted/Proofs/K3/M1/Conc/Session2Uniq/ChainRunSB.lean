@@ -226,13 +226,13 @@ theorem chainSysRun {M : CodeModel} {hwC hwB : S.SHw}
       · intro i j v hd hs
         have hd' : chainDlvC (chainB t) i = some j := hd
         have hs' : S.SendsOn (M.simage p_sessC) (cPref hwC (chainC t)) i 0 v := hs
-        exact chainDlvC_recvs hd' hs'
-      · intro i i' j' v v' hii' hs hs' hd
+        exact ⟨v, chainDlvC_recvs hd' hs', fun _ => rfl⟩
+      · intro i i' j' v v' hii' hs hs' hd _
         have hd' : chainDlvC (chainB t) i' = some j' := hd
         have hs1 : S.SendsOn (M.simage p_sessC) (cPref hwC (chainC t)) i 0 v := hs
         have hs2 : S.SendsOn (M.simage p_sessC) (cPref hwC (chainC t)) i' 0 v' := hs'
         exact chainDlvC_inorder (hwB := hwB) hii' hs1 hs2 hd'
-      · intro j v hrec
+      · intro j v hrec _
         have hrec' : S.RecvsOn (M.simage p_sessB) (bPref hwB (chainB t)) j 0 v :=
           hrec
         obtain ⟨i, hd', hs'⟩ := chainDlvC_receipts hrec'
@@ -241,13 +241,13 @@ theorem chainSysRun {M : CodeModel} {hwC hwB : S.SHw}
       · intro i j v hd hs
         have hd' : chainDlvB (chainC t) i = some j := hd
         have hs' : S.SendsOn (M.simage p_sessB) (bPref hwB (chainB t)) i 0 v := hs
-        exact chainDlvB_recvs hd' hs'
-      · intro i i' j' v v' hii' hs hs' hd
+        exact ⟨v, chainDlvB_recvs hd' hs', fun _ => rfl⟩
+      · intro i i' j' v v' hii' hs hs' hd _
         have hd' : chainDlvB (chainC t) i' = some j' := hd
         have hs1 : S.SendsOn (M.simage p_sessB) (bPref hwB (chainB t)) i 0 v := hs
         have hs2 : S.SendsOn (M.simage p_sessB) (bPref hwB (chainB t)) i' 0 v' := hs'
         exact chainDlvB_inorder (hwC := hwC) hii' hs1 hs2 hd'
-      · intro j v hrec
+      · intro j v hrec _
         have hrec' : S.RecvsOn (M.simage p_sessC) (cPref hwC (chainC t)) j 0 v :=
           hrec
         obtain ⟨i, hd', hs'⟩ := chainDlvB_receipts hrec'

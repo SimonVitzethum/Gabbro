@@ -35,23 +35,23 @@ def PMRefInv (s : State) : Prop :=
 /-- The invariant of control states reachable at `p_preempt`. -/
 def PmInv (u : CSys) : Prop :=
   PMRefInv u.ref ∧
-  ((u.ctl 0).pc = 1 ∨ (u.ctl 0).pc = 2 ∨ (u.ctl 0).pc = 3 ∨ (u.ctl 0).pc = 4 ∨
-    (u.ctl 0).pc = 5 ∨ (u.ctl 0).pc = 6 ∨ (u.ctl 0).pc = 7) ∧
-  ((u.ctl 0).pc = 1 ∨ (u.ctl 0).pc = 2 ∨ (u.ctl 0).pc = 3 → u.ref.started 2 = false) ∧
-  ((u.ctl 0).pc = 5 ∨ (u.ctl 0).pc = 6 ∨ (u.ctl 0).pc = 7 → u.ref.ended 2 = true) ∧
-  ((u.ctl 0).pc = 1 ∨ (u.ctl 0).pc = 2 ∨ (u.ctl 0).pc = 3 ∨ (u.ctl 0).pc = 4 →
-    u.ref.ended 2 = false) ∧
+  ((u.ctl 0).pc = 4 ∨ (u.ctl 0).pc = 5 ∨ (u.ctl 0).pc = 6 ∨ (u.ctl 0).pc = 7 ∨
+    (u.ctl 0).pc = 8 ∨ (u.ctl 0).pc = 9 ∨ (u.ctl 0).pc = 10) ∧
+  ((u.ctl 0).pc = 4 ∨ (u.ctl 0).pc = 5 ∨ (u.ctl 0).pc = 6 → u.ref.started 2 = false) ∧
+  ((u.ctl 0).pc = 8 ∨ (u.ctl 0).pc = 9 ∨ (u.ctl 0).pc = 10 → u.ref.ended 2 = true) ∧
   ((u.ctl 0).pc = 4 ∨ (u.ctl 0).pc = 5 ∨ (u.ctl 0).pc = 6 ∨ (u.ctl 0).pc = 7 →
+    u.ref.ended 2 = false) ∧
+  ((u.ctl 0).pc = 7 ∨ (u.ctl 0).pc = 8 ∨ (u.ctl 0).pc = 9 ∨ (u.ctl 0).pc = 10 →
     u.ref.started 2 = true) ∧
-  (u.ref.ended 0 = false ∨ (u.ctl 0).pc = 7) ∧
-  ((u.ctl 2).pc = 8 ∨ (u.ctl 2).pc = 9) ∧ (∀ c, c ≠ 0 ∧ c ≠ 2 → (u.ctl c).pc = 1) ∧
+  (u.ref.ended 0 = false ∨ (u.ctl 0).pc = 10) ∧
+  ((u.ctl 2).pc = 11 ∨ (u.ctl 2).pc = 12) ∧ (∀ c, c ≠ 0 ∧ c ≠ 2 → (u.ctl c).pc = 4) ∧
   (∀ c r, (u.ctl c).reg r =
-      (if c = 0 ∧ r = 0 ∧ ((u.ctl 0).pc = 2 ∨ (u.ctl 0).pc = 3 ∨ (u.ctl 0).pc = 4) then 2 else 0) ∧
-    (u.ctl c).lab r = (if c = 0 ∧ r = 0 ∧ (u.ctl 0).pc = 5 then 1 <<< 64 else 0) ∧
+      (if c = 0 ∧ r = 0 ∧ ((u.ctl 0).pc = 5 ∨ (u.ctl 0).pc = 6 ∨ (u.ctl 0).pc = 7) then 2 else 0) ∧
+    (u.ctl c).lab r = (if c = 0 ∧ r = 0 ∧ (u.ctl 0).pc = 8 then 1 <<< 64 else 0) ∧
     (u.ctl c).rel r = false ∧ (u.ctl c).cap r = noCap ∧
     (u.ctl c).msg r = none ∧ (u.ctl c).capLab r = 0 ∧ (u.ctl c).msgLab r = 0 ∧
     (u.ctl c).taken r = 0 ∧ (u.ctl c).ctl = []) ∧
-  ((u.ctl 0).pc = 4 ∨ (u.ctl 0).pc = 5 ∨ (u.ctl 0).pc = 6 ∨ (u.ctl 0).pc = 7 →
+  ((u.ctl 0).pc = 7 ∨ (u.ctl 0).pc = 8 ∨ (u.ctl 0).pc = 9 ∨ (u.ctl 0).pc = 10 →
     u.ref.spawner 2 = some 0)
 
 /-- A reference step of a run at `p_preempt`. -/
@@ -64,8 +64,8 @@ def PmAllowedStep (r : Step) : Prop :=
   (∃ c m, r = .recv c m ∧ (c = 0 ∨ c = 2) ∧ m.label = 0 ∧ m.payload < 2 ^ 64) ∨
   r = .crash ∨ (∃ l, r = .writeBack l) ∨
   (∃ c pc n cell w sc ds, r = .spec c pc n cell w sc ds ∧
-    ((c = 0 ∧ (pc = 1 ∨ pc = 2 ∨ pc = 3 ∨ pc = 4 ∨ pc = 5 ∨ pc = 6 ∨ pc = 7)) ∨
-      (c = 2 ∧ (pc = 8 ∨ pc = 9)))) ∨
+    ((c = 0 ∧ (pc = 4 ∨ pc = 5 ∨ pc = 6 ∨ pc = 7 ∨ pc = 8 ∨ pc = 9 ∨ pc = 10)) ∨
+      (c = 2 ∧ (pc = 11 ∨ pc = 12)))) ∨
   ∃ cell w, r = .noise cell w
 
 /-- An event at `p_preempt`: an instruction act of context `0` (invisible `const`s, the sends,
@@ -74,26 +74,26 @@ def PmAllowedStep (r : Step) : Prop :=
     context `2` is not yet started, and the preempt act that it is started and not ended. -/
 def PmEvForm (u : CSys) (e : Option CEv) : Prop :=
   (∃ d cell w, e = some (.act 0 none false d cell w false) ∧
-    ((u.ctl 0).pc = 1 ∨ (u.ctl 0).pc = 5)) ∨
+    ((u.ctl 0).pc = 4 ∨ (u.ctl 0).pc = 8)) ∨
   (∃ d cell w, e = some (.act 0 (some (.send 0 ⟨2, 0, 2⟩ 0 false none)) true d cell w false) ∧
-    (u.ctl 0).pc = 2) ∨
+    (u.ctl 0).pc = 5) ∨
   (∃ d cell w, e = some (.act 0 (some (.send 0 ⟨0, 0, 0⟩ 0 false none)) true d cell w false) ∧
-    (u.ctl 0).pc = 6) ∨
+    (u.ctl 0).pc = 9) ∨
   (∃ d cell w, e = some (.act 0 (some (.spawn 0 2 0)) true d cell w false) ∧
-    (u.ctl 0).pc = 3 ∧ u.ref.started 2 = false) ∨
+    (u.ctl 0).pc = 6 ∧ u.ref.started 2 = false) ∨
   (∃ d cell w, e = some (.act 0 (some (.preempt 0 2)) true d cell w false) ∧
-    (u.ctl 0).pc = 4 ∧ u.ref.started 2 = true ∧ u.ref.ended 2 = false) ∨
+    (u.ctl 0).pc = 7 ∧ u.ref.started 2 = true ∧ u.ref.ended 2 = false) ∨
   (∃ d cell w, e = some (.act 0 (some (.endCtx 0)) true d cell w false) ∧
-    (u.ctl 0).pc = 7) ∨
+    (u.ctl 0).pc = 10) ∨
   (∃ d cell w, e = some (.act 2 (some (.send 2 ⟨0, 0, 0⟩ 0 false none)) true d cell w false) ∧
-    (u.ctl 2).pc = 8) ∨
-  (∃ d cell w, e = some (.act 2 none false d cell w false) ∧ (u.ctl 2).pc = 9) ∨
+    (u.ctl 2).pc = 11) ∨
+  (∃ d cell w, e = some (.act 2 none false d cell w false) ∧ (u.ctl 2).pc = 12) ∨
   (∃ c m, e = some (.env (.recv c m)) ∧ (c = 0 ∨ c = 2) ∧ m.label = 0 ∧
     m.payload < 2 ^ 64) ∨
   e = some (.env .crash) ∨ (∃ l, e = some (.env (.writeBack l))) ∨
   (∃ c pc n cell w sc ds, e = some (.spec c pc n cell w sc ds) ∧
-    ((c = 0 ∧ (pc = 1 ∨ pc = 2 ∨ pc = 3 ∨ pc = 4 ∨ pc = 5 ∨ pc = 6 ∨ pc = 7)) ∨
-      (c = 2 ∧ (pc = 8 ∨ pc = 9)))) ∨
+    ((c = 0 ∧ (pc = 4 ∨ pc = 5 ∨ pc = 6 ∨ pc = 7 ∨ pc = 8 ∨ pc = 9 ∨ pc = 10)) ∨
+      (c = 2 ∧ (pc = 11 ∨ pc = 12)))) ∨
   ∃ cell w, e = some (.noise cell w)
 
 /-- The reference invariant at the start state of `p_preempt`. -/
@@ -115,9 +115,9 @@ theorem pmInv_init : PmInv (codeInit (elaborateText p_preempt)
     (domainsOfText p_preempt) none) := by
   obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hdomains, -⟩ :=
     pPreempt_declAt
-  have hpc0 : (Ctl.init (elaborateText p_preempt) 0).pc = 1 := by
+  have hpc0 : (Ctl.init (elaborateText p_preempt) 0).pc = 4 := by
     simp only [Ctl.init, pPreempt_entry_all, show ¬ ((0 : Nat) = 2) by omega, ↓reduceIte]
-  have hpc2 : (Ctl.init (elaborateText p_preempt) 2).pc = 8 := by
+  have hpc2 : (Ctl.init (elaborateText p_preempt) 2).pc = 11 := by
     simp only [Ctl.init, pPreempt_entry_all, ↓reduceIte]
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · show PMRefInv (State.empty (domainsOfText p_preempt) none)
@@ -129,7 +129,7 @@ theorem pmInv_init : PmInv (codeInit (elaborateText p_preempt)
   · intro h
     exfalso
     have hpc0' : ((codeInit (elaborateText p_preempt) (domainsOfText p_preempt) none).ctl 0).pc
-        = 1 := hpc0
+        = 4 := hpc0
     rw [hpc0'] at h
     rcases h with h | h | h <;> omega
   · intro _
@@ -137,29 +137,29 @@ theorem pmInv_init : PmInv (codeInit (elaborateText p_preempt)
   · intro h
     exfalso
     have hpc0' : ((codeInit (elaborateText p_preempt) (domainsOfText p_preempt) none).ctl 0).pc
-        = 1 := hpc0
+        = 4 := hpc0
     rw [hpc0'] at h
     rcases h with h | h | h | h <;> omega
   · exact Or.inl rfl
   · exact Or.inl hpc2
   · intro c hc
-    show (Ctl.init (elaborateText p_preempt) c).pc = 1
+    show (Ctl.init (elaborateText p_preempt) c).pc = 4
     simp only [Ctl.init, pPreempt_entry_all, hc.2, ↓reduceIte]
   · intro c r
     have hreg : (Ctl.init (elaborateText p_preempt) c).reg r = 0 := rfl
     refine ⟨?_, ?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-    · show (0 : Nat) = if c = 0 ∧ r = 0 ∧ ((Ctl.init (elaborateText p_preempt) 0).pc = 2 ∨
-          (Ctl.init (elaborateText p_preempt) 0).pc = 3 ∨ (Ctl.init (elaborateText p_preempt) 0).pc = 4)
+    · show (0 : Nat) = if c = 0 ∧ r = 0 ∧ ((Ctl.init (elaborateText p_preempt) 0).pc = 5 ∨
+          (Ctl.init (elaborateText p_preempt) 0).pc = 6 ∨ (Ctl.init (elaborateText p_preempt) 0).pc = 7)
         then 2 else 0
-      by_cases hcond : c = 0 ∧ r = 0 ∧ ((Ctl.init (elaborateText p_preempt) 0).pc = 2 ∨
-          (Ctl.init (elaborateText p_preempt) 0).pc = 3 ∨ (Ctl.init (elaborateText p_preempt) 0).pc = 4)
+      by_cases hcond : c = 0 ∧ r = 0 ∧ ((Ctl.init (elaborateText p_preempt) 0).pc = 5 ∨
+          (Ctl.init (elaborateText p_preempt) 0).pc = 6 ∨ (Ctl.init (elaborateText p_preempt) 0).pc = 7)
       · exfalso
         rw [hpc0] at hcond
         rcases hcond.2.2 with h1 | h1 | h1 <;> omega
       · simp only [hcond, ↓reduceIte]
-    · show (0 : Nat) = if c = 0 ∧ r = 0 ∧ (Ctl.init (elaborateText p_preempt) 0).pc = 5
+    · show (0 : Nat) = if c = 0 ∧ r = 0 ∧ (Ctl.init (elaborateText p_preempt) 0).pc = 8
         then 1 <<< 64 else 0
-      by_cases hcond : c = 0 ∧ r = 0 ∧ (Ctl.init (elaborateText p_preempt) 0).pc = 5
+      by_cases hcond : c = 0 ∧ r = 0 ∧ (Ctl.init (elaborateText p_preempt) 0).pc = 8
       · exfalso
         rw [hpc0] at hcond
         omega
@@ -167,7 +167,7 @@ theorem pmInv_init : PmInv (codeInit (elaborateText p_preempt)
   · intro h
     exfalso
     have hpc0' : ((codeInit (elaborateText p_preempt) (domainsOfText p_preempt) none).ctl 0).pc
-        = 1 := hpc0
+        = 4 := hpc0
     rw [hpc0'] at h
     rcases h with h | h | h | h <;> omega
 
@@ -322,7 +322,7 @@ theorem pm_ctx_started {u : CSys} (hu : PmInv u) {c : Ctx} (hst : u.ref.started 
 theorem pm_started_zero {u : CSys} (hu : PmInv u) : u.ref.started 0 = true := hu.1.1
 
 /-- Context `0` has not ended in an invariant state at an address before its `stop`. -/
-theorem pm_not_ended_zero {u : CSys} (hu : PmInv u) (hpc : (u.ctl 0).pc ≠ 7) :
+theorem pm_not_ended_zero {u : CSys} (hu : PmInv u) (hpc : (u.ctl 0).pc ≠ 10) :
     u.ref.ended 0 = false := by
   rcases hu.2.2.2.2.2.2.1 with h | h
   · exact h

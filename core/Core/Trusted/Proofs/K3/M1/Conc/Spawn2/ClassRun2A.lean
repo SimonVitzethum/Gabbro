@@ -60,9 +60,9 @@ theorem pm_act2_class {h : Hw} {u : CSys} (hu : PmInv u) {i : Instr} {r : Option
     rcases hpc2d with h' | h' <;> omega
   · -- send at 8 for context 2
     cases hexec
-    have hvpc : ((upd u.ctl 2 ((u.ctl 2).atJoin (elaborateText p_preempt)).next) 2).pc = 9 := by
+    have hvpc : ((upd u.ctl 2 ((u.ctl 2).atJoin (elaborateText p_preempt)).next) 2).pc = 12 := by
       rw [updAtSelf]
-      show ((u.ctl 2).atJoin (elaborateText p_preempt)).pc + 1 = 9
+      show ((u.ctl 2).atJoin (elaborateText p_preempt)).pc + 1 = 12
       rw [haj2.1, hpc]
     have hregA2 : ((u.ctl 2).atJoin (elaborateText p_preempt)).reg 0 = 0 := by
       rw [haj2.2.1 0]
@@ -120,10 +120,10 @@ theorem pm_act2_class {h : Hw} {u : CSys} (hu : PmInv u) {i : Instr} {r : Option
   · -- jump at 9 for context 2
     cases hexec
     have hvpc : (upd u.ctl 2 ({ ((u.ctl 2).atJoin (elaborateText p_preempt))
-        with pc := 8 }) 2).pc = 8 := by
+        with pc := 11 }) 2).pc = 11 := by
       rw [updAtSelf]
     have hpc0eq : (upd u.ctl 2 ({ ((u.ctl 2).atJoin (elaborateText p_preempt))
-        with pc := 8 }) 0).pc = (u.ctl 0).pc := by
+        with pc := 11 }) 0).pc = (u.ctl 0).pc := by
       rw [updAtOther _ _ (show (0 : Ctx) ≠ 2 from by decide)]
     refine ⟨⟨pmRefInv_tick href _ _ false, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
       pmRegs_jump2 hu', ?_⟩, ?_, ?_⟩
@@ -145,19 +145,19 @@ theorem pm_act2_class {h : Hw} {u : CSys} (hu : PmInv u) {i : Instr} {r : Option
       exact hpcOther c hc
     · intro h
       exact hspw (hpc0eq ▸ h)
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h.dur (.jump 8)
-        (u.uarch (h.timingCell (u.ref.dom 2))) (ctlView (u.ctl 2) (.jump 8)),
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h.dur (.jump 11)
+        (u.uarch (h.timingCell (u.ref.dom 2))) (ctlView (u.ctl 2) (.jump 11)),
         h.timingCell (u.ref.dom 2),
-        h.touch (u.uarch (h.timingCell (u.ref.dom 2))) (.jump 8)
+        h.touch (u.uarch (h.timingCell (u.ref.dom 2))) (.jump 11)
         (touchOf (u.ctl 2) ({ ((u.ctl 2).atJoin (elaborateText p_preempt))
-          with pc := 8 }) (.jump 8)), by
+          with pc := 11 }) (.jump 11)), by
         simp only [visibleTo, Instr.readsArrival], hpc⟩)))))))
-    · exact pm_allowed_emit (u := u) (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h.dur (.jump 8)
-        (u.uarch (h.timingCell (u.ref.dom 2))) (ctlView (u.ctl 2) (.jump 8)),
+    · exact pm_allowed_emit (u := u) (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h.dur (.jump 11)
+        (u.uarch (h.timingCell (u.ref.dom 2))) (ctlView (u.ctl 2) (.jump 11)),
         h.timingCell (u.ref.dom 2),
-        h.touch (u.uarch (h.timingCell (u.ref.dom 2))) (.jump 8)
+        h.touch (u.uarch (h.timingCell (u.ref.dom 2))) (.jump 11)
         (touchOf (u.ctl 2) ({ ((u.ctl 2).atJoin (elaborateText p_preempt))
-          with pc := 8 }) (.jump 8)), by
+          with pc := 11 }) (.jump 11)), by
         simp only [visibleTo, Instr.readsArrival], hpc⟩))))))))
 
 /-- The environment steps at `p_preempt` keep the invariant, are classified, and emit

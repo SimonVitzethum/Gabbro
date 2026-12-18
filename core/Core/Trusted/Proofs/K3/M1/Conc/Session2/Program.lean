@@ -51,11 +51,12 @@ theorem outBody_sites (head : Nat) : sitesOf (printTextOf [] (outBody head)) =
 
 /-- The header of `p_sessC`: channel `0`, question `0`, the caller side of the
     session, exactly as for `p_sessA`. -/
-def pSessCD : List DeclLine := [.session 0 0 false [(0, false, 0, 0), (0, true, 0, 0)]]
+def pSessCD : List DeclLine :=
+  [.session 0 0 false [(0, false, 0, 0), (0, true, 0, 0)], .row 7, .row 3, .row 18]
 
 /-- The body of `p_sessC`: the output-first echo loop, its head at absolute line
-    `2`. -/
-def pSessCS : List Stmt := outBody 1
+    `5`. -/
+def pSessCS : List Stmt := outBody 4
 
 /-- The output-first caller-side session program. -/
 def p_sessC : String := printTextOf pSessCD pSessCS
@@ -66,17 +67,16 @@ theorem pSessC_ne : pSessCD.length + pSessCS.length ≠ 0 := by
 theorem pSessC_declPrintable : ∀ d ∈ pSessCD, DeclPrintable d := by
   intro d hd
   simp only [pSessCD, List.mem_cons, List.not_mem_nil, or_false] at hd
-  rcases hd with rfl
-  exact True.intro
+  rcases hd with rfl | rfl | rfl | rfl <;> exact True.intro
 
-theorem pSessC_textOk : ∀ s ∈ pSessCS, StmtTextOk s := outBody_textOk 1
+theorem pSessC_textOk : ∀ s ∈ pSessCS, StmtTextOk s := outBody_textOk 4
 
 theorem pSessC_code : ∀ i s, pSessCS[i]? = some s →
     (elaborateText p_sessC).instr (pSessCD.length + i) =
       some (elaborateStmt (namedRegs p_sessC) s) :=
   fun i s hs => elaborateText_printTextOf_instr pSessC_textOk pSessC_ne hs
 
-theorem pSessC_text : declLines p_sessC = pSessCD ∧ rowsOfText p_sessC = [] ∧
+theorem pSessC_text : declLines p_sessC = pSessCD ∧ rowsOfText p_sessC = [7, 3, 18] ∧
     osOfText p_sessC = 0 ∧ entriesOfText p_sessC = [] ∧ durableOfText p_sessC = none := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;>
     simp only [p_sessC, declLines_printTextOf pSessC_declPrintable pSessC_textOk pSessC_ne,

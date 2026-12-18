@@ -116,7 +116,7 @@ theorem threadSurv_corr_sj {rs rs' : List Step} (hcorr : SjCorrSteps rs rs') :
 theorem sj_started1_eq_of_pc_eq {s s' : CSys} (hs : SjInv s) (hs' : SjInv s')
     (hpc : (s.ctl 0).pc = (s'.ctl 0).pc) :
     s.ref.started 1 = s'.ref.started 1 := by
-  by_cases hsmall : (s.ctl 0).pc = 1 ∨ (s.ctl 0).pc = 2 ∨ (s.ctl 0).pc = 3
+  by_cases hsmall : (s.ctl 0).pc = 4 ∨ (s.ctl 0).pc = 5 ∨ (s.ctl 0).pc = 6
   · rw [hs.2.2.1 hsmall, hs'.2.2.1 (by rw [← hpc]; exact hsmall)]
   · have hmem := hs.2.1
     rw [hs.2.2.2.2.1 (by omega), hs'.2.2.2.2.1 (by omega)]
@@ -141,7 +141,7 @@ theorem sj_stop_started_ended {h : Hw} {u v : CSys} {d cell w : Nat} {rd : Bool}
 
 /-- The send step emitted at context `0` of `p_spawnjoin` in the form the execution rule
     produces. -/
-theorem sj_send_step_eq {u : CSys} (hu : SjInv u) (hpcne : (u.ctl 0).pc ≠ 1) :
+theorem sj_send_step_eq {u : CSys} (hu : SjInv u) (hpcne : (u.ctl 0).pc ≠ 4) :
     (some (.send 0 ⟨1, 0, 1⟩ 0 false none) : Option Step) =
       some (.send 0 ⟨((u.ctl 0).atJoin (elaborateText p_spawnjoin)).reg 0,
         joinLabel (joinLabel (joinLabel 0
@@ -212,13 +212,13 @@ theorem sj_act_send_pc_ended {h : Hw} {u v : CSys} {d cell w : Nat} {rd : Bool}
       rw [haj.1]
     · cases hexec
 
-/-- After a spawn step of context `0` the address is `4` and context `1` is as ended as
+/-- After a spawn step of context `0` the address is `7` and context `1` is as ended as
     before. -/
 theorem sj_act_spawn_pc_ended {h : Hw} {u v : CSys} {d cell w : Nat} {rd : Bool}
     (hu : SjInv u)
     (hs : CStep (elaborateText p_spawnjoin) (Decl.ofText p_spawnjoin) h u
       (some (.act 0 (some (.spawn 0 1 0)) true d cell w rd)) v) :
-    (v.ctl 0).pc = 4 ∧ v.ref.ended 1 = u.ref.ended 1 := by
+    (v.ctl 0).pc = 7 ∧ v.ref.ended 1 = u.ref.ended 1 := by
   cases hs with
   | act _ _ _ _ hinstr hexec =>
     obtain ⟨-, -, -, -, -, -, -, -, hctl0⟩ := hu.2.2.2.2.2.2.2 0 0
@@ -228,7 +228,7 @@ theorem sj_act_spawn_pc_ended {h : Hw} {u v : CSys} {d cell w : Nat} {rd : Bool}
       pSpawnJoin_instr_cases _ _ hinstr
     · cases hexec
     · cases hexec
-    · have hpcne : (u.ctl 0).pc ≠ 1 := by omega
+    · have hpcne : (u.ctl 0).pc ≠ 4 := by omega
       have hregA : ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).reg 0 = 1 := by
         have hreg := sj_reg_zero hu
         rw [if_neg hpcne] at hreg
@@ -237,7 +237,7 @@ theorem sj_act_spawn_pc_ended {h : Hw} {u v : CSys} {d cell w : Nat} {rd : Bool}
       cases hexec
       refine ⟨?_, rfl⟩
       simp only [upd, ↓reduceIte]
-      show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).pc + 1 = 4
+      show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).pc + 1 = 7
       rw [haj.1, hpc']
     · cases hexec
     · cases hexec

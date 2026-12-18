@@ -177,7 +177,7 @@ theorem k3_s_refinesIdeal {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p
   obtain ⟨obs, hirun, hobs, -⟩ :=
     s_group_auxS hos hhw _ _ rfl (p0_inv_start os) hout hpath
   refine ⟨s, obs, hirun, ?_, ?_⟩
-  · exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Perm.refl _⟩
+  · exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Perm.refl _⟩
   · rw [hobs]
     exact IdealRun.Hoist.refl _
 

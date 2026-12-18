@@ -20,7 +20,7 @@ open Gabbro.Core.Axiomatic
   the ending bound of `k3m1_ends_probGuaranteesS` keeps that probability below `1`.
 -/
 
-/-- One S hardware choice admitted by the rows `[7, 7, 3]` of `p_ends`, with a
+/-- One S hardware choice admitted by the rows `[7, 3, 18]` of `p_ends`, with a
     one-store buffer bound and no faults, crashes or cpu faults. -/
 theorem ends_hwOkS_exists {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hf : M.srules.forms p_ends = [p_ends]) (ht : M.srules.template p_ends = endsTemplate) :
@@ -32,8 +32,8 @@ theorem ends_hwOkS_exists {M : CodeModel} (hE : M.elaborate = elaborateText)
     hash := h.hash, mac := h.mac, keyOf := h.keyOf,
     retAddr := fun i => i % 2 ^ 32, doit := true, fixedFreq := true, valPrefetch := false,
     specBarrier := true, specFollowsCode := true, sampling := false, bufLimit := some 0,
-    pageBytes := 4096, confined := fun _ => false } with hwdef
-  have hrows : M.rowsOfS p_ends = [7, 7, 3] := by
+    pageBytes := 4096, confined := fun _ => false, imageIntact := true } with hwdef
+  have hrows : M.rowsOfS p_ends = [7, 3, 18, 17] := by
     simp only [CodeModel.rowsOfS, ends_rowsOf hE]
   have hcode17 : ∀ a, 17 ≤ a → (M.simage p_ends).code a = none := by
     intro a ha
@@ -42,17 +42,21 @@ theorem ends_hwOkS_exists {M : CodeModel} (hE : M.elaborate = elaborateText)
       List.getElem?_eq_none_iff.mpr (by rw [endsTemplate_length]; exact ha)
     rw [hnone]
     rfl
-  refine ⟨hw, ⟨h, fun i hi => ?_, hplat, rfl, rfl, rfl, ?_, rfl, (fun hc => by cases hc),
+  set h' : Hw := { h with freshRandom := true } with hh'def
+  refine ⟨hw, ⟨h', fun i hi => ?_, hplat, rfl, rfl, rfl, ?_, rfl, (fun hc => by cases hc),
     (fun hc => by cases hc), (fun hc => by cases hc),
     fun i => Nat.mod_lt i (by omega), fun i j hi hj hij => ?_,
-    fun hcon => ?_, fun hcon => ?_, fun hcon => ?_, fun hcon => ?_, rfl, ⟨0, rfl⟩,
+    fun hcon => ?_, fun hcon => ?_, fun hcon => ?_, fun hcon => ?_, (fun _ => rfl), (fun _ => rfl), ⟨0, rfl⟩,
     fun c => ?_, rfl⟩, rfl, rfl, ⟨0, rfl⟩⟩
   · rw [hrows] at hi
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-    rcases hi with rfl | rfl | rfl
-    · exact hholds 7 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))
-    · exact hholds 7 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))
+    rcases hi with rfl | rfl | rfl | rfl
+    · exact hholds 7 (List.mem_cons_of_mem 3 (List.mem_cons_of_mem 5 List.mem_cons_self))
     · exact hholds 3 List.mem_cons_self
+    · exact hholds 18 (List.mem_cons_of_mem 3 (List.mem_cons_of_mem 5
+        (List.mem_cons_of_mem 7 (List.mem_cons_of_mem 10 (List.mem_cons_of_mem 12
+          (List.mem_cons_of_mem 15 List.mem_cons_self))))))
+    · exact rfl
   · show (4096 : Nat) = 8 * h.pageWords
     rw [hpage]
   · have hi17 : i < 17 := by
@@ -69,19 +73,19 @@ theorem ends_hwOkS_exists {M : CodeModel} (hE : M.elaborate = elaborateText)
   · obtain ⟨i, hi, hi5⟩ := hcon
     rw [hrows] at hi
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-    rcases hi with rfl | rfl | rfl <;> omega
+    rcases hi with rfl | rfl | rfl | rfl <;> omega
   · obtain ⟨i, hi, hi10⟩ := hcon
-    have hi' : i ∈ ([7, 7, 3] : List Nat) := hrows ▸ hi
+    have hi' : i ∈ ([7, 3, 18, 17] : List Nat) := hrows ▸ hi
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi'
-    rcases hi' with rfl | rfl | rfl <;> omega
+    rcases hi' with rfl | rfl | rfl | rfl <;> omega
   · obtain ⟨i, hi, hi15⟩ := hcon
-    have hi' : i ∈ ([7, 7, 3] : List Nat) := hrows ▸ hi
+    have hi' : i ∈ ([7, 3, 18, 17] : List Nat) := hrows ▸ hi
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi'
-    rcases hi' with rfl | rfl | rfl <;> omega
+    rcases hi' with rfl | rfl | rfl | rfl <;> omega
   · obtain ⟨i, hi, hi12⟩ := hcon
-    have hi' : i ∈ ([7, 7, 3] : List Nat) := hrows ▸ hi
+    have hi' : i ∈ ([7, 3, 18, 17] : List Nat) := hrows ▸ hi
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi'
-    rcases hi' with rfl | rfl | rfl <;> omega
+    rcases hi' with rfl | rfl | rfl | rfl <;> omega
   · constructor
     · intro hc
       cases hc
@@ -89,7 +93,7 @@ theorem ends_hwOkS_exists {M : CodeModel} (hE : M.elaborate = elaborateText)
       obtain ⟨i, hi, hi0, -⟩ := hcon
       rw [hrows] at hi
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-      rcases hi with rfl | rfl | rfl <;> omega
+      rcases hi with rfl | rfl | rfl | rfl <;> omega
 
 /-- The schedule's pick at an executed `movRI`. -/
 theorem schedPick_exec_movRI {img : S.SImage} {os : S.Os} {hw : S.SHw}
@@ -154,7 +158,7 @@ theorem schedPick_wait {img : S.SImage} {os : S.Os} {hw : S.SHw}
       (some (.wait 0), ⟨fun j => if j = 0 then some { t with blocked := true }
         else (S.lastS os h).threads j, (S.lastS os h).mem, (S.lastS os h).durable,
         (S.lastS os h).stale, (S.lastS os h).starts, (S.lastS os h).quot,
-        (S.lastS os h).flushing, (S.lastS os h).mapped, (S.lastS os h).offer⟩) := by
+        (S.lastS os h).flushing, (S.lastS os h).mapped, (S.lastS os h).offer, (S.lastS os h).hist, (S.lastS os h).stopping⟩) := by
   simp only [schedPick, ht0, hdonef, Bool.false_eq_true, hcode, hrax0, hblockedf,
     ↓reduceIte]
 
@@ -181,9 +185,9 @@ theorem schedPick_call_input {img : S.SImage} {os : S.Os} {hw : S.SHw}
     (hcode : img.code t.rip = some .syscall) (hrax0 : t.reg .rax = 0)
     (hblockedf : ¬ t.blocked = false) (hoffer : (0, t.reg .rax) ∈ (S.lastS os h).offer) :
     schedPick img os hw hos privQ privA h =
-      (some (.call 0 0 t.args (answerOf hos privQ privA 0 t.args (t.view (S.lastS os h).mem)
+      (some (.call 0 0 t.args (answerOf hos (S.lastS os h).hist privQ privA 0 t.args (t.view (S.lastS os h).mem)
         (S.lastS os h).mapped) []), S.callState os hw (S.lastS os h) 0 t
-        (answerOf hos privQ privA 0 t.args (t.view (S.lastS os h).mem)
+        (answerOf hos (S.lastS os h).hist privQ privA 0 t.args (t.view (S.lastS os h).mem)
           (S.lastS os h).mapped) []) := by
   have hoffer0 : (0, 0) ∈ (S.lastS os h).offer := by
     rw [hrax0] at hoffer
@@ -198,10 +202,10 @@ theorem schedPick_call_other {img : S.SImage} {os : S.Os} {hw : S.SHw}
     {t : S.Thread} (ht0 : (S.lastS os h).threads 0 = some t) (hdonef : t.done = false)
     (hcode : img.code t.rip = some .syscall) (hrax0 : ¬ t.reg .rax = 0) :
     schedPick img os hw hos privQ privA h =
-      (some (.call 0 (t.reg .rax) t.args (answerOf hos privQ privA (t.reg .rax) t.args
+      (some (.call 0 (t.reg .rax) t.args (answerOf hos (S.lastS os h).hist privQ privA (t.reg .rax) t.args
         (t.view (S.lastS os h).mem) (S.lastS os h).mapped) []),
         S.callState os hw (S.lastS os h) 0 t
-        (answerOf hos privQ privA (t.reg .rax) t.args (t.view (S.lastS os h).mem)
+        (answerOf hos (S.lastS os h).hist privQ privA (t.reg .rax) t.args (t.view (S.lastS os h).mem)
           (S.lastS os h).mapped) []) := by
   simp only [schedPick, ht0, hdonef, Bool.false_eq_true, hcode, hrax0, ↓reduceIte]
 

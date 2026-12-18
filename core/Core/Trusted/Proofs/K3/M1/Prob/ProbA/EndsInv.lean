@@ -28,96 +28,96 @@ theorem ends_code_eq {M : CodeModel} (hE : M.elaborate = elaborateText) :
 
 /-- The instruction at each address of `p_ends`. -/
 theorem ends_instr_elab : ∀ pc, (elaborateText p_ends).instr pc =
-    if pc = 2 then some (.ask 0)
-    else if pc = 3 then some (.take 1 0)
-    else if pc = 4 then some (.msgPayload 2 1)
-    else if pc = 5 then some (.branch 2 7)
-    else if pc = 6 then some .stop
+    if pc = 6 then some (.ask 0)
     else if pc = 7 then some (.take 1 0)
-    else if pc = 8 then some (.send 0 0 0 0 false none)
-    else if pc = 9 then some (.jump 7)
+    else if pc = 8 then some (.msgPayload 2 1)
+    else if pc = 9 then some (.branch 2 11)
+    else if pc = 10 then some .stop
+    else if pc = 11 then some (.take 1 0)
+    else if pc = 12 then some (.send 0 0 0 0 false none)
+    else if pc = 13 then some (.jump 11)
     else none := by
   intro pc
-  by_cases h2 : pc = 2
+  by_cases h2 : pc = 6
   · subst h2
     have hs : pEndsS[0]? = some (.ask (.num 0)) := by
       simp only [pEndsS, List.getElem?_cons_zero]
     have h := pEnds_code 0 _ hs
     simp only [↓reduceIte]
     exact h
-  · by_cases h3 : pc = 3
+  · by_cases h3 : pc = 7
     · subst h3
       have hs : pEndsS[1]? = some (.take (.num 1) (.num 0)) := by
         simp only [pEndsS, List.getElem?_cons_succ, List.getElem?_cons_zero]
       have h := pEnds_code 1 _ hs
-      have hlen : pEndsD.length + 1 = 3 := rfl
+      have hlen : pEndsD.length + 1 = 7 := rfl
       rw [hlen] at h
       simp only [h2, ↓reduceIte]
       exact h
-    · by_cases h4 : pc = 4
+    · by_cases h4 : pc = 8
       · subst h4
         have hs : pEndsS[2]? = some (.msgPayload (.num 2) (.num 1)) := by
           simp only [pEndsS, List.getElem?_cons_succ, List.getElem?_cons_zero]
         have h := pEnds_code 2 _ hs
-        have hlen : pEndsD.length + 2 = 4 := rfl
+        have hlen : pEndsD.length + 2 = 8 := rfl
         rw [hlen] at h
         simp only [h2, h3, ↓reduceIte]
         exact h
-      · by_cases h5 : pc = 5
+      · by_cases h5 : pc = 9
         · subst h5
-          have hs : pEndsS[3]? = some (.branch (.num 2) 7) := by
+          have hs : pEndsS[3]? = some (.branch (.num 2) 11) := by
             simp only [pEndsS, List.getElem?_cons_succ, List.getElem?_cons_zero]
           have h := pEnds_code 3 _ hs
-          have hlen : pEndsD.length + 3 = 5 := rfl
+          have hlen : pEndsD.length + 3 = 9 := rfl
           rw [hlen] at h
           simp only [h2, h3, h4, ↓reduceIte]
           exact h
-        · by_cases h6 : pc = 6
+        · by_cases h6 : pc = 10
           · subst h6
             have hs : pEndsS[4]? = some .stop := by
               simp only [pEndsS, List.getElem?_cons_succ, List.getElem?_cons_zero]
             have h := pEnds_code 4 _ hs
-            have hlen : pEndsD.length + 4 = 6 := rfl
+            have hlen : pEndsD.length + 4 = 10 := rfl
             rw [hlen] at h
             simp only [h2, h3, h4, h5, ↓reduceIte]
             exact h
-          · by_cases h7 : pc = 7
+          · by_cases h7 : pc = 11
             · subst h7
               have hs : pEndsS[5]? = some (.take (.num 1) (.num 0)) := by
                 simp only [pEndsS, List.getElem?_cons_succ, List.getElem?_cons_zero]
               have h := pEnds_code 5 _ hs
-              have hlen : pEndsD.length + 5 = 7 := rfl
+              have hlen : pEndsD.length + 5 = 11 := rfl
               rw [hlen] at h
               simp only [h2, h3, h4, h5, h6, ↓reduceIte]
               exact h
-            · by_cases h8 : pc = 8
+            · by_cases h8 : pc = 12
               · subst h8
                 have hs : pEndsS[6]? = some (.send (.num 0) (.num 0) 0 0 false none) := by
                   simp only [pEndsS, List.getElem?_cons_succ, List.getElem?_cons_zero]
                 have h := pEnds_code 6 _ hs
-                have hlen : pEndsD.length + 6 = 8 := rfl
+                have hlen : pEndsD.length + 6 = 12 := rfl
                 rw [hlen] at h
                 simp only [h2, h3, h4, h5, h6, h7, ↓reduceIte]
                 exact h
-              · by_cases h9 : pc = 9
+              · by_cases h9 : pc = 13
                 · subst h9
-                  have hs : pEndsS[7]? = some (.jump 7) := by
+                  have hs : pEndsS[7]? = some (.jump 11) := by
                     simp only [pEndsS, List.getElem?_cons_succ, List.getElem?_cons_zero]
                   have h := pEnds_code 7 _ hs
-                  have hlen : pEndsD.length + 7 = 9 := rfl
+                  have hlen : pEndsD.length + 7 = 13 := rfl
                   rw [hlen] at h
                   simp only [h2, h3, h4, h5, h6, h7, h8, ↓reduceIte]
                   exact h
                 · simp only [h2, h3, h4, h5, h6, h7, h8, h9, ↓reduceIte]
-                  by_cases hlt : pc < 2
-                  · have hdlen : pEndsD.length = 2 := rfl
+                  by_cases hlt : pc < 6
+                  · have hdlen : pEndsD.length = 6 := rfl
                     have h := elaborateText_printTextOf_instr_header (ds := pEndsD)
                       (ss := pEndsS) pEnds_textOk pEnds_ne (j := pc) (by
                         rw [hdlen]; exact hlt)
                     exact h
-                  · have hge : 10 ≤ pc := by omega
-                    have hlen : (placed p_ends).length = 10 := by
-                      show (placed (printTextOf pEndsD pEndsS)).length = 10
+                  · have hge : 14 ≤ pc := by omega
+                    have hlen : (placed p_ends).length = 14 := by
+                      show (placed (printTextOf pEndsD pEndsS)).length = 14
                       rw [placed_printTextOf pEnds_textOk pEnds_ne]
                       simp only [List.length_map, List.length_range, pEndsD, pEndsS,
                         List.length_cons, List.length_nil]
@@ -127,11 +127,11 @@ theorem ends_instr_elab : ∀ pc, (elaborateText p_ends).instr pc =
                     rw [hnone]
                     rfl
 
-/-- Every context enters `p_ends` at its first body address `2`. -/
-theorem ends_entry_elab : ∀ c, (elaborateText p_ends).entry c = 2 := by
+/-- Every context enters `p_ends` at its first body address `6`. -/
+theorem ends_entry_elab : ∀ c, (elaborateText p_ends).entry c = 6 := by
   intro c
   have h := entry_printTextOf_default pEnds_declPrintable pEnds_textOk pEnds_ne c (by rfl)
-  have hdlen : pEndsD.length = 2 := rfl
+  have hdlen : pEndsD.length = 6 := rfl
   rw [hdlen] at h
   exact h
 
@@ -161,27 +161,27 @@ def MsgFrozen (u : CSys) : Prop :=
 def InvEnds (u : CSys) : Prop :=
   RefCore u.ref ∧ (∀ c, c ≠ 0 → u.ctl c = Ctl.init (elaborateText p_ends) c) ∧
   (∀ c, c ≠ 0 → u.ref.ended c = false) ∧ (u.ctl 0).reg 0 = 0 ∧ (u.ctl 0).reg 1 = 0 ∧
-  (((u.ctl 0).pc = 2 ∧ (u.ctl 0).reg 2 = 0 ∧ (u.ctl 0).msg 1 = none ∧
+  (((u.ctl 0).pc = 6 ∧ (u.ctl 0).reg 2 = 0 ∧ (u.ctl 0).msg 1 = none ∧
         u.ref.ended 0 = false ∧ True) ∨
-    ((u.ctl 0).pc = 3 ∧ (u.ctl 0).reg 2 = 0 ∧ (u.ctl 0).msg 1 = none ∧
+    ((u.ctl 0).pc = 7 ∧ (u.ctl 0).reg 2 = 0 ∧ (u.ctl 0).msg 1 = none ∧
         u.ref.ended 0 = false ∧ True) ∨
-    ((u.ctl 0).pc = 4 ∧ (u.ctl 0).reg 2 = 0 ∧ MsgFrozen u ∧
+    ((u.ctl 0).pc = 8 ∧ (u.ctl 0).reg 2 = 0 ∧ MsgFrozen u ∧
         u.ref.ended 0 = false ∧ True) ∨
-    ((u.ctl 0).pc = 5 ∧ (u.ctl 0).reg 2 = ((u.ctl 0).msg 1).elim 0 Msg.payload ∧
+    ((u.ctl 0).pc = 9 ∧ (u.ctl 0).reg 2 = ((u.ctl 0).msg 1).elim 0 Msg.payload ∧
         MsgFrozen u ∧ u.ref.ended 0 = false ∧ True) ∨
-    ((u.ctl 0).pc = 6 ∧ (u.ctl 0).reg 2 = 0 ∧
+    ((u.ctl 0).pc = 10 ∧ (u.ctl 0).reg 2 = 0 ∧
         ((u.ctl 0).msg 1 = none ∨ ∃ m, (u.ctl 0).msg 1 = some m ∧ m.payload = 0) ∧
         u.ref.ended 0 = false ∧ True) ∨
-    ((u.ctl 0).pc = 7 ∧ (u.ctl 0).reg 2 ≠ 0 ∧ MsgFrozen u ∧
+    ((u.ctl 0).pc = 11 ∧ (u.ctl 0).reg 2 ≠ 0 ∧ MsgFrozen u ∧
         u.ref.ended 0 = false ∧
         (∃ m, (0, m) ∈ u.ref.received ∧ m.qid = 0 ∧ m.payload = (u.ctl 0).reg 2)) ∨
-    ((u.ctl 0).pc = 8 ∧ (u.ctl 0).reg 2 ≠ 0 ∧ MsgFrozen u ∧
+    ((u.ctl 0).pc = 12 ∧ (u.ctl 0).reg 2 ≠ 0 ∧ MsgFrozen u ∧
         u.ref.ended 0 = false ∧
         (∃ m, (0, m) ∈ u.ref.received ∧ m.qid = 0 ∧ m.payload = (u.ctl 0).reg 2)) ∨
-    ((u.ctl 0).pc = 9 ∧ (u.ctl 0).reg 2 ≠ 0 ∧ MsgFrozen u ∧
+    ((u.ctl 0).pc = 13 ∧ (u.ctl 0).reg 2 ≠ 0 ∧ MsgFrozen u ∧
         u.ref.ended 0 = false ∧
         (∃ m, (0, m) ∈ u.ref.received ∧ m.qid = 0 ∧ m.payload = (u.ctl 0).reg 2)) ∨
-    ((u.ctl 0).pc = 6 ∧ (u.ctl 0).reg 2 = 0 ∧
+    ((u.ctl 0).pc = 10 ∧ (u.ctl 0).reg 2 = 0 ∧
         ((u.ctl 0).msg 1 = none ∨ ∃ m, (u.ctl 0).msg 1 = some m ∧ m.payload = 0) ∧
         u.ref.ended 0 = true ∧ True))
 
@@ -200,7 +200,7 @@ theorem invEnds_init {M : CodeModel} (hE : M.elaborate = elaborateText) :
   rw [hinit]
   refine ⟨refCore_init, fun c _ => rfl, fun c _ => rfl, rfl, rfl, Or.inl ⟨?_, rfl, rfl, rfl,
     True.intro⟩⟩
-  show (Ctl.init (elaborateText p_ends) 0).pc = 2
+  show (Ctl.init (elaborateText p_ends) 0).pc = 6
   simp only [Ctl.init, ends_entry_elab]
 
 /-- An answer to another question does not change the newest answer to `q`. -/

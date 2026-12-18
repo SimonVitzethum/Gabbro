@@ -19,10 +19,10 @@ open Gabbro.Core.Axiomatic
     the loop with its remembered nonzero answer. -/
 theorem endsPot_silent {C : Code}
     (hInstr : ∀ pc i, C.instr pc = some i →
-      (pc = 2 ∧ i = .ask 0) ∨ (pc = 3 ∧ i = .take 1 0) ∨
-      (pc = 4 ∧ i = .msgPayload 2 1) ∨ (pc = 5 ∧ i = .branch 2 7) ∨
-      (pc = 6 ∧ i = .stop) ∨ (pc = 7 ∧ i = .take 1 0) ∨
-      (pc = 8 ∧ i = .send 0 0 0 0 false none) ∨ (pc = 9 ∧ i = .jump 7))
+      (pc = 6 ∧ i = .ask 0) ∨ (pc = 7 ∧ i = .take 1 0) ∨
+      (pc = 8 ∧ i = .msgPayload 2 1) ∨ (pc = 9 ∧ i = .branch 2 11) ∨
+      (pc = 10 ∧ i = .stop) ∨ (pc = 11 ∧ i = .take 1 0) ∨
+      (pc = 12 ∧ i = .send 0 0 0 0 false none) ∨ (pc = 13 ∧ i = .jump 11))
     {x : Execution} {hashf : Nat → Nat → Nat} {n : Nat} {t t' : TCtl} {ins : Instr}
     {cell w : Nat}
     (ht : endsInvX x t) (hown : t.owed = none) (hins : C.instr t.pc = some ins)
@@ -43,14 +43,14 @@ theorem endsPot_silent {C : Code}
   · have hie : ins = .ask 0 := by
       obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
         ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
-        hInstr 2 ins (hins' 2 hpc) <;> first | exact h2 | cases h1
+        hInstr 6 ins (hins' 6 hpc) <;> first | exact h2 | cases h1
     rw [hie] at hs
     cases hs
   · rw [ho] at hown; cases hown
   · have hie : ins = .take 1 0 := by
       obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
         ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
-        hInstr 3 ins (hins' 3 hpc) <;> first | exact h2 | cases h1
+        hInstr 7 ins (hins' 7 hpc) <;> first | exact h2 | cases h1
     rw [hie] at hs
     cases hs with
     | take m q j msg hev hqid _ _ _ =>
@@ -63,7 +63,7 @@ theorem endsPot_silent {C : Code}
   · have hie : ins = .msgPayload 2 1 := by
       obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
         ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
-        hInstr 4 ins (hins' 4 hpc) <;> first | exact h2 | cases h1
+        hInstr 8 ins (hins' 8 hpc) <;> first | exact h2 | cases h1
     rw [hie] at hs
     cases hs with
     | msgPayload r m =>
@@ -71,10 +71,10 @@ theorem endsPot_silent {C : Code}
       simp only [endsPot, endsPot0, hown, hpc, TCtl.atJoin, TCtl.next, TCtl.put,
         Bool.false_eq_true, ↓reduceIte]; omega
   · rw [ho] at hown; cases hown
-  · have hie : ins = .branch 2 7 := by
+  · have hie : ins = .branch 2 11 := by
       obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
         ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
-        hInstr 5 ins (hins' 5 hpc) <;> first | exact h2 | cases h1
+        hInstr 9 ins (hins' 9 hpc) <;> first | exact h2 | cases h1
     rw [hie] at hs
     cases hs with
     | branchTaken r k hr0 =>
@@ -102,7 +102,7 @@ theorem endsPot_silent {C : Code}
   · have hie : ins = .stop := by
       obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
         ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
-        hInstr 6 ins (hins' 6 hpc) <;> first | exact h2 | cases h1
+        hInstr 10 ins (hins' 10 hpc) <;> first | exact h2 | cases h1
     rw [hie] at hs
     cases hs
   · rw [ho] at hown; cases hown
@@ -115,10 +115,10 @@ theorem endsPot_silent {C : Code}
     the loop with its remembered nonzero answer. -/
 theorem endsPot_emit {C : Code}
     (hInstr : ∀ pc i, C.instr pc = some i →
-      (pc = 2 ∧ i = .ask 0) ∨ (pc = 3 ∧ i = .take 1 0) ∨
-      (pc = 4 ∧ i = .msgPayload 2 1) ∨ (pc = 5 ∧ i = .branch 2 7) ∨
-      (pc = 6 ∧ i = .stop) ∨ (pc = 7 ∧ i = .take 1 0) ∨
-      (pc = 8 ∧ i = .send 0 0 0 0 false none) ∨ (pc = 9 ∧ i = .jump 7))
+      (pc = 6 ∧ i = .ask 0) ∨ (pc = 7 ∧ i = .take 1 0) ∨
+      (pc = 8 ∧ i = .msgPayload 2 1) ∨ (pc = 9 ∧ i = .branch 2 11) ∨
+      (pc = 10 ∧ i = .stop) ∨ (pc = 11 ∧ i = .take 1 0) ∨
+      (pc = 12 ∧ i = .send 0 0 0 0 false none) ∨ (pc = 13 ∧ i = .jump 11))
     {x : Execution} {hw : Hw} {t t' : TCtl} {ins : Instr} {i : Nat} {e : Ev}
     {cell w : Nat}
     (ht : endsInvX x t) (hown : t.owed = none) (hins : C.instr t.pc = some ins)
@@ -140,7 +140,7 @@ theorem endsPot_emit {C : Code}
   · have hie : ins = .ask 0 := by
       obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
         ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
-        hInstr 2 ins (hins' 2 hpc) <;> first | exact h2 | cases h1
+        hInstr 6 ins (hins' 6 hpc) <;> first | exact h2 | cases h1
     rw [hie] at hem
     cases hem with
     | ask q =>
@@ -150,39 +150,39 @@ theorem endsPot_emit {C : Code}
   · have hie : ins = .take 1 0 := by
       obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
         ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
-        hInstr 3 ins (hins' 3 hpc) <;> first | exact h2 | cases h1
+        hInstr 7 ins (hins' 7 hpc) <;> first | exact h2 | cases h1
     rw [hie] at hem; cases hem
   · exact (Option.some_ne_none p (ho.symm.trans hown)).elim
   · have hie : ins = .msgPayload 2 1 := by
       obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
         ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
-        hInstr 4 ins (hins' 4 hpc) <;> first | exact h2 | cases h1
+        hInstr 8 ins (hins' 8 hpc) <;> first | exact h2 | cases h1
     rw [hie] at hem; cases hem
   · exact (Option.some_ne_none p (ho.symm.trans hown)).elim
-  · have hie : ins = .branch 2 7 := by
+  · have hie : ins = .branch 2 11 := by
       obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
         ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
-        hInstr 5 ins (hins' 5 hpc) <;> first | exact h2 | cases h1
+        hInstr 9 ins (hins' 9 hpc) <;> first | exact h2 | cases h1
     rw [hie] at hem; cases hem
   · exact (Option.some_ne_none p (ho.symm.trans hown)).elim
   · have hie : ins = .take 1 0 := by
       obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
         ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
-        hInstr 7 ins (hins' 7 hpc) <;> first | exact h2 | cases h1
+        hInstr 11 ins (hins' 11 hpc) <;> first | exact h2 | cases h1
     rw [hie] at hem; cases hem
   · exact (Option.some_ne_none p (ho.symm.trans hown)).elim
   · have hie : ins = .stop := by
       obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
         ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
-        hInstr 6 ins (hins' 6 hpc) <;> first | exact h2 | cases h1
+        hInstr 10 ins (hins' 10 hpc) <;> first | exact h2 | cases h1
     rw [hie] at hem; cases hem
   · exact (Option.some_ne_none p (ho.symm.trans hown)).elim
   · exact Or.inr hbad
   · exact (Option.some_ne_none p (ho.symm.trans hown)).elim
-  · have hie : ins = .jump 7 := by
+  · have hie : ins = .jump 11 := by
       obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
         ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
-        hInstr 9 ins (hins' 9 hpc) <;> first | exact h2 | cases h1
+        hInstr 13 ins (hins' 13 hpc) <;> first | exact h2 | cases h1
     rw [hie] at hem; cases hem
   · exact (Option.some_ne_none p (ho.symm.trans hown)).elim
 

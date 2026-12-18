@@ -22,10 +22,10 @@ theorem act_branch4 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
   subst hc0
   rw [pBig_code_eq hM] at hinstr hexec
   rw [hpc] at hinstr
-  have hs : pBigS[1]? = some (.branch (.num 5) 7) := by
+  have hs : pBigS[1]? = some (.branch (.num 5) (pBigBase + 3)) := by
     rw [pBigS_branch (show (1 : Nat) < 4 by omega)]
     simp only [pBigBranchSeg, List.getElem?_cons_succ, List.getElem?_cons_zero]
-  have hi : (elaborateText p_big).instr (pBigBase + 1) = some (.branch 5 7) := by
+  have hi : (elaborateText p_big).instr (pBigBase + 1) = some (.branch 5 (pBigBase + 3)) := by
     have hh := pBig_instr_at hM hs
     simp only [pBig_code_eq hM, elaborateStmt, elaborateOperand] at hh
     exact hh
@@ -39,7 +39,7 @@ theorem act_branch4 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
     rw [hreg5] at hreg0
     cases hreg0
   | branchTaken _ _ hregn =>
-    have hpcnew : (((((u.ctl 0).atJoin (elaborateText p_big))).branched 5 7)).pc = pBigBase + 3 := rfl
+    have hpcnew : (((((u.ctl 0).atJoin (elaborateText p_big))).branched 5 (pBigBase + 3))).pc = pBigBase + 3 := rfl
     refine ⟨?_, fun st hst => by cases hst⟩
     refine inv_branch hu rfl rfl ?_ ?_
     · show (u.ctl 0).pc ≤ pBigBase + 3

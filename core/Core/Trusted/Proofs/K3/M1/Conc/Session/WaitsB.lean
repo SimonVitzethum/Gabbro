@@ -123,7 +123,7 @@ theorem sessAskExec_visits {M : CodeModel} {txt : String} (F : SessFacts M txt)
       ((TCtl.init (M.code txt) 0).touchOf (sessAfterAsk (M.code txt)) (.ask 0))) :
     Visits (sessAskExec M txt d cell w) (M.code txt) h 0 (TCtl.init (M.code txt) 0)
       (sessAskEvs d cell w) { sessAfterAsk (M.code txt) with owed := none } [] := by
-  have ht0 : (TCtl.init (M.code txt) 0).pc = 1 := F.entryEq 0
+  have ht0 : (TCtl.init (M.code txt) 0).pc = 4 := F.entryEq 0
   have hreg0 : ((TCtl.init (M.code txt) 0).atJoin (M.code txt).joinAt).reg 0 = 0 := rfl
   have huarch1 : (sessAskExec M txt d cell w).uarchAt 1 (h.timingCell 0) = 0 := by
     simp only [Execution.uarchAt, sessAskExec, Execution.ofList]
@@ -199,9 +199,9 @@ theorem sessWaitsOnB_ask {M : CodeModel} {txt : String} (F : SessFacts M txt)
       ((TCtl.init (M.code txt) 0).touchOf (sessAfterAsk (M.code txt)) (.ask 0)))
     {k k' : Nat} (hk : (k = 0 ∧ k' = 1) ∨ (k = 1 ∧ k' = 0)) :
     WaitsOnB sessWiring (M.code txt) h k k' (sessAskExec M txt d cell w) 0 := by
-  have ht0 : (TCtl.init (M.code txt) 0).pc = 1 := F.entryEq 0
-  have hpc : (sessAfterAsk (M.code txt)).pc = 2 := by
-    show ((TCtl.init (M.code txt) 0).atJoin (M.code txt).joinAt).pc + 1 = 2
+  have ht0 : (TCtl.init (M.code txt) 0).pc = 4 := F.entryEq 0
+  have hpc : (sessAfterAsk (M.code txt)).pc = 5 := by
+    show ((TCtl.init (M.code txt) 0).atJoin (M.code txt).joinAt).pc + 1 = 5
     have h1 : ((TCtl.init (M.code txt) 0).atJoin (M.code txt).joinAt).pc =
         (TCtl.init (M.code txt) 0).pc := rfl
     rw [h1, ht0]
@@ -258,7 +258,7 @@ theorem sessAskStepData {M : CodeModel} {txt : String} (F : SessFacts M txt)
         ((TCtl.init (M.code txt) 0).touchOf (sessAfterAsk (M.code txt)) (.ask 0)) := by
   have hu := sessInv_init F
   have hinstr : (M.code txt).instr ((M.init txt).ctl 0).pc = some (.ask 0) := by
-    have hpc : ((M.init txt).ctl 0).pc = 1 := F.entryEq 0
+    have hpc : ((M.init txt).ctl 0).pc = 4 := F.entryEq 0
     rw [hpc]
     exact F.instrAsk
   have hreg0 : (((M.init txt).ctl 0).atJoin (M.code txt)).reg 0 = 0 :=
@@ -305,7 +305,7 @@ theorem sessWaitsGroupWitnessB {M : CodeModel} (hE : M.elaborate = elaborateText
     sessWaitsOnB_ask FB hdB hcellB hwB (Or.inr ⟨rfl, rfl⟩)
   refine ⟨sessPair, fun _ => h, sessWiring,
     fun k => if k = 0 then sessAskExec M p_sessA dA cA wA else sessAskExec M p_sessB dB cB wB,
-    fun _ _ => none, [(0, 0), (1, 0)], sessWiring_ne, sessWiring_ranked, ?_, ?_,
+    fun _ _ _ => false, [(0, 0), (1, 0)], sessWiring_ne, sessWiring_ranked, ?_, ?_,
     sessPair_dual, ?_, ?_, List.cons_ne_nil _ _, ?_⟩
   · intro p hp
     simp only [sessPair, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hp
@@ -325,11 +325,11 @@ theorem sessWaitsGroupWitnessB {M : CodeModel} (hE : M.elaborate = elaborateText
       · show M.execsB p_sessB h (sessAskExec M p_sessB dB cB wB)
         exact hexecB
     · intro k i j hd
-      cases hd
+      exact (Bool.false_ne_true hd).elim
     · intro k k' i i' j j' hd
-      cases hd
-    · intro k k' i i' j hd
-      cases hd
+      exact (Bool.false_ne_true hd).elim
+    · intro k k' i i' j j' hd
+      exact (Bool.false_ne_true hd).elim
     · intro j idx c m hj0 hev _
       have hj2 : j < 2 := hj0
       rcases (by omega : j = 0 ∨ j = 1) with rfl | rfl
@@ -337,7 +337,8 @@ theorem sessWaitsGroupWitnessB {M : CodeModel} (hE : M.elaborate = elaborateText
         rcases sessAskExec_event_cases hev with ⟨-, h1⟩ | ⟨-, h1⟩ | ⟨-, h1⟩ <;> cases h1
       · change (sessAskExec M p_sessB dB cB wB).event idx = some (.recv c m) at hev
         rcases sessAskExec_event_cases hev with ⟨-, h1⟩ | ⟨-, h1⟩ | ⟨-, h1⟩ <;> cases h1
-    · exact ⟨fun k i => i, fun k i j _ hij _ => hij, fun k i j x hd => by cases hd⟩
+    · exact ⟨fun k i => i, fun k i j _ hij _ => hij,
+        fun k i j x hd => (Bool.false_ne_true hd).elim⟩
   · intro k i hk hh
     have hk2 : k < 2 := hk
     rcases (by omega : k = 0 ∨ k = 1) with rfl | rfl

@@ -327,11 +327,11 @@ theorem k3m1_ends_probGuarantees {M : CodeModel} (hE : M.elaborate = elaborateTe
       exact hmem
     have hBhInit : endsBh h (M.init p_ends) [] = 1 / 2 := by
       have hinv0 := invEnds_init hE
-      have hpc0 : ((M.init p_ends).ctl 0).pc = 2 := by
+      have hpc0 : ((M.init p_ends).ctl 0).pc = 6 := by
         have h1 : (M.init p_ends).ctl 0 = Ctl.init (elaborateText p_ends) 0 := by
           simp only [CodeModel.init, ends_code_eq hE, codeInit]
         rw [h1]
-        show (Ctl.init (elaborateText p_ends) 0).pc = 2
+        show (Ctl.init (elaborateText p_ends) 0).pc = 6
         simp only [Ctl.init, ends_entry_elab]
       have hend0 : (M.init p_ends).ref.ended 0 = false := by
         obtain ⟨-, -, -, -, -, hphase0⟩ := hinv0
@@ -356,7 +356,11 @@ theorem k3m1_ends_probGuarantees {M : CodeModel} (hE : M.elaborate = elaborateTe
       exact hValid
     have hOnceM : A.OncePerAsk (M.decl p_ends) (M.init p_ends) := by
       rw [hdecl]
-      exact hOnce
+      have h17 : h.freshRandom = true := hrows.1 17 (by
+        rw [ends_rowsOf hE]
+        exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+          (List.mem_cons_of_mem _ List.mem_cons_self)))
+      exact hOnce h17
     have hle := ends_expOf_le hE hf hc hValidM hOnceM k [] ReachedG.nil
     exact le_trans (le_trans hle (le_of_eq hBhInit)) (by norm_num)
   · intro c ht

@@ -41,6 +41,15 @@ def occursHp : Handle := ⟨212, 0, true⟩
 /-- The key handle for the cryptographic operation and the wrap. -/
 def occursHkey : Handle := ⟨300, 0, true⟩
 
+/-- The handle of the cell at 196, freed before the domain switch. -/
+def occursH196 : Handle := ⟨196, 0, true⟩
+
+/-- The handle of the cell at 500, freed before the domain switch. -/
+def occursH500 : Handle := ⟨500, 0, true⟩
+
+/-- The read-only handle the protect at 18 gives for the cell at 212. -/
+def occursHpR : Handle := ⟨212, 0, false⟩
+
 /-- The single read of the witness run. -/
 def occursRead : Event := ⟨0, .read, 100, .na, 0, none, 1, 0, 0⟩
 
@@ -61,7 +70,7 @@ def occursEvs : List Ev :=
     .access occursH0 occursRead none 0,
     .persist 0 occursH0,
     .erase 0 occursHe,
-    .grant 0 0 occursH1 none 0,
+    .grant 0 0 occursH1 none,
     .wrap 0 occursHkey 100,
     .crypto 0 occursHkey none 5 none 0 none,
     .fence 0 .na,
@@ -92,10 +101,10 @@ def occursEvs : List Ev :=
     .free 0 occursH0 0 0,
     .free 0 occursH1 0 0,
     .free 0 occursHe 0 0,
-    .free 0 ⟨196, 0, true⟩ 0 0,
-    .quarantine 0 ⟨212, 0, false⟩,
+    .free 0 occursH196 0 0,
+    .quarantine 0 occursHpR,
     .free 0 occursHkey 0 0,
-    .free 0 ⟨500, 0, true⟩ 0 0,
+    .free 0 occursH500 0 0,
     .switchDomain 0 1,
     .touch 0 0 0,
     .spec 0 0 0 0 0 [] 0,
@@ -154,11 +163,11 @@ theorem uniqErase : ∀ i c h, occursEvs[i]? = some (.erase c h) → i = 13 ∧ 
   have hb := occursEvLt i _ h
   interval_cases i <;> cases h <;> exact ⟨rfl, rfl, rfl⟩
 
-theorem uniqGrant : ∀ i c d h a shp, occursEvs[i]? = some (.grant c d h a shp) →
-    i = 14 ∧ c = 0 ∧ d = 0 ∧ h = occursH1 ∧ a = none ∧ shp = 0 := by
-  intro i c d h a shp h
+theorem uniqGrant : ∀ i c d h a, occursEvs[i]? = some (.grant c d h a) →
+    i = 14 ∧ c = 0 ∧ d = 0 ∧ h = occursH1 ∧ a = none := by
+  intro i c d h a h
   have hb := occursEvLt i _ h
-  interval_cases i <;> cases h <;> exact ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
+  interval_cases i <;> cases h <;> exact ⟨rfl, rfl, rfl, rfl, rfl⟩
 
 theorem uniqWrap : ∀ i c key dest, occursEvs[i]? = some (.wrap c key dest) →
     i = 15 ∧ c = 0 ∧ key = occursHkey ∧ dest = 100 := by
@@ -180,7 +189,7 @@ theorem uniqProtect : ∀ i c h, occursEvs[i]? = some (.protect c h) →
   interval_cases i <;> cases h <;> exact ⟨rfl, rfl, rfl⟩
 
 theorem uniqQuarantine : ∀ i c h, occursEvs[i]? = some (.quarantine c h) →
-    (i = 19 ∧ c = 0 ∧ h = occursHq) ∨ (i = 46 ∧ c = 0 ∧ h = ⟨212, 0, false⟩) := by
+    (i = 19 ∧ c = 0 ∧ h = occursHq) ∨ (i = 46 ∧ c = 0 ∧ h = occursHpR) := by
   intro i c h h
   have hb := occursEvLt i _ h
   interval_cases i <;> cases h <;>
@@ -191,8 +200,8 @@ theorem uniqQuarantine : ∀ i c h, occursEvs[i]? = some (.quarantine c h) →
 theorem uniqFree : ∀ i c h d shp, occursEvs[i]? = some (.free c h d shp) →
     (i = 20 ∧ c = 0 ∧ h = occursHf ∧ d = 0) ∨ (i = 42 ∧ c = 0 ∧ h = occursH0 ∧ d = 0) ∨
     (i = 43 ∧ c = 0 ∧ h = occursH1 ∧ d = 0) ∨ (i = 44 ∧ c = 0 ∧ h = occursHe ∧ d = 0) ∨
-    (i = 45 ∧ c = 0 ∧ h = ⟨196, 0, true⟩ ∧ d = 0) ∨
-    (i = 47 ∧ c = 0 ∧ h = occursHkey ∧ d = 0) ∨ (i = 48 ∧ c = 0 ∧ h = ⟨500, 0, true⟩ ∧ d = 0) := by
+    (i = 45 ∧ c = 0 ∧ h = occursH196 ∧ d = 0) ∨
+    (i = 47 ∧ c = 0 ∧ h = occursHkey ∧ d = 0) ∨ (i = 48 ∧ c = 0 ∧ h = occursH500 ∧ d = 0) := by
   intro i c h d shp h
   have hb := occursEvLt i _ h
   interval_cases i <;> cases h <;>

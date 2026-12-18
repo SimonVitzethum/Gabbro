@@ -20,10 +20,8 @@ open Gabbro.Core.Axiomatic
     touch (`5`). -/
 def bPhase (t : TCtl) : Nat :=
   match t.owed with
-  | none => match t.pc with | 0 => 0 | n + 1 => 1
-  | some p => match t.pc with
-      | 0 => if p.ticked then 5 else 4
-      | n + 1 => if p.ticked then 3 else 2
+  | none => if t.pc = 3 then 0 else 1
+  | some p => if t.pc = 3 then (if p.ticked then 5 else 4) else if p.ticked then 3 else 2
 
 /-- Two controls are phase-related when they stand in the same phase, or one stands after the
     send's touch (`1`) and the other has already taken the invisible silent jump step (`4`):
@@ -37,21 +35,21 @@ def BInvD (hw : Hw) (t : TCtl) : Prop :=
   BInv t ∧ ∀ p, t.owed = some p →
     p.cell = hw.timingCell 0 ∧
     (p.ins = .send 0 0 0 0 false none →
-      p.view = ⟨0, fun _ => 0, 0, []⟩ ∧ p.touch = ⟨0, 1, 0, fun _ => 0, fun _ => 0, [], 0⟩) ∧
-    (p.ins = .jump 0 →
-      p.view = ⟨1, fun _ => 0, 0, []⟩ ∧ p.touch = ⟨1, 0, 0, fun _ => 0, fun _ => 0, [], 0⟩)
+      p.view = ⟨3, fun _ => 0, 0, []⟩ ∧ p.touch = ⟨3, 4, 0, fun _ => 0, fun _ => 0, [], 0⟩) ∧
+    (p.ins = .jump 3 →
+      p.view = ⟨4, fun _ => 0, 0, []⟩ ∧ p.touch = ⟨4, 3, 0, fun _ => 0, fun _ => 0, [], 0⟩)
 
 /-- The six phases of a strengthened-invariant control, with their addresses and owed shapes. -/
 theorem bInvD_phase {hw : Hw} {t : TCtl} (ht : BInvD hw t) :
-    (bPhase t = 0 ∧ t.pc = 0 ∧ t.owed = none) ∨
-    (bPhase t = 1 ∧ t.pc = 1 ∧ t.owed = none) ∨
+    (bPhase t = 0 ∧ t.pc = 3 ∧ t.owed = none) ∨
+    (bPhase t = 1 ∧ t.pc = 4 ∧ t.owed = none) ∨
     (∃ p, t.owed = some p ∧ p.ins = .send 0 0 0 0 false none ∧ p.ticked = false ∧
-      t.pc = 1 ∧ bPhase t = 2) ∨
+      t.pc = 4 ∧ bPhase t = 2) ∨
     (∃ p, t.owed = some p ∧ p.ins = .send 0 0 0 0 false none ∧ p.ticked = true ∧
-      t.pc = 1 ∧ bPhase t = 3) ∨
-    (∃ p, t.owed = some p ∧ p.ins = .jump 0 ∧ p.ticked = false ∧ t.pc = 0 ∧
+      t.pc = 4 ∧ bPhase t = 3) ∨
+    (∃ p, t.owed = some p ∧ p.ins = .jump 3 ∧ p.ticked = false ∧ t.pc = 3 ∧
       bPhase t = 4) ∨
-    ∃ p, t.owed = some p ∧ p.ins = .jump 0 ∧ p.ticked = true ∧ t.pc = 0 ∧
+    ∃ p, t.owed = some p ∧ p.ins = .jump 3 ∧ p.ticked = true ∧ t.pc = 3 ∧
       bPhase t = 5 := by
   obtain ⟨⟨-, -, -, -, -, -, -, -, howed⟩, -⟩ := ht
   rcases howed with ⟨h0, hpc⟩ | ⟨p, h0, hins, htk, hpc⟩ | ⟨p, h0, hins, htk, hpc⟩ |
@@ -140,23 +138,23 @@ theorem pairwise_head_eq {evs : List (Nat × Ev)} {i e}
 
 /-- The address a send or jump touches is zero. -/
 theorem touchAddr_p0 (t : TCtl) {ins : Instr}
-    (h : ins = .send 0 0 0 0 false none ∨ ins = .jump 0) : t.touchAddr ins = 0 := by
+    (h : ins = .send 0 0 0 0 false none ∨ ins = .jump 3) : t.touchAddr ins = 0 := by
   rcases h with rfl | rfl <;> rfl
 
 /-- A send or jump names no cell base. -/
 theorem cellBases_p0 (t : TCtl) {ins : Instr}
-    (h : ins = .send 0 0 0 0 false none ∨ ins = .jump 0) : t.cellBases ins = [] := by
+    (h : ins = .send 0 0 0 0 false none ∨ ins = .jump 3) : t.cellBases ins = [] := by
   rcases h with rfl | rfl <;> rfl
 
 /-- A send or jump takes no answer payload. -/
 theorem takenPayload_p0 (t' : TCtl) {ins : Instr}
-    (h : ins = .send 0 0 0 0 false none ∨ ins = .jump 0) : t'.takenPayload ins = 0 := by
+    (h : ins = .send 0 0 0 0 false none ∨ ins = .jump 3) : t'.takenPayload ins = 0 := by
   rcases h with rfl | rfl <;> rfl
 
 /-- Two all-zero controls at one address show the same view of a send or jump. -/
 theorem view_eq_of_reg_zero {t t2 : TCtl} {ins : Instr} (hpc : t.pc = t2.pc)
     (h1 : ∀ r, t.reg r = 0) (h2 : ∀ r, t2.reg r = 0)
-    (hins : ins = .send 0 0 0 0 false none ∨ ins = .jump 0) :
+    (hins : ins = .send 0 0 0 0 false none ∨ ins = .jump 3) :
     t.view ins = t2.view ins := by
   have hf1 : t.reg = fun _ => 0 := funext h1
   have hf2 : t2.reg = fun _ => 0 := funext h2
@@ -166,7 +164,7 @@ theorem view_eq_of_reg_zero {t t2 : TCtl} {ins : Instr} (hpc : t.pc = t2.pc)
 theorem touchOf_eq_of_reg_zero {t t2 t' t2' : TCtl} {ins : Instr} (hpc : t.pc = t2.pc)
     (hpc' : t'.pc = t2'.pc) (h1 : ∀ r, t.reg r = 0) (h2 : ∀ r, t2.reg r = 0)
     (h1' : ∀ r, t'.reg r = 0) (h2' : ∀ r, t2'.reg r = 0)
-    (hins : ins = .send 0 0 0 0 false none ∨ ins = .jump 0) :
+    (hins : ins = .send 0 0 0 0 false none ∨ ins = .jump 3) :
     t.touchOf t' ins = t2.touchOf t2' ins := by
   have hf1 : t.reg = fun _ => 0 := funext h1
   have hf2 : t2.reg = fun _ => 0 := funext h2
@@ -206,7 +204,7 @@ theorem bInvD_tick {hw : Hw} {t : TCtl} {p : Pending} (ht : BInvD hw t)
     rw [hpp, htk] at htkb
     cases htkb
   · have hpp : p0 = p := Option.some.inj (h0b.symm.trans h0)
-    have hins' : p.ins = .jump 0 := by
+    have hins' : p.ins = .jump 3 := by
       rw [← hpp]
       exact hins
     refine ⟨⟨h1, h2, h3, h4, h5, h6, h7, h8, ?_⟩, ?_⟩
@@ -248,7 +246,7 @@ theorem bInvD_touch {hw : Hw} {t : TCtl} {p : Pending} (ht : BInvD hw t)
 
 /-- Emitting the send from an invariant control at `0` leaves the strengthened invariant,
     with the send's view and touch from the all-zero control. -/
-theorem bInvD_emit_send {hw : Hw} {t : TCtl} (ht : BInvD hw t) (hpc : t.pc = 0)
+theorem bInvD_emit_send {hw : Hw} {t : TCtl} (ht : BInvD hw t) (hpc : t.pc = 3)
     {dm w : Nat} (hdm : dm = 0) :
     BInvD hw { t.next with owed := some (⟨.send 0 0 0 0 false none,
       t.view (.send 0 0 0 0 false none),
@@ -256,8 +254,8 @@ theorem bInvD_emit_send {hw : Hw} {t : TCtl} (ht : BInvD hw t) (hpc : t.pc = 0)
   obtain ⟨hB, -⟩ := ht
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, -⟩ := hB
   have hfreg : t.reg = fun _ => 0 := funext h1
-  have hpcnext : t.next.pc = 1 := by
-    show t.pc + 1 = 1
+  have hpcnext : t.next.pc = 4 := by
+    show t.pc + 1 = 4
     rw [hpc]
   refine ⟨⟨h1, h2, h3, h4, h5, h6, h7, h8, ?_⟩, ?_⟩
   · exact Or.inr (Or.inl ⟨_, rfl, rfl, rfl, hpcnext⟩)
@@ -279,10 +277,10 @@ theorem bInvD_emit_send {hw : Hw} {t : TCtl} (ht : BInvD hw t) (hpc : t.pc = 0)
 
 /-- The silent jump from an invariant control at `1` leaves the strengthened invariant, with
     the jump's view and touch from the all-zero control. -/
-theorem bInvD_silent_jump {hw : Hw} {t : TCtl} (ht : BInvD hw t) (hpc : t.pc = 1)
+theorem bInvD_silent_jump {hw : Hw} {t : TCtl} (ht : BInvD hw t) (hpc : t.pc = 4)
     {dm w : Nat} (hdm : dm = 0) :
-    BInvD hw { { t with pc := 0 } with owed := some (⟨.jump 0, t.view (.jump 0),
-      t.touchOf { t with pc := 0 } (.jump 0),
+    BInvD hw { { t with pc := 3 } with owed := some (⟨.jump 3, t.view (.jump 3),
+      t.touchOf { t with pc := 3 } (.jump 3),
       hw.timingCell dm, w, false⟩ : Pending) } := by
   obtain ⟨hB, -⟩ := ht
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, -⟩ := hB
@@ -290,7 +288,7 @@ theorem bInvD_silent_jump {hw : Hw} {t : TCtl} (ht : BInvD hw t) (hpc : t.pc = 1
   refine ⟨⟨h1, h2, h3, h4, h5, h6, h7, h8, ?_⟩, ?_⟩
   · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨_, rfl, rfl, rfl, rfl⟩)))
   · intro p' hp'
-    have hpe : p' = ⟨.jump 0, t.view (.jump 0), t.touchOf { t with pc := 0 } (.jump 0),
+    have hpe : p' = ⟨.jump 3, t.view (.jump 3), t.touchOf { t with pc := 3 } (.jump 3),
         hw.timingCell dm, w, false⟩ :=
       (Option.some.inj hp').symm
     subst hpe
@@ -301,7 +299,7 @@ theorem bInvD_silent_jump {hw : Hw} {t : TCtl} (ht : BInvD hw t) (hpc : t.pc = 1
       constructor
       · simp only [TCtl.view, hpc, hfreg, touchAddr_p0 _ (Or.inr rfl),
           cellBases_p0 _ (Or.inr rfl)]
-      · have hfreg' : ({ t with pc := 0 } : TCtl).reg = fun _ => 0 := funext h1
+      · have hfreg' : ({ t with pc := 3 } : TCtl).reg = fun _ => 0 := funext h1
         simp only [TCtl.touchOf, hpc, hfreg, hfreg', touchAddr_p0 _ (Or.inr rfl),
           cellBases_p0 _ (Or.inr rfl), takenPayload_p0 _ (Or.inr rfl)]
 
@@ -345,7 +343,7 @@ theorem pickB_recv_p0 {ℓ : Nat} {z : Execution} {m : Message} (hl : m.label = 
 
 /-- Phase `0` stands at address `0`. -/
 theorem pc_eq_zero_of_bPhase_zero {hw : Hw} {t : TCtl} (ht : BInvD hw t)
-    (h : bPhase t = 0) : t.pc = 0 := by
+    (h : bPhase t = 0) : t.pc = 3 := by
   rcases bInvD_phase ht with h1 | h1 | h1 | h1 | h1 | h1
   · exact h1.2.1
   · rw [h] at h1
@@ -365,7 +363,7 @@ theorem pc_eq_zero_of_bPhase_zero {hw : Hw} {t : TCtl} (ht : BInvD hw t)
 
 /-- Phase `1` stands at address `1`. -/
 theorem pc_eq_one_of_bPhase_one {hw : Hw} {t : TCtl} (ht : BInvD hw t)
-    (h : bPhase t = 1) : t.pc = 1 := by
+    (h : bPhase t = 1) : t.pc = 4 := by
   rcases bInvD_phase ht with h1 | h1 | h1 | h1 | h1 | h1
   · rw [h] at h1
     cases h1.1

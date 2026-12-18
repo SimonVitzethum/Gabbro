@@ -32,21 +32,21 @@ def SessGenBInv (outFirst : Bool) (t : TCtl) : Prop :=
   (∀ r, r ≠ 2 → t.reg r = 0) ∧ t.reg 2 < 2 ^ 64 ∧ (∀ r, t.lab r = 0) ∧
   (∀ r, t.msgLab r = 0) ∧ t.ctl = [] ∧ (∀ r, r ≠ 1 → t.msg r = none) ∧
   (∀ p m, t.msg 1 = some (p, m) → m.qid = 0 ∧ m.label = 0 ∧ m.payload < 2 ^ 64) ∧
-  ((t.owed = none ∧ (t.pc = 1 ∨ t.pc = 2 ∨ t.pc = 3 ∨ t.pc = 4 ∨ t.pc = 5)) ∨
+  ((t.owed = none ∧ (t.pc = 4 ∨ t.pc = 5 ∨ t.pc = 6 ∨ t.pc = 7 ∨ t.pc = 8)) ∨
    (∃ p, t.owed = some p ∧ p.ins = (if outFirst then .send 0 2 0 0 false none else .ask 0) ∧
-     p.ticked = false ∧ t.pc = 2) ∨
+     p.ticked = false ∧ t.pc = 5) ∨
    (∃ p, t.owed = some p ∧ p.ins = (if outFirst then .send 0 2 0 0 false none else .ask 0) ∧
-     p.ticked = true ∧ t.pc = 2) ∨
-   (∃ p, t.owed = some p ∧ p.ins = .take 1 0 ∧ p.ticked = false ∧ t.pc = 3) ∨
-   (∃ p, t.owed = some p ∧ p.ins = .take 1 0 ∧ p.ticked = true ∧ t.pc = 3) ∨
-   (∃ p, t.owed = some p ∧ p.ins = .msgPayload 2 1 ∧ p.ticked = false ∧ t.pc = 4) ∨
-   (∃ p, t.owed = some p ∧ p.ins = .msgPayload 2 1 ∧ p.ticked = true ∧ t.pc = 4) ∨
+     p.ticked = true ∧ t.pc = 5) ∨
+   (∃ p, t.owed = some p ∧ p.ins = .take 1 0 ∧ p.ticked = false ∧ t.pc = 6) ∨
+   (∃ p, t.owed = some p ∧ p.ins = .take 1 0 ∧ p.ticked = true ∧ t.pc = 6) ∨
+   (∃ p, t.owed = some p ∧ p.ins = .msgPayload 2 1 ∧ p.ticked = false ∧ t.pc = 7) ∨
+   (∃ p, t.owed = some p ∧ p.ins = .msgPayload 2 1 ∧ p.ticked = true ∧ t.pc = 7) ∨
    (∃ p, t.owed = some p ∧ p.ins = .send 0 2 0 0 false none ∧ p.ticked = false ∧
-     t.pc = 5) ∨
+     t.pc = 8) ∨
    (∃ p, t.owed = some p ∧ p.ins = .send 0 2 0 0 false none ∧ p.ticked = true ∧
-     t.pc = 5) ∨
-   (∃ p, t.owed = some p ∧ p.ins = .jump 2 ∧ p.ticked = false ∧ t.pc = 2) ∨
-   ∃ p, t.owed = some p ∧ p.ins = .jump 2 ∧ p.ticked = true ∧ t.pc = 2)
+     t.pc = 8) ∨
+   (∃ p, t.owed = some p ∧ p.ins = .jump 5 ∧ p.ticked = false ∧ t.pc = 5) ∨
+   ∃ p, t.owed = some p ∧ p.ins = .jump 5 ∧ p.ticked = true ∧ t.pc = 5)
 
 /-- The starting control of every context of a generalised session text keeps
     the invariant. -/

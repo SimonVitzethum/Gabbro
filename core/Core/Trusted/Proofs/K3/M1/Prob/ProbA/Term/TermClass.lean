@@ -48,7 +48,7 @@ theorem invTerm_crash {u : CSys} (hu : TermInv u) :
   obtain ⟨hcore, -, -, -, -, -⟩ := hu
   refine ⟨refCore_crash hcore, fun c _ => rfl, fun c _ => rfl, rfl, rfl,
     Or.inl ⟨?_, rfl, rfl, rfl, ⟨rfl, rfl, rfl, rfl⟩⟩⟩
-  show (Ctl.init (elaborateText p_term) 0).pc = 3
+  show (Ctl.init (elaborateText p_term) 0).pc = 7
   simp only [Ctl.init, term_entry_elab]
 
 /-- Step classification at `p_term`. -/
@@ -60,13 +60,13 @@ theorem term_class {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false
       (r = none ∨ (∃ q, r = some (.ask 0 q)) ∨ r = some (.endCtx 0)) ∧
       u.ref.ended 0 = false ∧
       ((v.ctl 0).pc = (u.ctl 0).pc + 1 ∨
-        ((u.ctl 0).pc = 9 ∧ (u.ctl 0).reg 2 ≠ 0 ∧ (v.ctl 0).pc = 13) ∨
-        ((u.ctl 0).pc = 12 ∧ (u.ctl 0).reg 6 ≠ 0 ∧ (v.ctl 0).pc = 7) ∨
-        ((u.ctl 0).pc = 13 ∧ (v.ctl 0).pc = 13)) ∧
-      (((u.ctl 0).pc = 10 → (v.ctl 0).reg 3 = (u.ctl 0).reg 3 + 1) ∧
-        ((u.ctl 0).pc ≠ 10 → (v.ctl 0).reg 3 = (u.ctl 0).reg 3)) ∧
-      (((u.ctl 0).pc = 13 → v.ref.ended 0 = true) ∧
-        ((u.ctl 0).pc ≠ 13 → v.ref.ended 0 = u.ref.ended 0))) ∧
+        ((u.ctl 0).pc = 13 ∧ (u.ctl 0).reg 2 ≠ 0 ∧ (v.ctl 0).pc = 17) ∨
+        ((u.ctl 0).pc = 16 ∧ (u.ctl 0).reg 6 ≠ 0 ∧ (v.ctl 0).pc = 11) ∨
+        ((u.ctl 0).pc = 17 ∧ (v.ctl 0).pc = 17)) ∧
+      (((u.ctl 0).pc = 14 → (v.ctl 0).reg 3 = (u.ctl 0).reg 3 + 1) ∧
+        ((u.ctl 0).pc ≠ 14 → (v.ctl 0).reg 3 = (u.ctl 0).reg 3)) ∧
+      (((u.ctl 0).pc = 17 → v.ref.ended 0 = true) ∧
+        ((u.ctl 0).pc ≠ 17 → v.ref.ended 0 = u.ref.ended 0))) ∧
     (∀ m, e = some (.env (.recv 0 m)) → v.ctl = u.ctl ∧ v.ref.ended 0 = u.ref.ended 0 ∧
       (m.qid = 0 → newestReceived v.ref 0 0 = some m) ∧
       (m.qid ≠ 0 → newestReceived v.ref 0 0 = newestReceived u.ref 0 0)) ∧

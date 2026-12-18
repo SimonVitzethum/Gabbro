@@ -84,7 +84,7 @@ theorem thread_sessGen_class {M : CodeModel} {txt : String} {outFirst : Bool}
             simp only [Option.some.injEq, Prod.mk.injEq] at h2
             obtain ⟨rfl, rfl⟩ := h2
             exact ⟨hqid0, hlabm, hpaym⟩
-          · show t.pc + 1 = 3
+          · show t.pc + 1 = 6
             rw [hpc]
         | takeNone m q _ =>
           refine ih ⟨hreg, hreg2, hlab, ?_, hctl', ?_, ?_,
@@ -103,7 +103,7 @@ theorem thread_sessGen_class {M : CodeModel} {txt : String} {outFirst : Bool}
             exact hmsg r hr
           · intro pp mm h
             cases h
-          · show t.pc + 1 = 3
+          · show t.pc + 1 = 6
             rw [hpc]
       · rw [rins] at hs
         cases hs with
@@ -130,7 +130,7 @@ theorem thread_sessGen_class {M : CodeModel} {txt : String} {outFirst : Bool}
                   hctlLab, joinLabel_zero_zero]
             · simp only [TCtl.put, TCtl.next, hr2, ↓reduceIte]
               exact hlab r
-          · show t.pc + 1 = 4
+          · show t.pc + 1 = 7
             rw [hpc]
       · rw [rins] at hs
         cases hs
@@ -189,7 +189,7 @@ theorem thread_sessGen_class {M : CodeModel} {txt : String} {outFirst : Bool}
               exact Or.inr (Or.inl ⟨(t.atJoin (M.code txt).joinAt).reg 2, rfl, hreg2⟩)
             · refine ih ⟨hreg, hreg2, hlab, hmsgLab, hctl', hmsg, hmsg1,
                 Or.inr (Or.inl ⟨_, rfl, rins, rfl, ?_⟩)⟩ q hq
-              show t.pc + 1 = 2
+              show t.pc + 1 = 5
               rw [hpc]
         · have hf : outFirst = false := by
             simp only [Bool.not_eq_true] at ho
@@ -206,7 +206,7 @@ theorem thread_sessGen_class {M : CodeModel} {txt : String} {outFirst : Bool}
             · exact Or.inl (by rw [hreg0])
             · refine ih ⟨hreg, hreg2, hlab, hmsgLab, hctl', hmsg, hmsg1,
                 Or.inr (Or.inl ⟨_, rfl, rins, rfl, ?_⟩)⟩ q hq
-              show t.pc + 1 = 2
+              show t.pc + 1 = 5
               rw [hpc]
       · rw [rins] at hem
         cases hem
@@ -226,7 +226,7 @@ theorem thread_sessGen_class {M : CodeModel} {txt : String} {outFirst : Bool}
           · refine ih ⟨hreg, hreg2, hlab, hmsgLab, hctl', hmsg, hmsg1,
               Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
                 ⟨_, rfl, rins, rfl, ?_⟩)))))))⟩ q hq
-            show t.pc + 1 = 5
+            show t.pc + 1 = 8
             rw [hpc]
       · rw [rins] at hem
         cases hem

@@ -352,7 +352,7 @@ theorem inOutAdv_zero_no_out1 {img : S.SImage} {hw : S.SHw}
         (List.mem_filter.mp hobs).1
       obtain ⟨i, st, k, args, r, ps, htri, hpay⟩ := observations_out hio hrel hobs2
       obtain ⟨-, -, hfactout, -⟩ := inOut_inv hcode0 hcode1 hcode2 hcode3 hcode4 hcode5
-        hcrashes hfaults hcpu hsamp hspec hrun hinOut0
+        hcrashes hfaults hcpu hsamp hspec hrun hinOut0 rfl
       obtain ⟨-, r', hgetD, hdisj⟩ := hfactout i st k args r ps htri
       rcases hdisj with hseen | ⟨i', st', args', -, hi'eq, hget0⟩
       · cases hseen

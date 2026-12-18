@@ -24,15 +24,16 @@ open Gabbro.Core.Ref
     row `304`, which bounds the page size by `2 ^ 9` words (4 KiB pages), so the page
     cells of the prologue are at most 512 words long, as every other cell of it, and
     have room on every admitted hardware. No context is declared an outside party. -/
-def pBigD : List DeclLine := [.switch 0 1, .switch 1 0, .release 0 0, .row 304]
+def pBigD : List DeclLine := [.switch 0 1, .switch 1 0, .release 0 0, .row 304,
+    .row 5, .row 10, .row 12, .row 15, .row 7, .row 3, .row 18]
 
 /-- The base address of the body of `p_big`: the length of its header. Every phase window
     and every segment lemma of `p_big` is stated relative to this address, so a change of
     the header shifts nothing else. -/
 def pBigBase : Nat := pBigD.length
 
-/-- The base address of `p_big` is `4`. -/
-theorem pBigBase_eq : pBigBase = 4 := by
+/-- The base address of `p_big` is `11`. -/
+theorem pBigBase_eq : pBigBase = 11 := by
   simp only [pBigBase, pBigD, List.length_cons, List.length_nil]
 
 /-- An allocation pair around one operation on its handle: allocate a 512-word cell with
@@ -84,7 +85,7 @@ theorem allocOpBody_textOk {ok next : Nat} {op : Stmt} (hop : StmtTextOk op) :
   · exact hop
 
 /-- The `Branch` segment of `p_big`. -/
-def pBigBranchSeg : List Stmt := [.const (.num 5) 1, .branch (.num 5) 7, .arith .div (.num 6) (.num 5) (.num 5),
+def pBigBranchSeg : List Stmt := [.const (.num 5) 1, .branch (.num 5) (pBigBase + 3), .arith .div (.num 6) (.num 5) (.num 5),
     .arith .add (.num 6) (.num 5) (.num 5)]
 
 theorem pBigBranchSeg_textOk : ∀ s ∈ pBigBranchSeg, StmtTextOk s := by

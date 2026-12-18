@@ -18,9 +18,9 @@ open Gabbro.Core.Ref
 /-- Acting-step classification at `p_priv` in the mid range. -/
 theorem priv_act_class_mid {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false)
     {u : CSys} (hu : InvPriv u)
-    (hpcr : (u.ctl 0).pc = 15 ∨ (u.ctl 0).pc = 16 ∨ (u.ctl 0).pc = 17 ∨
-      (u.ctl 0).pc = 18 ∨ (u.ctl 0).pc = 19 ∨ (u.ctl 0).pc = 20 ∨ (u.ctl 0).pc = 21 ∨
-      (u.ctl 0).pc = 22)
+    (hpcr : (u.ctl 0).pc = 21 ∨ (u.ctl 0).pc = 22 ∨ (u.ctl 0).pc = 23 ∨
+      (u.ctl 0).pc = 24 ∨ (u.ctl 0).pc = 25 ∨ (u.ctl 0).pc = 26 ∨ (u.ctl 0).pc = 27 ∨
+      (u.ctl 0).pc = 28)
     {r : Option Step} {vv : Bool} {d cell w : Nat} {rd : Bool} {v : CSys}
     (hs : CStep (elaborateText p_priv) (Decl.ofText p_priv) hw u
       (some (.act 0 r vv d cell w rd)) v) :
@@ -29,9 +29,9 @@ theorem priv_act_class_mid {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults
     newestReceived v.ref 0 1 = newestReceived u.ref 0 1 ∧
     newestReceived v.ref 0 2 = newestReceived u.ref 0 2 ∧
     u.ref.ended 0 = false ∧
-    ((v.ctl 0).msg 1 = (u.ctl 0).msg 1 ∨ (u.ctl 0).pc = 8 ∨ (u.ctl 0).pc = 11 ∨
-      (u.ctl 0).pc = 14) ∧
-    ((v.ctl 0).pc = (u.ctl 0).pc + 1 ∨ ((u.ctl 0).pc = 29 ∧ (v.ctl 0).pc = 29)) := by
+    ((v.ctl 0).msg 1 = (u.ctl 0).msg 1 ∨ (u.ctl 0).pc = 14 ∨ (u.ctl 0).pc = 17 ∨
+      (u.ctl 0).pc = 20) ∧
+    ((v.ctl 0).pc = (u.ctl 0).pc + 1 ∨ ((u.ctl 0).pc = 35 ∧ (v.ctl 0).pc = 35)) := by
   have hu' := hu
   obtain ⟨hcore, hctlOther, hendedOther, hreg0, hreg1, hphase⟩ := hu
   cases hs with
@@ -76,12 +76,12 @@ theorem priv_act_class_mid {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults
     · rcases hpcr with h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 <;> omega
     · -- message payload at `15` to `16`
       rw [hpc, priv_instr_elab] at hinstr
-      simp only [show ¬((15 : Nat) = 4) by omega, show ¬((15 : Nat) = 5) by omega,
-        show ¬((15 : Nat) = 6) by omega, show ¬((15 : Nat) = 7) by omega,
-        show ¬((15 : Nat) = 8) by omega, show ¬((15 : Nat) = 9) by omega,
-        show ¬((15 : Nat) = 10) by omega, show ¬((15 : Nat) = 11) by omega,
-        show ¬((15 : Nat) = 12) by omega, show ¬((15 : Nat) = 13) by omega,
-        show ¬((15 : Nat) = 14) by omega, ↓reduceIte, Option.some.injEq] at hinstr
+      simp only [show ¬((21 : Nat) = 10) by omega, show ¬((21 : Nat) = 11) by omega,
+        show ¬((21 : Nat) = 12) by omega, show ¬((21 : Nat) = 13) by omega,
+        show ¬((21 : Nat) = 14) by omega, show ¬((21 : Nat) = 15) by omega,
+        show ¬((21 : Nat) = 16) by omega, show ¬((21 : Nat) = 17) by omega,
+        show ¬((21 : Nat) = 18) by omega, show ¬((21 : Nat) = 19) by omega,
+        show ¬((21 : Nat) = 20) by omega, ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
       refine ⟨ ⟨?_,
@@ -120,12 +120,12 @@ theorem priv_act_class_mid {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults
             exact priv_refCore_payload_lt hcore hmem
     · -- land at `16` to `17`
       rw [hpc, priv_instr_elab] at hinstr
-      simp only [show ¬((16 : Nat) = 4) by omega, show ¬((16 : Nat) = 5) by omega,
-        show ¬((16 : Nat) = 6) by omega, show ¬((16 : Nat) = 7) by omega,
-        show ¬((16 : Nat) = 8) by omega, show ¬((16 : Nat) = 9) by omega,
-        show ¬((16 : Nat) = 10) by omega, show ¬((16 : Nat) = 11) by omega,
-        show ¬((16 : Nat) = 12) by omega, show ¬((16 : Nat) = 13) by omega,
-        show ¬((16 : Nat) = 14) by omega, show ¬((16 : Nat) = 15) by omega, ↓reduceIte,
+      simp only [show ¬((22 : Nat) = 10) by omega, show ¬((22 : Nat) = 11) by omega,
+        show ¬((22 : Nat) = 12) by omega, show ¬((22 : Nat) = 13) by omega,
+        show ¬((22 : Nat) = 14) by omega, show ¬((22 : Nat) = 15) by omega,
+        show ¬((22 : Nat) = 16) by omega, show ¬((22 : Nat) = 17) by omega,
+        show ¬((22 : Nat) = 18) by omega, show ¬((22 : Nat) = 19) by omega,
+        show ¬((22 : Nat) = 20) by omega, show ¬((22 : Nat) = 21) by omega, ↓reduceIte,
         Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
@@ -160,13 +160,13 @@ theorem priv_act_class_mid {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults
       · rfl
     · -- lor at `17` to `18`
       rw [hpc, priv_instr_elab] at hinstr
-      simp only [show ¬((17 : Nat) = 4) by omega, show ¬((17 : Nat) = 5) by omega,
-        show ¬((17 : Nat) = 6) by omega, show ¬((17 : Nat) = 7) by omega,
-        show ¬((17 : Nat) = 8) by omega, show ¬((17 : Nat) = 9) by omega,
-        show ¬((17 : Nat) = 10) by omega, show ¬((17 : Nat) = 11) by omega,
-        show ¬((17 : Nat) = 12) by omega, show ¬((17 : Nat) = 13) by omega,
-        show ¬((17 : Nat) = 14) by omega, show ¬((17 : Nat) = 15) by omega,
-        show ¬((17 : Nat) = 16) by omega, ↓reduceIte, Option.some.injEq] at hinstr
+      simp only [show ¬((23 : Nat) = 10) by omega, show ¬((23 : Nat) = 11) by omega,
+        show ¬((23 : Nat) = 12) by omega, show ¬((23 : Nat) = 13) by omega,
+        show ¬((23 : Nat) = 14) by omega, show ¬((23 : Nat) = 15) by omega,
+        show ¬((23 : Nat) = 16) by omega, show ¬((23 : Nat) = 17) by omega,
+        show ¬((23 : Nat) = 18) by omega, show ¬((23 : Nat) = 19) by omega,
+        show ¬((23 : Nat) = 20) by omega, show ¬((23 : Nat) = 21) by omega,
+        show ¬((23 : Nat) = 22) by omega, ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
       refine ⟨ ⟨?_,
@@ -199,13 +199,13 @@ theorem priv_act_class_mid {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults
         rw [h5]
     · -- land at `18` to `19`
       rw [hpc, priv_instr_elab] at hinstr
-      simp only [show ¬((18 : Nat) = 4) by omega, show ¬((18 : Nat) = 5) by omega,
-        show ¬((18 : Nat) = 6) by omega, show ¬((18 : Nat) = 7) by omega,
-        show ¬((18 : Nat) = 8) by omega, show ¬((18 : Nat) = 9) by omega,
-        show ¬((18 : Nat) = 10) by omega, show ¬((18 : Nat) = 11) by omega,
-        show ¬((18 : Nat) = 12) by omega, show ¬((18 : Nat) = 13) by omega,
-        show ¬((18 : Nat) = 14) by omega, show ¬((18 : Nat) = 15) by omega,
-        show ¬((18 : Nat) = 16) by omega, show ¬((18 : Nat) = 17) by omega, ↓reduceIte,
+      simp only [show ¬((24 : Nat) = 10) by omega, show ¬((24 : Nat) = 11) by omega,
+        show ¬((24 : Nat) = 12) by omega, show ¬((24 : Nat) = 13) by omega,
+        show ¬((24 : Nat) = 14) by omega, show ¬((24 : Nat) = 15) by omega,
+        show ¬((24 : Nat) = 16) by omega, show ¬((24 : Nat) = 17) by omega,
+        show ¬((24 : Nat) = 18) by omega, show ¬((24 : Nat) = 19) by omega,
+        show ¬((24 : Nat) = 20) by omega, show ¬((24 : Nat) = 21) by omega,
+        show ¬((24 : Nat) = 22) by omega, show ¬((24 : Nat) = 23) by omega, ↓reduceIte,
         Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
@@ -326,14 +326,14 @@ theorem priv_act_class_mid {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults
               rfl
     · -- const `0` at `19` to `20`
       rw [hpc, priv_instr_elab] at hinstr
-      simp only [show ¬((19 : Nat) = 4) by omega, show ¬((19 : Nat) = 5) by omega,
-        show ¬((19 : Nat) = 6) by omega, show ¬((19 : Nat) = 7) by omega,
-        show ¬((19 : Nat) = 8) by omega, show ¬((19 : Nat) = 9) by omega,
-        show ¬((19 : Nat) = 10) by omega, show ¬((19 : Nat) = 11) by omega,
-        show ¬((19 : Nat) = 12) by omega, show ¬((19 : Nat) = 13) by omega,
-        show ¬((19 : Nat) = 14) by omega, show ¬((19 : Nat) = 15) by omega,
-        show ¬((19 : Nat) = 16) by omega, show ¬((19 : Nat) = 17) by omega,
-        show ¬((19 : Nat) = 18) by omega, ↓reduceIte, Option.some.injEq] at hinstr
+      simp only [show ¬((25 : Nat) = 10) by omega, show ¬((25 : Nat) = 11) by omega,
+        show ¬((25 : Nat) = 12) by omega, show ¬((25 : Nat) = 13) by omega,
+        show ¬((25 : Nat) = 14) by omega, show ¬((25 : Nat) = 15) by omega,
+        show ¬((25 : Nat) = 16) by omega, show ¬((25 : Nat) = 17) by omega,
+        show ¬((25 : Nat) = 18) by omega, show ¬((25 : Nat) = 19) by omega,
+        show ¬((25 : Nat) = 20) by omega, show ¬((25 : Nat) = 21) by omega,
+        show ¬((25 : Nat) = 22) by omega, show ¬((25 : Nat) = 23) by omega,
+        show ¬((25 : Nat) = 24) by omega, ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
       refine ⟨ ⟨?_,
@@ -349,14 +349,14 @@ theorem priv_act_class_mid {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults
       · exact congrArg (· + 1) hpc
     · -- const `1` at `20` to `21`
       rw [hpc, priv_instr_elab] at hinstr
-      simp only [show ¬((20 : Nat) = 4) by omega, show ¬((20 : Nat) = 5) by omega,
-        show ¬((20 : Nat) = 6) by omega, show ¬((20 : Nat) = 7) by omega,
-        show ¬((20 : Nat) = 8) by omega, show ¬((20 : Nat) = 9) by omega,
-        show ¬((20 : Nat) = 10) by omega, show ¬((20 : Nat) = 11) by omega,
-        show ¬((20 : Nat) = 12) by omega, show ¬((20 : Nat) = 13) by omega,
-        show ¬((20 : Nat) = 14) by omega, show ¬((20 : Nat) = 15) by omega,
-        show ¬((20 : Nat) = 16) by omega, show ¬((20 : Nat) = 17) by omega,
-        show ¬((20 : Nat) = 18) by omega, show ¬((20 : Nat) = 19) by omega, ↓reduceIte,
+      simp only [show ¬((26 : Nat) = 10) by omega, show ¬((26 : Nat) = 11) by omega,
+        show ¬((26 : Nat) = 12) by omega, show ¬((26 : Nat) = 13) by omega,
+        show ¬((26 : Nat) = 14) by omega, show ¬((26 : Nat) = 15) by omega,
+        show ¬((26 : Nat) = 16) by omega, show ¬((26 : Nat) = 17) by omega,
+        show ¬((26 : Nat) = 18) by omega, show ¬((26 : Nat) = 19) by omega,
+        show ¬((26 : Nat) = 20) by omega, show ¬((26 : Nat) = 21) by omega,
+        show ¬((26 : Nat) = 22) by omega, show ¬((26 : Nat) = 23) by omega,
+        show ¬((26 : Nat) = 24) by omega, show ¬((26 : Nat) = 25) by omega, ↓reduceIte,
         Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
@@ -373,15 +373,15 @@ theorem priv_act_class_mid {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults
       · exact congrArg (· + 1) hpc
     · -- const `5` at `21` to `22`
       rw [hpc, priv_instr_elab] at hinstr
-      simp only [show ¬((21 : Nat) = 4) by omega, show ¬((21 : Nat) = 5) by omega,
-        show ¬((21 : Nat) = 6) by omega, show ¬((21 : Nat) = 7) by omega,
-        show ¬((21 : Nat) = 8) by omega, show ¬((21 : Nat) = 9) by omega,
-        show ¬((21 : Nat) = 10) by omega, show ¬((21 : Nat) = 11) by omega,
-        show ¬((21 : Nat) = 12) by omega, show ¬((21 : Nat) = 13) by omega,
-        show ¬((21 : Nat) = 14) by omega, show ¬((21 : Nat) = 15) by omega,
-        show ¬((21 : Nat) = 16) by omega, show ¬((21 : Nat) = 17) by omega,
-        show ¬((21 : Nat) = 18) by omega, show ¬((21 : Nat) = 19) by omega,
-        show ¬((21 : Nat) = 20) by omega, ↓reduceIte, Option.some.injEq] at hinstr
+      simp only [show ¬((27 : Nat) = 10) by omega, show ¬((27 : Nat) = 11) by omega,
+        show ¬((27 : Nat) = 12) by omega, show ¬((27 : Nat) = 13) by omega,
+        show ¬((27 : Nat) = 14) by omega, show ¬((27 : Nat) = 15) by omega,
+        show ¬((27 : Nat) = 16) by omega, show ¬((27 : Nat) = 17) by omega,
+        show ¬((27 : Nat) = 18) by omega, show ¬((27 : Nat) = 19) by omega,
+        show ¬((27 : Nat) = 20) by omega, show ¬((27 : Nat) = 21) by omega,
+        show ¬((27 : Nat) = 22) by omega, show ¬((27 : Nat) = 23) by omega,
+        show ¬((27 : Nat) = 24) by omega, show ¬((27 : Nat) = 25) by omega,
+        show ¬((27 : Nat) = 26) by omega, ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
       refine ⟨ ⟨?_,
@@ -403,15 +403,15 @@ theorem priv_act_class_mid {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults
         rw [updAtSelf]
     · -- const `2` at `22` to `23`
       rw [hpc, priv_instr_elab] at hinstr
-      simp only [show ¬((22 : Nat) = 4) by omega, show ¬((22 : Nat) = 5) by omega,
-        show ¬((22 : Nat) = 6) by omega, show ¬((22 : Nat) = 7) by omega,
-        show ¬((22 : Nat) = 8) by omega, show ¬((22 : Nat) = 9) by omega,
-        show ¬((22 : Nat) = 10) by omega, show ¬((22 : Nat) = 11) by omega,
-        show ¬((22 : Nat) = 12) by omega, show ¬((22 : Nat) = 13) by omega,
-        show ¬((22 : Nat) = 14) by omega, show ¬((22 : Nat) = 15) by omega,
-        show ¬((22 : Nat) = 16) by omega, show ¬((22 : Nat) = 17) by omega,
-        show ¬((22 : Nat) = 18) by omega, show ¬((22 : Nat) = 19) by omega,
-        show ¬((22 : Nat) = 20) by omega, show ¬((22 : Nat) = 21) by omega, ↓reduceIte,
+      simp only [show ¬((28 : Nat) = 10) by omega, show ¬((28 : Nat) = 11) by omega,
+        show ¬((28 : Nat) = 12) by omega, show ¬((28 : Nat) = 13) by omega,
+        show ¬((28 : Nat) = 14) by omega, show ¬((28 : Nat) = 15) by omega,
+        show ¬((28 : Nat) = 16) by omega, show ¬((28 : Nat) = 17) by omega,
+        show ¬((28 : Nat) = 18) by omega, show ¬((28 : Nat) = 19) by omega,
+        show ¬((28 : Nat) = 20) by omega, show ¬((28 : Nat) = 21) by omega,
+        show ¬((28 : Nat) = 22) by omega, show ¬((28 : Nat) = 23) by omega,
+        show ¬((28 : Nat) = 24) by omega, show ¬((28 : Nat) = 25) by omega,
+        show ¬((28 : Nat) = 26) by omega, show ¬((28 : Nat) = 27) by omega, ↓reduceIte,
         Option.some.injEq] at hinstr
       subst hinstr
       cases hexec

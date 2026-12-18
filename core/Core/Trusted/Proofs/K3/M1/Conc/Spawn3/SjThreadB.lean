@@ -22,44 +22,44 @@ open Gabbro.Core.Axiomatic
 /-- The instruction table of the `p_spawnjoin` shape, as a hypothesis on a code. -/
 def SjInstrTable (C : Code) : Prop :=
   ∀ pc i, C.instr pc = some i →
-    (pc = 1 ∧ i = .const 0 1) ∨ (pc = 2 ∧ i = .send 0 0 0 0 false none) ∨
-    (pc = 3 ∧ i = .spawn 0 0) ∨ (pc = 4 ∧ i = .send 0 0 0 0 false none) ∨
-    (pc = 5 ∧ i = .join 0) ∨ (pc = 6 ∧ i = .send 0 0 0 0 false none) ∨
-    (pc = 7 ∧ i = .jump 9) ∨ (pc = 8 ∧ i = .stop) ∨
-    (pc = 9 ∧ i = .send 0 0 0 0 false none) ∨ (pc = 10 ∧ i = .jump 9)
+    (pc = 4 ∧ i = .const 0 1) ∨ (pc = 5 ∧ i = .send 0 0 0 0 false none) ∨
+    (pc = 6 ∧ i = .spawn 0 0) ∨ (pc = 7 ∧ i = .send 0 0 0 0 false none) ∨
+    (pc = 8 ∧ i = .join 0) ∨ (pc = 9 ∧ i = .send 0 0 0 0 false none) ∨
+    (pc = 10 ∧ i = .jump 12) ∨ (pc = 11 ∧ i = .stop) ∨
+    (pc = 12 ∧ i = .send 0 0 0 0 false none) ∨ (pc = 13 ∧ i = .jump 12)
 
-/-- The starting control of a context entering at `1` keeps `SjBInv0`. -/
-theorem sjBInv0_init_gen {C : Code} {c : Ctx} (hentry : C.entry c = 1) :
+/-- The starting control of a context entering at `4` keeps `SjBInv0`. -/
+theorem sjBInv0_init_gen {C : Code} {c : Ctx} (hentry : C.entry c = 4) :
     SjBInv0 (TCtl.init C c) := by
   refine ⟨?_, fun _ => rfl, fun _ => rfl, fun _ => rfl, fun _ => rfl,
     fun _ => rfl, fun _ => rfl, rfl, Or.inl ⟨rfl, Or.inl hentry⟩⟩
   intro r'
-  show (0 : Nat) = if r' = 0 ∧ ((TCtl.init C c).pc = 2 ∨ (TCtl.init C c).pc = 3 ∨
-      (TCtl.init C c).pc = 4 ∨ (TCtl.init C c).pc = 5 ∨ (TCtl.init C c).pc = 6 ∨
-      (TCtl.init C c).pc = 7 ∨ (TCtl.init C c).pc = 9 ∨ (TCtl.init C c).pc = 10) then 1 else 0
+  show (0 : Nat) = if r' = 0 ∧ ((TCtl.init C c).pc = 5 ∨ (TCtl.init C c).pc = 6 ∨
+      (TCtl.init C c).pc = 7 ∨ (TCtl.init C c).pc = 8 ∨ (TCtl.init C c).pc = 9 ∨
+      (TCtl.init C c).pc = 10 ∨ (TCtl.init C c).pc = 12 ∨ (TCtl.init C c).pc = 13) then 1 else 0
   rw [if_neg (by
     intro hh
-    have hpc1 : (TCtl.init C c).pc = 1 := hentry
+    have hpc1 : (TCtl.init C c).pc = 4 := hentry
     rw [hpc1] at hh
     rcases hh.2 with h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 <;> omega)]
 
 /-- The control invariant of a context-`1`-shaped thread of `p_spawnjoin`: every register,
     label, flag, handle and message register is empty and zero, no open branch, the program
-    counter stands at the `stop` at address `8`, and nothing is owed. -/
+    counter stands at the `stop` at address `11`, and nothing is owed. -/
 def SjBInv1 (t : TCtl) : Prop :=
   (∀ r, t.reg r = 0) ∧ (∀ r, t.lab r = 0) ∧ (∀ r, t.rel r = false) ∧
   (∀ r, t.cap r = noHandle) ∧ (∀ r, t.capLab r = 0) ∧
-  (∀ r, t.msg r = none) ∧ (∀ r, t.msgLab r = 0) ∧ t.ctl = [] ∧ t.pc = 8 ∧ t.owed = none
+  (∀ r, t.msg r = none) ∧ (∀ r, t.msgLab r = 0) ∧ t.ctl = [] ∧ t.pc = 11 ∧ t.owed = none
 
 /-- An event of a context-`1`-shaped thread of `p_spawnjoin`: its end, the tick and touch its
     stop owes, an answer, a crash, or a transient run at its stop. -/
 def SjAllowedB1Ev (c : Ctx) (e : Ev) : Prop :=
   e = .endCtx c ∨ (∃ d rd, e = .tick c d rd) ∨ (∃ cell w, e = .touch c cell w) ∨
   (∃ m, e = .recv c m) ∨ e = .crash ∨
-  ∃ pc n cell w sc ds, e = .spec c pc n cell w sc ds ∧ pc = 8
+  ∃ pc n cell w sc ds, e = .spec c pc n cell w sc ds ∧ pc = 11
 
-/-- The starting control of a context entering at `8` keeps `SjBInv1`. -/
-theorem sjBInv1_init_gen {C : Code} {c : Ctx} (hentry : C.entry c = 8) :
+/-- The starting control of a context entering at `11` keeps `SjBInv1`. -/
+theorem sjBInv1_init_gen {C : Code} {c : Ctx} (hentry : C.entry c = 11) :
     SjBInv1 (TCtl.init C c) :=
   ⟨fun _ => rfl, fun _ => rfl, fun _ => rfl, fun _ => rfl, fun _ => rfl,
     fun _ => rfl, fun _ => rfl, rfl, hentry, rfl⟩
@@ -76,7 +76,7 @@ theorem sjBInv0_atJoin_ctlLab {C : Code} {t : TCtl} (ht : SjBInv0 t) :
   simp only [TCtl.ctlLab, sjBInv0_atJoin_ctl ht, List.foldl_nil]
 
 /-- A `SjBInv0` control never stands at the `stop` of context `1`. -/
-theorem sjBInv0_pc_ne8 {t : TCtl} (ht : SjBInv0 t) : t.pc ≠ 8 := by
+theorem sjBInv0_pc_ne11 {t : TCtl} (ht : SjBInv0 t) : t.pc ≠ 11 := by
   obtain ⟨-, -, -, -, -, -, -, -, howed⟩ := ht
   intro h8
   rcases howed with ⟨-, h⟩ | ⟨qd, -, -, h⟩ | ⟨qd, -, -, h⟩
@@ -87,8 +87,8 @@ theorem sjBInv0_pc_ne8 {t : TCtl} (ht : SjBInv0 t) : t.pc ≠ 8 := by
 /-- The register file of a `SjBInv0` control standing at a value-`1` address: register `0`
     holds `1` and every other register is zero. -/
 theorem sjBInv0_reg_one {t : TCtl} (ht : SjBInv0 t)
-    (hpc : t.pc = 2 ∨ t.pc = 3 ∨ t.pc = 4 ∨ t.pc = 5 ∨ t.pc = 6 ∨ t.pc = 7 ∨ t.pc = 9 ∨
-      t.pc = 10) :
+    (hpc : t.pc = 5 ∨ t.pc = 6 ∨ t.pc = 7 ∨ t.pc = 8 ∨ t.pc = 9 ∨ t.pc = 10 ∨ t.pc = 12 ∨
+      t.pc = 13) :
     (∀ r, t.reg r = if r = 0 then 1 else 0) ∧ t.reg 0 = 1 ∧ t.lab 0 = 0 := by
   obtain ⟨hreg, hlab, -⟩ := ht
   refine ⟨?_, ?_, hlab 0⟩
@@ -101,11 +101,11 @@ theorem sjBInv0_reg_one {t : TCtl} (ht : SjBInv0 t)
   · rw [hreg 0, if_pos ⟨rfl, hpc⟩]
 
 /-- Thread classification for the context-`0` shape of `p_spawnjoin` (`sj_thread0_class`):
-    by induction on the thread derivation, every event of a context entering at `1` whose
+    by induction on the thread derivation, every event of a context entering at `4` whose
     control keeps `SjBInv0` is allowed, under hardware whose registers do not fault. The
-    `stop` at address `8` never stands at a `SjBInv0` control. -/
+    `stop` at address `11` never stands at a `SjBInv0` control. -/
 theorem sj_thread0_class {C : Code} (hInstr : SjInstrTable C)
-    (hentry : ∀ c, c ≠ 1 → C.entry c = 1) {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false)
+    (hentry : ∀ c, c ≠ 1 → C.entry c = 4) {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false)
     {c : Ctx} (hc1 : c ≠ 1) :
     ∀ {t : TCtl} {evs : List (Nat × Ev)}, Thread x C hw c t evs → SjBInv0 t →
       ∀ p ∈ evs, SjAllowedB0Ev c p.2 := by
@@ -124,8 +124,8 @@ theorem sj_thread0_class {C : Code} (hInstr : SjInstrTable C)
       · rw [rins] at hs
         cases hs with
         | const r v =>
-          have hpc' : ((t.atJoin C.joinAt).put 0 1 (t.atJoin C.joinAt).ctlLab).next.pc = 2 := by
-            show t.pc + 1 = 2
+          have hpc' : ((t.atJoin C.joinAt).put 0 1 (t.atJoin C.joinAt).ctlLab).next.pc = 5 := by
+            show t.pc + 1 = 5
             rw [hpc]
           refine ih ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
             Or.inr (Or.inl ⟨_, rfl, rfl, Or.inl ⟨rins, hpc'⟩⟩)⟩ q hq
@@ -231,8 +231,8 @@ theorem sj_thread0_class {C : Code} (hInstr : SjInstrTable C)
         have hreg0 : (t.atJoin C.joinAt).reg 0 = 1 := hreg1.2.1
         have hlab0 : (t.atJoin C.joinAt).lab 0 = 0 := hreg1.2.2
         have hrel0 : (t.atJoin C.joinAt).rel 0 = false := hrel 0
-        have hpc1 : (t.atJoin C.joinAt).pc + 1 = 3 := by
-          show t.pc + 1 = 3
+        have hpc1 : (t.atJoin C.joinAt).pc + 1 = 6 := by
+          show t.pc + 1 = 6
           rw [hpc]
         cases hem with
         | send q0 ppay lb ch0 rel auth ai hA =>
@@ -259,8 +259,8 @@ theorem sj_thread0_class {C : Code} (hInstr : SjInstrTable C)
         have hreg1 := sjBInv0_reg_one ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
           Or.inl ⟨hown, hpcNone⟩⟩ (Or.inr (Or.inl hpc))
         have hreg0 : (t.atJoin C.joinAt).reg 0 = 1 := hreg1.2.1
-        have hpc1 : (t.atJoin C.joinAt).pc + 1 = 4 := by
-          show t.pc + 1 = 4
+        have hpc1 : (t.atJoin C.joinAt).pc + 1 = 7 := by
+          show t.pc + 1 = 7
           rw [hpc]
         cases hem with
         | spawn r d =>
@@ -285,8 +285,8 @@ theorem sj_thread0_class {C : Code} (hInstr : SjInstrTable C)
         have hreg0 : (t.atJoin C.joinAt).reg 0 = 1 := hreg1.2.1
         have hlab0 : (t.atJoin C.joinAt).lab 0 = 0 := hreg1.2.2
         have hrel0 : (t.atJoin C.joinAt).rel 0 = false := hrel 0
-        have hpc1 : (t.atJoin C.joinAt).pc + 1 = 5 := by
-          show t.pc + 1 = 5
+        have hpc1 : (t.atJoin C.joinAt).pc + 1 = 8 := by
+          show t.pc + 1 = 8
           rw [hpc]
         cases hem with
         | send q0 ppay lb ch0 rel auth ai hA =>
@@ -313,8 +313,8 @@ theorem sj_thread0_class {C : Code} (hInstr : SjInstrTable C)
         have hreg1 := sjBInv0_reg_one ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
           Or.inl ⟨hown, hpcNone⟩⟩ (Or.inr (Or.inr (Or.inr (Or.inl hpc))))
         have hreg0 : (t.atJoin C.joinAt).reg 0 = 1 := hreg1.2.1
-        have hpc1 : (t.atJoin C.joinAt).pc + 1 = 6 := by
-          show t.pc + 1 = 6
+        have hpc1 : (t.atJoin C.joinAt).pc + 1 = 9 := by
+          show t.pc + 1 = 9
           rw [hpc]
         cases hem with
         | join r =>
@@ -339,8 +339,8 @@ theorem sj_thread0_class {C : Code} (hInstr : SjInstrTable C)
         have hreg0 : (t.atJoin C.joinAt).reg 0 = 1 := hreg1.2.1
         have hlab0 : (t.atJoin C.joinAt).lab 0 = 0 := hreg1.2.2
         have hrel0 : (t.atJoin C.joinAt).rel 0 = false := hrel 0
-        have hpc1 : (t.atJoin C.joinAt).pc + 1 = 7 := by
-          show t.pc + 1 = 7
+        have hpc1 : (t.atJoin C.joinAt).pc + 1 = 10 := by
+          show t.pc + 1 = 10
           rw [hpc]
         cases hem with
         | send q0 ppay lb ch0 rel auth ai hA =>
@@ -375,8 +375,8 @@ theorem sj_thread0_class {C : Code} (hInstr : SjInstrTable C)
         have hreg0 : (t.atJoin C.joinAt).reg 0 = 1 := hreg1.2.1
         have hlab0 : (t.atJoin C.joinAt).lab 0 = 0 := hreg1.2.2
         have hrel0 : (t.atJoin C.joinAt).rel 0 = false := hrel 0
-        have hpc1 : (t.atJoin C.joinAt).pc + 1 = 10 := by
-          show t.pc + 1 = 10
+        have hpc1 : (t.atJoin C.joinAt).pc + 1 = 13 := by
+          show t.pc + 1 = 13
           rw [hpc]
         cases hem with
         | send q0 ppay lb ch0 rel auth ai hA =>
@@ -440,8 +440,8 @@ theorem sj_thread0_class {C : Code} (hInstr : SjInstrTable C)
       subst hpp
       have hsucc : SjBInv0 { t with owed := none } := by
         refine ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl, Or.inl ⟨rfl, ?_⟩⟩
-        show t.pc = 1 ∨ t.pc = 2 ∨ t.pc = 3 ∨ t.pc = 4 ∨ t.pc = 5 ∨ t.pc = 6 ∨ t.pc = 7 ∨
-          t.pc = 9 ∨ t.pc = 10
+        show t.pc = 4 ∨ t.pc = 5 ∨ t.pc = 6 ∨ t.pc = 7 ∨ t.pc = 8 ∨ t.pc = 9 ∨ t.pc = 10 ∨
+          t.pc = 12 ∨ t.pc = 13
         rcases hdisj with ⟨-, hpc⟩ | ⟨-, hpc⟩ | ⟨-, hpc⟩ | ⟨-, hpc⟩ | ⟨-, hpc⟩ <;> omega
       simp only [List.mem_cons] at hq
       rcases hq with rfl | hq
@@ -466,16 +466,16 @@ theorem sj_thread0_class {C : Code} (hInstr : SjInstrTable C)
       cases hown
   | @stop t i evs dm hown hins hdom htail =>
     intro ht q _
-    have hpc8 : t.pc = 8 := by
+    have hpc8 : t.pc = 11 := by
       rcases hInstr t.pc .stop hins with ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ |
         ⟨-, h⟩ | ⟨-, h⟩ | ⟨h, -⟩ | ⟨-, h⟩ | ⟨-, h⟩ <;> first | exact h | cases h
-    exact (sjBInv0_pc_ne8 ht hpc8).elim
+    exact (sjBInv0_pc_ne11 ht hpc8).elim
   | @stopCrash t i k evs rest dm hown hins hdom htail _ ih =>
     intro ht q _
-    have hpc8 : t.pc = 8 := by
+    have hpc8 : t.pc = 11 := by
       rcases hInstr t.pc .stop hins with ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ |
         ⟨-, h⟩ | ⟨-, h⟩ | ⟨h, -⟩ | ⟨-, h⟩ | ⟨-, h⟩ <;> first | exact h | cases h
-    exact (sjBInv0_pc_ne8 ht hpc8).elim
+    exact (sjBInv0_pc_ne11 ht hpc8).elim
   | @answer t i m evs _ ih =>
     intro ht q hq
     simp only [List.mem_cons] at hq

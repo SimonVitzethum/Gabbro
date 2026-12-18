@@ -23,8 +23,8 @@ theorem sj_done_append_none_true {C : Code} (hF : SjInstrTableF C) {hw : Hw}
     {dur : Option (Nat × Nat)} {qlab : Nat → Nat}
     (hL : ∀ e ∈ L, SjBEventForm qlab e) {t : TCtl} (ht : SjBInv0 t)
     (hown : t.owed = none)
-    (hpcs : t.pc = 1 ∨ t.pc = 2 ∨ t.pc = 3 ∨ t.pc = 4 ∨ t.pc = 5 ∨ t.pc = 6 ∨
-      t.pc = 7 ∨ t.pc = 9 ∨ t.pc = 10) :
+    (hpcs : t.pc = 4 ∨ t.pc = 5 ∨ t.pc = 6 ∨ t.pc = 7 ∨ t.pc = 8 ∨ t.pc = 9 ∨
+      t.pc = 10 ∨ t.pc = 12 ∨ t.pc = 13) :
     ∃ (tail : List Ev),
       (∀ e ∈ tail, SjTailForm e) ∧
       (∃ (k : Nat) (e : Ev), tail[k]? = some e ∧
@@ -33,7 +33,7 @@ theorem sj_done_append_none_true {C : Code} (hF : SjInstrTableF C) {hw : Hw}
         (idxList L.length tail) := by
   have ht' : SjBInv0 t := ht
   have hsend : ∀ {u : TCtl}, SjBInv0 u → u.owed = none →
-      (u.pc = 2 ∨ u.pc = 4 ∨ u.pc = 6 ∨ u.pc = 9) →
+      (u.pc = 5 ∨ u.pc = 7 ∨ u.pc = 9 ∨ u.pc = 12) →
       ∃ (tail : List Ev),
         (∀ e ∈ tail, SjTailForm e) ∧
         (∃ (k : Nat) (e : Ev), tail[k]? = some e ∧

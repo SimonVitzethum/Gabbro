@@ -66,22 +66,19 @@ theorem ref232_25 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   have hne : ¬ ((some (1, none) : Option (Nat × Option Nat)) = none) := by
     intro hh
     cases hh
-  have hrows : M.rowsOfS (rText [.faults 1 none, .switch 10025 10025]) = [7, 7] := by
+  have hrows : M.rowsOfS (rText [.faults 1 none, .switch 10025 10025]) = [] := by
     rw [rText_rowsOfS hE hprint hdev hos, hrowsText]
-    simp only [CodeModel.decl, hfaults, hne, ↓reduceIte, List.nil_append, List.cons_append]
   obtain ⟨hw, hhw, -, hfaultT, -, -, -, -, -, -, -, -, -, -⟩ :=
     exists_hwOkS_rText (crashes := false) (faults := true) hrows
       (fun i hi => by
-        simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-        rcases hi with rfl | rfl <;> exact Or.inl rfl)
+        cases hi)
       (fun c hc => by
         obtain ⟨i, hi, hm, -⟩ := hc
-        simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-        rcases hi with rfl | rfl <;> omega)
+        cases hi)
       (image_code_lt hforms hT) (by simp only [List.length_cons, List.length_nil]; omega)
       (fun hmem => by
         simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hmem
-        omega)
+        )
   have hcode0 : (M.simage (rText [.faults 1 none, .switch 10025 10025])).code 0 = some (.load .rsi ⟨.rbx, 0⟩) := by
     rw [(image_code_of hforms hT 0).1]
     simp only [List.getElem?_cons_zero, Option.map_some]
@@ -121,7 +118,7 @@ theorem ref232_25 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       (S.SState.start S.genericOs).stale,
     (S.SState.start S.genericOs).starts, (S.SState.start S.genericOs).quot,
     (S.SState.start S.genericOs).flushing, (S.SState.start S.genericOs).mapped,
-    (S.SState.start S.genericOs).offer⟩ with hs1def
+    (S.SState.start S.genericOs).offer, (S.SState.start S.genericOs).hist, (S.SState.start S.genericOs).stopping⟩ with hs1def
   have hstep0 : S.SStep (M.simage (rText [.faults 1 none, .switch 10025 10025])).code S.genericOs hw
       (S.SState.start S.genericOs) (.fault 0 1) s1 :=
     S.SStep.fault hfaultT (by omega)
@@ -135,7 +132,7 @@ theorem ref232_25 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
         rfl
       rw [hb]
       simp only [List.length_nil]
-      omega)
+      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
   set t2 : S.Thread := (t0.set .rsi (S.read64 (t0.view s1.mem) (t0.addr ⟨.rbx, 0⟩))).next
     with ht2def
   set s2 := execSucc s1 0 t2 s1.mem with hs2def
@@ -151,7 +148,7 @@ theorem ref232_25 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       have hb : ((t2.set .rbx 4096).next).buf = [] := rfl
       rw [hb]
       simp only [List.length_nil]
-      omega)
+      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
   set t3 : S.Thread := (t2.set .rbx 4096).next with ht3def
   set s3 := execSucc s2 0 t3 s2.mem with hs3def
   have ht3 : s3.threads 0 = some t3 := by
@@ -166,7 +163,7 @@ theorem ref232_25 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       have hb : ((t3.set .rcx 8).next).buf = [] := rfl
       rw [hb]
       simp only [List.length_nil]
-      omega)
+      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
   set t4 : S.Thread := (t3.set .rcx 8).next with ht4def
   set s4 := execSucc s3 0 t4 s3.mem with hs4def
   have ht4 : s4.threads 0 = some t4 := by
@@ -181,7 +178,7 @@ theorem ref232_25 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       have hb : ((t4.set .rax 0).next).buf = [] := rfl
       rw [hb]
       simp only [List.length_nil]
-      omega)
+      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
   set t5 : S.Thread := (t4.set .rax 0).next with ht5def
   set s5 := execSucc s4 0 t5 s4.mem with hs5def
   have ht5 : s5.threads 0 = some t5 := by
@@ -198,7 +195,7 @@ theorem ref232_25 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       rw [hb]
       show ([⟨t5.addr ⟨.rbx, 0⟩, S.bytesOf (t5.reg .rsi)⟩] : List S.Pending).length ≤ n + 1
       simp only [List.length_cons, List.length_nil]
-      omega)
+      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
   set s6 := execSucc s5 0
     { t5.next with buf := t5.buf ++ [⟨t5.addr ⟨.rbx, 0⟩, S.bytesOf (t5.reg .rsi)⟩] } s5.mem
     with hs6def

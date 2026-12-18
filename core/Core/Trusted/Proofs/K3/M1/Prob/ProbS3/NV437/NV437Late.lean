@@ -24,7 +24,7 @@ theorem endsSchedPath_succ_late1a {M : CodeModel} {os : S.Os} {hw : S.SHw}
     (ih : endsSchedPathInv M os hw hos k) : endsSchedPathInv M os hw hos (k + 1) := by
   obtain ⟨hreached, hinv, hstepsk, hfale, hfagt, hnotbadk, hthreadk, hofferk⟩ := ih
   have hinv0 : endsInv (S.lastS os (endsSchedPath M os hw hos k)) := hinv
-  obtain ⟨honly, ⟨t, ht0⟩, hinvt⟩ := hinv
+  obtain ⟨honly, ⟨t, ht0⟩, hinvt, -⟩ := hinv
   obtain ⟨hentryt, hbuft, hrip16, hblockedc, hdonec, hrdi, hrax2c, hrax8c, hrax15c, hr12c,
     hraxltc, hrbxc, hflags6c, hloopc⟩ := hinvt t ht0
   obtain ⟨hdonef, hripk, hblocked2, hblocked34⟩ := hthreadk t ht0

@@ -367,12 +367,33 @@ kinds, and only the first two kinds are premises of the promise at all:
   all memory, so no software can defend against it; such a device is enabled only with its checked identity,
   LOW-LEVEL-SYNTAX-PLAN §4.6) — and the privileged software below the program that it cannot exclude (firmware in
   system management mode, a secure monitor, a hypervisor it runs under), unless a confidential-computing row
-  isolates it. A memory row states that memory holds what was written only together with a hammering defence —
+  isolates it. A link row (`authenticLink`) states whether the wire into the program is authentic: without it
+  the environment may delay, reorder, duplicate, discard and corrupt linked messages in flight (payload only,
+  the label fixed), a sender's crash retracting nothing already sent; with it no message is forged on a fed
+  question, and linked messages arrive in the order sent, exactly once and uncorrupted. A memory row states that memory holds what was written only together with a hammering defence —
   in hardware, or guard rows between domains that the checker decides for the program's frame allocator
-  (LOW-LEVEL-SYNTAX-PLAN §4.22); DRAM without one has no selectable row.
+  (LOW-LEVEL-SYNTAX-PLAN §4.22); DRAM without one has no selectable row. Three further hardware
+  facts are named fields with rows of their own, because legs rested on them silently: freshness of the
+  random source (row `freshRandom`, kind 17: each ask answered exactly once, independently of every earlier
+  draw and of everything the outside chooses, at the declared weights), the platform keeping the image and
+  the runtime's bookkeeping intact (row `imageIntact`, kind 18), and fairness of hardware and host (row
+  `fair`, kind 19). No leg assumes any of them without its row: the probabilistic legs bind once-per-ask
+  only under `freshRandom` and otherwise quantify over every source, replaying ones included, and the
+  progress legs name `fair`. Rows come only from the text, and none is added for a program: the goal
+  requires every accepted text to select rows `7` and `18`, row `3` without a fault envelope, rows `5`,
+  `10`, `12` and `15` with a keyed operation or a key allocation, and row `17` with a declared random
+  question or guessing bound, so the `cpuFaults = false` and `faults = false` premises of the legs follow
+  from the visible rows through `rowsHold`.
 - The OS row (`os`, named per hosted platform): the declared contract of the host operating system of a hosted
-  program — syscall semantics and scheduling fairness for the program's threads. Firmware calls (UEFI, SBI,
-  PSCI, BIOS) are NOT OS rows.
+  program — syscall semantics and scheduling fairness for the program's threads. On the hosted target the
+  contract carries the same two named fields as the hardware rows above: `fairSched` for scheduler fairness
+  and `freshRandom` for the host's random service, the latter tied by the contract field `OsOk.freshRandom`
+  (answers to inputs independent of the host history, the memory and the mappings seen; on S the draw
+  replacement of the probabilistic semantics applies only under it). Firmware calls (UEFI, SBI,
+  PSCI, BIOS) are NOT OS rows. The host's answer relation takes the host history (every earlier call and
+  answer) as an argument, so a stateful host (file offsets, sequence numbers, time) is representable; a stop
+  call signals its thread, which stands still at its next instruction boundary, its buffer draining
+  afterwards and its handles passing to the stopper only then, so tgkill-like hosts satisfy the row.
 - The OTHER ENVIRONMENT rows: firmware services, outside software across a channel, foreign callers of an
   `entry`, guests and VMs, network peers, devices confined by an IOMMU or by `dma` values. No leg of the
   promise names them as a premise: every answer of such software is an unbounded outside event (every value of
@@ -484,7 +505,10 @@ theorem gabbro_confined :                       -- dependencies act only with gr
   carries dual protocols. The composite is an accepted program, so `gabbro_goal`, `gabbro_ni` and `gabbro_safety`
   hold for it — deadlock freedom across both programs included, since the protocol ranks extend the wait ranks.
   The two programs may run on two machines; the channel between them is then a catalogue row (a network link)
-  whose answers are checked like every outside answer. A peer that is not a checked Gabbro program is an outside
+  whose answers are checked like every outside answer. Linked messages travel through an in-flight buffer the
+  environment may delay, reorder, duplicate, discard and corrupt unless the `authenticLink` row is selected,
+  in which case the composition legs are stated over those buffer runs, with authenticity, order and
+  exactly-once delivery from the row. A peer that is not a checked Gabbro program is an outside
   party under §2.4.
 - `ParallelBlock E` ranges over the `parallel for`, `parallel … and …` and `reduce` blocks of `E`; the checker
   decides that their branches write disjoint places, use no atomics and make no outside choice, so their end state
@@ -492,7 +516,10 @@ theorem gabbro_confined :                       -- dependencies act only with gr
 - A context's course ends with its end (`endCtx`); an answer arriving afterwards is input to the run without
   course effect, since the ended context takes no further program step.
 - `compile a` is the image the verified compiler makes from `a` (C10); `Verifies q h` checks a quote against a
-  hash, `RunsImage m i` says machine `m` runs image `i` from its measured boot on. With the image gate, the
+  hash, `RunsImage m i` says machine `m` runs image `i` from its measured boot on. A digest that passes
+  through a register is truncated to a word there, so no injectivity of the hash or the mac over register
+  outputs is assumed: a collision is a possible event, excluded only by a declared probabilistic bound,
+  never by the cryptographic premise (`CryptoOk` claims no injectivity). With the image gate, the
   attested machine has the whole promise of `gabbro_goal` for `E`.
 - `DifferentiallyPrivate ε law s`: for every two values of the source `s` that differ in one record, the law of the
   low outputs (M9P) differs at most by the factor `e^ε` on every event; `budget s` is its declared budget, and the
@@ -619,7 +646,9 @@ without flags has one configuration.
 interrupt delivery, devices, firmware, operating-system interfaces, float hardware, the loader. A program SELECTS
 rows by name and never writes one (AGENTS.md §1: the user "chooses named assumptions" = selects rows). A row's
 vocabulary is hardware and environment entities only; it never mentions the program's functions or carriers
-except through regions granted to it. Satisfiability is proved jointly for the rows a platform uses. Hardware
+except through regions granted to it. In the built catalogue the rows above are kinds 17 (`freshRandom`),
+  18 (`imageIntact`) and 19 (`fair`) beside kinds 0–16, and a text that selects a kind above 19 is refused.
+  Satisfiability is proved jointly for the rows a platform uses. Hardware
 events in a run come only from rows. Same-address-space foreign code (`extern fn`) does not exist; in-image
 bindings are ordinary Gabbro functions.
 
@@ -805,7 +834,9 @@ enabled infinitely often (strong, for lock acquisition) is never discharged — 
 taking the step or by a specified exit or cancellation.
 The promise is `¬ Hangs` for EVERY context, per-thread. `ClassProgress (progressClass E)` is proved in addition per checked
 progress class (`lock_free` constructs also give system-wide progress); it never replaces `¬ Hangs`. Fairness
-assumed of the environment is hardware only (cores step, interrupts are delivered): catalogue rows. A kernel's
+assumed of the environment is hardware only (cores step, interrupts are delivered): the named `fair` row
+(kind 19) on A and B and the `fairSched` field of the selected host contract on S, named by the progress
+legs, so progress is promised only where the row is selected. A kernel's
 scheduler is code, never assumed. `WithinBounds` compares the cost, memory and stack determined by the run with the
 concrete bounds of `E`; for `timed` blocks §3.4 fixes which time observation `I` shares and where its values come
 from (catalogue rows). A numeric time bound holds only under a selected row with a guaranteed maximum
@@ -1280,8 +1311,8 @@ crash since may have kept and sees no update that certainly holds after it, and 
 sees none that certainly holds; crash consistency is a leg of both machines (in B: every durable contents a
 crash may fall back to satisfies the declared recovery invariant); over links, sessions run only in
 stretches after crashes of both ends (a crash of one end alone starts no new stretch, since the
-surviving end cannot see it), so after a single crash only label flow, context-exact authenticity
-and deadlock-freedom after the last crash remain of the composition; the IOMMU engine caches translations like real hardware, so unmapping needs an invalidation and a
+surviving end cannot see it), so after a single crash only label flow, deadlock-freedom after the last crash
+and, where the `authenticLink` row is selected, not-linked authenticity remain of the composition; the IOMMU engine caches translations like real hardware, so unmapping needs an invalidation and a
 stale translation to a freed region is a memory-safety violation; the ideal run executes every private
 stretch of a context as one indivisible unit (a step is visible only when another context or the outside
 can see it: an access to a cell that was ever shared or an atomic access, synchronisation, the outside,

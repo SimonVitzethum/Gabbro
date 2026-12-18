@@ -43,8 +43,8 @@ theorem sjBInv0_pres_touch {t : TCtl} {p : Pending} (hown : t.owed = some p)
   · have hpp : qd = p := Option.some.inj (h0.symm.trans hown)
     subst hpp
     refine ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl, Or.inl ⟨rfl, ?_⟩⟩
-    show t.pc = 1 ∨ t.pc = 2 ∨ t.pc = 3 ∨ t.pc = 4 ∨ t.pc = 5 ∨ t.pc = 6 ∨ t.pc = 7 ∨
-      t.pc = 9 ∨ t.pc = 10
+    show t.pc = 4 ∨ t.pc = 5 ∨ t.pc = 6 ∨ t.pc = 7 ∨ t.pc = 8 ∨ t.pc = 9 ∨ t.pc = 10 ∨
+      t.pc = 12 ∨ t.pc = 13
     rcases hdisj with ⟨-, hpc⟩ | ⟨-, hpc⟩ | ⟨-, hpc⟩ | ⟨-, hpc⟩ | ⟨-, hpc⟩ <;> omega
 
 /-- `SjBInv1` admits no silent step at the `p_spawnjoin` table: its control
@@ -57,9 +57,9 @@ theorem sjBInv1_pres_silent {C : Code} (hInstr : SjInstrTable C) {hw : Hw}
       SjBInv1 { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins,
         hw.timingCell dm, w, false⟩ } := by
   intro t t' ins dm w hown hins hs ht
-  have hpc8 : t.pc = 8 := ht.2.2.2.2.2.2.2.2.1
+  have hpc8 : t.pc = 11 := ht.2.2.2.2.2.2.2.2.1
   rw [hpc8] at hins
-  rcases hInstr 8 ins hins with ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ |
+  rcases hInstr 11 ins hins with ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ |
     ⟨h, -⟩ | ⟨-, h⟩ | ⟨h, -⟩ | ⟨h, -⟩
   · omega
   · omega
@@ -82,9 +82,9 @@ theorem sjBInv1_pres_emit {C : Code} (hInstr : SjInstrTable C) {hw : Hw}
       SjBInv1 { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins,
         hw.timingCell dm, w, false⟩ } := by
   intro t t' ins e i dm w hown hins hem ht
-  have hpc8 : t.pc = 8 := ht.2.2.2.2.2.2.2.2.1
+  have hpc8 : t.pc = 11 := ht.2.2.2.2.2.2.2.2.1
   rw [hpc8] at hins
-  rcases hInstr 8 ins hins with ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ |
+  rcases hInstr 11 ins hins with ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ |
     ⟨h, -⟩ | ⟨-, h⟩ | ⟨h, -⟩ | ⟨h, -⟩
   · omega
   · omega
@@ -118,52 +118,52 @@ theorem sjBInv1_pres_touch {t : TCtl} {p : Pending} (hown : t.owed = some p)
 /-- The full instruction table of the `p_spawnjoin` shape, as a function. -/
 def SjInstrTableF (C : Code) : Prop :=
   ∀ pc, C.instr pc =
-    if pc = 1 then some (.const 0 1)
-    else if pc = 2 then some (.send 0 0 0 0 false none)
-    else if pc = 3 then some (.spawn 0 0)
-    else if pc = 4 then some (.send 0 0 0 0 false none)
-    else if pc = 5 then some (.join 0)
-    else if pc = 6 then some (.send 0 0 0 0 false none)
-    else if pc = 7 then some (.jump 9)
-    else if pc = 8 then some .stop
+    if pc = 4 then some (.const 0 1)
+    else if pc = 5 then some (.send 0 0 0 0 false none)
+    else if pc = 6 then some (.spawn 0 0)
+    else if pc = 7 then some (.send 0 0 0 0 false none)
+    else if pc = 8 then some (.join 0)
     else if pc = 9 then some (.send 0 0 0 0 false none)
-    else if pc = 10 then some (.jump 9) else none
+    else if pc = 10 then some (.jump 12)
+    else if pc = 11 then some .stop
+    else if pc = 12 then some (.send 0 0 0 0 false none)
+    else if pc = 13 then some (.jump 12) else none
 
 
-/-- The instruction at address `2` of the spawnjoin table. -/
+/-- The instruction at address `5` of the spawnjoin table. -/
 theorem sj_instr2 {C : Code} (hF : SjInstrTableF C) :
-    C.instr 2 = some (.send 0 0 0 0 false none) := by
-  have hh := hF 2
-  simpa only [↓reduceIte, ite_false, show ¬((2 : Nat) = 1) by omega] using hh
+    C.instr 5 = some (.send 0 0 0 0 false none) := by
+  have hh := hF 5
+  simpa only [↓reduceIte, ite_false, show ¬((5 : Nat) = 4) by omega] using hh
 
-/-- The instruction at address `4` of the spawnjoin table. -/
+/-- The instruction at address `7` of the spawnjoin table. -/
 theorem sj_instr4 {C : Code} (hF : SjInstrTableF C) :
-    C.instr 4 = some (.send 0 0 0 0 false none) := by
-  have hh := hF 4
-  simpa only [↓reduceIte, ite_false, show ¬((4 : Nat) = 1) by omega,
-    show ¬((4 : Nat) = 2) by omega, show ¬((4 : Nat) = 3) by omega] using hh
-
-/-- The instruction at address `6` of the spawnjoin table. -/
-theorem sj_instr6 {C : Code} (hF : SjInstrTableF C) :
-    C.instr 6 = some (.send 0 0 0 0 false none) := by
-  have hh := hF 6
-  simpa only [↓reduceIte, ite_false, show ¬((6 : Nat) = 1) by omega,
-    show ¬((6 : Nat) = 2) by omega, show ¬((6 : Nat) = 3) by omega,
-    show ¬((6 : Nat) = 4) by omega, show ¬((6 : Nat) = 5) by omega] using hh
+    C.instr 7 = some (.send 0 0 0 0 false none) := by
+  have hh := hF 7
+  simpa only [↓reduceIte, ite_false, show ¬((7 : Nat) = 4) by omega,
+    show ¬((7 : Nat) = 5) by omega, show ¬((7 : Nat) = 6) by omega] using hh
 
 /-- The instruction at address `9` of the spawnjoin table. -/
-theorem sj_instr9 {C : Code} (hF : SjInstrTableF C) :
+theorem sj_instr6 {C : Code} (hF : SjInstrTableF C) :
     C.instr 9 = some (.send 0 0 0 0 false none) := by
   have hh := hF 9
-  simpa only [↓reduceIte, ite_false, show ¬((9 : Nat) = 1) by omega,
-    show ¬((9 : Nat) = 2) by omega, show ¬((9 : Nat) = 3) by omega,
-    show ¬((9 : Nat) = 4) by omega, show ¬((9 : Nat) = 5) by omega,
-    show ¬((9 : Nat) = 6) by omega, show ¬((9 : Nat) = 7) by omega,
-    show ¬((9 : Nat) = 8) by omega] using hh
+  simpa only [↓reduceIte, ite_false, show ¬((9 : Nat) = 4) by omega,
+    show ¬((9 : Nat) = 5) by omega, show ¬((9 : Nat) = 6) by omega,
+    show ¬((9 : Nat) = 7) by omega, show ¬((9 : Nat) = 8) by omega] using hh
+
+/-- The instruction at address `12` of the spawnjoin table. -/
+theorem sj_instr9 {C : Code} (hF : SjInstrTableF C) :
+    C.instr 12 = some (.send 0 0 0 0 false none) := by
+  have hh := hF 12
+  simpa only [↓reduceIte, ite_false, show ¬((12 : Nat) = 4) by omega,
+    show ¬((12 : Nat) = 5) by omega, show ¬((12 : Nat) = 6) by omega,
+    show ¬((12 : Nat) = 7) by omega, show ¬((12 : Nat) = 8) by omega,
+    show ¬((12 : Nat) = 9) by omega, show ¬((12 : Nat) = 10) by omega,
+    show ¬((12 : Nat) = 11) by omega] using hh
 
 /-- The send of an invariant control emits the plain sending event. -/
 theorem sj_emits_send {C : Code} {hw : Hw} {z : Execution} {t : TCtl}
-    (ht : SjBInv0 t) (hpc : t.pc = 2 ∨ t.pc = 4 ∨ t.pc = 6 ∨ t.pc = 9) (i w : Nat) :
+    (ht : SjBInv0 t) (hpc : t.pc = 5 ∨ t.pc = 7 ∨ t.pc = 9 ∨ t.pc = 12) (i w : Nat) :
     Emits z hw (fun ins' => hw.dur ins' w (t.view ins')) 0 i (t.atJoin C.joinAt)
       (.send 0 0 0 0 false none) (.send 0 ⟨1, 0, 1⟩ 0 false none)
       ((t.atJoin C.joinAt).next) := by
@@ -196,7 +196,7 @@ theorem sj0_thread_append_send1 {C : Code} (hInstrF : SjInstrTableF C)
     {dom0 : Ctx → Nat} (hdom0 : dom0 0 = 0) {dur : Option (Nat × Nat)}
     {L : List Ev} {qlab : Nat → Nat} (hL : ∀ e ∈ L, SjBEventForm qlab e)
     {hw : Hw} {t : TCtl} (ht : SjBInv0 t)
-    (hpc : t.pc = 2 ∨ t.pc = 4 ∨ t.pc = 6 ∨ t.pc = 9) (h0 : t.owed = none) :
+    (hpc : t.pc = 5 ∨ t.pc = 7 ∨ t.pc = 9 ∨ t.pc = 12) (h0 : t.owed = none) :
     Thread (Execution.ofList (L ++ [.send 0 ⟨1, 0, 1⟩ 0 false none]) dom0 dur)
       C hw 0 t (idxList L.length [.send 0 ⟨1, 0, 1⟩ 0 false none]) := by
   have hins : C.instr t.pc = some (.send 0 0 0 0 false none) := by
@@ -219,7 +219,7 @@ theorem sj0_thread_append_send {C : Code} (hInstrF : SjInstrTableF C)
     {dom0 : Ctx → Nat} (hdom0 : dom0 0 = 0) {dur : Option (Nat × Nat)}
     {L : List Ev} {qlab : Nat → Nat} (hL : ∀ e ∈ L, SjBEventForm qlab e)
     {hw : Hw} {t : TCtl} (ht : SjBInv0 t)
-    (hpc : t.pc = 2 ∨ t.pc = 4 ∨ t.pc = 6 ∨ t.pc = 9) (h0 : t.owed = none) :
+    (hpc : t.pc = 5 ∨ t.pc = 7 ∨ t.pc = 9 ∨ t.pc = 12) (h0 : t.owed = none) :
     ∃ tickEv touchEv,
       Thread (Execution.ofList (L ++ [.send 0 ⟨1, 0, 1⟩ 0 false none, tickEv, touchEv])
         dom0 dur) C hw 0 t

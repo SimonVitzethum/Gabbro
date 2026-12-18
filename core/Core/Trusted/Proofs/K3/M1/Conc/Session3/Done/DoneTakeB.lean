@@ -22,7 +22,7 @@ open Gabbro.Core.Goal
     and the next send extend the thread. -/
 theorem sess_thread_append_takeRecv {M : CodeModel} {txt : String} (F : SessFacts M txt)
     {hw : Hw} {L : List Ev} (hL : ∀ e ∈ L, SessBEventForm e) {u : TCtl}
-    (hu : SessBInv u) (h0 : u.owed = none) (hpc : u.pc = 2) {vv : Nat}
+    (hu : SessBInv u) (h0 : u.owed = none) (hpc : u.pc = 5) {vv : Nat}
     (hvv : vv < 2 ^ 64) :
     ∃ (t' : TCtl) (tickEv touchEv tick2Ev touch2Ev : Ev) (vv2 : Nat),
       t' = { u.atJoin (M.code txt).joinAt with
@@ -86,10 +86,10 @@ theorem sess_thread_append_takeRecv {M : CodeModel} {txt : String} (F : SessFact
       simp only [Option.some.injEq, Prod.mk.injEq] at h2
       obtain ⟨rfl, rfl⟩ := h2
       exact ⟨rfl, rfl, hvv⟩
-    · show u.pc + 1 = 3
+    · show u.pc + 1 = 6
       rw [hpc]
-  have hpc1 : u1.pc = 3 := by
-    show u.pc + 1 = 3
+  have hpc1 : u1.pc = 6 := by
+    show u.pc + 1 = 6
     rw [hpc]
   have hL' : ∀ e ∈ L ++ [.recv 0 ⟨0, 0, vv⟩, tickEv, touchEv], SessBEventForm e := by
     intro e he

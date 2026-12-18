@@ -62,6 +62,7 @@ theorem inputs_none_of_run {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract 
       | flushDone k a => simp only [sClassP0] at hclass
       | wait k => simp only [sClassP0] at hclass
       | offer k n => simp only [sClassP0] at hclass
+      | stopNow j k => simp only [sClassP0] at hclass
 
 /-- Along a run of the image of `p0` that keeps the outside's windows, no environment step is
     visible at the high level: none is an outside write and the rest are timed only. -/
@@ -95,6 +96,7 @@ theorem envIn_false_none {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0
       | flushDone k a => simp only [hi, Bool.false_eq_true, ↓reduceIte]
       | wait k => simp only [hi, Bool.false_eq_true, ↓reduceIte]
       | offer k n => simp only [hi, Bool.false_eq_true, ↓reduceIte]
+      | stopNow j k => simp only [hi, Bool.false_eq_true, ↓reduceIte]
 
 /-- Noninterference of the image of `p0` on S, with and without time, by the identity run. -/
 theorem k3_s_secure {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
@@ -188,7 +190,7 @@ theorem k3_s_sharesKept {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
     ending, no almost-sure ending, no expected bound, no privacy and no guessing bound. -/
 theorem k3_s_probGuaranteesS {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
     (hhw : M0.hwOkS p0 hw) : S.ProbGuaranteesS (M0.simage p0) os hw := by
-  intro A _
+  intro _ A _
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro c n p r hends
     rw [p0_decl_fields.2.2.2.2.2.2.2.2.2.2.1] at hends

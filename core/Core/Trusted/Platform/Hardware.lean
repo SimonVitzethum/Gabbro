@@ -9,8 +9,11 @@ public import Mathlib.Data.Nat.Pairing
   image, faults that miss the runtime's bookkeeping, the persistence domain, the host contract) are listed in
   the header of `Goal.Legs`, the one list of named assumptions. A hardware choice `Hw`
   fixes the durations of the instructions, which outside parties the hardware confines to the cells they hold
-  (an IOMMU or the host's memory protection) and the hash function. Fairness of hardware and host is not a
-  field: it is a property of a run (`FairRun`), and the progress leg ranges over fair runs only. A row of the
+  (an IOMMU or the host's memory protection) and the hash function. Fairness of hardware and host is a field
+  (`Hw.fair`, row 19): it is a property of a run (`FairRun`), and the progress legs name the field beside it, so
+  a text that wants progress selects the row. The random source's freshness (row 17, `Hw.freshRandom`) and the
+  platform keeping the image and the runtime's bookkeeping intact (row 18, `Hw.imageIntact`) are fields too,
+  selected like every row, never silent premises of the probabilistic legs or of the goal. A row of the
   catalogue is a named property of hardware choices; a program selects rows, and the goal assumes the
   selected rows of the one fixed catalogue `catalogue` defined here, with the named assumptions of `Goal.Legs`. The
   model of the language selects
@@ -117,23 +120,42 @@ structure Hw where
   /-- The most instructions one transient run may execute (its window). Its summed hardware duration
       charges the timeline and observation time, never a declared budget or hold limit. -/
   specWindow : Nat := 0
+  /-- The source that answers a declared random question answers each ask exactly once, with a fresh draw
+      independent of every earlier draw and of everything the outside chooses, at the declared weights
+      (row 17, `freshRandom`); without it the probabilistic legs quantify over every source, replaying
+      ones included, and the fresh-draw expectation (`expOf`) is not the source's semantics. -/
+  freshRandom : Bool := false
+  /-- The platform keeps the program's image and the runtime's bookkeeping (which cells exist, which
+      handles and locks are held, the return addresses) intact: no fault of memory and no party outside
+      overwrites them (row 18, `imageIntact`); without it they may be overwritten like any data word. -/
+  imageIntact : Bool := false
+  /-- Hardware and host are fair: a context enabled again and again also acts again and again
+      (`FairRun`), and on S the host's scheduler is fair (`Os.fairSched`) (row 19, `fair`); the progress
+      legs name this field, so progress is promised only on hardware and hosts that carry it. -/
+  fair : Bool := false
+  /-- The links into this program are authentic (row 20, `authenticLink`): no message is forged on a
+      question a link feeds to this program, linked messages arrive in the order sent, exactly once and
+      uncorrupted; without it the environment may delay, reorder, duplicate, discard and corrupt linked
+      messages in flight (`Runs.Compose`). -/
+  authenticLink : Bool := false
 
 /-- The cryptographic hardness the goal assumes of the hardware's hash functions and key store, as a
     predicate on the hardware choice: the keyed hash reveals nothing of its data to one who lacks the key
-    (perfect secrecy form: every output is reachable for every datum under some key), binds the datum
-    (injective in the datum at every issued key: distinct data give distinct values, so a digest fixes
-    what was hashed), and a known datum with its value determines neither the key nor the value at any
-    other datum under that key (some other issued key agrees on the datum and differs on the other); the
-    unkeyed hash has no second preimage (injective in both arguments); and distinct key cells hold
-    distinct keys. The quantifiers range over all (base, generation) pairs, not only over pairs a key cell
-    is created at: an idealisation over the key store's issued keys. The hash clauses are used by the
-    microcode digest and the TPM measurement chain, the key-uniqueness clause by the hygiene counting per
-    (base, generation); the mac secrecy clauses state the assumption for the mac's nonce-free use, whose
-    single use per key hygiene enforces. -/
+    (perfect secrecy form: every output is reachable for every datum under some key), and a known datum
+    with its value determines neither the key nor the value at any other datum under that key (some other
+    issued key agrees on the datum and differs on the other); and distinct key cells hold distinct keys.
+    No clause claims injectivity of the unkeyed or the keyed hash: a register holds a word modulo `2 ^ 64`,
+    so two distinct data whose hashes differ only above the truncation collide in every register, and a
+    realising hash or mac need only be collision resistant at its uses, never injective over unbounded
+    words. A digest through a register therefore fixes nothing by itself; a unit that installs only what
+    hashes to a fused digest carries the collision as a possible event that only a declared probabilistic
+    bound excludes, which no clause of `CryptoOk` states. The quantifiers range over all (base,
+    generation) pairs, not only over pairs a key cell is created at: an idealisation over the key store's
+    issued keys. The key-uniqueness clause is used by the hygiene counting per (base, generation); the mac
+    secrecy clauses state the assumption for the mac's nonce-free use, whose single use per key hygiene
+    enforces. -/
 def Hw.CryptoOk (h : Hw) : Prop :=
   (∀ d₁ d₂ b g, ∃ b' g', h.mac (h.keyOf b' g') d₁ = h.mac (h.keyOf b g) d₂) ∧
-    (∀ a b a' b', h.hash a b = h.hash a' b' → a = a' ∧ b = b') ∧
-    (∀ b g d d', h.mac (h.keyOf b g) d = h.mac (h.keyOf b g) d' → d = d') ∧
     (∀ b g d, ∃ b' g', h.keyOf b' g' ≠ h.keyOf b g ∧
       h.mac (h.keyOf b' g') d = h.mac (h.keyOf b g) d) ∧
     (∀ b g b' g', h.keyOf b g = h.keyOf b' g' → b = b' ∧ g = g') ∧
@@ -148,9 +170,11 @@ def Hw.CryptoOk (h : Hw) : Prop :=
     persist atomically. Beyond any predicate on `Hw` the platform also owes what the legs' header lists (the
     host's behaviour, no undeclared bus master, no physical observation): timing-partition rows hold only
     where the memory controller, DRAM banks and interconnect are time-partitioned too (a timing flush only
-    where shared timing state is partitioned or held still), the random source for the probabilistic legs is
-    fresh and independent, a wrap reveals neither key (no field or clause of `CryptoOk` carries it), and
-    cache lines are 64 bytes. `CryptoOk` idealises over unbounded words; a realising hash and mac must be
+    where shared timing state is partitioned or held still), a wrap reveals neither key (no field or clause
+    of `CryptoOk` carries it), and cache lines are 64 bytes. The random source for the probabilistic legs is
+    fresh and independent only under row 17 (`freshRandom`), the image and bookkeeping intact only under
+    row 18 (`imageIntact`), and fairness only under row 19 (`fair`). `CryptoOk` idealises over unbounded
+    words and claims no injectivity over register-truncated outputs; a realising hash and mac must be
     collision-resistant and unforgeable at their uses. -/
 def Hw.PlatformOk (h : Hw) : Prop :=
   h.CryptoOk ∧ (∃ k, k ≤ 63 ∧ h.pageWords = 2 ^ k) ∧ (∀ ins w v, 0 < h.dur ins w v) ∧
@@ -249,8 +273,14 @@ def allocWords (pw : Nat) (ins : Instr) (v : View) : Nat := match ins with
     TSA-L1), register-file leaks (RFDS, Zenbleed), load value injection (LVI), load-address and load-value
     prediction (SLAP, FLOP) and forwarding stale data of another context; kind 16 bounds the page size of the
     hardware by `2 ^ arg` words, which a program that allocates whole pages for an outside party selects so
-    that a page allocation of it has room in the address word. Kinds 17 to 31 are no rows yet: `DeclsWellFormed`
-    refuses a text that selects one. -/
+    that a page allocation of it has room in the address word; kind 17 is a random source that answers each
+    ask exactly once with a fresh draw independent of every earlier draw and of everything the outside
+    chooses, at the declared weights (`Hw.freshRandom`); kind 18 is a platform that keeps the image and the
+    runtime's bookkeeping intact against faults of memory and every outside party (`Hw.imageIntact`); kind
+    19 is fairness of hardware and host (`Hw.fair`: a context enabled again and again also acts again and
+    again); kind 20 is an authentic link (the wire into the program forges nothing on a fed question,
+    delivers in the order sent, exactly once and uncorrupted). Kinds 21 to 31 are no rows yet:
+    `DeclsWellFormed` refuses a text that selects one. -/
 def catalogue (i : Nat) : Row :=
   match i % 32 with
   | 0 => ⟨"confined", fun h => h.confined (i / 32) = true ∧ h.pageWords ≠ 0 ∧ h.iommuFlushOnRevoke = true⟩
@@ -286,6 +316,10 @@ def catalogue (i : Nat) : Row :=
       ∀ w w' v v', h.dur .flushTiming w v = h.dur .flushTiming w' v'⟩
   | 15 => ⟨"bufferSamplingOff", fun h => h.bufferSampling = false⟩
   | 16 => ⟨"pageBound", fun h => h.pageWords ≤ 2 ^ (i / 32)⟩
+  | 17 => ⟨"freshRandom", fun h => h.freshRandom = true⟩
+  | 18 => ⟨"imageIntact", fun h => h.imageIntact = true⟩
+  | 19 => ⟨"fair", fun h => h.fair = true⟩
+  | 20 => ⟨"authenticLink", fun h => h.authenticLink = true⟩
   | _ => ⟨"none", fun _ => False⟩
 
 end Gabbro.Core.Ref

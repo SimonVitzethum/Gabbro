@@ -110,11 +110,11 @@ theorem suffixPairs_one (b : Nat) :
     control stands at the constant (indices `0` modulo `4`) or at the jump
     (indices `2` modulo `4`). -/
 theorem threadLoopEven {code : Code} {h : Hw}
-    (hconst : code.instr 1 = some (.const 0 7)) (hjump : code.instr 2 = some (.jump 1))
+    (hconst : code.instr 4 = some (.const 0 7)) (hjump : code.instr 5 = some (.jump 4))
     (hdur : h.dur = fun _ _ _ => 1) (htouch : h.touch = fun _ _ _ => 0)
     (htc : h.timingCell = fun _ => 0) :
     ∀ (n b : Nat) (t : TCtl), b % 2 = 0 → t.owed = none →
-      ((b % 4 = 0 ∧ t.pc = 1) ∨ (b % 4 = 2 ∧ t.pc = 2)) →
+      ((b % 4 = 0 ∧ t.pc = 4) ∨ (b % 4 = 2 ∧ t.pc = 5)) →
       Thread (prefixExec (b + 2 * n)) code h 0 t (suffixPairs b (2 * n)) := by
   intro n
   induction n with
@@ -139,30 +139,30 @@ theorem threadLoopEven {code : Code} {h : Hw}
       · intro t2 hpc2 htowed2
         have hpc : (((t.atJoin code.joinAt).put 0 7 (t.atJoin code.joinAt).ctlLab).next).pc =
             t.pc + 1 := rfl
-        have ht2pc : t2.pc = 2 := by
+        have ht2pc : t2.pc = 5 := by
           rw [hpc2, hpc, htpc]
         exact ih (b + 2) t2 (mod2_add_two hb) htowed2 (Or.inr ⟨mod4_two_of_zero hb4, ht2pc⟩)
-    · have hinstr : code.instr t.pc = some (.jump 1) := by
+    · have hinstr : code.instr t.pc = some (.jump 4) := by
         rw [htpc]
         exact hjump
-      refine threadInstrPair hdur htouch htc hinstr rfl (Silent.jump 1)
+      refine threadInstrPair hdur htouch htc hinstr rfl (Silent.jump 4)
         (domainAtPrefix _ _) ?_ htowed ?_
       · rw [hc]
         exact prefixExec_uarch0 _ _
           (Nat.le_trans (Nat.le_add_right b 2) (Nat.le_add_right (b + 2) (2 * n)))
       · intro t2 hpc2 htowed2
-        have ht2pc : t2.pc = 1 := by
+        have ht2pc : t2.pc = 4 := by
           rw [hpc2]
         exact ih (b + 2) t2 (mod2_add_two hb) htowed2 (Or.inl ⟨mod4_zero_of_two hb4, ht2pc⟩)
 
 /-- The loop thread over an odd number of events from an even index: the last
     instruction of the prefix is reached, ticks, and the thread stops there. -/
 theorem threadLoopOdd {code : Code} {h : Hw}
-    (hconst : code.instr 1 = some (.const 0 7)) (hjump : code.instr 2 = some (.jump 1))
+    (hconst : code.instr 4 = some (.const 0 7)) (hjump : code.instr 5 = some (.jump 4))
     (hdur : h.dur = fun _ _ _ => 1) (htouch : h.touch = fun _ _ _ => 0)
     (htc : h.timingCell = fun _ => 0) :
     ∀ (n b : Nat) (t : TCtl), b % 2 = 0 → t.owed = none →
-      ((b % 4 = 0 ∧ t.pc = 1) ∨ (b % 4 = 2 ∧ t.pc = 2)) →
+      ((b % 4 = 0 ∧ t.pc = 4) ∨ (b % 4 = 2 ∧ t.pc = 5)) →
       Thread (prefixExec (b + (2 * n + 1))) code h 0 t (suffixPairs b (2 * n + 1)) := by
   intro n
   induction n with
@@ -179,10 +179,10 @@ theorem threadLoopOdd {code : Code} {h : Hw}
         (domainAtPrefix _ _) ?_ htowed (Thread.done _)
       rw [hc]
       exact prefixExec_uarch0 _ _ (Nat.le_add_right b 1)
-    · have hinstr : code.instr t.pc = some (.jump 1) := by
+    · have hinstr : code.instr t.pc = some (.jump 4) := by
         rw [htpc]
         exact hjump
-      refine threadInstrTick hdur hinstr rfl (Silent.jump 1)
+      refine threadInstrTick hdur hinstr rfl (Silent.jump 4)
         (domainAtPrefix _ _) ?_ htowed (Thread.done _)
       rw [hc]
       exact prefixExec_uarch0 _ _ (Nat.le_add_right b 1)
@@ -211,27 +211,27 @@ theorem threadLoopOdd {code : Code} {h : Hw}
       · intro t2 hpc2 htowed2
         have hpc : (((t.atJoin code.joinAt).put 0 7 (t.atJoin code.joinAt).ctlLab).next).pc =
             t.pc + 1 := rfl
-        have ht2pc : t2.pc = 2 := by
+        have ht2pc : t2.pc = 5 := by
           rw [hpc2, hpc, htpc]
         exact ih (b + 2) t2 (mod2_add_two hb) htowed2 (Or.inr ⟨mod4_two_of_zero hb4, ht2pc⟩)
-    · have hinstr : code.instr t.pc = some (.jump 1) := by
+    · have hinstr : code.instr t.pc = some (.jump 4) := by
         rw [htpc]
         exact hjump
-      refine threadInstrPair hdur htouch htc hinstr rfl (Silent.jump 1)
+      refine threadInstrPair hdur htouch htc hinstr rfl (Silent.jump 4)
         (domainAtPrefix _ _) ?_ htowed ?_
       · rw [hc]
         exact prefixExec_uarch0 _ _
           (Nat.le_trans (Nat.le_add_right b 2) (Nat.le_add_right (b + 2) (2 * n + 1)))
       · intro t2 hpc2 htowed2
-        have ht2pc : t2.pc = 1 := by
+        have ht2pc : t2.pc = 4 := by
           rw [hpc2]
         exact ih (b + 2) t2 (mod2_add_two hb) htowed2 (Or.inl ⟨mod4_zero_of_two hb4, ht2pc⟩)
 
 /-- The loop thread of a whole prefix execution, of even or odd length. -/
 theorem threadLoop {code : Code} {h : Hw}
-    (hconst : code.instr 1 = some (.const 0 7)) (hjump : code.instr 2 = some (.jump 1))
+    (hconst : code.instr 4 = some (.const 0 7)) (hjump : code.instr 5 = some (.jump 4))
     (hdur : h.dur = fun _ _ _ => 1) (htouch : h.touch = fun _ _ _ => 0)
-    (htc : h.timingCell = fun _ => 0) (hentry : code.entry 0 = 1) (L : Nat) :
+    (htc : h.timingCell = fun _ => 0) (hentry : code.entry 0 = 4) (L : Nat) :
     Thread (prefixExec L) code h 0 (TCtl.init code 0) (loopPairs L) := by
   rcases Nat.even_or_odd L with hL | hL
   · obtain ⟨n, hn⟩ := hL

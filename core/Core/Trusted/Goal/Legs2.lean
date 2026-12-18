@@ -12,19 +12,12 @@ def CodeModel.code (M : CodeModel) (p : String) : Code :=
 def CodeModel.decl (_ : CodeModel) (p : String) : Decl := Decl.ofText p
 /-- The domain every context of program `p` starts in, read from its text. -/
 def CodeModel.initDom (_ : CodeModel) (p : String) : Ctx → Domain := domainsOfText p
-open Classical in
-/-- The catalogue rows program `p` selects from its text and code; every program selects row `7`, and one
-    declaring no fault envelope also row `3`. -/
+/-- The catalogue rows program `p` selects: exactly the rows its text selects (`rowsOfText`), nothing
+    added. What an accepted text must select is stated in `GabbroGoal` (row `7` always, row `18` always,
+    row `3` without a fault envelope, rows `5`, `10`, `12`, `15` with a keyed operation, row `17` with a
+    declared random question or guessing bound), so no deployment premise hides outside the text. -/
 noncomputable def CodeModel.rowsOf (M : CodeModel) (p : String) : List Nat :=
-  rowsOfText p ++ (if (∃ pc r k d pu, (M.code p).instr pc = some (.mac r k d pu)) ∨
-      (∃ pc k n pu al, (M.code p).instr pc = some (.crypto k n pu al)) ∨
-      (∃ pc k d, (M.code p).instr pc = some (.wrap k d)) ∨
-      (∃ pc k sz lb pu ly ex, (M.code p).instr pc = some (.alloc k sz lb 1 pu ly ex)) ∨
-      ∃ pc k st sz lb pu ly ex, (M.code p).instr pc = some (.allocS k st sz lb 1 pu ly ex) then [5, 10, 12, 15] else [])
-        ++
-    (if ∃ pc r a b, (M.code p).instr pc = some (.ctEq r a b) then [5, 15] else []) ++
-    (if ((S.osCatalogue (osOfText p)).map fun c => c.io.blind).getD false = true then [5, 15] else []) ++
-    [7] ++ (if (M.decl p).faults = none then [3] else [])
+  rowsOfText p
 /-- The selected rows hold of `h`, and its blind host matches the selected host contract. -/
 def CodeModel.rowsHold (M : CodeModel) (p : String) (h : Hw) : Prop :=
   (∀ i ∈ M.rowsOf p, (catalogue i).holds h) ∧ h.PlatformOk ∧

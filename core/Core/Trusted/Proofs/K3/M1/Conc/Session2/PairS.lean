@@ -31,21 +31,24 @@ theorem sessB_hwOkS_exists {M : CodeModel} (hE : M.elaborate = elaborateText)
     hash := h.hash, mac := h.mac, keyOf := h.keyOf,
     retAddr := fun i => i % 2 ^ 32, doit := true, fixedFreq := true, valPrefetch := false,
     specBarrier := true, specFollowsCode := true, sampling := false, bufLimit := some 0,
-    pageBytes := 4096, confined := fun _ => false } with hwdef
-  have key : M.rowsOfS p_sessB = [7, 7, 3] →
+    pageBytes := 4096, confined := fun _ => false, imageIntact := true } with hwdef
+  have key : M.rowsOfS p_sessB = [7, 3, 18] →
       (∀ a, 11 ≤ a → (M.simage p_sessB).code a = none) → M.hwOkS p_sessB hw := by
     intro hrowsS hcode11
     refine ⟨h, fun i hi => ?_, hplat, rfl, rfl, rfl, ?_, rfl, (fun hc => by cases hc),
       (fun hc => by cases hc), (fun hc => by cases hc),
       fun i => Nat.mod_lt i (by omega), fun i j hi hj hij => ?_,
-      fun hcon => ?_, fun hcon => ?_, fun hcon => ?_, fun hcon => ?_, rfl, ⟨0, rfl⟩,
+      fun hcon => ?_, fun hcon => ?_, fun hcon => ?_, fun hcon => ?_, (fun _ => rfl),
+      fun hcon => ?_, ⟨0, rfl⟩,
       fun c => ?_, rfl⟩
     · rw [hrowsS] at hi
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
       rcases hi with rfl | rfl | rfl
       · exact hholds 7 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))
-      · exact hholds 7 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))
       · exact hholds 3 List.mem_cons_self
+      · exact hholds 18 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+          (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+          (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))))))
     · show (4096 : Nat) = 8 * h.pageWords
       rw [hpage]
     · have hi11 : i < 11 := by
@@ -64,17 +67,21 @@ theorem sessB_hwOkS_exists {M : CodeModel} (hE : M.elaborate = elaborateText)
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
       rcases hi with rfl | rfl | rfl <;> omega
     · obtain ⟨i, hi, hi10⟩ := hcon
-      have hi' : i ∈ ([7, 7, 3] : List Nat) := hrowsS ▸ hi
+      have hi' : i ∈ ([7, 3, 18] : List Nat) := hrowsS ▸ hi
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi'
       rcases hi' with rfl | rfl | rfl <;> omega
     · obtain ⟨i, hi, hi15⟩ := hcon
-      have hi' : i ∈ ([7, 7, 3] : List Nat) := hrowsS ▸ hi
+      have hi' : i ∈ ([7, 3, 18] : List Nat) := hrowsS ▸ hi
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi'
       rcases hi' with rfl | rfl | rfl <;> omega
     · obtain ⟨i, hi, hi12⟩ := hcon
-      have hi' : i ∈ ([7, 7, 3] : List Nat) := hrowsS ▸ hi
+      have hi' : i ∈ ([7, 3, 18] : List Nat) := hrowsS ▸ hi
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi'
       rcases hi' with rfl | rfl | rfl <;> omega
+    · obtain ⟨i, hi, hm⟩ := hcon
+      have hi' : i ∈ ([7, 3, 18] : List Nat) := hrowsS ▸ hi
+      simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi'
+      rcases hi' with rfl | rfl | rfl <;> first | rfl | exact absurd hm (by omega)
     · constructor
       · intro hc
         cases hc
@@ -163,24 +170,24 @@ theorem sessPair_sysRunS {M : CodeModel} {hwC hwB : S.SHw}
       · intro i j v hd hs
         obtain ⟨rfl, rfl⟩ := pairDlv0_eq hd
         obtain ⟨-, -, rfl⟩ := sendsOn_c hs
-        exact recvsOn_b4
-      · intro i i' j' v v' hii' hs hs' hd
+        exact ⟨0, recvsOn_b4, fun _ => rfl⟩
+      · intro i i' j' v v' hii' hs hs' hd _
         obtain ⟨rfl, rfl⟩ := pairDlv0_eq hd
         obtain ⟨rfl, -, -⟩ := sendsOn_c hs
         exact absurd hii' (by omega)
-      · intro j v hrec
+      · intro j v hrec _
         obtain ⟨rfl, -, rfl⟩ := recvsOn_b hrec
         exact ⟨5, pairDlv0_5, sendsOn_c5⟩
     · refine ⟨?_, ?_, ?_⟩
       · intro i j v hd hs
         obtain ⟨rfl, rfl⟩ := pairDlv1_eq hd
         obtain ⟨-, -, rfl⟩ := sendsOn_b hs
-        exact recvsOn_c10
-      · intro i i' j' v v' hii' hs hs' hd
+        exact ⟨0, recvsOn_c10, fun _ => rfl⟩
+      · intro i i' j' v v' hii' hs hs' hd _
         obtain ⟨rfl, rfl⟩ := pairDlv1_eq hd
         obtain ⟨rfl, -, -⟩ := sendsOn_b hs
         exact absurd hii' (by omega)
-      · intro j v hrec
+      · intro j v hrec _
         obtain ⟨rfl, -, rfl⟩ := recvsOn_c hrec
         exact ⟨11, pairDlv1_11, sendsOn_b11⟩
   · refine ⟨fun k i => if k = 0 then (if i ≤ 5 then i else i + 12) else i + 6, ?_, ?_⟩

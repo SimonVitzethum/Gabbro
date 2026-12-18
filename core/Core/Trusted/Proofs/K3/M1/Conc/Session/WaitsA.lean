@@ -156,7 +156,7 @@ theorem sessWaitLabel_notBroken {dA cA wA dB cB wB : Nat} {s k : Nat}
 /-- The caller after its ask waits on the callee: at `take`, nothing received, register
     `0` holding the asked question `0`, fed by the wire out of program `1`. -/
 theorem sessWaitsOnA {M : CodeModel} (hE : M.elaborate = elaborateText)
-    {vA : CSys} (hinvA : SessInv vA) (hpcA : (vA.ctl 0).pc = 2)
+    {vA : CSys} (hinvA : SessInv vA) (hpcA : (vA.ctl 0).pc = 5)
     (hrecA : vA.ref.received = (M.init p_sessA).ref.received)
     (hregA : (vA.ctl 0).reg 0 = 0) :
     WaitsOn sessWiring (M.code p_sessA) 0 1 vA 0 := by
@@ -180,7 +180,7 @@ theorem sessWaitsOnA {M : CodeModel} (hE : M.elaborate = elaborateText)
 
 /-- The callee after its ask waits on the caller, dually. -/
 theorem sessWaitsOnB {M : CodeModel} (hE : M.elaborate = elaborateText)
-    {vB : CSys} (hinvB : SessInv vB) (hpcB : (vB.ctl 0).pc = 2)
+    {vB : CSys} (hinvB : SessInv vB) (hpcB : (vB.ctl 0).pc = 5)
     (hrecB : vB.ref.received = (M.init p_sessB).ref.received)
     (hregB : (vB.ctl 0).reg 0 = 0) :
     WaitsOn sessWiring (M.code p_sessB) 1 0 vB 0 := by
@@ -226,9 +226,9 @@ theorem sessWaitsGroupWitnessA {M : CodeModel} (hE : M.elaborate = elaborateText
       (sessWaitLabel dA cA wA dB cB wB s k) ≠ some (.env .crash) ∧
         deliver (sessWiring.out k) (sessWaitLabel dA cA wA dB cB wB s k) = none :=
     fun s hs k hk => sessWaitLabel_notBroken hs hk
-  refine ⟨sessPair, fun _ => h, sessWiring, sessWaitState M vA vB,
+  refine ⟨sessPair, fun _ => h, sessWiring, fun t => (sessWaitState M vA vB t, []),
     sessWaitLabel dA cA wA dB cB wB, 2, 0, [(0, 0), (1, 0)], sessWiring_ne,
-    sessWiring_ranked, ?_, ?_, sessPair_dual, sessWaitState_zero, ?_, ?_, ?_, Or.inl rfl,
+    sessWiring_ranked, ?_, ?_, sessPair_dual, by simp only [sessWaitState_zero], ?_, ?_, ?_, Or.inl rfl,
     ?_, ?_, ?_⟩
   · intro p hp
     simp only [sessPair, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hp
@@ -243,34 +243,35 @@ theorem sessWaitsGroupWitnessA {M : CodeModel} (hE : M.elaborate = elaborateText
   · intro t
     by_cases ht0 : t = 0
     · subst ht0
-      rw [sessWaitState_one, sessWaitLabel_zero]
+      simp only []
+      rw [sessWaitState_zero, sessWaitState_one, sessWaitLabel_zero]
       refine SysStep.solo (show (0 : Nat) < 2 by omega) hstepA ?_ ?_
-      · intro c m heq _ _ _ _
-        cases heq
       · rfl
+      · intro _ c m heq _ _ _ _
+        cases heq
     · by_cases ht1 : t = 1
       · subst ht1
-        rw [sessWaitState_two, sessWaitLabel_one]
+        simp only [show (1 + 1 : Nat) = 2 from rfl, sessWaitState_zero, sessWaitState_one,
+          sessWaitState_two, sessWaitLabel_one]
         refine SysStep.solo (show (1 : Nat) < 2 by omega) hstepB ?_ ?_
-        · intro c m heq _ _ _ _
-          cases heq
         · rfl
+        · intro _ c m heq _ _ _ _
+          cases heq
       · have ht2 : 2 ≤ t := by omega
+        simp only []
         rw [sessWaitState_succ ht2, sessWaitLabel_ge ht2]
         exact SysStep.wait
   · intro s _ hs hb
     obtain ⟨k, hk, hor⟩ := hb
-    rcases hor with hcrash | ⟨j, c, m, hdel, -⟩
+    rcases hor with hcrash | ⟨j, c, m, hmem, -, -⟩
     · exact absurd hcrash (hnotBroken s hs k hk).1
-    · rw [(hnotBroken s hs k hk).2] at hdel
-      cases hdel
+    · cases hmem
   · intro s hs hb
     obtain ⟨k, hk, hor⟩ := hb
     have hk2 : k < 2 := hk
-    rcases hor with hcrash | ⟨j, c, m, hdel, -⟩
+    rcases hor with hcrash | ⟨j, c, m, hmem, -, -⟩
     · exact absurd hcrash (hnotBroken s hs k hk2).1
-    · rw [(hnotBroken s hs k hk2).2] at hdel
-      cases hdel
+    · cases hmem
   · exact Nat.zero_le 2
   · intro hh
     cases hh

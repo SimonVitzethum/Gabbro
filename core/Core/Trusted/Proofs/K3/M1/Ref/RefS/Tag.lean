@@ -412,7 +412,7 @@ theorem decl_faults_rText_switch {n : Nat} :
 
 /-- The rows on S of a switch-tagged empty-header refuter text. -/
 theorem rowsOfS_rText_switch {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
-    {n : Nat} : M.rowsOfS (rText [DeclLine.switch n n]) = [7, 7, 3] := by
+    {n : Nat} : M.rowsOfS (rText [DeclLine.switch n n]) = [] := by
   have hprint : ∀ d ∈ ([DeclLine.switch n n] : List DeclLine), DeclPrintable d := by
     intro d hd
     simp only [List.mem_singleton] at hd
@@ -430,8 +430,6 @@ theorem rowsOfS_rText_switch {M : CodeModel} (hE : ∀ p, M.elaborate p = elabor
     subst hd
     cases h
   rw [rText_rowsOfS hE hprint hdev hos, rowsOfText_rText_switch]
-  simp only [CodeModel.decl, decl_faults_rText_switch, List.nil_append, ↓reduceIte]
-  rfl
 
 /-- The generic host keeps the contract of a switch-tagged empty-header refuter text. -/
 theorem osOk_switch {M : CodeModel} {n : Nat} :
@@ -451,12 +449,10 @@ theorem hw_switch {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p) 
   obtain ⟨hw, hhw, hcrash, hfault, hbuf, hcpu, hsamp, -, -, -, -, -, -, -, -⟩ :=
     exists_hwOkS_rText (crashes := false) (faults := false) (rowsOfS_rText_switch hE)
       (fun i hi => by
-        simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-        rcases hi with rfl | rfl | rfl <;> first | exact Or.inl rfl | exact Or.inr (Or.inl rfl))
+        simp only [List.not_mem_nil] at hi)
       (fun c hc => by
         obtain ⟨i, hi, hm, -⟩ := hc
-        simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-        rcases hi with rfl | rfl | rfl <;> omega)
+        simp only [List.not_mem_nil] at hi)
       (image_code_lt hforms hT) hN (fun _ => rfl)
   exact ⟨hw, hhw, hbuf, hcrash, hfault, hcpu, hsamp⟩
 

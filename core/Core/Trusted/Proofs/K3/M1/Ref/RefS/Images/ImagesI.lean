@@ -53,6 +53,7 @@ theorem op_ne_released_of_ann_none {img : S.SImage} (hann : ∀ a, img.ann a = n
       | flushDone k a => simp only [S.STrace.op, htr] at hi; cases hi
       | wait k => simp only [S.STrace.op, htr] at hi; cases hi
       | offer k n => simp only [S.STrace.op, htr] at hi; cases hi
+      | stopNow j k => simp only [S.STrace.op, htr] at hi; cases hi
 
 /-- The declarations of the labelled header are printable, and the tagged text
     adds no device, operating-system or durable line. -/
@@ -137,19 +138,17 @@ theorem ref235_secure_setup {M : CodeModel} (hE : ∀ p, M.elaborate p = elabora
     show (Decl.ofText (printTextOf [.label 0 1, .switch n n] [p0Send])).faults = none
     rw [decl_faults_printTextOf hprint rText_textOk (rText_ne _)]
     simp only [List.foldl_cons, List.foldl_nil]
-  have hrows : M.rowsOfS (rText [.label 0 1, .switch n n]) = [7, 7, 3] := by
+  have hrows : M.rowsOfS (rText [.label 0 1, .switch n n]) = [] := by
     rw [rText_rowsOfS hE hprint hdev hos, hrowsText]
-    simp only [CodeModel.decl, hfaultsNone, ↓reduceIte, List.nil_append, List.cons_append]
+
   obtain ⟨hw, hhw, hcrashes, hfaults, hbufLim, hcpu, hsamp, -, hspec, hdoit, hfixed, hvalpref, -,
     -, -⟩ :=
     exists_hwOkS_rText (crashes := false) (faults := false) hrows
       (fun i hi => by
-        simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-        rcases hi with rfl | rfl | rfl <;> first | exact Or.inl rfl | exact Or.inr (Or.inl rfl))
+        simp only [List.not_mem_nil] at hi)
       (fun c hc => by
         obtain ⟨i, hi, hm, -⟩ := hc
-        simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-        rcases hi with rfl | rfl | rfl <;> omega)
+        simp only [List.not_mem_nil] at hi)
       (image_code_lt hforms hT) (by simp only [inOutTemplate, List.length_cons, List.length_nil]; omega)
       (fun _ => rfl)
   have hcodeOf : ∀ a, (M.simage (rText [.label 0 1, .switch n n])).code a =
@@ -195,7 +194,9 @@ theorem ref235_secure_setup {M : CodeModel} (hE : ∀ p, M.elaborate p = elabora
         have hq : q ∈ inOutTemplate := List.mem_of_getElem? h
         simp only [h, Option.bind_some, hmem2 q hq]
   have hio : (M.simage (rText [.label 0 1, .switch n n])).io = S.genericContract.io :=
-    simage_io_of_scontract (rText_scontract hprint hos hdur)
+    simage_io_of_scontract (rText_scontract hprint hos hdur
+      (by rw [hrowsText]; intro hh; cases hh)
+      (by rw [hrowsText]; intro hh; cases hh))
   have hql : (M.simage (rText [.label 0 1, .switch n n])).decl.qlabel 0 = 1 :=
     label_simage_qlabel hprintLabel
   exact ⟨hw, hhw, hcrashes, hfaults, hcpu, hsamp, hspec, hbufLim, hdoit, hfixed,
@@ -236,7 +237,7 @@ theorem ref235_secure_aux {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborate
     intro b' t' ho'
     obtain ⟨i, st, k, args, r, ps, htr'i, hpay⟩ := observations_out hio hrel' ho'
     obtain ⟨-, -, hfactout, -⟩ := inOut_inv hcode0 hcode1 hcode2 hcode3 hcode4 hcode5
-      hcrashes hfaults hcpu hsamp hspec hrun's hinOut0
+      hcrashes hfaults hcpu hsamp hspec hrun's hinOut0 rfl
     obtain ⟨-, r', hgetD, hdisj⟩ := hfactout i st k args r ps htr'i
     rcases hdisj with hseen | ⟨i', st', args', -, hi'eq, hget0⟩
     · cases hseen
@@ -327,5 +328,28 @@ theorem ref235_1 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     (rText_entries hprint hentry), hhw, rText_osOk_generic hprint hos hdur, ?_⟩
   intro hget
   exact hnot (hget 0)
+
+/-- The gadget template of the `Portable` refuter: set the address, set the
+    value `7`, exchange it into memory at `60`, load it back, loop. -/
+def port6Template : List (S.SInstr × Option S.SOp) :=
+  [(S.SInstr.movRI .rbx 60, none), (S.SInstr.movRI .rax 7, none),
+    (S.SInstr.xchg ⟨.rbx, 0⟩ .rax, none), (S.SInstr.load .rdx ⟨.rbx, 0⟩, none),
+    (S.SInstr.jmp 4, none)]
+/-- The phase of the single thread of the exchange gadget on detecting
+    hardware: before the exchange (at `rip` `0`, `1` or `2`), or trapped at
+    the exchange (`done` at `rip` `2`). -/
+def Port6Phase (t : S.Thread) : Prop :=
+  (t.rip = 0 ∧ t.reg .rbx = 0 ∧ t.reg .rax = 0 ∧ t.reg .rdx = 0 ∧ t.buf = [] ∧
+    t.done = false) ∨
+  (t.rip = 1 ∧ t.reg .rbx = 60 ∧ t.reg .rax = 0 ∧ t.reg .rdx = 0 ∧ t.buf = [] ∧
+    t.done = false) ∨
+  (t.rip = 2 ∧ t.reg .rbx = 60 ∧ t.reg .rax = 7 ∧ t.reg .rdx = 0 ∧ t.buf = [] ∧
+    t.done = false) ∨
+  (t.done = true ∧ t.rip = 2 ∧ t.buf = [])
+/-- The single-thread state of the exchange gadget: still before (or trapped
+    at) the exchange, and the word at `60` still reads `0`. -/
+def Port6State (s : S.SState) : Prop :=
+  ∃ t, (∀ j, s.threads j = if j = 0 then some t else none) ∧ Port6Phase t ∧
+    S.read64 s.mem 60 = 0
 
 end Gabbro.Core.Goal.M1.RefS

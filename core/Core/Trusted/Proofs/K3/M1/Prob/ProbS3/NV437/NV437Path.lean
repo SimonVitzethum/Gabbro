@@ -70,7 +70,7 @@ theorem endsSchedPath_draw {M : CodeModel} {os : S.Os} {hw : S.SHw}
       if k = 4 then some [1, 1] else none := by
   obtain ⟨hreached, hinv, -, -, -, -, hthreadk, hofferk⟩ :=
     endsSchedPath_inv hE hf ht hos hos0 hhw k
-  obtain ⟨honly, ⟨t, ht0⟩, hinvt⟩ := hinv
+  obtain ⟨honly, ⟨t, ht0⟩, hinvt, -⟩ := hinv
   obtain ⟨hentryt, hbuft, hrip16, hblockedc, hdonec, hrdi, hrax2c, hrax8c, hrax15c, hr12c,
     hraxltc, hrbxc, hflags6c, hloopc⟩ := hinvt t ht0
   obtain ⟨hdonef, hripk, hblocked2, hblocked34⟩ := hthreadk t ht0
@@ -325,9 +325,8 @@ theorem k3m1_nv437 {M : CodeModel} (hE : M.elaborate = elaborateText)
           (fun h => S.WithoutEndS (M.simage p) os c n (S.beforeHwS h)) m < 1 := by
   obtain ⟨hw, hhw, -, -, -⟩ := ends_hwOkS_exists hE hf ht
   have hos : S.OsOk S.genericContract S.genericOs := Gabbro.Core.S.osOk_genericOs.1
-  have hos0 : S.OsOk (M.scontract p_ends) S.genericOs := by
-    rw [scontract_eq_generic pEnds_text.2.2.1 pEnds_text.2.2.2.2]
-    exact hos
+  have hos0 : S.OsOk (M.scontract p_ends) S.genericOs :=
+    osOk_scontract_genericOs pEnds_text.2.2.1 pEnds_text.2.2.2.2
   have hpriv0 : (0 : Nat) < 2 ^ 64 := by
     have h22 := Gabbro.Core.Goal.M1.RefAB.pow64_ge_22
     omega
@@ -349,7 +348,7 @@ theorem k3m1_nv437 {M : CodeModel} (hE : M.elaborate = elaborateText)
     have hctx0 : (M.simage p_ends).decl.ctxOf 0 = some 0 := by
       rw [show (M.simage p_ends).decl = M.sdeclOf p_ends from rfl]
       simp only [sdeclOf_ctxOf_single (M := M) pEnds_text.2.2.2.1, ↓reduceIte]
-    obtain ⟨-, ⟨t120, ht120⟩, hinvt120⟩ := hinv120
+    obtain ⟨-, ⟨t120, ht120⟩, hinvt120, -⟩ := hinv120
     obtain ⟨hentry120, -, -, -, -, -, -, -, -, -, -, -, -, -⟩ := hinvt120 t120 ht120
     obtain ⟨hdone120, -, -, -⟩ := hthread120 t120 ht120
     have hwithout : S.WithoutEndS (M.simage p_ends) S.genericOs 0 100
@@ -404,7 +403,7 @@ theorem k3m1_nv437 {M : CodeModel} (hE : M.elaborate = elaborateText)
     exact expOfG_pos_path hf0 hpos 120 (fun j => if j = 4 then 1 else 0)
       hreached120 hdrawable120 hfH
   · have hG := k3m1_ends_probGuaranteesS hE hf ht hos hos0 hhw
-    have hle := (hG _ hvalid).1 0 100 1 2 (by rw [hends]; exact List.mem_cons_self) 120
+    have hle := (hG rfl _ hvalid).1 0 100 1 2 (by rw [hends]; exact List.mem_cons_self) 120
     simp only [Nat.cast_one, Nat.cast_ofNat] at hle
     exact lt_of_le_of_lt hle (sub_lt_self 1 (div_pos zero_lt_one zero_lt_two))
 

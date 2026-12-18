@@ -30,7 +30,7 @@ theorem sess_uarchAt_append_add {dom : Ctx → Nat} {L tail : List Ev} (k cell :
     extends the thread by one event. -/
 theorem sess_thread_append_send {M : CodeModel} {txt : String} (F : SessFacts M txt)
     {hw : Hw} {L : List Ev} (hL : ∀ e ∈ L, SessBEventForm e) {u : TCtl}
-    (hu : SessBInv u) (h0 : u.owed = none) (hpc : u.pc = 4) :
+    (hu : SessBInv u) (h0 : u.owed = none) (hpc : u.pc = 7) :
     Thread (Execution.ofList
         (L ++ [.send 0 ⟨0, 0, (u.atJoin (M.code txt).joinAt).reg 2⟩ 0 false none])
         (M.initDom txt) none) (M.code txt) hw 0 u
@@ -50,7 +50,7 @@ theorem sess_thread_append_send {M : CodeModel} {txt : String} (F : SessFacts M 
     touch and the next send extend the thread. -/
 theorem sess_thread_append_msg {M : CodeModel} {txt : String} (F : SessFacts M txt)
     {hw : Hw} {L : List Ev} (hL : ∀ e ∈ L, SessBEventForm e) {u : TCtl}
-    (hu : SessBInv u) (h0 : u.owed = none) (hpc : u.pc = 3) :
+    (hu : SessBInv u) (h0 : u.owed = none) (hpc : u.pc = 6) :
     ∃ (t' : TCtl) (tickEv touchEv : Ev) (vv : Nat),
       t' = ((u.atJoin (M.code txt).joinAt).put 2
         (((u.atJoin (M.code txt).joinAt).msg 1).elim 0 fun p => p.2.payload)
@@ -89,8 +89,8 @@ theorem sess_thread_append_msg {M : CodeModel} {txt : String} (F : SessFacts M t
     sessBInv_tick ht'' rfl rfl
   have htouch0 := sessBInv_touch htick rfl rfl
   have htouch : SessBInv u1 := htouch0
-  have hpc1 : u1.pc = 4 := by
-    show u.pc + 1 = 4
+  have hpc1 : u1.pc = 7 := by
+    show u.pc + 1 = 7
     rw [hpc]
   have hL' : ∀ e ∈ L ++ [tickEv, touchEv], SessBEventForm e := by
     intro e he

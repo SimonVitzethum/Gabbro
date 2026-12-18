@@ -49,7 +49,7 @@ theorem a_class_mem {M : CodeModel} {txt : String} {base : Nat}
 theorem a_class_p_mem {M : CodeModel} (hE : M.elaborate = elaborateText)
     {h : Hw} (hrows : M.rowsHold p_mem h) {es : List (Option CEv)} {u : CSys}
     (hr : ReachesBy (M.step p_mem h) (M.init p_mem) es u) :
-    MemInv 0 u ∧ (∀ e ∈ es, ∃ s, @MemEvForm 0 s e) ∧
+    MemInv 3 u ∧ (∀ e ∈ es, ∃ s, @MemEvForm 3 s e) ∧
     (∀ st ∈ emitted CEv.emit es, AllowedStepMem st) := by
   have F := memFacts_p_mem hE
   obtain ⟨hf, hc⟩ := F.rowsFF h hrows

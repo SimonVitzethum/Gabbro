@@ -65,8 +65,9 @@ public import Core.Trusted.Axiomatic.FlowB
   outcomes are inputs, as `InputAt` reads them), up to renaming the instances allocations receive, on hardware
   whose registers do not fault, in A and in B (a fault of a register is no answer; a clock reading is an
   answer like any other, so the declaration speaks of runs that read the same clock values); and under every
-  valid adversary that lets
-  each answer to a declared random question arrive once per ask, drawn by its declared weights, every
+  valid adversary (letting each answer to a declared random question arrive once per ask only on hardware
+  carrying row 17, `freshRandom`; without the row every valid adversary, replaying sources included) drawn
+  by its declared weights, every
   declared bound on ending, on almost-sure ending and on the expected number of steps holds, and every
   declared private source is differentially private with its declared factor against every adversary that
   decides from its view, and no adversary that decides from its view guesses the
@@ -158,21 +159,24 @@ public import Core.Trusted.Axiomatic.FlowB
   protection and its devices with the program, and non-durable memory reads zero at every start, as a loader zeroes
   recycled pages), that a fault of the processor hits data only (the
   instruction pointer, the flags and the fetched code keep their values, `Hw.cpuFaults`), and on S that the
-  processor's registers do not fault at all (`hwOkS` selects row 7, `reliableCompute`, for every program,
-  `rowsOfS`: on S every access and every call goes through a register, so a fault there breaks memory safety
-  against which no code defends; lockstep cores or hardened logic), that a fault of memory never changes the
-  code (the platform keeps the image intact, `Hw.faults`, and no party outside, confined or not, reaches it), and that
-  it never changes the runtime's own
-  bookkeeping either: which cells exist with which extent, generation, kind and label, which handles a context
-  holds, which locks are held, and the return addresses of calls (the model keeps these outside of memory, so
-  a memory fault hits only the data words of cells; the platform keeps them in memory a fault does not reach,
-  such as memory with error correction), that no party observes the platform physically beyond what the machines show
+  processor's registers do not fault where row 7 is selected (`hwOkS` ties row 7, `reliableCompute`, to
+  `SHw.cpuFaults = false` where the text selects it, and every accepted text does: on S every access and
+  every call goes through a register, so a fault there breaks memory safety against which no code defends;
+  lockstep cores or hardened logic), that a fault of memory never changes the
+  code and never changes the runtime's own bookkeeping either — which cells exist with which extent,
+  generation, kind and label, which handles a context holds, which locks are held, and the return addresses
+  of calls — only under row 18 (`imageIntact`, `Hw.imageIntact`, selected by every accepted text: the
+  platform keeps the image intact and keeps the bookkeeping in memory a fault does not reach, such as memory
+  with error correction, and no party outside, confined or not, reaches either; the model keeps the
+  bookkeeping outside of memory, so a memory fault hits only the data words of cells there, and on S the
+  image's bytes lie in memory at its addresses, which a fault or an outside write overwrites only without
+  the row), that no party observes the platform physically beyond what the machines show
   (power
   draw, electromagnetic emanation, probing of buses or memory, remanence of memory after power-off), that a
   device the text declares
   reaches memory coherently with the processors (a platform without coherent DMA is no platform of these rows),
-  and the fairness of hardware and host in the
-  progress legs; the outside is otherwise free in all three machines. The legs
+  and the fairness of hardware and host (row 19, `Hw.fair` on A and B, `Os.fairSched` under the selected
+  contract on S) in the progress legs; the outside is otherwise free in all three machines. The legs
   treat the hardware's release functions as functions and nothing more: a declared release sends their value,
   and the one cryptographic assumption is that a keyed hash the hardware computes (`Hw.mac`, the same on A, B
   and S, where it is a row of the target table: the processor's key store or the host's key service) reveals nothing of
@@ -188,9 +192,11 @@ public import Core.Trusted.Axiomatic.FlowB
   read-modifying the destination's words back, or comparing such a word against a different word,
   before a write to them intervenes (a comparison of a destination word against itself reads the same
   word twice and is excepted), and the divergence stays unobservable). An unkeyed hash releases
-  nothing (a dictionary would invert it); that no one finds a second word with the hash of a given
-  one (`Hw.hash`, second-preimage resistance) is assumed as well:
-  a unit that installs only what hashes to a fused digest (the microcode unit) relies on it. A keyed operation
+  nothing (a dictionary would invert it). No injectivity of `Hw.hash` or `Hw.mac` is assumed (`CryptoOk`
+  carries none): a digest in a register is truncated to a word, so distinct data collide there, and that no
+  one finds a second word with the hash of a given one is no part of the statement — a unit that installs only
+  what hashes to a fused digest (the microcode unit) carries a collision as a possible event, excluded only
+  by a declared probabilistic bound, never by `CryptoOk`. A keyed operation
   (`mac`, `crypto`, `wrap`) takes time and leaves a footprint independent of the value of its key (the
   hardware's durations see no key). The key store is
   volatile, so every key, the attestation key of a measurement unit included, is fresh at every start; that a
@@ -201,12 +207,16 @@ public import Core.Trusted.Axiomatic.FlowB
   a run changes no row: the
   selected rows hold of the hardware before and after every update. The source that answers a declared random question
   (an entropy device
-  of the catalogue or the host's random service, under the host contract) draws each answer anew, independent
+  of the catalogue or the host's random service, under the host contract) is fresh only under row 17
+  (`Hw.freshRandom` on A and B, `Os.freshRandom` under the selected contract on S, tied by
+  `OsOk.freshRandom`): it draws each answer anew, independent
   of every earlier draw and of everything the outside chooses, with the weights the text declares for the
   question, answers each ask at most once (no second answer to an ask arrives), and shows the draw to no
-  party but the program: the probabilistic legs (bounds on ending, on
-  expected steps and on guessing, over A, B and S) rest on it, as noninterference rests on the host keeping
-  answers to itself.
+  party but the program. Every accepted text that declares a random question or a guessing bound selects
+  row 17 (`GabbroGoal`), so the probabilistic legs (bounds on ending, on
+  expected steps and on guessing, over A, B and S) rest on the selected row there, as noninterference rests
+  on the host keeping answers to itself; without the row they quantify over every source, replaying ones
+  included.
 -/
 @[expose] public section
 
