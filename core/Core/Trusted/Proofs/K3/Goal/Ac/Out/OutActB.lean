@@ -366,7 +366,8 @@ theorem out_act_free_early {hw : Hw} (hpw : hw.pageWords ≠ 0)
       ·         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (by change (u.ctl 0).pc + 1 = 15; omega)))))))))
       · intro h; change (u.ctl 0).pc + 1 = _ at h; omega
       · intro h; change (u.ctl 0).pc + 1 = _ at h; omega
-      · exact ⟨b, g, hcap1, hreg9eq, ⟨cell, hcells, hstate, hgen, hsize, hkind, hlab2,
+      · intro _
+        exact ⟨b, g, hcap1, hreg9eq, ⟨cell, hcells, hstate, hgen, hsize, hkind, hlab2,
           hlay, hexec2, hpurp, hown, halign2, hbnd⟩, hheld0⟩
       · intro h
         rcases h with h | h <;> change (u.ctl 0).pc + 1 = _ at h <;> omega
