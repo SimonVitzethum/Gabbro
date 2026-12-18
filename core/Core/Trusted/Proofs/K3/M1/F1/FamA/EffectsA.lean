@@ -379,9 +379,12 @@ theorem f1_hb_lt_ofList {evs : List Ev} {dom : Ctx → Nat} {dur : Option (Nat �
   | po h => exact h.1
   | sw h =>
     rcases h with ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hij⟩ | hh |
-      ⟨_, _, _, _, hij, -, -, -, -⟩ | ⟨_, _, _, _, hij⟩ | ⟨hij, -⟩
+      ⟨_, _, _, _, hij, -, -, -, -⟩ | ⟨_, _, _, _, hij⟩ | ⟨hij, -⟩ |
+      ⟨_, _, _, _, _, _, _, _, _, _, hij, -⟩ | ⟨_, _, _, _, _, _, _, _, hij, -⟩
     · exact hij
     · exact hh.1
+    · exact hij
+    · exact hij
     · exact hij
     · exact hij
     · exact hij

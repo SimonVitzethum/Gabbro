@@ -48,6 +48,7 @@ public import Core.Trusted.Proofs.Ref.Independent.Tools
 public import Core.Trusted.Proofs.Ref.Independent.Extra
 public import Core.Trusted.Proofs.Ref.Independent.Runs1
 public import Core.Trusted.Proofs.Ref.Independent.Runs2
+public import Core.Trusted.Proofs.Ref.Independent.Runs2b
 public import Core.Trusted.Proofs.Ref.Independent.Runs3
 public import Core.Trusted.Proofs.Ref.Independent.RunsErasure
 public import Core.Trusted.Proofs.Ref.Independent.CrashEffect

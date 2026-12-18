@@ -319,7 +319,20 @@ on EVERY run, fair or not, and follow from `Local` alone:
   programs that would synchronise only by a fence or a release sequence), and B adds the language's own
   hand-over edges (a grant or share received, a marked point required) that RC11 and A's `StepHb` do not have,
   so B's order and the RC11 graph are incomparable in general; on code runs they agree wherever the checker
-  admits the synchronisation (locks, directly read release-acquire pairs, spawns and joins).
+  admits the synchronisation (locks, directly read release-acquire pairs, spawns and joins). One
+  further edge is hardware order, not program synchronisation: an access or device write through a
+  handle by an outside party happens-before a later revoke of the same handle (same generation, no
+  crash between), in both machines alike. A revoke withdraws the mapping, and under row 21
+  (`iommuFlushOnRevoke`, an invalidation that drains the translated requests, as VT-d and the SMMU
+  provide it) the revoke is finished only once every earlier access of an outside party through that
+  mapping has completed; row 21 is required of every text with an outside party or a device, so the
+  edge is stated on the steps alone. It reaches only a revoke — a free or a quarantine of a shared
+  handle stays unordered — only accesses before the revoke (an access after the revoke is refused by
+  memory safety), and only outside parties: a context other than `0` that no step before the revoke
+  spawns (a context of the program other than `0` is started only by a spawn, in both machines), so
+  the access of a spawned context before a revoke stays unordered unless the program synchronises
+  it. Without row 21 a device keeps writing through its stale translation cache after the revoke,
+  which the legs read otherwise.
 - `ToctouFree`: every committed outside effect is `ValidAtCommit` under every outside history the selected
   rows admit; no effect is authorised by an earlier answer.
 - `LeakFree`: at every cut at which a context has ended, it holds no linear resource — region, handle, device

@@ -127,6 +127,16 @@ theorem f1B_not_glitch {head lbl ch : Nat} {qlab : Nat → Nat} {e : Ev}
     ⟨pc, n, cell, w, sc, ds, hcase, -⟩ | ⟨l, v, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨l, hcase⟩ | ⟨l, hcase⟩ <;>
     simp only [reduceCtorEq] at hcase
 
+/-- A classified family event is no device write. -/
+theorem f1B_not_devWrite {head lbl ch : Nat} {qlab : Nat → Nat} {e : Ev}
+    (h : f1BEventForm head lbl ch qlab e) {hh : Handle} {ea : Event} :
+    e ≠ .devWrite hh ea := by
+  intro heq
+  subst heq
+  rcases h with hcase | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ | hcase |
+    ⟨pc, n, cell, w, sc, ds, hcase, -⟩ | ⟨l, v, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨l, hcase⟩ | ⟨l, hcase⟩ <;>
+    simp only [reduceCtorEq] at hcase
+
 /-- Every classified family event is filed under context `0`. -/
 theorem f1B_ctx0 {head lbl ch : Nat} {qlab : Nat → Nat} {e : Ev}
     (h : f1BEventForm head lbl ch qlab e) : e.ctx = 0 := by

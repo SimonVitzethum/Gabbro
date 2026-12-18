@@ -204,7 +204,7 @@ theorem hbEraseB12_bound : ∀ {i j : Nat}, Hb xEraseB12 i j → i < 15 →
       · exact absurd hi (by omega)
   | sw hsw =>
     intro hi
-    rcases hsw with h | h | h | h | h
+    rcases hsw with h | h | h | h | h | h | h
     · obtain ⟨h1, e1, a1, d1, h2, e2, a2, d2, -, evj, -, -, -, -, -, -⟩ := h
       have hjc := evsEraseB12_cases evj
       rcases hjc with ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
@@ -344,6 +344,20 @@ theorem hbEraseB12_bound : ∀ {i j : Nat}, Hb xEraseB12 i j → i < 15 →
           ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ <;>
           simp only [allocEv16, spawnEvB11, storeEvB12, eraseEvB12, tickEvB11, touchEvB11,
             tickEvN, touchEvN, reduceCtorEq] at hcase
+    · obtain ⟨h1, e1, a1, d1, c, h2, -, evj, -, -, -, -⟩ := h
+      have hjc := evsEraseB12_cases evj
+      rcases hjc with ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
+        ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
+        ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
+        ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ <;>
+        simp only [allocEv16, spawnEvB11, storeEvB12, eraseEvB12, tickEvB11, touchEvB11, tickEvN, touchEvN, reduceCtorEq] at hcase
+    · obtain ⟨h1, e1, c, h2, -, evj, -, -, -, -⟩ := h
+      have hjc := evsEraseB12_cases evj
+      rcases hjc with ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
+        ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
+        ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
+        ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ <;>
+        simp only [allocEv16, spawnEvB11, storeEvB12, eraseEvB12, tickEvB11, touchEvB11, tickEvN, touchEvN, reduceCtorEq] at hcase
   | trans h1 h2 ih1 ih2 =>
     intro hi
     rcases ih1 hi with hk | hi7

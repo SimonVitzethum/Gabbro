@@ -35,6 +35,15 @@ theorem bform_not_access {e : Ev} (h : BEventForm e) {hh : Handle} {ea : Event}
     ⟨pc, n, cell, w, sc, ds, hcase, -⟩ | ⟨cell, w, hcase⟩ | ⟨l, hcase⟩ | ⟨l, hcase⟩ <;>
     simp only [reduceCtorEq] at hcase
 
+/-- A classified event is no device write. -/
+theorem bform_not_devWrite {e : Ev} (h : BEventForm e) {hh : Handle} {ea : Event} :
+    e ≠ .devWrite hh ea := by
+  intro heq
+  subst heq
+  rcases h with hcase | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ | hcase |
+    ⟨pc, n, cell, w, sc, ds, hcase, -⟩ | ⟨cell, w, hcase⟩ | ⟨l, hcase⟩ | ⟨l, hcase⟩ <;>
+    simp only [reduceCtorEq] at hcase
+
 /-- A classified event is no allocation. -/
 theorem bform_not_alloc {e : Ev} (h : BEventForm e) {c b s g o l p du : Nat} {k : CellKind}
     {ly : Nat → Option (Nat × Nat)} {shp : Nat} : e ≠ .alloc c b s g o l k p du ly shp := by
@@ -210,9 +219,12 @@ theorem ofList_wellFormed_any {evs : List Ev} {dom : Ctx → Nat} {dur : Option 
       exact h.1
     | sw h =>
       rcases h with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, -, -, -, -, -, -, hij⟩ |
-        h | ⟨c, c', d, e, hij, -, -⟩ | ⟨c, c', -, -, hij⟩ | ⟨hij, -⟩
+        h | ⟨c, c', d, e, hij, -, -⟩ | ⟨c, c', -, -, hij⟩ | ⟨hij, -⟩ |
+        ⟨_, _, _, _, _, _, _, _, _, _, hij, _⟩ | ⟨_, _, _, _, _, _, _, _, hij, _⟩
       · exact hij
       · exact h.1
+      · exact hij
+      · exact hij
       · exact hij
       · exact hij
       · exact hij
