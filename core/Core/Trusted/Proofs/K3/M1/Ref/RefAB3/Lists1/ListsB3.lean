@@ -47,7 +47,13 @@ theorem execsB_of_classified_ctx0 {M : CodeModel} {p : String} {hw : Hw}
       (kind : CellKind) (ly : Nat → Option (Nat × Nat)),
       evs[i]? = some (.alloc c base size gen owner label kind purpose du ly shp) →
       (M.decl p).outside c = true →
-      label = (M.decl p).clearance c ∧ owner = M.initDom p c) :
+      label = (M.decl p).clearance c ∧ owner = M.initDom p c ∧
+        (∀ (i : Nat) (c d : Ctx) (h : Handle) (a : Option Nat) (shp : Nat),
+          (Execution.ofList evs (fun _ => 0) none).event i = some (.grant c d h a shp) →
+            (M.decl p).outside c = true → shp = (M.decl p).clearance c) ∧
+        ∀ (i : Nat) (c d : Ctx) (h : Handle) (shp : Nat),
+          (Execution.ofList evs (fun _ => 0) none).event i = some (.share c d h shp) →
+            (M.decl p).outside c = true → shp = (M.decl p).clearance c) :
     M.execsB p hw (Execution.ofList evs (fun _ => 0) none) := by
   have hpre : ∀ j c₀ hs, (Execution.ofList evs (fun _ => 0) none).event j =
       some (.preempt c₀ 0 hs) → ∀ p ∈ idx, j < p.1 →
