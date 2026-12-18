@@ -93,10 +93,10 @@ theorem execsB_append_one {M : CodeModel} {p : String} {h : Hw}
         (∀ b n, (Execution.ofList (evList y ++ tail) (M.initDom p) none).durRegion = some (b, n) → base + size ≤ b ∨ b + n ≤ base) ∧
         0 < size ∧ base % h.pageWords = 0 ∧ size % h.pageWords = 0 ∧ base + size ≤ 2 ^ 64 ∧
         gen = (((Execution.ofList (evList y ++ tail) (M.initDom p) none).cellsAt q.1 base).elim 0 fun c => c.2.1 + 1)) ∨
-      (∃ d h shp, q.2 = .grant c d h none shp ∧ (M.decl p).outside d = false ∧ (M.decl p).device d = false ∧ (Execution.ofList (evList y ++ tail) (M.initDom p) none).Holds c hh q.1 ∧
-        (Execution.ofList (evList y ++ tail) (M.initDom p) none).LiveAt q.1 hh.base hh.gen) ∨
-      (∃ d h shp, q.2 = .share c d h shp ∧ (M.decl p).outside d = false ∧ (M.decl p).device d = false ∧ (Execution.ofList (evList y ++ tail) (M.initDom p) none).Holds c hh q.1 ∧
-        (Execution.ofList (evList y ++ tail) (M.initDom p) none).LiveAt q.1 hh.base hh.gen) ∨
+      (∃ d h shp, q.2 = .grant c d h none shp ∧ (M.decl p).outside d = false ∧ (M.decl p).device d = false ∧ (Execution.ofList (evList y ++ tail) (M.initDom p) none).Holds c h q.1 ∧
+        (Execution.ofList (evList y ++ tail) (M.initDom p) none).LiveAt q.1 h.base h.gen) ∨
+      (∃ d h shp, q.2 = .share c d h shp ∧ (M.decl p).outside d = false ∧ (M.decl p).device d = false ∧ (Execution.ofList (evList y ++ tail) (M.initDom p) none).Holds c h q.1 ∧
+        (Execution.ofList (evList y ++ tail) (M.initDom p) none).LiveAt q.1 h.base h.gen) ∨
       (∃ c' hs, q.2 = .preempt c c' hs ∧ (M.decl p).outside c' = false) ∨
       (∃ l g, q.2 = .flushDev c l g)))) :
     M.execsB p h (Execution.ofList (evList y ++ tail) (M.initDom p) none) ∧
