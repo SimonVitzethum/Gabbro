@@ -271,9 +271,10 @@ structure State where
     a cached translation of a revoked generation — into whatever cell now stands there — unless
     row 21 (`iommuFlush`) holds. -/
   devCache : List (Loc × Nat × Nat) := []
-    /-- Device writes not yet visible to the processors (hardware without row 13): (writer, word,
-    value) triples, newest first; a drain makes the newest value at its word the contents. -/
-  devPending : List (Ctx × Loc × Nat) := []
+    /-- Device writes not yet visible to the processors (hardware without row 13): the writer
+    context and the recorded device-write event, newest first; a drain makes the newest value at
+    its word the contents and records the drained write as an event of its own. -/
+  devPending : List (Ctx × Event) := []
 
 /-- The start state: no allocation, no event, every context running in its domain `dom c`, with the durable region `dur`
 the text declares. -/
