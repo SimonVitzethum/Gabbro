@@ -243,7 +243,6 @@ theorem outStepPred_event {hw : Hw} (hpw : hw.pageWords ≠ 0)
       fun _ _ _ _ _ _ _ _ _ _ _ _ _ hd => (by rw [pOut_text.2.2.2.2] at hd; cases hd)⟩ ?_
     · show Flows ((u.ref.cells b).elim 0 Cell.label) ((Decl.ofText p_out).clearance 1)
       rw [hcells]
-      dsimp only
       rw [(hcellfact b cellp hcells).2.2.2.2.2.2.1, pOut_decl.2.2]
       rfl
     exact Gabbro.Core.Goal.M1.Inout.allSteps_cons (htrue2 (cell := cell) (w := w) (d := d) (rd := rd)).1
@@ -280,7 +279,6 @@ theorem outStepPred_event {hw : Hw} (hpw : hw.pageWords ≠ 0)
       fun _ _ _ _ _ _ _ _ _ _ _ _ _ hd => (by rw [pOut_text.2.2.2.2] at hd; cases hd)⟩ ?_
     · show Flows ((u.ref.cells b).elim 0 Cell.label) ((Decl.ofText p_out).clearance 1)
       rw [hcells]
-      dsimp only
       rw [(hcellfact b cellp hcells).2.2.2.2.2.2.1, pOut_decl.2.2]
       rfl
     exact Gabbro.Core.Goal.M1.Inout.allSteps_cons (htrue2 (cell := cell) (w := w) (d := d) (rd := rd)).1
@@ -316,7 +314,8 @@ theorem outStepPred_event {hw : Hw} (hpw : hw.pageWords ≠ 0)
         vv d cell w rd)) =
         [.send 0 ⟨q, 0, q⟩ 0 false none, .tick 0 d rd, .touch 0 cell w] := rfl
     rw [hemit]
-    exact Gabbro.Core.Goal.M1.Inout.allSteps_cons ⟨True.intro, rfl, True.intro,
+    exact Gabbro.Core.Goal.M1.Inout.allSteps_cons ⟨True.intro, (by
+      show (0 : Nat) &&& 0 = 0; rfl), True.intro,
       True.intro, True.intro, True.intro, True.intro, True.intro, Or.inl True.intro,
       True.intro, True.intro, fun _ cap hcap => (by cases hcap),
       fun _ _ _ _ _ _ _ _ _ _ _ _ _ hd => (by rw [pOut_text.2.2.2.2] at hd; cases hd)⟩
@@ -346,19 +345,18 @@ theorem outStepPred_event {hw : Hw} (hpw : hw.pageWords ≠ 0)
         obtain ⟨hlo, hhi⟩ := onPages_in_cell hpw halignU hmodU hpg
         have hlayoutcap : cellU.layout (ev.loc - cap.loc) = some (ev.ty, ev.width) :=
           hrec hlo hhi
+        have hofflt : ev.loc - cap.loc < cellU.size :=
+          (Nat.sub_lt_iff_lt_add hlo).mpr (by rw [Nat.add_comm]; exact hhi)
         have hty : (ev.ty, ev.width) = (0, 1) := by
           have h1 := hlayoutcap
           rw [hlayU] at h1
-          have hofflt : ev.loc - cap.loc < cellU.size :=
-            (Nat.sub_lt_iff_lt_add hlo).mpr (by rw [Nat.add_comm]; exact hhi)
           simp only [rawLayout, hofflt, ↓reduceIte] at h1
           exact (Option.some.inj h1).symm
         have hwidth1 : ev.width = 1 := congrArg Prod.snd hty
         have hcl : cellLabel u.ref cap = 0 := by
           unfold cellLabel
           rw [hcellU]
-          dsimp only
-          rw [if_pos ⟨hgenU.symm, (by rw [hstateU]; intro hh; cases hh)⟩]
+              rw [if_pos ⟨hgenU.symm, (by rw [hstateU]; intro hh; cases hh)⟩]
           exact hlabU
         refine Gabbro.Core.Goal.M1.Inout.allSteps_cons ⟨⟨husable1,
           Nat.lt_of_lt_of_le hhi hbndU, cellU, hcellU, hlo, hhi, fun _ => hwr,
