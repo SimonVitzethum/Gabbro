@@ -162,14 +162,14 @@ theorem genB_emit_at_else_6b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                      try simp only [TCtl.put, TCtl.next, TCtl.putRel, TCtl.cleared, TCtl.atJoin,
                        ↓reduceIte]; done)
                   | (refine hnocr i _ _ _ _ _ _ ⟨?_, ?_, ?_⟩
-                     · exact ⟨_, _, _, _, hev⟩
-                     · exact cellsAt_alloc_succ (kind := 0) (ly := 0) hev
-                     · intro hcon; cases hcon)
+                          · exact ⟨_, _, _, _, hev⟩
+                          · exact cellsAt_alloc_succ (kind := 0) (ly := 0) hev
+                          · intro hcon; cases hcon)
               · first
                   | (refine hnocr i _ _ _ _ _ _ ⟨?_, ?_, ?_⟩
-                     · exact ⟨_, _, _, _, hev⟩
-                     · exact cellsAt_alloc_succ (kind := 0) (ly := 0) hev
-                     · intro hcon; cases hcon)
+                          · exact ⟨_, _, _, _, hev⟩
+                          · exact cellsAt_alloc_succ (kind := 0) (ly := 0) hev
+                          · intro hcon; cases hcon)
                   | (apply hneg
                      exact Or.inr ⟨s2, hL, hr⟩)
                   | (unfold LinkPair LinkPairB at hL
