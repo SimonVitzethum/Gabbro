@@ -240,16 +240,8 @@ theorem k3m1_nv230_j16 {M : CodeModel} (hE : M.elaborate = elaborateText)
     unfold Execution.Updates Execution.WritesAt Execution.Zeroes Execution.Faults at hu
     rcases hu with ⟨hh, e, a, d, he, -, -⟩ | ⟨l', w, hh, e, he, -, hew, -, -, -⟩ |
       ⟨c, base, size, gen, owner, label, kind, purpose, du, ly, _shp, he, -, -, -⟩ |
-      ⟨c, hh, he, -⟩ | ⟨v, hf⟩
-    · have hce := (hcase he).2
-      simp only [reduceCtorEq] at hce
-    · have hce := (hcase he).2
-      simp only [reduceCtorEq] at hce
-    · have hce := (hcase he).2
-      simp only [reduceCtorEq] at hce
-    · have hce := (hcase he).2
-      simp only [reduceCtorEq] at hce
-    · have hce := (hcase hf).2
+      ⟨c, hh, he, -⟩ | ⟨v, hf⟩ <;>
+    have hce := (hcase (by assumption)).2
       simp only [reduceCtorEq] at hce
   have h0 : (M.decl r13).recover (fun _ => 0) = true := h16 0 rfl (fun _ => 0) himg
   have hrec : (M.decl r13).recover (fun _ => 0) = false := r13_recover_zero
