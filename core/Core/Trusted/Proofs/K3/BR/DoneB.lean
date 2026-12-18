@@ -80,7 +80,7 @@ theorem mb0_step_cases {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
       M0.execsB p0 {h with isolated := fun _ => false, wall := w} x ∧
       x.StartsWithUntimed (s ++ [e]) ∧ BEventForm e.untimed ∧
       (NextForm (phaseOf s) e.untimed ∨ (∃ cell wv, e.untimed = .noise cell wv) ∨
-        ∃ lv, e.untimed = .writeBack lv) := by
+        (∃ lv, e.untimed = .writeBack lv) ∨ ∃ lv, e.untimed = .drainDev lv) := by
   obtain ⟨e, x, hxB, hstart, rfl, rfl⟩ := hstep
   obtain ⟨w, hx⟩ := hxB
   obtain ⟨hwf, -, -, -, -, -, -, -, -, -, hctxs, -⟩ := hx.1
@@ -113,7 +113,7 @@ theorem mb0_step_cases {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
     exact bEventForm_untimed hform_evx
   refine ⟨e, x, w, rfl, rfl, hx, hstart, hformU, ?_⟩
   rcases hform_evx with rfl | ⟨d, rd, rfl⟩ | ⟨cell, wv, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl |
-    ⟨pc, nw, cell, wv, sc, ds, rfl, -⟩ | ⟨cell, wv, rfl⟩ | ⟨lv, rfl⟩
+    ⟨pc, nw, cell, wv, sc, ds, rfl, -⟩ | ⟨cell, wv, rfl⟩ | ⟨lv, rfl⟩ | ⟨lv, rfl⟩
   · have hcond : (Ev.send 0 ⟨0, 0, 0⟩ 0 false none).ctx = 0 ∧
         (Ev.send 0 ⟨0, 0, 0⟩ 0 false none).ofHw = false := ⟨rfl, rfl⟩
     have hmem : (s.length, Ev.send 0 ⟨0, 0, 0⟩ 0 false none) ∈ evs :=
@@ -172,7 +172,8 @@ theorem mb0_step_cases {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
       exact phaseAfter_eq_phaseOf hf hc ⟨w, hx⟩ hstart_s hEv hsorted
     exact Or.inl (heu.symm ▸ (hφ ▸ nextForm_untimed (hnext s.length _ hmem rfl)))
   · exact Or.inr (Or.inl ⟨cell, wv, heu⟩)
-  · exact Or.inr (Or.inr ⟨lv, heu⟩)
+  · exact Or.inr (Or.inr (Or.inl ⟨lv, heu⟩))
+  · exact Or.inr (Or.inr (Or.inr ⟨lv, heu⟩))
 
 /-- At phase `p0` machine B is done for context `0`: its only step is the visible send. -/
 theorem done_p0_mb0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
@@ -190,7 +191,7 @@ theorem done_p0_mb0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     | true =>
       rw [hof] at hactor'
       cases hactor'
-  rcases hor with hnext | ⟨cell, wv, hnoise⟩ | ⟨lv, hwb⟩
+  rcases hor with hnext | ⟨cell, wv, hnoise⟩ | ⟨lv, hwb⟩ | ⟨lv, hdrain⟩
   · rw [hphase] at hnext
     rcases hnext with hsend | ⟨m, hrecv⟩ | ⟨n, cell, wv, sc, ds, hspec⟩ | hcrash
     · -- the send: visible
@@ -209,6 +210,8 @@ theorem done_p0_mb0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
   · rw [hnoise] at hofEv
     cases hofEv
   · rw [hwb] at hofEv
+    cases hofEv
+  · rw [hdrain] at hofEv
     cases hofEv
 
 /-- Appending a non-crash event keeps an open instruction open. -/
@@ -316,6 +319,9 @@ theorem midCan_label_noise {h : Hw} (s : List Ev) (cell w : Nat) (v : Bool) :
 
 theorem midCan_label_writeBack {h : Hw} (s : List Ev) (lv : Nat) (v : Bool) :
     (MB0 h).midCan s (some (.writeBack lv, v)) 0 = openInstr (fun _ => false) s 0 := rfl
+
+theorem midCan_label_drainDev {h : Hw} (s : List Ev) (lv : Nat) (v : Bool) :
+    (MB0 h).midCan s (some (.drainDev lv, v)) 0 = openInstr (fun _ => false) s 0 := rfl
 
 theorem midCan_label_send {h : Hw} (s : List Ev) (v : Bool) :
     (MB0 h).midCan s (some (.send 0 ⟨0, 0, 0⟩ 0 false none, v)) 0 = false := rfl
