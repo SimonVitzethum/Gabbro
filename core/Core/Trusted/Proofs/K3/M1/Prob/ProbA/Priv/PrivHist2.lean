@@ -26,6 +26,78 @@ theorem execStepOf_ne_recv_gen {c : Ctx} {s : State} {l : Ctl} {i : Instr} {c2 :
     (h : execStepOf c s l i = some (.recv c2 m)) : False := by
   cases i <;> simp only [execStepOf] at h <;> cases h
 
+/-- The view-receive predicate of a receive choice at its own question, in general form. -/
+theorem recvPred_viewOf_recvChoice_true_pos_gen {decl : Decl} {u : CSys} {m : Msg}
+    (hc1 : decl.random m.qid ≠ [] ∨ (decl.privacy m.qid).isSome) :
+    recvPred 0 m.qid (viewOf decl (recvChoice u 0 m)) = true := by
+  simp only [viewOf, recvChoice, if_pos hc1, recvPred, beq_self_eq_true, Bool.true_and]
+
+/-- The view-receive predicate of a receive choice at its own question, undeclared form. -/
+theorem recvPred_viewOf_recvChoice_true_neg_gen {decl : Decl} {u : CSys} {m : Msg}
+    (hc1 : ¬ (decl.random m.qid ≠ [] ∨ (decl.privacy m.qid).isSome)) :
+    recvPred 0 m.qid (viewOf decl (recvChoice u 0 m)) = true := by
+  simp only [viewOf, recvChoice, if_neg hc1, recvPred, beq_self_eq_true, Bool.true_and]
+
+/-- The view-receive predicate of a receive choice at another question, in general form. -/
+theorem recvPred_viewOf_recvChoice_false_pos_gen {decl : Decl} {u : CSys} {q : Nat} {m : Msg}
+    (hc1 : decl.random m.qid ≠ [] ∨ (decl.privacy m.qid).isSome) (hne : m.qid ≠ q) :
+    recvPred 0 q (viewOf decl (recvChoice u 0 m)) = false := by
+  simp only [viewOf, recvChoice, if_pos hc1, recvPred, beq_self_eq_true, Bool.true_and]
+  cases hbeq : (m.qid == q) with
+  | false => rfl
+  | true => exact absurd (beq_iff_eq.mp hbeq) hne
+
+/-- The view-receive predicate of a receive choice at another question, undeclared form. -/
+theorem recvPred_viewOf_recvChoice_false_neg_gen {decl : Decl} {u : CSys} {q : Nat} {m : Msg}
+    (hc1 : ¬ (decl.random m.qid ≠ [] ∨ (decl.privacy m.qid).isSome)) (hne : m.qid ≠ q) :
+    recvPred 0 q (viewOf decl (recvChoice u 0 m)) = false := by
+  simp only [viewOf, recvChoice, if_neg hc1, recvPred, beq_self_eq_true, Bool.true_and]
+  cases hbeq : (m.qid == q) with
+  | false => rfl
+  | true => exact absurd (beq_iff_eq.mp hbeq) hne
+
+/-- The view-receive predicate of a drawn receive at its own question, in general form. -/
+theorem recvPred_viewOf_withDraw_true_pos_gen {decl : Decl} {u : CSys} {m m' : Msg} {d : Nat}
+    (hf1' : (withDraw decl u (recvChoice u 0 m) d).1 = some (.env (.recv 0 m')))
+    (hc1 : decl.random m'.qid ≠ [] ∨ (decl.privacy m'.qid).isSome = true) :
+    recvPred 0 m'.qid (viewOf decl (withDraw decl u (recvChoice u 0 m) d)) = true := by
+  simp only [viewOf, hf1']
+  rw [if_pos hc1]
+  simp only [recvPred, beq_self_eq_true, Bool.true_and]
+
+/-- The view-receive predicate of a drawn receive at its own question, undeclared form. -/
+theorem recvPred_viewOf_withDraw_true_neg_gen {decl : Decl} {u : CSys} {m m' : Msg} {d : Nat}
+    (hf1' : (withDraw decl u (recvChoice u 0 m) d).1 = some (.env (.recv 0 m')))
+    (hc1 : ¬ (decl.random m'.qid ≠ [] ∨ (decl.privacy m'.qid).isSome = true)) :
+    recvPred 0 m'.qid (viewOf decl (withDraw decl u (recvChoice u 0 m) d)) = true := by
+  simp only [viewOf, hf1']
+  rw [if_neg hc1]
+  simp only [recvPred, beq_self_eq_true, Bool.true_and]
+
+/-- The view-receive predicate of a drawn receive at another question, in general form. -/
+theorem recvPred_viewOf_withDraw_false_pos_gen {decl : Decl} {u : CSys} {q : Nat} {m m' : Msg} {d : Nat}
+    (hf1' : (withDraw decl u (recvChoice u 0 m) d).1 = some (.env (.recv 0 m')))
+    (hc1 : decl.random m'.qid ≠ [] ∨ (decl.privacy m'.qid).isSome = true) (hne : m'.qid ≠ q) :
+    recvPred 0 q (viewOf decl (withDraw decl u (recvChoice u 0 m) d)) = false := by
+  simp only [viewOf, hf1']
+  rw [if_pos hc1]
+  simp only [recvPred, beq_self_eq_true, Bool.true_and]
+  cases hbeq : (m'.qid == q) with
+  | false => rfl
+  | true => exact absurd (beq_iff_eq.mp hbeq) hne
+
+/-- The view-receive predicate of a drawn receive at another question, undeclared form. -/
+theorem recvPred_viewOf_withDraw_false_neg_gen {decl : Decl} {u : CSys} {q : Nat} {m m' : Msg} {d : Nat}
+    (hf1' : (withDraw decl u (recvChoice u 0 m) d).1 = some (.env (.recv 0 m')))
+    (hc1 : ¬ (decl.random m'.qid ≠ [] ∨ (decl.privacy m'.qid).isSome = true)) (hne : m'.qid ≠ q) :
+    recvPred 0 q (viewOf decl (withDraw decl u (recvChoice u 0 m) d)) = false := by
+  simp only [viewOf, hf1']
+  rw [if_neg hc1]
+  simp only [recvPred, beq_self_eq_true, Bool.true_and]
+  cases hbeq : (m'.qid == q) with
+  | false => rfl
+  | true => exact absurd (beq_iff_eq.mp hbeq) hne
+
 /-- History facts at `p_priv` under the privacy adversary: the invariant, the
     address and ended flag by the acting count, the newest answers by the
     view-receive counts, the form of the choices, and the asks made. -/
@@ -283,10 +355,8 @@ theorem priv_hist_facts {M : CodeModel} (hE : M.elaborate = elaborateText)
                   (viewOf (Decl.ofText p_priv) (recvChoice u 0 m)) = true := by
                 by_cases hc1 : (Decl.ofText p_priv).random m.qid ≠ [] ∨
                     ((Decl.ofText p_priv).privacy m.qid).isSome
-                · simp only [viewOf, recvChoice, if_pos hc1, recvPred, beq_self_eq_true,
-                    Bool.true_and]
-                · simp only [viewOf, recvChoice, if_neg hc1, recvPred, beq_self_eq_true,
-                    Bool.true_and]
+                · exact recvPred_viewOf_recvChoice_true_pos_gen hc1
+                · exact recvPred_viewOf_recvChoice_true_neg_gen hc1
               have hcnt : recvEvCount (Decl.ofText p_priv) 0 m.qid
                   (h0 ++ [recvChoice u 0 m]) = recvEvCount (Decl.ofText p_priv) 0 m.qid h0 + 1 := by
                 rw [recvEvCount_append]
@@ -304,16 +374,8 @@ theorem priv_hist_facts {M : CodeModel} (hE : M.elaborate = elaborateText)
                 have hne : m.qid ≠ q := fun hh => hqq hh.symm
                 by_cases hc1 : (Decl.ofText p_priv).random m.qid ≠ [] ∨
                     ((Decl.ofText p_priv).privacy m.qid).isSome
-                · simp only [viewOf, recvChoice, if_pos hc1, recvPred, beq_self_eq_true,
-                    Bool.true_and]
-                  cases hbeq : (m.qid == q) with
-                  | false => rfl
-                  | true => exact absurd (beq_iff_eq.mp hbeq) hne
-                · simp only [viewOf, recvChoice, if_neg hc1, recvPred, beq_self_eq_true,
-                    Bool.true_and]
-                  cases hbeq : (m.qid == q) with
-                  | false => rfl
-                  | true => exact absurd (beq_iff_eq.mp hbeq) hne
+                · exact recvPred_viewOf_recvChoice_false_pos_gen hc1 hne
+                · exact recvPred_viewOf_recvChoice_false_neg_gen hc1 hne
               have hcnt : recvEvCount (Decl.ofText p_priv) 0 q
                   (h0 ++ [recvChoice u 0 m]) = recvEvCount (Decl.ofText p_priv) 0 q h0 := by
                 rw [recvEvCount_append]
@@ -370,13 +432,10 @@ theorem priv_hist_facts {M : CodeModel} (hE : M.elaborate = elaborateText)
               have hvp : recvPred 0 m.qid
                   (viewOf (Decl.ofText p_priv)
                     (withDraw (Decl.ofText p_priv) u (recvChoice u 0 m) d)) = true := by
-                simp only [viewOf, hf1']
                 by_cases hc1 : (Decl.ofText p_priv).random m'.qid ≠ [] ∨
                     ((Decl.ofText p_priv).privacy m'.qid).isSome = true
-                · rw [if_pos hc1]
-                  simp only [recvPred, hqid', beq_self_eq_true, Bool.true_and]
-                · rw [if_neg hc1]
-                  simp only [recvPred, hqid', beq_self_eq_true, Bool.true_and]
+                · exact recvPred_viewOf_withDraw_true_pos_gen hf1' hc1
+                · exact recvPred_viewOf_withDraw_true_neg_gen hf1' hc1
               have hcnt : recvEvCount (Decl.ofText p_priv) 0 m.qid
                   (h0 ++ [withDraw (Decl.ofText p_priv) u (recvChoice u 0 m) d]) =
                   recvEvCount (Decl.ofText p_priv) 0 m.qid h0 + 1 := by
@@ -394,19 +453,10 @@ theorem priv_hist_facts {M : CodeModel} (hE : M.elaborate = elaborateText)
                   (viewOf (Decl.ofText p_priv)
                     (withDraw (Decl.ofText p_priv) u (recvChoice u 0 m) d)) = false := by
                 have hne : m.qid ≠ q := fun hh => hqq hh.symm
-                simp only [viewOf, hf1']
                 by_cases hc1 : (Decl.ofText p_priv).random m'.qid ≠ [] ∨
                     ((Decl.ofText p_priv).privacy m'.qid).isSome = true
-                · rw [if_pos hc1]
-                  simp only [recvPred, hqid', beq_self_eq_true, Bool.true_and]
-                  cases hbeq : (m.qid == q) with
-                  | false => rfl
-                  | true => exact absurd (beq_iff_eq.mp hbeq) hne
-                · rw [if_neg hc1]
-                  simp only [recvPred, hqid', beq_self_eq_true, Bool.true_and]
-                  cases hbeq : (m.qid == q) with
-                  | false => rfl
-                  | true => exact absurd (beq_iff_eq.mp hbeq) hne
+                · exact recvPred_viewOf_withDraw_false_pos_gen hf1' hc1 (by omega)
+                · exact recvPred_viewOf_withDraw_false_neg_gen hf1' hc1 (by omega)
               have hcnt : recvEvCount (Decl.ofText p_priv) 0 q
                   (h0 ++ [withDraw (Decl.ofText p_priv) u (recvChoice u 0 m) d]) =
                   recvEvCount (Decl.ofText p_priv) 0 q h0 := by
