@@ -314,40 +314,40 @@ theorem capHistB_emit_at {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw :
       · subst hk
         simp only [TCtl.put, ↓reduceIte]
         exact ⟨i, _, _, _, _, _, ⟨_, _, _, _, hev⟩, by omega⟩
-      · exact hold K (by simp only [hk, ↓reduceIte] at hK; exact hK) (by simp only [hk, ↓reduceIte])
+      · exact hold K (by simp only [TCtl.put, hk, ↓reduceIte] at hK; exact hK) (by simp only [TCtl.put, hk, ↓reduceIte])
     | allocS k st size label kind purpose layout exec base gen owner _ _ _ _ _ _ =>
       by_cases hk : K = k
       · subst hk
         simp only [TCtl.put, ↓reduceIte]
         exact ⟨i, _, _, _, _, _, ⟨_, _, _, _, hev⟩, by omega⟩
-      · exact hold K (by simp only [hk, ↓reduceIte] at hK; exact hK) (by simp only [hk, ↓reduceIte])
+      · exact hold K (by simp only [TCtl.put, hk, ↓reduceIte] at hK; exact hK) (by simp only [TCtl.put, hk, ↓reduceIte])
     | allocP k st pages label purpose base gen owner _ _ _ _ _ _ =>
       by_cases hk : K = k
       · subst hk
         simp only [TCtl.put, ↓reduceIte]
         exact ⟨i, _, _, _, _, _, ⟨_, _, _, _, hev⟩, by omega⟩
-      · exact hold K (by simp only [hk, ↓reduceIte] at hK; exact hK) (by simp only [hk, ↓reduceIte])
+      · exact hold K (by simp only [TCtl.put, hk, ↓reduceIte] at hK; exact hK) (by simp only [TCtl.put, hk, ↓reduceIte])
     | allocFail k size label kind purpose layout exec =>
       by_cases hk : K = k
       · subst hk
         exfalso
         apply hK
         exact if_pos rfl
-      · exact hold K (by simp only [hk, ↓reduceIte] at hK; exact hK) (by simp only [hk, ↓reduceIte])
+      · exact hold K (by simp only [TCtl.put, hk, ↓reduceIte] at hK; exact hK) (by simp only [TCtl.put, hk, ↓reduceIte])
     | allocSFail k st size label kind purpose layout exec =>
       by_cases hk : K = k
       · subst hk
         exfalso
         apply hK
         exact if_pos rfl
-      · exact hold K (by simp only [hk, ↓reduceIte] at hK; exact hK) (by simp only [hk, ↓reduceIte])
+      · exact hold K (by simp only [TCtl.put, hk, ↓reduceIte] at hK; exact hK) (by simp only [TCtl.put, hk, ↓reduceIte])
     | allocPFail k st pages label purpose =>
       by_cases hk : K = k
       · subst hk
         exfalso
         apply hK
         exact if_pos rfl
-      · exact hold K (by simp only [hk, ↓reduceIte] at hK; exact hK) (by simp only [hk, ↓reduceIte])
+      · exact hold K (by simp only [TCtl.put, hk, ↓reduceIte] at hK; exact hK) (by simp only [TCtl.put, hk, ↓reduceIte])
     | _ =>
       first
         | exact hold K hK rfl
