@@ -79,7 +79,7 @@ theorem ends_class_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = 
     rename_i cellS wS
     have hev : EndsEvForm u (some (.noise cellS wS)) :=
       Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-        (Or.inr ⟨cellS, wS, rfl⟩))))))))
+        (⟨cellS, wS, rfl⟩))))))))
     exact ⟨hu', hev, ends_allowed_emit hev⟩
   | glitch hfin hcpu hout hstarted hended =>
     rw [hc] at hcpu
