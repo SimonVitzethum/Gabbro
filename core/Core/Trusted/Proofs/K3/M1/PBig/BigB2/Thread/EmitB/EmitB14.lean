@@ -373,11 +373,11 @@ theorem quiet_clauses {x : Execution} {pw j : Nat} {evs : List (Nat × Ev)}
         | exact (hcond (Or.inr hh)).elim
         | (cases hh
            refine ⟨?_, ?_, ?_, ?_, ?_⟩
-           · intro c h d shp hcon; cases hcon
-           · intro c h hcon; cases hcon
-           · intro c h hcon; cases hcon
-           · intro hcon; cases hcon
-           · intro c sz gn ow lb kd pu du ly shp hcon; cases hcon)
+           · intro c h d shp hcon; injection hcon
+           · intro c h hcon; injection hcon
+           · intro c h hcon; injection hcon
+           · intro hcon; injection hcon
+           · intro c sz gn ow lb kd pu du ly shp hcon; injection hcon)
 
 /-- An ending event in classified form is a context-`0` non-hardware event:
     the free, quarantine and revoke disjuncts are the only ones matching. -/
@@ -391,41 +391,47 @@ theorem ends_ctx_zero_of_form {pw : Nat} {e : Ev} {h : Handle}
       | ⟨_, _, _, _, _, hh⟩ | ⟨_, _, hh⟩ | ⟨_, _, hh⟩ | ⟨_, _, _, _, _, hh⟩ | hh | hh | hh | hh
       | hh | hh | hh | ⟨_, hh, _⟩ | hh | ⟨_, hh, _⟩ | ⟨_, hh⟩ | ⟨_, _, hh⟩ | ⟨_, _, hh⟩
       | ⟨_, hh, _, _⟩ | hh | ⟨_, _, _, _, _, _, hh, _⟩ | hh | ⟨_, hh, _⟩ | ⟨_, hh⟩ | ⟨_, hh⟩
-      <;> cases hh <;> exact ⟨rfl, rfl⟩
+      <;> injection hh with hcf <;> subst hcf <;> exact ⟨rfl, rfl⟩
   · rcases hform with ⟨_, _, _, _, _, _, _, hh, _, _, _⟩ | ⟨_, _, _, _, _, hh, _, _⟩ | ⟨_, _, _, _, hh, _⟩
       | ⟨_, hh⟩ | ⟨_, _, _, _, hh, _⟩ | ⟨_, _, _, _, _, _, hh, _⟩ | ⟨_, _, _, _, _, hh, _⟩
       | ⟨_, _, _, hh, _⟩ | ⟨_, hh⟩ | ⟨_, hh⟩ | ⟨_, hh⟩ | ⟨_, hh⟩ | ⟨_, hh⟩
       | ⟨_, _, _, _, _, hh⟩ | ⟨_, _, hh⟩ | ⟨_, _, hh⟩ | ⟨_, _, _, _, _, hh⟩ | hh | hh | hh | hh
       | hh | hh | hh | ⟨_, hh, _⟩ | hh | ⟨_, hh, _⟩ | ⟨_, hh⟩ | ⟨_, _, hh⟩ | ⟨_, _, hh⟩
       | ⟨_, hh, _, _⟩ | hh | ⟨_, _, _, _, _, _, hh, _⟩ | hh | ⟨_, hh, _⟩ | ⟨_, hh⟩ | ⟨_, hh⟩
-      <;> cases hh <;> exact ⟨rfl, rfl⟩
+      <;> injection hh with hcf <;> subst hcf <;> exact ⟨rfl, rfl⟩
   · rcases hform with ⟨_, _, _, _, _, _, _, hh, _, _, _⟩ | ⟨_, _, _, _, _, hh, _, _⟩ | ⟨_, _, _, _, hh, _⟩
       | ⟨_, hh⟩ | ⟨_, _, _, _, hh, _⟩ | ⟨_, _, _, _, _, _, hh, _⟩ | ⟨_, _, _, _, _, hh, _⟩
       | ⟨_, _, _, hh, _⟩ | ⟨_, hh⟩ | ⟨_, hh⟩ | ⟨_, hh⟩ | ⟨_, hh⟩ | ⟨_, hh⟩
       | ⟨_, _, _, _, _, hh⟩ | ⟨_, _, hh⟩ | ⟨_, _, hh⟩ | ⟨_, _, _, _, _, hh⟩ | hh | hh | hh | hh
       | hh | hh | hh | ⟨_, hh, _⟩ | hh | ⟨_, hh, _⟩ | ⟨_, hh⟩ | ⟨_, _, hh⟩ | ⟨_, _, hh⟩
       | ⟨_, hh, _, _⟩ | hh | ⟨_, _, _, _, _, _, hh, _⟩ | hh | ⟨_, hh, _⟩ | ⟨_, hh⟩ | ⟨_, hh⟩
-      <;> cases hh <;> exact ⟨rfl, rfl⟩
+      <;> injection hh with hcf <;> subst hcf <;> exact ⟨rfl, rfl⟩
 /-- A tick event is allowed. -/
 theorem allowed_tick {pw : Nat} {c : Ctx} {d : Nat} {rd : Bool} :
     AllowedBEvBig pw c (.tick c d rd) :=
-  Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-    (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, rd, rfl⟩))))))))))))))))))))))))))))
+    Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+    Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+    Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+    Or.inr (Or.inl ⟨d, rd, rfl⟩))))))))))))))))))))))))))))
+
 
 /-- A touch event is allowed. -/
 theorem allowed_touch {pw : Nat} {c : Ctx} {cell w : Nat} :
     AllowedBEvBig pw c (.touch c cell w) :=
-  Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-    (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inr (Or.inl ⟨cell, w, rfl⟩)))))))))))))))))))))))))))))
+    Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+    Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+    Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+    Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩)))))))))))))))))))))))))))))
+
 
 /-- Ending a context is allowed. -/
 theorem allowed_endCtx {pw : Nat} {c : Ctx} :
     AllowedBEvBig pw c (.endCtx c) :=
-  Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
-    Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
-    Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))))))))))))))))))))))
+    Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+    Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+    Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+    Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))))))))))))))))))))))))))
+
 
 theorem thread_big_stop {x : Execution} {hw : Hw} {c : Ctx}
     {t : TCtl} {i : Nat} {evs : List (Nat × Ev)} {dm N : Nat}
@@ -436,15 +442,10 @@ theorem thread_big_stop {x : Execution} {hw : Hw} {c : Ctx}
   rcases hq with rfl | hq
   · exact allowed_endCtx
   · rcases htail.1 q hq with ⟨m, hm⟩ | hm | hm
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inr (Or.inr (Or.inr (Or.inl ⟨m, hm⟩))))))))))))))))))))))))))))))
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, hm⟩))))))))))))))))))))))))))))))
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, hm⟩))))))))))))))))))))))))))))))
-
-
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+      Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+      Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+      Or.inr (Or.inr (Or.inr (Or.inl ⟨m, hm⟩))))))))))))))))))))))))))))))
 /-- The three invariants transfer over a quiet interval to the next event
     when the step in between changes only the owed record (or nothing):
     the generation facts by `genB_transfer`, base distinctness by
