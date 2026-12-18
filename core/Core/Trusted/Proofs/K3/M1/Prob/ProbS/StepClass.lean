@@ -11,6 +11,8 @@ namespace Gabbro.Core.Goal.M1
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
+/-- The classification of one step from a state with only thread `0` at a template
+    instruction: a thread step of thread `0` (execute, call or wait), a crash, or no change to
     any thread. -/
 theorem step_class {img : S.SImage} {tcode : List (S.SInstr × Option S.SOp)}
     (hcode : ∀ a, img.code a = (tcode[a]?).map Prod.fst)

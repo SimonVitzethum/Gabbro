@@ -142,6 +142,4 @@ theorem regInstr_not_mem {i : S.SInstr} (hi : RegInstr i) :
       | exact fun _ _ h => by cases h
       | exact fun _ h => by cases h
 
-/-- The classification of one step from a state with only thread `0` at a template
-    instruction: a thread step of thread `0` (execute, call or wait), a crash, or no change to
 end Gabbro.Core.Goal.M1
