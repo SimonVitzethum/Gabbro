@@ -103,7 +103,7 @@ theorem obl_t144 {M : CodeModel} (hM : M.elaborate = elaborateText)
           ⟨by omega, by omega⟩))
         (pcFacts_take_next (pc := (t.atJoin (M.code p_big).joinAt).pc) (m := 1) (q := 0)
           (j := j0) (msg := msg0) htA rfl hjoinA hmsgv
-          (by show v.pc ≤ t.pc + 1; omega) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_)
+          ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_)
       · refine ⟨fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
       · intro h
         exact absurd h (by omega)
@@ -127,7 +127,7 @@ theorem obl_t144 {M : CodeModel} (hM : M.elaborate = elaborateText)
         (hsuccpc.symm ▸ (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 147 from
           ⟨by omega, by omega⟩))
         (pcFacts_takeNone_next (pc := (t.atJoin (M.code p_big).joinAt).pc) htA rfl hjoinA
-          (by show v.pc ≤ t.pc + 1; omega) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_)
+          ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_)
       · refine ⟨fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
       · intro h
         exact absurd h (by omega)
@@ -191,7 +191,7 @@ theorem obl_t145 {M : CodeModel} (hM : M.elaborate = elaborateText)
         (hsuccpc.symm ▸ (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 147 from
           ⟨by omega, by omega⟩))
         (pcFacts_put_next (pc := t.pc) htA rfl hlbA
-          (by show v.pc ≤ t.pc + 1; omega) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_)
+          ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_)
       · refine ⟨fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
       · intro h
         exact absurd h (by omega)
