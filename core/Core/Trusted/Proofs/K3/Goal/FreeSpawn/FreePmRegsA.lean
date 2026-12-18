@@ -63,7 +63,7 @@ theorem pmRegs_next0_free {u : CSys} (hu : PmInvFree u)
     ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)).next) c).capLab r = 0 ∧
     ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)).next) c).msgLab r = 0 ∧
     ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)).next) c).taken r = 0 ∧
-    ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)).next) c).ctl = [] := by
+    ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)).next) c).ctl = []) := by
   obtain ⟨-, -, -, -, -, -, -, -, -, hctlInv, -⟩ := hu
   have haj := ctl_atJoin_fields (hctlInv 0 0).2.2.2.2.2.2.2.2 (elaborateText p_preempt)
   have hpcnext : ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)).next) 0).pc =
@@ -75,7 +75,7 @@ theorem pmRegs_next0_free {u : CSys} (hu : PmInvFree u)
   by_cases hc0 : c = 0
   · subst hc0
     refine ⟨fun hcond => ?_, fun hcond => ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-    · obtain ⟨-, hr0, -⟩ := hcond
+    · obtain ⟨-, hr0, hnew⟩ := hcond
       subst hr0
       rw [updAtSelf]
       show ((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0 = 2
@@ -84,20 +84,20 @@ theorem pmRegs_next0_free {u : CSys} (hu : PmInvFree u)
       · exact (hctlInv 0 0).1 ⟨rfl, rfl, Or.inl h1⟩
       · exact (hctlInv 0 0).1 ⟨rfl, rfl, Or.inr (Or.inl h1)⟩
       · exfalso
-        rw [hpcnext, h1] at hcond
-        rcases hcond.2.2 with h2 | h2 | h2 <;> omega
-    · obtain ⟨-, hr0, -⟩ := hcond
+        rw [hpcnext, h1] at hnew
+        rcases hnew with h2 | h2 | h2 <;> omega
+    · obtain ⟨-, hr0, hnew⟩ := hcond
       subst hr0
       rw [updAtSelf]
       show ((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0 = 0
       rw [haj.2.1 0]
       rcases hpcmem with h1 | h1 | h1
       · exfalso
-        rw [hpcnext, h1] at hcond
-        rcases hcond.2.2 with h2 | h2 | h2 <;> omega
+        rw [hpcnext, h1] at hnew
+        rcases hnew with h2 | h2 | h2 <;> omega
       · exfalso
-        rw [hpcnext, h1] at hcond
-        rcases hcond.2.2 with h2 | h2 | h2 <;> omega
+        rw [hpcnext, h1] at hnew
+        rcases hnew with h2 | h2 | h2 <;> omega
       · exact (hctlInv 0 0).2.1 ⟨rfl, rfl, Or.inr (Or.inl h1)⟩
     · rw [updAtSelf]
       show ((u.ctl 0).atJoin (elaborateText p_preempt)).lab r =
@@ -163,7 +163,7 @@ theorem pmRegs_next2_free {u : CSys} (hu : PmInvFree u) :
     ((upd u.ctl 2 ((u.ctl 2).atJoin (elaborateText p_preempt)).next) c).capLab r = 0 ∧
     ((upd u.ctl 2 ((u.ctl 2).atJoin (elaborateText p_preempt)).next) c).msgLab r = 0 ∧
     ((upd u.ctl 2 ((u.ctl 2).atJoin (elaborateText p_preempt)).next) c).taken r = 0 ∧
-    ((upd u.ctl 2 ((u.ctl 2).atJoin (elaborateText p_preempt)).next) c).ctl = [] := by
+    ((upd u.ctl 2 ((u.ctl 2).atJoin (elaborateText p_preempt)).next) c).ctl = []) := by
   obtain ⟨-, -, -, -, -, -, -, -, -, hctlInv, -⟩ := hu
   have haj2 := ctl_atJoin_fields (hctlInv 2 0).2.2.2.2.2.2.2.2 (elaborateText p_preempt)
   have hpc0eq : ((upd u.ctl 2 ((u.ctl 2).atJoin (elaborateText p_preempt)).next) 0).pc =
@@ -225,7 +225,7 @@ theorem pmRegs_jump2_free {u : CSys} (hu : PmInvFree u) :
     (upd u.ctl 2 ({ ((u.ctl 2).atJoin (elaborateText p_preempt)) with pc := 11 }) c).capLab r = 0 ∧
     (upd u.ctl 2 ({ ((u.ctl 2).atJoin (elaborateText p_preempt)) with pc := 11 }) c).msgLab r = 0 ∧
     (upd u.ctl 2 ({ ((u.ctl 2).atJoin (elaborateText p_preempt)) with pc := 11 }) c).taken r = 0 ∧
-    (upd u.ctl 2 ({ ((u.ctl 2).atJoin (elaborateText p_preempt)) with pc := 11 }) c).ctl = [] := by
+    (upd u.ctl 2 ({ ((u.ctl 2).atJoin (elaborateText p_preempt)) with pc := 11 }) c).ctl = []) := by
   obtain ⟨-, -, -, -, -, -, -, -, -, hctlInv, -⟩ := hu
   have haj2 := ctl_atJoin_fields (hctlInv 2 0).2.2.2.2.2.2.2.2 (elaborateText p_preempt)
   have hpc0eq : (upd u.ctl 2 ({ ((u.ctl 2).atJoin (elaborateText p_preempt))
@@ -239,7 +239,7 @@ theorem pmRegs_jump2_free {u : CSys} (hu : PmInvFree u) :
     · rw [updAtSelf]
       show ({ ((u.ctl 2).atJoin (elaborateText p_preempt)) with pc := 11 }).lab r =
         (if (2 : Ctx) = 0 ∧ r = 0 ∧
-          ((upd u.ctl 2 ({ ((u.ctl 2).atJoin (elaborateText p_preempt)) with pc := 11 }) 0).pc = 8
+          (upd u.ctl 2 ({ ((u.ctl 2).atJoin (elaborateText p_preempt)) with pc := 11 }) 0).pc = 8
           then 1 <<< 64 else 0)
       rw [if_neg (by intro hh; exact absurd hh.1 (by decide : (2 : Ctx) ≠ 0))]
       show ((u.ctl 2).atJoin (elaborateText p_preempt)).lab r = 0
@@ -287,7 +287,7 @@ theorem pmRegs_stop0_free {u : CSys} (hu : PmInvFree u) :
     (upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)) c).capLab r = 0 ∧
     (upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)) c).msgLab r = 0 ∧
     (upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)) c).taken r = 0 ∧
-    (upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)) c).ctl = [] := by
+    (upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)) c).ctl = []) := by
   obtain ⟨-, -, -, -, -, -, -, -, -, hctlInv, -⟩ := hu
   have haj := ctl_atJoin_fields (hctlInv 0 0).2.2.2.2.2.2.2.2 (elaborateText p_preempt)
   have hpc0eq : (upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)) 0).pc =
@@ -297,22 +297,22 @@ theorem pmRegs_stop0_free {u : CSys} (hu : PmInvFree u) :
   by_cases hc0 : c = 0
   · subst hc0
     refine ⟨fun hcond => ?_, fun hcond => ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-    · obtain ⟨-, hr0, -⟩ := hcond
+    · obtain ⟨-, hr0, hnew⟩ := hcond
       subst hr0
       rw [updAtSelf]
       show ((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0 = 2
       rw [haj.2.1 0]
-      exact (hctlInv 0 0).1 ⟨rfl, rfl, by rw [← hpc0eq]; exact hcond.2.2⟩
-    · obtain ⟨-, hr0, -⟩ := hcond
+      exact (hctlInv 0 0).1 ⟨rfl, rfl, by rw [← hpc0eq]; exact hnew⟩
+    · obtain ⟨-, hr0, hnew⟩ := hcond
       subst hr0
       rw [updAtSelf]
       show ((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0 = 0
       rw [haj.2.1 0]
-      exact (hctlInv 0 0).2.1 ⟨rfl, rfl, by rw [← hpc0eq]; exact hcond.2.2⟩
+      exact (hctlInv 0 0).2.1 ⟨rfl, rfl, by rw [← hpc0eq]; exact hnew⟩
     · rw [updAtSelf]
       show ((u.ctl 0).atJoin (elaborateText p_preempt)).lab r =
         (if (0 : Ctx) = 0 ∧ r = 0 ∧
-          ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)) 0).pc = 8
+          (upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)) 0).pc = 8
           then 1 <<< 64 else 0)
       rw [hpc0eq, haj.2.2.1 r]
       exact (hctlInv 0 r).2.2.1
