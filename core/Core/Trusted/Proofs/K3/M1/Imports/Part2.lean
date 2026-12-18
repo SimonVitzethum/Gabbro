@@ -373,3 +373,7 @@ public import Core.Trusted.Proofs.K3.Goal.Ac.PrivLegsA
 public import Core.Trusted.Proofs.K3.Goal.Ac.PrivGuaranteesA
 
 public import Core.Trusted.Proofs.K3.M1.Inout.ProbSecureA2
+public import Core.Trusted.Proofs.K3.Goal.Ac.GuessInvA
+public import Core.Trusted.Proofs.K3.Goal.Ac.GuessActEarlyA
+public import Core.Trusted.Proofs.K3.Goal.Ac.GuessActLateA
+public import Core.Trusted.Proofs.K3.Goal.Ac.GuessClassA
