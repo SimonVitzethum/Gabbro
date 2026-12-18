@@ -354,21 +354,7 @@ theorem priv_hist_facts_step_none_rest {M : CodeModel} (hE : M.elaborate = elabo
       u.ref.received := priv_actChoice_received hi
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · exact priv_hist_facts_step_none_newest hE hf hc ha hinv hpcEnd hnewest hform hask0 hask1 hask2 hcond hrecvAt hd
-  · intro ch hch
-    simp only [List.mem_append, List.mem_singleton] at hch
-    rcases hch with hch | rfl
-    · exact hform ch hch
-    · refine ⟨?_, ?_⟩
-      · intro c1 r' vv' dd' cell' w' rd' heq c2 m hr'
-        rw [hf1] at heq
-        simp only [Option.some.injEq, CEv.act.injEq] at heq
-        obtain ⟨-, rfl, rfl, rfl, rfl, rfl, rfl⟩ := heq
-        rw [hrdef] at hr'
-        exact execStepOf_ne_recv_gen hr'
-      · intro c2 m heq
-        rw [hf1] at heq
-        simp only [Option.some.injEq] at heq
-        cases heq
+  · exact priv_hist_facts_step_none_form hE hf hc ha hinv hpcEnd hnewest hform hask0 hask1 hask2 hcond hrecvAt hd
   · intro hle
     by_cases hpc7 : (u.ctl 0).pc = 13
     · have hi7 : (elaborateText p_priv).instr (u.ctl 0).pc = some (.ask 7) := by
@@ -592,7 +578,6 @@ theorem priv_hist_facts_step {M : CodeModel} (hE : M.elaborate = elaborateText)
         have hlast : lastState (M.init p_priv) (h0 ++ [recvChoice u 0 m]) = (recvChoice u 0 m).2 := lastState_append_singleton_gen
         rw [hlast]
         refine ⟨hinv', ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · exact priv_hist_facts_step_none_form hE hf hc ha hinv hpcEnd hnewest hform hask0 hask1 hask2 hcond hrecvAt hd
               · exact recvPred_viewOf_recvChoice_true_pos_gen hc1
               · exact recvPred_viewOf_recvChoice_true_neg_gen hc1
             have hcnt : recvEvCount (Decl.ofText p_priv) 0 m.qid
