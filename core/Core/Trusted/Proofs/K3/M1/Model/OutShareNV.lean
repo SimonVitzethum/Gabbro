@@ -32,7 +32,7 @@ theorem out_code_eq {M : CodeModel} (hE : M.elaborate = elaborateText) :
     M.code p_out = elaborateText p_out := by
   simp only [CodeModel.code, hE, out_devices, Gabbro.Core.LibAB.withDevices]
 
-/-- Every context enters `p_out` at its first body line `8`. -/
+/-- Every context enters `p_out` at its first body line `9`. -/
 theorem out_entry {M : CodeModel} (hE : M.elaborate = elaborateText) :
     ∀ c, (M.code p_out).entry c = 9 := by
   intro c

@@ -10,7 +10,7 @@ open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
 /-!
-  Acting-step classification at `p_out` from a free start, addresses `8` to `15`:
+  Acting-step classification at `p_out` from a free start, addresses `9` to `16`:
   context `0` sets the page count, allocates the first page or fails and jumps into
   the sending loop, branches on the status register, stores `7` at the cell base
   while it still holds the cell, and sets the grant target. A booked control stays
@@ -18,7 +18,7 @@ open Gabbro.Core.Axiomatic
   the phase facts track the first cell and the status register.
 -/
 
-/-- Acting-step classification at `p_out` from a free start, addresses `8` to `15`. -/
+/-- Acting-step classification at `p_out` from a free start, addresses `9` to `16`. -/
 theorem out_act_free_early {hw : Hw} (hpw : hw.pageWords ≠ 0)
     {u : CSys} (hu : InvOutFree hw u)
     (hpcr : (u.ctl 0).pc = 9 ∨ (u.ctl 0).pc = 10 ∨ (u.ctl 0).pc = 11 ∨
@@ -36,14 +36,14 @@ theorem out_act_free_early {hw : Hw} (hpw : hw.pageWords ≠ 0)
   | act hfin hout hstarted hended hinstr hexec =>
     have hphase' := hphase hended
     rcases hpcr with hpc | hpc | hpc | hpc | hpc | hpc | hpc | hpc
-    · -- const at `8`
+    · -- const at `9`
       rw [hpc, out_instr9] at hinstr
       simp only [Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
       have hpcv : (upd u.ctl 0 (((u.ctl 0).atJoin (elaborateText p_out)).set 3 1
           (((u.ctl 0).atJoin (elaborateText p_out)).ctlLab)).next 0).pc = 10 := by
-        change (u.ctl 0).pc + 1 = 9; omega
+        change (u.ctl 0).pc + 1 = 10; omega
       refine ⟨⟨outRefInv_tick href0 0 _ (Instr.const 3 1).readsArrival,
         fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
         hendedOther, ctlBook_set_next (ctlBook_atJoin hbook) (ctlLab_atJoin_zero hbook),
@@ -63,7 +63,7 @@ theorem out_act_free_early {hw : Hw} (hpw : hw.pageWords ≠ 0)
       · intro h; simp only [hpcv] at h; omega
       · intro h
         rcases h with h | h | h <;> simp only [hpcv] at h <;> omega
-    · -- allocP at `9`
+    · -- allocP at `10`
       rw [hpc, out_instr10] at hinstr
       simp only [Option.some.injEq] at hinstr
       subst hinstr
@@ -91,7 +91,7 @@ theorem out_act_free_early {hw : Hw} (hpw : hw.pageWords ≠ 0)
              ), ?_, ?_, ?_, ?_, fun _ => ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩⟩,
           Or.inr (Or.inl ⟨_, _, _, _, _, _, rfl, Or.inl hpc, hover, hfreed, halign, hbound⟩)⟩
         · show CtlBook (upd u.ctl 0 _ c); rw [updAtOther _ _ hc]; exact (hother c hc).2
-        · exact Or.inr (Or.inr (Or.inl (by change (u.ctl 0).pc + 1 = 10; omega)))
+        · exact Or.inr (Or.inr (Or.inl (by change (u.ctl 0).pc + 1 = 11; omega)))
         · intro _
           change upd ((u.ctl 0).atJoin (elaborateText p_out)).reg 9 (1 % 2 ^ 64) 3 = 1
           rw [updAtOther _ _ (by omega : (3 : Nat) ≠ 9)]
@@ -134,7 +134,7 @@ theorem out_act_free_early {hw : Hw} (hpw : hw.pageWords ≠ 0)
              ), ?_, ?_, ?_, ?_, fun _ => ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩⟩,
           Or.inr (Or.inr (Or.inl ⟨_, _, _, _, _, rfl, Or.inl hpc⟩))⟩
         · show CtlBook (upd u.ctl 0 _ c); rw [updAtOther _ _ hc]; exact (hother c hc).2
-        · exact Or.inr (Or.inr (Or.inl (by change (u.ctl 0).pc + 1 = 10; omega)))
+        · exact Or.inr (Or.inr (Or.inl (by change (u.ctl 0).pc + 1 = 11; omega)))
         · intro _
           change upd ((u.ctl 0).atJoin (elaborateText p_out)).reg 9 (0 % 2 ^ 64) 3 = 1
           rw [updAtOther _ _ (by omega : (3 : Nat) ≠ 9)]
@@ -158,7 +158,7 @@ theorem out_act_free_early {hw : Hw} (hpw : hw.pageWords ≠ 0)
         · intro h; change (u.ctl 0).pc + 1 = _ at h; omega
         · intro h
           rcases h with h | h | h <;> change (u.ctl 0).pc + 1 = _ at h <;> omega
-    · -- branch at `10`
+    · -- branch at `11`
       rw [hpc, out_instr11] at hinstr
       simp only [Option.some.injEq] at hinstr
       subst hinstr
@@ -176,19 +176,19 @@ theorem out_act_free_early {hw : Hw} (hpw : hw.pageWords ≠ 0)
           · intro _
             exact (atJoin_reg (code := elaborateText p_out) 3).trans (hreg3f (by omega))
           · intro h
-            rcases h with h | h <;> change (12 : Nat) = _ at h <;> omega
+            rcases h with h | h <;> change (13 : Nat) = _ at h <;> omega
           · intro h
-            change (12 : Nat) = _ at h; omega
-          · intro h; change (12 : Nat) = _ at h; omega
-          · intro h; change (12 : Nat) = _ at h; omega
+            change (13 : Nat) = _ at h; omega
+          · intro h; change (13 : Nat) = _ at h; omega
+          · intro h; change (13 : Nat) = _ at h; omega
           · intro _
             exact ⟨b, g, hcap1, hreg9eq, hprog, hheld0⟩
           · intro h
-            rcases h with h | h <;> change (12 : Nat) = _ at h <;> omega
-          · intro h; change (12 : Nat) = _ at h; omega
-          · intro h; change (12 : Nat) = _ at h; omega
+            rcases h with h | h <;> change (13 : Nat) = _ at h <;> omega
+          · intro h; change (13 : Nat) = _ at h; omega
+          · intro h; change (13 : Nat) = _ at h; omega
           · intro h
-            rcases h with h | h | h <;> change (12 : Nat) = _ at h <;> omega
+            rcases h with h | h | h <;> change (13 : Nat) = _ at h <;> omega
         · exfalso
           apply hne
           exact hreg9eq
@@ -204,7 +204,7 @@ theorem out_act_free_early {hw : Hw} (hpw : hw.pageWords ≠ 0)
             fun _ => ⟨(fun h => by change (u.ctl 0).pc + 1 = _ at h; omega), ?_, ?_, ?_, ?_, ?_, ?_⟩⟩,
             Or.inl ⟨_, _, _, _, _, rfl⟩⟩
           · show CtlBook (upd u.ctl 0 _ c); rw [updAtOther _ _ hc]; exact (hother c hc).2
-          · exact Or.inr (Or.inr (Or.inr (Or.inl (by change (u.ctl 0).pc + 1 = 11; omega))))
+          · exact Or.inr (Or.inr (Or.inr (Or.inl (by change (u.ctl 0).pc + 1 = 12; omega))))
           · intro _
             exact ⟨hreg9eq, hcap1⟩
           · intro h
@@ -215,13 +215,13 @@ theorem out_act_free_early {hw : Hw} (hpw : hw.pageWords ≠ 0)
           · intro h; change (u.ctl 0).pc + 1 = _ at h; omega
           · intro h
             rcases h with h | h | h <;> change (u.ctl 0).pc + 1 = _ at h <;> omega
-    · -- jump at `11`
+    · -- jump at `12`
       rw [hpc, out_instr12] at hinstr
       simp only [Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
       have hpcv : (upd u.ctl 0 ({ ((u.ctl 0).atJoin (elaborateText p_out)) with
-          pc := 24 } : Ctl) 0).pc = 25 := rfl
+          pc := 25 } : Ctl) 0).pc = 25 := rfl
       refine ⟨⟨outRefInv_tick href0 0 _ (Instr.jump 25).readsArrival,
         fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
         hendedOther, ctlBook_atJoin hbook, ?_, ?_, ?_, ?_,
@@ -247,7 +247,7 @@ theorem out_act_free_early {hw : Hw} (hpw : hw.pageWords ≠ 0)
       · intro h; simp only [hpcv] at h; omega
       · intro h
         rcases h with h | h | h <;> simp only [hpcv] at h <;> omega
-    · -- const at `12`
+    · -- const at `13`
       rw [hpc, out_instr13] at hinstr
       simp only [Option.some.injEq] at hinstr
       subst hinstr
@@ -284,8 +284,8 @@ theorem out_act_free_early {hw : Hw} (hpw : hw.pageWords ≠ 0)
             exact ⟨b, g, hcap1, hprog, hheld0⟩)⟩⟩,
         Or.inl ⟨_, _, _, _, _, rfl⟩⟩
       · show CtlBook (upd u.ctl 0 _ c); rw [updAtOther _ _ hc]; exact (hother c hc).2
-      ·         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (by change (u.ctl 0).pc + 1 = 13; omega))))))
-    · -- const at `13`
+      ·         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (by change (u.ctl 0).pc + 1 = 14; omega))))))
+    · -- const at `14`
       rw [hpc, out_instr14] at hinstr
       simp only [Option.some.injEq] at hinstr
       subst hinstr
@@ -318,8 +318,8 @@ theorem out_act_free_early {hw : Hw} (hpw : hw.pageWords ≠ 0)
             exact ⟨b, g, hcap1, hprog, hheld0⟩)⟩⟩,
         Or.inl ⟨_, _, _, _, _, rfl⟩⟩
       · show CtlBook (upd u.ctl 0 _ c); rw [updAtOther _ _ hc]; exact (hother c hc).2
-      ·         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (by change (u.ctl 0).pc + 1 = 14; omega)))))))
-    · -- store at `14`
+      ·         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (by change (u.ctl 0).pc + 1 = 15; omega)))))))
+    · -- store at `15`
       rw [hpc, out_instr15] at hinstr
       simp only [Option.some.injEq] at hinstr
       subst hinstr
@@ -351,7 +351,7 @@ theorem out_act_free_early {hw : Hw} (hpw : hw.pageWords ≠ 0)
       cases hexec
       have hpcv : (upd u.ctl 0 (((u.ctl 0).atJoin (elaborateText p_out)).next) 0).pc =
           15 := by
-        change (u.ctl 0).pc + 1 = 15; omega
+        change (u.ctl 0).pc + 1 = 16; omega
       simp only [hcap1a, hreg0a, hreg2a, haddr, hlabel0, authMsg]
       refine ⟨⟨outRefInv_tick (@outRefInv_access_label0 hw u.ref href0 0 ⟨b, g, true⟩
           ⟨0, .write, b, .sc, 7, none, 1, 0, 0⟩ none
@@ -368,7 +368,7 @@ theorem out_act_free_early {hw : Hw} (hpw : hw.pageWords ≠ 0)
           ⟨cell, hcells, hstate, hgen, hsize, hkind, hlab2, hlay, hexec2, hpurp, hown,
             halign2, hbnd⟩, hheld0⟩)))⟩
       · show CtlBook (upd u.ctl 0 _ c); rw [updAtOther _ _ hc]; exact (hother c hc).2
-      ·         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (by change (u.ctl 0).pc + 1 = 15; omega))))))))
+      ·         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (by change (u.ctl 0).pc + 1 = 16; omega))))))))
       · intro _
         exact (atJoin_reg (code := elaborateText p_out) 3).trans (hreg3f (by omega))
       · intro h; change (u.ctl 0).pc + 1 = _ at h; omega
@@ -382,7 +382,7 @@ theorem out_act_free_early {hw : Hw} (hpw : hw.pageWords ≠ 0)
       · intro h; change (u.ctl 0).pc + 1 = _ at h; omega
       · intro h
         rcases h with h | h | h <;> change (u.ctl 0).pc + 1 = _ at h <;> omega
-    · -- const at `15`
+    · -- const at `16`
       rw [hpc, out_instr16] at hinstr
       simp only [Option.some.injEq] at hinstr
       subst hinstr
@@ -415,6 +415,6 @@ theorem out_act_free_early {hw : Hw} (hpw : hw.pageWords ≠ 0)
             exact ⟨b, g, hcap1, hprog, hheld0⟩)⟩⟩,
         Or.inl ⟨_, _, _, _, _, rfl⟩⟩
       · show CtlBook (upd u.ctl 0 _ c); rw [updAtOther _ _ hc]; exact (hother c hc).2
-      ·         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (by change (u.ctl 0).pc + 1 = 16; omega)))))))))
+      ·         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (by change (u.ctl 0).pc + 1 = 17; omega)))))))))
 
 end Gabbro.Core.Goal.M1.Ac

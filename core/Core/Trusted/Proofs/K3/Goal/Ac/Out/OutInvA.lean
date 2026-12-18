@@ -13,7 +13,7 @@ open Gabbro.Core.Goal.M1.OutNV
 
 /-!
   The free-start invariant of `p_out`: context `0` booked at an address of its body
-  (`8` to `25`), every other context at its entry `8` booked and not ended, no domain
+  (`8` to `26`), every other context at its entry `8` booked and not ended, no domain
   ever leaves `0`, no durable region, no lock or ticket, the memory shape label `0`
   (every allocation asked for at label `0`: the program's page count is booked, the
   outside party `1` has clearance `0`), no secret write, question or answer bookkeeping
@@ -29,18 +29,18 @@ open Gabbro.Core.Goal.M1.OutNV
   first page allocation succeeds, handle register `1` holds the first cell (live, at
   one page) and the status register `9` is `1` until the following grant; on failure
   the handle is `noCap` and the status `0`, and the program jumps into the sending
-  loop at `24` without ever using the handle. The first cell is granted to the outside
-  party `1` at address `16` (afterwards it may be anywhere: the outside may grant,
-  share or preempt with it in hand); the second cell, likewise allocated at `18`, is
-  shared with `1` at `22` and revoked at `23`. The phase facts are conditional on
+  loop at `25` without ever using the handle. The first cell is granted to the outside
+  party `1` at address `17` (afterwards it may be anywhere: the outside may grant,
+  share or preempt with it in hand); the second cell, likewise allocated at `20`, is
+  shared with `1` at `23` and revoked at `24`. The phase facts are conditional on
   context `0` not having been forced out, since an outside preemption moves its
   handles to the outside party. Register `3` is `1` from the first constant on (its
-  only writes are the constants `1` at `8`, `15`, `17` and `21`), and at the store
-  address `14` registers `0` and `2` hold `0` and `7` from the constants at `12`
-  and `13`.
+  only writes are the constants `1` at `9`, `16`, `18` and `22`), and at the store
+  address `15` registers `0` and `2` hold `0` and `7` from the constants at `13`
+  and `14`.
 -/
 
-/-- Every context enters `p_out` at its first body line `8`, under the elaboration. -/
+/-- Every context enters `p_out` at its first body line `9`, under the elaboration. -/
 theorem out_entry_elab : ∀ c, (elaborateText p_out).entry c = 9 := by
   intro c
   rw [p_out]
