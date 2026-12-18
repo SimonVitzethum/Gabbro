@@ -83,8 +83,8 @@ theorem platformOk_with {h : Hw} (hp : h.PlatformOk) (f cf cr mc bh : Bool)
     ({ h with
       faults := f, cpuFaults := cf, crashes := cr, mca := mc, blindHost := bh,
       confined := conf }).PlatformOk := by
-  obtain ⟨hc, hpage, hdur, hwall0, hwall⟩ := hp
-  exact ⟨hc, hpage, hdur, hwall0, hwall⟩
+  obtain ⟨hpage, hdur, hwall0, hwall⟩ := hp
+  exact ⟨hpage, hdur, hwall0, hwall⟩
 
 /-- The blind host of the default contract (host `0`, the generic contract) is false. -/
 theorem blind_osZero :

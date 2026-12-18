@@ -79,7 +79,7 @@ theorem k3_goal_legs_of
     (hsr : ∀ p, M0.accepts p → M0.SRealises p) :
     GabbroGoalLegs M0 := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, 
-    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro p hp
     have hp0 : p = p0 := (m0_accepts_iff p).mp hp
     subst hp0
@@ -130,6 +130,35 @@ theorem k3_goal_legs_of
     rcases hkey with ⟨pc, r, k, d, pu, hpc⟩ | ⟨pc, k, n, pu, al, hpc⟩ | ⟨pc, k, d, hpc⟩ |
       ⟨pc, k, sz, lb, pu, ly, ex, hpc⟩ | ⟨pc, k, st, sz, lb, pu, ly, ex, hpc⟩ <;>
       (obtain (⟨-, hcontra⟩ | ⟨-, hcontra⟩) := p0_code_instr_cases pc _ hpc <;> cases hcontra)
+  · intro p hp hsecret
+    have hp0 : p = p0 := (m0_accepts_iff p).mp hp
+    subst hp0
+    obtain ⟨-, -, -, hqlab, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -⟩ :=
+      p0_decl
+    have hlab : ∀ q, labelOfText p0 q = 0 := fun q => hqlab q
+    have hrand : ∀ q, (M0.decl p0).random q = [] := p0_decl_prob.2.2.1
+    have hpriv : ∀ q, (M0.decl p0).privacy q = none := p0_decl_prob.2.2.2.2.2.2.1
+    have hguess : ∀ q, (M0.decl p0).guess q = none := p0_decl_prob.2.2.2.2.2.2.2.1
+    rcases hsecret with ⟨q, hq⟩ | ⟨q, hq⟩ | ⟨q, a, b, hq⟩ | ⟨q, a, b, k, hq⟩ |
+      ⟨pc, k, sz, lb, kd, pu, ly, ex, hpc, -⟩ | ⟨pc, k, st, sz, lb, kd, pu, ly, ex, hpc, -⟩ |
+      ⟨pc, r, a, b, hpc⟩
+    · rw [hlab q] at hq
+      exact (hq rfl).elim
+    · rw [hrand q] at hq
+      exact (hq rfl).elim
+    · rw [hpriv q] at hq
+      cases hq
+    · rw [hguess q] at hq
+      cases hq
+    · obtain (⟨-, hcontra⟩ | ⟨-, hcontra⟩) := p0_code_instr_cases pc _ hpc <;> cases hcontra
+    · obtain (⟨-, hcontra⟩ | ⟨-, hcontra⟩) := p0_code_instr_cases pc _ hpc <;> cases hcontra
+    · obtain (⟨-, hcontra⟩ | ⟨-, hcontra⟩) := p0_code_instr_cases pc _ hpc <;> cases hcontra
+  · intro p c hp hc
+    have hp0 : p = p0 := (m0_accepts_iff p).mp hp
+    subst hp0
+    have hout : (M0.decl p0).outside c = false := p0_declAt.1 c
+    rw [hout] at hc
+    cases hc
   · intro p hp htrig
     have hp0 : p = p0 := (m0_accepts_iff p).mp hp
     subst hp0

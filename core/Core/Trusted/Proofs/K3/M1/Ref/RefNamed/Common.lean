@@ -60,8 +60,8 @@ theorem refHwExists : ∃ h : Hw, h.PlatformOk ∧ h.faults = false ∧ h.cpuFau
 theorem platformOk_with {h : Hw} (hp : h.PlatformOk) (f cf cr mc bh : Bool)
     (conf : Ctx → Bool) :
     ({ h with faults := f, cpuFaults := cf, crashes := cr, mca := mc, blindHost := bh, confined := conf }).PlatformOk := by
-  obtain ⟨hc, hpage, hdur, hwall0, hwall⟩ := hp
-  exact ⟨hc, hpage, hdur, hwall0, hwall⟩
+  obtain ⟨hpage, hdur, hwall0, hwall⟩ := hp
+  exact ⟨hpage, hdur, hwall0, hwall⟩
 
 /-- The code of a printed text under a pinned model, with no declared devices, is its
     elaboration. -/
@@ -143,7 +143,8 @@ theorem declsWellFormed_printTextOf {ds : List DeclLine} {ss : List Stmt}
       ds.length ≤ l ∧ l < ds.length + ss.length)
     (h19 : ∀ n, DeclLine.constTime n ∈ ds → 0 < n ∧ n < 2 ^ 64)
     (h20 : ∀ i, DeclLine.row i ∈ ds → i < 2 ^ 64 ∧ i % 32 ≤ 20 ∧
-      ((i % 32 = 4 ∨ i % 32 = 6) → 0 < i / 32))
+      ((i % 32 = 4 ∨ i % 32 = 6) → 0 < i / 32) ∧
+      (i % 32 = 0 ∨ i % 32 = 1 ∨ i % 32 = 2 ∨ i % 32 = 4 ∨ i % 32 = 6 ∨ i % 32 = 16 ∨ i / 32 = 0))
     (h21 : ∀ n i, DeclLine.constTime n ∈ ds → DeclLine.row i ∈ ds →
       (i % 32 = 6 → i / 32 = n) ∧ (i % 32 = 4 → n ≤ i / 32))
     (h22 : ∀ i j, DeclLine.row i ∈ ds → DeclLine.row j ∈ ds →
@@ -263,8 +264,8 @@ theorem declsWellFormed_printTextOf {ds : List DeclLine} {ss : List Stmt}
   · intro n h
     exact h19 n (hmem h)
   · intro i h
-    obtain ⟨h1, h2, h3⟩ := h20 i (hmem h)
-    exact ⟨h1, by omega, h3⟩
+    obtain ⟨h1, h2, h3, h4⟩ := h20 i (hmem h)
+    exact ⟨h1, by omega, h3, h4⟩
   · intro n i h₁ h₂
     exact h21 n i (hmem h₁) (hmem h₂)
   · intro i j h₁ h₂

@@ -29,11 +29,18 @@ def GabbroGoal (M : CodeModel) : Prop :=
   (LoaderOkFree canonicalLoaderFree) ∧
   -- The unconditional site-map pinning below, with the range property of `siteOfAddr`, bounds every named site.
   (∀ p, M.elaborate p = Gabbro.Core.Ref.elaborateText p) ∧
-  -- No row is added for a program: an accepted text selects the rows its legs need, visibly. Row 7
-  -- (`reliableCompute`) and row 18 (`imageIntact`) always; row 3 (`reliable`) without a fault envelope;
-  -- row 17 (`freshRandom`) with a declared random question or guessing bound; rows 5, 10, 12, 15 with a
-  -- keyed operation or a key allocation. The `cpuFaults = false` and `faults = false` hypotheses of the
-  -- legs below then follow from the selected rows through `rowsHold`, not from a silent premise.
+  -- No row is added for a program: an accepted text selects the rows its legs need, visibly, and the
+  -- selection syntax itself is part of the text: `declare constTime n` selects row `32 * n + 6`
+  -- (`rowsOfText`), and a text with no `declare os` selects host contract `0`, the generic contract
+  -- (`osOfText` folds from `0`). Row 7 (`reliableCompute`) and row 18 (`imageIntact`) always; row 3
+  -- (`reliable`) without a fault envelope; row 17 (`freshRandom`) with a declared random question or
+  -- guessing bound; rows 5, 10, 12, 15 and 23 (`crypto`) with a keyed operation or a key allocation;
+  -- rows 5, 12 and 15 with a secret (a label above zero anywhere, a declared random, privacy or guessing
+  -- bound, a labelled allocation or a constant-time comparison); row `32 * c` for every declared outside
+  -- party `c`; rows 13, 21 and 22 with a declared device or outside party (below). The
+  -- `cpuFaults = false` hypothesis of the legs below then follows from the selected rows through
+  -- `rowsHold`, and `faults = false` only without a fault envelope (`(M.decl p).faults = none`): a text
+  -- with an envelope carries that hypothesis explicitly in its legs instead.
   (∀ p, M.accepts p → 7 ∈ M.rowsOf p) ∧
   (∀ p, M.accepts p → 18 ∈ M.rowsOf p) ∧
   (∀ p, M.accepts p → (M.decl p).faults = none → 3 ∈ M.rowsOf p) ∧
@@ -46,7 +53,26 @@ def GabbroGoal (M : CodeModel) : Prop :=
       (∃ pc k sz lb pu ly ex, (M.code p).instr pc = some (.alloc k sz lb 1 pu ly ex)) ∨
       ∃ pc k st sz lb pu ly ex, (M.code p).instr pc =
         some (.allocS k st sz lb 1 pu ly ex)) →
-    5 ∈ M.rowsOf p ∧ 10 ∈ M.rowsOf p ∧ 12 ∈ M.rowsOf p ∧ 15 ∈ M.rowsOf p) ∧
+    5 ∈ M.rowsOf p ∧ 10 ∈ M.rowsOf p ∧ 12 ∈ M.rowsOf p ∧ 15 ∈ M.rowsOf p ∧ 23 ∈ M.rowsOf p) ∧
+  -- A text that holds a secret — a label above zero declared for a question, a declared random, privacy
+  -- or guessing bound, an allocation of label above zero, or a constant-time comparison (which compares
+  -- words that may be secret) — selects the rows that keep a secret out of the timing and transient
+  -- behaviour: data-independent timing (5), speculation following the code (12) and no buffer sampling
+  -- (15). The trigger overapproximates deliberately: refusal follows visibly from the text's selection.
+  (∀ p, M.accepts p →
+    ((∃ q, labelOfText p q ≠ 0) ∨
+      (∃ q, (M.decl p).random q ≠ []) ∨
+      (∃ q a b, (M.decl p).privacy q = some (a, b)) ∨
+      (∃ q a b k, (M.decl p).guess q = some (a, b, k)) ∨
+      (∃ pc k sz lb kd pu ly ex, (M.code p).instr pc = some (.alloc k sz lb kd pu ly ex) ∧ lb ≠ 0) ∨
+      (∃ pc k st sz lb kd pu ly ex, (M.code p).instr pc = some (.allocS k st sz lb kd pu ly ex) ∧
+        lb ≠ 0) ∨
+      ∃ pc r a b, (M.code p).instr pc = some (.ctEq r a b)) →
+    5 ∈ M.rowsOf p ∧ 12 ∈ M.rowsOf p ∧ 15 ∈ M.rowsOf p) ∧
+  -- Every declared outside party is confined: the text selects row `32 * c` (`confined` for party `c`),
+  -- so an outside step of that party touches only the cells it holds; without the row it would reach
+  -- any word.
+  (∀ p c, M.accepts p → (M.decl p).outside c = true → 32 * c ∈ M.rowsOf p) ∧
   -- A text that declares a device or an outside party, whose writes reach memory through handles
   -- and cached translations, selects the DMA rows: coherence (13) and a flush of every device
   -- translation cache at a revocation (21); and row 22 (`noSignals`), under which the host stops
