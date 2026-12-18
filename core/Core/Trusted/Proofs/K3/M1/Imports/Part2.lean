@@ -428,3 +428,5 @@ public import Core.Trusted.Proofs.K3.Goal.Ac.Out.OutClassC
 public import Core.Trusted.Proofs.K3.Goal.Ac.Out.OutRefuteA
 
 public import Core.Trusted.Proofs.K3.M1.F1.FamA2.EffectsA2
+
+public import Core.Trusted.Proofs.K3.Goal.Ac.Out.OutPredA
