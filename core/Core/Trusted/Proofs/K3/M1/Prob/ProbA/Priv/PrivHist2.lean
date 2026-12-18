@@ -24,7 +24,7 @@ theorem actChoice_recvPred_gen {code : Code} {decl : Decl} {hw : Hw} {u : CSys} 
 /-- An executed instruction step is never a receive step, in general form. -/
 theorem execStepOf_ne_recv_gen {c : Ctx} {s : State} {l : Ctl} {i : Instr} {c2 : Ctx} {m : Msg}
     (h : execStepOf c s l i = some (.recv c2 m)) : False := by
-  cases i <;> simp only [execStepOf] at h
+  cases i <;> simp only [execStepOf] at h <;> cases h
 
 /-- History facts at `p_priv` under the privacy adversary: the invariant, the
     address and ended flag by the acting count, the newest answers by the
