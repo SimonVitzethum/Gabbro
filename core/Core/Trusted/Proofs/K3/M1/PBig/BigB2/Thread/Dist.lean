@@ -41,6 +41,32 @@ def BasesDistB (x : Execution) (i : Nat) (t : TCtl) : Prop :=
   ∀ K J, K ≠ J → ActB t.pc K t → ActB t.pc J t →
     LiveB x i (t.cap K) → LiveB x i (t.cap J) → (t.cap K).base ≠ (t.cap J).base
 
+/-- An event ends the cell of handle `h`: a free, a quarantine or a revoke of
+    that handle. -/
+def EndsCapForm (e : Ev) (h : Handle) : Prop :=
+  (∃ c d shp, e = .free c h d shp) ∨ (∃ c, e = .quarantine c h) ∨
+    (∃ c, e = .revoke c h)
+
+/-- The thread-history clause at index `i`: every event before `i` that ends a
+    cell ends a cell created before that event and recorded not freed at that
+    event. This is carried through the thread classification: it is the form
+    in which the classification of the earlier thread events (their generation
+    facts at their indices) is available at a later allocation, replacing any
+    appeal to temporal safety of the whole execution. -/
+def CapHistEnds (x : Execution) (i : Nat) : Prop :=
+  ∀ f e h, f < i → x.event f = some e → EndsCapForm e h →
+    (∃ a sz own l kd pu, x.Created a h.base sz h.gen own l kd pu ∧ a < f) ∧
+      (∃ sz st, x.cellsAt f h.base = some (sz, h.gen, st) ∧
+        st ≠ CellState.freed)
+
+/-- The cap-history invariant at index `i`: every handle other than the empty
+    handle that the control holds was created before `i`, and the history
+    clause `CapHistEnds` holds at `i`. -/
+def CapHistB (x : Execution) (i : Nat) (t : TCtl) : Prop :=
+  (∀ K, t.cap K ≠ noHandle →
+    ∃ a sz own l kd pu, x.Created a (t.cap K).base sz (t.cap K).gen own l kd pu ∧
+      a < i) ∧ CapHistEnds x i
+
 /-- The starting control has distinct active live bases: at the entry address
     no register is active. -/
 theorem basesDistB_init {M : CodeModel} (F : PBigFacts M) {x : Execution} (i : Nat)

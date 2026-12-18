@@ -14,8 +14,13 @@ open Gabbro.Core.Axiomatic
     label `0` at the next index: a created handle by `hall0`, otherwise its cell
     stays recorded not freed over the emitting event. -/
 theorem liveB_succ_1 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
-    (hdisj : Disjoint x) (hwf : x.WellFormed) (htemp : Temporal x) {c : Ctx} (hc0 : c = 0)
+    (hdisj : Disjoint x) (hwf : x.WellFormed)
+    (hfresh : ∀ a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ q₁ q₂, a ≠ b →
+      x.event a = some (.alloc c₁ base s₁ g o₁ l₁ k₁ p₁ d₁ y₁ q₁) →
+      x.event b = some (.alloc c₂ base s₂ g o₂ l₂ k₂ p₂ d₂ y₂ q₂) → False)
+    {c : Ctx} (hc0 : c = 0)
     {dur : Instr → Nat} {i : Nat} {e : Ev} {evs : List (Nat × Ev)}
+    (hhist : CapHistEnds x i)
     {t t' : TCtl} {ins : Instr}
     (hgenB : GenB x i t.pc t) (hE : BasesDistB x i t)
     (hins : (M.code p_big).instr t.pc = some ins)
@@ -110,13 +115,18 @@ theorem liveB_succ_1 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
              first
                | (cases hcon <;> omega)
                | (cases hcon
-                  exact alloc_base_live_false' hdisj hwf htemp ⟨_, _, _, _, hev⟩ hcell1 hne1))
+                  exact alloc_base_live_false' hdisj hwf hfresh hhist ⟨_, _, _, _, hev⟩ hcell1 hne1))
        exact hnocr a1 sz1 own1 l1 kd1 pu1 st2
          ⟨by rw [hcapEq]; exact hcr1, by rw [hcapEq]; exact hcell2, hne2⟩)
 
 theorem liveB_succ_2 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
-    (hdisj : Disjoint x) (hwf : x.WellFormed) (htemp : Temporal x) {c : Ctx} (hc0 : c = 0)
+    (hdisj : Disjoint x) (hwf : x.WellFormed)
+    (hfresh : ∀ a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ q₁ q₂, a ≠ b →
+      x.event a = some (.alloc c₁ base s₁ g o₁ l₁ k₁ p₁ d₁ y₁ q₁) →
+      x.event b = some (.alloc c₂ base s₂ g o₂ l₂ k₂ p₂ d₂ y₂ q₂) → False)
+    {c : Ctx} (hc0 : c = 0)
     {dur : Instr → Nat} {i : Nat} {e : Ev} {evs : List (Nat × Ev)}
+    (hhist : CapHistEnds x i)
     {t t' : TCtl} {ins : Instr}
     (hgenB : GenB x i t.pc t) (hE : BasesDistB x i t)
     (hins : (M.code p_big).instr t.pc = some ins)
@@ -211,7 +221,7 @@ theorem liveB_succ_2 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
              first
                | (cases hcon <;> omega)
                | (cases hcon
-                  exact alloc_base_live_false' hdisj hwf htemp ⟨_, _, _, _, hev⟩ hcell1 hne1))
+                  exact alloc_base_live_false' hdisj hwf hfresh hhist ⟨_, _, _, _, hev⟩ hcell1 hne1))
        exact hnocr a1 sz1 own1 l1 kd1 pu1 st2
          ⟨by rw [hcapEq]; exact hcr1, by rw [hcapEq]; exact hcell2, hne2⟩)
 
