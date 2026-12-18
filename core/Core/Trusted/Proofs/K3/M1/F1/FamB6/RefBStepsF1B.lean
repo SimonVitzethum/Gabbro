@@ -269,4 +269,9 @@ theorem f1_midCan_label_writeBack {M : CodeModel} {p : String} {h : Hw}
     (f1MB M p h).midCan s (some (.writeBack lv, v)) 0 =
       openInstr (fun _ => false) s 0 := rfl
 
+theorem f1_midCan_label_drainDev {M : CodeModel} {p : String} {h : Hw}
+    (s : List Ev) (lv : Nat) (v : Bool) :
+    (f1MB M p h).midCan s (some (.drainDev lv, v)) 0 =
+      openInstr (fun _ => false) s 0 := rfl
+
 end Gabbro.Core.Goal.M1.FamB6
