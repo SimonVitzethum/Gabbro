@@ -241,7 +241,10 @@ theorem priv_hist_facts_step_none_rest {M : CodeModel} (hE : M.elaborate = elabo
       rw [recvEvCount_append]
       simp only [hvp, List.filter_cons, List.filter_nil, List.length_nil,
         Bool.false_eq_true, ↓reduceIte, Nat.add_zero]
-    rw [hnew', hcnt]
+    rw [match_map_none_gen (show ((randomDraw (Decl.ofText p_priv)
+        (privAdv hw (M.init p_priv) a h0).1).map (fun r => r.2.2)) = none from by
+      rw [hrnd]
+      simp only [Option.map_none]), hAdv, hnew', hcnt]
     exact hnewest q
   · intro ch hch
     simp only [List.mem_append, List.mem_singleton] at hch
