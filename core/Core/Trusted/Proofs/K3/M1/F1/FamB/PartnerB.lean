@@ -240,7 +240,7 @@ theorem sw_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x : Execution) 
         (hpre i c0 c1 hs).mp hi1, (hjoin j c2 c1).mp hi2⟩⟩))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hh, e, a, d, c, h2,
         (hacc i hh e a d).mp hi1, (hrev j c h2).mp hi2, hb, hg, hlt,
-        fun k k1 k2 hev => hnc k k1 k2 ((hcr k).mpr hev)⟩))))))
+        fun k k1 k2 hev => hnc k k1 k2 ((hcr k).mpr hev)⟩)))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨hh, e, c, h2,
         (hdev i hh e).mp hi1, (hrev j c h2).mp hi2, hb, hg, hlt,
         fun k k1 k2 hev => hnc k k1 k2 ((hcr k).mpr hev)⟩))))))
@@ -285,7 +285,7 @@ theorem sw_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x : Execution) 
         (hpre i c0 c1 hs).mpr hi1, (hjoin j c2 c1).mpr hi2⟩⟩))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hh, e, a, d, c, h2,
         (hacc i hh e a d).mpr hi1, (hrev j c h2).mpr hi2, hb, hg, hlt,
-        fun k k1 k2 hev => hnc k k1 k2 ((hcr k).mp hev)⟩))))))
+        fun k k1 k2 hev => hnc k k1 k2 ((hcr k).mp hev)⟩)))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨hh, e, c, h2,
         (hdev i hh e).mpr hi1, (hrev j c h2).mpr hi2, hb, hg, hlt,
         fun k k1 k2 hev => hnc k k1 k2 ((hcr k).mp hev)⟩))))))
