@@ -193,7 +193,7 @@ theorem hb_swapIdx {x : Execution} {dom : Ctx → Nat} {dur : Option (Nat × Nat
     · rw [hofa']; exact hofa
     · rw [hofb']; exact hofb
   | @sw i j hsw =>
-    rcases hsw with hacc | hho | hspawn | hend | hpre | hrev | hdev
+    rcases hsw with hacc | hho | hspawn | hend | hpre | hrev | hdev | hgra | hshr
     · obtain ⟨h1, e1, a1, d1, h2, e2, a2, d2, hev1, -⟩ := hacc
       exact ((hform i _ hev1).1 h1 e1 a1 d1 rfl).elim
     · rw [hhandoff] at hho
@@ -433,6 +433,10 @@ theorem hb_swapIdx {x : Execution} {dom : Ctx → Nat} {dur : Option (Nat × Nat
             rw [swapIdx_swapIdx] at hle2
             omega
         exact hnospawn ⟨swapIdx pre.length s, cs, ds, hsj', hxm⟩
+    · obtain ⟨hh, cg, ddg, ag, shpg, cg', h2, hev1, -, -, -, -, -, -, -⟩ := hgra
+      exact ((hform i _ hev1).2.2.2.2.2.2.1 cg ddg hh ag shpg rfl).elim
+    · obtain ⟨hh, csh, ddsh, shpsh, csh', h2, hev1, -, -, -, -, -, -⟩ := hshr
+      exact ((hform i _ hev1).2.2.2.2.2.2.2.1 csh ddsh hh shpsh rfl).elim
   | @trans i j k h1 h2 ih1 ih2 =>
     have hjlt : j < x.size := by
       have h1 := hwf.hbForward j k h2
