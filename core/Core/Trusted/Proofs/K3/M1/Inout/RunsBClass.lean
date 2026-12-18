@@ -41,7 +41,7 @@ theorem b_class_inout {M : CodeModel} {txt : String} {base : Nat}
     have hform := thread_inout_class F hcpu hrecv0 (hcInfo.1 (hout c₀)).1
       (bInv_init_inout F c₀) (s, .spawn c₀ c' d) hmem
     rcases hform with hh | ⟨vv, hh, -⟩ | ⟨dd, _rd, hh⟩ | ⟨cell, w, hh⟩ | ⟨m, hh⟩ | hh |
-      ⟨pc, n, cell, w, sc, ds, hh, -⟩ | ⟨l, hh⟩ <;> cases hh
+      ⟨pc, n, cell, w, sc, ds, hh, -⟩ <;> cases hh
   intro i e hi
   by_cases hof : e.ofHw = true
   · cases e <;> simp only [Ev.ofHw, Bool.false_eq_true, reduceCtorEq] at hof
