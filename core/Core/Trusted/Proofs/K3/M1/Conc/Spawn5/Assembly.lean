@@ -48,6 +48,8 @@ theorem execsB_append_one {M : CodeModel} {p : String} {h : Hw}
     (htailnwb : ∀ e ∈ tail, ∀ l, e ≠ .writeBack l)
     (htailng : ∀ e ∈ tail, ∀ c pc r v hh, e ≠ .glitch c pc r v hh)
     (htailnrecv : ∀ e ∈ tail, ∀ c m, e ≠ .recv c m)
+    (htailndrain : ∀ e ∈ tail, ∀ l, e ≠ .drainDev l)
+    (htailndev : ∀ e ∈ tail, ∀ hh ev, e ≠ .devWrite hh ev)
     (hctxdata : ∀ c, ∃ evs,
       (Execution.ofList (evList y ++ tail) (M.initDom p) none).EventsOf c evs ∧
       (((M.decl p).outside c = false →
@@ -116,7 +118,7 @@ theorem execsB_append_one {M : CodeModel} {p : String} {h : Hw}
     (Execution.ofList (evList y ++ tail) (M.initDom p) none).size =
       y.size + tail.length := by
   obtain ⟨hExec, hDurY, hRecvY, -, hFaultValY, -⟩ := hyE
-  obtain ⟨hWF, hDom0, -, hFaultY, hCrashY, -, hNoiseY, hWbY, -, hHoffY⟩ := hExec
+  obtain ⟨hWF, hDom0, -, hFaultY, hCrashY, -, hNoiseY, hWbY, hDrainY, hDevY, -, hHoffY⟩ := hExec
   have hlen : (evList y).length = y.size := length_evList hWF
   have hsizeZ : (Execution.ofList (evList y ++ tail) (M.initDom p) none).size =
       y.size + tail.length := by
@@ -169,6 +171,24 @@ theorem execsB_append_one {M : CodeModel} {p : String} {h : Hw}
         exact hi
       exact hWbY i l hiy
     · exact (htailnwb _ (htailmem (by omega) hi) l rfl).elim
+  have hDrainZ : ∀ i l, (Execution.ofList (evList y ++ tail) (M.initDom p) none).event i =
+      some (.drainDev l) → h.dmaCoherent = false := by
+    intro i l hi
+    by_cases hi2 : i < y.size
+    · have hiy : y.event i = some (.drainDev l) := by
+        rw [← hevZ i hi2]
+        exact hi
+      exact hDrainY i l hiy
+    · exact (htailndrain _ (htailmem (by omega) hi) l rfl).elim
+  have hDevZ : ∀ i hh e, (Execution.ofList (evList y ++ tail) (M.initDom p) none).event i =
+      some (.devWrite hh e) → h.dmaCoherent = false := by
+    intro i hh e hi
+    by_cases hi2 : i < y.size
+    · have hiy : y.event i = some (.devWrite hh e) := by
+        rw [← hevZ i hi2]
+        exact hi
+      exact hDevY i hh e hiy
+    · exact (htailndev _ (htailmem (by omega) hi) hh e rfl).elim
   have hRecvZ : ∀ i c m,
       (Execution.ofList (evList y ++ tail) (M.initDom p) none).event i =
         some (.recv c m) → m.label = labelOfText p m.qid ∧ m.payload < 2 ^ 64 := by
@@ -210,7 +230,7 @@ theorem execsB_append_one {M : CodeModel} {p : String} {h : Hw}
     · exact htailnf _ (htailmem hi hc) l v rfl
     · exact htailng _ (htailmem hi hc) c' pc r v hh rfl
   refine ⟨⟨⟨ofList_wellFormed_any, rfl, forms_runtime hforms hprops hjoin, hFaultZ,
-      hCrashZ, fun _ => forms_mca hforms hprops, hNoiseZ, hWbZ, ?_, rfl⟩,
+      hCrashZ, fun _ => forms_mca hforms hprops, hNoiseZ, hWbZ, hDrainZ, hDevZ, ?_, rfl⟩,
     hdurable.symm, hRecvZ,
     fun i hh ea a d hi _ => (hprops.2.1 _ (hforms _ (List.mem_of_getElem? hi)) hh ea a d
       rfl).elim, hFaultValZ,
