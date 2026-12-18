@@ -65,22 +65,17 @@ theorem ref232_26 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   have hne : ¬ ((some (1, none) : Option (Nat × Option Nat)) = none) := by
     intro hh
     cases hh
-  have hrows : M.rowsOfS (rText [.faults 1 none, .switch 10026 10026]) = [7, 7] := by
+  have hrows : M.rowsOfS (rText [.faults 1 none, .switch 10026 10026]) = [] := by
     rw [rText_rowsOfS hE hprint hdev hos, hrowsText]
-    simp only [CodeModel.decl, hfaults, hne, ↓reduceIte, List.nil_append, List.cons_append]
   obtain ⟨hw, hhw, -, hfaultT, -, -, -, -, -, -, -, -, -, -⟩ :=
     exists_hwOkS_rText (crashes := false) (faults := true) hrows
-      (fun i hi => by
-        simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-        rcases hi with rfl | rfl <;> exact Or.inl rfl)
+      (fun i hi => by cases hi)
       (fun c hc => by
         obtain ⟨i, hi, hm, -⟩ := hc
-        simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-        rcases hi with rfl | rfl <;> omega)
+        cases hi)
       (image_code_lt hforms hT) (by simp only [List.length_cons, List.length_nil]; omega)
       (fun hmem => by
-        simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hmem
-        omega)
+        simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hmem)
   have hcode0 : (M.simage (rText [.faults 1 none, .switch 10026 10026])).code 0 = some (.load .rax ⟨.rbx, 0⟩) := by
     rw [(image_code_of hforms hT 0).1]
     simp only [List.getElem?_cons_zero, Option.map_some]

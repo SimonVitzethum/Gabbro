@@ -21,7 +21,7 @@ open Gabbro.Core.Goal.M1.FamB
 
 /-- The rows of `p_ends`: rows `7` and `3`. -/
 theorem pEnds_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    M.rowsOf p_ends = [7, 3] := by
+    M.rowsOf p_ends = [7, 3, 18, 17] := by
   have hmac : ¬ ((∃ pc r k d pu, (M.code p_ends).instr pc = some (.mac r k d pu)) ∨
       (∃ pc k n pu al, (M.code p_ends).instr pc = some (.crypto k n pu al)) ∨
       (∃ pc k d, (M.code p_ends).instr pc = some (.wrap k d)) ∨
@@ -46,7 +46,7 @@ theorem pEnds_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
 
 /-- The rows of `p_term`: rows `7` and `3`. -/
 theorem pTerm_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    M.rowsOf p_term = [7, 3] := by
+    M.rowsOf p_term = [7, 3, 18, 17] := by
   have hmac : ¬ ((∃ pc r k d pu, (M.code p_term).instr pc = some (.mac r k d pu)) ∨
       (∃ pc k n pu al, (M.code p_term).instr pc = some (.crypto k n pu al)) ∨
       (∃ pc k d, (M.code p_term).instr pc = some (.wrap k d)) ∨
@@ -72,7 +72,7 @@ theorem pTerm_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
 
 /-- The rows of `p_priv`: the blind rows `5` and `15`, then `7` and `3`. -/
 theorem pPriv_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    M.rowsOf p_priv = [5, 15, 7, 3] := by
+    M.rowsOf p_priv = [5, 15, 7, 3, 18, 17] := by
   have hmac : ¬ ((∃ pc r k d pu, (M.code p_priv).instr pc = some (.mac r k d pu)) ∨
       (∃ pc k n pu al, (M.code p_priv).instr pc = some (.crypto k n pu al)) ∨
       (∃ pc k d, (M.code p_priv).instr pc = some (.wrap k d)) ∨
@@ -107,7 +107,7 @@ theorem pPriv_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
 
 /-- The rows of `p_guess`: the blind rows `5` and `15`, then `7` and `3`. -/
 theorem pGuess_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    M.rowsOf p_guess = [5, 15, 7, 3] := by
+    M.rowsOf p_guess = [5, 15, 7, 3, 18, 17] := by
   have hmac : ¬ ((∃ pc r k d pu, (M.code p_guess).instr pc = some (.mac r k d pu)) ∨
       (∃ pc k n pu al, (M.code p_guess).instr pc = some (.crypto k n pu al)) ∨
       (∃ pc k d, (M.code p_guess).instr pc = some (.wrap k d)) ∨
@@ -144,7 +144,7 @@ theorem pEnds_rowsHold_faultfree {M : CodeModel} (hE : M.elaborate = elaborateTe
     exact List.mem_cons_self
   have h3 : (3 : Nat) ∈ M.rowsOf p_ends := by
     rw [pEnds_rowsOf hE]
-    exact List.mem_cons_of_mem 7 (List.mem_singleton_self 3)
+    exact List.mem_cons_of_mem _ List.mem_cons_self
   exact ⟨hrows.1 3 h3, hrows.1 7 h7⟩
 
 /-- Holding the rows of `p_term` forces no faults and no cpu faults. -/
@@ -155,7 +155,7 @@ theorem pTerm_rowsHold_faultfree {M : CodeModel} (hE : M.elaborate = elaborateTe
     exact List.mem_cons_self
   have h3 : (3 : Nat) ∈ M.rowsOf p_term := by
     rw [pTerm_rowsOf hE]
-    exact List.mem_cons_of_mem 7 (List.mem_singleton_self 3)
+    exact List.mem_cons_of_mem _ List.mem_cons_self
   exact ⟨hrows.1 3 h3, hrows.1 7 h7⟩
 
 /-- Holding the rows of `p_priv` forces no faults and no cpu faults. -/
@@ -186,14 +186,19 @@ theorem pGuess_rowsHold_faultfree {M : CodeModel} (hE : M.elaborate = elaborateT
     `p_ends`. -/
 theorem pEnds_rowsHold_of {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
     (hp : h.PlatformOk) (hf : h.faults = false) (hc : h.cpuFaults = false)
-    (hb : h.blindHost = false) : M.rowsHold p_ends h := by
+    (hb : h.blindHost = false) (h18 : h.imageIntact = true)
+    (h17 : h.freshRandom = true) : M.rowsHold p_ends h := by
   rw [CodeModel.rowsHold, pEnds_rowsOf hE]
   refine ⟨?_, hp, ?_⟩
   · intro i hi
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-    rcases hi with rfl | rfl
+    rcases hi with rfl | hi
     · exact hc
+    rcases hi with rfl | hi
     · exact hf
+    rcases hi with rfl | rfl
+    · exact h18
+    · exact h17
   · rw [pEnds_text.2.2.1, generic_blind_false]
     exact hb
 
@@ -201,14 +206,19 @@ theorem pEnds_rowsHold_of {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
     `p_term`. -/
 theorem pTerm_rowsHold_of {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
     (hp : h.PlatformOk) (hf : h.faults = false) (hc : h.cpuFaults = false)
-    (hb : h.blindHost = false) : M.rowsHold p_term h := by
+    (hb : h.blindHost = false) (h18 : h.imageIntact = true)
+    (h17 : h.freshRandom = true) : M.rowsHold p_term h := by
   rw [CodeModel.rowsHold, pTerm_rowsOf hE]
   refine ⟨?_, hp, ?_⟩
   · intro i hi
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-    rcases hi with rfl | rfl
+    rcases hi with rfl | hi
     · exact hc
+    rcases hi with rfl | hi
     · exact hf
+    rcases hi with rfl | rfl
+    · exact h18
+    · exact h17
   · rw [pTerm_text.2.2.1, generic_blind_false]
     exact hb
 
@@ -216,17 +226,20 @@ theorem pTerm_rowsHold_of {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
     rows `5` and `15` holds the rows of `p_priv`. -/
 theorem pPriv_rowsHold_of {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
     (hp : h.PlatformOk) (hf : h.faults = false) (hc : h.cpuFaults = false)
-    (hb : h.blindHost = true) (h5 : (catalogue 5).holds h) (h15 : (catalogue 15).holds h) :
+    (hb : h.blindHost = true) (h5 : (catalogue 5).holds h) (h15 : (catalogue 15).holds h)
+    (h18 : h.imageIntact = true) (h17 : h.freshRandom = true) :
     M.rowsHold p_priv h := by
   rw [CodeModel.rowsHold, pPriv_rowsOf hE]
   refine ⟨?_, hp, ?_⟩
   · intro i hi
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-    rcases hi with rfl | rfl | rfl | rfl
+    rcases hi with rfl | rfl | rfl | rfl | rfl | rfl
     · exact h5
     · exact h15
     · exact hc
     · exact hf
+    · exact h18
+    · exact h17
   · rw [pPriv_text.2.2.1, blind_blind_true]
     exact hb
 
@@ -234,17 +247,20 @@ theorem pPriv_rowsHold_of {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
     rows `5` and `15` holds the rows of `p_guess`. -/
 theorem pGuess_rowsHold_of {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
     (hp : h.PlatformOk) (hf : h.faults = false) (hc : h.cpuFaults = false)
-    (hb : h.blindHost = true) (h5 : (catalogue 5).holds h) (h15 : (catalogue 15).holds h) :
+    (hb : h.blindHost = true) (h5 : (catalogue 5).holds h) (h15 : (catalogue 15).holds h)
+    (h18 : h.imageIntact = true) (h17 : h.freshRandom = true) :
     M.rowsHold p_guess h := by
   rw [CodeModel.rowsHold, pGuess_rowsOf hE]
   refine ⟨?_, hp, ?_⟩
   · intro i hi
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-    rcases hi with rfl | rfl | rfl | rfl
+    rcases hi with rfl | rfl | rfl | rfl | rfl | rfl
     · exact h5
     · exact h15
     · exact hc
     · exact hf
+    · exact h18
+    · exact h17
   · rw [pGuess_text.2.2.1, blind_blind_true]
     exact hb
 

@@ -161,12 +161,13 @@ open Gabbro.Core.Ref
     context of the program (no device) that has not ended can act again, comes to wait for the outside, or is
     forced out. -/
 theorem goal_progress_possible {M : CodeModel} (hg : GabbroGoal M) {p : String} {h : Hw}
-    (hacc : M.accepts p) (hrows : M.rowsHold p h) (hcpu : h.cpuFaults = false) {s : CSys} (hreach : Reaches (M.step p h) (M.init p) s)
+    (hacc : M.accepts p) (hrows : M.rowsHold p h) (hfair : h.fair = true)
+    (hcpu : h.cpuFaults = false) {s : CSys} (hreach : Reaches (M.step p h) (M.init p) s)
     (c : Ctx) (hst : s.ref.started c = true) (ho : (M.decl p).outside c = false)
     (hd : deviceCtx p c = false) (hen : s.ref.ended c = false) :
     ∃ es t, ReachesBy (M.step p h) s es t ∧ ((∃ r v d cell w rd, some (CEv.act c r v d cell w rd) ∈ es) ∨
       Waiting (M.code p) (deviceCtx p) t c ∨ t.ref.ended c = true) :=
-  have hprog := hg.2.2.2.2.2.2.2.2.2.2.2.1
-  progress_possible (dev := deviceCtx p) (fun state label hi hf hfin => hprog p h hacc hrows hcpu state label hi hf hfin) hreach c hst ho hd hen
+  have hprog := hg.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+  progress_possible (dev := deviceCtx p) (fun state label hi hf hfin => hprog p h hacc hrows hfair hcpu state label hi hf hfin) hreach c hst ho hd hen
 
 end Gabbro.Core.Goal

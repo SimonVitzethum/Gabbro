@@ -233,8 +233,8 @@ theorem crash_thread0 {os : S.Os} {hw : S.SHw} {s u : S.SState}
     while context `0` of A stands at the send, and at the jump back exactly while A stands
     at the jump. -/
 def Phase (s : S.SState) (u : CSys) : Prop :=
-  ∃ t, s.threads 0 = some t ∧ ((t.rip ≤ 6 ∧ (u.ctl 0).pc = 0) ∨
-    (t.rip = 7 ∧ (u.ctl 0).pc = 1))
+  ∃ t, s.threads 0 = some t ∧ ((t.rip ≤ 6 ∧ (u.ctl 0).pc = 3) ∨
+    (t.rip = 7 ∧ (u.ctl 0).pc = 4))
 
 /-- The ends of a coupled pair agree: context `0` has started and not ended, in domain
     `0`, on both machines, and no other context has started. -/
@@ -336,7 +336,10 @@ theorem forward_hw {hw : S.SHw} (hhw : M0.hwOkS p0 hw) :
     -, -⟩ := hhw
   have hm3 : 3 ∈ M0.rowsOfS p0 := by
     rw [p0_rowsOfS]
-    exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_singleton_self _))
+    exact List.mem_cons_of_mem _ List.mem_cons_self
+  have hm18 : 18 ∈ M0.rowsOfS p0 := by
+    rw [p0_rowsOfS]
+    exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)
   have hm7 : 7 ∈ M0.rowsOfS p0 := by
     rw [p0_rowsOfS]
     exact List.mem_cons_self
@@ -347,9 +350,10 @@ theorem forward_hw {hw : S.SHw} (hhw : M0.hwOkS p0 hw) :
   · intro i hi
     rw [p0_rowsOf] at hi
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-    rcases hi with rfl | rfl
+    rcases hi with rfl | rfl | rfl
     · exact h7
     · exact h3
+    · exact hrowsS 18 hm18
   · show false = ((S.osCatalogue (osOfText p0)).map fun c => c.io.blind).getD false
     exact p0_blind_false.symm
   · show h0.faults = hw.faults

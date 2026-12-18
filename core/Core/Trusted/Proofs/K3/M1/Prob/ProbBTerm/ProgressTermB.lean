@@ -205,7 +205,7 @@ theorem k3m1_pTerm_terminatesB {M : CodeModel} (hE : M.elaborate = elaborateText
 /-- The probabilistic guarantees over B of `p_term`. -/
 theorem k3m1_pTerm_probGuaranteesB {M : CodeModel} (hE : M.elaborate = elaborateText)
     {h : Hw} (hrows : M.rowsHold p_term h) (ℓ : Nat) :
-    ProbGuaranteesB (M.execsB p_term h) (M.decl p_term) h.outsideTouches h.wall h.isolated ℓ
+    ProbGuaranteesB (M.execsB p_term h) (M.decl p_term) h.outsideTouches h.wall h.isolated h.freshRandom ℓ
       (M.initDom p_term) := by
   refine ⟨k3m1_pTerm_probWeightsB, ?_⟩
   intro A hvalid _

@@ -118,8 +118,8 @@ theorem sjBInv0_pres_silent {C : Code} (hInstr : SjInstrTable C) {hw : Hw}
     · rw [rins] at hs
       cases hs with
       | const r v =>
-        have hpc' : ((t.atJoin C.joinAt).put 0 1 (t.atJoin C.joinAt).ctlLab).next.pc = 2 := by
-          show t.pc + 1 = 2
+        have hpc' : ((t.atJoin C.joinAt).put 0 1 (t.atJoin C.joinAt).ctlLab).next.pc = 5 := by
+          show t.pc + 1 = 5
           rw [hpc]
         refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
           Or.inr (Or.inl ⟨_, rfl, rfl, Or.inl ⟨rins, hpc'⟩⟩)⟩
@@ -231,8 +231,8 @@ theorem sjBInv0_pres_emit {C : Code} (hInstr : SjInstrTable C) {hw : Hw}
     · rw [rins] at hem
       have hreg1 := sjBInv0_reg_one ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
         Or.inl ⟨hown, hpcNone⟩⟩ (Or.inl hpc)
-      have hpc1 : (t.atJoin C.joinAt).pc + 1 = 3 := by
-        show t.pc + 1 = 3
+      have hpc1 : (t.atJoin C.joinAt).pc + 1 = 6 := by
+        show t.pc + 1 = 6
         rw [hpc]
       cases hem
       refine ⟨?_, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab,
@@ -249,8 +249,8 @@ theorem sjBInv0_pres_emit {C : Code} (hInstr : SjInstrTable C) {hw : Hw}
     · rw [rins] at hem
       have hreg1 := sjBInv0_reg_one ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
         Or.inl ⟨hown, hpcNone⟩⟩ (Or.inr (Or.inl hpc))
-      have hpc1 : (t.atJoin C.joinAt).pc + 1 = 4 := by
-        show t.pc + 1 = 4
+      have hpc1 : (t.atJoin C.joinAt).pc + 1 = 7 := by
+        show t.pc + 1 = 7
         rw [hpc]
       cases hem
       refine ⟨?_, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab,
@@ -267,8 +267,8 @@ theorem sjBInv0_pres_emit {C : Code} (hInstr : SjInstrTable C) {hw : Hw}
     · rw [rins] at hem
       have hreg1 := sjBInv0_reg_one ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
         Or.inl ⟨hown, hpcNone⟩⟩ (Or.inr (Or.inr (Or.inl hpc)))
-      have hpc1 : (t.atJoin C.joinAt).pc + 1 = 5 := by
-        show t.pc + 1 = 5
+      have hpc1 : (t.atJoin C.joinAt).pc + 1 = 8 := by
+        show t.pc + 1 = 8
         rw [hpc]
       cases hem
       refine ⟨?_, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab,
@@ -285,8 +285,8 @@ theorem sjBInv0_pres_emit {C : Code} (hInstr : SjInstrTable C) {hw : Hw}
     · rw [rins] at hem
       have hreg1 := sjBInv0_reg_one ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
         Or.inl ⟨hown, hpcNone⟩⟩ (Or.inr (Or.inr (Or.inr (Or.inl hpc))))
-      have hpc1 : (t.atJoin C.joinAt).pc + 1 = 6 := by
-        show t.pc + 1 = 6
+      have hpc1 : (t.atJoin C.joinAt).pc + 1 = 9 := by
+        show t.pc + 1 = 9
         rw [hpc]
       cases hem
       refine ⟨?_, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab,
@@ -303,8 +303,8 @@ theorem sjBInv0_pres_emit {C : Code} (hInstr : SjInstrTable C) {hw : Hw}
     · rw [rins] at hem
       have hreg1 := sjBInv0_reg_one ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
         Or.inl ⟨hown, hpcNone⟩⟩ (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hpc)))))
-      have hpc1 : (t.atJoin C.joinAt).pc + 1 = 7 := by
-        show t.pc + 1 = 7
+      have hpc1 : (t.atJoin C.joinAt).pc + 1 = 10 := by
+        show t.pc + 1 = 10
         rw [hpc]
       cases hem
       refine ⟨?_, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab,
@@ -327,8 +327,8 @@ theorem sjBInv0_pres_emit {C : Code} (hInstr : SjInstrTable C) {hw : Hw}
     · rw [rins] at hem
       have hreg1 := sjBInv0_reg_one ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
         Or.inl ⟨hown, hpcNone⟩⟩ (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hpc)))))))
-      have hpc1 : (t.atJoin C.joinAt).pc + 1 = 10 := by
-        show t.pc + 1 = 10
+      have hpc1 : (t.atJoin C.joinAt).pc + 1 = 13 := by
+        show t.pc + 1 = 13
         rw [hpc]
       cases hem
       refine ⟨?_, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab,

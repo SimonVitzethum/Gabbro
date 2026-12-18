@@ -26,9 +26,9 @@ open Gabbro.Core.Goal.M1.FamB3
     bound on both sides, or stopping at the bound. -/
 theorem couple_answer_sessGen {C : Code} {outFirst : Bool}
     (hInstr : ∀ pc i, C.instr pc = some i →
-      (pc = 1 ∧ i = (if outFirst then .send 0 2 0 0 false none else .ask 0)) ∨
-      (pc = 2 ∧ i = .take 1 0) ∨ (pc = 3 ∧ i = .msgPayload 2 1) ∨
-      (pc = 4 ∧ i = .send 0 2 0 0 false none) ∨ (pc = 5 ∧ i = .jump 2))
+      (pc = 4 ∧ i = (if outFirst then .send 0 2 0 0 false none else .ask 0)) ∨
+      (pc = 5 ∧ i = .take 1 0) ∨ (pc = 6 ∧ i = .msgPayload 2 1) ∨
+      (pc = 7 ∧ i = .send 0 2 0 0 false none) ∨ (pc = 8 ∧ i = .jump 5))
     {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {N : Nat}
     (hDom : ∀ i d, z.DomainAt 0 i d → d = 0) (hDom' : ∀ i d, z'.DomainAt 0 i d → d = 0)
     (hNoRecv : ∀ j c m, z.event j ≠ some (.recv c m))
@@ -50,9 +50,9 @@ theorem couple_answer_sessGen {C : Code} {outFirst : Bool}
       (∀ q ∈ evs', N ≤ q.1 → q ∈ eh') ∧
       List.Sublist eh ((i, .recv 0 m) :: evs) ∧ List.Sublist eh' evs' := by
   have hInstr6 : ∀ pc i, C.instr pc = some i →
-      (pc = 1 ∧ i = .send 0 2 0 0 false none) ∨ (pc = 1 ∧ i = .ask 0) ∨
-      (pc = 2 ∧ i = .take 1 0) ∨ (pc = 3 ∧ i = .msgPayload 2 1) ∨
-      (pc = 4 ∧ i = .send 0 2 0 0 false none) ∨ (pc = 5 ∧ i = .jump 2) :=
+      (pc = 4 ∧ i = .send 0 2 0 0 false none) ∨ (pc = 4 ∧ i = .ask 0) ∨
+      (pc = 5 ∧ i = .take 1 0) ∨ (pc = 6 ∧ i = .msgPayload 2 1) ∨
+      (pc = 7 ∧ i = .send 0 2 0 0 false none) ∨ (pc = 8 ∧ i = .jump 5) :=
     fun pc i h => instrCases_sessGen_six hInstr h
   by_cases hiN : i < N
   · obtain ⟨rest', hev'⟩ := pairwise_head_eq hpair2
@@ -73,13 +73,13 @@ theorem couple_answer_sessGen {C : Code} {outFirst : Bool}
               exact (hNoRecv' j2 0 msg2 hev2).elim
           | takeNone m2 q2 _ =>
               have ht2j := sessGenBInvD_atJoin ht2 C.joinAt
-              have hpcj2 : (t2.atJoin C.joinAt).pc = 2 := hpc2
+              have hpcj2 : (t2.atJoin C.joinAt).pc = 5 := hpc2
               have ht2s : SessGenBInvD outFirst hw { sessPostTake (t2.atJoin C.joinAt) with
                     owed := some (⟨.take 1 0, (t2.atJoin C.joinAt).view (.take 1 0),
                       (t2.atJoin C.joinAt).touchOf (sessPostTake (t2.atJoin C.joinAt))
                         (.take 1 0), hw.timingCell dm2, w2, false⟩ : Pending) } :=
                 sessGenBInvD_silent_take ht2j hpcj2 (hDom' _ dm2 hdm2)
-              have hph2pre : sessGenPhase t2 = 2 := by simp only [sessGenPhase, hown2, hpc2]
+              have hph2pre : sessGenPhase t2 = 5 := by simp only [sessGenPhase, hown2, hpc2]
               have hph2s : sessGenPhase { sessPostTake (t2.atJoin C.joinAt) with
                     owed := some (⟨.take 1 0, (t2.atJoin C.joinAt).view (.take 1 0),
                       (t2.atJoin C.joinAt).touchOf (sessPostTake (t2.atJoin C.joinAt))
@@ -125,14 +125,14 @@ theorem couple_answer_sessGen {C : Code} {outFirst : Bool}
           cases hs2 with
           | msgPayload r2 m2 =>
               have ht2j := sessGenBInvD_atJoin ht2 C.joinAt
-              have hpcj2 : (t2.atJoin C.joinAt).pc = 3 := hpc2
+              have hpcj2 : (t2.atJoin C.joinAt).pc = 6 := hpc2
               have ht2s : SessGenBInvD outFirst hw { sessPostMsgPayload (t2.atJoin C.joinAt)
                     with owed := some (⟨.msgPayload 2 1,
                       (t2.atJoin C.joinAt).view (.msgPayload 2 1),
                       (t2.atJoin C.joinAt).touchOf (sessPostMsgPayload (t2.atJoin C.joinAt))
                         (.msgPayload 2 1), hw.timingCell dm2, w2, false⟩ : Pending) } :=
                 sessGenBInvD_silent_msgPayload ht2j hpcj2 (hDom' _ dm2 hdm2)
-              have hph2pre : sessGenPhase t2 = 3 := by simp only [sessGenPhase, hown2, hpc2]
+              have hph2pre : sessGenPhase t2 = 6 := by simp only [sessGenPhase, hown2, hpc2]
               have hph2s : sessGenPhase { sessPostMsgPayload (t2.atJoin C.joinAt) with
                     owed := some (⟨.msgPayload 2 1,
                       (t2.atJoin C.joinAt).view (.msgPayload 2 1),
@@ -181,17 +181,17 @@ theorem couple_answer_sessGen {C : Code} {outFirst : Bool}
           cases hs2 with
           | jump k2 =>
               have ht2j := sessGenBInvD_atJoin ht2 C.joinAt
-              have hpcj2 : (t2.atJoin C.joinAt).pc = 5 := hpc2
-              have ht2s : SessGenBInvD outFirst hw { { (t2.atJoin C.joinAt) with pc := 2 } with
-                    owed := some (⟨.jump 2, (t2.atJoin C.joinAt).view (.jump 2),
-                      (t2.atJoin C.joinAt).touchOf { (t2.atJoin C.joinAt) with pc := 2 }
-                        (.jump 2), hw.timingCell dm2, w2, false⟩ : Pending) } :=
+              have hpcj2 : (t2.atJoin C.joinAt).pc = 8 := hpc2
+              have ht2s : SessGenBInvD outFirst hw { { (t2.atJoin C.joinAt) with pc := 5 } with
+                    owed := some (⟨.jump 5, (t2.atJoin C.joinAt).view (.jump 5),
+                      (t2.atJoin C.joinAt).touchOf { (t2.atJoin C.joinAt) with pc := 5 }
+                        (.jump 5), hw.timingCell dm2, w2, false⟩ : Pending) } :=
                 sessGenBInvD_silent_jump ht2j hpcj2 (hDom' _ dm2 hdm2)
-              have hph2pre : sessGenPhase t2 = 5 := by simp only [sessGenPhase, hown2, hpc2]
-              have hph2s : sessGenPhase { { (t2.atJoin C.joinAt) with pc := 2 } with
-                    owed := some (⟨.jump 2, (t2.atJoin C.joinAt).view (.jump 2),
-                      (t2.atJoin C.joinAt).touchOf { (t2.atJoin C.joinAt) with pc := 2 }
-                        (.jump 2), hw.timingCell dm2, w2, false⟩ : Pending) } = 18 := by
+              have hph2pre : sessGenPhase t2 = 8 := by simp only [sessGenPhase, hown2, hpc2]
+              have hph2s : sessGenPhase { { (t2.atJoin C.joinAt) with pc := 5 } with
+                    owed := some (⟨.jump 5, (t2.atJoin C.joinAt).view (.jump 5),
+                      (t2.atJoin C.joinAt).touchOf { (t2.atJoin C.joinAt) with pc := 5 }
+                        (.jump 5), hw.timingCell dm2, w2, false⟩ : Pending) } = 18 := by
                 simp only [sessGenPhase]
               cases htail2 with
               | @silent t2s t2s' ins3 evs3 dm3 w3 hown3 _ _ _ _ =>
@@ -275,9 +275,9 @@ theorem couple_crash_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
     (∀ q ∈ evs', N ≤ q.1 → q ∈ eh') ∧
     List.Sublist eh ((i, .crash) :: evs) ∧ List.Sublist eh' evs' := by
   have hInstr6 : ∀ pc i, (M.code txt).instr pc = some i →
-      (pc = 1 ∧ i = .send 0 2 0 0 false none) ∨ (pc = 1 ∧ i = .ask 0) ∨
-      (pc = 2 ∧ i = .take 1 0) ∨ (pc = 3 ∧ i = .msgPayload 2 1) ∨
-      (pc = 4 ∧ i = .send 0 2 0 0 false none) ∨ (pc = 5 ∧ i = .jump 2) :=
+      (pc = 4 ∧ i = .send 0 2 0 0 false none) ∨ (pc = 4 ∧ i = .ask 0) ∨
+      (pc = 5 ∧ i = .take 1 0) ∨ (pc = 6 ∧ i = .msgPayload 2 1) ∨
+      (pc = 7 ∧ i = .send 0 2 0 0 false none) ∨ (pc = 8 ∧ i = .jump 5) :=
     fun pc i h => instrCases_sessGen_six F.instrCases h
   have htinit : SessGenBInvD outFirst hw (TCtl.init (M.code txt) 0) :=
     sessGenBInvD_init F hw 0

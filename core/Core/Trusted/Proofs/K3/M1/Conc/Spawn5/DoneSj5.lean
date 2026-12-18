@@ -22,7 +22,7 @@ open Gabbro.Core.Goal
 theorem sj0_thread_append_spawn {C : Code} (hF : SjInstrTableF C)
     {dom0 : Ctx → Nat} (hdom0 : dom0 0 = 0) {dur : Option (Nat × Nat)}
     {L : List Ev} {qlab : Nat → Nat} (hL : ∀ e ∈ L, SjBEventForm qlab e)
-    {hw : Hw} {t : TCtl} (ht : SjBInv0 t) (h0 : t.owed = none) (hpc : t.pc = 3) :
+    {hw : Hw} {t : TCtl} (ht : SjBInv0 t) (h0 : t.owed = none) (hpc : t.pc = 6) :
     ∃ tickEv touchEv tick2Ev touch2Ev,
       Thread (Execution.ofList (L ++ [.spawn 0 1 0, tickEv, touchEv,
         .send 0 ⟨1, 0, 1⟩ 0 false none, tick2Ev, touch2Ev]) dom0 dur) C hw 0 t
@@ -91,7 +91,7 @@ theorem sj0_thread_append_spawn {C : Code} (hF : SjInstrTableF C)
       · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩))))))
   obtain ⟨tick2, touch2, hH1, htick2, htouch2⟩ :=
     sj0_thread_append_send hF hdom0 hL' ht2 (Or.inr (Or.inl (by
-      show t.pc + 1 = 4
+      show t.pc + 1 = 7
       rw [hpc]))) rfl
   have hList : (L ++ [.spawn 0 1 0,
       .tick 0 (hw.dur (.spawn 0 0) (cellFold (hw.timingCell 0) L)
@@ -237,7 +237,7 @@ theorem sj0_thread_append_spawn {C : Code} (hF : SjInstrTableF C)
 theorem sj0_thread_append_join {C : Code} (hF : SjInstrTableF C)
     {dom0 : Ctx → Nat} (hdom0 : dom0 0 = 0) {dur : Option (Nat × Nat)}
     {L : List Ev} {qlab : Nat → Nat} (hL : ∀ e ∈ L, SjBEventForm qlab e)
-    {hw : Hw} {t : TCtl} (ht : SjBInv0 t) (h0 : t.owed = none) (hpc : t.pc = 5) :
+    {hw : Hw} {t : TCtl} (ht : SjBInv0 t) (h0 : t.owed = none) (hpc : t.pc = 8) :
     ∃ tickEv touchEv tick2Ev touch2Ev,
       Thread (Execution.ofList (L ++ [.join 0 1, tickEv, touchEv,
         .send 0 ⟨1, 0, 1⟩ 0 false none, tick2Ev, touch2Ev]) dom0 dur) C hw 0 t
@@ -306,7 +306,7 @@ theorem sj0_thread_append_join {C : Code} (hF : SjInstrTableF C)
       · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩))))))
   obtain ⟨tick2, touch2, hH1, htick2, htouch2⟩ :=
     sj0_thread_append_send hF hdom0 hL' ht2 (Or.inr (Or.inr (Or.inl (by
-      show t.pc + 1 = 6
+      show t.pc + 1 = 9
       rw [hpc])))) rfl
   have hList : (L ++ [.join 0 1,
       .tick 0 (hw.dur (.join 0) (cellFold (hw.timingCell 0) L)

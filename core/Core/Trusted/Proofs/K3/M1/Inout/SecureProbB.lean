@@ -75,7 +75,7 @@ theorem k3m1_inout_secureB {M : CodeModel} (hE : M.elaborate = elaborateText) :
 /-- The probabilistic guarantees over B for the ask-once family are vacuous. -/
 theorem k3m1_inoutFam_probGuaranteesB {M : CodeModel} {txt : String} {base : Nat}
     (F : InoutFacts M txt base) {h : Hw} (ℓ : Nat) :
-    ProbGuaranteesB (M.execsB txt h) (M.decl txt) h.outsideTouches h.wall h.isolated ℓ
+    ProbGuaranteesB (M.execsB txt h) (M.decl txt) h.outsideTouches h.wall h.isolated h.freshRandom ℓ
       (M.initDom txt) := by
   refine ⟨?_, ?_⟩
   · intro q ws hws hne
@@ -139,7 +139,7 @@ theorem k3m1_inoutFam_faultsMaskedB {M : CodeModel} {txt : String} {base : Nat}
 theorem k3m1_inout_probGuaranteesB {M : CodeModel} (hE : M.elaborate = elaborateText) :
     ∀ h, M.rowsHold p_inout h → h.cpuFaults = false → ∀ ℓ,
     ProbGuaranteesB (M.execsB p_inout h) (M.decl p_inout) h.outsideTouches h.wall
-      h.isolated ℓ (M.initDom p_inout) :=
+      h.isolated h.freshRandom ℓ (M.initDom p_inout) :=
   fun h _ _ ℓ => k3m1_inoutFam_probGuaranteesB (inoutFacts_p_inout hE) ℓ
 
 end Gabbro.Core.Goal.M1.Inout

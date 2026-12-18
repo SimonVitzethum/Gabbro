@@ -216,7 +216,7 @@ theorem r34p_os {M : CodeModel} : osOfText r34p = 0 := by
   simp only [r34pD, List.foldl_cons, List.foldl_nil]
 
 theorem r34p_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    M.rowsOf r34p = [7, 3] := by
+    M.rowsOf r34p = [] := by
   have hmac : ¬ ((∃ pc r k d pu, (M.code r34p).instr pc = some (.mac r k d pu)) ∨
       (∃ pc k n pu al, (M.code r34p).instr pc = some (.crypto k n pu al)) ∨
       (∃ pc k d, (M.code r34p).instr pc = some (.wrap k d)) ∨
@@ -244,8 +244,7 @@ theorem r34p_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
     rw [rowsOfText_printTextOf r34p_declPrintable r34_textOk r34p_ne]
     simp only [r34pD, List.filterMap_cons, List.filterMap_nil, List.append_nil,
       List.foldl_nil]
-  simp only [CodeModel.rowsOf, hrowsText, if_neg hmac, if_neg hct, if_neg hblind,
-    if_pos (r34p_faults_none (M := M)), List.append_nil, List.cons_append, List.nil_append]
+  simp only [CodeModel.rowsOf, hrowsText]
 
 theorem r34p_entry {M : CodeModel} (hE : M.elaborate = elaborateText) :
     ∀ c, (M.code r34p).entry c = 2 := by

@@ -39,12 +39,12 @@ theorem implStep_pm_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
   have hctlLabA0 : ((u.ctl 0).atJoin (elaborateText p_preempt)).ctlLab = 0 := by
     simp only [Ctl.ctlLab, haj0.2.2.2.2.2.2, List.foldl_nil]
   have hregA0 : ((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0 =
-      if (u.ctl 0).pc = 2 ∨ (u.ctl 0).pc = 3 ∨ (u.ctl 0).pc = 4 then 2 else 0 := by
+      if (u.ctl 0).pc = 5 ∨ (u.ctl 0).pc = 6 ∨ (u.ctl 0).pc = 7 then 2 else 0 := by
     rw [haj0.2.1 0]
     have hreg := pm_reg_zero hu'
     rw [hreg]
   have hlabA0 : ((u.ctl 0).atJoin (elaborateText p_preempt)).lab 0 =
-      if (u.ctl 0).pc = 5 then 1 <<< 64 else 0 := by
+      if (u.ctl 0).pc = 8 then 1 <<< 64 else 0 := by
     rw [haj0.2.2.1 0]
     have hlab := pm_lab_zero hu'
     rw [hlab]
@@ -72,8 +72,8 @@ theorem implStep_pm_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
         · have hinstr1 : (M.code p_preempt).instr (u.ctl 0).pc =
               some (.const 0 0) := by
             rw [pPreempt_code_of hE, pPreempt_instr]
-            simp only [h1, show ¬ ((5 : Nat) = 1) by omega, show ¬ ((5 : Nat) = 2) by omega,
-              show ¬ ((5 : Nat) = 3) by omega, show ¬ ((5 : Nat) = 4) by omega, ↓reduceIte]
+            simp only [h1, show ¬ ((8 : Nat) = 4) by omega, show ¬ ((8 : Nat) = 5) by omega,
+              show ¬ ((8 : Nat) = 6) by omega, show ¬ ((8 : Nat) = 7) by omega, ↓reduceIte]
           simp only [readsOthers, hinstr1]
       rw [hl, he']
       simp only [Option.map_some, CEv.untimed, Option.map_none, FamB.f1JumpLabel, hro]
@@ -122,12 +122,12 @@ theorem implStep_pm_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
       have hro : readsOthers (M.code p_preempt) u
           (.act 2 none false d cell wt false) = false := by
         have hinstr1 : (M.code p_preempt).instr (u.ctl 2).pc =
-            some (.jump 8) := by
+            some (.jump 11) := by
           rw [pPreempt_code_of hE, pPreempt_instr]
-          simp only [hpc, show ¬ ((9 : Nat) = 1) by omega, show ¬ ((9 : Nat) = 2) by omega,
-            show ¬ ((9 : Nat) = 3) by omega, show ¬ ((9 : Nat) = 4) by omega,
-            show ¬ ((9 : Nat) = 5) by omega, show ¬ ((9 : Nat) = 6) by omega,
-            show ¬ ((9 : Nat) = 7) by omega, show ¬ ((9 : Nat) = 8) by omega, ↓reduceIte]
+          simp only [hpc, show ¬ ((12 : Nat) = 4) by omega, show ¬ ((12 : Nat) = 5) by omega,
+            show ¬ ((12 : Nat) = 6) by omega, show ¬ ((12 : Nat) = 7) by omega,
+            show ¬ ((12 : Nat) = 8) by omega, show ¬ ((12 : Nat) = 9) by omega,
+            show ¬ ((12 : Nat) = 10) by omega, show ¬ ((12 : Nat) = 11) by omega, ↓reduceIte]
         simp only [readsOthers, hinstr1]
       rw [hl, he']
       simp only [Option.map_some, CEv.untimed, Option.map_none, pmJump2Label, hro]
@@ -172,9 +172,9 @@ theorem implStep_pm_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
           cases hexec
           have hvpc : ((upd u.ctl 0
               (((u.ctl 0).atJoin (elaborateText p_preempt)).set 0 2
-                ((u.ctl 0).atJoin (elaborateText p_preempt)).ctlLab).next) 0).pc = 2 := by
+                ((u.ctl 0).atJoin (elaborateText p_preempt)).ctlLab).next) 0).pc = 5 := by
             rw [updAtSelf]
-            show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = 2
+            show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = 5
             rw [haj0.1, hpc]
           have hvpc2 : ((upd u.ctl 0
               (((u.ctl 0).atJoin (elaborateText p_preempt)).set 0 2
@@ -199,9 +199,9 @@ theorem implStep_pm_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
         · -- send at 2
           cases hexec
           have hvpc : ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)).next) 0).pc =
-              3 := by
+              6 := by
             rw [updAtSelf]
-            show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = 3
+            show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = 6
             rw [haj0.1, hpc]
           have hvpc2 : ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)).next) 2).pc =
               (u.ctl 2).pc := by
@@ -209,7 +209,7 @@ theorem implStep_pm_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
           have hregA : ((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0 = 2 := by
             rw [hregA0, if_pos (Or.inl hpc)]
           have hlabA : ((u.ctl 0).atJoin (elaborateText p_preempt)).lab 0 = 0 := by
-            rw [hlabA0, if_neg (show ¬ (u.ctl 0).pc = 5 by omega)]
+            rw [hlabA0, if_neg (show ¬ (u.ctl 0).pc = 8 by omega)]
           have hlab : l = some pmSendALabel := by
             rw [hl]
             simp only [Option.map_some, CEv.untimed, Option.map_some, Step.untimed,
@@ -222,9 +222,9 @@ theorem implStep_pm_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
         · -- spawn at 3
           cases hexec
           have hvpc : ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)).next) 0).pc =
-              4 := by
+              7 := by
             rw [updAtSelf]
-            show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = 4
+            show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = 7
             rw [haj0.1, hpc]
           have hvpc2 : ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)).next) 2).pc =
               (u.ctl 2).pc := by
@@ -245,9 +245,9 @@ theorem implStep_pm_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
                 (distinct (u.ref.held (((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0))).length
                 (joinLabel (1 <<< 64)
                   ((u.ctl 0).atJoin (elaborateText p_preempt)).ctlLab)).next) 0).pc
-              = 5 := by
+              = 8 := by
             rw [updAtSelf]
-            show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = 5
+            show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = 8
             rw [haj0.1, hpc]
           have hvpc2 : ((upd u.ctl 0
               (((u.ctl 0).atJoin (elaborateText p_preempt)).set 0
@@ -271,9 +271,9 @@ theorem implStep_pm_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
           cases hexec
           have hvpc : ((upd u.ctl 0
               (((u.ctl 0).atJoin (elaborateText p_preempt)).set 0 0
-                ((u.ctl 0).atJoin (elaborateText p_preempt)).ctlLab).next) 0).pc = 6 := by
+                ((u.ctl 0).atJoin (elaborateText p_preempt)).ctlLab).next) 0).pc = 9 := by
             rw [updAtSelf]
-            show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = 6
+            show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = 9
             rw [haj0.1, hpc]
           have hvpc2 : ((upd u.ctl 0
               (((u.ctl 0).atJoin (elaborateText p_preempt)).set 0 0
@@ -286,9 +286,9 @@ theorem implStep_pm_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
             have hinstr1 : (M.code p_preempt).instr (u.ctl 0).pc =
                 some (.const 0 0) := by
               rw [pPreempt_code_of hE, pPreempt_instr]
-              simp only [hpc, show ¬ ((5 : Nat) = 1) by omega,
-                show ¬ ((5 : Nat) = 2) by omega, show ¬ ((5 : Nat) = 3) by omega,
-                show ¬ ((5 : Nat) = 4) by omega, ↓reduceIte]
+              simp only [hpc, show ¬ ((8 : Nat) = 4) by omega,
+                show ¬ ((8 : Nat) = 5) by omega, show ¬ ((8 : Nat) = 6) by omega,
+                show ¬ ((8 : Nat) = 7) by omega, ↓reduceIte]
             simp only [readsOthers, hinstr1]
           have hlab : l = some FamB.f1JumpLabel := by
             rw [hl]
@@ -300,9 +300,9 @@ theorem implStep_pm_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
         · -- send at 6
           cases hexec
           have hvpc : ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)).next) 0).pc =
-              7 := by
+              10 := by
             rw [updAtSelf]
-            show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = 7
+            show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = 10
             rw [haj0.1, hpc]
           have hvpc2 : ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt)).next) 2).pc =
               (u.ctl 2).pc := by
@@ -310,7 +310,7 @@ theorem implStep_pm_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
           have hregA : ((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0 = 0 := by
             rw [hregA0, if_neg (by intro hh; rcases hh with hh | hh | hh <;> omega)]
           have hlabA : ((u.ctl 0).atJoin (elaborateText p_preempt)).lab 0 = 0 := by
-            rw [hlabA0, if_neg (show ¬ (u.ctl 0).pc = 5 by omega)]
+            rw [hlabA0, if_neg (show ¬ (u.ctl 0).pc = 8 by omega)]
           have hlab : l = some pmSendBLabel := by
             rw [hl]
             simp only [Option.map_some, CEv.untimed, Option.map_some, Step.untimed,
@@ -323,7 +323,7 @@ theorem implStep_pm_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
         · -- stop at 7 for context 0
           cases hexec
           have hvpc : ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt))) 0).pc =
-              7 := by
+              10 := by
             simp only [upd, ↓reduceIte]
             exact haj0.1.trans hpc
           have hvpc2 : ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_preempt))) 2).pc =
@@ -360,9 +360,9 @@ theorem implStep_pm_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
         · -- send at 8 for context 2
           cases hexec
           have hvpc : ((upd u.ctl 2 ((u.ctl 2).atJoin (elaborateText p_preempt)).next) 2).pc =
-              9 := by
+              12 := by
             rw [updAtSelf]
-            show ((u.ctl 2).atJoin (elaborateText p_preempt)).pc + 1 = 9
+            show ((u.ctl 2).atJoin (elaborateText p_preempt)).pc + 1 = 12
             rw [haj2.1, hpc]
           have hvpc0 : ((upd u.ctl 2 ((u.ctl 2).atJoin (elaborateText p_preempt)).next) 0).pc =
               (u.ctl 0).pc := by
@@ -392,22 +392,21 @@ theorem implStep_pm_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
         · -- jump at 9 for context 2
           cases hexec
           have hvpc : ((upd u.ctl 2 ({ ((u.ctl 2).atJoin (elaborateText p_preempt))
-              with pc := 8 }) 2).pc = 8) := by
+              with pc := 11 }) 2).pc = 11) := by
             rw [updAtSelf]
           have hvpc0 : ((upd u.ctl 2 ({ ((u.ctl 2).atJoin (elaborateText p_preempt))
-              with pc := 8 }) 0).pc = (u.ctl 0).pc) := by
+              with pc := 11 }) 0).pc = (u.ctl 0).pc) := by
             simp only [upd, show ¬ ((0 : Ctx) = 2) by decide, ↓reduceIte]
           have hro : ∀ d cell wt, readsOthers (M.code p_preempt) u
               (.act 2 none false d cell wt false) = false := by
             intro d cell wt
             have hinstr1 : (M.code p_preempt).instr (u.ctl 2).pc =
-                some (.jump 8) := by
+                some (.jump 11) := by
               rw [pPreempt_code_of hE, pPreempt_instr]
-              simp only [hpc, show ¬ ((9 : Nat) = 1) by omega,
-                show ¬ ((9 : Nat) = 2) by omega, show ¬ ((9 : Nat) = 3) by omega,
-                show ¬ ((9 : Nat) = 4) by omega, show ¬ ((9 : Nat) = 5) by omega,
-                show ¬ ((9 : Nat) = 6) by omega, show ¬ ((9 : Nat) = 7) by omega,
-                show ¬ ((9 : Nat) = 8) by omega, ↓reduceIte]
+              simp only [hpc, show ¬ ((12 : Nat) = 4) by omega, show ¬ ((12 : Nat) = 5) by omega,
+                show ¬ ((12 : Nat) = 6) by omega, show ¬ ((12 : Nat) = 7) by omega,
+                show ¬ ((12 : Nat) = 8) by omega, show ¬ ((12 : Nat) = 9) by omega,
+                show ¬ ((12 : Nat) = 10) by omega, show ¬ ((12 : Nat) = 11) by omega, ↓reduceIte]
             simp only [readsOthers, hinstr1]
           have hlab : l = some pmJump2Label := by
             rw [hl]
@@ -432,10 +431,10 @@ theorem implStep_pm_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
       · have hlab : l = some (.env .crash, false) := by
           rw [hl]
           exact rfl
-        have hpc0 : ((Ctl.init (elaborateText p_preempt)) 0).pc = 1 := by
+        have hpc0 : ((Ctl.init (elaborateText p_preempt)) 0).pc = 4 := by
           simp only [Ctl.init, pPreempt_entry_all,
             show ¬ ((0 : Nat) = 2) by omega, ↓reduceIte]
-        have hpc2' : ((Ctl.init (elaborateText p_preempt)) 2).pc = 8 := by
+        have hpc2' : ((Ctl.init (elaborateText p_preempt)) 2).pc = 11 := by
           simp only [Ctl.init, pPreempt_entry_all, ↓reduceIte]
         apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr
         apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inl

@@ -295,7 +295,7 @@ theorem seg_auxB {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N 
             have hprobe : (MB0 h).probe
                 ((some (e.untimed, e.shown (fun _ => false) none s) : Option (MB0 h).Label)) = some 0 := by
               rw [hspec, hv]
-              exact probe_label_spec 1 n cell wv sc ds false
+              exact probe_label_spec (h := h) 1 n cell wv sc ds false
             have hup1 := unitPath_append_zero hup hstep
               (show unitPredB (MB0 h) 0 s
                 ((some (e.untimed, e.shown (fun _ => false) none s) : Option (MB0 h).Label)) from

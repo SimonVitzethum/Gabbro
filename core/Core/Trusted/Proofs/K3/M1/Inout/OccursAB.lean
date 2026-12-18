@@ -27,8 +27,9 @@ open Gabbro.Core.Axiomatic
 theorem rowsHold_inout_witness {M : CodeModel} (hE : M.elaborate = elaborateText) :
     ∃ h, M.rowsHold p_inout h := by
   obtain ⟨h0, hh0⟩ := p0_rowsHold_witness
-  have hrows : M.rowsOf p_inout = [7, 3] :=
-    rowsOf_inout hE (ds := []) (fun d hd => by cases hd) (fun d hd => by cases hd)
+  have hrows : M.rowsOf p_inout = [7, 3, 18] := by
+    show rowsOfText p_inout = [7, 3, 18]
+    rw [pInout_text.2.1]
   have hblind : h0.blindHost =
       ((S.osCatalogue (osOfText p_inout)).map fun c => c.io.blind).getD false := by
     have h0b := hh0.2.2
@@ -38,9 +39,10 @@ theorem rowsHold_inout_witness {M : CodeModel} (hE : M.elaborate = elaborateText
   refine ⟨h0, ⟨fun i hi => ?_, hh0.2.1, hblind⟩⟩
   rw [hrows] at hi
   simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-  rcases hi with rfl | rfl
+  rcases hi with rfl | rfl | rfl
   · exact hh0.1 7 (by rw [p0_rowsOf]; exact List.mem_cons_self)
   · exact hh0.1 3 (by rw [p0_rowsOf]; exact List.mem_cons_of_mem _ List.mem_cons_self)
+  · exact hh0.1 18 (by rw [p0_rowsOf]; exact List.mem_cons_of_mem 7 (List.mem_cons_of_mem 3 List.mem_cons_self))
 
 /-- An event read from an allowed step occurs in the read run. -/
 theorem mem_readRun_inout {s : State} {rs : Run} (hallow : ∀ r ∈ rs, AllowedStepInout r)
@@ -77,7 +79,7 @@ theorem k3m1_nv483_env {M : CodeModel} (hE : M.elaborate = elaborateText)
   obtain ⟨h, hrows⟩ := rowsHold_inout_witness hE
   have F := inoutFacts_p_inout hE
   obtain ⟨hf, hc⟩ := F.rowsFF h hrows
-  have hpc0 : ((M.init p_inout).ctl 0).pc = 0 := F.entryEq 0
+  have hpc0 : ((M.init p_inout).ctl 0).pc = 3 := F.entryEq 0
   obtain ⟨d, cell, w, v, hstep, hinv, -⟩ := ask_step_inout F hf hc (inoutInv_init F) hpc0
   obtain ⟨v2, hstep2, -, -⟩ :=
     recv_step_inout F hf hc hinv (m := ⟨0, 0, 7⟩) rfl (by show (7 : Nat) < 2 ^ 64; omega)
@@ -94,7 +96,7 @@ theorem k3m1_nv483_act_ask {M : CodeModel} (hE : M.elaborate = elaborateText)
   obtain ⟨h, hrows⟩ := rowsHold_inout_witness hE
   have F := inoutFacts_p_inout hE
   obtain ⟨hf, hc⟩ := F.rowsFF h hrows
-  have hpc0 : ((M.init p_inout).ctl 0).pc = 0 := F.entryEq 0
+  have hpc0 : ((M.init p_inout).ctl 0).pc = 3 := F.entryEq 0
   obtain ⟨d, cell, w, v, hstep, -, -⟩ :=
     ask_step_inout F hf hc (inoutInv_init F) hpc0
   exact ⟨h, hacc, hrows, M.init p_inout, v,
@@ -111,7 +113,7 @@ theorem k3m1_nv483_act_send {M : CodeModel} (hE : M.elaborate = elaborateText)
   obtain ⟨h, hrows⟩ := rowsHold_inout_witness hE
   have F := inoutFacts_p_inout hE
   obtain ⟨hf, hc⟩ := F.rowsFF h hrows
-  have hpc0 : ((M.init p_inout).ctl 0).pc = 0 := F.entryEq 0
+  have hpc0 : ((M.init p_inout).ctl 0).pc = 3 := F.entryEq 0
   obtain ⟨d1, cell1, w1, v1, hstep1, hinv1, hpc1⟩ :=
     ask_step_inout F hf hc (inoutInv_init F) hpc0
   obtain ⟨v2, hstep2, hinv2, hpc2⟩ :=
@@ -137,7 +139,7 @@ theorem k3m1_nv485_ask {M : CodeModel} (hE : M.elaborate = elaborateText)
   obtain ⟨h, hrows⟩ := rowsHold_inout_witness hE
   have F := inoutFacts_p_inout hE
   obtain ⟨hf, hc⟩ := F.rowsFF h hrows
-  have hpc0 : ((M.init p_inout).ctl 0).pc = 0 := F.entryEq 0
+  have hpc0 : ((M.init p_inout).ctl 0).pc = 3 := F.entryEq 0
   obtain ⟨d, cell, w, v, hstep, -, -⟩ :=
     ask_step_inout F hf hc (inoutInv_init F) hpc0
   exact ⟨h, hacc, hrows, M.init p_inout,
@@ -153,7 +155,7 @@ theorem k3m1_nv485_recv {M : CodeModel} (hE : M.elaborate = elaborateText)
   obtain ⟨h, hrows⟩ := rowsHold_inout_witness hE
   have F := inoutFacts_p_inout hE
   obtain ⟨hf, hc⟩ := F.rowsFF h hrows
-  have hpc0 : ((M.init p_inout).ctl 0).pc = 0 := F.entryEq 0
+  have hpc0 : ((M.init p_inout).ctl 0).pc = 3 := F.entryEq 0
   obtain ⟨d, cell, w, v, hstep, hinv, -⟩ :=
     ask_step_inout F hf hc (inoutInv_init F) hpc0
   obtain ⟨v2, hstep2, -, -⟩ :=
@@ -171,7 +173,7 @@ theorem k3m1_nv485_send {M : CodeModel} (hE : M.elaborate = elaborateText)
   obtain ⟨h, hrows⟩ := rowsHold_inout_witness hE
   have F := inoutFacts_p_inout hE
   obtain ⟨hf, hc⟩ := F.rowsFF h hrows
-  have hpc0 : ((M.init p_inout).ctl 0).pc = 0 := F.entryEq 0
+  have hpc0 : ((M.init p_inout).ctl 0).pc = 3 := F.entryEq 0
   obtain ⟨d1, cell1, w1, v1, hstep1, hinv1, hpc1⟩ :=
     ask_step_inout F hf hc (inoutInv_init F) hpc0
   obtain ⟨v2, hstep2, hinv2, hpc2⟩ :=
@@ -198,7 +200,7 @@ theorem k3m1_nv488_ask {M : CodeModel} (hE : M.elaborate = elaborateText)
   obtain ⟨h, hrows⟩ := rowsHold_inout_witness hE
   have F := inoutFacts_p_inout hE
   obtain ⟨hf, hc⟩ := F.rowsFF h hrows
-  have hpc0 : ((M.init p_inout).ctl 0).pc = 0 := F.entryEq 0
+  have hpc0 : ((M.init p_inout).ctl 0).pc = 3 := F.entryEq 0
   obtain ⟨d, cell, w, v, hstep, -, -⟩ :=
     ask_step_inout F hf hc (inoutInv_init F) hpc0
   have hr : ReachesBy (M.step p_inout h) (M.init p_inout)
@@ -227,7 +229,7 @@ theorem k3m1_nv488_recv {M : CodeModel} (hE : M.elaborate = elaborateText)
   obtain ⟨h, hrows⟩ := rowsHold_inout_witness hE
   have F := inoutFacts_p_inout hE
   obtain ⟨hf, hc⟩ := F.rowsFF h hrows
-  have hpc0 : ((M.init p_inout).ctl 0).pc = 0 := F.entryEq 0
+  have hpc0 : ((M.init p_inout).ctl 0).pc = 3 := F.entryEq 0
   obtain ⟨d, cell, w, v, hstep, hinv, -⟩ :=
     ask_step_inout F hf hc (inoutInv_init F) hpc0
   obtain ⟨v2, hstep2, -, -⟩ :=
@@ -262,7 +264,7 @@ theorem k3m1_nv488_send {M : CodeModel} (hE : M.elaborate = elaborateText)
   obtain ⟨h, hrows⟩ := rowsHold_inout_witness hE
   have F := inoutFacts_p_inout hE
   obtain ⟨hf, hc⟩ := F.rowsFF h hrows
-  have hpc0 : ((M.init p_inout).ctl 0).pc = 0 := F.entryEq 0
+  have hpc0 : ((M.init p_inout).ctl 0).pc = 3 := F.entryEq 0
   obtain ⟨d1, cell1, w1, v1, hstep1, hinv1, hpc1⟩ :=
     ask_step_inout F hf hc (inoutInv_init F) hpc0
   obtain ⟨v2, hstep2, hinv2, hpc2⟩ :=

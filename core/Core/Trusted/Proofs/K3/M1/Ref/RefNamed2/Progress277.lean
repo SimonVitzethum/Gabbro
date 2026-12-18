@@ -56,13 +56,7 @@ theorem k3m1_nv277 {M : CodeModel} (hE : M.elaborate = elaborateText)
     refine ⟨?_, hplat, ?_⟩
     · intro i hi
       rw [r277_rowsOf hE] at hi
-      simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-      rcases hi with rfl | rfl
-      · have hmem7 : (7 : Nat) ∈ [3, 5, 7, 10, 12, 15] :=
-          List.mem_cons_of_mem 3 (List.mem_cons_of_mem 5 List.mem_cons_self)
-        exact hholds 7 hmem7
-      · have hmem3 : (3 : Nat) ∈ [3, 5, 7, 10, 12, 15] := List.mem_cons_self
-        exact hholds 3 hmem3
+      cases hi
     · have hos : osOfText r277 = 0 := by
         show osOfText (printTextOf [] r277S) = 0
         rw [osOfText_printTextOf r277_declPrintable r277_textOk r277_ne]

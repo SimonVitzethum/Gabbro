@@ -28,7 +28,7 @@ theorem p0_decl_probB : (M0.decl p0).deterministic = false ∧ (M0.decl p0).faul
 
 /-- The probabilistic guarantees of `p0` over B are vacuous: it declares no bound. -/
 theorem k3_probGuaranteesB {h : Hw} (ℓ : Nat) :
-    ProbGuaranteesB (M0.execsB p0 h) (M0.decl p0) h.outsideTouches h.wall h.isolated ℓ
+    ProbGuaranteesB (M0.execsB p0 h) (M0.decl p0) h.outsideTouches h.wall h.isolated h.freshRandom ℓ
       (M0.initDom p0) := by
   obtain ⟨-, -, hrandom, hends, hterm, hexp, hpriv, hguess, -⟩ := p0_decl_probB
   refine ⟨?_, ?_⟩

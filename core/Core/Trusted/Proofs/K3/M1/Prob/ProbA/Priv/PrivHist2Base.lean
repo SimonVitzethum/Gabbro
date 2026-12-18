@@ -12,10 +12,10 @@ namespace Gabbro.Core.Goal.M1
 
 open Gabbro.Core.Ref
 
-/-- The address after the stop instruction at `p_priv` is `29` only there. -/
+/-- The address after the stop instruction at `p_priv` is `35` only there. -/
 theorem priv_pc_eq_29_of_stop {u : CSys} {i : Instr}
     (hi : (elaborateText p_priv).instr (u.ctl 0).pc = some i) (his : i = .stop) :
-    (u.ctl 0).pc = 29 := by
+    (u.ctl 0).pc = 35 := by
   have hi2 : (elaborateText p_priv).instr (u.ctl 0).pc = some .stop := by
     rw [← his]
     exact hi
@@ -26,10 +26,10 @@ theorem priv_pc_eq_29_of_stop {u : CSys} {i : Instr}
     ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ <;>
     first | exact h1 | cases h2
 
-/-- At every address below `29` the instruction at `p_priv` is not the stop. -/
+/-- At every address below `35` the instruction at `p_priv` is not the stop. -/
 theorem priv_stop_of_pc29 {u : CSys} {i : Instr}
     (hi : (elaborateText p_priv).instr (u.ctl 0).pc = some i)
-    (hpc : (u.ctl 0).pc = 29) : i = .stop := by
+    (hpc : (u.ctl 0).pc = 35) : i = .stop := by
   have hc := priv_instr_cases _ _ hi
   rcases hc with ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
     ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |

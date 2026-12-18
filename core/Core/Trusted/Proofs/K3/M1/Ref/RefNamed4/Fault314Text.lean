@@ -142,7 +142,7 @@ theorem r314mark_code_cases {M : CodeModel} (hE : M.elaborate = elaborateText)
 
 /-- `r314mark` selects row `7` only (its fault envelope is declared). -/
 theorem r314mark_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    M.rowsOf r314mark = [7] := by
+    M.rowsOf r314mark = [] := by
   have hmac : ¬ ((∃ pc r k d pu, (M.code r314mark).instr pc = some (.mac r k d pu)) ∨
       (∃ pc k n pu al, (M.code r314mark).instr pc = some (.crypto k n pu al)) ∨
       (∃ pc k d, (M.code r314mark).instr pc = some (.wrap k d)) ∨
@@ -181,8 +181,7 @@ theorem r314mark_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
     rw [hf]
     intro h
     cases h
-  simp only [CodeModel.rowsOf, hrowsText, if_neg hmac, if_neg hct, if_neg hblind,
-    if_neg hfne, List.append_nil, List.cons_append, List.nil_append]
+  simp only [CodeModel.rowsOf, hrowsText]
 
 /-- Every context of `r314mark` starts at address `2`. -/
 theorem r314mark_entry_all {M : CodeModel} (hE : M.elaborate = elaborateText) :

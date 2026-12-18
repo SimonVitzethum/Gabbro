@@ -72,7 +72,7 @@ theorem thread_couple_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
             exact (hNoRecv j 0 msg hev).elim
         | takeNone m q _ =>
             have htj := sessGenBInvD_atJoin ht (M.code txt).joinAt
-            have hpcj : (t.atJoin (M.code txt).joinAt).pc = 2 := hpc1
+            have hpcj : (t.atJoin (M.code txt).joinAt).pc = 5 := hpc1
             have htpost : SessGenBInvD outFirst hw
                 { sessPostTake (t.atJoin (M.code txt).joinAt) with
                   owed := some (⟨.take 1 0, (t.atJoin (M.code txt).joinAt).view (.take 1 0),
@@ -80,7 +80,7 @@ theorem thread_couple_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
                       (sessPostTake (t.atJoin (M.code txt).joinAt)) (.take 1 0),
                     hw.timingCell dm, w, false⟩ : Pending) } :=
               sessGenBInvD_silent_take htj hpcj (hDom _ dm hdm)
-            have hph1 : sessGenPhase t = 2 := by simp only [sessGenPhase, hown, hpc1]
+            have hph1 : sessGenPhase t = 5 := by simp only [sessGenPhase, hown, hpc1]
             have hph1post : sessGenPhase { sessPostTake (t.atJoin (M.code txt).joinAt) with
                   owed := some (⟨.take 1 0, (t.atJoin (M.code txt).joinAt).view (.take 1 0),
                     (t.atJoin (M.code txt).joinAt).touchOf
@@ -101,7 +101,7 @@ theorem thread_couple_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
         cases hs with
         | msgPayload r m =>
             have htj := sessGenBInvD_atJoin ht (M.code txt).joinAt
-            have hpcj : (t.atJoin (M.code txt).joinAt).pc = 3 := hpc1
+            have hpcj : (t.atJoin (M.code txt).joinAt).pc = 6 := hpc1
             have htpost : SessGenBInvD outFirst hw
                 { sessPostMsgPayload (t.atJoin (M.code txt).joinAt) with
                   owed := some (⟨.msgPayload 2 1,
@@ -110,7 +110,7 @@ theorem thread_couple_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
                       (sessPostMsgPayload (t.atJoin (M.code txt).joinAt)) (.msgPayload 2 1),
                     hw.timingCell dm, w, false⟩ : Pending) } :=
               sessGenBInvD_silent_msgPayload htj hpcj (hDom _ dm hdm)
-            have hph1 : sessGenPhase t = 3 := by simp only [sessGenPhase, hown, hpc1]
+            have hph1 : sessGenPhase t = 6 := by simp only [sessGenPhase, hown, hpc1]
             have hph1post : sessGenPhase { sessPostMsgPayload (t.atJoin (M.code txt).joinAt)
                 with owed := some (⟨.msgPayload 2 1,
                     (t.atJoin (M.code txt).joinAt).view (.msgPayload 2 1),
@@ -134,19 +134,19 @@ theorem thread_couple_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
         cases hs with
         | jump k =>
             have htj := sessGenBInvD_atJoin ht (M.code txt).joinAt
-            have hpcj : (t.atJoin (M.code txt).joinAt).pc = 5 := hpc1
+            have hpcj : (t.atJoin (M.code txt).joinAt).pc = 8 := hpc1
             have htpost : SessGenBInvD outFirst hw
-                { { (t.atJoin (M.code txt).joinAt) with pc := 2 } with
-                  owed := some (⟨.jump 2, (t.atJoin (M.code txt).joinAt).view (.jump 2),
+                { { (t.atJoin (M.code txt).joinAt) with pc := 5 } with
+                  owed := some (⟨.jump 5, (t.atJoin (M.code txt).joinAt).view (.jump 5),
                     (t.atJoin (M.code txt).joinAt).touchOf
-                      { (t.atJoin (M.code txt).joinAt) with pc := 2 } (.jump 2),
+                      { (t.atJoin (M.code txt).joinAt) with pc := 5 } (.jump 5),
                     hw.timingCell dm, w, false⟩ : Pending) } :=
               sessGenBInvD_silent_jump htj hpcj (hDom _ dm hdm)
-            have hph1 : sessGenPhase t = 5 := by simp only [sessGenPhase, hown, hpc1]
-            have hph1post : sessGenPhase { { (t.atJoin (M.code txt).joinAt) with pc := 2 } with
-                  owed := some (⟨.jump 2, (t.atJoin (M.code txt).joinAt).view (.jump 2),
+            have hph1 : sessGenPhase t = 8 := by simp only [sessGenPhase, hown, hpc1]
+            have hph1post : sessGenPhase { { (t.atJoin (M.code txt).joinAt) with pc := 5 } with
+                  owed := some (⟨.jump 5, (t.atJoin (M.code txt).joinAt).view (.jump 5),
                     (t.atJoin (M.code txt).joinAt).touchOf
-                      { (t.atJoin (M.code txt).joinAt) with pc := 2 } (.jump 2),
+                      { (t.atJoin (M.code txt).joinAt) with pc := 5 } (.jump 5),
                     hw.timingCell dm, w, false⟩ : Pending) } = 18 := by
               simp only [sessGenPhase]
             simp only [SessGenBRel, hph1] at hrel
@@ -175,7 +175,7 @@ theorem thread_couple_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
             cases hem with
             | send q p label channel released auth ai hAuth =>
                 have htj := sessGenBInvD_atJoin ht (M.code txt).joinAt
-                have hpcj : (t.atJoin (M.code txt).joinAt).pc = 1 := hpc1
+                have hpcj : (t.atJoin (M.code txt).joinAt).pc = 4 := hpc1
                 have ht1post := sessGenBInvD_emit_sendHead (w := w) rfl htj hpcj (hDom i dm hdm)
                 cases h2 with
                 | @silent t2 t2' ins2 evs2 dm2 w2 hown2 hins2 hs2 hdm2 htail2 =>
@@ -184,18 +184,18 @@ theorem thread_couple_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
                     · simp only [↓reduceIte] at rins2
                       rw [rins2] at hs2
                       cases hs2
-                    · have hph1 : sessGenPhase t = 1 := by simp only [sessGenPhase, hown, hpc1]
-                      have hph2 : sessGenPhase t2 = 2 := by simp only [sessGenPhase, hown2, hpc2]
+                    · have hph1 : sessGenPhase t = 4 := by simp only [sessGenPhase, hown, hpc1]
+                      have hph2 : sessGenPhase t2 = 5 := by simp only [sessGenPhase, hown2, hpc2]
                       simp only [SessGenBRel, hph1, hph2] at hrel
                       exact absurd hrel (by omega)
-                    · have hph1 : sessGenPhase t = 1 := by simp only [sessGenPhase, hown, hpc1]
-                      have hph2 : sessGenPhase t2 = 3 := by simp only [sessGenPhase, hown2, hpc2]
+                    · have hph1 : sessGenPhase t = 4 := by simp only [sessGenPhase, hown, hpc1]
+                      have hph2 : sessGenPhase t2 = 6 := by simp only [sessGenPhase, hown2, hpc2]
                       simp only [SessGenBRel, hph1, hph2] at hrel
                       exact absurd hrel (by omega)
                     · rw [rins2] at hs2
                       cases hs2
-                    · have hph1 : sessGenPhase t = 1 := by simp only [sessGenPhase, hown, hpc1]
-                      have hph2 : sessGenPhase t2 = 5 := by simp only [sessGenPhase, hown2, hpc2]
+                    · have hph1 : sessGenPhase t = 4 := by simp only [sessGenPhase, hown, hpc1]
+                      have hph2 : sessGenPhase t2 = 8 := by simp only [sessGenPhase, hown2, hpc2]
                       simp only [SessGenBRel, hph1, hph2] at hrel
                       exact absurd hrel (by omega)
                 | @emit t2 t2' ins2 i2 e2 evs2 dm2 w2 hown2 hins2 hem2 hdm2 htail2 =>
@@ -203,7 +203,7 @@ theorem thread_couple_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
                     simp only [List.cons.injEq] at hev'
                     obtain ⟨-, rfl⟩ := hev'
                     rw [hev'']
-                    have hph1 : sessGenPhase t = 1 := by simp only [sessGenPhase, hown, hpc1]
+                    have hph1 : sessGenPhase t = 4 := by simp only [sessGenPhase, hown, hpc1]
                     obtain (⟨hpc2, rins2⟩ | ⟨hpc2, rins2⟩ | ⟨hpc2, rins2⟩ | ⟨hpc2, rins2⟩ |
                       ⟨hpc2, rins2⟩) := F.instrCases t2.pc ins2 hins2
                     · simp only [↓reduceIte] at rins2
@@ -211,7 +211,7 @@ theorem thread_couple_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
                       cases hem2 with
                       | send q2 p2 label2 channel2 released2 auth2 ai2 hAuth2 =>
                           have htj2 := sessGenBInvD_atJoin ht2 (M.code txt).joinAt
-                          have hpcj2 : (t2.atJoin (M.code txt).joinAt).pc = 1 := hpc2
+                          have hpcj2 : (t2.atJoin (M.code txt).joinAt).pc = 4 := hpc2
                           have ht2post := sessGenBInvD_emit_sendHead (w := w2) rfl htj2 hpcj2
                             (hDom' _ dm2 hdm2)
                           obtain ⟨th, th2, eh, eh', h1, h2', hB1, hB2, hr', hb1, hb2, hm1, hm2,
@@ -221,16 +221,16 @@ theorem thread_couple_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
                               (List.pairwise_cons.mp hpair1).2
                               (List.pairwise_cons.mp hpair2).2 hmem1' hmem2'
                           exact couple_lift_sessGen hiN h1 h2' hB1 hB2 hr' hb1 hb2 hm1 hm2 hs1 hs2
-                    · have hph2 : sessGenPhase t2 = 2 := by simp only [sessGenPhase, hown2, hpc2]
-                      simp only [SessGenBRel, hph1, hph2] at hrel
-                      exact absurd hrel (by omega)
-                    · have hph2 : sessGenPhase t2 = 3 := by simp only [sessGenPhase, hown2, hpc2]
-                      simp only [SessGenBRel, hph1, hph2] at hrel
-                      exact absurd hrel (by omega)
-                    · have hph2 : sessGenPhase t2 = 4 := by simp only [sessGenPhase, hown2, hpc2]
-                      simp only [SessGenBRel, hph1, hph2] at hrel
-                      exact absurd hrel (by omega)
                     · have hph2 : sessGenPhase t2 = 5 := by simp only [sessGenPhase, hown2, hpc2]
+                      simp only [SessGenBRel, hph1, hph2] at hrel
+                      exact absurd hrel (by omega)
+                    · have hph2 : sessGenPhase t2 = 6 := by simp only [sessGenPhase, hown2, hpc2]
+                      simp only [SessGenBRel, hph1, hph2] at hrel
+                      exact absurd hrel (by omega)
+                    · have hph2 : sessGenPhase t2 = 7 := by simp only [sessGenPhase, hown2, hpc2]
+                      simp only [SessGenBRel, hph1, hph2] at hrel
+                      exact absurd hrel (by omega)
+                    · have hph2 : sessGenPhase t2 = 8 := by simp only [sessGenPhase, hown2, hpc2]
                       simp only [SessGenBRel, hph1, hph2] at hrel
                       exact absurd hrel (by omega)
                 | @done _ => cases hev'
@@ -249,7 +249,7 @@ theorem thread_couple_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
             cases hem with
             | ask qq =>
                 have htj := sessGenBInvD_atJoin ht (M.code txt).joinAt
-                have hpcj : (t.atJoin (M.code txt).joinAt).pc = 1 := hpc1
+                have hpcj : (t.atJoin (M.code txt).joinAt).pc = 4 := hpc1
                 have ht1post := sessGenBInvD_emit_ask (w := w) rfl htj hpcj (hDom i dm hdm)
                 cases h2 with
                 | @silent t2 t2' ins2 evs2 dm2 w2 hown2 hins2 hs2 hdm2 htail2 =>
@@ -258,18 +258,18 @@ theorem thread_couple_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
                     · have rins2' : ins2 = .ask 0 := rins2
                       rw [rins2'] at hs2
                       cases hs2
-                    · have hph1 : sessGenPhase t = 1 := by simp only [sessGenPhase, hown, hpc1]
-                      have hph2 : sessGenPhase t2 = 2 := by simp only [sessGenPhase, hown2, hpc2]
+                    · have hph1 : sessGenPhase t = 4 := by simp only [sessGenPhase, hown, hpc1]
+                      have hph2 : sessGenPhase t2 = 5 := by simp only [sessGenPhase, hown2, hpc2]
                       simp only [SessGenBRel, hph1, hph2] at hrel
                       exact absurd hrel (by omega)
-                    · have hph1 : sessGenPhase t = 1 := by simp only [sessGenPhase, hown, hpc1]
-                      have hph2 : sessGenPhase t2 = 3 := by simp only [sessGenPhase, hown2, hpc2]
+                    · have hph1 : sessGenPhase t = 4 := by simp only [sessGenPhase, hown, hpc1]
+                      have hph2 : sessGenPhase t2 = 6 := by simp only [sessGenPhase, hown2, hpc2]
                       simp only [SessGenBRel, hph1, hph2] at hrel
                       exact absurd hrel (by omega)
                     · rw [rins2] at hs2
                       cases hs2
-                    · have hph1 : sessGenPhase t = 1 := by simp only [sessGenPhase, hown, hpc1]
-                      have hph2 : sessGenPhase t2 = 5 := by simp only [sessGenPhase, hown2, hpc2]
+                    · have hph1 : sessGenPhase t = 4 := by simp only [sessGenPhase, hown, hpc1]
+                      have hph2 : sessGenPhase t2 = 8 := by simp only [sessGenPhase, hown2, hpc2]
                       simp only [SessGenBRel, hph1, hph2] at hrel
                       exact absurd hrel (by omega)
                 | @emit t2 t2' ins2 i2 e2 evs2 dm2 w2 hown2 hins2 hem2 hdm2 htail2 =>
@@ -277,7 +277,7 @@ theorem thread_couple_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
                     simp only [List.cons.injEq] at hev'
                     obtain ⟨-, rfl⟩ := hev'
                     rw [hev'']
-                    have hph1 : sessGenPhase t = 1 := by simp only [sessGenPhase, hown, hpc1]
+                    have hph1 : sessGenPhase t = 4 := by simp only [sessGenPhase, hown, hpc1]
                     obtain (⟨hpc2, rins2⟩ | ⟨hpc2, rins2⟩ | ⟨hpc2, rins2⟩ | ⟨hpc2, rins2⟩ |
                       ⟨hpc2, rins2⟩) := F.instrCases t2.pc ins2 hins2
                     · have rins2' : ins2 = .ask 0 := rins2
@@ -285,7 +285,7 @@ theorem thread_couple_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
                       cases hem2 with
                       | ask qq2 =>
                           have htj2 := sessGenBInvD_atJoin ht2 (M.code txt).joinAt
-                          have hpcj2 : (t2.atJoin (M.code txt).joinAt).pc = 1 := hpc2
+                          have hpcj2 : (t2.atJoin (M.code txt).joinAt).pc = 4 := hpc2
                           have ht2post := sessGenBInvD_emit_ask (w := w2) rfl htj2 hpcj2
                             (hDom' _ dm2 hdm2)
                           obtain ⟨th, th2, eh, eh', h1, h2', hB1, hB2, hr', hb1, hb2, hm1, hm2,
@@ -295,16 +295,16 @@ theorem thread_couple_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
                               (List.pairwise_cons.mp hpair1).2
                               (List.pairwise_cons.mp hpair2).2 hmem1' hmem2'
                           exact couple_lift_sessGen hiN h1 h2' hB1 hB2 hr' hb1 hb2 hm1 hm2 hs1 hs2
-                    · have hph2 : sessGenPhase t2 = 2 := by simp only [sessGenPhase, hown2, hpc2]
-                      simp only [SessGenBRel, hph1, hph2] at hrel
-                      exact absurd hrel (by omega)
-                    · have hph2 : sessGenPhase t2 = 3 := by simp only [sessGenPhase, hown2, hpc2]
-                      simp only [SessGenBRel, hph1, hph2] at hrel
-                      exact absurd hrel (by omega)
-                    · have hph2 : sessGenPhase t2 = 4 := by simp only [sessGenPhase, hown2, hpc2]
-                      simp only [SessGenBRel, hph1, hph2] at hrel
-                      exact absurd hrel (by omega)
                     · have hph2 : sessGenPhase t2 = 5 := by simp only [sessGenPhase, hown2, hpc2]
+                      simp only [SessGenBRel, hph1, hph2] at hrel
+                      exact absurd hrel (by omega)
+                    · have hph2 : sessGenPhase t2 = 6 := by simp only [sessGenPhase, hown2, hpc2]
+                      simp only [SessGenBRel, hph1, hph2] at hrel
+                      exact absurd hrel (by omega)
+                    · have hph2 : sessGenPhase t2 = 7 := by simp only [sessGenPhase, hown2, hpc2]
+                      simp only [SessGenBRel, hph1, hph2] at hrel
+                      exact absurd hrel (by omega)
+                    · have hph2 : sessGenPhase t2 = 8 := by simp only [sessGenPhase, hown2, hpc2]
                       simp only [SessGenBRel, hph1, hph2] at hrel
                       exact absurd hrel (by omega)
                 | @done _ => cases hev'
@@ -324,7 +324,7 @@ theorem thread_couple_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
           cases hem with
           | send q p label channel released auth ai hAuth =>
               have htj := sessGenBInvD_atJoin ht (M.code txt).joinAt
-              have hpcj : (t.atJoin (M.code txt).joinAt).pc = 4 := hpc1
+              have hpcj : (t.atJoin (M.code txt).joinAt).pc = 7 := hpc1
               have ht1post := sessGenBInvD_emit_sendLoop (w := w) htj hpcj (hDom i dm hdm)
               cases h2 with
               | @silent t2 t2' ins2 evs2 dm2 w2 hown2 hins2 hs2 hdm2 htail2 =>
@@ -341,18 +341,18 @@ theorem thread_couple_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
                       have rins2' : ins2 = .ask 0 := rins2
                       rw [rins2'] at hs2
                       cases hs2
-                  · have hph1 : sessGenPhase t = 4 := by simp only [sessGenPhase, hown, hpc1]
-                    have hph2 : sessGenPhase t2 = 2 := by simp only [sessGenPhase, hown2, hpc2]
+                  · have hph1 : sessGenPhase t = 7 := by simp only [sessGenPhase, hown, hpc1]
+                    have hph2 : sessGenPhase t2 = 5 := by simp only [sessGenPhase, hown2, hpc2]
                     simp only [SessGenBRel, hph1, hph2] at hrel
                     exact absurd hrel (by omega)
-                  · have hph1 : sessGenPhase t = 4 := by simp only [sessGenPhase, hown, hpc1]
-                    have hph2 : sessGenPhase t2 = 3 := by simp only [sessGenPhase, hown2, hpc2]
+                  · have hph1 : sessGenPhase t = 7 := by simp only [sessGenPhase, hown, hpc1]
+                    have hph2 : sessGenPhase t2 = 6 := by simp only [sessGenPhase, hown2, hpc2]
                     simp only [SessGenBRel, hph1, hph2] at hrel
                     exact absurd hrel (by omega)
                   · rw [rins2] at hs2
                     cases hs2
-                  · have hph1 : sessGenPhase t = 4 := by simp only [sessGenPhase, hown, hpc1]
-                    have hph2 : sessGenPhase t2 = 5 := by simp only [sessGenPhase, hown2, hpc2]
+                  · have hph1 : sessGenPhase t = 7 := by simp only [sessGenPhase, hown, hpc1]
+                    have hph2 : sessGenPhase t2 = 8 := by simp only [sessGenPhase, hown2, hpc2]
                     simp only [SessGenBRel, hph1, hph2] at hrel
                     exact absurd hrel (by omega)
               | @emit t2 t2' ins2 i2 e2 evs2 dm2 w2 hown2 hins2 hem2 hdm2 htail2 =>
@@ -360,23 +360,23 @@ theorem thread_couple_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
                   simp only [List.cons.injEq] at hev'
                   obtain ⟨-, rfl⟩ := hev'
                   rw [hev'']
-                  have hph1 : sessGenPhase t = 4 := by simp only [sessGenPhase, hown, hpc1]
+                  have hph1 : sessGenPhase t = 7 := by simp only [sessGenPhase, hown, hpc1]
                   obtain (⟨hpc2, rins2⟩ | ⟨hpc2, rins2⟩ | ⟨hpc2, rins2⟩ | ⟨hpc2, rins2⟩ |
                     ⟨hpc2, rins2⟩) := F.instrCases t2.pc ins2 hins2
-                  · have hph2 : sessGenPhase t2 = 1 := by simp only [sessGenPhase, hown2, hpc2]
+                  · have hph2 : sessGenPhase t2 = 4 := by simp only [sessGenPhase, hown2, hpc2]
                     simp only [SessGenBRel, hph1, hph2] at hrel
                     exact absurd hrel (by omega)
-                  · have hph2 : sessGenPhase t2 = 2 := by simp only [sessGenPhase, hown2, hpc2]
+                  · have hph2 : sessGenPhase t2 = 5 := by simp only [sessGenPhase, hown2, hpc2]
                     simp only [SessGenBRel, hph1, hph2] at hrel
                     exact absurd hrel (by omega)
-                  · have hph2 : sessGenPhase t2 = 3 := by simp only [sessGenPhase, hown2, hpc2]
+                  · have hph2 : sessGenPhase t2 = 6 := by simp only [sessGenPhase, hown2, hpc2]
                     simp only [SessGenBRel, hph1, hph2] at hrel
                     exact absurd hrel (by omega)
                   · subst rins2
                     cases hem2 with
                     | send q2 p2 label2 channel2 released2 auth2 ai2 hAuth2 =>
                         have htj2 := sessGenBInvD_atJoin ht2 (M.code txt).joinAt
-                        have hpcj2 : (t2.atJoin (M.code txt).joinAt).pc = 4 := hpc2
+                        have hpcj2 : (t2.atJoin (M.code txt).joinAt).pc = 7 := hpc2
                         have ht2post := sessGenBInvD_emit_sendLoop (w := w2) htj2 hpcj2
                           (hDom' _ dm2 hdm2)
                         obtain ⟨th, th2, eh, eh', h1, h2', hB1, hB2, hr', hb1, hb2, hm1, hm2,
@@ -386,7 +386,7 @@ theorem thread_couple_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
                             (List.pairwise_cons.mp hpair1).2
                             (List.pairwise_cons.mp hpair2).2 hmem1' hmem2'
                         exact couple_lift_sessGen hiN h1 h2' hB1 hB2 hr' hb1 hb2 hm1 hm2 hs1 hs2
-                  · have hph2 : sessGenPhase t2 = 5 := by simp only [sessGenPhase, hown2, hpc2]
+                  · have hph2 : sessGenPhase t2 = 8 := by simp only [sessGenPhase, hown2, hpc2]
                     simp only [SessGenBRel, hph1, hph2] at hrel
                     exact absurd hrel (by omega)
               | @done _ => cases hev'

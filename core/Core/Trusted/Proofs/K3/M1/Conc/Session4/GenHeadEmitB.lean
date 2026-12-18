@@ -30,7 +30,7 @@ theorem thread_head_ask_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
     (hth : Thread z (M.code txt) hw 0 t eh) (ht : SessGenBInvD outFirst hw t)
     (hpair : eh.Pairwise (fun p q => p.1 < q.1)) (hmin : ∀ p ∈ eh, N ≤ p.1)
     (hmem : (N, .ask 0 0) ∈ eh) :
-    sessGenPhase t = 1 ∧ outFirst = false := by
+    sessGenPhase t = 4 ∧ outFirst = false := by
   obtain ⟨rest, heh⟩ := pairwise_head_eq hpair hmem hmin
   subst heh
   have htreg : ∀ r, t.reg r = 0 := sessGenBInvD_reg_zero ht
@@ -119,7 +119,7 @@ theorem thread_head_sendLoop_sessGen {M : CodeModel} {txt : String} {outFirst : 
     (hth : Thread z (M.code txt) hw 0 t eh) (ht : SessGenBInvD outFirst hw t)
     (hpair : eh.Pairwise (fun p q => p.1 < q.1)) (hmin : ∀ p ∈ eh, N ≤ p.1)
     (hmem : (N, .send 0 ⟨0, 0, v⟩ 0 false none) ∈ eh) :
-    (sessGenPhase t = 4 ∨ sessGenPhase t = 1 ∧ outFirst = true) ∧ v = 0 := by
+    (sessGenPhase t = 7 ∨ sessGenPhase t = 4 ∧ outFirst = true) ∧ v = 0 := by
   obtain ⟨rest, heh⟩ := pairwise_head_eq hpair hmem hmin
   subst heh
   have htreg : ∀ r, t.reg r = 0 := sessGenBInvD_reg_zero ht

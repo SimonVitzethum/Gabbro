@@ -19,12 +19,12 @@ open Gabbro.Core.Axiomatic
     the pending phase of the ask) and does not increase the potential. -/
 theorem termInv_emit {C : Code}
     (hInstr : ∀ pc i, C.instr pc = some i →
-      (pc = 3 ∧ i = .ask 0) ∨ (pc = 4 ∧ i = .const 3 0) ∨
-      (pc = 5 ∧ i = .const 4 10) ∨ (pc = 6 ∧ i = .const 5 1) ∨
-      (pc = 7 ∧ i = .take 1 0) ∨ (pc = 8 ∧ i = .msgPayload 2 1) ∨
-      (pc = 9 ∧ i = .branch 2 13) ∨ (pc = 10 ∧ i = .arith .add 3 3 5) ∨
-      (pc = 11 ∧ i = .arith .sub 6 4 3) ∨ (pc = 12 ∧ i = .branch 6 7) ∨
-      (pc = 13 ∧ i = .stop))
+      (pc = 7 ∧ i = .ask 0) ∨ (pc = 8 ∧ i = .const 3 0) ∨
+      (pc = 9 ∧ i = .const 4 10) ∨ (pc = 10 ∧ i = .const 5 1) ∨
+      (pc = 11 ∧ i = .take 1 0) ∨ (pc = 12 ∧ i = .msgPayload 2 1) ∨
+      (pc = 13 ∧ i = .branch 2 17) ∨ (pc = 14 ∧ i = .arith .add 3 3 5) ∨
+      (pc = 15 ∧ i = .arith .sub 6 4 3) ∨ (pc = 16 ∧ i = .branch 6 11) ∨
+      (pc = 17 ∧ i = .stop))
     {x : Execution} {hw : Hw} {t t' : TCtl} {ins : Instr} {i : Nat} {e : Ev}
     {cell w : Nat}
     (ht : termInv t) (hown : t.owed = none) (hins : C.instr t.pc = some ins)
@@ -48,11 +48,11 @@ theorem termInv_emit {C : Code}
     ⟨ho, hpc, -, -, -, -, -⟩ | ⟨p, ho, -, hpc, -, -, -, -, -⟩ |
     ⟨ho, hpc, -, -, -, -, -⟩ | ⟨p, ho, -, hpc, -, -, -, -, -, -⟩ |
     ⟨p, ho, -, hpc, -, -, -, -, -, -⟩ | ⟨ho, hpc, -, -, -, -, -⟩)
-  · -- pc = 3, the ask.
+  · -- pc = 7, the ask.
     have hie : ins = .ask 0 := by
       obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
         ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
-        hInstr 3 ins (hins' 3 hpc) <;> first | exact h2 | cases h1
+        hInstr 7 ins (hins' 7 hpc) <;> first | exact h2 | cases h1
     rw [hie] at hem
     cases hem with
     | ask q =>
@@ -63,7 +63,7 @@ theorem termInv_emit {C : Code}
       · intro r; exact hrel r
       · intro r hr; exact hmsg r hr
       · intro r h2 h3 h4 h5 h6; exact hregout r h2 h3 h4 h5 h6
-      · exact Or.inr (by simp only [TCtl.next, TCtl.atJoin, hpc]; exact Nat.le_add_right 4 2)
+      · exact Or.inr (by simp only [TCtl.next, TCtl.atJoin, hpc]; omega)
       · refine Or.inr (Or.inl ⟨⟨ins, _, _, cell, w, false⟩, rfl, hie, ?_, ?_, ?_⟩)
         · simp only [TCtl.next, TCtl.atJoin, hpc]
         · intro r; exact hreg r
@@ -75,68 +75,68 @@ theorem termInv_emit {C : Code}
   · have hie : ins = .const 3 0 := by
       obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
         ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
-        hInstr 4 ins (hins' 4 hpc) <;> first | exact h2 | cases h1
+        hInstr 8 ins (hins' 8 hpc) <;> first | exact h2 | cases h1
     rw [hie] at hem; cases hem
   · exact (Option.some_ne_none p (ho.symm.trans hown)).elim
   · have hie : ins = .const 4 10 := by
       obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
         ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
-        hInstr 5 ins (hins' 5 hpc) <;> first | exact h2 | cases h1
+        hInstr 9 ins (hins' 9 hpc) <;> first | exact h2 | cases h1
     rw [hie] at hem; cases hem
   · exact (Option.some_ne_none p (ho.symm.trans hown)).elim
   · have hie : ins = .const 5 1 := by
       obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
         ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
-        hInstr 6 ins (hins' 6 hpc) <;> first | exact h2 | cases h1
+        hInstr 10 ins (hins' 10 hpc) <;> first | exact h2 | cases h1
     rw [hie] at hem; cases hem
   · exact (Option.some_ne_none p (ho.symm.trans hown)).elim
   · have hie : ins = .take 1 0 := by
       obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
         ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
-        hInstr 7 ins (hins' 7 hpc) <;> first | exact h2 | cases h1
+        hInstr 11 ins (hins' 11 hpc) <;> first | exact h2 | cases h1
     rw [hie] at hem; cases hem
   · exact (Option.some_ne_none p (ho.symm.trans hown)).elim
   · have hie : ins = .msgPayload 2 1 := by
       obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
         ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
-        hInstr 8 ins (hins' 8 hpc) <;> first | exact h2 | cases h1
+        hInstr 12 ins (hins' 12 hpc) <;> first | exact h2 | cases h1
     rw [hie] at hem; cases hem
   · exact (Option.some_ne_none p (ho.symm.trans hown)).elim
-  · have hie : ins = .branch 2 13 := by
+  · have hie : ins = .branch 2 17 := by
       obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
         ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
-        hInstr 9 ins (hins' 9 hpc) <;> first | exact h2 | cases h1
+        hInstr 13 ins (hins' 13 hpc) <;> first | exact h2 | cases h1
     rw [hie] at hem; cases hem
   · exact (Option.some_ne_none p (ho.symm.trans hown)).elim
   · have hie : ins = .arith .add 3 3 5 := by
       obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
         ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
-        hInstr 10 ins (hins' 10 hpc) <;> first | exact h2 | cases h1
+        hInstr 14 ins (hins' 14 hpc) <;> first | exact h2 | cases h1
     rw [hie] at hem; cases hem
   · exact (Option.some_ne_none p (ho.symm.trans hown)).elim
   · have hie : ins = .stop := by
       obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
         ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
-        hInstr 13 ins (hins' 13 hpc) <;> first | exact h2 | cases h1
+        hInstr 17 ins (hins' 17 hpc) <;> first | exact h2 | cases h1
     rw [hie] at hem; cases hem
   · exact (Option.some_ne_none p (ho.symm.trans hown)).elim
   · have hie : ins = .arith .sub 6 4 3 := by
       obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
         ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
-        hInstr 11 ins (hins' 11 hpc) <;> first | exact h2 | cases h1
+        hInstr 15 ins (hins' 15 hpc) <;> first | exact h2 | cases h1
     rw [hie] at hem; cases hem
   · exact (Option.some_ne_none p (ho.symm.trans hown)).elim
-  · have hie : ins = .branch 6 7 := by
+  · have hie : ins = .branch 6 11 := by
       obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
         ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
-        hInstr 12 ins (hins' 12 hpc) <;> first | exact h2 | cases h1
+        hInstr 16 ins (hins' 16 hpc) <;> first | exact h2 | cases h1
     rw [hie] at hem; cases hem
   · exact (Option.some_ne_none p (ho.symm.trans hown)).elim
   · exact (Option.some_ne_none p (ho.symm.trans hown)).elim
   · have hie : ins = .stop := by
       obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
         ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
-        hInstr 13 ins (hins' 13 hpc) <;> first | exact h2 | cases h1
+        hInstr 17 ins (hins' 17 hpc) <;> first | exact h2 | cases h1
     rw [hie] at hem; cases hem
 
 

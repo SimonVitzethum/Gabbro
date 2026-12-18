@@ -168,11 +168,11 @@ theorem sessGenPhase_tick_pair {outFirst : Bool} {hw : Hw} {t : TCtl} {p : Pendi
     phases `2`, `3`, `4`, `5`, `2` at the post-instruction address. -/
 theorem sessGenPhase_touch_pair {outFirst : Bool} {hw : Hw} {t : TCtl} {p : Pending}
     (ht : SessGenBInvD outFirst hw t) (h0 : t.owed = some p) (htk : p.ticked = true) :
-    (sessGenPhase t = 11 ∧ sessGenPhase { t with owed := none } = 2 ∧ t.pc = 2) ∨
-    (sessGenPhase t = 13 ∧ sessGenPhase { t with owed := none } = 3 ∧ t.pc = 3) ∨
-    (sessGenPhase t = 15 ∧ sessGenPhase { t with owed := none } = 4 ∧ t.pc = 4) ∨
-    (sessGenPhase t = 17 ∧ sessGenPhase { t with owed := none } = 5 ∧ t.pc = 5) ∨
-    (sessGenPhase t = 19 ∧ sessGenPhase { t with owed := none } = 2 ∧ t.pc = 2) := by
+    (sessGenPhase t = 11 ∧ sessGenPhase { t with owed := none } = 5 ∧ t.pc = 5) ∨
+    (sessGenPhase t = 13 ∧ sessGenPhase { t with owed := none } = 6 ∧ t.pc = 6) ∨
+    (sessGenPhase t = 15 ∧ sessGenPhase { t with owed := none } = 7 ∧ t.pc = 7) ∨
+    (sessGenPhase t = 17 ∧ sessGenPhase { t with owed := none } = 8 ∧ t.pc = 8) ∨
+    (sessGenPhase t = 19 ∧ sessGenPhase { t with owed := none } = 5 ∧ t.pc = 5) := by
   rcases sessGenBInvD_phase ht with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h
   · obtain ⟨-, -, hn⟩ := h
     rw [h0] at hn

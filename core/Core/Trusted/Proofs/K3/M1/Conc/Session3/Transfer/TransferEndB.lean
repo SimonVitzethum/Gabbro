@@ -347,11 +347,11 @@ theorem sess_thread_transfer_append_end {M : CodeModel} {txt : String} (F : Sess
         | here => cases huo
         | silent dm2 w2 hown2 hins2 hs2 hdm2 hsub2 => cases hown2
       | cons p0 evs1 =>
-        set t'jump : TCtl := { t with pc := 2 } with ht'jumpdef
+        set t'jump : TCtl := { t with pc := 5 } with ht'jumpdef
         have hs' : Silent y h.hash 0 (nextIndex y evs)
-            (t.atJoin (M.code txt).joinAt) (Instr.jump 2) t'jump := by
+            (t.atJoin (M.code txt).joinAt) (Instr.jump 5) t'jump := by
           rw [sess_atJoin_eq_of_ctl_nil hctl]
-          exact Silent.jump 2
+          exact Silent.jump 5
         have hsucc := sessBInv_silent_jump ht' hs' (dm := 0) (w := w)
         cases hs with
         | jump k =>
@@ -359,21 +359,21 @@ theorem sess_thread_transfer_append_end {M : CodeModel} {txt : String} (F : Sess
           have hsZ : Silent (Execution.ofList (evList y ++ tail') (M.initDom txt) none)
               h.hash 0 (nextIndex (Execution.ofList (evList y ++ tail') (M.initDom txt) none)
                 ((p0 :: evs1) ++ idxList (evList y).length tail')) t
-              (Instr.jump 2) t'jump :=
-            Silent.jump 2
-          have hinstr : (M.code txt).instr t.pc = some (Instr.jump 2) := by
+              (Instr.jump 5) t'jump :=
+            Silent.jump 5
+          have hinstr : (M.code txt).instr t.pc = some (Instr.jump 5) := by
             rw [hpc1]
             exact F.instrJump
           rcases hrel' with rfl | ⟨p1, p2, hs1, -, hinsEq, htkEq, hviewEq, htouchEq,
             hcellEq, htuEq, -⟩
           · exact ⟨t, tail', Or.inl rfl,
               sess_thread_silent_of_plain hctl hown hinstr hsZ (hdomZ _ hY' _) hth', hY', htailne, hP'⟩
-          · have hp1 : p1 = ⟨Instr.jump 2, t.view (Instr.jump 2),
-                t.touchOf t'jump (Instr.jump 2), h.timingCell 0, w, false⟩ :=
+          · have hp1 : p1 = ⟨Instr.jump 5, t.view (Instr.jump 5),
+                t.touchOf t'jump (Instr.jump 5), h.timingCell 0, w, false⟩ :=
               (Option.some.inj hs1).symm
             subst hp1
-            have hp2 : p2 = ⟨Instr.jump 2, t.view (Instr.jump 2),
-                t.touchOf t'jump (Instr.jump 2), h.timingCell 0, p2.w, false⟩ := by
+            have hp2 : p2 = ⟨Instr.jump 5, t.view (Instr.jump 5),
+                t.touchOf t'jump (Instr.jump 5), h.timingCell 0, p2.w, false⟩ := by
               cases p2 with
               | mk pi pv pt pcell pw ptk =>
                 simp only [Pending.mk.injEq]

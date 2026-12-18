@@ -150,7 +150,7 @@ theorem pm_heldList_nil {x : Execution} {qlab : Nat → Nat}
     is empty. -/
 theorem pm_holds_none {M : CodeModel} {p : String} {qlab : Nat → Nat}
     (hInstr : PmInstrTable (M.code p))
-    (hentry0 : ∀ c, c ≠ 2 → (M.code p).entry c = 1) (hentry2 : (M.code p).entry 2 = 8)
+    (hentry0 : ∀ c, c ≠ 2 → (M.code p).entry c = 4) (hentry2 : (M.code p).entry 2 = 11)
     (hout : ∀ c, (M.decl p).outside c = false)
     (hlabel : ∀ q, labelOfText p q = qlab q) {h : Hw} (hcpu : h.cpuFaults = false)
     {x : Execution} (hx : M.execsB p h x) (c : Ctx) (hh : Handle) (i : Nat) :
@@ -207,9 +207,9 @@ theorem pm_holds_none {M : CodeModel} {p : String} {qlab : Nat → Nat}
       cases hmem
     all_goals cases heq
 
-/-- The table of a `p_preempt`-shaped code spawns only at address `3`. -/
+/-- The table of a `p_preempt`-shaped code spawns only at address `6`. -/
 theorem pm_table_spawn {C : Code} (hInstr : PmInstrTable C) :
-    ∀ pc i, C.instr pc = some i → (∃ r d, i = .spawn r d) → pc = 3 := by
+    ∀ pc i, C.instr pc = some i → (∃ r d, i = .spawn r d) → pc = 6 := by
   intro pc i hi hsp
   rcases hInstr pc i hi with ⟨hpc, hi2⟩ | ⟨hpc, hi2⟩ | ⟨hpc, -⟩ | ⟨hpc, hi2⟩ | ⟨hpc, hi2⟩ |
     ⟨hpc, hi2⟩ | ⟨hpc, hi2⟩ | ⟨hpc, hi2⟩ | ⟨hpc, hi2⟩
@@ -240,14 +240,14 @@ theorem pm_table_spawn {C : Code} (hInstr : PmInstrTable C) :
     cases hid
 
 /-- The program-counter successor steps of a `p_preempt` table stay in the pre-spawn
-    addresses `1, 2, 3` before the spawn at `3` and in the post-spawn addresses
-    `4, 5, 6, 7` from the spawn on. -/
+    addresses `4, 5, 6` before the spawn at `6` and in the post-spawn addresses
+    `7, 8, 9, 10` from the spawn on. -/
 theorem pm_table_step {C : Code} (hInstr : PmInstrTable C) :
     ∀ pc i, C.instr pc = some i → ∀ pc', PcNext i pc pc' →
-      ((pc = 1 ∨ pc = 2 ∨ pc = 3) ∧ pc ≠ 3 → pc' = 1 ∨ pc' = 2 ∨ pc' = 3) ∧
-      (pc = 3 → pc' = 4 ∨ pc' = 5 ∨ pc' = 6 ∨ pc' = 7) ∧
-      ((pc = 4 ∨ pc = 5 ∨ pc = 6 ∨ pc = 7) →
-        pc' = 4 ∨ pc' = 5 ∨ pc' = 6 ∨ pc' = 7) := by
+      ((pc = 4 ∨ pc = 5 ∨ pc = 6) ∧ pc ≠ 6 → pc' = 4 ∨ pc' = 5 ∨ pc' = 6) ∧
+      (pc = 6 → pc' = 7 ∨ pc' = 8 ∨ pc' = 9 ∨ pc' = 10) ∧
+      ((pc = 7 ∨ pc = 8 ∨ pc = 9 ∨ pc = 10) →
+        pc' = 7 ∨ pc' = 8 ∨ pc' = 9 ∨ pc' = 10) := by
   intro pc i hi pc' hpcn
   rcases hInstr pc i hi with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
     ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>

@@ -42,7 +42,7 @@ theorem pm_seg_preempt_aux {M : CodeModel} (hE : M.elaborate = elaborateText) {h
       OmRun4 (impl M p_preempt h) [0] s1 omObs s →
       omObs = omLabels.filter (impl M p_preempt h).shown →
       Releases (impl M p_preempt h) 0 omObs = false →
-      PmInv s → (s.ctl 0).pc = 5 →
+      PmInv s → (s.ctl 0).pc = 8 →
       omLabels.length + ls.length + 1 = N →
       Path (impl M p_preempt h) (fun _ _ => True) s ls t →
       ∃ t' obs, IRun (impl M p_preempt h) (fun c => ¬ Done (impl M p_preempt h) c t')
@@ -125,7 +125,7 @@ theorem pm_seg_preempt_aux {M : CodeModel} (hE : M.elaborate = elaborateText) {h
           ⟨cell, wt, hlab, hpcKeep⟩
         · -- the overwriting const closes the unit by split
           subst hlab
-          have hvpc6 : (u.ctl 0).pc = 6 := by
+          have hvpc6 : (u.ctl 0).pc = 9 := by
             rcases hpc1 with ⟨h2, -⟩ | ⟨h2, h3⟩
             · omega
             · exact h3
@@ -235,7 +235,7 @@ theorem pm_seg_preempt_aux {M : CodeModel} (hE : M.elaborate = elaborateText) {h
           exact Bool.false_ne_true (hend2.symm.trans hendTrue)
         · -- receive: into the foreign run
           subst hlab
-          have hpcu : (u.ctl 0).pc = 5 := (hpcKeep 0).trans hpc
+          have hpcu : (u.ctl 0).pc = 8 := (hpcKeep 0).trans hpc
           have e1 : ([(some (.env (.recv c m), false) :
               Option (impl M p_preempt h).Label)].filter
               (impl M p_preempt h).shown) =
@@ -328,7 +328,7 @@ theorem pm_seg_preempt_aux {M : CodeModel} (hE : M.elaborate = elaborateText) {h
           exact FamB.hoist_append_left hhoist'
         · -- write-back: into the foreign run
           subst hlab
-          have hpcu : (u.ctl 0).pc = 5 := (hpcKeep 0).trans hpc
+          have hpcu : (u.ctl 0).pc = 8 := (hpcKeep 0).trans hpc
           have e1 : ([(some (.env (.writeBack x), false) :
               Option (impl M p_preempt h).Label)].filter
               (impl M p_preempt h).shown) =
@@ -369,7 +369,7 @@ theorem pm_seg_preempt_aux {M : CodeModel} (hE : M.elaborate = elaborateText) {h
           exact heq ▸ hhoist'
         · -- transient run: into the foreign run
           subst hlab
-          have hpcu : (u.ctl 0).pc = 5 := (hpcKeep 0).trans hpc
+          have hpcu : (u.ctl 0).pc = 8 := (hpcKeep 0).trans hpc
           have e1 : ([(some (.spec c pc n 0 0 sc ds, false) :
               Option (impl M p_preempt h).Label)].filter
               (impl M p_preempt h).shown) =
@@ -411,7 +411,7 @@ theorem pm_seg_preempt_aux {M : CodeModel} (hE : M.elaborate = elaborateText) {h
           exact heq ▸ hhoist'
         · -- noise: into the foreign run
           subst hlab
-          have hpcu : (u.ctl 0).pc = 5 := (hpcKeep 0).trans hpc
+          have hpcu : (u.ctl 0).pc = 8 := (hpcKeep 0).trans hpc
           have e1 : ([(some (FamB.f1NoiseLabel cell wt) :
               Option (impl M p_preempt h).Label)].filter
               (impl M p_preempt h).shown) =

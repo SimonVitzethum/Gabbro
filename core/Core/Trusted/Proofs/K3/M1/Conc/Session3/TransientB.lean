@@ -265,18 +265,18 @@ theorem sess_transientB_transfer_append {M : CodeModel} {txt : String}
       subst rins
       cases hsil with
       | jump k =>
-        have hview : t2.view (Instr.jump 2) = t.view (Instr.jump 2) := by
-          have h1 : t2.view (Instr.jump 2) = ⟨t2.pc, t2.reg, 0, []⟩ := rfl
-          have h2 : t.view (Instr.jump 2) = ⟨t.pc, t.reg, 0, []⟩ := rfl
+        have hview : t2.view (Instr.jump 5) = t.view (Instr.jump 5) := by
+          have h1 : t2.view (Instr.jump 5) = ⟨t2.pc, t2.reg, 0, []⟩ := rfl
+          have h2 : t.view (Instr.jump 5) = ⟨t.pc, t.reg, 0, []⟩ := rfl
           rw [h1, h2, hpc, show t2.reg = t.reg from funext hreg]
         rw [← hview]
-        have htouch : t2.touchOf {t2 with pc := 2} (Instr.jump 2) =
-            t.touchOf {t with pc := 2} (Instr.jump 2) := by
-          show (⟨t2.pc, 2, 0, t2.reg, t2.reg, [], 0⟩ : Touch) =
-            ⟨t.pc, 2, 0, t.reg, t.reg, [], 0⟩
+        have htouch : t2.touchOf {t2 with pc := 5} (Instr.jump 5) =
+            t.touchOf {t with pc := 5} (Instr.jump 5) := by
+          show (⟨t2.pc, 5, 0, t2.reg, t2.reg, [], 0⟩ : Touch) =
+            ⟨t.pc, 5, 0, t.reg, t.reg, [], 0⟩
           rw [hpc, show t2.reg = t.reg from funext hreg]
         refine TransientB.silent lab (by rw [hpc]; exact hinstr) htrans hpass
-          (Silent.jump 2) ?_
+          (Silent.jump 5) ?_
         rw [hview, htouch]
         apply ih
         · rfl

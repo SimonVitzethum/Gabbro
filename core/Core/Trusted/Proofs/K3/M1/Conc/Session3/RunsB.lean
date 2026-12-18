@@ -25,19 +25,19 @@ def SessBInv (t : TCtl) : Prop :=
   (∀ r, r ≠ 2 → t.reg r = 0) ∧ t.reg 2 < 2 ^ 64 ∧ (∀ r, t.lab r = 0) ∧
   (∀ r, t.msgLab r = 0) ∧ t.ctl = [] ∧ (∀ r, r ≠ 1 → t.msg r = none) ∧
   (∀ p m, t.msg 1 = some (p, m) → m.qid = 0 ∧ m.label = 0 ∧ m.payload < 2 ^ 64) ∧
-  ((t.owed = none ∧ (t.pc = 1 ∨ t.pc = 2 ∨ t.pc = 3 ∨ t.pc = 4 ∨ t.pc = 5)) ∨
-   (∃ p, t.owed = some p ∧ p.ins = .ask 0 ∧ p.ticked = false ∧ t.pc = 2) ∨
-   (∃ p, t.owed = some p ∧ p.ins = .ask 0 ∧ p.ticked = true ∧ t.pc = 2) ∨
-   (∃ p, t.owed = some p ∧ p.ins = .take 1 0 ∧ p.ticked = false ∧ t.pc = 3) ∨
-   (∃ p, t.owed = some p ∧ p.ins = .take 1 0 ∧ p.ticked = true ∧ t.pc = 3) ∨
-   (∃ p, t.owed = some p ∧ p.ins = .msgPayload 2 1 ∧ p.ticked = false ∧ t.pc = 4) ∨
-   (∃ p, t.owed = some p ∧ p.ins = .msgPayload 2 1 ∧ p.ticked = true ∧ t.pc = 4) ∨
+  ((t.owed = none ∧ (t.pc = 4 ∨ t.pc = 5 ∨ t.pc = 6 ∨ t.pc = 7 ∨ t.pc = 8)) ∨
+   (∃ p, t.owed = some p ∧ p.ins = .ask 0 ∧ p.ticked = false ∧ t.pc = 5) ∨
+   (∃ p, t.owed = some p ∧ p.ins = .ask 0 ∧ p.ticked = true ∧ t.pc = 5) ∨
+   (∃ p, t.owed = some p ∧ p.ins = .take 1 0 ∧ p.ticked = false ∧ t.pc = 6) ∨
+   (∃ p, t.owed = some p ∧ p.ins = .take 1 0 ∧ p.ticked = true ∧ t.pc = 6) ∨
+   (∃ p, t.owed = some p ∧ p.ins = .msgPayload 2 1 ∧ p.ticked = false ∧ t.pc = 7) ∨
+   (∃ p, t.owed = some p ∧ p.ins = .msgPayload 2 1 ∧ p.ticked = true ∧ t.pc = 7) ∨
    (∃ p, t.owed = some p ∧ p.ins = .send 0 2 0 0 false none ∧ p.ticked = false ∧
-     t.pc = 5) ∨
+     t.pc = 8) ∨
    (∃ p, t.owed = some p ∧ p.ins = .send 0 2 0 0 false none ∧ p.ticked = true ∧
-     t.pc = 5) ∨
-   (∃ p, t.owed = some p ∧ p.ins = .jump 2 ∧ p.ticked = false ∧ t.pc = 2) ∨
-   ∃ p, t.owed = some p ∧ p.ins = .jump 2 ∧ p.ticked = true ∧ t.pc = 2)
+     t.pc = 8) ∨
+   (∃ p, t.owed = some p ∧ p.ins = .jump 5 ∧ p.ticked = false ∧ t.pc = 5) ∨
+   ∃ p, t.owed = some p ∧ p.ins = .jump 5 ∧ p.ticked = true ∧ t.pc = 5)
 
 /-- An event of a thread of the session body. -/
 def SessAllowedBEv (c : Ctx) (e : Ev) : Prop :=
@@ -45,7 +45,7 @@ def SessAllowedBEv (c : Ctx) (e : Ev) : Prop :=
   (∃ d rd, e = .tick c d rd) ∨ (∃ cell w, e = .touch c cell w) ∨
   (∃ m, e = .recv c m) ∨ e = .crash ∨
   ∃ pc n cell w sc ds, e = .spec c pc n cell w sc ds ∧
-    (pc = 1 ∨ pc = 2 ∨ pc = 3 ∨ pc = 4 ∨ pc = 5)
+    (pc = 4 ∨ pc = 5 ∨ pc = 6 ∨ pc = 7 ∨ pc = 8)
 
 /-- An event of an execution of the session body. -/
 def SessBEventForm (e : Ev) : Prop :=
@@ -53,7 +53,7 @@ def SessBEventForm (e : Ev) : Prop :=
   (∃ d rd, e = .tick 0 d rd) ∨ (∃ cell w, e = .touch 0 cell w) ∨
   (∃ m, e = .recv 0 m ∧ m.label = 0 ∧ m.payload < 2 ^ 64) ∨ e = .crash ∨
   (∃ pc n cell w sc ds, e = .spec 0 pc n cell w sc ds ∧
-    (pc = 1 ∨ pc = 2 ∨ pc = 3 ∨ pc = 4 ∨ pc = 5)) ∨
+    (pc = 4 ∨ pc = 5 ∨ pc = 6 ∨ pc = 7 ∨ pc = 8)) ∨
   (∃ l v, e = .fault l v) ∨ (∃ cell w, e = .noise cell w) ∨ ∃ l, e = .writeBack l
 
 /-- The starting control of every context of a session text keeps the invariant. -/
@@ -127,7 +127,7 @@ theorem thread_sess_class {M : CodeModel} {txt : String} (F : SessFacts M txt)
             simp only [Option.some.injEq, Prod.mk.injEq] at h2
             obtain ⟨rfl, rfl⟩ := h2
             exact ⟨hqid0, hlabm, hpaym⟩
-          · show t.pc + 1 = 3
+          · show t.pc + 1 = 6
             rw [hpc]
         | takeNone m q _ =>
           refine ih ⟨hreg, hreg2, hlab, ?_, hctl', ?_, ?_,
@@ -146,7 +146,7 @@ theorem thread_sess_class {M : CodeModel} {txt : String} (F : SessFacts M txt)
             exact hmsg r hr
           · intro pp mm h
             cases h
-          · show t.pc + 1 = 3
+          · show t.pc + 1 = 6
             rw [hpc]
       · rw [rins] at hs
         cases hs with
@@ -173,7 +173,7 @@ theorem thread_sess_class {M : CodeModel} {txt : String} (F : SessFacts M txt)
                   hctlLab, joinLabel_zero_zero]
             · simp only [TCtl.put, TCtl.next, hr2, ↓reduceIte]
               exact hlab r
-          · show t.pc + 1 = 4
+          · show t.pc + 1 = 7
             rw [hpc]
       · rw [rins] at hs
         cases hs
@@ -225,7 +225,7 @@ theorem thread_sess_class {M : CodeModel} {txt : String} (F : SessFacts M txt)
           · exact Or.inl (by rw [hreg0])
           · refine ih ⟨hreg, hreg2, hlab, hmsgLab, hctl', hmsg, hmsg1,
               Or.inr (Or.inl ⟨_, rfl, rins, rfl, ?_⟩)⟩ q hq
-            show t.pc + 1 = 2
+            show t.pc + 1 = 5
             rw [hpc]
       · rw [rins] at hem
         cases hem
@@ -244,7 +244,7 @@ theorem thread_sess_class {M : CodeModel} {txt : String} (F : SessFacts M txt)
           · refine ih ⟨hreg, hreg2, hlab, hmsgLab, hctl', hmsg, hmsg1,
               Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
                 ⟨_, rfl, rins, rfl, ?_⟩)))))))⟩ q hq
-            show t.pc + 1 = 5
+            show t.pc + 1 = 8
             rw [hpc]
       · rw [rins] at hem
         cases hem

@@ -352,11 +352,11 @@ theorem termSegInv_act {u0 : CSys} {h0 : List Choice} {hw : Hw} (hf : hw.faults 
       cases hstep with
       | act hfin hout hstarted hended hinstr hexec =>
         rw [hpc, term_instr_elab] at hinstr
-        simp only [show ¬((13 : Nat) = 3) by omega, show ¬((13 : Nat) = 4) by omega,
-          show ¬((13 : Nat) = 5) by omega, show ¬((13 : Nat) = 6) by omega,
-          show ¬((13 : Nat) = 7) by omega, show ¬((13 : Nat) = 8) by omega,
-          show ¬((13 : Nat) = 9) by omega, show ¬((13 : Nat) = 10) by omega,
-          show ¬((13 : Nat) = 11) by omega, show ¬((13 : Nat) = 12) by omega, ↓reduceIte,
+        simp only [show ¬((17 : Nat) = 7) by omega, show ¬((17 : Nat) = 8) by omega,
+          show ¬((17 : Nat) = 9) by omega, show ¬((17 : Nat) = 10) by omega,
+          show ¬((17 : Nat) = 11) by omega, show ¬((17 : Nat) = 12) by omega,
+          show ¬((17 : Nat) = 13) by omega, show ¬((17 : Nat) = 14) by omega,
+          show ¬((17 : Nat) = 15) by omega, show ¬((17 : Nat) = 16) by omega, ↓reduceIte,
           Option.some.injEq] at hinstr
         subst hinstr
         cases hexec

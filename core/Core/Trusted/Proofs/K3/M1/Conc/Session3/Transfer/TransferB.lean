@@ -306,26 +306,26 @@ theorem sess_thread_transfer_append {M : CodeModel} {txt : String} (F : SessFact
       have hsucc := sessBInv_silent_jump ht' hs (dm := 0) (w := w)
       cases hs with
       | jump k =>
-        set t'jump : TCtl := { t.atJoin (M.code txt).joinAt with pc := 2 } with ht'jumpdef
+        set t'jump : TCtl := { t.atJoin (M.code txt).joinAt with pc := 5 } with ht'jumpdef
         obtain ⟨tu', tail', hrel', hth', hY', htailne, hP'⟩ := ih hsucc hev
         have hsZ : Silent (Execution.ofList (evList y ++ tail') (M.initDom txt) none)
             h.hash 0 (nextIndex (Execution.ofList (evList y ++ tail') (M.initDom txt) none)
               (evs ++ idxList (evList y).length tail')) (t.atJoin (M.code txt).joinAt)
-            (Instr.jump 2) t'jump :=
-          Silent.jump 2
-        have hinstr : (M.code txt).instr t.pc = some (Instr.jump 2) := by
+            (Instr.jump 5) t'jump :=
+          Silent.jump 5
+        have hinstr : (M.code txt).instr t.pc = some (Instr.jump 5) := by
           rw [hpc1]
           exact F.instrJump
         rcases hrel' with rfl | ⟨p1, p2, hs1, -, hinsEq, htkEq, hviewEq, htouchEq,
           hcellEq, htuEq, -⟩
         · exact ⟨t, tail', Or.inl rfl,
             Thread.silent 0 w hown hinstr hsZ (hdomZ _ hY' _) hth', hY', htailne, hP'⟩
-        · have hp1 : p1 = ⟨Instr.jump 2, t.view (Instr.jump 2),
-              t.touchOf t'jump (Instr.jump 2), h.timingCell 0, w, false⟩ :=
+        · have hp1 : p1 = ⟨Instr.jump 5, t.view (Instr.jump 5),
+              t.touchOf t'jump (Instr.jump 5), h.timingCell 0, w, false⟩ :=
             (Option.some.inj hs1).symm
           subst hp1
-          have hp2 : p2 = ⟨Instr.jump 2, t.view (Instr.jump 2),
-              t.touchOf t'jump (Instr.jump 2), h.timingCell 0, p2.w, false⟩ := by
+          have hp2 : p2 = ⟨Instr.jump 5, t.view (Instr.jump 5),
+              t.touchOf t'jump (Instr.jump 5), h.timingCell 0, p2.w, false⟩ := by
             cases p2 with
             | mk pi pv pt pcell pw ptk =>
               simp only [Pending.mk.injEq]

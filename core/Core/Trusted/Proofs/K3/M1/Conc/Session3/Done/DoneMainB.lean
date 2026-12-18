@@ -26,7 +26,7 @@ open Gabbro.Core.Goal
 theorem sess_take_provider {M : CodeModel} {txt : String} (F : SessFacts M txt)
     {hw : Hw} :
     ∀ {L' : List Ev} {u' : TCtl}, (∀ e ∈ L', SessBEventForm e) →
-      SessTakeMode L' → SessBInv u' → u'.owed = none → u'.pc = 2 →
+      SessTakeMode L' → SessBInv u' → u'.owed = none → u'.pc = 5 →
       ∃ tail, Thread (Execution.ofList (L' ++ tail) (M.initDom txt) none)
           (M.code txt) hw 0 u' (idxList L'.length tail) ∧
         (∀ e ∈ tail, SessYEvForm e) ∧

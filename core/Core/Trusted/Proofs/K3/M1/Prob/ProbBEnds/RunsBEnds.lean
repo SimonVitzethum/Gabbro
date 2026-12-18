@@ -12,7 +12,7 @@ open Gabbro.Core.Axiomatic
 /-!
   Machine-B classification of `p_ends` (assignment K3-W8, continuation r4): the thread
   of context `0` asks question `0` once, takes its answer, branches on the payload to
-  the stop, or to the sending loop (`take`, `send`, `jump`) at address `7`, which it
+  the stop, or to the sending loop (`take`, `send`, `jump`) at address `11`, which it
   may repeat without bound. The invariant is a phase disjunction over the program
   counter and the owed instruction; in the loop phases it remembers that a nonzero
   answer to question `0` stands in the execution (`endsBadRecv`), and the message
@@ -43,40 +43,40 @@ def endsInvX (x : Execution) (t : TCtl) : Prop :=
   (∀ r, t.cap r = noHandle) ∧ (∀ r, t.capLab r = 0) ∧ (∀ r, t.rel r = false) ∧
   (∀ r, r ≠ 1 → t.msg r = none) ∧ (∀ r, r ≠ 2 → t.reg r = 0) ∧
   (∀ j m, t.msg 1 = some (j, m) → m.qid = 0 ∧ x.event j = some (.recv 0 m)) ∧
-  ((t.owed = none ∧ t.pc = 2 ∧ t.reg 2 = 0 ∧ t.msg 1 = none) ∨
-   (∃ p, t.owed = some p ∧ p.ins = .ask 0 ∧ t.pc = 3 ∧ t.reg 2 = 0 ∧ t.msg 1 = none) ∨
-   (t.owed = none ∧ t.pc = 3 ∧ t.reg 2 = 0 ∧ t.msg 1 = none) ∨
-   (∃ p, t.owed = some p ∧ p.ins = .take 1 0 ∧ t.pc = 4 ∧ t.reg 2 = 0 ∧ endsMsg1 t) ∨
-   (t.owed = none ∧ t.pc = 4 ∧ t.reg 2 = 0 ∧ endsMsg1 t) ∨
-   (∃ p, t.owed = some p ∧ p.ins = .msgPayload 2 1 ∧ t.pc = 5 ∧
+  ((t.owed = none ∧ t.pc = 6 ∧ t.reg 2 = 0 ∧ t.msg 1 = none) ∨
+   (∃ p, t.owed = some p ∧ p.ins = .ask 0 ∧ t.pc = 7 ∧ t.reg 2 = 0 ∧ t.msg 1 = none) ∨
+   (t.owed = none ∧ t.pc = 7 ∧ t.reg 2 = 0 ∧ t.msg 1 = none) ∨
+   (∃ p, t.owed = some p ∧ p.ins = .take 1 0 ∧ t.pc = 8 ∧ t.reg 2 = 0 ∧ endsMsg1 t) ∨
+   (t.owed = none ∧ t.pc = 8 ∧ t.reg 2 = 0 ∧ endsMsg1 t) ∨
+   (∃ p, t.owed = some p ∧ p.ins = .msgPayload 2 1 ∧ t.pc = 9 ∧
      t.reg 2 = endsPayload t ∧ endsMsg1 t) ∨
-   (t.owed = none ∧ t.pc = 5 ∧ t.reg 2 = endsPayload t ∧ endsMsg1 t) ∨
-   (∃ p, t.owed = some p ∧ p.ins = .branch 2 7 ∧ t.pc = 7 ∧ t.reg 2 ≠ 0 ∧
+   (t.owed = none ∧ t.pc = 9 ∧ t.reg 2 = endsPayload t ∧ endsMsg1 t) ∨
+   (∃ p, t.owed = some p ∧ p.ins = .branch 2 11 ∧ t.pc = 11 ∧ t.reg 2 ≠ 0 ∧
      t.reg 2 = endsPayload t ∧ endsMsg1 t ∧ endsBadRecv x) ∨
-   (t.owed = none ∧ t.pc = 7 ∧ t.reg 2 ≠ 0 ∧ endsMsg1 t ∧ endsBadRecv x) ∨
-   (∃ p, t.owed = some p ∧ p.ins = .branch 2 7 ∧ t.pc = 6 ∧ t.reg 2 = 0 ∧
+   (t.owed = none ∧ t.pc = 11 ∧ t.reg 2 ≠ 0 ∧ endsMsg1 t ∧ endsBadRecv x) ∨
+   (∃ p, t.owed = some p ∧ p.ins = .branch 2 11 ∧ t.pc = 10 ∧ t.reg 2 = 0 ∧
      endsMsg1 t) ∨
-   (t.owed = none ∧ t.pc = 6 ∧ t.reg 2 = 0 ∧ endsMsg1 t) ∨
-   (∃ p, t.owed = some p ∧ p.ins = .take 1 0 ∧ t.pc = 8 ∧ t.reg 2 ≠ 0 ∧
+   (t.owed = none ∧ t.pc = 10 ∧ t.reg 2 = 0 ∧ endsMsg1 t) ∨
+   (∃ p, t.owed = some p ∧ p.ins = .take 1 0 ∧ t.pc = 12 ∧ t.reg 2 ≠ 0 ∧
      endsMsg1 t ∧ endsBadRecv x) ∨
-   (t.owed = none ∧ t.pc = 8 ∧ t.reg 2 ≠ 0 ∧ endsMsg1 t ∧ endsBadRecv x) ∨
-   (∃ p, t.owed = some p ∧ p.ins = .send 0 0 0 0 false none ∧ t.pc = 9 ∧
+   (t.owed = none ∧ t.pc = 12 ∧ t.reg 2 ≠ 0 ∧ endsMsg1 t ∧ endsBadRecv x) ∨
+   (∃ p, t.owed = some p ∧ p.ins = .send 0 0 0 0 false none ∧ t.pc = 13 ∧
      t.reg 2 ≠ 0 ∧ endsMsg1 t ∧ endsBadRecv x) ∨
-   (t.owed = none ∧ t.pc = 9 ∧ t.reg 2 ≠ 0 ∧ endsMsg1 t ∧ endsBadRecv x) ∨
-   (∃ p, t.owed = some p ∧ p.ins = .jump 7 ∧ t.pc = 7 ∧ t.reg 2 ≠ 0 ∧
+   (t.owed = none ∧ t.pc = 13 ∧ t.reg 2 ≠ 0 ∧ endsMsg1 t ∧ endsBadRecv x) ∨
+   (∃ p, t.owed = some p ∧ p.ins = .jump 11 ∧ t.pc = 11 ∧ t.reg 2 ≠ 0 ∧
      endsMsg1 t ∧ endsBadRecv x))
 
 /-- The ticks still owed from a program counter on the path to the stop. -/
 def endsPot0 (pc : Nat) : Nat :=
   match pc with
-  | 2 => 5
-  | 3 => 4
-  | 4 => 3
-  | 5 => 2
-  | 6 => 1
-  | 7 => 3
-  | 8 => 2
-  | 9 => 1
+  | 6 => 5
+  | 7 => 4
+  | 8 => 3
+  | 9 => 2
+  | 10 => 1
+  | 11 => 3
+  | 12 => 2
+  | 13 => 1
   | _ => 0
 
 /-- The ticks still owed from a control: the path potential plus the owed tick. -/
@@ -85,9 +85,9 @@ def endsPot (t : TCtl) : Nat :=
     (match t.owed with | none => 0 | some p => if p.ticked then 0 else 1)
 
 /-- The starting control of a `p_ends` thread keeps the invariant, at potential `5`. -/
-theorem endsInvX_init {C : Code} {c : Ctx} (hentry : C.entry c = 2) (x : Execution) :
+theorem endsInvX_init {C : Code} {c : Ctx} (hentry : C.entry c = 6) (x : Execution) :
     endsInvX x (TCtl.init C c) ∧ endsPot (TCtl.init C c) = 5 := by
-  have hpc : (TCtl.init C c).pc = 2 := hentry
+  have hpc : (TCtl.init C c).pc = 6 := hentry
   refine ⟨⟨fun _ => rfl, fun _ => rfl, fun _ => rfl, fun _ _ => rfl,
     fun _ _ => rfl, ?_, ?_⟩, ?_⟩
   · intro j m hjm
@@ -103,7 +103,7 @@ def endsAllowedEv (c : Ctx) (e : Ev) : Prop :=
   e = .ask c 0 ∨ (∃ d rd, e = .tick c d rd) ∨ (∃ cell w, e = .touch c cell w) ∨
   (∃ m, e = .recv c m) ∨ e = .crash ∨ e = .endCtx c ∨
   (∃ m, e = .send c m 0 false none ∧ m.qid = 0 ∧ m.payload = 0) ∨
-  ∃ pc n cell w sc ds, e = .spec c pc n cell w sc ds ∧ pc ≤ 10
+  ∃ pc n cell w sc ds, e = .spec c pc n cell w sc ds ∧ pc ≤ 14
 
 /-- The number of asks of question `0` by context `0` in an event list. -/
 def askCountOf (evs : List (Nat × Ev)) : Nat :=

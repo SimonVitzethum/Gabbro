@@ -34,12 +34,10 @@ theorem port6_setup {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p
   obtain ⟨hw, hhw, -, -, -, -, -, -, -, -, -, -, -, -⟩ :=
     exists_hwOkS_rText (crashes := false) (faults := false) (rowsOfS_rText_switch hE)
       (fun i hi => by
-        simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-        rcases hi with rfl | rfl | rfl <;> first | exact Or.inl rfl | exact Or.inr (Or.inl rfl))
+        simp only [List.not_mem_nil] at hi)
       (fun c hc => by
         obtain ⟨i, hi, hm, -⟩ := hc
-        simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-        rcases hi with rfl | rfl | rfl <;> omega)
+        simp only [List.not_mem_nil] at hi)
       (image_code_lt hforms hT)
       (by simp only [port6Template, List.length_cons, List.length_nil]; omega)
       (fun _ => rfl)

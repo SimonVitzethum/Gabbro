@@ -50,28 +50,24 @@ theorem pBig_rows_fields {M : CodeModel} (hM : M.elaborate = elaborateText) {h :
     rw [hblindEq]
     exact Bool.false_ne_true
   have hfaults : (M.decl p_big).faults = none := pBig_declAt.2.2.2.2.2.2.2.2.2.1
-  have hrowsEq : M.rowsOf p_big = [304] ++ [5, 10, 12, 15] ++ [5, 15] ++ [] ++
-      [7] ++ [3] := by
-    simp only [CodeModel.rowsOf, pBig_text.2.1, if_pos (Or.inl hmac), if_pos hct,
-      hblind, if_pos hfaults, Bool.false_eq_true, ↓reduceIte, List.append_nil]
+  have hrowsEq : M.rowsOf p_big = [304, 5, 10, 12, 15, 7, 3, 18] := by
+    simp only [CodeModel.rowsOf, pBig_text.2.1]
   have h5m : 5 ∈ M.rowsOf p_big := by
     rw [hrowsEq]
-    exact List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _
-      (List.mem_append_left _ (List.mem_append_right _ List.mem_cons_self))))
+    exact List.mem_cons_of_mem _ List.mem_cons_self
   have h12m : 12 ∈ M.rowsOf p_big := by
     rw [hrowsEq]
-    exact List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _
-      (List.mem_append_left _ (List.mem_append_right _
-        (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))))))
+    exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+        List.mem_cons_self))
   have h15m : 15 ∈ M.rowsOf p_big := by
     rw [hrowsEq]
-    exact List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _
-      (List.mem_append_left _ (List.mem_append_right _
-        (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-          List.mem_cons_self)))))))
+    exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+        (List.mem_cons_of_mem _ List.mem_cons_self)))
   have h3m : 3 ∈ M.rowsOf p_big := by
     rw [hrowsEq]
-    exact List.mem_append_right _ List.mem_cons_self
+    exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+      (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+      List.mem_cons_self)))))
   exact ⟨(hrows.1 5 h5m).2.2, hrows.1 15 h15m, hrows.1 12 h12m, hrows.1 3 h3m⟩
 
 /-- NV:491 instance for `p_big`: the `step` choice occurs. -/

@@ -31,21 +31,24 @@ theorem sessB_hwOkS_exists {M : CodeModel} (hE : M.elaborate = elaborateText)
     hash := h.hash, mac := h.mac, keyOf := h.keyOf,
     retAddr := fun i => i % 2 ^ 32, doit := true, fixedFreq := true, valPrefetch := false,
     specBarrier := true, specFollowsCode := true, sampling := false, bufLimit := some 0,
-    pageBytes := 4096, confined := fun _ => false } with hwdef
-  have key : M.rowsOfS p_sessB = [7, 7, 3] →
+    pageBytes := 4096, confined := fun _ => false, imageIntact := true } with hwdef
+  have key : M.rowsOfS p_sessB = [7, 3, 18] →
       (∀ a, 11 ≤ a → (M.simage p_sessB).code a = none) → M.hwOkS p_sessB hw := by
     intro hrowsS hcode11
     refine ⟨h, fun i hi => ?_, hplat, rfl, rfl, rfl, ?_, rfl, (fun hc => by cases hc),
       (fun hc => by cases hc), (fun hc => by cases hc),
       fun i => Nat.mod_lt i (by omega), fun i j hi hj hij => ?_,
-      fun hcon => ?_, fun hcon => ?_, fun hcon => ?_, fun hcon => ?_, rfl, ⟨0, rfl⟩,
+      fun hcon => ?_, fun hcon => ?_, fun hcon => ?_, fun hcon => ?_, (fun _ => rfl),
+      fun hcon => ?_, ⟨0, rfl⟩,
       fun c => ?_, rfl⟩
     · rw [hrowsS] at hi
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
       rcases hi with rfl | rfl | rfl
       · exact hholds 7 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))
-      · exact hholds 7 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))
       · exact hholds 3 List.mem_cons_self
+      · exact hholds 18 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+          (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+          (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))))))
     · show (4096 : Nat) = 8 * h.pageWords
       rw [hpage]
     · have hi11 : i < 11 := by
@@ -64,17 +67,21 @@ theorem sessB_hwOkS_exists {M : CodeModel} (hE : M.elaborate = elaborateText)
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
       rcases hi with rfl | rfl | rfl <;> omega
     · obtain ⟨i, hi, hi10⟩ := hcon
-      have hi' : i ∈ ([7, 7, 3] : List Nat) := hrowsS ▸ hi
+      have hi' : i ∈ ([7, 3, 18] : List Nat) := hrowsS ▸ hi
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi'
       rcases hi' with rfl | rfl | rfl <;> omega
     · obtain ⟨i, hi, hi15⟩ := hcon
-      have hi' : i ∈ ([7, 7, 3] : List Nat) := hrowsS ▸ hi
+      have hi' : i ∈ ([7, 3, 18] : List Nat) := hrowsS ▸ hi
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi'
       rcases hi' with rfl | rfl | rfl <;> omega
     · obtain ⟨i, hi, hi12⟩ := hcon
-      have hi' : i ∈ ([7, 7, 3] : List Nat) := hrowsS ▸ hi
+      have hi' : i ∈ ([7, 3, 18] : List Nat) := hrowsS ▸ hi
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi'
       rcases hi' with rfl | rfl | rfl <;> omega
+    · obtain ⟨i, hi, hm⟩ := hcon
+      have hi' : i ∈ ([7, 3, 18] : List Nat) := hrowsS ▸ hi
+      simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi'
+      rcases hi' with rfl | rfl | rfl <;> first | rfl | exact absurd hm (by omega)
     · constructor
       · intro hc
         cases hc

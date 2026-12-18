@@ -28,7 +28,7 @@ theorem refHwExists : ∃ h : Hw, h.PlatformOk ∧ h.faults = false ∧ h.cpuFau
     h.specFollowsCode = true ∧ h.dur = (fun _ _ _ => 1) ∧ h.touch = (fun _ _ _ => 0) ∧
     h.wall = (fun tl => tl.foldl (fun acc p => acc + p.2) 0) ∧
     h.timingCell = (fun _ => 0) ∧
-    ∀ i ∈ ([3, 5, 7, 10, 12, 15] : List Nat), (catalogue i).holds h := by
+    ∀ i ∈ ([3, 5, 7, 10, 12, 15, 18] : List Nat), (catalogue i).holds h := by
   obtain ⟨h0, hh0⟩ := Hw.CryptoOk_erfuellbar
   set h : Hw := { h0 with
     pageWords := 512, dur := fun _ _ _ => 1, touch := fun _ _ _ => 0,
@@ -36,7 +36,7 @@ theorem refHwExists : ∃ h : Hw, h.PlatformOk ∧ h.faults = false ∧ h.cpuFau
     bufferSampling := false, specBarrier := true, specFollowsCode := true,
     cpuFaults := false, faults := false, crashes := false, dmaCoherent := true,
     iommuFlushOnRevoke := true, persistAtomic8 := true, blindHost := false,
-    timingCell := fun _ => 0, specWindow := 0 } with hhdef
+    timingCell := fun _ => 0, specWindow := 0, imageIntact := true } with hhdef
   refine ⟨h, ?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, ?_⟩
   · refine ⟨hh0, ⟨9, by decide, rfl⟩, fun _ _ _ => Nat.zero_lt_one, rfl, ?_, rfl, rfl, rfl⟩
     intro tl x
@@ -45,10 +45,11 @@ theorem refHwExists : ∃ h : Hw, h.PlatformOk ∧ h.faults = false ∧ h.cpuFau
     exact Nat.le_refl _
   · intro i hi
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
-    rcases hi with rfl | rfl | rfl | rfl | rfl | rfl
+    rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact rfl
     · refine ⟨fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ => rfl,
         fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ => rfl, rfl⟩
+    · exact rfl
     · exact rfl
     · exact rfl
     · exact rfl
@@ -141,7 +142,7 @@ theorem declsWellFormed_printTextOf {ds : List DeclLine} {ss : List Stmt}
     (h18 : ∀ c l, DeclLine.entry c l ∈ ds →
       ds.length ≤ l ∧ l < ds.length + ss.length)
     (h19 : ∀ n, DeclLine.constTime n ∈ ds → 0 < n ∧ n < 2 ^ 64)
-    (h20 : ∀ i, DeclLine.row i ∈ ds → i < 2 ^ 64 ∧ i % 32 ≤ 16 ∧
+    (h20 : ∀ i, DeclLine.row i ∈ ds → i < 2 ^ 64 ∧ i % 32 ≤ 20 ∧
       ((i % 32 = 4 ∨ i % 32 = 6) → 0 < i / 32))
     (h21 : ∀ n i, DeclLine.constTime n ∈ ds → DeclLine.row i ∈ ds →
       (i % 32 = 6 → i / 32 = n) ∧ (i % 32 = 4 → n ≤ i / 32))
@@ -263,7 +264,7 @@ theorem declsWellFormed_printTextOf {ds : List DeclLine} {ss : List Stmt}
     exact h19 n (hmem h)
   · intro i h
     obtain ⟨h1, h2, h3⟩ := h20 i (hmem h)
-    exact ⟨h1, Or.inl h2, h3⟩
+    exact ⟨h1, h2, h3⟩
   · intro n i h₁ h₂
     exact h21 n i (hmem h₁) (hmem h₂)
   · intro i j h₁ h₂
