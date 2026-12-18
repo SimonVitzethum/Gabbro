@@ -84,7 +84,7 @@ theorem genB_emit_at_else_5b2x {M : CodeModel} (F : PBigFacts M) {x : Execution}
                 unfold GenCapRange GenCapRangeB at hR; omega
               rcases hK4 with hK1 | hK1 | hK1 | hK1
               all_goals first
-          | (rw [hK1] at hR
+          | (rw [hK1] at hR; rw [hK1] at hnocr
              rcases genCapRangeB_succ1 hR with h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1
              all_goals first
                | exact absurd h1 (by simp only [hpc]; omega)
@@ -94,7 +94,7 @@ theorem genB_emit_at_else_5b2x {M : CodeModel} (F : PBigFacts M) {x : Execution}
                | refine hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, @cellsAt_alloc_succ _ i _ _ _ _ _ _ 0 _ _ 0 _ _ _ hev, ?_⟩
                           intro hcon; cases hcon
                | (rw [hpc] at h1; unfold GenCapRangeB at h1; omega))
-          | (rw [hK1] at hR
+          | (rw [hK1] at hR; rw [hK1] at hnocr
              rcases genCapRangeB_succ2 hR with h1 | h1 | h1
              all_goals first
                | exact absurd h1 (by simp only [hpc]; omega)
@@ -104,7 +104,7 @@ theorem genB_emit_at_else_5b2x {M : CodeModel} (F : PBigFacts M) {x : Execution}
                | refine hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, @cellsAt_alloc_succ _ i _ _ _ _ _ _ 0 _ _ 0 _ _ _ hev, ?_⟩
                           intro hcon; cases hcon
                | (rw [hpc] at h1; unfold GenCapRangeB at h1; omega))
-          | (rw [hK1] at hR
+          | (rw [hK1] at hR; rw [hK1] at hnocr
              rcases genCapRangeB_succ3 hR with h1 | h1
              all_goals first
                | exact absurd h1 (by simp only [hpc]; omega)
@@ -114,7 +114,7 @@ theorem genB_emit_at_else_5b2x {M : CodeModel} (F : PBigFacts M) {x : Execution}
                | refine hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, @cellsAt_alloc_succ _ i _ _ _ _ _ _ 0 _ _ 0 _ _ _ hev, ?_⟩
                           intro hcon; cases hcon
                | (rw [hpc] at h1; unfold GenCapRangeB at h1; omega))
-          | (rw [hK1] at hR
+          | (rw [hK1] at hR; rw [hK1] at hnocr
              rcases genCapRangeB_succ4 hR with h1 | h1
              all_goals first
                | exact absurd h1 (by simp only [hpc]; omega)
@@ -208,8 +208,7 @@ theorem genB_emit_at_else_5b2x {M : CodeModel} (F : PBigFacts M) {x : Execution}
                      all_goals first
                        | (apply hneg
                           exact Or.inl (by unfold GenCapRange GenCapRangeB; omega))
-                       | (try simp only [TCtl.cleared, TCtl.next, TCtl.putRel, TCtl.put, TCtl.atJoin] at h1
-                          exact absurd h1 (by omega))
+                       | exact absurd h1 (by omega)
                        | exact hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, @cellsAt_alloc_succ _ i _ _ _ _ _ _ 0 _ _ 0 _ _ _ hev,
                            by intro hcon; cases hcon⟩
                        | (apply hneg
