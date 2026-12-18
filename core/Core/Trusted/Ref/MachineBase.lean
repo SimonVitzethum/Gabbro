@@ -173,11 +173,6 @@ inductive Step where
     so no later write uses them. Row 21 (`iommuFlush`) guarantees this flush at the revocation itself;
     without the row the flush is a step the outside may take or not. -/
   | flushDev (c : Ctx) (loc : Loc) (gen : Nat)
-    /-- A crash that tears words: the contents memory falls back to is `img`, at every word the
-    durable contents or a value written since they were last made durable (`State.dirty`), as
-    `crashConsistentAt` already quantifies over. Only hardware without row 11 (`persistAtomic8`)
-    takes this step; with the row every crash is the plain `crash`, eight bytes at once. -/
-  | crashMix (img : Loc → Nat)
 
 /-- The state. `word` holds the contents, `dom` the domain of a context, `elapsed` the summed duration per domain,
 `noncesSeen` the (key, nonce value) pairs used,
@@ -276,9 +271,9 @@ structure State where
     a cached translation of a revoked generation — into whatever cell now stands there — unless
     row 21 (`iommuFlush`) holds. -/
   devCache : List (Loc × Nat × Nat) := []
-    /-- Device writes not yet visible to the processors (hardware without row 13): (word, value)
-    pairs, newest first; a drain makes the newest value at its word the contents. -/
-  devPending : List (Loc × Nat) := []
+    /-- Device writes not yet visible to the processors (hardware without row 13): (writer, word,
+    value) triples, newest first; a drain makes the newest value at its word the contents. -/
+  devPending : List (Ctx × Loc × Nat) := []
 
 /-- The start state: no allocation, no event, every context running in its domain `dom c`, with the durable region `dur`
 the text declares. -/
