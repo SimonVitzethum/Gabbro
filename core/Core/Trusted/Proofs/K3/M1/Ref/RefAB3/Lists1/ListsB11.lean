@@ -42,7 +42,7 @@ theorem rB3_wellFormed : WellFormedText rB3 :=
     rcases hst with h | ⟨r, h⟩ <;> cases h)
 
 /-- The grant event of the confinement refuter: the empty handle to `0`. -/
-def grantEvB3 : Ev := .grant 0 0 noHandle none
+def grantEvB3 : Ev := .grant 0 0 noHandle none (1 <<< 64)
 
 /-- The execution of the grant of `rB3`. -/
 def xGrantB3 : Execution :=
@@ -83,8 +83,13 @@ theorem k3m1_nv230_j7 {M : CodeModel} (hE : M.elaborate = elaborateText)
   have hemits : Emits xGrantB3 h
       (fun ins' => h.dur ins' 0 ((TCtl.init (M.code rB3) 0).view ins')) 0 0
       ((TCtl.init (M.code rB3) 0).atJoin (M.code rB3).joinAt) (.grant 0 0 none) grantEvB3
-      (((TCtl.init (M.code rB3) 0).atJoin (M.code rB3).joinAt).next) :=
-    Emits.grant 0 0 none none rfl
+      (((TCtl.init (M.code rB3) 0).atJoin (M.code rB3).joinAt).next) := by
+    have h0 := Emits.grant (x := xGrantB3) (hw := h)
+      (dur := fun ins' => h.dur ins' 0 ((TCtl.init (M.code rB3) 0).view ins')) (c := 0) (i := 0)
+      (t := ((TCtl.init (M.code rB3) 0).atJoin (M.code rB3).joinAt)) 0 0 none none rfl
+    convert h0 using 2
+    simp only [grantEvB3, TCtl.atJoin, TCtl.init, TCtl.ctlLab, Execution.createdLabelAt,
+      Execution.cellsAt, joinLabel, Nat.or_zero, List.filter_nil, List.foldl_nil]
   have hthread : Thread xGrantB3 (M.code rB3) h 0 (TCtl.init (M.code rB3) 0)
       (idxFrom 0 [grantEvB3, tickEvN, touchEvN]) :=
     thread_emit_tick_touch0 rfl hinstr hemits (domainAt_three_zero hclass 0)
@@ -112,7 +117,7 @@ theorem k3m1_nv230_j7 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hholds 7 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))), xGrantB3, hexecs, ?_⟩
   intro hg
   have h7 : Confined xGrantB3 := hg
-  exact not_holds_three_zero ((h7 0 0 0 noHandle none rfl).1)
+  exact not_holds_three_zero ((h7 0 0 0 noHandle none (1 <<< 64) rfl).1)
 
 /-- The body of the typed refuter: erase the empty handle. -/
 def rB4S : List Stmt := [.erase (.num 0)]
