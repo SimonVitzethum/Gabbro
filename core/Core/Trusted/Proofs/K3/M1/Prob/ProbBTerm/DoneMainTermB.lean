@@ -280,7 +280,7 @@ theorem thread_append_take_term {M : CodeModel} {L : List Ev}
       msg := fun r => if r = 1 then some (L.length, (⟨0, 0, 0⟩ : Message))
         else (t.atJoin (M.code p_term).joinAt).msg r,
       msgLab := fun r => if r = 1 then
-        joinLabel ((t.atJoin (M.code p_term).joinAt).lab 0)
+        joinLabel (joinLabel ((t.atJoin (M.code p_term).joinAt).lab 0) 0)
           ((t.atJoin (M.code p_term).joinAt).ctlLab)
         else (t.atJoin (M.code p_term).joinAt).msgLab r,
       pc := (t.atJoin (M.code p_term).joinAt).pc + 1}) 0 (cellFold (hw.timingCell 0) L) hown
