@@ -336,7 +336,7 @@ theorem thread_big_class {M : CodeModel} (F : PBigFacts M)
     rcases List.mem_cons.mp hq with rfl | hq
     · exact allowed_endCtx
     · rcases List.mem_append.mp hq with hq | hq
-      · exact thread_big_stop htail q (List.mem_cons_of_mem _ hq) hqN
+      · exact thread_big_stop (i := i) htail q (List.mem_cons_of_mem (i, .endCtx 0) hq) hqN
       · rcases List.mem_cons.mp hq with rfl | hq
         · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
           (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
@@ -595,7 +595,7 @@ theorem thread_big_class {M : CodeModel} (F : PBigFacts M)
                     exact hfeq hfi2
                   · have hle : nextIndex x evs ≤ f := nextIndex_le_of_mem
                       (List.pairwise_cons.mp hincr).2 (f, e0) h
-                        omega
+                    omega
                 have hform := hbform f e0 (by omega) hnotmem hev0
                 have hmem := hevall f e0 hev0
                   (Or.inl (ends_ctx_zero_of_form hform hends))
