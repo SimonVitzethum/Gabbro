@@ -343,7 +343,12 @@ theorem k3m1_ends_probGuaranteesS {M : CodeModel} (hE : M.elaborate = elaborateT
     (hos : S.OsOk S.genericContract os) (hos0 : S.OsOk (M.scontract p_ends) os)
     (hhw : M.hwOkS p_ends hw) :
     S.ProbGuaranteesS (M.simage p_ends) os hw := by
-  have hf_os : os.freshRandom = true := (hos.freshRandom rfl).1
+  have hc17 : (M.scontract p_ends).freshRandom = true := by
+    show decide (17 ∈ rowsOfText p_ends) = true
+    rw [pEnds_text.2.1]
+    simp only [decide_eq_true_eq]
+    exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))
+  have hf_os : os.freshRandom = true := (hos0.freshRandom hc17).1
   refine ⟨?_, ?_⟩
   · intro q ws hws hne
     by_cases hq : q = 0
