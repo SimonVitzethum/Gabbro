@@ -118,8 +118,10 @@ theorem thread_big_class_crash {M : CodeModel} (F : PBigFacts M)
         nextIndex x evs ≤ f → (f, e) ∈ evs) →
       evs.Pairwise (fun p q => p.1 < q.1) →
       (∀ f e, f < N → (f, e) ∉ evs → x.event f = some e → BEventFormBig hw.pageWords e) →
-      BInv (M.code p_big) PBigPcFacts t → GenB x (nextIndex x evs) t.pc t →
-      BasesDistB x (nextIndex x evs) t → CapHistB x (nextIndex x evs) t →
+      BInv (M.code p_big) PBigPcFacts (TCtl.init (M.code p_big) 0) →
+      GenB x (nextIndex x evs) (TCtl.init (M.code p_big) 0).pc (TCtl.init (M.code p_big) 0) →
+      BasesDistB x (nextIndex x evs) (TCtl.init (M.code p_big) 0) →
+      CapHistB x (nextIndex x evs) (TCtl.init (M.code p_big) 0) →
       ∀ q ∈ evs, q.1 < N → AllowedBEvBig hw.pageWords 0 q.2)
     (q : Nat × Ev) (hq : q ∈ (i, .crash) :: evs) (hqN : q.1 < N) :
     AllowedBEvBig hw.pageWords 0 q.2 := by
