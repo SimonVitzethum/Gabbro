@@ -161,7 +161,6 @@ theorem cstep_memFree_class {M : CodeModel} {txt : String} {base : Nat}
     rw [hc] at hcpu
     cases hcpu
 
-end Gabbro.Core.Goal.M1.Inout
 /-- Reachable-state classification for `p_mem` from a free start. -/
 theorem a_class_memFree {M : CodeModel} {txt : String} {base : Nat}
     (F : MemFacts M txt base) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) :
