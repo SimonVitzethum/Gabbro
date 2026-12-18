@@ -12,7 +12,8 @@ open Gabbro.Core.Axiomatic
 
 /-!
   Acting-step classification at `p_guess` from a free start,
-    early addresses: the two `const`s setting the question registers and the ask/take/message segments. A booked control stays booked, the asked-by list grows exactly at the asks.
+  early addresses: the two `const`s setting the question registers and the
+  ask/take/message segments. A booked control stays booked, the asked-by
 -/
 
 /-- Acting-step classification at `p_guess` from a free start. -/
