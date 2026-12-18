@@ -71,6 +71,18 @@ theorem evsRequire12_no_writeBack {i l : Nat}
   rcases hc with hcase | hcase | hcase <;>
     simp only [requireEv12, tickEvN, touchEvN, reduceCtorEq] at hcase
 
+theorem evsRequire12_no_drainDev {i l : Nat}
+    (hi : evsRequire12[i]? = some (.drainDev l)) : False := by
+  have hc := evsRequire12_cases hi
+  rcases hc with hcase | hcase | hcase <;>
+    simp only [requireEv12, tickEvN, touchEvN, reduceCtorEq] at hcase
+
+theorem evsRequire12_no_devWrite {i : Nat} {hh : Handle} {e : Event}
+    (hi : evsRequire12[i]? = some (.devWrite hh e)) : False := by
+  have hc := evsRequire12_cases hi
+  rcases hc with hcase | hcase | hcase <;>
+    simp only [requireEv12, tickEvN, touchEvN, reduceCtorEq] at hcase
+
 /-- No noise stands in the require list. -/
 theorem evsRequire12_no_noise {i cell w : Nat}
     (hi : evsRequire12[i]? = some (.noise cell w)) : False := by
@@ -195,6 +207,8 @@ theorem k3m1_nv230_j15 {M : CodeModel} (hE : M.elaborate = elaborateText)
       (fun i hi => evsRequire12_no_crash hi)
       (fun i cell w hi => evsRequire12_no_noise hi)
       (fun i l hi => evsRequire12_no_writeBack hi)
+      (fun i l hi => evsRequire12_no_drainDev hi)
+      (fun i hh e hi => evsRequire12_no_devWrite hi)
       (fun i c c' hs hi => evsRequire12_no_preempt hi)
       (fun i c m hi => (evsRequire12_no_recv hi).elim)
       (fun i hh e a d hi _ => (evsRequire12_no_access hi).elim)
@@ -260,6 +274,18 @@ theorem evsClause15_no_crash {i : Nat} (hi : evsClause15[i]? = some .crash) : Fa
 /-- No write-back stands in the clause list. -/
 theorem evsClause15_no_writeBack {i l : Nat}
     (hi : evsClause15[i]? = some (.writeBack l)) : False := by
+  have hc := evsClause15_cases hi
+  rcases hc with hcase | hcase | hcase <;>
+    simp only [clauseEv15, tickEvN, touchEvN, reduceCtorEq] at hcase
+
+theorem evsClause15_no_drainDev {i l : Nat}
+    (hi : evsClause15[i]? = some (.drainDev l)) : False := by
+  have hc := evsClause15_cases hi
+  rcases hc with hcase | hcase | hcase <;>
+    simp only [clauseEv15, tickEvN, touchEvN, reduceCtorEq] at hcase
+
+theorem evsClause15_no_devWrite {i : Nat} {hh : Handle} {e : Event}
+    (hi : evsClause15[i]? = some (.devWrite hh e)) : False := by
   have hc := evsClause15_cases hi
   rcases hc with hcase | hcase | hcase <;>
     simp only [clauseEv15, tickEvN, touchEvN, reduceCtorEq] at hcase
@@ -388,6 +414,8 @@ theorem k3m1_nv230_j21 {M : CodeModel} (hE : M.elaborate = elaborateText)
       (fun i hi => evsClause15_no_crash hi)
       (fun i cell w hi => evsClause15_no_noise hi)
       (fun i l hi => evsClause15_no_writeBack hi)
+      (fun i l hi => evsClause15_no_drainDev hi)
+      (fun i hh e hi => evsClause15_no_devWrite hi)
       (fun i c c' hs hi => evsClause15_no_preempt hi)
       (fun i c m hi => (evsClause15_no_recv hi).elim)
       (fun i hh e a d hi _ => (evsClause15_no_access hi).elim)

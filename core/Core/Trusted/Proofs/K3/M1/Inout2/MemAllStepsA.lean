@@ -84,8 +84,7 @@ theorem memRefInv_after_emit_take {base : Nat} {u : CSys} {e : Option CEv}
     ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ |
     ⟨m, rfl, hl, hp⟩ | rfl | ⟨l, rfl⟩ |
     ⟨pcs, ns, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ |
-    ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ |
-    ⟨l, rfl⟩
+    ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨l, rfl⟩
   · have hemit : CEv.emit (some (.act 0 none false d cell w false)) =
         [.tick 0 d false, .touch 0 cell w] := rfl
     rw [hemit] at hn ⊢
@@ -262,6 +261,12 @@ theorem memRefInv_after_emit_take {base : Nat} {u : CSys} {e : Option CEv}
     · exact href
     · exact memRefInv_tick href 0 d false
     · exact memRefInv_tick href 0 d false
+  · have hemit : CEv.emit (some (.env (.drainDev l))) = [.drainDev l] := rfl
+    rw [hemit] at hn ⊢
+    have hn2 : n ≤ 1 := hn
+    rcases (show n = 0 ∨ n = 1 by omega) with rfl | rfl
+    · exact href
+    · exact memRefInv_drainDev href l
 
   · have hemit : CEv.emit (some (.env (.drainDev l))) = [.drainDev l] := rfl
     rw [hemit] at hn ⊢

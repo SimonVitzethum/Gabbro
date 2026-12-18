@@ -22,7 +22,7 @@ theorem readStep_eq_of_allowed_inout {r : Step} (hr : AllowedStepInout r)
     (σ σ' : State) (evs evs' : List Ev) :
     AB.readStep σ evs r = AB.readStep σ' evs' r := by
   rcases hr with rfl | ⟨v, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ |
-    rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> rfl
+    rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l', rfl⟩ <;> rfl
 
 /-- Reading a run after events already read appends those events. -/
 theorem readRun_append_allowed_inout {σ : State} {acc : List Ev} {rs : List Step}
@@ -67,7 +67,7 @@ def InoutReadForm (ev : Ev) : Prop :=
 theorem readStep_inout_form {r : Step} (hr : AllowedStepInout r) (s : State) (evs : List Ev) :
     InoutReadForm (AB.readStep s evs r) := by
   rcases hr with rfl | ⟨v, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, hl, -⟩ |
-    rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;>
+    rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l', rfl⟩ <;>
     simp only [AB.readStep] <;>
     refine ⟨?_, ?_⟩
   · intro c m' hev
@@ -89,6 +89,10 @@ theorem readStep_inout_form {r : Step} (hr : AllowedStepInout r) (s : State) (ev
   · intro c m' hev
     cases hev
     exact hl
+  · intro hh e a d hev
+    cases hev
+  · intro c m' hev
+    cases hev
   · intro hh e a d hev
     cases hev
   · intro c m' hev

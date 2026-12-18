@@ -43,28 +43,28 @@ theorem bformInout_not_access {base : Nat} {e : Ev} (h : BEventFormInout base e)
     (heq : e = .access hh ea a d) : False := by
   rcases h with rfl | ⟨v, rfl, -⟩ | ⟨dd, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
     ⟨m, rfl, -, -⟩ | rfl | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ |
-    ⟨l, rfl⟩ <;> cases heq
+    ⟨l, rfl⟩ | ⟨l', rfl⟩ <;> cases heq
 
 /-- A classified event of the family is no spawn. -/
 theorem bformInout_not_spawn {base : Nat} {e : Ev} (h : BEventFormInout base e)
     {c0 c d : Nat} (heq : e = .spawn c0 c d) : False := by
   rcases h with rfl | ⟨v, rfl, -⟩ | ⟨dd, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
     ⟨m, rfl, -, -⟩ | rfl | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ |
-    ⟨l, rfl⟩ <;> cases heq
+    ⟨l, rfl⟩ | ⟨l', rfl⟩ <;> cases heq
 
 /-- A classified event of the family is no end of a context. -/
 theorem bformInout_not_endCtx {base : Nat} {e : Ev} (h : BEventFormInout base e)
     {c : Nat} (heq : e = .endCtx c) : False := by
   rcases h with rfl | ⟨v, rfl, -⟩ | ⟨dd, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
     ⟨m, rfl, -, -⟩ | rfl | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ |
-    ⟨l, rfl⟩ <;> cases heq
+    ⟨l, rfl⟩ | ⟨l', rfl⟩ <;> cases heq
 
 /-- A classified event of the family is no forced exit. -/
 theorem bformInout_not_preempt {base : Nat} {e : Ev} (h : BEventFormInout base e)
     {c0 c : Nat} {hs : List Handle} (heq : e = .preempt c0 c hs) : False := by
   rcases h with rfl | ⟨v, rfl, -⟩ | ⟨dd, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
     ⟨m, rfl, -, -⟩ | rfl | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ |
-    ⟨l, rfl⟩ <;> cases heq
+    ⟨l, rfl⟩ | ⟨l', rfl⟩ <;> cases heq
 
 /-- A built event is no fault. -/
 theorem yFormInout_not_fault {e : Ev} (h : YEvFormInout e)
@@ -83,7 +83,7 @@ theorem bformInout_ne {base : Nat} {e : Ev} (h : BEventFormInout base e) :
   refine ⟨fun c d heq => ?_, fun c c' d heq => ?_⟩ <;>
     rcases h with rfl | ⟨v, rfl, -⟩ | ⟨dd, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
       ⟨m, rfl, -, -⟩ | rfl | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ |
-      ⟨l, rfl⟩ <;> cases heq
+      ⟨l, rfl⟩ | ⟨l', rfl⟩ <;> cases heq
 
 /-- A built event that is no crash is a non-hardware event of context `0`. -/
 theorem ctx0_of_yFormInout_ne {e : Ev} (h : YEvFormInout e) (hne : e ≠ .crash) :

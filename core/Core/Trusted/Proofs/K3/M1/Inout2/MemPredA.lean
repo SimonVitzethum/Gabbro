@@ -59,8 +59,7 @@ theorem memStepPred_event {M : CodeModel} {txt : String} {base : Nat}
     ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ |
     ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
     ⟨pcs, ns, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ |
-    ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ |
-    ⟨l, rfl⟩
+    ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨l, rfl⟩
   · have hemit : CEv.emit (some (.act 0 none false d cell w false)) =
         [.tick 0 d false, .touch 0 cell w] := rfl
     rw [hemit]
@@ -303,15 +302,17 @@ theorem memStepPred_event {M : CodeModel} {txt : String} {base : Nat}
       True.intro, True.intro⟩ (allSteps_cons ⟨True.intro, True.intro, True.intro,
       True.intro, True.intro, True.intro, True.intro⟩ allSteps_nil)
 
-  · have hemit : CEv.emit (some (.env (.drainDev l))) = [.drainDev l] := rfl
-    rw [hemit]
-    refine allSteps_cons ⟨?_, True.intro, True.intro, True.intro, True.intro,
-      True.intro, True.intro⟩ allSteps_nil
-    show memorySafeAt u.ref (.drainDev l)
+  · exfalso
     cases hstep with
-    | env houtStep => exact houtStep.2
+    | env hout =>
+      simp only [OutsideStep] at hout
+      obtain ⟨c, ev, hm, -⟩ := hout.2
+      have hpend : u.ref.devPending = [] := href.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2
+      rw [hpend] at hm
+      cases hm
 
 /-- The combined predicate on the emitted run of a `p_mem` run from its start. -/
+
 theorem memStepPred_allSteps {M : CodeModel} {txt : String} {base : Nat}
     (F : MemFacts M txt base) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     {es : List (Option CEv)} {u : CSys}
