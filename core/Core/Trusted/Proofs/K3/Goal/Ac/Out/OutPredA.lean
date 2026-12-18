@@ -132,8 +132,8 @@ theorem outStepPred_event {hw : Hw} (hpw : hw.pageWords ≠ 0)
   · have hemit : CEv.emit (some (.act 0 none vv d cell w rd)) =
         [.tick 0 d rd, .touch 0 cell w] := rfl
     rw [hemit]
-    exact Gabbro.Core.Goal.M1.Inout.allSteps_cons htrue2.1
-      (Gabbro.Core.Goal.M1.Inout.allSteps_cons htrue2.2
+    exact Gabbro.Core.Goal.M1.Inout.allSteps_cons (htrue2 (cell := cell) (w := w) (d := d) (rd := rd)).1
+      (Gabbro.Core.Goal.M1.Inout.allSteps_cons (htrue2 (cell := cell) (w := w) (d := d) (rd := rd)).2
         Gabbro.Core.Goal.M1.Inout.allSteps_nil)
   · have hemit : CEv.emit (some (.act 0 (some (.alloc 0 b hw.pageWords 0 .data 0 d
         (rawLayout hw.pageWords) false 0)) vv d cell w rd)) =
@@ -146,8 +146,8 @@ theorem outStepPred_event {hw : Hw} (hpw : hw.pageWords ≠ 0)
       True.intro, True.intro, True.intro, True.intro, True.intro, Or.inl True.intro,
       True.intro, True.intro, fun _ cap hcap => (by cases hcap),
       fun _ _ _ _ _ _ _ _ _ _ _ _ _ hd => (by rw [pOut_text.2.2.2.2] at hd; cases hd)⟩ ?_
-    exact Gabbro.Core.Goal.M1.Inout.allSteps_cons htrue2.1
-      (Gabbro.Core.Goal.M1.Inout.allSteps_cons htrue2.2
+    exact Gabbro.Core.Goal.M1.Inout.allSteps_cons (htrue2 (cell := cell) (w := w) (d := d) (rd := rd)).1
+      (Gabbro.Core.Goal.M1.Inout.allSteps_cons (htrue2 (cell := cell) (w := w) (d := d) (rd := rd)).2
         Gabbro.Core.Goal.M1.Inout.allSteps_nil)
   · have hemit : CEv.emit (some (.act 0 (some (.allocFail 0 hw.pageWords 0 .data 0 d
         (rawLayout hw.pageWords) false)) vv d cell w rd)) =
@@ -158,111 +158,111 @@ theorem outStepPred_event {hw : Hw} (hpw : hw.pageWords ≠ 0)
       True.intro, True.intro, True.intro, True.intro, True.intro, Or.inl True.intro,
       True.intro, True.intro, fun _ cap hcap => (by cases hcap),
       fun _ _ _ _ _ _ _ _ _ _ _ _ _ hd => (by rw [pOut_text.2.2.2.2] at hd; cases hd)⟩
-      (Gabbro.Core.Goal.M1.Inout.allSteps_cons htrue2.1
-        (Gabbro.Core.Goal.M1.Inout.allSteps_cons htrue2.2
+      (Gabbro.Core.Goal.M1.Inout.allSteps_cons (htrue2 (cell := cell) (w := w) (d := d) (rd := rd)).1
+        (Gabbro.Core.Goal.M1.Inout.allSteps_cons (htrue2 (cell := cell) (w := w) (d := d) (rd := rd)).2
           Gabbro.Core.Goal.M1.Inout.allSteps_nil))
   · have hemit : CEv.emit (some (.act 0 (some (.access 0 ⟨b, g, true⟩
         ⟨0, .write, b, .sc, 7, none, 1, 0, 0⟩ none d)) vv d cell w rd)) =
         [.access 0 ⟨b, g, true⟩ ⟨0, .write, b, .sc, 7, none, 1, 0, 0⟩ none d,
           .tick 0 d rd, .touch 0 cell w] := rfl
     rw [hemit]
-    obtain ⟨cell, hcells, hstate, hgen, hsize, hkind, hlab2, hlay, hexec2, hpurp,
+    obtain ⟨cellp, hcells, hstate, hgen, hsize, hkind, hlab2, hlay, hexec2, hpurp,
       hown, halign2, hbnd⟩ := hprog
     have husable : Usable u.ref 0 ⟨b, g, true⟩ :=
-      ⟨hheld0, cell, hcells, hstate, hgen.symm⟩
+      ⟨hheld0, cellp, hcells, hstate, hgen.symm⟩
     have hb64 : b < 2 ^ 64 :=
       Nat.lt_of_lt_of_le (Nat.lt_add_of_pos_right (Nat.pos_of_ne_zero hpw)) hbnd
-    have hlayout0 : cell.layout (b - b) = some (0, 1) := by
+    have hlayout0 : cellp.layout (b - b) = some (0, 1) := by
       rw [hlay]
       simp only [rawLayout, Nat.sub_self, Nat.pos_of_ne_zero hpw, ↓reduceIte]
-    have hwidthle : b - b + 1 ≤ cell.size := by rw [hsize]; omega
+    have hwidthle : b - b + 1 ≤ cellp.size := by rw [hsize]; omega
+    have hlt : b < b + cellp.size := by rw [hsize]; omega
     have hflow : Flows (0 : Nat) (cellLabel u.ref ⟨b, g, true⟩) := by
-      rw [cellLabel_progCell ⟨cell, hcells, hstate, hgen, hsize, hkind, hlab2, hlay,
+      rw [cellLabel_progCell ⟨cellp, hcells, hstate, hgen, hsize, hkind, hlab2, hlay,
         hexec2, hpurp, hown, halign2, hbnd⟩]
       rfl
-    refine Gabbro.Core.Goal.M1.Inout.allSteps_cons ⟨⟨husable, hb64, cell, hcells,
-      Nat.le_refl b, (by rw [hsize]; exact Nat.lt_add_of_pos_right
-        (Nat.pos_of_ne_zero hpw)), fun _ => rfl, hlayout0, fun _ => hexec2, hwidthle⟩,
+    refine Gabbro.Core.Goal.M1.Inout.allSteps_cons ⟨⟨husable, hb64, cellp, hcells,
+      Nat.le_refl b, hlt, fun _ => rfl, hlayout0, fun _ => hexec2, hwidthle⟩,
       fun _ => hflow,
       fun cell2 hc2 hkk => (by rw [(hcellfact b cell2 hc2).2.2.2.2.1] at hkk; cases hkk),
       ⟨rfl, fun i hi => (by cases hi), fun _ hk => (by cases hk)⟩,
-      ⟨cell, hcells, Nat.le_refl b, hlayout0, fun _ => hexec2, Nat.one_pos, hwidthle⟩,
+      ⟨cellp, hcells, Nat.le_refl b, hlayout0, fun _ => hexec2, Nat.one_pos, hwidthle⟩,
       fun _ => hflow, fun i hi => (by cases hi), True.intro, Or.inl True.intro,
       True.intro, True.intro,
       fun _ cap hcap => by
         simp only [Step.capUsed] at hcap
         cases hcap
-        exact ⟨hu.1.2.2.2.2.2.2.2.2.2.2.1 b cell hcells (by rw [hstate]; intro hh;
-          cases hh), ⟨cell, hcells, hgen⟩⟩,
+        exact ⟨hu.1.2.2.2.2.2.2.2.2.2.2.1 b cellp hcells (by rw [hstate]; intro hh;
+          cases hh), ⟨cellp, hcells, hgen⟩⟩,
       fun _ _ _ _ _ _ _ _ _ _ _ _ _ hd => (by rw [pOut_text.2.2.2.2] at hd; cases hd)⟩ ?_
-    exact Gabbro.Core.Goal.M1.Inout.allSteps_cons htrue2.1
-      (Gabbro.Core.Goal.M1.Inout.allSteps_cons htrue2.2
+    exact Gabbro.Core.Goal.M1.Inout.allSteps_cons (htrue2 (cell := cell) (w := w) (d := d) (rd := rd)).1
+      (Gabbro.Core.Goal.M1.Inout.allSteps_cons (htrue2 (cell := cell) (w := w) (d := d) (rd := rd)).2
         Gabbro.Core.Goal.M1.Inout.allSteps_nil)
   · subst hshp
     have hemit : CEv.emit (some (.act 0 (some (.grant 0 1 ⟨b, g, true⟩ none 0))
         vv d cell w rd)) =
         [.grant 0 1 ⟨b, g, true⟩ none 0, .tick 0 d rd, .touch 0 cell w] := rfl
     rw [hemit]
-    obtain ⟨cell, hcells, hgen, hstate⟩ := hlive
+    obtain ⟨cellp, hcells, hgen, hstate⟩ := hlive
     have husable : Usable u.ref 0 ⟨b, g, true⟩ :=
-      ⟨hheld0, cell, hcells, hstate, hgen.symm⟩
+      ⟨hheld0, cellp, hcells, hstate, hgen.symm⟩
     refine Gabbro.Core.Goal.M1.Inout.allSteps_cons ⟨husable, True.intro, True.intro,
-      True.intro, True.intro, True.intro, True.intro, ⟨fun _ => ⟨⟨cell, hcells⟩, ?_,
+      True.intro, True.intro, True.intro, True.intro, ⟨fun _ => ⟨⟨cellp, hcells⟩, ?_,
         fun cell2 hc2 hkk => (by rw [(hcellfact b cell2 hc2).2.2.2.2.1] at hkk; cases hkk),
         fun cell2 hc2 => ⟨(hcellfact b cell2 hc2).2.2.1,
           (hcellfact b cell2 hc2).2.2.2.1⟩⟩, fun _ hd => (by rw [pOut_decl.1] at hd; cases hd)⟩, Or.inl husable, True.intro, True.intro,
       fun _ cap hcap => by
         simp only [Step.capUsed] at hcap
         cases hcap
-        exact ⟨hu.1.2.2.2.2.2.2.2.2.2.2.1 b cell hcells (by rw [hstate]; intro hh;
-          cases hh), ⟨cell, hcells, hgen⟩⟩,
+        exact ⟨hu.1.2.2.2.2.2.2.2.2.2.2.1 b cellp hcells (by rw [hstate]; intro hh;
+          cases hh), ⟨cellp, hcells, hgen⟩⟩,
       fun _ _ _ _ _ _ _ _ _ _ _ _ _ hd => (by rw [pOut_text.2.2.2.2] at hd; cases hd)⟩ ?_
-    · rw [(hcellfact b cell hcells).2.2.2.2.2.2.1, pOut_decl.2.2]
+    · rw [(hcellfact b cellp hcells).2.2.2.2.2.2.1, pOut_decl.2.2]
       rfl
-    exact Gabbro.Core.Goal.M1.Inout.allSteps_cons htrue2.1
-      (Gabbro.Core.Goal.M1.Inout.allSteps_cons htrue2.2
+    exact Gabbro.Core.Goal.M1.Inout.allSteps_cons (htrue2 (cell := cell) (w := w) (d := d) (rd := rd)).1
+      (Gabbro.Core.Goal.M1.Inout.allSteps_cons (htrue2 (cell := cell) (w := w) (d := d) (rd := rd)).2
         Gabbro.Core.Goal.M1.Inout.allSteps_nil)
   · subst hshp
     have hemit : CEv.emit (some (.act 0 (some (.share 0 1 ⟨b, g, true⟩ 0))
         vv d cell w rd)) =
         [.share 0 1 ⟨b, g, true⟩ 0, .tick 0 d rd, .touch 0 cell w] := rfl
     rw [hemit]
-    obtain ⟨cell, hcells, hgen, hstate⟩ := hlive
+    obtain ⟨cellp, hcells, hgen, hstate⟩ := hlive
     have husable : Usable u.ref 0 ⟨b, g, true⟩ :=
-      ⟨hheld0, cell, hcells, hstate, hgen.symm⟩
+      ⟨hheld0, cellp, hcells, hstate, hgen.symm⟩
     refine Gabbro.Core.Goal.M1.Inout.allSteps_cons ⟨husable, True.intro, True.intro,
-      True.intro, True.intro, True.intro, True.intro, ⟨fun _ => ⟨⟨cell, hcells⟩, ?_,
+      True.intro, True.intro, True.intro, True.intro, ⟨fun _ => ⟨⟨cellp, hcells⟩, ?_,
         fun cell2 hc2 hkk => (by rw [(hcellfact b cell2 hc2).2.2.2.2.1] at hkk; cases hkk),
         fun cell2 hc2 => ⟨(hcellfact b cell2 hc2).2.2.1,
           (hcellfact b cell2 hc2).2.2.2.1⟩⟩, fun _ hd => (by rw [pOut_decl.1] at hd; cases hd)⟩, Or.inl husable, husable, True.intro,
       fun _ cap hcap => by
         simp only [Step.capUsed] at hcap
         cases hcap
-        exact ⟨hu.1.2.2.2.2.2.2.2.2.2.2.1 b cell hcells (by rw [hstate]; intro hh;
-          cases hh), ⟨cell, hcells, hgen⟩⟩,
+        exact ⟨hu.1.2.2.2.2.2.2.2.2.2.2.1 b cellp hcells (by rw [hstate]; intro hh;
+          cases hh), ⟨cellp, hcells, hgen⟩⟩,
       fun _ _ _ _ _ _ _ _ _ _ _ _ _ hd => (by rw [pOut_text.2.2.2.2] at hd; cases hd)⟩ ?_
-    · rw [(hcellfact b cell hcells).2.2.2.2.2.2.1, pOut_decl.2.2]
+    · rw [(hcellfact b cellp hcells).2.2.2.2.2.2.1, pOut_decl.2.2]
       rfl
-    exact Gabbro.Core.Goal.M1.Inout.allSteps_cons htrue2.1
-      (Gabbro.Core.Goal.M1.Inout.allSteps_cons htrue2.2
+    exact Gabbro.Core.Goal.M1.Inout.allSteps_cons (htrue2 (cell := cell) (w := w) (d := d) (rd := rd)).1
+      (Gabbro.Core.Goal.M1.Inout.allSteps_cons (htrue2 (cell := cell) (w := w) (d := d) (rd := rd)).2
         Gabbro.Core.Goal.M1.Inout.allSteps_nil)
   · have hemit : CEv.emit (some (.act 0 (some (.revoke 0 ⟨b, g, true⟩)) vv d cell w rd)) =
         [.revoke 0 ⟨b, g, true⟩, .tick 0 d rd, .touch 0 cell w] := rfl
     rw [hemit]
-    obtain ⟨cell, hcells, hgen, hstate⟩ := hlive
+    obtain ⟨cellp, hcells, hgen, hstate⟩ := hlive
     have husable : Usable u.ref 0 ⟨b, g, true⟩ :=
-      ⟨hheld0, cell, hcells, hstate, hgen.symm⟩
+      ⟨hheld0, cellp, hcells, hstate, hgen.symm⟩
     exact Gabbro.Core.Goal.M1.Inout.allSteps_cons ⟨husable, True.intro, True.intro,
       True.intro, True.intro, True.intro, True.intro, True.intro, Or.inl True.intro,
       True.intro, True.intro,
       fun _ cap hcap => by
         simp only [Step.capUsed] at hcap
         cases hcap
-        exact ⟨hu.1.2.2.2.2.2.2.2.2.2.2.1 b cell hcells (by rw [hstate]; intro hh;
-          cases hh), ⟨cell, hcells, hgen⟩⟩,
+        exact ⟨hu.1.2.2.2.2.2.2.2.2.2.2.1 b cellp hcells (by rw [hstate]; intro hh;
+          cases hh), ⟨cellp, hcells, hgen⟩⟩,
       fun _ _ _ _ _ _ _ _ _ _ _ _ _ hd => (by rw [pOut_text.2.2.2.2] at hd; cases hd)⟩
-      (Gabbro.Core.Goal.M1.Inout.allSteps_cons htrue2.1
-        (Gabbro.Core.Goal.M1.Inout.allSteps_cons htrue2.2
+      (Gabbro.Core.Goal.M1.Inout.allSteps_cons (htrue2 (cell := cell) (w := w) (d := d) (rd := rd)).1
+        (Gabbro.Core.Goal.M1.Inout.allSteps_cons (htrue2 (cell := cell) (w := w) (d := d) (rd := rd)).2
           Gabbro.Core.Goal.M1.Inout.allSteps_nil))
   · have hemit : CEv.emit (some (.act 0 (some (.send 0 ⟨q, 0, q⟩ 0 false none))
         vv d cell w rd)) =
@@ -272,8 +272,8 @@ theorem outStepPred_event {hw : Hw} (hpw : hw.pageWords ≠ 0)
       True.intro, True.intro, True.intro, True.intro, True.intro, Or.inl True.intro,
       True.intro, True.intro, fun _ cap hcap => (by cases hcap),
       fun _ _ _ _ _ _ _ _ _ _ _ _ _ hd => (by rw [pOut_text.2.2.2.2] at hd; cases hd)⟩
-      (Gabbro.Core.Goal.M1.Inout.allSteps_cons htrue2.1
-        (Gabbro.Core.Goal.M1.Inout.allSteps_cons htrue2.2
+      (Gabbro.Core.Goal.M1.Inout.allSteps_cons (htrue2 (cell := cell) (w := w) (d := d) (rd := rd)).1
+        (Gabbro.Core.Goal.M1.Inout.allSteps_cons (htrue2 (cell := cell) (w := w) (d := d) (rd := rd)).2
           Gabbro.Core.Goal.M1.Inout.allSteps_nil))
   · have hemit : CEv.emit (some (.env (.access 1 cap ev none 0))) =
         [.access 1 cap ev none 0] := rfl
