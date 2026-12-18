@@ -26,7 +26,7 @@ theorem inv312_step {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
     (hs : Inv312 s) (he : ∀ l v, e ≠ some (.env (.fault l v)))
     (hstep : M.step r286 h s e t) : Inv312 t := by
   obtain ⟨hstartedAll, hstarted0, hpcOther, hctl0, hcap0, hreg2, hword0, hdur0,
-    hpc2, hpc3, hpc4, hpc5, hpc6, hpcdisj⟩ := hs
+    hpc2, hpc3, hpc4, hpc5, hpc6, hpcdisj, hpend⟩ := hs
   have haj := ctl_atJoin_fields hctl0 (M.code r286)
   simp only [CodeModel.step] at hstep
   cases hstep with
@@ -41,7 +41,8 @@ theorem inv312_step {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
       · subst h1
         cases hexec with
         | const r v =>
-          refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+          refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+            by simpa only [Step.apply, applyOpt, State.charge] using hpend⟩
           · intro c hc
             exact hstartedAll c hc
           · exact hstarted0
@@ -90,7 +91,8 @@ theorem inv312_step {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
           have haddr : (((s.ctl 0).atJoin (M.code r286)).addr 0 2) = 0 := by
             simp only [Ctl.addr, haj.2.2.2.2.1, hcap0, haj.2.1, hreg2, noCap]
             rfl
-          refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+          refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+            by simpa only [Step.apply, applyOpt, State.charge] using hpend⟩
           · intro c hc
             exact hstartedAll c hc
           · exact hstarted0
@@ -145,7 +147,8 @@ theorem inv312_step {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
           have haddr : (((s.ctl 0).atJoin (M.code r286)).addr 0 2) = 0 := by
             simp only [Ctl.addr, haj.2.2.2.2.1, hcap0, haj.2.1, hreg2, noCap]
             rfl
-          refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+          refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+            by simpa only [Step.apply, applyOpt, State.charge] using hpend⟩
           · intro c hc
             exact hstartedAll c hc
           · exact hstarted0
@@ -193,7 +196,8 @@ theorem inv312_step {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
       · subst h1
         cases hexec with
         | send qid payload label channel released auth =>
-          refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+          refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+            by simpa only [Step.apply, applyOpt, State.charge] using hpend⟩
           · intro c hc
             exact hstartedAll c hc
           · exact hstarted0
@@ -241,7 +245,8 @@ theorem inv312_step {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
       · subst h1
         cases hexec with
         | stop =>
-          refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+          refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+            by simpa only [Step.apply, applyOpt, State.charge] using hpend⟩
           · intro c hc
             simp only [applyOpt, Step.apply, State.charge] at hc
             exact hstartedAll c hc
@@ -279,9 +284,13 @@ theorem inv312_step {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
             · exact (hpc6 hpc).2.2
           · refine Or.inr (Or.inr (Or.inr (Or.inr ?_)))
             simp only [upd, ↓reduceIte, haj.1, hpc]
-  | env hOR houtstep =>
+  | env houtstep =>
     rename_i r
     have hrneF : ∀ l v, r ≠ .fault l v := fun l v hh => he l v (by rw [hh])
+    have hpend' : (r.apply s.ref).devPending = [] := by
+      cases r <;>
+        simp only [Step.apply, OutsideStep, State.charge, r286_outside,
+          Bool.false_eq_true, hpend, List.filter_nil] at houtstep ⊢
     have hctlEq : ∀ r' : Step, r' ≠ .crash → afterOutside (M.code r286) r' s.ctl = s.ctl := by
       intro r' hr'
       cases r' <;> simp only [afterOutside] <;> exact absurd rfl hr'
@@ -296,10 +305,11 @@ theorem inv312_step {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
           | exact absurd rfl hr'c
           | exact absurd rfl (hr'f _ _)
           | exact absurd hout.1 False.elim
+          | (obtain ⟨c, ev, hm, -⟩ := hout.2; simp only [hpend, List.not_mem_nil] at hm)
           | exact False.elim hout
     by_cases hcrashr : r = .crash
     · subst hcrashr
-      refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+      refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hpend'⟩
       · intro c hc
         simp only [Step.apply] at hc
         have h2 : decide (c = 0) = true := hc
@@ -343,7 +353,7 @@ theorem inv312_step {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
         simp only [Ctl.init, r286_entry hE]
     · have hword := hwordEq r hcrashr hrneF houtstep
       have hctl : afterOutside (M.code r286) r s.ctl = s.ctl := hctlEq r hcrashr
-      refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+      refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hpend'⟩
       · intro c hc
         exact hstartedAll c (hword.2.2 c ▸ hc)
       · exact hword.2.2 0 ▸ hstarted0
@@ -461,10 +471,12 @@ theorem inv312_step {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
           exact h1
   | spec _ _ _ _ _ _ _ =>
     refine ⟨fun c hc => hstartedAll c hc, hstarted0, hpcOther, hctl0, hcap0, hreg2,
-      hword0, hdur0, hpc2, hpc3, hpc4, hpc5, hpc6, hpcdisj⟩
+      hword0, hdur0, hpc2, hpc3, hpc4, hpc5, hpc6, hpcdisj,
+      by simpa only [Step.apply, State.charge] using hpend⟩
   | noise _ =>
     refine ⟨fun c hc => hstartedAll c hc, hstarted0, hpcOther, hctl0, hcap0, hreg2,
-      hword0, hdur0, hpc2, hpc3, hpc4, hpc5, hpc6, hpcdisj⟩
+      hword0, hdur0, hpc2, hpc3, hpc4, hpc5, hpc6, hpcdisj,
+      by simpa only [Step.apply, State.charge] using hpend⟩
   | glitch _ hcpuf _ _ _ =>
     rw [hcpu] at hcpuf
     cases hcpuf

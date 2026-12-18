@@ -389,7 +389,7 @@ theorem f1_sc {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Nat → N
   have hform : ∀ i e, x.event i = some e → f1BEventForm head lbl ch qlab e :=
     f1_b_class hInstr hentry hout hlabel hcpu hx
   obtain ⟨hexec, -, hrecv, -, -, -⟩ := hx
-  obtain ⟨hwf, -, -, -, hcrashExec, -, -, -, hctxs, -⟩ := hexec
+  obtain ⟨hwf, -, -, -, hcrashExec, -, -, -, -, -, hctxs, -⟩ := hexec
   obtain ⟨evs0, hevOf, hcInfo⟩ := hctxs 0
   have hth0 : Thread x (M.code p) h 0 (TCtl.init (M.code p) 0) evs0 :=
     (hcInfo.1 (hout 0)).1
