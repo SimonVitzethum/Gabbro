@@ -340,9 +340,11 @@ theorem out_not_raceFree_run :
     exact hreach
   · intro hrace
     have hem : emitted CEv.emit
-        ([some e1, some e2, some e3, some e4, some e5, some e6, some e7, some e8, some e9, some e10, some e11, some e12, some e13] ++
+        ([some e1, some e2, some e3, some e4, some e5, some e6, some e7, some e8,
+            some e9, some e10, some e11, some e12, some e13] ++
           [some (CEv.env (.grant 1 2 ⟨512, 0, true⟩ none 0)), some e15]) =
-        emitted CEv.emit [some e1, some e2, some e3, some e4, some e5, some e6, some e7, some e8, some e9, some e10, some e11, some e12, some e13] ++
+        emitted CEv.emit [some e1, some e2, some e3, some e4, some e5, some e6, some e7,
+          some e8, some e9, some e10, some e11, some e12, some e13] ++
           [Step.grant 1 2 ⟨512, 0, true⟩ none 0, Step.revoke 0 ⟨512, 0, true⟩,
             .tick 0 dR rdR, .touch 0 cellR wR] := by
       have hemEnv : CEv.emit (some (CEv.env (.grant 1 2 ⟨512, 0, true⟩ none 0))) =
@@ -356,7 +358,8 @@ theorem out_not_raceFree_run :
           (CEv.env (.grant 1 2 ⟨512, 0, true⟩ none 0)), e15])[L]? =
         some (.grant 1 2 ⟨512, 0, true⟩ none 0) := by
       show (emitted CEv.emit
-          ([some e1, some e2, some e3, some e4, some e5, some e6, some e7, some e8, some e9, some e10, some e11, some e12, some e13] ++
+          ([some e1, some e2, some e3, some e4, some e5, some e6, some e7, some e8,
+            some e9, some e10, some e11, some e12, some e13] ++
             [some (CEv.env (.grant 1 2 ⟨512, 0, true⟩ none 0)), some e15]))[L]? =
         some (.grant 1 2 ⟨512, 0, true⟩ none 0)
       rw [hem, List.getElem?_append_right (by omega), ← hL]
@@ -366,7 +369,8 @@ theorem out_not_raceFree_run :
           (CEv.env (.grant 1 2 ⟨512, 0, true⟩ none 0)), e15])[L + 1]? =
         some (.revoke 0 ⟨512, 0, true⟩) := by
       show (emitted CEv.emit
-          ([some e1, some e2, some e3, some e4, some e5, some e6, some e7, some e8, some e9, some e10, some e11, some e12, some e13] ++
+          ([some e1, some e2, some e3, some e4, some e5, some e6, some e7, some e8,
+            some e9, some e10, some e11, some e12, some e13] ++
             [some (CEv.env (.grant 1 2 ⟨512, 0, true⟩ none 0)), some e15]))[L + 1]? =
         some (.revoke 0 ⟨512, 0, true⟩)
       rw [hem, List.getElem?_append_right (by omega), ← hL]

@@ -122,8 +122,7 @@ theorem outRefInv_crash {hw : Hw} {s : State} (hs : OutRefInv hw s) :
 /-- The held fact of the reference invariant, read off its thirteenth component. -/
 theorem outRefInv_held {hw : Hw} {s : State} (hs : OutRefInv hw s) :
     ∀ c cap, cap ∈ s.held c → cap.write = true ∧ ∃ cell, s.cells cap.loc = some cell ∧
-      cap.gen = cell.gen ∧ (cell.state = .live ∨
-        (cell.state = .quarantined ∧ (cap.loc, cap.gen) ∈ s.revoked)) :=
+      cap.gen = cell.gen ∧ (cell.state = .live ∨ (cell.state = .quarantined ∧ (cap.loc, cap.gen) ∈ s.revoked)) :=
   hs.2.2.2.2.2.2.2.2.2.2.2.2.1
 
 /-- The started fact of the reference invariant. -/
