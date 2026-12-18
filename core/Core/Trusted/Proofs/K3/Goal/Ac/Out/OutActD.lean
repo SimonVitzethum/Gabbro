@@ -170,7 +170,9 @@ theorem out_act_free_late {hw : Hw} (hpw : hw.pageWords ≠ 0)
           Bool.false_and, ↓reduceIte, Nat.or_zero, Nat.zero_or]
         rfl
       cases hexec
-      simp only [hlab0, Bool.false_and, authMsg]
+      have hauth : authMsg u.ref 0 ((u.ctl 0).atJoin (elaborateText p_out)) none = none :=
+        rfl
+      rw [hlab0, hauth, Bool.false_and]
       refine ⟨⟨outRefInv_tick (outRefInv_send href0 0
           ⟨(u.ctl 0).reg 0, 0, (u.ctl 0).reg 0⟩ 0 false none) 0 _ (Instr.send 0 0 0 0 false none).readsArrival,
         fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
