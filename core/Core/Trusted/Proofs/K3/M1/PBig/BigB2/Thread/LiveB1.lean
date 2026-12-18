@@ -85,6 +85,37 @@ theorem liveB_succ_1 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
          ⟨by rw [hcapEq]; exact hcr1, by rw [hcapEq]; exact hcell2, hne2⟩)
 
 
+/-- The top-label case of `liveB_succ`: a handle active before the step
+    and unchanged by it keeps a created, recorded-not-freed cell at the
+    next index, unless the step's event frees it at its base, crashes, or
+    allocates at its base. -/
+theorem liveB_top_false {x : Execution} {i : Nat} {t t' : TCtl} {K : Nat} {e : Ev}
+    {ja : Nat → Option Nat}
+    (hgenBs : GenB x i (t.atJoin ja).pc (t.atJoin ja))
+    (hact : ActB t.pc K t)
+    (hcapEq : t'.cap K = t.cap K)
+    (hev : x.event i = some e)
+    (hfree : ∀ c h d shp, e = .free c h d shp → h.base ≠ (t.cap K).base)
+    (hcrash : e ≠ .crash)
+    (halloc : ∀ c sz gn ow lb kd pu du ly shp,
+      e = .alloc c (t.cap K).base sz gn ow lb kd pu du ly shp → False)
+    (hnocr : ∀ a size owner l kind purpose st,
+      ¬(x.Created a (t'.cap K).base size (t'.cap K).gen owner l kind purpose ∧
+        x.cellsAt (i + 1) (t'.cap K).base = some (size, (t'.cap K).gen, st) ∧
+        st ≠ CellState.freed)) :
+    False := by
+  obtain ⟨a1, sz1, own1, l1, kd1, pu1, st1, hcr1, hcell1, hne1⟩ := genB_alive hgenBs hact
+  obtain ⟨st2, hcell2, hne2⟩ := cellsAt_alive_of_alive (i + 1) i (t.cap K).base sz1
+    (t.cap K).gen st1 (by omega) hcell1 hne1 (by
+      intro f e0 hf hf1 hf2
+      have hfi : f = i := by omega
+      subst hfi
+      have hee := Option.some.inj (hev.symm.trans hf)
+      subst hee
+      exact ⟨hfree, hcrash, halloc⟩)
+  exact hnocr a1 sz1 own1 l1 kd1 pu1 st2
+    ⟨by rw [hcapEq]; exact hcr1, by rw [hcapEq]; exact hcell2, hne2⟩
+
 /-- The free case of the top-label step of `liveB_succ_2`: a freed handle
     at the base of the unchanged active handle `K` contradicts the
     distinctness of active live bases, unless `K` is the freed register. -/
@@ -276,36 +307,5 @@ theorem liveB_succ_2 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
       · intro c sz gn ow lb kd pu du ly shp hcon
         cases hcon
 
-
-/-- The top-label case of `liveB_succ`: a handle active before the step
-    and unchanged by it keeps a created, recorded-not-freed cell at the
-    next index, unless the step's event frees it at its base, crashes, or
-    allocates at its base. -/
-theorem liveB_top_false {x : Execution} {i : Nat} {t t' : TCtl} {K : Nat} {e : Ev}
-    {ja : Nat → Option Nat}
-    (hgenBs : GenB x i (t.atJoin ja).pc (t.atJoin ja))
-    (hact : ActB t.pc K t)
-    (hcapEq : t'.cap K = t.cap K)
-    (hev : x.event i = some e)
-    (hfree : ∀ c h d shp, e = .free c h d shp → h.base ≠ (t.cap K).base)
-    (hcrash : e ≠ .crash)
-    (halloc : ∀ c sz gn ow lb kd pu du ly shp,
-      e = .alloc c (t.cap K).base sz gn ow lb kd pu du ly shp → False)
-    (hnocr : ∀ a size owner l kind purpose st,
-      ¬(x.Created a (t'.cap K).base size (t'.cap K).gen owner l kind purpose ∧
-        x.cellsAt (i + 1) (t'.cap K).base = some (size, (t'.cap K).gen, st) ∧
-        st ≠ CellState.freed)) :
-    False := by
-  obtain ⟨a1, sz1, own1, l1, kd1, pu1, st1, hcr1, hcell1, hne1⟩ := genB_alive hgenBs hact
-  obtain ⟨st2, hcell2, hne2⟩ := cellsAt_alive_of_alive (i + 1) i (t.cap K).base sz1
-    (t.cap K).gen st1 (by omega) hcell1 hne1 (by
-      intro f e0 hf hf1 hf2
-      have hfi : f = i := by omega
-      subst hfi
-      have hee := Option.some.inj (hev.symm.trans hf)
-      subst hee
-      exact ⟨hfree, hcrash, halloc⟩)
-  exact hnocr a1 sz1 own1 l1 kd1 pu1 st2
-    ⟨by rw [hcapEq]; exact hcr1, by rw [hcapEq]; exact hcell2, hne2⟩
 
 end Gabbro.Core.Goal.M1.BigB
