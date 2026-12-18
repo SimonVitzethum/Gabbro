@@ -44,9 +44,9 @@ theorem sess_b_class {M : CodeModel} {txt : String} (F : SessFacts M txt)
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
         (Or.inl ⟨_, _, rfl⟩))))))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-        (Or.inl ⟨_, rfl⟩))))))))
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-        (Or.inr ⟨_, rfl⟩))))))))
+        (Or.inr (Or.inl ⟨_, rfl⟩)))))))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+        (Or.inr ⟨_, rfl⟩)))))))))
   · have hofF : e.ofHw = false := by
       cases h2 : e.ofHw with
       | false => rfl
