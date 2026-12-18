@@ -344,12 +344,19 @@ def addrOfText (text : String) (l : Nat) : Nat :=
 /-- The line whose instruction form the instruction at address `pc` is, if it is one. -/
 def lineOfAddr (text : String) (pc : Nat) : Option Nat := ((placed text)[pc]?).bind Prod.snd
 
+/-- The successors of an instruction at `pc`, as `Instr.succs` in `Code.lean` (not imported here). -/
+def fragSuccs (pc : Nat) : Instr → List Nat
+  | .jump t => [t]
+  | .branch _ t => [t, pc + 1]
+  | .stop => []
+  | x => [pc + 1]
+
 /-- Every successor of every instruction of the fragment standing at `base + j` reaches an instruction
     of the placed text (never the halt address just past the last line, where no instruction stands). -/
 def fragSuccsOkFrom (text : String) (base j : Nat) : List (Option Instr × Option Nat) → Bool
   | [] => true
   | x :: xs => (x.1.elim true fun ins =>
-      (ins.succs (base + j)).all fun q => ((placed text)[q]?.bind Prod.fst).isSome) &&
+      (fragSuccs (base + j) ins).all fun q => ((placed text)[q]?.bind Prod.fst).isSome) &&
     fragSuccsOkFrom text base (j + 1) xs
 
 /-- A line is read completely: empty, or a form whose fragment has every instruction (a bad or unclosed
