@@ -47,7 +47,7 @@ theorem cellsAt_alive_of_alive {x : Execution} :
       cases hev : x.event j with
       | none =>
         refine ⟨st', ?_, hst'ne⟩
-        simp only [Execution.cellsStep, hev]
+        simp only [Execution.cellsAt, Execution.cellsStep, hev]
         exact hst'
       | some e0 =>
         have hstep0 := hends j e0 hev hij' (Nat.lt_succ_self j)
@@ -57,34 +57,34 @@ theorem cellsAt_alive_of_alive {x : Execution} :
           · subst hb
             exact absurd rfl (hstep0.2.2 c sz2 gn2 ow2 lb2 kd2 pu2 du2 ly2 shp2)
           · refine ⟨st', ?_, hst'ne⟩
-            simp only [Execution.cellsStep, hev, hb, ↓reduceIte]
+            simp only [Execution.cellsAt, Execution.cellsStep, hev, hb, ↓reduceIte]
             exact hst'
         | free c h d shp =>
           have hh := hstep0.1 c h d shp rfl
           have hb' : ¬ (base = h.base) := fun hh2 => hh hh2.symm
           refine ⟨st', ?_, hst'ne⟩
-          simp only [Execution.cellsStep, hev, hb', ↓reduceIte]
+          simp only [Execution.cellsAt, Execution.cellsStep, hev, hb', ↓reduceIte]
           exact hst'
         | quarantine c h =>
           by_cases hb : base = h.base
           · subst hb
             refine ⟨CellState.quarantined, ?_, fun hh => by cases hh⟩
-            simp only [Execution.cellsStep, hev, ↓reduceIte, hst', Option.map_some]
+            simp only [Execution.cellsAt, Execution.cellsStep, hev, ↓reduceIte, hst', Option.map_some]
           · refine ⟨st', ?_, hst'ne⟩
-            simp only [Execution.cellsStep, hev, hb, ↓reduceIte]
+            simp only [Execution.cellsAt, Execution.cellsStep, hev, hb, ↓reduceIte]
             exact hst'
         | revoke c h =>
           by_cases hb : base = h.base
           · subst hb
             refine ⟨CellState.quarantined, ?_, fun hh => by cases hh⟩
-            simp only [Execution.cellsStep, hev, ↓reduceIte, hst', Option.map_some]
+            simp only [Execution.cellsAt, Execution.cellsStep, hev, ↓reduceIte, hst', Option.map_some]
           · refine ⟨st', ?_, hst'ne⟩
-            simp only [Execution.cellsStep, hev, hb, ↓reduceIte]
+            simp only [Execution.cellsAt, Execution.cellsStep, hev, hb, ↓reduceIte]
             exact hst'
         | crash => exact absurd rfl hstep0.2.1
         | _ =>
           refine ⟨st', ?_, hst'ne⟩
-          simp only [Execution.cellsStep, hev]
+          simp only [Execution.cellsAt, Execution.cellsStep, hev]
           exact hst'
     · have hjeq : i = j + 1 := by omega
       subst hjeq
@@ -189,7 +189,7 @@ theorem cellsAt_some_created {x : Execution} :
     show Execution.cellsStep (x.event i) (x.cellsAt i) base = some (sz, gen, st) at h
     cases hev : x.event i with
     | none =>
-      simp only [Execution.cellsStep, hev] at h
+      simp only [Execution.cellsAt, Execution.cellsStep, hev] at h
       obtain ⟨a, own, l, kd, pu, ha⟩ := ih base sz gen st h
       exact ⟨a, own, l, kd, pu, ha, by omega⟩
     | some e0 =>
@@ -202,7 +202,7 @@ theorem cellsAt_some_created {x : Execution} :
           subst h1
           subst h2
           exact ⟨i, ow2, lb2, kd2, pu2, ⟨c, du2, ly2, shp2, hev⟩, by omega⟩
-        · simp only [Execution.cellsStep, hev, hb, ↓reduceIte] at h
+        · simp only [Execution.cellsAt, Execution.cellsStep, hev, hb, ↓reduceIte] at h
           obtain ⟨a, own, l, kd, pu, ha⟩ := ih base sz gen st h
           exact ⟨a, own, l, kd, pu, ha, by omega⟩
       | free c h d shp =>
@@ -219,7 +219,7 @@ theorem cellsAt_some_created {x : Execution} :
             subst h2
             obtain ⟨a, own, l, kd, pu, ha⟩ := ih h.base sz0 gn0 st0 hci.symm
             exact ⟨a, own, l, kd, pu, ha, by omega⟩
-        · simp only [Execution.cellsStep, hev, hb, ↓reduceIte] at h
+        · simp only [Execution.cellsAt, Execution.cellsStep, hev, hb, ↓reduceIte] at h
           obtain ⟨a, own, l, kd, pu, ha⟩ := ih base sz gen st h
           exact ⟨a, own, l, kd, pu, ha, by omega⟩
       | quarantine c h =>
@@ -236,7 +236,7 @@ theorem cellsAt_some_created {x : Execution} :
             subst h2
             obtain ⟨a, own, l, kd, pu, ha⟩ := ih h.base sz0 gn0 st0 hci.symm
             exact ⟨a, own, l, kd, pu, ha, by omega⟩
-        · simp only [Execution.cellsStep, hev, hb, ↓reduceIte] at h
+        · simp only [Execution.cellsAt, Execution.cellsStep, hev, hb, ↓reduceIte] at h
           obtain ⟨a, own, l, kd, pu, ha⟩ := ih base sz gen st h
           exact ⟨a, own, l, kd, pu, ha, by omega⟩
       | revoke c h =>
@@ -253,11 +253,11 @@ theorem cellsAt_some_created {x : Execution} :
             subst h2
             obtain ⟨a, own, l, kd, pu, ha⟩ := ih h.base sz0 gn0 st0 hci.symm
             exact ⟨a, own, l, kd, pu, ha, by omega⟩
-        · simp only [Execution.cellsStep, hev, hb, ↓reduceIte] at h
+        · simp only [Execution.cellsAt, Execution.cellsStep, hev, hb, ↓reduceIte] at h
           obtain ⟨a, own, l, kd, pu, ha⟩ := ih base sz gen st h
           exact ⟨a, own, l, kd, pu, ha, by omega⟩
       | crash =>
-        simp only [Execution.cellsStep, hev] at h
+        simp only [Execution.cellsAt, Execution.cellsStep, hev] at h
         cases hci : x.cellsAt i base with
         | none => simp only [hci, Option.map_none] at h; cases h
         | some c0 =>
@@ -269,7 +269,7 @@ theorem cellsAt_some_created {x : Execution} :
           obtain ⟨a, own, l, kd, pu, ha⟩ := ih base sz0 gn0 st0 hci.symm
           exact ⟨a, own, l, kd, pu, ha, by omega⟩
       | _ =>
-        simp only [Execution.cellsStep, hev] at h
+        simp only [Execution.cellsAt, Execution.cellsStep, hev] at h
         obtain ⟨a, own, l, kd, pu, ha⟩ := ih base sz gen st h
         exact ⟨a, own, l, kd, pu, ha, by omega⟩
 
@@ -294,7 +294,7 @@ theorem cellsAt_gen_mono {x : Execution}
     by_cases hij' : i ≤ j
     · cases hev : x.event j with
       | none =>
-        simp only [Execution.cellsStep, hev] at hj
+        simp only [Execution.cellsAt, Execution.cellsStep, hev] at hj
         exact ih i base sz gen sz' gen' st st' hij' hi hj
       | some e0 =>
         have hstep : Execution.cellsStep (x.event j) (x.cellsAt j) base =
@@ -316,7 +316,7 @@ theorem cellsAt_gen_mono {x : Execution}
                 simp only [hcj] at hgn ⊢
                 omega
             omega
-          · simp only [Execution.cellsStep, hev, hb, ↓reduceIte] at hj
+          · simp only [Execution.cellsAt, Execution.cellsStep, hev, hb, ↓reduceIte] at hj
             exact ih i base sz gen sz' gen' st st' hij' hi hj
         | free c h d shp =>
           by_cases hb : base = h.base
@@ -330,7 +330,7 @@ theorem cellsAt_gen_mono {x : Execution}
               injection hj with h1 h2 h3
               subst h2
               exact ih i h.base sz gen sz0 gn0 st st0 hij' hi hci.symm
-          · simp only [Execution.cellsStep, hev, hb, ↓reduceIte] at hj
+          · simp only [Execution.cellsAt, Execution.cellsStep, hev, hb, ↓reduceIte] at hj
             exact ih i base sz gen sz' gen' st st' hij' hi hj
         | quarantine c h =>
           by_cases hb : base = h.base
@@ -344,7 +344,7 @@ theorem cellsAt_gen_mono {x : Execution}
               injection hj with h1 h2 h3
               subst h2
               exact ih i h.base sz gen sz0 gn0 st st0 hij' hi hci.symm
-          · simp only [Execution.cellsStep, hev, hb, ↓reduceIte] at hj
+          · simp only [Execution.cellsAt, Execution.cellsStep, hev, hb, ↓reduceIte] at hj
             exact ih i base sz gen sz' gen' st st' hij' hi hj
         | revoke c h =>
           by_cases hb : base = h.base
@@ -358,10 +358,10 @@ theorem cellsAt_gen_mono {x : Execution}
               injection hj with h1 h2 h3
               subst h2
               exact ih i h.base sz gen sz0 gn0 st st0 hij' hi hci.symm
-          · simp only [Execution.cellsStep, hev, hb, ↓reduceIte] at hj
+          · simp only [Execution.cellsAt, Execution.cellsStep, hev, hb, ↓reduceIte] at hj
             exact ih i base sz gen sz' gen' st st' hij' hi hj
         | crash =>
-          simp only [Execution.cellsStep, hev] at hj
+          simp only [Execution.cellsAt, Execution.cellsStep, hev] at hj
           cases hci : x.cellsAt j base with
           | none => simp only [hci, Option.map_none] at hj; cases hj
           | some c0 =>
@@ -371,7 +371,7 @@ theorem cellsAt_gen_mono {x : Execution}
             subst h2
             exact ih i base sz gen sz0 gn0 st st0 hij' hi hci.symm
         | _ =>
-          simp only [Execution.cellsStep, hev] at hj
+          simp only [Execution.cellsAt, Execution.cellsStep, hev] at hj
           exact ih i base sz gen sz' gen' st st' hij' hi hj
     · have hjeq : i = j + 1 := by omega
       subst hjeq
