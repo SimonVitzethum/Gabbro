@@ -285,13 +285,13 @@ theorem priv_leakFree_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults
           (Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro Gabbro.Core.Goal.M1.Inout.allSteps_nil))
         refine ⟨?_, ?_, ?_⟩
         · intro cap hcap
-          rw [congrFun hheld 0] at hcap
+          rw [hheld 0] at hcap
           cases hcap
         · intro l r hl
-          rw [congrFun hlocks l] at hl
+          rw [hlocks l] at hl
           cases hl
         · intro l
-          exact congrFun (congrFun hticket 0) l
+          exact hticket 0 l
       · have hemit : CEv.emit (some (.env (.recv 0 m))) = [.recv 0 m] := rfl
         rw [hemit]
         exact Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro Gabbro.Core.Goal.M1.Inout.allSteps_nil
