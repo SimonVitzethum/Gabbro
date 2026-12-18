@@ -188,6 +188,8 @@ theorem shapeAt_eq_zero_mem {base : Nat} {x : Execution} {i : Nat}
     show (match x.event i with
       | some (.alloc _ _ _ _ _ _ _ _ _ _ sh) => joinLabel (x.shapeAt i) sh
       | some (.free _ _ _ sh) => joinLabel (x.shapeAt i) sh
+      | some (.grant _ _ _ _ sh) => joinLabel (x.shapeAt i) sh
+      | some (.share _ _ _ sh) => joinLabel (x.shapeAt i) sh
       | _ => x.shapeAt i) = 0
     cases hev : x.event i with
     | none =>
