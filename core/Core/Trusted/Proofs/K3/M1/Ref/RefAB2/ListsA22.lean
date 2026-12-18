@@ -77,7 +77,7 @@ theorem k3m1_nv228_j10 {M : CodeModel} (hE : M.elaborate = elaborateText)
           (.touch 0 cellSp wSp),
           (.tick 0 dC4 (Instr.const 4 1).readsArrival),
           (.touch 0 cellC4 wC4),
-          (.grant 0 1 ⟨0, 0, true⟩ none),
+          (.grant 0 1 ⟨0, 0, true⟩ none 0),
           (.tick 0 dG (Instr.grant 1 4 none).readsArrival),
           (.touch 0 cellG wG),
           (.tick 0 dC2 (Instr.const 2 1).readsArrival),
