@@ -58,7 +58,7 @@ theorem enabledB_recvMap_truncate {M : CodeModel} {p : String} {head lbl ch : Na
         | none => simp only [Option.map_none]
         | some e0 =>
           rcases hform i e0 hxi with rfl | ⟨dd, rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl |
-            ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩
+            ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ | ⟨l, rfl⟩
           · simp only [Option.map_some]
             rw [recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
             simp only [restoreEv, hi, ↓reduceIte, hxi]
@@ -94,6 +94,9 @@ theorem enabledB_recvMap_truncate {M : CodeModel} {p : String} {head lbl ch : Na
             rw [recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
             simp only [restoreEv, hi, ↓reduceIte, hxi]
       · intro i1 j1 hi1 hj1
+          · simp only [Option.map_some]
+            rw [recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
+            simp only [restoreEv, hi, ↓reduceIte, hxi]
         exact ⟨(hext.2.2.2 i1 j1 hi1 hj1).1, (hext.2.2.2 i1 j1 hi1 hj1).2⟩
     · show (y.event j).map (restoreEv x j j) = some e
       have hev' : y.event j = some e := hev
@@ -197,7 +200,7 @@ theorem f1_secureB_zero {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab :
           cases hi
         | some e0 =>
           rcases hform i e0 hxi with rfl | ⟨dd, rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m0, rfl, -, -⟩ | rfl |
-            ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩
+            ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ | ⟨l, rfl⟩
           · rw [hxi, Option.map_some, zeroEv_of_not_recv (fun c0 m hc => by cases hc)] at hzi
             rw [hzi] at hi
             cases hi
@@ -233,6 +236,9 @@ theorem f1_secureB_zero {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab :
             rw [hzi] at hi
             cases hi
       · exact restoreEv_of_ge (Nat.le_of_not_lt hi2) _
+          · rw [hxi, Option.map_some, zeroEv_of_not_recv (fun c0 m hc => by cases hc)] at hzi
+            rw [hzi] at hi
+            cases hi
     refine ⟨recvMap (restoreEv x x.size) z',
       execsB_recvMap (restoreEv_recvOnly hx x.size) hInstr hentry hout hlabel hcpu hz', ?_, (by intro i a b ha hb _; rw [allocRequests_recvMap (restoreEv_recvOnly hx x.size) z'] at ha; exact congrArg Prod.snd (Option.some.inj (ha.symm.trans hb))),
       (lowInputs_recvMap hInstr hentry hout hlabel hcpu hz' (restoreEv_recvOnly hx x.size)
@@ -252,8 +258,10 @@ theorem f1_secureB_zero {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab :
         simp only [hzi, Option.map_none]
       | some e0 =>
         rcases hform i e0 hxi with rfl | ⟨dd, rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl |
-          ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩
+          ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ | ⟨l, rfl⟩
         · rw [hzi, hxi, Option.map_some, zeroEv_of_not_recv (fun c0 m hc => by cases hc)]
+          · rw [hzi, hxi, Option.map_some, zeroEv_of_not_recv (fun c0 m hc => by cases hc)]
+        simp only [Option.map_some, restoreEv, hi, ↓reduceIte, hxi]
           simp only [Option.map_some, restoreEv, hi, ↓reduceIte, hxi]
         · rw [hzi, hxi, Option.map_some, zeroEv_of_not_recv (fun c0 m hc => by cases hc)]
           simp only [Option.map_some, restoreEv, hi, ↓reduceIte, hxi]
