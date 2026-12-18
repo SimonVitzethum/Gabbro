@@ -164,7 +164,7 @@ theorem f1_done_p0 {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Nat 
     | true =>
       rw [hof] at hactor'
       cases hactor'
-  rcases hor with hnext | ⟨l, v, hfault⟩ | ⟨cell, wv, hnoise⟩ | ⟨lv, hwb⟩
+  rcases hor with hnext | ⟨l, v, hfault⟩ | ⟨cell, wv, hnoise⟩ | ⟨lv, hwb⟩ | ⟨l, hdrain⟩
   · rw [hphase] at hnext
     rcases hnext with hsend | ⟨m, hrecv⟩ | ⟨n, cell, wv, sc, ds, hspec⟩ | hcrash
     · have hv : e.shown (fun _ => false) none s = true := by
@@ -184,6 +184,8 @@ theorem f1_done_p0 {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Nat 
   · rw [hnoise] at hofEv
     cases hofEv
   · rw [hwb] at hofEv
+    cases hofEv
+  · rw [hdrain] at hofEv
     cases hofEv
 
 /-- The shown flag of a send label at a family program is its shown bit. -/
