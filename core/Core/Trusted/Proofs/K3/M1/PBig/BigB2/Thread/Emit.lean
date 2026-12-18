@@ -175,168 +175,647 @@ theorem genB_emit_at {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
              · exact Or.inr (Or.inr (Or.inl rfl))
              · exact Or.inr (Or.inr (Or.inr rfl))
            rcases hK4 with rfl | rfl | rfl | rfl
-           all_goals first
-             | (rcases genCapRangeB_succ1 hR with h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1
-                | h1 | h1 | h1
-                all_goals first
-                  | exact absurd h1 (by simp only [hpc]; omega)
-                  | (by_cases hcapEq : t'.cap K = t.cap K
-                  · obtain ⟨a1, sz1, own1, l1, kd1, pu1, st1, hcr1, hcell1, hne1⟩ :=
-                      genB_alive hgenBs (Or.inl h1)
-                    obtain ⟨a2, own2, l2, kd2, pu2, hcr2, ha2i⟩ :=
-                      cellsAt_some_created i (t.cap K).base sz1 (t.cap K).gen st1 hcell1
-                    obtain ⟨st2, hcell2, hne2⟩ := cellsAt_alive_of_alive (i + 1) i
-                      (t.cap K).base sz1 (t.cap K).gen st1 (by omega) hcell1 hne1 (by
-                        intro f e0 hf hf1 hf2
-                        have hfi : f = i := by omega
-                        subst hfi
-                        have hee : e = e0 := Option.some.inj (hev.symm.trans hf)
-                        subst hee
-                        refine ⟨?_, ?_, ?_⟩
-                        · intro c h d shp hcon hEqB
-                          first
-                            | (cases hcon; omega)
-                            | (cases hcon
-                               refine (hE K _ ?_ (Or.inl h1) ?_
-                                 (genB_alive hgenBs (Or.inl h1))
-                                 (genB_alive hgenBs (Or.inl (by
-                                   unfold GenCapRange GenCapRangeB; omega)))) hEqB.symm
-                               · omega
-                               · exact Or.inl (by unfold GenCapRange GenCapRangeB; omega))
-                            | (unfold GenCapRange GenCapRangeB at hR; simp only [hpc] at hR; omega)
-                        · intro hcon; cases hcon
-                        · intro c sz3 gn3 ow3 lb3 kd3 pu3 du3 ly3 shp3 hcon
-                          first
-                            | (cases hcon; omega)
-                            | (cases hcon
-                               exact alloc_base_live_false hdisj hwf hev2 hincr hbform ha2i hcr2
-                                 ⟨c, du3, ly3, shp3, hev⟩))
-                    exact hnocr a1 sz1 own1 l1 kd1 pu1 st2
-                      ⟨by rw [hcapEq]; exact hcr1, by rw [hcapEq]; exact hcell2, hne2⟩
-                  · first
-                      | exact (hcapEq rfl).elim
-                      | exact hnocr i _ _ _ _ _ _ ⟨_, _, _, _, hev, cellsAt_alloc_succ hev,
-                          by intro hcon; cases hcon⟩))
-             | (rcases genCapRangeB_succ2 hR with h1 | h1 | h1
-                all_goals first
-                  | exact absurd h1 (by simp only [hpc]; omega)
-                  | (by_cases hcapEq : t'.cap K = t.cap K
-                  · obtain ⟨a1, sz1, own1, l1, kd1, pu1, st1, hcr1, hcell1, hne1⟩ :=
-                      genB_alive hgenBs (Or.inl h1)
-                    obtain ⟨a2, own2, l2, kd2, pu2, hcr2, ha2i⟩ :=
-                      cellsAt_some_created i (t.cap K).base sz1 (t.cap K).gen st1 hcell1
-                    obtain ⟨st2, hcell2, hne2⟩ := cellsAt_alive_of_alive (i + 1) i
-                      (t.cap K).base sz1 (t.cap K).gen st1 (by omega) hcell1 hne1 (by
-                        intro f e0 hf hf1 hf2
-                        have hfi : f = i := by omega
-                        subst hfi
-                        have hee : e = e0 := Option.some.inj (hev.symm.trans hf)
-                        subst hee
-                        refine ⟨?_, ?_, ?_⟩
-                        · intro c h d shp hcon hEqB
-                          first
-                            | (cases hcon; omega)
-                            | (cases hcon
-                               refine (hE K _ ?_ (Or.inl h1) ?_
-                                 (genB_alive hgenBs (Or.inl h1))
-                                 (genB_alive hgenBs (Or.inl (by
-                                   unfold GenCapRange GenCapRangeB; omega)))) hEqB.symm
-                               · omega
-                               · exact Or.inl (by unfold GenCapRange GenCapRangeB; omega))
-                            | (unfold GenCapRange GenCapRangeB at hR; simp only [hpc] at hR; omega)
-                        · intro hcon; cases hcon
-                        · intro c sz3 gn3 ow3 lb3 kd3 pu3 du3 ly3 shp3 hcon
-                          first
-                            | (cases hcon; omega)
-                            | (cases hcon
-                               exact alloc_base_live_false hdisj hwf hev2 hincr hbform ha2i hcr2
-                                 ⟨c, du3, ly3, shp3, hev⟩))
-                    exact hnocr a1 sz1 own1 l1 kd1 pu1 st2
-                      ⟨by rw [hcapEq]; exact hcr1, by rw [hcapEq]; exact hcell2, hne2⟩
-                  · first
-                      | exact (hcapEq rfl).elim
-                      | exact hnocr i _ _ _ _ _ _ ⟨_, _, _, _, hev, cellsAt_alloc_succ hev,
-                          by intro hcon; cases hcon⟩))
-             | (rcases genCapRangeB_succ3 hR with h1 | h1
-                all_goals first
-                  | exact absurd h1 (by simp only [hpc]; omega)
-                  | (by_cases hcapEq : t'.cap K = t.cap K
-                  · obtain ⟨a1, sz1, own1, l1, kd1, pu1, st1, hcr1, hcell1, hne1⟩ :=
-                      genB_alive hgenBs (Or.inl h1)
-                    obtain ⟨a2, own2, l2, kd2, pu2, hcr2, ha2i⟩ :=
-                      cellsAt_some_created i (t.cap K).base sz1 (t.cap K).gen st1 hcell1
-                    obtain ⟨st2, hcell2, hne2⟩ := cellsAt_alive_of_alive (i + 1) i
-                      (t.cap K).base sz1 (t.cap K).gen st1 (by omega) hcell1 hne1 (by
-                        intro f e0 hf hf1 hf2
-                        have hfi : f = i := by omega
-                        subst hfi
-                        have hee : e = e0 := Option.some.inj (hev.symm.trans hf)
-                        subst hee
-                        refine ⟨?_, ?_, ?_⟩
-                        · intro c h d shp hcon hEqB
-                          first
-                            | (cases hcon; omega)
-                            | (cases hcon
-                               refine (hE K _ ?_ (Or.inl h1) ?_
-                                 (genB_alive hgenBs (Or.inl h1))
-                                 (genB_alive hgenBs (Or.inl (by
-                                   unfold GenCapRange GenCapRangeB; omega)))) hEqB.symm
-                               · omega
-                               · exact Or.inl (by unfold GenCapRange GenCapRangeB; omega))
-                            | (unfold GenCapRange GenCapRangeB at hR; simp only [hpc] at hR; omega)
-                        · intro hcon; cases hcon
-                        · intro c sz3 gn3 ow3 lb3 kd3 pu3 du3 ly3 shp3 hcon
-                          first
-                            | (cases hcon; omega)
-                            | (cases hcon
-                               exact alloc_base_live_false hdisj hwf hev2 hincr hbform ha2i hcr2
-                                 ⟨c, du3, ly3, shp3, hev⟩))
-                    exact hnocr a1 sz1 own1 l1 kd1 pu1 st2
-                      ⟨by rw [hcapEq]; exact hcr1, by rw [hcapEq]; exact hcell2, hne2⟩
-                  · first
-                      | exact (hcapEq rfl).elim
-                      | exact hnocr i _ _ _ _ _ _ ⟨_, _, _, _, hev, cellsAt_alloc_succ hev,
-                          by intro hcon; cases hcon⟩))
-             | (rcases genCapRangeB_succ4 hR with h1 | h1
-                all_goals first
-                  | exact absurd h1 (by simp only [hpc]; omega)
-                  | (by_cases hcapEq : t'.cap K = t.cap K
-                  · obtain ⟨a1, sz1, own1, l1, kd1, pu1, st1, hcr1, hcell1, hne1⟩ :=
-                      genB_alive hgenBs (Or.inl h1)
-                    obtain ⟨a2, own2, l2, kd2, pu2, hcr2, ha2i⟩ :=
-                      cellsAt_some_created i (t.cap K).base sz1 (t.cap K).gen st1 hcell1
-                    obtain ⟨st2, hcell2, hne2⟩ := cellsAt_alive_of_alive (i + 1) i
-                      (t.cap K).base sz1 (t.cap K).gen st1 (by omega) hcell1 hne1 (by
-                        intro f e0 hf hf1 hf2
-                        have hfi : f = i := by omega
-                        subst hfi
-                        have hee : e = e0 := Option.some.inj (hev.symm.trans hf)
-                        subst hee
-                        refine ⟨?_, ?_, ?_⟩
-                        · intro c h d shp hcon hEqB
-                          first
-                            | (cases hcon; omega)
-                            | (cases hcon
-                               refine (hE K _ ?_ (Or.inl h1) ?_
-                                 (genB_alive hgenBs (Or.inl h1))
-                                 (genB_alive hgenBs (Or.inl (by
-                                   unfold GenCapRange GenCapRangeB; omega)))) hEqB.symm
-                               · omega
-                               · exact Or.inl (by unfold GenCapRange GenCapRangeB; omega))
-                            | (unfold GenCapRange GenCapRangeB at hR; simp only [hpc] at hR; omega)
-                        · intro hcon; cases hcon
-                        · intro c sz3 gn3 ow3 lb3 kd3 pu3 du3 ly3 shp3 hcon
-                          first
-                            | (cases hcon; omega)
-                            | (cases hcon
-                               exact alloc_base_live_false hdisj hwf hev2 hincr hbform ha2i hcr2
-                                 ⟨c, du3, ly3, shp3, hev⟩))
-                    exact hnocr a1 sz1 own1 l1 kd1 pu1 st2
-                      ⟨by rw [hcapEq]; exact hcr1, by rw [hcapEq]; exact hcell2, hne2⟩
-                  · first
-                      | exact (hcapEq rfl).elim
-                      | exact hnocr i _ _ _ _ _ _ ⟨_, _, _, _, hev, cellsAt_alloc_succ hev,
-                          by intro hcon; cases hcon⟩))
+           · rcases genCapRangeB_succ1 hR with h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1
+             | h1 | h1 | h1
+             all_goals first
+               | exact absurd h1 (by simp only [hpc]; omega)
+               | (by_cases hcapEq : t'.cap K = t.cap K
+                    · obtain ⟨a1, sz1, own1, l1, kd1, pu1, st1, hcr1, hcell1, hne1⟩ :=
+                        genB_alive hgenBs (Or.inl h1)
+                      obtain ⟨a2, own2, l2, kd2, pu2, hcr2, ha2i⟩ :=
+                        cellsAt_some_created i (t.cap K).base sz1 (t.cap K).gen st1 hcell1
+                      obtain ⟨st2, hcell2, hne2⟩ := cellsAt_alive_of_alive (i + 1) i
+                        (t.cap K).base sz1 (t.cap K).gen st1 (by omega) hcell1 hne1 (by
+                          intro f e0 hf hf1 hf2
+                          have hfi : f = i := by omega
+                          subst hfi
+                          have hee : e = e0 := Option.some.inj (hev.symm.trans hf)
+                          subst hee
+                          refine ⟨?_, ?_, ?_⟩
+                          · intro c h d shp hcon hEqB
+                            first
+                              | (cases hcon; omega)
+                              | (cases hcon
+                                 refine (hE K _ ?_ (Or.inl h1) ?_
+                                   (genB_alive hgenBs (Or.inl h1))
+                                   (genB_alive hgenBs (Or.inl (by
+                                     unfold GenCapRange GenCapRangeB; omega)))) hEqB.symm
+                                 · omega
+                                 · exact Or.inl (by unfold GenCapRange GenCapRangeB; omega))
+                              | (unfold GenCapRange GenCapRangeB at hR; simp only [hpc] at hR; omega)
+                          · intro hcon; cases hcon
+                          · intro c sz3 gn3 ow3 lb3 kd3 pu3 du3 ly3 shp3 hcon
+                            first
+                              | (cases hcon; omega)
+                              | (cases hcon
+                                 exact alloc_base_live_false hdisj hwf hev2 hincr hbform ha2i hcr2
+                                   ⟨c, du3, ly3, shp3, hev⟩))
+                      exact hnocr a1 sz1 own1 l1 kd1 pu1 st2
+                        ⟨by rw [hcapEq]; exact hcr1, by rw [hcapEq]; exact hcell2, hne2⟩
+                    · first
+                        | exact (hcapEq rfl).elim
+                        | exact hnocr i _ _ _ _ _ _ ⟨_, _, _, _, hev, cellsAt_alloc_succ hev,
+                            by intro hcon; cases hcon⟩)
+               | (rcases genCapRangeB_succ2 hR with h1 | h1 | h1
+                  all_goals first
+                    | exact absurd h1 (by simp only [hpc]; omega)
+                    | (by_cases hcapEq : t'.cap K = t.cap K
+                    · obtain ⟨a1, sz1, own1, l1, kd1, pu1, st1, hcr1, hcell1, hne1⟩ :=
+                        genB_alive hgenBs (Or.inl h1)
+                      obtain ⟨a2, own2, l2, kd2, pu2, hcr2, ha2i⟩ :=
+                        cellsAt_some_created i (t.cap K).base sz1 (t.cap K).gen st1 hcell1
+                      obtain ⟨st2, hcell2, hne2⟩ := cellsAt_alive_of_alive (i + 1) i
+                        (t.cap K).base sz1 (t.cap K).gen st1 (by omega) hcell1 hne1 (by
+                          intro f e0 hf hf1 hf2
+                          have hfi : f = i := by omega
+                          subst hfi
+                          have hee : e = e0 := Option.some.inj (hev.symm.trans hf)
+                          subst hee
+                          refine ⟨?_, ?_, ?_⟩
+                          · intro c h d shp hcon hEqB
+                            first
+                              | (cases hcon; omega)
+                              | (cases hcon
+                                 refine (hE K _ ?_ (Or.inl h1) ?_
+                                   (genB_alive hgenBs (Or.inl h1))
+                                   (genB_alive hgenBs (Or.inl (by
+                                     unfold GenCapRange GenCapRangeB; omega)))) hEqB.symm
+                                 · omega
+                                 · exact Or.inl (by unfold GenCapRange GenCapRangeB; omega))
+                              | (unfold GenCapRange GenCapRangeB at hR; simp only [hpc] at hR; omega)
+                          · intro hcon; cases hcon
+                          · intro c sz3 gn3 ow3 lb3 kd3 pu3 du3 ly3 shp3 hcon
+                            first
+                              | (cases hcon; omega)
+                              | (cases hcon
+                                 exact alloc_base_live_false hdisj hwf hev2 hincr hbform ha2i hcr2
+                                   ⟨c, du3, ly3, shp3, hev⟩))
+                      exact hnocr a1 sz1 own1 l1 kd1 pu1 st2
+                        ⟨by rw [hcapEq]; exact hcr1, by rw [hcapEq]; exact hcell2, hne2⟩
+                    · first
+                        | exact (hcapEq rfl).elim
+                        | exact hnocr i _ _ _ _ _ _ ⟨_, _, _, _, hev, cellsAt_alloc_succ hev,
+                            by intro hcon; cases hcon⟩)
+               | (rcases genCapRangeB_succ3 hR with h1 | h1
+                  all_goals first
+                    | exact absurd h1 (by simp only [hpc]; omega)
+                    | (by_cases hcapEq : t'.cap K = t.cap K
+                    · obtain ⟨a1, sz1, own1, l1, kd1, pu1, st1, hcr1, hcell1, hne1⟩ :=
+                        genB_alive hgenBs (Or.inl h1)
+                      obtain ⟨a2, own2, l2, kd2, pu2, hcr2, ha2i⟩ :=
+                        cellsAt_some_created i (t.cap K).base sz1 (t.cap K).gen st1 hcell1
+                      obtain ⟨st2, hcell2, hne2⟩ := cellsAt_alive_of_alive (i + 1) i
+                        (t.cap K).base sz1 (t.cap K).gen st1 (by omega) hcell1 hne1 (by
+                          intro f e0 hf hf1 hf2
+                          have hfi : f = i := by omega
+                          subst hfi
+                          have hee : e = e0 := Option.some.inj (hev.symm.trans hf)
+                          subst hee
+                          refine ⟨?_, ?_, ?_⟩
+                          · intro c h d shp hcon hEqB
+                            first
+                              | (cases hcon; omega)
+                              | (cases hcon
+                                 refine (hE K _ ?_ (Or.inl h1) ?_
+                                   (genB_alive hgenBs (Or.inl h1))
+                                   (genB_alive hgenBs (Or.inl (by
+                                     unfold GenCapRange GenCapRangeB; omega)))) hEqB.symm
+                                 · omega
+                                 · exact Or.inl (by unfold GenCapRange GenCapRangeB; omega))
+                              | (unfold GenCapRange GenCapRangeB at hR; simp only [hpc] at hR; omega)
+                          · intro hcon; cases hcon
+                          · intro c sz3 gn3 ow3 lb3 kd3 pu3 du3 ly3 shp3 hcon
+                            first
+                              | (cases hcon; omega)
+                              | (cases hcon
+                                 exact alloc_base_live_false hdisj hwf hev2 hincr hbform ha2i hcr2
+                                   ⟨c, du3, ly3, shp3, hev⟩))
+                      exact hnocr a1 sz1 own1 l1 kd1 pu1 st2
+                        ⟨by rw [hcapEq]; exact hcr1, by rw [hcapEq]; exact hcell2, hne2⟩
+                    · first
+                        | exact (hcapEq rfl).elim
+                        | exact hnocr i _ _ _ _ _ _ ⟨_, _, _, _, hev, cellsAt_alloc_succ hev,
+                            by intro hcon; cases hcon⟩)
+               | (rcases genCapRangeB_succ4 hR with h1 | h1
+                  all_goals first
+                    | exact absurd h1 (by simp only [hpc]; omega)
+                    | (by_cases hcapEq : t'.cap K = t.cap K
+                    · obtain ⟨a1, sz1, own1, l1, kd1, pu1, st1, hcr1, hcell1, hne1⟩ :=
+                        genB_alive hgenBs (Or.inl h1)
+                      obtain ⟨a2, own2, l2, kd2, pu2, hcr2, ha2i⟩ :=
+                        cellsAt_some_created i (t.cap K).base sz1 (t.cap K).gen st1 hcell1
+                      obtain ⟨st2, hcell2, hne2⟩ := cellsAt_alive_of_alive (i + 1) i
+                        (t.cap K).base sz1 (t.cap K).gen st1 (by omega) hcell1 hne1 (by
+                          intro f e0 hf hf1 hf2
+                          have hfi : f = i := by omega
+                          subst hfi
+                          have hee : e = e0 := Option.some.inj (hev.symm.trans hf)
+                          subst hee
+                          refine ⟨?_, ?_, ?_⟩
+                          · intro c h d shp hcon hEqB
+                            first
+                              | (cases hcon; omega)
+                              | (cases hcon
+                                 refine (hE K _ ?_ (Or.inl h1) ?_
+                                   (genB_alive hgenBs (Or.inl h1))
+                                   (genB_alive hgenBs (Or.inl (by
+                                     unfold GenCapRange GenCapRangeB; omega)))) hEqB.symm
+                                 · omega
+                                 · exact Or.inl (by unfold GenCapRange GenCapRangeB; omega))
+                              | (unfold GenCapRange GenCapRangeB at hR; simp only [hpc] at hR; omega)
+                          · intro hcon; cases hcon
+                          · intro c sz3 gn3 ow3 lb3 kd3 pu3 du3 ly3 shp3 hcon
+                            first
+                              | (cases hcon; omega)
+                              | (cases hcon
+                                 exact alloc_base_live_false hdisj hwf hev2 hincr hbform ha2i hcr2
+                                   ⟨c, du3, ly3, shp3, hev⟩))
+                      exact hnocr a1 sz1 own1 l1 kd1 pu1 st2
+                        ⟨by rw [hcapEq]; exact hcr1, by rw [hcapEq]; exact hcell2, hne2⟩
+                    · first
+                        | exact (hcapEq rfl).elim
+                        | exact hnocr i _ _ _ _ _ _ ⟨_, _, _, _, hev, cellsAt_alloc_succ hev,
+                            by intro hcon; cases hcon⟩)
+           · rcases genCapRangeB_succ2 hR with h1 | h1 | h1
+             all_goals first
+               | exact absurd h1 (by simp only [hpc]; omega)
+               | (by_cases hcapEq : t'.cap K = t.cap K
+                    · obtain ⟨a1, sz1, own1, l1, kd1, pu1, st1, hcr1, hcell1, hne1⟩ :=
+                        genB_alive hgenBs (Or.inl h1)
+                      obtain ⟨a2, own2, l2, kd2, pu2, hcr2, ha2i⟩ :=
+                        cellsAt_some_created i (t.cap K).base sz1 (t.cap K).gen st1 hcell1
+                      obtain ⟨st2, hcell2, hne2⟩ := cellsAt_alive_of_alive (i + 1) i
+                        (t.cap K).base sz1 (t.cap K).gen st1 (by omega) hcell1 hne1 (by
+                          intro f e0 hf hf1 hf2
+                          have hfi : f = i := by omega
+                          subst hfi
+                          have hee : e = e0 := Option.some.inj (hev.symm.trans hf)
+                          subst hee
+                          refine ⟨?_, ?_, ?_⟩
+                          · intro c h d shp hcon hEqB
+                            first
+                              | (cases hcon; omega)
+                              | (cases hcon
+                                 refine (hE K _ ?_ (Or.inl h1) ?_
+                                   (genB_alive hgenBs (Or.inl h1))
+                                   (genB_alive hgenBs (Or.inl (by
+                                     unfold GenCapRange GenCapRangeB; omega)))) hEqB.symm
+                                 · omega
+                                 · exact Or.inl (by unfold GenCapRange GenCapRangeB; omega))
+                              | (unfold GenCapRange GenCapRangeB at hR; simp only [hpc] at hR; omega)
+                          · intro hcon; cases hcon
+                          · intro c sz3 gn3 ow3 lb3 kd3 pu3 du3 ly3 shp3 hcon
+                            first
+                              | (cases hcon; omega)
+                              | (cases hcon
+                                 exact alloc_base_live_false hdisj hwf hev2 hincr hbform ha2i hcr2
+                                   ⟨c, du3, ly3, shp3, hev⟩))
+                      exact hnocr a1 sz1 own1 l1 kd1 pu1 st2
+                        ⟨by rw [hcapEq]; exact hcr1, by rw [hcapEq]; exact hcell2, hne2⟩
+                    · first
+                        | exact (hcapEq rfl).elim
+                        | exact hnocr i _ _ _ _ _ _ ⟨_, _, _, _, hev, cellsAt_alloc_succ hev,
+                            by intro hcon; cases hcon⟩)
+               | (rcases genCapRangeB_succ2 hR with h1 | h1 | h1
+                  all_goals first
+                    | exact absurd h1 (by simp only [hpc]; omega)
+                    | (by_cases hcapEq : t'.cap K = t.cap K
+                    · obtain ⟨a1, sz1, own1, l1, kd1, pu1, st1, hcr1, hcell1, hne1⟩ :=
+                        genB_alive hgenBs (Or.inl h1)
+                      obtain ⟨a2, own2, l2, kd2, pu2, hcr2, ha2i⟩ :=
+                        cellsAt_some_created i (t.cap K).base sz1 (t.cap K).gen st1 hcell1
+                      obtain ⟨st2, hcell2, hne2⟩ := cellsAt_alive_of_alive (i + 1) i
+                        (t.cap K).base sz1 (t.cap K).gen st1 (by omega) hcell1 hne1 (by
+                          intro f e0 hf hf1 hf2
+                          have hfi : f = i := by omega
+                          subst hfi
+                          have hee : e = e0 := Option.some.inj (hev.symm.trans hf)
+                          subst hee
+                          refine ⟨?_, ?_, ?_⟩
+                          · intro c h d shp hcon hEqB
+                            first
+                              | (cases hcon; omega)
+                              | (cases hcon
+                                 refine (hE K _ ?_ (Or.inl h1) ?_
+                                   (genB_alive hgenBs (Or.inl h1))
+                                   (genB_alive hgenBs (Or.inl (by
+                                     unfold GenCapRange GenCapRangeB; omega)))) hEqB.symm
+                                 · omega
+                                 · exact Or.inl (by unfold GenCapRange GenCapRangeB; omega))
+                              | (unfold GenCapRange GenCapRangeB at hR; simp only [hpc] at hR; omega)
+                          · intro hcon; cases hcon
+                          · intro c sz3 gn3 ow3 lb3 kd3 pu3 du3 ly3 shp3 hcon
+                            first
+                              | (cases hcon; omega)
+                              | (cases hcon
+                                 exact alloc_base_live_false hdisj hwf hev2 hincr hbform ha2i hcr2
+                                   ⟨c, du3, ly3, shp3, hev⟩))
+                      exact hnocr a1 sz1 own1 l1 kd1 pu1 st2
+                        ⟨by rw [hcapEq]; exact hcr1, by rw [hcapEq]; exact hcell2, hne2⟩
+                    · first
+                        | exact (hcapEq rfl).elim
+                        | exact hnocr i _ _ _ _ _ _ ⟨_, _, _, _, hev, cellsAt_alloc_succ hev,
+                            by intro hcon; cases hcon⟩)
+               | (rcases genCapRangeB_succ3 hR with h1 | h1
+                  all_goals first
+                    | exact absurd h1 (by simp only [hpc]; omega)
+                    | (by_cases hcapEq : t'.cap K = t.cap K
+                    · obtain ⟨a1, sz1, own1, l1, kd1, pu1, st1, hcr1, hcell1, hne1⟩ :=
+                        genB_alive hgenBs (Or.inl h1)
+                      obtain ⟨a2, own2, l2, kd2, pu2, hcr2, ha2i⟩ :=
+                        cellsAt_some_created i (t.cap K).base sz1 (t.cap K).gen st1 hcell1
+                      obtain ⟨st2, hcell2, hne2⟩ := cellsAt_alive_of_alive (i + 1) i
+                        (t.cap K).base sz1 (t.cap K).gen st1 (by omega) hcell1 hne1 (by
+                          intro f e0 hf hf1 hf2
+                          have hfi : f = i := by omega
+                          subst hfi
+                          have hee : e = e0 := Option.some.inj (hev.symm.trans hf)
+                          subst hee
+                          refine ⟨?_, ?_, ?_⟩
+                          · intro c h d shp hcon hEqB
+                            first
+                              | (cases hcon; omega)
+                              | (cases hcon
+                                 refine (hE K _ ?_ (Or.inl h1) ?_
+                                   (genB_alive hgenBs (Or.inl h1))
+                                   (genB_alive hgenBs (Or.inl (by
+                                     unfold GenCapRange GenCapRangeB; omega)))) hEqB.symm
+                                 · omega
+                                 · exact Or.inl (by unfold GenCapRange GenCapRangeB; omega))
+                              | (unfold GenCapRange GenCapRangeB at hR; simp only [hpc] at hR; omega)
+                          · intro hcon; cases hcon
+                          · intro c sz3 gn3 ow3 lb3 kd3 pu3 du3 ly3 shp3 hcon
+                            first
+                              | (cases hcon; omega)
+                              | (cases hcon
+                                 exact alloc_base_live_false hdisj hwf hev2 hincr hbform ha2i hcr2
+                                   ⟨c, du3, ly3, shp3, hev⟩))
+                      exact hnocr a1 sz1 own1 l1 kd1 pu1 st2
+                        ⟨by rw [hcapEq]; exact hcr1, by rw [hcapEq]; exact hcell2, hne2⟩
+                    · first
+                        | exact (hcapEq rfl).elim
+                        | exact hnocr i _ _ _ _ _ _ ⟨_, _, _, _, hev, cellsAt_alloc_succ hev,
+                            by intro hcon; cases hcon⟩)
+               | (rcases genCapRangeB_succ4 hR with h1 | h1
+                  all_goals first
+                    | exact absurd h1 (by simp only [hpc]; omega)
+                    | (by_cases hcapEq : t'.cap K = t.cap K
+                    · obtain ⟨a1, sz1, own1, l1, kd1, pu1, st1, hcr1, hcell1, hne1⟩ :=
+                        genB_alive hgenBs (Or.inl h1)
+                      obtain ⟨a2, own2, l2, kd2, pu2, hcr2, ha2i⟩ :=
+                        cellsAt_some_created i (t.cap K).base sz1 (t.cap K).gen st1 hcell1
+                      obtain ⟨st2, hcell2, hne2⟩ := cellsAt_alive_of_alive (i + 1) i
+                        (t.cap K).base sz1 (t.cap K).gen st1 (by omega) hcell1 hne1 (by
+                          intro f e0 hf hf1 hf2
+                          have hfi : f = i := by omega
+                          subst hfi
+                          have hee : e = e0 := Option.some.inj (hev.symm.trans hf)
+                          subst hee
+                          refine ⟨?_, ?_, ?_⟩
+                          · intro c h d shp hcon hEqB
+                            first
+                              | (cases hcon; omega)
+                              | (cases hcon
+                                 refine (hE K _ ?_ (Or.inl h1) ?_
+                                   (genB_alive hgenBs (Or.inl h1))
+                                   (genB_alive hgenBs (Or.inl (by
+                                     unfold GenCapRange GenCapRangeB; omega)))) hEqB.symm
+                                 · omega
+                                 · exact Or.inl (by unfold GenCapRange GenCapRangeB; omega))
+                              | (unfold GenCapRange GenCapRangeB at hR; simp only [hpc] at hR; omega)
+                          · intro hcon; cases hcon
+                          · intro c sz3 gn3 ow3 lb3 kd3 pu3 du3 ly3 shp3 hcon
+                            first
+                              | (cases hcon; omega)
+                              | (cases hcon
+                                 exact alloc_base_live_false hdisj hwf hev2 hincr hbform ha2i hcr2
+                                   ⟨c, du3, ly3, shp3, hev⟩))
+                      exact hnocr a1 sz1 own1 l1 kd1 pu1 st2
+                        ⟨by rw [hcapEq]; exact hcr1, by rw [hcapEq]; exact hcell2, hne2⟩
+                    · first
+                        | exact (hcapEq rfl).elim
+                        | exact hnocr i _ _ _ _ _ _ ⟨_, _, _, _, hev, cellsAt_alloc_succ hev,
+                            by intro hcon; cases hcon⟩)
+           · rcases genCapRangeB_succ3 hR with h1 | h1
+             all_goals first
+               | exact absurd h1 (by simp only [hpc]; omega)
+               | (by_cases hcapEq : t'.cap K = t.cap K
+                    · obtain ⟨a1, sz1, own1, l1, kd1, pu1, st1, hcr1, hcell1, hne1⟩ :=
+                        genB_alive hgenBs (Or.inl h1)
+                      obtain ⟨a2, own2, l2, kd2, pu2, hcr2, ha2i⟩ :=
+                        cellsAt_some_created i (t.cap K).base sz1 (t.cap K).gen st1 hcell1
+                      obtain ⟨st2, hcell2, hne2⟩ := cellsAt_alive_of_alive (i + 1) i
+                        (t.cap K).base sz1 (t.cap K).gen st1 (by omega) hcell1 hne1 (by
+                          intro f e0 hf hf1 hf2
+                          have hfi : f = i := by omega
+                          subst hfi
+                          have hee : e = e0 := Option.some.inj (hev.symm.trans hf)
+                          subst hee
+                          refine ⟨?_, ?_, ?_⟩
+                          · intro c h d shp hcon hEqB
+                            first
+                              | (cases hcon; omega)
+                              | (cases hcon
+                                 refine (hE K _ ?_ (Or.inl h1) ?_
+                                   (genB_alive hgenBs (Or.inl h1))
+                                   (genB_alive hgenBs (Or.inl (by
+                                     unfold GenCapRange GenCapRangeB; omega)))) hEqB.symm
+                                 · omega
+                                 · exact Or.inl (by unfold GenCapRange GenCapRangeB; omega))
+                              | (unfold GenCapRange GenCapRangeB at hR; simp only [hpc] at hR; omega)
+                          · intro hcon; cases hcon
+                          · intro c sz3 gn3 ow3 lb3 kd3 pu3 du3 ly3 shp3 hcon
+                            first
+                              | (cases hcon; omega)
+                              | (cases hcon
+                                 exact alloc_base_live_false hdisj hwf hev2 hincr hbform ha2i hcr2
+                                   ⟨c, du3, ly3, shp3, hev⟩))
+                      exact hnocr a1 sz1 own1 l1 kd1 pu1 st2
+                        ⟨by rw [hcapEq]; exact hcr1, by rw [hcapEq]; exact hcell2, hne2⟩
+                    · first
+                        | exact (hcapEq rfl).elim
+                        | exact hnocr i _ _ _ _ _ _ ⟨_, _, _, _, hev, cellsAt_alloc_succ hev,
+                            by intro hcon; cases hcon⟩)
+               | (rcases genCapRangeB_succ2 hR with h1 | h1 | h1
+                  all_goals first
+                    | exact absurd h1 (by simp only [hpc]; omega)
+                    | (by_cases hcapEq : t'.cap K = t.cap K
+                    · obtain ⟨a1, sz1, own1, l1, kd1, pu1, st1, hcr1, hcell1, hne1⟩ :=
+                        genB_alive hgenBs (Or.inl h1)
+                      obtain ⟨a2, own2, l2, kd2, pu2, hcr2, ha2i⟩ :=
+                        cellsAt_some_created i (t.cap K).base sz1 (t.cap K).gen st1 hcell1
+                      obtain ⟨st2, hcell2, hne2⟩ := cellsAt_alive_of_alive (i + 1) i
+                        (t.cap K).base sz1 (t.cap K).gen st1 (by omega) hcell1 hne1 (by
+                          intro f e0 hf hf1 hf2
+                          have hfi : f = i := by omega
+                          subst hfi
+                          have hee : e = e0 := Option.some.inj (hev.symm.trans hf)
+                          subst hee
+                          refine ⟨?_, ?_, ?_⟩
+                          · intro c h d shp hcon hEqB
+                            first
+                              | (cases hcon; omega)
+                              | (cases hcon
+                                 refine (hE K _ ?_ (Or.inl h1) ?_
+                                   (genB_alive hgenBs (Or.inl h1))
+                                   (genB_alive hgenBs (Or.inl (by
+                                     unfold GenCapRange GenCapRangeB; omega)))) hEqB.symm
+                                 · omega
+                                 · exact Or.inl (by unfold GenCapRange GenCapRangeB; omega))
+                              | (unfold GenCapRange GenCapRangeB at hR; simp only [hpc] at hR; omega)
+                          · intro hcon; cases hcon
+                          · intro c sz3 gn3 ow3 lb3 kd3 pu3 du3 ly3 shp3 hcon
+                            first
+                              | (cases hcon; omega)
+                              | (cases hcon
+                                 exact alloc_base_live_false hdisj hwf hev2 hincr hbform ha2i hcr2
+                                   ⟨c, du3, ly3, shp3, hev⟩))
+                      exact hnocr a1 sz1 own1 l1 kd1 pu1 st2
+                        ⟨by rw [hcapEq]; exact hcr1, by rw [hcapEq]; exact hcell2, hne2⟩
+                    · first
+                        | exact (hcapEq rfl).elim
+                        | exact hnocr i _ _ _ _ _ _ ⟨_, _, _, _, hev, cellsAt_alloc_succ hev,
+                            by intro hcon; cases hcon⟩)
+               | (rcases genCapRangeB_succ3 hR with h1 | h1
+                  all_goals first
+                    | exact absurd h1 (by simp only [hpc]; omega)
+                    | (by_cases hcapEq : t'.cap K = t.cap K
+                    · obtain ⟨a1, sz1, own1, l1, kd1, pu1, st1, hcr1, hcell1, hne1⟩ :=
+                        genB_alive hgenBs (Or.inl h1)
+                      obtain ⟨a2, own2, l2, kd2, pu2, hcr2, ha2i⟩ :=
+                        cellsAt_some_created i (t.cap K).base sz1 (t.cap K).gen st1 hcell1
+                      obtain ⟨st2, hcell2, hne2⟩ := cellsAt_alive_of_alive (i + 1) i
+                        (t.cap K).base sz1 (t.cap K).gen st1 (by omega) hcell1 hne1 (by
+                          intro f e0 hf hf1 hf2
+                          have hfi : f = i := by omega
+                          subst hfi
+                          have hee : e = e0 := Option.some.inj (hev.symm.trans hf)
+                          subst hee
+                          refine ⟨?_, ?_, ?_⟩
+                          · intro c h d shp hcon hEqB
+                            first
+                              | (cases hcon; omega)
+                              | (cases hcon
+                                 refine (hE K _ ?_ (Or.inl h1) ?_
+                                   (genB_alive hgenBs (Or.inl h1))
+                                   (genB_alive hgenBs (Or.inl (by
+                                     unfold GenCapRange GenCapRangeB; omega)))) hEqB.symm
+                                 · omega
+                                 · exact Or.inl (by unfold GenCapRange GenCapRangeB; omega))
+                              | (unfold GenCapRange GenCapRangeB at hR; simp only [hpc] at hR; omega)
+                          · intro hcon; cases hcon
+                          · intro c sz3 gn3 ow3 lb3 kd3 pu3 du3 ly3 shp3 hcon
+                            first
+                              | (cases hcon; omega)
+                              | (cases hcon
+                                 exact alloc_base_live_false hdisj hwf hev2 hincr hbform ha2i hcr2
+                                   ⟨c, du3, ly3, shp3, hev⟩))
+                      exact hnocr a1 sz1 own1 l1 kd1 pu1 st2
+                        ⟨by rw [hcapEq]; exact hcr1, by rw [hcapEq]; exact hcell2, hne2⟩
+                    · first
+                        | exact (hcapEq rfl).elim
+                        | exact hnocr i _ _ _ _ _ _ ⟨_, _, _, _, hev, cellsAt_alloc_succ hev,
+                            by intro hcon; cases hcon⟩)
+               | (rcases genCapRangeB_succ4 hR with h1 | h1
+                  all_goals first
+                    | exact absurd h1 (by simp only [hpc]; omega)
+                    | (by_cases hcapEq : t'.cap K = t.cap K
+                    · obtain ⟨a1, sz1, own1, l1, kd1, pu1, st1, hcr1, hcell1, hne1⟩ :=
+                        genB_alive hgenBs (Or.inl h1)
+                      obtain ⟨a2, own2, l2, kd2, pu2, hcr2, ha2i⟩ :=
+                        cellsAt_some_created i (t.cap K).base sz1 (t.cap K).gen st1 hcell1
+                      obtain ⟨st2, hcell2, hne2⟩ := cellsAt_alive_of_alive (i + 1) i
+                        (t.cap K).base sz1 (t.cap K).gen st1 (by omega) hcell1 hne1 (by
+                          intro f e0 hf hf1 hf2
+                          have hfi : f = i := by omega
+                          subst hfi
+                          have hee : e = e0 := Option.some.inj (hev.symm.trans hf)
+                          subst hee
+                          refine ⟨?_, ?_, ?_⟩
+                          · intro c h d shp hcon hEqB
+                            first
+                              | (cases hcon; omega)
+                              | (cases hcon
+                                 refine (hE K _ ?_ (Or.inl h1) ?_
+                                   (genB_alive hgenBs (Or.inl h1))
+                                   (genB_alive hgenBs (Or.inl (by
+                                     unfold GenCapRange GenCapRangeB; omega)))) hEqB.symm
+                                 · omega
+                                 · exact Or.inl (by unfold GenCapRange GenCapRangeB; omega))
+                              | (unfold GenCapRange GenCapRangeB at hR; simp only [hpc] at hR; omega)
+                          · intro hcon; cases hcon
+                          · intro c sz3 gn3 ow3 lb3 kd3 pu3 du3 ly3 shp3 hcon
+                            first
+                              | (cases hcon; omega)
+                              | (cases hcon
+                                 exact alloc_base_live_false hdisj hwf hev2 hincr hbform ha2i hcr2
+                                   ⟨c, du3, ly3, shp3, hev⟩))
+                      exact hnocr a1 sz1 own1 l1 kd1 pu1 st2
+                        ⟨by rw [hcapEq]; exact hcr1, by rw [hcapEq]; exact hcell2, hne2⟩
+                    · first
+                        | exact (hcapEq rfl).elim
+                        | exact hnocr i _ _ _ _ _ _ ⟨_, _, _, _, hev, cellsAt_alloc_succ hev,
+                            by intro hcon; cases hcon⟩)
+           · rcases genCapRangeB_succ4 hR with h1 | h1
+             all_goals first
+               | exact absurd h1 (by simp only [hpc]; omega)
+               | (by_cases hcapEq : t'.cap K = t.cap K
+                    · obtain ⟨a1, sz1, own1, l1, kd1, pu1, st1, hcr1, hcell1, hne1⟩ :=
+                        genB_alive hgenBs (Or.inl h1)
+                      obtain ⟨a2, own2, l2, kd2, pu2, hcr2, ha2i⟩ :=
+                        cellsAt_some_created i (t.cap K).base sz1 (t.cap K).gen st1 hcell1
+                      obtain ⟨st2, hcell2, hne2⟩ := cellsAt_alive_of_alive (i + 1) i
+                        (t.cap K).base sz1 (t.cap K).gen st1 (by omega) hcell1 hne1 (by
+                          intro f e0 hf hf1 hf2
+                          have hfi : f = i := by omega
+                          subst hfi
+                          have hee : e = e0 := Option.some.inj (hev.symm.trans hf)
+                          subst hee
+                          refine ⟨?_, ?_, ?_⟩
+                          · intro c h d shp hcon hEqB
+                            first
+                              | (cases hcon; omega)
+                              | (cases hcon
+                                 refine (hE K _ ?_ (Or.inl h1) ?_
+                                   (genB_alive hgenBs (Or.inl h1))
+                                   (genB_alive hgenBs (Or.inl (by
+                                     unfold GenCapRange GenCapRangeB; omega)))) hEqB.symm
+                                 · omega
+                                 · exact Or.inl (by unfold GenCapRange GenCapRangeB; omega))
+                              | (unfold GenCapRange GenCapRangeB at hR; simp only [hpc] at hR; omega)
+                          · intro hcon; cases hcon
+                          · intro c sz3 gn3 ow3 lb3 kd3 pu3 du3 ly3 shp3 hcon
+                            first
+                              | (cases hcon; omega)
+                              | (cases hcon
+                                 exact alloc_base_live_false hdisj hwf hev2 hincr hbform ha2i hcr2
+                                   ⟨c, du3, ly3, shp3, hev⟩))
+                      exact hnocr a1 sz1 own1 l1 kd1 pu1 st2
+                        ⟨by rw [hcapEq]; exact hcr1, by rw [hcapEq]; exact hcell2, hne2⟩
+                    · first
+                        | exact (hcapEq rfl).elim
+                        | exact hnocr i _ _ _ _ _ _ ⟨_, _, _, _, hev, cellsAt_alloc_succ hev,
+                            by intro hcon; cases hcon⟩)
+               | (rcases genCapRangeB_succ2 hR with h1 | h1 | h1
+                  all_goals first
+                    | exact absurd h1 (by simp only [hpc]; omega)
+                    | (by_cases hcapEq : t'.cap K = t.cap K
+                    · obtain ⟨a1, sz1, own1, l1, kd1, pu1, st1, hcr1, hcell1, hne1⟩ :=
+                        genB_alive hgenBs (Or.inl h1)
+                      obtain ⟨a2, own2, l2, kd2, pu2, hcr2, ha2i⟩ :=
+                        cellsAt_some_created i (t.cap K).base sz1 (t.cap K).gen st1 hcell1
+                      obtain ⟨st2, hcell2, hne2⟩ := cellsAt_alive_of_alive (i + 1) i
+                        (t.cap K).base sz1 (t.cap K).gen st1 (by omega) hcell1 hne1 (by
+                          intro f e0 hf hf1 hf2
+                          have hfi : f = i := by omega
+                          subst hfi
+                          have hee : e = e0 := Option.some.inj (hev.symm.trans hf)
+                          subst hee
+                          refine ⟨?_, ?_, ?_⟩
+                          · intro c h d shp hcon hEqB
+                            first
+                              | (cases hcon; omega)
+                              | (cases hcon
+                                 refine (hE K _ ?_ (Or.inl h1) ?_
+                                   (genB_alive hgenBs (Or.inl h1))
+                                   (genB_alive hgenBs (Or.inl (by
+                                     unfold GenCapRange GenCapRangeB; omega)))) hEqB.symm
+                                 · omega
+                                 · exact Or.inl (by unfold GenCapRange GenCapRangeB; omega))
+                              | (unfold GenCapRange GenCapRangeB at hR; simp only [hpc] at hR; omega)
+                          · intro hcon; cases hcon
+                          · intro c sz3 gn3 ow3 lb3 kd3 pu3 du3 ly3 shp3 hcon
+                            first
+                              | (cases hcon; omega)
+                              | (cases hcon
+                                 exact alloc_base_live_false hdisj hwf hev2 hincr hbform ha2i hcr2
+                                   ⟨c, du3, ly3, shp3, hev⟩))
+                      exact hnocr a1 sz1 own1 l1 kd1 pu1 st2
+                        ⟨by rw [hcapEq]; exact hcr1, by rw [hcapEq]; exact hcell2, hne2⟩
+                    · first
+                        | exact (hcapEq rfl).elim
+                        | exact hnocr i _ _ _ _ _ _ ⟨_, _, _, _, hev, cellsAt_alloc_succ hev,
+                            by intro hcon; cases hcon⟩)
+               | (rcases genCapRangeB_succ3 hR with h1 | h1
+                  all_goals first
+                    | exact absurd h1 (by simp only [hpc]; omega)
+                    | (by_cases hcapEq : t'.cap K = t.cap K
+                    · obtain ⟨a1, sz1, own1, l1, kd1, pu1, st1, hcr1, hcell1, hne1⟩ :=
+                        genB_alive hgenBs (Or.inl h1)
+                      obtain ⟨a2, own2, l2, kd2, pu2, hcr2, ha2i⟩ :=
+                        cellsAt_some_created i (t.cap K).base sz1 (t.cap K).gen st1 hcell1
+                      obtain ⟨st2, hcell2, hne2⟩ := cellsAt_alive_of_alive (i + 1) i
+                        (t.cap K).base sz1 (t.cap K).gen st1 (by omega) hcell1 hne1 (by
+                          intro f e0 hf hf1 hf2
+                          have hfi : f = i := by omega
+                          subst hfi
+                          have hee : e = e0 := Option.some.inj (hev.symm.trans hf)
+                          subst hee
+                          refine ⟨?_, ?_, ?_⟩
+                          · intro c h d shp hcon hEqB
+                            first
+                              | (cases hcon; omega)
+                              | (cases hcon
+                                 refine (hE K _ ?_ (Or.inl h1) ?_
+                                   (genB_alive hgenBs (Or.inl h1))
+                                   (genB_alive hgenBs (Or.inl (by
+                                     unfold GenCapRange GenCapRangeB; omega)))) hEqB.symm
+                                 · omega
+                                 · exact Or.inl (by unfold GenCapRange GenCapRangeB; omega))
+                              | (unfold GenCapRange GenCapRangeB at hR; simp only [hpc] at hR; omega)
+                          · intro hcon; cases hcon
+                          · intro c sz3 gn3 ow3 lb3 kd3 pu3 du3 ly3 shp3 hcon
+                            first
+                              | (cases hcon; omega)
+                              | (cases hcon
+                                 exact alloc_base_live_false hdisj hwf hev2 hincr hbform ha2i hcr2
+                                   ⟨c, du3, ly3, shp3, hev⟩))
+                      exact hnocr a1 sz1 own1 l1 kd1 pu1 st2
+                        ⟨by rw [hcapEq]; exact hcr1, by rw [hcapEq]; exact hcell2, hne2⟩
+                    · first
+                        | exact (hcapEq rfl).elim
+                        | exact hnocr i _ _ _ _ _ _ ⟨_, _, _, _, hev, cellsAt_alloc_succ hev,
+                            by intro hcon; cases hcon⟩)
+               | (rcases genCapRangeB_succ4 hR with h1 | h1
+                  all_goals first
+                    | exact absurd h1 (by simp only [hpc]; omega)
+                    | (by_cases hcapEq : t'.cap K = t.cap K
+                    · obtain ⟨a1, sz1, own1, l1, kd1, pu1, st1, hcr1, hcell1, hne1⟩ :=
+                        genB_alive hgenBs (Or.inl h1)
+                      obtain ⟨a2, own2, l2, kd2, pu2, hcr2, ha2i⟩ :=
+                        cellsAt_some_created i (t.cap K).base sz1 (t.cap K).gen st1 hcell1
+                      obtain ⟨st2, hcell2, hne2⟩ := cellsAt_alive_of_alive (i + 1) i
+                        (t.cap K).base sz1 (t.cap K).gen st1 (by omega) hcell1 hne1 (by
+                          intro f e0 hf hf1 hf2
+                          have hfi : f = i := by omega
+                          subst hfi
+                          have hee : e = e0 := Option.some.inj (hev.symm.trans hf)
+                          subst hee
+                          refine ⟨?_, ?_, ?_⟩
+                          · intro c h d shp hcon hEqB
+                            first
+                              | (cases hcon; omega)
+                              | (cases hcon
+                                 refine (hE K _ ?_ (Or.inl h1) ?_
+                                   (genB_alive hgenBs (Or.inl h1))
+                                   (genB_alive hgenBs (Or.inl (by
+                                     unfold GenCapRange GenCapRangeB; omega)))) hEqB.symm
+                                 · omega
+                                 · exact Or.inl (by unfold GenCapRange GenCapRangeB; omega))
+                              | (unfold GenCapRange GenCapRangeB at hR; simp only [hpc] at hR; omega)
+                          · intro hcon; cases hcon
+                          · intro c sz3 gn3 ow3 lb3 kd3 pu3 du3 ly3 shp3 hcon
+                            first
+                              | (cases hcon; omega)
+                              | (cases hcon
+                                 exact alloc_base_live_false hdisj hwf hev2 hincr hbform ha2i hcr2
+                                   ⟨c, du3, ly3, shp3, hev⟩))
+                      exact hnocr a1 sz1 own1 l1 kd1 pu1 st2
+                        ⟨by rw [hcapEq]; exact hcr1, by rw [hcapEq]; exact hcell2, hne2⟩
+                    · first
+                        | exact (hcapEq rfl).elim
+                        | exact hnocr i _ _ _ _ _ _ ⟨_, _, _, _, hev, cellsAt_alloc_succ hev,
+                            by intro hcon; cases hcon⟩)
            rcases linkPairB_succ hL with h1 | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
              | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
              | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩ | ⟨h1, rfl, rfl⟩
