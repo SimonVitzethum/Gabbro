@@ -123,7 +123,7 @@ theorem out_act_free_late {hw : Hw} (hpw : hw.pageWords ≠ 0)
       rw [hpc, out_instr23] at hinstr
       simp only [Option.some.injEq] at hinstr
       subst hinstr
-      have hphase21 := hphase'.2.2.2.2.2.2 (Or.inr (Or.inr (Or.inl hpc)))
+      have hphase21 := hphase'.2.2.2.2.2.2 (Or.inr (Or.inr hpc))
       obtain ⟨b, g, hcap1, hprog, hheld0⟩ := hphase21
       have hcap1a : ((u.ctl 0).atJoin (elaborateText p_out)).cap 1 = ⟨b, g, true⟩ := hcap1
       obtain ⟨cell, hcells, hstate, hgen, -⟩ := hprog
@@ -137,7 +137,7 @@ theorem out_act_free_late {hw : Hw} (hpw : hw.pageWords ≠ 0)
         Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨b, g, _, _, _, _, _,
           rfl, hpc, ⟨cell, hcells, hgen, hstate⟩⟩))))))⟩
       · show CtlBook (upd u.ctl 0 _ c); rw [updAtOther _ _ hc]; exact (hother c hc).2
-      ·         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+      ·         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
           (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
               (by change (u.ctl 0).pc + 1 = 24; omega))))))))))))))))
       · intro _
