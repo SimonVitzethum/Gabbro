@@ -309,7 +309,7 @@ theorem pBigInv_init {M : CodeModel} (hM : M.elaborate = elaborateText) :
   have hpc3 : ((codeInit (elaborateText p_big) (domainsOfText p_big) none).ctl 0).pc = pBigBase :=
     hpcAll 0
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro c
     rfl
   · refine ⟨fun c _ => rfl, fun _ => rfl, ?_⟩
@@ -466,5 +466,6 @@ theorem pBigInv_init {M : CodeModel} (hM : M.elaborate = elaborateText) :
       fun h => absurd h (by omega), fun h => absurd h (by omega),
       fun h => absurd h (by omega)⟩
 
+  · rfl
   · rfl
 end Gabbro.Core.Goal.M1
