@@ -83,7 +83,6 @@ theorem out_class_free {hw : Hw} (hpw : hw.pageWords ≠ 0)
         (some (.spec 0 pcS nS (hw.timingCell (u.ref.dom 0)) wS scS dsS)) :=
       Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
         Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ((Or.inl ⟨pcS, nS, hw.timingCell (u.ref.dom 0), wS, scS, dsS, rfl, hpcEq.symm⟩))))))))))))))))))
-          ⟨pcS, nS, hw.timingCell (u.ref.dom 0), wS, scS, dsS, rfl, hpcEq.symm⟩)))))))))))))
     exact ⟨⟨href, hother, hendedOther, hbook, hpcrange, hreg3f, hreg0f, hreg2f,
       hphase⟩, hev, out_allowed_emit hev⟩
   | noise htouches =>
