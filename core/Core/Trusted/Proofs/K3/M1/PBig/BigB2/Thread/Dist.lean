@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.Thread6
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.Step.Thread6
 
 @[expose] public section
 
