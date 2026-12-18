@@ -28,7 +28,7 @@ public import Core.MemoryModel.Exhibits3
 public import Core.MemoryModel.Exhibits4
 public import Core.MemoryModel.Exhibits5
 public import Core.Trusted.Platform.Devices
-public import Core.Trusted.CodeOutside
+public import Core.Trusted.Runs.CodeOutside
 public import Core.Trusted.Code
 public import Core.Trusted.Runs.CodeTransient
 public import Core.Trusted.Axiomatic.Thread
