@@ -103,12 +103,16 @@ theorem inoutInvFree_init {M : CodeModel} {txt : String} {base : Nat}
   obtain ⟨_, _, _, _, _, _, _, _, _, _, hasked0, _, _, _, _, _, haskedBy0, _, _, _, _, _, _, _,
     _, _, _, _, _, _, _, _, _, _, _, _, _, _⟩ := hs
   have hmsg1 : (ctl 0).msg 1 = none := (hctl 0).2.1 1 |>.2.2.2.2.1
+  have hmsg1inv : ∀ m, (ctl 0).msg 1 = some m → m.label = 0 ∧ m.payload < 2 ^ 64 := by
+    intro m hm
+    rw [hmsg1] at hm
+    cases hm
   refine ⟨inoutRefInvFree_init hsA hdom0 hdurn, Or.inl ((hctl 0).1.trans (F.entryEq 0)),
     fun c _ => ⟨(hctl c).1.trans (F.entryEq c), hzero c⟩,
     ⟨fun r => (hctl 0).2.1 r |>.1, fun r => (hctl 0).2.1 r |>.2.2.2.1,
       fun r => (hctl 0).2.1 r |>.2.1, fun r => (hctl 0).2.1 r |>.2.2.1, (hctl 0).2.2,
       fun r _ => (hctl 0).2.1 r |>.2.2.2.2.1,
-      fun m hm => by rw [hmsg1] at hm; cases hm,
+      hmsg1inv,
       fun r _ => (hctl 0).2.1 r |>.2.2.2.2.2⟩,
     fun _ => ⟨haskedBy0, hasked0, hmsg1, (hctl 0).2.1 1 |>.2.2.2.2.2⟩,
     ?_, ?_, ?_, ?_⟩
