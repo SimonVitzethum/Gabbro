@@ -469,7 +469,7 @@ theorem runFreeAfterAccess_race :
 theorem runRevokeAfterAccess_hb : StepHb runRevokeAfterAccess 2 3 := by
   refine StepHb.sync ⟨by omega, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
     (Or.inr (Or.inr (Or.inr (Or.inl ⟨1, capAt 1, w6, none, 0, 0, capAt 1, rfl, rfl, rfl, rfl, ?_,
-      ?_, ?_⟩))))))))))))⟩
+      ?_, ?_⟩)))))))))))⟩
   · intro hh
     cases hh
   · intro k hk c₀ d hh
@@ -494,12 +494,12 @@ theorem runSpawnAccessRevoke_not_sync : ¬ stepSync runSpawnAccessRevoke 3 4 := 
   rcases h with ⟨_, _, _, _, h1, _⟩ | ⟨_, _, _, _, h1, _⟩ | ⟨_, _, h1, _⟩ | ⟨_, h2⟩ | ⟨h1, _⟩ |
     ⟨_, _, _, h1, _⟩ | ⟨_, _, _, _, _, _, _, _, h1, _⟩ | ⟨_, _, _, h1, _⟩ |
     ⟨_, _, e, _, _, _, _, _, _, _, h1, _, _, hr, _⟩ | ⟨c, c', _, hjp', _⟩ | ⟨_, _, _, h1, _⟩ |
-    ⟨_, _, _, _, _, _, _, _, _, _, _, _, hnospawn, _⟩ | ⟨_, _, _, _, _, h1, _, _, _, _, _, _⟩
+    ⟨_, _, _, _, _, _, _, hi, _, _, _, _, hnospawn, _⟩ | ⟨_, _, _, _, _, h1, _, _, _, _, _, _⟩
   all_goals first
     | (rw [hi3] at h1; cases h1; done)
     | exact h4crash h2
     | exact h4pre c c' hjp'
-    | exact hnospawn 1 (by omega) 0 0 rfl
+    | (rw [hi3] at hi; cases hi; exact hnospawn 1 (by omega) 0 0 rfl)
     | (rw [hi3] at h1; cases h1; rw [show w6.order.releases = false from rfl] at hr; cases hr)
 
 /-- The spawned access and the revoke are unordered. -/
