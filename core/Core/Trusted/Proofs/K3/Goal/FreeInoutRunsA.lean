@@ -110,17 +110,19 @@ theorem inoutInvFree_init {M : CodeModel} {txt : String} {base : Nat}
       fun m hm => by rw [hmsg1] at hm; cases hm,
       fun r _ => (hctl 0).2.1 r |>.2.2.2.2.2⟩,
     fun _ => ⟨haskedBy0, hasked0, hmsg1, (hctl 0).2.1 1 |>.2.2.2.2.2⟩,
-    fun hle => by
-      have hpc : (ctl 0).pc = base := (hctl 0).1.trans (F.entryEq 0)
-      omega,
-    by
-      show (ctl 0).taken 1 ≤ s.received.length
-      rw [(hctl 0).2.1 1 |>.2.2.2.2.2]
-      exact Nat.zero_le _,
-    fun m hm => by rw [hmsg1] at hm; cases hm,
-    fun hbad => by
-      have hpc : (ctl 0).pc = base := (hctl 0).1.trans (F.entryEq 0)
-      rcases hbad with hbad | hbad <;> rw [hpc] at hbad <;> omega⟩
+    ?_, ?_, ?_, ?_⟩
+  · intro hle
+    have hpc : (ctl 0).pc = base := (hctl 0).1.trans (F.entryEq 0)
+    omega
+  · show (ctl 0).taken 1 ≤ s.received.length
+    rw [(hctl 0).2.1 1 |>.2.2.2.2.2]
+    exact Nat.zero_le _
+  · intro m hm
+    rw [hmsg1] at hm
+    cases hm
+  · intro hbad
+    have hpc : (ctl 0).pc = base := (hctl 0).1.trans (F.entryEq 0)
+    rcases hbad with hbad | hbad <;> rw [hpc] at hbad <;> omega
 
 /-- The context of a step from a free-start invariant state which has started is `0`. -/
 theorem inout_ctx_eq_zero_free {base : Nat} {u : CSys} (hu : InoutInvFree base u) {c : Ctx}
@@ -154,7 +156,8 @@ theorem inoutRefInvFree_ask {s : State} {q : Nat} (hs : InoutRefInvFree s)
     rfl
   · intro p hp
     have hp' := h11 p hp
-    exact ⟨hp'.1, hp'.2.1, hp'.2.2.1, absurd hp'.2.2.2 (by rw [hasked.2]; exact List.not_mem_nil _)⟩
+    rw [hasked.2] at hp'
+    cases hp'.2.2.2
 
 /-- A receive at label `0` with a word payload keeps the free-start reference invariant. -/
 theorem inoutRefInvFree_recv {s : State} (hs : InoutRefInvFree s) {m : Msg}
@@ -316,7 +319,7 @@ theorem allowed_emit_inout_free {base : Nat} {u : CSys} {e : Option CEv}
       ⟨cell, w, rfl⟩))))))))
   · rcases hst with rfl
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      ⟨l, rfl⟩)))))))))
+      ⟨l, rfl⟩))))))))
 
 /-- Closing the branches of a free-start invariant control changes no field but the
     (empty) branch list. -/
