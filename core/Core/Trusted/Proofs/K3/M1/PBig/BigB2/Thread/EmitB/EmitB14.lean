@@ -369,15 +369,15 @@ theorem quiet_clauses {x : Execution} {pw j : Nat} {evs : List (Nat × Ev)}
       | hh | hh | hh | ⟨_, hh, _⟩ | hh | ⟨_, hh, _⟩ | ⟨_, hh⟩ | ⟨_, _, hh⟩ | ⟨_, _, hh⟩
       | ⟨_, hh, _, _⟩ | hh | ⟨_, _, _, _, _, _, hh, _, _⟩ | hh | ⟨_, hh, _⟩ | ⟨_, _, hh⟩ | ⟨_, hh⟩
       <;> first
-        | (injection hh with hcf; subst hcf; exact (hcond (Or.inl ⟨rfl, rfl⟩)).elim)
+        | (cases hh; exact (hcond (Or.inl ⟨rfl, rfl⟩)).elim)
         | exact (hcond (Or.inr hh)).elim
         | (cases hh
            refine ⟨?_, ?_, ?_, ?_, ?_⟩
-           · intro c h d shp hcon; injection hcon
-           · intro c h hcon; injection hcon
-           · intro c h hcon; injection hcon
-           · intro hcon; injection hcon
-           · intro c sz gn ow lb kd pu du ly shp hcon; injection hcon)
+           · intro c h d shp hcon; cases hcon
+           · intro c h hcon; cases hcon
+           · intro c h hcon; cases hcon
+           · intro hcon; cases hcon
+           · intro c sz gn ow lb kd pu du ly shp hcon; cases hcon)
 
 /-- An ending event in classified form is a context-`0` non-hardware event:
     the free, quarantine and revoke disjuncts are the only ones matching. -/
