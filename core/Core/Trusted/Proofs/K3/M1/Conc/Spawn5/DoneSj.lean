@@ -61,10 +61,11 @@ theorem sjForm_props1 {qlab : Nat → Nat} {e : Ev} (h : SjBEventForm qlab e) :
   rcases h with rfl | rfl | rfl | rfl | ⟨d, rd, rfl⟩ | ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ |
     ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | ⟨m, rfl, -, -⟩ | rfl |
     ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ |
-    ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩
+    ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ | ⟨l, rfl⟩
   · exact ⟨fun _ hh => by simp only [reduceCtorEq] at hh, fun _ _ hh => by simp only [reduceCtorEq] at hh⟩
   · exact ⟨fun _ hh => by simp only [reduceCtorEq] at hh,
       fun c0 d' hh => by simp only [Ev.spawn.injEq] at hh; exact hh.2.2.symm⟩
+  · exact ⟨fun _ hh => by simp only [reduceCtorEq] at hh, fun _ _ hh => by simp only [reduceCtorEq] at hh⟩
   · exact ⟨fun _ hh => by simp only [reduceCtorEq] at hh, fun _ _ hh => by simp only [reduceCtorEq] at hh⟩
   · exact ⟨fun _ hh => by simp only [reduceCtorEq] at hh, fun _ _ hh => by simp only [reduceCtorEq] at hh⟩
   · exact ⟨fun _ hh => by simp only [reduceCtorEq] at hh, fun _ _ hh => by simp only [reduceCtorEq] at hh⟩
@@ -87,7 +88,7 @@ theorem sjForm_props0 {qlab : Nat → Nat} {e : Ev} (h : SjBEventForm qlab e) :
   rcases h with rfl | rfl | rfl | rfl | ⟨d, rd, rfl⟩ | ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ |
     ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | ⟨m, rfl, -, -⟩ | rfl |
     ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ |
-    ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;>
+    ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ | ⟨l, rfl⟩ <;>
     exact ⟨fun _ hh => by simp only [reduceCtorEq] at hh,
       fun _ _ hh => by simp only [Ev.spawn.injEq, reduceCtorEq, false_and, and_false] at hh⟩
 

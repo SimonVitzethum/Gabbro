@@ -204,6 +204,9 @@ theorem pm_shown_spec {M : CodeModel} {p : String} {h : Hw} {c pc n : Nat}
 theorem pm_shown_noise {M : CodeModel} {p : String} {h : Hw} {cell w : Nat} :
     (impl M p h).shown (some (FamB.f1NoiseLabel cell w)) = true := rfl
 
+theorem pm_shown_drain {M : CodeModel} {p : String} {h : Hw} {x : Nat} :
+    (impl M p h).shown (some (.env (.drainDev x), false)) = true := rfl
+
 /-- The jump of context `2` touches no word: the footprint premise of
     `IRun.split` for its completing segment is vacuous. -/
 theorem pm_touches_jump2 {M : CodeModel} {p : String} {h : Hw} {a : Nat} :
@@ -368,7 +371,8 @@ def PmPcFact (u v : CSys) (l : Option (CEv × Bool)) : Prop :=
   (∃ x, l = some (.env (.writeBack x), false) ∧ ∀ c', (v.ctl c').pc = (u.ctl c').pc) ∨
   (∃ c pc n sc ds, l = some (.spec c pc n 0 0 sc ds, false) ∧
     ∀ c', (v.ctl c').pc = (u.ctl c').pc) ∨
-  (∃ cell w, l = some (FamB.f1NoiseLabel cell w)) ∨ ∃ x, l = some (.env (.drainDev x), false) ∧ ∀ c', (v.ctl c').pc = (u.ctl c').pc
+  (∃ cell w, l = some (FamB.f1NoiseLabel cell w) ∧ ∀ c', (v.ctl c').pc = (u.ctl c').pc) ∨
+  ∃ x, l = some (.env (.drainDev x), false) ∧ ∀ c', (v.ctl c').pc = (u.ctl c').pc
 
 
 end Gabbro.Core.Goal.M1
