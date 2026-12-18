@@ -132,7 +132,7 @@ theorem ends_act_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = fa
         · show (u.ctl 0).reg 0 = q; exact hreg0
         · change 6 ≤ 11; omega
         · change 11 ≤ 13; omega
-        · intro h; omega
+        · intro h; change (11 : Nat) = 6 at h; omega
         · intro h
           show u.ref.askedBy = [(0, q)]
           exact hask1 (by omega)
@@ -147,9 +147,9 @@ theorem ends_act_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = fa
           ⟨q, ?_, ⟨?_, ?_⟩, ?_, ?_, ?_, hpend⟩⟩, ?_⟩
         · show CtlBook (upd u.ctl 0 _ c); rw [updAtOther _ _ hc]; exact (hother c hc).2
         · show (u.ctl 0).reg 0 = q; exact hreg0
-        · change 6 ≤ 10; omega
-        · change 10 ≤ 13; omega
-        · intro h; omega
+        · change 6 ≤ (u.ctl 0).pc + 1; omega
+        · change (u.ctl 0).pc + 1 ≤ 13; omega
+        · intro h; change (u.ctl 0).pc + 1 = 6 at h; omega
         · intro h
           show u.ref.askedBy = [(0, q)]
           exact hask1 (by omega)
@@ -244,7 +244,7 @@ theorem ends_act_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = fa
           hw.timingCell (u.ref.dom 0),
           hw.touch (u.uarch (hw.timingCell (u.ref.dom 0))) (Instr.send 0 0 0 0 false none)
             (touchOf (u.ctl 0) ((u.ctl 0).atJoin (elaborateText p_ends)).next
-              (Instr.send 0 0 0 0 false none)), _, _, q,
+              (Instr.send 0 0 0 0 false none)), _, _,
           by rw [hq0, hlab]; simp only [hrel0, Bool.false_and, authMsg]; rfl, hpc, hreg0⟩)
     · -- jump at `13`
       rw [hpc, ends_instr_elab] at hinstr
@@ -262,7 +262,7 @@ theorem ends_act_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = fa
       · show (u.ctl 0).reg 0 = q; exact hreg0
       · change 6 ≤ 11; omega
       · change 11 ≤ 13; omega
-      · intro h; omega
+      · intro h; change (11 : Nat) = 6 at h; omega
       · intro h
         show u.ref.askedBy = [(0, q)]
         exact hask1 (by omega)
