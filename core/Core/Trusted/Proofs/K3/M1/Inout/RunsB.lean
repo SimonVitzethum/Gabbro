@@ -56,7 +56,7 @@ def BEventFormInout (base : Nat) (e : Ev) : Prop :=
   (∃ m, e = .recv 0 m ∧ m.label = 0 ∧ m.payload < 2 ^ 64) ∨ e = .crash ∨
   (∃ pc n cell w sc ds, e = .spec 0 pc n cell w sc ds ∧
     (pc = base ∨ pc = base + 1 ∨ pc = base + 2 ∨ pc = base + 3 ∨ pc = base + 4)) ∨
-  (∃ cell w, e = .noise cell w) ∨ ∃ l, e = .writeBack l
+  (∃ cell w, e = .noise cell w) ∨ (∃ l, e = .writeBack l) ∨ ∃ l, e = .drainDev l
 
 /-- The starting control of a context in the ask-once family keeps the invariant. -/
 theorem bInv_init_inout {M : CodeModel} {txt : String} {base : Nat}
