@@ -140,7 +140,6 @@ theorem genCapRangeB_20_13 {K : Nat} (h : GenCapRangeB pBigBase (pBigBase + 20) 
     live bases: the handles do not change, and the two registers active at
     the successor address were both active before it (a taken branch's
     register was active by its link pair). -/
-set_option maxHeartbeats 30000 in
 theorem basesDistB_silent_1 {M : CodeModel} (F : PBigFacts M) {x : Execution}
     {hashf : Nat → Nat → Nat} {c n : Nat} {t t' : TCtl} {ins : Instr}
     (hE : BasesDistB x n t)
