@@ -71,11 +71,13 @@ theorem sentQid_sess_zero {x : Execution}
   | some e =>
     rcases hform i e hev with rfl | ⟨v, rfl, -⟩ | ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ |
       ⟨m, rfl, -, -⟩ | rfl | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ |
-      ⟨cell, w, rfl⟩ | ⟨l, rfl⟩
+      ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ | ⟨l, rfl⟩
     · simp only [sentQid, hev] at h
       cases h
     · simp only [sentQid, hev, ↓reduceIte] at h
       exact (Option.some.inj h).symm
+    · simp only [sentQid, hev] at h
+      cases h
     · simp only [sentQid, hev] at h
       cases h
     · simp only [sentQid, hev] at h
@@ -356,13 +358,14 @@ theorem k3m1_sess_sysFlowsB {M : CodeModel} (hE : M.elaborate = elaborateText)
   have hform := sess_pair_b_class hE hrows hsys.1 k hk2 i _ hev
   rcases hform with hcase | ⟨v, hcase, -⟩ | ⟨d, rd, hcase⟩ | ⟨cell, w, hcase⟩ |
     ⟨m2, hcase, -, -⟩ | hcase | ⟨pc, n, cell, w, sc, ds, hcase, -⟩ |
-    ⟨l, v2, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨l, hcase⟩
+    ⟨l, v2, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨l, hcase⟩ | ⟨l, hcase⟩
   · cases hcase
   · have hm : m = ⟨0, 0, v⟩ := by
       simp only [Ev.send.injEq, Option.some.injEq] at hcase
       exact hcase.2.1
     rw [hm]
     simp only [Flows, Nat.zero_and]
+  · cases hcase
   · cases hcase
   · cases hcase
   · cases hcase

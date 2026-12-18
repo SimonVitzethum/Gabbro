@@ -57,7 +57,7 @@ theorem head_det_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
     · rw [hf] at hm
       cases hm
   rcases hform with rfl | ⟨v, rfl, -⟩ | ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, hl, -⟩ |
-    rfl | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;>
+    rfl | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ | ⟨l, rfl⟩ <;>
     rcases hform' with rfl | ⟨v', rfl, -⟩ | ⟨d', rd', rfl⟩ | ⟨cell', w', rfl⟩ |
     ⟨m', rfl, hl', -⟩ | rfl | ⟨pc', n', cell', w', sc', ds', rfl, -⟩ | ⟨l', v', rfl⟩ |
     ⟨cell', w', rfl⟩ | ⟨l', rfl⟩ <;>
