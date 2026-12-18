@@ -307,7 +307,7 @@ theorem out_env_free {hw : Hw} (hconf1 : hw.confined 1 = true)
       cases houtdd
     have hwr : cap.write = true := (outRefInv_held href0 1 cap husable.1).1
     obtain ⟨cell, hcells, hstate, hgen⟩ := husable.2
-    refine ⟨⟨outRefInv_grant href0 hwr ⟨cell, hcells, hgen, hstate⟩, hother, hendedOther,
+    refine ⟨⟨@outRefInv_grant hw u.ref href0 1 dd cap none hwr ⟨cell, hcells, hgen, hstate⟩, hother, hendedOther,
       hbook, hpcrange, hreg3f, hreg0f, hreg2f, ?_⟩,
       Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
         (Or.inr (Or.inr (Or.inl ⟨dd, cap, rfl, hddne, hwr, husable⟩)))))))))))))⟩
@@ -374,8 +374,8 @@ theorem out_env_free {hw : Hw} (hconf1 : hw.confined 1 = true)
   | persist => cases hOut
   | crash =>
     simp only [OutsideStep] at hOut
-    have hpcv : (⟨Step.crash.apply u.ref, afterOutside (elaborateText p_out) Step.crash
-        u.ctl, u.uarch, u.timeline⟩.ctl 0).pc = 8 := out_entry_elab 0
+    have hpcv : (((⟨Step.crash.apply u.ref, afterOutside (elaborateText p_out) Step.crash
+        u.ctl, u.uarch, u.timeline⟩ : CSys).ctl 0).pc = 8 := out_entry_elab 0
     refine ⟨⟨outRefInv_crash href0, fun c _ => ⟨?_, ctlBook_init _ c⟩, fun c _ => rfl,
       ctlBook_init _ 0, Or.inl (out_entry_elab 0), fun h => by
         rw [hpcv] at h
@@ -518,7 +518,7 @@ theorem out_env_free {hw : Hw} (hconf1 : hw.confined 1 = true)
     subst hc1
     exact ⟨⟨href0, hother, hendedOther, hbook, hpcrange, hreg3f, hreg0f, hreg2f,
       fun h => hphase h⟩,
-      Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-        ⟨loc, gen, rfl⟩)))))))))⟩
+      Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+        ⟨loc, gen, rfl⟩)))))))))⟩)
 
 end Gabbro.Core.Goal.M1.Ac
