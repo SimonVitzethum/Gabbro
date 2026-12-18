@@ -52,47 +52,13 @@ theorem guess_act_late_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFault
       · change 10 ≤ (u.ctl 0).pc + 1; omega
       · change (u.ctl 0).pc + 1 ≤ 27; omega
       · intro h11
-        show upd ((u.ctl 0).atJoin (elaborateText p_guess)).reg 6
-          (((u.ctl 0).atJoin (elaborateText p_guess)).reg 2) (((u.ctl 0).atJoin (elaborateText p_guess)).reg 3) % 2 ^ 64)) 7 = 0
+        show upd ((u.ctl 0).atJoin (elaborateText p_guess)).reg 6 _ 7 = 0
         rw [updAtOther _ _ (by omega : (7 : Nat) ≠ 6)]; exact hreg7 (by omega)
       · intro h1 h2
-        show upd ((u.ctl 0).atJoin (elaborateText p_guess)).reg 6
-          (((u.ctl 0).atJoin (elaborateText p_guess)).reg 2) (((u.ctl 0).atJoin (elaborateText p_guess)).reg 3) % 2 ^ 64)) 8 = 1
-        rw [updAtOther _ _ (by omega : (8 : Nat) ≠ 6)]; exact hreg8 (by omega) (by omega)
-      · intro h; change 21 ≤ (u.ctl 0).pc + 1 at h; omega
-      · intro h; change (u.ctl 0).pc + 1 ≤ 12 at h; omega
-      · intro h1 h2; change 13 ≤ (u.ctl 0).pc + 1 at h1; change (u.ctl 0).pc + 1 ≤ 15 at h2; omega
-      · intro h; show u.ref.askedBy = [(0, 0), (0, 1)]; exact hask2 (by omega)
-      · intro h; change (u.ctl 0).pc + 1 < 27 at h; show u.ref.ended 0 = false; exact hendedLt (by omega)
-      · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, _, _, _, rfl⟩)))
-    · -- arith `land` at `19`
-      rw [hpc, guess_instr_elab] at hinstr
-      simp only [show ¬((19 : Nat) = 10) by omega,
-        show ¬((19 : Nat) = 11) by omega, show ¬((19 : Nat) = 12) by omega, show ¬((19 : Nat) = 13) by omega,
-        show ¬((19 : Nat) = 14) by omega, show ¬((19 : Nat) = 15) by omega, show ¬((19 : Nat) = 16) by omega,
-        show ¬((19 : Nat) = 17) by omega, show ¬((19 : Nat) = 18) by omega,
-        ↓reduceIte, Option.some.injEq] at hinstr
-      subst hinstr
-      cases hexec
-      have hlb : joinLabel (joinLabel (((u.ctl 0).atJoin (elaborateText p_guess)).lab 6) (((u.ctl 0).atJoin (elaborateText p_guess)).lab 8)) (
-          ((u.ctl 0).atJoin (elaborateText p_guess)).ctlLab) = 0 := by
-        simp only [show ((u.ctl 0).atJoin (elaborateText p_guess)).lab 6 = 0 from hbook.1 6,
-          show ((u.ctl 0).atJoin (elaborateText p_guess)).lab 8 = 0 from hbook.1 8, ctlLab_atJoin_zero hbook, joinLabel,
-          Nat.or_zero, Nat.zero_or]
-      refine ⟨⟨refCore_actRef hcore (Or.inl rfl) 0 _ false,
-        fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
-        hendedOther, ctlBook_set_next (ctlBook_atJoin hbook) hlb,
-        ⟨?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hpend⟩, ?_⟩
-      · show CtlBook (upd u.ctl 0 _ c); rw [updAtOther _ _ hc]; exact (hother c hc).2
-      · change 10 ≤ (u.ctl 0).pc + 1; omega
-      · change (u.ctl 0).pc + 1 ≤ 27; omega
-      · intro h11
-        show upd ((u.ctl 0).atJoin (elaborateText p_guess)).reg 6
-          (((u.ctl 0).atJoin (elaborateText p_guess)).reg 6) (((u.ctl 0).atJoin (elaborateText p_guess)).reg 8) % 2 ^ 64)) 7 = 0
+        show upd ((u.ctl 0).atJoin (elaborateText p_guess)).reg 6 _ 7 = 0
         rw [updAtOther _ _ (by omega : (7 : Nat) ≠ 6)]; exact hreg7 (by omega)
       · intro h1 h2
-        show upd ((u.ctl 0).atJoin (elaborateText p_guess)).reg 6
-          (((u.ctl 0).atJoin (elaborateText p_guess)).reg 6) (((u.ctl 0).atJoin (elaborateText p_guess)).reg 8) % 2 ^ 64)) 8 = 1
+        show upd ((u.ctl 0).atJoin (elaborateText p_guess)).reg 6 _ 8 = 1
         rw [updAtOther _ _ (by omega : (8 : Nat) ≠ 6)]; exact hreg8 (by omega) (by omega)
       · intro h; change 21 ≤ (u.ctl 0).pc + 1 at h; omega
       · intro h; change (u.ctl 0).pc + 1 ≤ 12 at h; omega
