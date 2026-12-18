@@ -102,7 +102,7 @@ def memorySafeAt (s : State) : Step → Prop
       ∃ cell, s.cells b.loc = some cell ∧ 0 < cell.size
   | .grant c _ cap _ _ => Usable s c cap
   | .share c _ cap _ => Usable s c cap
-  | .drainDev l => ∃ c v, (c, l, v) ∈ s.devPending
+  | .drainDev l => ∃ c ev, (c, ev) ∈ s.devPending ∧ ev.loc = l
   | .devWrite _ _ ev => ev.kind = .write
   | _ => True
 
@@ -113,6 +113,14 @@ def MemorySafe (init : State) (steps : Run) : Prop := AllSteps init steps memory
 /-- The step is an access of memory. -/
 def Step.isAccess : Step → Bool
   | .access .. => true
+  | _ => false
+
+/-- The step records an event in the state: an access, or a device write, or a drain (which
+    records the drained device write, where one waits). -/
+def Step.isEvent : Step → Bool
+  | .access .. => true
+  | .devWrite .. => true
+  | .drainDev .. => true
   | _ => false
 
 /-- The extent `(base, size)` a step allocates, if it is an allocation. -/
@@ -144,8 +152,10 @@ def Step.ofHw : Step → Bool
   | .drainDev .. => true
   | _ => false
 
-/-- The index in the event list of the access at step `i`: the accesses before it. -/
-def evIndex (run : Run) (i : Nat) : Nat := ((run.take i).filter Step.isAccess).length
+/-- The index in the event list of the event-recording step at step `i`: the recorded events
+    before it. A drain of a memory-safe run records the drained write, so the count below is the
+    event-list index of an access or device write (and of its drain) in such a run. -/
+def evIndex (run : Run) (i : Nat) : Nat := ((run.take i).filter Step.isEvent).length
 
 /-- Step `i` synchronises with the later step `j` of the run: a lock released and then acquired with nothing of the lock
 between, a context spawned and its steps, a
