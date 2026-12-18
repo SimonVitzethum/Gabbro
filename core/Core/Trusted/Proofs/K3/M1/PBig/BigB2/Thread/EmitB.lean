@@ -97,27 +97,31 @@ theorem genB_emit_at_else {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw 
     ∀ lb, x.CellLabel (i + 1) (t'.cap K) lb → lb = 0 := by
   by_cases h0 : t.pc < pBigBase + 9
   · exact genB_emit_at_else_1a (evs := evs) F hdisj hwf hc0 hgenB hE hins hem hev hall0 hK hdisjK h0
-    by_cases h1 : t.pc < pBigBase + 19
+  · by_cases h1 : t.pc < pBigBase + 19
     · exact genB_emit_at_else_1b (evs := evs) F hdisj hwf hc0 hgenB hE hins hem hev
         hall0 hK hdisjK (by omega) h1
-      by_cases h2 : t.pc < pBigBase + 28
+    · by_cases h2 : t.pc < pBigBase + 28
       · exact genB_emit_at_else_2a (evs := evs) F hdisj hwf hc0 hgenB hE hins hem hev
           hall0 hK hdisjK (by omega) h2
-        by_cases h3 : t.pc < pBigBase + 37
+      · by_cases h3 : t.pc < pBigBase + 37
         · exact genB_emit_at_else_2b (evs := evs) F hdisj hwf hc0 hgenB hE hins hem hev
             hall0 hK hdisjK (by omega) h3
-          by_cases h4 : t.pc < pBigBase + 46
+        · by_cases h4 : t.pc < pBigBase + 46
           · exact genB_emit_at_else_3a (evs := evs) F hdisj hwf hc0 hgenB hE hins hem hev
               hall0 hK hdisjK (by omega) h4
-            by_cases h5 : t.pc < pBigBase + 56
-            · exact genB_emit_at_else_3b (evs := evs) F hdisj hwf hc0 hgenB hE hins hem hev                hall0 hK hdisjK (by omega) h5
-              by_cases h6 : t.pc < pBigBase + 65
-              · exact genB_emit_at_else_4a (evs := evs) F hdisj hwf hc0 hgenB hE hins hem hev                  hall0 hK hdisjK (by omega) h6
-                by_cases h7 : t.pc < pBigBase + 74
-                · exact genB_emit_at_else_4b (evs := evs) F hdisj hwf hc0 hgenB hE hins hem hev                    hall0 hK hdisjK (by omega) h7
-                  by_cases h8 : t.pc < pBigBase + 84
-                  · exact genB_emit_at_else_5a (evs := evs) F hdisj hwf hc0 hgenB hE hins hem hev                      hall0 hK hdisjK (by omega) h8
-                    by_cases h9 : t.pc < pBigBase + 93
+          · by_cases h5 : t.pc < pBigBase + 56
+            · exact genB_emit_at_else_3b (evs := evs) F hdisj hwf hc0 hgenB hE hins hem hev
+                hall0 hK hdisjK (by omega) h5
+            · by_cases h6 : t.pc < pBigBase + 65
+              · exact genB_emit_at_else_4a (evs := evs) F hdisj hwf hc0 hgenB hE hins hem hev
+                  hall0 hK hdisjK (by omega) h6
+              · by_cases h7 : t.pc < pBigBase + 74
+                · exact genB_emit_at_else_4b (evs := evs) F hdisj hwf hc0 hgenB hE hins hem hev
+                    hall0 hK hdisjK (by omega) h7
+                · by_cases h8 : t.pc < pBigBase + 84
+                  · exact genB_emit_at_else_5a (evs := evs) F hdisj hwf hc0 hgenB hE hins hem hev
+                      hall0 hK hdisjK (by omega) h8
+                  · by_cases h9 : t.pc < pBigBase + 93
                     · by_cases h89 : t.pc < pBigBase + 89
                       · by_cases h87 : t.pc < pBigBase + 87
                         · exact genB_emit_at_else_5b (evs := evs) F hdisj hwf hc0 hgenB hE hins hem hev
@@ -126,19 +130,22 @@ theorem genB_emit_at_else {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw 
                             hall0 hK hdisjK (by omega) (by omega)
                       · exact genB_emit_at_else_5b2 (evs := evs) F hdisj hwf hc0 hgenB hE hins hem hev
                           hall0 hK hdisjK (by omega) (by omega)
-                      by_cases h10 : t.pc < pBigBase + 102
+                    · by_cases h10 : t.pc < pBigBase + 102
                       · by_cases h98 : t.pc < pBigBase + 98
                         · exact genB_emit_at_else_6a (evs := evs) F hdisj hwf hc0 hgenB hE hins hem hev
                             hall0 hK hdisjK (by omega) h98
                         · exact genB_emit_at_else_6a2 (evs := evs) F hdisj hwf hc0 hgenB hE hins hem hev
                             hall0 hK hdisjK (by omega) (by omega)
-                        by_cases h11 : t.pc < pBigBase + 111
-                        · exact genB_emit_at_else_6b (evs := evs) F hdisj hwf hc0 hgenB hE hins hem hev                            hall0 hK hdisjK (by omega) h11
-                          by_cases h12 : t.pc < pBigBase + 120
-                          · exact genB_emit_at_else_7a (evs := evs) F hdisj hwf hc0 hgenB hE hins hem hev                              hall0 hK hdisjK (by omega) h12
-                            by_cases h13 : t.pc < pBigBase + 130
-                            · exact genB_emit_at_else_7b (evs := evs) F hdisj hwf hc0 hgenB hE hins hem hev                                hall0 hK hdisjK (by omega) h13
-                              by_cases h14 : t.pc < pBigBase + 140
+                      · by_cases h11 : t.pc < pBigBase + 111
+                        · exact genB_emit_at_else_6b (evs := evs) F hdisj hwf hc0 hgenB hE hins hem hev
+                            hall0 hK hdisjK (by omega) h11
+                        · by_cases h12 : t.pc < pBigBase + 120
+                          · exact genB_emit_at_else_7a (evs := evs) F hdisj hwf hc0 hgenB hE hins hem hev
+                              hall0 hK hdisjK (by omega) h12
+                          · by_cases h13 : t.pc < pBigBase + 130
+                            · exact genB_emit_at_else_7b (evs := evs) F hdisj hwf hc0 hgenB hE hins hem hev
+                                hall0 hK hdisjK (by omega) h13
+                            · by_cases h14 : t.pc < pBigBase + 140
                               · by_cases h135 : t.pc < pBigBase + 135
                                 · by_cases h132 : t.pc < pBigBase + 132
                                   · exact genB_emit_at_else_8a (evs := evs) F hdisj hwf hc0 hgenB hE hins hem hev
@@ -180,12 +187,12 @@ theorem genB_emit_at {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
   intro K hK lb hl
   by_cases hact : ActB t.pc K t
   · by_cases hcapEq : t'.cap K = t.cap K
-    · have h0 := liveB_succ_of_unchanged F hdisj hwf hfresh rfl hhist hgenB hE hins hem hev
+    · have h0 := liveB_succ_of_unchanged (evs := evs) F hdisj hwf hfresh rfl hhist hgenB hE hins hem hev
         hall0 hact hK hcapEq lb hl
       omega
-    · exact genB_emit_at_else F hdisj hwf hfresh rfl hhist hgenB hE hins hem hev
+    · exact genB_emit_at_else (evs := evs) F hdisj hwf hfresh rfl hhist hgenB hE hins hem hev
         hall0 hK (Or.inr hcapEq) lb hl
-  · exact genB_emit_at_else F hdisj hwf hfresh rfl hhist hgenB hE hins hem hev
+  · exact genB_emit_at_else (evs := evs) F hdisj hwf hfresh rfl hhist hgenB hE hins hem hev
       hall0 hK (Or.inl hact) lb hl
 
 /-- An emitting step of `p_big` keeps the generation facts at the next thread
@@ -314,19 +321,19 @@ theorem capHistB_emit_at {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw :
       · subst hk
         simp only [TCtl.put, ↓reduceIte]
         exact ⟨i, _, _, _, _, _, ⟨_, _, _, _, hev⟩, by omega⟩
-      · exact hold K (by simp only [TCtl.put, hk, ↓reduceIte] at hK; exact hK) (by simp only [TCtl.put, hk, ↓reduceIte])
+      · exact hold K (by simp only [TCtl.put, hk, ↓reduceIte] at hK; exact hK) (by simp only [TCtl.put, hk, ↓reduceIte]; rfl)
     | allocS k st size label kind purpose layout exec base gen owner _ _ _ _ _ _ =>
       by_cases hk : K = k
       · subst hk
         simp only [TCtl.put, ↓reduceIte]
         exact ⟨i, _, _, _, _, _, ⟨_, _, _, _, hev⟩, by omega⟩
-      · exact hold K (by simp only [TCtl.put, hk, ↓reduceIte] at hK; exact hK) (by simp only [TCtl.put, hk, ↓reduceIte])
+      · exact hold K (by simp only [TCtl.put, hk, ↓reduceIte] at hK; exact hK) (by simp only [TCtl.put, hk, ↓reduceIte]; rfl)
     | allocP k st pages label purpose base gen owner _ _ _ _ _ _ =>
       by_cases hk : K = k
       · subst hk
         simp only [TCtl.put, ↓reduceIte]
         exact ⟨i, _, _, _, _, _, ⟨_, _, _, _, hev⟩, by omega⟩
-      · exact hold K (by simp only [TCtl.put, hk, ↓reduceIte] at hK; exact hK) (by simp only [TCtl.put, hk, ↓reduceIte])
+      · exact hold K (by simp only [TCtl.put, hk, ↓reduceIte] at hK; exact hK) (by simp only [TCtl.put, hk, ↓reduceIte]; rfl)
     | allocFail k size label kind purpose layout exec =>
       by_cases hk : K = k
       · subst hk
