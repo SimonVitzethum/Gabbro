@@ -253,21 +253,42 @@ theorem invOutFree_init {M : CodeModel} (hE : M.elaborate = elaborateText)
     hlockRank, hsecret, hwritten, hstarted, hacquiredAt, hacquiredDom, hshared, hstartDom,
     hnextTicket, hserving, hticket, hbypass, hsince, hrevoked, hcreator, hspawner,
     hforced, hshapeLab, harchElapsed, hdevCache, hdevPending⟩ := hs
-  refine ⟨⟨fun c => congrFun hstarted c, hdom0, fun c => by
-      rw [congrFun hstartDom c]; exact hdom0 c, hdurn, fun l => congrFun hlocks l,
-    fun l => congrFun hlockRank l, fun c l => congrFun (congrFun hticket c) l,
-    fun l => congrFun hserving l, fun l => congrFun hnextTicket l, fun b cell hb => by
-      rw [congrFun hcells b] at hb
-      cases hb, fun b b' cell cell' hb _ _ _ _ => by
-      rw [congrFun hcells b] at hb
-      cases hb, fun b cell hb _ => by
-      rw [congrFun hcells b] at hb
-      cases hb, fun c cap hcap => by
-      rw [congrFun hheld c] at hcap
-      cases hcap, hshapeLab, hsecret, haskedBy, hasked, fun p hp => by
-      rw [hreceived] at hp
-      cases hp, hprompted, hmarked, hnonces, hkeysUsed, hkeysOnce,
-    fun c => congrFun hspawner c, hdevPending⟩,
+  have hcellsNone : ∀ b, s.cells b = none := fun b => congrFun hcells b
+  have hcellFact : ∀ b cell, s.cells b = some cell → 0 < cell.size ∧
+      b + cell.size ≤ 2 ^ 64 ∧ b % hw.pageWords = 0 ∧ cell.size % hw.pageWords = 0 ∧
+      cell.kind = .data ∧ cell.exec = false ∧ cell.label = 0 ∧
+      cell.layout = rawLayout cell.size ∧ cell.owner = 0 := by
+    intro b cell hb
+    rw [hcellsNone b] at hb
+    cases hb
+  have hdisjFact : ∀ b b' cell cell', s.cells b = some cell → s.cells b' = some cell' →
+      b ≠ b' → cell.state ≠ .freed → cell'.state ≠ .freed →
+      b + cell.size ≤ b' ∨ b' + cell'.size ≤ b := by
+    intro b b' cell cell' hb _ _ _ _
+    rw [hcellsNone b] at hb
+    cases hb
+  have hsinceFact : ∀ b cell, s.cells b = some cell → cell.state ≠ .freed →
+      b ∈ s.sinceStart := by
+    intro b cell hb _
+    rw [hcellsNone b] at hb
+    cases hb
+  have hheldFact : ∀ c cap, cap ∈ s.held c → cap.write = true ∧
+      ∃ cell, s.cells cap.loc = some cell ∧ cap.gen = cell.gen ∧
+      (cell.state = .live ∨ cell.state = .quarantined) := by
+    intro c cap hcap
+    rw [congrFun hheld c] at hcap
+    cases hcap
+  have hrecvFact : ∀ p ∈ s.received, p.1 = 0 ∧ p.2.label = 0 ∧
+      p.2.payload < 2 ^ 64 := by
+    intro p hp
+    rw [hreceived] at hp
+    cases hp
+  refine ⟨⟨fun c => congrFun hstarted c, hdom0, fun c => (congrFun hstartDom c).trans (hdom0 c),
+    hdurn, fun l => congrFun hlocks l, fun l => congrFun hlockRank l,
+    fun c l => congrFun (congrFun hticket c) l, fun l => congrFun hserving l,
+    fun l => congrFun hnextTicket l, hcellFact, hdisjFact, hsinceFact, hheldFact,
+    hshapeLab, hsecret, haskedBy, hasked, hrecvFact, hprompted, hmarked, hnonces,
+    hkeysUsed, hkeysOnce, fun c => congrFun hspawner c, hdevPending⟩,
     fun c _ => ⟨hentry c, ctlBook_of_admissible hctl c⟩, fun c _ => hended c,
     ctlBook_of_admissible hctl 0, Or.inl (hentry 0), fun h => by
       rw [hentry 0] at h
