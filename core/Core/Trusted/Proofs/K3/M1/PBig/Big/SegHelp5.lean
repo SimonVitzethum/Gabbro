@@ -63,6 +63,7 @@ theorem inv_stateStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {st : Step} 
     (hfkeysU : (Step.apply u.ref st).keysUsed = u.ref.keysUsed)
     (hfkeysO : (Step.apply u.ref st).keysOnce = u.ref.keysOnce)
     (hfreceived : (Step.apply u.ref st).received = u.ref.received)
+    (hfdpend : (Step.apply u.ref st).devPending = u.ref.devPending)
     (hlive : ∃ c0, u.ref.cells (l0.cap k).loc = some c0 ∧ c0.state = .live)
     (hphase : PBigPhase ⟨Step.apply (Step.apply u.ref st) (.tick c d rd),
       upd u.ctl c (l0.next), upd u.uarch c w, u.timeline ++ [(c, u.ref.dom c, d)]⟩)
@@ -133,7 +134,8 @@ theorem inv_stateStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {st : Step} 
   refine ⟨hstartedT, hEnded, hPc, hDom, hstartDomT, ?_, ?_, ?_, hdurT, ?_, ?_,
     ⟨hReg0a, hReg0b, hReg0c⟩, ⟨hRegVals.1, hRegVals.2.1, hRegVals.2.2, hReg5⟩, ⟨hCap1, hCapKey, hCap4, hCap2, hCap3⟩,
     hCapDist, hContent, hMarked, hAsked, ?_, hNoncesS, ?_, hKeysUS,
-    ?_, hKeysOS, hTicket, ?_, ?_, hFail, hfshape.trans hu.shapeLab, hu.devPending⟩
+    ?_, hKeysOS, hTicket, ?_, ?_, hFail, hfshape.trans hu.shapeLab,
+    by show (Step.apply u.ref st).devPending = []; rw [hfdpend]; exact hu.devPending⟩
   · intro b cell hb
     have hb' : (Step.apply u.ref st).cells b = some cell := hb
     rw [hcells] at hb'
