@@ -233,6 +233,7 @@ theorem execsB_append_one {M : CodeModel} {p : String} {h : Hw}
   obtain ⟨evs, hEvOf, hconds⟩ := hctxdata c
   refine ⟨evs, hEvOf, ?_, ?_⟩
   · exact hconds.1
-  · convert hconds.2 ht q hq using 3
+  · intro ht q hq
+    convert hconds.2 ht q hq using 3
 
 end Gabbro.Core.Goal.M1.Spawn5

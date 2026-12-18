@@ -385,7 +385,6 @@ theorem f1_fault_step {code : Code} {decl : Decl} {K Ls Ch : Nat} (hF : F1Facts 
       · rfl
       · refine ⟨hinvW, ?_, ?_, hpUarch, hpTimeline, ?_, huSec, huWri, hvSec, hvWri⟩
         · exact (cstep_f1_class hF.cases hF.entry hF.outside hc hvInv
-            (CStep.env hout') :
             (CStep.env hout')).1
         · simp only [afterOutside, hpCtl]
         · refine ⟨hpCells, hpHeld, hpDom, hpEnded, hpEvents, hpElapsed, hpNonces, hpKeysU,
