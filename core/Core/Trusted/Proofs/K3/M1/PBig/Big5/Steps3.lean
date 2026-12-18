@@ -131,11 +131,10 @@ theorem pBig_noDownFlowAt_formX {h : Hw} {s : State} {r : Step} (hf : PBigFormX 
     intro _
     obtain ⟨_, cell', hcell', hlive, hgen⟩ := hUs
     have hcc : cell' = cell := Option.some.inj (hcell'.symm.trans hcell)
-    subst hcc
-    have hcond : cell.gen = via.gen ∧ cell.state ≠ .freed :=
+    have hcond : cell'.gen = via.gen ∧ cell'.state ≠ CellState.freed :=
       ⟨hgen.symm, by rw [hlive]; exact fun hf => by cases hf⟩
     rw [hevlab]
-    simp only [cellLabel, hcell, Option.elim_some, if_pos hcond, hlabel, Flows, Nat.zero_and]
+    simp only [cellLabel, hcell', Option.elim_some, if_pos hcond, hcc, hlabel, Flows, Nat.zero_and]
   | alloc x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 => exact True.intro
   | free x1 x2 x3 shp => exact True.intro
   | grant x1 x2 x3 x4 x5 => exact True.intro
