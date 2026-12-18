@@ -60,47 +60,90 @@ theorem shownUpdate_vis {s : State} {evs pre : List Ev} {τ : Nat} (hvis : VisIn
       (((∃ c base size gen owner label kind purpose dur ly shp,
           evs[i]? = some (.alloc c base size gen owner label kind purpose dur ly shp)) ∨
         (∃ c h, evs[i]? = some (.erase c h))) ∧ s.word addr = 0) ∨
+      (∃ l' w h e, evs[i]? = some (.drainDev l') ∧ l' = addr ∧ evs[w]? = some (.devWrite h e) ∧
+        e.kind.writes = true ∧ e.loc = addr ∧ e.value = s.word addr ∧ w < i) ∨
       evs[i]? = some (.fault addr (s.word addr))) := by
   have hword := hvis.word addr
   rw [hv] at hword
   rw [visibleUpdate_eq] at hv
   obtain ⟨hil, hP, _⟩ := lastWhere_some hv
   rw [Bool.and_eq_true] at hP
-  have hP : updatesIn pre addr pre[i]? = true ∧ survivesIn pre addr i = true := by
+  have hP : effIn s.durRegion pre addr i = true ∧ survivesIn pre addr i = true := by
     have h1 := hP.1
-    unfold effIn at h1
-    rw [Bool.and_eq_true] at h1
-    exact ⟨h1.1, hP.2⟩
+    have h2 := hP.2
+    exact ⟨h1, h2⟩
   have hiτ : i < τ := by rw [← hlen]; exact hil
   refine ⟨hiτ, ?_⟩
   have hx := hpre i hiτ
   cases hev : pre[i]? with
   | none =>
     rw [hev] at hP
-    have h1 := hP.1
-    cases h1
+    unfold effIn at hP
+    simp only [updatesIn, drainedAt, setsIn, zeroesIn, faultsIn, Bool.false_eq_true] at hP
   | some x =>
     rw [hev] at hP hx
     rw [hword]
-    cases x with
-    | access h e a d =>
-      have hU : (e.kind.writes && decide (e.loc = addr)) = true := hP.1
-      rw [Bool.and_eq_true, decide_eq_true_eq] at hU
-      exact Or.inl ⟨h, e, a, d, hx.symm, hU.1, hU.2, by simp only [valueIn, hev]⟩
-    | alloc c base size gen owner label kind purpose dur ly shp =>
-      exact Or.inr (Or.inl ⟨Or.inl ⟨c, base, size, gen, owner, label, kind, purpose, dur, ly, shp, hx.symm⟩,
-        by simp only [valueIn, hev]⟩)
-    | erase c h => exact Or.inr (Or.inl ⟨Or.inr ⟨c, h, hx.symm⟩, by simp only [valueIn, hev]⟩)
-    | fault l v =>
-      have hl : l = addr := by
-        have h1 := hP.1
-        change (false || decide (l = addr)) = true at h1
-        rw [Bool.false_or, decide_eq_true_eq] at h1
-        exact h1
-      subst hl
-      refine Or.inr (Or.inr ?_)
-      simp only [valueIn, hev]
-      exact hx.symm
+    have hE := hP.1
+    unfold effIn at hE
+    rw [Bool.and_eq_true] at hE
+    rcases Bool.or_eq_true.mp hE.1 with hup | hdrain
+    · cases x with
+      | access h e a d =>
+        have hU : (e.kind.writes && decide (e.loc = addr)) = true := hup
+        rw [Bool.and_eq_true, decide_eq_true_eq] at hU
+        exact Or.inl ⟨h, e, a, d, hx.symm, hU.1, hU.2, by simp only [valueIn, hev]⟩
+      | alloc c base size gen owner label kind purpose dur ly shp =>
+        exact Or.inr (Or.inl ⟨Or.inl ⟨c, base, size, gen, owner, label, kind, purpose, dur, ly, shp, hx.symm⟩,
+          by simp only [valueIn, hev]⟩)
+      | erase c h => exact Or.inr (Or.inl ⟨Or.inr ⟨c, h, hx.symm⟩, by simp only [valueIn, hev]⟩)
+      | fault l v =>
+        have hl : l = addr := by
+          have h1 := hup
+          change (false || decide (l = addr)) = true at h1
+          rw [Bool.false_or, decide_eq_true_eq] at h1
+          exact h1
+        subst hl
+        refine Or.inr (Or.inr (Or.inr ?_))
+        simp only [valueIn, hev]
+        exact hx.symm
+    · unfold drainedAt at hdrain
+      rw [hev] at hdrain
+      cases x with
+      | drainDev l' =>
+        change (decide (l' = addr) && (List.range i).any (fun w => match pre[w]? with
+          | some (.devWrite _ ee) => ee.kind.writes && decide (ee.loc = addr) | _ => false)) = true at hdrain
+        rw [Bool.and_eq_true, decide_eq_true_eq] at hdrain
+        obtain ⟨rfl, hdiag⟩ := hdrain
+        have hex : ∃ w, lastWhere i (fun k => match pre[k]? with
+            | some (.devWrite hh ee) => ee.kind.writes && decide (ee.loc = addr) | _ => false) =
+            some w := by
+          cases hlw : lastWhere i (fun k => match pre[k]? with
+              | some (.devWrite hh ee) => ee.kind.writes && decide (ee.loc = addr) | _ => false) with
+          | none =>
+            exfalso
+            obtain ⟨w, hwmem, hpred⟩ := List.any_eq_true.mp hdiag
+            have hlt : w < i := List.mem_range.mp hwmem
+            have h2 := lastWhere_none hlw w hlt
+            rw [h2] at hpred
+            cases hpred
+          | some w => exact ⟨w, rfl⟩
+        obtain ⟨w, hlw⟩ := hex
+        have hlt : w < i := (lastWhere_some hlw).1
+        have hpred := (lastWhere_some hlw).2.1
+        cases hw2 : pre[w]? with
+        | none => rw [hw2] at hpred; cases hpred
+        | some e2 =>
+          rw [hw2] at hpred
+          cases e2 with
+          | devWrite hh ee =>
+            change (ee.kind.writes && decide (ee.loc = addr)) = true at hpred
+            rw [Bool.and_eq_true, decide_eq_true_eq] at hpred
+            refine Or.inr (Or.inr (Or.inl ⟨addr, w, hh, ee, hx.symm.trans hev, rfl,
+              by rw [← hpre w (hlt.trans hiτ), hw2], hpred.1, hpred.2, ?_, hlt⟩))
+            rw [hword]
+            simp only [valueIn, hev, hlw, hw2]
+          | _ => cases hpred
+      | _ => cases hdrain
     | _ =>
       have h1 := hP.1
       cases h1
@@ -115,9 +158,11 @@ theorem readValue_vis {s : State} {evs pre : List Ev} {domB : Ctx → Nat} {τ :
     rw [hv] at hword
     exact hword
   | some i =>
-    rcases (shownUpdate_vis hvis hpre hlen hv).2 with ⟨h, e, a, d, he, _, _, hval⟩ | ⟨hz, h0⟩ | hf
+    rcases (shownUpdate_vis hvis hpre hlen hv).2 with ⟨h, e, a, d, he, _, _, hval⟩ | ⟨hz, h0⟩ |
+      ⟨l', w, hh, ee, he1, -, he2, -, -, hval, hlt⟩ | hf
     · exact Or.inl ⟨h, e, a, d, he, hval⟩
     · exact Or.inr (Or.inl ⟨hz, h0⟩)
+    · exact Or.inr (Or.inr (Or.inl ⟨l', w, hh, ee, he1, he2, hval, hlt⟩))
     · exact Or.inr (Or.inr ⟨addr, hf⟩)
 
 /-- The update a word shows is an update among the events read so far, and A's word holds its value. -/
