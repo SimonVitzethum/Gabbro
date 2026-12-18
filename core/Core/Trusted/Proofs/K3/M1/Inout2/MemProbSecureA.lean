@@ -86,11 +86,11 @@ theorem pickOf_ne_none_of_cstep_mem {M : CodeModel} {txt : String} {base : Nat}
     ⟨d, cell, w, rfl, -⟩ | ⟨b, g, d, cell, w, rfl, -, -⟩ | ⟨b, g, d, cell, w, rfl, -, -⟩ |
     ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨m, rfl, -, -⟩ |
     rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ |
-    ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩) <;>
+    ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨l, rfl⟩) <;>
     intro hcontra <;>
     simp only [pickOf] at hcontra <;>
     (try split at hcontra) <;>
-    cases hcontra
+    simp only [Option.some_ne_none, reduceCtorEq] at hcontra
 
 /-- Two choices of valid adversaries from one invariant state in `p_mem` that match
     at every level are literally the same choice. -/
