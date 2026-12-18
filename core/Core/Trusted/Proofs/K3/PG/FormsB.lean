@@ -44,6 +44,24 @@ theorem bform_not_devWrite {e : Ev} (h : BEventForm e) {hh : Handle} {ea : Event
     ⟨pc, n, cell, w, sc, ds, hcase, -⟩ | ⟨cell, w, hcase⟩ | ⟨l, hcase⟩ | ⟨l, hcase⟩ <;>
     simp only [reduceCtorEq] at hcase
 
+/-- A classified event is no grant. -/
+theorem bform_not_grant {e : Ev} (h : BEventForm e) {c d : Ctx} {hh : Handle}
+    {a : Option Nat} {shp : Nat} : e ≠ .grant c d hh a shp := by
+  intro heq
+  subst heq
+  rcases h with hcase | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ | hcase |
+    ⟨pc, n, cell, w, sc, ds, hcase, -⟩ | ⟨cell, w, hcase⟩ | ⟨l, hcase⟩ | ⟨l, hcase⟩ <;>
+    simp only [reduceCtorEq] at hcase
+
+/-- A classified event is no share. -/
+theorem bform_not_share {e : Ev} (h : BEventForm e) {c d : Ctx} {hh : Handle}
+    {shp : Nat} : e ≠ .share c d hh shp := by
+  intro heq
+  subst heq
+  rcases h with hcase | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ | hcase |
+    ⟨pc, n, cell, w, sc, ds, hcase, -⟩ | ⟨cell, w, hcase⟩ | ⟨l, hcase⟩ | ⟨l, hcase⟩ <;>
+    simp only [reduceCtorEq] at hcase
+
 /-- A classified event is no allocation. -/
 theorem bform_not_alloc {e : Ev} (h : BEventForm e) {c b s g o l p du : Nat} {k : CellKind}
     {ly : Nat → Option (Nat × Nat)} {shp : Nat} : e ≠ .alloc c b s g o l k p du ly shp := by
