@@ -40,7 +40,7 @@ theorem k3m1_memFam_bGuarantees {M : CodeModel} {txt : String} {base : Nat}
   have hx0 := hx
   obtain ⟨hexec, hdurEq, -, -, -, -⟩ := hx0
   have hexec0 := hexec
-  obtain ⟨-, -, -, -, -, -, -, -, hctxs, -⟩ := hexec
+  obtain ⟨-, -, -, -, -, -, -, -, -, -, hctxs, -⟩ := hexec
   obtain ⟨hfaults, hcpu⟩ := F.rowsFF h hrows
   have hout : ∀ c, (M.decl txt).outside c = false := F.outsideF
   have hbf : ∀ {i j : Nat}, Hb x i j → i < j := fun {i j} h => hexec0.1.hbForward i j h
@@ -127,7 +127,7 @@ theorem k3m1_memFam_bGuarantees {M : CodeModel} {txt : String} {base : Nat}
     rcases hform i _ hi with ⟨b2, gen2, owner2, dd, heq, -⟩ | ⟨dd, heq⟩ | ⟨b, g, dd, heq⟩ |
       ⟨b, g, rf, v, dd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq |
       ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ |
-      ⟨l, heq⟩
+      ⟨l, heq⟩ | ⟨l', heq⟩
     · cases heq
     · cases heq
     · cases heq
@@ -136,7 +136,7 @@ theorem k3m1_memFam_bGuarantees {M : CodeModel} {txt : String} {base : Nat}
         rcases hform a2 _ hevent with ⟨b3, gen3, owner3, dd3, heq3, -⟩ | ⟨dd3, heq3⟩ |
           ⟨b3, g3, dd3, heq3⟩ | ⟨b3, g3, rf3, v3, dd3, heq3⟩ | ⟨dd3, _rd, heq3⟩ |
           ⟨cell, w, heq3⟩ | heq3 | ⟨m, heq3, -, -⟩ | heq3 |
-          ⟨pc, n, cell, w, sc, ds, heq3, -⟩ | ⟨cell, w, heq3⟩ | ⟨l, heq3⟩
+          ⟨pc, n, cell, w, sc, ds, heq3, -⟩ | ⟨cell, w, heq3⟩ | ⟨l, heq3⟩ | ⟨l', heq3⟩
         · have h2 : lb = 0 := congrArg (fun ev : Ev => match ev with
             | .alloc _ _ _ _ _ l _ _ _ _ shp => l | _ => 0) heq3
           rw [h2]
@@ -153,11 +153,13 @@ theorem k3m1_memFam_bGuarantees {M : CodeModel} {txt : String} {base : Nat}
         · cases heq3
         · cases heq3
         · cases heq3
+        · cases heq3
       · rw [hlb0]
         show (0 : Nat) &&& (1 <<< 64) = 0
         rfl
     · cases heq
       cases hwrites
+    · cases heq
     · cases heq
     · cases heq
     · cases heq
@@ -183,13 +185,13 @@ theorem k3m1_memFam_bGuarantees {M : CodeModel} {txt : String} {base : Nat}
     rcases hform i _ hi with ⟨b2, gen2, owner2, dd, heq, -⟩ | ⟨dd, heq⟩ | ⟨b, g, dd, heq⟩ |
       ⟨b, g, rf, v, dd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq |
       ⟨m2, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ |
-      ⟨l, heq⟩ <;> cases heq
+      ⟨l, heq⟩ | ⟨l', heq⟩ <;> cases heq
   · refine ⟨?_, ?_, ?_, ?_⟩
     · intro i hh e a d hi
       rcases hform i _ hi with ⟨b2, gen2, owner2, dd, heq, -⟩ | ⟨dd, heq⟩ | ⟨b, g, dd, heq⟩ |
         ⟨b, g, rf, v, dd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq |
         ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ |
-        ⟨l, heq⟩
+        ⟨l, heq⟩ | ⟨l', heq⟩
       · cases heq
       · cases heq
       · obtain ⟨a2, owner, dd2, shp2, ha, halt, hbound, -⟩ :=
@@ -214,6 +216,7 @@ theorem k3m1_memFam_bGuarantees {M : CodeModel} {txt : String} {base : Nat}
       · cases heq
       · cases heq
       · cases heq
+      · cases heq
     · intro i c hh d hi
       exact (hno_free i c hh d hi).elim
     · intro i c hh hi
@@ -228,7 +231,7 @@ theorem k3m1_memFam_bGuarantees {M : CodeModel} {txt : String} {base : Nat}
     rcases hform i e hi with ⟨b2, gen2, owner2, dd, heq, -⟩ | ⟨dd, heq⟩ | ⟨b, g, dd, heq⟩ |
       ⟨b, g, rf, v, dd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq |
       ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ |
-      ⟨l, heq⟩ <;>
+      ⟨l, heq⟩ | ⟨l', heq⟩ <;>
       first
         | (rw [heq]; exact True.intro)
         | (rw [heq]; intro r hr; rw [hreach 0] at hr; cases hr)
@@ -236,7 +239,7 @@ theorem k3m1_memFam_bGuarantees {M : CodeModel} {txt : String} {base : Nat}
     rcases hform j _ hj with ⟨b2, gen2, owner2, dd, heq, -⟩ | ⟨dd, heq⟩ | ⟨b, g, dd, heq⟩ |
       ⟨b, g, rf, v, dd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq |
       ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ |
-      ⟨l, heq⟩ <;> cases heq
+      ⟨l, heq⟩ | ⟨l', heq⟩ <;> cases heq
   · refine ⟨fun i c d hi => (hno_spawn i c 0 d hi).elim,
       fun i j c1 c2 c' d1 d2 hi => (hno_spawn i c1 c' d1 hi).elim,
       fun j c c' hs hi => (hno_preempt j c c' hs hi).elim⟩
@@ -247,20 +250,20 @@ theorem k3m1_memFam_bGuarantees {M : CodeModel} {txt : String} {base : Nat}
       rcases hform i e hi with ⟨b2, gen2, owner2, dd, heq, -⟩ | ⟨dd, heq⟩ | ⟨b, g, dd, heq⟩ |
         ⟨b, g, rf, v, dd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq |
         ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ |
-        ⟨l2, heq⟩ <;>
+        ⟨l2, heq⟩ | ⟨l', heq⟩ <;>
         rw [heq] at hlm <;> rcases hlm with hu | hu <;>
         simp only [Ev.ReadsMem, Ev.WritesMem] at hu
     · intro i j e e' l hi _ hwm _
       rcases hform i e hi with ⟨b2, gen2, owner2, dd, heq, -⟩ | ⟨dd, heq⟩ | ⟨b, g, dd, heq⟩ |
         ⟨b, g, rf, v, dd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq |
         ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ |
-        ⟨l2, heq⟩ <;>
+        ⟨l2, heq⟩ | ⟨l', heq⟩ <;>
         rw [heq] at hwm <;> simp only [Ev.WritesMem] at hwm
     · intro i j e l c hh hi hlm _
       rcases hform i e hi with ⟨b2, gen2, owner2, dd, heq, -⟩ | ⟨dd, heq⟩ | ⟨b, g, dd, heq⟩ |
         ⟨b, g, rf, v, dd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq |
         ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ |
-        ⟨l2, heq⟩ <;>
+        ⟨l2, heq⟩ | ⟨l', heq⟩ <;>
         rw [heq] at hlm <;> rcases hlm with hu | hu <;>
         simp only [Ev.ReadsMem, Ev.WritesMem] at hu
   · refine ⟨?_, ?_⟩
@@ -269,7 +272,7 @@ theorem k3m1_memFam_bGuarantees {M : CodeModel} {txt : String} {base : Nat}
       · rcases hform i e hi with ⟨b2, gen2, owner2, dd, heq, -⟩ | ⟨dd, heq⟩ | ⟨b, g, dd, heq⟩ |
           ⟨b, g, rf, v, dd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq |
           ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ |
-          ⟨l, heq⟩
+          ⟨l, heq⟩ | ⟨l', heq⟩
         · rw [heq] at hu
           cases hu
         · rw [heq] at hu
@@ -314,6 +317,8 @@ theorem k3m1_memFam_bGuarantees {M : CodeModel} {txt : String} {base : Nat}
             omega
           · have h3 := hbf hk2
             omega
+        · rw [heq] at hu
+          cases hu
         · rw [heq] at hu
           cases hu
         · rw [heq] at hu
