@@ -41,6 +41,24 @@ theorem term_not_devWrite {e : Ev} (h : termBEventForm e) {hh : Handle} {ea : Ev
     ⟨pc, n, cell, w, sc, ds, hcase, -⟩ | hcase | hcase | ⟨l, v, hcase⟩ | ⟨cell, w, hcase⟩ |
     ⟨l, hcase⟩ | ⟨l, hcase⟩ <;> simp only [reduceCtorEq] at hcase
 
+/-- A classified event of `p_term` is no grant. -/
+theorem term_not_grant {e : Ev} (h : termBEventForm e) {c d : Ctx} {hh : Handle}
+    {a : Option Nat} {shp : Nat} : e ≠ .grant c d hh a shp := by
+  intro heq
+  subst heq
+  rcases h with hcase | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ |
+    ⟨pc, n, cell, w, sc, ds, hcase, -⟩ | hcase | hcase | ⟨l, v, hcase⟩ | ⟨cell, w, hcase⟩ |
+    ⟨l, hcase⟩ | ⟨l, hcase⟩ <;> simp only [reduceCtorEq] at hcase
+
+/-- A classified event of `p_term` is no share. -/
+theorem term_not_share {e : Ev} (h : termBEventForm e) {c d : Ctx} {hh : Handle}
+    {shp : Nat} : e ≠ .share c d hh shp := by
+  intro heq
+  subst heq
+  rcases h with hcase | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ |
+    ⟨pc, n, cell, w, sc, ds, hcase, -⟩ | hcase | hcase | ⟨l, v, hcase⟩ | ⟨cell, w, hcase⟩ |
+    ⟨l, hcase⟩ | ⟨l, hcase⟩ <;> simp only [reduceCtorEq] at hcase
+
 /-- A classified event of `p_term` is no allocation. -/
 theorem term_not_alloc {e : Ev} (h : termBEventForm e) {c b s g o l p du : Nat} {k : CellKind}
     {ly : Nat → Option (Nat × Nat)} {shp : Nat} : e ≠ .alloc c b s g o l k p du ly shp := by
