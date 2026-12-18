@@ -156,7 +156,8 @@ def OutRefInv (hw : Hw) (s : State) : Prop :=
 def OutPhase (hw : Hw) (u : CSys) : Prop :=
   u.ref.ended 0 = false →
   ((u.ctl 0).pc = 10 → ((u.ctl 0).reg 9 = 1 ∧ ∃ b g, (u.ctl 0).cap 1 = ⟨b, g, true⟩ ∧
-      ProgCell hw u.ref b g) ∨ ((u.ctl 0).reg 9 = 0 ∧ (u.ctl 0).cap 1 = noCap)) ∧
+      ProgCell hw u.ref b g ∧ (⟨b, g, true⟩ : Cap) ∈ u.ref.held 0) ∨
+    ((u.ctl 0).reg 9 = 0 ∧ (u.ctl 0).cap 1 = noCap)) ∧
   ((u.ctl 0).pc = 11 → (u.ctl 0).reg 9 = 0 ∧ (u.ctl 0).cap 1 = noCap) ∧
   (((u.ctl 0).pc = 12 ∨ (u.ctl 0).pc = 13 ∨ (u.ctl 0).pc = 14 ∨ (u.ctl 0).pc = 15 ∨
       (u.ctl 0).pc = 16) → ∃ b g, (u.ctl 0).cap 1 = ⟨b, g, true⟩ ∧ (u.ctl 0).reg 9 = 1 ∧
@@ -184,7 +185,8 @@ def InvOutFree (hw : Hw) (u : CSys) : Prop :=
     (u.ctl 0).pc = 20 ∨ (u.ctl 0).pc = 21 ∨ (u.ctl 0).pc = 22 ∨ (u.ctl 0).pc = 23 ∨
     (u.ctl 0).pc = 24 ∨ (u.ctl 0).pc = 25) ∧
   ((u.ctl 0).pc ≠ 8 → (u.ctl 0).reg 3 = 1) ∧
-  ((u.ctl 0).pc = 14 → (u.ctl 0).reg 0 = 0 ∧ (u.ctl 0).reg 2 = 7) ∧
+  (((u.ctl 0).pc = 13 ∨ (u.ctl 0).pc = 14) → (u.ctl 0).reg 0 = 0) ∧
+  ((u.ctl 0).pc = 14 → (u.ctl 0).reg 2 = 7) ∧
   OutPhase hw u
 
 /-- A context that has started in an invariant state of `p_out` is context `0`. -/
@@ -292,9 +294,9 @@ theorem invOutFree_init {M : CodeModel} (hE : M.elaborate = elaborateText)
     fun c _ => ⟨hentry c, ctlBook_of_admissible hctl c⟩, fun c _ => hended c,
     ctlBook_of_admissible hctl 0, Or.inl (hentry 0), fun h => by
       rw [hentry 0] at h
-      exact absurd rfl h, fun h => by
-      rw [hentry 0] at h
-      omega, fun _ => ⟨fun h => by rw [hentry 0] at h; omega, fun h => by
+      exact absurd rfl h, ⟨fun h => by
+      rcases h with h | h <;> rw [hentry 0] at h <;> omega, fun h => by
+      rw [hentry 0] at h; omega⟩, fun _ => ⟨fun h => by rw [hentry 0] at h; omega, fun h => by
       rw [hentry 0] at h; omega, fun h => by
       rcases h with h | h | h | h | h <;> rw [hentry 0] at h <;> omega,
       fun h => by rcases h with h | h <;> rw [hentry 0] at h <;> omega,
