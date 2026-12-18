@@ -95,7 +95,7 @@ theorem f1_refinesB_aux {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab :
                 (ls'.filter (f1MB M p h).shown)
             exact List.filter_append _ _
           exact stepA ▸ hoist_append_left hhoist'
-        rcases hor with hnext | ⟨l, v, hfault⟩ | ⟨cell, wv, hnoise⟩ | ⟨lv, hwb⟩
+        rcases hor with hnext | ⟨l, v, hfault⟩ | ⟨cell, wv, hnoise⟩ | ⟨lv, hwb⟩ | ⟨ld, hdrain⟩
         · rw [hphase] at hnext
           rcases hnext with hsend | ⟨m, hrecv⟩ | ⟨n, cell, wv, sc, ds, hspec⟩ | hcrash
           · have hv : e.shown (fun _ => false) none s = true := by
@@ -134,7 +134,7 @@ theorem f1_refinesB_aux {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab :
                 f1_b_class (h := {h with isolated := fun _ => false, wall := w}) hInstr hentry hout
                   hlabel hcpu hx _ _ hevx
               rcases hform_evx with rfl | ⟨d, rd, rfl⟩ | ⟨cell, wv, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl |
-                ⟨pc, nw, cell, wv, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ | ⟨cell, wv, rfl⟩ | ⟨lv, rfl⟩
+                ⟨pc, nw, cell, wv, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ | ⟨cell, wv, rfl⟩ | ⟨lv, rfl⟩ | ⟨ld, rfl⟩
               · rfl
               all_goals
                 rw [heu] at hsend
@@ -194,6 +194,9 @@ theorem f1_refinesB_aux {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab :
         · exact env_case hwb rfl
             (by rw [phaseOf_append_one, hphase, ← phaseStep_untimed, hwb]; rfl)
             (hnoans_snoc (by cases e <;> simp only [Ev.untimed, Ev.readsAnswer, reduceCtorEq, Bool.and_false] at hwb ⊢))
+        · exact env_case hdrain rfl
+            (by rw [phaseOf_append_one, hphase, ← phaseStep_untimed, hdrain]; rfl)
+            (hnoans_snoc (by cases e <;> simp only [Ev.untimed, Ev.readsAnswer, reduceCtorEq, Bool.and_false] at hdrain ⊢))
   intro ls s t hphase hnoans hpath
   exact key ls.length ls rfl hphase hnoans hpath
 
