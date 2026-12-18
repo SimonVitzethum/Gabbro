@@ -58,8 +58,8 @@ theorem k3m1_aGuaranteesFree_of_mem_done :
   · exact FamA.k3m1_p_blind_aGuaranteesFree hEf hrows hf hc s ctl hs hdom hdurr hctl hr
   · exact Inout.k3m1_inout_aGuaranteesFree hE h hrows hf hc s ctl hs hdom hdurr hctl hr
   · exact Inout.k3m1_mem_aGuaranteesFree hE h hrows hf hc s ctl hs hdom hdurr hctl hr
-  · exact k3m1_spawnjoin_aGuaranteesFree hE hrows hf hc s ctl hs hdom hdurr hctl hr
-  · exact k3m1_preempt_aGuaranteesFree hE hrows hf hc s ctl hs hdom hdurr hctl hr
+  · exact k3m1_spawnjoin_aGuaranteesFree hE h hrows hf hc s ctl hs hdom hdurr hctl hr
+  · exact k3m1_preempt_aGuaranteesFree hE h hrows hf hc s ctl hs hdom hdurr hctl hr
   · exact Session.k3m1_sessA_aGuaranteesFree hE h hrows hf hc s ctl hs hdom hdurr hctl hr
   · exact Session.k3m1_sessB_aGuaranteesFree hE h hrows hf hc s ctl hs hdom hdurr hctl hr
   · exact Session2.k3m1_sessC_aGuaranteesFree hE h hrows hf hc s ctl hs hdom hdurr hctl hr
@@ -88,15 +88,15 @@ theorem freeDone_union_open : ∀ p ∈ L, p ∈ freeDoneTexts ∨ p ∈ freeOpe
   · exact Or.inl (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))
   · exact Or.inl (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))
   · exact Or.inl (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))))
-  · exact Or.inl rfl
+  · exact Or.inr (Or.inl rfl)
   · exact Or.inl (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))
   · exact Or.inl (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))))))
   · exact Or.inl (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))))
   · exact Or.inl (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))))))))
   · exact Or.inl (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))))))
-  · exact Or.inl (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))))))))))
-  · exact Or.inl (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))))))))
   · exact Or.inl (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))))))))))))
   · exact Or.inl (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (rfl)))))))))))))))))
-  · exact Or.inr (rfl)
+  · exact Or.inl (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))))))))))
+  · exact Or.inl (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))))))))
+  · exact Or.inr (Or.inr rfl)
 end Gabbro.Core.Goal.M1
