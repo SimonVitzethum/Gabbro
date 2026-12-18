@@ -169,16 +169,17 @@ theorem effect_of {s : State} {r : Step} (hm : memorySafeAt s r) (l : Loc) : Wor
       exact if_neg fun e => hl e.symm
   | drainDev l' =>
     by_cases hl : l' = l
-    · subst hl
-      obtain ⟨c0, e0, hp, hloc0⟩ := hm
-      obtain ⟨p0, hp0⟩ : ∃ p0, s.devPending.find? (fun p => p.2.loc = l) = some p0 :=
-        (List.find?_isSome).mpr ⟨(c0, e0), hp, decide_eq_true hloc0⟩
+    · obtain ⟨c0, e0, hp, hloc0⟩ := hm
+      obtain ⟨p0, hp0⟩ : ∃ p0, s.devPending.find? (fun p => p.2.loc = l') = some p0 :=
+        (List.find?_isSome (p := fun p : Ctx × Event => decide (p.2.loc = l'))).mpr
+          ⟨(c0, e0), hp, decide_eq_true hloc0⟩
       obtain ⟨c1, E1⟩ := p0
-      refine WordEffect.write E1.value ?_ rfl (fun v' hv => Or.inr hv) rfl ?_ (fun h => h) (fun h => h)
+      refine WordEffect.write E1.value ?_ rfl (fun v' hv => Or.inr hv) hl ?_ (fun h => h) (fun h => h)
         (fun h => by cases h)
-      · show ((s.devPending.find? (fun p => p.2.loc = l)).elim (s.word l) (fun p => p.2.value)) = E1.value
-        rw [hp0]
-      · show ((s.devPending.find? (fun p => p.2.loc = l)).elim (s.word l) (fun p => p.2.value)) = E1.value
+      · show (if l = l' then ((s.devPending.find? (fun p => p.2.loc = l')).elim (s.word l)
+          (fun p => p.2.value)) else s.word l) = E1.value
+        rw [if_pos hl.symm, hp0]
+      · show ((s.devPending.find? (fun p => p.2.loc = l')).elim (s.word l') (fun p => p.2.value)) = E1.value
         rw [hp0]
     · refine WordEffect.none ?_ rfl (fun v hv => hv) (fun h => hl h) (fun h => h) (fun h => h)
         (fun h => by cases h)
