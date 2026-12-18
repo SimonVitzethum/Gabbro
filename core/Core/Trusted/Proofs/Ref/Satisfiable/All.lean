@@ -88,6 +88,64 @@ theorem miscRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 0)
     | (intro _ h; cases h; done)
     | (intro h; cases h; done)
 
+/-- A device write at word `0` with value `0` under no handle, its drain and a flush of the
+    translation cache at word `0`, generation `0`. -/
+def devRun : Run :=
+  [.devWrite 0 noCap { ctx := 0, kind := .write, loc := 0, order := .rlx, value := 0, rf := none, width := 1,
+     ty := 0, label := 0 }, .drainDev 0, .flushDev 0 0 0]
+
+/-- The device run contains no requirement. -/
+theorem devRun_requiredOrdered : RequiredOrdered devRun := by
+  intro i c p hi
+  rcases i with _ | _ | _ | _ | i <;> simp only [devRun] at hi <;> cases hi
+
+/-- The device run is leak-free from the empty start. -/
+theorem devRun_leakFree : LeakFree (State.empty fun _ => 0) devRun := by
+  unfold LeakFree devRun
+  repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_)
+  all_goals first
+    | exact True.intro
+    | (simp only [leakFreeAt]
+       refine ⟨?_, ?_⟩
+       · intro l r hl
+         cases hl
+       · intro l
+         rfl)
+
+/-- The device steps keep every guarantee of A: the queued write is no access, the drain reads
+    the queued word it drains, and the flush only drops a cache entry. -/
+theorem devRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 0) devRun := by
+  have hctx : ∀ r ∈ devRun, r.ctx = 0 := oneCtx_of_all rfl
+  have hcrypto : CryptoHygienic (State.empty fun _ => 0) devRun := by
+    refine ⟨?_, ?_, ?_, ?_⟩
+    · repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_)
+      all_goals exact True.intro
+    · intro i j _ _ dest _ _ ev _ _ hi
+      have hlt : i < 3 := (List.getElem?_eq_some_iff.mp hi).1
+      interval_cases i <;> simp only [devRun] at hi <;> cases hi
+    · intro i j _ _ dest _ a b _ hi
+      have hlt : i < 3 := (List.getElem?_eq_some_iff.mp hi).1
+      interval_cases i <;> simp only [devRun] at hi <;> cases hi
+    · intro i j _ _ dest _ via hi
+      have hlt : i < 3 := (List.getElem?_eq_some_iff.mp hi).1
+      interval_cases i <;> simp only [devRun] at hi <;> cases hi
+  refine ⟨⟨?_, ?_, devRun_leakFree, ?_, hcrypto, ?_, ?_, ?_, ?_, ?_, raceFree_of_oneCtx hctx, budgetsMet_none, ⟨?_, devRun_requiredOrdered⟩, ?_,
+      crashImages_of_noCrash (noCrash_of_all rfl), ?_, boundsMet_trivial, ?_, ?_⟩,
+    ⟨disjointRun_of_small rfl (fun _ _ h => by cases h), lockExclusive_of_noAcquire (noAcquire_of_all rfl),
+      ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, protocolsKept_none, ?_⟩
+  all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
+  all_goals first
+    | exact True.intro
+    | rfl
+    | exact ⟨rfl, List.Mem.head _⟩
+    | exact List.Mem.head _
+    | exact Or.inr rfl
+    | exact Nat.zero_le _
+    | exact ⟨0, 0, List.Mem.head _⟩
+    | exact ⟨rfl, rfl⟩
+    | (intro _ h; cases h; done)
+    | (intro h; cases h; done)
+
 theorem covers {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} {i : Nat} {r r' : Step}
     (h : ABundle decl hw (State.empty dom) run) (hi : run[i]? = some r') (hc : r'.ctorIdx = r.ctorIdx) :
     ∃ decl hw dom run, (∃ r' ∈ run, r'.ctorIdx = r.ctorIdx) ∧ ABundle decl hw (State.empty dom) run :=
@@ -137,5 +195,8 @@ theorem aBundle_erfuellbar (r : Step) :
   · exact covers miscRun_erfuellbar (i := 17) rfl rfl
   · exact covers miscRun_erfuellbar (i := 13) rfl rfl
   · exact covers miscRun_erfuellbar (i := 18) rfl rfl
+  · exact covers devRun_erfuellbar (i := 0) rfl rfl
+  · exact covers devRun_erfuellbar (i := 1) rfl rfl
+  · exact covers devRun_erfuellbar (i := 2) rfl rfl
 
 end Gabbro.Core.Ref
