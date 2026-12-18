@@ -125,16 +125,22 @@ theorem priv_hist_facts_step_none {M : CodeModel} (hE : M.elaborate = elaborateT
         refine Or.inr ⟨?_, ?_, ?_⟩
         · rcases hactc.2.2.2.2.2 with h1 | ⟨-, h1⟩
           · have hle := priv_pc_le_29 hinv'
-            omega
+            rw [h1, hpc29] at hle
+            exact (Nat.not_succ_le_self 35 hle).elim
           · exact h1
         · exact priv_actChoice_ended_stop hi his
-        · omega
+        · have h25 : actsCount 0 h0 = 25 :=
+            Nat.add_left_cancel (a := 10) (b := actsCount 0 h0) (c := 25) (by
+              rw [hpc29] at hpcu
+              exact hpcu.symm)
+          rw [hacts', h25]
       · have hpcne : (u.ctl 0).pc ≠ 35 := by
           intro hpc29
           exact his (priv_stop_of_pc29 hi hpc29)
         refine Or.inl ⟨?_, ?_⟩
         · rcases hactc.2.2.2.2.2 with h1 | ⟨h1, -⟩
-          · omega
+          · rw [h1, hpcu, hacts']
+            exact Nat.add_assoc 10 (actsCount 0 h0) 1
           · exact absurd h1 hpcne
         · rw [priv_actChoice_ended_ne hi his, hendu]
     · rw [hcond.2] at hendu
