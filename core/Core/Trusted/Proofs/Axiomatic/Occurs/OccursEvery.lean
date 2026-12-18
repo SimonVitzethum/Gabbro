@@ -299,7 +299,7 @@ theorem consistent_single_dev (e0 : Ev)
     (hmem : ∀ i e, (Execution.ofList [e0] (fun _ => 0)).event i = some e → i = 0 ∧ e = e0)
     (huses : ∀ c h, e0.Uses c h → False)
     (hcites : e0.cites = none)
-    (hidx : ∀ k ∈ ([2, 17, 13, 12, 0, 1, 6, 20, 7, 10, 36, 14, 15, 29, 5, 3, 22, 27, 25, 16] :
+    (hidx : ∀ k ∈ ([2, 17, 13, 12, 0, 1, 6, 20, 7, 10, 36, 14, 15, 29, 5, 3, 22, 27, 25, 16, 8] :
       List Nat), e0.ctorIdx ≠ k)
     (hct : e0.isCtEq = false) (hreq : e0.isRequire = false) (hcrash : e0.isCrash = false)
     (hacq : e0.isAcquire = false) (hnorf : e0.noRf = true) :
@@ -307,7 +307,7 @@ theorem consistent_single_dev (e0 : Ev)
       (fun _ => false) := by
   have hcontra : ∀ {ctor : Ev} {i : Nat},
       (Execution.ofList [e0] (fun _ => 0)).event i = some ctor →
-      ctor.ctorIdx ∈ ([2, 17, 13, 12, 0, 1, 6, 20, 7, 10, 36, 14, 15, 29, 5, 3, 22, 27, 25, 16] :
+      ctor.ctorIdx ∈ ([2, 17, 13, 12, 0, 1, 6, 20, 7, 10, 36, 14, 15, 29, 5, 3, 22, 27, 25, 16, 8] :
         List Nat) → False := by
     intro ctor i hi hk
     exact hidx _ hk (congrArg Ev.ctorIdx (hmem i _ hi).2).symm
@@ -365,20 +365,20 @@ theorem consistent_single_dev (e0 : Ev)
   · refine ⟨?_, ?_, ?_, ?_, ?_⟩
     · intro i c h hev _ _
       exact (hcontra hev (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr))).elim
-    · intro i c l r hev _ _
+    · intro i c l r hev
       exact (hcontra hev (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr))).elim
     · intro i c d h hev _ _
       exact (hcontra hev (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr))).elim
-    · intro i c d l r hev _ _
+    · intro i c d l r hev
       exact (hcontra hev (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr))).elim
-    · intro i c₀ c hs l r hev _ _
+    · intro i c₀ c hs l r hev
       exact (hcontra hev (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr))).elim
   · intro i c d h a shp hev
     exact (hcontra hev (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr))).elim
   · refine ⟨?_, ?_⟩
-    · intro i c l rank hev _ _
+    · intro i c l rank hev
       exact (hcontra hev (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr))).elim
-    · intro i c l hev _
+    · intro i c l hev
       exact (hcontra hev (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr))).elim
   · intro i e a c m hi hc _
     obtain ⟨_, rfl⟩ := hmem i e hi
@@ -431,7 +431,7 @@ theorem xDevW_consistent : Consistent xDevW (some 0) (fun _ => none) (fun _ => t
     (by intro k hk
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hk
         rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-          rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
+          rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
     rfl rfl rfl rfl rfl
 
 /-- The one-event run of a device drain. -/
@@ -453,7 +453,7 @@ theorem xDrain_consistent : Consistent xDrain (some 0) (fun _ => none) (fun _ =>
     (by intro k hk
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hk
         rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-          rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
+          rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
     rfl rfl rfl rfl rfl
 
 /-- The one-event run of a translation-cache flush. -/
@@ -475,7 +475,7 @@ theorem xFlush_consistent : Consistent xFlush (some 0) (fun _ => none) (fun _ =>
     (by intro k hk
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hk
         rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-          rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
+          rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
     rfl rfl rfl rfl rfl
 
 /-- Every kind of event occurs in a consistent run. -/
