@@ -182,7 +182,7 @@ theorem pcFacts_take_next {pc m q j : Nat} {msg : Message} {t : TCtl}
         rw [if_neg h1m]
       exact hmsg mm (by rw [h1] at hmm; exact hmm)
   · intro q hq
-    exact le_trans (howed q hq) (Nat.le_succ pc)
+    exact le_trans (howed q hq) (Nat.le_succ t.pc)
 
 /-- An untaken answer and advance keep the pc-indexed facts at the successor. -/
 theorem pcFacts_takeNone_next {pc m q : Nat} {t : TCtl}
@@ -259,6 +259,6 @@ theorem pcFacts_takeNone_next {pc m q : Nat} {t : TCtl}
         rw [if_neg h1m]
       exact hmsg mm (by rw [h1] at hmm; exact hmm)
   · intro q hq
-    exact le_trans (howed q hq) (Nat.le_succ pc)
+    exact le_trans (howed q hq) (Nat.le_succ t.pc)
 
 end Gabbro.Core.Goal.M1.BigB
