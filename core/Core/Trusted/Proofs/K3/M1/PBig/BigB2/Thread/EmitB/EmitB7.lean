@@ -223,6 +223,7 @@ theorem bevent_of_allowed {pw : Nat} {e : Ev} (hform : AllowedBEvBig pw 0 e)
     Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
       Or.inr (Or.inl ⟨v, hh, hb⟩))))))))))))))))))))))))))))))))))
 
+set_option maxHeartbeats 30000 in
 /-- An emitting step in address range `pBigBase + 19..pBigBase + 37` keeps the distinctness of active
     live bases at the next index: unchanged active handles were distinct
     before the step, an allocated handle differs by `basesDistB_alloc`. -/

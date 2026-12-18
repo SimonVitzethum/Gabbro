@@ -53,6 +53,7 @@ theorem linkPairB_at_80 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 80) K s
   omega
 
 
+set_option maxHeartbeats 30000 in
 /-- The remaining cases of `genB_emit_at`: a register anticipated at the
     successor address, or whose handle the step changes, is the destination of
     an allocation of the step, or its range at the successor address is the
@@ -168,6 +169,7 @@ theorem genB_emit_at_else_4a {M : CodeModel} (F : PBigFacts M) {x : Execution} {
     · cases hem
     · cases hem
 
+set_option maxHeartbeats 30000 in
 /-- The remaining cases of `genB_emit_at`: a register anticipated at the
     successor address, or whose handle the step changes, is the destination of
     an allocation of the step, or its range at the successor address is the
@@ -302,6 +304,7 @@ theorem genB_emit_at_else_4b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
     · cases hem
     · cases hem
 
+set_option maxHeartbeats 30000 in
 /-- The remaining cases of `genB_emit_at`: a register anticipated at the
     successor address, or whose handle the step changes, is the destination of
     an allocation of the step, or its range at the successor address is the
