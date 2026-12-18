@@ -54,7 +54,8 @@ def SessBEventForm (e : Ev) : Prop :=
   (∃ m, e = .recv 0 m ∧ m.label = 0 ∧ m.payload < 2 ^ 64) ∨ e = .crash ∨
   (∃ pc n cell w sc ds, e = .spec 0 pc n cell w sc ds ∧
     (pc = 4 ∨ pc = 5 ∨ pc = 6 ∨ pc = 7 ∨ pc = 8)) ∨
-  (∃ l v, e = .fault l v) ∨ (∃ cell w, e = .noise cell w) ∨ ∃ l, e = .writeBack l
+  (∃ l v, e = .fault l v) ∨ (∃ cell w, e = .noise cell w) ∨ (∃ l, e = .writeBack l) ∨
+  ∃ l, e = .drainDev l
 
 /-- The starting control of every context of a session text keeps the invariant. -/
 theorem sessBInv_init {M : CodeModel} {txt : String} (F : SessFacts M txt) (c : Ctx) :
