@@ -100,7 +100,7 @@ theorem f1_seg_auxB {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Nat
       have actor_none : ∀ {ev : Ev}, e.untimed = ev → ev.ofEnv (fun _ => false) = true →
           (f1MB M p h).actor s (some (e.untimed, e.shown (fun _ => false) none s)) = none := by
         intro ev hform hof
-        have hh : (implB (f1EB M p h) (fun _ => false) none).actor s
+        have hh : (implB (M.code p) (f1EB M p h) (fun _ => false) none).actor s
             (some (e.untimed, e.shown (fun _ => false) none s)) = none := by
           rw [actor_label, ← ofEnv_untimed, hform, hof]
           rfl
@@ -109,7 +109,7 @@ theorem f1_seg_auxB {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Nat
           ev.ctx = 0 →
           (f1MB M p h).actor s (some (e.untimed, e.shown (fun _ => false) none s)) = some 0 := by
         intro ev hform hof hctx
-        have hh : (implB (f1EB M p h) (fun _ => false) none).actor s
+        have hh : (implB (M.code p) (f1EB M p h) (fun _ => false) none).actor s
             (some (e.untimed, e.shown (fun _ => false) none s)) = some 0 := by
           rw [actor_label, ← ofEnv_untimed, hform, hof]
           split <;> first | contradiction | rw [← ctx_untimed, hform, hctx]
