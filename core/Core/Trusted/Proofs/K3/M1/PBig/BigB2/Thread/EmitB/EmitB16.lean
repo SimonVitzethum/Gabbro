@@ -150,6 +150,7 @@ theorem genB_emit_at_else_6a2 {M : CodeModel} (F : PBigFacts M) {x : Execution} 
           rw [hpc] at hL
           exact linkPairB_false_at_101 hL
 
+set_option maxHeartbeats 30000 in
 /-- An emitting step in the first address range keeps the distinctness of
     active live bases at the next index: two unchanged active handles were
     already distinct before the step, and a handle allocated by the step

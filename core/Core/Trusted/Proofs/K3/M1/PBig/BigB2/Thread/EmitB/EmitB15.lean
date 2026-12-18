@@ -135,6 +135,7 @@ theorem genCapRangeB_20_13 {K : Nat} (h : GenCapRangeB pBigBase (pBigBase + 20) 
     GenCapRangeB pBigBase (pBigBase + 13) K := by
   unfold GenCapRangeB at h ⊢
   omega
+set_option maxHeartbeats 30000 in
 /-- A silent step in address range `pBigBase..pBigBase + 19` keeps the distinctness of active
     live bases: the handles do not change, and the two registers active at
     the successor address were both active before it (a taken branch's

@@ -110,6 +110,7 @@ theorem liveB_free_false {x : Execution} {i : Nat} {t : TCtl} {K k m : Nat}
   · rw [show ((t.atJoin ja).next).pc = t.pc + 1 from rfl, hpc] at hLS
     exact hlinkfalse s2 hLS
 
+set_option maxHeartbeats 30000 in
 theorem liveB_succ_2 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     (hdisj : Disjoint x) (hwf : x.WellFormed)
     (hfresh : ∀ a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ q₁ q₂, a ≠ b →
