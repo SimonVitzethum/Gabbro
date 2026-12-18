@@ -89,8 +89,8 @@ theorem lastWriteAt_max {es : List Event} {l i : Nat} (h : lastWriteAt es l = so
     rw [hw, hloc, decide_eq_true rfl]
     rfl
   have hmax := key es.length _ h j hij hjn
-  rw [hpj] at hmax
-  cases hmax
+  have hcontra : (true : Bool) = false := hpj.symm.trans hmax
+  cases hcontra
 
 /-- The write a load reads from is the last write of the word in the events so far. -/
 theorem readsFrom_max {s : State} {l i : Nat} (h : readsFrom s l = some i) :
