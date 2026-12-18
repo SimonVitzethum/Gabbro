@@ -92,10 +92,10 @@ theorem aGuaranteesFrom_of_allowed_gen {M : CodeModel} {p : String} {h : Hw}
     fun Pc hPc => allSteps_allowed_gen hallowed hPc
   refine ⟨?_, ⟨hdisj, ?_, htyped, haskOnce, hspawnOnce, hstores, hshares, hreads⟩,
     hall1 _ (fun s r hr => (hAt2 s r hr).2.1), ?_, hall1 _ (fun s r hr => (hAt2 s r hr).2.2),
-    ?_, hall1 _ (fun s r hr => (hAt1 s r hr).2.2.2.2.2.2.2.2.2.2)⟩
+    ?_, hall1 _ (fun s r hr => (hAt1 s r hr).2.2.2.2.2.2.2.2.2)⟩
   · refine ⟨hmem, hall1 _ (fun s r hr => (hAt1 s r hr).1), hleak,
       hall1 _ (fun s r hr => (hAt2 s r hr).1),
-      ⟨hall1 _ (fun s r hr => (hAt1 s r hr).2.2.2.2.2.2.2.2.2),
+      ⟨hall1 _ (fun s r hr => (hAt1 s r hr).2.2.2.2.2.2.2.1),
        fun i j c₀ key₀ dest c₁ via₀ ev authBy₀ dur₀ hi _ _ _ _ =>
          absurd rfl (hneWrap (hallowed _ (List.mem_of_getElem? hi))),
        fun i j c₀ key₀ dest c₂ a b dur₁ hi _ _ _ =>
@@ -142,7 +142,7 @@ theorem aGuaranteesFrom_of_allowed_gen {M : CodeModel} {p : String} {h : Hw}
           ⟨c, key, n, pu, al, d, e', hi, -, -, -, -⟩ |
           ⟨ri, l, c', e', -, -, hj, -, -, -, -⟩)
         · exact hneAccess (hallowed _ (List.mem_of_getElem? hi)) rfl
-        · cases hri : (emitted CEv.emit es)[u']? with
+        · cases hri : (emitted CEv.emit es)[i]? with
           | none =>
             rw [hri] at hu
             cases hu
@@ -190,9 +190,9 @@ theorem aGuaranteesFrom_of_allowed_gen {M : CodeModel} {p : String} {h : Hw}
     cases hch
   · exact hall1 _ (by
       intro s r hr
-      refine ⟨fun _ cap hcap => by
-        rw [hcapUsed hr] at hcap
-        cases hcap, fun c base size label kind purpose d ly ex shp heq _ =>
-        absurd heq (hneAlloc hr)⟩)
+      refine ⟨fun _ cap hcap => ?_, fun c base size label kind purpose d ly ex shp heq _ =>
+        absurd heq (hneAlloc hr)⟩
+      rw [hcapUsed hr] at hcap
+      cases hcap)
 
 end Gabbro.Core.Goal.M1.Ac
