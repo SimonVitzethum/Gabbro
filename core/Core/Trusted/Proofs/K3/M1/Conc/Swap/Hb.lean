@@ -318,8 +318,8 @@ theorem hb_swapIdx {x : Execution} {dom : Ctx → Nat} {dur : Option (Nat × Nat
       obtain ⟨eb', hyevb, hu2, -, -⟩ := hσev_some hev2
       have hea' : ea' = .devWrite hh ev := untimed_devWrite_swap hu1
       have heb' : eb' = .revoke c1 h2 := untimed_revoke_swap hu2
-      refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨hh, ev, c1, h2, ?_, ?_,
-        hbase, hgen, hσlt hlt hpair, ?_, ?_, ?_⟩))))))
+      refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hh, ev, c1, h2, ?_, ?_,
+        hbase, hgen, hσlt hlt hpair, ?_, ?_, ?_⟩)))))))
       · rw [hea'] at hyeva
         exact hyeva
       · rw [heb'] at hyevb
