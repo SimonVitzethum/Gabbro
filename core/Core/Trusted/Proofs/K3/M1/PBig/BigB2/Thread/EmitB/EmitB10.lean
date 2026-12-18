@@ -132,12 +132,12 @@ theorem basesDistB_succ_5 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw 
   (hev : x.event i = some e)
   (hlo : pBigBase + 74 ≤ t.pc) (hhi : t.pc < pBigBase + 93) :
   BasesDistB x (i + 1) t' := by
-subst hc0
-rcases instrCases_74_93 F hins hlo hhi with ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
+  subst hc0
+  rcases instrCases_74_93 F hins hlo hhi with ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
   | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
   | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
   | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
-· cases hem
+  · cases hem
   · cases hem
     intro K J hKJ hK' hJ' hlK hlJ
     have hactK : ActB t.pc K t := actB_transfer_gen (pc' := 76) hpc
@@ -201,7 +201,7 @@ rcases instrCases_74_93 F hins hlo hhi with ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | �
       (by intro st hL
           exact (linkPairB_false_at_78 hL).elim)
     exact hE K J hKJ hactK hactJ (genB_alive hgenB hactK) (genB_alive hgenB hactJ)
-· cases hem
+  · cases hem
   · cases hem
     · intro K J hKJ hK' hJ' hlK hlJ
       by_cases hKk : K = 1
@@ -309,10 +309,10 @@ rcases instrCases_74_93 F hins hlo hhi with ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | �
                 exact (linkPairB_at_80 hL).1)
           rw [emitAlloc_cap_ne hKk, emitAlloc_cap_ne hJk, tctl_atJoin_cap, tctl_atJoin_cap]
           exact hE K J hKJ hactK hactJ (genB_alive hgenB hactK) (genB_alive hgenB hactJ)
-· cases hem
-· cases hem
-· cases hem
-· cases hem
+  · cases hem
+  · cases hem
+  · cases hem
+  · cases hem
   · cases hem
     intro K J hKJ hK' hJ' hlK hlJ
     have hactK : ActB t.pc K t := actB_transfer_gen (pc' := 85) hpc
@@ -355,7 +355,7 @@ rcases instrCases_74_93 F hins hlo hhi with ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | �
       (by intro st hL
           exact (linkPairB_false_at_86 hL).elim)
     exact hE K J hKJ hactK hactJ (genB_alive hgenB hactK) (genB_alive hgenB hactJ)
-· cases hem
+  · cases hem
   · cases hem
     · intro K J hKJ hK' hJ' hlK hlJ
       by_cases hKk : K = 1
@@ -463,10 +463,10 @@ rcases instrCases_74_93 F hins hlo hhi with ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | �
                 exact (linkPairB_at_88 hL).1)
           rw [emitAlloc_cap_ne hKk, emitAlloc_cap_ne hJk, tctl_atJoin_cap, tctl_atJoin_cap]
           exact hE K J hKJ hactK hactJ (genB_alive hgenB hactK) (genB_alive hgenB hactJ)
-· cases hem
-· cases hem
-· cases hem
-· cases hem
+  · cases hem
+  · cases hem
+  · cases hem
+  · cases hem
   · cases hem
     intro K J hKJ hK' hJ' hlK hlJ
     have hactK : ActB t.pc K t := actB_transfer_gen (pc' := 93) hpc
