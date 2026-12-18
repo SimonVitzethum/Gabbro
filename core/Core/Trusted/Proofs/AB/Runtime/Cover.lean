@@ -349,8 +349,7 @@ theorem updates_to_upd (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfres
       apply List.any_eq_true.mpr
       refine ⟨w, List.mem_range.mpr hlt, ?_⟩
       have hw3 : evs[w]? = (Execution.ofList R dom dR).event w := (hpre w (hlt.trans hu)).symm
-      rw [hw2ev] at hw3
-      rw [← hw3]
+      rw [hw3, hw2ev]
       show (e.kind.writes && decide (e.loc = l)) = true
       rw [hw, decide_eq_true hl]
   · have hz' := zeroes_to_in hpre hfresh hcov hu hz
@@ -364,9 +363,9 @@ theorem updates_to_upd (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfres
       rw [he] at hz'
       cases e with
       | access => cases hz'
-      | devWrite _ _ => cases hz'
-      | drainDev _ => cases hz'
-      | flushDev _ _ _ => cases hz'
+      | devWrite _ _ => simp only [zeroesIn] at hz'
+      | drainDev _ => simp only [zeroesIn] at hz'
+      | flushDev _ _ _ => simp only [zeroesIn] at hz'
       | _ => simp only [updatesIn, setsIn, hz', Bool.true_or]
   · cases hfault with
     | intro v hf =>
