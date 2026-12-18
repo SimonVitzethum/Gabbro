@@ -378,13 +378,13 @@ theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
       exact no_spawn_read (ctx := c) hnospawn ⟨s, c₀, d, hsj, by rwa [hctx] at hev⟩
   · refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨toHandle v, c, dd, _, shp, c', toHandle h,
       ev_of_run hI, ev_of_run hJ, hloc, hgen, hij,
-      fun k k1 k2 hev => hnoc k k1 k2 ((crash_reading (dR := dR) (dom := dom)).mpr hev), hc0, ?_⟩)))))))))
+      fun k k1 k2 hev => hnoc k k1 k2 ((crash_reading (dR := dR) (dom := dom)).mpr hev), hc0, ?_⟩))))))))
     intro hsp
     obtain ⟨s, c₀, d, hsj, hev⟩ := hsp
     exact no_spawn_read (ctx := c) hnospawn ⟨s, c₀, d, hsj, hev⟩
   · refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨toHandle v, c, dd, shp, c', toHandle h,
       ev_of_run hI, ev_of_run hJ, hloc, hgen, hij,
-      fun k k1 k2 hev => hnoc k k1 k2 ((crash_reading (dR := dR) (dom := dom)).mpr hev), hc0, ?_⟩)))))))))
+      fun k k1 k2 hev => hnoc k k1 k2 ((crash_reading (dR := dR) (dom := dom)).mpr hev), hc0, ?_⟩))))))))
     intro hsp
     obtain ⟨s, c₀, d, hsj, hev⟩ := hsp
     exact no_spawn_read (ctx := c) hnospawn ⟨s, c₀, d, hsj, hev⟩
