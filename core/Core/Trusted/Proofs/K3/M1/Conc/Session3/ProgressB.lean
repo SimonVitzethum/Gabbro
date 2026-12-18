@@ -49,7 +49,7 @@ theorem sess_takeModeB_two {M : CodeModel} {txt : String} (F : SessFacts M txt)
       have hform := sessBform_evList F hc hyE _ hmem
       rcases hform with hcase | ⟨v, hcase, -⟩ | ⟨d, rd, hcase⟩ | ⟨cell, w, hcase⟩ |
         ⟨m2, hcase, hlab, hpay⟩ | hcase | ⟨pc, n, cell, w, sc, ds, hcase, -⟩ |
-        ⟨l, v2, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨l, hcase⟩
+        ⟨l, v2, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨l, hcase⟩ | ⟨l, hcase⟩
       · cases hcase
       · cases hcase
       · cases hcase
@@ -57,6 +57,7 @@ theorem sess_takeModeB_two {M : CodeModel} {txt : String} (F : SessFacts M txt)
       · simp only [Ev.recv.injEq] at hcase
         obtain ⟨-, rfl⟩ := hcase
         exact ⟨hlab, hpay⟩
+      · cases hcase
       · cases hcase
       · cases hcase
       · cases hcase
@@ -86,7 +87,7 @@ theorem sess_takeModeB_two {M : CodeModel} {txt : String} (F : SessFacts M txt)
 theorem sess_enabledB {M : CodeModel} {txt : String} (F : SessFacts M txt)
     {hw : Hw} (hc : hw.cpuFaults = false) (y : Execution) (hyE : M.execsB txt hw y) :
     EnabledB (M.execsB txt hw) y 0 := by
-  have hctxs := hyE.1.2.2.2.2.2.2.2.2.1
+  have hctxs := hyE.1.2.2.2.2.2.2.2.2.2.1
   obtain ⟨evs0, hEvOf0, hres0⟩ := hctxs 0
   have hth0 : Thread y (M.code txt) hw 0 (TCtl.init (M.code txt) 0) evs0 :=
     (hres0.1 (F.outsideF 0)).1
@@ -142,7 +143,7 @@ theorem sess_progressesB_finite {M : CodeModel} {txt : String} (F : SessFacts M 
           (fun d => ((M.decl txt).outside d || deviceCtx txt d) && !(deviceCtx txt d)) c i := by
   intro x hx c _ hstarted y hyE _ _ _
   rcases hstarted with rfl | ⟨i, c0, d, hi, -⟩
-  · have hctxs := hyE.1.2.2.2.2.2.2.2.2.1
+  · have hctxs := hyE.1.2.2.2.2.2.2.2.2.2.1
     obtain ⟨evs0, hEvOf0, hres0⟩ := hctxs 0
     have hth0 : Thread y (M.code txt) hw 0 (TCtl.init (M.code txt) 0) evs0 :=
       (hres0.1 (F.outsideF 0)).1
@@ -191,7 +192,7 @@ theorem sess_progressesB_finite {M : CodeModel} {txt : String} (F : SessFacts M 
   · have hform := sess_b_class F hc hx i (.spawn c0 c d) hi
     rcases hform with hcase | ⟨v, hcase, -⟩ | ⟨d2, rd, hcase⟩ | ⟨cell, w, hcase⟩ |
       ⟨m, hcase, -, -⟩ | hcase | ⟨pc, n, cell, w, sc, ds, hcase, -⟩ |
-      ⟨l, v2, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨l, hcase⟩ <;> cases hcase
+      ⟨l, v2, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨l, hcase⟩ | ⟨l, hcase⟩ <;> cases hcase
 
 /-- A fair event of context `0` at a session text is the send, the ask, its
     tick or its touch. -/
@@ -204,7 +205,7 @@ theorem sess_fair_event_form {M : CodeModel} {txt : String} (F : SessFacts M txt
   have hform := sess_b_class F hc hyE i e hi
   rcases hform with rfl | ⟨v, rfl, hv⟩ | ⟨dd, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
     ⟨m, rfl, -, -⟩ | rfl | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ |
-    ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩
+    ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ | ⟨l, rfl⟩
   · exact Or.inr (Or.inl rfl)
   · exact Or.inl ⟨v, rfl, hv⟩
   · exact Or.inr (Or.inr (Or.inl ⟨dd, _rd, rfl⟩))
@@ -236,6 +237,11 @@ theorem sess_fair_event_form {M : CodeModel} {txt : String} (F : SessFacts M txt
     · cases hh
   · rcases hfair with hact | ⟨cell, w, hh⟩
     · have hfalse : (Ev.writeBack l).acts = false := rfl
+      rw [hact] at hfalse
+      cases hfalse
+    · cases hh
+  · rcases hfair with hact | ⟨cell, w, hh⟩
+    · have hfalse : (Ev.drainDev l).acts = false := rfl
       rw [hact] at hfalse
       cases hfalse
     · cases hh
