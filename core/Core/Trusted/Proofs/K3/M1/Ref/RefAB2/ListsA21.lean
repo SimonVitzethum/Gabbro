@@ -185,13 +185,12 @@ theorem r10_run_b {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
         rw [← hafter1, hes1]
         apply shapeLab_after_eq_zero rfl
         intro r hr
-        simp only [emitted, CEv.emit, r10Evs1, List.mem_flatMap, List.mem_cons,
-          List.not_mem_nil, or_false, List.mem_singleton] at hr
-        obtain ⟨e, -, rfl⟩ := hr
-        simp only [CEv.emit, List.mem_cons, List.not_mem_nil, or_false,
-          List.mem_singleton] at *
-        rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-          rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> trivial
+        obtain ⟨e, he, hr⟩ := List.mem_flatMap.mp hr
+        simp only [r10Evs1, List.mem_cons, List.not_mem_nil, or_false, List.mem_singleton] at he
+        rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+          simp only [CEv.emit, Option.toList_some, Option.toList_none, List.mem_append,
+            List.mem_cons, List.not_mem_nil, or_false, List.mem_singleton] at hr <;>
+          rcases hr with rfl | rfl | rfl <;> first | rfl | exact True.intro
       rw [hvctlP]
       show joinLabel (joinLabel (((a7.ctl 1).atJoin (M.code r10)).lab 5)
           (((a7.ctl 1).atJoin (M.code r10)).ctlLab)) a7.ref.shapeLab = 0
