@@ -140,12 +140,7 @@ theorem genB_emit_at_else_6b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                      | exact (hneg rfl).elim)))
       | (rcases hdisj with hneg | hneg <;> first
            | exact hneg hK
-           | exact (hneg (by
-               first
-                 | rfl
-                 | (by_cases h1 : K = 1 <;> by_cases h2 : K = 2 <;>
-                     by_cases h3 : K = 3 <;> by_cases h4 : K = 4 <;>
-                     simp only [h1, h2, h3, h4, TCtl.put, TCtl.atJoin, ↓reduceIte] <;> done))).elim
+           | exact (hneg rfl).elim
            | exact hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, cellsAt_alloc_succ (kind := 0) (ly := 0) hev,
                by intro hcon; cases hcon⟩
            | (rcases hK with hR | ⟨s2, hL, hr⟩
