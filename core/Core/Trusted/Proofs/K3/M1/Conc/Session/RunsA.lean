@@ -27,7 +27,7 @@ def SessRefInv (s : State) : Prop :=
   s.durRegion = none ∧ s.dirty = [] ∧
   ((s.asked = [] ∧ s.askedBy = []) ∨ (s.asked = [0] ∧ s.askedBy = [(0, 0)])) ∧
   (∀ p ∈ s.prompted, p.1 = 0 ∧ p.2.qid = 0 ∧ p.2.label = 0 ∧ p.2.payload < 2 ^ 64) ∧
-  ∀ p ∈ s.received, p.1 = 0 ∧ p.2.label = 0 ∧ p.2.payload < 2 ^ 64
+  (∀ p ∈ s.received, p.1 = 0 ∧ p.2.label = 0 ∧ p.2.payload < 2 ^ 64) ∧ s.devPending = []
 
 /-- The control invariant of context `0` in the session body. -/
 def SessCtlInv (l : Ctl) : Prop :=
@@ -63,7 +63,7 @@ theorem sessRefInv_init {M : CodeModel} {txt : String}
     (F : SessFacts M txt) : SessRefInv (M.start txt) := by
   refine ⟨fun c => rfl, fun c => rfl, fun c => F.domainsF c, fun c => F.domainsF c,
     fun l => rfl, fun l => rfl, fun l => rfl, F.durableF, rfl, Or.inl ⟨rfl, rfl⟩,
-    ?_, ?_⟩
+    ?_, ?_, rfl⟩
   · intro p hp
     cases hp
   · intro p hp
@@ -115,22 +115,22 @@ theorem sess_ctx_eq_zero {u : CSys} (hu : SessInv u) {c : Ctx}
 /-- A tick keeps the reference invariant. -/
 theorem sessRefInv_tick {s : State} (hs : SessRefInv s) (c : Ctx) (d : Nat) (rd : Bool) :
     SessRefInv (Step.apply s (.tick c d rd)) := by
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12⟩ := hs
-  exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12⟩
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13⟩ := hs
+  exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13⟩
 
 /-- A transient run keeps the reference invariant. -/
 theorem sessRefInv_spec {s : State} (hs : SessRefInv s) (c : Ctx) (pc n cell w : Nat)
     (sc : List TChoice) (ds : Nat) :
     SessRefInv (Step.apply s (.spec c pc n cell w sc ds)) := by
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12⟩ := hs
-  exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12⟩
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13⟩ := hs
+  exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13⟩
 
 /-- An ask of question `0` by context `0` from the unasked state asks it in this start. -/
 theorem sessRefInv_ask {s : State} (hs : SessRefInv s)
     (hasked : s.asked = [] ∧ s.askedBy = []) :
     SessRefInv (Step.apply s (.ask 0 0)) := by
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, -, h11, h12⟩ := hs
-  refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, Or.inr ⟨?_, ?_⟩, h11, h12⟩
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, -, h11, h12, h13⟩ := hs
+  refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, Or.inr ⟨?_, ?_⟩, h11, h12, h13⟩
   · show s.asked ++ [0] = [0]
     rw [hasked.1]
     rfl
@@ -144,8 +144,8 @@ theorem sessRefInv_ask {s : State} (hs : SessRefInv s)
 theorem sessRefInv_recv {s : State} (hs : SessRefInv s) {m : Msg} (hl : m.label = 0)
     (hp : m.payload < 2 ^ 64) :
     SessRefInv (Step.apply s (.recv 0 m)) := by
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12⟩ := hs
-  refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, ?_, ?_⟩
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13⟩ := hs
+  refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, ?_, ?_, h13⟩
   · show (∀ p ∈ (if (0, m.qid) ∈ s.askedBy then s.prompted ++ [(0, m)] else s.prompted),
       p.1 = 0 ∧ p.2.qid = 0 ∧ p.2.label = 0 ∧ p.2.payload < 2 ^ 64)
     by_cases hmem : (0, m.qid) ∈ s.askedBy
@@ -175,9 +175,9 @@ theorem sessRefInv_recv {s : State} (hs : SessRefInv s) {m : Msg} (hl : m.label 
     with no cell, the durable words (all `0`) as words, and no question or answer. -/
 theorem sessRefInv_crash {s : State} (hs : SessRefInv s) :
     SessRefInv (Step.apply s .crash) := by
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, -, -, -, -⟩ := hs
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, -, -, -, -, -⟩ := hs
   refine ⟨fun c => rfl, fun c => rfl, fun c => h4 c, h4, ?_, fun l => h7 l, h7, h8, rfl,
-    Or.inl ⟨rfl, rfl⟩, ?_, ?_⟩
+    Or.inl ⟨rfl, rfl⟩, ?_, ?_, rfl⟩
   · intro l
     show (s.cells l).map (fun cell => { cell with state := CellState.freed }) = none
     rw [h5 l]
@@ -190,8 +190,8 @@ theorem sessRefInv_crash {s : State} (hs : SessRefInv s) :
 /-- A write-back keeps the reference invariant: the word written back is `0`. -/
 theorem sessRefInv_writeBack {s : State} (hs : SessRefInv s) (l : Loc) :
     SessRefInv (Step.apply s (.writeBack l)) := by
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12⟩ := hs
-  refine ⟨h1, h2, h3, h4, h5, h6, ?_, h8, ?_, h10, h11, h12⟩
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13⟩ := hs
+  refine ⟨h1, h2, h3, h4, h5, h6, ?_, h8, ?_, h10, h11, h12, h13⟩
   · intro x
     show upd s.durable l (s.word l) x = 0
     by_cases hx : x = l
@@ -211,6 +211,7 @@ theorem outsideStep_sess_class {M : CodeModel} {txt : String}
     (hOut : OutsideStep (M.decl txt) h h.confined h.faults h.crashes s r) :
     (∃ c m, r = .recv c m ∧ c = 0 ∧ m.label = 0 ∧ m.payload < 2 ^ 64) ∨ r = .crash ∨
     ∃ l, r = .writeBack l := by
+  have hpend : s.devPending = [] := hs.2.2.2.2.2.2.2.2.2.2.2.2
   cases r <;> simp only [OutsideStep, F.outsideF, hf, Bool.false_eq_true, false_and] at hOut
   · refine Or.inl ⟨_, _, rfl, ?_, ?_, hOut.2.2⟩
     · have hst := hOut.1
@@ -222,6 +223,9 @@ theorem outsideStep_sess_class {M : CodeModel} {txt : String}
       exact hl
   · exact Or.inr (Or.inl rfl)
   · exact Or.inr (Or.inr ⟨_, rfl⟩)
+  · obtain ⟨c, v, hc⟩ := hOut.2
+    rw [hpend] at hc
+    cases hc
 
 /-- A reference step of a run of the session body: the ask of context `0`, a send
     at label `0` with a word payload, its tick or touch, a receive of context `0` at
