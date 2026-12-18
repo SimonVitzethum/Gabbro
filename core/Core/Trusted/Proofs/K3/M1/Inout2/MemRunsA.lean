@@ -463,8 +463,8 @@ theorem allowed_emit_mem {base : Nat} {u : CSys} {e : Option CEv}
     · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨d, false, rfl⟩)))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩))))
   · rcases hst with rfl
-    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      ⟨l, rfl⟩))))))))))))
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+      ⟨l, rfl⟩)))))))))))
 
 /-- Closing the branches of an invariant control of `p_mem` keeps the invariant. -/
 theorem memCtlInv_atJoin {l : Ctl} (hl : MemCtlInv l) (code : Code) :
