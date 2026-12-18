@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.Ideal.LawfulBMidA
+import Mathlib.Tactic.IntervalCases
 
 namespace Gabbro.Core.Axiomatic
 
