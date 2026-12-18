@@ -109,7 +109,7 @@ theorem p0EventForm_of_bEventForm {e : Ev} (h : BEventForm e) : P0EventForm e :=
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨pc, n, cell, w, sc, ds, rfl, hpc⟩)))))
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩))))))
-  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨l, rfl⟩))))))
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩)))))))
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨l, rfl⟩)))))))
 
 /-- No classified event of `p0` is a register glitch. -/
@@ -124,7 +124,7 @@ theorem thread_of_execsB_p0 {hw : Hw} {x : Execution} (hx : M0.execsB p0 hw x) :
       x.domain0 = M0.initDom p0 ∧ x.durRegion = durableOfText p0 ∧
       evs.Pairwise (fun p q => p.1 < q.1) := by
   obtain ⟨hEx, hdur, -, -, -, -⟩ := hx
-  obtain ⟨hwf, hdom, -, -, -, -, -, -, hctxs, hho⟩ := hEx
+  obtain ⟨hwf, hdom, -, -, -, -, -, -, -, -, hctxs, hho⟩ := hEx
   obtain ⟨evs, hevOf, hinfo⟩ := hctxs 0
   have hout : (M0.decl p0).outside 0 = false := p0_declAt.1 0
   obtain ⟨hth, -, -, -⟩ := hinfo.1 hout
@@ -242,13 +242,14 @@ theorem mem_coupled_of_bEventForm {x : Execution} {evs eh : List (Nat × Ev)} {N
     refine Or.inl (hpres (N, e) ?_ (le_refl N))
     refine hevOf.1 N e he (Or.inl ⟨?_, hofF⟩)
     rcases hform with rfl | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl |
-      ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩
+      ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ | ⟨l, rfl⟩
     · rfl
     · rfl
     · rfl
     · rfl
     · rfl
     · rfl
+    · simp only [Ev.ofHw, ↓reduceCtorEq] at hofF
     · simp only [Ev.ofHw, ↓reduceCtorEq] at hofF
     · simp only [Ev.ofHw, ↓reduceCtorEq] at hofF
 

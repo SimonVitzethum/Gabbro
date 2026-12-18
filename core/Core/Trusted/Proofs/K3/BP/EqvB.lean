@@ -302,7 +302,7 @@ theorem lowOutputs_agree_p0 {x x' : Execution} (heqv : ExecEqv x x')
   | some e =>
       have hfe : P0EventForm e := hform i e (by rw [hev i]; exact hxi)
       rcases hfe with rfl | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -⟩ | rfl |
-        ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩
+        ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ | ⟨l, rfl⟩
       · simp only [Execution.obsOf, Execution.viewOf, hev, hxi, ↓reduceCtorEq, Option.toList_none, List.map_nil, List.nil_append,
           wallAt_agree heqv]
       all_goals simp only [Execution.obsOf, Execution.viewOf, hev, hxi, ↓reduceCtorEq, Option.toList_none, List.map_nil, List.nil_append]
@@ -324,7 +324,7 @@ theorem lowInputs_agree_p0 {x x' : Execution} (heqv : ExecEqv x x')
   | some e =>
       have hfe : P0EventForm e := hform i e (by rw [hev i]; exact hxi)
       rcases hfe with rfl | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, hl⟩ | rfl |
-        ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩
+        ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ | ⟨l, rfl⟩
       · simp only [Execution.inputOf, hev, hxi, ↓reduceCtorEq, Option.map_none, Option.map_some]
       · simp only [Execution.inputOf, hev, hxi, ↓reduceCtorEq, Option.map_none, Option.map_some]
       · simp only [Execution.inputOf, hev, hxi, ↓reduceCtorEq, Option.map_none, Option.map_some]
