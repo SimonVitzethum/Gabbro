@@ -21,10 +21,6 @@ theorem genB_emit_at_else_2b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
     (hins : (M.code p_big).instr t.pc = some ins)
     (hem : Emits x hw dur c i (t.atJoin (M.code p_big).joinAt) ins e t')
     (hev : x.event i = some e)
-    (hev2 : ∀ f e0, x.event f = some e0 →
-      ((e0.ctx = c ∧ e0.ofHw = false) ∨ e0 = .crash) → (f, e0) ∈ (i, e) :: evs)
-    (hincr : ((i, e) :: evs).Pairwise (fun p q => p.1 < q.1))
-    (hbform : ∀ f e0, f ≤ i → x.event f = some e0 → BEventFormBig hw.pageWords e0)
     (hall0 : ∀ a base size gen owner l kind purpose,
       x.Created a base size gen owner l kind purpose → l = 0)
     {K : Nat} (hK : ActB t'.pc K t')
@@ -143,7 +139,17 @@ theorem genB_emit_at_else_2b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                      | exact (hneg rfl).elim)))
       | (rcases hdisj with hneg | hneg <;> first
            | exact hneg hK
-           | exact (hneg rfl).elim)
+           | exact (hneg (by
+               first
+                 | rfl
+                 | (by_cases h1 : K = 1 <;> by_cases h2 : K = 2 <;>
+                     by_cases h3 : K = 3 <;> by_cases h4 : K = 4 <;>
+                     simp only [h1, h2, h3, h4, TCtl.put, ↓reduceIte]))).elim
+           | exact hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, cellsAt_alloc_succ hev,
+               by intro hcon; cases hcon⟩
+           | (rcases hK with hR | ⟨s2, hL, hr⟩ <;> first
+               | exact hneg (Or.inl hR)
+               | exact hneg (Or.inr ⟨s2, hL, hr⟩)))
 
 /-- The remaining cases of `genB_emit_at`: a register anticipated at the
     successor address, or whose handle the step changes, is the destination of
@@ -157,10 +163,6 @@ theorem genB_emit_at_else_3a {M : CodeModel} (F : PBigFacts M) {x : Execution} {
     (hins : (M.code p_big).instr t.pc = some ins)
     (hem : Emits x hw dur c i (t.atJoin (M.code p_big).joinAt) ins e t')
     (hev : x.event i = some e)
-    (hev2 : ∀ f e0, x.event f = some e0 →
-      ((e0.ctx = c ∧ e0.ofHw = false) ∨ e0 = .crash) → (f, e0) ∈ (i, e) :: evs)
-    (hincr : ((i, e) :: evs).Pairwise (fun p q => p.1 < q.1))
-    (hbform : ∀ f e0, f ≤ i → x.event f = some e0 → BEventFormBig hw.pageWords e0)
     (hall0 : ∀ a base size gen owner l kind purpose,
       x.Created a base size gen owner l kind purpose → l = 0)
     {K : Nat} (hK : ActB t'.pc K t')
@@ -279,7 +281,17 @@ theorem genB_emit_at_else_3a {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                      | exact (hneg rfl).elim)))
       | (rcases hdisj with hneg | hneg <;> first
            | exact hneg hK
-           | exact (hneg rfl).elim)
+           | exact (hneg (by
+               first
+                 | rfl
+                 | (by_cases h1 : K = 1 <;> by_cases h2 : K = 2 <;>
+                     by_cases h3 : K = 3 <;> by_cases h4 : K = 4 <;>
+                     simp only [h1, h2, h3, h4, TCtl.put, ↓reduceIte]))).elim
+           | exact hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, cellsAt_alloc_succ hev,
+               by intro hcon; cases hcon⟩
+           | (rcases hK with hR | ⟨s2, hL, hr⟩ <;> first
+               | exact hneg (Or.inl hR)
+               | exact hneg (Or.inr ⟨s2, hL, hr⟩)))
 
 /-- The remaining cases of `genB_emit_at`: a register anticipated at the
     successor address, or whose handle the step changes, is the destination of
@@ -293,10 +305,6 @@ theorem genB_emit_at_else_3b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
     (hins : (M.code p_big).instr t.pc = some ins)
     (hem : Emits x hw dur c i (t.atJoin (M.code p_big).joinAt) ins e t')
     (hev : x.event i = some e)
-    (hev2 : ∀ f e0, x.event f = some e0 →
-      ((e0.ctx = c ∧ e0.ofHw = false) ∨ e0 = .crash) → (f, e0) ∈ (i, e) :: evs)
-    (hincr : ((i, e) :: evs).Pairwise (fun p q => p.1 < q.1))
-    (hbform : ∀ f e0, f ≤ i → x.event f = some e0 → BEventFormBig hw.pageWords e0)
     (hall0 : ∀ a base size gen owner l kind purpose,
       x.Created a base size gen owner l kind purpose → l = 0)
     {K : Nat} (hK : ActB t'.pc K t')
@@ -415,6 +423,16 @@ theorem genB_emit_at_else_3b {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                      | exact (hneg rfl).elim)))
       | (rcases hdisj with hneg | hneg <;> first
            | exact hneg hK
-           | exact (hneg rfl).elim)
+           | exact (hneg (by
+               first
+                 | rfl
+                 | (by_cases h1 : K = 1 <;> by_cases h2 : K = 2 <;>
+                     by_cases h3 : K = 3 <;> by_cases h4 : K = 4 <;>
+                     simp only [h1, h2, h3, h4, TCtl.put, ↓reduceIte]))).elim
+           | exact hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, cellsAt_alloc_succ hev,
+               by intro hcon; cases hcon⟩
+           | (rcases hK with hR | ⟨s2, hL, hr⟩ <;> first
+               | exact hneg (Or.inl hR)
+               | exact hneg (Or.inr ⟨s2, hL, hr⟩)))
 
 end Gabbro.Core.Goal.M1.BigB
