@@ -149,7 +149,8 @@ theorem pm_act2_class_free {h : Hw} {u : CSys} (hu : PmInvFree u) {i : Instr} {r
         (touchOf (u.ctl 2) ({ ((u.ctl 2).atJoin (elaborateText p_preempt))
           with pc := 11 }) (.jump 11)), by
         simp only [visibleTo, Instr.readsArrival], hpc⟩)))))))
-    · exact pm_allowed_emit_free (u := u) (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h.dur (.jump 11)
+    · exact pm_allowed_emit_free (u := u)
+        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h.dur (.jump 11)
         (u.uarch (h.timingCell (u.ref.dom 2))) (ctlView (u.ctl 2) (.jump 11)),
         h.timingCell (u.ref.dom 2),
         h.touch (u.uarch (h.timingCell (u.ref.dom 2))) (.jump 11)
