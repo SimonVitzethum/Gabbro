@@ -158,6 +158,7 @@ theorem genB_emit_at_else_6a2 {M : CodeModel} (F : PBigFacts M) {x : Execution} 
     differs in base from every other live handle (freshness of generations
     against the cap history, or, for the empty handle, the generation the
     runtime gives the allocation over the recorded cell). -/
+set_option maxHeartbeats 30000 in
 theorem basesDistB_succ_1 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     (hdisj : Disjoint x) (hwf : x.WellFormed)
     (hfresh : ∀ a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ q₁ q₂, a ≠ b →
