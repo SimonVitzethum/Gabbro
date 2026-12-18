@@ -360,7 +360,7 @@ theorem hb_swapIdx {x : Execution} {dom : Ctx → Nat} {dur : Option (Nat × Nat
           by_contra hle
           push_neg at hle
           rcases eq_or_lt_of_le hle with heq | hlt'
-          · rw [heq, swapIdx_swapIdx] at hk1
+          · rw [← heq, swapIdx_swapIdx] at hk1
             exact absurd hk1 (lt_irrefl _)
           · have hpair' : ¬ (swapIdx pre.length k = pre.length ∧ i = pre.length + 1) := by
               rintro ⟨-, rfl⟩
