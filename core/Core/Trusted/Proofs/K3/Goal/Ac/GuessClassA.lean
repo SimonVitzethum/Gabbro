@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.Goal.Ac.GuessActLateA
+public import Core.Trusted.Proofs.K3.Goal.Ac.GuessActEarlyA
 public import Core.Trusted.Proofs.K3.M1.Inout.AllStepsA
 
 @[expose] public section
@@ -51,12 +52,12 @@ theorem guess_class_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults =
       exact ⟨⟨refCore_recv hcore hl hp, hother, hendedOther, hbook, hpcb, hreg7, hreg8,
         hreg0, hask0, hask1, hask2, hendedLt, hpend⟩, hev,
         guess_allowed_emit hev⟩
-    · have hpc10 : (Ctl.init (elaborateText p_guess) 0).pc = 10 := priv_entry_elab 0
+    · have hpc10 : (Ctl.init (elaborateText p_guess) 0).pc = 10 := guess_entry_elab 0
       have hev : GuessEvForm u (some (.env .crash)) := Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))
       refine ⟨⟨refCore_crash hcore, fun c _ => ⟨?_, ctlBook_init _ c⟩, fun c _ => rfl,
-        ctlBook_init _ 0, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_⟩
+        ctlBook_init _ 0, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_⟩
       · show (Ctl.init (elaborateText p_guess) c).pc = 10
-        exact priv_entry_elab c
+        exact guess_entry_elab c
       · change (10 ≤ (Ctl.init (elaborateText p_guess) 0).pc ∧
           (Ctl.init (elaborateText p_guess) 0).pc ≤ 27)
         rw [hpc10]
@@ -75,10 +76,7 @@ theorem guess_class_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults =
       · intro h1 h2; change 13 ≤ (Ctl.init (elaborateText p_guess) 0).pc at h1
         rw [hpc10] at h1
         omega
-      · intro h1 h2; change 16 ≤ (Ctl.init (elaborateText p_guess) 0).pc at h1
-        rw [hpc10] at h1
-        omega
-      · intro h; change 20 ≤ (Ctl.init (elaborateText p_guess) 0).pc at h
+      · intro h; change 16 ≤ (Ctl.init (elaborateText p_guess) 0).pc at h
         rw [hpc10] at h
         omega
       · intro h
