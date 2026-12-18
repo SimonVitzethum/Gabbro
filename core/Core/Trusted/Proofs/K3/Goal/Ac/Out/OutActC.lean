@@ -55,14 +55,17 @@ theorem out_act_free_mid {hw : Hw} (hpw : hw.pageWords ≠ 0)
       have hauth : authMsg u.ref 0 ((u.ctl 0).atJoin (elaborateText p_out)) none = none :=
         rfl
       rw [hreg3a, hshp0, hcap1a, hauth]
-      refine ⟨⟨outRefInv_tick (@outRefInv_grant hw u.ref href0 0 1 ⟨b, g, true⟩ none rfl ⟨cell, hcells, hgen.symm, hstate⟩)
+      refine ⟨⟨outRefInv_tick (@outRefInv_grant hw u.ref href0 0 1 ⟨b, g, true⟩ none rfl
+            ⟨cell, hcells, hgen.symm, hstate⟩)
           0 _ (Instr.grant 1 3 none).readsArrival,
         fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
         hendedOther, ctlBook_next (ctlBook_atJoin hbook), ?_, ?_, ?_, ?_,
         fun _ => ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩⟩,
-        Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨b, g, 0, _, _, _, _, _, rfl, hpc, rfl, ⟨cell, hcells, hgen, hstate⟩⟩))))⟩
+        Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+          ⟨b, g, 0, _, _, _, _, _, rfl, hpc, rfl, ⟨cell, hcells, hgen, hstate⟩⟩))))⟩
       · show CtlBook (upd u.ctl 0 _ c); rw [updAtOther _ _ hc]; exact (hother c hc).2
-      ·         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (by change (u.ctl 0).pc + 1 = 17; omega))))))))))
+      ·         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+          (Or.inr (Or.inl (by change (u.ctl 0).pc + 1 = 17; omega)))))))))
       · intro _
         exact (atJoin_reg (code := elaborateText p_out) 3).trans (hreg3f (by omega))
       · intro h
@@ -93,12 +96,11 @@ theorem out_act_free_mid {hw : Hw} (hpw : hw.pageWords ≠ 0)
         ?_, ?_, ?_, ?_, fun _ => ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩⟩,
         Or.inl ⟨_, _, _, _, _, rfl⟩⟩
       · show CtlBook (upd u.ctl 0 _ c); rw [updAtOther _ _ hc]; exact (hother c hc).2
-      ·         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-          (Or.inl (by change (u.ctl 0).pc + 1 = 18; omega))))))))))
+      ·         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+          (Or.inl (by change (u.ctl 0).pc + 1 = 18; omega)))))))))))
       · intro _
         show upd ((u.ctl 0).atJoin (elaborateText p_out)).reg 3 (1 % 2 ^ 64) 3 = 1
         rw [updAtSelf]
-        exact Nat.mod_eq_of_lt (by omega)
       · intro h
         rcases h with h | h <;> change (u.ctl 0).pc + 1 = _ at h <;> omega
       · intro h
@@ -107,7 +109,8 @@ theorem out_act_free_mid {hw : Hw} (hpw : hw.pageWords ≠ 0)
       · intro h; change (u.ctl 0).pc + 1 = _ at h; omega
       · intro h
         rcases h with h | h | h | h | h <;> change (u.ctl 0).pc + 1 = _ at h <;> omega
-      · exact ⟨b, g, hcap1, hprog⟩
+      · intro _
+        exact ⟨b, g, hcap1, hprog⟩
       · intro h; change (u.ctl 0).pc + 1 = _ at h; omega
       · intro h; change (u.ctl 0).pc + 1 = _ at h; omega
       · intro h
@@ -129,7 +132,8 @@ theorem out_act_free_mid {hw : Hw} (hpw : hw.pageWords ≠ 0)
         rw [hreg3a] at hover hbound
         simp only [Nat.one_mul] at hover hbound
         simp only [hreg3a, Nat.one_mul, hshp0]
-        refine ⟨⟨outRefInv_tick (outRefInv_allocCell href0 (Nat.pos_of_ne_zero hpw) (Nat.mod_self _) halign hover hfreed hbound)
+        refine ⟨⟨outRefInv_tick (outRefInv_allocCell href0 (Nat.pos_of_ne_zero hpw)
+            (Nat.mod_self _) halign hover hfreed hbound)
             0 _ (Instr.allocP 1 9 3 0 0).readsArrival,
           fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
           hendedOther, ctlBook_allocP (ctlBook_atJoin hbook) (by
