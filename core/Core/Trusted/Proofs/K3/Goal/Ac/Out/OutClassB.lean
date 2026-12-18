@@ -32,28 +32,44 @@ theorem out_class_free {hw : Hw} (hpw : hw.pageWords ≠ 0)
     have hc0 := out_started_eq_zero hu' hstarted
     subst hc0
     have hC := CStep.act hfin hout hstarted hended hinstr hexec
-    have key : InvOutFree hw _ ∧ OutEvForm hw u _ := by
-      rcases hpcrange with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h |
-        h | h | h
-      · exact out_act_free_early hpw hu' (by omega) hC
-      · exact out_act_free_early hpw hu' (by omega) hC
-      · exact out_act_free_early hpw hu' (by omega) hC
-      · exact out_act_free_early hpw hu' (by omega) hC
-      · exact out_act_free_early hpw hu' (by omega) hC
-      · exact out_act_free_early hpw hu' (by omega) hC
-      · exact out_act_free_early hpw hu' (by omega) hC
-      · exact out_act_free_early hpw hu' (by omega) hC
-      · exact out_act_free_mid hpw hu' (by omega) hC
-      · exact out_act_free_mid hpw hu' (by omega) hC
-      · exact out_act_free_mid hpw hu' (by omega) hC
-      · exact out_act_free_mid hpw hu' (by omega) hC
-      · exact out_act_free_mid hpw hu' (by omega) hC
-      · exact out_act_free_late hpw hu' (by omega) hC
-      · exact out_act_free_late hpw hu' (by omega) hC
-      · exact out_act_free_late hpw hu' (by omega) hC
-      · exact out_act_free_late hpw hu' (by omega) hC
-      · exact out_act_free_late hpw hu' (by omega) hC
-    obtain ⟨hinv, hev⟩ := key
+    rcases hpcrange with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h |
+      h | h | h
+    · obtain ⟨hinv, hev⟩ := out_act_free_early hpw hu' (by omega) hC
+      exact ⟨hinv, hev, out_allowed_emit hev⟩
+    · obtain ⟨hinv, hev⟩ := out_act_free_early hpw hu' (by omega) hC
+      exact ⟨hinv, hev, out_allowed_emit hev⟩
+    · obtain ⟨hinv, hev⟩ := out_act_free_early hpw hu' (by omega) hC
+      exact ⟨hinv, hev, out_allowed_emit hev⟩
+    · obtain ⟨hinv, hev⟩ := out_act_free_early hpw hu' (by omega) hC
+      exact ⟨hinv, hev, out_allowed_emit hev⟩
+    · obtain ⟨hinv, hev⟩ := out_act_free_early hpw hu' (by omega) hC
+      exact ⟨hinv, hev, out_allowed_emit hev⟩
+    · obtain ⟨hinv, hev⟩ := out_act_free_early hpw hu' (by omega) hC
+      exact ⟨hinv, hev, out_allowed_emit hev⟩
+    · obtain ⟨hinv, hev⟩ := out_act_free_early hpw hu' (by omega) hC
+      exact ⟨hinv, hev, out_allowed_emit hev⟩
+    · obtain ⟨hinv, hev⟩ := out_act_free_early hpw hu' (by omega) hC
+      exact ⟨hinv, hev, out_allowed_emit hev⟩
+    · obtain ⟨hinv, hev⟩ := out_act_free_mid hpw hu' (by omega) hC
+      exact ⟨hinv, hev, out_allowed_emit hev⟩
+    · obtain ⟨hinv, hev⟩ := out_act_free_mid hpw hu' (by omega) hC
+      exact ⟨hinv, hev, out_allowed_emit hev⟩
+    · obtain ⟨hinv, hev⟩ := out_act_free_mid hpw hu' (by omega) hC
+      exact ⟨hinv, hev, out_allowed_emit hev⟩
+    · obtain ⟨hinv, hev⟩ := out_act_free_mid hpw hu' (by omega) hC
+      exact ⟨hinv, hev, out_allowed_emit hev⟩
+    · obtain ⟨hinv, hev⟩ := out_act_free_mid hpw hu' (by omega) hC
+      exact ⟨hinv, hev, out_allowed_emit hev⟩
+    · obtain ⟨hinv, hev⟩ := out_act_free_late hpw hu' (by omega) hC
+      exact ⟨hinv, hev, out_allowed_emit hev⟩
+    · obtain ⟨hinv, hev⟩ := out_act_free_late hpw hu' (by omega) hC
+      exact ⟨hinv, hev, out_allowed_emit hev⟩
+    · obtain ⟨hinv, hev⟩ := out_act_free_late hpw hu' (by omega) hC
+      exact ⟨hinv, hev, out_allowed_emit hev⟩
+    · obtain ⟨hinv, hev⟩ := out_act_free_late hpw hu' (by omega) hC))
+      exact ⟨hinv, hev, out_allowed_emit hev⟩
+    · obtain ⟨hinv, hev⟩ := out_act_free_late hpw hu' (by omega) hC
+      exact ⟨hinv, hev, out_allowed_emit hev⟩
     exact ⟨hinv, hev, out_allowed_emit hev⟩
   | env houtStep =>
     obtain ⟨hinv, hev⟩ := out_env_free hconf1 hdma hflush hf hu' houtStep
