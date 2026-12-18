@@ -292,7 +292,7 @@ theorem replay_pm {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
                       subst he
                       have hstartedc : s0.ref.started c = true := by
                         cases hstep with
-                        | env _ hout => exact hout.1
+                        | env hout => exact hout.1
                       have hstartedc' : u'.ref.started c = true := by
                         rcases hc02 with rfl | rfl
                         · exact hu'.1.1
@@ -302,18 +302,18 @@ theorem replay_pm {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
                         ⟨hstartedc', by rw [hlab]; exact (pPreempt_declAt.2.1 m.qid).symm, hpay⟩
                       obtain ⟨v1', hstep1'⟩ : ∃ v', CStep (elaborateText p_preempt)
                           (Decl.ofText p_preempt) h' u' (some (.env (.recv c m))) v' :=
-                        ⟨_, CStep.env (Or.inr (Or.inr ⟨c, m, rfl⟩)) hout'⟩
+                        ⟨_, CStep.env hout'⟩
                       have hinv1' : PmInv v1' := (cstep_pm_class hf' hc' hu' hstep1').1
                       have hpres1 : v0.ref.started 2 = s0.ref.started 2 ∧
                           v0.ref.ended 2 = s0.ref.ended 2 ∧ v0.ref.ended 0 = s0.ref.ended 0 ∧
                           v0.ref.spawner 2 = s0.ref.spawner 2 := by
                         cases hstep with
-                        | env _ _ => exact ⟨rfl, rfl, rfl, rfl⟩
+                        | env _ => exact ⟨rfl, rfl, rfl, rfl⟩
                       have hpres1' : v1'.ref.started 2 = u'.ref.started 2 ∧
                           v1'.ref.ended 2 = u'.ref.ended 2 ∧ v1'.ref.ended 0 = u'.ref.ended 0 ∧
                           v1'.ref.spawner 2 = u'.ref.spawner 2 := by
                         cases hstep1' with
-                        | env _ _ => exact ⟨rfl, rfl, rfl, rfl⟩
+                        | env _ => exact ⟨rfl, rfl, rfl, rfl⟩
                       have hpcEq1 : (v0.ctl 0).pc = (v1'.ctl 0).pc := by
                         have hp1 := pm_pc_preserved_zero hf hc hu hstep
                           (fun _ _ _ _ _ _ heq => by cases heq) (fun heq => by cases heq)
@@ -347,43 +347,43 @@ theorem replay_pm {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
                         subst h10
                         have hcrashh : h.crashes = true := by
                           cases hstep with
-                          | env _ hout => exact hout
+                          | env hout => exact hout
                         have hout' : OutsideStep (Decl.ofText p_preempt) h' h'.confined
                             h'.faults h'.crashes u'.ref .crash :=
                           by rw [← hcrashEq]; exact hcrashh
                         obtain ⟨v1', hstep1'⟩ : ∃ v', CStep (elaborateText p_preempt)
                             (Decl.ofText p_preempt) h' u' (some (.env .crash)) v' :=
-                          ⟨_, CStep.env (Or.inr (Or.inl rfl)) hout'⟩
+                          ⟨_, CStep.env hout'⟩
                         have hinv1' : PmInv v1' := (cstep_pm_class hf' hc' hu' hstep1').1
                         have hpcv : (v0.ctl 0).pc = 4 := by
                           cases hstep with
-                          | env _ _ =>
+                          | env _ =>
                             simp only [afterOutside, Ctl.init, pPreempt_entry_all,
                               show ¬ ((0 : Nat) = 2) by omega, ↓reduceIte]
                         have hpcv' : (v1'.ctl 0).pc = 4 := by
                           cases hstep1' with
-                          | env _ _ =>
+                          | env _ =>
                             simp only [afterOutside, Ctl.init, pPreempt_entry_all,
                               show ¬ ((0 : Nat) = 2) by omega, ↓reduceIte]
                         have hpc2v : (v0.ctl 2).pc = 11 := by
                           cases hstep with
-                          | env _ _ =>
+                          | env _ =>
                             simp only [afterOutside, Ctl.init, pPreempt_entry_all, ↓reduceIte]
                         have hpc2v' : (v1'.ctl 2).pc = 11 := by
                           cases hstep1' with
-                          | env _ _ =>
+                          | env _ =>
                             simp only [afterOutside, Ctl.init, pPreempt_entry_all, ↓reduceIte]
                         obtain ⟨es'', v', hr', hinv', hpcEq', hpc2Eq', hstartedEq', hended2Eq',
                           hended0Eq', hspwEq', hcorr⟩ :=
                           ih hinvv hinv1' (by rw [hpcv, hpcv']) (by rw [hpc2v, hpc2v'])
-                            (by cases hstep with | env _ _ =>
-                              cases hstep1' with | env _ _ => rfl)
-                            (by cases hstep with | env _ _ =>
-                              cases hstep1' with | env _ _ => rfl)
-                            (by cases hstep with | env _ _ =>
-                              cases hstep1' with | env _ _ => rfl)
-                            (by cases hstep with | env _ _ =>
-                              cases hstep1' with | env _ _ => first | rfl | exact hspwEq)
+                            (by cases hstep with | env _ =>
+                              cases hstep1' with | env _ => rfl)
+                            (by cases hstep with | env _ =>
+                              cases hstep1' with | env _ => rfl)
+                            (by cases hstep with | env _ =>
+                              cases hstep1' with | env _ => rfl)
+                            (by cases hstep with | env _ =>
+                              cases hstep1' with | env _ => first | rfl | exact hspwEq)
                         refine ⟨some (.env .crash) :: es'', v',
                           ReachesBy.cons _ hstep1' hr', hinv', hpcEq', hpc2Eq', hstartedEq',
                           hended2Eq', hended0Eq', hspwEq', ?_⟩
@@ -402,7 +402,7 @@ theorem replay_pm {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
                               v0.ref.ended 2 = s0.ref.ended 2 ∧ v0.ref.ended 0 = s0.ref.ended 0 ∧
                               v0.ref.spawner 2 = s0.ref.spawner 2 := by
                             cases hstep with
-                            | env _ _ => exact ⟨rfl, rfl, rfl, rfl⟩
+                            | env _ => exact ⟨rfl, rfl, rfl, rfl⟩
                           have hpcEq1 : (v0.ctl 0).pc = (u'.ctl 0).pc := by
                             have hp1 := pm_pc_preserved_zero hf hc hu hstep
                               (fun _ _ _ _ _ _ heq => by cases heq) (fun heq => by cases heq)
@@ -462,7 +462,7 @@ theorem replay_pm {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
                                 v0.ref.ended 0 = s0.ref.ended 0 ∧
                                 v0.ref.spawner 2 = s0.ref.spawner 2 := by
                               cases hstep with
-                              | noise _ _ => exact ⟨rfl, rfl, rfl, rfl⟩
+                              | noise _ => exact ⟨rfl, rfl, rfl, rfl⟩
                             have hpcEq1 : (v0.ctl 0).pc = (u'.ctl 0).pc := by
                               have hp1 := pm_pc_preserved_zero hf hc hu hstep
                                 (fun _ _ _ _ _ _ heq => by cases heq) (fun heq => by cases heq)

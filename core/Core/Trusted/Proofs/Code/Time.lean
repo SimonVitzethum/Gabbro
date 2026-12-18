@@ -84,12 +84,12 @@ theorem cstep_time_isolated {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {
     have hne : hw.timingCell d ≠ hw.timingCell (u.ref.dom c) := fun e => hd (hpart _ e.symm)
     simp only [upd]
     rw [if_neg hne]
-  | @noise cell w _ hn =>
+  | @noise cell w hn =>
     refine ⟨rfl, ?_⟩
     have hne : hw.timingCell d ≠ cell := fun e => by rw [e, hn] at hout; cases hout
     simp only [upd]
     rw [if_neg hne]
-  | @env r _ ho =>
+  | @env r ho =>
     refine ⟨?_, rfl⟩
     cases r with
     | _ => first | rfl | exact ho.elim

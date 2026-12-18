@@ -459,7 +459,7 @@ theorem k3m1_nv312 {M : CodeModel} (hE : M.elaborate = elaborateText)
     rw [hlab] at hstepk
     simp only [CodeModel.step] at hstepk
     cases hstepk with
-    | env _ houtstep =>
+    | env houtstep =>
       simp only [OutsideStep] at houtstep
 
 end Gabbro.Core.Goal.M1.RefNamed

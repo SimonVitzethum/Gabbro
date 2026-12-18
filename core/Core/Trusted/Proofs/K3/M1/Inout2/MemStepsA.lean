@@ -33,7 +33,7 @@ theorem cstep_mem_class {M : CodeModel} {txt : String} {base : Nat}
     have hc0 := mem_ctx_eq_zero hu0 hstarted
     subst hc0
     exact cstep_mem_act F hf hc hu0 hout hstarted hended hinstr hexec
-  | env hfin houtStep =>
+  | env houtStep =>
     rcases outsideStep_mem_class F hf hrefFull houtStep with
       (⟨c, m, rfl, hc0, hl, hp⟩ | rfl | ⟨l, rfl⟩)
     · subst hc0
@@ -130,7 +130,7 @@ theorem cstep_mem_class {M : CodeModel} {txt : String} {base : Nat}
           dsS, rfl, ?_⟩))))))))))))
       rw [hpcEq]
       exact hpcInv
-  | noise hfin htouches =>
+  | noise htouches =>
     refine ⟨hu0, ?_, allowed_emit_mem (base := base) (u := u) ?_⟩
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
         Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩)))))))))))))

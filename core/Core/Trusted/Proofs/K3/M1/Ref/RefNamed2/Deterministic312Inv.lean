@@ -462,7 +462,7 @@ theorem inv312_step {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
   | spec _ _ _ _ _ _ _ =>
     refine ⟨fun c hc => hstartedAll c hc, hstarted0, hpcOther, hctl0, hcap0, hreg2,
       hword0, hdur0, hpc2, hpc3, hpc4, hpc5, hpc6, hpcdisj⟩
-  | noise _ _ =>
+  | noise _ =>
     refine ⟨fun c hc => hstartedAll c hc, hstarted0, hpcOther, hctl0, hcap0, hreg2,
       hword0, hdur0, hpc2, hpc3, hpc4, hpc5, hpc6, hpcdisj⟩
   | glitch _ hcpuf _ _ _ =>

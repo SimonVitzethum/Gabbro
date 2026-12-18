@@ -378,7 +378,7 @@ theorem priv_class {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false
       · intro l heq; cases heq
       · intro c pc n cell w sc ds heq; cases heq
       · intro cell w heq; cases heq
-  | env hfin hout =>
+  | env hout =>
     rcases outside_priv_class hf hcore hout with (⟨c, m, rfl, hc0, hl, hp⟩ | rfl | ⟨l, rfl⟩)
     · subst hc0
       refine ⟨invPriv_of_ctl_received hu' rfl (fun c => rfl)
@@ -432,7 +432,7 @@ theorem priv_class {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false
       obtain ⟨-, -, -, -, -, -, -⟩ := heq
       exact ⟨rfl, rfl, rfl, rfl, rfl⟩
     · intro cell w heq; cases heq
-  | noise hfin htouches =>
+  | noise htouches =>
     refine ⟨invPriv_of_ctl_received hu' rfl (fun c => rfl) (fun p hp => hp) hcore, ?_, ?_, ?_,
       ?_, ?_⟩
     · intro r vv d cell w rd heq

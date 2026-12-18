@@ -306,7 +306,7 @@ theorem isoStepZFin : CStep aCode declIso hwIso aZU10 (some (.act 0 none (visibl
   · exact Exec.jump 9
 
 theorem isoStepS2 : CStep aCode declIso hwIso aSU1 (some (.env (.recv 0 ⟨0, 1, 1⟩))) aSU2 := by
-  refine CStep.env (Or.inl ?_) ⟨rfl, rfl, ?_⟩
+  refine CStep.env ⟨rfl, rfl, ?_⟩
   · intro hfin
     have hend := hfin 0 rfl rfl
     change false = true at hend
@@ -315,7 +315,7 @@ theorem isoStepS2 : CStep aCode declIso hwIso aSU1 (some (.env (.recv 0 ⟨0, 1,
     omega
 
 theorem isoStepZ2 : CStep aCode declIso hwIso aZU1 (some (.env (.recv 0 ⟨0, 1, 0⟩))) aZU2 := by
-  refine CStep.env (Or.inl ?_) ⟨rfl, rfl, ?_⟩
+  refine CStep.env ⟨rfl, rfl, ?_⟩
   · intro hfin
     have hend := hfin 0 rfl rfl
     change false = true at hend

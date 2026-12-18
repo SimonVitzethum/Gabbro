@@ -260,7 +260,7 @@ theorem replay_p0 {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
         ⟨p0_started_zero hu', by rw [hlab]; exact (p0_declAt.2.1 m.qid).symm, hpay⟩
       obtain ⟨v1', hstep1'⟩ : ∃ v', CStep (M0.code p0) (M0.decl p0) h' u'
           (some (.env (.recv 0 m))) v' :=
-        ⟨_, CStep.env (Or.inr (Or.inr ⟨0, m, rfl⟩)) hout'⟩
+        ⟨_, CStep.env hout'⟩
       have hinv1' : P0Inv v1' := (cstep_p0_class hf' hc' hu' hstep1').1
       have hpcEq1 : (v0.ctl 0).pc = (v1'.ctl 0).pc := by
         have hp1 := pc_preserved_p0 hf hc hu hstep (fun _ _ _ _ _ _ heq => by cases heq)
@@ -279,20 +279,20 @@ theorem replay_p0 {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
       exact CorrSteps.keep (Or.inl rfl) CorrSteps.nil
     · have hcrashh : h.crashes = true := by
         cases hstep with
-        | env _ hout => exact hout
+        | env hout => exact hout
       have hout' : OutsideStep (M0.decl p0) h' h'.confined h'.faults h'.crashes u'.ref .crash :=
         by rw [← hcrashEq]; exact hcrashh
       obtain ⟨v1', hstep1'⟩ : ∃ v', CStep (M0.code p0) (M0.decl p0) h' u'
           (some (.env .crash)) v' :=
-        ⟨_, CStep.env (Or.inr (Or.inl rfl)) hout'⟩
+        ⟨_, CStep.env hout'⟩
       have hinv1' : P0Inv v1' := (cstep_p0_class hf' hc' hu' hstep1').1
       have hpc1 : (v0.ctl 0).pc = 3 := by
         cases hstep with
-        | env _ _ =>
+        | env _ =>
           simp only [afterOutside, Ctl.init, p0_code_entry]
       have hpc1' : (v1'.ctl 0).pc = 3 := by
         cases hstep1' with
-        | env _ _ =>
+        | env _ =>
           simp only [afterOutside, Ctl.init, p0_code_entry]
       obtain ⟨es'', v', hr', hinv', hpcEq', hcorr⟩ :=
         ih hinvv hinv1' (by rw [hpc1, hpc1'])

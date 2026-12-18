@@ -27,7 +27,6 @@ theorem writeBack_step_exists {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults
   have hf' : hw'.faults = false := hf
   have hc' : hw'.cpuFaults = false := hc
   have hstepC := CStep.env (code := M0.code p0) (decl := M0.decl p0) (hw := hw')
-    (Or.inl (not_codeFinal_p0 hu))
     (show OutsideStep (M0.decl p0) hw' hw'.confined hw'.faults hw'.crashes u.ref
       (.writeBack x) from hcr)
   refine ⟨_, ⟨some _, fun _ => 0, hstepC, ?_⟩, rfl, ?_⟩

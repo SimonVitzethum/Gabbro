@@ -163,7 +163,7 @@ theorem recv_step_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     ⟨p0_started_zero hu, by rw [hl]; exact (p0_declAt.2.1 m.qid).symm, hp⟩
   obtain ⟨v, hstep⟩ : ∃ v, CStep (M0.code p0) (M0.decl p0) h u
       (some (.env (.recv 0 m))) v :=
-    ⟨_, CStep.env (Or.inr (Or.inr ⟨0, m, rfl⟩)) hout⟩
+    ⟨_, CStep.env hout⟩
   exact ⟨v, hstep, (cstep_p0_class hf hc hu hstep).1,
     pc_preserved_p0 hf hc hu hstep
       (fun _ _ _ _ _ _ heq => by cases heq) (fun heq => by cases heq)⟩
@@ -178,10 +178,10 @@ theorem crash_step_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false
     hcr
   obtain ⟨v, hstep⟩ : ∃ v, CStep (M0.code p0) (M0.decl p0) h u
       (some (.env .crash)) v :=
-    ⟨_, CStep.env (Or.inr (Or.inl rfl)) hout⟩
+    ⟨_, CStep.env hout⟩
   refine ⟨v, hstep, (cstep_p0_class hf hc hu hstep).1, ?_⟩
   cases hstep with
-  | env _ _ =>
+  | env _ =>
     simp only [afterOutside, Ctl.init, p0_code_entry]
 
 /-- The surviving events of the reading of a run of allowed steps are the surviving events of

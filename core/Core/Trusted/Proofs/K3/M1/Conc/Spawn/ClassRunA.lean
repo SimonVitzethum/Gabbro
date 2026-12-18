@@ -444,7 +444,7 @@ theorem cstep_sj_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
           h.touch (u.uarch (h.timingCell (u.ref.dom 1))) .stop
           (touchOf (u.ctl 1) ((u.ctl 1).atJoin (elaborateText p_spawnjoin)) .stop), by
           simp only [visibleTo, Instr.readsArrival], hpc1⟩)))))
-  | env hfin houtStep =>
+  | env houtStep =>
     rcases sj_outside_class hf ⟨href, hpcDisj, hcorr1, hcorr2, hcorr3, hpc1, hpcOther, hctlInv⟩ houtStep
       with (⟨c, m, rfl, hc, hl, hp⟩ | rfl | ⟨l, rfl⟩)
     · refine ⟨⟨sjRefInv_recv href hc hl hp, hpcDisj, hcorr1, hcorr2, hcorr3, hpc1, hpcOther, hctlInv⟩,
@@ -482,7 +482,7 @@ theorem cstep_sj_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
       · exact sj_allowed_emit (u := u) (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
           (Or.inr (Or.inl ⟨1, pcS, nS, h.timingCell (u.ref.dom 1), wS, scS, dsS, rfl,
           Or.inr ⟨rfl, hpcEq.symm ▸ hpc1⟩⟩)))))))))
-  | noise hfin htouches =>
+  | noise htouches =>
     refine ⟨⟨href, hpcDisj, hcorr1, hcorr2, hcorr3, hpc1, hpcOther, hctlInv⟩, ?_, ?_⟩
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
         ⟨_, _, rfl⟩))))))))

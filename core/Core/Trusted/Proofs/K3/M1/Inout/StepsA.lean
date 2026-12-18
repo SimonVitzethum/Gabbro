@@ -35,7 +35,7 @@ theorem cstep_inout_class {M : CodeModel} {txt : String} {base : Nat}
     have hc0 := inout_ctx_eq_zero hu0 hstarted
     subst hc0
     exact cstep_inout_act F hf hc hu0 hout hstarted hended hinstr hexec
-  | env hfin houtStep =>
+  | env houtStep =>
     rcases outsideStep_inout_class F hf href houtStep with
       (⟨c, m, rfl, hc0, hl, hp⟩ | rfl | ⟨l, rfl⟩)
     · subst hc0
@@ -125,7 +125,7 @@ theorem cstep_inout_class {M : CodeModel} {txt : String} {base : Nat}
         ⟨pcS, nS, h.timingCell (u.ref.dom 0), wS, scS, dsS, rfl, ?_⟩))))))))
       rw [hpcEq]
       exact hpcInv
-  | noise hfin htouches =>
+  | noise htouches =>
     refine ⟨hu0, ?_, allowed_emit_inout (base := base) (u := u) ?_⟩
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
         ⟨_, _, rfl⟩))))))))

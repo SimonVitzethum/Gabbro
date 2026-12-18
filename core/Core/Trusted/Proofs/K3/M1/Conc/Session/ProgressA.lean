@@ -112,11 +112,11 @@ theorem act_pc_next_sess {M : CodeModel} {txt : String}
     · cases hexec
       refine ⟨fun hbad => by omega, fun hbad => by omega, fun hbad => by omega,
         fun hbad => by omega, fun _ => rfl⟩
-  | env hfin houtStep =>
+  | env houtStep =>
     simp only [Option.some.injEq, reduceCtorEq] at he
   | spec hfin hout hstarted hended hpcEq hwin htrans =>
     simp only [Option.some.injEq, reduceCtorEq] at he
-  | noise hfin htouches =>
+  | noise htouches =>
     simp only [Option.some.injEq, reduceCtorEq] at he
   | glitch hfin hcpu hout hstarted hended =>
     rw [hc] at hcpu
@@ -136,7 +136,7 @@ theorem pc_preserved_sess {M : CodeModel} {txt : String}
     have hc0 := sess_ctx_eq_zero hu hstarted
     subst hc0
     exact absurd rfl (hnoact _ _ _ _ _ _)
-  | env hfin houtStep =>
+  | env houtStep =>
     rcases outsideStep_sess_class F hf hu.1 houtStep with
       (⟨c, m, rfl, hc0, -, -⟩ | rfl | ⟨l, rfl⟩)
     · subst hc0
@@ -144,7 +144,7 @@ theorem pc_preserved_sess {M : CodeModel} {txt : String}
     · exact absurd rfl hnocrash
     · rfl
   | spec hfin hout hstarted hended hpcEq hwin htrans => rfl
-  | noise hfin htouches => rfl
+  | noise htouches => rfl
   | glitch hfin hcpu hout hstarted hended =>
     rw [hc] at hcpu
     cases hcpu

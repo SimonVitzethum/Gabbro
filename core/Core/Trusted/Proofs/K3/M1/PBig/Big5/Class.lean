@@ -246,9 +246,9 @@ theorem pBig_ref_after_emit {code : Code} {decl : Decl} {h : Hw} {u : CSys} {e :
     rw [show List.foldl Step.apply u.ref (Option.toList _) = applyOpt u.ref _ from
       htoList _ _]
     rfl
-  | env hfin hout => rfl
+  | env hout => rfl
   | spec hfin hout hstarted hended hpcEq hwin htrans => rfl
-  | noise hfin htouches => rfl
+  | noise htouches => rfl
   | glitch hfin hcpu hout hstarted hended => rfl
 
 /-- The start state of machine A at `p_big` is the reference start state. -/

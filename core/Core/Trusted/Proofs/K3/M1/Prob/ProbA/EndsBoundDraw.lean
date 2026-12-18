@@ -66,7 +66,7 @@ theorem ends_expOf_le_draw {M : CodeModel} (hE : M.elaborate = elaborateText) {h
   have hc0 : c = 0 := by
     rcases hstep0 with hCStep | ⟨hve1, hve2⟩
     · cases hCStep with
-      | env hfin hout =>
+      | env hout =>
         exact started_eq_zero_core hinv0.1 hout.1
     · simp only [recvChoice] at hve1
       cases hve1

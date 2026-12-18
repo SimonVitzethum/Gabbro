@@ -221,7 +221,7 @@ theorem guess_class {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = fals
         obtain ⟨-, rfl, rfl, rfl, rfl, rfl, rfl⟩ := heq
         exact hL.2
       · intro m heq; cases heq
-  | env hfin hout =>
+  | env hout =>
     rcases outside_guess_class hf hcore hout with (⟨c, m, rfl, hc0, hl, hp⟩ | rfl | ⟨l, rfl⟩)
     · subst hc0
       refine ⟨invGuess_of_ctl_received hu' rfl (fun c => rfl)
@@ -256,7 +256,7 @@ theorem guess_class {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = fals
     · intro r vv d cell w rd heq
       cases heq
     · intro m heq; cases heq
-  | noise hfin htouches =>
+  | noise htouches =>
     refine ⟨invGuess_of_ctl_received hu' rfl (fun c => rfl) (fun p hp => hp) hcore, ?_, ?_⟩
     · intro r vv d cell w rd heq
       cases heq

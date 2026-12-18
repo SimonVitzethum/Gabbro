@@ -109,7 +109,7 @@ theorem sj_pc_preserved_zero {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults 
       hstarted with rfl | rfl
     · exact (hnoact _ _ _ _ _ _ rfl).elim
     · simp only [upd, show ¬ ((0 : Ctx) = 1) from Nat.zero_ne_one, ↓reduceIte]
-  | env hfin hout =>
+  | env hout =>
     rename_i r
     rcases sj_outside_class hf ⟨href, hpcDisj, hcorr1, hcorr2, hcorr3, hpc1, hpcOther,
       hctlInv⟩ hout with (⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩)
@@ -120,7 +120,7 @@ theorem sj_pc_preserved_zero {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults 
       simp only [afterOutside]
   | spec hfin hout hstarted hended hpcEq hwin htrans =>
     rfl
-  | noise hfin htouches =>
+  | noise htouches =>
     rfl
   | glitch hfin hcpu hout hstarted hended =>
     rw [hc] at hcpu

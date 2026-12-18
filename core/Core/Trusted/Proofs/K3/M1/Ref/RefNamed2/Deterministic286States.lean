@@ -194,7 +194,7 @@ theorem r286_step_fault {M : CodeModel} (hE : M.elaborate = elaborateText) {h : 
     (hfaults : h.faults = true) :
     CStep (M.code r286) (M.decl r286) h (r286U2 (M := M)) r286LabFault (r286XF (M := M)) := by
   have hstep0 := CStep.env (code := M.code r286) (decl := M.decl r286) (hw := h)
-    (u := r286U2 (M := M)) (r := .fault 0 9) (Or.inl (r286_notFinal hE rfl rfl))
+    (u := r286U2 (M := M)) (r := .fault 0 9)
     ⟨hfaults, lt_of_lt_of_le (by omega : (9 : Nat) < 64) Nat.lt_two_pow_self.le⟩
   exact hstep0
 
