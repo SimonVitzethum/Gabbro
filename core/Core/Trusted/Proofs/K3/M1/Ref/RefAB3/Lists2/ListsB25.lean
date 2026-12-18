@@ -238,16 +238,16 @@ theorem k3m1_nv230_j16 {M : CodeModel} (hE : M.elaborate = elaborateText)
     intro l
     refine Or.inr ⟨rfl, fun u hu => ?_⟩
     unfold Execution.Updates Execution.WritesAt Execution.Zeroes Execution.Faults at hu
-    refine hu.elim (fun h => ?_) (fun h => ?_)
-      · refine h.elim (fun ha => ?_) (fun hd => ?_)
+    refine Or.elim hu (fun h => ?_) (fun h => ?_)
+      · refine Or.elim h (fun ha => ?_) (fun hd => ?_)
         · obtain ⟨hh, e, a, d, he, -, -⟩ := ha
           have hce := (hcase he).2
           simp only [reduceCtorEq] at hce
         · obtain ⟨l', w, hh, e, he, -, hew, -, -, -⟩ := hd
           have hce := (hcase he).2
           simp only [reduceCtorEq] at hce
-      · refine h.elim (fun hz => ?_) (fun hf => ?_)
-        · refine hz.elim (fun ha => ?_) (fun he2 => ?_)
+      · refine Or.elim h (fun hz => ?_) (fun hf => ?_)
+        · refine Or.elim hz (fun ha => ?_) (fun he2 => ?_)
           · obtain ⟨c, base, size, gen, owner, label, kind, purpose, du, ly, _shp, he, -, -, -⟩ := ha
             have hce := (hcase he).2
             simp only [reduceCtorEq] at hce
@@ -257,7 +257,6 @@ theorem k3m1_nv230_j16 {M : CodeModel} (hE : M.elaborate = elaborateText)
         · obtain ⟨v, hf⟩ := hf
           have hce := (hcase hf).2
           simp only [reduceCtorEq] at hce
-  have h0 : (M.decl r13).recover (fun _ => 0) = true := h16 0 rfl (fun _ => 0) himg
   have h0 : (M.decl r13).recover (fun _ => 0) = true := h16 0 rfl (fun _ => 0) himg
   have hrec : (M.decl r13).recover (fun _ => 0) = false := r13_recover_zero
   rw [hrec] at h0
