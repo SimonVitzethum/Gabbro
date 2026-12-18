@@ -466,9 +466,9 @@ theorem cstep_pm_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
   | noise htouches =>
     refine ⟨⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv, hspw⟩, ?_, ?_⟩
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-        (Or.inr (Or.inr (Or.inr ⟨_, _, rfl⟩)))))))))))
+        (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩))))))))))))
     · exact pm_allowed_emit (u := u) (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, _, rfl⟩))))))))))))
+        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩)))))))))))))
   | glitch hfin hcpu hout hstarted hended =>
     rw [hc] at hcpu
     cases hcpu
