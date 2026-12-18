@@ -167,6 +167,8 @@ theorem visible_read {dom : Ctx → Domain} {run : Run} {i j : Nat} (hij : i < j
       refine ⟨?_, ?_⟩
       · rw [hget i hil hij]
         simp only [hri]
+        rw [Bool.or_eq_true]
+        left
         show (e1.kind.writes && decide (e1.loc = e1.loc)) = true
         rw [hw, decide_eq_true rfl]
         rfl
@@ -295,6 +297,7 @@ theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
         | fault l v => exact (hc0 hs.symm).elim
         | noise cell w => exact (hc0 hs.symm).elim
         | writeBack l => exact (hc0 hs.symm).elim
+        | drainDev l => exact (hc0 hs.symm).elim
         | _ => rfl
       exact Hb.sw (Or.inr (Or.inr (Or.inl ⟨c, c', d, _, hij, ev_of_run hI, ev_of_run hJ, (ctx_of_run hR hJ).trans hs,
         by rw [readStep_ofHw]; exact hof⟩)))
