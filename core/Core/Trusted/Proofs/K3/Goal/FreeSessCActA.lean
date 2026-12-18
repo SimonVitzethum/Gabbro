@@ -69,7 +69,7 @@ theorem cstep_sessGenFree_act {M : CodeModel} {txt : String}
   obtain (⟨hpc, hi⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩) :=
     F.instrCases _ _ hinstr
   · have hisend : i = .send 0 2 0 0 false none := by
-      rw [hi]
+      rw [hi]; rfl
     subst hisend
     cases hexec
     set d := h.dur (.send 0 2 0 0 false none)

@@ -262,6 +262,13 @@ theorem memRefInv_after_emit_take {base : Nat} {u : CSys} {e : Option CEv}
     · exact memRefInv_tick href 0 d false
     · exact memRefInv_tick href 0 d false
 
+  · have hemit : CEv.emit (some (.env (.drainDev l))) = [.drainDev l] := rfl
+    rw [hemit] at hn ⊢
+    have hn2 : n ≤ 1 := hn
+    rcases (show n = 0 ∨ n = 1 by omega) with rfl | rfl
+    · exact href
+    · exact memRefInv_drainDev href l
+
 /-- The reference invariant after any prefix of the emitted run of a `p_mem` run. -/
 theorem memRefInv_after_take_emitted {M : CodeModel} {txt : String} {base : Nat}
     (F : MemFacts M txt base) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) :
