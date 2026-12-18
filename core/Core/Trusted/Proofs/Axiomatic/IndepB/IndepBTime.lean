@@ -36,7 +36,6 @@ theorem xTime_cases : ∀ i (e : Ev), xTime.event i = some e →
   interval_cases i
   · exact Or.inl ⟨rfl, (Option.some.inj h').symm⟩
   · exact Or.inr ⟨rfl, (Option.some.inj h').symm⟩
-  · exact Or.inr ⟨rfl, (Option.some.inj h').symm⟩
 
 /-- Membership in the time list is the allocation or the comparison. -/
 theorem xTime_mem_cases : ∀ {e : Ev}, e ∈ evsT →
