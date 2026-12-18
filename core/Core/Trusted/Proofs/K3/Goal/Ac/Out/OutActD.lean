@@ -170,6 +170,9 @@ theorem out_act_free_late {hw : Hw} (hpw : hw.pageWords ≠ 0)
           Bool.false_and, ↓reduceIte, Nat.or_zero, Nat.zero_or]
         rfl
       cases hexec
+      have hpcv : (upd u.ctl 0 (((u.ctl 0).atJoin (elaborateText p_out)).next) 0).pc =
+          25 := by
+        change (u.ctl 0).pc + 1 = 25; omega
       have hauth : authMsg u.ref 0 ((u.ctl 0).atJoin (elaborateText p_out)) none = none :=
         rfl
       rw [hlab0, hauth, Bool.false_and]
@@ -177,24 +180,25 @@ theorem out_act_free_late {hw : Hw} (hpw : hw.pageWords ≠ 0)
           ⟨(u.ctl 0).reg 0, 0, (u.ctl 0).reg 0⟩ 0 false none) 0 _ (Instr.send 0 0 0 0 false none).readsArrival,
         fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
         hendedOther, ctlBook_next (ctlBook_atJoin hbook), ?_, (fun _ => by exact (atJoin_reg (code := elaborateText p_out) 3).trans (hreg3f (by omega))),
-        (fun h => by rcases h with h | h <;> change (u.ctl 0).pc + 1 = _ at h <;> omega),
-        (fun h => by change (u.ctl 0).pc + 1 = _ at h; omega),
+        (fun h => by rcases h with h | h <;> simp only [hpcv] at h <;> omega),
+        (fun h => by simp only [hpcv] at h; omega),
         fun _ => ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩⟩,
         Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
           ⟨(u.ctl 0).reg 0, _, _, _, _, _, rfl, hpc, rfl⟩)))))))⟩
       · show CtlBook (upd u.ctl 0 _ c); rw [updAtOther _ _ hc]; exact (hother c hc).2
-      ·         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (by change (u.ctl 0).pc + 1 = 25; omega))))))))))))))))))
-      · intro h; change (u.ctl 0).pc + 1 = _ at h; omega
-      · intro h; change (u.ctl 0).pc + 1 = _ at h; omega
+      · rw [hpcv]
+        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr rfl))))))))))))))))
+      · intro h; simp only [hpcv] at h; omega
+      · intro h; simp only [hpcv] at h; omega
       · intro h
-        rcases h with h | h | h | h | h <;> change (u.ctl 0).pc + 1 = _ at h <;> omega
+        rcases h with h | h | h | h | h <;> simp only [hpcv] at h <;> omega
       · intro h
-        rcases h with h | h <;> change (u.ctl 0).pc + 1 = _ at h <;> omega
-      · intro h; change (u.ctl 0).pc + 1 = _ at h; omega
-      · intro h; change (u.ctl 0).pc + 1 = _ at h; omega
+        rcases h with h | h <;> simp only [hpcv] at h <;> omega
+      · intro h; simp only [hpcv] at h; omega
+      · intro h; simp only [hpcv] at h; omega
       · intro h
-        rcases h with h | h | h <;> change (u.ctl 0).pc + 1 = _ at h <;> omega
+        rcases h with h | h | h <;> simp only [hpcv] at h <;> omega
     · -- jump at `25`
       rw [hpc, out_instr25] at hinstr
       simp only [Option.some.injEq] at hinstr
