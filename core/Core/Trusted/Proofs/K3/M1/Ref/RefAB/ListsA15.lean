@@ -240,11 +240,14 @@ theorem r5_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
         some ⟨0, 1, 7⟩
       rw [updAtSelf, hreg3v4]; simp only [newestReceived, hrecvlist]
       rfl
-    have hmsgLab5 : (v5.ctl 0).msgLab 4 = 0 := by
+    have hmsgLab5 : (v5.ctl 0).msgLab 4 = 1 := by
       rw [hvctl5]; show upd ((v4.ctl 0).atJoin (M.code r5)).msgLab 4
-          (joinLabel (((v4.ctl 0).atJoin (M.code r5)).lab 3)
-            (((v4.ctl 0).atJoin (M.code r5)).ctlLab)) 4 = 0
-      rw [updAtSelf, hlab3v4, hctlLabV4, joinLabel_zero_left]
+          (joinLabel (joinLabel (((v4.ctl 0).atJoin (M.code r5)).lab 3)
+            ((newestReceived v4.ref 0 (((v4.ctl 0).atJoin (M.code r5)).reg 3)).elim 0
+              Msg.label)) (((v4.ctl 0).atJoin (M.code r5)).ctlLab)) 4 = 1
+      rw [updAtSelf, hlab3v4, hctlLabV4, hreg3v4]
+      simp only [newestReceived, hrecvlist]
+      rfl
     have hstart5' : v5.ref.started 0 = true := by rw [href5]; exact hstart4
     have hend5 : v5.ref.ended 0 = false := by rw [href5]; exact hend4
     have hinstr4 : (M.code r5).instr (v5.ctl 0).pc = some (.msgPayload 2 4) := by
@@ -272,7 +275,7 @@ theorem r5_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
         (not_codeFinal_of hstart5' hend5 hout0) hout0 hstart5' hend5 hinstr4 hexec4
       have hmsgL : ((v5.ctl 0).atJoin (M.code r5)).msg 4 = some ⟨0, 1, 7⟩ :=
         (ctl_atJoin_fields_gen (M.code r5)).2.2.2.2.1 4 |>.trans hmsg5
-      have hmsgLabL : ((v5.ctl 0).atJoin (M.code r5)).msgLab 4 = 0 :=
+      have hmsgLabL : ((v5.ctl 0).atJoin (M.code r5)).msgLab 4 = 1 :=
         (ctl_atJoin_fields_gen (M.code r5)).2.2.2.2.2.2.2.1 4 |>.trans hmsgLab5
       have hlab6 : (v6.ctl 0).lab 2 = 1 := by
         rw [hvctl6]; show upd ((v5.ctl 0).atJoin (M.code r5)).lab 2
@@ -281,8 +284,8 @@ theorem r5_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
               (((v5.ctl 0).atJoin (M.code r5)).msgLab 4))
               (((v5.ctl 0).atJoin (M.code r5)).ctlLab)) 2 = 1
         rw [updAtSelf, hmsgL, hmsgLabL, hctlLabV5]
-        show joinLabel (joinLabel 1 0) 0 = 1
-        simp only [joinLabel, Nat.or_zero]
+        show joinLabel (joinLabel 1 1) 0 = 1
+        rfl
       have hreg26 : (v6.ctl 0).reg 2 = 7 := by
         rw [hvctl6]; show upd ((v5.ctl 0).atJoin (M.code r5)).reg 2
             ((((v5.ctl 0).atJoin (M.code r5)).msg 4).elim 0 Msg.payload % 2 ^ 64) 2 = 7

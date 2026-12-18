@@ -232,7 +232,7 @@ theorem cstep_mem_act {M : CodeModel} {txt : String} {base : Nat}
       unfold cellLabel
       rw [hcellsb]
       dsimp only
-      rw [if_pos hgenb]
+      rw [if_pos ⟨hgenb, by rw [hstateb]; decide⟩]
       exact (hr6 b cellb hcellsb).2.2.1
     have hlabel : joinLabel (joinLabel (cellLabel u.ref ⟨b, g, true⟩)
         (((u.ctl 0).atJoin (M.code txt)).lab 4))
