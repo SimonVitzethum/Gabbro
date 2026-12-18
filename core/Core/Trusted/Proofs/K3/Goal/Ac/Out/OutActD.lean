@@ -88,7 +88,7 @@ theorem out_act_free_late {hw : Hw} (hpw : hw.pageWords ≠ 0)
         halign2, hbnd⟩ := hprog
       cases hexec
       rw [hreg3a, hshp0, hcap1a]
-      refine ⟨⟨outRefInv_tick (outRefInv_share href0 rfl ⟨cell, hcells, hgen.symm, hstate⟩)
+      refine ⟨⟨outRefInv_tick (@outRefInv_share hw u.ref href0 0 1 ⟨b, g, true⟩ rfl ⟨cell, hcells, hgen.symm, hstate⟩)
           0 _ (Instr.share 1 3).readsArrival,
         fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
         hendedOther, ctlBook_next (ctlBook_atJoin hbook), ?_, ?_, ?_, ?_,
