@@ -36,6 +36,7 @@ def Ev.timing : Ev → Bool
   | .spec .. => true
   | .noise .. => true
   | .writeBack .. => true
+  | .drainDev .. => true
   | _ => false
 
 /-- `es`: program-order events of context `c` in `x` except crashes and timing events, each read through `f`. -/
