@@ -404,12 +404,11 @@ theorem out_act_free_early {hw : Hw} (hpw : hw.pageWords ≠ 0)
               rcases h with h | h <;> change (u.ctl 0).pc + 1 = _ at h <;> omega
             obtain ⟨b, g, hcap1, hprog⟩ := hphase'.2.2.2.1 h'
             exact ⟨b, g, hcap1, hprog⟩),
-          ?_, ?_, ?_⟩⟩,
+          (fun h => by change (u.ctl 0).pc + 1 = _ at h; omega),
+          (fun h => by change (u.ctl 0).pc + 1 = _ at h; omega), ?_⟩⟩,
         Or.inl ⟨_, _, _, _, _, rfl⟩⟩
       · show CtlBook (upd u.ctl 0 _ c); rw [updAtOther _ _ hc]; exact (hother c hc).2
       ·         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (by change (u.ctl 0).pc + 1 = 16; omega))))))))))
-      · intro h; change (u.ctl 0).pc + 1 = _ at h; omega
-      · intro h; change (u.ctl 0).pc + 1 = _ at h; omega
       · intro h
         rcases h with h | h | h <;> change (u.ctl 0).pc + 1 = _ at h <;> omega
 
