@@ -43,6 +43,7 @@ theorem allowed_access_ctx_mem {c : Ctx} {v : Cap} {ev : Event} {a : Option Msg}
   · cases h
   · cases h
   · cases h
+  · cases h
 
 /-- An allowed step is no wrap. -/
 theorem allowed_ne_wrap_mem {r : Step} (hr : AllowedStepMem r) {c : Ctx} {key : Cap}
