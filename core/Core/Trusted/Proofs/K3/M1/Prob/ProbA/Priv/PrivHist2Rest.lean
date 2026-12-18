@@ -70,7 +70,7 @@ theorem priv_hist_facts_step_none_pcEnd {M : CodeModel} (hE : M.elaborate = elab
       ((actChoice (elaborateText p_priv) hw (lastState (M.init p_priv) h0) 0).2.ref.ended 0 = false) ∨
     (((actChoice (elaborateText p_priv) hw (lastState (M.init p_priv) h0) 0).2.ctl 0).pc = 35 ∧
       ((actChoice (elaborateText p_priv) hw (lastState (M.init p_priv) h0) 0).2.ref.ended 0 = true ∧
-        actsCount 0 (h0 ++ [actChoice (elaborateText p_priv) hw (lastState (M.init p_priv) h0) 0]) = 26)) := by
+        actsCount 0 (h0 ++ [actChoice (elaborateText p_priv) hw (lastState (M.init p_priv) h0) 0]) = 26))) := by
   set u := lastState (M.init p_priv) h0 with hu
   obtain ⟨i, hi⟩ := priv_instr_exists_of_inv hf hc hinv hcond.2
   obtain ⟨r, vv, dd, cell, w, rd, hrdef, hf1⟩ := priv_actChoice_form hi
