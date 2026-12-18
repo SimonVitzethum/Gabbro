@@ -73,40 +73,32 @@ theorem execsB_append_one {M : CodeModel} {p : String} {h : Hw}
             (∃ cell w, q.2 = .touch c cell w) ∨
             (∃ pc n cell w sc ds, q.2 = .spec c pc n cell w sc ds) ∨
             ∃ pc r v hh, q.2 = .glitch c pc r v hh)) ∧
-       ((M.decl p).outside c = true → ∀ q ∈ evs,
-          (∃ m, q.2 = .recv c m) ∨ (∃ hh e, q.2 = .access hh e none 0 ∧
-            e.kind = .write ∧ e.order = .rlx ∧ e.label = 0 ∧
-            (h.confined c = true →
-              (Execution.ofList (evList y ++ tail) (M.initDom p) none).Holds c hh q.1 ∧
-              hh.write = true ∧
-              (∀ r c' h', r < q.1 →
-                (Execution.ofList (evList y ++ tail) (M.initDom p) none).event r =
-                  some (.revoke c' h') → ¬ (h'.base = hh.base ∧ h'.gen = hh.gen)) ∧
-              ∃ n c' size o lb k pu du ly shp,
-                (Execution.ofList (evList y ++ tail) (M.initDom p) none).event n =
-                  some (.alloc c' hh.base size hh.gen o lb k pu du ly shp) ∧
-                OnPages h hh.base size e.loc ∧
-                (hh.base ≤ e.loc → e.loc < hh.base + size →
-                  ly (e.loc - hh.base) = some (e.ty, e.width)))) ∨
-          q.2 = .crash ∨
-          (∃ base size gen owner label purpose, q.2 = .alloc c base size gen owner
-              label .data purpose 0 (rawLayout size) label ∧
-            (∀ b n, (Execution.ofList (evList y ++ tail) (M.initDom p) none).durRegion =
-              some (b, n) → base + size ≤ b ∨ b + n ≤ base) ∧
-            0 < size ∧ base % h.pageWords = 0 ∧ size % h.pageWords = 0 ∧
-            base + size ≤ 2 ^ 64 ∧
-            gen = (((Execution.ofList (evList y ++ tail) (M.initDom p) none).cellsAt
-              q.1 base).elim 0 fun cc => cc.2.1 + 1)) ∨
-          (∃ d hh shp, q.2 = .grant c d hh none shp ∧ (M.decl p).outside d = false ∧
-            (M.decl p).device d = false ∧
-            (Execution.ofList (evList y ++ tail) (M.initDom p) none).Holds c hh q.1 ∧
-            (Execution.ofList (evList y ++ tail) (M.initDom p) none).LiveAt q.1 hh.base
-              hh.gen) ∨
-          (∃ d hh shp, q.2 = .share c d hh shp ∧ (M.decl p).outside d = false ∧
-            (M.decl p).device d = false ∧
-            (Execution.ofList (evList y ++ tail) (M.initDom p) none).Holds c hh q.1 ∧
-            (Execution.ofList (evList y ++ tail) (M.initDom p) none).LiveAt q.1 hh.base
-              hh.gen)))) :
+       ((M.decl p).outside c = true → ∀ q ∈ evs, (∃ m, q.2 = .recv c m) ∨ (∃ h e, q.2 = .access h e none 0 ∧
+      (e.kind = .write ∨ e.kind = .read) ∧ e.order = .rlx ∧ e.label = 0 ∧ (h.confined c = true → (Execution.ofList (evList y ++ tail) (M.initDom p) none).Holds c h q.1 ∧ (e.kind = .write → h.write = true) ∧
+        ((∀ r c' h', r < q.1 → (Execution.ofList (evList y ++ tail) (M.initDom p) none).event r = some (.revoke c' h') → ¬ (h'.base = h.base ∧ h'.gen = h.gen)) ∨
+        (h.iommuFlushOnRevoke = false ∧ ∃ r c' h', r < q.1 ∧ (Execution.ofList (evList y ++ tail) (M.initDom p) none).event r = some (.revoke c' h') ∧ h'.base = h.base ∧ h'.gen = h.gen ∧
+          ∀ f, r < f → f < q.1 → (Execution.ofList (evList y ++ tail) (M.initDom p) none).event f ≠ some (.flushDev c h.base h.gen))) ∧
+        ∃ n c' size o lb k pu du ly shp, (Execution.ofList (evList y ++ tail) (M.initDom p) none).event n = some (.alloc c' h.base size h.gen o lb k pu du ly shp) ∧
+          OnPages h h.base size e.loc)) ∨
+      (∃ h e, q.2 = .devWrite h e ∧ e.kind = .write ∧ h.dmaCoherent = false ∧ e.order = .rlx ∧ e.label = 0 ∧
+        (h.confined c = true → (Execution.ofList (evList y ++ tail) (M.initDom p) none).Holds c h q.1 ∧ h.write = true ∧
+        ((∀ r c' h', r < q.1 → (Execution.ofList (evList y ++ tail) (M.initDom p) none).event r = some (.revoke c' h') → ¬ (h'.base = h.base ∧ h'.gen = h.gen)) ∨
+        (h.iommuFlushOnRevoke = false ∧ ∃ r c' h', r < q.1 ∧ (Execution.ofList (evList y ++ tail) (M.initDom p) none).event r = some (.revoke c' h') ∧ h'.base = h.base ∧ h'.gen = h.gen ∧
+          ∀ f, r < f → f < q.1 → (Execution.ofList (evList y ++ tail) (M.initDom p) none).event f ≠ some (.flushDev c h.base h.gen))) ∧
+        ∃ n c' size o lb k pu du ly shp, (Execution.ofList (evList y ++ tail) (M.initDom p) none).event n = some (.alloc c' h.base size h.gen o lb k pu du ly shp) ∧
+          OnPages h h.base size e.loc)) ∨
+        q.2 = .crash ∨
+      (∃ base size gen owner label purpose,
+        q.2 = .alloc c base size gen owner label .data purpose 0 (rawLayout size) label ∧
+        (∀ b n, (Execution.ofList (evList y ++ tail) (M.initDom p) none).durRegion = some (b, n) → base + size ≤ b ∨ b + n ≤ base) ∧
+        0 < size ∧ base % h.pageWords = 0 ∧ size % h.pageWords = 0 ∧ base + size ≤ 2 ^ 64 ∧
+        gen = (((Execution.ofList (evList y ++ tail) (M.initDom p) none).cellsAt q.1 base).elim 0 fun c => c.2.1 + 1)) ∨
+      (∃ d h shp, q.2 = .grant c d h none shp ∧ (M.decl p).outside d = false ∧ (M.decl p).device d = false ∧ (Execution.ofList (evList y ++ tail) (M.initDom p) none).Holds c h q.1 ∧
+        (Execution.ofList (evList y ++ tail) (M.initDom p) none).LiveAt q.1 h.base h.gen) ∨
+      (∃ d h shp, q.2 = .share c d h shp ∧ (M.decl p).outside d = false ∧ (M.decl p).device d = false ∧ (Execution.ofList (evList y ++ tail) (M.initDom p) none).Holds c h q.1 ∧
+        (Execution.ofList (evList y ++ tail) (M.initDom p) none).LiveAt q.1 h.base h.gen) ∨
+      (∃ c' hs, q.2 = .preempt c c' hs ∧ (M.decl p).outside c' = false) ∨
+      (∃ l g, q.2 = .flushDev c l g)))) :
     M.execsB p h (Execution.ofList (evList y ++ tail) (M.initDom p) none) ∧
     y.Extends (Execution.ofList (evList y ++ tail) (M.initDom p) none) ∧
     (∀ i, y.size ≤ i →
