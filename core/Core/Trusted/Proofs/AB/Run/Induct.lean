@@ -131,7 +131,7 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
             rw [← Option.some.inj he']
             exact not_mine hcc rfl
         | access o cap ev a dur =>
-          obtain ⟨hout, _, hctxo, _⟩ := ho
+          obtain ⟨hout, _, _, hctxo, _⟩ := ho
           have hoc : o ≠ c := fun h => by rw [h, hc] at hout; cases hout
           refine simInv_other (fun e' he' => ?_) rfl rfl hinv
           rw [he] at he'
@@ -172,6 +172,35 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
           rw [he] at he'
           rw [← Option.some.inj he']
           exact not_mine_hw rfl rfl
+        | preempt o c' =>
+          have hout := ho.1
+          have hoc : o ≠ c := fun h => by rw [h, hc] at hout; cases hout
+          refine simInv_other (fun e' he' => ?_) rfl rfl hinv
+          rw [he] at he'
+          rw [← Option.some.inj he']
+          exact not_mine hoc rfl
+        | devWrite o via ev =>
+          obtain ⟨hout, _, _, hctxo, _⟩ := ho
+          have hoc : o ≠ c := fun h => by rw [h, hc] at hout; cases hout
+          refine simInv_other (fun e' he' => ?_) rfl rfl hinv
+          rw [he] at he'
+          rw [← Option.some.inj he']
+          refine not_mine ?_ rfl
+          show ev.ctx ≠ c
+          rw [hctxo]
+          exact hoc
+        | drainDev l =>
+          refine simInv_other (fun e' he' => ?_) rfl rfl hinv
+          rw [he] at he'
+          rw [← Option.some.inj he']
+          exact not_mine_hw rfl rfl
+        | flushDev o loc gen =>
+          have hout := ho.1
+          have hoc : o ≠ c := fun h => by rw [h, hc] at hout; cases hout
+          refine simInv_other (fun e' he' => ?_) rfl rfl hinv
+          rw [he] at he'
+          rw [← Option.some.inj he']
+          exact not_mine hoc rfl
         | _ => exact (ho : False).elim
     | @spec c' pc n w ds sc _ hout hst' hend' hfc hbound htr =>
       obtain ⟨hτl, hrun, hdrop'⟩ := drop_cons (hdrop : run.drop τ = .spec c' pc n _ w sc ds :: emitted CEv.emit es)
