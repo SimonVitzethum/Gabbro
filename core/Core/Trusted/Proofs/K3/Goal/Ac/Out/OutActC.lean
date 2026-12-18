@@ -164,7 +164,6 @@ theorem out_act_free_mid {hw : Hw} (hpw : hw.pageWords ≠ 0)
           refine ⟨?_, ?_⟩
           · show upd ((u.ctl 0).atJoin (elaborateText p_out)).reg 9 (1 % 2 ^ 64) 9 = 1
             rw [updAtSelf]
-            exact Nat.mod_eq_of_lt (by omega)
           · refine ⟨_, (u.ref.cells _).elim 0 (fun x => x.gen + 1), ?_, ?_, ?_⟩
             · show upd ((u.ctl 0).atJoin (elaborateText p_out)).cap 1 _ 1 = _
               rw [updAtSelf]
@@ -198,7 +197,8 @@ theorem out_act_free_mid {hw : Hw} (hpw : hw.pageWords ≠ 0)
           rcases h with h | h | h | h | h <;> change (u.ctl 0).pc + 1 = _ at h <;> omega
         · intro h
           rcases h with h | h <;> change (u.ctl 0).pc + 1 = _ at h <;> omega
-        · refine Or.inr ⟨?_, ?_⟩
+        · intro _
+          refine Or.inr ⟨?_, ?_⟩
           · show upd ((u.ctl 0).atJoin (elaborateText p_out)).reg 9 (0 % 2 ^ 64) 9 = 0
             rw [updAtSelf]
             exact Nat.mod_eq_of_lt (by omega)
