@@ -371,3 +371,5 @@ public import Core.Trusted.Proofs.K3.Goal.FreeSessC.FreeSessCGuaranteesA
 public import Core.Trusted.Proofs.K3.Goal.Ac.PrivNeA
 public import Core.Trusted.Proofs.K3.Goal.Ac.PrivLegsA
 public import Core.Trusted.Proofs.K3.Goal.Ac.PrivGuaranteesA
+
+public import Core.Trusted.Proofs.K3.M1.Inout.ProbSecureA2
