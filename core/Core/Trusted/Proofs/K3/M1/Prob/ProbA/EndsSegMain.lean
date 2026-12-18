@@ -193,7 +193,12 @@ theorem ends_segInv {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
                 | _ =>
                   cases hCStep with
                   | env hout =>
-                    simp only [OutsideStep] at hout
+                    simp only [OutsideStep] at hout <;> first
+                      | (rw [ends_decl_outside] at hout; cases hout.1)
+                      | (obtain ⟨c, ev, hm, -⟩ := hout.2
+                         have hpend : (lastState (M.init p_ends) h0).ref.devPending = [] := hinv0.1.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2
+                         rw [hpend] at hm
+                         cases hm)
               | spec c pc n cell w sc ds =>
                 cases hCStep with
                 | spec hfin hout hstarted hended hpcEq hwin htrans =>

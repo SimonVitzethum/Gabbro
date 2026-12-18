@@ -335,7 +335,12 @@ theorem endsB_le_of_step_nondraw {hw : Hw} (hf : hw.faults = false) (hc : hw.cpu
         | _ =>
           cases hCStep with
           | env hout =>
-            simp only [OutsideStep] at hout
+            simp only [OutsideStep] at hout <;> first
+              | (rw [ends_decl_outside] at hout; cases hout.1)
+              | (obtain ⟨c, ev, hm, -⟩ := hout.2
+                 have hpend : u.ref.devPending = [] := hu.1.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2
+                 rw [hpend] at hm
+                 cases hm)
       | spec c pc n cell w sc ds =>
         cases hCStep with
         | spec hfin hout hstarted hended hpcEq hwin htrans =>
