@@ -122,7 +122,7 @@ theorem sess_transientB_transfer_append {M : CodeModel} {txt : String}
               pc := t2.pc + 1} (Instr.take 1 0) =
             t.touchOf {t with
               msg := (fun r => if r = 1 then some (j, msg) else t.msg r),
-              msgLab := (fun r => if r = 1 then joinLabel (t.lab 0) t.ctlLab else
+              msgLab := (fun r => if r = 1 then joinLabel (joinLabel (t.lab 0) msg.label) t.ctlLab else
                 t.msgLab r),
               pc := t.pc + 1} (Instr.take 1 0) := by
           show (⟨t2.pc, t2.pc + 1, 0, t2.reg, t2.reg, [t2.reg 0], msg.payload⟩ : Touch) =
@@ -188,7 +188,7 @@ theorem sess_transientB_transfer_append {M : CodeModel} {txt : String}
               pc := t2.pc + 1} (Instr.take 1 0) =
             t.touchOf {t with
               msg := (fun r => if r = 1 then none else t.msg r),
-              msgLab := (fun r => if r = 1 then joinLabel (t.lab 0) t.ctlLab else
+              msgLab := (fun r => if r = 1 then joinLabel (joinLabel (t.lab 0) msg.label) t.ctlLab else
                 t.msgLab r),
               pc := t.pc + 1} (Instr.take 1 0) := by
           show (⟨t2.pc, t2.pc + 1, 0, t2.reg, t2.reg, [t2.reg 0], 0⟩ : Touch) =
