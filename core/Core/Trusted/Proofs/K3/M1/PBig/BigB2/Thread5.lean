@@ -105,7 +105,7 @@ theorem genB_silent_5 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
          all_goals first
            | (exfalso; simp only [hpcv] at h; unfold GenCapRange at h; unfold GenCapRangeB at h
               rcases hnv with hnv | ⟨off, hnv, hj⟩
-              · omega
+              · try unfold TCtl.branched at hpcv <;> try dsimp only at hpcv <;> omega
               · rcases hj with hj | ⟨r, hj⟩ <;> cases hj <;> try unfold TCtl.branched at hpcv <;>
                 try dsimp only at hpcv <;> omega)
            | (refine hgenB _ (Or.inr ⟨8, ?_, ?_⟩) lb hl
@@ -136,7 +136,7 @@ theorem genB_silent_5 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
               assumption)
            | (exfalso; simp only [hpcv] at hpp; unfold LinkPair at hpp; unfold LinkPairB at hpp
               rcases hnv with hnv | ⟨off, hnv, hj⟩
-              · omega
+              · try unfold TCtl.branched at hpcv <;> try dsimp only at hpcv <;> omega
               · rcases hj with hj | ⟨r, hj⟩ <;> cases hj <;> try unfold TCtl.branched at hpcv <;>
                 try dsimp only at hpcv <;> omega))
 
@@ -229,7 +229,7 @@ theorem genB_silent_6 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
          all_goals first
            | (exfalso; simp only [hpcv] at h; unfold GenCapRange at h; unfold GenCapRangeB at h
               rcases hnv with hnv | ⟨off, hnv, hj⟩
-              · omega
+              · try unfold TCtl.branched at hpcv <;> try dsimp only at hpcv <;> omega
               · rcases hj with hj | ⟨r, hj⟩ <;> cases hj <;> try unfold TCtl.branched at hpcv <;>
                 try dsimp only at hpcv <;> omega)
            | (refine hgenB _ (Or.inr ⟨8, ?_, ?_⟩) lb hl
@@ -260,7 +260,7 @@ theorem genB_silent_6 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
               assumption)
            | (exfalso; simp only [hpcv] at hpp; unfold LinkPair at hpp; unfold LinkPairB at hpp
               rcases hnv with hnv | ⟨off, hnv, hj⟩
-              · omega
+              · try unfold TCtl.branched at hpcv <;> try dsimp only at hpcv <;> omega
               · rcases hj with hj | ⟨r, hj⟩ <;> cases hj <;> try unfold TCtl.branched at hpcv <;>
                 try dsimp only at hpcv <;> omega))
 
@@ -353,7 +353,7 @@ theorem genB_silent_7 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
          all_goals first
            | (exfalso; simp only [hpcv] at h; unfold GenCapRange at h; unfold GenCapRangeB at h
               rcases hnv with hnv | ⟨off, hnv, hj⟩
-              · omega
+              · try unfold TCtl.branched at hpcv <;> try dsimp only at hpcv <;> omega
               · rcases hj with hj | ⟨r, hj⟩ <;> cases hj <;> try unfold TCtl.branched at hpcv <;>
                 try dsimp only at hpcv <;> omega)
            | (refine hgenB _ (Or.inr ⟨8, ?_, ?_⟩) lb hl
@@ -384,7 +384,7 @@ theorem genB_silent_7 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
               assumption)
            | (exfalso; simp only [hpcv] at hpp; unfold LinkPair at hpp; unfold LinkPairB at hpp
               rcases hnv with hnv | ⟨off, hnv, hj⟩
-              · omega
+              · try unfold TCtl.branched at hpcv <;> try dsimp only at hpcv <;> omega
               · rcases hj with hj | ⟨r, hj⟩ <;> cases hj <;> try unfold TCtl.branched at hpcv <;>
                 try dsimp only at hpcv <;> omega))
 
@@ -477,7 +477,7 @@ theorem genB_silent_8 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
          all_goals first
            | (exfalso; simp only [hpcv] at h; unfold GenCapRange at h; unfold GenCapRangeB at h
               rcases hnv with hnv | ⟨off, hnv, hj⟩
-              · omega
+              · try unfold TCtl.branched at hpcv <;> try dsimp only at hpcv <;> omega
               · rcases hj with hj | ⟨r, hj⟩ <;> cases hj <;> try unfold TCtl.branched at hpcv <;>
                 try dsimp only at hpcv <;> omega)
            | (refine hgenB _ (Or.inr ⟨8, ?_, ?_⟩) lb hl
@@ -508,7 +508,7 @@ theorem genB_silent_8 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw
               assumption)
            | (exfalso; simp only [hpcv] at hpp; unfold LinkPair at hpp; unfold LinkPairB at hpp
               rcases hnv with hnv | ⟨off, hnv, hj⟩
-              · omega
+              · try unfold TCtl.branched at hpcv <;> try dsimp only at hpcv <;> omega
               · rcases hj with hj | ⟨r, hj⟩ <;> cases hj <;> try unfold TCtl.branched at hpcv <;>
                 try dsimp only at hpcv <;> omega))
 
