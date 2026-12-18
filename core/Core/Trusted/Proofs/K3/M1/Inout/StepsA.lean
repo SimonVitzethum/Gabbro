@@ -37,7 +37,7 @@ theorem cstep_inout_class {M : CodeModel} {txt : String} {base : Nat}
     exact cstep_inout_act F hf hc hu0 hout hstarted hended hinstr hexec
   | env houtStep =>
     rcases outsideStep_inout_class F hf href houtStep with
-      (⟨c, m, rfl, hc0, hl, hp⟩ | rfl | ⟨l, rfl⟩)
+      (⟨c, m, rfl, hc0, hl, hp⟩ | rfl | ⟨l, rfl⟩ | ⟨l, rfl⟩)
     · subst hc0
       have href2 : InoutRefInv (Step.apply u.ref (.recv 0 m)) :=
         inoutRefInv_recv href hl hp
@@ -110,6 +110,16 @@ theorem cstep_inout_class {M : CodeModel} {txt : String} {base : Nat}
       · exact hmsgMem
       · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩)))))))
       · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩)))))))
+    · have href2 : InoutRefInv (Step.apply u.ref (.drainDev l)) :=
+        inoutRefInv_drainDev href l
+      refine ⟨⟨href2, hpcInv, hpcOther, hctlInvFull, hbaseCorr, haftInv, ?_, ?_, hsendCorr⟩,
+        ?_, allowed_emit_inout (base := base) (u := u) ?_⟩
+      · exact htakenLe
+      · exact hmsgMem
+      · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+          ⟨l, rfl⟩)))))))))
+      · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+          ⟨l, rfl⟩)))))))))
   | spec hfin hout hstarted hended hpcEq hwin htrans =>
     have hc0 := inout_ctx_eq_zero hu0 hstarted
     subst hc0
