@@ -47,8 +47,8 @@ theorem out_store_not_memorySafeAt {hw : Hw} (hpw : hw.pageWords ≠ 0)
     (via := ⟨b, g, true⟩) (ev := ⟨0, .write, b, .sc, 7, none, 0, 0, 0⟩)
     (a := none) (d := d) (cell := cell) hcells rfl h
   rw [hlayout] at h0
-  simp only [rawLayout, hpw, ↓reduceIte] at h0
-  cases h0
+  simp only [rawLayout, Nat.pos_of_ne_zero hpw, ↓reduceIte] at h0
+  cases Option.some.inj h0
 
 /-- Counterexample 2: an outside access whose event declares a `(ty, width)`
     pair other than `(0, 1)` at the handle base is not memory safe in a state
@@ -67,7 +67,7 @@ theorem out_env_access_not_memorySafeAt {s : State} {c : Ctx} {cap : Cap} {ev : 
     (via := cap) (ev := ev) (a := none) (d := d) (cell := cell) hcells hloc h
   rw [hlayout] at h0
   simp only [rawLayout, hsize, ↓reduceIte] at h0
-  exact hbad (Option.some.inj h0.symm).symm
+  exact hbad (Option.some.inj h0.symm)
 
 /-- In every invariant state of `p_out` at address `14` (not ended), the store
     step the program executes there violates memory safety: the phase clause
