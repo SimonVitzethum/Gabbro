@@ -416,9 +416,17 @@ structure Os where
   maps : Nat → List Nat → Nat → Option (Nat × Nat) := fun _ _ _ => none
   /-- The mappings at an address the program passes. -/
   fixed : Nat → Bool := fun _ => false
-  /-- The host's scheduler is fair: a thread that can step again and again does step again and again
-      (row 19, `fair`; the progress legs on S name it through the contract, `OsOk.fairSched`). -/
+  /-- The platform owes fair runs (row 19, `fair`): this field is the named assumption and no step of
+      the machine reads it; every accepted text selects the row (`GabbroGoal`), its contract carries
+      the selection (`OsOk.fairSched`), so real runs are fair: a thread that can step again and again
+      does step again and again (`Fair`), and with the bound below (`BoundedFair`). The progress and
+      shares legs on S quantify over fair runs; the field names the host's duty that the runs it
+      produces are such runs, never a scheduler's semantics. -/
   fairSched : Bool := false
+  /-- The bound of the fair scheduler row 19 names: a thread that can step at every step of a stretch
+      of `fairBound` steps steps within it (`BoundedFair fairBound`), as the shares leg needs; the
+      contract duty (`OsOk.fairSched`) requires it positive where row 19 is selected. -/
+  fairBound : Nat := 0
   /-- The host's random service answers each input that asks a declared random question with a fresh draw,
       independent of every earlier answer and of the memory and mappings the host has seen, at the declared
       weights (row 17, `freshRandom`; `drawS`/`fillS` draw only under it, `OsOk.freshRandom`). -/

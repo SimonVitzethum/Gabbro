@@ -383,7 +383,8 @@ kinds, and only the first two kinds are premises of the promise at all:
   isolates it. A link row (`authenticLink`) states whether the wire into the program is authentic: without it
   the environment may delay, reorder, duplicate, discard and corrupt linked messages in flight (payload only,
   the label fixed), a sender's crash retracting nothing already sent; with it no message is forged on a fed
-  question, and linked messages arrive in the order sent, exactly once and uncorrupted. A memory row states that memory holds what was written only together with a hammering defence —
+  question at the context the wire names, and linked messages arrive in the order sent, exactly once and
+  uncorrupted. A memory row states that memory holds what was written only together with a hammering defence —
   in hardware, or guard rows between domains that the checker decides for the program's frame allocator
   (LOW-LEVEL-SYNTAX-PLAN §4.22); DRAM without one has no selectable row. Three further hardware
   facts are named fields with rows of their own, because legs rested on them silently: freshness of the
@@ -392,10 +393,12 @@ kinds, and only the first two kinds are premises of the promise at all:
   the runtime's bookkeeping intact (row `imageIntact`, kind 18), and fairness of hardware and host (row
   `fair`, kind 19). No leg assumes any of them without its row: the probabilistic legs bind once-per-ask
   only under `freshRandom` and otherwise quantify over every source, replaying ones included, and the
-  progress legs name `fair`. Rows come only from the text, and none is added for a program: the goal
-  requires every accepted text to select rows `7` and `18`, row `3` without a fault envelope, rows `5`,
-  `10`, `12` and `15` with a keyed operation or a key allocation, and row `17` with a declared random
-  question or guessing bound, so the `cpuFaults = false` and `faults = false` premises of the legs follow
+  progress legs quantify over fair runs themselves (with the bound row 19 names for the shares legs);
+  row 19 is the named assumption that real runs are fair, with that bound -- no step reads the field.
+  Rows come only from the text, and none is added for a program: the goal
+  requires every accepted text to select rows `7`, `18` and `19`, row `3` without a fault envelope, rows `5`,
+  `10`, `12` and `15` with a keyed operation or a key allocation, row `17` with a declared random
+  question or guessing bound, and row `20` with a declared connection or session, so the `cpuFaults = false` and `faults = false` premises of the legs follow
   from the visible rows through `rowsHold`.
 - The OS row (`os`, named per hosted platform): the declared contract of the host operating system of a hosted
   program — syscall semantics and scheduling fairness for the program's threads. On the hosted target the
@@ -679,7 +682,7 @@ interrupt delivery, devices, firmware, operating-system interfaces, float hardwa
 rows by name and never writes one (AGENTS.md §1: the user "chooses named assumptions" = selects rows). A row's
 vocabulary is hardware and environment entities only; it never mentions the program's functions or carriers
 except through regions granted to it. In the built catalogue the rows above are kinds 17 (`freshRandom`),
-  18 (`imageIntact`) and 19 (`fair`) beside kinds 0–16, and a text that selects a kind above 19 is refused.
+  18 (`imageIntact`) and 19 (`fair`) beside kinds 0–16, and a text that selects a kind above the last kind is refused.
   Satisfiability is proved jointly for the rows a platform uses. Hardware
 events in a run come only from rows. Same-address-space foreign code (`extern fn`) does not exist; in-image
 bindings are ordinary Gabbro functions.
@@ -867,8 +870,10 @@ taking the step or by a specified exit or cancellation.
 The promise is `¬ Hangs` for EVERY context, per-thread. `ClassProgress (progressClass E)` is proved in addition per checked
 progress class (`lock_free` constructs also give system-wide progress); it never replaces `¬ Hangs`. Fairness
 assumed of the environment is hardware only (cores step, interrupts are delivered): the named `fair` row
-(kind 19) on A and B and the `fairSched` field of the selected host contract on S, named by the progress
-legs, so progress is promised only where the row is selected. A kernel's
+(kind 19, selected by every accepted text, with the scheduler bound it names for the shares legs) on
+A and B and the `fairSched` field of the selected host contract on S name the platform's duty that
+real runs are fair; the progress legs quantify over fair runs themselves, and the composition legs
+over fair system runs, whose buffer delivery belongs to the fairness. A kernel's
 scheduler is code, never assumed. `WithinBounds` compares the cost, memory and stack determined by the run with the
 concrete bounds of `E`; for `timed` blocks §3.4 fixes which time observation `I` shares and where its values come
 from (catalogue rows). A numeric time bound holds only under a selected row with a guaranteed maximum
@@ -1348,9 +1353,10 @@ makes the current contents of its cell durable); a read in B returns the latest 
 crash since may have kept and sees no update that certainly holds after it, and a read that names no update
 sees none that certainly holds; crash consistency is a leg of both machines (in B: every durable contents a
 crash may fall back to satisfies the declared recovery invariant); over links, sessions run only in
-stretches after crashes of both ends (a crash of one end alone starts no new stretch, since the
-surviving end cannot see it), so after a single crash only label flow, deadlock-freedom after the last crash
-and, where the `authenticLink` row is selected, not-linked authenticity remain of the composition; the IOMMU engine caches translations like real hardware, so unmapping needs an invalidation and a
+  stretches after crashes of both ends (a crash of one end alone starts no new stretch, since the
+  surviving end cannot see it), so after a single crash only label flow, deadlock-freedom after the last crash
+  and, where both ends select the `authenticLink` row (row 20, which every text declaring a session
+  selects), not-linked authenticity remain of the composition; the IOMMU engine caches translations like real hardware, so unmapping needs an invalidation and a
 stale translation to a freed region is a memory-safety violation; the ideal run executes every private
 stretch of a context as one indivisible unit (a step is visible only when another context or the outside
 can see it: an access to a cell that was ever shared or an atomic access, synchronisation, the outside,

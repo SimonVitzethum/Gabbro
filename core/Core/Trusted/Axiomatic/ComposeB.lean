@@ -24,7 +24,9 @@ public import Core.Trusted.Runs.Compose
     its execution.
   Each end's view walks the session of the link; and, when the links go up a ranking of the programs, no
   group of contexts, each waiting for a linked message from the program of another member, is stuck after
-  the last crash: the executions extend, every send arriving and nothing crashing, until a member advances.
+  the last crash: the executions extend, every send arriving (unless a crash from the send on ends the
+  duty, `ArrivesB`) and nothing crashing, until a member advances. On fair chains (`SystemFairB`) no
+  group waits for ever after the last crash.
 -/
 
 @[expose] public section
@@ -201,6 +203,24 @@ def FairSysChainB (E : Nat → Execution → Prop) (qlabel : Nat → Nat → Nat
   ∀ k c, k < n → (∀ t, ∃ t', t ≤ t' ∧ EnabledSysB E qlabel auth n w (xs t') (dlvs t') k c) →
     ∀ t, ∃ t' e, t ≤ t' ∧ (xs (t' + 1) k).event (xs t' k).size = some e ∧ e.ctx = c ∧ e.acts = true
 
+/-- Every linked send of the chain arrives, unless a crash from the send on ends the duty: at chain
+    step `t` a send at event `i` of program `k` arrives at some later chain step, provided no program
+    crashes in an event the chain adds from `t` on (the analogue of A's `Broken` exception in
+    `BufferFair`: a loss in B is a send that never arrives, so only a crash can end the duty of a send
+    already made). -/
+def ArrivesB (w : Wiring) (n : Nat) (xs : Nat → Nat → Execution) (dlvs : Nat → DlvB) : Prop :=
+  ∀ t k i, (sendWire w (xs t) k i).isSome →
+    (∀ s, t ≤ s → ∀ k', k' < n → ∀ i', (xs t k').size ≤ i' → (xs s k').event i' ≠ some .crash) →
+    ∃ t' j, dlvs t' k i j = true
+
+/-- A chain of system executions is fair (`SystemFairB`): it is a strongly fair chain
+    (`FairSysChainB`) and every linked send arrives unless a crash from the send on ends the duty
+    (`ArrivesB`), as A's `SystemFair` on its runs with `Broken` as the exception. Delivery belongs
+    to fairness (row 19), not to a free premise beside it. -/
+def SystemFairB (E : Nat → Execution → Prop) (qlabel : Nat → Nat → Nat) (auth : Nat → Bool) (n : Nat)
+    (w : Wiring) (xs : Nat → Nat → Execution) (dlvs : Nat → DlvB) : Prop :=
+  FairSysChainB E qlabel auth n w xs dlvs ∧ ArrivesB w n xs dlvs
+
 /-- A system of `n` programs over links whose sessions they declare, in B: in every system execution, each
     end of every link sees the link walk its session in the stretches `endViewSeg` keeps; and, when the links
     go up a ranking of the programs, for every system execution in which every member of a group of contexts
@@ -236,8 +256,7 @@ def SystemKeptB (E : Nat → Execution → Prop) (codes : Nat → Code) (decls :
     ∀ k i j c m ch r a x, dlv k i j = true →
     (xs k).event i = some (.send c m ch r a) → wireOf w k ch = some x → Flows m.label ((decls x.prog).qlabel x.qid)) ∧
   (w.Ranked → ∀ xs dlvs, SysChainB E (fun k q => (decls k).qlabel q) (fun k => (hws k).authenticLink) n w xs dlvs →
-    FairSysChainB E (fun k q => (decls k).qlabel q) (fun k => (hws k).authenticLink) n w xs dlvs →
-    (∀ t k i, (sendWire w (xs t) k i).isSome → ∃ t' j, dlvs t' k i j = true) →
+    SystemFairB E (fun k q => (decls k).qlabel q) (fun k => (hws k).authenticLink) n w xs dlvs →
     ¬ ∃ (t₀ : Nat) (g : List (Nat × Ctx)), g ≠ [] ∧
       (∀ t, t₀ ≤ t → ∀ k i, k < n → (xs t₀ k).size ≤ i → (xs t k).event i ≠ some .crash) ∧ ∀ p ∈ g, p.1 < n ∧
       ((∃ p' ∈ g, (∀ t i msg, t₀ ≤ t → (xs t₀ p.1).size ≤ i → (xs t p.1).event i = some (.recv p.2 msg) →

@@ -14,9 +14,10 @@ public import Core.Trusted.Runs.Fair
   no message was delivered between the later crash and the stretch and no message for the link is in flight at the
   stretch's start (a lost message ends a stretch), the messages over every authentic link walk its session from the
   start state; a stretch after a crash of one end alone is no session stretch, since the surviving end cannot see
-  the crash. And, when the links go up a ranking (`Wiring.Ranked`), on fair runs no group of contexts waits for ever
-  after the last lost message or crash, each for a linked message from another member or a program whose receiver
-  has ended for ever (no cycle of waits).
+  the crash. And, when the links go up a ranking (`Wiring.Ranked`), on fair system runs (`SystemFair`:
+  fair per program and every buffered message delivered unless a loss or crash ends the duty) no group of
+  contexts waits for ever after the last lost message or crash, each for a linked message from another
+  member or a program whose receiver has ended for ever (no cycle of waits).
 -/
 
 @[expose] public section
@@ -94,7 +95,7 @@ inductive SysStep (codes : Nat → Code) (decls : Nat → Decl) (hws : Nat → H
       ((hws k).authenticLink = true → NotLinkedRecv w k e) →
       SysStep codes decls hws n w (u, buf) (only k e) (upd u k v, buf)
   | sendIns {u : Nat → CSys} {buf : Buffer} {k j : Nat} {e : Option CEv} {v : CSys} {c : Ctx} {m : Msg} :
-      k < n → CStep (codes k) (decls k) (hws k) (u k) e v → deliver (w.out k) e = some (j, c, m) →
+      k < n → j < n → CStep (codes k) (decls k) (hws k) (u k) e v → deliver (w.out k) e = some (j, c, m) →
       SysStep codes decls hws n w (u, buf) (only k e) (upd u k v, buf ++ [(j, c, m)])
   | deliverBuf {u : Nat → CSys} {buf buf' : Buffer} {j : Nat} {c : Ctx} {m : Msg} {v : CSys} :
       j < n → (j, c, m) ∈ buf → buf' = buf.erase (j, c, m) →
@@ -147,12 +148,24 @@ def Broken (w : Wiring) (n : Nat) (state : Nat → (Nat → CSys) × Buffer)
       (state (t + 1)).1 = (state t).1)
 
 /-- The buffer is fair: a message in flight at `t` in a run that is broken at no step from `t` on
-    arrives at some later step (as some message of its question; the environment's corruption may
-    have changed its payload meanwhile). -/
+    is delivered, this message itself (its payload unchanged; the delivery rewrites only its
+    label, to the receiver's declared label of its question), at some later step. A corruption of
+    its payload in flight makes the corrupted entry the message in flight from then on. -/
 def BufferFair (w : Wiring) (n : Nat) (state : Nat → (Nat → CSys) × Buffer)
     (label : Nat → Nat → Option CEv) : Prop :=
   ∀ t j c m, (j, c, m) ∈ (state t).2 → (∀ s, t ≤ s → ¬ Broken w n state label s) →
-    ∃ t', t ≤ t' ∧ ∃ m', label t' j = some (.env (.recv c m')) ∧ m'.qid = m.qid
+    ∃ t', t ≤ t' ∧ ∃ m', label t' j = some (.env (.recv c m')) ∧ m'.qid = m.qid ∧
+      m'.payload = m.payload
+
+/-- A system run is fair (`SystemFair`): every program's run is fair (`FairRun` per program) and the
+    buffer is fair (`BufferFair`: every message in flight is delivered, unless a loss or a crash
+    (`Broken`) from its sending on ends the duty). Buffer delivery belongs to fairness: it is part
+    of what row 19 (`fair` with its bound) names as the platform's duty on real runs, not a free
+    premise beside it. -/
+def SystemFair (codes : Nat → Code) (decls : Nat → Decl) (hws : Nat → Hw) (n : Nat) (w : Wiring)
+    (state : Nat → (Nat → CSys) × Buffer) (label : Nat → Nat → Option CEv) : Prop :=
+  (∀ k, k < n → FairRun (codes k) (decls k) (hws k) (fun t => (state t).1 k)
+    (fun t => label t k)) ∧ BufferFair w n state label
 
 /-- The session steps a system label makes on link `l`: a send of `a` on `ch₁` (direction `false`) or
     of `b` on `ch₂` (direction `true`), with the question its sender gave. Under an authentic buffer
@@ -228,8 +241,7 @@ def SystemKept (codes : Nat → Code) (decls : Nat → Decl) (hws : Nat → Hw) 
         ¬ (x.1 = l.a ∧ x.2.1 = l.c₁ ∧ x.2.2.qid = l.q₁)) →
       (∀ s, t0 ≤ s → s < t → label s l.a ≠ some (.env .crash) ∧ label s l.b ≠ some (.env .crash)) →
       walksSession ts 0 ((linkTrace l label t).drop (linkTrace l label t0).length) = true) ∧
-    (w.Ranked → (∀ k, k < n → FairRun (codes k) (decls k) (hws k) (fun t => (state t).1 k)
-        (fun t => label t k)) → BufferFair w n state label →
+    (w.Ranked → SystemFair codes decls hws n w state label →
       ¬ ∃ (t₀ : Nat) (g : List (Nat × Ctx)), g ≠ [] ∧ (∀ s, t₀ ≤ s → ¬ Broken w n state label s) ∧ ∀ p ∈ g,
         (∃ p' ∈ g, StuckOn w (codes p.1) p.1 p'.1 (fun t => (state t).1) label t₀ p.2) ∨
         (∃ p', StuckOn w (codes p.1) p.1 p' (fun t => (state t).1) label t₀ p.2 ∧

@@ -11,8 +11,10 @@ public import Core.Trusted.Platform.S.Prob
   (eight bytes, as A and B count a fault) has a fault-free run in which every context received and sent the
   same: exactly that when it detected no fault, at least that up to the point at which it detected a fault
   after one came when it detected one. Programs linked by sessions
-  they declare dually, each on its own S under the operating system that carries the links in order, keep
-  their sessions (the messages over a link walk it, as each end sees them) and progress: when the links go
+  they declare dually, each on its own S under the operating system that carries the links (in order,
+  exactly once and uncorrupted only where the receiving program's hardware carries the authentic-link
+  row, `authenticLink`), keep their sessions (the messages over a link walk it where both ends carry
+  that row, as each end sees them) and progress: when the links go
   up from lower to higher programs, a thread that has not exited advances again in an extension of the
   system run.
 -/
@@ -159,10 +161,12 @@ def CallersBelow (imgs : Nat → SImage) (w : List SLink) : Prop :=
     (imgs l.b).decl.session l.ch₂ = some (q', true, ts)
 
 /-- A system run: a run of each program (a link to an index outside the system has no program behind it: its
-    trace is empty and it delivers nothing), and an in-order delivery of linked sends: every delivered send
-    arrives as a receipt of the same value on the peer channel, sends on one channel arrive in order and with
-    no gap (a send on the channel arrives only after every earlier send on it, and later), every receipt
-    on a linked channel is a delivered send, and the system ran in one causal order (`rank`): each program's
+    trace is empty and it delivers nothing), and a delivery of linked sends: every delivered send
+    arrives as a receipt on the peer channel (of the same value where the receiving program's hardware
+    carries `authenticLink`), sends on one channel arrive in order and with no gap only where that row
+    holds at the receiver (a send on the channel whose receiver carries it arrives only after every
+    earlier send on it, and later), every receipt on a linked channel is a delivered send where that
+    row holds at the receiver, and the system ran in one causal order (`rank`): each program's
     steps in trace order and every delivered send before its receipt (as in A and B). -/
 def SysRun (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (n : Nat) (w : List SLink)
     (trs : Nat → STrace) (dlv : Nat → Nat → Option Nat) : Prop :=
@@ -283,17 +287,40 @@ def FairSysS (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (n :
       (th, a) ∈ s.flushing) →
     ∃ t' p, t ≤ t' ∧ trs (t' + 1) k = trs t' k ++ [p] ∧ (p.2 = .flushDone th a ∨ p.2 = .crash)
 
+/-- Every linked send of the chain arrives, unless a crash from the send on ends the duty: at chain
+    step `t` a send on a linked channel arrives at some later chain step, provided no program crashes
+    in a step the chain adds from `t` on (the analogue of A's `Broken` exception in `BufferFair` and
+    of `ArrivesB`: a loss on S is a send that never arrives, so only a crash can end the duty of a
+    send already made). -/
+def ArrivesS (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (n : Nat) (w : List SLink)
+    (trs : Nat → Nat → STrace) (dlvs : Nat → Nat → Nat → Option Nat) : Prop :=
+  ∀ t l e i v, l ∈ w → e ∈ l.ends → SendsOn (imgs e.1) (trs t e.1) i e.2.1 v →
+    (∀ s, t ≤ s → ∀ k, k < n → ∀ (st : SState) i', (trs t k).length ≤ i' →
+      (trs s k)[i']? ≠ some (st, SEv.crash)) →
+    ∃ t', (dlvs t' e.1 i).isSome
+
+/-- A chain of system runs is fair (`SystemFairS`): it is a strongly fair chain (`FairSysS`) and
+    every linked send arrives unless a crash from the send on ends the duty (`ArrivesS`), as A's
+    `SystemFair` on its runs and B's `SystemFairB` on its chains, with `Broken` (a crash, the only
+    loss a chain can show) as the exception. Delivery belongs to fairness (row 19), not to a free
+    premise beside it. -/
+def SystemFairS (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (n : Nat) (w : List SLink)
+    (trs : Nat → Nat → STrace) (dlvs : Nat → Nat → Nat → Option Nat) : Prop :=
+  FairSysS imgs oss hws n w trs dlvs ∧ ArrivesS imgs oss hws n w trs dlvs
+
 /-- The system kept on S: when every link is declared dually, in every system run, over every stretch
     between crashes of an end's program the messages over its link walk its session from the start state
-    again, as each end sees them (as in A and B, whatever the order of the links);
+    again, as each end sees them (as in A and B, whatever the order of the links), where both ends'
+    hardware carries `authenticLink`;
     and when moreover the links go up from lower to higher programs, a thread of a program that has not exited
     (in the state after the last step of its trace) advances again in an extension of the system run without a crash, a
     fault or a glitch
     that keeps every delivery, unless it waits on a link whose every send has arrived (`WaitsOnS`); and every group of
     threads that each wait on a link from another member's program (as A's and B's groups) has a member that
     advances in such an extension; and, as in A and B, when the links go up, on every fair infinite chain
-    of system runs in which nothing crashes and every linked send arrives in the end, no group of threads waits
-    for ever, each for a linked message from another member's program that no longer comes. -/
+    of system runs (`SystemFairS`: fair and every linked send arriving unless a crash from the send on
+    ends the duty) no group of threads waits for ever from a point after which nothing crashes, each
+    for a linked message from another member's program that no longer comes. -/
 def SystemKept (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (n : Nat) (w : List SLink) : Prop :=
   ((∀ l ∈ w, DualLink imgs l) → ∀ trs dlv, SysRun imgs oss hws n w trs dlv →
     (∀ l ∈ w, (hws l.a).authenticLink = true → (hws l.b).authenticLink = true →
@@ -317,10 +344,11 @@ def SystemKept (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (n
         (∀ k' (i : Nat) (s : SState) a v, k' < n → (trs k').length ≤ i → (trs' k')[i]? ≠ some (s, SEv.fault a v)) ∧
         (∀ k' (i : Nat) (s : SState) q r v, k' < n → (trs k').length ≤ i → (trs' k')[i]? ≠ some (s, SEv.glitch q r v)) ∧
         ∃ p ∈ g, ∃ i, (trs p.1).length ≤ i ∧ AdvancesAt (imgs p.1) (oss p.1) (hws p.1) (trs' p.1) i p.2))) ∧
-  (CallersBelow imgs w → ∀ trs dlvs, SysChainS imgs oss hws n w trs dlvs → FairSysS imgs oss hws n w trs dlvs →
-    (∀ t k (i : Nat) (s : SState), k < n → (trs t k)[i]? ≠ some (s, SEv.crash)) →
-    (∀ t, ∀ l ∈ w, ∀ e ∈ l.ends, ∀ i v, SendsOn (imgs e.1) (trs t e.1) i e.2.1 v → ∃ t', (dlvs t' e.1 i).isSome) →
-    ¬ ∃ (t₀ : Nat) (g : List (Nat × Nat)), g ≠ [] ∧ ∀ p ∈ g, p.1 < n ∧
+  (CallersBelow imgs w → ∀ trs dlvs, SysChainS imgs oss hws n w trs dlvs →
+    SystemFairS imgs oss hws n w trs dlvs →
+    ¬ ∃ (t₀ : Nat) (g : List (Nat × Nat)), g ≠ [] ∧
+      (∀ s, t₀ ≤ s → ∀ k, k < n → ∀ (st : SState) i, (trs t₀ k).length ≤ i →
+        (trs s k)[i]? ≠ some (st, SEv.crash)) ∧ ∀ p ∈ g, p.1 < n ∧
       ∃ p' ∈ g, (∀ t j q l v, t₀ ≤ t → (trs t₀ p.1).length ≤ j → (trs t p.1).input (imgs p.1) j p.2 q l v →
           ¬ ∃ lk ∈ w, ∃ e ∈ lk.ends, e.1 = p.1 ∧ e.2.1 = q ∧ e.2.2.1 = p'.1) ∧
         ∀ t, t₀ ≤ t → ∃ t', t ≤ t' ∧ WaitsOnS imgs oss hws w (trs t') (dlvs t') p.1 p'.1 p.2)
