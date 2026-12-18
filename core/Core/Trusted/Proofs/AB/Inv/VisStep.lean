@@ -351,7 +351,7 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
         have hploc : p0.2.1 = l' := decide_eq_true_iff.mp hpred
         obtain ⟨c1, l1, v1⟩ := p0
         subst hploc
-        obtain ⟨w, e, hw, hkind, hloc, hval, hmax⟩ := hv.pending l' c1 v1 hf
+        obtain ⟨w, _hh, e, hw, hkind, hloc, hval, hmax⟩ := hv.pending l' c1 v1 hf
         have hlt : w < evs.length := (List.getElem?_eq_some_iff.mp hw).1
         have hwr : e.kind.writes = true := hkind
         have hu : (updatesIn (evs ++ [readStep s evs (.drainDev l')] ) l'
@@ -389,7 +389,7 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
               | some e2 =>
                 cases e2 with
                 | devWrite h2 e' =>
-                  rcases hmax v e' hv1 hv' with h | h
+                  rcases hmax v h2 e' hv1 hv' with h | h
                   · rw [decide_eq_false h, Bool.and_false]
                   · cases hkw : e'.kind.writes with
                     | false => rfl
@@ -447,10 +447,10 @@ theorem visInv_step {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) (
         change ((c0, l, ev.value) :: s.devPending).find? (fun p => p.2.1 = l) = some (c, l, v) at hf
         rw [hf1] at hf
         cases hf
-        refine ⟨evs.length, ev, ?_, by rw [hdevw c0 via ev rfl]; rfl, rfl, rfl, ?_⟩
+        refine ⟨evs.length, _, ev, ?_, by rw [hdevw c0 via ev rfl]; rfl, rfl, rfl, ?_⟩
         · rw [get_snoc_eq]
           rfl
-        · intro w' e' hw' hev
+        · intro w' h' e' hw' hev
           have h2 := (List.getElem?_eq_some_iff.mp hev).1
           rw [length_snoc] at h2
           omega
@@ -459,13 +459,13 @@ theorem visInv_step {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) (
             some (c, l, v) at hf
           rw [List.find?_cons, if_neg (by rw [decide_eq_false hl]; exact Bool.false_ne_true)] at hf
           exact hf
-        obtain ⟨w, e, hw, hkind, hloc, hval, hmax⟩ := hv.pending l c v hf'
-        refine ⟨w, e, ?_, hkind, hloc, hval, ?_⟩
+        obtain ⟨w, _hh, e, hw, hkind, hloc, hval, hmax⟩ := hv.pending l c v hf'
+        refine ⟨w, _hh, e, ?_, hkind, hloc, hval, ?_⟩
         · rw [get_snoc_lt (List.getElem?_eq_some_iff.mp hw).1]
           exact hw
-        · intro w' e' hw' hev
+        · intro w' h' e' hw' hev
           by_cases hlt : w' < evs.length
-          · exact hmax w' e' hw' (by rw [get_snoc_lt hlt] at hev; exact hev)
+          · exact hmax w' h' e' hw' (by rw [get_snoc_lt hlt] at hev; exact hev)
           · have hlen : w' = evs.length := by
               have h2 := (List.getElem?_eq_some_iff.mp hev).1
               rw [length_snoc] at h2
@@ -505,13 +505,13 @@ theorem visInv_step {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) (
             some (c, l, v) at hf
           rw [hfind] at hf
           exact hf
-        obtain ⟨w, e, hw, hkind, hloc, hval, hmax⟩ := hv.pending l c v hf'
-        refine ⟨w, e, ?_, hkind, hloc, hval, ?_⟩
+        obtain ⟨w, _hh, e, hw, hkind, hloc, hval, hmax⟩ := hv.pending l c v hf'
+        refine ⟨w, _hh, e, ?_, hkind, hloc, hval, ?_⟩
         · rw [get_snoc_lt (List.getElem?_eq_some_iff.mp hw).1]
           exact hw
-        · intro w' e' hw' hev
+        · intro w' h' e' hw' hev
           by_cases hlt : w' < evs.length
-          · exact hmax w' e' hw' (by rw [get_snoc_lt hlt] at hev; exact hev)
+          · exact hmax w' h' e' hw' (by rw [get_snoc_lt hlt] at hev; exact hev)
           · have hlen : w' = evs.length := by
               have h2 := (List.getElem?_eq_some_iff.mp hev).1
               rw [length_snoc] at h2
@@ -523,13 +523,13 @@ theorem visInv_step {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) (
       cases hf
     | _ =>
       have hf' : s.devPending.find? (fun p => p.2.1 = l) = some (c, l, v) := hf
-      obtain ⟨w, e, hw, hkind, hloc, hval, hmax⟩ := hv.pending l c v hf'
-      refine ⟨w, e, ?_, hkind, hloc, hval, ?_⟩
+      obtain ⟨w, _hh, e, hw, hkind, hloc, hval, hmax⟩ := hv.pending l c v hf'
+      refine ⟨w, _hh, e, ?_, hkind, hloc, hval, ?_⟩
       · rw [get_snoc_lt (List.getElem?_eq_some_iff.mp hw).1]
         exact hw
-      · intro w' e' hw' hev
+      · intro w' h' e' hw' hev
         by_cases hlt : w' < evs.length
-        · exact hmax w' e' hw' (by rw [get_snoc_lt hlt] at hev; exact hev)
+        · exact hmax w' h' e' hw' (by rw [get_snoc_lt hlt] at hev; exact hev)
         · have hlen : w' = evs.length := by
             have h2 := (List.getElem?_eq_some_iff.mp hev).1
             rw [length_snoc] at h2

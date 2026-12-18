@@ -41,8 +41,10 @@ structure VisInv (s : State) (evs : List Ev) : Prop where
   durable : ∀ l, s.durable l = valueIn evs (durableUpdate s.durRegion evs l)
   labels : ∀ b, (s.cells b).map cellKey = lastKeyAt evs b evs.length
   pending : ∀ l c v, s.devPending.find? (fun p => p.2.1 = l) = some (c, l, v) →
-    ∃ (w : Nat) (e : Event), evs[w]? = some (Ev.devWrite _ e) ∧ e.kind.writes = true ∧ e.loc = l ∧ e.value = v ∧
-      ∀ (w' : Nat) (e' : Event), w < w' → evs[w']? = some (Ev.devWrite _ e') → e'.loc ≠ l ∨ e'.kind.writes ≠ true
+    ∃ (w : Nat) (h : Handle) (e : Event), evs[w]? = some (Ev.devWrite h e) ∧ e.kind.writes = true ∧
+      e.loc = l ∧ e.value = v ∧
+      ∀ (w' : Nat) (h' : Handle) (e' : Event), w < w' → evs[w']? = some (Ev.devWrite h' e') →
+        e'.loc ≠ l ∨ e'.kind.writes ≠ true
 
 theorem visibleUpdate_lt {dur : Option (Nat × Nat)} {evs : List Ev} {l : Loc} {u : Nat}
     (h : visibleUpdate dur evs l = some u) : u < evs.length :=
@@ -97,6 +99,8 @@ theorem valueIn_snoc {evs : List Ev} {e : Ev} {o : Option Nat} (h : ∀ u, o = s
         | none => rfl
         | some w =>
           have hwlt : w < u := (lastWhere_some hw).1
+          show (match (evs ++ [e])[w]? with | some (.devWrite _ ee) => some ee.value | _ => none).getD 0 =
+            (match evs[w]? with | some (.devWrite _ ee) => some ee.value | _ => none).getD 0
           rw [get_snoc_lt (hwlt.trans hlt)]
       | _ => rfl
 
