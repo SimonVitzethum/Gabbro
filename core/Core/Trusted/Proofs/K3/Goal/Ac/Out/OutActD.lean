@@ -40,7 +40,7 @@ theorem out_act_free_late {hw : Hw} (hpw : hw.pageWords ≠ 0)
       have hpcv : (v.ctl 0).pc = 22 := by
         change (u.ctl 0).pc + 1 = 22; omega
       have hphase21 := hphase'.2.2.2.2.2.2 (Or.inl hpc)
-      obtain ⟨b, g, hcap1, hprog, hheld0, -⟩ := hphase21
+      obtain ⟨b, g, hcap1, hprog, hheld0⟩ := hphase21
       refine ⟨⟨outRefInv_tick href0 0 d rd,
         fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
         hendedOther, ctlBook_set_next (ctlBook_atJoin hbook) (ctlLab_atJoin_zero hbook),
@@ -49,7 +49,7 @@ theorem out_act_free_late {hw : Hw} (hpw : hw.pageWords ≠ 0)
       · show CtlBook (upd u.ctl 0 _ c); rw [updAtOther _ _ hc]; exact (hother c hc).2
       · rw [hpcv]
         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))))
+          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))))))))
       · intro _
         show upd ((u.ctl 0).atJoin (elaborateText p_out)).reg 3 (1 % 2 ^ 64) 3 = 1
         rw [updAtSelf]
@@ -72,7 +72,7 @@ theorem out_act_free_late {hw : Hw} (hpw : hw.pageWords ≠ 0)
       simp only [Option.some.injEq] at hinstr
       subst hinstr
       have hphase21 := hphase'.2.2.2.2.2.2 (Or.inr (Or.inl hpc))
-      obtain ⟨b, g, hcap1, hprog, hheld0, -⟩ := hphase21
+      obtain ⟨b, g, hcap1, hprog, hheld0⟩ := hphase21
       have hreg3a : ((u.ctl 0).atJoin (elaborateText p_out)).reg 3 = 1 :=
         hreg3f (by omega)
       have hcap1a : ((u.ctl 0).atJoin (elaborateText p_out)).cap 1 = ⟨b, g, true⟩ := hcap1
