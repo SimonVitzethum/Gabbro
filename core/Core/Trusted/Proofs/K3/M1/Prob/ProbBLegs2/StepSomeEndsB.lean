@@ -132,12 +132,13 @@ theorem endsVal_step_some {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
       (lastExec (M.initDom p_ends) hh).size _ (hfillEv 0)
     rcases hform with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m2, heq, -, -⟩ |
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨m2, heq, -, -⟩ | heq | heq | ⟨l, v, heq⟩ |
-      ⟨cell, w, heq⟩ | ⟨l, heq⟩
+      ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l', heq⟩
     · cases heq
     · cases heq
     · cases heq
     · simp only [Option.some.injEq, Ev.recv.injEq] at heq
       exact heq.1
+    · cases heq
     · cases heq
     · cases heq
     · cases heq
