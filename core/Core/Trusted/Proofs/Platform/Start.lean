@@ -6,34 +6,34 @@ public import Core.Trusted.Platform.Start
 
 namespace Gabbro.Core.Ref
 
-/-- A start is catalogue-conformant exactly when it is the empty start at its declared domains
-    and durable region. -/
+/-- A start is catalogue-conformant exactly when it is the start at its declared domains and
+    durable region with its own durable contents: free contents in the region, zero outside. -/
 theorem admissibleStart_iff (s : State) :
-    AdmissibleStart s ↔ s = State.empty s.dom s.durRegion := by
+    AdmissibleStart s ↔ s = State.at s.dom s.durRegion s.durable := by
   constructor
   · intro h
     obtain ⟨hcells, hword, hheld, hended, hevents, helapsed, hnonces, hkeysUsed,
       hkeysOnce, hlocks, hasked, hmarked, hdurable, hdirty, hreceived, hprompted, haskedBy,
       hlockRank, hsecret, hwritten, hstarted, hacquiredAt, hacquiredDom, hshared, hstartDom,
       hnextTicket, hserving, hticket, hbypass, hsince, hrevoked, hcreator, hspawner,
-      hforced, hshapeLab, harchElapsed⟩ := h
+      hforced, hshapeLab, harchElapsed, hdevCache, hdevPending⟩ := h
     cases s
-    simp only [State.empty, State.mk.injEq]
+    simp only [State.at, State.empty, State.mk.injEq]
     exact ⟨hcells, hword, hheld, trivial, hended, hevents, helapsed, hnonces, hkeysUsed,
       hkeysOnce, hlocks, hasked, hmarked, hdurable, hdirty, hreceived, hprompted, haskedBy,
       hlockRank, hsecret, hwritten, hstarted, hacquiredAt, hacquiredDom, hshared, hstartDom,
       hnextTicket, hserving, hticket, hbypass, hsince, hrevoked, hcreator, hspawner, hforced,
-      trivial, hshapeLab, harchElapsed⟩
+      trivial, hshapeLab, harchElapsed, hdevCache, hdevPending⟩
   · intro h
     rw [h]
     exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl,
-      rfl,             rfl,       rfl,       rfl,       rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl,
-      rfl, rfl, rfl, rfl⟩
+      rfl,             rfl,       rfl,       rfl,       rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl,
+      rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- Every declared empty start is catalogue-conformant. -/
 theorem admissibleStart_empty (dom : Ctx → Domain) (dur : Option (Nat × Nat)) :
     AdmissibleStart (State.empty dom dur) :=
-  (admissibleStart_iff _).mpr rfl
+  (admissibleStart_iff _).mpr (State.at_zero dom dur).symm
 
 /-- A catalogue-conformant start exists (for every declaration of domains and durable region). -/
 theorem admissibleStart_satisfiable (dom : Ctx → Domain) (dur : Option (Nat × Nat)) :
@@ -49,5 +49,15 @@ theorem LoaderOk.delivers {load : (Ctx → Domain) → Option (Nat × Nat) → O
 /-- The loader row holds: the canonical loader drops no declared start. -/
 theorem canonicalLoader_ok : LoaderOk canonicalLoader :=
   fun dom dur => rfl
+
+/-- The free loader row holds: the canonical free loader drops no declared start. -/
+theorem canonicalLoaderFree_ok : LoaderOkFree canonicalLoaderFree :=
+  fun dom dur img => rfl
+
+/-- The free loader delivers the empty start at zero contents. -/
+theorem State.at_zero (dom : Ctx → Domain) (dur : Option (Nat × Nat)) :
+    State.at dom dur (fun _ => 0) = State.empty dom dur := by
+  simp only [State.at, State.empty]
+  congr 1 <;> first | rfl | (funext l; split <;> rfl)
 
 end Gabbro.Core.Ref
