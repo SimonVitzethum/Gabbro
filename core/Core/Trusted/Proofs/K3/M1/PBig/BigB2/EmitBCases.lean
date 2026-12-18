@@ -18,89 +18,72 @@ open Gabbro.Core.Axiomatic
   per-case contradictions for emitting steps of `p_big`.
 -/
 
-set_option maxHeartbeats 30000 in
 theorem tctl_put_reg_self (t : TCtl) (r v lb : Nat) :
     (t.put r v lb).reg r = v % 2 ^ 64 :=
   if_pos rfl
 
-set_option maxHeartbeats 30000 in
 theorem tctl_put_reg_ne {t : TCtl} {q r v lb : Nat} (h : q ≠ r) :
     (t.put r v lb).reg q = t.reg q :=
   if_neg h
 
-set_option maxHeartbeats 30000 in
 theorem tctl_put_cap (t : TCtl) (r v lb q : Nat) :
     (t.put r v lb).cap q = t.cap q :=
   rfl
 
-set_option maxHeartbeats 30000 in
 theorem tctl_put_pc (t : TCtl) (r v lb : Nat) :
     (t.put r v lb).pc = t.pc :=
   rfl
 
 
-set_option maxHeartbeats 30000 in
 theorem tctl_putRel_cap (t : TCtl) (r v lb q : Nat) :
     (t.putRel r v lb).cap q = t.cap q :=
   rfl
 
-set_option maxHeartbeats 30000 in
 theorem tctl_putRel_pc (t : TCtl) (r v lb : Nat) :
     (t.putRel r v lb).pc = t.pc :=
   rfl
 
-set_option maxHeartbeats 30000 in
 theorem tctl_next_pc (t : TCtl) :
     t.next.pc = t.pc + 1 :=
   rfl
 
-set_option maxHeartbeats 30000 in
 theorem tctl_next_cap (t : TCtl) (q : Nat) :
     t.next.cap q = t.cap q :=
   rfl
 
-set_option maxHeartbeats 30000 in
 theorem tctl_next_reg (t : TCtl) (q : Nat) :
     t.next.reg q = t.reg q :=
   rfl
 
-set_option maxHeartbeats 30000 in
 theorem tctl_atJoin_pc (ja : Nat → Option Nat) (t : TCtl) :
     (t.atJoin ja).pc = t.pc :=
   rfl
 
-set_option maxHeartbeats 30000 in
 theorem tctl_atJoin_cap (ja : Nat → Option Nat) (t : TCtl) (q : Nat) :
     (t.atJoin ja).cap q = t.cap q :=
   rfl
 
-set_option maxHeartbeats 30000 in
 theorem tctl_atJoin_reg (ja : Nat → Option Nat) (t : TCtl) (q : Nat) :
     (t.atJoin ja).reg q = t.reg q :=
   rfl
 
-set_option maxHeartbeats 30000 in
 theorem tctl_branched_pc (t : TCtl) (r k : Nat) :
     (t.branched r k).pc = k :=
   rfl
 
-set_option maxHeartbeats 30000 in
 theorem tctl_cleared_pc (t : TCtl) :
     t.cleared.pc = t.pc + 1 :=
   rfl
 
 
-set_option maxHeartbeats 30000 in
 theorem tctl_upd_pc {t : TCtl} {F : Reg → Handle} {G : Reg → Nat} {p : Nat} :
     ({ t with cap := F, capLab := G, pc := p } : TCtl).pc = p :=
   rfl
 
-set_option maxHeartbeats 30000 in
 theorem allocSucc_cap_self (t : TCtl) (k sz pc shp : Nat) (capv : Handle) :
     (allocSucc t k sz capv pc shp).cap k = capv :=
   if_pos rfl
 
-set_option maxHeartbeats 30000 in
 theorem allocSucc_cap_ne {t : TCtl} {q k sz pc shp : Nat} {capv : Handle} (h : q ≠ k) :
     (allocSucc t k sz capv pc shp).cap q = t.cap q :=
   if_neg h
@@ -110,20 +93,17 @@ theorem allocSucc_cap_ne {t : TCtl} {q k sz pc shp : Nat} {capv : Handle} (h : q
 
 
 
-set_option maxHeartbeats 30000 in
 theorem emitAlloc_cap_self {u : TCtl} {G : Reg → Nat} {p st pv lb k : Nat} {capv : Handle} :
     (({ u with cap := fun r => if r = k then capv else u.cap r, capLab := G, pc := p } :
       TCtl).put st pv lb).cap k = capv :=
   if_pos rfl
 
-set_option maxHeartbeats 30000 in
 theorem emitAlloc_cap_ne {u : TCtl} {G : Reg → Nat} {p st pv lb q k : Nat} {capv : Handle}
     (h : q ≠ k) :
     (({ u with cap := fun r => if r = k then capv else u.cap r, capLab := G, pc := p } :
       TCtl).put st pv lb).cap q = u.cap q :=
   if_neg h
 
-set_option maxHeartbeats 30000 in
 /-- A successor that only advances by one (`t.next` after `atJoin`): the
     handle and the registers are unchanged, and at the successor address an
     active register is either active at the current address (contradicting
@@ -142,7 +122,6 @@ theorem actB_false_of_next {t t' : TCtl} {K : Nat}
       rwa [hreg st] at hr
   · exact hneg hcap
 
-set_option maxHeartbeats 30000 in
 /-- A successor whose address is in no generation range or link pair at
     all (a domain switch, which clears the control): activity at the
     successor address is arithmetically impossible. -/
@@ -154,7 +133,6 @@ theorem actB_false_of_altPc {t' : TCtl} {K : Nat}
   · exact hgenFalse hR
   · exact hlinkFalse st hL
 
-set_option maxHeartbeats 30000 in
 /-- A successor that writes one number register and advances (`put` or
     `putRel`, then `next`): the handles are unchanged, a generation range
     at the successor address already held at the current address, and a
@@ -174,7 +152,6 @@ theorem actB_false_of_putNext {t t' : TCtl} {K : Nat}
     · exact hlink st hL
   · exact hneg hcap
 
-set_option maxHeartbeats 30000 in
 /-- A successful reporting allocation into register `k`: a link pair at
     the successor address names `k`, whose freshly written handle
     contradicts the no-creation hypothesis; in a generation range at the
@@ -196,7 +173,6 @@ theorem actB_false_of_allocSucc {t t' : TCtl} {K k : Nat}
       · exact hneg (hcapNe hKk)
   · exact hnew (hlink st hL)
 
-set_option maxHeartbeats 30000 in
 /-- A failed reporting allocation into register `k` with status register
     `stReg`: a link pair at the successor address either names `stReg`
     (which the failed allocation wrote `0`, contradicting the link's
@@ -226,7 +202,6 @@ theorem actB_false_of_allocFail {t t' : TCtl} {K k stReg : Nat}
       exact hr rfl
     · exact hlinkPcFalse st hLp
 
-set_option maxHeartbeats 30000 in
 /-- The handle a successful allocation writes is the created cell of the
     allocation event, recorded live at the next index: it contradicts the
     no-creation hypothesis of the top-label case of `CellLabel`. -/
@@ -249,19 +224,16 @@ theorem false_of_newHandle {x : Execution} {i : Nat} {t' : TCtl} {K base gen : N
     cases hcon
 
 
-set_option maxHeartbeats 30000 in
 theorem linkPairB_false_at_29 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 29) K st) :
     False := by
   unfold LinkPairB at h
   omega
 
-set_option maxHeartbeats 30000 in
 theorem linkPairB_false_at_37 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 37) K st) :
     False := by
   unfold LinkPairB at h
   omega
 
-set_option maxHeartbeats 30000 in
 /-- An address that is no generation-range start at or after `base + 1`
     for the offsets of `genCapRangeB_succ1`–`genCapRangeB_succ4`: if
     `base + (m + 1)` is not any of those starts, it is not `base + n` for
@@ -301,7 +273,6 @@ theorem genStarts_ne {base m n : Nat}
   · exact h18 hmn
   · exact h19 hmn
 
-set_option maxHeartbeats 30000 in
 /-- An address that is no link-pair address at or after `base + 1` for
     the offsets of `linkPairB_succ`: if `base + (m + 1)` is not any of
     those addresses, it is not `base + n` for any of them. -/
@@ -337,7 +308,6 @@ theorem linkStarts_ne {base m n : Nat}
   · exact h16 hmn
   · exact h17 hmn
 
-set_option maxHeartbeats 30000 in
 /-- A generation range at the successor address already held at the
     current address, unless the successor address is a range start. -/
 theorem genCapRangeB_pred {base pc K : Nat} (h : GenCapRangeB base (pc + 1) K)
@@ -363,7 +333,6 @@ theorem genCapRangeB_pred {base pc K : Nat} (h : GenCapRangeB base (pc + 1) K)
     · exact h1
     all_goals exact absurd h1 (hstart _ (by omega))
 
-set_option maxHeartbeats 30000 in
 /-- A link pair at the successor address already held at the current
     address, unless the successor address is a link-pair address. -/
 theorem linkPairB_pred {base pc K st : Nat} (h : LinkPairB base (pc + 1) K st)
@@ -378,7 +347,6 @@ theorem linkPairB_pred {base pc K st : Nat} (h : LinkPairB base (pc + 1) K st)
   · exact h1
   all_goals exact absurd h1 (hstart _ (by omega))
 
-set_option maxHeartbeats 30000 in
 /-- Activity at the successor address transfers to the current address
     when both generation ranges and link pairs do. -/
 theorem actB_transfer_gen {t t' : TCtl} {K pc pc' : Nat}
@@ -395,7 +363,6 @@ theorem actB_transfer_gen {t t' : TCtl} {K pc pc' : Nat}
   · rw [hpc'] at hL
     exact Or.inl (by rw [hpc]; exact hlink st hL)
 
-set_option maxHeartbeats 30000 in
 /-- Activity at the successor address transfers to the current address
     through a link pair at register `st0` when every range and link pair
     at the successor address already gives a range or that link pair at
@@ -418,7 +385,6 @@ theorem actB_silent_transfer {t t' : TCtl} {K pc pc' st0 : Nat}
     · exact Or.inl (by rw [hpc]; exact h1)
     · exact Or.inr ⟨st0, by rw [hpc]; exact h1, hreg0⟩
 
-set_option maxHeartbeats 30000 in
 /-- Activity at the successor address of an allocation step, for a
     register other than the allocation's handle register, transfers to
     the current address: ranges transfer and link pairs at the successor
@@ -432,7 +398,6 @@ theorem actB_of_alloc_ne {t t' : TCtl} {K k : Nat}
   · exact Or.inl (hgen hR)
   · exact absurd (hlinkK st hL) hKk
 
-set_option maxHeartbeats 30000 in
 /-- No register is active at the successor address of a failed allocation
     into register `k` when the status register is `stReg`: ranges at the
     successor address for `k` are impossible there, and a link pair there
@@ -449,55 +414,45 @@ theorem actB_false_of_allocFail_k {t' : TCtl} {k stReg : Nat}
     rw [hstatus] at hr
     exact hr rfl
 
-set_option maxHeartbeats 30000 in
 theorem genCapRangeB_at_20 : GenCapRangeB pBigBase (pBigBase + 20) 2 := by
   unfold GenCapRangeB
   omega
 
-set_option maxHeartbeats 30000 in
 theorem genCapRangeB_at_21 : GenCapRangeB pBigBase (pBigBase + 21) 1 := by
   unfold GenCapRangeB
   omega
 
-set_option maxHeartbeats 30000 in
 theorem genCapRangeB_at_26 : GenCapRangeB pBigBase (pBigBase + 26) 1 := by
   unfold GenCapRangeB
   omega
 
-set_option maxHeartbeats 30000 in
 theorem genCapRangeB_false_at_21 (h : GenCapRangeB pBigBase (pBigBase + 21) 2) : False := by
   unfold GenCapRangeB at h
   omega
 
-set_option maxHeartbeats 30000 in
 theorem genCapRangeB_false_at_22 (h : GenCapRangeB pBigBase (pBigBase + 22) 1) : False := by
   unfold GenCapRangeB at h
   omega
 
-set_option maxHeartbeats 30000 in
 theorem genCapRangeB_false_at_27 (h : GenCapRangeB pBigBase (pBigBase + 27) 1) : False := by
   unfold GenCapRangeB at h
   omega
 
-set_option maxHeartbeats 30000 in
 theorem linkPairB_false_at_21 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 21) K st) :
     False := by
   unfold LinkPairB at h
   omega
 
-set_option maxHeartbeats 30000 in
 theorem linkPairB_false_at_22 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 22) K st) :
     False := by
   unfold LinkPairB at h
   omega
 
-set_option maxHeartbeats 30000 in
 theorem linkPairB_false_at_27 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 27) K st) :
     False := by
   unfold LinkPairB at h
   omega
 
-set_option maxHeartbeats 30000 in
 /-- The top-label case of `liveB_succ`: a handle active before the step
     and unchanged by it keeps a created, recorded-not-freed cell at the
     next index, unless the step's event frees it at its base, crashes, or
@@ -529,70 +484,58 @@ theorem liveB_top_false {x : Execution} {i : Nat} {t t' : TCtl} {K : Nat} {e : E
   exact hnocr a1 sz1 own1 l1 kd1 pu1 st2
     ⟨by rw [hcapEq]; exact hcr1, by rw [hcapEq]; exact hcell2, hne2⟩
 
-set_option maxHeartbeats 30000 in
 theorem genCapRangeB_false_at_6 (h : GenCapRangeB pBigBase (pBigBase + 6) 1) : False := by
   unfold GenCapRangeB at h
   omega
 
-set_option maxHeartbeats 30000 in
 theorem genCapRangeB_false_at_9 (h : GenCapRangeB pBigBase (pBigBase + 9) 2) : False := by
   unfold GenCapRangeB at h
   omega
 
-set_option maxHeartbeats 30000 in
 theorem genCapRangeB_false_at_12 (h : GenCapRangeB pBigBase (pBigBase + 12) 3) : False := by
   unfold GenCapRangeB at h
   omega
 
-set_option maxHeartbeats 30000 in
 theorem linkPairB_at_6 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 6) K st) :
     K = 1 ∧ st = 8 := by
   unfold LinkPairB at h
   omega
 
-set_option maxHeartbeats 30000 in
 theorem linkPairB_at_9 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 9) K st) :
     K = 2 ∧ st = 8 := by
   unfold LinkPairB at h
   omega
 
-set_option maxHeartbeats 30000 in
 theorem linkPairB_at_12 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 12) K st) :
     K = 3 ∧ st = 8 := by
   unfold LinkPairB at h
   omega
 
-set_option maxHeartbeats 30000 in
 theorem linkPairB_false_at_15 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 15) K st) :
     False := by
   unfold LinkPairB at h
   omega
 
-set_option maxHeartbeats 30000 in
 theorem linkPairB_false_at_16 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 16) K st) :
     False := by
   unfold LinkPairB at h
   omega
 
-set_option maxHeartbeats 30000 in
 theorem linkPairB_false_at_17 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 17) K st) :
     False := by
   unfold LinkPairB at h
   omega
 
-set_option maxHeartbeats 30000 in
 theorem linkPairB_false_at_18 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 18) K st) :
     False := by
   unfold LinkPairB at h
   omega
 
-set_option maxHeartbeats 30000 in
 theorem linkPairB_false_at_19 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 19) K st) :
     False := by
   unfold LinkPairB at h
   omega
 
-set_option maxHeartbeats 30000 in
 theorem linkPairB_false_at_36 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 36) K st) :
     False := by
   unfold LinkPairB at h
