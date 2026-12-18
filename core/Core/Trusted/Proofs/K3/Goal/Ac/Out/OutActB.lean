@@ -41,25 +41,28 @@ theorem out_act_free_early {hw : Hw} (hpw : hw.pageWords ≠ 0)
       simp only [Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
+      have hpcv : (upd u.ctl 0 (((u.ctl 0).atJoin (elaborateText p_out)).set 3 1
+          (((u.ctl 0).atJoin (elaborateText p_out)).ctlLab)).next 0).pc = 9 := by
+        change (u.ctl 0).pc + 1 = 9; omega
       refine ⟨⟨outRefInv_tick href0 0 _ (Instr.const 3 1).readsArrival,
         fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
         hendedOther, ctlBook_set_next (ctlBook_atJoin hbook) (ctlLab_atJoin_zero hbook),
         ?_, (fun _ => Nat.mod_eq_of_lt (by omega)),
-        (fun h => by rcases h with h | h <;> change (u.ctl 0).pc + 1 = _ at h <;> omega),
-        (fun h => by change (u.ctl 0).pc + 1 = _ at h; omega), fun _ => ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩⟩,
+        (fun h => by rcases h with h | h <;> simp only [hpcv] at h <;> omega),
+        (fun h => by simp only [hpcv] at h; omega), fun _ => ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩⟩,
         Or.inl ⟨_, _, _, _, _, rfl⟩⟩
       · show CtlBook (upd u.ctl 0 _ c); rw [updAtOther _ _ hc]; exact (hother c hc).2
-      · exact Or.inr (Or.inl (by change (u.ctl 0).pc + 1 = 9; omega)))
-      · intro h; change (u.ctl 0).pc + 1 = _ at h; omega
-      · intro h; change (u.ctl 0).pc + 1 = _ at h; omega
+      · rw [hpcv]; exact Or.inr (Or.inl rfl)
+      · intro h; simp only [hpcv] at h; omega
+      · intro h; simp only [hpcv] at h; omega
       · intro h
-        rcases h with h | h | h | h | h <;> change (u.ctl 0).pc + 1 = _ at h <;> omega
+        rcases h with h | h | h | h | h <;> simp only [hpcv] at h <;> omega
       · intro h
-        rcases h with h | h <;> change (u.ctl 0).pc + 1 = _ at h <;> omega
-      · intro h; change (u.ctl 0).pc + 1 = _ at h; omega
-      · intro h; change (u.ctl 0).pc + 1 = _ at h; omega
+        rcases h with h | h <;> simp only [hpcv] at h <;> omega
+      · intro h; simp only [hpcv] at h; omega
+      · intro h; simp only [hpcv] at h; omega
       · intro h
-        rcases h with h | h | h <;> change (u.ctl 0).pc + 1 = _ at h <;> omega
+        rcases h with h | h | h <;> simp only [hpcv] at h <;> omega
     · -- allocP at `9`
       rw [hpc, out_instr9] at hinstr
       simp only [Option.some.injEq] at hinstr
