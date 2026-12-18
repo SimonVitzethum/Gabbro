@@ -46,6 +46,68 @@ theorem priv_hist_facts_step_none_rest {M : CodeModel} (hE : M.elaborate = elabo
     priv_hist_facts_step_none_ask0 hE hf hc ha hinv hpcEnd hnewest hform hask0 hask1 hask2 hcond hrecvAt hd,
     priv_hist_facts_step_none_ask1 hE hf hc ha hinv hpcEnd hnewest hform hask0 hask1 hask2 hcond hrecvAt hd,
     priv_hist_facts_step_none_ask2 hE hf hc ha hinv hpcEnd hnewest hform hask0 hask1 hask2 hcond hrecvAt hd⟩
+theorem priv_hist_facts_step_none_pcEnd {M : CodeModel} (hE : M.elaborate = elaborateText)
+    {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false)
+    {a : Nat} (ha : a < 2 ^ 64) {h0 : List Choice} {d : Nat}
+    (hinv : InvPriv (lastState (M.init p_priv) h0))
+    (hpcEnd : (((lastState (M.init p_priv) h0).ctl 0).pc = 10 + actsCount 0 h0 ∧
+        (lastState (M.init p_priv) h0).ref.ended 0 = false) ∨
+      (((lastState (M.init p_priv) h0).ctl 0).pc = 35 ∧ (lastState (M.init p_priv) h0).ref.ended 0 = true ∧ actsCount 0 h0 = 26))
+    (hnewest : ∀ q, newestReceived (lastState (M.init p_priv) h0).ref 0 q = none ↔
+      recvEvCount (Decl.ofText p_priv) 0 q h0 = 0)
+    (hform : ∀ ch ∈ h0, (∀ c1 r vv dd cell w rd, ch.1 = some (.act c1 r vv dd cell w rd) →
+        ∀ c2 m, r ≠ some (.recv c2 m)) ∧
+      (∀ c2 m, ch.1 = some (.env (.recv c2 m)) → c2 = 0))
+    (hask0 : 14 ≤ ((lastState (M.init p_priv) h0).ctl 0).pc → 1 ≤ asksBy 0 0 h0)
+    (hask1 : 17 ≤ ((lastState (M.init p_priv) h0).ctl 0).pc → 1 ≤ asksBy 0 1 h0)
+    (hask2 : 20 ≤ ((lastState (M.init p_priv) h0).ctl 0).pc → 1 ≤ asksBy 0 2 h0)
+    (hcond : (lastState (M.init p_priv) h0).ref.started 0 = true ∧ (lastState (M.init p_priv) h0).ref.ended 0 = false)
+    (hrecvAt : recvAtPriv a (lastState (M.init p_priv) h0) = none)
+    (hd : Drawable ((randomDraw (Decl.ofText p_priv)
+      (privAdv hw (M.init p_priv) a h0).1).map (fun r => r.2.2)) d) :
+    (((actChoice (elaborateText p_priv) hw (lastState (M.init p_priv) h0) 0).2.ctl 0).pc =
+        10 + actsCount 0 (h0 ++ [actChoice (elaborateText p_priv) hw (lastState (M.init p_priv) h0) 0]) ∧
+      ((actChoice (elaborateText p_priv) hw (lastState (M.init p_priv) h0) 0).2.ref.ended 0 = false) ∨
+    (((actChoice (elaborateText p_priv) hw (lastState (M.init p_priv) h0) 0).2.ctl 0).pc = 35 ∧
+      ((actChoice (elaborateText p_priv) hw (lastState (M.init p_priv) h0) 0).2.ref.ended 0 = true ∧
+        actsCount 0 (h0 ++ [actChoice (elaborateText p_priv) hw (lastState (M.init p_priv) h0) 0]) = 26)) := by
+  set u := lastState (M.init p_priv) h0 with hu
+  obtain ⟨i, hi⟩ := priv_instr_exists_of_inv hf hc hinv hcond.2
+  obtain ⟨r, vv, dd, cell, w, rd, hrdef, hf1⟩ := priv_actChoice_form hi
+  have hstep := (priv_actChoice_step hf hc hinv hcond.2).1
+  have hinv' := (priv_actChoice_step hf hc hinv hcond.2).2
+  have hactc := (priv_class hf hc hinv hstep).2.1 r vv dd cell w rd hf1
+  have hacts' : actsCount 0
+      (h0 ++ [actChoice (elaborateText p_priv) hw u 0]) = actsCount 0 h0 + 1 := by
+    rw [actsCount_append, hf1]
+    rfl
+  rcases hpcEnd with ⟨hpcu, hendu⟩ | ⟨hpcu, hendu, -⟩
+  · by_cases his : i = .stop
+    · have hpc29 : (u.ctl 0).pc = 35 := priv_pc_eq_29_of_stop hi his
+      refine Or.inr ⟨?_, ?_, ?_⟩
+      · rcases hactc.2.2.2.2.2 with h1 | ⟨-, h1⟩
+        · have hle := priv_pc_le_29 hinv'
+          rw [h1, hpc29] at hle
+          exact (Nat.not_succ_le_self 35 hle).elim
+        · exact h1
+      · exact priv_actChoice_ended_stop hi his
+      · have h25 : actsCount 0 h0 = 25 :=
+          Nat.add_left_cancel (show 10 + actsCount 0 h0 = 10 + 25 from by
+            rw [hpc29] at hpcu
+            exact hpcu.symm)
+        rw [hacts', h25]
+    · have hpcne : (u.ctl 0).pc ≠ 35 := by
+        intro hpc29
+        exact his (priv_stop_of_pc29 hi hpc29)
+      refine Or.inl ⟨?_, ?_⟩
+      · rcases hactc.2.2.2.2.2 with h1 | ⟨h1, -⟩
+        · rw [h1, hpcu, hacts']
+          exact Nat.add_assoc 10 (actsCount 0 h0) 1
+        · exact absurd h1 hpcne
+      · rw [priv_actChoice_ended_ne hi his, hendu]
+  · rw [hcond.2] at hendu
+    cases hendu
+
 theorem priv_hist_facts_step_none {M : CodeModel} (hE : M.elaborate = elaborateText)
     {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false)
     {a : Nat} (ha : a < 2 ^ 64) {h0 : List Choice} {d : Nat}
@@ -107,22 +169,8 @@ theorem priv_hist_facts_step_none {M : CodeModel} (hE : M.elaborate = elaborateT
   have hlast : lastState (M.init p_priv) (h0 ++ [actChoice (elaborateText p_priv) hw u 0]) =
       (actChoice (elaborateText p_priv) hw u 0).2 := lastState_append_singleton_gen
   rw [hlast]
-  obtain ⟨i, hi⟩ := priv_instr_exists_of_inv hf hc hinv hcond.2
-  obtain ⟨r, vv, dd, cell, w, rd, hrdef, hf1⟩ := priv_actChoice_form hi
-  have hstep := (priv_actChoice_step hf hc hinv hcond.2).1
-  have hinv' := (priv_actChoice_step hf hc hinv hcond.2).2
-  have hactc := (priv_class hf hc hinv hstep).2.1 r vv dd cell w rd hf1
-  have hacts' : actsCount 0
-      (h0 ++ [actChoice (elaborateText p_priv) hw u 0]) = actsCount 0 h0 + 1 := by
-    rw [actsCount_append, hf1]
-    rfl
-  have hrec' : (actChoice (elaborateText p_priv) hw u 0).2.ref.received =
-      u.ref.received := priv_actChoice_received hi
-  rcases hpcEnd with ⟨hpcu, hendu⟩ | ⟨hpcu, hendu, -⟩
-  · refine ⟨hinv', ?_, priv_hist_facts_step_none_rest hE hf hc ha hinv
-      (Or.inl ⟨hpcu, hendu⟩) hnewest hform hask0 hask1 hask2 hcond hrecvAt hd⟩
-    sorry
-  · rw [hcond.2] at hendu
-    cases hendu
+  refine ⟨(priv_actChoice_step hf hc hinv hcond.2).2,
+    priv_hist_facts_step_none_pcEnd hE hf hc ha hinv hpcEnd hnewest hform hask0 hask1 hask2 hcond hrecvAt hd,
+    priv_hist_facts_step_none_rest hE hf hc ha hinv hpcEnd hnewest hform hask0 hask1 hask2 hcond hrecvAt hd⟩
 
 end Gabbro.Core.Goal.M1
