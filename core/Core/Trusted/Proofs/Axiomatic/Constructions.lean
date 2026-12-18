@@ -32,7 +32,7 @@ theorem emptyEx_noHb (a b : Nat) : ¬ Hb emptyEx a b := by
   | sw h =>
     rcases h with ⟨_, _, _, _, _, _, _, _, hi, _⟩ | h | ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, hi, _⟩ |
       ⟨_, ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩⟩ | ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩ |
-      ⟨_, _, _, hi, _, _, _, _, _, _⟩
+      ⟨_, _, _, _, hi, _, _, _, _, _⟩
     · exact emptyEx_event_none hi
     · exact h
     · exact emptyEx_event_none hi
