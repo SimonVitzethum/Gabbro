@@ -121,7 +121,9 @@ theorem updates_AB {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
   · cases r with
     | access c v ev a d =>
       obtain ⟨h1, h2⟩ := hw
-      exact Or.inl ⟨_, _, _, _, ev_of_run hr, h1, h2⟩
+      exact Or.inl (Or.inl (⟨_, _, _, _, ev_of_run hr, h1, h2⟩ :
+        ∃ h e a d, (readX dom dR run).event u = some (.access h e a d) ∧
+          e.kind.writes = true ∧ e.loc = l))
     | drainDev l' =>
       have hll : l' = l := hw
       have hul : u < run.length := (List.getElem?_eq_some_iff.mp hr).1
@@ -137,7 +139,7 @@ theorem updates_AB {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
         exact h
       have hfind : ((State.empty dom dR).after (run.take u)).devPending.find?
           (fun p => p.2.1 = l') = some (c1, l', v1) := by
-        rw [← hpl]
+        rw [hpl] at hp0
         exact hp0
       obtain ⟨hv, -⟩ := vis_run dom run hR.guar.memorySafe u hul.le
       obtain ⟨w, hh, e, hev, hwri, hloc, -, -⟩ := hv.pending l' c1 v1 hfind
@@ -281,7 +283,7 @@ theorem value_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
         exact hf
       have hfind : ((State.empty dom dR).after (run.take u)).devPending.find?
           (fun p => p.2.1 = l') = some (c1, l', v1) := by
-        rw [← hpl]
+        rw [hpl] at hp0
         exact hp0
       obtain ⟨hv2, -⟩ := vis_run dom run hR.guar.memorySafe u hul.le
       obtain ⟨w', hh', e', hev', hwri', hloc', hval', hmax'⟩ := hv2.pending l' c1 v1 hfind
@@ -292,11 +294,16 @@ theorem value_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
         rw [reading_get_prefix _ _ hwu' hul.le]
         exact hev'
       have hEq : w' = w := by
+        have hevw : (readRun (State.empty dom dR) [] (run.take u))[w]? =
+            some (.devWrite hh e) :=
+          (reading_get_prefix _ _ hwu hul.le).symm.trans hdev
         rcases Nat.lt_trichotomy w' w with hlt | heq | hgt
-        · exact absurd hloc (hmax' w hh e hlt hwu hdev hwri)
+        · rcases hmax' w hh e hlt hevw with hne | hne
+          · exact absurd hloc hne
+          · exact absurd hwri hne
         · exact heq
         · exact absurd hloc' (hmax w' hh' e' hgt hwu' hevfull' hwri')
-      rw [hEq] at hevfull' hval'
+      rw [hEq] at hevfull'
       have hee : e' = e := (Ev.devWrite.inj (hevfull'.symm.trans hdev)).2
       rw [hee] at hval'
       show (((State.empty dom dR).after (run.take u)).devPending.find?
