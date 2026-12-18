@@ -174,13 +174,6 @@ theorem genB_emit_at_else_1a {M : CodeModel} (F : PBigFacts M) {x : Execution} {
                   | exact hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, @cellsAt_alloc_succ _ i _ _ _ _ _ _ 0 _ _ 0 _ _ _ hev,
                       fun hcon => by cases hcon⟩
 ))
-                  | (simp only [TCtl.put, ↓reduceIte] at hr
-                     omega)
-                  | (exact absurd hL (by unfold LinkPair LinkPairB; clear * - hpc hpc'; omega))
-                  | exact hnocr i _ _ _ _ _ _ ⟨⟨_, _, _, _, hev⟩, @cellsAt_alloc_succ _ i _ _ _ _ _ _ 0 _ _ 0 _ _ _ hev,
-                      by intro hcon; cases hcon⟩
-                  | (apply hneg
-                     rfl)))
 
 /-- The remaining cases of `genB_emit_at`: a register anticipated at the
     successor address, or whose handle the step changes, is the destination of
