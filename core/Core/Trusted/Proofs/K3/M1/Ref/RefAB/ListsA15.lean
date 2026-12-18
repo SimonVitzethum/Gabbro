@@ -37,9 +37,7 @@ theorem r5_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
       cellAsk, wAsk, visTake, dTake, cellTake, wTake, v1, v2, vb, v3, v4, v5, hreach1, hes1,
       hem, hafter1, hout0, hqlabel, hcode, hj3, hctlLab_of, hpc5, hatJoinV4ctl, hctlLabV4,
       hlab3v4, hreg3v4, hrecvlist, hstart4, hend4, hexec3ex, hdA, href1', href2', hrefB', href3',
-      href4', href5', hvctl5, hctl4eq, hvctl3, hcap2,
-        hcapB, hcapLab2, hcapLabB, hctl1, hlab1, hshapeLab1,
-          hdC, hdBr, hcellBr, hwBr, hdAsk, hcellAsk, hwAsk, hdTake, hcellTake, hwTake⟩ := r5_run_a hE hpage
+      href4', href5', hvctl5, hctl4eq, hvctl3, hcap2, hcapB, hcapLab2, hcapLabB, hctl1, hlab1, hshapeLab1, hdC, hdBr, hcellBr, hwBr, hdAsk, hcellAsk, hwAsk, hdTake, hcellTake, hwTake⟩ := r5_run_a hE hpage
   obtain ⟨l4, hexec3⟩ := hexec3ex
   have hexec3' := hexec3
   cases hexec3' with
@@ -402,30 +400,16 @@ theorem r5_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
                   (.msgPayload 2 4))),
         (visibleTo v6.ref (some (.access 0 ⟨0, 0, true⟩ ⟨0, .write, 7, .sc, 7, none, 1, 0, 1⟩ none d5))),
         (h.dur (.store 1 2 2 .sc 0 1 none) (v6.uarch (h.timingCell (v6.ref.dom 0))) (ctlView (v6.ctl 0) (.store 1 2 2 .sc 0 1 none))),
-          
-          
-          
         (h.timingCell (v6.ref.dom 0)),
         (h.touch (v6.uarch (h.timingCell (v6.ref.dom 0))) (.store 1 2 2 .sc 0 1 none) (touchOf (v6.ctl 0) (((v6.ctl 0).atJoin (M.code r5)).next) (.store 1 2 2 .sc 0 1 none))),
-          
-          
-          
         (visibleTo v7.ref (some (.switchDomain 0 1))),
         (h.dur (.switchDomain 1) (v7.uarch (h.timingCell (v7.ref.dom 0))) (ctlView (v7.ctl 0) (.switchDomain 1))),
         (h.timingCell (v7.ref.dom 0)),
-        (h.touch (v7.uarch (h.timingCell (v7.ref.dom 0))) (.switchDomain 1) (touchOf (v7.ctl 0) (((v7.ctl 0).atJoin (M.code r5)).cleared) (.switchDomain 1))),
-          
-          
-          v8,
+        (h.touch (v7.uarch (h.timingCell (v7.ref.dom 0))) (.switchDomain 1) (touchOf (v7.ctl 0) (((v7.ctl 0).atJoin (M.code r5)).cleared) (.switchDomain 1))), v8,
         by rw [hsplitR]; exact happR hreach1 (ReachesBy.cons _ hstep6 (ReachesBy.cons _ hstep7 (ReachesBy.cons _ hstep8 (ReachesBy.refl v8)))),
-          
-          
-          
         by rfl,
-        by convert hsw7 using 2; exact hstate _ (by rw [hdC,
-          hdBr, hcellBr, hwBr, hdAsk, hcellAsk, hwAsk, hdTake, hcellTake, hwTake, hdA]; exact rfl),
-        by convert hdom7 using 2; exact hstate _ (by rw [hdC,
-          hdBr, hcellBr, hwBr, hdAsk, hcellAsk, hwAsk, hdTake, hcellTake, hwTake, hdA]; exact rfl),
+        by convert hsw7 using 2; exact hstate _ (by rw [hdC, hdBr, hcellBr, hwBr, hdAsk, hcellAsk, hwAsk, hdTake, hcellTake, hwTake, hdA]; exact rfl),
+        by convert hdom7 using 2; exact hstate _ (by rw [hdC, hdBr, hcellBr, hwBr, hdAsk, hcellAsk, hwAsk, hdTake, hcellTake, hwTake, hdA]; exact rfl),
         hout0, hqlabel, hcode⟩
 
 end Gabbro.Core.Goal.M1.RefAB
