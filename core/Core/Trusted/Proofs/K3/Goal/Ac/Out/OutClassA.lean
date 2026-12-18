@@ -401,7 +401,7 @@ theorem out_env_free {hw : Hw} (hconf1 : hw.confined 1 = true)
       cases houtdd
     have hwr : cap.write = true := (outRefInv_held href0 1 cap husable.1).1
     obtain ⟨cell, hcells, hstate, hgen⟩ := husable.2
-    refine ⟨⟨outRefInv_share href0 hwr ⟨cell, hcells, hgen, hstate⟩, hother, hendedOther,
+    refine ⟨⟨@outRefInv_share hw u.ref href0 1 dd cap hwr ⟨cell, hcells, hgen, hstate⟩, hother, hendedOther,
       hbook, hpcrange, hreg3f, hreg0f, hreg2f, ?_⟩,
       Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
         (Or.inr (Or.inr (Or.inr (Or.inl ⟨dd, cap, rfl, hddne, hwr, husable⟩))))))))))))))⟩
@@ -514,6 +514,5 @@ theorem out_env_free {hw : Hw} (hconf1 : hw.confined 1 = true)
     exact ⟨⟨href0, hother, hendedOther, hbook, hpcrange, hreg3f, hreg0f, hreg2f,
       fun h => hphase h⟩,
       Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-        ⟨loc, gen, rfl⟩)))))))))⟩)
-
+        ⟨loc, gen, rfl⟩)))))))))))⟩
 end Gabbro.Core.Goal.M1.Ac
