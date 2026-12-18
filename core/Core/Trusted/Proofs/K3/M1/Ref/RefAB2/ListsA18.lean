@@ -39,7 +39,7 @@ theorem r10_run_a {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
       visSp, dSp, cellSp, wSp, a1, a2, aB, a3, a4, hreach1, hes1, hafter1, hout0, hj3, hctlLab_of,
       hpc4, hatJoinA4ctl, hstart4, hend4, hend4_1, hstart4_1, hctl1a4, hshapeLab1, href1', href2',
       hrefB', href3', href4', hreg1, hlab1, hctl1, hreg2all, hlab2all, hcapLab2, hregB, hlabB,
-      hcapLabB, hvctl3, hvctl4⟩ := r10_run_a1 hE hpage
+      hcapLabB, hcap2, hcapB, hvctl3, hvctl4⟩ := r10_run_a1 hE hpage
   have hinstr4 : (M.code r10).instr 7 = some (.const 4 1) := by
     have h0 := r10_instr hE (i := 6) (s := .const (.num 4) 1)
       (by simp only [r10S, List.getElem?_cons_succ, List.getElem?_cons_succ, List.getElem?_cons_succ,
@@ -112,14 +112,14 @@ theorem r10_run_a {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
     have h5 : a5.ref.cells = a4.ref.cells := by
       rw [href5]; exact (apply_tick_fields _ _ _ _).1
     have h4 : a4.ref.cells = a3.ref.cells := by
-      rw [href4]; exact rfl
+      rw [href4']; exact rfl
     have h3 : a3.ref.cells = aB.ref.cells := by
-      rw [href3]; exact (apply_tick_fields _ _ _ _).1
+      rw [href3']; exact (apply_tick_fields _ _ _ _).1
     have hB : aB.ref.cells = a2.ref.cells := by
-      rw [hrefB]; exact rfl
+      rw [hrefB']; exact rfl
     have h1 : a1.ref.cells = (M.start r10).cells := by
-      rw [href1]; exact (apply_tick_fields _ _ _ _).1
-    rw [h5, h4, h3, hB, href2]
+      rw [href1']; exact (apply_tick_fields _ _ _ _).1
+    rw [h5, h4, h3, hB, href2']
     show (Step.apply (Step.apply a1.ref (.alloc 0 0 512 0 .data 0 _ (fun _ => some (0, 1)) false 0))
       (.tick 0 _ _)).cells 0 =
       some ⟨512, a1.ref.dom 0, 0, 0, .data, 0, .live, (fun _ => some (0, 1)), false⟩
@@ -165,7 +165,7 @@ theorem r10_run_a {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
   have hend6_1 : a6.ref.ended 1 = false := by rw [href6]; exact hend5_1'
   have hstart6_1 : a6.ref.started 1 = true := by rw [href6]; exact hstart5_1'
   have hheld5 : a5.ref.held 1 = [] := by
-    rw [href5, href4, href3, hrefB, href2, href1]
+    rw [href5, href4', href3', hrefB', href2', href1']
     rfl
   have hheld6 : a6.ref.held 1 = [⟨0, 0, true⟩] := by
     rw [href6]
@@ -348,11 +348,11 @@ theorem r10_run_a {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
             (.tick 0 (h.dur (.spawn 3 0) (a3.uarch (h.timingCell (a3.ref.dom 0)))
               (ctlView (a3.ctl 0) (.spawn 3 0))) (Instr.spawn 3 0).readsArrival),
             (.touch 0 (h.timingCell (a3.ref.dom 0)) (h.touch (a3.uarch (h.timingCell (a3.ref.dom 0))) (.spawn 3 0)
-                (touchOf (a3.ctl 0) (((a3.ctl 0).atJoin (M.code r10)).next) (.spawn 3 0))))] =
-        emitted CEv.emit es1 ++
-          [(.tick 0 (h.dur (.const 4 1) (a4.uarch (h.timingCell (a4.ref.dom 0)))
+                (touchOf (a3.ctl 0) (((a3.ctl 0).atJoin (M.code r10)).next) (.spawn 3 0)))),
+            (.tick 0 (h.dur (.const 4 1) (a4.uarch (h.timingCell (a4.ref.dom 0)))
               (ctlView (a4.ctl 0) (.const 4 1))) (Instr.const 4 1).readsArrival),
-            (.touch 0 (h.timingCell (a4.ref.dom 0)) (h.touch (a4.uarch (h.timingCell (a4.ref.dom 0))) (.const 4 1)
+            (.touch 0 (h.timingCell (a4.ref.dom 0))
+              (h.touch (a4.uarch (h.timingCell (a4.ref.dom 0))) (.const 4 1)
                 (touchOf (a4.ctl 0) ((((a4.ctl 0).atJoin (M.code r10)).set 4 1
                       (((a4.ctl 0).atJoin (M.code r10)).ctlLab)).next) (.const 4 1)))),
             (.grant 0 1 ⟨0, 0, true⟩ none 0),
@@ -364,7 +364,24 @@ theorem r10_run_a {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
               (ctlView (a6.ctl 0) (.const 2 1))) (Instr.const 2 1).readsArrival),
             (.touch 0 (h.timingCell (a6.ref.dom 0)) (h.touch (a6.uarch (h.timingCell (a6.ref.dom 0))) (.const 2 1)
                 (touchOf (a6.ctl 0) ((((a6.ctl 0).atJoin (M.code r10)).set 2 1
-                      (((a6.ctl 0).atJoin (M.code r10)).ctlLab)).next) (.const 2 1))))] := by
+                      (((a6.ctl 0).atJoin (M.code r10)).ctlLab)).next) (.const 2 1))))] → =
+        emitted CEv.emit es1 ++
+          [(.tick 0 (h.dur (.const 4 1) (a4.uarch (h.timingCell (a4.ref.dom 0)))
+              (ctlView (a4.ctl 0) (.const 4 1))) (Instr.const 4 1).readsArrival),
+            (.touch 0 (h.timingCell (a4.ref.dom 0))
+              (h.touch (a4.uarch (h.timingCell (a4.ref.dom 0))) (.const 4 1)
+                (touchOf (a4.ctl 0) ((((a4.ctl 0).atJoin (M.code r10)).set 4 1
+                      (((a4.ctl 0).atJoin (M.code r10)).ctlLab)).next) (.const 4 1)))),
+            (.grant 0 1 ⟨0, 0, true⟩ none 0),
+            (.tick 0 (h.dur (.grant 1 4 none) (a5.uarch (h.timingCell (a5.ref.dom 0)))
+              (ctlView (a5.ctl 0) (.grant 1 4 none))) (Instr.grant 1 4 none).readsArrival),
+            (.touch 0 (h.timingCell (a5.ref.dom 0)) (h.touch (a5.uarch (h.timingCell (a5.ref.dom 0))) (.grant 1 4 none)
+                (touchOf (a5.ctl 0) (((a5.ctl 0).atJoin (M.code r10)).next) (.grant 1 4 none)))),
+            (.tick 0 (h.dur (.const 2 1) (a6.uarch (h.timingCell (a6.ref.dom 0)))
+              (ctlView (a6.ctl 0) (.const 2 1))) (Instr.const 2 1).readsArrival),
+            (.touch 0 (h.timingCell (a6.ref.dom 0)) (h.touch (a6.uarch (h.timingCell (a6.ref.dom 0))) (.const 2 1)
+                (touchOf (a6.ctl 0) ((((a6.ctl 0).atJoin (M.code r10)).set 2 1
+                      (((a6.ctl 0).atJoin (M.code r10)).ctlLab)).next) (.const 2 1))))] →] := by
       rw [hes1]; rfl
     have happ : ∀ (s : State) (l1 l2 : List CEv), s.after (l1 ++ l2) = (s.after l1).after l2 :=
       fun s l1 l2 => List.foldl_append ..
