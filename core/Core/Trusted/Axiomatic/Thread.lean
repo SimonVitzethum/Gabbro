@@ -430,7 +430,8 @@ domains `dom0`: every context of the program
      recording of the access: where it lands inside a live (unrevoked) cell, the recorded pair is the layout slot
      it hits (`ly (e.loc - h.base) = some (e.ty, e.width)`), as in A; on the rest of the page, and after a revocation
      through the cached translation, the recording stays free. An unconfined
-     one writes any word, outside parties create cells outside the durable region and grant or share, never to a context of a
+     one writes any word, outside parties create cells outside the durable region and grant or share, never to a
+     context of a
     declared device (`device`), only handles they
     hold of cells in use (as A's `Usable`), the memory has faults, the machine crashes and the outside touches a timing
     cell only when the hardware lets it, the
