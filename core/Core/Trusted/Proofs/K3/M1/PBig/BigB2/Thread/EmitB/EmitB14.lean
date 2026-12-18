@@ -29,6 +29,16 @@ theorem linkPairB_false_at_132 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 
   unfold LinkPairB at h
   omega
 
+theorem linkPairB_false_at_140 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 140) K st) :
+    False := by
+  unfold LinkPairB at h
+  omega
+
+theorem linkPairB_false_at_146 {K st : Nat} (h : LinkPairB pBigBase (pBigBase + 146) K st) :
+    False := by
+  unfold LinkPairB at h
+  omega
+
 theorem genCapRangeB_false_all_at_134 {K : Nat} (h : GenCapRangeB pBigBase (pBigBase + 134) K) :
     False := by
   unfold GenCapRangeB at h
@@ -107,6 +117,26 @@ theorem basesDistB_silent_8 {M : CodeModel} (F : PBigFacts M) {x : Execution}
             exact (linkPairB_false_at_133 hL).elim)
       exact hE K J hKJ hactK hactJ hlK hlJ
     · cases hs
+      intro K J hKJ hK' hJ' hlK hlJ
+      have hactK : ActB t.pc K t := actB_transfer_gen (pc' := 135) hpc
+        (by rw [tctl_next_pc, tctl_put_pc, tctl_atJoin_pc, hpc]) hK'
+        (by intro hR
+            refine genCapRangeB_pred hR ?_
+            intro n hn
+            refine genStarts_ne (m := 134) hn ?_
+            decide)
+        (by intro st hL
+            exact (linkPairB_false_at_135 hL).elim)
+      have hactJ : ActB t.pc J t := actB_transfer_gen (pc' := 135) hpc
+        (by rw [tctl_next_pc, tctl_put_pc, tctl_atJoin_pc, hpc]) hJ'
+        (by intro hR
+            refine genCapRangeB_pred hR ?_
+            intro n hn
+            refine genStarts_ne (m := 134) hn ?_
+            decide)
+        (by intro st hL
+            exact (linkPairB_false_at_135 hL).elim)
+      exact hE K J hKJ hactK hactJ hlK hlJ
     · cases hs
       intro K J hKJ hK' hJ' hlK hlJ
       have hactK : ActB t.pc K t := actB_transfer_gen (pc' := 135) hpc
