@@ -23,7 +23,7 @@ theorem guess_class_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults =
     InvGuessFree v ∧ GuessEvForm u e ∧ (∀ st ∈ CEv.emit e, AllowedGuessFree st) := by
   have hu' := hu
   obtain ⟨hcore, hother, hendedOther, hbook, hpcb, hreg7, hreg8, hreg0,
-    hask0, hask1, hask2, hask3, hendedLt, hpend⟩ := hu
+    hask0, hask1, hask2, hendedLt, hpend⟩ := hu
   have hpcL : 10 ≤ (u.ctl 0).pc := hpcb.1
   have hpcH : (u.ctl 0).pc ≤ 27 := hpcb.2
   cases hs with
