@@ -260,7 +260,7 @@ theorem s34_3_lab2 {code : Code} (v : Nat) :
     (s34_3 (code := code) v).lab 2 = 1 := by
   simp only [s34_3, s34_2, s34_1, s34_0, TCtl.put, TCtl.next, TCtl.atJoin, TCtl.init,
     TCtl.ctlLab, joinLabel, List.filter_nil, List.foldl_nil, Nat.or_zero, Nat.zero_or,
-    ↓reduceIte, Option.elim_some]
+    Nat.or_self, ↓reduceIte, Option.elim_some]
 
 theorem s34_3_ctlLab {code : Code} (v : Nat) :
     (s34_3 (code := code) v).ctlLab = 0 := by
