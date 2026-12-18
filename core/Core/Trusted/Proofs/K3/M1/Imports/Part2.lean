@@ -411,3 +411,5 @@ public import Core.Trusted.Proofs.K3.Goal.FreeSpawn.FreePmMainA
 public import Core.Trusted.Proofs.K3.Goal.Ac.Out.OutInvA
 
 public import Core.Trusted.Proofs.K3.Goal.Ac.Out.OutRefA
+
+public import Core.Trusted.Proofs.K3.Goal.Ac.Out.OutActA
