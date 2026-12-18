@@ -123,8 +123,13 @@ theorem drainedAt_snoc {evs : List Ev} {e : Ev} {u : Nat} (hu : u < evs.length) 
         (decide (l' = l) && (List.range u).any (fun w => match evs[w]? with
           | some (.devWrite _ ee) => ee.kind.writes && decide (ee.loc = l) | _ => false))
       congr 1
-      refine List.any_congr fun w hw => ?_
-      rw [get_snoc_lt (List.mem_range.mp hw)]
+      apply Bool.eq_iff_iff.mpr
+      simp only [List.any_eq_true, List.mem_range]
+      constructor
+      · rintro ⟨w, hw, h⟩
+        exact ⟨w, hw, by rw [get_snoc_lt hw] at h; exact h⟩
+      · rintro ⟨w, hw, h⟩
+        exact ⟨w, hw, by rw [get_snoc_lt hw]; exact h⟩
     | _ => rfl
 
 theorem effIn_snoc {dur : Option (Nat × Nat)} {evs : List Ev} {e : Ev} (hcov : CovInv evs) {u : Nat}
