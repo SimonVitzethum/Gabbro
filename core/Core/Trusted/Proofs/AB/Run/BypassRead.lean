@@ -84,6 +84,7 @@ theorem bypassAt_lt (x : Execution) : ∀ n, ∀ p ∈ x.bypassAt n, p.2.2.1 < n
         cases hu : x.event u with
         | none => exact Nat.lt_succ_of_lt (ih q hq)
         | some e2 =>
+          rw [hu] at hq
           cases e2 with
           | devWrite h e =>
             rcases List.mem_cons.mp hq with rfl | hq
@@ -119,9 +120,9 @@ theorem pending_find_reading {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
     have hms2 := allSteps_at hR.guar.memorySafe hnl
     have hev := readX_at (dR := dR) (dom := dom) hnl rfl
     rw [after_succ _ run hnl] at hf
-    revert hf2 hms2 hev
+    revert hf hf2 hms2 hev
     generalize run[n] = st
-    intro hf2 hms2 hev
+    intro hf hf2 hms2 hev
     cases st with
     | devWrite c0 via ev =>
       by_cases hl : ev.loc = l
@@ -158,7 +159,7 @@ theorem pending_find_reading {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
           exact hl hloc'
     | drainDev l0 =>
       by_cases hl : l0 = l
-      · subst hl
+      · obtain rfl : l = l0 := hl.symm
         exfalso
         change (((State.empty dom dR).after (run.take n)).devPending.filter
           (fun p => p.2.1 ≠ l)).find? (fun p => p.2.1 = l) = some (c, l, v) at hf
@@ -203,6 +204,7 @@ theorem pending_find_reading {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
           simp only [readStep] at hev'
           cases hev'
     | crash =>
+      change (([] : List (Ctx × Loc × Nat)).find? (fun p => p.2.1 = l)) = some (c, l, v) at hf
       cases hf
     | _ =>
       obtain ⟨w, hh, e, he1, hctx, hwr, hloc, hval, hlt, hmax⟩ := ih (by omega) l c v hf
