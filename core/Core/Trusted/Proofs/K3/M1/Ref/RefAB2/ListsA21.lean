@@ -26,7 +26,7 @@ def r10Evs2 (dP cellP wP : Nat) (visS1 : Bool) (dS1 cellS1 wS1 : Nat)
 /-- The memory shape after a run all of whose shape-carrying steps carry shape `0` stays `0`. -/
 theorem shapeLab_after_eq_zero {s : State} {l : List Step} (hs : s.shapeLab = 0)
     (h : ∀ r ∈ l, match r with
-      | .alloc _ _ _ _ _ _ _ _ _ _ shp => shp = 0
+      | .alloc _ _ _ _ _ _ _ _ _ shp => shp = 0
       | .free _ _ _ shp => shp = 0
       | .grant _ _ _ _ shp => shp = 0
       | .share _ _ _ shp => shp = 0
@@ -38,22 +38,22 @@ theorem shapeLab_after_eq_zero {s : State} {l : List Step} (hs : s.shapeLab = 0)
     have hr0 : (Step.apply s r).shapeLab = 0 := by
       cases r with
       | alloc c base size label kind purpose dur layout exec shp =>
-        have hshp : shp = 0 := h _ (List.mem_cons_self _ _)
+        have hshp : shp = 0 := h _ List.mem_cons_self
         show joinLabel s.shapeLab shp = 0
         rw [hs, hshp]
         rfl
       | free c hh dur shp =>
-        have hshp : shp = 0 := h _ (List.mem_cons_self _ _)
+        have hshp : shp = 0 := h _ List.mem_cons_self
         show joinLabel s.shapeLab shp = 0
         rw [hs, hshp]
         rfl
       | grant c d hh a shp =>
-        have hshp : shp = 0 := h _ (List.mem_cons_self _ _)
+        have hshp : shp = 0 := h _ List.mem_cons_self
         show joinLabel s.shapeLab shp = 0
         rw [hs, hshp]
         rfl
       | share c d hh shp =>
-        have hshp : shp = 0 := h _ (List.mem_cons_self _ _)
+        have hshp : shp = 0 := h _ List.mem_cons_self
         show joinLabel s.shapeLab shp = 0
         rw [hs, hshp]
         rfl
