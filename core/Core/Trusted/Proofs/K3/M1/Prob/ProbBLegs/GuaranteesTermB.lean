@@ -248,11 +248,19 @@ theorem k3m1_pTerm_bGuaranteesB {M : CodeModel} (hE : M.elaborate = elaborateTex
     have hts' : (Decl.ofText p_term).protocol ch = some ts := hts
     rw [hproto ch] at hts'
     cases hts'
-  · intro i e hi c hh huse hout a size owner label kind purpose hCreated
+  · intro i e hi
     rcases hform i e hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ |
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | heq | heq | ⟨l, v, heq⟩ | ⟨cell, w, heq⟩ |
-      ⟨l, heq⟩ <;> rw [heq] at huse <;>
-      simp only [Ev.Uses, reduceCtorEq, exists_false, false_or] at huse
+      ⟨l, heq⟩ <;>
+      first
+        | (rw [heq]
+           show ∀ r, (M.decl p_term).reach 0 = some r → 0 ∈ r.2
+           intro r hr
+           have hr' : (Decl.ofText p_term).reach 0 = some r := hr
+           rw [hreach 0] at hr'
+           cases hr')
+        | (rw [heq]
+           exact True.intro)
   · exact pTerm_askOnce hE hrows hx
   · refine ⟨fun i c d hi => (hno_spawn i c 0 d hi).elim,
       fun i j c1 c2 c' d1 d2 hi => (hno_spawn i c1 c' d1 hi).elim,
@@ -271,8 +279,8 @@ theorem k3m1_pTerm_bGuaranteesB {M : CodeModel} (hE : M.elaborate = elaborateTex
     · intro i e c hh hi huse
       rcases hform i e hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ |
         ⟨pc, n, cell, w, sc, ds, heq, -⟩ | heq | heq | ⟨l, v, heq⟩ | ⟨cell, w, heq⟩ |
-        ⟨l, heq⟩ <;> rw [heq] at huse <;> rcases huse with hu | ⟨d, a, shp, hu⟩ | ⟨d, shp, hu⟩ <;>
-        cases hu
+        ⟨l, heq⟩ <;> rw [heq] at huse <;>
+        simp only [Ev.Uses, reduceCtorEq, exists_false, false_or] at huse
     · intro a base size gen owner label kind purpose b n _ hdur
       rw [hdurable] at hdur
       cases hdur
