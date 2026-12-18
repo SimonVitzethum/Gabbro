@@ -60,38 +60,41 @@ theorem outRefInv_allocP {hw : Hw} (hpw : hw.pageWords ≠ 0) {s : State}
   have hmod : hw.pageWords % hw.pageWords = 0 := Nat.mod_self _
   have hcellnew : ∀ b cell, (Step.apply s (.alloc c base hw.pageWords 0 .data 0 d
       (rawLayout hw.pageWords) false 0)).cells b = some cell →
-      (b = base ∧ cell = { size := hw.pageWords, owner := s.dom c,
-        gen := (s.cells base).elim 0 fun x => x.gen + 1, label := 0, kind := .data,
-        purpose := 0, state := .live, layout := rawLayout hw.pageWords, exec := false }) ∨
+      (b = base ∧ cell.size = hw.pageWords ∧
+        cell.gen = (s.cells base).elim 0 (fun x => x.gen + 1) ∧ cell.state = .live ∧
+        cell.kind = .data ∧ cell.label = 0 ∧ cell.layout = rawLayout hw.pageWords ∧
+        cell.exec = false ∧ cell.purpose = 0 ∧ cell.owner = s.dom c) ∨
       (b ≠ base ∧ s.cells b = some cell) := by
     intro b cell hb
     by_cases hbb : b = base
-    · refine Or.inl ⟨hbb, ?_⟩
-      subst hbb
+    · subst hbb
       have h := hb
-      show upd s.cells base _ base = some cell at h
+      change upd s.cells base _ base = some cell at h
       rw [updAtSelf] at h
-      exact (Option.some.inj h).symm
+      simp only [Option.some.injEq] at h
+      subst h
+      exact Or.inl ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
     · refine Or.inr ⟨hbb, ?_⟩
       have h := hb
-      show upd s.cells base _ b = some cell at h
+      change upd s.cells base _ b = some cell at h
       rw [updAtOther _ _ hbb] at h
       exact h
   have hheldnew : ∀ c' cap, cap ∈ (Step.apply s (.alloc c base hw.pageWords 0 .data 0 d
       (rawLayout hw.pageWords) false 0)).held c' →
-      (c' = c ∧ (cap ∈ ({ loc := base, gen := (s.cells base).elim 0 fun x => x.gen + 1,
-        write := true } :: s.held c) : List Cap)) ∨ (c' ≠ c ∧ cap ∈ s.held c') := by
+      (c' = c ∧ (cap = ⟨base, (s.cells base).elim 0 (fun x => x.gen + 1), true⟩ ∨
+        cap ∈ s.held c)) ∨ (c' ≠ c ∧ cap ∈ s.held c') := by
     intro c' cap hcap
     by_cases hcc : c' = c
     · refine Or.inl ⟨hcc, ?_⟩
       subst hcc
       have h := hcap
-      show upd s.held c _ c = _ at h
+      change upd s.held c _ c = _ at h
       rw [updAtSelf] at h
+      simp only [List.mem_cons] at h
       exact h
     · refine Or.inr ⟨hcc, ?_⟩
       have h := hcap
-      show upd s.held c _ c' = _ at h
+      change upd s.held c _ c' = _ at h
       rw [updAtOther _ _ hcc] at h
       exact h
   refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, ?_, ?_, ?_, ?_, by
@@ -100,8 +103,15 @@ theorem outRefInv_allocP {hw : Hw} (hpw : hw.pageWords ≠ 0) {s : State}
     show s.secretWrites.filter _ = []
     rw [h15]; rfl, h16, h17, h18, h19, h20, h21, h22, h23, h24, h25⟩
   · intro b cell hb
-    rcases hcellnew b cell hb with ⟨-, rfl⟩ | ⟨-, hb'⟩
-    · exact ⟨hpos, hbound, halign, hmod, rfl, rfl, rfl, rfl, h2 c⟩
+    rcases hcellnew b cell hb with ⟨hbb, hsz, -, -, hkind, hlab, hlay, hexec, -, hown⟩ |
+      ⟨-, hb'⟩
+    · subst hbb
+      refine ⟨?_, ?_, halign, ?_, hkind, hexec, hlab, ?_, ?_⟩
+      · rw [hsz]; exact hpos
+      · rw [hsz]; exact hbound
+      · rw [hsz]; exact hmod
+      · rw [hsz]; exact hlay
+      · rw [hown]; exact h2 c
     · exact h10 b cell hb'
   · intro b b' cell cell' hb hb' hne hst hst'
     rcases hcellnew b cell hb with ⟨rfl, rfl⟩ | ⟨hbne, hb'old⟩
@@ -126,11 +136,8 @@ theorem outRefInv_allocP {hw : Hw} (hpw : hw.pageWords ≠ 0) {s : State}
     rcases hheldnew c' cap hcap with ⟨rfl, hmem⟩ | ⟨hne, hmem⟩
     · simp only [List.mem_cons] at hmem
       rcases hmem with rfl | hmem
-      · refine ⟨rfl, { size := hw.pageWords, owner := s.dom c,
-          gen := (s.cells base).elim 0 fun x => x.gen + 1, label := 0, kind := .data,
-          purpose := 0, state := .live, layout := rawLayout hw.pageWords,
-          exec := false }, ?_, rfl, Or.inl rfl⟩
-        show upd s.cells base _ base = some _
+      · refine ⟨rfl, _, ?_, rfl, Or.inl rfl⟩
+        change upd s.cells base _ base = some _
         rw [updAtSelf]
       · obtain ⟨hw13, cell', hcell', hgen', hstate'⟩ := h13 c cap hmem
         have hloc : cap.loc ≠ base := by
@@ -143,7 +150,7 @@ theorem outRefInv_allocP {hw : Hw} (hpw : hw.pageWords ≠ 0) {s : State}
           show (Step.apply s (.alloc c base hw.pageWords 0 .data 0 d
             (rawLayout hw.pageWords) false 0)).cells cap.loc = some cell'
           have h := hcell'
-          show upd s.cells base _ cap.loc = some cell' at h ⊢
+          change upd s.cells base _ cap.loc = some cell' at h ⊢
           rw [updAtOther _ _ hloc] at h
           exact h) with ⟨hbeq, -⟩ | ⟨-, hold⟩
         · exact absurd hbeq hloc
@@ -158,7 +165,7 @@ theorem outRefInv_allocP {hw : Hw} (hpw : hw.pageWords ≠ 0) {s : State}
       have h := hcell'
       show (Step.apply s (.alloc c base hw.pageWords 0 .data 0 d
         (rawLayout hw.pageWords) false 0)).cells cap.loc = some cell'
-      show upd s.cells base _ cap.loc = some cell'
+      change upd s.cells base _ cap.loc = some cell'
       rw [updAtOther _ _ hloc]
       exact h
 
@@ -171,45 +178,28 @@ theorem outRefInv_grant {hw : Hw} {s : State} (hs : OutRefInv hw s)
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17,
     h18, h19, h20, h21, h22, h23, h24, h25⟩ := hs
   refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, ?_, by
-    show s.shapeLab ||| 0 = 0
+    change s.shapeLab ||| 0 = 0
     rw [h14, Nat.or_zero], h15, h16, h17, h18, h19, h20, h21, h22, h23, h24, h25⟩
   intro c' cap' hcap'
-  by_cases hcc : c = d
-  · subst hcc
-    by_cases hc' : c' = d
-    · subst hc'
-      have h : cap' ∈ cap :: s.held d := hcap'
-      simp only [List.mem_cons] at h
-      rcases h with rfl | h
-      · obtain ⟨cell, hc, hg, hst⟩ := hlive
-        exact ⟨hwr, cell, hc, hg, Or.inl hst⟩
-      · exact h13 d cap' h
+  by_cases hc' : c' = d
+  · subst hc'
+    have h : cap' ∈ cap :: s.held d := hcap'
+    simp only [List.mem_cons] at h
+    rcases h with rfl | h
+    · obtain ⟨cell, hc, hg, hst⟩ := hlive
+      exact ⟨hwr, cell, hc, hg, Or.inl hst⟩
+    · exact h13 d cap' h
+  · by_cases hc'c : c' = c
+    · subst hc'c
+      have h : cap' ∈ s.held c.filter (fun x => decide (x ≠ cap)) := hcap'
+      exact h13 c cap' (List.mem_filter.mp h).1
     · have h : cap' ∈ s.held c' := by
         have h2 := hcap'
-        show upd (upd s.held d (s.held d.filter fun x => decide (x ≠ cap))) d
+        change upd (upd s.held c (s.held c.filter fun x => decide (x ≠ cap))) d
           (cap :: s.held d) c' = _ at h2
-        rw [updAtOther _ _ hc', updAtOther _ _ hc'] at h2
+        rw [updAtOther _ _ hc', updAtOther _ _ hc'c] at h2
         exact h2
       exact h13 c' cap' h
-  · by_cases hc' : c' = d
-    · subst hc'
-      have h : cap' ∈ cap :: s.held d := hcap'
-      simp only [List.mem_cons] at h
-      rcases h with rfl | h
-      · obtain ⟨cell, hc, hg, hst⟩ := hlive
-        exact ⟨hwr, cell, hc, hg, Or.inl hst⟩
-      · exact h13 d cap' h
-    · by_cases hc'c : c' = c
-      · subst hc'c
-        have h : cap' ∈ s.held c.filter (fun x => decide (x ≠ cap)) := hcap'
-        exact h13 c cap' (List.mem_filter.mp h).1
-      · have h : cap' ∈ s.held c' := by
-          have h2 := hcap'
-          show upd (upd s.held c (s.held c.filter fun x => decide (x ≠ cap))) d
-            (cap :: s.held d) c' = _ at h2
-          rw [updAtOther _ _ hc', updAtOther _ _ hc'c] at h2
-          exact h2
-        exact h13 c' cap' h
 
 /-- A share at shape `0` of a live held handle keeps the reference invariant. -/
 theorem outRefInv_share {hw : Hw} {s : State} (hs : OutRefInv hw s)
@@ -233,7 +223,7 @@ theorem outRefInv_share {hw : Hw} {s : State} (hs : OutRefInv hw s)
     · exact h13 d cap' h
   · have h : cap' ∈ s.held c' := by
       have h2 := hcap'
-      show upd s.held d (cap :: s.held d) c' = _ at h2
+      change upd s.held d (cap :: s.held d) c' = _ at h2
       rw [updAtOther _ _ hc'] at h2
       exact h2
     exact h13 c' cap' h
@@ -257,7 +247,7 @@ theorem outRefInv_revoke {hw : Hw} {s : State} (hs : OutRefInv hw s)
     · refine Or.inl ⟨hbb, ?_⟩
       subst hbb
       have h := hb
-      show upd s.cells via.loc ((s.cells via.loc).map fun cell => { cell with
+      change upd s.cells via.loc ((s.cells via.loc).map fun cell => { cell with
         state := .quarantined }) via.loc = some cell at h
       rw [updAtSelf] at h
       rcases hcell : s.cells via.loc with _ | cell0
@@ -269,7 +259,7 @@ theorem outRefInv_revoke {hw : Hw} {s : State} (hs : OutRefInv hw s)
         exact h.symm
     · refine Or.inr ⟨hbb, ?_⟩
       have h := hb
-      show upd s.cells via.loc _ b = some cell at h
+      change upd s.cells via.loc _ b = some cell at h
       rw [updAtOther _ _ hbb] at h
       exact h
   refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, ?_, ?_, ?_, ?_, h14, h15, h16, h17,
@@ -317,19 +307,19 @@ theorem outRefInv_revoke {hw : Hw} {s : State} (hs : OutRefInv hw s)
         have h : cap' ∈ s.held c.filter (fun x => x ≠ via) := hcap'
         exact (List.mem_filter.mp h).1
       · have h := hcap'
-        show upd s.held c (s.held c.filter fun x => x ≠ via) c' = _ at h
+        change upd s.held c (s.held c.filter fun x => x ≠ via) c' = _ at h
         rw [updAtOther _ _ hc'] at h
         exact h
     obtain ⟨hwr, cell', hcell', hgen', hstate'⟩ := h13 c' cap' hmem
     by_cases hloc : cap'.loc = via.loc
     · subst hloc
       refine ⟨hwr, { cell' with state := .quarantined }, ?_, hgen', Or.inr rfl⟩
-      show upd s.cells via.loc ((s.cells via.loc).map fun cell => { cell with
+      change upd s.cells via.loc ((s.cells via.loc).map fun cell => { cell with
         state := .quarantined }) via.loc = some _
       rw [updAtSelf, hcell']
       simp only [Option.map_some]
     · refine ⟨hwr, cell', ?_, hgen', hstate'⟩
-      show upd s.cells via.loc _ cap'.loc = some cell'
+      change upd s.cells via.loc _ cap'.loc = some cell'
       rw [updAtOther _ _ hloc]
       exact hcell'
 
