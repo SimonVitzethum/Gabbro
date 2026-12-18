@@ -193,8 +193,7 @@ theorem reading_scOrder {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
       unfold effIn
       rw [hU, keepsIn_none_of (by rw [hvpre]; rfl)]
       rfl
-    rw [hE, hS] at hP
-    cases hP
+    simp only [hE, hS, Bool.true_and, Bool.false_eq_true] at hP
 
 /-- The reading of a code run that keeps A's guarantees satisfies every runtime axiom of B. -/
 theorem reading_runtime {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
