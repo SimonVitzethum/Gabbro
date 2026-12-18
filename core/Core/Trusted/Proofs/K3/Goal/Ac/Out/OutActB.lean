@@ -364,6 +364,8 @@ theorem out_act_free_early {hw : Hw} (hpw : hw.pageWords ≠ 0)
         Or.inr (Or.inr (Or.inr (Or.inl ⟨b, g, _, _, _, _, _, rfl, hpc⟩)))⟩
       · show CtlBook (upd u.ctl 0 _ c); rw [updAtOther _ _ hc]; exact (hother c hc).2
       ·         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (by change (u.ctl 0).pc + 1 = 15; omega)))))))))
+      · intro _
+        exact (atJoin_reg (code := elaborateText p_out) 3).trans (hreg3f (by omega))
       · intro h; change (u.ctl 0).pc + 1 = _ at h; omega
       · intro h; change (u.ctl 0).pc + 1 = _ at h; omega
       · intro _
