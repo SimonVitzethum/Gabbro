@@ -175,12 +175,29 @@ theorem outStepPred_event {hw : Hw} (hpw : hw.pageWords ≠ 0)
     have hlayout0 : cellp.layout (b - b) = some (0, 1) := by
       rw [hlay]
       simp only [rawLayout, Nat.sub_self, Nat.pos_of_ne_zero hpw, ↓reduceIte]
-    have hwidthle : b - b + 1 ≤ cellp.size := by rw [hsize]; omega
-    have hlt : b < b + cellp.size := by rw [hsize]; omega
+    have hwidthle : b - b + 1 ≤ cellp.size := by
+      simp only [hsize, Nat.sub_self, zero_add]
+      exact Nat.one_le_iff_ne_zero.mpr hpw
+    have hlt : b < b + cellp.size := by
+      rw [hsize]
+      exact Nat.lt_add_of_pos_right (Nat.pos_of_ne_zero hpw)
     have hflow : Flows (0 : Nat) (cellLabel u.ref ⟨b, g, true⟩) := by
       rw [cellLabel_progCell ⟨cellp, hcells, hstate, hgen, hsize, hkind, hlab2, hlay,
         hexec2, hpurp, hown, halign2, hbnd⟩]
       rfl
+    have hsince : b ∈ u.ref.sinceStart := by
+      apply hu.1.2.2.2.2.2.2.2.2.2.2.1 b cellp hcells
+      rw [hstate]
+      intro hh
+      cases hh
+    have hcap12 : ∀ cap : Cap, (Step.access 0 ⟨b, g, true⟩
+        ⟨0, .write, b, .sc, 7, none, 1, 0, 0⟩ none d).capUsed = some cap →
+        cap.loc ∈ u.ref.sinceStart ∧ ∃ cell, u.ref.cells cap.loc = some cell ∧
+          cell.gen = cap.gen := by
+      intro cap hcap
+      simp only [Step.capUsed] at hcap
+      cases hcap
+      exact ⟨hsince, cellp, hcells, hgen⟩
     refine Gabbro.Core.Goal.M1.Inout.allSteps_cons ⟨⟨husable, hb64, cellp, hcells,
       Nat.le_refl b, hlt, fun _ => rfl, hlayout0, fun _ => hexec2, hwidthle⟩,
       fun _ => hflow,
@@ -189,11 +206,7 @@ theorem outStepPred_event {hw : Hw} (hpw : hw.pageWords ≠ 0)
       ⟨cellp, hcells, Nat.le_refl b, hlayout0, fun _ => hexec2, Nat.one_pos, hwidthle⟩,
       fun _ => hflow, fun i hi => (by cases hi), True.intro, Or.inl True.intro,
       True.intro, True.intro,
-      fun _ cap hcap => by
-        simp only [Step.capUsed] at hcap
-        cases hcap
-        exact ⟨hu.1.2.2.2.2.2.2.2.2.2.2.1 b cellp hcells (by rw [hstate]; intro hh;
-          cases hh), ⟨cellp, hcells, hgen⟩⟩,
+      fun _ cap hcap => hcap12 cap hcap,
       fun _ _ _ _ _ _ _ _ _ _ _ _ _ hd => (by rw [pOut_text.2.2.2.2] at hd; cases hd)⟩ ?_
     exact Gabbro.Core.Goal.M1.Inout.allSteps_cons (htrue2 (cell := cell) (w := w) (d := d) (rd := rd)).1
       (Gabbro.Core.Goal.M1.Inout.allSteps_cons (htrue2 (cell := cell) (w := w) (d := d) (rd := rd)).2
@@ -206,16 +219,27 @@ theorem outStepPred_event {hw : Hw} (hpw : hw.pageWords ≠ 0)
     obtain ⟨cellp, hcells, hgen, hstate⟩ := hlive
     have husable : Usable u.ref 0 ⟨b, g, true⟩ :=
       ⟨hheld0, cellp, hcells, hstate, hgen.symm⟩
+    have hsince : b ∈ u.ref.sinceStart := by
+      apply hu.1.2.2.2.2.2.2.2.2.2.2.1 b cellp hcells
+      rw [hstate]
+      intro hh
+      cases hh
+    have hcap12 : ∀ cap : Cap, (Step.grant 0 1 ⟨b, g, true⟩ none 0).capUsed =
+        some cap → cap.loc ∈ u.ref.sinceStart ∧ ∃ cell, u.ref.cells cap.loc =
+          some cell ∧ cell.gen = cap.gen := by
+      intro cap hcap
+      simp only [Step.capUsed] at hcap
+      cases hcap
+      exact ⟨hsince, cellp, hcells, hgen⟩
     refine Gabbro.Core.Goal.M1.Inout.allSteps_cons ⟨husable, True.intro, True.intro,
       True.intro, True.intro, True.intro, True.intro, ⟨fun _ => ⟨⟨cellp, hcells⟩, ?_,
         fun cell2 hc2 hkk => (by rw [(hcellfact b cell2 hc2).2.2.2.2.1] at hkk; cases hkk),
         fun cell2 hc2 => ⟨(hcellfact b cell2 hc2).2.2.1,
-          (hcellfact b cell2 hc2).2.2.2.1⟩⟩, fun _ hd => (by rw [pOut_decl.1] at hd; cases hd)⟩, Or.inl husable, True.intro, True.intro,
-      fun _ cap hcap => by
-        simp only [Step.capUsed] at hcap
-        cases hcap
-        exact ⟨hu.1.2.2.2.2.2.2.2.2.2.2.1 b cellp hcells (by rw [hstate]; intro hh;
-          cases hh), ⟨cellp, hcells, hgen⟩⟩,
+          (hcellfact b cell2 hc2).2.2.2.1⟩⟩,
+        fun _ hd => (by rw [pOut_decl.1] at hd; cases hd)⟩, Or.inl husable,
+        True.intro,
+      True.intro,
+      fun _ cap hcap => hcap12 cap hcap,
       fun _ _ _ _ _ _ _ _ _ _ _ _ _ hd => (by rw [pOut_text.2.2.2.2] at hd; cases hd)⟩ ?_
     · rw [(hcellfact b cellp hcells).2.2.2.2.2.2.1, pOut_decl.2.2]
       rfl
@@ -230,16 +254,26 @@ theorem outStepPred_event {hw : Hw} (hpw : hw.pageWords ≠ 0)
     obtain ⟨cellp, hcells, hgen, hstate⟩ := hlive
     have husable : Usable u.ref 0 ⟨b, g, true⟩ :=
       ⟨hheld0, cellp, hcells, hstate, hgen.symm⟩
+    have hsince : b ∈ u.ref.sinceStart := by
+      apply hu.1.2.2.2.2.2.2.2.2.2.2.1 b cellp hcells
+      rw [hstate]
+      intro hh
+      cases hh
+    have hcap12 : ∀ cap : Cap, (Step.share 0 1 ⟨b, g, true⟩ 0).capUsed =
+        some cap → cap.loc ∈ u.ref.sinceStart ∧ ∃ cell, u.ref.cells cap.loc =
+          some cell ∧ cell.gen = cap.gen := by
+      intro cap hcap
+      simp only [Step.capUsed] at hcap
+      cases hcap
+      exact ⟨hsince, cellp, hcells, hgen⟩
     refine Gabbro.Core.Goal.M1.Inout.allSteps_cons ⟨husable, True.intro, True.intro,
       True.intro, True.intro, True.intro, True.intro, ⟨fun _ => ⟨⟨cellp, hcells⟩, ?_,
         fun cell2 hc2 hkk => (by rw [(hcellfact b cell2 hc2).2.2.2.2.1] at hkk; cases hkk),
         fun cell2 hc2 => ⟨(hcellfact b cell2 hc2).2.2.1,
-          (hcellfact b cell2 hc2).2.2.2.1⟩⟩, fun _ hd => (by rw [pOut_decl.1] at hd; cases hd)⟩, Or.inl husable, husable, True.intro,
-      fun _ cap hcap => by
-        simp only [Step.capUsed] at hcap
-        cases hcap
-        exact ⟨hu.1.2.2.2.2.2.2.2.2.2.2.1 b cellp hcells (by rw [hstate]; intro hh;
-          cases hh), ⟨cellp, hcells, hgen⟩⟩,
+          (hcellfact b cell2 hc2).2.2.2.1⟩⟩,
+        fun _ hd => (by rw [pOut_decl.1] at hd; cases hd)⟩, Or.inl husable, husable,
+      True.intro,
+      fun _ cap hcap => hcap12 cap hcap,
       fun _ _ _ _ _ _ _ _ _ _ _ _ _ hd => (by rw [pOut_text.2.2.2.2] at hd; cases hd)⟩ ?_
     · rw [(hcellfact b cellp hcells).2.2.2.2.2.2.1, pOut_decl.2.2]
       rfl
@@ -252,14 +286,22 @@ theorem outStepPred_event {hw : Hw} (hpw : hw.pageWords ≠ 0)
     obtain ⟨cellp, hcells, hgen, hstate⟩ := hlive
     have husable : Usable u.ref 0 ⟨b, g, true⟩ :=
       ⟨hheld0, cellp, hcells, hstate, hgen.symm⟩
+    have hsince : b ∈ u.ref.sinceStart := by
+      apply hu.1.2.2.2.2.2.2.2.2.2.2.1 b cellp hcells
+      rw [hstate]
+      intro hh
+      cases hh
+    have hcap12 : ∀ cap : Cap, (Step.revoke 0 ⟨b, g, true⟩).capUsed =
+        some cap → cap.loc ∈ u.ref.sinceStart ∧ ∃ cell, u.ref.cells cap.loc =
+          some cell ∧ cell.gen = cap.gen := by
+      intro cap hcap
+      simp only [Step.capUsed] at hcap
+      cases hcap
+      exact ⟨hsince, cellp, hcells, hgen⟩
     exact Gabbro.Core.Goal.M1.Inout.allSteps_cons ⟨husable, True.intro, True.intro,
       True.intro, True.intro, True.intro, True.intro, True.intro, Or.inl True.intro,
       True.intro, True.intro,
-      fun _ cap hcap => by
-        simp only [Step.capUsed] at hcap
-        cases hcap
-        exact ⟨hu.1.2.2.2.2.2.2.2.2.2.2.1 b cellp hcells (by rw [hstate]; intro hh;
-          cases hh), ⟨cellp, hcells, hgen⟩⟩,
+      fun _ cap hcap => hcap12 cap hcap,
       fun _ _ _ _ _ _ _ _ _ _ _ _ _ hd => (by rw [pOut_text.2.2.2.2] at hd; cases hd)⟩
       (Gabbro.Core.Goal.M1.Inout.allSteps_cons (htrue2 (cell := cell) (w := w) (d := d) (rd := rd)).1
         (Gabbro.Core.Goal.M1.Inout.allSteps_cons (htrue2 (cell := cell) (w := w) (d := d) (rd := rd)).2
