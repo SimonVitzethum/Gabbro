@@ -57,7 +57,7 @@ theorem out_instr_cases {M : CodeModel} (hE : M.elaborate = elaborateText) {pc :
     (pc = 8 ∧ i = .const 3 1) ∨ (pc = 9 ∧ i = .allocP 1 9 3 0 0) ∨
       (pc = 10 ∧ i = .branch 9 12) ∨ (pc = 11 ∧ i = .jump 24) ∨
       (pc = 12 ∧ i = .const 0 0) ∨ (pc = 13 ∧ i = .const 2 7) ∨
-      (pc = 14 ∧ i = .store 1 0 2 .sc 0 0 none) ∨ (pc = 15 ∧ i = .const 3 1) ∨
+      (pc = 14 ∧ i = .store 1 0 2 .sc 0 1 none) ∨ (pc = 15 ∧ i = .const 3 1) ∨
       (pc = 16 ∧ i = .grant 1 3 none) ∨ (pc = 17 ∧ i = .const 3 1) ∨
       (pc = 18 ∧ i = .allocP 1 9 3 0 0) ∨ (pc = 19 ∧ i = .branch 9 21) ∨
       (pc = 20 ∧ i = .jump 24) ∨ (pc = 21 ∧ i = .const 3 1) ∨
@@ -126,7 +126,7 @@ theorem out_instr_cases {M : CodeModel} (hE : M.elaborate = elaborateText) {pc :
     subst hpc
     subst hi2
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩)))))
-  · have hs6 : pOutS[6]? = some (.store (.num 1) (.num 0) (.num 2) .sc 0 0 none) := rfl
+  · have hs6 : pOutS[6]? = some (.store (.num 1) (.num 0) (.num 2) .sc 0 1 none) := rfl
     rw [hs6] at hs
     simp only [Option.some.injEq] at hs
     subst hs

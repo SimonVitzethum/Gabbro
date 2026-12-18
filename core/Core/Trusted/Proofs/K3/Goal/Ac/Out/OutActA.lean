@@ -46,8 +46,8 @@ theorem out_instr13 : (elaborateText p_out).instr 13 = some (.const 2 7) := by
     elaborateOperand] using h
 
 theorem out_instr14 : (elaborateText p_out).instr 14 =
-    some (.store 1 0 2 .sc 0 0 none) := by
-  have h := pOut_code 6 (.store (.num 1) (.num 0) (.num 2) .sc 0 0 none) rfl
+    some (.store 1 0 2 .sc 0 1 none) := by
+  have h := pOut_code 6 (.store (.num 1) (.num 0) (.num 2) .sc 0 1 none) rfl
   simpa only [Nat.reduceAdd, pOutD, List.length_cons, List.length_nil, elaborateStmt,
     elaborateOperand, Option.map_none] using h
 
@@ -132,7 +132,7 @@ def OutEvForm (hw : Hw) (u : CSys) (e : Option CEv) : Prop :=
       (rawLayout hw.pageWords) false)) vv d cell w rd) ∧
     ((u.ctl 0).pc = 9 ∨ (u.ctl 0).pc = 18)) ∨
   (∃ b g d cell w vv rd, e = some (.act 0 (some (.access 0 ⟨b, g, true⟩
-      ⟨0, .write, b, .sc, 7, none, 0, 0, 0⟩ none d)) vv d cell w rd) ∧
+      ⟨0, .write, b, .sc, 7, none, 1, 0, 0⟩ none d)) vv d cell w rd) ∧
     (u.ctl 0).pc = 14) ∨
   (∃ b g shp d cell w vv rd, e = some (.act 0 (some (.grant 0 1 ⟨b, g, true⟩ none shp))
       vv d cell w rd) ∧ (u.ctl 0).pc = 16 ∧ shp = 0 ∧
@@ -169,7 +169,7 @@ def OutEvForm (hw : Hw) (u : CSys) (e : Option CEv) : Prop :=
 def AllowedOutFree (hw : Hw) (r : Step) : Prop :=
   (∃ b d, r = .alloc 0 b hw.pageWords 0 .data 0 d (rawLayout hw.pageWords) false 0) ∨
   (∃ d, r = .allocFail 0 hw.pageWords 0 .data 0 d (rawLayout hw.pageWords) false) ∨
-  (∃ b g d, r = .access 0 ⟨b, g, true⟩ ⟨0, .write, b, .sc, 7, none, 0, 0, 0⟩ none d) ∨
+  (∃ b g d, r = .access 0 ⟨b, g, true⟩ ⟨0, .write, b, .sc, 7, none, 1, 0, 0⟩ none d) ∨
   (∃ b g, r = .grant 0 1 ⟨b, g, true⟩ none 0) ∨
   (∃ b g, r = .share 0 1 ⟨b, g, true⟩ 0) ∨
   (∃ b g, r = .revoke 0 ⟨b, g, true⟩) ∨
