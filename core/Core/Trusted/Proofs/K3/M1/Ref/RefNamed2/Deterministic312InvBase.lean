@@ -28,7 +28,7 @@ def Inv312 (u : CSys) : Prop :=
     ((u.ctl 0).pc = 5 → (u.ctl 0).reg 0 = 1 ∧ (u.ctl 0).reg 1 = 1 ∧ u.ref.word 0 = 1) ∧
     ((u.ctl 0).pc = 6 → (u.ctl 0).reg 0 = 1 ∧ (u.ctl 0).reg 1 = 1 ∧ u.ref.word 0 = 1) ∧
     ((u.ctl 0).pc = 2 ∨ (u.ctl 0).pc = 3 ∨ (u.ctl 0).pc = 4 ∨ (u.ctl 0).pc = 5 ∨
-      (u.ctl 0).pc = 6)
+      (u.ctl 0).pc = 6) ∧ u.ref.devPending = []
 
 /-- The initial state of `r286` satisfies the invariant. -/
 theorem inv312_init {M : CodeModel} (hE : M.elaborate = elaborateText) :
@@ -37,7 +37,7 @@ theorem inv312_init {M : CodeModel} (hE : M.elaborate = elaborateText) :
     fun h => absurd h (by simp only [r286_pc_init hE]; omega),
     fun h => absurd h (by simp only [r286_pc_init hE]; omega),
     fun h => absurd h (by simp only [r286_pc_init hE]; omega),
-    fun h => absurd h (by simp only [r286_pc_init hE]; omega), Or.inl (r286_pc_init hE)⟩
+    fun h => absurd h (by simp only [r286_pc_init hE]; omega), Or.inl (r286_pc_init hE), rfl⟩
   · intro c hc
     have h2 : decide (c = 0) = true := hc
     simp only [decide_eq_true_eq] at h2

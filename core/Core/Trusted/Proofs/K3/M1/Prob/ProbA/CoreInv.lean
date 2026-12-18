@@ -26,7 +26,7 @@ def RefCore (s : State) : Prop :=
   (∀ c, s.held c = []) ∧ s.written = [] ∧ s.dirty = [] ∧ s.secretWrites = [] ∧
   (∀ l, s.serving l = 0) ∧ (∀ l, s.nextTicket l = 0) ∧ s.marked = [] ∧
   (∀ p ∈ s.received, p.1 = 0 ∧ p.2.label = 0 ∧ p.2.payload < 2 ^ 64) ∧
-  (∀ p ∈ s.prompted, p.1 = 0) ∧ (∀ p ∈ s.askedBy, p.1 = 0)
+  (∀ p ∈ s.prompted, p.1 = 0) ∧ (∀ p ∈ s.askedBy, p.1 = 0) ∧ s.devPending = []
 
 /-- A context that has started in a core state is context `0`. -/
 theorem started_eq_zero_core {s : State} (hs : RefCore s) {c : Ctx}
@@ -67,8 +67,8 @@ theorem refCore_send_apply {s : State} (hs : RefCore s) (c : Ctx) (m : Msg) (ch 
 theorem refCore_ask {s : State} (hs : RefCore s) (q : Nat) :
     RefCore (Step.apply s (.ask 0 q)) := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18,
-    h19⟩ := hs
-  refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, ?_⟩
+    h19, h20⟩ := hs
+  refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, ?_, h20⟩
   intro p hp
   change p ∈ s.askedBy ++ [(0, q)] at hp
   simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hp
@@ -80,8 +80,8 @@ theorem refCore_ask {s : State} (hs : RefCore s) (q : Nat) :
 theorem refCore_endCtx {s : State} (hs : RefCore s) (c : Ctx) :
     RefCore (Step.apply s (.endCtx c)) := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18,
-    h19⟩ := hs
-  refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, ?_, h11, h12, h13, h14, h15, h16, h17, h18, h19⟩
+    h19, h20⟩ := hs
+  refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, ?_, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20⟩
   intro x
   change upd s.held c [] x = []
   by_cases hx : x = c
@@ -94,8 +94,8 @@ theorem refCore_recv {s : State} (hs : RefCore s) {m : Msg} (hl : m.label = 0)
     (hp : m.payload < 2 ^ 64) :
     RefCore (Step.apply s (.recv 0 m)) := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18,
-    h19⟩ := hs
-  refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, ?_, ?_, h19⟩
+    h19, h20⟩ := hs
+  refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, ?_, ?_, h19, h20⟩
   · intro p hp
     change p ∈ s.received ++ [(0, m)] at hp
     simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hp
@@ -117,8 +117,8 @@ theorem refCore_recv {s : State} (hs : RefCore s) {m : Msg} (hl : m.label = 0)
 theorem refCore_writeBack {s : State} (hs : RefCore s) (l : Loc) :
     RefCore (Step.apply s (.writeBack l)) := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18,
-    h19⟩ := hs
-  refine ⟨h1, h2, h3, h4, h5, ?_, h7, h8, h9, h10, h11, ?_, h13, h14, h15, h16, h17, h18, h19⟩
+    h19, h20⟩ := hs
+  refine ⟨h1, h2, h3, h4, h5, ?_, h7, h8, h9, h10, h11, ?_, h13, h14, h15, h16, h17, h18, h19, h20⟩
   · intro x
     change upd s.durable l (s.word l) x = 0
     by_cases hx : x = l
@@ -134,9 +134,9 @@ theorem refCore_writeBack {s : State} (hs : RefCore s) (l : Loc) :
 theorem refCore_crash {s : State} (hs : RefCore s) :
     RefCore (Step.apply s .crash) := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18,
-    h19⟩ := hs
+    h19, h20⟩ := hs
   refine ⟨fun c => rfl, h3, h3, ?_, h6, h6, h7, fun l => rfl, fun c l => rfl, fun c => rfl, ?_, rfl,
-    ?_, h15, h15, rfl, ?_, ?_, ?_⟩
+    ?_, h15, h15, rfl, ?_, ?_, ?_, rfl⟩
   · intro l
     show (s.cells l).map (fun cell : Cell => { cell with state := CellState.freed }) = none
     rw [h4 l]
@@ -205,6 +205,6 @@ theorem refCore_init {code : Code} :
     RefCore (codeInit code (fun _ => 0)).ref := by
   refine ⟨fun c => rfl, fun c => rfl, fun c => rfl, fun l => rfl, fun l => rfl, fun l => rfl,
     rfl, fun l => rfl, fun c l => rfl, fun c => rfl, rfl, rfl, rfl, fun l => rfl, fun l => rfl,
-    rfl, ?_, ?_, ?_⟩ <;> intro p hp <;> cases hp
+    rfl, ?_, ?_, ?_, rfl⟩ <;> intro p hp <;> cases hp
 
 end Gabbro.Core.Goal.M1

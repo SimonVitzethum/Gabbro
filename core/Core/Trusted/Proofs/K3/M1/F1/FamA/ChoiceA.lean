@@ -90,26 +90,26 @@ theorem f1_choice_corrProb {code : Code} {decl : Decl} {K Ls Ch ℓ : Nat}
                     · intro c m hcontra
                       cases hcontra
                   · exact hpair''
-              | env hf3 hout3 => cases he''
+              | env hout3 => cases he''
               | spec hf3 ho3 hs3 he3 hpc3 hwin3 htrans3 => cases he''
-              | noise hf3 ht3 => cases he''
+              | noise ht3 => cases he''
               | glitch hf3 hcpu3 ho3 hs3 he3 =>
                 rw [hc] at hcpu3
                 cases hcpu3
-        | env hf2 hout2 =>
+        | env hout2 =>
           simp only [actOf, reduceCtorEq] at hact
         | spec hf2 ho2 hs2 he2 hpc2 hwin2 htrans2 =>
           simp only [actOf, reduceCtorEq] at hact
-        | noise hf2 ht2 =>
+        | noise ht2 =>
           simp only [actOf, reduceCtorEq] at hact
         | glitch hf2 hcpu2 ho2 hs2 he2 =>
           rw [hc] at hcpu2
           cases hcpu2
-      | env hf1 hout1 =>
+      | env hout1 =>
         cases hs' with
         | act hf2 ho2 hs2 he2 hi2 hx2 =>
           simp only [actOf, reduceCtorEq] at hact
-        | env hf2 hout2 =>
+        | env hout2 =>
           rcases outsideStep_f1_class hF.outside huInv.1 hout1 with
             (⟨c, m, rfl, hc1, hl1, hp1⟩ | rfl | ⟨l, rfl⟩ | ⟨l, vv, rfl, hv1⟩)
           · rcases outsideStep_f1_class hF.outside hvInv.1 hout2 with
@@ -264,7 +264,7 @@ theorem f1_choice_corrProb {code : Code} {decl : Decl} {K Ls Ch ℓ : Nat}
               exact hout1.1
             have hcontra : (false : Bool) = true := hf.symm.trans hftrue
             cases hcontra
-        | noise hf2 ht2 =>
+        | noise ht2 =>
           have hpick2 := hpick rfl rfl
           simp only [pickOf] at hpick2
           rcases outsideStep_f1_class hF.outside huInv.1 hout1 with
@@ -288,7 +288,7 @@ theorem f1_choice_corrProb {code : Code} {decl : Decl} {K Ls Ch ℓ : Nat}
         cases hs' with
         | act hf2 ho2 hs2 he2 hi2 hx2 =>
           simp only [actOf, reduceCtorEq] at hact
-        | env hf2 hout2 =>
+        | env hout2 =>
           have hpick2 := hpick rfl rfl
           simp only [pickOf] at hpick2
           rcases outsideStep_f1_class hF.outside hvInv.1 hout2 with
@@ -334,18 +334,18 @@ theorem f1_choice_corrProb {code : Code} {decl : Decl} {K Ls Ch ℓ : Nat}
                 hpCreator, hpSpawner, hpForced, hpDurRegion, hpArchElapsed, hpReceived⟩
               simp only [Step.apply, State.charge]
               rw [hpElapsed, hpDom]
-        | noise hf2 ht2 =>
+        | noise ht2 =>
           have hpick2 := hpick rfl rfl
           simp only [pickOf, Option.some.injEq] at hpick2
           cases hpick2
         | glitch hf2 hcpu2 ho2 hs2 he2 =>
           rw [hc] at hcpu2
           cases hcpu2
-      | noise hf1 ht1 =>
+      | noise ht1 =>
         cases hs' with
         | act hf2 ho2 hs2 he2 hi2 hx2 =>
           simp only [actOf, reduceCtorEq] at hact
-        | env hf2 hout2 =>
+        | env hout2 =>
           have hpick2 := hpick rfl rfl
           simp only [pickOf] at hpick2
           rcases outsideStep_f1_class hF.outside hvInv.1 hout2 with
@@ -364,7 +364,7 @@ theorem f1_choice_corrProb {code : Code} {decl : Decl} {K Ls Ch ℓ : Nat}
           have hpick2 := hpick rfl rfl
           simp only [pickOf, Option.some.injEq] at hpick2
           cases hpick2
-        | noise hf2 ht2 =>
+        | noise ht2 =>
           have hpick2 := hpick rfl rfl
           simp only [pickOf] at hpick2
           simp only [Option.some.injEq, CEv.noise.injEq] at hpick2
