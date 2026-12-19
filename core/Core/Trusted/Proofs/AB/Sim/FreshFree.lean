@@ -489,16 +489,11 @@ theorem keepsIn_last_iff_keeps {s : State} {pre : List Ev} {dur : Option (Nat ×
       rw [hlast, hallocKey] at h3
       have hlk : ∃ l' o' k', lastKeyAt pre base pre.length = some (l', o', k') ∧
           Flows l' label ∧ o' = owner ∧ k' = (cellKindOf kind).withExec exec := by
-        revert h3
-        cases hl : lastKeyAt pre base pre.length with
-        | none =>
-          intro h3
-          rw [hl] at h3
+        rcases Option.eq_none_or_exists (lastKeyAt pre base pre.length) with hl | ⟨t, hl⟩
+        · rw [hl] at h3
           simp [keyFlowsInto] at h3
-        | some t =>
-          intro h3
-          obtain ⟨l', o', k'⟩ := t
-          refine ⟨l', o', k', rfl, ?_, ?_, ?_⟩ <;> simp [keyFlowsInto] at h3 ⊢ <;> tauto
+        · obtain ⟨l', o', k'⟩ := t
+          refine ⟨l', o', k', hl, ?_, ?_, ?_⟩ <;> simp [keyFlowsInto, Bool.and_eq_true, decide_eq_true_eq] at h3 ⊢ <;> tauto
       obtain ⟨l', o', k', hl', hfl, how2, hkind2⟩ := hlk
       have hcells : ∃ cell, s.cells base = some cell ∧ cellKey cell = (l', o', k') := by
         have h := hvis.labels base
@@ -543,19 +538,17 @@ theorem keepsIn_last_iff_keeps {s : State} {pre : List Ev} {dur : Option (Nat ×
       | some cell =>
         rw [hc] at hkeeps
         simp only [Cell.keepsFor, Bool.and_eq_true, decide_eq_true_eq] at hkeeps
-        exact ⟨cell, rfl, hkeeps.2.2.1, hkeeps.2.2.2.1, hkeeps.2.2.2.2.1, hkeeps.2.2.2.2.2,
-          hkeeps.1, hkeeps.2.1⟩
+        exact ⟨cell, rfl, hkeeps.2.1, hkeeps.2.2.1, hkeeps.2.2.2.1, hkeeps.2.2.2.2,
+          hkeeps.1.1, hkeeps.1.2⟩
     obtain ⟨cell, hcell, hfl, how2, hkind1, hexec, hb, hn⟩ := hcell
     have hdurE : dur = some (b, n) := by rw [← hdur]; exact hdb
-    subst hb
-    subst hn
     rw [hdurE]
     show allocAt b (pre ++ [e])[pre.length]? &&
         decide (allocExtent (pre ++ [e])[pre.length]? = some n) &&
         keyFlowsInto (lastKeyAt (pre ++ [e]) b pre.length) (allocKey (pre ++ [e])[pre.length]?) = true
-    rw [hallocAt, hallocExtent, hlast, hallocKey]
-    have hlk : lastKeyAt pre b pre.length = some (cell.label, cell.owner, toCellKind cell.kind cell.exec) := by
-      have h := hvis.labels b
+    rw [← hb, hallocAt, hallocExtent, hlast, hallocKey, hlk]
+    have hlk : lastKeyAt pre base pre.length = some (cell.label, cell.owner, toCellKind cell.kind cell.exec) := by
+      have h := hvis.labels base
       rw [hcell] at h
       simpa [cellKey] using h.symm
     rw [hlk]
