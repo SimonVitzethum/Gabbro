@@ -26,8 +26,8 @@ def unitPredB (M : IdealRun.Impl) (c : Nat) : M.State → Option M.Label → Pro
       M.peek l = true ∨ M.midCan s l c = true)
 
 /-- Satisfiable: a unit path of machine B over the genuine execution set of `p0`, with
-    interspersed noise — the send, the noise, its tick and its touch group with the send as
-    the counted visible step. -/
+    interspersed noise — the write and its tick/touch, the send, the noise, its tick and its
+    touch group with the send as the counted visible step. -/
 theorem implB_mid_noise_realE_erfuellbar :
     ∃ (h : Hw) (ls : List (Option (Ev × Bool))),
       M0.rowsHold p0 h ∧ ∃ n,
@@ -86,57 +86,8 @@ theorem implB_mid_noise_realE_erfuellbar :
     (UnitPath.cons h6 (Or.inl ⟨rfl, rfl⟩) (.nil _))))))
 
 /-- Satisfiable: a unit path of machine B over the genuine execution set of `p0`, with
-    interspersed noise — the send, the noise, its tick and its touch group with the send as
-    the counted visible step. -/
-theorem implB_mid_noise_realE_erfuellbar :
-    ∃ (h : Hw) (ls : List (Option (Ev × Bool))),
-      M0.rowsHold p0 h ∧ ∃ n,
-        UnitPath (implB (M0.code p0) (fun x => ∃ w, M0.execsB p0
-            { h with isolated := fun _ => false, wall := w } x) (fun _ => false) none)
-          0 (unitPredB _ 0) [] ls [sendEvN, noiseEvN, tickEvN, touchEvN] n ∧ n ≤ 1 := by
-  obtain ⟨h, hrows, hdur, htouch, tcell, htouches⟩ := hwNoise_erfuellbar
-  set E : Execution → Prop := fun x => ∃ w, M0.execsB p0
-    { h with isolated := fun _ => false, wall := w } x with hEdef
-  have hexec : E xNoise :=
-    ⟨fun _ => 0, xNoise_execsB hdur htouch tcell htouches⟩
-  have h1 : (implB (M0.code p0) E (fun _ => false) none).step []
-      (some (sendEvN.untimed, sendEvN.shown (fun _ => false) none [])) [sendEvN] :=
-    ⟨sendEvN, xNoise, hexec, fun i hi => by
-      have hi' : i < 1 := hi
-      interval_cases i <;> rfl, rfl, rfl⟩
-  have h2 : (implB (M0.code p0) E (fun _ => false) none).step [sendEvN]
-      (some (noiseEvN.untimed, noiseEvN.shown (fun _ => false) none [sendEvN]))
-      [sendEvN, noiseEvN] :=
-    ⟨noiseEvN, xNoise, hexec, fun i hi => by
-      have hi' : i < 2 := hi
-      interval_cases i <;> rfl, rfl, rfl⟩
-  have h3 : (implB (M0.code p0) E (fun _ => false) none).step [sendEvN, noiseEvN]
-      (some (tickEvN.untimed, tickEvN.shown (fun _ => false) none [sendEvN, noiseEvN]))
-      [sendEvN, noiseEvN, tickEvN] :=
-    ⟨tickEvN, xNoise, hexec, fun i hi => by
-      have hi' : i < 3 := hi
-      interval_cases i <;> rfl, rfl, rfl⟩
-  have h4 : (implB (M0.code p0) E (fun _ => false) none).step [sendEvN, noiseEvN, tickEvN]
-      (some (touchEvN.untimed, touchEvN.shown (fun _ => false) none [sendEvN, noiseEvN]))
-      [sendEvN, noiseEvN, tickEvN, touchEvN] :=
-    ⟨touchEvN, xNoise, hexec, fun i hi => by
-      have hi' : i < 4 := hi
-      interval_cases i <;> rfl, rfl, rfl⟩
-  have hmid : (implB (M0.code p0) E (fun _ => false) none).midCan [sendEvN]
-      (some (noiseEvN.untimed, noiseEvN.shown (fun _ => false) none [sendEvN])) 0 = true :=
-    rfl
-  refine ⟨h, [some (sendEvN.untimed, sendEvN.shown (fun _ => false) none []),
-    some (noiseEvN.untimed, noiseEvN.shown (fun _ => false) none [sendEvN]),
-    some (tickEvN.untimed, tickEvN.shown (fun _ => false) none [sendEvN, noiseEvN]),
-    some (touchEvN.untimed, touchEvN.shown (fun _ => false) none
-      [sendEvN, noiseEvN, tickEvN])], hrows, 1, ?_, Nat.le_refl 1⟩
-  exact UnitPath.cons h1 (Or.inl ⟨rfl, rfl⟩) (UnitPath.cons h2
-    (Or.inr ⟨rfl, Or.inr (Or.inr (Or.inr hmid))⟩) (UnitPath.cons h3
-    (Or.inl ⟨rfl, rfl⟩) (UnitPath.cons h4 (Or.inl ⟨rfl, rfl⟩) (.nil _))))
-
-/-- Satisfiable: a unit path of machine B over the genuine execution set of `p0`, with
-    interspersed write-back — the send, the write-back, its tick and its touch group with the
-    send as the counted visible step, under crashing hardware. -/
+    interspersed write-back — the write and its tick/touch, the send, the write-back, its tick
+    and its touch group with the send as the counted visible step, under crashing hardware. -/
 theorem implB_mid_writeBack_realE_erfuellbar :
     ∃ (h : Hw) (ls : List (Option (Ev × Bool))),
       (∀ ins w v, h.dur ins w v = 1) ∧ (∀ w ins t, h.touch w ins t = 0) ∧

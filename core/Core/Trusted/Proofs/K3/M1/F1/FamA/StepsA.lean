@@ -237,12 +237,12 @@ theorem f1_act_const_pc {code : Code} {decl : Decl} {K Ls Ch : Nat} (hF : F1Fact
   rcases hform with ⟨-, -, -⟩ | ⟨-, hr, -⟩ | ⟨hpcK2, -, -⟩
   · cases hs with
     | act hfin hout hstarted hended hinstr hexec =>
-      obtain (⟨-, rfl⟩ | ⟨-, rfl⟩ | ⟨-, rfl⟩) := hF.cases _ _ hinstr
+      obtain (⟨-, rfl⟩ | ⟨-, rfl⟩ | ⟨hpcK2, rfl⟩) := hF.cases _ _ hinstr
       · cases hexec
         show (u.ctl 0).pc + 1 = K + 1
         rw [hpcK]
       · cases hexec
-      · cases hexec
+      · omega
   · cases hr
   · omega
 
@@ -258,8 +258,8 @@ theorem f1_act_jump_pc {code : Code} {decl : Decl} {K Ls Ch : Nat} (hF : F1Facts
   · cases hr
   · cases hs with
     | act hfin hout hstarted hended hinstr hexec =>
-      obtain (⟨-, rfl⟩ | ⟨-, rfl⟩ | ⟨-, rfl⟩) := hF.cases _ _ hinstr
-      · cases hexec
+      obtain (⟨hpcK, rfl⟩ | ⟨-, rfl⟩ | ⟨-, rfl⟩) := hF.cases _ _ hinstr
+      · omega
       · cases hexec
       · cases hexec
         simp only [upd, ↓reduceIte]
