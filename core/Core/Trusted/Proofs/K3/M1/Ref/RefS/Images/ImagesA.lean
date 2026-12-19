@@ -123,10 +123,20 @@ theorem ref235_11 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     simp only [List.mem_singleton] at hd
     subst hd
     cases h
+  have hdur1 : ∀ d ∈ ([DeclLine.switch 20011 20011] : List DeclLine), ∀ b m,
+      d ≠ DeclLine.durable b m := by
+    intro d hd b m h
+    simp only [List.mem_singleton] at hd
+    subst hd
+    cases h
+  have hrowsText1 : rowsOfText (rText [.switch 20011 20011]) = [] := by
+    show rowsOfText (printTextOf [.switch 20011 20011] [p0Send]) = []
+    rw [rowsOfText_printTextOf hprint1 rText_textOk (rText_ne _)]
+    simp only [List.filterMap_cons, List.filterMap_nil]
   have hio : (M.simage (rText [.switch 20011 20011])).io = S.genericContract.io := by
     show (M.scontract (rText [.switch 20011 20011])).io = S.genericContract.io
-    simp only [CodeModel.scontract, rText_osOfText hprint1 hos1, S.osCatalogue,
-      Option.getD_some]
+    rw [rText_scontract hprint1 hos1 hdur1 (by rw [hrowsText1]; exact List.not_mem_nil)
+      (by rw [hrowsText1]; exact List.not_mem_nil)]
   rw [hrax1] at hres
   rw [hio] at hres
   rcases hres with h | h | h | h | h | h | h | h

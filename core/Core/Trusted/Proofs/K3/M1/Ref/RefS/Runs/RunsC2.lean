@@ -207,10 +207,20 @@ theorem ref232_21 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     simp only [List.mem_singleton] at hd
     subst hd
     cases h
+  have hdur1 : ∀ d ∈ ([DeclLine.switch 10021 10021] : List DeclLine), ∀ b m,
+      d ≠ DeclLine.durable b m := by
+    intro d hd b m h
+    simp only [List.mem_singleton] at hd
+    subst hd
+    cases h
+  have hrowsText1 : rowsOfText (rText [.switch 10021 10021]) = [] := by
+    show rowsOfText (printTextOf [.switch 10021 10021] [p0Send]) = []
+    rw [rowsOfText_printTextOf hprint1 rText_textOk (rText_ne _)]
+    simp only [List.filterMap_cons, List.filterMap_nil]
   have hio : (M.simage (rText [.switch 10021 10021])).io = S.genericContract.io := by
     show (M.scontract (rText [.switch 10021 10021])).io = S.genericContract.io
-    simp only [CodeModel.scontract, rText_osOfText hprint1 hos1, S.osCatalogue,
-      Option.getD_some]
+    rw [rText_scontract hprint1 hos1 hdur1 (by rw [hrowsText1]; exact List.not_mem_nil)
+      (by rw [hrowsText1]; exact List.not_mem_nil)]
   have houtput : S.STrace.output [(S.SState.start S.genericOs, S.SEv.exec 0 0), (s1, .exec 0 1),
       (s2, .exec 0 2), (s3, .exec 0 3), (s4, .exec 0 4),
       (s5, .call 0 (t5.reg .rax) t5.args 0 [])] (M.simage (rText [.switch 10021 10021])) 5 0 0 0 0 :=
