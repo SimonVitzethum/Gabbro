@@ -318,20 +318,28 @@ theorem os0_ok : S.OsOk (M0.scontract p0) os0 := by
   · intro hf
     have h17 : (17 : Nat) ∉ rowsOfText p0 := by
       rw [p0_selections.1]
-      simp only [List.mem_cons, List.not_mem_nil, or_false, reduceCtorEq, not_false_eq_true]
+      simp only [List.mem_cons, List.not_mem_nil, or_false]
+      intro h
+      rcases h with h | h | h <;> omega
     have h19 : (19 : Nat) ∉ rowsOfText p0 := by
       rw [p0_selections.1]
-      simp only [List.mem_cons, List.not_mem_nil, or_false, reduceCtorEq, not_false_eq_true]
+      simp only [List.mem_cons, List.not_mem_nil, or_false]
+      intro h
+      rcases h with h | h | h <;> omega
     have hEq := M1.scontract_eq_generic (M := M0) p0_selections.2.1 p0_selections.2.2.1 h17 h19
     rw [hEq] at hf
     cases hf
   · intro hf
     have h17 : (17 : Nat) ∉ rowsOfText p0 := by
       rw [p0_selections.1]
-      simp only [List.mem_cons, List.not_mem_nil, or_false, reduceCtorEq, not_false_eq_true]
+      simp only [List.mem_cons, List.not_mem_nil, or_false]
+      intro h
+      rcases h with h | h | h <;> omega
     have h19 : (19 : Nat) ∉ rowsOfText p0 := by
       rw [p0_selections.1]
-      simp only [List.mem_cons, List.not_mem_nil, or_false, reduceCtorEq, not_false_eq_true]
+      simp only [List.mem_cons, List.not_mem_nil, or_false]
+      intro h
+      rcases h with h | h | h <;> omega
     have hEq := M1.scontract_eq_generic (M := M0) p0_selections.2.1 p0_selections.2.2.1 h17 h19
     rw [hEq] at hf
     cases hf
