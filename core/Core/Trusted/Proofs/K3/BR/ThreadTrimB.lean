@@ -158,6 +158,16 @@ theorem thread_trim_head {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) :
           simp only [TCtl.atJoin, hctl, List.filter_nil]
         cases hs with
         | const r v =>
+          have hqe : ({ ((t.atJoin (M0.code p0).joinAt).put 0 0
+                (t.atJoin (M0.code p0).joinAt).ctlLab).next with
+                owed := some ⟨.const 0 0, t.view (.const 0 0), t.touchOf
+                  ((t.atJoin (M0.code p0).joinAt).put 0 0
+                    (t.atJoin (M0.code p0).joinAt).ctlLab).next (.const 0 0),
+                  hw.timingCell dm, w, false⟩ } : TCtl).owed =
+                some ⟨.const 0 0, t.view (.const 0 0), t.touchOf
+                  ((t.atJoin (M0.code p0).joinAt).put 0 0
+                    (t.atJoin (M0.code p0).joinAt).ctlLab).next (.const 0 0),
+                  hw.timingCell dm, w, false⟩ := rfl
           by_cases hn : n ≤ nextIndex x evs
           · refine ⟨.p0, t, ht0, ?_, ?_, ?_⟩
             · have hnil : evs.filter (fun p => decide (p.1 < n)) = [] :=
@@ -207,8 +217,8 @@ theorem thread_trim_head {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) :
                     (t.atJoin (M0.code p0).joinAt).ctlLab).next (.const 0 0),
                   hw.timingCell dm, w, false⟩ := (Option.some.inj hown').symm
                 subst hp
-                have hni : ii = nextIndex x ((ii, Ev.tick 0 (hw.dur pp.ins pp.w pp.view)
-                  pp.ins.readsArrival) :: evv) := by simp only [nextIndex]
+                have hni : ii = nextIndex x ((ii, Ev.tick 0 (hw.dur (.const 0 0) w
+                  (t.view (.const 0 0))) false) :: evv) := by simp only [nextIndex]
                 rcases List.mem_cons.mp hmem with hpair | htail
                 · cases hpair
                   exact Or.inl ⟨_, rfl⟩
@@ -224,11 +234,11 @@ theorem thread_trim_head {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) :
                 change (false : Bool) = true at htk'
                 cases htk'
               | emit hown' hins' hem' hdm' hsub' =>
-                cases hown'
+                simp only [hqe, reduceCtorEq] at hown'
               | silent hown' hins' hs' hdm' hsub' =>
-                cases hown'
+                simp only [hqe, reduceCtorEq] at hown'
               | spec hown' hdom' hpcEq' hn' htr' hsub' =>
-                cases hown'
+                simp only [hqe, reduceCtorEq] at hown'
               | answer hsub' =>
                 rename_i ii mm evv
                 have hni : ii = nextIndex x ((ii, Ev.recv 0 mm) :: evv) := by simp only [nextIndex]
@@ -313,11 +323,11 @@ theorem thread_trim_head {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) :
               | tick hown' htk' hu' hsub' => exact List.mem_cons_self
               | touch hown' htk' hsub' => cases htk'
               | emit hown' hins' hem' hdm' hsub' =>
-                cases hown'
+                simp only [hqe, reduceCtorEq] at hown'
               | silent hown' hins' hs' hdm' hsub' =>
-                cases hown'
+                simp only [hqe, reduceCtorEq] at hown'
               | spec hown' hdom' hpcEq' hn' htr' hsub' =>
-                cases hown'
+                simp only [hqe, reduceCtorEq] at hown'
               | answer hsub' =>
                 rename_i ii mm evv
                 have hni : ii = nextIndex x ((ii, Ev.recv 0 mm) :: evv) := by simp only [nextIndex]
@@ -376,11 +386,11 @@ theorem thread_trim_head {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) :
                 rfl
               | touch hown' htk' hsub' => cases htk'
               | emit hown' hins' hem' hdm' hsub' =>
-                cases hown'
+                simp only [hqe, reduceCtorEq] at hown'
               | silent hown' hins' hs' hdm' hsub' =>
-                cases hown'
+                simp only [hqe, reduceCtorEq] at hown'
               | spec hown' hdom' hpcEq' hn' htr' hsub' =>
-                cases hown'
+                simp only [hqe, reduceCtorEq] at hown'
               | answer hsub' =>
                 rename_i ii mm evv
                 have hni : ii = nextIndex x ((ii, Ev.recv 0 mm) :: evv) := by simp only [nextIndex]
