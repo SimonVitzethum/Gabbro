@@ -49,7 +49,7 @@ theorem instr_send_of_pc_zero {u : TCtl} (hpc : u.pc = 4) :
   simp only [↓reduceIte]
 
 /-- The instruction at `1` for a control standing there. -/
-theorem instr_jump_of_pc_one {u : TCtl} (hpc : u.pc = 4) :
+theorem instr_jump_of_pc_one {u : TCtl} (hpc : u.pc = 5) :
     (M0.code p0).instr u.pc = some (Instr.jump 4) := by
   rw [hpc, p0_code_instr]
   simp only [show ¬ ((5 : Nat) = 4) by omega, ↓reduceIte]
