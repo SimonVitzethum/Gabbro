@@ -118,7 +118,7 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
         · have h01 : (3 : Nat) = 4 := (hsendPc rfl).1.symm.trans hpc1
           cases h01
         · -- jump closes the unit
-          have hpcu : (u.ctl 0).pc = 3 := (hjumpPc rfl).2
+          have hpcu : (u.ctl 0).pc = 4 := (hjumpPc rfl).2
           have hcontrib : (if (impl M0 p0 h).visible (some jumpLabel) &&
               !((impl M0 p0 h).midCan s (some jumpLabel) 0) then 1 else 0) = 0 := rfl
           have hup' := UnitPath.append_step hup hstep
@@ -419,9 +419,9 @@ theorem impl_mid_noise_unit_erfuellbar :
         [some sendLabel, some (noiseLabel 0 1), some jumpLabel] t := by
   obtain ⟨h, hrows, -, -, hot, -⟩ := p0_counter_hw
   obtain ⟨hf, hc⟩ := p0_rowsHold_faultfree hrows
-  have hpc0 : ((M0.init p0).ctl 0).pc = 3 := by
-    show ((M0.init p0).ctl 0).pc = 3
-    show (Ctl.init (M0.code p0) 0).pc = 3
+  have hpc0 : ((M0.init p0).ctl 0).pc = 4 := by
+    show ((M0.init p0).ctl 0).pc = 4
+    show (Ctl.init (M0.code p0) 0).pc = 4
     simp only [Ctl.init, p0_code_entry]
   obtain ⟨s1, hstep1, hpc1, hinv1, -⟩ := send_step_exists hf hc p0Inv_init hpc0
   obtain ⟨s2, hstep2, hs2eq, hinv2⟩ :=

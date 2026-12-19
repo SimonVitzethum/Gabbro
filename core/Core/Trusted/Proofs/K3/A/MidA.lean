@@ -67,9 +67,9 @@ theorem impl_mid_writeBack_unit_erfuellbar :
         exact hrows.1 18 h18
     · show h.blindHost = ((S.osCatalogue (osOfText p0)).map fun c => c.io.blind).getD false
       exact (hrows.2.2)
-  have hpc0 : ((M0.init p0).ctl 0).pc = 3 := by
-    show ((M0.init p0).ctl 0).pc = 3
-    show (Ctl.init (M0.code p0) 0).pc = 3
+  have hpc0 : ((M0.init p0).ctl 0).pc = 4 := by
+    show ((M0.init p0).ctl 0).pc = 4
+    show (Ctl.init (M0.code p0) 0).pc = 4
     simp only [Ctl.init, p0_code_entry]
   obtain ⟨s1, hstep1, hpc1, hinv1, -⟩ := send_step_exists hf hc p0Inv_init hpc0
   obtain ⟨s2, hstep2, hs2eq, hinv2⟩ := writeBack_step_exists hf hc hcr hinv1 (x := 0)
@@ -106,9 +106,9 @@ theorem impl_mid_recv_unit_erfuellbar :
         [some sendLabel, some (recvLabel ⟨0, 0, 0⟩), some jumpLabel] t := by
   obtain ⟨h, hrows, -, -, -, -⟩ := p0_counter_hw
   obtain ⟨hf, hc⟩ := p0_rowsHold_faultfree hrows
-  have hpc0 : ((M0.init p0).ctl 0).pc = 3 := by
-    show ((M0.init p0).ctl 0).pc = 3
-    show (Ctl.init (M0.code p0) 0).pc = 3
+  have hpc0 : ((M0.init p0).ctl 0).pc = 4 := by
+    show ((M0.init p0).ctl 0).pc = 4
+    show (Ctl.init (M0.code p0) 0).pc = 4
     simp only [Ctl.init, p0_code_entry]
   obtain ⟨s1, hstep1, hpc1, hinv1, -⟩ := send_step_exists hf hc p0Inv_init hpc0
   obtain ⟨s2, hstep2, hs2eq, hinv2⟩ :=

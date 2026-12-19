@@ -288,7 +288,7 @@ theorem k3_answersB : ∀ p h, M0.accepts p → M0.rowsHold p h → h.faults = f
     · obtain (⟨hpc', rins⟩ | ⟨-, rins⟩) := p0_code_instr_cases u.pc ins hins
       · omega
       · subst rins
-        have hdeps : ((sh.at u.pc).deps (.jump 3)
+        have hdeps : ((sh.at u.pc).deps (.jump 4)
             (fun m => (((u.msg m).map Prod.fst)).toList)) = [] := by
           simp only [Shadow.deps, Instr.effect, Bool.false_eq_true, ↓reduceIte, ite_false]
         rw [hdeps] at hm

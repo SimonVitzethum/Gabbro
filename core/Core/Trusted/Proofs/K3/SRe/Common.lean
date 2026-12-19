@@ -233,8 +233,8 @@ theorem crash_thread0 {os : S.Os} {hw : S.SHw} {s u : S.SState}
     while context `0` of A stands at the send, and at the jump back exactly while A stands
     at the jump. -/
 def Phase (s : S.SState) (u : CSys) : Prop :=
-  ∃ t, s.threads 0 = some t ∧ ((t.rip ≤ 6 ∧ (u.ctl 0).pc = 3) ∨
-    (t.rip = 7 ∧ (u.ctl 0).pc = 4))
+  ∃ t, s.threads 0 = some t ∧ ((t.rip ≤ 6 ∧ (u.ctl 0).pc = 4) ∨
+    (t.rip = 7 ∧ (u.ctl 0).pc = 5))
 
 /-- The ends of a coupled pair agree: context `0` has started and not ended, in domain
     `0`, on both machines, and no other context has started. -/

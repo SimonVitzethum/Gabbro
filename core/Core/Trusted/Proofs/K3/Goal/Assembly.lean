@@ -55,8 +55,8 @@ theorem k3_siteReached_of_rowsHold {h : Hw} (hrows : M0.rowsHold p0 h) :
   have hs0 : s = 0 := by omega
   subst hs0
   obtain ⟨hf, hc⟩ := p0_rowsHold_faultfree hrows
-  have hpcinit : ((M0.init p0).ctl 0).pc = 3 := by
-    show (Ctl.init (M0.code p0) 0).pc = 3
+  have hpcinit : ((M0.init p0).ctl 0).pc = 4 := by
+    show (Ctl.init (M0.code p0) 0).pc = 4
     simp only [Ctl.init, p0_code_entry]
   obtain ⟨d, cell, w, v, hstep, -, -⟩ := send_step_p0 hf hc p0Inv_init hpcinit
   refine ⟨[(some (.act 0 (some (.send 0 ⟨0, 0, 0⟩ 0 false none)) true d cell w false), v)],

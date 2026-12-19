@@ -371,11 +371,11 @@ theorem thread_trim_head {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) :
       cases hown
   | @stop t i evs dm hown hins hdom htail =>
     intro φ ht _ _
-    have hpc : t.pc = 3 ∨ t.pc = 4 := bInv_pc (bPhaseOf_bInv ht)
+    have hpc : t.pc = 4 ∨ t.pc = 5 := bInv_pc (bPhaseOf_bInv ht)
     obtain (⟨-, heq⟩ | ⟨-, heq⟩) := p0_code_instr_cases t.pc .stop hins <;> cases heq
   | @stopCrash t i k evs rest dm hown hins hdom htail hsub ih =>
     intro φ ht _ _
-    have hpc : t.pc = 3 ∨ t.pc = 4 := bInv_pc (bPhaseOf_bInv ht)
+    have hpc : t.pc = 4 ∨ t.pc = 5 := bInv_pc (bPhaseOf_bInv ht)
     obtain (⟨-, heq⟩ | ⟨-, heq⟩) := p0_code_instr_cases t.pc .stop hins <;> cases heq
   | @answer t i m evs hsub ih =>
     intro φ ht hsorted n

@@ -26,14 +26,14 @@ theorem thread_head_form {hw : Hw} (hc : hw.cpuFaults = false) {z : Execution}
     (e = .send 0 ⟨0, 0, 0⟩ 0 false none ∧ bPhase t = 0) ∨
     (∃ d, e = .tick 0 d false ∧ d = hw.dur (.send 0 0 0 0 false none)
       (z.uarchAt N (hw.timingCell 0)) ⟨3, fun _ => 0, 0, []⟩ ∧ bPhase t = 2) ∨
-    (∃ d, e = .tick 0 d false ∧ d = hw.dur (.jump 3)
+    (∃ d, e = .tick 0 d false ∧ d = hw.dur (.jump 4)
       (z.uarchAt N (hw.timingCell 0)) ⟨4, fun _ => 0, 0, []⟩ ∧
         (bPhase t = 4 ∨ bPhase t = 1)) ∨
     (∃ cell w, e = .touch 0 cell w ∧ cell = hw.timingCell 0 ∧
       w = hw.touch (z.uarchAt N (hw.timingCell 0)) (.send 0 0 0 0 false none)
         ⟨3, 4, 0, fun _ => 0, fun _ => 0, [], 0⟩ ∧ bPhase t = 3) ∨
     (∃ cell w, e = .touch 0 cell w ∧ cell = hw.timingCell 0 ∧
-      w = hw.touch (z.uarchAt N (hw.timingCell 0)) (.jump 3)
+      w = hw.touch (z.uarchAt N (hw.timingCell 0)) (.jump 4)
         ⟨4, 3, 0, fun _ => 0, fun _ => 0, [], 0⟩ ∧ bPhase t = 5) ∨
     ∃ pc n w sc ds, e = .spec 0 pc n (hw.timingCell 0) w sc ds ∧ pc = t.pc ∧
       (bPhase t = 0 ∨ bPhase t = 1) ∧
@@ -51,9 +51,9 @@ theorem thread_head_form {hw : Hw} (hc : hw.cpuFaults = false) {z : Execution}
         | jump k =>
             have htj := bInvD_atJoin ht (M0.code p0).joinAt
             have hpcj : (t.atJoin (M0.code p0).joinAt).pc = 4 := hpc1
-            have ht1post : BInvD hw { { (t.atJoin (M0.code p0).joinAt) with pc := 3 } with
-                owed := some (⟨.jump 3, t.view (.jump 3),
-                  t.touchOf { (t.atJoin (M0.code p0).joinAt) with pc := 3 } (.jump 3),
+            have ht1post : BInvD hw { { (t.atJoin (M0.code p0).joinAt) with pc := 4 } with
+                owed := some (⟨.jump 4, t.view (.jump 4),
+                  t.touchOf { (t.atJoin (M0.code p0).joinAt) with pc := 4 } (.jump 4),
                   hw.timingCell dm, w, false⟩ : Pending) } :=
               bInvD_silent_jump htj hpcj (hDom _ dm hdm)
             have hph1 : bPhase t = 1 := by
@@ -64,20 +64,20 @@ theorem thread_head_form {hw : Hw} (hc : hw.cpuFaults = false) {z : Execution}
             | @emit t1 t1' ins1 i1 e1 evs1 dm1 w1 hown1 _ _ _ _ =>
                 cases hown1
             | @tick t1 p1 i1 evs1 hown1 htk1 hu1 _ =>
-                have hpp : p1 = ⟨.jump 3, t.view (.jump 3),
-                    t.touchOf { (t.atJoin (M0.code p0).joinAt) with pc := 3 } (.jump 3),
+                have hpp : p1 = ⟨.jump 4, t.view (.jump 4),
+                    t.touchOf { (t.atJoin (M0.code p0).joinAt) with pc := 4 } (.jump 4),
                     hw.timingCell dm, w, false⟩ :=
                   (Option.some.inj hown1).symm
                 subst hpp
                 have hdm0 : dm = 0 := hDom _ dm hdm
-                have hv : t.view (.jump 3) = ⟨4, fun _ => 0, 0, []⟩ := by
+                have hv : t.view (.jump 4) = ⟨4, fun _ => 0, 0, []⟩ := by
                   simp only [TCtl.view, hpc1, show t.reg = fun _ => 0 from funext ht.1.1,
                     touchAddr_p0 _ (Or.inr rfl), cellBases_p0 _ (Or.inr rfl)]
                 refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, rfl, ?_, Or.inr hph1⟩))))
                 rw [← hu1, hdm0, hv]
             | @touch t1 p1 i1 evs1 hown1 htk1 _ =>
-                have hpp : p1 = ⟨.jump 3, t.view (.jump 3),
-                    t.touchOf { (t.atJoin (M0.code p0).joinAt) with pc := 3 } (.jump 3),
+                have hpp : p1 = ⟨.jump 4, t.view (.jump 4),
+                    t.touchOf { (t.atJoin (M0.code p0).joinAt) with pc := 4 } (.jump 4),
                     hw.timingCell dm, w, false⟩ :=
                   (Option.some.inj hown1).symm
                 subst hpp

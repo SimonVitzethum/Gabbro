@@ -25,14 +25,14 @@ theorem implStep_p0_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = f
     {u : CSys} (hu : P0Inv u) {l : Option (CEv × Bool)} {v : CSys}
     (hstep : (impl M0 p0 h).step u l v) :
     P0Inv v ∧ P0LabelForm l ∧
-    (l = some sendLabel → (u.ctl 0).pc = 3 ∧ (v.ctl 0).pc = 4) ∧
-    (l = some jumpLabel → (u.ctl 0).pc = 4 ∧ (v.ctl 0).pc = 3) ∧
+    (l = some sendLabel → (u.ctl 0).pc = 4 ∧ (v.ctl 0).pc = 4) ∧
+    (l = some jumpLabel → (u.ctl 0).pc = 4 ∧ (v.ctl 0).pc = 4) ∧
     (∀ cell w, l = some (noiseLabel cell w) →
       v = ⟨u.ref, u.ctl, upd u.uarch cell w, u.timeline⟩) ∧
     (((∃ m, l = some (.env (.recv 0 m), false)) ∨ (∃ x, l = some (.env (.writeBack x), false)) ∨
       (∃ pc n sc ds, l = some (.spec 0 pc n 0 0 sc ds, false)) ∨
       (∃ cell w, l = some (noiseLabel cell w))) → (v.ctl 0).pc = (u.ctl 0).pc) ∧
-    (l = some (.env .crash, false) → (v.ctl 0).pc = 3) := by
+    (l = some (.env .crash, false) → (v.ctl 0).pc = 4) := by
   obtain ⟨e', w, hcstep, hl⟩ := hstep
   set hw' : Hw := { h with isolated := fun _ => false, wall := w } with hw'def
   have hf' : hw'.faults = false := hf
@@ -82,14 +82,14 @@ theorem implStep_p0_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = f
         rw [hl]
         simp only [Option.map_some, CEv.untimed, Option.map_none, jumpLabel, Instr.readsArrival]
         simp only [visibleTo]
-        have hinstr1 : (M0.code p0).instr 4 = some (.jump 3) := by
+        have hinstr1 : (M0.code p0).instr 4 = some (.jump 4) := by
           rw [p0_code_instr]
           simp only [show ¬ ((4 : Nat) = 3) by omega, ↓reduceIte]
         have hro : readsOthers (M0.code p0) u (.act 0 none false
-            (hw'.dur (.jump 3) (u.uarch (hw'.timingCell (u.ref.dom 0)))
-              (ctlView (u.ctl 0) (.jump 3))) (hw'.timingCell (u.ref.dom 0))
-            (hw'.touch (u.uarch (hw'.timingCell (u.ref.dom 0))) (.jump 3)
-              (touchOf (u.ctl 0) ({ ((u.ctl 0).atJoin (M0.code p0)) with pc := 3 }) (.jump 3))) false) =
+            (hw'.dur (.jump 4) (u.uarch (hw'.timingCell (u.ref.dom 0)))
+              (ctlView (u.ctl 0) (.jump 4))) (hw'.timingCell (u.ref.dom 0))
+            (hw'.touch (u.uarch (hw'.timingCell (u.ref.dom 0))) (.jump 4)
+              (touchOf (u.ctl 0) ({ ((u.ctl 0).atJoin (M0.code p0)) with pc := 4 }) (.jump 4))) false) =
             false := by
           simp only [readsOthers, hpc1, hinstr1]
         rw [hro]
@@ -100,7 +100,7 @@ theorem implStep_p0_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = f
         cases hs2.1
       · intro _
         refine ⟨hpc1, ?_⟩
-        show (upd u.ctl 0 ({ ((u.ctl 0).atJoin (M0.code p0)) with pc := 3 }) 0).pc = 3
+        show (upd u.ctl 0 ({ ((u.ctl 0).atJoin (M0.code p0)) with pc := 4 }) 0).pc = 4
         rw [updAtSelf]
       · intro cell w hln
         rw [hjump] at hln
@@ -150,8 +150,8 @@ theorem implStep_p0_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = f
         rw [hl]
         simp only [Option.map_some, hun, hro]
       have hpcnext : ((⟨Step.apply u.ref .crash, afterOutside (M0.code p0) .crash u.ctl,
-          u.uarch, u.timeline⟩ : CSys).ctl 0).pc = 3 := by
-        show (Ctl.init (M0.code p0) 0).pc = 3
+          u.uarch, u.timeline⟩ : CSys).ctl 0).pc = 4 := by
+        show (Ctl.init (M0.code p0) 0).pc = 4
         simp only [Ctl.init, p0_code_entry]
       refine ⟨hinv, Or.inr (Or.inr (Or.inr (Or.inl hcrash))), ?_, ?_, ?_, ?_, fun _ => hpcnext⟩
       · intro hs2
@@ -355,7 +355,7 @@ theorem impl_mid_writeBack_pc1 {h : Hw} (hf : h.faults = false) (hc : h.cpuFault
 /-- At program counter `0` of an invariant state, context `0` is at the end of a unit: its only
     step there is the visible send. -/
 theorem done_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
-    {u : CSys} (hu : P0Inv u) (hpc : (u.ctl 0).pc = 3) :
+    {u : CSys} (hu : P0Inv u) (hpc : (u.ctl 0).pc = 4) :
     Done (impl M0 p0 h) 0 u := by
   intro l v hstep hactor
   obtain ⟨-, hform, -, hjumpPc, -, -, -⟩ := implStep_p0_class hf hc hu hstep

@@ -235,7 +235,7 @@ theorem atJoin_reg0 {u : CSys} (hu : P0Inv u) :
 
 /-- The sending step of context `0` exists at program counter `0` in the ideal construction. -/
 theorem send_step_exists {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
-    {u : CSys} (hu : P0Inv u) (hpc : (u.ctl 0).pc = 3) :
+    {u : CSys} (hu : P0Inv u) (hpc : (u.ctl 0).pc = 4) :
     ∃ v, (impl M0 p0 h).step u (some sendLabel) v ∧ (v.ctl 0).pc = 4 ∧ P0Inv v ∧
       v.uarch = upd u.uarch (h.timingCell (u.ref.dom 0))
         (h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.send 0 0 0 0 false none)
@@ -276,42 +276,42 @@ theorem send_step_exists {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fa
 /-- The jumping step of context `0` exists at program counter `1` in the ideal construction. -/
 theorem jump_step_exists {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     {u : CSys} (hu : P0Inv u) (hpc : (u.ctl 0).pc = 4) :
-    ∃ v, (impl M0 p0 h).step u (some jumpLabel) v ∧ (v.ctl 0).pc = 3 ∧ P0Inv v ∧
+    ∃ v, (impl M0 p0 h).step u (some jumpLabel) v ∧ (v.ctl 0).pc = 4 ∧ P0Inv v ∧
       v.uarch = upd u.uarch (h.timingCell (u.ref.dom 0))
-        (h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.jump 3)
-          (touchOf (u.ctl 0) ({ ((u.ctl 0).atJoin (M0.code p0)) with pc := 3 }) (.jump 3))) := by
+        (h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.jump 4)
+          (touchOf (u.ctl 0) ({ ((u.ctl 0).atJoin (M0.code p0)) with pc := 4 }) (.jump 4))) := by
   set hw' : Hw := { h with isolated := fun _ => false, wall := fun _ => 0 } with hw'def
   have hf' : hw'.faults = false := hf
   have hc' : hw'.cpuFaults = false := hc
   have hstarted : u.ref.started 0 = true := by
     rw [hu.1.1 0]
     rfl
-  have hinstr : (M0.code p0).instr (u.ctl 0).pc = some (.jump 3) := by
+  have hinstr : (M0.code p0).instr (u.ctl 0).pc = some (.jump 4) := by
     rw [hpc, p0_code_instr]
     simp only [show ¬ ((4 : Nat) = 3) by omega, ↓reduceIte]
   have hexec := Exec.jump (hw := hw') (s := u.ref) (c := (0 : Ctx))
     (l := (u.ctl 0).atJoin (M0.code p0))
-    (d := hw'.dur (.jump 3) (u.uarch (hw'.timingCell (u.ref.dom 0)))
-      (ctlView (u.ctl 0) (.jump 3)))
+    (d := hw'.dur (.jump 4) (u.uarch (hw'.timingCell (u.ref.dom 0)))
+      (ctlView (u.ctl 0) (.jump 4)))
     (tl := u.wallTimeline) 3
   have hstepC := CStep.act (code := M0.code p0) (decl := M0.decl p0) (hw := hw')
     (not_codeFinal_p0 hu) (p0_declAt.1 0) hstarted (hu.1.2.1 0) hinstr hexec
-  have hinstr1 : (M0.code p0).instr 4 = some (.jump 3) := by
+  have hinstr1 : (M0.code p0).instr 4 = some (.jump 4) := by
     rw [p0_code_instr]
     simp only [show ¬ ((4 : Nat) = 3) by omega, ↓reduceIte]
   refine ⟨_, ⟨some _, fun _ => 0, hstepC, ?_⟩, ?_, ?_, ?_⟩
   · simp only [Option.map_some, CEv.untimed, Option.map_none, jumpLabel, Instr.readsArrival]
     simp only [visibleTo]
     have hro : readsOthers (M0.code p0) u (.act 0 none false
-        (hw'.dur (.jump 3) (u.uarch (hw'.timingCell (u.ref.dom 0)))
-          (ctlView (u.ctl 0) (.jump 3))) (hw'.timingCell (u.ref.dom 0))
-        (hw'.touch (u.uarch (hw'.timingCell (u.ref.dom 0))) (.jump 3)
-          (touchOf (u.ctl 0) ({ ((u.ctl 0).atJoin (M0.code p0)) with pc := 3 }) (.jump 3))) false) =
+        (hw'.dur (.jump 4) (u.uarch (hw'.timingCell (u.ref.dom 0)))
+          (ctlView (u.ctl 0) (.jump 4))) (hw'.timingCell (u.ref.dom 0))
+        (hw'.touch (u.uarch (hw'.timingCell (u.ref.dom 0))) (.jump 4)
+          (touchOf (u.ctl 0) ({ ((u.ctl 0).atJoin (M0.code p0)) with pc := 4 }) (.jump 4))) false) =
         false := by
       simp only [readsOthers, hpc, hinstr1]
     rw [hro]
     rfl
-  · show (upd u.ctl 0 ({ ((u.ctl 0).atJoin (M0.code p0)) with pc := 3 }) 0).pc = 3
+  · show (upd u.ctl 0 ({ ((u.ctl 0).atJoin (M0.code p0)) with pc := 4 }) 0).pc = 4
     rw [updAtSelf]
   · exact (cstep_p0_class hf' hc' hu hstepC).1
   · rfl
@@ -343,29 +343,29 @@ theorem openUnitA_p0_pc1 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fa
   have hstarted : u.ref.started 0 = true := by
     rw [hu.1.1 0]
     rfl
-  have hinstr : (M0.code p0).instr (u.ctl 0).pc = some (.jump 3) := by
+  have hinstr : (M0.code p0).instr (u.ctl 0).pc = some (.jump 4) := by
     rw [hpc, p0_code_instr]
     simp only [show ¬ ((4 : Nat) = 3) by omega, ↓reduceIte]
   have hexec := Exec.jump (hw := hw') (s := u.ref) (c := (0 : Ctx))
     (l := (u.ctl 0).atJoin (M0.code p0))
-    (d := hw'.dur (.jump 3) (u.uarch (hw'.timingCell (u.ref.dom 0)))
-      (ctlView (u.ctl 0) (.jump 3)))
+    (d := hw'.dur (.jump 4) (u.uarch (hw'.timingCell (u.ref.dom 0)))
+      (ctlView (u.ctl 0) (.jump 4)))
     (tl := u.wallTimeline) 3
   have hstepC := CStep.act (code := M0.code p0) (decl := M0.decl p0) (hw := hw')
     (not_codeFinal_p0 hu) (p0_declAt.1 0) hstarted (hu.1.2.1 0) hinstr hexec
-  have hinstr1 : (M0.code p0).instr 4 = some (.jump 3) := by
+  have hinstr1 : (M0.code p0).instr 4 = some (.jump 4) := by
     rw [p0_code_instr]
     simp only [show ¬ ((4 : Nat) = 3) by omega, ↓reduceIte]
   refine ⟨some _, fun _ => 0, _, hstepC, none, false,
-    hw'.dur (.jump 3) (u.uarch (hw'.timingCell (u.ref.dom 0))) (ctlView (u.ctl 0) (.jump 3)),
+    hw'.dur (.jump 4) (u.uarch (hw'.timingCell (u.ref.dom 0))) (ctlView (u.ctl 0) (.jump 4)),
     hw'.timingCell (u.ref.dom 0),
-    hw'.touch (u.uarch (hw'.timingCell (u.ref.dom 0))) (.jump 3)
-      (touchOf (u.ctl 0) ({ ((u.ctl 0).atJoin (M0.code p0)) with pc := 3 }) (.jump 3)), false, rfl, ?_⟩
+    hw'.touch (u.uarch (hw'.timingCell (u.ref.dom 0))) (.jump 4)
+      (touchOf (u.ctl 0) ({ ((u.ctl 0).atJoin (M0.code p0)) with pc := 4 }) (.jump 4)), false, rfl, ?_⟩
   have hro : readsOthers (M0.code p0) u (.act 0 none false
-      (hw'.dur (.jump 3) (u.uarch (hw'.timingCell (u.ref.dom 0)))
-        (ctlView (u.ctl 0) (.jump 3))) (hw'.timingCell (u.ref.dom 0))
-      (hw'.touch (u.uarch (hw'.timingCell (u.ref.dom 0))) (.jump 3)
-        (touchOf (u.ctl 0) ({ ((u.ctl 0).atJoin (M0.code p0)) with pc := 3 }) (.jump 3))) false) =
+      (hw'.dur (.jump 4) (u.uarch (hw'.timingCell (u.ref.dom 0)))
+        (ctlView (u.ctl 0) (.jump 4))) (hw'.timingCell (u.ref.dom 0))
+      (hw'.touch (u.uarch (hw'.timingCell (u.ref.dom 0))) (.jump 4)
+        (touchOf (u.ctl 0) ({ ((u.ctl 0).atJoin (M0.code p0)) with pc := 4 }) (.jump 4))) false) =
       false := by
     simp only [readsOthers, hpc, hinstr1]
   simp only [hro, Bool.false_or]
