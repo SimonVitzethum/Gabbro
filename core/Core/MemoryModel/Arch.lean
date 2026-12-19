@@ -88,9 +88,9 @@ theorem emptyEx_hb_false {i j : Nat} (h : Hb emptyEx i j) : False := by
                         cases hev
                       · obtain ⟨_, _, _, _, _, hev, -⟩ := hrv
                         cases hev
-                      · obtain ⟨_, _, _, _, _, _, _, hev, -⟩ := hrv
+                      · obtain ⟨_, _, _, _, _, _, _, _, hev, -⟩ := hrv
                         cases hev
-                      · obtain ⟨_, _, _, _, _, _, hev, -⟩ := hrv
+                      · obtain ⟨_, _, _, _, _, _, _, hev, -⟩ := hrv
                         cases hev
   | trans _ _ ih1 _ => exact ih1
 
