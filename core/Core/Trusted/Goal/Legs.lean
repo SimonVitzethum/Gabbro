@@ -119,7 +119,7 @@ public import Core.Trusted.Axiomatic.FlowB
   and the host mitigates its own branch-target and return speculation on every entry,
   as the row `speculationFollowsCode` states),
   the selected host contract of the operating system (which also carries the links between linked programs
-  authentically where both ends select row 20, and maps memory to outside parties only outside the
+  authentically where the receiving end selects row 20, and maps memory to outside parties only outside the
   durable region of the program: the
   host gives a device or itself no window onto the program's persistent memory; the host sees every system
   call and keeps what the calls pass to it to itself, so it is no observer; it keeps the program's memory
@@ -191,9 +191,10 @@ public import Core.Trusted.Axiomatic.FlowB
   flushes that cache, which it does only under row 21 (`iommuFlushOnRevoke`),
   and the fairness of hardware and host (row 19, selected by every accepted text: `Hw.fair` with
   `Hw.fairBound` on A and B, `Os.fairSched` with `Os.fairBound` under the selected contract on S; the
-  fields are the named assumption and no step reads them, and real runs are fair, with that bound,
-  under it; the progress and shares legs quantify over the fair runs themselves, `FairRun`/`Fair` and
-  the bounded variants, and over fair system runs, whose buffer delivery belongs to the fairness);
+  fields are the named assumption and no step reads them, and real runs are fair under it; the
+  progress legs quantify over fair runs themselves (`FairRun`/`Fair`) and the shares legs over runs
+  fair with every positive bound (no leg takes the named bound as its bound), and over fair system
+  runs, whose buffer delivery belongs to the fairness);
   the outside is otherwise free in all three machines. The legs
   treat the hardware's release functions as functions and nothing more: a declared release sends their value,
   and the one cryptographic assumption is that a keyed hash the hardware computes (`Hw.mac`, the same on A, B

@@ -133,14 +133,18 @@ structure Hw where
   imageIntact : Bool := false
   /-- The platform owes fair runs (row 19, `fair`): this field is the named assumption and no semantics
       of a step reads it; every accepted text selects the row (`GabbroGoal`), so real runs are fair: a
-      context enabled again and again also acts again and again (`FairRun`), and with the bound below
-      (`BoundedFairRun fairBound`), and on S the host's scheduler is fair likewise (`Os.fairSched` with
-      `Os.fairBound`). The progress and shares legs quantify over fair runs; the field names the
-      platform's duty that the runs it produces are such runs, never a scheduler's semantics. -/
+      context enabled again and again also acts again and again (`FairRun`), and bounded fair (a context
+      enabled at every step of a stretch acts within the stretch's bound), and on S the host's scheduler
+      is fair likewise (`Os.fairSched` with `Os.fairBound`). The progress legs quantify over fair runs
+      and the shares legs over runs fair with every positive bound (`BoundedFairRun k` for all `k > 0`);
+      no leg takes this field's bound below as its bound -- the legs are stronger than the named
+      assumption's bound. The field names the platform's duty that the runs it produces are such runs,
+      never a scheduler's semantics. -/
   fair : Bool := false
-  /-- The bound of the fair scheduler row 19 names: a context enabled at every step of a stretch of
-      `fairBound` steps acts within it (`BoundedFairRun fairBound`), as the shares legs need; `0` names
-      no bound, so row 19 holds only with a positive bound. -/
+  /-- The bound of the fair scheduler row 19 names as the platform's assumption: `0` names no bound,
+      so row 19 holds only with a positive bound. No leg uses this field's value as its bound (the
+      shares legs quantify over every `k > 0`); it is the named content of the assumption, not a
+      premise value of any leg. -/
   fairBound : Nat := 0
   /-- The links into this program are authentic (row 20, `authenticLink`): no message is forged on a
       question a link feeds to this program at the context the wire names, linked messages arrive in
@@ -301,10 +305,14 @@ translation
     chooses, at the declared weights (`Hw.freshRandom`); kind 18 is a platform that keeps the image and the
     runtime's bookkeeping intact against faults of memory and every outside party (`Hw.imageIntact`); kind
     19 is fairness of hardware and host (`Hw.fair` with `0 < Hw.fairBound`: the platform owes that real
-     runs are fair and fair with that bound, so a context enabled again and again also acts again and
-     again, and within the bound on a stretch in which it is always enabled; the field is the named
-     assumption, no step reads it); kind 20 is an authentic link (the wire into the program forges
-     nothing on a fed question at the context the wire names, delivers in the order sent, exactly once
+     runs are fair -- `FairRun`: enabled again and again (at infinitely many steps) implies acts again
+     and again; and bounded fair for every positive bound -- `BoundedFairRun k`: enabled at every step
+     of a stretch of `k` steps implies acts within it; the legs quantify over every such `k > 0`, the
+     field's bound is only the named assumption's positive bound, not a leg's bound; the fields are the
+     named assumption, no step reads them); kind 20 is an authentic link (the wire into the program
+     forges
+     nothing on a fed question at the context the wire names -- on S, at the wire context of the
+     channel, the context that answers on it (`AnswersOn`); delivers in the order sent, exactly once
      and uncorrupted); kind 21 is a flush of every device
     translation cache at a revocation (`iommuFlushOnRevoke`); kind 22 is no signals (`noSignals`:
     the host stops no single context of the program and lets no handler run in one, so no outside

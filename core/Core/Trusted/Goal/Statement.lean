@@ -33,7 +33,7 @@ def GabbroGoal (M : CodeModel) : Prop :=
   -- (`reliableCompute`), row 18 (`imageIntact`) and row 19 (`fair`, with its scheduler bound) always;
   -- row 3 (`reliable`) without a fault envelope; row 17 (`freshRandom`) with a declared random question
   -- or guessing bound; rows 5, 10, 12, 15 with a keyed operation or a key allocation; row 20
-  -- (`authenticLink`) with a declared connection or session. The `cpuFaults = false` and
+  -- (`authenticLink`) with a declared session. The `cpuFaults = false` and
   -- `faults = false` hypotheses of the legs below then follow from the selected rows through
   -- `rowsHold`, not from a silent premise.
   (∀ p, M.accepts p → 7 ∈ M.rowsOf p) ∧
@@ -83,11 +83,12 @@ def GabbroGoal (M : CodeModel) : Prop :=
       { h with isolated := fun _ => false, wall := w } x)
       (M.decl p).outside (durableOfText p)) [] ∧
     (∀ os hw, M.hwOkS p hw → S.OsOk (M.scontract p) os → (S.implS (M.simage p) os hw).Lawful)) ∧
-  -- Fairness is row 19: every accepted text selects it, and the field is the named assumption that
-  -- real runs are fair (with the bound `fairBound` for the shares legs) -- no step reads it, and no
-  -- `h.fair` gate stands before a leg. The legs quantify over fair runs themselves (`FairRun`/`Fair`
-  -- for progress, `BoundedFairRun`/`BoundedFair` for shares); row 19 names the platform's duty that
-  -- the runs it produces are such runs (`Hw.fair`/`Hw.fairBound`, `Os.fairSched`/`Os.fairBound` on S).
+  -- Fairness is row 19: every accepted text selects it, and the fields are the named assumption that
+  -- real runs are fair -- no step reads them, and no `h.fair` gate stands before a leg. The legs
+  -- quantify over fair runs themselves (`FairRun`/`Fair` for progress, `BoundedFairRun`/`BoundedFair`
+  -- with every positive bound for shares; no leg takes `fairBound`/`os.fairBound` as its bound, the
+  -- legs are stronger); row 19 names the platform's duty that the runs it produces are such runs
+  -- (`Hw.fair`/`Hw.fairBound`, `Os.fairSched`/`Os.fairBound` on S).
   (∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false → ∀ state label,
     IsInfRun (M.code p) (M.decl p) h (M.init p) state label → FairRun (M.code p) (M.decl p) h state label →
     M.Progresses p state label) ∧
