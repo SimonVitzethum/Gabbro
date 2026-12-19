@@ -5,17 +5,14 @@ public import Core.Trusted.Proofs.K3.M1.Conc.Session.RunsA
 @[expose] public section
 
 namespace Gabbro.Core.Goal.M1.Session
-
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
-
 /-!
   The acting case of the step classification for the session body over machine A: from an
   invariant state, an `act` step of context `0` is classified by the six body instructions
   (write, ask, take, msgPayload, send, jump), the invariant is preserved, and the emitted
   steps are allowed. Proved once over `SessFacts`, for both texts.
 -/
-
 /-- Step classification, acting case, for the session body over machine A. -/
 theorem cstep_sess_act {M : CodeModel} {txt : String}
     (F : SessFacts M txt) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
@@ -57,6 +54,28 @@ theorem cstep_sess_act {M : CodeModel} {txt : String}
     haj.2.2.2.1
   have hmsgA : ∀ r, ((u.ctl 0).atJoin (M.code txt)).msg r = (u.ctl 0).msg r :=
     haj.2.2.2.2.2.1
+  have hnext : SessCtlInv (((u.ctl 0).atJoin (M.code txt)).next) :=
+    ⟨fun r hr => by
+      show ((u.ctl 0).atJoin (M.code txt)).reg r = 0
+      rw [hregA r]; exact hregInv r hr,
+    by
+      show ((u.ctl 0).atJoin (M.code txt)).reg 2 < 2 ^ 64
+      rw [hregA 2]; exact hreg2Inv,
+    fun r => by
+      show ((u.ctl 0).atJoin (M.code txt)).lab r = 0
+      rw [hlabA r]; exact hlabInv r,
+    fun r => by
+      show ((u.ctl 0).atJoin (M.code txt)).rel r = false
+      rw [hrelA r]; exact hrelInv r,
+    fun r => by
+      show ((u.ctl 0).atJoin (M.code txt)).cap r = noCap
+      rw [haj.2.2.2.2.1 r]; exact hcapInv r,
+    fun r => hcapLabInv r, fun r => hmsgLabInv r, haj.2.2.2.2.2.2,
+    fun r hr => by
+      show ((u.ctl 0).atJoin (M.code txt)).msg r = none
+      rw [hmsgA r]; exact hmsgInv r hr,
+    fun m hm => hmsg1Inv m (by rw [← hmsgA 1]; exact hm),
+    fun r hr => htakenInv r hr⟩
   have hregA0 : ((u.ctl 0).atJoin (M.code txt)).reg 0 = 0 := by
     rw [hregA 0]
     exact hregInv 0 (fun h => Nat.succ_ne_zero 1 h.symm)
@@ -140,7 +159,9 @@ theorem cstep_sess_act {M : CodeModel} {txt : String}
     · exact htakenLe
     · exact hmsgMem
     · intro hbad
-      simp only [upd, ↓reduceIte, haj.1, hpc] at hbad
+      change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 8 ∨
+        ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 9 at hbad
+      rw [haj.1, hpc] at hbad
       rcases hbad with hbad | hbad <;> omega
     · simp only [visibleTo, Instr.readsArrival]
     · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h.dur (.const 0 0)
@@ -166,24 +187,11 @@ theorem cstep_sess_act {M : CodeModel} {txt : String}
     · intro c hcne
       simp only [upd, hcne, ↓reduceIte]
       exact hpcOther c hcne
-    · refine ⟨fun r hr => by
-        show ((u.ctl 0).atJoin (M.code txt)).reg r = 0
-        rw [hregA r]; exact hregInv r hr,
-        by show ((u.ctl 0).atJoin (M.code txt)).reg 2 < 2 ^ 64
-           rw [hregA 2]; exact hreg2Inv,
-        fun r => by show ((u.ctl 0).atJoin (M.code txt)).lab r = 0
-                    rw [hlabA r]; exact hlabInv r,
-        fun r => by show ((u.ctl 0).atJoin (M.code txt)).rel r = false
-                    rw [hrelA r]; exact hrelInv r,
-        fun r => by show ((u.ctl 0).atJoin (M.code txt)).cap r = noCap
-                    rw [haj.2.2.2.2.1 r]; exact hcapInv r,
-        fun r => hcapLabInv r, fun r => hmsgLabInv r, haj.2.2.2.2.2.2,
-        fun r hr => by show ((u.ctl 0).atJoin (M.code txt)).msg r = none
-                       rw [hmsgA r]; exact hmsgInv r hr,
-        fun m hm => hmsg1Inv m (by rw [← hmsgA 1]; exact hm),
-        fun r hr => htakenInv r hr⟩
+    · exact hnext
     · intro hbad
-      simp only [upd, ↓reduceIte, haj.1, hpc] at hbad
+      change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 4 ∨
+        ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 5 at hbad
+      rw [haj.1, hpc] at hbad
       rcases hbad with hbad | hbad <;> omega
     · intro _
       refine ⟨?_, ?_⟩
@@ -196,7 +204,9 @@ theorem cstep_sess_act {M : CodeModel} {txt : String}
     · exact htakenLe
     · exact hmsgMem
     · intro hbad
-      simp only [upd, ↓reduceIte, haj.1, hpc] at hbad
+      change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 8 ∨
+        ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 9 at hbad
+      rw [haj.1, hpc] at hbad
       rcases hbad with hbad | hbad <;> omega
     · simp only [hregA0, visibleTo, Instr.readsArrival]
     · refine Or.inl ⟨h.dur (.ask 0) (u.uarch (h.timingCell (u.ref.dom 0)))
@@ -285,7 +295,9 @@ theorem cstep_sess_act {M : CodeModel} {txt : String}
           rw [updAtOther _ _ hr]
           exact htakenInv r hr⟩
     · intro hbad
-      simp only [upd, ↓reduceIte, haj.1, hpc] at hbad
+      change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 4 ∨
+        ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 5 at hbad
+      rw [haj.1, hpc] at hbad
       rcases hbad with hbad | hbad <;> omega
     · intro hle
       have hle2 : 6 ≤ ((u.ctl 0).atJoin (M.code txt)).pc + 1 := hle
@@ -299,7 +311,9 @@ theorem cstep_sess_act {M : CodeModel} {txt : String}
         hm
       exact (hnew m hm2).2.2.2
     · intro hbad
-      simp only [upd, ↓reduceIte, haj.1, hpc] at hbad
+      change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 8 ∨
+        ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 9 at hbad
+      rw [haj.1, hpc] at hbad
       rcases hbad with hbad | hbad <;> omega
     · simp only [visibleTo, Instr.readsArrival]
     · refine Or.inr (Or.inl ⟨d, cell, w, ?_, hpc⟩)
@@ -382,7 +396,9 @@ theorem cstep_sess_act {M : CodeModel} {txt : String}
         fun m hm => hmsg1Inv m (by rw [← hmsgA 1]; exact hm),
         fun r hr => htakenInv r hr⟩
     · intro hbad
-      simp only [upd, ↓reduceIte, haj.1, hpc] at hbad
+      change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 4 ∨
+        ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 5 at hbad
+      rw [haj.1, hpc] at hbad
       rcases hbad with hbad | hbad <;> omega
     · intro hle
       have hle2 : 6 ≤ ((u.ctl 0).atJoin (M.code txt)).pc + 1 := hle
@@ -424,24 +440,11 @@ theorem cstep_sess_act {M : CodeModel} {txt : String}
     · intro c hcne
       simp only [upd, hcne, ↓reduceIte]
       exact hpcOther c hcne
-    · refine ⟨fun r hr => by
-        show ((u.ctl 0).atJoin (M.code txt)).reg r = 0
-        rw [hregA r]; exact hregInv r hr,
-        by show ((u.ctl 0).atJoin (M.code txt)).reg 2 < 2 ^ 64
-           rw [hregA 2]; exact hreg2Inv,
-        fun r => by show ((u.ctl 0).atJoin (M.code txt)).lab r = 0
-                    rw [hlabA r]; exact hlabInv r,
-        fun r => by show ((u.ctl 0).atJoin (M.code txt)).rel r = false
-                    rw [hrelA r]; exact hrelInv r,
-        fun r => by show ((u.ctl 0).atJoin (M.code txt)).cap r = noCap
-                    rw [haj.2.2.2.2.1 r]; exact hcapInv r,
-        fun r => hcapLabInv r, fun r => hmsgLabInv r, haj.2.2.2.2.2.2,
-        fun r hr => by show ((u.ctl 0).atJoin (M.code txt)).msg r = none
-                       rw [hmsgA r]; exact hmsgInv r hr,
-        fun m hm => hmsg1Inv m (by rw [← hmsgA 1]; exact hm),
-        fun r hr => htakenInv r hr⟩
+    · exact hnext
     · intro hbad
-      simp only [upd, ↓reduceIte, haj.1, hpc] at hbad
+      change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 4 ∨
+        ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 5 at hbad
+      rw [haj.1, hpc] at hbad
       rcases hbad with hbad | hbad <;> omega
     · intro hle
       have hle2 : 6 ≤ ((u.ctl 0).atJoin (M.code txt)).pc + 1 := hle
@@ -485,14 +488,14 @@ theorem cstep_sess_act {M : CodeModel} {txt : String}
       exact hpcOther c hcne
     · exact sessCtlInv_atJoin hctlInvFull (M.code txt)
     · intro hbad
-      simp only [upd, ↓reduceIte] at hbad
+      change (6 : Nat) = 4 ∨ (6 : Nat) = 5 at hbad
       rcases hbad with hbad | hbad <;> omega
     · intro hle
       exact haftInv (by omega)
     · exact htakenLe
     · exact hmsgMem
     · intro hbad
-      simp only [upd, ↓reduceIte] at hbad
+      change (6 : Nat) = 8 ∨ (6 : Nat) = 9 at hbad
       rcases hbad with hbad | hbad <;> omega
     · simp only [visibleTo, Instr.readsArrival]
     · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, cell, w, ?_, hpc⟩))))
