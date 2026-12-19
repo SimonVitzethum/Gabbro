@@ -270,14 +270,14 @@ theorem cstep_p0_class_free {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults =
             (ctlView (u.ctl 0) (.jump 3)), h.timingCell (u.ref.dom 0),
           h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.jump 3)
             (touchOf (u.ctl 0) ({ ((u.ctl 0).atJoin (M0.code p0)) with pc := 3 }) (.jump 3)),
-          ?_, hpc2⟩)
+          ?_, hpc2⟩))
         simp only [visibleTo, Instr.readsArrival]
       · refine allowed_emit_free (u := u) ?_
         refine Or.inr (Or.inr (Or.inl ⟨h.dur (.jump 3) (u.uarch (h.timingCell (u.ref.dom 0)))
             (ctlView (u.ctl 0) (.jump 3)), h.timingCell (u.ref.dom 0),
           h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.jump 3)
             (touchOf (u.ctl 0) ({ ((u.ctl 0).atJoin (M0.code p0)) with pc := 3 }) (.jump 3)),
-          ?_, hpc2⟩)
+          ?_, hpc2⟩))
         simp only [visibleTo, Instr.readsArrival]
   | env houtStep =>
     rcases outsideStep_p0_class hf href houtStep with (⟨c, m, rfl, hc0, hl, hp⟩ | rfl | ⟨l, rfl⟩)
