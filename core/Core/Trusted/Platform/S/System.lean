@@ -359,10 +359,12 @@ def SystemFairS (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (
     for ever at a point from which no member crashes, no sender of a message feeding a waiting
     member's thread and channel crashes from its sending, and no such expected message is ever
     lost, each for a linked message from another member's program that no longer comes or from an
-    external sender whose wire context has ended for ever (eternal waiting excused only by a crash
-    of a member from `t₀` on, a crash of the sender of an expected send from its sending on, or
-    the loss (at any time) of an expected send; on S an input takes from every link feeding its
-    channel, so a loss on such a link blocks the waiter in fact). -/
+    external sender whose wire context has ended for ever (the context the wire names in that
+    program has a thread and every thread in it has ended, from `t₀` on, as A's `ended x.dst`)
+    (eternal waiting excused only by a crash of a member from `t₀` on, a crash of the sender of an
+    expected send from its sending on, or the loss (at any time) of an expected send; on S an input
+    takes from every link feeding its channel, so the model counts a loss on any such link as the
+    loss of an expected send). -/
 def SystemKept (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (n : Nat) (w : List SLink) : Prop :=
   ((∀ l ∈ w, DualLink imgs l) → ∀ trs dlv, SysRun imgs oss hws n w trs dlv →
     (∀ l ∈ w, (hws l.a).authenticLink = true → (hws l.b).authenticLink = true →
