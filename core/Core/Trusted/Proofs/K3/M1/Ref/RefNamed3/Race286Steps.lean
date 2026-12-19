@@ -191,8 +191,8 @@ theorem r286race_step_stop {M : CodeModel} {h : Hw}
     (hstart : u.ref.started c = true) (hend : u.ref.ended c = false)
     (hinstr : (M.code r286race).instr (u.ctl c).pc = some .stop) :
     CStep (M.code r286race) (M.decl r286race) h u
-      (some (.act c (some (.endCtx c shp)) true 1 0 0 false))
-      (r286raceSucc u c (some (.endCtx c shp)) ((u.ctl c).atJoin (M.code r286race))) := by
+      (some (.act c (some (.endCtx c (((u.ctl c).atJoin (M.code r286race)).ctlLab))) true 1 0 0 false))
+      (r286raceSucc u c (some (.endCtx c (((u.ctl c).atJoin (M.code r286race)).ctlLab))) ((u.ctl c).atJoin (M.code r286race))) := by
   obtain ⟨r0, l0, hexec⟩ : ∃ r l, Exec h u.ref c ((u.ctl c).atJoin (M.code r286race))
       (h.dur .stop (u.uarch (h.timingCell (u.ref.dom c)))
         (ctlView (u.ctl c) .stop))

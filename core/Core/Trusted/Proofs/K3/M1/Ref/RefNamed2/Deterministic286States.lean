@@ -77,7 +77,7 @@ noncomputable def r286XS {M : CodeModel} : CSys :=
 
 /-- The state after the stop, on the fault trace. -/
 noncomputable def r286XStop {M : CodeModel} : CSys :=
-  r286Succ (M := M) (r286XS (M := M)) (some (.endCtx 0 shp))
+  r286Succ (M := M) (r286XS (M := M)) (some (.endCtx 0 ((((r286XS (M := M)).ctl 0).atJoin (M.code r286)).ctlLab)))
     (((r286XS (M := M)).ctl 0).atJoin (M.code r286))
 
 /-- The constant label of the fault trace. -/
@@ -99,12 +99,13 @@ noncomputable def r286LabSendX {M : CodeModel} : Option CEv :=
   some (.act 0 (some (r286SendStep (M := M) (r286XL (M := M)))) true 1 0 0 false)
 
 /-- The stop label of the fault trace (an end is visible). -/
-def r286LabStop : Option CEv := some (.act 0 (some (.endCtx 0 shp)) true 1 0 0 false)
+noncomputable def r286LabStop {M : CodeModel} : Option CEv :=
+  some (.act 0 (some (.endCtx 0 ((((r286XS (M := M)).ctl 0).atJoin (M.code r286)).ctlLab))) true 1 0 0 false)
 
 /-- The labels of the fault trace. -/
 noncomputable def r286LabelsX {M : CodeModel} : List (Option CEv) :=
   [r286LabConst, r286LabStore (M := M), r286LabFault, r286LabLoadX (M := M),
-    r286LabSendX (M := M), r286LabStop]
+    r286LabSendX (M := M), r286LabStop (M := M)]
 
 /-- `r286` declares no durable region. -/
 theorem r286_durable_none : durableOfText r286 = none := by
@@ -281,7 +282,7 @@ theorem r286_pc_xs {M : CodeModel} (hE : M.elaborate = elaborateText) :
 theorem r286_step_stop {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
     (hdurEq : h.dur = fun _ _ _ => 1) (htouchEq : h.touch = fun _ _ _ => 0)
     (htcellEq : h.timingCell = fun _ => 0) :
-    CStep (M.code r286) (M.decl r286) h (r286XS (M := M)) r286LabStop (r286XStop (M := M)) := by
+    CStep (M.code r286) (M.decl r286) h (r286XS (M := M)) (r286LabStop (M := M)) (r286XStop (M := M)) := by
   have hinstr : (M.code r286).instr ((r286XS (M := M)).ctl 0).pc = some .stop := by
     rw [r286_pc_xs hE, r286_code hE]
     simp only [show ¬ ((6 : Nat) = 2) by omega, show ¬ ((6 : Nat) = 3) by omega,
@@ -299,14 +300,14 @@ theorem r286_step_stop {M : CodeModel} (hE : M.elaborate = elaborateText) {h : H
     exact hstep0
 
 /-- The events of the fault trace, read off. -/
-def r286EvsX : List Ev :=
+noncomputable def r286EvsX {M : CodeModel} : List Ev :=
   [.tick 0 1 false, .touch 0 0 0,
     .access ⟨0, 0, false⟩ ⟨0, .write, 0, .rlx, 1, none, 8, 0, 0⟩ none 1,
     .tick 0 1 false, .touch 0 0 0, .fault 0 9,
     .access ⟨0, 0, false⟩ ⟨0, .read, 0, .rlx, 9, some 5, 8, 0, 0⟩ none 1,
     .tick 0 1 false, .touch 0 0 0,
     .send 0 ⟨1, 1 <<< 64, 9⟩ 0 false none,
-    .tick 0 1 false, .touch 0 0 0, .endCtx 0 shp, .tick 0 1 false, .touch 0 0 0]
+    .tick 0 1 false, .touch 0 0 0, .endCtx 0 ((((r286XS (M := M)).ctl 0).atJoin (M.code r286)).ctlLab), .tick 0 1 false, .touch 0 0 0]
 
 /-- The starting state of `r286`, read concretely. -/
 theorem r286_start {M : CodeModel} :
@@ -325,7 +326,7 @@ theorem r286_start {M : CodeModel} :
 
 /-- The events read off the fault trace are the explicit list. -/
 theorem r286_evsX {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    AB.readRun (M.start r286) [] (emitted CEv.emit (r286LabelsX (M := M))) = r286EvsX := by
+    AB.readRun (M.start r286) [] (emitted CEv.emit (r286LabelsX (M := M))) = r286EvsX (M := M) := by
   rw [r286_start]
   simp only [r286LabelsX, r286LabConst, r286LabStore, r286LabFault, r286LabLoadX,
     r286LabSendX, r286LabStop, emitted, CEv.emit, AB.readRun, AB.readStep,
