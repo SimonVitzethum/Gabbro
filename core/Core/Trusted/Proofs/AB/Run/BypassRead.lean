@@ -54,7 +54,9 @@ theorem bypassAt_lt (x : Execution) : ∀ n, ∀ p ∈ x.bypassAt n, p.2.2.1 < n
     change p ∈ x.bypassStep n (x.bypassAt n) at hp
     unfold Execution.bypassStep at hp
     cases hev : x.event n with
-    | none => exact Nat.lt_succ_of_lt (ih p hp)
+    | none =>
+      simp only [hev] at hp
+      exact Nat.lt_succ_of_lt (ih p hp)
     | some e =>
       cases e with
       | access h e2 auth dur =>
@@ -92,25 +94,33 @@ theorem bypassAt_lt (x : Execution) : ∀ n, ∀ p ∈ x.bypassAt n, p.2.2.1 < n
       | fence c o =>
         simp only [hev] at hp
         obtain ⟨q, hq, rfl⟩ := List.mem_map.mp hp
-        exact Nat.lt_succ_of_lt (ih q hq)
+        show (if q.1 = c then (q.1, q.2.1, q.2.2.1, true) else q).2.2.1 < n + 1
+        split
+        · exact Nat.lt_succ_of_lt (ih q hq)
+        · exact Nat.lt_succ_of_lt (ih q hq)
       | drainDev l =>
         simp only [hev] at hp
         cases hfind : ((List.range n).reverse.find? fun u => match x.event u with
             | some (.devWrite _ e) => e.kind.writes && decide (e.loc = l)
             | _ => false) with
-        | none => exact Nat.lt_succ_of_lt (ih p hp)
-        | some u =>
+        | none =>
           simp only [hfind, Option.elim] at hp
+          exact Nat.lt_succ_of_lt (ih p hp)
+        | some u =>
           cases hu : x.event u with
-          | none => exact Nat.lt_succ_of_lt (ih p hp)
+          | none =>
+            simp only [hfind, Option.elim, hu] at hp
+            exact Nat.lt_succ_of_lt (ih p hp)
           | some e2 =>
             cases e2 with
             | devWrite h e =>
-              simp only [hu] at hp
+              simp only [hfind, Option.elim, hu] at hp
               rcases List.mem_cons.mp hp with rfl | hq
               · exact Nat.lt_succ_self n
               · exact Nat.lt_succ_of_lt (ih p hq)
-            | _ => exact Nat.lt_succ_of_lt (ih p hp)
+            | _ =>
+              simp only [hfind, Option.elim, hu] at hp
+              exact Nat.lt_succ_of_lt (ih p hp)
       | _ => exact Nat.lt_succ_of_lt (ih p hp)
 
 /-- A's entry for an update made at step `j`, as B reads it: the value is the word at `j`. -/
