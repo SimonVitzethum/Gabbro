@@ -403,22 +403,22 @@ theorem f1_seg_aux {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Nat 
             exact hpc1
           obtain ⟨t', obs', hrun', hequiv', hhoist', hinv'⟩ :=
             ih hup1 hpath1' hacc' hu0 hu' hpcu (by
-              show ((acc ++ (([some (noiseLabel cell w)] : List (Option (impl M p h).Label)) :
+              show ((acc ++ (([some (f1NoiseLabel cell w)] : List (Option (impl M p h).Label)) :
                 List (Option (impl M p h).Label))).length + ls.length + 1 = N)
               rw [List.length_append]
-              have e2 : (([some (noiseLabel cell w)] : List (Option (impl M p h).Label)) :
+              have e2 : (([some (f1NoiseLabel cell w)] : List (Option (impl M p h).Label)) :
                   List (Option (impl M p h).Label)).length = 1 := rfl
-              have e3 : ((some (noiseLabel cell w) :: ls) :
+              have e3 : ((some (f1NoiseLabel cell w) :: ls) :
                   List (Option (impl M p h).Label)).length = ls.length + 1 :=
-                @List.length_cons (Option (impl M p h).Label) (some (noiseLabel cell w)) ls
+                @List.length_cons (Option (impl M p h).Label) (some (f1NoiseLabel cell w)) ls
               rw [e2]
               omega) hpathrest
           have heq : (((some (f1SendLabel lbl ch) ::
-              (acc ++ (([some (noiseLabel cell w)] : List (Option (impl M p h).Label)) :
+              (acc ++ (([some (f1NoiseLabel cell w)] : List (Option (impl M p h).Label)) :
                 List (Option (impl M p h).Label)))) :
               List (Option (impl M p h).Label)) ++ ls) =
               (((some (f1SendLabel lbl ch) :: acc) : List (Option (impl M p h).Label)) ++
-                ((some (noiseLabel cell w) :: ls) :
+                ((some (f1NoiseLabel cell w) :: ls) :
                   List (Option (impl M p h).Label))) := by
             simp only [List.append_assoc, List.cons_append, List.nil_append]
           refine ⟨t', obs', hrun', hequiv', ?_, hinv'⟩
