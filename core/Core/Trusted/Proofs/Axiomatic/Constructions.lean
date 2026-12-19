@@ -44,6 +44,7 @@ theorem emptyEx_noHb (a b : Nat) : ¬ Hb emptyEx a b := by
     · exact emptyEx_event_none hi
     · exact emptyEx_event_none hi
     · exact emptyEx_event_none hi
+    · exact emptyEx_event_none hi
   | trans _ _ ih1 _ => exact ih1
 
 theorem emptyEx_wf : emptyEx.WellFormed := by
