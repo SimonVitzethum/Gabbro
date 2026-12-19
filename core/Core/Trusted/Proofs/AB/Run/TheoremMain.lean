@@ -55,7 +55,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
       rcases ho with h | h
       · exact h
       · cases h
-    obtain ⟨k, c0, d, hkp, hrk, hnk⟩ := started_origin dom _ c hc0 p.1 (Nat.le_of_lt hpl) hstarted
+    obtain ⟨k, c0, d, hkp, hrk, hnk⟩ := started_origin dom _ c hc0 (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) p.1 (Nat.le_of_lt hpl) hstarted
     have hek := reading_at_step (s₀ := State.empty dom dR) hrk
     have hof : p.2.ofHw = false := by
       rcases mine_iff.mp hpm with ⟨_, hof⟩ | hcr

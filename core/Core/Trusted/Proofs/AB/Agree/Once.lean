@@ -138,7 +138,7 @@ theorem agree_spawnOnce {dom : Ctx → Domain} {run : Run} (h : Confinement (Sta
     have hcf := allSteps_at h hk
     rw [hr] at hcf
     change ((State.empty dom dR).after (run.take j)).spawner c' = some c at hcf
-    obtain ⟨k, d, hkj, hrk, hnk⟩ := spawner_origin dom run c c' j (Nat.le_of_lt hk) hcf
+    obtain ⟨k, d, hkj, hrk, hnk⟩ := spawner_origin dom run c c' (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) j (Nat.le_of_lt hk) hcf
     refine ⟨rfl, k, d, reading_at_step hrk, hkj, fun m h1 h2 hm => ?_⟩
     obtain ⟨hml, hme⟩ := reading_at hm
     exact hnk m h1 h2 (by rw [List.getElem?_eq_getElem hml, readStep_crash_inv hme.symm])

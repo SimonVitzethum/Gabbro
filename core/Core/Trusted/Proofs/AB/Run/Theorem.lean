@@ -43,7 +43,7 @@ theorem outside_not_ended {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : 
       rw [List.getElem?_eq_getElem hkl] at hrk
       rw [Option.some.inj hrk] at hcf
       change ((State.empty dom dR).after (run.take k)).spawner c = some c₀ at hcf
-      obtain ⟨s, d, hsk, hrs, _⟩ := spawner_origin dom run c₀ c k (Nat.le_of_lt hkl) hcf
+      obtain ⟨s, d, hsk, hrs, _⟩ := spawner_origin dom run c₀ c (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) k (Nat.le_of_lt hkl) hcf
       have hsl : s < run.length := by omega
       have hoc := allSteps_at hR.guar.outsideCleared hsl
       rw [List.getElem?_eq_getElem hsl] at hrs
