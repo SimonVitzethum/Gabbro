@@ -360,7 +360,8 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
             unfold drainedAt
             rw [get_snoc_eq]
             simp only [readStep]
-            rw [decide_eq_true rfl, Bool.true_and]
+            show (true && _) = true
+            rw [Bool.true_and]
             apply List.any_eq_true.mpr
             refine ⟨w, List.mem_range.mpr hlt, ?_⟩
             rw [get_snoc_lt hlt, hw]
