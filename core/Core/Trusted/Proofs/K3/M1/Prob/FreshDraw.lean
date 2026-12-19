@@ -235,14 +235,26 @@ theorem ReachedG_congr {X : Type} {rnd₁ rnd₂ : List X → X → Option (List
     {h : List X} (hr : ReachedG rnd₁ fill₁ A h) : ReachedG rnd₂ fill₂ A h := by
   induction hr with
   | nil => exact ReachedG.nil
-  | step d hd hr ih =>
-    rw [hrnd _ (A _)] at hd ⊢
-    cases h2 : rnd₂ _ (A _) with
+  | @step h0 d hd hr ih =>
+    have h1 : rnd₁ h0 (A h0) = rnd₂ h0 (A h0) := hrnd h0 (A h0)
+    cases h2 : rnd₂ h0 (A h0) with
     | none =>
-      exact ReachedG.step d hd ih
+      rw [h1, h2] at hd
+      have hs := ReachedG.step d hd ih
+      simp only [h2] at hs
+      have e : (match rnd₁ h0 (A h0) with | some _ => fill₁ h0 (A h0) d | none => A h0) =
+          A h0 := by rw [h1, h2]
+      rw [e]
+      exact hs
     | some ws =>
-      rw [hfill _ _ d (by rw [h2]; exact Option.some_ne_none ws)]
-      exact ReachedG.step d hd ih
+      rw [h1, h2] at hd
+      have hs := ReachedG.step d hd ih
+      simp only [h2] at hs
+      have e : (match rnd₁ h0 (A h0) with | some _ => fill₁ h0 (A h0) d | none => A h0) =
+          fill₂ h0 (A h0) d := by
+        rw [h1, h2, hfill h0 (A h0) d (by rw [h2]; exact Option.some_ne_none ws)]
+      rw [e]
+      exact hs
 
 /-- Without a random declaration the reached histories over A are the same under either field. -/
 theorem reachedF_congr_noRandom {decl : Decl} (h : ∀ q, decl.random q = [])
@@ -268,19 +280,21 @@ theorem validF_congr_noRandom {decl : Decl} (h : ∀ q, decl.random q = [])
     | true => simp only [withDrawF, withDraw, randomDraw_none_of h]
   constructor
   · intro hv hh d hr hd
-    have hr₂ : ReachedF f₂ decl u₀ A hh := (reachedF_congr_noRandom h f₁ f₂ u₀ A hh).1 hr
-    have hd₂ : Drawable (rndF f₂ decl (A hh).1) d := by
-      rw [rndF_none_of h]
-      exact hd
-    have hstep := hv hh d hr₂ hd₂
-    rwa [hwd, hwd] at hstep
-  · intro hv hh d hr hd
     have hr₂ : ReachedF f₁ decl u₀ A hh := (reachedF_congr_noRandom h f₂ f₁ u₀ A hh).1 hr
     have hd₂ : Drawable (rndF f₁ decl (A hh).1) d := by
-      rw [rndF_none_of h]
+      simp only [rndF_none_of h] at hd ⊢
       exact hd
     have hstep := hv hh d hr₂ hd₂
-    rwa [hwd, hwd] at hstep
+    simp only [hwd] at hstep ⊢
+    exact hstep
+  · intro hv hh d hr hd
+    have hr₂ : ReachedF f₂ decl u₀ A hh := (reachedF_congr_noRandom h f₁ f₂ u₀ A hh).1 hr
+    have hd₂ : Drawable (rndF f₂ decl (A hh).1) d := by
+      simp only [rndF_none_of h] at hd ⊢
+      exact hd
+    have hstep := hv hh d hr₂ hd₂
+    simp only [hwd] at hstep ⊢
+    exact hstep
 
 /-- Without a random declaration, blindness over A is the same under either field. -/
 theorem blindF_congr_noRandom {decl : Decl} (h : ∀ q, decl.random q = [])
@@ -316,7 +330,11 @@ theorem onceS_of_validF {img : S.SImage} {os : S.Os} {hw : S.SHw} {A : S.SAdvers
     cases hwait
   · have hee : e = .call k n args r ps := Option.some.inj (he.symm.trans hcall)
     subst hee
+    obtain ⟨s', hs'⟩ : ∃ s', (pickSF img os hw A h d).2 = s' := ⟨_, rfl⟩
+    rw [hs'] at hstep
     cases hstep with
-    | call hth _ hcode _ _ _ _ _ _ _ _ => exact ⟨_, hth, hcode, rfl, rfl⟩
+    | call hk _ hcodei _ _ _ _ _ _ _ _ =>
+      rename_i _ _ tth _
+      exact ⟨tth, hk, hcodei, rfl, rfl⟩
 
 end Gabbro.Core.Goal.M1.ProbFresh
