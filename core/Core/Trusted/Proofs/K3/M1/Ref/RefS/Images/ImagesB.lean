@@ -192,6 +192,9 @@ theorem ref235_3 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     fun _ => (some (S.SEv.exec 0 0), S.SState.start S.genericOs) with hAdef
   have hdrawA : ∀ h, S.drawS (M.simage (rText [.expected 0 0, .switch 20003 20003])) (A h) = none :=
     fun h => rfl
+  have hdfA : ∀ h, S.drawSF (M.simage (rText [.expected 0 0, .switch 20003 20003])) S.genericOs (A h) =
+      none :=
+    fun h => hdrawA h
   have hmem_choice : ∀ {h : List S.SChoice},
       S.ReachedSF (M.simage (rText [.expected 0 0, .switch 20003 20003])) S.genericOs hw A h →
       ∀ ch ∈ h, ch = (some (S.SEv.exec 0 0), S.SState.start S.genericOs) := by
@@ -206,7 +209,7 @@ theorem ref235_3 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
         simp only [List.mem_append, List.mem_singleton] at hch
         rcases hch with hch | rfl
         · exact ih ch hch
-        · simp only [hdrawA h]
+        · simp only [hdfA h]
           rfl
   have hlast_start : ∀ {h : List S.SChoice},
       S.ReachedSF (M.simage (rText [.expected 0 0, .switch 20003 20003])) S.genericOs hw A h →
@@ -216,7 +219,7 @@ theorem ref235_3 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     | nil => rfl
     | step d hd hreach ih =>
         rename_i h
-        simp only [hdrawA h]
+        simp only [hdfA h]
         have hlast : S.lastS S.genericOs (h ++ [A h]) = (A h).2 := by
           simp only [S.lastS, List.getLast?_append, List.getLast?_singleton]
           try rfl
@@ -243,7 +246,7 @@ theorem ref235_3 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       right
       have hpick : S.pickSF (M.simage (rText [.expected 0 0, .switch 20003 20003])) S.genericOs hw A h d =
           A h := by
-        simp only [S.pickSF, hdrawA h]
+        simp only [S.pickSF, hdfA h]
       refine ⟨S.SEv.exec 0 0, ?_, ?_⟩
       · rw [hpick]
       · rw [hpick, hlast_start hreach]
@@ -260,7 +263,7 @@ theorem ref235_3 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   intro hget
   change S.ProbGuaranteesS (M.simage (rText [.expected 0 0, .switch 20003 20003])) S.genericOs hw at hget
   obtain ⟨-, hrest⟩ := hget
-  obtain ⟨-, -, hexp, -, -⟩ := hrest A hvalid
+  obtain ⟨-, -, hexp, -, -⟩ := hrest A hvalid (Gabbro.Core.Goal.M1.ProbFresh.onceS_of_validF hvalid)
   have hle := hexp 0 0 hexpImg 1
   rw [Gabbro.Core.Goal.M1.ProbFresh.expSF_of_fresh rfl] at hle
   have hctx : (M.simage (rText [.expected 0 0, .switch 20003 20003])).decl.ctxOf 0 = some 0 := by
