@@ -139,12 +139,12 @@ noncomputable def transportSEvS (a b : SState) : SEv → SEv
 def isRegionMark : Option SOp → Bool
   | some (.finishRegion ..) => true
   | some (.revoke ..) => true
-  | some (.alloc ..) => true
   | _ => false
 
 /-- Whether a step event of S is visible, as in `implS.visible`: an atomic or shared access, and every
-    region-ending or mapping step (its annotation ends or begins a region), which closes the unit as an
-    allocation or free does on B. -/
+    region-ending step (its annotation ends a region: a finish or a revoke, as `EndsRegion` reads
+    them; a mapping itself is the call that maps, already visible), which closes the unit as a free
+    does on B. -/
 def SEv.visibleB (img : SImage) : SEv → Bool
   | .exec _ rip => match img.code rip with
     | some (.xchg ..) => true
