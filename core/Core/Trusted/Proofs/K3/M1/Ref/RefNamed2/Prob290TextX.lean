@@ -33,7 +33,7 @@ theorem r290x_decls : DeclsWellFormed r290x := by
       List.length_cons, List.length_nil, exists_false, false_and, and_false, not_false_eq_true,
       List.filterMap_cons, List.filterMap_nil, DeclLine.key, Option.toList_some,
       List.append_nil, List.nodup_cons, List.nodup_nil, and_true] <;>
-      (try simp only [Domain, Ctx, Lock]) <;> (try rcases ‹_ ∧ _› with ⟨rfl, rfl⟩) <;> (try repeat' rcases ‹_ ∨ _› with rfl | rfl) <;> (first | refine ⟨?_, ?_, ?_, ?_⟩ | refine ⟨?_, ?_, ?_⟩ | refine ⟨?_, ?_⟩ | skip) <;> (first | rfl | exact Nat.le_of_ble_eq_true rfl | (intro h h2; exact absurd h2 (by decide)) | (intro h h2; exact absurd h (by decide)) | (intro h; rcases h with h | h <;> exact absurd h (by decide)) | (intro h; exact absurd h (by decide))))) <;>
+      (try simp only [Domain, Ctx, Lock]) <;> (try rcases ‹_ ∧ _› with ⟨rfl, rfl⟩) <;> (try repeat' rcases ‹_ ∨ _› with rfl | rfl) <;> (first | refine ⟨?_, ?_, ?_, ?_⟩ | refine ⟨?_, ?_, ?_⟩ | refine ⟨?_, ?_⟩ | skip) <;> (first | rfl | exact Nat.le_of_ble_eq_true rfl | (intro h h2; exact absurd h2 (by decide)) | (intro h h2; exact absurd h (by decide)) | (intro h; rcases h with h | h <;> exact absurd h (by decide)) | (intro h; exact absurd h (by decide)))) <;>
     (try simp only [List.filterMap_nil, List.nodup_nil, List.foldl_nil]) <;>
     (try refine ⟨by first | exact Nat.le_of_ble_eq_true rfl, fun w hw => by rcases hw with rfl | rfl <;> (first | exact Nat.le_of_ble_eq_true rfl)⟩) <;>
     (try (simp only [Prod.mk.injEq, reduceCtorEq, and_false, not_false_eq_true]))
