@@ -189,7 +189,7 @@ theorem k3m1_sessFam_bGuarantees {M : CodeModel} {txt : String} (F : SessFacts M
       ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ |
       ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;> cases heq
   have hno_erase : ∀ i c hh, x.event i ≠ some (.erase c hh) := by
-    intro i c hh hi
+    intro i c hh shp hi
     rcases hform i _ hi with heq | ⟨v, heq, -⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ |
       ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ |
       ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;> cases heq
@@ -204,7 +204,7 @@ theorem k3m1_sessFam_bGuarantees {M : CodeModel} {txt : String} (F : SessFacts M
       ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ |
       ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;> cases heq
   have hno_revoke : ∀ i c hh shp, x.event i ≠ some (.revoke c hh shp) := by
-    intro i c hh hi
+    intro i c hh shp hi
     rcases hform i _ hi with heq | ⟨v, heq, -⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ |
       ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ |
       ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;> cases heq
