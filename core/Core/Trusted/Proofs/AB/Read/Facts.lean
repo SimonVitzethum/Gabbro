@@ -320,8 +320,7 @@ theorem reaches_origin {code : Code} {decl : Decl} {hw : Hw} {u₀ u : CSys} {es
     | @undSet c _ _ _ _ _ _ hout hs hend _ _ _ =>
       exact ⟨hu, (allSteps_cons _ _ _).mpr ⟨Or.inl ⟨c, hs, hend, hout, rfl, True.intro,
         fun _ _ h => by cases h⟩, hall⟩⟩
-    | restore _ =>
-      rename_i snap
+    | @restore _ snap _ =>
       exact absurd (by
         simp only [emitted, List.flatMap_cons, CEv.emit]
         exact List.mem_append_left _ List.mem_cons_self) (hres snap)
