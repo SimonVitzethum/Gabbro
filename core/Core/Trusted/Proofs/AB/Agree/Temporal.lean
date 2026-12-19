@@ -117,7 +117,7 @@ theorem ctEq_use {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
   have hnc := noCrash_of_live hR (Nat.le_of_lt hk) hcell hlive hcr'
   refine ⟨a0, size, o, lb, kd, p, hcr, hb0, hnc, fun f hf => ?_⟩
   rcases Nat.lt_trichotomy f i with hlt | heq | hgt
-  · exact (noEnds dom run hR.guar.memorySafe (Nat.le_of_lt hk) hcell hgen.symm hlive f hlt hf).elim
+  · exact (noEnds dom run hR.guar.memorySafe (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (Nat.le_of_lt hk) hcell hgen.symm hlive f hlt hf).elim
   · exact Or.inl heq
   · right
     obtain ⟨hfl, c', via, hb', hg', hr'⟩ := ends_step hf

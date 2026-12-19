@@ -110,7 +110,7 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
           have hnc := noCrash_of_live hR (Nat.le_of_lt hil) hcell hlive hcr'
           refine ⟨a0, size, o, lb, kd, p0, hcr, hb0, hnc, fun f hf => ?_⟩
           rcases Nat.lt_trichotomy f i with hlt | heq | hgt
-          · exact (noEnds dom run hR.guar.memorySafe (Nat.le_of_lt hil) hcell hgen.symm hlive f hlt hf).elim
+          · exact (noEnds dom run hR.guar.memorySafe (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (Nat.le_of_lt hil) hcell hgen.symm hlive f hlt hf).elim
           · exact Or.inl heq
           · right
             obtain ⟨hfl, c', via, hb', hg', hr'⟩ := ends_step hf
@@ -194,7 +194,7 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
       refine ⟨a, size, o, lb, kd, p, hcr', hb, noCrash_of_live hR (Nat.le_of_lt hil) hdc hdl hcr',
         fun f hf => ?_⟩
       rcases Nat.lt_trichotomy f i with hlt | heq | hgt
-      · exact (noEnds dom run hR.guar.memorySafe (Nat.le_of_lt hil) hdc rfl hdl f hlt hf).elim
+      · exact (noEnds dom run hR.guar.memorySafe (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (Nat.le_of_lt hil) hdc rfl hdl f hlt hf).elim
       · exact Or.inl heq
       · right
         obtain ⟨hfl, c', via, hvb, _, hrf⟩ := ends_step hf
