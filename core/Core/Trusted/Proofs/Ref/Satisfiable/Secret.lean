@@ -158,7 +158,7 @@ theorem totalLayoutRun_memorySafe_erfuellbar :
   unfold MemorySafe totalRun
   exact allSteps_step ⟨fun _ _ h => (by cases h), fun _ h => (by cases h), fun h => (by cases h), by omega,
       by show (10 : Nat) + 2 ≤ 2 ^ 64; omega,
-      (by intro off ty w hl; simp only [Option.some.injEq, Prod.mk.injEq] at hl; obtain ⟨-, hw⟩ := hl; omega),
+      (by intro off ty w hoff hl; simp only [Option.some.injEq, Prod.mk.injEq] at hl; obtain ⟨-, hw⟩ := hl; omega),
       fun _ _ hd => (by cases hd)⟩
     (allSteps_step ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, by show (11 : Nat) < 2 ^ 64; omega, _, rfl, by show (10 : Nat) ≤ 11; omega,
       by show (11 : Nat) < 10 + 2; omega, fun _ => rfl,
