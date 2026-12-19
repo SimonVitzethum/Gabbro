@@ -58,8 +58,8 @@ def PmInv (u : CSys) : Prop :=
 /-- A reference step of a run at `p_preempt`. -/
 def PmAllowedStep (r : Step) : Prop :=
   r = .send 0 ⟨2, 0, 2⟩ 0 false none ∨ r = .send 0 ⟨0, 0, 0⟩ 0 false none ∨
-  r = .send 2 ⟨0, 0, 0⟩ 0 false none ∨ r = .spawn 0 2 0 ∨ r = .preempt 0 2 shp ∨
-  r = .endCtx 0 shp ∨
+  r = .send 2 ⟨0, 0, 0⟩ 0 false none ∨ r = .spawn 0 2 0 ∨ (∃ shp, r = .preempt 0 2 shp) ∨
+  (∃ shp, r = .endCtx 0 shp) ∨
   (∃ c d rd, r = .tick c d rd ∧ (c = 0 ∨ c = 2)) ∨
   (∃ c cell w, r = .touch c cell w ∧ (c = 0 ∨ c = 2)) ∨
   (∃ c m, r = .recv c m ∧ (c = 0 ∨ c = 2) ∧ m.label = 0 ∧ m.payload < 2 ^ 64) ∨
@@ -380,8 +380,8 @@ theorem pm_allowed_emit {u : CSys} {e : Option CEv} (he : PmEvForm u e) :
     ∀ st ∈ CEv.emit e, PmAllowedStep st := by
   intro st hst
   rcases he with (⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ |
-    ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -, -⟩ | ⟨d, cell, w, rfl, -, -, -⟩ |
-    ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ |
+    ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -, -⟩ | ⟨d, cell, w, shp, rfl, -, -, -⟩ |
+    ⟨d, cell, w, shp, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ |
     ⟨c, m, rfl, hc, hl, hp⟩ | rfl | ⟨l, rfl⟩ |
     ⟨c, pc, n, cell, w, sc, ds, rfl, hpc⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩) <;>
     simp only [CEv.emit, Option.toList_some, Option.toList_none, List.cons_append,
