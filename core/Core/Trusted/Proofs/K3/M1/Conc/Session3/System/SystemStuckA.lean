@@ -351,8 +351,8 @@ theorem k3m1_sess_sysStuck {M : CodeModel} (hE : M.elaborate = elaborateText)
       sessStep_send_buffered (hstep m) hp1'lt hp1lt (fun hh => hpne hh.symm) hlabm
     have hcountEq : (state (m + 1)).2.count (p'.1, p.1, 0, ⟨0, 0, vv⟩) =
         (state m).2.count (p'.1, p.1, 0, ⟨0, 0, vv⟩) + 1 := by
-      cases hstep m with
-      | sendIns kk jj e0 v0 c0 m0 _ _ _ _ hdel =>
+      cases hstep m
+      case sendIns kk jj e0 v0 c0 m0 _ _ _ hdel =>
         by_cases hkk : p'.1 = kk
         · simp only [only, hkk, ↓reduceIte] at hlabm hdelm
           rw [hdel] at hdelm
@@ -365,29 +365,29 @@ theorem k3m1_sess_sysStuck {M : CodeModel} (hE : M.elaborate = elaborateText)
           simp only [List.count_singleton]
         · simp only [only, hkk, ↓reduceIte] at hlabm
           cases hlabm
-      | solo kk e0 v0 _ _ hdel _ =>
+      case solo kk e0 v0 _ _ hdel _ =>
         by_cases hkk : p'.1 = kk
         · simp only [only, hkk, ↓reduceIte] at hlabm hdelm
           rw [hdel] at hdelm
           cases hdelm
         · simp only [only, hkk, ↓reduceIte] at hlabm
           cases hlabm
-      | deliverBuf _ jj c0 m0 v0 _ _ _ _ _ _ =>
+      case deliverBuf _ jj c0 m0 v0 _ _ _ _ _ _ =>
         by_cases hkk : p'.1 = jj
         · simp only [only, hkk, ↓reduceIte, Option.some.injEq] at hlabm
           cases hlabm
         · simp only [only, hkk, ↓reduceIte] at hlabm
           cases hlabm
-      | dup _ _ _ =>
+      case dup _ _ _ =>
         simp only [] at hlabm
         cases hlabm
-      | dropBuf _ _ _ _ =>
+      case dropBuf _ _ _ _ =>
         simp only [] at hlabm
         cases hlabm
-      | corrupt _ _ _ _ _ _ _ _ _ _ =>
+      case corrupt _ _ _ _ _ _ _ _ _ _ =>
         simp only [] at hlabm
         cases hlabm
-      | wait =>
+      case wait =>
         simp only [] at hlabm
         cases hlabm
     have hi_lt : (state m).2.count (p'.1, p.1, 0, ⟨0, 0, vv⟩) <
