@@ -360,7 +360,7 @@ theorem osOk_erfuellbar (c : OsContract)
     the generic contract), waits. -/
 theorem wait_erfuellbar : ∃ s e s', SStep (fun a => if a = 0 then some SInstr.syscall else none)
     genericOs shwZero s e s' ∧ e = .wait 0 :=
-  ⟨SState.start genericOs, .wait 0, _, SStep.wait rfl rfl rfl rfl rfl (List.not_mem_nil 0), rfl⟩
+  ⟨SState.start genericOs, .wait 0, _, SStep.wait rfl rfl rfl rfl rfl List.not_mem_nil, rfl⟩
 
 /-- Satisfiable: an outside act makes the blocking call `0` of the first thread ready (`SStep.outsideOffer`),
     with the offer outstanding in the state after it. -/
@@ -383,7 +383,7 @@ theorem call_offer_erfuellbar : ∃ s s', SStep (fun _ => some SInstr.syscall) g
       offer := [(0, 0)] }, _,
     @SStep.call _ genericOs shwZero _ 0 0
       { (Thread.start genericOs.startRegs genericOs.startFlags) with blocked := true } []
-      rfl rfl rfl ?_ ?_ ?_ ?_ hpos ?_ ?_ (List.not_mem_nil 0), rfl, rfl⟩
+      rfl rfl rfl ?_ ?_ ?_ ?_ hpos ?_ ?_ List.not_mem_nil, rfl, rfl⟩
   · show genericOs.stops 0 [0, 0, 0, 0, 0, 0] ≠ some 0
     change (if (0 : Nat) = 8 then some ([0, 0, 0, 0, 0, 0].getD 0 0) else none) ≠ some 0
     rw [if_neg (by decide : ¬ ((0 : Nat) = 8))]
@@ -434,8 +434,8 @@ theorem udTrap_erfuellbar : ∃ s s', SStep (fun _ => none) genericOs shwZero s 
     ∃ s s', SStep (fun _ => some (.load .rax ⟨.rax, 2 ^ 63⟩)) genericOs shwZero s (.trap 0) s' ∧
       ∀ j t, s'.threads j = some t → (∀ r, r ≠ .rsp → t.reg r = 0) ∧ t.flags = cmpFlags 0 0 := by
   have henc : SInstr.encodable (.load .rax ⟨.rax, 2 ^ 63⟩) = false := rfl
-  refine ⟨SState.start genericOs, _, SStep.udTrap rfl rfl rfl (Or.inl rfl) (List.not_mem_nil 0), ?_,
-    SState.start genericOs, _, SStep.udTrap rfl rfl rfl (Or.inr ⟨_, rfl, henc⟩) (List.not_mem_nil 0), ?_⟩
+  refine ⟨SState.start genericOs, _, SStep.udTrap rfl rfl rfl (Or.inl rfl) List.not_mem_nil, ?_,
+    SState.start genericOs, _, SStep.udTrap rfl rfl rfl (Or.inr ⟨_, rfl, henc⟩) List.not_mem_nil, ?_⟩
   · intro j t hj
     change ((SState.start genericOs).threads j).map (fun u => { u with done := true, buf := if j = 0 then [] else u.buf, reg := fun q => if q = .rsp then u.reg q else 0, flags := cmpFlags 0 0 }) = some t at hj
     cases h : (SState.start genericOs).threads j with

@@ -50,7 +50,7 @@ theorem ref232_0 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
           (t0.addr ⟨.rbx, 0⟩))).next).buf = [] := rfl
       rw [hb]
       simp only [List.length_nil, List.length_cons]
-      omega) (List.not_mem_nil 0)
+      omega) List.not_mem_nil
   set s1 := execSucc (S.SState.start S.genericOs) 0
     ((t0.set .rax (S.read64 (t0.view (S.SState.start S.genericOs).mem)
       (t0.addr ⟨.rbx, 0⟩))).next) (S.SState.start S.genericOs).mem with hs1def
@@ -126,7 +126,7 @@ theorem ref232_1 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       have hb : ((t0.set .rax 0).next).buf = [] := rfl
       rw [hb]
       simp only [List.length_nil, List.length_cons]
-      omega) (List.not_mem_nil 0)
+      omega) List.not_mem_nil
   set s1 := execSucc (S.SState.start S.genericOs) 0 ((t0.set .rax 0).next)
     (S.SState.start S.genericOs).mem with hs1def
   have hrun : S.SRun (M.simage (rText [.switch 10001 10001])) S.genericOs hw (S.SState.start S.genericOs)
@@ -190,7 +190,7 @@ theorem ref232_3 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       have hb : ((t0.set .rax 0).next).buf = [] := rfl
       rw [hb]
       simp only [List.length_nil, List.length_cons]
-      omega) (List.not_mem_nil 0)
+      omega) List.not_mem_nil
   set t1 : S.Thread := (t0.set .rax 0).next with ht1def
   set s1 := execSucc (S.SState.start S.genericOs) 0 t1 (S.SState.start S.genericOs).mem
     with hs1def
@@ -206,7 +206,7 @@ theorem ref232_3 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       have hb : ((t1.set .rax 0).next).buf = [] := rfl
       rw [hb]
       simp only [List.length_nil, List.length_cons]
-      omega) (List.not_mem_nil 0)
+      omega) List.not_mem_nil
   set s2 := execSucc s1 0 ((t1.set .rax 0).next) s1.mem with hs2def
   have hrun : S.SRun (M.simage (rText [.switch 10003 10003])) S.genericOs hw (S.SState.start S.genericOs)
       [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1)] s2 :=
@@ -274,7 +274,7 @@ theorem ref232_4 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       have hb : ((t0.set .rax 0).next).buf = [] := rfl
       rw [hb]
       simp only [List.length_nil, List.length_cons]
-      omega) (List.not_mem_nil 0)
+      omega) List.not_mem_nil
   set t1 : S.Thread := (t0.set .rax 0).next with ht1def
   set s1 := execSucc (S.SState.start S.genericOs) 0 t1 (S.SState.start S.genericOs).mem
     with hs1def
@@ -290,7 +290,7 @@ theorem ref232_4 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       have hb : ((t1.set .rax 0).next).buf = [] := rfl
       rw [hb]
       simp only [List.length_nil, List.length_cons]
-      omega) (List.not_mem_nil 0)
+      omega) List.not_mem_nil
   set s2 := execSucc s1 0 ((t1.set .rax 0).next) s1.mem with hs2def
   have hrun : S.SRun (M.simage (rText [.switch 10004 10004])) S.genericOs hw (S.SState.start S.genericOs)
       [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1)] s2 :=

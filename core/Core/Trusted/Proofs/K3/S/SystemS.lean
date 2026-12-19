@@ -281,6 +281,6 @@ theorem prematureStop_refutable :
     cases h
   · have hst : (S.callState S.genericOs S.shwZero s 0 t0 0 []).stopping = [1] := rfl
     rw [hst]
-    exact List.mem_cons_self 1 []
+    exact List.mem_cons_self
 
 end Gabbro.Core.Goal

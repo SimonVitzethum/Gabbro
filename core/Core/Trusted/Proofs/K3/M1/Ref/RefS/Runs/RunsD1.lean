@@ -121,7 +121,7 @@ theorem ref232_7 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
         rfl
       rw [hb]
       simp only [List.length_nil]
-      omega) (List.not_mem_nil 0)
+      omega) List.not_mem_nil
   set t2 : S.Thread := (t0.set .rax (S.read64 (t0.view s1.mem) (t0.addr ⟨.rbx, 0⟩))).next
     with ht2def
   set s2 := execSucc s1 0 t2 s1.mem with hs2def
@@ -137,7 +137,7 @@ theorem ref232_7 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       have hb : ((t2.set .rbx 0).next).buf = [] := rfl
       rw [hb]
       simp only [List.length_nil]
-      omega) (List.not_mem_nil 0)
+      omega) List.not_mem_nil
   set t3 : S.Thread := (t2.set .rbx 0).next with ht3def
   set s3 := execSucc s2 0 t3 s2.mem with hs3def
   have ht3 : s3.threads 0 = some t3 := by
