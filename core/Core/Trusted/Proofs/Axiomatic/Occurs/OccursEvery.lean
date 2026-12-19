@@ -337,7 +337,7 @@ theorem consistent_single_dev (e0 : Ev)
       ⟨c, c', hi, _, _⟩ | ⟨_, ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩⟩ |
       ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, _, hi, hj, _, _, hij, _⟩ |
       ⟨_, _, _, _, _, _, _, hi, hj, _, _, hij, _, _, _⟩ |
-      ⟨_, _, _, _, _, _, hi, hj, _, _, hij, _, _, _⟩ | ⟨_, _, _, hi, hj, _, hij, _, _, _⟩
+      ⟨_, _, _, _, _, _, hi, hj, _, _, hij, _, _, _⟩ | ⟨_, _, _, hp, hj⟩
     · exact hcontra hi (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr | exact rfl))
     · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, hi, _, _⟩ |
         ⟨⟨_, ho⟩, hi⟩ | ⟨_, _, _, _, _, hi, _, _⟩ |
@@ -358,7 +358,7 @@ theorem consistent_single_dev (e0 : Ev)
     · have hi0 := (hmem i _ hi).1
       have hj0 := (hmem j _ hj).1
       omega
-    · have hi0 := (hmem i _ hi).1
+    · have hi0 := (hmem i _ hp.1).1
       have hj0 := (hmem j _ hj).1
       omega
   refine ⟨ofList_wellFormed _ _ hnoSw, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,

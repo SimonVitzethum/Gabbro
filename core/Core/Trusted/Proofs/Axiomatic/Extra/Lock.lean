@@ -89,10 +89,10 @@ theorem lockish_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} (h : lockishOk evs
     · intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi
       have := hs hi
       cases this
-    · intro i j h e a d l w hh ee _ hdrain _ _ _ _ _ _ _ _ _
+    · intro i j h e a d l w hh ee _ hdrain _ _ _
       have := hs hdrain
       cases this
-    · intro i j l w hh ee h e a d hdrain _ _ _ _ _ _ _ _ _ _
+    · intro i j l w hh ee h e a d hdrain _ _ _
       have := hs hdrain
       cases this
   · show Current (Execution.ofList evs dom)
@@ -173,7 +173,7 @@ theorem lockish_sw_lt (h : lockishOk evs = true) (hsp : noSpawn evs = true) :
   rcases hs with ⟨_, _, _, _, _, _, _, _, hi, _⟩ | ⟨hlt, _⟩ | ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, hi, _⟩ | ⟨hlt, _⟩ |
     ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, _, hi, _, _, _, _, _⟩ |
     ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, hi, _, _, hlt, _, _, _⟩
+    ⟨_, _, _, hp, -⟩
   · have := lockish_of (dom := dom) h hi
     cases this
   · exact hlt
@@ -191,7 +191,7 @@ theorem lockish_sw_lt (h : lockishOk evs = true) (hsp : noSpawn evs = true) :
   · have := lockish_of (dom := dom) h hi
     cases this
 
-  · have := lockish_of (dom := dom) h hi
+  · have := lockish_of (dom := dom) h hp.1
     cases this
 
 /-- Without a switch or a spawn, every context is in domain `0` at every event. -/
