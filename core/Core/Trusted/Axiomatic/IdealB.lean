@@ -81,7 +81,11 @@ inductive ReachReadsB (code : Code) : Nat → Prop where
       ReachReadsB code pc
 
 /-- Whether any event of `c` in `evs` since the last crash reads an answer: a crash closes the start, so
-    only the events after the last one count. -/
+    only the events after the last one count. A `take` (and a `pick`) has no effect event that reads an
+    answer -- it reads at its tick -- so this fold does not see it; an entry-reachable `take`/`pick` is
+    instead covered by the future condition in `implB.midCan` (no answer-reading instruction reachable
+    from the entry), which bars the middle step whenever such an instruction is reachable, executed or
+    not. -/
 def readsAnswerSinceCrash (evs : List Ev) (c : Ctx) : Bool :=
   evs.foldl (fun st e => match e with
     | .crash => false
@@ -142,9 +146,15 @@ only as a middle step: an answer arriving while an instruction of `c` is open is
 exactly when `c` has an instruction open, no event of `c` since the last crash reads an answer, and
 no instruction reading an answer is reachable in `code` from its entry address (the reachable
 over-approximation the event list carries; A's `midACan` reads from the current address and
-additionally requires that `c` received none and took none this start). Noise, a write-back and a
-device drain arriving while an instruction is open are middle steps likewise (open instruction
-only); over A the same events fall between atomic steps instead. -/
+additionally requires that `c` received none and took none this start). The future condition also
+covers an entry-reachable `take`/`pick`, which `readsAnswerSinceCrash` does not see (it reads at its
+tick, with no answer-reading effect event): whenever such an instruction is reachable from the
+entry, the answer is no middle step, executed or not. Noise and a write-back arriving while an
+instruction is open are middle steps likewise, over A (`midACan` under its open unit) as here. An
+answer and a device drain have no middle-step counterpart over A: there they have no event between
+an instruction's effect and its touch to stand in, so they stand in the middle run (`om`) of a split
+around the unit instead; here, where effect, tick and touch are separate events, both are middle
+steps (the drain under an open instruction only). -/
 noncomputable def implB (code : Code) (E : Execution → Prop) (outside : Ctx → Bool)
     (dur : Option (Nat × Nat)) : IdealRun.Impl where
   State := List Ev
