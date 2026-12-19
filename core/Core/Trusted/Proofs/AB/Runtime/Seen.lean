@@ -73,7 +73,11 @@ theorem survives_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?)
           change (decide (base ≤ l) && decide (l < base + size)) = true at hz
           rw [Bool.and_eq_true, decide_eq_true_eq, decide_eq_true_eq] at hz
           exact Or.inr (Or.inl ⟨c, base, size, gen, o, lb, k, p, du, ly, shp, content,
-            (hpre w (by omega)).trans hev, hz.1, hz.2⟩)
+            (hpre w (by omega)).trans hev, hz.1, hz.2,
+            fun hk' => by
+              have htrue := (keepsAt_iff hpre (by omega)).mp hk'
+              rw [htrue] at hkw
+              cases hkw⟩)
         | resetDev d =>
           unfold zeroesIn at hz
           rw [hev] at hz

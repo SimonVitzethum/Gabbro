@@ -308,7 +308,7 @@ def Execution.Zeroes (x : Execution) (u l : Nat) : Prop :=
 def Execution.FreshAt (x : Execution) (u l : Nat) : Prop :=
   ∃ c base size gen owner label kind purpose d ly shp content,
     x.event u = some (.allocFresh c base size gen owner label kind purpose d ly shp content) ∧
-    base ≤ l ∧ l < base + size
+    base ≤ l ∧ l < base + size ∧ ¬ x.KeepsAt u
 
 /-- Event `u` is a partial reset of a device (hardware without row 30) that zeroes the word `l` of a cell
     the device context created, in memory and in durable contents. -/
