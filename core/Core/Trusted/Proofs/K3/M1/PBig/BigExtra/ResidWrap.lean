@@ -4,9 +4,11 @@ public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.ResidMarkLock
 public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.ResidTraj
 public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.ResidLock
 public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.ResidCells
+public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.RaceR
 import Mathlib.Tactic.IntervalCases
 public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.ResidLock
 public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.ResidCells
+public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.RaceR
 import Mathlib.Tactic.IntervalCases
 
 @[expose] public section
