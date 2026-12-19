@@ -1020,6 +1020,7 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
         simp [State.after, State.empty] at h
       · intro h
         obtain ⟨u, -, hu, -⟩ := h
+        rw [show (readRun (State.empty dom dur) [] []).length = 0 from rfl] at hu
         omega
     · constructor
       · intro h
@@ -1109,7 +1110,8 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
           unfold Execution.Updates Execution.WritesAt Execution.Zeroes Execution.Faults
           simp only [hevlen'', reduceCtorEq, or_false, false_or, exists_false, Execution.FreshAt, Execution.ResetsAt]
           constructor
-          · rintro (⟨hh, e', a', d', hev', -, -⟩ | ⟨l', w', hh, ee, hev', -, -, -, -, -⟩) |
+          · intro hU
+            rcases hU with (⟨hh, e', a', d', hev', -, -⟩ | ⟨l', w', hh, ee, hev', -, -, -, -, -⟩) |
               (⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', hev', hb1, hb2, hnk⟩ |
                ⟨cc, hh2, hev', -⟩) | hF | hR | ⟨v, hfv⟩
             · simp at hev'
