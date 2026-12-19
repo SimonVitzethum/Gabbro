@@ -167,7 +167,7 @@ theorem ref232_24 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     simp only [S.STrace.ctx, S.STrace.threadAt, htr0, ht0, Option.bind_some, hentry0, hctxof]
   have hdom0 : (M.simage (rText [.switch 10024 10024])).decl.domain0 0 = 0 := by
     have h1 : domainsOfText (rText [.switch 10024 10024]) 0 = 0 := by
-      show domainsOfText (printTextOf [DeclLine.switch 10024 10024] [p0Send]) 0 = 0
+      show domainsOfText (printTextOf [DeclLine.switch 10024 10024] [p0Send, .stop]) 0 = 0
       rw [domainsOfText_printTextOf hprint1 rText_textOk (rText_ne _)]
       simp only [List.foldl_cons, List.foldl_nil]
     exact h1
@@ -176,7 +176,7 @@ theorem ref232_24 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     Or.inr ⟨fun s d' hs => absurd hs (Nat.not_succ_le_zero s), 0, hctx, hdom0⟩
   have hswf : (M.simage (rText [.switch 10024 10024])).decl.switches 0 1 = false := by
     have h1 : (Decl.ofText (rText [.switch 10024 10024])).switches 0 1 = false := by
-      show (Decl.ofText (printTextOf [DeclLine.switch 10024 10024] [p0Send])).switches 0 1 =
+      show (Decl.ofText (printTextOf [DeclLine.switch 10024 10024] [p0Send, .stop])).switches 0 1 =
         false
       rw [decl_switches_printTextOf hprint1 rText_textOk (rText_ne _)]
       rfl
