@@ -164,6 +164,7 @@ theorem termInv_of_reached_termAdv {M : CodeModel} (hE : M.elaborate = elaborate
         simp only [Gabbro.Core.Goal.M1.ProbFresh.rndF_true]
         rw [show randomDraw (M.decl p_term) (termAdv hw (M.init p_term) h0).1 = none from
           termAdv_randomDraw_none]
+        rfl
     simp only [hdf]
     have hlast : lastState (M.init p_term) (h0 ++ [termAdv hw (M.init p_term) h0]) =
         (termAdv hw (M.init p_term) h0).2 := by
@@ -205,6 +206,7 @@ theorem termAdv_valid {M : CodeModel} (hE : M.elaborate = elaborateText)
       | false => exact termAdv_wait hcond
       | true =>
         rw [Gabbro.Core.Goal.M1.ProbFresh.withDrawF_true, hAdv]
+        rfl
     refine Or.inr ⟨?_, ?_⟩ <;> rw [hwd]
 
 /-- The acting adversary at `p_term` draws no random answer, so it answers
@@ -284,6 +286,7 @@ theorem termAdv_first {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : H
         simp only [Gabbro.Core.Goal.M1.ProbFresh.rndF_true]
         rw [show randomDraw (M.decl p_term) (termAdv hw (M.init p_term) []).1 = none from
           termAdv_randomDraw_none]
+        rfl
     have hd0 : Drawable (rndF fresh (M.decl p_term) (termAdv hw (M.init p_term) []).1) 0 := by
       intro ws hw'
       rw [hdf] at hw'
