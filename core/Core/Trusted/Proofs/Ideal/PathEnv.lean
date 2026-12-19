@@ -35,7 +35,8 @@ theorem path_env_irun_prepend {M : IdealRun.Impl} {E : Nat → Prop} {susp : Lis
   | nil s =>
       intro _ _ hcont
       exact hcont
-  | cons s u t l ls' hstep _ hpath ih =>
+  | cons hstep _ hpath ih =>
+      rename_i s u l ls' t₀
       intro hactor hrel hcont
       have hactor' : ∀ (x : M.State) (l' : Option M.Label) (v : M.State),
           M.step x l' v → l' ∈ ls' → M.actor x l' = none :=
