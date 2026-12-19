@@ -327,7 +327,7 @@ theorem memRefInv_drainDev {s : State} (hs : MemRefInv s) (l : Loc) :
     exact h20 p hp
   · intro ev hp
     have hp' : ev ∈ (s.devPending.find? fun p => p.2.2.loc = l).elim s.events
-        (fun p => s.events ++ [{ p.2 with loc := l, ctx := p.1, rf := none }]) := hp
+        (fun p => s.events ++ [{ p.2.2 with loc := l, ctx := p.1, rf := none }]) := hp
     rw [h33] at hp'
     simp only [List.find?_nil, Option.elim_none] at hp'
     exact h21 ev hp'

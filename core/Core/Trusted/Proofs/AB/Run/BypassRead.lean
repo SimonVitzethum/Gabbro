@@ -146,8 +146,8 @@ theorem pending_find_reading {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
           some (c, v0, E) at hf
         rw [hf1] at hf
         cases hf
-        refine ⟨n, toHandle via, E, hev, hf2.1, ?_, hl, rfl, Nat.lt_succ_self n, ?_, ?_, ?_⟩
-        · have hk : E.kind = .write := hms2
+        refine ⟨n, toHandle v0, E, hev, hf2.1, ?_, hl, rfl, Nat.lt_succ_self n, ?_, ?_, ?_⟩
+        · have hk : E.kind = .write := hms2.1
           simp only [hk, AccessKind.writes]
         · intro w' h' e' hw1 hw2 _ _ _
           omega
@@ -240,6 +240,7 @@ theorem pending_find_reading {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
             rw [hev] at hkEv
             simp only [readStep] at hkEv
             cases hkEv
+            exact hl rfl
         · intro k hk1 hk2 hkEv
           by_cases hkn : k < n
           · exact hcrash k hk1 hkn hkEv
@@ -382,16 +383,16 @@ theorem bypass_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
             have hjn : j < n := List.mem_range.mp hj
             by_cases hjw : w < j
             · cases hevj : (readX dom dR run).event j with
-              | none => rw [hevj, decide_eq_true hjw]
+              | none => rw [decide_eq_true hjw]
               | some ej =>
                 cases ej with
                 | drainDev l' =>
                   by_cases hl' : l' = l
                   · subst hl'
                     exact absurd hevj (hnod j hjw hjn)
-                  · rw [hevj, decide_eq_true hjw, decide_eq_false hl']
+                  · rw [decide_eq_true hjw, decide_eq_false hl']
                 | crash => exact absurd hevj (hnocr j hjw hjn)
-                | _ => rw [hevj, decide_eq_true hjw]
+                | _ => rw [decide_eq_true hjw]
             · rw [decide_eq_false hjw]
           · intro v hv1 hv2
             cases hv' : (readX dom dR run).event v with
