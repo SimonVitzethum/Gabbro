@@ -107,14 +107,20 @@ theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     intro hsp
     obtain ⟨s, c₀, d, hsj, hev⟩ := hsp
     exact no_spawn_read (ctx := c) hnospawn ⟨s, c₀, d, hsj, hev⟩
-  · refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      ⟨toHandle v, e, l, ev_of_run hI, ev_of_run hJ, hloc, hij,
-      fun w' h' e' hw1 hw2 hev' => by
+  · have hwk : e.kind = .write := by
+      have hms := allSteps_at hR.guar.memorySafe (List.getElem?_eq_some_iff.mp hI).1
+      rw [show run[i] = .devWrite c v e from
+        Option.some.inj ((List.getElem?_eq_getElem (List.getElem?_eq_some_iff.mp hI).1).symm.trans hI)] at hms
+      exact hms.1
+    refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+      ⟨toHandle v, e, l, ⟨ev_of_run hI, by rw [hwk], hloc, hij,
+      fun w' h' e' hw1 hw2 hev' _ => by
         obtain ⟨c', v', E', hrw, -, hl', -, -, -⟩ := run_devWrite_of hev'
         rw [hl']
         exact hlatest w' hw1 hw2 c' v' E' hrw,
       fun k hk1 hk2 hkEv => hnodrain k hk1 hk2 (run_drain_of hkEv),
-      fun k hk1 hk2 hkEv => hnoc k hk1 hk2 ((crash_reading (dR := dR) (dom := dom)).mpr hkEv)⟩)))))))))
+      fun k hk1 hk2 hkEv => hnoc k hk1 hk2 ((crash_reading (dR := dR) (dom := dom)).mpr hkEv)⟩,
+      ev_of_run hJ⟩)))))))))
 
 /-- A's happens-before on the steps of a run is part of B's on its reading. -/
 theorem stepHb_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
@@ -213,7 +219,8 @@ theorem agree_raceFree {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
         refine hR.guar.raceFree.1 i j (Or.inl ⟨c1, v1, E1, a1', d1', c2, v2, E2, a2', d2', hri, hrj,
           ⟨by rw [← hl1, ← hl2]; exact hloc, by rw [← hc1, ← hc2]; exact hctx, by rw [← hk1, ← hk2]; exact hwr⟩,
           by rw [← ho1, ← ho2]; exact hat, hij, hji⟩)
-  · intro i j h e a d l w h' e' hi hj hloc hctx' hloc' hev' hw'w hwlt hlatest hnodrain hnocrash
+  · intro i j h e a d l w h' e' hi hj hloc hctx' hnew
+    obtain ⟨hev', hw'w, hloc', hwlt, hlatest, hnodrain, hnocrash⟩ := hnew
     obtain ⟨c1, v1, E1, a1', d1', hri, hl1, hc1, hk1, ho1⟩ := run_access_of hi
     have hrj : run[j]? = some (.drainDev l) := run_drain_of hj
     obtain ⟨c2, v2, E2, hrw, -, hl2, hc2, hk2, ho2⟩ := run_devWrite_of hev'
@@ -251,7 +258,8 @@ theorem agree_raceFree {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
         refine hR.guar.raceFree.1 i j (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
           ⟨c1, v1, E1, a1', d1', l, c2, v2, E2, hri, hrj, hl1.symm.trans hloc, ?_, hpend, hl2.symm.trans hloc', hij, hji⟩))))))))))
         exact fun hh => hctx' (by rw [hc2, hf2, hc1, hf1, hh])
-  · intro i j l w h' e' h e a d hi hj hloc hctx' hloc' hev' hw'w hwlt hlatest hnodrain hnocrash
+  · intro i j l w h' e' h e a d hi hj hloc hctx' hnew
+    obtain ⟨hev', hw'w, hloc', hwlt, hlatest, hnodrain, hnocrash⟩ := hnew
     have hri : run[i]? = some (.drainDev l) := run_drain_of hi
     obtain ⟨c1, v1, E1, a1', d1', hrj, hl1, hc1, hk1, ho1⟩ := run_access_of hj
     obtain ⟨c2, v2, E2, hrw, -, hl2, hc2, hk2, ho2⟩ := run_devWrite_of hev'
