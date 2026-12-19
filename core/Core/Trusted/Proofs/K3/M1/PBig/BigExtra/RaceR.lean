@@ -28,6 +28,25 @@ theorem pBigCellsOk_apply_formXR {h : Hw} {s : State} {r : Step} (hok : PBigCell
   | switchDomain c d => exact hok
   | _ => exact pBigCellsOk_apply_formX hok (pBigFormXR_to_formX hf (by intro c d hcon; cases hcon))
 
+/-- The domain-switch facts of a reachable classified step, from its form
+    component alone. -/
+theorem pBig_switch_formXR {h : Hw} {s : State} {c : Ctx} {d : Domain}
+    (hf : PBigFormXR h s (.switchDomain c d)) :
+    (c = 0 ∧ d = 1 ∧ s.dom 0 = 0) ∨ (c = 0 ∧ d = 0 ∧ s.dom 0 = 1) := by
+  rcases hf.1 with ⟨c', dd', rd', heq, -⟩ | ⟨c', cell', w', heq, -⟩ | ⟨c', pc, n, cell', w', sc, ds, heq, -⟩ |
+      ⟨cell', w', heq⟩ | ⟨m', heq, -⟩ | heq | ⟨l', heq⟩ | ⟨cap', ev', aa', dd'', cell'', heq, -⟩ |
+      ⟨base', size', label', kind', purpose', dd'', layout', exec', shp', heq, -⟩ |
+      ⟨size', label', kind', purpose', dd'', layout', exec', heq, -⟩ | ⟨cap', dd'', shp, heq, -⟩ | ⟨cap', heq, -⟩ |
+      ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ |
+      ⟨key', nloc', purpose', alg', dd'', cell'', ncell', ncap', heq, -⟩ |
+      ⟨key', purpose', dd'', cell'', heq, -⟩ | ⟨key', dest'', dcell', dcap', heq, -⟩ |
+      ⟨aa'', bb', dd'', heq, -⟩ | ⟨o', heq, -⟩ | heq | heq | heq | heq | heq | heq | ⟨heq, hdom⟩ | ⟨heq, hdom⟩ |
+      heq | ⟨m', ch', heq, -⟩ | ⟨m', heq, -⟩ | ⟨m', heq, -⟩ | heq <;>
+    cases heq <;>
+    first
+      | exact Or.inl ⟨rfl, rfl, hdom⟩
+      | exact Or.inr ⟨rfl, rfl, hdom⟩
+
 /-- Race freedom of a `p_big` run from a free start. -/
 theorem pBig_raceFree_of_reachesR {M : CodeModel} {h : Hw}
     (hclass : PBigStepClassR (M := M) h) (hE : M.elaborate = elaborateText)
@@ -86,7 +105,7 @@ theorem pBig_raceFree_of_reachesR {M : CodeModel} {h : Hw}
           · rcases hstep hrj with ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | hfj
             · cases hj
             · cases hj
-            · have hcap := pBig_formX_capEnded hfj hj
+            · have hcap := pBig_formX_capEnded (pBigFormXR_to_formX hfj (by intro c' d' hcon; subst hcon; simp only [Step.capEnded] at hj)) hj
               rcases pBig_formX_capUsed hfi hi with ⟨hctxi, hofi⟩ | hctxi
               · exact hnhb (pBig_hb_po hij hri hrj (hctxi.trans hcap.1.symm) hofi hcap.2)
               · have hijne : i ≠ j := by omega
@@ -113,7 +132,7 @@ theorem pBig_raceFree_of_reachesR {M : CodeModel} {h : Hw}
           rcases hstep hrj with ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | hfj
           · cases hj
           · cases hj
-          · have hcap := pBig_formX_capEnded hfj hj
+          · have hcap := pBig_formX_capEnded (pBigFormXR_to_formX hfj (by intro c' d' hcon; subst hcon; simp only [Step.capEnded] at hj)) hj
             exact hnhb (pBig_hb_po hij hi hrj hcap.1.symm rfl hcap.2)
     · rcases hstep hi with ⟨d, rd, heq⟩ | ⟨cell, w, heq⟩ | hfi
       · cases heq
@@ -222,7 +241,7 @@ theorem pBig_raceFree_of_reachesR {M : CodeModel} {h : Hw}
           rcases hstep hrj with ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | hfj
           · cases hj
           · cases hj
-          · have hcap := pBig_formX_capEnded hfj hj
+          · have hcap := pBig_formX_capEnded (pBigFormXR_to_formX hfj (by intro c' d' hcon; subst hcon; simp only [Step.capEnded] at hj)) hj
             exact hnhb (pBig_hb_po hij hi hrj hcap.1.symm rfl hcap.2)
     · rcases hstep hi with ⟨d, rd, heq⟩ | ⟨cell, w, heq⟩ | hfi
       · cases heq
@@ -239,7 +258,7 @@ theorem pBig_raceFree_of_reachesR {M : CodeModel} {h : Hw}
           rcases hstep hrj with ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | hfj
           · cases hj
           · cases hj
-          · have hcap := pBig_formX_capEnded hfj hj
+          · have hcap := pBig_formX_capEnded (pBigFormXR_to_formX hfj (by intro c' d' hcon; subst hcon; simp only [Step.capEnded] at hj)) hj
             exact hnhb (pBig_hb_po hij hi hrj hcap.1.symm rfl hcap.2)
     · have hctxi : ri.ctx = 0 ∧ ri.ofHw = false := by
         rcases hstep hi with ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | hfi
@@ -291,13 +310,13 @@ theorem pBig_raceFree_of_reachesR {M : CodeModel} {h : Hw}
         rcases hstep hrf with ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | hff
         · cases hfbind
         · cases hfbind
-        · have hcap := pBig_formX_capEnded hff hfbind
+        · have hcap := pBig_formX_capEnded (pBigFormXR_to_formX hff (by intro c' d' hcon; cases hcon)) hfbind
           exact pBig_hb_po hfilt hrf hi hcap.1 hcap.2 rfl
   · intro i c d' z cz e hi hz hlt _
     rcases hstep hi with ⟨d, rd, heq⟩ | ⟨cell, w, heq⟩ | hfi
     · cases heq
     · cases heq
-    · rcases pBig_switch_formX hfi with ⟨hc, -, -⟩ | ⟨hc, -, -⟩ <;> subst hc
+    · rcases pBig_switch_formXR hfi with ⟨hc, -, -⟩ | ⟨hc, -, -⟩ <;> subst hc
       · rcases hstep hz with ⟨d, rd, heq⟩ | ⟨cell, w, heq⟩ | hfz
         · cases heq
         · cases heq
@@ -326,7 +345,7 @@ theorem pBig_raceFree_of_reachesR {M : CodeModel} {h : Hw}
     rcases hstep hi with ⟨d, rd, heq⟩ | ⟨cell, w, heq⟩ | hfi
     · cases heq
     · cases heq
-    · rcases pBig_switch_formX hfi with ⟨hc, -, -⟩ | ⟨hc, -, -⟩ <;> subst hc
+    · rcases pBig_switch_formXR hfi with ⟨hc, -, -⟩ | ⟨hc, -, -⟩ <;> subst hc
       · cases hrf : (emitted CEv.emit es)[f]? with
         | none =>
           rw [hrf] at hfbind
@@ -337,7 +356,7 @@ theorem pBig_raceFree_of_reachesR {M : CodeModel} {h : Hw}
           rcases hstep hrf with ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | hff
           · cases hfbind
           · cases hfbind
-          · have hcap := pBig_formX_capEnded hff hfbind
+          · have hcap := pBig_formX_capEnded (pBigFormXR_to_formX hff (by intro c' d' hcon; cases hcon)) hfbind
             exact pBig_hb_po hfilt hrf hi hcap.1 hcap.2 rfl
       · cases hrf : (emitted CEv.emit es)[f]? with
         | none =>
@@ -349,7 +368,7 @@ theorem pBig_raceFree_of_reachesR {M : CodeModel} {h : Hw}
           rcases hstep hrf with ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | hff
           · cases hfbind
           · cases hfbind
-          · have hcap := pBig_formX_capEnded hff hfbind
+          · have hcap := pBig_formX_capEnded (pBigFormXR_to_formX hff (by intro c' d' hcon; cases hcon)) hfbind
             exact pBig_hb_po hfilt hrf hi hcap.1 hcap.2 rfl
 
 /-- The mark-before-requirement order of a `p_big` run from a free start. -/
