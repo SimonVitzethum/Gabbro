@@ -325,6 +325,6 @@ theorem term_act_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = fa
       · intro h; change (u.ctl 0).pc = 7 at h; omega
       · intro h; show u.ref.askedBy = [(0, q)]; exact hask1 (by omega)
       · intro h; change (u.ctl 0).pc < 17 at h; omega
-      · exact Or.inr (Or.inr (Or.inl ⟨_, _, _, _, _, rfl, hpc⟩))
+      · exact Or.inr (Or.inr (Or.inl ⟨_, _, _, _, _, _, rfl, hpc⟩))
 
 end Gabbro.Core.Goal.M1.Ac
