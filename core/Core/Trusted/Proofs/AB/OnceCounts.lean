@@ -19,9 +19,12 @@ open Gabbro.Core.Axiomatic
 
 variable {dR : Option (Nat × Nat)}
 
-theorem apply_asked_mono (s : State) (r : Step) (hr : r ≠ .crash) {q : Nat} (h : q ∈ s.asked) :
+theorem apply_asked_mono (s : State) (r : Step) (hr : r ≠ .crash) {q : Nat} (h : q ∈ s.asked)
+    (hres : ∀ snap : Snap, r ≠ .restore snap) :
     q ∈ (Step.apply s r).asked := by
-  cases r <;> first | exact h | exact List.mem_append_left _ h | exact absurd rfl hr
+  cases r with
+  | restore snap => exact absurd rfl (hres snap)
+  | _ => exact absurd rfl hr
 
 /-- A property that every step but a crash keeps holds from `a` on while no crash comes. -/
 theorem keeps_until_crash (s₀ : State) (run : Run) (P : State → Prop)
@@ -60,11 +63,13 @@ def recvPred (c : Ctx) (q : Nat) : Step → Bool
   | .recv c' m => c' == c && m.qid == q
   | _ => false
 
-theorem askedBy_count_apply {s : State} {r : Step} (hr : r ≠ .crash) (c : Ctx) (q : Nat) :
+theorem askedBy_count_apply {s : State} {r : Step} (hr : r ≠ .crash)
+    (hres : ∀ snap : Snap, r ≠ .restore snap) (c : Ctx) (q : Nat) :
     ((Step.apply s r).askedBy).count (c, q) =
       s.askedBy.count (c, q) + (if askPred c q r then 1 else 0) := by
   cases r with
   | crash => exact absurd rfl hr
+  | restore snap => exact absurd rfl (hres snap)
   | ask c' q' =>
     by_cases h : c' = c ∧ q' = q
     · obtain ⟨rfl, rfl⟩ := h
@@ -74,11 +79,13 @@ theorem askedBy_count_apply {s : State} {r : Step} (hr : r ≠ .crash) (c : Ctx)
         beq_iff_eq, Prod.mk.injEq, Bool.and_eq_true, decide_eq_true_eq, h, if_false, Nat.add_zero]
   | _ => simp only [Step.apply, State.charge, askPred, Bool.false_eq_true, if_false, Nat.add_zero]
 
-theorem received_countP_apply {s : State} {r : Step} (hr : r ≠ .crash) (c : Ctx) (q : Nat) :
+theorem received_countP_apply {s : State} {r : Step} (hr : r ≠ .crash)
+    (hres : ∀ snap : Snap, r ≠ .restore snap) (c : Ctx) (q : Nat) :
     ((Step.apply s r).received).countP (fun p => p.1 == c && p.2.qid == q) =
       s.received.countP (fun p => p.1 == c && p.2.qid == q) + (if recvPred c q r then 1 else 0) := by
   cases r with
   | crash => exact absurd rfl hr
+  | restore snap => exact absurd rfl (hres snap)
   | recv c' m =>
     by_cases h : c' == c && m.qid == q
     · simp only [Step.apply, recvPred, List.countP_append, List.countP_cons, List.countP_nil,
@@ -264,7 +271,7 @@ theorem counts_agree {dom : Ctx → Domain} {run : Run} (c : Ctx) (q : Nat) :
           have hstepA' : (((State.empty dom dR).after (run.take (j + 1))).askedBy).count (c, q) =
               (((State.empty dom dR).after (run.take j)).askedBy).count (c, q) +
                 (if c' == c && q' == q then 1 else 0) := by
-            rw [after_succ _ run hj', hst, askedBy_count_apply (by intro h; cases h) c q]
+            rw [after_succ _ run hj', hst, askedBy_count_apply (by intro h; cases h) (fun snap heq => by rw [hst] at heq; cases heq) c q]
             rfl
           rw [hstepA, ihA, hstepA']
         · have hstepR : (readX dom dR run).recvCount (j + 1) c q =
@@ -292,7 +299,7 @@ theorem counts_agree {dom : Ctx → Domain} {run : Run} (c : Ctx) (q : Nat) :
                 (fun p => p.1 == c && p.2.qid == q) =
               (((State.empty dom dR).after (run.take j)).received).countP
                 (fun p => p.1 == c && p.2.qid == q) := by
-            rw [after_succ _ run hj', hst, received_countP_apply (by intro h; cases h) c q]
+            rw [after_succ _ run hj', hst, received_countP_apply (by intro h; cases h) (fun snap heq => by rw [hst] at heq; cases heq) c q]
             simp only [recvPred, Bool.false_eq_true, if_false, Nat.add_zero]
           rw [hstepR, ihR, hstepR']
       | recv c' m =>
@@ -327,7 +334,7 @@ theorem counts_agree {dom : Ctx → Domain} {run : Run} (c : Ctx) (q : Nat) :
               | _ => rfl
           have hstepA' : (((State.empty dom dR).after (run.take (j + 1))).askedBy).count (c, q) =
               (((State.empty dom dR).after (run.take j)).askedBy).count (c, q) := by
-            rw [after_succ _ run hj', hst, askedBy_count_apply (by intro h; cases h) c q]
+            rw [after_succ _ run hj', hst, askedBy_count_apply (by intro h; cases h) (fun snap heq => by rw [hst] at heq; cases heq) c q]
             simp only [askPred, Bool.false_eq_true, if_false, Nat.add_zero]
           rw [hstepA, ihA, hstepA']
         · have hstepR : (readX dom dR run).recvCount (j + 1) c q =
@@ -356,7 +363,7 @@ theorem counts_agree {dom : Ctx → Domain} {run : Run} (c : Ctx) (q : Nat) :
               (((State.empty dom dR).after (run.take j)).received).countP
                 (fun p => p.1 == c && p.2.qid == q) +
                 (if c' == c && m.qid == q then 1 else 0) := by
-            rw [after_succ _ run hj', hst, received_countP_apply (by intro h; cases h) c q]
+            rw [after_succ _ run hj', hst, received_countP_apply (by intro h; cases h) (fun snap heq => by rw [hst] at heq; cases heq) c q]
             rfl
           rw [hstepR, ihR, hstepR']
       | _ =>
@@ -389,7 +396,7 @@ theorem counts_agree {dom : Ctx → Domain} {run : Run} (c : Ctx) (q : Nat) :
           have hstepA' : (((State.empty dom dR).after (run.take (j + 1))).askedBy).count (c, q) =
               (((State.empty dom dR).after (run.take j)).askedBy).count (c, q) := by
             rw [after_succ _ run hj', askedBy_count_apply
-              (fun h => by rw [hst] at h; cases h) c q]
+              (fun h => by rw [hst] at h; cases h) (fun snap heq => by rw [hst] at heq; cases heq) c q]
             simp only [hst, askPred, Bool.false_eq_true, if_false, Nat.add_zero]
           rw [hstepA, ihA, hstepA']
         · have hstepR : (readX dom dR run).recvCount (j + 1) c q =
