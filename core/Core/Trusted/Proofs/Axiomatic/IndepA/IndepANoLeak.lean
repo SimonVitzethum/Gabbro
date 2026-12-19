@@ -91,6 +91,8 @@ theorem runNoLeak_sw : ∀ i j, Sw runNoLeak i j → i < j := by
     exact hij
   · obtain ⟨_, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ := h
     exact hij
+  · obtain ⟨_, _, _, hi, _, _, _, _, _, _⟩ := h
+    rcases runNoLeak_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 theorem runNoLeak_wf : runNoLeak.WellFormed := by
   have w := ofList_wf
     [Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => none) 0,
