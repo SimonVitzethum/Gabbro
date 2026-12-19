@@ -37,7 +37,7 @@ theorem runConfined_event : ∀ i v, runConfined.event i = some v →
 /-- Synchronisation of the run goes forward (there is none). -/
 theorem runConfined_sw : ∀ i j, Sw runConfined i j → i < j := by
   intro i j h
-  rcases h with h | h | h | h | h | h | h | h | h
+  rcases h with h | h | h | h | h | h | h | h | h | h
   · obtain ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw, hr1, ha1, hrf⟩ := h
     obtain ⟨rfl, heq⟩ := runConfined_event i _ hi
     cases heq
@@ -58,6 +58,9 @@ theorem runConfined_sw : ∀ i j, Sw runConfined i j → i < j := by
     exact hij
   · obtain ⟨_, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ := h
     exact hij
+  · obtain ⟨_, _, _, hi, _, _, _, _, _, _⟩ := h
+    obtain ⟨rfl, heq⟩ := runConfined_event i _ hi
+    cases heq
 theorem runConfined_wf : runConfined.WellFormed := by
   have w := ofList_wf [Ev.grant 0 0 ⟨0, 0, true⟩ none 0] (fun _ => 0)
     runConfined_sw
@@ -69,10 +72,13 @@ theorem runConfined_fwd : ∀ i j, Hb runConfined i j → i < j := by
   exact hb_forward_of (fun a b (hh : runConfined.po a b) => hh.1) runConfined_sw h
 
 theorem runConfined_spatial : Spatial runConfined := by
-  refine ⟨?_, spatialCompare_ofList _ _ rfl⟩
+  refine ⟨⟨?_, ?_⟩, spatialCompare_ofList _ _ rfl⟩
   intro i h e a d hacc
   obtain ⟨rfl, heq⟩ := runConfined_event i _ hacc
   cases heq
+  · intro i h e hacc
+    obtain ⟨rfl, heq⟩ := runConfined_event i _ hacc
+    cases heq
 
 theorem runConfined_temporal : Temporal runConfined := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
@@ -111,9 +117,16 @@ theorem runConfined_disjoint : Disjoint runConfined := by
   cases heq
 
 theorem runConfined_racefree : RaceFree runConfined := by
+  refine ⟨?_, ?_, ?_⟩
   intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj _ _ _ _
   obtain ⟨rfl, heq⟩ := runConfined_event i _ hi
   cases heq
+  · intro i j h e a d l w hh ee _ hdrain _ _ _ _ _ _ _ _ _
+    obtain ⟨rfl, heq⟩ := runConfined_event j _ hdrain
+    cases heq
+  · intro i j l w hh ee h e a d hdrain _ _ _ _ _ _ _ _ _ _
+    obtain ⟨rfl, heq⟩ := runConfined_event i _ hdrain
+    cases heq
 
 theorem runConfined_current : Current runConfined := by
   refine ⟨?_, ?_, ?_⟩
