@@ -35,11 +35,14 @@ theorem p0_declAt : (∀ c, (M0.decl p0).outside c = false) ∧
 /-- Row `7` and row `3`, the rows of `p0`, hold only of fault-free hardware: a hardware choice
     satisfying the selected rows of `p0` has no memory faults and no cpu faults. -/
 theorem p0_rowsHold_faultfree {h : Hw} (hr : M0.rowsHold p0 h) :
-    h.faults = false ∧ h.cpuFaults = false := by
+    h.faults = false ∧ h.cpuFaults = false ∧ h.stableHw = true := by
   have h7 : (catalogue 7).holds h := hr.1 7 (by rw [p0_rowsOf]; exact List.mem_cons_self)
   have h3 : (catalogue 3).holds h :=
     hr.1 3 (by rw [p0_rowsOf]; exact List.mem_cons_of_mem _ List.mem_cons_self)
-  exact ⟨h3, h7⟩
+  have h29 : (catalogue 29).holds h :=
+    hr.1 29 (by rw [p0_rowsOf];
+      exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)))
+  exact ⟨h3, h7, h29⟩
 
 /-- The reference-state invariant of the states reachable at `p0`: only context `0` is started,
     no context has ended, every domain is `0`, no cell exists, every word and durable word is
@@ -71,7 +74,7 @@ def AllowedStep (r : Step) : Prop :=
   (∃ cell w, r = .touch 0 cell w) ∨
   (∃ m, r = .recv 0 m ∧ m.label = 0 ∧ m.payload < 2 ^ 64) ∨ r = .crash ∨
   (∃ l, r = .writeBack l) ∨ (∃ pc n cell w sc ds, r = .spec 0 pc n cell w sc ds) ∨
-  ∃ cell w, r = .noise cell w
+  (∃ cell w, r = .noise cell w) ∨ ∃ c d, r = .clockJump c d
 
 /-- An event of a step at `p0`: the send or jump of context `0`, an environment receive of
     context `0` at label `0` with a word payload, a crash, a write-back, a transient run of
@@ -83,7 +86,7 @@ def P0EvForm (u : CSys) (e : Option CEv) : Prop :=
   (∃ m, e = some (.env (.recv 0 m)) ∧ m.label = 0 ∧ m.payload < 2 ^ 64) ∨
   e = some (.env .crash) ∨ (∃ l, e = some (.env (.writeBack l))) ∨
   (∃ pc n cell w sc ds, e = some (.spec 0 pc n cell w sc ds) ∧ (pc = 3 ∨ pc = 4)) ∨
-  ∃ cell w, e = some (.noise cell w)
+  (∃ cell w, e = some (.noise cell w)) ∨ ∃ c d, e = some (.clockJump c d)
 
 /-- Function update at its own point. -/
 theorem updAtSelf {α β : Type} [DecidableEq α] (f : α → β) (a : α) (b : β) :
@@ -225,7 +228,7 @@ theorem allowed_emit {u : CSys} {e : Option CEv} (he : @P0EvForm u e) :
     ∀ st ∈ CEv.emit e, AllowedStep st := by
   intro st hst
   rcases he with (⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨m, rfl, hl, hp⟩ | rfl |
-    ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩) <;>
+    ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨c, d, rfl⟩) <;>
     simp only [CEv.emit, Option.toList_some, Option.toList_none, List.cons_append,
       List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hst
   · rcases hst with rfl | rfl | rfl
@@ -245,35 +248,49 @@ theorem allowed_emit {u : CSys} {e : Option CEv} (he : @P0EvForm u e) :
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨pc, n, cell, w, sc, ds, rfl⟩))))))
   · rcases hst with rfl
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨cell, w, rfl⟩))))))
+  · rcases hst with rfl
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨c, d, rfl⟩)))))))
 
 /-- An outside step at `p0` is a receive of context `0`, a crash, or a write-back: the outside
     parties of `p0` are none, so no outside access, allocation, grant or share stands, and a
     fault is excluded by the hardware. -/
-theorem outsideStep_p0_class {h : Hw} (hf : h.faults = false) {s : State} (hs : P0RefInv s) {r : Step}
+theorem outsideStep_p0_class {h : Hw} (hf : h.faults = false) (hstable : h.stableHw = true)
+    {s : State} (hs : P0RefInv s) {r : Step}
     (hOut : OutsideStep (M0.decl p0) h h.confined h.faults h.crashes s r) :
     (∃ c m, r = .recv c m ∧ c = 0 ∧ m.label = 0 ∧ m.payload < 2 ^ 64) ∨ r = .crash ∨
     ∃ l, r = .writeBack l := by
   obtain ⟨hout, hqlab, -, -, -, -, -, -, -, -, -⟩ := p0_declAt
   have hpend : s.devPending = [] := hs.2.2.2.2.2.2.2.2.2.2.2.2.2
-  cases r <;> simp only [OutsideStep, hout, hf, Bool.false_eq_true, false_and] at hOut
-  · refine Or.inl ⟨_, _, rfl, ?_, ?_, hOut.2.2⟩
+  cases r with
+  | recv c m =>
+    simp only [OutsideStep] at hOut
+    refine Or.inl ⟨c, m, rfl, ?_, ?_, hOut.2.2⟩
     · have hst := hOut.1
-      rw [hs.1] at hst
-      simp only [decide_eq_true_eq] at hst
-      exact hst
+      rw [hs.1] at hst; simp only [decide_eq_true_eq] at hst; exact hst
     · have hl := hOut.2.1
       rw [hqlab] at hl
       exact hl
-  · exact Or.inr (Or.inl rfl)
-  · exact Or.inr (Or.inr ⟨_, rfl⟩)
-  · obtain ⟨c, v, hc, -⟩ := hOut.2
-    rw [hpend] at hc
-    cases hc
+  | crash => exact Or.inr (Or.inl rfl)
+  | fault l v =>
+    simp only [OutsideStep, hf, hstable, Bool.false_eq_true, Bool.true_eq_false, false_or, false_and] at hOut
+  | writeBack l => exact Or.inr (Or.inr ⟨l, rfl⟩)
+  | drainDev l =>
+    simp only [OutsideStep] at hOut
+    obtain ⟨c', ev, hp, -⟩ := hOut.2; rw [hpend] at hp; cases hp
+  | resetDev d =>
+    simp only [OutsideStep] at hOut
+    have hd0 : (M0.decl p0).device d = false := by
+      show (declLines p0).any (fun l => match l with | .device _ c' _ => c' == d | _ => false) = false
+      rw [p0_declLines]
+      rfl
+    rw [hd0] at hOut; cases hOut.1
+  | _ => simp only [OutsideStep, hout, hf, Bool.false_eq_true, false_and] at hOut
 
 /-- Step classification at `p0`: from an invariant state, a step of machine A at `p0` under
     fault-free hardware keeps the invariant, its event is a send, a jump, a receive, a crash,
     a write-back, a transient run or noise, and the reference steps it emits are allowed. -/
 theorem cstep_p0_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+    (hstable : h.stableHw = true)
     {u : CSys} (hu : P0Inv u) {e : Option CEv} {v : CSys}
     (hstep : CStep (M0.code p0) (M0.decl p0) h u e v) :
     P0Inv v ∧ @P0EvForm u e ∧ (∀ st ∈ CEv.emit e, AllowedStep st) := by
@@ -396,7 +413,7 @@ theorem cstep_p0_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
           ?_, hpc1⟩)
         simp only [visibleTo, Instr.readsArrival]
   | env houtStep =>
-    rcases outsideStep_p0_class hf href houtStep with (⟨c, m, rfl, hc0, hl, hp⟩ | rfl | ⟨l, rfl⟩)
+    rcases outsideStep_p0_class hf hstable href houtStep with (⟨c, m, rfl, hc0, hl, hp⟩ | rfl | ⟨l, rfl⟩)
     · subst hc0
       refine ⟨⟨p0RefInv_recv href hl hp, hpcInv, hpcOther, hctlInv⟩, ?_, ?_⟩
       · refine Or.inr (Or.inr (Or.inl ⟨m, rfl, hl, hp⟩))
@@ -435,13 +452,16 @@ theorem cstep_p0_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
     · refine allowed_emit (u := u) ?_
       refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, _, rfl⟩)))))
   | glitch hfin hcpu hout hstarted hended =>
-    rw [hc] at hcpu
-    cases hcpu
+    all_goals exact absurd hcpu (by rw [hc]; simp only [reduceCtorEq])
+  | clockJump _ =>
+    refine ⟨hu, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, _, rfl⟩)))))), ?_⟩
+    exact allowed_emit (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, _, rfl⟩)))))))
 
 /-- Reachable-state classification at `p0` (`a_class`): by induction on the run, the end state
     keeps the invariant, every event of the run is a classified event, and every reference step
     the run emits is allowed. -/
-theorem a_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) :
+theorem a_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+    (hstable : h.stableHw = true) :
     ∀ {s : CSys} {es : List (Option CEv)} {u : CSys}, P0Inv s →
     ReachesBy (CStep (M0.code p0) (M0.decl p0) h) s es u →
     P0Inv u ∧ (∀ e ∈ es, ∃ s, @P0EvForm s e) ∧ (∀ st ∈ emitted CEv.emit es, AllowedStep st) := by
@@ -454,7 +474,7 @@ theorem a_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) :
     · intro st hst
       cases hst
   | cons e hstep _ ih =>
-    obtain ⟨hinv, hev, hemit⟩ := cstep_p0_class hf hc hs hstep
+    obtain ⟨hinv, hev, hemit⟩ := cstep_p0_class hf hc hstable hs hstep
     obtain ⟨ihinv, ihevs, ihsteps⟩ := ih hinv
     refine ⟨ihinv, ?_, ?_⟩
     · intro e' he'
@@ -472,7 +492,7 @@ theorem a_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) :
 theorem a_class_p0 {h : Hw} (hrows : M0.rowsHold p0 h) {es : List (Option CEv)} {u : CSys}
     (hr : ReachesBy (M0.step p0 h) (M0.init p0) es u) :
     P0Inv u ∧ (∀ e ∈ es, ∃ s, @P0EvForm s e) ∧ (∀ st ∈ emitted CEv.emit es, AllowedStep st) := by
-  obtain ⟨hf, hc⟩ := p0_rowsHold_faultfree hrows
-  exact a_class hf hc p0Inv_init hr
+  obtain ⟨hf, hc, hstable⟩ := p0_rowsHold_faultfree hrows
+  exact a_class hf hc hstable p0Inv_init hr
 
 end Gabbro.Core.Goal
