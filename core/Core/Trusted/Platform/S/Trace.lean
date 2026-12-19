@@ -181,11 +181,16 @@ def STrace.endsEnd (tr : STrace) (s : SState) (i k : Nat) : Prop :=
     (st.threads k).map Thread.done = some false ∧ i + 1 = tr.length ∧
     (s.threads k).map Thread.done = some true)
 
-/-- The step at `i` signals thread `j` to stop: a stop call of another thread that names it while it runs.
-    The thread stands still only later, at its `stopNow` step (`STrace.stopEnds`). -/
+/-- The step at `i` signals thread `j` to stop: the first stop call of another thread in this
+    start that names it while it runs (a repeated stop of an already signalled thread is
+    coalesced and signals nothing new, `SState.stopped`). The thread stands still only later,
+    at its `stopNow` step (`STrace.stopEnds`). -/
 def STrace.stops (tr : STrace) (img : SImage) (i j : Nat) : Prop :=
   ∃ s k n args r ps t, tr[i]? = some (s, SEv.call k n args r ps) ∧ img.io.stops n = true ∧ args.getD 0 0 = j ∧
-    k ≠ j ∧ s.threads j = some t ∧ t.done = false
+    k ≠ j ∧ s.threads j = some t ∧ t.done = false ∧
+    ∀ i' s' k' n' args' r' ps', i' < i → ¬ CrashBetween tr i' i →
+      tr[i']? = some (s', SEv.call k' n' args' r' ps') → img.io.stops n' = true →
+      args'.getD 0 0 ≠ j
 
 /-- The step at `i` starts thread `t`: a system call after which the slot `t` holds a thread. -/
 def STrace.starts (tr : STrace) (i t : Nat) : Prop :=
@@ -284,8 +289,9 @@ def STrace.ReadsMemory (tr : STrace) (j k a : Nat) : Prop :=
 /-- Synchronisation on S: a store before its arrival; an arrived atomic store before an atomic read of
     its word from memory with no intervening write of the word; locked instructions on one word in order,
     and a locked instruction before such a read; a spawn with empty buffer before the new thread; an exit
-    or stop leaving the ending thread's buffer empty before a join of its context; every step of a thread
-    and every give to its context with empty buffer before a stop of it; every step around a crash. -/
+    or stop leaving the ending thread's buffer empty before a join of its context; every step of a thread,
+    every drain of its buffer and every give to its context with empty buffer before a stop of it;
+    every step around a crash. -/
 def STrace.Sync (tr : STrace) (img : SImage) (i j : Nat) : Prop :=
   i < j ∧
   (tr.DrainOf img i j ∨
@@ -301,6 +307,7 @@ def STrace.Sync (tr : STrace) (img : SImage) (i j : Nat) : Prop :=
       img.decl.ctxOf th.entry = some c ∧
       tr.op img j = some (.join c) ∧ ¬ CrashBetween tr i j) ∨
     (∃ t kk u, tr.stopEnds j t kk u ∧ (tr.thread i = some t ∨
+      (∃ p, tr[i]? = some (_, SEv.drain t p)) ∨
       ∃ k th c base keep w, tr.thread i = some k ∧ tr.threadAt (i + 1) k = some th ∧ th.buf = [] ∧
         tr.op img i = some (.give c base keep w) ∧ tr.ctx img j t = some c) ∧ ¬ CrashBetween tr i j) ∨
     (∃ s, tr[j]? = some (s, SEv.crash)) ∨ (∃ s, tr[i]? = some (s, SEv.crash)))

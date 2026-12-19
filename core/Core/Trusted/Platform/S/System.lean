@@ -54,9 +54,12 @@ def exchanges (img : SImage) (tr : STrace) (c : Nat) : List (Bool × Nat × Nat 
 
 /-- Everything the contexts sent and received, in order, each with its context: what the system calls of the
     trace exchanged with the outside, the memory sent with an output included, every stop call that signals
-    a started, not yet ended thread of another context, emitted at the call (as `Goal.aExchangesAll`: an
-    input on channel `2` naming the context forced out; the later `stopNow` that stands the victim still
-    emits nothing, a machine-internal step with no A counterpart),
+    a started, not yet ended thread not already under a pending stop (the first such signal per
+    victim; a repeated stop of an already signalled thread is coalesced, as in `callState`),
+    emitted at the call (as `Goal.aExchangesAll`: an input on channel `2` naming the context forced out; the later `stopNow` that stands the victim still
+    emits nothing, a machine-internal step with no A counterpart). Threads attributed to no
+    context (`ctxOf` none) and victims attributed to none drop out of the exchange list, as
+    `SRealises` states for unattributed threads (`CtxKnown` excludes them for accepted programs),
     and every crash (as `Ref.crashExchange`: context `0`, an input on channel `1`, which no input uses); a
     trap is coded on channel `3`, which no input uses either, and A has no trap image, so the exchange
     equality forbids traps in forward runs. -/
@@ -65,6 +68,7 @@ def exchangesAll (img : SImage) (tr : STrace) : List (Nat × Bool × Nat × Nat 
     | some (s, SEv.call k n args r ps) => match (s.threads k).bind (fun t => img.decl.ctxOf t.entry) with
       | some c =>
         if img.io.stops n = true ∧ args.getD 0 0 ≠ k ∧
+            args.getD 0 0 ∉ s.stopping.map Prod.fst ∧
             ((s.threads (args.getD 0 0)).map Thread.done = some false) then
           ((s.threads (args.getD 0 0)).bind fun u => img.decl.ctxOf u.entry).map fun c' =>
             (c, false, 2, c', 0, [])
@@ -241,6 +245,14 @@ def AtEndS (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (trs :
     (th : Thread) : Prop :=
   ∃ s, SRun (imgs k) (oss k) (hws k) (SState.start (oss k)) (trs k) s ∧ s.threads t = some th
 
+/-- Thread `t` of program `k` is under a pending stop at the end of its trace: in the state after
+    the trace's last step it stands signalled (it executes nothing and ends at its `stopNow`, as a
+    context forced out is `ended` on A). -/
+def PendingAtEndS (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (trs : Nat → STrace)
+    (k t : Nat) : Prop :=
+  ∃ s, SRun (imgs k) (oss k) (hws k) (SState.start (oss k)) (trs k) s ∧
+    t ∈ s.stopping.map Prod.fst
+
 /-- Thread `t` of program `k` waits at the end of the traces for a linked message from program `k'`: it is at a
     system call that asks the question of a channel linked from `k'`, and every send of `k'` on that link has
     arrived already (`dlv`), so nothing is there for it to receive, in any round of the session. -/
@@ -287,10 +299,13 @@ def FairSysS (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (n :
     between crashes of an end's program the messages over its link walk its session from the start state
     again, as each end sees them (as in A and B, whatever the order of the links);
     and when moreover the links go up from lower to higher programs, a thread of a program that has not exited
+    and is not under a pending stop
     (in the state after the last step of its trace) advances again in an extension of the system run without a crash, a
     fault or a glitch
     that keeps every delivery, unless it waits on a link whose every send has arrived (`WaitsOnS`); and every group of
-    threads that each wait on a link from another member's program (as A's and B's groups) has a member that
+    threads that each wait on a link from another member's program (as A's and B's groups; a member under a
+    pending stop is signalled and ended, so it counts neither as a waiter nor as the advancing member,
+    and a group with no non-pending member is no waiting group) has a member that
     advances in such an extension; and, as in A and B, when the links go up, on every fair infinite chain
     of system runs in which nothing crashes and every linked send arrives in the end, no group of threads waits
     for ever, each for a linked message from another member's program that no longer comes. -/
@@ -301,7 +316,7 @@ def SystemKept (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (n
       SessionWalksStarts ts 0 (endViewSegS imgs trs dlv e side)) ∧
     ((∀ k (i : Nat) (s : SState), (trs k)[i]? ≠ some (s, SEv.crash)) →
     (CallersBelow imgs w → ∀ k t th s, k < n → SRun (imgs k) (oss k) (hws k) (SState.start (oss k)) (trs k) s →
-      s.threads t = some th → th.done = false →
+      s.threads t = some th → th.done = false → t ∉ s.stopping.map Prod.fst →
       (∃ k', WaitsOnS imgs oss hws w trs dlv k k' t) ∨
       ∃ trs' dlv', SysRun imgs oss hws n w trs' dlv' ∧ (∀ k', k' < n → trs k' <+: trs' k') ∧
         (∀ k' i j, dlv k' i = some j → dlv' k' i = some j) ∧
@@ -310,7 +325,9 @@ def SystemKept (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (n
         (∀ k' (i : Nat) (s : SState) q r v, k' < n → (trs k').length ≤ i → (trs' k')[i]? ≠ some (s, SEv.glitch q r v)) ∧
         ∃ i, (trs k).length ≤ i ∧ AdvancesAt (imgs k) (oss k) (hws k) (trs' k) i t) ∧
     (CallersBelow imgs w → ∀ g : List (Nat × Nat), g ≠ [] →
-      (∀ p ∈ g, p.1 < n ∧ ∃ p' ∈ g, WaitsOnS imgs oss hws w trs dlv p.1 p'.1 p.2) →
+      (∀ p ∈ g, p.1 < n ∧ (PendingAtEndS imgs oss hws trs p.1 p.2 ∨
+        ∃ p' ∈ g, WaitsOnS imgs oss hws w trs dlv p.1 p'.1 p.2)) ∧
+      (∃ p ∈ g, ¬ PendingAtEndS imgs oss hws trs p.1 p.2) →
       ∃ trs' dlv', SysRun imgs oss hws n w trs' dlv' ∧ (∀ k', k' < n → trs k' <+: trs' k') ∧
         (∀ k' i j, dlv k' i = some j → dlv' k' i = some j) ∧
         (∀ k' (i : Nat) (s : SState), k' < n → (trs' k')[i]? ≠ some (s, SEv.crash)) ∧
