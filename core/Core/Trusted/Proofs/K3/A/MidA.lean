@@ -118,20 +118,20 @@ theorem impl_mid_recv_unit_erfuellbar :
       obtain ⟨-, rfl⟩ | ⟨hpc4, rfl⟩ := p0_code_instr_cases _ _ hinstr
       · cases hexec
         rfl
-      · rw [hpc0] at hpc4
+      · rename_i c1 _ _
+        have hc0 : c1 = 0 := by
+          have hdec : decide (c1 = 0) = true := by
+            rw [← p0Inv_init.1.1 c1]
+            exact hstarted
+          simp only [decide_eq_true_eq] at hdec
+          exact hdec
+        subst hc0
+        rw [hpc0] at hpc4
         cases hpc4
-    | env =>
-      simp only [sendLabel, Option.map_some, CEv.untimed, Option.some.injEq, Prod.mk.injEq,
-        reduceCtorEq] at hl
-    | spec =>
-      simp only [sendLabel, Option.map_some, CEv.untimed, Option.some.injEq, Prod.mk.injEq,
-        reduceCtorEq] at hl
-    | noise =>
-      simp only [sendLabel, Option.map_some, noiseLabel, Option.some.injEq, Prod.mk.injEq,
-        reduceCtorEq] at hl
-    | glitch =>
-      simp only [sendLabel, Option.map_some, CEv.untimed, Option.some.injEq, Prod.mk.injEq,
-        reduceCtorEq] at hl
+    | env => cases hl
+    | spec => cases hl
+    | noise => cases hl
+    | glitch => cases hl
   obtain ⟨s2, hstep2, hs2eq, hinv2⟩ :=
     recv_step_exists hf hc hinv1 (m := ⟨0, 0, 0⟩) rfl (show (0 : Nat) < 2 ^ 64 by omega)
   have hpc2 : (s2.ctl 0).pc = 4 := by
