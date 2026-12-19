@@ -125,15 +125,15 @@ theorem aGuaranteesFrom_of_allowed_gen {M : CodeModel} {p : String} {h : Hw}
         · intro l lim c rank hlim _
           rw [hholdLim l] at hlim
           cases hlim
-        · intro c d hsw
-          exact absurd hsw (hneSwitch hr)),
+        · intro c d shp hsw
+          exact absurd hsw (hneSwitch hr shp)),
       hall1 _ (fun s r hr => (hAt1 s r hr).2.2.2.2.2.2.1),
       hall1 _ (fun s r hr => (hAt1 s r hr).2.2.2.2.2.2.2.1)⟩
-    · refine ⟨fun i j hrace => ?_, fun i f c cap e hi _ hbind _ _ _ => ?_,
-        fun i c d' z cz e hi _ _ _ => absurd rfl (hneSwitch (hallowed _ (List.mem_of_getElem? hi))),
+    · refine ⟨fun i j hrace => ?_, fun i f c cap e shp hi _ hbind _ _ => ?_,
+        fun i c d' z cz e shp hi _ _ _ => absurd rfl (hneSwitch (hallowed _ (List.mem_of_getElem? hi))),
         fun i f c v ev a d cz e hi _ _ _ _ _ _
           => absurd rfl (hneAccess (hallowed _ (List.mem_of_getElem? hi))),
-        fun i f c d' cap e hi _ _ _ _ _ => absurd rfl (hneSwitch (hallowed _ (List.mem_of_getElem? hi)))⟩
+        fun i f c d' cap e shp hi _ _ _ _ => absurd rfl (hneSwitch (hallowed _ (List.mem_of_getElem? hi)))⟩
       · rcases hrace with (⟨c₁, v₁, e₁, a₁, d₁, c₂, v₂, e₂, a₂, d₂, hi, -, -, -, -, -⟩ |
           ⟨u', e', hu, -, -, -, -, -⟩ | ⟨c, key, dest, e', hi, -, -, -, -⟩ |
           ⟨c, v, ev, a, d, c', e', hi, -, -, -, -, -⟩ |
