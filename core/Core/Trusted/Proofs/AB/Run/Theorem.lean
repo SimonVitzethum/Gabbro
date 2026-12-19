@@ -297,7 +297,7 @@ theorem word_lt_take {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Domain
           List.append_nil]
       rw [htake]
       cases hst with
-      | @act c ins ro l _ _ _ _ _ hx =>
+      | @act c ins ro ctl0 _ _ _ _ _ hx =>
         cases ro with
         | none =>
           simp only [CEv.emit, Option.toList_none, List.nil_append, List.length_cons,
@@ -308,8 +308,11 @@ theorem word_lt_take {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Domain
           · simp only [State.after, List.foldl_cons, List.foldl_nil]
             exact hword0 l
         | some r =>
-          simp only [CEv.emit, Option.toList_some, List.length_cons, List.length_singleton,
-            List.length_append] at hi
+          have hi3 : i < 3 := by
+            have hi' := hi
+            simp only [CEv.emit, Option.toList_some, List.length_cons, List.length_singleton,
+              List.length_append, List.length_nil] at hi'
+            omega
           interval_cases i
           · simp [State.after]
             exact hword0 l
@@ -319,7 +322,7 @@ theorem word_lt_take {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Domain
             exact (exec_state_lt hx hword0 hdurable0 (fun q => hreg0 c q)).1 l
           · simp only [State.after, List.foldl_cons, List.foldl_nil, Step.apply]
             exact (exec_state_lt hx hword0 hdurable0 (fun q => hreg0 c q)).1 l
-      | env r' ho =>
+      | @env r' ho =>
         simp only [CEv.emit, List.length_cons, List.length_nil] at hi
         interval_cases i
         simp [State.after]
