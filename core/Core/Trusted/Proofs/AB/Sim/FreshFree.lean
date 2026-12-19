@@ -445,15 +445,6 @@ theorem freshIn_append {evs : List Ev} {domB : Ctx → Nat} {e : Ev} {l : Loc}
         by rw [hevlen], hb1, hb2, hnk⟩, by omega, fun k hk1 hk2 => by omega, fun w hw1 hw2 => by omega⟩
 
 
-/-- Reading a run appends the reading of its last step. -/
-theorem readRun_snoc {s : State} {evs : List Ev} {run : Run} {r : Step} :
-    readRun s evs (run ++ [r]) = readRun s evs run ++ [readStep (s.after run) (readRun s evs run) r] := by
-  induction run generalizing s evs with
-  | nil => rfl
-  | cons a run ih =>
-    show readRun (Step.apply s a) (evs ++ [readStep s evs a]) (run ++ [r]) = _
-    rw [ih]
-
 /-- The last event keeps its contents in the reading exactly when A keeps them. -/
 theorem keepsIn_last_iff_keeps {s : State} {pre : List Ev} {dur : Option (Nat × Nat)}
     (hvis : VisInv s pre) (hdur : s.durRegion = dur)
@@ -483,8 +474,7 @@ theorem keepsIn_last_iff_keeps {s : State} {pre : List Ev} {dur : Option (Nat ×
   · intro hkin
     cases hd : dur with
     | none =>
-      rw [hd] at hkin
-      cases hkin
+      simp only [hd, keepsIn] at hkin
     | some bn =>
       obtain ⟨b, n⟩ := bn
       rw [hd] at hkin
@@ -535,8 +525,7 @@ theorem keepsIn_last_iff_keeps {s : State} {pre : List Ev} {dur : Option (Nat ×
     have hdurS : ∃ b n, s.durRegion = some (b, n) := by
       cases hd2 : s.durRegion with
       | none =>
-        rw [hd2] at hkeeps
-        cases hkeeps
+        simp only [State.keeps, hd2] at hkeeps
       | some bn => exact ⟨bn.1, bn.2, rfl⟩
     obtain ⟨b, n, hdb⟩ := hdurS
     have hcell : ∃ cell, s.cells base = some cell ∧
@@ -551,8 +540,8 @@ theorem keepsIn_last_iff_keeps {s : State} {pre : List Ev} {dur : Option (Nat ×
       | some cell =>
         rw [hc] at hkeeps
         simp only [Cell.keepsFor, Bool.and_eq_true, decide_eq_true_eq] at hkeeps
-        exact ⟨cell, rfl, hkeeps.2.2.1, hkeeps.2.2.2.1, hkeeps.2.2.2.2.1, hkeeps.2.2.2.2.2,
-          decide_eq_true_iff.mp hkeeps.1, decide_eq_true_iff.mp hkeeps.2.1⟩
+        obtain ⟨hb, hn, hfl, how2, hkind1, hexec⟩ := hkeeps
+        exact ⟨cell, rfl, hfl, how2, hkind1, hexec, hb, hn⟩
     obtain ⟨cell, hcell, hfl, how2, hkind1, hexec, hb, hn⟩ := hcell
     have hdurE : dur = some (b, n) := by rw [← hdur]; exact hdb
     rw [hdurE]
