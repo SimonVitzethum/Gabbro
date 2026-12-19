@@ -205,7 +205,7 @@ theorem pm_confinement_hP_free {h : Hw} (hf : h.faults = false) (hc : h.cpuFault
     obtain ⟨-, hev, -⟩ := cstep_pm_class_free hf hc hu hstep
     obtain ⟨-, -, -, -, -, -, -, -, -, -, hspw⟩ := hu
     rcases hev with (⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ |
-      ⟨d, cell, w, rfl, -, hst2⟩ |       ⟨d, cell, w, rfl, hpcp, -, -⟩ | ⟨d, cell, w, rfl, -⟩ |
+      ⟨d, cell, w, rfl, -, hst2⟩ |       ⟨d, cell, w, shp, rfl, hpcp, -, -⟩ | ⟨d, cell, w, shp, rfl, -⟩ |
       ⟨q, d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ |
       ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩) <;>
       simp only [CEv.emit, Option.toList_some, Option.toList_none, List.cons_append,
@@ -288,7 +288,7 @@ theorem pm_crashScoped_hP_free {h : Hw} (hf : h.faults = false) (hc : h.cpuFault
       intro u hu e v hstep k st hk
       obtain ⟨-, hev, -⟩ := cstep_pm_class_free hf hc hu hstep
       rcases hev with (⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ |
-        ⟨d, cell, w, rfl, -, -⟩ |         ⟨d, cell, w, rfl, -, -, -⟩ | ⟨d, cell, w, rfl, -⟩ |
+        ⟨d, cell, w, rfl, -, -⟩ |         ⟨d, cell, w, shp, rfl, -, -, -⟩ | ⟨d, cell, w, shp, rfl, -⟩ |
         ⟨q, d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ |
         ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩) <;>
         simp only [CEv.emit, Option.toList_some, Option.toList_none, List.cons_append,

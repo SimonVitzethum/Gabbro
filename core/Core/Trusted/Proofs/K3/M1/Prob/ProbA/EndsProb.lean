@@ -142,7 +142,7 @@ theorem actChoice_stop_event {code : Code} {hw : Hw} {u : CSys}
     ∃ vv d cell w rd shp, (actChoice code hw u 0).1 =
       some (.act 0 (some (.endCtx 0 shp)) vv d cell w rd) := by
   simp only [actChoice, hi, execStepOf]
-  exact ⟨_, _, _, _, _, rfl⟩
+  exact ⟨_, _, _, _, _, _, rfl⟩
 
 /-- The address after an acting choice. -/
 theorem actChoice_succ_pc {code : Code} {hw : Hw} {u : CSys} {i : Instr}
@@ -237,7 +237,7 @@ theorem ends_progressEnabled {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
         simp only [show ¬((10 : Nat) = 6) by omega, show ¬((10 : Nat) = 7) by omega,
           show ¬((10 : Nat) = 8) by omega, show ¬((10 : Nat) = 9) by omega, ↓reduceIte]
       obtain ⟨hstep, -⟩ := ends_actChoice_step hf hc hu' hend
-      obtain ⟨vv, d, cell, w, rd, hev⟩ := actChoice_stop_event hi
+      obtain ⟨vv, d, cell, w, rd, _shp, hev⟩ := actChoice_stop_event hi
       rw [hev] at hstep
       refine ⟨[], _, _, vv, d, cell, w, rd, _, ReachesBy.refl _, ?_, hstep, rfl,
         True.intro⟩
