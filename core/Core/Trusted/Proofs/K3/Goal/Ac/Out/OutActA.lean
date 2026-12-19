@@ -204,7 +204,7 @@ theorem out_allowed_emit {hw : Hw} {u : CSys} {e : Option CEv} (he : OutEvForm h
     ⟨b, g, shp, d, cell, w, vv, rd, rfl, -, hshp, -, -, -⟩ |
     ⟨b, g, shp, d, cell, w, vv, rd, rfl, -, hshp, -, -, -⟩ | ⟨q, d, cell, w, vv, rd, rfl, -, -⟩ |
     ⟨cap, ev, rfl, h1, h2, h3, h4, h5, h6, h7⟩ | ⟨m, rfl, h1, h2⟩ |
-    ⟨loc, gen, rfl⟩ | ⟨rfl, hsig⟩ | ⟨base, size, pup, rfl, h1, h2, h3, h4, -, -⟩ |
+    ⟨loc, gen, rfl⟩ | ⟨⟨shp, rfl⟩, hsig⟩ | ⟨base, size, pup, rfl, h1, h2, h3, h4, -, -⟩ |
     ⟨dd, cap, rfl, h1, h2, -⟩ | ⟨dd, cap, rfl, h1, h2, -⟩ | rfl | ⟨l, rfl⟩ |
     ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩) <;>
     simp only [CEv.emit, Option.toList_some, Option.toList_none, List.cons_append,
