@@ -184,7 +184,8 @@ theorem outsideStep_congr {decl : Decl} {hw : Hw} {a b : State} (h : coreEquivSt
   · exact hout
   · exact hout
   · exact hout
-  · exact hout
+  · obtain ⟨h1, h2, h3, h4, h5, h6, h7⟩ := hout
+    exact ⟨h1, h2, by rw [← hstarted]; exact h3, by rw [← hended]; exact h4, h5, h6, h7⟩
   · exact hout
   · exact hout
   · exact hout
@@ -377,6 +378,17 @@ theorem cstep_transport {code : Code} {decl : Decl} {hw : Hw} {a b : CSys} (h : 
   | glitch hfin hcpu hout hstart hend =>
       rename_i c0 r0 v0 cap0
       refine ⟨_, _, ⟨fun _ => w a.wallTimeline, CStep.glitch (c := c0) (r := r0) (v := v0) (cap := cap0) ?_ hcpu hout ?_ ?_⟩, Or.inl (by simp only [CEv.untimed, ← hctl]), ?_⟩
+      · intro hfin2; apply hfin
+        simp only [CodeFinal, ← hstarted, ← hended] at hfin2; exact hfin2
+      · rw [← hstarted]; exact hstart
+      · rw [← hended]; exact hend
+      · exact ⟨state_coreEquiv_symm hcore, upd_congr hctl.symm rfl (by simp only [← hctl]),
+          huarch.symm, htimeline.symm⟩
+  | undSet hfin hno hout hstart hend hv hn hreg =>
+      rename_i c0 r0 v0 cap0 npc0
+      refine ⟨_, _, ⟨fun _ => w a.wallTimeline, CStep.undSet (c := c0) (r := r0) (v := v0)
+        (cap := cap0) (npc := npc0) ?_ hno hout ?_ ?_ hv hn hreg⟩,
+        Or.inl (by simp only [CEv.untimed, ← hctl]), ?_⟩
       · intro hfin2; apply hfin
         simp only [CodeFinal, ← hstarted, ← hended] at hfin2; exact hfin2
       · rw [← hstarted]; exact hstart
