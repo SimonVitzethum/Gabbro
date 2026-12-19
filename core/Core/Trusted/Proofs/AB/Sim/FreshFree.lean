@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.AB.Inv.VisRun
+public import Mathlib.Data.List.Induction
 public import Core.Trusted.Proofs.AB.Runtime.Cover
 public import Core.Trusted.Proofs.AB.Sim.Base
 
