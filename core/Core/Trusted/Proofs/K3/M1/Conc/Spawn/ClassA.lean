@@ -293,7 +293,7 @@ theorem sj_outside_class {h : Hw} (hf : h.faults = false) {u : CSys} (hu : SjInv
       exact hl
   · exact Or.inr (Or.inl rfl)
   · exact Or.inr (Or.inr ⟨_, rfl⟩)
-  · obtain ⟨-, c1, v1, hp, -⟩ := hOut
+  · obtain ⟨-, c1, v1, ev, hp, -⟩ := hOut
     rw [hu.1.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1] at hp
     cases hp
 
