@@ -372,7 +372,7 @@ theorem s_step_class {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os
         rcases p0_simage_code_cases t.rip _ hcode with
           (⟨-, hcontra⟩ | ⟨-, hcontra⟩ | ⟨-, hcontra⟩ | ⟨-, hcontra⟩ | ⟨-, hcontra⟩ |
           ⟨-, hcontra⟩ | ⟨-, hcontra⟩ | ⟨-, hcontra⟩) <;> cases hcontra
-  | @outsideOffer _ k t hk hdone hcode hblocks _ =>
+  | @outsideOffer k t hk hdone hcode hblocks _ =>
       have hk0 : k = 0 := hk_of_thread hk
       subst hk0
       obtain ⟨-, -, -, -, -, -, -, -, -, -, hrax⟩ := hinv0 t hk
