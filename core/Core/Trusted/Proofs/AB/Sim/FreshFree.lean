@@ -776,7 +776,7 @@ theorem eraseCreatedBound_append {dom : Ctx → Domain} {dur : Option (Nat × Na
       [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r]) domB dur) := by
     have h := reading_freshGen (dR := dur) (State.empty dom dur) (run ++ [r]) dom
     rwa [readRun_snoc] at h
-  have ha0app : ∃ c₁ o₁ l₁ k₁ p₁ du₁ ly₁ shp₁, (Execution.ofList (readRun (State.empty dom dur) [] run ++
+  have ha0app : ∃ (c₁ : Ctx) (o₁ l₁ p₁ du₁ shp₁ : Nat) (k₁ : CellKind) (ly₁ : Nat → Option (Nat × Nat)), (Execution.ofList (readRun (State.empty dom dur) [] run ++
         [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r]) domB dur).Created
       a0 hh.base szc hh.gen o₁ l₁ k₁ p₁ := by
     rcases hev0 with hev0 | ⟨cv0, hev0⟩
