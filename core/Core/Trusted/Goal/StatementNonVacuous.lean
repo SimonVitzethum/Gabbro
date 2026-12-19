@@ -264,23 +264,110 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
           false, false, false⟩).length →
     ∃ p os hw, ¬ M.accepts p ∧ WellFormedText p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧
       ¬ (sImageList (M.simage p) os hw).getD j True) ∧
-  -- The visible-row conjuncts of `GabbroGoal` are not vacuous: a text without row 7 is refused, a text
-  -- with a declared random question but without row 17 is refused, and a replaying source (a hardware
-  -- choice without row 17) breaks a probabilistic leg of a program that declares random weights.
-  (∃ p, ¬ M.accepts p ∧ 7 ∉ rowsOfText p) ∧
-  (∃ p, ¬ M.accepts p ∧ (∃ q, (M.decl p).random q ≠ []) ∧ 17 ∉ rowsOfText p) ∧
+  -- The visible-row conjuncts of `GabbroGoal` are not vacuous, and each pins the ground of refusal: the
+  -- refused text is well formed and carries every other row `GabbroGoal` forces for it, so only the one
+  -- missing row can be the ground (the minus-one-row variant of an accepted sibling). A replaying source
+  -- (a hardware choice without row 17) breaks a probabilistic leg of a program that declares random weights.
+  (∃ p, ¬ M.accepts p ∧ WellFormedText p ∧ 7 ∉ rowsOfText p ∧
+    18 ∈ rowsOfText p ∧
+    ((M.decl p).faults = none → 3 ∈ rowsOfText p) ∧
+    ((∃ q, (M.decl p).random q ≠ []) → 17 ∈ rowsOfText p) ∧
+    ((∃ q a b k, (M.decl p).guess q = some (a, b, k)) → 17 ∈ rowsOfText p) ∧
+    (((∃ pc r k d pu, (M.code p).instr pc = some (.mac r k d pu)) ∨
+      (∃ pc k n pu al, (M.code p).instr pc = some (.crypto k n pu al)) ∨
+      (∃ pc k d, (M.code p).instr pc = some (.wrap k d)) ∨
+      (∃ pc k sz lb pu ly ex, (M.code p).instr pc = some (.alloc k sz lb 1 pu ly ex)) ∨
+      ∃ pc k st sz lb pu ly ex, (M.code p).instr pc =
+        some (.allocS k st sz lb 1 pu ly ex)) →
+      5 ∈ rowsOfText p ∧ 10 ∈ rowsOfText p ∧ 12 ∈ rowsOfText p ∧ 15 ∈ rowsOfText p ∧
+        23 ∈ rowsOfText p) ∧
+    (((∃ q, labelOfText p q ≠ 0) ∨
+      (∃ c, (M.decl p).clearance c ≠ 0) ∨
+      (∃ c, (M.decl p).device c = true ∧ (M.decl p).level (domainsOfText p c) ≠ 0) ∨
+      (∃ q, (M.decl p).random q ≠ []) ∨
+      (∃ q a b, (M.decl p).privacy q = some (a, b)) ∨
+      (∃ q a b k, (M.decl p).guess q = some (a, b, k)) ∨
+      (∃ pc k sz lb kd pu ly ex, (M.code p).instr pc = some (.alloc k sz lb kd pu ly ex) ∧ lb ≠ 0) ∨
+      (∃ pc k st sz lb kd pu ly ex, (M.code p).instr pc = some (.allocS k st sz lb kd pu ly ex) ∧
+        lb ≠ 0) ∨
+      (∃ pc k st pg lb pu, (M.code p).instr pc = some (.allocP k st pg lb pu) ∧ lb ≠ 0) ∨
+      (∃ pc q pl lb ch rel au, (M.code p).instr pc = some (.send q pl lb ch rel au) ∧ lb ≠ 0) ∨
+      ∃ pc r a b, (M.code p).instr pc = some (.ctEq r a b)) →
+      5 ∈ rowsOfText p ∧ 12 ∈ rowsOfText p ∧ 15 ∈ rowsOfText p) ∧
+    (∀ c, (M.decl p).outside c = true → 32 * c ∈ rowsOfText p) ∧
+    ((devicesOfText p ≠ [] ∨ (∃ c, (M.decl p).outside c = true)) →
+      13 ∈ rowsOfText p ∧ 21 ∈ rowsOfText p ∧ 22 ∈ rowsOfText p)) ∧
+  (∃ p, ¬ M.accepts p ∧ WellFormedText p ∧ (∃ q, (M.decl p).random q ≠ []) ∧
+    17 ∉ rowsOfText p ∧
+    7 ∈ rowsOfText p ∧ 18 ∈ rowsOfText p ∧
+    ((M.decl p).faults = none → 3 ∈ rowsOfText p) ∧
+    (((∃ pc r k d pu, (M.code p).instr pc = some (.mac r k d pu)) ∨
+      (∃ pc k n pu al, (M.code p).instr pc = some (.crypto k n pu al)) ∨
+      (∃ pc k d, (M.code p).instr pc = some (.wrap k d)) ∨
+      (∃ pc k sz lb pu ly ex, (M.code p).instr pc = some (.alloc k sz lb 1 pu ly ex)) ∨
+      ∃ pc k st sz lb pu ly ex, (M.code p).instr pc =
+        some (.allocS k st sz lb 1 pu ly ex)) →
+      5 ∈ rowsOfText p ∧ 10 ∈ rowsOfText p ∧ 12 ∈ rowsOfText p ∧ 15 ∈ rowsOfText p ∧
+        23 ∈ rowsOfText p) ∧
+    (((∃ q, labelOfText p q ≠ 0) ∨
+      (∃ c, (M.decl p).clearance c ≠ 0) ∨
+      (∃ c, (M.decl p).device c = true ∧ (M.decl p).level (domainsOfText p c) ≠ 0) ∨
+      (∃ q, (M.decl p).random q ≠ []) ∨
+      (∃ q a b, (M.decl p).privacy q = some (a, b)) ∨
+      (∃ q a b k, (M.decl p).guess q = some (a, b, k)) ∨
+      (∃ pc k sz lb kd pu ly ex, (M.code p).instr pc = some (.alloc k sz lb kd pu ly ex) ∧ lb ≠ 0) ∨
+      (∃ pc k st sz lb kd pu ly ex, (M.code p).instr pc = some (.allocS k st sz lb kd pu ly ex) ∧
+        lb ≠ 0) ∨
+      (∃ pc k st pg lb pu, (M.code p).instr pc = some (.allocP k st pg lb pu) ∧ lb ≠ 0) ∨
+      (∃ pc q pl lb ch rel au, (M.code p).instr pc = some (.send q pl lb ch rel au) ∧ lb ≠ 0) ∨
+      ∃ pc r a b, (M.code p).instr pc = some (.ctEq r a b)) →
+      5 ∈ rowsOfText p ∧ 12 ∈ rowsOfText p ∧ 15 ∈ rowsOfText p) ∧
+    (∀ c, (M.decl p).outside c = true → 32 * c ∈ rowsOfText p) ∧
+    ((devicesOfText p ≠ [] ∨ (∃ c, (M.decl p).outside c = true)) →
+      13 ∈ rowsOfText p ∧ 21 ∈ rowsOfText p ∧ 22 ∈ rowsOfText p)) ∧
   (∃ p h, h.freshRandom = false ∧ (∃ q, (M.decl p).random q ≠ []) ∧
     ¬ ProbGuaranteesB (M.execsB p h) (M.decl p) h.outsideTouches h.wall h.isolated
       h.freshRandom 0 (M.initDom p)) ∧
-  -- Row 18 is not vacuous either: a text without it is refused, and the row itself is satisfiable
-  -- together with `PlatformOk` (which does not mention the field).
-  (∃ p, ¬ M.accepts p ∧ 18 ∉ rowsOfText p) ∧
+  -- Row 18 is not vacuous either: a text without it is refused (with every other forced row present,
+  -- as above), and the row itself is satisfiable together with `PlatformOk` (which does not mention
+  -- the field).
+  (∃ p, ¬ M.accepts p ∧ WellFormedText p ∧ 18 ∉ rowsOfText p ∧
+    7 ∈ rowsOfText p ∧
+    ((M.decl p).faults = none → 3 ∈ rowsOfText p) ∧
+    ((∃ q, (M.decl p).random q ≠ []) → 17 ∈ rowsOfText p) ∧
+    ((∃ q a b k, (M.decl p).guess q = some (a, b, k)) → 17 ∈ rowsOfText p) ∧
+    (((∃ pc r k d pu, (M.code p).instr pc = some (.mac r k d pu)) ∨
+      (∃ pc k n pu al, (M.code p).instr pc = some (.crypto k n pu al)) ∨
+      (∃ pc k d, (M.code p).instr pc = some (.wrap k d)) ∨
+      (∃ pc k sz lb pu ly ex, (M.code p).instr pc = some (.alloc k sz lb 1 pu ly ex)) ∨
+      ∃ pc k st sz lb pu ly ex, (M.code p).instr pc =
+        some (.allocS k st sz lb 1 pu ly ex)) →
+      5 ∈ rowsOfText p ∧ 10 ∈ rowsOfText p ∧ 12 ∈ rowsOfText p ∧ 15 ∈ rowsOfText p ∧
+        23 ∈ rowsOfText p) ∧
+    (((∃ q, labelOfText p q ≠ 0) ∨
+      (∃ c, (M.decl p).clearance c ≠ 0) ∨
+      (∃ c, (M.decl p).device c = true ∧ (M.decl p).level (domainsOfText p c) ≠ 0) ∨
+      (∃ q, (M.decl p).random q ≠ []) ∨
+      (∃ q a b, (M.decl p).privacy q = some (a, b)) ∨
+      (∃ q a b k, (M.decl p).guess q = some (a, b, k)) ∨
+      (∃ pc k sz lb kd pu ly ex, (M.code p).instr pc = some (.alloc k sz lb kd pu ly ex) ∧ lb ≠ 0) ∨
+      (∃ pc k st sz lb kd pu ly ex, (M.code p).instr pc = some (.allocS k st sz lb kd pu ly ex) ∧
+        lb ≠ 0) ∨
+      (∃ pc k st pg lb pu, (M.code p).instr pc = some (.allocP k st pg lb pu) ∧ lb ≠ 0) ∨
+      (∃ pc q pl lb ch rel au, (M.code p).instr pc = some (.send q pl lb ch rel au) ∧ lb ≠ 0) ∨
+      ∃ pc r a b, (M.code p).instr pc = some (.ctEq r a b)) →
+      5 ∈ rowsOfText p ∧ 12 ∈ rowsOfText p ∧ 15 ∈ rowsOfText p) ∧
+    (∀ c, (M.decl p).outside c = true → 32 * c ∈ rowsOfText p) ∧
+    ((devicesOfText p ≠ [] ∨ (∃ c, (M.decl p).outside c = true)) →
+      13 ∈ rowsOfText p ∧ 21 ∈ rowsOfText p ∧ 22 ∈ rowsOfText p)) ∧
   (∃ h : Hw, h.PlatformOk ∧ h.imageIntact = true) ∧
-  -- The secret, confinement and crypto row conjuncts are not vacuous: a text holding a secret without
-  -- row 12, a text declaring an outside party without its confinement row, and a text with a keyed
-  -- operation but without row 23 are each refused.
-  (∃ p, ¬ M.accepts p ∧
+  -- The secret, confinement and crypto row conjuncts are not vacuous, each with the refusal ground
+  -- pinned as above: a text holding a secret without row 12, a text declaring an outside party without
+  -- its confinement row, and a text with a keyed operation but without row 23 are each refused.
+  (∃ p, ¬ M.accepts p ∧ WellFormedText p ∧
     ((∃ q, labelOfText p q ≠ 0) ∨
+      (∃ c, (M.decl p).clearance c ≠ 0) ∨
+      (∃ c, (M.decl p).device c = true ∧ (M.decl p).level (domainsOfText p c) ≠ 0) ∨
       (∃ q, (M.decl p).random q ≠ []) ∨
       (∃ q a b, (M.decl p).privacy q = some (a, b)) ∨
       (∃ q a b k, (M.decl p).guess q = some (a, b, k)) ∨
@@ -290,16 +377,76 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
       (∃ pc k st pg lb pu, (M.code p).instr pc = some (.allocP k st pg lb pu) ∧ lb ≠ 0) ∨
       (∃ pc q pl lb ch rel au, (M.code p).instr pc = some (.send q pl lb ch rel au) ∧ lb ≠ 0) ∨
       ∃ pc r a b, (M.code p).instr pc = some (.ctEq r a b)) ∧
-    12 ∉ rowsOfText p) ∧
-  (∃ p c, ¬ M.accepts p ∧ (M.decl p).outside c = true ∧ 32 * c ∉ rowsOfText p) ∧
-  (∃ p, ¬ M.accepts p ∧
+    12 ∉ rowsOfText p ∧
+    7 ∈ rowsOfText p ∧ 18 ∈ rowsOfText p ∧
+    ((M.decl p).faults = none → 3 ∈ rowsOfText p) ∧
+    ((∃ q, (M.decl p).random q ≠ []) → 17 ∈ rowsOfText p) ∧
+    ((∃ q a b k, (M.decl p).guess q = some (a, b, k)) → 17 ∈ rowsOfText p) ∧
+    (((∃ pc r k d pu, (M.code p).instr pc = some (.mac r k d pu)) ∨
+      (∃ pc k n pu al, (M.code p).instr pc = some (.crypto k n pu al)) ∨
+      (∃ pc k d, (M.code p).instr pc = some (.wrap k d)) ∨
+      (∃ pc k sz lb pu ly ex, (M.code p).instr pc = some (.alloc k sz lb 1 pu ly ex)) ∨
+      ∃ pc k st sz lb pu ly ex, (M.code p).instr pc =
+        some (.allocS k st sz lb 1 pu ly ex)) →
+      5 ∈ rowsOfText p ∧ 10 ∈ rowsOfText p ∧ 15 ∈ rowsOfText p ∧ 23 ∈ rowsOfText p) ∧
+    (∀ c, (M.decl p).outside c = true → 32 * c ∈ rowsOfText p) ∧
+    ((devicesOfText p ≠ [] ∨ (∃ c, (M.decl p).outside c = true)) →
+      13 ∈ rowsOfText p ∧ 21 ∈ rowsOfText p ∧ 22 ∈ rowsOfText p)) ∧
+  (∃ p c, ¬ M.accepts p ∧ WellFormedText p ∧ (M.decl p).outside c = true ∧
+    32 * c ∉ rowsOfText p ∧
+    7 ∈ rowsOfText p ∧ 18 ∈ rowsOfText p ∧
+    ((M.decl p).faults = none → 3 ∈ rowsOfText p) ∧
+    ((∃ q, (M.decl p).random q ≠ []) → 17 ∈ rowsOfText p) ∧
+    ((∃ q a b k, (M.decl p).guess q = some (a, b, k)) → 17 ∈ rowsOfText p) ∧
+    (((∃ pc r k d pu, (M.code p).instr pc = some (.mac r k d pu)) ∨
+      (∃ pc k n pu al, (M.code p).instr pc = some (.crypto k n pu al)) ∨
+      (∃ pc k d, (M.code p).instr pc = some (.wrap k d)) ∨
+      (∃ pc k sz lb pu ly ex, (M.code p).instr pc = some (.alloc k sz lb 1 pu ly ex)) ∨
+      ∃ pc k st sz lb pu ly ex, (M.code p).instr pc =
+        some (.allocS k st sz lb 1 pu ly ex)) →
+      5 ∈ rowsOfText p ∧ 10 ∈ rowsOfText p ∧ 12 ∈ rowsOfText p ∧ 15 ∈ rowsOfText p ∧
+        23 ∈ rowsOfText p) ∧
+    (((∃ q, labelOfText p q ≠ 0) ∨
+      (∃ c, (M.decl p).clearance c ≠ 0) ∨
+      (∃ c, (M.decl p).device c = true ∧ (M.decl p).level (domainsOfText p c) ≠ 0) ∨
+      (∃ q, (M.decl p).random q ≠ []) ∨
+      (∃ q a b, (M.decl p).privacy q = some (a, b)) ∨
+      (∃ q a b k, (M.decl p).guess q = some (a, b, k)) ∨
+      (∃ pc k sz lb kd pu ly ex, (M.code p).instr pc = some (.alloc k sz lb kd pu ly ex) ∧ lb ≠ 0) ∨
+      (∃ pc k st sz lb kd pu ly ex, (M.code p).instr pc = some (.allocS k st sz lb kd pu ly ex) ∧
+        lb ≠ 0) ∨
+      (∃ pc k st pg lb pu, (M.code p).instr pc = some (.allocP k st pg lb pu) ∧ lb ≠ 0) ∨
+      (∃ pc q pl lb ch rel au, (M.code p).instr pc = some (.send q pl lb ch rel au) ∧ lb ≠ 0) ∨
+      ∃ pc r a b, (M.code p).instr pc = some (.ctEq r a b)) →
+      5 ∈ rowsOfText p ∧ 12 ∈ rowsOfText p ∧ 15 ∈ rowsOfText p)) ∧
+  (∃ p, ¬ M.accepts p ∧ WellFormedText p ∧
     ((∃ pc r k d pu, (M.code p).instr pc = some (.mac r k d pu)) ∨
       (∃ pc k n pu al, (M.code p).instr pc = some (.crypto k n pu al)) ∨
       (∃ pc k d, (M.code p).instr pc = some (.wrap k d)) ∨
       (∃ pc k sz lb pu ly ex, (M.code p).instr pc = some (.alloc k sz lb 1 pu ly ex)) ∨
       ∃ pc k st sz lb pu ly ex, (M.code p).instr pc =
         some (.allocS k st sz lb 1 pu ly ex)) ∧
-    23 ∉ rowsOfText p) ∧
+    23 ∉ rowsOfText p ∧
+    7 ∈ rowsOfText p ∧ 18 ∈ rowsOfText p ∧
+    ((M.decl p).faults = none → 3 ∈ rowsOfText p) ∧
+    ((∃ q, (M.decl p).random q ≠ []) → 17 ∈ rowsOfText p) ∧
+    ((∃ q a b k, (M.decl p).guess q = some (a, b, k)) → 17 ∈ rowsOfText p) ∧
+    (((∃ q, labelOfText p q ≠ 0) ∨
+      (∃ c, (M.decl p).clearance c ≠ 0) ∨
+      (∃ c, (M.decl p).device c = true ∧ (M.decl p).level (domainsOfText p c) ≠ 0) ∨
+      (∃ q, (M.decl p).random q ≠ []) ∨
+      (∃ q a b, (M.decl p).privacy q = some (a, b)) ∨
+      (∃ q a b k, (M.decl p).guess q = some (a, b, k)) ∨
+      (∃ pc k sz lb kd pu ly ex, (M.code p).instr pc = some (.alloc k sz lb kd pu ly ex) ∧ lb ≠ 0) ∨
+      (∃ pc k st sz lb kd pu ly ex, (M.code p).instr pc = some (.allocS k st sz lb kd pu ly ex) ∧
+        lb ≠ 0) ∨
+      (∃ pc k st pg lb pu, (M.code p).instr pc = some (.allocP k st pg lb pu) ∧ lb ≠ 0) ∨
+      (∃ pc q pl lb ch rel au, (M.code p).instr pc = some (.send q pl lb ch rel au) ∧ lb ≠ 0) ∨
+      ∃ pc r a b, (M.code p).instr pc = some (.ctEq r a b)) →
+      5 ∈ rowsOfText p ∧ 12 ∈ rowsOfText p ∧ 15 ∈ rowsOfText p) ∧
+    (∀ c, (M.decl p).outside c = true → 32 * c ∈ rowsOfText p) ∧
+    ((devicesOfText p ≠ [] ∨ (∃ c, (M.decl p).outside c = true)) →
+      13 ∈ rowsOfText p ∧ 21 ∈ rowsOfText p ∧ 22 ∈ rowsOfText p)) ∧
   M.NonVacuousRest
 
 end Gabbro.Core.Goal
