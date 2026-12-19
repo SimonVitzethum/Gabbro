@@ -325,17 +325,17 @@ theorem occursNoLeakSwitch :
           Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
       · exact ⟨43, Or.inl ⟨0, occursH1, 0, 0, rfl, hb.symm, hg0.symm⟩,
           Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
-      · exact ⟨19, Or.inr (Or.inl ⟨0, occursHq, rfl, hb.symm, hg0.symm⟩),
+      · exact ⟨19, Or.inr (Or.inl ⟨0, occursHq, 0, rfl, hb.symm, hg0.symm⟩),
           Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
       · exact ⟨20, Or.inl ⟨0, occursHf, 0, 0, rfl, hb.symm, hg0.symm⟩,
           Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
-      · exact ⟨21, Or.inr (Or.inr ⟨0, occursHr, rfl, hb.symm, hg0.symm⟩),
+      · exact ⟨21, Or.inr (Or.inr ⟨0, occursHr, 0, rfl, hb.symm, hg0.symm⟩),
           Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
       · exact ⟨44, Or.inl ⟨0, occursHe, 0, 0, rfl, hb.symm, hg0.symm⟩,
           Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
       · exact ⟨45, Or.inl ⟨0, occursH196, 0, 0, rfl, hb.symm, hg0.symm⟩,
           Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
-      · exact ⟨46, Or.inr (Or.inl ⟨0, occursHpR, rfl, hb.symm, hg0.symm⟩),
+      · exact ⟨46, Or.inr (Or.inl ⟨0, occursHpR, 0, rfl, hb.symm, hg0.symm⟩),
           Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
       · exact ⟨47, Or.inl ⟨0, occursHkey, 0, 0, rfl, hb.symm, hg0.symm⟩,
           Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
@@ -349,7 +349,7 @@ theorem occursNoLeakSwitch :
       exact absurd hes (occursNoShare s d 0 h shp)
     · obtain ⟨h0, hes, hb0, hg0, -⟩ := hg
       obtain ⟨rfl, -, rfl⟩ := uniqProtect s 0 h0 hes
-      exact ⟨46, Or.inr (Or.inl ⟨0, occursHpR, rfl, hb0, hg0⟩),
+      exact ⟨46, Or.inr (Or.inl ⟨0, occursHpR, 0, rfl, hb0, hg0⟩),
         Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
     · obtain ⟨c', hs, hes, -, hmem⟩ := hg
       obtain ⟨-, -, -, rfl⟩ := uniqPreempt s 0 c' hs hes
