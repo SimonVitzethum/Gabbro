@@ -76,7 +76,8 @@ theorem survives_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?)
             (hpre w (by omega)).trans hev, hz.1, hz.2⟩)
         | _ =>
           exact Or.inl (zeroes_of_in hpre (by omega)
-            (fun c base size gen o lb k p du ly shp content hcon => by rw [hev] at hcon; cases hcon) hz hkw)
+            (fun c base size gen o lb k p du ly shp content hcon => by rw [hev] at hcon; cases hcon)
+            (fun d hcon => by rw [hev] at hcon; cases hcon) hz hkw)
     · exact Or.inr (Or.inl (faults_of_in hpre (by omega) hf))
   · have hcr : isCrash evs[k]? = true := by rw [hke]; rfl
     obtain ⟨p, hpk, hwp, hps, hno⟩ := survives_first hs k hkl hk1 hcr
@@ -203,7 +204,7 @@ theorem reading_readsFrom {decl : Decl} {hw : Hw} {dom' : Ctx → Domain} {run :
         | _ =>
           have h1 := hup2
           simp only [updatesIn, setsIn, faultsIn, Bool.or_false] at h1
-          refine Or.inr (Or.inl ⟨zeroes_of_in hpre hil (fun c base size gen o lb k p du ly shp content hcon => by rw [hev] at hcon; cases hcon) (by rw [hev]; exact h1) hk2, hij, hnot, fun hrd => ?_⟩)
+          refine Or.inr (Or.inl ⟨zeroes_of_in hpre hil (fun c base size gen o lb k p du ly shp content hcon => by rw [hev] at hcon; cases hcon) (fun d hcon => by rw [hev] at hcon; cases hcon) (by rw [hev]; exact h1) hk2, hij, hnot, fun hrd => ?_⟩)
           rw [hval hrd]
           simp only [valueIn, hev]
     · cases hev : (readRun (State.empty dom' dR) [] (run.take j))[i]? with
