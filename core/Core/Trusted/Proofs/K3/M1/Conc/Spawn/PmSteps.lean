@@ -283,7 +283,7 @@ theorem pm_preempt_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = 7)
     (((u.ctl 0).atJoin (elaborateText p_preempt)).ctlLab)))) = true := by
     simp only [hr, visibleTo]
   rw [hvis, hr] at hstep0
-  refine ⟨_, _, _, _, hstep0, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨_, _, _, _, _, hstep0, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · simp only [upd, ↓reduceIte]
     show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = 8
     rw [haj.1, hpc]
