@@ -60,7 +60,23 @@ theorem survives_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?)
   · unfold setsIn at hz
     rw [Bool.or_eq_true] at hz
     rcases hz with hz | hf
-    · exact Or.inl (zeroes_of_in hpre (by omega) hz hkw)
+    · cases hev : evs[w]? with
+      | none =>
+        unfold zeroesIn at hz
+        rw [hev] at hz
+        cases hz
+      | some e =>
+        cases e with
+        | allocFresh c base size gen o lb k p du ly shp content =>
+          unfold zeroesIn at hz
+          rw [hev] at hz
+          change (decide (base ≤ l) && decide (l < base + size)) = true at hz
+          rw [Bool.and_eq_true, decide_eq_true_eq, decide_eq_true_eq] at hz
+          exact Or.inr (Or.inl ⟨c, base, size, gen, o, lb, k, p, du, ly, shp, content,
+            (hpre w (by omega)).trans hev, hz.1, hz.2⟩)
+        | _ =>
+          exact Or.inl (zeroes_of_in hpre (by omega)
+            (fun c base size gen o lb k p du ly shp content hcon => by rw [hev] at hcon; cases hcon) hz hkw)
     · exact Or.inr (Or.inl (faults_of_in hpre (by omega) hf))
   · have hcr : isCrash evs[k]? = true := by rw [hke]; rfl
     obtain ⟨p, hpk, hwp, hps, hno⟩ := survives_first hs k hkl hk1 hcr
@@ -177,10 +193,17 @@ theorem reading_readsFrom {decl : Decl} {hw : Hw} {dom' : Ctx → Domain} {run :
         | devWrite _ _ => cases hup2
         | drainDev _ => cases hup2
         | flushDev _ _ _ => cases hup2
+        | allocFresh c b size gen o lb k p du ly shp content =>
+          have h1 := hup2
+          simp only [updatesIn, zeroesIn, hev, Bool.or_false] at h1
+          rw [Bool.and_eq_true, decide_eq_true_eq, decide_eq_true_eq] at h1
+          refine Or.inr (Or.inr (Or.inr (Or.inr ⟨c, b, size, gen, o, lb, k, p, du, ly, shp, content, hx, h1.1, h1.2, hij, hnot, fun hrd => ?_⟩)))
+          rw [hval hrd]
+          simp only [valueIn, hev]
         | _ =>
           have h1 := hup2
           simp only [updatesIn, setsIn, faultsIn, Bool.or_false] at h1
-          refine Or.inr (Or.inl ⟨zeroes_of_in hpre hil (by rw [hev]; exact h1) hk2, hij, hnot, fun hrd => ?_⟩)
+          refine Or.inr (Or.inl ⟨zeroes_of_in hpre hil (fun c base size gen o lb k p du ly shp content hcon => by rw [hev] at hcon; cases hcon) (by rw [hev]; exact h1) hk2, hij, hnot, fun hrd => ?_⟩)
           rw [hval hrd]
           simp only [valueIn, hev]
     · cases hev : (readRun (State.empty dom' dR) [] (run.take j))[i]? with
