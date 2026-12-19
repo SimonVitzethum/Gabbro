@@ -226,8 +226,7 @@ theorem cstep_bounds {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {e : Opt
         fun p hp => by
         simp only [Step.apply] at hp
         exact hpend p hp⟩
-  | glitch hfin hcpu hout hstart hend =>
-    rename_i c0 r0 v0 cap0
+  | @glitch u0 c0 r0 v0 cap0 hfin hcpu hout hstart hend =>
     refine ⟨fun c' q => by
       have hq := hreg c' q
       have hq0 := hreg c0 q
@@ -239,8 +238,7 @@ theorem cstep_bounds {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {e : Opt
         simp only []
         rw [if_neg hcc]
         exact hq, fun x => hword x, fun x => hdurable x, hpend⟩
-  | undSet hfin hno hout hstart hend hv hn hreg' =>
-    rename_i c0 r0 v0 cap0 npc0
+  | @undSet u0 c0 r0 v0 cap0 npc0 hfin hno hout hstart hend hv hn hreg' =>
     refine ⟨fun c' q => by
       have hq := hreg c' q
       have hq0 := hreg c0 q
@@ -413,15 +411,33 @@ theorem emitted_und_bounds {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → 
             omega
           interval_cases i <;> simp only [CEv.emit, Option.toList_some, List.getElem?_append_left,
             List.getElem?_cons_zero, List.getElem?_cons_succ] at hr
-          · cases hr
-            exact ⟨fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]), fun _ _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]), fun _ _ _ _ _ _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]),
-              fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]), fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]), fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true])⟩
-          · cases hr
-            exact ⟨fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]), fun _ _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]), fun _ _ _ _ _ _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]),
-              fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]), fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]), fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true])⟩
-          · cases hr
-            exact ⟨fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]), fun _ _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]), fun _ _ _ _ _ _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]),
-              fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]), fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]), fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true])⟩
+          · cases hx <;> simp only [CEv.emit, Option.toList_some, List.getElem?_append_left,
+              List.getElem?_cons_zero, List.getElem?_cons_succ, Option.toList_none, List.nil_append] at hr <;>
+              cases hr <;>
+              exact ⟨fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]),
+                fun _ _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]),
+                fun _ _ _ _ _ _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]),
+                fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]),
+                fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]),
+                fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true])⟩
+          · cases hx <;> simp only [CEv.emit, Option.toList_some, List.getElem?_append_left,
+              List.getElem?_cons_zero, List.getElem?_cons_succ, Option.toList_none, List.nil_append] at hr <;>
+              cases hr <;>
+              exact ⟨fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]),
+                fun _ _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]),
+                fun _ _ _ _ _ _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]),
+                fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]),
+                fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]),
+                fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true])⟩
+          · cases hx <;> simp only [CEv.emit, Option.toList_some, List.getElem?_append_left,
+              List.getElem?_cons_zero, List.getElem?_cons_succ, Option.toList_none, List.nil_append] at hr <;>
+              cases hr <;>
+              exact ⟨fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]),
+                fun _ _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]),
+                fun _ _ _ _ _ _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]),
+                fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]),
+                fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]),
+                fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true])⟩
       | @env r' ho =>
         simp only [CEv.emit, List.length_cons, List.length_nil] at hi
         interval_cases i
@@ -432,7 +448,7 @@ theorem emitted_und_bounds {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → 
           exact ⟨fun _ _ => ho.1, fun _ _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]), fun _ _ _ _ _ _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]),
             fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]), fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]), fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true])⟩
         | undWrite l v =>
-          exact ⟨fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]), fun _ _ _ => ⟨ho.1, ho.2.2⟩,
+          exact ⟨fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]), (fun _ _ h => by cases h; exact ⟨ho.1, ho.2.2⟩),
             fun _ _ _ _ _ _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]), fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]), fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]),
             fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true])⟩
         | undReg c pc r' v cap npc =>
@@ -469,21 +485,20 @@ theorem emitted_und_bounds {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → 
         cases hr
         exact ⟨fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]), fun _ _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]), fun _ _ _ _ _ _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]),
           fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]), fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]), fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true])⟩
-      | undSet =>
+      | @undSet u0 c0 pc0 r0 v0 cap0 npc0 hfin hno hout hstart hend hv hn hreg =>
         simp only [CEv.emit, List.length_cons, List.length_nil] at hi
         interval_cases i
         simp only [CEv.emit, List.getElem?_cons_zero, Option.some.injEq] at hr
         obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩ := hr
-        rename_i c0 pc0 r0 v0 cap0 npc0 hfin hno hout hstart hend hv hn hreg
+        rename_i c0 pc0 r0 v0 cap0 npc0
         exact ⟨fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]), fun _ _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]),
           fun _ _ _ _ _ _ _ => ⟨hno, hout, hv, hn, hreg⟩,
           fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]), fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]), fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true])⟩
-      | restore =>
+      | @restore u0 snap0 hno =>
         simp only [CEv.emit, List.length_cons, List.length_nil] at hi
         interval_cases i
         simp only [CEv.emit, List.getElem?_cons_zero, Option.some.injEq] at hr
         obtain rfl := hr
-        rename_i snap0 hno
         exact ⟨fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]), fun _ _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]), fun _ _ _ _ _ _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]),
           fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]), fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]), fun _ _ => hno⟩
     · have hsh : ∀ k, (CEv.emit e ++ emitted CEv.emit es)[(CEv.emit e).length + k]? =
