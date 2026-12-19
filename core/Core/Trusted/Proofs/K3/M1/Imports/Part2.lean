@@ -398,3 +398,4 @@ public import Core.Trusted.Proofs.K3.Goal.FreeInoutClassA
 public import Core.Trusted.Proofs.K3.Goal.FreeInoutGuaranteesA
 public import Core.Trusted.Proofs.K3.Goal.FreeSessA
 public import Core.Trusted.Proofs.K3.Goal.FreeAssemblyM1
+public import Core.Trusted.Proofs.K3.M1.Ref.RefRows.Visible2
