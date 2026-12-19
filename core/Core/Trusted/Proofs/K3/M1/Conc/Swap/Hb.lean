@@ -490,8 +490,9 @@ theorem hb_swapIdx {x : Execution} {dom : Ctx → Nat} {dur : Option (Nat × Nat
             exact absurd hw1 (lt_irrefl _)
           · have hpair' : ¬ (swapIdx pre.length w' = pre.length ∧ i = pre.length + 1) := by
               rintro ⟨-, rfl⟩
-              rw [ht_ev] at hp
-              cases hp.1
+              have hev1 := hp.1
+              rw [ht_ev] at hev1
+              cases hev1
             have hle2 := swapIdx_lt hlt' hpair'
             rw [swapIdx_swapIdx] at hle2
             omega
@@ -550,8 +551,9 @@ theorem hb_swapIdx {x : Execution} {dom : Ctx → Nat} {dur : Option (Nat × Nat
             exact absurd hk1 (lt_irrefl _)
           · have hpair' : ¬ (swapIdx pre.length k = pre.length ∧ i = pre.length + 1) := by
               rintro ⟨-, rfl⟩
-              rw [ht_ev] at hp
-              cases hp.1
+              have hev1 := hp.1
+              rw [ht_ev] at hev1
+              cases hev1
             have hle2 := swapIdx_lt hlt' hpair'
             rw [swapIdx_swapIdx] at hle2
             omega
@@ -610,8 +612,9 @@ theorem hb_swapIdx {x : Execution} {dom : Ctx → Nat} {dur : Option (Nat × Nat
             exact absurd hk1 (lt_irrefl _)
           · have hpair' : ¬ (swapIdx pre.length k = pre.length ∧ i = pre.length + 1) := by
               rintro ⟨-, rfl⟩
-              rw [ht_ev] at hp
-              cases hp.1
+              have hev1 := hp.1
+              rw [ht_ev] at hev1
+              cases hev1
             have hle2 := swapIdx_lt hlt' hpair'
             rw [swapIdx_swapIdx] at hle2
             omega

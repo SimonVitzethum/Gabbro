@@ -360,6 +360,7 @@ theorem consistent_single_dev (e0 : Ev)
       omega
     · have hi0 := (hmem i _ hp.1).1
       have hj0 := (hmem j _ hj).1
+      have hij := hp.2.2.2.1
       omega
   refine ⟨ofList_wellFormed _ _ hnoSw, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     required_ofList _ _ ?_, crash_ofList _ _ ?_, exclusive_ofList _ _ ?_,
@@ -399,14 +400,14 @@ theorem consistent_single_dev (e0 : Ev)
   · refine ⟨?_, ?_, ?_⟩
     intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hne hloc hw hna
     exact (hcontra hi (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr | exact rfl))).elim
-    · intro i j h e a d l w hh ee hevA hdrain _ _ _ _ _ _ _ _ _
+    · intro i j h e a d l w hh ee hevA hdrain _ _ _
       have hi0 := (hmem i _ hevA).1
       have hj0 := (hmem j _ hdrain).1
       subst hi0
       subst hj0
       rw [hevA] at hdrain
       cases hdrain
-    · intro i j l w hh ee h e a d hdrain hevA _ _ _ _ _ _ _ _ _
+    · intro i j l w hh ee h e a d hdrain hevA _ _ _
       have hi0 := (hmem i _ hdrain).1
       have hj0 := (hmem j _ hevA).1
       subst hi0
