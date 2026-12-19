@@ -111,8 +111,9 @@ theorem v23_instr_cases {pc : Nat} {i : Instr}
     (hi : (M1.code v23).instr pc = some i) :
     i = .stop ∨ ∃ r k d pu, i = .mac r k d pu := by
   have hE : M1.elaborate = elaborateText := funext m1_elaborate_pin
-  rw [code_eq_elaborate hE v23_devices] at hi
-  obtain ⟨j, s, hj, -, hsj, rfl⟩ := elaborateText_instr_cases v23_textOk v23_ne hi
+  have hi' : (M1.code (printTextOf v23D v23S)).instr pc = some i := hi
+  rw [code_eq_elaborate hE v23_devices] at hi'
+  obtain ⟨j, s, hj, -, hsj, rfl⟩ := elaborateText_instr_cases v23_textOk v23_ne hi'
   simp only [v23S, List.length_cons, List.length_nil] at hj
   have hj2 : j < 2 := by omega
   interval_cases j
@@ -127,6 +128,7 @@ theorem v23_instr_cases {pc : Nat} {i : Instr}
 theorem v23_mac_instr :
     (M1.code v23).instr (v23D.length + 0) = some (.mac 0 1 2 0) := by
   have hE : M1.elaborate = elaborateText := funext m1_elaborate_pin
+  show (M1.code (printTextOf v23D v23S)).instr (v23D.length + 0) = some (.mac 0 1 2 0)
   rw [code_eq_elaborate hE v23_devices]
   exact elaborateText_printTextOf_instr v23_textOk v23_ne (s := .mac (.num 0) (.num 1) (.num 2) 0)
     (by rfl)
