@@ -179,9 +179,9 @@ inductive Step where
       backwards included; the reference state does not change. -/
   | clockJump (c d : Nat)
     /-- A partial reset of device context `d` (its hardware reset, FLR): the device context's cells lose
-      their volatile contents and their durable contents, its handles and its queued device writes and
-      cached translations are forgotten, and it starts again at its entry, while every other context and
-      cell runs on. Only hardware without row 30 (`noPartialReset`) takes this step. -/
+      their volatile contents and their durable contents, its handles are forgotten, every queued device
+      write and cached translation is forgotten, and it starts again at its entry, while every other
+      context and cell runs on. Only hardware without row 30 (`noPartialReset`) takes this step. -/
   | resetDev (d : Ctx)
     /-- An allocation whose contents are not zeroed (hardware without row 31, `zeroesFresh`): the cell is
       created as by `alloc`, but its words take the free contents `content` (the earlier owner's), in

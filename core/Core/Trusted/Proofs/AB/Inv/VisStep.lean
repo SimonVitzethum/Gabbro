@@ -530,8 +530,8 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
       | some p0 =>
         have hpred := List.find?_some hf
         have hploc : p0.2.loc = l' := decide_eq_true_iff.mp hpred
-        have hf' : (p0.1, p0.2) ∈ s.devPending := List.mem_of_find?_eq_some hf
-        obtain ⟨w, _hh, e, hw, hkind, hloc, hval, hmax⟩ := hv.pending l' p0.1 p0.2 hf' hploc
+        have hf' : s.devPending.find? (fun p => p.2.loc = l') = some p0 := hf
+        obtain ⟨w, _hh, e, hw, hkind, hloc, hval, hmax⟩ := hv.pending l' p0.1 p0.2 hf'
         have hlt : w < evs.length := (List.getElem?_eq_some_iff.mp hw).1
         have hwr : e.kind.writes = true := hkind
         have hu : (updatesIn (evs ++ [readStep s evs (.drainDev l')] ) l'
