@@ -1085,7 +1085,7 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
             [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run)
               (.alloc c base size label kind purpose dstep layout exec shp)]) domB dur).event
             (readRun (State.empty dom dur) [] run).length =
-            some (.alloc c base size (((State.empty dom dur).after run).cells base).elim 0
+            some (.alloc c base size (((State.empty dom dur).after run).cells base).elim (0 : Nat)
               (fun cell : Cell => cell.gen + 1) (((State.empty dom dur).after run).dom c) label
               (toCellKind kind exec) purpose dstep layout shp) := hevlen
         rw [toCellKind_kindOf] at hevlen''
@@ -1125,7 +1125,7 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
             · simp at hR
             · simp at hfv
           · rintro ⟨hkeep, hb1, hb2⟩
-            exact Or.inr (Or.inl (Or.inl ⟨c, base, size, (((State.empty dom dur).after run).cells base).elim 0
+            exact Or.inr (Or.inl (Or.inl ⟨c, base, size, (((State.empty dom dur).after run).cells base).elim (0 : Nat)
               (fun cell : Cell => cell.gen + 1), ((State.empty dom dur).after run).dom c, label,
               (cellKindOf kind).withExec exec, purpose, dstep, layout, shp, hevlen'', hb1, hb2,
               fun hk => hkeep (hkeepsiff.mp hk)⟩))
@@ -1167,7 +1167,7 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
             [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run)
               (.allocFresh c base size label kind purpose dstep layout exec shp content)]) domB dur).event
             (readRun (State.empty dom dur) [] run).length =
-            some (.allocFresh c base size (((State.empty dom dur).after run).cells base).elim 0
+            some (.allocFresh c base size (((State.empty dom dur).after run).cells base).elim (0 : Nat)
               (fun cell : Cell => cell.gen + 1) (((State.empty dom dur).after run).dom c) label
               (toCellKind kind exec) purpose dstep layout shp content) := hevlen
         rw [toCellKind_kindOf] at hevlen'
@@ -1205,7 +1205,7 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
             Execution.ResetsAt, Execution.Faults, hkeepsiff]
           constructor
           · rintro (hold | hold)
-            · exact Or.inr ⟨c, base, size, (((State.empty dom dur).after run).cells base).elim 0
+            · exact Or.inr ⟨c, base, size, (((State.empty dom dur).after run).cells base).elim (0 : Nat)
                 (fun cell : Cell => cell.gen + 1), ((State.empty dom dur).after run).dom c, label,
                 (cellKindOf kind).withExec exec, purpose, dstep, layout, shp, content, rfl,
                 hold.1, hold.2, fun hk => by rw [hkf] at hk; cases hk⟩
@@ -1245,6 +1245,7 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
             Execution.Zeroes, Execution.FreshAt, Execution.ResetsAt, Execution.Faults, hevlen, reduceCtorEq,
             Ev.access.injEq, Ev.alloc.injEq, Ev.allocFresh.injEq, Ev.erase.injEq, exists_false,
             and_true, true_and, or_false, false_or, false_implies, and_false, false_and]
+          tauto
         · have hrf : ev.kind.writes = false := by
             cases h : ev.kind.writes with
             | false => rfl
@@ -1253,6 +1254,7 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
             Execution.FreshAt, Execution.ResetsAt, Execution.Faults, hevlen, reduceCtorEq,
             Ev.access.injEq, Ev.alloc.injEq, Ev.allocFresh.injEq, Ev.erase.injEq, exists_false,
             and_true, true_and, or_false, and_false, false_and]
+          tauto
       | devWrite c via ev =>
         simp only [Step.apply, ih1, readStep, Execution.Updates, Execution.WritesAt, Execution.Zeroes,
           Execution.FreshAt, Execution.ResetsAt, Execution.Faults, hevlen, reduceCtorEq,
