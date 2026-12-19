@@ -40,8 +40,8 @@ def CodeModel.scontract (_ : CodeModel) (p : String) : S.OsContract :=
     persistent := fun x => match durableOfText p with
       | some (b, n) => decide (8 * b ≤ x ∧ x < 8 * b + 8 * n)
       | none => false,
-    freshRandom := decide (17 ∈ rowsOfText p),
-    fairSched := decide (19 ∈ rowsOfText p) }
+    freshRandom := (rowsOfText p).contains 17,
+    fairSched := (rowsOfText p).contains 19 }
 
 /-- The image of program `p` on machine S: the code its rules produce, with its declarations and the
     classification of system calls of its host contract. -/
