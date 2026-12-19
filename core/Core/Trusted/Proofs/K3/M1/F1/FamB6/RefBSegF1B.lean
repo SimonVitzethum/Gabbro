@@ -49,18 +49,17 @@ theorem f1_not_reachReadsB {M : CodeModel} {p : String} {head lbl ch : Nat}
   | stepT _ _ ih => exact ih
 
 /-- The `midCan` test for a receipt at a family program from an open instruction over a list none
-    of whose events reads an answer of context `0` and in which no receipt for context `0` stands. -/
+    of whose events reads an answer of context `0`. -/
 theorem f1_midCan_recv_true_of_any {M : CodeModel} {p : String} {head lbl ch : Nat} {h : Hw}
     (hInstr : ∀ pc i, (M.code p).instr pc = some i →
       (pc = head ∧ i = .send 0 0 lbl ch false none) ∨ (pc = head + 1 ∧ i = .jump head))
     {s : List Ev} {m : Message} {v : Bool}
     (hopen : openInstr (fun _ => false) s 0 = true)
-    (hnoans : (s.any fun e => e.ctx == 0 && e.readsAnswer) = false)
-    (hnorecv : recvSinceCrash s 0 = false) :
+    (hnoans : (s.any fun e => e.ctx == 0 && e.readsAnswer) = false) :
     (f1MB M p h).midCan s (some (.recv 0 m, v)) 0 = true := by
   rw [f1_midCan_label_recv]
   letI := Classical.propDecidable (ReachReadsB (M.code p) ((M.code p).entry 0))
-  simp only [hopen, readsAnswerSinceCrash_eq_false_of_any hnoans, hnorecv,
+  simp only [hopen, readsAnswerSinceCrash_eq_false_of_any hnoans,
     decide_eq_false (f1_not_reachReadsB hInstr _)]
   rfl
 

@@ -257,7 +257,6 @@ theorem f1_midCan_label_recv {M : CodeModel} {p : String} {h : Hw}
     (s : List Ev) (m : Message) (v : Bool) :
     (f1MB M p h).midCan s (some (.recv 0 m, v)) 0 =
       (0 == 0 && openInstr (fun _ => false) s 0 && !readsAnswerSinceCrash s 0 &&
-        !recvSinceCrash s 0 &&
         !@decide (ReachReadsB (M.code p) ((M.code p).entry 0))
           (Classical.propDecidable _)) := rfl
 
@@ -272,6 +271,7 @@ theorem f1_midCan_label_writeBack {M : CodeModel} {p : String} {h : Hw}
 
 theorem f1_midCan_label_drainDev {M : CodeModel} {p : String} {h : Hw}
     (s : List Ev) (lv : Nat) (v : Bool) :
-    (f1MB M p h).midCan s (some (.drainDev lv, v)) 0 = false := rfl
+    (f1MB M p h).midCan s (some (.drainDev lv, v)) 0 =
+      openInstr (fun _ => false) s 0 := rfl
 
 end Gabbro.Core.Goal.M1.FamB6
