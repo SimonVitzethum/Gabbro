@@ -216,7 +216,9 @@ def createdByIn (evs : List Ev) (d l : Nat) : Bool :=
 def zeroesIn (evs : List Ev) (l : Nat) : Option Ev → Bool
   | some (.alloc _ base size _ _ _ _ _ _ _ _) => decide (base ≤ l) && decide (l < base + size)
   | some (.allocFresh _ base size _ _ _ _ _ _ _ _ _) => decide (base ≤ l) && decide (l < base + size)
-  | some (.resetDev d) => createdByIn evs d l
+  | some (.resetDev d) => createdByIn (evs.takeWhile fun e => match e with
+      | .resetDev d' => d != d'
+      | _ => true) d l
   | some (.erase _ h) => coversIn evs h l
   | _ => false
 /-- The event `e` is a fault of the word `l`. -/
