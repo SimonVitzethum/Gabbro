@@ -162,7 +162,6 @@ theorem snoc_zero_durable {evs : List Ev} {e : Ev} {l : Loc} (hu : updatesIn (ev
   have hp : persistedIn (evs ++ [e]) l evs.length = true := by
     apply persistedIn_iff.mpr
     left
-    rw [get_snoc_eq]
     exact hz
   rw [length_snoc, lastWhere_succ, effIn_last, hu, hk, Bool.not_false, Bool.true_or, Bool.true_and, Bool.true_and, hp]
   rfl
@@ -176,7 +175,7 @@ theorem snoc_write_durable {evs : List Ev} {e : Ev} (hcov : CovInv evs) {l : Loc
     cases h : persistedIn (evs ++ [e]) l evs.length
     · rfl
     · rcases persistedIn_iff.mp h with hz' | ⟨p, hp1, hup, _, _⟩
-      · rw [get_snoc_eq, hz] at hz'
+      · rw [hz] at hz'
         cases hz'
       · rw [length_snoc] at hp1
         omega
@@ -216,7 +215,7 @@ theorem snoc_crash_visible {evs : List Ev} (hcov : CovInv evs) (l : Loc) :
     visibleUpdate dur (evs ++ [.crash]) l = durableUpdate dur evs l := by
   have hp : persistsIn (evs ++ [.crash]) l (some .crash) = false := rfl
   unfold durableUpdate
-  rw [visibleUpdate_eq dur, length_snoc, lastWhere_succ, effIn_last_false (evs := evs) (e := .crash) (l := l) (Or.inl rfl) (by unfold drainedAt; rw [get_snoc_eq]), Bool.false_and]
+  rw [visibleUpdate_eq dur, length_snoc, lastWhere_succ, effIn_last_false (evs := evs) (e := .crash) (l := l) (Or.inl (by simp only [updatesIn, zeroesIn, faultsIn, setsIn, get_snoc_eq])) (by unfold drainedAt; rw [get_snoc_eq]), Bool.false_and]
   refine lastWhere_congr fun v hv => ?_
   rw [effIn_snoc hcov hv]
   congr 1
@@ -245,7 +244,7 @@ theorem snoc_crash_visible {evs : List Ev} (hcov : CovInv evs) (l : Loc) :
 theorem snoc_crash_durable {evs : List Ev} (hcov : CovInv evs) (l : Loc) :
     durableUpdate dur (evs ++ [.crash]) l = durableUpdate dur evs l := by
   unfold durableUpdate
-  rw [length_snoc, lastWhere_succ, effIn_last_false (evs := evs) (e := .crash) (l := l) (Or.inl rfl) (by unfold drainedAt; rw [get_snoc_eq]), Bool.false_and]
+  rw [length_snoc, lastWhere_succ, effIn_last_false (evs := evs) (e := .crash) (l := l) (Or.inl (by simp only [updatesIn, zeroesIn, faultsIn, setsIn, get_snoc_eq])) (by unfold drainedAt; rw [get_snoc_eq]), Bool.false_and]
   exact lastWhere_congr fun v hv => by rw [effIn_snoc hcov hv, persistedIn_snoc hcov rfl hv]
 
 end Gabbro.Core.AB

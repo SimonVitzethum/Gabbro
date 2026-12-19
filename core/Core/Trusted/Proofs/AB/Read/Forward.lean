@@ -199,6 +199,8 @@ theorem origin_ctx {decl : Decl} {hw : Hw} {s : State} {r : Step} (h : Origin de
     | fault l v => exact absurd rfl hf
     | writeBack l => exact absurd rfl hf
     | alloc c base size label kind purpose dur layout exec shp => exact Or.inr ho.1
+    | allocFresh c base size label kind purpose dur layout exec shp content => exact Or.inr ho.1
+    | resetDev d => exact Or.inl ho.2.2.1
     | grant c d cap a => exact Or.inr ho.1
     | share c d cap => exact Or.inr ho.1
     | preempt c c' => exact Or.inr ho.1
@@ -211,6 +213,7 @@ theorem origin_ctx {decl : Decl} {hw : Hw} {s : State} {r : Step} (h : Origin de
     | touch c _ _ => exact Or.inl (hTb.1 c rfl).1
     | spec c _ _ _ _ => exact Or.inl (hTb.1 c rfl).1
     | noise _ => exact absurd rfl hf
+    | clockJump _ _ => exact absurd rfl hf
     | _ => cases hT
 
 /-- Every synchronisation edge of the reading of a code run that keeps confinement, outside clearance and
