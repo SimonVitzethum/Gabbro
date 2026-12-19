@@ -154,13 +154,29 @@ theorem sessWaitsGroupWitnessS {M : CodeModel} (hE : M.elaborate = elaborateText
       cases hcrash
   · intro hh
     cases hh
-  · intro p hp
+  · have hnotpend : ∀ k, k < 2 →
+        ¬ S.PendingAtEndS (fun k => M.simage (sessPair.getD k "")) (fun _ => S.genericOs)
+          (fun _ => hw) sessPairTrace k 0 := by
+      intro k hk hpend
+      obtain ⟨s, hrun, hmem⟩ := hpend
+      have htr : sessPairTrace k = sessTrace := by
+        simp only [sessPairTrace, hk, ↓reduceIte, if_true]
+      rw [htr] at hrun
+      cases hrun with
+      | cons _ hrest =>
+          cases hrest with
+          | cons _ hrest2 =>
+              cases hrest2 with
+              | nil =>
+                  simp only [sessState1, S.SState.start] at hmem
+                  exact List.not_mem_nil hmem
+    intro p hp
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hp
     rcases hp with rfl | rfl
-    · refine ⟨by show (0 : Nat) < 2; omega, (1, 0),
+    · refine ⟨by show (0 : Nat) < 2; omega, hnotpend 0 (by omega), (1, 0),
         List.mem_cons_of_mem _ (List.mem_singleton_self _),
         sessWaitsOnS hfA htA hfB htB hbuf (Or.inl ⟨rfl, rfl⟩)⟩
-    · refine ⟨by show (1 : Nat) < 2; omega, (0, 0), List.mem_cons_self,
+    · refine ⟨by show (1 : Nat) < 2; omega, hnotpend 1 (by omega), (0, 0), List.mem_cons_self,
         sessWaitsOnS hfA htA hfB htB hbuf (Or.inr ⟨rfl, rfl⟩)⟩
 
 /-- NV:171 over S for the session pair, under elaboration pinning, the session template
