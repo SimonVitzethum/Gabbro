@@ -29,6 +29,7 @@ theorem updatesIn_last {evs : List Ev} {e : Ev} {l : Loc} :
       | _ => setsIn (evs ++ [e]) l evs.length := by
   unfold updatesIn
   rw [get_snoc_eq]
+  cases e <;> rfl
 
 theorem zeroesIn_last {evs : List Ev} {e : Ev} {l : Loc} :
     zeroesIn (evs ++ [e]) l evs.length =
@@ -40,6 +41,7 @@ theorem zeroesIn_last {evs : List Ev} {e : Ev} {l : Loc} :
       | _ => false := by
   unfold zeroesIn
   rw [get_snoc_eq]
+  cases e <;> rfl
 
 theorem faultsIn_last {evs : List Ev} {e : Ev} {l : Loc} :
     faultsIn (evs ++ [e]) l evs.length =
@@ -48,6 +50,7 @@ theorem faultsIn_last {evs : List Ev} {e : Ev} {l : Loc} :
       | _ => false := by
   unfold faultsIn
   rw [get_snoc_eq]
+  cases e <;> rfl
 
 theorem vis_keep {s s' : State} {evs : List Ev} {e : Ev} (hv : VisInv s evs) (hcov : CovInv evs) {l : Loc}
     (hw : s'.word l = s.word l) (hd : s'.durable l = s.durable l)
@@ -113,7 +116,7 @@ theorem labels_step (s : State) (evs : List Ev) (r : Step) (b : Nat) :
       rw [if_pos rfl, if_pos (decide_eq_true rfl)]
       rfl
     · rw [if_neg hb, if_neg (fun h => hb (decide_eq_true_iff.mp h).symm)]
-  | alloc c base size label kind purpose dur layout exec shp content =>
+  | allocFresh c base size label kind purpose dur layout exec shp content =>
     show ((upd s.cells base _) b).map cellKey =
       if decide (base = b) = true then some (label, s.dom c, toCellKind kind exec) else _
     unfold upd
@@ -165,8 +168,6 @@ theorem keyFlowsInto_cellKey (cell : Cell) (owner : Domain) (label : Label) (kin
   simp only [Bool.and_eq_true, decide_eq_true_eq, Prod.mk.injEq, toCellKind_eq_iff]
   tauto
 
-/-- The reading counts the creation of a cell as the durable cell created again exactly when A keeps its
-    contents. -/
 /-- A step keeps the creator and extent `lastCreationAt` records for the cell at `b`, but a creation
     there, which records the creating context and extent. -/
 theorem creator_step (s : State) (evs : List Ev) (r : Step) (b : Nat) :
@@ -211,6 +212,8 @@ theorem creator_step (s : State) (evs : List Ev) (r : Step) (b : Nat) :
     cases s.cells b <;> rfl
   | _ => rfl
 
+/-- The reading counts the creation of a cell as the durable cell created again exactly when A keeps its
+    contents. -/
 theorem keepsIn_alloc {s : State} {evs : List Ev}
     (hl : ∀ b, (s.cells b).map cellKey = lastKeyAt evs b evs.length)
     (c : Ctx) (base size : Nat) (label : Label) (kind : Kind) (purpose dur : Nat)

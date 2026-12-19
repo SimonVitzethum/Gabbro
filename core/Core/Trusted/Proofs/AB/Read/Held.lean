@@ -234,7 +234,7 @@ theorem ticketStep_read {s : State} {evs : List Ev}
     exact Prod.ext rfl h2
   | resetDev d =>
     simp only [readStep, ticketStep, Step.apply]
-    exact Prod.ext (by rw [h1]) h2
+    exact Prod.ext (by rw [h1]; rfl) h2
   | _ =>
     simp only [readStep, Step.apply]
     exact Prod.ext h1 h2

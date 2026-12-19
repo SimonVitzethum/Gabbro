@@ -103,7 +103,8 @@ structure Execution.WellFormed (x : Execution) : Prop where
     ((∃ e, x.event i = some e) ∧ x.event j = some .crash) ∨
     (∃ c d h shp e, x.event i = some (.share c d h shp) ∧ x.event j = some e ∧ e.ctx = d) ∨
     ((∃ c h d shp, x.event i = some (.free c h d shp)) ∧
-      ∃ c b s g o l k p d ly shp, x.event j = some (.alloc c b s g o l k p d ly shp))
+      ∃ c b s g o l k p d ly shp, x.event j = some (.alloc c b s g o l k p d ly shp) ∨
+        ∃ c b s g o l k p d ly shp content, x.event j = some (.allocFresh c b s g o l k p d ly shp content))
       ∨
     (∃ c q m, x.event i = some (.ask c q) ∧ x.event j = some (.recv c m) ∧ m.qid = q) ∨
     (x.event i = some .crash ∧ ∃ e, x.event j = some e) ∨
