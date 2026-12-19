@@ -73,9 +73,11 @@ def probeTouchesEv (img : SImage) (os : Os) (p x : SEv) : Bool :=
     | _ => false
   | .trap _ => true
   | .crash => true
-  | .stopNow _ _ => match p with
+  | .stopNow j _ => match p with
     | .spec _ _ _ => true
     | .sampled (.buf ..) _ => true
+    | .sampled (.reg j' _) _ => j' == j
+    | .sampled (.flags j') _ => j' == j
     | _ => false
   | .restore => true
   | .sampled .. | .outsideRead .. | .undRead .. | .copyOut .. | .physObs .. | .flush _ _ | .offer .. => false

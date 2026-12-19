@@ -179,10 +179,10 @@ theorem k3_s_faultsMasked {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p
 theorem k3_s_sharesKept {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
     (hhw : M0.hwOkS p0 hw) : S.SharesKept (M0.simage p0) os hw := by
   refine ⟨?_, ?_⟩
-  · intro tr s k t d sh _ _ _ _ hshare
+  · intro tr s k t d sh _ _ _ _ _ hshare
     rw [p0_decl_fields.2.2.1 d] at hshare
     cases hshare
-  · intro b st lb _ _ _ _ n k t d sh _ _ hshare _
+  · intro b st lb _ _ _ _ n k t d sh _ _ _ hshare _
     rw [p0_decl_fields.2.2.1 d] at hshare
     cases hshare
 

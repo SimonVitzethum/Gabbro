@@ -11,7 +11,12 @@ public import Core.Trusted.Ideal
 
 namespace Gabbro.Core.S
 
-/-- The thread whose instruction, system call or flush an event is. -/
+/-- The thread whose instruction, system call or flush an event is. A `stopNow` is no thread's
+    instruction: it is attributed here to its victim (the thread it stands still), because this
+    attribution is who may step (`Enabled`, fairness and step counting: the scheduler owes the
+    `stopNow` to the victim, so a pending stop cannot be postponed for ever). `STrace.thread`
+    attributes the same step to the stopper instead, for program order; the two attributions are
+    deliberately different and are not interchangeable. -/
 def SEv.thread : SEv → Option Nat
   | .exec k _ => some k
   | .call k .. => some k

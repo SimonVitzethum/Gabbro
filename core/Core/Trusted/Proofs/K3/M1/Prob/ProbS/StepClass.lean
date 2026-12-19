@@ -97,7 +97,7 @@ theorem step_class {img : S.SImage} {tcode : List (S.SInstr × Option S.SOp)}
             hstopn)
       have hstoppednone : s.stopped os 0 tth = none := by
         show (match os.stops (tth.reg .rax) tth.args with
-          | some j => if j = 0 then none else (s.threads j).map fun u => (j, u)
+          | some j => if j = 0 then none else if decide (j ∈ List.map Prod.fst s.stopping) then none else (s.threads j).bind fun u => if u.done then none else some (j, u)
           | none => none) = none
         cases hst : os.stops (tth.reg .rax) tth.args with
         | none => rfl
@@ -112,7 +112,7 @@ theorem step_class {img : S.SImage} {tcode : List (S.SInstr × Option S.SOp)}
       · rw [hbuf', hbuf]
         rfl
       · show (match s.stopped os 0 tth with
-          | some (j, _) => j :: s.stopping | none => s.stopping) = []
+          | some (j, _) => (j, 0) :: s.stopping | none => s.stopping) = []
         rw [hstoppednone, hstop0]
   | flush hk _ _ hcodef _ _ =>
       obtain ⟨hk0, htt⟩ := hk_of_thread hk
@@ -169,7 +169,7 @@ theorem step_class {img : S.SImage} {tcode : List (S.SInstr × Option S.SOp)}
       rcases hcodef with h | h
       · exact absurd h ((regInstr_not_mem (hreg hicode)).2.2.1 _ _)
       · exact absurd h ((regInstr_not_mem (hreg hicode)).2.2.2 _ _)
-  | outsideOffer hk _ _ _ =>
+  | outsideOffer hk _ _ _ _ =>
       exact ⟨t, ht0, honly, hbuf, Or.inl rfl, Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, rfl⟩))), hstop0⟩
   | udTrap hk _ _ hbad _ =>
       obtain ⟨hk0, htt⟩ := hk_of_thread hk

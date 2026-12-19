@@ -24,7 +24,7 @@ theorem step_exec_jmp {img : S.SImage} {hw : S.SHw} (hbuf : hw.bufLimit = some 0
     {s : S.SState} {t : S.Thread} {target : Nat}
     (hth : s.threads 0 = some t) (hdone : t.done = false) (hblocked : t.blocked = false)
     (hbufT : t.buf = []) (hcode : img.code t.rip = some (.jmp target))
-    (hstopn : (0 : Nat) ∉ s.stopping) :
+    (hstopn : (0 : Nat) ∉ s.stopping.map Prod.fst) :
     S.SStep img.code S.genericOs hw s (.exec 0 t.rip) (stepState s { t with rip := target }) := by
   have hstep : S.SStep img.code S.genericOs hw s (.exec 0 t.rip)
       ⟨fun j => if j = 0 then some { t with rip := target } else s.threads j, s.mem, s.durable,
@@ -367,7 +367,7 @@ theorem cSeg_step {M : CodeModel} {hw : S.SHw} (hbuf : hw.bufLimit = some 0)
     (hfC : M.srules.forms p_sessC = [p_sessC])
     (htC : M.srules.template p_sessC = sessCTemplate)
     {s0 : S.SState} {t0 : S.Thread} (hth : s0.threads 0 = some t0)
-    (h0 : CLoopThreadInv t0) (hstop0 : (0 : Nat) ∉ s0.stopping) :
+    (h0 : CLoopThreadInv t0) (hstop0 : (0 : Nat) ∉ s0.stopping.map Prod.fst) :
     ∀ j, j < 13 → S.SStep (M.simage p_sessC).code S.genericOs hw
       (cSegStateAt hw s0 t0 j) (cSegEvAt hw t0 j) (cSegStateAt hw s0 t0 (j + 1)) := by
   obtain ⟨-, -, -, -, -, -, hc6, hc7, hc8, hc9, hc10, hc11, hc12, hc13, hc14, hc15, hc16⟩ :=
@@ -409,6 +409,7 @@ theorem cSeg_step {M : CodeModel} {hw : S.SHw} (hbuf : hw.bufLimit = some 0)
   · exact step_offer (hthj 3 (by omega)) (hdonebuf 3 (by omega)).1
       (by rw [hrip 3 (by omega)]; exact hc8)
       (by have h := (hreg 3 (by omega)).1; split at h <;> rename_i hc <;> first | exact h | exact absurd hc (by decide))
+      (by rw [hstopping _ (by omega)]; exact hstop0)
   · refine step_call_in hbuf (hthj 4 (by omega)) (hdonebuf 4 (by omega)).1
       cSegThreadAt_blocked_true.2 ?_
       (by rw [hrip 4 (by omega)]; exact hc8)
