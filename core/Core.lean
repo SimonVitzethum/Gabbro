@@ -114,6 +114,7 @@ public import Core.Trusted.Proofs.AB.Run.Steps
 public import Core.Trusted.Proofs.AB.Run.Induct
 public import Core.Trusted.Proofs.AB.Run.Between
 public import Core.Trusted.Proofs.AB.Run.Theorem
+public import Core.Trusted.Proofs.AB.Run.TheoremCache
 public import Core.Trusted.Proofs.AB.Run.TheoremMain
 public import Core.Trusted.Proofs.AB.Agree.Simple
 public import Core.Trusted.Proofs.AB.OnceCounts
