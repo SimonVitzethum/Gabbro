@@ -118,7 +118,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
           · rcases hflush with hio | hnotrev
             · right
               obtain ⟨r, _, c', via', cellU, hrlt, hstep, hloc', hgen', hcellU, hgenU, hszU, -, -, hfree, hnocr⟩ :=
-                devCache_mem_revoke (run := emitted CEv.emit es) p.1 (Nat.le_of_lt hpl) c cap.loc cap.gen sz hcache
+                devCache_mem_revoke (run := emitted CEv.emit es) p.1 (Nat.le_of_lt hpl) o cap.loc cap.gen sz hcache
               refine ⟨r, hrlt, ?_, ?_, ?_, ?_⟩
               · rcases hstep with hrevstep | ⟨d, shp, hfreestep⟩ | hquarstep
                 · exact Or.inr (Or.inr ⟨c', toHandle via', reading_at_step (s₀ := State.empty dom dR)
@@ -154,14 +154,14 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
                   obtain ⟨_, hs⟩ := reading_at (hev : (readRun (State.empty dom dR) [] (emitted CEv.emit es))[r]? = _)
                   obtain ⟨cap0, hr0, hh⟩ := readStep_revoke_inv hs.symm
                   have h1 : (emitted CEv.emit es)[r] = .revoke c'' cap0 :=
-                    Option.some.inj ((List.getElem?_eq_getElem (by omega : r < (emitted CEv.emit es).length)).symm.trans hr0)
+                    hr0
                   rw [h1] at hfreestep
                   cases hfreestep
                 · obtain ⟨c'', h'', hev⟩ := hrevk
                   obtain ⟨_, hs⟩ := reading_at (hev : (readRun (State.empty dom dR) [] (emitted CEv.emit es))[r]? = _)
                   obtain ⟨cap0, hr0, hh⟩ := readStep_revoke_inv hs.symm
                   have h1 : (emitted CEv.emit es)[r] = .revoke c'' cap0 :=
-                    Option.some.inj ((List.getElem?_eq_getElem (by omega : r < (emitted CEv.emit es).length)).symm.trans hr0)
+                    hr0
                   rw [h1] at hquarstep
                   cases hquarstep
             · left
@@ -187,7 +187,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
             rw [hgenU]
             exact he
           · obtain ⟨r, _, c', via', cellU, hrlt, hstep, hloc', hgen', hcellU, hgenU, hszU, -, -, -, -⟩ :=
-              devCache_mem_revoke (run := emitted CEv.emit es) p.1 (Nat.le_of_lt hpl) c cap.loc cap.gen sz hcache
+              devCache_mem_revoke (run := emitted CEv.emit es) p.1 (Nat.le_of_lt hpl) o cap.loc cap.gen sz hcache
             obtain ⟨a, c'', du, shp, _, he⟩ :=
               cells_created_kind dom (emitted CEv.emit es) r (by omega) cap.loc cellU hcellU
             refine ⟨a, c'', cellU.size, cellU.owner, cellU.label, toCellKind cellU.kind cellU.exec,
@@ -198,7 +198,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
               rw [← hgenU]
               exact he
             · rw [hszU]
-              exact ⟨hpg, fun hno _ _ => hno ⟨r, hrlt, by
+              exact ⟨hpg, fun hno _ _ => absurd ⟨r, hrlt, by
                 rcases hstep with hrevstep | ⟨d, shp2, hfreestep⟩ | hquarstep
                 · exact Or.inr (Or.inr ⟨c', toHandle via', reading_at_step (s₀ := State.empty dom dR)
                     ((List.getElem?_eq_getElem (by omega : r < (emitted CEv.emit es).length)).trans
@@ -208,7 +208,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
                       (congrArg some hfreestep)), hloc', hgen'⟩
                 · exact Or.inr (Or.inl ⟨c', toHandle via', reading_at_step (s₀ := State.empty dom dR)
                     ((List.getElem?_eq_getElem (by omega : r < (emitted CEv.emit es).length)).trans
-                      (congrArg some hquarstep)), hloc', hgen'⟩)⟩⟩
+                      (congrArg some hquarstep)), hloc', hgen'⟩)⟩ hno⟩
       | devWrite o via ev =>
         right
         right
@@ -239,7 +239,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
           · rcases hflush with hio | hnotrev
             · right
               obtain ⟨r, _, c', via', cellU, hrlt, hstep, hloc', hgen', hcellU, hgenU, hszU, -, -, hfree, hnocr⟩ :=
-                devCache_mem_revoke (run := emitted CEv.emit es) p.1 (Nat.le_of_lt hpl) c via.loc via.gen sz hcache
+                devCache_mem_revoke (run := emitted CEv.emit es) p.1 (Nat.le_of_lt hpl) o via.loc via.gen sz hcache
               refine ⟨r, hrlt, ?_, ?_, ?_, ?_⟩
               · rcases hstep with hrevstep | ⟨d, shp, hfreestep⟩ | hquarstep
                 · exact Or.inr (Or.inr ⟨c', toHandle via', reading_at_step (s₀ := State.empty dom dR)
@@ -275,14 +275,14 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
                   obtain ⟨_, hs⟩ := reading_at (hev : (readRun (State.empty dom dR) [] (emitted CEv.emit es))[r]? = _)
                   obtain ⟨cap0, hr0, hh⟩ := readStep_revoke_inv hs.symm
                   have h1 : (emitted CEv.emit es)[r] = .revoke c'' cap0 :=
-                    Option.some.inj ((List.getElem?_eq_getElem (by omega : r < (emitted CEv.emit es).length)).symm.trans hr0)
+                    hr0
                   rw [h1] at hfreestep
                   cases hfreestep
                 · obtain ⟨c'', h'', hev⟩ := hrevk
                   obtain ⟨_, hs⟩ := reading_at (hev : (readRun (State.empty dom dR) [] (emitted CEv.emit es))[r]? = _)
                   obtain ⟨cap0, hr0, hh⟩ := readStep_revoke_inv hs.symm
                   have h1 : (emitted CEv.emit es)[r] = .revoke c'' cap0 :=
-                    Option.some.inj ((List.getElem?_eq_getElem (by omega : r < (emitted CEv.emit es).length)).symm.trans hr0)
+                    hr0
                   rw [h1] at hquarstep
                   cases hquarstep
             · left
@@ -308,7 +308,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
             rw [hgenU]
             exact he
           · obtain ⟨r, _, c', via', cellU, hrlt, hstep, hloc', hgen', hcellU, hgenU, hszU, -, -, -, -⟩ :=
-              devCache_mem_revoke (run := emitted CEv.emit es) p.1 (Nat.le_of_lt hpl) c via.loc via.gen sz hcache
+              devCache_mem_revoke (run := emitted CEv.emit es) p.1 (Nat.le_of_lt hpl) o via.loc via.gen sz hcache
             obtain ⟨a, c'', du, shp, _, he⟩ :=
               cells_created_kind dom (emitted CEv.emit es) r (by omega) via.loc cellU hcellU
             refine ⟨a, c'', cellU.size, cellU.owner, cellU.label, toCellKind cellU.kind cellU.exec,
@@ -319,7 +319,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
               rw [← hgenU]
               exact he
             · rw [hszU]
-              exact ⟨hpg, fun hno _ _ => hno ⟨r, hrlt, by
+              exact ⟨hpg, fun hno _ _ => absurd ⟨r, hrlt, by
                 rcases hstep with hrevstep | ⟨d, shp2, hfreestep⟩ | hquarstep
                 · exact Or.inr (Or.inr ⟨c', toHandle via', reading_at_step (s₀ := State.empty dom dR)
                     ((List.getElem?_eq_getElem (by omega : r < (emitted CEv.emit es).length)).trans
@@ -329,7 +329,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
                       (congrArg some hfreestep)), hloc', hgen'⟩
                 · exact Or.inr (Or.inl ⟨c', toHandle via', reading_at_step (s₀ := State.empty dom dR)
                     ((List.getElem?_eq_getElem (by omega : r < (emitted CEv.emit es).length)).trans
-                      (congrArg some hquarstep)), hloc', hgen'⟩)⟩⟩
+                      (congrArg some hquarstep)), hloc', hgen'⟩)⟩ hno⟩
       | crash =>
         rw [hr] at hep
         exact Or.inr (Or.inr (Or.inr (Or.inl hep)))
