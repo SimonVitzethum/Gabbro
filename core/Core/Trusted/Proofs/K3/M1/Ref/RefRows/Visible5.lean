@@ -52,7 +52,7 @@ theorem v19_decl_decls : DeclsWellFormed v19 := by
     ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     ?_ ?_ ?_ ?_ ?_ ?_ ?_
-    (by simp only [v19D, List.filterMap_cons, List.filterMap_nil, DeclLine.key]; exact List.nodup_nil)
+    (by simp only [v19D, List.filterMap_cons, List.filterMap_nil, DeclLine.key]; exact List.nodup_cons.mpr ⟨List.not_mem_nil, List.nodup_nil⟩)
     ?_ ?_ ?_
     (fun s hs => Gabbro.Core.Goal.M1.RefAB.declareLine_printStmt (stop_textOk s hs)) <;>
     ((repeat intro) <;> simp_all only [v19D, List.mem_cons, List.mem_singleton,
@@ -68,7 +68,7 @@ theorem v19_decl_decls : DeclsWellFormed v19 := by
            simp_all only [hof, v19D, List.mem_cons, List.mem_singleton,
              List.not_mem_nil, or_false, false_or, exists_false, and_true, true_and,
              and_false, false_and, reduceCtorEq, eq_self_iff_true,
-             DeclLine.row.injEq, DeclLine.outside.injEq, DeclLine.session.injEq,
+             DeclLine.row.injEq, DeclLine.outside.injEq, DeclLine.session.injEq, DeclLine.os.injEq,
              List.length_cons, List.length_nil, List.sum_cons, List.sum_nil, List.mem_map,
              Option.some.injEq, exists_eq_left, exists_eq_right])
         | (intro w hw
@@ -282,10 +282,10 @@ theorem v20_decl_decls : DeclsWellFormed v20 := by
       simp only [v20D, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false,
         reduceCtorEq, false_or, DeclLine.session.injEq] at hts
       obtain ⟨rfl, rfl, rfl, rfl⟩ := hts
-      exact ⟨by omega, by omega, fun t ht => by
+      exact ⟨lt_of_lt_of_le (by omega) h512, lt_of_lt_of_le (by omega) h512, fun t ht => by
         simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at ht
         subst ht
-        exact ⟨by omega, by omega, by omega⟩⟩) ?_ ?_
+        exact ⟨lt_of_lt_of_le (by omega) h512, lt_of_lt_of_le (by omega) h512, lt_of_lt_of_le (by omega) h512⟩⟩) ?_ ?_
     ?_ ?_ ?_ ?_ ?_ ?_ ?_
     (by simp only [v20D, List.filterMap_cons, List.filterMap_nil, DeclLine.key]; exact List.nodup_cons.mpr ⟨List.not_mem_nil, List.nodup_nil⟩)
     ?_ ?_ ?_
