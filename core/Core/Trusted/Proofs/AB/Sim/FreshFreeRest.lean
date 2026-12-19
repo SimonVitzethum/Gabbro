@@ -68,7 +68,7 @@ theorem freshFree_append_erase {dom : Ctx → Domain} {dur : Option (Nat × Nat)
         rw [cellsAt_after dom domB run (readRun (State.empty dom dur) [] run).length (by
           rw [readRun_length]
           simp) via.loc]
-        simp only [readRun_length, List.length_nil, Nat.zero_add, List.take_all_of_le (Nat.le_refl _), hcell, Option.map_some, hgen]
+        simp only [readRun_length, List.length_nil, Nat.zero_add, List.take_of_length_le (Nat.le_refl _), hcell, Option.map_some, hgen]
       obtain ⟨a0, c₀, o₀, l₀, k₀, p₀, du₀, ly₀, shp₀, ha0, -, hev0⟩ :=
         cellsAt_some_creation (readRun (State.empty dom dur) [] run).length via.loc cell.size via.gen cell.state hcells
       constructor
@@ -91,22 +91,22 @@ theorem freshFree_append_erase {dom : Ctx → Domain} {dur : Option (Nat × Nat)
         · have hsizeeq : size = cell.size := by
             rcases hcr with ⟨c₂, du₂, ly₂, shp₂, hev2⟩ | ⟨c₂, du₂, ly₂, shp₂, cv₂, hev2⟩ <;>
               rcases hev0 with hev0 | ⟨cv0, hev0⟩
-            · have hev2' : (readRun (State.empty dom dur) [] run)[n]? =
-                  some (.alloc c₂ via.loc size via.gen owner label kind purpose du₂ ly₂ shp₂) := by
-                rw [← hpt n ha0]; exact hev2
+            · have hev2' : ((readRun (State.empty dom dur) [] run) ++
+                  [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.erase c via)])[n]? =
+                  some (.alloc c₂ via.loc size via.gen owner label kind purpose du₂ ly₂ shp₂) := hev2
               injection (hev2'.symm.trans hev0) with _ _ hsz
               exact hsz
-            · have hev2' : (readRun (State.empty dom dur) [] run)[n]? =
-                  some (.alloc c₂ via.loc size via.gen owner label kind purpose du₂ ly₂ shp₂) := by
-                rw [← hpt n ha0]; exact hev2
+            · have hev2' : ((readRun (State.empty dom dur) [] run) ++
+                  [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.erase c via)])[n]? =
+                  some (.alloc c₂ via.loc size via.gen owner label kind purpose du₂ ly₂ shp₂) := hev2
               injection (hev2'.symm.trans hev0)
-            · have hev2' : (readRun (State.empty dom dur) [] run)[n]? =
-                  some (.allocFresh c₂ via.loc size via.gen owner label kind purpose du₂ ly₂ shp₂ cv₂) := by
-                rw [← hpt n ha0]; exact hev2
+            · have hev2' : ((readRun (State.empty dom dur) [] run) ++
+                  [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.erase c via)])[n]? =
+                  some (.allocFresh c₂ via.loc size via.gen owner label kind purpose du₂ ly₂ shp₂ cv₂) := hev2
               injection (hev2'.symm.trans hev0)
-            · have hev2' : (readRun (State.empty dom dur) [] run)[n]? =
-                  some (.allocFresh c₂ via.loc size via.gen owner label kind purpose du₂ ly₂ shp₂ cv₂) := by
-                rw [← hpt n ha0]; exact hev2
+            · have hev2' : ((readRun (State.empty dom dur) [] run) ++
+                  [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.erase c via)])[n]? =
+                  some (.allocFresh c₂ via.loc size via.gen owner label kind purpose du₂ ly₂ shp₂ cv₂) := hev2
               injection (hev2'.symm.trans hev0) with _ _ hsz
               exact hsz
           omega
