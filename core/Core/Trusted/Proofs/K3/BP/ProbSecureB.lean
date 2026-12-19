@@ -78,9 +78,12 @@ theorem valid_pick_execsB {hw : Hw} {A : AdversaryB} {fresh : Bool}
   have hdraw : Drawable (rndBF fresh (M0.decl p0) (M0.initDom p0) hs (A hs)) d := by
     intro ws hw2
     cases fresh with
-    | false => simp only [rndBF] at hw2
+    | false =>
+      simp only [rndBF] at hw2
+      cases hw2
     | true =>
       simp only [Gabbro.Core.Goal.M1.ProbFresh.rndBF_true, rndB_none_p0 (M0.initDom p0) hs (A hs)] at hw2
+      cases hw2
   obtain ⟨h1, h2, h3⟩ := hvalid hs d hr hdraw
   have hfill : fillBF fresh (M0.initDom p0) hs (A hs) d = A hs := by
     cases fresh with
@@ -180,16 +183,16 @@ theorem ChainEqv.lastExec {hs hs' : List Execution} (h : ChainEqv hs hs') :
   rwa [List.take_of_length_le (le_refl _), List.take_of_length_le (le_of_eq h.1.symm)] at h2
 
 /-- The last execution of a nonempty reached chain is an execution of `p0`. -/
-theorem execsB_lastExec_of_reached {hw : Hw} {A : AdversaryB}
-    (hvalid : A.ValidF true (M0.execsB p0 hw) (M0.decl p0) (M0.initDom p0))
-    {hs : List Execution} (hr : ReachedBF true (M0.decl p0) (M0.initDom p0) A hs) (hne : hs ≠ []) :
+theorem execsB_lastExec_of_reached {hw : Hw} {A : AdversaryB} {fresh : Bool}
+    (hvalid : A.ValidF fresh (M0.execsB p0 hw) (M0.decl p0) (M0.initDom p0))
+    {hs : List Execution} (hr : ReachedBF fresh (M0.decl p0) (M0.initDom p0) A hs) (hne : hs ≠ []) :
     M0.execsB p0 hw (lastExec (M0.initDom p0) hs) := by
-  have hrG : ReachedG (rndB (M0.decl p0) (M0.initDom p0)) (fillB (M0.initDom p0)) A hs := hr
+  have hrG : ReachedG (rndBF fresh (M0.decl p0) (M0.initDom p0)) (fillBF fresh (M0.initDom p0)) A hs := hr
   cases hrG with
   | nil => exact (hne rfl).elim
   | step d hd hpre =>
-      simp only [rndB_none_p0, lastExec, List.getLast?_append, List.getLast?_singleton,
-        Option.some_or, Option.getD_some]
+      simp only [Gabbro.Core.Goal.M1.ProbFresh.rndBF_none_of p0_decl_probB.2.2.1, lastExec,
+        List.getLast?_append, List.getLast?_singleton, Option.some_or, Option.getD_some]
       exact (valid_pick_execsB hvalid hpre).2.2
 
 /-- Coupled reached chains have the same observation at every level. -/
@@ -269,7 +272,7 @@ theorem mem_coupled_of_bEventForm {x : Execution} {evs eh : List (Nat × Ev)} {N
 theorem pick_couple_p0 {hw : Hw} {fresh : Bool} (hrows : M0.rowsHold p0 hw) {ℓ : Nat} {A A' : AdversaryB}
     (hvalid : A.ValidF fresh (M0.execsB p0 hw) (M0.decl p0) (M0.initDom p0))
     (hvalid' : A'.ValidF fresh (M0.execsB p0 hw) (M0.decl p0) (M0.initDom p0))
-    (hsame : A.SameLowF true (M0.decl p0) (M0.initDom p0) ℓ (M0.lowObsB p0 hw ℓ) A')
+    (hsame : A.SameLowF fresh (M0.decl p0) (M0.initDom p0) ℓ (M0.lowObsB p0 hw ℓ) A')
     {hs hs' : List Execution} (hr : ReachedBF fresh (M0.decl p0) (M0.initDom p0) A hs)
     (hr' : ReachedBF fresh (M0.decl p0) (M0.initDom p0) A' hs') (hchain : ChainEqv hs hs') :
     ExecEqv (A hs) (A' hs') ∧ ChainEqv (hs ++ [A hs]) (hs' ++ [A' hs']) := by
@@ -427,10 +430,10 @@ theorem k3_probNoninterferentB {hw : Hw} (hrows : M0.rowsHold p0 hw) (ℓ : Nat)
             rw [← h1]
             exact ReachedG.step 0 hdraw hr
           have hreach1' : ReachedBF hw.freshRandom (M0.decl p0) (M0.initDom p0) A' (hs' ++ [A' hs']) := by
-            have h1 : (hs' ++ [match rndB (M0.decl p0) (M0.initDom p0) hs' (A' hs') with
-                | some _ => fillB (M0.initDom p0) hs' (A' hs') 0 | none => A' hs']) =
+            have h1 : (hs' ++ [match rndBF hw.freshRandom (M0.decl p0) (M0.initDom p0) hs' (A' hs') with
+                | some _ => fillBF hw.freshRandom (M0.initDom p0) hs' (A' hs') 0 | none => A' hs']) =
                 hs' ++ [A' hs'] := by
-              simp only [hrnd']
+              simp only [Gabbro.Core.Goal.M1.ProbFresh.rndBF_none_of hrandom]
             rw [← h1]
             exact ReachedG.step 0 hdraw' hr'
           simp only [expOfG, hrnd, hrnd']

@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.Ref.RefNamed5.Prob34Adv2
+public import Core.Trusted.Proofs.K3.M1.Prob.FreshDraw
 
 @[expose] public section
 
@@ -329,12 +330,12 @@ theorem adv34_valid {M : CodeModel} {h : Hw} {t : String} {b : Nat}
       apply fillB_adv34_recv
       rw [hlast, hn3, hv0]
     refine ⟨?_, ?_, ?_⟩
-    · rw [hlast, hn3, hv0, hfill]
+    · rw [Gabbro.Core.Goal.M1.ProbFresh.fillBF_true, hlast, hn3, hv0, hfill]
       apply x34_extends_of_agree
       intro i hi
       exact ev34val_indep (by omega) (fun hs => by omega) d
-    · simp only [hfill, hlast, x34_size, hn3]
-    · rw [hfill]
+    · simp only [Gabbro.Core.Goal.M1.ProbFresh.fillBF_true, hfill, hlast, x34_size, hn3]
+    · rw [Gabbro.Core.Goal.M1.ProbFresh.fillBF_true, hfill]
       exact hexecs d 4 (Nat.lt_of_lt_of_le hd2 two_pow64_ge_two)
   · have hfill : fillB (fun _ => 0) hh (adv34 0 (fun _ => 0) hh) d =
         adv34 0 (fun _ => 0) hh := by
@@ -351,10 +352,10 @@ theorem adv34_valid {M : CodeModel} {h : Hw} {t : String} {b : Nat}
     have happ : adv34 0 (fun _ => 0) hh = x34 v (hh.length + 1) :=
       adv34_x34_gen (fun hm => absurd hm hn3) hlast
     refine ⟨?_, ?_, ?_⟩
-    · rw [hlast, hfill, happ]
+    · rw [Gabbro.Core.Goal.M1.ProbFresh.fillBF_true, hlast, hfill, happ]
       exact x34_extends_succ v hh.length
-    · rw [hfill, happ, hlast, x34_size, x34_size]
-    · rw [hfill, happ]
+    · rw [Gabbro.Core.Goal.M1.ProbFresh.fillBF_true, hfill, happ, hlast, x34_size, x34_size]
+    · rw [Gabbro.Core.Goal.M1.ProbFresh.fillBF_true, hfill, happ]
       exact hexecs v _ hvlt
 
 theorem adv34_once {decl : Decl} (hrand : decl.random 0 = [1, 1]) :
