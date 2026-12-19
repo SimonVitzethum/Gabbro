@@ -53,7 +53,7 @@ theorem k3m1_spawnjoin_execsAB {M : CodeModel} (hE : M.elaborate = elaborateText
   have hag : RunGuarantees (M.decl p_spawnjoin) (M.start p_spawnjoin) (emitted CEv.emit es) h :=
     (k3m1_spawnjoin_aGuarantees hE hrows hfaults hcpu hr).1
   have hexec : ExecutionOf (M.code p_spawnjoin) h (M.decl p_spawnjoin).outside
-      (M.decl p_spawnjoin).device (M.initDom p_spawnjoin) (Execution.ofList
+      (M.decl p_spawnjoin).device (M.decl p_spawnjoin).clearance (M.initDom p_spawnjoin) (Execution.ofList
         (AB.readRun (M.start p_spawnjoin) [] (emitted CEv.emit es)) (M.initDom p_spawnjoin)
         (durableOfText p_spawnjoin)) :=
     AB.aRunsAreBExecutions (M.code p_spawnjoin) (M.decl p_spawnjoin) h (M.initDom p_spawnjoin)
