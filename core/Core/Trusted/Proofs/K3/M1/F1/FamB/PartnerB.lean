@@ -101,10 +101,10 @@ theorem allocOrd_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x : Execu
       rfl
     rcases hφ j e with h1 | ⟨c0, m, m', he, h2, -, -, -⟩
     · rw [h1] at hev
-      rw [hev, hj]
-    · rw [he] at hev ⊢
+      rw [hev]
+    · subst he
       rw [h2] at hev
-      rw [hev, he]
+      rw [hev, hj]
 
 theorem shapeAt_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x : Execution) (k : Nat) :
     (recvMap φ x).shapeAt k = x.shapeAt k := by
@@ -113,7 +113,8 @@ theorem shapeAt_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x : Execut
   | succ k ih =>
     cases hk : x.event k with
     | none =>
-      simp only [Execution.shapeAt, recvMap, hk, Option.map_none, ih]
+      have hev : (recvMap φ x).event k = none := by simp [recvMap, hk]
+      simp only [Execution.shapeAt, hev, hk, ih]
     | some e =>
       have hev : (recvMap φ x).event k = some (φ k e) := by
         show (x.event k).map (φ k) = some (φ k e)
@@ -122,7 +123,7 @@ theorem shapeAt_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x : Execut
       rcases hφ k e with h1 | ⟨c, m, m', he, h2, -, -, -⟩
       · rw [h1] at hev
         simp only [Execution.shapeAt, hev, hk, ih]
-      · rw [he] at hev ⊢
+      · subst he
         rw [h2] at hev
         simp only [Execution.shapeAt, hev, hk, h2, ih]
 
@@ -235,12 +236,12 @@ theorem sw_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x : Execution) 
   simp only [Gabbro.Core.Axiomatic.Sw]
   constructor <;> intro h
   · rcases h with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi1, hi2, hw, hr, ha, hrf, hloc, hlt⟩ |
-      h | ⟨c, c', d, e, hlt, hi1, hi2, hctx, hof⟩ | ⟨c, c', hi1, hi2, hlt⟩ |
-      ⟨hlt, (⟨c, c', hs, e, hjpre, hi2, hcases⟩ | ⟨c0, c1, hs, c2, hi1, hi2⟩)⟩ |
-      ⟨hh, e, a, d, c, h2, hi1, hi2, hb, hg, hlt, hncrash, hctxne, hnospawn⟩ |
-      ⟨hh, e, c, h2, hi1, hi2, hb, hg, hlt, hncrash, hctxne, hnospawn⟩ |
-      ⟨hh, cg, ddg, ag, shpg, c, h2, hi1, hi2, hb, hg, hlt, hncrash, hctxne, hnospawn⟩ |
-      ⟨hh, csh, ddsh, shpsh, c, h2, hi1, hi2, hb, hg, hlt, hncrash, hctxne, hnospawn⟩
+      h | ⟨c, c', d, e, hlt, hi1, hi2, hctx, hof⟩ | ⟨c, c', _shp, hi1, hi2, hlt⟩ |
+      ⟨hlt, (⟨c, c', hs, e, _shp, hjpre, hi2, hcases⟩ | ⟨c0, c1, hs, c2, hi1, hi2⟩)⟩ |
+      ⟨hh, e, a, d, c, h2, _shp, hi1, hi2, hb, hg, hlt, hncrash, hctxne, hnospawn⟩ |
+      ⟨hh, e, c, h2, _shp, hi1, hi2, hb, hg, hlt, hncrash, hctxne, hnospawn⟩ |
+      ⟨hh, cg, ddg, ag, shpg, c, h2, _shp2, hi1, hi2, hb, hg, hlt, hncrash, hctxne, hnospawn⟩ |
+      ⟨hh, csh, ddsh, shpsh, c, h2, _shp2, hi1, hi2, hb, hg, hlt, hncrash, hctxne, hnospawn⟩
     · exact Or.inl ⟨h1, e1, a1, d1, h2, e2, a2, d2, (hacc i h1 e1 a1 d1).mp hi1,
         (hacc j h2 e2 a2 d2).mp hi2, hw, hr, ha, hrf, hloc, hlt⟩
     · exact Or.inr (Or.inl h)
@@ -252,7 +253,7 @@ theorem sw_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x : Execution) 
         exact hof
     · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨c, c', (hend i c' _).mp hi1, (hjoin j c c').mp hi2, hlt⟩)))
     · obtain ⟨e0, hj, rfl⟩ := recvMap_event_preimage hi2
-      refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hlt, Or.inl ⟨c, c', hs, e0,
+      refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hlt, Or.inl ⟨c, c', hs, e0, _,
         (hpre j c c' hs _).mp hjpre, hj, ?_⟩⟩))))
       rcases hcases with ⟨hctx, hof⟩ | ⟨c1, hh, a, shp, hge⟩ | ⟨c1, hh, shp, hge⟩
       · refine Or.inl ⟨?_, ?_⟩
@@ -280,29 +281,29 @@ theorem sw_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x : Execution) 
         exact hge
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hlt, Or.inr ⟨c0, c1, hs, c2,
         (hpre i c0 c1 hs _).mp hi1, (hjoin j c2 c1).mp hi2⟩⟩))))
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hh, e, a, d, c, h2,
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hh, e, a, d, c, h2, _,
         (hacc i hh e a d).mp hi1, (hrev j c h2 _).mp hi2, hb, hg, hlt,
         fun k k1 k2 hev => hncrash k k1 k2 ((hcr k).mpr hev), hctxne,
         fun ⟨s, c0, d0, hsj, hev⟩ => hnospawn ⟨s, c0, d0, hsj, (hspawn s c0 e.ctx d0).mpr hev⟩⟩)))))
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hh, e, c, h2,
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hh, e, c, h2, _,
         (hdev i hh e).mp hi1, (hrev j c h2 _).mp hi2, hb, hg, hlt,
         fun k k1 k2 hev => hncrash k k1 k2 ((hcr k).mpr hev), hctxne,
         fun ⟨s, c0, d0, hsj, hev⟩ => hnospawn ⟨s, c0, d0, hsj, (hspawn s c0 e.ctx d0).mpr hev⟩⟩))))))
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hh, cg, ddg, ag, shpg, c, h2,
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hh, cg, ddg, ag, shpg, c, h2, _,
         (hgrant i cg ddg hh ag shpg).mp hi1, (hrev j c h2 _).mp hi2, hb, hg, hlt,
         fun k k1 k2 hev => hncrash k k1 k2 ((hcr k).mpr hev), hctxne,
         fun ⟨s, c0, d0, hsj, hev⟩ => hnospawn ⟨s, c0, d0, hsj, (hspawn s c0 cg d0).mpr hev⟩⟩)))))))
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨hh, csh, ddsh, shpsh, c, h2,
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨hh, csh, ddsh, shpsh, c, h2, _,
         (hshare i csh ddsh hh shpsh).mp hi1, (hrev j c h2 _).mp hi2, hb, hg, hlt,
         fun k k1 k2 hev => hncrash k k1 k2 ((hcr k).mpr hev), hctxne,
         fun ⟨s, c0, d0, hsj, hev⟩ => hnospawn ⟨s, c0, d0, hsj, (hspawn s c0 csh d0).mpr hev⟩⟩)))))))
   · rcases h with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi1, hi2, hw, hr, ha, hrf, hloc, hlt⟩ |
-      h | ⟨c, c', d, e, hlt, hi1, hi2, hctx, hof⟩ | ⟨c, c', hi1, hi2, hlt⟩ |
-      ⟨hlt, (⟨c, c', hs, e, hjpre, hi2, hcases⟩ | ⟨c0, c1, hs, c2, hi1, hi2⟩)⟩ |
-      ⟨hh, e, a, d, c, h2, hi1, hi2, hb, hg, hlt, hncrash, hctxne, hnospawn⟩ |
-      ⟨hh, e, c, h2, hi1, hi2, hb, hg, hlt, hncrash, hctxne, hnospawn⟩ |
-      ⟨hh, cg, ddg, ag, shpg, c, h2, hi1, hi2, hb, hg, hlt, hncrash, hctxne, hnospawn⟩ |
-      ⟨hh, csh, ddsh, shpsh, c, h2, hi1, hi2, hb, hg, hlt, hncrash, hctxne, hnospawn⟩
+      h | ⟨c, c', d, e, hlt, hi1, hi2, hctx, hof⟩ | ⟨c, c', _shp, hi1, hi2, hlt⟩ |
+      ⟨hlt, (⟨c, c', hs, e, _shp, hjpre, hi2, hcases⟩ | ⟨c0, c1, hs, c2, hi1, hi2⟩)⟩ |
+      ⟨hh, e, a, d, c, h2, _shp, hi1, hi2, hb, hg, hlt, hncrash, hctxne, hnospawn⟩ |
+      ⟨hh, e, c, h2, _shp, hi1, hi2, hb, hg, hlt, hncrash, hctxne, hnospawn⟩ |
+      ⟨hh, cg, ddg, ag, shpg, c, h2, _shp2, hi1, hi2, hb, hg, hlt, hncrash, hctxne, hnospawn⟩ |
+      ⟨hh, csh, ddsh, shpsh, c, h2, _shp2, hi1, hi2, hb, hg, hlt, hncrash, hctxne, hnospawn⟩
     · exact Or.inl ⟨h1, e1, a1, d1, h2, e2, a2, d2, (hacc i h1 e1 a1 d1).mpr hi1,
         (hacc j h2 e2 a2 d2).mpr hi2, hw, hr, ha, hrf, hloc, hlt⟩
     · exact Or.inr (Or.inl h)
@@ -315,7 +316,7 @@ theorem sw_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x : Execution) 
       · rw [recvOnly_ofHw hφ]
         exact hof
     · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨c, c', (hend i c' _).mpr hi1, (hjoin j c c').mpr hi2, hlt⟩)))
-    · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hlt, Or.inl ⟨c, c', hs, φ i e,
+    · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hlt, Or.inl ⟨c, c', hs, φ i e, _,
         (hpre j c c' hs _).mpr hjpre, ?_, ?_⟩⟩))))
       · show (x.event i).map (φ i) = some (φ i e)
         rw [hi2]
@@ -338,19 +339,19 @@ theorem sw_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x : Execution) 
           exact hge
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hlt, Or.inr ⟨c0, c1, hs, c2,
         (hpre i c0 c1 hs _).mpr hi1, (hjoin j c2 c1).mpr hi2⟩⟩))))
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hh, e, a, d, c, h2,
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hh, e, a, d, c, h2, _,
         (hacc i hh e a d).mpr hi1, (hrev j c h2 _).mpr hi2, hb, hg, hlt,
         fun k k1 k2 hev => hncrash k k1 k2 ((hcr k).mp hev), hctxne,
         fun ⟨s, c0, d0, hsj, hev⟩ => hnospawn ⟨s, c0, d0, hsj, (hspawn s c0 e.ctx d0).mp hev⟩⟩)))))
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hh, e, c, h2,
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hh, e, c, h2, _,
         (hdev i hh e).mpr hi1, (hrev j c h2 _).mpr hi2, hb, hg, hlt,
         fun k k1 k2 hev => hncrash k k1 k2 ((hcr k).mp hev), hctxne,
         fun ⟨s, c0, d0, hsj, hev⟩ => hnospawn ⟨s, c0, d0, hsj, (hspawn s c0 e.ctx d0).mp hev⟩⟩))))))
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hh, cg, ddg, ag, shpg, c, h2,
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hh, cg, ddg, ag, shpg, c, h2, _,
         (hgrant i cg ddg hh ag shpg).mpr hi1, (hrev j c h2 _).mpr hi2, hb, hg, hlt,
         fun k k1 k2 hev => hncrash k k1 k2 ((hcr k).mp hev), hctxne,
         fun ⟨s, c0, d0, hsj, hev⟩ => hnospawn ⟨s, c0, d0, hsj, (hspawn s c0 cg d0).mp hev⟩⟩)))))))
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨hh, csh, ddsh, shpsh, c, h2,
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨hh, csh, ddsh, shpsh, c, h2, _,
         (hshare i csh ddsh hh shpsh).mpr hi1, (hrev j c h2 _).mpr hi2, hb, hg, hlt,
         fun k k1 k2 hev => hncrash k k1 k2 ((hcr k).mp hev), hctxne,
         fun ⟨s, c0, d0, hsj, hev⟩ => hnospawn ⟨s, c0, d0, hsj, (hspawn s c0 csh d0).mp hev⟩⟩)))))))
