@@ -168,8 +168,8 @@ def BufferFair (w : Wiring) (n : Nat) (state : Nat → (Nat → CSys) × Buffer)
   ∀ t k j c m i, i < (state t).2.count (k, j, c, m) →
     (∃ s, t ≤ s ∧ (label s k = some (.env .crash) ∨ label s j = some (.env .crash))) ∨
     (∃ s, t ≤ s ∧ (state (s + 1)).2.count (k, j, c, m) < (state s).2.count (k, j, c, m) ∧
-      ¬ ∃ m', label s j = some (.env (.recv c m')) ∧ m'.qid = m.qid ∧
-        m'.payload = m.payload ∧ (state (s + 1)).2 = (state s).2.erase (k, j, c, m) ∧
+      (¬ ∃ m', label s j = some (.env (.recv c m')) ∧ m'.qid = m.qid ∧
+        m'.payload = m.payload ∧ (state (s + 1)).2 = (state s).2.erase (k, j, c, m)) ∧
       (state (s + 1)).2.count (k, j, c, m) ≤ (state t).2.count (k, j, c, m) - 1 - i) ∨
     (∃ t', t ≤ t' ∧ (∃ m', label t' j = some (.env (.recv c m')) ∧ m'.qid = m.qid ∧
       m'.payload = m.payload) ∧ (state (t' + 1)).2 = (state t').2.erase (k, j, c, m) ∧
