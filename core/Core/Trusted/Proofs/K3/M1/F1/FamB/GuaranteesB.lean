@@ -269,7 +269,7 @@ theorem f1_bGuarantees {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : 
       fun j c c' hs hi => (hno_preempt j c c' hs hi).elim⟩
   · intro i j c c' l r r' hi
     exact (hno_lockAcquire i c l r hi).elim
-  · refine ⟨fun i j hh e a d c hh' hi => (hno_access i hh e a d hi).elim, ?_, ?_, ?_⟩
+  · refine ⟨fun i j hh e a d c hh' hi => (hno_access i hh e a d hi).elim, ?_, ?_, ?_, ?_, ?_⟩
     · intro i j e l _ _ _ _ hi hlm
       rcases hform i e hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
         ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l2, heq⟩ | ⟨l, heq⟩ <;>
@@ -284,13 +284,17 @@ theorem f1_bGuarantees {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : 
         ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l2, heq⟩ | ⟨l, heq⟩ <;>
         rw [heq] at hlm <;> rcases hlm with hu | hu <;>
         simp only [Ev.ReadsMem, Ev.WritesMem] at hu
+    · intro i j hh e c hh' hi _ _ _
+      exact (hno_devWrite i hh e hi).elim
+    · intro i j l w hh' e' c hh hi _ hnew _
+      exact absurd hnew.1 (hno_devWrite w hh' e')
   · refine ⟨?_, ?_⟩
     · intro i e c hh hi huse
       rcases hform i e hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
         ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;>
         first | (rw [heq] at huse <;> rcases huse with hu | ⟨d, a, shp, hu⟩ | ⟨d, shp, hu⟩ <;> cases hu) | (rcases huse with hu | ⟨d, a, shp, hu⟩ | ⟨d, shp, hu⟩ <;> cases hu)
     · intro a base size gen owner label kind purpose b n _ hdur
-      rw [hx.2.1, hdurable] at hdur
+      rw [hdurable] at hdur
       cases hdur
   · refine ⟨fun i c d hi => (hno_switch i c d hi).elim,
       fun i c c' d hi => (hno_spawn i c c' d hi).elim⟩
