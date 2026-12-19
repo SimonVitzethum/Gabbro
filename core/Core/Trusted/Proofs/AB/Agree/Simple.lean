@@ -147,16 +147,16 @@ theorem agree_typed {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.em
         show some (Ev.allocFresh c' via.loc cell.size cell.gen cell.owner cell.label (toCellKind cell.kind cell.exec) cell.purpose du cell.layout shp' cv) =
           some (Ev.allocFresh c' via.loc cell.size via.gen cell.owner cell.label (toCellKind cell.kind cell.exec) cell.purpose du cell.layout shp' cv)
         rw [hgen]
-    refine ⟨n, ?_⟩
-    refine ⟨c', ?_⟩
-    refine ⟨cell.size, ?_⟩
-    refine ⟨cell.owner, ?_⟩
-    refine ⟨cell.label, ?_⟩
-    refine ⟨toCellKind cell.kind cell.exec, ?_⟩
-    refine ⟨cell.purpose, ?_⟩
-    refine ⟨du, ?_⟩
-    refine ⟨cell.layout, ?_⟩
-    refine ⟨shp', ?_⟩
+    refine Exists.intro n ?_
+    refine Exists.intro c' ?_
+    refine Exists.intro cell.size ?_
+    refine Exists.intro cell.owner ?_
+    refine Exists.intro cell.label ?_
+    refine Exists.intro (toCellKind cell.kind cell.exec) ?_
+    refine Exists.intro cell.purpose ?_
+    refine Exists.intro du ?_
+    refine Exists.intro cell.layout ?_
+    refine Exists.intro shp' ?_
     apply And.intro hCreated
     apply And.intro hnlt
     apply And.intro hlo
