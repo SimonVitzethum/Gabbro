@@ -22,21 +22,21 @@ open Gabbro.Core.Ref
 /-- An allowed step at `p_spawnjoin` is no access. -/
 theorem sj_allowed_ne_access {r : Step} (hr : SjAllowedStep r) {c : Ctx} {cap : Cap} {ev : Event}
     {a : Option Msg} {d : Nat} : r ≠ .access c cap ev a d := by
-  rcases hr with rfl | rfl | rfl | rfl | ⟨c₁, d₁, rd, rfl, -⟩ | ⟨c₁, cell, w, rfl, -⟩ |
+  rcases hr with rfl | rfl | rfl | ⟨_shp, rfl⟩ | ⟨c₁, d₁, rd, rfl, -⟩ | ⟨c₁, cell, w, rfl, -⟩ |
     ⟨c₁, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c₁, pc, n, cell, w, sc, ds, rfl, -⟩ |
     ⟨cell, w, rfl⟩ <;> intro h <;> cases h
 
 /-- An allowed step at `p_spawnjoin` is no wrap. -/
 theorem sj_allowed_ne_wrap {r : Step} (hr : SjAllowedStep r) {c : Ctx} {key : Cap} {dest : Loc} :
     r ≠ .wrap c key dest := by
-  rcases hr with rfl | rfl | rfl | rfl | ⟨c₁, d₁, rd, rfl, -⟩ | ⟨c₁, cell, w, rfl, -⟩ |
+  rcases hr with rfl | rfl | rfl | ⟨_shp, rfl⟩ | ⟨c₁, d₁, rd, rfl, -⟩ | ⟨c₁, cell, w, rfl, -⟩ |
     ⟨c₁, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c₁, pc, n, cell, w, sc, ds, rfl, -⟩ |
     ⟨cell, w, rfl⟩ <;> intro h <;> cases h
 
 /-- An allowed step at `p_spawnjoin` is no constant-time comparison. -/
 theorem sj_allowed_ne_ctEq {r : Step} (hr : SjAllowedStep r) {c : Ctx} {a b : Cap} {d : Nat} :
     r ≠ .ctEq c a b d := by
-  rcases hr with rfl | rfl | rfl | rfl | ⟨c₁, d₁, rd, rfl, -⟩ | ⟨c₁, cell, w, rfl, -⟩ |
+  rcases hr with rfl | rfl | rfl | ⟨_shp, rfl⟩ | ⟨c₁, d₁, rd, rfl, -⟩ | ⟨c₁, cell, w, rfl, -⟩ |
     ⟨c₁, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c₁, pc, n, cell, w, sc, ds, rfl, -⟩ |
     ⟨cell, w, rfl⟩ <;> intro h <;> cases h
 
@@ -44,41 +44,41 @@ theorem sj_allowed_ne_ctEq {r : Step} (hr : SjAllowedStep r) {c : Ctx} {a b : Ca
 theorem sj_allowed_ne_crypto {r : Step} (hr : SjAllowedStep r) {c : Ctx} {key : Cap}
     {n : Option Loc} {p : Nat} {al : Option Msg} {d : Nat} :
     r ≠ .crypto c key n p al d := by
-  rcases hr with rfl | rfl | rfl | rfl | ⟨c₁, d₁, rd, rfl, -⟩ | ⟨c₁, cell, w, rfl, -⟩ |
+  rcases hr with rfl | rfl | rfl | ⟨_shp, rfl⟩ | ⟨c₁, d₁, rd, rfl, -⟩ | ⟨c₁, cell, w, rfl, -⟩ |
     ⟨c₁, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c₁, pc, n, cell, w, sc, ds, rfl, -⟩ |
     ⟨cell, w, rfl⟩ <;> intro h <;> cases h
 
 /-- An allowed step at `p_spawnjoin` is no erasure. -/
 theorem sj_allowed_ne_erase {r : Step} (hr : SjAllowedStep r) {c : Ctx} {via : Cap} :
     r ≠ .erase c via := by
-  rcases hr with rfl | rfl | rfl | rfl | ⟨c₁, d₁, rd, rfl, -⟩ | ⟨c₁, cell, w, rfl, -⟩ |
+  rcases hr with rfl | rfl | rfl | ⟨_shp, rfl⟩ | ⟨c₁, d₁, rd, rfl, -⟩ | ⟨c₁, cell, w, rfl, -⟩ |
     ⟨c₁, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c₁, pc, n, cell, w, sc, ds, rfl, -⟩ |
     ⟨cell, w, rfl⟩ <;> intro h <;> cases h
 
 /-- An allowed step at `p_spawnjoin` is no lock acquisition. -/
 theorem sj_allowed_ne_lockAcquire {r : Step} (hr : SjAllowedStep r) {c : Ctx} {l : Nat}
     {rk : Nat} : r ≠ .lockAcquire c l rk := by
-  rcases hr with rfl | rfl | rfl | rfl | ⟨c₁, d₁, rd, rfl, -⟩ | ⟨c₁, cell, w, rfl, -⟩ |
+  rcases hr with rfl | rfl | rfl | ⟨_shp, rfl⟩ | ⟨c₁, d₁, rd, rfl, -⟩ | ⟨c₁, cell, w, rfl, -⟩ |
     ⟨c₁, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c₁, pc, n, cell, w, sc, ds, rfl, -⟩ |
     ⟨cell, w, rfl⟩ <;> intro h <;> cases h
 
 /-- An allowed step at `p_spawnjoin` switches no domain. -/
 theorem sj_allowed_ne_switchDomain {r : Step} (hr : SjAllowedStep r) {c : Ctx} {d : Domain} :
     r ≠ .switchDomain c d shp := by
-  rcases hr with rfl | rfl | rfl | rfl | ⟨c₁, d₁, rd, rfl, -⟩ | ⟨c₁, cell, w, rfl, -⟩ |
+  rcases hr with rfl | rfl | rfl | ⟨_shp, rfl⟩ | ⟨c₁, d₁, rd, rfl, -⟩ | ⟨c₁, cell, w, rfl, -⟩ |
     ⟨c₁, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c₁, pc, n, cell, w, sc, ds, rfl, -⟩ |
     ⟨cell, w, rfl⟩ <;> intro h <;> cases h
 
 /-- An allowed step at `p_spawnjoin` requires no point. -/
 theorem sj_allowed_ne_require {r : Step} (hr : SjAllowedStep r) {c : Ctx} {p : Nat} :
     r ≠ .require c p := by
-  rcases hr with rfl | rfl | rfl | rfl | ⟨c₁, d₁, rd, rfl, -⟩ | ⟨c₁, cell, w, rfl, -⟩ |
+  rcases hr with rfl | rfl | rfl | ⟨_shp, rfl⟩ | ⟨c₁, d₁, rd, rfl, -⟩ | ⟨c₁, cell, w, rfl, -⟩ |
     ⟨c₁, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c₁, pc, n, cell, w, sc, ds, rfl, -⟩ |
     ⟨cell, w, rfl⟩ <;> intro h <;> cases h
 
 /-- An allowed step at `p_spawnjoin` uses no handle. -/
 theorem sj_allowed_capUsed_none {r : Step} (hr : SjAllowedStep r) : r.capUsed = none := by
-  rcases hr with rfl | rfl | rfl | rfl | ⟨c₁, d₁, rd, rfl, -⟩ | ⟨c₁, cell, w, rfl, -⟩ |
+  rcases hr with rfl | rfl | rfl | ⟨_shp, rfl⟩ | ⟨c₁, d₁, rd, rfl, -⟩ | ⟨c₁, cell, w, rfl, -⟩ |
     ⟨c₁, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c₁, pc, n, cell, w, sc, ds, rfl, -⟩ |
     ⟨cell, w, rfl⟩ <;> rfl
 
@@ -99,7 +99,7 @@ theorem sj_allowed_bind_capUsed_false {run : Run} (hallowed : ∀ r ∈ run, SjA
 /-- An allowed step at `p_spawnjoin` writes no word by wrapping. -/
 theorem sj_allowed_not_writesMem {r : Step} (hr : SjAllowedStep r) {l : Loc} :
     ¬ r.WritesMem l := by
-  rcases hr with rfl | rfl | rfl | rfl | ⟨c₁, d₁, rd, rfl, -⟩ | ⟨c₁, cell, w, rfl, -⟩ |
+  rcases hr with rfl | rfl | rfl | ⟨_shp, rfl⟩ | ⟨c₁, d₁, rd, rfl, -⟩ | ⟨c₁, cell, w, rfl, -⟩ |
     ⟨c₁, m, rfl, -, -, -⟩ | rfl | ⟨l₁, rfl⟩ | ⟨c₁, pc, n, cell, w, sc, ds, rfl, -⟩ |
     ⟨cell, w, rfl⟩ <;> intro h <;> exact h
 
@@ -121,7 +121,7 @@ theorem sj_cells_none_after {init : State} (hinit : ∀ l, init.cells l = none) 
     have hr := hallowed r List.mem_cons_self
     have hcells' : ∀ x, (r.apply init).cells x = none := by
       intro x
-      rcases hr with rfl | rfl | rfl | rfl | ⟨c₁, d₁, rd, rfl, -⟩ | ⟨c₁, cell, w, rfl, -⟩ |
+      rcases hr with rfl | rfl | rfl | ⟨_shp, rfl⟩ | ⟨c₁, d₁, rd, rfl, -⟩ | ⟨c₁, cell, w, rfl, -⟩ |
         ⟨c₁, m, rfl, -, -, -⟩ | rfl | ⟨l₁, rfl⟩ | ⟨c₁, pc, n, cell, w, sc, ds, rfl, -⟩ |
         ⟨cell, w, rfl⟩ <;>
         first
@@ -203,7 +203,7 @@ theorem sj_confinement_hP {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = f
     intro u hu e v hstep k st hk
     obtain ⟨-, hev, -⟩ := cstep_sj_class hf hc hu hstep
     rcases hev with (⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -, hst1⟩ |
-      ⟨d, cell, w, rfl, -, hendJ⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ |
+      ⟨d, cell, w, rfl, -, hendJ⟩ | ⟨d, cell, w, shp, rfl, -⟩ | ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ |
       ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩) <;>
       simp only [CEv.emit, Option.toList_some, Option.toList_none, List.cons_append,
         List.nil_append] at hk
@@ -269,7 +269,7 @@ theorem sj_crashScoped_hP {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = f
       intro u hu e v hstep k st hk
       obtain ⟨-, hev, -⟩ := cstep_sj_class hf hc hu hstep
       rcases hev with (⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -, -⟩ |
-        ⟨d, cell, w, rfl, -, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ |
+        ⟨d, cell, w, rfl, -, -⟩ | ⟨d, cell, w, shp, rfl, -⟩ | ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ |
         ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩) <;>
         simp only [CEv.emit, Option.toList_some, Option.toList_none, List.cons_append,
           List.nil_append] at hk
