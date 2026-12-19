@@ -5,6 +5,7 @@ public import Core.Trusted.Proofs.K3.M1.StmtOk
 public import Core.Trusted.Proofs.K3.TextCode
 public import Core.Trusted.Proofs.Platform.Hardware
 public import Core.Trusted.Goal.StatementNonVacuous
+public import Mathlib.Tactic.IntervalCases
 
 @[expose] public section
 
