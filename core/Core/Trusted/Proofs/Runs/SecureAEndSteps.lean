@@ -26,11 +26,11 @@ def aDurEnd (i : Instr) (u : CSys) : Nat :=
 
 
 /-- The state after the secret run stops. -/
-noncomputable def aEndS : CSys := ⟨Step.apply (applyOpt aSU7.ref (some (.endCtx 0 ((aSU7.ctl 0).atJoin aCode).ctlLab))) (.tick 0 (aDurEnd .stop aSU7) false),
+noncomputable def aEndS : CSys := ⟨Step.apply (applyOpt aSU7.ref (some (.endCtx 0 ((aSU7.ctl 0).atJoin aEndCode).ctlLab))) (.tick 0 (aDurEnd .stop aSU7) false),
   upd aSU7.ctl 0 (aSU7.ctl 0),
   upd aSU7.uarch (hwEnd.timingCell (aSU7.ref.dom 0))
     (hwEnd.touch (aSU7.uarch (hwEnd.timingCell (aSU7.ref.dom 0))) .stop (touchOf (aSU7.ctl 0) (aSU7.ctl 0) .stop)),
-  aSU7.timeline ++ [(0, (applyOpt aSU7.ref (some (.endCtx 0 ((aSU7.ctl 0).atJoin aCode).ctlLab))).dom 0, aDurEnd .stop aSU7)]⟩
+  aSU7.timeline ++ [(0, (applyOpt aSU7.ref (some (.endCtx 0 ((aSU7.ctl 0).atJoin aEndCode).ctlLab))).dom 0, aDurEnd .stop aSU7)]⟩
 
 /-- The state after the zeroed run stops. -/
 noncomputable def aEndZ : CSys := ⟨Step.apply (applyOpt aZU10.ref (some (.endCtx 0 ((aZU10.ctl 0).atJoin aEndCode).ctlLab))) (.tick 0 (aDurEnd .stop aZU10) false),
@@ -321,8 +321,8 @@ theorem endStepZ10 : CStep aEndCode declIso hwEnd aZU9 (some (.act 0 (some (.sen
     exact Exec.send 0 7 0 0 false none
 
 /-- The stop step of the secret run. -/
-theorem endStepS : CStep aEndCode declIso hwEnd aSU7 (some (.act 0 (some (.endCtx 0 ((aSU7.ctl 0).atJoin aCode).ctlLab))
-    (visibleTo aSU7.ref (some (.endCtx 0 ((aSU7.ctl 0).atJoin aCode).ctlLab))) (aDurEnd .stop aSU7) (hwEnd.timingCell (aSU7.ref.dom 0))
+theorem endStepS : CStep aEndCode declIso hwEnd aSU7 (some (.act 0 (some (.endCtx 0 ((aSU7.ctl 0).atJoin aEndCode).ctlLab))
+    (visibleTo aSU7.ref (some (.endCtx 0 ((aSU7.ctl 0).atJoin aEndCode).ctlLab))) (aDurEnd .stop aSU7) (hwEnd.timingCell (aSU7.ref.dom 0))
     (hwEnd.touch (aSU7.uarch (hwEnd.timingCell (aSU7.ref.dom 0))) .stop
       (touchOf (aSU7.ctl 0) (aSU7.ctl 0) .stop)) false)) aEndS := by
   have hEq : ((aSU7.ctl 0).atJoin aEndCode) = (aSU7.ctl 0) := by
@@ -377,7 +377,7 @@ theorem endStepZ : CStep aEndCode declIso hwEnd aZU10 (some (.act 0 (some (.endC
 
 /-- The ending secret run: the seven choices of `aTrS`, events as under `hwEnd`, then the stop. -/
 noncomputable def aTrEndS : List (Option CEv × CSys) := aTrS ++
-  [(some (.act 0 (some (.endCtx 0 ((aSU7.ctl 0).atJoin aCode).ctlLab)) (visibleTo aSU7.ref (some (.endCtx 0 ((aSU7.ctl 0).atJoin aCode).ctlLab))) (aDurEnd .stop aSU7)
+  [(some (.act 0 (some (.endCtx 0 ((aSU7.ctl 0).atJoin aEndCode).ctlLab)) (visibleTo aSU7.ref (some (.endCtx 0 ((aSU7.ctl 0).atJoin aEndCode).ctlLab))) (aDurEnd .stop aSU7)
     (hwEnd.timingCell (aSU7.ref.dom 0))
     (hwEnd.touch (aSU7.uarch (hwEnd.timingCell (aSU7.ref.dom 0))) .stop
       (touchOf (aSU7.ctl 0) (aSU7.ctl 0) .stop)) false), aEndS)]
