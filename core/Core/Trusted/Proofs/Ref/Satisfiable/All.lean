@@ -124,7 +124,7 @@ theorem devRun_raceFree : RaceFree (State.empty fun _ => 0) devRun := by
         ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, hi, _⟩ <;>
         first
           | exact (List.getElem?_eq_some_iff.mp hi).1
-          | exact (List.getElem?_eq_some_iff.mp (Option.bind_eq_some.mp hi).2.1).1
+          | exact (List.getElem?_eq_some_iff.mp (some_of_bind_some hi).choose_spec).1
     have hlt2 : j < 3 := by
       rcases h with ⟨_, _, _, _, _, _, _, _, _, _, _, hj, _⟩ | ⟨_, _, _, hj, _⟩ | ⟨_, _, _, _, _, hj, _⟩ |
         ⟨_, _, _, _, _, _, _, _, hj, _⟩ | ⟨_, _, _, _, _, _, _, _, _, hj, _⟩ | ⟨_, _, _, _, hj, _⟩ |
@@ -133,7 +133,7 @@ theorem devRun_raceFree : RaceFree (State.empty fun _ => 0) devRun := by
         ⟨_, _, _, _, _, _, hj, _⟩ | ⟨_, _, _, _, _, _, _, hj, _⟩ <;>
         first
           | exact (List.getElem?_eq_some_iff.mp hj).1
-          | exact (List.getElem?_eq_some_iff.mp (Option.bind_eq_some.mp hj).2.1).1
+          | exact (List.getElem?_eq_some_iff.mp (some_of_bind_some hj).choose_spec).1
     rcases h with ⟨_, _, _, _, _, _, _, _, _, _, hi, hj, _, _, _, _⟩ | ⟨_, _, hi, hj, _, _, _, _⟩ |
       ⟨_, _, _, _, hi, hj, _, _, _⟩ | ⟨_, _, _, _, _, _, _, hi, hj, _, _, _, _⟩ |
       ⟨_, _, _, _, _, _, _, hi, ht, hj, _, _, _, _⟩ | ⟨_, _, _, hi, hj, hwr, _, _, _, _⟩ |
@@ -146,7 +146,9 @@ theorem devRun_raceFree : RaceFree (State.empty fun _ => 0) devRun := by
         | cases hi
         | cases hj
         | cases hwr
+        | (simp only [Step.WritesMem] at hwr <;> cases hwr)
         | (rcases ht with ht | ht <;> cases ht)
+        | (simp only [Step.ReadsMem, Step.WritesMem] at ht <;> cases ht)
         | (simp only [Step.capEnded] at hj <;> cases hj)
         | (simp only [Step.capUsed] at hi <;> cases hi)
         | (simp only [Step.capEnded] at hi <;> cases hi)
