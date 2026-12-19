@@ -295,7 +295,7 @@ theorem k3m1_nv228_j31 {M : CodeModel} (hE : M.elaborate = elaborateText)
   intro hg
   have h31 : SwitchesDeclared (M.decl r31) (M.start r31) (emitted CEv.emit _) := hg
   have h0 : (M.decl r31).switches ((M.start r31).dom 0) 1 = true :=
-    h31 0 (.switchDomain 0 1 shp) (by rfl)
+    h31 0 (.switchDomain 0 1 (((M.init r31).ctl 0).atJoin (M.code r31)).ctlLab) (by rfl)
   have hdom0 : (M.start r31).dom 0 = 0 := by
     have h1 : domainsOfText r31 0 = 0 := by
       show domainsOfText (printTextOf [] r31S) 0 = 0
