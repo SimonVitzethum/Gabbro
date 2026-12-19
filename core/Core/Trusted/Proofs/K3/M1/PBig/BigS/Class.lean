@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.PBig.BigS.Facts4
+public import Core.Trusted.Proofs.K3.M1.Prob.ProbS.StepClassA
 
 @[expose] public section
 
@@ -109,17 +110,11 @@ theorem big_scontract_facts {M : CodeModel} :
     (M.scontract p_big).spawnCall = 3 ∧ (M.scontract p_big).exitCall = 4 := by
   have hos : osOfText p_big = 0 := pBig_text.2.2.1
   have hdur : durableOfText p_big = none := pBig_text.2.2.2.2
-  have h17 : decide (17 ∈ rowsOfText p_big) = false := by
-    rw [decide_eq_false_iff_not, pBig_text.2.1]
-    simp only [List.mem_cons, List.not_mem_nil, or_false]
-    omega
-  have h19 : decide (19 ∈ rowsOfText p_big) = false := by
-    rw [decide_eq_false_iff_not, pBig_text.2.1]
-    simp only [List.mem_cons, List.not_mem_nil, or_false]
-    omega
-  simp only [CodeModel.scontract, hos, hdur, S.osCatalogue, Option.getD_some,
-    S.genericContract, h17, h19]
-  exact ⟨True.intro, True.intro, True.intro⟩
+  have h := scontract_eq_generic hos hdur
+    (by rw [pBig_text.2.1]; simp only [List.mem_cons, List.not_mem_nil, or_false]; omega)
+    (by rw [pBig_text.2.1]; simp only [List.mem_cons, List.not_mem_nil, or_false]; omega)
+  exact ⟨congrArg (fun c => c.io) h, congrArg (fun c => c.spawnCall) h,
+    congrArg (fun c => c.exitCall) h⟩
 
 /-- The hardware facts of `hwOkS` for `p_big` that the classification needs: no processor
     faults and a bounded store buffer. -/
