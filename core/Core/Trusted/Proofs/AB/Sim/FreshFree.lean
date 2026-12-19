@@ -1086,7 +1086,7 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
               (.alloc c base size label kind purpose dstep layout exec shp)]) domB dur).event
             (readRun (State.empty dom dur) [] run).length =
             some (.alloc c base size (((State.empty dom dur).after run).cells base).elim 0
-              (fun cell => cell.gen + 1) (((State.empty dom dur).after run).dom c) label
+              (fun cell : Cell => cell.gen + 1) (((State.empty dom dur).after run).dom c) label
               (toCellKind kind exec) purpose dstep layout shp) := hevlen
         rw [toCellKind_kindOf] at hevlen''
         have hkeepsiff : (Execution.ofList (readRun (State.empty dom dur) [] run ++
@@ -1126,7 +1126,7 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
             · simp at hfv
           · rintro ⟨hkeep, hb1, hb2⟩
             exact Or.inr (Or.inl (Or.inl ⟨c, base, size, (((State.empty dom dur).after run).cells base).elim 0
-              (fun cell => cell.gen + 1), ((State.empty dom dur).after run).dom c, label,
+              (fun cell : Cell => cell.gen + 1), ((State.empty dom dur).after run).dom c, label,
               (cellKindOf kind).withExec exec, purpose, dstep, layout, shp, hevlen'', hb1, hb2,
               fun hk => hkeep (hkeepsiff.mp hk)⟩))
         by_cases hkeep : ((State.empty dom dur).after run).keeps c base size label (kindOf kind) exec = true
@@ -1168,7 +1168,7 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
               (.allocFresh c base size label kind purpose dstep layout exec shp content)]) domB dur).event
             (readRun (State.empty dom dur) [] run).length =
             some (.allocFresh c base size (((State.empty dom dur).after run).cells base).elim 0
-              (fun cell => cell.gen + 1) (((State.empty dom dur).after run).dom c) label
+              (fun cell : Cell => cell.gen + 1) (((State.empty dom dur).after run).dom c) label
               (toCellKind kind exec) purpose dstep layout shp content) := hevlen
         rw [toCellKind_kindOf] at hevlen'
         have hkeepsiff : (Execution.ofList (readRun (State.empty dom dur) [] run ++
@@ -1206,7 +1206,7 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
           constructor
           · rintro (hold | hold)
             · exact Or.inr ⟨c, base, size, (((State.empty dom dur).after run).cells base).elim 0
-                (fun cell => cell.gen + 1), ((State.empty dom dur).after run).dom c, label,
+                (fun cell : Cell => cell.gen + 1), ((State.empty dom dur).after run).dom c, label,
                 (cellKindOf kind).withExec exec, purpose, dstep, layout, shp, content, rfl,
                 hold.1, hold.2, fun hk => by rw [hkf] at hk; cases hk⟩
             · refine Or.inl ⟨hold.1, fun h => (by simp [readStep] at h), ?_, ?_, ?_⟩
