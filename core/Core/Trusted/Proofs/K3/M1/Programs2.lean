@@ -40,8 +40,13 @@ theorem pEnds_declPrintable : ∀ d ∈ pEndsD, DeclPrintable d := by
   intro d hd
   simp only [pEndsD, m1RowDecls_eq, List.cons_append, List.nil_append, List.mem_cons,
     List.not_mem_nil, or_false] at hd
-  rcases hd with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  (rcases hd with rfl | h1) <;> (repeat' (first | (rcases h1 with rfl | h1) | subst h1))
   · exact List.cons_ne_nil _ _
+  · exact True.intro
+  · exact True.intro
+  · exact True.intro
+  · exact True.intro
+  · exact True.intro
   · exact True.intro
   · exact True.intro
   · exact True.intro
@@ -115,8 +120,13 @@ theorem pTerm_declPrintable : ∀ d ∈ pTermD, DeclPrintable d := by
   intro d hd
   simp only [pTermD, m1RowDecls_eq, List.cons_append, List.nil_append, List.mem_cons,
     List.not_mem_nil, or_false] at hd
-  rcases hd with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  (rcases hd with rfl | h1) <;> (repeat' (first | (rcases h1 with rfl | h1) | subst h1))
   · exact List.cons_ne_nil _ _
+  · exact True.intro
+  · exact True.intro
+  · exact True.intro
+  · exact True.intro
+  · exact True.intro
   · exact True.intro
   · exact True.intro
   · exact True.intro
@@ -207,11 +217,15 @@ theorem pPriv_declPrintable : ∀ d ∈ pPrivD, DeclPrintable d := by
   intro d hd
   simp only [pPrivD, m1RowDecls_eq, List.cons_append, List.nil_append, List.mem_cons,
     List.not_mem_nil, or_false] at hd
-  rcases hd with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-    rfl
+  (rcases hd with rfl | h1) <;> (repeat' (first | (rcases h1 with rfl | h1) | subst h1))
   · exact True.intro
   · exact List.cons_ne_nil _ _
   · exact List.cons_ne_nil _ _
+  · exact True.intro
+  · exact True.intro
+  · exact True.intro
+  · exact True.intro
+  · exact True.intro
   · exact True.intro
   · exact True.intro
   · exact True.intro
@@ -321,10 +335,14 @@ theorem pGuess_declPrintable : ∀ d ∈ pGuessD, DeclPrintable d := by
   intro d hd
   simp only [pGuessD, m1RowDecls_eq, List.cons_append, List.nil_append, List.mem_cons,
     List.not_mem_nil, or_false] at hd
-  rcases hd with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-    rfl
+  (rcases hd with rfl | h1) <;> (repeat' (first | (rcases h1 with rfl | h1) | subst h1))
   · exact List.cons_ne_nil _ _
   · exact List.cons_ne_nil _ _
+  · exact True.intro
+  · exact True.intro
+  · exact True.intro
+  · exact True.intro
+  · exact True.intro
   · exact True.intro
   · exact True.intro
   · exact True.intro
