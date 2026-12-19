@@ -158,7 +158,8 @@ inductive Execution.WaitingB (x : Execution) (code : Code) (hw : Hw) (device : C
   | join {c : Ctx} {evs : List (Nat × Ev)} {u : TCtl} {r : Reg} :
       x.NotEnded c → x.EventsOf c evs → Visits x code hw c (TCtl.init code c) evs u [] → u.owed = none →
       code.instr u.pc = some (.join r) →
-      (∀ e, (x.event e = some (.endCtx (u.reg r)) ∨ ∃ c₀ hs, x.event e = some (.preempt c₀ (u.reg r) hs)) →
+      (∀ e, ((∃ shp, x.event e = some (.endCtx (u.reg r) shp)) ∨ ∃ c₀ hs shp, x.event e =
+        some (.preempt c₀ (u.reg r) hs shp)) →
         ∃ k, e < k ∧ x.event k = some .crash) →
       x.WaitingB code hw device (u.reg r) → x.WaitingB code hw device c
   | poll {c d : Ctx} {evs : List (Nat × Ev)} {u : TCtl} {r k off : Reg} {order : Order} {ty width : Nat} {h : Handle} :
