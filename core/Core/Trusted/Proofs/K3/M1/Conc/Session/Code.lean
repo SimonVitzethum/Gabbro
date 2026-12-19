@@ -217,21 +217,23 @@ theorem pSessB_code_eq {M : CodeModel} (hE : M.elaborate = elaborateText) :
     M.code p_sessB = elaborateText p_sessB :=
   sess_code_eq_elaborate hE pSessB_devices
 
-/-- Every instruction of `p_sessA` is one of the five body forms at addresses `1 .. 5`. -/
+/-- Every instruction of `p_sessA` is one of the six body forms at addresses `4 .. 9`. -/
 theorem pSessA_instr_cases {M : CodeModel} (hE : M.elaborate = elaborateText) {pc : Nat}
     {i : Instr} (hi : (M.code p_sessA).instr pc = some i) :
-    (pc = 4 ∧ i = .ask 0) ∨ (pc = 5 ∧ i = .take 1 0) ∨ (pc = 6 ∧ i = .msgPayload 2 1) ∨
-      (pc = 7 ∧ i = .send 0 2 0 0 false none) ∨ (pc = 8 ∧ i = .jump 5) := by
+    (pc = 4 ∧ i = .const 0 0) ∨ (pc = 5 ∧ i = .ask 0) ∨ (pc = 6 ∧ i = .take 1 0) ∨
+      (pc = 7 ∧ i = .msgPayload 2 1) ∨ (pc = 8 ∧ i = .send 0 2 0 0 false none) ∨
+      (pc = 9 ∧ i = .jump 6) := by
   rw [pSessA_code_eq hE, p_sessA_eq] at hi
   have h := sess_elaborate_instr_cases pSessA_declPrintable hi
   simp only [pSessAD_length] at h
   exact h
 
-/-- Every instruction of `p_sessB` is one of the five body forms at addresses `1 .. 5`. -/
+/-- Every instruction of `p_sessB` is one of the six body forms at addresses `4 .. 9`. -/
 theorem pSessB_instr_cases {M : CodeModel} (hE : M.elaborate = elaborateText) {pc : Nat}
     {i : Instr} (hi : (M.code p_sessB).instr pc = some i) :
-    (pc = 4 ∧ i = .ask 0) ∨ (pc = 5 ∧ i = .take 1 0) ∨ (pc = 6 ∧ i = .msgPayload 2 1) ∨
-      (pc = 7 ∧ i = .send 0 2 0 0 false none) ∨ (pc = 8 ∧ i = .jump 5) := by
+    (pc = 4 ∧ i = .const 0 0) ∨ (pc = 5 ∧ i = .ask 0) ∨ (pc = 6 ∧ i = .take 1 0) ∨
+      (pc = 7 ∧ i = .msgPayload 2 1) ∨ (pc = 8 ∧ i = .send 0 2 0 0 false none) ∨
+      (pc = 9 ∧ i = .jump 6) := by
   rw [pSessB_code_eq hE, p_sessB_eq] at hi
   have h := sess_elaborate_instr_cases pSessB_declPrintable hi
   simp only [pSessBD_length] at h
@@ -240,10 +242,11 @@ theorem pSessB_instr_cases {M : CodeModel} (hE : M.elaborate = elaborateText) {p
 /-- The instruction of `p_sessA` at each address. -/
 theorem pSessA_instr {M : CodeModel} (hE : M.elaborate = elaborateText) (pc : Nat) :
     (M.code p_sessA).instr pc =
-      if pc = 4 then some (.ask 0) else if pc = 5 then some (.take 1 0)
-      else if pc = 6 then some (.msgPayload 2 1)
-      else if pc = 7 then some (.send 0 2 0 0 false none)
-      else if pc = 8 then some (.jump 5) else none := by
+      if pc = 4 then some (.const 0 0) else if pc = 5 then some (.ask 0)
+      else if pc = 6 then some (.take 1 0)
+      else if pc = 7 then some (.msgPayload 2 1)
+      else if pc = 8 then some (.send 0 2 0 0 false none)
+      else if pc = 9 then some (.jump 6) else none := by
   rw [pSessA_code_eq hE, p_sessA_eq]
   have h := sess_elaborate_instr pSessA_declPrintable pc
   simp only [pSessAD_length] at h
@@ -252,10 +255,11 @@ theorem pSessA_instr {M : CodeModel} (hE : M.elaborate = elaborateText) (pc : Na
 /-- The instruction of `p_sessB` at each address. -/
 theorem pSessB_instr {M : CodeModel} (hE : M.elaborate = elaborateText) (pc : Nat) :
     (M.code p_sessB).instr pc =
-      if pc = 4 then some (.ask 0) else if pc = 5 then some (.take 1 0)
-      else if pc = 6 then some (.msgPayload 2 1)
-      else if pc = 7 then some (.send 0 2 0 0 false none)
-      else if pc = 8 then some (.jump 5) else none := by
+      if pc = 4 then some (.const 0 0) else if pc = 5 then some (.ask 0)
+      else if pc = 6 then some (.take 1 0)
+      else if pc = 7 then some (.msgPayload 2 1)
+      else if pc = 8 then some (.send 0 2 0 0 false none)
+      else if pc = 9 then some (.jump 6) else none := by
   rw [pSessB_code_eq hE, p_sessB_eq]
   have h := sess_elaborate_instr pSessB_declPrintable pc
   simp only [pSessBD_length] at h
