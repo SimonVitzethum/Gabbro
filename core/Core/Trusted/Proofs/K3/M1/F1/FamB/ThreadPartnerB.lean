@@ -30,7 +30,7 @@ theorem bypassAt_eq_nil {head lbl ch : Nat} {qlab : Nat → Nat} {x : Execution}
     | some e =>
       rcases hform i e hxi with rfl | ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl |
         ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ |
-        ⟨l, rfl⟩ <;>
+        ⟨l, rfl⟩ | ⟨l, rfl⟩ <;>
         simp only [Execution.bypassStep, hxi]
       have hnone : (List.range i).reverse.find? (fun u => match x.event u with
           | some (.devWrite _ e) => e.kind.writes && decide (e.loc = l) | _ => false) =
@@ -43,7 +43,7 @@ theorem bypassAt_eq_nil {head lbl ch : Nat} {qlab : Nat → Nat} {x : Execution}
         | some ev =>
           rcases hform u ev heu with rfl | ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl |
             ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨l', v, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨l', rfl⟩ |
-            ⟨l', rfl⟩ <;> exact fun h => Bool.noConfusion h
+            ⟨l', rfl⟩ | ⟨l', rfl⟩ <;> exact fun h => Bool.noConfusion h
       exact (congrArg (fun o : Option Nat => o.elim []
         (fun u => match x.event u with
           | some (.devWrite _ e) => [(e.ctx, l, i, false)] | _ => [])) hnone).trans
