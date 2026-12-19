@@ -210,17 +210,21 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
               (Exists.intro du 
               (Exists.intro cellU.layout 
               (Exists.intro shp (And.intro (by
-                rcases hCreated with h | ⟨cv, h⟩
-                · obtain ⟨c₀, du₀, ly₀, shp₀, h⟩ := h
-                  have h2 := h.symm.trans hev
-                  simp only [Ev.alloc.injEq] at h2
-                  obtain ⟨rfl, -, rfl, -, -, -, -, -, -, rfl, rfl⟩ := h2
-                  exact Or.inl h
-                · obtain ⟨c₀, du₀, ly₀, shp₀, cv₀, h⟩ := h
-                  have h2 := h.symm.trans hev
-                  simp only [Ev.allocFresh.injEq] at h2
-                  obtain ⟨rfl, -, rfl, -, -, -, -, -, -, rfl, rfl, rfl⟩ := h2
-                  exact Or.inr ⟨cv₀, h⟩) (fun hw2 hk => by
+                rcases he with he | ⟨cv, he⟩
+                · rcases hCreated with ⟨c₀, du₀, ly₀, shp₀, h⟩ | ⟨c₀, du₀, ly₀, shp₀, cv₀, h⟩
+                  · have h2 := h.symm.trans he
+                    simp only [Option.some.injEq, Ev.alloc.injEq] at h2
+                    obtain ⟨rfl, -, -, -, -, -, -, -, -, rfl, rfl⟩ := h2
+                    exact Or.inl h
+                  · have h2 := h.symm.trans he
+                    simp only [Option.some.injEq, reduceCtorEq] at h2
+                · rcases hCreated with ⟨c₀, du₀, ly₀, shp₀, h⟩ | ⟨c₀, du₀, ly₀, shp₀, cv₀, h⟩
+                  · have h2 := h.symm.trans he
+                    simp only [Option.some.injEq, reduceCtorEq] at h2
+                  · have h2 := h.symm.trans he
+                    simp only [Option.some.injEq, Ev.allocFresh.injEq] at h2
+                    obtain ⟨rfl, -, rfl, -, -, -, -, -, -, rfl, rfl, rfl⟩ := h2
+                    exact Or.inr ⟨cv₀, h⟩) (fun hw2 hk => by
                 rw [hszU]
                 exact ⟨hpg, fun hno _ _ =>
                   (hno r c' (toHandle via') hrlt
