@@ -272,13 +272,16 @@ theorem lastCreationAt_spec {evs : List Ev} {b u c size : Nat}
       | none =>
         simp only [hev] at h
         obtain ⟨a, ha, hcrea, hno⟩ := ih h
-        exact ⟨a, by omega, hcrea, fun i h1 h2 => hno i h1 (by omega)⟩
+        refine ⟨a, by omega, hcrea, fun i h1 h2 => ?_⟩
+        by_cases hiu : i = u
+        · subst hiu
+          refine ⟨fun heq => ?_, fun content heq => ?_⟩ <;> rw [hev] at heq <;> cases heq
+        · exact hno i h1 (by omega)
       | some e =>
         cases e with
         | alloc c' b' sz' g' o' l' k' p' d' y' q' =>
           by_cases hb : b' = b
-          · subst hb
-            simp only [hev, hb, ↓reduceIte, Option.some.injEq, Prod.mk.injEq] at h
+          · simp only [hev, hb, ↓reduceIte, Option.some.injEq, Prod.mk.injEq] at h
             obtain ⟨rfl, rfl⟩ := h
             refine ⟨u, by omega, ?_, fun i h1 h2 => by omega⟩
             simp only [lastCreationAt, hev, hb, ↓reduceIte]
@@ -295,8 +298,7 @@ theorem lastCreationAt_spec {evs : List Ev} {b u c size : Nat}
             · exact hno i h1 (by omega) c'' sz'' g'' o'' l'' k'' p'' d'' y'' q''
         | allocFresh c' b' sz' g' o' l' k' p' d' y' q' content =>
           by_cases hb : b' = b
-          · subst hb
-            simp only [hev, hb, ↓reduceIte, Option.some.injEq, Prod.mk.injEq] at h
+          · simp only [hev, hb, ↓reduceIte, Option.some.injEq, Prod.mk.injEq] at h
             obtain ⟨rfl, rfl⟩ := h
             refine ⟨u, by omega, ?_, fun i h1 h2 => by omega⟩
             simp only [lastCreationAt, hev, hb, ↓reduceIte]
@@ -314,7 +316,11 @@ theorem lastCreationAt_spec {evs : List Ev} {b u c size : Nat}
         | _ =>
           simp only [hev] at h
           obtain ⟨a, ha, hcrea, hno⟩ := ih h
-          exact ⟨a, by omega, hcrea, fun i h1 h2 => hno i h1 (by omega)⟩
+          refine ⟨a, by omega, hcrea, fun i h1 h2 => ?_⟩
+        by_cases hiu : i = u
+        · subst hiu
+          refine ⟨fun heq => ?_, fun content heq => ?_⟩ <;> rw [hev] at heq <;> cases heq
+        · exact hno i h1 (by omega)
 
 /-- The partial reset at `u` of device `d` zeroes the word `l`: some base `b ≤ l` whose last creation
     before `u` is `d`'s and covers `l`. -/
@@ -365,20 +371,16 @@ theorem keepsIn_take_succ (dR : Option (Nat × Nat)) (evs : List Ev) (u : Nat) :
   unfold keepsIn lastKeyAt
   rcases dR with _ | ⟨b, n⟩
   · rfl
-  · congr 1
+  · simp only [List.getElem?_take]
+    congr 1
+    · simp only [Nat.lt_succ_self, ↓reduceIte]
     · congr 2
-      · rw [List.getElem?_take]
-        simp only [Nat.lt_succ_self, ↓reduceIte]
-      · congr 2
-        rw [List.getElem?_take]
-        simp only [Nat.lt_succ_self, ↓reduceIte]
-    · congr 1
-      congr 1
-      apply List.find?_congr
-      intro a ha
-      rw [List.mem_range] at ha
-      rw [List.getElem?_take]
-      simp only [show a < u + 1 by omega, ↓reduceIte]
+      · simp only [Nat.lt_succ_self, ↓reduceIte]
+      · congr 1
+        apply List.find?_congr
+        intro a ha
+        simp only [List.mem_reverse, List.mem_range] at ha
+        simp only [List.getElem?_take, show a < u + 1 by omega, ↓reduceIte]
 
 /-- The event creates a cell at `b`. -/
 def allocAt (b : Nat) : Option Ev → Bool
