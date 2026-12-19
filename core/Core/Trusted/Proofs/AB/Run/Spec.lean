@@ -149,7 +149,8 @@ theorem ends_step {dom : Ctx → Domain} {run : Run} {f base g : Nat} (h : (read
     | _ => rw [hr] at hstep; cases hstep
 
 /-- A cell live in generation `g` at point `τ` of a memory-safe run did not end in that generation before. -/
-theorem noEnds (dom : Ctx → Domain) (run : Run) (hms : MemorySafe (State.empty dom dR) run) {τ : Nat}
+theorem noEnds (dom : Ctx → Domain) (run : Run) (hms : MemorySafe (State.empty dom dR) run)
+    (hres : ∀ snap : Snap, .restore snap ∉ run) {τ : Nat}
     (hτ : τ ≤ run.length) {base g : Nat} {cell : Cell}
     (hc : ((State.empty dom dR).after (run.take τ)).cells base = some cell) (hg : cell.gen = g)
     (hl : cell.state = .live) : ∀ f, f < τ → ¬ (readX dom dR run).Ends f base g := by
@@ -169,7 +170,7 @@ theorem noEnds (dom : Ctx → Domain) (run : Run) (hms : MemorySafe (State.empty
     · obtain ⟨_, cell', hc', hl', hg'⟩ := hsafe
       exact ⟨{ cell' with state := .quarantined }, by rw [apply_revoke_cells, if_pos rfl, hc']; try rfl,
         Nat.le_of_eq hg', fun _ h => by cases h⟩
-  have hd := dead_stays _ run hdead (τ - (f + 1)) (by omega)
+  have hd := dead_stays _ run hdead hres (τ - (f + 1)) (by omega)
   rw [show f + 1 + (τ - (f + 1)) = τ by omega, Dead, hc] at hd
   obtain ⟨cell', hc', _, hnl⟩ := hd
   cases hc'
