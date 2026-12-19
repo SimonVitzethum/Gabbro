@@ -408,7 +408,7 @@ theorem k3m1_spawnjoin_aGuarantees {M : CodeModel} (hE : M.elaborate = elaborate
           change (Decl.ofText p_spawnjoin).holdLimit l = some lim at hlim
           rw [hhold l] at hlim
           cases hlim
-        · intro c d hsw
+        · intro c d _shp hsw
           exact absurd hsw (sj_allowed_ne_switchDomain hr))
     · exact sj_allSteps_allowed hallowed (by
         intro s r hr
