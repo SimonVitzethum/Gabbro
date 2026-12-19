@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.ResidStep
+public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.Resid.ResidStep
 public import Core.Trusted.Proofs.K3.M1.PBig.Big5.Race
 public import Core.Trusted.Proofs.K3.M1.PBig.Big5.Disjoint
 

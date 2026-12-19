@@ -138,21 +138,21 @@ public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.ExtraOkR2
 
 public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.ExtraOkR3
 
-public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.ResidHist
+public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.Resid.ResidHist
 
-public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.ResidStep
+public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.Resid.ResidStep
 
 public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.PcTarget
 
-public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.ResidTraj
+public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.Resid.ResidTraj
 
 public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.PcPersist
 
-public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.ResidWrapClause
+public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.Resid.ResidWrapClause
 
 
-public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.Resid
+public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.Resid.Resid
 
-public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.ResidCells
+public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.Resid.ResidCells
 
-public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.ResidLock
+public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.Resid.ResidLock

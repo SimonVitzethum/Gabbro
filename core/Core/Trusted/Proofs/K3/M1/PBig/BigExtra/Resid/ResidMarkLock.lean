@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.ResidStep
+public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.Resid.ResidStep
 import Mathlib.Tactic.IntervalCases
 
 @[expose] public section

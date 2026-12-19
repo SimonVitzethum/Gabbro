@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.ResidMarkLock
+public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.Resid.ResidMarkLock
 
 @[expose] public section
 
