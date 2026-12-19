@@ -1002,4 +1002,140 @@ theorem resetsAt_append {pre : List Ev} {domB : Ctx → Nat} {dur : Option (Nat 
           exact hev')⟩
 
 
+/-- Fresh content and pending device writes agree on A and on the reading, by induction on the
+    run from the empty start. -/
+theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB : Ctx → Nat} (run : Run)
+    (hs : MemorySafe (State.empty dom dur) run) (l : Loc) :
+    (l ∈ ((State.empty dom dur).after run).freshFree ↔
+      (Execution.ofList (readRun (State.empty dom dur) [] run) domB dur).FreshIn
+        (readRun (State.empty dom dur) [] run).length l) ∧
+    (((State.empty dom dur).after run).devPending.find? (fun p => p.2.loc = l) ≠ none ↔
+      PendingAt (readRun (State.empty dom dur) [] run) (readRun (State.empty dom dur) [] run).length l) := by
+  induction run using List.reverseRecOn with
+  | nil =>
+    simp [State.after, State.empty, Execution.FreshIn, PendingAt]
+  | append_singleton run r ih =>
+    obtain ⟨hsrun, hmsr⟩ := memorySafe_snoc hs
+    obtain ⟨ih1, ih2⟩ := ih hsrun
+    have hstate : (State.empty dom dur).after (run ++ [r]) =
+        Step.apply ((State.empty dom dur).after run) r := by
+      simp [State.after, List.foldl_append]
+    have hread : readRun (State.empty dom dur) [] (run ++ [r]) =
+        readRun (State.empty dom dur) [] run ++
+          [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r] :=
+      readRun_snoc _ _ _ _
+    have hvis : VisInv ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) := by
+      have h := (vis_run dom run hsrun run.length le_rfl).1
+      simpa using h
+    have hcov : CovInv (readRun (State.empty dom dur) [] run) := by
+      have h := (vis_run dom run hsrun run.length le_rfl).2
+      simpa using h
+    have hdurS : ((State.empty dom dur).after run).durRegion = dur := by
+      rw [after_durRegion]
+      rfl
+    have hfres : FreshGen (Execution.ofList (readRun (State.empty dom dur) [] run ++
+        [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r]) domB dur) := by
+      have h := reading_freshGen (dR := dur) (State.empty dom dur) (run ++ [r]) dom
+      rwa [readRun_snoc] at h
+    have herase := eraseCreatedBound_append hs
+    have hevlen : (Execution.ofList (readRun (State.empty dom dur) [] run ++
+        [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r]) domB dur).event
+        (readRun (State.empty dom dur) [] run).length =
+        some (readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r) := by
+      show (readRun (State.empty dom dur) [] run ++
+        [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r])[(readRun (State.empty dom dur) [] run).length]? =
+        some (readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r)
+      rw [List.getElem?_append_right (by simp)]
+      simp
+    have hpt : ∀ a, a < (readRun (State.empty dom dur) [] run).length →
+        (readRun (State.empty dom dur) [] run ++
+          [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r])[a]? =
+        (readRun (State.empty dom dur) [] run)[a]? := fun a ha => by
+      rw [List.getElem?_append_left ha]
+    rw [hstate, hread]
+    have hlen2 : (readRun (State.empty dom dur) [] run ++
+        [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r]).length =
+        (readRun (State.empty dom dur) [] run).length + 1 := by simp
+    rw [hlen2, freshIn_append herase, pending_append]
+    constructor
+    · cases r with
+      | alloc c base size label kind purpose dur layout exec shp =>
+        have hevlen' : (Execution.ofList (readRun (State.empty dom dur) [] run ++
+            [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run)
+              (.alloc c base size label kind purpose dur layout exec shp)]) domB dur).event
+            (readRun (State.empty dom dur) [] run).length =
+            some (.alloc c base size (((State.empty dom dur).after run).cells base).elim 0
+              (fun cell => cell.gen + 1) (((State.empty dom dur).after run).dom c) label
+              (toCellKind kind exec) purpose dur layout shp) := hevlen
+        have hkeepsiff : (Execution.ofList (readRun (State.empty dom dur) [] run ++
+              [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run)
+                (.alloc [SECURITY_DATA]}) domB dur).KeepsAt (readRun (State.empty dom dur) [] run).length ↔
+            ((State.empty dom dur).after run).keeps c base size label (kindOf kind) exec = true := by
+          rw [keepsAt_iff (R := readRun (State.empty dom dur) [] run ++
+              [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run)
+                (.alloc [SECURITY_DATA]}) (evs := readRun (State.empty dom dur) [] run ++
+              [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run)
+                (.alloc [SECURITY_DATA]}) (fun i _ => rfl) (by simp)]
+          rw [toCellKind_kindOf] at hevlen'
+          exact keepsIn_last_iff_keeps hvis hdurS (Or.inl (by
+            rw [hevlen']
+            congr 1
+            rw [toCellKind_kindOf])) rfl
+        sorry
+      | _ => sorry
+    · sorry
+
+
+/-- Fresh content and pending device writes agree on A and on the reading, by induction on the
+    run from the empty start. -/
+theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB : Ctx → Nat} (run : Run)
+    (hs : MemorySafe (State.empty dom dur) run) (l : Loc) :
+    (l ∈ ((State.empty dom dur).after run).freshFree ↔
+      (Execution.ofList (readRun (State.empty dom dur) [] run) domB dur).FreshIn
+        (readRun (State.empty dom dur) [] run).length l) ∧
+    (((State.empty dom dur).after run).devPending.find? (fun p => p.2.loc = l) ≠ none ↔
+      PendingAt (readRun (State.empty dom dur) [] run) (readRun (State.empty dom dur) [] run).length l) := by
+  induction run using List.reverseRecOn with
+  | nil =>
+    simp [State.after, State.empty, Execution.FreshIn, PendingAt]
+  | append_singleton run r ih =>
+    obtain ⟨hsrun, hmsr⟩ := memorySafe_snoc hs
+    obtain ⟨ih1, ih2⟩ := ih hsrun
+    have hstate : (State.empty dom dur).after (run ++ [r]) =
+        Step.apply ((State.empty dom dur).after run) r := by
+      simp [State.after, List.foldl_append]
+    have hread : readRun (State.empty dom dur) [] (run ++ [r]) =
+        readRun (State.empty dom dur) [] run ++
+          [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r] :=
+      readRun_snoc _ _ _ _
+    have hvis : VisInv ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) := by
+      have h := (vis_run dom run hsrun run.length le_rfl).1
+      simpa using h
+    have hcov : CovInv (readRun (State.empty dom dur) [] run) := by
+      have h := (vis_run dom run hsrun run.length le_rfl).2
+      simpa using h
+    have hdurS : ((State.empty dom dur).after run).durRegion = dur := by
+      rw [after_durRegion]
+      rfl
+    have hfres : FreshGen (Execution.ofList (readRun (State.empty dom dur) [] run ++
+        [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r]) domB dur) := by
+      have h := reading_freshGen (dR := dur) (State.empty dom dur) (run ++ [r]) dom
+      rwa [readRun_snoc] at h
+    have herase := eraseCreatedBound_append hs
+    have hevlen : (Execution.ofList (readRun (State.empty dom dur) [] run ++
+        [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r]) domB dur).event
+        (readRun (State.empty dom dur) [] run).length =
+        some (readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r) := by
+      show (readRun (State.empty dom dur) [] run ++
+        [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r])[(readRun (State.empty dom dur) [] run).length]? =
+        some (readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r)
+      rw [List.getElem?_append_right (by simp)]
+      simp
+    rw [hstate, hread]
+    have hlen2 : (readRun (State.empty dom dur) [] run ++
+        [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r]).length =
+        (readRun (State.empty dom dur) [] run).length + 1 := by simp
+    rw [hlen2, freshIn_append herase, pending_append]
+    sorry
+
 end Gabbro.Core.AB
