@@ -368,7 +368,7 @@ theorem reading_preempted {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : 
       rw [hep] at h2
       cases h2
     | clockJump c' d =>
-      exact Or.inr (Or.inr (Or.inr ⟨c', d, by rw [hr] at hep; exact hep.symm⟩))
+      exact Or.inr (Or.inr (Or.inr ⟨c', d, by rw [hr] at hep; exact hep⟩))
     | _ =>
       rw [hr] at hTk
       cases hTk
