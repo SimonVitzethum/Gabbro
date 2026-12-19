@@ -27,7 +27,7 @@ def rText (ds : List DeclLine) : String := printTextOf ds [p0Send, .stop]
 
 theorem rText_textOk : ∀ s ∈ [p0Send, .stop], StmtTextOk s := by
   intro s hs
-  simp only [List.mem_cons, List.mem_singleton] at hs
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hs
   rcases hs with rfl | rfl
   · exact stmtTextOk_p0Send
   · exact stmtTextOk_stop
@@ -101,8 +101,9 @@ theorem rText_wellFormed {ds : List DeclLine} (hds : ∀ d ∈ ds, DeclPrintable
         rcases List.mem_append.mp hn with h | h
         · obtain ⟨_, _, rfl⟩ := List.mem_map.mp h
           rfl
-        · simp only [List.mem_cons, List.mem_singleton] at h
-          rcases h with rfl | rfl <;> rfl
+        · rcases List.mem_cons.mp h with h1 | h1
+          · exact h1
+          · exact List.mem_singleton.mp h1
       have hplaced1 : ((placed (rText ds))[ds.length + 1]?.bind Prod.fst).isSome = true := by
         have hinstr := elaborateText_printTextOf_instr (ds := ds) (ss := [p0Send, .stop])
           rText_textOk (rText_ne ds) (i := 1) (s := .stop) rfl
@@ -132,7 +133,7 @@ theorem rText_wellFormed {ds : List DeclLine} (hds : ∀ d ∈ ds, DeclPrintable
           have happ : ((ds.map fun _ => LineForm.bad) ++
               [LineForm.atom p0Send, LineForm.atom .stop])[ds.length + 1]? =
               some (LineForm.atom .stop) := by
-            rw [List.getElem?_append_right (by rw [List.length_map]),
+            rw [List.getElem?_append_right (by rw [List.length_map]; omega),
               List.length_map]
             simp only [Nat.add_sub_cancel_left, List.getElem?_cons_succ,
               List.getElem?_cons_zero]
@@ -144,6 +145,7 @@ theorem rText_wellFormed {ds : List DeclLine} (hds : ∀ d ∈ ds, DeclPrintable
         show lineReads (rText ds) _ _ (ds.length + 1) (LineForm.atom .stop) = true
         dsimp only [lineReads, lineFragment, fragSuccsOkFrom, Stmt.relocate, elaborateStmt,
           Instr.succs, Option.elim, List.all_nil]
+        rfl
   · intro c l hl
     rw [hentry] at hl
     cases hl
