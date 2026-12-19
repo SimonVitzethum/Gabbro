@@ -51,7 +51,7 @@ theorem pDet_code : ∀ i s, pDetS[i]? = some s →
       some (elaborateStmt (namedRegs p_det) s) :=
   fun i s hs => elaborateText_printTextOf_instr pDet_textOk pDet_ne hs
 
-theorem pDet_text : declLines p_det = pDetD ∧ rowsOfText p_det = [7, 3, 18] ∧
+theorem pDet_text : declLines p_det = pDetD ∧ rowsOfText p_det = [7, 3, 18, 29] ∧
     osOfText p_det = 0 ∧ entriesOfText p_det = [] ∧ durableOfText p_det = none := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;>
     simp only [p_det, declLines_printTextOf pDet_declPrintable pDet_textOk pDet_ne,
@@ -99,7 +99,7 @@ theorem pFault_code : ∀ i s, pFaultS[i]? = some s →
       some (elaborateStmt (namedRegs p_fault) s) :=
   fun i s hs => elaborateText_printTextOf_instr pFault_textOk pFault_ne hs
 
-theorem pFault_text : declLines p_fault = pFaultD ∧ rowsOfText p_fault = [7, 18] ∧
+theorem pFault_text : declLines p_fault = pFaultD ∧ rowsOfText p_fault = [7, 18, 29] ∧
     osOfText p_fault = 0 ∧ entriesOfText p_fault = [] ∧ durableOfText p_fault = none := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;>
     simp only [p_fault, declLines_printTextOf pFault_declPrintable pFault_textOk pFault_ne,
@@ -147,7 +147,7 @@ theorem pShare_code : ∀ i s, pShareS[i]? = some s →
       some (elaborateStmt (namedRegs p_share) s) :=
   fun i s hs => elaborateText_printTextOf_instr pShare_textOk pShare_ne hs
 
-theorem pShare_text : declLines p_share = pShareD ∧ rowsOfText p_share = [7, 3, 18] ∧
+theorem pShare_text : declLines p_share = pShareD ∧ rowsOfText p_share = [7, 3, 18, 29] ∧
     osOfText p_share = 0 ∧ entriesOfText p_share = [] ∧ durableOfText p_share = none := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;>
     simp only [p_share, declLines_printTextOf pShare_declPrintable pShare_textOk pShare_ne,
@@ -200,7 +200,7 @@ theorem pSecret_code : ∀ i s, pSecretS[i]? = some s →
       some (elaborateStmt (namedRegs p_secret) s) :=
   fun i s hs => elaborateText_printTextOf_instr pSecret_textOk pSecret_ne hs
 
-theorem pSecret_text : declLines p_secret = pSecretD ∧ rowsOfText p_secret = [7, 3, 18] ∧
+theorem pSecret_text : declLines p_secret = pSecretD ∧ rowsOfText p_secret = [7, 3, 18, 29] ∧
     osOfText p_secret = 0 ∧ entriesOfText p_secret = [] ∧ durableOfText p_secret = none := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;>
     simp only [p_secret, declLines_printTextOf pSecret_declPrintable pSecret_textOk pSecret_ne,
@@ -255,7 +255,7 @@ theorem pBlind_code : ∀ i s, pBlindS[i]? = some s →
       some (elaborateStmt (namedRegs p_blind) s) :=
   fun i s hs => elaborateText_printTextOf_instr pBlind_textOk pBlind_ne hs
 
-theorem pBlind_text : declLines p_blind = pBlindD ∧ rowsOfText p_blind = [5, 15, 7, 3, 18] ∧
+theorem pBlind_text : declLines p_blind = pBlindD ∧ rowsOfText p_blind = [5, 15, 7, 3, 18, 29] ∧
     osOfText p_blind = 1 ∧ entriesOfText p_blind = [] ∧ durableOfText p_blind = none := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;>
     simp only [p_blind, declLines_printTextOf pBlind_declPrintable pBlind_textOk pBlind_ne,

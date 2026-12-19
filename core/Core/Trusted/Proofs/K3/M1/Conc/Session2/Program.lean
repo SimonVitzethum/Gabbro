@@ -76,7 +76,7 @@ theorem pSessC_code : ∀ i s, pSessCS[i]? = some s →
       some (elaborateStmt (namedRegs p_sessC) s) :=
   fun i s hs => elaborateText_printTextOf_instr pSessC_textOk pSessC_ne hs
 
-theorem pSessC_text : declLines p_sessC = pSessCD ∧ rowsOfText p_sessC = [7, 3, 18] ∧
+theorem pSessC_text : declLines p_sessC = pSessCD ∧ rowsOfText p_sessC = [7, 3, 18, 29] ∧
     osOfText p_sessC = 0 ∧ entriesOfText p_sessC = [] ∧ durableOfText p_sessC = none := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;>
     simp only [p_sessC, declLines_printTextOf pSessC_declPrintable pSessC_textOk pSessC_ne,
