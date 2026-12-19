@@ -99,6 +99,32 @@ theorem outsideCleared_of {hw : Hw} (h : grantsRun evs = true) (hs : sharesRun e
       rw [hee'] at hc
       exact absurd rfl hc
 
+  · intro i l v hi
+    have he' : evs[i]? = some (.undRead l v) := hi
+    have hc := List.all_eq_true.mp h i (List.mem_range.mpr (List.getElem_of_getElem? he').1)
+    rw [he'] at hc
+    cases hc
+  · intro i l v hi
+    have he' : evs[i]? = some (.undWrite l v) := hi
+    have hc := List.all_eq_true.mp h i (List.mem_range.mpr (List.getElem_of_getElem? he').1)
+    rw [he'] at hc
+    cases hc
+  · intro i c pc r v hh npc hi
+    have he' : evs[i]? = some (.undSet c pc r v hh npc) := hi
+    have hc := List.all_eq_true.mp h i (List.mem_range.mpr (List.getElem_of_getElem? he').1)
+    rw [he'] at hc
+    cases hc
+  · intro i l v hi
+    have he' : evs[i]? = some (.copyOut l v) := hi
+    have hc := List.all_eq_true.mp h i (List.mem_range.mpr (List.getElem_of_getElem? he').1)
+    rw [he'] at hc
+    cases hc
+  · intro i l v hi
+    have he' : evs[i]? = some (.physObs l v) := hi
+    have hc := List.all_eq_true.mp h i (List.mem_range.mpr (List.getElem_of_getElem? he').1)
+    rw [he'] at hc
+    cases hc
+
 /-- No share. -/
 def noShare (evs : List Ev) : Bool := evs.all fun e => match e with
   | .share .. => false
@@ -123,10 +149,12 @@ def typedOk (evs : List Ev) : Bool :=
   (List.range evs.length).all fun i => match evs[i]? with
     | some (.access h ev _ _) => (List.range i).any fun n => match evs[n]? with | some f => allocFits h ev f | none => false
     | some (.free _ h _ _) => h.write | some (.erase _ h) => h.write
+    | some (.undRead _ _) | some (.undWrite _ _) | some (.undSet _ _ _ _ _ _) |
+      some (.copyOut _ _) | some (.physObs _ _) => false
     | _ => true
 
 theorem typed_of (h : typedOk evs = true) : Typed (Execution.ofList evs dom) := by
-  refine ⟨?_, ?_, ?_, fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hd => by cases hd⟩
+  refine ⟨?_, ?_, ?_, fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hd => by cases hd, ?_, ?_, ?_, ?_, ?_⟩
   · intro i hh e a d he
     have he' : evs[i]? = some (.access hh e a d) := he
     have hc := List.all_eq_true.mp h i (List.mem_range.mpr (List.getElem_of_getElem? he').1)
