@@ -198,10 +198,8 @@ theorem pBigInvR_heldTail_env {M : CodeModel} (hM : M.elaborate = elaborateText)
   · intro hge
     subst hc0
     exact hheld0 hge
-  · have hentry : (M.code p_big).entry 0 = pBigBase := pBig_entry hM 0
-    intro hge
-    change pBigBase + 143 ≤ (M.code p_big).entry 0 at hge
-    exact absurd hge (by omega)
+  · intro hge
+    exact (by omega : False).elim
   · intro hge
     exact hheld0 hge
 

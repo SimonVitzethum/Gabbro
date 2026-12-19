@@ -356,7 +356,7 @@ theorem pBigExtraR_act_low {M : CodeModel} (hM : M.elaborate = elaborateText) {h
     | stop =>
       have hpc147 : (u.ctl 0).pc = pBigBase + 147 := by
         obtain ⟨_, _, _, _, _, _, hstop, _, -, -, -⟩ :=
-          pBig_class_low hM hinstr hu.inv.pcRange hpc93
+          pBig_class_low hM hinstr ⟨hu.inv.pcRange.1, hu.inv.pcRange.2.1⟩ hpc93
         exact hstop rfl
       exact absurd hpc147 (by omega)
     | _ => cases hst
