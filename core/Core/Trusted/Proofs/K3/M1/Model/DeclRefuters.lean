@@ -48,15 +48,15 @@ theorem declLines_p_fault : declLines p_fault = [.faults 1 none, .row 7, .row 18
 
 theorem declLines_p_share : declLines p_share = [.share 0 3, .row 7, .row 3, .row 18] := pShare_text.1
 
-theorem declLines_p_secret : declLines p_secret = [.label 0 1, .row 7, .row 3, .row 18] := pSecret_text.1
+theorem declLines_p_secret : declLines p_secret = [.label 0 1, .row 7, .row 3, .row 18, .row 5, .row 12, .row 15] := pSecret_text.1
 
-theorem declLines_p_blind : declLines p_blind = [.os 1, .level 0 1, .row 5, .row 15, .row 7, .row 3, .row 18] := pBlind_text.1
+theorem declLines_p_blind : declLines p_blind = [.os 1, .level 0 1, .row 5, .row 15, .row 12, .row 7, .row 3, .row 18] := pBlind_text.1
 
 theorem declLines_p_inout : declLines p_inout = [.row 7, .row 3, .row 18] := pInout_text.1
 
 theorem declLines_p_mem : declLines p_mem = [.row 7, .row 3, .row 18] := pMem_text.1
 
-theorem declLines_p_big : declLines p_big = [.switch 0 1, .switch 1 0, .release 0 0, .row 304, .row 5, .row 10, .row 12, .row 15, .row 7, .row 3, .row 18] := pBig_text.1
+theorem declLines_p_big : declLines p_big = [.switch 0 1, .switch 1 0, .release 0 0, .row 304, .row 5, .row 10, .row 12, .row 15, .row 7, .row 3, .row 18, .row 23] := pBig_text.1
 
 theorem declLines_p_spawnjoin : declLines p_spawnjoin = [.entry 1 11, .row 7, .row 3, .row 18] := pSpawnJoin_text.1
 
