@@ -31,7 +31,7 @@ theorem pBigS_target_le {s : Stmt} (hs : s ∈ pBigS) {t : Nat}
     pBigMacSeg, pBigFenceSeg, pBigLockSeg, pBigMarkSeg, pBigAssertSeg, pBigSwitchSeg,
     pBigAuthSeg, pBigTailSeg, allocPairBody, allocOpBody, List.mem_append, List.mem_cons,
     List.not_mem_nil, or_false] at hs
-  repeat' rcases hs with rfl | hs
+  repeat' (try rcases hs with rfl | hs)
   all_goals
     first
       | cases hs
@@ -58,9 +58,7 @@ theorem pBigS_of_jump_instr {M : CodeModel} (hM : M.elaborate = elaborateText)
   all_goals
     first
       | exact absurd hins (by simp)
-      | (injection hins with hins
-        refine ⟨_, hs0mem, ?_⟩
-        rw [hins])
+      | (injection hins with hins; refine ⟨_, hs0mem, ?_⟩; rw [hins])
 
 /-- The form at a body address whose elaboration is a branch: a branch form. -/
 theorem pBigS_of_branch_instr {M : CodeModel} (hM : M.elaborate = elaborateText)
@@ -83,9 +81,7 @@ theorem pBigS_of_branch_instr {M : CodeModel} (hM : M.elaborate = elaborateText)
   all_goals
     first
       | exact absurd hins (by simp)
-      | (injection hins with h1' h2'
-        refine ⟨_, hs0mem, _, ?_⟩
-        rw [h2'])
+      | (injection hins with h1' h2'; refine ⟨_, hs0mem, _, ?_⟩; rw [h2'])
 
 /-- Every jump target of `p_big` is at most `pBigBase + 142`. -/
 theorem pBig_instr_jump_target_le {M : CodeModel} (hM : M.elaborate = elaborateText)
@@ -104,6 +100,7 @@ theorem pBig_instr_branch_target_le {M : CodeModel} (hM : M.elaborate = elaborat
 /-- The instruction at `pBigBase + 142` of `p_big` is the second domain switch. -/
 theorem pBig_instr_142 {M : CodeModel} (hM : M.elaborate = elaborateText) :
     (M.code p_big).instr (pBigBase + 142) = some (.switchDomain 0) := by
+  rw [pBig_code_eq hM]
   have hs : pBigS[141 + 1]? = some (.switchDomain 0) := by
     rw [pBigS_switch (show (1 : Nat) < 2 by omega)]
     simp only [pBigSwitchSeg, List.getElem?_cons_succ, List.getElem?_cons_zero]
@@ -114,6 +111,7 @@ theorem pBig_instr_142 {M : CodeModel} (hM : M.elaborate = elaborateText) :
 /-- The instruction at `pBigBase + 143` of `p_big` is the authenticate ask. -/
 theorem pBig_instr_143 {M : CodeModel} (hM : M.elaborate = elaborateText) :
     (M.code p_big).instr (pBigBase + 143) = some (.ask 0) := by
+  rw [pBig_code_eq hM]
   have hs : pBigS[143 + 0]? = some (.ask (.num 0)) := by
     rw [pBigS_auth (show (0 : Nat) < 4 by omega)]
     simp only [pBigAuthSeg, List.getElem?_cons_succ, List.getElem?_cons_zero]
@@ -124,6 +122,7 @@ theorem pBig_instr_143 {M : CodeModel} (hM : M.elaborate = elaborateText) :
 /-- The instruction at `pBigBase + 144` of `p_big` is the authenticate take. -/
 theorem pBig_instr_144 {M : CodeModel} (hM : M.elaborate = elaborateText) :
     (M.code p_big).instr (pBigBase + 144) = some (.take 1 0) := by
+  rw [pBig_code_eq hM]
   have hs : pBigS[143 + 1]? = some (.take (.num 1) (.num 0)) := by
     rw [pBigS_auth (show (1 : Nat) < 4 by omega)]
     simp only [pBigAuthSeg, List.getElem?_cons_succ, List.getElem?_cons_zero]
@@ -134,6 +133,7 @@ theorem pBig_instr_144 {M : CodeModel} (hM : M.elaborate = elaborateText) :
 /-- The instruction at `pBigBase + 145` of `p_big` is the message payload. -/
 theorem pBig_instr_145 {M : CodeModel} (hM : M.elaborate = elaborateText) :
     (M.code p_big).instr (pBigBase + 145) = some (.msgPayload 2 1) := by
+  rw [pBig_code_eq hM]
   have hs : pBigS[143 + 2]? = some (.msgPayload (.num 2) (.num 1)) := by
     rw [pBigS_auth (show (2 : Nat) < 4 by omega)]
     simp only [pBigAuthSeg, List.getElem?_cons_succ, List.getElem?_cons_zero]
@@ -144,6 +144,7 @@ theorem pBig_instr_145 {M : CodeModel} (hM : M.elaborate = elaborateText) :
 /-- The instruction at `pBigBase + 146` of `p_big` is the authenticate send. -/
 theorem pBig_instr_146 {M : CodeModel} (hM : M.elaborate = elaborateText) :
     (M.code p_big).instr (pBigBase + 146) = some (.send 0 2 0 0 false none) := by
+  rw [pBig_code_eq hM]
   have hs : pBigS[143 + 3]? = some (.send (.num 0) (.num 2) 0 0 false none) := by
     rw [pBigS_auth (show (3 : Nat) < 4 by omega)]
     simp only [pBigAuthSeg, List.getElem?_cons_succ, List.getElem?_cons_zero]
@@ -154,6 +155,7 @@ theorem pBig_instr_146 {M : CodeModel} (hM : M.elaborate = elaborateText) :
 /-- The instruction at `pBigBase + 147` of `p_big` is the stop. -/
 theorem pBig_instr_147 {M : CodeModel} (hM : M.elaborate = elaborateText) :
     (M.code p_big).instr (pBigBase + 147) = some (.stop) := by
+  rw [pBig_code_eq hM]
   have hs : pBigS[147 + 0]? = some (.stop) := by
     rw [pBigS_tail (show (0 : Nat) < 1 by omega)]
     simp only [pBigTailSeg, List.getElem?_cons_succ, List.getElem?_cons_zero]
@@ -188,9 +190,7 @@ theorem pBig_succPc_ge_143 {M : CodeModel} (hM : M.elaborate = elaborateText) {h
     subst hc0
     rename_i iS rS lS
     have hsucc := exec_succPc hexec
-    have hpcv : (v.ctl 0).pc = lS.pc := by
-      show ((upd u.ctl 0 lS) 0).pc = lS.pc
-      rw [updAtSelf]
+    change pBigBase + 143 ≤ lS.pc at hge
     have hjoin : (((u.ctl 0).atJoin (M.code p_big))).pc = (u.ctl 0).pc :=
       (atJoin_fields).1
     rcases hsucc with h1 | h1 | ⟨t, hit, h1⟩ | ⟨r0, t, hit, h1⟩
@@ -212,7 +212,8 @@ theorem pBig_succPc_ge_143 {M : CodeModel} (hM : M.elaborate = elaborateText) {h
     · subst hc0
       change pBigBase + 143 ≤ (u.ctl 0).pc at hge
       omega
-    · have hentry : (v.ctl 0).pc = pBigBase := pBig_entry hM 0
+    · change pBigBase + 143 ≤ (M.code p_big).entry 0 at hge
+      have hentry : (M.code p_big).entry 0 = pBigBase := pBig_entry hM 0
       omega
     · change pBigBase + 143 ≤ (u.ctl 0).pc at hge
       omega
