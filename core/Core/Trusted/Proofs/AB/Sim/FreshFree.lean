@@ -1222,7 +1222,6 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
           · intro hold
             simp only [Step.apply, hkf, ↓reduceIte, List.mem_append, List.mem_map, List.mem_range,
               List.mem_filter] at hold
-            simp only [List.mem_append] at hold
             rcases hold with ⟨k, hk1, hk2⟩ | ⟨hold1, hold2⟩
             · exact Or.inr ⟨c, base, size, Option.elim (((State.empty dom dur).after run).cells base) (0 : Nat) (fun cell : Cell => cell.gen + 1), ((State.empty dom dur).after run).dom c, label,
                 (toCellKind kind exec), purpose, dstep, layout, shp, content, rfl, by omega, by omega,
@@ -1250,35 +1249,18 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
                 exact hncov ⟨hb1, hb2⟩
               · intro l' heq' _ w' hh' ee' hev'' hw' hloc' hwlt
                 simp [readStep] at heq'
-          · rintro (⟨holdF, -, -, -, -⟩ | ⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', content', heq, hb1, hb2, hnk⟩)
+          · rintro (⟨holdF, -, hcl1, hcl2, -⟩ | ⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', content', heq, hb1, hb2, hnk⟩)
             · simp only [Step.apply, hkf, ↓reduceIte, List.mem_append, List.mem_map, List.mem_range,
                 List.mem_filter]
-              exact Or.inr ⟨ih1.mpr holdF, by
-                by_cases hcov : base ≤ l ∧ l < base + size
-                · exfalso
-                  have hU : (Execution.ofList (readRun (State.empty dom dur) [] run ++
-                        [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run)
-                          (.allocFresh c base size label kind purpose dstep layout exec shp content)]) domB dur).Updates
-                        (readRun (State.empty dom dur) [] run).length l :=
-                    Or.inr (Or.inr (Or.inl ⟨c, base, size, Option.elim (((State.empty dom dur).after run).cells base) (0 : Nat) (fun cell : Cell => cell.gen + 1), ((State.empty dom dur).after run).dom c, label,
-                        (toCellKind kind exec), purpose, dstep, layout, shp, content, hevlen', hcov.1, hcov.2,
-                        fun hk => by rw [hkf] at hk; cases hk⟩))
-                  exact (by
-                    have hcl1 := (show ((∀ l', (Execution.ofList (readRun (State.empty dom dur) [] run ++
-                        [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run)
-                          (.allocFresh c base size label kind purpose dstep layout exec shp content)]) domB dur).event
-                        (readRun (State.empty dom dur) [] run).length = some (.drainDev l') → l' ≠ l) →
-                        ¬ (Execution.ofList (readRun (State.empty dom dur) [] run ++
-                          [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run)
-                            (.allocFresh c base size label kind purpose dstep layout exec shp content)]) domB dur).Updates
-                          (readRun (State.empty dom dur) [] run).length l) from
-                      (by
-                        intro hF
-                        obtain ⟨-, -, hcl1, -, -⟩ := hF
-                        exact hcl1))
-                  hU)
-                · simp only [hcov, decide_eq_false_iff_not, Bool.not_false]⟩
-            · obtain ⟨rfl, -, -, -, -, -, -, -, -, -, -⟩ := Eq.symm heq
+              refine Or.inr ⟨ih1.mpr holdF, ?_⟩
+              by_cases hcov : base ≤ l ∧ l < base + size
+              · exfalso
+                exact hcl1 (fun l' hl' => by simp [readStep] at hl')
+                  (Or.inr (Or.inr (Or.inl ⟨c, base, size, Option.elim (((State.empty dom dur).after run).cells base) (0 : Nat) (fun cell : Cell => cell.gen + 1), ((State.empty dom dur).after run).dom c, label,
+                    (toCellKind kind exec), purpose, dstep, layout, shp, content, hevlen', hcov.1, hcov.2,
+                    fun hk => by rw [hkf] at hk; cases hk⟩)))
+              · simp only [hcov, decide_false, Bool.not_false]
+            · cases heq
               exact absurd hkeep (fun hk => hnk (hkeepsiff.mpr hk))
 
       | access c via ev authBy dstep =>
