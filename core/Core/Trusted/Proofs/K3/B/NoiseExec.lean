@@ -195,7 +195,7 @@ theorem mem4_no_sw {evs : List Ev}
     fun hk => mem4_no_access hmem hk
   have hnoC : ∀ {k : Nat}, (Execution.ofList evs (fun _ => 0) none).event k = some .crash → False :=
     fun hk => mem4_no_crash hmem hk
-  rcases hsw with h | h | h | h | h | h | h | h | h
+  rcases hsw with h | h | h | h | h | h | h | h | h | h
   · obtain ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, -, -⟩ := h
     exact hnoA hi
   · obtain ⟨-, hh⟩ := h
