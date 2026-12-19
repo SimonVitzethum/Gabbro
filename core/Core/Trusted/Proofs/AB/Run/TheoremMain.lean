@@ -224,7 +224,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
                   · have h2 := h.symm.trans he
                     simp only [Option.some.injEq, Ev.allocFresh.injEq] at h2
                     obtain ⟨rfl, -, -, -, -, -, -, -, rfl, rfl, rfl, rfl⟩ := h2
-                    exact Or.inr ⟨cv₀, h⟩) ?_)
+                    exact Or.inr ⟨cv₀, h⟩) ?_)))))))))))
             · refine ⟨hnlt, hlo, hly, hposw _ _ _ hly, hfit, fun hw2 hk => ?_⟩
               rw [hszU]
               exact ⟨hpg, fun hno _ _ =>
