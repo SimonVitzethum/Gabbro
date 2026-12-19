@@ -340,6 +340,18 @@ theorem allowedFree_ne_switchDomain {r : Step} (hr : AllowedStepFree r) {c : Ctx
   rcases hr with ⟨m, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
     ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> intro h <;> cases h
 
+/-- A free allowed step drains no device write. -/
+theorem allowedFree_ne_drainDev {r : Step} (hr : AllowedStepFree r) {l : Loc} :
+    r ≠ .drainDev l := by
+  rcases hr with ⟨m, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
+    ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> intro h <;> cases h
+
+/-- A free allowed step is no device write. -/
+theorem allowedFree_ne_devWrite {r : Step} (hr : AllowedStepFree r) {c : Ctx} {via : Cap} {ev : Event} :
+    r ≠ .devWrite c via ev := by
+  rcases hr with ⟨m, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
+    ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> intro h <;> cases h
+
 /-- An allowed free-start step requires no point. -/
 theorem allowedFree_ne_require {r : Step} (hr : AllowedStepFree r) {c : Ctx} {p : Nat} :
     r ≠ .require c p := by
