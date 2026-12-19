@@ -72,14 +72,14 @@ theorem indep_erasure : IndependentLeg 5 := by
           rw [h3] at h
           injection h with h'
           subst h'
-          decide, fun cell h => by
+          rfl, fun cell h => by
           have h3 : ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc =
               some ({ size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0, state := .live, layout := secretLayout, exec := false } : Cell) := rfl
           change ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc = some cell at h
           rw [h3] at h
           injection h with h'
           subst h'
-          decide⟩
+          rfl⟩
       | (refine ⟨fun _ _ h => ?_, rfl, fun _ h => ?_⟩ <;> cases h <;> done)
       | exact fun _ => rfl
       | exact Or.inr rfl
