@@ -427,7 +427,7 @@ theorem pOut_declPrintable : ∀ d ∈ pOutD, DeclPrintable d := by
   intro d hd
   simp only [pOutD, m1RowDecls_eq, List.cons_append, List.nil_append, List.mem_cons,
     List.not_mem_nil, or_false] at hd
-  (repeat' (rcases ‹_ ∨ _› with rfl | rfl)) <;> exact True.intro
+  (rcases hd with rfl | rfl) <;> (repeat' (rename_i h1; rcases h1 with rfl | rfl)) <;> exact True.intro
 
 theorem pOut_textOk : ∀ s ∈ pOutS, StmtTextOk s := by
   intro s hs

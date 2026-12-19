@@ -40,7 +40,7 @@ theorem pDet_declPrintable : ∀ d ∈ pDetD, DeclPrintable d := by
   intro d hd
   simp only [pDetD, m1RowDecls, m1Rows, List.map_cons, List.map_nil, List.cons_append,
     List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hd
-  (repeat' (rcases ‹_ ∨ _› with rfl | rfl)) <;> exact True.intro
+  (rcases hd with rfl | rfl) <;> (repeat' (rename_i h1; rcases h1 with rfl | rfl)) <;> exact True.intro
 
 theorem pDet_textOk : ∀ s ∈ pDetS, StmtTextOk s := by
   intro s hs
@@ -91,7 +91,7 @@ theorem pFault_declPrintable : ∀ d ∈ pFaultD, DeclPrintable d := by
   intro d hd
   simp only [pFaultD, m1RowDecls_eq, List.cons_append, List.nil_append, List.mem_cons,
     List.not_mem_nil, or_false] at hd
-  (repeat' (rcases ‹_ ∨ _› with rfl | rfl)) <;> exact True.intro
+  (rcases hd with rfl | rfl) <;> (repeat' (rename_i h1; rcases h1 with rfl | rfl)) <;> exact True.intro
 
 theorem pFault_textOk : ∀ s ∈ pFaultS, StmtTextOk s := by
   intro s hs
@@ -142,7 +142,7 @@ theorem pShare_declPrintable : ∀ d ∈ pShareD, DeclPrintable d := by
   intro d hd
   simp only [pShareD, m1RowDecls_eq, List.cons_append, List.nil_append, List.mem_cons,
     List.not_mem_nil, or_false] at hd
-  (repeat' (rcases ‹_ ∨ _› with rfl | rfl)) <;> exact True.intro
+  (rcases hd with rfl | rfl) <;> (repeat' (rename_i h1; rcases h1 with rfl | rfl)) <;> exact True.intro
 
 theorem pShare_textOk : ∀ s ∈ pShareS, StmtTextOk s := by
   intro s hs
@@ -200,7 +200,7 @@ theorem pSecret_declPrintable : ∀ d ∈ pSecretD, DeclPrintable d := by
   intro d hd
   simp only [pSecretD, m1RowDecls_eq, List.cons_append, List.nil_append, List.mem_cons,
     List.not_mem_nil, or_false] at hd
-  (repeat' (rcases ‹_ ∨ _› with rfl | rfl)) <;> exact True.intro
+  (rcases hd with rfl | rfl) <;> (repeat' (rename_i h1; rcases h1 with rfl | rfl)) <;> exact True.intro
 
 theorem pSecret_textOk : ∀ s ∈ pSecretS, StmtTextOk s := by
   intro s hs
@@ -261,8 +261,7 @@ theorem pBlind_declPrintable : ∀ d ∈ pBlindD, DeclPrintable d := by
   intro d hd
   simp only [pBlindD, m1RowDecls_eq, List.cons_append, List.nil_append, List.mem_cons,
     List.not_mem_nil, or_false] at hd
-  rcases hd with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-    exact True.intro
+  (rcases hd with rfl | rfl) <;> (repeat' (rename_i h1; rcases h1 with rfl | rfl)) <;> exact True.intro
 
 theorem pBlind_textOk : ∀ s ∈ pBlindS, StmtTextOk s := by
   intro s hs
