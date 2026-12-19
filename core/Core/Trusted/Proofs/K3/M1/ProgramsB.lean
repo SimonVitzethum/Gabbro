@@ -15,16 +15,17 @@ open Gabbro.Core.Ref
   the session pair, `p_mem`, and the two entry programs.
 -/
 
-/-- The ask-once body: ask question `0` once, then echo each answer in a sending loop
-    whose head is at body index `1`, absolute line `head + 1`. -/
+/-- The ask-once body: write the question register, ask question `0` once, then echo each
+    answer in a sending loop whose take is at body index `2`, absolute line `head + 2`. -/
 def inoutBody (head : Nat) : List Stmt :=
-  [.ask (.num 0), .take (.num 1) (.num 0), .msgPayload (.num 2) (.num 1),
-    .send (.num 0) (.num 2) 0 0 false none, .jump (head + 1)]
+  [.const (.num 0) 0, .ask (.num 0), .take (.num 1) (.num 0), .msgPayload (.num 2) (.num 1),
+    .send (.num 0) (.num 2) 0 0 false none, .jump (head + 2)]
 
 theorem inoutBody_textOk (head : Nat) : ∀ s ∈ inoutBody head, StmtTextOk s := by
   intro s hs
   simp only [inoutBody, List.mem_cons, List.not_mem_nil, or_false] at hs
-  rcases hs with rfl | rfl | rfl | rfl | rfl
+  rcases hs with rfl | rfl | rfl | rfl | rfl | rfl
+  · exact stmtTextOk_const
   · exact stmtTextOk_ask
   · exact stmtTextOk_take
   · exact stmtTextOk_msgPayload
@@ -37,7 +38,7 @@ theorem inoutBody_sites (head : Nat) : sitesOf (printTextOf [] (inoutBody head))
     simp only [inoutBody, List.length_cons, List.length_nil]; omega
   simp only [sitesOf_printTextOf (inoutBody_textOk head) hne] <;>
     simp only [inoutBody, List.map_cons, List.map_nil, List.flatMap_cons, List.flatMap_nil,
-      List.append_nil, lineSites_printStmt_ask, lineSites_printStmt_take,
+      List.append_nil, lineSites_printStmt_const, lineSites_printStmt_ask, lineSites_printStmt_take,
       lineSites_printStmt_msgPayload, lineSites_printStmt_send, lineSites_printStmt_jump] <;>
     rfl
 
