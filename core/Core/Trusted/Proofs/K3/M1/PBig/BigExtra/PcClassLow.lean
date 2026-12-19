@@ -80,7 +80,7 @@ theorem pBig_class_extra_low {M : CodeModel} (hM : M.elaborate = elaborateText) 
     · intro k off v o ty w a he; cases he
     · intro r k off o ty w he; cases he
     · intro r k off v o ty w he; cases he
-    · intro r key data pu he; cases he; omega
+    · intro r key data pu he; cases he <;> omega
     · intro key dest he; cases he
     · intro r a b he; cases he
     · intro l he; cases he
@@ -107,14 +107,14 @@ theorem pBig_class_extra_low {M : CodeModel} (hM : M.elaborate = elaborateText) 
     · intro k off v o ty w a he; cases he
     · intro r k off o ty w he; cases he
     · intro r k off v o ty w he; cases he
-    · intro r key data pu he; cases he; omega
-    · intro key dest he; cases he; exact ⟨by omega, rfl, rfl⟩
+    · intro r key data pu he; cases he <;> omega
+    · intro key dest he; cases he <;> exact ⟨by omega, rfl, rfl⟩
     · intro r a b he; cases he
     · intro l he; cases he
     · intro q he; cases he
     · intro p he; cases he
     · intro d he; cases he
-    · intro k he; cases he
+    · intro k he; cases he <;>
       first
         | exact Or.inl ⟨by omega, rfl⟩
         | exact Or.inr (Or.inl ⟨by omega, rfl⟩)
@@ -140,14 +140,14 @@ theorem pBig_class_extra_low {M : CodeModel} (hM : M.elaborate = elaborateText) 
     · intro k off v o ty w a he; cases he
     · intro r k off o ty w he; cases he
     · intro r k off v o ty w he; cases he
-    · intro r key data pu he; cases he; omega
+    · intro r key data pu he; cases he <;> omega
     · intro key dest he; cases he
     · intro r a b he; cases he
     · intro l he; cases he
     · intro q he; cases he
     · intro p he; cases he
     · intro d he; cases he
-    · intro k he; cases he
+    · intro k he; cases he <;>
       first
         | exact Or.inl ⟨by omega, rfl⟩
         | exact Or.inr (Or.inl ⟨by omega, rfl⟩)
@@ -173,7 +173,7 @@ theorem pBig_class_extra_low {M : CodeModel} (hM : M.elaborate = elaborateText) 
     · intro k off v o ty w a he; cases he
     · intro r k off o ty w he; cases he
     · intro r k off v o ty w he; cases he
-    · intro r key data pu he; cases he; omega
+    · intro r key data pu he; cases he <;> omega
     · intro key dest he; cases he
     · intro r a b he; cases he
     · intro l he; cases he
@@ -197,20 +197,20 @@ theorem pBig_class_extra_low {M : CodeModel} (hM : M.elaborate = elaborateText) 
       subst hs0 <;> simp only [elaborateStmt, elaborateOperand] at hi2 <;> rw [hi] at hi2 <;>
       simp only [Option.some.injEq] at hi2 <;> subst hi2 <;>
       refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-    · intro k off v o ty w a he; cases he
+    · intro k off v o ty w a he; cases he <;>
       first
         | exact Or.inl ⟨by omega, rfl⟩
         | exact Or.inr ⟨by omega, rfl⟩
-    · intro r k off o ty w he; cases he; exact ⟨by omega, rfl⟩
+    · intro r k off o ty w he; cases he <;> exact ⟨by omega, rfl⟩
     · intro r k off v o ty w he; cases he
-    · intro r key data pu he; cases he; omega
+    · intro r key data pu he; cases he <;> omega
     · intro key dest he; cases he
     · intro r a b he; cases he
     · intro l he; cases he
     · intro q he; cases he
     · intro p he; cases he
     · intro d he; cases he
-    · intro k he; cases he
+    · intro k he; cases he <;>
       first
         | exact Or.inl ⟨by omega, rfl⟩
         | exact Or.inr (Or.inl ⟨by omega, rfl⟩)
@@ -233,20 +233,20 @@ theorem pBig_class_extra_low {M : CodeModel} (hM : M.elaborate = elaborateText) 
       subst hs0 <;> simp only [elaborateStmt, elaborateOperand] at hi2 <;> rw [hi] at hi2 <;>
       simp only [Option.some.injEq] at hi2 <;> subst hi2 <;>
       refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-    · intro k off v o ty w a he; cases he
+    · intro k off v o ty w a he; cases he <;>
       first
         | exact Or.inl ⟨by omega, rfl⟩
         | exact Or.inr ⟨by omega, rfl⟩
     · intro r k off o ty w he; cases he
-    · intro r k off v o ty w he; cases he; exact ⟨by omega, rfl⟩
-    · intro r key data pu he; cases he; omega
+    · intro r k off v o ty w he; cases he <;> exact ⟨by omega, rfl⟩
+    · intro r key data pu he; cases he <;> omega
     · intro key dest he; cases he
     · intro r a b he; cases he
     · intro l he; cases he
     · intro q he; cases he
     · intro p he; cases he
     · intro d he; cases he
-    · intro k he; cases he
+    · intro k he; cases he <;>
       first
         | exact Or.inl ⟨by omega, rfl⟩
         | exact Or.inr (Or.inl ⟨by omega, rfl⟩)
@@ -272,14 +272,14 @@ theorem pBig_class_extra_low {M : CodeModel} (hM : M.elaborate = elaborateText) 
     · intro k off v o ty w a he; cases he
     · intro r k off o ty w he; cases he
     · intro r k off v o ty w he; cases he
-    · intro r key data pu he; cases he; omega
+    · intro r key data pu he; cases he <;> omega
     · intro key dest he; cases he
     · intro r a b he; cases he
     · intro l he; cases he
     · intro q he; cases he
     · intro p he; cases he
     · intro d he; cases he
-    · intro k he; cases he
+    · intro k he; cases he <;>
       first
         | exact Or.inl ⟨by omega, rfl⟩
         | exact Or.inr (Or.inl ⟨by omega, rfl⟩)
@@ -302,13 +302,13 @@ theorem pBig_class_extra_low {M : CodeModel} (hM : M.elaborate = elaborateText) 
       subst hs0 <;> simp only [elaborateStmt, elaborateOperand] at hi2 <;> rw [hi] at hi2 <;>
       simp only [Option.some.injEq] at hi2 <;> subst hi2 <;>
       refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-    · intro k off v o ty w a he; cases he
+    · intro k off v o ty w a he; cases he <;>
       first
         | exact Or.inl ⟨by omega, rfl⟩
         | exact Or.inr ⟨by omega, rfl⟩
     · intro r k off o ty w he; cases he
     · intro r k off v o ty w he; cases he
-    · intro r key data pu he; cases he; omega
+    · intro r key data pu he; cases he <;> omega
     · intro key dest he; cases he
     · intro r a b he; cases he
     · intro l he; cases he
@@ -332,20 +332,20 @@ theorem pBig_class_extra_low {M : CodeModel} (hM : M.elaborate = elaborateText) 
       subst hs0 <;> simp only [elaborateStmt, elaborateOperand] at hi2 <;> rw [hi] at hi2 <;>
       simp only [Option.some.injEq] at hi2 <;> subst hi2 <;>
       refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-    · intro k off v o ty w a he; cases he
+    · intro k off v o ty w a he; cases he <;>
       first
         | exact Or.inl ⟨by omega, rfl⟩
         | exact Or.inr ⟨by omega, rfl⟩
     · intro r k off o ty w he; cases he
     · intro r k off v o ty w he; cases he
-    · intro r key data pu he; cases he; omega
+    · intro r key data pu he; cases he <;> omega
     · intro key dest he; cases he
     · intro r a b he; cases he
     · intro l he; cases he
     · intro q he; cases he
     · intro p he; cases he
     · intro d he; cases he
-    · intro k he; cases he
+    · intro k he; cases he <;>
       first
         | exact Or.inl ⟨by omega, rfl⟩
         | exact Or.inr (Or.inl ⟨by omega, rfl⟩)
@@ -368,20 +368,20 @@ theorem pBig_class_extra_low {M : CodeModel} (hM : M.elaborate = elaborateText) 
       subst hs0 <;> simp only [elaborateStmt, elaborateOperand] at hi2 <;> rw [hi] at hi2 <;>
       simp only [Option.some.injEq] at hi2 <;> subst hi2 <;>
       refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-    · intro k off v o ty w a he; cases he
+    · intro k off v o ty w a he; cases he <;>
       first
         | exact Or.inl ⟨by omega, rfl⟩
         | exact Or.inr ⟨by omega, rfl⟩
     · intro r k off o ty w he; cases he
     · intro r k off v o ty w he; cases he
-    · intro r key data pu he; cases he; omega
+    · intro r key data pu he; cases he <;> omega
     · intro key dest he; cases he
     · intro r a b he; cases he
     · intro l he; cases he
     · intro q he; cases he
     · intro p he; cases he
     · intro d he; cases he
-    · intro k he; cases he
+    · intro k he; cases he <;>
       first
         | exact Or.inl ⟨by omega, rfl⟩
         | exact Or.inr (Or.inl ⟨by omega, rfl⟩)
@@ -404,13 +404,13 @@ theorem pBig_class_extra_low {M : CodeModel} (hM : M.elaborate = elaborateText) 
       subst hs0 <;> simp only [elaborateStmt, elaborateOperand] at hi2 <;> rw [hi] at hi2 <;>
       simp only [Option.some.injEq] at hi2 <;> subst hi2 <;>
       refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-    · intro k off v o ty w a he; cases he
+    · intro k off v o ty w a he; cases he <;>
       first
         | exact Or.inl ⟨by omega, rfl⟩
         | exact Or.inr ⟨by omega, rfl⟩
     · intro r k off o ty w he; cases he
     · intro r k off v o ty w he; cases he
-    · intro r key data pu he; cases he; omega
+    · intro r key data pu he; cases he <;> omega
     · intro key dest he; cases he
     · intro r a b he; cases he
     · intro l he; cases he
@@ -434,13 +434,13 @@ theorem pBig_class_extra_low {M : CodeModel} (hM : M.elaborate = elaborateText) 
       subst hs0 <;> simp only [elaborateStmt, elaborateOperand] at hi2 <;> rw [hi] at hi2 <;>
       simp only [Option.some.injEq] at hi2 <;> subst hi2 <;>
       refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-    · intro k off v o ty w a he; cases he
+    · intro k off v o ty w a he; cases he <;>
       first
         | exact Or.inl ⟨by omega, rfl⟩
         | exact Or.inr ⟨by omega, rfl⟩
     · intro r k off o ty w he; cases he
     · intro r k off v o ty w he; cases he
-    · intro r key data pu he; cases he; omega
+    · intro r key data pu he; cases he <;> omega
     · intro key dest he; cases he
     · intro r a b he; cases he
     · intro l he; cases he
