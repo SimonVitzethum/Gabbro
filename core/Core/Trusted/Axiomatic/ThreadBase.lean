@@ -415,18 +415,18 @@ theorem keepsIn_take_succ (dR : Option (Nat × Nat)) (evs : List Ev) (u : Nat) :
     intro a ha
     rw [List.getElem?_take]
     simp only [ha, ↓reduceIte]
-  have hfindgen : ∀ (l : List Nat), (∀ a ∈ l, a < u) →
-      l.find? (fun a => allocAt b evs[a]?) = l.find? (fun a => allocAt b (evs.take (u + 1))[a]?) := by
-    intro l hl
-    induction l with
-    | nil => rfl
-    | cons x xs ih =>
-      have hx : x < u := hl x (by simp)
-      have hxs : ∀ a ∈ xs, a < u := fun a ha => hl a (List.mem_cons_of_mem x ha)
-      rw [List.find?_cons, List.find?_cons, htake x (by omega), ih hxs]
   rcases dR with _ | ⟨b, n⟩
   · rfl
-  · have hlast : lastKeyAt evs b u = lastKeyAt (evs.take (u + 1)) b u := by
+  · have hfindgen : ∀ (l : List Nat), (∀ a ∈ l, a < u) →
+        l.find? (fun a => allocAt b evs[a]?) = l.find? (fun a => allocAt b (evs.take (u + 1))[a]?) := by
+      intro l hl
+      induction l with
+      | nil => rfl
+      | cons x xs ih =>
+        have hx : x < u := hl x (by simp)
+        have hxs : ∀ a ∈ xs, a < u := fun a ha => hl a (List.mem_cons_of_mem x ha)
+        rw [List.find?_cons, List.find?_cons, htake x (by omega), ih hxs]
+    have hlast : lastKeyAt evs b u = lastKeyAt (evs.take (u + 1)) b u := by
       unfold lastKeyAt
       rw [hfindgen _ (fun a ha => by
         rw [List.mem_reverse, List.mem_range] at ha
@@ -438,7 +438,10 @@ theorem keepsIn_take_succ (dR : Option (Nat × Nat)) (evs : List Ev) (u : Nat) :
           have hmem : a0 ∈ (List.range u).reverse := List.mem_of_find?_eq_some hf
           rwa [List.mem_reverse, List.mem_range] at hmem
         rw [htake a0 (by omega)]
-    unfold keepsIn
+    show (allocAt b evs[u]? && decide (allocExtent evs[u]? = some n) &&
+        keyFlowsInto (lastKeyAt evs b u) (allocKey evs[u]?)) =
+      (allocAt b (evs.take (u + 1))[u]? && decide (allocExtent (evs.take (u + 1))[u]? = some n) &&
+        keyFlowsInto (lastKeyAt (evs.take (u + 1)) b u) (allocKey (evs.take (u + 1))[u]?))
     rw [hlast]
     simp only [List.getElem?_take, show u < u + 1 by omega, ↓reduceIte]
 
