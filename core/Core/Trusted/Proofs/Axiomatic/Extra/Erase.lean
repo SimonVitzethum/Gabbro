@@ -178,7 +178,9 @@ theorem xEr_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} : ∀ j, j < guarantee
     refine ⟨⟨?_, ?_⟩, spatialCompare_ofList _ _ rfl⟩
     · intro i h e a d hi
       rcases xEr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨rfl, heq⟩ | ⟨_, heq⟩ <;> cases heq
-      exact ⟨fun hw => (by cases hw), by show (0 : Nat) < 2 ^ 64; omega, 1, 1, 0, 0, .data, 0, ⟨0, 0, _, _, rfl⟩, le_rfl, (by show (0:ℕ) < 0 + 1; omega), (by omega), (by show (0 : Nat) + 1 ≤ 2 ^ 64; omega), fun _ h => by cases h⟩
+      exact ⟨fun hw => (by cases hw), by show (0 : Nat) < 2 ^ 64; omega, 1, 1, 0, 0, .data, 0,
+        ⟨0, 0, _, _, rfl⟩, le_rfl, (by show (0:ℕ) < 0 + 1; omega), (by omega),
+        (by show (0 : Nat) + 1 ≤ 2 ^ 64; omega), fun _ h => by cases h⟩
     · intro i h e hi
       rcases xEr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · exact xEr_temporal
