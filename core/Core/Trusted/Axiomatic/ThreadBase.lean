@@ -270,14 +270,11 @@ def keyFlowsInto : Option (Nat × Nat × CellKind) → Option (Nat × Nat × Cel
   | _, _ => false
 /-- The event at `u` creates the cell of the durable region `dur` again and keeps its contents, as A does
     (`State.keeps`): it creates the region, and the last cell created at its base before it has the same owner
-    and kind and a label that flows into its label; with no earlier cell, the start cell at the top label
-    keeps its contents only into a cell of the top label. -/
+    and kind and a label that flows into its label. -/
 def keepsIn (dur : Option (Nat × Nat)) (evs : List Ev) (u : Nat) : Bool :=
   match dur with
   | some (b, n) => allocAt b evs[u]? && decide (allocExtent evs[u]? = some n) &&
-      (keyFlowsInto (lastKeyAt evs b u) (allocKey evs[u]?) ||
-        ((lastKeyAt evs b u).isNone &&
-          decide (Flows (1 <<< 64) ((allocKey evs[u]?).elim 0 Prod.fst))))
+      keyFlowsInto (lastKeyAt evs b u) (allocKey evs[u]?)
   | none => false
 /-- The B index of the update a read of the word `l` reads from after the events read so far: the latest
     update of `l` that still holds, skipping a creation of the durable cell that keeps its contents (under the
