@@ -53,7 +53,7 @@ theorem termSegInv_act {u0 : CSys} {h0 : List Choice} {hw : Hw} (hf : hw.faults 
     intro x y vv' d' cell' w' rd' shp hcon
     simp only [Option.some.injEq, CEv.act.injEq] at hcon
     obtain ⟨-, hrEq, -⟩ := hcon
-    rcases hact.1 with h | ⟨q, h⟩ | h <;> rw [h] at hrEq <;> cases hrEq
+    rcases hact.1 with h | ⟨q, h⟩ | ⟨_shp, h⟩ <;> rw [h] at hrEq <;> cases hrEq
   have hnone : ∀ ch ∈ h0, ¬ ch.byHardware := by
     intro ch hch hchby
     have hmem : ch ∈ beforeHw h0 := by
@@ -92,7 +92,7 @@ theorem termSegInv_act {u0 : CSys} {h0 : List Choice} {hw : Hw} (hf : hw.faults 
     · intro hendNew
       rw [hvended] at hendNew
       cases hendNew
-    · intro ch' hmem x y vv' d' cell' w' rd' hcon
+    · intro ch' hmem x y vv' d' cell' w' rd' shp hcon
       rcases List.mem_append.mp hmem with hmem | hmem
       · exact hnoPre ch' hmem x y vv' d' cell' w' rd' _ hcon
       · simp only [List.mem_singleton] at hmem
@@ -112,7 +112,7 @@ theorem termSegInv_act {u0 : CSys} {h0 : List Choice} {hw : Hw} (hf : hw.faults 
     · intro hendNew
       rw [hvended] at hendNew
       cases hendNew
-    · intro ch' hmem x y vv' d' cell' w' rd' hcon
+    · intro ch' hmem x y vv' d' cell' w' rd' shp hcon
       rcases List.mem_append.mp hmem with hmem | hmem
       · exact hnoPre ch' hmem x y vv' d' cell' w' rd' hcon
       · simp only [List.mem_singleton] at hmem
@@ -132,7 +132,7 @@ theorem termSegInv_act {u0 : CSys} {h0 : List Choice} {hw : Hw} (hf : hw.faults 
     · intro hendNew
       rw [hvended] at hendNew
       cases hendNew
-    · intro ch' hmem x y vv' d' cell' w' rd' hcon
+    · intro ch' hmem x y vv' d' cell' w' rd' shp hcon
       rcases List.mem_append.mp hmem with hmem | hmem
       · exact hnoPre ch' hmem x y vv' d' cell' w' rd' hcon
       · simp only [List.mem_singleton] at hmem
@@ -154,7 +154,7 @@ theorem termSegInv_act {u0 : CSys} {h0 : List Choice} {hw : Hw} (hf : hw.faults 
     · intro hendNew
       rw [hvended] at hendNew
       cases hendNew
-    · intro ch' hmem x y vv' d' cell' w' rd' hcon
+    · intro ch' hmem x y vv' d' cell' w' rd' shp hcon
       rcases List.mem_append.mp hmem with hmem | hmem
       · exact hnoPre ch' hmem x y vv' d' cell' w' rd' hcon
       · simp only [List.mem_singleton] at hmem
@@ -179,7 +179,7 @@ theorem termSegInv_act {u0 : CSys} {h0 : List Choice} {hw : Hw} (hf : hw.faults 
     · intro hendNew
       rw [hvended] at hendNew
       cases hendNew
-    · intro ch' hmem x y vv' d' cell' w' rd' hcon
+    · intro ch' hmem x y vv' d' cell' w' rd' shp hcon
       rcases List.mem_append.mp hmem with hmem | hmem
       · exact hnoPre ch' hmem x y vv' d' cell' w' rd' hcon
       · simp only [List.mem_singleton] at hmem
@@ -204,7 +204,7 @@ theorem termSegInv_act {u0 : CSys} {h0 : List Choice} {hw : Hw} (hf : hw.faults 
     · intro hendNew
       rw [hvended] at hendNew
       cases hendNew
-    · intro ch' hmem x y vv' d' cell' w' rd' hcon
+    · intro ch' hmem x y vv' d' cell' w' rd' shp hcon
       rcases List.mem_append.mp hmem with hmem | hmem
       · exact hnoPre ch' hmem x y vv' d' cell' w' rd' hcon
       · simp only [List.mem_singleton] at hmem
@@ -235,7 +235,7 @@ theorem termSegInv_act {u0 : CSys} {h0 : List Choice} {hw : Hw} (hf : hw.faults 
     · intro hendNew
       rw [hvended] at hendNew
       cases hendNew
-    · intro ch' hmem x y vv' d' cell' w' rd' hcon
+    · intro ch' hmem x y vv' d' cell' w' rd' shp hcon
       rcases List.mem_append.mp hmem with hmem | hmem
       · exact hnoPre ch' hmem x y vv' d' cell' w' rd' hcon
       · simp only [List.mem_singleton] at hmem
@@ -274,7 +274,7 @@ theorem termSegInv_act {u0 : CSys} {h0 : List Choice} {hw : Hw} (hf : hw.faults 
     · intro hendNew
       rw [hvended] at hendNew
       cases hendNew
-    · intro ch' hmem x y vv' d' cell' w' rd' hcon
+    · intro ch' hmem x y vv' d' cell' w' rd' shp hcon
       rcases List.mem_append.mp hmem with hmem | hmem
       · exact hnoPre ch' hmem x y vv' d' cell' w' rd' hcon
       · simp only [List.mem_singleton] at hmem
@@ -299,7 +299,7 @@ theorem termSegInv_act {u0 : CSys} {h0 : List Choice} {hw : Hw} (hf : hw.faults 
     · intro hendNew
       rw [hvended] at hendNew
       cases hendNew
-    · intro ch' hmem x y vv' d' cell' w' rd' hcon
+    · intro ch' hmem x y vv' d' cell' w' rd' shp hcon
       rcases List.mem_append.mp hmem with hmem | hmem
       · exact hnoPre ch' hmem x y vv' d' cell' w' rd' hcon
       · simp only [List.mem_singleton] at hmem
@@ -332,7 +332,7 @@ theorem termSegInv_act {u0 : CSys} {h0 : List Choice} {hw : Hw} (hf : hw.faults 
     · intro hendNew
       rw [hvended] at hendNew
       cases hendNew
-    · intro ch' hmem x y vv' d' cell' w' rd' hcon
+    · intro ch' hmem x y vv' d' cell' w' rd' shp hcon
       rcases List.mem_append.mp hmem with hmem | hmem
       · exact hnoPre ch' hmem x y vv' d' cell' w' rd' hcon
       · simp only [List.mem_singleton] at hmem
@@ -361,7 +361,7 @@ theorem termSegInv_act {u0 : CSys} {h0 : List Choice} {hw : Hw} (hf : hw.faults 
         subst hinstr
         cases hexec
         exact ⟨_, List.mem_append_right _ (List.mem_singleton_self _), _, _, _, _, _, _, rfl⟩
-    · intro ch' hmem x y vv' d' cell' w' rd' hcon
+    · intro ch' hmem x y vv' d' cell' w' rd' shp hcon
       rcases List.mem_append.mp hmem with hmem | hmem
       · exact hnoPre ch' hmem x y vv' d' cell' w' rd' hcon
       · simp only [List.mem_singleton] at hmem
