@@ -167,7 +167,7 @@ theorem f1_bGuarantees {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : 
         fun i c key nonce purpose algo d nf hi => (hno_crypto i c key nonce purpose algo d nf hi).elim,
         fun i c key dest hi => (hno_wrap i c key dest hi).elim,
         fun i c a b dur fa fb hi => (hno_ctEq i c a b dur fa fb hi).elim,
-        fun i c key dest j h e a d hi _ _ _ _ _ => (hno_wrap i c key dest hi).elim,
+        fun i c key dest j h e a d hi _ _ _ _ => (hno_wrap i c key dest hi).elim,
         fun i c key dest j c' a b dur fa fb hi _ _ _ => (hno_wrap i c key dest hi).elim,
         fun i c key dest j c' h hi _ _ _ => (hno_wrap i c key dest hi).elim⟩
       erasure := ⟨fun i c d' hi => (hno_switch i c d' hi).elim,
@@ -194,9 +194,8 @@ theorem f1_bGuarantees {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : 
       exact (hno_alloc a c base sz1 gen o1 l1 k1 p1 dur ly shp ha).elim
     · intro i l w hh e _ hnew
       exact (hno_devWrite w hh e hnew.1).elim
-    · intro i c m ch r a hi
-      rcases hform i _ hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m2, heq, -, -⟩ | heq |
-        ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;> cases heq
+    · refine ⟨fun i h e a d hi _ _ _ => (hno_access i h e a d hi).elim,
+        fun i h e hi _ _ _ => (hno_devWrite i h e hi).elim⟩
     · intro i e a c m hi hcite _
       rcases hform i e hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m2, heq, -, -⟩ | heq |
         ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨ld, heq⟩

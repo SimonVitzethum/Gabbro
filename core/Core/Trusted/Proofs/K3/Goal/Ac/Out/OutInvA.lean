@@ -259,7 +259,7 @@ theorem invOutFree_init {M : CodeModel} (hE : M.elaborate = elaborateText)
     hkeysOnce, hlocks, hasked, hmarked, hdurableS, hdirty, hreceived, hprompted, haskedBy,
     hlockRank, hsecret, hwritten, hstarted, hacquiredAt, hacquiredDom, hshared, hstartDom,
     hnextTicket, hserving, hticket, hbypass, hsince, hrevoked, hcreator, hspawner,
-    hforced, hshapeLab, harchElapsed, hdevCache, hdevPending.1⟩ := hs
+    hforced, hshapeLab, harchElapsed, hdevCache, hdevPending⟩ := hs
   have hcellsNone : ∀ b, s.cells b = none := fun b => congrFun hcells b
   have hcellFact : ∀ b cell, s.cells b = some cell → 0 < cell.size ∧
       b + cell.size ≤ 2 ^ 64 ∧ b % hw.pageWords = 0 ∧ cell.size % hw.pageWords = 0 ∧

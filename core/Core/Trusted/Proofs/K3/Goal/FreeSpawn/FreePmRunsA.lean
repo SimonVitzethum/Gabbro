@@ -151,7 +151,7 @@ theorem pmRefInvFree_init {s : State} (hs : AdmissibleStart s)
     PMRefInv s := by
   obtain ⟨hcells, hword, hheld, hended, -, -, -, -, -, hlocks, hasked, -, hdurableS, hdirty,
     hreceived, hprompted, haskedBy, -, -, -, hstarted, -, -, -, hstartDom, -, -, hticket, -, -,
-    -, -, -, -, -, -, hdevCache, hdevPending.1⟩ := hs
+    -, -, -, -, -, -, hdevCache, hdevPending⟩ := hs
   have hinDur : ∀ l, s.inDurable l = false := fun l => by
     simp only [State.inDurable, hdurn]
   refine ⟨?_, ?_, fun c _ => congrFun hended c, hdom, fun c => (congrFun hstartDom c).trans (hdom c),
