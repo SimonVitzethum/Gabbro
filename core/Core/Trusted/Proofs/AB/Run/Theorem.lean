@@ -165,7 +165,24 @@ theorem cstep_bounds {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {e : Opt
           cases hfind : u.ref.devPending.find? (fun p => p.2.loc = ll) with
           | none => exact hword x
           | some p =>
-            exact hpend p (List.find?_eq_some_iff.mp hfind).1
+            exact hpend p (by
+              have hgen : ∀ (l : List (Ctx × Event)),
+                  (l.find? (fun p => p.2.loc = ll)) = some p → p ∈ l := by
+                intro l
+                induction l with
+                | nil =>
+                  intro h
+                  simp at h
+                | cons a l ih =>
+                  intro h
+                  simp only [List.find?_cons] at h
+                  split at h
+                  · next hpa =>
+                    have hpa2 : p = a := Option.some.inj h.symm
+                    subst hpa2
+                    exact List.mem_cons_self ..
+                  · exact List.mem_cons_of_mem _ (ih h)
+              exact hgen _ hfind)
         · simp only [Step.apply, if_neg hxx]
           exact hword x
       · simp only [Step.apply, List.mem_filter] at hp
@@ -218,6 +235,7 @@ theorem cstep_bounds {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {e : Opt
         show upd (u.ctl c0).reg r0 (v0 % 2 ^ 64) q < 2 ^ 64
         rcases upd_cases _ _ _ q with h | h <;> rw [h] <;> omega
       · unfold upd
+        simp only []
         rw [if_neg hcc]
         exact hq, fun x => hword x, fun x => hdurable x, hpend⟩
   | undSet hfin hno hout hstart hend hv hn hreg' =>
@@ -230,6 +248,7 @@ theorem cstep_bounds {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {e : Opt
         show upd (u.ctl c0).reg r0 (v0 % 2 ^ 64) q < 2 ^ 64
         rcases upd_cases _ _ _ q with h | h <;> rw [h] <;> omega
       · unfold upd
+        simp only []
         rw [if_neg hcc]
         exact hq, fun x => hword x, fun x => hdurable x, hpend⟩
   | restore =>
