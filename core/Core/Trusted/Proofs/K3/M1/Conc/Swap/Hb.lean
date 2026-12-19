@@ -267,7 +267,7 @@ theorem hb_swapIdx {x : Execution} {dom : Ctx → Nat} {dur : Option (Nat × Nat
       obtain ⟨eb', hyevb, hu2, -, -⟩ := hσev_some hev2
       have hea' : ea' = .endCtx c' shp := untimed_endCtx_swap hu1
       have heb' : eb' = .join c0 c' := untimed_join_swap hu2
-      refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inl ⟨c0, c', ?_, ?_, hσlt hlt hpair⟩))))
+      refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inl ⟨c0, c', shp, ?_, ?_, hσlt hlt hpair⟩))))
       · rw [hea'] at hyeva
         exact hyeva
       · rw [heb'] at hyevb
@@ -283,7 +283,7 @@ theorem hb_swapIdx {x : Execution} {dom : Ctx → Nat} {dur : Option (Nat × Nat
           obtain ⟨eb', hyevb, hu2, hctxb, hofb⟩ := hσev_some hevpre
           have heb' : eb' = .preempt c0 c' hs shp := untimed_preempt_swap hu2
           refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hσlt hlt hpair,
-            Or.inl ⟨c0, c', hs, ea', ?_, hyeva, Or.inl ⟨?_, ?_⟩⟩⟩)))))
+            Or.inl ⟨c0, c', hs, ea', shp, ?_, hyeva, Or.inl ⟨?_, ?_⟩⟩⟩)))))
           · rw [heb'] at hyevb
             exact hyevb
           · rw [hctxa]
@@ -302,7 +302,7 @@ theorem hb_swapIdx {x : Execution} {dom : Ctx → Nat} {dur : Option (Nat × Nat
         have hea' : ea' = .preempt c0 c' hs shp := untimed_preempt_swap hu1
         have heb' : eb' = .join c'' c' := untimed_join_swap hu2
         refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hσlt hlt hpair,
-          Or.inr ⟨c0, c', hs, c'', ?_, ?_⟩⟩)))))
+          Or.inr ⟨c0, c', hs, c'', shp, ?_, ?_⟩⟩)))))
         · rw [hea'] at hyeva
           exact hyeva
         · rw [heb'] at hyevb
@@ -318,7 +318,7 @@ theorem hb_swapIdx {x : Execution} {dom : Ctx → Nat} {dur : Option (Nat × Nat
       obtain ⟨eb', hyevb, hu2, -, -⟩ := hσev_some hev2
       have hea' : ea' = .devWrite hh ev := untimed_devWrite_swap hu1
       have heb' : eb' = .revoke c1 h2 shp := untimed_revoke_swap hu2
-      refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hh, ev, c1, h2, ?_, ?_,
+      refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hh, ev, c1, h2, shp, ?_, ?_,
         hbase, hgen, hσlt hlt hpair, ?_, ?_, ?_⟩)))))))
       · rw [hea'] at hyeva
         exact hyeva
