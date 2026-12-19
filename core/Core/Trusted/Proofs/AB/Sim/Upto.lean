@@ -268,7 +268,7 @@ theorem upto_thread {x : Execution} {code : Code} {hw : Hw} {c : Ctx} {t₀ t : 
     intro ht
     apply ih
     rw [evsFrom_mine (c := c) hτ he rfl rfl]
-    exact Thread.spec dm hown hdm hfc hbound htr ht
+    exact Thread.spec dm hown hdm hfc hbound (Or.inl htr) ht
   | answer _ hτ he ih =>
     intro ht
     apply ih
@@ -288,7 +288,7 @@ theorem upto_thread {x : Execution} {code : Code} {hw : Hw} {c : Ctx} {t₀ t : 
     intro ht
     apply ih
     rw [evsFrom_mine (c := c) hτ he rfl rfl]
-    exact Thread.glitch hg hown ht
+    exact Thread.glitch (Or.inl hg) hown ht
   | restart dm _ hown hins hdm hsz hend htick htouch hsplit hL hτ hev ih =>
     intro ht
     apply ih
