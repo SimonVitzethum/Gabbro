@@ -149,7 +149,7 @@ theorem pBigExtraR_act {M : CodeModel} (hM : M.elaborate = elaborateText) {h : H
     ⟨cap'', dd''', shp'', heq, hUsFree, -⟩ | ⟨cap''', heq, hUsErase, -⟩ |
     ⟨capQ, heq, hUsQuar⟩ | ⟨capPe, heq, hUsPers⟩ | ⟨capR, heq, hUsRev⟩ |
     ⟨capPr, heq, hUsProt, -⟩ |
-    ⟨key', nloc', purpose', alg', dd''', cell''', ncap', heq, -, -, hUsK, -⟩ |
+    ⟨key', nloc', purpose', alg', dd''', cell''', ncell', ncap', heq, -, -, hUsK, -⟩ |
     ⟨keyM, purposeM, ddM, cellM, heq, -, -, -, -, -, -, -⟩ |
     ⟨keyM', dest', dcell', dcap', heq, -, -, -, -, -, -, -, -⟩ |
     ⟨aa'', bb', ddM, heq, -⟩ | ⟨o', heq, -⟩ | heq | heq | heq | heq | heq | heq |
