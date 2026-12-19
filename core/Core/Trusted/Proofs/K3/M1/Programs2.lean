@@ -20,12 +20,12 @@ open Gabbro.Core.Ref
     probability `1/2` within `100` steps. -/
 def pEndsD : List DeclLine := [.random 0 [1, 1], .ends 0 100 1 2, .row 7, .row 3, .row 18, .row 17]
 
-/-- The body of `p_ends`: ask once, branch on the payload to a long sending loop at
-    body index `5`, else stop. -/
+/-- The body of `p_ends`: write the question register, ask once, branch on the payload to a
+    long sending loop at body index `6`, else stop. -/
 def pEndsS : List Stmt :=
-  [.ask (.num 0), .take (.num 1) (.num 0), .msgPayload (.num 2) (.num 1),
-    .branch (.num 2) 11, .stop, .take (.num 1) (.num 0),
-    .send (.num 0) (.num 0) 0 0 false none, .jump 11]
+  [.const (.num 0) 0, .ask (.num 0), .take (.num 1) (.num 0), .msgPayload (.num 2) (.num 1),
+    .branch (.num 2) 12, .stop, .take (.num 1) (.num 0),
+    .send (.num 0) (.num 0) 0 0 false none, .jump 12]
 
 /-- The probabilistic ending program. -/
 def p_ends : String := printTextOf pEndsD pEndsS
@@ -47,7 +47,8 @@ theorem pEnds_declPrintable : ∀ d ∈ pEndsD, DeclPrintable d := by
 theorem pEnds_textOk : ∀ s ∈ pEndsS, StmtTextOk s := by
   intro s hs
   simp only [pEndsS, List.mem_cons, List.not_mem_nil, or_false] at hs
-  rcases hs with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  rcases hs with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · exact stmtTextOk_const
   · exact stmtTextOk_ask
   · exact stmtTextOk_take
   · exact stmtTextOk_msgPayload
