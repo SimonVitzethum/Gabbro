@@ -235,6 +235,18 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
         rw [he] at he'
         rw [← Option.some.inj he']
         exact not_mine_hw rfl rfl
+    | @clockJump c d _ =>
+      obtain ⟨hτl, hrun, hdrop'⟩ := drop_cons (hdrop : run.drop τ = .clockJump c d :: emitted CEv.emit es)
+      refine ih (τ + 1) hτl hdrop' ?_ ?_ (timeInv_clockJump hτl hrun rfl rfl htime)
+      · show u.ref = _
+        rw [after_succ _ run hτl, hrun, hu]
+        rfl
+      · have he : (readX dom dR run).event τ = some (.clockJump c d) := readX_at hτl hrun
+        have hτs : τ < (readX dom dR run).size := by rw [readX_size]; exact hτl
+        refine simInv_other (fun e' he' => ?_) rfl rfl hinv
+        rw [he] at he'
+        rw [← Option.some.inj he']
+        exact not_mine_hw rfl rfl
     | @glitch c' r v cap _ hcf _ _ hend' =>
       obtain ⟨hτl, hrun, hdrop'⟩ :=
         drop_cons (hdrop : run.drop τ = .glitch c' (u.ctl c').pc r v cap :: emitted CEv.emit es)

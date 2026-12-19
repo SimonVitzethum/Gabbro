@@ -40,7 +40,13 @@ theorem timeInv_untimed {dom : Ctx → Domain} {run : Run} {τ : Nat} {u u' : CS
   refine ⟨fun cell => ?_, ?_⟩
   · rw [uarchAt_succ_none he hs, hua]
     exact h.1 cell
-  · rw [timelineBefore_succ_none he ht]
+  · have hc : ∀ c d, readStep ((State.empty dom dR).after (run.take τ))
+        (readRun (State.empty dom dR) [] (run.take τ)) r ≠ .clockJump c d := by
+      intro c d hEq
+      cases r with
+      | clockJump => cases hr
+      | _ => cases hEq
+    rw [timelineBefore_succ_none he ht hc]
     show (readX dom dR run).timelineBefore τ = u'.timeline.map fun p => (p.1, p.2.2)
     rw [htl]
     exact h.2
@@ -71,7 +77,12 @@ theorem timeInv_set {dom : Ctx → Domain} {run : Run} {τ : Nat} {u u' : CSys} 
       rw [if_pos rfl, if_pos rfl]
     · rw [if_neg (fun h' => hc h'.symm), if_neg hc]
       exact h.1 cell
-  · rw [timelineBefore_succ_none he ht]
+  · have hc : ∀ c d, readStep ((State.empty dom dR).after (run.take τ))
+        (readRun (State.empty dom dR) [] (run.take τ)) r ≠ .clockJump c d := by
+      intro c d hEq
+      rw [hEq] at hs
+      cases hs
+    rw [timelineBefore_succ_none he ht hc]
     show (readX dom dR run).timelineBefore τ = u'.timeline.map fun p => (p.1, p.2.2)
     rw [htl]
     exact h.2
@@ -90,6 +101,17 @@ theorem timeInv_spec {dom : Ctx → Domain} {run : Run} {τ : Nat} {u u' : CSys}
     · rw [if_neg (fun h' => hc h'.symm), if_neg hc]
       exact h.1 cell'
   · rw [timelineBefore_succ_spec he, h.2]
+    simp only [CSys.wallTimeline, htl, List.map_append, List.map_cons, List.map_nil]
+
+theorem timeInv_clockJump {dom : Ctx → Domain} {run : Run} {τ : Nat} {u u' : CSys} {c : Ctx} {d : Nat}
+    (hτl : τ < run.length) (hrun : run[τ] = .clockJump c d)
+    (hua : u'.uarch = u.uarch) (htl : u'.timeline = u.timeline ++ [(c, u.ref.dom c, d)])
+    (h : TimeInv dom dR run τ u) : TimeInv dom dR run (τ + 1) u' := by
+  have he : (readX dom dR run).event τ = some (.clockJump c d) := readX_at hτl hrun
+  refine ⟨fun cell => ?_, ?_⟩
+  · rw [uarchAt_succ_none he rfl, hua]
+    exact h.1 cell
+  · rw [timelineBefore_succ_clockJump he, h.2]
     simp only [CSys.wallTimeline, htl, List.map_append, List.map_cons, List.map_nil]
 
 /-- The domain A charges the tick at step `k` of the run to: its context's domain there. -/
