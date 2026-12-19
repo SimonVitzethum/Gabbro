@@ -280,65 +280,65 @@ theorem pm_hPrace {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) :
   · have hlen := (List.getElem?_eq_some_iff.mp hk).1
     simp only [List.length_cons, List.length_nil] at hlen
     interval_cases k <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
-      Option.some.injEq] at hk <;> subst hk <;> intro c' cap hst _ <;> cases hst
+      Option.some.injEq] at hk <;> subst hk <;> intro c' cap _shp hst _ <;> cases hst
   · have hlen := (List.getElem?_eq_some_iff.mp hk).1
     simp only [List.length_cons, List.length_nil] at hlen
     interval_cases k <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
-      Option.some.injEq] at hk <;> subst hk <;> intro c' cap hst _ <;> cases hst
+      Option.some.injEq] at hk <;> subst hk <;> intro c' cap _shp hst _ <;> cases hst
   · have hlen := (List.getElem?_eq_some_iff.mp hk).1
     simp only [List.length_cons, List.length_nil] at hlen
     interval_cases k <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
-      Option.some.injEq] at hk <;> subst hk <;> intro c' cap hst _ <;> cases hst
+      Option.some.injEq] at hk <;> subst hk <;> intro c' cap _shp hst _ <;> cases hst
   · have hlen := (List.getElem?_eq_some_iff.mp hk).1
     simp only [List.length_cons, List.length_nil] at hlen
     interval_cases k <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
-      Option.some.injEq] at hk <;> subst hk <;> intro c' cap hst _ <;> cases hst
+      Option.some.injEq] at hk <;> subst hk <;> intro c' cap _shp hst _ <;> cases hst
   · have hlen := (List.getElem?_eq_some_iff.mp hk).1
     simp only [List.length_cons, List.length_nil] at hlen
     interval_cases k <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
-      Option.some.injEq] at hk <;> subst hk <;> intro c' cap hst _ <;> cases hst
+      Option.some.injEq] at hk <;> subst hk <;> intro c' cap _shp hst _ <;> cases hst
   · have hlen := (List.getElem?_eq_some_iff.mp hk).1
     simp only [List.length_cons, List.length_nil] at hlen
     interval_cases k <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
       Option.some.injEq] at hk <;> subst hk
-    · intro c' cap hst hcap
+    · intro c' cap _shp hst hcap
       cases hst
       have hcap' : cap ∈ u.ref.held 0 := hcap
       rw [hheld 0] at hcap'
       exact (List.not_mem_nil hcap').elim
-    · intro c' cap hst _; cases hst
-    · intro c' cap hst _; cases hst
+    · intro c' cap _shp hst _; cases hst
+    · intro c' cap _shp hst _; cases hst
   · have hlen := (List.getElem?_eq_some_iff.mp hk).1
     simp only [List.length_cons, List.length_nil] at hlen
     interval_cases k <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
-      Option.some.injEq] at hk <;> subst hk <;> intro c' cap hst _ <;> cases hst
+      Option.some.injEq] at hk <;> subst hk <;> intro c' cap _shp hst _ <;> cases hst
   · have hlen := (List.getElem?_eq_some_iff.mp hk).1
     simp only [List.length_cons, List.length_nil] at hlen
     interval_cases k <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
-      Option.some.injEq] at hk <;> subst hk <;> intro c' cap hst _ <;> cases hst
+      Option.some.injEq] at hk <;> subst hk <;> intro c' cap _shp hst _ <;> cases hst
   · have hlen := (List.getElem?_eq_some_iff.mp hk).1
     simp only [List.length_cons, List.length_nil] at hlen
     interval_cases k <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
-      Option.some.injEq] at hk <;> subst hk <;> intro c' cap hst _ <;> cases hst
+      Option.some.injEq] at hk <;> subst hk <;> intro c' cap _shp hst _ <;> cases hst
   · have hlen := (List.getElem?_eq_some_iff.mp hk).1
     simp only [List.length_cons, List.length_nil] at hlen
     interval_cases k <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
-      Option.some.injEq] at hk <;> subst hk <;> intro c' cap hst _ <;> cases hst
+      Option.some.injEq] at hk <;> subst hk <;> intro c' cap _shp hst _ <;> cases hst
   · have hlen := (List.getElem?_eq_some_iff.mp hk).1
     simp only [List.length_cons, List.length_nil] at hlen
     interval_cases k <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
-      Option.some.injEq] at hk <;> subst hk <;> intro c' cap hst _ <;> cases hst
+      Option.some.injEq] at hk <;> subst hk <;> intro c' cap _shp hst _ <;> cases hst
   · have hlen := (List.getElem?_eq_some_iff.mp hk).1
     simp only [List.length_cons, List.length_nil] at hlen
     interval_cases k <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
-      Option.some.injEq] at hk <;> subst hk <;> intro c' cap hst _ <;> cases hst
+      Option.some.injEq] at hk <;> subst hk <;> intro c' cap _shp hst _ <;> cases hst
   · have hlen := (List.getElem?_eq_some_iff.mp hk).1
     simp only [List.length_cons, List.length_nil] at hlen
     interval_cases k <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
-      Option.some.injEq] at hk <;> subst hk <;> intro c' cap hst _ <;> cases hst
+      Option.some.injEq] at hk <;> subst hk <;> intro c' cap _shp hst _ <;> cases hst
 
   · have hlen := (List.getElem?_eq_some_iff.mp hk).1
     simp only [List.length_cons, List.length_nil] at hlen
     interval_cases k <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
-      Option.some.injEq] at hk <;> subst hk <;> intro c' cap hst _ <;> cases hst
+      Option.some.injEq] at hk <;> subst hk <;> intro c' cap _shp hst _ <;> cases hst
 end Gabbro.Core.Goal.M1
