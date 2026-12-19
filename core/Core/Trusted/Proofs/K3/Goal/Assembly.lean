@@ -136,6 +136,8 @@ theorem k3_goal_legs_of
     obtain ⟨-, hclear, -, hqlab, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hdevice, -, -, -⟩ :=
       p0_decl
     have hlab : ∀ q, labelOfText p0 q = 0 := fun q => hqlab q
+    have hclear0 : ∀ c, (M0.decl p0).clearance c = 0 := hclear
+    have hdevice0 : ∀ c, (M0.decl p0).device c = false := hdevice
     have hrand : ∀ q, (M0.decl p0).random q = [] := p0_decl_prob.2.2.1
     have hpriv : ∀ q, (M0.decl p0).privacy q = none := p0_decl_prob.2.2.2.2.2.2.1
     have hguess : ∀ q, (M0.decl p0).guess q = none := p0_decl_prob.2.2.2.2.2.2.2.1
@@ -146,9 +148,9 @@ theorem k3_goal_legs_of
       ⟨pc, r, a, b, hpc⟩
     · rw [hlab q] at hq
       exact (hq rfl).elim
-    · rw [hclear c] at hc
+    · rw [hclear0 c] at hc
       exact (hc rfl).elim
-    · rw [hdevice c] at hdev
+    · rw [hdevice0 c] at hdev
       cases hdev
     · rw [hrand q] at hq
       exact (hq rfl).elim
