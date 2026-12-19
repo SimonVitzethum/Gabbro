@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.ResidWrapClause
+public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.Resid.ResidWrapClause
 
 @[expose] public section
 

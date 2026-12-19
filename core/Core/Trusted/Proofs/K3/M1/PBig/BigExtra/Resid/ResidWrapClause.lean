@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.ResidWrap
+public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.Resid.ResidWrap
 public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.PcPersist
 import Mathlib.Tactic.IntervalCases
 
