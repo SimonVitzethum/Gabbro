@@ -179,7 +179,7 @@ theorem sessPair_sysRunS {M : CodeModel} {hwC hwB : S.SHw}
         obtain ⟨rfl, rfl⟩ := pairDlv0_eq hd
         obtain ⟨rfl, -, -⟩ := sendsOn_c hs
         exact absurd hii' (by omega)
-      · intro j v hrec _ k l _ c _ _
+      · intro j v hrec _ k ps _
         obtain ⟨rfl, -, rfl⟩ := recvsOn_b hrec
         exact ⟨5, pairDlv0_5, sendsOn_c5⟩
     · refine ⟨?_, ?_, ?_⟩
@@ -191,7 +191,7 @@ theorem sessPair_sysRunS {M : CodeModel} {hwC hwB : S.SHw}
         obtain ⟨rfl, rfl⟩ := pairDlv1_eq hd
         obtain ⟨rfl, -, -⟩ := sendsOn_b hs
         exact absurd hii' (by omega)
-      · intro j v hrec _ k l _ c _ _
+      · intro j v hrec _ k ps _
         obtain ⟨rfl, -, rfl⟩ := recvsOn_c hrec
         exact ⟨11, pairDlv1_11, sendsOn_b11⟩
   · refine ⟨fun k i => if k = 0 then (if i ≤ 5 then i else i + 12) else i + 6, ?_, ?_⟩
