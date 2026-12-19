@@ -489,7 +489,7 @@ theorem out_env_free {hw : Hw} (hconf1 : hw.confined 1 = true)
           exact ih 0 rfl (fun x hx => hl x (List.mem_cons_of_mem h hx))
       rw [_hshpEq, hclear1]
       simp only [joinLabel, Nat.or_zero]
-      exact hfold _ rfl hzero
+      exact hfold _ 0 rfl hzero
     refine ⟨⟨outRefInv_preempt href0 hshp0, hother, ?_, hbook, hpcrange, hreg3f, hreg0f, hreg2f,
       ?_⟩,
       Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
