@@ -228,7 +228,7 @@ theorem agree_erasure_labels {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
             ∃ v, (readX dom dR run).Faults z e.loc v ∧ v = 0) ∧ w < z ∧ z < i)) ∨
         ((readX dom dR run).CrashBetween w i ∧
           ∀ b n, (readX dom dR run).durRegion = some (b, n) → ¬ (b ≤ e.loc ∧ e.loc < b + n)) := by
-  intro i c d' he d hdi w h e a dur hew hwr hlab hdw hwi
+  intro i c d' _shp he d hdi w h e a dur hew hwr hlab hdw hwi
   have hri := run_switch_of he
   have hil : i < run.length := (List.getElem?_eq_some_iff.mp hri).1
   have hdc := switch_dom hR he hdi
