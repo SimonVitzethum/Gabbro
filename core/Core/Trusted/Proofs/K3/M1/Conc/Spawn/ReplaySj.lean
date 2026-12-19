@@ -211,11 +211,11 @@ theorem replay_sj {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
                 ih hinvv hinv1' (by rw [hpcval0, hpcval1', ← hpcEq])
                   (sj_started1_eq_of_pc_eq hinvv hinv1' (by rw [hpcval0, hpcval1', ← hpcEq]))
                   (by rw [hendedv, hended1''])
-              refine ⟨some (.act 1 (some (.endCtx 1 shp)) true d' cell' w' false) :: es'', v',
+              refine ⟨some (.act 1 (some (.endCtx 1 shp')) true d' cell' w' false) :: es'', v',
                 ReachesBy.cons _ hstep1' hr', hinv', hpcEq', hstartedEq', hendedEq', ?_⟩
               have hseg' : emitted CEv.emit
-                  (some (.act 1 (some (.endCtx 1 shp)) true d' cell' w' false) :: es'') =
-                  CEv.emit (some (.act 1 (some (.endCtx 1 shp)) true d' cell' w' false)) ++
+                  (some (.act 1 (some (.endCtx 1 shp')) true d' cell' w' false) :: es'') =
+                  CEv.emit (some (.act 1 (some (.endCtx 1 shp')) true d' cell' w' false)) ++
                     emitted CEv.emit es'' := by
                 simp only [emitted, List.flatMap_cons]
               rw [hseg, hseg']
