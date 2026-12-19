@@ -127,8 +127,9 @@ theorem drainedAt_snoc {evs : List Ev} {e : Ev} {u : Nat} (hu : u < evs.length) 
         refine ⟨w, hw, ?_⟩
         rw [get_snoc_lt (hw.trans hu)] at h
         cases hev : evs[w]? with
-        | none => exact h
+        | none => rw [hev] at h; exact h
         | some x =>
+          rw [hev] at h
           cases x with
           | devWrite hh ee =>
             dsimp only at h ⊢
@@ -151,8 +152,9 @@ theorem drainedAt_snoc {evs : List Ev} {e : Ev} {u : Nat} (hu : u < evs.length) 
         refine ⟨w, hw, ?_⟩
         rw [get_snoc_lt (hw.trans hu)]
         cases hev : evs[w]? with
-        | none => exact h
+        | none => rw [hev] at h; exact h
         | some x =>
+          rw [hev] at h
           cases x with
           | devWrite hh ee =>
             dsimp only at h ⊢
