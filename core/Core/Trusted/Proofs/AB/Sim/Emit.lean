@@ -358,7 +358,10 @@ theorem sim_emit {code : Code} {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Na
       hz E.dom (by rw [← hrel.reg]; exact hpos) (by rw [← hrel.reg]; exact halign) (by rw [← hrel.reg]; exact hbnd)
       (fun b n h => by rw [← hrel.reg]; exact hdur b n (E.durEq.trans h))
       (fun b n hdur hb hn => not_keeps_premise E (by rw [← hrel.reg]; exact hkeep)
-        ⟨c, s.dom c, label, _, purpose, _, layout, _, content, by rw [hτ]; simp only [readStep, hrel.reg]⟩ b n hdur hb hn)
+        ⟨c, s.dom c, label, toCellKind (kindOf kind) exec, purpose,
+          hw.dur (.alloc k size label kind purpose layout exec) w (ctlView l (.alloc k size label kind purpose layout exec)),
+          layout, joinLabel ((l.atJoin code).lab size) ((l.atJoin code).ctlLab), content,
+          by rw [hτ]; simp only [readStep, hrel.reg]⟩ b n hdur hb hn)
       (by rw [E.cells base]; cases hc : s.cells base <;> rfl)
     rw [← toCellKind_kindOf] at hE
     rw [hrel.reg, hrel.lab, hrel.ctlLab, E.shapeEq]
@@ -387,7 +390,10 @@ theorem sim_emit {code : Code} {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Na
       hz E.dom (by rw [← hrel.reg]; exact hpos) (by rw [← hrel.reg]; exact halign) (by rw [← hrel.reg]; exact hbnd)
       (fun b n h => by rw [← hrel.reg]; exact hdur b n (E.durEq.trans h))
       (fun b n hdur hb hn => not_keeps_premise E (by rw [← hrel.reg]; exact hkeep)
-        ⟨c, s.dom c, label, _, purpose, _, layout, _, content, by rw [hτ]; simp only [readStep, hrel.reg]⟩ b n hdur hb hn)
+        ⟨c, s.dom c, label, toCellKind (kindOf kind) exec, purpose,
+          hw.dur (.allocS k st size label kind purpose layout exec) w (ctlView l (.allocS k st size label kind purpose layout exec)),
+          layout, joinLabel ((l.atJoin code).lab size) ((l.atJoin code).ctlLab), content,
+          by rw [hτ]; simp only [readStep, hrel.reg]⟩ b n hdur hb hn)
       (by rw [E.cells base]; cases hc : s.cells base <;> rfl)
     rw [← toCellKind_kindOf] at hE
     rw [hrel.reg, hrel.lab, hrel.ctlLab, E.shapeEq]
@@ -419,7 +425,11 @@ theorem sim_emit {code : Code} {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Na
       hz E.dom (by rw [← hrel.reg]; exact hpos) halign (by rw [← hrel.reg]; exact hbnd)
       (fun b n h => by rw [← hrel.reg]; exact hdur b n (E.durEq.trans h))
       (fun b n hdur hb hn => not_keeps_premise E (by rw [← hrel.reg]; exact hkeep)
-        ⟨c, s.dom c, label, _, purpose, _, _, _, content, by rw [hτ]; simp only [readStep, hrel.reg]⟩ b n hdur hb hn)
+        ⟨c, s.dom c, label, toCellKind (kindOf 0) false, purpose,
+          hw.dur (.allocP k st pages label purpose) w (ctlView l (.allocP k st pages label purpose)),
+          rawLayout (((l.atJoin code).reg pages) * hw.pageWords),
+          joinLabel ((l.atJoin code).lab pages) ((l.atJoin code).ctlLab), content,
+          by rw [hτ]; simp only [readStep, hrel.reg]⟩ b n hdur hb hn)
       (by rw [E.cells base]; cases hc : s.cells base <;> rfl)
     rw [hrel.reg, hrel.lab, hrel.ctlLab, E.shapeEq]
     exact hE
