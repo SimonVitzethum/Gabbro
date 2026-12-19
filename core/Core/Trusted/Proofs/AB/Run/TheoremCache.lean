@@ -24,7 +24,7 @@ theorem devCache_mem_revoke {dom : Ctx → Domain} {run : Run} :
         (((State.empty dom dR).after (run.take r)).cells l) = some cell ∧ cell.gen = g ∧
         cell.size = sz ∧ c0 ∈ ((State.empty dom dR).after (run.take r)).capCtxs ∧
         via' ∈ ((State.empty dom dR).after (run.take r)).held c0 ∧
-        (∀ f cf, r < f → f < n → ∀ (hf : f < run.length), run[f] ≠ .flushDev cf l g) ∧
+        (∀ f, r < f → f < n → ∀ (hf : f < run.length), run[f] ≠ .flushDev c0 l g) ∧
         ∀ k, r < k → k < n → ∀ (hk : k < run.length), run[k] ≠ .crash := by
   intro n
   induction n with
@@ -53,9 +53,9 @@ theorem devCache_mem_revoke {dom : Ctx → Domain} {run : Run} :
           hheld0, hfree, hnocr0⟩ := ih (by omega) c0 l g sz h
         refine ⟨r, hrlen, ce, via0, cell0, by omega, hstep, hloc, hgen0, hcell0, hgen00, hsz0, hcap0,
           hheld0, ?_, ?_⟩
-        · intro f cf hf1 hf2 _ hcon
+        · intro f hf1 hf2 _ hcon
           by_cases hf3 : f < n
-          · exact hfree f cf hf1 hf3 (by omega) hcon
+          · exact hfree f hf1 hf3 (by omega) hcon
           · have hfn : f = n := by omega
             subst hfn
             rw [hgenx] at hcon
@@ -88,7 +88,7 @@ theorem devCache_mem_revoke {dom : Ctx → Domain} {run : Run} :
               rw [hloc'] at hcell
               refine ⟨n, by omega, c', via', cell, Nat.lt_succ_self n, ?_, hloc', hgen', hcell,
                 hgen.trans hgen', hsz', hdmem, hheld,
-                fun f cf hf1 hf2 _ _ => by omega, fun k hk1 hk2 _ _ => by omega⟩
+                fun f hf1 hf2 _ _ => by omega, fun k hk1 hk2 _ _ => by omega⟩
               first
                 | exact Or.inl hgenx
                 | exact Or.inr (Or.inl ⟨_, _, hgenx⟩)
@@ -99,9 +99,9 @@ theorem devCache_mem_revoke {dom : Ctx → Domain} {run : Run} :
               hheld0, hfree, hnocr0⟩ := ih (by omega) c0 l g sz htail
             refine ⟨r, hrlen, ce, via0, cell0, by omega, hstep, hloc, hgen0, hcell0, hgen00, hsz0,
               hcap0, hheld0, ?_, ?_⟩
-            · intro f cf hf1 hf2 _ hcon
+            · intro f hf1 hf2 _ hcon
               by_cases hf3 : f < n
-              · exact hfree f cf hf1 hf3 (by omega) hcon
+              · exact hfree f hf1 hf3 (by omega) hcon
               · have hfn : f = n := by omega
                 subst hfn
                 rw [hgenx] at hcon
@@ -125,9 +125,9 @@ theorem devCache_mem_revoke {dom : Ctx → Domain} {run : Run} :
             hheld0, hfree, hnocr0⟩ := ih (by omega) c0 l g sz h
           refine ⟨r, hrlen, ce, via0, cell0, by omega, hstep, hloc, hgen0, hcell0, hgen00, hsz0,
             hcap0, hheld0, ?_, ?_⟩
-          · intro f cf hf1 hf2 _ hcon
+          · intro f hf1 hf2 _ hcon
             by_cases hf3 : f < n
-            · exact hfree f cf hf1 hf3 (by omega) hcon
+            · exact hfree f hf1 hf3 (by omega) hcon
             · have hfn : f = n := by omega
               subst hfn
               rw [hgenx] at hcon
@@ -148,9 +148,9 @@ theorem devCache_mem_revoke {dom : Ctx → Domain} {run : Run} :
         hheld0, hfree, hnocr0⟩ := ih (by omega) c0 l g sz hmem
       refine ⟨r, hrlen, ce, via0, cell0, by omega, hstep, hloc, hgen0, hcell0, hgen00, hsz0, hcap0,
         hheld0, ?_, ?_⟩
-      · intro f cf hf1 hf2 _ hcon
+      · intro f hf1 hf2 _ hcon
         by_cases hf3 : f < n
-        · exact hfree f cf hf1 hf3 (by omega) hcon
+        · exact hfree f hf1 hf3 (by omega) hcon
         · have hfn : f = n := by omega
           subst hfn
           rw [hgenx] at hcon
@@ -172,9 +172,9 @@ theorem devCache_mem_revoke {dom : Ctx → Domain} {run : Run} :
         hheld0, hfree, hnocr0⟩ := ih (by omega) c0 l g sz h
       refine ⟨r, hrlen, ce, via0, cell0, by omega, hstep, hloc, hgen0, hcell0, hgen00, hsz0, hcap0,
         hheld0, ?_, ?_⟩
-      · intro f cf hf1 hf2 _ hcon
+      · intro f hf1 hf2 _ hcon
         by_cases hf3 : f < n
-        · exact hfree f cf hf1 hf3 (by omega) hcon
+        · exact hfree f hf1 hf3 (by omega) hcon
         · have hfn : f = n := by omega
           subst hfn
           rw [hgenx] at hcon
