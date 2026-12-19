@@ -78,9 +78,11 @@ theorem cellsApart_mark {cells : Loc → Option Cell} {loc : Loc} {x : Cell} (hs
     exact hs _ _ cell x hb hx hne hf hxf
   · exact hs _ _ cell cell' hb hb' hne hf hf'
 
-theorem cellsApart_step {s : State} {r : Step} (hs : CellsApart s.cells) (hm : memorySafeAt s r) :
+theorem cellsApart_step {s : State} {r : Step} (hs : CellsApart s.cells) (hm : memorySafeAt s r)
+    (hres : ∀ snap : Snap, r ≠ .restore snap) :
     CellsApart (r.apply s).cells := by
   cases r with
+  | restore snap => exact absurd rfl (hres snap)
   | alloc c base size label kind purpose dur layout exec shp =>
     intro b b' cell cell' hb hb' hne hf hf'
     simp only [Step.apply, upd] at hb hb'
@@ -141,10 +143,12 @@ theorem cellsApart_step {s : State} {r : Step} (hs : CellsApart s.cells) (hm : m
 /-- A memory-safe step keeps recorded cells positive in size within the address word, and a cell it
     creates is so by its own safety clause. -/
 theorem cells_ok_step {s : State} {r : Step} (hm : memorySafeAt s r)
-    (hs : ∀ b cell, s.cells b = some cell → 0 < cell.size ∧ b + cell.size ≤ 2 ^ 64) :
+    (hs : ∀ b cell, s.cells b = some cell → 0 < cell.size ∧ b + cell.size ≤ 2 ^ 64)
+    (hres : ∀ snap : Snap, r ≠ .restore snap) :
     ∀ b cell, (r.apply s).cells b = some cell → 0 < cell.size ∧ b + cell.size ≤ 2 ^ 64 := by
   intro b cell hb
   cases r with
+  | restore snap => exact absurd rfl (hres snap)
   | alloc c base size label kind purpose dur layout exec shp =>
     obtain ⟨_, _, _, hpos, hbnd, _, _⟩ := hm
     simp only [Step.apply, upd] at hb
@@ -213,7 +217,8 @@ theorem cells_ok_step {s : State} {r : Step} (hm : memorySafeAt s r)
   | _ => exact hs b cell hb
 
 /-- In a memory-safe run from the start, cells not freed never overlap. -/
-theorem disjointRun_of_memorySafe {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.empty dom) run) :
+theorem disjointRun_of_memorySafe {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.empty dom) run)
+    (hres : ∀ snap : Snap, .restore snap ∉ run) :
     DisjointRun (State.empty dom) run := by
   have key : ∀ n, n ≤ run.length → CellsApart ((State.empty dom).after (run.take n)).cells := by
     intro n
@@ -224,6 +229,7 @@ theorem disjointRun_of_memorySafe {dom : Ctx → Domain} {run : Run} (h : Memory
       have hst : run[n]? = some run[n] := List.getElem?_eq_getElem (by omega)
       rw [← after_take_succ hst]
       exact cellsApart_step (ih (by omega)) (h n _ hst)
+        (fun snap heq => hres snap (List.mem_of_getElem? (heq ▸ hst)))
   have keyOk : ∀ n, n ≤ run.length → ∀ b cell,
       ((State.empty dom).after (run.take n)).cells b = some cell →
       0 < cell.size ∧ b + cell.size ≤ 2 ^ 64 := by
@@ -234,7 +240,8 @@ theorem disjointRun_of_memorySafe {dom : Ctx → Domain} {run : Run} (h : Memory
       intro hn b cell hb
       have hst : run[n]? = some run[n] := List.getElem?_eq_getElem (by omega)
       rw [← after_take_succ hst] at hb
-      exact cells_ok_step (h n _ hst) (ih (by omega)) b cell hb
+      exact cells_ok_step (h n _ hst) (ih (by omega))
+        (fun snap heq => hres snap (List.mem_of_getElem? (heq ▸ hst))) b cell hb
   refine ⟨?_, ?_⟩
   · intro n hn b cell hb
     exact keyOk n hn b cell hb
@@ -244,9 +251,11 @@ theorem disjointRun_of_memorySafe {dom : Ctx → Domain} {run : Run} (h : Memory
 /-- A lock held by `c` stays held by it over a step that keeps lock discipline, unless `c` releases it or the
     machine crashes. -/
 theorem locks_keep {s : State} {st : Step} {c : Ctx} {l : Lock} {r : Nat} (hl : s.locks l = some (c, r))
-    (hd : lockDisciplineAt s st) (hrel : st ≠ .lockRelease c l) (hcr : st ≠ .crash) :
+    (hd : lockDisciplineAt s st) (hrel : st ≠ .lockRelease c l) (hcr : st ≠ .crash)
+    (hres : ∀ snap : Snap, st ≠ .restore snap) :
     (st.apply s).locks l = some (c, r) := by
   cases st with
+  | restore snap => exact absurd rfl (hres snap)
   | lockAcquire c' l' r' =>
     show upd s.locks l' (some (c', r')) l = some (c, r)
     simp only [upd]
@@ -272,7 +281,8 @@ theorem locks_keep {s : State} {st : Step} {c : Ctx} {l : Lock} {r : Nat} (hl : 
 
 /-- Under lock discipline, of two acquisitions of one lock the holder of the first releases it in between, or
     the machine crashes in between. -/
-theorem lockExclusive_of_discipline {init : State} {run : Run} (h : LockDiscipline init run) :
+theorem lockExclusive_of_discipline {init : State} {run : Run} (h : LockDiscipline init run)
+    (hres : ∀ snap : Snap, .restore snap ∉ run) :
     LockExclusiveRun run := by
   intro i j c c' l r r' hij hi hj
   refine Classical.byContradiction fun hno => ?_
@@ -288,6 +298,7 @@ theorem lockExclusive_of_discipline {init : State} {run : Run} (h : LockDiscipli
         rw [← after_take_succ hst]
         refine locks_keep (ih hlt (by omega)) (h m _ hst) (fun he => hno (Or.inl ⟨m, hlt, by omega, ?_⟩))
           (fun he => hno (Or.inr ⟨m, hlt, by omega, ?_⟩))
+          (fun snap heq => hres snap (List.mem_of_getElem? (heq ▸ hst)))
         · rw [← he]
           exact hst
         · rw [← he]
@@ -301,11 +312,22 @@ theorem lockExclusive_of_discipline {init : State} {run : Run} (h : LockDiscipli
   rw [key j hij (Nat.le_refl _)] at hfree
   cases hfree
 
+/-- A crypto-hygienic run contains no restore step: a restore is never hygienic. -/
+theorem not_mem_restore_of_cryptoHygienic {init : State} {run : Run}
+    (h : CryptoHygienic init run) (snap : Snap) : .restore snap ∉ run := by
+  intro hmem
+  obtain ⟨k, hk⟩ := List.mem_iff_getElem?.mp hmem
+  obtain ⟨hklt, heq⟩ := List.getElem?_eq_some_iff.mp hk
+  have hstep := allSteps_at h.1 hklt
+  rw [heq] at hstep
+  exact hstep
+
 /-- The explicit forms follow from the guarantees of a run from the start. -/
 theorem extra_of_guarantees {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     (h : RunGuarantees decl (State.empty dom) run hw) : RunGuaranteesExtra (State.empty dom) run :=
-  ⟨disjointRun_of_memorySafe h.memorySafe, lockExclusive_of_discipline h.lockDiscipline,
-    typedRun_of_memorySafe h.memorySafe (Gabbro.Core.AB.not_mem_restore_of_cryptoHygienic h.cryptoHygienic), askOnce_of_provenance h.askProvenance,
+  ⟨disjointRun_of_memorySafe h.memorySafe (not_mem_restore_of_cryptoHygienic h.cryptoHygienic),
+    lockExclusive_of_discipline h.lockDiscipline (not_mem_restore_of_cryptoHygienic h.cryptoHygienic),
+    typedRun_of_memorySafe h.memorySafe (not_mem_restore_of_cryptoHygienic h.cryptoHygienic), askOnce_of_provenance h.askProvenance,
     spawnOnce_of_confinement h.confinement, stores_of_noDownFlow h.noDownFlow,
     shares_of_confinement h.confinement, reads_of_faithful h.faithful⟩
 
