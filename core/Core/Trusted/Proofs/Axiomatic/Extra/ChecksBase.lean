@@ -137,13 +137,17 @@ theorem erasesOrdered_of (h : noClash eraseClash evs = true) (h2 : noClash touch
             exact List.any_eq_true.mpr ⟨l - h'.base, List.mem_range.mpr ((Nat.sub_lt_iff_lt_add h1).mpr (by rw [Nat.add_comm]; exact h2)),
               by rw [Nat.add_sub_cancel' h1]; exact ht⟩
           have hcl : eraseTouchClash evs e (.erase c h') = true := by
-            show (!decide (e.ctx = c) &&
-              evs.any (fun x => match x with
-                | .alloc _ b sz g _ _ _ _ _ _ shp => decide (b = h'.base ∧ g = h'.gen) &&
-                    (List.range sz).any (fun off => readsB e (h'.base + off) || writesB e (h'.base + off))
-                | _ => false)) = true
-            simp only [decide_eq_false hcx, Bool.not_false, Bool.true_and]
-            exact List.any_eq_true.mpr ⟨_, hmem, hmatch⟩
+            cases e with
+            | drainDev l =>
+              rcases htouch with ht | ht <;> cases ht
+            | _ =>
+              show (!decide (e.ctx = c) &&
+                evs.any (fun x => match x with
+                  | .alloc _ b sz g _ _ _ _ _ _ shp => decide (b = h'.base ∧ g = h'.gen) &&
+                      (List.range sz).any (fun off => readsB e (h'.base + off) || writesB e (h'.base + off))
+                  | _ => false)) = true
+              simp only [decide_eq_false hcx, Bool.not_false, Bool.true_and]
+              exact List.any_eq_true.mpr ⟨_, hmem, hmatch⟩
           rw [hc] at hcl
           cases hcl
       have hofe : e.ofHw = false := ofHw_of_touch htouch
@@ -157,7 +161,7 @@ theorem erasesOrdered_of (h : noClash eraseClash evs = true) (h2 : noClash touch
       cases hj
     · have := noClash_spec h hi hj hne
       simp only [eraseClash, hb, hg, decide_true, Bool.and_self, Bool.true_eq_false] at this
-  · intro i j l w hh ee c h' hi hj hw hlw hloc hltw hnod hnoc hl
+  · intro i j l w hh ee c h' hi hj hdev hw hlw hloc hltw hlatest hnod hnoc hl
     by_cases hne : i = j
     · subst hne
       rw [hi] at hj

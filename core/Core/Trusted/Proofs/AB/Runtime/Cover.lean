@@ -326,7 +326,7 @@ theorem updates_to_upd (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfres
   have hx : (Execution.ofList R dom dR).event u = evs[u]? := hpre u hu
   unfold effIn
   rcases h with hup | hz | hfault
-  · rcases hup with ⟨hh, e, a, d, he, hw, hl⟩ | ⟨l', w, hh, e, he, hl', hw2ev, hw, hl, hlt⟩
+  · rcases hup with ⟨hh, e, a, d, he, hw, hl⟩ | ⟨l', w, hh, e, he, hl', hw2ev, hw, hl, hlt, hlatest, hnodrain, hnocrash⟩
     · rw [hx] at he
       rw [Bool.and_eq_true]
       refine ⟨?_, by rw [Bool.not_eq_true']; exact keepsIn_none_of (by rw [he]; rfl)⟩
@@ -343,14 +343,57 @@ theorem updates_to_upd (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfres
       unfold drainedAt
       rw [he]
       show (decide (l' = l) && (List.range u).any (fun w => match evs[w]? with
-        | some (.devWrite _ e) => e.kind.writes && decide (e.loc = l) | _ => false)) = true
+        | some (.devWrite _ e) => e.kind.writes && decide (e.loc = l) &&
+            ((List.range u).all fun w' => match evs[w']? with
+              | some (.devWrite _ ee') => !(decide (w < w') && ee'.kind.writes && decide (ee'.loc = l))
+              | _ => true) &&
+            ((List.range u).all fun k => !(decide (w < k) && consumesAt evs l k))
+        | _ => false)) = true
       rw [hl', decide_eq_true rfl, Bool.true_and]
       apply List.any_eq_true.mpr
       refine ⟨w, List.mem_range.mpr hlt, ?_⟩
       have hw3 : evs[w]? = (Execution.ofList R dom dR).event w := (hpre w (hlt.trans hu)).symm
       rw [hw3, hw2ev]
-      show (e.kind.writes && decide (e.loc = l)) = true
-      simp only [hw, decide_eq_true hl, Bool.and_true]
+      simp only [Bool.and_eq_true]
+      refine ⟨⟨hw, decide_eq_true hl⟩, ?_, ?_⟩
+      · apply List.all_eq_true.mpr
+        intro w' hw'
+        rw [List.mem_range] at hw'
+        cases hev' : evs[w']? with
+        | none => rfl
+        | some x =>
+          cases x with
+          | devWrite hh' ee' =>
+            dsimp only
+            by_cases hlt2 : w < w'
+            · simp only [decide_eq_true hlt2, Bool.true_and]
+              have hlne := hlatest w' hh' ee' hlt2 hw' ((hpre w' (hw'.trans hu)).trans hev')
+              by_cases hw'w : ee'.kind.writes = true
+              · simp only [decide_eq_false (hlatest w' hh' ee' hlt2 hw' ((hpre w' (hw'.trans hu)).trans hev') hw'w), Bool.and_false, Bool.not_false]
+              · cases hkw : ee'.kind.writes with
+                | false => simp only [hkw, Bool.false_and, Bool.not_false]
+                | true => exact absurd hkw hw'w
+            · simp only [decide_eq_false hlt2, Bool.false_and, Bool.not_false]
+          | _ => rfl
+      · apply List.all_eq_true.mpr
+        intro k hk
+        rw [List.mem_range] at hk
+        by_cases hkw : w < k
+        · simp only [decide_eq_true hkw, Bool.true_and]
+          unfold consumesAt
+          cases hev' : evs[k]? with
+          | none => rfl
+          | some x =>
+            cases x with
+            | drainDev l'' =>
+              dsimp only
+              by_cases hl'' : l'' = l
+              · subst hl''
+                exact absurd ((hpre k (hk.trans hu)).trans hev') (hnodrain k hkw hk)
+              · simp only [decide_eq_false hl'', Bool.not_false]
+            | crash => exact absurd ((hpre k (hk.trans hu)).trans hev') (hnocrash k hkw hk)
+            | _ => rfl
+        · simp only [decide_eq_false hkw, Bool.false_and, Bool.not_false]
   · have hz' := zeroes_to_in hpre hfresh hcov hu hz
     rw [Bool.and_eq_true]
     refine ⟨?_, by rw [Bool.not_eq_true']; exact zeroes_not_keeps hpre hu hz⟩
@@ -418,7 +461,12 @@ theorem updates_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Na
       cases e with
       | drainDev l' =>
         change (decide (l' = l) && (List.range u).any (fun w => match evs[w]? with
-          | some (.devWrite _ ee) => ee.kind.writes && decide (ee.loc = l) | _ => false)) = true at hdrain
+          | some (.devWrite _ ee) => ee.kind.writes && decide (ee.loc = l) &&
+              ((List.range u).all fun w' => match evs[w']? with
+                | some (.devWrite _ ee') => !(decide (w < w') && ee'.kind.writes && decide (ee'.loc = l))
+                | _ => true) &&
+              ((List.range u).all fun k => !(decide (w < k) && consumesAt evs l k))
+          | _ => false)) = true at hdrain
         rw [Bool.and_eq_true, decide_eq_true_eq] at hdrain
         obtain ⟨w, hwmem, hpred⟩ := List.any_eq_true.mp hdrain.2
         have hlt : w < u := List.mem_range.mp hwmem
@@ -428,10 +476,26 @@ theorem updates_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Na
           rw [hw2] at hpred
           cases e2 with
           | devWrite hh ee =>
-            change (ee.kind.writes && decide (ee.loc = l)) = true at hpred
-            rw [Bool.and_eq_true, decide_eq_true_eq] at hpred
+            rw [Bool.and_eq_true, Bool.and_eq_true] at hpred
+            obtain ⟨⟨hwrites, hlocl⟩, hall1, hall2⟩ := hpred
+            rw [decide_eq_true_eq] at hlocl
             exact Or.inl (Or.inr ⟨l', w, hh, ee, by rw [hx, he], hdrain.1,
-              (hpre w (hlt.trans hu)).trans hw2, hpred.1, hpred.2, hlt⟩)
+              (hpre w (hlt.trans hu)).trans hw2, hwrites, hlocl, hlt,
+              fun w' hh' ee' hlt2 hlt3 hev' hw'w => by
+                have h1 := List.all_eq_true.mp hall1 w' (List.mem_range.mpr hlt3)
+                rw [(hpre w' (hlt3.trans hu)).symm.trans hev'] at h1
+                by_contra hlocEq
+                simp only [decide_eq_true hlt2, hw'w, decide_eq_true hlocEq, Bool.true_and, Bool.not_true] at h1,
+              fun k hk1 hk2 hkEv => by
+                have h2 := List.all_eq_true.mp hall2 k (List.mem_range.mpr hk2)
+                unfold consumesAt at h2
+                rw [(hpre k (hk2.trans hu)).symm.trans hkEv] at h2
+                simp only [decide_eq_true hk1, Bool.true_and, decide_eq_true rfl, Bool.not_true] at h2,
+              fun k hk1 hk2 hkEv => by
+                have h2 := List.all_eq_true.mp hall2 k (List.mem_range.mpr hk2)
+                unfold consumesAt at h2
+                rw [(hpre k (hk2.trans hu)).symm.trans hkEv] at h2
+                simp only [decide_eq_true hk1, Bool.true_and, Bool.not_true] at h2⟩)
           | _ => cases hpred
       | _ => cases hdrain
 
