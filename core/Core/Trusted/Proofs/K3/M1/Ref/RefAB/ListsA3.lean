@@ -17,7 +17,7 @@ open Gabbro.Core.Axiomatic
 -/
 
 /-- The body of the share refuter: share handle register `0`, initially empty. -/
-def r25S : List Stmt := [.share (.num 0) (.num 0)]
+def r25S : List Stmt := [.share (.num 0) (.num 0), .stop]
 
 /-- The share refuter text. -/
 def r25 : String := printTextOf [] r25S
@@ -92,7 +92,7 @@ theorem k3m1_nv228_j25 {M : CodeModel} (hE : M.elaborate = elaborateText)
   exact absurd hmem List.not_mem_nil
 
 /-- The body of the TOCTOU refuter: a `store` citing question `0`, never answered. -/
-def r1S : List Stmt := [.store (.num 0) (.num 0) (.num 0) .sc 0 1 (some (.num 0))]
+def r1S : List Stmt := [.store (.num 0) (.num 0) (.num 0) .sc 0 1 (some (.num 0)), .stop]
 
 /-- The TOCTOU refuter text. -/
 def r1 : String := printTextOf [] r1S

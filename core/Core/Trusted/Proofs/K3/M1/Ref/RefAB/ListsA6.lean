@@ -39,7 +39,7 @@ theorem rowsHold_printHeader {M : CodeModel} (hE : M.elaborate = elaborateText)
 def r13D : List DeclLine := [.durable 0 512, .recover [.eq 0 7]]
 
 /-- Its body: one `const` (the crash comes before it runs). -/
-def r13S : List Stmt := [.const (.num 0) 0]
+def r13S : List Stmt := [.const (.num 0) 0, .stop]
 
 /-- The crash refuter text. -/
 def r13 : String := printTextOf r13D r13S

@@ -111,7 +111,7 @@ theorem k3m1_nv337 {M : CodeModel} (hE : M.elaborate = elaborateText)
 def r338D : List DeclLine := [.deviceBase 3]
 
 /-- Its body: a jump to line `3` (the device base), then a sending form. -/
-def r338S : List Stmt := [.jump 3, p0Send, p0Send]
+def r338S : List Stmt := [.jump 3, p0Send, p0Send, .stop]
 
 /-- The jump-target refuter text. -/
 def r338 : String := printTextOf r338D r338S
@@ -210,7 +210,7 @@ theorem k3m1_nv338 {M : CodeModel} (hE : M.elaborate = elaborateText)
   omega
 
 /-- The branch-target refuter body: a branch to line `3`, then a sending form. -/
-def r340S : List Stmt := [.branch (.num 0) 3, p0Send, p0Send]
+def r340S : List Stmt := [.branch (.num 0) 3, p0Send, p0Send, .stop]
 
 /-- The branch-target refuter text (header as `r338`). -/
 def r340 : String := printTextOf r338D r340S
@@ -304,7 +304,7 @@ theorem k3m1_nv340 {M : CodeModel} (hE : M.elaborate = elaborateText)
 def r342D : List DeclLine := [.deviceBase 2]
 
 /-- Its body: one sending form at line `1`, just before the device base. -/
-def r342S : List Stmt := [p0Send]
+def r342S : List Stmt := [p0Send, .stop]
 
 /-- The last-instruction refuter text. -/
 def r342 : String := printTextOf r342D r342S

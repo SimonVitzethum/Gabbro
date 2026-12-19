@@ -18,7 +18,7 @@ open Gabbro.Core.Goal.M1.RefAB
 -/
 
 /-- The body of the spatial refuter: compare the empty handle with itself. -/
-def rB1S : List Stmt := [.ctEq (.num 0) (.num 0) (.num 0)]
+def rB1S : List Stmt := [.ctEq (.num 0) (.num 0) (.num 0), .stop]
 
 /-- The spatial refuter text. -/
 def rB1 : String := printTextOf [] rB1S
@@ -128,7 +128,7 @@ theorem k3m1_nv230_j1 {M : CodeModel} (hE : M.elaborate = elaborateText)
   exact not_created_three hclass hcreated
 
 /-- The body of the temporal refuter: free the empty handle. -/
-def rB2S : List Stmt := [.free (.num 0)]
+def rB2S : List Stmt := [.free (.num 0), .stop]
 
 /-- The temporal refuter text. -/
 def rB2 : String := printTextOf [] rB2S

@@ -20,7 +20,7 @@ open Gabbro.Core.Goal.M1.RefAB
 /-- The body of the releases refuter: compare into register `1`, then
     send register `1` as a release on channel `0`. -/
 def rB6S : List Stmt := [.ctEq (.num 1) (.num 0) (.num 0),
-  .send (.num 0) (.num 1) 0 0 true none]
+  .send (.num 0) (.num 1) 0 0 true none, .stop]
 
 /-- The releases refuter text. -/
 def rB6 : String := printTextOf [] rB6S

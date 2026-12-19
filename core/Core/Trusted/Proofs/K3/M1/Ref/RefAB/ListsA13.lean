@@ -23,7 +23,7 @@ def r24D : List DeclLine := [.label 0 1]
 
 /-- Its body: ask `0`, take the answer, read its payload, store it. -/
 def r24S : List Stmt := [.ask (.num 0), .take (.num 1) (.num 0), .msgPayload (.num 2) (.num 1),
-  .store (.num 0) (.num 0) (.num 2) .sc 0 1 none]
+  .store (.num 0) (.num 0) (.num 2) .sc 0 1 none, .stop]
 
 /-- The stored-label refuter text. -/
 def r24 : String := printTextOf r24D r24S

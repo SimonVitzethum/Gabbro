@@ -17,7 +17,7 @@ open Gabbro.Core.Axiomatic
 -/
 
 /-- The body of the ask-twice refuter: ask question `0` twice. -/
-def r8S : List Stmt := [.ask (.num 0), .ask (.num 0)]
+def r8S : List Stmt := [.ask (.num 0), .ask (.num 0), .stop]
 
 /-- The ask-twice refuter text. -/
 def r8 : String := printTextOf [] r8S

@@ -95,7 +95,7 @@ theorem runtime_of_classified_lock {x : Execution} {rk : Nat} (hx : x.WellFormed
     exact absurd (hx.hbForward 0 0 hb) (Nat.lt_irrefl 0)
 
 /-- The body of the hold refuter: acquire lock `0` at rank `1`. -/
-def rB8S : List Stmt := [.lock 0 1]
+def rB8S : List Stmt := [.lock 0 1, .stop]
 
 /-- The header of the hold refuter: lock `0` may be held for `0`. -/
 def rB8D : List DeclLine := [.holdLimit 0 0]

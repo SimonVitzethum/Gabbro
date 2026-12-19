@@ -194,7 +194,7 @@ theorem k3m1_nv335 {M : CodeModel} (hE : M.elaborate = elaborateText)
   omega
 
 /-- The closedness refuter body: one sending form and nothing after it. -/
-def r336S : List Stmt := [p0Send]
+def r336S : List Stmt := [p0Send, .stop]
 
 /-- The closedness refuter text (no header). -/
 def r336 : String := printTextOf [] r336S

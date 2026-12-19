@@ -20,7 +20,7 @@ open Gabbro.Core.Goal.M1.RefAB
 
 /-- The body of the outside-cleared refuter: one into register `0`, then
     grant the empty handle to the context in register `0`. -/
-def rB5S : List Stmt := [.const (.num 0) 1, .grant (.num 0) (.num 0) none]
+def rB5S : List Stmt := [.const (.num 0) 1, .grant (.num 0) (.num 0) none, .stop]
 
 /-- The outside-cleared refuter text. -/
 def rB5 : String := printTextOf [] rB5S

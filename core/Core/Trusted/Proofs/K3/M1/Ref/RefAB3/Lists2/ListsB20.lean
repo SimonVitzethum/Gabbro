@@ -20,7 +20,7 @@ open Gabbro.Core.Goal.M1.RefAB
 
 /-- The body of the lock-ranked refuter: lock `0` at rank `1`, unlock
     `0`, lock `0` at rank `2`. -/
-def rB9S : List Stmt := [.lock 0 1, .unlock 0, .lock 0 2]
+def rB9S : List Stmt := [.lock 0 1, .unlock 0, .lock 0 2, .stop]
 
 /-- The lock-ranked refuter text. -/
 def rB9 : String := printTextOf [] rB9S

@@ -19,7 +19,7 @@ open Gabbro.Core.Axiomatic
 /-- The body of the release refuter: `mac` into register `1`, then send it as a
     declared release on channel `0`. -/
 def r27S : List Stmt := [.mac (.num 1) (.num 0) (.num 0) 0,
-  .send (.num 0) (.num 1) 0 0 true none]
+  .send (.num 0) (.num 1) 0 0 true none, .stop]
 
 /-- The release refuter text. -/
 def r27 : String := printTextOf [] r27S

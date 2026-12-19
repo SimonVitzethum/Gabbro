@@ -18,7 +18,7 @@ open Gabbro.Core.Axiomatic
 -/
 
 /-- The body of the continues refuter: set register `0` to `0`, then join context `0`. -/
-def r280S : List Stmt := [.const (.num 0) 0, .join (.num 0)]
+def r280S : List Stmt := [.const (.num 0) 0, .join (.num 0), .stop]
 
 /-- The continues refuter text (no header). -/
 def r280 : String := printTextOf [] r280S

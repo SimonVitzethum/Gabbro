@@ -17,7 +17,7 @@ open Gabbro.Core.Axiomatic
 -/
 
 /-- The body of the bad-load refuter: offset `99999`, load through the empty handle. -/
-def r0S : List Stmt := [.const (.num 1) 99999, .load (.num 2) (.num 0) (.num 1) .sc 0 1]
+def r0S : List Stmt := [.const (.num 1) 99999, .load (.num 2) (.num 0) (.num 1) .sc 0 1, .stop]
 
 /-- The bad-load refuter text. -/
 def r0 : String := printTextOf [] r0S
