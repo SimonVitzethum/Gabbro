@@ -126,6 +126,25 @@ theorem readStep_spawnB3 {M : CodeModel} (s : State) (evs : List Ev) :
   simp only [AB.readStep, r286raceSpawnStep,
     show (((r286raceB3 (M := M)).ctl 0).atJoin (M.code r286race)).reg 0 = 1 from rfl]
 
+/-- Zero is not a positive label, as a proposition equality for rewriting. -/
+theorem zero_lt_zero_eq_false : ((0 : Nat) < 0) = False := by
+  simp only [lt_self_iff_false]
+
+/-- An access step with label zero does not write its secret writes. -/
+theorem apply_access_nonpos {s : State} {c : Ctx} {via : Cap} {ev : Event}
+    {authBy : Option Msg} {dur : Nat} (h : ¬ 0 < ev.label) :
+    (Step.access c via ev authBy dur).apply s =
+      { s with
+        events := s.events ++ [ev]
+        bypass := if ev.kind.writes then (c, ev.loc, s.word ev.loc, false) :: s.bypass
+          else s.bypass
+        secretWrites := if ev.kind.writes && decide (0 < ev.label) then
+          (s.dom c, ev.loc, via.loc, via.gen) :: s.secretWrites else s.secretWrites
+        word := if ev.kind.writes then upd s.word ev.loc ev.value else s.word
+        dirty := if ev.kind.writes then (ev.loc, ev.value) :: s.dirty else s.dirty
+        written := if ev.kind.writes then (c, ev.loc) :: s.written else s.written } := by
+  simp only [Step.apply, decide_eq_false h, Bool.and_false]
+
 /-- An access step with a positive label writes its secret writes, stated generically
     over the event so the label decision is not evaluated concretely. -/
 theorem apply_access_pos {s : State} {c : Ctx} {via : Cap} {ev : Event}
@@ -159,7 +178,7 @@ theorem readStep_storeA9 {M : CodeModel} (hE : M.elaborate = elaborateText)
     wrapLoc, joinLabel, Ctl.ctlLab, r286raceA8, r286raceA7, r286raceA6, r286raceA5,
     r286raceA4, r286raceA3, r286raceA2, r286raceA1, r286raceA0, r286raceSucc,
     r286raceConstCtl, r286raceLoadCtl, r286raceLoadStep, r286raceSpawnStep, applyOpt,
-    Step.apply, apply_access_pos, State.charge, Ctl.next, Ctl.set, Ctl.branched, upd, cellLabel,
+    apply_access_nonpos, apply_access_pos, Step.apply, State.charge, Ctl.next, Ctl.set, Ctl.branched, upd, cellLabel,
     CodeModel.init, codeInit, Ctl.init, State.empty, ↓reduceIte, List.filter_cons,
     List.filter_nil, List.foldl_cons, List.foldl_nil, Nat.or_zero, Nat.zero_or, Nat.or_self, noCap,
     Option.bind_none, List.find?_nil, Option.map_none, Option.getD_none, Option.elim_none,
@@ -182,7 +201,7 @@ theorem readStep_storeA13 {M : CodeModel} (hE : M.elaborate = elaborateText)
     r286raceA8, r286raceA7, r286raceA6, r286raceA5, r286raceA4, r286raceA3, r286raceA2,
     r286raceA1, r286raceA0, r286raceSucc, r286raceConstCtl, r286raceLoadCtl,
     r286raceLoadStep, r286raceSpawnStep, r286raceStoreStep, r286raceSendStep, applyOpt,
-    Step.apply, apply_access_pos, State.charge, Ctl.next, Ctl.set, Ctl.branched, upd, cellLabel,
+    apply_access_nonpos, apply_access_pos, Step.apply, State.charge, Ctl.next, Ctl.set, Ctl.branched, upd, cellLabel,
     CodeModel.init, codeInit, Ctl.init, State.empty, ↓reduceIte, List.filter_cons,
     List.filter_nil, List.foldl_cons, List.foldl_nil, Nat.or_zero, Nat.zero_or, Nat.or_self, noCap,
     Option.bind_none, List.find?_nil, Option.map_none, Option.getD_none, Option.elim_none,
@@ -193,7 +212,7 @@ theorem readStep_storeA13 {M : CodeModel} (hE : M.elaborate = elaborateText)
     show ¬ ((2 : Nat) = 1) by omega, show ¬ ((2 : Nat) = 0) by omega,
     show ¬ ((1 : Nat) = 2) by omega, show ¬ ((0 : Nat) = 2) by omega,
     show ((1 : Nat) % 2 ^ 64 = 1) by rfl, show ((0 : Nat) % 2 ^ 64 = 0) by rfl,
-    zero_lt_one_shiftLeft_eq_true]
+    zero_lt_one_shiftLeft_eq_true, zero_lt_zero_eq_false]
 
 /-- The store of context `0` in trace B reads as the relaxed write of `1` at word `0`. -/
 theorem readStep_storeB5 {M : CodeModel} (hE : M.elaborate = elaborateText)
@@ -204,7 +223,7 @@ theorem readStep_storeB5 {M : CodeModel} (hE : M.elaborate = elaborateText)
   simp only [AB.readStep, r286raceStoreStep, AB.toHandle, Ctl.atJoin, hjoin, Ctl.addr,
     wrapLoc, joinLabel, Ctl.ctlLab, r286raceB4, r286raceB3, r286raceB2, r286raceB1,
     r286raceB0, r286raceSucc, r286raceConstCtl, r286raceLoadCtl, r286raceLoadStep,
-    r286raceSpawnStep, applyOpt, Step.apply, apply_access_pos, State.charge, Ctl.next, Ctl.set,
+    r286raceSpawnStep, applyOpt, apply_access_nonpos, apply_access_pos, Step.apply, State.charge, Ctl.next, Ctl.set,
     Ctl.branched, upd, cellLabel, CodeModel.init, codeInit, Ctl.init, State.empty,
     ↓reduceIte, List.filter_cons, List.filter_nil, List.foldl_cons, List.foldl_nil,
     Nat.or_zero, Nat.zero_or, Nat.or_self, noCap, r286race_entry_all hE, Nat.reduceAdd,
@@ -229,7 +248,7 @@ theorem readStep_sendA10 {M : CodeModel} (hE : M.elaborate = elaborateText)
     Ctl.atJoin, hjoin, joinLabel, Ctl.ctlLab, r286raceA10, r286raceA9, r286raceA8,
     r286raceA7, r286raceA6, r286raceA5, r286raceA4, r286raceA3, r286raceA2, r286raceA1,
     r286raceA0, r286raceSucc, r286raceConstCtl, r286raceLoadCtl, r286raceLoadStep,
-    r286raceSpawnStep, r286raceStoreStep, applyOpt, Step.apply, apply_access_pos, State.charge, Ctl.next,
+    r286raceSpawnStep, r286raceStoreStep, applyOpt, apply_access_nonpos, apply_access_pos, Step.apply, State.charge, Ctl.next,
     Ctl.set, Ctl.branched, upd, cellLabel, CodeModel.init, codeInit, Ctl.init, State.empty,
     ↓reduceIte, List.filter_cons, List.filter_nil, List.foldl_cons, List.foldl_nil,
     Nat.or_zero, Nat.zero_or, Nat.or_self, noCap, Option.map_none, Option.getD_none, Option.elim_none,
@@ -244,7 +263,7 @@ theorem readStep_sendA10 {M : CodeModel} (hE : M.elaborate = elaborateText)
     show ¬ ((1 : Nat) = 2) by omega, show ¬ ((0 : Nat) = 2) by omega,
     show ¬ ((3 : Nat) = 1) by omega, show ¬ ((3 : Nat) = 0) by omega,
     show ((1 : Nat) % 2 ^ 64 = 1) by rfl, show ((0 : Nat) % 2 ^ 64 = 0) by rfl,
-    zero_lt_one_shiftLeft_eq_true]
+    zero_lt_one_shiftLeft_eq_true, zero_lt_zero_eq_false]
 
 /-- The send of context `0` in trace A reads as the send of `1` on channel `0`. -/
 theorem readStep_sendA14 {M : CodeModel} (hE : M.elaborate = elaborateText)
@@ -258,7 +277,7 @@ theorem readStep_sendA14 {M : CodeModel} (hE : M.elaborate = elaborateText)
     r286raceA11, r286raceA10, r286raceA9, r286raceA8, r286raceA7, r286raceA6, r286raceA5,
     r286raceA4, r286raceA3, r286raceA2, r286raceA1, r286raceA0, r286raceSucc,
     r286raceConstCtl, r286raceLoadCtl, r286raceLoadStep, r286raceSpawnStep,
-    r286raceStoreStep, applyOpt, Step.apply, apply_access_pos, State.charge, Ctl.next, Ctl.set, Ctl.branched,
+    r286raceStoreStep, applyOpt, apply_access_nonpos, apply_access_pos, Step.apply, State.charge, Ctl.next, Ctl.set, Ctl.branched,
     upd, cellLabel, CodeModel.init, codeInit, Ctl.init, State.empty, ↓reduceIte,
     List.filter_cons, List.filter_nil, List.foldl_cons, List.foldl_nil, Nat.or_zero, Nat.zero_or, Nat.or_self, noCap, Option.map_none, Option.getD_none, Option.elim_none,
     r286race_entry_all hE, Nat.reduceAdd, Bool.false_eq_true,
@@ -272,7 +291,7 @@ theorem readStep_sendA14 {M : CodeModel} (hE : M.elaborate = elaborateText)
     show ¬ ((1 : Nat) = 2) by omega, show ¬ ((0 : Nat) = 2) by omega,
     show ¬ ((3 : Nat) = 1) by omega, show ¬ ((3 : Nat) = 0) by omega,
     show ((1 : Nat) % 2 ^ 64 = 1) by rfl, show ((0 : Nat) % 2 ^ 64 = 0) by rfl,
-    zero_lt_one_shiftLeft_eq_true]
+    zero_lt_one_shiftLeft_eq_true, zero_lt_zero_eq_false]
 
 /-- The send of context `0` in trace B reads as the send of `1` on channel `0`. -/
 theorem readStep_sendB6 {M : CodeModel} (hE : M.elaborate = elaborateText)
@@ -285,7 +304,7 @@ theorem readStep_sendB6 {M : CodeModel} (hE : M.elaborate = elaborateText)
     Ctl.atJoin, hjoin, joinLabel, Ctl.ctlLab, r286raceB6, r286raceB5, r286raceB4,
     r286raceB3, r286raceB2, r286raceB1, r286raceB0, r286raceSucc, r286raceConstCtl,
     r286raceLoadCtl, r286raceLoadStep, r286raceSpawnStep, r286raceStoreStep, applyOpt,
-    Step.apply, apply_access_pos, State.charge, Ctl.next, Ctl.set, Ctl.branched, upd, cellLabel,
+    apply_access_nonpos, apply_access_pos, Step.apply, State.charge, Ctl.next, Ctl.set, Ctl.branched, upd, cellLabel,
     CodeModel.init, codeInit, Ctl.init, State.empty, ↓reduceIte, List.filter_cons,
     List.filter_nil, List.foldl_cons, List.foldl_nil, Nat.or_zero, Nat.zero_or, Nat.or_self, noCap,
     Option.map_none, Option.getD_none, Option.elim_none, r286race_entry_all hE,
@@ -302,7 +321,7 @@ theorem readStep_sendB6 {M : CodeModel} (hE : M.elaborate = elaborateText)
     show ¬ ((1 : Nat) = 2) by omega, show ¬ ((0 : Nat) = 2) by omega,
     show ¬ ((3 : Nat) = 1) by omega, show ¬ ((3 : Nat) = 0) by omega,
     show ((1 : Nat) % 2 ^ 64 = 1) by rfl, show ((0 : Nat) % 2 ^ 64 = 0) by rfl,
-    zero_lt_one_shiftLeft_eq_true]
+    zero_lt_one_shiftLeft_eq_true, zero_lt_zero_eq_false]
 
 /-- The send of context `1` in trace B reads as the send of `1` on channel `0`. -/
 theorem readStep_sendB12 {M : CodeModel} (hE : M.elaborate = elaborateText)
@@ -315,7 +334,7 @@ theorem readStep_sendB12 {M : CodeModel} (hE : M.elaborate = elaborateText)
     Ctl.atJoin, hjoin, joinLabel, Ctl.ctlLab, r286raceB12, r286raceB11, r286raceB10,
     r286raceB9, r286raceB8, r286raceB7, r286raceB6, r286raceB5, r286raceB4, r286raceB3,
     r286raceB2, r286raceB1, r286raceB0, r286raceSucc, r286raceConstCtl, r286raceLoadCtl,
-    r286raceLoadStep, r286raceSpawnStep, r286raceStoreStep, applyOpt, Step.apply, apply_access_pos,
+    r286raceLoadStep, r286raceSpawnStep, r286raceStoreStep, applyOpt, apply_access_nonpos, apply_access_pos, Step.apply,
     State.charge, Ctl.next, Ctl.set, Ctl.branched, upd, cellLabel, CodeModel.init,
     codeInit, Ctl.init, State.empty, ↓reduceIte, List.filter_cons, List.filter_nil,
     List.foldl_cons, List.foldl_nil, Nat.or_zero, Nat.zero_or, Nat.or_self, noCap, Option.map_none,
@@ -333,7 +352,7 @@ theorem readStep_sendB12 {M : CodeModel} (hE : M.elaborate = elaborateText)
     show ¬ ((1 : Nat) = 2) by omega, show ¬ ((0 : Nat) = 2) by omega,
     show ¬ ((3 : Nat) = 1) by omega, show ¬ ((3 : Nat) = 0) by omega,
     show ((1 : Nat) % 2 ^ 64 = 1) by rfl, show ((0 : Nat) % 2 ^ 64 = 0) by rfl,
-    zero_lt_one_shiftLeft_eq_true]
+    zero_lt_one_shiftLeft_eq_true, zero_lt_zero_eq_false]
 
 /-- The first load of trace A reads word `0` from no visible update. -/
 theorem readStep_loadA1 {M : CodeModel} (hE : M.elaborate = elaborateText)
@@ -345,7 +364,7 @@ theorem readStep_loadA1 {M : CodeModel} (hE : M.elaborate = elaborateText)
   have hjoin := r286race_joinAt_none hE
   simp only [AB.readStep, r286raceLoadStep, AB.toHandle, Option.bind_none, hs, vuA1,
     Ctl.atJoin, hjoin, Ctl.addr, wrapLoc, joinLabel, Ctl.ctlLab, r286raceA1, r286raceA0,
-    r286raceSucc, r286raceConstCtl, applyOpt, Step.apply, apply_access_pos, State.charge, Ctl.next, Ctl.set,
+    r286raceSucc, r286raceConstCtl, applyOpt, apply_access_nonpos, apply_access_pos, Step.apply, State.charge, Ctl.next, Ctl.set,
     upd, cellLabel, CodeModel.init, codeInit, Ctl.init, State.empty, ↓reduceIte,
     List.filter_cons, List.filter_nil, List.foldl_cons, List.foldl_nil, Nat.or_zero, Nat.zero_or, Nat.or_self, noCap, Option.map_none, Option.getD_none, Option.elim_none,
     r286race_entry_all hE, Nat.reduceAdd, reduceCtorEq, AccessKind.writes, readsFrom,
@@ -371,7 +390,7 @@ theorem readStep_loadA5 {M : CodeModel} (hE : M.elaborate = elaborateText)
   simp only [AB.readStep, r286raceLoadStep, AB.toHandle, Option.bind_none, hs, vuA5,
     Ctl.atJoin, hjoin, Ctl.addr, wrapLoc, joinLabel, Ctl.ctlLab, r286raceA5, r286raceA4,
     r286raceA3, r286raceA2, r286raceA1, r286raceA0, r286raceSucc, r286raceConstCtl,
-    r286raceLoadCtl, r286raceSpawnStep, applyOpt, Step.apply, apply_access_pos, State.charge, Ctl.next,
+    r286raceLoadCtl, r286raceSpawnStep, applyOpt, apply_access_nonpos, apply_access_pos, Step.apply, State.charge, Ctl.next,
     Ctl.set, Ctl.branched, upd, cellLabel, CodeModel.init, codeInit, Ctl.init, State.empty,
     ↓reduceIte, List.filter_cons, List.filter_nil, List.foldl_cons, List.foldl_nil,
     Nat.or_zero, Nat.zero_or, Nat.or_self, noCap, Option.map_none, Option.getD_none, Option.elim_none,
@@ -403,7 +422,7 @@ theorem readStep_loadA9 {M : CodeModel} (hE : M.elaborate = elaborateText)
     Ctl.atJoin, hjoin, Ctl.addr, wrapLoc, joinLabel, Ctl.ctlLab, r286raceA9, r286raceA8,
     r286raceA7, r286raceA6, r286raceA5, r286raceA4, r286raceA3, r286raceA2, r286raceA1,
     r286raceA0, r286raceSucc, r286raceConstCtl, r286raceLoadCtl, r286raceSpawnStep,
-    r286raceStoreStep, applyOpt, Step.apply, apply_access_pos, State.charge, Ctl.next, Ctl.set, Ctl.branched,
+    r286raceStoreStep, applyOpt, apply_access_nonpos, apply_access_pos, Step.apply, State.charge, Ctl.next, Ctl.set, Ctl.branched,
     upd, cellLabel, CodeModel.init, codeInit, Ctl.init, State.empty, ↓reduceIte,
     List.filter_cons, List.filter_nil, List.foldl_cons, List.foldl_nil, Nat.or_zero, Nat.zero_or, Nat.or_self, noCap, Option.map_none, Option.getD_none, Option.elim_none,
     r286race_entry_all hE, Nat.reduceAdd, reduceCtorEq, AccessKind.writes, readsFrom,
@@ -414,7 +433,7 @@ theorem readStep_loadA9 {M : CodeModel} (hE : M.elaborate = elaborateText)
     show ¬ ((2 : Nat) = 1) by omega, show ¬ ((2 : Nat) = 0) by omega,
     show ¬ ((1 : Nat) = 2) by omega, show ¬ ((0 : Nat) = 2) by omega,
     show ((1 : Nat) % 2 ^ 64 = 1) by rfl, show ((0 : Nat) % 2 ^ 64 = 0) by rfl,
-    zero_lt_one_shiftLeft_eq_true]
+    zero_lt_one_shiftLeft_eq_true, zero_lt_zero_eq_false]
 
 /-- The second load of context `0` in trace A reads `1` from the store at index `32`. -/
 theorem readStep_loadA13 {M : CodeModel} (hE : M.elaborate = elaborateText)
@@ -444,7 +463,7 @@ theorem readStep_loadA13 {M : CodeModel} (hE : M.elaborate = elaborateText)
     r286raceA11, r286raceA10, r286raceA9, r286raceA8, r286raceA7, r286raceA6, r286raceA5,
     r286raceA4, r286raceA3, r286raceA2, r286raceA1, r286raceA0, r286raceSucc,
     r286raceConstCtl, r286raceLoadCtl, r286raceSpawnStep, r286raceStoreStep,
-    r286raceSendStep, applyOpt, Step.apply, apply_access_pos, State.charge, Ctl.next, Ctl.set, Ctl.branched,
+    r286raceSendStep, applyOpt, apply_access_nonpos, apply_access_pos, Step.apply, State.charge, Ctl.next, Ctl.set, Ctl.branched,
     upd, cellLabel, CodeModel.init, codeInit, Ctl.init, State.empty, ↓reduceIte,
     List.filter_cons, List.filter_nil, List.foldl_cons, List.foldl_nil, Nat.or_zero, Nat.zero_or, Nat.or_self, noCap, Option.map_none, Option.getD_none, Option.elim_none,
     r286race_entry_all hE, Nat.reduceAdd, reduceCtorEq, AccessKind.writes, readsFrom,
@@ -455,7 +474,7 @@ theorem readStep_loadA13 {M : CodeModel} (hE : M.elaborate = elaborateText)
     show ¬ ((2 : Nat) = 1) by omega, show ¬ ((2 : Nat) = 0) by omega,
     show ¬ ((1 : Nat) = 2) by omega, show ¬ ((0 : Nat) = 2) by omega,
     show ((1 : Nat) % 2 ^ 64 = 1) by rfl, show ((0 : Nat) % 2 ^ 64 = 0) by rfl,
-    zero_lt_one_shiftLeft_eq_true]
+    zero_lt_one_shiftLeft_eq_true, zero_lt_zero_eq_false]
 
 
 end Gabbro.Core.Goal.M1.RefNamed
