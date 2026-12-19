@@ -82,6 +82,12 @@ theorem occursTemporal : Temporal occursX := by
     | noise _ => cases huses
     | writeBack _ => cases huses
     | glitch _ _ _ _ _ => cases huses
+    | undRead _ => cases huses
+    | undWrite _ _ => cases huses
+    | undSet _ _ _ _ _ _ => cases huses
+    | copyOut _ => cases huses
+    | physObs _ => cases huses
+    | restore => cases huses
     | preempt _ _ _ => cases huses
     | devWrite _ _ => cases huses
     | drainDev _ => cases huses
@@ -404,10 +410,12 @@ theorem occursCryptoHygiene : CryptoHygiene occursX := by
     obtain ⟨rfl, rfl, rfl, rfl⟩ := uniqWrap i c key dest hi
     obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ := uniqCtEq j c' a b dur fa fb hj
     rcases hor with ⟨_, hne⟩ | ⟨_, hne⟩ <;> exact (hne rfl).elim
-  · intro i c key dest j c' hh hi hj hb _
-    obtain ⟨rfl, rfl, rfl, rfl⟩ := uniqWrap i c key dest hi
-    obtain ⟨rfl, rfl, rfl⟩ := uniqPersist j c' hh hj
-    exact absurd hb (by omega)
+  · refine ⟨fun i c key dest j c' hh hi hj hb _ => ?_, fun i hi => ?_⟩
+    · obtain ⟨rfl, rfl, rfl, rfl⟩ := uniqWrap i c key dest hi
+      obtain ⟨rfl, rfl, rfl⟩ := uniqPersist j c' hh hj
+      exact absurd hb (by omega)
+    · have hb := occursEvLt i _ hi
+      interval_cases i <;> cases hi
 
 theorem occursErasure : Erasure occursX (fun _ => false) := by
   refine ⟨fun i c d' _ d _ w h e a dur hw hwr _ _ _ => ?_, fun i c d' _ d _ w h e a dur hw hwr _ _ _ _ => ?_⟩
