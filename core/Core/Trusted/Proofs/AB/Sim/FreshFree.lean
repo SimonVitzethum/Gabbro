@@ -1126,7 +1126,7 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
           constructor
           · intro hold
             refine Or.inl ⟨hold.1, ?_, ?_, ?_, ?_⟩
-            · simp only [readStep, reduceCtorEq, not_false_eq_true]
+            · exact fun h => by simp only [readStep, reduceCtorEq] at h
             · intro _ hU
               exact (hupd.mp hU).1 hkeep
             · rintro ⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', content', heq, -, -⟩
@@ -1207,21 +1207,21 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
                 exact absurd (hevlen'.symm.trans hev') (by simp only [Option.some.injEq, reduceCtorEq, not_false_eq_true])
               · exact absurd (hevlen'.symm.trans hfv) (by simp only [Option.some.injEq, reduceCtorEq, not_false_eq_true])
             · rintro ⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', content', heq, hb1, hb2⟩
-              obtain ⟨rfl, -, -, -, -, -, -, -, -, -, -, -⟩ := Option.some.inj (hevlen'.symm.trans heq)
+              obtain ⟨rfl, -, -, -, -, -, -, -, -, -, -, -⟩ := heq
               obtain ⟨hold1, hold2⟩ := hold
-              exact absurd ⟨hb1, hb2⟩ (by
+              exact absurd (show base ≤ l ∧ l < base + size from ⟨hb1, hb2⟩) (by
                 intro hcov
                 rw [decide_eq_true hcov] at hold2
                 simp only [Bool.not_true, Bool.false_eq_true] at hold2)
             · intro l' heq' _ w' hh' ee' hev'' hw' hloc' hwlt
-              exact absurd (hevlen'.symm.trans heq') (by simp only [Option.some.injEq, reduceCtorEq, not_false_eq_true])
+              exact heq'.elim
           · rintro (⟨holdF, -, hcl1, hcl2, -⟩ | ⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', content', heq, hb1, hb2, hnk⟩)
             · refine ⟨holdF, ?_⟩
-              simp only [Bool.not_eq_true, decide_eq_true_eq]
-              intro hcovd
-              have hcov : base ≤ l ∧ l < base + size := decide_eq_true_iff.mp hcovd
-              exact hcl2 ⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', content',
-                Option.some.inj (hevlen.symm.trans hevlen'), hcov.1, hcov.2⟩
+              by_cases hcov : base ≤ l ∧ l < base + size
+              · exfalso
+                exact hcl2 ⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', content',
+                  Option.some.inj (hevlen.symm.trans hevlen'), hcov.1, hcov.2⟩
+              · simp only [decide_eq_false hcov, hcov, Bool.not_false, not_false_eq_true, eq_self_iff_true]
             · obtain ⟨rfl, -, -, -, -, -, -, -, -, -, -⟩ := Eq.symm heq
               exact absurd hkeep (fun hk => hnk (hkeepsiff.mpr hk))
         · have hkf : ((State.empty dom dur).after run).keeps c base size label kind exec = false := by
@@ -1238,12 +1238,14 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
             rw [happly] at hold
             simp only [List.mem_append, List.mem_map, List.mem_range, List.mem_filter] at hold
             rcases hold with ⟨k, hk1, hk2⟩ | ⟨hold1, hold2⟩
-            · exact Or.inr ⟨c, base, size, Option.elim (((State.empty dom dur).after run).cells base) (0 : Nat) (fun cell : Cell => cell.gen + 1), ((State.empty dom dur).after run).dom c, label,
+            · have hk2' : base + k = l := hk2
+              exact Or.inr ⟨c, base, size, Option.elim (((State.empty dom dur).after run).cells base) (0 : Nat) (fun cell : Cell => cell.gen + 1), ((State.empty dom dur).after run).dom c, label,
                 (toCellKind kind exec), purpose, dstep, layout, shp, content, rfl, by omega, by omega,
-                fun hk => by rw [hkf] at hk; cases hk⟩
+                fun hk => by have hkk := hkeepsiff.mp hk; rw [hkf] at hkk; cases hkk⟩
             · have hncov : ¬ (base ≤ l ∧ l < base + size) := by
                 intro hcov
-                simp only [hcov, decide_eq_true_eq, Bool.not_true] at hold2
+                rw [decide_eq_true hcov] at hold2
+                simp only [Bool.not_true, Bool.false_eq_true] at hold2
               refine Or.inl ⟨ih1.mp hold1, fun h => (by simp only [readStep, Option.some.injEq, reduceCtorEq] at h), ?_, ?_, ?_⟩
               · intro _ hU
                 simp only [Execution.Updates, Execution.WritesAt, Execution.Zeroes, Execution.FreshAt,
