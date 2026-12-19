@@ -150,12 +150,12 @@ theorem ref235_4 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   have hentries : entriesOfText (rText [.outside 1 0, .deterministic, .switch 20004 20004]) = [] :=
     rText_entries hprint hentry
   have hrowsText : rowsOfText (rText [.outside 1 0, .deterministic, .switch 20004 20004]) = [] := by
-    show rowsOfText (printTextOf [.outside 1 0, .deterministic, .switch 20004 20004] [p0Send]) = []
+    show rowsOfText (printTextOf [.outside 1 0, .deterministic, .switch 20004 20004] [p0Send, .stop]) = []
     rw [rowsOfText_printTextOf hprint rText_textOk (rText_ne _)]
     simp only [List.filterMap_cons, List.filterMap_nil]
   have hfaultsNone :
       (Decl.ofText (rText [.outside 1 0, .deterministic, .switch 20004 20004])).faults = none := by
-    show (Decl.ofText (printTextOf [.outside 1 0, .deterministic, .switch 20004 20004] [p0Send])).faults = none
+    show (Decl.ofText (printTextOf [.outside 1 0, .deterministic, .switch 20004 20004] [p0Send, .stop])).faults = none
     rw [decl_faults_printTextOf hprint rText_textOk (rText_ne _)]
     simp only [List.foldl_cons, List.foldl_nil]
   have hrows : M.rowsOfS (rText [.outside 1 0, .deterministic, .switch 20004 20004]) = [] := by
@@ -192,13 +192,13 @@ theorem ref235_4 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     exact hctxOf0
   have hdetImg : (M.simage (rText [.outside 1 0, .deterministic, .switch 20004 20004])).decl.deterministic =
       true := by
-    show (Decl.ofText (printTextOf [.outside 1 0, .deterministic, .switch 20004 20004] [p0Send])).deterministic =
+    show (Decl.ofText (printTextOf [.outside 1 0, .deterministic, .switch 20004 20004] [p0Send, .stop])).deterministic =
       true
     rw [decl_deterministic_printTextOf hprint rText_textOk (rText_ne _)]
     simp only [List.any_cons, List.any_nil, Bool.false_or, Bool.true_or, or_true]
   have houtside1 : (M.simage (rText [.outside 1 0, .deterministic, .switch 20004 20004])).decl.outside 1 =
       true := by
-    show (Decl.ofText (printTextOf [.outside 1 0, .deterministic, .switch 20004 20004] [p0Send])).outside 1 =
+    show (Decl.ofText (printTextOf [.outside 1 0, .deterministic, .switch 20004 20004] [p0Send, .stop])).outside 1 =
       true
     rw [decl_outside_printTextOf hprint rText_textOk (rText_ne _)]
     simp only [List.any_cons, List.any_nil,
