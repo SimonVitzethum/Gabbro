@@ -32,10 +32,10 @@ theorem runCurrent_racefree : RaceFree runCurrent := by
     · cases heq2
     · cases heq2
       exact False.elim (hne rfl)
-  · intro i j h e a d l w hh ee _ hdrain _ _ _ _ _ _ _ _ _
+  · intro i j h e a d l w hh ee _ hdrain _ _ _
     rcases runCurrent_event j _ hdrain with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
       ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
-  · intro i j l w hh ee h e a d hdrain _ _ _ _ _ _ _ _ _ _
+  · intro i j l w hh ee h e a d hdrain _ _ _
     rcases runCurrent_event i _ hdrain with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
       ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 

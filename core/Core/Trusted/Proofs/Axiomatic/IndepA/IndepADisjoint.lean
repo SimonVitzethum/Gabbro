@@ -89,7 +89,7 @@ theorem runDisjoint_sw : ∀ i j, Sw runDisjoint i j → i < j := by
     exact hij
   · obtain ⟨_, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ := h
     exact hij
-  · obtain ⟨_, _, _, hi, _, _, _, _, _, _⟩ := h
+  · obtain ⟨_, _, _, hp, -⟩ := h
     rcases runDisjoint_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 theorem runDisjoint_wf : runDisjoint.WellFormed := by
   have w := ofList_wf
@@ -146,9 +146,9 @@ theorem runDisjoint_racefree : RaceFree runDisjoint := by
   intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj _ _ _ _
   rcases runDisjoint_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
-  · intro i j h e a d l w hh ee _ hdrain _ _ _ _ _ _ _ _ _
+  · intro i j h e a d l w hh ee _ hdrain _ _ _
     rcases runDisjoint_event j _ hdrain with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
-  · intro i j l w hh ee h e a d hdrain _ _ _ _ _ _ _ _ _ _
+  · intro i j l w hh ee h e a d hdrain _ _ _
     rcases runDisjoint_event i _ hdrain with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runDisjoint_current : Current runDisjoint := by

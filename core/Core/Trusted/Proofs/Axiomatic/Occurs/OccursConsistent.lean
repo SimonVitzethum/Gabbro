@@ -219,9 +219,9 @@ theorem occursRaceFree : RaceFree occursX := by
   obtain ⟨rfl, _, rfl, _, _⟩ := uniqAccess i h1 e1 a1 d1 hi
   obtain ⟨rfl, _, rfl, _, _⟩ := uniqAccess j h2 e2 a2 d2 hj
   exact absurd rfl hne
-  · intro i j h e a d l w hh ee _ hdrain _ _ _ _ _ _ _ _ _
+  · intro i j h e a d l w hh ee _ hdrain _ _ _
     exact (occursNoDrain hdrain).elim
-  · intro i j l w hh ee h e a d hdrain _ _ _ _ _ _ _ _ _ _
+  · intro i j l w hh ee h e a d hdrain _ _ _
     exact (occursNoDrain hdrain).elim
 
 theorem occursCurrent : Current occursX := by
