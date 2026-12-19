@@ -273,10 +273,12 @@ theorem lastCreationAt_spec {evs : List Ev} {b u c size : Nat}
         simp only [hev] at h
         obtain ⟨a, ha, hcrea, hno⟩ := ih h
         refine ⟨a, by omega, hcrea, fun i h1 h2 => ?_⟩
+        intro c' sz' g' o' l' k' p' d' y' q'
         by_cases hiu : i = u
         · subst hiu
-          refine ⟨fun heq => ?_, fun content heq => ?_⟩ <;> rw [hev] at heq <;> cases heq
-        · exact hno i h1 (by omega)
+          exact ⟨fun heq => by rw [hev] at heq; cases heq,
+            fun content heq => by rw [hev] at heq; cases heq⟩
+        · exact hno i h1 (by omega) c' sz' g' o' l' k' p' d' y' q'
       | some e =>
         cases e with
         | alloc c' b' sz' g' o' l' k' p' d' y' q' =>
@@ -284,43 +286,43 @@ theorem lastCreationAt_spec {evs : List Ev} {b u c size : Nat}
           · simp only [hev, hb, ↓reduceIte, Option.some.injEq, Prod.mk.injEq] at h
             obtain ⟨rfl, rfl⟩ := h
             refine ⟨u, by omega, ?_, fun i h1 h2 => by omega⟩
-            simp only [lastCreationAt, hev, hb, ↓reduceIte]
+            simp only [lastCreationAt, hev]
+            rw [if_pos hb]
           · simp only [hev, hb, ↓reduceIte] at h
             obtain ⟨a, ha, hcrea, hno⟩ := ih h
-            refine ⟨a, by omega, hcrea, fun i h1 h2 c'' sz'' g'' o'' l'' k'' p'' d'' y'' q'' => ?_⟩
+            refine ⟨a, by omega, hcrea, fun i h1 h2 => ?_⟩
+            intro c'' sz'' g'' o'' l'' k'' p'' d'' y'' q''
             by_cases hiu : i = u
             · subst hiu
-              refine ⟨fun heq => ?_, fun content heq => ?_⟩
-              · rw [hev] at heq
-                cases heq
-              · rw [hev] at heq
-                cases heq
+              exact ⟨fun heq => by rw [hev] at heq; cases heq,
+                fun content heq => by rw [hev] at heq; cases heq⟩
             · exact hno i h1 (by omega) c'' sz'' g'' o'' l'' k'' p'' d'' y'' q''
         | allocFresh c' b' sz' g' o' l' k' p' d' y' q' content =>
           by_cases hb : b' = b
           · simp only [hev, hb, ↓reduceIte, Option.some.injEq, Prod.mk.injEq] at h
             obtain ⟨rfl, rfl⟩ := h
             refine ⟨u, by omega, ?_, fun i h1 h2 => by omega⟩
-            simp only [lastCreationAt, hev, hb, ↓reduceIte]
+            simp only [lastCreationAt, hev]
+            rw [if_pos hb]
           · simp only [hev, hb, ↓reduceIte] at h
             obtain ⟨a, ha, hcrea, hno⟩ := ih h
-            refine ⟨a, by omega, hcrea, fun i h1 h2 c'' sz'' g'' o'' l'' k'' p'' d'' y'' q'' => ?_⟩
+            refine ⟨a, by omega, hcrea, fun i h1 h2 => ?_⟩
+            intro c'' sz'' g'' o'' l'' k'' p'' d'' y'' q''
             by_cases hiu : i = u
             · subst hiu
-              refine ⟨fun heq => ?_, fun content2 heq => ?_⟩
-              · rw [hev] at heq
-                cases heq
-              · rw [hev] at heq
-                cases heq
+              exact ⟨fun heq => by rw [hev] at heq; cases heq,
+                fun content2 heq => by rw [hev] at heq; cases heq⟩
             · exact hno i h1 (by omega) c'' sz'' g'' o'' l'' k'' p'' d'' y'' q''
         | _ =>
           simp only [hev] at h
           obtain ⟨a, ha, hcrea, hno⟩ := ih h
           refine ⟨a, by omega, hcrea, fun i h1 h2 => ?_⟩
-        by_cases hiu : i = u
-        · subst hiu
-          refine ⟨fun heq => ?_, fun content heq => ?_⟩ <;> rw [hev] at heq <;> cases heq
-        · exact hno i h1 (by omega)
+          intro c'' sz'' g'' o'' l'' k'' p'' d'' y'' q''
+          by_cases hiu : i = u
+          · subst hiu
+            exact ⟨fun heq => by rw [hev] at heq; cases heq,
+              fun content heq => by rw [hev] at heq; cases heq⟩
+          · exact hno i h1 (by omega) c'' sz'' g'' o'' l'' k'' p'' d'' y'' q''
 
 /-- The partial reset at `u` of device `d` zeroes the word `l`: some base `b ≤ l` whose last creation
     before `u` is `d`'s and covers `l`. -/
