@@ -82,14 +82,12 @@ theorem runTemporal_disjoint : Disjoint runTemporal := by
   have hsize : ∀ a b s g o l k p, runTemporal.Created a b s g o l k p →
       0 < s ∧ b + s ≤ 2 ^ 64 := by
     intro a b s g o l k p ha
-    obtain ⟨c, dur, _, _, hev⟩ := ha
-    obtain ⟨rfl, heq⟩ := runTemporal_event a _ hev
-    cases heq
+    rcases ha with ⟨c, dur, _, _, hev⟩ | ⟨c, dur, _, _, _, hev⟩ <;>
+      obtain ⟨rfl, heq⟩ := runTemporal_event a _ hev <;> cases heq
   refine ⟨hsize, ?_⟩
   intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 ha hb hne _ _
-  obtain ⟨c, dur, _, _, hev⟩ := ha
-  obtain ⟨rfl, heq⟩ := runTemporal_event a _ hev
-  cases heq
+  rcases ha with ⟨c, dur, _, _, hev⟩ | ⟨c, dur, _, _, _, hev⟩ <;>
+    obtain ⟨rfl, heq⟩ := runTemporal_event a _ hev <;> cases heq
 
 theorem runTemporal_racefree : RaceFree runTemporal := by
   intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj _ _ _ _

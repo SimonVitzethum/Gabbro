@@ -160,47 +160,50 @@ theorem xRf_temporal : Temporal xRf := by
   · intro f g base gen hf hg
     exact (xRf_noEndsLoses.1 f base gen hf).elim
   · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 p2 hca hcb
-    obtain ⟨c, dur, _, _, heq⟩ := hca
-    obtain ⟨c', dur', _, _, heq'⟩ := hcb
-    have ha0 : a = 0 := by
-      have hc := xRf_cases a _ heq
-      rcases hc with ⟨h, _⟩ | ⟨_, heq2⟩
-      · exact h
-      · cases heq2
-    have hb0 : b = 0 := by
-      have hc := xRf_cases b _ heq'
-      rcases hc with ⟨h, _⟩ | ⟨_, heq2⟩
-      · exact h
-      · cases heq2
-    exact ha0.trans hb0.symm
+    rcases hca with ⟨c, dur, _, _, heq⟩ | ⟨c, dur, _, _, _, heq⟩ <;>
+      rcases hcb with ⟨c', dur', _, _, heq'⟩ | ⟨c', dur', _, _, _, heq'⟩
+    all_goals
+      have ha0 : a = 0 := by
+        have hc := xRf_cases a _ heq
+        rcases hc with ⟨h, _⟩ | ⟨_, heq2⟩
+        · exact h
+        · cases heq2
+      have hb0 : b = 0 := by
+        have hc := xRf_cases b _ heq'
+        rcases hc with ⟨h, _⟩ | ⟨_, heq2⟩
+        · exact h
+        · cases heq2
+      exact ha0.trans hb0.symm
 
 /-- The reads-from run is disjoint and race free. -/
 theorem xRf_disjointRace : Disjoint xRf ∧ RaceFree xRf := by
   have hsize : ∀ a b s g o l k p, xRf.Created a b s g o l k p →
       0 < s ∧ b + s ≤ 2 ^ 64 := by
     intro a b s g o l k p ha
-    obtain ⟨c, dur, _, _, heq⟩ := ha
-    have hc := xRf_cases a _ heq
-    rcases hc with ⟨_, heq2⟩ | ⟨_, heq2⟩
+    rcases ha with ⟨c, dur, _, _, heq⟩ | ⟨c, dur, _, _, _, heq⟩ <;>
+      have hc := xRf_cases a _ heq <;> rcases hc with ⟨_, heq2⟩ | ⟨_, heq2⟩
     · cases heq2
       exact ⟨by omega, by omega⟩
+    · cases heq2
+    · cases heq2
     · cases heq2
   refine ⟨?_, ?_⟩
   · refine ⟨hsize, ?_⟩
     intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 ha hb hne h1 h2
-    obtain ⟨c, dur, _, _, heq⟩ := ha
-    obtain ⟨c', dur', _, _, heq'⟩ := hb
-    have ha0 : a = 0 := by
-      have hc := xRf_cases a _ heq
-      rcases hc with ⟨h, _⟩ | ⟨_, heq2⟩
-      · exact h
-      · cases heq2
-    have hb0 : b = 0 := by
-      have hc := xRf_cases b _ heq'
-      rcases hc with ⟨h, _⟩ | ⟨_, heq2⟩
-      · exact h
-      · cases heq2
-    exact absurd (ha0.trans hb0.symm) hne
+    rcases ha with ⟨c, dur, _, _, heq⟩ | ⟨c, dur, _, _, _, heq⟩ <;>
+      rcases hb with ⟨c', dur', _, _, heq'⟩ | ⟨c', dur', _, _, _, heq'⟩
+    all_goals
+      have ha0 : a = 0 := by
+        have hc := xRf_cases a _ heq
+        rcases hc with ⟨h, _⟩ | ⟨_, heq2⟩
+        · exact h
+        · cases heq2
+      have hb0 : b = 0 := by
+        have hc := xRf_cases b _ heq'
+        rcases hc with ⟨h, _⟩ | ⟨_, heq2⟩
+        · exact h
+        · cases heq2
+      exact absurd (ha0.trans hb0.symm) hne
   · intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hctx hlo hwr hat
     have hi1 : i = 1 := by
       have hc := xRf_cases i _ hi
@@ -308,8 +311,8 @@ theorem xRf_rest :
 theorem xRf_crypto : CryptoHygiene xRf := by
   refine ⟨?_, ?_, ?_, ?_, CryptoHygiene.wrapClauses_of_noWrap ?_⟩
   · intro i h e a d hi n size owner label purpose hc
-    obtain ⟨c, dur, _, _, hn⟩ := hc
-    rcases xRf_cases n _ hn with ⟨_, heq⟩ | ⟨_, heq⟩ <;>
+    rcases hc with ⟨c, dur, _, _, hn⟩ | ⟨c, dur, _, _, _, hn⟩ <;>
+      rcases xRf_cases n _ hn with ⟨_, heq⟩ | ⟨_, heq⟩ <;>
       first | (simp only [Ev.alloc.injEq, reduceCtorEq, and_false, false_and] at heq) | cases heq
   · intro i c key nonce purpose algo d nf hi
     rcases xRf_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
