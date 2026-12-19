@@ -290,15 +290,17 @@ theorem pSessB_entry {M : CodeModel} (hE : M.elaborate = elaborateText) :
 structure SessFacts (M : CodeModel) (txt : String) : Prop where
   codeEq : M.code txt = elaborateText txt
   entryEq : ∀ c, (M.code txt).entry c = 4
-  instrAsk : (M.code txt).instr 4 = some (.ask 0)
-  instrTake : (M.code txt).instr 5 = some (.take 1 0)
-  instrMsg : (M.code txt).instr 6 = some (.msgPayload 2 1)
-  instrSend : (M.code txt).instr 7 = some (.send 0 2 0 0 false none)
-  instrJump : (M.code txt).instr 8 = some (.jump 5)
+  instrConst : (M.code txt).instr 4 = some (.const 0 0)
+  instrAsk : (M.code txt).instr 5 = some (.ask 0)
+  instrTake : (M.code txt).instr 6 = some (.take 1 0)
+  instrMsg : (M.code txt).instr 7 = some (.msgPayload 2 1)
+  instrSend : (M.code txt).instr 8 = some (.send 0 2 0 0 false none)
+  instrJump : (M.code txt).instr 9 = some (.jump 6)
   instrCases : ∀ pc i, (M.code txt).instr pc = some i →
-    (pc = 4 ∧ i = .ask 0) ∨ (pc = 5 ∧ i = .take 1 0) ∨ (pc = 6 ∧ i = .msgPayload 2 1) ∨
-      (pc = 7 ∧ i = .send 0 2 0 0 false none) ∨ (pc = 8 ∧ i = .jump 5)
-  instrNoneAbove : ∀ pc, 9 ≤ pc → (M.code txt).instr pc = none
+    (pc = 4 ∧ i = .const 0 0) ∨ (pc = 5 ∧ i = .ask 0) ∨ (pc = 6 ∧ i = .take 1 0) ∨
+      (pc = 7 ∧ i = .msgPayload 2 1) ∨ (pc = 8 ∧ i = .send 0 2 0 0 false none) ∨
+      (pc = 9 ∧ i = .jump 6)
+  instrNoneAbove : ∀ pc, 10 ≤ pc → (M.code txt).instr pc = none
   instrNoneBelow : ∀ pc, pc < 4 → (M.code txt).instr pc = none
   outsideF : ∀ c, (M.decl txt).outside c = false
   qlabelF : ∀ q, (M.decl txt).qlabel q = 0
