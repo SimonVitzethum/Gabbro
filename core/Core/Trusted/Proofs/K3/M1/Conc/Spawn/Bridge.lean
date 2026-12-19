@@ -68,7 +68,7 @@ theorem k3m1_spawnjoin_execsAB {M : CodeModel} (hE : M.elaborate = elaborateText
     have hall : SjAllowedStep (emitted CEv.emit es)[i] :=
       hallowed _ (List.mem_of_getElem? (List.getElem?_eq_getElem hk))
     subst hm
-    rcases hall with heq | heq | heq | heq | ⟨c₁, dd, rd, heq, -⟩ | ⟨c₁, cell, w, heq, -⟩ |
+    rcases hall with heq | heq | heq | ⟨_shp, heq⟩ | ⟨c₁, dd, rd, heq, -⟩ | ⟨c₁, cell, w, heq, -⟩ |
       ⟨c₁, mm, heq, -, hl, hp⟩ | heq | ⟨l, heq⟩ | ⟨c₁, pc, n, cell, w, sc, ds, heq, -⟩ |
       ⟨cell, w, heq⟩
     · rw [hrstep] at heq
