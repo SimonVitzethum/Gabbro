@@ -410,7 +410,9 @@ theorem freshFree_append_drainDev {dom : Ctx → Domain} {dur : Option (Nat × N
             exact absurd (hll'.symm.trans hl'eq) hl
         · rintro (⟨holdF, -, -, -, -⟩ | ⟨c', base', size', gen', owner', label', kind', purpose',
             d', ly', shp', content', heq, -, -, -⟩)
-          · exact List.mem_filter.mpr ⟨ih1.mpr holdF, (show decide (l ≠ l0) = true from decide_eq_true (show l ≠ l0 from fun h => hl h.symm))⟩
+          · refine List.mem_filter.mpr ⟨ih1.mpr holdF, ?_⟩
+            show decide (l ≠ l0) = true
+            exact decide_eq_true (show l ≠ l0 from fun h => hl h.symm)
           · simp only [readStep, reduceCtorEq] at heq
   ·
     by_cases hl : l0 = l
