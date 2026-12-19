@@ -327,6 +327,10 @@ theorem os0_ok : S.OsOk (M0.scontract p0) os0 := by
     have hm : (19 : Nat) ∈ rowsOfText p0 := of_decide_eq_true hf
     rw [p0_selections.1] at hm
     simp only [List.mem_cons, List.not_mem_nil, or_false, reduceCtorEq] at hm
-    rcases hm with h | h | h <;> omega
+    rcases hm with h | h | h | h
+    · omega
+    · omega
+    · omega
+    · exact ⟨rfl, Nat.zero_lt_one⟩
 
 end Gabbro.Core.Goal
