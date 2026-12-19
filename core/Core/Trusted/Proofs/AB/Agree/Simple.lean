@@ -62,7 +62,9 @@ theorem agree_typed {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.em
     (hres : ∀ snap : Snap, .restore snap ∉ run) :
     Typed (readX dom dR run) := by
   refine ⟨?_, fun i c hd d shp he => ?_, fun i c hd he => ?_,
-    fun i c base size gen owner label kind purpose du ly shp he b n hdr => ?_⟩
+    fun i c base size gen owner label kind purpose du ly shp he b n hdr => ?_,
+    fun i l v he => ?_, fun i l v he => ?_, fun i c pc r v h npc he => ?_,
+    fun i l v he => ?_, fun i l v he => ?_⟩
   rotate_left
   · obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
     have hms := allSteps_at h hk
@@ -89,6 +91,46 @@ theorem agree_typed {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.em
       subst hb0
       subst hs0
       exact hms.2.2.2.2.2.2 b n (by rw [empty_after_durRegion _ _ _ (fun snap hmem => hres snap (List.mem_of_mem_take hmem))]; exact hdr)
+    | _ => cases hstep
+  · obtain ⟨hk, hstep⟩ := reading_at he
+    have hms := allSteps_at h hk
+    generalize run[i] = r at hstep hms
+    cases r with
+    | undRead l' =>
+      cases hstep
+      exact False.elim hms
+    | _ => cases hstep
+  · obtain ⟨hk, hstep⟩ := reading_at he
+    have hms := allSteps_at h hk
+    generalize run[i] = r at hstep hms
+    cases r with
+    | undWrite l' v' =>
+      cases hstep
+      exact False.elim hms
+    | _ => cases hstep
+  · obtain ⟨hk, hstep⟩ := reading_at he
+    have hms := allSteps_at h hk
+    generalize run[i] = r at hstep hms
+    cases r with
+    | undReg c' pc' r' v' cap' npc' =>
+      cases hstep
+      exact False.elim hms
+    | _ => cases hstep
+  · obtain ⟨hk, hstep⟩ := reading_at he
+    have hms := allSteps_at h hk
+    generalize run[i] = r at hstep hms
+    cases r with
+    | copyOut l' =>
+      cases hstep
+      exact False.elim hms
+    | _ => cases hstep
+  · obtain ⟨hk, hstep⟩ := reading_at he
+    have hms := allSteps_at h hk
+    generalize run[i] = r at hstep hms
+    cases r with
+    | physObs l' =>
+      cases hstep
+      exact False.elim hms
     | _ => cases hstep
   intro i hd e a d he
   obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
