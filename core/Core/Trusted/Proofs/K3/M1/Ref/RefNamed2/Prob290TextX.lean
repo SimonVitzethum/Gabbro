@@ -33,9 +33,9 @@ theorem r290x_decls : DeclsWellFormed r290x := by
       List.length_cons, List.length_nil, exists_false, false_and, and_false, not_false_eq_true,
       List.filterMap_cons, List.filterMap_nil, DeclLine.key, Option.toList_some,
       List.append_nil, List.nodup_cons, List.nodup_nil, and_true] <;>
-      (try simp only [Domain, Ctx, Lock]) <;> (try rcases ‹_ ∧ _› with ⟨rfl, rfl⟩) <;> try (first | rfl | exact Nat.le_of_ble_eq_true rfl | (refine ⟨?_, ?_⟩ <;> first | exact Nat.le_of_ble_eq_true rfl | decide | omega) | decide | omega)) <;>
+      (try simp only [Domain, Ctx, Lock]) <;> (try rcases ‹_ ∧ _› with ⟨rfl, rfl⟩) <;> try (first | rfl | exact Nat.le_of_ble_eq_true rfl | (refine ⟨?_, ?_⟩ <;> first | exact Nat.le_of_ble_eq_true rfl | omega) | omega)) <;>
     (try simp only [List.filterMap_nil, List.nodup_nil, List.foldl_nil]) <;>
-    (try refine ⟨by first | exact Nat.le_of_ble_eq_true rfl | omega, fun w hw => by rcases hw with rfl | rfl <;> (first | exact Nat.le_of_ble_eq_true rfl | decide | omega)⟩) <;>
+    (try refine ⟨by first | exact Nat.le_of_ble_eq_true rfl | omega, fun w hw => by rcases hw with rfl | rfl <;> (first | exact Nat.le_of_ble_eq_true rfl | omega)⟩) <;>
     (try (simp only [Prod.mk.injEq]; omega))
 
 theorem r290x_wellFormed : WellFormedText r290x := by

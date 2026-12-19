@@ -67,12 +67,12 @@ theorem pSessC_scontract {M : CodeModel} : M.scontract p_sessC = S.genericContra
   Session.scontract_eq_generic_of pSessC_text.2.2.1 pSessC_text.2.2.2.2
     (by
       rw [pSessC_text.2.1]
-      simp only [List.mem_cons, List.mem_singleton]
+      simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false]
       intro h
       rcases h with h | h | h <;> exact absurd h (by decide))
     (by
       rw [pSessC_text.2.1]
-      simp only [List.mem_cons, List.mem_singleton]
+      simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false]
       intro h
       rcases h with h | h | h <;> exact absurd h (by decide))
 

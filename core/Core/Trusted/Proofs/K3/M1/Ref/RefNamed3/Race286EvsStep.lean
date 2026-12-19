@@ -127,6 +127,22 @@ theorem readStep_spawnB3 {M : CodeModel} (s : State) (evs : List Ev) :
     show (((r286raceB3 (M := M)).ctl 0).atJoin (M.code r286race)).reg 0 = 1 from rfl]
 
 /-- A shift of `1` is a positive label, as a proposition equality for rewriting. -/
+/-- An access step with a positive label writes its secret writes, stated generically
+    over the event so the label decision is not evaluated concretely. -/
+theorem apply_access_pos {s : State} {c : Ctx} {via : Handle} {ev : Ev} {dur : Nat}
+    (h : 0 < ev.label) :
+    (Step.access c via ev dur).apply s =
+      { s with
+        events := s.events ++ [ev]
+        bypass := if ev.kind.writes then (c, ev.loc, s.word ev.loc, false) :: s.bypass
+          else s.bypass
+        secretWrites := if ev.kind.writes then
+          (s.dom c, ev.loc, via.loc, via.gen) :: s.secretWrites else s.secretWrites
+        word := if ev.kind.writes then upd s.word ev.loc ev.value else s.word
+        dirty := if ev.kind.writes then (ev.loc, ev.value) :: s.dirty else s.dirty
+        written := if ev.kind.writes then (c, ev.loc) :: s.written else s.written } := by
+  simp only [Step.apply, decide_eq_true h, Bool.and_true]
+
 theorem zero_lt_one_shiftLeft_eq_true (k : Nat) : ((0 : Nat) < 1 <<< k) = True :=
   propext ⟨fun _ => True.intro, fun _ => by
     rw [Nat.shiftLeft_eq]
@@ -142,7 +158,7 @@ theorem readStep_storeA9 {M : CodeModel} (hE : M.elaborate = elaborateText)
     wrapLoc, joinLabel, Ctl.ctlLab, r286raceA8, r286raceA7, r286raceA6, r286raceA5,
     r286raceA4, r286raceA3, r286raceA2, r286raceA1, r286raceA0, r286raceSucc,
     r286raceConstCtl, r286raceLoadCtl, r286raceLoadStep, r286raceSpawnStep, applyOpt,
-    Step.apply, State.charge, Ctl.next, Ctl.set, Ctl.branched, upd, cellLabel,
+    Step.apply, apply_access_pos, State.charge, Ctl.next, Ctl.set, Ctl.branched, upd, cellLabel,
     CodeModel.init, codeInit, Ctl.init, State.empty, ↓reduceIte, List.filter_cons,
     List.filter_nil, List.foldl_cons, List.foldl_nil, Nat.or_zero, Nat.zero_or, Nat.or_self, noCap,
     Option.bind_none, List.find?_nil, Option.map_none, Option.getD_none, Option.elim_none,
@@ -165,7 +181,7 @@ theorem readStep_storeA13 {M : CodeModel} (hE : M.elaborate = elaborateText)
     r286raceA8, r286raceA7, r286raceA6, r286raceA5, r286raceA4, r286raceA3, r286raceA2,
     r286raceA1, r286raceA0, r286raceSucc, r286raceConstCtl, r286raceLoadCtl,
     r286raceLoadStep, r286raceSpawnStep, r286raceStoreStep, r286raceSendStep, applyOpt,
-    Step.apply, State.charge, Ctl.next, Ctl.set, Ctl.branched, upd, cellLabel,
+    Step.apply, apply_access_pos, State.charge, Ctl.next, Ctl.set, Ctl.branched, upd, cellLabel,
     CodeModel.init, codeInit, Ctl.init, State.empty, ↓reduceIte, List.filter_cons,
     List.filter_nil, List.foldl_cons, List.foldl_nil, Nat.or_zero, Nat.zero_or, Nat.or_self, noCap,
     Option.bind_none, List.find?_nil, Option.map_none, Option.getD_none, Option.elim_none,
@@ -187,7 +203,7 @@ theorem readStep_storeB5 {M : CodeModel} (hE : M.elaborate = elaborateText)
   simp only [AB.readStep, r286raceStoreStep, AB.toHandle, Ctl.atJoin, hjoin, Ctl.addr,
     wrapLoc, joinLabel, Ctl.ctlLab, r286raceB4, r286raceB3, r286raceB2, r286raceB1,
     r286raceB0, r286raceSucc, r286raceConstCtl, r286raceLoadCtl, r286raceLoadStep,
-    r286raceSpawnStep, applyOpt, Step.apply, State.charge, Ctl.next, Ctl.set,
+    r286raceSpawnStep, applyOpt, Step.apply, apply_access_pos, State.charge, Ctl.next, Ctl.set,
     Ctl.branched, upd, cellLabel, CodeModel.init, codeInit, Ctl.init, State.empty,
     ↓reduceIte, List.filter_cons, List.filter_nil, List.foldl_cons, List.foldl_nil,
     Nat.or_zero, Nat.zero_or, Nat.or_self, noCap, r286race_entry_all hE, Nat.reduceAdd,
@@ -212,7 +228,7 @@ theorem readStep_sendA10 {M : CodeModel} (hE : M.elaborate = elaborateText)
     Ctl.atJoin, hjoin, joinLabel, Ctl.ctlLab, r286raceA10, r286raceA9, r286raceA8,
     r286raceA7, r286raceA6, r286raceA5, r286raceA4, r286raceA3, r286raceA2, r286raceA1,
     r286raceA0, r286raceSucc, r286raceConstCtl, r286raceLoadCtl, r286raceLoadStep,
-    r286raceSpawnStep, r286raceStoreStep, applyOpt, Step.apply, State.charge, Ctl.next,
+    r286raceSpawnStep, r286raceStoreStep, applyOpt, Step.apply, apply_access_pos, State.charge, Ctl.next,
     Ctl.set, Ctl.branched, upd, cellLabel, CodeModel.init, codeInit, Ctl.init, State.empty,
     ↓reduceIte, List.filter_cons, List.filter_nil, List.foldl_cons, List.foldl_nil,
     Nat.or_zero, Nat.zero_or, Nat.or_self, noCap, Option.map_none, Option.getD_none, Option.elim_none,
@@ -241,7 +257,7 @@ theorem readStep_sendA14 {M : CodeModel} (hE : M.elaborate = elaborateText)
     r286raceA11, r286raceA10, r286raceA9, r286raceA8, r286raceA7, r286raceA6, r286raceA5,
     r286raceA4, r286raceA3, r286raceA2, r286raceA1, r286raceA0, r286raceSucc,
     r286raceConstCtl, r286raceLoadCtl, r286raceLoadStep, r286raceSpawnStep,
-    r286raceStoreStep, applyOpt, Step.apply, State.charge, Ctl.next, Ctl.set, Ctl.branched,
+    r286raceStoreStep, applyOpt, Step.apply, apply_access_pos, State.charge, Ctl.next, Ctl.set, Ctl.branched,
     upd, cellLabel, CodeModel.init, codeInit, Ctl.init, State.empty, ↓reduceIte,
     List.filter_cons, List.filter_nil, List.foldl_cons, List.foldl_nil, Nat.or_zero, Nat.zero_or, Nat.or_self, noCap, Option.map_none, Option.getD_none, Option.elim_none,
     r286race_entry_all hE, Nat.reduceAdd, Bool.false_eq_true,
@@ -268,7 +284,7 @@ theorem readStep_sendB6 {M : CodeModel} (hE : M.elaborate = elaborateText)
     Ctl.atJoin, hjoin, joinLabel, Ctl.ctlLab, r286raceB6, r286raceB5, r286raceB4,
     r286raceB3, r286raceB2, r286raceB1, r286raceB0, r286raceSucc, r286raceConstCtl,
     r286raceLoadCtl, r286raceLoadStep, r286raceSpawnStep, r286raceStoreStep, applyOpt,
-    Step.apply, State.charge, Ctl.next, Ctl.set, Ctl.branched, upd, cellLabel,
+    Step.apply, apply_access_pos, State.charge, Ctl.next, Ctl.set, Ctl.branched, upd, cellLabel,
     CodeModel.init, codeInit, Ctl.init, State.empty, ↓reduceIte, List.filter_cons,
     List.filter_nil, List.foldl_cons, List.foldl_nil, Nat.or_zero, Nat.zero_or, Nat.or_self, noCap,
     Option.map_none, Option.getD_none, Option.elim_none, r286race_entry_all hE,
@@ -298,7 +314,7 @@ theorem readStep_sendB12 {M : CodeModel} (hE : M.elaborate = elaborateText)
     Ctl.atJoin, hjoin, joinLabel, Ctl.ctlLab, r286raceB12, r286raceB11, r286raceB10,
     r286raceB9, r286raceB8, r286raceB7, r286raceB6, r286raceB5, r286raceB4, r286raceB3,
     r286raceB2, r286raceB1, r286raceB0, r286raceSucc, r286raceConstCtl, r286raceLoadCtl,
-    r286raceLoadStep, r286raceSpawnStep, r286raceStoreStep, applyOpt, Step.apply,
+    r286raceLoadStep, r286raceSpawnStep, r286raceStoreStep, applyOpt, Step.apply, apply_access_pos,
     State.charge, Ctl.next, Ctl.set, Ctl.branched, upd, cellLabel, CodeModel.init,
     codeInit, Ctl.init, State.empty, ↓reduceIte, List.filter_cons, List.filter_nil,
     List.foldl_cons, List.foldl_nil, Nat.or_zero, Nat.zero_or, Nat.or_self, noCap, Option.map_none,
@@ -328,7 +344,7 @@ theorem readStep_loadA1 {M : CodeModel} (hE : M.elaborate = elaborateText)
   have hjoin := r286race_joinAt_none hE
   simp only [AB.readStep, r286raceLoadStep, AB.toHandle, Option.bind_none, hs, vuA1,
     Ctl.atJoin, hjoin, Ctl.addr, wrapLoc, joinLabel, Ctl.ctlLab, r286raceA1, r286raceA0,
-    r286raceSucc, r286raceConstCtl, applyOpt, Step.apply, State.charge, Ctl.next, Ctl.set,
+    r286raceSucc, r286raceConstCtl, applyOpt, Step.apply, apply_access_pos, State.charge, Ctl.next, Ctl.set,
     upd, cellLabel, CodeModel.init, codeInit, Ctl.init, State.empty, ↓reduceIte,
     List.filter_cons, List.filter_nil, List.foldl_cons, List.foldl_nil, Nat.or_zero, Nat.zero_or, Nat.or_self, noCap, Option.map_none, Option.getD_none, Option.elim_none,
     r286race_entry_all hE, Nat.reduceAdd, reduceCtorEq, AccessKind.writes, readsFrom,
@@ -354,7 +370,7 @@ theorem readStep_loadA5 {M : CodeModel} (hE : M.elaborate = elaborateText)
   simp only [AB.readStep, r286raceLoadStep, AB.toHandle, Option.bind_none, hs, vuA5,
     Ctl.atJoin, hjoin, Ctl.addr, wrapLoc, joinLabel, Ctl.ctlLab, r286raceA5, r286raceA4,
     r286raceA3, r286raceA2, r286raceA1, r286raceA0, r286raceSucc, r286raceConstCtl,
-    r286raceLoadCtl, r286raceSpawnStep, applyOpt, Step.apply, State.charge, Ctl.next,
+    r286raceLoadCtl, r286raceSpawnStep, applyOpt, Step.apply, apply_access_pos, State.charge, Ctl.next,
     Ctl.set, Ctl.branched, upd, cellLabel, CodeModel.init, codeInit, Ctl.init, State.empty,
     ↓reduceIte, List.filter_cons, List.filter_nil, List.foldl_cons, List.foldl_nil,
     Nat.or_zero, Nat.zero_or, Nat.or_self, noCap, Option.map_none, Option.getD_none, Option.elim_none,
@@ -386,7 +402,7 @@ theorem readStep_loadA9 {M : CodeModel} (hE : M.elaborate = elaborateText)
     Ctl.atJoin, hjoin, Ctl.addr, wrapLoc, joinLabel, Ctl.ctlLab, r286raceA9, r286raceA8,
     r286raceA7, r286raceA6, r286raceA5, r286raceA4, r286raceA3, r286raceA2, r286raceA1,
     r286raceA0, r286raceSucc, r286raceConstCtl, r286raceLoadCtl, r286raceSpawnStep,
-    r286raceStoreStep, applyOpt, Step.apply, State.charge, Ctl.next, Ctl.set, Ctl.branched,
+    r286raceStoreStep, applyOpt, Step.apply, apply_access_pos, State.charge, Ctl.next, Ctl.set, Ctl.branched,
     upd, cellLabel, CodeModel.init, codeInit, Ctl.init, State.empty, ↓reduceIte,
     List.filter_cons, List.filter_nil, List.foldl_cons, List.foldl_nil, Nat.or_zero, Nat.zero_or, Nat.or_self, noCap, Option.map_none, Option.getD_none, Option.elim_none,
     r286race_entry_all hE, Nat.reduceAdd, reduceCtorEq, AccessKind.writes, readsFrom,
@@ -427,7 +443,7 @@ theorem readStep_loadA13 {M : CodeModel} (hE : M.elaborate = elaborateText)
     r286raceA11, r286raceA10, r286raceA9, r286raceA8, r286raceA7, r286raceA6, r286raceA5,
     r286raceA4, r286raceA3, r286raceA2, r286raceA1, r286raceA0, r286raceSucc,
     r286raceConstCtl, r286raceLoadCtl, r286raceSpawnStep, r286raceStoreStep,
-    r286raceSendStep, applyOpt, Step.apply, State.charge, Ctl.next, Ctl.set, Ctl.branched,
+    r286raceSendStep, applyOpt, Step.apply, apply_access_pos, State.charge, Ctl.next, Ctl.set, Ctl.branched,
     upd, cellLabel, CodeModel.init, codeInit, Ctl.init, State.empty, ↓reduceIte,
     List.filter_cons, List.filter_nil, List.foldl_cons, List.foldl_nil, Nat.or_zero, Nat.zero_or, Nat.or_self, noCap, Option.map_none, Option.getD_none, Option.elim_none,
     r286race_entry_all hE, Nat.reduceAdd, reduceCtorEq, AccessKind.writes, readsFrom,
