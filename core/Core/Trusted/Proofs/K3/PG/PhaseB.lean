@@ -85,22 +85,22 @@ theorem ttCount_add_one_le_remB {hw : Hw} (hcpu : hw.cpuFaults = false) {x : Exe
         | jump k =>
             have hdm0 : dm = 0 := hDom _ dm hdm
             subst hdm0
-            have hsucc : BInvD hw {{t.atJoin (M0.code p0).joinAt with pc := 3} with
-                owed := some ⟨Instr.jump 3, t.view (Instr.jump 3),
-                t.touchOf {t.atJoin (M0.code p0).joinAt with pc := 3} (Instr.jump 3),
+            have hsucc : BInvD hw {{t.atJoin (M0.code p0).joinAt with pc := 4} with
+                owed := some ⟨Instr.jump 4, t.view (Instr.jump 4),
+                t.touchOf {t.atJoin (M0.code p0).joinAt with pc := 4} (Instr.jump 4),
                 hw.timingCell 0, w, false⟩} :=
               bInvD_silent_jump (bInvD_atJoin ht (M0.code p0).joinAt) hpc1 rfl
             have hbound := ih hsucc hnosend
             have htph : bPhase t = 1 := by
               simp only [bPhase, hown, hpc1] <;> rfl
-            have hsubph : bPhase {{t.atJoin (M0.code p0).joinAt with pc := 3} with
-                owed := some ⟨Instr.jump 3, t.view (Instr.jump 3),
-                t.touchOf {t.atJoin (M0.code p0).joinAt with pc := 3} (Instr.jump 3),
+            have hsubph : bPhase {{t.atJoin (M0.code p0).joinAt with pc := 4} with
+                owed := some ⟨Instr.jump 4, t.view (Instr.jump 4),
+                t.touchOf {t.atJoin (M0.code p0).joinAt with pc := 4} (Instr.jump 4),
                 hw.timingCell 0, w, false⟩} = 4 := rfl
             have hrt : remB t = 3 := by simp only [remB, htph]
-            have hrs : remB {{t.atJoin (M0.code p0).joinAt with pc := 3} with
-                owed := some ⟨Instr.jump 3, t.view (Instr.jump 3),
-                t.touchOf {t.atJoin (M0.code p0).joinAt with pc := 3} (Instr.jump 3),
+            have hrs : remB {{t.atJoin (M0.code p0).joinAt with pc := 4} with
+                owed := some ⟨Instr.jump 4, t.view (Instr.jump 4),
+                t.touchOf {t.atJoin (M0.code p0).joinAt with pc := 4} (Instr.jump 4),
                 hw.timingCell 0, w, false⟩} = 3 := by simp only [remB, hsubph]
             rw [hrt]
             exact le_trans hbound (le_of_eq hrs)
@@ -196,7 +196,7 @@ theorem ttCount_add_one_le_remB {hw : Hw} (hcpu : hw.cpuFaults = false) {x : Exe
           (evs.filter fun p => isTTB p.2).length := by
         simp only [List.filter_cons, hf, ↓reduceIte, Bool.false_eq_true, ite_false]
       have hphinit : bPhase (TCtl.init (M0.code p0) 0) = 0 := by
-        simp only [bPhase, show (TCtl.init (M0.code p0) 0).pc = 3 from p0_code_entry 0] <;> rfl
+        simp only [bPhase, show (TCtl.init (M0.code p0) 0).pc = 4 from p0_code_entry 0] <;> rfl
       have hrinit : remB (TCtl.init (M0.code p0) 0) = 1 := by simp only [remB, hphinit]
       have hpos := (remB_bounds_of_bInvD ht).1
       rw [hfilter]

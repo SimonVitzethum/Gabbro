@@ -40,18 +40,18 @@ theorem transientB_transfer_pg {x z : Execution} {hw : Hw} {c i : Nat}
     · subst rins
       cases hsil with
       | jump k =>
-        have hview : t2.view (.jump 3) = t.view (.jump 3) := by
-          have h1 : t2.view (.jump 3) = ⟨t2.pc, t2.reg, 0, []⟩ := rfl
-          have h2 : t.view (.jump 3) = ⟨t.pc, t.reg, 0, []⟩ := rfl
+        have hview : t2.view (.jump 4) = t.view (.jump 4) := by
+          have h1 : t2.view (.jump 4) = ⟨t2.pc, t2.reg, 0, []⟩ := rfl
+          have h2 : t.view (.jump 4) = ⟨t.pc, t.reg, 0, []⟩ := rfl
           rw [h1, h2, hpc, show t2.reg = t.reg from funext hreg]
         rw [← hview]
-        have htouch : t2.touchOf {t2 with pc := 3} (.jump 3) =
-            t.touchOf {t with pc := 3} (.jump 3) := by
+        have htouch : t2.touchOf {t2 with pc := 4} (.jump 4) =
+            t.touchOf {t with pc := 4} (.jump 4) := by
           show (⟨t2.pc, 3, 0, t2.reg, t2.reg, [], 0⟩ : Touch) =
             ⟨t.pc, 3, 0, t.reg, t.reg, [], 0⟩
           rw [hpc, show t2.reg = t.reg from funext hreg]
         refine TransientB.silent lab (by rw [hpc]; exact hinstr) htrans hpass
-          (Silent.jump 3) ?_
+          (Silent.jump 4) ?_
         rw [hview, htouch]
         refine ih rfl (fun r => by show t2.reg r = t.reg r; exact hreg r) (fun r => rfl)
           (fun r => by show t2.rel r = t.rel r; exact hrel r) ?_ howed
