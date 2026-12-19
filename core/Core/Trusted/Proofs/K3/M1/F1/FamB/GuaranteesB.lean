@@ -109,6 +109,10 @@ theorem f1_bGuarantees {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : 
     intro i hh e hi
     rcases hform i _ hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;> cases heq
+  have hno_devWrite : ∀ i hh e, x.event i ≠ some (.devWrite hh e) := by
+    intro i hh e hi
+    rcases hform i _ hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
+      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;> cases heq
   have hno_erase : ∀ i c hh, x.event i ≠ some (.erase c hh) := by
     intro i c hh hi
     rcases hform i _ hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
@@ -150,6 +154,32 @@ theorem f1_bGuarantees {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : 
       lockDiscipline := ⟨fun i c l r hi => (hno_lockAcquire i c l r hi).elim,
         fun i c l hi => (hno_lockRelease i c l hi).elim⟩
       askProvenance := ?_
+      constTime := fun i c a b dur fa fb n hi _ => (hno_ctEq i c a b dur fa fb hi).elim
+      noDownFlow := by
+        intro i c m ch r a hi
+        rcases hform i _ hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m2, heq, -, -⟩ | heq |
+          ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩
+        · simp only [Option.some.injEq, Ev.send.injEq] at hi
+          obtain ⟨-, rfl, -, -, -⟩ := hi
+          exact hndf
+        all_goals cases heq
+      cryptoHygiene := ⟨fun i h e a d hi => (hno_access i h e a d hi).elim,
+        fun i c key nonce purpose algo d nf hi => (hno_crypto i c key nonce purpose algo d nf hi).elim,
+        fun i c key dest hi => (hno_wrap i c key dest hi).elim,
+        fun i c a b dur fa fb hi => (hno_ctEq i c a b dur fa fb hi).elim,
+        fun i c key dest j h e a d hi _ _ _ _ _ => (hno_wrap i c key dest hi).elim,
+        fun i c key dest j c' a b dur fa fb hi _ _ _ => (hno_wrap i c key dest hi).elim,
+        fun i c key dest j c' h hi _ _ _ => (hno_wrap i c key dest hi).elim⟩
+      erasure := ⟨fun i c d' hi => (hno_switch i c d' hi).elim,
+        fun i c d' hi => (hno_switch i c d' hi).elim⟩
+      budgetsMet := by
+        intro d b hb
+        rw [hbudget d] at hb
+        cases hb
+      required := fun i c p hi => (hno_require i c p hi).elim
+      crashConsistent := fun k _ img _ => hrecover img
+      lockExclusive := fun i j c c' l r r' hi _ _ => (hno_lockAcquire i c l r hi).elim
+      readsFrom := fun j h e a d i hj _ => (hno_access j h e a d hj).elim
       constTime := fun i c a b dur fa fb n hi =>
         (hno_ctEq i c a b dur fa fb hi).elim
       noDownFlow := ?_
