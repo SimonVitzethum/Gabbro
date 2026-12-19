@@ -116,7 +116,7 @@ theorem p0_decl : (∀ c, (Decl.ofText p0).outside c = false) ∧
 
 /-- The catalogue selections of `p0`: rows `7`, `3`, `18` and those of `m1Rows`, the first
     host contract, no durable region, no devices, the default device base and no entries. -/
-theorem p0_selections : rowsOfText p0 = [7, 3, 18, 24, 25, 26, 27] ∧ osOfText p0 = 0 ∧
+theorem p0_selections : rowsOfText p0 = [7, 3, 18, 20, 19, 19, 24, 25, 26, 27] ∧ osOfText p0 = 0 ∧
     durableOfText p0 = none ∧
     devicesOfText p0 = [] ∧ deviceBaseOfText p0 = 2 ^ 40 ∧ entriesOfText p0 = [] := by
   have hdl : declLines p0 = p0D := p0_declLines

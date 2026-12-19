@@ -52,7 +52,7 @@ theorem outBody_sites (head : Nat) : sitesOf (printTextOf [] (outBody head)) =
 /-- The header of `p_sessC`: channel `0`, question `0`, the caller side of the
     session, exactly as for `p_sessA`. -/
 def pSessCD : List DeclLine :=
-  [.session 0 0 false [(0, false, 0, 0), (0, true, 0, 0)], .row 7, .row 3, .row 18] ++
+  [.session 0 0 false [(0, false, 0, 0), (0, true, 0, 0)], .row 7, .row 3, .row 18, .row 20] ++
     m1RowDecls
 
 /-- The body of `p_sessC`: the output-first echo loop, its head at absolute line
@@ -80,7 +80,7 @@ theorem pSessC_code : ∀ i s, pSessCS[i]? = some s →
       some (elaborateStmt (namedRegs p_sessC) s) :=
   fun i s hs => elaborateText_printTextOf_instr pSessC_textOk pSessC_ne hs
 
-theorem pSessC_text : declLines p_sessC = pSessCD ∧ rowsOfText p_sessC = [7, 3, 18, 24, 25, 26, 27] ∧
+theorem pSessC_text : declLines p_sessC = pSessCD ∧ rowsOfText p_sessC = [7, 3, 18, 20, 19, 24, 25, 26, 27] ∧
     osOfText p_sessC = 0 ∧ entriesOfText p_sessC = [] ∧ durableOfText p_sessC = none := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;>
     simp only [p_sessC, declLines_printTextOf pSessC_declPrintable pSessC_textOk pSessC_ne,
