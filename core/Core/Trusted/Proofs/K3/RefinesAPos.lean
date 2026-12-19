@@ -190,6 +190,35 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
               rw [stepA, stepB]
               rw [eL]
               exact eR ▸ hoist_append_left hhoist'
+        · -- receive stands in the unit
+          have hmid0 : (impl M0 p0 h).midCan s (some (CEv.env (.recv 0 m), false)) 0 = true :=
+            impl_mid_recv_pc1 hf hc hu hpc1
+          have hcontrib : (if (impl M0 p0 h).visible (some (CEv.env (.recv 0 m), false)) &&
+              !((impl M0 p0 h).midCan s (some (CEv.env (.recv 0 m), false)) 0) then 1 else 0) = 0 := by
+            rw [impl_visible_recv, hmid0]
+            rfl
+          have hup' := UnitPath.append_step hup hstep
+            (show unitPred h 0 s (some (CEv.env (.recv 0 m), false)) from
+              Or.inr ⟨impl_actor_recv, Or.inr (Or.inr (Or.inr hmid0))⟩)
+          have hup1 := hcontrib ▸ hup'
+          have hpcu : (u.ctl 0).pc = 5 ∨ (u.ctl 0).pc = 3 := by
+            have hk := hpcKeep (Or.inl ⟨m, rfl⟩)
+            rw [hk]
+            exact hpc1
+          obtain ⟨t', obs', hrun', hequiv', hhoist', hinv'⟩ :=
+            ih hup1 hu0 hu' hpcu (by
+              show ((acc ++ ([some (CEv.env (.recv 0 m), false)] : List (Option (impl M0 p0 h).Label))).length + ls.length + 1 = N)
+              rw [List.length_append]
+              have e2 : ([some (CEv.env (.recv 0 m), false)] : List (Option (impl M0 p0 h).Label)).length = 1 := rfl
+              have e3 : ((some (CEv.env (.recv 0 m), false) :: ls) : List (Option (impl M0 p0 h).Label)).length = ls.length + 1 :=
+                @List.length_cons (Option (impl M0 p0 h).Label) (some (CEv.env (.recv 0 m), false)) ls
+              rw [e2]
+              omega) hpathrest
+          have heq : (((some sendLabel :: (acc ++ ([some (CEv.env (.recv 0 m), false)] : List (Option (impl M0 p0 h).Label)))) : List (Option (impl M0 p0 h).Label)) ++ ls) =
+              (((some sendLabel :: acc) : List (Option (impl M0 p0 h).Label)) ++ ((some (CEv.env (.recv 0 m), false) :: ls) : List (Option (impl M0 p0 h).Label))) := by
+            simp only [List.append_assoc, List.cons_append, List.nil_append]
+          refine ⟨t', obs', hrun', hequiv', ?_, hinv'⟩
+          exact heq ▸ hhoist'
         · -- crash: suspended beginning, then the crash releases
           have hlenlt : ls.length < N := by
             have e1 : ((some (CEv.env .crash, false) :: ls) : List (Option (impl M0 p0 h).Label)).length = ls.length + 1 :=

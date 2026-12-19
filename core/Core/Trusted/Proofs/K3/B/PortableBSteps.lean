@@ -167,7 +167,7 @@ theorem simTickStep {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
         ⟨huTu.1, huTu.2.1, huTu.2.2.1, huTu.2.2.2.1, huTu.2.2.2.2.1, huTu.2.2.2.2.2.1,
           huTu.2.2.2.2.2.2.1, huTu.2.2.2.2.2.2.2.1,
           Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, rfl, by rw [← hinsEq]; exact hins, rfl,
-            by rw [hpc, hpcx]⟩))))))⟩
+            by rw [hpc, hpcx]⟩))))⟩
       have hpend' : PendCorr (h'.timingCell 0) { t with owed := some { pp with ticked := true } }
           { tu with owed := some { p' with ticked := true } } (lst ++ [tickEv]) :=
         Or.inr ⟨_, _, rfl, rfl, hinsEq, rfl,
