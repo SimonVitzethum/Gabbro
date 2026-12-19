@@ -98,7 +98,7 @@ theorem sessStep_send_buffered {M : CodeModel} {hs : Nat → Hw}
       exact List.mem_append_right _ (List.mem_singleton_self _)
     · simp only [only, hkk, ↓reduceIte] at he
       cases he
-  case deliverBuf kk jj c m v0 _ _ _ _ _ _ _ =>
+  case deliverBuf _ jj c m v0 _ _ _ _ _ _ _ =>
     by_cases hqj : q = jj
     · simp only [only, hqj, ↓reduceIte, Option.some.injEq] at he
       cases he
@@ -366,8 +366,8 @@ theorem k3m1_sess_sysStuck {M : CodeModel} (hE : M.elaborate = elaborateText)
         ⟨s, hs, hlabcr⟩ | ⟨s, hs, hdrop, hnotdeliv, -⟩ |
         ⟨t', ht'm, hdeliv, -, -⟩
       · rcases hlabcr with hlab | hlab
-        · exact (hcrash s (le_trans hm hs) hlab).elim
-        · exact (hcrashFree s (le_trans hm hs) p hp hlab).elim
+        · exact (hcrash s (le_trans (le_trans hm (Nat.le_succ m)) hs) hlab).elim
+        · exact (hcrashFree s (le_trans (le_trans hm (Nat.le_succ m)) hs) p hp hlab).elim
       · obtain ⟨mm'', hrec', hqid', hpay', herase⟩ := hnotLost m p'.1 p.1 0 ⟨0, 0, vv⟩ s hm
           ⟨p, hp, rfl⟩ hdelm hs hdrop
         exact (hnotdeliv ⟨mm'', hrec', hqid', hpay', herase⟩).elim
