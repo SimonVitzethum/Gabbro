@@ -30,19 +30,19 @@ theorem cellSizeIn_of_unique {h : Handle} {sz : Nat} :
       cellSizeIn evs h = some sz := by
   intro evs
   induction evs with
-  | nil => intro a _ _ _ _ _ _ _ ha; cases ha
+  | nil => intro a _ _ _ _ _ _ _ ha; rcases ha with h | ⟨cv, h⟩ <;> cases h
   | cons x xs ih =>
     intro a c o lb pu du k ly ha huniq
     unfold cellSizeIn
     rw [List.findSome?_cons]
     cases a with
     | zero =>
-      rcases ha with h | ⟨cv, h⟩
-      · have hx : x = .alloc c h.base sz h.gen o lb k pu du ly shp := Option.some.inj h
+      rcases ha with hev | ⟨cv, hev⟩
+      · have hx : x = .alloc c h.base sz h.gen o lb k pu du ly shp := Option.some.inj hev
         subst hx
         have hs : allocSize h (.alloc c h.base sz h.gen o lb k pu du ly shp) = some sz := if_pos ⟨rfl, rfl⟩
         rw [hs]
-      · have hx : x = .allocFresh c h.base sz h.gen o lb k pu du ly shp cv := Option.some.inj h
+      · have hx : x = .allocFresh c h.base sz h.gen o lb k pu du ly shp cv := Option.some.inj hev
         subst hx
         have hs : allocSize h (.allocFresh c h.base sz h.gen o lb k pu du ly shp cv) = some sz := if_pos ⟨rfl, rfl⟩
         rw [hs]
@@ -54,7 +54,7 @@ theorem cellSizeIn_of_unique {h : Handle} {sz : Nat} :
           rw [if_neg]
           rintro ⟨hb, hg⟩
           subst hb hg
-          exact absurd (huniq 0 c' s' o' l' k' p' d' y' shp rfl) (by omega)
+          exact absurd (huniq 0 c' s' o' l' k' p' d' y' shp (Or.inl rfl)) (by omega)
         | allocFresh c' b' s' g' o' l' k' p' d' y' shp' content =>
           show (if b' = h.base ∧ g' = h.gen then some s' else none) = none
           rw [if_neg]
@@ -101,9 +101,7 @@ theorem cellSize_usable (dom : Ctx → Domain) (run : Run) {n : Nat} (hn : n ≤
       · exact hia
       · exact (reading_freshGenG (dR := dR) (State.empty dom dR) run dom i a c₂ c' via.loc sz' cell.size via.gen o' o lb' cell.label
           k' k pu' p du' du ly' cell.layout shp' shp cv2 (fun _ => 0) hia (Or.inr hi)
-          (by show (readRun (State.empty dom dR) [] run)[a]? =
-            some (.alloc c' via.loc cell.size via.gen o cell.label k p du cell.layout shp)
-          rw [← hgen]; exact ha)).elim
+          (by have h2 := ha; rw [← hgen] at h2; exact h2)).elim
   · have ha' : (readRun (State.empty dom dR) [] (run.take n))[a]? =
         some (.allocFresh c' (toHandle via).base cell.size (toHandle via).gen o cell.label k p du cell.layout shp cv) := by
       rw [← reading_get_prefix (State.empty dom dR) run han hn, ha, ← hgen]
@@ -118,9 +116,7 @@ theorem cellSize_usable (dom : Ctx → Domain) (run : Run) {n : Nat} (hn : n ≤
       · exact hia
       · exact (reading_freshGenG (dR := dR) (State.empty dom dR) run dom i a c₂ c' via.loc sz' cell.size via.gen o' o lb' cell.label
           k' k pu' p du' du ly' cell.layout shp' shp (fun _ => 0) cv hia (Or.inl hi)
-          (by show (readRun (State.empty dom dR) [] run)[a]? =
-            some (.allocFresh c' via.loc cell.size via.gen o cell.label k p du cell.layout shp cv)
-          rw [← hgen]; exact ha)).elim
+          (by have h2 := ha; rw [← hgen] at h2; exact h2)).elim
     · have hil : i < n := by
         have := (List.getElem?_eq_some_iff.mp hi).1
         rwa [readRun_take_length (State.empty dom dR) run hn] at this
@@ -129,9 +125,7 @@ theorem cellSize_usable (dom : Ctx → Domain) (run : Run) {n : Nat} (hn : n ≤
       · exact hia
       · exact (reading_freshGenG (dR := dR) (State.empty dom dR) run dom i a c₂ c' via.loc sz' cell.size via.gen o' o lb' cell.label
           k' k pu' p du' du ly' cell.layout shp' shp cv2 cv hia (Or.inr hi)
-          (by show (readRun (State.empty dom dR) [] run)[a]? =
-            some (.allocFresh c' via.loc cell.size via.gen o cell.label k p du cell.layout shp cv)
-          rw [← hgen]; exact ha)).elim
+          (by have h2 := ha; rw [← hgen] at h2; exact h2)).elim
 
 /-- At every point of a memory-safe run of A the words and their durable contents follow the updates of the
     reading. -/
