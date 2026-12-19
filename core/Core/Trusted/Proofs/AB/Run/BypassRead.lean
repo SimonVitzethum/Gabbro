@@ -51,60 +51,68 @@ theorem bypassAt_lt (x : Execution) : ∀ n, ∀ p ∈ x.bypassAt n, p.2.2.1 < n
   | zero => intro p hp; cases hp
   | succ n ih =>
     intro p hp
-    have key : ∀ (o : Option Nat) (f : Nat → List (Ctx × Nat × Nat × Bool)),
-        (∀ q ∈ x.bypassAt n, q.2.2.1 < n) →
-        (∀ u q, q ∈ f u → q.2.2.1 < n + 1) → ∀ q ∈ o.elim (x.bypassAt n) f, q.2.2.1 < n + 1 := by
-      intro o f hL hf q hq
-      cases o with
-      | none => exact Nat.lt_succ_of_lt (hL q hq)
-      | some u => exact hf u q hq
+    intro p hp
     change p ∈ x.bypassStep n (x.bypassAt n) at hp
     unfold Execution.bypassStep at hp
-    split at hp
-    · split at hp
-      · rcases List.mem_cons.mp hp with rfl | hq
-        · exact Nat.lt_succ_self n
-        · exact Nat.lt_succ_of_lt (ih p hq)
-      · exact Nat.lt_succ_of_lt (ih p hp)
-    · split at hp
-      · exact Nat.lt_succ_of_lt (ih p hp)
-      · rcases List.mem_append.mp hp with hq | hq
+    cases hev : x.event n with
+    | none => exact Nat.lt_succ_of_lt (ih p hp)
+    | some e =>
+      cases e with
+      | access h e2 auth dur =>
+        by_cases hw : e2.kind.writes = true
+        · simp only [hev, hw, ↓reduceIte] at hp
+          rcases List.mem_cons.mp hp with rfl | hq
+          · exact Nat.lt_succ_self n
+          · exact Nat.lt_succ_of_lt (ih p hq)
+        · simp only [hev, hw, ↓reduceIte] at hp
+          exact Nat.lt_succ_of_lt (ih p hp)
+      | alloc c base size gen owner label kind purpose dur layout shp =>
+        by_cases hk : keepsIn x.durRegion (x.upTo (n + 1)) n = true
+        · simp only [hev, hk, ↓reduceIte] at hp
+          exact Nat.lt_succ_of_lt (ih p hp)
+        · simp only [hev, hk, ↓reduceIte] at hp
+          rcases List.mem_append.mp hp with hq | hq
+          · obtain ⟨k, _, rfl⟩ := List.mem_map.mp hq
+            exact Nat.lt_succ_self n
+          · exact Nat.lt_succ_of_lt (ih p hq)
+      | allocFresh c base size gen owner label kind purpose dur layout shp content =>
+        by_cases hk : keepsIn x.durRegion (x.upTo (n + 1)) n = true
+        · simp only [hev, hk, ↓reduceIte] at hp
+          exact Nat.lt_succ_of_lt (ih p hp)
+        · simp only [hev, hk, ↓reduceIte] at hp
+          rcases List.mem_append.mp hp with hq | hq
+          · obtain ⟨k, _, rfl⟩ := List.mem_map.mp hq
+            exact Nat.lt_succ_self n
+          · exact Nat.lt_succ_of_lt (ih p hq)
+      | erase c h =>
+        simp only [hev] at hp
+        rcases List.mem_append.mp hp with hq | hq
         · obtain ⟨k, _, rfl⟩ := List.mem_map.mp hq
           exact Nat.lt_succ_self n
         · exact Nat.lt_succ_of_lt (ih p hq)
-    · rcases List.mem_append.mp hp with hq | hq
-      · obtain ⟨k, _, rfl⟩ := List.mem_map.mp hq
-        exact Nat.lt_succ_self n
-      · exact Nat.lt_succ_of_lt (ih p hq)
-    · obtain ⟨q, hq, rfl⟩ := List.mem_map.mp hp
-      split
-      · exact Nat.lt_succ_of_lt (ih q hq)
-      · exact Nat.lt_succ_of_lt (ih q hq)
-    · rename_i _dl dl
-      exact key _ _ (fun q hq => ih q hq) (fun u q hq => by
-        change q ∈ (match x.event u with
-          | some (.devWrite _ e) => (e.ctx, _dl, n, false) :: x.bypassAt n
-          | _ => x.bypassAt n) at hq
-        revert hq
-        cases hu : x.event u with
-        | none =>
-          intro hq
-          exact Nat.lt_succ_of_lt (ih q hq)
-        | some e2 =>
-          intro hq
-          cases e2 with
-          | devWrite h e =>
-            dsimp only at hq
-            rcases List.mem_cons.mp hq with rfl | hq
-            · exact Nat.lt_succ_self n
-            · exact Nat.lt_succ_of_lt (ih q hq)
-          | _ => exact Nat.lt_succ_of_lt (ih q hq)) p hp
-    · exact Nat.lt_succ_of_lt (ih p hp)
-
- /-- A's entry for an update made at step `j`, as B reads it: the value is the word at `j`. -/
-abbrev entryOf (dom : Ctx → Domain) (dR : Option (Nat × Nat)) (run : Run) (p : Ctx × Nat × Nat × Bool) :
-    Ctx × Loc × Nat × Bool :=
-  (p.1, p.2.1, ((State.empty dom dR).after (run.take p.2.2.1)).word p.2.1, p.2.2.2)
+      | fence c o =>
+        simp only [hev] at hp
+        obtain ⟨q, hq, rfl⟩ := List.mem_map.mp hp
+        exact Nat.lt_succ_of_lt (ih q hq)
+      | drainDev l =>
+        simp only [hev] at hp
+        cases hfind : ((List.range n).reverse.find? fun u => match x.event u with
+            | some (.devWrite _ e) => e.kind.writes && decide (e.loc = l)
+            | _ => false) with
+        | none => exact Nat.lt_succ_of_lt (ih p hp)
+        | some u =>
+          simp only [hfind, Option.elim] at hp
+          cases hu : x.event u with
+          | none => exact Nat.lt_succ_of_lt (ih p hp)
+          | some e2 =>
+            cases e2 with
+            | devWrite h e =>
+              simp only [hu] at hp
+              rcases List.mem_cons.mp hp with rfl | hq
+              · exact Nat.lt_succ_self n
+              · exact Nat.lt_succ_of_lt (ih p hq)
+            | _ => exact Nat.lt_succ_of_lt (ih p hp)
+      | _ => exact Nat.lt_succ_of_lt (ih p hp)
 
 /-- The pending device write a word's newest entry names came from the device write at its index,
 with the step's context as the entry's context, and no later device write of the word stands in the
@@ -213,6 +221,9 @@ theorem pending_find_reading {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
     | crash =>
       change (([] : List (Ctx × Event)).find? (fun p => p.2.loc = l)) = some (c, E) at hf
       cases hf
+    | resetDev d =>
+      change (([] : List (Ctx × Event)).find? (fun p => p.2.loc = l)) = some (c, E) at hf
+      cases hf
     | _ =>
       obtain ⟨w, hh, e, he1, hctx, hwr, hloc, hval, hlt, hmax⟩ := ih (by omega) l c E hf hlE
       refine ⟨w, hh, e, he1, hctx, hwr, hloc, hval, Nat.lt_succ_of_lt hlt, ?_⟩
@@ -268,6 +279,25 @@ theorem bypass_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
           (empty_after_durRegion dom dR (run.take n)).symm
         rw [hd]
         have := keepsIn_alloc hvis.labels c base size label kind purpose dur layout exec shp
+        rw [hlen] at this
+        exact this
+      show (if ((State.empty dom dR).after (run.take n)).keeps c base size label kind exec then _ else _) =
+        List.map _ (if keepsIn (readX dom dR run).durRegion ((readX dom dR run).upTo (n + 1)) n then _ else _)
+      rw [hk]
+      cases ((State.empty dom dR).after (run.take n)).keeps c base size label kind exec with
+      | true => exact hih
+      | false =>
+        show _ = List.map _ (List.map _ _ ++ _)
+        rw [List.map_append, List.map_map, ← hih]
+        rfl
+    | allocFresh c base size label kind purpose dur layout exec shp content =>
+      have hk : keepsIn (readX dom dR run).durRegion ((readX dom dR run).upTo (n + 1)) n =
+          ((State.empty dom dR).after (run.take n)).keeps c base size label kind exec := by
+        rw [hup]
+        have hd : (readX dom dR run).durRegion = ((State.empty dom dR).after (run.take n)).durRegion :=
+          (empty_after_durRegion dom dR (run.take n)).symm
+        rw [hd]
+        have := keepsIn_allocFresh hvis.labels c base size label kind purpose dur layout exec shp content
         rw [hlen] at this
         exact this
       show (if ((State.empty dom dR).after (run.take n)).keeps c base size label kind exec then _ else _) =
