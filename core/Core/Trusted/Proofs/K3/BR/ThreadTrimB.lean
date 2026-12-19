@@ -149,6 +149,8 @@ theorem thread_trim_head {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) :
     cases φ with
     | p0 =>
       have ht0 : BPhaseOf t .p0 := ht
+      have hat := bInv_atJoin (bPhaseOf_bInv ht) (M0.code p0).joinAt
+      obtain ⟨hregA, hlabA, hrelA, -, -, -, -, hctlA, -⟩ := hat
       obtain ⟨-, -, hpc0⟩ := ht
       obtain (⟨hpc3, rins⟩ | ⟨-, rins⟩ | ⟨hpc, -⟩) := p0_code_instr_cases t.pc ins hins
       · subst rins
@@ -199,7 +201,7 @@ theorem thread_trim_head {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) :
               have hi : i = nextIndex x evs := by omega
               cases hsub with
               | tick hown' htk' hu' hsub' =>
-                rename_i uu pp ii evv
+                rename_i pp ii evv
                 have hni : ii = nextIndex x evs := rfl
                 rcases List.mem_cons.mp hmem with hpair | htail
                 · cases hpair
@@ -213,13 +215,13 @@ theorem thread_trim_head {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) :
                     (t.atJoin (M0.code p0).joinAt).ctlLab).next (.const 0 0),
                   hw.timingCell dm, w, false⟩ := (Option.some.inj hown').symm
                 subst hp
-                exact absurd htk' (by decide)
+                exact absurd htk' (fun hh => by cases hh)
               | emit hown' hins' hem' hdm' hsub' =>
-                exact absurd hown' (by decide)
+                exact absurd hown' (fun hh => by cases hh)
               | silent hown' hins' hs' hdm' hsub' =>
-                exact absurd hown' (by decide)
+                exact absurd hown' (fun hh => by cases hh)
               | spec hown' hdom' hpcEq' hn' htr' hsub' =>
-                exact absurd hown' (by decide)
+                exact absurd hown' (fun hh => by cases hh)
               | answer hsub' =>
                 rename_i ii mm evv
                 have hni : ii = nextIndex x evs := rfl
@@ -304,11 +306,11 @@ theorem thread_trim_head {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) :
               | tick hown' htk' hu' hsub' => exact List.mem_cons_self
               | touch hown' htk' hsub' => cases htk'
               | emit hown' hins' hem' hdm' hsub' =>
-                exact absurd hown' (by decide)
+                exact absurd hown' (fun hh => by cases hh)
               | silent hown' hins' hs' hdm' hsub' =>
-                exact absurd hown' (by decide)
+                exact absurd hown' (fun hh => by cases hh)
               | spec hown' hdom' hpcEq' hn' htr' hsub' =>
-                exact absurd hown' (by decide)
+                exact absurd hown' (fun hh => by cases hh)
               | answer hsub' =>
                 rename_i ii mm evv
                 exfalso
@@ -364,11 +366,11 @@ theorem thread_trim_head {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) :
                 rfl
               | touch hown' htk' hsub' => cases htk'
               | emit hown' hins' hem' hdm' hsub' =>
-                exact absurd hown' (by decide)
+                exact absurd hown' (fun hh => by cases hh)
               | silent hown' hins' hs' hdm' hsub' =>
-                exact absurd hown' (by decide)
+                exact absurd hown' (fun hh => by cases hh)
               | spec hown' hdom' hpcEq' hn' htr' hsub' =>
-                exact absurd hown' (by decide)
+                exact absurd hown' (fun hh => by cases hh)
               | answer hsub' =>
                 rename_i ii mm evv
                 exfalso
