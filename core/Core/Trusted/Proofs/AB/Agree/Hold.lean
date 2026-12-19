@@ -81,7 +81,7 @@ theorem agree_holdWithin {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
     have hnr' : ∀ t, i < t → t < j → run[t]? ≠ some (.lockRelease c l) :=
       fun t h1 h2 hr => hnrj t h1 h2 (reading_at_step (s₀ := State.empty dom dR) hr)
     have hheld := held_forward hld hri hij (Nat.le_of_lt hjl) hnc' hnr'
-    exact (allSteps_at hR.guar.boundsMet hjl).2.2 c d hrj l lim rank hlim hheld
+    exact (allSteps_at hR.guar.boundsMet hjl).2.2 c d shp hrj l lim rank hlim hheld
   · have hld := hR.guar.lockDiscipline
     have hso := agree_spawnOnce (dR := dR) (dom := dom) hR.guar.confinement
     have hri := run_acquire_of he

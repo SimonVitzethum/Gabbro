@@ -152,20 +152,20 @@ theorem endsFree_ne_sendAuth {r : Step} (hr : AllowedEndsFree r) {c : Ctx} {m : 
 theorem endsFree_capUsed_none {r : Step} (hr : AllowedEndsFree r) : r.capUsed = none := by
   rcases hr with ⟨q, rfl⟩ | ⟨q, v, rfl⟩ | ⟨d0, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
     ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ |
-    rfl <;> rfl
+    ⟨_shp, rfl⟩ <;> rfl
 
 /-- An allowed free-start step at `p_ends` ends no handle. -/
 theorem endsFree_capEnded_none {r : Step} (hr : AllowedEndsFree r) :
     r.capEnded = none := by
   rcases hr with ⟨q, rfl⟩ | ⟨q, v, rfl⟩ | ⟨d0, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
     ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ |
-    rfl <;> rfl
+    ⟨_shp, rfl⟩ <;> rfl
 
 /-- An allowed free-start step at `p_ends` writes no word by wrapping. -/
 theorem endsFree_not_writesMem {r : Step} (hr : AllowedEndsFree r) {l : Loc} :
     ¬ r.WritesMem l := by
   rcases hr with ⟨q, rfl⟩ | ⟨q, v, rfl⟩ | ⟨d0, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
     ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ |
-    rfl <;> intro h <;> exact h
+    ⟨_shp, rfl⟩ <;> intro h <;> exact h
 
 end Gabbro.Core.Goal.M1.Ac

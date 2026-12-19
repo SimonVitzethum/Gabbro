@@ -131,21 +131,22 @@ theorem out_act_free_late {hw : Hw} (hpw : hw.pageWords ≠ 0)
       cases hexec
       simp only [hcap1a]
       have hshp0 : joinLabel (joinLabel (cellLabel u.ref ⟨b, g, true⟩)
-          ((u.ctl 0).atJoin (elaborateText p_out)).capLab 1)
-          ((u.ctl 0).atJoin (elaborateText p_out)).ctlLab = 0 := by
+            (((u.ctl 0).atJoin (elaborateText p_out)).capLab 1))
+          (((u.ctl 0).atJoin (elaborateText p_out)).ctlLab) = 0 := by
         have hlab0 : cell.label = 0 :=
-          (href0.2.2.2.2.2.2.2.2.1 b cell hcells).2.2.2.2.2.2.1
+          (href0.2.2.2.2.2.2.2.2.2.1 b cell hcells).2.2.2.2.2.2.1
         have hcl : cellLabel u.ref ⟨b, g, true⟩ = 0 := by
-          unfold cellLabel
-          rw [hcells, if_pos ⟨hgen.symm, by rw [hstate]; intro hh; cases hh⟩]
+          have hcond : cell.gen = g ∧ cell.state ≠ .freed :=
+            ⟨hgen, by rw [hstate]; intro hh; cases hh⟩
+          simp only [cellLabel, hcells, hcond, ↓reduceIte]
           exact hlab0
-        simp [hcl, hbook.2.1 1, ctlLab_atJoin_zero hbook]
+        simp only [hcl, hbook.2.1 1, ctlLab_atJoin_zero hbook, Nat.or_zero, Nat.zero_or]
       refine ⟨⟨outRefInv_tick (outRefInv_revoke href0 _ hshp0 ⟨cell, hcells, hgen.symm, hstate⟩)
           0 _ (Instr.revoke 1).readsArrival,
         fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
         hendedOther, ctlBook_next (ctlBook_atJoin hbook), ?_, ?_, ?_, ?_,
         fun _ => ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩⟩,
-        Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨b, g, _, _, _, _, _,
+        Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨b, g, _, _, _, _, _, _,
           rfl, hpc, hshp0, ⟨cell, hcells, hgen, hstate⟩, hcap1, hheld0⟩))))))⟩
       · show CtlBook (upd u.ctl 0 _ c); rw [updAtOther _ _ hc]; exact (hother c hc).2
       ·         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
