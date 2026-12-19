@@ -246,9 +246,12 @@ theorem vc_decl_decls : DeclsWellFormed vc := by
     ?_,
     (fun k hk => by
       rw [hof] at hk
-      simp only [List.mem_map, Option.some.injEq, vcD, List.mem_cons, List.not_mem_nil,
-        or_false, reduceCtorEq, false_or, DeclLine.outside.injEq] at hk
-      obtain ⟨h1, -⟩ := hk
+      obtain ⟨d', hd', hdd⟩ := List.mem_map.mp hk
+      rw [Option.some.injEq] at hdd
+      subst hdd
+      simp only [vcD, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false,
+        reduceCtorEq, false_or, DeclLine.outside.injEq] at hd'
+      obtain ⟨h1, -⟩ := hd'
       omega),
     ?_,
     ?_,
@@ -318,9 +321,10 @@ theorem vc_decl_decls : DeclsWellFormed vc := by
     ?_,
     ?_,
     (fun line hl => by
+      simp only [vc] at hl
       rw [splitLines_printTextOf stop_textOk vc_ne, dropWhile_printTextOf_lines stop_textOk] at hl
       obtain ⟨s, hs, rfl⟩ := List.mem_map.mp hl
-      exact Or.inl (Gabbro.Core.Goal.M1.RefAB.declareLine_printStmt (stop_textOk s hs)))) <;>
+      exact Or.inl (Gabbro.Core.Goal.M1.RefAB.declareLine_printStmt (stop_textOk s hs))) ⟩ <;>
     ((repeat intro) <;> simp_all only [hof, vcD, List.mem_cons, List.mem_singleton,
       List.not_mem_nil, or_false, false_or, exists_false, and_true, true_and,
       and_false, false_and, reduceCtorEq, eq_self_iff_true,
