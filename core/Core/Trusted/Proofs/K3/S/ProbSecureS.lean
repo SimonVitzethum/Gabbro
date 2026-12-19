@@ -165,7 +165,7 @@ theorem k3_s_probSecure {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
   · intro q ws hws hne
     rw [hrandom q] at hws
     exact absurd hws.symm hne
-  · intro A A' hvalid hvalid' _ _ _ _ _ hblind k T
+  · intro A A' hvalid hvalid' _ _ _ _ hblind k T
     have key : ∀ (n : Nat) (h : List S.SChoice),
       S.ReachedSF (M0.simage p0) os hw A h → S.ReachedSF (M0.simage p0) os hw A' h →
       expOfG (fun _ ch => S.drawS (M0.simage p0) ch) (S.fillS os hw) A
