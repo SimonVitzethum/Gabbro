@@ -59,13 +59,13 @@ theorem pBig_pc35_of_step {M : CodeModel} (hM : M.elaborate = elaborateText) {h 
       ((u_b.ctl 0).pc = pBigBase + 17 ∧ k = 2) ∨ ((u_b.ctl 0).pc = pBigBase + 18 ∧ k = 3) ∨
       ((u_b.ctl 0).pc = pBigBase + 20 ∧ k = 2) ∨ ((u_b.ctl 0).pc = pBigBase + 120 ∧ k = 4)) := by
       by_cases hpc93 : (u_b.ctl 0).pc ≤ pBigBase + 93
-      · obtain ⟨hstore, hload, hswap, -, -, hct, -⟩ :=
+      · obtain ⟨hstore, hload, hswap, hmac, hwrap, hct, hunlock, hask, hreq, hswitch, hfree⟩ :=
           pBig_class_extra_low hM hinstr ⟨hu_b.inv.pcRange.1, hu_b.inv.pcRange.2.1⟩ hpc93
-        exact ⟨hstore, hload, hswap, hct⟩
-      · obtain ⟨hstore, hload, hswap, -, -, hct, -⟩ :=
+        exact ⟨hstore, hload, hswap, hmac, hwrap, hct, hunlock, hask, hreq, hswitch, hfree⟩
+      · obtain ⟨hstore, hload, hswap, hmac, hwrap, hct, hunlock, hask, hreq, hswitch, hfree⟩ :=
           pBig_class_extra_high hM hinstr ⟨hu_b.inv.pcRange.1, hu_b.inv.pcRange.2.1⟩ (by omega)
-        exact ⟨hstore, hload, hswap, hct⟩
-    obtain ⟨hstore, hload, hswap, hct⟩ := hcls
+        exact ⟨hstore, hload, hswap, hmac, hwrap, hct, hunlock, hask, hreq, hswitch, hfree⟩
+    obtain ⟨hstore, hload, hswap, -, -, hct, -⟩ := hcls
     cases hexec with
     | load r0 k0 off0 o0 ty0 w0 =>
       have h1 := (hload r0 k0 off0 o0 ty0 w0 rfl).1
@@ -91,7 +91,7 @@ theorem pBig_pc35_of_step {M : CodeModel} (hM : M.elaborate = elaborateText) {h 
     simp only [CEv.emit, List.getElem?_cons_zero, Option.some.injEq] at hoff
     rcases hkind with ⟨c1, via1, ev1, a1, d1, rfl⟩ | ⟨c1, a1, b1, d1, rfl⟩ |
       ⟨c1, via1, rfl⟩ <;>
-      simp only [OutsideStep, houtF] at houtStep
+      simp only [OutsideStep, houtF, Bool.false_eq_true, false_and] at houtStep
   | spec hfin hout hstarted hended hpcEq hwin htrans =>
     simp only [CEv.emit, List.getElem?_cons_zero, Option.some.injEq] at hoff
     rcases hkind with ⟨c1, via1, ev1, a1, d1, rfl⟩ | ⟨c1, a1, b1, d1, rfl⟩ |
