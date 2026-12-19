@@ -136,6 +136,8 @@ theorem apply_canon_b2b_generic_b {s s' : State} (h : coreEquivState s s') {t : 
       cases h1 : s.durRegion <;> cases h2 : s.cells base <;>
         simp only [State.keeps, h1, h2, ← hdurRegion, ← hcells, ← hdom]
   cases t with
+  | devWrite c via ev => exact apply_devWrite_coreEquiv hcore
+  | drainDev l => exact apply_drainDev_coreEquiv hcore
   | undRead l => exact hcore
   | undWrite l v => exact coreEquivState_undWrite hcore l v
   | undReg c pc r v cap npc => exact hcore
