@@ -109,8 +109,16 @@ theorem big_scontract_facts {M : CodeModel} :
     (M.scontract p_big).spawnCall = 3 ∧ (M.scontract p_big).exitCall = 4 := by
   have hos : osOfText p_big = 0 := pBig_text.2.2.1
   have hdur : durableOfText p_big = none := pBig_text.2.2.2.2
+  have h17 : decide (17 ∈ rowsOfText p_big) = false := by
+    rw [decide_eq_false_iff_not, pBig_text.2.1]
+    simp only [List.mem_cons, List.not_mem_nil, or_false]
+    omega
+  have h19 : decide (19 ∈ rowsOfText p_big) = false := by
+    rw [decide_eq_false_iff_not, pBig_text.2.1]
+    simp only [List.mem_cons, List.not_mem_nil, or_false]
+    omega
   simp only [CodeModel.scontract, hos, hdur, S.osCatalogue, Option.getD_some,
-    S.genericContract]
+    S.genericContract, h17, h19]
   exact ⟨True.intro, True.intro, True.intro⟩
 
 /-- The hardware facts of `hwOkS` for `p_big` that the classification needs: no processor
