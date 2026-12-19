@@ -154,7 +154,7 @@ theorem covers {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} {i : N
     predicates on step lists, are consistent with each other and leave room for every kind of step. That the
     runs of A of accepted programs keep them is the goal, not this lemma. -/
 theorem aBundle_erfuellbar (r : Step)
-    (hr0 : ∀ l v : Nat, r ≠ .undRead l v) (hr1 : ∀ l v : Nat, r ≠ .undWrite l v)
+    (hr0 : ∀ (l : Nat), r ≠ .undRead l) (hr1 : ∀ l v : Nat, r ≠ .undWrite l v)
     (hr2 : ∀ (c pc r' v : Nat) (cap : Cap) (npc : Nat), r ≠ .undReg c pc r' v cap npc)
     (hr3 : ∀ (l : Nat), r ≠ .copyOut l) (hr4 : ∀ (l : Nat), r ≠ .physObs l)
     (hr5 : ∀ snap : Snap, r ≠ .restore snap) :
@@ -201,7 +201,7 @@ theorem aBundle_erfuellbar (r : Step)
   · exact covers devRun_erfuellbar (i := 0) rfl rfl
   · exact covers devRun_erfuellbar (i := 1) rfl rfl
   · exact covers devRun_erfuellbar (i := 2) rfl rfl
-  · exact absurd rfl (hr0 _ _)
+  · exact absurd rfl (hr0 _)
   · exact absurd rfl (hr1 _ _)
   · exact absurd rfl (hr2 _ _ _ _ _ _)
   · exact absurd rfl (hr3 _)
