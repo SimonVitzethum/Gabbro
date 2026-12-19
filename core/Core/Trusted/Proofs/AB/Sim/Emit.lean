@@ -202,7 +202,7 @@ theorem not_keeps_premise {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx 
       simpa using h.symm
     have hgen : (((s.cells base).elim 0 (fun cell => cell.gen + 1)) - 1) = 0 := by rw [hc]; rfl
     rcases Nat.lt_or_ge a' τ with hlt | hge
-      have hfind : ((List.range τ).reverse.find? (fun a => allocAt base pre[a]?)) = none := by
+    · · have hfind : ((List.range τ).reverse.find? (fun a => allocAt base pre[a]?)) = none := by
         by_contra hne
         obtain ⟨a0, hf⟩ := Option.ne_none_iff_exists.mp hne
         have hmem := List.mem_of_find?_eq_some hf
