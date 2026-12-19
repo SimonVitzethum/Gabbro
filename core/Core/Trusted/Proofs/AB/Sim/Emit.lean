@@ -263,7 +263,8 @@ theorem sim_emit {code : Code} {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Na
         have hf := congrArg (fun p => p.1 ((t.atJoin code.joinAt).reg r) ll) E.ticketsAt
         rw [hf, ← hrel.reg]
         exact hne.2.2.2.2 ll⟩
-    rw [← hrel.reg, ← hctl, E.held, distinct_map_toHandle, List.length_map] at hE
+    rw [← hrel.reg, ← hctl, ← hrel.lab, E.held, distinct_map_toHandle, List.length_map, List.foldl_map] at hE
+    simp only [E.createdLab] at hE
     exact hE
   | stop => exact absurd rfl hstop
   | switchDomain dom =>
