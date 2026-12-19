@@ -59,12 +59,16 @@ theorem k3_continues {h : Hw} (hrows : M0.rowsHold p0 h) (hcpu : h.cpuFaults = f
     · intro hh
       simp only [List.mem_cons, List.mem_singleton, or_false, Option.some.injEq,
         CEv.env.injEq, CEv.act.injEq, reduceCtorEq] at hh
+      rcases hh with hh | hh | hh <;> cases hh
+      rcases hh with hh | hh | hh <;> cases hh
     · intro l vv hh
       simp only [List.mem_cons, List.mem_singleton, or_false, Option.some.injEq,
         CEv.env.injEq, CEv.act.injEq, reduceCtorEq] at hh
+      rcases hh with hh | hh | hh <;> cases hh
     · intro c' pc r' vv cap hh
       simp only [List.mem_cons, List.mem_singleton, or_false, Option.some.injEq,
         CEv.env.injEq, CEv.act.injEq, reduceCtorEq] at hh
+      rcases hh with hh | hh | hh <;> cases hh
 
 /-- Progress over A for `p0`: on an infinite run on which hardware and host are fair, context
     `0` sends after the last fault, glitch and crash -- its first act there is a send, or a
@@ -190,8 +194,10 @@ theorem k3_progresses {h : Hw} (hrows : M0.rowsHold p0 h) (hcpu : h.cpuFaults = 
       · rw [hwait] at hlab2
         cases hlab2
     obtain ⟨-, hform2⟩ := act_form_p0 hf hcpu (hinv_all m2) hstep2 rfl
-    rcases hform2 with ⟨hpc3, -, -⟩ | ⟨hpc4, -, -⟩ | ⟨hpc5, -, -⟩
-    · have hpc_next4 : ((state (m2 + 1)).ctl 0).pc = 4 :=
+    rcases hform2 with ⟨hpc3, hr2, hvv2⟩ | ⟨hpc4, -, -⟩ | ⟨hpc5, -, -⟩
+    · subst hr2
+      subst hvv2
+      have hpc_next4 : ((state (m2 + 1)).ctl 0).pc = 4 :=
         act_const_pc_p0 hf hcpu (hinv_all m2) hpc3 hstep2
       exact key (m2 + 1) hpc_next4 (by omega)
     · rw [hpc2] at hpc4
