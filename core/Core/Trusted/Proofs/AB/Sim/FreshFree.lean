@@ -1119,7 +1119,8 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
               fun hk => hkeep (hkeepsiff.mp hk)⟩))
         by_cases hkeep : ((State.empty dom dur).after run).keeps c base size label kind exec = true
         · simp only [Step.apply, hkeep, List.mem_filter, ih1, hupd, readStep, hevlen'', reduceCtorEq,
-            not_true_eq_false, false_and, and_true, true_and, Execution.FreshAt, iff_true]
+            not_true_eq_false, false_and, and_true, true_and, Execution.FreshAt, iff_true, Bool.true_or,
+            false_implies, forall_true_left, not_false_eq_true]
         · have hkf : ((State.empty dom dur).after run).keeps c base size label kind exec = false := by
             cases hk : ((State.empty dom dur).after run).keeps c base size label kind exec with
             | false => rfl
@@ -1175,9 +1176,6 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
           · intro hold
             refine Or.inl ⟨hold.1, fun h => (by simp [readStep] at h), ?_, ?_, ?_⟩
             · intro _ hU
-              simp only [Execution.Updates, Execution.WritesAt, Execution.Zeroes, Execution.FreshAt,
-                Execution.ResetsAt, Execution.Faults, hevlen', reduceCtorEq, hkeepsiff, hkeep,
-                not_true_eq_false, false_and, or_false, false_or, exists_false] at hU
               rcases hU with (⟨hh, e', a', d', hev', -, -⟩ | ⟨l', w', hh', ee', hev', -, -, -, -, -⟩) |
                 (⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', hev', -, -, -⟩ |
                  ⟨cc, hh2, hev', -⟩) | hF | hR | ⟨v, hfv⟩
@@ -1190,10 +1188,12 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
               · simp at hR
               · simp at hfv
             · rintro ⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', content', heq, hb1, hb2⟩
+              rw [hevlen'] at heq
               obtain ⟨rfl, -, -, -, -, -, -, -, -, -, -⟩ := Option.some.inj heq
+              obtain ⟨hold1, hold2⟩ := hold
               exact absurd ⟨hb1, hb2⟩ (by
                 intro hcov
-                simp only [hcov, decide_true, Bool.not_true] at hold.2)
+                simp only [hcov, decide_true, Bool.not_true] at hold2)
             · intro l' heq' _ w' hh' ee' hev'' hw' hloc' hwlt
               simp [readStep] at heq'
           · rintro (⟨holdF, -, hcl1, hcl2, -⟩ | ⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', content', heq, hb1, hb2, hnk⟩)
