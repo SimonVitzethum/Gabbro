@@ -230,7 +230,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
                   (hno r c' (toHandle via') hrlt
                     (reading_at_step (s₀ := State.empty dom dR)
                       ((List.getElem?_eq_getElem (by omega : r < (emitted CEv.emit es).length)).trans
-                        (congrArg some hrevstep))) ⟨hloc', hgen'⟩).elim⟩))))))))))))))))
+                        (congrArg some hrevstep))) ⟨hloc', hgen'⟩).elim⟩)))))))))))))))))
       | devWrite o via ev =>
         right
         right

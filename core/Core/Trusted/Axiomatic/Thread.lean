@@ -570,7 +570,7 @@ def ExecutionOf (code : Code) (hw : Hw) (outside device : Ctx → Bool) (dom0 : 
       (∃ d h shp, p.2 = .share c d h shp ∧ outside d = false ∧ device d = false ∧ x.Holds c h p.1 ∧
         x.LiveAt p.1 h.base h.gen) ∨
       (∃ c' hs, p.2 = .preempt c c' hs ∧ outside c' = false ∧ hw.noSignals = false) ∨
-      (∃ l g, p.2 = .flushDev c l g))) ∧
+      (∃ l g, p.2 = .flushDev c l g) ∨ (∃ d, p.2 = .resetDev d)) ∧
   x.handoff = canonicalHandoff x.event
 
 end Gabbro.Core.Axiomatic
