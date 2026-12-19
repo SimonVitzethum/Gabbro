@@ -117,13 +117,12 @@ theorem pBigInvR_heldTail_step {M : CodeModel} (hM : M.elaborate = elaborateText
     {e : Option CEv} {v : CSys}
     (hstep : CStep (M.code p_big) (M.decl p_big) h u e v)
     (hge : pBigBase + 143 ≤ (v.ctl 0).pc) : v.ref.held 0 = [] := by
-  have hpre : pBigBase + 142 ≤ (u.ctl 0).pc :=
-    pBig_succPc_ge_143 hM hc hf hu hstep hge
   cases hstep with
   | act hfin hout hstarted hended hinstr hexec =>
     have hc0 := pBig_ctx_eq_zero hu hstarted
     subst hc0
     rename_i iS rS lS
+    change pBigBase + 143 ≤ lS.pc at hge
     by_cases h142 : (u.ctl 0).pc = pBigBase + 142
     · rw [h142] at hinstr
       rw [pBig_instr_142 hM] at hinstr
@@ -131,43 +130,59 @@ theorem pBigInvR_heldTail_step {M : CodeModel} (hM : M.elaborate = elaborateText
       subst hinstr
       cases hexec
       exact rfl
-    · have hge3 : pBigBase + 143 ≤ (u.ctl 0).pc := by omega
-      have hpcases : (u.ctl 0).pc = pBigBase + 143 ∨ (u.ctl 0).pc = pBigBase + 144 ∨
-          (u.ctl 0).pc = pBigBase + 145 ∨ (u.ctl 0).pc = pBigBase + 146 ∨
-          (u.ctl 0).pc = pBigBase + 147 := by
-        have hr := hu.pcRange
-        omega
-      rcases hpcases with hpc | hpc | hpc | hpc | hpc
-      · rw [hpc] at hinstr
-        rw [pBig_instr_143 hM] at hinstr
-        simp only [Option.some.injEq] at hinstr
-        subst hinstr
-        cases hexec
-        exact hheld0 hge3
-      · rw [hpc] at hinstr
-        rw [pBig_instr_144 hM] at hinstr
-        simp only [Option.some.injEq] at hinstr
-        subst hinstr
-        cases hexec
-        exact hheld0 hge3
-      · rw [hpc] at hinstr
-        rw [pBig_instr_145 hM] at hinstr
-        simp only [Option.some.injEq] at hinstr
-        subst hinstr
-        cases hexec
-        exact hheld0 hge3
-      · rw [hpc] at hinstr
-        rw [pBig_instr_146 hM] at hinstr
-        simp only [Option.some.injEq] at hinstr
-        subst hinstr
-        cases hexec
-        exact hheld0 hge3
-      · rw [hpc] at hinstr
-        rw [pBig_instr_147 hM] at hinstr
-        simp only [Option.some.injEq] at hinstr
-        subst hinstr
-        cases hexec
-        exact rfl
+    · by_cases hge3 : pBigBase + 143 ≤ (u.ctl 0).pc
+      · have hpcases : (u.ctl 0).pc = pBigBase + 143 ∨ (u.ctl 0).pc = pBigBase + 144 ∨
+            (u.ctl 0).pc = pBigBase + 145 ∨ (u.ctl 0).pc = pBigBase + 146 ∨
+            (u.ctl 0).pc = pBigBase + 147 := by
+          have hr := hu.pcRange
+          omega
+        rcases hpcases with hpc | hpc | hpc | hpc | hpc
+        · rw [hpc] at hinstr
+          rw [pBig_instr_143 hM] at hinstr
+          simp only [Option.some.injEq] at hinstr
+          subst hinstr
+          cases hexec
+          exact hheld0 hge3
+        · rw [hpc] at hinstr
+          rw [pBig_instr_144 hM] at hinstr
+          simp only [Option.some.injEq] at hinstr
+          subst hinstr
+          cases hexec
+          exact hheld0 hge3
+        · rw [hpc] at hinstr
+          rw [pBig_instr_145 hM] at hinstr
+          simp only [Option.some.injEq] at hinstr
+          subst hinstr
+          cases hexec
+          exact hheld0 hge3
+        · rw [hpc] at hinstr
+          rw [pBig_instr_146 hM] at hinstr
+          simp only [Option.some.injEq] at hinstr
+          subst hinstr
+          cases hexec
+          exact hheld0 hge3
+        · rw [hpc] at hinstr
+          rw [pBig_instr_147 hM] at hinstr
+          simp only [Option.some.injEq] at hinstr
+          subst hinstr
+          cases hexec
+          exact rfl
+      · have hsucc := exec_succPc hexec
+        have hjoin : (((u.ctl 0).atJoin (M.code p_big))).pc = (u.ctl 0).pc :=
+          (atJoin_fields).1
+        rcases hsucc with h1 | h1 | ⟨t, hit, h1⟩ | ⟨r0, t, hit, h1⟩
+        · omega
+        · omega
+        · have hinstr2 : (M.code p_big).instr (u.ctl 0).pc = some (.jump t) := by
+            rw [hit] at hinstr
+            exact hinstr
+          have ht := pBig_instr_jump_target_le hM hinstr2
+          omega
+        · have hinstr2 : (M.code p_big).instr (u.ctl 0).pc = some (.branch r0 t) := by
+            rw [hit] at hinstr
+            exact hinstr
+          have ht := pBig_instr_branch_target_le hM hinstr2
+          omega
   | env houtStep =>
     rcases outsideStep_pBig_class hf hu.started hu.devPending houtStep with
       (⟨c, m, rfl, hc0, -, -⟩ | rfl | ⟨l, rfl⟩)
