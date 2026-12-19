@@ -96,7 +96,7 @@ theorem waitModel_witness_hw : ∃ h hw, ∀ p, p = waitTextA ∨ p = waitTextB 
   refine ⟨⟨fun i hi => ?_, hplat, hblindEq⟩, ⟨h, ?_, hplat, rfl, rfl, rfl, rfl, rfl, ?_, ?_, ?_,
     fun i => by show i % 2 ^ 32 < 2 ^ 32; exact Nat.mod_lt i (by omega), ?_,
     fun _ => ⟨rfl, rfl, rfl⟩, fun _ => rfl, fun _ => rfl, fun _ => rfl, (fun _ => rfl),
-    fun hcon => ?_, ⟨0, rfl⟩, ?_,
+    fun hcon => ?_, fun hcon => ?_, ⟨0, rfl⟩, ?_,
     rfl⟩⟩
   · rw [hrows] at hi
     simp only [List.not_mem_nil] at hi
@@ -121,6 +121,9 @@ theorem waitModel_witness_hw : ∃ h hw, ∀ p, p = waitTextA ∨ p = waitTextB 
     have hj1 : 1 ≤ j := by omega
     rw [hcodeN j hj1] at hj
     cases hj
+  · obtain ⟨i, hi, -⟩ := hcon
+    rw [hrowsS] at hi
+    simp only [List.not_mem_nil] at hi
   · obtain ⟨i, hi, -⟩ := hcon
     rw [hrowsS] at hi
     simp only [List.not_mem_nil] at hi
@@ -392,7 +395,7 @@ theorem waitsGroupWitnessS_erfuellbar : ∃ M : CodeModel, M.WaitsGroupWitnessS 
     | succ a => rfl
   have hwaits : ∀ k k' : Nat, (k = 0 ∧ k' = 1) ∨ (k = 1 ∧ k' = 0) →
       S.WaitsOnS (fun k => waitModel.simage ([waitTextA, waitTextB].getD k ""))
-        (fun _ => S.genericOs) (fun _ => hw) [⟨0, 0, 1, 0⟩] (fun _ => []) (fun _ _ => none)
+        (fun _ => S.genericOs) (fun _ => hw) [⟨0, 0, 1, 0, 0, 0⟩] (fun _ => []) (fun _ _ => none)
         k k' 0 := by
     intro k k' hk
     rcases hk with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
@@ -403,7 +406,7 @@ theorem waitsGroupWitnessS_erfuellbar : ∃ M : CodeModel, M.WaitsGroupWitnessS 
         rfl
       · show ((waitModel.simage waitTextA).io.input 0 [0, 0, 0, 0, 0, 0]) = some 0
         rfl
-      · refine ⟨⟨0, 0, 1, 0⟩, List.mem_singleton_self _, ⟨0, 0, 1, 0⟩, by
+      · refine ⟨⟨0, 0, 1, 0, 0, 0⟩, List.mem_singleton_self _, ⟨0, 0, 1, 0⟩, by
           show (⟨0, 0, 1, 0⟩ : Nat × Nat × Nat × Nat) ∈
             [(0, 0, 1, 0), (1, 0, 0, 0)]
           exact List.mem_cons_self, rfl, rfl, rfl, fun i v hs =>
@@ -415,13 +418,13 @@ theorem waitsGroupWitnessS_erfuellbar : ∃ M : CodeModel, M.WaitsGroupWitnessS 
         rfl
       · show ((waitModel.simage waitTextB).io.input 0 [0, 0, 0, 0, 0, 0]) = some 0
         rfl
-      · refine ⟨⟨0, 0, 1, 0⟩, List.mem_singleton_self _, ⟨1, 0, 0, 0⟩, by
+      · refine ⟨⟨0, 0, 1, 0, 0, 0⟩, List.mem_singleton_self _, ⟨1, 0, 0, 0⟩, by
           show (⟨1, 0, 0, 0⟩ : Nat × Nat × Nat × Nat) ∈
             [(0, 0, 1, 0), (1, 0, 0, 0)]
           exact List.mem_cons_of_mem _ (List.mem_singleton_self _), rfl, rfl, rfl,
           fun i v hs => absurd hs (waitsGroup_noSendsOn _ i 0 v)⟩
   refine ⟨waitModel, [waitTextA, waitTextB], fun _ => S.genericOs, fun _ => hw,
-    [⟨0, 0, 1, 0⟩], fun _ => [], fun _ _ => none, [(0, 0), (1, 0)],
+    [⟨0, 0, 1, 0, 0, 0⟩], fun _ => [], fun _ _ => none, [(0, 0), (1, 0)],
     ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro hh
     cases hh

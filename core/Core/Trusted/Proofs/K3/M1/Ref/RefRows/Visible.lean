@@ -72,6 +72,83 @@ theorem visible_row17_refuted :
   exact ⟨r433, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
     ⟨0, by rw [hrand]; exact List.cons_ne_nil _ _⟩, h17⟩
 
+/-- A text without row `19` is refused: the empty-header refuter `r277` selects no row. -/
+theorem visible_row19_refuted :
+    ∃ p, ¬ M1.accepts p ∧ 19 ∉ rowsOfText p := by
+  have hacc : M1.accepts r277 = false := m1_premises_erfuellbar.2.2.1
+  have hrows : rowsOfText r277 = [] := by
+    show rowsOfText (printTextOf [] r277S) = []
+    rw [rowsOfText_printTextOf r277_declPrintable r277_textOk r277_ne]
+    rfl
+  exact ⟨r277, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
+    by rw [hrows]; exact List.not_mem_nil⟩
+
+/-- A text declaring a session on channel `0` and selecting no row: it is outside `L`
+    by its header alone. -/
+def rSess20 : String := printTextOf [.session 0 0 false [(0, false, 0, 0)]] [p0Send]
+
+theorem rSess20_declPrintable :
+    ∀ d ∈ ([.session 0 0 false [(0, false, 0, 0)]] : List DeclLine), DeclPrintable d := by
+  intro d hd
+  simp only [List.mem_singleton] at hd
+  rw [hd]
+  exact True.intro
+
+theorem rSess20_textOk : ∀ s ∈ ([p0Send] : List Stmt), StmtTextOk s := by
+  intro s hs
+  simp only [List.mem_singleton] at hs
+  rw [hs]
+  exact stmtTextOk_p0Send
+
+theorem rSess20_ne : ([.session 0 0 false [(0, false, 0, 0)]] : List DeclLine).length +
+    ([p0Send] : List Stmt).length ≠ 0 := by
+  simp only [List.length_cons, List.length_nil]; omega
+
+theorem declLines_rSess20 :
+    declLines rSess20 = [.session 0 0 false [(0, false, 0, 0)]] :=
+  declLines_printTextOf rSess20_declPrintable rSess20_textOk rSess20_ne
+
+/-- A text declaring a session but without row `20` is refused. -/
+theorem visible_row20_refuted :
+    ∃ p, ¬ M1.accepts p ∧ (∃ ch q side ts, (M1.decl p).session ch = some (q, side, ts)) ∧
+      20 ∉ rowsOfText p := by
+  have hnotmem : rSess20 ∉ L := by
+    intro h
+    simp only [L, List.mem_cons, List.not_mem_nil, or_false] at h
+    rcases h with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h
+    · have hd := congrArg declLines h; rw [declLines_rSess20, p0_declLines] at hd; cases hd
+    · have hd := congrArg declLines h; rw [declLines_rSess20, pDet_text.1] at hd; cases hd
+    · have hd := congrArg declLines h; rw [declLines_rSess20, pFault_text.1] at hd; cases hd
+    · have hd := congrArg declLines h; rw [declLines_rSess20, pShare_text.1] at hd; cases hd
+    · have hd := congrArg declLines h; rw [declLines_rSess20, pSecret_text.1] at hd; cases hd
+    · have hd := congrArg declLines h; rw [declLines_rSess20, pBlind_text.1] at hd; cases hd
+    · have hd := congrArg declLines h; rw [declLines_rSess20, pInout_text.1] at hd; cases hd
+    · have hd := congrArg declLines h; rw [declLines_rSess20, pMem_text.1] at hd; cases hd
+    · have hd := congrArg declLines h; rw [declLines_rSess20, pBig_text.1] at hd; cases hd
+    · have hd := congrArg declLines h; rw [declLines_rSess20, pSpawnJoin_text.1] at hd; cases hd
+    · have hd := congrArg declLines h; rw [declLines_rSess20, pPreempt_text.1] at hd; cases hd
+    · have hd := congrArg declLines h; rw [declLines_rSess20, pSessA_text.1] at hd; cases hd
+    · have hd := congrArg declLines h; rw [declLines_rSess20, pSessB_text.1] at hd; cases hd
+    · have hd := congrArg declLines h; rw [declLines_rSess20, Session2.pSessC_text.1] at hd; cases hd
+    · have hd := congrArg declLines h; rw [declLines_rSess20, pEnds_text.1] at hd; cases hd
+    · have hd := congrArg declLines h; rw [declLines_rSess20, pTerm_text.1] at hd; cases hd
+    · have hd := congrArg declLines h; rw [declLines_rSess20, pPriv_text.1] at hd; cases hd
+    · have hd := congrArg declLines h; rw [declLines_rSess20, pGuess_text.1] at hd; cases hd
+    · have hd := congrArg declLines h; rw [declLines_rSess20, pOut_text.1] at hd; cases hd
+  have hacc : M1.accepts rSess20 = false := m1_accepts_false_of_not_mem hnotmem
+  have hsess : (M1.decl rSess20).session 0 = some (0, false, [(0, false, 0, 0)]) := by
+    show (Decl.ofText (printTextOf [.session 0 0 false [(0, false, 0, 0)]] [p0Send])).session 0 =
+      some (0, false, [(0, false, 0, 0)])
+    simp only [decl_session_printTextOf rSess20_declPrintable rSess20_textOk rSess20_ne]
+    rfl
+  have h20 : 20 ∉ rowsOfText rSess20 := by
+    show 20 ∉ rowsOfText (printTextOf [.session 0 0 false [(0, false, 0, 0)]] [p0Send])
+    rw [rowsOfText_printTextOf rSess20_declPrintable rSess20_textOk rSess20_ne]
+    simp only [List.filterMap_cons, List.filterMap_nil]
+    exact List.not_mem_nil
+  exact ⟨rSess20, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
+    ⟨0, 0, false, [(0, false, 0, 0)], hsess⟩, h20⟩
+
 /-- A hardware choice without row `17` breaks a probabilistic leg: the `NV:292`
     kind-`0` refuter over B, at hardware whose `freshRandom` field is unset. -/
 theorem visible_prob_refuted :

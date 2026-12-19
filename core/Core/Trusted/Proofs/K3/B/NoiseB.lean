@@ -138,18 +138,19 @@ theorem hwNoise_erfuellbar : ∃ h : Hw, M0.rowsHold p0 h ∧
     specFollowsCode := true, cpuFaults := false, faults := false, crashes := false,
     dmaCoherent := true, iommuFlushOnRevoke := true, persistAtomic8 := true,
     blindHost := false, outsideTouches := fun _ => true, specWindow := 0,
-    imageIntact := true } with hhdef
+    imageIntact := true, fair := true, fairBound := 1 } with hhdef
   refine ⟨h, ⟨?_, ?_, ?_⟩, fun _ _ _ => rfl, fun _ _ _ => rfl, fun _ => rfl, fun _ => rfl⟩
   · intro i hi
     rw [p0_rowsOf] at hi
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-    rcases hi with rfl | rfl | rfl
+    rcases hi with rfl | rfl | rfl | rfl
     · show h.cpuFaults = false
       rfl
     · show h.faults = false
       rfl
     · show h.imageIntact = true
       rfl
+    · exact ⟨rfl, Nat.zero_lt_one⟩
   · refine ⟨hh0, ⟨9, by decide, rfl⟩, fun _ _ _ => Nat.zero_lt_one, rfl, ?_⟩
     intro tl x
     show tl.foldl (fun acc p => acc + p.2) 0 + x.2 ≤ (tl ++ [x]).foldl (fun acc p => acc + p.2) 0
@@ -165,7 +166,7 @@ theorem threadNoise {hw : Hw} (hdur : ∀ ins w v, hw.dur ins w v = 1)
     (htouch : ∀ w ins t, hw.touch w ins t = 0) (tcell : ∀ d, hw.timingCell d = 0) :
     Thread xNoise (M0.code p0) hw 0 (TCtl.init (M0.code p0) 0)
       [(0, sendEvN), (2, tickEvN), (3, touchEvN)] := by
-  have hpc : (TCtl.init (M0.code p0) 0).pc = 3 := p0_code_entry 0
+  have hpc : (TCtl.init (M0.code p0) 0).pc = 4 := p0_code_entry 0
   have hinstr : (M0.code p0).instr (TCtl.init (M0.code p0) 0).pc =
       some (.send 0 0 0 0 false none) := by
     rw [hpc, p0_code_instr]
@@ -222,7 +223,7 @@ theorem threadPlain {hw : Hw} (hdur : ∀ ins w v, hw.dur ins w v = 1)
     (htouch : ∀ w ins t, hw.touch w ins t = 0) (tcell : ∀ d, hw.timingCell d = 0) :
     Thread xPlain (M0.code p0) hw 0 (TCtl.init (M0.code p0) 0)
       [(0, sendEvN), (1, tickEvN), (2, touchEvN)] := by
-  have hpc : (TCtl.init (M0.code p0) 0).pc = 3 := p0_code_entry 0
+  have hpc : (TCtl.init (M0.code p0) 0).pc = 4 := p0_code_entry 0
   have hinstr : (M0.code p0).instr (TCtl.init (M0.code p0) 0).pc =
       some (.send 0 0 0 0 false none) := by
     rw [hpc, p0_code_instr]

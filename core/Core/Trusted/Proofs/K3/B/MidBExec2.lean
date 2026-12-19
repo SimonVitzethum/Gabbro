@@ -14,7 +14,7 @@ theorem threadWB {hw : Hw} (hdur : ∀ ins w v, hw.dur ins w v = 1)
     (htouch : ∀ w ins t, hw.touch w ins t = 0) (tcell : ∀ d, hw.timingCell d = 0) :
     Thread xWB (M0.code p0) hw 0 (TCtl.init (M0.code p0) 0)
       [(0, sendEvN), (2, tickEvN), (3, touchEvN)] := by
-  have hpc : (TCtl.init (M0.code p0) 0).pc = 3 := p0_code_entry 0
+  have hpc : (TCtl.init (M0.code p0) 0).pc = 4 := p0_code_entry 0
   have hinstr : (M0.code p0).instr (TCtl.init (M0.code p0) 0).pc =
       some (.send 0 0 0 0 false none) := by
     rw [hpc, p0_code_instr]

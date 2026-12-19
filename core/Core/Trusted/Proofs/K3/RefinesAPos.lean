@@ -126,14 +126,14 @@ theorem impl_mid_noise_unit_erfuellbar :
         [some sendLabel, some (noiseLabel 0 1), some jumpLabel] t := by
   obtain ⟨h, hrows, -, -, hot, -⟩ := p0_counter_hw
   obtain ⟨hf, hc⟩ := p0_rowsHold_faultfree hrows
-  have hpc0 : ((M0.init p0).ctl 0).pc = 3 := by
-    show ((M0.init p0).ctl 0).pc = 3
-    show (Ctl.init (M0.code p0) 0).pc = 3
+  have hpc0 : ((M0.init p0).ctl 0).pc = 4 := by
+    show ((M0.init p0).ctl 0).pc = 4
+    show (Ctl.init (M0.code p0) 0).pc = 4
     simp only [Ctl.init, p0_code_entry]
   obtain ⟨s1, hstep1, hpc1, hinv1, -⟩ := send_step_exists hf hc p0Inv_init hpc0
   obtain ⟨s2, hstep2, hs2eq, hinv2⟩ :=
     noise_step_exists hf hc hinv1 (cell := 0) (w := 1) (hot 0)
-  have hpc2 : (s2.ctl 0).pc = 4 := by
+  have hpc2 : (s2.ctl 0).pc = 5 := by
     rw [hs2eq]
     exact hpc1
   obtain ⟨s3, hstep3, hpc3, hinv3, -⟩ := jump_step_exists hf hc hinv2 hpc2

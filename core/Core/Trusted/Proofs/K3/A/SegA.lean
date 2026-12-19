@@ -82,7 +82,7 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
       Path (impl M0 p0 h) (fun _ _ => True) s1 acc s →
       (∀ l ∈ acc, (impl M0 p0 h).forces l = none ∧ (impl M0 p0 h).endsAll l = false ∧
         ∀ x, (impl M0 p0 h).actor x l = none) →
-      P0Inv s0 → P0Inv s → (s.ctl 0).pc = 4 →
+      P0Inv s0 → P0Inv s → (s.ctl 0).pc = 5 →
       acc.length + ls.length + 1 = N →
       Path (impl M0 p0 h) (fun _ _ => True) s ls t →
       ∃ t' obs, IRun (impl M0 p0 h) (fun c => ¬ Done (impl M0 p0 h) c t') [] s0 obs t' ∧
@@ -163,10 +163,10 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
           implStep_p0_class hf hc hu hstep
         rcases hform with rfl | rfl | ⟨m, rfl⟩ | rfl | ⟨x, rfl⟩ |
           ⟨pc, n, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩
-        · have h01 : (3 : Nat) = 4 := (hsendPc rfl).1.symm.trans hpc1
+        · have h01 : (4 : Nat) = 5 := (hsendPc rfl).1.symm.trans hpc1
           cases h01
         · -- jump closes the unit, split at the middle steps
-          have hpcu : (u.ctl 0).pc = 3 := (hjumpPc rfl).2
+          have hpcu : (u.ctl 0).pc = 4 := (hjumpPc rfl).2
           have hcontrib : (if (impl M0 p0 h).visible (some jumpLabel) &&
               !((impl M0 p0 h).midCan s (some jumpLabel) 0) then 1 else 0) = 0 := rfl
           have hup2 : UnitPath (impl M0 p0 h) 0 (unitPred h 0) s
@@ -266,7 +266,7 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
             · have hl2 : l = some (CEv.env (.recv 0 m), false) := List.mem_singleton.mp h
               subst hl2
               exact ⟨rfl, rfl, fun x => impl_actor_recv⟩
-          have hpcu : (u.ctl 0).pc = 4 := by
+          have hpcu : (u.ctl 0).pc = 5 := by
             have hk := hpcKeep (Or.inl ⟨m, rfl⟩)
             rw [hk]
             exact hpc1
@@ -365,7 +365,7 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
             · have hl2 : l = some (CEv.env (.writeBack x), false) := List.mem_singleton.mp h
               subst hl2
               exact ⟨rfl, rfl, fun x => impl_actor_writeBack⟩
-          have hpcu : (u.ctl 0).pc = 4 := by
+          have hpcu : (u.ctl 0).pc = 5 := by
             have hk := hpcKeep (Or.inr (Or.inl ⟨x, rfl⟩))
             rw [hk]
             exact hpc1
@@ -405,7 +405,7 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
             · have hl2 : l = some (CEv.spec 0 pc n 0 0 sc ds, false) := List.mem_singleton.mp h
               subst hl2
               exact ⟨rfl, rfl, fun x => impl_actor_spec⟩
-          have hpcu : (u.ctl 0).pc = 4 := by
+          have hpcu : (u.ctl 0).pc = 5 := by
             have hk := hpcKeep (Or.inr (Or.inr (Or.inl ⟨pc, n, sc, ds, rfl⟩)))
             rw [hk]
             exact hpc1
@@ -445,7 +445,7 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
             · have hl2 : l = some (noiseLabel cell w) := List.mem_singleton.mp h
               subst hl2
               exact ⟨rfl, rfl, fun x => impl_actor_noise⟩
-          have hpcu : (u.ctl 0).pc = 4 := by
+          have hpcu : (u.ctl 0).pc = 5 := by
             have hk := hpcKeep (Or.inr (Or.inr (Or.inr ⟨cell, w, rfl⟩)))
             rw [hk]
             exact hpc1

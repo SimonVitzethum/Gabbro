@@ -24,10 +24,14 @@ theorem scontract_eq_generic {M : CodeModel} {p : String}
     (hos : osOfText p = 0) (hdur : durableOfText p = none)
     (h17 : 17 ∉ rowsOfText p) (h19 : 19 ∉ rowsOfText p) :
     M.scontract p = S.genericContract := by
-  have hf : (decide (17 ∈ rowsOfText p)) = false := by
-    rw [decide_eq_false_iff_not]; exact h17
-  have hs : (decide (19 ∈ rowsOfText p)) = false := by
-    rw [decide_eq_false_iff_not]; exact h19
+  have hf : (rowsOfText p).contains 17 = false := by
+    rcases Bool.eq_false_or_eq_true ((rowsOfText p).contains 17) with h | h
+    · exact absurd (List.contains_iff_mem.1 h) h17
+    · exact h
+  have hs : (rowsOfText p).contains 19 = false := by
+    rcases Bool.eq_false_or_eq_true ((rowsOfText p).contains 19) with h | h
+    · exact absurd (List.contains_iff_mem.1 h) h19
+    · exact h
   simp only [CodeModel.scontract, hos, hdur, S.osCatalogue, Option.getD_some, hf, hs]
   rfl
 
@@ -183,7 +187,7 @@ theorem osOk_scontract_genericOs {M : CodeModel} {p : String}
     obtain ⟨hps, hcond⟩ := hanswer
     exact ⟨hps, by rw [if_pos rfl] at hcond ⊢; exact hcond⟩
   · intro hf
-    rfl
+    exact ⟨rfl, Nat.zero_lt_one⟩
   · intro hb n args hout
     rw [hio] at hb
     cases hb
@@ -193,7 +197,7 @@ theorem osOk_scontract_genericOs {M : CodeModel} {p : String}
 theorem hwOkS_facts {M : CodeModel} {p : String} {hw : S.SHw}
     (h7 : 7 ∈ M.rowsOfS p) (h3mem : 3 ∈ M.rowsOfS p) (hhw : M.hwOkS p hw) :
     hw.cpuFaults = false ∧ hw.faults = false ∧ (∃ n, hw.bufLimit = some n) := by
-  obtain ⟨h, hrowsH, -, -, -, -, -, -, -, hfail1, -, -, -, -, -, -, -, hcpu, -, hbuf, -, -⟩ := hhw
+  obtain ⟨h, hrowsH, -, -, -, -, -, -, -, hfail1, -, -, -, -, -, -, -, hcpu, -, -, hbuf, -, -⟩ := hhw
   have hcpuF : hw.cpuFaults = false := hcpu ⟨7, h7, rfl⟩
   have h3 : h.faults = false := hrowsH 3 h3mem
   have hfaults : hw.faults = false := by

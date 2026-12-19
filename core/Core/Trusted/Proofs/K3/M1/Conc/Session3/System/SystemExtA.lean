@@ -20,7 +20,7 @@ open Gabbro.Core.Axiomatic
 /-- The extension state: the run up to `m`, then the waiting program's take,
     payload read and send into the buffer, then standing. -/
 def sessExtState (state : Nat → (Nat → CSys) × Buffer) (m k j : Nat) (v1 v2 v3 : CSys)
-    (x : Nat × Ctx × Msg) (t : Nat) : (Nat → CSys) × Buffer :=
+    (x : Nat × Nat × Ctx × Msg) (t : Nat) : (Nat → CSys) × Buffer :=
   if t ≤ m then state t
   else if t = m + 1 then (upd (state m).1 k v1, (state m).2)
   else if t = m + 2 then (upd (upd (state m).1 k v1) k v2, (state m).2)
@@ -38,19 +38,19 @@ def sessExtLabel (label : Nat → Nat → Option CEv) (m k : Nat)
 
 /-- The extension state up to `m` is the run. -/
 theorem sessExtState_le {state : Nat → (Nat → CSys) × Buffer} {m k j : Nat} {v1 v2 v3 : CSys}
-    {x : Nat × Ctx × Msg} {t : Nat} (ht : t ≤ m) :
+    {x : Nat × Nat × Ctx × Msg} {t : Nat} (ht : t ≤ m) :
     sessExtState state m k j v1 v2 v3 x t = state t := by
   simp only [sessExtState, ht, ↓reduceIte]
 
 /-- The extension state at `m + 1`. -/
 theorem sessExtState_m1 {state : Nat → (Nat → CSys) × Buffer} {m k j : Nat}
-    {v1 v2 v3 : CSys} {x : Nat × Ctx × Msg} :
+    {v1 v2 v3 : CSys} {x : Nat × Nat × Ctx × Msg} :
     sessExtState state m k j v1 v2 v3 x (m + 1) = (upd (state m).1 k v1, (state m).2) := by
   simp only [sessExtState, show ¬ (m + 1 ≤ m) by omega, ↓reduceIte]
 
 /-- The extension state at `m + 2`. -/
 theorem sessExtState_m2 {state : Nat → (Nat → CSys) × Buffer} {m k j : Nat}
-    {v1 v2 v3 : CSys} {x : Nat × Ctx × Msg} :
+    {v1 v2 v3 : CSys} {x : Nat × Nat × Ctx × Msg} :
     sessExtState state m k j v1 v2 v3 x (m + 2) =
       (upd (upd (state m).1 k v1) k v2, (state m).2) := by
   simp only [sessExtState, show ¬ (m + 2 ≤ m) by omega,
@@ -58,7 +58,7 @@ theorem sessExtState_m2 {state : Nat → (Nat → CSys) × Buffer} {m k j : Nat}
 
 /-- The extension state from `m + 3` on. -/
 theorem sessExtState_m3 {state : Nat → (Nat → CSys) × Buffer} {m k j : Nat}
-    {v1 v2 v3 : CSys} {x : Nat × Ctx × Msg} {t : Nat} (ht : m + 3 ≤ t) :
+    {v1 v2 v3 : CSys} {x : Nat × Nat × Ctx × Msg} {t : Nat} (ht : m + 3 ≤ t) :
     sessExtState state m k j v1 v2 v3 x t =
       (upd (upd (upd (state m).1 k v1) k v2) k v3, (state m).2 ++ [x]) := by
   simp only [sessExtState, show ¬ (t ≤ m) by omega, show ¬ (t = m + 1) by omega,
@@ -174,7 +174,7 @@ theorem k3m1_sess_sysExtends {M : CodeModel} (hE : M.elaborate = elaborateText)
     · have hp'0 : p'.1 = 0 := by omega
       rw [hh, hp'0]
       exact deliver_ext_send1
-  refine ⟨sessExtState state m p.1 p'.1 v1 v2 v3 (p'.1, 0, ⟨0, 0, vv⟩),
+  refine ⟨sessExtState state m p.1 p'.1 v1 v2 v3 (p.1, p'.1, 0, ⟨0, 0, vv⟩),
     sessExtLabel label m p.1
       (some (.act 0 none false d1 c1 w1 true))
       (some (.act 0 none false d2 c2 w2 false))
@@ -202,7 +202,7 @@ theorem k3m1_sess_sysExtends {M : CodeModel} (hE : M.elaborate = elaborateText)
       · intro _ c mm heq _ _ _ _
         simp only [Option.some.injEq, reduceCtorEq] at heq
     · rw [htm2, sessExtState_m2, sessExtLabel_m2, sessExtState_m3 (by omega : m + 3 ≤ m + 3)]
-      refine SysStep.sendIns hp1lt ?_ hdel_ext
+      refine SysStep.sendIns hp1lt hp'lt ?_ hdel_ext
       simp only [upd, ↓reduceIte]
       exact hC3
   · -- No extension step is broken.
@@ -210,7 +210,7 @@ theorem k3m1_sess_sysExtends {M : CodeModel} (hE : M.elaborate = elaborateText)
     obtain ⟨kk, hk2, hor⟩ := hb
     rcases (by omega : s = m ∨ s = m + 1 ∨ s = m + 2) with rfl | rfl | rfl
     · rw [sessExtLabel_m] at hor
-      rcases hor with hcrash | ⟨j, c, mm, hmem, herase, -⟩
+      rcases hor with hcrash | ⟨ks, j, c, mm, hmem, herase, -⟩
       · by_cases hkk : kk = p.1
         · simp only [only, hkk, ↓reduceIte] at hcrash
           simp only [Option.some.injEq, reduceCtorEq] at hcrash
@@ -227,7 +227,7 @@ theorem k3m1_sess_sysExtends {M : CodeModel} (hE : M.elaborate = elaborateText)
           | cons y ys => simp only [hb2, List.length_cons]; omega
         omega
     · rw [sessExtLabel_m1] at hor
-      rcases hor with hcrash | ⟨j, c, mm, hmem, herase, -⟩
+      rcases hor with hcrash | ⟨ks, j, c, mm, hmem, herase, -⟩
       · by_cases hkk : kk = p.1
         · simp only [only, hkk, ↓reduceIte] at hcrash
           simp only [Option.some.injEq, reduceCtorEq] at hcrash
@@ -244,7 +244,7 @@ theorem k3m1_sess_sysExtends {M : CodeModel} (hE : M.elaborate = elaborateText)
           | cons y ys => simp only [hb2, List.length_cons]; omega
         omega
     · rw [sessExtLabel_m2] at hor
-      rcases hor with hcrash | ⟨j, c, mm, hmem, herase, -⟩
+      rcases hor with hcrash | ⟨ks, j, c, mm, hmem, herase, -⟩
       · by_cases hkk : kk = p.1
         · simp only [only, hkk, ↓reduceIte, Option.some.injEq, reduceCtorEq] at hcrash
         · simp only [only, hkk, ↓reduceIte] at hcrash
@@ -253,7 +253,7 @@ theorem k3m1_sess_sysExtends {M : CodeModel} (hE : M.elaborate = elaborateText)
         simp only [] at herase
         have hlen := congrArg List.length herase
         simp only [List.length_append, List.length_singleton] at hlen
-        have hle : ((state m).2.erase (j, c, mm)).length ≤ (state m).2.length :=
+        have hle : ((state m).2.erase (ks, j, c, mm)).length ≤ (state m).2.length :=
           List.Sublist.length_le List.erase_sublist
         omega
   · -- No extension step is a fault or a glitch.
