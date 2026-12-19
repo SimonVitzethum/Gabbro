@@ -104,11 +104,11 @@ theorem k3_bGuarantees : ∀ p h, M0.accepts p → M0.rowsHold p h → h.faults 
     rcases hform i _ hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨ld, hd2⟩ <;> simp_all only [reduceCtorEq]
   have hno_quarantine : ∀ i c hh shp, x.event i ≠ some (.quarantine c hh shp) := by
-    intro i c hh hi
+    intro i c hh shp hi
     rcases hform i _ hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨ld, hd2⟩ <;> simp_all only [reduceCtorEq]
   have hno_revoke : ∀ i c hh shp, x.event i ≠ some (.revoke c hh shp) := by
-    intro i c hh hi
+    intro i c hh shp hi
     rcases hform i _ hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | hd <;> first | (obtain ⟨ld, hd2⟩ := hd; cases hd2) | cases heq | simp_all only [reduceCtorEq]
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
