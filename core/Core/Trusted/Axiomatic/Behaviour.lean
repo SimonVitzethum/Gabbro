@@ -134,7 +134,7 @@ def Execution.CourseCand (x : Execution) (outside : Ctx → Bool) (c n i : Nat) 
 in that start. The course ends with the end; an answer arriving afterwards is input without course effect
 (the ended context takes no program step), kept in `InputViewIn` only as an input. -/
 def Execution.InCourse (x : Execution) (outside : Ctx → Bool) (c n i : Nat) : Prop :=
-  x.CourseCand outside c n i ∧ ∀ j < i shp, x.startOf j = n → x.event j ≠ some (.endCtx c shp)
+  x.CourseCand outside c n i ∧ ∀ j shp, j < i → x.startOf j = n → x.event j ≠ some (.endCtx c shp)
 
 /-- `es` is the course of context `c` in start `n` of the machine: its events there and the handles outside
     parties give it, in the order of the execution, each without the indices of other events and without its
@@ -203,7 +203,7 @@ def Ev.renamed (θ : Nat → Nat) : Ev → Ev
   | .fault l v => .fault (addrRenamed θ l) v
   | .writeBack l => .writeBack (addrRenamed θ l)
   | .glitch c pc r v h => .glitch c pc r v (h.renamed θ)
-  | .preempt c c' hs shp => .preempt c c' shp (hs.map (Handle.renamed θ)) shp
+  | .preempt c c' hs shp => .preempt c c' (hs.map (Handle.renamed θ)) shp
   | e => e
 
 /-- Under the injective renaming `θ` of the instances of `x`, the inputs from outside the start `n` of
