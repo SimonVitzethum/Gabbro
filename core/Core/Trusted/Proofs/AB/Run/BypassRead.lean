@@ -104,22 +104,34 @@ theorem bypassAt_lt (x : Execution) : ∀ n, ∀ p ∈ x.bypassAt n, p.2.2.1 < n
             | some (.devWrite _ e) => e.kind.writes && decide (e.loc = l)
             | _ => false) with
         | none =>
-          have hp' : p ∈ x.bypassAt n := hfind ▸ hp
+          have hp' : p ∈ x.bypassAt n := by
+            have hcopy := hp
+            rw [hfind] at hcopy
+            exact hcopy
           exact Nat.lt_succ_of_lt (ih p hp')
         | some u =>
           cases hu : x.event u with
           | none =>
-            have hp' : p ∈ x.bypassAt n := hu ▸ hfind ▸ hp
+            have hp' : p ∈ x.bypassAt n := by
+              have hcopy := hp
+              rw [hfind, hu] at hcopy
+              exact hcopy
             exact Nat.lt_succ_of_lt (ih p hp')
           | some e2 =>
             cases e2 with
             | devWrite h e =>
-              have hp' : p ∈ (e.ctx, l, n, false) :: x.bypassAt n := hu ▸ hfind ▸ hp
+              have hp' : p ∈ (e.ctx, l, n, false) :: x.bypassAt n := by
+                have hcopy := hp
+                rw [hfind, hu] at hcopy
+                exact hcopy
               rcases List.mem_cons.mp hp' with rfl | hq
               · exact Nat.lt_succ_self n
               · exact Nat.lt_succ_of_lt (ih p hq)
             | _ =>
-              have hp' : p ∈ x.bypassAt n := hu ▸ hfind ▸ hp
+              have hp' : p ∈ x.bypassAt n := by
+                have hcopy := hp
+                rw [hfind, hu] at hcopy
+                exact hcopy
               exact Nat.lt_succ_of_lt (ih p hp')
       | _ => exact Nat.lt_succ_of_lt (ih p hp)
 
