@@ -22,8 +22,9 @@ open Gabbro.Core.IdealRun
 /-- The write-back event between the send and its tick, at word `0`. -/
 def wbEvN : Ev := .writeBack 0
 
-/-- The event list with the write-back between the send and its tick. -/
-def evsWB : List Ev := [sendEvN, wbEvN, tickEvN, touchEvN]
+/-- The event list with the write-back between the send and its tick, behind the write
+    instruction of `p0` and its tick and touch. -/
+def evsWB : List Ev := [tickEvN, touchEvN, sendEvN, wbEvN, tickEvN, touchEvN]
 
 /-- The execution with the write-back between the send and its tick. -/
 def xWB : Execution := Execution.ofList evsWB (fun _ => 0) none
@@ -32,7 +33,9 @@ theorem evsWB_cases {i : Nat} {e : Ev} (h : evsWB[i]? = some e) :
     e = sendEvN ∨ e = wbEvN ∨ e = tickEvN ∨ e = touchEvN := by
   have hm : e ∈ evsWB := List.mem_of_getElem? h
   simp only [evsWB, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hm
-  rcases hm with rfl | rfl | rfl | rfl
+  rcases hm with rfl | rfl | rfl | rfl | rfl | rfl
+  · exact Or.inr (Or.inr (Or.inl rfl))
+  · exact Or.inr (Or.inr (Or.inr rfl))
   · exact Or.inl rfl
   · exact Or.inr (Or.inl rfl)
   · exact Or.inr (Or.inr (Or.inl rfl))
@@ -40,7 +43,7 @@ theorem evsWB_cases {i : Nat} {e : Ev} (h : evsWB[i]? = some e) :
 
 
 theorem xWB_eventsOf_zero :
-    xWB.EventsOf 0 [(0, sendEvN), (2, tickEvN), (3, touchEvN)] := by
+    xWB.EventsOf 0 [(0, tickEvN), (1, touchEvN), (2, sendEvN), (4, tickEvN), (5, touchEvN)] := by
   have hpo : ∀ {a b : Nat} {ea eb : Ev}, a < b → evsWB[a]? = some ea →
       evsWB[b]? = some eb → ea.ctx = eb.ctx → ea.ofHw = false → eb.ofHw = false →
       Hb xWB a b := by
@@ -48,54 +51,74 @@ theorem xWB_eventsOf_zero :
     exact Hb.po ⟨hlt, ea, eb, ha, hb, hctx, hfa, hfb⟩
   refine ⟨?_, ?_, ?_⟩
   · intro i e hi hdisj
-    have hi4 : i < 4 := (List.getElem_of_getElem? hi).1
+    have hi6 : i < 6 := (List.getElem_of_getElem? hi).1
     have hc := evsWB_cases hi
     rcases hc with rfl | rfl | rfl | rfl
     · interval_cases i
-      · exact List.mem_cons_self
-      · rw [show xWB.event 1 = some wbEvN from rfl] at hi
+      · rw [show xWB.event 0 = some tickEvN from rfl] at hi
         cases hi
-      · rw [show xWB.event 2 = some tickEvN from rfl] at hi
+      · rw [show xWB.event 1 = some touchEvN from rfl] at hi
         cases hi
-      · rw [show xWB.event 3 = some touchEvN from rfl] at hi
+      · exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)
+      · rw [show xWB.event 3 = some wbEvN from rfl] at hi
+        cases hi
+      · rw [show xWB.event 4 = some tickEvN from rfl] at hi
+        cases hi
+      · rw [show xWB.event 5 = some touchEvN from rfl] at hi
         cases hi
     · rcases hdisj with ⟨-, hofw⟩ | hcr
       · simp only [wbEvN, Ev.ofHw, reduceCtorEq] at hofw
       · simp only [wbEvN, reduceCtorEq] at hcr
     · interval_cases i
-      · rw [show xWB.event 0 = some sendEvN from rfl] at hi
+      · exact List.mem_cons_self
+      · rw [show xWB.event 1 = some touchEvN from rfl] at hi
         cases hi
-      · rw [show xWB.event 1 = some wbEvN from rfl] at hi
+      · rw [show xWB.event 2 = some sendEvN from rfl] at hi
         cases hi
-      · exact List.mem_cons_of_mem _ List.mem_cons_self
-      · rw [show xWB.event 3 = some touchEvN from rfl] at hi
+      · rw [show xWB.event 3 = some wbEvN from rfl] at hi
+        cases hi
+      · exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+          (List.mem_cons_of_mem _ List.mem_cons_self)))
+      · rw [show xWB.event 5 = some touchEvN from rfl] at hi
         cases hi
     · interval_cases i
-      · rw [show xWB.event 0 = some sendEvN from rfl] at hi
+      · rw [show xWB.event 0 = some tickEvN from rfl] at hi
         cases hi
-      · rw [show xWB.event 1 = some wbEvN from rfl] at hi
+      · exact List.mem_cons_of_mem _ List.mem_cons_self
+      · rw [show xWB.event 2 = some sendEvN from rfl] at hi
         cases hi
-      · rw [show xWB.event 2 = some tickEvN from rfl] at hi
+      · rw [show xWB.event 3 = some wbEvN from rfl] at hi
         cases hi
-      · exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)
+      · rw [show xWB.event 4 = some tickEvN from rfl] at hi
+        cases hi
+      · exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+          (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))))
   · intro p hp
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hp
-    rcases hp with rfl | rfl | rfl
+    rcases hp with rfl | rfl | rfl | rfl | rfl
+    · exact ⟨rfl, Or.inl ⟨rfl, rfl⟩⟩
+    · exact ⟨rfl, Or.inl ⟨rfl, rfl⟩⟩
     · exact ⟨rfl, Or.inl ⟨rfl, rfl⟩⟩
     · exact ⟨rfl, Or.inl ⟨rfl, rfl⟩⟩
     · exact ⟨rfl, Or.inl ⟨rfl, rfl⟩⟩
   · apply List.Pairwise.cons
     · intro p hp
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hp
-      rcases hp with rfl | rfl
-      · exact hpo (by omega) rfl rfl rfl rfl rfl
-      · exact hpo (by omega) rfl rfl rfl rfl rfl
+      rcases hp with rfl | rfl | rfl | rfl <;> exact hpo (by omega) rfl rfl rfl rfl rfl
     · apply List.Pairwise.cons
       · intro p hp
-        simp only [List.mem_singleton, List.not_mem_nil, or_false] at hp
-        subst hp
-        exact hpo (by omega) rfl rfl rfl rfl rfl
-      · exact List.Pairwise.cons (fun a ha => absurd ha List.not_mem_nil) List.Pairwise.nil
+        simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hp
+        rcases hp with rfl | rfl | rfl <;> exact hpo (by omega) rfl rfl rfl rfl rfl
+      · apply List.Pairwise.cons
+        · intro p hp
+          simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hp
+          rcases hp with rfl | rfl <;> exact hpo (by omega) rfl rfl rfl rfl rfl
+        · apply List.Pairwise.cons
+          · intro p hp
+            simp only [List.mem_singleton, List.not_mem_nil, or_false] at hp
+            subst hp
+            exact hpo (by omega) rfl rfl rfl rfl rfl
+          · exact List.Pairwise.cons (fun a ha => absurd ha List.not_mem_nil) List.Pairwise.nil
 
 theorem memWB_no_access {evs : List Ev}
     (hmem : ∀ (i : Nat) (e : Ev), evs[i]? = some e → e = sendEvN ∨ e = wbEvN ∨ e = tickEvN ∨ e = touchEvN)
