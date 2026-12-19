@@ -308,6 +308,7 @@ theorem k3m1_out_confinementFree {M : CodeModel} (hE : M.elaborate = elaborateTe
   · exact hconf
   · exfalso
     obtain ⟨-, -, -, -, -, hnosig⟩ := out_rowsFacts hE hrows
+    obtain ⟨shp, hpre⟩ := hpre
     have hsig := out_free_preempt_noSignals
       (out_hallowed hE h hrows hf hc s ctl hs hdom hdurr hctl hr st
         (List.mem_of_getElem? hk)) hpre
