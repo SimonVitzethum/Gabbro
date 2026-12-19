@@ -619,10 +619,6 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
           simp only [hc, Option.map_some, Option.some.injEq] at hb2
           simp only [Bool.and_eq_true] at hb2
           obtain ⟨h1, h2⟩ := hb2
-          show (match s.cells b with
-            | some cell => decide (s.creator b cell.gen = d ∧ l < b + cell.size)
-            | none => false) = true
-          rw [hc]
           exact decide_eq_true ⟨decide_eq_true_iff.mp h1, decide_eq_true_iff.mp h2⟩
       refine vis_zero ?_ ?_ ?_ ?_ ?_ (keepsIn_last_of rfl)
       · show (if (List.range (l + 1)).any (fun b => match s.cells b with

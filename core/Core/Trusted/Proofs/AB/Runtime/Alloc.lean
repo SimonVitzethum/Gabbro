@@ -378,8 +378,8 @@ theorem disjoint_lt {s₀ : State} {run : Run} (dom : Ctx → Nat) (hms : Memory
       rw [List.getElem?_eq_getElem hfl] at hfr
       rw [Option.some.inj hfr]
       rfl
-    exact Or.inr ⟨f, hevf, hb_to_crash hf1 (by rcases hea' with h | ⟨cv, h⟩ <;> rw [h]) hevf,
-      hb_from_crash hf2 hevf (by rcases heb' with h | ⟨cv, h⟩ <;> rw [h])⟩
+    exact Or.inr ⟨f, hevf, hb_to_crash hf1 (by rcases hea' with h | ⟨cv, h⟩ <;> simp only [h]) hevf,
+      hb_from_crash hf2 hevf (by rcases heb' with h | ⟨cv, h⟩ <;> simp only [h])⟩
   · exfalso
     rcases hdisj b1 cell hc hstate with h | h
     · rw [hsz] at h
@@ -396,14 +396,18 @@ theorem disjoint_lt {s₀ : State} {run : Run} (dom : Ctx → Nat) (hms : Memory
       ⟨c, toHandle via, d, s1, a, shp, cb, b2, s2, g2, o2, l2, k2, p2, db, yb, hevf, hf1,
         ⟨ca, o1, l1, k1, p1, da, qa, ya, ?_, ?_⟩, qb, ?_, ?_, ?_⟩)))))
     · rcases hea' with h | ⟨cv, h⟩
-      · exact Or.inl (by rw [hloc, hgen]; exact h)
-      · exact Or.inr ⟨cv, by rw [hloc, hgen]; exact h⟩
+      · exact Or.inl (by
+          show (readRun s₀ [] run)[a]? = some (.alloc ca via.loc s1 via.gen o1 l1 k1 p1 da ya qa)
+          rw [hloc, hgen]; exact h)
+      · exact Or.inr ⟨cv, by
+          show (readRun s₀ [] run)[a]? = some (.allocFresh ca via.loc s1 via.gen o1 l1 k1 p1 da ya qa cv)
+          rw [hloc, hgen]; exact h⟩
     · intro a' c'' sz'' o'' l'' k'' p'' d'' shp'' ly'' haa' hai'
       refine ⟨fun heq' => ?_, fun content heq' => ?_⟩
       · have heq'' : (Execution.ofList (readRun s₀ [] run) dom dR).event a' =
             some (.alloc c'' via.loc sz'' via.gen o'' l'' k'' p'' d'' ly'' shp'') := heq'
         rw [hloc, hgen] at heq''
-        exact reading_freshGenG s₀ run dom a a' _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (by omega) hea'
+        exact reading_freshGenG s₀ run dom a a' _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (by omega) hea'
           (Or.inl heq'')
       · have heq'' : (Execution.ofList (readRun s₀ [] run) dom dR).event a' =
             some (.allocFresh c'' via.loc sz'' via.gen o'' l'' k'' p'' d'' ly'' shp'' content) := heq'
@@ -561,7 +565,9 @@ theorem lost_between {P : State → Prop} {init : State} {run : Run} {m : Nat} :
 /-- Without an allocation at its base, the cell recorded there keeps its owner, label and size. -/
 theorem cell_fields_stay {dom : Ctx → Domain} {run : Run} {base m : Nat} {cell : Cell} :
     ∀ d, m + d ≤ run.length → ((State.empty dom dR).after (run.take m)).cells base = some cell →
-      (∀ k, m ≤ k → k < m + d → ∀ c size lb kd p du ly ex shp, run[k]? ≠ some (.alloc c base size lb kd p du ly ex shp)) →
+      (∀ k, m ≤ k → k < m + d → ∀ c size lb kd p du ly ex shp, run[k]? ≠ some (.alloc c base size lb kd p du ly ex shp)) ∧
+      (∀ k, m ≤ k → k < m + d → ∀ c size lb kd p du ly ex shp content, run[k]? ≠
+        some (.allocFresh c base size lb kd p du ly ex shp content)) →
       ∃ cell', ((State.empty dom dR).after (run.take (m + d))).cells base = some cell' ∧ cell'.owner = cell.owner ∧
         cell'.label = cell.label ∧ cell'.size = cell.size := by
   intro d
@@ -570,7 +576,7 @@ theorem cell_fields_stay {dom : Ctx → Domain} {run : Run} {base m : Nat} {cell
   | succ d ih =>
     intro hd h hno
     have hk : m + d < run.length := by omega
-    obtain ⟨c1, h1, ho, hl, hs⟩ := ih (by omega) h (fun k h1 h2 => hno k h1 (by omega))
+    obtain ⟨c1, h1, ho, hl, hs⟩ := ih (by omega) h ⟨fun k h1 h2 => hno.1 k h1 (by omega), fun k h1 h2 => hno.2 k h1 (by omega)⟩
     have hget : run[m + d]? = some run[m + d] := List.getElem?_eq_getElem hk
     rw [show m + (d + 1) = m + d + 1 from rfl, after_succ _ run hk]
     revert hget
@@ -586,7 +592,14 @@ theorem cell_fields_stay {dom : Ctx → Domain} {run : Run} {base m : Nat} {cell
         rw [apply_alloc_cells]
         by_cases hb : base = b
         · subst hb
-          exact absurd hget (hno (m + d) (by omega) (by omega) c size lb kd p du ly ex shp)
+          exact absurd hget (hno.1 (m + d) (by omega) (by omega) c size lb kd p du ly ex shp)
+        · rw [if_neg hb]
+          exact ⟨c1, h1, ho, hl, hs⟩
+      | allocFresh c b size lb kd p du ly ex shp content =>
+        rw [apply_allocFresh_cells]
+        by_cases hb : base = b
+        · subst hb
+          exact absurd hget (hno.2 (m + d) (by omega) (by omega) c size lb kd p du ly ex shp content)
         · rw [if_neg hb]
           exact ⟨c1, h1, ho, hl, hs⟩
       | free c via dur shp =>
