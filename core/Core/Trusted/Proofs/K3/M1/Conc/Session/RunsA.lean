@@ -287,8 +287,8 @@ theorem allowed_emit_sess {u : CSys} {e : Option CEv}
     · exact Or.inr (Or.inr (Or.inl ⟨d, false, rfl⟩))
     · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩)))
   · rcases hst with rfl | rfl
-    · exact Or.inr (Or.inl ⟨d, false, rfl⟩)
-    · exact Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩))
+    · exact Or.inr (Or.inr (Or.inl ⟨d, false, rfl⟩))
+    · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩)))
   · rcases hst with rfl
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨m, rfl, hl, hp⟩))))
   · rcases hst with rfl
