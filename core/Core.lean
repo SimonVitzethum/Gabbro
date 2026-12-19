@@ -182,6 +182,7 @@ public import Core.Trusted.Proofs.Axiomatic.Thread
 public import Core.Trusted.Proofs.Goal.Lengths
 public import Core.Trusted.Proofs.Goal.WaitsGroupNil
 public import Core.Trusted.Proofs.Goal.WaitsGroup
+public import Core.Trusted.Proofs.Goal.DmaSatisfiable
 public import Core.Trusted.Runs.OnS
 public import Core.Trusted.Goal.Legs
 public import Core.Trusted.Goal.Legs2
@@ -189,7 +190,6 @@ public import Core.Trusted.Goal.LegsS
 public import Core.Trusted.Goal.StatementBase
 public import Core.Trusted.Goal.StatementNonVacuous
 public import Core.Trusted.Goal.StatementNonVacuous2
-public import Core.Trusted.Goal.StatementNonVacuousDma
 public import Core.Trusted.Goal.Statement
 public import Core.Trusted.Platform.S.Machine
 public import Core.Trusted.Platform.S.Trace
