@@ -484,9 +484,9 @@ theorem cstep_f1_class {C : Code} {d : Decl} {head lbl ch : Nat} {qlab : Nat →
       · refine f1_allowed_emit (head := head) (u := u) ?_
         refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩)))))
     · refine ⟨⟨f1RefInv_fault href l v, hpcInv, hpcOther, hctlInv⟩, ?_, ?_⟩
-      · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨l, v, rfl, hv⟩))))))))
+      · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨l, v, rfl, hv⟩)))))))
       · refine f1_allowed_emit (head := head) (u := u) ?_
-        refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨l, v, rfl, hv⟩))))))))
+        refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨l, v, rfl, hv⟩)))))))
   | spec hfin hout hstarted hended hpcEq hwin htrans =>
     have hc0 := f1_ctx_eq_zero ⟨href, hpcInv, hpcOther, hctlInv⟩ hstarted
     subst hc0
