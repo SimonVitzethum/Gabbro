@@ -146,3 +146,5 @@ public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.PcTarget
 public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.ResidTraj
 
 public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.PcPersist
+
+public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.ResidWrapClause
