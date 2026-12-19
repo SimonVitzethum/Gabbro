@@ -127,6 +127,7 @@ theorem pBigInvR_heldTail_step {M : CodeModel} (hM : M.elaborate = elaborateText
       rw [pBig_instr_142 hM] at hinstr
       simp only [Option.some.injEq] at hinstr
       subst hinstr
+      clear hge
       cases hexec
       exact rfl
     · by_cases hge3 : pBigBase + 143 ≤ (u.ctl 0).pc
@@ -140,30 +141,35 @@ theorem pBigInvR_heldTail_step {M : CodeModel} (hM : M.elaborate = elaborateText
           rw [pBig_instr_143 hM] at hinstr
           simp only [Option.some.injEq] at hinstr
           subst hinstr
+          clear hge
           cases hexec
           exact hheld0 hge3
         · rw [hpc] at hinstr
           rw [pBig_instr_144 hM] at hinstr
           simp only [Option.some.injEq] at hinstr
           subst hinstr
+          clear hge
           cases hexec
           exact hheld0 hge3
         · rw [hpc] at hinstr
           rw [pBig_instr_145 hM] at hinstr
           simp only [Option.some.injEq] at hinstr
           subst hinstr
+          clear hge
           cases hexec
           exact hheld0 hge3
         · rw [hpc] at hinstr
           rw [pBig_instr_146 hM] at hinstr
           simp only [Option.some.injEq] at hinstr
           subst hinstr
+          clear hge
           cases hexec
           exact hheld0 hge3
         · rw [hpc] at hinstr
           rw [pBig_instr_147 hM] at hinstr
           simp only [Option.some.injEq] at hinstr
           subst hinstr
+          clear hge
           cases hexec
           exact rfl
       · have hsucc := exec_succPc hexec
