@@ -42,7 +42,7 @@ def OutStepPred (hw : Hw) (s : State) (r : Step) : Prop :=
        w.kind.writes = true ∧ w.loc = ev.loc ∧ (ev.kind = .read → ev.value = w.value)
    | _ => True) ∧
   outsideClearAt (Decl.ofText p_out) hw s r ∧
-  (confinementAt s r ∨ r = .preempt 1 0 shp) ∧
+  (confinementAt s r ∨ (∃ shp, r = .preempt 1 0 shp)) ∧
   (match r with
    | .share c _ cap _ => Usable s c cap
    | _ => True) ∧
@@ -123,7 +123,7 @@ theorem outStepPred_event {hw : Hw} (hpw : hw.pageWords ≠ 0)
     ⟨b, g, d, cell, w, vv, rd, rfl, -, hcap1, hprog, hheld0⟩ |
     ⟨b, g, shp, d, cell, w, vv, rd, rfl, -, hshp, hlive, hcap1, hheld0⟩ |
     ⟨b, g, shp, d, cell, w, vv, rd, rfl, -, hshp, hlive, hcap1, hheld0⟩ |
-    ⟨b, g, d, cell, w, vv, rd, rfl, -, hlive, hcap1, hheld0⟩ |
+    ⟨b, g, shp, d, cell, w, vv, rd, rfl, -, -, hlive, hcap1, hheld0⟩ |
     ⟨q, d, cell, w, vv, rd, rfl, -, -⟩ |
     ⟨cap, ev, rfl, hevctx, hlab, -, -, hrf2, -⟩ | ⟨m, rfl, hl, hp⟩ | ⟨loc, gen, rfl⟩ |
     ⟨⟨shp, rfl, -⟩, -⟩ | ⟨base, size, pup, rfl, hsizepos, hbasealign, hsizealign, hbound, hover,
