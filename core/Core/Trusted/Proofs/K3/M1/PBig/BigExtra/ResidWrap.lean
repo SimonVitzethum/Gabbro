@@ -139,7 +139,7 @@ theorem pBig_wrap_converges {M : CodeModel} (hM : M.elaborate = elaborateText)
         refine ⟨hpc15, ?_⟩
         simp only [CEv.emit, Option.toList_some, List.getElem?_cons_zero,
           Option.some.injEq] at hoff1
-        injection hoff1 with _ hdest
+        injection hoff1 with hdest
         rw [← hdest, congrFun (atJoin_fields).2.2.2.2.1 3]
       | _ =>
         simp only [CEv.emit, Option.toList_some, List.getElem?_cons_zero,
@@ -197,7 +197,7 @@ theorem pBig_wrap_converges {M : CodeModel} (hM : M.elaborate = elaborateText)
     subst hee
     have hub : ub = um2 := by cases h1; rfl
     rw [hub] at hstep
-    exact hpcj um2 e2 um hum2Inv hstep ⟨stj, hoff2, hkindj⟩
+    exact hpcj um2 e um hum2Inv hstep ⟨stj, hoff2, hkindj⟩
   have hsegState : (u0.ref.after ((emitted CEv.emit es).take (i + 1))).cells dest0 =
       some dcell ∧ dcell.state = .live := by
     have htake : (emitted CEv.emit es).take (i + 1) =
@@ -205,7 +205,7 @@ theorem pBig_wrap_converges {M : CodeModel} (hM : M.elaborate = elaborateText)
       rw [List.take_succ, hi]
       simp only [Option.toList_some]
     rw [htake, pBig_after_append, hstate1]
-    rw [hstate1] at hcellD hliveD
+    rw [hstate1] at hcellD
     exact ⟨hcellD, hliveD⟩
   obtain ⟨hsegCells, hsegLive⟩ := hsegState
   have hseg : (u0.ref.after ((emitted CEv.emit es).take (i + 1))).after
@@ -272,7 +272,8 @@ theorem pBig_wrap_converges {M : CodeModel} (hM : M.elaborate = elaborateText)
     have h3 : (es.drop t1).take (t2 - t1) =
         e1 :: (es.drop (t1 + 1)).take (t2 - (t1 + 1)) := by
       have h4 : t2 - t1 = (t2 - (t1 + 1)) + 1 := by omega
-      rw [h4, List.drop_eq_getElem_cons he1, List.take_succ_cons]
+      rw [h4, List.drop_eq_getElem_cons (List.getElem?_eq_some_iff.mp he1).1,
+        List.take_succ_cons, (List.getElem?_eq_some_iff.mp he1).2]
     rw [htake2, h3]
   have hsplitSub : emitted CEv.emit es =
       emitted CEv.emit (es.take t1) ++
@@ -299,7 +300,13 @@ theorem pBig_wrap_converges {M : CodeModel} (hM : M.elaborate = elaborateText)
     intro kc st hkc hgt hlt
     have h1 : (((emitted CEv.emit es).drop (i + 1)).take (j - (i + 1)))[kc - (i + 1)]? =
         ((emitted CEv.emit es).drop (i + 1))[kc - (i + 1)]? :=
-      getElem?_take_of_ltR (by omega)
+      getElem?_take_of_ltR (by
+        have hmono2 : (emitted CEv.emit (es.take t2)).length ≤
+            (emitted CEv.emit es).length := by
+          have hmono := emitted_take_length_mono (es := es) ht2le
+          rwa [List.take_of_length_le (Nat.le_refl _)] at hmono
+        simp only [List.length_take, List.length_drop]
+        omega)
     rw [h1, List.getElem?_drop]
     have hidx : i + 1 + (kc - (i + 1)) = kc := by omega
     rw [hidx]
