@@ -310,7 +310,7 @@ theorem pBig_raceFree_of_reachesR {M : CodeModel} {h : Hw}
         rcases hstep hrf with ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | hff
         · cases hfbind
         · cases hfbind
-        · have hcap := pBig_formX_capEnded (pBigFormXR_to_formX hff (by intro c' d' hcon; cases hcon)) hfbind
+        · have hcap := pBig_formX_capEnded (pBigFormXR_to_formX hff (by intro c' d' hcon; simp only [reduceCtorEq] at hcon)) hfbind
           exact pBig_hb_po hfilt hrf hi hcap.1 hcap.2 rfl
   · intro i c d' z cz e hi hz hlt _
     rcases hstep hi with ⟨d, rd, heq⟩ | ⟨cell, w, heq⟩ | hfi
@@ -356,7 +356,7 @@ theorem pBig_raceFree_of_reachesR {M : CodeModel} {h : Hw}
           rcases hstep hrf with ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | hff
           · cases hfbind
           · cases hfbind
-          · have hcap := pBig_formX_capEnded (pBigFormXR_to_formX hff (by intro c' d' hcon; cases hcon)) hfbind
+          · have hcap := pBig_formX_capEnded (pBigFormXR_to_formX hff (by intro c' d' hcon; simp only [reduceCtorEq] at hcon)) hfbind
             exact pBig_hb_po hfilt hrf hi hcap.1 hcap.2 rfl
       · cases hrf : (emitted CEv.emit es)[f]? with
         | none =>
@@ -368,7 +368,7 @@ theorem pBig_raceFree_of_reachesR {M : CodeModel} {h : Hw}
           rcases hstep hrf with ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | hff
           · cases hfbind
           · cases hfbind
-          · have hcap := pBig_formX_capEnded (pBigFormXR_to_formX hff (by intro c' d' hcon; cases hcon)) hfbind
+          · have hcap := pBig_formX_capEnded (pBigFormXR_to_formX hff (by intro c' d' hcon; simp only [reduceCtorEq] at hcon)) hfbind
             exact pBig_hb_po hfilt hrf hi hcap.1 hcap.2 rfl
 
 /-- The mark-before-requirement order of a `p_big` run from a free start. -/

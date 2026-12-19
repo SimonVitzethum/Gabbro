@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.ResidMarkLock
+import Mathlib.Tactic.IntervalCases
 
 @[expose] public section
 
@@ -46,35 +47,113 @@ theorem pBig_lock_release_or_crash {M : CodeModel} (hM : M.elaborate = elaborate
   obtain ⟨t2, u2, u2m, e2, off2, he2, hr2, hu2, hstep2, hoff2, hlen3, hlen4, hkoff2⟩ :=
     pBig_step_eventR hM hc hf hpw hu0 hr hj
   have hoff01 : off1 = 0 := by
+    have hle : ∀ o : Option Step, o.toList.length ≤ 1 := fun o => by cases o <;> simp
     have hoff3 : off1 < 3 := by
       have h2 := List.getElem?_eq_some_iff.mp hoff1
       obtain ⟨hlt, -⟩ := h2
-      simp only [CEv.emit, Option.toList_some, List.length_append, List.length_cons,
-        List.length_nil] at hlt
-      omega
+      cases e1 with
+      | none => simp only [CEv.emit, Option.toList_none, List.length_nil] at hlt; omega
+      | some ev =>
+        cases ev with
+        | act c r _ d cell w rd =>
+          have hr2 := hle r
+          simp only [CEv.emit, Option.toList_some, List.length_append,
+            List.length_cons, List.length_nil] at hlt
+          omega
+        | env r0 => simp only [CEv.emit, List.length_cons, List.length_nil] at hlt; omega
+        | spec c2 pc n cell w sc ds =>
+          simp only [CEv.emit, List.length_cons, List.length_nil] at hlt; omega
+        | noise cell w => simp only [CEv.emit, List.length_cons, List.length_nil] at hlt; omega
+        | glitch c2 pc r0 v cap =>
+          simp only [CEv.emit, List.length_cons, List.length_nil] at hlt; omega
     interval_cases off1
     · rfl
-    · simp only [CEv.emit, Option.toList_some, List.getElem?_cons_succ,
-        List.getElem?_cons_zero, Option.some.injEq] at hoff1
-      cases hoff1
-    · simp only [CEv.emit, Option.toList_some, List.getElem?_cons_succ,
-        List.getElem?_cons_zero, Option.some.injEq] at hoff1
-      cases hoff1
+    · cases e1 with
+      | none => simp only [CEv.emit, Option.toList_none, List.getElem?_nil, reduceCtorEq] at hoff1
+      | some ev =>
+        cases ev with
+        | act c r _ d cell w rd =>
+          cases r <;> simp only [CEv.emit, Option.toList_some, Option.toList_none,
+            List.nil_append, List.cons_append, List.getElem?_cons_succ, List.getElem?_cons_zero,
+            List.getElem?_nil, Option.some.injEq, reduceCtorEq] at hoff1
+        | env r0 => simp only [CEv.emit, List.getElem?_cons_succ, List.getElem?_nil,
+            reduceCtorEq] at hoff1
+        | spec c2 pc n cell w sc ds => simp only [CEv.emit, List.getElem?_cons_succ,
+            List.getElem?_nil, reduceCtorEq] at hoff1
+        | noise cell w => simp only [CEv.emit, List.getElem?_cons_succ,
+            List.getElem?_nil, reduceCtorEq] at hoff1
+        | glitch c2 pc r0 v cap => simp only [CEv.emit, List.getElem?_cons_succ,
+            List.getElem?_nil, reduceCtorEq] at hoff1
+    · cases e1 with
+      | none => simp only [CEv.emit, Option.toList_none, List.getElem?_nil, reduceCtorEq] at hoff1
+      | some ev =>
+        cases ev with
+        | act c r _ d cell w rd =>
+          cases r <;> simp only [CEv.emit, Option.toList_some, Option.toList_none,
+            List.nil_append, List.cons_append, List.getElem?_cons_succ, List.getElem?_cons_zero,
+            List.getElem?_nil, Option.some.injEq, reduceCtorEq] at hoff1
+        | env r0 => simp only [CEv.emit, List.getElem?_cons_succ, List.getElem?_nil,
+            reduceCtorEq] at hoff1
+        | spec c2 pc n cell w sc ds => simp only [CEv.emit, List.getElem?_cons_succ,
+            List.getElem?_nil, reduceCtorEq] at hoff1
+        | noise cell w => simp only [CEv.emit, List.getElem?_cons_succ,
+            List.getElem?_nil, reduceCtorEq] at hoff1
+        | glitch c2 pc r0 v cap => simp only [CEv.emit, List.getElem?_cons_succ,
+            List.getElem?_nil, reduceCtorEq] at hoff1
   have hoff02 : off2 = 0 := by
+    have hle : ∀ o : Option Step, o.toList.length ≤ 1 := fun o => by cases o <;> simp
     have hoff3 : off2 < 3 := by
       have h2 := List.getElem?_eq_some_iff.mp hoff2
       obtain ⟨hlt, -⟩ := h2
-      simp only [CEv.emit, Option.toList_some, List.length_append, List.length_cons,
-        List.length_nil] at hlt
-      omega
+      cases e2 with
+      | none => simp only [CEv.emit, Option.toList_none, List.length_nil] at hlt; omega
+      | some ev =>
+        cases ev with
+        | act c r _ d cell w rd =>
+          have hr2 := hle r
+          simp only [CEv.emit, Option.toList_some, List.length_append,
+            List.length_cons, List.length_nil] at hlt
+          omega
+        | env r0 => simp only [CEv.emit, List.length_cons, List.length_nil] at hlt; omega
+        | spec c2 pc n cell w sc ds =>
+          simp only [CEv.emit, List.length_cons, List.length_nil] at hlt; omega
+        | noise cell w => simp only [CEv.emit, List.length_cons, List.length_nil] at hlt; omega
+        | glitch c2 pc r0 v cap =>
+          simp only [CEv.emit, List.length_cons, List.length_nil] at hlt; omega
     interval_cases off2
     · rfl
-    · simp only [CEv.emit, Option.toList_some, List.getElem?_cons_succ,
-        List.getElem?_cons_zero, Option.some.injEq] at hoff2
-      cases hoff2
-    · simp only [CEv.emit, Option.toList_some, List.getElem?_cons_succ,
-        List.getElem?_cons_zero, Option.some.injEq] at hoff2
-      cases hoff2
+    · cases e2 with
+      | none => simp only [CEv.emit, Option.toList_none, List.getElem?_nil, reduceCtorEq] at hoff2
+      | some ev =>
+        cases ev with
+        | act c r _ d cell w rd =>
+          cases r <;> simp only [CEv.emit, Option.toList_some, Option.toList_none,
+            List.nil_append, List.cons_append, List.getElem?_cons_succ, List.getElem?_cons_zero,
+            List.getElem?_nil, Option.some.injEq, reduceCtorEq] at hoff2
+        | env r0 => simp only [CEv.emit, List.getElem?_cons_succ, List.getElem?_nil,
+            reduceCtorEq] at hoff2
+        | spec c2 pc n cell w sc ds => simp only [CEv.emit, List.getElem?_cons_succ,
+            List.getElem?_nil, reduceCtorEq] at hoff2
+        | noise cell w => simp only [CEv.emit, List.getElem?_cons_succ,
+            List.getElem?_nil, reduceCtorEq] at hoff2
+        | glitch c2 pc r0 v cap => simp only [CEv.emit, List.getElem?_cons_succ,
+            List.getElem?_nil, reduceCtorEq] at hoff2
+    · cases e2 with
+      | none => simp only [CEv.emit, Option.toList_none, List.getElem?_nil, reduceCtorEq] at hoff2
+      | some ev =>
+        cases ev with
+        | act c r _ d cell w rd =>
+          cases r <;> simp only [CEv.emit, Option.toList_some, Option.toList_none,
+            List.nil_append, List.cons_append, List.getElem?_cons_succ, List.getElem?_cons_zero,
+            List.getElem?_nil, Option.some.injEq, reduceCtorEq] at hoff2
+        | env r0 => simp only [CEv.emit, List.getElem?_cons_succ, List.getElem?_nil,
+            reduceCtorEq] at hoff2
+        | spec c2 pc n cell w sc ds => simp only [CEv.emit, List.getElem?_cons_succ,
+            List.getElem?_nil, reduceCtorEq] at hoff2
+        | noise cell w => simp only [CEv.emit, List.getElem?_cons_succ,
+            List.getElem?_nil, reduceCtorEq] at hoff2
+        | glitch c2 pc r0 v cap => simp only [CEv.emit, List.getElem?_cons_succ,
+            List.getElem?_nil, reduceCtorEq] at hoff2
   subst hoff02
   have hstate1 : u0.ref.after ((emitted CEv.emit es).take i) = u1.ref := by
     have hsplit : emitted CEv.emit es =
