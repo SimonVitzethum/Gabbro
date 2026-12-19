@@ -40,7 +40,8 @@ theorem f1Inv_init {M : CodeModel} {p : String} {K : Nat}
     hardware whose `cpuFaults` is off. -/
 theorem f1_class_prog {M : CodeModel} {p : String} {K Ls Ch : Nat}
     (hcode : ∀ pc i, (M.code p).instr pc = some i →
-      (pc = K ∧ i = .send 0 0 Ls Ch false none) ∨ (pc = K + 1 ∧ i = .jump K))
+      (pc = K ∧ i = .const 0 0) ∨ (pc = K + 1 ∧ i = .send 0 0 Ls Ch false none) ∨
+        (pc = K + 2 ∧ i = .jump K))
     (hentry : ∀ c, (M.code p).entry c = K) (hout : ∀ c, (M.decl p).outside c = false)
     (hdom : ∀ c, domainsOfText p c = 0) (hdur : durableOfText p = none)
     {h : Hw} (hc : h.cpuFaults = false) {es : List (Option CEv)} {u : CSys}
