@@ -26,7 +26,7 @@ theorem p0_code : ∀ i s, p0Stmts[i]? = some s →
 def pDetD : List DeclLine := [.deterministic, .row 7, .row 3, .row 18]
 
 /-- The body of `p_det`: the sending loop, its head at absolute line `4`. -/
-def pDetS : List Stmt := [p0Send, .jump 4]
+def pDetS : List Stmt := [p0Const, p0Send, .jump 4]
 
 /-- The sending-loop program with a `deterministic` header. -/
 def p_det : String := printTextOf pDetD pDetS
@@ -42,7 +42,8 @@ theorem pDet_declPrintable : ∀ d ∈ pDetD, DeclPrintable d := by
 theorem pDet_textOk : ∀ s ∈ pDetS, StmtTextOk s := by
   intro s hs
   simp only [pDetS, List.mem_cons, List.not_mem_nil, or_false] at hs
-  rcases hs with rfl | rfl
+  rcases hs with rfl | rfl | rfl
+  · exact stmtTextOk_p0Const
   · exact stmtTextOk_p0Send
   · exact stmtTextOk_jump
 
@@ -66,15 +67,15 @@ theorem pDet_decl : (Decl.ofText p_det).deterministic = true := by
   rfl
 
 theorem pDet_sites : sitesOf p_det = [[Effect.send]] := by
-  simp only [p_det, sitesOf_printTextOf pDet_textOk pDet_ne] <;> simp only [pDetS, p0Send,
+  simp only [p_det, sitesOf_printTextOf pDet_textOk pDet_ne] <;> simp only [pDetS, p0Const, p0Send,
     List.map_cons, List.map_nil, List.flatMap_cons, List.flatMap_nil, List.append_nil,
-    lineSites_printStmt_send, lineSites_printStmt_jump]
+    lineSites_printStmt_send, lineSites_printStmt_jump, lineSites_printStmt_const]
 
 /-- The header of `p_fault`: one fault per run, at no named point. -/
 def pFaultD : List DeclLine := [.faults 1 none, .row 7, .row 18]
 
 /-- The body of `p_fault`: the sending loop, its head at absolute line `3`. -/
-def pFaultS : List Stmt := [p0Send, .jump 3]
+def pFaultS : List Stmt := [p0Const, p0Send, .jump 3]
 
 /-- The sending-loop program with a `faults` header. -/
 def p_fault : String := printTextOf pFaultD pFaultS
@@ -90,7 +91,8 @@ theorem pFault_declPrintable : ∀ d ∈ pFaultD, DeclPrintable d := by
 theorem pFault_textOk : ∀ s ∈ pFaultS, StmtTextOk s := by
   intro s hs
   simp only [pFaultS, List.mem_cons, List.not_mem_nil, or_false] at hs
-  rcases hs with rfl | rfl
+  rcases hs with rfl | rfl | rfl
+  · exact stmtTextOk_p0Const
   · exact stmtTextOk_p0Send
   · exact stmtTextOk_jump
 
@@ -114,15 +116,15 @@ theorem pFault_decl : (Decl.ofText p_fault).faults = some (1, none) := by
   rfl
 
 theorem pFault_sites : sitesOf p_fault = [[Effect.send]] := by
-  simp only [p_fault, sitesOf_printTextOf pFault_textOk pFault_ne] <;> simp only [pFaultS, p0Send,
+  simp only [p_fault, sitesOf_printTextOf pFault_textOk pFault_ne] <;> simp only [pFaultS, p0Const, p0Send,
     List.map_cons, List.map_nil, List.flatMap_cons, List.flatMap_nil, List.append_nil,
-    lineSites_printStmt_send, lineSites_printStmt_jump]
+    lineSites_printStmt_send, lineSites_printStmt_jump, lineSites_printStmt_const]
 
 /-- The header of `p_share`: context `0` shares its domain `0` with budget `3`. -/
 def pShareD : List DeclLine := [.share 0 3, .row 7, .row 3, .row 18]
 
 /-- The body of `p_share`: the sending loop, its head at absolute line `4`. -/
-def pShareS : List Stmt := [p0Send, .jump 4]
+def pShareS : List Stmt := [p0Const, p0Send, .jump 4]
 
 /-- The sending-loop program with a `share` header. -/
 def p_share : String := printTextOf pShareD pShareS
@@ -138,7 +140,8 @@ theorem pShare_declPrintable : ∀ d ∈ pShareD, DeclPrintable d := by
 theorem pShare_textOk : ∀ s ∈ pShareS, StmtTextOk s := by
   intro s hs
   simp only [pShareS, List.mem_cons, List.not_mem_nil, or_false] at hs
-  rcases hs with rfl | rfl
+  rcases hs with rfl | rfl | rfl
+  · exact stmtTextOk_p0Const
   · exact stmtTextOk_p0Send
   · exact stmtTextOk_jump
 
@@ -167,15 +170,15 @@ theorem pShare_decl : (Decl.ofText p_share).share 0 = some 3 ∧
     simp only [p_share, decl_share_printTextOf pShare_declPrintable pShare_textOk pShare_ne] <;> simp only [pShareD, List.foldl_cons, List.foldl_nil, hnot, ite_false]
 
 theorem pShare_sites : sitesOf p_share = [[Effect.send]] := by
-  simp only [p_share, sitesOf_printTextOf pShare_textOk pShare_ne] <;> simp only [pShareS, p0Send,
+  simp only [p_share, sitesOf_printTextOf pShare_textOk pShare_ne] <;> simp only [pShareS, p0Const, p0Send,
     List.map_cons, List.map_nil, List.flatMap_cons, List.flatMap_nil, List.append_nil,
-    lineSites_printStmt_send, lineSites_printStmt_jump]
+    lineSites_printStmt_send, lineSites_printStmt_jump, lineSites_printStmt_const]
 
 /-- The header of `p_secret`: answers to question `0` carry label `1`. -/
 def pSecretD : List DeclLine := [.label 0 1, .row 7, .row 3, .row 18]
 
 /-- The body of `p_secret`: the sending loop, its head at absolute line `4`. -/
-def pSecretS : List Stmt := [p0Send, .jump 4]
+def pSecretS : List Stmt := [p0Const, p0Send, .jump 4]
 
 /-- The sending-loop program with a `label` header. -/
 def p_secret : String := printTextOf pSecretD pSecretS
@@ -191,7 +194,8 @@ theorem pSecret_declPrintable : ∀ d ∈ pSecretD, DeclPrintable d := by
 theorem pSecret_textOk : ∀ s ∈ pSecretS, StmtTextOk s := by
   intro s hs
   simp only [pSecretS, List.mem_cons, List.not_mem_nil, or_false] at hs
-  rcases hs with rfl | rfl
+  rcases hs with rfl | rfl | rfl
+  · exact stmtTextOk_p0Const
   · exact stmtTextOk_p0Send
   · exact stmtTextOk_jump
 
@@ -222,15 +226,15 @@ theorem pSecret_decl : (Decl.ofText p_secret).qlabel 0 = 1 ∧
       pSecret_ne] <;> simp only [pSecretD, List.foldl_cons, List.foldl_nil, hnot, ite_false]
 
 theorem pSecret_sites : sitesOf p_secret = [[Effect.send]] := by
-  simp only [p_secret, sitesOf_printTextOf pSecret_textOk pSecret_ne] <;> simp only [pSecretS, p0Send,
+  simp only [p_secret, sitesOf_printTextOf pSecret_textOk pSecret_ne] <;> simp only [pSecretS, p0Const, p0Send,
     List.map_cons, List.map_nil, List.flatMap_cons, List.flatMap_nil, List.append_nil,
-    lineSites_printStmt_send, lineSites_printStmt_jump]
+    lineSites_printStmt_send, lineSites_printStmt_jump, lineSites_printStmt_const]
 
 /-- The header of `p_blind`: the blind host contract `1`, domain `0` at level `1`. -/
 def pBlindD : List DeclLine := [.os 1, .level 0 1, .row 5, .row 15, .row 7, .row 3, .row 18]
 
 /-- The body of `p_blind`: a sending loop whose send carries label `1` on channel `1`, head at line `7`. -/
-def pBlindS : List Stmt := [.send (.num 0) (.num 0) 1 1 false none, .jump 7]
+def pBlindS : List Stmt := [p0Const, .send (.num 0) (.num 0) 1 1 false none, .jump 7]
 
 /-- The blind sending-loop program. -/
 def p_blind : String := printTextOf pBlindD pBlindS
@@ -246,7 +250,8 @@ theorem pBlind_declPrintable : ∀ d ∈ pBlindD, DeclPrintable d := by
 theorem pBlind_textOk : ∀ s ∈ pBlindS, StmtTextOk s := by
   intro s hs
   simp only [pBlindS, List.mem_cons, List.not_mem_nil, or_false] at hs
-  rcases hs with rfl | rfl
+  rcases hs with rfl | rfl | rfl
+  · exact stmtTextOk_p0Const
   · exact stmtTextOk_send_none
   · exact stmtTextOk_jump
 
@@ -275,8 +280,8 @@ theorem pBlind_decl : (Decl.ofText p_blind).level 0 = 1 ∧
     simp only [p_blind, decl_level_printTextOf pBlind_declPrintable pBlind_textOk pBlind_ne] <;> simp only [pBlindD, List.foldl_cons, List.foldl_nil, hnot, ite_false]
 
 theorem pBlind_sites : sitesOf p_blind = [[Effect.send]] := by
-  simp only [p_blind, sitesOf_printTextOf pBlind_textOk pBlind_ne] <;> simp only [pBlindS,
+  simp only [p_blind, sitesOf_printTextOf pBlind_textOk pBlind_ne] <;> simp only [pBlindS, p0Const,
     List.map_cons, List.map_nil, List.flatMap_cons, List.flatMap_nil, List.append_nil,
-    lineSites_printStmt_send, lineSites_printStmt_jump]
+    lineSites_printStmt_send, lineSites_printStmt_jump, lineSites_printStmt_const]
 
 end Gabbro.Core.Goal.M1

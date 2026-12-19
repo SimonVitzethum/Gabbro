@@ -36,12 +36,12 @@ theorem p0_declPrintable : ∀ d ∈ p0D, DeclPrintable d := by
 
 /-- The raw lines of `p0`. -/
 theorem p0_rawLines : rawLines p0 =
-    (p0D.map fun d => joinWords (printDeclWords d)) ++ [p0SendLine, p0JumpLine] :=
+    (p0D.map fun d => joinWords (printDeclWords d)) ++ [p0ConstLine, p0SendLine, p0JumpLine] :=
   M1.rawLines_printTextOf p0Stmts_textOk p0_ne
 
-/-- The line forms of `p0`: three bad header lines, then the two body atoms. -/
+/-- The line forms of `p0`: three bad header lines, then the three body atoms. -/
 theorem p0_lineForms : lineForms p0 =
-    [.bad, .bad, .bad, .atom p0Send, .atom (.jump 3)] :=
+    [.bad, .bad, .bad, .atom p0Const, .atom p0Send, .atom (.jump 3)] :=
   M1.lineForms_printTextOf p0Stmts_textOk p0_ne
 
 /-- The header of `p0` has length `3`. -/
@@ -50,7 +50,7 @@ theorem p0_headerLen : headerLen p0 = 3 :=
 
 /-- The split lines of `p0` (empty pieces dropped) are its printed lines. -/
 theorem p0_splitLines : splitChars (· == '\n') (stripText 0 p0.toList) =
-    (p0D.map fun d => joinWords (printDeclWords d)) ++ [p0SendLine, p0JumpLine] :=
+    (p0D.map fun d => joinWords (printDeclWords d)) ++ [p0ConstLine, p0SendLine, p0JumpLine] :=
   M1.splitLines_printTextOf p0Stmts_textOk p0_ne
 
 /-- The header lines of `p0` are its three declaration lines. -/
@@ -66,22 +66,23 @@ theorem p0_declsOf : declsOf p0 = [some (DeclLine.row 7), some (DeclLine.row 3),
 theorem p0_declLines : declLines p0 = p0D :=
   M1.declLines_printTextOf p0_declPrintable p0Stmts_textOk p0_ne
 
-/-- The program lines of `p0` are its two printed body lines. -/
-theorem p0_progLinesOf : progLinesOf p0 = [p0SendLine, p0JumpLine] :=
+/-- The program lines of `p0` are its three printed body lines. -/
+theorem p0_progLinesOf : progLinesOf p0 = [p0ConstLine, p0SendLine, p0JumpLine] :=
   M1.progLinesOf_printTextOf p0Stmts_textOk p0_ne
 
 /-- The text facts of `p0`: its raw lines, its line forms, its header length, its
     declarations and its program lines. -/
 theorem p0_text : rawLines p0 =
-      (p0D.map fun d => joinWords (printDeclWords d)) ++ [p0SendLine, p0JumpLine] ∧
+      (p0D.map fun d => joinWords (printDeclWords d)) ++ [p0ConstLine, p0SendLine, p0JumpLine] ∧
     lineForms p0 =
-      [.bad, .bad, .bad, .atom p0Send, .atom (.jump 3)] ∧ headerLen p0 = 3 ∧
+      [.bad, .bad, .bad, .atom p0Const, .atom p0Send, .atom (.jump 3)] ∧ headerLen p0 = 3 ∧
     declsOf p0 = [some (DeclLine.row 7), some (DeclLine.row 3), some (DeclLine.row 18)] ∧
     declLines p0 = p0D ∧
-    progLinesOf p0 = [p0SendLine, p0JumpLine] ∧
-    headerLine p0SendLine = false ∧ headerLine p0JumpLine = false :=
+    progLinesOf p0 = [p0ConstLine, p0SendLine, p0JumpLine] ∧
+    headerLine p0ConstLine = false ∧ headerLine p0SendLine = false ∧
+    headerLine p0JumpLine = false :=
   ⟨p0_rawLines, p0_lineForms, p0_headerLen, p0_declsOf, p0_declLines, p0_progLinesOf,
-    headerLine_p0SendLine, headerLine_p0JumpLine⟩
+    headerLine_p0ConstLine, headerLine_p0SendLine, headerLine_p0JumpLine⟩
 
 /-- The declarations `p0` makes: every field stands at its empty default, since its header
     selects rows only. -/
