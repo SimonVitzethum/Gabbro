@@ -235,7 +235,10 @@ theorem endsAdv_inv_counts {M : CodeModel} (hE : M.elaborate = elaborateText)
         have h2 : randomDraw (M.decl p_ends) (endsAdv hw (M.init p_ends) h0).1 =
             some (0, endsMsg 0, [1, 1]) := h1
         rw [h2]; rfl
-      simp only [CodeModel.decl, Gabbro.Core.Goal.M1.ProbFresh.rndF_true, hrndEq, Option.map_some]
+      have hrndEqD : ((randomDraw (Decl.ofText p_ends) (endsAdv hw (M.init p_ends) h0).1).map
+          (fun r => r.2.2)) = some [1, 1] := hrndEq
+      simp only [CodeModel.decl, Gabbro.Core.Goal.M1.ProbFresh.rndF_true, hrndEqD, Option.map_some,
+        Gabbro.Core.Goal.M1.ProbFresh.withDrawF_true]
       have hlast : lastState (M.init p_ends)
           (h0 ++ [withDraw (Decl.ofText p_ends) (lastState (M.init p_ends) h0)
             (endsAdv hw (M.init p_ends) h0) d]) =
