@@ -51,7 +51,6 @@ theorem bypassAt_lt (x : Execution) : ∀ n, ∀ p ∈ x.bypassAt n, p.2.2.1 < n
   | zero => intro p hp; cases hp
   | succ n ih =>
     intro p hp
-    intro p hp
     change p ∈ x.bypassStep n (x.bypassAt n) at hp
     unfold Execution.bypassStep at hp
     cases hev : x.event n with
@@ -113,6 +112,11 @@ theorem bypassAt_lt (x : Execution) : ∀ n, ∀ p ∈ x.bypassAt n, p.2.2.1 < n
               · exact Nat.lt_succ_of_lt (ih p hq)
             | _ => exact Nat.lt_succ_of_lt (ih p hp)
       | _ => exact Nat.lt_succ_of_lt (ih p hp)
+
+/-- A's entry for an update made at step `j`, as B reads it: the value is the word at `j`. -/
+abbrev entryOf (dom : Ctx → Domain) (dR : Option (Nat × Nat)) (run : Run) (p : Ctx × Nat × Nat × Bool) :
+    Ctx × Loc × Nat × Bool :=
+  (p.1, p.2.1, ((State.empty dom dR).after (run.take p.2.2.1)).word p.2.1, p.2.2.2)
 
 /-- The pending device write a word's newest entry names came from the device write at its index,
 with the step's context as the entry's context, and no later device write of the word stands in the
