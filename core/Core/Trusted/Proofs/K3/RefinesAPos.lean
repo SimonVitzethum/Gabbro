@@ -467,7 +467,7 @@ theorem impl_mid_noise_unit_erfuellbar :
     (show unitPred h 0 s3 (some jumpLabel) from
       Or.inl ⟨impl_actor_jump, impl_error_jump⟩)
   have hup4 := hcontribJump3 ▸ hup4
-  exact ⟨h, s4, hrows, by intro hcon; cases hcon, ⟨1, hup4, le_refl 1⟩,
+  exact ⟨h, s4, hrows, List.cons_ne_nil _ _, ⟨1, hup4, le_refl 1⟩,
     done_p0 hf hc hinv4 hpc4⟩
 
 end Gabbro.Core.Goal
