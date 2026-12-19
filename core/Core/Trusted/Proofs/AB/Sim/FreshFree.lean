@@ -586,6 +586,137 @@ theorem memorySafe_snoc {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {run 
   · have h := hs run.length r (by simp [List.getElem?_append_right])
     rwa [List.take_append_of_le_length (le_refl _), List.take_length] at h
 
+/-- A recorded cell was created by the last allocation at its base before the current index. -/
+theorem cellsAt_some_creation {evs : List Ev} {domB : Ctx → Nat} :
+    ∀ τ b sz g st, (Execution.ofList evs domB dR).cellsAt τ b = some (sz, g, st) →
+    ∃ a c o l k p du ly shp, a < τ ∧ lastKeyAt evs b τ = some (l, o, k) ∧
+      (evs[a]? = some (.alloc c b sz g o l k p du ly shp) ∨
+       ∃ cv, evs[a]? = some (.allocFresh c b sz g o l k p du ly shp cv)) := by
+  intro τ
+  induction τ with
+  | zero =>
+    intro b sz g st h
+    cases h
+  | succ τ ih =>
+    intro b sz g st h
+    have hlast : lastKeyAt evs b (τ + 1) =
+        if allocAt b evs[τ]? then allocKey evs[τ]? else lastKeyAt evs b τ := by
+      unfold lastKeyAt
+      rw [List.range_succ, List.reverse_append]
+      simp only [List.reverse_singleton, List.find?_append, List.find?_cons]
+      by_cases h1 : allocAt b evs[τ]? = true <;> simp [h1]
+    have hstep : (Execution.ofList evs domB dR).cellsAt (τ + 1) b =
+        Execution.cellsStep ((Execution.ofList evs domB dR).event τ)
+          ((Execution.ofList evs domB dR).cellsAt τ) b := rfl
+    rw [hstep] at h
+    have hevE : (Execution.ofList evs domB dR).event τ = evs[τ]? := rfl
+    rw [hevE] at h
+    by_cases halloc : allocAt b evs[τ]? = true
+    · cases hev : evs[τ]? with
+      | none =>
+        simp [allocAt, hev] at halloc
+      | some e =>
+        cases e with
+        | alloc c₁ b₁ s₁ g₁ o₁ l₁ k₁ p₁ du ly shp =>
+          simp only [allocAt, hev] at halloc
+          have hb1 : b₁ = b := by
+            have := decide_eq_true_iff.mp halloc
+            exact this
+          subst hb1
+          simp only [Execution.cellsStep, hev, Option.some.injEq, Prod.mk.injEq, reduceCtorEq, and_true] at h
+          obtain ⟨rfl, rfl, -⟩ := h
+          refine ⟨τ, c₁, o₁, l₁, k₁, p₁, du, ly, shp, by omega, ?_, Or.inl hev⟩
+          rw [hlast]
+          simp [allocAt, hev, allocKey]
+        | allocFresh c₁ b₁ s₁ g₁ o₁ l₁ k₁ p₁ du ly shp cv =>
+          simp only [allocAt, hev] at halloc
+          have hb1 : b₁ = b := by
+            have := decide_eq_true_iff.mp halloc
+            exact this
+          subst hb1
+          simp only [Execution.cellsStep, hev, Option.some.injEq, Prod.mk.injEq, reduceCtorEq, and_true] at h
+          obtain ⟨rfl, rfl, -⟩ := h
+          refine ⟨τ, c₁, o₁, l₁, k₁, p₁, du, ly, shp, by omega, ?_, Or.inr ⟨cv, hev⟩⟩
+          rw [hlast]
+          simp [allocAt, hev, allocKey]
+        | _ => simp [allocAt, hev] at halloc
+    · have hτ : ∃ st', (Execution.ofList evs domB dR).cellsAt τ b = some (sz, g, st') := by
+        cases hev : evs[τ]? with
+        | none =>
+          refine ⟨st, ?_⟩
+          simpa [Execution.cellsStep, hev] using h
+        | some e =>
+          cases e with
+          | alloc c₁ b₁ s₁ g₁ o₁ l₁ k₁ p₁ du ly shp =>
+            by_cases hb1 : b = b₁
+            · subst hb1
+              simp [allocAt, hev] at halloc
+            · refine ⟨st, ?_⟩
+              simpa [Execution.cellsStep, hev, hb1] using h
+          | allocFresh c₁ b₁ s₁ g₁ o₁ l₁ k₁ p₁ du ly shp cv =>
+            by_cases hb1 : b = b₁
+            · subst hb1
+              simp [allocAt, hev] at halloc
+            · refine ⟨st, ?_⟩
+              simpa [Execution.cellsStep, hev, hb1] using h
+          | free c₁ hh d shp =>
+            by_cases hb1 : b = hh.base
+            · cases hcτ : (Execution.ofList evs domB dR).cellsAt τ b with
+              | none =>
+                simp only [Execution.cellsStep, hev, if_pos hb1, hcτ, Option.map_none, reduceCtorEq] at h
+              | some cell =>
+                obtain ⟨sz', g', st'⟩ := cell
+                refine ⟨st', ?_⟩
+                simp only [Execution.cellsStep, hev, if_pos hb1, hcτ, Option.map_some, Option.some.injEq, Prod.mk.injEq] at h
+                obtain ⟨rfl, rfl, -⟩ := h
+                first | exact hcτ | rfl
+            · refine ⟨st, ?_⟩
+              simpa [Execution.cellsStep, hev, hb1] using h
+          | quarantine c₁ hh =>
+            by_cases hb1 : b = hh.base
+            · cases hcτ : (Execution.ofList evs domB dR).cellsAt τ b with
+              | none =>
+                simp only [Execution.cellsStep, hev, if_pos hb1, hcτ, Option.map_none, reduceCtorEq] at h
+              | some cell =>
+                obtain ⟨sz', g', st'⟩ := cell
+                refine ⟨st', ?_⟩
+                simp only [Execution.cellsStep, hev, if_pos hb1, hcτ, Option.map_some, Option.some.injEq, Prod.mk.injEq] at h
+                obtain ⟨rfl, rfl, -⟩ := h
+                first | exact hcτ | rfl
+            · refine ⟨st, ?_⟩
+              simpa [Execution.cellsStep, hev, hb1] using h
+          | revoke c₁ hh =>
+            by_cases hb1 : b = hh.base
+            · cases hcτ : (Execution.ofList evs domB dR).cellsAt τ b with
+              | none =>
+                simp only [Execution.cellsStep, hev, if_pos hb1, hcτ, Option.map_none, reduceCtorEq] at h
+              | some cell =>
+                obtain ⟨sz', g', st'⟩ := cell
+                refine ⟨st', ?_⟩
+                simp only [Execution.cellsStep, hev, if_pos hb1, hcτ, Option.map_some, Option.some.injEq, Prod.mk.injEq] at h
+                obtain ⟨rfl, rfl, -⟩ := h
+                first | exact hcτ | rfl
+            · refine ⟨st, ?_⟩
+              simpa [Execution.cellsStep, hev, hb1] using h
+          | crash =>
+            cases hcτ : (Execution.ofList evs domB dR).cellsAt τ b with
+            | none =>
+              simp only [Execution.cellsStep, hev, hcτ, Option.map_none, reduceCtorEq] at h
+            | some cell =>
+              obtain ⟨sz', g', st'⟩ := cell
+              refine ⟨st', ?_⟩
+              simp only [Execution.cellsStep, hev, hcτ, Option.map_some, Option.some.injEq, Prod.mk.injEq] at h
+              obtain ⟨rfl, rfl, -⟩ := h
+              first | exact hcτ | rfl
+          | _ =>
+            refine ⟨st, ?_⟩
+            simpa [Execution.cellsStep, hev] using h
+      obtain ⟨st', hτ⟩ := hτ
+      obtain ⟨a, c, o, l, k, pp, du, ly, shp, ha, hlk, hev'⟩ := ih b sz g st' hτ
+      refine ⟨a, c, o, l, k, pp, du, ly, shp, by omega, ?_, hev'⟩
+      rw [hlast]
+      simp [halloc, hlk]
+
 /-- Erasures in a reading erase cells created below their index: the creation is unique by
     fresh-generation, and the erased handle's cell was created before the erasure. -/
 theorem eraseCreatedBound_append {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB : Ctx → Nat}
@@ -612,12 +743,12 @@ theorem eraseCreatedBound_append {dom : Ctx → Domain} {dur : Option (Nat × Na
     rw [hpre] at h1
     exact (Option.some.inj h1).symm
   subst hstw
-  obtain ⟨a0, c₀, o₀, l₀, k₀, p₀, du₀, ly₀, shp₀, ha0, hev0⟩ :
-      ∃ a0 c₀ o₀ l₀ k₀ p₀ du₀ ly₀ shp₀, a0 < w ∧
+  obtain ⟨a0, c₀, o₀, l₀, k₀, p₀, du₀, ly₀, shp₀, szc, ha0, hev0⟩ :
+      ∃ a0 c₀ o₀ l₀ k₀ p₀ du₀ ly₀ shp₀ szc, a0 < w ∧
         ((readRun (State.empty dom dur) [] run)[a0]? =
-          some (.alloc c₀ hh.base cell.size hh.gen o₀ l₀ k₀ p₀ du₀ ly₀ shp₀) ∨
+          some (.alloc c₀ hh.base szc hh.gen o₀ l₀ k₀ p₀ du₀ ly₀ shp₀) ∨
          ∃ cv, (readRun (State.empty dom dur) [] run)[a0]? =
-          some (.allocFresh c₀ hh.base cell.size hh.gen o₀ l₀ k₀ p₀ du₀ ly₀ shp₀ cv)) := by
+          some (.allocFresh c₀ hh.base szc hh.gen o₀ l₀ k₀ p₀ du₀ ly₀ shp₀ cv)) := by
     cases hstw2 : run[w] with
     | erase c' via =>
       rw [hstw2] at hstev hms
@@ -626,16 +757,18 @@ theorem eraseCreatedBound_append {dom : Ctx → Domain} {dur : Option (Nat × Na
       obtain ⟨⟨_, cell, hcell, -, hgen⟩, -⟩ := hms
       have hhgen : hh.gen = cell.gen := by
         rw [← hvia]
-        exact hgen.symm
+        exact hgen
       have hhbase : hh.base = via.loc := by
         rw [← hvia]
         rfl
       have hcells : (Execution.ofList (readRun (State.empty dom dur) [] run) domB dur).cellsAt w hh.base =
-          some (cell.size, hh.gen, cell.state) := by
+          some (szc, hh.gen, stc) := by
         rw [cellsAt_after dom domB run w (Nat.le_of_lt hwlen) hh.base, hhbase, hcell]
         simp only [hhgen]
         rfl
-      exact cellsAt_some_creation w hh.base cell.size hh.gen cell.state hcells
+      obtain ⟨a1, c1, o1, l1, k1, p1, du1, ly1, shp1, ha1, -, hev1⟩ :=
+        cellsAt_some_creation w hh.base szc hh.gen stc hcells
+      exact ⟨a1, c1, o1, l1, k1, p1, du1, ly1, shp1, szc, ha1, hev1⟩
     | _ =>
       simp [readStep, hstw2] at hstev
   have hfres : FreshGen (Execution.ofList (readRun (State.empty dom dur) [] run ++
@@ -644,7 +777,7 @@ theorem eraseCreatedBound_append {dom : Ctx → Domain} {dur : Option (Nat × Na
     rwa [readRun_snoc] at h
   have ha0app : ∃ c₁ o₁ l₁ k₁ p₁ du₁ ly₁ shp₁, (Execution.ofList (readRun (State.empty dom dur) [] run ++
         [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r]) domB dur).Created
-      a0 hh.base cell.size hh.gen o₁ l₁ k₁ p₁ := by
+      a0 hh.base szc hh.gen o₁ l₁ k₁ p₁ := by
     rcases hev0 with hev0 | ⟨cv0, hev0⟩
     · exact ⟨c₀, o₀, l₀, k₀, p₀, du₀, ly₀, shp₀, by
         unfold Execution.Created
@@ -657,13 +790,13 @@ theorem eraseCreatedBound_append {dom : Ctx → Domain} {dur : Option (Nat × Na
     by_contra hne2
     rcases hcr with ⟨c₂, du₂, ly₂, shp₂, hev2⟩ | ⟨c₂, du₂, ly₂, shp₂, cv₂, hev2⟩ <;>
       rcases hcr0 with ⟨du₃, ly₃, shp₃, hev3⟩ | ⟨du₃, ly₃, shp₃, cv₃, hev3⟩
-    · exact hfres n a0 c₂ c₁ hh.base size cell.size hh.gen owner o₁ label l₁ kind k₁ purpose p₁ du₂ du₁ ly₂ ly₁ shp₂ shp₁
+    · exact hfres n a0 c₂ c₁ hh.base size szc hh.gen owner o₁ label l₁ kind k₁ purpose p₁ du₂ du₁ ly₂ ly₁ shp₂ shp₁
         (fun _ => 0) (fun _ => 0) hne2 (Or.inl (by rw [← hgen]; exact hev2)) (Or.inl hev3)
-    · exact hfres n a0 c₂ c₁ hh.base size cell.size hh.gen owner o₁ label l₁ kind k₁ purpose p₁ du₂ du₁ ly₂ ly₁ shp₂ shp₁
+    · exact hfres n a0 c₂ c₁ hh.base size szc hh.gen owner o₁ label l₁ kind k₁ purpose p₁ du₂ du₁ ly₂ ly₁ shp₂ shp₁
         (fun _ => 0) cv₃ hne2 (Or.inl (by rw [← hgen]; exact hev2)) (Or.inr hev3)
-    · exact hfres n a0 c₂ c₁ hh.base size cell.size hh.gen owner o₁ label l₁ kind k₁ purpose p₁ du₂ du₁ ly₂ ly₁ shp₂ shp₁
+    · exact hfres n a0 c₂ c₁ hh.base size szc hh.gen owner o₁ label l₁ kind k₁ purpose p₁ du₂ du₁ ly₂ ly₁ shp₂ shp₁
         cv₂ (fun _ => 0) hne2 (Or.inr (by rw [← hgen]; exact hev2)) (Or.inl hev3)
-    · exact hfres n a0 c₂ c₁ hh.base size cell.size hh.gen owner o₁ label l₁ kind k₁ purpose p₁ du₂ du₁ ly₂ ly₁ shp₂ shp₁
+    · exact hfres n a0 c₂ c₁ hh.base size szc hh.gen owner o₁ label l₁ kind k₁ purpose p₁ du₂ du₁ ly₂ ly₁ shp₂ shp₁
         cv₂ cv₃ hne2 (Or.inr (by rw [← hgen]; exact hev2)) (Or.inr hev3)
   omega
 
@@ -671,7 +804,7 @@ theorem eraseCreatedBound_append {dom : Ctx → Domain} {dur : Option (Nat × Na
     device context created, as recorded in A. -/
 theorem resetZeroes_iff_devCell {s : State} {pre : List Ev} {d l : Nat} (hvis : VisInv s pre) :
     resetZeroes pre d l pre.length = true ↔
-    ∃ b cell, b ≤ l ∧ s.cells b = some cell ∧ s.creator b cell.gen = d ∧ l < b + cell.size := by
+    ∃ b cell, b ≤ l ∧ s.cells b = some cell ∧ s.creator b cell.gen = d ∧ l < b + szc := by
   unfold resetZeroes
   constructor
   · intro h
@@ -680,7 +813,7 @@ theorem resetZeroes_iff_devCell {s : State} {pre : List Ev} {d l : Nat} (hvis : 
       have := List.mem_range.mp hbmem
       omega
     have hcr : lastCreationAt pre b pre.length =
-        (s.cells b).map (fun cell => (s.creator b cell.gen, cell.size)) := (hvis.creator b).symm
+        (s.cells b).map (fun cell => (s.creator b cell.gen, szc)) := (hvis.creator b).symm
     cases hc : s.cells b with
     | none =>
       rw [hc] at hcr
@@ -696,7 +829,7 @@ theorem resetZeroes_iff_devCell {s : State} {pre : List Ev} {d l : Nat} (hvis : 
   · rintro ⟨b, cell, hb1, hc, hcd, hlt⟩
     apply List.any_eq_true.mpr
     refine ⟨b, List.mem_range.mpr (by omega), ?_⟩
-    have hcr : lastCreationAt pre b pre.length = some (s.creator b cell.gen, cell.size) := by
+    have hcr : lastCreationAt pre b pre.length = some (s.creator b cell.gen, szc) := by
       have h := hvis.creator b
       rw [hc] at h
       simpa using h.symm

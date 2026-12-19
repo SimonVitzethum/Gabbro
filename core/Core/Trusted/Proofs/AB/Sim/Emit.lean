@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.AB.Sim.Values
+public import Core.Trusted.Proofs.AB.Sim.FreshFree
 
 /-
   A step of a context of A that records a step, other than a stop, is a step of B that emits the reading of
@@ -47,137 +48,6 @@ theorem distinct_map_toHandle (l : List Cap) : distinct (l.map toHandle) = (dist
     subst h1 h2 h3
     rfl) l
 
-
-/-- A recorded cell was created by the last allocation at its base before the current index. -/
-theorem cellsAt_some_creation {evs : List Ev} {domB : Ctx → Nat} :
-    ∀ τ b sz g st, (Execution.ofList evs domB dR).cellsAt τ b = some (sz, g, st) →
-    ∃ a c o l k p du ly shp, a < τ ∧ lastKeyAt evs b τ = some (l, o, k) ∧
-      (evs[a]? = some (.alloc c b sz g o l k p du ly shp) ∨
-       ∃ cv, evs[a]? = some (.allocFresh c b sz g o l k p du ly shp cv)) := by
-  intro τ
-  induction τ with
-  | zero =>
-    intro b sz g st h
-    cases h
-  | succ τ ih =>
-    intro b sz g st h
-    have hlast : lastKeyAt evs b (τ + 1) =
-        if allocAt b evs[τ]? then allocKey evs[τ]? else lastKeyAt evs b τ := by
-      unfold lastKeyAt
-      rw [List.range_succ, List.reverse_append]
-      simp only [List.reverse_singleton, List.find?_append, List.find?_cons]
-      by_cases h1 : allocAt b evs[τ]? = true <;> simp [h1]
-    have hstep : (Execution.ofList evs domB dR).cellsAt (τ + 1) b =
-        Execution.cellsStep ((Execution.ofList evs domB dR).event τ)
-          ((Execution.ofList evs domB dR).cellsAt τ) b := rfl
-    rw [hstep] at h
-    have hevE : (Execution.ofList evs domB dR).event τ = evs[τ]? := rfl
-    rw [hevE] at h
-    by_cases halloc : allocAt b evs[τ]? = true
-    · cases hev : evs[τ]? with
-      | none =>
-        simp [allocAt, hev] at halloc
-      | some e =>
-        cases e with
-        | alloc c₁ b₁ s₁ g₁ o₁ l₁ k₁ p₁ du ly shp =>
-          simp only [allocAt, hev] at halloc
-          have hb1 : b₁ = b := by
-            have := decide_eq_true_iff.mp halloc
-            exact this
-          subst hb1
-          simp only [Execution.cellsStep, hev, Option.some.injEq, Prod.mk.injEq, reduceCtorEq, and_true] at h
-          obtain ⟨rfl, rfl, -⟩ := h
-          refine ⟨τ, c₁, o₁, l₁, k₁, p₁, du, ly, shp, by omega, ?_, Or.inl hev⟩
-          rw [hlast]
-          simp [allocAt, hev, allocKey]
-        | allocFresh c₁ b₁ s₁ g₁ o₁ l₁ k₁ p₁ du ly shp cv =>
-          simp only [allocAt, hev] at halloc
-          have hb1 : b₁ = b := by
-            have := decide_eq_true_iff.mp halloc
-            exact this
-          subst hb1
-          simp only [Execution.cellsStep, hev, Option.some.injEq, Prod.mk.injEq, reduceCtorEq, and_true] at h
-          obtain ⟨rfl, rfl, -⟩ := h
-          refine ⟨τ, c₁, o₁, l₁, k₁, p₁, du, ly, shp, by omega, ?_, Or.inr ⟨cv, hev⟩⟩
-          rw [hlast]
-          simp [allocAt, hev, allocKey]
-        | _ => simp [allocAt, hev] at halloc
-    · have hτ : ∃ st', (Execution.ofList evs domB dR).cellsAt τ b = some (sz, g, st') := by
-        cases hev : evs[τ]? with
-        | none =>
-          refine ⟨st, ?_⟩
-          simpa [Execution.cellsStep, hev] using h
-        | some e =>
-          cases e with
-          | alloc c₁ b₁ s₁ g₁ o₁ l₁ k₁ p₁ du ly shp =>
-            by_cases hb1 : b = b₁
-            · subst hb1
-              simp [allocAt, hev] at halloc
-            · refine ⟨st, ?_⟩
-              simpa [Execution.cellsStep, hev, hb1] using h
-          | allocFresh c₁ b₁ s₁ g₁ o₁ l₁ k₁ p₁ du ly shp cv =>
-            by_cases hb1 : b = b₁
-            · subst hb1
-              simp [allocAt, hev] at halloc
-            · refine ⟨st, ?_⟩
-              simpa [Execution.cellsStep, hev, hb1] using h
-          | free c₁ hh d shp =>
-            by_cases hb1 : b = hh.base
-            · cases hcτ : (Execution.ofList evs domB dR).cellsAt τ b with
-              | none =>
-                simp only [Execution.cellsStep, hev, if_pos hb1, hcτ, Option.map_none, reduceCtorEq] at h
-              | some cell =>
-                obtain ⟨sz', g', st'⟩ := cell
-                refine ⟨st', ?_⟩
-                simp only [Execution.cellsStep, hev, if_pos hb1, hcτ, Option.map_some, Option.some.injEq, Prod.mk.injEq] at h
-                obtain ⟨rfl, rfl, -⟩ := h
-                first | exact hcτ | rfl
-            · refine ⟨st, ?_⟩
-              simpa [Execution.cellsStep, hev, hb1] using h
-          | quarantine c₁ hh =>
-            by_cases hb1 : b = hh.base
-            · cases hcτ : (Execution.ofList evs domB dR).cellsAt τ b with
-              | none =>
-                simp only [Execution.cellsStep, hev, if_pos hb1, hcτ, Option.map_none, reduceCtorEq] at h
-              | some cell =>
-                obtain ⟨sz', g', st'⟩ := cell
-                refine ⟨st', ?_⟩
-                simp only [Execution.cellsStep, hev, if_pos hb1, hcτ, Option.map_some, Option.some.injEq, Prod.mk.injEq] at h
-                obtain ⟨rfl, rfl, -⟩ := h
-                first | exact hcτ | rfl
-            · refine ⟨st, ?_⟩
-              simpa [Execution.cellsStep, hev, hb1] using h
-          | revoke c₁ hh =>
-            by_cases hb1 : b = hh.base
-            · cases hcτ : (Execution.ofList evs domB dR).cellsAt τ b with
-              | none =>
-                simp only [Execution.cellsStep, hev, if_pos hb1, hcτ, Option.map_none, reduceCtorEq] at h
-              | some cell =>
-                obtain ⟨sz', g', st'⟩ := cell
-                refine ⟨st', ?_⟩
-                simp only [Execution.cellsStep, hev, if_pos hb1, hcτ, Option.map_some, Option.some.injEq, Prod.mk.injEq] at h
-                obtain ⟨rfl, rfl, -⟩ := h
-                first | exact hcτ | rfl
-            · refine ⟨st, ?_⟩
-              simpa [Execution.cellsStep, hev, hb1] using h
-          | crash =>
-            cases hcτ : (Execution.ofList evs domB dR).cellsAt τ b with
-            | none =>
-              simp only [Execution.cellsStep, hev, hcτ, Option.map_none, reduceCtorEq] at h
-            | some cell =>
-              obtain ⟨sz', g', st'⟩ := cell
-              refine ⟨st', ?_⟩
-              simp only [Execution.cellsStep, hev, hcτ, Option.map_some, Option.some.injEq, Prod.mk.injEq] at h
-              obtain ⟨rfl, rfl, -⟩ := h
-              first | exact hcτ | rfl
-          | _ =>
-            refine ⟨st, ?_⟩
-            simpa [Execution.cellsStep, hev] using h
-      obtain ⟨st', hτ⟩ := hτ
-      obtain ⟨a, c, o, l, k, pp, du, ly, shp, ha, hlk, hev'⟩ := ih b sz g st' hτ
-      refine ⟨a, c, o, l, k, pp, du, ly, shp, by omega, ?_, hev'⟩
-      rw [hlast]
-      simp [halloc, hlk]
 
 /-- A fresh creation that does not keep its contents (`State.keeps` false in A) is not a keeping
     creation over B either: the previous cell at its base, if the durable region is recreated exactly,
