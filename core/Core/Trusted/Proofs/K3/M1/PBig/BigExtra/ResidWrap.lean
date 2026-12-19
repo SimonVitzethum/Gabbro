@@ -67,7 +67,7 @@ theorem pBig_wrap_converges {M : CodeModel} (hM : M.elaborate = elaborateText)
     rcases hfX with ⟨d, rd, h1⟩ | ⟨cell, w, h1⟩ | hfX
     · cases h1
     · cases h1
-    · obtain ⟨-, -, -, ⟨dcell, hcellD, -, -, hliveD, -⟩, -, -⟩ := pBig_wrap_formX hfX
+    · obtain ⟨-, -, -, ⟨dcell, hcellD, -, -, hliveD, -⟩, -, -⟩ := pBig_wrap_formX (pBigFormXR_to_formX hfX (by intro c' d' hcon; cases hcon))
       exact ⟨dcell, hcellD, hliveD⟩
   obtain ⟨dcell, hcellD, hliveD⟩ := hdcell
   obtain ⟨t1, u1, u1m, e1, off1, he1, hr1, hu1, hstep1, hoff1, hlen1, hlen2, hkoff1, htail1⟩ :=
