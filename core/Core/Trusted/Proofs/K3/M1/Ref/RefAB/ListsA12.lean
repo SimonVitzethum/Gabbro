@@ -42,9 +42,12 @@ theorem r28_textOk : ∀ s ∈ r28S, StmtTextOk s := by
   rcases h2 with h | h
   · subst h
     exact stmtTextOk_const
-  · have h3 := List.mem_singleton.mp h
-    subst h3
-    exact stmtTextOk_send_none
+  · have h3 := List.mem_cons.mp h
+    rcases h3 with rfl | h3
+    · exact stmtTextOk_send_none
+    · have hStop := List.mem_singleton.mp h3
+      subst hStop
+      exact stmtTextOk_stop
 
 theorem r28_decls : DeclsWellFormed r28 := by
   refine declsWellFormed_printTextOf r28_declPrintable r28_textOk r28_ne
@@ -76,9 +79,12 @@ theorem r28_wellFormed : WellFormedText r28 := by
     rcases h2 with h | h
     · subst h
       rcases hst with h | ⟨r, h⟩ <;> cases h
-    · have h3 := List.mem_singleton.mp h
-      subst h3
-      rcases hst with h | ⟨r, h⟩ <;> cases h
+    · have h3 := List.mem_cons.mp h
+      rcases h3 with rfl | h3
+      · rcases hst with h | ⟨r, h⟩ <;> cases h
+      · have hStop := List.mem_singleton.mp h3
+        subst hStop
+        rcases hst with h | ⟨r, h⟩ <;> cases h
   · intro c l hl
     simp only [r28D, List.mem_singleton, List.not_mem_nil, or_false] at hl
     exact absurd hl (by simp only [reduceCtorEq, not_false_eq_true])
