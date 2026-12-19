@@ -46,7 +46,7 @@ theorem k3m1_nv485_big_alloc {M : CodeModel} (hM : M.elaborate = elaborateText)
   have hfit : (2 * L.length + 2) * 512 ≤ 2 ^ 64 := by
     have hlen22 : 2 * L.length + 2 ≤ 36 :=
       (Nat.add_le_add_right (Nat.mul_le_mul_left 2 hlen) 2).trans
-        (by omega)
+        (by rw [pBigBase_eq])
     have hle1 : (2 * L.length + 2) * 512 ≤ 36 * 512 :=
       Nat.mul_le_mul hlen22 (le_refl 512)
     have hle2 : (36 : Nat) * 512 ≤ 64 * 512 :=
