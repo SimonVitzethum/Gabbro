@@ -320,8 +320,6 @@ theorem word_lt_take {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Domain
             exact (exec_state_lt hx hword0 hdurable0 (fun q => hreg0 c q)).1 l
           · simp only [State.after, List.foldl_cons, List.foldl_nil, Step.apply]
             exact (exec_state_lt hx hword0 hdurable0 (fun q => hreg0 c q)).1 l
-          · simp only [State.after, List.foldl_cons, List.foldl_nil, Step.apply]
-            exact (exec_state_lt hx hword0 hdurable0 (fun q => hreg0 c q)).1 l
       | @env r' ho =>
         simp only [CEv.emit, List.length_cons, List.length_nil] at hi
         interval_cases i
@@ -360,7 +358,8 @@ theorem word_lt_take {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Domain
       have htake : (emitted CEv.emit (e :: es)).take i =
           CEv.emit e ++ (emitted CEv.emit es).take (i - (CEv.emit e).length) := by
         simp only [emitted, List.flatMap_cons]
-        exact List.take_append_of_le_length (by omega)
+        apply List.take_append_of_le_length
+        omega
       have happ : u₀.ref.after (CEv.emit e ++ (emitted CEv.emit es).take (i - (CEv.emit e).length)) =
           (u₀.ref.after (CEv.emit e)).after ((emitted CEv.emit es).take (i - (CEv.emit e).length)) := by
         simp only [State.after, List.foldl_append]
@@ -371,21 +370,20 @@ theorem word_lt_take {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Domain
 read, write or register setting, a copy out, a physical observation and a restore each come
 from their guarded step, with the guard's bounds. -/
 theorem emitted_und_bounds {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Domain} :
-    ∀ {u₀ es u}, ReachesBy (CStep code decl hw) u₀ es u → ∀ i r,
+    ∀ {u₀ es u}, ReachesBy (CStep code decl hw) u₀ es u → ∀ i (r : Step),
       (emitted CEv.emit es)[i]? = some r →
-      (∀ l, r = .undRead l → hw.noUndeclaredAccess = false) ∧
-      (∀ l v, r = .undWrite l v → hw.noUndeclaredAccess = false ∧ v < 2 ^ 64) ∧
-      (∀ c pc r' v cap npc, r = .undReg c pc r' v cap npc →
+      (∀ l, r = Step.undRead l → hw.noUndeclaredAccess = false) ∧
+      (∀ l v, r = Step.undWrite l v → hw.noUndeclaredAccess = false ∧ v < 2 ^ 64) ∧
+      (∀ c pc r' v cap npc, r = Step.undReg c pc r' v cap npc →
         hw.noUndeclaredAccess = false ∧ decl.outside c = false ∧ v < 2 ^ 64 ∧ npc < 2 ^ 64 ∧ r' < 64) ∧
-      (∀ l, r = .copyOut l → hw.residentPrivate = false) ∧
-      (∀ l, r = .physObs l → hw.noPhysicalObservation = false) ∧
-      (∀ snap, r = .restore snap → hw.noRestore = false) := by
+      (∀ l, r = Step.copyOut l → hw.residentPrivate = false) ∧
+      (∀ l, r = Step.physObs l → hw.noPhysicalObservation = false) ∧
+      (∀ snap, r = Step.restore snap → hw.noRestore = false) := by
   intro u₀ es u hreach
   induction hreach with
   | refl =>
     intro i r hr
-    simp only [emitted, List.flatMap_nil, List.getElem?_nil] at hr
-    cases hr
+    simp only [emitted, List.flatMap_nil, List.getElem?_nil, reduceCtorEq] at hr
   | @cons u₀ u₁ u₂ e es hst _ ih =>
     intro i r hr
     by_cases hi : i < (CEv.emit e).length
