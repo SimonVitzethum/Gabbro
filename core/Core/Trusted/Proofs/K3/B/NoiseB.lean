@@ -15,7 +15,7 @@ open Gabbro.Core.IdealRun
 
 /-- The events of context `0` in the noise execution, with their indices. -/
 theorem xNoise_eventsOf_zero :
-    xNoise.EventsOf 0 [(0, sendEvN), (2, tickEvN), (3, touchEvN)] := by
+    xNoise.EventsOf 0 [(0, tickEvN), (1, touchEvN), (2, sendEvN), (4, tickEvN), (5, touchEvN)] := by
   have hpo : ∀ {a b : Nat} {ea eb : Ev}, a < b → evsNoise[a]? = some ea →
       evsNoise[b]? = some eb → ea.ctx = eb.ctx → ea.ofHw = false → eb.ofHw = false →
       Hb xNoise a b := by
@@ -23,58 +23,73 @@ theorem xNoise_eventsOf_zero :
     exact Hb.po ⟨hlt, ea, eb, ha, hb, hctx, hfa, hfb⟩
   refine ⟨?_, ?_, ?_⟩
   · intro i e hi hdisj
-    have hi4 : i < 4 := (List.getElem_of_getElem? hi).1
+    have hi6 : i < 6 := (List.getElem_of_getElem? hi).1
     have hc := evsNoise_cases hi
     rcases hc with rfl | rfl | rfl | rfl
     · interval_cases i
-      · exact List.mem_cons_self
-      · rw [show xNoise.event 1 = some noiseEvN from rfl] at hi
+      · rw [show xNoise.event 0 = some tickEvN from rfl] at hi
         cases hi
-      · rw [show xNoise.event 2 = some tickEvN from rfl] at hi
+      · rw [show xNoise.event 1 = some touchEvN from rfl] at hi
         cases hi
-      · rw [show xNoise.event 3 = some touchEvN from rfl] at hi
+      · exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)
+      · rw [show xNoise.event 3 = some noiseEvN from rfl] at hi
+        cases hi
+      · rw [show xNoise.event 4 = some tickEvN from rfl] at hi
+        cases hi
+      · rw [show xNoise.event 5 = some touchEvN from rfl] at hi
         cases hi
     · rcases hdisj with ⟨-, hofw⟩ | hcr
       · simp only [noiseEvN, Ev.ofHw, reduceCtorEq] at hofw
       · simp only [noiseEvN, reduceCtorEq] at hcr
     · interval_cases i
-      · rw [show xNoise.event 0 = some sendEvN from rfl] at hi
+      · exact List.mem_cons_self
+      · rw [show xNoise.event 1 = some touchEvN from rfl] at hi
         cases hi
-      · rw [show xNoise.event 1 = some noiseEvN from rfl] at hi
+      · rw [show xNoise.event 2 = some sendEvN from rfl] at hi
         cases hi
-      · exact List.mem_cons_of_mem _ List.mem_cons_self
-      · rw [show xNoise.event 3 = some touchEvN from rfl] at hi
+      · rw [show xNoise.event 3 = some noiseEvN from rfl] at hi
+        cases hi
+      · exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+          (List.mem_cons_of_mem _ List.mem_cons_self))
+      · rw [show xNoise.event 5 = some touchEvN from rfl] at hi
         cases hi
     · interval_cases i
-      · rw [show xNoise.event 0 = some sendEvN from rfl] at hi
+      · rw [show xNoise.event 0 = some tickEvN from rfl] at hi
         cases hi
-      · rw [show xNoise.event 1 = some noiseEvN from rfl] at hi
+      · exact List.mem_cons_of_mem _ List.mem_cons_self
+      · rw [show xNoise.event 2 = some sendEvN from rfl] at hi
         cases hi
-      · rw [show xNoise.event 2 = some tickEvN from rfl] at hi
+      · rw [show xNoise.event 3 = some noiseEvN from rfl] at hi
         cases hi
-      · exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)
+      · rw [show xNoise.event 4 = some tickEvN from rfl] at hi
+        cases hi
+      · exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+          (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)))
   · intro p hp
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hp
-    rcases hp with rfl | rfl | rfl
-    · exact ⟨rfl, Or.inl ⟨rfl, rfl⟩⟩
-    · exact ⟨rfl, Or.inl ⟨rfl, rfl⟩⟩
-    · exact ⟨rfl, Or.inl ⟨rfl, rfl⟩⟩
+    rcases hp with rfl | rfl | rfl | rfl | rfl <;> exact ⟨rfl, Or.inl ⟨rfl, rfl⟩⟩
   · apply List.Pairwise.cons
     · intro p hp
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hp
-      rcases hp with rfl | rfl
-      · exact hpo (by omega) rfl rfl rfl rfl rfl
-      · exact hpo (by omega) rfl rfl rfl rfl rfl
+      rcases hp with rfl | rfl | rfl | rfl <;> exact hpo (by omega) rfl rfl rfl rfl rfl
     · apply List.Pairwise.cons
       · intro p hp
-        simp only [List.mem_singleton, List.not_mem_nil, or_false] at hp
-        subst hp
-        exact hpo (by omega) rfl rfl rfl rfl rfl
-      · exact List.Pairwise.cons (fun a ha => absurd ha List.not_mem_nil) List.Pairwise.nil
+        simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hp
+        rcases hp with rfl | rfl | rfl <;> exact hpo (by omega) rfl rfl rfl rfl rfl
+      · apply List.Pairwise.cons
+        · intro p hp
+          simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hp
+          rcases hp with rfl | rfl <;> exact hpo (by omega) rfl rfl rfl rfl rfl
+        · apply List.Pairwise.cons
+          · intro p hp
+            simp only [List.mem_singleton, List.not_mem_nil, or_false] at hp
+            subst hp
+            exact hpo (by omega) rfl rfl rfl rfl rfl
+          · exact List.Pairwise.cons (fun a ha => absurd ha List.not_mem_nil) List.Pairwise.nil
 
 /-- The events of context `0` in the plain execution, with their indices. -/
 theorem xPlain_eventsOf_zero :
-    xPlain.EventsOf 0 [(0, sendEvN), (1, tickEvN), (2, touchEvN)] := by
+    xPlain.EventsOf 0 [(0, tickEvN), (1, touchEvN), (2, sendEvN), (3, tickEvN), (4, touchEvN)] := by
   have hpo : ∀ {a b : Nat} {ea eb : Ev}, a < b → evsPlain[a]? = some ea →
       evsPlain[b]? = some eb → ea.ctx = eb.ctx → ea.ofHw = false → eb.ofHw = false →
       Hb xPlain a b := by
@@ -82,48 +97,63 @@ theorem xPlain_eventsOf_zero :
     exact Hb.po ⟨hlt, ea, eb, ha, hb, hctx, hfa, hfb⟩
   refine ⟨?_, ?_, ?_⟩
   · intro i e hi hdisj
-    have hi3 : i < 3 := (List.getElem_of_getElem? hi).1
+    have hi5 : i < 5 := (List.getElem_of_getElem? hi).1
     have hc := evsPlain_cases hi
     rcases hc with rfl | rfl | rfl | rfl
     · interval_cases i
-      · exact List.mem_cons_self
-      · rw [show xPlain.event 1 = some tickEvN from rfl] at hi
+      · rw [show xPlain.event 0 = some tickEvN from rfl] at hi
         cases hi
-      · rw [show xPlain.event 2 = some touchEvN from rfl] at hi
+      · rw [show xPlain.event 1 = some touchEvN from rfl] at hi
+        cases hi
+      · exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)
+      · rw [show xPlain.event 3 = some tickEvN from rfl] at hi
+        cases hi
+      · rw [show xPlain.event 4 = some touchEvN from rfl] at hi
         cases hi
     · rcases hdisj with ⟨-, hofw⟩ | hcr
       · simp only [noiseEvN, Ev.ofHw, reduceCtorEq] at hofw
       · simp only [noiseEvN, reduceCtorEq] at hcr
     · interval_cases i
-      · rw [show xPlain.event 0 = some sendEvN from rfl] at hi
+      · exact List.mem_cons_self
+      · rw [show xPlain.event 1 = some touchEvN from rfl] at hi
         cases hi
-      · exact List.mem_cons_of_mem _ List.mem_cons_self
-      · rw [show xPlain.event 2 = some touchEvN from rfl] at hi
+      · rw [show xPlain.event 2 = some sendEvN from rfl] at hi
+        cases hi
+      · exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+          (List.mem_cons_of_mem _ List.mem_cons_self))
+      · rw [show xPlain.event 4 = some touchEvN from rfl] at hi
         cases hi
     · interval_cases i
-      · rw [show xPlain.event 0 = some sendEvN from rfl] at hi
+      · rw [show xPlain.event 0 = some tickEvN from rfl] at hi
         cases hi
-      · rw [show xPlain.event 1 = some tickEvN from rfl] at hi
+      · exact List.mem_cons_of_mem _ List.mem_cons_self
+      · rw [show xPlain.event 2 = some sendEvN from rfl] at hi
         cases hi
-      · exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)
+      · rw [show xPlain.event 3 = some tickEvN from rfl] at hi
+        cases hi
+      · exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+          (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)))
   · intro p hp
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hp
-    rcases hp with rfl | rfl | rfl
-    · exact ⟨rfl, Or.inl ⟨rfl, rfl⟩⟩
-    · exact ⟨rfl, Or.inl ⟨rfl, rfl⟩⟩
-    · exact ⟨rfl, Or.inl ⟨rfl, rfl⟩⟩
+    rcases hp with rfl | rfl | rfl | rfl | rfl <;> exact ⟨rfl, Or.inl ⟨rfl, rfl⟩⟩
   · apply List.Pairwise.cons
     · intro p hp
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hp
-      rcases hp with rfl | rfl
-      · exact hpo (by omega) rfl rfl rfl rfl rfl
-      · exact hpo (by omega) rfl rfl rfl rfl rfl
+      rcases hp with rfl | rfl | rfl | rfl <;> exact hpo (by omega) rfl rfl rfl rfl rfl
     · apply List.Pairwise.cons
       · intro p hp
-        simp only [List.mem_singleton, List.not_mem_nil, or_false] at hp
-        subst hp
-        exact hpo (by omega) rfl rfl rfl rfl rfl
-      · exact List.Pairwise.cons (fun a ha => absurd ha List.not_mem_nil) List.Pairwise.nil
+        simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hp
+        rcases hp with rfl | rfl | rfl <;> exact hpo (by omega) rfl rfl rfl rfl rfl
+      · apply List.Pairwise.cons
+        · intro p hp
+          simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hp
+          rcases hp with rfl | rfl <;> exact hpo (by omega) rfl rfl rfl rfl rfl
+        · apply List.Pairwise.cons
+          · intro p hp
+            simp only [List.mem_singleton, List.not_mem_nil, or_false] at hp
+            subst hp
+            exact hpo (by omega) rfl rfl rfl rfl rfl
+          · exact List.Pairwise.cons (fun a ha => absurd ha List.not_mem_nil) List.Pairwise.nil
 
 /-- A hardware choice satisfying the rows of `p0`, unit durations and touches, one timing cell,
     and the outside touching every timing cell. -/
@@ -158,121 +188,283 @@ theorem hwNoise_erfuellbar : ∃ h : Hw, M0.rowsHold p0 h ∧
   · show h.blindHost = ((S.osCatalogue (osOfText p0)).map fun c => c.io.blind).getD false
     rw [p0_blind_false]
 
-/-- The thread of context `0` for the noise execution: the send instruction, its tick at index `2`
-    (the noise at index `1` sets another timing cell, so the cell state the tick requires is the
-    initial `0`), and its touch. -/
+/-- The thread of context `0` for the noise execution: the write instruction and its tick and
+    touch, then the send, the noise at index `3` (on another timing cell, so the cell state the
+    send's tick at index `4` requires is still `0`), its tick and its touch. -/
 theorem threadNoise {hw : Hw} (hdur : ∀ ins w v, hw.dur ins w v = 1)
     (htouch : ∀ w ins t, hw.touch w ins t = 0) (tcell : ∀ d, hw.timingCell d = 0) :
     Thread xNoise (M0.code p0) hw 0 (TCtl.init (M0.code p0) 0)
-      [(0, sendEvN), (2, tickEvN), (3, touchEvN)] := by
+      [(0, tickEvN), (1, touchEvN), (2, sendEvN), (4, tickEvN), (5, touchEvN)] := by
   have hpc : (TCtl.init (M0.code p0) 0).pc = 3 := p0_code_entry 0
-  have hinstr : (M0.code p0).instr (TCtl.init (M0.code p0) 0).pc =
-      some (.send 0 0 0 0 false none) := by
+  have hinstrC : (M0.code p0).instr (TCtl.init (M0.code p0) 0).pc =
+      some (.const 0 0) := by
     rw [hpc, p0_code_instr]
     simp only [↓reduceIte]
+  have hdomC : xNoise.DomainAt 0
+      (nextIndex xNoise [(0, tickEvN), (1, touchEvN), (2, sendEvN), (4, tickEvN), (5, touchEvN)]) 0 :=
+    mem4_domainAt_zero (fun i e hi => evsNoise_cases hi) _
+  have hpc1 : (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+      (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next.pc = 4 := by
+    show (TCtl.init (M0.code p0) 0).pc + 1 = 4
+    rw [hpc]
+  have hinstrS : (M0.code p0).instr
+        ((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+          (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next).pc =
+      some (.send 0 0 0 0 false none) := by
+    rw [hpc1, p0_code_instr]
+    simp only [show ¬ ((4 : Nat) = 3) by omega, ↓reduceIte, ↓reduceIte]
   have hemits : Emits xNoise hw (fun ins' => hw.dur ins' 0
-        ((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt |>.view ins')) 0 0
-      ((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt)
+        (((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+          (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next.atJoin
+          (M0.code p0).joinAt).view ins')) 0 2
+      ((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+        (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next.atJoin
+        (M0.code p0).joinAt)
       (.send 0 0 0 0 false none) sendEvN
-      ((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).next :=
+      ((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+        (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next.atJoin
+        (M0.code p0).joinAt).next :=
     Emits.send 0 0 0 0 false none none rfl
-  have hdom : xNoise.DomainAt 0 0 0 := mem4_domainAt_zero (fun i e hi => evsNoise_cases hi) 0
+  have hdomS : xNoise.DomainAt 0 2 0 := mem4_domainAt_zero (fun i e hi => evsNoise_cases hi) 2
   have hrest : Thread xNoise (M0.code p0) hw 0
-      { ((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).next with
+      { (((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+          (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next.atJoin
+          (M0.code p0).joinAt).next) with
         owed := some ⟨.send 0 0 0 0 false none,
-          (TCtl.init (M0.code p0) 0).view (.send 0 0 0 0 false none),
-          (TCtl.init (M0.code p0) 0).touchOf
-            ((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).next
-            (.send 0 0 0 0 false none), hw.timingCell 0, 0, false⟩ }
-      [(2, tickEvN), (3, touchEvN)] := by
-    have hu : xNoise.uarchAt 2 (hw.timingCell 0) = 0 := by
+          ((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+            (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next).view
+            (.send 0 0 0 0 false none),
+          ((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+            (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next).touchOf
+            (((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+              (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next.atJoin
+              (M0.code p0).joinAt).next) (.send 0 0 0 0 false none), hw.timingCell 0, 0, false⟩ }
+      [(4, tickEvN), (5, touchEvN)] := by
+    have hu : xNoise.uarchAt 4 (hw.timingCell 0) = 0 := by
       rw [tcell 0]
       rfl
     have htick : Thread xNoise (M0.code p0) hw 0
-        { ((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).next with
+        { (((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+            (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next.atJoin
+            (M0.code p0).joinAt).next) with
           owed := some ⟨.send 0 0 0 0 false none,
-            (TCtl.init (M0.code p0) 0).view (.send 0 0 0 0 false none),
-            (TCtl.init (M0.code p0) 0).touchOf
-              ((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).next
-              (.send 0 0 0 0 false none), hw.timingCell 0, 0, true⟩ }
-        [(3, touchEvN)] := by
+            ((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+              (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next).view
+              (.send 0 0 0 0 false none),
+            ((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+              (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next).touchOf
+              (((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+                (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next.atJoin
+                (M0.code p0).joinAt).next) (.send 0 0 0 0 false none), hw.timingCell 0, 0, true⟩ }
+        [(5, touchEvN)] := by
       rw [show touchEvN = .touch 0 (hw.timingCell 0)
-          (hw.touch (xNoise.uarchAt 3 (hw.timingCell 0)) (.send 0 0 0 0 false none)
-            ((TCtl.init (M0.code p0) 0).touchOf
-              ((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).next
-              (.send 0 0 0 0 false none))) from by
+          (hw.touch (xNoise.uarchAt 5 (hw.timingCell 0)) (.send 0 0 0 0 false none)
+            (((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+              (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next).touchOf
+              (((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+                (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next.atJoin
+                (M0.code p0).joinAt).next) (.send 0 0 0 0 false none))) from by
         simp only [touchEvN, tcell 0, htouch]]
       exact @Thread.touch xNoise (M0.code p0) hw 0 _ ⟨.send 0 0 0 0 false none,
-            (TCtl.init (M0.code p0) 0).view (.send 0 0 0 0 false none),
-            (TCtl.init (M0.code p0) 0).touchOf
-              ((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).next
-              (.send 0 0 0 0 false none), hw.timingCell 0, 0, true⟩ 3 [] rfl rfl (Thread.done _)
+            ((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+              (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next).view
+              (.send 0 0 0 0 false none),
+            ((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+              (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next).touchOf
+              (((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+                (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next.atJoin
+                (M0.code p0).joinAt).next) (.send 0 0 0 0 false none), hw.timingCell 0, 0, true⟩
+            5 [] rfl rfl (Thread.done _)
     rw [show tickEvN = .tick 0 (hw.dur (.send 0 0 0 0 false none) 0
-        ((TCtl.init (M0.code p0) 0).view (.send 0 0 0 0 false none))) false from by
+        (((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+          (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next).view
+          (.send 0 0 0 0 false none))) false from by
       simp only [tickEvN, hdur]]
     exact @Thread.tick xNoise (M0.code p0) hw 0 _ ⟨.send 0 0 0 0 false none,
-            (TCtl.init (M0.code p0) 0).view (.send 0 0 0 0 false none),
-            (TCtl.init (M0.code p0) 0).touchOf
-              ((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).next
-              (.send 0 0 0 0 false none), hw.timingCell 0, 0, false⟩ 2 [(3, touchEvN)] rfl rfl hu htick
-  exact Thread.emit 0 0 rfl hinstr hemits hdom hrest
+            ((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+              (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next).view
+              (.send 0 0 0 0 false none),
+            ((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+              (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next).touchOf
+              (((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+                (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next.atJoin
+                (M0.code p0).joinAt).next) (.send 0 0 0 0 false none), hw.timingCell 0, 0, false⟩
+            4 [(5, touchEvN)] rfl rfl hu htick
+  have hsend : Thread xNoise (M0.code p0) hw 0
+      ((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+        (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next
+      [(2, sendEvN), (4, tickEvN), (5, touchEvN)] :=
+    Thread.emit 0 2 rfl hinstrS hemits hdomS hrest
+  have htouchC : Thread xNoise (M0.code p0) hw 0
+      { ((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+          (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next) with
+        owed := some ⟨.const 0 0, (TCtl.init (M0.code p0) 0).view (.const 0 0),
+          (TCtl.init (M0.code p0) 0).touchOf
+            ((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+              (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next)
+            (.const 0 0), hw.timingCell 0, 0, true⟩ }
+      [(1, touchEvN), (2, sendEvN), (4, tickEvN), (5, touchEvN)] := by
+    rw [show touchEvN = .touch 0 (hw.timingCell 0)
+        (hw.touch (xNoise.uarchAt 1 (hw.timingCell 0)) (.const 0 0)
+          ((TCtl.init (M0.code p0) 0).touchOf
+            ((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+              (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next)
+            (.const 0 0))) from by
+      simp only [touchEvN, tcell 0, htouch]]
+    exact @Thread.touch xNoise (M0.code p0) hw 0 _ ⟨.const 0 0,
+          (TCtl.init (M0.code p0) 0).view (.const 0 0),
+          (TCtl.init (M0.code p0) 0).touchOf
+            ((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+              (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next)
+            (.const 0 0), hw.timingCell 0, 0, true⟩
+        1 [(2, sendEvN), (4, tickEvN), (5, touchEvN)] rfl rfl hsend
+  have hu0 : xNoise.uarchAt 0 (hw.timingCell 0) = 0 := by
+    rw [tcell 0]
+    rfl
+  rw [show tickEvN = .tick 0 (hw.dur (.const 0 0) 0
+      ((TCtl.init (M0.code p0) 0).view (.const 0 0))) false from by
+    simp only [tickEvN, hdur]]
+  exact Thread.silent 0 0 rfl hinstrC (Silent.const 0 0) hdomC
+    (Thread.tick rfl rfl hu0 htouchC)
 
-/-- The thread of context `0` for the plain execution: the send instruction, its tick, its touch. -/
+/-- The thread of context `0` for the plain execution: the write instruction and its tick and
+    touch, then the send, its tick and its touch. -/
 theorem threadPlain {hw : Hw} (hdur : ∀ ins w v, hw.dur ins w v = 1)
     (htouch : ∀ w ins t, hw.touch w ins t = 0) (tcell : ∀ d, hw.timingCell d = 0) :
     Thread xPlain (M0.code p0) hw 0 (TCtl.init (M0.code p0) 0)
-      [(0, sendEvN), (1, tickEvN), (2, touchEvN)] := by
+      [(0, tickEvN), (1, touchEvN), (2, sendEvN), (3, tickEvN), (4, touchEvN)] := by
   have hpc : (TCtl.init (M0.code p0) 0).pc = 3 := p0_code_entry 0
-  have hinstr : (M0.code p0).instr (TCtl.init (M0.code p0) 0).pc =
-      some (.send 0 0 0 0 false none) := by
+  have hinstrC : (M0.code p0).instr (TCtl.init (M0.code p0) 0).pc =
+      some (.const 0 0) := by
     rw [hpc, p0_code_instr]
     simp only [↓reduceIte]
+  have hdomC : xPlain.DomainAt 0
+      (nextIndex xPlain [(0, tickEvN), (1, touchEvN), (2, sendEvN), (3, tickEvN), (4, touchEvN)]) 0 :=
+    mem4_domainAt_zero (fun i e hi => evsPlain_cases hi) _
+  have hpc1 : (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+      (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next.pc = 4 := by
+    show (TCtl.init (M0.code p0) 0).pc + 1 = 4
+    rw [hpc]
+  have hinstrS : (M0.code p0).instr
+        ((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+          (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next).pc =
+      some (.send 0 0 0 0 false none) := by
+    rw [hpc1, p0_code_instr]
+    simp only [show ¬ ((4 : Nat) = 3) by omega, ↓reduceIte, ↓reduceIte]
   have hemits : Emits xPlain hw (fun ins' => hw.dur ins' 0
-        ((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt |>.view ins')) 0 0
-      ((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt)
+        (((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+          (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next.atJoin
+          (M0.code p0).joinAt).view ins')) 0 2
+      ((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+        (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next.atJoin
+        (M0.code p0).joinAt)
       (.send 0 0 0 0 false none) sendEvN
-      ((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).next :=
+      ((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+        (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next.atJoin
+        (M0.code p0).joinAt).next :=
     Emits.send 0 0 0 0 false none none rfl
-  have hdom : xPlain.DomainAt 0 0 0 := mem4_domainAt_zero (fun i e hi => evsPlain_cases hi) 0
+  have hdomS : xPlain.DomainAt 0 2 0 := mem4_domainAt_zero (fun i e hi => evsPlain_cases hi) 2
   have hrest : Thread xPlain (M0.code p0) hw 0
-      { ((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).next with
+      { (((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+          (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next.atJoin
+          (M0.code p0).joinAt).next) with
         owed := some ⟨.send 0 0 0 0 false none,
-          (TCtl.init (M0.code p0) 0).view (.send 0 0 0 0 false none),
-          (TCtl.init (M0.code p0) 0).touchOf
-            ((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).next
-            (.send 0 0 0 0 false none), hw.timingCell 0, 0, false⟩ }
-      [(1, tickEvN), (2, touchEvN)] := by
-    have hu : xPlain.uarchAt 1 (hw.timingCell 0) = 0 := by
+          ((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+            (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next).view
+            (.send 0 0 0 0 false none),
+          ((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+            (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next).touchOf
+            (((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+              (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next.atJoin
+              (M0.code p0).joinAt).next) (.send 0 0 0 0 false none), hw.timingCell 0, 0, false⟩ }
+      [(3, tickEvN), (4, touchEvN)] := by
+    have hu : xPlain.uarchAt 3 (hw.timingCell 0) = 0 := by
       rw [tcell 0]
       rfl
     have htick : Thread xPlain (M0.code p0) hw 0
-        { ((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).next with
+        { (((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+            (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next.atJoin
+            (M0.code p0).joinAt).next) with
           owed := some ⟨.send 0 0 0 0 false none,
-            (TCtl.init (M0.code p0) 0).view (.send 0 0 0 0 false none),
-            (TCtl.init (M0.code p0) 0).touchOf
-              ((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).next
-              (.send 0 0 0 0 false none), hw.timingCell 0, 0, true⟩ }
-        [(2, touchEvN)] := by
+            ((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+              (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next).view
+              (.send 0 0 0 0 false none),
+            ((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+              (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next).touchOf
+              (((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+                (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next.atJoin
+                (M0.code p0).joinAt).next) (.send 0 0 0 0 false none), hw.timingCell 0, 0, true⟩ }
+        [(4, touchEvN)] := by
       rw [show touchEvN = .touch 0 (hw.timingCell 0)
-          (hw.touch (xPlain.uarchAt 2 (hw.timingCell 0)) (.send 0 0 0 0 false none)
-            ((TCtl.init (M0.code p0) 0).touchOf
-              ((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).next
-              (.send 0 0 0 0 false none))) from by
+          (hw.touch (xPlain.uarchAt 4 (hw.timingCell 0)) (.send 0 0 0 0 false none)
+            (((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+              (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next).touchOf
+              (((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+                (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next.atJoin
+                (M0.code p0).joinAt).next) (.send 0 0 0 0 false none))) from by
         simp only [touchEvN, tcell 0, htouch]]
       exact @Thread.touch xPlain (M0.code p0) hw 0 _ ⟨.send 0 0 0 0 false none,
-            (TCtl.init (M0.code p0) 0).view (.send 0 0 0 0 false none),
-            (TCtl.init (M0.code p0) 0).touchOf
-              ((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).next
-              (.send 0 0 0 0 false none), hw.timingCell 0, 0, true⟩ 2 [] rfl rfl (Thread.done _)
+            ((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+              (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next).view
+              (.send 0 0 0 0 false none),
+            ((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+              (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next).touchOf
+              (((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+                (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next.atJoin
+                (M0.code p0).joinAt).next) (.send 0 0 0 0 false none), hw.timingCell 0, 0, true⟩
+            4 [] rfl rfl (Thread.done _)
     rw [show tickEvN = .tick 0 (hw.dur (.send 0 0 0 0 false none) 0
-        ((TCtl.init (M0.code p0) 0).view (.send 0 0 0 0 false none))) false from by
+        (((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+          (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next).view
+          (.send 0 0 0 0 false none))) false from by
       simp only [tickEvN, hdur]]
     exact @Thread.tick xPlain (M0.code p0) hw 0 _ ⟨.send 0 0 0 0 false none,
-            (TCtl.init (M0.code p0) 0).view (.send 0 0 0 0 false none),
-            (TCtl.init (M0.code p0) 0).touchOf
-              ((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).next
-              (.send 0 0 0 0 false none), hw.timingCell 0, 0, false⟩ 1 [(2, touchEvN)] rfl rfl hu htick
-  exact Thread.emit 0 0 rfl hinstr hemits hdom hrest
+            ((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+              (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next).view
+              (.send 0 0 0 0 false none),
+            ((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+              (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next).touchOf
+              (((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+                (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next.atJoin
+                (M0.code p0).joinAt).next) (.send 0 0 0 0 false none), hw.timingCell 0, 0, false⟩
+            4 [(4, touchEvN)] rfl rfl hu htick
+  have hsend : Thread xPlain (M0.code p0) hw 0
+      ((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+        (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next
+      [(2, sendEvN), (3, tickEvN), (4, touchEvN)] :=
+    Thread.emit 0 2 rfl hinstrS hemits hdomS hrest
+  have htouchC : Thread xPlain (M0.code p0) hw 0
+      { ((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+          (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next) with
+        owed := some ⟨.const 0 0, (TCtl.init (M0.code p0) 0).view (.const 0 0),
+          (TCtl.init (M0.code p0) 0).touchOf
+            ((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+              (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next)
+            (.const 0 0), hw.timingCell 0, 0, true⟩ }
+      [(1, touchEvN), (2, sendEvN), (3, tickEvN), (4, touchEvN)] := by
+    rw [show touchEvN = .touch 0 (hw.timingCell 0)
+        (hw.touch (xPlain.uarchAt 1 (hw.timingCell 0)) (.const 0 0)
+          ((TCtl.init (M0.code p0) 0).touchOf
+            ((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+              (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next)
+            (.const 0 0))) from by
+      simp only [touchEvN, tcell 0, htouch]]
+    exact @Thread.touch xPlain (M0.code p0) hw 0 _ ⟨.const 0 0,
+          (TCtl.init (M0.code p0) 0).view (.const 0 0),
+          (TCtl.init (M0.code p0) 0).touchOf
+            ((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+              (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next)
+            (.const 0 0), hw.timingCell 0, 0, true⟩
+        1 [(2, sendEvN), (3, tickEvN), (4, touchEvN)] rfl rfl hsend
+  have hu0 : xPlain.uarchAt 0 (hw.timingCell 0) = 0 := by
+    rw [tcell 0]
+    rfl
+  rw [show tickEvN = .tick 0 (hw.dur (.const 0 0) 0
+      ((TCtl.init (M0.code p0) 0).view (.const 0 0))) false from by
+    simp only [tickEvN, hdur]]
+  exact Thread.silent 0 0 rfl hinstrC (Silent.const 0 0) hdomC
+    (Thread.tick rfl rfl hu0 htouchC)
+
 
 /-- An execution whose events are the four gate events, whose context `0` thread is `evs0`, is an
     execution of `p0` in B under hardware with unit durations and touches, one timing cell, and the
