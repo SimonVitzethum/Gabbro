@@ -224,7 +224,8 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
                   · have h2 := h.symm.trans he
                     simp only [Option.some.injEq, Ev.allocFresh.injEq] at h2
                     obtain ⟨rfl, -, -, -, -, -, -, -, rfl, rfl, rfl, rfl⟩ := h2
-                    exact Or.inr ⟨cv₀, h⟩) (fun hw2 hk => by
+                    exact Or.inr ⟨cv₀, h⟩) (by
+                intro hw2 hk
                 rw [hszU]
                 exact ⟨hpg, fun hno _ _ =>
                   (hno r c' (toHandle via') hrlt
@@ -343,6 +344,21 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
         refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, _, _, _, _, hep, ?_, hpos, hpb, hps, hbnd,
           hgen⟩))))
         exact fun b n hd => hdr b n ((empty_after_durRegion _ _ _).trans hd)
+      | allocFresh c' base size label kind purpose dur layout exec shp content =>
+        rw [hr] at ho hctx hep
+        obtain ⟨_, hdur, hshape, hz, _, hkind, hpos, hexec, _, hdr, _, _, hly, hpb, hps, hbnd⟩ := ho
+        subst hdur hshape hkind hexec hly
+        have hcc : c' = c := hctx
+        subst hcc
+        have hgen : (((State.empty dom dR).after ((emitted CEv.emit es).take p.1)).cells base).elim 0
+              (fun cell => cell.gen + 1) =
+            (((Execution.ofList (readRun (State.empty dom dR) [] (emitted CEv.emit es)) dom dR).cellsAt p.1
+              base).elim 0 fun c => c.2.1 + 1) := by
+          rw [cellsAt_after dom dom _ p.1 (Nat.le_of_lt hpl) base]
+          cases hc : ((State.empty dom dR).after ((emitted CEv.emit es).take p.1)).cells base <;> rfl
+        refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, _, _, _, _, _, hep, hz, ?_, hpos, hpb, hps, hbnd,
+          hgen⟩)))))
+        exact fun b n hd => hdr b n ((empty_after_durRegion _ _ _).trans hd)
       | grant c' d cap a shp =>
         rw [hr] at ho hctx hep
         obtain ⟨_, hd, ⟨hheld, _⟩, ha, hshp, hdev⟩ := ho
@@ -374,12 +390,15 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
         obtain ⟨_, hout', _, _, hnoSig⟩ := ho
         have hoc : o = c := hctx
         subst hoc
-        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c' , _, hep, hout', hnoSig⟩))))))))
+        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c' , _, hep, hout', hnoSig⟩)))))))))
       | flushDev o loc gen =>
         rw [hr] at hep hctx
         have hoc : o = c := hctx
         subst hoc
         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨loc, gen, hep⟩))))))))
+      | resetDev d =>
+        rw [hr] at hep
+        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨d, hep⟩))))))))
       | drainDev l =>
         rw [hr] at hep
         have h2 := hpc.2
