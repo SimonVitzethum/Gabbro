@@ -46,12 +46,14 @@ def CodeModel.NonVacuousRest (M : CodeModel) : Prop :=
   (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = true ∧ h.cpuFaults = false ∧
     ¬ IdealRun.RefinesIdeal (impl M p h) (M.init p)) ∧
   (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = true ∧
-    ¬ IdealRun.RefinesIdeal (implB (M.code p) (fun x => ∃ w, M.execsB p { h with isolated := fun _ => false, wall := w } x)
+    ¬ IdealRun.RefinesIdeal (implB (M.code p) (fun x => ∃ w, M.execsB p
+      { h with isolated := fun _ => false, wall := w } x)
       (M.decl p).outside (durableOfText p)) []) ∧
   (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.cpuFaults = false ∧
     ¬ IdealRun.RefinesIdeal (impl M p h) (M.init p)) ∧
   (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.cpuFaults = false ∧
-    ¬ IdealRun.RefinesIdeal (implB (M.code p) (fun x => ∃ w, M.execsB p { h with isolated := fun _ => false, wall := w } x)
+    ¬ IdealRun.RefinesIdeal (implB (M.code p) (fun x => ∃ w, M.execsB p
+      { h with isolated := fun _ => false, wall := w } x)
       (M.decl p).outside (durableOfText p)) []) ∧
   (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.cpuFaults = false ∧ ∃ state label,
     IsInfRun (M.code p) (M.decl p) h (M.init p) state label ∧ FairRun (M.code p) (M.decl p) h state label ∧

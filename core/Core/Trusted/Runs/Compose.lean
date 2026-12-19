@@ -247,8 +247,8 @@ def SystemKept (codes : Nat → Code) (decls : Nat → Decl) (hws : Nat → Hw) 
         (∃ p', StuckOn w (codes p.1) p.1 p' (fun t => (state t).1) label t₀ p.2 ∧
           ∃ x ∈ w.out p.1, x.prog = p' ∧ ∀ t, t₀ ≤ t → ((state t).1 p').ref.ended x.dst = true)) ∧
     (w.Ranked → ∀ m t0, t0 ≤ m → (∀ s, t0 ≤ s → s < m → ¬ Broken w n state label s) →
-      (∀ s, s < m → Broken w n state label s → s < t0) → (t0 = 0 ∨ Broken w n state label (t0 - 1)) → ∀ g : List (Nat × Ctx), g ≠ []
-        →
+      (∀ s, s < m → Broken w n state label s → s < t0) → (t0 = 0 ∨ Broken w n state label (t0 - 1)) →
+        ∀ g : List (Nat × Ctx), g ≠ [] →
       (∀ p ∈ g, p.1 < n ∧ ∃ p' ∈ g, WaitsOn w (codes p.1) p.1 p'.1 ((state m).1 p.1) p.2) →
       ∃ (state' : Nat → (Nat → CSys) × Buffer) (label' : Nat → Nat → Option CEv) (m' : Nat), m ≤ m' ∧
         (∀ t, t ≤ m → state' t = state t) ∧ (∀ t, t < m → label' t = label t) ∧

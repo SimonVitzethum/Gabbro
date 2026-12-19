@@ -98,7 +98,8 @@ def LosesAt (k base l : Nat) : Prop :=
 /-- Thread `k` holds the region at `base` at step `i`, with the right to write it when `w` (and possibly with
     it otherwise): a step before `i` in the same start gave it the region, or `k`'s stop of a thread took
     effect there (`stopEnds`: the regions of a thread forced out pass to the thread that stopped it, as A's
-    handles pass to the context that forces another out, and only once it really stands still), and `k` has not lost it since. -/
+    handles pass to the context that forces another out, and only once it really stands still),
+    and `k` has not lost it since. -/
 inductive HoldsWith : Nat → Nat → Nat → Bool → Prop where
   | given {k base i g : Nat} {w w' : Bool} : SHb tr img g i → ¬ CrashBetween tr g i → GivesWith tr img k base g w' →
       (w = true → w' = true) → (∀ l, SHb tr img g l → SHb tr img l i → ¬ LosesAt tr img k base l) →
