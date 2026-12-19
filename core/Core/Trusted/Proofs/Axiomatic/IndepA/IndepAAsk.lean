@@ -44,14 +44,14 @@ theorem runAskProvenance_sw : ∀ i j, Sw runAskProvenance i j → i < j := by
     exact hlt
   · obtain ⟨c, c', d, e, _, hi, hj, _⟩ := h
     rcases runAskProvenance_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
-  · obtain ⟨c, c', hi, hj⟩ := h
+  · obtain ⟨c, c', _shp, hi, hj⟩ := h
     rcases runAskProvenance_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · exact h.1
-  · obtain ⟨_, _, _, _, _, _, _, _, _, _, hij, _⟩ := h
+  · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, hij, _⟩ := h
     exact hij
-  · obtain ⟨_, _, _, _, _, _, _, _, hij, _⟩ := h
+  · obtain ⟨_, _, _, _, _, _, _, _, _, hij, _⟩ := h
     exact hij
-  · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ := h
+  · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ := h
     exact hij
   · obtain ⟨_, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ := h
     exact hij
@@ -73,7 +73,7 @@ theorem runAskProvenance_temporal : Temporal runAskProvenance := by
   · intro i c key nl v purpose algo dur nf hev
     rcases runAskProvenance_event i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · intro f g base gen hf hg
-    rcases hf with ⟨c, h, d, shp, hev, _, _⟩ | ⟨c, h, hev, _, _⟩ | ⟨c, h, hev, _, _⟩
+    rcases hf with ⟨c, h, d, shp, hev, _, _⟩ | ⟨c, h, shp, hev, _, _⟩ | ⟨c, h, shp, hev, _, _⟩
     · rcases runAskProvenance_event f _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
     · rcases runAskProvenance_event f _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
     · rcases runAskProvenance_event f _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
