@@ -272,6 +272,7 @@ theorem p0bad_declsWellFormed : DeclsWellFormed p0bad := by
   rw [p0bad_declsOf, p0bad_declLines]
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hfinal⟩ <;>
     ((repeat intro) <;>
       simp_all only [p0D, List.mem_cons, List.not_mem_nil, or_false, Option.some.injEq,
         reduceCtorEq, DeclLine.row.injEq, exists_false, false_and, and_false, not_false_eq_true,
