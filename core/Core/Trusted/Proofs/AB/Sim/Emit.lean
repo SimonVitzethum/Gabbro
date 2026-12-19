@@ -205,10 +205,10 @@ theorem not_keeps_premise {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx 
     · have hfind : ((List.range τ).reverse.find? (fun a => allocAt base pre[a]?)) = none := by
         by_contra hne
         obtain ⟨a0, hf⟩ := Option.ne_none_iff_exists.mp hne
-        have hmem := List.mem_of_find?_eq_some hf
+        have hmem := List.mem_of_find?_eq_some hf.symm
         have ha0τ : a0 < τ := by
           rwa [List.mem_reverse, List.mem_range] at hmem
-        have hpa : allocAt base pre[a0]? = true := (List.find?_eq_some_iff.mp hf).2.1
+        have hpa : allocAt base pre[a0]? = true := (List.find?_eq_some_iff.mp hf.symm).2.1
         unfold lastKeyAt at hlk
         rw [hf] at hlk
         simp only [Option.bind_some] at hlk
@@ -220,8 +220,10 @@ theorem not_keeps_premise {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx 
       have hcontra := hfind a' (by simp [List.mem_reverse, List.mem_range, hlt])
       rcases hcr with ⟨c₂, du₂, ly₂, shp₂, hev⟩ | ⟨c₂, du₂, ly₂, shp₂, cv₂, hev⟩ <;>
         rw [hgen] at hev
-      · exact hcontra (by rw [E.hpre a' hlt, hev]; simp [allocAt])
-      · exact hcontra (by rw [E.hpre a' hlt, hev]; simp [allocAt])
+      · have hev' : evs[a']? = some (.alloc c₂ base size 0 o' l' k' p' du₂ ly₂ shp₂) := hev
+        exact hcontra (by rw [E.hpre a' hlt, hev']; simp [allocAt])
+      · have hev' : evs[a']? = some (.allocFresh c₂ base size 0 o' l' k' p' du₂ ly₂ shp₂ cv₂) := hev
+        exact hcontra (by rw [E.hpre a' hlt, hev']; simp [allocAt])
     · obtain ⟨c₁, o₁, l₁, k₁, p₁, du₁, ly₁, shp₁, cv₁, hτev⟩ := hτfresh
       have hgen0 : (((s.cells base).elim 0 (fun cell => cell.gen + 1)) - 1) = 0 := by rw [hc]; rfl
       have hevτ : (Execution.ofList evs domB dR).event τ =
@@ -259,7 +261,7 @@ theorem not_keeps_premise {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx 
       have h1 : lastKeyAt evs base τ = some (l₁, o₁, k₁) := hlk0
       rw [hlkEq] at h1
       rw [hlk] at h1
-      exact Option.some.inj h1
+      exact (Option.some.inj h1).symm
     have haa : a' = a0 := by
       by_contra hne2
       have hgen : (((s.cells base).elim 0 (fun cell => cell.gen + 1)) - 1) = cell.gen := by
@@ -303,10 +305,10 @@ theorem not_keeps_premise {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx 
       have hkindParts : cell.kind = kindOf kind ∧ (kindOf kind = .data → cell.exec = exec) := by
         have hk2 : toCellKind cell.kind cell.exec = (cellKindOf kind).withExec exec := hcell.2.2.trans hkind
         cases hkn : cell.kind <;> rcases (show kind = 0 ∨ kind = 1 ∨ 2 ≤ kind by omega) with rfl | rfl | hk2bound
-        · cases cell.exec <;> cases exec <;> simp [cellKindOf, toCellKind, CellKind.withExec, kindOf, hkn] at hk2 ⊢
-        · cases cell.exec <;> cases exec <;> simp [cellKindOf, toCellKind, CellKind.withExec, kindOf, hkn] at hk2 ⊢
+        · cases hce : cell.exec <;> cases exec <;> simp [cellKindOf, toCellKind, CellKind.withExec, kindOf, hkn, hce] at hk2 ⊢
+        · cases hce : cell.exec <;> cases exec <;> simp [cellKindOf, toCellKind, CellKind.withExec, kindOf, hkn, hce] at hk2 ⊢
         · obtain ⟨k', rfl⟩ : ∃ k', kind = k' + 2 := ⟨kind - 2, by omega⟩
-          cases cell.exec <;> cases exec <;> simp [cellKindOf, toCellKind, CellKind.withExec, kindOf, hkn] at hk2 ⊢
+          cases hce : cell.exec <;> cases exec <;> simp [cellKindOf, toCellKind, CellKind.withExec, kindOf, hkn, hce] at hk2 ⊢
       rw [decide_eq_true hkindParts.1, decide_eq_true hkindParts.2]
     rw [hkeeps] at hkeep
     cases hkeep
