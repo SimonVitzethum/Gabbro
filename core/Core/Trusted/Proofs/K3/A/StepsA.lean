@@ -77,8 +77,7 @@ theorem send_step_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     simp only [Ctl.ctlLab, haj.2.2.2.2.2.2, List.foldl_nil]
   have hinstr : (M0.code p0).instr (u.ctl 0).pc = some (.send 0 0 0 0 false none) := by
     rw [hpc, p0_code_instr]
-    simp only [show ¬ ((5 : Nat) = 3) by omega, show ¬ ((5 : Nat) = 4) by omega, ↓reduceIte,
-      ↓reduceIte, ↓reduceIte]
+    simp only [show ¬ ((4 : Nat) = 3) by omega, ↓reduceIte, ↓reduceIte]
   have hexec : Exec h u.ref 0 ((u.ctl 0).atJoin (M0.code p0))
       (h.dur (.send 0 0 0 0 false none) (u.uarch (h.timingCell (u.ref.dom 0)))
         (ctlView (u.ctl 0) (.send 0 0 0 0 false none))) u.wallTimeline
@@ -133,7 +132,8 @@ theorem jump_step_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
   obtain ⟨-, -, -, -, -, -, -, -, hctl0⟩ := hctlInv 0 0
   have hinstr : (M0.code p0).instr (u.ctl 0).pc = some (.jump 3) := by
     rw [hpc, p0_code_instr]
-    simp only [show ¬ ((4 : Nat) = 3) by omega, ↓reduceIte, ↓reduceIte]
+    simp only [show ¬ ((5 : Nat) = 3) by omega, show ¬ ((5 : Nat) = 4) by omega, ↓reduceIte,
+      ↓reduceIte, ↓reduceIte]
   have hexec : Exec h u.ref 0 ((u.ctl 0).atJoin (M0.code p0))
       (h.dur (.jump 3) (u.uarch (h.timingCell (u.ref.dom 0)))
         (ctlView (u.ctl 0) (.jump 3))) u.wallTimeline
@@ -343,20 +343,24 @@ theorem shadowInv_step_p0 {sh : Shadow Msg} (h : ShadowInv sh) {pc : Nat}
           simp only [Instr.flow, List.mem_singleton] at hq
           exact hq
         subst hq0
-        simp only [Shadow.step, Shadow.at, hctl, List.filter_nil, Instr.flow,
-          List.mem_singleton, ↓reduceIte, hlb, hpost 0 (List.mem_singleton_self 0), Nat.or_zero]
-      · simp only [Shadow.step, Shadow.at, hctl, List.filter_nil, Instr.flow,
-          List.mem_singleton, hq, ↓reduceIte]
+        simp only [Shadow.step, Instr.flow, List.mem_singleton, ↓reduceIte]
+        rw [hlb, hpost 0 (List.mem_singleton_self 0), Nat.or_zero]
+      · have hq0 : ¬ (q = 0) := by
+          simp only [Instr.flow, List.mem_singleton] at hq
+          exact hq
+        simp only [Shadow.step, Instr.flow, List.mem_singleton, hq0, ↓reduceIte]
         exact hat.1 q
     · by_cases hq : q ∈ (Instr.const 0 0).flow.1
       · have hq0 : q = 0 := by
           simp only [Instr.flow, List.mem_singleton] at hq
           exact hq
         subst hq0
-        simp only [Shadow.step, Shadow.at, Instr.flow, Shadow.inAns, hat.2.2.1, hat.2.2.2.1,
-          hat.2.2.2.2, hctl, List.filter_nil, List.mem_singleton, ↓reduceIte, List.flatMap_nil,
-          List.append_nil, Shadow.ctlAns]
-      · simp only [Shadow.step, Shadow.at, Instr.flow, List.mem_singleton, hq, ↓reduceIte]
+        simp only [Shadow.step, Instr.flow, Shadow.inAns, Shadow.ctlAns, hat.2.2.2.2,
+          List.mem_singleton, ↓reduceIte, List.flatMap_nil, List.append_nil]
+      · have hq0 : ¬ (q = 0) := by
+          simp only [Instr.flow, List.mem_singleton] at hq
+          exact hq
+        simp only [Shadow.step, Instr.flow, List.mem_singleton, hq0, ↓reduceIte]
         exact hat.2.2.1 q
   · simp only [Shadow.step, Shadow.at, hctl, List.filter_nil, Instr.flow, List.mem_nil_iff,
       Bool.false_eq_true, ↓reduceIte]
@@ -410,7 +414,7 @@ theorem trace_preState_shadowInv_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpu
           rw [hpc0, p0_code_instr]
           simp only [show ¬ ((4 : Nat) = 3) by omega, ↓reduceIte, ↓reduceIte]
         simp only [hinstr, ↓reduceIte]
-        refine shadowInv_step_p0 (hshadowk 0) (Or.inr (Or.inl rfl)) _ _ _ _ _ _ _ _ _ ?_ ?_
+        refine shadowInv_step_p0 (hshadowk 0) (Or.inr (Or.inl rfl)) _ _ _ _ _ _ _ _ _ _ ?_ ?_
         · intro q hq
           simp only [Instr.flow, List.mem_nil_iff] at hq
         · simp only [Shadow.inLab, Shadow.ctlLab, Instr.flow, Shadow.at, (hshadowk 0).1,
@@ -426,7 +430,7 @@ theorem trace_preState_shadowInv_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpu
           rw [hpcC, p0_code_instr]
           simp only [↓reduceIte]
         simp only [hinstr, ↓reduceIte]
-        refine shadowInv_step_p0 (hshadowk 0) (Or.inl rfl) _ _ _ _ _ _ _ _ _ ?_ ?_
+        refine shadowInv_step_p0 (hshadowk 0) (Or.inl rfl) _ _ _ _ _ _ _ _ _ _ ?_ ?_
         · intro q hq
           have hq0 : q = 0 := by
             simp only [Instr.flow, List.mem_singleton] at hq
@@ -449,7 +453,7 @@ theorem trace_preState_shadowInv_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpu
           simp only [show ¬ ((5 : Nat) = 3) by omega, show ¬ ((5 : Nat) = 4) by omega, ↓reduceIte,
             ↓reduceIte, ↓reduceIte]
         simp only [hinstr, ↓reduceIte]
-        refine shadowInv_step_p0 (hshadowk 0) (Or.inr (Or.inr rfl)) _ _ _ _ _ _ _ _ _ ?_ ?_
+        refine shadowInv_step_p0 (hshadowk 0) (Or.inr (Or.inr rfl)) _ _ _ _ _ _ _ _ _ _ ?_ ?_
         · intro q hq
           simp only [Instr.flow, List.mem_nil_iff] at hq
         · simp only [Shadow.inLab, Shadow.ctlLab, Instr.flow, Shadow.at, (hshadowk 0).2.2.2.2,
