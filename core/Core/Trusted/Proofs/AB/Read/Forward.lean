@@ -120,7 +120,8 @@ theorem started_until {s₀ : State} {run : Run} {c : Ctx} {a : Nat}
             (fun snap heq => hres snap (heq ▸ List.getElem_mem hbl)) hs)
       · exact Or.inr ⟨k, h1, by omega, h3⟩
 
-theorem apply_ended {s : State} {c : Ctx} (r : Step) (hc : r ≠ .crash) (h : s.ended c = true) :
+theorem apply_ended {s : State} {c : Ctx} (r : Step) (hc : r ≠ .crash)
+    (hres : ∀ snap : Snap, r ≠ .restore snap) (h : s.ended c = true) :
     (Step.apply s r).ended c = true := by
   cases r with
   | endCtx c' =>
@@ -134,6 +135,7 @@ theorem apply_ended {s : State} {c : Ctx} (r : Step) (hc : r ≠ .crash) (h : s.
     · rfl
     · exact h
   | crash => exact absurd rfl hc
+  | restore snap => exact absurd rfl (hres snap)
   | drainDev l =>
     cases hf : s.devPending.find? (fun p => p.2.loc = l) with
     | none =>
@@ -147,6 +149,7 @@ theorem apply_ended {s : State} {c : Ctx} (r : Step) (hc : r ≠ .crash) (h : s.
 
 /-- A context that has ended stays ended until a crash. -/
 theorem crash_between_of_ended {s₀ : State} {run : Run} {c : Ctx} {j : Nat}
+    (hres : ∀ snap : Snap, .restore snap ∉ run)
     (hj : (s₀.after (run.take j)).ended c = true) :
     ∀ d, j + d ≤ run.length → (s₀.after (run.take (j + d))).ended c = false →
       ∃ k, j ≤ k ∧ k < j + d ∧ run[k]? = some .crash := by
@@ -166,7 +169,8 @@ theorem crash_between_of_ended {s₀ : State} {run : Run} {c : Ctx} {j : Nat}
         | false => rfl
         | true =>
           rw [show j + (d + 1) = (j + d) + 1 by omega, after_take_succ_fw s₀ run hnl] at h
-          rw [apply_ended _ (fun hr => hc (by rw [List.getElem?_eq_getElem hnl, hr])) he] at h
+          rw [apply_ended _ (fun hr => hc (by rw [List.getElem?_eq_getElem hnl, hr]))
+            (fun snap heq => hres snap (heq ▸ List.getElem_mem hnl)) he] at h
           cases h
       obtain ⟨k, h1, h2, h3⟩ := ih (by omega) hprev
       exact ⟨k, h1, by omega, h3⟩
@@ -210,6 +214,12 @@ theorem origin_ctx {decl : Decl} {hw : Hw} {s : State} {r : Step} (h : Origin de
     | devWrite c cap ev => exact Or.inr ho.1
     | flushDev c loc gen => exact Or.inr ho
     | drainDev l => exact absurd rfl hf
+    | undRead l => exact absurd rfl hf
+    | undWrite l v => exact absurd rfl hf
+    | undReg c _ r v _ npc => exact Or.inl ho.2.2.1
+    | copyOut l => exact absurd rfl hf
+    | physObs l => exact absurd rfl hf
+    | restore snap => exact absurd rfl hf
     | _ => exact (ho : False).elim
   · cases r with
     | tick c d => exact Or.inl (hTb.1 c rfl).1

@@ -287,9 +287,9 @@ theorem emitCtx_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
       simp only [List.length_nil]
       omega
     exact takeFacts_of h (Nat.le_of_lt hτ) (evsFrom_mine hτs he hctx hhw)
-  held := fun c' => heldList_read dom dom run c' (Nat.le_of_lt hτ)
-  locksAt := locksAt_read dom dom run (Nat.le_of_lt hτ)
-  ticketsAt := ticketsAt_read dom dom run (Nat.le_of_lt hτ)
+  held := fun c' => heldList_read dom dom run c' (not_mem_restore_of_cryptoHygienic h.guar.cryptoHygienic) (Nat.le_of_lt hτ)
+  locksAt := locksAt_read dom dom run (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (Nat.le_of_lt hτ)
+  ticketsAt := ticketsAt_read dom dom run (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (Nat.le_of_lt hτ)
   cells := fun b => cellsAt_after dom dom run τ (Nat.le_of_lt hτ) b
   startedB := by
     intro c' hc'
