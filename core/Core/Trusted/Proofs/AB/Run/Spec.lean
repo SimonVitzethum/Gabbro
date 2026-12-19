@@ -126,24 +126,27 @@ theorem dead_stays (s₀ : State) (run : Run) {base g a : Nat} (h0 : Dead base g
 theorem ends_step {dom : Ctx → Domain} {run : Run} {f base g : Nat} (h : (readX dom dR run).Ends f base g) :
     ∃ hf : f < run.length, ∃ c via, via.loc = base ∧ via.gen = g ∧
       ((∃ d shp, run[f] = .free c via d shp) ∨ run[f] = .quarantine c via shp ∨ run[f] = .revoke c via shp) := by
-  rcases h with ⟨c, h, d, shp, he, hb, hg⟩ | ⟨c, h, he, hb, hg⟩ | ⟨c, h, he, hb, hg⟩
+  rcases h with ⟨c, h, d, shp, he, hb, hg⟩ | ⟨c, h, _, he, hb, hg⟩ | ⟨c, h, _, he, hb, hg⟩
   all_goals
     obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[f]? = _)
     refine ⟨hk, ?_⟩
     cases hr : run[f] with
     | free c' via d' shp =>
       rw [hr] at hstep
+      simp only [readStep] at hstep
       cases hstep
       all_goals exact ⟨_, via, hb, hg, Or.inl ⟨_, shp, rfl⟩⟩
-    | quarantine c' via =>
+    | quarantine c' via shp =>
       rw [hr] at hstep
+      simp only [readStep] at hstep
       cases hstep
       all_goals exact ⟨_, via, hb, hg, Or.inr (Or.inl rfl)⟩
-    | revoke c' via =>
+    | revoke c' via shp =>
       rw [hr] at hstep
+      simp only [readStep] at hstep
       cases hstep
       all_goals exact ⟨_, via, hb, hg, Or.inr (Or.inr rfl)⟩
-    | _ => rw [hr] at hstep; cases hstep
+    | _ => rw [hr] at hstep; simp only [readStep] at hstep; cases hstep
 
 /-- A cell live in generation `g` at point `τ` of a memory-safe run did not end in that generation before. -/
 theorem noEnds (dom : Ctx → Domain) (run : Run) (hms : MemorySafe (State.empty dom dR) run) {τ : Nat}
