@@ -43,7 +43,7 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
   revert hres
   induction hreach with
   | refl u =>
-    intro τ _ hdrop _ hinv _
+    intro _ τ _ hdrop _ hinv _
     have hlen : run.length ≤ τ := by
       have := congrArg List.length hdrop
       rw [List.length_drop] at this
@@ -282,7 +282,7 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
           exact not_mine hcc rfl
     | @undSet c' r v cap npc _ hnd _ hst' hend' _ _ _ =>
       obtain ⟨hτl, hrun, hdrop'⟩ :=
-        drop_cons (hdrop : run.drop τ = .undSet c' (u.ctl c').pc r v cap npc :: emitted CEv.emit es)
+        drop_cons (hdrop : run.drop τ = .undReg c' (u.ctl c').pc r v cap npc :: emitted CEv.emit es)
       refine ih hres_tail (τ + 1) hτl hdrop' ?_ ?_ (timeInv_untimed hτl hrun rfl rfl rfl htime)
       · show u.ref = _
         rw [after_succ _ run hτl, hrun, hu]
@@ -298,7 +298,7 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
           rw [he] at he'
           rw [← Option.some.inj he']
           exact not_mine hcc rfl
-    | @restore _ snap _ =>
+    | @restore snap _ =>
       exfalso
       apply hres snap
       simp only [emitted, List.flatMap_cons, CEv.emit]
