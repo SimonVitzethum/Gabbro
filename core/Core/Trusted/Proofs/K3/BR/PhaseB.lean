@@ -232,6 +232,15 @@ theorem bPhaseOf_bInv {t : TCtl} {φ : BPhaseL} (h : BPhaseOf t φ) : BInv t := 
     obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8⟩ := hcore
     exact ⟨h1, h2, h3, h4, h5, h6, h7, h8,
       Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨p, hp, hins, htk, hpc⟩))))⟩
+  | pc2 =>
+    obtain ⟨hcore, p, hp, hins, htk, hpc⟩ := h
+    obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8⟩ := hcore
+    exact ⟨h1, h2, h3, h4, h5, h6, h7, h8,
+      Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨p, hp, hins, htk, hpc⟩)))))⟩
+  | ps0 =>
+    obtain ⟨hcore, hown, hpc⟩ := h
+    obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8⟩ := hcore
+    exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, Or.inl ⟨hown, Or.inr (Or.inl hpc)⟩⟩
 
 /-- The starting control of a context at `p0` stands in phase `p0`. -/
 theorem bPhaseOf_init (c : Ctx) : BPhaseOf (TCtl.init (M0.code p0) c) .p0 := by
