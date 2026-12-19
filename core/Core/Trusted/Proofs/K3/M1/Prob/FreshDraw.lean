@@ -239,7 +239,7 @@ theorem ReachedG_congr {X : Type} {rnd₁ rnd₂ : List X → X → Option (List
     have h1 : rnd₁ h0 (A h0) = rnd₂ h0 (A h0) := hrnd h0 (A h0)
     cases h2 : rnd₂ h0 (A h0) with
     | none =>
-      rw [h1, h2] at hd
+      rw [h1] at hd
       have hs := ReachedG.step d hd ih
       simp only [h2] at hs
       have e : (match rnd₁ h0 (A h0) with | some _ => fill₁ h0 (A h0) d | none => A h0) =
@@ -247,7 +247,7 @@ theorem ReachedG_congr {X : Type} {rnd₁ rnd₂ : List X → X → Option (List
       rw [e]
       exact hs
     | some ws =>
-      rw [h1, h2] at hd
+      rw [h1] at hd
       have hs := ReachedG.step d hd ih
       simp only [h2] at hs
       have e : (match rnd₁ h0 (A h0) with | some _ => fill₁ h0 (A h0) d | none => A h0) =
@@ -330,7 +330,7 @@ theorem onceS_of_validF {img : S.SImage} {os : S.Os} {hw : S.SHw} {A : S.SAdvers
     cases hwait
   · have hee : e = .call k n args r ps := Option.some.inj (he.symm.trans hcall)
     subst hee
-    obtain ⟨s', hs'⟩ : ∃ s', (pickSF img os hw A h d).2 = s' := ⟨_, rfl⟩
+    obtain ⟨s', hs'⟩ : ∃ s', (S.pickSF img os hw A h d).2 = s' := ⟨_, rfl⟩
     rw [hs'] at hstep
     cases hstep with
     | call hk _ hcodei _ _ _ _ _ _ _ _ =>
