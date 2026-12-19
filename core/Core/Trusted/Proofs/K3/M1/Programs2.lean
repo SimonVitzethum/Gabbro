@@ -62,7 +62,7 @@ theorem pEnds_code : ∀ i s, pEndsS[i]? = some s →
       some (elaborateStmt (namedRegs p_ends) s) :=
   fun i s hs => elaborateText_printTextOf_instr pEnds_textOk pEnds_ne hs
 
-theorem pEnds_text : declLines p_ends = pEndsD ∧ rowsOfText p_ends = [7, 3, 18, 17] ∧
+theorem pEnds_text : declLines p_ends = pEndsD ∧ rowsOfText p_ends = [7, 3, 18, 17, 29] ∧
     osOfText p_ends = 0 ∧ entriesOfText p_ends = [] ∧ durableOfText p_ends = none := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;>
     simp only [p_ends, declLines_printTextOf pEnds_declPrintable pEnds_textOk pEnds_ne,
@@ -138,7 +138,7 @@ theorem pTerm_code : ∀ i s, pTermS[i]? = some s →
       some (elaborateStmt (namedRegs p_term) s) :=
   fun i s hs => elaborateText_printTextOf_instr pTerm_textOk pTerm_ne hs
 
-theorem pTerm_text : declLines p_term = pTermD ∧ rowsOfText p_term = [7, 3, 18, 17] ∧
+theorem pTerm_text : declLines p_term = pTermD ∧ rowsOfText p_term = [7, 3, 18, 17, 29] ∧
     osOfText p_term = 0 ∧ entriesOfText p_term = [] ∧ durableOfText p_term = none := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;>
     simp only [p_term, declLines_printTextOf pTerm_declPrintable pTerm_textOk pTerm_ne,
@@ -247,7 +247,7 @@ theorem pPriv_code : ∀ i s, pPrivS[i]? = some s →
       some (elaborateStmt (namedRegs p_priv) s) :=
   fun i s hs => elaborateText_printTextOf_instr pPriv_textOk pPriv_ne hs
 
-theorem pPriv_text : declLines p_priv = pPrivD ∧ rowsOfText p_priv = [5, 15, 7, 3, 18, 17] ∧
+theorem pPriv_text : declLines p_priv = pPrivD ∧ rowsOfText p_priv = [5, 15, 7, 3, 18, 17, 29] ∧
     osOfText p_priv = 1 ∧ entriesOfText p_priv = [] ∧ durableOfText p_priv = none := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;>
     simp only [p_priv, declLines_printTextOf pPriv_declPrintable pPriv_textOk pPriv_ne,
@@ -350,7 +350,7 @@ theorem pGuess_code : ∀ i s, pGuessS[i]? = some s →
       some (elaborateStmt (namedRegs p_guess) s) :=
   fun i s hs => elaborateText_printTextOf_instr pGuess_textOk pGuess_ne hs
 
-theorem pGuess_text : declLines p_guess = pGuessD ∧ rowsOfText p_guess = [5, 15, 7, 3, 18, 17] ∧
+theorem pGuess_text : declLines p_guess = pGuessD ∧ rowsOfText p_guess = [5, 15, 7, 3, 18, 17, 29] ∧
     osOfText p_guess = 1 ∧ entriesOfText p_guess = [] ∧ durableOfText p_guess = none := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;>
     simp only [p_guess, declLines_printTextOf pGuess_declPrintable pGuess_textOk pGuess_ne,
@@ -440,7 +440,7 @@ theorem pOut_code : ∀ i s, pOutS[i]? = some s →
       some (elaborateStmt (namedRegs p_out) s) :=
   fun i s hs => elaborateText_printTextOf_instr pOut_textOk pOut_ne hs
 
-theorem pOut_text : declLines p_out = pOutD ∧ rowsOfText p_out = [32, 304, 7, 3, 18, 13, 21, 22] ∧
+theorem pOut_text : declLines p_out = pOutD ∧ rowsOfText p_out = [32, 304, 7, 3, 18, 13, 21, 22, 29, 30] ∧
     osOfText p_out = 0 ∧ entriesOfText p_out = [] ∧ durableOfText p_out = none := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;>
     simp only [p_out, declLines_printTextOf pOut_declPrintable pOut_textOk pOut_ne,

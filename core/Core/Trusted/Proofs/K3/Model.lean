@@ -226,11 +226,11 @@ theorem p0_blind_false :
   rfl
 
 /-- The rows `M0` selects for `p0`: exactly the rows its text selects. -/
-theorem p0_rowsOf : M0.rowsOf p0 = [7, 3, 18] := by
+theorem p0_rowsOf : M0.rowsOf p0 = [7, 3, 18, 29] := by
   simp only [CodeModel.rowsOf, p0_selections.1]
 
 /-- The rows of `p0` on S: exactly its rows of A. -/
-theorem p0_rowsOfS : M0.rowsOfS p0 = [7, 3, 18] := by
+theorem p0_rowsOfS : M0.rowsOfS p0 = [7, 3, 18, 29] := by
   simp only [CodeModel.rowsOfS, p0_rowsOf]
 
 /-- The entry bound of `p0`: no declared entries, every context starts at `0`, below the
