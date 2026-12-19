@@ -15,7 +15,7 @@ theorem aReadEndS_events :
     AB.readRun (State.empty (fun _ => 0) none) [] (emitted CEv.emit (aTrEndS.map Prod.fst)) =
       [.ask 0 0, .tick 0 1 false, .touch 0 0 0, .recv 0 ⟨0, 1, 1⟩, .tick 0 1 true, .touch 0 0 0, .tick 0 1 false,
         .touch 0 0 0, .tick 0 1 false, .touch 0 0 0, .tick 0 96 false, .touch 0 0 0, .send 0 ⟨0, 0, 0⟩ 0 false none,
-        .tick 0 1 false, .touch 0 0 0, .endCtx 0 shp, .tick 0 1 false, .touch 0 0 0] := by
+        .tick 0 1 false, .touch 0 0 0, .endCtx 0 ((aSU6.ctl 0).atJoin aCode).ctlLab, .tick 0 1 false, .touch 0 0 0] := by
   have h6 : ((aSU6.ctl 0).atJoin aCode).ctlLab = 0 := by
     have he0 : aCode.entry 0 = 0 := rfl
     have hd89 : ((some 9 : Option Nat) != some 8) = true := rfl
@@ -34,7 +34,7 @@ theorem aReadEndZ_events :
       [.ask 0 0, .tick 0 1 false, .touch 0 0 0, .recv 0 ⟨0, 1, 0⟩, .tick 0 1 true, .touch 0 0 0, .tick 0 1 false,
         .touch 0 0 0, .tick 0 1 false, .touch 0 0 0, .tick 0 40 false, .touch 0 0 0, .tick 0 30 false, .touch 0 0 0,
         .tick 0 26 false, .touch 0 0 0, .tick 0 0 false, .touch 0 0 0, .send 0 ⟨0, 0, 0⟩ 0 false none, .tick 0 1 false,
-        .touch 0 0 0, .endCtx 0 shp, .tick 0 1 false, .touch 0 0 0] := by
+        .touch 0 0 0, .endCtx 0 ((aZU9.ctl 0).atJoin aCode).ctlLab, .tick 0 1 false, .touch 0 0 0] := by
   have h9 : ((aZU9.ctl 0).atJoin aCode).ctlLab = 0 := by
     have he0 : aCode.entry 0 = 0 := rfl
     have hd49 : ((some 9 : Option Nat) != some 4) = true := rfl
