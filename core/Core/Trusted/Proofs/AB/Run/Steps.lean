@@ -208,7 +208,7 @@ theorem simInv_emit {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain}
       cases hx'
       refine Or.inr ⟨?_, τ, t, u.ref.dom c, by omega, hup,
         ⟨hown, by rw [← hrel.pc]; exact hins, hdm,
-          by show (readRun (State.empty dom dR) [] run)[τ]? = some (Ev.endCtx c t.ctlLab); rw [he]; congr 1; exact hrel.ctlLab.symm,
+          by show (readRun (State.empty dom dR) [] run)[τ]? = some (Ev.endCtx c (t.atJoin code.joinAt).ctlLab); rw [he]; congr 1; exact hrel.ctlLab,
           by simp only [htk, hw1, dur_rel hrel, Instr.readsArrival],
           by rw [htc, hw2, touchOf_rel hrel (hrel.atJoin code) .stop]; rfl, Stopped.refl⟩⟩
       rw [hendu]
