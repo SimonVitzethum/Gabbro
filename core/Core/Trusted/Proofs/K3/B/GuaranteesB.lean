@@ -257,7 +257,7 @@ theorem k3_bGuarantees : ∀ p h, M0.accepts p → M0.rowsHold p h → h.faults 
           simp_all only [reduceCtorEq]
     · intro i j hh e c hh' hi hj hb hg
       exact (hno_devWrite i hh e hi).elim
-    · intro i j l w hh ee c hh hi hj hev' _ _ _ _ _ _ _
+    · intro i j l w hh ee c hh2 hi hj hev' _ _ _ _ _ _ _
       exact (hno_devWrite w hh ee hev').elim
   · refine ⟨?_, ?_⟩
     · intro i e c hh hi huse
