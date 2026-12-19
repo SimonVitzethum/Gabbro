@@ -132,14 +132,8 @@ theorem agree_typed {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.em
           rw [hly0]
           exact hmsn.2.2.2.2.2.1
         | _ => cases hsn
-    refine ⟨n, c', cell.size, cell.owner, cell.label, toCellKind cell.kind cell.exec, cell.purpose, du, cell.layout, shp',
-      (?_ : (readX dom dR run).Created n (toHandle via).base cell.size (toHandle via).gen cell.owner cell.label
-        (toCellKind cell.kind cell.exec) cell.purpose), hnlt, hlo,
-      hly, hposw _ _ _ hly, hfit, fun hw => ?_⟩
-    · show (∃ c dur ly shp, (readX dom dR run).event n =
-          some (Ev.alloc c (toHandle via).base cell.size (toHandle via).gen cell.owner cell.label (toCellKind cell.kind cell.exec) cell.purpose dur ly shp)) ∨
-        ∃ c dur ly shp content, (readX dom dR run).event n =
-          some (Ev.allocFresh c (toHandle via).base cell.size (toHandle via).gen cell.owner cell.label (toCellKind cell.kind cell.exec) cell.purpose dur ly shp content)
+    have hCreated : (readX dom dR run).Created n (toHandle via).base cell.size (toHandle via).gen cell.owner cell.label
+        (toCellKind cell.kind cell.exec) cell.purpose := by
       rcases hev with hev | ⟨cv, hev⟩
       · refine Or.inl ⟨c', du, cell.layout, shp', ?_⟩
         show (readRun (State.empty dom dR) [] run)[n]? = _
@@ -153,6 +147,8 @@ theorem agree_typed {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.em
         show some (Ev.allocFresh c' via.loc cell.size cell.gen cell.owner cell.label (toCellKind cell.kind cell.exec) cell.purpose du cell.layout shp' cv) =
           some (Ev.allocFresh c' via.loc cell.size via.gen cell.owner cell.label (toCellKind cell.kind cell.exec) cell.purpose du cell.layout shp' cv)
         rw [hgen]
+    refine ⟨n, c', cell.size, cell.owner, cell.label, toCellKind cell.kind cell.exec, cell.purpose, du, cell.layout, shp',
+      hCreated, hnlt, hlo, hly, hposw _ _ _ hly, hfit, fun hw => ?_⟩
     · rw [hexec hw]
       cases cell.kind <;> exact fun h => CellKind.noConfusion h
   | _ => cases hstep
