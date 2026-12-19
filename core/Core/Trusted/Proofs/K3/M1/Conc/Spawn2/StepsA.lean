@@ -336,11 +336,11 @@ theorem stop0_step_pm {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false
   have hexec : Exec h u.ref 0 ((u.ctl 0).atJoin (elaborateText p_preempt))
       (h.dur .stop (u.uarch (h.timingCell (u.ref.dom 0)))
         (ctlView (u.ctl 0) .stop)) u.wallTimeline
-      .stop (some (.endCtx 0 shp)) ((u.ctl 0).atJoin (elaborateText p_preempt)) :=
+      .stop (some (.endCtx 0 ((u.ctl 0).atJoin (elaborateText p_preempt)).ctlLab)) ((u.ctl 0).atJoin (elaborateText p_preempt)) :=
     Exec.stop
   have hstep0 := CStep.act (pm_not_codeFinalS hu' hend0)
     (pm_not_outside 0) (pm_started_zero hu') hend0 hinstr hexec
-  have hvis : visibleTo u.ref (some (.endCtx 0 shp)) = true := by
+  have hvis : visibleTo u.ref (some (.endCtx 0 ((u.ctl 0).atJoin (elaborateText p_preempt)).ctlLab)) = true := by
     simp only [visibleTo]
   rw [hvis] at hstep0
   refine ⟨_, _, _, _, hstep0, (cstep_pm_class hf hc hu' hstep0).1, ?_, ?_, rfl⟩
