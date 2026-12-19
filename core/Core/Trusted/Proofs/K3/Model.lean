@@ -398,11 +398,11 @@ theorem p0_scontract : (M0.scontract p0).io = S.genericContract.io ∧
   have hdur : durableOfText p0 = none := p0_selections.2.2.1
   refine ⟨?_, ?_, ?_, ?_⟩
   · show ((S.osCatalogue (osOfText p0)).getD S.genericContract).io = S.genericContract.io
-    rw [hos]
+    simp only [hos, S.osCatalogue, Option.getD_some] <;> rfl
   · show ((S.osCatalogue (osOfText p0)).getD S.genericContract).spawnCall = 3
-    rw [hos]
+    simp only [hos, S.osCatalogue, Option.getD_some] <;> rfl
   · show ((S.osCatalogue (osOfText p0)).getD S.genericContract).exitCall = 4
-    rw [hos]
+    simp only [hos, S.osCatalogue, Option.getD_some] <;> rfl
   · intro x
     show (match durableOfText p0 with
       | some (b, n) => decide (8 * b ≤ x ∧ x < 8 * b + 8 * n) | none => false) = false

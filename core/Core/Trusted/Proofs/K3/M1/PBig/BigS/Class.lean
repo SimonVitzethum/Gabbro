@@ -112,11 +112,11 @@ theorem big_scontract_facts {M : CodeModel} :
   refine ⟨?_, ?_, ?_⟩
   · show ((S.osCatalogue (osOfText p_big)).getD S.genericContract).io =
       S.genericContract.io
-    rw [hos]
+    simp only [hos, S.osCatalogue, Option.getD_some] <;> rfl
   · show ((S.osCatalogue (osOfText p_big)).getD S.genericContract).spawnCall = 3
-    rw [hos]
+    simp only [hos, S.osCatalogue, Option.getD_some] <;> rfl
   · show ((S.osCatalogue (osOfText p_big)).getD S.genericContract).exitCall = 4
-    rw [hos]
+    simp only [hos, S.osCatalogue, Option.getD_some] <;> rfl
 
 /-- The hardware facts of `hwOkS` for `p_big` that the classification needs: no processor
     faults and a bounded store buffer. -/
