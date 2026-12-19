@@ -46,10 +46,10 @@ theorem pDet_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
         some (.allocS k st sz lb 1 pu ly ex)) := by
     rintro (⟨pc, r, k, d, pu, hpc⟩ | ⟨pc, k, n, pu, al, hpc⟩ | ⟨pc, k, d, hpc⟩ |
       ⟨pc, k, sz, lb, pu, ly, ex, hpc⟩ | ⟨pc, k, st, sz, lb, pu, ly, ex, hpc⟩) <;>
-      (obtain (⟨-, hcontra⟩ | ⟨-, hcontra⟩) := pDet_instr_cases hE hpc <;> cases hcontra)
+      (obtain (⟨-, hcontra⟩ | ⟨-, hcontra⟩ | ⟨-, hcontra⟩) := pDet_instr_cases hE hpc <;> cases hcontra)
   have hct : ¬ ∃ pc r a b, (M.code p_det).instr pc = some (.ctEq r a b) := by
     rintro ⟨pc, r, a, b, hpc⟩
-    obtain (⟨-, hcontra⟩ | ⟨-, hcontra⟩) := pDet_instr_cases hE hpc <;> cases hcontra
+    obtain (⟨-, hcontra⟩ | ⟨-, hcontra⟩ | ⟨-, hcontra⟩) := pDet_instr_cases hE hpc <;> cases hcontra
   have hblind : ¬ ((S.osCatalogue (osOfText p_det)).map fun c => c.io.blind).getD false = true := by
     rw [pDet_text.2.2.1, generic_blind_false]
     exact Bool.false_ne_true
@@ -68,10 +68,10 @@ theorem pFault_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
         some (.allocS k st sz lb 1 pu ly ex)) := by
     rintro (⟨pc, r, k, d, pu, hpc⟩ | ⟨pc, k, n, pu, al, hpc⟩ | ⟨pc, k, d, hpc⟩ |
       ⟨pc, k, sz, lb, pu, ly, ex, hpc⟩ | ⟨pc, k, st, sz, lb, pu, ly, ex, hpc⟩) <;>
-      (obtain (⟨-, hcontra⟩ | ⟨-, hcontra⟩) := pFault_instr_cases hE hpc <;> cases hcontra)
+      (obtain (⟨-, hcontra⟩ | ⟨-, hcontra⟩ | ⟨-, hcontra⟩) := pFault_instr_cases hE hpc <;> cases hcontra)
   have hct : ¬ ∃ pc r a b, (M.code p_fault).instr pc = some (.ctEq r a b) := by
     rintro ⟨pc, r, a, b, hpc⟩
-    obtain (⟨-, hcontra⟩ | ⟨-, hcontra⟩) := pFault_instr_cases hE hpc <;> cases hcontra
+    obtain (⟨-, hcontra⟩ | ⟨-, hcontra⟩ | ⟨-, hcontra⟩) := pFault_instr_cases hE hpc <;> cases hcontra
   have hblind : ¬ ((S.osCatalogue (osOfText p_fault)).map fun c => c.io.blind).getD false =
       true := by
     rw [pFault_text.2.2.1, generic_blind_false]
@@ -95,10 +95,10 @@ theorem pShare_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
         some (.allocS k st sz lb 1 pu ly ex)) := by
     rintro (⟨pc, r, k, d, pu, hpc⟩ | ⟨pc, k, n, pu, al, hpc⟩ | ⟨pc, k, d, hpc⟩ |
       ⟨pc, k, sz, lb, pu, ly, ex, hpc⟩ | ⟨pc, k, st, sz, lb, pu, ly, ex, hpc⟩) <;>
-      (obtain (⟨-, hcontra⟩ | ⟨-, hcontra⟩) := pShare_instr_cases hE hpc <;> cases hcontra)
+      (obtain (⟨-, hcontra⟩ | ⟨-, hcontra⟩ | ⟨-, hcontra⟩) := pShare_instr_cases hE hpc <;> cases hcontra)
   have hct : ¬ ∃ pc r a b, (M.code p_share).instr pc = some (.ctEq r a b) := by
     rintro ⟨pc, r, a, b, hpc⟩
-    obtain (⟨-, hcontra⟩ | ⟨-, hcontra⟩) := pShare_instr_cases hE hpc <;> cases hcontra
+    obtain (⟨-, hcontra⟩ | ⟨-, hcontra⟩ | ⟨-, hcontra⟩) := pShare_instr_cases hE hpc <;> cases hcontra
   have hblind : ¬ ((S.osCatalogue (osOfText p_share)).map fun c => c.io.blind).getD false =
       true := by
     rw [pShare_text.2.2.1, generic_blind_false]
@@ -118,10 +118,10 @@ theorem pSecret_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
         some (.allocS k st sz lb 1 pu ly ex)) := by
     rintro (⟨pc, r, k, d, pu, hpc⟩ | ⟨pc, k, n, pu, al, hpc⟩ | ⟨pc, k, d, hpc⟩ |
       ⟨pc, k, sz, lb, pu, ly, ex, hpc⟩ | ⟨pc, k, st, sz, lb, pu, ly, ex, hpc⟩) <;>
-      (obtain (⟨-, hcontra⟩ | ⟨-, hcontra⟩) := pSecret_instr_cases hE hpc <;> cases hcontra)
+      (obtain (⟨-, hcontra⟩ | ⟨-, hcontra⟩ | ⟨-, hcontra⟩) := pSecret_instr_cases hE hpc <;> cases hcontra)
   have hct : ¬ ∃ pc r a b, (M.code p_secret).instr pc = some (.ctEq r a b) := by
     rintro ⟨pc, r, a, b, hpc⟩
-    obtain (⟨-, hcontra⟩ | ⟨-, hcontra⟩) := pSecret_instr_cases hE hpc <;> cases hcontra
+    obtain (⟨-, hcontra⟩ | ⟨-, hcontra⟩ | ⟨-, hcontra⟩) := pSecret_instr_cases hE hpc <;> cases hcontra
   have hblind : ¬ ((S.osCatalogue (osOfText p_secret)).map fun c => c.io.blind).getD false =
       true := by
     rw [pSecret_text.2.2.1, generic_blind_false]
@@ -141,10 +141,10 @@ theorem pBlind_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
         some (.allocS k st sz lb 1 pu ly ex)) := by
     rintro (⟨pc, r, k, d, pu, hpc⟩ | ⟨pc, k, n, pu, al, hpc⟩ | ⟨pc, k, d, hpc⟩ |
       ⟨pc, k, sz, lb, pu, ly, ex, hpc⟩ | ⟨pc, k, st, sz, lb, pu, ly, ex, hpc⟩) <;>
-      (obtain (⟨-, hcontra⟩ | ⟨-, hcontra⟩) := pBlind_instr_cases hE hpc <;> cases hcontra)
+      (obtain (⟨-, hcontra⟩ | ⟨-, hcontra⟩ | ⟨-, hcontra⟩) := pBlind_instr_cases hE hpc <;> cases hcontra)
   have hct : ¬ ∃ pc r a b, (M.code p_blind).instr pc = some (.ctEq r a b) := by
     rintro ⟨pc, r, a, b, hpc⟩
-    obtain (⟨-, hcontra⟩ | ⟨-, hcontra⟩) := pBlind_instr_cases hE hpc <;> cases hcontra
+    obtain (⟨-, hcontra⟩ | ⟨-, hcontra⟩ | ⟨-, hcontra⟩) := pBlind_instr_cases hE hpc <;> cases hcontra
   have hblind : ((S.osCatalogue (osOfText p_blind)).map fun c => c.io.blind).getD false =
       true := by
     rw [pBlind_text.2.2.1]

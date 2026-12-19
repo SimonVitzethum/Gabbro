@@ -130,7 +130,7 @@ theorem k3_goal_legs_of
     subst hp0
     rcases hkey with ⟨pc, r, k, d, pu, hpc⟩ | ⟨pc, k, n, pu, al, hpc⟩ | ⟨pc, k, d, hpc⟩ |
       ⟨pc, k, sz, lb, pu, ly, ex, hpc⟩ | ⟨pc, k, st, sz, lb, pu, ly, ex, hpc⟩ <;>
-      (obtain (⟨-, hcontra⟩ | ⟨-, hcontra⟩) := p0_code_instr_cases pc _ hpc <;> cases hcontra)
+      (obtain (⟨-, hcontra⟩ | ⟨-, hcontra⟩ | ⟨-, hcontra⟩) := p0_code_instr_cases pc _ hpc <;> cases hcontra)
   · intro p hp htrig
     have hp0 : p = p0 := (m0_accepts_iff p).mp hp
     subst hp0
@@ -204,7 +204,7 @@ theorem k3_goal_legs_of
     have hnoalloc : ∀ pc k size label kind purpose layout exec,
         (M0.code p0).instr pc ≠ some (.alloc k size label kind purpose layout exec) := by
       intro pc k size label kind purpose layout exec hi
-      obtain (⟨-, hcontra⟩ | ⟨-, hcontra⟩) := p0_code_instr_cases pc _ hi <;>
+      obtain (⟨-, hcontra⟩ | ⟨-, hcontra⟩ | ⟨-, hcontra⟩) := p0_code_instr_cases pc _ hi <;>
         cases hcontra
     exact ⟨hcat, hdur, hlen, hsr p0 hp, hentry, hbdd, hcl, hnoalloc, htail, hjump, hbranch, hlast,
       m0_site_pin⟩
