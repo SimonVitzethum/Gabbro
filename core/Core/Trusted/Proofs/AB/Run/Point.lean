@@ -119,7 +119,8 @@ theorem takeFacts_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
 /-- The shape label of the state after a prefix of a run is the shape of its reading before that point: both
     union the shape fields of the allocation, free, grant and share steps of the prefix, which the reading
     preserves. -/
-theorem shapeLab_after_take {dom : Ctx → Domain} {run : Run} :
+theorem shapeLab_after_take {dom : Ctx → Domain} {run : Run}
+    (hres : ∀ snap : Snap, .restore snap ∉ run) :
     ∀ τ, τ ≤ run.length →
       ((State.empty dom dR).after (run.take τ)).shapeLab =
         (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).shapeAt τ := by
@@ -160,12 +161,14 @@ theorem shapeLab_after_take {dom : Ctx → Domain} {run : Run} :
         joinLabel ((Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).shapeAt τ) shp
       rw [ih (by omega)]
       rfl
+    | restore snap => exact absurd (hstep ▸ List.getElem_mem hτlt) (hres snap)
     | _ =>
       exact ih (by omega)
 
 /-- The label of the youngest creation at `b` in the reading of a prefix is the label of the cell recorded
     there: an allocation creates it with that label, and no other step changes a cell's label. -/
-theorem youngestAllocLabel_after_take {dom : Ctx → Domain} {run : Run} :
+theorem youngestAllocLabel_after_take {dom : Ctx → Domain} {run : Run}
+    (hres : ∀ snap : Snap, .restore snap ∉ run) :
     ∀ τ, τ ≤ run.length → ∀ b,
       (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).youngestAllocLabel b τ =
         (((State.empty dom dR).after (run.take τ)).cells b).elim 0 Cell.label := by
@@ -226,13 +229,15 @@ theorem youngestAllocLabel_after_take {dom : Ctx → Domain} {run : Run} :
       cases hc : ((State.empty dom dR).after (run.take τ)).cells b <;>
         simp only [readStep, Step.apply, hc, Option.map_some, Option.map_none] <;>
         (have ih' := ih (by omega) b; rw [hc] at ih'; exact ih')
+    | restore snap => exact absurd (hstep ▸ List.getElem_mem hτlt) (hres snap)
     | _ =>
       exact ih (by omega) b
 
 /-- The label B reads through a handle in the reading of a prefix is the label A reads through it: both
     are the label of the recorded cell while it lives with the handle's generation, and the top label
     otherwise (`cellsAt_after` and `youngestAllocLabel_after_take`). -/
-theorem createdLabelAt_after_take {dom : Ctx → Domain} {run : Run} :
+theorem createdLabelAt_after_take {dom : Ctx → Domain} {run : Run}
+    (hres : ∀ snap : Snap, .restore snap ∉ run) :
     ∀ τ, τ ≤ run.length → ∀ cap,
       (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).createdLabelAt
           (toHandle cap) τ =
@@ -247,7 +252,7 @@ theorem createdLabelAt_after_take {dom : Ctx → Domain} {run : Run} :
               cap.loc τ
           else 1 <<< 64
       | none => 1 <<< 64) = cellLabel ((State.empty dom dR).after (run.take τ)) cap
-  rw [cellsAt_after dom dom run (not_mem_restore_of_cryptoHygienic h.guar.cryptoHygienic) τ hτ cap.loc]
+  rw [cellsAt_after dom dom run hres τ hτ cap.loc]
   cases hc : ((State.empty dom dR).after (run.take τ)).cells cap.loc with
   | none =>
     simp only [cellLabel, hc, Option.map_none]
@@ -258,7 +263,7 @@ theorem createdLabelAt_after_take {dom : Ctx → Domain} {run : Run} :
       have hy : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).youngestAllocLabel
             cap.loc τ =
           (((State.empty dom dR).after (run.take τ)).cells cap.loc).elim 0 Cell.label :=
-        youngestAllocLabel_after_take τ hτ cap.loc
+        youngestAllocLabel_after_take hres τ hτ cap.loc
       rw [hc] at hy
       exact hy
     · rw [if_neg hg, if_neg hg]
@@ -288,8 +293,8 @@ theorem emitCtx_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
       omega
     exact takeFacts_of h (Nat.le_of_lt hτ) (evsFrom_mine hτs he hctx hhw)
   held := fun c' => heldList_read dom dom run c' (not_mem_restore_of_cryptoHygienic h.guar.cryptoHygienic) (Nat.le_of_lt hτ)
-  locksAt := locksAt_read dom dom run (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (Nat.le_of_lt hτ)
-  ticketsAt := ticketsAt_read dom dom run (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (Nat.le_of_lt hτ)
+  locksAt := locksAt_read dom dom run (not_mem_restore_of_cryptoHygienic h.guar.cryptoHygienic) (Nat.le_of_lt hτ)
+  ticketsAt := ticketsAt_read dom dom run (not_mem_restore_of_cryptoHygienic h.guar.cryptoHygienic) (Nat.le_of_lt hτ)
   cells := fun b => cellsAt_after dom dom run (not_mem_restore_of_cryptoHygienic h.guar.cryptoHygienic) τ (Nat.le_of_lt hτ) b
   startedB := by
     intro c' hc'
@@ -331,7 +336,7 @@ theorem emitCtx_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
             simp only [readStep] at heq <;> cases heq
     obtain ⟨k, hek, hkτ, hrk⟩ := ended_crash_origin dom run c' (not_mem_restore_of_cryptoHygienic h.guar.cryptoHygienic) τ (Nat.le_of_lt hτ) hc' e heτ hrun
     exact ⟨k, hek, hkτ, reading_at_step hrk⟩
-  shapeEq := shapeLab_after_take τ (Nat.le_of_lt hτ)
+  shapeEq := shapeLab_after_take (not_mem_restore_of_cryptoHygienic h.guar.cryptoHygienic) τ (Nat.le_of_lt hτ)
   createdLab := fun cap => createdLabelAt_after_take τ (Nat.le_of_lt hτ) cap
 
 /-- The nonce value a crypto step of a reading uses is the value of the update the reading names for its
