@@ -126,7 +126,7 @@ theorem reading_noise {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     · exact hn.2 cell' w' rfl
   | _ => rw [hr] at he; cases he
 
-"/-- A partial reset in the reading comes from a declared device on hardware without row 30. -/
+/-- A partial reset in the reading comes from a declared device on hardware without row 30. -/
 theorem reading_resetDev {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     (hR : RunOk decl hw dom dR run) :
     ∀ (u : CSys) (es : List (Option CEv)) (u2 : CSys), ReachesBy (CStep code decl hw) u es u2 →
@@ -139,7 +139,7 @@ theorem reading_resetDev {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Do
     intro τ hτ hdrop i hiτ d hi
     have hlen2 : run.length ≤ τ := by
       have h2 := congrArg List.length hdrop
-      simp only [List.length_drop] at h2
+      simp only [List.length_drop, emitted, List.flatMap_nil, List.length_nil] at h2
       omega
     have hnone : (readX dom dR run).event i = none :=
       List.getElem?_eq_none_iff.mpr (by rw [readRun_length]; simp only [List.length_nil, Nat.zero_add]; omega)
@@ -236,7 +236,12 @@ theorem reading_clockJump {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
   induction hreach with
   | refl =>
     intro τ hτ hdrop hu htime i _ c d hi
-    have hnone : (readX dom dR (emitted CEv.emit [])).event i = none := rfl
+    have hlen2 : run.length ≤ τ := by
+      have h2 := congrArg List.length hdrop
+      simp only [List.length_drop, emitted, List.flatMap_nil, List.length_nil] at h2
+      omega
+    have hnone : (readX dom dR run).event i = none :=
+      List.getElem?_eq_none_iff.mpr (by rw [readRun_length]; simp only [List.length_nil, Nat.zero_add]; omega)
     rw [hnone] at hi
     cases hi
   | @cons u u1 u2 e es hst _ ih =>
