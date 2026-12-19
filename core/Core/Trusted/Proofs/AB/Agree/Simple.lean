@@ -128,7 +128,7 @@ theorem agree_typed {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.em
           simp only [readStep] at hsn
           have hly0 : cell.layout = ly0 := by
             simp only [Ev.allocFresh.injEq] at hsn
-            exact hsn.2.2.2.2.2.2.2.2.1
+            exact hsn.2.2.2.2.2.2.2.2.2.1
           rw [hly0]
           exact hmsn.2.2.2.2.2.1
         | _ => cases hsn
@@ -137,10 +137,16 @@ theorem agree_typed {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.em
     · rcases hev with hev | ⟨cv, hev⟩
       · refine Or.inl ?_
         show (readRun (State.empty dom dR) [] run)[n]? = _
-        rw [hev, hgen]
+        rw [hev]
+        show some (Ev.alloc c' via.loc cell.size cell.gen cell.owner cell.label (toCellKind cell.kind cell.exec) cell.purpose du cell.layout shp') =
+          some (Ev.alloc c' via.loc cell.size via.gen cell.owner cell.label (toCellKind cell.kind cell.exec) cell.purpose du cell.layout shp')
+        rw [hgen]
       · refine Or.inr ⟨cv, ?_⟩
         show (readRun (State.empty dom dR) [] run)[n]? = _
-        rw [hev, hgen]
+        rw [hev]
+        show some (Ev.allocFresh c' via.loc cell.size cell.gen cell.owner cell.label (toCellKind cell.kind cell.exec) cell.purpose du cell.layout shp' cv) =
+          some (Ev.allocFresh c' via.loc cell.size via.gen cell.owner cell.label (toCellKind cell.kind cell.exec) cell.purpose du cell.layout shp' cv)
+        rw [hgen]
     · rw [hexec hw]
       cases cell.kind <;> exact fun h => CellKind.noConfusion h
   | _ => cases hstep
@@ -194,10 +200,16 @@ theorem agree_spatial {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.
       · rcases hev with hev | ⟨cv, hev⟩
         · refine Or.inl ⟨c', du, cell.layout, shp', ?_⟩
           show (readRun (State.empty dom dR) [] run)[n]? = _
-          rw [hev, hgen]
+          rw [hev]
+          show some (Ev.alloc c' via.loc cell.size cell.gen cell.owner cell.label (toCellKind cell.kind cell.exec) cell.purpose du cell.layout shp') =
+            some (Ev.alloc c' via.loc cell.size via.gen cell.owner cell.label (toCellKind cell.kind cell.exec) cell.purpose du cell.layout shp')
+          rw [hgen]
         · refine Or.inr ⟨c', du, cell.layout, shp', cv, ?_⟩
           show (readRun (State.empty dom dR) [] run)[n]? = _
-          rw [hev, hgen]
+          rw [hev]
+          show some (Ev.allocFresh c' via.loc cell.size cell.gen cell.owner cell.label (toCellKind cell.kind cell.exec) cell.purpose du cell.layout shp' cv) =
+            some (Ev.allocFresh c' via.loc cell.size via.gen cell.owner cell.label (toCellKind cell.kind cell.exec) cell.purpose du cell.layout shp' cv)
+          rw [hgen]
       · cases hkind : cell.kind <;> cases hex : cell.exec
         · simp only [toCellKind, CellKind.withExec, hkind, hex] at hk
           cases hk
