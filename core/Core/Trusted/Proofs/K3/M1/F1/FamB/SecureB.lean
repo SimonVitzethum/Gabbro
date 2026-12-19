@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.F1.FamB.RunsB
+public import Core.Trusted.Proofs.Axiomatic.SecrecyRefutable
 
 @[expose] public section
 
@@ -68,12 +69,12 @@ theorem f1_secureB {M : CodeModel} {p : String} {head lbl ch : Nat}
     {ℓ : Nat} (hflows : ∀ q, Flows (qlab q) ℓ) :
     M.Secure p h ℓ (M.execsB p h) := by
   intro x hx
-  refine ⟨x, hx, f1_execsB_secretsZero hInstr hentry hout hlabel hcpu ℓ hflows hx, (fun i a b ha hb _ => congrArg Prod.snd (Option.some.inj (ha.symm.trans hb))), rfl,
+  refine ⟨x, hx, f1_execsB_secretsZero hInstr hentry hout hlabel hcpu ℓ hflows hx, (sameAlloc_refl _), rfl,
     rfl, rfl, rfl, rfl, ?_, ?_⟩
   · intro z hz hext
-    exact ⟨z, hz, hext, f1_execsB_secretsZero hInstr hentry hout hlabel hcpu ℓ hflows hz, (fun i a b ha hb _ => congrArg Prod.snd (Option.some.inj (ha.symm.trans hb))),
+    exact ⟨z, hz, hext, f1_execsB_secretsZero hInstr hentry hout hlabel hcpu ℓ hflows hz, (sameAlloc_refl _),
       rfl, rfl, rfl, rfl, rfl⟩
   · intro z' hz' hext
-    exact ⟨z', hz', hext, (fun i a b ha hb _ => congrArg Prod.snd (Option.some.inj (ha.symm.trans hb))), rfl, rfl, rfl, rfl, rfl⟩
+    exact ⟨z', hz', hext, (sameAlloc_refl _), rfl, rfl, rfl, rfl, rfl⟩
 
 end Gabbro.Core.Goal.M1.FamB
