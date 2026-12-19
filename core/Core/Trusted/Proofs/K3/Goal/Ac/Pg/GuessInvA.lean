@@ -90,7 +90,7 @@ theorem guess_allowed_emit {u : CSys} {e : Option CEv} (he : GuessEvForm u e) :
     · exact Or.inr (Or.inr (Or.inl ⟨d, rd, rfl⟩))
     · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩)))
   · rcases hst with rfl | rfl | rfl
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨shp, rfl⟩)))))))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨shp, rfl⟩))))))))
     · exact Or.inr (Or.inr (Or.inl ⟨d, rd, rfl⟩))
     · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩)))
   · rcases hst with rfl
