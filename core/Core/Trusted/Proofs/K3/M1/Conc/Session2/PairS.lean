@@ -39,7 +39,7 @@ theorem sessB_hwOkS_exists {M : CodeModel} (hE : M.elaborate = elaborateText)
       (fun hc => by cases hc), (fun hc => by cases hc),
       fun i => Nat.mod_lt i (by omega), fun i j hi hj hij => ?_,
       fun hcon => ?_, fun hcon => ?_, fun hcon => ?_, fun hcon => ?_, (fun _ => rfl),
-      fun hcon => ?_, ⟨0, rfl⟩,
+      fun hcon => ?_, fun hcon => ?_, ⟨0, rfl⟩,
       fun c => ?_, rfl⟩
     · rw [hrowsS] at hi
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
@@ -82,6 +82,10 @@ theorem sessB_hwOkS_exists {M : CodeModel} (hE : M.elaborate = elaborateText)
       have hi' : i ∈ ([7, 3, 18] : List Nat) := hrowsS ▸ hi
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi'
       rcases hi' with rfl | rfl | rfl <;> first | rfl | exact absurd hm (by omega)
+    · obtain ⟨i, hi, hm⟩ := hcon
+      have hi' : i ∈ ([7, 3, 18] : List Nat) := hrowsS ▸ hi
+      simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi'
+      rcases hi' with rfl | rfl | rfl <;> omega
     · constructor
       · intro hc
         cases hc
