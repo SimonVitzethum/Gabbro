@@ -132,7 +132,7 @@ def halfA : Step → Bool
 theorem apply_devCache_canon {s s' : State} (hcells : s.cells = s'.cells) (hheld : s.held = s'.held)
     (hdevCache : s.devCache.Perm s'.devCache) (hcapCtxs : s.capCtxs.Perm s'.capCtxs) (t : Step) :
     ((t.apply s).devCache).Perm (((Step.ofUntimed (Step.untimed t)).apply s').devCache) := by
-  cases t <;> simp only [Step.apply, Step.untimed, Step.ofUntimed, State.charge, State.staleEntries, ← hcells, ← hheld] <;>
+  cases t <;> simp only [Step.apply, Step.untimed, Step.ofUntimed, State.charge, State.staleEntries, ← hcells, ← hheld] <;> split <;>
     first
       | exact hdevCache
       | exact List.Perm.refl _
@@ -143,7 +143,7 @@ theorem apply_devCache_canon {s s' : State} (hcells : s.cells = s'.cells) (hheld
 theorem apply_devCache_self {s s' : State} (hcells : s.cells = s'.cells) (hheld : s.held = s'.held)
     (hdevCache : s.devCache.Perm s'.devCache) (hcapCtxs : s.capCtxs.Perm s'.capCtxs) (t : Step) :
     ((t.apply s).devCache).Perm ((t.apply s').devCache) := by
-  cases t <;> simp only [Step.apply, State.charge, State.staleEntries, ← hcells, ← hheld] <;>
+  cases t <;> simp only [Step.apply, State.charge, State.staleEntries, ← hcells, ← hheld] <;> split <;>
     first
       | exact hdevCache
       | exact List.Perm.refl _
@@ -243,9 +243,7 @@ theorem apply_flushDev_coreEquiv {s s' : State} (h : coreEquivState s s') {c : C
     hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, hevents, hnonces,
     hkeysUsed, hkeysOnce, hwritten, hdirty, hsecret, hbypass, hsince, hrevoked, hshared, hforced, hshapeLab, hdevPending, hdevCache, hcapCtxs⟩ := h
   refine ⟨hcells, hword, hdurable, hheld, hdom, hstartDom, hended, hstarted, helapsed, harchElapsed, hlocks, hlockRank, hacquiredAt, hacquiredDom, hnextTicket, hserving, hticket, hdurRegion, hcreator, hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, hevents, hnonces, hkeysUsed, hkeysOnce, hwritten, hdirty, hsecret, hbypass, hsince, hrevoked, hshared, hforced, hshapeLab, hdevPending, ?_, hcapCtxs⟩
-  show (s.devCache.filter (fun e => !(e.1 = c ∧ e.2.1 = loc ∧ e.2.2.1 = gen))).Perm
-      (s'.devCache.filter (fun e => !(e.1 = c ∧ e.2.1 = loc ∧ e.2.2.1 = gen)))
-    exact List.Perm.filter _ hdevCache
+  exact List.Perm.filter _ hdevCache
 
 /-- Application congruence to the canonical form, first half of the step constructors: durations,
     reads-from indices and authorities do not change the core-equivalent result. -/

@@ -130,11 +130,11 @@ theorem typedRun_of_memorySafe {dom : Ctx → Domain} {run : Run}
   have hm := h k st hk
   cases st with
   | access c via ev a d =>
-    obtain ⟨_, _, cell, h1, hlo, _, _, h5, h6, h7⟩ := hm
+    obtain ⟨_, _, cell, h1, hlo, hlt, _, h5, h6, h7⟩ := hm
     have hklt : k < run.length := (List.getElem?_eq_some_iff.mp hk).1
     obtain ⟨n, c', du, shp', hnlt, hev⟩ :=
       Gabbro.Core.AB.cells_created_kind dom run k (Nat.le_of_lt hklt) via.loc cell h1
-    have hposw : ∀ off ty w, cell.layout off = some (ty, w) → 0 < w := by
+    have hposw : ∀ off ty w, off < cell.size → cell.layout off = some (ty, w) → 0 < w := by
       obtain ⟨hnl, hsn⟩ := Gabbro.Core.AB.reading_at hev
       have hmsn := Gabbro.Core.AB.allSteps_at h hnl
       revert hsn hmsn
@@ -144,9 +144,10 @@ theorem typedRun_of_memorySafe {dom : Ctx → Domain} {run : Run}
       | alloc c0 b0 s0 l0 k0 p0 d0 ly0 e0 shp =>
         injection hsn with _ _ hs0 _ _ _ _ _ _ hly0 _
         rw [hly0]
-        exact hmsn.2.2.2.2.2.1
+        intro off ty w hoff hl
+        exact (hmsn.2.2.2.2.2.1 off ty w (hs0.symm ▸ hoff) hl).1
       | _ => cases hsn
-    exact ⟨cell, h1, hlo, h5, h6, hposw _ _ _ h5, h7⟩
+    exact ⟨cell, h1, hlo, h5, h6, hposw _ _ _ (by omega) h5, h7⟩
   | free c via d shp => exact hm.2
   | erase c via => exact hm.2
   | _ => exact True.intro
@@ -214,7 +215,8 @@ def allocRun : Run := [.alloc 0 1 1 1 .data 0 0 oneWordLayout false 0]
 theorem allocRun_memorySafe : MemorySafe (State.empty fun _ => 0) allocRun := by
   unfold MemorySafe allocRun
   exact allSteps_step ⟨fun _ _ h => (by cases h), fun _ h => (by cases h),
-    fun h => (by cases h), by omega, by show (1 : Nat) + 1 ≤ 2 ^ 64; omega, oneWordLayout_pos,
+    fun h => (by cases h), by omega, by show (1 : Nat) + 1 ≤ 2 ^ 64; omega,
+    fun off ty w _ hl => ⟨oneWordLayout_pos off ty w hl, oneWordLayout_fits off ty w hl⟩,
     fun _ _ hd => (by first | cases hd | (rw [durRegion_after] at hd; cases hd))⟩
     (allSteps_done _)
 
