@@ -191,7 +191,7 @@ theorem refSatisfyingRunAll :
       · intro l c rank hl
         change (none : Option (Ctx × Nat)) = some (c, rank) at hl
         cases hl
-      · intro c d h
+      · intro c d shp h
         simp only [allocStep] at h
         cases h
     · apply boundsMetAt_pinned
@@ -210,7 +210,7 @@ theorem refSatisfyingRunAll :
       · intro l c rank hl
         change (none : Option (Ctx × Nat)) = some (c, rank) at hl
         cases hl
-      · intro c d h
+      · intro c d shp h
         simp only [accessStep] at h
         cases h
     · apply boundsMetAt_pinned
@@ -229,7 +229,7 @@ theorem refSatisfyingRunAll :
       · intro l c rank hl
         change (none : Option (Ctx × Nat)) = some (c, rank) at hl
         cases hl
-      · intro c d h
+      · intro c d shp h
         cases h
     · apply boundsMetAt_pinned
       · apply liveWithin64_of_le_one
@@ -253,7 +253,7 @@ theorem refSatisfyingRunAll :
           exact ⟨Nat.zero_le 1000, Nat.zero_le 1000⟩
         · simp only [Step.apply, upd, hl1] at hl
           cases hl
-      · intro c d h
+      · intro c d shp h
         cases h
     · apply boundsMetAt_pinned
       · apply liveWithin64_of_le_one
@@ -275,7 +275,7 @@ theorem refSatisfyingRunAll :
           cases hl
         · simp only [Step.apply, upd, hl1] at hl
           cases hl
-      · intro c d h
+      · intro c d shp h
         cases h
     · apply boundsMetAt_pinned
       · apply liveWithin64_of_le_one
@@ -288,7 +288,7 @@ theorem refSatisfyingRunAll :
       · intro l c rank hl
         change (none : Option (Ctx × Nat)) = some (c, rank) at hl
         cases hl
-      · intro c d h
+      · intro c d shp h
         cases h
   · refine allSteps_cons_of ?_ (allSteps_cons_of ?_ (allSteps_cons_of ?_ (allSteps_cons_of ?_ (allSteps_cons_of ?_ (allSteps_singleton_of _ _ ?_)))))
     · exact True.intro
