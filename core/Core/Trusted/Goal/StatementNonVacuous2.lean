@@ -322,8 +322,8 @@ def CodeModel.NonVacuousRest (M : CodeModel) : Prop :=
       x.event n = some (.alloc c h.base size h.gen owner label kind purpose dur ly shp) ∧ n < i ∧
       h.base ≤ e.loc ∧ ly (e.loc - h.base) = some (e.ty, e.width) ∧ 0 < e.width ∧
       e.loc - h.base + e.width ≤ size ∧ (e.kind.writes = true → kind ≠ .code)) ∧
-  (∃ size (layout : Nat → Option (Nat × Nat)), LayoutOk size layout) ∧
-  (∃ size (layout : Nat → Option (Nat × Nat)), ¬ LayoutOk size layout) ∧
+  (∃ (size : Nat) (layout : Nat → Option (Nat × Nat)), LayoutOk size layout) ∧
+  (∃ (size : Nat) (layout : Nat → Option (Nat × Nat)), ¬ LayoutOk size layout) ∧
   (∃ s : State, memorySafeAt s (.drainDev 0)) ∧
   (∃ s : State, ¬ memorySafeAt s (.drainDev 0)) ∧
   (∃ x : Execution, ∀ i l w h e, x.event i = some (.drainDev l) →
