@@ -297,8 +297,8 @@ theorem no_spawn_read {dom : Ctx → Domain} {run : Run} {ctx j : Nat}
     context, kind, order and generation. -/
 theorem run_devWrite_of {dom : Ctx → Domain} {run : Run} {k : Nat} {h : Handle} {e : Event}
     (he : (readX dom dR run).event k = some (.devWrite h e)) :
-    ∃ c v E, run[k]? = some (.devWrite c v E) ∧ e.loc = E.loc ∧ e.ctx = E.ctx ∧ e.kind = E.kind ∧
-      e.order = E.order := by
+    ∃ c v E, run[k]? = some (.devWrite c v E) ∧ toHandle v = h ∧ e.loc = E.loc ∧ e.ctx = E.ctx ∧
+      e.kind = E.kind ∧ e.order = E.order := by
   obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[k]? = _)
   rw [List.getElem?_eq_getElem hk]
   revert hs
@@ -306,9 +306,9 @@ theorem run_devWrite_of {dom : Ctx → Domain} {run : Run} {k : Nat} {h : Handle
   intro hs
   cases st with
   | devWrite c v E =>
-    injection hs with _ he'
+    injection hs with hh' he'
     subst he'
-    exact ⟨c, v, e, rfl, rfl, rfl, rfl, rfl⟩
+    exact ⟨c, v, e, rfl, hh', rfl, rfl, rfl, rfl⟩
   | _ => cases hs
 
 /-- A drain of the reading is the reading of a drain step. -/
