@@ -235,8 +235,8 @@ theorem atJoin_reg0 {u : CSys} (hu : P0Inv u) :
 
 /-- The sending step of context `0` exists at program counter `0` in the ideal construction. -/
 theorem send_step_exists {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
-    {u : CSys} (hu : P0Inv u) (hpc : (u.ctl 0).pc = 3) :
-    ∃ v, (impl M0 p0 h).step u (some sendLabel) v ∧ (v.ctl 0).pc = 4 ∧ P0Inv v ∧
+    {u : CSys} (hu : P0Inv u) (hpc : (u.ctl 0).pc = 4) :
+    ∃ v, (impl M0 p0 h).step u (some sendLabel) v ∧ (v.ctl 0).pc = 5 ∧ P0Inv v ∧
       v.uarch = upd u.uarch (h.timingCell (u.ref.dom 0))
         (h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.send 0 0 0 0 false none)
           (touchOf (u.ctl 0) (((u.ctl 0).atJoin (M0.code p0)).next)
@@ -249,7 +249,7 @@ theorem send_step_exists {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fa
     rfl
   have hinstr : (M0.code p0).instr (u.ctl 0).pc = some (.send 0 0 0 0 false none) := by
     rw [hpc]
-    simp only [p0_code_instr, ↓reduceIte]
+    simp only [p0_code_instr, show ¬ ((4 : Nat) = 3) by omega, ↓reduceIte, ↓reduceIte]
   have hexec := Exec.send (hw := hw') (s := u.ref) (c := (0 : Ctx))
     (l := (u.ctl 0).atJoin (M0.code p0))
     (d := hw'.dur (.send 0 0 0 0 false none) (u.uarch (hw'.timingCell (u.ref.dom 0)))
@@ -268,14 +268,14 @@ theorem send_step_exists {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fa
       authMsg, visibleTo, Bool.false_eq_true, ite_false]
     rfl
   · simp only [upd, ↓reduceIte]
-    show ((u.ctl 0).atJoin (M0.code p0)).pc + 1 = 4
+    show ((u.ctl 0).atJoin (M0.code p0)).pc + 1 = 5
     rw [haj.1, hpc]
   · exact (cstep_p0_class hf' hc' hu hstepC).1
   · rfl
 
 /-- The jumping step of context `0` exists at program counter `1` in the ideal construction. -/
 theorem jump_step_exists {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
-    {u : CSys} (hu : P0Inv u) (hpc : (u.ctl 0).pc = 4) :
+    {u : CSys} (hu : P0Inv u) (hpc : (u.ctl 0).pc = 5) :
     ∃ v, (impl M0 p0 h).step u (some jumpLabel) v ∧ (v.ctl 0).pc = 3 ∧ P0Inv v ∧
       v.uarch = upd u.uarch (h.timingCell (u.ref.dom 0))
         (h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.jump 3)
@@ -288,7 +288,8 @@ theorem jump_step_exists {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fa
     rfl
   have hinstr : (M0.code p0).instr (u.ctl 0).pc = some (.jump 3) := by
     rw [hpc, p0_code_instr]
-    simp only [show ¬ ((4 : Nat) = 3) by omega, ↓reduceIte]
+    simp only [show ¬ ((5 : Nat) = 3) by omega, show ¬ ((5 : Nat) = 4) by omega, ↓reduceIte,
+      ↓reduceIte, ↓reduceIte]
   have hexec := Exec.jump (hw := hw') (s := u.ref) (c := (0 : Ctx))
     (l := (u.ctl 0).atJoin (M0.code p0))
     (d := hw'.dur (.jump 3) (u.uarch (hw'.timingCell (u.ref.dom 0)))
@@ -296,9 +297,10 @@ theorem jump_step_exists {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fa
     (tl := u.wallTimeline) 3
   have hstepC := CStep.act (code := M0.code p0) (decl := M0.decl p0) (hw := hw')
     (not_codeFinal_p0 hu) (p0_declAt.1 0) hstarted (hu.1.2.1 0) hinstr hexec
-  have hinstr1 : (M0.code p0).instr 4 = some (.jump 3) := by
+  have hinstr1 : (M0.code p0).instr 5 = some (.jump 3) := by
     rw [p0_code_instr]
-    simp only [show ¬ ((4 : Nat) = 3) by omega, ↓reduceIte]
+    simp only [show ¬ ((5 : Nat) = 3) by omega, show ¬ ((5 : Nat) = 4) by omega, ↓reduceIte,
+      ↓reduceIte, ↓reduceIte]
   refine ⟨_, ⟨some _, fun _ => 0, hstepC, ?_⟩, ?_, ?_, ?_⟩
   · simp only [Option.map_some, CEv.untimed, Option.map_none, jumpLabel, Instr.readsArrival]
     simp only [visibleTo]
@@ -337,7 +339,7 @@ theorem noise_step_exists {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = f
 /-- At program counter `1` of an invariant state, context `0` has an open unit: its jump step there
     is silent. -/
 theorem openUnitA_p0_pc1 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
-    {u : CSys} (hu : P0Inv u) (hpc : (u.ctl 0).pc = 4) :
+    {u : CSys} (hu : P0Inv u) (hpc : (u.ctl 0).pc = 5) :
     openUnitA (M0.code p0) (M0.decl p0) h u 0 := by
   set hw' : Hw := { h with isolated := fun _ => false, wall := fun _ => 0 } with hw'def
   have hstarted : u.ref.started 0 = true := by
@@ -345,7 +347,8 @@ theorem openUnitA_p0_pc1 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fa
     rfl
   have hinstr : (M0.code p0).instr (u.ctl 0).pc = some (.jump 3) := by
     rw [hpc, p0_code_instr]
-    simp only [show ¬ ((4 : Nat) = 3) by omega, ↓reduceIte]
+    simp only [show ¬ ((5 : Nat) = 3) by omega, show ¬ ((5 : Nat) = 4) by omega, ↓reduceIte,
+      ↓reduceIte, ↓reduceIte]
   have hexec := Exec.jump (hw := hw') (s := u.ref) (c := (0 : Ctx))
     (l := (u.ctl 0).atJoin (M0.code p0))
     (d := hw'.dur (.jump 3) (u.uarch (hw'.timingCell (u.ref.dom 0)))
@@ -353,9 +356,10 @@ theorem openUnitA_p0_pc1 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fa
     (tl := u.wallTimeline) 3
   have hstepC := CStep.act (code := M0.code p0) (decl := M0.decl p0) (hw := hw')
     (not_codeFinal_p0 hu) (p0_declAt.1 0) hstarted (hu.1.2.1 0) hinstr hexec
-  have hinstr1 : (M0.code p0).instr 4 = some (.jump 3) := by
+  have hinstr1 : (M0.code p0).instr 5 = some (.jump 3) := by
     rw [p0_code_instr]
-    simp only [show ¬ ((4 : Nat) = 3) by omega, ↓reduceIte]
+    simp only [show ¬ ((5 : Nat) = 3) by omega, show ¬ ((5 : Nat) = 4) by omega, ↓reduceIte,
+      ↓reduceIte, ↓reduceIte]
   refine ⟨some _, fun _ => 0, _, hstepC, none, false,
     hw'.dur (.jump 3) (u.uarch (hw'.timingCell (u.ref.dom 0))) (ctlView (u.ctl 0) (.jump 3)),
     hw'.timingCell (u.ref.dom 0),
