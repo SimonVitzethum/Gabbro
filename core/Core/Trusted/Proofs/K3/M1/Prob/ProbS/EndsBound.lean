@@ -246,10 +246,10 @@ theorem ends_sum_le_endsB {M : CodeModel} {os : S.Os} {hw : S.SHw} {A : S.SAdver
       ((([1, 1] : List Nat).getD d 0 : ℚ) / (([1, 1] : List Nat).sum : ℚ)) *
         Ref.expOfG (fun _ ch => S.drawS (M.simage p_ends) ch) (S.fillS os hw) A
           (fun hh => if S.WithoutEndS (M.simage p_ends) os 0 100 (S.beforeHwS hh)
-            then (1 : ℚ) else 0) n (h ++ [S.fillS os hw h (A h) d])).sum ≤
+            then (1 : ℚ) else 0) n (h ++ [S.fillSF os hw h (A h) d])).sum ≤
     ((List.range [1, 1].length).map fun d =>
       ((([1, 1] : List Nat).getD d 0 : ℚ) / (([1, 1] : List Nat).sum : ℚ)) *
-        endsBoundS (M := M) (h ++ [S.fillS os hw h (A h) d])).sum := by
+        endsBoundS (M := M) (h ++ [S.fillSF os hw h (A h) d])).sum := by
   apply sum_le_sum_range
   intro d hd
   exact mul_le_mul_of_nonneg_left

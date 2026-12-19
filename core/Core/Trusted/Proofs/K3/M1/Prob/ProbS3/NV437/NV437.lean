@@ -287,7 +287,7 @@ theorem endsSchedPath_exec {M : CodeModel} {os : S.Os} {hw : S.SHw}
   have hpriv0 : (0 : Nat) < 2 ^ 64 := by
     have h22 := Gabbro.Core.Goal.M1.RefAB.pow64_ge_22
     omega
-have hdrawable : Ref.Drawable (S.drawS (M.simage p_ends)
+  have hdrawable : Ref.Drawable (S.drawS (M.simage p_ends)
       (schedPick (M.simage p_ends) os hw hos 999 0 (endsSchedPath M os hw hos k)))
       ((fun j => if j = 4 then 1 else 0) k) := by
     rw [hdraw]
@@ -409,7 +409,7 @@ theorem endsSchedPath_call_input {M : CodeModel} {os : S.Os} {hw : S.SHw}
   have hpriv0 : (0 : Nat) < 2 ^ 64 := by
     have h22 := Gabbro.Core.Goal.M1.RefAB.pow64_ge_22
     omega
-have hdrawable : Ref.Drawable (S.drawS (M.simage p_ends)
+  have hdrawable : Ref.Drawable (S.drawS (M.simage p_ends)
       (schedPick (M.simage p_ends) os hw hos 999 0 (endsSchedPath M os hw hos k)))
       ((fun j => if j = 4 then 1 else 0) k) := by
     rw [hdraw, hds]
