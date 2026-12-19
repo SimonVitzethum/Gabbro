@@ -567,8 +567,8 @@ theorem keepsIn_last_iff_keeps {s : State} {pre : List Ev} {dur : Option (Nat ×
       · simp [cellKindOf, CellKind.withExec, kindOf]
       · obtain ⟨k', rfl⟩ : ∃ k', kind = k' + 2 := ⟨kind - 2, by omega⟩
         simp [cellKindOf, CellKind.withExec, kindOf]
-    simp only [decide_true, Bool.true_and, keyFlowsInto, Prod.mk.injEq, decide_and,
-      decide_eq_true hfl, decide_eq_true (how2.trans hown.symm), hkind2, hn]
+    simp only [decide_true, Bool.true_and, keyFlowsInto, Prod.mk.injEq,
+      decide_eq_true hfl, decide_eq_true (how2.trans hown.symm), hkind2, hn, how2, hown]
 
 
 end Gabbro.Core.AB
