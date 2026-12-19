@@ -195,7 +195,7 @@ theorem runCurrent_spatial : Spatial runCurrent := by
       ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runCurrent_temporal : Temporal runCurrent := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i ev c h hev huses
     rcases runCurrent_event i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
       ⟨rfl, heq⟩ | ⟨rfl, heq⟩
@@ -247,6 +247,9 @@ theorem runCurrent_temporal : Temporal runCurrent := by
     obtain ⟨rfl, _, _⟩ := runCurrent_allocAt a base size1 gen o1 l1 k1 p1 ha
     obtain ⟨rfl, _, _⟩ := runCurrent_allocAt b base size2 gen o2 l2 k2 p2 hb
     rfl
+  · intro i l w h e hi _
+    rcases runCurrent_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+
 theorem runCurrent_disjoint : Disjoint runCurrent := by
   refine ⟨?_, ?_⟩
   · intro a b s g o l k p ha

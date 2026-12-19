@@ -81,7 +81,7 @@ theorem runConfined_spatial : Spatial runConfined := by
     cases heq
 
 theorem runConfined_temporal : Temporal runConfined := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i ev c h hev huses
     obtain ⟨rfl, heq⟩ := runConfined_event i _ hev
     cases heq
@@ -101,6 +101,9 @@ theorem runConfined_temporal : Temporal runConfined := by
   · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 p2 ha hb
     obtain ⟨c, dur, _, _, hev⟩ := ha
     obtain ⟨rfl, heq⟩ := runConfined_event a _ hev
+    cases heq
+  · intro i l w h e hi _
+    obtain ⟨rfl, heq⟩ := runConfined_event i _ hi
     cases heq
 
 theorem runConfined_disjoint : Disjoint runConfined := by

@@ -69,7 +69,7 @@ theorem runAskProvenance_spatial : Spatial runAskProvenance := by
     rcases runAskProvenance_event i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runAskProvenance_temporal : Temporal runAskProvenance := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i ev c h hev huses
     rcases runAskProvenance_event i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> cases huses
   · intro i c key dest hev
@@ -84,6 +84,8 @@ theorem runAskProvenance_temporal : Temporal runAskProvenance := by
   · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 p2 ha hb
     obtain ⟨c, dur, _, _, hev⟩ := ha
     rcases runAskProvenance_event a _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+  · intro i l w h e hi _
+    rcases runAskProvenance_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runAskProvenance_disjoint : Disjoint runAskProvenance := by
   have hsize : ∀ a b s g o l k p, runAskProvenance.Created a b s g o l k p →
