@@ -51,7 +51,7 @@ theorem big_step_call {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
   have hnum := bigCallTable_num_cases hn
   have hstop : s.stopped os 0 t = none := by
     show (match os.stops (t.reg .rax) t.args with
-      | some j => if j = 0 then none else (s.threads j).map (fun u => (j, u))
+      | some j => if j = 0 then none else (s.threads j).bind fun u => if u.done then none else some (j, u)
       | none => none) = none
     rw [hn_eq]
     cases hst : os.stops n t.args with
