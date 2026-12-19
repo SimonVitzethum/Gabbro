@@ -79,7 +79,7 @@ theorem ends_expOf_le {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : H
             simp only [CodeModel.decl, hrnd, Option.map_none] at hw'
             cases hw'
           have hst := ReachedG.step 0 hd0 hr
-          simp only [CodeModel.decl, hrnd, Option.map_none, withDraw] at hst
+          simp only [CodeModel.decl, Gabbro.Core.Goal.M1.ProbFresh.rndF_true, hrnd, Option.map_none, Gabbro.Core.Goal.M1.ProbFresh.withDrawF_true, withDraw] at hst
           exact hst
         have hexp : expOf (M.decl p_ends) (M.init p_ends) A
             (fun hh => if StepsWithoutEnd (elaborateText p_ends) (Decl.ofText p_ends) hw
@@ -167,7 +167,7 @@ theorem ends_expOf_le {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : H
           have hrnext : ReachedF true (M.decl p_ends) (M.init p_ends) A
               (h ++ [withDraw (Decl.ofText p_ends) (lastState (M.init p_ends) h) (A h) d]) := by
             have hst := ReachedG.step d hd_d hr
-            simp only [CodeModel.decl, hrndMap] at hst
+            simp only [CodeModel.decl, Gabbro.Core.Goal.M1.ProbFresh.rndF_true, hrndMap, Gabbro.Core.Goal.M1.ProbFresh.withDrawF_true] at hst
             exact hst
           exact mul_le_mul_of_nonneg_left (le_trans (ih _ hrnext) (le_of_eq (hBhEq _)))
             (div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _))
@@ -218,7 +218,7 @@ theorem ends_expOf_le {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : H
             simp only [CodeModel.decl, hrnd, Option.map_none] at hw'
             cases hw'
           have hst := ReachedG.step 0 hd0 hr
-          simp only [CodeModel.decl, hrnd, Option.map_none, withDraw] at hst
+          simp only [CodeModel.decl, Gabbro.Core.Goal.M1.ProbFresh.rndF_true, hrnd, Option.map_none, Gabbro.Core.Goal.M1.ProbFresh.withDrawF_true, withDraw] at hst
           exact hst
         by_cases hbych : (A h).byHardware
         · have hBhNext : endsBh hw (M.init p_ends) (h ++ [A h]) =
@@ -357,6 +357,7 @@ theorem k3m1_ends_probGuarantees {M : CodeModel} (hE : M.elaborate = elaborateTe
       exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _
         (List.mem_cons_of_mem _ List.mem_cons_self)))
     have hValidM : A.ValidF true (M.code p_ends) (M.decl p_ends) h (M.init p_ends) := by
+      rw [h17] at hValid
       rw [hcode, hdecl]
       exact hValid
     have hOnceM : A.OncePerAskF true (M.decl p_ends) (M.init p_ends) := by
@@ -365,7 +366,8 @@ theorem k3m1_ends_probGuarantees {M : CodeModel} (hE : M.elaborate = elaborateTe
         rw [ends_rowsOf hE]
         exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _
           (List.mem_cons_of_mem _ List.mem_cons_self)))
-      exact hOnce h17
+      rw [h17] at hOnce
+      exact hOnce rfl
     have hle := ends_expOf_le hE hf hc hValidM hOnceM k [] ReachedG.nil
     rw [h17, Gabbro.Core.Goal.M1.ProbFresh.probOfF_true]
     exact le_trans (le_trans hle (le_of_eq hBhInit)) (by norm_num)
