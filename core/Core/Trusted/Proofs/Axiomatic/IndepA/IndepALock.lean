@@ -38,7 +38,7 @@ theorem runLockDiscipline_event : ∀ i v, runLockDiscipline.event i = some v �
 /-- Synchronisation of the run goes forward. -/
 theorem runLockDiscipline_sw : ∀ i j, Sw runLockDiscipline i j → i < j := by
   intro i j h
-  rcases h with h | h | h | h | h | h | h | h | h
+  rcases h with h | h | h | h | h | h | h | h | h | h
   · obtain ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw, hr1, ha1, hrf⟩ := h
     obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hi
     cases heq
@@ -69,10 +69,13 @@ theorem runLockDiscipline_fwd : ∀ i j, Hb runLockDiscipline i j → i < j := b
   exact hb_forward_of (fun a b (hh : runLockDiscipline.po a b) => hh.1) runLockDiscipline_sw h
 
 theorem runLockDiscipline_spatial : Spatial runLockDiscipline := by
-  refine ⟨?_, spatialCompare_ofList _ _ rfl⟩
+  refine ⟨⟨?_, ?_⟩, spatialCompare_ofList _ _ rfl⟩
   intro i h e a d hacc
   obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hacc
   cases heq
+  · intro i h e hacc
+    obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hacc
+    cases heq
 
 theorem runLockDiscipline_temporal : Temporal runLockDiscipline := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
@@ -111,9 +114,16 @@ theorem runLockDiscipline_disjoint : Disjoint runLockDiscipline := by
   cases heq
 
 theorem runLockDiscipline_racefree : RaceFree runLockDiscipline := by
+  refine ⟨?_, ?_, ?_⟩
   intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj _ _ _ _
   obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hi
   cases heq
+  · intro i j h e a d l w hh ee _ hdrain _ _ _ _ _ _ _ _ _
+    obtain ⟨rfl, heq⟩ := runLockDiscipline_event j _ hdrain
+    cases heq
+  · intro i j l w hh ee h e a d hdrain _ _ _ _ _ _ _ _ _ _
+    obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hdrain
+    cases heq
 
 theorem runLockDiscipline_current : Current runLockDiscipline := by
   refine ⟨?_, ?_, ?_⟩
