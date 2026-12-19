@@ -283,12 +283,12 @@ theorem transfer_call {os : S.Os} {hw hw' : S.SHw} (hos : S.OsOk (M0.scontract p
     | some kk => exact absurd hst ((p0_os_call1 hos).2.1 t.args kk)
   have hstop : s.stopped os 0 t = none := by
     show (match os.stops (t.reg .rax) t.args with
-      | some j => if j = 0 then none else (s.threads j).map (fun u => (j, u))
+      | some j => if j = 0 then none else (s.threads j).bind fun u => if u.done then none else some (j, u)
       | none => none) = none
     rw [hrax1, hstops_none]
   have hstop' : s'.stopped os 0 u = none := by
     show (match os.stops (u.reg .rax) u.args with
-      | some j => if j = 0 then none else (s'.threads j).map (fun u => (j, u))
+      | some j => if j = 0 then none else (s'.threads j).bind fun u => if u.done then none else some (j, u)
       | none => none) = none
     rw [hraax, hargs, hrax1, hstops_none]
   have hspawn_none : os.spawn 1 t.args = none := (p0_os_call1 hos).1 t.args
