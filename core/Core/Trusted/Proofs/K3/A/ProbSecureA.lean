@@ -38,13 +38,24 @@ theorem choice_eq_of_pickMatch_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFa
               subst hceq
               have hc0 := p0_ctx_eq_zero hu fs1
               subst hc0
-              obtain (⟨hpc1, rfl⟩ | ⟨hpc1, rfl⟩) := p0_code_instr_cases _ _ hinstr1
-              · obtain (⟨hpc2, rfl⟩ | ⟨hpc2, rfl⟩) := p0_code_instr_cases _ _ hinstr2
+              obtain (⟨hpc1, rfl⟩ | ⟨hpc1, rfl⟩ | ⟨hpc1, rfl⟩) := p0_code_instr_cases _ _ hinstr1
+              · obtain (⟨hpc2, rfl⟩ | ⟨hpc2, rfl⟩ | ⟨hpc2, rfl⟩) := p0_code_instr_cases _ _ hinstr2
                 · cases hexec1 <;> cases hexec2
                   rfl
                 · have hcontra : False := by omega
                   cases hcontra
-              · obtain (⟨hpc2, rfl⟩ | ⟨hpc2, rfl⟩) := p0_code_instr_cases _ _ hinstr2
+                · have hcontra : False := by omega
+                  cases hcontra
+              · obtain (⟨hpc2, rfl⟩ | ⟨hpc2, rfl⟩ | ⟨hpc2, rfl⟩) := p0_code_instr_cases _ _ hinstr2
+                · have hcontra : False := by omega
+                  cases hcontra
+                · cases hexec1 <;> cases hexec2
+                  rfl
+                · have hcontra : False := by omega
+                  cases hcontra
+              · obtain (⟨hpc2, rfl⟩ | ⟨hpc2, rfl⟩ | ⟨hpc2, rfl⟩) := p0_code_instr_cases _ _ hinstr2
+                · have hcontra : False := by omega
+                  cases hcontra
                 · have hcontra : False := by omega
                   cases hcontra
                 · cases hexec1 <;> cases hexec2
