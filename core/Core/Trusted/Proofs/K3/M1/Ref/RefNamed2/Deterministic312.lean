@@ -306,7 +306,7 @@ theorem k3m1_nv312 {M : CodeModel} (hE : M.elaborate = elaborateText)
                     · intro p hp
                       simp only [List.mem_singleton] at hp
                       subst hp
-                      exact hpo (by omega) (ea := Ev.endCtx 0 shp) (eb := Ev.tick 0 1 false)
+                      exact hpo (by omega) (ea := Ev.endCtx 0 0) (eb := Ev.tick 0 1 false)
                         rfl rfl rfl rfl rfl
                     · exact List.Pairwise.cons (fun p hp => absurd hp List.not_mem_nil)
                         List.Pairwise.nil
