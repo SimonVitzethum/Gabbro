@@ -437,7 +437,7 @@ theorem keepsIn_take_succ (dR : Option (Nat × Nat)) (evs : List Ev) (u : Nat) :
         have ha0 : a0 < u := by
           have hmem : a0 ∈ (List.range u).reverse := List.mem_of_find?_eq_some hf
           rwa [List.mem_reverse, List.mem_range] at hmem
-        rw [htake a0 (by omega)]
+        simp only [Option.bind_some, htake a0 (by omega)]
     show (allocAt b evs[u]? && decide (allocExtent evs[u]? = some n) &&
         keyFlowsInto (lastKeyAt evs b u) (allocKey evs[u]?)) =
       (allocAt b (evs.take (u + 1))[u]? && decide (allocExtent (evs.take (u + 1))[u]? = some n) &&
