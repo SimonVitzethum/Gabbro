@@ -200,7 +200,7 @@ theorem pBig_mark_before_require {M : CodeModel} (hM : M.elaborate = elaborateTe
       have hoff0 : off = 0 := by
         by_contra hne
         have hle : ∀ o : Option Step, o.toList.length ≤ 1 := fun o => by
-          cases o <;> simp
+          cases o <;> simp only [Option.toList_none, Option.toList_some, List.length_cons, List.length_nil] <;> omega
         have hoff3 : off < 3 := by
           have h2 := List.getElem?_eq_some_iff.mp hoff
           obtain ⟨hlt, -⟩ := h2

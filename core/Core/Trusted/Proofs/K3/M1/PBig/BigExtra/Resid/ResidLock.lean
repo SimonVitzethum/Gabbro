@@ -18,7 +18,7 @@ theorem pBig_emit_length_le_three : ∀ e : Option CEv, (CEv.emit e).length ≤ 
   | some ev =>
     cases ev with
     | act c r _ d cell w rd =>
-      have hr2 : r.toList.length ≤ 1 := by cases r <;> simp
+      have hr2 : r.toList.length ≤ 1 := by cases r <;> simp only [Option.toList_none, Option.toList_some, List.length_cons, List.length_nil] <;> omega
       simp only [CEv.emit, Option.toList_some, List.length_append, List.length_cons,
         List.length_nil]
       omega
@@ -64,7 +64,7 @@ theorem pBig_lock_release_or_crash {M : CodeModel} (hM : M.elaborate = elaborate
   obtain ⟨t2, u2, u2m, e2, off2, he2, hr2, hu2, hstep2, hoff2, hlen3, hlen4, hkoff2⟩ :=
     pBig_step_eventR hM hc hf hpw hu0 hr hj
   have hoff01 : off1 = 0 := by
-    have hle : ∀ o : Option Step, o.toList.length ≤ 1 := fun o => by cases o <;> simp
+    have hle : ∀ o : Option Step, o.toList.length ≤ 1 := fun o => by cases o <;> simp only [Option.toList_none, Option.toList_some, List.length_cons, List.length_nil] <;> omega
     have hoff3 : off1 < 3 := by
       have h2 := List.getElem?_eq_some_iff.mp hoff1
       obtain ⟨hlt, -⟩ := h2
@@ -118,7 +118,7 @@ theorem pBig_lock_release_or_crash {M : CodeModel} (hM : M.elaborate = elaborate
         | glitch c2 pc r0 v cap => simp only [CEv.emit, List.getElem?_cons_succ,
             List.getElem?_nil, reduceCtorEq] at hoff1
   have hoff02 : off2 = 0 := by
-    have hle : ∀ o : Option Step, o.toList.length ≤ 1 := fun o => by cases o <;> simp
+    have hle : ∀ o : Option Step, o.toList.length ≤ 1 := fun o => by cases o <;> simp only [Option.toList_none, Option.toList_some, List.length_cons, List.length_nil] <;> omega
     have hoff3 : off2 < 3 := by
       have h2 := List.getElem?_eq_some_iff.mp hoff2
       obtain ⟨hlt, -⟩ := h2
