@@ -127,12 +127,6 @@ theorem hwOkS_erfuellbar : ∃ (M : CodeModel) (p : String) (hw : S.SHw), M.hwOk
       simp only [List.mem_singleton] at hi
       subst hi
       exact absurd hm (by decide)),
-    (fun h => by
-      obtain ⟨i, hi, hm⟩ := h
-      rw [hrowsS] at hi
-      simp only [List.mem_singleton] at hi
-      subst hi
-      exact absurd hm (by decide)),
     ⟨0, rfl⟩, ?_, rfl⟩
   · intro i hi
     rw [hrowsS] at hi
