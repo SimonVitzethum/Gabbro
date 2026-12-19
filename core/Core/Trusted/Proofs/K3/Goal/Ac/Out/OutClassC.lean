@@ -28,7 +28,7 @@ theorem outRefInv_after_emit_take {hw : Hw} (hpw : hw.pageWords ≠ 0)
       hfreed, halign, hbound⟩ | ⟨d, cell, w, vv, rd, rfl, -⟩ |
     ⟨b, g, d, cell, w, vv, rd, rfl, -, -, -, -⟩ | ⟨b, g, shp, d, cell, w, vv, rd, rfl, -, hshp,
       hlive, -, -⟩ | ⟨b, g, shp, d, cell, w, vv, rd, rfl, -, hshp, hlive, -, -⟩ |
-    ⟨b, g, d, cell, w, vv, rd, rfl, -, hlive, -, -⟩ | ⟨q, d, cell, w, vv, rd, rfl, -, -⟩ |
+    ⟨b, g, shp, d, cell, w, vv, rd, rfl, -, hshp, hlive, -, -⟩ | ⟨q, d, cell, w, vv, rd, rfl, -, -⟩ |
     ⟨cap, ev, rfl, -, hlab, -, -, -, -, -⟩ | ⟨m, rfl, hl, hp⟩ | ⟨loc, gen, rfl⟩ |
     ⟨rfl, -⟩ | ⟨base, size, pup, rfl, hsizepos, hbasealign, hsizealign, hbound, hover,
       hfreed⟩ | ⟨dd, cap, rfl, -, hwr, husable⟩ | ⟨dd, cap, rfl, -, hwr, husable⟩ |
@@ -109,13 +109,23 @@ theorem outRefInv_after_emit_take {hw : Hw} (hpw : hw.pageWords ≠ 0)
     · exact hshare
     · exact outRefInv_tick hshare 0 d rd
     · exact outRefInv_tick hshare 0 d rd
-  · have hemit : CEv.emit (some (.act 0 (some (.revoke 0 ⟨b, g, true⟩)) vv d cell w rd)) =
-        [.revoke 0 ⟨b, g, true⟩, .tick 0 d rd, .touch 0 cell w] := rfl
+  · have hemit : CEv.emit (some (.act 0 (some (.revoke 0 ⟨b, g, true⟩ shp)) vv d cell w rd)) =
+        [.revoke 0 ⟨b, g, true⟩ shp, .tick 0 d rd, .touch 0 cell w] := rfl
     rw [hemit] at hn ⊢
     have hn2 : n ≤ 3 := hn
     obtain ⟨cell2, hcells2, hgen2, hstate2⟩ := hlive
-    have hrevoke : OutRefInv hw (Step.apply u.ref (.revoke 0 ⟨b, g, true⟩)) :=
-      outRefInv_revoke href0 ⟨cell2, hcells2, hgen2.symm, hstate2⟩
+    have hshp0 : shp = 0 := by
+      obtain ⟨cell2', hcells2', hgen2', hstate2'⟩ := hlive
+      have hlab0 : cell2'.label = 0 :=
+        (href0.2.2.2.2.2.2.2.2.1 b cell2' hcells2').2.2.2.2.2.2.1
+      have hcl : cellLabel u.ref ⟨b, g, true⟩ = 0 := by
+        unfold cellLabel
+        rw [hcells2', if_pos ⟨hgen2'.symm, by rw [hstate2']; intro hh; cases hh⟩]
+        exact hlab0
+      subst hshp
+      simp [hcl, (hu.2.2.2.1).2.1 1, ctlLab_atJoin_zero hu.2.2.2.1]
+    have hrevoke : OutRefInv hw (Step.apply u.ref (.revoke 0 ⟨b, g, true⟩ shp)) :=
+      outRefInv_revoke href0 shp hshp0 ⟨cell2, hcells2, hgen2.symm, hstate2⟩
     rcases (show n = 0 ∨ n = 1 ∨ n = 2 ∨ n = 3 by omega) with rfl | rfl | rfl | rfl
     · exact href0
     · exact hrevoke

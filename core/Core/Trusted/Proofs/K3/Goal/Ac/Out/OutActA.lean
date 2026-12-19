@@ -143,8 +143,8 @@ def OutEvForm (hw : Hw) (u : CSys) (e : Option CEv) : Prop :=
       vv d cell w rd) ∧ (u.ctl 0).pc = 23 ∧ shp = 0 ∧
     (∃ cell, u.ref.cells b = some cell ∧ cell.gen = g ∧ cell.state = .live) ∧
     (u.ctl 0).cap 1 = ⟨b, g, true⟩ ∧ (⟨b, g, true⟩ : Cap) ∈ u.ref.held 0) ∨
-  (∃ b g d cell w vv rd, e = some (.act 0 (some (.revoke 0 ⟨b, g, true⟩)) vv d cell w rd) ∧
-    (u.ctl 0).pc = 24 ∧
+  (∃ b g shp d cell w vv rd, e = some (.act 0 (some (.revoke 0 ⟨b, g, true⟩ shp)) vv d cell w rd) ∧
+    (u.ctl 0).pc = 24 ∧ shp = 0 ∧
     (∃ cell, u.ref.cells b = some cell ∧ cell.gen = g ∧ cell.state = .live) ∧
     (u.ctl 0).cap 1 = ⟨b, g, true⟩ ∧ (⟨b, g, true⟩ : Cap) ∈ u.ref.held 0) ∨
   (∃ q d cell w vv rd, e = some (.act 0 (some (.send 0 ⟨q, 0, q⟩ 0 false none))
@@ -176,7 +176,7 @@ def AllowedOutFree (hw : Hw) (r : Step) : Prop :=
   (∃ b g d, r = .access 0 ⟨b, g, true⟩ ⟨0, .write, b, .sc, 7, none, 1, 0, 0⟩ none d) ∨
   (∃ b g, r = .grant 0 1 ⟨b, g, true⟩ none 0) ∨
   (∃ b g, r = .share 0 1 ⟨b, g, true⟩ 0) ∨
-  (∃ b g, r = .revoke 0 ⟨b, g, true⟩) ∨
+  (∃ b g shp, r = .revoke 0 ⟨b, g, true⟩ shp) ∨
   (∃ q, r = .send 0 ⟨q, 0, q⟩ 0 false none) ∨
   (∃ cap ev, r = .access 1 cap ev none 0 ∧ ev.ctx = 1 ∧ ev.label = 0 ∧
     ev.value < 2 ^ 64 ∧ (ev.kind = .write ∨ ev.kind = .read) ∧ ev.order = .rlx ∧

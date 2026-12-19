@@ -244,13 +244,13 @@ theorem outRefInv_share {hw : Hw} {s : State} (hs : OutRefInv hw s)
     quarantined (its other facts unchanged), the handle leaves the revoker's list,
     and a handle another context still holds to it now names a quarantined cell. -/
 theorem outRefInv_revoke {hw : Hw} {s : State} (hs : OutRefInv hw s)
-    {c : Ctx} {via : Cap}
-    (hlive : ∃ cell shp, s.cells via.loc = some cell ∧ via.gen = cell.gen ∧
+    {c : Ctx} {via : Cap} (shp : Nat) (hshp : shp = 0)
+    (hlive : ∃ cell, s.cells via.loc = some cell ∧ via.gen = cell.gen ∧
       cell.state = .live) :
     OutRefInv hw (Step.apply s (.revoke c via shp)) := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17,
     h18, h19, h20, h21, h22, h23, h24, h25⟩ := hs
-  have hcellmap : ∀ b cell shp, (Step.apply s (.revoke c via shp)).cells b = some cell →
+  have hcellmap : ∀ b cell, (Step.apply s (.revoke c via shp)).cells b = some cell →
       (b = via.loc ∧ ∃ cell0, s.cells via.loc = some cell0 ∧
         cell = { cell0 with state := .quarantined }) ∨
       (b ≠ via.loc ∧ s.cells b = some cell) := by
@@ -274,7 +274,7 @@ theorem outRefInv_revoke {hw : Hw} {s : State} (hs : OutRefInv hw s)
       change upd s.cells via.loc _ b = some cell at h
       rw [updAtOther _ _ hbb] at h
       exact h
-  refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, ?_, ?_, ?_, ?_, h14, h15, h16, h17,
+  refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, ?_, ?_, ?_, ?_, by rw [h14, hshp], h15, h16, h17,
     h18, h19, h20, h21, h22, h23, h24, h25⟩
   · intro b cell hb
     rcases hcellmap b cell hb with ⟨rfl, cell0, hb0, rfl⟩ | ⟨-, hb0⟩
