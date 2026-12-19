@@ -368,7 +368,8 @@ theorem k3m1_sess_sysStuck {M : CodeModel} (hE : M.elaborate = elaborateText)
           subst hmmsg
           subst hjp
           rw [hkk, List.count_append]
-          simp only [List.count_cons, List.count_nil, ↓reduceIte, Nat.add_zero]
+          simp only [List.count_cons, List.count_nil, ↓reduceIte, Nat.add_zero,
+            beq_self_eq_true]
         · simp only [only, hkk, ↓reduceIte] at hlabm
           cases hlabm
       case solo kk e0 v0 _ _ hdel _ =>
