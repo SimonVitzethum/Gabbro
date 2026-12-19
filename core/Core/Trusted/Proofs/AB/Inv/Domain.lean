@@ -178,7 +178,8 @@ theorem run_switch {dom : Ctx → Domain} {run : Run} {s : Nat} {c : Ctx} {d : N
 theorem domainAt_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     (horig : AllSteps (State.empty dom dR) run (Origin decl hw)) (hconf : Confinement (State.empty dom dR) run)
     (hout : OutsideCleared decl hw (State.empty dom dR) run)
-    (hf : Faithful (State.empty dom dR) run) {c : Ctx} {τ : Nat} {e : Ev}
+    (hf : Faithful (State.empty dom dR) run)
+    (hres : ∀ snap : Snap, .restore snap ∉ run) {c : Ctx} {τ : Nat} {e : Ev}
     (he : (readRun (State.empty dom dR) [] run)[τ]? = some e) (hctx : e.ctx = c) (hhw : e.ofHw = false)
     (hst : ((State.empty dom dR).after (run.take τ)).started c = true) :
     (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).DomainAt c τ
@@ -238,7 +239,7 @@ theorem domainAt_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     rw [List.getElem?_eq_getElem hsl] at hsp
     rw [Option.some.inj hsp] at hcs
     have hcs' : ((State.empty dom dR).after (run.take s)).started c = false := hcs
-    rcases started_until hst' s (Nat.le_of_lt hlt') (Nat.le_of_lt hsl) with hs1 | ⟨k, hk1, hk2, hk3⟩
+    rcases started_until hres hst' s (Nat.le_of_lt hlt') (Nat.le_of_lt hsl) with hs1 | ⟨k, hk1, hk2, hk3⟩
     · rw [hcs'] at hs1
       cases hs1
     · refine ⟨k, ?_, hk2, hk3⟩

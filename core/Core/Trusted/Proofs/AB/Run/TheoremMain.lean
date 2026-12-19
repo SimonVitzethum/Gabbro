@@ -21,7 +21,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
     (hsh : SharesConfined (readX dom dR (emitted CEv.emit es))) :
     ExecutionOf code hw decl.outside decl.device dom
       (Execution.ofList (readRun (State.empty dom dR) [] (emitted CEv.emit es)) dom dR) := by
-  have horig := (reaches_origin hreach (fun _ h => absurd h List.not_mem_nil)).2
+  have horig := (reaches_origin hreach (fun _ h => absurd h List.not_mem_nil) (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic)).2
   have hR : RunOk decl hw dom dR (emitted CEv.emit es) := ⟨horig, hg⟩
   have hdom := hR.wf.domain
   refine ⟨hR.wf, rfl, reading_runtime horig hg, reading_faults horig, reading_crashes horig,

@@ -57,12 +57,12 @@ theorem agree_all {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR
     agree_clauses hR.guar.clausesHold, agree_outsideCleared hR.guar.confinement hR.guar.outsideCleared,
     agree_sharesConfined hR, agree_holdWithin hR, agree_releases hrel, agree_typed hR.guar.memorySafe (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic),
     agree_protocolsKept hR hprot, agree_reach hreach, agree_askOnce hR.guar.askProvenance,
-    agree_spawnsConfined hR.guar.confinement hR.guar.outsideCleared, agree_lockRanked hR, agree_erasesOrdered hR⟩
+    agree_spawnsConfined hR.guar.confinement hR.guar.outsideCleared (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic), agree_lockRanked hR, agree_erasesOrdered hR⟩
 
 /-- Every run of A with its guarantees is, read as events, an execution of B. -/
 theorem aRunsAreBExecutions : ARunsAreBExecutionsAussage := by
   intro code decl hw dom dR es u hreach hg
-  have hR : RunOk decl hw dom dR (emitted CEv.emit es) := ⟨(reaches_origin hreach (fun _ h => absurd h List.not_mem_nil)).2, hg⟩
+  have hR : RunOk decl hw dom dR (emitted CEv.emit es) := ⟨(reaches_origin hreach (fun _ h => absurd h List.not_mem_nil) (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic)).2, hg⟩
   exact readX_executionOf hreach hg (agree_confined hR) (agree_sharesConfined hR)
 
 end Gabbro.Core.AB
