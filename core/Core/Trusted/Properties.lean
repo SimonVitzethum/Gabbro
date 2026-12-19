@@ -143,7 +143,8 @@ def Step.allocExtent : Step → Option (Loc × Nat)
 /-- The step may change what a read of the word `l` sees: a write of `l`, a fault of `l`, an allocation covering `l`, an
 erasure of a cell starting at or below `l`
     (its end is not consulted, so it may block reads past its extent), a drain of `l` (it makes the
-    pending device write of `l` the visible word), or a crash. -/
+    pending device write of `l` the visible word), a partial device reset (it zeroes the words of the
+    device's cells), or a crash. -/
 def Step.blocksRead (l : Loc) : Step → Bool
   | .access _ _ ev _ _ => ev.kind.writes && decide (ev.loc = l)
   | .alloc _ base size .. => decide (base ≤ l) && decide (l < base + size)
@@ -151,6 +152,7 @@ def Step.blocksRead (l : Loc) : Step → Bool
   | .erase _ via => decide (via.loc ≤ l)
   | .fault l' _ => decide (l' = l)
   | .drainDev l' => decide (l' = l)
+  | .resetDev .. => true
   | .crash => true
   | _ => false
 
