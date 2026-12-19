@@ -202,7 +202,7 @@ theorem pBigInvR_heldTail_env {M : CodeModel} (hM : M.elaborate = elaborateText)
     have hentry : (afterOutside (M.code p_big) .crash u.ctl 0).pc = pBigBase :=
       pBig_entry hM 0
     rw [hentry] at hge
-    exact (Nat.not_succ_le_self _ (Nat.le_trans hge (by omega))).elim
+    omega
   · intro hge
     exact hheld0 hge
 
