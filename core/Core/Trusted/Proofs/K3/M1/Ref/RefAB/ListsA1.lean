@@ -29,7 +29,7 @@ theorem r15_ne : ([] : List DeclLine).length + r15S.length ≠ 0 := by
 
 theorem r15_textOk : ∀ s ∈ r15S, StmtTextOk s := by
   intro s hs
-  simp only [r15S, List.mem_cons, List.mem_singleton] at hs
+  simp only [r15S, List.mem_cons, List.not_mem_nil, or_false] at hs
   rcases hs with rfl | rfl
   · exact stmtTextOk_assert
   · exact stmtTextOk_stop
@@ -37,7 +37,7 @@ theorem r15_textOk : ∀ s ∈ r15S, StmtTextOk s := by
 theorem r15_wellFormed : WellFormedText r15 :=
   wellFormed_printNil r15_textOk r15_ne rfl (fun t ht => by
     obtain ⟨s, hs, hst⟩ := ht
-    simp only [r15S, List.mem_cons, List.mem_singleton] at hs
+    simp only [r15S, List.mem_cons, List.not_mem_nil, or_false] at hs
     rcases hs with rfl | rfl
     · rcases hst with h | ⟨r, h⟩ <;> cases h
     · rcases hst with h | ⟨r, h⟩ <;> cases h)
@@ -103,7 +103,7 @@ theorem r3_ne : ([] : List DeclLine).length + r3S.length ≠ 0 := by
 
 theorem r3_textOk : ∀ s ∈ r3S, StmtTextOk s := by
   intro s hs
-  simp only [r3S, List.mem_cons, List.mem_singleton] at hs
+  simp only [r3S, List.mem_cons, List.not_mem_nil, or_false] at hs
   rcases hs with rfl | rfl
   · exact stmtTextOk_send_none
   · exact stmtTextOk_stop
@@ -111,7 +111,7 @@ theorem r3_textOk : ∀ s ∈ r3S, StmtTextOk s := by
 theorem r3_wellFormed : WellFormedText r3 :=
   wellFormed_printNil r3_textOk r3_ne rfl (fun t ht => by
     obtain ⟨s, hs, hst⟩ := ht
-    simp only [r3S, List.mem_cons, List.mem_singleton] at hs
+    simp only [r3S, List.mem_cons, List.not_mem_nil, or_false] at hs
     rcases hs with rfl | rfl
     · rcases hst with h | ⟨r, h⟩ <;> cases h
     · rcases hst with h | ⟨r, h⟩ <;> cases h)
@@ -182,7 +182,7 @@ theorem r12_ne : ([] : List DeclLine).length + r12S.length ≠ 0 := by
 
 theorem r12_textOk : ∀ s ∈ r12S, StmtTextOk s := by
   intro s hs
-  simp only [r12S, List.mem_cons, List.mem_singleton] at hs
+  simp only [r12S, List.mem_cons, List.not_mem_nil, or_false] at hs
   rcases hs with rfl | rfl
   · exact stmtTextOk_require
   · exact stmtTextOk_stop
@@ -190,7 +190,7 @@ theorem r12_textOk : ∀ s ∈ r12S, StmtTextOk s := by
 theorem r12_wellFormed : WellFormedText r12 :=
   wellFormed_printNil r12_textOk r12_ne rfl (fun t ht => by
     obtain ⟨s, hs, hst⟩ := ht
-    simp only [r12S, List.mem_cons, List.mem_singleton] at hs
+    simp only [r12S, List.mem_cons, List.not_mem_nil, or_false] at hs
     rcases hs with rfl | rfl
     · rcases hst with h | ⟨r, h⟩ <;> cases h
     · rcases hst with h | ⟨r, h⟩ <;> cases h)
@@ -248,7 +248,7 @@ theorem r31_ne : ([] : List DeclLine).length + r31S.length ≠ 0 := by
 
 theorem r31_textOk : ∀ s ∈ r31S, StmtTextOk s := by
   intro s hs
-  simp only [r31S, List.mem_cons, List.mem_singleton] at hs
+  simp only [r31S, List.mem_cons, List.not_mem_nil, or_false] at hs
   rcases hs with rfl | rfl
   · exact stmtTextOk_switchDomain
   · exact stmtTextOk_stop
@@ -256,7 +256,7 @@ theorem r31_textOk : ∀ s ∈ r31S, StmtTextOk s := by
 theorem r31_wellFormed : WellFormedText r31 :=
   wellFormed_printNil r31_textOk r31_ne rfl (fun t ht => by
     obtain ⟨s, hs, hst⟩ := ht
-    simp only [r31S, List.mem_cons, List.mem_singleton] at hs
+    simp only [r31S, List.mem_cons, List.not_mem_nil, or_false] at hs
     rcases hs with rfl | rfl
     · rcases hst with h | ⟨r, h⟩ <;> cases h
     · rcases hst with h | ⟨r, h⟩ <;> cases h)

@@ -97,9 +97,12 @@ theorem rText_wellFormed {ds : List DeclLine} (hds : ∀ d ∈ ds, DeclPrintable
           (LineForm.size (namedRegs (rText ds)) (tempBase (rText ds)))), n = 1 := by
         intro n hn
         rw [rText_lineForms] at hn
-        simp only [List.mem_map, List.mem_append, List.mem_cons, List.mem_singleton,
-          LineForm.size] at hn
-        rcases hn with ⟨_, _, rfl⟩ | ⟨_, (rfl | rfl), rfl⟩ <;> rfl
+        simp only [List.map_append, List.map_map, LineForm.size] at hn
+        rcases List.mem_append.mp hn with h | h
+        · obtain ⟨_, _, rfl⟩ := List.mem_map.mp h
+          rfl
+        · simp only [List.mem_cons, List.mem_singleton] at h
+          rcases h with rfl | rfl <;> rfl
       have hplaced1 : ((placed (rText ds))[ds.length + 1]?.bind Prod.fst).isSome = true := by
         have hinstr := elaborateText_printTextOf_instr (ds := ds) (ss := [p0Send, .stop])
           rText_textOk (rText_ne ds) (i := 1) (s := .stop) rfl
@@ -120,8 +123,9 @@ theorem rText_wellFormed {ds : List DeclLine} (hds : ∀ d ∈ ds, DeclPrintable
         subst hf
         refine Or.inr ?_
         show lineReads (rText ds) _ _ ds.length (LineForm.atom p0Send) = true
-        simp only [lineReads, lineFragment, fragSuccsOkFrom, addrIn_ones hsizes,
-          elaborate_p0Send, Instr.succs, List.all_cons, List.all_nil, Bool.and_true]
+        dsimp only [lineReads, lineFragment, fragSuccsOkFrom, p0Send, Stmt.relocate,
+          elaborateStmt, elaborateOperand, Instr.succs, Option.elim]
+        simp only [addrIn_ones hsizes, List.all_cons, List.all_nil, Bool.and_true]
         exact hplaced1
       · subst hi'
         have hf : f = LineForm.atom .stop := by
@@ -138,8 +142,8 @@ theorem rText_wellFormed {ds : List DeclLine} (hds : ∀ d ∈ ds, DeclPrintable
         subst hf
         refine Or.inr ?_
         show lineReads (rText ds) _ _ (ds.length + 1) (LineForm.atom .stop) = true
-        simp only [lineReads, lineFragment, fragSuccsOkFrom, elaborateStmt, Instr.succs,
-          List.all_nil]
+        dsimp only [lineReads, lineFragment, fragSuccsOkFrom, Stmt.relocate, elaborateStmt,
+          Instr.succs, Option.elim, List.all_nil]
   · intro c l hl
     rw [hentry] at hl
     cases hl
