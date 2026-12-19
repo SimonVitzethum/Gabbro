@@ -106,7 +106,7 @@ def memorySafeAt (s : State) : Step → Prop
       ∃ cell, s.cells b.loc = some cell ∧ 0 < cell.size
   | .grant c _ cap _ _ => Usable s c cap
   | .share c _ cap _ => Usable s c cap
-  | .drainDev l => ∃ c via ev, (c, via, ev) ∈ s.devPending ∧ ev.loc = l ∧ Usable s c via ∧ via.write = true ∧
+  | .drainDev l => ∃ c via ev, s.devPending.find? (fun p => p.2.2.loc = l) = some (c, via, ev) ∧ ev.loc = l ∧ Usable s c via ∧ via.write = true ∧
       ∃ cell, s.cells via.loc = some cell ∧ via.loc ≤ ev.loc ∧ ev.loc < via.loc + cell.size ∧
         cell.layout (ev.loc - via.loc) = some (ev.ty, ev.width) ∧ cell.exec = false ∧
         ev.loc - via.loc + ev.width ≤ cell.size
@@ -333,15 +333,15 @@ def StepRace (init : State) (run : Run) (i j : Nat) : Prop :=
     e.loc ≤ l ∧ l < e.loc + ((init.after (run.take j)).cells e.loc).elim 1 Cell.size ∧
     ¬ StepHb run i j ∧ ¬ StepHb run j i) ∨
   (∃ c v ev a d l cw vw ew, run[i]? = some (.access c v ev a d) ∧ run[j]? = some (.drainDev l) ∧ ev.loc = l ∧
-    cw ≠ c ∧ (cw, vw, ew) ∈ (init.after (run.take j)).devPending ∧ ew.loc = l ∧
+    cw ≠ c ∧ (init.after (run.take j)).devPending.find? (fun p => p.2.2.loc = l) = some (cw, vw, ew) ∧ ew.loc = l ∧
     ¬ StepHb run i j ∧ ¬ StepHb run j i) ∨
   (∃ l cw vw ew c v ev a d, run[i]? = some (.drainDev l) ∧ run[j]? = some (.access c v ev a d) ∧ ev.loc = l ∧
-    cw ≠ c ∧ (cw, vw, ew) ∈ (init.after (run.take i)).devPending ∧ ew.loc = l ∧
+    cw ≠ c ∧ (init.after (run.take i)).devPending.find? (fun p => p.2.2.loc = l) = some (cw, vw, ew) ∧ ew.loc = l ∧
     ¬ StepHb run i j ∧ ¬ StepHb run j i) ∨
   (∃ c v ev c' e, run[i]? = some (.devWrite c v ev) ∧ run[j]? = some (.erase c' e) ∧
     e.loc = v.loc ∧ e.gen = v.gen ∧ ¬ StepHb run i j ∧ ¬ StepHb run j i) ∨
   (∃ l cw vw ew c' e, run[i]? = some (.drainDev l) ∧ run[j]? = some (.erase c' e) ∧
-    (cw, vw, ew) ∈ (init.after (run.take i)).devPending ∧ ew.loc = l ∧ e.loc ≤ l ∧
+    (init.after (run.take i)).devPending.find? (fun p => p.2.2.loc = l) = some (cw, vw, ew) ∧ ew.loc = l ∧ e.loc ≤ l ∧
     l < e.loc + ((init.after (run.take j)).cells e.loc).elim 1 Cell.size ∧
     ¬ StepHb run i j ∧ ¬ StepHb run j i)
 

@@ -326,46 +326,78 @@ theorem run_drain_of {dom : Ctx → Domain} {run : Run} {k : Nat} {l : Loc}
     rfl
   | _ => cases hs
 
-/-- A queued device write stays queued until its drain or a crash: no drain of its word and no
-    crash between the write and the bound, and no flush of its window by its context. -/
-theorem devPending_of_devWrite {dom : Ctx → Domain} {run : Run} {w j : Nat} {c2 : Ctx} {v2 : Cap}
+/-- A queued device write is the one a drain of its word takes: it stays the first pending entry
+    at its word until the drain, when no later device write at its word, no drain of its word and
+    no crash intervenes (a flush filters only the translation cache, never the queue). -/
+theorem devPending_find_of_devWrite {dom : Ctx → Domain} {run : Run} {w j : Nat} {c2 : Ctx} {v2 : Cap}
     {E2 : Event} {l : Loc} (hrw : run[w]? = some (.devWrite c2 v2 E2)) (hl2 : E2.loc = l)
     (hwj : w < j) (hjlen : j ≤ run.length)
-    (hno : ∀ k, w < k → k < j → run[k]? ≠ some (.drainDev l) ∧ run[k]? ≠ some .crash) :
-    (c2, v2, E2) ∈ ((State.empty dom dR).after (run.take j)).devPending := by
+    (hno : ∀ k, w < k → k < j → run[k]? ≠ some (.drainDev l) ∧ run[k]? ≠ some .crash)
+    (hlatest : ∀ k, w < k → k < j → ∀ c v e, run[k]? = some (.devWrite c v e) → e.loc ≠ l) :
+    ((State.empty dom dR).after (run.take j)).devPending.find? (fun p => p.2.2.loc = l) =
+      some (c2, v2, E2) := by
   have hwlen : w < run.length := (List.getElem?_eq_some_iff.mp hrw).1
   have hle : ∀ m, w + 1 ≤ m → m ≤ j →
       (∀ k, w < k → k < m → run[k]? ≠ some (.drainDev l) ∧ run[k]? ≠ some .crash) →
-      (c2, v2, E2) ∈ ((State.empty dom dR).after (run.take m)).devPending := by
+      (∀ k, w < k → k < m → ∀ c v e, run[k]? = some (.devWrite c v e) → e.loc ≠ l) →
+      ((State.empty dom dR).after (run.take m)).devPending.find? (fun p => p.2.2.loc = l) =
+        some (c2, v2, E2) := by
     intro m hm1
     induction m, hm1 using Nat.le_induction with
     | base =>
-      intro _ _
+      intro _ _ _
       have hrw' : run[w] = .devWrite c2 v2 E2 :=
         Option.some.inj ((List.getElem?_eq_getElem hwlen).symm.trans hrw)
       rw [after_succ _ run hwlen, hrw']
-      exact List.Mem.head _
+      change ((c2, v2, E2) :: ((State.empty dom dR).after (run.take w)).devPending).find?
+        (fun p => p.2.2.loc = l) = some (c2, v2, E2)
+      rw [List.find?_cons, decide_eq_true hl2]
+      simp only [↓reduceIte]
     | succ m hm1 ih =>
-      intro hmj hno
-      have hmem := ih (by omega) (fun k hk1 hk2 => hno k hk1 (by omega))
+      intro hmj hno hlatest
+      have hfind := ih (by omega) (fun k hk1 hk2 => hno k hk1 (by omega))
+        (fun k hk1 hk2 => hlatest k hk1 (by omega))
       have hmlen : m < run.length := by omega
       rw [after_succ _ run hmlen]
-      revert hmem
+      revert hfind
       generalize hstep : run[m] = st
-      intro hmem
+      intro hfind
       cases st with
       | drainDev l0 =>
         by_cases hl0 : l0 = l
         · subst hl0
           exact absurd (by rw [List.getElem?_eq_getElem hmlen, hstep]) (hno m (by omega) (by omega)).1
-        · change (c2, v2, E2) ∈ (((State.empty dom dR).after (run.take m)).devPending.filter
-            (fun p => p.2.2.loc ≠ l0))
-          exact List.mem_filter.mpr ⟨hmem, by simp only [hl2]; exact decide_eq_true (Ne.symm hl0)⟩
+        · change (((State.empty dom dR).after (run.take m)).devPending.filter
+              (fun p => p.2.2.loc ≠ l0)).find? (fun p => p.2.2.loc = l) = some (c2, v2, E2)
+          have hfind0 : ∀ P : List (Ctx × Cap × Event),
+              (P.filter (fun p => p.2.2.loc ≠ l0)).find? (fun p => p.2.2.loc = l) =
+                P.find? (fun p => p.2.2.loc = l) := by
+            intro P
+            induction P with
+            | nil => rfl
+            | cons x xs ihx =>
+              by_cases hx : x.2.2.loc = l
+              · by_cases hx0 : x.2.2.loc = l0
+                · exact (hl0 (hx0.symm.trans hx)).elim
+                · rw [List.filter_cons, decide_eq_true hx0, if_pos rfl, List.find?_cons, List.find?_cons,
+                    decide_eq_true hx]
+              · by_cases hx0 : x.2.2.loc = l0
+                · rw [List.filter_cons, decide_eq_false (fun h => h hx0), if_neg Bool.false_ne_true,
+                    List.find?_cons, decide_eq_false hx, ihx]
+                · rw [List.filter_cons, decide_eq_true hx0, if_pos rfl, List.find?_cons, List.find?_cons,
+                    decide_eq_false hx, ihx]
+          rw [hfind0]
+          exact hfind
       | crash =>
         exact absurd (by rw [List.getElem?_eq_getElem hmlen, hstep]) (hno m (by omega) (by omega)).2
       | devWrite c3 v3 E3 =>
-        exact List.mem_cons_of_mem _ hmem
-      | _ => exact hmem
-  exact hle j (by omega) (Nat.le_refl j) hno
-
+        change (((c3, v3, E3) :: ((State.empty dom dR).after (run.take m)).devPending)).find?
+          (fun p => p.2.2.loc = l) = some (c2, v2, E2)
+        rw [List.find?_cons]
+        have hne : E3.loc ≠ l := hlatest m (by omega) (by omega) c3 v3 E3
+          (by rw [List.getElem?_eq_getElem hmlen, hstep])
+        simp only [decide_eq_false hne, ↓reduceIte]
+        exact hfind
+      | _ => exact hfind
+  exact hle j (by omega) (Nat.le_refl j) hno hlatest
 end Gabbro.Core.AB

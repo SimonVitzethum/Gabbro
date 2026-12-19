@@ -155,12 +155,7 @@ def Execution.StaleBefore (x : Execution) (hw : Hw) (c : Ctx) (h : Handle) (i : 
     there, and a crash empties the queue), the same lastness `UpdateValue` gives the drained value. -/
 def Execution.WritesAt (x : Execution) (i l : Nat) : Prop :=
   (∃ h e a d, x.event i = some (.access h e a d) ∧ e.kind.writes = true ∧ e.loc = l) ∨
-  (∃ l' w h e, x.event i = some (.drainDev l') ∧ l' = l ∧ x.event w = some (.devWrite h e) ∧
-    e.kind.writes = true ∧ e.loc = l ∧ w < i ∧
-    (∀ w' h' e', w < w' → w' < i → x.event w' = some (.devWrite h' e') →
-      e'.kind.writes = true → e'.loc ≠ l') ∧
-    (∀ k, w < k → k < i → x.event k ≠ some (.drainDev l')) ∧
-    ∀ k, w < k → k < i → x.event k ≠ some .crash)
+  (∃ l' w h e, x.event i = some (.drainDev l') ∧ l' = l ∧ newestDevWriteAt x.event l w i h e)
 
 /-- A crash lies between the events `a` and `b`. -/
 def Execution.CrashBetween (x : Execution) (a b : Nat) : Prop :=
@@ -373,12 +368,8 @@ def Execution.UpdateValue (x : Execution) (u v : Nat) : Prop :=
     x.event u = some (.alloc c base size gen owner label kind purpose d
     ly shp)) ∨
     (∃ c h, x.event u = some (.erase c h))) ∧ v = 0 ∨
-  (∃ l' w h e, x.event u = some (.drainDev l') ∧ x.event w = some (.devWrite h e) ∧
-    e.kind.writes = true ∧ e.loc = l' ∧ e.value = v ∧ w < u ∧
-    (∀ w' h' e', w < w' → w' < u → x.event w' = some (.devWrite h' e') →
-      e'.kind.writes = true → e'.loc ≠ l') ∧
-    (∀ k, w < k → k < u → x.event k ≠ some (.drainDev l')) ∧
-    ∀ k, w < k → k < u → x.event k ≠ some .crash) ∨
+  (∃ l' w h e, x.event u = some (.drainDev l') ∧ e.value = v ∧
+    newestDevWriteAt x.event l' w u h e) ∨
   ∃ l, x.Faults u l v
 
 end Gabbro.Core.Axiomatic

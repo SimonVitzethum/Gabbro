@@ -273,6 +273,17 @@ def consumesAt (evs : List Ev) (l k : Nat) : Bool :=
   | some .crash => true
   | _ => false
 
+/-- The device write `e` through handle `h` at `w` is the newest unconsumed device write at `l`
+    before `u`: it writes `l`, no later writing device write at `l` intervenes, and no drain of
+    `l` and no crash between it and `u` consumed or forgot it (the propositional form of the
+    queue discipline `drainedAt` computes). -/
+def newestDevWriteAt (evs : List Ev) (l w u : Nat) (h : Handle) (e : Event) : Prop :=
+  evs[w]? = some (.devWrite h e) ∧ e.kind.writes = true ∧ e.loc = l ∧ w < u ∧
+  (∀ w' h' e', w < w' → w' < u → evs[w']? = some (.devWrite h' e') →
+    e'.kind.writes = true → e'.loc ≠ l) ∧
+  (∀ k, w < k → k < u → evs[k]? ≠ some (.drainDev l)) ∧
+  ∀ k, w < k → k < u → evs[k]? ≠ some .crash
+
 /-- The drain at `u` of `l` is the drain of the newest queued device write at `l` before it that
     no earlier drain of `l` and no crash between it and the drain has consumed or forgotten
     (A's queue: a drain takes the newest pending write at its word, drops every pending write

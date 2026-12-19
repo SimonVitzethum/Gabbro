@@ -128,10 +128,7 @@ theorem updates_AB {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
       rw [hrr] at hms
       obtain ⟨c, v0, E, hmem, hlocE, _⟩ := hms
       obtain ⟨p0, hp0⟩ : ∃ p0, ((State.empty dom dR).after (run.take u)).devPending.find?
-          (fun p => p.2.2.loc = l') = some p0 :=
-        Option.isSome_iff_exists.mp
-          ((List.find?_isSome (p := fun p : Ctx × Cap × Event => decide (p.2.2.loc = l'))).mpr
-            ⟨(c, v0, E), hmem, decide_eq_true hlocE⟩)
+          (fun p => p.2.2.loc = l') = some p0 := ⟨(c, v0, E), hmem⟩
       have hp0loc : p0.2.2.loc = l' := decide_eq_true_iff.mp (List.find?_some (p := fun p : Ctx × Cap × Event => decide (p.2.2.loc = l')) hp0)
       obtain ⟨w, h, e, hev, -, hwr, hloc, -, hltw, hmaxE, hnodE, hnocrE⟩ :=
         pending_find_reading hR u hlt.le l' p0.1 p0.2.1 p0.2.2 hp0 hp0loc
@@ -259,10 +256,7 @@ theorem value_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
       rw [hrr] at hms
       obtain ⟨c, v0, E, hmem, hlocE, _⟩ := hms
       obtain ⟨p0, hp0⟩ : ∃ p0, ((State.empty dom dR).after (run.take u)).devPending.find?
-          (fun p => p.2.2.loc = l') = some p0 :=
-        Option.isSome_iff_exists.mp
-          ((List.find?_isSome (p := fun p : Ctx × Cap × Event => decide (p.2.2.loc = l'))).mpr
-            ⟨(c, v0, E), hmem, decide_eq_true hlocE⟩)
+          (fun p => p.2.2.loc = l') = some p0 := ⟨(c, v0, E), hmem⟩
       have hp0loc : p0.2.2.loc = l' := decide_eq_true_iff.mp (List.find?_some (p := fun p : Ctx × Cap × Event => decide (p.2.2.loc = l')) hp0)
       obtain ⟨w', h', e', hev', -, hwr', hloc', hval', hlt', hmax', _, _⟩ :=
         pending_find_reading hR u hlenU.le l' p0.1 p0.2.1 p0.2.2 hp0 hp0loc
@@ -507,11 +501,18 @@ theorem agree_erasesOrdered {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
     have hri : run[i]? = some (.drainDev l) := run_drain_of hi
     obtain ⟨via, hrj, hvia⟩ := run_erase_of hj
     obtain ⟨c2, v2, E2, hrw, hh2, hl2, hc2, hk2, ho2⟩ := run_devWrite_of hev'
-    have hpend : (c2, v2, E2) ∈ ((State.empty dom dR).after (run.take i)).devPending :=
-      devPending_of_devWrite hrw (hl2.symm.trans hloc') hwlt
+    have hlatest' : ∀ k, w < k → k < i → ∀ c v e, run[k]? = some (.devWrite c v e) → e.loc ≠ l := by
+      intro k hk1 hk2 c v e hk3
+      have hms := allSteps_at hR.guar.memorySafe (List.getElem?_eq_some_iff.mp hk3).1
+      rw [show run[k] = .devWrite c v e from
+        Option.some.inj ((List.getElem?_eq_getElem (List.getElem?_eq_some_iff.mp hk3).1).symm.trans hk3)] at hms
+      exact hlatest k (toHandle v) e hk1 hk2 (ev_of_run hk3) (by rw [hms.1])
+    have hpend : ((State.empty dom dR).after (run.take i)).devPending.find?
+        (fun p => p.2.2.loc = l) = some (c2, v2, E2) :=
+      devPending_find_of_devWrite hrw (hl2.symm.trans hloc') hwlt
         (Nat.le_of_lt (List.getElem?_eq_some_iff.mp hri).1)
         (fun k hk1 hk2 => ⟨fun hk3 => hnodrain k hk1 hk2 (ev_of_run hk3),
-          fun hk3 => hnocrash k hk1 hk2 (ev_of_run hk3)⟩)
+          fun hk3 => hnocrash k hk1 hk2 (ev_of_run hk3)⟩) hlatest'
     obtain ⟨a, size, o, lb, kd, pu, hcr, h1, h2⟩ := hl
     have hbase : via.loc = h.base := congrArg Handle.base hvia
     have hgen : via.gen = h.gen := congrArg Handle.gen hvia

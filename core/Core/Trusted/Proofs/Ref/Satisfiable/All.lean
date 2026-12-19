@@ -180,7 +180,7 @@ theorem devRun_memorySafe : MemorySafe (State.empty fun _ => 0) devRun := by
     fun _ _ hd => (by first | cases hd | (rw [durRegion_after] at hd; cases hd))⟩
     (allSteps_step ⟨rfl, ⟨List.Mem.head _, _, rfl, rfl, rfl⟩, by show (0 : Nat) < 2 ^ 64; omega, _, rfl,
       Nat.zero_le _, Nat.one_pos, rfl, rfl, rfl, Nat.le_refl _⟩
-    (allSteps_step ⟨0, ⟨0, 0, true⟩, ⟨0, .write, 0, .rlx, 0, none, 1, 0, 0⟩, List.Mem.head _, rfl,
+    (allSteps_step ⟨0, ⟨0, 0, true⟩, ⟨0, .write, 0, .rlx, 0, none, 1, 0, 0⟩, rfl, rfl,
       ⟨List.Mem.head _, _, rfl, rfl, rfl⟩, rfl, _, rfl, Nat.zero_le _, Nat.one_pos, rfl, rfl, Nat.le_refl _⟩
     (allSteps_step True.intro (allSteps_done _))))
 
