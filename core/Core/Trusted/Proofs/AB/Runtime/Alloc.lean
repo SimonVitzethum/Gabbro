@@ -311,6 +311,15 @@ theorem reading_freshGenG (s₀ : State) (run : Run) (dom : Ctx → Nat) :
   · exact fresh_lt hlt ha hb
   · exact fresh_lt hlt hb ha
 
+/-- Two allocations of one base and generation in the reading are one event. -/
+def FreshGen (x : Execution) : Prop :=
+  ∀ a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ q₁ q₂ content₁ content₂, a ≠ b →
+    (x.event a = some (.alloc c₁ base s₁ g o₁ l₁ k₁ p₁ d₁ y₁ q₁) ∨
+      x.event a = some (.allocFresh c₁ base s₁ g o₁ l₁ k₁ p₁ d₁ y₁ q₁ content₁)) →
+    (x.event b = some (.alloc c₂ base s₂ g o₂ l₂ k₂ p₂ d₂ y₂ q₂) ∨
+      x.event b = some (.allocFresh c₂ base s₂ g o₂ l₂ k₂ p₂ d₂ y₂ q₂ content₂)) →
+      False
+
 /-- No two allocations of the reading create the same cell. -/
 theorem reading_freshGen (s₀ : State) (run : Run) (dom : Ctx → Nat) :
     FreshGen (Execution.ofList (readRun s₀ [] run) dom dR) := by
