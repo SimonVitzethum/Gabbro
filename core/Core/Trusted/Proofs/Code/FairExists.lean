@@ -62,7 +62,7 @@ theorem fairSchedOk_exists (code : Code) (decl : Decl) (hw : Hw) (n : Nat) (q : 
         q.1.timeline⟩, q.2),
       Or.inl (CStep.env ⟨hcoh, c, via, ev, hmem, rfl⟩),
       fun _ => ⟨ev.loc, c, via, ev, rfl, rfl, hmem, rfl⟩,
-      fun _ hnd => (hnd hd).elim, fun _ hnd => (hnd hd).elim⟩
+      fun _ hnd => (hnd ⟨hcoh, c, via, ev, hmem⟩).elim, fun _ hnd => (hnd ⟨hcoh, c, via, ev, hmem⟩).elim⟩
   · by_cases hen : ∃ c, Enabled code decl hw q.1 c
     · have hk : ∃ k, ∃ c, Enabled code decl hw q.1 c ∧ Nat.pair (q.2 c) c = k := by
         obtain ⟨c, hc⟩ := hen
@@ -144,7 +144,7 @@ theorem fairSched_last_step (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) 
     exact Or.inr (Or.inr ⟨l, hl, hp, c, via, ev, hmem, hloc, hd.1⟩)
   · by_cases he : ∃ c, Enabled code decl hw (fairSched code decl hw u₀ n).1 c
     · exact Or.inl (hen he hd)
-    · exact Or.inl (Or.inr ⟨fun c hc => he ⟨c, hc⟩, (hnone he hd).2⟩)
+    · exact Or.inr (Or.inl ⟨fun c hc => he ⟨c, hc⟩, (hnone he hd).2⟩)
 
 /-- The scheduler never lets the outside act on its own: every label is an action of a context, a drain
     of a queued device write the fairness owes, or nothing. -/
