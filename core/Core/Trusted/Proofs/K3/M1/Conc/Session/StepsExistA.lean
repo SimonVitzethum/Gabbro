@@ -72,7 +72,7 @@ theorem ask_step_sess {M : CodeModel} {txt : String}
       hinstr hexec
   refine ⟨_, _, _, _, hstep, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_, ?_⟩⟩
   · exact sessRefInv_tick (sessRefInv_ask href
-      ⟨(hbaseCorr hpc).2.1, (hbaseCorr hpc).1⟩) _ _ false
+      ⟨(hbaseCorr (Or.inr hpc)).2.1, (hbaseCorr (Or.inr hpc)).1⟩) _ _ false
   · refine Or.inr (Or.inl ?_)
     show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 5
     rw [haj.1, hpc]
@@ -102,10 +102,10 @@ theorem ask_step_sess {M : CodeModel} {txt : String}
   · intro _
     refine ⟨?_, ?_⟩
     · show u.ref.askedBy ++ [(0, 0)] = [(0, 0)]
-      rw [(hbaseCorr hpc).1]
+      rw [(hbaseCorr (Or.inr hpc)).1]
       rfl
     · show u.ref.asked ++ [0] = [0]
-      rw [(hbaseCorr hpc).2.1]
+      rw [(hbaseCorr (Or.inr hpc)).2.1]
       rfl
   · exact htakenLe
   · exact hmsgMem

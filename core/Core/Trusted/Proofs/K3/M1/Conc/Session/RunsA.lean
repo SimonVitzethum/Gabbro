@@ -50,7 +50,7 @@ def SessInv (u : CSys) : Prop :=
     (u.ctl 0).pc = 7 ∨ (u.ctl 0).pc = 8 ∨ (u.ctl 0).pc = 9) ∧
   (∀ c, c ≠ 0 → (u.ctl c).pc = 4 ∧ SessCtlZeroInv (u.ctl c)) ∧
   SessCtlInv (u.ctl 0) ∧
-  ((u.ctl 0).pc = 4 → u.ref.askedBy = [] ∧ u.ref.asked = [] ∧
+  ((u.ctl 0).pc = 4 ∨ (u.ctl 0).pc = 5) → u.ref.askedBy = [] ∧ u.ref.asked = [] ∧
     (u.ctl 0).msg 1 = none ∧ (u.ctl 0).taken 1 = 0 ∧ (u.ctl 0).reg 2 = 0) ∧
   (6 ≤ (u.ctl 0).pc → u.ref.askedBy = [(0, 0)] ∧ u.ref.asked = [0]) ∧
   (u.ctl 0).taken 1 ≤ u.ref.received.length ∧
