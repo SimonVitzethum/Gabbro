@@ -497,7 +497,8 @@ theorem agree_erasesOrdered {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
         (congrArg Handle.base hvia).trans (hb.trans (congrArg Handle.base hh1).symm),
         (congrArg Handle.gen hvia).trans (hg.trans (congrArg Handle.gen hh1).symm),
         fun hs => hno (Or.inl (stepHb_read hR hs)), fun hs => hno (Or.inr (stepHb_read hR hs))⟩))))))))))))
-  · intro i j l w h' e' c h hi hj hev' hw'w hloc' hwlt hlatest hnodrain hnocrash hl
+  · intro i j l w h' e' c h hi hj hnew hl
+    obtain ⟨hev', hw'w, hloc', hwlt, hlatest, hnodrain, hnocrash⟩ := hnew
     have hri : run[i]? = some (.drainDev l) := run_drain_of hi
     obtain ⟨via, hrj, hvia⟩ := run_erase_of hj
     obtain ⟨c2, v2, E2, hrw, hh2, hl2, hc2, hk2, ho2⟩ := run_devWrite_of hev'
