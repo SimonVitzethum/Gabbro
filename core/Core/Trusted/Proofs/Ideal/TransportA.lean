@@ -133,6 +133,7 @@ theorem readsOthers_untimed (code : Code) (u : CSys) (e : CEv) :
   | noise cell w => rfl
   | glitch c pc r v cap => rfl
   | undSet c pc r v cap npc => rfl
+  | restore snap => rfl
 
 /-- `readsOthers` at the same label depends only on the durable region and the control. -/
 theorem readsOthers_congr_state {code : Code} {u u' : CSys}
@@ -145,6 +146,7 @@ theorem readsOthers_congr_state {code : Code} {u u' : CSys}
   | noise cell w => rfl
   | glitch c pc r v cap => rfl
   | undSet c pc r v cap npc => rfl
+  | restore snap => rfl
 
 /-- Transported labels are read the same by `readsOthers`, from core-equivalent states. -/
 theorem readsOthers_congr {code : Code} {a b : CSys} (h : coreEquivCSys a b) {e e' : CEv}
