@@ -28,12 +28,14 @@ public import Core.Trusted.Runs.Compose
   contexts waits for a linked message from the program of another member, the executions extend --
   every send from the execution's end on arriving in the extension, nothing crashing -- until a
   member advances; this clause has no fairness premise and produces the arrivals itself. Secondly
-  (the stuck clause), on fair chains (`SystemFairB`: fair, and every send arriving, lost, or ended
-  by a crash of its sender or receiver from the send on) no group waits for ever at a point from
-  which no member crashes and no send between members is lost, each for a linked message from
-  another member's program that no longer comes, or from a program whose receiving context has
-  ended for ever (eternal waiting is excused only where the awaited send was lost or an end
-  crashed).
+  (the stuck clause), on fair chains (`SystemFairB = FairSysChainB`, scheduler fairness only --
+  on B a loss is the absence of every delivery of the send in the chain, so there is no delivery
+  duty in fairness) no group waits for ever at a point from which no member crashes, no sender of
+  a message feeding a waiting member's context and question crashes from its sending, and no such
+  expected message is ever lost, each for a linked message from another member's program that no
+  longer comes, or from a program whose receiving context has ended for ever (eternal waiting is
+  excused only by a crash of a member from `t₀` on, a crash of the sender of an expected send
+  from its sending on, or the loss (at any time) of an expected send).
 -/
 
 @[expose] public section

@@ -267,7 +267,11 @@ waiting member's context and question crashes from its sending, and no such expe
 ever lost, each for a linked message from another member's program that no longer comes or whose
 receiving context has ended for ever (eternal waiting is excused only where an awaited message
 was lost or one of its ends crashed -- the stuck existence below says so per expected send,
-never by a break elsewhere); and, as in B and S,
+never by a break elsewhere; on A the buffer holds values, not send identities: the occurrence
+of an expected send is attributed by net count as in `BufferFair` (the first step at which the
+count of its entry falls to its threshold); copies (`dup`, `dropBuf`, `corrupt`) exist only
+where the receiver lacks `authenticLink`, so under the selected rows the attribution is exact);
+and, as in B and S,
 wherever such a group waits after the last loss or crash before a step, the run extends without a loss,
 a crash, a fault or a glitch to a synchronising step of a member. A single loss or crash ends only its
 own stretch. -/

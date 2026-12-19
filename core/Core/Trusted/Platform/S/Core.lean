@@ -336,11 +336,11 @@ structure SHw where
       `imageIntact`, tied by `hwOkS`); without it a fault or an outside write may overwrite them. -/
   imageIntact : Bool := false
   /-- The links into this program are authentic (the `authenticLink` row, as on A and B): no message
-      is forged on a linked channel at the channel's wire context (the context that answers on the
-      channel, `AnswersOn`; a forged receipt by a thread of another context stays allowed, as on A
-      and B at contexts other than the wire's), linked messages arrive in the order sent, exactly
-      once and uncorrupted; without it the environment may delay, reorder, duplicate, discard and
-      corrupt linked messages in flight (`Platform/S/System.lean`). -/
+      is forged on a linked channel at the context the wire names (`SLink.dstOf`; a forged receipt
+      by a thread of another context stays allowed, as on A and B at contexts other than the wire's),
+      linked messages arrive in the order sent, exactly once and uncorrupted; without it the
+      environment may delay, reorder, duplicate, discard and corrupt linked messages in flight
+      (`Platform/S/System.lean`). -/
   authenticLink : Bool := false
 
 /-- The trivial S hardware choice: no crashes or faults, no store-buffer bound, unit flags. -/
