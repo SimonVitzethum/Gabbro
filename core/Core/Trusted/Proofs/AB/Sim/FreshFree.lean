@@ -460,7 +460,7 @@ theorem keepsIn_last_iff_keeps {s : State} {pre : List Ev} {dur : Option (Nat ×
     rw [List.getElem?_append_right (by simp)]
     simp
   have hallocKey : allocKey (pre ++ [e])[pre.length]? =
-      some (label, owner, (cellKindOf kind).withExec exec) := by
+      some (label, owner, (toCellKind kind exec)) := by
     rw [hevlen]
     rcases he with rfl | ⟨cv, rfl⟩ <;> rfl
   have hallocAt : ∀ b, allocAt b (pre ++ [e])[pre.length]? = decide (base = b) := by
@@ -494,7 +494,7 @@ theorem keepsIn_last_iff_keeps {s : State} {pre : List Ev} {dur : Option (Nat ×
       subst hn
       rw [hlast, hallocKey] at h3
       have hlk : ∃ l' o' k', lastKeyAt pre base pre.length = some (l', o', k') ∧
-          Flows l' label ∧ o' = owner ∧ k' = (cellKindOf kind).withExec exec := by
+          Flows l' label ∧ o' = owner ∧ k' = (toCellKind kind exec) := by
         by_cases hl : lastKeyAt pre base pre.length = none
         · rw [hl] at h3
           simp [keyFlowsInto] at h3
@@ -1238,9 +1238,9 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
           simp only [hevlen', reduceCtorEq, or_false, false_or, exists_false, Execution.FreshAt, Execution.ResetsAt,
             Ev.access.injEq]
           constructor
-          · rintro (⟨hh, e', a', d', hev', hw', hl'⟩ | ⟨l', w', hh, ee, hev', -, -, -, -, -⟩) |
-              (⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', hev', -, -, -⟩ |
-               ⟨cc, hh2, hev', -⟩) | hF | hR | ⟨v, hfv⟩
+          · rintro ⟨hh, e', a', d', hev', hw', hl'⟩ | ⟨l', w', hh, ee, hev', -, -, -, -, -⟩ |
+              ⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', hev', -, -, -⟩ |
+              ⟨cc, hh2, hev', -⟩ | hF | hR | ⟨v, hfv⟩
             · injection Option.some.inj hev' with _ _ _ _
               exact ⟨hw', hl'⟩
             · simp at hev'
