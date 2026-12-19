@@ -101,12 +101,10 @@ theorem pBig_step_eventR {M : CodeModel} (hM : M.elaborate = elaborateText) {h :
       ReachesBy (M.step p_big h) u_m (es.drop (t + 1)) u := by
   induction hr generalizing k with
   | refl s =>
-    intro k hk
     simp only [emitted, List.flatMap_nil, List.getElem?_nil] at hk
     cases hk
   | cons e hstep hr' ih =>
     rename_i sA smid uA esA
-    intro k hs hk
     have hmid := (cstep_pBigInvR hM hc hf hpw hs hstep).1
     by_cases hk1 : k < (CEv.emit e).length
     · refine ⟨0, sA, smid, e, k, by simp only [List.getElem?_cons_zero], ReachesBy.refl _, hs,
