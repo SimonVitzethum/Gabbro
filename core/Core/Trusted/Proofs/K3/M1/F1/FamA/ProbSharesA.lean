@@ -293,7 +293,7 @@ theorem k3m1_nv_fairRun {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateTe
       FairRun (M.code p) (M.decl p) h state label ∧
       (state n).ref.started c = true ∧ (M.decl p).outside c = false ∧
       deviceCtx p c = false ∧ (state n).ref.ended c = false := by
-  obtain ⟨h, hplat, hf, hcpu, hcrash, hb, h5, h15, h7, h18⟩ := f1_hw_witness false false
+  obtain ⟨h, hplat, hf, hcpu, hcrash, hb, h5, h15, h7, h18, -⟩ := f1_hw_witness false false
   have hrows : M.rowsHold p_det h := by
     refine ⟨?_, hplat, ?_⟩
     · intro i hi
@@ -353,7 +353,7 @@ theorem k3m1_nv_boundedFair {M : CodeModel} (hE : ∀ q, M.elaborate q = elabora
       (state i).ref.started c = true ∧ (M.decl p).outside c = false ∧
       deviceCtx p c = false ∧ (state i).ref.ended c = false ∧
       (M.decl p).share ((state i).ref.dom c) = some n ∧ 0 < n := by
-  obtain ⟨h, hplat, hf, hcpu, hcrash, hb, h5, h15, h7, h18⟩ := f1_hw_witness false false
+  obtain ⟨h, hplat, hf, hcpu, hcrash, hb, h5, h15, h7, h18, -⟩ := f1_hw_witness false false
   have hrows : M.rowsHold p_share h := by
     refine ⟨?_, hplat, ?_⟩
     · intro i hi

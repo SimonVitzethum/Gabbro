@@ -15,7 +15,7 @@ open Gabbro.Core.Goal
 /-- Every row `p_big` selects lies in the list the reference hardware satisfies,
     with row `304` for the page bound. -/
 theorem pBig_rowsOf_subset {M : CodeModel} {i : Nat} (hi : i ∈ M.rowsOf p_big) :
-    i ∈ ([304, 3, 5, 7, 10, 12, 15, 18] : List Nat) := by
+    i ∈ ([304, 3, 5, 7, 10, 12, 15, 18, 23] : List Nat) := by
   unfold CodeModel.rowsOf at hi
   rw [pBig_text.2.1] at hi
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hi ⊢
@@ -26,31 +26,37 @@ theorem pBig_rowsOf_subset {M : CodeModel} {i : Nat} (hi : i ∈ M.rowsOf p_big)
 theorem pBig_rowsHold_witness {M : CodeModel} :
     ∃ h, M.rowsHold p_big h ∧ h.faults = false ∧ h.cpuFaults = false ∧
       h.pageWords = 512 := by
-  obtain ⟨h0, hplat0, hf0, hcf0, -, hb0, hpage0, -, -, -, -, -, -, -, -, -, hrows0⟩ :=
-    RefNamed.refHwExists
-  have hblind : ((S.osCatalogue (osOfText p_big)).map fun c => c.io.blind).getD false = false := by
-    rw [pBig_text.2.2.1]
+  obtain ⟨h0, hh0⟩ := Hw.CryptoOk_erfuellbar
+  set h : Hw := { h0 with
+    pageWords := 512, dur := fun _ _ _ => 1, touch := fun _ _ _ => 0,
+    wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0, storeBypass := false,
+    bufferSampling := false, specBarrier := true, specFollowsCode := true,
+    cpuFaults := false, faults := false, crashes := false, dmaCoherent := true,
+    iommuFlushOnRevoke := true, persistAtomic8 := true, blindHost := false,
+    timingCell := fun _ => 0, specWindow := 0, imageIntact := true } with hhdef
+  have hplat : h.PlatformOk := by
+    refine ⟨⟨9, by decide, rfl⟩, fun _ _ _ => Nat.zero_lt_one, rfl, ?_⟩
+    intro tl x
+    show tl.foldl (fun acc p => acc + p.2) 0 + x.2 ≤ (tl ++ [x]).foldl (fun acc p => acc + p.2) 0
+    rw [List.foldl_append]
+    exact Nat.le_refl _
+  refine ⟨h, ⟨?_, hplat, ?_⟩, rfl, rfl, rfl⟩
+  · intro i hi
+    have hi' := pBig_rowsOf_subset hi
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hi'
+    rcases hi' with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    · show h.pageWords ≤ 2 ^ (304 / 32)
+      rw [show h.pageWords = 512 from rfl]
+    · exact rfl
+    · refine ⟨fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ => rfl,
+        fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ => rfl, rfl⟩
+    · exact rfl
+    · exact rfl
+    · exact rfl
+    · exact rfl
+    · exact rfl
+    · exact hh0
+  · rw [pBig_text.2.2.1]
     rfl
-  refine ⟨h0, ⟨?_, hplat0, hb0.trans hblind.symm⟩, hf0, hcf0, hpage0⟩
-  intro i hi
-  have hi' := pBig_rowsOf_subset hi
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hi'
-  rcases hi' with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · show h0.pageWords ≤ 2 ^ (304 / 32)
-    rw [hpage0]
-  · exact hrows0 3 List.mem_cons_self
-  · exact hrows0 5 (List.mem_cons_of_mem _ List.mem_cons_self)
-  · exact hrows0 7 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))
-  · exact hrows0 10 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-      (List.mem_cons_of_mem _ List.mem_cons_self)))
-  · exact hrows0 12 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-      (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-        List.mem_cons_self))))
-  · exact hrows0 15 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-      (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-        List.mem_cons_self)))))
-  · exact hrows0 18 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-      (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-      (List.mem_cons_of_mem _ List.mem_cons_self))))))
 
 end Gabbro.Core.Goal.M1

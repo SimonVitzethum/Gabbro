@@ -168,10 +168,10 @@ theorem pTerm_sites : sitesOf p_term =
 
 /-- The header of `p_priv`: question `0` has privacy parameters `(4, 2)`,
     questions `1` and `2` are fair coins, the host is the blind one (`os 1`), and
-    catalogue rows `5`, `15`, `12`, `7`, `3`, `18` and `17` are selected. -/
+    catalogue rows `5`, `15`, `7`, `3`, `18` and `17` are selected. -/
 def pPrivD : List DeclLine :=
-  [.privacy 0 4 2, .random 1 [1, 1], .random 2 [1, 1], .os 1, .row 5, .row 15, .row 12, .row 7,
-    .row 3, .row 18, .row 17]
+  [.privacy 0 4 2, .random 1 [1, 1], .random 2 [1, 1], .os 1, .row 5, .row 15, .row 7, .row 3,
+    .row 18, .row 17]
 
 /-- The body of `p_priv`: the question numbers `0`, `1`, `2` are set by `const` into
     the dedicated registers `7`, `8`, `9`; ask all three questions once, reduce the
@@ -198,11 +198,10 @@ theorem pPriv_ne : pPrivD.length + pPrivS.length ≠ 0 := by
 theorem pPriv_declPrintable : ∀ d ∈ pPrivD, DeclPrintable d := by
   intro d hd
   simp only [pPrivD, List.mem_cons, List.not_mem_nil, or_false] at hd
-  rcases hd with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  rcases hd with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · exact True.intro
   · exact List.cons_ne_nil _ _
   · exact List.cons_ne_nil _ _
-  · exact True.intro
   · exact True.intro
   · exact True.intro
   · exact True.intro
@@ -248,7 +247,7 @@ theorem pPriv_code : ∀ i s, pPrivS[i]? = some s →
       some (elaborateStmt (namedRegs p_priv) s) :=
   fun i s hs => elaborateText_printTextOf_instr pPriv_textOk pPriv_ne hs
 
-theorem pPriv_text : declLines p_priv = pPrivD ∧ rowsOfText p_priv = [5, 15, 12, 7, 3, 18, 17] ∧
+theorem pPriv_text : declLines p_priv = pPrivD ∧ rowsOfText p_priv = [5, 15, 7, 3, 18, 17] ∧
     osOfText p_priv = 1 ∧ entriesOfText p_priv = [] ∧ durableOfText p_priv = none := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;>
     simp only [p_priv, declLines_printTextOf pPriv_declPrintable pPriv_textOk pPriv_ne,
@@ -281,11 +280,11 @@ theorem pPriv_sites : sitesOf p_priv =
 
 /-- The header of `p_guess`: questions `0` and `1` are fair coins, question `0`
     is guessable from the answers within parameters `(1, 2, 2)`, the host is
-    the blind one (`os 1`), and catalogue rows `5`, `15`, `12`, `7`, `3`, `18` and `17`
+    the blind one (`os 1`), and catalogue rows `5`, `15`, `7`, `3`, `18` and `17`
     are selected. -/
 def pGuessD : List DeclLine :=
-  [.random 0 [1, 1], .random 1 [1, 1], .guess 0 1 2 2, .os 1, .row 5, .row 15, .row 12, .row 7,
-    .row 3, .row 18, .row 17]
+  [.random 0 [1, 1], .random 1 [1, 1], .guess 0 1 2 2, .os 1, .row 5, .row 15, .row 7, .row 3,
+    .row 18, .row 17]
 
 /-- The body of `p_guess`: the question numbers `0` and `1` are set by `const` into
     the dedicated registers `7` and `8`; ask both questions once, send the parity
@@ -310,10 +309,9 @@ theorem pGuess_ne : pGuessD.length + pGuessS.length ≠ 0 := by
 theorem pGuess_declPrintable : ∀ d ∈ pGuessD, DeclPrintable d := by
   intro d hd
   simp only [pGuessD, List.mem_cons, List.not_mem_nil, or_false] at hd
-  rcases hd with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  rcases hd with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · exact List.cons_ne_nil _ _
   · exact List.cons_ne_nil _ _
-  · exact True.intro
   · exact True.intro
   · exact True.intro
   · exact True.intro
@@ -352,7 +350,7 @@ theorem pGuess_code : ∀ i s, pGuessS[i]? = some s →
       some (elaborateStmt (namedRegs p_guess) s) :=
   fun i s hs => elaborateText_printTextOf_instr pGuess_textOk pGuess_ne hs
 
-theorem pGuess_text : declLines p_guess = pGuessD ∧ rowsOfText p_guess = [5, 15, 12, 7, 3, 18, 17] ∧
+theorem pGuess_text : declLines p_guess = pGuessD ∧ rowsOfText p_guess = [5, 15, 7, 3, 18, 17] ∧
     osOfText p_guess = 1 ∧ entriesOfText p_guess = [] ∧ durableOfText p_guess = none := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;>
     simp only [p_guess, declLines_printTextOf pGuess_declPrintable pGuess_textOk pGuess_ne,

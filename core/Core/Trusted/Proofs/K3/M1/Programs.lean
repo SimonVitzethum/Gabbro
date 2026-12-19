@@ -172,10 +172,10 @@ theorem pShare_sites : sitesOf p_share = [[Effect.send]] := by
     lineSites_printStmt_send, lineSites_printStmt_jump]
 
 /-- The header of `p_secret`: answers to question `0` carry label `1`. -/
-def pSecretD : List DeclLine := [.label 0 1, .row 7, .row 3, .row 18]
+def pSecretD : List DeclLine := [.label 0 1, .row 7, .row 3, .row 18, .row 5, .row 12, .row 15]
 
-/-- The body of `p_secret`: the sending loop, its head at absolute line `4`. -/
-def pSecretS : List Stmt := [p0Send, .jump 4]
+/-- The body of `p_secret`: the sending loop, its head at absolute line `7`. -/
+def pSecretS : List Stmt := [p0Send, .jump 7]
 
 /-- The sending-loop program with a `label` header. -/
 def p_secret : String := printTextOf pSecretD pSecretS
@@ -186,7 +186,7 @@ theorem pSecret_ne : pSecretD.length + pSecretS.length ≠ 0 := by
 theorem pSecret_declPrintable : ∀ d ∈ pSecretD, DeclPrintable d := by
   intro d hd
   simp only [pSecretD, List.mem_cons, List.not_mem_nil, or_false] at hd
-  rcases hd with rfl | rfl | rfl | rfl <;> exact True.intro
+  rcases hd with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> exact True.intro
 
 theorem pSecret_textOk : ∀ s ∈ pSecretS, StmtTextOk s := by
   intro s hs
@@ -200,7 +200,7 @@ theorem pSecret_code : ∀ i s, pSecretS[i]? = some s →
       some (elaborateStmt (namedRegs p_secret) s) :=
   fun i s hs => elaborateText_printTextOf_instr pSecret_textOk pSecret_ne hs
 
-theorem pSecret_text : declLines p_secret = pSecretD ∧ rowsOfText p_secret = [7, 3, 18] ∧
+theorem pSecret_text : declLines p_secret = pSecretD ∧ rowsOfText p_secret = [7, 3, 18, 5, 12, 15] ∧
     osOfText p_secret = 0 ∧ entriesOfText p_secret = [] ∧ durableOfText p_secret = none := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;>
     simp only [p_secret, declLines_printTextOf pSecret_declPrintable pSecret_textOk pSecret_ne,

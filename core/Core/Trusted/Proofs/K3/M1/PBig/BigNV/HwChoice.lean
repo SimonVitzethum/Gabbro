@@ -30,9 +30,9 @@ theorem pBig_hw_exists {M : CodeModel} :
     have hi2 := pBig_rowsOf_subset hi
     have hh := hrows0.1 i hi
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi2
-    rcases hi2 with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> exact hh
-  · obtain ⟨hcrypto, hpage, hdur, hwall0, hwall⟩ := hrows0.2.1
-    exact ⟨hcrypto, hpage, hdur, hwall0, hwall⟩
+    rcases hi2 with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> exact hh
+  · obtain ⟨hpage, hdur, hwall0, hwall⟩ := hrows0.2.1
+    exact ⟨hpage, hdur, hwall0, hwall⟩
   · exact hrows0.2.2
 
 end Gabbro.Core.Goal.M1
