@@ -99,7 +99,7 @@ theorem sessB_not_spawn {e : Ev} (h : SessBEventForm e) {c c' d : Nat} :
     simp only [reduceCtorEq] at hcase
 
 /-- A classified session event is no forced exit. -/
-theorem sessB_not_preempt {e : Ev} (h : SessBEventForm e) {c c' : Nat}
+theorem sessB_not_preempt {e : Ev} (h : SessBEventForm e) {c c' shp : Nat}
     {hs : List Handle} : e ≠ .preempt c c' hs shp := by
   intro heq
   subst heq
@@ -149,7 +149,7 @@ theorem sessB_not_lockWait {e : Ev} (h : SessBEventForm e) {c l : Nat} :
     simp only [reduceCtorEq] at hcase
 
 /-- A classified session event is no end of a context. -/
-theorem sessB_not_endCtx {e : Ev} (h : SessBEventForm e) {c : Nat} :
+theorem sessB_not_endCtx {e : Ev} (h : SessBEventForm e) {c shp : Nat} :
     e ≠ .endCtx c shp := by
   intro heq
   subst heq
