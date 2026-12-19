@@ -338,10 +338,12 @@ structure SHw where
       runtime's bookkeeping intact against faults of memory and every outside party (row 18,
       `imageIntact`, tied by `hwOkS`); without it a fault or an outside write may overwrite them. -/
   imageIntact : Bool := false
-  /-- The links into this program are authentic (the `authenticLink` row, as on A and B): no message is
-      forged on a linked channel into it, linked messages arrive in the order sent, exactly once and
-      uncorrupted; without it the environment may delay, reorder, duplicate, discard and corrupt linked
-      messages in flight (`Platform/S/System.lean`). -/
+  /-- The links into this program are authentic (the `authenticLink` row, as on A and B): no message
+      is forged on a linked channel at the context the wire names (`SLink.dstOf`; a forged receipt
+      by a thread of another context stays allowed, as on A and B at contexts other than the wire's),
+      linked messages arrive in the order sent, exactly once and uncorrupted; without it the
+      environment may delay, reorder, duplicate, discard and corrupt linked messages in flight
+      (`Platform/S/System.lean`). -/
   authenticLink : Bool := false
 
 /-- The trivial S hardware choice: no crashes or faults, no store-buffer bound, unit flags. -/
@@ -420,9 +422,18 @@ structure Os where
   maps : Nat → List Nat → Nat → Option (Nat × Nat) := fun _ _ _ => none
   /-- The mappings at an address the program passes. -/
   fixed : Nat → Bool := fun _ => false
-  /-- The host's scheduler is fair: a thread that can step again and again does step again and again
-      (row 19, `fair`; the progress legs on S name it through the contract, `OsOk.fairSched`). -/
+  /-- The platform owes fair runs (row 19, `fair`): this field is the named assumption and no step of
+      the machine reads it; every accepted text selects the row (`GabbroGoal`), its contract carries
+      the selection (`OsOk.fairSched`), so real runs are fair: a thread that can step again and again
+      does step again and again (`Fair`), and bounded fair. The progress legs on S quantify over fair
+      runs, the shares leg over runs fair with every positive bound (no leg takes this field's bound
+      below as its bound); the fields name the host's duty that the runs it produces are such runs,
+      never a scheduler's semantics. -/
   fairSched : Bool := false
+  /-- The bound of the fair scheduler row 19 names as the platform's assumption; the contract duty
+      (`OsOk.fairSched`) requires it positive where row 19 is selected. No leg uses this field's
+      value as its bound (the shares leg quantifies over every bound). -/
+  fairBound : Nat := 0
   /-- The host's random service answers each input that asks a declared random question with a fresh draw,
       independent of every earlier answer and of the memory and mappings the host has seen, at the declared
       weights (row 17, `freshRandom`; `drawS`/`fillS` draw only under it, `OsOk.freshRandom`). -/

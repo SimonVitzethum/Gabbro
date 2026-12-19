@@ -34,10 +34,10 @@ theorem p0_started_zero {u : CSys} (hu : P0Inv u) : u.ref.started 0 = true :=
 /-- The send step of context `0` from an invariant state at address `0`: it is a step of machine
     A, the successor keeps the invariant and stands at address `1`. -/
 theorem send_step_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
-    {u : CSys} (hu : P0Inv u) (hpc : (u.ctl 0).pc = 3) :
+    {u : CSys} (hu : P0Inv u) (hpc : (u.ctl 0).pc = 4) :
     ∃ d cell w v, CStep (M0.code p0) (M0.decl p0) h u
         (some (.act 0 (some (.send 0 ⟨0, 0, 0⟩ 0 false none)) true d cell w false)) v ∧
-      P0Inv v ∧ (v.ctl 0).pc = 4 := by
+      P0Inv v ∧ (v.ctl 0).pc = 5 := by
   obtain ⟨href, hpcInv, hpcOther, hctlInv⟩ := hu
   obtain ⟨hctlReg0, hctlLab0, -, -, -, -, -, -, hctl0⟩ := hctlInv 0 0
   have haj := ctl_atJoin_fields hctl0 (M0.code p0)
@@ -88,26 +88,26 @@ theorem send_step_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
   rw [hvis, hr] at hstep0
   refine ⟨_, _, _, _, hstep0, (cstep_p0_class hf hc ⟨href, hpcInv, hpcOther, hctlInv⟩ hstep0).1, ?_⟩
   simp only [upd, ↓reduceIte]
-  show ((u.ctl 0).atJoin (M0.code p0)).pc + 1 = 4
+  show ((u.ctl 0).atJoin (M0.code p0)).pc + 1 = 5
   rw [haj.1, hpc]
 
 /-- The jump step of context `0` from an invariant state at address `1`: it is a step of machine
     A through control only, the successor keeps the invariant and stands at address `0`. -/
 theorem jump_step_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
-    {u : CSys} (hu : P0Inv u) (hpc : (u.ctl 0).pc = 4) :
+    {u : CSys} (hu : P0Inv u) (hpc : (u.ctl 0).pc = 5) :
     ∃ d cell w v, CStep (M0.code p0) (M0.decl p0) h u
         (some (.act 0 none false d cell w false)) v ∧
-      P0Inv v ∧ (v.ctl 0).pc = 3 := by
+      P0Inv v ∧ (v.ctl 0).pc = 4 := by
   obtain ⟨href, hpcInv, hpcOther, hctlInv⟩ := hu
   obtain ⟨-, -, -, -, -, -, -, -, hctl0⟩ := hctlInv 0 0
-  have hinstr : (M0.code p0).instr (u.ctl 0).pc = some (.jump 3) := by
+  have hinstr : (M0.code p0).instr (u.ctl 0).pc = some (.jump 4) := by
     rw [hpc, p0_code_instr]
-    simp only [show ¬ ((4 : Nat) = 3) by omega, ↓reduceIte, ↓reduceIte]
+    simp only [show ¬ ((5 : Nat) = 4) by omega, ↓reduceIte, ↓reduceIte]
   have hexec : Exec h u.ref 0 ((u.ctl 0).atJoin (M0.code p0))
-      (h.dur (.jump 3) (u.uarch (h.timingCell (u.ref.dom 0)))
-        (ctlView (u.ctl 0) (.jump 3))) u.wallTimeline
-      (.jump 3) none { ((u.ctl 0).atJoin (M0.code p0)) with pc := 3 } :=
-    Exec.jump 3
+      (h.dur (.jump 4) (u.uarch (h.timingCell (u.ref.dom 0)))
+        (ctlView (u.ctl 0) (.jump 4))) u.wallTimeline
+      (.jump 4) none { ((u.ctl 0).atJoin (M0.code p0)) with pc := 4 } :=
+    Exec.jump 4
   have hstep0 := CStep.act (p0_not_codeFinal ⟨href, hpcInv, hpcOther, hctlInv⟩)
     (p0_declAt.1 0) (p0_started_zero ⟨href, hpcInv, hpcOther, hctlInv⟩) (href.2.1 0)
     hinstr hexec
@@ -133,8 +133,8 @@ theorem act_form_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     (hs : CStep (M0.code p0) (M0.decl p0) h u e v)
     {c : Ctx} {r : Option Step} {vv : Bool} {d cell w : Nat} {rd : Bool}
     (he : e = some (.act c r vv d cell w rd)) :
-    c = 0 ∧ (((u.ctl 0).pc = 3 ∧ r = some (.send 0 ⟨0, 0, 0⟩ 0 false none) ∧ vv = true) ∨
-      ((u.ctl 0).pc = 4 ∧ r = none ∧ vv = false)) := by
+    c = 0 ∧ (((u.ctl 0).pc = 4 ∧ r = some (.send 0 ⟨0, 0, 0⟩ 0 false none) ∧ vv = true) ∨
+      ((u.ctl 0).pc = 5 ∧ r = none ∧ vv = false)) := by
   obtain ⟨-, hev, -⟩ := cstep_p0_class hf hc hu hs
   rw [he] at hev
   rcases hev with hcase | hcase | hcase | hcase | hcase | hcase | hcase
@@ -161,7 +161,7 @@ theorem act_form_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
 theorem act_jump_pc_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     {u v : CSys} (hu : P0Inv u) {d cell w : Nat} {rd : Bool}
     (hs : CStep (M0.code p0) (M0.decl p0) h u (some (.act 0 none false d cell w rd)) v)
-    : (v.ctl 0).pc = 3 := by
+    : (v.ctl 0).pc = 4 := by
   obtain ⟨-, hform⟩ := act_form_p0 hf hc hu hs rfl
   rcases hform with ⟨-, hr, -⟩ | ⟨-, -, -⟩
   · cases hr
@@ -287,7 +287,7 @@ theorem shadowInv_keepDur {sh : Shadow Msg} (h : ShadowInv sh) (inDur : Nat → 
 /-- A send or a jump step of the shadow: neither instruction writes a register, a handle register
     or an open branch, so an untainted shadow stays untainted. -/
 theorem shadowInv_step_p0 {sh : Shadow Msg} (h : ShadowInv sh) {pc : Nat}
-    {ins : Instr} (hins : ins = .send 0 0 0 0 false none ∨ ins = .jump 3)
+    {ins : Instr} (hins : ins = .send 0 0 0 0 false none ∨ ins = .jump 4)
     (join : Option Nat) (post : Reg → Nat) (postCap : Reg → Nat) (msgAns : Reg → List Msg)
     (took : Option (Nat × Option Msg)) (words : List Nat) (tookLab freeLab : Nat) (ph : Msg) (phQ : Nat) :
     ShadowInv (sh.step pc ins join post postCap msgAns took words tookLab freeLab ph phQ) := by
@@ -349,9 +349,9 @@ theorem trace_preState_shadowInv_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpu
     · by_cases hc0 : c = 0
       · subst hc0
         have hinstr : (M0.code p0).instr ((preState (M0.init p0) tr k).ctl 0).pc =
-            some (.jump 3) := by
+            some (.jump 4) := by
           rw [hpc1, p0_code_instr]
-          simp only [show ¬ ((4 : Nat) = 3) by omega, ↓reduceIte, ↓reduceIte]
+          simp only [show ¬ ((5 : Nat) = 4) by omega, ↓reduceIte, ↓reduceIte]
         simp only [hinstr, ↓reduceIte]
         apply shadowInv_step_p0 (hshadowk 0) (Or.inr rfl)
       · have hne : ¬ ((0 : Ctx) = c) := fun hh => hc0 hh.symm

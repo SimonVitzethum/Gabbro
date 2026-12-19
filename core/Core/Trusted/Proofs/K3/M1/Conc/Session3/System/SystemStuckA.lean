@@ -37,13 +37,13 @@ theorem sessSysStep_component {M : CodeModel} {hs : Nat → Hw}
       simp only [only, upd, hkk, ↓reduceIte]
       exact hC
     · refine Or.inr ⟨?_, ?_⟩ <;> simp only [only, upd, hkk, ↓reduceIte]
-  case sendIns kk jj e0 v0 c m _ hC _ =>
+  case sendIns kk jj e0 v0 c m _ _ hC _ =>
     by_cases hkk : k = kk
     · refine Or.inl ?_
       simp only [only, upd, hkk, ↓reduceIte]
       exact hC
     · refine Or.inr ⟨?_, ?_⟩ <;> simp only [only, upd, hkk, ↓reduceIte]
-  case deliverBuf jj c m v0 _ _ _ _ _ hC =>
+  case deliverBuf kk jj c m v0 _ _ _ _ _ hC =>
     by_cases hkk : k = jj
     · refine Or.inl ?_
       simp only [only, upd, hkk, ↓reduceIte]
@@ -67,7 +67,7 @@ theorem sessStep_send_buffered {M : CodeModel} {hs : Nat → Hw}
     {q p vv d cell w : Nat} (hq2 : q < 2) (hp2 : p < 2) (hpq : p ≠ q)
     (he : e q = some (.act 0 (some (.send 0 ⟨0, 0, vv⟩ 0 false none)) true d cell w
       false)) :
-    (p, 0, ⟨0, 0, vv⟩) ∈ v.2 := by
+    (q, p, 0, ⟨0, 0, vv⟩) ∈ v.2 := by
   have hdelq : deliver (sessWiring.out q) (e q) = some (p, 0, ⟨0, 0, vv⟩) := by
     rw [he]
     rcases (by omega : q = 0 ∨ q = 1) with rfl | rfl
@@ -85,9 +85,10 @@ theorem sessStep_send_buffered {M : CodeModel} {hs : Nat → Hw}
       cases hdelq
     · simp only [only, hkk, ↓reduceIte] at he
       cases he
-  case sendIns kk jj e0 v0 c m _ _ hdel =>
+  case sendIns kk jj e0 v0 c m _ _ _ hdel =>
     by_cases hkk : q = kk
-    · simp only [only, hkk, ↓reduceIte] at he hdelq
+    · subst hkk
+      simp only [only, ↓reduceIte] at he hdelq
       rw [hdel] at hdelq
       simp only [Option.some.injEq, Prod.mk.injEq] at hdelq
       obtain ⟨hjp, hc0, hmmsg⟩ := hdelq
@@ -97,7 +98,7 @@ theorem sessStep_send_buffered {M : CodeModel} {hs : Nat → Hw}
       exact List.mem_append_right _ (List.mem_singleton_self _)
     · simp only [only, hkk, ↓reduceIte] at he
       cases he
-  case deliverBuf jj c m v0 _ _ _ _ _ _ =>
+  case deliverBuf buf0 buf1 kk jj c m v0 _ _ _ _ _ _ =>
     by_cases hqj : q = jj
     · simp only [only, hqj, ↓reduceIte, Option.some.injEq] at he
       cases he
@@ -280,6 +281,117 @@ theorem sess_send_after {M : CodeModel} {txt : String}
       sess_act_send_form F hf hc (hinv_all m4) hstep4 hlab4 hpcD
     exact ⟨m4, vv5, d4, cell4, w4, by omega, by rw [hlab4, hr4, hvv4, hrd4]⟩
 
+/-- The first step at or after `lo` at which `f` reaches at most `thr`, from any such step. -/
+theorem exists_first_ge {f : Nat → Nat} {thr lo : Nat} :
+    ∀ s, lo ≤ s → f s ≤ thr →
+    ∃ s0, lo ≤ s0 ∧ f s0 ≤ thr ∧ ∀ s', lo ≤ s' → s' < s0 → thr < f s' := by
+  intro s
+  induction s using Nat.strong_induction_on with
+  | _ s ih =>
+    intro hs1 hsle
+    by_cases hmin : ∀ s', lo ≤ s' → s' < s → thr < f s'
+    · exact ⟨s, hs1, hsle, hmin⟩
+    · push_neg at hmin
+      obtain ⟨s', hs'1, hs'lt, hs'le⟩ := hmin
+      exact ih s' hs'lt hs'1 hs'le
+
+/-- A session send step appends exactly its own entry: the count of that entry grows by one. -/
+theorem sess_send_count_succ {M : CodeModel} {hs : Nat → Hw}
+    {u : (Nat → CSys) × Buffer} {e : Nat → Option CEv} {v : (Nat → CSys) × Buffer}
+    {q p vv d cell w : Nat}
+    (hst : SysStep (fun k => M.code (sessPair.getD k "")) (fun k => M.decl (sessPair.getD k ""))
+      hs 2 sessWiring u e v)
+    (hdelm : deliver (sessWiring.out q) (e q) = some (p, 0, ⟨0, 0, vv⟩))
+    (hlabm : e q = some (.act 0 (some (.send 0 ⟨0, 0, vv⟩ 0 false none)) true d cell w false)) :
+    v.2.count (q, p, 0, ⟨0, 0, vv⟩) = u.2.count (q, p, 0, ⟨0, 0, vv⟩) + 1 := by
+  cases hst
+  case sendIns kk jj e0 v0 c0 m0 _ _ _ hdel =>
+    by_cases hkk : q = kk
+    · simp only [only, hkk, ↓reduceIte] at hlabm hdelm
+      rw [hdel] at hdelm
+      simp only [Option.some.injEq, Prod.mk.injEq] at hdelm
+      obtain ⟨hjp, hc0, hmmsg⟩ := hdelm
+      subst hc0
+      subst hmmsg
+      subst hjp
+      rw [hkk, List.count_append]
+      simp only [List.count_cons, List.count_nil, ↓reduceIte, Nat.add_zero,
+        beq_self_eq_true]
+    · simp only [only, hkk, ↓reduceIte] at hlabm
+      cases hlabm
+  case solo kk e0 v0 _ _ hdel _ =>
+    by_cases hkk : q = kk
+    · simp only [only, hkk, ↓reduceIte] at hlabm hdelm
+      rw [hdel] at hdelm
+      cases hdelm
+    · simp only [only, hkk, ↓reduceIte] at hlabm
+      cases hlabm
+  case deliverBuf _ jj c0 m0 v0 _ _ _ _ _ _ =>
+    by_cases hkk : q = jj
+    · simp only [only, hkk, ↓reduceIte, Option.some.injEq] at hlabm
+      cases hlabm
+    · simp only [only, hkk, ↓reduceIte] at hlabm
+      cases hlabm
+  case dup _ _ _ =>
+    simp only [] at hlabm
+    cases hlabm
+  case dropBuf _ _ _ _ =>
+    simp only [] at hlabm
+    cases hlabm
+  case corrupt _ _ _ _ _ _ _ _ _ _ =>
+    simp only [] at hlabm
+    cases hlabm
+  case wait =>
+    simp only [] at hlabm
+    cases hlabm
+
+/-- The appended occurrence of an expected send is delivered: its `BufferFair` duty (at the
+    occurrence index the append created) ends by delivery, by loss of this occurrence, or by an
+    end crash; the first two are excluded by the expected-send conjuncts below the crash cases,
+    and the delivery case is the first step at which the net count reaches the threshold. -/
+theorem sess_duty_delivery {state : Nat → (Nat → CSys) × Buffer}
+    {label : Nat → Nat → Option CEv} {t0 m p p' vv : Nat}
+    (hfairBuf : BufferFair state label)
+    (hm : t0 ≤ m)
+    (hcrashExp : ∀ s, m ≤ s → label s p' ≠ some (.env .crash))
+    (hcrashRecv : ∀ s, t0 ≤ s → label s p ≠ some (.env .crash))
+    (hnotLostExp : ∀ s, m + 1 ≤ s →
+      (state (s + 1)).2.count (p', p, 0, ⟨0, 0, vv⟩) ≤
+        (state (m + 1)).2.count (p', p, 0, ⟨0, 0, vv⟩) - 1 -
+          (state m).2.count (p', p, 0, ⟨0, 0, vv⟩) →
+      (∀ s', m + 1 ≤ s' → s' < s →
+        (state (m + 1)).2.count (p', p, 0, ⟨0, 0, vv⟩) - 1 -
+          (state m).2.count (p', p, 0, ⟨0, 0, vv⟩) <
+          (state (s' + 1)).2.count (p', p, 0, ⟨0, 0, vv⟩)) →
+      ∃ mm', label s p = some (.env (.recv 0 mm')) ∧ mm'.qid = (⟨0, 0, vv⟩ : Msg).qid ∧
+        mm'.payload = (⟨0, 0, vv⟩ : Msg).payload ∧
+        (state (s + 1)).2 = (state s).2.erase (p', p, 0, ⟨0, 0, vv⟩))
+    (hcountEq : (state (m + 1)).2.count (p', p, 0, ⟨0, 0, vv⟩) =
+      (state m).2.count (p', p, 0, ⟨0, 0, vv⟩) + 1) :
+    ∃ t', m + 1 ≤ t' ∧ ∃ mm', label t' p = some (.env (.recv 0 mm')) ∧
+      mm'.qid = (⟨0, 0, vv⟩ : Msg).qid ∧ mm'.payload = (⟨0, 0, vv⟩ : Msg).payload := by
+  have hi_lt : (state m).2.count (p', p, 0, ⟨0, 0, vv⟩) <
+      (state (m + 1)).2.count (p', p, 0, ⟨0, 0, vv⟩) := by
+    rw [hcountEq]; omega
+  have hexists : ∃ s, m + 1 ≤ s ∧ (state (s + 1)).2.count (p', p, 0, ⟨0, 0, vv⟩) ≤
+      (state (m + 1)).2.count (p', p, 0, ⟨0, 0, vv⟩) - 1 -
+        (state m).2.count (p', p, 0, ⟨0, 0, vv⟩) := by
+    rcases hfairBuf (m + 1) p' p 0 ⟨0, 0, vv⟩
+        ((state m).2.count (p', p, 0, ⟨0, 0, vv⟩)) hi_lt with
+      ⟨s, hs, hlabcr⟩ | ⟨s, hs, -, -, hthr⟩ | ⟨t', ht'm, -, -, hthr⟩
+    · rcases hlabcr with hlab | hlab
+      · exact (hcrashExp s (Nat.le_trans (Nat.le_succ m) hs) hlab).elim
+      · exact (hcrashRecv s (le_trans hm (Nat.le_trans (Nat.le_succ m) hs)) hlab).elim
+    · exact ⟨s, hs, hthr⟩
+    · exact ⟨t', ht'm, hthr⟩
+  obtain ⟨s, hs1, hsle⟩ := hexists
+  obtain ⟨s0, hs0ge, hs0le, hfirst⟩ := exists_first_ge
+    (f := fun s => (state (s + 1)).2.count (p', p, 0, ⟨0, 0, vv⟩))
+    (thr := (state (m + 1)).2.count (p', p, 0, ⟨0, 0, vv⟩) - 1 -
+      (state m).2.count (p', p, 0, ⟨0, 0, vv⟩)) (lo := m + 1) s hs1 hsle
+  obtain ⟨mm', hrec', hqid', hpay', -⟩ := hnotLostExp s0 hs0ge hs0le hfirst
+  exact ⟨s0, hs0ge, mm', hrec', hqid', hpay'⟩
+
 /-- The stuck-group clause of `SystemKept` for the session pair over A. -/
 theorem k3m1_sess_sysStuck {M : CodeModel} (hE : M.elaborate = elaborateText)
     {hs : Nat → Hw} (hrows : ∀ k, k < 2 → M.rowsHold (sessPair.getD k "") (hs k))
@@ -288,27 +400,38 @@ theorem k3m1_sess_sysStuck {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hstep : ∀ t, SysStep (fun k => M.code (sessPair.getD k ""))
       (fun k => M.decl (sessPair.getD k "")) hs 2 sessWiring (state t) (label t)
       (state (t + 1))) :
-    sessWiring.Ranked → (∀ k, k < 2 →
-      FairRun (M.code (sessPair.getD k "")) (M.decl (sessPair.getD k ""))
-        (hs k) (fun t => (state t).1 k) (fun t => label t k)) →
-    BufferFair sessWiring 2 state label →
+    sessWiring.Ranked → SystemFair (fun k => M.code (sessPair.getD k ""))
+      (fun k => M.decl (sessPair.getD k "")) hs 2 sessWiring state label →
     ¬ ∃ (t₀ : Nat) (g : List (Nat × Ctx)), g ≠ [] ∧
-      (∀ s, t₀ ≤ s → ¬ Broken sessWiring 2 state label s) ∧ ∀ p ∈ g,
+      (∀ s, t₀ ≤ s → ∀ p ∈ g, label s p.1 ≠ some (.env .crash)) ∧
+      (∀ t k j c m, (∃ p ∈ g, p.1 = j ∧ p.2 = c) →
+        ExpectedSend sessWiring (fun k => M.code (sessPair.getD k "")) state label t₀ t k j c m →
+        (∀ s, t ≤ s → label s k ≠ some (.env .crash)) ∧
+        (∀ s, t + 1 ≤ s →
+          (state (s + 1)).2.count (k, j, c, m) ≤
+            (state (t + 1)).2.count (k, j, c, m) - 1 - (state t).2.count (k, j, c, m) →
+          (∀ s', t + 1 ≤ s' → s' < s →
+            (state (t + 1)).2.count (k, j, c, m) - 1 - (state t).2.count (k, j, c, m) <
+              (state (s' + 1)).2.count (k, j, c, m)) →
+          ∃ m', label s j = some (.env (.recv c m')) ∧ m'.qid = m.qid ∧
+            m'.payload = m.payload ∧ (state (s + 1)).2 = (state s).2.erase (k, j, c, m))) ∧
+      ∀ p ∈ g,
         (∃ p' ∈ g, StuckOn sessWiring ((fun k => M.code (sessPair.getD k "")) p.1) p.1
           p'.1 (fun t => (state t).1) label t₀ p.2) ∨
         (∃ p', StuckOn sessWiring ((fun k => M.code (sessPair.getD k "")) p.1) p.1 p'
           (fun t => (state t).1) label t₀ p.2 ∧
           ∃ x ∈ sessWiring.out p.1, x.prog = p' ∧ ∀ t, t₀ ≤ t →
             ((state t).1 p').ref.ended x.dst = true) := by
-  intro _ hfair hfairBuf hex
-  obtain ⟨t0, g, hgne, hnotBroken, hg⟩ := hex
+  intro _ hfairSys hex
+  obtain ⟨hfair, hfairBuf⟩ := hfairSys
+  obtain ⟨t0, g, hgne, hcrashFree, hexpected, hg⟩ := hex
   obtain ⟨p, hp⟩ := List.exists_mem_of_ne_nil g hgne
   obtain ⟨hinv, -⟩ := sessSysRun_inv hE hrows h0 hstep
-  rcases hg p hp with ⟨p', -, hstuck⟩ | ⟨p', hstuck, x, hx, hprog, hended⟩
+  rcases hg p hp with ⟨p', hp'mem, hstuck⟩ | ⟨p', hstuck, x, hx, hprog, hended⟩
   · -- The waiting member waits on the other, which nevertheless sends.
     obtain ⟨hnoRecv, hwaits⟩ := hstuck
-    obtain ⟨t', -, hwait⟩ := hwaits t0 (Nat.le_refl t0)
-    have hchar := sess_waitsOn_char hE (hinv t' p.1 (by
+    obtain ⟨t'w, ht'w, hwait⟩ := hwaits t0 (Nat.le_refl t0)
+    have hchar := sess_waitsOn_char hE (hinv t'w p.1 (by
       obtain ⟨mm, qq, -, -, -, -, hfeeds⟩ := hwait
       obtain ⟨xx, hxx, hprogx, -, -⟩ := hfeeds
       rcases sessWiring_out p'.1 xx hxx with ⟨-, rfl⟩ | ⟨-, rfl⟩
@@ -316,11 +439,10 @@ theorem k3m1_sess_sysStuck {M : CodeModel} (hE : M.elaborate = elaborateText)
         omega
       · have : p.1 = 0 := hprogx.symm
         omega)) hwait
-    obtain ⟨hp1lt, hp2, -, hpne, -, hp1'lt⟩ := hchar
+    obtain ⟨hp1lt, hp2, hpc5, hpne, hreg0, hp1'lt⟩ := hchar
     -- The fed-from program `p'.1` sends after `t0` (fair, crash-free there).
-    have hcrash : ∀ k, t0 ≤ k → label k p'.1 ≠ some (.env .crash) := by
-      intro k hk hlab
-      exact hnotBroken k hk ⟨p'.1, hp1'lt, Or.inl hlab⟩
+    have hcrash : ∀ k, t0 ≤ k → label k p'.1 ≠ some (.env .crash) :=
+      fun k hk => hcrashFree k hk p' hp'mem
     have hF : SessFacts M (sessPair.getD p'.1 "") := by
       rcases (by omega : p'.1 = 0 ∨ p'.1 = 1) with hh | hh
       · rw [hh]
@@ -333,11 +455,54 @@ theorem k3m1_sess_sysStuck {M : CodeModel} (hE : M.elaborate = elaborateText)
       (hfair p'.1 hp1'lt)
       (fun m => hinv m p'.1 hp1'lt) hcrash t0 (Nat.le_refl t0)
     obtain ⟨m, vv, d, cell, w, hm, hlabm⟩ := hsend
-    -- Its send is delivered to `p.1` (no step is broken there).
-    have hbufmem : (p.1, 0, ⟨0, 0, vv⟩) ∈ (state (m + 1)).2 :=
+    -- Its send is delivered to `p.1`: the duty for this occurrence ends only by a crash of
+    -- an end (excluded from `t0` on), by loss of this entry (excluded by `hnotLost`), or by
+    -- delivery, which `StuckOn` excludes.
+    have hbufmem : (p'.1, p.1, 0, ⟨0, 0, vv⟩) ∈ (state (m + 1)).2 :=
       sessStep_send_buffered (hstep m) hp1'lt hp1lt (fun hh => hpne hh.symm) hlabm
-    obtain ⟨t', ht'm, mm', hrec, hqid0⟩ := hfairBuf (m + 1) p.1 0 ⟨0, 0, vv⟩ hbufmem
-      (fun s hs => hnotBroken s (le_trans hm (le_trans (Nat.le_succ m) hs)))
+    have hdelm : deliver (sessWiring.out p'.1) (label m p'.1) =
+        some (p.1, 0, ⟨0, 0, vv⟩) := by
+      rw [hlabm]
+      rcases (by omega : p'.1 = 0 ∨ p'.1 = 1) with hh | hh
+      · have hp10 : p.1 = 1 := by omega
+        rw [hh, hp10]
+        exact deliver_sess_send0
+      · have hp10 : p.1 = 0 := by omega
+        rw [hh, hp10]
+        exact deliver_sess_send1
+    have hcountEq : (state (m + 1)).2.count (p'.1, p.1, 0, ⟨0, 0, vv⟩) =
+        (state m).2.count (p'.1, p.1, 0, ⟨0, 0, vv⟩) + 1 :=
+      sess_send_count_succ (hstep m) hdelm hlabm
+    have hi_lt : (state m).2.count (p'.1, p.1, 0, ⟨0, 0, vv⟩) <
+        (state (m + 1)).2.count (p'.1, p.1, 0, ⟨0, 0, vv⟩) := by
+      rw [hcountEq]; omega
+    have hFp : SessFacts M (sessPair.getD p.1 "") := by
+      rcases (by omega : p.1 = 0 ∨ p.1 = 1) with hh | hh
+      · rw [hh]
+        exact (sessPair_facts hE).1
+      · rw [hh]
+        exact (sessPair_facts hE).2
+    have hexp : ExpectedSend sessWiring (fun k => M.code (sessPair.getD k "")) state label t0 m
+        p'.1 p.1 0 ⟨0, 0, vv⟩ := by
+      refine ⟨hdelm, t'w, ht'w, ?_⟩
+      obtain ⟨mm, qq, hst, hne, hins, hnewest, hfeeds⟩ := hwait
+      rw [hp2] at hst hne hnewest
+      have hins0 := hins
+      rw [hp2] at hins0
+      rw [hp2, hpc5, hFp.instrTake] at hins
+      simp only [Option.some.injEq, Instr.take.injEq] at hins
+      obtain ⟨hmm, hqq⟩ := hins
+      refine ⟨mm, qq, hst, hne, hins0, ?_, hnewest, ?_⟩
+      · rw [← hqq]
+        exact hreg0
+      · rw [← hqq, hp2, hreg0] at hfeeds
+        exact hfeeds
+    obtain ⟨hcrashExp, hnotLostExp⟩ := hexpected m p'.1 p.1 0 ⟨0, 0, vv⟩ ⟨p, hp, rfl, hp2⟩ hexp
+    obtain ⟨t', ht'm, mm', hrec, hqid0⟩ : ∃ t', m + 1 ≤ t' ∧ ∃ mm',
+        label t' p.1 = some (.env (.recv 0 mm')) ∧ mm'.qid = (⟨0, 0, vv⟩ : Msg).qid ∧
+        mm'.payload = (⟨0, 0, vv⟩ : Msg).payload :=
+      sess_duty_delivery hfairBuf hm hcrashExp (fun s hs => hcrashFree s hs p hp)
+        hnotLostExp hcountEq
     have hmem : (⟨0, p.1, 0, 0⟩ : Wire) ∈ sessWiring.out p'.1 := by
       rcases (by omega : p'.1 = 0 ∨ p'.1 = 1) with hh | hh
       · have hp10 : p.1 = 1 := by omega
@@ -351,7 +516,7 @@ theorem k3m1_sess_sysStuck {M : CodeModel} (hE : M.elaborate = elaborateText)
         rw [ho]
         exact List.mem_singleton_self _
     exact hnoRecv t' mm' (le_trans hm (le_trans (Nat.le_succ m) ht'm)) (by rw [hp2]; exact hrec)
-      ⟨⟨0, p.1, 0, 0⟩, hmem, rfl, hp2.symm, hqid0.symm⟩
+      ⟨⟨0, p.1, 0, 0⟩, hmem, rfl, hp2.symm, hqid0.1.symm⟩
   · -- No context of the pair ever ends, so the ended disjunct cannot occur.
     have hp'2 : p' < 2 := by
       rcases sessWiring_out p.1 x hx with ⟨-, rfl⟩ | ⟨-, rfl⟩

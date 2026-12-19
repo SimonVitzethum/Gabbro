@@ -27,11 +27,11 @@ def BInv (t : TCtl) : Prop :=
   (∀ r, t.reg r = 0) ∧ (∀ r, t.lab r = 0) ∧ (∀ r, t.rel r = false) ∧
   (∀ r, t.cap r = noHandle) ∧ (∀ r, t.capLab r = 0) ∧
   (∀ r, t.msg r = none) ∧ (∀ r, t.msgLab r = 0) ∧ t.ctl = [] ∧
-  ((t.owed = none ∧ (t.pc = 3 ∨ t.pc = 4)) ∨
-   (∃ p, t.owed = some p ∧ p.ins = .send 0 0 0 0 false none ∧ p.ticked = false ∧ t.pc = 4) ∨
-   (∃ p, t.owed = some p ∧ p.ins = .send 0 0 0 0 false none ∧ p.ticked = true ∧ t.pc = 4) ∨
-   (∃ p, t.owed = some p ∧ p.ins = .jump 3 ∧ p.ticked = false ∧ t.pc = 3) ∨
-   ∃ p, t.owed = some p ∧ p.ins = .jump 3 ∧ p.ticked = true ∧ t.pc = 3)
+  ((t.owed = none ∧ (t.pc = 4 ∨ t.pc = 5)) ∨
+   (∃ p, t.owed = some p ∧ p.ins = .send 0 0 0 0 false none ∧ p.ticked = false ∧ t.pc = 5) ∨
+   (∃ p, t.owed = some p ∧ p.ins = .send 0 0 0 0 false none ∧ p.ticked = true ∧ t.pc = 5) ∨
+   (∃ p, t.owed = some p ∧ p.ins = .jump 4 ∧ p.ticked = false ∧ t.pc = 4) ∨
+   ∃ p, t.owed = some p ∧ p.ins = .jump 4 ∧ p.ticked = true ∧ t.pc = 4)
 
 /-- An event of a thread at `p0`: the send of its context, a tick or a touch of that context, an
     answer to it, a crash, or a transient run of it standing at `0` or `1`. -/
@@ -41,7 +41,7 @@ def AllowedBEv (c : Ctx) (e : Ev) : Prop :=
   (∃ cell w, e = .touch c cell w) ∨
   (∃ m, e = .recv c m) ∨
   e = .crash ∨
-  ∃ pc n cell w sc ds, e = .spec c pc n cell w sc ds ∧ (pc = 3 ∨ pc = 4)
+  ∃ pc n cell w sc ds, e = .spec c pc n cell w sc ds ∧ (pc = 4 ∨ pc = 5)
 
 /-- An event of an execution of `p0`: the send of context `0`, a tick or touch of it, an answer
     to it at label `0` with a word payload, a transient run of it standing at `0` or `1`, a
@@ -52,7 +52,7 @@ def BEventForm (e : Ev) : Prop :=
   (∃ cell w, e = .touch 0 cell w) ∨
   (∃ m, e = .recv 0 m ∧ m.label = 0 ∧ m.payload < 2 ^ 64) ∨
   e = .crash ∨
-  (∃ pc n cell w sc ds, e = .spec 0 pc n cell w sc ds ∧ (pc = 3 ∨ pc = 4)) ∨
+  (∃ pc n cell w sc ds, e = .spec 0 pc n cell w sc ds ∧ (pc = 4 ∨ pc = 5)) ∨
   (∃ cell w, e = .noise cell w) ∨
   (∃ l, e = .writeBack l) ∨
   (∃ l, e = .drainDev l)
@@ -72,7 +72,7 @@ theorem bInv_atJoin {t : TCtl} (ht : BInv t) (j : Nat → Option Nat) : BInv (t.
   simp only [TCtl.atJoin, h8, List.filter_nil]
 
 /-- The address of an invariant control is `0` or `1`. -/
-theorem bInv_pc {t : TCtl} (ht : BInv t) : t.pc = 3 ∨ t.pc = 4 := by
+theorem bInv_pc {t : TCtl} (ht : BInv t) : t.pc = 4 ∨ t.pc = 5 := by
   obtain ⟨-, -, -, -, -, -, -, -, howed⟩ := ht
   rcases howed with ⟨-, hpc⟩ | ⟨p, -, -, -, hpc⟩ | ⟨p, -, -, -, hpc⟩ | ⟨p, -, -, -, hpc⟩ |
     ⟨p, -, -, -, hpc⟩
@@ -131,8 +131,8 @@ theorem thread_p0_class {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) {c
         have hrel0 : (t.atJoin (M0.code p0).joinAt).rel 0 = false := hrel 0
         have hctlLab : (t.atJoin (M0.code p0).joinAt).ctlLab = 0 := by
           simp only [TCtl.ctlLab, hctl', List.foldl_nil]
-        have hpc1 : (t.atJoin (M0.code p0).joinAt).pc + 1 = 4 := by
-          show t.pc + 1 = 4
+        have hpc1 : (t.atJoin (M0.code p0).joinAt).pc + 1 = 5 := by
+          show t.pc + 1 = 5
           rw [hpc]
         cases hem with
         | send q0 p0 lb ch rel auth ai hA =>

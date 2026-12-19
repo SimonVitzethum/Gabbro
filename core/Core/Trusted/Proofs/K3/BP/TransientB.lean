@@ -51,11 +51,11 @@ theorem transientB_det_p0 {x x' : Execution} {hw : Hw} {c i : Nat}
                 · subst rins2
                   cases hsil2 with
                   | jump k2 =>
-                      have hdureq : hw.dur (.jump 3) w (t.view (.jump 3)) =
-                          hw.dur (.jump 3) w (t2.view (.jump 3)) := by
+                      have hdureq : hw.dur (.jump 4) w (t.view (.jump 4)) =
+                          hw.dur (.jump 4) w (t2.view (.jump 4)) := by
                         rw [view_eq_of_reg_zero hpc hreg1 hreg2 (Or.inr rfl)]
-                      have htouch : t.touchOf { t with pc := 3 } (.jump 3) =
-                          t2.touchOf { t2 with pc := 3 } (.jump 3) :=
+                      have htouch : t.touchOf { t with pc := 4 } (.jump 4) =
+                          t2.touchOf { t2 with pc := 4 } (.jump 4) :=
                         touchOf_eq_of_reg_zero hpc rfl hreg1 hreg2 hreg1 hreg2 (Or.inr rfl)
                       rw [← hdureq, ← htouch] at htail2
                       obtain ⟨hn, hw', hd⟩ := ih htail2 rfl hreg1 hreg2 hctl1 hctl2
@@ -75,10 +75,10 @@ theorem transientB_det_p0 {x x' : Execution} {hw : Hw} {c i : Nat}
                 obtain (⟨-, rins2⟩ | ⟨-, rins2⟩) := p0_code_instr_cases t2.pc _ hinstr2 <;>
                   cases rins2
             | @squash done2 fw2 t2 w2 ch sc2 hnotfits2 =>
-                have hinstr2 : (M0.code p0).instr t2.pc = some (.jump 3) := by
+                have hinstr2 : (M0.code p0).instr t2.pc = some (.jump 4) := by
                   rw [← hpc]
                   exact hinstr
-                exact (hnotfits2 ⟨.jump 3, hinstr2, htrans, hpass⟩).elim
+                exact (hnotfits2 ⟨.jump 4, hinstr2, htrans, hpass⟩).elim
   | @emit done fw n t t' ins e w w' ds sc lab hinstr htrans hpass _ hem _ _ htail ih =>
       intro n2 t2 w2 ds2 h2 hpc hreg1 hreg2 hctl1 hctl2
       obtain (⟨hpc1, rins⟩ | ⟨hpc1, rins⟩) := p0_code_instr_cases t.pc ins hinstr
@@ -258,7 +258,7 @@ theorem transientB_det_p0 {x x' : Execution} {hw : Hw} {c i : Nat}
 /-- The phase of a control owing an unticked instruction: the send's at `1`, the jump's at `0`. -/
 theorem bPhase_tick_pre {hw : Hw} {t : TCtl} {p : Pending} (ht : BInvD hw t)
     (h0 : t.owed = some p) (htk : p.ticked = false) :
-    (bPhase t = 2 ∧ t.pc = 4) ∨ (bPhase t = 4 ∧ t.pc = 3) := by
+    (bPhase t = 2 ∧ t.pc = 5) ∨ (bPhase t = 4 ∧ t.pc = 4) := by
   rcases bInvD_phase ht with h | h | h | h | h | h
   · obtain ⟨-, -, h0'⟩ := h
     rw [h0] at h0'
@@ -282,7 +282,7 @@ theorem bPhase_tick_pre {hw : Hw} {t : TCtl} {p : Pending} (ht : BInvD hw t)
 /-- The phase of a control owing a ticked instruction: the send's at `1`, the jump's at `0`. -/
 theorem bPhase_touch_pre {hw : Hw} {t : TCtl} {p : Pending} (ht : BInvD hw t)
     (h0 : t.owed = some p) (htk : p.ticked = true) :
-    (bPhase t = 3 ∧ t.pc = 4) ∨ (bPhase t = 5 ∧ t.pc = 3) := by
+    (bPhase t = 3 ∧ t.pc = 5) ∨ (bPhase t = 5 ∧ t.pc = 4) := by
   rcases bInvD_phase ht with h | h | h | h | h | h
   · obtain ⟨-, -, h0'⟩ := h
     rw [h0] at h0'
@@ -305,7 +305,7 @@ theorem bPhase_touch_pre {hw : Hw} {t : TCtl} {p : Pending} (ht : BInvD hw t)
 
 /-- The phase of a control owing nothing: the send's next address `0`, the jump's next `1`. -/
 theorem bPhase_none_pre {hw : Hw} {t : TCtl} (ht : BInvD hw t) (h0 : t.owed = none) :
-    (bPhase t = 0 ∧ t.pc = 3) ∨ (bPhase t = 1 ∧ t.pc = 4) := by
+    (bPhase t = 0 ∧ t.pc = 4) ∨ (bPhase t = 1 ∧ t.pc = 5) := by
   rcases bInvD_phase ht with h | h | h | h | h | h
   · exact Or.inl ⟨h.1, h.2.1⟩
   · exact Or.inr ⟨h.1, h.2.1⟩

@@ -372,7 +372,7 @@ theorem osOk_erfuellbar (c : OsContract)
       obtain ⟨hps, hcond⟩ := hanswer
       exact ⟨hps, by rw [if_pos rfl]; exact hcond⟩
     · intro _
-      rfl
+      exact ⟨rfl, Nat.zero_lt_one⟩
     · intro hb n args hout
       rw [hio] at hb hout ⊢
       exact hg.blindPayload hb n args hout
@@ -400,7 +400,7 @@ theorem call_offer_erfuellbar : ∃ s s', SStep (fun _ => some SInstr.syscall) g
     (.call 0 0 [0, 0, 0, 0, 0, 0] 0 []) s' ∧ s'.offer = [] ∧
     ((s'.threads 0).map Thread.blocked) = some false := by
   have hpos : (0 : Nat) < 2 ^ 64 :=
-    Nat.lt_of_lt_of_le (by decide) (Nat.le_self_pow (Nat.ne_of_gt (by decide : 64 > 0)) 2)
+    Nat.lt_of_lt_of_le (by omega) (Nat.le_self_pow (Nat.ne_of_gt (by omega : 64 > 0)) 2)
   refine ⟨{ (SState.start genericOs) with
       threads := fun j => if j = 0 then
         some { (Thread.start genericOs.startRegs genericOs.startFlags) with blocked := true } else none,
