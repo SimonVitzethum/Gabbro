@@ -479,7 +479,7 @@ theorem waitsGroupWitnessS_erfuellbar : ∃ M : CodeModel, M.WaitsGroupWitnessS 
       · intro hpend
         obtain ⟨s, hs, hmem⟩ := hpend
         cases hs
-        exact (List.not_mem_nil _ hmem).elim
+        simp only [S.SState.start, List.map_nil, List.not_mem_nil] at hmem
     · refine ⟨?_, ?_, (0, 0), by
         show (0, 0) ∈ [(0, 0), (1, 0)]
         exact List.mem_cons_self, hwaits 1 0 (Or.inr ⟨rfl, rfl⟩)⟩
@@ -488,6 +488,6 @@ theorem waitsGroupWitnessS_erfuellbar : ∃ M : CodeModel, M.WaitsGroupWitnessS 
       · intro hpend
         obtain ⟨s, hs, hmem⟩ := hpend
         cases hs
-        exact (List.not_mem_nil _ hmem).elim
+        simp only [S.SState.start, List.map_nil, List.not_mem_nil] at hmem
 
 end Gabbro.Core.Goal
