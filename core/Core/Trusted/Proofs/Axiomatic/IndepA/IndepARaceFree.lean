@@ -153,6 +153,9 @@ theorem runRaceFree_sw : ∀ i j, Sw runRaceFree i j → i < j := by
     exact hij
   · obtain ⟨_, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ := h
     exact hij
+  · obtain ⟨hh, ee, ll, hi, hj, -, -, -, -, -⟩ := h
+    rcases runRaceFree_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
+      ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 theorem runRaceFree_wf : runRaceFree.WellFormed := by
   have w := ofList_wf
     [Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => some (0, 1)) 0,
@@ -286,6 +289,10 @@ theorem runRaceFree_noHb3 (k : Nat) (hb : Hb runRaceFree 3 k) : False := by
         have e3eq : (Ev.access ⟨0, 0, true⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0) =
             Ev.share csh ddsh hh shpsh := Option.some.inj hi
         exact Ev.noConfusion e3eq
+      · obtain ⟨hh, ee, ll, hi, hj, -, -, -, -, -⟩ := h
+        have e3eq : (Ev.access ⟨0, 0, true⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0) =
+            Ev.devWrite hh ee := Option.some.inj hi
+        exact Ev.noConfusion e3eq
     | trans h1 h2 ih1 ih2 =>
       intro hm
       exact ih1 hm
@@ -302,7 +309,7 @@ theorem runRaceFree_noHb43 : ¬ Hb runRaceFree 4 3 := by
   omega
 
 theorem runRaceFree_spatial : Spatial runRaceFree := by
-  refine ⟨?_, spatialCompare_ofList _ _ rfl⟩
+  refine ⟨⟨?_, ?_⟩, spatialCompare_ofList _ _ rfl⟩
   intro i h e a d hacc
   rcases runRaceFree_event i _ hacc with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
     ⟨rfl, heq⟩ | ⟨rfl, heq⟩
@@ -331,6 +338,10 @@ theorem runRaceFree_spatial : Spatial runRaceFree := by
       · have hb1 : (0 : Nat) ≤ 5 := by omega
         have hb2 : (5 : Nat) < 0 + 10 := by omega
         exact ⟨hb1, hb2, by omega, by show (0 : Nat) + 10 ≤ 2 ^ 64; omega, fun _ h => by cases h⟩
+
+  · intro i h e hev
+    rcases runRaceFree_event i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
+      ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runRaceFree_temporal : Temporal runRaceFree := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
