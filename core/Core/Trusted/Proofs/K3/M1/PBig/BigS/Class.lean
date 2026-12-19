@@ -103,15 +103,25 @@ theorem bigTargets_facts {t : Nat} (ht : t ∈ bigJumpTargets) :
     rfl | rfl | rfl <;>
       exact ⟨by omega, by omega, by omega⟩
 
+/-- The contract projections of a text selecting the generic contract (os `0`): the
+    generic io with its spawn and exit calls, stated generically over the text. -/
+theorem scontract_generic_facts {M : CodeModel} {p : String} (hos : osOfText p = 0)
+    (hdur : durableOfText p = none) :
+    (M.scontract p).io = S.genericContract.io ∧
+    (M.scontract p).spawnCall = 3 ∧ (M.scontract p).exitCall = 4 ∧
+    (∀ x, (M.scontract p).persistent x = false) := by
+  show (M.scontract p).io = S.genericContract.io ∧ _
+  unfold CodeModel.scontract
+  rw [hos, hdur]
+  exact ⟨rfl, rfl, rfl, fun _ => rfl⟩
+
 /-- The contract `p_big` selects is the generic one (text fact `osOfText p_big = 0`). -/
 theorem big_scontract_facts {M : CodeModel} :
     (M.scontract p_big).io = S.genericContract.io ∧
     (M.scontract p_big).spawnCall = 3 ∧ (M.scontract p_big).exitCall = 4 := by
-  have hos : osOfText p_big = 0 := pBig_text.2.2.1
-  have hdur : durableOfText p_big = none := pBig_text.2.2.2.2
-  simp only [CodeModel.scontract, hos, hdur, S.osCatalogue, Option.getD_some,
-    S.genericContract]
-  exact ⟨True.intro, True.intro, True.intro⟩
+  obtain ⟨h1, h2, h3, -⟩ :=
+    scontract_generic_facts pBig_text.2.2.1 pBig_text.2.2.2.2
+  exact ⟨h1, h2, h3⟩
 
 /-- The hardware facts of `hwOkS` for `p_big` that the classification needs: no processor
     faults and a bounded store buffer. -/

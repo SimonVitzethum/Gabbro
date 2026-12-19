@@ -418,7 +418,7 @@ theorem cStepAt_spec {M : CodeModel} {hw : S.SHw} (hbuf : hw.bufLimit = some 0)
       ⟨(i - 6) / 13, (i - 6) % 13, Nat.mod_lt _ (by omega),
         eq6_add_div_mod (not_lt.mp hi)⟩
     have hseg := cSeg_step hbuf hfC htC (cRoundState_threads hw r) (cRoundThread_inv hw r)
-      (by rw [hroundstop r]; simp) j hj
+      (by rw [hroundstop r]; exact List.not_mem_nil) j hj
     by_cases hj12 : j < 12
     · simp only [cStateAt, cEvAt, not_lt6_add, not_lt6_add1, ↓reduceIte,
         div13_sub6 hj, mod13_sub6 hj, div13_sub6_add1 r j hj12, mod13_sub6_add1 r j hj12]
@@ -448,7 +448,7 @@ theorem bStepAt_spec {M : CodeModel} {hw : S.SHw} (hbuf : hw.bufLimit = some 0)
       show (bSegStateAt hw (bRoundState hw r) (bRoundThread hw r) 13).stopping = []
       rw [bSegStateAt_stopping (bRoundThread_inv hw r) 13 (by omega), ih]
   have hseg := bSeg_step hbuf hfB htB (bRoundState_threads hw r) (bRoundThread_inv hw r)
-    (by rw [hroundstopB r]; simp) j hj
+    (by rw [hroundstopB r]; exact List.not_mem_nil) j hj
   by_cases hj12 : j < 12
   · simp only [bStateAt, bEvAt, div13_add hj, mod13_add hj, div13_add1 r j hj12,
       mod13_add1 r j hj12]

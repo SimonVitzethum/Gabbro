@@ -93,7 +93,8 @@ structure OsOk (c : OsContract) (os : Os) : Prop where
       draining only afterwards, as with a signal to another thread (`tgkill`). -/
   stops : ∀ n args k, os.stops n args = some k ↔ c.io.stops n = true ∧ k = args.getD 0 0
   /-- The start call may return any word: the machine returns the index of the thread it starts. -/
-  spawnAnswers : ∀ hist n args view mapped r, (os.spawn n args).isSome → r < 2 ^ 64 → ∃ ps, os.answer hist n args view mapped r ps
+  spawnAnswers : ∀ hist n args view mapped r, (os.spawn n args).isSome → r < 2 ^ 64 →
+    ∃ ps, os.answer hist n args view mapped r ps
   /-- A start call that starts no thread returns `-1` (as a word), which no thread index reaches. -/
   spawnFails : ∀ hist n args view mapped r ps, c.io.spawns n = true → os.spawn n args = none →
     os.answer hist n args view mapped r ps →
