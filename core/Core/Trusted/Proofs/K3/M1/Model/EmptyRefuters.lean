@@ -48,13 +48,13 @@ theorem rawLines_length_p_mem : (rawLines p_mem).length = 14 := by
   rw [rawLines_length_printTextOf pMem_textOk pMem_ne]
   simp only [pMemD, pMemS, List.length_cons, List.length_nil]
 
-/-- The line count of `p0` is five. -/
-theorem rawLines_length_p0 : (rawLines p0).length = 5 := by
+/-- The line count of `p0` is six. -/
+theorem rawLines_length_p0 : (rawLines p0).length = 6 := by
   rw [p0_rawLines]
   simp only [p0D, List.length_append, List.length_map, List.length_cons, List.length_nil]
 
 /-- The first instruction of `p0` is its sending form. -/
-theorem p0_instr0 : (elaborateText p0).instr 3 = some (.send 0 0 0 0 false none) := by
+theorem p0_instr0 : (elaborateText p0).instr 4 = some (.send 0 0 0 0 false none) := by
   have h0 := p0_code 0 p0Send (by simp only [p0Stmts, List.getElem?_cons_zero])
   simp only [p0Send, elaborateStmt, elaborateOperand, Option.map_none] at h0
   exact h0
