@@ -239,7 +239,7 @@ theorem reading_preempted {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : 
   rotate_left
   · exact Or.inr (Or.inl hpcr)
   by_cases hcr : ∃ k, j < k ∧ k < p.1 ∧ (readX dom dR run).event k = some .crash
-  · exact Or.inr (Or.inr hcr)
+  · exact Or.inr (Or.inr (Or.inl hcr))
   obtain ⟨hjl, hjs⟩ := reading_at (hj : (readRun (State.empty dom dR) [] run)[j]? = _)
   have hrj : run[j] = .preempt c₀ c := by
     revert hjs
@@ -349,15 +349,17 @@ theorem reading_preempted {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : 
     | _ =>
       rw [hr] at ho
       exact (ho : False).elim
-  · exfalso
-    cases hr : run[p.1] with
+  · cases hr : run[p.1] with
     | tick c' d =>
+      exfalso
       rw [hr] at hctx hTf
       exact hTf c' rfl (by rw [show c' = c from hctx]; exact hstayF)
     | touch c' cl w =>
+      exfalso
       rw [hr] at hctx hTf
       exact hTf c' rfl (by rw [show c' = c from hctx]; exact hstayF)
     | spec c' pc n cl w =>
+      exfalso
       rw [hr] at hctx hTf
       exact hTf c' rfl (by rw [show c' = c from hctx]; exact hstayF)
     | noise cl w =>
