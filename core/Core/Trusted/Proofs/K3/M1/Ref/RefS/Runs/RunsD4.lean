@@ -55,11 +55,11 @@ theorem ref232_26 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     simp only [List.mem_cons, List.mem_singleton, List.mem_nil_iff, or_false] at hd
     rcases hd with rfl | rfl <;> cases h
   have hrowsText : rowsOfText (rText [.faults 1 none, .switch 10026 10026]) = [] := by
-    show rowsOfText (printTextOf [.faults 1 none, .switch 10026 10026] [p0Send]) = []
+    show rowsOfText (printTextOf [.faults 1 none, .switch 10026 10026] [p0Send, .stop]) = []
     rw [rowsOfText_printTextOf hprint rText_textOk (rText_ne _)]
     simp only [List.filterMap_cons, List.filterMap_nil]
   have hfaults : (Decl.ofText (rText [.faults 1 none, .switch 10026 10026])).faults = some (1, none) := by
-    show (Decl.ofText (printTextOf [.faults 1 none, .switch 10026 10026] [p0Send])).faults = some (1, none)
+    show (Decl.ofText (printTextOf [.faults 1 none, .switch 10026 10026] [p0Send, .stop])).faults = some (1, none)
     rw [decl_faults_printTextOf hprint rText_textOk (rText_ne _)]
     simp only [List.foldl_cons, List.foldl_nil]
   have hne : ¬ ((some (1, none) : Option (Nat × Option Nat)) = none) := by
@@ -99,13 +99,13 @@ theorem ref232_26 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   have ht1facts : t0.rip = 0 ∧ t0.done = false ∧ t0.blocked = false ∧ t0.buf = [] ∧ t0.entry = 0 :=
     ⟨rfl, thread_start_facts.2.1, thread_start_facts.2.2.1, rfl, thread_start_facts.2.2.2.2⟩
   have hstep1 := step_load (os := S.genericOs) (hw := hw) ht1 ht1facts.2.1 ht1facts.2.2.1 hcode0
-    (by simp only [S.Mem.encodable, decide_eq_true_eq]; exact Or.inl (by omega))
+    (by simp only [S.Mem.encodable, decide_eq_true_eq]; exact Or.inl (Nat.le_of_ble_eq_true rfl))
     (fun n hn => by
       have hb : ((t0.set .rax (S.read64 (t0.view s1.mem) (t0.addr ⟨.rbx, 0⟩))).next).buf = [] :=
         rfl
       rw [hb]
       simp only [List.length_nil]
-      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
+      omega) List.not_mem_nil
   set t2 : S.Thread := (t0.set .rax (S.read64 (t0.view s1.mem) (t0.addr ⟨.rbx, 0⟩))).next
     with ht2def
   set s2 := execSucc s1 0 t2 s1.mem with hs2def
@@ -125,7 +125,8 @@ theorem ref232_26 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     [(S.SState.start S.genericOs, .fault 0 1), (s1, .exec 0 0)], s2,
     by rw [hacc]; exact Bool.false_ne_true,
     rText_wellFormed hprint
-      (declsWF_switch_append (ds := [.faults 1 none]) (n := 10026) hprint hentry (by omega) declsWF_faults)
+      (declsWF_switch_append (ds := [.faults 1 none]) (n := 10026) hprint hentry (Nat.le_of_ble_eq_true rfl) 
+      declsWF_faults)
       (rText_entries hprint hentry), hhw,
     rText_osOk_generic hprint hos hdur, ⟨⟨s2, hrun⟩, hkeep⟩, hrun, hkeep, ?_⟩
   intro hget

@@ -312,7 +312,7 @@ theorem openUnitS_of_execS {os : S.Os} {hw : S.SHw} {s : S.SState} {t t' : S.Thr
     (hexec : S.Exec hw s.starts s.mem t i t' m') (hmf : i ≠ .mfence)
     (hsplit1 : ∀ o r, i ≠ .xchg o r) (hsplit2 : ∀ o r, i ≠ .cmpxchg o r)
     (hvis : SEv.visibleB (M0.simage p0) (.exec 0 t.rip) = false)
-    (hstopn : (0 : Nat) ∉ s.stopping) :
+    (hstopn : (0 : Nat) ∉ s.stopping.map Prod.fst) :
     openUnitS (M0.simage p0) os hw s 0 := by
   refine ⟨t.rip, _, @SStep.exec (M0.simage p0).code os hw s 0 t t' i m' ht hdone hblocked
     hcode henc hexec ?_ ?_ ?_ hstopn, hvis⟩
@@ -340,26 +340,26 @@ theorem openUnitS_of_ne6S {os : S.Os} {hw : S.SHw} {s : S.SState} (hinv : p0Inv 
     ⟨-, rfl⟩ | ⟨-, rfl⟩ | ⟨hrip6, -⟩ | ⟨-, rfl⟩
   · exact openUnitS_of_execS (t' := (t.set .rdx 0).next) ht hdone hblocked hbuf0 hi henc
       (S.Exec.movRI .rdx 0) (by intro h; cases h)
-      (fun o r h => by cases h) (fun o r h => by cases h) (visibleB_exec_movS hi) (by rw [hinvstop]; simp)
+      (fun o r h => by cases h) (fun o r h => by cases h) (visibleB_exec_movS hi) (by rw [hinvstop]; exact List.not_mem_nil)
   · exact openUnitS_of_execS (t' := (t.set .rdi 0).next) ht hdone hblocked hbuf0 hi henc
       (S.Exec.movRI .rdi 0) (by intro h; cases h)
-      (fun o r h => by cases h) (fun o r h => by cases h) (visibleB_exec_movS hi) (by rw [hinvstop]; simp)
+      (fun o r h => by cases h) (fun o r h => by cases h) (visibleB_exec_movS hi) (by rw [hinvstop]; exact List.not_mem_nil)
   · exact openUnitS_of_execS (t' := (t.set .rsi 0).next) ht hdone hblocked hbuf0 hi henc
       (S.Exec.movRI .rsi 0) (by intro h; cases h)
-      (fun o r h => by cases h) (fun o r h => by cases h) (visibleB_exec_movS hi) (by rw [hinvstop]; simp)
+      (fun o r h => by cases h) (fun o r h => by cases h) (visibleB_exec_movS hi) (by rw [hinvstop]; exact List.not_mem_nil)
   · exact openUnitS_of_execS (t' := (t.set .rcx 0).next) ht hdone hblocked hbuf0 hi henc
       (S.Exec.movRI .rcx 0) (by intro h; cases h)
-      (fun o r h => by cases h) (fun o r h => by cases h) (visibleB_exec_movS hi) (by rw [hinvstop]; simp)
+      (fun o r h => by cases h) (fun o r h => by cases h) (visibleB_exec_movS hi) (by rw [hinvstop]; exact List.not_mem_nil)
   · exact openUnitS_of_execS (t' := (t.set .r8 0).next) ht hdone hblocked hbuf0 hi henc
       (S.Exec.movRI .r8 0) (by intro h; cases h)
-      (fun o r h => by cases h) (fun o r h => by cases h) (visibleB_exec_movS hi) (by rw [hinvstop]; simp)
+      (fun o r h => by cases h) (fun o r h => by cases h) (visibleB_exec_movS hi) (by rw [hinvstop]; exact List.not_mem_nil)
   · exact openUnitS_of_execS (t' := (t.set .rax 1).next) ht hdone hblocked hbuf0 hi henc
       (S.Exec.movRI .rax 1) (by intro h; cases h)
-      (fun o r h => by cases h) (fun o r h => by cases h) (visibleB_exec_movS hi) (by rw [hinvstop]; simp)
+      (fun o r h => by cases h) (fun o r h => by cases h) (visibleB_exec_movS hi) (by rw [hinvstop]; exact List.not_mem_nil)
   · exact absurd hrip6 hripne
   · exact openUnitS_of_execS (t' := { t with rip := 0 }) ht hdone hblocked hbuf0 hi henc
       (S.Exec.jmp 0) (by intro h; cases h)
-      (fun o r h => by cases h) (fun o r h => by cases h) (visibleB_exec_jmpS hi) (by rw [hinvstop]; simp)
+      (fun o r h => by cases h) (fun o r h => by cases h) (visibleB_exec_jmpS hi) (by rw [hinvstop]; exact List.not_mem_nil)
 
 /-- At the call address, thread `0` is at a unit end in a `p0Inv` state: its only step there is
     the visible output call. -/

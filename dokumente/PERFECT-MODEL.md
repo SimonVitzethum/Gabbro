@@ -383,7 +383,9 @@ kinds, and only the first two kinds are premises of the promise at all:
   isolates it. A link row (`authenticLink`) states whether the wire into the program is authentic: without it
   the environment may delay, reorder, duplicate, discard and corrupt linked messages in flight (payload only,
   the label fixed), a sender's crash retracting nothing already sent; with it no message is forged on a fed
-  question, and linked messages arrive in the order sent, exactly once and uncorrupted. A memory row states that memory holds what was written only together with a hammering defence —
+  question at the context the wire names (`Wire.dst` on A and B, `SLink.dstOf` on S; a forged receipt by a thread of another context of the receiving program stays
+  allowed, as on A and B outside the wire's context), and linked messages arrive in the order sent, exactly once and
+  uncorrupted. A memory row states that memory holds what was written only together with a hammering defence —
   in hardware, or guard rows between domains that the checker decides for the program's frame allocator
   (LOW-LEVEL-SYNTAX-PLAN §4.22); DRAM without one has no selectable row. Three further hardware
   facts are named fields with rows of their own, because legs rested on them silently: freshness of the
@@ -392,10 +394,13 @@ kinds, and only the first two kinds are premises of the promise at all:
   the runtime's bookkeeping intact (row `imageIntact`, kind 18), and fairness of hardware and host (row
   `fair`, kind 19). No leg assumes any of them without its row: the probabilistic legs bind once-per-ask
   only under `freshRandom` and otherwise quantify over every source, replaying ones included, and the
-  progress legs name `fair`. Rows come only from the text, and none is added for a program: the goal
-  requires every accepted text to select rows `7` and `18`, row `3` without a fault envelope, rows `5`,
-  `10`, `12` and `15` with a keyed operation or a key allocation, and row `17` with a declared random
-  question or guessing bound, so the `cpuFaults = false` and `faults = false` premises of the legs follow
+  progress legs quantify over fair runs themselves, the shares legs over runs fair with every positive
+  bound (no leg takes row 19's named bound as its bound -- the legs are stronger);
+  row 19 is the named assumption that real runs are fair -- no step reads the field.
+  Rows come only from the text, and none is added for a program: the goal
+  requires every accepted text to select rows `7`, `18` and `19`, row `3` without a fault envelope, rows `5`,
+  `10`, `12` and `15` with a keyed operation or a key allocation, row `17` with a declared random
+  question or guessing bound, and row `20` with a declared session, so the `cpuFaults = false` and `faults = false` premises of the legs follow
   from the visible rows through `rowsHold`.
 - The OS row (`os`, named per hosted platform): the declared contract of the host operating system of a hosted
   program — syscall semantics and scheduling fairness for the program's threads. On the hosted target the
@@ -404,9 +409,12 @@ kinds, and only the first two kinds are premises of the promise at all:
   (answers to inputs independent of the host history, the memory and the mappings seen; on S the draw
   replacement of the probabilistic semantics applies only under it). Firmware calls (UEFI, SBI,
   PSCI, BIOS) are NOT OS rows. The host's answer relation takes the host history (every earlier call and
-  answer) as an argument, so a stateful host (file offsets, sequence numbers, time) is representable; a stop
-  call signals its thread, which stands still at its next instruction boundary, its buffer draining
-  afterwards and its handles passing to the stopper only then, so tgkill-like hosts satisfy the row.
+  answer, with the thread that made it) as an argument, so a stateful host (file offsets, sequence
+  numbers, time, thread-local state) is representable; a stop call signals its thread (once in a
+  start: a repeated stop of an already signalled thread signals nothing new), which stands
+  still at its next instruction boundary, its already buffered stores draining on meanwhile; the
+  exchange and the passing of its handles to the stopper happen at the call, the clearing of its
+  registers at the standstill, so tgkill-like hosts satisfy the row.
 - The OTHER ENVIRONMENT rows: firmware services, outside software across a channel, foreign callers of an
   `entry`, guests and VMs, network peers, devices confined by an IOMMU or by `dma` values. No leg of the
   promise names them as a premise: every answer of such software is an unbounded outside event (every value of
@@ -580,10 +588,13 @@ names:
   `TimeIsolation`, `ConjunctNonEmpty` exhibits a program whose run
   violates exactly that conjunct and which `Local` refuses; replacing any such conjunct by `True` makes one of these
   theorems false, so no part of a definition is decoration. In the built goal the refuters stand as conjuncts of
-  `CodeModel.NonVacuous`, each over a well-formed text (the `DeclsWellFormed` refuter and the text-leg refuter
-  excepted): for the A/B legs executed independence theorems in `Proofs/` exhibit them, while for the structural
-  legs (entry bound, boundedness, closedness, the device tail, the text leg) the refuter conjuncts are asserted
-  there and no executed independence theorem exists yet — that remainder is open work, like the clause kinds below,
+  `CodeModel.NonVacuous`, each over a well-formed text (the `DeclsWellFormed` refuter, the text-leg refuter and
+  the closedness refuter excepted — the closedness refuter shows a text whose lines all parse to forms past its
+  header but whose successor check refuses it, the successor check being part of well-formedness itself, so no
+  well-formed text over the elaboration is unclosed): for the A/B legs executed independence theorems in
+  `Proofs/` exhibit them, while for the structural legs (entry bound, boundedness, closedness, the device tail,
+  the text leg) the refuter conjuncts are asserted there and no executed independence theorem exists yet — that
+  remainder is open work, like the clause kinds below,
   and `ConjunctNonEmpty` claims nothing about it beyond the asserted refuter. Two further classes have no program
 refuter: definitional conjuncts (the unconditional elaboration and site-map pinning, the start leg
 `AdmissibleStart (M.start p)` — definitional, since the start is by definition the empty start — and the
@@ -679,7 +690,7 @@ interrupt delivery, devices, firmware, operating-system interfaces, float hardwa
 rows by name and never writes one (AGENTS.md §1: the user "chooses named assumptions" = selects rows). A row's
 vocabulary is hardware and environment entities only; it never mentions the program's functions or carriers
 except through regions granted to it. In the built catalogue the rows above are kinds 17 (`freshRandom`),
-  18 (`imageIntact`) and 19 (`fair`) beside kinds 0–16, and a text that selects a kind above 19 is refused.
+  18 (`imageIntact`), 19 (`fair`), 20 (`authenticLink`), 21 (`iommuFlush`) and 22 (`noSignals`) beside kinds 0–16, and a text that selects a kind above 22 (the last kind) is refused.
   Satisfiability is proved jointly for the rows a platform uses. Hardware
 events in a run come only from rows. Same-address-space foreign code (`extern fn`) does not exist; in-image
 bindings are ordinary Gabbro functions.
@@ -722,11 +733,18 @@ instruction), so an answer, noise or a write-back may stand inside a unit even a
 that opened it. On A, an answer arriving
 while the context's next step is silent may stand inside its unit likewise only when no instruction reachable
 from its current address — over successors and over the transient fall-through past a jump — reads an answer.
-In both machines an answer may stand inside a unit only under the common conditions: the context has read no
-answer since its last crash or start (over A: it has received none this start, which the state carries; over
-B: no event of it since the last crash reads an answer), and no instruction reading an answer is reachable
-(over A from the current address; over B, whose state is the event list and carries no address, from the
-entry address, the reachable over-approximation).
+Over A an answer may stand inside a unit only when the context has received none this start and taken none
+this start (which the state carries and a crash clears) and no instruction reading an answer is reachable
+from its current address. Over B an answer may stand inside a unit only when the context has an instruction
+open, no event of it since the last crash reads an answer, and no instruction reading an answer is reachable
+from its entry address (B's state is the event list and carries no address, so the entry is the reachable
+over-approximation); an answer already standing there unread does not bar a further one. The past conditions
+differ because the machines cut units differently: over B an instruction's effect, tick and touch are separate
+events, so an environment event between them can stand inside the unit only as a middle step, whereas over A
+it falls between atomic steps, where the stricter past condition is met by splitting the unit around it. Noise
+and a write-back are middle steps on both machines. An answer and a device drain have no middle-step counterpart
+over A: there they stand in the middle run of a split around the unit; over B, where effect, tick and touch are
+separate events, both are middle steps while an instruction is open.
 It may stand there because a noise step on the timing cell can follow it inside the same unit, and then
 neither the shown order nor the closing instruction's duration, read from the timing cell after the noise,
 permits the answer to stand after the unit. On S, the drain of a thread's buffered store and a sample of the
@@ -867,8 +885,13 @@ taking the step or by a specified exit or cancellation.
 The promise is `¬ Hangs` for EVERY context, per-thread. `ClassProgress (progressClass E)` is proved in addition per checked
 progress class (`lock_free` constructs also give system-wide progress); it never replaces `¬ Hangs`. Fairness
 assumed of the environment is hardware only (cores step, interrupts are delivered): the named `fair` row
-(kind 19) on A and B and the `fairSched` field of the selected host contract on S, named by the progress
-legs, so progress is promised only where the row is selected. A kernel's
+(kind 19, selected by every accepted text; its named bound is the assumption's content, not any
+leg's bound -- the shares legs quantify over every positive bound) on
+A and B and the `fairSched` field of the selected host contract on S name the platform's duty that
+real runs are fair; the progress legs quantify over fair runs themselves, and the composition legs
+over fair system runs (on A with buffer delivery as part of fairness, per message; on B and S
+scheduler fairness only, the delivery duties in the stuck and extension clauses, loss there being
+the absence of delivery). A kernel's
 scheduler is code, never assumed. `WithinBounds` compares the cost, memory and stack determined by the run with the
 concrete bounds of `E`; for `timed` blocks §3.4 fixes which time observation `I` shares and where its values come
 from (catalogue rows). A numeric time bound holds only under a selected row with a guaranteed maximum
@@ -1348,9 +1371,21 @@ makes the current contents of its cell durable); a read in B returns the latest 
 crash since may have kept and sees no update that certainly holds after it, and a read that names no update
 sees none that certainly holds; crash consistency is a leg of both machines (in B: every durable contents a
 crash may fall back to satisfies the declared recovery invariant); over links, sessions run only in
-stretches after crashes of both ends (a crash of one end alone starts no new stretch, since the
-surviving end cannot see it), so after a single crash only label flow, deadlock-freedom after the last crash
-and, where the `authenticLink` row is selected, not-linked authenticity remain of the composition; the IOMMU engine caches translations like real hardware, so unmapping needs an invalidation and a
+  stretches after crashes of both ends (a crash of one end alone starts no new stretch, since the
+  surviving end cannot see it), so after a single crash only label flow, deadlock-freedom (excused only
+  by a crash of a member from t₀ on, a crash of the sender of an expected send from its sending on,
+  or the loss (at any time) of an expected send -- expected by a member's waiting thread (S) or
+  context (A, B) at its question/channel; on S an input takes from every link feeding its channel,
+  so the model counts a loss on any such link as the loss of an expected send; on A the buffer holds values, not send
+  identities: the occurrence of an expected send is attributed by net count as in `BufferFair`
+  (the first step at which the count of its entry falls to its threshold); copies (`dup`,
+  `dropBuf`, `corrupt`) exist only where the receiver lacks `authenticLink`, so under the selected
+  rows the attribution is exact; the external-sender case, whose context has ended for ever (the
+  context the wire names in that program has a thread and every thread in it has ended, from t₀ on,
+  as A's `ended x.dst`), is the second disjunct on A, B and S)
+  and, where the receiving end selects the `authenticLink` row (row 20, which every text declaring a session
+  selects), not-linked authenticity remain of the composition (both ends select it only for the
+  session-walk clause); the IOMMU engine caches translations like real hardware, so unmapping needs an invalidation and a
 stale translation to a freed region is a memory-safety violation; the ideal run executes every private
 stretch of a context as one indivisible unit (a step is visible only when another context or the outside
 can see it: an access to a cell that was ever shared or an atomic access, synchronisation, the outside,

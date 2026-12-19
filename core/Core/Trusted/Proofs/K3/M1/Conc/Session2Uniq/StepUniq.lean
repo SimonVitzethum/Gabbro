@@ -126,7 +126,7 @@ theorem sstep_offer_unique {code : Nat → Option S.SInstr} {os : S.Os}
   obtain ⟨s'', e, hstep, he, hs⟩ : ∃ s'' e, S.SStep code os hw s e s'' ∧
       e = S.SEv.offer 0 n ∧ s'' = s' := ⟨s', _, hstep, rfl, rfl⟩
   cases hstep with
-  | outsideOffer hth' _ _ _ =>
+  | outsideOffer hth' _ _ _ _ =>
     injection he with hk hn
     subst hk
     have ht : _ = t0 := Option.some.inj (hth'.symm.trans hth)

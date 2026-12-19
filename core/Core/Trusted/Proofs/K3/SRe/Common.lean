@@ -121,7 +121,12 @@ def sExchEntry (p : S.SState × S.SEv) :
   | .call k n args r ps =>
       match (p.1.threads k).bind (fun t => (M0.simage p0).decl.ctxOf t.entry) with
       | some c =>
-          match (M0.simage p0).io.output n args, (M0.simage p0).io.input n args with
+          if (M0.simage p0).io.stops n = true ∧ args.getD 0 0 ≠ k ∧
+              args.getD 0 0 ∉ p.1.stopping.map Prod.fst ∧
+              ((p.1.threads (args.getD 0 0)).map S.Thread.done = some false) then
+            ((p.1.threads (args.getD 0 0)).bind fun u =>
+              (M0.simage p0).decl.ctxOf u.entry).map fun c' => (c, false, 2, c', 0, [])
+          else match (M0.simage p0).io.output n args, (M0.simage p0).io.input n args with
           | some (ch, q, v), _ =>
               some (c, true, ch, q, v, S.sentBytes (M0.simage p0) p.1 k n args)
           | none, some q =>
@@ -144,14 +149,7 @@ def sExchEntry (p : S.SState × S.SEv) :
   | .flushDone _ _ => none
   | .wait _ => none
   | .offer _ _ => none
-  | .stopNow j k =>
-      match p.1.threads k, p.1.threads j with
-      | some _, some u =>
-          ((M0.simage p0).decl.ctxOf u.entry).map fun c' =>
-            match (p.1.threads k).bind (fun t => (M0.simage p0).decl.ctxOf t.entry) with
-            | some c => (c, false, 2, c', 0, [])
-            | none => (0, false, 2, c', 0, [])
-      | _, _ => none
+  | .stopNow _ _ => none
 
 /-- A filterMap over a list is the filterMap over its index range. -/
 theorem filterMap_range_bindS {α β : Type} (l : List α) (g : α → Option β) :
@@ -212,8 +210,11 @@ theorem call_entry_p0 {s : S.SState} {t : S.Thread} {args : List Nat} {r : Nat}
     exact h
   have hsent : S.sentBytes (M0.simage p0) s 0 1 args = [] := by
     simp only [S.sentBytes, ht, hreads, List.range_zero, List.map_nil]
-  simp only [sExchEntry, ht, hentry, p0_simage_ctxOf, hout, hsent, Option.bind_some,
-    ↓reduceIte]
+  have hstops1 : (M0.simage p0).io.stops 1 = false := by
+    rw [p0_simage.2.2.1]
+    rfl
+  simp only [sExchEntry, ht, hentry, p0_simage_ctxOf, hout, hsent, hstops1, Option.bind_some,
+    Bool.false_eq_true, false_and, ↓reduceIte]
 
 /-- A transient run leaves the threads unchanged, as a sampled step does. -/
 theorem sampled_threads {os : S.Os} {hw : S.SHw} {s u : S.SState} {src : S.Src} {v : Nat}
@@ -233,8 +234,8 @@ theorem crash_thread0 {os : S.Os} {hw : S.SHw} {s u : S.SState}
     while context `0` of A stands at the send, and at the jump back exactly while A stands
     at the jump. -/
 def Phase (s : S.SState) (u : CSys) : Prop :=
-  ∃ t, s.threads 0 = some t ∧ ((t.rip ≤ 6 ∧ (u.ctl 0).pc = 3) ∨
-    (t.rip = 7 ∧ (u.ctl 0).pc = 4))
+  ∃ t, s.threads 0 = some t ∧ ((t.rip ≤ 6 ∧ (u.ctl 0).pc = 4) ∨
+    (t.rip = 7 ∧ (u.ctl 0).pc = 5))
 
 /-- The ends of a coupled pair agree: context `0` has started and not ended, in domain
     `0`, on both machines, and no other context has started. -/
@@ -263,8 +264,10 @@ theorem endRel_p0 {tr : S.STrace} {s : S.SState} {u : CSys}
     · show u.ref.started 0 = true
       rw [hu.1.1 0]
       rfl
-    · show t.done = u.ref.ended 0
-      rw [hdone0, hu.1.2.1 0]
+    · show (t.done || (s.stopping.map Prod.fst).contains 0) = u.ref.ended 0
+      have hinvstop : s.stopping = [] := hs.2.2.2.2
+      rw [hdone0, hinvstop, hu.1.2.1 0]
+      rfl
     · show S.DomainAtEnd tr (M0.simage p0) 0 t (u.ref.dom 0)
       rw [hu.1.2.2.1 0]
       refine Or.inr ⟨?_, 0, ?_, ?_⟩
@@ -340,6 +343,10 @@ theorem forward_hw {hw : S.SHw} (hhw : M0.hwOkS p0 hw) :
   have hm18 : 18 ∈ M0.rowsOfS p0 := by
     rw [p0_rowsOfS]
     exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)
+  have hm19 : 19 ∈ M0.rowsOfS p0 := by
+    rw [p0_rowsOfS]
+    exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+      (List.mem_cons_of_mem _ List.mem_cons_self))
   have hm7 : 7 ∈ M0.rowsOfS p0 := by
     rw [p0_rowsOfS]
     exact List.mem_cons_self
@@ -350,10 +357,11 @@ theorem forward_hw {hw : S.SHw} (hhw : M0.hwOkS p0 hw) :
   · intro i hi
     rw [p0_rowsOf] at hi
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-    rcases hi with rfl | rfl | rfl
+    rcases hi with rfl | rfl | rfl | rfl
     · exact h7
     · exact h3
     · exact hrowsS 18 hm18
+    · exact hrowsS 19 hm19
   · show false = ((S.osCatalogue (osOfText p0)).map fun c => c.io.blind).getD false
     exact p0_blind_false.symm
   · show h0.faults = hw.faults

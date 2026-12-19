@@ -54,11 +54,11 @@ theorem ref235_8 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   have hentries : entriesOfText (rText [.share 0 1, .switch 20008 20008]) = [] :=
     rText_entries hprint hentry
   have hrowsText : rowsOfText (rText [.share 0 1, .switch 20008 20008]) = [] := by
-    show rowsOfText (printTextOf [.share 0 1, .switch 20008 20008] [p0Send]) = []
+    show rowsOfText (printTextOf [.share 0 1, .switch 20008 20008] [p0Send, .stop]) = []
     rw [rowsOfText_printTextOf hprint rText_textOk (rText_ne _)]
     simp only [List.filterMap_cons, List.filterMap_nil]
   have hfaultsNone : (Decl.ofText (rText [.share 0 1, .switch 20008 20008])).faults = none := by
-    show (Decl.ofText (printTextOf [.share 0 1, .switch 20008 20008] [p0Send])).faults = none
+    show (Decl.ofText (printTextOf [.share 0 1, .switch 20008 20008] [p0Send, .stop])).faults = none
     rw [decl_faults_printTextOf hprint rText_textOk (rText_ne _)]
     simp only [List.foldl_cons, List.foldl_nil]
   have hrows : M.rowsOfS (rText [.share 0 1, .switch 20008 20008]) = [] := by
@@ -95,7 +95,7 @@ theorem ref235_8 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     ⟨⟨S.SState.start S.genericOs, S.SRun.nil _⟩,
       outsideKeeps_none (fun p hp => absurd hp List.not_mem_nil)⟩
   have hshareImg : (M.simage (rText [.share 0 1, .switch 20008 20008])).decl.share 0 = some 1 := by
-    show (Decl.ofText (printTextOf [.share 0 1, .switch 20008 20008] [p0Send])).share 0 = some 1
+    show (Decl.ofText (printTextOf [.share 0 1, .switch 20008 20008] [p0Send, .stop])).share 0 = some 1
     rw [decl_share_printTextOf hprint rText_textOk (rText_ne _)]
     simp only [List.foldl_cons, List.foldl_nil, ↓reduceIte]
   have hctx0 : (M.simage (rText [.share 0 1, .switch 20008 20008])).decl.ctxOf t0.entry = some 0 := by
@@ -118,7 +118,7 @@ theorem ref235_8 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   intro hget
   change S.SharesKept (M.simage (rText [.share 0 1, .switch 20008 20008])) S.genericOs hw at hget
   rcases hget.1 [] (S.SState.start S.genericOs) 0 t0 0 1 (S.SRun.nil _) hrunsNil ht0
-      hdone0 hshareImg hdom with
+      hdone0 List.not_mem_nil hshareImg hdom with
     hwait | ⟨tr', s', m, hrun', -, -, -, -, -, hm2, hadv⟩
   · obtain ⟨t, ht, -, hcode, -⟩ := hwait
     rw [ht0] at ht

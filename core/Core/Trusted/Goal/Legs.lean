@@ -74,8 +74,9 @@ public import Core.Trusted.Axiomatic.FlowB
   answer to a declared random question with more than its declared probability, over A (`Prob`) and over B
   (`ProbB`); and every context of a
   domain with a declared share advances within its share of rounds of a scheduler that is fair with a bound;
-  and accepted programs linked by sessions they declare dually, running together, keep every session and
-  never wait for each other in a cycle for ever, over A (`Compose`) and over B (`ComposeB`); every effect of
+  and accepted programs linked by sessions they declare dually, running together, keep every session
+  where both ends select row 20 (`authenticLink`) and never wait for each other in a cycle for ever on
+  fair system runs, over A (`Compose`) and over B (`ComposeB`); every effect of
   a run comes from a site of the text that names it, over A (`Forms`) and over B (`Sites`); and a program that
   declares how many faults of the memory it masks masks them, in A and in B. The observers of noninterference are the
   outside parties and the program's domains up to the observer's level; noninterference says that whatever
@@ -118,7 +119,8 @@ public import Core.Trusted.Axiomatic.FlowB
   and the host mitigates its own branch-target and return speculation on every entry,
   as the row `speculationFollowsCode` states),
   the selected host contract of the operating system (which also carries the links between linked programs
-  authentically, and maps memory to outside parties only outside the durable region of the program: the
+  authentically where the receiving end selects row 20, and maps memory to outside parties only outside the
+  durable region of the program: the
   host gives a device or itself no window onto the program's persistent memory; the host sees every system
   call and keeps what the calls pass to it to itself, so it is no observer; it keeps the program's memory
   resident and to itself outside calls too (no compression, merging of equal pages, swapping or dumping of it,
@@ -187,8 +189,14 @@ public import Core.Trusted.Axiomatic.FlowB
   once drained, at once coherently only under row 13 (`dmaCoherent`), and behind a translation the device
   cached it may still write through the stale translation after its window was revoked until the platform
   flushes that cache, which it does only under row 21 (`iommuFlushOnRevoke`),
-  and the fairness of hardware and host (row 19, `Hw.fair` on A and B, `Os.fairSched` under the selected
-  contract on S) in the progress legs; the outside is otherwise free in all three machines. The legs
+  and the fairness of hardware and host (row 19, selected by every accepted text: `Hw.fair` with
+  `Hw.fairBound` on A and B, `Os.fairSched` with `Os.fairBound` under the selected contract on S; the
+  fields are the named assumption and no step reads them, and real runs are fair under it; the
+  progress legs quantify over fair runs themselves (`FairRun`/`Fair`) and the shares legs over runs
+  fair with every positive bound (no leg takes the named bound as its bound), and over fair system
+  runs (on A with buffer delivery as part of fairness; on B and S scheduler fairness, the delivery
+  duties in the stuck and extension clauses));
+  the outside is otherwise free in all three machines. The legs
   treat the hardware's release functions as functions and nothing more: a declared release sends their value,
   and the one cryptographic assumption is that a keyed hash the hardware computes (`Hw.mac`, the same on A, B
   and S, where it is a row of the target table: the processor's key store or the host's key service) reveals nothing of

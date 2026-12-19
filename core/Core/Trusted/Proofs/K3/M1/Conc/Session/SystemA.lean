@@ -72,7 +72,7 @@ theorem sessSysStep_inv {M : CodeModel} (hE : M.elaborate = elaborateText)
         exact (sessStep_inv hE hrows hk (hu kk hk) hC).2
       · left
         simp only [only, hkk, ↓reduceIte]
-  case sendIns kk jj e0 v0 c m hk hC hdel =>
+  case sendIns kk jj e0 v0 c m hk _hj hC hdel =>
     refine ⟨fun k hk2 => ?_, fun k hk2 => ?_⟩
     · by_cases hkk : k = kk
       · simp only [upd, hkk, ↓reduceIte]
@@ -85,7 +85,7 @@ theorem sessSysStep_inv {M : CodeModel} (hE : M.elaborate = elaborateText)
         exact (sessStep_inv hE hrows hk (hu kk hk) hC).2
       · left
         simp only [only, hkk, ↓reduceIte]
-  case deliverBuf jj c m v0 hj _ _ _ hended hC =>
+  case deliverBuf _ jj c m v0 hj _ _ _ hended hC =>
     refine ⟨fun k hk2 => ?_, fun k hk2 => ?_⟩
     · by_cases hkk : k = jj
       · simp only [upd, hkk, ↓reduceIte]
@@ -102,7 +102,7 @@ theorem sessSysStep_inv {M : CodeModel} (hE : M.elaborate = elaborateText)
     exact ⟨hu, fun k _ => Or.inl rfl⟩
   case dropBuf x hx _ _ =>
     exact ⟨hu, fun k _ => Or.inl rfl⟩
-  case corrupt j c m m' idx _ _ _ _ _ =>
+  case corrupt kk j c m m' idx _ _ _ _ _ =>
     exact ⟨hu, fun k _ => Or.inl rfl⟩
   case wait =>
     exact ⟨hu, fun k _ => Or.inl rfl⟩
