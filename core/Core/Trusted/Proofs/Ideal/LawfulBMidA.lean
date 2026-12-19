@@ -125,7 +125,7 @@ theorem implB_mid_grouping_erfuellbar :
         (fun _ => false) none).midCan
       [Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1 false]
       (some ((Ev.recv 0 ⟨0, 0, 0⟩).untimed, (Ev.recv 0 ⟨0, 0, 0⟩).shown (fun _ => false) none
-        [Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1 false])) 0 = true :=
+        [Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1 false]) : Option (Ev × Bool)) 0 = true :=
     implB_midCan_recv_true (by rfl) (by rfl) hnr
   refine ⟨List.cons_ne_nil _ _, ⟨_, UnitPath.cons h1 (Or.inl ⟨rfl, rfl⟩) (UnitPath.cons h2
     (Or.inl ⟨rfl, rfl⟩) (UnitPath.cons h3 (Or.inr ⟨rfl, Or.inr (Or.inr (Or.inr hmid))⟩)
