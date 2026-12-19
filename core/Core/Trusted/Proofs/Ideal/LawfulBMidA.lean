@@ -15,6 +15,20 @@ namespace Gabbro.Core.IdealRun
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
+/-- The `midCan` test of a receipt under `implB`, once the instruction is open, no answer was
+    read since the last crash and no reading instruction is reachable in the code. -/
+theorem implB_midCan_recv_true {code : Code} {E : Execution → Prop} {outside : Ctx → Bool}
+    {dur : Option (Nat × Nat)} {evs : List Ev} {c : Ctx} {m : Message}
+    (hopen : openInstr outside evs c = true)
+    (hreads : readsAnswerSinceCrash evs c = false)
+    (hnr : ¬ ReachReadsB code (code.entry c)) :
+    (implB code E outside dur).midCan evs
+      (some ((Ev.recv c m).untimed, (Ev.recv c m).shown outside dur evs)) c = true := by
+  letI := Classical.propDecidable (ReachReadsB code (code.entry c))
+  dsimp only [implB, Ev.untimed, Ev.ctx]
+  rw [hopen, hreads, decide_eq_false hnr]
+  simp only [beq_self_eq_true, Bool.not_false, Bool.true_and]
+
 /-- Satisfiable: an answer arriving while an instruction is open stands in its unit — the send, the
 answer after its effect, its tick and its touch group as one unit with the send as its visible step. -/
 theorem implB_mid_grouping_erfuellbar :
@@ -78,27 +92,6 @@ theorem implB_mid_grouping_erfuellbar :
       fun i hi => by
         have hi' : i < 4 := hi
         interval_cases i <;> rfl, rfl, rfl⟩
-  have hmid : (implB (⟨fun _ => none, fun _ => 0⟩ : Code)
-        (fun y => y = Execution.ofList [Ev.send 0 ⟨0, 0, 0⟩ 0 false none,
-          Ev.tick 0 1 false, Ev.recv 0 ⟨0, 0, 0⟩, Ev.touch 0 0 0] (fun _ => 0) none)
-        (fun _ => false) none).midCan
-      [Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1 false]
-      (some ((Ev.recv 0 ⟨0, 0, 0⟩).untimed, (Ev.recv 0 ⟨0, 0, 0⟩).shown (fun _ => false) none
-        [Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1 false])) 0 = true := by
-    have hnr : ¬ ReachReadsB (⟨fun _ => none, fun _ => 0⟩ : Code) 0 := by
-      intro hpc
-      have key : ∀ pc, ReachReadsB (⟨fun _ => none, fun _ => 0⟩ : Code) pc → False := by
-        intro pc h
-        induction h with
-        | here hi _ => cases hi
-        | step _ _ _ ih => exact ih
-        | stepT _ _ ih => exact ih
-      exact key 0 hpc
-    dsimp only [implB, Ev.untimed, Ev.ctx, Ev.ofEnv, openInstr, readsAnswerSinceCrash,
-      Ev.readsAnswer, List.foldl_cons, List.foldl_nil]
-    letI := Classical.propDecidable (ReachReadsB (⟨fun _ => none, fun _ => 0⟩ : Code) 0)
-    rw [decide_eq_false hnr]
-    rfl
   have hnr : ¬ ReachReadsB (⟨fun _ => none, fun _ => 0⟩ : Code) 0 := by
     intro hpc
     have key : ∀ pc, ReachReadsB (⟨fun _ => none, fun _ => 0⟩ : Code) pc → False := by
@@ -108,6 +101,14 @@ theorem implB_mid_grouping_erfuellbar :
       | step _ _ _ ih => exact ih
       | stepT _ _ ih => exact ih
     exact key 0 hpc
+  have hmid : (implB (⟨fun _ => none, fun _ => 0⟩ : Code)
+        (fun y => y = Execution.ofList [Ev.send 0 ⟨0, 0, 0⟩ 0 false none,
+          Ev.tick 0 1 false, Ev.recv 0 ⟨0, 0, 0⟩, Ev.touch 0 0 0] (fun _ => 0) none)
+        (fun _ => false) none).midCan
+      [Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1 false]
+      (some ((Ev.recv 0 ⟨0, 0, 0⟩).untimed, (Ev.recv 0 ⟨0, 0, 0⟩).shown (fun _ => false) none
+        [Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1 false])) 0 = true :=
+    implB_midCan_recv_true (by rfl) (by rfl) hnr
   refine ⟨List.cons_ne_nil _ _, ⟨_, UnitPath.cons h1 (Or.inl ⟨rfl, rfl⟩) (UnitPath.cons h2
     (Or.inl ⟨rfl, rfl⟩) (UnitPath.cons h3 (Or.inr ⟨rfl, Or.inr (Or.inr (Or.inr hmid))⟩)
     (UnitPath.cons h4 (Or.inl ⟨rfl, rfl⟩) (.nil _)))), ?_⟩, ?_⟩
@@ -118,10 +119,7 @@ theorem implB_mid_grouping_erfuellbar :
     have hmS : (implB (⟨fun _ => none, fun _ => 0⟩ : Code) (fun y => y = Execution.ofList [Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1 false, Ev.recv 0 ⟨0, 0, 0⟩, Ev.touch 0 0 0] (fun _ => 0) none) (fun _ => false) none).midCan [] (some ((Ev.send 0 ⟨0, 0, 0⟩ 0 false none).untimed, (Ev.send 0 ⟨0, 0, 0⟩ 0 false none).shown (fun _ => false) none []) : Option (Ev × Bool)) 0 = false := rfl
     have hmT : (implB (⟨fun _ => none, fun _ => 0⟩ : Code) (fun y => y = Execution.ofList [Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1 false, Ev.recv 0 ⟨0, 0, 0⟩, Ev.touch 0 0 0] (fun _ => 0) none) (fun _ => false) none).midCan [Ev.send 0 ⟨0, 0, 0⟩ 0 false none] (some ((Ev.tick 0 1 false).untimed, (Ev.tick 0 1 false).shown (fun _ => false) none [Ev.send 0 ⟨0, 0, 0⟩ 0 false none]) : Option (Ev × Bool)) 0 = false := rfl
     have hmTo : (implB (⟨fun _ => none, fun _ => 0⟩ : Code) (fun y => y = Execution.ofList [Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1 false, Ev.recv 0 ⟨0, 0, 0⟩, Ev.touch 0 0 0] (fun _ => 0) none) (fun _ => false) none).midCan [Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1 false, Ev.recv 0 ⟨0, 0, 0⟩] (some ((Ev.touch 0 0 0).untimed, (Ev.touch 0 0 0).shown (fun _ => false) none [Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1 false, Ev.recv 0 ⟨0, 0, 0⟩]) : Option (Ev × Bool)) 0 = false := rfl
-    letI := Classical.propDecidable (ReachReadsB (⟨fun _ => none, fun _ => 0⟩ : Code) 0)
-    simp only [implB, Ev.untimed, Ev.ctx, Ev.ofEnv, Ev.shown, visibleAfter,
-      openInstr, readsAnswerSinceCrash, Ev.readsAnswer, List.foldl_cons, List.foldl_nil,
-      decide_eq_false hnr]
+    rw [hvS, hmS, hvT, hmT, hvR, hmid, hvTo, hmTo]
     exact Nat.le_refl 1
   intro l u hs _
   obtain ⟨e, y, hy, hst, rfl, rfl⟩ := hs
