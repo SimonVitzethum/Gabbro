@@ -199,7 +199,7 @@ theorem thread_spawn_props {C : Code} {x : Execution} {hw : Hw} {c tgt spPc : Na
       · rcases hp with rfl | hp
         · obtain ⟨d, hd⟩ := hpSp
           cases hd
-        · exact Or.inr ⟨(i, .endCtx c shp) :: evs, rest, (k, .crash), rfl, rfl, hp⟩
+        · exact Or.inr ⟨(i, .endCtx c t.ctlLab) :: evs, rest, (k, .crash), rfl, rfl, hp⟩
     · simp only [List.mem_cons, List.mem_append] at hp
       rcases hp with rfl | hp | hp
       · obtain ⟨d, hd⟩ := hpSp
@@ -211,7 +211,7 @@ theorem thread_spawn_props {C : Code} {x : Execution} {hw : Hw} {c tgt spPc : Na
         · obtain ⟨d, hd⟩ := hpSp
           cases hd
         · obtain ⟨pre, t2, evs2, hdecomp, hth2, hpost2⟩ := ihB p hp hpSp
-          refine ⟨(i, .endCtx c shp) :: (evs ++ (k, .crash) :: pre), t2, evs2, ?_, hth2, hpost2⟩
+          refine ⟨(i, .endCtx c t.ctlLab) :: (evs ++ (k, .crash) :: pre), t2, evs2, ?_, hth2, hpost2⟩
           rw [hdecomp]
           simp only [List.cons_append, List.append_assoc]
   | @answer t i m evs hcont ih =>
@@ -344,7 +344,7 @@ theorem emits_preempt {x : Execution} {hw : Hw} {dur : Instr → Nat} {c tgt i :
     ∃ r, ins = .preempt r ∧ t.reg r = tgt ∧
       (t.reg r = 0 ∨ ∃ s c₀ d, x.event s = some (.spawn c₀ (t.reg r) d) ∧ s < i ∧
         ∀ k, s < k → k < i → x.event k ≠ some .crash) := by
-  obtain ⟨hs0, rfl⟩ := he
+  obtain ⟨hs0, _shp, rfl⟩ := he
   cases hs with
   | preempt r _ hprem _ _ =>
     exact ⟨r, rfl, rfl, hprem⟩
@@ -363,13 +363,13 @@ theorem thread_preempt_spawn {C : Code} {x : Execution} {hw : Hw} {c tgt : Nat}
     intro p hp _
     cases hp
   | @silent t t' ins evs dm w hown hins hs hdm hcont ih =>
-    intro p hp hs2 hpp
+    intro p hp hs2 shp hpp
     exact ih p hp hs2 hpp
   | @emit t t' ins i e evs dm w hown hins hem hdm hcont ih =>
-    intro p hp hs2 hpp
+    intro p hp hs2 shp hpp
     simp only [List.mem_cons] at hp
     rcases hp with rfl | hp
-    · obtain ⟨r, -, hreg, hprem⟩ := emits_preempt hem ⟨hs2, hpp⟩
+    · obtain ⟨r, -, hreg, hprem⟩ := emits_preempt hem ⟨hs2, shp, hpp⟩
       rcases hprem with hzero | ⟨s, c₀, d, hsev, hslt, hnc⟩
       · rw [hreg] at hzero
         exact (htgt hzero).elim
@@ -377,32 +377,32 @@ theorem thread_preempt_spawn {C : Code} {x : Execution} {hw : Hw} {c tgt : Nat}
         rwa [hreg] at hsev
     · exact ih p hp hs2 hpp
   | @tick t pd i evs hown htk hu hcont ih =>
-    intro p hp hs2 hpp
+    intro p hp hs2 shp hpp
     simp only [List.mem_cons] at hp
     rcases hp with rfl | hp
     · cases hpp
     · exact ih p hp hs2 hpp
   | @touch t pd i evs hown htk hcont ih =>
-    intro p hp hs2 hpp
+    intro p hp hs2 shp hpp
     simp only [List.mem_cons] at hp
     rcases hp with rfl | hp
     · cases hpp
     · exact ih p hp hs2 hpp
   | @spec t i pc n w ds sc evs dm hown hdom hpcEq hn htr hcont ih =>
-    intro p hp hs2 hpp
+    intro p hp hs2 shp hpp
     simp only [List.mem_cons] at hp
     rcases hp with rfl | hp
     · cases hpp
     · exact ih p hp hs2 hpp
   | @stop t i evs dm hown hins hdom htail =>
-    intro p hp hs2 hpp
+    intro p hp hs2 shp hpp
     simp only [List.mem_cons] at hp
     rcases hp with rfl | hp
     · cases hpp
     · rcases htail.1 p hp with ⟨m, hm⟩ | hm | hm <;>
         simp only [hm, reduceCtorEq] at hpp
   | @stopCrash t i k evs rest dm hown hins hdom htail hcont ih =>
-    intro p hp hs2 hpp
+    intro p hp hs2 shp hpp
     simp only [List.mem_cons, List.mem_append] at hp
     rcases hp with rfl | hp | hp
     · cases hpp
@@ -412,19 +412,19 @@ theorem thread_preempt_spawn {C : Code} {x : Execution} {hw : Hw} {c tgt : Nat}
       · cases hpp
       · exact ih p hp hs2 hpp
   | @answer t i m evs hcont ih =>
-    intro p hp hs2 hpp
+    intro p hp hs2 shp hpp
     simp only [List.mem_cons] at hp
     rcases hp with rfl | hp
     · cases hpp
     · exact ih p hp hs2 hpp
   | @crash t i evs hcont ih =>
-    intro p hp hs2 hpp
+    intro p hp hs2 shp hpp
     simp only [List.mem_cons] at hp
     rcases hp with rfl | hp
     · cases hpp
     · exact ih p hp hs2 hpp
   | @glitch t i r v h evs hg hown hcont ih =>
-    intro p hp hs2 hpp
+    intro p hp hs2 shp hpp
     simp only [List.mem_cons] at hp
     rcases hp with rfl | hp
     · cases hpp
