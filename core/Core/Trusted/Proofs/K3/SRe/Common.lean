@@ -122,6 +122,7 @@ def sExchEntry (p : S.SState × S.SEv) :
       match (p.1.threads k).bind (fun t => (M0.simage p0).decl.ctxOf t.entry) with
       | some c =>
           if (M0.simage p0).io.stops n = true ∧ args.getD 0 0 ≠ k ∧
+              args.getD 0 0 ∉ p.1.stopping.map Prod.fst ∧
               ((p.1.threads (args.getD 0 0)).map S.Thread.done = some false) then
             ((p.1.threads (args.getD 0 0)).bind fun u =>
               (M0.simage p0).decl.ctxOf u.entry).map fun c' => (c, false, 2, c', 0, [])
@@ -263,8 +264,9 @@ theorem endRel_p0 {tr : S.STrace} {s : S.SState} {u : CSys}
     · show u.ref.started 0 = true
       rw [hu.1.1 0]
       rfl
-    · show t.done = u.ref.ended 0
-      rw [hdone0, hu.1.2.1 0]
+    · show (t.done || decide (0 ∈ s.stopping.map Prod.fst)) = u.ref.ended 0
+      have hinvstop : s.stopping = [] := hs.2.2.2.2
+      rw [hdone0, hinvstop, hu.1.2.1 0]
     · show S.DomainAtEnd tr (M0.simage p0) 0 t (u.ref.dom 0)
       rw [hu.1.2.2.1 0]
       refine Or.inr ⟨?_, 0, ?_, ?_⟩
