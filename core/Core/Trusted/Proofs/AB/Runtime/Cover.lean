@@ -370,7 +370,9 @@ theorem updates_to_upd (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfres
             by_cases hlt2 : w < w'
             · rw [decide_eq_true hlt2]
               by_cases hw'w : ee'.kind.writes = true
-              · have hlne := hlatest w' hh' ee' hlt2 hw' ((hpre w' (hw'.trans hu)).trans hev') hw'w
+              · have hlne : ee'.loc ≠ l := by
+                  rw [← hl']
+                  exact hlatest w' hh' ee' hlt2 hw' ((hpre w' (hw'.trans hu)).trans hev') hw'w
                 rw [hw'w, decide_eq_false hlne]
                 rfl
               · cases hkw : ee'.kind.writes with
