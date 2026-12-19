@@ -102,25 +102,22 @@ def OutsideStep (decl : Decl) (hw : Hw) (conf : Ctx → Bool) (faults crashes : 
   | .share c d cap shp => decl.outside c = true ∧ decl.outside d = false ∧ Usable s c cap ∧
       shp = decl.clearance c ∧ decl.device d = false
     /- Row 24 (`noUndeclaredAccess`): without the row an undeclared party — privileged software
-      below the program, a tracer, a debugger — reads any word, writes any word with any value
-      and sets any register of a started, unended context, the instruction pointer included.
-      The reading is seen at the top observer level; the write and the register setting break
-      `MemorySafe` and `Faithful`. With the row (every accepted text selects it) no such step
-      occurs. -/
+      below the program, a tracer, a debugger — reads any word and writes any word with any value.
+      The reading is seen at the top observer level; the write breaks `MemorySafe`. Setting a
+      register of a started, unended context from outside is the `CStep.undSet` step (which also
+      sets the handle and the instruction pointer), not an outside step here. With the row (every
+      accepted text selects it) no such step occurs. -/
   | .undRead l => hw.noUndeclaredAccess = false ∧ l < 2 ^ 64
   | .undWrite l v => hw.noUndeclaredAccess = false ∧ l < 2 ^ 64 ∧ v < 2 ^ 64
-  | .undReg c _ r v _ npc => hw.noUndeclaredAccess = false ∧ decl.outside c = false ∧
-      s.started c = true ∧ s.ended c = false ∧ v < 2 ^ 64 ∧ npc < 2 ^ 64 ∧ r < 64
     /- Row 25 (`residentPrivate`): without the row the host copies any word out of memory to a
       place an observer can read (swap, hibernation or snapshot image, core dump). -/
   | .copyOut l => hw.residentPrivate = false ∧ l < 2 ^ 64
     /- Row 26 (`noPhysicalObservation`): without the row a party observes any word physically
       (power, electromagnetic or bus measurement, remanence after a power loss). -/
   | .physObs l => hw.noPhysicalObservation = false ∧ l < 2 ^ 64
-    /- Row 27 (`noRestore`): without the row the host restores any snapshot of the running
-      state — a snapshot restore or rollback, a fork or a duplicate — key and nonce
-      bookkeeping included, which the hygiene legs see in the second use of a key. -/
-  | .restore _ => hw.noRestore = false
+    /- Row 27 (`noRestore`): a restore is the `CStep.restore` step, which also rewinds the
+      control of every context and the microarchitectural state from the snapshot; it is no
+      outside step on the reference state alone. -/
   | _ => False
 
 end Gabbro.Core.Ref
