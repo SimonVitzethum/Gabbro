@@ -493,11 +493,12 @@ theorem keepsIn_none_of {evs : List Ev} {u : Nat} (h : allocExtent evs[u]? = non
 
 
 theorem updates_to_upd (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfresh : FreshGen (Execution.ofList R dom dR))
-    (hcov : CovInv evs) {u : Nat} {l : Loc} (hu : u < evs.length) (h : (Execution.ofList R dom dR).Updates u l) :
+    (hcov : CovInv evs) {u : Nat} {l : Loc} (hu : u < evs.length) (hk : keepsIn dR evs u = false)
+    (h : (Execution.ofList R dom dR).Updates u l) :
     effIn dR evs l u = true := by
   have hx : (Execution.ofList R dom dR).event u = evs[u]? := hpre u hu
   unfold effIn
-  rcases h with hup | hz | hfault
+  rcases h with hup | hz | hfreshAt | hreset | hfault
   · rcases hup with ⟨hh, e, a, d, he, hw, hl⟩ | ⟨l', w, hh, e, he, hl', hw2ev, hw, hl, hlt⟩
     · rw [hx] at he
       rw [Bool.and_eq_true]
@@ -538,6 +539,45 @@ theorem updates_to_upd (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfres
       | drainDev _ => simp only [zeroesIn] at hz'; cases hz'
       | flushDev _ _ _ => simp only [zeroesIn] at hz'; cases hz'
       | _ => simp only [updatesIn, setsIn, hz', Bool.true_or]
+  · obtain ⟨c, base, size, gen, o, lb, k, p, du, ly, shp, cv, hev, h1, h2⟩ := hfreshAt
+    rw [hx] at hev
+    rw [Bool.and_eq_true]
+    refine ⟨?_, by rw [Bool.not_eq_true']; exact hk⟩
+    rw [Bool.or_eq_true]
+    left
+    unfold updatesIn setsIn
+    rw [hev]
+    show (decide (base ≤ l) && decide (l < base + size) || faultsIn evs l u) = true
+    rw [decide_eq_true h1, decide_eq_true h2, Bool.true_or]
+  · obtain ⟨d, a, c, base, size, gen, o, lb, k, p, hevU, hcd, h1, h2, hcr, hno⟩ := hreset
+    subst hcd
+    rw [Bool.and_eq_true]
+    refine ⟨?_, by rw [Bool.not_eq_true']; exact hk⟩
+    rw [Bool.or_eq_true]
+    left
+    have hevE : evs[u]? = some (.resetDev d) := by rw [← hx]; exact hevU
+    unfold updatesIn zeroesIn
+    rw [hevE]
+    show (resetZeroes evs d l u || faultsIn evs l u) = true
+    rw [Bool.or_eq_true]
+    left
+    unfold resetZeroes
+    apply List.any_eq_true.mpr
+    refine ⟨base, List.mem_range.mpr (by omega), ?_⟩
+    have hlast : lastCreationAt evs base u = some (d, size) := by
+      apply lastCreationAt_stable (a := a) (by
+        have hau : a < u := by
+          rcases hcr with ⟨du, ly, shp, hea⟩ | ⟨du, ly, shp, cv, hea⟩ <;>
+            · have := (List.getElem?_eq_some_iff.mp ((hpre a (by omega)).symm.trans hea)).1
+              omega)
+      · rcases hcr with ⟨du, ly, shp, hea⟩ | ⟨du, ly, shp, cv, hea⟩ <;>
+          simp only [lastCreationAt, (hpre a (by omega)).symm.trans hea, ↓reduceIte]
+      · intro i h1 h2 c' sz' g' o' l' k' p' d' y' q'
+        refine ⟨fun hev => ?_, fun content hev => ?_⟩
+        · exact (hno i c' sz' g' o' l' k' p' d' y' q' h1 h2).1 (by rw [← hpre i (by omega)]; exact hev)
+        · exact (hno i c' sz' g' o' l' k' p' d' y' q' h1 h2).2 content (by rw [← hpre i (by omega)]; exact hev)
+    rw [hlast]
+    exact Bool.and_eq_true.mpr ⟨decide_eq_true rfl, decide_eq_true h2⟩
   · cases hfault with
     | intro v hf =>
       have hf' : evs[u]? = some (.fault l v) := by rw [← hx]; exact hf
@@ -546,14 +586,15 @@ theorem updates_to_upd (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfres
       rw [Bool.or_eq_true]
       left
       rw [hf']
-      show (zeroesIn evs l evs.length || decide (l = l)) = true
+      show (zeroesIn evs l u || decide (l = l)) = true
       rw [decide_eq_true rfl, Bool.or_true]
 
 /-- An update of B is one the reading counts. -/
 theorem updates_to_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfresh : FreshGen (Execution.ofList R dom dR))
-    (hcov : CovInv evs) {u : Nat} {l : Loc} (hu : u < evs.length) (h : (Execution.ofList R dom dR).Updates u l) :
+    (hcov : CovInv evs) {u : Nat} {l : Loc} (hu : u < evs.length) (hk : keepsIn dR evs u = false)
+    (h : (Execution.ofList R dom dR).Updates u l) :
     effIn dR evs l u = true := by
-  exact updates_to_upd hpre hfresh hcov hu h
+  exact updates_to_upd hpre hfresh hcov hu hk h
 
 /-- An update the reading counts is one of B. -/
 theorem updates_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Nat} {l : Loc} (hu : u < evs.length)

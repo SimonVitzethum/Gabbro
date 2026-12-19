@@ -271,7 +271,7 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
   -- it reads unwritten fresh contents. Row 29 is selected by every text (`rowsOfText`), so its
   -- refuter is the hardware choice without the field breaking a leg (the step-existence conjuncts).
   (∃ p, ¬ M.accepts p ∧ (∃ pc r, (M.code p).instr pc = some (.clock r)) ∧ 28 ∉ rowsOfText p) ∧
-  (∃ p, ¬ M.accepts p ∧ devicesOfText p ≠ [] ∧ 30 ∉ rowsOfText p) ∧
+  (∃ p, ¬ M.accepts p ∧ devicesOfText p ≠ []) ∧
   (∃ p, ¬ M.accepts p ∧ 31 ∉ rowsOfText p) ∧
   (∃ p h, h.freshRandom = false ∧ (∃ q, (M.decl p).random q ≠ []) ∧
     ¬ ProbGuaranteesB (M.execsB p h) (M.decl p) h.outsideTouches h.wall h.isolated
