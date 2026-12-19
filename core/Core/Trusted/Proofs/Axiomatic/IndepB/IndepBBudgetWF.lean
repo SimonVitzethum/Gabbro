@@ -98,7 +98,7 @@ theorem xBudget_wf : xBudget.WellFormed := ofList_wellFormed _ _ xBudget_noSw
 
 /-- The budget run is temporally safe. -/
 theorem xBudget_temporal : Temporal xBudget := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i ev c h hi hu
     have hc := xBudget_cases i _ hi
     rcases hc with ⟨rfl, rfl⟩
@@ -125,6 +125,10 @@ theorem xBudget_temporal : Temporal xBudget := by
     exact ha0.trans hb0.symm
 
 /-- The budget run satisfies every guarantee but budgets. -/
+  · intro i l w h e hi _
+    obtain ⟨rfl, heq⟩ := xBudget_cases i _ hi
+    cases heq
+
 theorem xBudget_rest :
     Spatial xBudget ∧ Disjoint xBudget ∧ RaceFree xBudget ∧ Current xBudget ∧ NoLeak xBudget ∧ Confined xBudget ∧ LockDiscipline xBudget ∧ AskProvenance xBudget ∧ ConstTime xBudget (some 0) ∧ NoDownFlow xBudget ∧ CryptoHygiene xBudget ∧ Erasure xBudget (fun _ => false) := by
   have hsize : ∀ a b s g o l k p, xBudget.Created a b s g o l k p →

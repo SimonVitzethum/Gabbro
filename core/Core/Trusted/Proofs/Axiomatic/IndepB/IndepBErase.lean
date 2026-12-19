@@ -136,7 +136,7 @@ theorem xErase_spatial : Spatial xErase := by
 
 /-- The erasure run is temporally safe. -/
 theorem xErase_temporal : Temporal xErase := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i ev c h hi hu
     have hc := xErase_cases i _ hi
     rcases hc with ⟨rfl, rfl⟩ | ⟨rfl, he⟩ | ⟨rfl, he2⟩ | ⟨rfl, rfl⟩
@@ -203,6 +203,9 @@ theorem xErase_temporal : Temporal xErase := by
     exact ha0.trans hb0.symm
 
 /-- The erasure run is disjoint and race free. -/
+  · intro i l w h e hi _
+    rcases xErase_cases i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+
 theorem xErase_disjointRace : Disjoint xErase ∧ RaceFree xErase := by
   have hsize : ∀ a b s g o l k p, xErase.Created a b s g o l k p →
       0 < s ∧ b + s ≤ 2 ^ 64 := by

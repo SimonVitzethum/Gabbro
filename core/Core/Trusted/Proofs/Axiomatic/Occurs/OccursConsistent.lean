@@ -86,7 +86,7 @@ theorem occursSpatial : Spatial occursX := by
     rcases hh with rfl | rfl <;> exact ⟨1, 1, 0, 0, .data, 0, ⟨0, 0, _, _, rfl⟩, by decide⟩
 
 theorem occursTemporal : Temporal occursX := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i ev c h hev huses
     cases ev with
     | alloc _ _ _ _ _ _ _ _ _ shp => cases huses
@@ -210,6 +210,8 @@ theorem occursTemporal : Temporal occursX := by
     cases hnonce
   · exact occursEndsOnce
   · exact occursCreatedOnce
+  · intro i l w h e hi hnew
+    exact (occursNoDevWrite hnew.1).elim
 
 theorem occursRaceFree : RaceFree occursX := by
   refine ⟨?_, ?_, ?_⟩

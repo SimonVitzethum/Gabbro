@@ -117,7 +117,7 @@ theorem xShB_spatial : Spatial xShB := by
 
 /-- The unheld share run is temporally safe: it uses no handle, ends no cell and creates one. -/
 theorem xShB_temporal : Temporal xShB := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i ev c h hi hu
     rcases xShB_cases i _ hi with ⟨_, rfl⟩ | ⟨_, rfl⟩
     · exact (hu : False).elim
@@ -142,6 +142,9 @@ theorem xShB_temporal : Temporal xShB := by
     exact ha0.trans hb0.symm
 
 /-- The unheld share run is disjoint and race free. -/
+  · intro i l w h e hi _
+    rcases xShB_cases i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+
 theorem xShB_disjointRace : Disjoint xShB ∧ RaceFree xShB := by
   have hsize : ∀ a b s g o l k p, xShB.Created a b s g o l k p →
       0 < s ∧ b + s ≤ 2 ^ 64 := by
