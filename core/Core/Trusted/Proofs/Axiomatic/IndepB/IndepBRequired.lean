@@ -113,7 +113,7 @@ theorem xReq_noEnds : ∀ f base gen, ¬ xReq.Ends f base gen := by
 
 /-- The requirement run is temporally safe. -/
 theorem xReq_temporal : Temporal xReq := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i ev c h hi hu
     have hc := xReq_cases i _ hi
     rcases hc with ⟨rfl, rfl⟩
@@ -131,6 +131,10 @@ theorem xReq_temporal : Temporal xReq := by
     cases heq2
 
 /-- The requirement run satisfies every guarantee that needs a memory event. -/
+  · intro i l w h e hi _
+    obtain ⟨rfl, heq⟩ := xReq_cases i _ hi
+    cases heq
+
 theorem xReq_memory : Spatial xReq ∧ Disjoint xReq ∧ RaceFree xReq ∧
     Current xReq ∧ NoLeak xReq ∧ Confined xReq := by
   have hsize : ∀ a b s g o l k p, xReq.Created a b s g o l k p →

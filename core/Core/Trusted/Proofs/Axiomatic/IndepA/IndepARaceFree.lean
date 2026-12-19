@@ -344,7 +344,7 @@ theorem runRaceFree_spatial : Spatial runRaceFree := by
       ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runRaceFree_temporal : Temporal runRaceFree := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i ev c h hev huses
     rcases runRaceFree_event i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
       ⟨rfl, heq⟩ | ⟨rfl, heq⟩
@@ -420,6 +420,9 @@ theorem runRaceFree_temporal : Temporal runRaceFree := by
     obtain ⟨rfl, _, _⟩ := runRaceFree_allocAt a base size1 gen o1 l1 k1 p1 ha
     obtain ⟨rfl, _, _⟩ := runRaceFree_allocAt b base size2 gen o2 l2 k2 p2 hb
     rfl
+  · intro i l w h e hi _
+    rcases runRaceFree_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+
 theorem runRaceFree_disjoint : Disjoint runRaceFree := by
   have hsize : ∀ a b s g o l k p, runRaceFree.Created a b s g o l k p →
       0 < s ∧ b + s ≤ 2 ^ 64 := by

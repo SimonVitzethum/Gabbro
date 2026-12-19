@@ -117,7 +117,7 @@ theorem runNoLeak_spatial : Spatial runNoLeak := by
     rcases runNoLeak_event i _ hacc with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runNoLeak_temporal : Temporal runNoLeak := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i ev c h hev huses
     rcases runNoLeak_event i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩
     · cases heq
@@ -134,6 +134,9 @@ theorem runNoLeak_temporal : Temporal runNoLeak := by
     obtain ⟨rfl, _, _⟩ := runNoLeak_allocAt a base size1 gen o1 l1 k1 p1 ha
     obtain ⟨rfl, _, _⟩ := runNoLeak_allocAt b base size2 gen o2 l2 k2 p2 hb
     rfl
+  · intro i l w h e hi _
+    rcases runNoLeak_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+
 theorem runNoLeak_disjoint : Disjoint runNoLeak := by
   have hsize : ∀ a b s g o l k p, runNoLeak.Created a b s g o l k p →
       0 < s ∧ b + s ≤ 2 ^ 64 := by

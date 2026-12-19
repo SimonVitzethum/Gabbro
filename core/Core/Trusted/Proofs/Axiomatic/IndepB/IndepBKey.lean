@@ -134,7 +134,7 @@ theorem xKey_spatial : Spatial xKey := by
 
 /-- The key run is temporally safe. -/
 theorem xKey_temporal : Temporal xKey := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i ev c h hi hu
     have hc := xKey_cases i _ hi
     rcases hc with ⟨rfl, rfl⟩ | ⟨rfl, he⟩
@@ -171,6 +171,9 @@ theorem xKey_temporal : Temporal xKey := by
     exact ha0.trans hb0.symm
 
 /-- The key run is disjoint and race free. -/
+  · intro i l w h e hi _
+    rcases xKey_cases i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+
 theorem xKey_disjointRace : Disjoint xKey ∧ RaceFree xKey := by
   have hsize : ∀ a b s g o l k p, xKey.Created a b s g o l k p →
       0 < s ∧ b + s ≤ 2 ^ 64 := by

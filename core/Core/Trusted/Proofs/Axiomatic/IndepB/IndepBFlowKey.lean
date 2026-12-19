@@ -108,7 +108,7 @@ theorem xFlow_noEnds : ∀ f base gen, ¬ xFlow.Ends f base gen := by
 
 /-- The flow run is temporally safe. -/
 theorem xFlow_temporal : Temporal xFlow := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i ev c h hi hu
     have hc := xFlow_cases i _ hi
     rcases hc with ⟨rfl, rfl⟩
@@ -126,6 +126,10 @@ theorem xFlow_temporal : Temporal xFlow := by
     cases heq2
 
 /-- The flow run satisfies every memory, effect and lock guarantee. -/
+  · intro i l w h e hi _
+    obtain ⟨rfl, heq⟩ := xFlow_cases i _ hi
+    cases heq
+
 theorem xFlow_memory :
     Spatial xFlow ∧ Disjoint xFlow ∧ RaceFree xFlow ∧ NoLeak xFlow ∧ Confined xFlow ∧ LockDiscipline xFlow ∧ AskProvenance xFlow ∧ ConstTime xFlow (some 0) := by
   have hsize : ∀ a b s g o l k p, xFlow.Created a b s g o l k p →

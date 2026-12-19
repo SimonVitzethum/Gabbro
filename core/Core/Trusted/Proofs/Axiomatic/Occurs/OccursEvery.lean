@@ -134,7 +134,7 @@ theorem xAF_spatial : Spatial xAF := by
 /-- Temporality of the allocation-failure run: the failed allocation uses no handle, ends no cell and
     creates none. -/
 theorem xAF_temporal : Temporal xAF := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i ev c h hev huses
     rcases xAF_cases i ev hev with ⟨_, rfl⟩
     cases huses
@@ -151,6 +151,10 @@ theorem xAF_temporal : Temporal xAF := by
     rcases xAF_cases _ _ heq with ⟨_, heq⟩; cases heq
 
 /-- Disjointness of the allocation-failure run: it creates no cell. -/
+  · intro i l w h e hi _
+    obtain ⟨rfl, heq⟩ := xAF_cases i _ hi
+    cases heq
+
 theorem xAF_disjoint : Disjoint xAF := by
   have hsize : ∀ a b s g o l k p, xAF.Created a b s g o l k p →
       0 < s ∧ b + s ≤ 2 ^ 64 := by
