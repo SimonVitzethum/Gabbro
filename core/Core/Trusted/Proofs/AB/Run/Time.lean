@@ -192,7 +192,7 @@ theorem elapsed_read (dom : Ctx → Domain) (run : Run)
           ((State.empty dom dR).after (run.take τ)).elapsed :=
         apply_elapsed_notick _ _ (fun _ _ _ h => by rw [hr] at h; cases h) (fun _ _ _ _ _ _ _ h => by rw [hr] at h; cases h)
           hresτ
-      rw [← hr, readX_at hl hr, Option.bind_some, htick, hnel]
+      rw [readX_at hl hr, ← hr, Option.bind_some, htick, hnel]
       rfl
 
 end Gabbro.Core.AB
