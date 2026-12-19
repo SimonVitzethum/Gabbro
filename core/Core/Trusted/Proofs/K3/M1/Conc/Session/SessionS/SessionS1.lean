@@ -102,12 +102,12 @@ theorem pSessA_scontract {M : CodeModel} : M.scontract p_sessA = S.genericContra
   scontract_eq_generic_of pSessA_text.2.2.1 pSessA_text.2.2.2.2
     (by
       rw [pSessA_text.2.1]
-      simp only [List.mem_cons, List.mem_singleton]
+      simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false]
       intro h
       rcases h with h | h | h <;> exact absurd h (by decide))
     (by
       rw [pSessA_text.2.1]
-      simp only [List.mem_cons, List.mem_singleton]
+      simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false]
       intro h
       rcases h with h | h | h <;> exact absurd h (by decide))
 
@@ -116,12 +116,12 @@ theorem pSessB_scontract {M : CodeModel} : M.scontract p_sessB = S.genericContra
   scontract_eq_generic_of pSessB_text.2.2.1 pSessB_text.2.2.2.2
     (by
       rw [pSessB_text.2.1]
-      simp only [List.mem_cons, List.mem_singleton]
+      simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false]
       intro h
       rcases h with h | h | h <;> exact absurd h (by decide))
     (by
       rw [pSessB_text.2.1]
-      simp only [List.mem_cons, List.mem_singleton]
+      simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false]
       intro h
       rcases h with h | h | h <;> exact absurd h (by decide))
 
