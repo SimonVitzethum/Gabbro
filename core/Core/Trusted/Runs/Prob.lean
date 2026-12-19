@@ -62,16 +62,21 @@ def withDrawF (fresh : Bool) (decl : Decl) (u : CSys) (ch : Choice) (d : Nat) : 
   | true => withDraw decl u ch d
   | false => ch
 
-/-- The histories the adversary `A` reaches from `u₀`. -/
-def Reached (decl : Decl) (u₀ : CSys) (A : Adversary) : List Choice → Prop :=
-  ReachedG (fun _ ch => (randomDraw decl ch.1).map fun r => r.2.2) (fun h ch d => withDraw decl (lastState u₀ h) ch d) A
+/-- The histories the adversary `A` reaches from `u₀` under the source policy `fresh`: a random
+    answer's payload is the fresh draw where row 17 is set, the adversary's own payload where it is
+    not (`rndF`/`withDrawF`). -/
+def ReachedF (fresh : Bool) (decl : Decl) (u₀ : CSys) (A : Adversary) : List Choice → Prop :=
+  ReachedG (fun _ ch => rndF fresh decl ch.1) (fun h ch d => withDrawF fresh decl (lastState u₀ h) ch d) A
 
-/-- The adversary makes only steps of A from `code`: on every history it reaches, whatever the draw, the step
-    is a step of A or waiting; it also plays hardware and host, crashing or faulting exactly when allowed. -/
-def Adversary.Valid (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (A : Adversary) : Prop :=
-  ∀ h d, Reached decl u₀ A h → Drawable ((randomDraw decl (A h).1).map fun r => r.2.2) d → CStepOrWait code decl hw
-    (lastState u₀ h) (withDraw decl (lastState u₀ h) (A h) d).1
-    (withDraw decl (lastState u₀ h) (A h) d).2
+/-- The adversary makes only steps of A from `code`: on every history it reaches under the source
+    policy `fresh`, whatever the draw, the step (the raw pick, payload and successor state included,
+    where no draw replaces it) is a step of A or waiting; without row 17 the payloads are arbitrary
+    words a source can deliver, but the steps remain steps of the machine. It also plays hardware and
+    host, crashing or faulting exactly when allowed. -/
+def Adversary.ValidF (fresh : Bool) (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (A : Adversary) : Prop :=
+  ∀ h d, ReachedF fresh decl u₀ A h → Drawable (rndF fresh decl (A h).1) d → CStepOrWait code decl hw
+    (lastState u₀ h) (withDrawF fresh decl (lastState u₀ h) (A h) d).1
+    (withDrawF fresh decl (lastState u₀ h) (A h) d).2
 
 /-- The questions `q` context `c` asked in the history. -/
 def asksBy (c : Ctx) (q : Nat) (h : List Choice) : Nat :=
@@ -90,8 +95,8 @@ def recvsBy (c : Ctx) (q : Nat) (h : List Choice) : Nat :=
     (`Hw.freshRandom`): `ProbGuarantees` assumes it only where the field is set, and without the field
     quantifies over every adversary, ones that let a second answer to one ask arrive included; the
     payloads of those answers are then the adversary's own (`probOfF`), replaying ones included. -/
-def Adversary.OncePerAsk (decl : Decl) (u₀ : CSys) (A : Adversary) : Prop :=
-  ∀ h c m ws, Reached decl u₀ A h → randomDraw decl (A h).1 = some (c, m, ws) →
+def Adversary.OncePerAskF (fresh : Bool) (decl : Decl) (u₀ : CSys) (A : Adversary) : Prop :=
+  ∀ h c m ws, ReachedF fresh decl u₀ A h → randomDraw decl (A h).1 = some (c, m, ws) →
     recvsBy c m.qid h < asksBy c m.qid h
 
 /-- A step after which no program logic controls the run, as in B (`beforeHwB`): a crash or a fault of memory.
@@ -246,8 +251,8 @@ noncomputable def enabledChanges (code : Code) (decl : Decl) (hw : Hw) (u₀ : C
     allocation and whether it is granted; which register a fault
     strikes; every other step as the view shows it; which private answer
     arrives, never a random draw's value). Its view includes enabled changes. -/
-def Adversary.Blind (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (ℓ : Nat) (A : Adversary) : Prop :=
-  ∀ h h', Reached decl u₀ A h → Reached decl u₀ A h' → advView decl hw h = advView decl hw h' →
+def Adversary.BlindF (fresh : Bool) (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (ℓ : Nat) (A : Adversary) : Prop :=
+  ∀ h h', ReachedF fresh decl u₀ A h → ReachedF fresh decl u₀ A h' → advView decl hw h = advView decl hw h' →
     enabledChanges code decl hw u₀ ℓ h = enabledChanges code decl hw u₀ ℓ h' →
     actOf (A h).1 = actOf (A h').1 ∧
     (∀ x y, allocBase (A h).1 = some x → allocBase (A h').1 = some y → x = y) ∧
@@ -306,23 +311,23 @@ def StepsWithoutEnd (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (c : Ctx
     view, and no such adversary guesses a declared random secret above its declared probability over the
     whole run. -/
 def ProbGuarantees (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (ℓ : Nat) : Prop :=
-  (∀ q ws, decl.random q = ws → ws ≠ [] → 0 < ws.sum) ∧ ∀ A, A.Valid code decl hw u₀ →
-    (hw.freshRandom = true → A.OncePerAsk decl u₀) →
+  (∀ q ws, decl.random q = ws → ws ≠ [] → 0 < ws.sum) ∧ ∀ A, A.ValidF hw.freshRandom code decl hw u₀ →
+    (hw.freshRandom = true → A.OncePerAskF hw.freshRandom decl u₀) →
     (∀ c n p r, (c, n, p, r) ∈ decl.ends → ∀ k,
       probOfF hw.freshRandom decl u₀ A (fun h => StepsWithoutEnd code decl hw u₀ c n (beforeHw h)) k ≤ 1 - (p : ℚ) / r) ∧
     (∀ c, decl.terminates c = true → ∀ ε : ℚ, 0 < ε → ∃ n, ∀ k,
       probOfF hw.freshRandom decl u₀ A (fun h => StepsWithoutEnd code decl hw u₀ c n (beforeHw h)) k ≤ ε) ∧
     (∀ c b, decl.expected c = some b → ∀ k, expOfF hw.freshRandom decl u₀ A (fun h => (actsCount c (beforeHw h) : ℚ)) k [] ≤ b) ∧
-    (∀ q p r A', decl.privacy q = some (p, r) → A.Blind code decl hw u₀ ℓ → A'.Valid code decl hw u₀ →
-      (hw.freshRandom = true → A'.OncePerAsk decl u₀) →
-      A'.Blind code decl hw u₀ ℓ → Neighbour u₀ q A A' →
+    (∀ q p r A', decl.privacy q = some (p, r) → A.BlindF hw.freshRandom code decl hw u₀ ℓ → A'.ValidF hw.freshRandom code decl hw u₀ →
+      (hw.freshRandom = true → A'.OncePerAskF hw.freshRandom decl u₀) →
+      A'.BlindF hw.freshRandom code decl hw u₀ ℓ → Neighbour u₀ q A A' →
       ∀ k (T : List (Ctx × Nat × Nat × Nat) × List Nat × List ((Nat → Option Nat) × Nat) ×
         List ((Ctx → Prop) × Nat) → Prop),
         probOfF hw.freshRandom decl u₀ A (fun h => T (sendsOf h, sendTimes hw h, sharedSeen hw h,
           enabledChanges code decl hw u₀ ℓ h)) k ≤
           (p : ℚ) / r * probOfF hw.freshRandom decl u₀ A' (fun h => T (sendsOf h, sendTimes hw h, sharedSeen hw h,
             enabledChanges code decl hw u₀ ℓ h)) k) ∧
-    (∀ q p r b, decl.guess q = some (p, r, b) → decl.random q ≠ [] → A.Blind code decl hw u₀ ℓ →
+    (∀ q p r b, decl.guess q = some (p, r, b) → decl.random q ≠ [] → A.BlindF hw.freshRandom code decl hw u₀ ℓ →
       ∀ (G : (List (Option CEv) × List (Ctx × Nat × Nat × Nat) × List ((Nat → Option Nat) × Nat) × List Nat) ×
           List ((Ctx → Prop) × Nat) → Nat) k,
         probOfF hw.freshRandom decl u₀ A (fun h => answersAll h ≤ b ∧

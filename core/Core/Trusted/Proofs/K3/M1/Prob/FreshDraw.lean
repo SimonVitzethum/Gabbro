@@ -223,4 +223,100 @@ theorem probSF_eq_probS_of_noRandom {img : S.SImage} {os : S.Os} {hw : S.SHw}
     S.probSF img os hw A P n = S.probS img os hw A P n :=
   expSF_eq_expS_of_noRandom h A _ n
 
+
+/-! ### Reached congruence and the no-random identifications -/
+
+/-- Two draw policies that agree on every step, and on the fill wherever the second draws, reach the
+    same histories. -/
+theorem ReachedG_congr {X : Type} {rnd₁ rnd₂ : List X → X → Option (List Nat)}
+    {fill₁ fill₂ : List X → X → Nat → X} {A : List X → X}
+    (hrnd : ∀ h x, rnd₁ h x = rnd₂ h x)
+    (hfill : ∀ h x d, rnd₂ h x ≠ none → fill₁ h x d = fill₂ h x d)
+    {h : List X} (hr : ReachedG rnd₁ fill₁ A h) : ReachedG rnd₂ fill₂ A h := by
+  induction hr with
+  | nil => exact ReachedG.nil
+  | step d hd hr ih =>
+    rw [hrnd _ (A _)] at hd ⊢
+    cases h2 : rnd₂ _ (A _) with
+    | none =>
+      exact ReachedG.step d hd ih
+    | some ws =>
+      rw [hfill _ _ d (by rw [h2]; exact Option.some_ne_none ws)]
+      exact ReachedG.step d hd ih
+
+/-- Without a random declaration the reached histories over A are the same under either field. -/
+theorem reachedF_congr_noRandom {decl : Decl} (h : ∀ q, decl.random q = [])
+    (f₁ f₂ : Bool) (u₀ : CSys) (A : Adversary) (h' : List Choice) :
+    ReachedF f₁ decl u₀ A h' ↔ ReachedF f₂ decl u₀ A h' := by
+  constructor
+  · intro hr
+    exact ReachedG_congr (fun _ ch => by rw [rndF_none_of h, rndF_none_of h])
+      (fun _ _ _ hne => by rw [rndF_none_of h] at hne; exact (hne rfl).elim) hr
+  · intro hr
+    exact ReachedG_congr (fun _ ch => by rw [rndF_none_of h, rndF_none_of h])
+      (fun _ _ _ hne => by rw [rndF_none_of h] at hne; exact (hne rfl).elim) hr
+
+/-- Without a random declaration, validity over A is the same under either field: no answer is drawn,
+    so the step checked is the raw pick under both. -/
+theorem validF_congr_noRandom {decl : Decl} (h : ∀ q, decl.random q = [])
+    (f₁ f₂ : Bool) (code : Code) (hw : Hw) (u₀ : CSys) (A : Adversary) :
+    A.ValidF f₁ code decl hw u₀ ↔ A.ValidF f₂ code decl hw u₀ := by
+  have hwd : ∀ (f : Bool) (u : CSys) (ch : Choice) (d : Nat), withDrawF f decl u ch d = ch := by
+    intro f u ch d
+    cases f with
+    | false => rfl
+    | true => simp only [withDrawF, withDraw, randomDraw_none_of h]
+  constructor
+  · intro hv hh d hr hd
+    have hr₂ : ReachedF f₂ decl u₀ A hh := (reachedF_congr_noRandom h f₁ f₂ u₀ A hh).1 hr
+    have hd₂ : Drawable (rndF f₂ decl (A hh).1) d := by
+      rw [rndF_none_of h]
+      exact hd
+    have hstep := hv hh d hr₂ hd₂
+    rwa [hwd, hwd] at hstep
+  · intro hv hh d hr hd
+    have hr₂ : ReachedF f₁ decl u₀ A hh := (reachedF_congr_noRandom h f₂ f₁ u₀ A hh).1 hr
+    have hd₂ : Drawable (rndF f₁ decl (A hh).1) d := by
+      rw [rndF_none_of h]
+      exact hd
+    have hstep := hv hh d hr₂ hd₂
+    rwa [hwd, hwd] at hstep
+
+/-- Without a random declaration, blindness over A is the same under either field. -/
+theorem blindF_congr_noRandom {decl : Decl} (h : ∀ q, decl.random q = [])
+    (f₁ f₂ : Bool) (code : Code) (hw : Hw) (u₀ : CSys) (ℓ : Nat) (A : Adversary) :
+    A.BlindF f₁ code decl hw u₀ ℓ ↔ A.BlindF f₂ code decl hw u₀ ℓ := by
+  constructor
+  · intro hb hh hh' hr hr' hv he
+    exact hb hh hh' ((reachedF_congr_noRandom h f₂ f₁ u₀ A hh).1 hr)
+      ((reachedF_congr_noRandom h f₂ f₁ u₀ A hh').1 hr') hv he
+  · intro hb hh hh' hr hr' hv he
+    exact hb hh hh' ((reachedF_congr_noRandom h f₁ f₂ u₀ A hh).1 hr)
+      ((reachedF_congr_noRandom h f₁ f₂ u₀ A hh').1 hr') hv he
+
+/-- Without a random declaration the reached chains over B are the same under either field. -/
+theorem reachedBF_congr_noRandom {decl : Decl} (h : ∀ q, decl.random q = [])
+    (f₁ f₂ : Bool) (dom0 : Ctx → Nat) (A : AdversaryB) (h' : List Execution) :
+    ReachedBF f₁ decl dom0 A h' ↔ ReachedBF f₂ decl dom0 A h' := by
+  constructor
+  · intro hr
+    exact ReachedG_congr (fun _ x => by rw [rndBF_none_of h, rndBF_none_of h])
+      (fun _ _ _ hne => by rw [rndBF_none_of h] at hne; exact (hne rfl).elim) hr
+  · intro hr
+    exact ReachedG_congr (fun _ x => by rw [rndBF_none_of h, rndBF_none_of h])
+      (fun _ _ _ hne => by rw [rndBF_none_of h] at hne; exact (hne rfl).elim) hr
+
+/-- A valid adversary on S issues every call from a thread standing at its syscall instruction:
+    the structural once-per-ask clause. -/
+theorem onceS_of_validF {img : S.SImage} {os : S.Os} {hw : S.SHw} {A : S.SAdversary}
+    (hv : S.ValidSF img os hw A) : S.OnceS img os hw A := by
+  intro h d hr hd k n args r ps hcall
+  rcases hv.2 h d hr hd with ⟨hwait, -⟩ | ⟨e, he, hstep⟩
+  · rw [hcall] at hwait
+    cases hwait
+  · have hee : e = .call k n args r ps := Option.some.inj (he.symm.trans hcall)
+    subst hee
+    cases hstep with
+    | call hth _ hcode _ _ _ _ _ _ _ _ => exact ⟨_, hth, hcode, rfl, rfl⟩
+
 end Gabbro.Core.Goal.M1.ProbFresh
