@@ -35,7 +35,7 @@ theorem pm_hPmem {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) :
   obtain ⟨-, hev, -⟩ := cstep_pm_class hf hc hu hstep
   obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, hlocks, htickets, hheld, -⟩ := hu.1
   rcases hev with (⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ |
-    ⟨d, cell, w, rfl, -, -⟩ | ⟨d, cell, w, rfl, -, -, -⟩ | ⟨d, cell, w, rfl, -⟩ |
+    ⟨d, cell, w, rfl, -, -⟩ | ⟨d, cell, w, shp, rfl, -, -, -⟩ | ⟨d, cell, w, shp, rfl, -⟩ |
     ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ |
     ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩) <;>
     simp only [CEv.emit, Option.toList_some, Option.toList_none, List.cons_append,
@@ -126,7 +126,7 @@ theorem pm_hPspawn {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) :
   intro u hu e v hstep k st hk
   obtain ⟨-, hev, -⟩ := cstep_pm_class hf hc hu hstep
   rcases hev with (⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ |
-    ⟨d, cell, w, rfl, -, hst2⟩ | ⟨d, cell, w, rfl, -, -, -⟩ | ⟨d, cell, w, rfl, -⟩ |
+    ⟨d, cell, w, rfl, -, hst2⟩ | ⟨d, cell, w, shp, rfl, -, -, -⟩ | ⟨d, cell, w, shp, rfl, -⟩ |
     ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ |
     ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩) <;>
     simp only [CEv.emit, Option.toList_some, Option.toList_none, List.cons_append,
@@ -198,7 +198,7 @@ theorem pm_hPswitch {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) 
   intro u hu e v hstep k st hk
   obtain ⟨-, hev, -⟩ := cstep_pm_class hf hc hu hstep
   rcases hev with (⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ |
-    ⟨d, cell, w, rfl, -, -⟩ | ⟨d, cell, w, rfl, -, -, -⟩ | ⟨d, cell, w, rfl, -⟩ |
+    ⟨d, cell, w, rfl, -, -⟩ | ⟨d, cell, w, shp, rfl, -, -, -⟩ | ⟨d, cell, w, shp, rfl, -⟩ |
     ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ |
     ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩) <;>
     simp only [CEv.emit, Option.toList_some, Option.toList_none, List.cons_append,
@@ -272,7 +272,7 @@ theorem pm_hPrace {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) :
   obtain ⟨-, hev, -⟩ := cstep_pm_class hf hc hu hstep
   obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hheld, -⟩ := hu.1
   rcases hev with (⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ |
-    ⟨d, cell, w, rfl, -, -⟩ | ⟨d, cell, w, rfl, -, -, -⟩ | ⟨d, cell, w, rfl, -⟩ |
+    ⟨d, cell, w, rfl, -, -⟩ | ⟨d, cell, w, shp, rfl, -, -, -⟩ | ⟨d, cell, w, shp, rfl, -⟩ |
     ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ |
     ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩) <;>
     simp only [CEv.emit, Option.toList_some, Option.toList_none, List.cons_append,

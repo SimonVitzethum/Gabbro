@@ -22,7 +22,7 @@ open Gabbro.Core.Axiomatic
 /-- An allowed step at `p_spawnjoin` is no fault. -/
 theorem sj_allowed_ne_fault {r : Step} (hr : SjAllowedStep r) {l v : Nat} :
     r ≠ .fault l v := by
-  rcases hr with rfl | rfl | rfl | rfl | ⟨c₁, d₁, rd, rfl, -⟩ | ⟨c₁, cell, w, rfl, -⟩ |
+  rcases hr with rfl | rfl | rfl | ⟨_shp, rfl⟩ | ⟨c₁, d₁, rd, rfl, -⟩ | ⟨c₁, cell, w, rfl, -⟩ |
     ⟨c₁, m, rfl, -, -, -⟩ | rfl | ⟨l₁, rfl⟩ | ⟨c₁, pc, n, cell, w, sc, ds, rfl, -⟩ |
     ⟨cell, w, rfl⟩ <;> intro h <;> cases h
 
@@ -30,7 +30,7 @@ theorem sj_allowed_ne_fault {r : Step} (hr : SjAllowedStep r) {l v : Nat} :
 theorem sj_allowed_ne_alloc {r : Step} (hr : SjAllowedStep r) {c : Ctx} {base size purpose dur :
     Nat} {label : Label} {kind : Kind} {layout : Nat → Option (Nat × Nat)} {exec : Bool} {shp : Nat} :
     r ≠ .alloc c base size label kind purpose dur layout exec shp := by
-  rcases hr with rfl | rfl | rfl | rfl | ⟨c₁, d₁, rd, rfl, -⟩ | ⟨c₁, cell, w, rfl, -⟩ |
+  rcases hr with rfl | rfl | rfl | ⟨_shp, rfl⟩ | ⟨c₁, d₁, rd, rfl, -⟩ | ⟨c₁, cell, w, rfl, -⟩ |
     ⟨c₁, m, rfl, -, -, -⟩ | rfl | ⟨l₁, rfl⟩ | ⟨c₁, pc, n, cell, w, sc, ds, rfl, -⟩ |
     ⟨cell, w, rfl⟩ <;> intro h <;> cases h
 

@@ -343,7 +343,7 @@ theorem stop0_step_pm {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false
   have hvis : visibleTo u.ref (some (.endCtx 0 ((u.ctl 0).atJoin (elaborateText p_preempt)).ctlLab)) = true := by
     simp only [visibleTo]
   rw [hvis] at hstep0
-  refine ⟨_, _, _, _, hstep0, (cstep_pm_class hf hc hu' hstep0).1, ?_, ?_, rfl⟩
+  refine ⟨_, _, _, _, _, hstep0, (cstep_pm_class hf hc hu' hstep0).1, ?_, ?_, rfl⟩
   · simp only [upd, ↓reduceIte]
     rw [haj.1, hpc]
   · rfl
