@@ -158,8 +158,8 @@ theorem k3_bGuarantees : ∀ p h, M0.accepts p → M0.rowsHold p h → h.faults 
     · intro f g base gen hf _
       rcases hf with ⟨c, hh, d, shp, he⟩ | ⟨c, hh, shp, he⟩ | ⟨c, hh, shp, he⟩
       · exact (hno_free f c hh d shp he.1).elim
-      · exact (hno_quarantine f c hh he.1).elim
-      · exact (hno_revoke f c hh he.1).elim
+      · exact (hno_quarantine f c hh shp he.1).elim
+      · exact (hno_revoke f c hh shp he.1).elim
     · intro a b base sz1 _sz2 gen o1 o2 l1 l2 k1 k2 p1 _p2 h1 _
       obtain ⟨c, dur, ly, shp, ha⟩ := h1
       exact (hno_alloc a c base sz1 gen o1 l1 k1 p1 dur ly shp ha).elim

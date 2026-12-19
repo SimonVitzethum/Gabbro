@@ -102,14 +102,14 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
               rw [← Option.some.inj he']
               exact not_mine hcc rfl
             by_cases hp : ∃ c₀ shp, r = .preempt c₀ c shp
-            · obtain ⟨c₀, hp⟩ := hp
+            · obtain ⟨c₀, shp, hp⟩ := hp
               subst hp
               refine simInv_preempted hm0 hm1 hm2 ?_ hinv
               show (if c = c then true else _) = true
               rw [if_pos rfl]
             refine simInv_other3 hm0 hm1 hm2
               (upd_other _ _ (fun h => hcc h.symm))
-              (apply_ended_ne _ _ _ (by rw [hrc]; exact hcc) (exec_not_crash hx) (fun c₀ h => hp ⟨c₀, h⟩)) hinv
+              (apply_ended_ne _ _ _ (by rw [hrc]; exact hcc) (exec_not_crash hx) (fun c₀ shp h => hp ⟨c₀, shp, h⟩)) hinv
         · exact timeInv_set (u := ⟨u.ref, u.ctl, u.uarch, u.timeline ++ [(c', _, _)]⟩) hτl hrun2 rfl rfl rfl rfl
             (timeInv_tick (u := u) hτl1 hrun1 rfl rfl (timeInv_untimed (u' := u) hτl0 hrun hnt rfl rfl htime))
     | @env r ho =>
