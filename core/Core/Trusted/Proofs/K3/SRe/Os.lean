@@ -317,22 +317,16 @@ theorem os0_ok : S.OsOk (M0.scontract p0) os0 := by
             omega
       · exact (hn5 hn5').elim
   · intro hf
-    have h1 : (M0.scontract p0).freshRandom = decide (17 ∈ rowsOfText p0) := rfl
-    rw [h1] at hf
-    have hm : (17 : Nat) ∈ rowsOfText p0 := of_decide_eq_true hf
-    rw [p0_selections.1] at hm
-    simp only [List.mem_cons, List.not_mem_nil, or_false, reduceCtorEq] at hm
-    rcases hm with h | h | h <;> omega
+    have hf17 : (decide (17 ∈ rowsOfText p0)) = false := by
+      rw [decide_eq_false_iff_not]
+      intro hm
+      rw [p0_selections.1] at hm
+      simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hm
+      rcases hm with h | h | h | h <;> omega
+    have hfr : (M0.scontract p0).freshRandom = false := hf17
+    rw [hfr] at hf
+    cases hf
   · intro hf
-    have h1 : (M0.scontract p0).fairSched = decide (19 ∈ rowsOfText p0) := rfl
-    rw [h1] at hf
-    have hm : (19 : Nat) ∈ rowsOfText p0 := of_decide_eq_true hf
-    rw [p0_selections.1] at hm
-    simp only [List.mem_cons, List.not_mem_nil, or_false, reduceCtorEq] at hm
-    rcases hm with h | h | h | h
-    · omega
-    · omega
-    · omega
-    · exact ⟨rfl, Nat.zero_lt_one⟩
+    exact ⟨rfl, Nat.zero_lt_one⟩
 
 end Gabbro.Core.Goal

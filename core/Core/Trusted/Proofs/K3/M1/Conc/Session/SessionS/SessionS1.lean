@@ -84,14 +84,42 @@ theorem sess_simage_decl_session {M : CodeModel} {p : String} :
 
 /-- The host contract of `p_sessA`: the generic contract. -/
 theorem pSessA_scontract {M : CodeModel} : M.scontract p_sessA = S.genericContract := by
+  have hf : (decide (17 ∈ rowsOfText p_sessA)) = false := by
+    rw [decide_eq_false_iff_not]
+    intro hm
+    rw [pSessA_text.2.1] at hm
+    simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false,
+      reduceCtorEq] at hm
+    omega
+  have hs19 : (decide (19 ∈ rowsOfText p_sessA)) = false := by
+    rw [decide_eq_false_iff_not]
+    intro hm
+    rw [pSessA_text.2.1] at hm
+    simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false,
+      reduceCtorEq] at hm
+    omega
   simp only [CodeModel.scontract, pSessA_text.2.1, pSessA_text.2.2.1, pSessA_text.2.2.2.2,
-    S.osCatalogue, Option.getD_some]
+    S.osCatalogue, Option.getD_some, hf, hs19]
   rfl
 
 /-- The host contract of `p_sessB`: the generic contract. -/
 theorem pSessB_scontract {M : CodeModel} : M.scontract p_sessB = S.genericContract := by
+  have hf : (decide (17 ∈ rowsOfText p_sessB)) = false := by
+    rw [decide_eq_false_iff_not]
+    intro hm
+    rw [pSessB_text.2.1] at hm
+    simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false,
+      reduceCtorEq] at hm
+    omega
+  have hs19 : (decide (19 ∈ rowsOfText p_sessB)) = false := by
+    rw [decide_eq_false_iff_not]
+    intro hm
+    rw [pSessB_text.2.1] at hm
+    simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false,
+      reduceCtorEq] at hm
+    omega
   simp only [CodeModel.scontract, pSessB_text.2.1, pSessB_text.2.2.1, pSessB_text.2.2.2.2,
-    S.osCatalogue, Option.getD_some]
+    S.osCatalogue, Option.getD_some, hf, hs19]
   rfl
 
 /-- The generic host keeps the contract of both session texts. -/

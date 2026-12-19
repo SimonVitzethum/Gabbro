@@ -255,14 +255,17 @@ theorem prematureStop_refutable :
     fun _ => 0, fun _ => 0, [], 0, (0, 0), [], [], [], [], []⟩
   refine ⟨S.genericOs, S.shwZero, s, S.callState S.genericOs S.shwZero s 0 t0 0 [], 0, 1, ?_, ?_, ?_⟩
   · refine S.SStep.call (t := t0) (k := 0) (r := 0) (ps := []) (by rfl) rfl rfl ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
-    · decide
+    · intro h
+      change (if (8 : Nat) = 8 then some ([1, 0, 0, 0, 0, 0].getD 0 0) else none) = some 0 at h
+      rw [if_pos rfl] at h
+      cases h
     · intro h
       cases h
     · intro n hn
       cases hn
     · intro h
       cases h
-    · decide
+    · exact pow_pos (by omega) 64
     · intro p hp
       cases hp
     · refine ⟨rfl, ?_⟩
@@ -271,7 +274,14 @@ theorem prematureStop_refutable :
         show ¬ ((8 : Nat) = 1) by decide, show ¬ ((8 : Nat) = 2) by decide,
         show ¬ ((8 : Nat) = 3) by decide, show ¬ ((8 : Nat) = 5) by decide, ↓reduceIte]
     · exact List.not_mem_nil
-  · decide
-  · decide
+  · intro h
+    change ((some t1).map Thread.done) = some true at h
+    simp only [Option.map_some, Option.some.injEq] at h
+    exact Bool.false_ne_true h
+  · have hstop : s.stopped S.genericOs 0 t0 = some (1, t1) := rfl
+    change (1 : Nat) ∈ (match s.stopped S.genericOs 0 t0 with
+      | some (j, _) => j :: s.stopping | none => s.stopping)
+    rw [hstop]
+    exact List.mem_cons_self
 
 end Gabbro.Core.Goal
