@@ -453,7 +453,11 @@ theorem hb_swapIdx {x : Execution} {dom : Ctx → Nat} {dur : Option (Nat × Nat
       · rw [heb'] at hyevb
         exact hyevb
       · intro w' h' e' hw1 hw2 hev' hl''
-        have hw'lt : w' < x.size := (List.getElem?_eq_some_iff.mp hev').1
+        have hw'lt : w' < x.size := by
+          have h1 := (List.getElem?_eq_some_iff.mp hev').1
+          rw [hsize]
+          simp only [List.length_append, List.length_cons, List.length_nil] at h1
+          omega
         have hmsize : swapIdx pre.length w' < x.size := by
           by_cases hk1' : w' = pre.length
           · rw [hk1']
