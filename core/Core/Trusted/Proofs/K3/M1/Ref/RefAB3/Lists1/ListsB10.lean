@@ -78,7 +78,7 @@ theorem k3m1_nv230_j1 {M : CodeModel} (hE : M.elaborate = elaborateText)
     rw [tcell 0]
     rfl
   have hcell : xCtEqB1.CellLabel 0 noHandle (1 <<< 64) :=
-    Or.inr ⟨fun a s o l kd pu st hc => not_created_three hclass hc.1, rfl⟩
+    Or.inr ⟨fun a s o l kd pu st hc => not_created_three hclass hc.2.1, rfl⟩
   have hreads : ReadsAt xCtEqB1 0 0 none 0 := by
     refine ⟨rfl, fun u _ hb _ => ?_⟩
     exact absurd (ofList_wellFormed_any.hbForward u 0 hb) (Nat.not_lt_zero u)
@@ -187,7 +187,7 @@ theorem k3m1_nv230_j2 {M : CodeModel} (hE : M.elaborate = elaborateText)
     rfl
   have hcell : xFreeB2.CellLabel 0 noHandle (1 <<< 64) :=
     Or.inr ⟨fun a size owner l kind purpose st hc => by
-      obtain ⟨c, dur, ly, shp, he⟩ := hc.1
+      obtain ⟨c, dur, ly, shp, he⟩ := hc.2.1
       exact three_no_alloc hclass he, rfl⟩
   have hemits : Emits xFreeB2 h
       (fun ins' => h.dur ins' 0 ((TCtl.init (M.code rB2) 0).view ins')) 0 0
