@@ -452,7 +452,7 @@ theorem hb_swapIdx {x : Execution} {dom : Ctx → Nat} {dur : Option (Nat × Nat
         exact hyeva
       · rw [heb'] at hyevb
         exact hyevb
-      · intro w' h' e' hw1 hw2 hev' hwrites hl''
+      · intro w' h' e' hw1 hw2 hev' hl''
         have hw'lt : w' < x.size := (hwf.domain w').mp (by rw [hev']; rfl)
         have hmsize : swapIdx pre.length w' < x.size := by
           by_cases hk1' : w' = pre.length
@@ -507,7 +507,7 @@ theorem hb_swapIdx {x : Execution} {dom : Ctx → Nat} {dur : Option (Nat × Nat
             have hle2 := swapIdx_lt hlt' hpair''
             rw [swapIdx_swapIdx] at hle2
             omega
-        exact hlatest _ h' e' him hmj hxm hwrites hl''
+        exact hlatest _ h' e' him hmj hxm hl''
       · intro k hk1 hk2 hkEv
         have hksize : k < x.size := by
           have h1 : (pre ++ [Ev.tick c d' rd, f] ++ suf)[k]? = some (.drainDev ll) := hkEv
@@ -531,7 +531,7 @@ theorem hb_swapIdx {x : Execution} {dom : Ctx → Nat} {dur : Option (Nat × Nat
               exact hksize
         have hxm : x.event (swapIdx pre.length k) = some (.drainDev ll) := by
           have hmap := hσev (swapIdx pre.length k) hmsize
-          rw [swapIdx_swapIdx, hkcr] at hmap
+          rw [swapIdx_swapIdx, hkEv] at hmap
           cases hev : x.event (swapIdx pre.length k) with
           | none =>
             rw [hev] at hmap
@@ -591,7 +591,7 @@ theorem hb_swapIdx {x : Execution} {dom : Ctx → Nat} {dur : Option (Nat × Nat
               exact hksize
         have hxm : x.event (swapIdx pre.length k) = some .crash := by
           have hmap := hσev (swapIdx pre.length k) hmsize
-          rw [swapIdx_swapIdx, hkcr] at hmap
+          rw [swapIdx_swapIdx, hkEv] at hmap
           cases hev : x.event (swapIdx pre.length k) with
           | none =>
             rw [hev] at hmap
