@@ -350,7 +350,7 @@ theorem k3m1_spawnjoin_aGuarantees {M : CodeModel} (hE : M.elaborate = elaborate
           ⟨cell, w, rfl⟩ <;> exact True.intro)
     · refine ⟨fun i j hrace => ?_, fun i f c cap e shp hi hcap _ _ _ _ =>
         (sj_allSteps_transfer (P := fun s r => ∀ c' cap shp, r = .endCtx c' shp → cap ∈ s.held c' → False)
-          hf hc hPrace sjInv_init hr' i (.endCtx c shp) hi c cap rfl
+          hf hc hPrace sjInv_init hr' i (.endCtx c shp) hi c cap shp rfl
           (by rwa [hstart] at hcap)).elim,
         fun i c d' z cz e _shp hi _ _ =>
           absurd rfl (sj_allowed_ne_switchDomain (hallowed _ (List.mem_of_getElem? hi))),
