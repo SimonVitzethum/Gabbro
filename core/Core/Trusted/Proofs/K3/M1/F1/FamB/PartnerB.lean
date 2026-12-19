@@ -332,12 +332,12 @@ theorem sw_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x : Execution) 
 
     · obtain ⟨hh, ee, ll, hnew, hdrainEq⟩ := hdrain
       refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨hh, ee, ll, ?_, ?_⟩))))))))
-      · exact ⟨(hdev _ hh ee).mp hnew.1, hnew.2.1, hnew.2.2.1, hnew.2.2.2.1,
+      · exact ⟨(hdev _ hh ee).mpr hnew.1, hnew.2.1, hnew.2.2.1, hnew.2.2.2.1,
           fun w' h' e' hw1 hw2 hev hw3 hl =>
-            hnew.2.2.2.2.1 w' h' e' hw1 hw2 ((hdev w' h' e').mpr hev) hw3 hl,
-          fun k hk1 hk2 hev => hnew.2.2.2.2.2.1 k hk1 hk2 ((hdrain k ll).mpr hev),
-          fun k hk1 hk2 hev => hnew.2.2.2.2.2.2 k hk1 hk2 ((hcr k).mpr hev)⟩
-      · exact (hdrain j ll).mp hdrainEq
+            hnew.2.2.2.2.1 w' h' e' hw1 hw2 ((hdev w' h' e').mp hev) hw3 hl,
+          fun k hk1 hk2 hev => hnew.2.2.2.2.2.1 k hk1 hk2 ((hdrain k ll).mp hev),
+          fun k hk1 hk2 hev => hnew.2.2.2.2.2.2 k hk1 hk2 ((hcr k).mp hev)⟩
+      · exact (hdrain j ll).mpr hdrainEq
 
 /-- Happens-before is the same for a partner execution. -/
 theorem hb_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x : Execution) {i j : Nat} :
