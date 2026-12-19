@@ -104,19 +104,23 @@ theorem bypassAt_lt (x : Execution) : ∀ n, ∀ p ∈ x.bypassAt n, p.2.2.1 < n
             | some (.devWrite _ e) => e.kind.writes && decide (e.loc = l)
             | _ => false) with
         | none =>
-          exact Nat.lt_succ_of_lt (ih p (hfind ▸ hp))
+          have hp' : p ∈ x.bypassAt n := hfind ▸ hp
+          exact Nat.lt_succ_of_lt (ih p hp')
         | some u =>
           cases hu : x.event u with
           | none =>
-            exact Nat.lt_succ_of_lt (ih p (hu ▸ hfind ▸ hp))
+            have hp' : p ∈ x.bypassAt n := hu ▸ hfind ▸ hp
+            exact Nat.lt_succ_of_lt (ih p hp')
           | some e2 =>
             cases e2 with
             | devWrite h e =>
-              rcases List.mem_cons.mp (hu ▸ hfind ▸ hp) with rfl | hq
+              have hp' : p ∈ (e.ctx, l, n, false) :: x.bypassAt n := hu ▸ hfind ▸ hp
+              rcases List.mem_cons.mp hp' with rfl | hq
               · exact Nat.lt_succ_self n
               · exact Nat.lt_succ_of_lt (ih p hq)
             | _ =>
-              exact Nat.lt_succ_of_lt (ih p (hu ▸ hfind ▸ hp))
+              have hp' : p ∈ x.bypassAt n := hu ▸ hfind ▸ hp
+              exact Nat.lt_succ_of_lt (ih p hp')
       | _ => exact Nat.lt_succ_of_lt (ih p hp)
 
 /-- A's entry for an update made at step `j`, as B reads it: the value is the word at `j`. -/
