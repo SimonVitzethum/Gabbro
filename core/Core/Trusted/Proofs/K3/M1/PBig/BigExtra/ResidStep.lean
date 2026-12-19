@@ -142,11 +142,29 @@ theorem pBig_step_eventR {M : CodeModel} (hM : M.elaborate = elaborateText) {h :
           simp only [List.take_succ_cons, emitted, List.flatMap_cons, List.length_append]
         omega
 
+/-- The extended classified form of a step over reachable states. -/
+def PBigFormXR (h : Hw) (s : State) (r : Step) : Prop :=
+  PBigForm s r ∧ PBigExtraR h s r ∧ PBigExtraCap s r
+
+/-- A tick of context `0` is in reachable classified form at every state. -/
+theorem pBigFormXR_tick {h : Hw} {s : State} {d : Nat} {rd : Bool} :
+    PBigFormXR h s (.tick 0 d rd) := by
+  refine ⟨Or.inl ⟨0, d, rd, rfl, rfl⟩, True.intro, ?_⟩
+  intro cap hcap _
+  cases hcap
+
+/-- A touch of context `0` is in reachable classified form at every state. -/
+theorem pBigFormXR_touch {h : Hw} {s : State} {cell w : Nat} :
+    PBigFormXR h s (.touch 0 cell w) := by
+  refine ⟨Or.inr (Or.inl ⟨0, cell, w, rfl, rfl⟩), True.intro, ?_⟩
+  intro cap hcap _
+  cases hcap
+
 /-- The escape-free step classification at `p_big` over reachable states. -/
 def PBigStepClassR {M : CodeModel} (h : Hw) : Prop :=
   ∀ {s : CSys} {e : Option CEv} {v : CSys}, PBigInvR s →
     CStep (M.code p_big) (M.decl p_big) h s e v →
-    PBigInvR v ∧ ∀ st ∈ CEv.emit e, PBigFormX h s.ref st
+    PBigInvR v ∧ ∀ st ∈ CEv.emit e, PBigFormXR h s.ref st
 
 /-- The reachable step classification from the canonical classification and
     the residual extra proof. -/
@@ -165,7 +183,7 @@ theorem pBigStepClassR_of_extra {M : CodeModel} (hM : M.elaborate = elaborateTex
     outside step holds on the steps an event of a classified run emits. -/
 theorem pBig_allSteps_emitR {M : CodeModel} {h : Hw} (hclass : PBigStepClassR (M := M) h)
     {P : State → Step → Prop}
-    (hP : ∀ {s : State} {r : Step}, PBigFormX h s r → P s r)
+    (hP : ∀ {s : State} {r : Step}, PBigFormXR h s r → P s r)
     {u : CSys} {e : Option CEv} {v : CSys} (hu : PBigInvR u)
     (hstep : CStep (M.code p_big) (M.decl p_big) h u e v) :
     PBigInvR v ∧ AllSteps u.ref (CEv.emit e) P := by
@@ -187,7 +205,7 @@ theorem pBig_allSteps_emitR {M : CodeModel} {h : Hw} (hclass : PBigStepClassR (M
         subst hc0
         rw [hemit]
         exact pBig_allSteps_cons (hP htick)
-          (pBig_allSteps_cons (hP pBigFormX_touch) pBig_allSteps_nil)
+          (pBig_allSteps_cons (hP pBigFormXR_touch) pBig_allSteps_nil)
       | some st0 =>
         have hemit : CEv.emit (some (.act c (some st0) vis d cell w rd)) =
             [st0, Step.tick c d rd, Step.touch c cell w] := rfl
@@ -198,8 +216,8 @@ theorem pBig_allSteps_emitR {M : CodeModel} {h : Hw} (hclass : PBigStepClassR (M
         subst hc0
         rw [hemit]
         refine pBig_allSteps_cons (hP ?_)
-          (pBig_allSteps_cons (hP pBigFormX_tick)
-            (pBig_allSteps_cons (hP pBigFormX_touch) pBig_allSteps_nil))
+          (pBig_allSteps_cons (hP pBigFormXR_tick)
+            (pBig_allSteps_cons (hP pBigFormXR_touch) pBig_allSteps_nil))
         exact hform _ (show st0 ∈ CEv.emit (some (.act 0 (some st0) vis d cell w rd)) by
           rw [hemit]; exact List.mem_cons_self)
     | env r =>
@@ -231,7 +249,7 @@ theorem pBig_allSteps_emitR {M : CodeModel} {h : Hw} (hclass : PBigStepClassR (M
     classified run. -/
 theorem pBig_allSteps_reachesR {M : CodeModel} {h : Hw} (hclass : PBigStepClassR (M := M) h)
     {P : State → Step → Prop}
-    (hP : ∀ {s : State} {r : Step}, PBigFormX h s r → P s r) :
+    (hP : ∀ {s : State} {r : Step}, PBigFormXR h s r → P s r) :
     ∀ {s : CSys} {es : List (Option CEv)} {u : CSys}, PBigInvR s →
     ReachesBy (M.step p_big h) s es u →
     PBigInvR u ∧ AllSteps s.ref (emitted CEv.emit es) P := by
@@ -256,7 +274,7 @@ theorem pBig_run_stepR {M : CodeModel} {h : Hw} (hclass : PBigStepClassR (M := M
     ReachesBy (M.step p_big h) s es u → ∀ {k : Nat} {st : Step},
     (emitted CEv.emit es)[k]? = some st →
     (∃ d rd, st = Step.tick 0 d rd) ∨ (∃ cell w, st = Step.touch 0 cell w) ∨
-    PBigFormX h (s.ref.after ((emitted CEv.emit es).take k)) st := by
+    PBigFormXR h (s.ref.after ((emitted CEv.emit es).take k)) st := by
   intro s es u hs hr
   induction hr with
   | refl s =>
