@@ -14,6 +14,12 @@ open Gabbro.Core.Axiomatic
     answers and crashes are kept under the new choice, transient runs, noise and write-backs
     are dropped, and the address of context `0` and the started and ended flags of context
     `1` agree throughout. -/
+theorem exec_stop_shp {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat}
+    {tl : List (Ctx × Nat)} {l' : Ctl} {shp : Nat}
+    (hexec : Exec hw s c l d tl .stop (some (.endCtx c shp)) l') : shp = l.ctlLab := by
+  cases hexec
+  rfl
+
 theorem replay_sj {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     (hf' : h'.faults = false) (hc' : h'.cpuFaults = false) (hcrashEq : h.crashes = h'.crashes) :
     ∀ {u : CSys} {es : List (Option CEv)} {v : CSys},
@@ -238,36 +244,36 @@ theorem replay_sj {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
                   cases hm
               have hshp0 : shp = 0 := by
                 have h1 : shp = ((s0.ctl 1).atJoin (elaborateText p_spawnjoin)).ctlLab := by
-                  induction hstep with
-                  | act hfin hout hstarted hended hinstr hexec =>
-                    have hpc1 : (s0.ctl 1).pc = 11 := hu.2.2.2.2.2.1
-                    rw [hpc1, pSpawnJoin_instr] at hinstr
-                    simp only [show ¬ ((11 : Nat) = 4) by omega, show ¬ ((11 : Nat) = 5) by omega,
-                      show ¬ ((11 : Nat) = 6) by omega, show ¬ ((11 : Nat) = 7) by omega,
-                      show ¬ ((11 : Nat) = 8) by omega, show ¬ ((11 : Nat) = 9) by omega,
-                      show ¬ ((11 : Nat) = 10) by omega, ↓reduceIte, Option.some.injEq] at hinstr
-                    subst hinstr
-                    cases hexec
-                    rfl
-                  | env ho =>
-                    simp only [Option.some.injEq, reduceCtorEq] at hev
+                  exact match hstep with
+                    | .act _ _ _ _ hinstr hexec =>
+                      have hpc1 : (s0.ctl 1).pc = 11 := hu.2.2.2.2.2.1
+                      rw [hpc1, pSpawnJoin_instr] at hinstr
+                      simp only [show ¬ ((11 : Nat) = 4) by omega, show ¬ ((11 : Nat) = 5) by omega,
+                        show ¬ ((11 : Nat) = 6) by omega, show ¬ ((11 : Nat) = 7) by omega,
+                        show ¬ ((11 : Nat) = 8) by omega, show ¬ ((11 : Nat) = 9) by omega,
+                        show ¬ ((11 : Nat) = 10) by omega, ↓reduceIte, Option.some.injEq] at hinstr
+                      subst hinstr
+                      exact exec_stop_shp hexec
+                    | .env _ => by simp only [Option.some.injEq, reduceCtorEq] at hev
+                    | .spec _ _ _ _ _ _ _ _ _ _ => by
+                      simp only [Option.some.injEq, reduceCtorEq] at hev
                 rw [h1]
                 exact Gabbro.Core.Goal.M1.Ac.ctlLab_atJoin_zero hbook0
               have hshp0' : shp' = 0 := by
                 have h1 : shp' = ((u'.ctl 1).atJoin (elaborateText p_spawnjoin)).ctlLab := by
-                  induction hstep1' with
-                  | act hfin hout hstarted hended hinstr hexec =>
-                    have hpc1' : (u'.ctl 1).pc = 11 := hu'.2.2.2.2.2.1
-                    rw [hpc1', pSpawnJoin_instr] at hinstr
-                    simp only [show ¬ ((11 : Nat) = 4) by omega, show ¬ ((11 : Nat) = 5) by omega,
-                      show ¬ ((11 : Nat) = 6) by omega, show ¬ ((11 : Nat) = 7) by omega,
-                      show ¬ ((11 : Nat) = 8) by omega, show ¬ ((11 : Nat) = 9) by omega,
-                      show ¬ ((11 : Nat) = 10) by omega, ↓reduceIte, Option.some.injEq] at hinstr
-                    subst hinstr
-                    cases hexec
-                    rfl
-                  | env ho =>
-                    simp only [Option.some.injEq, reduceCtorEq] at hev
+                  exact match hstep1' with
+                    | .act _ _ _ _ hinstr hexec =>
+                      have hpc1' : (u'.ctl 1).pc = 11 := hu'.2.2.2.2.2.1
+                      rw [hpc1', pSpawnJoin_instr] at hinstr
+                      simp only [show ¬ ((11 : Nat) = 4) by omega, show ¬ ((11 : Nat) = 5) by omega,
+                        show ¬ ((11 : Nat) = 6) by omega, show ¬ ((11 : Nat) = 7) by omega,
+                        show ¬ ((11 : Nat) = 8) by omega, show ¬ ((11 : Nat) = 9) by omega,
+                        show ¬ ((11 : Nat) = 10) by omega, ↓reduceIte, Option.some.injEq] at hinstr
+                      subst hinstr
+                      exact exec_stop_shp hexec
+                    | .env _ => by simp only [Option.some.injEq, reduceCtorEq] at hev
+                    | .spec _ _ _ _ _ _ _ _ _ _ => by
+                      simp only [Option.some.injEq, reduceCtorEq] at hev
                 rw [h1]
                 exact Gabbro.Core.Goal.M1.Ac.ctlLab_atJoin_zero hbook1'
               refine ⟨some (.act 1 (some (.endCtx 1 shp')) true d' cell' w' false) :: es'', v',
