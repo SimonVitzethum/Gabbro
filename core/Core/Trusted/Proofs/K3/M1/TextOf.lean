@@ -113,15 +113,16 @@ theorem p0_decl : (∀ c, (Decl.ofText p0).outside c = false) ∧
       | (intro _; first | exact True.intro | rfl)
       | (intro _ _; first | exact True.intro | rfl)
 
-/-- The catalogue selections of `p0`: rows `7`, `3` and `18`, the first host contract, no
-    durable region, no devices, the default device base and no entries. -/
-theorem p0_selections : rowsOfText p0 = [7, 3, 18] ∧ osOfText p0 = 0 ∧
+/-- The catalogue selections of `p0`: rows `7`, `3`, `18` and `29` (stable hardware, selected for
+    every text), the first host contract, no durable region, no devices, the default device base
+    and no entries. -/
+theorem p0_selections : rowsOfText p0 = [7, 3, 18, 29] ∧ osOfText p0 = 0 ∧
     durableOfText p0 = none ∧
     devicesOfText p0 = [] ∧ deviceBaseOfText p0 = 2 ^ 40 ∧ entriesOfText p0 = [] := by
   have hdl : declLines p0 = p0D := p0_declLines
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
     simp only [rowsOfText, osOfText, durableOfText, devicesOfText, deviceBaseOfText,
       entriesOfText, hdl, p0D, List.foldl_cons, List.foldl_nil, List.filterMap_cons,
-      List.filterMap_nil]
+      List.filterMap_nil, List.any_cons, List.any_nil, reduceCtorEq, Bool.false_eq_true, ↓reduceIte]
 
 end Gabbro.Core.Goal
