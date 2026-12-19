@@ -51,6 +51,13 @@ theorem bypassAt_lt (x : Execution) : ∀ n, ∀ p ∈ x.bypassAt n, p.2.2.1 < n
   | zero => intro p hp; cases hp
   | succ n ih =>
     intro p hp
+    have key : ∀ (o : Option Nat) (f : Nat → List (Ctx × Nat × Nat × Bool)),
+        (∀ q ∈ x.bypassAt n, q.2.2.1 < n) →
+        (∀ u q, q ∈ f u → q.2.2.1 < n + 1) → ∀ q ∈ o.elim (x.bypassAt n) f, q.2.2.1 < n + 1 := by
+      intro o f hL hf q hq
+      cases o with
+      | none => exact Nat.lt_succ_of_lt (hL q hq)
+      | some u => exact hf u q hq
     change p ∈ x.bypassStep n (x.bypassAt n) at hp
     unfold Execution.bypassStep at hp
     cases hev : x.event n with
@@ -100,39 +107,17 @@ theorem bypassAt_lt (x : Execution) : ∀ n, ∀ p ∈ x.bypassAt n, p.2.2.1 < n
         · exact Nat.lt_succ_of_lt (ih q hq)
       | drainDev l =>
         simp only [hev] at hp
-        cases hfind : ((List.range n).reverse.find? fun u => match x.event u with
-            | some (.devWrite _ e) => e.kind.writes && decide (e.loc = l)
-            | _ => false) with
-        | none =>
-          have hp' : p ∈ x.bypassAt n := by
-            have hcopy := hp
-            rw [hfind] at hcopy
-            exact hcopy
-          exact Nat.lt_succ_of_lt (ih p hp')
-        | some u =>
+        exact key _ _ (fun q hq => ih q hq) (fun u q hq => by
           cases hu : x.event u with
-          | none =>
-            have hp' : p ∈ x.bypassAt n := by
-              have hcopy := hp
-              rw [hfind, hu] at hcopy
-              exact hcopy
-            exact Nat.lt_succ_of_lt (ih p hp')
+          | none => exact Nat.lt_succ_of_lt (ih q hq)
           | some e2 =>
             cases e2 with
             | devWrite h e =>
-              have hp' : p ∈ (e.ctx, l, n, false) :: x.bypassAt n := by
-                have hcopy := hp
-                rw [hfind, hu] at hcopy
-                exact hcopy
-              rcases List.mem_cons.mp hp' with rfl | hq
+              simp only [hu] at hq
+              rcases List.mem_cons.mp hq with rfl | hq
               · exact Nat.lt_succ_self n
-              · exact Nat.lt_succ_of_lt (ih p hq)
-            | _ =>
-              have hp' : p ∈ x.bypassAt n := by
-                have hcopy := hp
-                rw [hfind, hu] at hcopy
-                exact hcopy
-              exact Nat.lt_succ_of_lt (ih p hp')
+              · exact Nat.lt_succ_of_lt (ih q hq)
+            | _ => exact Nat.lt_succ_of_lt (ih q hq)) p hp
       | _ => exact Nat.lt_succ_of_lt (ih p hp)
 
 /-- A's entry for an update made at step `j`, as B reads it: the value is the word at `j`. -/
