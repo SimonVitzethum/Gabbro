@@ -115,13 +115,13 @@ theorem ref232_7 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
         Nat.mod_eq_of_lt (show (1 : Nat) < 256 by omega),
       Nat.zero_mod, zero_mul, pow_zero, mul_one, Nat.add_zero]
   have hstep1 := step_load (os := S.genericOs) (hw := hw) ht1 ht1facts.2.1 ht1facts.2.2.1 hcode0
-    (by simp only [S.Mem.encodable, decide_eq_true_eq]; exact Or.inl (by omega))
+    (by simp only [S.Mem.encodable, decide_eq_true_eq]; exact Or.inl (Nat.le_of_ble_eq_true rfl))
     (fun n hn => by
       have hb : ((t0.set .rax (S.read64 (t0.view s1.mem) (t0.addr ⟨.rbx, 0⟩))).next).buf = [] :=
         rfl
       rw [hb]
       simp only [List.length_nil]
-      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
+      omega) List.not_mem_nil
   set t2 : S.Thread := (t0.set .rax (S.read64 (t0.view s1.mem) (t0.addr ⟨.rbx, 0⟩))).next
     with ht2def
   set s2 := execSucc s1 0 t2 s1.mem with hs2def
@@ -137,7 +137,7 @@ theorem ref232_7 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       have hb : ((t2.set .rbx 0).next).buf = [] := rfl
       rw [hb]
       simp only [List.length_nil]
-      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
+      omega) List.not_mem_nil
   set t3 : S.Thread := (t2.set .rbx 0).next with ht3def
   set s3 := execSucc s2 0 t3 s2.mem with hs3def
   have ht3 : s3.threads 0 = some t3 := by
@@ -159,7 +159,8 @@ theorem ref232_7 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     [(S.SState.start S.genericOs, .fault 0 1), (s1, .exec 0 0), (s2, .exec 0 1)], s3,
     by rw [hacc]; exact Bool.false_ne_true,
     rText_wellFormed hprint
-      (declsWF_switch_append (ds := [.faults 1 none]) (n := 10007) hprint hentry (by omega) declsWF_faults)
+      (declsWF_switch_append (ds := [.faults 1 none]) (n := 10007) hprint hentry (Nat.le_of_ble_eq_true rfl) 
+      declsWF_faults)
       (rText_entries hprint hentry), hhw,
     rText_osOk_generic hprint hos hdur, ⟨⟨s3, hrun⟩, hkeep⟩, hrun, hkeep, ?_⟩
   intro hget
@@ -178,7 +179,7 @@ theorem ref232_7 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       rw [ht2facts.1]
       exact hann1)]
     rfl
-  have hword1 : S.word 1 = 1 := Nat.mod_eq_of_lt (show (1 : Nat) < 2 ^ 64 by omega)
+  have hword1 : S.word 1 = 1 := Nat.mod_eq_of_lt (show (1 : Nat) < 2 ^ 64 by exact Nat.le_of_ble_eq_true rfl)
   have hrax3 : t3.reg .rax = 1 := by
     show S.word (S.read64 (t0.view s1.mem) (t0.addr ⟨.rbx, 0⟩)) = 1
     rw [hread]

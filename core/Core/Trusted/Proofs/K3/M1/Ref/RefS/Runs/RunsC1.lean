@@ -91,7 +91,7 @@ theorem ref232_18 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   refine ⟨os, hw, [(S.SState.start os, .crash)], _, by rw [hacc]; exact Bool.false_ne_true,
     rText_wellFormed hprint
       (declsWF_switch_append (ds := [.durable 0 1, .recover [.eq 0 1]]) (n := 10018)
-        hprint hentry (by omega) declsWF_recoverDurable)
+        hprint hentry (Nat.le_of_ble_eq_true rfl) declsWF_recoverDurable)
       (rText_entries hprint hentry), hhw, hosOk,
     ⟨⟨_, hrun⟩, hkeep⟩, hrun, hkeep, ?_⟩
   intro hget
@@ -180,7 +180,7 @@ theorem ref232_5 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       have hb : ((t0.set .rax 0).next).buf = [] := rfl
       rw [hb]
       simp only [List.length_nil]
-      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
+      omega) List.not_mem_nil
   set s1 := execSucc (S.SState.start S.genericOs) 0 ((t0.set .rax 0).next)
     (S.SState.start S.genericOs).mem with hs1def
   have hrun : S.SRun (M.simage (rText [.outside 1 0, .switch 10005 10005])) S.genericOs hw
@@ -195,7 +195,8 @@ theorem ref232_5 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   refine ⟨S.genericOs, hw, [(S.SState.start S.genericOs, .exec 0 0)], s1,
     by rw [hacc]; exact Bool.false_ne_true,
     rText_wellFormed hprint
-      (declsWF_switch_append (ds := [.outside 1 0]) (n := 10005) hprint hentry (by omega) declsWF_outside)
+      (declsWF_switch_append (ds := [.outside 1 0]) (n := 10005) hprint hentry (Nat.le_of_ble_eq_true rfl) 
+      declsWF_outside)
       (rText_entries hprint hentry), hhw,
     rText_osOk_generic hprint hos hdur, ⟨⟨s1, hrun⟩, hkeep⟩, hrun, hkeep, ?_⟩
   intro hget
