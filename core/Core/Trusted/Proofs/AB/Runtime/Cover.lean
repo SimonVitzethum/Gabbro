@@ -334,9 +334,8 @@ theorem zeroes_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Nat
     rw [he] at h hx
     cases e with
     | allocFresh c base size gen o lb k p du ly shp content =>
-      exact (hform c base size gen o lb k p du ly shp content he).elim
+      exact absurd he (hform c base size gen o lb k p du ly shp content)
     | alloc c base size gen o lb k p du ly shp =>
-      rw [he] at h
       change (decide (base ≤ l) && decide (l < base + size)) = true at h
       rw [Bool.and_eq_true, decide_eq_true_eq, decide_eq_true_eq] at h
       exact Or.inl ⟨c, base, size, gen, o, lb, k, p, du, ly, shp, hx, h.1, h.2, hnk⟩
@@ -457,7 +456,7 @@ theorem faults_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Nat
     (h : faultsIn evs l u = true) : ∃ v, (Execution.ofList R dom dR).Faults u l v := by
   have hx : (Execution.ofList R dom dR).event u = evs[u]? := hpre u hu
   cases he : evs[u]? with
-  | none => simp only [faultsIn, he, Bool.false_eq_true] at h; cases h
+  | none => simp only [faultsIn, he, Bool.false_eq_true] at h
   | some e =>
     simp only [faultsIn, he] at h
     rw [he] at hx
@@ -473,8 +472,7 @@ theorem faults_to_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Nat
     (h : (Execution.ofList R dom dR).Faults u l v) : faultsIn evs l u = true := by
   have hx : (Execution.ofList R dom dR).event u = evs[u]? := hpre u hu
   have hf : evs[u]? = some (.fault l v) := by rw [← hx]; exact h
-  simp only [faultsIn, hf]
-  exact decide_eq_true rfl
+  simp only [faultsIn, hf, decide_eq_true rfl]
 
 /-- An event that creates no cell creates no durable cell again. -/
 theorem keepsIn_none_of {evs : List Ev} {u : Nat} (h : allocExtent evs[u]? = none) : keepsIn dR evs u = false := by
@@ -540,7 +538,7 @@ theorem updates_to_upd (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfres
     left
     simp only [updatesIn, hev, setsIn, zeroesIn, decide_eq_true h1, decide_eq_true h2, Bool.true_and,
       Bool.true_or]
-  · obtain ⟨d, a, c, base, size, gen, o, lb, k, p, hevU, hcd, h1, h2, hcr, hno⟩ := hreset
+  · obtain ⟨d, a, c, base, size, gen, o, lb, k, p, hevU, hcd, h1, h2, hcr, hau, hno⟩ := hreset
     rw [Bool.and_eq_true]
     refine ⟨?_, by rw [Bool.not_eq_true']; exact hk⟩
     rw [Bool.or_eq_true]
@@ -555,17 +553,13 @@ theorem updates_to_upd (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfres
     apply List.any_eq_true.mpr
     refine ⟨base, List.mem_range.mpr (by omega), ?_⟩
     have hlast : lastCreationAt evs base u = some (d, size) := by
-      apply lastCreationAt_stable (a := a) (by
-        have hau : a < u := by
-          rcases hcr with ⟨du, ly, shp, hea⟩ | ⟨du, ly, shp, cv, hea⟩ <;>
-            · have := (List.getElem?_eq_some_iff.mp ((hpre a (by omega)).symm.trans hea)).1
-              omega)
+      apply lastCreationAt_stable hau
       · rcases hcr with ⟨du, ly, shp, hea⟩ | ⟨du, ly, shp, cv, hea⟩ <;>
           simp only [lastCreationAt, (hpre a (by omega)).symm.trans hea, hcd, ↓reduceIte]
       · intro i h1 h2 c' sz' g' o' l' k' p' d' y' q'
         refine ⟨fun hev => ?_, fun content hev => ?_⟩
-        · exact (hno i c' sz' g' o' l' k' p' d' y' q' h1 h2).1 (by rw [← hpre i (by omega)]; exact hev)
-        · exact (hno i c' sz' g' o' l' k' p' d' y' q' h1 h2).2 content (by rw [← hpre i (by omega)]; exact hev)
+        · exact (hno i c' sz' g' o' l' k' p' d' y' q' h1 h2).1 ((hpre i (by omega)).trans hev)
+        · exact (hno i c' sz' g' o' l' k' p' d' y' q' h1 h2).2 content ((hpre i (by omega)).trans hev)
     rw [hlast]
     exact Bool.and_eq_true.mpr ⟨decide_eq_true rfl, decide_eq_true h2⟩
   · cases hfault with
@@ -604,13 +598,12 @@ theorem updates_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Na
         rw [Bool.and_eq_true, decide_eq_true_eq] at hup
         exact Or.inl (Or.inl ⟨hh, ev, a, d, hx, hup.1, hup.2⟩)
       | fault l' v =>
-        change (false || decide (l' = l)) = true at hup
-        rw [Bool.false_or, decide_eq_true_eq] at hup
+        simp only [updatesIn, he, setsIn, zeroesIn, faultsIn, Bool.false_or, decide_eq_true_eq] at hup
         subst hup
         exact Or.inr (Or.inr ⟨v, hx⟩)
       | _ =>
         simp only [updatesIn, setsIn, faultsIn, Bool.or_false] at hup
-        exact Or.inr (Or.inl (zeroes_of_in hpre hu (fun c base size gen o lb k p du ly shp content hcon => by rw [he] at hcon; cases hcon) (by rw [he]; exact hup) h.2))
+        exact Or.inr (Or.inl (zeroes_of_in hpre hu (fun c base size gen o lb k p du ly shp content hcon => by rw [he] at hcon; cases hcon) (by exact hup) h.2))
   · cases he : evs[u]? with
     | none =>
       unfold drainedAt at hdrain
