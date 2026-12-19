@@ -61,13 +61,39 @@ structure Msg where
   payload : Nat
   deriving DecidableEq
 
+/-- The control of one context: its address and its registers. `lab` is the label of the value in each number register:
+the label of the data it was computed from. -/
+structure Ctl where
+  pc : Nat
+  reg : Reg → Nat
+  cap : Reg → Cap
+  msg : Reg → Option Msg
+  lab : Reg → Nat
+  capLab : Reg → Nat := fun _ => 0
+  msgLab : Reg → Nat := fun _ => 0
+  ctl : List (Nat × Nat) := []
+    /-- The number register holds the direct result of a release function (a keyed hash `mac`, a comparison in constant
+    time): only such a value may leave as a
+      declared release. -/
+  rel : Reg → Bool
+    /-- The number of answers the reference state had received in this start when the context last took into message
+    register `m`: an answer received at a later
+      position is one the context has not taken. -/
+  taken : Reg → Nat := fun _ => 0
+
+/-- The handle an empty handle register holds: read-only and with no rights; it grants nothing a context does not hold
+already (an allocation at address zero,
+    generation zero, shares its address and generation). -/
+def noCap : Cap := { loc := 0, gen := 0, write := false }
+
 /-- A snapshot of the running state a host restore may return to (row 27, `Step.restore`): the
     cells, the words and their durable contents, the handles and domains, the locks, the key and
     nonce bookkeeping, the questions, answers and points reached and the elapsed time — every field
-    of `State` but the event list, the copies and physical observations recorded so far and the
-    control state of the contexts, which a restore leaves standing (on S the whole thread state is
-    restored, `SStep.restore`). A restore sets these fields back exactly, so a key the snapshot
-    had not yet used may be used again after it: the hygiene legs see the second use. -/
+    of `State` but the event list and the copies and physical observations recorded so far — and the
+    control state of the contexts with the microarchitectural state, which a restore also sets back
+    exactly: the replay is visible in the run (the program executes the snapshotted steps again),
+    and independently the hygiene legs forbid the restore event itself, because the rewound key
+    bookkeeping lets a key be used twice. -/
 structure Snap where
   cells : Loc → Option Cell
   word : Loc → Nat
@@ -108,6 +134,8 @@ structure Snap where
   archElapsed : Domain → Nat := fun _ => 0
   devCache : List (Loc × Nat × Nat) := []
   devPending : List (Ctx × Event) := []
+  ctl : Ctx → Ctl
+  uarch : Nat → Nat
 
 /-- One step: it records an event; nothing is checked. `authBy` is the answer that authorises an effect. -/
 inductive Step where
@@ -383,7 +411,7 @@ def State.empty (dom : Ctx → Domain) (dur : Option (Nat × Nat) := none) : Sta
   durRegion := dur
 
 /-- The snapshot of state `s` a restore may return to (`Step.restore`). -/
-def Snap.ofState (s : State) : Snap where
+def Snap.ofState (s : State) (ctl : Ctx → Ctl) (uarch : Nat → Nat) : Snap where
   cells := s.cells
   word := s.word
   held := s.held
@@ -423,6 +451,8 @@ def Snap.ofState (s : State) : Snap where
   archElapsed := s.archElapsed
   devCache := s.devCache
   devPending := s.devPending
+  ctl := ctl
+  uarch := uarch
 
 /-- The label of the cell a handle names: the cell's label when the cell exists, is not freed and its
     generation is the handle's, and the top label (`1 <<< 64`) otherwise, as on B (`Execution.CellLabel`):

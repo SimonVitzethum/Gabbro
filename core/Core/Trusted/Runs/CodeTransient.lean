@@ -202,6 +202,10 @@ inductive CEv where
       hypervisor's vCPU write): only hardware without row 24 (`Hw.noUndeclaredAccess = false`)
       takes this step; the value is labelled top, as nothing the program wrote. -/
   | undSet (c : Ctx) (pc : Nat) (r : Reg) (v : Nat) (cap : Cap) (npc : Nat)
+    /-- The host restores a snapshot of the running state (row 27): the reference state, the control
+      of every context and the microarchitectural state are the snapshot's, so the program replays
+      from the snapshot. Only hardware without row 27 (`Hw.noRestore = false`) takes this step. -/
+  | restore (snap : Snap)
 
 /-- Apply an optional reference step. -/
 def applyOpt (s : State) : Option Step → State
@@ -262,6 +266,10 @@ inductive CStep (code : Code) (decl : Decl) (hw : Hw) : CSys → Option CEv → 
         ⟨u.ref, upd u.ctl c
           { (u.ctl c).set r v (1 <<< 64) with cap := upd (u.ctl c).cap r cap, pc := npc },
           u.uarch, u.timeline⟩
+  | restore {u : CSys} {snap : Snap} :
+      hw.noRestore = false →
+      CStep code decl hw u (some (.restore snap))
+        ⟨(Step.restore snap).apply u.ref, snap.ctl, snap.uarch, u.timeline⟩
 
 /-- The reference steps an event emits: an instruction its step, if any, then its tick and then its touch of the timing
 cell; an outside step itself; a transient run
@@ -274,6 +282,7 @@ def CEv.emit : Option CEv → List Step
   | some (.noise cell w) => [.noise cell w]
   | some (.glitch c pc r v cap) => [.glitch c pc r v cap]
   | some (.undSet c pc r v cap npc) => [.undReg c pc r v cap npc]
+  | some (.restore snap) => [.restore snap]
   | none => []
 
 /-- The start of a code run: the empty reference state and every context at its entry. -/

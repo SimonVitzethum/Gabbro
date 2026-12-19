@@ -32,31 +32,6 @@ address and its registers. Every instruction
 
 namespace Gabbro.Core.Ref
 
-/-- The control of one context: its address and its registers. `lab` is the label of the value in each number register:
-the label of the data it was computed from. -/
-structure Ctl where
-  pc : Nat
-  reg : Reg → Nat
-  cap : Reg → Cap
-  msg : Reg → Option Msg
-  lab : Reg → Nat
-  capLab : Reg → Nat := fun _ => 0
-  msgLab : Reg → Nat := fun _ => 0
-  ctl : List (Nat × Nat) := []
-    /-- The number register holds the direct result of a release function (a keyed hash `mac`, a comparison in constant
-    time): only such a value may leave as a
-      declared release. -/
-  rel : Reg → Bool
-    /-- The number of answers the reference state had received in this start when the context last took into message
-    register `m`: an answer received at a later
-      position is one the context has not taken. -/
-  taken : Reg → Nat := fun _ => 0
-
-/-- The handle an empty handle register holds: read-only and with no rights; it grants nothing a context does not hold
-already (an allocation at address zero,
-    generation zero, shares its address and generation). -/
-def noCap : Cap := { loc := 0, gen := 0, write := false }
-
 /-- The control of context `c` at its entry. -/
 def Ctl.init (code : Code) (c : Ctx) : Ctl :=
   { pc := code.entry c, reg := fun _ => 0, cap := fun _ => noCap, msg := fun _ => none, lab := fun _ => 0,
