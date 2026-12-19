@@ -147,7 +147,7 @@ theorem freshFree_append_erase {dom : Ctx → Domain} {dur : Option (Nat × Nat)
     · rintro (⟨holdF, -, hcl1, -, -⟩ | ⟨c', base', size', gen', owner', label', kind', purpose',
         d', ly', shp', content', heq, -, -, -⟩)
       · refine ⟨holdF, ?_⟩
-        rw [Bool.not_eq_true, decide_eq_false_iff_not]
+        rw [Bool.not_eq_true', decide_eq_false_iff_not]
         intro hrng
         exact hcl1 (fun l' hl' => by simp only [hevlen, readStep, Option.some.injEq, reduceCtorEq] at hl')
           (Or.inr (Or.inl (Or.inr ⟨c, toHandle via, hevlen, hcov.mpr hrng⟩)))
@@ -399,7 +399,7 @@ theorem freshFree_append_resetDev {dom : Ctx → Domain} {dur : Option (Nat × N
         show (!((List.range (l + 1)).any (fun b => match ((State.empty dom dur).after run).cells b with
           | some cell => decide (((State.empty dom dur).after run).creator b cell.gen = d ∧ l < b + cell.size)
           | none => false))) = true
-        simp only [Bool.not_eq_true, List.any_eq_false]
+        simp only [Bool.not_eq_true', List.any_eq_false]
         intro b hbmem
         cases hcellb : ((State.empty dom dur).after run).cells b with
         | none => rfl
