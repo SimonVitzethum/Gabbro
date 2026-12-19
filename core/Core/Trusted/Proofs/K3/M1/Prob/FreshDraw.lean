@@ -242,18 +242,13 @@ theorem ReachedG_congr {X : Type} {rnd₁ rnd₂ : List X → X → Option (List
       rw [h1] at hd
       have hs := ReachedG.step d hd ih
       simp only [h2] at hs
-      have e : (match rnd₁ h0 (A h0) with | some _ => fill₁ h0 (A h0) d | none => A h0) =
-          A h0 := by rw [h1, h2]
-      rw [e]
+      simp only [h1, h2]
       exact hs
     | some ws =>
       rw [h1] at hd
       have hs := ReachedG.step d hd ih
       simp only [h2] at hs
-      have e : (match rnd₁ h0 (A h0) with | some _ => fill₁ h0 (A h0) d | none => A h0) =
-          fill₂ h0 (A h0) d := by
-        rw [h1, h2, hfill h0 (A h0) d (by rw [h2]; exact Option.some_ne_none ws)]
-      rw [e]
+      simp only [h1, h2, hfill h0 (A h0) d (by rw [h2]; exact Option.some_ne_none ws)]
       exact hs
 
 /-- Without a random declaration the reached histories over A are the same under either field. -/
@@ -334,7 +329,6 @@ theorem onceS_of_validF {img : S.SImage} {os : S.Os} {hw : S.SHw} {A : S.SAdvers
     rw [hs'] at hstep
     cases hstep with
     | call hk _ hcodei _ _ _ _ _ _ _ _ =>
-      rename_i _ _ tth _
-      exact ⟨tth, hk, hcodei, rfl, rfl⟩
+      exact ⟨_, hk, hcodei, rfl, rfl⟩
 
 end Gabbro.Core.Goal.M1.ProbFresh
