@@ -270,7 +270,7 @@ theorem sw_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x : Execution) 
           fun k hk1 hk2 hev => hnew.2.2.2.2.2.1 k hk1 hk2 ((hdrain k ll).mpr hev),
           fun k hk1 hk2 hev => hnew.2.2.2.2.2.2 k hk1 hk2 ((hcr k).mpr hev)⟩
       · exact (hdrain j ll).mp hdrainEq
-· rcases h with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi1, hi2, hw, hr, ha, hrf, hloc, hlt⟩ |
+  · rcases h with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi1, hi2, hw, hr, ha, hrf, hloc, hlt⟩ |
       h | ⟨c, c', d, e, hlt, hi1, hi2, hctx, hof⟩ | ⟨c, c', hi1, hi2, hlt⟩ |
       ⟨hlt, (⟨c, c', hs, e, hjpre, hi2, hcases⟩ | ⟨c0, c1, hs, c2, hi1, hi2⟩)⟩ |
       ⟨hh, e, a, d, c, h2, hi1, hi2, hb, hg, hlt, hncrash, hctxne, hnospawn⟩ |
