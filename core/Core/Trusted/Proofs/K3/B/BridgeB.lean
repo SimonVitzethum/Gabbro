@@ -59,7 +59,7 @@ theorem k3_execsAB : ∀ p h, M0.accepts p → M0.rowsHold p h → ∀ x, M0.exe
   have hag : RunGuarantees (M0.decl p0) (M0.start p0) (emitted CEv.emit es) h :=
     (k3_aGuarantees p0 h m0_accepts_p0 hrows hfaults hcpu hr).1
   have hexec : ExecutionOf (M0.code p0) h (M0.decl p0).outside (M0.decl p0).device
-      (M0.initDom p0) (Execution.ofList
+      (M0.decl p0).clearance (M0.initDom p0) (Execution.ofList
         (AB.readRun (M0.start p0) [] (emitted CEv.emit es)) (M0.initDom p0)
         (durableOfText p0)) :=
     AB.aRunsAreBExecutions (M0.code p0) (M0.decl p0) h (M0.initDom p0) (durableOfText p0) es u
