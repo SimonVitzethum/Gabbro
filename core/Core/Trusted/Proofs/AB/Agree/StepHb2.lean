@@ -110,7 +110,7 @@ theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
   · refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
       ⟨toHandle v, e, l, ev_of_run hI, ev_of_run hJ, hloc, hij,
       fun w' h' e' hw1 hw2 hev' => by
-        obtain ⟨c', v', E', hrw, hl', -, -, -⟩ := run_devWrite_of hev'
+        obtain ⟨c', v', E', hrw, -, hl', -, -, -⟩ := run_devWrite_of hev'
         rw [hl']
         exact hlatest w' hw1 hw2 c' v' E' hrw,
       fun k hk1 hk2 hkEv => hnodrain k hk1 hk2 (run_drain_of hkEv),
@@ -216,7 +216,7 @@ theorem agree_raceFree {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
   · intro i j h e a d l w h' e' hi hj hloc hctx' hloc' hev' hw'w hwlt hlatest hnodrain hnocrash
     obtain ⟨c1, v1, E1, a1', d1', hri, hl1, hc1, hk1, ho1⟩ := run_access_of hi
     have hrj : run[j]? = some (.drainDev l) := run_drain_of hj
-    obtain ⟨c2, v2, E2, hrw, hl2, hc2, hk2, ho2⟩ := run_devWrite_of hev'
+    obtain ⟨c2, v2, E2, hrw, -, hl2, hc2, hk2, ho2⟩ := run_devWrite_of hev'
     have hil : i < run.length := (List.getElem?_eq_some_iff.mp hri).1
     have hjlen : j < run.length := (List.getElem?_eq_some_iff.mp hrj).1
     have hwlen : w < run.length := (List.getElem?_eq_some_iff.mp hrw).1
@@ -247,7 +247,7 @@ theorem agree_raceFree {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
   · intro i j l w h' e' h e a d hi hj hloc hctx' hloc' hev' hw'w hwlt hlatest hnodrain hnocrash
     have hri : run[i]? = some (.drainDev l) := run_drain_of hi
     obtain ⟨c1, v1, E1, a1', d1', hrj, hl1, hc1, hk1, ho1⟩ := run_access_of hj
-    obtain ⟨c2, v2, E2, hrw, hl2, hc2, hk2, ho2⟩ := run_devWrite_of hev'
+    obtain ⟨c2, v2, E2, hrw, -, hl2, hc2, hk2, ho2⟩ := run_devWrite_of hev'
     have hjlen : j < run.length := (List.getElem?_eq_some_iff.mp hrj).1
     have hilen : i < run.length := (List.getElem?_eq_some_iff.mp hri).1
     have hwlen : w < run.length := (List.getElem?_eq_some_iff.mp hrw).1
