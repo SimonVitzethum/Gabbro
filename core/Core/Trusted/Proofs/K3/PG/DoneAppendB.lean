@@ -85,30 +85,30 @@ theorem thread_done_append {h : Hw} (hrows : M0.rowsHold p0 h) (hcpu : h.cpuFaul
         | false => rfl
         | true => exact absurd hsm hm
       have hformsJ : ∀ e ∈ [Ev.tick 0
-          (h.dur (Instr.jump 3) (cellFold (h.timingCell 0) (evList y)) (t.view (Instr.jump 3)))
-          (Instr.jump 3).readsArrival], YEvForm e := by
+          (h.dur (Instr.jump 4) (cellFold (h.timingCell 0) (evList y)) (t.view (Instr.jump 4)))
+          (Instr.jump 4).readsArrival], YEvForm e := by
         intro e he
         simp only [List.mem_singleton] at he
         subst he
         exact Or.inr (Or.inl ⟨_, _, rfl⟩)
       have hder : Thread (Execution.ofList (evList y ++ [Ev.tick 0
-            (h.dur (Instr.jump 3) (cellFold (h.timingCell 0) (evList y)) (t.view (Instr.jump 3)))
-            (Instr.jump 3).readsArrival]) (M0.initDom p0) none) (M0.code p0) h 0 t
+            (h.dur (Instr.jump 4) (cellFold (h.timingCell 0) (evList y)) (t.view (Instr.jump 4)))
+            (Instr.jump 4).readsArrival]) (M0.initDom p0) none) (M0.code p0) h 0 t
           (idxList (evList y).length [Ev.tick 0
-            (h.dur (Instr.jump 3) (cellFold (h.timingCell 0) (evList y)) (t.view (Instr.jump 3)))
-            (Instr.jump 3).readsArrival]) :=
+            (h.dur (Instr.jump 4) (cellFold (h.timingCell 0) (evList y)) (t.view (Instr.jump 4)))
+            (Instr.jump 4).readsArrival]) :=
         by
           refine Thread.silent 0 (cellFold (h.timingCell 0) (evList y)) h0
-            (instr_jump_of_pc_one hpc) (Silent.jump 3) (hdomZ _ hformsJ _) ?_
-          refine Thread.tick (p := ⟨Instr.jump 3, t.view (Instr.jump 3),
-            t.touchOf ((fun s : TCtl => {s with pc := 3}) (t.atJoin (M0.code p0).joinAt))
-              (Instr.jump 3), h.timingCell 0, cellFold (h.timingCell 0) (evList y),
+            (instr_jump_of_pc_one hpc) (Silent.jump 4) (hdomZ _ hformsJ _) ?_
+          refine Thread.tick (p := ⟨Instr.jump 4, t.view (Instr.jump 4),
+            t.touchOf ((fun s : TCtl => {s with pc := 4}) (t.atJoin (M0.code p0).joinAt))
+              (Instr.jump 4), h.timingCell 0, cellFold (h.timingCell 0) (evList y),
             false⟩) rfl rfl ?_ ?_
           · exact uarchAt_append_take
           · exact Thread.done _
       refine ⟨t, [Ev.tick 0
-          (h.dur (Instr.jump 3) (cellFold (h.timingCell 0) (evList y)) (t.view (Instr.jump 3)))
-          (Instr.jump 3).readsArrival], Or.inl rfl, hformsJ, ?_, ?_, ?_, hder⟩
+          (h.dur (Instr.jump 4) (cellFold (h.timingCell 0) (evList y)) (t.view (Instr.jump 4)))
+          (Instr.jump 4).readsArrival], Or.inl rfl, hformsJ, ?_, ?_, ?_, hder⟩
       · intro htrue
         rw [hmfalse] at htrue
         cases htrue

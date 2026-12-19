@@ -98,9 +98,9 @@ theorem declLines_r280 : declLines r280 = [] := by
   show declLines (printTextOf [] r280S) = []
   exact declLines_printTextOf (fun d hd => by cases hd) r280_textOk r280_ne
 
-/-- The line count of `r280` is two. -/
-theorem rawLines_length_r280 : (rawLines r280).length = 2 := by
-  show (rawLines (printTextOf [] r280S)).length = 2
+/-- The line count of `r280` is three. -/
+theorem rawLines_length_r280 : (rawLines r280).length = 3 := by
+  show (rawLines (printTextOf [] r280S)).length = 3
   rw [rawLines_length_printTextOf r280_textOk r280_ne]
   simp only [r280S, List.length_cons, List.length_nil, List.length_nil]
 

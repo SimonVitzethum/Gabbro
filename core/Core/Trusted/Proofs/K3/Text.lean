@@ -22,18 +22,18 @@ open Gabbro.Core.Ref
     without an authority question. -/
 def p0Send : Stmt := .send (.num 0) (.num 0) 0 0 false none
 
-/-- The catalogue rows every text of `M1` selects, in one place: rows `24` to `27`
+/-- The catalogue rows every text of `M1` selects, in one place: row `19` (fairness) and rows `24` to `27`
     (`noUndeclaredAccess`, `residentPrivate`, `noPhysicalObservation`, `noRestore`), which
     `GabbroGoal` requires of every accepted text. Every header below is its own lines
     followed by these rows, so a further row is added here alone. -/
-def m1Rows : List Nat := [24, 25, 26, 27]
+def m1Rows : List Nat := [19, 24, 25, 26, 27]
 
 /-- The header lines selecting the rows of `m1Rows`. -/
 def m1RowDecls : List DeclLine := m1Rows.map DeclLine.row
 
 /-- The header lines selecting the rows of `m1Rows`, as a literal list. -/
 theorem m1RowDecls_eq :
-    m1RowDecls = [.row 24, .row 25, .row 26, .row 27] := rfl
+    m1RowDecls = [.row 19, .row 24, .row 25, .row 26, .row 27] := rfl
 
 /-- The header of `p0`: rows `7`, `3` and `18`, then the rows of `m1Rows`. -/
 def p0D : List DeclLine := [.row 7, .row 3, .row 18] ++ m1RowDecls

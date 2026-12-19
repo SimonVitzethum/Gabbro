@@ -43,21 +43,21 @@ theorem domainAt_append_bform {L tail : List Ev}
   exact ⟨fun c d => bform_not_switch hform, fun c c' d => bform_not_spawn hform⟩
 
 /-- The instruction at `0` for a control standing there. -/
-theorem instr_send_of_pc_zero {u : TCtl} (hpc : u.pc = 3) :
+theorem instr_send_of_pc_zero {u : TCtl} (hpc : u.pc = 4) :
     (M0.code p0).instr u.pc = some (.send 0 0 0 0 false none) := by
   rw [hpc, p0_code_instr]
   simp only [↓reduceIte]
 
 /-- The instruction at `1` for a control standing there. -/
-theorem instr_jump_of_pc_one {u : TCtl} (hpc : u.pc = 4) :
-    (M0.code p0).instr u.pc = some (Instr.jump 3) := by
+theorem instr_jump_of_pc_one {u : TCtl} (hpc : u.pc = 5) :
+    (M0.code p0).instr u.pc = some (Instr.jump 4) := by
   rw [hpc, p0_code_instr]
-  simp only [show ¬ ((4 : Nat) = 3) by omega, ↓reduceIte]
+  simp only [show ¬ ((5 : Nat) = 4) by omega, ↓reduceIte]
 
 /-- From a control standing at the send owing nothing, the send event alone extends the
     thread by one event. -/
 theorem thread_append_send {L : List Ev} (hL : ∀ e ∈ L, BEventForm e) {u : TCtl}
-    (hu : BInv u) (h0 : u.owed = none) (hpc : u.pc = 3) {hw : Hw} :
+    (hu : BInv u) (h0 : u.owed = none) (hpc : u.pc = 4) {hw : Hw} :
     Thread (Execution.ofList (L ++ [sendEvN]) (M0.initDom p0) none) (M0.code p0) hw 0 u
       (idxList L.length [sendEvN]) := by
   have hem := emits_send_binv (y := Execution.ofList (L ++ [sendEvN]) (M0.initDom p0) none)
@@ -72,22 +72,22 @@ theorem thread_append_send {L : List Ev} (hL : ∀ e ∈ L, BEventForm e) {u : T
 /-- From a control standing at the jump owing nothing, the jump's tick and touch and the next
     send extend the thread. -/
 theorem thread_append_jump {L : List Ev} (hL : ∀ e ∈ L, BEventForm e) {u : TCtl}
-    (hu : BInv u) (h0 : u.owed = none) (hpc : u.pc = 4) {hw : Hw} :
+    (hu : BInv u) (h0 : u.owed = none) (hpc : u.pc = 5) {hw : Hw} :
     ∃ tickEv touchEv,
       Thread (Execution.ofList (L ++ [tickEv, touchEv, sendEvN]) (M0.initDom p0) none)
           (M0.code p0) hw 0 u (idxList L.length [tickEv, touchEv, sendEvN]) ∧
-        tickEv = .tick 0 (hw.dur (Instr.jump 3) (cellFold (hw.timingCell 0) L) (u.view (Instr.jump 3)))
-          (Instr.jump 3).readsArrival ∧
+        tickEv = .tick 0 (hw.dur (Instr.jump 4) (cellFold (hw.timingCell 0) L) (u.view (Instr.jump 4)))
+          (Instr.jump 4).readsArrival ∧
         touchEv = .touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L)
-          (Instr.jump 3) (u.touchOf {u.atJoin (M0.code p0).joinAt with pc := 3} (Instr.jump 3))) := by
-  refine ⟨.tick 0 (hw.dur (Instr.jump 3) (cellFold (hw.timingCell 0) L) (u.view (Instr.jump 3)))
-      (Instr.jump 3).readsArrival,
-    .touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L) (Instr.jump 3)
-      (u.touchOf {u.atJoin (M0.code p0).joinAt with pc := 3} (Instr.jump 3))), ?_, rfl, rfl⟩
-  have hforms : ∀ e ∈ L ++ [.tick 0 (hw.dur (Instr.jump 3) (cellFold (hw.timingCell 0) L)
-        (u.view (Instr.jump 3))) (Instr.jump 3).readsArrival,
-      .touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L) (Instr.jump 3)
-        (u.touchOf {u.atJoin (M0.code p0).joinAt with pc := 3} (Instr.jump 3))), sendEvN],
+          (Instr.jump 4) (u.touchOf {u.atJoin (M0.code p0).joinAt with pc := 4} (Instr.jump 4))) := by
+  refine ⟨.tick 0 (hw.dur (Instr.jump 4) (cellFold (hw.timingCell 0) L) (u.view (Instr.jump 4)))
+      (Instr.jump 4).readsArrival,
+    .touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L) (Instr.jump 4)
+      (u.touchOf {u.atJoin (M0.code p0).joinAt with pc := 4} (Instr.jump 4))), ?_, rfl, rfl⟩
+  have hforms : ∀ e ∈ L ++ [.tick 0 (hw.dur (Instr.jump 4) (cellFold (hw.timingCell 0) L)
+        (u.view (Instr.jump 4))) (Instr.jump 4).readsArrival,
+      .touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L) (Instr.jump 4)
+        (u.touchOf {u.atJoin (M0.code p0).joinAt with pc := 4} (Instr.jump 4))), sendEvN],
       BEventForm e := by
     intro e he
     rcases List.mem_append.mp he with h | h
@@ -98,52 +98,52 @@ theorem thread_append_jump {L : List Ev} (hL : ∀ e ∈ L, BEventForm e) {u : T
       · exact Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩))
       · exact yEvForm_bform (Or.inl rfl)
   have hdom : ∀ i, (Execution.ofList (L ++ [.tick 0
-        (hw.dur (Instr.jump 3) (cellFold (hw.timingCell 0) L) (u.view (Instr.jump 3)))
-        (Instr.jump 3).readsArrival,
-      .touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L) (Instr.jump 3)
-        (u.touchOf {u.atJoin (M0.code p0).joinAt with pc := 3} (Instr.jump 3))), sendEvN])
+        (hw.dur (Instr.jump 4) (cellFold (hw.timingCell 0) L) (u.view (Instr.jump 4)))
+        (Instr.jump 4).readsArrival,
+      .touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L) (Instr.jump 4)
+        (u.touchOf {u.atJoin (M0.code p0).joinAt with pc := 4} (Instr.jump 4))), sendEvN])
       (M0.initDom p0) none).DomainAt 0 i 0 :=
     fun i => domainAt_append_bform (L := L) hL (fun e he => hforms e
       (List.mem_append_right _ he)) i
   refine Thread.silent 0 (cellFold (hw.timingCell 0) L) h0 (instr_jump_of_pc_one hpc)
-    (Silent.jump 3) (hdom _) ?_
-  refine Thread.tick (p := ⟨Instr.jump 3, u.view (Instr.jump 3),
-    u.touchOf {u.atJoin (M0.code p0).joinAt with pc := 3} (Instr.jump 3), hw.timingCell 0,
+    (Silent.jump 4) (hdom _) ?_
+  refine Thread.tick (p := ⟨Instr.jump 4, u.view (Instr.jump 4),
+    u.touchOf {u.atJoin (M0.code p0).joinAt with pc := 4} (Instr.jump 4), hw.timingCell 0,
     cellFold (hw.timingCell 0) L, false⟩) ?_ ?_ ?_ ?_
   · rfl
   · rfl
   · exact uarchAt_append_take
   have huarch1 : (Execution.ofList (L ++ [.tick 0
-        (hw.dur (Instr.jump 3) (cellFold (hw.timingCell 0) L) (u.view (Instr.jump 3)))
-        (Instr.jump 3).readsArrival,
-      .touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L) (Instr.jump 3)
-        (u.touchOf {u.atJoin (M0.code p0).joinAt with pc := 3} (Instr.jump 3))), sendEvN])
+        (hw.dur (Instr.jump 4) (cellFold (hw.timingCell 0) L) (u.view (Instr.jump 4)))
+        (Instr.jump 4).readsArrival,
+      .touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L) (Instr.jump 4)
+        (u.touchOf {u.atJoin (M0.code p0).joinAt with pc := 4} (Instr.jump 4))), sendEvN])
       (M0.initDom p0) none).uarchAt (L.length + 1) (hw.timingCell 0) =
       cellFold (hw.timingCell 0) L := by
     have h1 := uarchAt_append_add (L := L) (tail := [.tick 0
-      (hw.dur (Instr.jump 3) (cellFold (hw.timingCell 0) L) (u.view (Instr.jump 3)))
-      (Instr.jump 3).readsArrival,
-      .touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L) (Instr.jump 3)
-        (u.touchOf {u.atJoin (M0.code p0).joinAt with pc := 3} (Instr.jump 3))), sendEvN])
+      (hw.dur (Instr.jump 4) (cellFold (hw.timingCell 0) L) (u.view (Instr.jump 4)))
+      (Instr.jump 4).readsArrival,
+      .touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L) (Instr.jump 4)
+        (u.touchOf {u.atJoin (M0.code p0).joinAt with pc := 4} (Instr.jump 4))), sendEvN])
       1 (hw.timingCell 0)
     rw [h1]
-    have htake : ([.tick 0 (hw.dur (Instr.jump 3) (cellFold (hw.timingCell 0) L)
-        (u.view (Instr.jump 3))) (Instr.jump 3).readsArrival,
-      .touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L) (Instr.jump 3)
-        (u.touchOf {u.atJoin (M0.code p0).joinAt with pc := 3} (Instr.jump 3))),
+    have htake : ([.tick 0 (hw.dur (Instr.jump 4) (cellFold (hw.timingCell 0) L)
+        (u.view (Instr.jump 4))) (Instr.jump 4).readsArrival,
+      .touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L) (Instr.jump 4)
+        (u.touchOf {u.atJoin (M0.code p0).joinAt with pc := 4} (Instr.jump 4))),
       sendEvN] : List Ev).take 1 =
-        [.tick 0 (hw.dur (Instr.jump 3) (cellFold (hw.timingCell 0) L) (u.view (Instr.jump 3)))
-          (Instr.jump 3).readsArrival] := rfl
+        [.tick 0 (hw.dur (Instr.jump 4) (cellFold (hw.timingCell 0) L) (u.view (Instr.jump 4)))
+          (Instr.jump 4).readsArrival] := rfl
     rw [htake]
     exact cellFold_append_single_none rfl
-  have hu1 : BInv { {u.atJoin (M0.code p0).joinAt with pc := 3} with owed := none } := by
+  have hu1 : BInv { {u.atJoin (M0.code p0).joinAt with pc := 4} with owed := none } := by
     obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, -⟩ := hu
     refine ⟨h1, h2, h3, h4, h5, h6, h7, ?_, Or.inl ⟨rfl, Or.inl rfl⟩⟩
     simp only [TCtl.atJoin, h8, List.filter_nil]
-  have hL' : ∀ e ∈ L ++ [.tick 0 (hw.dur (Instr.jump 3) (cellFold (hw.timingCell 0) L)
-        (u.view (Instr.jump 3))) (Instr.jump 3).readsArrival,
-      .touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L) (Instr.jump 3)
-        (u.touchOf {u.atJoin (M0.code p0).joinAt with pc := 3} (Instr.jump 3)))], BEventForm e := by
+  have hL' : ∀ e ∈ L ++ [.tick 0 (hw.dur (Instr.jump 4) (cellFold (hw.timingCell 0) L)
+        (u.view (Instr.jump 4))) (Instr.jump 4).readsArrival,
+      .touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L) (Instr.jump 4)
+        (u.touchOf {u.atJoin (M0.code p0).joinAt with pc := 4} (Instr.jump 4)))], BEventForm e := by
     intro e he
     rcases List.mem_append.mp he with h | h
     · exact hforms e (List.mem_append_left _ h)
@@ -152,60 +152,60 @@ theorem thread_append_jump {L : List Ev} (hL : ∀ e ∈ L, BEventForm e) {u : T
       · exact hforms _ (List.mem_append_right _ List.mem_cons_self)
       · exact hforms _ (List.mem_append_right _ (List.mem_cons_of_mem _ List.mem_cons_self))
   have hH1 := thread_append_send (hw := hw) (L := L ++ [.tick 0
-      (hw.dur (Instr.jump 3) (cellFold (hw.timingCell 0) L) (u.view (Instr.jump 3)))
-      (Instr.jump 3).readsArrival,
-    .touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L) (Instr.jump 3)
-      (u.touchOf {u.atJoin (M0.code p0).joinAt with pc := 3} (Instr.jump 3)))]) hL' hu1 rfl rfl
-  have hList : (L ++ [.tick 0 (hw.dur (Instr.jump 3) (cellFold (hw.timingCell 0) L)
-        (u.view (Instr.jump 3))) (Instr.jump 3).readsArrival,
-      .touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L) (Instr.jump 3)
-        (u.touchOf {u.atJoin (M0.code p0).joinAt with pc := 3} (Instr.jump 3)))]) ++ [sendEvN] =
-      L ++ [.tick 0 (hw.dur (Instr.jump 3) (cellFold (hw.timingCell 0) L) (u.view (Instr.jump 3)))
-        (Instr.jump 3).readsArrival,
-      .touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L) (Instr.jump 3)
-        (u.touchOf {u.atJoin (M0.code p0).joinAt with pc := 3} (Instr.jump 3))), sendEvN] := by
+      (hw.dur (Instr.jump 4) (cellFold (hw.timingCell 0) L) (u.view (Instr.jump 4)))
+      (Instr.jump 4).readsArrival,
+    .touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L) (Instr.jump 4)
+      (u.touchOf {u.atJoin (M0.code p0).joinAt with pc := 4} (Instr.jump 4)))]) hL' hu1 rfl rfl
+  have hList : (L ++ [.tick 0 (hw.dur (Instr.jump 4) (cellFold (hw.timingCell 0) L)
+        (u.view (Instr.jump 4))) (Instr.jump 4).readsArrival,
+      .touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L) (Instr.jump 4)
+        (u.touchOf {u.atJoin (M0.code p0).joinAt with pc := 4} (Instr.jump 4)))]) ++ [sendEvN] =
+      L ++ [.tick 0 (hw.dur (Instr.jump 4) (cellFold (hw.timingCell 0) L) (u.view (Instr.jump 4)))
+        (Instr.jump 4).readsArrival,
+      .touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L) (Instr.jump 4)
+        (u.touchOf {u.atJoin (M0.code p0).joinAt with pc := 4} (Instr.jump 4))), sendEvN] := by
     exact List.append_assoc _ _ _
-  have hLen : List.length (L ++ [.tick 0 (hw.dur (Instr.jump 3) (cellFold (hw.timingCell 0) L)
-        (u.view (Instr.jump 3))) (Instr.jump 3).readsArrival,
-      .touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L) (Instr.jump 3)
-        (u.touchOf {u.atJoin (M0.code p0).joinAt with pc := 3} (Instr.jump 3)))]) =
+  have hLen : List.length (L ++ [.tick 0 (hw.dur (Instr.jump 4) (cellFold (hw.timingCell 0) L)
+        (u.view (Instr.jump 4))) (Instr.jump 4).readsArrival,
+      .touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L) (Instr.jump 4)
+        (u.touchOf {u.atJoin (M0.code p0).joinAt with pc := 4} (Instr.jump 4)))]) =
       L.length + 2 := by
     simp only [List.length_append, List.length_cons, List.length_nil]
   rw [hList, hLen] at hH1
   have hder : Thread (Execution.ofList (L ++ [.tick 0
-        (hw.dur (Instr.jump 3) (cellFold (hw.timingCell 0) L) (u.view (Instr.jump 3)))
-        (Instr.jump 3).readsArrival,
-      .touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L) (Instr.jump 3)
-        (u.touchOf {u.atJoin (M0.code p0).joinAt with pc := 3} (Instr.jump 3))), sendEvN])
-      (M0.initDom p0) none) (M0.code p0) hw 0 { {(u.atJoin (M0.code p0).joinAt) with pc := 3} with owed := some ⟨Instr.jump 3, u.view (Instr.jump 3), u.touchOf ((fun t : TCtl => {t with pc := 3}) (u.atJoin (M0.code p0).joinAt)) (Instr.jump 3), hw.timingCell 0, cellFold (hw.timingCell 0) L, true⟩ }
+        (hw.dur (Instr.jump 4) (cellFold (hw.timingCell 0) L) (u.view (Instr.jump 4)))
+        (Instr.jump 4).readsArrival,
+      .touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L) (Instr.jump 4)
+        (u.touchOf {u.atJoin (M0.code p0).joinAt with pc := 4} (Instr.jump 4))), sendEvN])
+      (M0.initDom p0) none) (M0.code p0) hw 0 { {(u.atJoin (M0.code p0).joinAt) with pc := 4} with owed := some ⟨Instr.jump 4, u.view (Instr.jump 4), u.touchOf ((fun t : TCtl => {t with pc := 4}) (u.atJoin (M0.code p0).joinAt)) (Instr.jump 4), hw.timingCell 0, cellFold (hw.timingCell 0) L, true⟩ }
       ((L.length + 1, (.touch 0 (hw.timingCell 0) (hw.touch ((Execution.ofList (L ++ [.tick 0
-        (hw.dur (Instr.jump 3) (cellFold (hw.timingCell 0) L) (u.view (Instr.jump 3)))
-        (Instr.jump 3).readsArrival,
-      .touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L) (Instr.jump 3)
-        (u.touchOf {u.atJoin (M0.code p0).joinAt with pc := 3} (Instr.jump 3))), sendEvN])
-      (M0.initDom p0) none).uarchAt (L.length + 1) (hw.timingCell 0)) (Instr.jump 3) (u.touchOf ((fun t : TCtl => {t with pc := 3}) (u.atJoin (M0.code p0).joinAt)) (Instr.jump 3))))) :: idxList (L.length + 2) [sendEvN]) :=
-    Thread.touch (t := { {(u.atJoin (M0.code p0).joinAt) with pc := 3} with owed := some ⟨Instr.jump 3, u.view (Instr.jump 3), u.touchOf ((fun t : TCtl => {t with pc := 3}) (u.atJoin (M0.code p0).joinAt)) (Instr.jump 3), hw.timingCell 0, cellFold (hw.timingCell 0) L, true⟩ }) (p := ⟨Instr.jump 3, u.view (Instr.jump 3), u.touchOf ((fun t : TCtl => {t with pc := 3}) (u.atJoin (M0.code p0).joinAt)) (Instr.jump 3), hw.timingCell 0, cellFold (hw.timingCell 0) L, true⟩) rfl rfl hH1
+        (hw.dur (Instr.jump 4) (cellFold (hw.timingCell 0) L) (u.view (Instr.jump 4)))
+        (Instr.jump 4).readsArrival,
+      .touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L) (Instr.jump 4)
+        (u.touchOf {u.atJoin (M0.code p0).joinAt with pc := 4} (Instr.jump 4))), sendEvN])
+      (M0.initDom p0) none).uarchAt (L.length + 1) (hw.timingCell 0)) (Instr.jump 4) (u.touchOf ((fun t : TCtl => {t with pc := 4}) (u.atJoin (M0.code p0).joinAt)) (Instr.jump 4))))) :: idxList (L.length + 2) [sendEvN]) :=
+    Thread.touch (t := { {(u.atJoin (M0.code p0).joinAt) with pc := 4} with owed := some ⟨Instr.jump 4, u.view (Instr.jump 4), u.touchOf ((fun t : TCtl => {t with pc := 4}) (u.atJoin (M0.code p0).joinAt)) (Instr.jump 4), hw.timingCell 0, cellFold (hw.timingCell 0) L, true⟩ }) (p := ⟨Instr.jump 4, u.view (Instr.jump 4), u.touchOf ((fun t : TCtl => {t with pc := 4}) (u.atJoin (M0.code p0).joinAt)) (Instr.jump 4), hw.timingCell 0, cellFold (hw.timingCell 0) L, true⟩) rfl rfl hH1
   have hevEq : ((L.length + 1, (.touch 0 (hw.timingCell 0) (hw.touch ((Execution.ofList (L ++ [.tick 0
-        (hw.dur (Instr.jump 3) (cellFold (hw.timingCell 0) L) (u.view (Instr.jump 3)))
-        (Instr.jump 3).readsArrival,
-      .touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L) (Instr.jump 3)
-        (u.touchOf {u.atJoin (M0.code p0).joinAt with pc := 3} (Instr.jump 3))), sendEvN])
-      (M0.initDom p0) none).uarchAt (L.length + 1) (hw.timingCell 0)) (Instr.jump 3) (u.touchOf ((fun t : TCtl => {t with pc := 3}) (u.atJoin (M0.code p0).joinAt)) (Instr.jump 3))))) :: idxList (L.length + 2) [sendEvN]) =
-      idxList (L.length + 1) [.touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L) (Instr.jump 3) (u.touchOf ((fun t : TCtl => {t with pc := 3}) (u.atJoin (M0.code p0).joinAt)) (Instr.jump 3))), sendEvN] := by
+        (hw.dur (Instr.jump 4) (cellFold (hw.timingCell 0) L) (u.view (Instr.jump 4)))
+        (Instr.jump 4).readsArrival,
+      .touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L) (Instr.jump 4)
+        (u.touchOf {u.atJoin (M0.code p0).joinAt with pc := 4} (Instr.jump 4))), sendEvN])
+      (M0.initDom p0) none).uarchAt (L.length + 1) (hw.timingCell 0)) (Instr.jump 4) (u.touchOf ((fun t : TCtl => {t with pc := 4}) (u.atJoin (M0.code p0).joinAt)) (Instr.jump 4))))) :: idxList (L.length + 2) [sendEvN]) =
+      idxList (L.length + 1) [.touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L) (Instr.jump 4) (u.touchOf ((fun t : TCtl => {t with pc := 4}) (u.atJoin (M0.code p0).joinAt)) (Instr.jump 4))), sendEvN] := by
     show ((L.length + 1, (.touch 0 (hw.timingCell 0) (hw.touch ((Execution.ofList (L ++ [.tick 0
-        (hw.dur (Instr.jump 3) (cellFold (hw.timingCell 0) L) (u.view (Instr.jump 3)))
-        (Instr.jump 3).readsArrival,
-      .touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L) (Instr.jump 3)
-        (u.touchOf {u.atJoin (M0.code p0).joinAt with pc := 3} (Instr.jump 3))), sendEvN])
-      (M0.initDom p0) none).uarchAt (L.length + 1) (hw.timingCell 0)) (Instr.jump 3) (u.touchOf ((fun t : TCtl => {t with pc := 3}) (u.atJoin (M0.code p0).joinAt)) (Instr.jump 3))))) :: idxList (L.length + 2) [sendEvN]) =
-      ((L.length + 1, (.touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L) (Instr.jump 3) (u.touchOf ((fun t : TCtl => {t with pc := 3}) (u.atJoin (M0.code p0).joinAt)) (Instr.jump 3))))) :: idxList (L.length + 2) [sendEvN])
+        (hw.dur (Instr.jump 4) (cellFold (hw.timingCell 0) L) (u.view (Instr.jump 4)))
+        (Instr.jump 4).readsArrival,
+      .touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L) (Instr.jump 4)
+        (u.touchOf {u.atJoin (M0.code p0).joinAt with pc := 4} (Instr.jump 4))), sendEvN])
+      (M0.initDom p0) none).uarchAt (L.length + 1) (hw.timingCell 0)) (Instr.jump 4) (u.touchOf ((fun t : TCtl => {t with pc := 4}) (u.atJoin (M0.code p0).joinAt)) (Instr.jump 4))))) :: idxList (L.length + 2) [sendEvN]) =
+      ((L.length + 1, (.touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L) (Instr.jump 4) (u.touchOf ((fun t : TCtl => {t with pc := 4}) (u.atJoin (M0.code p0).joinAt)) (Instr.jump 4))))) :: idxList (L.length + 2) [sendEvN])
     rw [huarch1]
   rwa [hevEq] at hder
 
 /-- From a control owing the jump's touch, its touch and the next send extend the thread. -/
 theorem thread_append_touch_jump {L : List Ev} (hL : ∀ e ∈ L, BEventForm e) {u : TCtl}
     {p : Pending} (hu : BInv u) (h0 : u.owed = some p) (htk : p.ticked = true)
-    (hpc : u.pc = 3) {hw : Hw} :
+    (hpc : u.pc = 4) {hw : Hw} :
     ∃ touchEv,
       Thread (Execution.ofList (L ++ [touchEv, sendEvN]) (M0.initDom p0) none)
           (M0.code p0) hw 0 u (idxList L.length [touchEv, sendEvN]) ∧

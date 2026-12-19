@@ -17,7 +17,7 @@ open Gabbro.Core.Ref
 open Gabbro.Core.Goal.M1.RefNamed
 
 /-!
-  The header discharge for `M1` (assignment K3-W16a): the sixteen distinct headers of
+  The header discharge for `M1` (assignment K3-W16a): the seventeen distinct headers of
   the nineteen texts, and the refuter texts whose header is none of them. A refuter
   with a foreign header is outside `L` by its header alone; the refuters with an empty
   header are discharged in `EmptyRefuters` by their length and first instruction.
@@ -113,7 +113,7 @@ theorem l_declLines_mem {x : String} (hx : x ∈ L) : declLines x ∈ lHeaders :
   rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
     rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · rw [p0_declLines]
-    exact List.mem_cons_self
+    exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self))))))))))))))))
   · rw [declLines_p_det]
     exact List.mem_cons_of_mem _ (List.mem_cons_self)
   · rw [declLines_p_fault]

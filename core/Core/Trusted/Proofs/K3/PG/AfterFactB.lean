@@ -85,13 +85,13 @@ theorem afterCtl_exists_facts {hw : Hw} (hcpu : hw.cpuFaults = false) {x : Execu
         | jump k =>
             have hdm0 : dm = 0 := hDom _ dm hdm
             subst hdm0
-            have hsucc : BInvD hw {{t.atJoin (M0.code p0).joinAt with pc := 3} with
-                owed := some ⟨Instr.jump 3, t.view (Instr.jump 3),
-                t.touchOf {t.atJoin (M0.code p0).joinAt with pc := 3} (Instr.jump 3),
+            have hsucc : BInvD hw {{t.atJoin (M0.code p0).joinAt with pc := 4} with
+                owed := some ⟨Instr.jump 4, t.view (Instr.jump 4),
+                t.touchOf {t.atJoin (M0.code p0).joinAt with pc := 4} (Instr.jump 4),
                 hw.timingCell 0, w, false⟩} :=
               bInvD_silent_jump (bInvD_atJoin ht (M0.code p0).joinAt) hpc1 rfl
             obtain ⟨u, eh, hAfter, hB, hThread, hchar, hpairEh⟩ := ih hsucc hpair
-            exact ⟨u, eh, AfterCtl.silent (hown := hown) (hins := hins) (hs := Silent.jump 3)
+            exact ⟨u, eh, AfterCtl.silent (hown := hown) (hins := hins) (hs := Silent.jump 4)
               (hdm := hdm) (hsub := hsub) hAfter, hB, hThread, hchar, hpairEh⟩
   | @emit t t' ins i e evs dm w hown hins hem hdm hsub ih =>
       intro ht hpair
@@ -101,7 +101,7 @@ theorem afterCtl_exists_facts {hw : Hw} (hcpu : hw.cpuFaults = false) {x : Execu
           have ht'eq : t' = (t.atJoin (M0.code p0).joinAt).next := by
             cases hem with
             | send q0 p0 lb ch rel auth ai hA => rfl
-          have hpcj : (t.atJoin (M0.code p0).joinAt).pc = 3 := hpc1
+          have hpcj : (t.atJoin (M0.code p0).joinAt).pc = 4 := hpc1
           have hsucc : BInvD hw {(t.atJoin (M0.code p0).joinAt).next with
               owed := some ⟨Instr.send 0 0 0 0 false none,
               t.view (Instr.send 0 0 0 0 false none),

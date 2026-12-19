@@ -63,18 +63,14 @@ theorem sessC_simage_code_none {M : CodeModel}
   rfl
 
 /-- The host contract of `p_sessC`: the generic contract. -/
-theorem pSessC_scontract {M : CodeModel} : M.scontract p_sessC = S.genericContract :=
-  Session.scontract_eq_generic_of pSessC_text.2.2.1 pSessC_text.2.2.2.2
-    (by
-      rw [pSessC_text.2.1]
-      simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false]
-      intro h
-      rcases h with h | h | h <;> exact absurd h (by decide))
-    (by
-      rw [pSessC_text.2.1]
-      simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false]
-      intro h
-      rcases h with h | h | h <;> exact absurd h (by decide))
+theorem pSessC_scontract {M : CodeModel} : M.scontract p_sessC = S.genericContract := by
+  have hf : (rowsOfText p_sessC).contains 17 = false := by
+    rw [pSessC_text.2.1]; rfl
+  have hs19 : (rowsOfText p_sessC).contains 19 = false := by
+    rw [pSessC_text.2.1]; rfl
+  simp only [CodeModel.scontract, pSessC_text.2.1, pSessC_text.2.2.1, pSessC_text.2.2.2.2,
+    S.osCatalogue, Option.getD_some, hf, hs19]
+  rfl
 
 /-- The generic host keeps the contract of `p_sessC`. -/
 theorem sessC_osOk {M : CodeModel} :
@@ -103,7 +99,7 @@ theorem sessC_hwOkS_exists {M : CodeModel} (hE : M.elaborate = elaborateText)
       (fun hc => by cases hc), (fun hc => by cases hc),
       fun i => Nat.mod_lt i (by omega), fun i j hi hj hij => ?_,
       fun hcon => ?_, fun hcon => ?_, fun hcon => ?_, fun hcon => ?_, (fun _ => rfl),
-      fun hcon => ?_, ⟨0, rfl⟩,
+      fun hcon => ?_, fun hcon => ?_, ⟨0, rfl⟩,
       fun c => ?_, rfl⟩
     · rw [hrowsS] at hi
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
@@ -144,6 +140,10 @@ theorem sessC_hwOkS_exists {M : CodeModel} (hE : M.elaborate = elaborateText)
       rcases hi' with rfl | rfl | rfl <;> omega
     · obtain ⟨i, hi, hm⟩ := hcon
       rw [hrowsS] at hi
+    · obtain ⟨i, hi, hm⟩ := hcon
+      have hi' : i ∈ ([7, 3, 18] : List Nat) := hrowsS ▸ hi
+      simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi'
+      rcases hi' with rfl | rfl | rfl <;> omega
     · constructor
       · intro hc
         cases hc
