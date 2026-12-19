@@ -232,6 +232,7 @@ theorem ofList_wellFormed_forms {evs : List Ev} {dom : Ctx → Nat} {dur : Optio
       · exact hij
       · exact hij
       · exact hij
+      · exact hij
     | trans _ _ ih1 ih2 => exact Nat.lt_trans ih1 ih2
 
 /-- An execution from a list of built events is multi-copy atomic under any outside reading. -/
