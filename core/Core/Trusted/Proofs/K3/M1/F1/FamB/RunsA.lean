@@ -13,7 +13,7 @@ open Gabbro.Core.Axiomatic
 /-!
   Machine-A classification for the sending-loop family (assignment K3-W1b): every state
   reachable from the start of a family program keeps context `0` alone started and
-  unended, at program counter `head` or `head + 1`, with every register empty and zero;
+  unended, at program counter `head`, `head + 1` or `head + 2`, with every register empty and zero;
   every step of `CStep C d h` from such a state (cpu faults off) is a send, a jump, an
   environment receive, crash, write-back or fault, a transient run, or noise -- no glitch,
   outside access, allocation, grant or share. The step classification (`cstep_f1_class`)
@@ -41,7 +41,7 @@ def f1RefInv (qlab : Nat → Nat) (s : State) : Prop :=
     context `0` at the head or after it, every other context at the head entry, and every
     control register empty and zero with no branch label open. -/
 def f1AInv (head : Nat) (qlab : Nat → Nat) (u : CSys) : Prop :=
-  f1RefInv qlab u.ref ∧ ((u.ctl 0).pc = head ∨ (u.ctl 0).pc = head + 1) ∧
+  f1RefInv qlab u.ref ∧ ((u.ctl 0).pc = head ∨ (u.ctl 0).pc = head + 1 ∨ (u.ctl 0).pc = head + 2) ∧
   (∀ c, c ≠ 0 → (u.ctl c).pc = head) ∧
   ∀ c r, (u.ctl c).reg r = 0 ∧ (u.ctl c).lab r = 0 ∧ (u.ctl c).rel r = false ∧
     (u.ctl c).cap r = noCap ∧ (u.ctl c).msg r = none ∧ (u.ctl c).capLab r = 0 ∧
@@ -63,12 +63,13 @@ def f1AllowedStep (lbl ch : Nat) (qlab : Nat → Nat) (r : Step) : Prop :=
     a transient run of context `0` standing at the head or after it, noise, or a fault. -/
 def f1EvForm (head lbl ch : Nat) (qlab : Nat → Nat) (u : CSys) (e : Option CEv) : Prop :=
   (∃ d cell w, e = some (.act 0 (some (.send 0 ⟨0, lbl, 0⟩ ch false none)) true d cell w false) ∧
-    (u.ctl 0).pc = head) ∨
-  (∃ d cell w, e = some (.act 0 none false d cell w false) ∧ (u.ctl 0).pc = head + 1) ∨
+    (u.ctl 0).pc = head + 1) ∨
+  (∃ d cell w, e = some (.act 0 none false d cell w false) ∧ (u.ctl 0).pc = head) ∨
+  (∃ d cell w, e = some (.act 0 none false d cell w false) ∧ (u.ctl 0).pc = head + 2) ∨
   (∃ m, e = some (.env (.recv 0 m)) ∧ m.label = qlab m.qid ∧ m.payload < 2 ^ 64) ∨
   e = some (.env .crash) ∨ (∃ l, e = some (.env (.writeBack l))) ∨
   (∃ pc n cell w sc ds, e = some (.spec 0 pc n cell w sc ds) ∧
-    (pc = head ∨ pc = head + 1)) ∨
+    (pc = head ∨ pc = head + 1 ∨ pc = head + 2)) ∨
   (∃ cell w, e = some (.noise cell w)) ∨
   ∃ l v, e = some (.env (.fault l v)) ∧ v < 2 ^ 64
 
@@ -203,12 +204,16 @@ theorem f1_allowed_emit {head lbl ch : Nat} {qlab : Nat → Nat} {u : CSys} {e :
     (he : @f1EvForm head lbl ch qlab u e) :
     ∀ st ∈ CEv.emit e, f1AllowedStep lbl ch qlab st := by
   intro st hst
-  rcases he with (⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨m, rfl, hl, hp⟩ | rfl |
+  rcases he with (⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ |
+    ⟨m, rfl, hl, hp⟩ | rfl |
     ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨l, v, rfl, hv⟩) <;>
     simp only [CEv.emit, Option.toList_some, Option.toList_none, List.cons_append,
       List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hst
   · rcases hst with rfl | rfl | rfl
     · exact Or.inl rfl
+    · exact Or.inr (Or.inl ⟨d, false, rfl⟩)
+    · exact Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩))
+  · rcases hst with rfl | rfl
     · exact Or.inr (Or.inl ⟨d, false, rfl⟩)
     · exact Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩))
   · rcases hst with rfl | rfl
@@ -258,7 +263,8 @@ theorem outsideStep_f1_class {d : Decl} {h : Hw} {qlab : Nat → Nat}
 theorem cstep_f1_class {C : Code} {d : Decl} {head lbl ch : Nat} {qlab : Nat → Nat} {h : Hw}
     (hc : h.cpuFaults = false)
     (hInstr : ∀ pc i, C.instr pc = some i →
-      (pc = head ∧ i = .send 0 0 lbl ch false none) ∨ (pc = head + 1 ∧ i = .jump head))
+      (pc = head ∧ i = .const 0 0) ∨ (pc = head + 1 ∧ i = .send 0 0 lbl ch false none) ∨
+        (pc = head + 2 ∧ i = .jump head))
     (hentry : ∀ c, C.entry c = head)
     (hout : ∀ c, d.outside c = false) (hqlab : ∀ q, d.qlabel q = qlab q)
     {u : CSys} (hu : f1AInv head qlab u) {e : Option CEv} {v : CSys}
@@ -276,14 +282,85 @@ theorem cstep_f1_class {C : Code} {d : Decl} {head lbl ch : Nat} {qlab : Nat →
     have hlabA : ((u.ctl 0).atJoin C).lab 0 = 0 := (haj.2.2.1 0).trans hctlLab0
     have hctlLabA : ((u.ctl 0).atJoin C).ctlLab = 0 := by
       simp only [Ctl.ctlLab, haj.2.2.2.2.2.2, List.foldl_nil]
-    obtain (⟨hpc0, rfl⟩ | ⟨hpc1, rfl⟩) := hInstr _ _ hinstr
+    obtain (⟨hpc0, rfl⟩ | ⟨hpc1, rfl⟩ | ⟨hpc2, rfl⟩) := hInstr _ _ hinstr
     · cases hexec
       refine ⟨⟨?_, ?_, ?_, ?_⟩, ?_, ?_⟩
       · exact f1RefInv_tick href _ _ false
-      · refine Or.inr ?_
+      · refine Or.inr (Or.inl ?_)
         simp only [upd, ↓reduceIte]
         show ((u.ctl 0).atJoin C).pc + 1 = head + 1
         rw [haj.1, hpc0]
+      · intro c hcne
+        simp only [upd, hcne, ↓reduceIte]
+        exact hpcOther c hcne
+      · intro c r
+        by_cases hc0' : c = 0
+        · subst hc0'
+          simp only [upd, ↓reduceIte]
+          refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+          · show upd ((u.ctl 0).atJoin C).reg 0 (0 % 2 ^ 64) r = 0
+            by_cases hr : r = 0
+            · subst hr
+              show upd ((u.ctl 0).atJoin C).reg 0 (0 % 2 ^ 64) 0 = 0
+              rw [updAtSelf]
+            · show upd ((u.ctl 0).atJoin C).reg 0 (0 % 2 ^ 64) r = 0
+              rw [updAtOther _ _ hr, haj.2.1 r]
+              exact (hctlInv 0 r).1
+          · show upd ((u.ctl 0).atJoin C).lab 0
+                (((u.ctl 0).atJoin C).ctlLab) r = 0
+            by_cases hr : r = 0
+            · subst hr
+              show upd ((u.ctl 0).atJoin C).lab 0
+                  (((u.ctl 0).atJoin C).ctlLab) 0 = 0
+              rw [updAtSelf, hctlLabA]
+            · show upd ((u.ctl 0).atJoin C).lab 0
+                  (((u.ctl 0).atJoin C).ctlLab) r = 0
+              rw [updAtOther _ _ hr, haj.2.2.1 r]
+              exact (hctlInv 0 r).2.1
+          · show upd ((u.ctl 0).atJoin C).rel 0 false r = false
+            by_cases hr : r = 0
+            · subst hr
+              show upd ((u.ctl 0).atJoin C).rel 0 false 0 = false
+              rw [updAtSelf]
+            · show upd ((u.ctl 0).atJoin C).rel 0 false r = false
+              rw [updAtOther _ _ hr, haj.2.2.2.1 r]
+              exact (hctlInv 0 r).2.2.1
+          · show ((u.ctl 0).atJoin C).cap r = noCap
+            rw [haj.2.2.2.2.1 r]
+            exact (hctlInv 0 r).2.2.2.1
+          · show ((u.ctl 0).atJoin C).msg r = none
+            rw [haj.2.2.2.2.2.1 r]
+            exact (hctlInv 0 r).2.2.2.2.1
+          · show (u.ctl 0).capLab r = 0
+            exact (hctlInv 0 r).2.2.2.2.2.1
+          · show (u.ctl 0).msgLab r = 0
+            exact (hctlInv 0 r).2.2.2.2.2.2.1
+          · show (u.ctl 0).taken r = 0
+            exact (hctlInv 0 r).2.2.2.2.2.2.2.1
+          · show ((u.ctl 0).atJoin C).ctl = []
+            exact haj.2.2.2.2.2.2
+        · simp only [upd, hc0', ↓reduceIte]
+          exact hctlInv c r
+      · refine Or.inr (Or.inl ⟨h.dur (.const 0 0) (u.uarch (h.timingCell (u.ref.dom 0)))
+            (ctlView (u.ctl 0) (.const 0 0)), h.timingCell (u.ref.dom 0),
+          h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.const 0 0)
+            (touchOf (u.ctl 0) ((((u.ctl 0).atJoin C).set 0 0
+              (((u.ctl 0).atJoin C).ctlLab)).next) (.const 0 0)), ?_, hpc0⟩)
+        simp only [visibleTo, Instr.readsArrival]
+      · refine f1_allowed_emit (head := head) (u := u) ?_
+        refine Or.inr (Or.inl ⟨h.dur (.const 0 0) (u.uarch (h.timingCell (u.ref.dom 0)))
+            (ctlView (u.ctl 0) (.const 0 0)), h.timingCell (u.ref.dom 0),
+          h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.const 0 0)
+            (touchOf (u.ctl 0) ((((u.ctl 0).atJoin C).set 0 0
+              (((u.ctl 0).atJoin C).ctlLab)).next) (.const 0 0)), ?_, hpc0⟩)
+        simp only [visibleTo, Instr.readsArrival]
+    · cases hexec
+      refine ⟨⟨?_, ?_, ?_, ?_⟩, ?_, ?_⟩
+      · exact f1RefInv_tick href _ _ false
+      · refine Or.inr (Or.inr ?_)
+        simp only [upd, ↓reduceIte]
+        show ((u.ctl 0).atJoin C).pc + 1 = head + 2
+        rw [haj.1, hpc1]
       · intro c hcne
         simp only [upd, hcne, ↓reduceIte]
         exact hpcOther c hcne
@@ -321,7 +398,7 @@ theorem cstep_f1_class {C : Code} {d : Decl} {head lbl ch : Nat} {qlab : Nat →
             (ctlView (u.ctl 0) (.send 0 0 lbl ch false none)), h.timingCell (u.ref.dom 0),
           h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.send 0 0 lbl ch false none)
             (touchOf (u.ctl 0) (((u.ctl 0).atJoin C).next)
-              (.send 0 0 lbl ch false none)), ?_, hpc0⟩
+              (.send 0 0 lbl ch false none)), ?_, hpc1⟩
         simp only [hregA, hlabA, hctlLabA, Bool.false_and, ↓reduceIte, joinLabel, Nat.or_zero,
           authMsg, visibleTo, Bool.false_eq_true, ite_false, Instr.readsArrival]
       · refine f1_allowed_emit (head := head) (u := u) ?_
@@ -329,7 +406,7 @@ theorem cstep_f1_class {C : Code} {d : Decl} {head lbl ch : Nat} {qlab : Nat →
             (ctlView (u.ctl 0) (.send 0 0 lbl ch false none)), h.timingCell (u.ref.dom 0),
           h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.send 0 0 lbl ch false none)
             (touchOf (u.ctl 0) (((u.ctl 0).atJoin C).next)
-              (.send 0 0 lbl ch false none)), ?_, hpc0⟩
+              (.send 0 0 lbl ch false none)), ?_, hpc1⟩
         simp only [hregA, hlabA, hctlLabA, Bool.false_and, ↓reduceIte, joinLabel, Nat.or_zero,
           authMsg, visibleTo, Bool.false_eq_true, ite_false, Instr.readsArrival]
     · cases hexec
@@ -370,26 +447,26 @@ theorem cstep_f1_class {C : Code} {d : Decl} {head lbl ch : Nat} {qlab : Nat →
             exact haj.2.2.2.2.2.2
         · simp only [upd, hc0', ↓reduceIte]
           exact hctlInv c r
-      · refine Or.inr (Or.inl ⟨h.dur (.jump head) (u.uarch (h.timingCell (u.ref.dom 0)))
+      · refine Or.inr (Or.inr (Or.inl ⟨h.dur (.jump head) (u.uarch (h.timingCell (u.ref.dom 0)))
             (ctlView (u.ctl 0) (.jump head)), h.timingCell (u.ref.dom 0),
           h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.jump head)
             (touchOf (u.ctl 0) ({ ((u.ctl 0).atJoin C) with pc := head }) (.jump head)),
-          ?_, hpc1⟩)
+          ?_, hpc2⟩))
         simp only [visibleTo, Instr.readsArrival]
       · refine f1_allowed_emit (head := head) (u := u) ?_
-        refine Or.inr (Or.inl ⟨h.dur (.jump head) (u.uarch (h.timingCell (u.ref.dom 0)))
+        refine Or.inr (Or.inr (Or.inl ⟨h.dur (.jump head) (u.uarch (h.timingCell (u.ref.dom 0)))
             (ctlView (u.ctl 0) (.jump head)), h.timingCell (u.ref.dom 0),
           h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.jump head)
             (touchOf (u.ctl 0) ({ ((u.ctl 0).atJoin C) with pc := head }) (.jump head)),
-          ?_, hpc1⟩)
+          ?_, hpc2⟩))
         simp only [visibleTo, Instr.readsArrival]
   | env houtStep =>
     rcases outsideStep_f1_class hout hqlab href houtStep with (⟨c, m, rfl, hc0, hl, hp⟩ | rfl | ⟨l, rfl⟩ | ⟨l, v, rfl, hv⟩)
     · subst hc0
       refine ⟨⟨f1RefInv_recv href hl hp, hpcInv, hpcOther, hctlInv⟩, ?_, ?_⟩
-      · refine Or.inr (Or.inr (Or.inl ⟨m, rfl, hl, hp⟩))
+      · refine Or.inr (Or.inr (Or.inr (Or.inl ⟨m, rfl, hl, hp⟩)))
       · refine f1_allowed_emit (head := head) (u := u) ?_
-        refine Or.inr (Or.inr (Or.inl ⟨m, rfl, hl, hp⟩))
+        refine Or.inr (Or.inr (Or.inr (Or.inl ⟨m, rfl, hl, hp⟩)))
     · refine ⟨⟨f1RefInv_crash href, ?_, ?_, ?_⟩, ?_, ?_⟩
       · refine Or.inl ?_
         show (Ctl.init C 0).pc = head
@@ -399,28 +476,28 @@ theorem cstep_f1_class {C : Code} {d : Decl} {head lbl ch : Nat} {qlab : Nat →
         simp only [Ctl.init, hentry]
       · intro c r
         refine ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-      · refine Or.inr (Or.inr (Or.inr (Or.inl rfl)))
+      · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))
       · refine f1_allowed_emit (head := head) (u := u) ?_
-        refine Or.inr (Or.inr (Or.inr (Or.inl rfl)))
+        refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))
     · refine ⟨⟨f1RefInv_writeBack href l, hpcInv, hpcOther, hctlInv⟩, ?_, ?_⟩
-      · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩))))
+      · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩)))))
       · refine f1_allowed_emit (head := head) (u := u) ?_
-        refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩))))
+        refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩)))))
     · refine ⟨⟨f1RefInv_fault href l v, hpcInv, hpcOther, hctlInv⟩, ?_, ?_⟩
-      · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨l, v, rfl, hv⟩))))))
+      · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨l, v, rfl, hv⟩))))))))
       · refine f1_allowed_emit (head := head) (u := u) ?_
-        refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨l, v, rfl, hv⟩))))))
+        refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨l, v, rfl, hv⟩))))))))
   | spec hfin hout hstarted hended hpcEq hwin htrans =>
     have hc0 := f1_ctx_eq_zero ⟨href, hpcInv, hpcOther, hctlInv⟩ hstarted
     subst hc0
     rename_i pcS nS wS dsS scS
     refine ⟨⟨?_, hpcInv, hpcOther, hctlInv⟩, ?_, ?_⟩
     · exact f1RefInv_spec href 0 pcS nS (h.timingCell (u.ref.dom 0)) wS scS dsS
-    · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨pcS, nS, h.timingCell (u.ref.dom 0),
-        wS, scS, dsS, rfl, hpcEq.symm ▸ hpcInv⟩)))))
+    · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨pcS, nS, h.timingCell (u.ref.dom 0),
+        wS, scS, dsS, rfl, hpcEq.symm ▸ hpcInv⟩))))))
     · refine f1_allowed_emit (head := head) (u := u) ?_
-      refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨pcS, nS, h.timingCell (u.ref.dom 0),
-        wS, scS, dsS, rfl, hpcEq.symm ▸ hpcInv⟩)))))
+      refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨pcS, nS, h.timingCell (u.ref.dom 0),
+        wS, scS, dsS, rfl, hpcEq.symm ▸ hpcInv⟩))))))
   | noise htouches =>
     refine ⟨⟨href, hpcInv, hpcOther, hctlInv⟩, ?_, ?_⟩
     · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩))))))
@@ -436,7 +513,8 @@ theorem cstep_f1_class {C : Code} {d : Decl} {head lbl ch : Nat} {qlab : Nat →
 theorem f1_a_class {C : Code} {d : Decl} {head lbl ch : Nat} {qlab : Nat → Nat} {h : Hw}
     (hc : h.cpuFaults = false)
     (hInstr : ∀ pc i, C.instr pc = some i →
-      (pc = head ∧ i = .send 0 0 lbl ch false none) ∨ (pc = head + 1 ∧ i = .jump head))
+      (pc = head ∧ i = .const 0 0) ∨ (pc = head + 1 ∧ i = .send 0 0 lbl ch false none) ∨
+        (pc = head + 2 ∧ i = .jump head))
     (hentry : ∀ c, C.entry c = head)
     (hout : ∀ c, d.outside c = false) (hqlab : ∀ q, d.qlabel q = qlab q) :
     ∀ {s : CSys} {es : List (Option CEv)} {u : CSys}, f1AInv head qlab s →
