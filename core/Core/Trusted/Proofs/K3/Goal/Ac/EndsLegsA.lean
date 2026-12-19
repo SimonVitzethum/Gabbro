@@ -23,7 +23,7 @@ theorem ends_memorySafe_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
       obtain ⟨hinv, hev, -⟩ := ends_class_free hf hc hu hstep
       refine ⟨hinv, ?_⟩
       rcases hev with (⟨q, d, cell, w, vv, rd, rfl, -, -⟩ | ⟨q, d, cell, w, vv, rd, rfl, -, -⟩ |
-        ⟨d, cell, w, vv, rd, rfl⟩ | ⟨d, cell, w, vv, rd, rfl, -⟩ | ⟨m, rfl, -, -⟩ | rfl |
+        ⟨d, cell, w, vv, rd, rfl⟩ | ⟨d, cell, w, vv, rd, shp, rfl, -⟩ | ⟨m, rfl, -, -⟩ | rfl |
         ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩)
       · have hemit : CEv.emit (some (.act 0 (some (.ask 0 q)) vv d cell w rd)) =
             [.ask 0 q, .tick 0 d rd, .touch 0 cell w] := rfl
@@ -82,7 +82,7 @@ theorem ends_askOnce_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults 
       obtain ⟨_, _, _, _, q, _, _, hask0, hask1, _, _⟩ := hu
       refine ⟨hinv, ?_⟩
       rcases hev with (⟨q, d, cell, w, vv, rd, rfl, hpc, -⟩ | ⟨q, d, cell, w, vv, rd, rfl, -, -⟩ |
-        ⟨d, cell, w, vv, rd, rfl⟩ | ⟨d, cell, w, vv, rd, rfl, -⟩ | ⟨m, rfl, -, -⟩ | rfl |
+        ⟨d, cell, w, vv, rd, rfl⟩ | ⟨d, cell, w, vv, rd, shp, rfl, -⟩ | ⟨m, rfl, -, -⟩ | rfl |
         ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩)
       · have hemit : CEv.emit (some (.act 0 (some (.ask 0 q)) vv d cell w rd)) =
             [.ask 0 q, .tick 0 d rd, .touch 0 cell w] := rfl
@@ -142,7 +142,7 @@ theorem ends_askProv_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults 
       obtain ⟨_, _, _, _, q, _, _, hask0, hask1, _, _⟩ := hu
       refine ⟨hinv, ?_⟩
       rcases hev with (⟨q, d, cell, w, vv, rd, rfl, hpc, -⟩ | ⟨q, d, cell, w, vv, rd, rfl, -, -⟩ |
-        ⟨d, cell, w, vv, rd, rfl⟩ | ⟨d, cell, w, vv, rd, rfl, -⟩ | ⟨m, rfl, -, -⟩ | rfl |
+        ⟨d, cell, w, vv, rd, rfl⟩ | ⟨d, cell, w, vv, rd, shp, rfl, -⟩ | ⟨m, rfl, -, -⟩ | rfl |
         ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩)
       · have hemit : CEv.emit (some (.act 0 (some (.ask 0 q)) vv d cell w rd)) =
             [.ask 0 q, .tick 0 d rd, .touch 0 cell w] := rfl
@@ -204,7 +204,7 @@ theorem ends_leakFree_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults
         hcore
       refine ⟨hinv, ?_⟩
       rcases hev with (⟨q, d, cell, w, vv, rd, rfl, -, -⟩ | ⟨q, d, cell, w, vv, rd, rfl, -, -⟩ |
-        ⟨d, cell, w, vv, rd, rfl⟩ | ⟨d, cell, w, vv, rd, rfl, -⟩ | ⟨m, rfl, -, -⟩ | rfl |
+        ⟨d, cell, w, vv, rd, rfl⟩ | ⟨d, cell, w, vv, rd, shp, rfl, -⟩ | ⟨m, rfl, -, -⟩ | rfl |
         ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩)
       · have hemit : CEv.emit (some (.act 0 (some (.ask 0 q)) vv d cell w rd)) =
             [.ask 0 q, .tick 0 d rd, .touch 0 cell w] := rfl
