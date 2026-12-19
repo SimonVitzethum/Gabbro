@@ -115,11 +115,11 @@ theorem ref10_setup {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p
     simp only [List.mem_cons, List.mem_singleton, List.mem_nil_iff, or_false] at hd
     rcases hd with rfl | rfl <;> cases h
   have hrowsText : rowsOfText (rText [.outside 1 0, .switch 20010 20010]) = [] := by
-    show rowsOfText (printTextOf [.outside 1 0, .switch 20010 20010] [p0Send]) = []
+    show rowsOfText (printTextOf [.outside 1 0, .switch 20010 20010] [p0Send, .stop]) = []
     rw [rowsOfText_printTextOf hprint rText_textOk (rText_ne _)]
     simp only [List.filterMap_cons, List.filterMap_nil]
   have hfaults : (Decl.ofText (rText [.outside 1 0, .switch 20010 20010])).faults = none := by
-    show (Decl.ofText (printTextOf [.outside 1 0, .switch 20010 20010] [p0Send])).faults = none
+    show (Decl.ofText (printTextOf [.outside 1 0, .switch 20010 20010] [p0Send, .stop])).faults = none
     rw [decl_faults_printTextOf hprint rText_textOk (rText_ne _)]
     simp only [List.foldl_cons, List.foldl_nil]
   have hrows : M.rowsOfS (rText [.outside 1 0, .switch 20010 20010]) = [] := by
@@ -181,7 +181,7 @@ theorem ref10_setup {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p
         simp only [h, Option.bind_some, hmem2 q hq]
   have houtside1 : (M.simage (rText [.outside 1 0, .switch 20010 20010])).decl.outside 1 = true := by
     have h1 : (Decl.ofText (rText [.outside 1 0, .switch 20010 20010])).outside 1 = true := by
-      show (Decl.ofText (printTextOf [.outside 1 0, .switch 20010 20010] [p0Send])).outside 1 = true
+      show (Decl.ofText (printTextOf [.outside 1 0, .switch 20010 20010] [p0Send, .stop])).outside 1 = true
       rw [decl_outside_printTextOf hprint rText_textOk (rText_ne _)]
       rfl
     exact h1

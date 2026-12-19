@@ -56,11 +56,11 @@ theorem ref232_25 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     simp only [List.mem_cons, List.mem_singleton, List.mem_nil_iff, or_false] at hd
     rcases hd with rfl | rfl <;> cases h
   have hrowsText : rowsOfText (rText [.faults 1 none, .switch 10025 10025]) = [] := by
-    show rowsOfText (printTextOf [.faults 1 none, .switch 10025 10025] [p0Send]) = []
+    show rowsOfText (printTextOf [.faults 1 none, .switch 10025 10025] [p0Send, .stop]) = []
     rw [rowsOfText_printTextOf hprint rText_textOk (rText_ne _)]
     simp only [List.filterMap_cons, List.filterMap_nil]
   have hfaults : (Decl.ofText (rText [.faults 1 none, .switch 10025 10025])).faults = some (1, none) := by
-    show (Decl.ofText (printTextOf [.faults 1 none, .switch 10025 10025] [p0Send])).faults = some (1, none)
+    show (Decl.ofText (printTextOf [.faults 1 none, .switch 10025 10025] [p0Send, .stop])).faults = some (1, none)
     rw [decl_faults_printTextOf hprint rText_textOk (rText_ne _)]
     simp only [List.foldl_cons, List.foldl_nil]
   have hne : ¬ ((some (1, none) : Option (Nat × Option Nat)) = none) := by
