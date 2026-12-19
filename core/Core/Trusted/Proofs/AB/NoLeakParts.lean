@@ -243,17 +243,17 @@ theorem gives_noCrash {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     ⟨h0, hes, hb0, hg0, _⟩ | ⟨c'', hs, hes, _, hmem⟩
   · rcases hcr with ⟨c0, du0, ly0, shp0, hea⟩ | ⟨c0, du0, ly0, shp0, cv0, hea⟩
     · rw [hb, hg] at hes
-      exact reading_freshGen _ run dom a s _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+      exact reading_freshGen _ run dom a s _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
         (fun _ => 0) (fun _ => 0) (by omega) (Or.inl hea) (Or.inl hes)
     · rw [hb, hg] at hes
-      exact reading_freshGen _ run dom a s _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+      exact reading_freshGen _ run dom a s _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
         cv0 (fun _ => 0) (by omega) (Or.inr hea) (Or.inl hes)
   · rcases hcr with ⟨c0, du0, ly0, shp0, hea⟩ | ⟨c0, du0, ly0, shp0, cv0, hea⟩
     · rw [hb, hg] at hes
-      exact reading_freshGen _ run dom a s _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+      exact reading_freshGen _ run dom a s _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
         (fun _ => 0) content (by omega) (Or.inl hea) (Or.inr hes)
     · rw [hb, hg] at hes
-      exact reading_freshGen _ run dom a s _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+      exact reading_freshGen _ run dom a s _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
         cv0 content (by omega) (Or.inr hea) (Or.inr hes)
   · obtain ⟨cap', a'', _, hrs, hcap'⟩ := run_grant_of hes
     refine noCrash_of_use hR hrs rfl (a := a) (size := size) (o := o) (lb := lb) (kd := kd) (p := p) ?_ ⟨f, hfB, hf1, hf2⟩
