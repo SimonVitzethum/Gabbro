@@ -72,7 +72,7 @@ def v7 : String := printTextOf v7D [Stmt.stop]
 theorem v7D_declPrintable : ∀ d ∈ v7D, DeclPrintable d := by
   intro d hd
   simp only [v7D, List.mem_cons, List.not_mem_nil, or_false] at hd
-  rcases hd with rfl | rfl <;> exact True.intro
+  rcases hd with rfl | rfl | rfl <;> exact True.intro
 
 theorem v7_ne : v7D.length + [Stmt.stop].length ≠ 0 := stop_ne
 

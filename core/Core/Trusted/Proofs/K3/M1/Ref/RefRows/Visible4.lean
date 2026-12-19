@@ -32,7 +32,7 @@ def v23 : String := printTextOf v23D v23S
 theorem v23D_declPrintable : ∀ d ∈ v23D, DeclPrintable d := by
   intro d hd
   simp only [v23D, List.mem_cons, List.not_mem_nil, or_false] at hd
-  rcases hd with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> exact True.intro
+  rcases hd with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> exact True.intro
 
 theorem v23_textOk : ∀ s ∈ v23S, StmtTextOk s := by
   intro s hs

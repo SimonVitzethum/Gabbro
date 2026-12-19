@@ -364,7 +364,11 @@ theorem k3m1_spawnjoin_aGuarantees {M : CodeModel} (hE : M.elaborate = elaborate
         ⟨ri, l, c₂, v₂, e₂, a₂, d₂, -, -, hj, -, -, -, -⟩ |
         ⟨ri, rj, l, hi, -, hw, -, -, -, -⟩ | ⟨c, a, b, d, e', hi, -, -, -, -⟩ |
         ⟨c, key, n, p, al, d, e', hi, -, -, -, -⟩ |
-        ⟨ri, l, c', e', -, -, hj, -, -, -, -⟩)
+        ⟨ri, l, c', e', -, -, hj, -, -, -, -⟩ |
+        ⟨_, _, _, _, _, _, _, _, _, hi, _, _, _, _, _, _, _⟩ |
+        ⟨_, _, _, _, _, _, _, _, _, _, hj, _, _, _, _, _, _⟩ |
+        ⟨_, _, _, _, _, _, hj, _, _, _, _⟩ |
+        ⟨_, _, _, _, _, _, _, hj, _, _, _, _, _, _⟩)
       · exact sj_allowed_ne_access (hallowed _ (List.mem_of_getElem? hi)) rfl
       · exact sj_allowed_bind_capUsed_false hallowed hu
       · exact sj_allowed_ne_wrap (hallowed _ (List.mem_of_getElem? hi)) rfl
@@ -373,6 +377,10 @@ theorem k3m1_spawnjoin_aGuarantees {M : CodeModel} (hE : M.elaborate = elaborate
       · exact sj_allowed_not_writesMem (hallowed _ (List.mem_of_getElem? hi)) hw
       · exact sj_allowed_ne_ctEq (hallowed _ (List.mem_of_getElem? hi)) rfl
       · exact sj_allowed_ne_crypto (hallowed _ (List.mem_of_getElem? hi)) rfl
+      · exact sj_allowed_ne_erase (hallowed _ (List.mem_of_getElem? hj)) rfl
+      · exact sj_allowed_ne_access (hallowed _ (List.mem_of_getElem? hi)) rfl
+      · exact sj_allowed_ne_access (hallowed _ (List.mem_of_getElem? hj)) rfl
+      · exact sj_allowed_ne_erase (hallowed _ (List.mem_of_getElem? hj)) rfl
       · exact sj_allowed_ne_erase (hallowed _ (List.mem_of_getElem? hj)) rfl
     · intro d b hb
       change (Decl.ofText p_spawnjoin).budget d = some b at hb
