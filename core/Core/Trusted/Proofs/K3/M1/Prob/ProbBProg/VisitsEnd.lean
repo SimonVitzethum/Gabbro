@@ -308,6 +308,25 @@ theorem thread_exists_visits_end {x : Execution} {code : Code} {hw : Hw}
       · exact Or.inl ⟨m, hm⟩
       · exact Or.inr (Or.inl (by rw [hm, view_eq_of_ctlEqCore heq.1]))
       · exact Or.inr (Or.inr (by rw [hm, touchOf_eq_of_ctlEqCore heq.1 heq.1]))
+    have hctlLabEq : (t0.atJoin code.joinAt).ctlLab = (t.atJoin code.joinAt).ctlLab := by
+      apply ctlLab_eq_of_ctlRelT
+      obtain ⟨hcore, hlab, hmsgLab, l, la, lb, ha, hb, hla, hlb⟩ := heq
+      refine ⟨hcore, hlab, hmsgLab, l.filter (fun e => code.joinAt e.2 != some t0.pc),
+        la.filter (fun e => code.joinAt e.2 != some t0.pc),
+        lb.filter (fun e => code.joinAt e.2 != some t0.pc), ?_, ?_, ?_, ?_⟩
+      · show (t0.atJoin code.joinAt).ctl =
+          l.filter (fun e => code.joinAt e.2 != some t0.pc) ++
+            la.filter (fun e => code.joinAt e.2 != some t0.pc)
+        simp only [TCtl.atJoin, ha, List.filter_append]
+      · show (t.atJoin code.joinAt).ctl =
+          l.filter (fun e => code.joinAt e.2 != some t0.pc) ++
+            lb.filter (fun e => code.joinAt e.2 != some t0.pc)
+        simp only [TCtl.atJoin, hb, List.filter_append, ← hpc]
+      · intro e he
+        exact hla e (List.mem_filter.mp he).1
+      · intro e he
+        exact hlb e (List.mem_filter.mp he).1
+    rw [← hctlLabEq]
     refine ⟨u, Visits.stopCrash dm (by rw [howned]; exact hown)
       (by rw [hpc]; exact hinstr) hdom htail0 hvis, huInv, fun hnc => ?_⟩
     exact (hnc (k, .crash) (List.mem_cons_of_mem _
