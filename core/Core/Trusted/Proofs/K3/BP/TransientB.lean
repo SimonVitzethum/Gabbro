@@ -258,7 +258,7 @@ theorem transientB_det_p0 {x x' : Execution} {hw : Hw} {c i : Nat}
 /-- The phase of a control owing an unticked instruction: the send's at `1`, the jump's at `0`. -/
 theorem bPhase_tick_pre {hw : Hw} {t : TCtl} {p : Pending} (ht : BInvD hw t)
     (h0 : t.owed = some p) (htk : p.ticked = false) :
-    (bPhase t = 2 ∧ t.pc = 4) ∨ (bPhase t = 4 ∧ t.pc = 5) := by
+    (bPhase t = 2 ∧ t.pc = 5) ∨ (bPhase t = 4 ∧ t.pc = 4) := by
   rcases bInvD_phase ht with h | h | h | h | h | h
   · obtain ⟨-, -, h0'⟩ := h
     rw [h0] at h0'
@@ -282,7 +282,7 @@ theorem bPhase_tick_pre {hw : Hw} {t : TCtl} {p : Pending} (ht : BInvD hw t)
 /-- The phase of a control owing a ticked instruction: the send's at `1`, the jump's at `0`. -/
 theorem bPhase_touch_pre {hw : Hw} {t : TCtl} {p : Pending} (ht : BInvD hw t)
     (h0 : t.owed = some p) (htk : p.ticked = true) :
-    (bPhase t = 3 ∧ t.pc = 4) ∨ (bPhase t = 5 ∧ t.pc = 5) := by
+    (bPhase t = 3 ∧ t.pc = 5) ∨ (bPhase t = 5 ∧ t.pc = 4) := by
   rcases bInvD_phase ht with h | h | h | h | h | h
   · obtain ⟨-, -, h0'⟩ := h
     rw [h0] at h0'
