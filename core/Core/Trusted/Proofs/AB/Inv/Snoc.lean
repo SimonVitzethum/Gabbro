@@ -120,7 +120,7 @@ theorem drainedAt_snoc {evs : List Ev} {e : Ev} {u : Nat} (hu : u < evs.length) 
     | drainDev l' =>
       dsimp only
       congr 1
-      apply List.any_congr
+      refine List.any_congr rfl ?_
       intro w hw
       rw [List.mem_range] at hw
       rw [get_snoc_lt (hw.trans hu)]
@@ -131,11 +131,11 @@ theorem drainedAt_snoc {evs : List Ev} {e : Ev} {u : Nat} (hu : u < evs.length) 
         | devWrite h ee =>
           congr 1
           congr 1
-          · apply List.all_congr
+          · refine List.all_congr rfl ?_
             intro w' hw'
             rw [List.mem_range] at hw'
             rw [get_snoc_lt (hw'.trans hu)]
-          · apply List.all_congr
+          · refine List.all_congr rfl ?_
             intro k hk
             rw [List.mem_range] at hk
             unfold consumesAt
