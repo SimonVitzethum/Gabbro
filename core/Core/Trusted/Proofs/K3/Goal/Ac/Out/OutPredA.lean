@@ -298,7 +298,7 @@ theorem outStepPred_event {hw : Hw} (hpw : hw.pageWords ≠ 0)
       rw [hstate]
       intro hh
       cases hh
-    have hcap12 : ∀ cap : Cap, (Step.revoke 0 ⟨b, g, true⟩).capUsed =
+    have hcap12 : ∀ cap : Cap, (Step.revoke 0 ⟨b, g, true⟩ shp).capUsed =
         some cap → cap.loc ∈ u.ref.sinceStart ∧ ∃ cell, u.ref.cells cap.loc =
           some cell ∧ cell.gen = cap.gen := by
       intro cap hcap
@@ -401,7 +401,7 @@ theorem outStepPred_event {hw : Hw} (hpw : hw.pageWords ≠ 0)
       hu.1
     exact Gabbro.Core.Goal.M1.Inout.allSteps_cons ⟨True.intro, True.intro, True.intro,
       True.intro, True.intro, True.intro, True.intro, out_decl_device_false 0,
-      Or.inr rfl, True.intro,
+      Or.inr ⟨_, rfl⟩, True.intro,
       ⟨fun l r => (by rw [hlocksf l]; intro hh; cases hh), fun l => hticketf 0 l⟩,
       fun hout1 cap hcap => (by simp only [Step.ctx] at hout1; rw [pOut_decl.1] at hout1; cases hout1),
       fun _ _ _ _ _ _ _ _ _ _ _ _ _ hd => (by rw [pOut_text.2.2.2.2] at hd; cases hd)⟩
