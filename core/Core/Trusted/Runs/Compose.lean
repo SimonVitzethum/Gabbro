@@ -292,7 +292,11 @@ def SystemKept (codes : Nat → Code) (decls : Nat → Decl) (hws : Nat → Hw) 
           ExpectedSend w codes state label t₀ t k j c m →
           (∀ s, t ≤ s → label s k ≠ some (.env .crash)) ∧
           (∀ s, t + 1 ≤ s →
-            (state (s + 1)).2.count (k, j, c, m) < (state s).2.count (k, j, c, m) →
+            (state (s + 1)).2.count (k, j, c, m) ≤
+              (state (t + 1)).2.count (k, j, c, m) - 1 - (state t).2.count (k, j, c, m) →
+            (∀ s', t + 1 ≤ s' → s' < s →
+              (state (t + 1)).2.count (k, j, c, m) - 1 - (state t).2.count (k, j, c, m) <
+                (state (s' + 1)).2.count (k, j, c, m)) →
             ∃ m', label s j = some (.env (.recv c m')) ∧ m'.qid = m.qid ∧
               m'.payload = m.payload ∧ (state (s + 1)).2 = (state s).2.erase (k, j, c, m))) ∧
         ∀ p ∈ g,

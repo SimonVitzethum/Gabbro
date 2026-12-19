@@ -134,17 +134,23 @@ def FaultsMasked (img : SImage) (os : Os) (hw : SHw) : Prop :=
 
 /-- A link: channel `ch₁` of program `a` joined to channel `ch₂` of program `b`, with the wire
     contexts: `c₂` is the context of `b` the wire names for messages `a` sends (as `Wire.dst` on
-    A and B), and `c₁` the context of `a` for messages `b` sends. -/
+    A and B), and `c₁` the context of `a` for messages `b` sends. Both are required fields, named
+    by every wiring, never inherited defaults: a wiring that names a context no thread stands in
+    simply leaves that context's receipts forgeable (the goal quantifies over all wirings, so an
+    uncoupled context choice only makes more receipts forgeable and is safe; no coupling premise
+    is put on `DualLink`/`CallersBelow`, which would weaken the leg). -/
 structure SLink where
   a : Nat
   ch₁ : Nat
   b : Nat
   ch₂ : Nat
-  c₁ : Nat := 0
-  c₂ : Nat := 0
+  c₁ : Nat
+  c₂ : Nat
 
 /-- The wire context of link end `e` of link `l`: the context of the receiving program the wire
-    names for this direction (`c₂` for sends from `l.a`, `c₁` for sends from `l.b`). -/
+    names for this direction (`c₂` for sends from `l.a`, `c₁` for sends from `l.b`). Under
+    `DualLink` the two ends are distinct (the same channel with `side` and `!side` is
+    contradictory), so direction recognition by `(e.1, e.2.1)` is unambiguous there. -/
 def SLink.dstOf (l : SLink) (e : Nat × Nat × Nat × Nat) : Nat :=
   if e.1 = l.a ∧ e.2.1 = l.ch₁ then l.c₂ else l.c₁
 
@@ -272,26 +278,25 @@ def WaitsOnS (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (w :
     ∃ lk ∈ w, ∃ e ∈ lk.ends, e.1 = k ∧ e.2.1 = q ∧ e.2.2.1 = k' ∧
       ∀ i v, SendsOn (imgs k') (trs k') i e.2.2.2 v → (dlv k' i).isSome
 
-/-- Thread `t` of program `k` waits on channel `q` at the end of the traces, standing in context
-    `c`: `WaitsOnS` with the waiting channel and the wire context named (its thread stands in
-    context `c`, the link's `dstOf` for this direction). -/
+/-- Thread `t` of program `k` stands at the input of channel `q`, the receiving channel of link
+    end `e` from `k'` (whether or not every send of `k'` has arrived: a lost send stays expected).
+    On S any thread of the receiving program may take an input on the channel; the wire context
+    (`SLink.dstOf`) decides only which receipts are authentic (`SysRun`), not who awaits. -/
 def WaitsOnSQ (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (w : List SLink)
-    (trs : Nat → STrace) (k k' t c q : Nat) (lk : SLink) (e : Nat × Nat × Nat × Nat) : Prop :=
+    (trs : Nat → STrace) (k k' t q : Nat) (lk : SLink) (e : Nat × Nat × Nat × Nat) : Prop :=
   ∃ th, AtEndS imgs oss hws trs k t th ∧ th.done = false ∧
     (imgs k).code th.rip = some .syscall ∧ (imgs k).io.input (th.reg .rax) th.args = some q ∧
-    (imgs k).decl.ctxOf th.entry = some c ∧ lk ∈ w ∧ e ∈ lk.ends ∧ e.1 = k' ∧ e.2.1 = q ∧
-    e.2.2.1 = k ∧ c = lk.dstOf e
+    lk ∈ w ∧ e ∈ lk.ends ∧ e.1 = k' ∧ e.2.2.1 = k ∧ e.2.2.2 = q
 
-/-- A send on link end `e` of link `lk` at step `i` of chain step `t` is *expected* by a waiting
-    thread of the receiving program from `t₀` on if at some chain step `t' ≥ t₀` that thread
-    waits (`WaitsOnSQ`) on the receiving channel of `e` at the wire context of `e`. Eternal
-    waiting is excused only through such an expected send (its loss, or a crash of its sender
-    from the sending on) or a crash of a group member from `t₀` on -- never through a loss or
-    crash elsewhere. -/
+/-- A send on link end `e` of link `lk` at step `i` of chain step `t` is *expected* by waiting
+    thread `kt` of the receiving program from `t₀` on if at some chain step `t' ≥ t₀` that thread
+    waits (`WaitsOnSQ`) on the receiving channel of `e`. Eternal waiting is excused only through
+    such an expected send (its loss, or a crash of its sender from the sending on) or a crash of
+    a group member from `t₀` on -- never through a loss or crash elsewhere. -/
 def ExpectedSendS (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (w : List SLink)
-    (trs : Nat → Nat → STrace) (t₀ t i : Nat) (lk : SLink) (e : Nat × Nat × Nat × Nat) (v : Nat) : Prop :=
+    (trs : Nat → Nat → STrace) (t₀ t i : Nat) (lk : SLink) (e : Nat × Nat × Nat × Nat) (v kt : Nat) : Prop :=
   lk ∈ w ∧ e ∈ lk.ends ∧ SendsOn (imgs e.1) (trs t e.1) i e.2.1 v ∧
-  ∃ t' kt, t₀ ≤ t' ∧ WaitsOnSQ imgs oss hws w (trs t') e.2.2.1 e.1 kt (lk.dstOf e) e.2.2.2 lk e
+  ∃ t', t₀ ≤ t' ∧ WaitsOnSQ imgs oss hws w (trs t') e.2.2.1 e.1 kt e.2.2.2 lk e
 
 /-- An infinite chain of system runs: each is a system run, and from one to the next exactly one program's
     trace grows by one step while the others stay and every delivery stays. -/
@@ -378,11 +383,19 @@ def SystemKept (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (n
     ¬ ∃ (t₀ : Nat) (g : List (Nat × Nat)), g ≠ [] ∧
       (∀ s, t₀ ≤ s → ∀ p ∈ g, ∀ (st : SState) i, (trs t₀ p.1).length ≤ i →
         (trs s p.1)[i]? ≠ some (st, SEv.crash)) ∧
-      (∀ t l e i v, ExpectedSendS imgs oss hws w trs t₀ t i l e v →
+      (∀ t l e i v kt, (e.2.2.1, kt) ∈ g →
+        ExpectedSendS imgs oss hws w trs t₀ t i l e v kt →
         (∀ s st i', t ≤ s → (trs t e.1).length ≤ i' → (trs s e.1)[i']? ≠ some (st, SEv.crash)) ∧
         (∃ t', (dlvs t' e.1 i).isSome)) ∧ ∀ p ∈ g, p.1 < n ∧
-      ∃ p' ∈ g, (∀ t j q l v, t₀ ≤ t → (trs t₀ p.1).length ≤ j → (trs t p.1).input (imgs p.1) j p.2 q l v →
+      ((∃ p' ∈ g, (∀ t j q l v, t₀ ≤ t → (trs t₀ p.1).length ≤ j → (trs t p.1).input (imgs p.1) j p.2 q l v →
           ¬ ∃ lk ∈ w, ∃ e ∈ lk.ends, e.1 = p.1 ∧ e.2.1 = q ∧ e.2.2.1 = p'.1) ∧
-        ∀ t, t₀ ≤ t → ∃ t', t ≤ t' ∧ WaitsOnS imgs oss hws w (trs t') (dlvs t') p.1 p'.1 p.2)
+        ∀ t, t₀ ≤ t → ∃ t', t ≤ t' ∧ WaitsOnS imgs oss hws w (trs t') (dlvs t') p.1 p'.1 p.2) ∨
+      (∃ p', (∀ t j q l v, t₀ ≤ t → (trs t₀ p.1).length ≤ j → (trs t p.1).input (imgs p.1) j p.2 q l v →
+          ¬ ∃ lk ∈ w, ∃ e ∈ lk.ends, e.1 = p.1 ∧ e.2.1 = q ∧ e.2.2.1 = p') ∧
+        (∀ t, t₀ ≤ t → ∃ t', t ≤ t' ∧ WaitsOnS imgs oss hws w (trs t') (dlvs t') p.1 p' p.2) ∧
+        ∃ lk ∈ w, ∃ e ∈ lk.ends, e.1 = p.1 ∧ e.2.2.1 = p' ∧
+          ∀ t, t₀ ≤ t → ∀ s, SRun (imgs p') (oss p') (hws p') (SState.start (oss p')) (trs t p') s →
+            ∀ th u, s.threads th = some u → (imgs p').decl.ctxOf u.entry = some (lk.dstOf e) →
+              u.done = true))
 
 end Gabbro.Core.S
