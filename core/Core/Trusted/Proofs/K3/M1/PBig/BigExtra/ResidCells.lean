@@ -68,6 +68,7 @@ theorem cells_history : ∀ (rs : Run) (s0 : State) (loc : Nat) (cell : Cell),
       · have hcc : (Step.apply s0 .crash).cells =
             fun l => (s0.cells l).map fun (cell1 : Cell) => { cell1 with state := .freed } := rfl
         rw [hcc] at hcell0
+        simp only [] at hcell0
         cases hcb : s0.cells loc with
         | none =>
           rw [hcb] at hcell0
@@ -85,7 +86,7 @@ theorem cells_history : ∀ (rs : Run) (s0 : State) (loc : Nat) (cell : Cell),
           label kind pu d lay ex shp (by simp only [List.getElem?_cons_zero])
         by_cases hbase : base = loc
         · subst hbase
-          exact Or.inl ⟨0, by simp only [List.length_cons]; omega, c, loc, size, label, kind, pu,
+          exact Or.inl ⟨0, by simp only [List.length_cons]; omega, c, base, size, label, kind, pu,
             d, lay, ex, shp, by simp only [List.getElem?_cons_zero], Nat.le_refl _, by omega⟩
         · have hcell1 : (Step.apply s0 (.alloc c base size label kind pu d lay ex shp)).cells loc =
               s0.cells loc := by
@@ -95,7 +96,7 @@ theorem cells_history : ∀ (rs : Run) (s0 : State) (loc : Nat) (cell : Cell),
                     gen := (s0.cells base).elim 0 fun cell1 => cell1.gen + 1,
                     label := label, kind := kind, purpose := pu, state := .live,
                     layout := lay, exec := ex }) := rfl
-            rw [hcc, updAtOther _ _ hbase]
+            rw [hcc, updAtOther _ _ (Ne.symm hbase)]
           rcases ih (Step.apply s0 (.alloc c base size label kind pu d lay ex shp)) loc cell
             hsize' hcell hlive with
             ⟨t, htlen, c', base', size', label', kind', pu', d', lay', ex', shp', htstep, hcov1, hcov2⟩ |
@@ -107,38 +108,45 @@ theorem cells_history : ∀ (rs : Run) (s0 : State) (loc : Nat) (cell : Cell),
           · refine Or.inr ⟨cell0, ?_, hgen0, hlive0, ?_, ?_, ?_, ?_⟩
             · rw [← hcell1]
               exact hcell0
-            · intro t ht c' cap d' shp' ht'
+            · intro t ht c' cap d' shp'
               cases t with
               | zero =>
-                simp only [List.getElem?_cons_zero] at ht'
-                cases ht'
+                left
+                intro heq
+                simp only [List.getElem?_cons_zero] at heq
+                cases heq
               | succ t' =>
-                simp only [List.getElem?_cons_succ] at ht'
-                exact Or.inl (hfree0 t' (by simp only [List.length_cons] at ht ⊢; omega) c' cap d' shp' ht')
-            · intro t ht c' cap ht'
+                simp only [List.getElem?_cons_succ]
+                exact hfree0 t' (by simp only [List.length_cons] at ht; omega) c' cap d' shp'
+            · intro t ht c' cap
               cases t with
               | zero =>
-                simp only [List.getElem?_cons_zero] at ht'
-                cases ht'
+                left
+                intro heq
+                simp only [List.getElem?_cons_zero] at heq
+                cases heq
               | succ t' =>
-                simp only [List.getElem?_cons_succ] at ht'
-                exact Or.inl (hquar0 t' (by simp only [List.length_cons] at ht ⊢; omega) c' cap ht')
-            · intro t ht c' cap ht'
+                simp only [List.getElem?_cons_succ]
+                exact hquar0 t' (by simp only [List.length_cons] at ht; omega) c' cap
+            · intro t ht c' cap
               cases t with
               | zero =>
-                simp only [List.getElem?_cons_zero] at ht'
-                cases ht'
+                left
+                intro heq
+                simp only [List.getElem?_cons_zero] at heq
+                cases heq
               | succ t' =>
-                simp only [List.getElem?_cons_succ] at ht'
-                exact Or.inl (hrev0 t' (by simp only [List.length_cons] at ht ⊢; omega) c' cap ht')
-            · intro t ht ht'
+                simp only [List.getElem?_cons_succ]
+                exact hrev0 t' (by simp only [List.length_cons] at ht; omega) c' cap
+            · intro t ht
               cases t with
               | zero =>
-                simp only [List.getElem?_cons_zero] at ht'
-                exact hcrash ht'.symm
+                intro heq
+                simp only [List.getElem?_cons_zero] at heq
+                cases heq
               | succ t' =>
-                simp only [List.getElem?_cons_succ] at ht'
-                exact hcrash0 t' (by simp only [List.length_cons] at ht ⊢; omega) ht'
+                simp only [List.getElem?_cons_succ]
+                exact hcrash0 t' (by simp only [List.length_cons] at ht; omega)
       · by_cases hfreef : ∃ c cap d shp, r = .free c cap d shp
         · obtain ⟨c, cap, d, shp, rfl⟩ := hfreef
           by_cases hloc : cap.loc = loc

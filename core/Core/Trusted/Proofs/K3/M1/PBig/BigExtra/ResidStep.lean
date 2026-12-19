@@ -47,7 +47,7 @@ theorem reachesBy_split {Sys Ev : Type} {step : Sys → Option Ev → Sys → Pr
     intro t ht
     cases t with
     | zero =>
-      exact ⟨_, _, e, by simp only [List.getElem?_cons_zero], ReachesBy.refl s, hstep, hr'⟩
+      exact ⟨_, _, e, by simp only [List.getElem?_cons_zero], ReachesBy.refl _, hstep, hr'⟩
     | succ t' =>
       obtain ⟨u_b, u_m, e', he', h1, h2, h3⟩ := ih (t := t') (by
         simp only [List.length_cons] at ht
@@ -67,10 +67,8 @@ theorem pBigInvR_reaches {M : CodeModel} (hM : M.elaborate = elaborateText) {h :
     (hr : ReachesBy (M.step p_big h) s es u) : PBigInvR u := by
   induction hr with
   | refl s =>
-    intro hs
     exact hs
   | cons e hstep hr' ih =>
-    intro hs
     exact ih (cstep_pBigInvR hM hc hf hpw hs hstep).1
 
 /-- The reference state after a run is the start reference state after the
@@ -110,7 +108,7 @@ theorem pBig_step_eventR {M : CodeModel} (hM : M.elaborate = elaborateText) {h :
     by_cases hk1 : k < (CEv.emit e).length
     · refine ⟨0, _, _, e, k, by simp only [List.getElem?_cons_zero], ReachesBy.refl _, hs,
         hstep, ?_, Nat.zero_le _, ?_,
-        by simp only [emitted, List.flatMap_nil, List.length_nil, Nat.zero_add], hr'⟩
+        by simp only [List.take_zero, emitted, List.flatMap_nil, List.length_nil, Nat.zero_add], hr'⟩
       · have hk2 : (CEv.emit e ++ emitted CEv.emit _)[k]? = some st := by
           simpa only [emitted, List.flatMap_cons] using hk
         rwa [List.getElem?_append_left hk1] at hk2
