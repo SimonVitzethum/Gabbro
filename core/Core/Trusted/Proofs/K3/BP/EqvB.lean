@@ -146,7 +146,7 @@ theorem domainAt_of_eqv {x x' : Execution} (heqv : ExecEqv x x')
   · have hslt : s < x.size := by
       have hsi := hpo s i hs1
       omega
-    refine Or.inl ⟨s, (hpoeq s i hslt hi).mp hs1, by rw [← hev s]; exact hs2, ?_, ?_⟩
+    refine Or.inl ⟨s, _shp, (hpoeq s i hslt hi).mp hs1, by rw [← hev s]; exact hs2, ?_, ?_⟩
     · intro hcb
       exact hs3 ((crashBetween_agree heqv hpo hpo' hhand hhand' hslt hi).mpr hcb)
     · intro t d' _shp ht1 ht2 ht3
