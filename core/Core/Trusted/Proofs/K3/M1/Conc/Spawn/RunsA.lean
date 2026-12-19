@@ -42,7 +42,7 @@ def SjInv (u : CSys) : Prop :=
   ((u.ctl 0).pc = 7 ∨ (u.ctl 0).pc = 8 ∨ (u.ctl 0).pc = 9 ∨ (u.ctl 0).pc = 10 ∨
     (u.ctl 0).pc = 12 ∨ (u.ctl 0).pc = 13 → u.ref.started 1 = true) ∧
   (u.ctl 1).pc = 11 ∧ (∀ c, c ≠ 0 ∧ c ≠ 1 → (u.ctl c).pc = 4) ∧
-  ∀ c r shp, (u.ctl c).reg r = (if c = 0 ∧ r = 0 ∧ (u.ctl 0).pc ≠ 4 then 1 else 0) ∧
+  ∀ c r, (u.ctl c).reg r = (if c = 0 ∧ r = 0 ∧ (u.ctl 0).pc ≠ 4 then 1 else 0) ∧
     (u.ctl c).lab r = 0 ∧ (u.ctl c).rel r = false ∧ (u.ctl c).cap r = noCap ∧
     (u.ctl c).msg r = none ∧ (u.ctl c).capLab r = 0 ∧ (u.ctl c).msgLab r = 0 ∧
     (u.ctl c).taken r = 0 ∧ (u.ctl c).ctl = []
@@ -50,7 +50,7 @@ def SjInv (u : CSys) : Prop :=
 /-- A reference step of a run at `p_spawnjoin`. -/
 def SjAllowedStep (r : Step) : Prop :=
   r = .send 0 ⟨1, 0, 1⟩ 0 false none ∨ r = .spawn 0 1 0 ∨ r = .join 0 1 ∨
-  r = .endCtx 1 shp ∨
+  (∃ shp, r = .endCtx 1 shp) ∨
   (∃ c d rd, r = .tick c d rd ∧ (c = 0 ∨ c = 1)) ∨
   (∃ c cell w, r = .touch c cell w ∧ (c = 0 ∨ c = 1)) ∨
   (∃ c m, r = .recv c m ∧ (c = 0 ∨ c = 1) ∧ m.label = 0 ∧ m.payload < 2 ^ 64) ∨
@@ -255,7 +255,7 @@ theorem sj_allowed_emit {u : CSys} {e : Option CEv} (he : SjEvForm u e) :
     ∀ st ∈ CEv.emit e, SjAllowedStep st := by
   intro st hst
   rcases he with (⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -, -⟩ |
-    ⟨d, cell, w, rfl, -, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨c, m, rfl, hc, hl, hp⟩ | rfl | ⟨l, rfl⟩ |
+    ⟨d, cell, w, rfl, -, -⟩ | ⟨d, cell, w, shp, rfl, -⟩ | ⟨c, m, rfl, hc, hl, hp⟩ | rfl | ⟨l, rfl⟩ |
     ⟨c, pc, n, cell, w, sc, ds, rfl, hpc⟩ | ⟨cell, w, rfl⟩) <;>
     simp only [CEv.emit, Option.toList_some, Option.toList_none, List.cons_append,
       List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hst
@@ -275,7 +275,7 @@ theorem sj_allowed_emit {u : CSys} {e : Option CEv} (he : SjEvForm u e) :
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨0, d, false, rfl, Or.inl rfl⟩))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨0, cell, w, rfl, Or.inl rfl⟩)))))
   · rcases hst with rfl | rfl | rfl
-    · exact Or.inr (Or.inr (Or.inr (Or.inl rfl)))
+    · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨shp, rfl⟩)))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨1, d, false, rfl, Or.inr rfl⟩))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨1, cell, w, rfl, Or.inr rfl⟩)))))
   · rcases hst with rfl
