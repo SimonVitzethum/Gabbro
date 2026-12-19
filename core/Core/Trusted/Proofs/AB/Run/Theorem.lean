@@ -156,6 +156,8 @@ theorem reading_clockJump {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
   induction hreach with
   | refl =>
     intro τ hτ hdrop hu htime i _ c d hi
+    have hnone : (readX dom dR (emitted CEv.emit [])).event i = none := rfl
+    rw [hnone] at hi
     cases hi
   | @cons u u1 u2 e es hst _ ih =>
     intro τ hτ hdrop hu htime i hiτ c d hi
@@ -187,7 +189,7 @@ theorem reading_clockJump {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
           rcases hi012 with rfl | rfl | rfl
           · rw [readX_at hτl0 hrun] at hi
             cases r with
-            | clockJump c0 d0 => exact (exec_progStep hx : False).elim
+            | clockJump c0 d0 => cases hx
             | _ => simp only [readStep] at hi; cases hi
           · rw [tick_at hτl1 hrun1] at hi; cases hi
           · rw [touch_at hτl hrun2] at hi; cases hi
@@ -252,7 +254,7 @@ theorem reading_clockJump {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
         · show u.ref = _
           rw [after_succ _ run hτl, hrun, hu]
           rfl
-        · exact timeInv_clockJump (u := u) (u' := ⟨u.ref, u.ctl, u.uarch, u.timeline ++ [(c, u.ref.dom c, d)]⟩) hτl hrun rfl rfl htime
+        · exact timeInv_clockJump (u := u) (u' := ⟨u.ref, u.ctl, u.uarch, u.timeline ++ [(c0, u.ref.dom c0, d0)]⟩) hτl hrun rfl rfl htime
     | @glitch c' r v cap _ hcf _ _ hend' =>
       obtain ⟨hτl, hrun, hdrop'⟩ := drop_cons (hdrop : run.drop τ = .glitch c' (u.ctl c').pc r v cap :: emitted CEv.emit es)
       by_cases hi0 : i < τ + 1
@@ -265,7 +267,7 @@ theorem reading_clockJump {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
         · show u.ref = _
           rw [after_succ _ run hτl, hrun, hu]
           rfl
-        · exact timeInv_untimed hτl hrun rfl rfl htime
+        · exact timeInv_untimed hτl hrun rfl rfl rfl htime
 
 /-- A write-back of the cache in the reading comes from hardware that may crash. -/
 theorem reading_writeBack {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
