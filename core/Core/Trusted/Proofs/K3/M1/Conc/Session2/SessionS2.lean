@@ -4,6 +4,7 @@ public import Core.Trusted.Proofs.K3.M1.Conc.Session2.Rows
 public import Core.Trusted.Proofs.K3.M1.Conc.Session.SessionS
 public import Core.Trusted.Goal.StatementNonVacuous
 public import Core.Trusted.Proofs.Platform.S.Contract
+public import Core.Trusted.Proofs.K3.M1.Prob.ProbS.StepClassA
 
 @[expose] public section
 
@@ -63,18 +64,10 @@ theorem sessC_simage_code_none {M : CodeModel}
   rfl
 
 /-- The host contract of `p_sessC`: the generic contract. -/
-theorem pSessC_scontract {M : CodeModel} : M.scontract p_sessC = S.genericContract := by
-  have h17 : decide (17 ∈ rowsOfText p_sessC) = false := by
-    rw [decide_eq_false_iff_not, pSessC_text.2.1]
-    simp only [List.mem_cons, List.not_mem_nil, or_false]
-    omega
-  have h19 : decide (19 ∈ rowsOfText p_sessC) = false := by
-    rw [decide_eq_false_iff_not, pSessC_text.2.1]
-    simp only [List.mem_cons, List.not_mem_nil, or_false]
-    omega
-  simp only [CodeModel.scontract, pSessC_text.2.2.1, pSessC_text.2.2.2.2,
-    S.osCatalogue, Option.getD_some, h17, h19]
-  rfl
+theorem pSessC_scontract {M : CodeModel} : M.scontract p_sessC = S.genericContract :=
+  scontract_eq_generic pSessC_text.2.2.1 pSessC_text.2.2.2.2
+    (by rw [pSessC_text.2.1]; simp only [List.mem_cons, List.not_mem_nil, or_false]; omega)
+    (by rw [pSessC_text.2.1]; simp only [List.mem_cons, List.not_mem_nil, or_false]; omega)
 
 /-- The generic host keeps the contract of `p_sessC`. -/
 theorem sessC_osOk {M : CodeModel} :
