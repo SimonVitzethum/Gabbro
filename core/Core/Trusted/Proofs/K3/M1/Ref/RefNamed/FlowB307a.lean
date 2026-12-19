@@ -183,25 +183,25 @@ theorem no305_sw : ∀ i j, ¬ Sw x305 i j := by
       exact no305_lockWait hi
   · obtain ⟨c, c', d, e, -, hi, -⟩ := h
     exact no305_spawn hi
-  · obtain ⟨c, c', -, hj, -⟩ := h
+  · obtain ⟨c, c', -, -, hj, -⟩ := h
     exact no305_join hj
   · obtain ⟨-, hor⟩ := h
     rcases hor with hor | hor
-    · obtain ⟨c, c', hs, e, hj, -⟩ := hor
+    · obtain ⟨c, c', hs, e, _shp, hj, -⟩ := hor
       exact no305_preempt hj
-    · obtain ⟨c, c', hs, c'', hj, -⟩ := hor
+    · obtain ⟨c, c', hs, c'', _shp, hj, -⟩ := hor
       exact no305_preempt hj
-  · obtain ⟨hh, e, a, d, c, h2, hi, hj, -, -, -, -⟩ := h
+  · obtain ⟨hh, e, a, d, c, h2, _shp, hi, hj, -, -, -, -, -, -⟩ := h
     exact hnoA hi
-  · obtain ⟨hh, e, c, h2, hi, hj, -, -, -, -⟩ := h
+  · obtain ⟨hh, e, c, h2, _shp, hi, hj, -, -, -, -, -, -⟩ := h
     have hc := evs305_cases hi
     rcases hc with hcase | hcase | hcase <;>
       simp only [sendEv305, tickEv305, touchEv305, reduceCtorEq] at hcase
-  · obtain ⟨hh, cg, ddg, ag, shpg, cg', h2, hi, hj, -, -, -, -, -, -⟩ := h
+  · obtain ⟨hh, cg, ddg, ag, shpg, cg', h2, _shp2, hi, hj, -, -, -, -, -, -⟩ := h
     have hc := evs305_cases hi
     rcases hc with hcase | hcase | hcase <;>
       simp only [sendEv305, tickEv305, touchEv305, reduceCtorEq] at hcase
-  · obtain ⟨hh, csh, ddsh, shpsh, csh', h2, hi, hj, -, -, -, -, -, -⟩ := h
+  · obtain ⟨hh, csh, ddsh, shpsh, csh', h2, _shp2, hi, hj, -, -, -, -, -, -⟩ := h
     have hc := evs305_cases hi
     rcases hc with hcase | hcase | hcase <;>
       simp only [sendEv305, tickEv305, touchEv305, reduceCtorEq] at hcase

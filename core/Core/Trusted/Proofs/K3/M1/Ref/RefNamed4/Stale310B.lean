@@ -204,17 +204,17 @@ theorem x310_hb_lt {a b : Nat} (h : Hb x310 a b) : a < b := by
     exact h2.1
   | sw h =>
     rcases h with ⟨_, _, _, _, _, _, _, _, hi, hj, -, -, -, -, _, hlt⟩ |
-      h | ⟨c, c', d, e, hlt, -, -, -, -⟩ | ⟨c, c', -, -, hlt⟩ |
+      h | ⟨c, c', d, e, hlt, -, -, -, -⟩ | ⟨c, c', -, -, -, hlt⟩ |
       ⟨hlt, hor⟩ | hrev
     · exact hlt
     · exact h.1
     · exact hlt
     · exact hlt
     · exact hlt
-    · rcases hrev with ⟨_, _, _, _, _, _, -, -, -, -, hlt, -, -, -⟩ |
-        ⟨_, _, _, _, -, -, -, -, hlt, -, -, -⟩ |
-        ⟨_, _, _, _, _, _, _, _, _, _, _, hlt, -, -, -⟩ |
-        ⟨_, _, _, _, _, _, _, _, _, _, hlt, -, -, -⟩
+    · rcases hrev with ⟨_, _, _, _, _, _, -, -, -, -, -, hlt, -, -, -⟩ |
+        ⟨_, _, _, _, -, -, -, -, -, hlt, -, -, -⟩ |
+        ⟨_, _, _, _, _, _, _, _, _, _, _, -, hlt, -, -, -⟩ |
+        ⟨_, _, _, _, _, _, _, _, _, _, -, hlt, -, -, -⟩
       · exact hlt
       · exact hlt
       · exact hlt
@@ -383,7 +383,7 @@ theorem mca310 {outside : Ctx → Bool} (hout : ∀ c, outside c = false) :
 /-- Context `0` is in domain `0` at every index of the stale execution. -/
 theorem domainAt310 (i : Nat) : x310.DomainAt 0 i 0 := by
   refine Or.inr ⟨?_, Or.inr ⟨?_, rfl⟩⟩
-  · intro s d' _ hsw
+  · intro s d' _ _ hsw
     exact (no310_switch hsw).elim
   · intro s c0 d' hsp
     exact (no310_spawn hsp).elim
