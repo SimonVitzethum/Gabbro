@@ -159,7 +159,7 @@ theorem termInv_of_reached_termAdv {M : CodeModel} (hE : M.elaborate = elaborate
   | @step h0 d hd hr ih =>
     cases hrnd : randomDraw (M.decl p_term) (termAdv hw (M.init p_term) h0).1 with
     | none =>
-      simp only [CodeModel.decl, hrnd, Option.map_none]
+      simp only [CodeModel.decl, rndF, hrnd, Option.map_none]
       have hlast : lastState (M.init p_term) (h0 ++ [termAdv hw (M.init p_term) h0]) =
           (termAdv hw (M.init p_term) h0).2 := by
         simp only [lastState, List.getLast?_append, List.getLast?_singleton, Option.some_or,

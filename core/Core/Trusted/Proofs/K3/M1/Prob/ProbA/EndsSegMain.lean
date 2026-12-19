@@ -308,7 +308,7 @@ theorem ends_segInv {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
           simp only [Gabbro.Core.Goal.M1.ProbFresh.withDrawF_true, withDraw, hA1, randomDraw, hmq, ends_decl_random_cases, ↓reduceIte,
             List.cons_ne_nil 1 [1], recvChoice, hws]
         have hstep0 := hValid' h0 d hr hd
-        simp only [CodeModel.decl, hrnd, Option.map_some]
+        simp only [CodeModel.decl, rndF, hrnd, Option.map_some]
         rw [Gabbro.Core.Goal.M1.ProbFresh.withDrawF_true, hchEq] at hstep0 ⊢
         rcases hstep0 with hCStep | ⟨hve1, hve2⟩
         · cases hCStep with
