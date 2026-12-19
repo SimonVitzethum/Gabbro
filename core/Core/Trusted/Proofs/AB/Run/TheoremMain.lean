@@ -57,13 +57,12 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
           have hms := allSteps_at hg.memorySafe hpl
           cases hr : (emitted CEv.emit es)[p.1] with
           | undReg c' pc' r' v' cap' npc' =>
-            rw [hr] at hep hms
-            simp only [readStep] at hep
-            cases hep
+            rw [hr] at hms
             exact False.elim hms
           | _ =>
             rw [hr] at hep
             simp only [readStep] at hep
+            rw [h] at hep
             cases hep⟩
     intro hc0 p hp hpnc
     obtain ⟨_, hpe, hpm⟩ := (mem_evsFrom hdom _ 0 rfl p).mp hp

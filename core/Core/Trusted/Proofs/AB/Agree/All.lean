@@ -33,7 +33,7 @@ theorem agree_all {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR
       AskOnce (readX dom dR run) ∧ SpawnsConfined (readX dom dR run) decl.device ∧ LockRanked (readX dom dR run) ∧
       ErasesOrdered (readX dom dR run) :=
   ⟨{ wellFormed := hR.wf
-     spatial := agree_spatial hR.guar.memorySafe
+     spatial := agree_spatial hR.guar.memorySafe (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic)
      temporal := agree_temporal hR
      disjoint := reading_disjoint dom hR.guar.memorySafe
      raceFree := agree_raceFree hR
