@@ -134,3 +134,7 @@ public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.PcClassHigh
 public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.ExtraDefs
 
 public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.ExtraOkR1
+
+public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.ExtraOkR3
+
+public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.ResidHist
