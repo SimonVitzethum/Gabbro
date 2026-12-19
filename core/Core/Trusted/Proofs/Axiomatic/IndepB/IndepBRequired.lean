@@ -211,7 +211,18 @@ theorem xReq_memory : Spatial xReq ∧ Disjoint xReq ∧ RaceFree xReq ∧
     cases heq
 /-- The requirement run keeps cryptographic hygiene. -/
 theorem xReq_crypto : CryptoHygiene xReq := by
-  refine ⟨?_, ?_, ?_, ?_, CryptoHygiene.wrapClauses_of_noWrap ?_⟩
+  have hnw : ∀ i c key dest, xReq.event i ≠ some (.wrap c key dest) := by
+    intro i c key dest hi
+    have hc := xReq_cases i _ hi
+    rcases hc with ⟨_, heq⟩
+    cases heq
+  refine ⟨?_, ?_, ?_, ?_, (CryptoHygiene.wrapClauses_of_noWrap hnw).1,
+    (CryptoHygiene.wrapClauses_of_noWrap hnw).2.1,
+    ⟨(CryptoHygiene.wrapClauses_of_noWrap hnw).2.2,
+      fun i hi => by
+        have hc := xReq_cases i _ hi
+        rcases hc with ⟨_, heq⟩
+        cases heq⟩⟩
   · intro i h e a d hi n size owner label purpose hc
     obtain ⟨c, dur, _, _, heq⟩ := hc
     have hcases := xReq_cases n _ heq
@@ -233,11 +244,6 @@ theorem xReq_crypto : CryptoHygiene xReq := by
     · have hc := xReq_cases i _ hct
       rcases hc with ⟨_, heq⟩
       cases heq
-  · intro i c key dest hi
-    have hc := xReq_cases i _ hi
-    rcases hc with ⟨_, heq⟩
-    cases heq
-
 /-- The requirement run satisfies every control, flow and secret guarantee but time. -/
 theorem xReq_rest :
     LockDiscipline xReq ∧ AskProvenance xReq ∧ NoDownFlow xReq ∧ Erasure xReq (fun _ => false) ∧ BudgetsMet xReq (fun _ => some 8) := by
