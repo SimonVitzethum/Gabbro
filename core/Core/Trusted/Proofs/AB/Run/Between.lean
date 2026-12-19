@@ -61,8 +61,8 @@ theorem emitted_block {code : Code} {decl : Decl} {hw : Hw} :
           · simp only [CEv.emit, Option.toList, List.cons_append, List.nil_append, List.getElem?_cons_zero,
               Option.some.injEq] at hr
             subst hr
-            refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-              ⟨hw.dur ins (s.uarch (hw.timingCell (s.ref.dom c))) (ctlView (s.ctl c) ins), ins.readsArrival, ?_⟩)))))
+            refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+              ⟨hw.dur ins (s.uarch (hw.timingCell (s.ref.dom c))) (ctlView (s.ctl c) ins), ins.readsArrival, ?_⟩))))))
             rw [(exec_ctx hx).1]
             rfl
           · simp only [CEv.emit, Option.toList, List.cons_append, List.nil_append, List.getElem?_cons_succ,
@@ -127,7 +127,7 @@ theorem reading_between {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Dom
       (∀ q ∈ evsFrom (readX dom dR (emitted CEv.emit es)) c 0, p.1 < q.1 → q.1 < j → ∃ m, q.2 = .recv c m) →
       (∃ m, p.2 = .recv c m) ∨ p.2 = .crash ∨ (∃ cell w, p.2 = .touch c cell w) ∨
       (∃ pc n cell w sc ds, p.2 = .spec c pc n cell w sc ds) ∨ (∃ pc r v h, p.2 = .glitch c pc r v h) ∨
-      p.2 = .resetDev c ∨ ∃ d, p.2 = .clockJump c d := by
+      p.2 = .resetDev c ∨ ∃ c' d, p.2 = .clockJump c' d := by
   have hblk := emitted_block hreach
   generalize emitted CEv.emit es = run at hR hblk ⊢
   intro j c₀ hs hj p hp hpj hlast
@@ -184,7 +184,7 @@ theorem reading_between {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Dom
   · have hc' : c' = c := by rw [hr] at hctx; exact hctx
     subst hc'
     rw [hr] at hep
-    exact Or.inr (Or.inr (Or.inr (Or.inr ⟨pc, rg, v, toHandle cap, hep⟩)))
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨pc, rg, v, toHandle cap, hep⟩))))
   · cases hr : run[p.1] with
     | recv c'' m =>
       rw [hr] at hctx hep
@@ -244,11 +244,11 @@ theorem reading_between {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Dom
       rw [show o = c from hctx, hc] at h1
       cases h1
     | resetDev d =>
+      have hd' : d = c := by rw [hr] at hctx; exact hctx
+      subst hd'
       exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (by rw [hr] at hep; exact hep))))))
     | clockJump c' d =>
-      have hc' : c' = c := by rw [hr] at hctx; exact hctx
-      subst hc'
-      exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨d, by rw [hr] at hep; exact hep⟩)))))
+      exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨c', d, by rw [hr] at hep; exact hep⟩)))))
     | _ =>
       rw [hr] at ho
       exact (ho : False).elim
@@ -257,9 +257,9 @@ theorem reading_between {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Dom
     have hk := (List.getElem?_eq_some_iff.mp hn).1
     exact hno (p.1 + 1) (.tick c d _rd) (by omega) (hnext _ hn fun _ _ h => by cases h)
       (readX_at hk (List.getElem?_eq_some_iff.mp hn).2) rfl rfl fun _ h => by cases h
-  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (by rw [hr] at hep; exact hep))))))
-  · have hc' : c' = c := by rw [hr] at hctx; exact hctx
-    subst hc'
-    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨d, by rw [hr] at hep; exact hep⟩)))))
+  · have hd' : d = c := by rw [hr] at hctx; exact hctx
+    subst hd'
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (by rw [hr] at hep; exact hep))))))
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨c', d, by rw [hr] at hep; exact hep⟩)))))
 
 end Gabbro.Core.AB
