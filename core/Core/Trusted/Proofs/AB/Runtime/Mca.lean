@@ -113,7 +113,7 @@ theorem reading_mca {dom : Ctx → Domain} {run : Run} (outside : Ctx → Bool)
                 by_cases hw'w : ee'.kind.writes = true
                 · have hlne : ee'.loc ≠ e.loc := fun hloc =>
                     hlatest w' hh' ee' hlt2 hw'
-                      ((hpre w' (hw'.trans hvl)).trans hev') hw'w (hloc.trans hl'eq.symm)
+                      ((hpre w' (hw'.trans hvl)).trans hev') hw'w hloc
                   rw [hw'w, decide_eq_false hlne]
                   rfl
                 · cases hkw : ee'.kind.writes with
@@ -137,8 +137,7 @@ theorem reading_mca {dom : Ctx → Domain} {run : Run} (outside : Ctx → Bool)
                 · have heq2 : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event k =
                       some (Ev.drainDev l'') := (hpre k (hk.trans hvl)).trans hev'
                   subst hl''
-                  rw [← hl'eq] at heq2
-                  exact absurd heq2 (hnodrain k hkw hk)
+                                    exact absurd heq2 (hnodrain k hkw hk)
                 · simp only [decide_eq_false hl'', Bool.not_false]
               | crash =>
                 have heq2 : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event k =
@@ -275,7 +274,7 @@ theorem reading_mca {dom : Ctx → Domain} {run : Run} (outside : Ctx → Bool)
                   by_cases hw'w : ee'.kind.writes = true
                   · have hlne : ee'.loc ≠ e.loc := fun hloc =>
                       hlatest w' hh' ee' hlt2 hw'
-                        ((hpre w' (hw'.trans hvl)).trans hev') hw'w (hloc.trans hl'eq.symm)
+                        ((hpre w' (hw'.trans hvl)).trans hev') hw'w hloc
                     rw [hw'w, decide_eq_false hlne]
                     rfl
                   · cases hkw : ee'.kind.writes with
@@ -299,8 +298,7 @@ theorem reading_mca {dom : Ctx → Domain} {run : Run} (outside : Ctx → Bool)
                   · have heq2 : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event k =
                         some (Ev.drainDev l'') := (hpre k (hk.trans hvl)).trans hev'
                     subst hl''
-                    rw [← hl'eq] at heq2
-                    exact absurd heq2 (hnodrain k hkw hk)
+                                        exact absurd heq2 (hnodrain k hkw hk)
                   · simp only [decide_eq_false hl'', Bool.not_false]
                 | crash =>
                   have heq2 : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event k =
