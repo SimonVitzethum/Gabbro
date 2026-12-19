@@ -91,6 +91,7 @@ theorem pBig_pc35_of_step {M : CodeModel} (hM : M.elaborate = elaborateText) {h 
     simp only [CEv.emit, List.getElem?_cons_zero, Option.some.injEq] at hoff
     rcases hkind with ⟨c1, via1, ev1, a1, d1, rfl⟩ | ⟨c1, a1, b1, d1, rfl⟩ |
       ⟨c1, via1, rfl⟩ <;>
+      subst hoff <;>
       simp only [OutsideStep, houtF, Bool.false_eq_true, false_and] at houtStep
   | spec hfin hout hstarted hended hpcEq hwin htrans =>
     simp only [CEv.emit, List.getElem?_cons_zero, Option.some.injEq] at hoff
