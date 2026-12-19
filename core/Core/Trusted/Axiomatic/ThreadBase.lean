@@ -257,6 +257,8 @@ theorem lastCreationAt_stable {evs : List Ev} {b a c size : Nat} :
 theorem lastCreationAt_spec {evs : List Ev} {b u c size : Nat}
     (h : lastCreationAt evs b u = some (c, size)) :
     ∃ a, a < u ∧ lastCreationAt evs b (a + 1) = some (c, size) ∧
+      ((∃ gen owner label kind purpose dur ly shp, evs[a]? = some (.alloc c b size gen owner label kind purpose dur ly shp)) ∨
+        (∃ gen owner label kind purpose dur ly shp content, evs[a]? = some (.allocFresh c b size gen owner label kind purpose dur ly shp content))) ∧
       (∀ i, a < i → i < u → ∀ c' sz' g' o' l' k' p' d' y' q',
         evs[i]? ≠ some (.alloc c' b sz' g' o' l' k' p' d' y' q') ∧
         ∀ content, evs[i]? ≠ some (.allocFresh c' b sz' g' o' l' k' p' d' y' q' content)) := by
@@ -271,8 +273,8 @@ theorem lastCreationAt_spec {evs : List Ev} {b u c size : Nat}
       cases hev : evs[u]? with
       | none =>
         simp only [hev] at h
-        obtain ⟨a, ha, hcrea, hno⟩ := ih h
-        refine ⟨a, by omega, hcrea, fun i h1 h2 => ?_⟩
+        obtain ⟨a, ha, hcrea, hcreation, hno⟩ := ih h
+        refine ⟨a, by omega, hcrea, hcreation, fun i h1 h2 => ?_⟩
         intro c' sz' g' o' l' k' p' d' y' q'
         by_cases hiu : i = u
         · subst hiu
@@ -285,12 +287,12 @@ theorem lastCreationAt_spec {evs : List Ev} {b u c size : Nat}
           by_cases hb : b' = b
           · simp only [hev, hb, ↓reduceIte, Option.some.injEq, Prod.mk.injEq] at h
             obtain ⟨rfl, rfl⟩ := h
-            refine ⟨u, by omega, ?_, (fun i h1 h2 => absurd h2 (by omega))⟩
+            refine ⟨u, by omega, ?_, Or.inl ⟨g', o', l', k', p', d', y', q', by rw [hev, hb]⟩, (fun i h1 h2 => absurd h2 (by omega))⟩
             simp only [lastCreationAt, hev]
             rw [if_pos hb]
           · simp only [hev, hb, ↓reduceIte] at h
-            obtain ⟨a, ha, hcrea, hno⟩ := ih h
-            refine ⟨a, by omega, hcrea, fun i h1 h2 => ?_⟩
+            obtain ⟨a, ha, hcrea, hcreation, hno⟩ := ih h
+            refine ⟨a, by omega, hcrea, hcreation, fun i h1 h2 => ?_⟩
             intro c'' sz'' g'' o'' l'' k'' p'' d'' y'' q''
             by_cases hiu : i = u
             · subst hiu
@@ -301,12 +303,12 @@ theorem lastCreationAt_spec {evs : List Ev} {b u c size : Nat}
           by_cases hb : b' = b
           · simp only [hev, hb, ↓reduceIte, Option.some.injEq, Prod.mk.injEq] at h
             obtain ⟨rfl, rfl⟩ := h
-            refine ⟨u, by omega, ?_, (fun i h1 h2 => absurd h2 (by omega))⟩
+            refine ⟨u, by omega, ?_, Or.inr ⟨g', o', l', k', p', d', y', q', content, by rw [hev, hb]⟩, (fun i h1 h2 => absurd h2 (by omega))⟩
             simp only [lastCreationAt, hev]
             rw [if_pos hb]
           · simp only [hev, hb, ↓reduceIte] at h
-            obtain ⟨a, ha, hcrea, hno⟩ := ih h
-            refine ⟨a, by omega, hcrea, fun i h1 h2 => ?_⟩
+            obtain ⟨a, ha, hcrea, hcreation, hno⟩ := ih h
+            refine ⟨a, by omega, hcrea, hcreation, fun i h1 h2 => ?_⟩
             intro c'' sz'' g'' o'' l'' k'' p'' d'' y'' q''
             by_cases hiu : i = u
             · subst hiu
