@@ -172,7 +172,8 @@ theorem ref232_22 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1), (s2, .exec 0 2),
       (s3, .call 0 (t3.reg .rax) t3.args 1 []), (s4, .evict 0)], _,
     by rw [hacc]; exact Bool.false_ne_true,
-    (wellFormed_rText_switch (n := 10022) (by omega)), hhw, osOk_switch, ⟨⟨_, hrun⟩, hkeep⟩, hrun, hkeep, ?_⟩
+    (wellFormed_rText_switch (n := 10022) (Nat.le_of_ble_eq_true rfl)),
+    hhw, osOk_switch, ⟨⟨_, hrun⟩, hkeep⟩, hrun, hkeep, ?_⟩
   intro hget
   change S.OncePerStart [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1),
       (s2, .exec 0 2), (s3, .call 0 (t3.reg .rax) t3.args 1 []), (s4, .evict 0)]
@@ -364,7 +365,8 @@ theorem ref232_23 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1), (s2, .exec 0 2),
       (s3, .call 0 (t3.reg .rax) t3.args 1 []), (s4, .evict 0)], _,
     by rw [hacc]; exact Bool.false_ne_true,
-    (wellFormed_rText_switch (n := 10023) (by omega)), hhw, osOk_switch, ⟨⟨_, hrun⟩, hkeep⟩, hrun, hkeep, ?_⟩
+    (wellFormed_rText_switch (n := 10023) (Nat.le_of_ble_eq_true rfl)),
+    hhw, osOk_switch, ⟨⟨_, hrun⟩, hkeep⟩, hrun, hkeep, ?_⟩
   intro hget
   change S.CtxKnown [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1),
       (s2, .exec 0 2), (s3, .call 0 (t3.reg .rax) t3.args 1 []), (s4, .evict 0)]

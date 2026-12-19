@@ -227,7 +227,7 @@ theorem ref235_4 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       mul_one, Nat.add_zero]
   have hstep1 := step_load (os := S.genericOs) (hw := hw) hs1m_threads
     thread_start_facts.2.1 thread_start_facts.2.2.1 hcode0
-    (by simp only [S.Mem.encodable, decide_eq_true_eq]; exact Or.inl (by omega))
+    (by simp only [S.Mem.encodable, decide_eq_true_eq]; exact Or.inl (Nat.le_of_ble_eq_true rfl))
     (fun n hn => by
       have hb : ((t0.set .rax (S.read64 (t0.view s1m.mem)
           (t0.addr ⟨.rbx, 0⟩))).next).buf = [] := rfl
@@ -276,7 +276,7 @@ theorem ref235_4 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       zero_mul, add_zero, Nat.zero_add]
   have hstep0 := step_load (os := S.genericOs) (hw := hw) ht0 thread_start_facts.2.1
     thread_start_facts.2.2.1 hcode0
-    (by simp only [S.Mem.encodable, decide_eq_true_eq]; exact Or.inl (by omega))
+    (by simp only [S.Mem.encodable, decide_eq_true_eq]; exact Or.inl (Nat.le_of_ble_eq_true rfl))
     (fun n hn => by
       have hb : ((t0.set .rax (S.read64 (t0.view (S.SState.start S.genericOs).mem)
           (t0.addr ⟨.rbx, 0⟩))).next).buf = [] := rfl
@@ -437,7 +437,7 @@ theorem ref235_4 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   refine ⟨S.genericOs, hw, by rw [hacc]; exact Bool.false_ne_true,
     rText_wellFormed hprint
       (declsWF_switch_append (ds := [.outside 1 0, .deterministic]) (n := 20004)
-        hprint hentry (by omega) declsWF_outDet)
+        hprint hentry (Nat.le_of_ble_eq_true rfl) declsWF_outDet)
       (rText_entries hprint hentry), hhw,
     rText_osOk_generic hprint hos hdur, ?_⟩
   intro hget

@@ -102,7 +102,8 @@ theorem ref235_11 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       [(S.SState.start S.genericOs, S.SEv.exec 0 0),
         (s1, .call 0 (t1.reg .rax) t1.args 0 [])] :=
     ⟨⟨s2, hrun⟩, hkeep⟩
-  refine ⟨S.genericOs, hw, by rw [hacc]; exact Bool.false_ne_true, (wellFormed_rText_switch (n := 20011) (by omega)),
+  refine ⟨S.genericOs, hw, by rw [hacc]; exact Bool.false_ne_true,
+    (wellFormed_rText_switch (n := 20011) (Nat.le_of_ble_eq_true rfl)),
     hhw, osOk_switch, ?_⟩
   intro hget
   change S.EffectsFaithful (M.simage (rText [.switch 20011 20011])) S.genericOs hw at hget
@@ -339,7 +340,8 @@ theorem ref235_12 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       some (1, some 0) := hfaultsDecl
   refine ⟨S.genericOs, hw, by rw [hacc]; exact Bool.false_ne_true,
     rText_wellFormed hprint
-      (declsWF_switch_append (ds := [.faults 1 (some 0)]) (n := 20012) hprint hentry (by omega) declsWF_faultsSome)
+      (declsWF_switch_append (ds := [.faults 1 (some 0)]) (n := 20012) hprint hentry (Nat.le_of_ble_eq_true rfl) 
+      declsWF_faultsSome)
       (rText_entries hprint hentry), hhw,
     rText_osOk_generic hprint hos hdur, ?_⟩
   intro hget

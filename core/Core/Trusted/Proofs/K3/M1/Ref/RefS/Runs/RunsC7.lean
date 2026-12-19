@@ -141,7 +141,8 @@ theorem ref232_6 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1),
       (s2, .call 0 (t2.reg .rax) t2.args 0 [])], s3,
     by rw [hacc]; exact Bool.false_ne_true,
-    (wellFormed_rText_switch (n := 10006) (by omega)), hhw, osOk_switch, ⟨⟨s3, hrun⟩, hkeep⟩, hrun, hkeep, ?_⟩
+    (wellFormed_rText_switch (n := 10006) (Nat.le_of_ble_eq_true rfl)),
+    hhw, osOk_switch, ⟨⟨s3, hrun⟩, hkeep⟩, hrun, hkeep, ?_⟩
   intro hget
   change S.NoLeak [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1),
       (s2, .call 0 (t2.reg .rax) t2.args 0 [])] (M.simage (rText [.switch 10006 10006])) s3 at hget

@@ -254,7 +254,7 @@ theorem ref10_concrete {img : S.SImage}
     exact read64_zero10 60
   have hstep1 := step_load (os := S.genericOs) (hw := hw) ht1 ht1done ht1blocked
     (by rw [ht1rip]; exact hcode1)
-    (by simp only [S.Mem.encodable, decide_eq_true_eq]; exact Or.inl (by omega))
+    (by simp only [S.Mem.encodable, decide_eq_true_eq]; exact Or.inl (Nat.le_of_ble_eq_true rfl))
     (fun m hm => by
       have hb : ((t1.set .rdx (S.read64 (t1.view s1.mem) (t1.addr ⟨.rbx, 0⟩))).next).buf =
           [] := rfl
@@ -310,7 +310,7 @@ theorem ref10_concrete {img : S.SImage}
       Nat.zero_mod, zero_mul, pow_zero, mul_one, Nat.add_zero]
   have hstep2 := step_load (os := S.genericOs) (hw := hw) htsu ht2done ht2blocked
     (by rw [ht2rip]; exact hcode2)
-    (by simp only [S.Mem.encodable, decide_eq_true_eq]; exact Or.inl (by omega))
+    (by simp only [S.Mem.encodable, decide_eq_true_eq]; exact Or.inl (Nat.le_of_ble_eq_true rfl))
     (fun m hm => by
       have hb : ((t2.set .rcx (S.read64 (t2.view su.mem) (t2.addr ⟨.rbx, 0⟩))).next).buf =
           [] := rfl
