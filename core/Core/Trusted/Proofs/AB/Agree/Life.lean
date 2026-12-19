@@ -271,7 +271,7 @@ theorem live_of_use {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
   have hnc := noCrash_of_use hR h hu hcr
   refine ⟨a, size, o, lb, kd, p, hcr, hb, hnc, fun f hf => ?_⟩
   rcases Nat.lt_trichotomy f k with hlt | heq | hgt
-  · exact (noEnds dom run hR.guar.memorySafe (Nat.le_of_lt hk) hcell hgen.symm hlive f hlt hf).elim
+  · exact (noEnds dom run hR.guar.memorySafe (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (Nat.le_of_lt hk) hcell hgen.symm hlive f hlt hf).elim
   · exact Or.inl heq
   · right
     obtain ⟨hfl, c', via, hb', hg', hr'⟩ := ends_step hf
