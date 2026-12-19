@@ -82,7 +82,7 @@ theorem sess_simage_code_none {M : CodeModel} {p : String}
 theorem sess_simage_decl_session {M : CodeModel} {p : String} :
     (M.simage p).decl.session = (Decl.ofText p).session := rfl
 
-/-- A text selecting the generic contract (os ), declaring no durable region and
+/-- A text selecting the generic contract (os `0`), declaring no durable region and
     neither row 17 nor row 19 has the generic contract. -/
 theorem scontract_eq_generic_of {M : CodeModel} {p : String} (hos : osOfText p = 0)
     (hdur : durableOfText p = none) (h17 : ¬ (17 ∈ rowsOfText p))
