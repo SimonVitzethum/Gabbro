@@ -410,7 +410,7 @@ theorem occursCryptoHygiene : CryptoHygiene occursX := by
     exact absurd hb (by omega)
 
 theorem occursErasure : Erasure occursX (fun _ => false) := by
-  refine ⟨fun i c d' _ _ _ w h e a dur hw hwr _ _ _ => ?_, fun i c d' _ _ _ w h e a dur hw hwr _ _ _ _ => ?_⟩
+  refine ⟨fun i c d' _ _ _ _ w h e a dur hw hwr _ _ _ => ?_, fun i c d' _ _ _ _ w h e a dur hw hwr _ _ _ _ => ?_⟩
   all_goals
     obtain ⟨_, _, he, _, _⟩ := uniqAccess w h e a dur hw
     subst he
