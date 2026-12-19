@@ -301,7 +301,7 @@ theorem xKey_rest :
 /-- The key run violates cryptographic hygiene: it reads a key cell. -/
 theorem xKey_viol : ¬ CryptoHygiene xKey := by
   intro h
-  exact h.1 1 hK eK none 0 rfl 0 1 0 0 0 Or.inl ⟨0, 0, _, _, rfl⟩
+  exact h.1 1 hK eK none 0 rfl 0 1 0 0 0 (Or.inl ⟨0, 0, _, _, rfl⟩)
 
 /-- Cryptographic hygiene is independent: the key run satisfies every other guarantee. -/
 theorem cryptoHygiene_independent_core :
