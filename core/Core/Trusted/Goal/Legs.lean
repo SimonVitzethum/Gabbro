@@ -194,7 +194,8 @@ public import Core.Trusted.Axiomatic.FlowB
   fields are the named assumption and no step reads them, and real runs are fair under it; the
   progress legs quantify over fair runs themselves (`FairRun`/`Fair`) and the shares legs over runs
   fair with every positive bound (no leg takes the named bound as its bound), and over fair system
-  runs, whose buffer delivery belongs to the fairness);
+  runs (on A with buffer delivery as part of fairness; on B and S scheduler fairness, the delivery
+  duties in the stuck and extension clauses));
   the outside is otherwise free in all three machines. The legs
   treat the hardware's release functions as functions and nothing more: a declared release sends their value,
   and the one cryptographic assumption is that a keyed hash the hardware computes (`Hw.mac`, the same on A, B

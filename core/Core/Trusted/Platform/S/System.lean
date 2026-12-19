@@ -132,12 +132,21 @@ def FaultsMasked (img : SImage) (os : Os) (hw : SHw) : Prop :=
           | none => exchanges img tr c = exchanges img tr' c
         | none => exchanges img tr c = exchanges img tr' c)
 
-/-- A link: channel `ch₁` of program `a` joined to channel `ch₂` of program `b`. -/
+/-- A link: channel `ch₁` of program `a` joined to channel `ch₂` of program `b`, with the wire
+    contexts: `c₂` is the context of `b` the wire names for messages `a` sends (as `Wire.dst` on
+    A and B), and `c₁` the context of `a` for messages `b` sends. -/
 structure SLink where
   a : Nat
   ch₁ : Nat
   b : Nat
   ch₂ : Nat
+  c₁ : Nat := 0
+  c₂ : Nat := 0
+
+/-- The wire context of link end `e` of link `l`: the context of the receiving program the wire
+    names for this direction (`c₂` for sends from `l.a`, `c₁` for sends from `l.b`). -/
+def SLink.dstOf (l : SLink) (e : Nat × Nat × Nat × Nat) : Nat :=
+  if e.1 = l.a ∧ e.2.1 = l.ch₁ then l.c₂ else l.c₁
 
 /-- The two ends of a link, each with its program, channel, peer program and peer channel. -/
 def SLink.ends (l : SLink) : List (Nat × Nat × Nat × Nat) := [(l.a, l.ch₁, l.b, l.ch₂), (l.b, l.ch₂, l.a, l.ch₁)]
@@ -164,23 +173,15 @@ def CallersBelow (imgs : Nat → SImage) (w : List SLink) : Prop :=
 def ThreadCtxAt (img : SImage) (tr : STrace) (j k c : Nat) : Prop :=
   ∃ s ev t, tr[j]? = some (s, ev) ∧ s.threads k = some t ∧ img.decl.ctxOf t.entry = some c
 
-/-- Context `c` of a program answers on channel `ch` in trace `tr`: some thread standing in
-    context `c` outputs on `ch` at some step. On S this is the wire context of the channel (the
-    context carrying the session on it, as the wire's `dst` context on A and B): authenticity on S
-    is exact for receipts by threads of that context, and a forged receipt by a thread of another
-    context of the receiving program is allowed, as on A and B (`NotLinkedRecv` is context-exact
-    there). -/
-def AnswersOn (img : SImage) (tr : STrace) (c ch : Nat) : Prop :=
-  ∃ j k v, SendsOn img tr j ch v ∧ ThreadCtxAt img tr j k c
-
 /-- A system run: a run of each program (a link to an index outside the system has no program behind it: its
     trace is empty and it delivers nothing), and a delivery of linked sends: every delivered send
     arrives as a receipt on the peer channel (of the same value where the receiving program's hardware
     carries `authenticLink`), sends on one channel arrive in order and with no gap only where that row
     holds at the receiver (a send on the channel whose receiver carries it arrives only after every
-    earlier send on it, and later), every receipt on a linked channel by a thread of the channel's
-    wire context (`AnswersOn`) is a delivered send where that row holds at the receiver (a receipt
-    by a thread of another context may be forged, as on A and B), and the system ran in one causal
+    earlier send on it, and later), every receipt on a linked channel by a thread standing in the
+    wire's context (`SLink.dstOf`, static in the wiring as `Wire.dst` on A and B) is a delivered
+    send where that row holds at the receiver (a receipt by a thread of another context may be
+    forged, as on A and B at contexts other than the wire's), and the system ran in one causal
     order (`rank`): each program's
     steps in trace order and every delivered send before its receipt (as in A and B). -/
 def SysRun (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (n : Nat) (w : List SLink)
@@ -195,8 +196,7 @@ def SysRun (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (n : N
         ∃ j, dlv e.1 i = some j ∧ j < j') ∧
     ∀ j v, RecvsOn (imgs e.2.2.1) (trs e.2.2.1) j e.2.2.2 v → (hws e.2.2.1).authenticLink = true →
       (∀ k l, (trs e.2.2.1).input (imgs e.2.2.1) j k e.2.2.2 l v →
-        ∀ c, ThreadCtxAt (imgs e.2.2.1) (trs e.2.2.1) j k c →
-        AnswersOn (imgs e.2.2.1) (trs e.2.2.1) c e.2.2.2 →
+        ThreadCtxAt (imgs e.2.2.1) (trs e.2.2.1) j k l.dstOf e →
         ∃ i, dlv e.1 i = some j ∧ SendsOn (imgs e.1) (trs e.1) i e.2.1 v)) ∧
   ∃ rank : Nat → Nat → Nat, (∀ k i j, k < n → i < j → j < (trs k).length → rank k i < rank k j) ∧
     ∀ l ∈ w, ∀ e ∈ l.ends, ∀ i j v, dlv e.1 i = some j → SendsOn (imgs e.1) (trs e.1) i e.2.1 v →
@@ -272,6 +272,27 @@ def WaitsOnS (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (w :
     ∃ lk ∈ w, ∃ e ∈ lk.ends, e.1 = k ∧ e.2.1 = q ∧ e.2.2.1 = k' ∧
       ∀ i v, SendsOn (imgs k') (trs k') i e.2.2.2 v → (dlv k' i).isSome
 
+/-- Thread `t` of program `k` waits on channel `q` at the end of the traces, standing in context
+    `c`: `WaitsOnS` with the waiting channel and the wire context named (its thread stands in
+    context `c`, the link's `dstOf` for this direction). -/
+def WaitsOnSQ (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (w : List SLink)
+    (trs : Nat → STrace) (k k' t c q : Nat) (lk : SLink) (e : Nat × Nat × Nat × Nat) : Prop :=
+  ∃ th, AtEndS imgs oss hws trs k t th ∧ th.done = false ∧
+    (imgs k).code th.rip = some .syscall ∧ (imgs k).io.input (th.reg .rax) th.args = some q ∧
+    (imgs k).decl.ctxOf th.entry = some c ∧ lk ∈ w ∧ e ∈ lk.ends ∧ e.1 = k' ∧ e.2.1 = q ∧
+    e.2.2.1 = k ∧ c = lk.dstOf e
+
+/-- A send on link end `e` of link `lk` at step `i` of chain step `t` is *expected* by a waiting
+    thread of the receiving program from `t₀` on if at some chain step `t' ≥ t₀` that thread
+    waits (`WaitsOnSQ`) on the receiving channel of `e` at the wire context of `e`. Eternal
+    waiting is excused only through such an expected send (its loss, or a crash of its sender
+    from the sending on) or a crash of a group member from `t₀` on -- never through a loss or
+    crash elsewhere. -/
+def ExpectedSendS (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (w : List SLink)
+    (trs : Nat → Nat → STrace) (t₀ t i : Nat) (lk : SLink) (e : Nat × Nat × Nat × Nat) (v : Nat) : Prop :=
+  lk ∈ w ∧ e ∈ lk.ends ∧ SendsOn (imgs e.1) (trs t e.1) i e.2.1 v ∧
+  ∃ t' kt, t₀ ≤ t' ∧ WaitsOnSQ imgs oss hws w (trs t') e.2.2.1 e.1 kt (lk.dstOf e) e.2.2.2 lk e
+
 /-- An infinite chain of system runs: each is a system run, and from one to the next exactly one program's
     trace grows by one step while the others stay and every delivery stays. -/
 def SysChainS (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (n : Nat) (w : List SLink)
@@ -304,26 +325,15 @@ def FairSysS (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (n :
       (th, a) ∈ s.flushing) →
     ∃ t' p, t ≤ t' ∧ trs (t' + 1) k = trs t' k ++ [p] ∧ (p.2 = .flushDone th a ∨ p.2 = .crash)
 
-/-- Every linked send of the chain arrives, is lost, or an end crashes after it, per send: at chain
-    step `t` a send on linked channel `e.2.1` of program `e.1` either arrives (some chain step
-    delivers it), or is lost (no chain step delivers it -- a loss is a fair network outcome on S
-    as the discard is on A), or its sender `e.1` or its receiver `e.2.2.1` crashes in a step the
-    chain adds from `t` on. The duty of this send ends only by its own loss or such an end crash,
-    never by a crash or loss elsewhere. -/
-def ArrivesS (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (n : Nat) (w : List SLink)
-    (trs : Nat → Nat → STrace) (dlvs : Nat → Nat → Nat → Option Nat) : Prop :=
-  ∀ t l e i v, l ∈ w → e ∈ l.ends → SendsOn (imgs e.1) (trs t e.1) i e.2.1 v →
-    (∃ t', (dlvs t' e.1 i).isSome) ∨ (∀ t', (dlvs t' e.1 i).isNone) ∨
-    (∃ s st i', t ≤ s ∧ (trs t e.1).length ≤ i' ∧ (trs s e.1)[i']? = some (st, SEv.crash)) ∨
-    (∃ s st i', t ≤ s ∧ (trs t e.2.2.1).length ≤ i' ∧ (trs s e.2.2.1)[i']? = some (st, SEv.crash))
-
-/-- A chain of system runs is fair (`SystemFairS`): it is a strongly fair chain (`FairSysS`) and
-    every linked send arrives, is lost, or ends by an end crash (`ArrivesS`), as A's
-    `SystemFair` on its runs and B's `SystemFairB` on its chains, per message. Delivery belongs
-    to fairness (row 19), not to a free premise beside it. -/
+/-- A chain of system runs is fair (`SystemFairS`): it is a strongly fair chain (`FairSysS`).
+    On S there is no delivery duty in fairness: a loss is the absence of every delivery of the
+    send in the chain, a fair network outcome here (as the discard is on A, where loss is its
+    own step and `BufferFair` does require delivery or that step). The delivery duties on S live
+    in the stuck clause (expected sends arrive, unless lost or an end crashed) and in the
+    extension clauses. -/
 def SystemFairS (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (n : Nat) (w : List SLink)
     (trs : Nat → Nat → STrace) (dlvs : Nat → Nat → Nat → Option Nat) : Prop :=
-  FairSysS imgs oss hws n w trs dlvs ∧ ArrivesS imgs oss hws n w trs dlvs
+  FairSysS imgs oss hws n w trs dlvs
 
 /-- The system kept on S: when every link is declared dually, in every system run, over every stretch
     between crashes of an end's program the messages over its link walk its session from the start state
@@ -335,10 +345,11 @@ def SystemFairS (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (
     that keeps every delivery, unless it waits on a link whose every send has arrived (`WaitsOnS`); and every group of
     threads that each wait on a link from another member's program (as A's and B's groups) has a member that
     advances in such an extension; and, as in A and B, when the links go up, on every fair infinite chain
-    of system runs (`SystemFairS`: fair and every linked send arriving, lost, or ended by an end
-    crash) no group of threads waits for ever at a point from which no member crashes and no send
-    between members is lost, each for a linked message from another member's program that no
-    longer comes (eternal waiting excused only by loss of the awaited send or a crash of an end). -/
+    of system runs (`SystemFairS`, which on S is scheduler fairness only) no group of threads waits
+    for ever at a point from which no member crashes, no sender of a message feeding a waiting
+    member's thread and channel crashes from its sending, and no such expected message is ever
+    lost, each for a linked message from another member's program that no longer comes (eternal
+    waiting excused only by loss of an awaited send or a crash of one of its ends). -/
 def SystemKept (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (n : Nat) (w : List SLink) : Prop :=
   ((∀ l ∈ w, DualLink imgs l) → ∀ trs dlv, SysRun imgs oss hws n w trs dlv →
     (∀ l ∈ w, (hws l.a).authenticLink = true → (hws l.b).authenticLink = true →
@@ -367,9 +378,9 @@ def SystemKept (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (n
     ¬ ∃ (t₀ : Nat) (g : List (Nat × Nat)), g ≠ [] ∧
       (∀ s, t₀ ≤ s → ∀ p ∈ g, ∀ (st : SState) i, (trs t₀ p.1).length ≤ i →
         (trs s p.1)[i]? ≠ some (st, SEv.crash)) ∧
-      (∀ t l e i v, t₀ ≤ t → l ∈ w → e ∈ l.ends → (∃ p ∈ g, p.1 = e.1) →
-        (∃ p ∈ g, p.1 = e.2.2.1) → SendsOn (imgs e.1) (trs t e.1) i e.2.1 v →
-        ∃ t', (dlvs t' e.1 i).isSome) ∧ ∀ p ∈ g, p.1 < n ∧
+      (∀ t l e i v, ExpectedSendS imgs oss hws w trs t₀ t i l e v →
+        (∀ s st i', t ≤ s → (trs t e.1).length ≤ i' → (trs s e.1)[i']? ≠ some (st, SEv.crash)) ∧
+        (∃ t', (dlvs t' e.1 i).isSome)) ∧ ∀ p ∈ g, p.1 < n ∧
       ∃ p' ∈ g, (∀ t j q l v, t₀ ≤ t → (trs t₀ p.1).length ≤ j → (trs t p.1).input (imgs p.1) j p.2 q l v →
           ¬ ∃ lk ∈ w, ∃ e ∈ lk.ends, e.1 = p.1 ∧ e.2.1 = q ∧ e.2.2.1 = p'.1) ∧
         ∀ t, t₀ ≤ t → ∃ t', t ≤ t' ∧ WaitsOnS imgs oss hws w (trs t') (dlvs t') p.1 p'.1 p.2)
