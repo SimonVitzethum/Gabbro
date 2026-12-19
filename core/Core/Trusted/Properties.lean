@@ -110,7 +110,7 @@ def memorySafeAt (s : State) : Step → Prop
   | .share c _ cap _ => Usable s c cap
   | .drainDev l => ∃ c ev, (c, ev) ∈ s.devPending ∧ ev.loc = l
   | .devWrite _ _ ev => ev.kind = .write
-    /-- Undeclared access (row 24), a copy out of memory (row 25) and a physical observation
+    /- Undeclared access (row 24), a copy out of memory (row 25) and a physical observation
       (row 26) are accesses by a party that holds no cell: never memory-safe. They occur only
       on hardware without the row, which no accepted text selects. -/
   | .undRead _ => False
@@ -389,7 +389,7 @@ def faithfulAt (s : State) : Step → Prop
         (∀ j w', i < j → s.events[j]? = some w' → w'.kind.writes = true → w'.loc ≠ ev.loc)) ∧
       (ev.rf = none → ev.kind = .read → ev.value = s.word ev.loc)
   | .devWrite c _ ev => ev.ctx = c ∧ ev.rf = none
-    /-- An undeclared party setting a register and the instruction pointer (row 24) is no
+    /- An undeclared party setting a register and the instruction pointer (row 24) is no
       faithful step of the context: the step is never faithful. -/
   | .undReg .. => False
   | _ => True
@@ -468,7 +468,7 @@ def cryptoHygienicAt (s : State) : Step → Prop
         ∃ dcap, Usable s c dcap ∧ dcap.loc = dest ∧ dcap.write = true
   | .ctEq _ a b _ => (∀ cell, s.cells a.loc = some cell → cell.kind ≠ .key) ∧
       (∀ cell, s.cells b.loc = some cell → cell.kind ≠ .key)
-    /-- A restore (row 27) rewinds the key and nonce bookkeeping: a key the snapshot had not
+    /- A restore (row 27) rewinds the key and nonce bookkeeping: a key the snapshot had not
       used may be used again, so a run with a restore is never cryptographically hygienic. -/
   | .restore _ => False
   | _ => True

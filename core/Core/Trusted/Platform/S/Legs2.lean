@@ -135,7 +135,7 @@ def CryptoHygiene : Prop :=
     tr[j]? = some (s, SEv.call k n args r ps) → img.io.grants n args = some (to, base, size, w) →
     i < j → base < dest + 8 → dest < base + size →
     ∃ m, i < m ∧ m < j ∧ ¬ CrashBetween tr m j ∧ WrapHealed tr img i m dest none) ∧
-    /-- A restore (row 27) rewinds the host history and the key bookkeeping with it: a key the
+    /- A restore (row 27) rewinds the host history and the key bookkeeping with it: a key the
       snapshot had not used may be used again, so a run with a restore is never hygienic. -/
   (∀ i s, tr[i]? ≠ some (s, SEv.restore)))
 
