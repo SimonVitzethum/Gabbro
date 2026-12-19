@@ -31,8 +31,8 @@ def Thread.stopped (u : Thread) : Thread :=
 /-- A thread after its partial reset: at its entry, every register but the stack pointer cleared, the
     flags cleared, its store buffer empty, neither done nor blocked. -/
 def Thread.reset (u : Thread) : Thread :=
-  { u with rip := u.entry, reg := fun q => if q = .rsp then u.reg q else 0,
-    flags := cmpFlags 0 0, buf := [], done := false, blocked := false }
+  let r : GReg → Nat := fun q => if q = .rsp then u.reg q else 0
+  { u with rip := u.entry, reg := r, flags := cmpFlags 0 0, buf := [], done := false, blocked := false }
 
 /-- The thread a call of thread `k` forces out, if it names a thread other than `k`, with that thread. -/
 def SState.stopped (os : Os) (s : SState) (k : Nat) (t : Thread) : Option (Nat × Thread) :=
