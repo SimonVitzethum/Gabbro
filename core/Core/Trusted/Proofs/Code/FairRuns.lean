@@ -32,7 +32,7 @@ theorem fairSched_last_stays (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys)
         exact fairSched_upd_other _ _ hc
       · rw [hlast]
       · rw [hlast]
-      exact step.trans ih
+    exact step.trans ih
 
 /-- The priorities below `K` at step `m`. -/
 noncomputable def fairLow (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (K m : Nat) : Finset Nat :=
@@ -116,14 +116,14 @@ theorem length_filter_lt_of_mem {α : Type} {p : α → Bool} {l : List α} {x :
       rw [List.filter_cons, if_neg (fun h => by rw [hp] at h; cases h)]
       simp only [List.length_cons]
       omega
-    · have hx' : x ∈ ys := (List.mem_cons.mp hx).resolve_left hy
+    · have hx' : x ∈ ys := (List.mem_cons.mp hx).resolve_left (fun h => hy h.symm)
       have hlt := ih hx'
       rw [List.filter_cons]
       split <;> simp only [List.length_cons] <;> omega
 
 /-- A program step of a run leaves the device queue unchanged, as its instruction step and tick do. -/
 theorem act_pending {code : Code} {decl : Decl} {hw : Hw} {u : CSys} {c : Ctx} {r : Option Step}
-    {vis d cell w : Nat} {rd : Bool} {t : CSys}
+    {vis : Bool} {d cell w : Nat} {rd : Bool} {t : CSys}
     (hs : CStep code decl hw u (some (.act c r vis d cell w rd)) t) :
     t.ref.devPending = u.ref.devPending := by
   cases hs with
@@ -160,7 +160,10 @@ theorem fairSched_pending_empty_step {code : Code} {decl : Decl} {hw : Hw} {u₀
     cases hstep with
     | inl hs =>
       rw [act_pending hs, hempty]
-    | inr hnone => rw [hlabel] at hnone; cases hnone.1
+    | inr hnone =>
+      have hcontra : (some (.act c' r v d cell w rd) : Option CEv) = none :=
+        hlabel.symm.trans hnone.1
+      cases hcontra
   · obtain ⟨hlabel, hstate⟩ := hwait hen hnd
     rw [hlabel] at hstep
     cases hstep with
@@ -202,7 +205,10 @@ theorem fairSched_pending_bound {code : Code} {decl : Decl} {hw : Hw} {u₀ : CS
           rw [env_drain_pending hs]
           exact length_filter_lt_of_mem hmem' (decide_eq_false (fun h => h hloc'))
         omega
-      | inr hnone => rw [hlabel] at hnone; cases hnone.1
+      | inr hnone =>
+        have hcontra : (some (.env (.drainDev l)) : Option CEv) = none :=
+          hlabel.symm.trans hnone.1
+        cases hcontra
 
 /-- On incoherent hardware the scheduled run's device queue is empty from the start's length on. -/
 theorem fairSched_pending_empty {code : Code} {decl : Decl} {hw : Hw} {u₀ : CSys}
@@ -213,9 +219,10 @@ theorem fairSched_pending_empty {code : Code} {decl : Decl} {hw : Hw} {u₀ : CS
       u₀.ref.devPending.length - u₀.ref.devPending.length :=
     fairSched_pending_bound hcoh _ (Nat.le_refl _)
   have hempty0 : (fairSched code decl hw u₀ u₀.ref.devPending.length).1.ref.devPending = [] := by
-    apply List.length_eq_zero.mp
+    apply List.length_eq_zero_iff.mp
     omega
   obtain ⟨k, rfl⟩ : ∃ k, m = u₀.ref.devPending.length + k := ⟨m - u₀.ref.devPending.length, by omega⟩
+  clear hm
   induction k with
   | zero => simpa using hempty0
   | succ k ih =>
@@ -241,7 +248,7 @@ theorem fairSched_fair (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) :
           rintro ⟨_, c, via, ev, hmem⟩
           rw [hempty] at hmem
           cases hmem
-        rw [(hwait hnot hnd).1] at hl
+        rw [(hwait (fun h => by obtain ⟨c0, hc0⟩ := h; exact hnot c0 hc0) hnd).1] at hl
         cases hl
       · obtain ⟨_, _, _, c, via, ev, hmem, -⟩ := hd
         rw [hempty] at hmem
@@ -256,7 +263,7 @@ theorem fairSched_fair (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) :
         have hnd : ¬ (hw.dmaCoherent = false ∧
             ∃ c via ev, (c, via, ev) ∈ (fairSched code decl hw u₀ m).1.ref.devPending) :=
           fun hd => hcoh hd.1
-        rw [(hwait hnot hnd).1] at hl
+        rw [(hwait (fun h => by obtain ⟨c0, hc0⟩ := h; exact hnot c0 hc0) hnd).1] at hl
         cases hl
       · obtain ⟨_, _, _, _, _, _, _, _, hcoh2⟩ := hd
         exact hcoh hcoh2

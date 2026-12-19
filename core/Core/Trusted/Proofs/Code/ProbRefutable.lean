@@ -193,7 +193,9 @@ theorem noOutsideStep_idle (r : Step) :
     OutsideStep privacyDecl plainHw plainHw.confined plainHw.faults plainHw.crashes idleStart.ref r → False := by
   intro ho
   cases r <;> simp only [OutsideStep, privacyDecl, probDecl, plainHw, idleStart] at ho <;>
-    first | cases ho.1 | cases ho | (obtain ⟨_, _, _, hmem, _⟩ := ho.2; cases hmem)
+    first | (obtain ⟨c0, via0, ev0, hmem, _⟩ := ho.2;
+      change (c0, via0, ev0) ∈ ([] : List (Ctx × Cap × Event)) at hmem; cases hmem) |
+      cases ho.1 | cases ho
 
 /-- A valid adversary from `idleStart` waits at every reached history. -/
 theorem wait_of_valid_idle (A : Adversary) (hA : A.Valid emptyCode privacyDecl plainHw idleStart)
