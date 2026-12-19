@@ -147,7 +147,26 @@ theorem typedRun_of_memorySafe {dom : Ctx → Domain} {run : Run}
         intro off ty w hoff hl
         exact (hmsn.2.2.2.2.2.1 off ty w (hs0.symm ▸ hoff) hl).1
       | _ => cases hsn
-    exact ⟨cell, h1, hlo, h5, h6, hposw _ _ _ (by omega) h5, h7⟩
+    exact ⟨cell, h1, hlo, h5, h6, hposw (ev.loc - via.loc) ev.ty ev.width (by omega) h5, h7⟩
+  | devWrite c via ev =>
+    obtain ⟨_, _, _, cell, h1, hlo, hlt, _, h5, h6, h7⟩ := hm
+    have hklt : k < run.length := (List.getElem?_eq_some_iff.mp hk).1
+    obtain ⟨n, c', du, shp', hnlt, hev⟩ :=
+      Gabbro.Core.AB.cells_created_kind dom run k (Nat.le_of_lt hklt) via.loc cell h1
+    have hposw : ∀ off ty w, off < cell.size → cell.layout off = some (ty, w) → 0 < w := by
+      obtain ⟨hnl, hsn⟩ := Gabbro.Core.AB.reading_at hev
+      have hmsn := Gabbro.Core.AB.allSteps_at h hnl
+      revert hsn hmsn
+      generalize run[n] = rn
+      intro hsn hmsn
+      cases rn with
+      | alloc c0 b0 s0 l0 k0 p0 d0 ly0 e0 shp =>
+        injection hsn with _ _ hs0 _ _ _ _ _ _ hly0 _
+        rw [hly0]
+        intro off ty w hoff hl
+        exact (hmsn.2.2.2.2.2.1 off ty w (hs0.symm ▸ hoff) hl).1
+      | _ => cases hsn
+    exact ⟨cell, h1, hlo, h5, h6, hposw (ev.loc - via.loc) ev.ty ev.width (by omega) h5, h7⟩
   | free c via d shp => exact hm.2
   | erase c via => exact hm.2
   | _ => exact True.intro
