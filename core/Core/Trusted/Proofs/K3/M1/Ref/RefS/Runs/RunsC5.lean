@@ -51,11 +51,11 @@ theorem ref232_28 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     simp only [List.mem_cons, List.mem_singleton, List.mem_nil_iff, or_false] at hd
     rcases hd with rfl | rfl <;> cases h
   have hrowsText : rowsOfText (rText [.outside 1 0, .switch 10028 10028]) = [] := by
-    show rowsOfText (printTextOf [.outside 1 0, .switch 10028 10028] [p0Send]) = []
+    show rowsOfText (printTextOf [.outside 1 0, .switch 10028 10028] [p0Send, .stop]) = []
     rw [rowsOfText_printTextOf hprint rText_textOk (rText_ne _)]
     simp only [List.filterMap_cons, List.filterMap_nil]
   have hfaults : (Decl.ofText (rText [.outside 1 0, .switch 10028 10028])).faults = none := by
-    show (Decl.ofText (printTextOf [.outside 1 0, .switch 10028 10028] [p0Send])).faults = none
+    show (Decl.ofText (printTextOf [.outside 1 0, .switch 10028 10028] [p0Send, .stop])).faults = none
     rw [decl_faults_printTextOf hprint rText_textOk (rText_ne _)]
     simp only [List.foldl_cons, List.foldl_nil]
   have hrows : M.rowsOfS (rText [.outside 1 0, .switch 10028 10028]) = [] := by
@@ -120,7 +120,7 @@ theorem ref232_28 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     S.SRun.cons hstep0 (S.SRun.cons hstep1 (S.SRun.cons hstep2 (S.SRun.nil _)))
   have houtside1 : (M.simage (rText [.outside 1 0, .switch 10028 10028])).decl.outside 1 = true := by
     have h1 : (Decl.ofText (rText [.outside 1 0, .switch 10028 10028])).outside 1 = true := by
-      show (Decl.ofText (printTextOf [.outside 1 0, .switch 10028 10028] [p0Send])).outside 1 = true
+      show (Decl.ofText (printTextOf [.outside 1 0, .switch 10028 10028] [p0Send, .stop])).outside 1 = true
       rw [decl_outside_printTextOf hprint rText_textOk (rText_ne _)]
       rfl
     exact h1
@@ -240,11 +240,11 @@ theorem ref232_2 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     simp only [List.mem_cons, List.mem_singleton, List.mem_nil_iff, or_false] at hd
     rcases hd with rfl | rfl <;> cases h
   have hrowsText : rowsOfText (rText [.outside 1 0, .switch 10002 10002]) = [] := by
-    show rowsOfText (printTextOf [.outside 1 0, .switch 10002 10002] [p0Send]) = []
+    show rowsOfText (printTextOf [.outside 1 0, .switch 10002 10002] [p0Send, .stop]) = []
     rw [rowsOfText_printTextOf hprint rText_textOk (rText_ne _)]
     simp only [List.filterMap_cons, List.filterMap_nil]
   have hfaults : (Decl.ofText (rText [.outside 1 0, .switch 10002 10002])).faults = none := by
-    show (Decl.ofText (printTextOf [.outside 1 0, .switch 10002 10002] [p0Send])).faults = none
+    show (Decl.ofText (printTextOf [.outside 1 0, .switch 10002 10002] [p0Send, .stop])).faults = none
     rw [decl_faults_printTextOf hprint rText_textOk (rText_ne _)]
     simp only [List.foldl_cons, List.foldl_nil]
   have hrows : M.rowsOfS (rText [.outside 1 0, .switch 10002 10002]) = [] := by
@@ -295,7 +295,7 @@ theorem ref232_2 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     S.SRun.cons hstep0 (S.SRun.cons hstep1 (S.SRun.nil _))
   have houtside1 : (M.simage (rText [.outside 1 0, .switch 10002 10002])).decl.outside 1 = true := by
     have h1 : (Decl.ofText (rText [.outside 1 0, .switch 10002 10002])).outside 1 = true := by
-      show (Decl.ofText (printTextOf [.outside 1 0, .switch 10002 10002] [p0Send])).outside 1 = true
+      show (Decl.ofText (printTextOf [.outside 1 0, .switch 10002 10002] [p0Send, .stop])).outside 1 = true
       rw [decl_outside_printTextOf hprint rText_textOk (rText_ne _)]
       rfl
     exact h1
