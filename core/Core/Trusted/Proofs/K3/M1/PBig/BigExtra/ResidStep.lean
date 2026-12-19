@@ -99,12 +99,14 @@ theorem pBig_step_eventR {M : CodeModel} (hM : M.elaborate = elaborateText) {h :
       k < (emitted CEv.emit (es.take (t + 1))).length ∧
       k = (emitted CEv.emit (es.take t)).length + off ∧
       ReachesBy (M.step p_big h) u_m (es.drop (t + 1)) u := by
-  induction hr with
+  induction hr generalizing k with
   | refl s =>
+    intro k hk
     simp only [emitted, List.flatMap_nil, List.getElem?_nil] at hk
     cases hk
   | cons e hstep hr' ih =>
     rename_i sA smid uA esA
+    intro k hs hk
     have hmid := (cstep_pBigInvR hM hc hf hpw hs hstep).1
     by_cases hk1 : k < (CEv.emit e).length
     · refine ⟨0, sA, smid, e, k, by simp only [List.getElem?_cons_zero], ReachesBy.refl _, hs,
@@ -122,8 +124,9 @@ theorem pBig_step_eventR {M : CodeModel} (hM : M.elaborate = elaborateText) {h :
       have hk' : (emitted CEv.emit esA)[k']? = some st := by
         have hk2 : (CEv.emit e ++ emitted CEv.emit esA)[(CEv.emit e).length + k']? = some st := by
           simpa only [emitted, List.flatMap_cons] using hk
-        rwa [List.getElem?_append_right (by omega)] at hk2
-      obtain ⟨t, u_b, u_m, e', off, he', h1, h2, h3, h4, h5, h6, h7, h8⟩ := ih hmid hk'
+        rw [List.getElem?_append_right (by omega)] at hk2
+        simpa only [Nat.add_sub_cancel_left] using hk2
+      obtain ⟨t, u_b, u_m, e', off, he', h1, h2, h3, h4, h5, h6, h7, h8⟩ := ih k' hmid hk'
       refine ⟨t + 1, u_b, u_m, e', off, ?_, ?_, h2, h3, h4, ?_, ?_, ?_, h8⟩
       · simp only [List.getElem?_cons_succ]
         exact he'
