@@ -60,7 +60,7 @@ theorem cellSize_usable (dom : Ctx → Domain) (run : Run) {n : Nat} (hn : n ≤
     cellSizeIn (readRun (State.empty dom dR) [] (run.take n)) (toHandle via) =
       some (capSize ((State.empty dom dR).after (run.take n)) via) := by
   obtain ⟨_, cell, hcell, _, hgen⟩ := hu
-  obtain ⟨a, c', o, k, p, du, shp, han, ha⟩ := cells_created dom run (fun snap hmem => hres snap (List.mem_of_mem_take hmem)) n hn via.loc cell hcell
+  obtain ⟨a, c', o, k, p, du, shp, han, ha⟩ := cells_created dom run hres n hn via.loc cell hcell
   have hcap : capSize ((State.empty dom dR).after (run.take n)) via = cell.size := by
     unfold capSize
     rw [hcell]
@@ -77,7 +77,7 @@ theorem cellSize_usable (dom : Ctx → Domain) (run : Run) {n : Nat} (hn : n ≤
   rw [← reading_get_prefix (State.empty dom dR) run hil hn] at hi
   by_cases hia : i = a
   · exact hia
-  · exact (reading_freshGen (dR := dR) (State.empty dom dR) run dom (fun snap hmem => hres snap (List.mem_of_mem_take hmem)) i a c₂ c' via.loc sz' cell.size via.gen o' o lb' cell.label
+  · exact (reading_freshGen (dR := dR) (State.empty dom dR) run dom hres i a c₂ c' via.loc sz' cell.size via.gen o' o lb' cell.label
       k' k pu' p du' du ly' cell.layout shp' shp hia hi (by show (readRun (State.empty dom dR) [] run)[a]? = _; rw [ha, hgen])).elim
 
 /-- A crypto-hygienic run contains no restore step: a restore is never hygienic. -/
@@ -136,7 +136,7 @@ theorem vis_run (dom : Ctx → Domain) (run : Run) (hms : MemorySafe (State.empt
       rw [hl] at hms''
       exact hms''
     rw [after_succ _ run hnl, take_succ_get hnl, readRun_snoc]
-    have hmemn : run[n] ∈ run := List.getElem_mem run n hnl
+    have hmemn : run[n] ∈ run := List.getElem_mem hnl
     have hresn : ∀ snap : Snap, run[n] ≠ .restore snap :=
       fun snap heq => hres snap (heq ▸ hmemn)
     have huwn : ∀ l v, run[n] ≠ .undWrite l v :=

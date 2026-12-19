@@ -255,7 +255,7 @@ theorem reading_runtime {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
       (not_mem_undWrite_of_memorySafe hg.memorySafe),
     reading_crashTotal _ dom, reading_waitsOrdered dom run,
     reading_lockFifo horig hg.lockDiscipline (reading_hb_forward horig hg),
-    reading_scOrder (decl := decl) (hw := hw) (reading_hb_forward horig hg), reading_joinEnded horig,
+    reading_scOrder (decl := decl) (hw := hw) (reading_hb_forward horig hg), reading_joinEnded horig (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic),
     reading_waitBeforeAcquire horig (reading_hb_forward horig hg), reading_waitOnce horig (reading_hb_forward horig hg)⟩
 
 end Gabbro.Core.AB
