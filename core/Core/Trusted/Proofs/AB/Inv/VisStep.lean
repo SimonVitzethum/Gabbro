@@ -367,9 +367,10 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
             rw [get_snoc_lt hlt, hw]
             show (e.kind.writes && decide (e.loc = l') &&
                 (List.range evs.length).all _ && (List.range evs.length).all _) = true
-            rw [Bool.and_eq_true, Bool.and_eq_true]
-            refine ⟨⟨hwr, decide_eq_true hloc, ?_⟩, ?_⟩
-            · apply List.all_eq_true.mpr
+            simp only [Bool.and_eq_true]
+            refine ⟨⟨⟨hwr, decide_eq_true hloc⟩, ?h1⟩, ?h2⟩
+            case h1 =>
+              apply List.all_eq_true.mpr
               intro w' hw'
               rw [List.mem_range] at hw'
               rw [get_snoc_lt hw']
@@ -388,7 +389,8 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
                       | true => exact absurd hkw hw2
                   · simp only [decide_eq_false hlt2, Bool.false_and, Bool.not_false]
                 | _ => rfl
-            · apply List.all_eq_true.mpr
+            case h2 =>
+              apply List.all_eq_true.mpr
               intro k hk
               rw [List.mem_range] at hk
               by_cases hkw : w < k
