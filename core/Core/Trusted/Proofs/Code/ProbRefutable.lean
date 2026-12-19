@@ -126,6 +126,7 @@ theorem viewOf_alloc_isSome (decl : Decl) (ch : Choice) :
     | noise cell w => rfl
     | glitch c pc r' v cap => rfl
     | undSet c pc r v cap npc => rfl
+    | restore snap => rfl
 
 /-- Counting allocations in a history and in its view agree. -/
 theorem countP_allocBase_viewOf (decl : Decl) : ∀ h : List Choice,
@@ -187,6 +188,7 @@ theorem randomDraw_privacyDecl_none (ch : Choice) : randomDraw privacyDecl ch.1 
     | noise cell w => rfl
     | glitch c pc r' v cap => rfl
     | undSet c pc r v cap npc => rfl
+    | restore snap => rfl
 
 /-- No outside step is possible from `idleStart`: every step is an outside step by a party the
     declarations do not have, a crash or fault the hardware does not have, or a message to a context
@@ -232,6 +234,9 @@ theorem wait_of_valid_idle (A : Adversary) (hA : A.Valid emptyCode privacyDecl p
       | undSet _ _ _ hstart _ _ _ _ =>
         simp only [idleStart] at hstart
         cases hstart
+      | restore hno =>
+        simp only [plainHw] at hno
+        cases hno
     · exact Prod.ext h1 h2
   have hpair : A h = ((A h).1, (A h).2) := (Prod.ext rfl rfl).symm
   rw [hpair]
