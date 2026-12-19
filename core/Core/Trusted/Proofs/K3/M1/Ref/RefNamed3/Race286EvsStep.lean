@@ -126,6 +126,12 @@ theorem readStep_spawnB3 {M : CodeModel} (s : State) (evs : List Ev) :
   simp only [AB.readStep, r286raceSpawnStep,
     show (((r286raceB3 (M := M)).ctl 0).atJoin (M.code r286race)).reg 0 = 1 from rfl]
 
+/-- A shift of `1` is a positive label, as a proposition equality for rewriting. -/
+theorem zero_lt_one_shiftLeft_eq_true (k : Nat) : ((0 : Nat) < 1 <<< k) = True :=
+  propext ⟨fun _ => True.intro, fun _ => by
+    rw [Nat.shiftLeft_eq]
+    exact Nat.mul_pos (by decide) (Nat.two_pow_pos k)⟩
+
 /-- The store of context `1` in trace A reads as the relaxed write of `1` at word `0`. -/
 theorem readStep_storeA9 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (s : State) (evs : List Ev) :
@@ -170,8 +176,7 @@ theorem readStep_storeA13 {M : CodeModel} (hE : M.elaborate = elaborateText)
     show ¬ ((2 : Nat) = 1) by omega, show ¬ ((2 : Nat) = 0) by omega,
     show ¬ ((1 : Nat) = 2) by omega, show ¬ ((0 : Nat) = 2) by omega,
     show ((1 : Nat) % 2 ^ 64 = 1) by rfl, show ((0 : Nat) % 2 ^ 64 = 0) by rfl,
-    show ((0 : Nat) < 1 <<< 64) = True from
-      propext ⟨fun _ => True.intro, fun _ => Nat.le_of_ble_eq_true rfl⟩, decide_true]
+    zero_lt_one_shiftLeft_eq_true]
 
 /-- The store of context `0` in trace B reads as the relaxed write of `1` at word `0`. -/
 theorem readStep_storeB5 {M : CodeModel} (hE : M.elaborate = elaborateText)
@@ -222,8 +227,7 @@ theorem readStep_sendA10 {M : CodeModel} (hE : M.elaborate = elaborateText)
     show ¬ ((1 : Nat) = 2) by omega, show ¬ ((0 : Nat) = 2) by omega,
     show ¬ ((3 : Nat) = 1) by omega, show ¬ ((3 : Nat) = 0) by omega,
     show ((1 : Nat) % 2 ^ 64 = 1) by rfl, show ((0 : Nat) % 2 ^ 64 = 0) by rfl,
-    show ((0 : Nat) < 1 <<< 64) = True from
-      propext ⟨fun _ => True.intro, fun _ => Nat.le_of_ble_eq_true rfl⟩, decide_true]
+    zero_lt_one_shiftLeft_eq_true]
 
 /-- The send of context `0` in trace A reads as the send of `1` on channel `0`. -/
 theorem readStep_sendA14 {M : CodeModel} (hE : M.elaborate = elaborateText)
@@ -251,8 +255,7 @@ theorem readStep_sendA14 {M : CodeModel} (hE : M.elaborate = elaborateText)
     show ¬ ((1 : Nat) = 2) by omega, show ¬ ((0 : Nat) = 2) by omega,
     show ¬ ((3 : Nat) = 1) by omega, show ¬ ((3 : Nat) = 0) by omega,
     show ((1 : Nat) % 2 ^ 64 = 1) by rfl, show ((0 : Nat) % 2 ^ 64 = 0) by rfl,
-    show ((0 : Nat) < 1 <<< 64) = True from
-      propext ⟨fun _ => True.intro, fun _ => Nat.le_of_ble_eq_true rfl⟩, decide_true]
+    zero_lt_one_shiftLeft_eq_true]
 
 /-- The send of context `0` in trace B reads as the send of `1` on channel `0`. -/
 theorem readStep_sendB6 {M : CodeModel} (hE : M.elaborate = elaborateText)
@@ -282,8 +285,7 @@ theorem readStep_sendB6 {M : CodeModel} (hE : M.elaborate = elaborateText)
     show ¬ ((1 : Nat) = 2) by omega, show ¬ ((0 : Nat) = 2) by omega,
     show ¬ ((3 : Nat) = 1) by omega, show ¬ ((3 : Nat) = 0) by omega,
     show ((1 : Nat) % 2 ^ 64 = 1) by rfl, show ((0 : Nat) % 2 ^ 64 = 0) by rfl,
-    show ((0 : Nat) < 1 <<< 64) = True from
-      propext ⟨fun _ => True.intro, fun _ => Nat.le_of_ble_eq_true rfl⟩, decide_true]
+    zero_lt_one_shiftLeft_eq_true]
 
 /-- The send of context `1` in trace B reads as the send of `1` on channel `0`. -/
 theorem readStep_sendB12 {M : CodeModel} (hE : M.elaborate = elaborateText)
@@ -314,8 +316,7 @@ theorem readStep_sendB12 {M : CodeModel} (hE : M.elaborate = elaborateText)
     show ¬ ((1 : Nat) = 2) by omega, show ¬ ((0 : Nat) = 2) by omega,
     show ¬ ((3 : Nat) = 1) by omega, show ¬ ((3 : Nat) = 0) by omega,
     show ((1 : Nat) % 2 ^ 64 = 1) by rfl, show ((0 : Nat) % 2 ^ 64 = 0) by rfl,
-    show ((0 : Nat) < 1 <<< 64) = True from
-      propext ⟨fun _ => True.intro, fun _ => Nat.le_of_ble_eq_true rfl⟩, decide_true]
+    zero_lt_one_shiftLeft_eq_true]
 
 /-- The first load of trace A reads word `0` from no visible update. -/
 theorem readStep_loadA1 {M : CodeModel} (hE : M.elaborate = elaborateText)
@@ -396,8 +397,7 @@ theorem readStep_loadA9 {M : CodeModel} (hE : M.elaborate = elaborateText)
     show ¬ ((2 : Nat) = 1) by omega, show ¬ ((2 : Nat) = 0) by omega,
     show ¬ ((1 : Nat) = 2) by omega, show ¬ ((0 : Nat) = 2) by omega,
     show ((1 : Nat) % 2 ^ 64 = 1) by rfl, show ((0 : Nat) % 2 ^ 64 = 0) by rfl,
-    show ((0 : Nat) < 1 <<< 64) = True from
-      propext ⟨fun _ => True.intro, fun _ => Nat.le_of_ble_eq_true rfl⟩, decide_true]
+    zero_lt_one_shiftLeft_eq_true]
 
 /-- The second load of context `0` in trace A reads `1` from the store at index `32`. -/
 theorem readStep_loadA13 {M : CodeModel} (hE : M.elaborate = elaborateText)
@@ -438,8 +438,7 @@ theorem readStep_loadA13 {M : CodeModel} (hE : M.elaborate = elaborateText)
     show ¬ ((2 : Nat) = 1) by omega, show ¬ ((2 : Nat) = 0) by omega,
     show ¬ ((1 : Nat) = 2) by omega, show ¬ ((0 : Nat) = 2) by omega,
     show ((1 : Nat) % 2 ^ 64 = 1) by rfl, show ((0 : Nat) % 2 ^ 64 = 0) by rfl,
-    show ((0 : Nat) < 1 <<< 64) = True from
-      propext ⟨fun _ => True.intro, fun _ => Nat.le_of_ble_eq_true rfl⟩, decide_true]
+    zero_lt_one_shiftLeft_eq_true]
 
 
 end Gabbro.Core.Goal.M1.RefNamed
