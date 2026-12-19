@@ -151,11 +151,6 @@ theorem shapeLab_after_take {dom : Ctx → Domain} {run : Run} :
         joinLabel ((Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).shapeAt τ) shp
       rw [ih (by omega)]
       rfl
-    | allocS c st size label kind purpose dur layout exec shp =>
-      show ((State.empty dom dR).after (run.take τ)).shapeLab ||| shp =
-        joinLabel ((Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).shapeAt τ) shp
-      rw [ih (by omega)]
-      rfl
     | free c via dur shp =>
       show ((State.empty dom dR).after (run.take τ)).shapeLab ||| shp =
         joinLabel ((Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).shapeAt τ) shp
@@ -204,14 +199,6 @@ theorem youngestAllocLabel_after_take {dom : Ctx → Domain} {run : Run} :
         simp only [readStep, Step.apply, upd, if_neg hb, if_neg hb']
         exact ih (by omega) b
     | allocFresh c base size label kind purpose dur layout exec shp content =>
-      by_cases hb : base = b
-      · subst hb
-        simp only [readStep, Step.apply, upd, ↓reduceIte, ite_true]
-        rfl
-      · have hb' : ¬ (b = base) := fun h => hb h.symm
-        simp only [readStep, Step.apply, upd, if_neg hb, if_neg hb']
-        exact ih (by omega) b
-    | allocS c st size label kind purpose dur layout exec shp =>
       by_cases hb : base = b
       · subst hb
         simp only [readStep, Step.apply, upd, ↓reduceIte, ite_true]
@@ -382,7 +369,7 @@ theorem emitCtx_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
             cv₂ cv₃ hne2 (Or.inr hev2) (Or.inr hev3)
       omega
     intro w
-    have hf := (freshFree_iff (run.take τ) hsτ w).1
+    have hf := (freshFree_iff (domB := dom) (run.take τ) hsτ w).1
     rw [readRun_take_length (State.empty dom dR) run (Nat.le_of_lt hτ)] at hf
     refine hf.trans ?_
     exact (freshIn_congr (fun a ha => reading_get_prefix (State.empty dom dR) run ha (Nat.le_of_lt hτ))
