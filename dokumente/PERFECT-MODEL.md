@@ -596,7 +596,10 @@ quantify from the model's empty start only — that restriction is stated, not h
 region zeroes its words (the free contents act at a crash through the recovery invariant), and the model's loader
 field is judged in the goal
 (`LoaderOkFreeCtl M.loadFree`), so a program whose recovery invariant fails on attacker-chosen contents, or that
-reads an entry register, is caught observably. Likewise DMA is not
+reads an entry register, is caught observably. The `NonVacuous` refuter of the free-start leg is such a text: a
+refused well-formed text that keeps every canonical guarantee from the empty start and breaks the free-start leg
+from an admissible free start by reading an entry register it never wrote, so it is refused exactly for the free
+start. Likewise DMA is not
 coherent or flushed by platform fiat: device writes are queued and become visible on draining (coherent at once
 only under the `dmaCoherent` row), a device may write through a stale cached translation after revocation until
 a flush (only under the `iommuFlushOnRevoke` row), and eight aligned bytes persist atomically only under the
