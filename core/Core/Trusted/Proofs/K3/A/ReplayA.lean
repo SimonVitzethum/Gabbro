@@ -25,7 +25,7 @@ theorem act_send_pc_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
     (hs : CStep (M0.code p0) (M0.decl p0) h u
       (some (.act 0 (some (.send 0 ⟨0, 0, 0⟩ 0 false none)) true d cell w rd)) v)
     (hpc : (u.ctl 0).pc = 4) :
-    (v.ctl 0).pc = 4 := by
+    (v.ctl 0).pc = 5 := by
   obtain ⟨-, -, -, -, -, -, -, -, hctl0⟩ := hu.2.2.2 0 0
   have haj := ctl_atJoin_fields hctl0 (M0.code p0)
   obtain ⟨r, vv, d', cell', w', rd', hs', heq⟩ : ∃ (r : Option Step) (vv : Bool) (d' cell' w' : Nat) (rd' : Bool),
@@ -218,7 +218,7 @@ theorem replay_p0 {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
       simp only [emitted, List.flatMap_cons]
     rcases hevform with ⟨d, cell, w, rfl, hpc0⟩ | ⟨d, cell, w, rfl, hpc1⟩ |
       ⟨m, rfl, hlab, hpay⟩ | rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩
-    · have hpcval : (v0.ctl 0).pc = 4 := act_send_pc_p0 hf hc hu hstep hpc0
+    · have hpcval : (v0.ctl 0).pc = 5 := act_send_pc_p0 hf hc hu hstep hpc0
       have hpc'0 : (u'.ctl 0).pc = 4 := by
         rw [← hpcEq]
         exact hpc0
@@ -239,7 +239,7 @@ theorem replay_p0 {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
         (CorrSteps.keep (Or.inr (Or.inl ⟨0, d, d', false, rfl, rfl⟩))
           (CorrSteps.keep (Or.inr (Or.inr ⟨0, cell, w, cell', w', rfl, rfl⟩)) CorrSteps.nil))
     · have hpcval : (v0.ctl 0).pc = 4 := act_jump_pc_p0 hf hc hu hstep
-      have hpc'1 : (u'.ctl 0).pc = 4 := by
+      have hpc'1 : (u'.ctl 0).pc = 5 := by
         rw [← hpcEq]
         exact hpc1
       obtain ⟨d', cell', w', v1', hstep1', hinv1', hpc1'⟩ := jump_step_p0 hf' hc' hu' hpc'1
