@@ -208,7 +208,7 @@ theorem k3_s_probSecure {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
               rw [hdrawh']
               intro ws hws
               cases hws) hreach'
-          simp only [expOfG, hdrawh, hdrawh', hA]
+          simp only [expOfG, drawS_none, hA]
           apply ih
           · rwa [hA] at hstep_reach
           · exact hstep_reach'
