@@ -241,7 +241,7 @@ theorem replay_sj {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
                   have h2 := hstep
                   generalize hev : (some (.act 1 (some (.endCtx 1 shp)) true d cell w false) :
                     Option CEv) = e0'
-                  rw [← hev] at h2
+                  rw [hev] at h2
                   cases h2 with
                   | act hfin hout hstarted hended hinstr hexec =>
                     have hpc1 : (s0.ctl 1).pc = 11 := hu.2.2.2.2.2.1
@@ -264,7 +264,7 @@ theorem replay_sj {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
                   have h2 := hstep1'
                   generalize hev : (some (.act 1 (some (.endCtx 1 shp')) true d' cell' w' false) :
                     Option CEv) = e0'
-                  rw [← hev] at h2
+                  rw [hev] at h2
                   cases h2 with
                   | act hfin hout hstarted hended hinstr hexec =>
                     have hpc1' : (u'.ctl 1).pc = 11 := hu'.2.2.2.2.2.1
