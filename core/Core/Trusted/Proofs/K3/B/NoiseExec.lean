@@ -329,7 +329,7 @@ theorem mem4_domainAt_zero {evs : List Ev}
     (i : Nat) :
     (Execution.ofList evs (fun _ => 0) none).DomainAt 0 i 0 := by
   refine Or.inr ⟨?_, Or.inr ⟨?_, rfl⟩⟩
-  · intro s d' _ hsw
+  · intro s d' shp _ hsw
     exact (mem4_no_switch hmem hsw).elim
   · intro s c0 d' hsp
     exact (mem4_no_spawn hmem hsp).elim
