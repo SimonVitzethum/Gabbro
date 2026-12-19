@@ -212,13 +212,15 @@ def createdByIn (evs : List Ev) (d l : Nat) : Bool :=
     | .alloc c base size _ _ _ _ _ _ _ _ => decide (c = d) && decide (base ≤ l) && decide (l < base + size)
     | .allocFresh c base size _ _ _ _ _ _ _ _ _ => decide (c = d) && decide (base ≤ l) && decide (l < base + size)
     | _ => false
+/-- Whether the event `e` is not a partial reset of device `d`. -/
+def Ev.resetDevNe (d : Nat) : Ev → Bool
+  | .resetDev d' => d != d'
+  | _ => true
 /-- The event `e` sets the word `l` to zero: an allocation or an erasure of a cell that covers it. -/
 def zeroesIn (evs : List Ev) (l : Nat) : Option Ev → Bool
   | some (.alloc _ base size _ _ _ _ _ _ _ _) => decide (base ≤ l) && decide (l < base + size)
   | some (.allocFresh _ base size _ _ _ _ _ _ _ _ _) => decide (base ≤ l) && decide (l < base + size)
-  | some (.resetDev d) => createdByIn (evs.takeWhile fun e => match e with
-      | .resetDev d' => d != d'
-      | _ => true) d l
+  | some (.resetDev d) => createdByIn (evs.takeWhile (Ev.resetDevNe d)) d l
   | some (.erase _ h) => coversIn evs h l
   | _ => false
 /-- The event `e` is a fault of the word `l`. -/

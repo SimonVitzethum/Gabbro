@@ -47,8 +47,7 @@ theorem coversIn_snoc {evs : List Ev} {e : Ev} {h : Handle} (hs : (cellSizeIn ev
 
 theorem takeWhile_snoc_reset {evs : List Ev} {e : Ev} {d u : Nat}
     (hu : evs[u]? = some (Ev.resetDev d)) :
-    (evs ++ [e]).takeWhile (fun e => match e with | Ev.resetDev d' => d != d' | _ => true) =
-      evs.takeWhile (fun e => match e with | Ev.resetDev d' => d != d' | _ => true) := by
+    (evs ++ [e]).takeWhile (Ev.resetDevNe d) = evs.takeWhile (Ev.resetDevNe d) := by
   induction evs generalizing u with
   | nil =>
     simp only [List.getElem?_nil] at hu
@@ -59,12 +58,12 @@ theorem takeWhile_snoc_reset {evs : List Ev} {e : Ev} {d u : Nat}
       simp only [List.getElem?_cons_zero, Option.some.injEq] at hu
       subst hu
       rw [List.cons_append, List.takeWhile_cons, List.takeWhile_cons]
-      simp only [bne, beq_self_eq_true]
+      simp only [Ev.resetDevNe, bne, beq_self_eq_true]
       rw [if_neg (fun h => Bool.noConfusion h), if_neg (fun h => Bool.noConfusion h)]
     | succ u =>
       simp only [List.getElem?_cons_succ] at hu
       have ih' := ih hu
-      cases hx : (match x with | Ev.resetDev d' => d != d' | _ => true) with
+      cases hx : Ev.resetDevNe d x with
       | false =>
         simp only [List.cons_append, List.takeWhile_cons, hx, ↓reduceIte]
       | true =>
@@ -80,8 +79,8 @@ theorem zeroesIn_snoc {evs : List Ev} {e : Ev} (hcov : CovInv evs) {u : Nat} (hu
     cases x with
     | erase c h => exact coversIn_snoc (hcov u c h (Or.inl he)) l
     | resetDev d =>
-      change createdByIn ((evs ++ [e]).takeWhile (fun e => match e with | Ev.resetDev d' => d != d' | _ => true)) d l =
-        createdByIn (evs.takeWhile (fun e => match e with | Ev.resetDev d' => d != d' | _ => true)) d l
+      change createdByIn ((evs ++ [e]).takeWhile (Ev.resetDevNe d)) d l =
+        createdByIn (evs.takeWhile (Ev.resetDevNe d)) d l
       exact congrArg (fun z => createdByIn z d l) (takeWhile_snoc_reset he)
     | _ => rfl
 
