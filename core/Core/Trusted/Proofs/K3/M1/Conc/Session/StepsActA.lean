@@ -145,7 +145,7 @@ theorem cstep_sess_act {M : CodeModel} {txt : String}
         (ctlView (u.ctl 0) (.const 0 0)), h.timingCell (u.ref.dom 0),
         h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.const 0 0)
           (touchOf (u.ctl 0) ((((u.ctl 0).atJoin (M.code txt)).set 0 0
-            (((u.ctl 0).atJoin (M.code txt)).ctlLab)).next) (.const 0 0)), ?_, hpc⟩))))
+            (((u.ctl 0).atJoin (M.code txt)).ctlLab)).next) (.const 0 0)), ?_, hpc⟩)))))
       simp only [visibleTo, Instr.readsArrival]
   · cases hexec
     refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩,
