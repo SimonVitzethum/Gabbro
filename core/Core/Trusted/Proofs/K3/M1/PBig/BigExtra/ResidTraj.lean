@@ -154,9 +154,7 @@ theorem pBig_wrap_trajectory {M : CodeModel} (hM : M.elaborate = elaborateText)
       rcases outsideStep_pBig_class hf hu0.inv.started hu0.inv.devPending houtStep with
         (⟨c, m, rfl, hc0, -, -⟩ | rfl | ⟨l, rfl⟩)
       · subst hc0
-        have hpc' : ((esA.ctl 0).atJoin (elaborateText p_big)).pc + 1 = (u0.ctl 0).pc := rfl
-        have hcap3' : ((esA.ctl 0).atJoin (elaborateText p_big)).cap 3 = cap3 := hcap3
-        rcases ih hmid (by rw [hpc']; exact hpc) hcap3' with h1 | h2 | h3
+        rcases ih hmid hpc hcap3 with h1 | h2 | h3
         · obtain ⟨es1, es2, rfl⟩ := h1
           exact Or.inl ⟨_ :: es1, es2, rfl⟩
         · obtain ⟨es1, es2, cap, d, shp, vis, dd, cell, w, rd, rfl, hloc, hgen⟩ := h2
@@ -172,18 +170,14 @@ theorem pBig_wrap_trajectory {M : CodeModel} (hM : M.elaborate = elaborateText)
           exact Or.inr (Or.inl ⟨_ :: es1, es2, cap, d, shp, vis, dd, cell, w, rd, rfl, hloc, hgen⟩)
         · exact Or.inr (Or.inr h3)
     | spec hfin hout hstarted hended hpcEq hwin htrans =>
-      have hpc' : ((esA.ctl 0).atJoin (elaborateText p_big)).pc + 1 = (u0.ctl 0).pc := rfl
-      have hcap3' : ((esA.ctl 0).atJoin (elaborateText p_big)).cap 3 = cap3 := hcap3
-      rcases ih hmid (by rw [hpc']; exact hpc) hcap3' with h1 | h2 | h3
+      rcases ih hmid hpc hcap3 with h1 | h2 | h3
       · obtain ⟨es1, es2, rfl⟩ := h1
         exact Or.inl ⟨_ :: es1, es2, rfl⟩
       · obtain ⟨es1, es2, cap, d, shp, vis, dd, cell, w, rd, rfl, hloc, hgen⟩ := h2
         exact Or.inr (Or.inl ⟨_ :: es1, es2, cap, d, shp, vis, dd, cell, w, rd, rfl, hloc, hgen⟩)
       · exact Or.inr (Or.inr h3)
     | noise htouches =>
-      have hpc' : ((esA.ctl 0).atJoin (elaborateText p_big)).pc + 1 = (u0.ctl 0).pc := rfl
-      have hcap3' : ((esA.ctl 0).atJoin (elaborateText p_big)).cap 3 = cap3 := hcap3
-      rcases ih hmid (by rw [hpc']; exact hpc) hcap3' with h1 | h2 | h3
+      rcases ih hmid hpc hcap3 with h1 | h2 | h3
       · obtain ⟨es1, es2, rfl⟩ := h1
         exact Or.inl ⟨_ :: es1, es2, rfl⟩
       · obtain ⟨es1, es2, cap, d, shp, vis, dd, cell, w, rd, rfl, hloc, hgen⟩ := h2
