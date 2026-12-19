@@ -445,4 +445,138 @@ theorem freshIn_append {evs : List Ev} {domB : Ctx → Nat} {e : Ev} {l : Loc}
         by rw [hevlen], hb1, hb2, hnk⟩, by omega, fun k hk1 hk2 => by omega, fun w hw1 hw2 => by omega⟩
 
 
+/-- Reading a run appends the reading of its last step. -/
+theorem readRun_snoc {s : State} {evs : List Ev} {run : Run} {r : Step} :
+    readRun s evs (run ++ [r]) = readRun s evs run ++ [readStep (s.after run) (readRun s evs run) r] := by
+  induction run generalizing s evs with
+  | nil => rfl
+  | cons a run ih =>
+    show readRun (Step.apply s a) (evs ++ [readStep s evs a]) (run ++ [r]) = _
+    rw [ih]
+
+/-- The last event keeps its contents in the reading exactly when A keeps them. -/
+theorem keepsIn_last_iff_keeps {s : State} {pre : List Ev} {dur : Option (Nat × Nat)}
+    (hvis : VisInv s pre) (hdur : s.durRegion = dur)
+    {c base size gen owner label kind purpose d shp : Nat} {exec : Bool}
+    {ly : Nat → Option (Nat × Nat)} {e : Ev}
+    (he : e = .alloc c base size gen owner label ((cellKindOf kind).withExec exec) purpose d ly shp ∨
+          ∃ cv, e = .allocFresh c base size gen owner label ((cellKindOf kind).withExec exec) purpose d ly shp cv)
+    (hown : owner = s.dom c) :
+    keepsIn dur (pre ++ [e]) pre.length = true ↔ s.keeps c base size label (kindOf kind) exec = true := by
+  have hevlen : (pre ++ [e])[pre.length]? = some e := by
+    rw [List.getElem?_append_right (by simp)]
+    simp
+  have hallocKey : allocKey (pre ++ [e])[pre.length]? =
+      some (label, owner, (cellKindOf kind).withExec exec) := by
+    rw [hevlen]
+    rcases he with rfl | ⟨cv, rfl⟩ <;> rfl
+  have hallocAt : ∀ b, allocAt b (pre ++ [e])[pre.length]? = decide (base = b) := by
+    intro b
+    rw [hevlen]
+    rcases he with rfl | ⟨cv, rfl⟩ <;> rfl
+  have hallocExtent : allocExtent (pre ++ [e])[pre.length]? = some size := by
+    rw [hevlen]
+    rcases he with rfl | ⟨cv, rfl⟩ <;> rfl
+  have hlast : lastKeyAt (pre ++ [e]) base pre.length = lastKeyAt pre base pre.length :=
+    lastKeyAt_snoc (le_refl _)
+  constructor
+  · intro hkin
+    cases hd : dur with
+    | none =>
+      rw [hd] at hkin
+      cases hkin
+    | some bn =>
+      obtain ⟨b, n⟩ := bn
+      rw [hd] at hkin
+      simp only [keepsIn, Bool.and_eq_true, decide_eq_true_eq] at hkin
+      obtain ⟨h1, h2, h3⟩ := hkin
+      rw [hallocAt] at h1
+      have hb : base = b := decide_eq_true_iff.mp h1
+      rw [hallocExtent] at h2
+      have hn : size = n := Option.some.inj h2
+      subst hb
+      subst hn
+      rw [hlast, hallocKey] at h3
+      have hlk : ∃ l' o' k', lastKeyAt pre base pre.length = some (l', o', k') ∧
+          Flows l' label ∧ o' = owner ∧ k' = (cellKindOf kind).withExec exec := by
+        cases hl : lastKeyAt pre base pre.length with
+        | none =>
+          rw [hl] at h3
+          simp [keyFlowsInto] at h3
+        | some t =>
+          obtain ⟨l', o', k'⟩ := t
+          refine ⟨l', o', k', rfl, ?_, ?_, ?_⟩ <;> simp [keyFlowsInto] at h3 ⊢ <;> tauto
+      obtain ⟨l', o', k', hl', hfl, how2, hkind2⟩ := hlk
+      have hcells : ∃ cell, s.cells base = some cell ∧ cellKey cell = (l', o', k') := by
+        have h := hvis.labels base
+        rw [hl'] at h
+        obtain ⟨cell, hcell, hkey⟩ := Option.map_eq_some.mp h.symm
+        exact ⟨cell, hcell, hkey.symm⟩
+      obtain ⟨cell, hcell, hkey⟩ := hcells
+      have hcell1 : cell.label = l' ∧ cell.owner = o' ∧ toCellKind cell.kind cell.exec = k' := hkey
+      have hkindParts : cell.kind = kindOf kind ∧ (kindOf kind = .data → cell.exec = exec) := by
+        have hk2 : toCellKind cell.kind cell.exec = (cellKindOf kind).withExec exec := hcell1.2.2.trans hkind2
+        obtain ⟨szc, ownc, genc, labc, kindc, purpc, stc, layc, execc⟩ := cell
+        rcases (show kind = 0 ∨ kind = 1 ∨ 2 ≤ kind by omega) with rfl | rfl | hk2bound
+        · cases kindc <;> cases execc <;> cases exec <;>
+            simp [cellKindOf, toCellKind, CellKind.withExec, kindOf] at hk2 ⊢
+        · cases kindc <;> cases execc <;> cases exec <;>
+            simp [cellKindOf, toCellKind, CellKind.withExec, kindOf] at hk2 ⊢
+        · obtain ⟨k', rfl⟩ : ∃ k', kind = k' + 2 := ⟨kind - 2, by omega⟩
+          cases kindc <;> cases execc <;> cases exec <;>
+            simp [cellKindOf, toCellKind, CellKind.withExec, kindOf] at hk2 ⊢
+      unfold State.keeps
+      rw [hdur, hdur] at *
+      rw [hcell]
+      simp only [hdur, decide_eq_true rfl, Bool.true_and, decide_eq_true hfl, decide_eq_true (hcell1.2.1.trans how2),
+        decide_eq_true hkindParts.1, decide_eq_true hkindParts.2, Cell.keepsFor]
+      exact ⟨by simp [hcell1.1, hfl], by simp [hcell1.2.1, how2, hown]⟩
+  · intro hkeeps
+    have hdurS : ∃ b n, s.durRegion = some (b, n) := by
+      cases hd2 : s.durRegion with
+      | none =>
+        rw [hd2] at hkeeps
+        cases hkeeps
+      | some bn => exact ⟨bn.1, bn.2, rfl⟩
+    obtain ⟨b, n, hdb⟩ := hdurS
+    have hcell : ∃ cell, s.cells base = some cell ∧
+        Flows cell.label label ∧ cell.owner = s.dom c ∧ cell.kind = kindOf kind ∧
+        (kindOf kind = .data → cell.exec = exec) ∧ base = b ∧ size = n := by
+      unfold State.keeps at hkeeps
+      rw [hdb] at hkeeps
+      cases hc : s.cells base with
+      | none =>
+        rw [hc] at hkeeps
+        cases hkeeps
+      | some cell =>
+        rw [hc] at hkeeps
+        simp only [Cell.keepsFor, Bool.and_eq_true, decide_eq_true_eq] at hkeeps
+        exact ⟨cell, rfl, hkeeps.2.2.1, hkeeps.2.2.2.1, hkeeps.2.2.2.2.1, hkeeps.2.2.2.2.2,
+          decide_eq_true_iff.mp hkeeps.1, decide_eq_true_iff.mp hkeeps.2.1⟩
+    obtain ⟨cell, hcell, hfl, how2, hkind1, hexec, hb, hn⟩ := hcell
+    have hdurE : dur = some (b, n) := by rw [← hdur]; exact hdb
+    rw [hdurE]
+    show allocAt b (pre ++ [e])[pre.length]? &&
+        decide (allocExtent (pre ++ [e])[pre.length]? = some n) &&
+        keyFlowsInto (lastKeyAt (pre ++ [e]) b pre.length) (allocKey (pre ++ [e])[pre.length]?) = true
+    rw [hallocAt, hallocExtent, hlast, hallocKey]
+    have hlk : lastKeyAt pre base pre.length = some (cell.label, cell.owner, toCellKind cell.kind cell.exec) := by
+      have h := hvis.labels base
+      rw [hcell] at h
+      simpa [cellKey] using h.symm
+    subst hb
+    subst hn
+    rw [hlk]
+    simp only [decide_eq_true rfl, Bool.true_and, keyFlowsInto, decide_eq_true hfl,
+      decide_eq_true (how2.trans hown.symm)]
+    have hkind2 : toCellKind cell.kind cell.exec = (cellKindOf kind).withExec exec := by
+      rw [hkind1, toCellKind_kindOf]
+      rcases (show kind = 0 ∨ kind = 1 ∨ 2 ≤ kind by omega) with rfl | rfl | hk2bound
+      · simp [cellKindOf, CellKind.withExec, kindOf, hexec rfl]
+      · simp [cellKindOf, CellKind.withExec, kindOf]
+      · obtain ⟨k', rfl⟩ : ∃ k', kind = k' + 2 := ⟨kind - 2, by omega⟩
+        simp [cellKindOf, CellKind.withExec, kindOf]
+    simp [hkind2]
+
+
 end Gabbro.Core.AB
