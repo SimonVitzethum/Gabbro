@@ -208,7 +208,7 @@ theorem reading_at_step {s₀ : State} {run : Run} {k : Nat} {r : Step} (hr : ru
 /-- In the reading of a run that keeps lock discipline, every release of a lock happens before every later
     acquisition of it. -/
 theorem release_before_acquire {dom : Ctx → Domain} {run : Run} (hld : LockDiscipline (State.empty dom dR) run)
-    (l : Lock) (domB : Ctx → Nat) :
+    (hres : ∀ snap : Snap, .restore snap ∉ run) (l : Lock) (domB : Ctx → Nat) :
     ∀ N j, j < N → ∀ t c₀ c' rank, t < j → run[t]? = some (.lockRelease c₀ l) →
       run[j]? = some (.lockAcquire c' l rank) →
       Hb (Execution.ofList (readRun (State.empty dom dR) [] run) domB dR) t j := by
@@ -228,7 +228,7 @@ theorem release_before_acquire {dom : Ctx → Domain} {run : Run} (hld : LockDis
     obtain ⟨ht'l, hop'⟩ := hop'
     have hstable : ((State.empty dom dR).after (run.take j)).locks l =
         ((State.empty dom dR).after (run.take (t' + 1))).locks l := by
-      have := locks_stable (State.empty dom dR) run l (t' + 1) (j - (t' + 1)) (by omega)
+      have := locks_stable (State.empty dom dR) run l (t' + 1) hres (j - (t' + 1)) (by omega)
         (fun k hk h1 h2 => by
           cases hb : isLockOp l run[k] with
           | false => rfl
@@ -281,7 +281,7 @@ theorem release_before_acquire {dom : Ctx → Domain} {run : Run} (hld : LockDis
         have hdt := allSteps_at hld ht'l
         rw [hrr] at hdt
         obtain ⟨rk, hheld⟩ := hdt
-        obtain ⟨a, hat', hacq, hnone⟩ := holder_origin dom run l hld t' (by omega) cr rk hheld
+        obtain ⟨a, hat', hacq, hnone⟩ := holder_origin dom run l hld hres t' (by omega) cr rk hheld
         have hta : t < a := by
           rcases Nat.lt_or_ge t a with h | h
           · exact h
@@ -307,7 +307,8 @@ theorem release_before_acquire {dom : Ctx → Domain} {run : Run} (hld : LockDis
 /-- Of two acquisitions of one lock in the reading, the first holder releases it in between, or a crash lies
     between them. -/
 theorem reading_lockExclusive {dom : Ctx → Domain} {run : Run} (hld : LockDiscipline (State.empty dom dR) run)
-    (domB : Ctx → Nat) : LockExclusive (Execution.ofList (readRun (State.empty dom dR) [] run) domB dR) := by
+    (hres : ∀ snap : Snap, .restore snap ∉ run) (domB : Ctx → Nat) :
+    LockExclusive (Execution.ofList (readRun (State.empty dom dR) [] run) domB dR) := by
   have one : ∀ i j c c' l r r', i < j →
       (readRun (State.empty dom dR) [] run)[i]? = some (.lockAcquire c l r) →
       (readRun (State.empty dom dR) [] run)[j]? = some (.lockAcquire c' l r') →
@@ -335,7 +336,7 @@ theorem reading_lockExclusive {dom : Ctx → Domain} {run : Run} (hld : LockDisc
     have hex : ∃ k, i < k ∧ k ≤ j - 1 ∧ ∃ hk : k < run.length, isLockOp l run[k] = true := by
       apply Classical.byContradiction
       intro hno
-      have := locks_stable (State.empty dom dR) run l (i + 1) (j - (i + 1)) (by omega)
+      have := locks_stable (State.empty dom dR) run l (i + 1) hres (j - (i + 1)) (by omega)
         (fun k hk h1 h2 => by
           cases hb : isLockOp l run[k] with
           | false => rfl
@@ -345,7 +346,7 @@ theorem reading_lockExclusive {dom : Ctx → Domain} {run : Run} (hld : LockDisc
     obtain ⟨t1, hit1, ht1j, ⟨ht1l, hop1⟩, hfirst⟩ :=
       exists_first (fun k => ∃ hk : k < run.length, isLockOp l run[k] = true) i (j - 1) hex
     have hat1 : ((State.empty dom dR).after (run.take t1)).locks l = some (c, r) := by
-      have := locks_stable (State.empty dom dR) run l (i + 1) (t1 - (i + 1)) (by omega)
+      have := locks_stable (State.empty dom dR) run l (i + 1) hres (t1 - (i + 1)) (by omega)
         (fun k hk h1 h2 => by
           cases hb : isLockOp l run[k] with
           | false => rfl
@@ -363,7 +364,7 @@ theorem reading_lockExclusive {dom : Ctx → Domain} {run : Run} (hld : LockDisc
       have hrel : run[t1]? = some (.lockRelease c l) := by rw [List.getElem?_eq_getElem ht1l, hrr]
       have het1 := reading_at_step (s₀ := State.empty dom dR) hrel
       refine Or.inl ⟨t1, het1, Hb.po ⟨hit1, _, _, hi, het1, rfl, rfl, rfl⟩, ?_⟩
-      exact release_before_acquire hld l domB (j + 1) j (by omega) t1 c c' r' (by omega) hrel
+      exact release_before_acquire hld hres l domB (j + 1) j (by omega) t1 c c' r' (by omega) hrel
         (by rw [List.getElem?_eq_getElem hjl, hrj])
     · have hec := reading_at_step (s₀ := State.empty dom dR) (by rw [List.getElem?_eq_getElem ht1l, hcr] :
         run[t1]? = some .crash)
