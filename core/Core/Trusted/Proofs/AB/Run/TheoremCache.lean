@@ -156,7 +156,7 @@ theorem devCache_mem_revoke {dom : Ctx → Domain} {run : Run} :
           rw [hgenx] at hcon
           cases hcon
           simp only [Bool.not_eq_true', decide_eq_false_iff_not] at hne
-          exact hne ⟨rfl, by trivial, by trivial⟩
+          exact hne ⟨by trivial, by trivial, by trivial⟩
       · intro k hk1 hk2 _ hkcon
         by_cases hk3 : k < n
         · exact hnocr0 k hk1 hk3 (by omega) hkcon
