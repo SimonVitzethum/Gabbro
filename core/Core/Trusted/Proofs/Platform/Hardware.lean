@@ -34,7 +34,10 @@ theorem Hw.CryptoOk_erfuellbar : ∃ h : Hw, h.CryptoOk := by
       have heq2 : (S % 2 ^ 64 + t) % 2 ^ 64 = S % 2 ^ 64 + t - 2 ^ 64 := by
         rw [Nat.mod_eq_sub_mod hle]
         apply Nat.mod_eq_of_lt
-        exact (Nat.sub_lt_iff_lt_add hM).mpr (Nat.add_lt_add hr htM)
+        have h1 : S % 2 ^ 64 + t - 2 ^ 64 ≤ 2 ^ 64 + t - 2 ^ 64 :=
+          Nat.sub_le_sub_right (Nat.add_le_add_right (Nat.le_of_lt hr) t) _
+        rw [Nat.add_sub_cancel_left] at h1
+        exact lt_of_le_of_lt h1 htM
       rw [heq2] at heq
       have h3 : S % 2 ^ 64 + t = S % 2 ^ 64 + 2 ^ 64 := by
         calc S % 2 ^ 64 + t = (S % 2 ^ 64 + t - 2 ^ 64) + 2 ^ 64 :=
@@ -63,9 +66,9 @@ theorem Hw.CryptoOk_erfuellbar : ∃ h : Hw, h.CryptoOk := by
     have hA : (2 ^ 64 - d % 2 ^ 64) + d = 2 ^ 64 * (d / 2 ^ 64) + 2 ^ 64 := by
       calc (2 ^ 64 - d % 2 ^ 64) + d
           = (2 ^ 64 - d % 2 ^ 64) + (2 ^ 64 * (d / 2 ^ 64) + d % 2 ^ 64) := by
-            rw [← hdiv]
-        _ = ((2 ^ 64 - d % 2 ^ 64) + d % 2 ^ 64) + 2 ^ 64 * (d / 2 ^ 64) :=
-            (Nat.add_assoc _ _ _).symm
+            rw [hdiv]
+        _ = ((2 ^ 64 - d % 2 ^ 64) + d % 2 ^ 64) + 2 ^ 64 * (d / 2 ^ 64) := by
+            rw [Nat.add_comm (2 ^ 64 * (d / 2 ^ 64)) (d % 2 ^ 64), ← Nat.add_assoc]
         _ = 2 ^ 64 + 2 ^ 64 * (d / 2 ^ 64) := by
             rw [Nat.sub_add_cancel (Nat.le_of_lt hmodlt)]
         _ = 2 ^ 64 * (d / 2 ^ 64) + 2 ^ 64 := Nat.add_comm _ _
@@ -82,7 +85,7 @@ theorem Hw.CryptoOk_erfuellbar : ∃ h : Hw, h.CryptoOk := by
         _ = (b0 * d + c0 * d * d) + (a0 + (2 ^ 64 * (d / 2 ^ 64) + 2 ^ 64)) :=
             Nat.add_comm _ _
         _ = a0 + b0 * d + c0 * d * d + (2 ^ 64 * (d / 2 ^ 64) + 2 ^ 64) := by
-            rw [Nat.add_assoc (b0 * d + c0 * d * d) a0 (2 ^ 64 * (d / 2 ^ 64) + 2 ^ 64),
+            rw [← Nat.add_assoc (b0 * d + c0 * d * d) a0 (2 ^ 64 * (d / 2 ^ 64) + 2 ^ 64),
               Nat.add_comm (b0 * d + c0 * d * d) a0,
               ← Nat.add_assoc a0 (b0 * d) (c0 * d * d)]
     refine ⟨(Nat.unpair (Nat.pair (a0 + (2 ^ 64 - d % 2 ^ 64)) (Nat.pair (b0 + 1) c0))).1,
@@ -95,7 +98,8 @@ theorem Hw.CryptoOk_erfuellbar : ∃ h : Hw, h.CryptoOk := by
     · dsimp only
       rw [Nat.pair_unpair, hK0]
       simp only [Nat.unpair_pair]
-      rw [hS, Nat.add_assoc, Nat.add_mod_right, Nat.add_mul_mod_self_left]
+      rw [hS, ← Nat.add_assoc (a0 + b0 * d + c0 * d * d) (2 ^ 64 * (d / 2 ^ 64)) (2 ^ 64),
+        Nat.add_mod_right, Nat.add_mul_mod_self_left]
   · intro b g b' g' h
     have h2 : Nat.pair b g = Nat.pair b' g' := h
     exact Nat.pair_eq_pair.mp h2
@@ -115,7 +119,7 @@ theorem Hw.CryptoOk_erfuellbar : ∃ h : Hw, h.CryptoOk := by
             rw [Nat.add_assoc a0 (2 ^ 64 - d) d, Nat.sub_add_cancel (Nat.le_of_lt hdlt)]
         _ = a0 + b0 * d + c0 * d * d + 2 ^ 64 := by
             rw [Nat.add_comm (a0 + 2 ^ 64) (b0 * d + c0 * d * d),
-              Nat.add_assoc (b0 * d + c0 * d * d) a0 (2 ^ 64),
+              ← Nat.add_assoc (b0 * d + c0 * d * d) a0 (2 ^ 64),
               Nat.add_comm (b0 * d + c0 * d * d) a0,
               ← Nat.add_assoc a0 (b0 * d) (c0 * d * d)]
     have hne' : ((a0 + (2 ^ 64 - d)) + (b0 + 1) * d' + c0 * d' * d') % 2 ^ 64 ≠
@@ -141,7 +145,7 @@ theorem Hw.CryptoOk_erfuellbar : ∃ h : Hw, h.CryptoOk := by
                 rw [Nat.add_assoc a0 (2 ^ 64 - d) d', hA']
             _ = a0 + b0 * d' + c0 * d' * d' + (2 ^ 64 + (d' - d)) := by
                 rw [Nat.add_comm (a0 + (2 ^ 64 + (d' - d))) (b0 * d' + c0 * d' * d'),
-                  Nat.add_assoc (b0 * d' + c0 * d' * d') a0 (2 ^ 64 + (d' - d)),
+                  ← Nat.add_assoc (b0 * d' + c0 * d' * d') a0 (2 ^ 64 + (d' - d)),
                   Nat.add_comm (b0 * d' + c0 * d' * d') a0,
                   ← Nat.add_assoc a0 (b0 * d') (c0 * d' * d')]
         rw [hSd']
@@ -174,7 +178,7 @@ theorem Hw.CryptoOk_erfuellbar : ∃ h : Hw, h.CryptoOk := by
                 rw [Nat.add_assoc a0 (2 ^ 64 - d) d', hA']
             _ = a0 + b0 * d' + c0 * d' * d' + (2 ^ 64 - (d - d')) := by
                 rw [Nat.add_comm (a0 + (2 ^ 64 - (d - d'))) (b0 * d' + c0 * d' * d'),
-                  Nat.add_assoc (b0 * d' + c0 * d' * d') a0 (2 ^ 64 - (d - d')),
+                  ← Nat.add_assoc (b0 * d' + c0 * d' * d') a0 (2 ^ 64 - (d - d')),
                   Nat.add_comm (b0 * d' + c0 * d' * d') a0,
                   ← Nat.add_assoc a0 (b0 * d') (c0 * d' * d')]
         rw [hSd']
