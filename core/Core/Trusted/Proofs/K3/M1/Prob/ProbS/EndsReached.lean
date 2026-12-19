@@ -71,7 +71,14 @@ theorem endsHistInv_of_reached {M : CodeModel} {os : S.Os} {hw : S.SHw}
   | nil => exact endsHistInv_nil
   | step d hd _ ih =>
       rename_i h
-      exact endsHistInv_preserved hE hf ht hos hos0 hhw hvalid ih hd
+      have hosf : os.freshRandom = true := (hos0.freshRandom (by
+        show decide (17 ∈ rowsOfText p_ends) = true
+        rw [pEnds_text.2.1]
+        simp only [decide_eq_true_eq]
+        exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)))).1
+      have hdS : Ref.Drawable (S.drawS (M.simage p_ends) (A h)) d := by
+        simpa only [S.drawSF, hosf] using hd
+      exact endsHistInv_preserved hE hf ht hos hos0 hhw hvalid ih hdS
 
 /-- Before the first hardware choice, a reached history of `p_ends` whose first answer to
     question `0` is not `1` has taken at most `38` steps of context `0` and has not stopped
