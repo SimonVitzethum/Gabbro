@@ -126,7 +126,7 @@ theorem xShare_spatial : Spatial xShare := by
 
 /-- The share run is temporally safe: it uses no handle, ends no cell and creates one. -/
 theorem xShare_temporal : Temporal xShare := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i ev c h hi hu
     rcases xShare_cases i _ hi with ⟨_, rfl⟩ | ⟨_, rfl⟩
     · exact (hu : False).elim
@@ -149,6 +149,8 @@ theorem xShare_temporal : Temporal xShare := by
       · exact h
       · cases heq2
     exact ha0.trans hb0.symm
+  · intro i l w h e hi _
+    rcases xShare_cases i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 /-- The share run is disjoint and race free. -/
 theorem xShare_disjointRace : Disjoint xShare ∧ RaceFree xShare := by
