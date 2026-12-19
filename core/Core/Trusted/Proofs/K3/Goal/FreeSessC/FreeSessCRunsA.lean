@@ -86,12 +86,12 @@ theorem sessGenRefInvFree_init {s : State} (hs : AdmissibleStart s)
     _hkeysOnce, _hlocks, hasked, _hmarked, hdurableS, hdirty, hreceived, hprompted,
     haskedBy, _hlockRank, _hsecret, _hwritten, hstarted, _hacqAt, _hacqDom, _hshared,
     hstartDom, _hnextTicket, _hserving, _hticket, _hbypass, _hsince, _hrevoked,
-    _hcreator, _hspawner, _hforced, _hshape, _harch, hdevCache, hdevPending⟩ := hs
+    _hcreator, _hspawner, _hforced, _hshape, _harch, hdevCache, hdevPending.1⟩ := hs
   have hinDur : ∀ l, s.inDurable l = false := fun l => by
     simp only [State.inDurable, hdurn]
   refine ⟨fun c => congrFun hstarted c, fun c => congrFun hended c, hdom, fun c => ?_,
     fun l => congrFun hcells l, fun l => ?_, fun l => ?_, hdurn, hdirty, Or.inl ⟨hasked, haskedBy⟩,
-    ?_, ?_, hdevPending, hdevCache⟩
+    ?_, ?_, hdevPending.1, hdevCache⟩
   · rw [congrFun hstartDom c]
     exact hdom c
   · rw [congrFun hword l]

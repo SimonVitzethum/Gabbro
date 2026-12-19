@@ -384,7 +384,7 @@ theorem f1InvFree_init {decl : Decl} {K : Nat} {code : Code}
     F1InvFree decl K ⟨s, ctl, fun _ => 0, []⟩ := by
   obtain ⟨hcells, -, -, hended, -, -, -, -, -, -, hasked, -, -, hdirty, hreceived,
     hprompted, haskedBy, -, -, -, hstarted, -, -, -, hstartDom, -, -, -, -, -, -, -, -, -, -,
-    -, hdevCache, hdevPending⟩ := hs
+    -, hdevCache, hdevPending.1⟩ := hs
   refine ⟨⟨fun c => congrFun hstarted c, fun c => congrFun hended c, hdom, fun c => ?_,
     fun l => congrFun hcells l, hdurn, hasked, haskedBy, hprompted, hdirty,
     (fun p hp => by rw [hreceived] at hp; cases hp), hdevPending.1, hdevCache⟩, ?_, ?_, ?_⟩

@@ -208,7 +208,7 @@ theorem pBigInvFree_init {M : CodeModel} (hM : M.elaborate = elaborateText)
   obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hdomains, hdurable, -⟩ := pBig_declAt
   obtain ⟨hcells, -, -, hended, -, -, hnonces, hkeysUsed, hkeysOnce, hlocks, -, hmarked, -, -, hreceived,
     -, haskedBy, -, -, -, hstarted, -, -, -, hstartDom, hnextTicket, hserving, hticket, -, -, -, -, -, -,
-    hshapeLab, -, -, hdevPending⟩ := hs
+    hshapeLab, -, -, hdevPending.1⟩ := hs
   have hentry : ∀ c, (ctl c).pc = pBigBase := fun c => ((hctl c).1).trans (pBig_entry hM c)
   have hpc0 : (ctl 0).pc = pBigBase := hentry 0
   have hdom0 : ∀ c, s.dom c = 0 := by
@@ -393,6 +393,6 @@ theorem pBigInvFree_init {M : CodeModel} (hM : M.elaborate = elaborateText)
       fun h => absurd h (by omega), fun h => absurd h (by omega),
       fun h => absurd h (by omega)⟩
   · exact hshapeLab
-  · exact hdevPending
+  · exact hdevPending.1
 
 end Gabbro.Core.Goal.M1

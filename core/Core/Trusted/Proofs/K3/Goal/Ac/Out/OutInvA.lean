@@ -259,7 +259,7 @@ theorem invOutFree_init {M : CodeModel} (hE : M.elaborate = elaborateText)
     hkeysOnce, hlocks, hasked, hmarked, hdurableS, hdirty, hreceived, hprompted, haskedBy,
     hlockRank, hsecret, hwritten, hstarted, hacquiredAt, hacquiredDom, hshared, hstartDom,
     hnextTicket, hserving, hticket, hbypass, hsince, hrevoked, hcreator, hspawner,
-    hforced, hshapeLab, harchElapsed, hdevCache, hdevPending⟩ := hs
+    hforced, hshapeLab, harchElapsed, hdevCache, hdevPending.1⟩ := hs
   have hcellsNone : ∀ b, s.cells b = none := fun b => congrFun hcells b
   have hcellFact : ∀ b cell, s.cells b = some cell → 0 < cell.size ∧
       b + cell.size ≤ 2 ^ 64 ∧ b % hw.pageWords = 0 ∧ cell.size % hw.pageWords = 0 ∧
@@ -295,7 +295,7 @@ theorem invOutFree_init {M : CodeModel} (hE : M.elaborate = elaborateText)
     fun c l => congrFun (congrFun hticket c) l, fun l => congrFun hserving l,
     fun l => congrFun hnextTicket l, hcellFact, hdisjFact, hsinceFact, hheldFact,
     hshapeLab, hsecret, haskedBy, hasked, hrecvFact, hprompted, hmarked, hnonces,
-    hkeysUsed, hkeysOnce, fun c => congrFun hspawner c, hdevPending⟩,
+    hkeysUsed, hkeysOnce, fun c => congrFun hspawner c, hdevPending.1⟩,
     fun c _ => ⟨hentry c, ctlBook_of_admissible hctl c⟩, fun c _ => hended c,
     ctlBook_of_admissible hctl 0, Or.inl (hentry 0), fun h => by
       rw [hentry 0] at h
