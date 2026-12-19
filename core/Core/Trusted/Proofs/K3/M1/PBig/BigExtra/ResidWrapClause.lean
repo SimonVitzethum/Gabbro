@@ -1,0 +1,267 @@
+module
+
+public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.ResidWrap
+public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.PcPersist
+
+@[expose] public section
+
+namespace Gabbro.Core.Goal.M1
+
+open Gabbro.Core.Ref
+open Gabbro.Core.Goal
+
+/-!
+  The three wrap-convergence clauses of `PBigRunOkResid` over reachable
+  runs: the access, comparison and persist steps that read the wrapped
+  destination stand at program counters of at least `pBigBase + 35`, past
+  the free of the destination cell in the crypto segment, so the generic
+  convergence lemma applies to each.
+-/
+
+/-- An access, comparison or persist step of `p_big` stands at a program
+    counter of at least `pBigBase + 35`. -/
+theorem pBig_pc35_of_step {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
+    {u_b : CSys} (hu_b : PBigInvR u_b) {e_b : Option CEv} {u_bm : CSys}
+    (hstep : M.step p_big h u_b e_b u_bm)
+    (hkind : ∃ st, (CEv.emit e_b)[0]? = some st ∧
+      ((∃ c1 via1 ev1 a1 d1, st = .access c1 via1 ev1 a1 d1) ∨
+        (∃ c1 a1 b1 d1, st = .ctEq c1 a1 b1 d1) ∨
+        (∃ c1 via1, st = .persist c1 via1))) :
+    pBigBase + 35 ≤ (u_b.ctl 0).pc := by
+  obtain ⟨st, hoff, hkind⟩ := hkind
+  have houtF : ∀ c, (Decl.ofText p_big).outside c = false := pBig_declAt.1
+  cases hstep with
+  | act hfin hout hstarted hended hinstr hexec =>
+    have hc0 := pBig_ctx_eq_zero hu_b.inv hstarted
+    subst hc0
+    have hcls : (∀ k off v o ty w a, i = .store k off v o ty w a →
+          ((u_b.ctl 0).pc = pBigBase + 117 ∧ k = 4) ∨
+          ((u_b.ctl 0).pc = pBigBase + 35 ∨ (u_b.ctl 0).pc = pBigBase + 44 ∨
+            (u_b.ctl 0).pc = pBigBase + 58 ∨ (u_b.ctl 0).pc = pBigBase + 66 ∨
+            (u_b.ctl 0).pc = pBigBase + 75 ∨ (u_b.ctl 0).pc = pBigBase + 84 ∨
+            (u_b.ctl 0).pc = pBigBase + 92 ∨ (u_b.ctl 0).pc = pBigBase + 116) ∧ k = 1)) ∧
+        (∀ r0 k off o ty w, i = .load r0 k off o ty w →
+          (u_b.ctl 0).pc = pBigBase + 36 ∧ k = 1) ∧
+        (∀ r0 k off v o ty w, i = .swap r0 k off v o ty w →
+          (u_b.ctl 0).pc = pBigBase + 45 ∧ k = 1) ∧
+        (∀ r0 a b, i = .ctEq r0 a b →
+          (u_b.ctl 0).pc = pBigBase + 118 ∧ a = 1 ∧ b = 4) := by
+      by_cases hpc93 : (u_b.ctl 0).pc ≤ pBigBase + 93
+      · obtain ⟨hstore, hload, hswap, -, -, hct, -⟩ :=
+          pBig_class_extra_low hM hinstr hu_b.inv.pcRange hpc93
+        exact ⟨hstore, hload, hswap, hct⟩
+      · obtain ⟨hstore, hload, hswap, -, -, hct, -⟩ :=
+          pBig_class_extra_high hM hinstr hu_b.inv.pcRange (by omega)
+        exact ⟨hstore, hload, hswap, hct⟩
+    obtain ⟨hstore, hload, hswap, hct⟩ := hcls
+    cases hexec with
+    | load r0 k0 off0 o0 ty0 w0 =>
+      have h1 := (hload r0 k0 off0 o0 ty0 w0 rfl).1
+      omega
+    | store k0 off0 v0 o0 ty0 w0 a0 =>
+      rcases hstore k0 off0 v0 o0 ty0 w0 a0 rfl with ⟨h1, -⟩ | ⟨h1, -⟩ <;> omega
+    | swap r0 k0 off0 v0 o0 ty0 w0 =>
+      have h1 := (hswap r0 k0 off0 v0 o0 ty0 w0 rfl).1
+      omega
+    | ctEq r0 a0 b0 =>
+      have h1 := (hct r0 a0 b0 rfl).1
+      omega
+    | persist k0 =>
+      have h1 := (pBig_persist_class hM hinstr).1
+      omega
+    | _ =>
+      simp only [CEv.emit, Option.toList_some, List.getElem?_cons_zero,
+        Option.some.injEq] at hoff
+      rcases hkind with ⟨c1, via1, ev1, a1, d1, rfl⟩ | ⟨c1, a1, b1, d1, rfl⟩ |
+        ⟨c1, via1, rfl⟩ <;>
+        cases hoff
+  | env houtStep =>
+    simp only [CEv.emit, List.getElem?_cons_zero, Option.some.injEq] at hoff
+    rcases hkind with ⟨c1, via1, ev1, a1, d1, rfl⟩ | ⟨c1, a1, b1, d1, rfl⟩ |
+      ⟨c1, via1, rfl⟩ <;>
+      simp only [OutsideStep, houtF] at houtStep
+  | spec hfin hout hstarted hended hpcEq hwin htrans =>
+    simp only [CEv.emit, List.getElem?_cons_zero, Option.some.injEq] at hoff
+    rcases hkind with ⟨c1, via1, ev1, a1, d1, rfl⟩ | ⟨c1, a1, b1, d1, rfl⟩ |
+      ⟨c1, via1, rfl⟩ <;>
+      cases hoff
+  | noise htouches =>
+    simp only [CEv.emit, List.getElem?_cons_zero, Option.some.injEq] at hoff
+    rcases hkind with ⟨c1, via1, ev1, a1, d1, rfl⟩ | ⟨c1, a1, b1, d1, rfl⟩ |
+      ⟨c1, via1, rfl⟩ <;>
+      cases hoff
+  | glitch hfin hcpu hout hstarted hended =>
+    simp only [CEv.emit, List.getElem?_cons_zero, Option.some.injEq] at hoff
+    rcases hkind with ⟨c1, via1, ev1, a1, d1, rfl⟩ | ⟨c1, a1, b1, d1, rfl⟩ |
+      ⟨c1, via1, rfl⟩ <;>
+      cases hoff
+
+/-- The wrap-to-access clause of `PBigRunOkResid` over a reachable run. -/
+theorem pBig_wrap_access_resid {M : CodeModel} (hM : M.elaborate = elaborateText)
+    {h : Hw} (hc : h.cpuFaults = false) (hf : h.faults = false)
+    (hpw : (∃ k, h.pageWords = 2 ^ k) ∧ h.pageWords ≤ 512)
+    {u0 : CSys} (hu0 : PBigInvR u0)
+    {es : List (Option CEv)} {u : CSys} (hr : ReachesBy (M.step p_big h) u0 es u) :
+    ∀ (i j : Nat) (c0 : Ctx) (key0 : Cap) (dest0 : Loc) (c1 : Ctx) (via0 : Cap)
+      (ev : Event) (auth0 : Option Msg) (dur0 : Nat), i < j →
+      (emitted CEv.emit es)[i]? = some (.wrap c0 key0 dest0) →
+      (emitted CEv.emit es)[j]? = some (.access c1 via0 ev auth0 dur0) →
+      ev.loc = dest0 → ev.kind ≠ .write →
+      ∃ k r, i < k ∧ k < j ∧ (emitted CEv.emit es)[k]? = some r ∧
+        r.writeConverges (u0.ref.after ((emitted CEv.emit es).take k)) dest0 := by
+  intro i j c0 key0 dest0 c1 via0 ev auth0 dur0 hij hiwrap hjacc hlocEv _
+  apply pBig_wrap_converges hM hc hf hpw hu0 hr i j c0 key0 dest0 hij hiwrap
+  · obtain ⟨t2, u2, u2m, e2, off2, he2, hr2, hu2, hstep2, hoff2, hlen21, hlen22, hkoff2, -⟩ :=
+      pBig_step_eventR hM hc hf hpw hu0 hr hjacc
+    have hoff02 : off2 = 0 := by
+      have hoff3 : off2 < 3 := by
+        have h2 := List.getElem?_eq_some_iff.mp hoff2
+        obtain ⟨hlt, -⟩ := h2
+        simp only [CEv.emit, Option.toList_some, List.length_append, List.length_cons,
+          List.length_nil] at hlt
+        omega
+      interval_cases off2
+      · rfl
+      · simp only [CEv.emit, Option.toList_some, List.getElem?_cons_succ,
+          List.getElem?_cons_zero, Option.some.injEq] at hoff2
+        cases hoff2
+      · simp only [CEv.emit, Option.toList_some, List.getElem?_cons_succ,
+          List.getElem?_cons_zero, Option.some.injEq] at hoff2
+        cases hoff2
+    subst hoff02
+    have hstate2 : u0.ref.after ((emitted CEv.emit es).take j) = u2.ref := by
+      have hsplit : emitted CEv.emit es =
+          emitted CEv.emit (es.take t2) ++ emitted CEv.emit (es.drop t2) := by
+        rw [← List.take_append_drop t2 es]
+        simp only [emitted, List.flatMap_append]
+      have hj_eq : j = (emitted CEv.emit (es.take t2)).length := by omega
+      rw [hsplit, hj_eq, List.take_left]
+      exact (pBig_ref_after_emitted hr2).symm
+    have hfX := pBig_run_stepR (pBigStepClassR_of_extra hM hc hf hpw) hu0 hr hjacc
+    have hlive : ∃ cell, u2.ref.cells dest0 = some cell ∧ cell.state = .live := by
+      rcases hfX with ⟨d, rd, h1⟩ | ⟨cell, w, h1⟩ | hfX
+      · cases h1
+      · cases h1
+      · obtain ⟨-, -, hUs, ⟨cell, hcell, -, -, -, -, -, hloc, -, -, -, -, -, -⟩, -, -⟩ :=
+          pBig_access_formX hfX
+        obtain ⟨-, cell2, hcell2, hlive2, -⟩ := hUs
+        have hcc : cell2 = cell := Option.some.inj (hcell2.symm.trans hcell)
+        subst hcc
+        have hvia : via0.loc = dest0 := hloc.symm.trans hlocEv
+        refine ⟨cell, ?_, hlive2⟩
+        rw [← hvia, ← hstate2]
+        exact hcell2
+    exact ⟨t2, u2, e2, u2m, .access c1 via0 ev auth0 dur0, hr2, hu2, he2, hstep2, hoff2,
+      Or.inl ⟨c1, via0, ev, auth0, dur0, rfl⟩, by omega, hstate2, hlive⟩
+  · exact fun u_b e_b u_bm hu_b hstep hkind => pBig_pc35_of_step hM hu_b hstep hkind
+
+/-- The wrap-to-comparison clause of `PBigRunOkResid` over a reachable run. -/
+theorem pBig_wrap_ctEq_resid {M : CodeModel} (hM : M.elaborate = elaborateText)
+    {h : Hw} (hc : h.cpuFaults = false) (hf : h.faults = false)
+    (hpw : (∃ k, h.pageWords = 2 ^ k) ∧ h.pageWords ≤ 512)
+    {u0 : CSys} (hu0 : PBigInvR u0)
+    {es : List (Option CEv)} {u : CSys} (hr : ReachesBy (M.step p_big h) u0 es u) :
+    ∀ (i j : Nat) (c0 : Ctx) (key0 : Cap) (dest0 : Loc) (c2 : Ctx) (a0 b0 : Cap)
+      (d1 : Nat), i < j →
+      (emitted CEv.emit es)[i]? = some (.wrap c0 key0 dest0) →
+      (emitted CEv.emit es)[j]? = some (.ctEq c2 a0 b0 d1) →
+      ((a0.loc = dest0 ∧ b0.loc ≠ dest0) ∨ (b0.loc = dest0 ∧ a0.loc ≠ dest0)) →
+      ∃ k r, i < k ∧ k < j ∧ (emitted CEv.emit es)[k]? = some r ∧
+        r.writeConverges (u0.ref.after ((emitted CEv.emit es).take k)) dest0 := by
+  intro i j c0 key0 dest0 c2 a0 b0 d1 hij hiwrap hjct hdisj
+  apply pBig_wrap_converges hM hc hf hpw hu0 hr i j c0 key0 dest0 hij hiwrap
+  · obtain ⟨t2, u2, u2m, e2, off2, he2, hr2, hu2, hstep2, hoff2, hlen21, hlen22, hkoff2, -⟩ :=
+      pBig_step_eventR hM hc hf hpw hu0 hr hjct
+    have hoff02 : off2 = 0 := by
+      have hoff3 : off2 < 3 := by
+        have h2 := List.getElem?_eq_some_iff.mp hoff2
+        obtain ⟨hlt, -⟩ := h2
+        simp only [CEv.emit, Option.toList_some, List.length_append, List.length_cons,
+          List.length_nil] at hlt
+        omega
+      interval_cases off2
+      · rfl
+      · simp only [CEv.emit, Option.toList_some, List.getElem?_cons_succ,
+          List.getElem?_cons_zero, Option.some.injEq] at hoff2
+        cases hoff2
+      · simp only [CEv.emit, Option.toList_some, List.getElem?_cons_succ,
+          List.getElem?_cons_zero, Option.some.injEq] at hoff2
+        cases hoff2
+    subst hoff02
+    have hstate2 : u0.ref.after ((emitted CEv.emit es).take j) = u2.ref := by
+      have hsplit : emitted CEv.emit es =
+          emitted CEv.emit (es.take t2) ++ emitted CEv.emit (es.drop t2) := by
+        rw [← List.take_append_drop t2 es]
+        simp only [emitted, List.flatMap_append]
+      have hj_eq : j = (emitted CEv.emit (es.take t2)).length := by omega
+      rw [hsplit, hj_eq, List.take_left]
+      exact (pBig_ref_after_emitted hr2).symm
+    have hfX := pBig_run_stepR (pBigStepClassR_of_extra hM hc hf hpw) hu0 hr hjct
+    have hlive : ∃ cell, u2.ref.cells dest0 = some cell ∧ cell.state = .live := by
+      rcases hfX with ⟨d, rd, h1⟩ | ⟨cell, w, h1⟩ | hfX
+      · cases h1
+      · cases h1
+      · obtain ⟨-, hUsA, hUsB, -, -, -, -⟩ := pBig_ctEq_formX hfX
+        rcases hdisj with ⟨hlocA, -⟩ | ⟨hlocB, -⟩
+        · obtain ⟨-, cellA, hcellA, hliveA, -⟩ := hUsA
+          exact ⟨cellA, by rwa [hlocA, hstate2] at hcellA, hliveA⟩
+        · obtain ⟨-, cellB, hcellB, hliveB, -⟩ := hUsB
+          exact ⟨cellB, by rwa [hlocB, hstate2] at hcellB, hliveB⟩
+    exact ⟨t2, u2, e2, u2m, .ctEq c2 a0 b0 d1, hr2, hu2, he2, hstep2, hoff2,
+      Or.inr (Or.inl ⟨c2, a0, b0, d1, rfl⟩), by omega, hstate2, hlive⟩
+  · exact fun u_b e_b u_bm hu_b hstep hkind => pBig_pc35_of_step hM hu_b hstep hkind
+
+/-- The wrap-to-persist clause of `PBigRunOkResid` over a reachable run. -/
+theorem pBig_wrap_persist_resid {M : CodeModel} (hM : M.elaborate = elaborateText)
+    {h : Hw} (hc : h.cpuFaults = false) (hf : h.faults = false)
+    (hpw : (∃ k, h.pageWords = 2 ^ k) ∧ h.pageWords ≤ 512)
+    {u0 : CSys} (hu0 : PBigInvR u0)
+    {es : List (Option CEv)} {u : CSys} (hr : ReachesBy (M.step p_big h) u0 es u) :
+    ∀ (i j : Nat) (c0 : Ctx) (key0 : Cap) (dest0 : Loc) (c2 : Ctx) (via0 : Cap),
+      i < j →
+      (emitted CEv.emit es)[i]? = some (.wrap c0 key0 dest0) →
+      (emitted CEv.emit es)[j]? = some (.persist c2 via0) →
+      via0.loc = dest0 →
+      ∃ k r, i < k ∧ k < j ∧ (emitted CEv.emit es)[k]? = some r ∧
+        r.writeConverges (u0.ref.after ((emitted CEv.emit es).take k)) dest0 := by
+  intro i j c0 key0 dest0 c2 via0 hij hiwrap hjpers hlocVia
+  apply pBig_wrap_converges hM hc hf hpw hu0 hr i j c0 key0 dest0 hij hiwrap
+  · obtain ⟨t2, u2, u2m, e2, off2, he2, hr2, hu2, hstep2, hoff2, hlen21, hlen22, hkoff2, -⟩ :=
+      pBig_step_eventR hM hc hf hpw hu0 hr hjpers
+    have hoff02 : off2 = 0 := by
+      have hoff3 : off2 < 3 := by
+        have h2 := List.getElem?_eq_some_iff.mp hoff2
+        obtain ⟨hlt, -⟩ := h2
+        simp only [CEv.emit, Option.toList_some, List.length_append, List.length_cons,
+          List.length_nil] at hlt
+        omega
+      interval_cases off2
+      · rfl
+      · simp only [CEv.emit, Option.toList_some, List.getElem?_cons_succ,
+          List.getElem?_cons_zero, Option.some.injEq] at hoff2
+        cases hoff2
+      · simp only [CEv.emit, Option.toList_some, List.getElem?_cons_succ,
+          List.getElem?_cons_zero, Option.some.injEq] at hoff2
+        cases hoff2
+    subst hoff02
+    have hstate2 : u0.ref.after ((emitted CEv.emit es).take j) = u2.ref := by
+      have hsplit : emitted CEv.emit es =
+          emitted CEv.emit (es.take t2) ++ emitted CEv.emit (es.drop t2) := by
+        rw [← List.take_append_drop t2 es]
+        simp only [emitted, List.flatMap_append]
+      have hj_eq : j = (emitted CEv.emit (es.take t2)).length := by omega
+      rw [hsplit, hj_eq, List.take_left]
+      exact (pBig_ref_after_emitted hr2).symm
+    have hfX := pBig_run_stepR (pBigStepClassR_of_extra hM hc hf hpw) hu0 hr hjpers
+    have hlive : ∃ cell, u2.ref.cells dest0 = some cell ∧ cell.state = .live := by
+      rcases hfX with ⟨d, rd, h1⟩ | ⟨cell, w, h1⟩ | hfX
+      · cases h1
+      · cases h1
+      · obtain ⟨-, hUs⟩ := pBig_persist_formX hfX
+        obtain ⟨-, cellP, hcellP, hliveP, -⟩ := hUs
+        exact ⟨cellP, by rwa [hlocVia, hstate2] at hcellP, hliveP⟩
+    exact ⟨t2, u2, e2, u2m, .persist c2 via0, hr2, hu2, he2, hstep2, hoff2,
+      Or.inr (Or.inr ⟨c2, via0, rfl⟩), by omega, hstate2, hlive⟩
+  · exact fun u_b e_b u_bm hu_b hstep hkind => pBig_pc35_of_step hM hu_b hstep hkind
+
+end Gabbro.Core.Goal.M1
