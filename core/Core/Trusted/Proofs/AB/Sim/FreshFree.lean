@@ -584,7 +584,7 @@ theorem memorySafe_snoc {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {run 
     have h := hs k st hk2
     rwa [List.take_append_of_le_length (Nat.le_of_lt hklen)] at h
   · have h := hs run.length r (by simp [List.getElem?_append_right])
-    rwa [List.take_append_of_le_length (le_refl _)] at h
+    rwa [List.take_append_of_le_length (le_refl _), List.take_length] at h
 
 /-- Erasures in a reading erase cells created below their index: the creation is unique by
     fresh-generation, and the erased handle's cell was created before the erasure. -/
@@ -609,20 +609,35 @@ theorem eraseCreatedBound_append {dom : Ctx → Domain} {dur : Option (Nat × Na
     have h1 : (readRun (State.empty dom dur) [] run)[w]? =
         readStep ((State.empty dom dur).after (run.take w)) (readRun (State.empty dom dur) [] (run.take w)) run[w] := by
       rw [readRun_get _ run w hwlen]
-      rfl
     rw [hpre] at h1
     exact (Option.some.inj h1).symm
   subst hstw
-  rw [hstev] at hms
-  obtain ⟨⟨_, cell, hcell, -, hgen⟩, -⟩ := hms
-  have hvia : hh = toHandle (⟨hh.base, hh.gen, hh.write⟩ : Cap) := rfl
-  have hcells : (Execution.ofList (readRun (State.empty dom dur) [] run) domB dur).cellsAt w hh.base =
-      some (cell.size, cell.gen, cell.state) := by
-    rw [cellsAt_after dom domB run w (Nat.le_of_lt hwlen) hh.base]
-    simp only [hcell, Option.map_some]
-    rfl
-  obtain ⟨a0, c₀, o₀, l₀, k₀, p₀, du₀, ly₀, shp₀, ha0, -, hev0⟩ :=
-    cellsAt_some_creation w hh.base cell.size cell.gen cell.state hcells
+  obtain ⟨a0, c₀, o₀, l₀, k₀, p₀, du₀, ly₀, shp₀, ha0, hev0⟩ :
+      ∃ a0 c₀ o₀ l₀ k₀ p₀ du₀ ly₀ shp₀, a0 < w ∧
+        ((readRun (State.empty dom dur) [] run)[a0]? =
+          some (.alloc c₀ hh.base cell.size hh.gen o₀ l₀ k₀ p₀ du₀ ly₀ shp₀) ∨
+         ∃ cv, (readRun (State.empty dom dur) [] run)[a0]? =
+          some (.allocFresh c₀ hh.base cell.size hh.gen o₀ l₀ k₀ p₀ du₀ ly₀ shp₀ cv)) := by
+    cases hstw2 : run[w] with
+    | erase c' via =>
+      rw [hstw2] at hstev hms
+      simp only [readStep, Ev.erase.injEq] at hstev
+      obtain ⟨rfl, hvia⟩ := hstev
+      obtain ⟨⟨_, cell, hcell, -, hgen⟩, -⟩ := hms
+      have hhgen : hh.gen = cell.gen := by
+        rw [← hvia]
+        exact hgen.symm
+      have hhbase : hh.base = via.loc := by
+        rw [← hvia]
+        rfl
+      have hcells : (Execution.ofList (readRun (State.empty dom dur) [] run) domB dur).cellsAt w hh.base =
+          some (cell.size, hh.gen, cell.state) := by
+        rw [cellsAt_after dom domB run w (Nat.le_of_lt hwlen) hh.base, hhbase, hcell]
+        simp only [hhgen]
+        rfl
+      exact cellsAt_some_creation w hh.base cell.size hh.gen cell.state hcells
+    | _ =>
+      simp [readStep, hstw2] at hstev
   have hfres : FreshGen (Execution.ofList (readRun (State.empty dom dur) [] run ++
       [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r]) domB dur) := by
     have h := reading_freshGen (State.empty dom dur) (run ++ [r]) dom
@@ -675,7 +690,7 @@ theorem resetZeroes_iff_devCell {s : State} {pre : List Ev} {d l : Nat} (hvis : 
     | some cell =>
       rw [hc] at hcr
       simp only [Option.map_some] at hcr
-      rw [← hcr] at hb
+      rw [hcr] at hb
       simp only [Bool.and_eq_true, decide_eq_true_eq] at hb
       exact ⟨b, cell, hb1, hc, hb.1, hb.2⟩
   · rintro ⟨b, cell, hb1, hc, hcd, hlt⟩
