@@ -92,7 +92,7 @@ theorem schedAdv_inv_of_reached {code : Code} {decl : Decl} {hw : Hw} {u0 : CSys
   | @step h0 d hd hr ih =>
     cases hrnd : randomDraw decl (schedAdv code hw u0 c recvAt h0).1 with
     | none =>
-      simp only [hrnd, Option.map_none]
+      simp only [Gabbro.Core.Goal.M1.ProbFresh.rndF_true, hrnd, Option.map_none]
       have hlast : lastState u0 (h0 ++ [schedAdv code hw u0 c recvAt h0]) =
           (schedAdv code hw u0 c recvAt h0).2 := by
         simp only [lastState, List.getLast?_append, List.getLast?_singleton, Option.some_or,
@@ -132,7 +132,7 @@ theorem schedAdv_inv_of_reached {code : Code} {decl : Decl} {hw : Hw} {u0 : CSys
           cases hrnd
       obtain ⟨m, hm, hst, hend⟩ := hex
       have hAdv := schedAdv_recv (code := code) (hw := hw) (m := m) ⟨hst, hend⟩ hm
-      simp only [hrnd, Option.map_some]
+      simp only [Gabbro.Core.Goal.M1.ProbFresh.rndF_true, hrnd, Option.map_some, Gabbro.Core.Goal.M1.ProbFresh.withDrawF_true]
       have hlast : lastState u0 (h0 ++ [withDraw decl (lastState u0 h0)
             (schedAdv code hw u0 c recvAt h0) d]) =
           (withDraw decl (lastState u0 h0) (schedAdv code hw u0 c recvAt h0) d).2 := by
@@ -287,7 +287,7 @@ theorem reached_singleton_of_none {decl : Decl} {u0 : CSys} {A : Adversary}
   have hst := ReachedG.step 0 hd0 hr0
   have hrnd2 : ((randomDraw decl (A []).1).map (fun r => r.2.2)) = none := by
     simp only [hrnd, Option.map_none]
-  simp only [List.nil_append, hrnd2] at hst
+  simp only [List.nil_append, Gabbro.Core.Goal.M1.ProbFresh.rndF_true, hrnd2] at hst
   exact hst
 
 end Gabbro.Core.Goal.M1
