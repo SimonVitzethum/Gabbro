@@ -60,72 +60,50 @@ theorem bypassAt_lt (x : Execution) : ∀ n, ∀ p ∈ x.bypassAt n, p.2.2.1 < n
       | some u => exact hf u q hq
     change p ∈ x.bypassStep n (x.bypassAt n) at hp
     unfold Execution.bypassStep at hp
-    cases hev : x.event n with
-    | none =>
-      simp only [hev] at hp
-      exact Nat.lt_succ_of_lt (ih p hp)
-    | some e =>
-      obtain ⟨e', hev'⟩ : ∃ e', x.event n = some e' := ⟨_, hev⟩
-      cases e with
-      | access h e2 auth dur =>
-        by_cases hw : e2.kind.writes = true
-        · simp only [hev, hw, ↓reduceIte] at hp
-          rcases List.mem_cons.mp hp with rfl | hq
-          · exact Nat.lt_succ_self n
-          · exact Nat.lt_succ_of_lt (ih p hq)
-        · simp only [hev, hw, ↓reduceIte] at hp
-          exact Nat.lt_succ_of_lt (ih p hp)
-      | alloc c base size gen owner label kind purpose dur layout shp =>
-        by_cases hk : keepsIn x.durRegion (x.upTo (n + 1)) n = true
-        · simp only [hev, hk, ↓reduceIte] at hp
-          exact Nat.lt_succ_of_lt (ih p hp)
-        · simp only [hev, hk, ↓reduceIte] at hp
-          rcases List.mem_append.mp hp with hq | hq
-          · obtain ⟨k, _, rfl⟩ := List.mem_map.mp hq
-            exact Nat.lt_succ_self n
-          · exact Nat.lt_succ_of_lt (ih p hq)
-      | allocFresh c base size gen owner label kind purpose dur layout shp content =>
-        by_cases hk : keepsIn x.durRegion (x.upTo (n + 1)) n = true
-        · simp only [hev, hk, ↓reduceIte] at hp
-          exact Nat.lt_succ_of_lt (ih p hp)
-        · simp only [hev, hk, ↓reduceIte] at hp
-          rcases List.mem_append.mp hp with hq | hq
-          · obtain ⟨k, _, rfl⟩ := List.mem_map.mp hq
-            exact Nat.lt_succ_self n
-          · exact Nat.lt_succ_of_lt (ih p hq)
-      | erase c h =>
-        simp only [hev] at hp
-        rcases List.mem_append.mp hp with hq | hq
+    split at hp
+    · split at hp
+      · rcases List.mem_cons.mp hp with rfl | hq
+        · exact Nat.lt_succ_self n
+        · exact Nat.lt_succ_of_lt (ih p hq)
+      · exact Nat.lt_succ_of_lt (ih p hp)
+    · split at hp
+      · exact Nat.lt_succ_of_lt (ih p hp)
+      · rcases List.mem_append.mp hp with hq | hq
         · obtain ⟨k, _, rfl⟩ := List.mem_map.mp hq
           exact Nat.lt_succ_self n
         · exact Nat.lt_succ_of_lt (ih p hq)
-      | fence c o =>
-        simp only [hev] at hp
-        obtain ⟨q, hq, rfl⟩ := List.mem_map.mp hp
-        show (if q.1 = c then (q.1, q.2.1, q.2.2.1, true) else q).2.2.1 < n + 1
-        split
-        · exact Nat.lt_succ_of_lt (ih q hq)
-        · exact Nat.lt_succ_of_lt (ih q hq)
-      | drainDev l =>
-        simp only [hev] at hp
-        exact key _ _ (fun q hq => ih q hq) (fun u q hq => by
-          cases hu : x.event u with
-          | none =>
+    · split at hp
+      · exact Nat.lt_succ_of_lt (ih p hp)
+      · rcases List.mem_append.mp hp with hq | hq
+        · obtain ⟨k, _, rfl⟩ := List.mem_map.mp hq
+          exact Nat.lt_succ_self n
+        · exact Nat.lt_succ_of_lt (ih p hq)
+    · rcases List.mem_append.mp hp with hq | hq
+      · obtain ⟨k, _, rfl⟩ := List.mem_map.mp hq
+        exact Nat.lt_succ_self n
+      · exact Nat.lt_succ_of_lt (ih p hq)
+    · obtain ⟨q, hq, rfl⟩ := List.mem_map.mp hp
+      split
+      · exact Nat.lt_succ_of_lt (ih q hq)
+      · exact Nat.lt_succ_of_lt (ih q hq)
+    · exact key _ _ (fun q hq => ih q hq) (fun u q hq => by
+        cases hu : x.event u with
+        | none =>
+          simp only [hu] at hq
+          exact Nat.lt_succ_of_lt (ih q hq)
+        | some e2 =>
+          cases e2 with
+          | devWrite h e =>
             simp only [hu] at hq
-            exact Nat.lt_succ_of_lt (ih q hq)
-          | some e2 =>
-            cases e2 with
-            | devWrite h e =>
-              simp only [hu] at hq
-              rcases List.mem_cons.mp hq with rfl | hq
-              · exact Nat.lt_succ_self n
-              · exact Nat.lt_succ_of_lt (ih q hq)
-            | _ =>
-              simp only [hu] at hq
-              exact Nat.lt_succ_of_lt (ih q hq)) p hp
-      | _ => cases e' <;> simp only [hev'] at hp <;> exact Nat.lt_succ_of_lt (ih p hp)
+            rcases List.mem_cons.mp hq with rfl | hq
+            · exact Nat.lt_succ_self n
+            · exact Nat.lt_succ_of_lt (ih q hq)
+          | _ =>
+            simp only [hu] at hq
+            exact Nat.lt_succ_of_lt (ih q hq)) p hp
+    · exact Nat.lt_succ_of_lt (ih p hp)
 
-/-- A's entry for an update made at step `j`, as B reads it: the value is the word at `j`. -/
+ /-- A's entry for an update made at step `j`, as B reads it: the value is the word at `j`. -/
 abbrev entryOf (dom : Ctx → Domain) (dR : Option (Nat × Nat)) (run : Run) (p : Ctx × Nat × Nat × Bool) :
     Ctx × Loc × Nat × Bool :=
   (p.1, p.2.1, ((State.empty dom dR).after (run.take p.2.2.1)).word p.2.1, p.2.2.2)
