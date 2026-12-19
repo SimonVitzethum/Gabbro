@@ -237,7 +237,7 @@ theorem agree_raceFree {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
       have hms := allSteps_at hR.guar.memorySafe (List.getElem?_eq_some_iff.mp hk3).1
       rw [show run[k] = .devWrite c v e from
         Option.some.inj ((List.getElem?_eq_getElem (List.getElem?_eq_some_iff.mp hk3).1).symm.trans hk3)] at hms
-      exact hlatest k (toHandle v) e hk1 hk2 (ev_of_run hk3) (by rw [hms.1])
+      exact hlatest k (toHandle v) e hk1 hk2 (ev_of_run hk3) (by rw [hms.1]; rfl)
     have hpend : ((State.empty dom dR).after (run.take j)).devPending.find?
         (fun p => p.2.2.loc = l) = some (c2, v2, E2) :=
       devPending_find_of_devWrite hrw (hl2.symm.trans hloc') hwlt (Nat.le_of_lt hjlen)
@@ -275,7 +275,7 @@ theorem agree_raceFree {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
       have hms := allSteps_at hR.guar.memorySafe (List.getElem?_eq_some_iff.mp hk3).1
       rw [show run[k] = .devWrite c v e from
         Option.some.inj ((List.getElem?_eq_getElem (List.getElem?_eq_some_iff.mp hk3).1).symm.trans hk3)] at hms
-      exact hlatest k (toHandle v) e hk1 hk2 (ev_of_run hk3) (by rw [hms.1])
+      exact hlatest k (toHandle v) e hk1 hk2 (ev_of_run hk3) (by rw [hms.1]; rfl)
     have hpend : ((State.empty dom dR).after (run.take i)).devPending.find?
         (fun p => p.2.2.loc = l) = some (c2, v2, E2) :=
       devPending_find_of_devWrite hrw (hl2.symm.trans hloc') hwlt (Nat.le_of_lt hilen)
