@@ -208,9 +208,9 @@ theorem not_keeps_premise {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx 
         have hmem := List.mem_of_find?_eq_some hf.symm
         have ha0τ : a0 < τ := by
           rwa [List.mem_reverse, List.mem_range] at hmem
-        have hpa : allocAt base pre[a0]? = true := (List.find?_eq_some_iff.mp hf.symm).2.1
+        have hpa : allocAt base pre[a0]? = true := List.find?_eq_some hf.symm
         unfold lastKeyAt at hlk
-        rw [hf] at hlk
+        rw [hf.symm] at hlk
         simp only [Option.bind_some] at hlk
         cases hev : pre[a0]? with
         | none => simp [allocAt, hev] at hpa
@@ -304,11 +304,15 @@ theorem not_keeps_premise {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx 
       simp only [decide_eq_true hfl, decide_eq_true how, Bool.true_and]
       have hkindParts : cell.kind = kindOf kind ∧ (kindOf kind = .data → cell.exec = exec) := by
         have hk2 : toCellKind cell.kind cell.exec = (cellKindOf kind).withExec exec := hcell.2.2.trans hkind
-        cases hkn : cell.kind <;> rcases (show kind = 0 ∨ kind = 1 ∨ 2 ≤ kind by omega) with rfl | rfl | hk2bound
-        · cases hce : cell.exec <;> cases exec <;> simp [cellKindOf, toCellKind, CellKind.withExec, kindOf, hkn, hce] at hk2 ⊢
-        · cases hce : cell.exec <;> cases exec <;> simp [cellKindOf, toCellKind, CellKind.withExec, kindOf, hkn, hce] at hk2 ⊢
+        obtain ⟨szc, ownc, genc, labc, kindc, purpc, stc, layc, execc⟩ := cell
+        rcases (show kind = 0 ∨ kind = 1 ∨ 2 ≤ kind by omega) with rfl | rfl | hk2bound
+        · cases kindc <;> cases execc <;> cases exec <;>
+            simp [cellKindOf, toCellKind, CellKind.withExec, kindOf] at hk2 ⊢
+        · cases kindc <;> cases execc <;> cases exec <;>
+            simp [cellKindOf, toCellKind, CellKind.withExec, kindOf] at hk2 ⊢
         · obtain ⟨k', rfl⟩ : ∃ k', kind = k' + 2 := ⟨kind - 2, by omega⟩
-          cases hce : cell.exec <;> cases exec <;> simp [cellKindOf, toCellKind, CellKind.withExec, kindOf, hkn, hce] at hk2 ⊢
+          cases kindc <;> cases execc <;> cases exec <;>
+            simp [cellKindOf, toCellKind, CellKind.withExec, kindOf] at hk2 ⊢
       rw [decide_eq_true hkindParts.1, decide_eq_true hkindParts.2]
     rw [hkeeps] at hkeep
     cases hkeep
