@@ -322,8 +322,8 @@ theorem freshIn_append {evs : List Ev} {domB : Ctx → Nat} {e : Ev} {l : Loc}
             exact hl')) ((updates_congr hpt (by simp) le_rfl hw2 herase rfl).mpr hU)
         · intro c base size gen owner label kind purpose d ly shp content hev' hcov
           exact h2 c base size gen owner label kind purpose d ly shp content (by
-            show evs[w]? = some (.allocFresh c base size gen owner label kind purpose d ly shp content)
-            rw [← hpt w (by omega)]
+            show (evs ++ [e])[w]? = some (.allocFresh c base size gen owner label kind purpose d ly shp content)
+            rw [hpt w (by omega)]
             exact hev') hcov
         · intro l' hev' hl' w' hh' ee' hev'' hw' hloc' hwlt
           obtain ⟨k, hk1, hk2, hk3⟩ := h3 l' (by
@@ -422,10 +422,10 @@ theorem freshIn_append {evs : List Ev} {domB : Ctx → Nat} {e : Ev} {l : Loc}
         · refine ⟨?_, ?_, ?_⟩
           · intro hdrain
             exact hupdlen (fun l' hl' => hdrain l' (by rw [hevlen]; exact congrArg some hl'))
-          · rintro ⟨c, base, size, gen, owner, label, kind, purpose, d, ly, shp, content, rfl, hb1, hb2⟩
-            exact hnoalloc ⟨c, base, size, gen, owner, label, kind, purpose, d, ly, shp, content, rfl, hb1, hb2⟩
+          · rintro ⟨c, base, size, gen, owner, label, kind, purpose, d, ly, shp, content, rfl, hb1, hb2, hnk⟩
+            exact hnoalloc ⟨c, base, size, gen, owner, label, kind, purpose, d, ly, shp, content, rfl, hb1, hb2, hnk⟩
           · intro l' hev' hl' w' hh' ee' hev'' hw' hloc' hwlt
-            obtain ⟨k, hk1, hk2, hk3⟩ := hdrain l' hev' hl' w' hh' ee' hev'' hw' hloc' hwlt
+            obtain ⟨k, hk1, hk2, hk3⟩ := hdrain l' (by rw [hevlen]; exact congrArg some hev') hl' w' hh' ee' hev'' hw' hloc' hwlt
             refine ⟨k, hk1, by omega, ?_⟩
             rcases hk3 with hk3 | hk3 | ⟨d, hk3⟩
             · exact Or.inl (by
