@@ -25,13 +25,13 @@ theorem no_waitsOnB_p0 {x : Execution} {h : Hw} (hrows : M0.rowsHold p0 h) {k k'
   obtain ⟨evs, u, m, q, -, -, -, hvis, -, hins, -, -⟩ := hwaits
   have hcpu : h.cpuFaults = false := (p0_rowsHold_faultfree hrows).2
   have hu : BInv u := visits_bInv hcpu hvis (bInv_init c)
-  obtain (hpc | hpc) := bInv_pc hu
-  · obtain (⟨hpc', rins⟩ | ⟨hpc', rins⟩) := p0_code_instr_cases u.pc (.take m q) hins
-    · cases rins
-    · omega
-  · obtain (⟨hpc', rins⟩ | ⟨hpc', rins⟩) := p0_code_instr_cases u.pc (.take m q) hins
-    · omega
-    · cases rins
+  obtain (hpc | hpc | hpc) := bInv_pc hu
+  · obtain (⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩) := p0_code_instr_cases u.pc (.take m q) hins <;>
+      cases rins
+  · obtain (⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩) := p0_code_instr_cases u.pc (.take m q) hins <;>
+      cases rins
+  · obtain (⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩) := p0_code_instr_cases u.pc (.take m q) hins <;>
+      cases rins
 
 /-- System keeping over B for `M0`: dual sessions over accepted programs force the empty
     wiring, and under it every clause of `SystemKeptB` is vacuous. -/
