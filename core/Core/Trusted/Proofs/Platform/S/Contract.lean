@@ -245,7 +245,7 @@ theorem osOk_genericOs : OsOk genericContract genericOs ∧ OsOk blindContract g
   refine ⟨hg, ⟨hg.total, hg.answerWord, hg.inputsFree, hg.readsOnly, hg.stores, hg.spawns, hg.exits,
     hg.stops, hg.spawnAnswers, hg.spawnFails, hg.stopAnswer, hg.mapsFixed, hg.persists, ?_,
     hg.revokeAnswer, hg.keepsRegs, hg.keepsFlags, hg.mapsAgree, hg.fixedAgree, hg.blocksAgree,
-    hg.disjointMaps, hg.freshRandom, hg.fairSched, hg.blindPayload⟩⟩
+    hg.disjointMaps, hg.freshRandom, hg.fairSched, ?_⟩⟩
   intro hist hist' n args args' view mapped r ps _ hblind _ hlen hagree hanswer
   obtain ⟨hps, hcond⟩ := hanswer
   subst hps
@@ -277,6 +277,14 @@ theorem osOk_genericOs : OsOk genericContract genericOs ∧ OsOk blindContract g
         cases hc1)
     subst hargs
     exact ⟨rfl, hcond⟩
+  · intro hb n args hout
+    have hn1 : n = 1 := by
+      by_contra hn
+      change (if n = 1 then some (args.getD 0 0, args.getD 1 0, args.getD 2 0) else none).isSome = true at hout
+      rw [if_neg hn] at hout
+      cases hout
+    subst hn1
+    rfl
 
 /-- A contract over either catalogue `io` (whose start and exit calls are the catalogue's `3` and `4`) is
     kept by the generic host with the contract's own persistent range: every field transfers from the
