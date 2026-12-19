@@ -371,7 +371,7 @@ theorem consistent_single_dev (e0 : Ev)
       obtain ⟨-, rfl⟩ := hmem i _ hi
       exact (huses e.ctx h ⟨rfl, rfl⟩).elim
     · simp only [List.all_cons, List.all_nil, hct, Bool.not_false, Bool.and_true]
-  · refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
     · intro i ev c h hi hu
       obtain ⟨_, rfl⟩ := hmem i ev hi
       exact (huses c h hu).elim
@@ -385,6 +385,9 @@ theorem consistent_single_dev (e0 : Ev)
     · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 p2 h1 _
       obtain ⟨c, dur, ly, shp, heq⟩ := h1
       exact (hcontra heq (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr | exact rfl))).elim
+    · intro i l w h e hi _
+      obtain ⟨-, rfl⟩ := hmem i _ hi
+      exact (hcontra hi (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr | exact rfl))).elim
   · refine ⟨?_, ?_⟩
     · intro a b s g o l k p hCr
       obtain ⟨c, dur, ly, shp, heq⟩ := hCr
