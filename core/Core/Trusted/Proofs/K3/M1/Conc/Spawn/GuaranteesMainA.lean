@@ -348,15 +348,15 @@ theorem k3m1_spawnjoin_aGuarantees {M : CodeModel} (hE : M.elaborate = elaborate
         rcases hr with rfl | rfl | rfl | ⟨_shp, rfl⟩ | ⟨c, d, rd, rfl, -⟩ | ⟨c, cell, w, rfl, -⟩ |
           ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ |
           ⟨cell, w, rfl⟩ <;> exact True.intro)
-    · refine ⟨fun i j hrace => ?_, fun i f c cap e hi hcap _ _ _ _ =>
+    · refine ⟨fun i j hrace => ?_, fun i f c cap e shp hi hcap _ _ _ _ =>
         (sj_allSteps_transfer (P := fun s r => ∀ c' cap shp, r = .endCtx c' shp → cap ∈ s.held c' → False)
           hf hc hPrace sjInv_init hr' i (.endCtx c shp) hi c cap rfl
           (by rwa [hstart] at hcap)).elim,
-        fun i c d' z cz e hi _ _ =>
+        fun i c d' z cz e _shp hi _ _ =>
           absurd rfl (sj_allowed_ne_switchDomain (hallowed _ (List.mem_of_getElem? hi))),
         fun i j c v ev a d cz e hi _ _ _ _ _ =>
           absurd rfl (sj_allowed_ne_access (hallowed _ (List.mem_of_getElem? hi))),
-        fun i f c d' cap e hi _ _ _ _ _ =>
+        fun i f c d' cap e _shp hi _ _ _ _ _ =>
           absurd rfl (sj_allowed_ne_switchDomain (hallowed _ (List.mem_of_getElem? hi)))⟩
       rcases hrace with (⟨c₁, v₁, e₁, a₁, d₁, c₂, v₂, e₂, a₂, d₂, hi, -, -, -, -, -⟩ |
         ⟨u', e', hu, -, -, -, -, -⟩ | ⟨c, key, dest, e', hi, -, -, -, -⟩ |
