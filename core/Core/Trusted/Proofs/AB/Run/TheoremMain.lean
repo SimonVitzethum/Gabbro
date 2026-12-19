@@ -256,7 +256,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
           cases hc : ((State.empty dom dR).after ((emitted CEv.emit es).take p.1)).cells base <;> rfl
         refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, _, _, _, _, hep, ?_, hpos, hpb, hps, hbnd,
           hgen⟩))))
-        exact fun b n hd => hdr b n ((empty_after_durRegion _ _ _).trans hd)
+        exact fun b n hd => hdr b n ((empty_after_durRegion _ _ _ (fun snap hmem => not_mem_restore_of_cryptoHygienic hg.cryptoHygienic snap (List.mem_of_mem_take hmem))).trans hd)
       | grant c' d cap a shp =>
         rw [hr] at ho hctx hep
         obtain ⟨_, hd, ⟨hheld, _⟩, ha, hshp, hdev⟩ := ho

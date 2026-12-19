@@ -239,7 +239,7 @@ theorem bypass_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
     have hev := readX_at (dR := dR) (dom := dom) hnl rfl
     have hf := allSteps_at hR.guar.faithful hnl
     have hms := allSteps_at hR.guar.memorySafe hnl
-    obtain ⟨hvis, _⟩ := vis_run (dR := dR) dom run hR.guar.memorySafe n (by omega)
+    obtain ⟨hvis, _⟩ := vis_run (dR := dR) dom run hR.guar.memorySafe (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (not_mem_undWrite_of_memorySafe hR.guar.memorySafe) n (by omega)
     have hup : (readX dom dR run).upTo (n + 1) =
         readRun (State.empty dom dR) [] (run.take n) ++
           [readStep ((State.empty dom dR).after (run.take n)) (readRun (State.empty dom dR) [] (run.take n)) run[n]] := by
@@ -265,7 +265,7 @@ theorem bypass_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
           ((State.empty dom dR).after (run.take n)).keeps c base size label kind exec := by
         rw [hup]
         have hd : (readX dom dR run).durRegion = ((State.empty dom dR).after (run.take n)).durRegion :=
-          (empty_after_durRegion dom dR (run.take n)).symm
+          (empty_after_durRegion dom dR (run.take n) (fun snap hmem => not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic snap (List.mem_of_mem_take hmem))).symm
         rw [hd]
         have := keepsIn_alloc hvis.labels c base size label kind purpose dur layout exec shp
         rw [hlen] at this

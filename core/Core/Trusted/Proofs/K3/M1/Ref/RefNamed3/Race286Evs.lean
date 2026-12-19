@@ -81,23 +81,23 @@ theorem r286race_evsA {M : CodeModel} (hE : M.elaborate = elaborateText) :
   simp only [r286raceLabelsA, emitted, CEv.emit, Option.toList_some, Option.toList_none,
     List.flatMap_cons, List.flatMap_nil, List.append_nil, List.cons_append, List.nil_append]
   rw [readRun_cons, readStep_tick, readRun_cons, readStep_touch, readRun_cons]
-  rw [readStep_loadA1 hE _ (by simp only [apply_durRegion, State.empty])]
+  rw [readStep_loadA1 hE _ (by rw [apply_durRegion _ (fun snap heq => by cases heq)]; rfl)]
   rw [readRun_cons, readStep_tick, readRun_cons, readStep_touch, readRun_cons, readStep_tick,
     readRun_cons, readStep_touch, readRun_cons, readStep_spawnA3, readRun_cons, readStep_tick,
     readRun_cons, readStep_touch, readRun_cons, readStep_tick, readRun_cons, readStep_touch,
     readRun_cons]
-  rw [readStep_loadA5 hE _ (by simp only [apply_durRegion, State.empty])]
+  rw [readStep_loadA5 hE _ (by rw [apply_durRegion _ (fun snap heq => by cases heq)]; rfl)]
   rw [readRun_cons, readStep_tick, readRun_cons, readStep_touch, readRun_cons, readStep_tick,
     readRun_cons, readStep_touch, readRun_cons, readStep_spawnA7, readRun_cons, readStep_tick,
     readRun_cons, readStep_touch, readRun_cons, readStep_storeA9 hE, readRun_cons,
     readStep_tick, readRun_cons, readStep_touch, readRun_cons]
-  rw [readStep_loadA9 hE _ (by simp only [apply_durRegion, State.empty])]
+  rw [readStep_loadA9 hE _ (by rw [apply_durRegion _ (fun snap heq => by cases heq)]; rfl)]
   rw [readRun_cons, readStep_tick, readRun_cons, readStep_touch, readRun_cons,
     readStep_sendA10 hE, readRun_cons, readStep_tick, readRun_cons, readStep_touch,
     readRun_cons, readStep_endCtx, readRun_cons, readStep_tick, readRun_cons, readStep_touch,
     readRun_cons, readStep_storeA13 hE, readRun_cons, readStep_tick, readRun_cons,
     readStep_touch, readRun_cons]
-  rw [readStep_loadA13 hE _ (by simp only [apply_durRegion, State.empty])]
+  rw [readStep_loadA13 hE _ (by rw [apply_durRegion _ (fun snap heq => by cases heq)]; rfl)]
   rw [readRun_cons, readStep_tick, readRun_cons, readStep_touch, readRun_cons,
     readStep_sendA14 hE, readRun_cons, readStep_tick, readRun_cons, readStep_touch,
     readRun_cons, readStep_endCtx, readRun_cons, readStep_tick, readRun_cons, readStep_touch]
@@ -111,20 +111,20 @@ theorem r286race_evsB {M : CodeModel} (hE : M.elaborate = elaborateText) :
   simp only [r286raceLabelsB, emitted, CEv.emit, Option.toList_some, Option.toList_none,
     List.flatMap_cons, List.flatMap_nil, List.append_nil, List.cons_append, List.nil_append]
   rw [readRun_cons, readStep_tick, readRun_cons, readStep_touch, readRun_cons]
-  rw [readStep_loadB1 hE _ (by simp only [apply_durRegion, State.empty])]
+  rw [readStep_loadB1 hE _ (by rw [apply_durRegion _ (fun snap heq => by cases heq)]; rfl)]
   rw [readRun_cons, readStep_tick, readRun_cons, readStep_touch, readRun_cons, readStep_tick,
     readRun_cons, readStep_touch, readRun_cons, readStep_spawnB3, readRun_cons, readStep_tick,
     readRun_cons, readStep_touch, readRun_cons, readStep_storeB5 hE, readRun_cons,
     readStep_tick, readRun_cons, readStep_touch, readRun_cons]
-  rw [readStep_loadB5 hE _ (by simp only [apply_durRegion, State.empty])]
+  rw [readStep_loadB5 hE _ (by rw [apply_durRegion _ (fun snap heq => by cases heq)]; rfl)]
   rw [readRun_cons, readStep_tick, readRun_cons, readStep_touch, readRun_cons,
     readStep_sendB6 hE, readRun_cons, readStep_tick, readRun_cons, readStep_touch,
     readRun_cons, readStep_endCtx, readRun_cons, readStep_tick, readRun_cons, readStep_touch,
     readRun_cons, readStep_tick, readRun_cons, readStep_touch, readRun_cons]
-  rw [readStep_loadB9 hE _ (by simp only [apply_durRegion, State.empty])]
+  rw [readStep_loadB9 hE _ (by rw [apply_durRegion _ (fun snap heq => by cases heq)]; rfl)]
   rw [readRun_cons, readStep_tick, readRun_cons, readStep_touch, readRun_cons, readStep_tick,
     readRun_cons, readStep_touch, readRun_cons]
-  rw [readStep_loadB11 hE _ (by simp only [apply_durRegion, State.empty])]
+  rw [readStep_loadB11 hE _ (by rw [apply_durRegion _ (fun snap heq => by cases heq)]; rfl)]
   rw [readRun_cons, readStep_tick, readRun_cons, readStep_touch, readRun_cons,
     readStep_sendB12 hE, readRun_cons, readStep_tick, readRun_cons, readStep_touch,
     readRun_cons, readStep_endCtx, readRun_cons, readStep_tick, readRun_cons, readStep_touch]

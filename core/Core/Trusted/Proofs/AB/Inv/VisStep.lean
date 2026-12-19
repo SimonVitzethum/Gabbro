@@ -56,12 +56,16 @@ theorem decide_range (a b l : Nat) :
   · exact (decide_eq_false fun h => by rw [decide_eq_true h.2] at h2; cases h2).symm
   · exact (decide_eq_true ⟨decide_eq_true_iff.mp h1, decide_eq_true_iff.mp h2⟩).symm
 
-theorem apply_durRegion {s : State} {r : Step} : (Step.apply s r).durRegion = s.durRegion := by
-  cases r <;> rfl
+theorem apply_durRegion {s : State} {r : Step} (hr : ∀ snap : Snap, r ≠ .restore snap) :
+    (Step.apply s r).durRegion = s.durRegion := by
+  cases r with
+  | restore snap => exact absurd rfl (hr snap)
+  | _ => rfl
 
 /-- A step keeps the label of the cell A records at `b`, but the creation of a cell there, which records its
     label, as the event it reads as says. -/
-theorem labels_step (s : State) (evs : List Ev) (r : Step) (b : Nat) :
+theorem labels_step (s : State) (evs : List Ev) (r : Step)
+    (hr : ∀ snap : Snap, r ≠ .restore snap) (b : Nat) :
     ((Step.apply s r).cells b).map cellKey =
       if allocAt b (some (readStep s evs r)) = true then allocKey (some (readStep s evs r))
       else (s.cells b).map cellKey := by
@@ -97,6 +101,7 @@ theorem labels_step (s : State) (evs : List Ev) (r : Step) (b : Nat) :
     show ((s.cells b).map fun cell => { cell with state := .freed }).map cellKey = (s.cells b).map cellKey
     cases s.cells b <;> rfl
   | drainDev l => rfl
+  | restore snap => exact absurd rfl (hr snap)
   | _ => rfl
 
 /-- Two kinds of A read as the same kind of B exactly when they agree, and, for data, agree in
@@ -163,7 +168,9 @@ theorem keepsIn_alloc {s : State} {evs : List Ev}
 theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) (hcov : CovInv evs)
     (hcell : ∀ c via, (r = .erase c via ∨ r = .persist c via) →
       cellSizeIn evs (toHandle via) = some (capSize s via))
-    (hdev : ∀ l, r = .drainDev l → ∃ c ev, (c, ev) ∈ s.devPending ∧ ev.loc = l) (l : Loc) :
+    (hdev : ∀ l, r = .drainDev l → ∃ c ev, (c, ev) ∈ s.devPending ∧ ev.loc = l)
+    (hres : ∀ snap : Snap, r ≠ .restore snap)
+    (huw : ∀ l v, r ≠ .undWrite l v) (l : Loc) :
     (Step.apply s r).word l =
         valueIn (evs ++ [readStep s evs r]) (visibleUpdate s.durRegion (evs ++ [readStep s evs r]) l) ∧
       (Step.apply s r).durable l =
@@ -418,6 +425,8 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
           | some (.devWrite _ e) => e.kind.writes && decide (e.loc = l) | _ => false)) = false
         rw [decide_eq_false hl]
         rfl
+  | undWrite l' v => exact absurd rfl (huw l' v)
+  | restore snap => exact absurd rfl (hres snap)
   | _ => exact vis_keep hv hcov rfl rfl (Or.inl rfl) (by unfold drainedAt; rw [get_snoc_eq]; rfl) rfl rfl
 
 

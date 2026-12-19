@@ -18,9 +18,11 @@ open Gabbro.Core.Axiomatic
 -/
 
 /-- Every step of A preserves the durable region of the state. -/
-theorem apply_durRegion (r : Step) (s : State) :
+theorem apply_durRegion (r : Step) (hr : ∀ snap : Snap, r ≠ .restore snap) (s : State) :
     (r.apply s).durRegion = s.durRegion := by
-  cases r <;> rfl
+  cases r with
+  | restore snap => exact absurd rfl (hr snap)
+  | _ => rfl
 
 /-- A tick step reads as itself. -/
 theorem readStep_tick (s : State) (evs : List Ev) (c : Ctx) (d : Nat) (rd : Bool) :
