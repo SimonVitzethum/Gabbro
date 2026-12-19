@@ -337,10 +337,22 @@ def Execution.FreshWord (x : Execution) (i l : Nat) : Prop :=
     ∀ w, u < w → w < i → ¬ x.Updates w l
 
 open Classical in
+/-- The word `l` is unwritten fresh content at event `i` in index order: a fresh allocation covering it
+    and not keeping its contents created it, no crash (by index) and no later update of it stands between,
+    and no later fresh allocation covers it (a keeping creation also ends the freshness, as in A). A read
+    of it carries top label. -/
+def Execution.FreshIn (x : Execution) (i l : Nat) : Prop :=
+  ∃ u, x.FreshAt u l ∧ u < i ∧
+    (∀ k, u < k → k < i → x.event k ≠ some .crash) ∧
+    ∀ w, u < w → w < i → ¬ x.Updates w l ∧
+      ∀ c base size gen owner label kind purpose d ly shp content,
+        x.event w = some (.allocFresh c base size gen owner label kind purpose d ly shp content) →
+        ¬ (base ≤ l ∧ l < base + size)
+
 /-- The label a read of word `l` at `i` through a cell labelled `lb` carries: top while the word is
     unwritten fresh content, `lb` otherwise. -/
 noncomputable def Execution.wordLabel (x : Execution) (i l lb : Nat) : Nat :=
-  if x.FreshWord i l then 1 <<< 64 else lb
+  if x.FreshIn i l then 1 <<< 64 else lb
 
 /-- Event `p` makes the current contents of the word `l` durable: a persist of a cell that covers `l`, or a write-back
 of `l` by the cache. -/

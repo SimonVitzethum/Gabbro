@@ -223,7 +223,7 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
       base + t.reg size ≤ 2 ^ 64 →
       (∀ b n, x.durRegion = some (b, n) → base + t.reg size ≤ b ∨ b + n ≤ base ∨ (base = b ∧ t.reg size = n)) →
       (∀ b n, x.durRegion = some (b, n) → base = b → t.reg size = n →
-        ∀ a' o' l' k' p', x.Created a' base (t.reg size) (gen - 1) o' l' k' p' →
+        ∀ a' o' l' k' p', a' ≠ i → x.Created a' base (t.reg size) (gen - 1) o' l' k' p' →
           ¬ (Flows l' label ∧ o' = owner ∧ k' = (cellKindOf kind).withExec exec)) →
       gen = ((x.cellsAt i base).elim 0 fun c => c.2.1 + 1) →
       Emits x hw dur c i t (.alloc k size label kind purpose layout exec)
@@ -240,7 +240,7 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
       base + t.reg size ≤ 2 ^ 64 →
       (∀ b n, x.durRegion = some (b, n) → base + t.reg size ≤ b ∨ b + n ≤ base ∨ (base = b ∧ t.reg size = n)) →
       (∀ b n, x.durRegion = some (b, n) → base = b → t.reg size = n →
-        ∀ a' o' l' k' p', x.Created a' base (t.reg size) (gen - 1) o' l' k' p' →
+        ∀ a' o' l' k' p', a' ≠ i → x.Created a' base (t.reg size) (gen - 1) o' l' k' p' →
           ¬ (Flows l' label ∧ o' = owner ∧ k' = (cellKindOf kind).withExec exec)) →
       gen = ((x.cellsAt i base).elim 0 fun c => c.2.1 + 1) →
       Emits x hw dur c i t (.allocS k st size label kind purpose layout exec)
@@ -258,7 +258,7 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
       (∀ b n, x.durRegion = some (b, n) → base + t.reg pages * hw.pageWords ≤ b ∨ b + n ≤ base ∨
         (base = b ∧ t.reg pages * hw.pageWords = n)) →
       (∀ b n, x.durRegion = some (b, n) → base = b → t.reg pages * hw.pageWords = n →
-        ∀ a' o' l' k' p', x.Created a' base (t.reg pages * hw.pageWords) (gen - 1) o' l' k' p' →
+        ∀ a' o' l' k' p', a' ≠ i → x.Created a' base (t.reg pages * hw.pageWords) (gen - 1) o' l' k' p' →
           ¬ (Flows l' label ∧ o' = owner ∧ k' = (cellKindOf 0).withExec false)) →
       gen = ((x.cellsAt i base).elim 0 fun c => c.2.1 + 1) →
       Emits x hw dur c i t (.allocP k st pages label purpose)
