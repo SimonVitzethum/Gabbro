@@ -68,6 +68,11 @@ def probeTouchesEv (img : SImage) (os : Os) (p x : SEv) : Bool :=
   | .spec _ _ _ => match p with
     | .spec _ _ _ => true
     | _ => false
+  | .clockJump _ => false
+  | .resetDev j => match p with
+    | .spec _ _ _ => true
+    | .sampled (.buf ..) _ => false
+    | _ => p.probeCtx == some j
   | .wait j => match p with
     | .spec k _ _ => k == j
     | _ => false
@@ -134,6 +139,8 @@ noncomputable def transportSEvS (a b : SState) : SEv → SEv
   | .wait k => .wait k
   | .offer k n => .offer k n
   | .stopNow j k => .stopNow j k
+  | .clockJump v => .clockJump v
+  | .resetDev k => .resetDev k
 /-- Whether a step event of S is visible, as in `implS.visible`. -/
 def SEv.visibleB (img : SImage) : SEv → Bool
   | .exec _ rip => match img.code rip with
