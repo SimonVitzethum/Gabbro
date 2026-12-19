@@ -29,16 +29,18 @@ theorem r15_ne : ([] : List DeclLine).length + r15S.length ≠ 0 := by
 
 theorem r15_textOk : ∀ s ∈ r15S, StmtTextOk s := by
   intro s hs
-  simp only [r15S, List.mem_singleton] at hs
-  subst hs
-  exact stmtTextOk_assert
+  simp only [r15S, List.mem_cons, List.mem_singleton] at hs
+  rcases hs with rfl | rfl
+  · exact stmtTextOk_assert
+  · exact stmtTextOk_stop
 
 theorem r15_wellFormed : WellFormedText r15 :=
   wellFormed_printNil r15_textOk r15_ne rfl (fun t ht => by
     obtain ⟨s, hs, hst⟩ := ht
-    simp only [r15S, List.mem_singleton] at hs
-    subst hs
-    rcases hst with h | ⟨r, h⟩ <;> cases h)
+    simp only [r15S, List.mem_cons, List.mem_singleton] at hs
+    rcases hs with rfl | rfl
+    · rcases hst with h | ⟨r, h⟩ <;> cases h
+    · rcases hst with h | ⟨r, h⟩ <;> cases h)
 
 /-- NV:228 index `15` (`ClausesHold`): the assert of register `0` at the start is a
     clause step that does not hold. -/
@@ -101,16 +103,18 @@ theorem r3_ne : ([] : List DeclLine).length + r3S.length ≠ 0 := by
 
 theorem r3_textOk : ∀ s ∈ r3S, StmtTextOk s := by
   intro s hs
-  simp only [r3S, List.mem_singleton] at hs
-  subst hs
-  exact stmtTextOk_send_none
+  simp only [r3S, List.mem_cons, List.mem_singleton] at hs
+  rcases hs with rfl | rfl
+  · exact stmtTextOk_send_none
+  · exact stmtTextOk_stop
 
 theorem r3_wellFormed : WellFormedText r3 :=
   wellFormed_printNil r3_textOk r3_ne rfl (fun t ht => by
     obtain ⟨s, hs, hst⟩ := ht
-    simp only [r3S, List.mem_singleton] at hs
-    subst hs
-    rcases hst with h | ⟨r, h⟩ <;> cases h)
+    simp only [r3S, List.mem_cons, List.mem_singleton] at hs
+    rcases hs with rfl | rfl
+    · rcases hst with h | ⟨r, h⟩ <;> cases h
+    · rcases hst with h | ⟨r, h⟩ <;> cases h)
 
 /-- NV:228 index `3` (`NoDownFlow`): the send's label `1` does not flow to channel `0`. -/
 theorem k3m1_nv228_j3 {M : CodeModel} (hE : M.elaborate = elaborateText)
@@ -178,16 +182,18 @@ theorem r12_ne : ([] : List DeclLine).length + r12S.length ≠ 0 := by
 
 theorem r12_textOk : ∀ s ∈ r12S, StmtTextOk s := by
   intro s hs
-  simp only [r12S, List.mem_singleton] at hs
-  subst hs
-  exact stmtTextOk_require
+  simp only [r12S, List.mem_cons, List.mem_singleton] at hs
+  rcases hs with rfl | rfl
+  · exact stmtTextOk_require
+  · exact stmtTextOk_stop
 
 theorem r12_wellFormed : WellFormedText r12 :=
   wellFormed_printNil r12_textOk r12_ne rfl (fun t ht => by
     obtain ⟨s, hs, hst⟩ := ht
-    simp only [r12S, List.mem_singleton] at hs
-    subst hs
-    rcases hst with h | ⟨r, h⟩ <;> cases h)
+    simp only [r12S, List.mem_cons, List.mem_singleton] at hs
+    rcases hs with rfl | rfl
+    · rcases hst with h | ⟨r, h⟩ <;> cases h
+    · rcases hst with h | ⟨r, h⟩ <;> cases h)
 
 /-- NV:228 index `12` (`Required`): point `7` was never marked. -/
 theorem k3m1_nv228_j12 {M : CodeModel} (hE : M.elaborate = elaborateText)
@@ -242,16 +248,18 @@ theorem r31_ne : ([] : List DeclLine).length + r31S.length ≠ 0 := by
 
 theorem r31_textOk : ∀ s ∈ r31S, StmtTextOk s := by
   intro s hs
-  simp only [r31S, List.mem_singleton] at hs
-  subst hs
-  exact stmtTextOk_switchDomain
+  simp only [r31S, List.mem_cons, List.mem_singleton] at hs
+  rcases hs with rfl | rfl
+  · exact stmtTextOk_switchDomain
+  · exact stmtTextOk_stop
 
 theorem r31_wellFormed : WellFormedText r31 :=
   wellFormed_printNil r31_textOk r31_ne rfl (fun t ht => by
     obtain ⟨s, hs, hst⟩ := ht
-    simp only [r31S, List.mem_singleton] at hs
-    subst hs
-    rcases hst with h | ⟨r, h⟩ <;> cases h)
+    simp only [r31S, List.mem_cons, List.mem_singleton] at hs
+    rcases hs with rfl | rfl
+    · rcases hst with h | ⟨r, h⟩ <;> cases h
+    · rcases hst with h | ⟨r, h⟩ <;> cases h)
 
 /-- NV:228 index `31` (`SwitchesDeclared`): no `switch` line declares `0` to `1`. -/
 theorem k3m1_nv228_j31 {M : CodeModel} (hE : M.elaborate = elaborateText)
