@@ -90,7 +90,6 @@ theorem pBigInvR_locks_step {M : CodeModel} (hM : M.elaborate = elaborateText)
             · intro l _
               rfl
   | env houtStep =>
-    intro hge
     rcases outsideStep_pBig_class hf hu.started hu.devPending houtStep with
       (⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩)
     · exact ⟨hlocks, hlrank, hticket⟩
@@ -105,7 +104,6 @@ theorem pBigInvR_locks_step {M : CodeModel} (hM : M.elaborate = elaborateText)
   | noise htouches =>
     exact ⟨hlocks, hlrank, hticket⟩
   | glitch hfin hcpu hout hstarted hended =>
-    intro _
     rw [hc] at hcpu
     cases hcpu
 
@@ -183,6 +181,28 @@ theorem pBigInvR_heldTail_exec {M : CodeModel} (hM : M.elaborate = elaborateText
         have ht := pBig_instr_branch_target_le hM hinstr2
         omega
 
+/-- An outside step from the authenticate segment on keeps the held
+    handles empty: a receive or a write-back does not change the program
+    counter, and a crash restarts at the entry. -/
+theorem pBigInvR_heldTail_env {M : CodeModel} (hM : M.elaborate = elaborateText)
+    {h : Hw} (hf : h.faults = false)
+    {u : CSys} (hu : PBigInv u)
+    (hheld0 : pBigBase + 143 ≤ (u.ctl 0).pc → u.ref.held 0 = [])
+    {r : Step}
+    (hr : OutsideStep (M.decl p_big) h h.confined h.faults h.crashes u.ref r)
+    (hge : pBigBase + 143 ≤ (afterOutside (M.code p_big) r u.ctl 0).pc) :
+    (r.apply u.ref).held 0 = [] := by
+  rcases outsideStep_pBig_class hf hu.started hu.devPending hr with
+    (⟨c, m, rfl, hc0, -, -⟩ | rfl | ⟨l, rfl⟩)
+  · subst hc0
+    change pBigBase + 143 ≤ (u.ctl 0).pc at hge
+    exact hheld0 hge
+  · change pBigBase + 143 ≤ (M.code p_big).entry 0 at hge
+    have hentry : (M.code p_big).entry 0 = pBigBase := pBig_entry hM 0
+    omega
+  · change pBigBase + 143 ≤ (u.ctl 0).pc at hge
+    exact hheld0 hge
+
 /-- The held handles stay empty from the authenticate segment on, along one
     classified step. -/
 theorem pBigInvR_heldTail_step {M : CodeModel} (hM : M.elaborate = elaborateText)
@@ -192,35 +212,18 @@ theorem pBigInvR_heldTail_step {M : CodeModel} (hM : M.elaborate = elaborateText
     {e : Option CEv} {v : CSys}
     (hstep : CStep (M.code p_big) (M.decl p_big) h u e v)
     (hge : pBigBase + 143 ≤ (v.ctl 0).pc) : v.ref.held 0 = [] := by
-  revert hge
   cases hstep with
   | act hfin hout hstarted hended hinstr hexec =>
-    intro hge
     have hc0 := pBig_ctx_eq_zero hu hstarted
     subst hc0
     exact pBigInvR_heldTail_exec hM hu hheld0 hinstr hexec hge
   | env houtStep =>
-    intro hge
-    rcases outsideStep_pBig_class hf hu.started hu.devPending houtStep with
-      (⟨c, m, rfl, hc0, -, -⟩ | rfl | ⟨l, rfl⟩)
-    · subst hc0
-      change pBigBase + 143 ≤ (u.ctl 0).pc at hge
-      exact hheld0 hge
-    · change pBigBase + 143 ≤ (M.code p_big).entry 0 at hge
-      have hentry : (M.code p_big).entry 0 = pBigBase := pBig_entry hM 0
-      omega
-    · change pBigBase + 143 ≤ (u.ctl 0).pc at hge
-      exact hheld0 hge
+    exact pBigInvR_heldTail_env hM hf hu hheld0 houtStep hge
   | spec hfin hout hstarted hended hpcEq hwin htrans =>
-    intro hge
-    change pBigBase + 143 ≤ (u.ctl 0).pc at hge
     exact hheld0 hge
   | noise htouches =>
-    intro hge
-    change pBigBase + 143 ≤ (u.ctl 0).pc at hge
     exact hheld0 hge
   | glitch hfin hcpu hout hstarted hended =>
-    intro _
     rw [hc] at hcpu
     cases hcpu
 
