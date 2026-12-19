@@ -25,7 +25,7 @@ theorem cellLabel_read {dom : Ctx → Domain} {run : Run} {τ : Nat} (hτ : τ �
     (hcell : ((State.empty dom dR).after (run.take τ)).cells via.loc = some cell) (hgen : via.gen = cell.gen)
     (hst : cell.state ≠ CellState.freed) :
     ∀ lb, (readX dom dR run).CellLabel τ (toHandle via) lb → lb = cell.label := by
-  obtain ⟨n, c', o, k, p, du, shp, _, hev⟩ := cells_created dom run τ hτ via.loc cell hcell
+  obtain ⟨n, c', o, k, p, du, shp, _, hev⟩ := cells_created dom run (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) τ hτ via.loc cell hcell
   have hn : (readX dom dR run).event n = some (.alloc c' via.loc cell.size cell.gen o cell.label k p du cell.layout shp) := hev
   intro lb hlb
   rcases hlb with ⟨a, size, owner, kind, purpose, st, ⟨c₁, d₁, y₁, shp₁, ha⟩, -, -⟩ | ⟨hnone, _⟩
@@ -43,7 +43,7 @@ theorem cellLabel_read {dom : Ctx → Domain} {run : Run} {τ : Nat} (hτ : τ �
       rw [show (toHandle via).gen = cell.gen from hgen]; exact hn⟩, by
       show (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).cellsAt τ via.loc =
         some (cell.size, via.gen, cell.state)
-      rw [cellsAt_after dom dom run τ hτ via.loc, hcell]
+      rw [cellsAt_after dom dom run (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) τ hτ via.loc, hcell]
       simp only [Option.map_some, hgen], hst⟩).elim
 
 /-- No write of the reading of a memory-safe run without downward flow stores data above the label of its
@@ -188,7 +188,7 @@ theorem agree_outsideCleared {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
         fun a size owner l k purpose hcr => (by
           rw [size_read (Nat.le_of_lt hk) hcell hgen hcr]
           exact hpage cell hcell)⟩
-      · obtain ⟨n, c', o, k, p, du, shp, _, hev⟩ := cells_created dom run i (Nat.le_of_lt hk) cap.loc cell hcell
+      · obtain ⟨n, c', o, k, p, du, shp, _, hev⟩ := cells_created dom run (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) i (Nat.le_of_lt hk) cap.loc cell hcell
         rw [← hgen] at hev
         exact ⟨n, cell.size, o, cell.label, k, p, c', du, cell.layout, shp, hev⟩
       rw [hcell] at hf
@@ -205,7 +205,7 @@ theorem agree_outsideCleared {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
         fun a size owner l k purpose hcr => (by
           rw [size_read (Nat.le_of_lt hk) hcell hgen hcr]
           exact hpage cell hcell)⟩
-      · obtain ⟨n, c', o, k, p, du, shp, _, hev⟩ := cells_created dom run i (Nat.le_of_lt hk) cap.loc cell hcell
+      · obtain ⟨n, c', o, k, p, du, shp, _, hev⟩ := cells_created dom run (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) i (Nat.le_of_lt hk) cap.loc cell hcell
         rw [← hgen] at hev
         exact ⟨n, cell.size, o, cell.label, k, p, c', du, cell.layout, shp, hev⟩
       rw [hcell] at hf

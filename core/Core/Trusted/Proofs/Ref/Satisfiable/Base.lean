@@ -125,7 +125,8 @@ theorem durRegion_after (s : State) (run : Run) : (s.after run).durRegion = s.du
 /-- A memory-safe run from the empty start state is typed: every cell in it was allocated by the
     run, so its layout widths are positive by the allocation clause of memory safety. -/
 theorem typedRun_of_memorySafe {dom : Ctx → Domain} {run : Run}
-    (h : MemorySafe (State.empty dom) run) : TypedRun (State.empty dom) run := by
+    (h : MemorySafe (State.empty dom) run)
+    (hres : ∀ snap : Snap, .restore snap ∉ run) : TypedRun (State.empty dom) run := by
   intro k st hk
   have hm := h k st hk
   cases st with
@@ -133,7 +134,7 @@ theorem typedRun_of_memorySafe {dom : Ctx → Domain} {run : Run}
     obtain ⟨_, _, cell, h1, hlo, _, _, h5, h6, h7⟩ := hm
     have hklt : k < run.length := (List.getElem?_eq_some_iff.mp hk).1
     obtain ⟨n, c', du, shp', hnlt, hev⟩ :=
-      Gabbro.Core.AB.cells_created_kind dom run k (Nat.le_of_lt hklt) via.loc cell h1
+      Gabbro.Core.AB.cells_created_kind dom run hres k (Nat.le_of_lt hklt) via.loc cell h1
     have hposw : ∀ off ty w, cell.layout off = some (ty, w) → 0 < w := by
       obtain ⟨hnl, hsn⟩ := Gabbro.Core.AB.reading_at hev
       have hmsn := Gabbro.Core.AB.allSteps_at h hnl
@@ -280,7 +281,7 @@ theorem allocRun_form :
       raceFree_of_oneCtx hctx, budgetsMet_none, ⟨?_, requiredOrdered_of_all rfl⟩, ?_,
       crashImages_of_noCrash (noCrash_of_all rfl), ?_, boundsMet_trivial, allocRun_faithful, ?_⟩,
     ⟨disjointRun_of_small rfl (fun _ _ h => by cases h), lockExclusive_of_noAcquire (noAcquire_of_all rfl),
-      typedRun_of_memorySafe allocRun_memorySafe, ?_, ?_,
+      typedRun_of_memorySafe allocRun_memorySafe (by intro snap hmem; simp only [allocRun, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false, reduceCtorEq] at hmem), ?_, ?_,
       allSteps_step True.intro (allSteps_done _), ?_, allocRun_reads⟩, ?_, protocolsKept_none, ?_,
     allocRun_crashScoped, ?_⟩
   all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))

@@ -60,7 +60,7 @@ theorem cellSize_usable (dom : Ctx → Domain) (run : Run) {n : Nat} (hn : n ≤
     cellSizeIn (readRun (State.empty dom dR) [] (run.take n)) (toHandle via) =
       some (capSize ((State.empty dom dR).after (run.take n)) via) := by
   obtain ⟨_, cell, hcell, _, hgen⟩ := hu
-  obtain ⟨a, c', o, k, p, du, shp, han, ha⟩ := cells_created dom run n hn via.loc cell hcell
+  obtain ⟨a, c', o, k, p, du, shp, han, ha⟩ := cells_created dom run (fun snap hmem => hres snap (List.mem_of_mem_take hmem)) n hn via.loc cell hcell
   have hcap : capSize ((State.empty dom dR).after (run.take n)) via = cell.size := by
     unfold capSize
     rw [hcell]

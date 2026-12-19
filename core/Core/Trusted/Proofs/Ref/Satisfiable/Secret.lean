@@ -121,7 +121,7 @@ theorem secretRun_faithful : Faithful (State.empty fun _ => 0) secretRun := by
     (allSteps_step True.intro (allSteps_step True.intro (allSteps_done _))))))
 
 theorem secretRun_typed : TypedRun (State.empty fun _ => 0) secretRun :=
-  typedRun_of_memorySafe secretRun_memorySafe
+  typedRun_of_memorySafe secretRun_memorySafe (by intro snap hmem; simp only [secretRun, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false, reduceCtorEq] at hmem)
 
 theorem secretRun_reads : ReadsFromRealRun (State.empty fun _ => 0) secretRun := by
   unfold ReadsFromRealRun secretRun

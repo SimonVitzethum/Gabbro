@@ -247,7 +247,7 @@ theorem createdLabelAt_after_take {dom : Ctx → Domain} {run : Run} :
               cap.loc τ
           else 1 <<< 64
       | none => 1 <<< 64) = cellLabel ((State.empty dom dR).after (run.take τ)) cap
-  rw [cellsAt_after dom dom run τ hτ cap.loc]
+  rw [cellsAt_after dom dom run (not_mem_restore_of_cryptoHygienic h.guar.cryptoHygienic) τ hτ cap.loc]
   cases hc : ((State.empty dom dR).after (run.take τ)).cells cap.loc with
   | none =>
     simp only [cellLabel, hc, Option.map_none]
@@ -290,7 +290,7 @@ theorem emitCtx_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
   held := fun c' => heldList_read dom dom run c' (not_mem_restore_of_cryptoHygienic h.guar.cryptoHygienic) (Nat.le_of_lt hτ)
   locksAt := locksAt_read dom dom run (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (Nat.le_of_lt hτ)
   ticketsAt := ticketsAt_read dom dom run (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (Nat.le_of_lt hτ)
-  cells := fun b => cellsAt_after dom dom run τ (Nat.le_of_lt hτ) b
+  cells := fun b => cellsAt_after dom dom run (not_mem_restore_of_cryptoHygienic h.guar.cryptoHygienic) τ (Nat.le_of_lt hτ) b
   startedB := by
     intro c' hc'
     by_cases hc0 : c' = 0
