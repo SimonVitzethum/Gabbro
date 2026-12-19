@@ -325,7 +325,7 @@ theorem sameLowF_congr_noRandom {Obs : Type} {decl : Decl} (h : ∀ q, decl.rand
       ((reachedF_congr_noRandom h f₂ f₁ u₀ A' hh').1 hr') ho
   · intro hb hh hh' hr hr' ho
     exact hb hh hh' ((reachedF_congr_noRandom h f₁ f₂ u₀ A hh).1 hr)
-      ((reachedF_congr_noRandom h f₂ f₁ u₀ A' hh').1 hr') ho
+      ((reachedF_congr_noRandom h f₁ f₂ u₀ A' hh').1 hr') ho
 
 /-- Without a random declaration the reached chains over B are the same under either field. -/
 theorem reachedBF_congr_noRandom {decl : Decl} (h : ∀ q, decl.random q = [])
