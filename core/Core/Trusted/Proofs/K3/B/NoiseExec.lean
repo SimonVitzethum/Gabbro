@@ -249,6 +249,9 @@ theorem mem4_no_sw {evs : List Ev}
     have hc := hmem i _ hi
     rcases hc with hcase | hcase | hcase | hcase <;> simp only [sendEvN, noiseEvN, tickEvN, touchEvN, reduceCtorEq] at hcase
 
+  · obtain ⟨hh, e, l, hi, hj, -, -, -, -, -⟩ := h
+    exact mem4_no_devWrite hmem hi
+
 /-- An execution whose events are the four gate events is multi-copy atomic under any outside
     reading: no access is sequentially consistent and no outside access occurs. -/
 theorem mem4_mca {evs : List Ev}
