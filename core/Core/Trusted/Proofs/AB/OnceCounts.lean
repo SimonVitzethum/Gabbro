@@ -24,7 +24,7 @@ theorem apply_asked_mono (s : State) (r : Step) (hr : r ≠ .crash) {q : Nat} (h
     q ∈ (Step.apply s r).asked := by
   cases r with
   | restore snap => exact absurd rfl (hres snap)
-  | _ => exact absurd rfl hr
+  | _ => first | exact h | exact List.mem_append_left _ h | exact absurd rfl hr
 
 /-- A property that every step but a crash keeps holds from `a` on while no crash comes. -/
 theorem keeps_until_crash (s₀ : State) (run : Run) (P : State → Prop)
