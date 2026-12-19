@@ -201,13 +201,13 @@ theorem f1_aGuarantees {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : 
         intro s r hr
         rcases hr with rfl | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
           ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, v, rfl, -⟩ <;> exact True.intro)
-    · refine ⟨fun i j hrace => ?_, fun i f c cap e hi _ _ _ _ _ =>
+    · refine ⟨fun i j hrace => ?_, fun i f c cap e _shp hi _ _ _ _ _ =>
         absurd rfl (allowed_ne_endCtx (hallowed _ (List.mem_of_getElem? hi))),
-        fun i c d' z cz e hi _ _ =>
+        fun i c d' z cz e _shp hi _ _ =>
         absurd rfl (allowed_ne_switchDomain (hallowed _ (List.mem_of_getElem? hi))),
         fun i j c v ev a d cz e hi _ _ _ _ _ =>
         absurd rfl (allowed_ne_access (hallowed _ (List.mem_of_getElem? hi))),
-        fun i f c d' cap e hi _ _ _ _ _ =>
+        fun i f c d' cap e _shp hi _ _ _ _ _ =>
         absurd rfl (allowed_ne_switchDomain (hallowed _ (List.mem_of_getElem? hi)))⟩
       rcases hrace with (⟨c₁, v₁, e₁, a₁, d₁, c₂, v₂, e₂, a₂, d₂, hi, -, -, -, -, -⟩ |
         ⟨u', e', hu, -, -, -, -, -⟩ | ⟨c, key, dest, e', hi, -, -, -, -⟩ |
@@ -251,7 +251,7 @@ theorem f1_aGuarantees {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : 
           first
             | (intro d lim hlim; rw [hmem d] at hlim; cases hlim)
             | (intro l lim c rank hlim _; rw [hhold l] at hlim; cases hlim)
-            | (intro c d hsw; cases hsw))
+            | (intro c d _shp hsw; contradiction))
     · exact allSteps_allowed hallowed (by
         intro s r hr
         rcases hr with rfl | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
