@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.A.SecureA
+public import Core.Trusted.Proofs.K3.M1.Prob.FreshDraw
 
 @[expose] public section
 
@@ -122,6 +123,7 @@ theorem reached_inv_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
         intro ws hws
         cases hws
       have hstep := hvalid hist0 d hreach hd0
+      rw [Gabbro.Core.Goal.M1.ProbFresh.withDrawF_true] at hstep
       rw [withDraw_p0] at hstep
       have hlast : lastState (M0.init p0) (hist0 ++ [A hist0]) = (A hist0).2 := by
         simp only [lastState, List.getLast?_append, List.getLast?_singleton, Option.some_or,

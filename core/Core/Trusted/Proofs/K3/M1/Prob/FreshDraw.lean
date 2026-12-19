@@ -224,6 +224,22 @@ theorem probSF_eq_probS_of_noRandom {img : S.SImage} {os : S.Os} {hw : S.SHw}
   expSF_eq_expS_of_noRandom h A _ n
 
 
+/-- At the set field the fill on A is the old fresh draw. -/
+theorem withDrawF_true (decl : Decl) (u : CSys) (ch : Choice) (d : Nat) :
+    withDrawF true decl u ch d = withDraw decl u ch d := rfl
+
+/-- At the set field the draw weights on A are the old ones. -/
+theorem rndF_true (decl : Decl) (ev : Option CEv) :
+    rndF true decl ev = (randomDraw decl ev).map (fun r => r.2.2) := rfl
+
+/-- At the set field the fill on B is the old fresh draw. -/
+theorem fillBF_true (dom0 : Ctx → Nat) (h : List Execution) (x : Execution) (d : Nat) :
+    fillBF true dom0 h x d = fillB dom0 h x d := rfl
+
+/-- At the set field the draw weights on B are the old ones. -/
+theorem rndBF_true (decl : Decl) (dom0 : Ctx → Nat) (h : List Execution) (x : Execution) :
+    rndBF true decl dom0 h x = rndB decl dom0 h x := rfl
+
 /-! ### Reached congruence and the no-random identifications -/
 
 /-- Two draw policies that agree on every step, and on the fill wherever the second draws, reach the
