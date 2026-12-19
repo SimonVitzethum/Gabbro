@@ -40,7 +40,7 @@ theorem outRefInv_recv {hw : Hw} {s : State} (hs : OutRefInv hw s)
 /-- A preemption keeps the reference invariant: the forced context's handles pass
     to the forcing context, every cell fact unchanged. -/
 theorem outRefInv_preempt {hw : Hw} {s : State} (hs : OutRefInv hw s)
-    {c c' : Ctx} :
+    {c c' : Ctx} {shp : Label} :
     OutRefInv hw (Step.apply s (.preempt c c' shp)) := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17,
     h18, h19, h20, h21, h22, h23, h24, h25⟩ := hs
@@ -446,9 +446,9 @@ theorem out_env_free {hw : Hw} (hconf1 : hw.confined 1 = true)
       Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
         (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩))))))))))))))))⟩
   | glitch => cases hOut
-  | preempt c c' =>
+  | preempt c c' shp =>
     simp only [OutsideStep] at hOut
-    obtain ⟨houtc, houtc', hst', hend', hnoSig⟩ := hOut
+    obtain ⟨houtc, houtc', hst', hend', hnoSig, _hshpEq⟩ := hOut
     have hc1 : c = 1 := by
       by_contra hc
       rw [houtne c hc] at houtc
@@ -464,7 +464,7 @@ theorem out_env_free {hw : Hw} (hconf1 : hw.confined 1 = true)
     refine ⟨⟨outRefInv_preempt href0, hother, ?_, hbook, hpcrange, hreg3f, hreg0f, hreg2f,
       ?_⟩,
       Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-        (Or.inr (Or.inl ⟨rfl, hnoSig⟩)))))))))))⟩
+        (Or.inr (Or.inl ⟨⟨shp, rfl⟩, hnoSig⟩)))))))))))⟩
     · intro x hx
       change upd u.ref.ended 0 true x = false
       rw [updAtOther _ _ hx]
