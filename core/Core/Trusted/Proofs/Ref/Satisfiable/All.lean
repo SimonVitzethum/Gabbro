@@ -157,32 +157,32 @@ theorem covers {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} {i : N
     `False` on that step. -/
 theorem not_memorySafe_undRead {dom : Ctx → Domain} {l : Loc} :
     ¬ MemorySafe (State.empty dom dR) [.undRead l] :=
-  fun h => (allSteps_at h (show (0 : Nat) < 1 by omega) : False)
+  fun h => (h 0 _ rfl : False)
 
 /-- A run whose only step is an undeclared write is not memory-safe. -/
 theorem not_memorySafe_undWrite {dom : Ctx → Domain} {l : Loc} {v : Nat} :
     ¬ MemorySafe (State.empty dom dR) [.undWrite l v] :=
-  fun h => (allSteps_at h (show (0 : Nat) < 1 by omega) : False)
+  fun h => (h 0 _ rfl : False)
 
 /-- A run whose only step is an undeclared register setting is not memory-safe. -/
 theorem not_memorySafe_undReg {dom : Ctx → Domain} :
     ¬ MemorySafe (State.empty dom dR) [.undReg 0 0 0 0 ⟨0, 0, false⟩ 0] :=
-  fun h => (allSteps_at h (show (0 : Nat) < 1 by omega) : False)
+  fun h => (h 0 _ rfl : False)
 
 /-- A run whose only step is a copy out is not memory-safe. -/
 theorem not_memorySafe_copyOut {dom : Ctx → Domain} {l : Loc} :
     ¬ MemorySafe (State.empty dom dR) [.copyOut l] :=
-  fun h => (allSteps_at h (show (0 : Nat) < 1 by omega) : False)
+  fun h => (h 0 _ rfl : False)
 
 /-- A run whose only step is a physical observation is not memory-safe. -/
 theorem not_memorySafe_physObs {dom : Ctx → Domain} {l : Loc} :
     ¬ MemorySafe (State.empty dom dR) [.physObs l] :=
-  fun h => (allSteps_at h (show (0 : Nat) < 1 by omega) : False)
+  fun h => (h 0 _ rfl : False)
 
 /-- A run whose only step is a restore is not cryptographically hygienic. -/
 theorem not_cryptoHygienic_restore {dom : Ctx → Domain} {snap : Snap} :
     ¬ CryptoHygienic (State.empty dom dR) [.restore snap] :=
-  fun h => (allSteps_at h.1 (show (0 : Nat) < 1 by omega) : False)
+  fun h => (h.1 0 _ rfl : False)
 
 /-- Every kind of step of A except the six steps of rows 24–27, each of which breaks a
     guarantee of A by design, is taken in a list of steps that keeps every guarantee of A: the
