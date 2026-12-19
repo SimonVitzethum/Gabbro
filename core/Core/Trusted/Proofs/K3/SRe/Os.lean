@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.S.ImageS
+public import Core.Trusted.Proofs.K3.M1.Prob.ProbS.StepClassA
 
 @[expose] public section
 
@@ -315,12 +316,24 @@ theorem os0_ok : S.OsOk (M0.scontract p0) os0 := by
             exact absurd h32 (Nat.not_le_of_gt hpos)
       · exact (hn5 hn5').elim
   · intro hf
-    have hfr : (M0.scontract p0).freshRandom = false := rfl
-    rw [hfr] at hf
+    have h17 : (17 : Nat) ∉ rowsOfText p0 := by
+      rw [p0_selections.1]
+      simp only [List.mem_cons, List.not_mem_nil, or_false, reduceCtorEq, not_false_eq_true]
+    have h19 : (19 : Nat) ∉ rowsOfText p0 := by
+      rw [p0_selections.1]
+      simp only [List.mem_cons, List.not_mem_nil, or_false, reduceCtorEq, not_false_eq_true]
+    have hEq := M1.scontract_eq_generic (M := M0) p0_selections.2.1 p0_selections.2.2.1 h17 h19
+    rw [hEq] at hf
     cases hf
   · intro hf
-    have hfr : (M0.scontract p0).fairSched = false := rfl
-    rw [hfr] at hf
+    have h17 : (17 : Nat) ∉ rowsOfText p0 := by
+      rw [p0_selections.1]
+      simp only [List.mem_cons, List.not_mem_nil, or_false, reduceCtorEq, not_false_eq_true]
+    have h19 : (19 : Nat) ∉ rowsOfText p0 := by
+      rw [p0_selections.1]
+      simp only [List.mem_cons, List.not_mem_nil, or_false, reduceCtorEq, not_false_eq_true]
+    have hEq := M1.scontract_eq_generic (M := M0) p0_selections.2.1 p0_selections.2.2.1 h17 h19
+    rw [hEq] at hf
     cases hf
 
 end Gabbro.Core.Goal
