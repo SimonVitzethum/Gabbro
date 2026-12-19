@@ -41,6 +41,7 @@ theorem reading_waitsOrdered (dom : Ctx → Domain) (run : Run) :
 /-- In the reading, no later waiter takes a lock first. -/
 theorem reading_lockFifo {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     (horig : AllSteps (State.empty dom dR) run (Origin decl hw)) (hld : LockDiscipline (State.empty dom dR) run)
+    (hres : ∀ snap : Snap, .restore snap ∉ run)
     (hfwd : ∀ i j, Hb (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR) i j → i < j) :
     ∀ w₁ w₂ a₂ c₁ c₂ l r₂,
       (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event w₁ = some (.lockWait c₁ l) →
@@ -73,7 +74,7 @@ theorem reading_lockFifo {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
     have hw₁' : (readRun (State.empty dom dR) [] run)[w₁]? = some (.lockWait c₁ l) := hw₁
     have ha₂' : (readRun (State.empty dom dR) [] run)[a₂]? = some (.lockAcquire c₂ l r₂) := ha₂
     exact ⟨k, hX, hb_to_crash h1 (by rw [hw₁']; rfl) hX, hb_from_crash h2 hX (by rw [ha₂']; rfl)⟩
-  obtain ⟨a₁, r₁, h1, h2, ha₁⟩ := fifo_run horig (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) rw₁ rw₂ i12 ra₂ i2a hnc
+  obtain ⟨a₁, r₁, h1, h2, ha₁⟩ := fifo_run horig hres rw₁ rw₂ i12 ra₂ i2a hnc
   have hXa₁ : (readRun (State.empty dom dR) [] run)[a₁]? = some (.lockAcquire c₁ l r₁) := by
     rw [reading_at_step ha₁]
     rfl
@@ -89,7 +90,7 @@ theorem reading_lockFifo {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
   have hex : ∃ k, a₁ < k ∧ k ≤ a₂ - 1 ∧ ∃ r, run[k]? = some r ∧ isLockOp l r = true := by
     apply Classical.byContradiction
     intro hno
-    have hst := locks_stable (State.empty dom dR) run l (a₁ + 1) (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) (a₂ - (a₁ + 1)) (by omega) (fun k hk h1' h2' => by
+    have hst := locks_stable (State.empty dom dR) run l (a₁ + 1) hres (a₂ - (a₁ + 1)) (by omega) (fun k hk h1' h2' => by
       cases hop : isLockOp l run[k]
       · rfl
       · exact absurd ⟨k, by omega, by omega, run[k], List.getElem?_eq_getElem hk, hop⟩ hno)
@@ -100,7 +101,7 @@ theorem reading_lockFifo {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
   obtain ⟨t, ht1, ht2, ⟨r, hr, hop⟩, hfirst⟩ := exists_first _ a₁ (a₂ - 1) hex
   have htl : t < run.length := by omega
   have hlocks : (stAt dom dR run t).locks l = some (c₁, r₁) := by
-    have hst := locks_stable (State.empty dom dR) run l (a₁ + 1) (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) (t - (a₁ + 1)) (by omega) (fun k hk h1' h2' => by
+    have hst := locks_stable (State.empty dom dR) run l (a₁ + 1) hres (t - (a₁ + 1)) (by omega) (fun k hk h1' h2' => by
       cases hop' : isLockOp l run[k]
       · rfl
       · exact absurd ⟨run[k], List.getElem?_eq_getElem hk, hop'⟩ (hfirst k (by omega) (by omega)))
@@ -123,7 +124,7 @@ theorem reading_lockFifo {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
       rw [reading_at_step hr]
       rfl
     exact Hb.trans (Hb.po ⟨ht1, _, _, hXa₁, hXt, rfl, rfl, rfl⟩)
-      (release_before_acquire hld (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) l dom (a₂ + 1) a₂ (Nat.lt_succ_self _) t c₁ c₂ r₂ (by omega) hr ra₂)
+      (release_before_acquire hld hres l dom (a₂ + 1) a₂ (Nat.lt_succ_self _) t c₁ c₂ r₂ (by omega) hr ra₂)
   · rw [hrc] at hr
     exact absurd hr (hnc t (by omega) (by omega))
 
@@ -254,7 +255,7 @@ theorem reading_runtime {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
       (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic)
       (not_mem_undWrite_of_memorySafe hg.memorySafe),
     reading_crashTotal _ dom, reading_waitsOrdered dom run,
-    reading_lockFifo horig hg.lockDiscipline (reading_hb_forward horig hg),
+    reading_lockFifo horig hg.lockDiscipline (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) (reading_hb_forward horig hg),
     reading_scOrder (decl := decl) (hw := hw) (reading_hb_forward horig hg), reading_joinEnded horig (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic),
     reading_waitBeforeAcquire horig (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) (reading_hb_forward horig hg), reading_waitOnce horig (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) (reading_hb_forward horig hg)⟩
 
