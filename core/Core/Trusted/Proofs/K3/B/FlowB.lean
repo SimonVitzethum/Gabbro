@@ -76,8 +76,6 @@ theorem bShadowInv_step_p0 {sh : Shadow Nat} (h : BShadowInv sh) {pc : Nat}
       by_cases hr : r = 0
       · subst hr
         rw [if_pos rfl]
-        simp only [Shadow.inAns, Instr.flow, hat.2.2.1, hat.2.2.2.1, Shadow.ctlAns,
-          hat.2.2.2.2, List.flatMap_nil, List.append_nil, List.nil_append]
       · rw [if_neg hr]
         exact hat.2.2.1 r
 
