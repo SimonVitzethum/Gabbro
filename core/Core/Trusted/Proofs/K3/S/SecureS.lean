@@ -199,7 +199,7 @@ theorem k3_s_probGuaranteesS {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontrac
     rw [hrandom q] at hws
     subst hws
     exact (hne rfl).elim
-  · intro A _
+  · intro A _ _
     refine ⟨?_, ?_, ?_, ?_, ?_⟩
     · intro c n p r hends
       rw [p0_decl_fields.2.2.2.2.2.2.2.2.2.2.1] at hends
