@@ -571,4 +571,122 @@ theorem keepsIn_last_iff_keeps {s : State} {pre : List Ev} {dur : Option (Nat ×
       decide_eq_true hfl, decide_eq_true (how2.trans hown.symm), hkind2, hn, how2, hown]
 
 
+/-- Memory safety of an appended run restricts to the prefix and the last step. -/
+theorem memorySafe_snoc {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {run : Run} {r : Step}
+    (hs : MemorySafe (State.empty dom dur) (run ++ [r])) :
+    MemorySafe (State.empty dom dur) run ∧ memorySafeAt ((State.empty dom dur).after run) r := by
+  constructor
+  · intro k st hk
+    have hklen : k < run.length := (List.getElem?_eq_some_iff.mp hk).1
+    have hk2 : (run ++ [r])[k]? = some st := by
+      rw [List.getElem?_append_left hklen]
+      exact hk
+    have h := hs k st hk2
+    rwa [List.take_append_of_le_length (Nat.le_of_lt hklen)] at h
+  · have h := hs run.length r (by simp [List.getElem?_append_right])
+    rwa [List.take_append_of_le_length (le_refl _)] at h
+
+/-- Erasures in a reading erase cells created below their index: the creation is unique by
+    fresh-generation, and the erased handle's cell was created before the erasure. -/
+theorem eraseCreatedBound_append {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB : Ctx → Nat}
+    {run : Run} {r : Step} (hs : MemorySafe (State.empty dom dur) (run ++ [r])) :
+    EraseCreatedBound dur
+      (readRun (State.empty dom dur) [] run ++
+        [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r]) domB
+      (readRun (State.empty dom dur) [] run).length := by
+  obtain ⟨hsrun, hmsr⟩ := memorySafe_snoc hs
+  intro w c hh hw hev n size owner label kind purpose hcr
+  have hpre : (readRun (State.empty dom dur) [] run)[w]? = some (.erase c hh) := by
+    have h1 : (readRun (State.empty dom dur) [] run ++
+        [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r])[w]? =
+        some (.erase c hh) := hev
+    rwa [List.getElem?_append_left hw] at h1
+  obtain ⟨hwlen, hstep⟩ := reading_at hpre
+  have hms := (allSteps_at hsrun hwlen)
+  obtain ⟨st, hstw, hstev⟩ : ∃ st, run[w] = st ∧ readStep ((State.empty dom dur).after (run.take w))
+      (readRun (State.empty dom dur) [] (run.take w)) st = .erase c hh := by
+    refine ⟨run[w], rfl, ?_⟩
+    have h1 : (readRun (State.empty dom dur) [] run)[w]? =
+        readStep ((State.empty dom dur).after (run.take w)) (readRun (State.empty dom dur) [] (run.take w)) run[w] := by
+      rw [readRun_get _ run w hwlen]
+      rfl
+    rw [hpre] at h1
+    exact (Option.some.inj h1).symm
+  subst hstw
+  rw [hstev] at hms
+  obtain ⟨⟨_, cell, hcell, -, hgen⟩, -⟩ := hms
+  have hvia : hh = toHandle (⟨hh.base, hh.gen, hh.write⟩ : Cap) := rfl
+  have hcells : (Execution.ofList (readRun (State.empty dom dur) [] run) domB dur).cellsAt w hh.base =
+      some (cell.size, cell.gen, cell.state) := by
+    rw [cellsAt_after dom domB run w (Nat.le_of_lt hwlen) hh.base]
+    simp only [hcell, Option.map_some]
+    rfl
+  obtain ⟨a0, c₀, o₀, l₀, k₀, p₀, du₀, ly₀, shp₀, ha0, -, hev0⟩ :=
+    cellsAt_some_creation w hh.base cell.size cell.gen cell.state hcells
+  have hfres : FreshGen (Execution.ofList (readRun (State.empty dom dur) [] run ++
+      [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r]) domB dur) := by
+    have h := reading_freshGen (State.empty dom dur) (run ++ [r]) dom
+    rwa [readRun_snoc] at h
+  have ha0app : ∃ c₁ o₁ l₁ k₁ p₁ du₁ ly₁ shp₁, (Execution.ofList (readRun (State.empty dom dur) [] run ++
+        [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r]) domB dur).Created
+      a0 hh.base cell.size hh.gen o₁ l₁ k₁ p₁ := by
+    rcases hev0 with hev0 | ⟨cv0, hev0⟩
+    · exact ⟨c₀, o₀, l₀, k₀, p₀, du₀, ly₀, shp₀, by
+        unfold Execution.Created
+        exact Or.inl ⟨du₀, ly₀, shp₀, by rw [List.getElem?_append_left (by omega : a0 < (readRun (State.empty dom dur) [] run).length)]; exact hev0⟩⟩
+    · exact ⟨c₀, o₀, l₀, k₀, p₀, du₀, ly₀, shp₀, by
+        unfold Execution.Created
+        exact Or.inr ⟨du₀, ly₀, shp₀, cv0, by rw [List.getElem?_append_left (by omega : a0 < (readRun (State.empty dom dur) [] run).length)]; exact hev0⟩⟩
+  obtain ⟨c₁, o₁, l₁, k₁, p₁, du₁, ly₁, shp₁, hcr0⟩ := ha0app
+  have hna : n = a0 := by
+    by_contra hne2
+    rcases hcr with ⟨c₂, du₂, ly₂, shp₂, hev2⟩ | ⟨c₂, du₂, ly₂, shp₂, cv₂, hev2⟩ <;>
+      rcases hcr0 with ⟨du₃, ly₃, shp₃, hev3⟩ | ⟨du₃, ly₃, shp₃, cv₃, hev3⟩
+    · exact hfres n a0 c₂ c₁ hh.base size cell.size hh.gen owner o₁ label l₁ kind k₁ purpose p₁ du₂ du₁ ly₂ ly₁ shp₂ shp₁
+        (fun _ => 0) (fun _ => 0) hne2 (Or.inl (by rw [← hgen]; exact hev2)) (Or.inl hev3)
+    · exact hfres n a0 c₂ c₁ hh.base size cell.size hh.gen owner o₁ label l₁ kind k₁ purpose p₁ du₂ du₁ ly₂ ly₁ shp₂ shp₁
+        (fun _ => 0) cv₃ hne2 (Or.inl (by rw [← hgen]; exact hev2)) (Or.inr hev3)
+    · exact hfres n a0 c₂ c₁ hh.base size cell.size hh.gen owner o₁ label l₁ kind k₁ purpose p₁ du₂ du₁ ly₂ ly₁ shp₂ shp₁
+        cv₂ (fun _ => 0) hne2 (Or.inr (by rw [← hgen]; exact hev2)) (Or.inl hev3)
+    · exact hfres n a0 c₂ c₁ hh.base size cell.size hh.gen owner o₁ label l₁ kind k₁ purpose p₁ du₂ du₁ ly₂ ly₁ shp₂ shp₁
+        cv₂ cv₃ hne2 (Or.inr (by rw [← hgen]; exact hev2)) (Or.inr hev3)
+  omega
+
+/-- A partial reset zeroes a word in the reading exactly when it zeroes a word of a cell the
+    device context created, as recorded in A. -/
+theorem resetZeroes_iff_devCell {s : State} {pre : List Ev} {d l : Nat} (hvis : VisInv s pre) :
+    resetZeroes pre d l pre.length = true ↔
+    ∃ b cell, b ≤ l ∧ s.cells b = some cell ∧ s.creator b cell.gen = d ∧ l < b + cell.size := by
+  unfold resetZeroes
+  constructor
+  · intro h
+    obtain ⟨b, hbmem, hb⟩ := List.any_eq_true.mp h
+    have hb1 : b ≤ l := by
+      have := List.mem_range.mp hbmem
+      omega
+    have hcr : lastCreationAt pre b pre.length =
+        (s.cells b).map (fun cell => (s.creator b cell.gen, cell.size)) := (hvis.creator b).symm
+    cases hc : s.cells b with
+    | none =>
+      rw [hc] at hcr
+      simp at hcr
+      rw [hcr] at hb
+      cases hb
+    | some cell =>
+      rw [hc] at hcr
+      simp only [Option.map_some] at hcr
+      rw [← hcr] at hb
+      simp only [Bool.and_eq_true, decide_eq_true_eq] at hb
+      exact ⟨b, cell, hb1, hc, hb.1, hb.2⟩
+  · rintro ⟨b, cell, hb1, hc, hcd, hlt⟩
+    apply List.any_eq_true.mpr
+    refine ⟨b, List.mem_range.mpr (by omega), ?_⟩
+    have hcr : lastCreationAt pre b pre.length = some (s.creator b cell.gen, cell.size) := by
+      have h := hvis.creator b
+      rw [hc] at h
+      simpa using h.symm
+    rw [hcr]
+    simp [hcd, hlt]
+
+
 end Gabbro.Core.AB
