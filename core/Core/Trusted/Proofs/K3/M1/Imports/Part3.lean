@@ -118,3 +118,7 @@ public import Core.Trusted.Proofs.K3.M1.PBig.BigFree.RaceFree
 public import Core.Trusted.Proofs.K3.M1.PBig.BigFree.DisjointFree
 
 public import Core.Trusted.Proofs.K3.M1.PBig.BigFree.GuaranteesFree
+
+public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.InvR
+
+public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.PcFacts
