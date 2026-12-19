@@ -26,7 +26,18 @@ theorem cellLabel_read {dom : Ctx → Domain} {run : Run} {τ : Nat} (hτ : τ �
     (hst : cell.state ≠ CellState.freed) :
     ∀ lb, (readX dom dR run).CellLabel τ (toHandle via) lb → lb = cell.label := by
   obtain ⟨n, c', o, k, p, du, shp, _, hev⟩ := cells_created dom run τ hτ via.loc cell hcell
-  have hn : (readX dom dR run).event n = some (.alloc c' via.loc cell.size cell.gen o cell.label k p du cell.layout shp) := hev
+  have hCreated : (readX dom dR run).Created n (toHandle via).base cell.size (toHandle via).gen o cell.label k p := by
+    rcases hev with hev | ⟨cv, hev⟩
+    · refine Or.inl ⟨c', du, cell.layout, shp, ?_⟩
+      show (readRun (State.empty dom dR) [] run)[n]? =
+        some (.alloc c' via.loc cell.size via.gen o cell.label k p du cell.layout shp)
+      rw [hgen]
+      exact hev
+    · refine Or.inr ⟨c', du, cell.layout, shp, cv, ?_⟩
+      show (readRun (State.empty dom dR) [] run)[n]? =
+        some (.allocFresh c' via.loc cell.size via.gen o cell.label k p du cell.layout shp cv)
+      rw [hgen]
+      exact hev
   intro lb hlb
   rcases hlb with ⟨a, size, owner, kind, purpose, st, ⟨c₁, d₁, y₁, shp₁, ha⟩, -, -⟩ | ⟨hnone, _⟩
   · have ha' : (readX dom dR run).event a =
@@ -35,12 +46,18 @@ theorem cellLabel_read {dom : Ctx → Domain} {run : Run} {τ : Nat} (hτ : τ �
       exact ha
     by_cases hna : a = n
     · subst hna
-      rw [hn] at ha'
-      cases ha'
-      rfl
-    · exact (reading_freshGen _ run dom a n _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (fun _ => 0) (fun _ => 0) hna (Or.inl ha') (Or.inl hn)).elim
-  · exact (hnone n cell.size o cell.label k p cell.state ⟨⟨c', du, cell.layout, shp, by
-      rw [show (toHandle via).gen = cell.gen from hgen]; exact hn⟩, by
+      rcases hCreated with ⟨c₂, d₂, y₂, shp₂, hn⟩ | ⟨c₂, d₂, y₂, shp₂, cv₂, hn⟩
+      · rw [hn] at ha'
+        cases ha'
+        rfl
+      · rw [hn] at ha'
+        cases ha'
+    · rcases hev with hev | ⟨cv, hev⟩
+      · exact (reading_freshGen _ run dom a n _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+          (fun _ => 0) (fun _ => 0) hna (Or.inl ha') (Or.inl hev)).elim
+      · exact (reading_freshGen _ run dom a n _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+          (fun _ => 0) cv hna (Or.inl ha') (Or.inr hev)).elim
+  · exact (hnone n cell.size o cell.label k p cell.state ⟨hCreated, by
       show (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).cellsAt τ via.loc =
         some (cell.size, via.gen, cell.state)
       rw [cellsAt_after dom dom run τ hτ via.loc, hcell]
@@ -77,15 +94,47 @@ theorem size_read {dom : Ctx → Domain} {run : Run} {τ : Nat} (hτ : τ ≤ ru
     size = cell.size := by
   obtain ⟨n, c', du, shp, _, hev⟩ := cells_created_kind dom run τ hτ via.loc cell hcell
   have hn : (readX dom dR run).event n = some (.alloc c' via.loc cell.size via.gen cell.owner cell.label
-      (toCellKind cell.kind cell.exec) cell.purpose du cell.layout shp) := by
-    rw [hgen]
-    exact hev
-  obtain ⟨c₁, d₁, y₁, shp₁, ha⟩ := hcr
-  by_cases hna : a = n
-  · subst hna
-    rw [hn] at ha
-    exact (Ev.alloc.inj (Option.some.inj ha)).2.2.1.symm
-  · exact (reading_freshGen _ run dom a n _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (fun _ => 0) (fun _ => 0) hna (Or.inl ha) (Or.inl hn)).elim
+        (toCellKind cell.kind cell.exec) cell.purpose du cell.layout shp) ∨
+      ∃ content, (readX dom dR run).event n = some (.allocFresh c' via.loc cell.size via.gen cell.owner cell.label
+        (toCellKind cell.kind cell.exec) cell.purpose du cell.layout shp content) := by
+    rcases hev with hev | ⟨cv, hev⟩
+    · refine Or.inl ?_
+      show (readRun (State.empty dom dR) [] run)[n]? =
+        some (.alloc c' via.loc cell.size via.gen cell.owner cell.label
+          (toCellKind cell.kind cell.exec) cell.purpose du cell.layout shp)
+      rw [hgen]
+      exact hev
+    · refine Or.inr ⟨cv, ?_⟩
+      show (readRun (State.empty dom dR) [] run)[n]? =
+        some (.allocFresh c' via.loc cell.size via.gen cell.owner cell.label
+          (toCellKind cell.kind cell.exec) cell.purpose du cell.layout shp cv)
+      rw [hgen]
+      exact hev
+  rcases hcr with ⟨c₁, d₁, y₁, shp₁, ha⟩ | ⟨c₁, d₁, y₁, shp₁, cv₁, ha⟩
+  · by_cases hna : a = n
+    · subst hna
+      rcases hn with hn | ⟨cv, hn⟩
+      · rw [hn] at ha
+        exact (Ev.alloc.inj (Option.some.inj ha)).2.2.1.symm
+      · rw [hn] at ha
+        cases ha
+    · rcases hn with hn | ⟨cv, hn⟩
+      · exact (reading_freshGen _ run dom a n _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+          (fun _ => 0) (fun _ => 0) hna (Or.inl ha) (Or.inl hn)).elim
+      · exact (reading_freshGen _ run dom a n _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+          (fun _ => 0) cv hna (Or.inl ha) (Or.inr hn)).elim
+  · by_cases hna : a = n
+    · subst hna
+      rcases hn with hn | ⟨cv, hn⟩
+      · rw [hn] at ha
+        cases ha
+      · rw [hn] at ha
+        exact (Ev.allocFresh.inj (Option.some.inj ha)).2.2.1.symm
+    · rcases hn with hn | ⟨cv, hn⟩
+      · exact (reading_freshGen _ run dom a n _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+          cv₁ (fun _ => 0) hna (Or.inr ha) (Or.inl hn)).elim
+      · exact (reading_freshGen _ run dom a n _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+          cv₁ cv hna (Or.inr ha) (Or.inr hn)).elim
 
 /-- A cell A records under a handle of its generation is a key when B creates it as a key. -/
 theorem key_read {dom : Ctx → Domain} {run : Run} {τ : Nat} (hτ : τ ≤ run.length) {via : Cap} {cell : Cell}
@@ -94,16 +143,49 @@ theorem key_read {dom : Ctx → Domain} {run : Run} {τ : Nat} (hτ : τ ≤ run
     cell.kind = .key := by
   obtain ⟨n, c', du, shp, _, hev⟩ := cells_created_kind dom run τ hτ via.loc cell hcell
   have hn : (readX dom dR run).event n = some (.alloc c' via.loc cell.size via.gen cell.owner cell.label
-      (toCellKind cell.kind cell.exec) cell.purpose du cell.layout shp) := by
-    rw [hgen]
-    exact hev
-  obtain ⟨c₁, d₁, y₁, shp₁, ha⟩ := hcr
-  by_cases hna : a = n
-  · subst hna
-    rw [hn] at ha
-    have hk := (Ev.alloc.inj (Option.some.inj ha)).2.2.2.2.2.2.1
-    exact ((toCellKind_eq_iff cell.kind .key cell.exec false).mp hk).1
-  · exact (reading_freshGen _ run dom a n _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (fun _ => 0) (fun _ => 0) hna (Or.inl ha) (Or.inl hn)).elim
+        (toCellKind cell.kind cell.exec) cell.purpose du cell.layout shp) ∨
+      ∃ content, (readX dom dR run).event n = some (.allocFresh c' via.loc cell.size via.gen cell.owner cell.label
+        (toCellKind cell.kind cell.exec) cell.purpose du cell.layout shp content) := by
+    rcases hev with hev | ⟨cv, hev⟩
+    · refine Or.inl ?_
+      show (readRun (State.empty dom dR) [] run)[n]? =
+        some (.alloc c' via.loc cell.size via.gen cell.owner cell.label
+          (toCellKind cell.kind cell.exec) cell.purpose du cell.layout shp)
+      rw [hgen]
+      exact hev
+    · refine Or.inr ⟨cv, ?_⟩
+      show (readRun (State.empty dom dR) [] run)[n]? =
+        some (.allocFresh c' via.loc cell.size via.gen cell.owner cell.label
+          (toCellKind cell.kind cell.exec) cell.purpose du cell.layout shp cv)
+      rw [hgen]
+      exact hev
+  rcases hcr with ⟨c₁, d₁, y₁, shp₁, ha⟩ | ⟨c₁, d₁, y₁, shp₁, cv₁, ha⟩
+  · by_cases hna : a = n
+    · subst hna
+      rcases hn with hn | ⟨cv, hn⟩
+      · rw [hn] at ha
+        have hk := (Ev.alloc.inj (Option.some.inj ha)).2.2.2.2.2.2.1
+        exact ((toCellKind_eq_iff cell.kind .key cell.exec false).mp hk).1
+      · rw [hn] at ha
+        cases ha
+    · rcases hn with hn | ⟨cv, hn⟩
+      · exact (reading_freshGen _ run dom a n _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+          (fun _ => 0) (fun _ => 0) hna (Or.inl ha) (Or.inl hn)).elim
+      · exact (reading_freshGen _ run dom a n _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+          (fun _ => 0) cv hna (Or.inl ha) (Or.inr hn)).elim
+  · by_cases hna : a = n
+    · subst hna
+      rcases hn with hn | ⟨cv, hn⟩
+      · rw [hn] at ha
+        cases ha
+      · rw [hn] at ha
+        have hk := (Ev.allocFresh.inj (Option.some.inj ha)).2.2.2.2.2.2.1
+        exact ((toCellKind_eq_iff cell.kind .key cell.exec false).mp hk).1
+    · rcases hn with hn | ⟨cv, hn⟩
+      · exact (reading_freshGen _ run dom a n _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+          cv₁ (fun _ => 0) hna (Or.inr ha) (Or.inl hn)).elim
+      · exact (reading_freshGen _ run dom a n _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+          cv₁ cv hna (Or.inr ha) (Or.inr hn)).elim
 
 /-- A grant of the reading to a context of the program goes to one that runs: context `0` or one spawned
     before with no crash since, and not ended since its last crash, as A requires. -/
@@ -190,7 +272,11 @@ theorem agree_outsideCleared {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
           exact hpage cell hcell)⟩
       · obtain ⟨n, c', o, k, p, du, shp, _, hev⟩ := cells_created dom run i (Nat.le_of_lt hk) cap.loc cell hcell
         rw [← hgen] at hev
-        exact ⟨n, cell.size, o, cell.label, k, p, c', du, cell.layout, shp, hev⟩
+        have hcr : (readX dom dR run).Created n cap.loc cell.size cap.gen o cell.label k p := by
+          rcases hev with hev | ⟨cv, hev⟩
+          · exact Or.inl ⟨c', du, cell.layout, shp, hev⟩
+          · exact Or.inr ⟨c', du, cell.layout, shp, cv, hev⟩
+        exact ⟨n, cell.size, o, cell.label, k, p, hcr⟩
       rw [hcell] at hf
       rw [cellLabel_read (Nat.le_of_lt hk) hcell hgen (by rw [hstL]; decide) lb hlb]
       exact hf
@@ -207,7 +293,11 @@ theorem agree_outsideCleared {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
           exact hpage cell hcell)⟩
       · obtain ⟨n, c', o, k, p, du, shp, _, hev⟩ := cells_created dom run i (Nat.le_of_lt hk) cap.loc cell hcell
         rw [← hgen] at hev
-        exact ⟨n, cell.size, o, cell.label, k, p, c', du, cell.layout, shp, hev⟩
+        have hcr : (readX dom dR run).Created n cap.loc cell.size cap.gen o cell.label k p := by
+          rcases hev with hev | ⟨cv, hev⟩
+          · exact Or.inl ⟨c', du, cell.layout, shp, hev⟩
+          · exact Or.inr ⟨c', du, cell.layout, shp, cv, hev⟩
+        exact ⟨n, cell.size, o, cell.label, k, p, hcr⟩
       rw [hcell] at hf
       rw [cellLabel_read (Nat.le_of_lt hk) hcell hgen (by rw [hstL]; decide) lb hlb]
       exact hf
