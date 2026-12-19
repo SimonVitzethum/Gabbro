@@ -123,7 +123,7 @@ theorem ended_crash_origin (dom : Ctx → Domain) (run : Run) (c : Ctx) :
   intro n
   induction n with
   | zero =>
-    intro _ _ e he _
+    intro _ _ e shp he _
     exact absurd he (Nat.not_lt_zero e)
   | succ n ih =>
     intro hn hended e shp he hstep
@@ -147,7 +147,7 @@ theorem ended_crash_origin (dom : Ctx → Domain) (run : Run) (c : Ctx) :
                 exact hended
               rw [if_neg hcc] at h2
               exact h2
-            obtain ⟨k, hk1, hk2, hk3⟩ := ih (by omega) hprev e hen hstep
+            obtain ⟨k, hk1, hk2, hk3⟩ := ih (by omega) hprev e shp hen hstep
             exact ⟨k, hk1, by omega, hk3⟩
       | preempt c0 c' shp =>
           by_cases hcc : c = c'
@@ -163,11 +163,11 @@ theorem ended_crash_origin (dom : Ctx → Domain) (run : Run) (c : Ctx) :
                 exact hended
               rw [if_neg hcc] at h2
               exact h2
-            obtain ⟨k, hk1, hk2, hk3⟩ := ih (by omega) hprev e hen hstep
+            obtain ⟨k, hk1, hk2, hk3⟩ := ih (by omega) hprev e shp hen hstep
             exact ⟨k, hk1, by omega, hk3⟩
       | _ =>
           rw [hr] at hended
-          obtain ⟨k, hk1, hk2, hk3⟩ := ih (by omega) hended e hen hstep
+          obtain ⟨k, hk1, hk2, hk3⟩ := ih (by omega) hended e shp hen hstep
           exact ⟨k, hk1, by omega, hk3⟩
     · have hen2 : e = n := by omega
       rw [hen2] at hstep
