@@ -258,7 +258,7 @@ theorem memorySafeAt_drain_refutable : ∃ s : State, ¬ memorySafeAt s (.drainD
 def dmaLiveEx : Execution where
   size := 4
   event := fun i => match i with
-    | 0 => some (.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) false 0)
+    | 0 => some (.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0)
     | 1 => some (.devWrite ⟨0, 0, true⟩
         { ctx := 0, kind := .write, loc := 0, order := .rlx, value := 1, rf := none, width := 1,
           ty := 0 })
