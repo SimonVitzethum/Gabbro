@@ -201,7 +201,7 @@ theorem thread_trim_head {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) :
               have hi : i = nextIndex x evs := by omega
               cases hsub with
               | tick hown' htk' hu' hsub' =>
-                rename_i pp ii evv
+                rename_i uu pp ii evv
                 have hni : ii = nextIndex x evs := rfl
                 rcases List.mem_cons.mp hmem with hpair | htail
                 · cases hpair
@@ -215,7 +215,7 @@ theorem thread_trim_head {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) :
                     (t.atJoin (M0.code p0).joinAt).ctlLab).next (.const 0 0),
                   hw.timingCell dm, w, false⟩ := (Option.some.inj hown').symm
                 subst hp
-                exact absurd htk' (fun hh => by cases hh)
+                exact absurd htk' (fun hh => by change (false : Bool) = true at hh; cases hh)
               | emit hown' hins' hem' hdm' hsub' =>
                 exact absurd hown' (fun hh => by cases hh)
               | silent hown' hins' hs' hdm' hsub' =>
