@@ -501,7 +501,8 @@ theorem pOut_decl : (Decl.ofText p_out).outside 1 = true ∧
         have heq := beq_iff_eq.mp hcb
         exact absurd heq.symm hc
     simp only [p_out, decl_outside_printTextOf pOut_declPrintable pOut_textOk pOut_ne]
-    simp only [pOutD, List.any_cons, List.any_nil, hbeq, Bool.false_or]
+    simp only [pOutD, m1RowDecls_eq, List.cons_append, List.nil_append, List.any_cons,
+      List.any_nil, hbeq, Bool.false_or]
   · simp only [p_out, decl_clearance_printTextOf pOut_declPrintable pOut_textOk pOut_ne]
     simp only [pOutD, m1RowDecls_eq, List.cons_append, List.nil_append]
     rfl
