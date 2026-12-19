@@ -199,7 +199,7 @@ theorem endsHistInv_preserved_call_draw
         obtain ⟨hk0c, hn0c, hargsc, hdc, hpsc⟩ := h1
         exact ⟨hk0c, hn0c, hargsc, hdc, hpsc⟩
       · rename_i hth0
-        rw [hAh1] at h1
+        dsimp only at h1
         simp only [Option.some.injEq, S.SEv.call.injEq] at h1
         obtain ⟨hk0c, -, -, -, -⟩ := h1
         subst hk0c
