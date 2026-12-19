@@ -240,8 +240,8 @@ theorem pickOf_ne_none_of_cstep_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuF
     (hs : CStep (M0.code p0) (M0.decl p0) h u e v) (ℓ : Nat) :
     pickOf ℓ (e, v) ≠ none := by
   obtain ⟨-, hev, -⟩ := cstep_p0_class hf hc hu hs
-  rcases hev with (⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨m, rfl, -, -⟩ | rfl |
-    ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩) <;>
+  rcases hev with (⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ |
+    ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩) <;>
     intro hcontra <;>
     simp only [pickOf] at hcontra <;>
     (try split at hcontra) <;>
