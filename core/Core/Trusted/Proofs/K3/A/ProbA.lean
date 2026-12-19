@@ -153,14 +153,29 @@ theorem transient_det_p0 {hw : Hw} {s : State} {c : Ctx} {tl done : List (Ctx ×
       intro n2 w2' ds2 h2
       cases h2 with
       | step hinstr2 _ _ _ hexec2 htail2 =>
-          obtain (⟨hpc1, rfl⟩ | ⟨hpc1, rfl⟩) := p0_code_instr_cases _ _ hinstr
-          · obtain (⟨hpc2, rfl⟩ | ⟨hpc2, rfl⟩) := p0_code_instr_cases _ _ hinstr2
+          obtain (⟨hpc1, rfl⟩ | ⟨hpc1, rfl⟩ | ⟨hpc1, rfl⟩) := p0_code_instr_cases _ _ hinstr
+          · obtain (⟨hpc2, rfl⟩ | ⟨hpc2, rfl⟩ | ⟨hpc2, rfl⟩) :=
+              p0_code_instr_cases _ _ hinstr2
             · cases hexec <;> cases hexec2
               obtain ⟨hn, hw, hd⟩ := ih htail2
               exact ⟨by rw [hn], hw, by rw [hd]⟩
             · have hcontra : False := by omega
               cases hcontra
-          · obtain (⟨hpc2, rfl⟩ | ⟨hpc2, rfl⟩) := p0_code_instr_cases _ _ hinstr2
+            · have hcontra : False := by omega
+              cases hcontra
+          · obtain (⟨hpc2, rfl⟩ | ⟨hpc2, rfl⟩ | ⟨hpc2, rfl⟩) :=
+              p0_code_instr_cases _ _ hinstr2
+            · have hcontra : False := by omega
+              cases hcontra
+            · cases hexec <;> cases hexec2
+              obtain ⟨hn, hw, hd⟩ := ih htail2
+              exact ⟨by rw [hn], hw, by rw [hd]⟩
+            · have hcontra : False := by omega
+              cases hcontra
+          · obtain (⟨hpc2, rfl⟩ | ⟨hpc2, rfl⟩ | ⟨hpc2, rfl⟩) :=
+              p0_code_instr_cases _ _ hinstr2
+            · have hcontra : False := by omega
+              cases hcontra
             · have hcontra : False := by omega
               cases hcontra
             · cases hexec <;> cases hexec2
@@ -171,28 +186,30 @@ theorem transient_det_p0 {hw : Hw} {s : State} {c : Ctx} {tl done : List (Ctx ×
       | squash hnotfits2 =>
           exact (hnotfits2 ⟨_, hinstr, htrans, hpass⟩).elim
   | clock hinstr _ _ _ _ _ =>
-      obtain (⟨-, hi⟩ | ⟨-, hi⟩) := p0_code_instr_cases _ _ hinstr <;> cases hi
+      obtain (⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩) := p0_code_instr_cases _ _ hinstr <;> cases hi
   | stale idx hinstr _ _ _ _ =>
-      obtain (⟨-, hi⟩ | ⟨-, hi⟩) := p0_code_instr_cases _ _ hinstr <;> cases hi
+      obtain (⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩) := p0_code_instr_cases _ _ hinstr <;> cases hi
   | redirect pc' hcond htail ih =>
       intro n2 w2' ds2 h2
       cases h2 with
       | redirect _ _ htail2 => exact ih htail2
       | squash hnotfits2 => exact (hnotfits2 hcond).elim
   | forward idx hinstr _ _ _ _ =>
-      obtain (⟨-, hi⟩ | ⟨-, hi⟩) := p0_code_instr_cases _ _ hinstr <;> cases hi
+      obtain (⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩) := p0_code_instr_cases _ _ hinstr <;> cases hi
   | pass hinstr hpass _ _ =>
-      obtain (⟨-, hi⟩ | ⟨-, hi⟩) := p0_code_instr_cases _ _ hinstr
+      obtain (⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩) := p0_code_instr_cases _ _ hinstr
+      · subst hi
+        exact (Bool.false_ne_true hpass).elim
       · subst hi
         exact (Bool.false_ne_true hpass).elim
       · subst hi
         exact (Bool.false_ne_true hpass).elim
   | alloc base hinstr _ _ =>
-      obtain (⟨-, hi⟩ | ⟨-, hi⟩) := p0_code_instr_cases _ _ hinstr <;> cases hi
+      obtain (⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩) := p0_code_instr_cases _ _ hinstr <;> cases hi
   | allocS base hinstr _ _ =>
-      obtain (⟨-, hi⟩ | ⟨-, hi⟩) := p0_code_instr_cases _ _ hinstr <;> cases hi
+      obtain (⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩) := p0_code_instr_cases _ _ hinstr <;> cases hi
   | allocP base hinstr _ _ =>
-      obtain (⟨-, hi⟩ | ⟨-, hi⟩) := p0_code_instr_cases _ _ hinstr <;> cases hi
+      obtain (⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩) := p0_code_instr_cases _ _ hinstr <;> cases hi
   | squash hnotfits =>
       intro n2 w2' ds2 h2
       cases h2 with
@@ -214,7 +231,7 @@ theorem transient_det_p0 {hw : Hw} {s : State} {c : Ctx} {tl done : List (Ctx ×
       | current a2 hinstr2 hcond2 _ =>
           exact (hnotfits ⟨⟨_, _, _, _, _, _, hinstr2⟩, hcond2⟩).elim
   | current a hinstr _ _ _ =>
-      obtain (⟨-, hi⟩ | ⟨-, hi⟩) := p0_code_instr_cases _ _ hinstr <;> cases hi
+      obtain (⟨-, hi⟩ | ⟨-, hi⟩ | ⟨-, hi⟩) := p0_code_instr_cases _ _ hinstr <;> cases hi
 
 /-- Every step of `p0` shows in its pick at every level: `pickOf` never erases its event, since
     receipts carry label `0`, which flows everywhere. -/

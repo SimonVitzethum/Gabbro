@@ -70,11 +70,11 @@ theorem cstep_sess_act {M : CodeModel} {txt : String}
     F.instrCases _ _ hinstr
   · cases hexec
     refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩,
-      Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h.dur (.const 0 0) (u.uarch (h.timingCell (u.ref.dom 0)))
+      Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h.dur (.const 0 0) (u.uarch (h.timingCell (u.ref.dom 0)))
         (ctlView (u.ctl 0) (.const 0 0)), h.timingCell (u.ref.dom 0),
         h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.const 0 0)
           (touchOf (u.ctl 0) ((((u.ctl 0).atJoin (M.code txt)).set 0 0
-            (((u.ctl 0).atJoin (M.code txt)).ctlLab)).next) (.const 0 0)), ?_, hpc⟩))),
+            (((u.ctl 0).atJoin (M.code txt)).ctlLab)).next) (.const 0 0)), ?_, hpc⟩))))),
       allowed_emit_sess (u := u) ?_⟩
     · exact sessRefInv_tick href _ _ false
     · refine Or.inr (Or.inl ?_)
@@ -136,12 +136,12 @@ theorem cstep_sess_act {M : CodeModel} {txt : String}
         rw [haj.1, hpc] at hbad
         omega
     · simp only [visibleTo, Instr.readsArrival]
-    · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h.dur (.const 0 0)
+    · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h.dur (.const 0 0)
         (u.uarch (h.timingCell (u.ref.dom 0)))
         (ctlView (u.ctl 0) (.const 0 0)), h.timingCell (u.ref.dom 0),
         h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.const 0 0)
           (touchOf (u.ctl 0) ((((u.ctl 0).atJoin (M.code txt)).set 0 0
-            (((u.ctl 0).atJoin (M.code txt)).ctlLab)).next) (.const 0 0)), ?_, hpc⟩)))
+            (((u.ctl 0).atJoin (M.code txt)).ctlLab)).next) (.const 0 0)), ?_, hpc⟩))))
       simp only [visibleTo, Instr.readsArrival]
   · cases hexec
     refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩,
@@ -153,8 +153,8 @@ theorem cstep_sess_act {M : CodeModel} {txt : String}
     · rw [hregA0]
       exact sessRefInv_tick (sessRefInv_ask href
         ⟨(hbaseCorr hpc).2.1, (hbaseCorr hpc).1⟩) _ _ false
-    · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ?_))))
-      show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 9
+    · refine Or.inr (Or.inr (Or.inl ?_))
+      show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 6
       rw [haj.1, hpc]
     · intro c hcne
       simp only [upd, hcne, ↓reduceIte]
@@ -231,8 +231,8 @@ theorem cstep_sess_act {M : CodeModel} {txt : String}
       Or.inr (Or.inl ⟨d, cell, w, ?_, hpc⟩),
       allowed_emit_sess (u := u) ?_⟩
     · exact sessRefInv_tick href _ _ true
-    · refine Or.inr (Or.inr (Or.inl ?_))
-      show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 6
+    · refine Or.inr (Or.inr (Or.inr (Or.inl ?_)))
+      show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 7
       rw [haj.1, hpc]
     · intro c hcne
       simp only [upd, hcne, ↓reduceIte]
@@ -337,8 +337,8 @@ theorem cstep_sess_act {M : CodeModel} {txt : String}
       Or.inr (Or.inr (Or.inl ⟨d, cell, w, ?_, hpc⟩)),
       allowed_emit_sess (u := u) ?_⟩
     · exact sessRefInv_tick href _ _ false
-    · refine Or.inr (Or.inr (Or.inr (Or.inl ?_)))
-      show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 7
+    · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ?_))))
+      show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 8
       rw [haj.1, hpc]
     · intro c hcne
       simp only [upd, hcne, ↓reduceIte]
@@ -424,8 +424,8 @@ theorem cstep_sess_act {M : CodeModel} {txt : String}
       allowed_emit_sess (u := u) ?_⟩
     · show SessRefInv (Step.apply u.ref (.tick 0 _ false))
       exact sessRefInv_tick href _ _ false
-    · refine Or.inr (Or.inr (Or.inr (Or.inr ?_)))
-      show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 8
+    · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ?_))))
+      show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 9
       rw [haj.1, hpc]
     · intro c hcne
       simp only [upd, hcne, ↓reduceIte]
@@ -485,7 +485,7 @@ theorem cstep_sess_act {M : CodeModel} {txt : String}
       Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, cell, w, ?_, hpc⟩)))),
       allowed_emit_sess (u := u) ?_⟩
     · exact sessRefInv_tick href _ _ false
-    · refine Or.inr (Or.inl ?_)
+    · refine Or.inr (Or.inr (Or.inl ?_))
       rfl
     · intro c hcne
       simp only [upd, hcne, ↓reduceIte]
