@@ -32,7 +32,8 @@ theorem get_of_some {run : Run} {k : Nat} {r : Step} (h : run[k]? = some r) (hk 
 
 /-- The tickets of every lock stay in order along a run of A. -/
 theorem ticketInv_run {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
-    (horig : AllSteps (State.empty dom dR) run (Origin decl hw)) (l : Lock) :
+    (horig : AllSteps (State.empty dom dR) run (Origin decl hw)) (l : Lock)
+    (hres : ∀ snap : Snap, .restore snap ∉ run) :
     ∀ n, n ≤ run.length → TicketInv (stAt dom dR run n) l := by
   intro n
   induction n with
@@ -41,7 +42,7 @@ theorem ticketInv_run {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     intro hn
     have hnl : n < run.length := by omega
     rw [stAt_succ hnl]
-    refine ticketInv_step _ _ l (ih (by omega)) fun c rank hr => ?_
+    refine ticketInv_step _ _ (fun snap heq => hres snap (heq ▸ List.getElem_mem hnl)) l (ih (by omega)) fun c rank hr => ?_
     have ho := allSteps_at horig hnl
     rw [hr] at ho
     rcases ho with ⟨_, _, _, _, _, hp, _⟩ | ho | ⟨hTk, _⟩
@@ -52,7 +53,8 @@ theorem ticketInv_run {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
 /-- In a run of A, a context that started waiting for a lock before another acquires it before the other's
     next acquisition, unless a crash comes between. -/
 theorem fifo_run {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
-    (horig : AllSteps (State.empty dom dR) run (Origin decl hw)) {w₁ w₂ a₂ : Nat} {c₁ c₂ : Ctx} {l : Lock} {r₂ : Nat}
+    (horig : AllSteps (State.empty dom dR) run (Origin decl hw))
+    (hres : ∀ snap : Snap, .restore snap ∉ run) {w₁ w₂ a₂ : Nat} {c₁ c₂ : Ctx} {l : Lock} {r₂ : Nat}
     (hw₁ : run[w₁]? = some (.lockWait c₁ l)) (hw₂ : run[w₂]? = some (.lockWait c₂ l))
     (h12 : w₁ < w₂) (ha₂ : run[a₂]? = some (.lockAcquire c₂ l r₂)) (h2a : w₂ < a₂)
     (hnc : ∀ k, w₁ < k → k < a₂ → run[k]? ≠ some .crash) :
@@ -76,7 +78,7 @@ theorem fifo_run {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
       intro h
       have h1 := ih (by omega)
       rw [show m + (d + 1) = (m + d) + 1 by omega, stAt_succ (by omega)]
-      exact Nat.le_trans h1 (apply_next _ _ _)
+      exact Nat.le_trans h1 (apply_next _ _ (fun snap heq => hres snap (heq ▸ List.getElem_mem (show m + d < run.length by omega))) _)
   have h21 : t₁ + 1 ≤ t₂ := by
     have := hmono (w₁ + 1) (w₂ - (w₁ + 1)) (by omega)
     rw [show w₁ + 1 + (w₂ - (w₁ + 1)) = w₂ by omega, hN1, ht₂] at this
@@ -94,7 +96,7 @@ theorem fifo_run {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
       · exact Or.inl ⟨a, r, h1, by omega, h3⟩
       · have hk : w₁ + 1 + d < run.length := by omega
         rw [show w₁ + 1 + (d + 1) = (w₁ + 1 + d) + 1 by omega, stAt_succ hk]
-        rcases apply_ticket (stAt dom dR run (w₁ + 1 + d)) run[w₁ + 1 + d] c₁ l with
+        rcases apply_ticket (stAt dom dR run (w₁ + 1 + d)) run[w₁ + 1 + d] (fun snap heq => hres snap (heq ▸ List.getElem_mem hk)) c₁ l with
           he | ⟨hr, _⟩ | ⟨rank, hr, _⟩ | hr
         · exact Or.inr (he.trans hcur)
         · have ho := allSteps_at horig hk
@@ -119,7 +121,7 @@ theorem fifo_run {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
       intro hd t ht
       have hk : w₂ + 1 + d < run.length := by omega
       rw [show w₂ + 1 + (d + 1) = (w₂ + 1 + d) + 1 by omega, stAt_succ hk] at ht
-      rcases apply_ticket (stAt dom dR run (w₂ + 1 + d)) run[w₂ + 1 + d] c₂ l with
+      rcases apply_ticket (stAt dom dR run (w₂ + 1 + d)) run[w₂ + 1 + d] (fun snap heq => hres snap (heq ▸ List.getElem_mem hk)) c₂ l with
         he | ⟨_, he⟩ | ⟨rank, _, he⟩ | hr
       · rw [he] at ht
         exact ih (by omega) t ht
@@ -142,7 +144,7 @@ theorem fifo_run {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     · exact ho.elim
     · cases hTk
   have hs1 : (stAt dom dR run (w₁ + 1)).serving l ≤ t₁ :=
-    ((ticketInv_run horig l (w₁ + 1) (by omega)).2.1 c₁ t₁ hT1).1
+    ((ticketInv_run horig l hres (w₁ + 1) (by omega)).2.1 c₁ t₁ hT1).1
   -- the served ticket passes the ticket of `c₁` at an acquisition
   have hC : ∀ d, w₁ + 1 + d ≤ a₂ → t₁ < (stAt dom dR run (w₁ + 1 + d)).serving l →
       ∃ k c r, w₁ < k ∧ k < w₁ + 1 + d ∧ run[k]? = some (.lockAcquire c l r) ∧ (stAt dom dR run k).serving l = t₁ := by
@@ -156,7 +158,7 @@ theorem fifo_run {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
         exact ⟨k, c, r, h1, by omega, h3, h4⟩
       · have hk : w₁ + 1 + d < run.length := by omega
         rw [show w₁ + 1 + (d + 1) = (w₁ + 1 + d) + 1 by omega, stAt_succ hk] at hlt
-        rcases apply_serving (stAt dom dR run (w₁ + 1 + d)) run[w₁ + 1 + d] l with he | ⟨c, rank, hr, he⟩ | hr
+        rcases apply_serving (stAt dom dR run (w₁ + 1 + d)) run[w₁ + 1 + d] (fun snap heq => hres snap (heq ▸ List.getElem_mem hk)) l with he | ⟨c, rank, hr, he⟩ | hr
         · rw [he] at hlt
           omega
         · rw [he] at hlt

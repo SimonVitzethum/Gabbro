@@ -32,7 +32,8 @@ theorem readStep_lockWait_inv {s : State} {evs : List Ev} {r : Step} {c : Ctx} {
   | _ => cases hr
 
 /-- A context holding a ticket for a lock waited for it since its last acquisition and the last crash. -/
-theorem ticket_some_origin (dom : Ctx → Domain) (run : Run) (c : Ctx) (l : Lock) :
+theorem ticket_some_origin (dom : Ctx → Domain) (run : Run) (c : Ctx) (l : Lock)
+    (hres : ∀ snap : Snap, .restore snap ∉ run) :
     ∀ n, n ≤ run.length → ∀ t, ((State.empty dom dR).after (run.take n)).ticket c l = some t →
       ∃ w, w < n ∧ run[w]? = some (.lockWait c l) ∧ ∀ k, w < k → k < n →
         run[k]? ≠ some .crash ∧ ∀ r, run[k]? ≠ some (.lockAcquire c l r) := by
@@ -46,7 +47,7 @@ theorem ticket_some_origin (dom : Ctx → Domain) (run : Run) (c : Ctx) (l : Loc
     have hnl : n < run.length := by omega
     rw [after_succ _ run hnl] at h
     have hget : run[n]? = some run[n] := List.getElem?_eq_getElem hnl
-    rcases apply_ticket ((State.empty dom dR).after (run.take n)) run[n] c l with h1 | ⟨hw, _⟩ | ⟨rank, ha, hnone⟩ | hcr
+    rcases apply_ticket ((State.empty dom dR).after (run.take n)) run[n] (fun snap heq => hres snap (heq ▸ List.getElem_mem hnl)) c l with h1 | ⟨hw, _⟩ | ⟨rank, ha, hnone⟩ | hcr
     · rw [h1] at h
       obtain ⟨w, hw, hrw, hbet⟩ := ih (by omega) t h
       refine ⟨w, by omega, hrw, fun k hk1 hk2 => ?_⟩
@@ -73,7 +74,8 @@ theorem ticket_some_origin (dom : Ctx → Domain) (run : Run) (c : Ctx) (l : Loc
       cases h
 
 /-- A context without a ticket for a lock acquired it or saw a crash after every earlier wait for it. -/
-theorem ticket_none_between (dom : Ctx → Domain) (run : Run) (c : Ctx) (l : Lock) :
+theorem ticket_none_between (dom : Ctx → Domain) (run : Run) (c : Ctx) (l : Lock)
+    (hres : ∀ snap : Snap, .restore snap ∉ run) :
     ∀ n, n ≤ run.length → ((State.empty dom dR).after (run.take n)).ticket c l = none →
       ∀ w, w < n → run[w]? = some (.lockWait c l) → ∃ k, w < k ∧ k < n ∧
         (run[k]? = some .crash ∨ ∃ r, run[k]? = some (.lockAcquire c l r)) := by
@@ -96,7 +98,7 @@ theorem ticket_none_between (dom : Ctx → Domain) (run : Run) (c : Ctx) (l : Lo
           some (((State.empty dom dR).after (run.take w)).nextTicket l) := ticket_upd_hit _ c l _
       rw [hz] at h
       cases h
-    · rcases apply_ticket ((State.empty dom dR).after (run.take n)) run[n] c l with h1 | ⟨hwt, h2⟩ | ⟨rank, ha, _⟩ | hcr
+    · rcases apply_ticket ((State.empty dom dR).after (run.take n)) run[n] (fun snap heq => hres snap (heq ▸ List.getElem_mem hnl)) c l with h1 | ⟨hwt, h2⟩ | ⟨rank, ha, _⟩ | hcr
       · rw [h1] at h
         obtain ⟨k, hk1, hk2, hk⟩ := ih (by omega) h w (by omega) hrw
         exact ⟨k, hk1, by omega, hk⟩
