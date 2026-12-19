@@ -77,6 +77,7 @@ theorem endsHistInv_preserved {M : CodeModel} {os : S.Os} {hw : S.SHw}
     cases hosf : os.freshRandom with
     | false =>
       simp only [S.drawSF, hosf] at hw2
+      cases hw2
     | true =>
       simp only [S.drawSF, hosf] at hw2
       exact hd ws hw2
