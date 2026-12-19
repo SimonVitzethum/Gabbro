@@ -270,9 +270,19 @@ theorem simInv_spec {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain}
     (hend : u.ref.ended c = false) (href : u'.ref = (Step.spec c pc n (hw.timingCell (u.ref.dom c)) w sc ds).apply u.ref) (hctl : u'.ctl c = u.ctl c)
     (hfc : pc = (u.ctl c).pc)
     (hbound : n ≤ hw.specWindow)
-    (htr : Transient code hw u.ref c u.wallTimeline [] [] n { u.ctl c with pc := pc } (u.uarch (hw.timingCell (u.ref.dom c))) w ds sc)
+    (htr : Transient code hw u.ref c u.wallTimeline [] [] n { u.ctl c with pc := pc } (u.uarch (hw.timingCell (u.ref.dom c))) w ds sc ∨
+      (hw.stableHw = false ∧ hw.specBarrier = false ∧ hw.specFollowsCode = false ∧
+        hw.bufferSampling = true ∧ hw.storeBypass = true ∧ Transient code
+        { hw with specBarrier := false, specFollowsCode := false, bufferSampling := true, storeBypass := true }
+        u.ref c u.wallTimeline [] [] n { u.ctl c with pc := pc } (u.uarch (hw.timingCell (u.ref.dom c))) w ds sc))
     (htime : TimeInv dom dR run τ u)
     (h : SimInv code hw dom dR run c τ u) : SimInv code hw dom dR run c (τ + 1) u' := by
+  have htr : Transient code hw u.ref c u.wallTimeline [] [] n { u.ctl c with pc := pc } (u.uarch (hw.timingCell (u.ref.dom c))) w ds sc := by
+    rcases htr with htr | ⟨-, hsb, hsfc, hbs, hsbp, htr⟩
+    · exact htr
+    · have hw'eq : ({ hw with specBarrier := false, specFollowsCode := false, bufferSampling := true, storeBypass := true } : Hw) = hw := by
+        cases hw <;> simp_all
+      rwa [hw'eq] at htr
   have he : (readX dom dR run).event τ = some (.spec c pc n (hw.timingCell (u.ref.dom c)) w sc ds) := by
     show (readRun (State.empty dom dR) [] run)[τ]? = _
     rw [readRun_get _ run τ hτl, hrun]
