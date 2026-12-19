@@ -39,28 +39,50 @@ theorem cellLabel_read {dom : Ctx → Domain} {run : Run} {τ : Nat} (hτ : τ �
       rw [hgen]
       exact hev
   intro lb hlb
-  rcases hlb with ⟨a, size, owner, kind, purpose, st, ⟨c₁, d₁, y₁, shp₁, ha⟩, -, -⟩ | ⟨hnone, _⟩
-  · have ha' : (readX dom dR run).event a =
-        some (.alloc c₁ via.loc size cell.gen owner lb kind purpose d₁ y₁ shp₁) := by
-      rw [← hgen]
-      exact ha
-    by_cases hna : a = n
-    · subst hna
-      rcases hev with hev | ⟨cv, hev⟩
-      · have hn : (readX dom dR run).event a =
-            some (.alloc c' via.loc cell.size cell.gen o cell.label k p du cell.layout shp) := hev
-        rw [hn] at ha'
-        cases ha'
-        rfl
-      · have hn : (readX dom dR run).event a =
-            some (.allocFresh c' via.loc cell.size cell.gen o cell.label k p du cell.layout shp cv) := hev
-        rw [hn] at ha'
-        cases ha'
-    · rcases hev with hev | ⟨cv, hev⟩
-      · exact (reading_freshGen _ run dom a n _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-          (fun _ => 0) (fun _ => 0) hna (Or.inl ha') (Or.inl hev)).elim
-      · exact (reading_freshGen _ run dom a n _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-          (fun _ => 0) cv hna (Or.inl ha') (Or.inr hev)).elim
+  rcases hlb with ⟨a, size, owner, kind, purpose, st, hcr, -, -⟩ | ⟨hnone, -⟩
+  · rcases hcr with ⟨c₁, d₁, y₁, shp₁, ha⟩ | ⟨c₁, d₁, y₁, shp₁, cv₁, ha⟩
+    · have ha' : (readX dom dR run).event a =
+          some (.alloc c₁ via.loc size cell.gen owner lb kind purpose d₁ y₁ shp₁) := by
+        rw [← hgen]
+        exact ha
+      by_cases hna : a = n
+      · subst hna
+        rcases hev with hev | ⟨cv, hev⟩
+        · have hn : (readX dom dR run).event a =
+              some (.alloc c' via.loc cell.size cell.gen o cell.label k p du cell.layout shp) := hev
+          rw [hn] at ha'
+          cases ha'
+          rfl
+        · have hn : (readX dom dR run).event a =
+              some (.allocFresh c' via.loc cell.size cell.gen o cell.label k p du cell.layout shp cv) := hev
+          rw [hn] at ha'
+          cases ha'
+      · rcases hev with hev | ⟨cv, hev⟩
+        · exact (reading_freshGen _ run dom a n _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+            (fun _ => 0) (fun _ => 0) hna (Or.inl ha') (Or.inl hev)).elim
+        · exact (reading_freshGen _ run dom a n _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+            (fun _ => 0) cv hna (Or.inl ha') (Or.inr hev)).elim
+    · have ha' : (readX dom dR run).event a =
+          some (.allocFresh c₁ via.loc size cell.gen owner lb kind purpose d₁ y₁ shp₁ cv₁) := by
+        rw [← hgen]
+        exact ha
+      by_cases hna : a = n
+      · subst hna
+        rcases hev with hev | ⟨cv, hev⟩
+        · have hn : (readX dom dR run).event a =
+              some (.alloc c' via.loc cell.size cell.gen o cell.label k p du cell.layout shp) := hev
+          rw [hn] at ha'
+          cases ha'
+        · have hn : (readX dom dR run).event a =
+              some (.allocFresh c' via.loc cell.size cell.gen o cell.label k p du cell.layout shp cv) := hev
+          rw [hn] at ha'
+          cases ha'
+          rfl
+      · rcases hev with hev | ⟨cv, hev⟩
+        · exact (reading_freshGen _ run dom a n _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+            cv₁ (fun _ => 0) hna (Or.inr ha') (Or.inl hev)).elim
+        · exact (reading_freshGen _ run dom a n _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+            cv₁ cv hna (Or.inr ha') (Or.inr hev)).elim
   · exact (hnone n cell.size o cell.label k p cell.state ⟨hCreated, by
       show (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).cellsAt τ via.loc =
         some (cell.size, via.gen, cell.state)
