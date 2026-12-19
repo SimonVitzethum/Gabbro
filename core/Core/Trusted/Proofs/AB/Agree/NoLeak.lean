@@ -71,7 +71,7 @@ theorem agree_noLeak {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
     rw [hri'] at hleak
     simp only [leakFreeAt] at hleak
     exact noLeak_locks hR hri rfl rfl hleak.2.1 hleak.2.2 l r
-  · intro i c d h he hh hprog
+  · intro i c d h shp he hh hprog
     have hri : run[i]? = some (.switchDomain c d shp) := by
       obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
       rw [List.getElem?_eq_getElem hk]
@@ -101,7 +101,7 @@ theorem agree_noLeak {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
     exact noLeak_cell hR he rfl rfl hri hnend hleak.1
       (fun f cap e hcap he2 hl hg hf => hR.guar.raceFree.2.2.2.2 i f c d cap e hri hcap he2 hl hg hf)
       h hh hprog
-  · intro i c d l r hev
+  · intro i c d l r shp hev
     have hri : run[i]? = some (.switchDomain c d shp) := by
       obtain ⟨hk, hs⟩ := reading_at (hev : (readRun (State.empty dom dR) [] run)[i]? = _)
       rw [List.getElem?_eq_getElem hk]
@@ -119,7 +119,7 @@ theorem agree_noLeak {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
     rw [hri'] at hleak
     simp only [leakFreeAt] at hleak
     exact noLeak_locks hR hri rfl rfl hleak.2.1 hleak.2.2 l r
-  · intro i c₀ c hs l r hev
+  · intro i c₀ c hs l r shp hev
     have hri : run[i]? = some (.preempt c₀ c shp) := by
       obtain ⟨hk, hst⟩ := reading_at (hev : (readRun (State.empty dom dR) [] run)[i]? = _)
       rw [List.getElem?_eq_getElem hk]
