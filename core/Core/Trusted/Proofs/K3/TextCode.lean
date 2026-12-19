@@ -242,7 +242,7 @@ theorem lineReads_jump_of {text : String} {fs : List LineForm} {sizes : List Nat
     (h : ((placed text)[addrIn sizes t]?.bind Prod.fst).isSome = true) :
     lineReads text fs sizes i (.atom (.jump t)) = true := by
   dsimp only [lineReads, lineFragment, fragSuccsOkFrom, elaborateStmt, Stmt.relocate,
-    Instr.succs]
+    Instr.succs, Option.elim]
   simp only [List.all_cons, List.all_nil, Bool.and_true]
   exact h
 
@@ -262,7 +262,7 @@ theorem p0_lineReads : ∀ i f, (lineForms p0)[i]? = some f → i < headerLen p0
       have h3addr : addrIn [1, 1, 1, 1, 1] 3 = 3 := rfl
       have h4addr : addrIn [1, 1, 1, 1, 1] 4 = 4 := rfl
       dsimp only [lineReads, lineFragment, fragSuccsOkFrom, p0Send, Stmt.relocate,
-        elaborateStmt, elaborateOperand, Instr.succs]
+        elaborateStmt, elaborateOperand, Instr.succs, Option.elim, Option.map]
       simp only [p0_sizes, h3addr, h4addr, List.all_cons, List.all_nil, Bool.and_true,
         p0_placed, List.getElem?_cons_succ, List.getElem?_cons_zero, Option.bind_some,
         Option.isSome_some]
