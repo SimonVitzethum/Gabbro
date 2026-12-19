@@ -29,11 +29,11 @@ theorem occursAtCrypto : occursX.event 16 = some (.crypto 0 occursHkey none 5 no
 
 theorem occursAtProtect : occursX.event 18 = some (.protect 0 occursHp) := rfl
 
-theorem occursAtQuarantine : occursX.event 19 = some (.quarantine 0 occursHq shp) := rfl
+theorem occursAtQuarantine : occursX.event 19 = some (.quarantine 0 occursHq 0) := rfl
 
 theorem occursAtFree : occursX.event 20 = some (.free 0 occursHf 0 0) := rfl
 
-theorem occursAtRevoke : occursX.event 21 = some (.revoke 0 occursHr shp) := rfl
+theorem occursAtRevoke : occursX.event 21 = some (.revoke 0 occursHr 0) := rfl
 
 theorem occursAtSend : occursX.event 23 = some (.send 0 ⟨0, 0, 0⟩ 0 false none) := rfl
 
@@ -43,13 +43,13 @@ theorem occursAtSpawn : occursX.event 25 = some (.spawn 0 1 0) := rfl
 
 theorem occursAtRecv : occursX.event 26 = some (.recv 0 ⟨11, 0, 0⟩) := rfl
 
-theorem occursAtEndCtx : occursX.event 27 = some (.endCtx 2 shp) := rfl
+theorem occursAtEndCtx : occursX.event 27 = some (.endCtx 2 0) := rfl
 
 theorem occursAtJoin : occursX.event 28 = some (.join 0 2) := rfl
 
-theorem occursAtEndCtx99 : occursX.event 29 = some (.endCtx 99 shp) := rfl
+theorem occursAtEndCtx99 : occursX.event 29 = some (.endCtx 99 0) := rfl
 
-theorem occursAtSwitchDomain : occursX.event 49 = some (.switchDomain 0 1 shp) := rfl
+theorem occursAtSwitchDomain : occursX.event 49 = some (.switchDomain 0 1 0) := rfl
 
 theorem occursAtClockRead : occursX.event 31 = some (.clockRead 0 0) := rfl
 
@@ -76,7 +76,7 @@ theorem occursAtWriteBack : occursX.event 53 = some (.writeBack 1000) := rfl
 
 theorem occursAtGlitch : occursX.event 54 = some (.glitch 0 0 0 0 ⟨0, 0, false⟩) := rfl
 
-theorem occursAtPreempt : occursX.event 55 = some (.preempt 0 1 shp []) := rfl
+theorem occursAtPreempt : occursX.event 55 = some (.preempt 0 1 [] 0) := rfl
 
 /-- The events of the allocation-failure witness run: one failed allocation. -/
 def evsAF : List Ev := [.allocFail 0 1 0 .data 0 0 (fun _ => none) false]
@@ -361,7 +361,7 @@ theorem consistent_single_dev (e0 : Ev)
     · intro i c key nl v purpose algo dur nf hev
       exact (hcontra hev (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr | exact rfl))).elim
     · intro f g base gen hf _
-      rcases hf with ⟨c, h, d, shp, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ <;>
+      rcases hf with ⟨c, h, d, shp, heq, _, _⟩ | ⟨c, h, _, heq, _, _⟩ | ⟨c, h, _, heq, _, _⟩ <;>
         exact (hcontra heq (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr | exact rfl))).elim
     · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 p2 h1 _
       obtain ⟨c, dur, ly, shp, heq⟩ := h1
