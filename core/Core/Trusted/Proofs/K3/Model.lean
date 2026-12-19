@@ -156,7 +156,7 @@ theorem p0_code_instr : ∀ pc, (M0.code p0).instr pc =
     have h := M1.elaborateText_printTextOf_instr (ds := p0D) (ss := p0Stmts)
       p0Stmts_textOk p0_ne (i := 1) (s := .jump p0D.length)
       (by simp only [p0Stmts, List.getElem?_cons_succ, List.getElem?_cons_zero])
-    simpa only [Nat.add_zero, p0] using h
+    simpa only [Nat.add_zero, p0, elaborateStmt, elaborateOperand, Option.map_none] using h
   · simp only [h0, h1, ↓reduceIte, elaborateText, p0_placed]
     have hnone : ((List.range (p0D.length + p0Stmts.length)).map
         (fun j => if j < p0D.length then ((none, none) : Option Instr × Option Nat)
