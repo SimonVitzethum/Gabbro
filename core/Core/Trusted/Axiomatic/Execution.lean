@@ -149,6 +149,17 @@ def Execution.StaleBefore (x : Execution) (hw : Hw) (c : Ctx) (h : Handle) (i : 
     (∀ k, r < k → k < i → x.event k ≠ some .crash) ∧
     ((∃ c' h', x.event r = some (.revoke c' h')) → hw.iommuFlushOnRevoke = false)
 
+/-- The device write `e` through handle `h` at `w` is the newest unconsumed device write at `l`
+    before `u`: it writes `l`, no later writing device write at `l` intervenes, and no drain of
+    `l` and no crash between it and `u` consumed or forgot it (the propositional form of the
+    queue discipline `drainedAt` computes). -/
+def newestDevWriteAt (evs : List Ev) (l w u : Nat) (h : Handle) (e : Event) : Prop :=
+  evs[w]? = some (.devWrite h e) ∧ e.kind.writes = true ∧ e.loc = l ∧ w < u ∧
+  (∀ w' h' e', w < w' → w' < u → evs[w']? = some (.devWrite h' e') →
+    e'.kind.writes = true → e'.loc ≠ l) ∧
+  (∀ k, w < k → k < u → evs[k]? ≠ some (.drainDev l)) ∧
+  ∀ k, w < k → k < u → evs[k]? ≠ some .crash
+
 /-- Event `i` writes the location `l`. A drain writes `l` only through the newest queued device
     write at `l` before it that no earlier drain of `l` and no crash has consumed or forgotten
     (as A's queue: a drain takes the newest pending write at its word, drops every pending write
