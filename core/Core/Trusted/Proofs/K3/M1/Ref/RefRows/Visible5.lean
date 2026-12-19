@@ -28,7 +28,7 @@ def v19 : String := printTextOf v19D [Stmt.stop]
 theorem v19D_declPrintable : ∀ d ∈ v19D, DeclPrintable d := by
   intro d hd
   simp only [v19D, List.mem_cons, List.not_mem_nil, or_false] at hd
-  rcases hd with rfl | rfl <;> exact True.intro
+  rcases hd with rfl | rfl | rfl <;> exact True.intro
 
 theorem v19_ne : v19D.length + [Stmt.stop].length ≠ 0 := stop_ne
 
@@ -64,6 +64,13 @@ theorem v19_decl_decls : DeclsWellFormed v19 := by
         | exact Iff.rfl
         | (simp only [domain_eq_nat]; omega)
         | (refine ⟨?_, ?_⟩ <;> (repeat intro) <;> omega)
+        | (exfalso
+           simp_all only [hof, v19D, List.mem_cons, List.mem_singleton,
+             List.not_mem_nil, or_false, false_or, exists_false, and_true, true_and,
+             and_false, false_and, reduceCtorEq, eq_self_iff_true,
+             DeclLine.row.injEq, DeclLine.outside.injEq, DeclLine.session.injEq,
+             List.length_cons, List.length_nil, List.sum_cons, List.sum_nil, List.mem_map,
+             Option.some.injEq, exists_eq_left, exists_eq_right])
         | (intro w hw
            simp only [List.mem_cons, List.not_mem_nil, or_false, eq_self_iff_true] at hw
            rcases hw with rfl | rfl <;> omega))
@@ -144,7 +151,7 @@ theorem v19_not_mem_L : v19 ∉ L := by
 
 /-- A text without row `19` is refused, with every other forced row present: `v19` selects rows
     `7`, `3` and `18`, is well formed, and triggers nothing. -/
-theorem visible_row18_refuted :
+theorem visible_row19_refuted :
     ∃ p, ¬ M1.accepts p ∧ WellFormedText p ∧ 19 ∉ rowsOfText p ∧
       7 ∈ rowsOfText p ∧
       18 ∈ rowsOfText p ∧
@@ -249,7 +256,7 @@ def v20 : String := printTextOf v20D [Stmt.stop]
 theorem v20D_declPrintable : ∀ d ∈ v20D, DeclPrintable d := by
   intro d hd
   simp only [v20D, List.mem_cons, List.not_mem_nil, or_false] at hd
-  rcases hd with rfl | rfl <;> exact True.intro
+  rcases hd with rfl | rfl | rfl | rfl | rfl <;> exact True.intro
 
 theorem v20_ne : v20D.length + [Stmt.stop].length ≠ 0 := stop_ne
 
@@ -364,7 +371,7 @@ theorem v20_not_mem_L : v20 ∉ L := by
 
 /-- A text declaring a session without row `20` is refused, with every other forced row present:
     `v20` declares a session on channel `0` and selects rows `7`, `3`, `18` and `19`. -/
-theorem visible_row18_refuted :
+theorem visible_row20_refuted :
     ∃ p, ¬ M1.accepts p ∧ WellFormedText p ∧
       (∃ ch q side ts, (M1.decl p).session ch = some (q, side, ts)) ∧
       20 ∉ rowsOfText p ∧
