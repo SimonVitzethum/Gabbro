@@ -369,7 +369,7 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
       exact freshFree_append_allocFresh ih1 ih2 hvis hcov hdurS herase
     | access c via ev authBy dstep =>
       exact freshFree_append_access ih1 ih2 hvis hcov hdurS herase
-    | devWrite c via ev => exact freshFree_append_devWrite ih1 ih2 herase
+    | devWrite c via ev => exact freshFree_append_devWrite ih1 ih2 herase hmsr
     | drainDev l0 => exact freshFree_append_drainDev ih1 ih2 herase
     | erase c via => exact freshFree_append_erase ih1 ih2 herase hfres hmsr
     | fault l0 v => exact freshFree_append_fault ih1 ih2 herase

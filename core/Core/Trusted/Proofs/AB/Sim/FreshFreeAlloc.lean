@@ -327,9 +327,9 @@ theorem freshFree_append_allocFresh {dom : Ctx → Domain} {dur : Option (Nat ×
           have hb2' : l < base + size := hb2
           refine Or.inl ⟨l - base, ?_, ?_⟩
           · show l - base < size
-            omega
+            exact Nat.sub_lt_left_of_lt_add hb1' hb2'
           · show base + (l - base) = l
-            omega
+            exact Nat.add_sub_cancel' hb1'
 
   ·
     simp only [Step.apply, PendingAt, readStep, hevlen, reduceCtorEq, hpt]
