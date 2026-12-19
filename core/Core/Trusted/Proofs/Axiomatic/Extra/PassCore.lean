@@ -217,7 +217,13 @@ theorem xShB_controlFlow :
 
 /-- The unheld share run keeps cryptographic hygiene, secrets and budgets. -/
 theorem xShB_rest : CryptoHygiene xShB ∧ (∀ o : Gabbro.Core.Ref.Ctx → Bool, Erasure xShB o) ∧ BudgetsMet xShB (fun _ => some 0) := by
-  refine ⟨⟨?_, ?_, ?_, ?_, CryptoHygiene.wrapClauses_of_noWrap ?_⟩, ?_, ?_⟩
+  have hnw : ∀ i c key dest, xShB.event i ≠ some (.wrap c key dest) := by
+    intro i c key dest hi
+    rcases xShB_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  refine ⟨⟨?_, ?_, ?_, ?_, (CryptoHygiene.wrapClauses_of_noWrap hnw).1,
+    (CryptoHygiene.wrapClauses_of_noWrap hnw).2.1,
+    ⟨(CryptoHygiene.wrapClauses_of_noWrap hnw).2.2,
+      fun i hi => by rcases xShB_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq⟩⟩, ?_, ?_⟩
   · intro i h e a d hi
     rcases xShB_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c key nonce purpose algo d nf hi
@@ -228,8 +234,6 @@ theorem xShB_rest : CryptoHygiene xShB ∧ (∀ o : Gabbro.Core.Ref.Ctx → Bool
     constructor <;> intro n size owner label purpose hc
     · rcases xShB_cases i _ hct with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     · rcases xShB_cases i _ hct with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · intro i c key dest hi
-    rcases xShB_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro o
     refine ⟨fun i c d' hi => ?_, fun i c d' hi => ?_⟩ <;>
       rcases xShB_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
