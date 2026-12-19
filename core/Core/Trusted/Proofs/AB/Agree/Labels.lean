@@ -143,7 +143,7 @@ theorem agree_grantRuns {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
         rw [after_succ _ run hel, hre]
         show (if d = d then true else _) = true
         rw [if_pos rfl]
-    obtain ⟨k, h1, h2, h3⟩ := crash_between_of_ended hended (i - (e + 1)) (by omega)
+    obtain ⟨k, h1, h2, h3⟩ := crash_between_of_ended (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) hended (i - (e + 1)) (by omega)
       (by rw [show e + 1 + (i - (e + 1)) = i by omega]; exact hend)
     refine ⟨k, by omega, by omega, ?_⟩
     show (readRun (State.empty dom dR) [] run)[k]? = some .crash
@@ -240,7 +240,7 @@ theorem agree_outsideCleared {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
           rw [after_succ _ run hel, hre]
           show (if d = d then true else _) = true
           rw [if_pos rfl]
-      obtain ⟨k, h1, h2, h3⟩ := crash_between_of_ended hended (i - (e + 1)) (by omega)
+      obtain ⟨k, h1, h2, h3⟩ := crash_between_of_ended (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) hended (i - (e + 1)) (by omega)
         (by rw [show e + 1 + (i - (e + 1)) = i by omega]; exact hend)
       refine ⟨k, by omega, by omega, ?_⟩
       show (readRun (State.empty dom dR) [] run)[k]? = some .crash

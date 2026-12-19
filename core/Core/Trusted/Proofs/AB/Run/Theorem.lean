@@ -259,7 +259,7 @@ theorem reading_preempted {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : 
     cases he : ((State.empty dom dR).after (run.take p.1)).ended c with
     | true => rfl
     | false =>
-      obtain ⟨k, h1, h2, h3⟩ := crash_between_of_ended hin (p.1 - (j + 1)) (by omega)
+      obtain ⟨k, h1, h2, h3⟩ := crash_between_of_ended (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) hin (p.1 - (j + 1)) (by omega)
         (by rw [show j + 1 + (p.1 - (j + 1)) = p.1 by omega]; exact he)
       exact (hcr ⟨k, by omega, by omega, (crash_reading (dR := dR) (dom := dom)).mp h3⟩).elim
   have hstayF : c ∈ ((State.empty dom dR).after (run.take p.1)).forced := by

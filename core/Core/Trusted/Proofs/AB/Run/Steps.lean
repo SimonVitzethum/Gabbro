@@ -44,7 +44,7 @@ theorem domainAt_run {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
     (he : (readX dom dR run).event τ = some e) (hctx : e.ctx = c) (hhw : e.ofHw = false)
     (hst : u.ref.started c = true) : (readX dom dR run).DomainAt c τ (u.ref.dom c) := by
   rw [hu] at hst ⊢
-  exact domainAt_of hR.origin hR.guar.confinement hR.guar.outsideCleared hR.guar.faithful he hctx hhw hst
+  exact domainAt_of hR.origin hR.guar.confinement hR.guar.outsideCleared hR.guar.faithful (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) he hctx hhw hst
 
 /-- Every tick of the reading lies in the domain A charges it to. -/
 theorem tickDom_domainAt {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
@@ -120,7 +120,7 @@ theorem simInv_silent {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
   · have hx' := hx
     rw [hu] at hx'
     obtain ⟨t', hs, hrel'⟩ := sim_silent hx' (hrel.atJoin code) (takeFacts_of hR (Nat.le_of_lt hτl0) hev)
-      (heldList_read dom dom run c (Nat.le_of_lt hτl0)) (shapeLab_after_take τ (Nat.le_of_lt hτl0))
+      (heldList_read dom dom run c (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (Nat.le_of_lt hτl0)) (shapeLab_after_take τ (Nat.le_of_lt hτl0))
     have hup1 := Upto.silent (u.ref.dom c) (u.uarch (hw.timingCell (u.ref.dom c))) hup hown
       (by rw [← hrel.pc]; exact hins) (by rw [hev]; exact hs) (by rw [hev]; exact hdm)
     have hup2 := Upto.tick hup1 rfl rfl (htime.1 _) hτs (by

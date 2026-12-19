@@ -189,7 +189,7 @@ theorem holds_to_held {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
         show (upd _ c true) c = true
         unfold upd
         rw [if_pos rfl]
-      obtain ⟨m, hm1, hm2, hm3⟩ := crash_between_of_ended hin (i - (k + 1)) (by omega)
+      obtain ⟨m, hm1, hm2, hm3⟩ := crash_between_of_ended (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) hin (i - (k + 1)) (by omega)
         (by rw [show k + 1 + (i - (k + 1)) = i by omega]; exact hnend)
       have hcr := (crash_reading (dR := dR) (dom := dom)).mp hm3
       exact hnl m (hb_to_crash (by omega) hsr hcr) (hb_from_crash (by omega) hcr hir)
