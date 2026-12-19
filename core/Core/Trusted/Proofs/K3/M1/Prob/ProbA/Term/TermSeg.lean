@@ -114,10 +114,10 @@ theorem termSegInv_act {u0 : CSys} {h0 : List Choice} {hw : Hw} (hf : hw.faults 
       cases hendNew
     · intro ch' hmem x y vv' d' cell' w' rd' shp hcon
       rcases List.mem_append.mp hmem with hmem | hmem
-      · exact hnoPre ch' hmem x y vv' d' cell' w' rd' hcon
+      · exact hnoPre ch' hmem x y vv' d' cell' w' rd' shp hcon
       · simp only [List.mem_singleton] at hmem
         subst hmem
-        exact hpre x y vv' d' cell' w' rd' hcon
+        exact hpre x y vv' d' cell' w' rd' shp hcon
   · -- const `5 → 6`
     have hvended : v.ref.ended 0 = false :=
       (hact.2.2.2.2.2 (by omega)).trans hendP
@@ -134,10 +134,10 @@ theorem termSegInv_act {u0 : CSys} {h0 : List Choice} {hw : Hw} (hf : hw.faults 
       cases hendNew
     · intro ch' hmem x y vv' d' cell' w' rd' shp hcon
       rcases List.mem_append.mp hmem with hmem | hmem
-      · exact hnoPre ch' hmem x y vv' d' cell' w' rd' hcon
+      · exact hnoPre ch' hmem x y vv' d' cell' w' rd' shp hcon
       · simp only [List.mem_singleton] at hmem
         subst hmem
-        exact hpre x y vv' d' cell' w' rd' hcon
+        exact hpre x y vv' d' cell' w' rd' shp hcon
   · -- const `6 → 7`
     have hvended : v.ref.ended 0 = false :=
       (hact.2.2.2.2.2 (by omega)).trans hendP
@@ -156,10 +156,10 @@ theorem termSegInv_act {u0 : CSys} {h0 : List Choice} {hw : Hw} (hf : hw.faults 
       cases hendNew
     · intro ch' hmem x y vv' d' cell' w' rd' shp hcon
       rcases List.mem_append.mp hmem with hmem | hmem
-      · exact hnoPre ch' hmem x y vv' d' cell' w' rd' hcon
+      · exact hnoPre ch' hmem x y vv' d' cell' w' rd' shp hcon
       · simp only [List.mem_singleton] at hmem
         subst hmem
-        exact hpre x y vv' d' cell' w' rd' hcon
+        exact hpre x y vv' d' cell' w' rd' shp hcon
   · -- take `7 → 8`
     have hvended : v.ref.ended 0 = false :=
       (hact.2.2.2.2.2 (by omega)).trans hendP
@@ -181,10 +181,10 @@ theorem termSegInv_act {u0 : CSys} {h0 : List Choice} {hw : Hw} (hf : hw.faults 
       cases hendNew
     · intro ch' hmem x y vv' d' cell' w' rd' shp hcon
       rcases List.mem_append.mp hmem with hmem | hmem
-      · exact hnoPre ch' hmem x y vv' d' cell' w' rd' hcon
+      · exact hnoPre ch' hmem x y vv' d' cell' w' rd' shp hcon
       · simp only [List.mem_singleton] at hmem
         subst hmem
-        exact hpre x y vv' d' cell' w' rd' hcon
+        exact hpre x y vv' d' cell' w' rd' shp hcon
   · -- msgPayload `8 → 9`
     have hvended : v.ref.ended 0 = false :=
       (hact.2.2.2.2.2 (by omega)).trans hendP
@@ -206,10 +206,10 @@ theorem termSegInv_act {u0 : CSys} {h0 : List Choice} {hw : Hw} (hf : hw.faults 
       cases hendNew
     · intro ch' hmem x y vv' d' cell' w' rd' shp hcon
       rcases List.mem_append.mp hmem with hmem | hmem
-      · exact hnoPre ch' hmem x y vv' d' cell' w' rd' hcon
+      · exact hnoPre ch' hmem x y vv' d' cell' w' rd' shp hcon
       · simp only [List.mem_singleton] at hmem
         subst hmem
-        exact hpre x y vv' d' cell' w' rd' hcon
+        exact hpre x y vv' d' cell' w' rd' shp hcon
   · -- branch `9 → 10` or `13`
     have hvended : v.ref.ended 0 = false :=
       (hact.2.2.2.2.2 (by omega)).trans hendP
@@ -237,10 +237,10 @@ theorem termSegInv_act {u0 : CSys} {h0 : List Choice} {hw : Hw} (hf : hw.faults 
       cases hendNew
     · intro ch' hmem x y vv' d' cell' w' rd' shp hcon
       rcases List.mem_append.mp hmem with hmem | hmem
-      · exact hnoPre ch' hmem x y vv' d' cell' w' rd' hcon
+      · exact hnoPre ch' hmem x y vv' d' cell' w' rd' shp hcon
       · simp only [List.mem_singleton] at hmem
         subst hmem
-        exact hpre x y vv' d' cell' w' rd' hcon
+        exact hpre x y vv' d' cell' w' rd' shp hcon
   · -- add `10 → 11`
     have hvended : v.ref.ended 0 = false :=
       (hact.2.2.2.2.2 (by omega)).trans hendP
@@ -276,10 +276,10 @@ theorem termSegInv_act {u0 : CSys} {h0 : List Choice} {hw : Hw} (hf : hw.faults 
       cases hendNew
     · intro ch' hmem x y vv' d' cell' w' rd' shp hcon
       rcases List.mem_append.mp hmem with hmem | hmem
-      · exact hnoPre ch' hmem x y vv' d' cell' w' rd' hcon
+      · exact hnoPre ch' hmem x y vv' d' cell' w' rd' shp hcon
       · simp only [List.mem_singleton] at hmem
         subst hmem
-        exact hpre x y vv' d' cell' w' rd' hcon
+        exact hpre x y vv' d' cell' w' rd' shp hcon
   · -- sub `11 → 12`
     have hvended : v.ref.ended 0 = false :=
       (hact.2.2.2.2.2 (by omega)).trans hendP
@@ -301,10 +301,10 @@ theorem termSegInv_act {u0 : CSys} {h0 : List Choice} {hw : Hw} (hf : hw.faults 
       cases hendNew
     · intro ch' hmem x y vv' d' cell' w' rd' shp hcon
       rcases List.mem_append.mp hmem with hmem | hmem
-      · exact hnoPre ch' hmem x y vv' d' cell' w' rd' hcon
+      · exact hnoPre ch' hmem x y vv' d' cell' w' rd' shp hcon
       · simp only [List.mem_singleton] at hmem
         subst hmem
-        exact hpre x y vv' d' cell' w' rd' hcon
+        exact hpre x y vv' d' cell' w' rd' shp hcon
   · -- branch `12 → 13` or `7`
     have hvended : v.ref.ended 0 = false :=
       (hact.2.2.2.2.2 (by omega)).trans hendP
@@ -334,10 +334,10 @@ theorem termSegInv_act {u0 : CSys} {h0 : List Choice} {hw : Hw} (hf : hw.faults 
       cases hendNew
     · intro ch' hmem x y vv' d' cell' w' rd' shp hcon
       rcases List.mem_append.mp hmem with hmem | hmem
-      · exact hnoPre ch' hmem x y vv' d' cell' w' rd' hcon
+      · exact hnoPre ch' hmem x y vv' d' cell' w' rd' shp hcon
       · simp only [List.mem_singleton] at hmem
         subst hmem
-        exact hpre x y vv' d' cell' w' rd' hcon
+        exact hpre x y vv' d' cell' w' rd' shp hcon
   · -- stop `13`, not ended: the end witness is this step
     have hvendedT : v.ref.ended 0 = true := hact.2.2.2.2.1 hpc
     have hrem : termRem v + 1 ≤ termRem (lastState u0 h0) := by
@@ -363,10 +363,10 @@ theorem termSegInv_act {u0 : CSys} {h0 : List Choice} {hw : Hw} (hf : hw.faults 
         exact ⟨_, List.mem_append_right _ (List.mem_singleton_self _), _, _, _, _, _, _, rfl⟩
     · intro ch' hmem x y vv' d' cell' w' rd' shp hcon
       rcases List.mem_append.mp hmem with hmem | hmem
-      · exact hnoPre ch' hmem x y vv' d' cell' w' rd' hcon
+      · exact hnoPre ch' hmem x y vv' d' cell' w' rd' shp hcon
       · simp only [List.mem_singleton] at hmem
         subst hmem
-        exact hpre x y vv' d' cell' w' rd' hcon
+        exact hpre x y vv' d' cell' w' rd' shp hcon
   · -- ended at `13`: no acting step
     have hbad := hact.2.1
     rw [hendP] at hbad
