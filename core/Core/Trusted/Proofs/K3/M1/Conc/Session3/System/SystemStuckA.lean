@@ -281,6 +281,70 @@ theorem sess_send_after {M : CodeModel} {txt : String}
       sess_act_send_form F hf hc (hinv_all m4) hstep4 hlab4 hpcD
     exact ⟨m4, vv5, d4, cell4, w4, by omega, by rw [hlab4, hr4, hvv4, hrd4]⟩
 
+/-- The first step at or after `lo` at which `f` reaches at most `thr`, from any such step. -/
+theorem exists_first_ge {f : Nat → Nat} {thr lo : Nat} :
+    ∀ s, lo ≤ s → f s ≤ thr →
+    ∃ s0, lo ≤ s0 ∧ f s0 ≤ thr ∧ ∀ s', lo ≤ s' → s' < s0 → thr < f s' := by
+  intro s
+  induction s using Nat.strong_induction_on with
+  | _ s ih =>
+    intro hs1 hsle
+    by_cases hmin : ∀ s', lo ≤ s' → s' < s → thr < f s'
+    · exact ⟨s, hs1, hsle, hmin⟩
+    · push_neg at hmin
+      obtain ⟨s', hs'1, hs'lt, hs'le⟩ := hmin
+      exact ih s' hs'lt hs'1 hs'le
+
+/-- A session send step appends exactly its own entry: the count of that entry grows by one. -/
+theorem sess_send_count_succ {M : CodeModel} {hs : Nat → Hw}
+    {u : (Nat → CSys) × Buffer} {e : Nat → Option CEv} {v : (Nat → CSys) × Buffer}
+    {q p vv d cell w : Nat}
+    (hst : SysStep (fun k => M.code (sessPair.getD k "")) (fun k => M.decl (sessPair.getD k ""))
+      hs 2 sessWiring u e v)
+    (hdelm : deliver (sessWiring.out q) (e q) = some (p, 0, ⟨0, 0, vv⟩))
+    (hlabm : e q = some (.act 0 (some (.send 0 ⟨0, 0, vv⟩ 0 false none)) true d cell w false)) :
+    v.2.count (q, p, 0, ⟨0, 0, vv⟩) = u.2.count (q, p, 0, ⟨0, 0, vv⟩) + 1 := by
+  cases hst
+  case sendIns kk jj e0 v0 c0 m0 _ _ _ hdel =>
+    by_cases hkk : q = kk
+    · simp only [only, hkk, ↓reduceIte] at hlabm hdelm
+      rw [hdel] at hdelm
+      simp only [Option.some.injEq, Prod.mk.injEq] at hdelm
+      obtain ⟨hjp, hc0, hmmsg⟩ := hdelm
+      subst hc0
+      subst hmmsg
+      subst hjp
+      rw [hkk, List.count_append]
+      simp only [List.count_cons, List.count_nil, ↓reduceIte, Nat.add_zero,
+        beq_self_eq_true]
+    · simp only [only, hkk, ↓reduceIte] at hlabm
+      cases hlabm
+  case solo kk e0 v0 _ _ hdel _ =>
+    by_cases hkk : q = kk
+    · simp only [only, hkk, ↓reduceIte] at hlabm hdelm
+      rw [hdel] at hdelm
+      cases hdelm
+    · simp only [only, hkk, ↓reduceIte] at hlabm
+      cases hlabm
+  case deliverBuf _ jj c0 m0 v0 _ _ _ _ _ _ =>
+    by_cases hkk : q = jj
+    · simp only [only, hkk, ↓reduceIte, Option.some.injEq] at hlabm
+      cases hlabm
+    · simp only [only, hkk, ↓reduceIte] at hlabm
+      cases hlabm
+  case dup _ _ _ =>
+    simp only [] at hlabm
+    cases hlabm
+  case dropBuf _ _ _ _ =>
+    simp only [] at hlabm
+    cases hlabm
+  case corrupt _ _ _ _ _ _ _ _ _ _ =>
+    simp only [] at hlabm
+    cases hlabm
+  case wait =>
+    simp only [] at hlabm
+    cases hlabm
+
 /-- The stuck-group clause of `SystemKept` for the session pair over A. -/
 theorem k3m1_sess_sysStuck {M : CodeModel} (hE : M.elaborate = elaborateText)
     {hs : Nat → Hw} (hrows : ∀ k, k < 2 → M.rowsHold (sessPair.getD k "") (hs k))
@@ -349,54 +413,6 @@ theorem k3m1_sess_sysStuck {M : CodeModel} (hE : M.elaborate = elaborateText)
     -- delivery, which `StuckOn` excludes.
     have hbufmem : (p'.1, p.1, 0, ⟨0, 0, vv⟩) ∈ (state (m + 1)).2 :=
       sessStep_send_buffered (hstep m) hp1'lt hp1lt (fun hh => hpne hh.symm) hlabm
-    have hcountKey : ∀ (u : (Nat → CSys) × Buffer) (e : Nat → Option CEv)
-        (v : (Nat → CSys) × Buffer),
-        SysStep (fun k => M.code (sessPair.getD k "")) (fun k => M.decl (sessPair.getD k "")) hs 2
-          sessWiring u e v →
-        deliver (sessWiring.out p'.1) (e p'.1) = some (p.1, 0, ⟨0, 0, vv⟩) →
-        e p'.1 = some (.act 0 (some (.send 0 ⟨0, 0, vv⟩ 0 false none)) true d cell w false) →
-        v.2.count (p'.1, p.1, 0, ⟨0, 0, vv⟩) = u.2.count (p'.1, p.1, 0, ⟨0, 0, vv⟩) + 1 := by
-      intro u e v hst hdelm hlabm
-      cases hst
-      case sendIns kk jj e0 v0 c0 m0 _ _ _ hdel =>
-        by_cases hkk : p'.1 = kk
-        · simp only [only, hkk, ↓reduceIte] at hlabm hdelm
-          rw [hdel] at hdelm
-          simp only [Option.some.injEq, Prod.mk.injEq] at hdelm
-          obtain ⟨hjp, hc0, hmmsg⟩ := hdelm
-          subst hc0
-          subst hmmsg
-          subst hjp
-          rw [hkk, List.count_append]
-          simp only [List.count_cons, List.count_nil, ↓reduceIte, Nat.add_zero,
-            beq_self_eq_true]
-        · simp only [only, hkk, ↓reduceIte] at hlabm
-          cases hlabm
-      case solo kk e0 v0 _ _ hdel _ =>
-        by_cases hkk : p'.1 = kk
-        · simp only [only, hkk, ↓reduceIte] at hlabm hdelm
-          rw [hdel] at hdelm
-          cases hdelm
-        · simp only [only, hkk, ↓reduceIte] at hlabm
-          cases hlabm
-      case deliverBuf _ jj c0 m0 v0 _ _ _ _ _ _ =>
-        by_cases hkk : p'.1 = jj
-        · simp only [only, hkk, ↓reduceIte, Option.some.injEq] at hlabm
-          cases hlabm
-        · simp only [only, hkk, ↓reduceIte] at hlabm
-          cases hlabm
-      case dup _ _ _ =>
-        simp only [] at hlabm
-        cases hlabm
-      case dropBuf _ _ _ _ =>
-        simp only [] at hlabm
-        cases hlabm
-      case corrupt _ _ _ _ _ _ _ _ _ _ =>
-        simp only [] at hlabm
-        cases hlabm
-      case wait =>
-        simp only [] at hlabm
-        cases hlabm
     have hdelm : deliver (sessWiring.out p'.1) (label m p'.1) =
         some (p.1, 0, ⟨0, 0, vv⟩) := by
       rw [hlabm]
@@ -409,7 +425,7 @@ theorem k3m1_sess_sysStuck {M : CodeModel} (hE : M.elaborate = elaborateText)
         exact deliver_sess_send1
     have hcountEq : (state (m + 1)).2.count (p'.1, p.1, 0, ⟨0, 0, vv⟩) =
         (state m).2.count (p'.1, p.1, 0, ⟨0, 0, vv⟩) + 1 :=
-      hcountKey (state m) (label m) (state (m + 1)) (hstep m) hdelm hlabm
+      sess_send_count_succ (hstep m) hdelm hlabm
     have hi_lt : (state m).2.count (p'.1, p.1, 0, ⟨0, 0, vv⟩) <
         (state (m + 1)).2.count (p'.1, p.1, 0, ⟨0, 0, vv⟩) := by
       rw [hcountEq]; omega
@@ -449,31 +465,8 @@ theorem k3m1_sess_sysStuck {M : CodeModel} (hE : M.elaborate = elaborateText)
           · exact (hcrashFree s (le_trans (le_trans hm (Nat.le_succ m)) hs) p hp hlab).elim
         · exact ⟨s, hs, hthr⟩
         · exact ⟨t', ht'm, hthr⟩
-      have key : ∀ s, m + 1 ≤ s →
-          (state (s + 1)).2.count (p'.1, p.1, 0, ⟨0, 0, vv⟩) ≤
-            (state (m + 1)).2.count (p'.1, p.1, 0, ⟨0, 0, vv⟩) - 1 -
-              (state m).2.count (p'.1, p.1, 0, ⟨0, 0, vv⟩) →
-          ∃ s0, m + 1 ≤ s0 ∧ (state (s0 + 1)).2.count (p'.1, p.1, 0, ⟨0, 0, vv⟩) ≤
-              (state (m + 1)).2.count (p'.1, p.1, 0, ⟨0, 0, vv⟩) - 1 -
-                (state m).2.count (p'.1, p.1, 0, ⟨0, 0, vv⟩) ∧
-            ∀ s', m + 1 ≤ s' → s' < s0 →
-              (state (m + 1)).2.count (p'.1, p.1, 0, ⟨0, 0, vv⟩) - 1 -
-                (state m).2.count (p'.1, p.1, 0, ⟨0, 0, vv⟩) <
-                (state (s' + 1)).2.count (p'.1, p.1, 0, ⟨0, 0, vv⟩) := by
-        intro s
-        induction s using Nat.strong_induction_on with
-        | _ s ih =>
-          intro hs1 hsle
-          by_cases hmin : ∀ s', m + 1 ≤ s' → s' < s →
-              (state (m + 1)).2.count (p'.1, p.1, 0, ⟨0, 0, vv⟩) - 1 -
-                (state m).2.count (p'.1, p.1, 0, ⟨0, 0, vv⟩) <
-                (state (s' + 1)).2.count (p'.1, p.1, 0, ⟨0, 0, vv⟩)
-          · exact ⟨s, hs1, hsle, hmin⟩
-          · push_neg at hmin
-            obtain ⟨s', hs'1, hs'lt, hs'le⟩ := hmin
-            exact ih s' hs'lt hs'1 hs'le
       obtain ⟨s, hs1, hsle⟩ := hexists
-      obtain ⟨s0, hs0ge, hs0le, hfirst⟩ := key s hs1 hsle
+      obtain ⟨s0, hs0ge, hs0le, hfirst⟩ := exists_first_ge s hs1 hsle
       obtain ⟨mm'', hrec', hqid', hpay', -⟩ :=
         hnotLostExp s0 hs0ge hs0le hfirst
       exact ⟨s0, hs0ge, mm'', hrec', hqid', hpay'⟩
