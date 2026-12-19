@@ -31,8 +31,10 @@ theorem oneCtx_of_all {run : Run} {c : Ctx} (h : (run.all fun r => r.ctx == c) =
   fun r hr => Nat.eq_of_beq_eq_true (List.all_eq_true.mp h r hr)
 
 /-- A step adds at most its duration to the elapsed time of a domain. -/
-theorem elapsed_step (s : State) (r : Step) (d : Domain) : (r.apply s).elapsed d ≤ s.elapsed d + r.dur := by
+theorem elapsed_step (s : State) (r : Step) (d : Domain) (hr : ∀ snap : Snap, r ≠ .restore snap) :
+    (r.apply s).elapsed d ≤ s.elapsed d + r.dur := by
   cases r with
+  | restore snap => exact absurd rfl (hr snap)
   | tick c dur =>
     show (upd s.elapsed (s.dom c) (s.elapsed (s.dom c) + dur)) d ≤ s.elapsed d + dur
     simp only [upd]
@@ -51,20 +53,27 @@ theorem elapsed_step (s : State) (r : Step) (d : Domain) : (r.apply s).elapsed d
     · exact Nat.le_add_right _ _
   | _ => exact Nat.le_add_right _ _
 
-theorem elapsed_after (s : State) (run : Run) (d : Domain) :
+theorem elapsed_after (s : State) (run : Run) (d : Domain)
+    (hres : ∀ snap : Snap, .restore snap ∉ run) :
     (s.after run).elapsed d ≤ s.elapsed d + (run.map Step.dur).sum := by
+  revert hres
   induction run generalizing s with
-  | nil => exact Nat.le_add_right _ _
+  | nil =>
+    intro _
+    exact Nat.le_add_right _ _
   | cons r rest ih =>
-    have h1 := ih (r.apply s)
-    have h2 := elapsed_step s r d
+    intro hres
+    have h1 := ih (fun snap hmem => hres snap (List.mem_cons_of_mem r hmem)) (r.apply s)
+    have h2 := elapsed_step s r d (fun snap heq => hres snap (heq ▸ List.mem_cons_self))
     simp only [List.map_cons, List.sum_cons]
     exact Nat.le_trans h1 (by omega)
 
 /-- A step adds at most its architectural duration to the architectural elapsed time of a domain. -/
-theorem archElapsed_step (s : State) (r : Step) (d : Domain) :
+theorem archElapsed_step (s : State) (r : Step) (d : Domain)
+    (hr : ∀ snap : Snap, r ≠ .restore snap) :
     (r.apply s).archElapsed d ≤ s.archElapsed d + r.archDur := by
   cases r with
+  | restore snap => exact absurd rfl (hr snap)
   | tick c dur =>
     show (upd s.archElapsed (s.dom c) (s.archElapsed (s.dom c) + dur)) d ≤ s.archElapsed d + dur
     simp only [upd]
@@ -75,13 +84,18 @@ theorem archElapsed_step (s : State) (r : Step) (d : Domain) :
     · exact Nat.le_add_right _ _
   | _ => exact Nat.le_add_right _ _
 
-theorem archElapsed_after (s : State) (run : Run) (d : Domain) :
+theorem archElapsed_after (s : State) (run : Run) (d : Domain)
+    (hres : ∀ snap : Snap, .restore snap ∉ run) :
     (s.after run).archElapsed d ≤ s.archElapsed d + (run.map Step.archDur).sum := by
+  revert hres
   induction run generalizing s with
-  | nil => exact Nat.le_add_right _ _
+  | nil =>
+    intro _
+    exact Nat.le_add_right _ _
   | cons r rest ih =>
-    have h1 := ih (r.apply s)
-    have h2 := archElapsed_step s r d
+    intro hres
+    have h1 := ih (fun snap hmem => hres snap (List.mem_cons_of_mem r hmem)) (r.apply s)
+    have h2 := archElapsed_step s r d (fun snap heq => hres snap (heq ▸ List.mem_cons_self))
     simp only [List.map_cons, List.sum_cons]
     exact Nat.le_trans h1 (by omega)
 
@@ -103,10 +117,12 @@ theorem after_take_succ {init : State} {run : Run} {k : Nat} {st : Step} (hk : r
 
 /-- A run whose ticks add up to at most every declared budget meets its budgets. -/
 theorem budgetsMet_of_total {budget : Domain → Option Nat} {init : State} {run : Run}
-    (h0 : ∀ d, init.archElapsed d = 0) (hb : ∀ d b, budget d = some b → (run.map Step.archDur).sum ≤ b) :
+    (h0 : ∀ d, init.archElapsed d = 0) (hb : ∀ d b, budget d = some b → (run.map Step.archDur).sum ≤ b)
+    (hres : ∀ snap : Snap, .restore snap ∉ run) :
     BudgetsMet budget init run := by
   intro d b hd j k _ _
   have h1 := archElapsed_after init (run.take k) d
+    (fun snap hmem => hres snap (List.mem_of_mem_take hmem))
   have h2 := sum_take_le_arch run k
   have h3 := hb d b hd
   rw [h0 d] at h1
@@ -114,13 +130,20 @@ theorem budgetsMet_of_total {budget : Domain → Option Nat} {init : State} {run
 
 
 /-- No step changes the durable region a state records. -/
-theorem durRegion_after (s : State) (run : Run) : (s.after run).durRegion = s.durRegion := by
+theorem durRegion_after (s : State) (run : Run) (hres : ∀ snap : Snap, .restore snap ∉ run) :
+    (s.after run).durRegion = s.durRegion := by
+  revert hres
   induction run generalizing s with
-  | nil => rfl
+  | nil =>
+    intro _
+    rfl
   | cons r rest ih =>
+    intro hres
     show ((Step.apply s r).after rest).durRegion = s.durRegion
-    rw [ih]
-    cases r <;> rfl
+    rw [ih (fun snap hmem => hres snap (List.mem_cons_of_mem r hmem))]
+    cases r with
+    | restore snap => exact absurd (List.mem_cons_self) (hres snap)
+    | _ => rfl
 
 /-- A memory-safe run from the empty start state is typed: every cell in it was allocated by the
     run, so its layout widths are positive by the allocation clause of memory safety. -/
@@ -161,7 +184,8 @@ def Step.isSwitch : Step → Bool
 /-- Without memory limits, a run whose ticks add up to at most every declared hold limit meets its bounds. -/
 theorem boundsMet_of_total {decl : Decl} {init : State} {run : Run} (hm : ∀ d, decl.memLimit d = none)
     (h0 : ∀ d, init.archElapsed d = 0) (hh : ∀ l lim, decl.holdLimit l = some lim → (run.map Step.archDur).sum ≤ lim)
-    (hsw : (run.all fun r => !r.isSwitch) = true) :
+    (hsw : (run.all fun r => !r.isSwitch) = true)
+    (hres : ∀ snap : Snap, .restore snap ∉ run) :
     BoundsMet decl init run := by
   intro k st hk
   refine ⟨fun d lim hd => ?_, fun l lim c rank hl _ => ?_, fun c d hr => ?_⟩
@@ -173,7 +197,9 @@ theorem boundsMet_of_total {decl : Decl} {init : State} {run : Run} (hm : ∀ d,
     cases hd
   · rw [after_take_succ hk]
     have h1 := archElapsed_after init (run.take (k + 1)) ((init.after (run.take (k + 1))).dom c)
+      (fun snap hmem => hres snap (List.mem_of_mem_take hmem))
     have h1' := archElapsed_after init (run.take (k + 1)) ((init.after (run.take (k + 1))).acquiredDom l)
+      (fun snap hmem => hres snap (List.mem_of_mem_take hmem))
     have h2 := sum_take_le_arch run (k + 1)
     have h3 := hh l lim hl
     rw [h0] at h1 h1'
@@ -216,7 +242,10 @@ theorem allocRun_memorySafe : MemorySafe (State.empty fun _ => 0) allocRun := by
   unfold MemorySafe allocRun
   exact allSteps_step ⟨fun _ _ h => (by cases h), fun _ h => (by cases h),
     fun h => (by cases h), by omega, by show (1 : Nat) + 1 ≤ 2 ^ 64; omega, oneWordLayout_pos,
-    fun _ _ hd => (by first | cases hd | (rw [durRegion_after] at hd; cases hd))⟩
+    fun _ _ hd => (by first | cases hd | (rw [durRegion_after _ _
+      (fun snap hmem => by
+        simp only [allocRun, List.mem_cons, List.not_mem_nil, or_false, reduceCtorEq] at hmem)] at hd;
+      cases hd))⟩
     (allSteps_done _)
 
 theorem allocRun_crypto : CryptoHygienic (State.empty fun _ => 0) allocRun := by
