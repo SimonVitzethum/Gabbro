@@ -130,18 +130,18 @@ theorem k3m1_preempt_aGuaranteesFree {M : CodeModel} (hE : M.elaborate = elabora
         cases hmem
     · exact pm_allSteps_allowed_free hallowed (by
         intro s r hr
-        rcases hr with rfl | rfl | ⟨q₁, rfl⟩ | rfl | rfl | rfl | ⟨c, d, rd, rfl, -⟩ | ⟨c, cell, w, rfl, -⟩ |
+        rcases hr with rfl | rfl | ⟨q₁, rfl⟩ | rfl | ⟨_shp, rfl⟩ | ⟨_shp, rfl⟩ | ⟨c, d, rd, rfl, -⟩ | ⟨c, cell, w, rfl, -⟩ |
           ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ |
           ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;> exact True.intro)
     · exact pm_allSteps_transfer_free hf hc (pm_hPmem_free hf hc) hinit hr'
     · exact pm_allSteps_allowed_free hallowed (by
         intro s r hr
-        rcases hr with rfl | rfl | ⟨q₁, rfl⟩ | rfl | rfl | rfl | ⟨c, d, rd, rfl, -⟩ | ⟨c, cell, w, rfl, -⟩ |
+        rcases hr with rfl | rfl | ⟨q₁, rfl⟩ | rfl | ⟨_shp, rfl⟩ | ⟨_shp, rfl⟩ | ⟨c, d, rd, rfl, -⟩ | ⟨c, cell, w, rfl, -⟩ |
           ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ |
           ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;> first | exact True.intro | exact rfl | (show Flows 0 0; rfl))
     · refine ⟨pm_allSteps_allowed_free hallowed (by
         intro s r hr
-        rcases hr with rfl | rfl | ⟨q₁, rfl⟩ | rfl | rfl | rfl | ⟨c, d, rd, rfl, -⟩ | ⟨c, cell, w, rfl, -⟩ |
+        rcases hr with rfl | rfl | ⟨q₁, rfl⟩ | rfl | ⟨_shp, rfl⟩ | ⟨_shp, rfl⟩ | ⟨c, d, rd, rfl, -⟩ | ⟨c, cell, w, rfl, -⟩ |
           ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ |
           ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;> exact True.intro),
         fun i j c₀ key₀ dest c₁ via₀ ev authBy₀ dur₀ hi _ _ _ _ =>
@@ -152,34 +152,34 @@ theorem k3m1_preempt_aGuaranteesFree {M : CodeModel} (hE : M.elaborate = elabora
           absurd rfl (pm_allowed_ne_free_wrap (hallowed _ (List.mem_of_getElem? hi)))⟩
     · exact pm_allSteps_allowed_free hallowed (by
         intro s r hr
-        rcases hr with rfl | rfl | ⟨q₁, rfl⟩ | rfl | rfl | rfl | ⟨c, d, rd, rfl, -⟩ | ⟨c, cell, w, rfl, -⟩ |
+        rcases hr with rfl | rfl | ⟨q₁, rfl⟩ | rfl | ⟨_shp, rfl⟩ | ⟨_shp, rfl⟩ | ⟨c, d, rd, rfl, -⟩ | ⟨c, cell, w, rfl, -⟩ |
           ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ |
           ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;> exact True.intro)
     · exact pm_allSteps_transfer_free hf hc (pm_confinement_hP_free hf hc) hinit hr'
     · exact pm_allSteps_allowed_free hallowed (by
         intro s r hr
-        rcases hr with rfl | rfl | ⟨q₁, rfl⟩ | rfl | rfl | rfl | ⟨c, d, rd, rfl, -⟩ | ⟨c, cell, w, rfl, -⟩ |
+        rcases hr with rfl | rfl | ⟨q₁, rfl⟩ | rfl | ⟨_shp, rfl⟩ | ⟨_shp, rfl⟩ | ⟨c, d, rd, rfl, -⟩ | ⟨c, cell, w, rfl, -⟩ |
           ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ |
           ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;> exact True.intro)
     · exact pm_allSteps_allowed_free hallowed (by
         intro s r hr
-        rcases hr with rfl | rfl | ⟨q₁, rfl⟩ | rfl | rfl | rfl | ⟨c, d, rd, rfl, -⟩ | ⟨c, cell, w, rfl, -⟩ |
+        rcases hr with rfl | rfl | ⟨q₁, rfl⟩ | rfl | ⟨_shp, rfl⟩ | ⟨_shp, rfl⟩ | ⟨c, d, rd, rfl, -⟩ | ⟨c, cell, w, rfl, -⟩ |
           ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ |
           ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;> exact True.intro)
     · exact pm_allSteps_allowed_free hallowed (by
         intro s r hr
-        rcases hr with rfl | rfl | ⟨q₁, rfl⟩ | rfl | rfl | rfl | ⟨c, d, rd, rfl, -⟩ | ⟨c, cell, w, rfl, -⟩ |
+        rcases hr with rfl | rfl | ⟨q₁, rfl⟩ | rfl | ⟨_shp, rfl⟩ | ⟨_shp, rfl⟩ | ⟨c, d, rd, rfl, -⟩ | ⟨c, cell, w, rfl, -⟩ |
           ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ |
           ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;> exact True.intro)
-    · refine ⟨fun i j hrace => ?_, fun i f c cap e hi hcap _ _ _ _ =>
+    · refine ⟨fun i j hrace => ?_, fun i f c cap e shp hi hcap _ _ _ _ =>
         (pm_allSteps_transfer_free (P := fun s r => ∀ c' cap shp, r = .endCtx c' shp → cap ∈ s.held c' → False)
-          hf hc (pm_hPrace_free hf hc) hinit hr' i (.endCtx c shp) hi c cap rfl
+          hf hc (pm_hPrace_free hf hc) hinit hr' i (.endCtx c shp) hi c cap shp rfl
           hcap).elim,
-        fun i c d' z cz e hi _ _ =>
+        fun i c d' z cz e _shp hi _ _ =>
           absurd rfl (pm_allowed_ne_free_switchDomain (hallowed _ (List.mem_of_getElem? hi))),
         fun i j c v ev a d cz e hi _ _ _ _ _ =>
           absurd rfl (pm_allowed_ne_free_access (hallowed _ (List.mem_of_getElem? hi))),
-        fun i f c d' cap e hi _ _ _ _ _ =>
+        fun i f c d' cap e _shp hi _ _ _ _ _ =>
           absurd rfl (pm_allowed_ne_free_switchDomain (hallowed _ (List.mem_of_getElem? hi)))⟩
       rcases hrace with (⟨c₁, v₁, e₁, a₁, d₁, c₂, v₂, e₂, a₂, d₂, hi, -, -, -, -, -⟩ |
         ⟨u', e', hu, -, -, -, -, -⟩ | ⟨c, key, dest, e', hi, -, -, -, -⟩ |
@@ -203,13 +203,13 @@ theorem k3m1_preempt_aGuaranteesFree {M : CodeModel} (hE : M.elaborate = elabora
       cases hb
     · refine ⟨pm_allSteps_allowed_free hallowed (by
         intro s r hr
-        rcases hr with rfl | rfl | ⟨q₁, rfl⟩ | rfl | rfl | rfl | ⟨c, d, rd, rfl, -⟩ | ⟨c, cell, w, rfl, -⟩ |
+        rcases hr with rfl | rfl | ⟨q₁, rfl⟩ | rfl | ⟨_shp, rfl⟩ | ⟨_shp, rfl⟩ | ⟨c, d, rd, rfl, -⟩ | ⟨c, cell, w, rfl, -⟩ |
           ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ |
           ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;> exact True.intro),
         fun i c p hi => absurd rfl (pm_allowed_ne_free_require (hallowed _ (List.mem_of_getElem? hi)))⟩
     · exact pm_allSteps_allowed_free hallowed (by
         intro s r hr
-        rcases hr with rfl | rfl | ⟨q₁, rfl⟩ | rfl | rfl | rfl | ⟨c, d, rd, rfl, -⟩ | ⟨c, cell, w, rfl, -⟩ |
+        rcases hr with rfl | rfl | ⟨q₁, rfl⟩ | rfl | ⟨_shp, rfl⟩ | ⟨_shp, rfl⟩ | ⟨c, d, rd, rfl, -⟩ | ⟨c, cell, w, rfl, -⟩ |
           ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ |
           ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;>
           first | exact True.intro | exact fun img _ => hrecover img)
@@ -217,7 +217,7 @@ theorem k3m1_preempt_aGuaranteesFree {M : CodeModel} (hE : M.elaborate = elabora
       exact hrecover img
     · exact pm_allSteps_allowed_free hallowed (by
         intro s r hr
-        rcases hr with rfl | rfl | ⟨q₁, rfl⟩ | rfl | rfl | rfl | ⟨c, d, rd, rfl, -⟩ | ⟨c, cell, w, rfl, -⟩ |
+        rcases hr with rfl | rfl | ⟨q₁, rfl⟩ | rfl | ⟨_shp, rfl⟩ | ⟨_shp, rfl⟩ | ⟨c, d, rd, rfl, -⟩ | ⟨c, cell, w, rfl, -⟩ |
           ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ |
           ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;> exact True.intro)
     · exact pm_allSteps_allowed_free hallowed (by
@@ -235,45 +235,45 @@ theorem k3m1_preempt_aGuaranteesFree {M : CodeModel} (hE : M.elaborate = elabora
           exact absurd hsw (pm_allowed_ne_free_switchDomain hr))
     · exact pm_allSteps_allowed_free hallowed (by
         intro s r hr
-        rcases hr with rfl | rfl | ⟨q₁, rfl⟩ | rfl | rfl | rfl | ⟨c, d, rd, rfl, -⟩ | ⟨c, cell, w, rfl, -⟩ |
+        rcases hr with rfl | rfl | ⟨q₁, rfl⟩ | rfl | ⟨_shp, rfl⟩ | ⟨_shp, rfl⟩ | ⟨c, d, rd, rfl, -⟩ | ⟨c, cell, w, rfl, -⟩ |
           ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ |
           ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;> exact True.intro)
     · exact pm_allSteps_allowed_free hallowed (by
         intro s r hr
-        rcases hr with rfl | rfl | ⟨q₁, rfl⟩ | rfl | rfl | rfl | ⟨c, d, rd, rfl, -⟩ | ⟨c, cell, w, rfl, -⟩ |
+        rcases hr with rfl | rfl | ⟨q₁, rfl⟩ | rfl | ⟨_shp, rfl⟩ | ⟨_shp, rfl⟩ | ⟨c, d, rd, rfl, -⟩ | ⟨c, cell, w, rfl, -⟩ |
           ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ |
           ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;> first | exact True.intro | exact pm_not_outside _ | exact hdevice)
   · refine ⟨hdisj, fun i j c c' l r r' _ hi =>
       absurd rfl (pm_allowed_ne_free_lockAcquire (hallowed _ (List.mem_of_getElem? hi))),
       pm_allSteps_allowed_free hallowed (by
         intro s r hr
-        rcases hr with rfl | rfl | ⟨q₁, rfl⟩ | rfl | rfl | rfl | ⟨c, d, rd, rfl, -⟩ | ⟨c, cell, w, rfl, -⟩ |
+        rcases hr with rfl | rfl | ⟨q₁, rfl⟩ | rfl | ⟨_shp, rfl⟩ | ⟨_shp, rfl⟩ | ⟨c, d, rd, rfl, -⟩ | ⟨c, cell, w, rfl, -⟩ |
           ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ |
           ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;> exact True.intro),
       pm_allSteps_allowed_free hallowed (by
         intro s r hr
-        rcases hr with rfl | rfl | ⟨q₁, rfl⟩ | rfl | rfl | rfl | ⟨c, d, rd, rfl, -⟩ | ⟨c, cell, w, rfl, -⟩ |
+        rcases hr with rfl | rfl | ⟨q₁, rfl⟩ | rfl | ⟨_shp, rfl⟩ | ⟨_shp, rfl⟩ | ⟨c, d, rd, rfl, -⟩ | ⟨c, cell, w, rfl, -⟩ |
           ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ |
           ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;> exact True.intro),
       pm_allSteps_transfer_free hf hc (pm_hPspawn_free hf hc) hinit hr',
       pm_allSteps_allowed_free hallowed (by
         intro s r hr
-        rcases hr with rfl | rfl | ⟨q₁, rfl⟩ | rfl | rfl | rfl | ⟨c, d, rd, rfl, -⟩ | ⟨c, cell, w, rfl, -⟩ |
+        rcases hr with rfl | rfl | ⟨q₁, rfl⟩ | rfl | ⟨_shp, rfl⟩ | ⟨_shp, rfl⟩ | ⟨c, d, rd, rfl, -⟩ | ⟨c, cell, w, rfl, -⟩ |
           ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ |
           ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;> exact True.intro),
       pm_allSteps_allowed_free hallowed (by
         intro s r hr
-        rcases hr with rfl | rfl | ⟨q₁, rfl⟩ | rfl | rfl | rfl | ⟨c, d, rd, rfl, -⟩ | ⟨c, cell, w, rfl, -⟩ |
+        rcases hr with rfl | rfl | ⟨q₁, rfl⟩ | rfl | ⟨_shp, rfl⟩ | ⟨_shp, rfl⟩ | ⟨c, d, rd, rfl, -⟩ | ⟨c, cell, w, rfl, -⟩ |
           ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ |
           ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;> exact True.intro),
       pm_allSteps_allowed_free hallowed (by
         intro s r hr
-        rcases hr with rfl | rfl | ⟨q₁, rfl⟩ | rfl | rfl | rfl | ⟨c, d, rd, rfl, -⟩ | ⟨c, cell, w, rfl, -⟩ |
+        rcases hr with rfl | rfl | ⟨q₁, rfl⟩ | rfl | ⟨_shp, rfl⟩ | ⟨_shp, rfl⟩ | ⟨c, d, rd, rfl, -⟩ | ⟨c, cell, w, rfl, -⟩ |
           ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ |
           ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;> exact True.intro)⟩
   · exact pm_allSteps_allowed_free hallowed (by
       intro s r hr
-      rcases hr with rfl | rfl | ⟨q₁, rfl⟩ | rfl | rfl | rfl | ⟨c, d, rd, rfl, -⟩ | ⟨c, cell, w, rfl, -⟩ |
+      rcases hr with rfl | rfl | ⟨q₁, rfl⟩ | rfl | ⟨_shp, rfl⟩ | ⟨_shp, rfl⟩ | ⟨c, d, rd, rfl, -⟩ | ⟨c, cell, w, rfl, -⟩ |
         ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ |
         ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;>
         first | exact True.intro | exact fun hrel => by cases hrel)
@@ -283,7 +283,7 @@ theorem k3m1_preempt_aGuaranteesFree {M : CodeModel} (hE : M.elaborate = elabora
     cases hch
   · exact pm_allSteps_allowed_free hallowed (by
       intro s r hr
-      rcases hr with rfl | rfl | ⟨q₁, rfl⟩ | rfl | rfl | rfl | ⟨c, d, rd, rfl, -⟩ | ⟨c, cell, w, rfl, -⟩ |
+      rcases hr with rfl | rfl | ⟨q₁, rfl⟩ | rfl | ⟨_shp, rfl⟩ | ⟨_shp, rfl⟩ | ⟨c, d, rd, rfl, -⟩ | ⟨c, cell, w, rfl, -⟩ |
         ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ |
         ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;>
         first | exact True.intro |
