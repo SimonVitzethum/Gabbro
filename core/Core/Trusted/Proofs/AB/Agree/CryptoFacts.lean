@@ -305,8 +305,10 @@ theorem crypto_updates_of_converges {decl : Decl} {hw : Hw} {dom : Ctx → Domai
       exact Or.inr (Or.inl hz)
   | allocFresh c base size lb kd p du ly ex shp content =>
       simp only [Step.writeConverges] at hc
-      exact Or.inr (Or.inr (Or.inl ⟨_, _, _, _, _, _, _, _, _, _, shp, content, ev_of_run hr, hc.2.1, hc.2.2,
-        fun hk => absurd ((crypto_keepsAt_run_fresh hR hr).mp hk) (by rw [hc.1]; exact Bool.false_ne_true)⟩))
+      have hf : (readX dom dR run).FreshAt k dest :=
+        ⟨_, _, _, _, _, _, _, _, _, _, shp, content, ev_of_run hr, hc.2.1, hc.2.2,
+          fun hk => absurd ((crypto_keepsAt_run_fresh hR hr).mp hk) (by rw [hc.1]; exact Bool.false_ne_true)⟩
+      exact Or.inr (Or.inr (Or.inl hf))
   | erase c via =>
       simp only [Step.writeConverges] at hc
       exact Or.inr (Or.inl (Or.inr ⟨c, toHandle via, ev_of_run hr, crypto_covers_of_erase hR hr hc⟩))
