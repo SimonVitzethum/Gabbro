@@ -202,6 +202,11 @@ theorem thread_trim_head {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) :
               cases hsub with
               | tick hown' htk' hu' hsub' =>
                 rename_i uu pp ii evv
+                have hp : pp = ⟨.const 0 0, t.view (.const 0 0), t.touchOf
+                  ((t.atJoin (M0.code p0).joinAt).put 0 0
+                    (t.atJoin (M0.code p0).joinAt).ctlLab).next (.const 0 0),
+                  hw.timingCell dm, w, false⟩ := (Option.some.inj hown').symm
+                subst hp
                 have hni : ii = nextIndex x ((ii, Ev.tick 0 (hw.dur pp.ins pp.w pp.view)
                   pp.ins.readsArrival) :: evv) := by simp only [nextIndex]
                 rcases List.mem_cons.mp hmem with hpair | htail
@@ -219,22 +224,10 @@ theorem thread_trim_head {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) :
                 change (false : Bool) = true at htk'
                 cases htk'
               | emit hown' hins' hem' hdm' hsub' =>
-                change (some ⟨.const 0 0, t.view (.const 0 0), t.touchOf
-                  ((t.atJoin (M0.code p0).joinAt).put 0 0
-                    (t.atJoin (M0.code p0).joinAt).ctlLab).next (.const 0 0),
-                  hw.timingCell dm, w, false⟩ : Option Pending) = none at hown'
                 cases hown'
               | silent hown' hins' hs' hdm' hsub' =>
-                change (some ⟨.const 0 0, t.view (.const 0 0), t.touchOf
-                  ((t.atJoin (M0.code p0).joinAt).put 0 0
-                    (t.atJoin (M0.code p0).joinAt).ctlLab).next (.const 0 0),
-                  hw.timingCell dm, w, false⟩ : Option Pending) = none at hown'
                 cases hown'
               | spec hown' hdom' hpcEq' hn' htr' hsub' =>
-                change (some ⟨.const 0 0, t.view (.const 0 0), t.touchOf
-                  ((t.atJoin (M0.code p0).joinAt).put 0 0
-                    (t.atJoin (M0.code p0).joinAt).ctlLab).next (.const 0 0),
-                  hw.timingCell dm, w, false⟩ : Option Pending) = none at hown'
                 cases hown'
               | answer hsub' =>
                 rename_i ii mm evv
@@ -313,29 +306,17 @@ theorem thread_trim_head {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) :
             refine ⟨φ', t', hb, ?_, hth', hnext⟩
             by_cases hev : evs = []
             · subst hev
-              refine ⟨.p0, t, ht0, rfl, Thread.done t, fun i e hmem _ => absurd hmem List.not_mem_nil⟩
+              refine ⟨.p0, t, ht0, (by simp only [List.filter_nil, phaseAfter]), Thread.done t, fun i e hmem _ => absurd hmem List.not_mem_nil⟩
             · have htickmem : (nextIndex x evs, Ev.tick 0 (hw.dur (.const 0 0) w
                 (t.view (.const 0 0))) false) ∈ evs := by
               cases hsub with
               | tick hown' htk' hu' hsub' => exact List.mem_cons_self
               | touch hown' htk' hsub' => cases htk'
               | emit hown' hins' hem' hdm' hsub' =>
-                change (some ⟨.const 0 0, t.view (.const 0 0), t.touchOf
-                  ((t.atJoin (M0.code p0).joinAt).put 0 0
-                    (t.atJoin (M0.code p0).joinAt).ctlLab).next (.const 0 0),
-                  hw.timingCell dm, w, false⟩ : Option Pending) = none at hown'
                 cases hown'
               | silent hown' hins' hs' hdm' hsub' =>
-                change (some ⟨.const 0 0, t.view (.const 0 0), t.touchOf
-                  ((t.atJoin (M0.code p0).joinAt).put 0 0
-                    (t.atJoin (M0.code p0).joinAt).ctlLab).next (.const 0 0),
-                  hw.timingCell dm, w, false⟩ : Option Pending) = none at hown'
                 cases hown'
               | spec hown' hdom' hpcEq' hn' htr' hsub' =>
-                change (some ⟨.const 0 0, t.view (.const 0 0), t.touchOf
-                  ((t.atJoin (M0.code p0).joinAt).put 0 0
-                    (t.atJoin (M0.code p0).joinAt).ctlLab).next (.const 0 0),
-                  hw.timingCell dm, w, false⟩ : Option Pending) = none at hown'
                 cases hown'
               | answer hsub' =>
                 rename_i ii mm evv
@@ -395,22 +376,10 @@ theorem thread_trim_head {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) :
                 rfl
               | touch hown' htk' hsub' => cases htk'
               | emit hown' hins' hem' hdm' hsub' =>
-                change (some ⟨.const 0 0, t.view (.const 0 0), t.touchOf
-                  ((t.atJoin (M0.code p0).joinAt).put 0 0
-                    (t.atJoin (M0.code p0).joinAt).ctlLab).next (.const 0 0),
-                  hw.timingCell dm, w, false⟩ : Option Pending) = none at hown'
                 cases hown'
               | silent hown' hins' hs' hdm' hsub' =>
-                change (some ⟨.const 0 0, t.view (.const 0 0), t.touchOf
-                  ((t.atJoin (M0.code p0).joinAt).put 0 0
-                    (t.atJoin (M0.code p0).joinAt).ctlLab).next (.const 0 0),
-                  hw.timingCell dm, w, false⟩ : Option Pending) = none at hown'
                 cases hown'
               | spec hown' hdom' hpcEq' hn' htr' hsub' =>
-                change (some ⟨.const 0 0, t.view (.const 0 0), t.touchOf
-                  ((t.atJoin (M0.code p0).joinAt).put 0 0
-                    (t.atJoin (M0.code p0).joinAt).ctlLab).next (.const 0 0),
-                  hw.timingCell dm, w, false⟩ : Option Pending) = none at hown'
                 cases hown'
               | answer hsub' =>
                 rename_i ii mm evv
