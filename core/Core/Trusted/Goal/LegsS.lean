@@ -76,7 +76,8 @@ the rows of S (`rowsOfS`)
     `speculationFollowsCode` is (hardware may do each also where its row is not selected: an MDS-immune processor, DOIT
     or eIBRS on), confines exactly
     the parties the row `confined` names to the windows the program opens to them, holds at least one store in its
-    buffer, keeps the image intact where row 18 (`imageIntact`) is selected, and does not fault in the processor
+    buffer, keeps the image intact where row 18 (`imageIntact`) is selected, carries authentic links
+    where row 20 (`authenticLink`) is selected, and does not fault in the processor
     where row 7 (`reliableCompute`) is selected. The host exposes no
     counter of the execution and refuses supervisor access to the program's pages: duties of the platform in
     `Goal.Legs`, not fields of `SHw`. Eight
@@ -96,6 +97,7 @@ def CodeModel.hwOkS (M : CodeModel) (p : String) (hw : S.SHw) : Prop :=
     ((∃ i ∈ M.rowsOfS p, i % 32 = 12) → hw.specFollowsCode = true) ∧
     ((∃ i ∈ M.rowsOfS p, i % 32 = 7) → hw.cpuFaults = false) ∧
     ((∃ i ∈ M.rowsOfS p, i % 32 = 18) → hw.imageIntact = true) ∧
+    ((∃ i ∈ M.rowsOfS p, i % 32 = 20) → hw.authenticLink = true) ∧
     (∃ n, hw.bufLimit = some n) ∧
     (∀ c, hw.confined c = true ↔ ∃ i ∈ M.rowsOfS p, i % 32 = 0 ∧ i / 32 = c) ∧
     hw.rflags = S.Flags.rflagsWord

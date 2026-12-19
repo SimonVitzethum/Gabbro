@@ -197,8 +197,8 @@ theorem forward_aux {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
             (cstep_p0_class hf hc hu hstepA).1
           have hpcA : ((⟨Step.apply u0.ref .crash,
               afterOutside (M0.code p0) .crash u0.ctl, u0.uarch,
-              u0.timeline⟩ : CSys).ctl 0).pc = 3 := by
-            show (Ctl.init (M0.code p0) 0).pc = 3
+              u0.timeline⟩ : CSys).ctl 0).pc = 4 := by
+            show (Ctl.init (M0.code p0) 0).pc = 4
             simp only [Ctl.init, p0_code_entry]
           obtain ⟨t', ht', hrip', -⟩ := crash_thread0 hstep
           have hphase' : Phase midSt ⟨Step.apply u0.ref .crash,
@@ -269,8 +269,8 @@ theorem forward_p0 {os : S.Os} {hw : S.SHw} {tr : S.STrace} {s : S.SState}
     · intro party a he
       exact absurd (hi.trans (congrArg Option.some (congrArg (Prod.mk st) he)))
         ((s_no_outside (os := os) hkeep).2 i st party a)
-  have hpcinit : ((M0.init p0).ctl 0).pc = 3 := by
-    show (Ctl.init (M0.code p0) 0).pc = 3
+  have hpcinit : ((M0.init p0).ctl 0).pc = 4 := by
+    show (Ctl.init (M0.code p0) 0).pc = 4
     simp only [Ctl.init, p0_code_entry]
   have hphase0 : Phase (S.SState.start os) (M0.init p0) :=
     ⟨S.Thread.start os.startRegs os.startFlags, rfl, Or.inl ⟨Nat.zero_le 6, hpcinit⟩⟩

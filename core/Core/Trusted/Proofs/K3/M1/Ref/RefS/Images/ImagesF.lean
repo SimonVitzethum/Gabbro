@@ -150,12 +150,12 @@ theorem ref235_4 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   have hentries : entriesOfText (rText [.outside 1 0, .deterministic, .switch 20004 20004]) = [] :=
     rText_entries hprint hentry
   have hrowsText : rowsOfText (rText [.outside 1 0, .deterministic, .switch 20004 20004]) = [] := by
-    show rowsOfText (printTextOf [.outside 1 0, .deterministic, .switch 20004 20004] [p0Send]) = []
+    show rowsOfText (printTextOf [.outside 1 0, .deterministic, .switch 20004 20004] [p0Send, .stop]) = []
     rw [rowsOfText_printTextOf hprint rText_textOk (rText_ne _)]
     simp only [List.filterMap_cons, List.filterMap_nil]
   have hfaultsNone :
       (Decl.ofText (rText [.outside 1 0, .deterministic, .switch 20004 20004])).faults = none := by
-    show (Decl.ofText (printTextOf [.outside 1 0, .deterministic, .switch 20004 20004] [p0Send])).faults = none
+    show (Decl.ofText (printTextOf [.outside 1 0, .deterministic, .switch 20004 20004] [p0Send, .stop])).faults = none
     rw [decl_faults_printTextOf hprint rText_textOk (rText_ne _)]
     simp only [List.foldl_cons, List.foldl_nil]
   have hrows : M.rowsOfS (rText [.outside 1 0, .deterministic, .switch 20004 20004]) = [] := by
@@ -192,13 +192,13 @@ theorem ref235_4 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     exact hctxOf0
   have hdetImg : (M.simage (rText [.outside 1 0, .deterministic, .switch 20004 20004])).decl.deterministic =
       true := by
-    show (Decl.ofText (printTextOf [.outside 1 0, .deterministic, .switch 20004 20004] [p0Send])).deterministic =
+    show (Decl.ofText (printTextOf [.outside 1 0, .deterministic, .switch 20004 20004] [p0Send, .stop])).deterministic =
       true
     rw [decl_deterministic_printTextOf hprint rText_textOk (rText_ne _)]
     simp only [List.any_cons, List.any_nil, Bool.false_or, Bool.true_or, or_true]
   have houtside1 : (M.simage (rText [.outside 1 0, .deterministic, .switch 20004 20004])).decl.outside 1 =
       true := by
-    show (Decl.ofText (printTextOf [.outside 1 0, .deterministic, .switch 20004 20004] [p0Send])).outside 1 =
+    show (Decl.ofText (printTextOf [.outside 1 0, .deterministic, .switch 20004 20004] [p0Send, .stop])).outside 1 =
       true
     rw [decl_outside_printTextOf hprint rText_textOk (rText_ne _)]
     simp only [List.any_cons, List.any_nil,
@@ -227,13 +227,13 @@ theorem ref235_4 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       mul_one, Nat.add_zero]
   have hstep1 := step_load (os := S.genericOs) (hw := hw) hs1m_threads
     thread_start_facts.2.1 thread_start_facts.2.2.1 hcode0
-    (by simp only [S.Mem.encodable, decide_eq_true_eq]; exact Or.inl (by omega))
+    (by simp only [S.Mem.encodable, decide_eq_true_eq]; exact Or.inl (Nat.le_of_ble_eq_true rfl))
     (fun n hn => by
       have hb : ((t0.set .rax (S.read64 (t0.view s1m.mem)
           (t0.addr ⟨.rbx, 0⟩))).next).buf = [] := rfl
       rw [hb]
       simp only [List.length_nil]
-      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
+      omega) List.not_mem_nil
   set s2 := execSucc s1m 0 ((t0.set .rax (S.read64 (t0.view s1m.mem)
     (t0.addr ⟨.rbx, 0⟩))).next) s1m.mem with hs2def
   set tr1 : S.STrace := [(S.SState.start S.genericOs, .outside 1 0 5),
@@ -276,13 +276,13 @@ theorem ref235_4 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       zero_mul, add_zero, Nat.zero_add]
   have hstep0 := step_load (os := S.genericOs) (hw := hw) ht0 thread_start_facts.2.1
     thread_start_facts.2.2.1 hcode0
-    (by simp only [S.Mem.encodable, decide_eq_true_eq]; exact Or.inl (by omega))
+    (by simp only [S.Mem.encodable, decide_eq_true_eq]; exact Or.inl (Nat.le_of_ble_eq_true rfl))
     (fun n hn => by
       have hb : ((t0.set .rax (S.read64 (t0.view (S.SState.start S.genericOs).mem)
           (t0.addr ⟨.rbx, 0⟩))).next).buf = [] := rfl
       rw [hb]
       simp only [List.length_nil]
-      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
+      omega) List.not_mem_nil
   set s1 := execSucc (S.SState.start S.genericOs) 0
     ((t0.set .rax (S.read64 (t0.view (S.SState.start S.genericOs).mem)
       (t0.addr ⟨.rbx, 0⟩))).next) (S.SState.start S.genericOs).mem with hs1def
@@ -437,7 +437,7 @@ theorem ref235_4 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   refine ⟨S.genericOs, hw, by rw [hacc]; exact Bool.false_ne_true,
     rText_wellFormed hprint
       (declsWF_switch_append (ds := [.outside 1 0, .deterministic]) (n := 20004)
-        hprint hentry (by omega) declsWF_outDet)
+        hprint hentry (Nat.le_of_ble_eq_true rfl) declsWF_outDet)
       (rText_entries hprint hentry), hhw,
     rText_osOk_generic hprint hos hdur, ?_⟩
   intro hget

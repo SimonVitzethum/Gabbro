@@ -13,7 +13,8 @@ public import Core.Trusted.Platform.Hardware
 namespace Gabbro.Core.Ref
 
 /-- The outside steps in state `s`: a message to any started context (`started` stays true after the
-context ended, so answers to ended contexts are steps too, as PERFECT-MODEL §3.5 states), with any question and any payload that is a word
+context ended, so answers to ended contexts are steps too, as PERFECT-MODEL §3.5 states), with any
+question and any payload that is a word
 (asked or not) and the label the text declares
     for answers to its question (`Decl.qlabel`), a relaxed write of an outside party, a crash when the hardware or the
     host may stop the machine, and a fault of the
@@ -47,8 +48,9 @@ context ended, so answers to ended contexts are steps too, as PERFECT-MODEL §3.
     handle it holds (write or not), on the pages above (`Step.access` with a reading
     event: the outside read, state unchanged, as on S `.outsideRead`); an unconfined party (a bus master
     without an IOMMU) writes and reads any word of any
-    cell, with any handle or none of the above limits, which breaks memory safety (`MemorySafe`), so only programs whose rows confine every outside party can be
-     accepted. An outside party may also stop a single context of the program between two of its
+    cell, with any handle or none of the above limits, which breaks memory safety (`MemorySafe`), so only
+    programs whose rows confine every outside party can be accepted.
+    An outside party may also stop a single context of the program between two of its
      instructions (`Step.preempt`, its handles passing to the outside party as at a program `preempt`)
      only when row 22 does not hold (`hw.noSignals = false`): under row 22 (`noSignals`) the host
      stops no single context of the program and lets no handler run in one (the language has no
@@ -80,7 +82,8 @@ def OutsideStep (decl : Decl) (hw : Hw) (conf : Ctx → Bool) (faults crashes : 
         ((hw.iommuFlushOnRevoke = false ∨ (cap.loc, cap.gen) ∉ s.revoked) ∧
           ∃ sz, (c, cap.loc, cap.gen, sz) ∈ s.devCache ∧
           OnPages hw cap.loc sz ev.loc))) ∧
-      ev.ctx = c ∧ (ev.kind = .write ∨ ev.kind = .read) ∧ ev.order = .rlx ∧ ev.rf = none ∧ ev.label = 0 ∧ a = none ∧ dur = 0 ∧
+      ev.ctx = c ∧ (ev.kind = .write ∨ ev.kind = .read) ∧ ev.order = .rlx ∧ ev.rf = none ∧ ev.label = 0 ∧
+        a = none ∧ dur = 0 ∧
       ev.value < 2 ^ 64 ∧ (ev.kind = .read → ev.value = s.word ev.loc)
   | .devWrite c cap ev => decl.outside c = true ∧ hw.dmaCoherent = false ∧ ev.kind = .write ∧
       (conf c = true → cap ∈ s.held c ∧ cap.write = true ∧

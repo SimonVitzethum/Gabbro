@@ -57,11 +57,11 @@ theorem ref232_20 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     simp only [List.mem_cons, List.mem_singleton, List.mem_nil_iff, or_false] at hd
     rcases hd with rfl | rfl | rfl <;> cases h
   have hrowsText : rowsOfText (rText [.sends 0 [], .asks 0 [], .switch 10020 10020]) = [] := by
-    show rowsOfText (printTextOf [.sends 0 [], .asks 0 [], .switch 10020 10020] [p0Send]) = []
+    show rowsOfText (printTextOf [.sends 0 [], .asks 0 [], .switch 10020 10020] [p0Send, .stop]) = []
     rw [rowsOfText_printTextOf hprint rText_textOk (rText_ne _)]
     simp only [List.filterMap_cons, List.filterMap_nil]
   have hfaults : (Decl.ofText (rText [.sends 0 [], .asks 0 [], .switch 10020 10020])).faults = none := by
-    show (Decl.ofText (printTextOf [.sends 0 [], .asks 0 [], .switch 10020 10020] [p0Send])).faults = none
+    show (Decl.ofText (printTextOf [.sends 0 [], .asks 0 [], .switch 10020 10020] [p0Send, .stop])).faults = none
     rw [decl_faults_printTextOf hprint rText_textOk (rText_ne _)]
     simp only [List.foldl_cons, List.foldl_nil]
   have hrows : M.rowsOfS (rText [.sends 0 [], .asks 0 [], .switch 10020 10020]) = [] := by
@@ -99,7 +99,7 @@ theorem ref232_20 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       have hb : ((t0.set .rdi 0).next).buf = [] := rfl
       rw [hb]
       simp only [List.length_nil]
-      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
+      omega) List.not_mem_nil
   set t1 : S.Thread := (t0.set .rdi 0).next with ht1def
   set s1 := execSucc (S.SState.start S.genericOs) 0 t1 (S.SState.start S.genericOs).mem
     with hs1def
@@ -115,7 +115,7 @@ theorem ref232_20 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       have hb : ((t1.set .rsi 0).next).buf = [] := rfl
       rw [hb]
       simp only [List.length_nil]
-      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
+      omega) List.not_mem_nil
   set t2 : S.Thread := (t1.set .rsi 0).next with ht2def
   set s2 := execSucc s1 0 t2 s1.mem with hs2def
   have ht2 : s2.threads 0 = some t2 := by
@@ -130,7 +130,7 @@ theorem ref232_20 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       have hb : ((t2.set .rdx 0).next).buf = [] := rfl
       rw [hb]
       simp only [List.length_nil]
-      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
+      omega) List.not_mem_nil
   set t3 : S.Thread := (t2.set .rdx 0).next with ht3def
   set s3 := execSucc s2 0 t3 s2.mem with hs3def
   have ht3 : s3.threads 0 = some t3 := by
@@ -145,7 +145,7 @@ theorem ref232_20 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       have hb : ((t3.set .r8 0).next).buf = [] := rfl
       rw [hb]
       simp only [List.length_nil]
-      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
+      omega) List.not_mem_nil
   set t4 : S.Thread := (t3.set .r8 0).next with ht4def
   set s4 := execSucc s3 0 t4 s3.mem with hs4def
   have ht4 : s4.threads 0 = some t4 := by
@@ -160,7 +160,7 @@ theorem ref232_20 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       have hb : ((t4.set .rax 1).next).buf = [] := rfl
       rw [hb]
       simp only [List.length_nil]
-      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
+      omega) List.not_mem_nil
   set t5 : S.Thread := (t4.set .rax 1).next with ht5def
   set s5 := execSucc s4 0 t5 s4.mem with hs5def
   have ht5 : s5.threads 0 = some t5 := by
@@ -194,7 +194,7 @@ theorem ref232_20 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     (fun p hp => absurd hp List.not_mem_nil)
     (by
       rw [hrax5]
-      exact generic_answer_output_zero (args := t5.args) rfl rfl rfl) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
+      exact generic_answer_output_zero (args := t5.args) rfl rfl rfl) List.not_mem_nil
   set s6 := S.callState S.genericOs hw s5 0 t5 0 [] with hs6def
   have hrun : S.SRun (M.simage (rText [.sends 0 [], .asks 0 [], .switch 10020 10020])) S.genericOs hw
       (S.SState.start S.genericOs)
@@ -219,7 +219,8 @@ theorem ref232_20 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       (s5, .call 0 (t5.reg .rax) t5.args 0 [])], s6,
     by rw [hacc]; exact Bool.false_ne_true,
     rText_wellFormed hprint
-      (declsWF_switch_append (ds := [.sends 0 [], .asks 0 []]) (n := 10020) hprint hentry (by omega) declsWF_reach)
+      (declsWF_switch_append (ds := [.sends 0 [], .asks 0 []]) (n := 10020) hprint hentry (Nat.le_of_ble_eq_true rfl) 
+      declsWF_reach)
       (rText_entries hprint hentry), hhw,
     rText_osOk_generic hprint hos hdur, ⟨⟨s6, hrun⟩, hkeep⟩, hrun, hkeep, ?_⟩
   intro hget
@@ -232,7 +233,8 @@ theorem ref232_20 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       some (s5, .call 0 (t5.reg .rax) t5.args 0 []) := rfl
   have hio : (M.simage (rText [.sends 0 [], .asks 0 [], .switch 10020 10020])).io = S.genericContract.io := by
     show (M.scontract (rText [.sends 0 [], .asks 0 [], .switch 10020 10020])).io = S.genericContract.io
-    simp only [CodeModel.scontract, rText_osOfText hprint hos, S.osCatalogue, Option.getD_some]
+    rw [rText_scontract hprint hos hdur (by rw [hrowsText]; exact List.not_mem_nil)
+      (by rw [hrowsText]; exact List.not_mem_nil)]
   have houtput : S.STrace.output [(S.SState.start S.genericOs, S.SEv.exec 0 0), (s1, .exec 0 1),
       (s2, .exec 0 2), (s3, .exec 0 3), (s4, .exec 0 4),
       (s5, .call 0 (t5.reg .rax) t5.args 0 [])]
@@ -253,7 +255,7 @@ theorem ref232_20 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       ht5facts.2.2.2.2, hctxOf0]
   have hreach0 : (M.simage (rText [.sends 0 [], .asks 0 [], .switch 10020 10020])).decl.reach 0 = some ([], []) := by
     have h1 : (Decl.ofText (rText [.sends 0 [], .asks 0 [], .switch 10020 10020])).reach 0 = some ([], []) := by
-      show (Decl.ofText (printTextOf [.sends 0 [], .asks 0 [], .switch 10020 10020] [p0Send])).reach 0 = some ([], [])
+      show (Decl.ofText (printTextOf [.sends 0 [], .asks 0 [], .switch 10020 10020] [p0Send, .stop])).reach 0 = some ([], [])
       rw [decl_reach_printTextOf hprint rText_textOk (rText_ne _)]
       rfl
     exact h1
