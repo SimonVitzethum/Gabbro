@@ -28,6 +28,8 @@ theorem toHandle_inj {a b : Cap} (h : toHandle a = toHandle b) : a = b := by
 def NewHeld (s : State) (c : Ctx) (cap : Cap) : Step → Prop
   | .alloc c' base _ _ _ _ _ _ _ shp =>
       c' = c ∧ cap = { loc := base, gen := (s.cells base).elim 0 (fun cell => cell.gen + 1), write := true }
+  | .allocFresh c' base _ _ _ _ _ _ _ _ _ =>
+      c' = c ∧ cap = { loc := base, gen := (s.cells base).elim 0 (fun cell => cell.gen + 1), write := true }
   | .grant _ d cap' _ _ => d = c ∧ cap = cap'
   | .share _ d cap' _ => d = c ∧ cap = cap'
   | .protect c' via => c' = c ∧ cap = { via with write := false }
@@ -140,6 +142,21 @@ theorem held_sub (s : State) (r : Step) (c : Ctx) (cap : Cap) (h : cap ∈ (Step
     split at h
     · exact absurd h List.not_mem_nil
     · exact Or.inl h
+  | allocFresh c0 base size label kind purpose dur layout exec shp content =>
+    change cap ∈ (if c = c0 then (⟨base, (s.cells base).elim 0 (fun cell => cell.gen + 1), true⟩ : Cap) ::
+      s.held c0 else s.held c) at h
+    split at h
+    · next hc =>
+      subst hc
+      rcases List.mem_cons.mp h with he | hm
+      · exact Or.inr ⟨rfl, he⟩
+      · exact Or.inl hm
+    · exact Or.inl h
+  | resetDev d =>
+    change cap ∈ (if c = d then [] else s.held c) at h
+    split at h
+    · exact absurd h List.not_mem_nil
+    · exact Or.inl h
   | _ => exact Or.inl h
 
 theorem readStep_preempt_inv {s : State} {evs : List Ev} {r : Step} {c c' : Ctx} {hs : List Handle}
@@ -191,7 +208,7 @@ theorem readStep_protect_inv {s : State} {evs : List Ev} {r : Step} {c : Ctx} {h
 theorem lose_kept {s : State} {pre : List Ev} {r : Step} {x : Execution} {n : Nat} {c : Ctx} {cap : Cap}
     (hev : x.event n = some (readStep s pre r)) (hl : x.Loses c (toHandle cap) n)
     (h : cap ∈ (Step.apply s r).held c) : NewHeld s c cap r := by
-  rcases hl with ⟨d, a, _, he⟩ | ⟨d, _, he⟩ | he | he | he | he | he | ⟨c₀, hs, he⟩ | ⟨d, he⟩ <;> rw [hev] at he <;>
+  rcases hl with ⟨d, a, _, he⟩ | ⟨d, _, he⟩ | he | he | he | he | he | he | ⟨c₀, hs, he⟩ | ⟨d, he⟩ <;> rw [hev] at he <;>
     have he := Option.some.inj he
   · obtain ⟨cap0, auth, rfl, hh⟩ := readStep_grant_inv he
     have hc := toHandle_inj hh
@@ -243,6 +260,14 @@ theorem lose_kept {s : State} {pre : List Ev} {r : Step} {x : Execution} {n : Na
     subst hr
     change cap ∈ ([] : List Cap) at h
     exact absurd h List.not_mem_nil
+  · have hr : r = .resetDev c := by
+      cases r with
+      | resetDev d => cases he; rfl
+      | _ => cases he
+    subst hr
+    change cap ∈ (if c = c then [] else s.held c) at h
+    rw [if_pos rfl] at h
+    exact absurd h List.not_mem_nil
   · obtain ⟨rfl, -⟩ := readStep_preempt_inv he
     change cap ∈ (if c = c then [] else _) at h
     rw [if_pos rfl] at h
@@ -263,18 +288,21 @@ theorem new_gives {s : State} {pre : List Ev} {r : Step} {x : Execution} {n : Na
   | alloc c0 base size label kind purpose dur layout exec shp =>
     obtain ⟨rfl, rfl⟩ := hnew
     exact Or.inl ⟨size, _, label, _, purpose, dur, _, shp, hev, rfl⟩
+  | allocFresh c0 base size label kind purpose dur layout exec shp content =>
+    obtain ⟨rfl, rfl⟩ := hnew
+    exact Or.inr (Or.inl ⟨size, _, label, _, purpose, dur, _, shp, _, hev, rfl⟩)
   | grant c0 d cap0 auth shp =>
     obtain ⟨rfl, rfl⟩ := hnew
-    exact Or.inr (Or.inl ⟨c0, _, shp, hev⟩)
+    exact Or.inr (Or.inr (Or.inl ⟨c0, _, shp, hev⟩))
   | share c0 d cap0 shp =>
     obtain ⟨rfl, rfl⟩ := hnew
-    exact Or.inr (Or.inr (Or.inl ⟨c0, shp, hev⟩))
+    exact Or.inr (Or.inr (Or.inr (Or.inl ⟨c0, shp, hev⟩)))
   | protect c0 via =>
     obtain ⟨rfl, rfl⟩ := hnew
-    exact Or.inr (Or.inr (Or.inr (Or.inl ⟨toHandle via, hev, rfl, rfl, rfl⟩)))
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨toHandle via, hev, rfl, rfl, rfl⟩))))
   | preempt c0 c' =>
     obtain ⟨rfl, hne, hm⟩ := hnew
-    exact Or.inr (Or.inr (Or.inr (Or.inr ⟨c', _, hev, hne, List.mem_map_of_mem hm⟩)))
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨c', _, hev, hne, List.mem_map_of_mem hm⟩))))
   | _ => exact hnew.elim
 
 /-- Every handle a context holds was given to it by an earlier event and not lost since. -/
@@ -318,7 +346,7 @@ theorem held_inv (dom : Ctx → Domain) (run : Run) (domB : Ctx → Nat) (n : Na
 theorem loses_ctx {x : Execution} {c : Ctx} {h : Handle} {l : Nat} (hl : x.Loses c h l) :
     (∃ e, x.event l = some e ∧ e.ctx = c ∧ e.ofHw = false) ∨ x.event l = some .crash ∨
       ∃ c₀ hs, x.event l = some (.preempt c₀ c hs) := by
-  rcases hl with ⟨d, a, _, he⟩ | ⟨d, _, he⟩ | he | he | he | he | he | ⟨c₀, hs, he⟩ | ⟨d, he⟩
+  rcases hl with ⟨d, a, _, he⟩ | ⟨d, _, he⟩ | he | he | he | he | he | he | ⟨c₀, hs, he⟩ | ⟨d, he⟩
   all_goals first
     | exact Or.inl ⟨_, he, rfl, rfl⟩ | exact Or.inr (Or.inl he) | exact Or.inr (Or.inr ⟨c₀, hs, he⟩)
 
