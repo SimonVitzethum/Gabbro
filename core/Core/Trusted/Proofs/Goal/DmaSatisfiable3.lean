@@ -230,7 +230,8 @@ theorem erasesOrdered_drain_refutable :
     exact absurd hk2 (by omega)
   have h2 := h 2 3 0 1 ⟨0, 0, true⟩ _ 0 ⟨0, 0, true⟩ rfl rfl
     ⟨rfl, rfl, rfl, by omega, hlatest, hnodrain, hnocrash⟩
-    ⟨0, 1, 0, 0, .data, 0, ⟨0, 0, fun _ => some (0, 1), 0, rfl⟩, by show (0 : Nat) ≤ 0; omega, by show (0 : Nat) < 0 + 1; omega⟩
+    ⟨0, 1, 0, 0, .data, 0, ⟨0, 0, fun _ => some (0, 1), 0, rfl⟩,
+      by show (0 : Nat) ≤ 0; omega, by show (0 : Nat) < 0 + 1; omega⟩
   rcases h2 with h2 | h2
   · obtain ⟨h1, -⟩ := dmaDrainEraseEx_hb h2
     cases h1
