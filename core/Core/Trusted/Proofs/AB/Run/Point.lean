@@ -146,6 +146,16 @@ theorem shapeLab_after_take {dom : Ctx → Domain} {run : Run} :
         joinLabel ((Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).shapeAt τ) shp
       rw [ih (by omega)]
       rfl
+    | allocFresh c base size label kind purpose dur layout exec shp content =>
+      show ((State.empty dom dR).after (run.take τ)).shapeLab ||| shp =
+        joinLabel ((Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).shapeAt τ) shp
+      rw [ih (by omega)]
+      rfl
+    | allocS c st size label kind purpose dur layout exec shp =>
+      show ((State.empty dom dR).after (run.take τ)).shapeLab ||| shp =
+        joinLabel ((Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).shapeAt τ) shp
+      rw [ih (by omega)]
+      rfl
     | free c via dur shp =>
       show ((State.empty dom dR).after (run.take τ)).shapeLab ||| shp =
         joinLabel ((Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).shapeAt τ) shp
@@ -186,6 +196,22 @@ theorem youngestAllocLabel_after_take {dom : Ctx → Domain} {run : Run} :
     rw [hev']
     cases hstep : run[τ] with
     | alloc c base size label kind purpose dur layout exec shp =>
+      by_cases hb : base = b
+      · subst hb
+        simp only [readStep, Step.apply, upd, ↓reduceIte, ite_true]
+        rfl
+      · have hb' : ¬ (b = base) := fun h => hb h.symm
+        simp only [readStep, Step.apply, upd, if_neg hb, if_neg hb']
+        exact ih (by omega) b
+    | allocFresh c base size label kind purpose dur layout exec shp content =>
+      by_cases hb : base = b
+      · subst hb
+        simp only [readStep, Step.apply, upd, ↓reduceIte, ite_true]
+        rfl
+      · have hb' : ¬ (b = base) := fun h => hb h.symm
+        simp only [readStep, Step.apply, upd, if_neg hb, if_neg hb']
+        exact ih (by omega) b
+    | allocS c st size label kind purpose dur layout exec shp =>
       by_cases hb : base = b
       · subst hb
         simp only [readStep, Step.apply, upd, ↓reduceIte, ite_true]
@@ -289,7 +315,7 @@ theorem emitCtx_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
       have h1 : run[k]? = some st := by
         rwa [List.getElem?_take_of_lt hkτ] at hk
       have h2 := h.guar.memorySafe k st h1
-      rwa [List.take_take_of_le (Nat.le_of_lt hkτ)]
+      rwa [List.take_take, Nat.min_eq_left (Nat.le_of_lt hkτ)]
     have hsτ : MemorySafe (State.empty dom dR) (run.take τ) := hms_take τ (Nat.le_of_lt hτ)
     have heraseτ : EraseCreatedBound dR (readRun (State.empty dom dR) [] run) dom τ := by
       intro w c hh hw hev n size owner label kind purpose hcr
