@@ -45,6 +45,31 @@ theorem coversIn_snoc {evs : List Ev} {e : Ev} {h : Handle} (hs : (cellSizeIn ev
     unfold coversIn
     rw [cellSizeIn_snoc hc, hc]
 
+theorem takeWhile_snoc_reset {evs : List Ev} {e : Ev} {d u : Nat}
+    (hu : evs[u]? = some (Ev.resetDev d)) :
+    (evs ++ [e]).takeWhile (fun e => match e with | Ev.resetDev d' => d != d' | _ => true) =
+      evs.takeWhile (fun e => match e with | Ev.resetDev d' => d != d' | _ => true) := by
+  induction evs generalizing u with
+  | nil => simp at hu
+  | cons x xs ih =>
+    cases u with
+    | zero =>
+      simp only [List.getElem?_cons_zero] at hu
+      subst hu
+      simp only [List.cons_append, List.takeWhile_cons, List.getElem?_cons_zero]
+    | succ u =>
+      by_cases hx : (match x with | Ev.resetDev d' => d != d' | _ => true) = true
+      · rw [List.cons_append, List.takeWhile_cons]
+        simp only [hx, if_true]
+        rw [List.takeWhile_cons]
+        simp only [hx, if_true]
+        congr 1
+        exact ih hu
+      · rw [List.cons_append, List.takeWhile_cons]
+        simp only [hx, if_false]
+        rw [List.takeWhile_cons]
+        simp only [hx, if_false]
+
 theorem zeroesIn_snoc {evs : List Ev} {e : Ev} (hcov : CovInv evs) {u : Nat} (hu : u < evs.length) (l : Loc) :
     zeroesIn (evs ++ [e]) l (evs ++ [e])[u]? = zeroesIn evs l evs[u]? := by
   rw [get_snoc_lt hu]
@@ -53,6 +78,9 @@ theorem zeroesIn_snoc {evs : List Ev} {e : Ev} (hcov : CovInv evs) {u : Nat} (hu
   | some x =>
     cases x with
     | erase c h => exact coversIn_snoc (hcov u c h (Or.inl he)) l
+    | resetDev d =>
+      show createdByIn ((evs ++ [e]).takeWhile _) d l = createdByIn (evs.takeWhile _) d l
+      rw [takeWhile_snoc_reset he]
     | _ => rfl
 
 theorem setsIn_snoc {evs : List Ev} {e : Ev} (hcov : CovInv evs) {u : Nat} (hu : u < evs.length) (l : Loc) :
