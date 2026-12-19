@@ -488,7 +488,7 @@ theorem keepsIn_none_of {evs : List Ev} {u : Nat} (h : allocExtent evs[u]? = non
 
 
 theorem updates_to_upd (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfresh : FreshGen (Execution.ofList R dom dR))
-    (hcov : CovInv evs) {u : Nat} {l : Loc} (hu : u < evs.length) (hk : keepsIn dR evs u = false)
+    (hcov : CovInv evs) {u : Nat} {l : Loc} (hu : u < evs.length)
     (h : (Execution.ofList R dom dR).Updates u l) :
     effIn dR evs l u = true := by
   have hx : (Execution.ofList R dom dR).event u = evs[u]? := hpre u hu
@@ -533,17 +533,21 @@ theorem updates_to_upd (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfres
       | drainDev _ => simp only [zeroesIn, he, Bool.false_eq_true] at hz'
       | flushDev _ _ _ => simp only [zeroesIn, he, Bool.false_eq_true] at hz'
       | _ => simp only [updatesIn, he, setsIn, hz', Bool.true_or]
-  · obtain ⟨c, base, size, gen, o, lb, k, p, du, ly, shp, cv, hev, h1, h2⟩ := hfreshAt
+  · obtain ⟨c, base, size, gen, o, lb, k, p, du, ly, shp, cv, hev, h1, h2, hnk⟩ := hfreshAt
     rw [hx] at hev
     rw [Bool.and_eq_true]
-    refine ⟨?_, by rw [Bool.not_eq_true']; exact hk⟩
+    refine ⟨?_, by
+      rw [Bool.not_eq_true']
+      cases hc : keepsIn dR evs u with
+      | false => exact fun h => by cases h
+      | true => exact absurd ((keepsAt_iff hpre hu).mpr hc) hnk⟩
     rw [Bool.or_eq_true]
     left
     simp only [updatesIn, hev, setsIn, zeroesIn, decide_eq_true h1, decide_eq_true h2, Bool.true_and,
       Bool.true_or]
   · obtain ⟨d, a, c, base, size, gen, o, lb, k, p, hevU, hcd, h1, h2, hcr, hau, hno⟩ := hreset
     rw [Bool.and_eq_true]
-    refine ⟨?_, by rw [Bool.not_eq_true']; exact hk⟩
+    refine ⟨?_, by rw [Bool.not_eq_true']; exact keepsIn_none_of (by rw [← hx]; exact congrArg allocExtent hevU)⟩
     rw [Bool.or_eq_true]
     left
     have hevE : evs[u]? = some (.resetDev d) := by rw [← hx]; exact hevU
@@ -578,10 +582,10 @@ theorem updates_to_upd (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfres
 
 /-- An update of B is one the reading counts. -/
 theorem updates_to_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfresh : FreshGen (Execution.ofList R dom dR))
-    (hcov : CovInv evs) {u : Nat} {l : Loc} (hu : u < evs.length) (hk : keepsIn dR evs u = false)
+    (hcov : CovInv evs) {u : Nat} {l : Loc} (hu : u < evs.length)
     (h : (Execution.ofList R dom dR).Updates u l) :
     effIn dR evs l u = true := by
-  exact updates_to_upd hpre hfresh hcov hu hk h
+  exact updates_to_upd hpre hfresh hcov hu h
 
 /-- An update the reading counts is one of B. -/
 theorem updates_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Nat} {l : Loc} (hu : u < evs.length)
@@ -608,7 +612,11 @@ theorem updates_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Na
         have hup2 := hup
         simp only [updatesIn, he, setsIn, zeroesIn, faultsIn, Bool.or_false] at hup2
         rw [Bool.and_eq_true, decide_eq_true_eq, decide_eq_true_eq] at hup2
-        exact Or.inr (Or.inr (Or.inl ⟨c, base, size, gen, o, lb, k, p, du, ly, shp, cv, hx, hup2.1, hup2.2⟩))
+        exact Or.inr (Or.inr (Or.inl ⟨c, base, size, gen, o, lb, k, p, du, ly, shp, cv, hx, hup2.1, hup2.2,
+          fun hk' => by
+            have htrue := (keepsAt_iff hpre hu).mp hk'
+            rw [htrue] at h
+            cases h.2⟩))
       | resetDev d =>
         have hup2 := hup
         simp only [updatesIn, he, setsIn, zeroesIn, faultsIn, Bool.or_false] at hup2
