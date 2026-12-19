@@ -186,6 +186,8 @@ theorem k3_bGuarantees : ∀ p h, M0.accepts p → M0.rowsHold p h → h.faults 
     · intro d b hb
       rw [hbudget d] at hb
       cases hb
+  · refine ⟨fun i hh e a d hi _ _ _ => (hno_access i hh e a d hi).elim,
+      fun i hh e hi _ _ _ => (hno_devWrite i hh e hi).elim⟩
   · intro i d lim hlim
     rw [hmem d] at hlim
     cases hlim
