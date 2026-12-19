@@ -69,7 +69,7 @@ theorem inOut_concrete {img : S.SImage} {hw : S.SHw}
     rw [ht2rax]; rfl
   have hstep2 : S.SStep img.code S.genericOs hw s2
       (.offer 0 (t2.reg .rax)) { s2 with offer := (0, t2.reg .rax) :: s2.offer } :=
-    S.SStep.outsideOffer ht2 ht2done (by rw [ht2rip]; exact hcode1) hblocks2
+    S.SStep.outsideOffer ht2 ht2done (by rw [ht2rip]; exact hcode1) hblocks2 List.not_mem_nil
   set s3 : S.SState := { s2 with offer := (0, t2.reg .rax) :: s2.offer } with hs3def
   have ht3 : s3.threads 0 = some t2 := ht2
   have hstop2 : S.genericOs.stops (t2.reg .rax) t2.args ≠ some 0 := by

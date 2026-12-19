@@ -137,7 +137,7 @@ theorem os0_ok : S.OsOk (M0.scontract p0) os0 := by
     intro n
     rw [p0_scontract.1]
     rfl
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro hist n args view mapped
     by_cases hn5 : n = 5
     · subst hn5
@@ -287,7 +287,7 @@ theorem os0_ok : S.OsOk (M0.scontract p0) os0 := by
     show os0.persistent x = (M0.scontract p0).persistent x
     rw [p0_scontract.2.2.2 x]
     rfl
-  · intro hist n args args' view mapped r ps hblind _ _ _ hans
+  · intro hist _ n args args' view mapped r ps _ hblind _ _ _ hans
     rw [p0_scontract.1] at hblind
     change (false = true) at hblind
     cases hblind
@@ -349,5 +349,8 @@ theorem os0_ok : S.OsOk (M0.scontract p0) os0 := by
     cases hf
   · intro hf
     exact ⟨rfl, Nat.zero_lt_one⟩
+  · intro hb
+    rw [p0_scontract.1] at hb
+    cases hb
 
 end Gabbro.Core.Goal
