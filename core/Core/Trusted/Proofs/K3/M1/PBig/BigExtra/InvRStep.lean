@@ -39,7 +39,7 @@ theorem pBigInvR_secretWrites_step {M : CodeModel} (hM : M.elaborate = elaborate
       have hf0 : PBigForm u.ref st0 := hform st0 (by
         simp only [CEv.emit, Option.toList_some, List.cons_append, List.nil_append,
           List.append_assoc, List.mem_cons, List.not_mem_nil, or_false]
-        trivial)
+        exact Or.inl True.intro)
       rcases hf0 with ⟨c', dd', rd', heq, -⟩ | ⟨c', cell', w', heq, -⟩ |
         ⟨c', pc', n', cell', w', sc', ds', heq, -⟩ | ⟨cell', w', heq⟩ | ⟨m', heq, -⟩ | heq |
         ⟨l', heq⟩ | ⟨cap', ev', aa', dd'', cell'', heq, -⟩ |
@@ -61,6 +61,8 @@ theorem pBigInvR_secretWrites_step {M : CodeModel} (hM : M.elaborate = elaborate
             rw [hevlab, hsw]
             simp only [show decide (0 < 0) = false from rfl, Bool.and_false, ↓reduceIte]
           | exact hsw
+          | show (Step.apply u.ref .crash).secretWrites = []
+            simp only [Step.apply, hsw, List.filter_nil]
           | simp only [Step.apply, hsw, List.filter_nil]
   | env houtStep =>
     rcases outsideStep_pBig_class hf hu.started hu.devPending houtStep with
@@ -101,7 +103,7 @@ theorem pBigInvR_sinceStart_step {M : CodeModel} (hM : M.elaborate = elaborateTe
       have hf0 : PBigForm u.ref st0 := hform st0 (by
         simp only [CEv.emit, Option.toList_some, List.cons_append, List.nil_append,
           List.append_assoc, List.mem_cons, List.not_mem_nil, or_false]
-        trivial)
+        exact Or.inl True.intro)
       rcases hf0 with ⟨c', dd', rd', rfl, -⟩ | ⟨c', cell', w', rfl, -⟩ |
         ⟨c', pc', n', cell', w', sc', ds', rfl, -⟩ | ⟨cell', w', rfl⟩ | ⟨m', rfl, -, -⟩ | rfl |
         ⟨l', rfl⟩ | ⟨cap', ev', aa', dd'', cell'', rfl, -, hUs, -, -, -, -, -, -, -, -, -, -,
@@ -231,6 +233,7 @@ theorem pBigInvR_sinceStart_step {M : CodeModel} (hM : M.elaborate = elaborateTe
                 fun l => (u.ref.cells l).map fun (cell0 : Cell) =>
                   { cell0 with state := .freed } := rfl
             rw [hcc] at hb1
+            simp only [] at hb1
             cases hcb : u.ref.cells b with
             | none =>
               rw [hcb] at hb1
@@ -249,6 +252,7 @@ theorem pBigInvR_sinceStart_step {M : CodeModel} (hM : M.elaborate = elaborateTe
       have hcc : (Step.apply u.ref .crash).cells =
           fun l => (u.ref.cells l).map fun (cell0 : Cell) => { cell0 with state := .freed } := rfl
       rw [hcc] at hb
+      simp only [] at hb
       cases hcb : u.ref.cells b with
       | none =>
         rw [hcb] at hb
