@@ -146,9 +146,9 @@ theorem xDevW_consistent : Consistent xDevW (some 0) (fun _ => none) (fun _ => t
   · refine ⟨?_, ?_, ?_⟩
     · intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj _ _ _ _
       rcases xDevW_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-    · intro i j h e a d l w hh ee _ hdrain _ _ _ _ _ _ _ _ _
+    · intro i j h e a d l w hh ee _ hdrain _ _ _
       rcases xDevW_cases j _ hdrain with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-    · intro i j l w hh ee h e a d hdrain _ _ _ _ _ _ _ _ _ _
+    · intro i j l w hh ee h e a d hdrain _ _ _
       rcases xDevW_cases i _ hdrain with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · refine ⟨?_, ?_, ?_⟩
     · intro i h e a d hi

@@ -437,21 +437,19 @@ theorem hb_swapIdx {x : Execution} {dom : Ctx → Nat} {dur : Option (Nat × Nat
       exact ((hform i _ hev1).2.2.2.2.2.2.1 cg ddg hh ag shpg rfl).elim
     · obtain ⟨hh, csh, ddsh, shpsh, csh', h2, hev1, -, -, -, -, -, -⟩ := hshr
       exact ((hform i _ hev1).2.2.2.2.2.2.2.1 csh ddsh hh shpsh rfl).elim
-    · obtain ⟨hh, ev, ll, hev1, hev2, hloc, hlt, hlatest, hnodrain, hnocrash⟩ := hdrain
+    · obtain ⟨hh, ev, ll, hp, hev2⟩ := hdrain
       have hpair : ¬ (i = pre.length ∧ j = pre.length + 1) := by
         rintro ⟨rfl, rfl⟩
         rw [ht_ev] at hev2
         cases hev2
-      obtain ⟨ea', hyeva, hu1, -, -⟩ := hσev_some hev1
+      obtain ⟨ea', hyeva, hu1, -, -⟩ := hσev_some hp.1
       obtain ⟨eb', hyevb, hu2, -, -⟩ := hσev_some hev2
       have hea' : ea' = .devWrite hh ev := untimed_devWrite_swap hu1
       have heb' : eb' = .drainDev ll := untimed_drainDev_swap hu2
-      refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨hh, ev, ll, ?_, ?_,
-        hloc, hσlt hlt hpair, ?_, ?_, ?_⟩)))))))))
+      refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨hh, ev, ll,
+        ⟨?_, hp.2.1, hp.2.2.1, hσlt hp.2.2.2.1 hpair, ?_, ?_, ?_⟩, ?_⟩)))))))))
       · rw [hea'] at hyeva
         exact hyeva
-      · rw [heb'] at hyevb
-        exact hyevb
       · intro w' h' e' hw1 hw2 hev' hl''
         have hw'lt : w' < x.size := by
           have h1 := (List.getElem?_eq_some_iff.mp hev').1
@@ -492,8 +490,8 @@ theorem hb_swapIdx {x : Execution} {dom : Ctx → Nat} {dur : Option (Nat × Nat
             exact absurd hw1 (lt_irrefl _)
           · have hpair' : ¬ (swapIdx pre.length w' = pre.length ∧ i = pre.length + 1) := by
               rintro ⟨-, rfl⟩
-              rw [ht_ev] at hev1
-              cases hev1
+              rw [ht_ev] at hp
+              cases hp.1
             have hle2 := swapIdx_lt hlt' hpair'
             rw [swapIdx_swapIdx] at hle2
             omega
@@ -511,7 +509,7 @@ theorem hb_swapIdx {x : Execution} {dom : Ctx → Nat} {dur : Option (Nat × Nat
             have hle2 := swapIdx_lt hlt' hpair''
             rw [swapIdx_swapIdx] at hle2
             omega
-        exact hlatest _ h' e' him hmj hxm hl''
+        exact hp.2.2.2.2.1 _ h' e' him hmj hxm hl''
       · intro k hk1 hk2 hkEv
         have hksize : k < x.size := by
           have h1 : (pre ++ [Ev.tick c d' rd, f] ++ suf)[k]? = some (.drainDev ll) := hkEv
@@ -552,8 +550,8 @@ theorem hb_swapIdx {x : Execution} {dom : Ctx → Nat} {dur : Option (Nat × Nat
             exact absurd hk1 (lt_irrefl _)
           · have hpair' : ¬ (swapIdx pre.length k = pre.length ∧ i = pre.length + 1) := by
               rintro ⟨-, rfl⟩
-              rw [ht_ev] at hev1
-              cases hev1
+              rw [ht_ev] at hp
+              cases hp.1
             have hle2 := swapIdx_lt hlt' hpair'
             rw [swapIdx_swapIdx] at hle2
             omega
@@ -571,7 +569,7 @@ theorem hb_swapIdx {x : Execution} {dom : Ctx → Nat} {dur : Option (Nat × Nat
             have hle2 := swapIdx_lt hlt' hpair''
             rw [swapIdx_swapIdx] at hle2
             omega
-        exact hnodrain _ him hmj hxm
+        exact hp.2.2.2.2.2.1 _ him hmj hxm
       · intro k hk1 hk2 hkEv
         have hksize : k < x.size := by
           have h1 : (pre ++ [Ev.tick c d' rd, f] ++ suf)[k]? = some .crash := hkEv
@@ -612,8 +610,8 @@ theorem hb_swapIdx {x : Execution} {dom : Ctx → Nat} {dur : Option (Nat × Nat
             exact absurd hk1 (lt_irrefl _)
           · have hpair' : ¬ (swapIdx pre.length k = pre.length ∧ i = pre.length + 1) := by
               rintro ⟨-, rfl⟩
-              rw [ht_ev] at hev1
-              cases hev1
+              rw [ht_ev] at hp
+              cases hp.1
             have hle2 := swapIdx_lt hlt' hpair'
             rw [swapIdx_swapIdx] at hle2
             omega
@@ -631,7 +629,9 @@ theorem hb_swapIdx {x : Execution} {dom : Ctx → Nat} {dur : Option (Nat × Nat
             have hle2 := swapIdx_lt hlt' hpair''
             rw [swapIdx_swapIdx] at hle2
             omega
-        exact hnocrash _ him hmj hxm
+        exact hp.2.2.2.2.2.2 _ him hmj hxm
+      · rw [heb'] at hyevb
+        exact hyevb
   | @trans i j k h1 h2 ih1 ih2 =>
     have hjlt : j < x.size := by
       have h1 := hwf.hbForward j k h2

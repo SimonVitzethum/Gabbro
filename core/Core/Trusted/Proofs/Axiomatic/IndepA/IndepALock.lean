@@ -59,7 +59,7 @@ theorem runLockDiscipline_sw : ∀ i j, Sw runLockDiscipline i j → i < j := by
     exact hij
   · obtain ⟨_, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ := h
     exact hij
-  · obtain ⟨_, _, _, hi, _, _, _, _, _, _⟩ := h
+  · obtain ⟨_, _, _, hp, -⟩ := h
     obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hi
     cases heq
 theorem runLockDiscipline_wf : runLockDiscipline.WellFormed := by
@@ -124,10 +124,10 @@ theorem runLockDiscipline_racefree : RaceFree runLockDiscipline := by
   intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj _ _ _ _
   obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hi
   cases heq
-  · intro i j h e a d l w hh ee _ hdrain _ _ _ _ _ _ _ _ _
+  · intro i j h e a d l w hh ee _ hdrain _ _ _
     obtain ⟨rfl, heq⟩ := runLockDiscipline_event j _ hdrain
     cases heq
-  · intro i j l w hh ee h e a d hdrain _ _ _ _ _ _ _ _ _ _
+  · intro i j l w hh ee h e a d hdrain _ _ _
     obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hdrain
     cases heq
 
