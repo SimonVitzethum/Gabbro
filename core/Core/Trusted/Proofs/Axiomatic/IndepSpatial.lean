@@ -134,7 +134,7 @@ theorem xSpatial_holds : xSpatial.Holds 0 hS 1 :=
 
 /-- The spatial run gives the protected handle by its protection. -/
 theorem xSpatial_givesRead : xSpatial.Gives 0 hSread 1 :=
-  Or.inr (Or.inr (Or.inr (Or.inl ⟨hS, rfl, rfl, rfl, rfl⟩)))
+  Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hS, rfl, rfl, rfl, rfl⟩))))
 
 /-- Program order links the protection to the write. -/
 theorem xSpatial_po12 : xSpatial.po 1 2 := ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩
@@ -145,12 +145,12 @@ theorem xSpatial_holdsRead : xSpatial.Holds 0 hSread 2 :=
 
 /-- The spatial run keeps the cell live at the write. -/
 theorem xSpatial_live2 : xSpatial.LiveAt 2 0 0 :=
-  ⟨0, 1, 0, 0, .data, 0, ⟨0, 0, _, _, rfl⟩, Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩,
+  ⟨0, 1, 0, 0, .data, 0, Or.inl ⟨0, 0, _, _, rfl⟩, Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩,
     noCrashBetween_ofList rfl, fun f hf => (xSpatial_noEnds f 0 0 hf).elim⟩
 
 /-- The spatial run keeps the cell live at the write. -/
 theorem xSpatial_live : xSpatial.LiveAt 1 0 0 :=
-  ⟨0, 1, 0, 0, .data, 0, ⟨0, 0, _, _, rfl⟩, Hb.po xSpatial_po01, noCrashBetween_ofList rfl,
+  ⟨0, 1, 0, 0, .data, 0, Or.inl ⟨0, 0, _, _, rfl⟩, Hb.po xSpatial_po01, noCrashBetween_ofList rfl,
     fun f hf => (xSpatial_noEnds f 0 0 hf).elim⟩
 
 /-- The spatial run is temporally safe. -/
