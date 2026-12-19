@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbS.Sched
+public import Core.Trusted.Proofs.K3.M1.Prob.FreshDraw
 
 @[expose] public section
 
@@ -118,7 +119,7 @@ theorem sched_pick_syscall0 {M : CodeModel} {os : S.Os} {hw : S.SHw}
             else (S.lastS os h).threads j, (S.lastS os h).mem, (S.lastS os h).durable,
             (S.lastS os h).stale, (S.lastS os h).starts, (S.lastS os h).quot,
             (S.lastS os h).flushing, (S.lastS os h).mapped, (S.lastS os h).offer, (S.lastS os h).hist, (S.lastS os h).stopping⟩) := by
-        simp only [S.pickSF, hpick, hdraw0] <;> rfl
+        simp only [S.pickSF, hpick, Gabbro.Core.Goal.M1.ProbFresh.drawSF_none_of_drawS_none _ hdraw0]
       refine Or.inr ⟨.wait 0, by rw [hpickS], ?_, Or.inr (Or.inr (Or.inl rfl))⟩
       rw [hpickS]
       exact S.SStep.wait ht0 hdone_t hcode (by rw [hrax0]; exact hblocks0) hblockedf (by rw [hstopping]; exact List.not_mem_nil)
@@ -210,7 +211,7 @@ theorem sched_pick_syscall0 {M : CodeModel} {os : S.Os} {hw : S.SHw}
             (schedPick (M.simage p_ends) os hw hos 999 privA) h d =
             (some (.offer 0 (t.reg .rax)),
               { S.lastS os h with offer := (0, t.reg .rax) :: (S.lastS os h).offer }) := by
-          simp only [S.pickSF, hpick, hdraw0] <;> rfl
+          simp only [S.pickSF, hpick, Gabbro.Core.Goal.M1.ProbFresh.drawSF_none_of_drawS_none _ hdraw0]
         refine Or.inr ⟨.offer 0 (t.reg .rax), by rw [hpickS], ?_, Or.inr (Or.inr (Or.inr ⟨_, rfl⟩))⟩
         rw [hpickS]
         exact S.SStep.outsideOffer ht0 hdone_t hcode (by rw [hrax0]; exact hblocks0)

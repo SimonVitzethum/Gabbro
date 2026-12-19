@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbS2.SchedSyscall0
+public import Core.Trusted.Proofs.K3.M1.Prob.FreshDraw
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbS2.SchedSyscall14
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbS2.SchedExec
 
@@ -74,7 +75,7 @@ theorem sched_pick_step {M : CodeModel} {os : S.Os} {hw : S.SHw}
       have hpickS : S.pickSF (M.simage p_ends) os hw
           (schedPick (M.simage p_ends) os hw hos 999 privA) h d =
           (none, S.lastS os h) := by
-        simp only [S.pickSF, hpick, hdraw0] <;> rfl
+        simp only [S.pickSF, hpick, Gabbro.Core.Goal.M1.ProbFresh.drawSF_none_of_drawS_none _ hdraw0]
       exact Or.inl ⟨by rw [hpickS], by rw [hpickS]⟩
   | false =>
       by_cases hcode : (M.simage p_ends).code t.rip = some .syscall
