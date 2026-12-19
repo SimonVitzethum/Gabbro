@@ -33,7 +33,7 @@ theorem occursNoGives2 : ∀ h s, ¬ occursX.Gives 2 h s := by
     obtain ⟨_, hc, _⟩ := uniqProtect s 2 h0 hev
     exact absurd hc (by decide)
   · obtain ⟨_, _, hev, _⟩ := hg
-    exact absurd (uniqPreempt _ _ _ _ hev).2.1 (by decide)
+    exact absurd (uniqPreempt _ _ _ _ _ hev).2.1 (by decide)
 
 /-- No handle is ever given to context 99. -/
 theorem occursNoGives99 : ∀ h s, ¬ occursX.Gives 99 h s := by
@@ -52,7 +52,7 @@ theorem occursNoGives99 : ∀ h s, ¬ occursX.Gives 99 h s := by
     obtain ⟨_, hc, _⟩ := uniqProtect s 99 h0 hev
     exact absurd hc (by decide)
   · obtain ⟨_, _, hev, _⟩ := hg
-    exact absurd (uniqPreempt _ _ _ _ hev).2.1 (by decide)
+    exact absurd (uniqPreempt _ _ _ _ _ hev).2.1 (by decide)
 
 theorem occursSpatial : Spatial occursX := by
   refine ⟨?_, fun i cc aa bb dd fa fb hev h hh => ?_⟩
@@ -121,9 +121,9 @@ theorem occursTemporal : Temporal occursX := by
     | send _ _ _ _ _ => cases huses
     | recv _ _ => cases huses
     | grant _ _ _ _ => cases huses
-    | quarantine cq hq =>
+    | quarantine cq hq shp =>
       obtain ⟨h1, h2⟩ := huses
-      rcases uniqQuarantine i cq hq hev with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
+      rcases uniqQuarantine i cq hq shp hev with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
       · subst h1
         subst h2
         exact ⟨holdsHqQuar, liveHqat19⟩
@@ -171,9 +171,9 @@ theorem occursTemporal : Temporal occursX := by
       exact ⟨holdsH0persist, liveH0at12⟩
     | crash => cases huses
     | require _ _ => cases huses
-    | revoke cr hr =>
+    | revoke cr hr shp =>
       obtain ⟨h1, h2⟩ := huses
-      obtain ⟨rfl, rfl, rfl⟩ := uniqRevoke i cr hr hev
+      obtain ⟨rfl, rfl, rfl⟩ := uniqRevoke i cr hr shp hev
       subst h1
       subst h2
       exact ⟨holdsHrRevoke, liveHrAt21⟩
@@ -214,33 +214,33 @@ theorem occursCurrent : Current occursX := by
 
 theorem occursNoLeak : NoLeak occursX := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · intro i c h hev hh
-    rcases uniqEndCtx i c hev with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+  · intro i c h shp hev hh
+    rcases uniqEndCtx i c shp hev with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
     · obtain ⟨s, _, hg, _⟩ := hh
       exact absurd hg (occursNoGives2 h s)
     · obtain ⟨s, _, hg, _⟩ := hh
       exact absurd hg (occursNoGives99 h s)
-  · intro i c l r hev
+  · intro i c l r shp hev
     refine ⟨?_, ?_⟩
     · intro a ha hai
       obtain ⟨ha32, -, -, -⟩ := uniqLockAcquire a c l r ha
       have hf := occursHbForward _ _ hai
-      rcases uniqEndCtx i c hev with ⟨hi, -⟩ | ⟨hi, -⟩ <;> omega
+      rcases uniqEndCtx i c shp hev with ⟨hi, -⟩ | ⟨hi, -⟩ <;> omega
     · intro w hw hwi
       have hf := occursHbForward _ _ hwi
       have hwlt := occursEvLt w _ hw
-      rcases uniqEndCtx i c hev with ⟨hi, -⟩ | ⟨hi, -⟩ <;> interval_cases w <;> cases hw <;> omega
+      rcases uniqEndCtx i c shp hev with ⟨hi, -⟩ | ⟨hi, -⟩ <;> interval_cases w <;> cases hw <;> omega
   · exact occursNoLeakSwitch.1
   · exact occursNoLeakSwitch.2
-  · intro i c₀ c hsx l r hev
+  · intro i c₀ c hsx l r shp hev
     refine ⟨?_, ?_⟩
     · intro a ha hai
       obtain ⟨-, hac, -, -⟩ := uniqLockAcquire a c l r ha
-      obtain ⟨-, -, hpc, -⟩ := uniqPreempt i c₀ c hsx hev
+      obtain ⟨-, -, hpc, -⟩ := uniqPreempt i c₀ c hsx _ hev
       rw [hac] at hpc
       cases hpc
     · intro w hw hwi
-      obtain ⟨-, -, hpc, -⟩ := uniqPreempt i c₀ c hsx hev
+      obtain ⟨-, -, hpc, -⟩ := uniqPreempt i c₀ c hsx _ hev
       have hwlt := occursEvLt w _ hw
       interval_cases w <;> cases hw <;> cases hpc
 
