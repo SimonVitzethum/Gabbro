@@ -160,10 +160,7 @@ theorem fairSched_pending_empty_step {code : Code} {decl : Decl} {hw : Hw} {u₀
     cases hstep with
     | inl hs =>
       rw [act_pending hs, hempty]
-    | inr hnone =>
-      have hcontra : (some (.act c' r v d cell w rd) : Option CEv) = none :=
-        hlabel.symm.trans hnone.1
-      cases hcontra
+    | inr hnone => cases hnone.1
   · obtain ⟨hlabel, hstate⟩ := hwait hen hnd
     rw [hlabel] at hstep
     cases hstep with
@@ -205,10 +202,7 @@ theorem fairSched_pending_bound {code : Code} {decl : Decl} {hw : Hw} {u₀ : CS
           rw [env_drain_pending hs]
           exact length_filter_lt_of_mem hmem' (decide_eq_false (fun h => h hloc'))
         omega
-      | inr hnone =>
-        have hcontra : (some (.env (.drainDev l)) : Option CEv) = none :=
-          hlabel.symm.trans hnone.1
-        cases hcontra
+      | inr hnone => cases hnone.1
 
 /-- On incoherent hardware the scheduled run's device queue is empty from the start's length on. -/
 theorem fairSched_pending_empty {code : Code} {decl : Decl} {hw : Hw} {u₀ : CSys}
@@ -248,7 +242,9 @@ theorem fairSched_fair (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) :
           rintro ⟨_, c, via, ev, hmem⟩
           rw [hempty] at hmem
           cases hmem
-        rw [(hwait (fun h => by obtain ⟨c0, hc0⟩ := h; exact hnot c0 hc0) hnd).1] at hl
+        have hnone : fairLabel code decl hw u₀ m = none :=
+          (hwait (fun h => by obtain ⟨c0, hc0⟩ := h; exact hnot c0 hc0) hnd).1
+        rw [hnone] at hl
         cases hl
       · obtain ⟨_, _, _, c, via, ev, hmem, -⟩ := hd
         rw [hempty] at hmem
@@ -263,7 +259,9 @@ theorem fairSched_fair (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) :
         have hnd : ¬ (hw.dmaCoherent = false ∧
             ∃ c via ev, (c, via, ev) ∈ (fairSched code decl hw u₀ m).1.ref.devPending) :=
           fun hd => hcoh hd.1
-        rw [(hwait (fun h => by obtain ⟨c0, hc0⟩ := h; exact hnot c0 hc0) hnd).1] at hl
+        have hnone : fairLabel code decl hw u₀ m = none :=
+          (hwait (fun h => by obtain ⟨c0, hc0⟩ := h; exact hnot c0 hc0) hnd).1
+        rw [hnone] at hl
         cases hl
       · obtain ⟨_, _, _, _, _, _, _, _, hcoh2⟩ := hd
         exact hcoh hcoh2
