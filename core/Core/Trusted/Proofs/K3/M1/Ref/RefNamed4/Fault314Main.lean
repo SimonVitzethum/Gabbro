@@ -178,25 +178,25 @@ theorem no314_sw : ∀ i j, ¬ Sw y314 i j := by
       exact no314_lockWait hi
   · obtain ⟨c, c', d, e, -, hi, -⟩ := h
     exact no314_spawn hi
-  · obtain ⟨c, c', -, hj, -⟩ := h
+  · obtain ⟨c, c', -, _, hj, -⟩ := h
     exact no314_join hj
   · obtain ⟨-, hor⟩ := h
     rcases hor with hor | hor
-    · obtain ⟨c, c', hs, e, hj, -⟩ := hor
+    · obtain ⟨c, c', hs, e, _shp, hj, -⟩ := hor
       exact no314_preempt hj
-    · obtain ⟨c, c', hs, c'', hj, -⟩ := hor
+    · obtain ⟨c, c', hs, c'', _shp, hj, -⟩ := hor
       exact no314_preempt hj
-  · obtain ⟨hh, e, a, d, c, h2, hi, hj, -, -, -, -⟩ := h
+  · obtain ⟨hh, e, a, d, c, h2, _shp, hi, hj, -, -, -, -⟩ := h
     exact hnoA hi
-  · obtain ⟨hh, e, c, h2, hi, hj, -, -, -, -⟩ := h
+  · obtain ⟨hh, e, c, h2, _shp, hi, hj, -, -, -, -⟩ := h
     have hc := evs314_cases hi
     rcases hc with hcase | hcase | hcase <;>
       simp only [markEv314, tickEv314, touchEv314, reduceCtorEq] at hcase
-  · obtain ⟨hh, cg, ddg, ag, shpg, cg', h2, hi, hj, -, -, -, -, -, -⟩ := h
+  · obtain ⟨hh, cg, ddg, ag, shpg, cg', h2, _shp2, hi, hj, -, -, -, -, -, -⟩ := h
     have hc := evs314_cases hi
     rcases hc with hcase | hcase | hcase <;>
       simp only [markEv314, tickEv314, touchEv314, reduceCtorEq] at hcase
-  · obtain ⟨hh, csh, ddsh, shpsh, csh', h2, hi, hj, -, -, -, -, -, -⟩ := h
+  · obtain ⟨hh, csh, ddsh, shpsh, csh', h2, _shp2, hi, hj, -, -, -, -, -, -⟩ := h
     have hc := evs314_cases hi
     rcases hc with hcase | hcase | hcase <;>
       simp only [markEv314, tickEv314, touchEv314, reduceCtorEq] at hcase
@@ -271,7 +271,7 @@ theorem mca314 {outside : Ctx → Bool} : y314.MultiCopyAtomic outside := by
 /-- Context `0` is in domain `0` at every index of the mark execution. -/
 theorem domainAt314 (i : Nat) : y314.DomainAt 0 i 0 := by
   refine Or.inr ⟨?_, Or.inr ⟨?_, rfl⟩⟩
-  · intro s d' _ hsw
+  · intro s d' shp _ hsw
     exact (no314_switch hsw).elim
   · intro s c0 d' hsp
     exact (no314_spawn hsp).elim
@@ -429,13 +429,13 @@ theorem k3m1_nv314 {M : CodeModel} (hE : M.elaborate = elaborateText)
       · subst hc
         refine ⟨[(0, markEv314), (1, tickEv314), (2, touchEv314)], eventsOf314_zero,
           fun _ => ⟨thread314 hE hdur htouch htcell, fun hne => (hne rfl).elim,
-          fun j c₀ hs hj => (no314_preempt hj).elim,
-          fun j c₀ hs hj => (no314_preempt hj).elim⟩,
+          fun j c₀ hs shp hj => (no314_preempt hj).elim,
+          fun j c₀ hs shp hj => (no314_preempt hj).elim⟩,
           fun ht => absurd ht (by rw [r314mark_outside (M := M) 0]; exact Bool.false_ne_true)⟩
       · refine ⟨[], eventsOf314_ne hc, fun _ => ⟨Thread.done _,
           fun _ p hp => absurd hp List.not_mem_nil,
-          fun j c₀ hs hj => (no314_preempt hj).elim,
-          fun j c₀ hs hj => (no314_preempt hj).elim⟩,
+          fun j c₀ hs shp hj => (no314_preempt hj).elim,
+          fun j c₀ hs shp hj => (no314_preempt hj).elim⟩,
           fun ht => absurd ht (by rw [r314mark_outside (M := M) c]; exact Bool.false_ne_true)⟩
     · intro i c m hi
       exact (no314_recv hi).elim

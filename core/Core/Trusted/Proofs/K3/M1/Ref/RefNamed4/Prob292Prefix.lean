@@ -180,23 +180,23 @@ theorem noLoop_sw (n : Nat) : ∀ i j, ¬ Sw (prefixExec n) i j := by
       exact noLoop_lockWait hi
   · obtain ⟨c, c', d, e, -, hi, -⟩ := h
     exact noLoop_spawn hi
-  · obtain ⟨c, c', -, hj, -⟩ := h
+  · obtain ⟨c, c', -, _, hj, -⟩ := h
     exact noLoop_join hj
   · obtain ⟨-, hor⟩ := h
     rcases hor with hor | hor
-    · obtain ⟨c, c', hs, e, hj, -⟩ := hor
+    · obtain ⟨c, c', hs, e, _shp, hj, -⟩ := hor
       exact noLoop_preempt hj
-    · obtain ⟨c, c', hs, c'', hj, -⟩ := hor
+    · obtain ⟨c, c', hs, c'', _shp, hj, -⟩ := hor
       exact noLoop_preempt hj
-  · obtain ⟨hh, e, a, d, c, h2, hi, hj, -, -, -, -⟩ := h
+  · obtain ⟨hh, e, a, d, c, h2, _shp, hi, hj, -, -, -, -⟩ := h
     exact hnoA hi
-  · obtain ⟨hh, e, c, h2, hi, hj, -, -, -, -⟩ := h
+  · obtain ⟨hh, e, c, h2, _shp, hi, hj, -, -, -, -⟩ := h
     have hc := loopEvs_cases hi
     rcases hc with hcase | hcase <;> simp only [reduceCtorEq] at hcase
-  · obtain ⟨hh, cg, ddg, ag, shpg, cg', h2, hi, hj, -, -, -, -, -, -⟩ := h
+  · obtain ⟨hh, cg, ddg, ag, shpg, cg', h2, _shp2, hi, hj, -, -, -, -, -, -⟩ := h
     have hc := loopEvs_cases hi
     rcases hc with hcase | hcase <;> simp only [reduceCtorEq] at hcase
-  · obtain ⟨hh, csh, ddsh, shpsh, csh', h2, hi, hj, -, -, -, -, -, -⟩ := h
+  · obtain ⟨hh, csh, ddsh, shpsh, csh', h2, _shp2, hi, hj, -, -, -, -, -, -⟩ := h
     have hc := loopEvs_cases hi
     rcases hc with hcase | hcase <;> simp only [reduceCtorEq] at hcase
 
@@ -270,7 +270,7 @@ theorem mcaPrefix (n : Nat) {outside : Ctx → Bool} :
 /-- Context `0` is in domain `0` throughout a prefix execution. -/
 theorem domainAtPrefix (n i : Nat) : (prefixExec n).DomainAt 0 i 0 := by
   refine Or.inr ⟨?_, Or.inr ⟨?_, rfl⟩⟩
-  · intro s d' _ hsw
+  · intro s d' shp _ hsw
     exact (noLoop_switch hsw).elim
   · intro s c0 d' hsp
     exact (noLoop_spawn hsp).elim
