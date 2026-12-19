@@ -156,7 +156,7 @@ theorem effIn_last (dur : Option (Nat × Nat)) (evs : List Ev) (e : Ev) (l : Loc
       ((updatesIn (evs ++ [e]) l evs.length || drainedAt (evs ++ [e]) l evs.length) &&
         !keepsIn dur (evs ++ [e]) evs.length) := by
   unfold effIn
-  rw [get_snoc_eq]
+  rfl
 
 /-- An earlier update survives after a new event that is no crash exactly as before. -/
 theorem survivesIn_snoc {evs : List Ev} {e : Ev} (hcov : CovInv evs) (hc : isCrash (some e) = false)
