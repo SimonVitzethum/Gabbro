@@ -313,12 +313,9 @@ theorem reading_freshGenG (s₀ : State) (run : Run) (dom : Ctx → Nat) :
 
 /-- No two allocations of the reading create the same cell. -/
 theorem reading_freshGen (s₀ : State) (run : Run) (dom : Ctx → Nat) :
-    ∀ a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ q₁ q₂, a ≠ b →
-      (Execution.ofList (readRun s₀ [] run) dom dR).event a = some (.alloc c₁ base s₁ g o₁ l₁ k₁ p₁ d₁ y₁ q₁) →
-      (Execution.ofList (readRun s₀ [] run) dom dR).event b = some (.alloc c₂ base s₂ g o₂ l₂ k₂ p₂ d₂ y₂ q₂) → False := by
-  intro a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ q₁ q₂ hne ha hb
-  exact reading_freshGenG s₀ run dom a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ q₁ q₂
-    (fun _ => 0) (fun _ => 0) hne (Or.inl ha) (Or.inl hb)
+    FreshGen (Execution.ofList (readRun s₀ [] run) dom dR) := by
+  intro a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ q₁ q₂ content₁ content₂ hne ha hb
+  exact reading_freshGenG s₀ run dom a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ q₁ q₂ content₁ content₂ hne ha hb
 
 /-- Of two overlapping cells of the reading, the earlier is freed before the later is created, or a crash lies
     between them. -/

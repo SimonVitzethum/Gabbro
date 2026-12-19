@@ -336,7 +336,6 @@ theorem zeroes_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Nat
     | allocFresh c base size gen o lb k p du ly shp content =>
       exact (hform c base size gen o lb k p du ly shp content he).elim
     | alloc c base size gen o lb k p du ly shp =>
-      unfold zeroesIn at h
       rw [he] at h
       change (decide (base ≤ l) && decide (l < base + size)) = true at h
       rw [Bool.and_eq_true, decide_eq_true_eq, decide_eq_true_eq] at h
@@ -361,8 +360,11 @@ theorem persists_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : N
 
 /-- Two allocations of one base and generation in the reading are one event. -/
 def FreshGen (x : Execution) : Prop :=
-  ∀ a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ q₁ q₂, a ≠ b →
-    x.event a = some (.alloc c₁ base s₁ g o₁ l₁ k₁ p₁ d₁ y₁ q₁) → x.event b = some (.alloc c₂ base s₂ g o₂ l₂ k₂ p₂ d₂ y₂ q₂) →
+  ∀ a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ q₁ q₂ content₁ content₂, a ≠ b →
+    (x.event a = some (.alloc c₁ base s₁ g o₁ l₁ k₁ p₁ d₁ y₁ q₁) ∨
+      x.event a = some (.allocFresh c₁ base s₁ g o₁ l₁ k₁ p₁ d₁ y₁ q₁ content₁)) →
+    (x.event b = some (.alloc c₂ base s₂ g o₂ l₂ k₂ p₂ d₂ y₂ q₂) ∨
+      x.event b = some (.allocFresh c₂ base s₂ g o₂ l₂ k₂ p₂ d₂ y₂ q₂ content₂)) →
       False
 
 theorem covers_to_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfresh : FreshGen (Execution.ofList R dom dR))
@@ -383,7 +385,7 @@ theorem covers_to_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfresh 
           rw [hm] at hn'
           cases hn'
           rfl
-        · exact (hfresh m n c' c h.base size sz h.gen owner o label lb kind k purpose p dur du ly' ly q' shp hmn hm hn').elim
+        · exact (hfresh m n c' c h.base size sz h.gen owner o label lb kind k purpose p dur du ly' ly q' shp (fun _ => 0) (fun _ => 0) hmn (Or.inl hm) (Or.inl hn')).elim
       · have hn' : (Execution.ofList R dom dR).event n = some (.alloc c h.base sz h.gen o lb k p du ly shp) := by
           show R[n]? = _
           rw [hpre n (List.getElem?_eq_some_iff.mp hn).1, hn]
@@ -391,8 +393,8 @@ theorem covers_to_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfresh 
         · subst hmn
           rw [hm] at hn'
           cases hn'
-        · exact (reading_freshGenG (dR := dR) R dom m n c' c h.base size sz h.gen owner o label lb kind k purpose p dur du ly' ly q' shp
-            cv2 (fun _ => 0) hmn (Or.inr ⟨cv2, hm⟩) (Or.inl hn')).elim
+        · exact (hfresh m n c' c h.base size sz h.gen owner o label lb kind k purpose p dur du ly' ly q' shp
+            cv2 (fun _ => 0) hmn (Or.inr hm) (Or.inl hn')).elim
       · have hn' : (Execution.ofList R dom dR).event n = some (.allocFresh c h.base sz h.gen o lb k p du ly shp cv) := by
           show R[n]? = _
           rw [hpre n (List.getElem?_eq_some_iff.mp hn).1, hn]
@@ -409,8 +411,8 @@ theorem covers_to_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfresh 
         · subst hmn
           rw [hm] at hn'
           exact (Ev.allocFresh.inj (Option.some.inj hn')).2.2.1
-        · exact (reading_freshGenG (dR := dR) R dom m n c' c h.base size sz h.gen owner o label lb kind k purpose p dur du ly' ly q' shp
-            cv2 cv hmn (Or.inr ⟨cv2, hm⟩) (Or.inr ⟨cv, hn'⟩)).elim)
+        · exact (hfresh m n c' c h.base size sz h.gen owner o label lb kind k purpose p dur du ly' ly q' shp
+            cv2 cv hmn (Or.inr hm) (Or.inr hn')).elim)
     have hsize : size = sz := hsize.elim id id
     unfold coversIn
     rw [hsz, ← hsize]
@@ -446,7 +448,7 @@ theorem zeroes_not_keeps (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u :
     · exact hn hka
     · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, he', _⟩ := hka
       rw [he] at he'
-      cases he'
+      rcases he' with he' | ⟨cv, he'⟩ <;> cases he'
 
 theorem persists_to_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfresh : FreshGen (Execution.ofList R dom dR))
     (hcov : CovInv evs) {u : Nat} {l : Loc} (hu : u < evs.length) (h : (Execution.ofList R dom dR).Persists u l) :
@@ -464,9 +466,10 @@ theorem faults_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Nat
     (h : faultsIn evs l u = true) : ∃ v, (Execution.ofList R dom dR).Faults u l v := by
   have hx : (Execution.ofList R dom dR).event u = evs[u]? := hpre u hu
   cases he : evs[u]? with
-  | none => rw [he] at h; cases h
+  | none => simp only [faultsIn, he, Bool.false_eq_true] at h; cases h
   | some e =>
-    rw [he] at h hx
+    simp only [faultsIn, he] at h
+    rw [he] at hx
     cases e with
     | fault l' v =>
       change decide (l' = l) = true at h
@@ -479,7 +482,7 @@ theorem faults_to_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Nat
     (h : (Execution.ofList R dom dR).Faults u l v) : faultsIn evs l u = true := by
   have hx : (Execution.ofList R dom dR).event u = evs[u]? := hpre u hu
   have hf : evs[u]? = some (.fault l v) := by rw [← hx]; exact h
-  rw [hf]
+  simp only [faultsIn, hf]
   exact decide_eq_true rfl
 
 /-- An event that creates no cell creates no durable cell again. -/
@@ -505,7 +508,7 @@ theorem updates_to_upd (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfres
       refine ⟨?_, by rw [Bool.not_eq_true']; exact keepsIn_none_of (by rw [he]; rfl)⟩
       rw [Bool.or_eq_true]
       left
-      rw [he]
+      simp only [updatesIn, he]
       show (e.kind.writes && decide (e.loc = l)) = true
       simp only [hw, decide_eq_true hl, Bool.and_true]
     · rw [hx] at he
@@ -530,24 +533,21 @@ theorem updates_to_upd (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfres
     rw [Bool.or_eq_true]
     left
     cases he : evs[u]? with
-    | none => rw [he] at hz'; cases hz'
+    | none => simp only [zeroesIn, he, Bool.false_eq_true] at hz'; cases hz'
     | some e =>
-      rw [he] at hz'
       cases e with
-      | access => cases hz'
-      | devWrite _ _ => simp only [zeroesIn] at hz'; cases hz'
-      | drainDev _ => simp only [zeroesIn] at hz'; cases hz'
-      | flushDev _ _ _ => simp only [zeroesIn] at hz'; cases hz'
-      | _ => simp only [updatesIn, setsIn, hz', Bool.true_or]
+      | access => simp only [zeroesIn, he, Bool.false_eq_true] at hz'; cases hz'
+      | devWrite _ _ => simp only [zeroesIn, he, Bool.false_eq_true] at hz'; cases hz'
+      | drainDev _ => simp only [zeroesIn, he, Bool.false_eq_true] at hz'; cases hz'
+      | flushDev _ _ _ => simp only [zeroesIn, he, Bool.false_eq_true] at hz'; cases hz'
+      | _ => simp only [updatesIn, he, setsIn, hz', Bool.true_or]
   · obtain ⟨c, base, size, gen, o, lb, k, p, du, ly, shp, cv, hev, h1, h2⟩ := hfreshAt
     rw [hx] at hev
     rw [Bool.and_eq_true]
     refine ⟨?_, by rw [Bool.not_eq_true']; exact hk⟩
     rw [Bool.or_eq_true]
     left
-    unfold updatesIn setsIn
-    rw [hev]
-    show (decide (base ≤ l) && decide (l < base + size) || faultsIn evs l u) = true
+    simp only [updatesIn, hev, setsIn, zeroesIn]
     rw [decide_eq_true h1, decide_eq_true h2, Bool.true_or]
   · obtain ⟨d, a, c, base, size, gen, o, lb, k, p, hevU, hcd, h1, h2, hcr, hno⟩ := hreset
     subst hcd
