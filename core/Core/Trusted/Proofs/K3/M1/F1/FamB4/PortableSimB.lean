@@ -52,7 +52,7 @@ theorem f1BInv_pc {head lbl ch : Nat} {t : TCtl} (ht : f1BInv head lbl ch t) :
 theorem f1_yEvForm_ne {lbl ch : Nat} {qlab : Nat → Nat} {e : Ev} (h : f1YEvForm lbl ch qlab e) :
     (∀ c d shp, e ≠ Ev.switchDomain c d shp) ∧ ∀ c c' d, e ≠ Ev.spawn c c' d := by
   rcases h with rfl | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl <;>
-    refine ⟨fun c d hcontra => ?_, fun c c' d hcontra => ?_⟩ <;> cases hcontra
+    refine ⟨fun c d _shp hcontra => ?_, fun c c' d hcontra => ?_⟩ <;> cases hcontra
 
 /-- Context `0` is in domain `0` at every index of an execution from a list with no domain
     switch and no spawn, when context `0` starts in domain `0`. -/
@@ -61,8 +61,8 @@ theorem f1_domainAt_ofList {dom : Ctx → Nat} (hdom0 : dom 0 = 0) {evs : List E
       ∀ c c' d, e ≠ Ev.spawn c c' d) (i : Nat) :
     (Execution.ofList evs dom none).DomainAt 0 i 0 := by
   refine Or.inr ⟨?_, Or.inr ⟨?_, ?_⟩⟩
-  · intro s d' _ hsw
-    exact ((hno s _ hsw).1 0 d' rfl).elim
+  · intro s d' _shp _ hsw
+    exact ((hno s _ hsw).1 0 d' _shp rfl).elim
   · intro s c0 d' hsp
     exact ((hno s _ hsp).2 c0 0 d' rfl).elim
   · exact hdom0
