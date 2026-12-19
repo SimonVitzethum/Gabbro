@@ -158,8 +158,8 @@ theorem trailingRecv_pre :
       refine ⟨rfl, rfl, ?_⟩
       rcases hdisj with rfl | rfl | rfl
       · rfl
-      · exact absurd he0 (hend 0 (by omega) (hsx 0))
-      · exact absurd he0 (hend 0 (by omega) (hsx 0))
+      · exact absurd he0 (hend 0 0 (by omega) (hsx 0))
+      · exact absurd he0 (hend 0 0 (by omega) (hsx 0))
     · rintro ⟨rfl, rfl, rfl⟩
       exact ⟨(hcandx 0 0 0).mpr ⟨rfl, rfl, Or.inl rfl⟩, fun j hj => absurd hj (Nat.not_lt_zero j)⟩
   have hincy : ∀ c n i, y.InCourse (fun _ => false) c n i ↔ (c = 0 ∧ n = 0 ∧ i = 0) := by
@@ -170,7 +170,7 @@ theorem trailingRecv_pre :
       refine ⟨rfl, rfl, ?_⟩
       rcases hdisj with rfl | rfl
       · rfl
-      · exact absurd hf0 (hend 0 (by omega) (hsy 0))
+      · exact absurd hf0 (hend 0 0 (by omega) (hsy 0))
     · rintro ⟨rfl, rfl, rfl⟩
       exact ⟨(hcandy 0 0 0).mpr ⟨rfl, rfl, Or.inl rfl⟩, fun j hj => absurd hj (Nat.not_lt_zero j)⟩
   have hnoinput : ∀ (z : Execution) (i : Nat) (e : Ev) shp, z.event i = some e →
