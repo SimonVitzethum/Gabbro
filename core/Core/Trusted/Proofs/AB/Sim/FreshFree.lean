@@ -1120,14 +1120,6 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
         by_cases hkeep : ((State.empty dom dur).after run).keeps c base size label kind exec = true
         · simp only [Step.apply, hkeep, List.mem_filter, ih1, hupd, readStep, hevlen'', reduceCtorEq,
             not_true_eq_false, false_and, and_true, true_and, Execution.FreshAt, iff_true]
-          constructor
-          · intro hold
-            obtain ⟨holdF, -⟩ := hold
-            exact Or.inl ⟨holdF, fun h => (by simp [readStep] at h), fun _ hU => (hupd.mp hU).1 hkeep,
-              fun h => (by simp [readStep] at h), fun _ _ _ _ _ _ _ _ => (by simp [readStep] at *)⟩
-          · rintro (⟨holdF, -, -, -, -⟩ | ⟨c', base', size', gen', owner', label', kind', purpose',
-              d', ly', shp', content', heq, -, -, -⟩)
-            · exact ⟨holdF, rfl⟩
         · have hkf : ((State.empty dom dur).after run).keeps c base size label kind exec = false := by
             cases hk : ((State.empty dom dur).after run).keeps c base size label kind exec with
             | false => rfl
@@ -1217,10 +1209,15 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
             cases hk : ((State.empty dom dur).after run).keeps c base size label kind exec with
             | false => rfl
             | true => exact absurd hk hkeep
+          have happly : (Step.apply ((State.empty dom dur).after run)
+              (.allocFresh c base size label kind purpose dstep layout exec shp content)).freshFree =
+              (List.range size).map (fun k => base + k) ++
+                ((State.empty dom dur).after run).freshFree.filter (fun l => !decide (base ≤ l ∧ l < base + size)) := by
+            simp only [Step.apply, hkf, ↓reduceIte]
           constructor
           · intro hold
-            simp only [Step.apply, hkf, ↓reduceIte, List.mem_append, List.mem_map, List.mem_range,
-              List.mem_filter] at hold
+            rw [happly] at hold
+            simp only [List.mem_append, List.mem_map, List.mem_range, List.mem_filter] at hold
             rcases hold with ⟨k, hk1, hk2⟩ | ⟨hold1, hold2⟩
             · exact Or.inr ⟨c, base, size, Option.elim (((State.empty dom dur).after run).cells base) (0 : Nat) (fun cell : Cell => cell.gen + 1), ((State.empty dom dur).after run).dom c, label,
                 (toCellKind kind exec), purpose, dstep, layout, shp, content, rfl, by omega, by omega,
@@ -1249,8 +1246,13 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
               · intro l' heq' _ w' hh' ee' hev'' hw' hloc' hwlt
                 simp [readStep] at heq'
           · rintro (⟨holdF, -, hcl1, hcl2, -⟩ | ⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', content', heq, hb1, hb2, hnk⟩)
-            · simp only [Step.apply, hkf, ↓reduceIte, List.mem_append, List.mem_map, List.mem_range,
-                List.mem_filter]
+            · have happly : (Step.apply ((State.empty dom dur).after run)
+                  (.allocFresh c base size label kind purpose dstep layout exec shp content)).freshFree =
+                  (List.range size).map (fun k => base + k) ++
+                    ((State.empty dom dur).after run).freshFree.filter (fun l => !decide (base ≤ l ∧ l < base + size)) := by
+                simp only [Step.apply, hkf, ↓reduceIte]
+              rw [happly]
+              simp only [List.mem_append, List.mem_map, List.mem_range, List.mem_filter]
               refine Or.inr ⟨ih1.mpr holdF, ?_⟩
               by_cases hcov : base ≤ l ∧ l < base + size
               · exfalso
@@ -1278,7 +1280,8 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
             rcases hU with (⟨hh, e', a', d', hev', hw', hl'⟩ | ⟨l', w', hh, ee, hev', -, -, -, -, -⟩) |
               (⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', hev', -, -, -⟩ |
                ⟨cc, hh2, hev', -⟩) | hF | hR | ⟨v, hfv⟩
-            · injection Option.some.inj hev' with _ _ _ _
+            · rw [hevlen'] at hev'
+              injection Option.some.inj hev' with _ _ _ _
               exact ⟨hw', hl'⟩
             · simp at hev'
             · simp at hev'
