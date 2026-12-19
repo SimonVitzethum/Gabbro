@@ -38,19 +38,19 @@ def sessExtLabel (label : Nat → Nat → Option CEv) (m k : Nat)
 
 /-- The extension state up to `m` is the run. -/
 theorem sessExtState_le {state : Nat → (Nat → CSys) × Buffer} {m k j : Nat} {v1 v2 v3 : CSys}
-    {x : Nat × Ctx × Msg} {t : Nat} (ht : t ≤ m) :
+    {x : Nat × Nat × Ctx × Msg} {t : Nat} (ht : t ≤ m) :
     sessExtState state m k j v1 v2 v3 x t = state t := by
   simp only [sessExtState, ht, ↓reduceIte]
 
 /-- The extension state at `m + 1`. -/
 theorem sessExtState_m1 {state : Nat → (Nat → CSys) × Buffer} {m k j : Nat}
-    {v1 v2 v3 : CSys} {x : Nat × Ctx × Msg} :
+    {v1 v2 v3 : CSys} {x : Nat × Nat × Ctx × Msg} :
     sessExtState state m k j v1 v2 v3 x (m + 1) = (upd (state m).1 k v1, (state m).2) := by
   simp only [sessExtState, show ¬ (m + 1 ≤ m) by omega, ↓reduceIte]
 
 /-- The extension state at `m + 2`. -/
 theorem sessExtState_m2 {state : Nat → (Nat → CSys) × Buffer} {m k j : Nat}
-    {v1 v2 v3 : CSys} {x : Nat × Ctx × Msg} :
+    {v1 v2 v3 : CSys} {x : Nat × Nat × Ctx × Msg} :
     sessExtState state m k j v1 v2 v3 x (m + 2) =
       (upd (upd (state m).1 k v1) k v2, (state m).2) := by
   simp only [sessExtState, show ¬ (m + 2 ≤ m) by omega,
@@ -58,7 +58,7 @@ theorem sessExtState_m2 {state : Nat → (Nat → CSys) × Buffer} {m k j : Nat}
 
 /-- The extension state from `m + 3` on. -/
 theorem sessExtState_m3 {state : Nat → (Nat → CSys) × Buffer} {m k j : Nat}
-    {v1 v2 v3 : CSys} {x : Nat × Ctx × Msg} {t : Nat} (ht : m + 3 ≤ t) :
+    {v1 v2 v3 : CSys} {x : Nat × Nat × Ctx × Msg} {t : Nat} (ht : m + 3 ≤ t) :
     sessExtState state m k j v1 v2 v3 x t =
       (upd (upd (upd (state m).1 k v1) k v2) k v3, (state m).2 ++ [x]) := by
   simp only [sessExtState, show ¬ (t ≤ m) by omega, show ¬ (t = m + 1) by omega,
