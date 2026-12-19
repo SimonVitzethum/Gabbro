@@ -282,9 +282,9 @@ theorem k3m1_nv_secret {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateTex
       ¬ (M.readOf p tr).SecretsZero (M.decl p).outside (M.decl p).clearance ℓ ∧
       ∃ c ch q v t, (Obs.sent c ch q v, t) ∈ (M.readOf p tr).lowOutputs h (M.decl p).outside
         h.confined (M.decl p).clearance (M.decl p).release (M.decl p).level h.isolated ℓ := by
-  have hF : F1Facts (M.code p_secret) (M.decl p_secret) 4 0 0 :=
+  have hF : F1Facts (M.code p_secret) (M.decl p_secret) 7 0 0 :=
     f1Facts_mk hE pSecret_devices pSecret_instr pSecret_entry pSecret_declFacts.1
-  have hu0 : F1Inv (M.decl p_secret) 4 (M.init p_secret) :=
+  have hu0 : F1Inv (M.decl p_secret) 7 (M.init p_secret) :=
     f1Inv_init hF.entry pSecret_domains pSecret_text.2.2.2.2
   obtain ⟨h, hrows, hf, hc⟩ := pSecret_rowsHold_witness hE
   have hstarted : (M.init p_secret).ref.started 0 = true := (hu0.1.1 0).trans rfl
