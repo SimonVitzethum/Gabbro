@@ -196,12 +196,13 @@ theorem cellsAt_after (dom : Ctx → Domain) (domB : Ctx → Nat) (run : Run)
       exact ihb b
 
 /-- The label A reads through a handle of a recorded cell's generation is the label B gives the handle. -/
-theorem cellLabel_agrees {dom : Ctx → Domain} {run : Run} {n : Nat} (hn : n ≤ run.length) (domB : Ctx → Nat)
+theorem cellLabel_agrees {dom : Ctx → Domain} {run : Run} {n : Nat} (hn : n ≤ run.length)
+    (hres : ∀ snap : Snap, .restore snap ∉ run) (domB : Ctx → Nat)
     {cap : Cap} {cell : Cell} (hc : ((State.empty dom dR).after (run.take n)).cells cap.loc = some cell)
     (hg : cap.gen = cell.gen) (hst : cell.state ≠ CellState.freed) :
     (Execution.ofList (readRun (State.empty dom dR) [] run) domB dR).CellLabel n (toHandle cap)
       (cellLabel ((State.empty dom dR).after (run.take n)) cap) := by
-  obtain ⟨a, c', o, k, p, du, shp, _, he⟩ := cells_created dom run n hn cap.loc cell hc
+  obtain ⟨a, c', o, k, p, du, shp, _, he⟩ := cells_created dom run hres n hn cap.loc cell hc
   have hl : cellLabel ((State.empty dom dR).after (run.take n)) cap = cell.label := by
     simp only [cellLabel, hc, if_pos (And.intro hg.symm hst)]
   rw [hl]
