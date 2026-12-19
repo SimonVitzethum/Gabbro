@@ -385,9 +385,10 @@ theorem consistent_single_dev (e0 : Ev)
     · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 p2 h1 _
       obtain ⟨c, dur, ly, shp, heq⟩ := h1
       exact (hcontra heq (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr | exact rfl))).elim
-    · intro i l w h e hi _
+    · intro i l w h e hi hnew
       obtain ⟨-, rfl⟩ := hmem i _ hi
-      exact (hcontra hi (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr | exact rfl))).elim
+      obtain ⟨-, hdev⟩ := hmem w _ hnew.1
+      cases hdev
   · refine ⟨?_, ?_⟩
     · intro a b s g o l k p hCr
       obtain ⟨c, dur, ly, shp, heq⟩ := hCr
