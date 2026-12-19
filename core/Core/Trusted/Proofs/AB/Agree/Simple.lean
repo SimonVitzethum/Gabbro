@@ -114,12 +114,7 @@ theorem agree_typed {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.em
           exact hmsn.2.2.2.2.2.1
         | allocFresh c0 b0 s0 l0 k0 p0 d0 ly0 e0 shp cv0 =>
           simp only [readStep] at hsn
-          have hly0 : ly0 = cell.layout := by
-            have h2 := Option.some.inj hsn
-            simp only [Ev.allocFresh.injEq] at h2
-            exact h2.2.2.2.2.2.2.2.2.1
-          rw [hly0]
-          exact hmsn.2.2.2.2.2.1
+          cases hsn
         | _ => cases hsn
       · obtain ⟨hnl, hsn⟩ := reading_at hev
         have hmsn := allSteps_at h hnl
@@ -131,18 +126,21 @@ theorem agree_typed {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.em
           cases hsn
         | allocFresh c0 b0 s0 l0 k0 p0 d0 ly0 e0 shp cv0 =>
           simp only [readStep] at hsn
-          have hly0 : ly0 = cell.layout := by
-            have h2 := Option.some.inj hsn
-            simp only [Ev.allocFresh.injEq] at h2
-            exact h2.2.2.2.2.2.2.2.2.1
+          have hly0 : cell.layout = ly0 := by
+            simp only [Ev.allocFresh.injEq] at hsn
+            exact hsn.2.2.2.2.2.2.2.2.1
           rw [hly0]
           exact hmsn.2.2.2.2.2.1
         | _ => cases hsn
     refine ⟨n, c', cell.size, cell.owner, cell.label, toCellKind cell.kind cell.exec, cell.purpose, du, cell.layout, shp', ?_, hnlt, hlo,
       hly, hposw _ _ _ hly, hfit, fun hw => ?_⟩
     · rcases hev with hev | ⟨cv, hev⟩
-      · exact Or.inl (by rw [hev, hgen])
-      · exact Or.inr ⟨cv, by rw [hev, hgen]⟩
+      · refine Or.inl ?_
+        show (readRun (State.empty dom dR) [] run)[n]? = _
+        rw [hev, hgen]
+      · refine Or.inr ⟨cv, ?_⟩
+        show (readRun (State.empty dom dR) [] run)[n]? = _
+        rw [hev, hgen]
     · rw [hexec hw]
       cases cell.kind <;> exact fun h => CellKind.noConfusion h
   | _ => cases hstep
@@ -194,8 +192,12 @@ theorem agree_spatial {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.
       refine ⟨hw, hloc, n, cell.size, cell.owner, cell.label, toCellKind cell.kind cell.exec, cell.purpose,
         ?_, hlo, hhi, hnlt, hbdd, fun hw2 hk => ?_⟩
       · rcases hev with hev | ⟨cv, hev⟩
-        · exact Or.inl ⟨c', du, cell.layout, shp', by rw [hev, hgen]⟩
-        · exact Or.inr ⟨c', du, cell.layout, shp', cv, by rw [hev, hgen]⟩
+        · refine Or.inl ⟨c', du, cell.layout, shp', ?_⟩
+          show (readRun (State.empty dom dR) [] run)[n]? = _
+          rw [hev, hgen]
+        · refine Or.inr ⟨c', du, cell.layout, shp', cv, ?_⟩
+          show (readRun (State.empty dom dR) [] run)[n]? = _
+          rw [hev, hgen]
       · cases hkind : cell.kind <;> cases hex : cell.exec
         · simp only [toCellKind, CellKind.withExec, hkind, hex] at hk
           cases hk
@@ -223,12 +225,20 @@ theorem agree_spatial {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.
       rw [hcell] at hcell'
       cases hcell'
       obtain ⟨n, c', o, k, p, du, shp, hnlt, hev⟩ := cells_created dom run i (Nat.le_of_lt hk) x.loc cell hcell
-      refine ⟨n, cell.size, o, cell.label, k, p, ⟨c', du, cell.layout, shp, ?_⟩, hpos', hnlt⟩
-      show (readRun (State.empty dom dR) [] run)[n]? = _
-      rw [hev]
-      show some (Ev.alloc c' x.loc cell.size cell.gen o cell.label k p du cell.layout shp) =
-        some (Ev.alloc c' x.loc cell.size x.gen o cell.label k p du cell.layout shp)
-      rw [hgen]
+      refine ⟨n, cell.size, o, cell.label, k, p, ?_, hpos', hnlt⟩
+      rcases hev with hev | ⟨cv, hev⟩
+      · refine Or.inl ⟨c', du, cell.layout, shp, ?_⟩
+        show (readRun (State.empty dom dR) [] run)[n]? = _
+        rw [hev]
+        show some (Ev.alloc c' x.loc cell.size cell.gen o cell.label k p du cell.layout shp) =
+          some (Ev.alloc c' x.loc cell.size x.gen o cell.label k p du cell.layout shp)
+        rw [hgen]
+      · refine Or.inr ⟨c', du, cell.layout, shp, cv, ?_⟩
+        show (readRun (State.empty dom dR) [] run)[n]? = _
+        rw [hev]
+        show some (Ev.allocFresh c' x.loc cell.size cell.gen o cell.label k p du cell.layout shp cv) =
+          some (Ev.allocFresh c' x.loc cell.size x.gen o cell.label k p du cell.layout shp cv)
+        rw [hgen]
     generalize run[i] = r at hstep hms
     cases r with
     | ctEq c' a' b' d' =>
