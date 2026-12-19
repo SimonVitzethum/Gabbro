@@ -354,8 +354,8 @@ def AdversaryB.BlindF (freshRandom : Bool) (E : Execution → Prop) (decl : Decl
       (newEvent dom0 h' (A h')).bind allocOutcomeB = some q → p = q)
 
 /-- `A` and `A'` differ in at most one answer to the private question `q`. -/
-def NeighbourB (dom0 : Ctx → Nat) (q : Nat) (A A' : AdversaryB) : Prop :=
-  ∃ k, ∀ h, A' h = A h ∨
+def NeighbourBF (freshRandom : Bool) (decl : Decl) (dom0 : Ctx → Nat) (q : Nat) (A A' : AdversaryB) : Prop :=
+  ∃ k, ∀ h, ReachedBF freshRandom decl dom0 A' h → A' h = A h ∨
     ((lastExec dom0 h).answersTo q = k ∧ ∃ c m m', newEvent dom0 h (A h) = some (.recv c m) ∧ m.qid = q ∧
       m'.qid = q ∧ m'.label = m.label ∧
       A' h = { A h with event := fun i => if i = (A h).size - 1 then some (.recv c m') else (A h).event i })
@@ -381,7 +381,7 @@ def ProbGuaranteesB (E : Execution → Prop) (decl : Decl) (shared : Nat → Boo
       expBF freshRandom decl dom0 A (fun h => ((lastExec dom0 (beforeHwB h)).actsOf c : ℚ)) k ≤ b) ∧
     (∀ q p r A', decl.privacy q = some (p, r) → A.BlindF freshRandom E decl shared wall isolated ℓ dom0 → A'.ValidF freshRandom E decl dom0 →
       (freshRandom = true → A'.OncePerAskF freshRandom decl dom0) →
-      A'.BlindF freshRandom E decl shared wall isolated ℓ dom0 → NeighbourB dom0 q A A' →
+      A'.BlindF freshRandom E decl shared wall isolated ℓ dom0 → NeighbourBF freshRandom decl dom0 q A A' →
       ∀ k (T : List (Ctx × Nat × Nat × Nat) × List Nat × List ((Nat → Option Nat) × Nat) ×
         List ((Ctx → Prop) × Nat) → Prop),
         probBF freshRandom decl dom0 A (fun h => T ((lastExec dom0 h).sends, (lastExec dom0 h).sendTimes wall isolated,

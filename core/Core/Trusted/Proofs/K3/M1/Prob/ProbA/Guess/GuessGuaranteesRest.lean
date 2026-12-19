@@ -267,7 +267,7 @@ theorem k3m1_guess_probGuarantees_rest {M : CodeModel} (hE : M.elaborate = elabo
         A'.ValidF true (M.code p_guess) (M.decl p_guess) h (M.init p_guess) →
         A'.OncePerAskF true (M.decl p_guess) (M.init p_guess) →
         A'.BlindF true (M.code p_guess) (M.decl p_guess) h (M.init p_guess) ℓ →
-        Neighbour (M.init p_guess) q A A' →
+        NeighbourF true (M.decl p_guess) (M.init p_guess) q A A' →
         ∀ k (T : List (Ctx × Nat × Nat × Nat) × List Nat ×
             List ((Nat → Option Nat) × Nat) × List ((Ctx → Prop) × Nat) → Prop),
           probOf (M.decl p_guess) (M.init p_guess) A

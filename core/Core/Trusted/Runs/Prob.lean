@@ -158,9 +158,13 @@ def sendsOf (h : List Choice) : List (Ctx × Nat × Nat × Nat) :=
     | _ => none
 
 /-- The adversaries `A` and `A'` differ in at most one answer to the private question `q`: at the histories
-    with `k` earlier answers to `q`, `A'` may let the same answer arrive with another payload. -/
-def Neighbour (u₀ : CSys) (q : Nat) (A A' : Adversary) : Prop :=
-  ∃ k, ∀ h, A' h = A h ∨
+    with `k` earlier answers to `q`, `A'` may let the same answer arrive with another payload. The
+    coupling quantifies over the histories `A'` reaches under the field's policy: the privacy leg
+    compares the probability of `A'` (its right-hand side), so the coupling is needed exactly along
+    `A'` trajectories; on histories only `A` reaches, `probOfF A'` never samples `A'`, so no coupling
+    constraint there is needed. -/
+def NeighbourF (fresh : Bool) (decl : Decl) (u₀ : CSys) (q : Nat) (A A' : Adversary) : Prop :=
+  ∃ k, ∀ h, ReachedF fresh decl u₀ A' h → A' h = A h ∨
     (answersTo q h = k ∧ ∃ c m m', (A h).1 = some (.env (.recv c m)) ∧ m.qid = q ∧ m'.qid = q ∧ m'.label = m.label ∧
       A' h = (some (.env (.recv c m')),
         ⟨(Step.recv c m').apply (lastState u₀ h).ref, (lastState u₀ h).ctl, (lastState u₀ h).uarch,
@@ -320,7 +324,7 @@ def ProbGuarantees (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (ℓ : Na
     (∀ c b, decl.expected c = some b → ∀ k, expOfF hw.freshRandom decl u₀ A (fun h => (actsCount c (beforeHw h) : ℚ)) k [] ≤ b) ∧
     (∀ q p r A', decl.privacy q = some (p, r) → A.BlindF hw.freshRandom code decl hw u₀ ℓ → A'.ValidF hw.freshRandom code decl hw u₀ →
       (hw.freshRandom = true → A'.OncePerAskF hw.freshRandom decl u₀) →
-      A'.BlindF hw.freshRandom code decl hw u₀ ℓ → Neighbour u₀ q A A' →
+      A'.BlindF hw.freshRandom code decl hw u₀ ℓ → NeighbourF hw.freshRandom decl u₀ q A A' →
       ∀ k (T : List (Ctx × Nat × Nat × Nat) × List Nat × List ((Nat → Option Nat) × Nat) ×
         List ((Ctx → Prop) × Nat) → Prop),
         probOfF hw.freshRandom decl u₀ A (fun h => T (sendsOf h, sendTimes hw h, sharedSeen hw h,
