@@ -227,37 +227,51 @@ theorem vc_decl_decls : DeclsWellFormed vc := by
   have h512 : 512 ≤ 2 ^ 64 := by
     have h9 : (2 : Nat) ^ 9 ≤ 2 ^ 64 := Nat.pow_le_pow_right (by omega) (by omega)
     omega
-  refine declsWellFormed_printTextOf vcD_declPrintable stop_textOk vc_ne
-    ?_ ?_ ?_ ?_ ?_ ?_
+  have hof : declsOf vc = vcD.map some :=
+    declsOf_printTextOf vcD_declPrintable stop_textOk vc_ne
+  refine ⟨
+    (fun d hd => by
+      rw [hof] at hd
+      obtain ⟨d', -, rfl⟩ := List.mem_map.mp hd
+      rfl),
+    ?_, ?_, ?_, ?_, ?_, ?_,
     (fun k hk => by
-      simp only [vcD, List.mem_cons, List.not_mem_nil, or_false, reduceCtorEq,
-        DeclLine.outside.injEq] at hk
+      rw [hof] at hk
+      simp only [List.mem_map, Option.some.injEq, vcD, List.mem_cons, List.not_mem_nil,
+        or_false, reduceCtorEq, DeclLine.outside.injEq] at hk
       obtain ⟨h1, -⟩ := hk
-      omega)
-    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
-    ?_
+      omega),
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     (fun i hi => by
-      simp only [vcD, List.mem_cons, List.not_mem_nil, or_false, DeclLine.row.injEq, reduceCtorEq, false_or] at hi
+      rw [hof] at hi
+      simp only [List.mem_map, Option.some.injEq, vcD, List.mem_cons, List.not_mem_nil,
+        or_false, reduceCtorEq, false_or, DeclLine.row.injEq] at hi
       rcases hi with rfl | rfl | rfl | rfl | rfl | rfl <;>
         exact ⟨lt_of_lt_of_le (by omega) h512, by decide, fun h => absurd h (by decide),
-          by decide⟩)
-    ?_
+          by decide⟩),
+    ?_,
     (fun i j hi hj => by
-      simp only [vcD, List.mem_cons, List.not_mem_nil, or_false, DeclLine.row.injEq, reduceCtorEq, false_or] at hi hj
-      rcases hi with rfl | rfl | rfl | rfl | rfl | rfl <;> rcases hj with rfl | rfl | rfl | rfl | rfl | rfl <;>
-        exact ⟨fun _ _ => by decide, fun _ _ => by decide⟩)
-    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
-    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
-    ?_ ?_ ?_ ?_ ?_ ?_ ?_
-    (by simp only [vcD, List.filterMap_cons, List.filterMap_nil, DeclLine.key];
-        exact List.nodup_cons.mpr ⟨List.not_mem_nil, List.nodup_nil⟩)
-    ?_ ?_ ?_
-    (fun s hs => Gabbro.Core.Goal.M1.RefAB.declareLine_printStmt (stop_textOk s hs)) <;>
-    ((repeat intro) <;> simp_all only [vcD, List.mem_cons, List.mem_singleton,
+      rw [hof] at hi hj
+      simp only [List.mem_map, Option.some.injEq, vcD, List.mem_cons, List.not_mem_nil,
+        or_false, reduceCtorEq, false_or, DeclLine.row.injEq] at hi hj
+      rcases hi with rfl | rfl | rfl | rfl | rfl | rfl <;>
+        rcases hj with rfl | rfl | rfl | rfl | rfl | rfl <;>
+        exact ⟨fun _ _ => by decide, fun _ _ => by decide⟩),
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_
+    ?_,
+    (by
+      simp only [vc_declLines, vcD, List.filterMap_cons, List.filterMap_nil, DeclLine.key];
+        exact List.nodup_cons.mpr ⟨List.not_mem_nil, List.nodup_nil⟩),
+    ?_, ?_, ?_,
+    (fun line hl => by
+      rw [splitLines_printTextOf stop_textOk vc_ne, dropWhile_printTextOf_lines stop_textOk] at hl
+      obtain ⟨s, hs, rfl⟩ := List.mem_map.mp hl
+      exact Or.inl (Gabbro.Core.Goal.M1.RefAB.declareLine_printStmt (stop_textOk s hs))),) <;>
+    ((repeat intro) <;> simp_all only [hof, vcD, List.mem_cons, List.mem_singleton,
       List.not_mem_nil, or_false, false_or, exists_false, and_true, true_and,
       and_false, false_and, reduceCtorEq, eq_self_iff_true,
       DeclLine.row.injEq, DeclLine.outside.injEq, List.length_cons, List.length_nil,
-      List.sum_cons, List.sum_nil] <;>
+      List.sum_cons, List.sum_nil, List.mem_map, Option.some.injEq] <;>
       first
         | omega
         | exact Iff.rfl
