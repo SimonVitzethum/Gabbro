@@ -77,6 +77,8 @@ theorem implOf_lawful {code : Code} {decl : Decl} {hw : Hw} :
       | spec c pc n cell w sc => cases h
       | noise cell w => cases h
       | glitch c pc r v cap => cases h
+      | undSet _ _ _ _ _ _ => cases h
+      | restore _ => cases h
   · intro l h; cases l with
     | none => cases h
     | some p => obtain ⟨e, v⟩ := p; cases e with
@@ -85,6 +87,8 @@ theorem implOf_lawful {code : Code} {decl : Decl} {hw : Hw} :
       | spec c pc n cell w sc => cases h
       | noise cell w => cases h
       | glitch c pc r v cap => cases h
+      | undSet _ _ _ _ _ _ => cases h
+      | restore _ => cases h
   · intro s l c h; cases l with
     | none => cases h
     | some p => obtain ⟨e, v⟩ := p; cases e <;> first | cases h | rfl
