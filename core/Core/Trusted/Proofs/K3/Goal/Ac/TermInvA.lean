@@ -38,7 +38,7 @@ def AllowedTermFree (r : Step) : Prop :=
   (∃ m, r = .recv 0 m ∧ m.label = 0 ∧ m.payload < 2 ^ 64) ∨ r = .crash ∨
   (∃ l, r = .writeBack l) ∨
   (∃ pc n cell w sc ds, r = .spec 0 pc n cell w sc ds) ∨
-  (∃ cell w shp, r = .noise cell w) ∨ r = .endCtx 0 shp
+  (∃ cell w, r = .noise cell w) ∨ (∃ shp, r = .endCtx 0 shp)
 
 /-- The events of a free-start step at `p_term`. -/
 def TermEvForm (u : CSys) (e : Option CEv) : Prop :=
@@ -57,7 +57,7 @@ theorem term_allowed_emit {u : CSys} {e : Option CEv} (he : TermEvForm u e) :
     ∀ st ∈ CEv.emit e, AllowedTermFree st := by
   intro st hst
   rcases he with (⟨q, d, cell, w, vv, rd, rfl, -, -⟩ | ⟨d, cell, w, vv, rd, rfl⟩ |
-    ⟨d, cell, w, vv, rd, rfl, -⟩ | ⟨m, rfl, hl, hp⟩ | rfl |
+    ⟨d, cell, w, vv, rd, shp, rfl, -⟩ | ⟨m, rfl, hl, hp⟩ | rfl |
     ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩) <;>
     simp only [CEv.emit, Option.toList_some, Option.toList_none, List.cons_append,
       List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hst
@@ -69,7 +69,7 @@ theorem term_allowed_emit {u : CSys} {e : Option CEv} (he : TermEvForm u e) :
     · exact Or.inr (Or.inl ⟨d, rd, rfl⟩)
     · exact Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩))
   · rcases hst with rfl | rfl | rfl
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (rfl))))))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨shp, rfl⟩)))))))
     · exact Or.inr (Or.inl ⟨d, rd, rfl⟩)
     · exact Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩))
   · rcases hst with rfl

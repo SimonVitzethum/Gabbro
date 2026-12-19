@@ -24,7 +24,7 @@ theorem guess_memorySafe_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFau
       refine ⟨hinv, ?_⟩
       rcases hev with (⟨d, cell, w, vv, rd, rfl, -⟩ | ⟨d, cell, w, vv, rd, rfl, -⟩ |
         ⟨d, cell, w, vv, rd, v, rfl, -⟩ |
-        ⟨d, cell, w, vv, rd, rfl⟩ | ⟨d, cell, w, vv, rd, rfl, -⟩ | ⟨m, rfl, -, -⟩ | rfl |
+        ⟨d, cell, w, vv, rd, rfl⟩ | ⟨d, cell, w, vv, rd, shp, rfl, -⟩ | ⟨m, rfl, -, -⟩ | rfl |
         ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩)
       · have hemit : CEv.emit (some (.act 0 (some (.ask 0 0)) vv d cell w rd)) =
             [.ask 0 0, .tick 0 d rd, .touch 0 cell w] := rfl
@@ -89,7 +89,7 @@ theorem guess_askOnce_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults
       refine ⟨hinv, ?_⟩
       rcases hev with (⟨d, cell, w, vv, rd, rfl, hpc⟩ | ⟨d, cell, w, vv, rd, rfl, hpc⟩ |
         ⟨d, cell, w, vv, rd, v, rfl, -⟩ |
-        ⟨d, cell, w, vv, rd, rfl⟩ | ⟨d, cell, w, vv, rd, rfl, -⟩ | ⟨m, rfl, -, -⟩ | rfl |
+        ⟨d, cell, w, vv, rd, rfl⟩ | ⟨d, cell, w, vv, rd, shp, rfl, -⟩ | ⟨m, rfl, -, -⟩ | rfl |
         ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩)
       · have hemit : CEv.emit (some (.act 0 (some (.ask 0 0)) vv d cell w rd)) =
             [.ask 0 0, .tick 0 d rd, .touch 0 cell w] := rfl
@@ -159,7 +159,7 @@ theorem guess_askProv_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults
       refine ⟨hinv, ?_⟩
       rcases hev with (⟨d, cell, w, vv, rd, rfl, hpc⟩ | ⟨d, cell, w, vv, rd, rfl, hpc⟩ |
         ⟨d, cell, w, vv, rd, v, rfl, -⟩ |
-        ⟨d, cell, w, vv, rd, rfl⟩ | ⟨d, cell, w, vv, rd, rfl, -⟩ | ⟨m, rfl, -, -⟩ | rfl |
+        ⟨d, cell, w, vv, rd, rfl⟩ | ⟨d, cell, w, vv, rd, shp, rfl, -⟩ | ⟨m, rfl, -, -⟩ | rfl |
         ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩)
       · have hemit : CEv.emit (some (.act 0 (some (.ask 0 0)) vv d cell w rd)) =
             [.ask 0 0, .tick 0 d rd, .touch 0 cell w] := rfl
@@ -231,7 +231,7 @@ theorem guess_leakFree_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFault
       refine ⟨hinv, ?_⟩
       rcases hev with (⟨d, cell, w, vv, rd, rfl, -⟩ | ⟨d, cell, w, vv, rd, rfl, -⟩ |
         ⟨d, cell, w, vv, rd, v, rfl, -⟩ |
-        ⟨d, cell, w, vv, rd, rfl⟩ | ⟨d, cell, w, vv, rd, rfl, -⟩ | ⟨m, rfl, -, -⟩ | rfl |
+        ⟨d, cell, w, vv, rd, rfl⟩ | ⟨d, cell, w, vv, rd, shp, rfl, -⟩ | ⟨m, rfl, -, -⟩ | rfl |
         ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩)
       · have hemit : CEv.emit (some (.act 0 (some (.ask 0 0)) vv d cell w rd)) =
             [.ask 0 0, .tick 0 d rd, .touch 0 cell w] := rfl
