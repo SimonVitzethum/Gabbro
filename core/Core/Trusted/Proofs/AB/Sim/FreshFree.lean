@@ -474,7 +474,7 @@ theorem keepsIn_last_iff_keeps {s : State} {pre : List Ev} {dur : Option (Nat ×
   · intro hkin
     cases hd : dur with
     | none =>
-      simp only [hd, keepsIn] at hkin
+      simp only [hd, keepsIn, reduceCtorEq] at hkin
     | some bn =>
       obtain ⟨b, n⟩ := bn
       rw [hd] at hkin
@@ -489,11 +489,14 @@ theorem keepsIn_last_iff_keeps {s : State} {pre : List Ev} {dur : Option (Nat ×
       rw [hlast, hallocKey] at h3
       have hlk : ∃ l' o' k', lastKeyAt pre base pre.length = some (l', o', k') ∧
           Flows l' label ∧ o' = owner ∧ k' = (cellKindOf kind).withExec exec := by
+        revert h3
         cases hl : lastKeyAt pre base pre.length with
         | none =>
+          intro h3
           rw [hl] at h3
           simp [keyFlowsInto] at h3
         | some t =>
+          intro h3
           obtain ⟨l', o', k'⟩ := t
           refine ⟨l', o', k', rfl, ?_, ?_, ?_⟩ <;> simp [keyFlowsInto] at h3 ⊢ <;> tauto
       obtain ⟨l', o', k', hl', hfl, how2, hkind2⟩ := hlk
@@ -525,7 +528,7 @@ theorem keepsIn_last_iff_keeps {s : State} {pre : List Ev} {dur : Option (Nat ×
     have hdurS : ∃ b n, s.durRegion = some (b, n) := by
       cases hd2 : s.durRegion with
       | none =>
-        simp only [State.keeps, hd2] at hkeeps
+        simp only [State.keeps, hd2, reduceCtorEq] at hkeeps
       | some bn => exact ⟨bn.1, bn.2, rfl⟩
     obtain ⟨b, n, hdb⟩ := hdurS
     have hcell : ∃ cell, s.cells base = some cell ∧
@@ -540,21 +543,21 @@ theorem keepsIn_last_iff_keeps {s : State} {pre : List Ev} {dur : Option (Nat ×
       | some cell =>
         rw [hc] at hkeeps
         simp only [Cell.keepsFor, Bool.and_eq_true, decide_eq_true_eq] at hkeeps
-        obtain ⟨hb, hn, hfl, how2, hkind1, hexec⟩ := hkeeps
-        exact ⟨cell, rfl, hfl, how2, hkind1, hexec, hb, hn⟩
+        exact ⟨cell, rfl, hkeeps.2.2.1, hkeeps.2.2.2.1, hkeeps.2.2.2.2.1, hkeeps.2.2.2.2.2,
+          hkeeps.1, hkeeps.2.1⟩
     obtain ⟨cell, hcell, hfl, how2, hkind1, hexec, hb, hn⟩ := hcell
     have hdurE : dur = some (b, n) := by rw [← hdur]; exact hdb
+    subst hb
+    subst hn
     rw [hdurE]
     show allocAt b (pre ++ [e])[pre.length]? &&
         decide (allocExtent (pre ++ [e])[pre.length]? = some n) &&
         keyFlowsInto (lastKeyAt (pre ++ [e]) b pre.length) (allocKey (pre ++ [e])[pre.length]?) = true
     rw [hallocAt, hallocExtent, hlast, hallocKey]
-    have hlk : lastKeyAt pre base pre.length = some (cell.label, cell.owner, toCellKind cell.kind cell.exec) := by
-      have h := hvis.labels base
+    have hlk : lastKeyAt pre b pre.length = some (cell.label, cell.owner, toCellKind cell.kind cell.exec) := by
+      have h := hvis.labels b
       rw [hcell] at h
       simpa [cellKey] using h.symm
-    subst hb
-    subst hn
     rw [hlk]
     simp only [decide_eq_true rfl, Bool.true_and, keyFlowsInto, decide_eq_true hfl,
       decide_eq_true (how2.trans hown.symm)]
