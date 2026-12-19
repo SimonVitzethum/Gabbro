@@ -134,8 +134,8 @@ theorem drainedAt_snoc {evs : List Ev} {e : Ev} {u : Nat} (hu : u < evs.length) 
           | devWrite hh ee =>
             dsimp only at h ⊢
             simp only [Bool.and_eq_true] at h ⊢
-            obtain ⟨⟨-, h1⟩, h2⟩ := h
-            refine ⟨⟨h.1.1, ?_⟩, ?_⟩
+            obtain ⟨⟨hw1, h1⟩, h2⟩ := h
+            refine ⟨⟨hw1, ?_⟩, ?_⟩
             · simp only [List.all_eq_true, List.mem_range] at h1 ⊢
               intro x hx
               have h2 := h1 x hx
@@ -159,8 +159,8 @@ theorem drainedAt_snoc {evs : List Ev} {e : Ev} {u : Nat} (hu : u < evs.length) 
           | devWrite hh ee =>
             dsimp only at h ⊢
             simp only [Bool.and_eq_true] at h ⊢
-            obtain ⟨⟨-, h1⟩, h2⟩ := h
-            refine ⟨⟨h.1.1, ?_⟩, ?_⟩
+            obtain ⟨⟨hw1, h1⟩, h2⟩ := h
+            refine ⟨⟨hw1, ?_⟩, ?_⟩
             · simp only [List.all_eq_true, List.mem_range] at h1 ⊢
               intro x hx
               rw [get_snoc_lt (hx.trans hu)]
