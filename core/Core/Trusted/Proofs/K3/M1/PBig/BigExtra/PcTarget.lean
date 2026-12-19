@@ -415,11 +415,8 @@ theorem pBigS_of_jump_instr {M : CodeModel} (hM : M.elaborate = elaborateText)
   rw [hi2] at hins
   simp only [Option.some.injEq] at hins
   have hs0mem : s0 ∈ pBigS := List.mem_of_getElem? hs0
-  cases s0 <;> simp only [elaborateStmt] at hins
-  all_goals
-    first
-      | exact absurd hins (by simp)
-      | (injection hins with hins; refine ⟨_, hs0mem, ?_⟩; rw [hins])
+  cases s0 <;> simp only [elaborateStmt] at hins <;> cases hins <;>
+    exact ⟨_, hs0mem, rfl⟩
 
 /-- The form at a body address whose elaboration is a branch: a branch form. -/
 theorem pBigS_of_branch_instr {M : CodeModel} (hM : M.elaborate = elaborateText)
@@ -438,11 +435,8 @@ theorem pBigS_of_branch_instr {M : CodeModel} (hM : M.elaborate = elaborateText)
   rw [hi2] at hins
   simp only [Option.some.injEq] at hins
   have hs0mem : s0 ∈ pBigS := List.mem_of_getElem? hs0
-  cases s0 <;> simp only [elaborateStmt, elaborateOperand] at hins
-  all_goals
-    first
-      | exact absurd hins (by simp)
-      | (injection hins with h1' h2'; refine ⟨_, hs0mem, _, ?_⟩; rw [h2'])
+  cases s0 <;> simp only [elaborateStmt, elaborateOperand] at hins <;> cases hins <;>
+    exact ⟨_, hs0mem, _, rfl⟩
 
 /-- Every jump target of `p_big` is at most `pBigBase + 142`. -/
 theorem pBig_instr_jump_target_le {M : CodeModel} (hM : M.elaborate = elaborateText)
