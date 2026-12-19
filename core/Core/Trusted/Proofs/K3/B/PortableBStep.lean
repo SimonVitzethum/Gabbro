@@ -140,7 +140,7 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
                   exact hrel r,
               hcap, hcapLab, hmsg, hmsgLab, hctl',
               Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, rfl, rfl, rfl,
-                by show t.pc + 1 = 4; rw [hpcx]⟩)))))⟩ hev _ lst hsuccInv (by rw [hpc])
+                by show t.pc + 1 = 4; rw [hpcx]⟩)))))⟩ hev _ lst hsuccInv (by show tu.pc + 1 = t.pc + 1; rw [hpc])
               hlst hpend'
           refine ⟨tail', tu'', tEnd, ?_, hforms', hu'', htEnd, hpcEnd, hpendEnd, hsurv',
             hcrash'⟩
