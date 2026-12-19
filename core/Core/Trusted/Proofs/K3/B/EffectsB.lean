@@ -57,7 +57,7 @@ theorem visits_bInv {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) {c : C
       ⟨p0, h0, -, -, -⟩
     · obtain (⟨hpc, rins⟩ | ⟨hpc, rins⟩) := p0_code_instr_cases t.pc ins hins
       · rw [rins] at hem
-        have hpc1 : t.pc + 1 = 4 := by rw [hpc]
+        have hpc1 : t.pc + 1 = 5 := by rw [hpc]
         cases hem with
         | send q0 p0 lb ch rel auth ai hA =>
           exact ih ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
@@ -212,7 +212,7 @@ theorem k3_effectsB : ∀ p h, M0.accepts p → M0.rowsHold p h → h.faults = f
           cases hem
         · intro s es hsite _
           rw [p0_siteOf, hpc] at hsite
-          simp only [show ¬ ((4 : Nat) = 3) by omega, ↓reduceIte] at hsite
+          simp only [show ¬ ((5 : Nat) = 4) by omega, ↓reduceIte] at hsite
           cases hsite
 
 end Gabbro.Core.Goal

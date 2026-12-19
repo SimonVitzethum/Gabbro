@@ -138,7 +138,7 @@ theorem shadowVisits_class {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false)
       ⟨p0, h0, -, -, -⟩
     · obtain (⟨hpc, rins⟩ | ⟨hpc, rins⟩) := p0_code_instr_cases t.pc ins hins
       · subst rins
-        have hpc1 : t.pc + 1 = 4 := by rw [hpc]
+        have hpc1 : t.pc + 1 = 5 := by rw [hpc]
         cases hem with
         | send q0 p0 lb ch rel auth ai hA =>
           have hctl' : (t.atJoin (M0.code p0).joinAt).ctl = [] := by

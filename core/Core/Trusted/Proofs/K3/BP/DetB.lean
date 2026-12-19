@@ -255,7 +255,7 @@ theorem bInvD_emit_send {hw : Hw} {t : TCtl} (ht : BInvD hw t) (hpc : t.pc = 4)
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, -⟩ := hB
   have hfreg : t.reg = fun _ => 0 := funext h1
   have hpcnext : t.next.pc = 4 := by
-    show t.pc + 1 = 4
+    show t.pc + 1 = 5
     rw [hpc]
   refine ⟨⟨h1, h2, h3, h4, h5, h6, h7, h8, ?_⟩, ?_⟩
   · exact Or.inr (Or.inl ⟨_, rfl, rfl, rfl, hpcnext⟩)

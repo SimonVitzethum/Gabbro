@@ -58,7 +58,7 @@ theorem implStep_p0_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = f
       · intro _
         refine ⟨hpc0, ?_⟩
         simp only [upd, ↓reduceIte]
-        show ((u.ctl 0).atJoin (M0.code p0)).pc + 1 = 4
+        show ((u.ctl 0).atJoin (M0.code p0)).pc + 1 = 5
         rw [haj.1, hpc0]
       · intro hj
         rw [hsend] at hj
@@ -84,7 +84,7 @@ theorem implStep_p0_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = f
         simp only [visibleTo]
         have hinstr1 : (M0.code p0).instr 4 = some (.jump 4) := by
           rw [p0_code_instr]
-          simp only [show ¬ ((4 : Nat) = 3) by omega, ↓reduceIte]
+          simp only [show ¬ ((5 : Nat) = 4) by omega, ↓reduceIte]
         have hro : readsOthers (M0.code p0) u (.act 0 none false
             (hw'.dur (.jump 4) (u.uarch (hw'.timingCell (u.ref.dom 0)))
               (ctlView (u.ctl 0) (.jump 4))) (hw'.timingCell (u.ref.dom 0))

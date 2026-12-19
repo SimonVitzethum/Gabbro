@@ -68,7 +68,7 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
         have hpcTu : tu.pc = 4 := by rw [hpc, hpcx]
         have hinstrTu : (M0.code p0).instr tu.pc = some (.jump 4) := by
           rw [hpcTu, p0_code_instr]
-          simp only [show ¬ ((4 : Nat) = 3) by omega, ↓reduceIte]
+          simp only [show ¬ ((5 : Nat) = 4) by omega, ↓reduceIte]
         cases hs with
         | jump k =>
           have hctlTu : (tu.atJoin (M0.code p0).joinAt).ctl = [] := by
@@ -140,14 +140,14 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
           cases hem with
           | send q0 p0 lb ch rel auth ai hA =>
             exact ⟨hregA, hlabA, hrelA, hcapA, hcapLabA, hmsgA, hmsgLabA, hctlA,
-              Or.inr (Or.inl ⟨_, rfl, rfl, rfl, by show t.pc + 1 = 4; rw [hpcx]⟩)⟩
+              Or.inr (Or.inl ⟨_, rfl, rfl, rfl, by show t.pc + 1 = 5; rw [hpcx]⟩)⟩
         have hsuccInv : BInv
             { (tu.atJoin (M0.code p0).joinAt).next with
               owed := some ⟨.send 0 0 0 0 false none, tu.view (.send 0 0 0 0 false none),
                 tu.touchOf (tu.atJoin (M0.code p0).joinAt).next (.send 0 0 0 0 false none),
                 h'.timingCell 0, cellFold (h'.timingCell 0) lst, false⟩ } :=
           ⟨hregTu, hlabTu, hrelTu, hcapTu, hcapLabTu, hmsgTu, hmsgLabTu, hctlTu,
-            Or.inr (Or.inl ⟨_, rfl, rfl, rfl, by show tu.pc + 1 = 4; rw [hpc, hpcx]⟩)⟩
+            Or.inr (Or.inl ⟨_, rfl, rfl, rfl, by show tu.pc + 1 = 5; rw [hpc, hpcx]⟩)⟩
         have hpend' : PendCorr (h'.timingCell 0)
             { t' with owed := some ⟨.send 0 0 0 0 false none,
                 t.view (.send 0 0 0 0 false none),

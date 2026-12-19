@@ -136,7 +136,7 @@ theorem ttCount_add_one_le_remB {hw : Hw} (hcpu : hw.cpuFaults = false) {x : Exe
       rcases bPhase_tick_pre ht hown htk with ⟨hph, hpc⟩ | ⟨hph, hpc⟩
       · have hrt : remB t = 5 := by simp only [remB, hph]
         have hrs : remB {t with owed := some {p with ticked := true}} = 4 := by
-          simp only [remB, bPhase, hpc, show ¬ ((4 : Nat) = 3) by omega, ↓reduceIte]
+          simp only [remB, bPhase, hpc, show ¬ ((5 : Nat) = 4) by omega, ↓reduceIte]
         rw [hfilter, hrt]
         omega
       · have hrt : remB t = 3 := by simp only [remB, hph]
@@ -156,7 +156,7 @@ theorem ttCount_add_one_le_remB {hw : Hw} (hcpu : hw.cpuFaults = false) {x : Exe
       rcases bPhase_touch_pre ht hown htk with ⟨hph, hpc⟩ | ⟨hph, hpc⟩
       · have hrt : remB t = 4 := by simp only [remB, hph]
         have hrs : remB {t with owed := none} = 3 := by
-          simp only [remB, bPhase, hpc, show ¬ ((4 : Nat) = 3) by omega, ↓reduceIte]
+          simp only [remB, bPhase, hpc, show ¬ ((5 : Nat) = 4) by omega, ↓reduceIte]
         rw [hfilter, hrt]
         omega
       · have hrt : remB t = 2 := by simp only [remB, hph]
