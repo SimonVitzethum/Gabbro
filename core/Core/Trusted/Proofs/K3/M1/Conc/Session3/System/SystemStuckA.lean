@@ -37,7 +37,7 @@ theorem sessSysStep_component {M : CodeModel} {hs : Nat → Hw}
       simp only [only, upd, hkk, ↓reduceIte]
       exact hC
     · refine Or.inr ⟨?_, ?_⟩ <;> simp only [only, upd, hkk, ↓reduceIte]
-  case sendIns kk jj e0 v0 c m _ hC _ =>
+  case sendIns kk jj e0 v0 c m _ _ hC _ =>
     by_cases hkk : k = kk
     · refine Or.inl ?_
       simp only [only, upd, hkk, ↓reduceIte]
@@ -85,7 +85,7 @@ theorem sessStep_send_buffered {M : CodeModel} {hs : Nat → Hw}
       cases hdelq
     · simp only [only, hkk, ↓reduceIte] at he
       cases he
-  case sendIns kk jj e0 v0 c m _ _ hdel =>
+  case sendIns kk jj e0 v0 c m _ _ _ hdel =>
     by_cases hkk : q = kk
     · simp only [only, hkk, ↓reduceIte] at he hdelq
       rw [hdel] at hdelq
