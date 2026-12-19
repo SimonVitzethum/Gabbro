@@ -251,7 +251,6 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
                 have hcontra := (impl_shown_jump (h := h)).symm.trans hh; cases hcontra)
             rw [stepA, stepB]
           convert hoist_append_left hhoist' using 2
-          · exact eObs
           · exact eR
         · -- receive stands between send and jump
           have hpath1' : Path (impl M0 p0 h) (fun _ _ => True) s1
@@ -324,7 +323,6 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
                   (impl M0 p0 h).shown) := (List.filter_append ..).symm
             simp only [← List.append_assoc]
             rw [stepA]
-            simp only [List.append_assoc]
           have eR : ((((some sendLabel :: acc) : List (Option (impl M0 p0 h).Label)) ++
                 ((some (CEv.env .crash, false) :: ls) :
                   List (Option (impl M0 p0 h).Label))).filter (impl M0 p0 h).shown) =
@@ -352,7 +350,6 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
             rw [stepA, stepB, stepC]
             rfl
           convert hoist_append_left (hoist_append_left hhoist') using 2
-          · exact eObs
           · exact eR
         · -- write-back stands between send and jump
           have hpath1' : Path (impl M0 p0 h) (fun _ _ => True) s1
