@@ -222,6 +222,8 @@ theorem f1_bGuarantees {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : 
     cases hlim
   · intro i hh e a d hi
     exact (hno_access i hh e a d hi).elim
+  · intro i hh e hi
+    exact (hno_devWrite i hh e hi).elim
   · intro i c holds hi
     exact (hno_clause i c holds hi).elim
   · refine ⟨?_, fun i c d hh a shp hi => (hno_grant i c d hh a shp hi).elim,
