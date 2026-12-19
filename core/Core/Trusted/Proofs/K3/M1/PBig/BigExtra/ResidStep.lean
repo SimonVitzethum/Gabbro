@@ -104,9 +104,11 @@ theorem pBig_step_eventR {M : CodeModel} (hM : M.elaborate = elaborateText) {h :
     simp only [emitted, List.flatMap_nil, List.getElem?_nil] at hk
     cases hk
   | cons e hstep hr' ih =>
+    rename_i sA smid uA esA
+    intro hs
     have hmid := (cstep_pBigInvR hM hc hf hpw hs hstep).1
     by_cases hk1 : k < (CEv.emit e).length
-    · refine ⟨0, _, _, e, k, by simp only [List.getElem?_cons_zero], ReachesBy.refl _, hs,
+    · refine ⟨0, sA, smid, e, k, by simp only [List.getElem?_cons_zero], ReachesBy.refl _, hs,
         hstep, ?_, Nat.zero_le _, ?_,
         by simp only [List.take_zero, emitted, List.flatMap_nil, List.length_nil, Nat.zero_add], hr'⟩
       · have hk2 : (CEv.emit e ++ emitted CEv.emit _)[k]? = some st := by
