@@ -22,7 +22,7 @@ theorem indep_erasure : IndependentLeg 5 := by
         simp only [Step.apply, State.empty, upd, decide_true, ↓reduceIte, List.mem_filter,
           List.mem_singleton, secretCap] at hc
         obtain ⟨h1, h2⟩ := hc
-        exact (((decide_eq_false_iff_not).mp ((Bool.not_eq_true').mp h2)) h1).elim
+        exact (((decide_eq_false_iff_not).mp (Eq.mp (Bool.not_eq_true' _) h2)) h1).elim
       · intro l r hl
         cases hl
       · intro l
@@ -92,7 +92,7 @@ theorem indep_erasure : IndependentLeg 5 := by
          refine ⟨?_, fun l r hl => by cases hl, fun l => rfl⟩
          intro cap hc
          obtain ⟨h1, h2⟩ := hc
-         exact (((decide_eq_false_iff_not).mp ((Bool.not_eq_true').mp h2)) h1).elim)
+         exact (((decide_eq_false_iff_not).mp (Eq.mp (Bool.not_eq_true' _) h2)) h1).elim)
       | (constructor <;> first | (intro h; cases h; done) | (intro _ _; rfl))
       | exact List.Mem.head _
 
