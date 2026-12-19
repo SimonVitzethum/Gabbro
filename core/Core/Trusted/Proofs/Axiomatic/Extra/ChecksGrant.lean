@@ -57,7 +57,7 @@ theorem outsideCleared_of {hw : Hw} (h : grantsRun evs = true) (hs : sharesRun e
   simp only [grantRunsAt, Bool.and_eq_true, Bool.or_eq_true, List.any_eq_true, List.all_eq_true,
     List.mem_range, decide_eq_true_eq] at hg
   obtain ⟨h0, hend⟩ := hg
-  refine ⟨?_, fun e he hee => ?_⟩
+  refine ⟨?_, fun e _shp he hee => ?_⟩
   · rcases h0 with h0 | ⟨s, hs, hsp, hnc⟩
     · exact Or.inl h0
     · obtain ⟨c₀, dm, hes⟩ := spawnedCtx_some hsp
@@ -82,7 +82,7 @@ theorem outsideCleared_of {hw : Hw} (h : grantsRun evs = true) (hs : sharesRun e
   simp only [grantRunsAt, Bool.and_eq_true, Bool.or_eq_true, List.any_eq_true, List.all_eq_true,
     List.mem_range, decide_eq_true_eq] at hg
   obtain ⟨h0, hend⟩ := hg
-  refine ⟨?_, fun e he hee => ?_⟩
+  refine ⟨?_, fun e _shp he hee => ?_⟩
   · rcases h0 with h0 | ⟨s, hs2, hsp, hnc⟩
     · exact Or.inl h0
     · obtain ⟨c₀, dm, hes⟩ := spawnedCtx_some hsp
