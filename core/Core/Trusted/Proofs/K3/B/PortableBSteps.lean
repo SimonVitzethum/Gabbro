@@ -257,12 +257,12 @@ theorem simTickStep {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
       set tickEv : Ev := .tick 0 (h'.dur p'.ins p'.w p'.view) p'.ins.readsArrival with htickEvDef
       have hsuccInvX : BInv { t with owed := some { pp with ticked := true } } :=
         ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
-          Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, rfl, hins, rfl, hpcx⟩))))))⟩
+          Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, rfl, hins, rfl, hpcx⟩)))))⟩
       have hsuccInv : BInv { tu with owed := some { p' with ticked := true } } :=
         ⟨huTu.1, huTu.2.1, huTu.2.2.1, huTu.2.2.2.1, huTu.2.2.2.2.1, huTu.2.2.2.2.2.1,
           huTu.2.2.2.2.2.2.1, huTu.2.2.2.2.2.2.2.1,
           Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, rfl, by rw [← hinsEq]; exact hins, rfl,
-            by rw [hpc, hpcx]⟩))))))⟩
+            by rw [hpc, hpcx]⟩)))))⟩
       have hpend' : PendCorr (h'.timingCell 0) { t with owed := some { pp with ticked := true } }
           { tu with owed := some { p' with ticked := true } } (lst ++ [tickEv]) :=
         Or.inr ⟨_, _, rfl, rfl, hinsEq, rfl,
