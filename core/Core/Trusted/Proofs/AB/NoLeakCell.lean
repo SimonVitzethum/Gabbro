@@ -33,8 +33,8 @@ theorem noLeak_cell {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
         some (.alloc c' h.base size h.gen o lb k pu du ly shp) ∨
         ∃ content, (readX dom dR run).event n =
         some (.allocFresh c' h.base size h.gen o lb k pu du ly shp content)) →
-        some (.alloc c' h.base size h.gen o lb k pu du ly shp) →
         c' = 0 ∨ ∃ s c₀ d, (readX dom dR run).event s = some (.spawn c₀ c' d) ∧ s < i ∧
+          ∀ k, s < k → k < i → (readX dom dR run).event k ≠ some .crash) →
           ∀ k, s < k → k < i → (readX dom dR run).event k ≠ some .crash) →
       ∃ f, (readX dom dR run).Ends f h.base h.gen ∧ Hb (readX dom dR run) f i := by
   intro h hh hprog
@@ -87,7 +87,7 @@ theorem noLeak_cell {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
           rw [h4] at hek
           rw [hgen] at hea
           exact reading_freshGen _ run dom a k _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-            fun _ => 0 (fun _ => 0) (by omega) (Or.inl hea) (Or.inl hek)
+            (fun _ => 0) (fun _ => 0) (by omega) (Or.inl hea) (Or.inl hek)
         · exfalso
           have hek : (readX dom dR run).event k = some (.allocFresh c₂ h.base s₂
               ((((State.empty dom dR).after (run.take k)).cells h.base).elim 0 (fun cell => cell.gen + 1)) _ _ _ _ _ _ shp₂ content₂) :=
@@ -95,7 +95,7 @@ theorem noLeak_cell {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
           rw [h4] at hek
           rw [hgen] at hea
           exact reading_freshGen _ run dom a k _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-            fun _ => 0 content₂ (by omega) (Or.inl hea) (Or.inr hek)
+            (fun _ => 0) content₂ (by omega) (Or.inl hea) (Or.inr hek)
       rcases hprog a c' size o lb kd p du ly shp' (Or.inl hea) with h0 | ⟨s, c₀, d, hs, hsi, hnc⟩
       · rw [h0]
         exact started_zero dom run i (by omega)
@@ -136,66 +136,6 @@ theorem noLeak_cell {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
         subst h3'
         exact Or.inr (Or.inr ⟨c'', toHandle via, ev_of_run hget, h4, h5⟩)
       | _ => exact absurd (h3 : none = some e) (by intro h; cases h)
-
-  /-- The lock component of `NoLeak` at a step of `c` (an end or a domain switch) whose lock and ticket
-  facts are given: an acquisition before it is released before it, a wait before it is answered by an
-  acquisition before it, unless a crash intervenes. -/
-  theorem noLeak_locks {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
-      {i : Nat} {c : Ctx} {r : Step} (hri : run[i]? = some r) (hctx : r.ctx = c) (hof : r.ofHw = false)
-      (hlock : ∀ l r', ((State.empty dom dR).after (run.take i)).locks l ≠ some (c, r'))
-      (htick : ∀ l, ((State.empty dom dR).after (run.take i)).ticket c l = none) :
-      ∀ l r', (∀ a, (readX dom dR run).event a = some (.lockAcquire c l r') →
-          Hb (readX dom dR run) a i →
-          (readX dom dR run).CrashBetween a i ∨ ∃ t, Hb (readX dom dR run) a t ∧
-            Hb (readX dom dR run) t i ∧ (readX dom dR run).event t = some (.lockRelease c l)) ∧
-        ∀ w, (readX dom dR run).event w = some (.lockWait c l) → Hb (readX dom dR run) w i →
-          (readX dom dR run).CrashBetween w i ∨ ∃ a r'', (readX dom dR run).event a =
-            some (.lockAcquire c l r'') ∧ Hb (readX dom dR run) w a ∧ Hb (readX dom dR run) a i := by
-    intro l r'
-    have hil : i < run.length := (List.getElem?_eq_some_iff.mp hri).1
-    have hss : ∀ {k : Nat} {s : Step}, run[k]? = some s →
-        ((readRun (State.empty dom dR) [] run)[k]?).isSome = true :=
-      fun {k s} h => by rw [reading_at_step h]; exact rfl
-    refine ⟨fun a ha hai => ?_, fun w hw hwi => ?_⟩
-    · by_cases hcr : (readX dom dR run).CrashBetween a i
-      · exact Or.inl hcr
-      · right
-        by_contra hno
-        push_neg at hno
-        have hai' : a < i := hR.hb _ _ hai
-        have hacq : run[a]? = some (.lockAcquire c l r') := run_acquire_of ha
-        have hnc : ∀ t, a < t → t < i → run[t]? ≠ some .crash := by
-          intro t ht1 ht2 htc
-          apply hcr
-          have hkB : (readX dom dR run).event t = some .crash :=
-            (crash_reading (dR := dR) (dom := dom)).mp htc
-          exact ⟨t, hkB, hb_to_crash ht1 (hss hacq) hkB, hb_from_crash ht2 hkB (hss hri)⟩
-        have hnrel : ∀ t, a < t → t < i → run[t]? ≠ some (.lockRelease c l) := by
-          intro t ht1 ht2 htr
-          have htB : (readX dom dR run).event t = some (.lockRelease c l) := ev_of_run htr
-          have hb1 : Hb (readX dom dR run) a t :=
-            stepHb_read hR (StepHb.po ht1 hacq htr rfl rfl rfl)
-          have hb2 : Hb (readX dom dR run) t i :=
-            stepHb_read hR (StepHb.po ht2 htr hri hctx.symm rfl hof)
-          exact hno t hb1 hb2 htB
-        exact hlock l r' (held_forward hR.guar.lockDiscipline hacq hai' (Nat.le_of_lt hil) hnc hnrel)
-    · have hwi' : w < i := hR.hb _ _ hwi
-      have hrw : run[w]? = some (.lockWait c l) := by
-        obtain ⟨hk, hs⟩ := reading_at (hw : (readRun (State.empty dom dR) [] run)[w]? = _)
-        rw [List.getElem?_eq_getElem hk]
-        revert hs
-        generalize run[w] = st
-        intro hs
-        cases st <;> cases hs
-        rfl
-      obtain ⟨k, hk1, hk2, hk3⟩ := ticket_none_between dom run c l i (Nat.le_of_lt hil) (htick l) w hwi' hrw
-      rcases hk3 with hcrash | ⟨rk, hacq⟩
-      · exact Or.inl ⟨k, (crash_reading (dR := dR) (dom := dom)).mp hcrash,
-          hb_to_crash hk1 (hss hrw) ((crash_reading (dR := dR) (dom := dom)).mp hcrash),
-          hb_from_crash hk2 ((crash_reading (dR := dR) (dom := dom)).mp hcrash) (hss hri)⟩
-      · exact Or.inr ⟨k, rk, ev_of_run hacq, stepHb_read hR (StepHb.po hk1 hrw hacq rfl rfl rfl),
-          stepHb_read hR (StepHb.po hk2 hacq hri hctx.symm rfl hof)⟩
-
 
   · obtain ⟨kd', ex, shp₂, content₂, hra, hgen, _⟩ := run_allocFresh_of hea
     have hloc : cap.loc = h.base := congrArg Handle.base hch
@@ -291,65 +231,5 @@ theorem noLeak_cell {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
         subst h3'
         exact Or.inr (Or.inr ⟨c'', toHandle via, ev_of_run hget, h4, h5⟩)
       | _ => exact absurd (h3 : none = some e) (by intro h; cases h)
-
-  /-- The lock component of `NoLeak` at a step of `c` (an end or a domain switch) whose lock and ticket
-  facts are given: an acquisition before it is released before it, a wait before it is answered by an
-  acquisition before it, unless a crash intervenes. -/
-  theorem noLeak_locks {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
-      {i : Nat} {c : Ctx} {r : Step} (hri : run[i]? = some r) (hctx : r.ctx = c) (hof : r.ofHw = false)
-      (hlock : ∀ l r', ((State.empty dom dR).after (run.take i)).locks l ≠ some (c, r'))
-      (htick : ∀ l, ((State.empty dom dR).after (run.take i)).ticket c l = none) :
-      ∀ l r', (∀ a, (readX dom dR run).event a = some (.lockAcquire c l r') →
-          Hb (readX dom dR run) a i →
-          (readX dom dR run).CrashBetween a i ∨ ∃ t, Hb (readX dom dR run) a t ∧
-            Hb (readX dom dR run) t i ∧ (readX dom dR run).event t = some (.lockRelease c l)) ∧
-        ∀ w, (readX dom dR run).event w = some (.lockWait c l) → Hb (readX dom dR run) w i →
-          (readX dom dR run).CrashBetween w i ∨ ∃ a r'', (readX dom dR run).event a =
-            some (.lockAcquire c l r'') ∧ Hb (readX dom dR run) w a ∧ Hb (readX dom dR run) a i := by
-    intro l r'
-    have hil : i < run.length := (List.getElem?_eq_some_iff.mp hri).1
-    have hss : ∀ {k : Nat} {s : Step}, run[k]? = some s →
-        ((readRun (State.empty dom dR) [] run)[k]?).isSome = true :=
-      fun {k s} h => by rw [reading_at_step h]; exact rfl
-    refine ⟨fun a ha hai => ?_, fun w hw hwi => ?_⟩
-    · by_cases hcr : (readX dom dR run).CrashBetween a i
-      · exact Or.inl hcr
-      · right
-        by_contra hno
-        push_neg at hno
-        have hai' : a < i := hR.hb _ _ hai
-        have hacq : run[a]? = some (.lockAcquire c l r') := run_acquire_of ha
-        have hnc : ∀ t, a < t → t < i → run[t]? ≠ some .crash := by
-          intro t ht1 ht2 htc
-          apply hcr
-          have hkB : (readX dom dR run).event t = some .crash :=
-            (crash_reading (dR := dR) (dom := dom)).mp htc
-          exact ⟨t, hkB, hb_to_crash ht1 (hss hacq) hkB, hb_from_crash ht2 hkB (hss hri)⟩
-        have hnrel : ∀ t, a < t → t < i → run[t]? ≠ some (.lockRelease c l) := by
-          intro t ht1 ht2 htr
-          have htB : (readX dom dR run).event t = some (.lockRelease c l) := ev_of_run htr
-          have hb1 : Hb (readX dom dR run) a t :=
-            stepHb_read hR (StepHb.po ht1 hacq htr rfl rfl rfl)
-          have hb2 : Hb (readX dom dR run) t i :=
-            stepHb_read hR (StepHb.po ht2 htr hri hctx.symm rfl hof)
-          exact hno t hb1 hb2 htB
-        exact hlock l r' (held_forward hR.guar.lockDiscipline hacq hai' (Nat.le_of_lt hil) hnc hnrel)
-    · have hwi' : w < i := hR.hb _ _ hwi
-      have hrw : run[w]? = some (.lockWait c l) := by
-        obtain ⟨hk, hs⟩ := reading_at (hw : (readRun (State.empty dom dR) [] run)[w]? = _)
-        rw [List.getElem?_eq_getElem hk]
-        revert hs
-        generalize run[w] = st
-        intro hs
-        cases st <;> cases hs
-        rfl
-      obtain ⟨k, hk1, hk2, hk3⟩ := ticket_none_between dom run c l i (Nat.le_of_lt hil) (htick l) w hwi' hrw
-      rcases hk3 with hcrash | ⟨rk, hacq⟩
-      · exact Or.inl ⟨k, (crash_reading (dR := dR) (dom := dom)).mp hcrash,
-          hb_to_crash hk1 (hss hrw) ((crash_reading (dR := dR) (dom := dom)).mp hcrash),
-          hb_from_crash hk2 ((crash_reading (dR := dR) (dom := dom)).mp hcrash) (hss hri)⟩
-      · exact Or.inr ⟨k, rk, ev_of_run hacq, stepHb_read hR (StepHb.po hk1 hrw hacq rfl rfl rfl),
-          stepHb_read hR (StepHb.po hk2 hacq hri hctx.symm rfl hof)⟩
-
 
 end Gabbro.Core.AB
