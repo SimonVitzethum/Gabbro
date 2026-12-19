@@ -38,7 +38,7 @@ theorem inoutBody_sites (head : Nat) : sitesOf (printTextOf [] (inoutBody head))
     simp only [inoutBody, List.length_cons, List.length_nil]; omega
   simp only [sitesOf_printTextOf (inoutBody_textOk head) hne] <;>
     simp only [inoutBody, List.map_cons, List.map_nil, List.flatMap_cons, List.flatMap_nil,
-      List.append_nil, lineSites_printStmt_const, lineSites_printStmt_ask, lineSites_printStmt_take,
+      List.append_nil, lineSites_printStmt_const, lineSites_printStmt_const, lineSites_printStmt_ask, lineSites_printStmt_take,
       lineSites_printStmt_msgPayload, lineSites_printStmt_send, lineSites_printStmt_jump] <;>
     rfl
 
@@ -92,7 +92,7 @@ theorem pInout_decl : (Decl.ofText p_inout).deterministic = false ∧
 theorem pInout_sites : sitesOf p_inout = [[Effect.ask], [Effect.send]] := by
   simp only [p_inout, sitesOf_printTextOf pInout_textOk pInout_ne] <;>
     simp only [pInoutS, inoutBody, List.map_cons, List.map_nil, List.flatMap_cons, List.flatMap_nil,
-      List.append_nil, lineSites_printStmt_ask, lineSites_printStmt_take,
+      List.append_nil, lineSites_printStmt_const, lineSites_printStmt_ask, lineSites_printStmt_take,
       lineSites_printStmt_msgPayload, lineSites_printStmt_send, lineSites_printStmt_jump] <;>
     rfl
 
@@ -141,7 +141,7 @@ theorem pSessA_sites : sitesOf p_sessA = [[Effect.ask], [Effect.send]] := by
   have hne : pSessAD.length + pSessAS.length ≠ 0 := pSessA_ne
   simp only [p_sessA, sitesOf_printTextOf pSessA_textOk hne] <;> simp only [pSessAS, inoutBody,
     List.map_cons, List.map_nil, List.flatMap_cons, List.flatMap_nil, List.append_nil,
-    lineSites_printStmt_ask, lineSites_printStmt_take, lineSites_printStmt_msgPayload,
+    lineSites_printStmt_const, lineSites_printStmt_ask, lineSites_printStmt_take, lineSites_printStmt_msgPayload,
     lineSites_printStmt_send, lineSites_printStmt_jump] <;> rfl
 
 /-- The header of `p_sessB`: channel `0`, question `0`, the callee side of the session. -/
@@ -188,7 +188,7 @@ theorem pSessB_sites : sitesOf p_sessB = [[Effect.ask], [Effect.send]] := by
   have hne : pSessBD.length + pSessBS.length ≠ 0 := pSessB_ne
   simp only [p_sessB, sitesOf_printTextOf pSessB_textOk hne] <;> simp only [pSessBS, inoutBody,
     List.map_cons, List.map_nil, List.flatMap_cons, List.flatMap_nil, List.append_nil,
-    lineSites_printStmt_ask, lineSites_printStmt_take, lineSites_printStmt_msgPayload,
+    lineSites_printStmt_const, lineSites_printStmt_ask, lineSites_printStmt_take, lineSites_printStmt_msgPayload,
     lineSites_printStmt_send, lineSites_printStmt_jump] <;> rfl
 
 /-- The header of `p_mem`: the selected catalogue rows only. -/
