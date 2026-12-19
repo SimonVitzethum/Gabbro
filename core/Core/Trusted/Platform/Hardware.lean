@@ -146,6 +146,29 @@ structure Hw where
       single thread without this row, without giving the outside party its handles, is open work
       of the model (PERFECT-MODEL), not an assumption here. -/
   noSignals : Bool := false
+  /-- No party outside the declarations reads or writes the program's memory or registers (row 24,
+      `noUndeclaredAccess`): no privileged software below the program (a hypervisor without
+      confidential computing, system-management or secure-monitor firmware, a management engine),
+      no tracer, debugger or profiler (ptrace, /proc, perf, a core dump) reaches a word or a
+      register of the program; only when this field is `false` may an `undeclared` step read or
+      write any word or set any register, the instruction pointer included. Every accepted text
+      selects the row, so the filtering of undeclared parties on S (`S.OutsideKeeps`) is justified
+      by the row through `hwOkS`, never silently. -/
+  noUndeclaredAccess : Bool := true
+  /-- The program's mapping stays resident and private (row 25, `residentPrivate`): no copy of its
+      pages leaves memory (no swap or compression, no hibernation or snapshot image, no host
+      remap, merging or aliasing); only when this field is `false` may a `copyOut` step place a
+      copy of a word where an observer can read it. -/
+  residentPrivate : Bool := true
+  /-- No party observes the program physically beyond what the machines show (row 26,
+      `noPhysicalObservation`): no power, electromagnetic or bus measurement and no remanence
+      after a power loss observes a word; only when this field is `false` may a `physObs` step
+      observe any word at observer level zero. -/
+  noPhysicalObservation : Bool := true
+  /-- No snapshot restore, rollback, fork or duplicate of the running state (row 27, `noRestore`):
+      only when this field is `false` may a `restore` step set the whole state, key and nonce
+      bookkeeping included, back to an earlier state of the run. -/
+  noRestore : Bool := true
 
 /-- The cryptographic hardness the goal assumes of the hardware's hash functions and key store, as a
     predicate on the hardware choice: the keyed hash reveals nothing of its data to one who lacks the key
@@ -294,7 +317,15 @@ translation
     delivers in the order sent, exactly once and uncorrupted); kind 21 is a flush of every device
     translation cache at a revocation (`iommuFlushOnRevoke`); kind 22 is no signals (`noSignals`:
     the host stops no single context of the program and lets no handler run in one, so no outside
-    `preempt` step occurs). Kinds 23 to 31 are no rows yet:
+    `preempt` step occurs); kind 24 is no undeclared access (`noUndeclaredAccess`: no party outside
+    the declarations — no hypervisor without confidential computing, no system-management or
+    secure-monitor firmware, no management engine, no tracer, debugger, profiler or core dump —
+    reads or writes the program's memory or registers); kind 25 is resident private memory
+    (`residentPrivate`: the mapping stays resident, no copy of its pages leaves memory, no host
+    remap, merging or aliasing); kind 26 is no physical observation (`noPhysicalObservation`: no
+    power, electromagnetic or bus measurement and no remanence after a power loss observes a word);
+    kind 27 is no restore (`noRestore`: no snapshot restore, rollback, fork or duplicate of the
+    running state, key and nonce bookkeeping included). Kinds 23 and 28 to 31 are no rows yet:
     `DeclsWellFormed` refuses a text that selects one. -/
 def catalogue (i : Nat) : Row :=
   match i % 32 with
@@ -337,6 +368,10 @@ def catalogue (i : Nat) : Row :=
   | 20 => ⟨"authenticLink", fun h => h.authenticLink = true⟩
   | 21 => ⟨"iommuFlush", fun h => h.iommuFlushOnRevoke = true⟩
   | 22 => ⟨"noSignals", fun h => h.noSignals = true⟩
+  | 24 => ⟨"noUndeclaredAccess", fun h => h.noUndeclaredAccess = true⟩
+  | 25 => ⟨"residentPrivate", fun h => h.residentPrivate = true⟩
+  | 26 => ⟨"noPhysicalObservation", fun h => h.noPhysicalObservation = true⟩
+  | 27 => ⟨"noRestore", fun h => h.noRestore = true⟩
   | _ => ⟨"none", fun _ => False⟩
 
 end Gabbro.Core.Ref

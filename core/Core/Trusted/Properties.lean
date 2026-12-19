@@ -58,6 +58,12 @@ def Step.ctx : Step → Ctx
   | .devWrite c .. => c
   | .drainDev .. => 0
   | .flushDev c .. => c
+  | .undRead .. => 0
+  | .undWrite .. => 0
+  | .undReg c .. => c
+  | .copyOut .. => 0
+  | .physObs .. => 0
+  | .restore .. => 0
 
 /-- Context `c` holds the handle `cap`, and it names the live allocation of its generation. -/
 def Usable (s : State) (c : Ctx) (cap : Cap) : Prop :=
@@ -104,6 +110,13 @@ def memorySafeAt (s : State) : Step → Prop
   | .share c _ cap _ => Usable s c cap
   | .drainDev l => ∃ c ev, (c, ev) ∈ s.devPending ∧ ev.loc = l
   | .devWrite _ _ ev => ev.kind = .write
+    /-- Undeclared access (row 24), a copy out of memory (row 25) and a physical observation
+      (row 26) are accesses by a party that holds no cell: never memory-safe. They occur only
+      on hardware without the row, which no accepted text selects. -/
+  | .undRead _ => False
+  | .undWrite _ _ => False
+  | .copyOut _ => False
+  | .physObs _ => False
   | _ => True
 
 /-- Memory safety of a run: every step satisfies `memorySafeAt` in the state before it, the steps of outside parties and
@@ -138,6 +151,8 @@ def Step.blocksRead (l : Loc) : Step → Bool
   | .erase _ via => decide (via.loc ≤ l)
   | .fault l' _ => decide (l' = l)
   | .drainDev l' => decide (l' = l)
+  | .undWrite l' _ => decide (l' = l)
+  | .restore _ => true
   | .crash => true
   | _ => false
 
@@ -150,6 +165,11 @@ def Step.ofHw : Step → Bool
   | .noise .. => true
   | .writeBack .. => true
   | .drainDev .. => true
+  | .undRead .. => true
+  | .undWrite .. => true
+  | .copyOut .. => true
+  | .physObs .. => true
+  | .restore .. => true
   | _ => false
 
 /-- The index in the event list of the event-recording step at step `i`: the recorded events
@@ -369,6 +389,9 @@ def faithfulAt (s : State) : Step → Prop
         (∀ j w', i < j → s.events[j]? = some w' → w'.kind.writes = true → w'.loc ≠ ev.loc)) ∧
       (ev.rf = none → ev.kind = .read → ev.value = s.word ev.loc)
   | .devWrite c _ ev => ev.ctx = c ∧ ev.rf = none
+    /-- An undeclared party setting a register and the instruction pointer (row 24) is no
+      faithful step of the context: the step is never faithful. -/
+  | .undReg .. => False
   | _ => True
 
 /-- Faithful events in a run: every step satisfies `faithfulAt` in the state before it. -/
@@ -445,6 +468,9 @@ def cryptoHygienicAt (s : State) : Step → Prop
         ∃ dcap, Usable s c dcap ∧ dcap.loc = dest ∧ dcap.write = true
   | .ctEq _ a b _ => (∀ cell, s.cells a.loc = some cell → cell.kind ≠ .key) ∧
       (∀ cell, s.cells b.loc = some cell → cell.kind ≠ .key)
+    /-- A restore (row 27) rewinds the key and nonce bookkeeping: a key the snapshot had not
+      used may be used again, so a run with a restore is never cryptographically hygienic. -/
+  | .restore _ => False
   | _ => True
 
 /-- In the state `s` before it, the step makes word `l` and its durable contents agree again: a write of `l`, an

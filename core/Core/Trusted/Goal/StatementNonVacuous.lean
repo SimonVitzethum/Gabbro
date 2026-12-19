@@ -268,6 +268,35 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
   (∃ p h, h.freshRandom = false ∧ (∃ q, (M.decl p).random q ≠ []) ∧
     ¬ ProbGuaranteesB (M.execsB p h) (M.decl p) h.outsideTouches h.wall h.isolated
       h.freshRandom 0 (M.initDom p)) ∧
+  -- The rows 24 to 27 of `GabbroGoal` are not vacuous: a text without any of them is refused, and
+  -- without its field the attacker step of the row occurs over A, B and S and breaks the leg named
+  -- with it (an undeclared write, a copy out and a physical observation break memory safety over
+  -- A (`MemorySafe`), B (`Typed`) and S (`MemSafe`); a restore breaks cryptographic hygiene,
+  -- because it rewinds the key bookkeeping).
+  (∃ p, ¬ M.accepts p ∧ 24 ∉ rowsOfText p) ∧
+  (∃ p, ¬ M.accepts p ∧ 25 ∉ rowsOfText p) ∧
+  (∃ p, ¬ M.accepts p ∧ 26 ∉ rowsOfText p) ∧
+  (∃ p, ¬ M.accepts p ∧ 27 ∉ rowsOfText p) ∧
+  (∃ p h es u, h.noUndeclaredAccess = false ∧ ReachesBy (M.step p h) (M.init p) es u ∧
+    ¬ MemorySafe (M.start p) (emitted CEv.emit es)) ∧
+  (∃ p h x, h.noUndeclaredAccess = false ∧ M.execsB p h x ∧ ¬ Typed x) ∧
+  (∃ p os hw tr, hw.noUndeclaredAccess = false ∧ S.Runs (M.simage p) os hw tr ∧
+    ¬ S.MemSafe tr (M.simage p)) ∧
+  (∃ p h es u, h.residentPrivate = false ∧ ReachesBy (M.step p h) (M.init p) es u ∧
+    ¬ MemorySafe (M.start p) (emitted CEv.emit es)) ∧
+  (∃ p h x, h.residentPrivate = false ∧ M.execsB p h x ∧ ¬ Typed x) ∧
+  (∃ p os hw tr, hw.residentPrivate = false ∧ S.Runs (M.simage p) os hw tr ∧
+    ¬ S.MemSafe tr (M.simage p)) ∧
+  (∃ p h es u, h.noPhysicalObservation = false ∧ ReachesBy (M.step p h) (M.init p) es u ∧
+    ¬ MemorySafe (M.start p) (emitted CEv.emit es)) ∧
+  (∃ p h x, h.noPhysicalObservation = false ∧ M.execsB p h x ∧ ¬ Typed x) ∧
+  (∃ p os hw tr, hw.noPhysicalObservation = false ∧ S.Runs (M.simage p) os hw tr ∧
+    ¬ S.MemSafe tr (M.simage p)) ∧
+  (∃ p h es u, h.noRestore = false ∧ ReachesBy (M.step p h) (M.init p) es u ∧
+    ¬ CryptoHygienic (M.start p) (emitted CEv.emit es)) ∧
+  (∃ p h x, h.noRestore = false ∧ M.execsB p h x ∧ ¬ CryptoHygiene x) ∧
+  (∃ p os hw tr, hw.noRestore = false ∧ S.Runs (M.simage p) os hw tr ∧
+    ¬ S.CryptoHygiene tr (M.simage p)) ∧
   M.NonVacuousRest
 
 end Gabbro.Core.Goal

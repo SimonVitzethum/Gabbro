@@ -197,6 +197,11 @@ inductive CEv where
     result of an instruction): its number to `v`
       and its handle to `cap`, which may be any handle, since a pointer is a number in a register. -/
   | glitch (c : Ctx) (pc : Nat) (r : Reg) (v : Nat) (cap : Cap)
+    /-- An undeclared party sets register `r` of context `c` (at its address `pc`) to `v` and its
+      handle to `cap` and the instruction pointer to `npc` (row 24, as a tracer's `SETREGS` or a
+      hypervisor's vCPU write): only hardware without row 24 (`Hw.noUndeclaredAccess = false`)
+      takes this step; the value is labelled top, as nothing the program wrote. -/
+  | undSet (c : Ctx) (pc : Nat) (r : Reg) (v : Nat) (cap : Cap) (npc : Nat)
 
 /-- Apply an optional reference step. -/
 def applyOpt (s : State) : Option Step → State
@@ -250,6 +255,13 @@ inductive CStep (code : Code) (decl : Decl) (hw : Hw) : CSys → Option CEv → 
       CStep code decl hw u (some (.glitch c (u.ctl c).pc r v cap))
         ⟨u.ref, upd u.ctl c { (u.ctl c).set r v ((u.ctl c).lab r) with cap := upd (u.ctl c).cap r cap },
           u.uarch, u.timeline⟩
+  | undSet {u : CSys} {c : Ctx} {r : Reg} {v : Nat} {cap : Cap} {npc : Nat} :
+      ¬ CodeFinal decl u → hw.noUndeclaredAccess = false → decl.outside c = false →
+      u.ref.started c = true → u.ref.ended c = false → v < 2 ^ 64 → npc < 2 ^ 64 → r < 64 →
+      CStep code decl hw u (some (.undSet c (u.ctl c).pc r v cap npc))
+        ⟨u.ref, upd u.ctl c
+          { ((u.ctl c).set r v (1 <<< 64) with cap := upd (u.ctl c).cap r cap) with pc := npc },
+          u.uarch, u.timeline⟩
 
 /-- The reference steps an event emits: an instruction its step, if any, then its tick and then its touch of the timing
 cell; an outside step itself; a transient run
@@ -261,6 +273,7 @@ def CEv.emit : Option CEv → List Step
   | some (.spec c pc n cell w sc ds) => [.spec c pc n cell w sc ds]
   | some (.noise cell w) => [.noise cell w]
   | some (.glitch c pc r v cap) => [.glitch c pc r v cap]
+  | some (.undSet c pc r v cap npc) => [.undReg c pc r v cap npc]
   | none => []
 
 /-- The start of a code run: the empty reference state and every context at its entry. -/

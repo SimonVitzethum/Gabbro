@@ -340,6 +340,20 @@ structure SHw where
       uncorrupted; without it the environment may delay, reorder, duplicate, discard and corrupt linked
       messages in flight (`Platform/S/System.lean`). -/
   authenticLink : Bool := false
+  /-- No party outside the declarations reads or writes the program's memory or registers
+      (row 24, `noUndeclaredAccess`, tied by `hwOkS`): only when `false` may a `SStep.undWrite`,
+      `SStep.undRead` or `SStep.undSet` step occur. -/
+  noUndeclaredAccess : Bool := true
+  /-- The program's memory stays resident and private (row 25, `residentPrivate`, tied by
+      `hwOkS`): only when `false` may a `SStep.copyOut` step place a copy of a byte where an
+      observer can read it. -/
+  residentPrivate : Bool := true
+  /-- No physical observation of a byte (row 26, `noPhysicalObservation`, tied by `hwOkS`):
+      only when `false` may a `SStep.physObs` step observe any byte at observer level zero. -/
+  noPhysicalObservation : Bool := true
+  /-- No restore of an earlier state (row 27, `noRestore`, tied by `hwOkS`): only when `false`
+      may a `SStep.restore` step set the whole state back to an earlier one. -/
+  noRestore : Bool := true
 
 /-- The trivial S hardware choice: no crashes or faults, no store-buffer bound, unit flags. -/
 def shwZero : SHw where
