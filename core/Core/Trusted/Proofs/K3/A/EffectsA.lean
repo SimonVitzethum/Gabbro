@@ -26,8 +26,8 @@ theorem p0_not_device : ∀ c, deviceCtx p0 c = false := by
   intro c
   simp only [deviceCtx, p0_selections.2.2.2.1, List.any_nil]
 
-/-- The site map of `M0` at `p0`: address `0` alone, site `0`. -/
-theorem p0_siteOf : ∀ pc, M0.siteOf p0 pc = if pc = 3 then some 0 else none :=
+/-- The site map of `M0` at `p0`: address `4` alone, site `0`. -/
+theorem p0_siteOf : ∀ pc, M0.siteOf p0 pc = if pc = 4 then some 0 else none :=
   fun pc => p0_siteOfAddr pc
 
 /-- An acting step at index `k` of a trace of `p0`: the state before it keeps the invariant,
@@ -41,10 +41,14 @@ theorem trace_act_at_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
       (∀ c', ShadowInv (shadowOf (M0.code p0) (M0.init p0) tr k c')) ∧
       c = 0 ∧
       ((((preState (M0.init p0) tr k).ctl 0).pc = 3 ∧
+          r = none ∧ vv = false ∧
+          (M0.code p0).instr ((preState (M0.init p0) tr k).ctl 0).pc =
+            some (.const 0 0)) ∨
+        (((preState (M0.init p0) tr k).ctl 0).pc = 4 ∧
           r = some (.send 0 ⟨0, 0, 0⟩ 0 false none) ∧ vv = true ∧
           (M0.code p0).instr ((preState (M0.init p0) tr k).ctl 0).pc =
             some (.send 0 0 0 0 false none)) ∨
-        (((preState (M0.init p0) tr k).ctl 0).pc = 4 ∧
+        (((preState (M0.init p0) tr k).ctl 0).pc = 5 ∧
           r = none ∧ vv = false ∧
           (M0.code p0).instr ((preState (M0.init p0) tr k).ctl 0).pc =
             some (.jump 3))) := by
@@ -69,13 +73,17 @@ theorem trace_act_at_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
     exact Option.some.inj hkact
   obtain ⟨hc0, hform⟩ := act_form_p0 hf hc hpreInv hstepk he
   refine ⟨hpreInv, hshadow, hc0, ?_⟩
-  rcases hform with ⟨hpc, hr, hvv⟩ | ⟨hpc, hr, hvv⟩
+  rcases hform with ⟨hpc, hr, hvv⟩ | ⟨hpc, hr, hvv⟩ | ⟨hpc, hr, hvv⟩
   · refine Or.inl ⟨hpc, hr, hvv, ?_⟩
     rw [hpc, p0_code_instr]
     simp only [↓reduceIte]
-  · refine Or.inr ⟨hpc, hr, hvv, ?_⟩
+  · refine Or.inr (Or.inl ⟨hpc, hr, hvv, ?_⟩)
     rw [hpc, p0_code_instr]
     simp only [show ¬ ((4 : Nat) = 3) by omega, ↓reduceIte, ↓reduceIte]
+  · refine Or.inr (Or.inr ⟨hpc, hr, hvv, ?_⟩)
+    rw [hpc, p0_code_instr]
+    simp only [show ¬ ((5 : Nat) = 3) by omega, show ¬ ((5 : Nat) = 4) by omega, ↓reduceIte,
+      ↓reduceIte, ↓reduceIte]
 
 /-- Effects over A for `p0` are faithful: the one site of the text is the send at address `0`,
     every address mapped to it is `0`, the send step has exactly the effect its site names,
@@ -89,14 +97,14 @@ theorem k3_effectsA {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) 
     simp only [List.length_cons, List.length_nil] at hs
     have hs0 : s = 0 := by omega
     subst hs0
-    exact ⟨3, by rw [p0_siteOf]; simp only [↓reduceIte]⟩
+    exact ⟨4, by rw [p0_siteOf]; simp only [↓reduceIte]⟩
   · intro pc pc' s h1 h2
-    have hpc : pc = 3 := by
+    have hpc : pc = 4 := by
       by_contra hne
       rw [p0_siteOf] at h1
       simp only [hne, ↓reduceIte] at h1
       cases h1
-    have hpc' : pc' = 3 := by
+    have hpc' : pc' = 4 := by
       by_contra hne
       rw [p0_siteOf] at h2
       simp only [hne, ↓reduceIte] at h2
@@ -107,7 +115,10 @@ theorem k3_effectsA {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) 
     subst hc0
     constructor
     · intro ef hef
-      rcases hform with ⟨hpc, hr, -, -⟩ | ⟨-, hr, -, -⟩
+      rcases hform with ⟨hpc, hr, -, -⟩ | ⟨hpc, hr, -, -⟩ | ⟨-, hr, -, -⟩
+      · subst hr
+        simp only [Option.bind_none] at hef
+        cases hef
       · subst hr
         simp only [Option.bind_some, Step.effect, Option.some.injEq] at hef
         subst hef
@@ -133,12 +144,14 @@ theorem k3_effectsA {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) 
         simp only [List.getElem?_cons_zero, Option.some.injEq] at hsitesat
         exact hsitesat.symm
       subst hes
-      have hpc : ((preState (M0.init p0) tr k).ctl 0).pc = 3 := by
+      have hpc : ((preState (M0.init p0) tr k).ctl 0).pc = 4 := by
         by_contra hne
         rw [p0_siteOf] at hsiteproof
         simp only [hne, ↓reduceIte] at hsiteproof
         cases hsiteproof
-      rcases hform with ⟨-, hr, -, -⟩ | ⟨hpcj, -, -, -⟩
+      rcases hform with ⟨hpcc, -, -, -⟩ | ⟨-, hr, -, -⟩ | ⟨hpcj, -, -, -⟩
+      · rw [hpc] at hpcc
+        cases hpcc
       · subst hr
         exact ⟨Effect.send, by simp only [Option.bind_some, Step.effect],
           List.mem_singleton.mpr rfl⟩
@@ -152,7 +165,11 @@ theorem k3_flowsA {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) :
   intro tr htr k c r vv d cell w _rd ins hkact hins
   obtain ⟨hpreInv, hshadow, hc0, hform⟩ := trace_act_at_p0 hf hc htr hkact
   subst hc0
-  rcases hform with ⟨hpc, -, -, hins'⟩ | ⟨hpc, -, -, hins'⟩
+  rcases hform with ⟨hpc, -, -, hins'⟩ | ⟨hpc, -, -, hins'⟩ | ⟨hpc, -, -, hins'⟩
+  · rw [hins'] at hins
+    simp only [Option.some.injEq] at hins
+    subst hins
+    exact True.intro
   · rw [hins'] at hins
     simp only [Option.some.injEq] at hins
     subst hins
@@ -187,7 +204,16 @@ theorem k3_answersA {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) 
   obtain ⟨hpreInv, hshadow, hc0, hform⟩ := trace_act_at_p0 hf hc htr hkact
   subst hc0
   have hat := shadowInv_at (hshadow 0) ((preState (M0.init p0) tr k).ctl 0).pc
-  rcases hform with ⟨hpc, -, -, hins'⟩ | ⟨hpc, -, -, hins'⟩
+  rcases hform with ⟨hpc, -, -, hins'⟩ | ⟨hpc, -, -, hins'⟩ | ⟨hpc, -, -, hins'⟩
+  · rw [hins'] at hins
+    simp only [Option.some.injEq] at hins
+    subst hins
+    have hdeps : ((shadowOf (M0.code p0) (M0.init p0) tr k 0).at
+        ((preState (M0.init p0) tr k).ctl 0).pc).deps (.const 0 0)
+        (fun r => (((preState (M0.init p0) tr k).ctl 0).msg r).toList) = [] := by
+      simp only [Shadow.deps, Instr.effect, Bool.false_eq_true, ↓reduceIte, ite_false]
+    rw [hdeps] at hm
+    cases hm
   · rw [hins'] at hins
     simp only [Option.some.injEq] at hins
     subst hins
@@ -225,12 +251,16 @@ theorem k3_siteReached : ∀ s, s < (sitesOf p0).length →
   have hpcinit : ((M0.init p0).ctl 0).pc = 3 := by
     show (Ctl.init (M0.code p0) 0).pc = 3
     simp only [Ctl.init, p0_code_entry]
-  obtain ⟨d, cell, w, v, hstep, -, -⟩ := send_step_p0 hf hc p0Inv_init hpcinit
-  refine ⟨h, hrows, [(some (.act 0 (some (.send 0 ⟨0, 0, 0⟩ 0 false none)) true d cell w false), v)],
-    0, 0, some (.send 0 ⟨0, 0, 0⟩ 0 false none), true, d, cell, w, false,
-    Trace.cons hstep (Trace.nil v), rfl, p0_not_device 0, ?_⟩
-  show M0.siteOf p0 ((M0.init p0).ctl 0).pc = some 0
-  rw [p0_siteOf, hpcinit]
+  obtain ⟨d1, cell1, w1, v1, hstep1, -, hpc1⟩ := const_step_p0 hf hc p0Inv_init hpcinit
+  obtain ⟨d, cell, w, v, hstep, -, -⟩ := send_step_p0 hf hc
+    (cstep_p0_class hf hc p0Inv_init hstep1).1 hpc1
+  refine ⟨h, hrows,
+    [(some (.act 0 none false d1 cell1 w1 false), v1),
+      (some (.act 0 (some (.send 0 ⟨0, 0, 0⟩ 0 false none)) true d cell w false), v)],
+    1, 0, some (.send 0 ⟨0, 0, 0⟩ 0 false none), true, d, cell, w, false,
+    Trace.cons hstep1 (Trace.cons hstep (Trace.nil v)), rfl, p0_not_device 0, ?_⟩
+  show M0.siteOf p0 (v1.ctl 0).pc = some 0
+  rw [p0_siteOf, hpc1]
   simp only [↓reduceIte]
 
 /-- System keeping over A for `M0`: dual sessions over programs `M0` accepts force the empty
