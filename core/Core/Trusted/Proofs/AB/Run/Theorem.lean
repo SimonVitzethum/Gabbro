@@ -251,8 +251,7 @@ theorem cstep_bounds {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {e : Opt
         simp only []
         rw [if_neg hcc]
         exact hq, fun x => hword x, fun x => hdurable x, hpend⟩
-  | restore =>
-    rename_i hno0 snap0
+  | @restore snap0 _ =>
     exact absurd (List.mem_singleton.mpr rfl) (hres snap0)
 
 /-- A fault in the reading comes from a fault of the memory, which only hardware with faults makes. -/

@@ -229,7 +229,7 @@ theorem p0_declsWellFormed : DeclsWellFormed p0 := by
         reduceCtorEq, DeclLine.row.injEq, exists_false, false_and, and_false, not_false_eq_true,
         List.filterMap_cons, List.filterMap_nil, DeclLine.key, Option.toList_some, List.append_nil,
         List.nodup_cons, List.nodup_nil, and_true] <;>
-      (try rename_i a0 d0) <;> (try rcases a0 with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl) <;>
+      (try rename_i d0 a0) <;> (try rcases a0 with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl) <;>
       (try omega) <;> (try contradiction) <;> (try rfl))
 
 /-- A jump line reads when its target reaches an instruction (stated over variables, so the decision
@@ -275,7 +275,10 @@ theorem p0_lineReads : ∀ i f, (lineForms p0)[i]? = some f → i < headerLen p0
     dsimp only [lineReads, lineFragment, fragSuccsOkFrom, p0Send, Stmt.relocate,
       elaborateStmt, elaborateOperand, Instr.succs, Option.elim, Option.map]
     rw [haddr]
-    simp only [p0_placed, List.getElem?_map, List.getElem?_range hlt2, Option.map_some,
+    have hlt3 : p0D.length + 1 < p0D.length + p0Stmts.length := by
+      simp only [hlen2]; omega
+    simp only [Nat.add_zero, Nat.add_sub_cancel_left, p0_placed, List.getElem?_map,
+      List.getElem?_range hlt3, Option.map_some,
       Option.bind_some, hnot, ↓reduceIte, Option.isSome_some, List.all_cons, List.all_nil,
       Bool.and_true]
   by_cases h1 : i = p0D.length + 1
