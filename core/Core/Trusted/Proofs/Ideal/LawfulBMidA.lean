@@ -121,6 +121,7 @@ theorem implB_mid_grouping_erfuellbar :
     have hmT : M.midCan [Ev.send 0 ⟨0, 0, 0⟩ 0 false none] (some ((Ev.tick 0 1 false).untimed, (Ev.tick 0 1 false).shown (fun _ => false) none [Ev.send 0 ⟨0, 0, 0⟩ 0 false none])) 0 = false := rfl
     have hmTo : M.midCan [Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1 false, Ev.recv 0 ⟨0, 0, 0⟩] (some ((Ev.touch 0 0 0).untimed, (Ev.touch 0 0 0).shown (fun _ => false) none [Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1 false, Ev.recv 0 ⟨0, 0, 0⟩])) 0 = false := rfl
     have hmR : M.midCan [Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1 false] (some ((Ev.recv 0 ⟨0, 0, 0⟩).untimed, (Ev.recv 0 ⟨0, 0, 0⟩).shown (fun _ => false) none [Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1 false])) 0 = true := hmid
+    trace_state
     simp only [hvS, hmS, hvT, hmT, hvR, hmR, hvTo, hmTo, Bool.not_true,
       Bool.not_false, Bool.true_and, Bool.false_and, Bool.and_true, ↓reduceIte]
   intro l u hs _
