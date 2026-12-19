@@ -168,41 +168,92 @@ theorem sched_pick_syscall0 {M : CodeModel} {os : S.Os} {hw : S.SHw}
                   (S.lastS os h).mapped) []) = some [1, 1] := by
           rw [← hpick]
           exact hdraw
-        have hdfSched : S.drawSF (M.simage p_ends) os (schedPick (M.simage p_ends) os hw hos 999 privA h) = none :=
-          Gabbro.Core.Goal.M1.ProbFresh.drawSF_none_of_drawS_none _ hdraw0
-        have hpickS : S.pickSF (M.simage p_ends) os hw
-            (schedPick (M.simage p_ends) os hw hos 999 privA) h d =
-            (some (.call 0 0 t.args d []),
-              S.callState os hw (S.lastS os h) 0 t d []) := by
-          simp only [S.pickSF, hpick, hdraw', S.fillS, ht0]
-        refine Or.inr ⟨.call 0 (t.reg .rax) t.args d [], by rw [hpickS, hrax0], ?_,
-          Or.inr (Or.inl ⟨0, _, _, _, _, rfl⟩)⟩
-        rw [hpickS]
-        show S.SStep (M.simage p_ends).code os hw (S.lastS os h)
-          (.call 0 (t.reg .rax) t.args d []) (S.callState os hw (S.lastS os h) 0 t d [])
-        refine S.SStep.call ht0 hdone_t hcode ?_ ?_ ?_ ?_ ?_ ?_ ?_ (by rw [hstopping]; exact List.not_mem_nil)
-        · exact hstops_ne (by omega) _
-        · intro hsp
-          rw [hspawn_none (by omega)] at hsp
-          cases hsp
-        · intro nb _
-          simp only [hbuf, List.append_nil, List.length_nil]
-          omega
-        · intro _
-          refine ⟨hblockedtrue, ?_⟩
-          rw [hrax0]
-          exact hoffer
-        · omega
-        · intro p hp
-          cases hp
-        · obtain ⟨r0, ps0, hans0⟩ := hos.total (S.lastS os h).hist 0 t.args (t.view (S.lastS os h).mem)
-            (S.lastS os h).mapped
-          have hps0 : ps0 = [] := os_ps_nil hos _ _ _ _ _ _ _ hans0
-          subst hps0
-          rw [hrax0]
-          exact hos.inputsFree (S.lastS os h).hist 0 t.args _ _ _ r0 d [] []
-            (by simp only [hinput0, Option.isSome_some]) hans0
-            (by omega) (fun p hp => absurd hp List.not_mem_nil) (Or.inr rfl)
+        cases hosf : os.freshRandom with
+        | false =>
+          have hans : os.answer (S.lastS os h).hist (t.reg .rax) t.args
+              (t.view (S.lastS os h).mem) (S.lastS os h).mapped
+              (answerOf hos (S.lastS os h).hist 999 privA (t.reg .rax) t.args
+                (t.view (S.lastS os h).mem) (S.lastS os h).mapped) [] := by
+            have hspec := Classical.choose_spec
+              (hos.total (S.lastS os h).hist (t.reg .rax) t.args (t.view (S.lastS os h).mem)
+                (S.lastS os h).mapped)
+            obtain ⟨ps0, hans0⟩ := hspec
+            have hps := os_ps_nil hos _ _ _ _ _ _ _ hans0
+            subst hps
+            simpa only [answerOf, hrax0, ↓reduceIte] using hans0
+          have hpickSf : S.pickSF (M.simage p_ends) os hw
+              (schedPick (M.simage p_ends) os hw hos 999 privA) h d =
+              (some (.call 0 0 t.args
+                (answerOf hos (S.lastS os h).hist 999 privA 0 t.args (t.view (S.lastS os h).mem)
+                  (S.lastS os h).mapped) []),
+                S.callState os hw (S.lastS os h) 0 t
+                  (answerOf hos (S.lastS os h).hist 999 privA 0 t.args (t.view (S.lastS os h).mem)
+                    (S.lastS os h).mapped) []) := by
+            unfold S.pickSF
+            rw [show S.drawSF (M.simage p_ends) os (schedPick (M.simage p_ends) os hw hos 999 privA h) = none from by
+              simp only [S.drawSF, hosf], hpick]
+          refine Or.inr ⟨.call 0 (t.reg .rax) t.args
+            (answerOf hos (S.lastS os h).hist 999 privA (t.reg .rax) t.args (t.view (S.lastS os h).mem)
+              (S.lastS os h).mapped) [], by rw [hpickSf, hrax0], ?_,
+            Or.inr (Or.inl ⟨0, _, _, _, _, rfl⟩)⟩
+          rw [hpickSf]
+          show S.SStep (M.simage p_ends).code os hw (S.lastS os h)
+            (.call 0 (t.reg .rax) t.args
+              (answerOf hos (S.lastS os h).hist 999 privA (t.reg .rax) t.args (t.view (S.lastS os h).mem)
+                (S.lastS os h).mapped) [])
+            (S.callState os hw (S.lastS os h) 0 t
+              (answerOf hos (S.lastS os h).hist 999 privA (t.reg .rax) t.args (t.view (S.lastS os h).mem)
+                (S.lastS os h).mapped) [])
+          refine S.SStep.call ht0 hdone_t hcode ?_ ?_ ?_ ?_ ?_ ?_ ?_ (by rw [hstopping]; exact List.not_mem_nil)
+          · exact hstops_ne (by omega) _
+          · intro hsp
+            rw [hspawn_none (by omega)] at hsp
+            cases hsp
+          · intro nb _
+            simp only [hbuf, List.append_nil, List.length_nil]
+            omega
+          · intro _
+            refine ⟨hblockedtrue, ?_⟩
+            rw [hrax0]
+            exact hoffer
+          · exact hos.answerWord _ _ _ _ _ _ _ hans
+          · intro p hp
+            cases hp
+          · exact hans
+        | true =>
+          have hpickS : S.pickSF (M.simage p_ends) os hw
+              (schedPick (M.simage p_ends) os hw hos 999 privA) h d =
+              (some (.call 0 0 t.args d []),
+                S.callState os hw (S.lastS os h) 0 t d []) := by
+            simp only [S.pickSF, S.drawSF, hosf, hpick, hdraw', S.fillSF, ht0]
+          refine Or.inr ⟨.call 0 (t.reg .rax) t.args d [], by rw [hpickS, hrax0], ?_,
+            Or.inr (Or.inl ⟨0, _, _, _, _, rfl⟩)⟩
+          rw [hpickS]
+          show S.SStep (M.simage p_ends).code os hw (S.lastS os h)
+            (.call 0 (t.reg .rax) t.args d []) (S.callState os hw (S.lastS os h) 0 t d [])
+          refine S.SStep.call ht0 hdone_t hcode ?_ ?_ ?_ ?_ ?_ ?_ ?_ (by rw [hstopping]; exact List.not_mem_nil)
+          · exact hstops_ne (by omega) _
+          · intro hsp
+            rw [hspawn_none (by omega)] at hsp
+            cases hsp
+          · intro nb _
+            simp only [hbuf, List.append_nil, List.length_nil]
+            omega
+          · intro _
+            refine ⟨hblockedtrue, ?_⟩
+            rw [hrax0]
+            exact hoffer
+          · omega
+          · intro p hp
+            cases hp
+          · obtain ⟨r0, ps0, hans0⟩ := hos.total (S.lastS os h).hist 0 t.args (t.view (S.lastS os h).mem)
+              (S.lastS os h).mapped
+            have hps0 : ps0 = [] := os_ps_nil hos _ _ _ _ _ _ _ hans0
+            subst hps0
+            rw [hrax0]
+            exact hos.inputsFree (S.lastS os h).hist 0 t.args _ _ _ r0 d [] []
+              (by simp only [hinput0, Option.isSome_some]) hans0
+              (by omega) (fun p hp => absurd hp List.not_mem_nil) (Or.inr rfl)
       · have hpick : schedPick (M.simage p_ends) os hw hos 999 privA h =
             (some (.offer 0 (t.reg .rax)),
               { S.lastS os h with offer := (0, t.reg .rax) :: (S.lastS os h).offer }) := by

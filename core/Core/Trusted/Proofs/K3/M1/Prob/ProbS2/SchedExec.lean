@@ -240,7 +240,7 @@ theorem sched_pick_exec {M : CodeModel} {os : S.Os} {hw : S.SHw}
             (schedPick (M.simage p_ends) os hw hos 999 privA) h d =
             (some (.exec 0 t.rip), execState (S.lastS os h) ({ t with rip := k })) := by
           unfold S.pickSF
-        rw [hdfSched, hpick]
+          rw [hdfSched, hpick]
         refine Or.inr ⟨.exec 0 t.rip, by rw [hpickS], ?_, Or.inl ⟨0, _, rfl⟩⟩
         rw [hpickS]
         show S.SStep (M.simage p_ends).code os hw (S.lastS os h) (.exec 0 t.rip)
@@ -275,7 +275,7 @@ theorem sched_pick_exec {M : CodeModel} {os : S.Os} {hw : S.SHw}
             (schedPick (M.simage p_ends) os hw hos 999 privA) h d =
             (some (.exec 0 t.rip), execState (S.lastS os h) t.next) := by
           unfold S.pickSF
-        rw [hdfSched, hpick]
+          rw [hdfSched, hpick]
         refine Or.inr ⟨.exec 0 t.rip, by rw [hpickS], ?_, Or.inl ⟨0, _, rfl⟩⟩
         rw [hpickS]
         show S.SStep (M.simage p_ends).code os hw (S.lastS os h) (.exec 0 t.rip)
