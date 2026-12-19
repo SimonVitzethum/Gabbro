@@ -143,7 +143,7 @@ theorem xEr_temporal : Temporal xEr := by
     · exact (hu : False).elim
     · exact (hu : False).elim
     · obtain ⟨rfl, rfl⟩ := hu
-      exact ⟨⟨2, xEr_hb23, Or.inr (Or.inr (Or.inl ⟨0, 0, rfl⟩)), fun l h1 h2 _ => by
+      exact ⟨⟨2, xEr_hb23, Or.inr (Or.inr (Or.inr (Or.inl ⟨1, 0, rfl⟩))), fun l h1 h2 _ => by
         have := xEr_hb _ _ h1
         have := xEr_hb _ _ h2
         omega⟩, xEr_live 3 (Hb.trans xEr_hb12 xEr_hb23)⟩
@@ -151,15 +151,16 @@ theorem xEr_temporal : Temporal xEr := by
       exact ⟨xEr_holds0 4 xEr_hb14, xEr_live 4 xEr_hb14⟩
   · rcases xEr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases xEr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · obtain ⟨_, _, _, _, ha⟩ := ha
-    obtain ⟨_, _, _, _, hb⟩ := hb
-    rcases xEr_cases a _ ha with ⟨_, heq⟩ | ⟨h1, _⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩
-    · cases heq
-    · rcases xEr_cases b _ hb with ⟨_, heq⟩ | ⟨h2, _⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩
+  · rcases ha with ⟨c, dur, _, _, ha⟩ | ⟨c, dur, _, _, _, ha⟩ <;>
+      rcases hb with ⟨c', dur', _, _, hb⟩ | ⟨c', dur', _, _, _, hb⟩
+    all_goals
+      rcases xEr_cases a _ ha with ⟨_, heq⟩ | ⟨h1, _⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩
       · cases heq
-      · omega
+      · rcases xEr_cases b _ hb with ⟨_, heq⟩ | ⟨h2, _⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩
+        · cases heq
+        · omega
+        all_goals cases heq
       all_goals cases heq
-    all_goals cases heq
 
 theorem xEr_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} : ∀ j, j < guaranteeCount →
     (GuaranteeList xEr (some 0) (fun _ => none) (fun _ => true) o)[j]! := by
@@ -176,24 +177,30 @@ theorem xEr_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} : ∀ j, j < guarantee
   · show Disjoint xEr
     refine ⟨?_, ?_⟩
     · intro a b s g o l k p ha
-      obtain ⟨_, _, _, _, ha⟩ := ha
-      rcases xEr_cases a _ ha with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩
+      rcases ha with ⟨c, dur, _, _, ha⟩ | ⟨c, dur, _, _, _, ha⟩ <;>
+        rcases xEr_cases a _ ha with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩
       · cases heq
       · cases heq
         exact ⟨by omega, by omega⟩
       · cases heq
       · cases heq
       · cases heq
-    · intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 ha hb hne
-      obtain ⟨_, _, _, _, ha⟩ := ha
-      obtain ⟨_, _, _, _, hb⟩ := hb
-      rcases xEr_cases a _ ha with ⟨_, heq⟩ | ⟨h1, _⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩
       · cases heq
-      · rcases xEr_cases b _ hb with ⟨_, heq⟩ | ⟨h2, _⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩
+      · cases heq
+      · cases heq
+      · cases heq
+      · cases heq
+    · intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 ha hb hne
+      rcases ha with ⟨c, dur, _, _, ha⟩ | ⟨c, dur, _, _, _, ha⟩ <;>
+        rcases hb with ⟨c', dur', _, _, hb⟩ | ⟨c', dur', _, _, _, hb⟩
+      all_goals
+        rcases xEr_cases a _ ha with ⟨_, heq⟩ | ⟨h1, _⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩
         · cases heq
-        · exact absurd (h1.trans h2.symm) hne
+        · rcases xEr_cases b _ hb with ⟨_, heq⟩ | ⟨h2, _⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩
+          · cases heq
+          · exact absurd (h1.trans h2.symm) hne
+          all_goals cases heq
         all_goals cases heq
-      all_goals cases heq
   · show RaceFree xEr
     intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hc
     rcases xEr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨rfl, heq⟩ | ⟨_, heq⟩ <;> cases heq
@@ -306,7 +313,7 @@ theorem indepCr : (∀ j, j < bLegCount → j ≠ 33 → (bFullList xCr PCr).get
     ¬ (bFullList xCr PCr).getD 33 True := by
   refine ⟨bFull_of (fun j hj _ => xCell_guarantees j hj) extraCr, fun h => ?_⟩
   have h' : CrashScoped xCr (fun _ => false) (some (0, 2)) := h
-  have := (h'.2 0 0 1 0 0 0 .data 0 0 2 Or.inl ⟨0, 0, _, _, rfl⟩ rfl (by omega) (by omega)).2
+  have := (h'.2 0 0 1 0 0 0 .data 0 0 2 (Or.inl ⟨0, 0, _, _, rfl⟩) rfl (by omega) (by omega)).2
   omega
 
 end Gabbro.Core.Axiomatic
