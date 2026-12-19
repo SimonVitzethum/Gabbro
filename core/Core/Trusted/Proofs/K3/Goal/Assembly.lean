@@ -25,6 +25,7 @@ public import Core.Trusted.Proofs.K3.B.FlowB
 public import Core.Trusted.Proofs.K3.B.SiteB
 public import Core.Trusted.Proofs.K3.B.SystemB
 public import Core.Trusted.Proofs.K3.Goal.FreeGuaranteesA
+public import Core.Trusted.Proofs.K3.Goal.FreeRefuteA
 
 @[expose] public section
 
