@@ -279,14 +279,14 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
     ((∃ ch q side ts, (M.decl p).session ch = some (q, side, ts)) → 20 ∈ rowsOfText p) ∧
     ((M.decl p).faults = none → 3 ∈ rowsOfText p) ∧ ((∃ q, (M.decl p).random q ≠ []) →
       17 ∈ rowsOfText p) ∧ ((∃ q a b k, (M.decl p).guess q = some (a, b, k)) → 17 ∈ rowsOfText p) ∧
-    ((((∃ pc r k d pu, (M.code p).instr pc = some (.mac r k d pu)) ∨
+    (((∃ pc r k d pu, (M.code p).instr pc = some (.mac r k d pu)) ∨
           (∃ pc k n pu al, (M.code p).instr pc = some (.crypto k n pu al)) ∨
           (∃ pc k d, (M.code p).instr pc = some (.wrap k d)) ∨
           (∃ pc k sz lb pu ly ex, (M.code p).instr pc = some (.alloc k sz lb 1 pu ly ex)) ∨
           ∃ pc k st sz lb pu ly ex, (M.code p).instr pc =
             some (.allocS k st sz lb 1 pu ly ex)) →
       5 ∈ rowsOfText p ∧ 10 ∈ rowsOfText p ∧ 12 ∈ rowsOfText p ∧ 15 ∈ rowsOfText p ∧ 23 ∈ rowsOfText p) ∧
-    ((((∃ q, labelOfText p q ≠ 0) ∨ (∃ c, (M.decl p).clearance c ≠ 0) ∨
+    (((∃ q, labelOfText p q ≠ 0) ∨ (∃ c, (M.decl p).clearance c ≠ 0) ∨
           (∃ c, (M.decl p).device c = true ∧ (M.decl p).level (domainsOfText p c) ≠ 0) ∨
           (∃ q, (M.decl p).random q ≠ []) ∨ (∃ q a b, (M.decl p).privacy q = some (a, b)) ∨
           (∃ q a b k, (M.decl p).guess q = some (a, b, k)) ∨
@@ -303,14 +303,14 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
     17 ∉ rowsOfText p ∧ 7 ∈ rowsOfText p ∧ 18 ∈ rowsOfText p ∧ 19 ∈ rowsOfText p ∧
     ((∃ ch q side ts, (M.decl p).session ch = some (q, side, ts)) → 20 ∈ rowsOfText p) ∧
     ((M.decl p).faults = none → 3 ∈ rowsOfText p) ∧
-    ((((∃ pc r k d pu, (M.code p).instr pc = some (.mac r k d pu)) ∨
+    (((∃ pc r k d pu, (M.code p).instr pc = some (.mac r k d pu)) ∨
           (∃ pc k n pu al, (M.code p).instr pc = some (.crypto k n pu al)) ∨
           (∃ pc k d, (M.code p).instr pc = some (.wrap k d)) ∨
           (∃ pc k sz lb pu ly ex, (M.code p).instr pc = some (.alloc k sz lb 1 pu ly ex)) ∨
           ∃ pc k st sz lb pu ly ex, (M.code p).instr pc =
             some (.allocS k st sz lb 1 pu ly ex)) →
       5 ∈ rowsOfText p ∧ 10 ∈ rowsOfText p ∧ 12 ∈ rowsOfText p ∧ 15 ∈ rowsOfText p ∧ 23 ∈ rowsOfText p) ∧
-    ((((∃ q, labelOfText p q ≠ 0) ∨ (∃ c, (M.decl p).clearance c ≠ 0) ∨
+    (((∃ q, labelOfText p q ≠ 0) ∨ (∃ c, (M.decl p).clearance c ≠ 0) ∨
           (∃ c, (M.decl p).device c = true ∧ (M.decl p).level (domainsOfText p c) ≠ 0) ∨
           (∃ q, (M.decl p).random q ≠ []) ∨ (∃ q a b, (M.decl p).privacy q = some (a, b)) ∨
           (∃ q a b k, (M.decl p).guess q = some (a, b, k)) ∨
@@ -329,14 +329,14 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
     ((∃ ch q side ts, (M.decl p).session ch = some (q, side, ts)) → 20 ∈ rowsOfText p) ∧
     ((M.decl p).faults = none → 3 ∈ rowsOfText p) ∧ ((∃ q, (M.decl p).random q ≠ []) →
       17 ∈ rowsOfText p) ∧ ((∃ q a b k, (M.decl p).guess q = some (a, b, k)) → 17 ∈ rowsOfText p) ∧
-    ((((∃ pc r k d pu, (M.code p).instr pc = some (.mac r k d pu)) ∨
+    (((∃ pc r k d pu, (M.code p).instr pc = some (.mac r k d pu)) ∨
           (∃ pc k n pu al, (M.code p).instr pc = some (.crypto k n pu al)) ∨
           (∃ pc k d, (M.code p).instr pc = some (.wrap k d)) ∨
           (∃ pc k sz lb pu ly ex, (M.code p).instr pc = some (.alloc k sz lb 1 pu ly ex)) ∨
           ∃ pc k st sz lb pu ly ex, (M.code p).instr pc =
             some (.allocS k st sz lb 1 pu ly ex)) →
       5 ∈ rowsOfText p ∧ 10 ∈ rowsOfText p ∧ 12 ∈ rowsOfText p ∧ 15 ∈ rowsOfText p ∧ 23 ∈ rowsOfText p) ∧
-    ((((∃ q, labelOfText p q ≠ 0) ∨ (∃ c, (M.decl p).clearance c ≠ 0) ∨
+    (((∃ q, labelOfText p q ≠ 0) ∨ (∃ c, (M.decl p).clearance c ≠ 0) ∨
           (∃ c, (M.decl p).device c = true ∧ (M.decl p).level (domainsOfText p c) ≠ 0) ∨
           (∃ q, (M.decl p).random q ≠ []) ∨ (∃ q a b, (M.decl p).privacy q = some (a, b)) ∨
           (∃ q a b k, (M.decl p).guess q = some (a, b, k)) ∨
@@ -353,14 +353,14 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
     20 ∉ rowsOfText p ∧ 7 ∈ rowsOfText p ∧ 18 ∈ rowsOfText p ∧ 19 ∈ rowsOfText p ∧
     ((M.decl p).faults = none → 3 ∈ rowsOfText p) ∧ ((∃ q, (M.decl p).random q ≠ []) →
       17 ∈ rowsOfText p) ∧ ((∃ q a b k, (M.decl p).guess q = some (a, b, k)) → 17 ∈ rowsOfText p) ∧
-    ((((∃ pc r k d pu, (M.code p).instr pc = some (.mac r k d pu)) ∨
+    (((∃ pc r k d pu, (M.code p).instr pc = some (.mac r k d pu)) ∨
           (∃ pc k n pu al, (M.code p).instr pc = some (.crypto k n pu al)) ∨
           (∃ pc k d, (M.code p).instr pc = some (.wrap k d)) ∨
           (∃ pc k sz lb pu ly ex, (M.code p).instr pc = some (.alloc k sz lb 1 pu ly ex)) ∨
           ∃ pc k st sz lb pu ly ex, (M.code p).instr pc =
             some (.allocS k st sz lb 1 pu ly ex)) →
       5 ∈ rowsOfText p ∧ 10 ∈ rowsOfText p ∧ 12 ∈ rowsOfText p ∧ 15 ∈ rowsOfText p ∧ 23 ∈ rowsOfText p) ∧
-    ((((∃ q, labelOfText p q ≠ 0) ∨ (∃ c, (M.decl p).clearance c ≠ 0) ∨
+    (((∃ q, labelOfText p q ≠ 0) ∨ (∃ c, (M.decl p).clearance c ≠ 0) ∨
           (∃ c, (M.decl p).device c = true ∧ (M.decl p).level (domainsOfText p c) ≠ 0) ∨
           (∃ q, (M.decl p).random q ≠ []) ∨ (∃ q a b, (M.decl p).privacy q = some (a, b)) ∨
           (∃ q a b k, (M.decl p).guess q = some (a, b, k)) ∨
@@ -378,14 +378,14 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
     ((∃ ch q side ts, (M.decl p).session ch = some (q, side, ts)) → 20 ∈ rowsOfText p) ∧
     ((M.decl p).faults = none → 3 ∈ rowsOfText p) ∧ ((∃ q, (M.decl p).random q ≠ []) →
       17 ∈ rowsOfText p) ∧ ((∃ q a b k, (M.decl p).guess q = some (a, b, k)) → 17 ∈ rowsOfText p) ∧
-    ((((∃ pc r k d pu, (M.code p).instr pc = some (.mac r k d pu)) ∨
+    (((∃ pc r k d pu, (M.code p).instr pc = some (.mac r k d pu)) ∨
           (∃ pc k n pu al, (M.code p).instr pc = some (.crypto k n pu al)) ∨
           (∃ pc k d, (M.code p).instr pc = some (.wrap k d)) ∨
           (∃ pc k sz lb pu ly ex, (M.code p).instr pc = some (.alloc k sz lb 1 pu ly ex)) ∨
           ∃ pc k st sz lb pu ly ex, (M.code p).instr pc =
             some (.allocS k st sz lb 1 pu ly ex)) →
       5 ∈ rowsOfText p ∧ 10 ∈ rowsOfText p ∧ 12 ∈ rowsOfText p ∧ 15 ∈ rowsOfText p ∧ 23 ∈ rowsOfText p) ∧
-    ((((∃ q, labelOfText p q ≠ 0) ∨ (∃ c, (M.decl p).clearance c ≠ 0) ∨
+    (((∃ q, labelOfText p q ≠ 0) ∨ (∃ c, (M.decl p).clearance c ≠ 0) ∨
           (∃ c, (M.decl p).device c = true ∧ (M.decl p).level (domainsOfText p c) ≠ 0) ∨
           (∃ q, (M.decl p).random q ≠ []) ∨ (∃ q a b, (M.decl p).privacy q = some (a, b)) ∨
           (∃ q a b k, (M.decl p).guess q = some (a, b, k)) ∨
@@ -401,7 +401,7 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
   (∃ h : Hw, h.PlatformOk ∧ h.imageIntact = true) ∧
   -- The secret, confinement and crypto row conjuncts are not vacuous, each with the refusal ground pinned.
   (∃ p, ¬ M.accepts p ∧ WellFormedText p ∧
-    (((∃ q, labelOfText p q ≠ 0) ∨ (∃ c, (M.decl p).clearance c ≠ 0) ∨
+    ((∃ q, labelOfText p q ≠ 0) ∨ (∃ c, (M.decl p).clearance c ≠ 0) ∨
           (∃ c, (M.decl p).device c = true ∧ (M.decl p).level (domainsOfText p c) ≠ 0) ∨
           (∃ q, (M.decl p).random q ≠ []) ∨ (∃ q a b, (M.decl p).privacy q = some (a, b)) ∨
           (∃ q a b k, (M.decl p).guess q = some (a, b, k)) ∨
@@ -414,14 +414,14 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
     ((∃ ch q side ts, (M.decl p).session ch = some (q, side, ts)) → 20 ∈ rowsOfText p) ∧
     ((M.decl p).faults = none → 3 ∈ rowsOfText p) ∧ ((∃ q, (M.decl p).random q ≠ []) →
       17 ∈ rowsOfText p) ∧ ((∃ q a b k, (M.decl p).guess q = some (a, b, k)) → 17 ∈ rowsOfText p) ∧
-    ((((∃ pc r k d pu, (M.code p).instr pc = some (.mac r k d pu)) ∨
+    (((∃ pc r k d pu, (M.code p).instr pc = some (.mac r k d pu)) ∨
           (∃ pc k n pu al, (M.code p).instr pc = some (.crypto k n pu al)) ∨
           (∃ pc k d, (M.code p).instr pc = some (.wrap k d)) ∨
           (∃ pc k sz lb pu ly ex, (M.code p).instr pc = some (.alloc k sz lb 1 pu ly ex)) ∨
           ∃ pc k st sz lb pu ly ex, (M.code p).instr pc =
             some (.allocS k st sz lb 1 pu ly ex)) →
       5 ∈ rowsOfText p ∧ 10 ∈ rowsOfText p ∧ 15 ∈ rowsOfText p ∧ 23 ∈ rowsOfText p) ∧
-    ((((∃ q, labelOfText p q ≠ 0) ∨ (∃ c, (M.decl p).clearance c ≠ 0) ∨
+    (((∃ q, labelOfText p q ≠ 0) ∨ (∃ c, (M.decl p).clearance c ≠ 0) ∨
           (∃ c, (M.decl p).device c = true ∧ (M.decl p).level (domainsOfText p c) ≠ 0) ∨
           (∃ q, (M.decl p).random q ≠ []) ∨ (∃ q a b, (M.decl p).privacy q = some (a, b)) ∨
           (∃ q a b k, (M.decl p).guess q = some (a, b, k)) ∨
@@ -438,14 +438,14 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
     ((∃ ch q side ts, (M.decl p).session ch = some (q, side, ts)) → 20 ∈ rowsOfText p) ∧
     ((M.decl p).faults = none → 3 ∈ rowsOfText p) ∧ ((∃ q, (M.decl p).random q ≠ []) →
       17 ∈ rowsOfText p) ∧ ((∃ q a b k, (M.decl p).guess q = some (a, b, k)) → 17 ∈ rowsOfText p) ∧
-    ((((∃ pc r k d pu, (M.code p).instr pc = some (.mac r k d pu)) ∨
+    (((∃ pc r k d pu, (M.code p).instr pc = some (.mac r k d pu)) ∨
           (∃ pc k n pu al, (M.code p).instr pc = some (.crypto k n pu al)) ∨
           (∃ pc k d, (M.code p).instr pc = some (.wrap k d)) ∨
           (∃ pc k sz lb pu ly ex, (M.code p).instr pc = some (.alloc k sz lb 1 pu ly ex)) ∨
           ∃ pc k st sz lb pu ly ex, (M.code p).instr pc =
             some (.allocS k st sz lb 1 pu ly ex)) →
       5 ∈ rowsOfText p ∧ 10 ∈ rowsOfText p ∧ 12 ∈ rowsOfText p ∧ 15 ∈ rowsOfText p ∧ 23 ∈ rowsOfText p) ∧
-    ((((∃ q, labelOfText p q ≠ 0) ∨ (∃ c, (M.decl p).clearance c ≠ 0) ∨
+    (((∃ q, labelOfText p q ≠ 0) ∨ (∃ c, (M.decl p).clearance c ≠ 0) ∨
           (∃ c, (M.decl p).device c = true ∧ (M.decl p).level (domainsOfText p c) ≠ 0) ∨
           (∃ q, (M.decl p).random q ≠ []) ∨ (∃ q a b, (M.decl p).privacy q = some (a, b)) ∨
           (∃ q a b k, (M.decl p).guess q = some (a, b, k)) ∨
@@ -456,9 +456,10 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
           ∃ pc r a b, (M.code p).instr pc = some (.ctEq r a b)) →
       5 ∈ rowsOfText p ∧ 12 ∈ rowsOfText p ∧ 15 ∈ rowsOfText p) ∧
     ((devicesOfText p ≠ [] ∨ (∃ c, (M.decl p).outside c = true)) →
-      13 ∈ rowsOfText p ∧ 21 ∈ rowsOfText p ∧ 22 ∈ rowsOfText p)) ∧
+      13 ∈ rowsOfText p ∧ 21 ∈ rowsOfText p ∧ 22 ∈ rowsOfText p) ∧
+    (∀ c', (M.decl p).outside c' = true → c' ≠ c → 32 * c' ∈ rowsOfText p)) ∧
   (∃ p, ¬ M.accepts p ∧ WellFormedText p ∧
-    (((∃ pc r k d pu, (M.code p).instr pc = some (.mac r k d pu)) ∨
+    ((∃ pc r k d pu, (M.code p).instr pc = some (.mac r k d pu)) ∨
           (∃ pc k n pu al, (M.code p).instr pc = some (.crypto k n pu al)) ∨
           (∃ pc k d, (M.code p).instr pc = some (.wrap k d)) ∨
           (∃ pc k sz lb pu ly ex, (M.code p).instr pc = some (.alloc k sz lb 1 pu ly ex)) ∨
@@ -468,14 +469,14 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
     ((∃ ch q side ts, (M.decl p).session ch = some (q, side, ts)) → 20 ∈ rowsOfText p) ∧
     ((M.decl p).faults = none → 3 ∈ rowsOfText p) ∧ ((∃ q, (M.decl p).random q ≠ []) →
       17 ∈ rowsOfText p) ∧ ((∃ q a b k, (M.decl p).guess q = some (a, b, k)) → 17 ∈ rowsOfText p) ∧
-    ((((∃ pc r k d pu, (M.code p).instr pc = some (.mac r k d pu)) ∨
+    (((∃ pc r k d pu, (M.code p).instr pc = some (.mac r k d pu)) ∨
           (∃ pc k n pu al, (M.code p).instr pc = some (.crypto k n pu al)) ∨
           (∃ pc k d, (M.code p).instr pc = some (.wrap k d)) ∨
           (∃ pc k sz lb pu ly ex, (M.code p).instr pc = some (.alloc k sz lb 1 pu ly ex)) ∨
           ∃ pc k st sz lb pu ly ex, (M.code p).instr pc =
             some (.allocS k st sz lb 1 pu ly ex)) →
       5 ∈ rowsOfText p ∧ 10 ∈ rowsOfText p ∧ 12 ∈ rowsOfText p ∧ 15 ∈ rowsOfText p) ∧
-    ((((∃ q, labelOfText p q ≠ 0) ∨ (∃ c, (M.decl p).clearance c ≠ 0) ∨
+    (((∃ q, labelOfText p q ≠ 0) ∨ (∃ c, (M.decl p).clearance c ≠ 0) ∨
           (∃ c, (M.decl p).device c = true ∧ (M.decl p).level (domainsOfText p c) ≠ 0) ∨
           (∃ q, (M.decl p).random q ≠ []) ∨ (∃ q a b, (M.decl p).privacy q = some (a, b)) ∨
           (∃ q a b k, (M.decl p).guess q = some (a, b, k)) ∨
