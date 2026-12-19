@@ -284,7 +284,10 @@ theorem cstep_pm_class_free {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults =
               (((u.ctl 0).atJoin (elaborateText p_preempt)).set 0
                 (distinct (u.ref.held (((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0))).length
                 (joinLabel (1 <<< 64)
-                  ((u.ctl 0).atJoin (elaborateText p_preempt)).ctlLab)).next (.preempt 0)), by
+                  ((u.ctl 0).atJoin (elaborateText p_preempt)).ctlLab)).next (.preempt 0)), (joinLabel (joinLabel ((u.ref.held (((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0)).foldl
+                (fun a h => joinLabel a (cellLabel u.ref h)) 0)
+              (((u.ctl 0).atJoin (elaborateText p_preempt)).lab 0))
+            (((u.ctl 0).atJoin (elaborateText p_preempt)).ctlLab)), by
             rw [hregA]
             simp only [visibleTo, Instr.readsArrival], hpc, hst2, hend2⟩))))
         · exact pm_allowed_emit_free (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h.dur (.preempt 0)
@@ -295,7 +298,10 @@ theorem cstep_pm_class_free {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults =
               (((u.ctl 0).atJoin (elaborateText p_preempt)).set 0
                 (distinct (u.ref.held (((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0))).length
                 (joinLabel (1 <<< 64)
-                  ((u.ctl 0).atJoin (elaborateText p_preempt)).ctlLab)).next (.preempt 0)), by
+                  ((u.ctl 0).atJoin (elaborateText p_preempt)).ctlLab)).next (.preempt 0)), (joinLabel (joinLabel ((u.ref.held (((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0)).foldl
+                (fun a h => joinLabel a (cellLabel u.ref h)) 0)
+              (((u.ctl 0).atJoin (elaborateText p_preempt)).lab 0))
+            (((u.ctl 0).atJoin (elaborateText p_preempt)).ctlLab)), by
             rw [hregA]
             simp only [visibleTo, Instr.readsArrival], hpc, hst2, hend2⟩)))))
       · -- const at 5, overwriting the phantom label
@@ -437,14 +443,14 @@ theorem cstep_pm_class_free {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults =
             (u.uarch (h.timingCell (u.ref.dom 0))) (ctlView (u.ctl 0) .stop),
             h.timingCell (u.ref.dom 0),
             h.touch (u.uarch (h.timingCell (u.ref.dom 0))) .stop
-            (touchOf (u.ctl 0) ((u.ctl 0).atJoin (elaborateText p_preempt)) .stop), by
+            (touchOf (u.ctl 0) ((u.ctl 0).atJoin (elaborateText p_preempt)) .stop), ((u.ctl 0).atJoin (elaborateText p_preempt)).ctlLab, by
             simp only [visibleTo, Instr.readsArrival], hpc⟩)))))
         · refine pm_allowed_emit_free (u := u) ?_
           exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h.dur .stop
             (u.uarch (h.timingCell (u.ref.dom 0))) (ctlView (u.ctl 0) .stop),
             h.timingCell (u.ref.dom 0),
             h.touch (u.uarch (h.timingCell (u.ref.dom 0))) .stop
-            (touchOf (u.ctl 0) ((u.ctl 0).atJoin (elaborateText p_preempt)) .stop), by
+            (touchOf (u.ctl 0) ((u.ctl 0).atJoin (elaborateText p_preempt)) .stop), ((u.ctl 0).atJoin (elaborateText p_preempt)).ctlLab, by
             simp only [visibleTo, Instr.readsArrival], hpc⟩)))))
       · -- send at 8 for context 0: impossible by the pc invariant
         exfalso
