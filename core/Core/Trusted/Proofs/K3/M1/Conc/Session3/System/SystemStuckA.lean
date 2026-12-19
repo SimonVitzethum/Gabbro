@@ -345,6 +345,50 @@ theorem sess_send_count_succ {M : CodeModel} {hs : Nat → Hw}
     simp only [] at hlabm
     cases hlabm
 
+/-- The appended occurrence of an expected send is delivered: its `BufferFair` duty (at the
+    occurrence index the append created) ends by delivery, by loss of this occurrence, or by an
+    end crash; the first two are excluded by the expected-send conjuncts below the crash cases,
+    and the delivery case is the first step at which the net count reaches the threshold. -/
+theorem sess_duty_delivery {state : Nat → (Nat → CSys) × Buffer}
+    {label : Nat → Nat → Option CEv} {t0 m p p' vv : Nat}
+    (hfairBuf : BufferFair state label)
+    (hm : t0 ≤ m)
+    (hcrashExp : ∀ s, m ≤ s → label s p' ≠ some (.env .crash))
+    (hcrashRecv : ∀ s, t0 ≤ s → label s p ≠ some (.env .crash))
+    (hnotLostExp : ∀ s, m + 1 ≤ s →
+      (state (s + 1)).2.count (p', p, 0, ⟨0, 0, vv⟩) ≤
+        (state (m + 1)).2.count (p', p, 0, ⟨0, 0, vv⟩) - 1 -
+          (state m).2.count (p', p, 0, ⟨0, 0, vv⟩) →
+      (∀ s', m + 1 ≤ s' → s' < s →
+        (state (m + 1)).2.count (p', p, 0, ⟨0, 0, vv⟩) - 1 -
+          (state m).2.count (p', p, 0, ⟨0, 0, vv⟩) <
+          (state (s' + 1)).2.count (p', p, 0, ⟨0, 0, vv⟩)) →
+      ∃ mm', label s p = some (.env (.recv 0 mm')) ∧ mm'.qid = (⟨0, 0, vv⟩ : Msg).qid ∧
+        mm'.payload = (⟨0, 0, vv⟩ : Msg).payload ∧
+        (state (s + 1)).2 = (state s).2.erase (p', p, 0, ⟨0, 0, vv⟩))
+    (hcountEq : (state (m + 1)).2.count (p', p, 0, ⟨0, 0, vv⟩) =
+      (state m).2.count (p', p, 0, ⟨0, 0, vv⟩) + 1) :
+    ∃ t', m + 1 ≤ t' ∧ ∃ mm', label t' p = some (.env (.recv 0 mm')) ∧
+      mm'.qid = (⟨0, 0, vv⟩ : Msg).qid ∧ mm'.payload = (⟨0, 0, vv⟩ : Msg).payload := by
+  have hi_lt : (state m).2.count (p', p, 0, ⟨0, 0, vv⟩) <
+      (state (m + 1)).2.count (p', p, 0, ⟨0, 0, vv⟩) := by
+    rw [hcountEq]; omega
+  have hexists : ∃ s, m + 1 ≤ s ∧ (state (s + 1)).2.count (p', p, 0, ⟨0, 0, vv⟩) ≤
+      (state (m + 1)).2.count (p', p, 0, ⟨0, 0, vv⟩) - 1 -
+        (state m).2.count (p', p, 0, ⟨0, 0, vv⟩) := by
+    rcases hfairBuf (m + 1) p' p 0 ⟨0, 0, vv⟩
+        ((state m).2.count (p', p, 0, ⟨0, 0, vv⟩)) hi_lt with
+      ⟨s, hs, hlabcr⟩ | ⟨s, hs, -, -, hthr⟩ | ⟨t', ht'm, -, -, hthr⟩
+    · rcases hlabcr with hlab | hlab
+      · exact (hcrashExp s (Nat.le_trans (Nat.le_succ m) hs) hlab).elim
+      · exact (hcrashRecv s (le_trans hm (Nat.le_trans (Nat.le_succ m) hs)) hlab).elim
+    · exact ⟨s, hs, hthr⟩
+    · exact ⟨t', ht'm, hthr⟩
+  obtain ⟨s, hs1, hsle⟩ := hexists
+  obtain ⟨s0, hs0ge, hs0le, hfirst⟩ := exists_first_ge s hs1 hsle
+  obtain ⟨mm', hrec', hqid', hpay', -⟩ := hnotLostExp s0 hs0ge hs0le hfirst
+  exact ⟨s0, hs0ge, mm', hrec', hqid', hpay'⟩
+
 /-- The stuck-group clause of `SystemKept` for the session pair over A. -/
 theorem k3m1_sess_sysStuck {M : CodeModel} (hE : M.elaborate = elaborateText)
     {hs : Nat → Hw} (hrows : ∀ k, k < 2 → M.rowsHold (sessPair.getD k "") (hs k))
@@ -453,23 +497,9 @@ theorem k3m1_sess_sysStuck {M : CodeModel} (hE : M.elaborate = elaborateText)
     obtain ⟨hcrashExp, hnotLostExp⟩ := hexpected m p'.1 p.1 0 ⟨0, 0, vv⟩ ⟨p, hp, rfl, hp2⟩ hexp
     obtain ⟨t', ht'm, mm', hrec, hqid0⟩ : ∃ t', m + 1 ≤ t' ∧ ∃ mm',
         label t' p.1 = some (.env (.recv 0 mm')) ∧ mm'.qid = (⟨0, 0, vv⟩ : Msg).qid ∧
-        mm'.payload = (⟨0, 0, vv⟩ : Msg).payload := by
-      have hexists : ∃ s, m + 1 ≤ s ∧ (state (s + 1)).2.count (p'.1, p.1, 0, ⟨0, 0, vv⟩) ≤
-          (state (m + 1)).2.count (p'.1, p.1, 0, ⟨0, 0, vv⟩) - 1 -
-            (state m).2.count (p'.1, p.1, 0, ⟨0, 0, vv⟩) := by
-        rcases hfairBuf (m + 1) p'.1 p.1 0 ⟨0, 0, vv⟩
-            ((state m).2.count (p'.1, p.1, 0, ⟨0, 0, vv⟩)) hi_lt with
-          ⟨s, hs, hlabcr⟩ | ⟨s, hs, -, -, hthr⟩ | ⟨t', ht'm, -, -, hthr⟩
-        · rcases hlabcr with hlab | hlab
-          · exact (hcrashExp s (Nat.le_trans (Nat.le_succ m) hs) hlab).elim
-          · exact (hcrashFree s (le_trans (le_trans hm (Nat.le_succ m)) hs) p hp hlab).elim
-        · exact ⟨s, hs, hthr⟩
-        · exact ⟨t', ht'm, hthr⟩
-      obtain ⟨s, hs1, hsle⟩ := hexists
-      obtain ⟨s0, hs0ge, hs0le, hfirst⟩ := exists_first_ge s hs1 hsle
-      obtain ⟨mm'', hrec', hqid', hpay', -⟩ :=
-        hnotLostExp s0 hs0ge hs0le hfirst
-      exact ⟨s0, hs0ge, mm'', hrec', hqid', hpay'⟩
+        mm'.payload = (⟨0, 0, vv⟩ : Msg).payload :=
+      sess_duty_delivery hfairBuf hm hcrashExp (fun s hs => hcrashFree s hs p hp)
+        hnotLostExp hcountEq
     have hmem : (⟨0, p.1, 0, 0⟩ : Wire) ∈ sessWiring.out p'.1 := by
       rcases (by omega : p'.1 = 0 ∨ p'.1 = 1) with hh | hh
       · have hp10 : p.1 = 1 := by omega
