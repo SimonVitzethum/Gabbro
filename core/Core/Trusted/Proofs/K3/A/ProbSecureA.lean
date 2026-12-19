@@ -244,55 +244,55 @@ theorem k3_probNoninterferent {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults
     have hvalid' : A'.ValidF true (M0.code p0) (M0.decl p0) h (M0.init p0) :=
       (Gabbro.Core.Goal.M1.ProbFresh.validF_congr_noRandom hrandom h.freshRandom true
         (M0.code p0) h (M0.init p0) A').1 hvalid'
-  have key : ∀ (n : Nat) (hist : List Choice),
-      ReachedF true (M0.decl p0) (M0.init p0) A hist → ReachedF true (M0.decl p0) (M0.init p0) A' hist →
-      expOfG (fun _ ch => (randomDraw (M0.decl p0) ch.1).map fun r => r.2.2)
-          (fun hist ch d => withDraw (M0.decl p0) (lastState (M0.init p0) hist) ch d) A
-          (fun hh => if T (M0.lowObs p0 h ℓ hh) then 1 else 0) n hist =
+    have key : ∀ (n : Nat) (hist : List Choice),
+        ReachedF true (M0.decl p0) (M0.init p0) A hist → ReachedF true (M0.decl p0) (M0.init p0) A' hist →
         expOfG (fun _ ch => (randomDraw (M0.decl p0) ch.1).map fun r => r.2.2)
-          (fun hist ch d => withDraw (M0.decl p0) (lastState (M0.init p0) hist) ch d) A'
-          (fun hh => if T (M0.lowObs p0 h ℓ hh) then 1 else 0) n hist := by
-    intro n
-    induction n with
-    | zero =>
-        intro hist _ _
-        rfl
-    | succ n ih =>
-        intro hist hr hr'
-        have hA : A hist = A' hist := coupling_p0 hf hc hvalid hvalid' hsame hr hr'
-        have hrnd : (randomDraw (M0.decl p0) (A hist).1).map (fun r => r.2.2) = none := by
-          rw [randomDraw_p0_none]
+            (fun hist ch d => withDraw (M0.decl p0) (lastState (M0.init p0) hist) ch d) A
+            (fun hh => if T (M0.lowObs p0 h ℓ hh) then 1 else 0) n hist =
+          expOfG (fun _ ch => (randomDraw (M0.decl p0) ch.1).map fun r => r.2.2)
+            (fun hist ch d => withDraw (M0.decl p0) (lastState (M0.init p0) hist) ch d) A'
+            (fun hh => if T (M0.lowObs p0 h ℓ hh) then 1 else 0) n hist := by
+      intro n
+      induction n with
+      | zero =>
+          intro hist _ _
           rfl
-        have hrnd' : (randomDraw (M0.decl p0) (A' hist).1).map (fun r => r.2.2) = none := by
-          rw [randomDraw_p0_none]
-          rfl
-        have hstep_reach : ReachedF true (M0.decl p0) (M0.init p0) A (hist ++ [A hist]) := by
-          have h1 : (hist ++ [match (randomDraw (M0.decl p0) (A hist).1).map (fun r => r.2.2) with
-              | some _ => withDraw (M0.decl p0) (lastState (M0.init p0) hist) (A hist) 0
-              | none => A hist]) = hist ++ [A hist] := by
-            rw [hrnd]
-          rw [← h1]
-          exact ReachedG.step 0 (by
-            show Drawable ((randomDraw (M0.decl p0) (A hist).1).map fun r => r.2.2) 0
-            rw [hrnd]
-            intro ws hws
-            cases hws) hr
-        have hstep_reach' : ReachedF true (M0.decl p0) (M0.init p0) A' (hist ++ [A' hist]) := by
-          have h1 : (hist ++ [match (randomDraw (M0.decl p0) (A' hist).1).map (fun r => r.2.2) with
-              | some _ => withDraw (M0.decl p0) (lastState (M0.init p0) hist) (A' hist) 0
-              | none => A' hist]) = hist ++ [A' hist] := by
-            rw [hrnd']
-          rw [← h1]
-          exact ReachedG.step 0 (by
-            show Drawable ((randomDraw (M0.decl p0) (A' hist).1).map fun r => r.2.2) 0
-            rw [hrnd']
-            intro ws hws
-            cases hws) hr'
-        simp only [expOfG, hrnd, hrnd', hA]
-        apply ih
-        · rwa [hA] at hstep_reach
-        · exact hstep_reach'
-  simp only [Gabbro.Core.Goal.M1.ProbFresh.probOfF_eq_probOf_of_noRandom hrandom]
-  exact key k [] ReachedG.nil ReachedG.nil
+      | succ n ih =>
+          intro hist hr hr'
+          have hA : A hist = A' hist := coupling_p0 hf hc hvalid hvalid' hsame hr hr'
+          have hrnd : (randomDraw (M0.decl p0) (A hist).1).map (fun r => r.2.2) = none := by
+            rw [randomDraw_p0_none]
+            rfl
+          have hrnd' : (randomDraw (M0.decl p0) (A' hist).1).map (fun r => r.2.2) = none := by
+            rw [randomDraw_p0_none]
+            rfl
+          have hstep_reach : ReachedF true (M0.decl p0) (M0.init p0) A (hist ++ [A hist]) := by
+            have h1 : (hist ++ [match (randomDraw (M0.decl p0) (A hist).1).map (fun r => r.2.2) with
+                | some _ => withDraw (M0.decl p0) (lastState (M0.init p0) hist) (A hist) 0
+                | none => A hist]) = hist ++ [A hist] := by
+              rw [hrnd]
+            rw [← h1]
+            exact ReachedG.step 0 (by
+              show Drawable ((randomDraw (M0.decl p0) (A hist).1).map fun r => r.2.2) 0
+              rw [hrnd]
+              intro ws hws
+              cases hws) hr
+          have hstep_reach' : ReachedF true (M0.decl p0) (M0.init p0) A' (hist ++ [A' hist]) := by
+            have h1 : (hist ++ [match (randomDraw (M0.decl p0) (A' hist).1).map (fun r => r.2.2) with
+                | some _ => withDraw (M0.decl p0) (lastState (M0.init p0) hist) (A' hist) 0
+                | none => A' hist]) = hist ++ [A' hist] := by
+              rw [hrnd']
+            rw [← h1]
+            exact ReachedG.step 0 (by
+              show Drawable ((randomDraw (M0.decl p0) (A' hist).1).map fun r => r.2.2) 0
+              rw [hrnd']
+              intro ws hws
+              cases hws) hr'
+          simp only [expOfG, hrnd, hrnd', hA]
+          apply ih
+          · rwa [hA] at hstep_reach
+          · exact hstep_reach'
+    simp only [Gabbro.Core.Goal.M1.ProbFresh.probOfF_eq_probOf_of_noRandom hrandom]
+    exact key k [] ReachedG.nil ReachedG.nil
 
 end Gabbro.Core.Goal
