@@ -124,12 +124,13 @@ theorem p0bad_rowsOf : M0.rowsOf p0bad = [7, 3, 18] := by
 /-- A hardware choice satisfying `p0`'s rows satisfies the witness's: same selected rows,
     same host contract. -/
 theorem p0bad_rowsHold_of {h : Hw} (hr : M0.rowsHold p0 h) : M0.rowsHold p0bad h := by
+  have hr1 : M0.rowsOf p0bad = M0.rowsOf p0 := by rw [p0bad_rowsOf, p0_rowsOf]
+  have hr2 : osOfText p0bad = osOfText p0 := by
+    rw [p0bad_selections.2.1, p0_selections.2.1]
   obtain ⟨hrows, hplat, hblind⟩ := hr
-  refine ⟨?_, hplat, ?_⟩
-  · rw [p0bad_rowsOf, p0_rowsOf] at hrows ⊢
-    exact hrows
-  · rw [p0bad_selections.2.1, p0_selections.2.1] at hblind ⊢
-    exact hblind
+  refine ⟨fun i hi => hrows i (hr1 ▸ hi), hplat, ?_⟩
+  rw [hr2]
+  exact hblind
 
 /-- Some hardware choice satisfies the witness's selected rows. -/
 theorem p0bad_rowsHold_witness : ∃ h, M0.rowsHold p0bad h := by
@@ -270,7 +271,7 @@ theorem p0bad_declsWellFormed : DeclsWellFormed p0bad := by
   unfold DeclsWellFormed
   rw [p0bad_declsOf, p0bad_declLines]
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hfinal⟩ <;>
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     ((repeat intro) <;>
       simp_all only [p0D, List.mem_cons, List.not_mem_nil, or_false, Option.some.injEq,
         reduceCtorEq, DeclLine.row.injEq, exists_false, false_and, and_false, not_false_eq_true,
