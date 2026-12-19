@@ -175,9 +175,9 @@ theorem drainedAt_snoc {evs : List Ev} {e : Ev} {u : Nat} (hu : u < evs.length) 
       simp only [List.any_eq_true, List.mem_range]
       constructor
       · rintro ⟨w, hw, h⟩
-        exact ⟨w, hw, by rw [← hpoint w hw]; exact h⟩
+        exact ⟨w, hw, by simp only [← hpoint w hw]; exact h⟩
       · rintro ⟨w, hw, h⟩
-        exact ⟨w, hw, by rw [hpoint w hw]; exact h⟩
+        exact ⟨w, hw, by simp only [hpoint w hw]; exact h⟩
     | _ => rfl
 
 theorem effIn_snoc {dur : Option (Nat × Nat)} {evs : List Ev} {e : Ev} (hcov : CovInv evs) {u : Nat}
