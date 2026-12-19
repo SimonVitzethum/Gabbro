@@ -411,14 +411,14 @@ theorem cstep_f1_class {code : Code} {decl : Decl} {K Ls Ch : Nat}
             (ctlView (u.ctl 0) (.jump K)), h.timingCell (u.ref.dom 0),
           h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.jump K)
             (touchOf (u.ctl 0) ({ ((u.ctl 0).atJoin code) with pc := K }) (.jump K)),
-          ?_, hpc2⟩)))
+          ?_, hpc2⟩))
         simp only [visibleTo, Instr.readsArrival]
       · refine f1_allowed_emit (h := h) (K := K) (u := u) ?_
         refine Or.inr (Or.inr (Or.inl ⟨h.dur (.jump K) (u.uarch (h.timingCell (u.ref.dom 0)))
             (ctlView (u.ctl 0) (.jump K)), h.timingCell (u.ref.dom 0),
           h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.jump K)
             (touchOf (u.ctl 0) ({ ((u.ctl 0).atJoin code) with pc := K }) (.jump K)),
-          ?_, hpc2⟩)))
+          ?_, hpc2⟩))
         simp only [visibleTo, Instr.readsArrival]
   | env houtStep =>
     rcases outsideStep_f1_class hout href houtStep with
