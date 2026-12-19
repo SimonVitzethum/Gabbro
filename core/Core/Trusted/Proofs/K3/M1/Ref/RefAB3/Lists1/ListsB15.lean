@@ -20,7 +20,7 @@ open Gabbro.Core.Goal.M1.RefAB
 /-- The body of the releases refuter: compare into register `1`, then
     send register `1` as a release on channel `0`. -/
 def rB6S : List Stmt := [.ctEq (.num 1) (.num 0) (.num 0),
-  .send (.num 0) (.num 1) 0 0 true none]
+  .send (.num 0) (.num 1) 0 0 true none, .stop]
 
 /-- The releases refuter text. -/
 def rB6 : String := printTextOf [] rB6S
@@ -34,9 +34,12 @@ theorem rB6_textOk : ∀ s ∈ rB6S, StmtTextOk s := by
   rcases h2 with h | h
   · subst h
     exact stmtTextOk_ctEq
-  · have h3 := List.mem_singleton.mp h
-    subst h3
-    exact stmtTextOk_send_none
+  · have h3 := List.mem_cons.mp h
+    rcases h3 with rfl | h3
+    · exact stmtTextOk_send_none
+    · have hStop := List.mem_singleton.mp h3
+      subst hStop
+      exact stmtTextOk_stop
 
 theorem rB6_wellFormed : WellFormedText rB6 :=
   wellFormed_printNil rB6_textOk rB6_ne (by rfl) (fun t ht => by
@@ -45,9 +48,12 @@ theorem rB6_wellFormed : WellFormedText rB6 :=
     rcases h2 with h | h
     · subst h
       rcases hst with h | ⟨r, h⟩ <;> cases h
-    · have h3 := List.mem_singleton.mp h
-      subst h3
-      rcases hst with h | ⟨r, h⟩ <;> cases h)
+    · have h3 := List.mem_cons.mp h
+      rcases h3 with rfl | h3
+      · rcases hst with h | ⟨r, h⟩ <;> cases h
+      · have hStop := List.mem_singleton.mp h3
+        subst hStop
+        rcases hst with h | ⟨r, h⟩ <;> cases h)
 
 /-- The comparison event of the releases refuter. -/
 def ctEqEvB6 : Ev := .ctEq 0 noHandle noHandle 1 none none
@@ -128,7 +134,7 @@ theorem k3m1_nv230_j25 {M : CodeModel} (hE : M.elaborate = elaborateText)
     rfl
   have hcell : xSendB6.CellLabel 0 noHandle (1 <<< 64) :=
     Or.inr ⟨fun a s o l kd pu st hc => by
-      obtain ⟨c, du, ly, _, ha⟩ := hc.1
+      obtain ⟨c, du, ly, _, ha⟩ := hc.2.1
       exact mem_no_alloc hclassAll ha, rfl⟩
   have hreads : ReadsAt xSendB6 0 0 none 0 := by
     refine ⟨rfl, fun u _ hb _ => ?_⟩

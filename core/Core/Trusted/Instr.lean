@@ -146,6 +146,14 @@ inductive Instr where
     handle. The cell is plain data: kind `data`, raw layout, not executable. -/
   | allocP (k st pages : Reg) (label purpose : Nat)
 
+/-- The addresses elaboration may go on to after instruction `i` at address `pc`: a jump or branch
+    target, the fall-through after a branch, and nothing after a `stop`. -/
+def Instr.succs (pc : Nat) : Instr → List Nat
+  | .jump t => [t]
+  | .branch _ t => [t, pc + 1]
+  | .stop => []
+  | _ => [pc + 1]
+
 /-- Code: an instruction at each address, and the entry address of every context. -/
 structure Code where
   instr : Nat → Option Instr

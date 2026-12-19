@@ -116,6 +116,27 @@ theorem impl_mid_recv_unit_erfuellbar :
     show (Ctl.init (M0.code p0) 0).pc = 4
     simp only [Ctl.init, p0_code_entry]
   obtain ⟨s1, hstep1, hpc1, hinv1, -⟩ := send_step_exists hf hc p0Inv_init hpc0
+  have hrec1 : (s1.ref.received.filter fun p => decide (p.1 = 0)).length = 0 := by
+    obtain ⟨e', w, hcs, hl⟩ := hstep1
+    cases hcs with
+    | act hfin hout hstarted hended hinstr hexec =>
+      obtain ⟨-, rfl⟩ | ⟨hpc4, rfl⟩ := p0_code_instr_cases _ _ hinstr
+      · cases hexec
+        rfl
+      · rename_i c1 _ _
+        have hc0 : c1 = 0 := by
+          have hdec : decide (c1 = 0) = true := by
+            rw [← p0Inv_init.1.1 c1]
+            exact hstarted
+          simp only [decide_eq_true_eq] at hdec
+          exact hdec
+        subst hc0
+        rw [hpc0] at hpc4
+        cases hpc4
+    | env => cases hl
+    | spec => cases hl
+    | noise => cases hl
+    | glitch => cases hl
   obtain ⟨s2, hstep2, hs2eq, hinv2⟩ :=
     recv_step_exists hf hc hinv1 (m := ⟨0, 0, 0⟩) rfl (show (0 : Nat) < 2 ^ 64 by omega)
   have hpc2 : (s2.ctl 0).pc = 5 := by
@@ -128,12 +149,12 @@ theorem impl_mid_recv_unit_erfuellbar :
       !((impl M0 p0 h).midCan s1 (some (recvLabel ⟨0, 0, 0⟩)) 0) then 1 else 0) = 0 := by
     have hvis : (impl M0 p0 h).visible (some (recvLabel ⟨0, 0, 0⟩)) = true :=
       impl_visible_recv
-    rw [hvis, impl_mid_recv_pc1 hf hc hinv1 hpc1]
+    rw [hvis, impl_mid_recv_pc1 hf hc hinv1 hpc1 hrec1]
     rfl
   have hup2 := UnitPath.append_step hup1 hstep2
     (show unitPred h 0 s1 (some (recvLabel ⟨0, 0, 0⟩)) from
       Or.inr ⟨impl_actor_recv,
-        Or.inr (Or.inr (Or.inr (impl_mid_recv_pc1 hf hc hinv1 hpc1)))⟩)
+        Or.inr (Or.inr (Or.inr (impl_mid_recv_pc1 hf hc hinv1 hpc1 hrec1)))⟩)
   have hup2 := hcontribRecv ▸ hup2
   have hcontribJump : (if (impl M0 p0 h).visible (some jumpLabel) &&
       !((impl M0 p0 h).midCan s2 (some jumpLabel) 0) then 1 else 0) = 0 := rfl

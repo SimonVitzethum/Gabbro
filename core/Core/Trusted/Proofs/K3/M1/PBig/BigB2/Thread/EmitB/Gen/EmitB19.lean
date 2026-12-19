@@ -34,7 +34,7 @@ theorem genB_emit_at_else_8a2b {M : CodeModel} (F : PBigFacts M) {x : Execution}
     ∀ lb, x.CellLabel (i + 1) (t'.cap K) lb → lb = 0 := by
   subst hc0
   intro lb hl
-  rcases hl with ⟨a, sz, own, kd, pu, stt, hcr, -, -⟩ | ⟨hnocr, htop⟩
+  rcases hl with ⟨a, sz, own, kd, pu, stt, -, hcr, -, -⟩ | ⟨hnocr, htop⟩
   · exact hall0 a _ sz _ own lb kd pu hcr
   · exfalso
     rcases instrCases_138_140 F hins hlo hhi with ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
@@ -83,7 +83,7 @@ theorem genB_emit_at_else_8a2x {M : CodeModel} (F : PBigFacts M) {x : Execution}
     ∀ lb, x.CellLabel (i + 1) (t'.cap K) lb → lb = 0 := by
   subst hc0
   intro lb hl
-  rcases hl with ⟨a, sz, own, kd, pu, stt, hcr, -, -⟩ | ⟨hnocr, htop⟩
+  rcases hl with ⟨a, sz, own, kd, pu, stt, -, hcr, -, -⟩ | ⟨hnocr, htop⟩
   · exact hall0 a _ sz _ own lb kd pu hcr
   · exfalso
     rcases instrCases_136_138 F hins hlo hhi with ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩
