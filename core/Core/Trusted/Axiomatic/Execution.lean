@@ -65,11 +65,11 @@ def Sw (x : Execution) (i j : Nat) : Prop :=
       h.base = h2.base ∧ h.gen = h2.gen ∧ i < j ∧
       (∀ k, i < k → k < j → x.event k ≠ some .crash) ∧ e.ctx ≠ 0 ∧
       ¬ ∃ s c₀ d, s < j ∧ x.event s = some (.spawn c₀ e.ctx d)) ∨
-  (∃ h c dd a shp c' h2, x.event i = some (.grant c dd h a shp) ∧ x.event j = some (.revoke c' h2 shp) ∧
+  (∃ h c dd a shp c' h2 shp₂, x.event i = some (.grant c dd h a shp) ∧ x.event j = some (.revoke c' h2 shp₂) ∧
       h.base = h2.base ∧ h.gen = h2.gen ∧ i < j ∧
       (∀ k, i < k → k < j → x.event k ≠ some .crash) ∧ c ≠ 0 ∧
       ¬ ∃ s c₀ d, s < j ∧ x.event s = some (.spawn c₀ c d)) ∨
-  (∃ h c dd shp c' h2, x.event i = some (.share c dd h shp) ∧ x.event j = some (.revoke c' h2 shp) ∧
+  (∃ h c dd shp c' h2 shp₂, x.event i = some (.share c dd h shp) ∧ x.event j = some (.revoke c' h2 shp₂) ∧
       h.base = h2.base ∧ h.gen = h2.gen ∧ i < j ∧
       (∀ k, i < k → k < j → x.event k ≠ some .crash) ∧ c ≠ 0 ∧
       ¬ ∃ s c₀ d, s < j ∧ x.event s = some (.spawn c₀ c d)))
