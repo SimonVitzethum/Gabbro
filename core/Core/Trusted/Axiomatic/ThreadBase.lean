@@ -415,32 +415,29 @@ theorem keepsIn_take_succ (dR : Option (Nat × Nat)) (evs : List Ev) (u : Nat) :
     intro a ha
     rw [List.getElem?_take]
     simp only [ha, ↓reduceIte]
+  have hfindgen : ∀ (l : List Nat), (∀ a ∈ l, a < u) →
+      l.find? (fun a => allocAt b evs[a]?) = l.find? (fun a => allocAt b (evs.take (u + 1))[a]?) := by
+    intro l hl
+    induction l with
+    | nil => rfl
+    | cons x xs ih =>
+      have hx : x < u := hl x (by simp)
+      have hxs : ∀ a ∈ xs, a < u := fun a ha => hl a (List.mem_cons_of_mem x ha)
+      rw [List.find?_cons, List.find?_cons, htake x (by omega), ih hxs]
   rcases dR with _ | ⟨b, n⟩
   · rfl
   · have hlast : lastKeyAt evs b u = lastKeyAt (evs.take (u + 1)) b u := by
       unfold lastKeyAt
-      cases hf : (List.range u).reverse.find? (fun a => allocAt b evs[a]?) with
-      | none =>
-        have hf2 : (List.range u).reverse.find? (fun a => allocAt b (evs.take (u + 1))[a]?) = none := by
-          rw [List.find?_eq_none] at hf ⊢
-          intro a ha
-          rw [List.mem_reverse, List.mem_range] at ha
-          rw [htake a (by omega)]
-          exact hf a (by rw [List.mem_reverse, List.mem_range]; exact ha)
-        rw [hf, hf2]
+      rw [hfindgen _ (fun a ha => by
+        rw [List.mem_reverse, List.mem_range] at ha
+        exact ha)]
+      cases hf : (List.range u).reverse.find? (fun a => allocAt b (evs.take (u + 1))[a]?) with
+      | none => rfl
       | some a0 =>
         have ha0 : a0 < u := by
-          have hmem : a0 ∈ (List.range u).reverse := (List.find?_eq_some.mp hf).1.1
+          have hmem : a0 ∈ (List.range u).reverse := List.mem_of_find?_eq_some hf
           rwa [List.mem_reverse, List.mem_range] at hmem
-        have hf2 : (List.range u).reverse.find? (fun a => allocAt b (evs.take (u + 1))[a]?) = some a0 := by
-          rw [List.find?_eq_some] at hf ⊢
-          refine ⟨⟨hf.1.1, ?_⟩, fun i hi1 hi2 => ?_⟩
-          · rw [htake a0 (by omega)]
-            exact hf.1.2
-          · have hi3 : i < u := List.mem_range.mp (List.mem_reverse.mp hi1)
-            rw [htake i (by omega)]
-            exact hf.2 i hi1 hi2
-        rw [hf, hf2, htake a0 (by omega)]
+        rw [htake a0 (by omega)]
     unfold keepsIn
     rw [hlast]
     simp only [List.getElem?_take, show u < u + 1 by omega, ↓reduceIte]
