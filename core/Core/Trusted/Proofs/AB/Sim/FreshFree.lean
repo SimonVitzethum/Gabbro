@@ -931,7 +931,6 @@ theorem resetsAt_append {pre : List Ev} {domB : Ctx → Nat} {dur : Option (Nat 
       rw [hevlen] at hevU
       injection Option.some.inj hevU with hdd
       exact hdd.symm
-    subst hd'
     apply List.any_eq_true.mpr
     refine ⟨base, List.mem_range.mpr (by omega), ?_⟩
     have hlast : lastCreationAt pre base pre.length = some (c, size) := by
@@ -953,6 +952,7 @@ theorem resetsAt_append {pre : List Ev} {domB : Ctx → Nat} {dur : Option (Nat 
             rw [hpt i (by omega)]
             exact hev'
     rw [hlast]
+    rw [hd'] at hcdeq
     simp [hcdeq, hb2]
   · intro h
     obtain ⟨b, hbmem, hb⟩ := List.any_eq_true.mp h
