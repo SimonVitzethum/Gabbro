@@ -20,7 +20,7 @@ open Gabbro.Core.Goal.M1.RefAB
 
 /-- The body of the provenance refuter: store through register `1`,
     citing register `1`. -/
-def rB10S : List Stmt := [.store (.num 1) (.num 1) (.num 1) .sc 0 1 (some (.num 1))]
+def rB10S : List Stmt := [.store (.num 1) (.num 1) (.num 1) .sc 0 1 (some (.num 1)), .stop]
 
 /-- The provenance refuter text. -/
 def rB10 : String := printTextOf [] rB10S
@@ -30,28 +30,30 @@ theorem rB10_ne : ([] : List DeclLine).length + rB10S.length ≠ 0 := by
 
 theorem rB10_textOk : ∀ s ∈ rB10S, StmtTextOk s := by
   intro s hs
-  simp only [rB10S, List.mem_singleton] at hs
-  subst hs
-  refine ⟨⟨True.intro, True.intro, True.intro, optPrintable_num 1⟩, ?_⟩
-  intro w hw
-  simp only [printStmt, printOperand, optSuffix, List.mem_cons, List.not_mem_nil,
-    or_false] at hw
-  rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact wordOk_store_word
-  · exact wordOk_numWord 1
-  · exact wordOk_numWord 1
-  · exact wordOk_numWord 1
-  · exact wordOk_wordOfOrder .sc
-  · exact wordOk_numWord 0
-  · exact wordOk_numWord 1
-  · exact wordOk_numWord 1
+  simp only [rB10S, List.mem_cons, List.not_mem_nil, or_false] at hs
+  rcases hs with rfl | rfl
+  · refine ⟨⟨True.intro, True.intro, True.intro, optPrintable_num 1⟩, ?_⟩
+    intro w hw
+    simp only [printStmt, printOperand, optSuffix, List.mem_cons, List.not_mem_nil,
+      or_false] at hw
+    rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    · exact wordOk_store_word
+    · exact wordOk_numWord 1
+    · exact wordOk_numWord 1
+    · exact wordOk_numWord 1
+    · exact wordOk_wordOfOrder .sc
+    · exact wordOk_numWord 0
+    · exact wordOk_numWord 1
+    · exact wordOk_numWord 1
 
+  · exact stmtTextOk_stop
 theorem rB10_wellFormed : WellFormedText rB10 :=
   wellFormed_printNil rB10_textOk rB10_ne (by rfl) (fun t ht => by
     obtain ⟨s, hs, hst⟩ := ht
-    simp only [rB10S, List.mem_singleton] at hs
-    subst hs
-    rcases hst with h | ⟨r, h⟩ <;> cases h)
+    simp only [rB10S, List.mem_cons, List.not_mem_nil, or_false] at hs
+    rcases hs with rfl | rfl
+    · rcases hst with h | ⟨r, h⟩ <;> cases h
+    · rcases hst with h | ⟨r, h⟩ <;> cases h)
 
 /-- The reception event of the provenance refuter: question `0`, label
     `0`, payload `0`, unasked. -/

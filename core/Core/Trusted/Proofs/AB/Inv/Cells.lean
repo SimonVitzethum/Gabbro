@@ -202,11 +202,11 @@ theorem cellLabel_agrees {dom : Ctx → Domain} {run : Run} {n : Nat} (hn : n �
     (hg : cap.gen = cell.gen) (hst : cell.state ≠ CellState.freed) :
     (Execution.ofList (readRun (State.empty dom dR) [] run) domB dR).CellLabel n (toHandle cap)
       (cellLabel ((State.empty dom dR).after (run.take n)) cap) := by
-  obtain ⟨a, c', o, k, p, du, shp, _, he⟩ := cells_created dom run hres n hn cap.loc cell hc
+  obtain ⟨a, c', o, k, p, du, shp, ha, he⟩ := cells_created dom run hres n hn cap.loc cell hc
   have hl : cellLabel ((State.empty dom dR).after (run.take n)) cap = cell.label := by
     simp only [cellLabel, hc, if_pos (And.intro hg.symm hst)]
   rw [hl]
-  refine Or.inl ⟨a, cell.size, o, k, p, cell.state, ⟨c', du, cell.layout, shp, ?_⟩,
+  refine Or.inl ⟨a, cell.size, o, k, p, cell.state, ha, ⟨c', du, cell.layout, shp, ?_⟩,
     ?_, hst⟩
   · show (readRun (State.empty dom dR) [] run)[a]? = _
     rw [he]

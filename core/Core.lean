@@ -166,6 +166,7 @@ public import Core.Trusted.Proofs.Ideal.TransportStepC
 public import Core.Trusted.Proofs.Ideal.TransportStep2
 public import Core.Trusted.Proofs.Ideal.LawfulB
 public import Core.Trusted.Proofs.Ideal.LawfulBMidA
+public import Core.Trusted.Proofs.Ideal.PathEnv
 public import Core.Trusted.Proofs.Ideal.LawfulBMidB
 public import Core.Trusted.Proofs.Ideal.LawfulBMid
 public import Core.Trusted.Proofs.Ideal.LawfulS
@@ -345,6 +346,7 @@ public import Core.Trusted.Proofs.K3.RunsA
 public import Core.Trusted.Proofs.K3.GuaranteesA
 public import Core.Trusted.Proofs.K3.RefinesA
 public import Core.Trusted.Proofs.K3.RefinesASteps
+public import Core.Trusted.Proofs.K3.A.SegA
 public import Core.Trusted.Proofs.K3.RefinesAPos
 public import Core.Trusted.Proofs.K3.B.NoiseExec
 public import Core.Trusted.Proofs.K3.B.NoiseB

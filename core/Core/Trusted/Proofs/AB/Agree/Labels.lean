@@ -25,10 +25,10 @@ theorem cellLabel_read {dom : Ctx → Domain} {run : Run} {τ : Nat} (hτ : τ �
     (hcell : ((State.empty dom dR).after (run.take τ)).cells via.loc = some cell) (hgen : via.gen = cell.gen)
     (hst : cell.state ≠ CellState.freed) :
     ∀ lb, (readX dom dR run).CellLabel τ (toHandle via) lb → lb = cell.label := by
-  obtain ⟨n, c', o, k, p, du, shp, _, hev⟩ := cells_created dom run (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) τ hτ via.loc cell hcell
+  obtain ⟨n, c', o, k, p, du, shp, hnlt, hev⟩ := cells_created dom run (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) τ hτ via.loc cell hcell
   have hn : (readX dom dR run).event n = some (.alloc c' via.loc cell.size cell.gen o cell.label k p du cell.layout shp) := hev
   intro lb hlb
-  rcases hlb with ⟨a, size, owner, kind, purpose, st, ⟨c₁, d₁, y₁, shp₁, ha⟩, -, -⟩ | ⟨hnone, _⟩
+  rcases hlb with ⟨a, size, owner, kind, purpose, st, -, ⟨c₁, d₁, y₁, shp₁, ha⟩, -, -⟩ | ⟨hnone, _⟩
   · have ha' : (readX dom dR run).event a =
         some (.alloc c₁ via.loc size cell.gen owner lb kind purpose d₁ y₁ shp₁) := by
       rw [← hgen]
@@ -39,7 +39,7 @@ theorem cellLabel_read {dom : Ctx → Domain} {run : Run} {τ : Nat} (hτ : τ �
       cases ha'
       rfl
     · exact (reading_freshGen _ run dom (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) a n _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hna ha' hn).elim
-  · exact (hnone n cell.size o cell.label k p cell.state ⟨⟨c', du, cell.layout, shp, by
+  · exact (hnone n cell.size o cell.label k p cell.state ⟨hnlt, ⟨c', du, cell.layout, shp, by
       rw [show (toHandle via).gen = cell.gen from hgen]; exact hn⟩, by
       show (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).cellsAt τ via.loc =
         some (cell.size, via.gen, cell.state)

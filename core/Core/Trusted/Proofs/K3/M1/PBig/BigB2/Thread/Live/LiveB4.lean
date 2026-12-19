@@ -73,7 +73,7 @@ theorem liveB_succ_7 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     | skip
   all_goals cases hem
   all_goals intro lb hl
-  all_goals rcases hl with ⟨a, sz, own, kd, pu, stt, hcr, -, -⟩ | ⟨hnocr, htop⟩
+  all_goals rcases hl with ⟨a, sz, own, kd, pu, stt, -, hcr, -, -⟩ | ⟨hnocr, htop⟩
   all_goals first
     | exact hall0 a _ sz _ own lb kd pu hcr
     | (exfalso
@@ -113,8 +113,8 @@ theorem liveB_succ_7 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
                | (cases hcon <;> omega)
                | (cases hcon
                   exact alloc_base_live_false' hdisj hwf hfresh hhist ⟨_, _, _, _, hev⟩ hcell1 hne1))
-       exact hnocr a1 sz1 own1 l1 kd1 pu1 st2
-         ⟨by rw [hcapEq]; exact hcr1, by rw [hcapEq]; exact hcell2, hne2⟩)
+       exact hnocr a2 sz1 own2 l2 kd2 pu2 st2
+         ⟨by omega, by rw [hcapEq]; exact hcr2, by rw [hcapEq]; exact hcell2, hne2⟩)
 
 theorem liveB_succ_8 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     (hdisj : Disjoint x) (hwf : x.WellFormed)
@@ -179,7 +179,7 @@ theorem liveB_succ_8 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
     | skip
   all_goals cases hem
   all_goals intro lb hl
-  all_goals rcases hl with ⟨a, sz, own, kd, pu, stt, hcr, -, -⟩ | ⟨hnocr, htop⟩
+  all_goals rcases hl with ⟨a, sz, own, kd, pu, stt, -, hcr, -, -⟩ | ⟨hnocr, htop⟩
   all_goals first
     | exact hall0 a _ sz _ own lb kd pu hcr
     | (exfalso
@@ -219,7 +219,7 @@ theorem liveB_succ_8 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
                | (cases hcon <;> omega)
                | (cases hcon
                   exact alloc_base_live_false' hdisj hwf hfresh hhist ⟨_, _, _, _, hev⟩ hcell1 hne1))
-       exact hnocr a1 sz1 own1 l1 kd1 pu1 st2
-         ⟨by rw [hcapEq]; exact hcr1, by rw [hcapEq]; exact hcell2, hne2⟩)
+       exact hnocr a2 sz1 own2 l2 kd2 pu2 st2
+         ⟨by omega, by rw [hcapEq]; exact hcr2, by rw [hcapEq]; exact hcell2, hne2⟩)
 
 end Gabbro.Core.Goal.M1.BigB

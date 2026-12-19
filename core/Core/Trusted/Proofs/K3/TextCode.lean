@@ -237,7 +237,9 @@ theorem p0_declsWellFormed : DeclsWellFormed p0 := by
 theorem lineReads_jump_of {text : String} {fs : List LineForm} {sizes : List Nat} {i t : Nat}
     (h : ((placed text)[addrIn sizes t]?.bind Prod.fst).isSome = true) :
     lineReads text fs sizes i (.atom (.jump t)) = true := by
-  simp only [lineReads, decide_eq_true_eq]
+  dsimp only [lineReads, lineFragment, fragSuccsOkFrom, elaborateStmt, Stmt.relocate,
+    Instr.succs, Option.elim]
+  simp only [List.all_cons, List.all_nil, Bool.and_true]
   exact h
 
 /-- Every line of `p0` past its header reads completely. -/

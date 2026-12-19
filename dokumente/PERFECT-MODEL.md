@@ -594,10 +594,13 @@ names:
   `TimeIsolation`, `ConjunctNonEmpty` exhibits a program whose run
   violates exactly that conjunct and which `Local` refuses; replacing any such conjunct by `True` makes one of these
   theorems false, so no part of a definition is decoration. In the built goal the refuters stand as conjuncts of
-  `CodeModel.NonVacuous`, each over a well-formed text (the `DeclsWellFormed` refuter and the text-leg refuter
-  excepted): for the A/B legs executed independence theorems in `Proofs/` exhibit them, while for the structural
-  legs (entry bound, boundedness, closedness, the device tail, the text leg) the refuter conjuncts are asserted
-  there and no executed independence theorem exists yet — that remainder is open work, like the clause kinds below,
+  `CodeModel.NonVacuous`, each over a well-formed text (the `DeclsWellFormed` refuter, the text-leg refuter and
+  the closedness refuter excepted — the closedness refuter shows a text whose lines all parse to forms past its
+  header but whose successor check refuses it, the successor check being part of well-formedness itself, so no
+  well-formed text over the elaboration is unclosed): for the A/B legs executed independence theorems in
+  `Proofs/` exhibit them, while for the structural legs (entry bound, boundedness, closedness, the device tail,
+  the text leg) the refuter conjuncts are asserted there and no executed independence theorem exists yet — that
+  remainder is open work, like the clause kinds below,
   and `ConjunctNonEmpty` claims nothing about it beyond the asserted refuter. Two further classes have no program
 refuter: definitional conjuncts (the unconditional elaboration and site-map pinning, the start leg
 `AdmissibleStart (M.start p)` — definitional, since the start is by definition the empty start — and the
@@ -736,11 +739,18 @@ instruction), so an answer, noise or a write-back may stand inside a unit even a
 that opened it. On A, an answer arriving
 while the context's next step is silent may stand inside its unit likewise only when no instruction reachable
 from its current address — over successors and over the transient fall-through past a jump — reads an answer.
-In both machines an answer may stand inside a unit only under the common conditions: the context has read no
-answer since its last crash or start (over A: it has received none this start, which the state carries; over
-B: no event of it since the last crash reads an answer), and no instruction reading an answer is reachable
-(over A from the current address; over B, whose state is the event list and carries no address, from the
-entry address, the reachable over-approximation).
+Over A an answer may stand inside a unit only when the context has received none this start and taken none
+this start (which the state carries and a crash clears) and no instruction reading an answer is reachable
+from its current address. Over B an answer may stand inside a unit only when the context has an instruction
+open, no event of it since the last crash reads an answer, and no instruction reading an answer is reachable
+from its entry address (B's state is the event list and carries no address, so the entry is the reachable
+over-approximation); an answer already standing there unread does not bar a further one. The past conditions
+differ because the machines cut units differently: over B an instruction's effect, tick and touch are separate
+events, so an environment event between them can stand inside the unit only as a middle step, whereas over A
+it falls between atomic steps, where the stricter past condition is met by splitting the unit around it. Noise
+and a write-back are middle steps on both machines. An answer and a device drain have no middle-step counterpart
+over A: there they stand in the middle run of a split around the unit; over B, where effect, tick and touch are
+separate events, both are middle steps while an instruction is open.
 It may stand there because a noise step on the timing cell can follow it inside the same unit, and then
 neither the shown order nor the closing instruction's duration, read from the timing cell after the noise,
 permits the answer to stand after the unit. On S, the drain of a thread's buffered store and a sample of the
