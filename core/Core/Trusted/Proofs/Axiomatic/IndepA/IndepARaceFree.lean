@@ -95,15 +95,10 @@ theorem runRaceFree_allocAt : ∀ a base size gen owner label kind purpose,
     runRaceFree.Created a base size gen owner label kind purpose →
     a = 0 ∧ base = 0 ∧ gen = 0 := by
   intro a base size gen owner label kind purpose hcr
-  obtain ⟨c, dur, _, _, hev⟩ := hcr
-  rcases runRaceFree_event a _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
-    ⟨rfl, heq⟩ | ⟨rfl, heq⟩
-  · cases heq
-    exact ⟨rfl, rfl, rfl⟩
-  · cases heq
-  · cases heq
-  · cases heq
-  · cases heq
+  rcases hcr with ⟨c, dur, _, _, hev⟩ | ⟨c, dur, _, _, _, hev⟩ <;>
+    rcases runRaceFree_event a _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
+      ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+  exact ⟨rfl, rfl, rfl⟩
 
 /-- Synchronisation of the run goes forward. -/
 theorem runRaceFree_sw : ∀ i j, Sw runRaceFree i j → i < j := by
@@ -316,7 +311,7 @@ theorem runRaceFree_spatial : Spatial runRaceFree := by
     · show (5 : Nat) < 2 ^ 64
       omega
     · refine ⟨0, 10, 0, 0, CellKind.data, 0, ?_, ?_⟩
-      · exact ⟨0, 0, _, _, rfl⟩
+      · exact Or.inl ⟨0, 0, _, _, rfl⟩
       · have hb1 : (0 : Nat) ≤ 5 := by omega
         have hb2 : (5 : Nat) < 0 + 10 := by omega
         exact ⟨hb1, hb2, by omega, by show (0 : Nat) + 10 ≤ 2 ^ 64; omega, fun _ h => by cases h⟩
@@ -327,7 +322,7 @@ theorem runRaceFree_spatial : Spatial runRaceFree := by
     · show (5 : Nat) < 2 ^ 64
       omega
     · refine ⟨0, 10, 0, 0, CellKind.data, 0, ?_, ?_⟩
-      · exact ⟨0, 0, _, _, rfl⟩
+      · exact Or.inl ⟨0, 0, _, _, rfl⟩
       · have hb1 : (0 : Nat) ≤ 5 := by omega
         have hb2 : (5 : Nat) < 0 + 10 := by omega
         exact ⟨hb1, hb2, by omega, by show (0 : Nat) + 10 ≤ 2 ^ 64; omega, fun _ h => by cases h⟩
@@ -349,7 +344,7 @@ theorem runRaceFree_temporal : Temporal runRaceFree := by
       refine ⟨?_, ?_⟩
       · have eGrant : runRaceFree.event 2 =
             some (Ev.share 0 1 ⟨0, 0, true⟩ 0) := rfl
-        have hg : Execution.Gives runRaceFree 1 ⟨0, 0, true⟩ 2 := Or.inr (Or.inr (Or.inl ⟨0, 0, eGrant⟩))
+        have hg : Execution.Gives runRaceFree 1 ⟨0, 0, true⟩ 2 := Or.inr (Or.inr (Or.inr (Or.inl ⟨0, 0, eGrant⟩)))
         refine ⟨2, runRaceFree_hb23, hg, ?_⟩
         intro l h1l h2l
         have l1 := runRaceFree_fwd _ _ h1l
@@ -358,7 +353,7 @@ theorem runRaceFree_temporal : Temporal runRaceFree := by
         subst hl
         intro hlos
         have e2eq : runRaceFree.event 2 = some (Ev.share 0 1 ⟨0, 0, true⟩ 0) := rfl
-        rcases hlos with ⟨d, a, _, hev2⟩ | ⟨d, _, hev2⟩ | hev2 | hev2 | hev2 | hev2 | hev2 | ⟨_, _, hev2⟩ | ⟨d, hev2⟩ <;>
+        rcases hlos with ⟨d, a, _, hev2⟩ | ⟨d, _, hev2⟩ | hev2 | hev2 | hev2 | hev2 | hev2 | hev2 | ⟨_, _, hev2⟩ | ⟨d, hev2⟩ <;>
           (rw [e2eq] at hev2; cases hev2)
       · have eAlloc : runRaceFree.event 0 =
             some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => some (0, 1)) 0) := rfl
@@ -386,11 +381,11 @@ theorem runRaceFree_temporal : Temporal runRaceFree := by
         have e3eq : runRaceFree.event 3 =
             some (Ev.access ⟨0, 0, true⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0) := rfl
         rcases hl with rfl | rfl | rfl <;> intro hlos
-        · rcases hlos with ⟨d, a, _, hev1⟩ | ⟨d, _, hev1⟩ | hev1 | hev1 | hev1 | hev1 | hev1 | ⟨_, _, hev1⟩ | ⟨d, hev1⟩ <;>
+        · rcases hlos with ⟨d, a, _, hev1⟩ | ⟨d, _, hev1⟩ | hev1 | hev1 | hev1 | hev1 | hev1 | hev1 | ⟨_, _, hev1⟩ | ⟨d, hev1⟩ <;>
             (rw [e1eq] at hev1; cases hev1)
-        · rcases hlos with ⟨d, a, _, hev2⟩ | ⟨d, _, hev2⟩ | hev2 | hev2 | hev2 | hev2 | hev2 | ⟨_, _, hev2⟩ | ⟨d, hev2⟩ <;>
+        · rcases hlos with ⟨d, a, _, hev2⟩ | ⟨d, _, hev2⟩ | hev2 | hev2 | hev2 | hev2 | hev2 | hev2 | ⟨_, _, hev2⟩ | ⟨d, hev2⟩ <;>
             (rw [e2eq] at hev2; cases hev2)
-        · rcases hlos with ⟨d, a, _, hev3⟩ | ⟨d, _, hev3⟩ | hev3 | hev3 | hev3 | hev3 | hev3 | ⟨_, _, hev3⟩ | ⟨d, hev3⟩ <;>
+        · rcases hlos with ⟨d, a, _, hev3⟩ | ⟨d, _, hev3⟩ | hev3 | hev3 | hev3 | hev3 | hev3 | hev3 | ⟨_, _, hev3⟩ | ⟨d, hev3⟩ <;>
             (rw [e3eq] at hev3; cases hev3)
       · have eAlloc : runRaceFree.event 0 =
             some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => some (0, 1)) 0) := rfl
@@ -413,15 +408,10 @@ theorem runRaceFree_disjoint : Disjoint runRaceFree := by
   have hsize : ∀ a b s g o l k p, runRaceFree.Created a b s g o l k p →
       0 < s ∧ b + s ≤ 2 ^ 64 := by
     intro a b s g o l k p ha
-    obtain ⟨c, dur, _, _, hev⟩ := ha
-    rcases runRaceFree_event a _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
-      ⟨rfl, heq⟩ | ⟨rfl, heq⟩
-    · cases heq
-      exact ⟨by omega, by omega⟩
-    · cases heq
-    · cases heq
-    · cases heq
-    · cases heq
+    rcases ha with ⟨c, dur, _, _, hev⟩ | ⟨c, dur, _, _, _, hev⟩ <;>
+      rcases runRaceFree_event a _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
+        ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+    exact ⟨by omega, by omega⟩
   refine ⟨hsize, ?_⟩
   intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 ha hb hne _ _
   obtain ⟨rfl, _, _⟩ := runRaceFree_allocAt a b1 s1 g1 o1 l1 k1 p1 ha
