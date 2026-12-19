@@ -88,7 +88,7 @@ theorem takeFacts_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
     intro hge
     exact hfirst j _ hge (h.hb _ _ hb) hej (Or.inl ⟨rfl, rfl⟩)
   intro q
-  have hrf := recv_facts (dR := dR) dom run τ hτ c q
+  have hrf := recv_facts (dR := dR) dom run (not_mem_restore_of_cryptoHygienic h.guar.cryptoHygienic) τ hτ c q
   constructor
   · intro m hm
     rw [hm] at hrf

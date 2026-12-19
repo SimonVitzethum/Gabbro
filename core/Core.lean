@@ -162,6 +162,7 @@ public import Core.Trusted.Proofs.Ideal.RacePaths
 public import Core.Trusted.Proofs.Ideal.SplitSat
 public import Core.Trusted.Proofs.Ideal.TransportA
 public import Core.Trusted.Proofs.Ideal.TransportStep
+public import Core.Trusted.Proofs.Ideal.TransportStepC
 public import Core.Trusted.Proofs.Ideal.TransportStep2
 public import Core.Trusted.Proofs.Ideal.LawfulB
 public import Core.Trusted.Proofs.Ideal.LawfulBMidA
