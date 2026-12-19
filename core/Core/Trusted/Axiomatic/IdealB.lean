@@ -164,7 +164,7 @@ noncomputable def implB (code : Code) (E : Execution → Prop) (outside : Ctx �
     | some (.drainDev _, _) => openInstr outside evs c
     | _ => false
   equiv a b := (a.map Ev.untimed).Perm (b.map Ev.untimed) ∧
-    (∀ c shp, (a.filter fun e => e.ctx == c).map Ev.untimed =
+    (∀ c, (a.filter fun e => e.ctx == c).map Ev.untimed =
       (b.filter fun e => e.ctx == c).map Ev.untimed) ∧
     ContinuesUntimed E outside dur a b ∧ ContinuesUntimed E outside dur b a
   faultLoc l := match l with | some (.fault a _, _) => some a | _ => none
