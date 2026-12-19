@@ -24,13 +24,13 @@ theorem ends_act_facts {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
     (hs : CStep (elaborateText p_ends) (Decl.ofText p_ends) hw u
       (some (.act 0 r vv d cell w rd)) v) :
     (r = none ∨ (∃ q, r = some (.ask 0 q)) ∨
-      (∃ m ch rel au shp, r = some (.send 0 m ch rel au)) ∨ r = some (.endCtx 0 shp)) ∧
-    ((u.ctl 0).pc = 6 → (v.ctl 0).pc = 7 ∧ ∃ q shp, r = some (.ask 0 q) ∧ q = (u.ctl 0).reg 0) ∧
+      (∃ m ch rel au, r = some (.send 0 m ch rel au)) ∨ (∃ shp, r = some (.endCtx 0 shp))) ∧
+    ((u.ctl 0).pc = 6 → (v.ctl 0).pc = 7 ∧ ∃ q, r = some (.ask 0 q) ∧ q = (u.ctl 0).reg 0) ∧
     ((u.ctl 0).pc = 7 → (v.ctl 0).pc = 8) ∧
     ((u.ctl 0).pc = 8 → (v.ctl 0).pc = 9) ∧
     ((u.ctl 0).pc = 9 → ((u.ctl 0).reg 2 = 0 → (v.ctl 0).pc = 10) ∧
       ((u.ctl 0).reg 2 ≠ 0 → (v.ctl 0).pc = 11)) ∧
-    ((u.ctl 0).pc = 10 → (v.ctl 0).pc = 10 ∧ r = some (.endCtx 0 shp)) ∧
+    ((u.ctl 0).pc = 10 → (v.ctl 0).pc = 10 ∧ (∃ shp, r = some (.endCtx 0 shp))) ∧
     ((u.ctl 0).pc = 11 → (v.ctl 0).pc = 12) ∧
     ((u.ctl 0).pc = 12 → (v.ctl 0).pc = 13) ∧
     ((u.ctl 0).pc = 13 → (v.ctl 0).pc = 11) ∧
@@ -179,7 +179,7 @@ theorem ends_act_facts {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
         Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
-      refine ⟨Or.inr (Or.inr (Or.inr rfl)), ?_, ?_, ?_, ?_, fun _ => ⟨?_, rfl⟩, ?_, ?_, ?_, ?_⟩
+      refine ⟨Or.inr (Or.inr (Or.inr ⟨_, rfl⟩)), ?_, ?_, ?_, ?_, fun _ => ⟨?_, ⟨_, rfl⟩⟩, ?_, ?_, ?_, ?_⟩
       · intro hcon
         exact absurd (hpc.symm.trans hcon) (by omega)
       · intro hcon
