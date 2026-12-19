@@ -110,7 +110,7 @@ theorem big_scontract_facts {M : CodeModel} :
     (M.scontract p_big).spawnCall = 3 ∧ (M.scontract p_big).exitCall = 4 := by
   have hos : osOfText p_big = 0 := pBig_text.2.2.1
   have hdur : durableOfText p_big = none := pBig_text.2.2.2.2
-  have h := scontract_eq_generic hos hdur
+  have h : M.scontract p_big = S.genericContract := scontract_eq_generic hos hdur
     (by rw [pBig_text.2.1]; simp only [List.mem_cons, List.not_mem_nil, or_false]; omega)
     (by rw [pBig_text.2.1]; simp only [List.mem_cons, List.not_mem_nil, or_false]; omega)
   exact ⟨congrArg (fun c => c.io) h, congrArg (fun c => c.spawnCall) h,
