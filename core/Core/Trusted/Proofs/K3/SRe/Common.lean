@@ -340,6 +340,10 @@ theorem forward_hw {hw : S.SHw} (hhw : M0.hwOkS p0 hw) :
   have hm18 : 18 ∈ M0.rowsOfS p0 := by
     rw [p0_rowsOfS]
     exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)
+  have hm19 : 19 ∈ M0.rowsOfS p0 := by
+    rw [p0_rowsOfS]
+    exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+      (List.mem_cons_of_mem _ List.mem_cons_self))
   have hm7 : 7 ∈ M0.rowsOfS p0 := by
     rw [p0_rowsOfS]
     exact List.mem_cons_self
@@ -350,10 +354,11 @@ theorem forward_hw {hw : S.SHw} (hhw : M0.hwOkS p0 hw) :
   · intro i hi
     rw [p0_rowsOf] at hi
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-    rcases hi with rfl | rfl | rfl
+    rcases hi with rfl | rfl | rfl | rfl
     · exact h7
     · exact h3
     · exact hrowsS 18 hm18
+    · exact hrowsS 19 hm19
   · show false = ((S.osCatalogue (osOfText p0)).map fun c => c.io.blind).getD false
     exact p0_blind_false.symm
   · show h0.faults = hw.faults
