@@ -3,6 +3,7 @@ module
 public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.InvR
 public import Core.Trusted.Proofs.K3.M1.PBig.Big5.Class
 public import Core.Trusted.Proofs.Code.Faithful
+import Mathlib.Tactic.FinCases
 
 @[expose] public section
 
