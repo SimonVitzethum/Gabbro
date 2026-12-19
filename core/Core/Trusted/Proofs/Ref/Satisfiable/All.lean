@@ -218,6 +218,7 @@ theorem devRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 0) 
     | (intro off ty w hoff hl; injection hl with h1; injection h1 with hty hw; subst hw; exact ⟨by omega, by omega⟩)
     | (refine ⟨_, rfl, rfl, rfl, Nat.zero_le _, Nat.one_pos, fun _ => rfl, fun _ => rfl, rfl, Nat.le_refl _⟩)
     | (simp only [noDownFlowAt, Flows, cellLabel, Step.apply, Nat.zero_and] <;> intro _ <;> exact True.intro)
+    | (refine ⟨_, rfl, Nat.zero_le _, rfl, fun _ => rfl, Nat.one_pos, Nat.le_refl _⟩)
     | (intro _ h; cases h; done)
     | (intro h; cases h; done)
 
