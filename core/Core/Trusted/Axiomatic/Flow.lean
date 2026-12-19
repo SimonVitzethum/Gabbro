@@ -68,7 +68,7 @@ def CryptoHygiene (x : Execution) : Prop :=
   ((∀ i c key dest j c' h, x.event i = some (.wrap c key dest) → x.event j = some (.persist c' h) →
     i < j → h.base = dest →
     ∃ k, x.Updates k dest ∧ i < k ∧ k < j) ∧
-    /-- A restore (row 27) rewinds the key and nonce bookkeeping: a key the snapshot had not
+    /- A restore (row 27) rewinds the key and nonce bookkeeping: a key the snapshot had not
       used may be used again, so an execution with a restore is never cryptographically
       hygienic. -/
   (∀ i, x.event i = some .restore → False))

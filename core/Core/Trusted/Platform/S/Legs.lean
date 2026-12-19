@@ -180,7 +180,7 @@ def MemSafe : Prop :=
     (tr.op img f = some (.finishRegion b true) → HoldsWith tr img k b f true) ∧
     ∃ c s l, Allocates tr img c b s l ∧ LiveAt tr img c f) ∧
   (∀ (i : Nat) (s : SState) k, tr[i]? ≠ some (s, SEv.trap k)) ∧
-    /-- An undeclared access (row 24), a copy out of memory (row 25) and a physical observation
+    /- An undeclared access (row 24), a copy out of memory (row 25) and a physical observation
       (row 26) are accesses by a party outside the declarations: never memory-safe. They occur
       only on hardware without the row, which `hwOkS` binds to `SHw` and every accepted text
       selects. -/
