@@ -55,8 +55,8 @@ theorem runAskProvenance_sw : ∀ i j, Sw runAskProvenance i j → i < j := by
     exact hij
   · obtain ⟨_, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ := h
     exact hij
-  · obtain ⟨_, _, _, _, _, _, hij, _, _, _⟩ := h
-    exact hij
+  · obtain ⟨_, _, _, hpdr, _⟩ := h
+    exact hpdr.2.2.2.1
 theorem runAskProvenance_wf : runAskProvenance.WellFormed := by
   have w := ofList_wf [Ev.recv 0 ⟨0, 0, 0⟩, Ev.send 0 ⟨0, 0, 0⟩ 0 true (some 0)] (fun _ => 0) runAskProvenance_sw
   exact w
@@ -102,9 +102,9 @@ theorem runAskProvenance_racefree : RaceFree runAskProvenance := by
   refine ⟨?_, ?_, ?_⟩
   · intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj _ _ _ _
     rcases runAskProvenance_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
-  · intro i j h e a d l w hh ee _ hdrain _ _ _ _ _ _ _ _ _
+  · intro i j h e a d l w hh ee _ hdrain _ _ _
     rcases runAskProvenance_event j _ hdrain with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
-  · intro i j l w hh ee h e a d hdrain _ _ _ _ _ _ _ _ _ _
+  · intro i j l w hh ee h e a d hdrain _ _ _
     rcases runAskProvenance_event i _ hdrain with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runAskProvenance_current : Current runAskProvenance := by
