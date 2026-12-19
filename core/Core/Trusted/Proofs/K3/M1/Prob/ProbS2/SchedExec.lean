@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbS.Sched
+public import Core.Trusted.Proofs.K3.M1.Prob.FreshDraw
 
 @[expose] public section
 
@@ -73,7 +74,7 @@ theorem sched_pick_exec {M : CodeModel} {os : S.Os} {hw : S.SHw}
       have hpickS : S.pickSF (M.simage p_ends) os hw
           (schedPick (M.simage p_ends) os hw hos 999 privA) h d =
           (some (.exec 0 t.rip), execState (S.lastS os h) ((t.set dr n).next)) := by
-        simp only [S.pickSF, hpick, hdraw0] <;> rfl
+        simp only [S.pickSF, hpick, Gabbro.Core.Goal.M1.ProbFresh.drawSF_none_of_drawS_none _ hdraw0]
       refine Or.inr ⟨.exec 0 t.rip, by rw [hpickS], ?_, Or.inl ⟨0, _, rfl⟩⟩
       rw [hpickS]
       show S.SStep (M.simage p_ends).code os hw (S.lastS os h) (.exec 0 t.rip)
@@ -100,7 +101,7 @@ theorem sched_pick_exec {M : CodeModel} {os : S.Os} {hw : S.SHw}
       have hpickS : S.pickSF (M.simage p_ends) os hw
           (schedPick (M.simage p_ends) os hw hos 999 privA) h d =
           (some (.exec 0 t.rip), execState (S.lastS os h) ((t.set dr (t.reg q)).next)) := by
-        simp only [S.pickSF, hpick, hdraw0] <;> rfl
+        simp only [S.pickSF, hpick, Gabbro.Core.Goal.M1.ProbFresh.drawSF_none_of_drawS_none _ hdraw0]
       refine Or.inr ⟨.exec 0 t.rip, by rw [hpickS], ?_, Or.inl ⟨0, _, rfl⟩⟩
       rw [hpickS]
       show S.SStep (M.simage p_ends).code os hw (S.lastS os h) (.exec 0 t.rip)
@@ -131,7 +132,7 @@ theorem sched_pick_exec {M : CodeModel} {os : S.Os} {hw : S.SHw}
           (some (.exec 0 t.rip), execState (S.lastS os h)
             ({ (t.set dr (o.eval (t.reg dr) (t.reg q))).next with
               flags := S.aluFlags (hw.imulFlags t.flags) o (t.reg dr) (t.reg q) })) := by
-        simp only [S.pickSF, hpick, hdraw0] <;> rfl
+        simp only [S.pickSF, hpick, Gabbro.Core.Goal.M1.ProbFresh.drawSF_none_of_drawS_none _ hdraw0]
       refine Or.inr ⟨.exec 0 t.rip, by rw [hpickS], ?_, Or.inl ⟨0, _, rfl⟩⟩
       rw [hpickS]
       show S.SStep (M.simage p_ends).code os hw (S.lastS os h) (.exec 0 t.rip)
@@ -163,7 +164,7 @@ theorem sched_pick_exec {M : CodeModel} {os : S.Os} {hw : S.SHw}
           (schedPick (M.simage p_ends) os hw hos 999 privA) h d =
           (some (.exec 0 t.rip), execState (S.lastS os h)
             ({ t.next with flags := S.cmpFlags (t.reg a) (t.reg b) })) := by
-        simp only [S.pickSF, hpick, hdraw0] <;> rfl
+        simp only [S.pickSF, hpick, Gabbro.Core.Goal.M1.ProbFresh.drawSF_none_of_drawS_none _ hdraw0]
       refine Or.inr ⟨.exec 0 t.rip, by rw [hpickS], ?_, Or.inl ⟨0, _, rfl⟩⟩
       rw [hpickS]
       show S.SStep (M.simage p_ends).code os hw (S.lastS os h) (.exec 0 t.rip)
@@ -192,7 +193,7 @@ theorem sched_pick_exec {M : CodeModel} {os : S.Os} {hw : S.SHw}
       have hpickS : S.pickSF (M.simage p_ends) os hw
           (schedPick (M.simage p_ends) os hw hos 999 privA) h d =
           (some (.exec 0 t.rip), execState (S.lastS os h) ({ t with rip := k })) := by
-        simp only [S.pickSF, hpick, hdraw0] <;> rfl
+        simp only [S.pickSF, hpick, Gabbro.Core.Goal.M1.ProbFresh.drawSF_none_of_drawS_none _ hdraw0]
       refine Or.inr ⟨.exec 0 t.rip, by rw [hpickS], ?_, Or.inl ⟨0, _, rfl⟩⟩
       rw [hpickS]
       show S.SStep (M.simage p_ends).code os hw (S.lastS os h) (.exec 0 t.rip)
@@ -221,7 +222,7 @@ theorem sched_pick_exec {M : CodeModel} {os : S.Os} {hw : S.SHw}
         have hpickS : S.pickSF (M.simage p_ends) os hw
             (schedPick (M.simage p_ends) os hw hos 999 privA) h d =
             (some (.exec 0 t.rip), execState (S.lastS os h) ({ t with rip := k })) := by
-          simp only [S.pickSF, hpick, hdraw0] <;> rfl
+          simp only [S.pickSF, hpick, Gabbro.Core.Goal.M1.ProbFresh.drawSF_none_of_drawS_none _ hdraw0]
         refine Or.inr ⟨.exec 0 t.rip, by rw [hpickS], ?_, Or.inl ⟨0, _, rfl⟩⟩
         rw [hpickS]
         show S.SStep (M.simage p_ends).code os hw (S.lastS os h) (.exec 0 t.rip)
@@ -253,7 +254,7 @@ theorem sched_pick_exec {M : CodeModel} {os : S.Os} {hw : S.SHw}
         have hpickS : S.pickSF (M.simage p_ends) os hw
             (schedPick (M.simage p_ends) os hw hos 999 privA) h d =
             (some (.exec 0 t.rip), execState (S.lastS os h) t.next) := by
-          simp only [S.pickSF, hpick, hdraw0] <;> rfl
+          simp only [S.pickSF, hpick, Gabbro.Core.Goal.M1.ProbFresh.drawSF_none_of_drawS_none _ hdraw0]
         refine Or.inr ⟨.exec 0 t.rip, by rw [hpickS], ?_, Or.inl ⟨0, _, rfl⟩⟩
         rw [hpickS]
         show S.SStep (M.simage p_ends).code os hw (S.lastS os h) (.exec 0 t.rip)

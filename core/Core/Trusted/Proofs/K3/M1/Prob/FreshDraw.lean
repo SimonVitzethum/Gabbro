@@ -189,6 +189,13 @@ theorem drawSF_none_of {img : S.SImage} {os : S.Os} (h : ∀ q, img.decl.random 
   | false => simp only [S.drawSF, hfr]
   | true => simp only [S.drawSF, hfr, drawS_none_of h]
 
+/-- A pick that draws nothing under the fresh draw draws nothing under either field. -/
+theorem drawSF_none_of_drawS_none {img : S.SImage} {os : S.Os} (ch : S.SChoice)
+    (h : S.drawS img ch = none) : S.drawSF img os ch = none := by
+  cases hosf : os.freshRandom with
+  | false => simp only [S.drawSF, hosf]
+  | true => simp only [S.drawSF, hosf, h]
+
 /-- The field-dependent expectation on S is the fresh-draw expectation where row 17 is set. -/
 theorem expSF_of_fresh {img : S.SImage} {os : S.Os} {hw : S.SHw} (hf : os.freshRandom = true)
     (A : S.SAdversary) (f : List S.SChoice → ℚ) (n : Nat) :
