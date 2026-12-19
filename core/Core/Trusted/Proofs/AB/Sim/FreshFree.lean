@@ -1085,7 +1085,7 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
             [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run)
               (.alloc c base size label kind purpose dstep layout exec shp)]) domB dur).event
             (readRun (State.empty dom dur) [] run).length =
-            some (.alloc c base size Option.elim (((State.empty dom dur).after run).cells base) (0 : Nat) (fun cell : Cell => cell.gen + 1) (((State.empty dom dur).after run).dom c) label
+            some (.alloc c base size (Option.elim (((State.empty dom dur).after run).cells base) (0 : Nat) (fun cell : Cell => cell.gen + 1)) (((State.empty dom dur).after run).dom c) label
               (toCellKind kind exec) purpose dstep layout shp) := hevlen
         rw [toCellKind_kindOf] at hevlen''
         have hkeepsiff : (Execution.ofList (readRun (State.empty dom dur) [] run ++
@@ -1165,7 +1165,7 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
             [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run)
               (.allocFresh c base size label kind purpose dstep layout exec shp content)]) domB dur).event
             (readRun (State.empty dom dur) [] run).length =
-            some (.allocFresh c base size Option.elim (((State.empty dom dur).after run).cells base) (0 : Nat) (fun cell : Cell => cell.gen + 1) (((State.empty dom dur).after run).dom c) label
+            some (.allocFresh c base size (Option.elim (((State.empty dom dur).after run).cells base) (0 : Nat) (fun cell : Cell => cell.gen + 1)) (((State.empty dom dur).after run).dom c) label
               (toCellKind kind exec) purpose dstep layout shp content) := hevlen
         rw [toCellKind_kindOf] at hevlen'
         have hkeepsiff : (Execution.ofList (readRun (State.empty dom dur) [] run ++
@@ -1236,15 +1236,8 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
                 simp at this
                 exact this), by simp [hb1, hb2]⟩
       | access c via ev authBy dur =>
-        have hevlen' : (Execution.ofList (readRun (State.empty dom dur) [] run ++
-            [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run)
-              (.access c via ev authBy dur)]) domB dur).event
-            (readRun (State.empty dom dur) [] run).length =
-            some (.access (toHandle via)
-              { ev with rf := if ev.kind = .write then none
-                else visibleUpdate (((State.empty dom dur).after run).durRegion)
-                  (readRun (State.empty dom dur) [] run) ev.loc }
-              (authBy.bind (answerIndex (readRun (State.empty dom dur) [] run) c)) dur) := hevlen
+        have hevlen' := hevlen
+        simp only [readStep] at hevlen'
         have hupd : (Execution.ofList (readRun (State.empty dom dur) [] run ++
               [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run)
                 (.access c via ev authBy dur)]) domB dur).Updates
