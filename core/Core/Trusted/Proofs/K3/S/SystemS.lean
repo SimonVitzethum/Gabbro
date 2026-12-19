@@ -221,8 +221,8 @@ theorem k3_sgoal_system :
           obtain ⟨-, p', -, hwaits⟩ := hg p0' hp0mem
           obtain ⟨th, q, -, -, -, -, lk, hlk, -⟩ := hwaits
           exact (List.not_mem_nil hlk).elim
-    · intro _ trs dlvs _ _ _ _
-      rintro ⟨t0, g, hg_ne, hg⟩
+    · intro _ trs dlvs _ _
+      rintro ⟨t0, g, hg_ne, -, hg⟩
       obtain ⟨p0', hp0mem⟩ := exists_mem_of_ne_nil hg_ne
       obtain ⟨-, p', -, -, hwaits⟩ := hg p0' hp0mem
       obtain ⟨t1, -, hwaits1⟩ := hwaits t0 (Nat.le_refl t0)
