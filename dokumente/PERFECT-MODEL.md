@@ -730,9 +730,10 @@ from its entry address (B's state is the event list and carries no address, so t
 over-approximation); an answer already standing there unread does not bar a further one. The past conditions
 differ because the machines cut units differently: over B an instruction's effect, tick and touch are separate
 events, so an environment event between them can stand inside the unit only as a middle step, whereas over A
-it falls between atomic steps, where the stricter past condition is met by splitting the unit around it. Over
-B a device drain while an instruction is open likewise stands inside the unit as a middle step, as noise and
-a write-back do; over A a device drain is an environment step between units.
+it falls between atomic steps, where the stricter past condition is met by splitting the unit around it. Noise
+and a write-back are middle steps on both machines. An answer and a device drain have no middle-step counterpart
+over A: there they stand in the middle run of a split around the unit; over B, where effect, tick and touch are
+separate events, both are middle steps while an instruction is open.
 It may stand there because a noise step on the timing cell can follow it inside the same unit, and then
 neither the shown order nor the closing instruction's duration, read from the timing cell after the noise,
 permits the answer to stand after the unit. On S, the drain of a thread's buffered store and a sample of the

@@ -344,25 +344,22 @@ def addrOfText (text : String) (l : Nat) : Nat :=
 /-- The line whose instruction form the instruction at address `pc` is, if it is one. -/
 def lineOfAddr (text : String) (pc : Nat) : Option Nat := ((placed text)[pc]?).bind Prod.snd
 
-/-- The successors of an instruction at `pc`, as `Instr.succs` in `Code.lean` (not imported here). -/
-def fragSuccs (pc : Nat) : Instr → List Nat
-  | .jump t => [t]
-  | .branch _ t => [t, pc + 1]
-  | .stop => []
-  | x => [pc + 1]
-
-/-- Every successor of every instruction of the fragment standing at `base + j` reaches an instruction
-    of the placed text (never the halt address just past the last line, where no instruction stands). -/
+/-- Every successor (over `Instr.succs`) of every instruction of the fragment standing at
+    `base + j` reaches an instruction of the placed text (never the halt address just past the last
+    line, where no instruction stands, and never the address of a blank or bad line). -/
 def fragSuccsOkFrom (text : String) (base j : Nat) : List (Option Instr × Option Nat) → Bool
   | [] => true
   | x :: xs => (x.1.elim true fun ins =>
-      (fragSuccs (base + j) ins).all fun q => ((placed text)[q]?.bind Prod.fst).isSome) &&
+      (ins.succs (base + j)).all fun q => ((placed text)[q]?.bind Prod.fst).isSome) &&
     fragSuccsOkFrom text base (j + 1) xs
 
-/-- A line is read completely: empty, or a form whose fragment has every instruction (a bad or unclosed
-    line has none); a jump/branch only where its target reaches an instruction (never the halt address just
-    past the last line, where no instruction stands); a structured line only where every successor of every
-    instruction of its fragment reaches an instruction, as for the atomic jump/branch lines. An allocation
+/-- A line is read completely: empty, or a form whose fragment has every instruction (a bad or
+    unclosed line has none), does not allocate without a failure channel, and every successor of
+    every instruction of its fragment reaches an instruction of the placed text — never the halt
+    address just past the last line, where no instruction stands. So an atomic jump or branch is
+    read only where its target and (for a branch) its fall-through stand on an instruction, an
+    assignment only where the instruction after its last fragment instruction stands on one, and a
+    structured line only where every successor of its fragment instructions does. An allocation
     without a failure channel (`alloc`, whose failure leaves only an empty handle no instruction can test) is
     not read: the provider may refuse any allocation, so a program allocates with a status (`allocS`,
     `allocP`) and branches on it. -/
@@ -370,11 +367,9 @@ def lineReads (text : String) (fs : List LineForm) (sizes : List Nat) (i : Nat) 
   match f with
   | .empty => true
   | .bad => false
-  | .atom (.jump t) => ((placed text)[addrIn sizes t]?.bind Prod.fst).isSome
-  | .atom (.branch _ t) => ((placed text)[addrIn sizes t]?.bind Prod.fst).isSome
   | .atom (.alloc ..) => false
-  | .atom _ => true
-  | .assign _ _ => true
+  | .atom _ => fragSuccsOkFrom text (addrIn sizes i) 0 (lineFragment text fs (addrIn sizes) i f)
+  | .assign _ _ => fragSuccsOkFrom text (addrIn sizes i) 0 (lineFragment text fs (addrIn sizes) i f)
   | .ifL _ => (lineFragment text fs (addrIn sizes) i f).all (·.1.isSome) &&
       fragSuccsOkFrom text (addrIn sizes i) 0 (lineFragment text fs (addrIn sizes) i f)
   | .elseL => (lineFragment text fs (addrIn sizes) i f).all (·.1.isSome) &&
