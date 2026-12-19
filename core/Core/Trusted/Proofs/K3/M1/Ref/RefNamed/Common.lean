@@ -391,9 +391,9 @@ theorem wellFormedText_printTextOf {ds : List DeclLine} {ss : List Stmt}
     intro s i hlen hpos
     have hpos2 : i - ds.length < ss.length := (List.getElem?_eq_some_iff.mp hpos).1
     have hmem : s ∈ ss := List.mem_of_getElem? hpos
-    have hplaced : ∀ j, j < ds.length + ss.length →
+    have hplaced : ∀ j, ds.length ≤ j → j < ds.length + ss.length →
         ((placed (printTextOf ds ss))[j]?.bind Prod.fst).isSome = true := by
-      intro j hj
+      intro j _ hj
       obtain ⟨s', hs'⟩ : ∃ s, ss[j - ds.length]? = some s :=
         ⟨ss[j - ds.length], List.getElem?_eq_getElem (by omega)⟩
       have hinstr := elaborateText_printTextOf_instr hss hne hs'
@@ -405,7 +405,7 @@ theorem wellFormedText_printTextOf {ds : List DeclLine} {ss : List Stmt}
       · exact Or.inl hlt
       · have hlast_eq : ss.getLast? = some s := by
           have h1 : ss.length - 1 = i - ds.length := by omega
-          rw [List.getLast?_eq_getElem?, ← h1]
+          rw [List.getLast?_eq_getElem?, h1]
           exact hpos
         rw [hlast_eq] at hlast
         simp only [Option.elim_some] at hlast
@@ -416,9 +416,10 @@ theorem wellFormedText_printTextOf {ds : List DeclLine} {ss : List Stmt}
     cases s with
     | jump t =>
       have htgt := htargets t ⟨_, hmem, Or.inl rfl⟩
-      simp only [lineReads, lineFragment, fragSuccsOkFrom, hadrin, Instr.succs,
-        List.all_cons, List.all_nil, Bool.and_true]
-      exact hplaced t htgt.2
+      dsimp only [lineReads, lineFragment, fragSuccsOkFrom, elaborateStmt, Stmt.relocate,
+        Instr.succs, Option.elim]
+      simp only [hadrin, List.all_cons, List.all_nil, Bool.and_true]
+      exact hplaced t htgt.1 htgt.2
     | branch r t =>
       have htgt := htargets t ⟨_, hmem, Or.inr ⟨r, rfl⟩⟩
       have hlt : i + 1 < ds.length + ss.length := by
@@ -426,23 +427,26 @@ theorem wellFormedText_printTextOf {ds : List DeclLine} {ss : List Stmt}
         · exact h
         · cases hstop
         · cases hjump
-      simp only [lineReads, lineFragment, fragSuccsOkFrom, hadrin, Instr.succs,
-        List.all_cons, List.all_nil]
-      exact Bool.and_eq_true.mpr ⟨hplaced t htgt.2, hplaced (i + 1) hlt⟩
+      dsimp only [lineReads, lineFragment, fragSuccsOkFrom, elaborateStmt, Stmt.relocate,
+        Instr.succs, Option.elim]
+      simp only [hadrin, List.all_cons, List.all_nil]
+      exact Bool.and_eq_true.mpr ⟨hplaced t htgt.1 htgt.2, hplaced (i + 1) (by omega) hlt⟩
     | alloc k sz lb kd pu ex =>
       have hall := List.all_eq_true.mp hnoalloc _ hmem
       exact Bool.noConfusion hall
     | stop =>
-      simp only [lineReads, lineFragment, fragSuccsOkFrom, Instr.succs, List.all_nil]
+      dsimp only [lineReads, lineFragment, fragSuccsOkFrom, elaborateStmt, Instr.succs,
+        Option.elim]
     | _ =>
       have hlt : i + 1 < ds.length + ss.length := by
         rcases hfall with h | h | ⟨t, h⟩
         · exact h
         · cases h
         · cases h
-      simp only [lineReads, lineFragment, fragSuccsOkFrom, hadrin, elaborateStmt,
-        Stmt.relocate, Instr.succs, List.all_cons, List.all_nil, Bool.and_true]
-      exact hplaced (i + 1) hlt
+      dsimp only [lineReads, lineFragment, fragSuccsOkFrom, elaborateStmt, Stmt.relocate,
+        Instr.succs, Option.elim]
+      simp only [hadrin, List.all_cons, List.all_nil, Bool.and_true]
+      exact hplaced (i + 1) (by omega) hlt
   have hreads : ∀ i f, (lineForms (printTextOf ds ss))[i]? = some f →
       i < headerLen (printTextOf ds ss) ∨
         lineReads (printTextOf ds ss) (lineForms (printTextOf ds ss))
