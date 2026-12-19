@@ -357,7 +357,7 @@ theorem bypass_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
           (fun p => p.2.2.loc = l) with
       | none =>
         exfalso
-        exact (List.find?_eq_none.mp hfA _ hmem0) (decide_eq_true hloc0)
+        exact (List.find?_eq_none.mp hfA (c0, v0, e0) (List.mem_of_find?_eq_some hmem0)) (decide_eq_true hloc0)
       | some p0 =>
         have hpred := List.find?_some hfA
         have hp0loc : p0.2.2.loc = l := decide_eq_true_iff.mp hpred
