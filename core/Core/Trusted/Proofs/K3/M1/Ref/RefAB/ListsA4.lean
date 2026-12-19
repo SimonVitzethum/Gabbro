@@ -17,7 +17,7 @@ open Gabbro.Core.Axiomatic
 -/
 
 /-- The body of the ask-twice refuter: ask question `0` twice. -/
-def r8S : List Stmt := [.ask (.num 0), .ask (.num 0)]
+def r8S : List Stmt := [.ask (.num 0), .ask (.num 0), .stop]
 
 /-- The ask-twice refuter text. -/
 def r8 : String := printTextOf [] r8S
@@ -27,22 +27,29 @@ theorem r8_ne : ([] : List DeclLine).length + r8S.length ≠ 0 := by
 
 theorem r8_textOk : ∀ s ∈ r8S, StmtTextOk s := by
   intro s hs
-  have h1 : s = .ask (.num 0) ∨ s = .ask (.num 0) := by
+  have h1 : s = .ask (.num 0) ∨ s = .ask (.num 0) ∨ s = .stop := by
     have h2 := List.mem_cons.mp hs
     rcases h2 with h | h
     · exact Or.inl h
-    · exact Or.inr (List.mem_singleton.mp h)
-  rcases h1 with h | h <;> subst h <;> exact stmtTextOk_ask
+    · have h3 := List.mem_cons.mp h
+      rcases h3 with h | h
+      · exact Or.inr (Or.inl h)
+      · exact Or.inr (Or.inr (List.mem_singleton.mp h))
+  rcases h1 with h | h | h <;> subst h <;>
+    first | exact stmtTextOk_ask | exact stmtTextOk_stop
 
 theorem r8_wellFormed : WellFormedText r8 :=
   wellFormed_printNil r8_textOk r8_ne rfl (fun t ht => by
     obtain ⟨s, hs, hst⟩ := ht
-    have h1 : s = .ask (.num 0) ∨ s = .ask (.num 0) := by
+    have h1 : s = .ask (.num 0) ∨ s = .ask (.num 0) ∨ s = .stop := by
       have h2 := List.mem_cons.mp hs
       rcases h2 with h | h
       · exact Or.inl h
-      · exact Or.inr (List.mem_singleton.mp h)
-    rcases h1 with h | h <;> subst h <;> rcases hst with h | ⟨r, h⟩ <;> cases h)
+      · have h3 := List.mem_cons.mp h
+        rcases h3 with h | h
+        · exact Or.inr (Or.inl h)
+        · exact Or.inr (Or.inr (List.mem_singleton.mp h))
+    rcases h1 with h | h | h <;> subst h <;> rcases hst with h | ⟨r, h⟩ <;> cases h)
 
 /-- The two `ask` steps from the start state of the ask-twice refuter text. -/
 theorem r8_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw} :

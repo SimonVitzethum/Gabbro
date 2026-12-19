@@ -57,7 +57,7 @@ theorem simple_noSw (h : simpleOk evs = true) : ∀ i j, ¬ Sw (Execution.ofList
   rcases hs with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, _⟩ | ⟨_, hh⟩ | ⟨c, c', d, e, _, hi, hj, hc, _⟩ |
     ⟨c, c', hi, _⟩ | ⟨_, ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩⟩ |
     ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩
+    ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hp, -⟩
   · have := simple_of h hi
     cases this
   · rcases hh with ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, hi, _⟩ | ⟨_, hi⟩ |
@@ -82,6 +82,8 @@ theorem simple_noSw (h : simpleOk evs = true) : ∀ i j, ¬ Sw (Execution.ofList
     cases this
   · have := simple_of h hi
     cases this
+  · have := simple_of h hp.1
+    cases this
 
 /-- An execution of simple events keeps every one of the nineteen guarantees of B. -/
 theorem simple_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} (h : simpleOk evs = true) (d : Option Nat) (recover : (Nat → Nat) → Bool)
@@ -95,13 +97,12 @@ theorem simple_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} (h : simpleOk evs =
   · show (Execution.ofList evs dom).WellFormed
     exact ofList_wellFormed _ _ (simple_noSw h)
   · show Spatial (Execution.ofList evs dom)
-    refine ⟨fun i hh e a du hi => ?_, fun i c a b d fa fb hi => ?_⟩ <;>
-    · have := hs hi
-      cases this
+    refine ⟨⟨fun i hh e a du hi => ?_, fun i hh e hi => ?_⟩, fun i c a b d fa fb hi => ?_⟩ <;>
+      (have := hs hi; cases this)
   · show Temporal (Execution.ofList evs dom)
     refine ⟨fun i ev c hh hi hu => ?_, fun i c key dest hi => ?_,
       fun i c key nl v purpose algo dur nf hi => ?_, fun f g base gen hf _ => ?_, fun a b base s1 s2 gen o1 o2 l1 l2 k1 k2 p1 p2
-      ha _ => ?_⟩
+      ha _ => ?_, fun i l w hh e hi _ => ?_⟩
     · have := hs hi
       cases ev <;> first | (cases this; done) | cases hu
     · have := hs hi
@@ -112,6 +113,8 @@ theorem simple_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} (h : simpleOk evs =
         (have := hs hf; cases this)
     · obtain ⟨_, _, _, _, ha⟩ := ha
       have := hs ha
+      cases this
+    · have := hs hi
       cases this
   · show Disjoint (Execution.ofList evs dom)
     refine ⟨?_, ?_⟩
@@ -124,9 +127,16 @@ theorem simple_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} (h : simpleOk evs =
       have := hs ha
       cases this
   · show RaceFree (Execution.ofList evs dom)
+    refine ⟨?_, ?_, ?_⟩
     intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi
     have := hs hi
     cases this
+    · intro i j h e a d l w hh ee _ hdrain _ _ _
+      have := hs hdrain
+      cases this
+    · intro i j l w hh ee h e a d hdrain _ _ _
+      have := hs hdrain
+      cases this
   · show Current (Execution.ofList evs dom)
     refine ⟨fun i hh e a du hi => ?_, fun i c m ch r a hi => ?_, fun i c d hh a shp hi => ?_⟩ <;>
       (have := hs hi; cases this)

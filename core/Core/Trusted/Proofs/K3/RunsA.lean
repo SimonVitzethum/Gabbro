@@ -56,8 +56,8 @@ def P0RefInv (s : State) : Prop :=
     program counter `0` or `1`, every other context at its entry `0`, and every control
     register empty and zero with no branch label open. -/
 def P0Inv (u : CSys) : Prop :=
-  P0RefInv u.ref ∧ ((u.ctl 0).pc = 3 ∨ (u.ctl 0).pc = 4) ∧
-  (∀ c, c ≠ 0 → (u.ctl c).pc = 3) ∧
+  P0RefInv u.ref ∧ ((u.ctl 0).pc = 4 ∨ (u.ctl 0).pc = 5) ∧
+  (∀ c, c ≠ 0 → (u.ctl c).pc = 4) ∧
   ∀ c r, (u.ctl c).reg r = 0 ∧ (u.ctl c).lab r = 0 ∧ (u.ctl c).rel r = false ∧
     (u.ctl c).cap r = noCap ∧ (u.ctl c).msg r = none ∧ (u.ctl c).capLab r = 0 ∧
     (u.ctl c).msgLab r = 0 ∧ (u.ctl c).taken r = 0 ∧ (u.ctl c).ctl = []
@@ -78,11 +78,11 @@ def AllowedStep (r : Step) : Prop :=
     context `0` standing at `0` or `1`, or noise. -/
 def P0EvForm (u : CSys) (e : Option CEv) : Prop :=
   (∃ d cell w, e = some (.act 0 (some (.send 0 ⟨0, 0, 0⟩ 0 false none)) true d cell w false) ∧
-    (u.ctl 0).pc = 3) ∨
-  (∃ d cell w, e = some (.act 0 none false d cell w false) ∧ (u.ctl 0).pc = 4) ∨
+    (u.ctl 0).pc = 4) ∨
+  (∃ d cell w, e = some (.act 0 none false d cell w false) ∧ (u.ctl 0).pc = 5) ∨
   (∃ m, e = some (.env (.recv 0 m)) ∧ m.label = 0 ∧ m.payload < 2 ^ 64) ∨
   e = some (.env .crash) ∨ (∃ l, e = some (.env (.writeBack l))) ∨
-  (∃ pc n cell w sc ds, e = some (.spec 0 pc n cell w sc ds) ∧ (pc = 3 ∨ pc = 4)) ∨
+  (∃ pc n cell w sc ds, e = some (.spec 0 pc n cell w sc ds) ∧ (pc = 4 ∨ pc = 5)) ∨
   ∃ cell w, e = some (.noise cell w)
 
 /-- Function update at its own point. -/
@@ -142,10 +142,10 @@ theorem p0RefInv_init : P0RefInv (M0.init p0).ref := by
 /-- The start state of `M0` at `p0` keeps the invariant. -/
 theorem p0Inv_init : P0Inv (M0.init p0) := by
   refine ⟨p0RefInv_init, Or.inl ?_, ?_, ?_⟩
-  · show (Ctl.init (M0.code p0) 0).pc = 3
+  · show (Ctl.init (M0.code p0) 0).pc = 4
     simp only [Ctl.init, p0_code_entry]
   · intro c _
-    show (Ctl.init (M0.code p0) c).pc = 3
+    show (Ctl.init (M0.code p0) c).pc = 4
     simp only [Ctl.init, p0_code_entry]
   · intro c r
     refine ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
@@ -266,7 +266,7 @@ theorem outsideStep_p0_class {h : Hw} (hf : h.faults = false) {s : State} (hs : 
       exact hl
   · exact Or.inr (Or.inl rfl)
   · exact Or.inr (Or.inr ⟨_, rfl⟩)
-  · obtain ⟨c, v, hc, -⟩ := hOut.2
+  · obtain ⟨c, v, _, hc, -⟩ := hOut.2
     rw [hpend] at hc
     cases hc
 
@@ -294,7 +294,7 @@ theorem cstep_p0_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
       · exact p0RefInv_tick href _ _ false
       · refine Or.inr ?_
         simp only [upd, ↓reduceIte]
-        show ((u.ctl 0).atJoin (M0.code p0)).pc + 1 = 4
+        show ((u.ctl 0).atJoin (M0.code p0)).pc + 1 = 5
         rw [haj.1, hpc0]
       · intro c hcne
         simp only [upd, hcne, ↓reduceIte]
@@ -382,17 +382,17 @@ theorem cstep_p0_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
             exact haj.2.2.2.2.2.2
         · simp only [upd, hc0', ↓reduceIte]
           exact hctlInv c r
-      · refine Or.inr (Or.inl ⟨h.dur (.jump 3) (u.uarch (h.timingCell (u.ref.dom 0)))
-            (ctlView (u.ctl 0) (.jump 3)), h.timingCell (u.ref.dom 0),
-          h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.jump 3)
-            (touchOf (u.ctl 0) ({ ((u.ctl 0).atJoin (M0.code p0)) with pc := 3 }) (.jump 3)),
+      · refine Or.inr (Or.inl ⟨h.dur (.jump 4) (u.uarch (h.timingCell (u.ref.dom 0)))
+            (ctlView (u.ctl 0) (.jump 4)), h.timingCell (u.ref.dom 0),
+          h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.jump 4)
+            (touchOf (u.ctl 0) ({ ((u.ctl 0).atJoin (M0.code p0)) with pc := 4 }) (.jump 4)),
           ?_, hpc1⟩)
         simp only [visibleTo, Instr.readsArrival]
       · refine allowed_emit (u := u) ?_
-        refine Or.inr (Or.inl ⟨h.dur (.jump 3) (u.uarch (h.timingCell (u.ref.dom 0)))
-            (ctlView (u.ctl 0) (.jump 3)), h.timingCell (u.ref.dom 0),
-          h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.jump 3)
-            (touchOf (u.ctl 0) ({ ((u.ctl 0).atJoin (M0.code p0)) with pc := 3 }) (.jump 3)),
+        refine Or.inr (Or.inl ⟨h.dur (.jump 4) (u.uarch (h.timingCell (u.ref.dom 0)))
+            (ctlView (u.ctl 0) (.jump 4)), h.timingCell (u.ref.dom 0),
+          h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.jump 4)
+            (touchOf (u.ctl 0) ({ ((u.ctl 0).atJoin (M0.code p0)) with pc := 4 }) (.jump 4)),
           ?_, hpc1⟩)
         simp only [visibleTo, Instr.readsArrival]
   | env houtStep =>
@@ -404,10 +404,10 @@ theorem cstep_p0_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
         refine Or.inr (Or.inr (Or.inl ⟨m, rfl, hl, hp⟩))
     · refine ⟨⟨p0RefInv_crash href, ?_, ?_, ?_⟩, ?_, ?_⟩
       · refine Or.inl ?_
-        show (Ctl.init (M0.code p0) 0).pc = 3
+        show (Ctl.init (M0.code p0) 0).pc = 4
         simp only [Ctl.init, p0_code_entry]
       · intro c _
-        show (Ctl.init (M0.code p0) c).pc = 3
+        show (Ctl.init (M0.code p0) c).pc = 4
         simp only [Ctl.init, p0_code_entry]
       · intro c r
         refine ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩

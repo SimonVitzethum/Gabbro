@@ -111,7 +111,7 @@ theorem k3m1_nv337 {M : CodeModel} (hE : M.elaborate = elaborateText)
 def r338D : List DeclLine := [.deviceBase 3]
 
 /-- Its body: a jump to line `3` (the device base), then a sending form. -/
-def r338S : List Stmt := [.jump 3, p0Send, p0Send]
+def r338S : List Stmt := [.jump 3, p0Send, p0Send, .stop]
 
 /-- The jump-target refuter text. -/
 def r338 : String := printTextOf r338D r338S
@@ -128,18 +128,20 @@ theorem r338_declPrintable : ∀ d ∈ r338D, DeclPrintable d := by
 theorem r338_textOk : ∀ s ∈ r338S, StmtTextOk s := by
   intro s hs
   simp only [r338S, List.mem_cons, List.not_mem_nil, or_false] at hs
-  rcases hs with rfl | rfl | rfl
+  rcases hs with rfl | rfl | rfl | rfl
   · exact stmtTextOk_jump
   · exact stmtTextOk_p0Send
   · exact stmtTextOk_p0Send
+  · exact stmtTextOk_stop
 
 theorem r338_h54 : ∀ s ∈ r338S, declareLine (joinWords (printStmt s)) = false := by
   intro s hs
   simp only [r338S, List.mem_cons, List.not_mem_nil, or_false] at hs
-  rcases hs with rfl | rfl | rfl
+  rcases hs with rfl | rfl | rfl | rfl
   · simp only [declareLine, wordsOf_printStmt stmtTextOk_jump, printStmt]; rfl
   · simp only [declareLine, wordsOf_printStmt stmtTextOk_p0Send, p0Send, printStmt]; rfl
   · simp only [declareLine, wordsOf_printStmt stmtTextOk_p0Send, p0Send, printStmt]; rfl
+  · simp only [declareLine, wordsOf_printStmt stmtTextOk_stop, printStmt]; rfl
 
 /-- The declarations of `r338` are well formed. -/
 theorem r338_decls : DeclsWellFormed r338 := by
@@ -163,16 +165,17 @@ theorem r338_wellFormed : WellFormedText r338 := by
   · intro t ht
     obtain ⟨s, hs, hst⟩ := ht
     simp only [r338S, List.mem_cons, List.not_mem_nil, or_false] at hs
-    rcases hs with rfl | rfl | rfl
+    rcases hs with rfl | rfl | rfl | rfl
     · rcases hst with h | ⟨r, h⟩
       · simp only [Stmt.jump.injEq] at h
         subst h
-        exact ⟨show (1 : Nat) ≤ 3 by omega, show (3 : Nat) < 1 + 3 by omega⟩
+        exact ⟨show (1 : Nat) ≤ 3 by omega, show (3 : Nat) < 1 + 4 by omega⟩
       · simp only [Stmt.branch.injEq, reduceCtorEq, or_false] at h
     · rcases hst with h | ⟨r, h⟩ <;>
         simp only [p0Send, Stmt.send.injEq, reduceCtorEq, or_false] at h
     · rcases hst with h | ⟨r, h⟩ <;>
         simp only [p0Send, Stmt.send.injEq, reduceCtorEq, or_false] at h
+    · rcases hst with h | ⟨r, h⟩ <;> simp only [reduceCtorEq] at h
   · intro c l hl
     simp only [r338D, List.mem_cons, List.not_mem_nil, or_false] at hl
     simp only [DeclLine.entry.injEq, reduceCtorEq] at hl
@@ -210,7 +213,7 @@ theorem k3m1_nv338 {M : CodeModel} (hE : M.elaborate = elaborateText)
   omega
 
 /-- The branch-target refuter body: a branch to line `3`, then a sending form. -/
-def r340S : List Stmt := [.branch (.num 0) 3, p0Send, p0Send]
+def r340S : List Stmt := [.branch (.num 0) 3, p0Send, p0Send, .stop]
 
 /-- The branch-target refuter text (header as `r338`). -/
 def r340 : String := printTextOf r338D r340S
@@ -221,18 +224,20 @@ theorem r340_ne : r338D.length + r340S.length ≠ 0 := by
 theorem r340_textOk : ∀ s ∈ r340S, StmtTextOk s := by
   intro s hs
   simp only [r340S, List.mem_cons, List.not_mem_nil, or_false] at hs
-  rcases hs with rfl | rfl | rfl
+  rcases hs with rfl | rfl | rfl | rfl
   · exact stmtTextOk_branch
   · exact stmtTextOk_p0Send
   · exact stmtTextOk_p0Send
+  · exact stmtTextOk_stop
 
 theorem r340_h54 : ∀ s ∈ r340S, declareLine (joinWords (printStmt s)) = false := by
   intro s hs
   simp only [r340S, List.mem_cons, List.not_mem_nil, or_false] at hs
-  rcases hs with rfl | rfl | rfl
+  rcases hs with rfl | rfl | rfl | rfl
   · simp only [declareLine, wordsOf_printStmt stmtTextOk_branch, printStmt]; rfl
   · simp only [declareLine, wordsOf_printStmt stmtTextOk_p0Send, p0Send, printStmt]; rfl
   · simp only [declareLine, wordsOf_printStmt stmtTextOk_p0Send, p0Send, printStmt]; rfl
+  · simp only [declareLine, wordsOf_printStmt stmtTextOk_stop, printStmt]; rfl
 
 /-- The declarations of `r340` are well formed. -/
 theorem r340_decls : DeclsWellFormed r340 := by
@@ -256,16 +261,17 @@ theorem r340_wellFormed : WellFormedText r340 := by
   · intro t ht
     obtain ⟨s, hs, hst⟩ := ht
     simp only [r340S, List.mem_cons, List.not_mem_nil, or_false] at hs
-    rcases hs with rfl | rfl | rfl
+    rcases hs with rfl | rfl | rfl | rfl
     · rcases hst with h | ⟨r, h⟩
       · simp only [Stmt.jump.injEq, reduceCtorEq, or_false] at h
       · simp only [Stmt.branch.injEq] at h
         obtain ⟨-, rfl⟩ := h
-        exact ⟨show (1 : Nat) ≤ 3 by omega, show (3 : Nat) < 1 + 3 by omega⟩
+        exact ⟨show (1 : Nat) ≤ 3 by omega, show (3 : Nat) < 1 + 4 by omega⟩
     · rcases hst with h | ⟨r, h⟩ <;>
         simp only [p0Send, Stmt.send.injEq, reduceCtorEq, or_false] at h
     · rcases hst with h | ⟨r, h⟩ <;>
         simp only [p0Send, Stmt.send.injEq, reduceCtorEq, or_false] at h
+    · rcases hst with h | ⟨r, h⟩ <;> simp only [reduceCtorEq] at h
   · intro c l hl
     simp only [r338D, List.mem_cons, List.not_mem_nil, or_false] at hl
     simp only [DeclLine.entry.injEq, reduceCtorEq] at hl
@@ -304,7 +310,7 @@ theorem k3m1_nv340 {M : CodeModel} (hE : M.elaborate = elaborateText)
 def r342D : List DeclLine := [.deviceBase 2]
 
 /-- Its body: one sending form at line `1`, just before the device base. -/
-def r342S : List Stmt := [p0Send]
+def r342S : List Stmt := [p0Send, .stop]
 
 /-- The last-instruction refuter text. -/
 def r342 : String := printTextOf r342D r342S
@@ -321,14 +327,16 @@ theorem r342_declPrintable : ∀ d ∈ r342D, DeclPrintable d := by
 theorem r342_textOk : ∀ s ∈ r342S, StmtTextOk s := by
   intro s hs
   simp only [r342S, List.mem_cons, List.not_mem_nil, or_false] at hs
-  rcases hs with rfl
-  exact stmtTextOk_p0Send
+  rcases hs with rfl | rfl
+  · exact stmtTextOk_p0Send
+  · exact stmtTextOk_stop
 
 theorem r342_h54 : ∀ s ∈ r342S, declareLine (joinWords (printStmt s)) = false := by
   intro s hs
   simp only [r342S, List.mem_cons, List.not_mem_nil, or_false] at hs
-  rcases hs with rfl
-  simp only [declareLine, wordsOf_printStmt stmtTextOk_p0Send, p0Send, printStmt]; rfl
+  rcases hs with rfl | rfl
+  · simp only [declareLine, wordsOf_printStmt stmtTextOk_p0Send, p0Send, printStmt]; rfl
+  · simp only [declareLine, wordsOf_printStmt stmtTextOk_stop, printStmt]; rfl
 
 /-- The declarations of `r342` are well formed. -/
 theorem r342_decls : DeclsWellFormed r342 := by
@@ -352,9 +360,10 @@ theorem r342_wellFormed : WellFormedText r342 := by
   · intro t ht
     obtain ⟨s, hs, hst⟩ := ht
     simp only [r342S, List.mem_cons, List.not_mem_nil, or_false] at hs
-    rcases hs with rfl
-    rcases hst with h | ⟨r, h⟩ <;>
-      simp only [p0Send, Stmt.send.injEq, reduceCtorEq] at h
+    rcases hs with rfl | rfl
+    · rcases hst with h | ⟨r, h⟩ <;>
+        simp only [p0Send, Stmt.send.injEq, reduceCtorEq] at h
+    · rcases hst with h | ⟨r, h⟩ <;> simp only [reduceCtorEq] at h
   · intro c l hl
     simp only [r342D, List.mem_cons, List.not_mem_nil, or_false] at hl
     simp only [DeclLine.entry.injEq, reduceCtorEq] at hl

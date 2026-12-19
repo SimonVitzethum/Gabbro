@@ -98,7 +98,7 @@ theorem endsHistInv_preserved_outsideOffer
       (h ++ [S.pickSF (M.simage p_ends) os hw A h d]))) := by
     rw [hbefore, hlast, hgen2, hst']
     exact endsInv_step hE hf ht hos0 hhw hinv0'
-      (S.SStep.outsideOffer ht0' hdonex hcodei hblocks)
+      (S.SStep.outsideOffer ht0' hdonex hcodei hblocks (by rw [hinv0'.2.2.2]; exact List.not_mem_nil))
   have hfa : S.firstAnswerS (M.simage p_ends) 0
       (S.beforeHwS (h ++ [S.pickSF (M.simage p_ends) os hw A h d])) =
       S.firstAnswerS (M.simage p_ends) 0 (S.beforeHwS h) := by

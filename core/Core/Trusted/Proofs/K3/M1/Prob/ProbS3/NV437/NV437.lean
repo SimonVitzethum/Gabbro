@@ -46,7 +46,8 @@ theorem ends_hwOkS_exists {M : CodeModel} (hE : M.elaborate = elaborateText)
   refine ⟨hw, ⟨h', fun i hi => ?_, hplat, rfl, rfl, rfl, ?_, rfl, (fun hc => by cases hc),
     (fun hc => by cases hc), (fun hc => by cases hc),
     fun i => Nat.mod_lt i (by omega), fun i j hi hj hij => ?_,
-    fun hcon => ?_, fun hcon => ?_, fun hcon => ?_, fun hcon => ?_, (fun _ => rfl), (fun _ => rfl), ⟨0, rfl⟩,
+    fun hcon => ?_, fun hcon => ?_, fun hcon => ?_, fun hcon => ?_, (fun _ => rfl), (fun _ => rfl),
+    fun hcon => ?_, ⟨0, rfl⟩,
     fun c => ?_, rfl⟩, rfl, rfl, ⟨0, rfl⟩⟩
   · rw [hrows] at hi
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
@@ -83,6 +84,10 @@ theorem ends_hwOkS_exists {M : CodeModel} (hE : M.elaborate = elaborateText)
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi'
     rcases hi' with rfl | rfl | rfl | rfl <;> omega
   · obtain ⟨i, hi, hi12⟩ := hcon
+    have hi' : i ∈ ([7, 3, 18, 17] : List Nat) := hrows ▸ hi
+    simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi'
+    rcases hi' with rfl | rfl | rfl | rfl <;> omega
+  · obtain ⟨i, hi, hm⟩ := hcon
     have hi' : i ∈ ([7, 3, 18, 17] : List Nat) := hrows ▸ hi
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi'
     rcases hi' with rfl | rfl | rfl | rfl <;> omega

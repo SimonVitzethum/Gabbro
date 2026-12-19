@@ -155,7 +155,7 @@ theorem backward_aux {h : Hw} {hw : S.SHw} (hhw : M0.hwOkS p0 hw)
           (fun hc2 => absurd hc2.2 (by omega))
         obtain ⟨trSeg, sMid, hrunSeg, hinvMid, ⟨tMid, htMid, hripMid7⟩, hexchSeg,
           houtSeg⟩ := segment_to_call os0_ok hhw (6 - t.rip) hinvS ht hrip6 (le_refl _)
-        have hpcMid : (midSt.ctl 0).pc = 4 := act_send_pc_p0 hf hc huA hstepA hpc0
+        have hpcMid : (midSt.ctl 0).pc = 5 := act_send_pc_p0 hf hc huA hstepA hpc0
         have hphaseMid : Phase sMid midSt :=
           ⟨tMid, htMid, Or.inr ⟨hripMid7, hpcMid⟩⟩
         obtain ⟨trRest, s1, hrunRest, hinv1, hphase1, hexchRest, houtRest⟩ :=
@@ -168,7 +168,7 @@ theorem backward_aux {h : Hw} {hw : S.SHw} (hhw : M0.hwOkS p0 hw)
           (fun hc1 => absurd hc1.1 (by omega))
         obtain ⟨sMid, hstepS, hinvMid, ⟨tMid, htMid, hripMid0⟩⟩ :=
           step_exec_jmp os0_ok hhw hinvS ht hrip7
-        have hpcMid : (midSt.ctl 0).pc = 3 := act_jump_pc_p0 hf hc huA hstepA
+        have hpcMid : (midSt.ctl 0).pc = 4 := act_jump_pc_p0 hf hc huA hstepA
         have hphaseMid : Phase sMid midSt :=
           ⟨tMid, htMid, Or.inl ⟨by omega, hpcMid⟩⟩
         obtain ⟨trRest, s1, hrunRest, hinv1, hphase1, hexchRest, houtRest⟩ :=
@@ -200,10 +200,10 @@ theorem backward_aux {h : Hw} {hw : S.SHw} (hhw : M0.hwOkS p0 hw)
         have hwhw : hw.crashes = true := hcrash.trans hcr1
         have hstepCrash : S.SStep (M0.simage p0).code os0 hw sS .crash _ :=
           SStep.crash hwhw
-        have hpcMid : (midSt.ctl 0).pc = 3 := by
+        have hpcMid : (midSt.ctl 0).pc = 4 := by
           cases hstepA with
           | env _ =>
-              show (Ctl.init (M0.code p0) 0).pc = 3
+              show (Ctl.init (M0.code p0) 0).pc = 4
               simp only [Ctl.init, p0_code_entry]
         obtain ⟨tMid, htMid, hripMid0, -⟩ := crash_thread0 hstepCrash
         have hphaseMid : Phase _ midSt :=
@@ -314,8 +314,8 @@ theorem backward_p0 {h : Hw} {es : List (Option CEv)} {u : CSys}
     obtain ⟨i, hi⟩ := List.mem_iff_getElem?.mp hst
     obtain ⟨j, -, hj, -⟩ := hAns.1 i c m (hi.trans (congrArg Option.some hEq))
     exact hnoAsk _ (List.mem_iff_getElem?.mpr ⟨j, hj⟩) c m.qid rfl
-  have hpcinit : ((M0.init p0).ctl 0).pc = 3 := by
-    show (Ctl.init (M0.code p0) 0).pc = 3
+  have hpcinit : ((M0.init p0).ctl 0).pc = 4 := by
+    show (Ctl.init (M0.code p0) 0).pc = 4
     simp only [Ctl.init, p0_code_entry]
   have hphase0 : Phase (S.SState.start os0) (M0.init p0) :=
     ⟨S.Thread.start os0.startRegs os0.startFlags, rfl, Or.inl ⟨Nat.zero_le 6, hpcinit⟩⟩

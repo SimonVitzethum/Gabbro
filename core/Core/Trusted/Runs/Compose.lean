@@ -14,9 +14,13 @@ public import Core.Trusted.Runs.Fair
   no message was delivered between the later crash and the stretch and no message for the link is in flight at the
   stretch's start (a lost message ends a stretch), the messages over every authentic link walk its session from the
   start state; a stretch after a crash of one end alone is no session stretch, since the surviving end cannot see
-  the crash. And, when the links go up a ranking (`Wiring.Ranked`), on fair runs no group of contexts waits for ever
-  after the last lost message or crash, each for a linked message from another member or a program whose receiver
-  has ended for ever (no cycle of waits).
+  the crash. And, when the links go up a ranking (`Wiring.Ranked`), on fair system runs (`SystemFair`:
+  fair per program and every buffered message delivered unless loss of that message or a crash of
+  its sender or receiver ends the duty) no group of contexts waits for ever at a point from which
+  no member crashes, no sender of an expected message crashes from its sending, and no expected
+  message (feeding a waiting context and question) is ever lost, each for a linked message from
+  another member or a program whose receiver has ended for ever (no cycle of waits; eternal
+  waiting is excused only where an awaited message was lost or one of its ends crashed).
 -/
 
 @[expose] public section
@@ -72,9 +76,11 @@ def NotLinkedRecv (w : Wiring) (k : Nat) (e : Option CEv) : Prop :=
 def only (k : Nat) (e : Option CEv) : Nat → Option CEv := fun k' => if k' = k then e else none
 
 /-- The messages in flight between the programs: each entry is a delivered-to-be message
-    `(program, context, message)` a send on a linked channel put on the wire and no step has
-    delivered, discarded or corrupted yet, in the order the sends inserted them. -/
-abbrev Buffer := List (Nat × Ctx × Msg)
+    `(sender, program, context, message)` a send on a linked channel put on the wire and no step has
+    delivered, discarded or corrupted yet, in the order the sends inserted them. The sender index
+    is part of the entry: a message's delivery duty (and its loss or an end's crash ending that
+    duty) is about this sending, as `dlv` binds an arrival to its send on B and S. -/
+abbrev Buffer := List (Nat × Nat × Ctx × Msg)
 
 /-- One step of the system of `n` programs over a buffer of in-flight linked messages: one program
     steps (its own steps, including a send on a linked channel, which puts its message into the buffer
@@ -94,28 +100,28 @@ inductive SysStep (codes : Nat → Code) (decls : Nat → Decl) (hws : Nat → H
       ((hws k).authenticLink = true → NotLinkedRecv w k e) →
       SysStep codes decls hws n w (u, buf) (only k e) (upd u k v, buf)
   | sendIns {u : Nat → CSys} {buf : Buffer} {k j : Nat} {e : Option CEv} {v : CSys} {c : Ctx} {m : Msg} :
-      k < n → CStep (codes k) (decls k) (hws k) (u k) e v → deliver (w.out k) e = some (j, c, m) →
-      SysStep codes decls hws n w (u, buf) (only k e) (upd u k v, buf ++ [(j, c, m)])
-  | deliverBuf {u : Nat → CSys} {buf buf' : Buffer} {j : Nat} {c : Ctx} {m : Msg} {v : CSys} :
-      j < n → (j, c, m) ∈ buf → buf' = buf.erase (j, c, m) →
+      k < n → j < n → CStep (codes k) (decls k) (hws k) (u k) e v → deliver (w.out k) e = some (j, c, m) →
+      SysStep codes decls hws n w (u, buf) (only k e) (upd u k v, buf ++ [(k, j, c, m)])
+  | deliverBuf {u : Nat → CSys} {buf buf' : Buffer} {k j : Nat} {c : Ctx} {m : Msg} {v : CSys} :
+      j < n → (k, j, c, m) ∈ buf → buf' = buf.erase (k, j, c, m) →
       ((hws j).authenticLink = true →
-        buf.findIdx (fun z => z.1 = j ∧ z.2.1 = c ∧ z.2.2.qid = m.qid) =
-          buf.findIdx (· = (j, c, m))) →
+        buf.findIdx (fun z => z.2.1 = j ∧ z.2.2.1 = c ∧ z.2.2.2.qid = m.qid) =
+          buf.findIdx (· = (k, j, c, m))) →
       (u j).ref.ended c = false →
       CStep (codes j) (decls j) (hws j) (u j)
         (some (.env (.recv c { m with label := (decls j).qlabel m.qid }))) v →
       SysStep codes decls hws n w (u, buf)
         (only j (some (.env (.recv c { m with label := (decls j).qlabel m.qid }))))
         (upd u j v, buf')
-  | dup {u : Nat → CSys} {buf : Buffer} {x : Nat × Ctx × Msg} :
-      x ∈ buf → (hws x.1).authenticLink = false →
+  | dup {u : Nat → CSys} {buf : Buffer} {x : Nat × Nat × Ctx × Msg} :
+      x ∈ buf → (hws x.2.1).authenticLink = false →
       SysStep codes decls hws n w (u, buf) (fun _ => none) (u, buf ++ [x])
-  | dropBuf {u : Nat → CSys} {buf buf' : Buffer} {x : Nat × Ctx × Msg} :
-      x ∈ buf → buf' = buf.erase x → (hws x.1).authenticLink = false →
+  | dropBuf {u : Nat → CSys} {buf buf' : Buffer} {x : Nat × Nat × Ctx × Msg} :
+      x ∈ buf → buf' = buf.erase x → (hws x.2.1).authenticLink = false →
       SysStep codes decls hws n w (u, buf) (fun _ => none) (u, buf')
-  | corrupt {u : Nat → CSys} {buf buf' : Buffer} {j : Nat} {c : Ctx} {m m' : Msg} {idx : Nat} :
-      buf[idx]? = some (j, c, m) → m'.qid = m.qid → m'.label = m.label →
-      (hws j).authenticLink = false → buf' = buf.set idx (j, c, m') →
+  | corrupt {u : Nat → CSys} {buf buf' : Buffer} {k j : Nat} {c : Ctx} {m m' : Msg} {idx : Nat} :
+      buf[idx]? = some (k, j, c, m) → m'.qid = m.qid → m'.label = m.label →
+      (hws j).authenticLink = false → buf' = buf.set idx (k, j, c, m') →
       SysStep codes decls hws n w (u, buf) (fun _ => none) (u, buf')
   | wait {u : Nat → CSys} {buf : Buffer} :
       SysStep codes decls hws n w (u, buf) (fun _ => none) (u, buf)
@@ -138,21 +144,68 @@ def StuckOn (w : Wiring) (code : Code) (k k' : Nat) (state : Nat → Nat → CSy
   (∀ t m, t₀ ≤ t → label t k = some (.env (.recv c m)) → ¬ w.Feeds k' k c m.qid) ∧
   ∀ t, t₀ ≤ t → ∃ t', t ≤ t' ∧ WaitsOn w code k k' (state t' k) c
 
+/-- Context `c` of program `k` waits at question `qid` for a linked message from program `k'`
+    in state `u`: `WaitsOn` with the waiting question named (the register of its `take`
+    instruction holds `qid`, and a link from `k'` feeds `qid` to `c`). -/
+def WaitsOnQ (w : Wiring) (code : Code) (k k' : Nat) (u : CSys) (c qid : Nat) : Prop :=
+  ∃ m q, u.ref.started c = true ∧ u.ref.ended c = false ∧
+    code.instr (u.ctl c).pc = some (.take m q) ∧ (u.ctl c).reg q = qid ∧
+    (newestReceived u.ref c ((u.ctl c).reg q) = none ∨
+      (u.ctl c).msg m = newestReceived u.ref c ((u.ctl c).reg q)) ∧ w.Feeds k' k c qid
+
+/-- A send at step `t` by program `k` delivering `(j, c, m)` is *expected* by waiting context
+    `(j, c)` from `t₀` on if at some step `t' ≥ t₀` that context waits (`WaitsOnQ`) at question
+    `m.qid` for a linked message from `k`. Eternal waiting is excused only through such an
+    expected send (its loss, or a crash of its sender from the sending on) or a crash of a
+    group member from `t₀` on -- never through a loss or crash elsewhere. -/
+def ExpectedSend (w : Wiring) (codes : Nat → Code) (state : Nat → (Nat → CSys) × Buffer)
+    (label : Nat → Nat → Option CEv) (t₀ t k j c : Nat) (m : Msg) : Prop :=
+  deliver (w.out k) (label t k) = some (j, c, m) ∧
+  ∃ t', t₀ ≤ t' ∧ WaitsOnQ w (codes j) j k ((state t').1 j) c m.qid
+
 /-- Step `t` of a system run loses a linked message (the environment discards a buffered one) or
     crashes a program. -/
 def Broken (w : Wiring) (n : Nat) (state : Nat → (Nat → CSys) × Buffer)
     (label : Nat → Nat → Option CEv) (t : Nat) : Prop :=
   ∃ k, k < n ∧ (label t k = some (.env .crash) ∨
-    ∃ j c m, (j, c, m) ∈ (state t).2 ∧ (state (t + 1)).2 = (state t).2.erase (j, c, m) ∧
+    ∃ kk j c m, (kk, j, c, m) ∈ (state t).2 ∧ (state (t + 1)).2 = (state t).2.erase (kk, j, c, m) ∧
       (state (t + 1)).1 = (state t).1)
 
-/-- The buffer is fair: a message in flight at `t` in a run that is broken at no step from `t` on
-    arrives at some later step (as some message of its question; the environment's corruption may
-    have changed its payload meanwhile). -/
-def BufferFair (w : Wiring) (n : Nat) (state : Nat → (Nat → CSys) × Buffer)
+/-- The buffer is fair, per message in flight and per occurrence: for the `i`-th occurrence
+    (`i < count`) of an entry `(k, j, c, m)` (sender `k`, receiving program `j`, context `c`) in
+    flight at `t`, one of the following holds: an end of this message crashes at or after `t`
+    (its sender `k` or its receiver `j`); this occurrence is lost at or after `t` (its count in
+    the buffer drops at a step with no delivery of it -- the environment discards it with
+    `dropBuf`, or corrupts its payload with `corrupt`, which loses this sending and makes the
+    corrupted entry a new message in flight from then on); or this occurrence is delivered at
+    or after `t` (a `recv` of its payload at `c` of `j` that erases exactly this entry; the
+    delivery rewrites only its label, to the receiver's declared label of its question).
+    Occurrences are discharged in order by net count: occurrence `i` is discharged once the
+    count of this entry has dropped, net of any insertions in between, to `count_t - 1 - i`
+    (two identical sendings are two duties). A crash or
+    loss of another program or message discharges nothing. -/
+def BufferFair (state : Nat → (Nat → CSys) × Buffer)
     (label : Nat → Nat → Option CEv) : Prop :=
-  ∀ t j c m, (j, c, m) ∈ (state t).2 → (∀ s, t ≤ s → ¬ Broken w n state label s) →
-    ∃ t', t ≤ t' ∧ ∃ m', label t' j = some (.env (.recv c m')) ∧ m'.qid = m.qid
+  ∀ t k j c m i, i < (state t).2.count (k, j, c, m) →
+    (∃ s, t ≤ s ∧ (label s k = some (.env .crash) ∨ label s j = some (.env .crash))) ∨
+    (∃ s, t ≤ s ∧ (state (s + 1)).2.count (k, j, c, m) < (state s).2.count (k, j, c, m) ∧
+      (¬ ∃ m', label s j = some (.env (.recv c m')) ∧ m'.qid = m.qid ∧
+        m'.payload = m.payload ∧ (state (s + 1)).2 = (state s).2.erase (k, j, c, m)) ∧
+      (state (s + 1)).2.count (k, j, c, m) ≤ (state t).2.count (k, j, c, m) - 1 - i) ∨
+    (∃ t', t ≤ t' ∧ (∃ m', label t' j = some (.env (.recv c m')) ∧ m'.qid = m.qid ∧
+      m'.payload = m.payload) ∧ (state (t' + 1)).2 = (state t').2.erase (k, j, c, m) ∧
+      (state (t' + 1)).2.count (k, j, c, m) ≤ (state t).2.count (k, j, c, m) - 1 - i)
+
+/-- A system run is fair (`SystemFair`): every program's run is fair (`FairRun` per program) and the
+    buffer is fair (`BufferFair`: every message in flight is delivered, unless its own loss or a
+    crash of its sender or receiver from its sending on ends the duty -- per message, never a
+    break elsewhere). Buffer delivery belongs to fairness: it is part
+    of what row 19 (`fair` with its bound) names as the platform's duty on real runs, not a free
+    premise beside it. -/
+def SystemFair (codes : Nat → Code) (decls : Nat → Decl) (hws : Nat → Hw) (n : Nat) (w : Wiring)
+    (state : Nat → (Nat → CSys) × Buffer) (label : Nat → Nat → Option CEv) : Prop :=
+  (∀ k, k < n → FairRun (codes k) (decls k) (hws k) (fun t => (state t).1 k)
+    (fun t => label t k)) ∧ BufferFair state label
 
 /-- The session steps a system label makes on link `l`: a send of `a` on `ch₁` (direction `false`) or
     of `b` on `ch₂` (direction `true`), with the question its sender gave. Under an authentic buffer
@@ -208,9 +261,17 @@ authentic link have crashed since the stretch before, no message was delivered b
 and the stretch, no message for the link is in flight at the stretch's start and neither end crashes
 inside it (a lost message ends a stretch, and a stretch after a crash of one end alone is none, since
 the surviving end cannot see it), the messages over the link walk its session from the start state;
-and, when the links go up a ranking, on every such fair run no group of contexts waits for ever from
-some step after the last loss or crash (`StuckOn`), each for a linked message from another member's
-program that no longer comes or whose receiving context has ended for ever; and, as in B and S,
+and, when the links go up a ranking, on every fair run (`SystemFair`) no group of contexts waits
+for ever (`StuckOn`) at a point from which no member crashes, no sender of a message feeding a
+waiting member's context and question crashes from its sending, and no such expected message is
+ever lost, each for a linked message from another member's program that no longer comes or whose
+receiving context has ended for ever (eternal waiting is excused only where an awaited message
+was lost or one of its ends crashed -- the stuck existence below says so per expected send,
+never by a break elsewhere; on A the buffer holds values, not send identities: the occurrence
+of an expected send is attributed by net count as in `BufferFair` (the first step at which the
+count of its entry falls to its threshold); copies (`dup`, `dropBuf`, `corrupt`) exist only
+where the receiver lacks `authenticLink`, so under the selected rows the attribution is exact);
+and, as in B and S,
 wherever such a group waits after the last loss or crash before a step, the run extends without a loss,
 a crash, a fault or a glitch to a synchronising step of a member. A single loss or crash ends only its
 own stretch. -/
@@ -224,19 +285,31 @@ def SystemKept (codes : Nat → Code) (decls : Nat → Decl) (hws : Nat → Hw) 
       ∀ q ts t0 t, (decls l.a).session l.ch₁ = some (q, false, ts) → t0 ≤ t →
       (t0 = 0 ∨ ∃ sa sb, sa < t0 ∧ sb < t0 ∧ label sa l.a = some (.env .crash) ∧
         label sb l.b = some (.env .crash) ∧ ∀ s, Nat.max sa sb ≤ s → s < t0 → linkStep l (label s) = []) →
-      (∀ x ∈ (state t0).2, ¬ (x.1 = l.b ∧ x.2.1 = l.c₂ ∧ x.2.2.qid = l.q₂) ∧
-        ¬ (x.1 = l.a ∧ x.2.1 = l.c₁ ∧ x.2.2.qid = l.q₁)) →
+      (∀ x ∈ (state t0).2, ¬ (x.2.1 = l.b ∧ x.2.2.1 = l.c₂ ∧ x.2.2.2.qid = l.q₂) ∧
+        ¬ (x.2.1 = l.a ∧ x.2.2.1 = l.c₁ ∧ x.2.2.2.qid = l.q₁)) →
       (∀ s, t0 ≤ s → s < t → label s l.a ≠ some (.env .crash) ∧ label s l.b ≠ some (.env .crash)) →
       walksSession ts 0 ((linkTrace l label t).drop (linkTrace l label t0).length) = true) ∧
-    (w.Ranked → (∀ k, k < n → FairRun (codes k) (decls k) (hws k) (fun t => (state t).1 k)
-        (fun t => label t k)) → BufferFair w n state label →
-      ¬ ∃ (t₀ : Nat) (g : List (Nat × Ctx)), g ≠ [] ∧ (∀ s, t₀ ≤ s → ¬ Broken w n state label s) ∧ ∀ p ∈ g,
+    (w.Ranked → SystemFair codes decls hws n w state label →
+      ¬ ∃ (t₀ : Nat) (g : List (Nat × Ctx)), g ≠ [] ∧
+        (∀ s, t₀ ≤ s → ∀ p ∈ g, label s p.1 ≠ some (.env .crash)) ∧
+        (∀ t k j c m, (∃ p ∈ g, p.1 = j ∧ p.2 = c) →
+          ExpectedSend w codes state label t₀ t k j c m →
+          (∀ s, t ≤ s → label s k ≠ some (.env .crash)) ∧
+          (∀ s, t + 1 ≤ s →
+            (state (s + 1)).2.count (k, j, c, m) ≤
+              (state (t + 1)).2.count (k, j, c, m) - 1 - (state t).2.count (k, j, c, m) →
+            (∀ s', t + 1 ≤ s' → s' < s →
+              (state (t + 1)).2.count (k, j, c, m) - 1 - (state t).2.count (k, j, c, m) <
+                (state (s' + 1)).2.count (k, j, c, m)) →
+            ∃ m', label s j = some (.env (.recv c m')) ∧ m'.qid = m.qid ∧
+              m'.payload = m.payload ∧ (state (s + 1)).2 = (state s).2.erase (k, j, c, m))) ∧
+        ∀ p ∈ g,
         (∃ p' ∈ g, StuckOn w (codes p.1) p.1 p'.1 (fun t => (state t).1) label t₀ p.2) ∨
         (∃ p', StuckOn w (codes p.1) p.1 p' (fun t => (state t).1) label t₀ p.2 ∧
           ∃ x ∈ w.out p.1, x.prog = p' ∧ ∀ t, t₀ ≤ t → ((state t).1 p').ref.ended x.dst = true)) ∧
     (w.Ranked → ∀ m t0, t0 ≤ m → (∀ s, t0 ≤ s → s < m → ¬ Broken w n state label s) →
-      (∀ s, s < m → Broken w n state label s → s < t0) → (t0 = 0 ∨ Broken w n state label (t0 - 1)) → ∀ g : List (Nat × Ctx), g ≠ []
-        →
+      (∀ s, s < m → Broken w n state label s → s < t0) → (t0 = 0 ∨ Broken w n state label (t0 - 1)) →
+        ∀ g : List (Nat × Ctx), g ≠ [] →
       (∀ p ∈ g, p.1 < n ∧ ∃ p' ∈ g, WaitsOn w (codes p.1) p.1 p'.1 ((state m).1 p.1) p.2) →
       ∃ (state' : Nat → (Nat → CSys) × Buffer) (label' : Nat → Nat → Option CEv) (m' : Nat), m ≤ m' ∧
         (∀ t, t ≤ m → state' t = state t) ∧ (∀ t, t < m → label' t = label t) ∧

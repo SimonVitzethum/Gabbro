@@ -205,7 +205,7 @@ theorem k3_s_progresses {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
                                   exact absurd rfl h6 | exact absurd rfl h7 | rfl
             have hstop : (st m).stopped os 0 t = none := by
               show (match os.stops (t.reg .rax) t.args with
-                | some j => if j = 0 then none else ((st m).threads j).map (fun u => (j, u))
+                | some j => if j = 0 then none else if decide (j ∈ List.map Prod.fst (st m).stopping) then none else ((st m).threads j).bind fun u => if u.done then none else some (j, u)
                 | none => none) = none
               have hstops_none : os.stops 1 t.args = none := by
                 cases hst : os.stops 1 t.args with
@@ -322,7 +322,7 @@ theorem k3_s_progresses {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
             simp only [sClassP0] at hclass
         | splitTrap _ _ _ _ _ _ _ _ =>
             simp only [sClassP0] at hclass
-        | outsideOffer _ _ _ _ =>
+        | outsideOffer _ _ _ _ _ =>
             simp only [sClassP0] at hclass
         | udTrap _ _ _ _ _ =>
             simp only [sClassP0] at hclass
@@ -470,7 +470,7 @@ theorem k3_s_progresses {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
       simp only [sClassP0] at hclass
   | splitTrap _ _ _ _ _ _ _ _ =>
       simp only [sClassP0] at hclass
-  | outsideOffer _ _ _ _ =>
+  | outsideOffer _ _ _ _ _ =>
       simp only [sClassP0] at hclass
   | udTrap _ _ _ _ _ =>
       simp only [sClassP0] at hclass

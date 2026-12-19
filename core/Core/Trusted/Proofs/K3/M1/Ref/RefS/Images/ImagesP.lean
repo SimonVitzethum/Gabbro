@@ -115,11 +115,11 @@ theorem ref10_setup {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p
     simp only [List.mem_cons, List.mem_singleton, List.mem_nil_iff, or_false] at hd
     rcases hd with rfl | rfl <;> cases h
   have hrowsText : rowsOfText (rText [.outside 1 0, .switch 20010 20010]) = [] := by
-    show rowsOfText (printTextOf [.outside 1 0, .switch 20010 20010] [p0Send]) = []
+    show rowsOfText (printTextOf [.outside 1 0, .switch 20010 20010] [p0Send, .stop]) = []
     rw [rowsOfText_printTextOf hprint rText_textOk (rText_ne _)]
     simp only [List.filterMap_cons, List.filterMap_nil]
   have hfaults : (Decl.ofText (rText [.outside 1 0, .switch 20010 20010])).faults = none := by
-    show (Decl.ofText (printTextOf [.outside 1 0, .switch 20010 20010] [p0Send])).faults = none
+    show (Decl.ofText (printTextOf [.outside 1 0, .switch 20010 20010] [p0Send, .stop])).faults = none
     rw [decl_faults_printTextOf hprint rText_textOk (rText_ne _)]
     simp only [List.foldl_cons, List.foldl_nil]
   have hrows : M.rowsOfS (rText [.outside 1 0, .switch 20010 20010]) = [] := by
@@ -181,7 +181,7 @@ theorem ref10_setup {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p
         simp only [h, Option.bind_some, hmem2 q hq]
   have houtside1 : (M.simage (rText [.outside 1 0, .switch 20010 20010])).decl.outside 1 = true := by
     have h1 : (Decl.ofText (rText [.outside 1 0, .switch 20010 20010])).outside 1 = true := by
-      show (Decl.ofText (printTextOf [.outside 1 0, .switch 20010 20010] [p0Send])).outside 1 = true
+      show (Decl.ofText (printTextOf [.outside 1 0, .switch 20010 20010] [p0Send, .stop])).outside 1 = true
       rw [decl_outside_printTextOf hprint rText_textOk (rText_ne _)]
       rfl
     exact h1
@@ -233,7 +233,7 @@ theorem ref10_concrete {img : S.SImage}
       have hb : ((t0.set .rbx 60).next).buf = [] := rfl
       rw [hb]
       simp only [List.length_nil]
-      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
+      omega) List.not_mem_nil
   set t1 : S.Thread := (t0.set .rbx 60).next with ht1def
   set s1 := execSucc (S.SState.start S.genericOs) 0 t1 (S.SState.start S.genericOs).mem
     with hs1def
@@ -254,13 +254,13 @@ theorem ref10_concrete {img : S.SImage}
     exact read64_zero10 60
   have hstep1 := step_load (os := S.genericOs) (hw := hw) ht1 ht1done ht1blocked
     (by rw [ht1rip]; exact hcode1)
-    (by simp only [S.Mem.encodable, decide_eq_true_eq]; exact Or.inl (by omega))
+    (by simp only [S.Mem.encodable, decide_eq_true_eq]; exact Or.inl (Nat.le_of_ble_eq_true rfl))
     (fun m hm => by
       have hb : ((t1.set .rdx (S.read64 (t1.view s1.mem) (t1.addr ⟨.rbx, 0⟩))).next).buf =
           [] := rfl
       rw [hb]
       simp only [List.length_nil]
-      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
+      omega) List.not_mem_nil
   set t2 : S.Thread :=
     (t1.set .rdx (S.read64 (t1.view s1.mem) (t1.addr ⟨.rbx, 0⟩))).next with ht2def
   set s2 := execSucc s1 0 t2 s1.mem with hs2def
@@ -310,13 +310,13 @@ theorem ref10_concrete {img : S.SImage}
       Nat.zero_mod, zero_mul, pow_zero, mul_one, Nat.add_zero]
   have hstep2 := step_load (os := S.genericOs) (hw := hw) htsu ht2done ht2blocked
     (by rw [ht2rip]; exact hcode2)
-    (by simp only [S.Mem.encodable, decide_eq_true_eq]; exact Or.inl (by omega))
+    (by simp only [S.Mem.encodable, decide_eq_true_eq]; exact Or.inl (Nat.le_of_ble_eq_true rfl))
     (fun m hm => by
       have hb : ((t2.set .rcx (S.read64 (t2.view su.mem) (t2.addr ⟨.rbx, 0⟩))).next).buf =
           [] := rfl
       rw [hb]
       simp only [List.length_nil]
-      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
+      omega) List.not_mem_nil
   set t3 : S.Thread :=
     (t2.set .rcx (S.read64 (t2.view su.mem) (t2.addr ⟨.rbx, 0⟩))).next with ht3def
   set sfin := execSucc su 0 t3 su.mem with hsfdef

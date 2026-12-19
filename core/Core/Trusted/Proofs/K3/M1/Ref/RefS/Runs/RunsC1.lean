@@ -60,11 +60,11 @@ theorem ref232_18 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     simp only [List.mem_cons, List.mem_singleton, List.mem_nil_iff, or_false] at hd
     rcases hd with rfl | rfl | rfl <;> cases h
   have hrowsText : rowsOfText (rText [.durable 0 1, .recover [.eq 0 1], .switch 10018 10018]) = [] := by
-    show rowsOfText (printTextOf [.durable 0 1, .recover [.eq 0 1], .switch 10018 10018] [p0Send]) = []
+    show rowsOfText (printTextOf [.durable 0 1, .recover [.eq 0 1], .switch 10018 10018] [p0Send, .stop]) = []
     rw [rowsOfText_printTextOf hprint rText_textOk (rText_ne _)]
     simp only [List.filterMap_cons, List.filterMap_nil]
   have hfaults : (Decl.ofText (rText [.durable 0 1, .recover [.eq 0 1], .switch 10018 10018])).faults = none := by
-    show (Decl.ofText (printTextOf [.durable 0 1, .recover [.eq 0 1], .switch 10018 10018] [p0Send])).faults = none
+    show (Decl.ofText (printTextOf [.durable 0 1, .recover [.eq 0 1], .switch 10018 10018] [p0Send, .stop])).faults = none
     rw [decl_faults_printTextOf hprint rText_textOk (rText_ne _)]
     simp only [List.foldl_cons, List.foldl_nil]
   have hrows : M.rowsOfS (rText [.durable 0 1, .recover [.eq 0 1], .switch 10018 10018]) = [] := by
@@ -91,7 +91,7 @@ theorem ref232_18 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   refine ⟨os, hw, [(S.SState.start os, .crash)], _, by rw [hacc]; exact Bool.false_ne_true,
     rText_wellFormed hprint
       (declsWF_switch_append (ds := [.durable 0 1, .recover [.eq 0 1]]) (n := 10018)
-        hprint hentry (by omega) declsWF_recoverDurable)
+        hprint hentry (Nat.le_of_ble_eq_true rfl) declsWF_recoverDurable)
       (rText_entries hprint hentry), hhw, hosOk,
     ⟨⟨_, hrun⟩, hkeep⟩, hrun, hkeep, ?_⟩
   intro hget
@@ -103,7 +103,7 @@ theorem ref232_18 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       (S.SState.start os).durable = false := by
     have h1 : (Decl.ofText (rText [.durable 0 1, .recover [.eq 0 1], .switch 10018 10018])).recover
         (fun l => S.read64 (fun _ => 0) (8 * l)) = false := by
-      show (Decl.ofText (printTextOf [.durable 0 1, .recover [.eq 0 1], .switch 10018 10018] [p0Send])).recover
+      show (Decl.ofText (printTextOf [.durable 0 1, .recover [.eq 0 1], .switch 10018 10018] [p0Send, .stop])).recover
         (fun l => S.read64 (fun _ => 0) (8 * l)) = false
       rw [decl_recover_printTextOf hprint rText_textOk (rText_ne _)]
       simp only [List.all_cons, List.all_nil, Bool.and_true]
@@ -149,11 +149,11 @@ theorem ref232_5 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     simp only [List.mem_cons, List.mem_singleton, List.mem_nil_iff, or_false] at hd
     rcases hd with rfl | rfl <;> cases h
   have hrowsText : rowsOfText (rText [.outside 1 0, .switch 10005 10005]) = [] := by
-    show rowsOfText (printTextOf [.outside 1 0, .switch 10005 10005] [p0Send]) = []
+    show rowsOfText (printTextOf [.outside 1 0, .switch 10005 10005] [p0Send, .stop]) = []
     rw [rowsOfText_printTextOf hprint rText_textOk (rText_ne _)]
     simp only [List.filterMap_cons, List.filterMap_nil]
   have hfaults : (Decl.ofText (rText [.outside 1 0, .switch 10005 10005])).faults = none := by
-    show (Decl.ofText (printTextOf [.outside 1 0, .switch 10005 10005] [p0Send])).faults = none
+    show (Decl.ofText (printTextOf [.outside 1 0, .switch 10005 10005] [p0Send, .stop])).faults = none
     rw [decl_faults_printTextOf hprint rText_textOk (rText_ne _)]
     simp only [List.foldl_cons, List.foldl_nil]
   have hrows : M.rowsOfS (rText [.outside 1 0, .switch 10005 10005]) = [] := by
@@ -180,7 +180,7 @@ theorem ref232_5 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       have hb : ((t0.set .rax 0).next).buf = [] := rfl
       rw [hb]
       simp only [List.length_nil]
-      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
+      omega) List.not_mem_nil
   set s1 := execSucc (S.SState.start S.genericOs) 0 ((t0.set .rax 0).next)
     (S.SState.start S.genericOs).mem with hs1def
   have hrun : S.SRun (M.simage (rText [.outside 1 0, .switch 10005 10005])) S.genericOs hw
@@ -195,7 +195,8 @@ theorem ref232_5 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   refine ⟨S.genericOs, hw, [(S.SState.start S.genericOs, .exec 0 0)], s1,
     by rw [hacc]; exact Bool.false_ne_true,
     rText_wellFormed hprint
-      (declsWF_switch_append (ds := [.outside 1 0]) (n := 10005) hprint hentry (by omega) declsWF_outside)
+      (declsWF_switch_append (ds := [.outside 1 0]) (n := 10005) hprint hentry (Nat.le_of_ble_eq_true rfl) 
+      declsWF_outside)
       (rText_entries hprint hentry), hhw,
     rText_osOk_generic hprint hos hdur, ⟨⟨s1, hrun⟩, hkeep⟩, hrun, hkeep, ?_⟩
   intro hget
@@ -212,7 +213,7 @@ theorem ref232_5 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     simp only [S.SOp.read, hreg0]
   have houtside1 : (M.simage (rText [.outside 1 0, .switch 10005 10005])).decl.outside 1 = true := by
     have h1 : (Decl.ofText (rText [.outside 1 0, .switch 10005 10005])).outside 1 = true := by
-      show (Decl.ofText (printTextOf [.outside 1 0, .switch 10005 10005] [p0Send])).outside 1 = true
+      show (Decl.ofText (printTextOf [.outside 1 0, .switch 10005 10005] [p0Send, .stop])).outside 1 = true
       rw [decl_outside_printTextOf hprint rText_textOk (rText_ne _)]
       rfl
     exact h1

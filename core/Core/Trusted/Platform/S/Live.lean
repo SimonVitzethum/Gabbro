@@ -128,14 +128,18 @@ def Progresses (os : Os) (hw : SHw) : Prop :=
       lb m = .crash ∨ ∃ t', (st m).threads k = some t' ∧ t'.done = true)
 
 /-- Availability on S, as A's `SharesKept` and B's `SharesKeptB`: from every reached state a thread of a
-    domain with a share of `sh` that has not exited waits at an input or can go on, within `sh` steps and
+    domain with a share of `sh` that has not exited and is not under a pending stop waits at an input or
+    can go on, within `sh` steps and
     without a crash or a fault, to an advancing step; and on an infinite run under a scheduler fair with
-    bound `b`, a thread of a domain with a share of `sh` that has not exited advances, or waits for the
-    outside, within `sh * b` steps, unless the machine crashes first. The premise asks only finitely many
+    bound `b`, a thread of a domain with a share of `sh` that has not exited and is not under a pending
+    stop advances, or waits for the outside, or spins on the outside, within `sh * b` steps, unless the
+    machine crashes first or the thread ends first (a thread signalled in the window ends at its
+    `stopNow`, which bounded fairness owes it within the bound). The premise asks only finitely many
     crashes and a fault- and glitch-free tail, on A, B and S alike: unbounded faults could keep setting
     back the word a thread waits on, so no share is promised through them. -/
 def SharesKept (os : Os) (hw : SHw) : Prop :=
   (∀ tr s k t d sh, SRun img os hw (SState.start os) tr s → Runs img os hw tr → s.threads k = some t → t.done = false →
+    k ∉ s.stopping.map Prod.fst →
     img.decl.share d = some sh → DomainAtEnd tr img k t d →
     WaitsOutside img s k ∨ ∃ tr' s' m, SRun img os hw s tr' s' ∧ Runs img os hw (tr ++ tr') ∧ tr'.length ≤ sh ∧
       (∀ e ∈ tr', e.2 ≠ .crash ∧ (∀ a v, e.2 ≠ .fault a v) ∧ ∀ k' r v, e.2 ≠ .glitch k' r v) ∧
@@ -147,16 +151,21 @@ def SharesKept (os : Os) (hw : SHw) : Prop :=
   ∀ b st lb, InfRun img os hw st lb → BoundedFair img os hw b st lb → (∃ N, ∀ m, N ≤ m → lb m ≠ .crash) →
     (∃ N, ∀ m, N ≤ m → (∀ a v, lb m ≠ .fault a v) ∧ (∀ k r v, lb m ≠ .glitch k r v)) → ∀ n k t d sh,
     (st n).threads k = some t →
-    t.done = false → img.decl.share d = some sh → DomainAt (prefixOf st lb (n + 1)) img k n d →
+    t.done = false → k ∉ (st n).stopping.map Prod.fst → img.decl.share d = some sh →
+    DomainAt (prefixOf st lb (n + 1)) img k n d →
     ∃ m, n ≤ m ∧ m < n + sh * b ∧ (Advances img os hw st lb m k ∨ WaitsOutside img (st m) k ∨
       SpinsOnOutside img os hw st lb m k ∨ lb m = .crash ∨ ∃ t', (st m).threads k = some t' ∧ t'.done = true)
 
-/-- Every thread of a run that has not exited waits for the outside or can go on, without a crash or a fault and
+/-- Every thread of a run that has not exited and is not under a pending stop waits for the outside or
+    can go on, without a crash or a fault and
     with the host keeping its contract and the outside writing only through the windows open to it, to a
     step that advances it, as A's and B's `Continues`: a thread that only spins,
-    on a window or anything else, never continues. -/
+    on a window or anything else, never continues. A thread under a pending stop is already signalled
+    to end (as a context forced out is `ended` on A and falls out of `Continues` there): it executes
+    nothing and ends at its `stopNow`, so no advance is promised for it. -/
 def Continues (os : Os) (hw : SHw) : Prop :=
   ∀ tr s k t, SRun img os hw (SState.start os) tr s → Runs img os hw tr → s.threads k = some t → t.done = false →
+    k ∉ s.stopping.map Prod.fst →
     WaitsOutside img s k ∨ ∃ tr' s' m, SRun img os hw s tr' s' ∧ Runs img os hw (tr ++ tr') ∧
       (∀ e ∈ tr', e.2 ≠ .crash ∧ (∀ a v, e.2 ≠ .fault a v) ∧ ∀ k' r v, e.2 ≠ .glitch k' r v) ∧
       (∀ jj s₀ party a v, tr'[jj]? = some (s₀, .outside party a v) →
