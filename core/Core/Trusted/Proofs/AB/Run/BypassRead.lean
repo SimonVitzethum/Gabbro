@@ -122,7 +122,7 @@ theorem bypassAt_lt (x : Execution) : ∀ n, ∀ p ∈ x.bypassAt n, p.2.2.1 < n
             | _ =>
               simp only [hu] at hq
               exact Nat.lt_succ_of_lt (ih q hq)) p hp
-      | _ => exact Nat.lt_succ_of_lt (ih p hp)
+      | _ => cases e <;> simp only [hev] at hp <;> exact Nat.lt_succ_of_lt (ih p hp)
 
 /-- A's entry for an update made at step `j`, as B reads it: the value is the word at `j`. -/
 abbrev entryOf (dom : Ctx → Domain) (dR : Option (Nat × Nat)) (run : Run) (p : Ctx × Nat × Nat × Bool) :
