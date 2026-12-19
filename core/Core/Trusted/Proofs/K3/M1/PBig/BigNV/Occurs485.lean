@@ -49,7 +49,7 @@ theorem k3m1_nv485_big_alloc {M : CodeModel} (hM : M.elaborate = elaborateText)
         (by omega)
     have hle1 : (2 * L.length + 2) * 512 ≤ 36 * 512 :=
       Nat.mul_le_mul hlen22 (le_refl 512)
-    have hle2 : (34 : Nat) * 512 ≤ 64 * 512 :=
+    have hle2 : (36 : Nat) * 512 ≤ 64 * 512 :=
       Nat.mul_le_mul (Nat.le_of_ble_eq_true rfl) (le_refl 512)
     have hle3 : (64 : Nat) * 512 ≤ 2 ^ 64 := by
       rw [show (64 : Nat) * 512 = 2 ^ 15 from rfl]
@@ -58,7 +58,9 @@ theorem k3m1_nv485_big_alloc {M : CodeModel} (hM : M.elaborate = elaborateText)
     exact le_trans hle1 (le_trans hle2 hle3)
   obtain ⟨base, hbaseAlign, hbaseDisj, hbaseFreed, hbaseBound, -⟩ :=
     allocBasis_exists (pw := h.pageWords) (L := L) hnd hliveL hszL hfit hu.durRegion
-  have hpos : 0 < ((u.ctl 0).atJoin (M.code p_big)).reg 0 := by omega
+  have hpos : 0 < ((u.ctl 0).atJoin (M.code p_big)).reg 0 := by
+    rw [hreg]
+    exact Nat.le_of_ble_eq_true rfl
   have halign : 0 < ((u.ctl 0).atJoin (M.code p_big)).reg 0 →
       ((u.ctl 0).atJoin (M.code p_big)).reg 0 % h.pageWords = 0 →
       base % h.pageWords = 0 := by

@@ -195,7 +195,7 @@ theorem r433_hwOkS_exists {M : CodeModel} (hE : M.elaborate = elaborateText)
     simp only [hne0, hne1, hne2, hne3, hne4, ↓reduceIte]
   refine ⟨hw, ⟨h, fun i hi => ?_, hplat, rfl, rfl, rfl, ?_, rfl, (fun hc => by cases hc),
     (fun hc => by cases hc), (fun hc => by cases hc),
-    fun i => Nat.mod_lt i (by omega), fun i j hi hj hij => ?_,
+    fun i => Nat.mod_lt i (Nat.le_of_ble_eq_true rfl), fun i j hi hj hij => ?_,
     fun hcon => ?_, fun hcon => ?_, fun hcon => ?_, fun hcon => ?_, (fun _ => rfl),
     fun hcon => ?_, fun hcon => ?_, ⟨0, rfl⟩,
     fun c => ?_, rfl⟩, rfl, rfl, ⟨0, rfl⟩⟩
@@ -208,19 +208,20 @@ theorem r433_hwOkS_exists {M : CodeModel} (hE : M.elaborate = elaborateText)
     rw [hpage]
   · have hi5 : i < 5 := by
       by_contra hcon
-      rw [hcode5 i (by omega)] at hi
+      rw [hcode5 i (Nat.le_of_not_lt hcon)] at hi
       cases hi
     have hj5 : j < 5 := by
       by_contra hcon
-      rw [hcode5 j (by omega)] at hj
+      rw [hcode5 j (Nat.le_of_not_lt hcon)] at hj
       cases hj
     show i % 2 ^ 32 < j % 2 ^ 32
-    rw [Nat.mod_eq_of_lt (by omega : i < 2 ^ 32), Nat.mod_eq_of_lt (by omega : j < 2 ^ 32)]
-    omega
+    rw [Nat.mod_eq_of_lt (Nat.lt_of_lt_of_le hi5 (Nat.le_of_ble_eq_true rfl)),
+      Nat.mod_eq_of_lt (Nat.lt_of_lt_of_le hj5 (Nat.le_of_ble_eq_true rfl))]
+    exact hij
   · obtain ⟨i, hi, hi5⟩ := hcon
     rw [hrows] at hi
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-    omega
+    rcases hi with rfl | rfl <;> omega
   · obtain ⟨i, hi, hi10⟩ := hcon
     rw [hrows] at hi
   · obtain ⟨i, hi, hi15⟩ := hcon
@@ -230,7 +231,7 @@ theorem r433_hwOkS_exists {M : CodeModel} (hE : M.elaborate = elaborateText)
   · obtain ⟨i, hi, hi18⟩ := hcon
     rw [hrows] at hi
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-    omega
+    rcases hi with rfl | rfl <;> omega
   · obtain ⟨i, hi, hi20⟩ := hcon
     rw [hrows] at hi
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
@@ -242,6 +243,6 @@ theorem r433_hwOkS_exists {M : CodeModel} (hE : M.elaborate = elaborateText)
       obtain ⟨i, hi, hi0, -⟩ := hcon
       rw [hrows] at hi
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-      omega
+      rcases hi with rfl | rfl <;> omega
 
 end Gabbro.Core.Goal.M1
