@@ -85,7 +85,7 @@ theorem sessStep_send_buffered {M : CodeModel} {hs : Nat → Hw}
       cases hdelq
     · simp only [only, hkk, ↓reduceIte] at he
       cases he
-  case sendIns kk jj e0 v0 c m _ _ _ _ hdel =>
+  case sendIns kk jj e0 v0 c m _ _ _ hdel =>
     by_cases hkk : q = kk
     · subst hkk
       simp only [only, ↓reduceIte] at he hdelq
@@ -368,9 +368,9 @@ theorem k3m1_sess_sysStuck {M : CodeModel} (hE : M.elaborate = elaborateText)
       · rcases hlabcr with hlab | hlab
         · exact (hcrash s (le_trans hm hs) hlab).elim
         · exact (hcrashFree s (le_trans hm hs) p hp hlab).elim
-      · obtain ⟨mm'', hrec', hqid', -, herase⟩ := hnotLost m p'.1 p.1 0 ⟨0, 0, vv⟩ s hm
+      · obtain ⟨mm'', hrec', hqid', hpay', herase⟩ := hnotLost m p'.1 p.1 0 ⟨0, 0, vv⟩ s hm
           ⟨p, hp, rfl⟩ hdelm hs hdrop
-        exact (hnotdeliv ⟨mm'', hrec', hqid', herase⟩).elim
+        exact (hnotdeliv ⟨mm'', hrec', hqid', hpay', herase⟩).elim
       · obtain ⟨mm', hrec', hqid', hpay'⟩ := hdeliv
         exact ⟨t', ht'm, mm', hrec', hqid', hpay'⟩
     have hmem : (⟨0, p.1, 0, 0⟩ : Wire) ∈ sessWiring.out p'.1 := by
