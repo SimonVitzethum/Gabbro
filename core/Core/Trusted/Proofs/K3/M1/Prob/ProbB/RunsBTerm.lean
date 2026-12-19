@@ -141,7 +141,7 @@ theorem termInv_init {C : Code} {c : Ctx} (hentry : C.entry c = 7) :
     an answer to it, a transient run of it at a body address, its end, or a crash. -/
 def termAllowedEv (c : Ctx) (e : Ev) : Prop :=
   e = .ask c 0 ∨ (∃ d rd, e = .tick c d rd) ∨ (∃ cell w, e = .touch c cell w) ∨
-  (∃ m shp, e = .recv c m) ∨ e = .crash ∨ e = .endCtx c shp ∨
+  (∃ m, e = .recv c m) ∨ e = .crash ∨ (∃ shp, e = .endCtx c shp) ∨
   ∃ pc n cell w sc ds, e = .spec c pc n cell w sc ds ∧ pc ≤ 17
 
 /-- Ten is below a word. -/
