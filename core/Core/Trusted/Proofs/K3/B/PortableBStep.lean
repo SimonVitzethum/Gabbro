@@ -65,7 +65,7 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
           · exact h2
           · rw [hown] at h1
             cases h1
-        have hpcTu : tu.pc = 4 := by rw [hpc, hpcx]
+        have hpcTu : tu.pc = 5 := by rw [hpc, hpcx]
         have hinstrTu : (M0.code p0).instr tu.pc = some (.jump 4) := by
           rw [hpcTu, p0_code_instr]
           simp only [show ¬ ((5 : Nat) = 4) by omega, ↓reduceIte]
