@@ -51,11 +51,11 @@ theorem f1_reached_inv {M : CodeModel} {p : String} {K Ls Ch : Nat}
       intro ws hws
       cases hws
     have hstep := hvalid hist0 d hreach hd0
-    rw [f1_withDraw hrandom] at hstep
+    rw [Gabbro.Core.Goal.M1.ProbFresh.withDrawF_true, f1_withDraw hrandom] at hstep
     have hlast : lastState (M.init p) (hist0 ++ [A hist0]) = (A hist0).2 := by
       simp only [lastState, List.getLast?_append, List.getLast?_singleton, Option.some_or,
         Option.map_some, Option.getD_some]
-    simp only [f1_randomDraw_none hrandom, Option.map_none]
+    simp only [Gabbro.Core.Goal.M1.ProbFresh.rndF_true, f1_randomDraw_none hrandom, Option.map_none]
     rw [hlast]
     rcases hstep with hstep | ⟨-, hstate⟩
     · exact (cstep_f1_class hF.cases hF.entry hF.outside hc ih hstep).1
