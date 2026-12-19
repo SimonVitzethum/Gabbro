@@ -79,10 +79,10 @@ theorem hb_of_mine {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
 every register write masks to 64 bits. -/
 theorem exec_reg_lt {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List (Ctx × Nat)}
     {ins : Instr} {r : Option Step} {l' : Ctl} (hx : Exec hw s c l d tl ins r l')
-    (h : ∀ q, l.reg q < 2 ^ 64) : ∀ q, l'.reg q < 2 ^ 64 := by
+    (h : ∀ q, l.reg q < 2 ^ 64) (hword : ∀ x, s.word x < 2 ^ 64) : ∀ q, l'.reg q < 2 ^ 64 := by
   cases hx <;> intro q <;> have hq := h q <;>
     simp only [Ctl.set, Ctl.setRel, Ctl.next, Ctl.branched, Ctl.withCap, Ctl.withCapLab,
-      Ctl.cleared, upd] <;> split <;> omega
+      Ctl.cleared, upd] <;> try split <;> first | omega | exact hword _
 
 /-- An instruction step from a state whose words are below `2 ^ 64`, with registers below
 `2 ^ 64`, writes no word at or above `2 ^ 64`: the only word write takes a register value. -/
@@ -91,7 +91,8 @@ theorem exec_word_lt {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : L
     (hword : ∀ x, s.word x < 2 ^ 64) (hreg : ∀ q, l.reg q < 2 ^ 64) :
     ∀ x, (applyOpt s r).word x < 2 ^ 64 := by
   cases hx <;> intro x <;> have hw1 := hword x <;>
-    simp only [applyOpt, Step.apply] <;> split <;> first | omega | exact hreg _ | exact Nat.mod_lt _ (by omega)
+    try simp only [applyOpt, Step.apply] <;> try split <;>
+    first | omega | exact hreg _ | exact Nat.mod_lt _ (by omega)
 
 /-- One code step keeps registers and words below `2 ^ 64`, unless it emits a restore or an
 undeclared write (both excluded): register writes mask to 64 bits, word writes take a register
@@ -108,7 +109,7 @@ theorem cstep_bounds {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {e : Opt
     · by_cases hcc : c' = c
       · subst hcc
         simp only [upd, if_pos rfl]
-        exact exec_reg_lt hx (fun q => hreg c q) q
+        exact exec_reg_lt hx (fun q => hreg c q) hword q
       · simp only [upd, if_neg hcc]
         exact hreg c' q
     · exact exec_word_lt hx hword (fun q => hreg c q) x
