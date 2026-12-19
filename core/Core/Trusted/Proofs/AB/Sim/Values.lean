@@ -64,6 +64,10 @@ theorem shownUpdate_vis {s : State} {evs pre : List Ev} {τ : Nat} (hvis : VisIn
         e.kind.writes = true ∧ e.loc = addr ∧ e.value = s.word addr ∧ w < i ∧
         (∀ w' h' e', w < w' → w' < i → evs[w']? = some (.devWrite h' e') →
           e'.kind.writes = true → e'.loc ≠ addr)) ∨
+      (∃ c base size gen owner label kind purpose dur ly shp content,
+        evs[i]? = some (.allocFresh c base size gen owner label kind purpose dur ly shp content) ∧
+        base ≤ addr ∧ addr < base + size ∧ content addr = s.word addr) ∨
+      (∃ l, (Execution.ofList evs domB dR).ResetsAt i l ∧ s.word addr = 0) ∨
       evs[i]? = some (.fault addr (s.word addr))) := by
   have hword := hvis.word addr
   rw [hv] at hword
@@ -80,14 +84,11 @@ theorem shownUpdate_vis {s : State} {evs pre : List Ev} {τ : Nat} (hvis : VisIn
   cases hev : pre[i]? with
   | none =>
     have h1 : effIn s.durRegion pre addr i = false := by
-      unfold effIn drainedAt
-      rw [hev]
-      rfl
+      simp only [effIn, updatesIn, drainedAt, hev, setsIn, zeroesIn, faultsIn, Bool.false_or, Bool.false_and]
     rw [h1] at hP
     cases hP.1
   | some x =>
-    unfold effIn at hP
-    rw [hev] at hP hx
+    rw [hev] at hx
     rw [hword]
     have hE := hP.1
     unfold effIn at hE
@@ -97,7 +98,8 @@ theorem shownUpdate_vis {s : State} {evs pre : List Ev} {τ : Nat} (hvis : VisIn
     rcases h1 with hup | hdrain
     · cases x with
       | access h e a d =>
-        have hU : (e.kind.writes && decide (e.loc = addr)) = true := hup
+        have hU : (e.kind.writes && decide (e.loc = addr)) = true := by
+          simpa only [updatesIn, hev] using hup
         rw [Bool.and_eq_true, decide_eq_true_eq] at hU
         exact Or.inl ⟨h, e, a, d, hx.symm, hU.1, hU.2, by simp only [valueIn, hev]⟩
       | alloc c base size gen owner label kind purpose dur ly shp =>
@@ -106,17 +108,61 @@ theorem shownUpdate_vis {s : State} {evs pre : List Ev} {τ : Nat} (hvis : VisIn
       | erase c h => exact Or.inr (Or.inl ⟨Or.inr ⟨c, h, hx.symm⟩, by simp only [valueIn, hev]⟩)
       | fault l v =>
         have hl : l = addr := by
-          have h1 := hup
-          change (false || decide (l = addr)) = true at h1
+          have h1 : (false || decide (l = addr)) = true := by
+            simpa only [updatesIn, hev, setsIn, zeroesIn, faultsIn] using hup
           rw [Bool.false_or, decide_eq_true_eq] at h1
           exact h1
         subst hl
-        refine Or.inr (Or.inr (Or.inr ?_))
+        refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ?_))))
         simp only [valueIn, hev]
         exact hx.symm
+      | allocFresh c base size gen owner label kind purpose dur ly shp content =>
+        have hU : (decide (base ≤ addr) && decide (addr < base + size)) = true := by
+          simpa only [updatesIn, hev, setsIn, zeroesIn, faultsIn, Bool.or_false] using hup
+        rw [Bool.and_eq_true, decide_eq_true_eq, decide_eq_true_eq] at hU
+        refine Or.inr (Or.inr (Or.inr (Or.inl ⟨c, base, size, gen, owner, label, kind, purpose, dur, ly, shp,
+          content, hx.symm, hU.1, hU.2, ?_⟩)))
+        simp only [valueIn, hev]
+      | resetDev d =>
+        have hz : zeroesIn pre addr i = true := by
+          simpa only [updatesIn, hev, setsIn, faultsIn, Bool.or_false] using hup
+        unfold zeroesIn at hz
+        rw [hev] at hz
+        obtain ⟨b, hbmem, hb⟩ := List.any_eq_true.mp hz
+        have hb1 : b ≤ addr := by
+          have hmem := List.mem_range.mp hbmem
+          omega
+        cases hlast : lastCreationAt pre b i with
+        | none =>
+          rw [hlast] at hb
+          cases hb
+        | some p =>
+          obtain ⟨c', sz'⟩ := p
+          have hb' : decide (c' = d) && decide (addr < b + sz') = true := by
+            rw [hlast] at hb
+            exact hb
+          simp only [Bool.and_eq_true, decide_eq_true_eq] at hb'
+          obtain ⟨a, hau, _, hcreation, hno⟩ := lastCreationAt_spec hlast
+          refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨addr, ?_, by simp only [valueIn, hev]⟩))))
+          rcases hcreation with ⟨g', o', l', k', p', d', y', q', hea⟩ |
+            ⟨g', o', l', k', p', d', y', q', cv', hea⟩
+          · exact ⟨d, a, c', b, sz', g', o', l', k', p', hx.symm, hb'.1, hb1, hb'.2,
+              Or.inl ⟨d', y', q', (hpre a (by omega)).trans hea⟩, hau,
+              fun a' c'' s'' g'' o'' l'' k'' p'' d'' y'' q'' h1 h2 =>
+                ⟨fun hev' => (hno a' h1 h2 c'' s'' g'' o'' l'' k'' p'' d'' y'' q'').1
+                    ((hpre a' (by omega)).trans hev'),
+                 fun content' hev' => (hno a' h1 h2 c'' s'' g'' o'' l'' k'' p'' d'' y'' q'').2
+                    content' ((hpre a' (by omega)).trans hev')⟩⟩
+          · exact ⟨d, a, c', b, sz', g', o', l', k', p', hx.symm, hb'.1, hb1, hb'.2,
+              Or.inr ⟨d', y', q', cv', (hpre a (by omega)).trans hea⟩, hau,
+              fun a' c'' s'' g'' o'' l'' k'' p'' d'' y'' q'' h1 h2 =>
+                ⟨fun hev' => (hno a' h1 h2 c'' s'' g'' o'' l'' k'' p'' d'' y'' q'').1
+                    ((hpre a' (by omega)).trans hev'),
+                 fun content' hev' => (hno a' h1 h2 c'' s'' g'' o'' l'' k'' p'' d'' y'' q'').2
+                    content' ((hpre a' (by omega)).trans hev')⟩⟩
       | _ =>
         have h1 := hup
-        cases h1
+        simp only [updatesIn, hev, setsIn, zeroesIn, faultsIn, Bool.false_or, Bool.false_eq_true] at h1
     · unfold drainedAt at hdrain
       rw [hev] at hdrain
       cases x with
