@@ -63,7 +63,7 @@ theorem elapsed_after (s : State) (run : Run) (d : Domain)
     exact Nat.le_add_right _ _
   | cons r rest ih =>
     intro hres
-    have h1 := ih (fun snap hmem => hres snap (List.mem_cons_of_mem r hmem)) (r.apply s)
+    have h1 := ih (r.apply s) (fun snap hmem => hres snap (List.mem_cons_of_mem r hmem))
     have h2 := elapsed_step s r d (fun snap heq => hres snap (heq ▸ List.mem_cons_self))
     simp only [List.map_cons, List.sum_cons]
     exact Nat.le_trans h1 (by omega)
@@ -94,7 +94,7 @@ theorem archElapsed_after (s : State) (run : Run) (d : Domain)
     exact Nat.le_add_right _ _
   | cons r rest ih =>
     intro hres
-    have h1 := ih (fun snap hmem => hres snap (List.mem_cons_of_mem r hmem)) (r.apply s)
+    have h1 := ih (r.apply s) (fun snap hmem => hres snap (List.mem_cons_of_mem r hmem))
     have h2 := archElapsed_step s r d (fun snap heq => hres snap (heq ▸ List.mem_cons_self))
     simp only [List.map_cons, List.sum_cons]
     exact Nat.le_trans h1 (by omega)
@@ -140,7 +140,7 @@ theorem durRegion_after (s : State) (run : Run) (hres : ∀ snap : Snap, .restor
   | cons r rest ih =>
     intro hres
     show ((Step.apply s r).after rest).durRegion = s.durRegion
-    rw [ih (fun snap hmem => hres snap (List.mem_cons_of_mem r hmem))]
+    rw [ih (Step.apply s r) (fun snap hmem => hres snap (List.mem_cons_of_mem r hmem))]
     cases r with
     | restore snap => exact absurd (List.mem_cons_self) (hres snap)
     | _ => rfl
@@ -242,10 +242,13 @@ theorem allocRun_memorySafe : MemorySafe (State.empty fun _ => 0) allocRun := by
   unfold MemorySafe allocRun
   exact allSteps_step ⟨fun _ _ h => (by cases h), fun _ h => (by cases h),
     fun h => (by cases h), by omega, by show (1 : Nat) + 1 ≤ 2 ^ 64; omega, oneWordLayout_pos,
-    fun _ _ hd => (by first | cases hd | (rw [durRegion_after _ _
-      (fun snap hmem => by
-        simp only [allocRun, List.mem_cons, List.not_mem_nil, or_false, reduceCtorEq] at hmem)] at hd;
-      cases hd))⟩
+    fun _ _ hd => (by
+      first
+        | cases hd
+        | (have hres : ∀ snap : Snap, .restore snap ∉ allocRun := fun snap hmem => by
+            simp only [allocRun, List.mem_cons, List.not_mem_nil, or_false, reduceCtorEq] at hmem
+          rw [durRegion_after _ _ hres] at hd
+          cases hd))⟩
     (allSteps_done _)
 
 theorem allocRun_crypto : CryptoHygienic (State.empty fun _ => 0) allocRun := by

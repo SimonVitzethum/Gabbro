@@ -49,10 +49,13 @@ theorem secretRun_memorySafe : MemorySafe (State.empty fun _ => 0) secretRun := 
   unfold MemorySafe secretRun
   exact allSteps_step ⟨fun _ _ h => (by cases h), fun _ h => (by cases h), fun h => (by cases h), by omega,
     by show (1 : Nat) + 1 ≤ 2 ^ 64; omega, secretLayout_pos,
-    fun _ _ hd => (by first | cases hd | (rw [durRegion_after _ _
-      (fun snap hmem => by
-        simp only [secretRun, List.mem_cons, List.not_mem_nil, or_false, reduceCtorEq] at hmem)] at hd;
-      cases hd))⟩
+    fun _ _ hd => (by
+      first
+        | cases hd
+        | (have hres : ∀ snap : Snap, .restore snap ∉ secretRun := fun snap hmem => by
+            simp only [secretRun, List.mem_cons, List.not_mem_nil, or_false, reduceCtorEq] at hmem
+          rw [durRegion_after _ _ hres] at hd
+          cases hd))⟩
     (allSteps_step ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, by show (1 : Nat) < 2 ^ 64; omega, _, rfl, Nat.le_refl _, Nat.lt_succ_self _, fun _ => rfl,
       rfl, fun _ => rfl, Nat.le_refl 1⟩
     (allSteps_step ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, rfl⟩
