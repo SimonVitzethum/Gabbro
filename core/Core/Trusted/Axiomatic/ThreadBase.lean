@@ -266,7 +266,7 @@ theorem lastCreationAt_spec {evs : List Ev} {b u c size : Nat}
     by_cases hu0 : u = 0
     · subst hu0
       simp only [lastCreationAt] at h
-      exact ⟨0, by omega, h, (fun i h1 h2 => absurd h2 (by omega))⟩
+      exact ⟨0, by omega, h, fun i h1 h2 => by omega⟩
     · simp only [lastCreationAt] at h
       cases hev : evs[u]? with
       | none =>
@@ -276,8 +276,8 @@ theorem lastCreationAt_spec {evs : List Ev} {b u c size : Nat}
         intro c' sz' g' o' l' k' p' d' y' q'
         by_cases hiu : i = u
         · subst hiu
-          exact ⟨(fun heq => by rw [hev] at heq; cases heq <;> exact hb rfl),
-            (fun content heq => by rw [hev] at heq; cases heq <;> exact hb rfl)⟩
+          exact ⟨(fun heq => by rw [hev] at heq; cases heq),
+            (fun content heq => by rw [hev] at heq; cases heq)⟩
         · exact hno i h1 (by omega) c' sz' g' o' l' k' p' d' y' q'
       | some e =>
         cases e with
@@ -285,7 +285,7 @@ theorem lastCreationAt_spec {evs : List Ev} {b u c size : Nat}
           by_cases hb : b' = b
           · simp only [hev, hb, ↓reduceIte, Option.some.injEq, Prod.mk.injEq] at h
             obtain ⟨rfl, rfl⟩ := h
-            refine ⟨u, by omega, ?_, (fun i h1 h2 => absurd h2 (by omega))⟩
+            refine ⟨u, by omega, ?_, fun i h1 h2 => by omega⟩
             simp only [lastCreationAt, hev]
             rw [if_pos hb]
           · simp only [hev, hb, ↓reduceIte] at h
@@ -294,14 +294,14 @@ theorem lastCreationAt_spec {evs : List Ev} {b u c size : Nat}
             intro c'' sz'' g'' o'' l'' k'' p'' d'' y'' q''
             by_cases hiu : i = u
             · subst hiu
-              exact ⟨(fun heq => by rw [hev] at heq; cases heq <;> exact hb rfl),
-                (fun content heq => by rw [hev] at heq; cases heq <;> exact hb rfl)⟩
+              exact ⟨(fun heq => by rw [hev] at heq; cases heq),
+                (fun content heq => by rw [hev] at heq; cases heq)⟩
             · exact hno i h1 (by omega) c'' sz'' g'' o'' l'' k'' p'' d'' y'' q''
         | allocFresh c' b' sz' g' o' l' k' p' d' y' q' content =>
           by_cases hb : b' = b
           · simp only [hev, hb, ↓reduceIte, Option.some.injEq, Prod.mk.injEq] at h
             obtain ⟨rfl, rfl⟩ := h
-            refine ⟨u, by omega, ?_, (fun i h1 h2 => absurd h2 (by omega))⟩
+            refine ⟨u, by omega, ?_, fun i h1 h2 => by omega⟩
             simp only [lastCreationAt, hev]
             rw [if_pos hb]
           · simp only [hev, hb, ↓reduceIte] at h
@@ -310,8 +310,8 @@ theorem lastCreationAt_spec {evs : List Ev} {b u c size : Nat}
             intro c'' sz'' g'' o'' l'' k'' p'' d'' y'' q''
             by_cases hiu : i = u
             · subst hiu
-              exact ⟨(fun heq => by rw [hev] at heq; cases heq <;> exact hb rfl),
-                (fun content2 heq => by rw [hev] at heq; cases heq <;> exact hb rfl)⟩
+              exact ⟨fun heq => by rw [hev] at heq; cases heq,
+                fun content2 heq => by rw [hev] at heq; cases heq⟩
             · exact hno i h1 (by omega) c'' sz'' g'' o'' l'' k'' p'' d'' y'' q''
         | _ =>
           simp only [hev] at h
@@ -320,8 +320,8 @@ theorem lastCreationAt_spec {evs : List Ev} {b u c size : Nat}
           intro c'' sz'' g'' o'' l'' k'' p'' d'' y'' q''
           by_cases hiu : i = u
           · subst hiu
-            exact ⟨(fun heq => by rw [hev] at heq; cases heq <;> exact hb rfl),
-              (fun content heq => by rw [hev] at heq; cases heq <;> exact hb rfl)⟩
+            exact ⟨(fun heq => by rw [hev] at heq; cases heq),
+              (fun content heq => by rw [hev] at heq; cases heq)⟩
           · exact hno i h1 (by omega) c'' sz'' g'' o'' l'' k'' p'' d'' y'' q''
 
 /-- The partial reset at `u` of device `d` zeroes the word `l`: some base `b ≤ l` whose last creation
@@ -391,6 +391,17 @@ def lastKeyAt (evs : List Ev) (b u : Nat) : Option (Nat × Nat × CellKind) :=
 def keyFlowsInto : Option (Nat × Nat × CellKind) → Option (Nat × Nat × CellKind) → Bool
   | some a, some b => decide (Flows a.1 b.1) && decide (a.2 = b.2) && decide (a.2.2 = b.2.2)
   | _, _ => false
+/-- The event at `u` creates the cell of the durable region `dur` again and keeps its contents, as A does
+    (`State.keeps`): it creates the region, and the last cell created at its base before it has the same owner
+    and kind and a label that flows into its label. -/
+def keepsIn (dur : Option (Nat × Nat)) (evs : List Ev) (u : Nat) : Bool :=
+  match dur with
+  | some (b, n) => allocAt b evs[u]? && decide (allocExtent evs[u]? = some n) &&
+      keyFlowsInto (lastKeyAt evs b u) (allocKey evs[u]?)
+  | none => false
+/-- The B index of the update a read of the word `l` reads from after the events read so far: the latest
+    update of `l` that still holds, skipping a creation of the durable cell that keeps its contents (under the
+    durable region `dur`); none when there is none and the word holds zero. -/
 /-- `keepsIn` at `u` reads only the first `u + 1` events. -/
 theorem keepsIn_take_succ (dR : Option (Nat × Nat)) (evs : List Ev) (u : Nat) :
     keepsIn dR evs u = keepsIn dR (evs.take (u + 1)) u := by
@@ -435,9 +446,6 @@ def drainedAt (evs : List Ev) (l : Nat) (u : Nat) : Bool :=
       | _ => false
   | _ => false
 /-- The update a read of `l` reads from: a queued device write counts only once drained. -/
-/-- The B index of the update a read of the word `l` reads from after the events read so far: the latest
-    update of `l` that still holds, skipping a creation of the durable cell that keeps its contents (under the
-    durable region `dur`); none when there is none and the word holds zero. -/
 def visibleUpdate (dur : Option (Nat × Nat)) (evs : List Ev) (l : Nat) : Option Nat :=
   (List.range evs.length).reverse.find? fun u =>
     (updatesIn evs l u || drainedAt evs l u) && !keepsIn dur evs u && survivesIn evs l u
