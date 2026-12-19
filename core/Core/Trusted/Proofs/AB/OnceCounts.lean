@@ -354,7 +354,7 @@ theorem counts_agree {dom : Ctx → Domain} {run : Run} (c : Ctx) (q : Nat) :
         · have hstepR : (readX dom dR run).recvCount (j + 1) c q =
               (readX dom dR run).recvCount j c q + (if c' == c && m.qid == q then 1 else 0) := by
             rw [recvCount_succ_eq hCBiffAll]
-            simp only [hevj, decide_eq_false hncj, Bool.not_false, Bool.and_true]
+            simp only [hevj, toMessage, decide_eq_false hncj, Bool.not_false, Bool.and_true]
           have hstepR' : (((State.empty dom dR).after (run.take (j + 1))).received).countP
                 (fun p => p.1 == c && p.2.qid == q) =
               (((State.empty dom dR).after (run.take j)).received).countP
