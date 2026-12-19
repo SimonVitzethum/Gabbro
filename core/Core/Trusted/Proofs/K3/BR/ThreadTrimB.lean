@@ -215,11 +215,11 @@ theorem thread_trim_head {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) :
                 subst hp
                 exact absurd htk' (by decide)
               | emit hown' hins' hem' hdm' hsub' =>
-                simp only [reduceCtorEq] at hown'
+                exact absurd hown' (by decide)
               | silent hown' hins' hs' hdm' hsub' =>
-                simp only [reduceCtorEq] at hown'
+                exact absurd hown' (by decide)
               | spec hown' hdom' hpcEq' hn' htr' hsub' =>
-                simp only [reduceCtorEq] at hown'
+                exact absurd hown' (by decide)
               | answer hsub' =>
                 rename_i ii mm evv
                 have hni : ii = nextIndex x evs := rfl
@@ -304,11 +304,11 @@ theorem thread_trim_head {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) :
               | tick hown' htk' hu' hsub' => exact List.mem_cons_self
               | touch hown' htk' hsub' => cases htk'
               | emit hown' hins' hem' hdm' hsub' =>
-                simp only [reduceCtorEq] at hown'
+                exact absurd hown' (by decide)
               | silent hown' hins' hs' hdm' hsub' =>
-                simp only [reduceCtorEq] at hown'
+                exact absurd hown' (by decide)
               | spec hown' hdom' hpcEq' hn' htr' hsub' =>
-                simp only [reduceCtorEq] at hown'
+                exact absurd hown' (by decide)
               | answer hsub' =>
                 rename_i ii mm evv
                 exfalso
@@ -364,11 +364,11 @@ theorem thread_trim_head {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) :
                 rfl
               | touch hown' htk' hsub' => cases htk'
               | emit hown' hins' hem' hdm' hsub' =>
-                simp only [reduceCtorEq] at hown'
+                exact absurd hown' (by decide)
               | silent hown' hins' hs' hdm' hsub' =>
-                simp only [reduceCtorEq] at hown'
+                exact absurd hown' (by decide)
               | spec hown' hdom' hpcEq' hn' htr' hsub' =>
-                simp only [reduceCtorEq] at hown'
+                exact absurd hown' (by decide)
               | answer hsub' =>
                 rename_i ii mm evv
                 exfalso
