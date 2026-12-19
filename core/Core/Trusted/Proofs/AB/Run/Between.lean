@@ -25,7 +25,7 @@ theorem emitted_block {code : Code} {decl : Decl} {hw : Hw} :
       (∃ c d _rd, r = .tick c d _rd ∧ ∃ cl w, (emitted CEv.emit es)[i + 1]? = some (.touch c cl w)) ∨
       (∃ c cl w, r = .touch c cl w) ∨ (∃ c pc n cl w sc ds, r = .spec c pc n cl w sc ds) ∨ (∃ cl w, r = .noise cl w) ∨
       (∃ c pc rg v cap, r = .glitch c pc rg v cap) ∨ (∃ s, OutsideStep decl hw hw.confined hw.faults hw.crashes s r) ∨
-      ∃ d _rd, (emitted CEv.emit es)[i + 1]? = some (.tick r.ctx d _rd) ∨
+      (∃ d _rd, (emitted CEv.emit es)[i + 1]? = some (.tick r.ctx d _rd)) ∨
       (∃ c pc rg v cap npc, r = .undReg c pc rg v cap npc) ∨
       (∃ snap : Snap, r = .restore snap) := by
   intro u es v h
@@ -192,7 +192,7 @@ theorem reading_between {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Dom
   · have hc' : c' = c := by rw [hr] at hctx; exact hctx
     subst hc'
     rw [hr] at hep
-    exact Or.inr (Or.inr (Or.inr (Or.inr ⟨pc, rg, v, toHandle cap, hep⟩)))
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨pc, rg, v, toHandle cap, hep⟩))))
   · have hc' : c' = c := by rw [hr] at hctx; exact hctx
     subst hc'
     rw [hr] at hep
