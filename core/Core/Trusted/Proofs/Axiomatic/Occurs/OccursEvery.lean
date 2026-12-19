@@ -232,7 +232,12 @@ theorem xAF_noDownFlow : NoDownFlow xAF := by
 /-- Cryptographic hygiene of the allocation-failure run: it accesses, encrypts, wraps and compares
     nothing. -/
 theorem xAF_cryptoHygiene : CryptoHygiene xAF := by
-  refine ⟨?_, ?_, ?_, ?_, CryptoHygiene.wrapClauses_of_noWrap ?_⟩
+  have hnw : ∀ i c key dest, xAF.event i ≠ some (.wrap c key dest) := by
+    intro i c key dest hi
+    rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
+  refine ⟨?_, ?_, ?_, ?_, (CryptoHygiene.wrapClauses_of_noWrap hnw).1,
+    (CryptoHygiene.wrapClauses_of_noWrap hnw).2.1,
+    ⟨(CryptoHygiene.wrapClauses_of_noWrap hnw).2.2, ?_⟩⟩
   · intro i h e a d hi n size owner label purpose hc
     rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
   · intro i c key nonce purpose algo d nf hi
@@ -241,7 +246,7 @@ theorem xAF_cryptoHygiene : CryptoHygiene xAF := by
     rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
   · intro i c a b dur fa fb hct
     rcases xAF_cases i _ hct with ⟨_, heq⟩; cases heq
-  · intro i c key dest hi
+  · intro i hi
     rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
 
 /-- Erasure of the allocation-failure run: it switches no domain. -/
@@ -306,7 +311,7 @@ theorem consistent_single_dev (e0 : Ev)
     (hmem : ∀ i e, (Execution.ofList [e0] (fun _ => 0)).event i = some e → i = 0 ∧ e = e0)
     (huses : ∀ c h, e0.Uses c h → False)
     (hcites : e0.cites = none)
-    (hidx : ∀ k ∈ ([2, 17, 13, 12, 0, 1, 6, 20, 7, 10, 36, 14, 15, 29, 5, 3, 22, 27, 25, 16, 8] :
+    (hidx : ∀ k ∈ ([2, 17, 13, 12, 0, 1, 6, 20, 7, 10, 36, 14, 15, 29, 5, 3, 22, 27, 25, 16, 8, 41, 42, 43, 44, 45, 46] :
       List Nat), e0.ctorIdx ≠ k)
     (hct : e0.isCtEq = false) (hreq : e0.isRequire = false) (hcrash : e0.isCrash = false)
     (hacq : e0.isAcquire = false) (hnorf : e0.noRf = true) :
@@ -314,7 +319,7 @@ theorem consistent_single_dev (e0 : Ev)
       (fun _ => false) := by
   have hcontra : ∀ {ctor : Ev} {i : Nat},
       (Execution.ofList [e0] (fun _ => 0)).event i = some ctor →
-      ctor.ctorIdx ∈ ([2, 17, 13, 12, 0, 1, 6, 20, 7, 10, 36, 14, 15, 29, 5, 3, 22, 27, 25, 16, 8] :
+      ctor.ctorIdx ∈ ([2, 17, 13, 12, 0, 1, 6, 20, 7, 10, 36, 14, 15, 29, 5, 3, 22, 27, 25, 16, 8, 41, 42, 43, 44, 45, 46] :
         List Nat) → False := by
     intro ctor i hi hk
     exact hidx _ hk (congrArg Ev.ctorIdx (hmem i _ hi).2).symm
@@ -408,7 +413,7 @@ theorem consistent_single_dev (e0 : Ev)
     exact (hcontra hev (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr | exact rfl))).elim
   · intro i c m ch r a hev
     exact (hcontra hev (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr | exact rfl))).elim
-  · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · intro i h e a d hev _
       exact (hcontra hev (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr | exact rfl))).elim
     · intro i c key nonce purpose algo d nf hev
@@ -422,6 +427,8 @@ theorem consistent_single_dev (e0 : Ev)
     · intro i c key dest j c' a b dur fa fb hev _ _ _
       exact (hcontra hev (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr | exact rfl))).elim
     · intro i c key dest j c' h hev _ _ _
+      exact (hcontra hev (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr | exact rfl))).elim
+    · intro i hev
       exact (hcontra hev (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr | exact rfl))).elim
   · refine ⟨?_, ?_⟩
     · intro i c d' hev
