@@ -113,9 +113,9 @@ theorem cryptoErasure_erfuellbar :
     omega
   · intro outside
     refine ⟨?_, ?_⟩
-    · intro i _ _ hi
+    · intro i _ _ _ hi
       rcases wrapX_cases i _ hi with ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ <;> cases h
-    · intro i _ _ hi
+    · intro i _ _ _ hi
       rcases wrapX_cases i _ hi with ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ <;> cases h
 
 /-- Code holding a constant and a stop instruction, and no clock instruction. -/
