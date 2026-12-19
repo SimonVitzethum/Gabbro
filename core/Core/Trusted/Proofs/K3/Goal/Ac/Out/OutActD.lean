@@ -143,7 +143,7 @@ theorem out_act_free_late {hw : Hw} (hpw : hw.pageWords ≠ 0)
           dsimp only
           rw [if_pos hcond]
           exact hlab0
-        simp only [hcl, (ctlBook_atJoin hbook).2.1 1, ctlLab_atJoin_zero hbook,
+        simp only [joinLabel, hcl, (ctlBook_atJoin hbook).2.1 1, ctlLab_atJoin_zero hbook,
           Nat.or_zero, Nat.zero_or]
       refine ⟨⟨outRefInv_tick (outRefInv_revoke href0 _ hshp0 ⟨cell, hcells, hgen.symm, hstate⟩)
           0 _ (Instr.revoke 1).readsArrival,
