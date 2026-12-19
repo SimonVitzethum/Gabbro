@@ -35,7 +35,10 @@ theorem hb_target {dom : Ctx → Domain} {run : Run} {i j : Nat} (h : Hb (readX 
     · rcases hh with ⟨_, _, _, _, _, hj, _⟩ | ⟨_, _, _, _, hj⟩ | ⟨_, _, _, _, _, _, _, hj, _⟩ | ⟨_, hj⟩ |
         ⟨_, _, _, _, _, _, hj, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hj, _⟩ |
         ⟨_, _, _, _, hj, _⟩ | ⟨_, _, hj⟩ | ⟨_, _, _, _, hj⟩
-      all_goals exact Option.isSome_iff_exists.mpr ⟨_, hj⟩
+      all_goals
+        first
+          | exact Option.isSome_iff_exists.mpr ⟨_, hj⟩
+          | (rcases hj with hj | ⟨cv, hj⟩ <;> exact Option.isSome_iff_exists.mpr ⟨_, hj⟩)
     · exact Option.isSome_iff_exists.mpr ⟨_, hj⟩
     · exact Option.isSome_iff_exists.mpr ⟨_, hj⟩
     · exact Option.isSome_iff_exists.mpr ⟨_, hj⟩
@@ -117,6 +120,14 @@ theorem cell_stays {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
         have := hms.2.1 _ (by rw [hb] at hcur; exact hcur)
         cases this
       · exact hcur
+    | allocFresh c' b' s' l' k' p' d' y' x' shp content =>
+      rw [apply_allocFresh_cells]
+      split
+      · next hb =>
+        rw [hr] at hms
+        have := hms.2.1 _ (by rw [hb] at hcur; exact hcur)
+        cases this
+      · exact hcur
     | free c' via d' shp =>
       rw [apply_free_cells]
       split
@@ -171,11 +182,15 @@ theorem member_facts {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
       ∃ cell, ((State.empty dom dR).after (run.take (a + 1))).cells base = some cell ∧ cell.state = .live ∧
         cell.owner = d ∧ cell.size = size := by
   obtain ⟨kd, ex, shp, hra, hgen, hown⟩ := run_alloc_of he
-  obtain ⟨a', s', o', l', k', p', ⟨c', du', ly', shp', ha'⟩, hb', _, hends⟩ := hlv
+  obtain ⟨a', s', o', l', k', p', hcr', hb', _, hends⟩ := hlv
   have haa : a' = a := by
-    by_cases h : a' = a
-    · exact h
-    · exact (reading_freshGen _ run dom a' a _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (fun _ => 0) (fun _ => 0) h (Or.inl ha') (Or.inl he)).elim
+    rcases hcr' with ⟨c', du', ly', shp', ha'⟩ | ⟨c', du', ly', shp', cv', ha'⟩
+    · by_cases h : a' = a
+      · exact h
+      · exact (reading_freshGen _ run dom a' a _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (fun _ => 0) (fun _ => 0) h (Or.inl ha') (Or.inl he)).elim
+    · by_cases h : a' = a
+      · exact h
+      · exact (reading_freshGen _ run dom a' a _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ cv' (fun _ => 0) h (Or.inr ha') (Or.inl he)).elim
   subst haa
   have hai := hR.hb _ _ hb'
   have hil := lt_of_hb hb'
