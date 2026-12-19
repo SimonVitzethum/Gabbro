@@ -21,7 +21,7 @@ open Gabbro.Core.Goal.M1.RefNamed
 -/
 
 /-- The header of `v23`: rows `5`, `10`, `12`, `15`, `7`, `3`, `18` (no crypto row). -/
-def v23D : List DeclLine := [.row 5, .row 10, .row 12, .row 15, .row 7, .row 3, .row 18]
+def v23D : List DeclLine := [.row 5, .row 10, .row 12, .row 15, .row 7, .row 3, .row 18, .row 19]
 
 /-- The body of `v23`: one `mac` step, then stop. -/
 def v23S : List Stmt := [.mac (.num 0) (.num 1) (.num 2) 0, .stop]
@@ -54,13 +54,13 @@ theorem v23_decl_decls : DeclsWellFormed v23 := by
     ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     (fun i hi => by
       simp only [v23D, List.mem_cons, List.not_mem_nil, or_false, DeclLine.row.injEq, reduceCtorEq, false_or] at hi
-      rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+      rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
         exact ⟨lt_of_lt_of_le (by omega) h512, by decide, fun h => absurd h (by decide),
           by decide⟩)
     ?_
     (fun i j hi hj => by
       simp only [v23D, List.mem_cons, List.not_mem_nil, or_false, DeclLine.row.injEq, reduceCtorEq, false_or] at hi hj
-      rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rcases hj with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+      rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rcases hj with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
         exact ⟨fun _ _ => by decide, fun _ _ => by decide⟩)
     ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
@@ -93,7 +93,7 @@ theorem v23_wellFormed : WellFormedText v23 := by
 theorem v23_declLines : declLines v23 = v23D :=
   declLines_printTextOf v23D_declPrintable v23_textOk v23_ne
 
-theorem v23_rows : rowsOfText v23 = [5, 10, 12, 15, 7, 3, 18] := by
+theorem v23_rows : rowsOfText v23 = [5, 10, 12, 15, 7, 3, 18, 19] := by
   simp only [v23, rowsOfText_printTextOf v23D_declPrintable v23_textOk v23_ne] <;>
     simp only [v23D, List.filterMap_cons, List.filterMap_nil] <;> rfl
 
@@ -144,6 +144,11 @@ theorem v23_mac_instr :
   exact elaborateText_printTextOf_instr v23_textOk v23_ne (s := .mac (.num 0) (.num 1) (.num 2) 0)
     (by rfl)
 
+theorem v23_session : ∀ ch, (M1.decl v23).session ch = none := by
+  intro ch
+  show (Decl.ofText v23).session ch = none
+  simp only [Decl.ofText, v23_declLines, v23D, List.foldl_cons, List.foldl_nil] <;> rfl
+
 theorem v23_not_mem_L : v23 ∉ L := by
   apply not_mem_L_of_declLines v23_declLines
   intro q hq
@@ -169,6 +174,8 @@ theorem visible_crypto23_refuted :
           some (.allocS k st sz lb 1 pu ly ex)) ∧
       23 ∉ rowsOfText p ∧
       7 ∈ rowsOfText p ∧ 18 ∈ rowsOfText p ∧
+      19 ∈ rowsOfText p ∧
+      ((∃ ch q side ts, (M1.decl p).session ch = some (q, side, ts)) → 20 ∈ rowsOfText p) ∧
       ((M1.decl p).faults = none → 3 ∈ rowsOfText p) ∧
       ((∃ q, (M1.decl p).random q ≠ []) → 17 ∈ rowsOfText p) ∧
       ((∃ q a b k, (M1.decl p).guess q = some (a, b, k)) → 17 ∈ rowsOfText p) ∧
@@ -191,7 +198,7 @@ theorem visible_crypto23_refuted :
         13 ∈ rowsOfText p ∧ 21 ∈ rowsOfText p ∧ 22 ∈ rowsOfText p) := by
   have hacc : M1.accepts v23 = false := m1_accepts_false_of_not_mem v23_not_mem_L
   refine ⟨v23, by simp only [hacc, Bool.false_eq_true, not_false_eq_true], v23_wellFormed,
-    Or.inl ⟨v23D.length + 0, 0, 1, 2, 0, v23_mac_instr⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    Or.inl ⟨v23D.length + 0, 0, 1, 2, 0, v23_mac_instr⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · rw [v23_rows]
     intro hm
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
@@ -203,6 +210,11 @@ theorem visible_crypto23_refuted :
     exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
       (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
         List.mem_cons_self)))))
+  · rw [v23_rows]
+    exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self)))))))
+  · rintro ⟨ch, q, side, ts, h⟩
+    rw [v23_session ch] at h
+    cases h
   · intro _
     rw [v23_rows]
     exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _

@@ -21,7 +21,7 @@ open Gabbro.Core.Goal.M1.RefNamed
 -/
 
 /-- The header of `v18`: rows `7` and `3` only. -/
-def v18D : List DeclLine := [.row 7, .row 3]
+def v18D : List DeclLine := [.row 7, .row 3, .row 19]
 
 /-- The minus-row-`18` text: a stop under rows `7` and `3`. -/
 def v18 : String := printTextOf v18D [Stmt.stop]
@@ -42,13 +42,13 @@ theorem v18_decl_decls : DeclsWellFormed v18 := by
     ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     (fun i hi => by
       simp only [v18D, List.mem_cons, List.not_mem_nil, or_false, DeclLine.row.injEq, reduceCtorEq, false_or] at hi
-      rcases hi with rfl | rfl <;>
+      rcases hi with rfl | rfl | rfl <;>
         exact ⟨lt_of_lt_of_le (by omega) h512, by decide, fun h => absurd h (by decide),
           by decide⟩)
     ?_
     (fun i j hi hj => by
       simp only [v18D, List.mem_cons, List.not_mem_nil, or_false, DeclLine.row.injEq, reduceCtorEq, false_or] at hi hj
-      rcases hi with rfl | rfl <;> rcases hj with rfl | rfl <;>
+      rcases hi with rfl | rfl | rfl <;> rcases hj with rfl | rfl | rfl <;>
         exact ⟨fun _ _ => by decide, fun _ _ => by decide⟩)
     ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
@@ -82,7 +82,7 @@ theorem v18_wellFormed : WellFormedText v18 := by
 theorem v18_declLines : declLines v18 = v18D :=
   declLines_printTextOf v18D_declPrintable stop_textOk v18_ne
 
-theorem v18_rows : rowsOfText v18 = [7, 3] := by
+theorem v18_rows : rowsOfText v18 = [7, 3, 19] := by
   simp only [v18, rowsOfText_printTextOf v18D_declPrintable stop_textOk v18_ne] <;>
     simp only [v18D, List.filterMap_cons, List.filterMap_nil] <;> rfl
 
@@ -125,6 +125,11 @@ theorem v18_outside : ∀ c, (M1.decl v18).outside c = false := by
   show (Decl.ofText v18).outside c = false
   simp only [Decl.ofText, v18_declLines, v18D, List.any_cons, List.any_nil, Bool.false_or] <;> rfl
 
+theorem v18_session : ∀ ch, (M1.decl v18).session ch = none := by
+  intro ch
+  show (Decl.ofText v18).session ch = none
+  simp only [Decl.ofText, v18_declLines, v18D, List.foldl_cons, List.foldl_nil] <;> rfl
+
 theorem v18_not_mem_L : v18 ∉ L := by
   apply not_mem_L_of_declLines v18_declLines
   intro q hq
@@ -143,6 +148,8 @@ theorem v18_not_mem_L : v18 ∉ L := by
 theorem visible_row18_refuted :
     ∃ p, ¬ M1.accepts p ∧ WellFormedText p ∧ 18 ∉ rowsOfText p ∧
       7 ∈ rowsOfText p ∧
+      19 ∈ rowsOfText p ∧
+      ((∃ ch q side ts, (M1.decl p).session ch = some (q, side, ts)) → 20 ∈ rowsOfText p) ∧
       ((M1.decl p).faults = none → 3 ∈ rowsOfText p) ∧
       ((∃ q, (M1.decl p).random q ≠ []) → 17 ∈ rowsOfText p) ∧
       ((∃ q a b k, (M1.decl p).guess q = some (a, b, k)) → 17 ∈ rowsOfText p) ∧
@@ -172,7 +179,7 @@ theorem visible_row18_refuted :
       ((devicesOfText p ≠ [] ∨ (∃ c, (M1.decl p).outside c = true)) →
         13 ∈ rowsOfText p ∧ 21 ∈ rowsOfText p ∧ 22 ∈ rowsOfText p) := by
   have hacc : M1.accepts v18 = false := m1_accepts_false_of_not_mem v18_not_mem_L
-  refine ⟨v18, by simp only [hacc, Bool.false_eq_true, not_false_eq_true], v18_wellFormed, ?_, ?_,
+  refine ⟨v18, by simp only [hacc, Bool.false_eq_true, not_false_eq_true], v18_wellFormed, ?_, ?_, ?_, ?_,
     ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · rw [v18_rows]
     intro hm
@@ -180,6 +187,11 @@ theorem visible_row18_refuted :
     rcases hm with h | h <;> omega
   · rw [v18_rows]
     exact List.mem_cons_self
+  · rw [v18_rows]
+    exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self))
+  · rintro ⟨ch, q, side, ts, h⟩
+    rw [v18_session ch] at h
+    cases h
   · intro _
     rw [v18_rows]
     exact List.mem_cons_of_mem _ List.mem_cons_self
@@ -230,7 +242,7 @@ theorem visible_row18_refuted :
 
 /-- The header of `v17`: question `0` random, rows `5`, `12`, `15`, `7`, `3`, `18`. -/
 def v17D : List DeclLine :=
-  [.random 0 [1, 1], .row 5, .row 12, .row 15, .row 7, .row 3, .row 18]
+  [.random 0 [1, 1], .row 5, .row 12, .row 15, .row 7, .row 3, .row 18, .row 19]
 
 /-- The minus-row-`17` text: a stop under a random declaration and rows `5`, `12`, `15`, `7`, `3`, `18`. -/
 def v17 : String := printTextOf v17D [Stmt.stop]
@@ -252,13 +264,13 @@ theorem v17_decl_decls : DeclsWellFormed v17 := by
     ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     (fun i hi => by
       simp only [v17D, List.mem_cons, List.not_mem_nil, or_false, DeclLine.row.injEq, reduceCtorEq, false_or] at hi
-      rcases hi with rfl | rfl | rfl | rfl | rfl | rfl <;>
+      rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
         exact ⟨lt_of_lt_of_le (by omega) h512, by decide, fun h => absurd h (by decide),
           by decide⟩)
     ?_
     (fun i j hi hj => by
       simp only [v17D, List.mem_cons, List.not_mem_nil, or_false, DeclLine.row.injEq, reduceCtorEq, false_or] at hi hj
-      rcases hi with rfl | rfl | rfl | rfl | rfl | rfl <;> rcases hj with rfl | rfl | rfl | rfl | rfl | rfl <;>
+      rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rcases hj with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
         exact ⟨fun _ _ => by decide, fun _ _ => by decide⟩)
     ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
@@ -294,7 +306,7 @@ theorem v17_wellFormed : WellFormedText v17 := by
 theorem v17_declLines : declLines v17 = v17D :=
   declLines_printTextOf v17D_declPrintable stop_textOk v17_ne
 
-theorem v17_rows : rowsOfText v17 = [5, 12, 15, 7, 3, 18] := by
+theorem v17_rows : rowsOfText v17 = [5, 12, 15, 7, 3, 18, 19] := by
   simp only [v17, rowsOfText_printTextOf v17D_declPrintable stop_textOk v17_ne] <;>
     simp only [v17D, List.filterMap_cons, List.filterMap_nil] <;> rfl
 
@@ -310,6 +322,11 @@ theorem v17_outside : ∀ c, (M1.decl v17).outside c = false := by
   intro c
   show (Decl.ofText v17).outside c = false
   simp only [Decl.ofText, v17_declLines, v17D, List.any_cons, List.any_nil, Bool.false_or] <;> rfl
+
+theorem v17_session : ∀ ch, (M1.decl v17).session ch = none := by
+  intro ch
+  show (Decl.ofText v17).session ch = none
+  simp only [Decl.ofText, v17_declLines, v17D, List.foldl_cons, List.foldl_nil] <;> rfl
 
 theorem v17_not_mem_L : v17 ∉ L := by
   apply not_mem_L_of_declLines v17_declLines
@@ -331,6 +348,8 @@ theorem visible_row17_refuted :
     ∃ p, ¬ M1.accepts p ∧ WellFormedText p ∧ (∃ q, (M1.decl p).random q ≠ []) ∧
       17 ∉ rowsOfText p ∧
       7 ∈ rowsOfText p ∧ 18 ∈ rowsOfText p ∧
+      19 ∈ rowsOfText p ∧
+      ((∃ ch q side ts, (M1.decl p).session ch = some (q, side, ts)) → 20 ∈ rowsOfText p) ∧
       ((M1.decl p).faults = none → 3 ∈ rowsOfText p) ∧
       (((∃ pc r k d pu, (M1.code p).instr pc = some (.mac r k d pu)) ∨
         (∃ pc k n pu al, (M1.code p).instr pc = some (.crypto k n pu al)) ∨
@@ -359,7 +378,7 @@ theorem visible_row17_refuted :
         13 ∈ rowsOfText p ∧ 21 ∈ rowsOfText p ∧ 22 ∈ rowsOfText p) := by
   have hacc : M1.accepts v17 = false := m1_accepts_false_of_not_mem v17_not_mem_L
   refine ⟨v17, by simp only [hacc, Bool.false_eq_true, not_false_eq_true], v17_wellFormed,
-    ⟨0, by rw [v17_random0]; exact List.cons_ne_nil _ _⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    ⟨0, by rw [v17_random0]; exact List.cons_ne_nil _ _⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · rw [v17_rows]
     intro hm
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
@@ -370,6 +389,11 @@ theorem visible_row17_refuted :
   · rw [v17_rows]
     exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
       (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))))
+  · rw [v17_rows]
+    exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self))))))
+  · rintro ⟨ch, q, side, ts, h⟩
+    rw [v17_session ch] at h
+    cases h
   · intro _
     rw [v17_rows]
     exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
