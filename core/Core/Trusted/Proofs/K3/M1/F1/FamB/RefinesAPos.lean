@@ -67,7 +67,7 @@ theorem f1_refines_aux {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : 
             have hup0 : UnitPath (impl M p h) 0 (f1UnitPred M p h 0) s [some (f1SendLabel lbl ch)] u 1 :=
               UnitPath.cons hstep (Or.inl ⟨impl_actor_send, impl_error_send⟩) (.nil u)
             exact f1_seg_aux hc hInstrF hInstr hentry hout hqlab ihmain ls' hup0 (Path.nil u)
-              (fun l hl => (List.not_mem_nil l hl).elim) hu hu' (hsendPc rfl).2 (by
+              (fun l hl => (List.not_mem_nil hl).elim) hu hu' (hsendPc rfl).2 (by
               have e1 : ((some (f1SendLabel lbl ch) :: ls') : List (Option (impl M p h).Label)).length = ls'.length + 1 :=
                 @List.length_cons (Option (impl M p h).Label) (some (f1SendLabel lbl ch)) ls'
               simp only [List.length_nil]
