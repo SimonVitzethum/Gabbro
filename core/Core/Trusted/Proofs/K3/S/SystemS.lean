@@ -281,7 +281,7 @@ theorem prematureStop_refutable :
     rw [hdone]
     intro h
     cases h
-  · have hst : (S.callState S.genericOs S.shwZero s 0 t0 0 []).stopping = [1] := rfl
+  · have hst : (S.callState S.genericOs S.shwZero s 0 t0 0 []).stopping = [(1, 0)] := rfl
     rw [hst]
     exact List.mem_cons_self
 
