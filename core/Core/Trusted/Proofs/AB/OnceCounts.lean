@@ -109,8 +109,8 @@ theorem hb_lt_readX {dom : Ctx → Domain} {run : Run} {a b : Nat} (h : Hb (read
       exact hlt
     · obtain ⟨_, _, _, _, _, _, _, _, _, _, hlt, _, _, _⟩ := h
       exact hlt
-    · obtain ⟨_, _, _, _, _, _, hlt, _, _, _⟩ := h
-      exact hlt
+    · obtain ⟨_, _, _, hpdr, _⟩ := h
+      exact hpdr.2.2.2.1
   | trans _ _ h1 h2 => omega
 
 /-- A crash lies between two events of the reading exactly when a crash step of A lies between them. -/
