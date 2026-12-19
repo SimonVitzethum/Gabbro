@@ -74,7 +74,7 @@ theorem inoutRefInvFree_init {s : State} (hs : AdmissibleStart s)
     simp only [State.inDurable, hdurn]
   refine ⟨fun c => congrFun hstarted c, fun c => congrFun hended c, hdom, fun c => ?_,
     fun l => congrFun hcells l, fun l => ?_, fun l => ?_, hdurn, hdirty,
-    Or.inl ⟨hasked, haskedBy⟩, ?_, ?_, hdevPending⟩
+    Or.inl ⟨hasked, haskedBy⟩, ?_, ?_, hdevPending.1⟩
   · rw [congrFun hstartDom c]
     exact hdom c
   · rw [congrFun hword l]

@@ -383,16 +383,16 @@ theorem bypass_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
             have hjn : j < n := List.mem_range.mp hj
             by_cases hjw : w < j
             · cases hevj : (readX dom dR run).event j with
-              | none => rw [decide_eq_true hjw]
+              | none => (dsimp only <;> rw [decide_eq_true hjw] <;> decide)
               | some ej =>
                 cases ej with
                 | drainDev l' =>
                   by_cases hl' : l' = l
                   · subst hl'
                     exact absurd hevj (hnod j hjw hjn)
-                  · rw [decide_eq_true hjw, decide_eq_false hl']
+                  · (dsimp only <;> rw [decide_eq_true hjw, decide_eq_false hl'] <;> decide)
                 | crash => exact absurd hevj (hnocr j hjw hjn)
-                | _ => rw [decide_eq_true hjw]
+                | _ => (dsimp only <;> rw [decide_eq_true hjw] <;> decide)
             · rw [decide_eq_false hjw]
           · intro v hv1 hv2
             cases hv' : (readX dom dR run).event v with
