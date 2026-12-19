@@ -33,12 +33,12 @@ theorem occursEndsCases : ∀ f base gen, occursX.Ends f base gen →
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hb.symm, rfl⟩))))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hb.symm, rfl⟩))))))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨hb.symm, rfl⟩))))))))
-  · obtain ⟨c, h, hev, hb, _⟩ := hf
-    rcases uniqQuarantine f c h hev with ⟨rfl, -, rfl⟩ | ⟨rfl, -, rfl⟩
+  · obtain ⟨c, h, shp, hev, hb, _⟩ := hf
+    rcases uniqQuarantine f c h shp hev with ⟨rfl, -, rfl⟩ | ⟨rfl, -, rfl⟩
     · exact Or.inr (Or.inl ⟨hb.symm, rfl⟩)
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hb.symm, rfl⟩)))))))
-  · obtain ⟨c, h, hev, hb, _⟩ := hf
-    obtain ⟨rfl, rfl, rfl⟩ := uniqRevoke f c h hev
+  · obtain ⟨c, h, shp, hev, hb, _⟩ := hf
+    obtain ⟨rfl, rfl, rfl⟩ := uniqRevoke f c h shp hev
     exact Or.inr (Or.inr (Or.inl ⟨hb.symm, rfl⟩))
 
 /-- The witness run shares no handle. -/
@@ -312,8 +312,8 @@ theorem occursNoLeakSwitch :
           occursX.CrashBetween w i ∨ ∃ a r', occursX.event a = some (.lockAcquire c l r') ∧
             Hb occursX w a ∧ Hb occursX a i) := by
   refine ⟨?_, ?_⟩
-  · intro i c d h hev hh _
-    obtain ⟨rfl, rfl, rfl⟩ := uniqSwitchDomain i c d hev
+  · intro i c d h shp hev hh _
+    obtain ⟨rfl, rfl, rfl⟩ := uniqSwitchDomain i c d shp hev
     obtain ⟨s, -, hg, -⟩ := hh
     rcases hg with hg | hg | hg | hg | hg
     · obtain ⟨size, owner, label, kind, purpose, dur, _, _, hes, _⟩ := hg
@@ -354,8 +354,8 @@ theorem occursNoLeakSwitch :
     · obtain ⟨c', hs, hes, -, hmem⟩ := hg
       obtain ⟨-, -, -, rfl⟩ := uniqPreempt s 0 c' hs hes
       exact absurd hmem List.not_mem_nil
-  · intro i c d l r hev
-    obtain ⟨rfl, rfl, rfl⟩ := uniqSwitchDomain i c d hev
+  · intro i c d l r shp hev
+    obtain ⟨rfl, rfl, rfl⟩ := uniqSwitchDomain i c d shp hev
     refine ⟨?_, ?_⟩
     · intro a ha _
       obtain ⟨rfl, -, rfl, rfl⟩ := uniqLockAcquire a 0 l r ha

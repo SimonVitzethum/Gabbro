@@ -47,11 +47,11 @@ theorem xFlow_mem_of {l : Nat} {e : Ev} (h : xFlow.event l = some e) : e ∈ evs
 theorem xFlow_noSw : ∀ i j, ¬ Sw xFlow i j := by
   intro i j h
   rcases h with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw1, hw2⟩ | h | ⟨c, c', d, e, _, hi, hj⟩ |
-    ⟨c, c', hi, hj⟩ |
-    ⟨_, ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩⟩ | ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩
+    ⟨c, c', _shp, hi, hj⟩ |
+    ⟨_, ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _⟩⟩ | ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
+    ⟨_, _, _, _, _, hi, _, _, _, _, _⟩ |
+    ⟨_, _, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
+    ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩
   · have hc := xFlow_cases i _ hi
     rcases hc with ⟨_, heq⟩
     cases heq
@@ -100,7 +100,7 @@ theorem xFlow_noGives : ∀ c h s, ¬ xFlow.Gives c h s := by
 theorem xFlow_noEnds : ∀ f base gen, ¬ xFlow.Ends f base gen := by
   intro f base gen hE
   simp only [Execution.Ends] at hE
-  rcases hE with ⟨c, h, d, _, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ <;>
+  rcases hE with ⟨c, h, d, _, heq, _, _⟩ | ⟨c, h, _, heq, _, _⟩ | ⟨c, h, _, heq, _, _⟩ <;>
     rcases xFlow_mem_cases (xFlow_mem_of heq) with h <;> cases h
 
 /-- The flow run is temporally safe. -/
@@ -149,11 +149,11 @@ theorem xFlow_memory :
     rcases hc with ⟨_, heq⟩
     cases heq
   · refine ⟨?_, ?_, ?_, ?_, ?_⟩
-    · intro i c h hi hh
+    · intro i c h shp hi hh
       have hc := xFlow_cases i _ hi
       rcases hc with ⟨_, heq⟩
       cases heq
-    · intro i c l r hi
+    · intro i c l r shp hi
       refine ⟨?_, ?_⟩
       · intro a ha hai
         have hc := xFlow_cases i _ hi
@@ -163,11 +163,11 @@ theorem xFlow_memory :
         have hc := xFlow_cases i _ hi
         rcases hc with ⟨_, heq⟩
         cases heq
-    · intro i c d h hi hh
+    · intro i c d h shp hi hh
       have hc := xFlow_cases i _ hi
       rcases hc with ⟨_, heq⟩
       cases heq
-    · intro i c d l r hi
+    · intro i c d l r shp hi
       refine ⟨?_, ?_⟩
       · intro a ha hai
         have hc := xFlow_cases i _ hi
@@ -177,7 +177,7 @@ theorem xFlow_memory :
         have hc := xFlow_cases i _ hi
         rcases hc with ⟨_, heq⟩
         cases heq
-    · intro i c₀ c hsx l r hi
+    · intro i c₀ c hsx l r shp hi
       refine ⟨?_, ?_⟩
       · intro a ha hai
         have hc := xFlow_cases i _ hi
@@ -252,7 +252,7 @@ theorem xFlow_rest : Current xFlow ∧ CryptoHygiene xFlow ∧ Erasure xFlow (fu
     have hc := xFlow_cases i _ hi
     rcases hc with ⟨_, heq⟩
     cases heq
-  · refine ⟨fun i c d' hi => ?_, fun i c d' hi => ?_⟩
+  · refine ⟨fun i c d' shp hi => ?_, fun i c d' shp hi => ?_⟩
     all_goals
       have hc := xFlow_cases i _ hi
       rcases hc with ⟨_, heq⟩
