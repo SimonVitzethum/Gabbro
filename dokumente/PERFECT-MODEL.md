@@ -391,10 +391,13 @@ kinds, and only the first two kinds are premises of the promise at all:
   draw and of everything the outside chooses; the declared weights are the semantics of the `random`
   question, not of the device or the host), the platform keeping the image and
   the runtime's bookkeeping intact (row `imageIntact`, kind 18), and fairness of hardware and host (row
-  `fair`, kind 19). No leg assumes any of them without its row: the probabilistic legs bind once-per-ask
-  and draw a random answer's payload afresh at the declared weights only under `freshRandom`; without
-  the row the payload is the adversary's (on S, the host's answer), so they quantify over every source,
-  replaying and correlated ones included, on A, B and S alike, and the progress legs name `fair`. Rows come only from the text, and none is added for a program: the goal
+  `fair`, kind 19). No leg assumes any of them without its row, and the probabilistic legs name the
+  field in their premises: they bind once-per-ask (on S: the structural `OnceS` clause, the ask is
+  the call) and draw a random answer's payload afresh at the declared weights only under
+  `freshRandom`, with premises and probabilities over the same field-dependent histories; without
+  the row the payload is the adversary's (on S, the host's answer as picked), so they quantify over
+  every source whose picks are machine steps, replaying and correlated ones included, on A, B and S
+  alike, and the progress legs name `fair`. Rows come only from the text, and none is added for a program: the goal
   requires every accepted text to select rows `7` and `18`, row `3` without a fault envelope, rows `5`,
   `10`, `12` and `15` with a keyed operation or a key allocation, and row `17` with a declared random
   question or guessing bound, so the `cpuFaults = false` and `faults = false` premises of the legs follow
@@ -403,8 +406,9 @@ kinds, and only the first two kinds are premises of the promise at all:
   program — syscall semantics and scheduling fairness for the program's threads. On the hosted target the
   contract carries the same two named fields as the hardware rows above: `fairSched` for scheduler fairness
   and `freshRandom` for the host's random service, the latter tied by the contract field `OsOk.freshRandom`
-  (answers to inputs independent of the host history, the memory and the mappings seen; on S the draw
-  replacement of the probabilistic semantics applies only under it). Firmware calls (UEFI, SBI,
+  (answers to inputs independent of the host history, the memory and the mappings seen; the tie is
+  one-sided — selection forces the field, the field may be set without selection — and on S the draw
+  replacement of the probabilistic semantics applies under the actual field `Os.freshRandom`). Firmware calls (UEFI, SBI,
   PSCI, BIOS) are NOT OS rows. The host's answer relation takes the host history (every earlier call and
   answer) as an argument, so a stateful host (file offsets, sequence numbers, time) is representable; a stop
   call signals its thread, which stands still at its next instruction boundary, its buffer draining

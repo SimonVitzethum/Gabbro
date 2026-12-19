@@ -115,12 +115,12 @@ structure OsOk (c : OsContract) (os : Os) : Prop where
     os.maps n args r = some (a, len) → (a', len') ∈ mapped → os.fixed n = true ∨ a + len ≤ a' ∨ a' + len' ≤ a
   /-- Where the contract selects row 17 (`freshRandom`), the host's random service is fresh: it carries the
       field, and an answer to an input is available for every host history, whatever memory and mapped
-      ranges the host has seen, so no answer depends on the course of the run before it (independence of
-      the answer relation from the history and everything the run chose before; this names the draw
-      semantics of `drawSF`, it is no checkable restriction of the host's answer choice). Without the
-      field the operating system may answer replaying an earlier draw: the payload is then the host's
-      answer (`probSF` draws nothing), and the probabilistic legs on S quantify over those histories
-      (`ProbGuaranteesS`), as over A and B. -/
+      ranges the host has seen: the clause is exactly this independence of the answer *relation* from
+      the history and everything the run chose before (it names the draw semantics of `drawSF`).
+      Unrestricted is only the selection: which available answer a pick carries. Without the
+      field the adversary may pick an answer replaying an earlier draw (`probSF` draws nothing; the
+      payload is then the host's answer as picked), and the probabilistic legs on S quantify over
+      those histories (`ProbGuaranteesS`), as over A and B. -/
   freshRandom : c.freshRandom = true → os.freshRandom = true ∧
     ∀ hist hist' n args view view' mapped mapped' r ps, (c.io.input n args).isSome →
       os.answer hist n args view mapped r ps → os.answer hist' n args view' mapped' r ps

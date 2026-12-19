@@ -65,10 +65,10 @@ public import Core.Trusted.Axiomatic.FlowB
   outcomes are inputs, as `InputAt` reads them), up to renaming the instances allocations receive, on hardware
   whose registers do not fault, in A and in B (a fault of a register is no answer; a clock reading is an
   answer like any other, so the declaration speaks of runs that read the same clock values); and under every
-  valid adversary (letting each answer to a declared random question arrive at most once per ask and
-  drawing its payload afresh at the declared weights only on hardware carrying row 17, `freshRandom`;
-  without the row the payload is the adversary's, every valid adversary and replaying or correlated
-  sources included), every
+  adversary valid under the field's policy (letting each answer to a declared random question arrive at
+  most once per ask and drawing its payload afresh at the declared weights only on hardware carrying
+  row 17, `freshRandom`; without the row the payload is the adversary's, every such adversary and
+  replaying or correlated sources included), every
   declared bound on ending, on almost-sure ending and on the expected number of steps holds, and every
   declared private source is differentially private with its declared factor against every adversary that
   decides from its view, and no adversary that decides from its view guesses the
@@ -221,10 +221,13 @@ public import Core.Trusted.Axiomatic.FlowB
   selected rows hold of the hardware before and after every update. The source that answers a declared random question
   (an entropy device
   of the catalogue or the host's random service, under the host contract) is fresh only under row 17
-  (`Hw.freshRandom` on A and B, `Os.freshRandom` under the selected contract on S, tied by
-  `OsOk.freshRandom`): it draws each answer anew, independent
+  (`Hw.freshRandom` on A and B, the actual field `Os.freshRandom` on S, tied to the selected contract
+  one-sidedly by `OsOk.freshRandom`: selection forces the field, the field may be set without
+  selection): under the field it draws each answer anew, independent
   of every earlier draw and of everything the outside chooses, answers each ask at most once (no second
-  answer to an ask arrives), and shows the draw to no party but the program. The weights the text declares
+  answer to an ask arrives; on S the ask is the call step itself, clause `OnceS`), and a blind
+  adversary's decisions do not depend on the draw's value (`BlindF`/`PickMatch` compare picks without
+  random payloads, the view nulls them). The weights the text declares
   for the question are the semantics of the `random` question, not of the device or the host: the draw
   replaces the answer's payload with a fresh draw at those weights only under the row (`expOfF` on A,
   `probBF` on B, `probSF` on S). Every accepted text that declares a random question or a guessing bound
