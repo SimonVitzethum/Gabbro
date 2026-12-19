@@ -104,10 +104,11 @@ theorem vis_run (dom : Ctx → Domain) (run : Run) (hms : MemorySafe (State.empt
       · exact cellSize_usable dom run (by omega) hms'
     have hms'' := allSteps_at hms hnl
     have hdev : ∀ l, run[n] = .drainDev l →
-        ∃ c ev, (c, ev) ∈ ((State.empty dom dR).after (run.take n)).devPending ∧ ev.loc = l := by
+        ∃ c via ev, (c, via, ev) ∈ ((State.empty dom dR).after (run.take n)).devPending ∧ ev.loc = l := by
       intro l hl
       rw [hl] at hms''
-      exact hms''
+      obtain ⟨c, via, ev, hmem, hloc, -⟩ := hms''
+      exact ⟨c, via, ev, hmem, hloc⟩
     have hdevw : ∀ c via ev, run[n] = .devWrite c via ev → ev.kind = .write := by
       intro c via ev hl
       rw [hl] at hms''
