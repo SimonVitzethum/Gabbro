@@ -142,3 +142,5 @@ public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.ResidHist
 public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.ResidStep
 
 public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.PcTarget
+
+public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.ResidTraj
