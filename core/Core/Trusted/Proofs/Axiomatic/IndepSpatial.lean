@@ -248,12 +248,12 @@ theorem xSpatial_disjointRace : Disjoint xSpatial ∧ RaceFree xSpatial := by
     rw [he12] at hctx
     exact (hctx rfl).elim
 
-  · intro i j h e a d l w hh ee _ hdrain _ _ _ _ _ _ _ _ _
-    have hc := xSpatial_cases j _ hdrain
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · intro i j l w hh ee h e a d hdrain _ _ _ _ _ _ _ _ _ _
-    have hc := xSpatial_cases i _ hdrain
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · intro i j h e a d l w hh ee _ hdrain _ _ _ _ _ _ _ _ _
+      have hc := xSpatial_cases j _ hdrain
+      rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · intro i j l w hh ee h e a d hdrain _ _ _ _ _ _ _ _ _ _
+      have hc := xSpatial_cases i _ hdrain
+      rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
 /-- The spatial run has no pending effects, leaks or grants. -/
 theorem xSpatial_noEffectLeak : Current xSpatial ∧ NoLeak xSpatial ∧ Confined xSpatial := by

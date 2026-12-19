@@ -90,6 +90,8 @@ theorem xRf_noSw : ∀ i j, ¬ Sw xRf i j := by
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · have hc := xRf_cases _ _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · have hc := xRf_cases i _ hi
+    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
 /-- Happens-before of the reads-from run goes forward. -/
 theorem xRf_hb : ∀ a b, Hb xRf a b → a < b := ofList_hb_lt xRf_noSw
@@ -112,9 +114,6 @@ theorem xRf_noEndsLoses : (∀ f base gen, ¬ xRf.Ends f base gen) ∧
     simp only [Execution.Loses] at hL
     rcases hL with ⟨d, a, _, heq⟩ | ⟨d, _, heq⟩ | heq | heq | heq | heq | heq | ⟨_, _, heq⟩ | ⟨d, heq⟩ <;>
       rcases xRf_mem_cases (xRf_mem_of heq) with h | h <;> cases h
-  · have hc := xRf_cases i _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-
 /-- The reads-from run is spatially safe. -/
 theorem xRf_spatial : Spatial xRf := by
   refine ⟨⟨?_, ?_⟩, spatialCompare_ofList _ _ rfl⟩
@@ -227,12 +226,12 @@ theorem xRf_disjointRace : Disjoint xRf ∧ RaceFree xRf := by
     rw [he12] at hctx
     exact (hctx rfl).elim
 
-  · intro i j h e a d l w hh ee _ hdrain _ _ _ _ _ _ _ _ _
-    have hc := xRf_cases j _ hdrain
-    rcases hc with ⟨_, heq⟩ | ⟨rfl, he⟩ <;> first | cases heq | cases he
-  · intro i j l w hh ee h e a d hdrain _ _ _ _ _ _ _ _ _ _
-    have hc := xRf_cases i _ hdrain
-    rcases hc with ⟨_, heq⟩ | ⟨rfl, he⟩ <;> first | cases heq | cases he
+    · intro i j h e a d l w hh ee _ hdrain _ _ _ _ _ _ _ _ _
+      have hc := xRf_cases j _ hdrain
+      rcases hc with ⟨_, heq⟩ | ⟨rfl, he⟩ <;> first | cases heq | cases he
+    · intro i j l w hh ee h e a d hdrain _ _ _ _ _ _ _ _ _ _
+      have hc := xRf_cases i _ hdrain
+      rcases hc with ⟨_, heq⟩ | ⟨rfl, he⟩ <;> first | cases heq | cases he
 
 /-- The reads-from run has no pending effects, leaks or grants. -/
 theorem xRf_noEffectLeak : Current xRf ∧ NoLeak xRf ∧ Confined xRf := by
