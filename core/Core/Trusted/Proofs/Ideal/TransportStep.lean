@@ -78,11 +78,11 @@ def Step.ofUntimed : Step → Step
   | .send c m channel released authBy => .send c m channel released authBy
   | .recv c m => .recv c m
   | .grant c d cap authBy shp => .grant c d cap authBy shp
-  | .quarantine c via => .quarantine c via
-  | .endCtx c => .endCtx c
+  | .quarantine c via shp => .quarantine c via shp
+  | .endCtx c shp => .endCtx c shp
   | .spawn c c' d => .spawn c c' d
   | .join c c' => .join c c'
-  | .switchDomain c d => .switchDomain c d
+  | .switchDomain c d shp => .switchDomain c d shp
   | .clockRead c observed => .clockRead c observed
   | .wrap c key dest => .wrap c key dest
   | .lockAcquire c l rank => .lockAcquire c l rank
@@ -90,7 +90,7 @@ def Step.ofUntimed : Step → Step
   | .ask c qid => .ask c qid
   | .protect c via => .protect c via
   | .fence c order => .fence c order
-  | .revoke c via => .revoke c via
+  | .revoke c via shp => .revoke c via shp
   | .erase c via => .erase c via
   | .mark c p => .mark c p
   | .require c p => .require c p
@@ -105,7 +105,7 @@ def Step.ofUntimed : Step → Step
   | .noise cell w => .noise cell w
   | .writeBack l => .writeBack l
   | .glitch c pc r v cap => .glitch c pc r v cap
-  | .preempt c c' => .preempt c c'
+  | .preempt c c' shp => .preempt c c' shp
   | .devWrite c via ev => .devWrite c via ev
   | .drainDev l => .drainDev l
   | .flushDev c loc gen => .flushDev c loc gen
@@ -118,7 +118,7 @@ theorem untimed_ofUntimed_untimed (t : Step) :
 /-- Whether a step is in the first half of the step constructors (proof splitting only). -/
 def halfA : Step → Bool
   | .alloc .. | .free .. | .access .. | .send .. | .recv .. | .grant .. | .quarantine ..
-    | .endCtx c | .spawn .. | .join .. | .switchDomain .. | .clockRead .. | .crypto ..
+    | .endCtx c shp | .spawn .. | .join .. | .switchDomain .. | .clockRead .. | .crypto ..
     | .wrap .. | .lockAcquire .. | .lockRelease .. | .ask .. | .ctEq .. | .protect .. => true
   | .fence .. | .revoke .. | .erase .. | .mark .. | .require .. | .persist .. | .crash
     | .clause .. | .share .. | .fault .. | .lockWait .. | .tick .. | .touch .. | .spec ..
@@ -304,7 +304,7 @@ def quarterB : Step → Bool
   | .fence .. | .revoke .. | .erase .. | .mark .. | .require .. | .persist .. | .crash
     | .clause .. | .share .. | .fault .. => true
   | .alloc .. | .free .. | .access .. | .send .. | .recv .. | .grant .. | .quarantine ..
-    | .endCtx c | .spawn .. | .join .. | .switchDomain .. | .clockRead .. | .crypto ..
+    | .endCtx c shp | .spawn .. | .join .. | .switchDomain .. | .clockRead .. | .crypto ..
     | .wrap .. | .lockAcquire .. | .lockRelease .. | .ask .. | .ctEq .. | .protect ..
     | .lockWait .. | .tick .. | .touch .. | .spec .. | .noise .. | .writeBack .. | .glitch ..
     | .preempt .. | .allocFail .. | .devWrite .. | .drainDev .. | .flushDev .. => false
@@ -313,7 +313,7 @@ def quarterB : Step → Bool
 def fourthD : Step → Bool
   | .lockWait .. | .tick .. | .touch .. => true
   | .alloc .. | .free .. | .access .. | .send .. | .recv .. | .grant .. | .quarantine ..
-    | .endCtx c | .spawn .. | .join .. | .switchDomain .. | .clockRead .. | .crypto ..
+    | .endCtx c shp | .spawn .. | .join .. | .switchDomain .. | .clockRead .. | .crypto ..
     | .wrap .. | .lockAcquire .. | .lockRelease .. | .ask .. | .ctEq .. | .protect ..
     | .fence .. | .revoke .. | .erase .. | .mark .. | .require .. | .persist .. | .crash
     | .clause .. | .share .. | .fault .. | .spec .. | .noise .. | .writeBack .. | .glitch ..
@@ -323,7 +323,7 @@ def fourthD : Step → Bool
 def thirdC : Step → Bool
   | .lockWait .. | .tick .. | .touch .. | .spec .. | .noise .. | .writeBack .. => true
   | .alloc .. | .free .. | .access .. | .send .. | .recv .. | .grant .. | .quarantine ..
-    | .endCtx c | .spawn .. | .join .. | .switchDomain .. | .clockRead .. | .crypto ..
+    | .endCtx c shp | .spawn .. | .join .. | .switchDomain .. | .clockRead .. | .crypto ..
     | .wrap .. | .lockAcquire .. | .lockRelease .. | .ask .. | .ctEq .. | .protect ..
     | .fence .. | .revoke .. | .erase .. | .mark .. | .require .. | .persist .. | .crash
     | .clause .. | .share .. | .fault .. | .glitch .. | .preempt .. | .allocFail ..

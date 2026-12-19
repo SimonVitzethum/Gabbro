@@ -153,13 +153,13 @@ theorem no310_spawn {i c c' d : Nat} (hi : evs310[i]? = some (.spawn c c' d)) :
       accessEv310, reduceCtorEq] at h
 
 theorem no310_preempt {i c c' : Nat} {hs : List Handle}
-    (hi : evs310[i]? = some (.preempt c c' hs)) : False := by
+    (hi : evs310[i]? = some (.preempt c c' hs shp)) : False := by
   have hc := evs310_cases hi
   rcases hc with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h <;>
     simp only [tickEv310, tickTEv310, touchEv310, askEv310, recvAEv310, recvBEv310,
       accessEv310, reduceCtorEq] at h
 
-theorem no310_switch {i c d : Nat} (hi : evs310[i]? = some (.switchDomain c d)) :
+theorem no310_switch {i c d : Nat} (hi : evs310[i]? = some (.switchDomain c d shp)) :
     False := by
   have hc := evs310_cases hi
   rcases hc with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h <;>

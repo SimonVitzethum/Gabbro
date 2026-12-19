@@ -119,12 +119,12 @@ theorem k3m1_nv307 {M : CodeModel} (hE : M.elaborate = elaborateText)
   have hthread : Thread x305 (M.code r305) h 0 (TCtl.init (M.code r305) 0)
       [(0, sendEv305), (1, tickEv305), (2, touchEv305)] :=
     thread305 hE hdur htouch htcell
-  have hpre : ∀ j c₀ hs, x305.event j = some (.preempt c₀ 0 hs) →
+  have hpre : ∀ j c₀ hs shp, x305.event j = some (.preempt c₀ 0 hs shp) →
       ∀ p ∈ [(0, sendEv305), (1, tickEv305), (2, touchEv305)], j < p.1 →
       (∃ m, p.2 = .recv 0 m) ∨ p.2 = .crash ∨ ∃ k, j < k ∧ k < p.1 ∧
         x305.event k = some .crash :=
     fun j c₀ hs hj => (no305_preempt hj).elim
-  have hpre2 : ∀ j c₀ hs, x305.event j = some (.preempt c₀ 0 hs) →
+  have hpre2 : ∀ j c₀ hs shp, x305.event j = some (.preempt c₀ 0 hs shp) →
       ∀ p ∈ [(0, sendEv305), (1, tickEv305), (2, touchEv305)], p.1 < j →
       (∀ q ∈ [(0, sendEv305), (1, tickEv305), (2, touchEv305)], p.1 < q.1 → q.1 < j →
         ∃ m, q.2 = .recv 0 m) →
@@ -161,12 +161,12 @@ theorem k3m1_nv307 {M : CodeModel} (hE : M.elaborate = elaborateText)
         exact ⟨[(0, sendEv305), (1, tickEv305), (2, touchEv305)], eventsOf305_zero,
           fun _ => ⟨hthread, fun hne => absurd rfl hne, hpre, hpre2⟩,
           fun ht => absurd ht (by rw [houtside 0]; exact Bool.false_ne_true)⟩
-      · have hpreC : ∀ j c₀ hs, x305.event j = some (.preempt c₀ c hs) →
+      · have hpreC : ∀ j c₀ hs shp, x305.event j = some (.preempt c₀ c hs shp) →
             ∀ p ∈ ([] : List (Nat × Ev)), j < p.1 →
             (∃ m, p.2 = .recv c m) ∨ p.2 = .crash ∨ ∃ k, j < k ∧ k < p.1 ∧
               x305.event k = some .crash :=
           fun j c₀ hs hj => (no305_preempt hj).elim
-        have hpreC2 : ∀ j c₀ hs, x305.event j = some (.preempt c₀ c hs) →
+        have hpreC2 : ∀ j c₀ hs shp, x305.event j = some (.preempt c₀ c hs shp) →
             ∀ p ∈ ([] : List (Nat × Ev)), p.1 < j →
             (∀ q ∈ ([] : List (Nat × Ev)), p.1 < q.1 → q.1 < j → ∃ m, q.2 = .recv c m) →
             (∃ m, p.2 = .recv c m) ∨ p.2 = .crash ∨

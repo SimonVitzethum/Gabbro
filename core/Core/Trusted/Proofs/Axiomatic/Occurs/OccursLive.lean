@@ -299,12 +299,12 @@ theorem liveH500at48 : occursX.LiveAt 48 500 0 := by
 /-- At the domain switch of the witness run, every held cell has ended before and no lock
     or ticket is outstanding. -/
 theorem occursNoLeakSwitch :
-    (∀ i c d h, occursX.event i = some (.switchDomain c d) → occursX.Holds c h i →
+    (∀ i c d h shp, occursX.event i = some (.switchDomain c d shp) → occursX.Holds c h i →
       (∀ n c' size o lb k pu du ly shp, occursX.event n = some (.alloc c' h.base size h.gen o lb k pu du ly shp) →
         c' = 0 ∨ ∃ s c₀ d, occursX.event s = some (.spawn c₀ c' d) ∧ s < i ∧
           ∀ k, s < k → k < i → occursX.event k ≠ some .crash) →
       ∃ f, occursX.Ends f h.base h.gen ∧ Hb occursX f i) ∧
-    (∀ i c d l r, occursX.event i = some (.switchDomain c d) →
+    (∀ i c d l r shp, occursX.event i = some (.switchDomain c d shp) →
       (∀ a, occursX.event a = some (.lockAcquire c l r) → Hb occursX a i →
             occursX.CrashBetween a i ∨ ∃ t, Hb occursX a t ∧ Hb occursX t i ∧
               occursX.event t = some (.lockRelease c l)) ∧

@@ -64,7 +64,7 @@ theorem pm_allowed_ne_free_lockAcquire {r : Step} (hr : PmAllowedStepFree r) {c 
 
 /-- An allowed step at `p_preempt` switches no domain. -/
 theorem pm_allowed_ne_free_switchDomain {r : Step} (hr : PmAllowedStepFree r) {c : Ctx} {d : Domain} :
-    r ≠ .switchDomain c d := by
+    r ≠ .switchDomain c d shp := by
   rcases hr with rfl | rfl | ⟨q₁, rfl⟩ | rfl | rfl | rfl | ⟨c₁, d₁, rd, rfl, -⟩ | ⟨c₁, cell, w, rfl, -⟩ |
     ⟨c₁, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c₁, pc, n, cell, w, sc, ds, rfl, -⟩ |
     ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;> intro h <;> cases h

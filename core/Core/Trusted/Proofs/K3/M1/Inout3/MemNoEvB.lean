@@ -47,7 +47,7 @@ theorem mem_no_spawn {base : Nat} {x : Execution}
 /-- No event of the excluded kind occurs in an execution classified by `BEventFormMem`. -/
 theorem mem_no_preempt {base : Nat} {x : Execution}
     (hform : ∀ i e, x.event i = some e → BEventFormMem base e) :
-    ∀ i c c' hs, x.event i ≠ some (.preempt c c' hs) := by
+    ∀ i c c' hs shp, x.event i ≠ some (.preempt c c' hs shp) := by
     intro i c c' hs hi
     rcases hform i _ hi with ⟨b, gen, owner, dd, heq, -⟩ | ⟨dd, heq⟩ | ⟨b, g, dd, heq⟩ |
       ⟨b, g, rf, v, dd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq | ⟨m, heq, -, -⟩ |
@@ -56,7 +56,7 @@ theorem mem_no_preempt {base : Nat} {x : Execution}
 /-- No event of the excluded kind occurs in an execution classified by `BEventFormMem`. -/
 theorem mem_no_endCtx {base : Nat} {x : Execution}
     (hform : ∀ i e, x.event i = some e → BEventFormMem base e) :
-    ∀ i c, x.event i ≠ some (.endCtx c) := by
+    ∀ i c shp, x.event i ≠ some (.endCtx c shp) := by
     intro i c hi
     rcases hform i _ hi with ⟨b, gen, owner, dd, heq, -⟩ | ⟨dd, heq⟩ | ⟨b, g, dd, heq⟩ |
       ⟨b, g, rf, v, dd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq | ⟨m, heq, -, -⟩ |
@@ -65,7 +65,7 @@ theorem mem_no_endCtx {base : Nat} {x : Execution}
 /-- No event of the excluded kind occurs in an execution classified by `BEventFormMem`. -/
 theorem mem_no_switch {base : Nat} {x : Execution}
     (hform : ∀ i e, x.event i = some e → BEventFormMem base e) :
-    ∀ i c d, x.event i ≠ some (.switchDomain c d) := by
+    ∀ i c d shp, x.event i ≠ some (.switchDomain c d shp) := by
     intro i c d hi
     rcases hform i _ hi with ⟨b, gen, owner, dd, heq, -⟩ | ⟨dd, heq⟩ | ⟨b, g, dd, heq⟩ |
       ⟨b, g, rf, v, dd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq | ⟨m, heq, -, -⟩ |
@@ -156,7 +156,7 @@ theorem mem_no_free {base : Nat} {x : Execution}
 /-- No event of the excluded kind occurs in an execution classified by `BEventFormMem`. -/
 theorem mem_no_quarantine {base : Nat} {x : Execution}
     (hform : ∀ i e, x.event i = some e → BEventFormMem base e) :
-    ∀ i c hh, x.event i ≠ some (.quarantine c hh) := by
+    ∀ i c hh shp, x.event i ≠ some (.quarantine c hh shp) := by
     intro i c hh hi
     rcases hform i _ hi with ⟨b, gen, owner, dd, heq, -⟩ | ⟨dd, heq⟩ | ⟨b, g, dd, heq⟩ |
       ⟨b, g, rf, v, dd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq | ⟨m, heq, -, -⟩ |
@@ -165,7 +165,7 @@ theorem mem_no_quarantine {base : Nat} {x : Execution}
 /-- No event of the excluded kind occurs in an execution classified by `BEventFormMem`. -/
 theorem mem_no_revoke {base : Nat} {x : Execution}
     (hform : ∀ i e, x.event i = some e → BEventFormMem base e) :
-    ∀ i c hh, x.event i ≠ some (.revoke c hh) := by
+    ∀ i c hh shp, x.event i ≠ some (.revoke c hh shp) := by
     intro i c hh hi
     rcases hform i _ hi with ⟨b, gen, owner, dd, heq, -⟩ | ⟨dd, heq⟩ | ⟨b, g, dd, heq⟩ |
       ⟨b, g, rf, v, dd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq | ⟨m, heq, -, -⟩ |

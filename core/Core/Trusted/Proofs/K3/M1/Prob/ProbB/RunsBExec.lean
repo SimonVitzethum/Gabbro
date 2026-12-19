@@ -23,8 +23,8 @@ open Gabbro.Core.Axiomatic
 def termBEventForm (e : Ev) : Prop :=
   e = .ask 0 0 ∨ (∃ d rd, e = .tick 0 d rd) ∨ (∃ cell w, e = .touch 0 cell w) ∨
   (∃ m, e = .recv 0 m ∧ m.label = 0 ∧ m.payload < 2 ^ 64) ∨
-  (∃ pc n cell w sc ds, e = .spec 0 pc n cell w sc ds ∧ pc ≤ 17) ∨
-  e = .endCtx 0 ∨ e = .crash ∨ (∃ l v, e = .fault l v) ∨
+  (∃ pc n cell w sc ds shp, e = .spec 0 pc n cell w sc ds ∧ pc ≤ 17) ∨
+  e = .endCtx 0 shp ∨ e = .crash ∨ (∃ l v, e = .fault l v) ∨
   (∃ cell w, e = .noise cell w) ∨ (∃ l, e = .writeBack l) ∨ ∃ l, e = .drainDev l
 
 /-- The thread of context `0` of an execution of `p_term`, with pairwise indices. -/

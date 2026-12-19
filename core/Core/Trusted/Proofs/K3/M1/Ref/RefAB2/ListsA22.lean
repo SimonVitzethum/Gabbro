@@ -134,9 +134,9 @@ theorem k3m1_nv228_j10 {M : CodeModel} (hE : M.elaborate = elaborateText)
       simp only [List.length_append, List.length_cons, List.length_nil,
         List.getElem?_append, List.getElem?_cons_succ, List.getElem?_cons_zero,
         Option.some.injEq, reduceCtorEq, ↓reduceIte] at hk <;> cases hk
-  have hnoPreempt : ∀ (k : Nat) c c', (emitted CEv.emit (es1 ++ (r10Evs2 dP cellP wP visS1
+  have hnoPreempt : ∀ (k : Nat) c c' shp, (emitted CEv.emit (es1 ++ (r10Evs2 dP cellP wP visS1
         dS1 cellS1 wS1 dJ cellJ wJ visS0 dS0 cellS0 wS0)))[k]? ≠
-      some (.preempt c c') := by
+      some (.preempt c c' shp) := by
     intro k c c' hk
     rw [hrun, hem1, hem2] at hk
     have hk27 : k < 29 := by
@@ -150,9 +150,9 @@ theorem k3m1_nv228_j10 {M : CodeModel} (hE : M.elaborate = elaborateText)
       simp only [List.length_append, List.length_cons, List.length_nil,
         List.getElem?_append, List.getElem?_cons_succ, List.getElem?_cons_zero,
         Option.some.injEq, reduceCtorEq, ↓reduceIte] at hk <;> cases hk
-  have hnoRevoke : ∀ (k : Nat) c hh, (emitted CEv.emit (es1 ++ (r10Evs2 dP cellP wP visS1
+  have hnoRevoke : ∀ (k : Nat) c hh shp, (emitted CEv.emit (es1 ++ (r10Evs2 dP cellP wP visS1
         dS1 cellS1 wS1 dJ cellJ wJ visS0 dS0 cellS0 wS0)))[k]? ≠
-      some (.revoke c hh) := by
+      some (.revoke c hh shp) := by
     intro k c hh hk
     rw [hrun, hem1, hem2] at hk
     have hk27 : k < 29 := by

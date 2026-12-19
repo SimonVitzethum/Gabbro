@@ -27,19 +27,19 @@ def eWrE : Event := ⟨0, .write, 0, .na, 0, none, 1, 0, 1⟩
 /-- The event list for erasure independence: secret allocation, write, free, domain switch. The free ends
     the cell before the switch (the new `NoLeak` switch clause) without erasing it, so erasure still fails. -/
 def evsE : List Ev := [.alloc 0 0 1 0 0 1 .data 0 0 (fun _ => some (0, 1)) 0, .access hE eWrE none 0,
-  .free 0 hE 0 0, .switchDomain 0 5]
+  .free 0 hE 0 0, .switchDomain 0 5 shp]
 
 /-- The run for erasure independence. -/
 def xErase : Execution := Execution.ofList evsE (fun _ => 0)
 
 /-- Every event of the erasure run is one of its four list entries. -/
-theorem xErase_cases : ∀ i (e : Ev), xErase.event i = some e →
+theorem xErase_cases : ∀ i (e : Ev) shp, xErase.event i = some e →
     (i = 0 ∧ e = .alloc 0 0 1 0 0 1 .data 0 0 (fun _ => some (0, 1)) 0) ∨
     (i = 1 ∧ e = .access hE eWrE none 0) ∨ (i = 2 ∧ e = .free 0 hE 0 0) ∨
-    (i = 3 ∧ e = .switchDomain 0 5) := by
+    (i = 3 ∧ e = .switchDomain 0 5 shp) := by
   intro i e h
   have h' : ([.alloc 0 0 1 0 0 1 .data 0 0 (fun _ => some (0, 1)) 0, .access hE eWrE none 0,
-    .free 0 hE 0 0, .switchDomain 0 5] : List Ev)[i]? = some e := h
+    .free 0 hE 0 0, .switchDomain 0 5 shp] : List Ev)[i]? = some e := h
   have hlt : i < 4 := (List.getElem?_eq_some_iff.mp h').1
   interval_cases i
   · simp only [List.getElem?_cons_zero, Option.some.injEq] at h'
@@ -52,9 +52,9 @@ theorem xErase_cases : ∀ i (e : Ev), xErase.event i = some e →
     exact Or.inr (Or.inr (Or.inr ⟨rfl, h'.symm⟩))
 
 /-- Membership in the erasure list is one of the four entries. -/
-theorem xErase_mem_cases : ∀ {e : Ev}, e ∈ evsE →
+theorem xErase_mem_cases : ∀ {e : Ev} shp, e ∈ evsE →
     e = .alloc 0 0 1 0 0 1 .data 0 0 (fun _ => some (0, 1)) 0 ∨ e = .access hE eWrE none 0 ∨
-    e = .free 0 hE 0 0 ∨ e = .switchDomain 0 5 := by
+    e = .free 0 hE 0 0 ∨ e = .switchDomain 0 5 shp := by
   intro e he
   simp only [evsE, List.mem_cons, List.not_mem_nil, or_false] at he
   exact he
@@ -423,7 +423,7 @@ theorem xErase_rest : CryptoHygiene xErase ∧ BudgetsMet xErase (fun _ => some 
 /-- The erasure run violates erasure: the secret cell was written after its creation and never erased. -/
 theorem xErase_viol : ¬ Erasure xErase (fun _ => false) := by
   intro h
-  have hno : ∀ s d', xErase.po s 3 → xErase.event s ≠ some (.switchDomain 0 d') := by
+  have hno : ∀ s d' shp, xErase.po s 3 → xErase.event s ≠ some (.switchDomain 0 d' shp) := by
     intro s d' hs heq
     have hlt := xErase_hb _ _ (Hb.po hs)
     rcases xErase_cases s _ heq with ⟨_, heq2⟩ | ⟨_, heq2⟩ | ⟨_, heq2⟩ | ⟨hs2, _⟩

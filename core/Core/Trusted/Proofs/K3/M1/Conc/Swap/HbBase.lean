@@ -46,7 +46,7 @@ theorem untimed_spawn_swap {e : Ev} {c c' d : Nat}
 
 /-- An event whose untimed image is an end of context is that end. -/
 theorem untimed_endCtx_swap {e : Ev} {c : Nat}
-    (h : e.untimed = .endCtx c) : e = .endCtx c := by
+    (h : e.untimed = .endCtx c shp) : e = .endCtx c shp := by
   cases e <;> simp only [Ev.untimed, reduceCtorEq] at h
   cases h
   rfl
@@ -67,14 +67,14 @@ theorem untimed_devWrite_swap {e : Ev} {h : Handle} {ev : Event}
 
 /-- An event whose untimed image is a revoke is that revoke. -/
 theorem untimed_revoke_swap {e : Ev} {c : Ctx} {h : Handle}
-    (hu : e.untimed = .revoke c h) : e = .revoke c h := by
+    (hu : e.untimed = .revoke c h shp) : e = .revoke c h shp := by
   cases e <;> simp only [Ev.untimed, reduceCtorEq] at hu
   cases hu
   rfl
 
 /-- An event whose untimed image is a preempt is that preempt. -/
 theorem untimed_preempt_swap {e : Ev} {c c' : Nat} {hs : List Handle}
-    (h : e.untimed = .preempt c c' hs) : e = .preempt c c' hs := by
+    (h : e.untimed = .preempt c c' hs shp) : e = .preempt c c' hs shp := by
   cases e <;> simp only [Ev.untimed, reduceCtorEq] at h
   cases h
   rfl

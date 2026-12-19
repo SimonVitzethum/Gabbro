@@ -283,14 +283,14 @@ theorem apply_lockAcquire_fields (s : State) (c l rank : Nat) :
 
 /-- Ending a context ends it and drops its handles. -/
 theorem apply_endCtx_fields (s : State) (c : Ctx) :
-    (Step.apply s (.endCtx c)).ended = upd s.ended c true ∧
-    (Step.apply s (.endCtx c)).held = upd s.held c [] :=
+    (Step.apply s (.endCtx c shp)).ended = upd s.ended c true ∧
+    (Step.apply s (.endCtx c shp)).held = upd s.held c [] :=
   ⟨rfl, rfl⟩
 
 /-- Switching domain clears the context's handles and changes its domain. -/
 theorem apply_switch_fields (s : State) (c : Ctx) (d : Nat) :
-    (Step.apply s (.switchDomain c d)).dom = upd s.dom c d ∧
-    (Step.apply s (.switchDomain c d)).held = upd s.held c [] :=
+    (Step.apply s (.switchDomain c d shp)).dom = upd s.dom c d ∧
+    (Step.apply s (.switchDomain c d shp)).held = upd s.held c [] :=
   ⟨rfl, rfl⟩
 
 /-- A mark records the point. -/

@@ -128,7 +128,7 @@ theorem secret_stays {dom : Ctx → Domain} {run : Run} {x : Domain × Loc × Lo
     · exact (hnc (m + d) (by omega) (by omega) (by rw [List.getElem?_eq_getElem hk, he]) hd').elim
 
 theorem run_switch_of {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {d : Nat}
-    (he : (readX dom dR run).event k = some (.switchDomain c d)) : run[k]? = some (.switchDomain c d) := by
+    (he : (readX dom dR run).event k = some (.switchDomain c d shp)) : run[k]? = some (.switchDomain c d shp) := by
   obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[k]? = _)
   rw [List.getElem?_eq_getElem hk]
   revert hs
@@ -172,7 +172,7 @@ theorem covers_of_erase {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
 
 /-- The switch of the reading is a step of a started context, in the domain B finds for it. -/
 theorem switch_dom {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
-    {i : Nat} {c : Ctx} {d' d : Nat} (he : (readX dom dR run).event i = some (.switchDomain c d'))
+    {i : Nat} {c : Ctx} {d' d : Nat} (he : (readX dom dR run).event i = some (.switchDomain c d' shp))
     (hdi : (readX dom dR run).DomainAt c i d) : ((State.empty dom dR).after (run.take i)).dom c = d := by
   have hri := run_switch_of he
   have hil : i < run.length := (List.getElem?_eq_some_iff.mp hri).1
@@ -215,7 +215,7 @@ theorem keepsAt_run {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
 /-- When a context of the reading of a run of A leaves a domain, every secret its domain wrote before has
     been erased between the write and the switch. -/
 theorem agree_erasure_labels {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run) :
-    ∀ i c d', (readX dom dR run).event i = some (.switchDomain c d') → ∀ d, (readX dom dR run).DomainAt c i d →
+    ∀ i c d' shp, (readX dom dR run).event i = some (.switchDomain c d' shp) → ∀ d, (readX dom dR run).DomainAt c i d →
     ∀ w h e a dur, (readX dom dR run).event w = some (.access h e a dur) → e.kind.writes = true → 0 < e.label →
       (readX dom dR run).DomainAt e.ctx w d → w < i →
         (∃ z, ((∃ c h, (readX dom dR run).event z = some (.erase c h) ∧ (readX dom dR run).Covers h e.loc) ∧

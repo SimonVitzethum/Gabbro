@@ -216,15 +216,15 @@ theorem k3_portableB : ∀ p h h', M0.accepts p → M0.rowsHold p h → M0.rowsH
   obtain ⟨tail, tu'', tEnd, hth', hforms', -, -, -, -, hsurv, hcrashCorr⟩ :=
     simThread hc hrecv hth0 (bInv_init 0) (fun p hp => (hev0.2.1 p hp).1) (TCtl.init (M0.code p0) 0) []
       (bInv_init 0) rfl (fun e he => absurd he List.not_mem_nil) (Or.inl ⟨rfl, rfl⟩)
-  have hpre : ∀ (c : Ctx) (j : Nat) (c₀ : Ctx) (hs : List Handle) (l : List (Nat × Ev)),
+  have hpre : ∀ (c : Ctx) (j : Nat) (c₀ : Ctx) (hs : List Handle) (l : List (Nat × Ev)) shp,
       (Execution.ofList tail (M0.initDom p0) none).event j =
-        some (.preempt c₀ c hs) → ∀ p ∈ l, j < p.1 →
+        some (.preempt c₀ c hs shp) → ∀ p ∈ l, j < p.1 →
       (∃ m, p.2 = .recv c m) ∨ p.2 = .crash ∨ ∃ k, j < k ∧ k < p.1 ∧
         (Execution.ofList tail (M0.initDom p0) none).event k = some .crash :=
     fun c j c₀ hs l hj => (forms_no_preempt hforms' hj).elim
-  have hpre2 : ∀ (c : Ctx) (j : Nat) (c₀ : Ctx) (hs : List Handle) (l : List (Nat × Ev)),
+  have hpre2 : ∀ (c : Ctx) (j : Nat) (c₀ : Ctx) (hs : List Handle) (l : List (Nat × Ev)) shp,
       (Execution.ofList tail (M0.initDom p0) none).event j =
-        some (.preempt c₀ c hs) → ∀ p ∈ l, p.1 < j →
+        some (.preempt c₀ c hs shp) → ∀ p ∈ l, p.1 < j →
       (∀ q ∈ l, p.1 < q.1 → q.1 < j → ∃ m, q.2 = .recv c m) →
       (∃ m, p.2 = .recv c m) ∨ p.2 = .crash ∨ (∃ cell w, p.2 = .touch c cell w) ∨
         (∃ pc n cell w sc ds, p.2 = .spec c pc n cell w sc ds) ∨

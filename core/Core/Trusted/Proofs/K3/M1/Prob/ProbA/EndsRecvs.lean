@@ -16,7 +16,7 @@ open Gabbro.Core.Ref
 
 theorem countP_recv_emit_act {r : Option Step} {vv : Bool} {d cell w : Nat} {rd : Bool}
     (hr : r = none ∨ (∃ q, r = some (.ask 0 q)) ∨
-      (∃ m ch rel au, r = some (.send 0 m ch rel au)) ∨ r = some (.endCtx 0)) :
+      (∃ m ch rel au shp, r = some (.send 0 m ch rel au)) ∨ r = some (.endCtx 0 shp)) :
     (CEv.emit (some (.act 0 r vv d cell w rd))).countP (fun st =>
       match st with
       | .recv c' m' => c' == 0 && m'.qid == 0

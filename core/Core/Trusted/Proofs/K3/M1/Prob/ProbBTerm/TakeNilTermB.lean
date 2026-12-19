@@ -58,7 +58,7 @@ theorem thread_append_take_end_term {M : CodeModel} (hE : M.elaborate = elaborat
           0 t (idxList (evList y).length tail) ∧
         (∀ e ∈ tail, termTailForm e) ∧
         ((∃ k : Nat, tail[k]? = some (Ev.ask 0 0)) ∨
-          (∃ k : Nat, tail[k]? = some (Ev.endCtx 0)) ∨
+          (∃ k : Nat shp, tail[k]? = some (Ev.endCtx 0 shp)) ∨
           ∃ k : Nat, ∃ cell w, tail[k]? = some (Ev.touch 0 cell w)) ∧
         ((∃ k : Nat, ∃ cell w, tail[k]? = some (Ev.touch 0 cell w)) →
           ∃ j, y.event j = some (.ask 0 0)) ∧
@@ -85,7 +85,7 @@ theorem thread_append_take_end_term {M : CodeModel} (hE : M.elaborate = elaborat
             h 0 t (idxList (evList y).length tail) ∧
           (∀ e ∈ tail, termTailForm e) ∧
           ((∃ k : Nat, tail[k]? = some (Ev.ask 0 0)) ∨
-            (∃ k : Nat, tail[k]? = some (Ev.endCtx 0)) ∨
+            (∃ k : Nat shp, tail[k]? = some (Ev.endCtx 0 shp)) ∨
             ∃ k : Nat, ∃ cell w, tail[k]? = some (Ev.touch 0 cell w)) ∧
           ((∃ k : Nat, ∃ cell w, tail[k]? = some (Ev.touch 0 cell w)) →
             ∃ j, y.event j = some (.ask 0 0)) ∧

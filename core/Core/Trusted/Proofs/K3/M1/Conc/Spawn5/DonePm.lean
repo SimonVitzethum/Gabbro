@@ -166,8 +166,8 @@ theorem pmInstrTable_of_F {C : Code} (hF : PmInstrTableF C) : PmInstrTable C := 
 /-- An event the preempt appendage builds at context `0` or `2`. -/
 def PmTailForm (e : Ev) : Prop :=
   e = .send 0 ⟨2, 0, 2⟩ 0 false none ∨ e = .send 0 ⟨0, 0, 0⟩ 0 false none ∨
-  e = .spawn 0 2 0 ∨ (∃ hs, e = .preempt 0 2 hs) ∨ e = .send 2 ⟨0, 0, 0⟩ 0 false none ∨
-  e = .endCtx 0 ∨ (∃ d rd, e = .tick 0 d rd) ∨ (∃ d rd, e = .tick 2 d rd) ∨
+  e = .spawn 0 2 0 ∨ (∃ hs shp, e = .preempt 0 2 hs shp) ∨ e = .send 2 ⟨0, 0, 0⟩ 0 false none ∨
+  e = .endCtx 0 shp ∨ (∃ d rd, e = .tick 0 d rd) ∨ (∃ d rd, e = .tick 2 d rd) ∨
   (∃ cell w, e = .touch 0 cell w) ∨ ∃ cell w, e = .touch 2 cell w
 
 /-- A built tail event of `p_preempt` has the classified form. -/
@@ -191,7 +191,7 @@ theorem pmTailForm_class {qlab : Nat → Nat} {e : Ev} (h : PmTailForm e) :
 /-- No classified or built event of `p_preempt` is a domain switch, and a spawn
     of context `0` names domain `0`, a spawn of context `2` names domain `0`. -/
 theorem pmForm_props0 {qlab : Nat → Nat} {e : Ev} (h : PmBEventForm qlab e) :
-    (∀ d', e ≠ .switchDomain 0 d') ∧ (∀ c0 d', e = .spawn c0 0 d' → d' = 0) := by
+    (∀ d' shp, e ≠ .switchDomain 0 d' shp) ∧ (∀ c0 d', e = .spawn c0 0 d' → d' = 0) := by
   rcases h with rfl | rfl | rfl | rfl | ⟨hs, rfl⟩ | rfl | ⟨d, rd, rfl⟩ | ⟨d, rd, rfl⟩ |
     ⟨cell, w, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | ⟨m, rfl, -, -⟩ | rfl |
     ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ |
@@ -203,7 +203,7 @@ theorem pmForm_props0 {qlab : Nat → Nat} {e : Ev} (h : PmBEventForm qlab e) :
 /-- No classified or built event of `p_preempt` is a domain switch of context
     `2`, and a spawn of context `2` names domain `0`. -/
 theorem pmForm_props2 {qlab : Nat → Nat} {e : Ev} (h : PmBEventForm qlab e) :
-    (∀ d', e ≠ .switchDomain 2 d') ∧ (∀ c0 d', e = .spawn c0 2 d' → d' = 0) := by
+    (∀ d' shp, e ≠ .switchDomain 2 d' shp) ∧ (∀ c0 d', e = .spawn c0 2 d' → d' = 0) := by
   rcases h with rfl | rfl | rfl | rfl | ⟨hs, rfl⟩ | rfl | ⟨d, rd, rfl⟩ | ⟨d, rd, rfl⟩ |
     ⟨cell, w, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | ⟨m, rfl, -, -⟩ | rfl |
     ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ |
@@ -248,12 +248,12 @@ theorem pmForm_props2 {qlab : Nat → Nat} {e : Ev} (h : PmBEventForm qlab e) :
       fun _ _ hh => by simp only [Ev.spawn.injEq, reduceCtorEq, false_and, and_false] at hh⟩
 /-- Tail-form version of `pmForm_props0`. -/
 theorem pmTailForm_props0 {e : Ev} (h : PmTailForm e) :
-    (∀ d', e ≠ .switchDomain 0 d') ∧ (∀ c0 d', e = .spawn c0 0 d' → d' = 0) :=
+    (∀ d' shp, e ≠ .switchDomain 0 d' shp) ∧ (∀ c0 d', e = .spawn c0 0 d' → d' = 0) :=
   pmForm_props0 (pmTailForm_class (qlab := fun _ => 0) h)
 
 /-- Tail-form version of `pmForm_props2`. -/
 theorem pmTailForm_props2 {e : Ev} (h : PmTailForm e) :
-    (∀ d', e ≠ .switchDomain 2 d') ∧ (∀ c0 d', e = .spawn c0 2 d' → d' = 0) :=
+    (∀ d' shp, e ≠ .switchDomain 2 d' shp) ∧ (∀ c0 d', e = .spawn c0 2 d' → d' = 0) :=
   pmForm_props2 (pmTailForm_class (qlab := fun _ => 0) h)
 
 /-- `PmBInv0` is preserved by a silent step at the `p_preempt` table. -/

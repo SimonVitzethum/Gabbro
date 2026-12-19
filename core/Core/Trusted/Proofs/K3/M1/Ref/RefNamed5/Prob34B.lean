@@ -220,13 +220,13 @@ theorem no34_spawn {v n i c c' d : Nat} (hi : (x34 v n).event i = some (.spawn c
       reduceCtorEq] at he
 
 theorem no34_preempt {v n i c c' : Nat} {hs : List Handle}
-    (hi : (x34 v n).event i = some (.preempt c c' hs)) : False := by
+    (hi : (x34 v n).event i = some (.preempt c c' hs shp)) : False := by
   obtain ⟨-, he⟩ := x34_event_cases hi
   rcases ev34val_cases5 v i with h | h | h | h | h | h <;> rw [h] at he <;>
     simp only [askEv34, tickEv34, touchEv34, recvEv34, tickTEv34, sendEv34,
       reduceCtorEq] at he
 
-theorem no34_switch {v n i c d : Nat} (hi : (x34 v n).event i = some (.switchDomain c d)) :
+theorem no34_switch {v n i c d : Nat} (hi : (x34 v n).event i = some (.switchDomain c d shp)) :
     False := by
   obtain ⟨-, he⟩ := x34_event_cases hi
   rcases ev34val_cases5 v i with h | h | h | h | h | h <;> rw [h] at he <;>

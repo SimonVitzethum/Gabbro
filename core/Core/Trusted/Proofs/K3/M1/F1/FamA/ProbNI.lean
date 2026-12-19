@@ -357,7 +357,7 @@ theorem f1_mem_idxFrom (c : Ctx) :
 theorem f1_courseIn_iff {evs : List Ev} {dom : Ctx → Nat} {dur : Option (Nat × Nat)}
     {outside : Ctx → Bool} {c n : Nat} {es : List Ev}
     (hout : ∀ c, outside c = false)
-    (hnoend : ∀ e ∈ evs, ∀ c, e ≠ .endCtx c) :
+    (hnoend : ∀ e ∈ evs, ∀ c shp, e ≠ .endCtx c shp) :
     (Execution.ofList evs dom dur).CourseIn outside c n es ↔ es = f1SegCourse c n evs := by
   classical
   have hmemiff : ∀ i, i ∈ f1IdxList evs c n ↔
@@ -382,7 +382,7 @@ theorem f1_courseIn_iff {evs : List Ev} {dom : Ctx → Nat} {dur : Option (Nat �
       · rw [f1_startOf_ofList hne]
         exact hcount
       · intro j _ _ hje
-        have hmem : Ev.endCtx c ∈ evs := List.mem_of_getElem? hje
+        have hmem : Ev.endCtx c shp ∈ evs := List.mem_of_getElem? hje
         exact hnoend _ hmem c rfl
     · intro hinc
       obtain ⟨⟨e, hev, hctx, hof, htim, hstart⟩, -⟩ := hinc

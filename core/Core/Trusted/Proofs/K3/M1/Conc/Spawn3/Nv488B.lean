@@ -86,24 +86,24 @@ theorem k3m1_nv488_spawnjoin_join {M : CodeModel} (hE : M.elaborate = elaborateT
 
 /-- The forced exit of context `2` occurs in a B execution of `p_preempt`. -/
 theorem k3m1_nv488_preempt_preempt {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    ∃ h, M.rowsHold p_preempt h ∧ ∃ x i hs, M.execsB p_preempt h x ∧
-      x.event i = some (.preempt 0 2 hs) := by
+    ∃ h, M.rowsHold p_preempt h ∧ ∃ x i hs shp, M.execsB p_preempt h x ∧
+      x.event i = some (.preempt 0 2 hs shp) := by
   obtain ⟨h, hrows, s, t, d, cell, w, hreach, hstep⟩ := k3m1_nv485_preempt_preempt hE
   obtain ⟨es1, hr1⟩ := reachesBy_of_reaches hreach
   have hr2 : ReachesBy (M.step p_preempt h) (M.init p_preempt)
-      (es1 ++ [some (.act 0 (some (.preempt 0 2)) true d cell w false)]) t :=
+      (es1 ++ [some (.act 0 (some (.preempt 0 2 shp)) true d cell w false)]) t :=
     reachesBy_append hr1 (ReachesBy.cons _ hstep (ReachesBy.refl t))
-  have hemit : CEv.emit (some (.act 0 (some (.preempt 0 2)) true d cell w false)) =
-      [Step.preempt 0 2, Step.tick 0 d false, Step.touch 0 cell w] := by
+  have hemit : CEv.emit (some (.act 0 (some (.preempt 0 2 shp)) true d cell w false)) =
+      [Step.preempt 0 2 shp, Step.tick 0 d false, Step.touch 0 cell w] := by
     simp only [CEv.emit, Option.toList_some, List.cons_append, List.nil_append]
   have hkstep : (emitted CEv.emit
-      (es1 ++ [some (.act 0 (some (.preempt 0 2)) true d cell w false)]))[(emitted
-        CEv.emit es1).length]? = some (Step.preempt 0 2) := by
+      (es1 ++ [some (.act 0 (some (.preempt 0 2 shp)) true d cell w false)]))[(emitted
+        CEv.emit es1).length]? = some (Step.preempt 0 2 shp) := by
     simp only [emitted, List.flatMap_append, List.flatMap_cons, List.flatMap_nil, List.nil_append, hemit]
     rw [List.getElem?_append_right (Nat.le_refl _)]
     simp only [Nat.sub_self, List.append_nil, List.getElem?_cons_zero]
   obtain ⟨hs, hk⟩ := readRun_get_preempt (s := M.start p_preempt) (evs := ([] : List Ev))
-    (rs := emitted CEv.emit (es1 ++ [some (.act 0 (some (.preempt 0 2)) true d cell w false)]))
+    (rs := emitted CEv.emit (es1 ++ [some (.act 0 (some (.preempt 0 2 shp)) true d cell w false)]))
     (k := (emitted CEv.emit es1).length) hkstep
   simp only [List.length_nil, Nat.zero_add] at hk
   obtain ⟨x, hxB, hxev⟩ := nv488_execution (k3m1_preempt_execsAB hE hrows) hr2 hk

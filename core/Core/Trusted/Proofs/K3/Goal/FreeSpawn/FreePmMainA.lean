@@ -172,8 +172,8 @@ theorem k3m1_preempt_aGuaranteesFree {M : CodeModel} (hE : M.elaborate = elabora
           ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ |
           ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;> exact True.intro)
     · refine ⟨fun i j hrace => ?_, fun i f c cap e hi hcap _ _ _ _ =>
-        (pm_allSteps_transfer_free (P := fun s r => ∀ c' cap, r = .endCtx c' → cap ∈ s.held c' → False)
-          hf hc (pm_hPrace_free hf hc) hinit hr' i (.endCtx c) hi c cap rfl
+        (pm_allSteps_transfer_free (P := fun s r => ∀ c' cap shp, r = .endCtx c' shp → cap ∈ s.held c' → False)
+          hf hc (pm_hPrace_free hf hc) hinit hr' i (.endCtx c shp) hi c cap rfl
           hcap).elim,
         fun i c d' z cz e hi _ _ =>
           absurd rfl (pm_allowed_ne_free_switchDomain (hallowed _ (List.mem_of_getElem? hi))),

@@ -77,7 +77,7 @@ noncomputable def r286XS {M : CodeModel} : CSys :=
 
 /-- The state after the stop, on the fault trace. -/
 noncomputable def r286XStop {M : CodeModel} : CSys :=
-  r286Succ (M := M) (r286XS (M := M)) (some (.endCtx 0))
+  r286Succ (M := M) (r286XS (M := M)) (some (.endCtx 0 shp))
     (((r286XS (M := M)).ctl 0).atJoin (M.code r286))
 
 /-- The constant label of the fault trace. -/
@@ -99,7 +99,7 @@ noncomputable def r286LabSendX {M : CodeModel} : Option CEv :=
   some (.act 0 (some (r286SendStep (M := M) (r286XL (M := M)))) true 1 0 0 false)
 
 /-- The stop label of the fault trace (an end is visible). -/
-def r286LabStop : Option CEv := some (.act 0 (some (.endCtx 0)) true 1 0 0 false)
+def r286LabStop : Option CEv := some (.act 0 (some (.endCtx 0 shp)) true 1 0 0 false)
 
 /-- The labels of the fault trace. -/
 noncomputable def r286LabelsX {M : CodeModel} : List (Option CEv) :=
@@ -306,7 +306,7 @@ def r286EvsX : List Ev :=
     .access ⟨0, 0, false⟩ ⟨0, .read, 0, .rlx, 9, some 5, 8, 0, 0⟩ none 1,
     .tick 0 1 false, .touch 0 0 0,
     .send 0 ⟨1, 1 <<< 64, 9⟩ 0 false none,
-    .tick 0 1 false, .touch 0 0 0, .endCtx 0, .tick 0 1 false, .touch 0 0 0]
+    .tick 0 1 false, .touch 0 0 0, .endCtx 0 shp, .tick 0 1 false, .touch 0 0 0]
 
 /-- The starting state of `r286`, read concretely. -/
 theorem r286_start {M : CodeModel} :

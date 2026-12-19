@@ -38,11 +38,11 @@ def OutStepPred (hw : Hw) (s : State) (r : Step) : Prop :=
        Flows ev.label (cellLabel s via)
    | _ => True) ∧
   (match r with
-   | .access _ _ ev _ _ => ∀ i, ev.rf = some i → ∃ w, s.events[i]? = some w ∧
+   | .access _ _ ev _ _ => ∀ i, ev.rf = some i → ∃ w shp, s.events[i]? = some w ∧
        w.kind.writes = true ∧ w.loc = ev.loc ∧ (ev.kind = .read → ev.value = w.value)
    | _ => True) ∧
   outsideClearAt (Decl.ofText p_out) hw s r ∧
-  (confinementAt s r ∨ r = .preempt 1 0) ∧
+  (confinementAt s r ∨ r = .preempt 1 0 shp) ∧
   (match r with
    | .share c _ cap _ => Usable s c cap
    | _ => True) ∧
@@ -395,7 +395,7 @@ theorem outStepPred_event {hw : Hw} (hpw : hw.pageWords ≠ 0)
       fun hout1 cap hcap => (by simp only [Step.ctx] at hout1; rw [pOut_decl.1] at hout1; cases hout1),
       fun _ _ _ _ _ _ _ _ _ _ _ _ _ hd => (by rw [pOut_text.2.2.2.2] at hd; cases hd)⟩
       Gabbro.Core.Goal.M1.Inout.allSteps_nil
-  · have hemit : CEv.emit (some (.env (.preempt 1 0))) = [.preempt 1 0] := rfl
+  · have hemit : CEv.emit (some (.env (.preempt 1 0 shp))) = [.preempt 1 0 shp] := rfl
     rw [hemit]
     obtain ⟨-, -, -, -, hlocksf, -, hticketf, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -⟩ :=
       hu.1

@@ -263,13 +263,13 @@ theorem runRaceFree_noHb3 (k : Nat) (hb : Hb runRaceFree 3 k) : False := by
         exact Ev.noConfusion e3eq
       · obtain ⟨c, c', hi, hj⟩ := h
         have e3eq : (Ev.access ⟨0, 0, true⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0) =
-            Ev.endCtx c' := Option.some.inj hi
+            Ev.endCtx c' shp := Option.some.inj hi
         exact Ev.noConfusion e3eq
       · rcases h with ⟨_, ⟨_, _, _, _, hj, _⟩ | ⟨_, _, _, _, hi, _⟩⟩
         · rcases runRaceFree_event _ _ hj with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;>
             cases heq
         · have e3eq : (Ev.access ⟨0, 0, true⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0) =
-              Ev.preempt _ _ _ := Option.some.inj hi
+              Ev.preempt _ _ _ shp := Option.some.inj hi
           exact Ev.noConfusion e3eq
       · obtain ⟨h1, e1, a1, d1, c, h2, hi, hj, -, -, -, -⟩ := h
         rcases runRaceFree_event _ _ hj with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;>

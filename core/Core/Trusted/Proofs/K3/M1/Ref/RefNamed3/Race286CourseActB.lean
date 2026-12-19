@@ -72,7 +72,7 @@ theorem r286raceActB_not_input {M : CodeModel} (i : Nat) :
 
 /-- The end of context `1` in trace B is at index `35`. -/
 theorem r286raceActB_end1 {M : CodeModel} {j : Nat}
-    (hj : (r286raceRunXB (M := M)).event j = some (.endCtx 1)) : j = 35 := by
+    (hj : (r286raceRunXB (M := M)).event j = some (.endCtx 1 shp)) : j = 35 := by
   by_cases hlt : j < 38
   · interval_cases j <;>
       simp only [r286raceActB_event, r286raceRunEvsB, List.getElem?_cons_succ,
@@ -129,7 +129,7 @@ def r286raceActEsB : List Ev :=
     .access ⟨0, 0, false⟩ ⟨1, .read, 0, .rlx, 1, none, 8, 0, 0⟩ none 0, .tick 1 0 false,
     .tick 1 0 false,
     .access ⟨0, 0, false⟩ ⟨1, .read, 0, .rlx, 1, none, 8, 0, 0⟩ none 0, .tick 1 0 false,
-    .send 1 ⟨0, 1 <<< 64, 1⟩ 0 false none, .tick 1 0 false, .endCtx 1]
+    .send 1 ⟨0, 1 <<< 64, 1⟩ 0 false none, .tick 1 0 false, .endCtx 1 shp]
 
 /-- The course of context `1` in trace B. -/
 theorem r286raceActB_course {M : CodeModel} :

@@ -27,7 +27,7 @@ open Gabbro.Core.Axiomatic
 def PmBEventForm (qlab : Nat → Nat) (e : Ev) : Prop :=
   e = .send 0 ⟨2, 0, 2⟩ 0 false none ∨ e = .send 0 ⟨0, 0, 0⟩ 0 false none ∨
   e = .send 2 ⟨0, 0, 0⟩ 0 false none ∨ e = .spawn 0 2 0 ∨
-  (∃ hs, e = .preempt 0 2 hs) ∨ e = .endCtx 0 ∨
+  (∃ hs shp, e = .preempt 0 2 hs shp) ∨ e = .endCtx 0 shp ∨
   (∃ d rd, e = .tick 0 d rd) ∨ (∃ d rd, e = .tick 2 d rd) ∨
   (∃ cell w, e = .touch 0 cell w) ∨ (∃ cell w, e = .touch 2 cell w) ∨
   (∃ m, e = .recv 0 m ∧ m.label = qlab m.qid ∧ m.payload < 2 ^ 64) ∨
@@ -109,10 +109,10 @@ theorem pm_b_class {M : CodeModel} {p : String} {qlab : Nat → Nat}
       · have hh' : e = .spawn e.ctx 2 0 := hh
         rw [hh', hc0]
         exact Or.inr (Or.inr (Or.inr (Or.inl rfl)))
-      · have hh' : e = .preempt e.ctx 2 hs0 := hh
+      · have hh' : e = .preempt e.ctx 2 hs0 shp := hh
         rw [hh', hc0]
         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hs0, rfl⟩))))
-      · have hh' : e = .endCtx e.ctx := hh
+      · have hh' : e = .endCtx e.ctx shp := hh
         rw [hh', hc0]
         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))
       · have hh' : e = .tick e.ctx dd _rd := hh

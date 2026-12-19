@@ -197,8 +197,8 @@ theorem k3m1_nv230_j20 {M : CodeModel} (hE : M.elaborate = elaborateText)
     rcases hc with ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
       ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ <;>
       simp only [allocEvB7, clockEvB7, storeEvB7, tickEvN, touchEvN, reduceCtorEq] at hcase
-  have hnoPreempt : ∀ {i c c' : Nat} {hs : List Handle},
-      evsClkB7[i]? = some (.preempt c c' hs) → False := by
+  have hnoPreempt : ∀ {i c c' : Nat} {hs : List Handle} shp,
+      evsClkB7[i]? = some (.preempt c c' hs shp) → False := by
     intro i c c' hs hi
     have hc := evsClkB7_cases hi
     rcases hc with ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
@@ -229,7 +229,7 @@ theorem k3m1_nv230_j20 {M : CodeModel} (hE : M.elaborate = elaborateText)
     rcases hc with ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |
       ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ <;>
       simp only [allocEvB7, clockEvB7, storeEvB7, tickEvN, touchEvN, reduceCtorEq] at hcase
-  have hnoSwitch : ∀ {i c d : Nat}, evsClkB7[i]? ≠ some (Ev.switchDomain c d) := by
+  have hnoSwitch : ∀ {i c d : Nat} shp, evsClkB7[i]? ≠ some (Ev.switchDomain c d shp) := by
     intro i c d hi
     have hc := evsClkB7_cases hi
     rcases hc with ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |

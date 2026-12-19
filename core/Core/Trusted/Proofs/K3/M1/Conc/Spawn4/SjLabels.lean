@@ -34,7 +34,7 @@ def sjJoinLabel : CEv × Bool :=
 
 /-- The label of context `1`'s stop at `p_spawnjoin`. -/
 def sjEndLabel : CEv × Bool :=
-  (.act 1 (some (.endCtx 1)) true 0 0 0 false, false)
+  (.act 1 (some (.endCtx 1 shp)) true 0 0 0 false, false)
 
 /-- The labels a step of machine A at `p_spawnjoin` can carry in the ideal
     construction, from an `SjInv` state. -/

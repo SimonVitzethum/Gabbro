@@ -304,7 +304,7 @@ theorem emitCtx_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
         exact hnk m hm1 hm2 (by rw [List.getElem?_eq_getElem (by omega), hcr])
   endedB := by
     intro c' hc' e heτ hev
-    have hrun : run[e]? = some (.endCtx c') ∨ ∃ c0, run[e]? = some (.preempt c0 c') := by
+    have hrun : run[e]? = some (.endCtx c' shp) ∨ ∃ c0 shp, run[e]? = some (.preempt c0 c' shp) := by
       rcases hev with hev | ⟨c0, hs, hev⟩
       · obtain ⟨hel, heq⟩ := reading_at hev
         left

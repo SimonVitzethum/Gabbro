@@ -437,9 +437,9 @@ theorem k3m1_nv485_big_clause {M : CodeModel} (hM : M.elaborate = elaborateText)
 /-- NV:485 instance for `p_big`: a domain-switch step occurs. -/
 theorem k3m1_nv485_big_switchDomain {M : CodeModel} (hM : M.elaborate = elaborateText)
     (hacc : M.accepts p_big) :
-    ∃ h, M.accepts p_big ∧ M.rowsHold p_big h ∧ ∃ s e t r',
+    ∃ h, M.accepts p_big ∧ M.rowsHold p_big h ∧ ∃ s e t r' shp,
       Reaches (M.step p_big h) (M.init p_big) s ∧ M.step p_big h s e t ∧
-      r' ∈ CEv.emit e ∧ r'.ctorIdx = (Step.switchDomain 0 1).ctorIdx := by
+      r' ∈ CEv.emit e ∧ r'.ctorIdx = (Step.switchDomain 0 1 shp).ctorIdx := by
   obtain ⟨h, hrows, hf, hc, hpw, -, -, -⟩ := pBig_hw_exists (M := M)
   obtain ⟨u, hu, hreach, hpcu, -, -, -, -⟩ :=
     pBig_reaches_pc hM hpw hf hc 141 (by omega) (by omega)
@@ -465,9 +465,9 @@ theorem k3m1_nv485_big_switchDomain {M : CodeModel} (hM : M.elaborate = elaborat
 /-- NV:485 instance for `p_big`: an ending step occurs. -/
 theorem k3m1_nv485_big_endCtx {M : CodeModel} (hM : M.elaborate = elaborateText)
     (hacc : M.accepts p_big) :
-    ∃ h, M.accepts p_big ∧ M.rowsHold p_big h ∧ ∃ s e t r',
+    ∃ h, M.accepts p_big ∧ M.rowsHold p_big h ∧ ∃ s e t r' shp,
       Reaches (M.step p_big h) (M.init p_big) s ∧ M.step p_big h s e t ∧
-      r' ∈ CEv.emit e ∧ r'.ctorIdx = (Step.endCtx 0).ctorIdx := by
+      r' ∈ CEv.emit e ∧ r'.ctorIdx = (Step.endCtx 0 shp).ctorIdx := by
   obtain ⟨h, hrows, hf, hc, hpw, -, -, -⟩ := pBig_hw_exists (M := M)
   obtain ⟨u, hu, hreach, hpcu, -, -, -, hended147⟩ :=
     pBig_reaches_pc hM hpw hf hc 147 (by omega) (by omega)

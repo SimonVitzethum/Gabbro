@@ -268,7 +268,7 @@ theorem endsVal_step_some {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
         omega
       rw [hΦd d hd]
     rw [hsumForm, hΦhh]
-    by_cases hend : ∃ i, (lastExec (M.initDom p_ends) hh).event i = some (.endCtx 0)
+    by_cases hend : ∃ i shp, (lastExec (M.initDom p_ends) hh).event i = some (.endCtx 0 shp)
     · have hΦ0 : ∀ d, d ≤ 1 →
           endsVal (fillB (M.initDom p_ends) hh (A hh) d) = 0 := by
         intro d hd
@@ -298,7 +298,7 @@ theorem endsVal_step_some {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
             have hpre : ∀ j, j < (lastExec (M.initDom p_ends) hh).size →
                 (fillB (M.initDom p_ends) hh (A hh) d).event j =
                   (lastExec (M.initDom p_ends) hh).event j := hExtF.2.2.1
-            have hzbound : ∀ j, (fillB (M.initDom p_ends) hh (A hh) d).event j ≠ none →
+            have hzbound : ∀ j shp, (fillB (M.initDom p_ends) hh (A hh) d).event j ≠ none →
                 j ≤ (lastExec (M.initDom p_ends) hh).size := by
               intro j hj
               by_contra hgt
@@ -306,8 +306,8 @@ theorem endsVal_step_some {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
               have hlt2 : j < (fillB (M.initDom p_ends) hh (A hh) d).size :=
                 (hEF.1.1.domain j).mp (Option.isSome_iff_ne_none.mpr hj)
               omega
-            rcases htrd (P := fun e => e = .endCtx 0) hd hpre hzbound
-              ⟨i, .endCtx 0, hi, rfl⟩ with h1 | ⟨e, he, hP⟩
+            rcases htrd (P := fun e => e = .endCtx 0 shp) hd hpre hzbound
+              ⟨i, .endCtx 0 shp, hi, rfl⟩ with h1 | ⟨e, he, hP⟩
             · obtain ⟨i, e, hi2, heq⟩ := h1
               subst heq
               exact hend ⟨i, hi2⟩
@@ -384,7 +384,7 @@ theorem endsVal_step_some {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
               omega
             refine endsVal_of_recv0 ?_ ?_ ?_
             · rintro ⟨i, hi⟩
-              rcases htrd (P := fun e => e = .endCtx 0) (by omega) hpre0 hzbound0 ⟨i, .endCtx 0, hi,
+              rcases htrd (P := fun e => e = .endCtx 0 shp) (by omega) hpre0 hzbound0 ⟨i, .endCtx 0 shp, hi,
                 rfl⟩ with h1 | ⟨e, he, hP⟩
               · obtain ⟨i, e, hi2, heq⟩ := h1
                 subst heq
@@ -424,7 +424,7 @@ theorem endsVal_step_some {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
               omega
             refine endsVal_of_bad ?_ ?_
             · rintro ⟨i, hi⟩
-              rcases htrd (P := fun e => e = .endCtx 0) (by omega) hpre1 hzbound1 ⟨i, .endCtx 0, hi,
+              rcases htrd (P := fun e => e = .endCtx 0 shp) (by omega) hpre1 hzbound1 ⟨i, .endCtx 0 shp, hi,
                 rfl⟩ with h1 | ⟨e, he, hP⟩
               · obtain ⟨i, e, hi2, heq⟩ := h1
                 subst heq

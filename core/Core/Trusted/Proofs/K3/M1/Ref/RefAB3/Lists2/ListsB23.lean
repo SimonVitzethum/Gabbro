@@ -165,8 +165,8 @@ theorem k3m1_nv230_j6 {M : CodeModel} (hE : M.elaborate = elaborateText)
     have hc := hno hi
     rcases hc with hcase | hcase | hcase | hcase <;>
       simp only [allocEv16, endEvB6, tickEvN, touchEvN, reduceCtorEq] at hcase
-  have hnoPreempt : ∀ {i c c' : Nat} {hs : List Handle},
-      evsLeak2[i]? = some (.preempt c c' hs) → False := by
+  have hnoPreempt : ∀ {i c c' : Nat} {hs : List Handle} shp,
+      evsLeak2[i]? = some (.preempt c c' hs shp) → False := by
     intro i c c' hs hi
     have hc := hno hi
     rcases hc with hcase | hcase | hcase | hcase <;>
@@ -193,7 +193,7 @@ theorem k3m1_nv230_j6 {M : CodeModel} (hE : M.elaborate = elaborateText)
     have hc := hno hi
     rcases hc with hcase | hcase | hcase | hcase <;>
       simp only [allocEv16, endEvB6, tickEvN, touchEvN, reduceCtorEq] at hcase
-  have hnoSwitch : ∀ {i c d : Nat}, evsLeak2[i]? ≠ some (Ev.switchDomain c d) := by
+  have hnoSwitch : ∀ {i c d : Nat} shp, evsLeak2[i]? ≠ some (Ev.switchDomain c d shp) := by
     intro i c d hi
     have hc := hno hi
     rcases hc with hcase | hcase | hcase | hcase <;>

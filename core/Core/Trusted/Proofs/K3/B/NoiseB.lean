@@ -289,13 +289,13 @@ theorem execsB_of_mem {evs : List Ev}
   obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hdomains, -⟩ :=
     p0_decl
   have houtside : ∀ c, (M0.decl p0).outside c = false := fun c => p0_decl.1 c
-  have hpre : ∀ j c₀ hs, (Execution.ofList evs (fun _ => 0) none).event j =
-      some (.preempt c₀ 0 hs) → ∀ p ∈ evs0, j < p.1 →
+  have hpre : ∀ j c₀ hs shp, (Execution.ofList evs (fun _ => 0) none).event j =
+      some (.preempt c₀ 0 hs shp) → ∀ p ∈ evs0, j < p.1 →
       (∃ m, p.2 = .recv 0 m) ∨ p.2 = .crash ∨ ∃ k, j < k ∧ k < p.1 ∧
         (Execution.ofList evs (fun _ => 0) none).event k = some .crash :=
     fun j c₀ hs hj => (mem4_no_preempt hmem hj).elim
-  have hpre2 : ∀ j c₀ hs, (Execution.ofList evs (fun _ => 0) none).event j =
-      some (.preempt c₀ 0 hs) → ∀ p ∈ evs0, p.1 < j →
+  have hpre2 : ∀ j c₀ hs shp, (Execution.ofList evs (fun _ => 0) none).event j =
+      some (.preempt c₀ 0 hs shp) → ∀ p ∈ evs0, p.1 < j →
       (∀ q ∈ evs0, p.1 < q.1 → q.1 < j → ∃ m, q.2 = .recv 0 m) →
       (∃ m, p.2 = .recv 0 m) ∨ p.2 = .crash ∨ (∃ cell w, p.2 = .touch 0 cell w) ∨
         (∃ pc n cell w sc ds, p.2 = .spec 0 pc n cell w sc ds) ∨
@@ -320,13 +320,13 @@ theorem execsB_of_mem {evs : List Ev}
     · subst hc
       exact ⟨evs0, hev0, fun _ => ⟨hthread, fun hne => absurd rfl hne, hpre, hpre2⟩,
         fun ht => absurd ht (by rw [houtside 0]; exact Bool.false_ne_true)⟩
-    · have hpreC : ∀ j c₀ hs, (Execution.ofList evs (fun _ => 0) none).event j =
-          some (.preempt c₀ c hs) → ∀ p ∈ ([] : List (Nat × Ev)), j < p.1 →
+    · have hpreC : ∀ j c₀ hs shp, (Execution.ofList evs (fun _ => 0) none).event j =
+          some (.preempt c₀ c hs shp) → ∀ p ∈ ([] : List (Nat × Ev)), j < p.1 →
           (∃ m, p.2 = .recv c m) ∨ p.2 = .crash ∨ ∃ k, j < k ∧ k < p.1 ∧
             (Execution.ofList evs (fun _ => 0) none).event k = some .crash :=
         fun j c₀ hs hj => (mem4_no_preempt hmem hj).elim
-      have hpreC2 : ∀ j c₀ hs, (Execution.ofList evs (fun _ => 0) none).event j =
-          some (.preempt c₀ c hs) → ∀ p ∈ ([] : List (Nat × Ev)), p.1 < j →
+      have hpreC2 : ∀ j c₀ hs shp, (Execution.ofList evs (fun _ => 0) none).event j =
+          some (.preempt c₀ c hs shp) → ∀ p ∈ ([] : List (Nat × Ev)), p.1 < j →
           (∀ q ∈ ([] : List (Nat × Ev)), p.1 < q.1 → q.1 < j → ∃ m, q.2 = .recv c m) →
           (∃ m, p.2 = .recv c m) ∨ p.2 = .crash ∨ (∃ cell w, p.2 = .touch c cell w) ∨
             (∃ pc n cell w sc ds, p.2 = .spec c pc n cell w sc ds) ∨

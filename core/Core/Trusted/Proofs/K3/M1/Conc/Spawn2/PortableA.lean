@@ -122,8 +122,8 @@ theorem threadSurv_corr_pm {rs rs' : List Step} (hcorr : PmCorrSteps rs rs') :
         · rfl
         · rfl
         · rfl
-        · show threadSurvEvs [AB.readStep σ [] (.preempt 0 2)] c =
-            threadSurvEvs [AB.readStep σ' [] (.preempt 0 2)] c
+        · show threadSurvEvs [AB.readStep σ [] (.preempt 0 2 shp)] c =
+            threadSurvEvs [AB.readStep σ' [] (.preempt 0 2 shp)] c
           simp only [AB.readStep, hheld2]
         · rfl
         · rfl
@@ -199,7 +199,7 @@ theorem pm_act2_started_ended {h : Hw} {u v : CSys} {d cell w : Nat} {rd : Bool}
     `0`. -/
 theorem pm_stop0_started_ended {h : Hw} {u v : CSys} {d cell w : Nat} {rd : Bool}
     (hs : CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h u
-      (some (.act 0 (some (.endCtx 0)) true d cell w rd)) v) :
+      (some (.act 0 (some (.endCtx 0 shp)) true d cell w rd)) v) :
     u.ref.started 0 = true ∧ u.ref.ended 0 = false := by
   cases hs with
   | act _ _ hstarted hended _ _ => exact ⟨hstarted, hended⟩

@@ -274,7 +274,7 @@ theorem endsSegInv_act {u0 : CSys} {h0 : List Choice} {hw : Hw} (hf : hw.faults 
         exact hrecvsLe
   · -- stop `6 → 6` ended
     have hpcSucc : (v.ctl 0).pc = 10 := (hfacts.2.2.2.2.2.1 hpc).1
-    have hr6 : r = some (.endCtx 0) := (hfacts.2.2.2.2.2.1 hpc).2
+    have hr6 : r = some (.endCtx 0 shp) := (hfacts.2.2.2.2.2.1 hpc).2
     have hasksEq : asksBy 0 0 (h0 ++ [(some (.act 0 r vv d cell w rd), v)]) =
         asksBy 0 0 h0 := by
       rw [asksBy_append]
@@ -313,7 +313,7 @@ theorem endsSegInv_act {u0 : CSys} {h0 : List Choice} {hw : Hw} (hf : hw.faults 
     · intro _
       refine ⟨(some (.act 0 r vv d cell w rd), v), List.mem_append_right _ (List.mem_singleton_self _),
         vv, d, cell, w, rd, ?_⟩
-      show ((some (.act 0 r vv d cell w rd)) : Option CEv) = some (.act 0 (some (.endCtx 0)) vv d cell w rd)
+      show ((some (.act 0 r vv d cell w rd)) : Option CEv) = some (.act 0 (some (.endCtx 0 shp)) vv d cell w rd)
       rw [hr6]
     · intro ch' hmem x y vv' d' cell' w' rd' hcon
       rcases List.mem_append.mp hmem with hmem | hmem

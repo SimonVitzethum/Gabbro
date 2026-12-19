@@ -64,7 +64,7 @@ theorem sj_allowed_ne_lockAcquire {r : Step} (hr : SjAllowedStep r) {c : Ctx} {l
 
 /-- An allowed step at `p_spawnjoin` switches no domain. -/
 theorem sj_allowed_ne_switchDomain {r : Step} (hr : SjAllowedStep r) {c : Ctx} {d : Domain} :
-    r ≠ .switchDomain c d := by
+    r ≠ .switchDomain c d shp := by
   rcases hr with rfl | rfl | rfl | rfl | ⟨c₁, d₁, rd, rfl, -⟩ | ⟨c₁, cell, w, rfl, -⟩ |
     ⟨c₁, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c₁, pc, n, cell, w, sc, ds, rfl, -⟩ |
     ⟨cell, w, rfl⟩ <;> intro h <;> cases h

@@ -263,15 +263,15 @@ theorem f1_portableB {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Na
     f1_simThread hInstrF hInstr hentry hdom0 hc hrecv hth0 (f1BInv_init hentry 0)
       (fun p hp => (hev0.2.1 p hp).1) (TCtl.init (M.code p) 0) []
       (f1BInv_init hentry 0) rfl (fun e he => absurd he List.not_mem_nil) (Or.inl ⟨rfl, rfl⟩)
-  have hpre : ∀ (c : Ctx) (j : Nat) (c₀ : Ctx) (hs : List Handle) (l : List (Nat × Ev)),
+  have hpre : ∀ (c : Ctx) (j : Nat) (c₀ : Ctx) (hs : List Handle) (l : List (Nat × Ev)) shp,
       (Execution.ofList tail (M.initDom p) none).event j =
-        some (.preempt c₀ c hs) → ∀ q ∈ l, j < q.1 →
+        some (.preempt c₀ c hs shp) → ∀ q ∈ l, j < q.1 →
       (∃ m, q.2 = .recv c m) ∨ q.2 = .crash ∨ ∃ k, j < k ∧ k < q.1 ∧
         (Execution.ofList tail (M.initDom p) none).event k = some .crash :=
     fun c j c₀ hs l hj => (f1_forms_no_preempt hforms' hj).elim
-  have hpre2 : ∀ (c : Ctx) (j : Nat) (c₀ : Ctx) (hs : List Handle) (l : List (Nat × Ev)),
+  have hpre2 : ∀ (c : Ctx) (j : Nat) (c₀ : Ctx) (hs : List Handle) (l : List (Nat × Ev)) shp,
       (Execution.ofList tail (M.initDom p) none).event j =
-        some (.preempt c₀ c hs) → ∀ q ∈ l, q.1 < j →
+        some (.preempt c₀ c hs shp) → ∀ q ∈ l, q.1 < j →
       (∀ q' ∈ l, q.1 < q'.1 → q'.1 < j → ∃ m, q'.2 = .recv c m) →
       (∃ m, q.2 = .recv c m) ∨ q.2 = .crash ∨ (∃ cell w, q.2 = .touch c cell w) ∨
         (∃ pc n cell w sc ds, q.2 = .spec c pc n cell w sc ds) ∨

@@ -110,7 +110,7 @@ theorem eventsOf_idxFrom_zero {es : List Ev} {dom : Ctx → Nat} {dur : Option (
 /-- Context `0` is in its starting domain at every index of a list without
     switches and spawns. -/
 theorem domainAt_zero_ofList {evs : List Ev} {dom : Ctx → Nat} {dur : Option (Nat × Nat)}
-    (hsw : ∀ (i c d : Nat), evs[i]? ≠ some (Ev.switchDomain c d))
+    (hsw : ∀ (i c d : Nat) shp, evs[i]? ≠ some (Ev.switchDomain c d shp))
     (hsp : ∀ (i c₀ c d : Nat), evs[i]? ≠ some (Ev.spawn c₀ c d)) (i : Nat) :
     (Execution.ofList evs dom dur).DomainAt 0 i (dom 0) := by
   refine Or.inr ⟨?_, Or.inr ⟨?_, rfl⟩⟩

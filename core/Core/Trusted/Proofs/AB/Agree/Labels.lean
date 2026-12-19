@@ -113,8 +113,8 @@ theorem agree_grantRuns {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
       decl.outside d = false →
       (d = 0 ∨ ∃ s c₀ dm, (readX dom dR run).event s = some (.spawn c₀ d dm) ∧ s < i ∧
         ∀ k, s < k → k < i → (readX dom dR run).event k ≠ some .crash) ∧
-      ∀ e, e < i → ((readX dom dR run).event e = some (.endCtx d) ∨
-          ∃ c₀ hs, (readX dom dR run).event e = some (.preempt c₀ d hs)) →
+      ∀ e shp, e < i → ((readX dom dR run).event e = some (.endCtx d shp) ∨
+          ∃ c₀ hs shp, (readX dom dR run).event e = some (.preempt c₀ d hs shp)) →
         ∃ k, e ≤ k ∧ k < i ∧ (readX dom dR run).event k = some .crash := by
   intro i c d h a shp hev houtc hout
   obtain ⟨hk, hstep⟩ := reading_at (hev : (readRun (State.empty dom dR) [] run)[i]? = _)

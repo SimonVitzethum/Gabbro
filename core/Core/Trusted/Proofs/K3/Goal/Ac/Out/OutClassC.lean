@@ -153,7 +153,7 @@ theorem outRefInv_after_emit_take {hw : Hw} (hpw : hw.pageWords ≠ 0)
     rcases (show n = 0 ∨ n = 1 by omega) with rfl | rfl
     · exact href0
     · exact href0
-  · have hemit : CEv.emit (some (.env (.preempt 1 0))) = [.preempt 1 0] := rfl
+  · have hemit : CEv.emit (some (.env (.preempt 1 0 shp))) = [.preempt 1 0 shp] := rfl
     rw [hemit] at hn ⊢
     have hn2 : n ≤ 1 := hn
     rcases (show n = 0 ∨ n = 1 by omega) with rfl | rfl

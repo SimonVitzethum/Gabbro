@@ -223,8 +223,8 @@ theorem cellsAt_live {x : Execution} :
       ∃ a ow l kd pu, x.Created a base sz g ow l kd pu ∧ a < i ∧
         ∀ f e, x.event f = some e → a < f → f < i →
           (∀ c h d shp, e = .free c h d shp → h.base ≠ base) ∧
-          (∀ c h, e = .quarantine c h → h.base ≠ base) ∧
-          (∀ c h, e = .revoke c h → h.base ≠ base) ∧ e ≠ .crash ∧
+          (∀ c h shp, e = .quarantine c h shp → h.base ≠ base) ∧
+          (∀ c h shp, e = .revoke c h shp → h.base ≠ base) ∧ e ≠ .crash ∧
           (∀ c sz' gn' ow' lb' kd' pu' du' ly' shp',
             e = .alloc c base sz' gn' ow' lb' kd' pu' du' ly' shp' → False) := by
   intro i

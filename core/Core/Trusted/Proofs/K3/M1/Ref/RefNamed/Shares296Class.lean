@@ -168,12 +168,12 @@ theorem execsB296 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
   have hthread : Thread x296 (M.code r294) hw 0 (TCtl.init (M.code r294) 0)
       [(0, tickEvN), (1, touchEvN), (2, tickEvN), (3, touchEvN)] :=
     thread296 hE hdur htouch tcell
-  have hpre : ∀ j c₀ hs, x296.event j = some (.preempt c₀ 0 hs) →
+  have hpre : ∀ j c₀ hs shp, x296.event j = some (.preempt c₀ 0 hs shp) →
       ∀ p ∈ [(0, tickEvN), (1, touchEvN), (2, tickEvN), (3, touchEvN)], j < p.1 →
       (∃ m, p.2 = .recv 0 m) ∨ p.2 = .crash ∨ ∃ k, j < k ∧ k < p.1 ∧
         x296.event k = some .crash :=
     fun j c₀ hs hj => (mem4_no_preempt evs296_mem hj).elim
-  have hpre2 : ∀ j c₀ hs, x296.event j = some (.preempt c₀ 0 hs) →
+  have hpre2 : ∀ j c₀ hs shp, x296.event j = some (.preempt c₀ 0 hs shp) →
       ∀ p ∈ [(0, tickEvN), (1, touchEvN), (2, tickEvN), (3, touchEvN)], p.1 < j →
       (∀ q ∈ [(0, tickEvN), (1, touchEvN), (2, tickEvN), (3, touchEvN)], p.1 < q.1 →
         q.1 < j → ∃ m, q.2 = .recv 0 m) →
@@ -206,12 +206,12 @@ theorem execsB296 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
       exact ⟨[(0, tickEvN), (1, touchEvN), (2, tickEvN), (3, touchEvN)], eventsOf296_zero,
         fun _ => ⟨hthread, fun hne => absurd rfl hne, hpre, hpre2⟩,
         fun ht => absurd ht (by rw [houtside 0]; exact Bool.false_ne_true)⟩
-    · have hpreC : ∀ j c₀ hs, x296.event j = some (.preempt c₀ c hs) →
+    · have hpreC : ∀ j c₀ hs shp, x296.event j = some (.preempt c₀ c hs shp) →
           ∀ p ∈ ([] : List (Nat × Ev)), j < p.1 →
           (∃ m, p.2 = .recv c m) ∨ p.2 = .crash ∨ ∃ k, j < k ∧ k < p.1 ∧
             x296.event k = some .crash :=
         fun j c₀ hs hj => (mem4_no_preempt evs296_mem hj).elim
-      have hpreC2 : ∀ j c₀ hs, x296.event j = some (.preempt c₀ c hs) →
+      have hpreC2 : ∀ j c₀ hs shp, x296.event j = some (.preempt c₀ c hs shp) →
           ∀ p ∈ ([] : List (Nat × Ev)), p.1 < j →
           (∀ q ∈ ([] : List (Nat × Ev)), p.1 < q.1 → q.1 < j → ∃ m, q.2 = .recv c m) →
           (∃ m, p.2 = .recv c m) ∨ p.2 = .crash ∨

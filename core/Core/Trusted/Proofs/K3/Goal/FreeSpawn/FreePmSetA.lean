@@ -225,7 +225,7 @@ theorem pmInvFree_after_crash {u : CSys} (hu : PmInvFree u) :
 /-- The preempt of the context named by a register holding `2` keeps the reference
     invariant. -/
 theorem pmRefInvFree_preempt_gen {s : State} (hs : PMRefInv s) {t : Nat} (ht : t = 2) :
-    PMRefInv (Step.apply s (.preempt 0 t)) := by
+    PMRefInv (Step.apply s (.preempt 0 t shp)) := by
   subst ht
   exact pmRefInv_preempt hs
 

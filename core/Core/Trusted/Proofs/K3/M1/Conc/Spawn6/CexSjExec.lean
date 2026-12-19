@@ -26,7 +26,7 @@ open Gabbro.Core.Axiomatic
 /-- The eleven events of the interleaving execution at `p_spawnjoin`. -/
 def evsSjCex : List Ev :=
   [.tick 0 1 false, .touch 0 0 0, .send 0 ⟨1, 0, 1⟩ 0 false none, .tick 0 1 false,
-   .touch 0 0 0, .spawn 0 1 0, .endCtx 1, .tick 0 1 false, .tick 1 1 false,
+   .touch 0 0 0, .spawn 0 1 0, .endCtx 1 shp, .tick 0 1 false, .tick 1 1 false,
    .touch 0 0 0, .touch 1 0 0]
 
 /-- The interleaving execution, built from its event list. -/
@@ -36,7 +36,7 @@ def xSjCex : Execution := Execution.ofList evsSjCex (domainsOfText p_spawnjoin)
 /-- Every event of the interleaving list is one of its eleven forms. -/
 theorem evsSjCex_cases {i : Nat} {e : Ev} (h : evsSjCex[i]? = some e) :
     e = .tick 0 1 false ∨ e = .touch 0 0 0 ∨ e = .send 0 ⟨1, 0, 1⟩ 0 false none ∨
-    e = .spawn 0 1 0 ∨ e = .endCtx 1 ∨ e = .tick 1 1 false ∨ e = .touch 1 0 0 := by
+    e = .spawn 0 1 0 ∨ e = .endCtx 1 shp ∨ e = .tick 1 1 false ∨ e = .touch 1 0 0 := by
   have hm : e ∈ evsSjCex := List.mem_of_getElem? h
   simp only [evsSjCex, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hm
   rcases hm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -99,7 +99,7 @@ theorem evsSjCex_no_noise {i cell w : Nat} (hi : evsSjCex[i]? = some (.noise cel
     simp only [reduceCtorEq] at hcase
 
 theorem evsSjCex_no_preempt {i c c' : Nat} {hs : List Handle}
-    (hi : evsSjCex[i]? = some (.preempt c c' hs)) : False := by
+    (hi : evsSjCex[i]? = some (.preempt c c' hs shp)) : False := by
   have hc := evsSjCex_cases hi
   rcases hc with hcase | hcase | hcase | hcase | hcase | hcase | hcase <;>
     simp only [reduceCtorEq] at hcase
@@ -127,7 +127,7 @@ theorem evsSjCex_no_recv {i c : Nat} {m : Message} (hi : evsSjCex[i]? = some (.r
   rcases hc with hcase | hcase | hcase | hcase | hcase | hcase | hcase <;>
     simp only [reduceCtorEq] at hcase
 
-theorem evsSjCex_no_switch {i c d : Nat} (hi : evsSjCex[i]? = some (.switchDomain c d)) :
+theorem evsSjCex_no_switch {i c d : Nat} (hi : evsSjCex[i]? = some (.switchDomain c d shp)) :
     False := by
   have hc := evsSjCex_cases hi
   rcases hc with hcase | hcase | hcase | hcase | hcase | hcase | hcase <;>
@@ -226,7 +226,7 @@ theorem sjCex_domainAt_one_end : xSjCex.DomainAt 1 6 0 := by
   refine Or.inr ⟨?_, Or.inl ⟨5, 0, rfl, ?_, ?_⟩⟩
   · intro s d' _ hsw
     exact (evsSjCex_no_switch hsw).elim
-  · exact Hb.sw (Or.inr (Or.inr (Or.inl ⟨0, 1, 0, .endCtx 1, by omega, rfl, rfl, rfl, rfl⟩)))
+  · exact Hb.sw (Or.inr (Or.inr (Or.inl ⟨0, 1, 0, .endCtx 1 shp, by omega, rfl, rfl, rfl, rfl⟩)))
   · intro t c1 d' _ hhb5 hhb6
     have h1 := (ofList_wellFormed_any (evs := evsSjCex) (dom := domainsOfText p_spawnjoin)
       (dur := durableOfText p_spawnjoin)).hbForward 5 t hhb5
@@ -272,7 +272,7 @@ theorem sjCex_eventsOf_zero :
       apply List.mem_cons_of_mem
       apply List.mem_cons_of_mem
       exact List.mem_cons_self
-    · have he : e = .endCtx 1 := Option.some.inj hi.symm
+    · have he : e = .endCtx 1 shp := Option.some.inj hi.symm
       subst he
       rcases hdisj with ⟨hctx, -⟩ | hcr
       · exact ((by decide : ¬ ((1 : Nat) = 0)) hctx).elim
@@ -346,7 +346,7 @@ theorem sjCex_eventsOf_zero :
                     List.Pairwise.nil
 
 theorem sjCex_eventsOf_one :
-    xSjCex.EventsOf 1 [(6, .endCtx 1), (8, .tick 1 1 false), (10, .touch 1 0 0)] := by
+    xSjCex.EventsOf 1 [(6, .endCtx 1 shp), (8, .tick 1 1 false), (10, .touch 1 0 0)] := by
   have hpo : ∀ {a b : Nat} {ea eb : Ev}, a < b → evsSjCex[a]? = some ea →
       evsSjCex[b]? = some eb → ea.ctx = eb.ctx → ea.ofHw = false → eb.ofHw = false →
       Hb xSjCex a b := by
@@ -386,7 +386,7 @@ theorem sjCex_eventsOf_one :
       rcases hdisj with ⟨hctx, -⟩ | hcr
       · exact ((by decide : ¬ ((0 : Nat) = 1)) hctx).elim
       · cases hcr
-    · have he : e = .endCtx 1 := Option.some.inj hi.symm
+    · have he : e = .endCtx 1 shp := Option.some.inj hi.symm
       subst he
       exact List.mem_cons_self
     · have he : e = .tick 0 1 false := Option.some.inj hi.symm

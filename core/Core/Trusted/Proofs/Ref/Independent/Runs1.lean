@@ -23,12 +23,12 @@ def highMsg : Msg := { qid := 2, label := 1, payload := 0 }
 
 def runMemorySafe : Run := [.access 0 (capAt 1) readEv none 0]
 def runToctou : Run := [.ask 0 1, .recv 0 ans4, .recv 0 ans5, .send 0 ans4 0 false (some ans4)]
-def runLeak : Run := [.alloc 0 1 1 0 .data 0 0 secretLayout false 0, .endCtx 0]
+def runLeak : Run := [.alloc 0 1 1 0 .data 0 0 secretLayout false 0, .endCtx 0 shp]
 def runDownFlow : Run := [.send 0 highMsg 0 false none]
 def runCrypto : Run := [.alloc 0 1 1 0 .key 3 0 secretLayout false 0, .access 0 (capAt 1) readEv none 0]
 def runErasure : Run :=
   [.alloc 0 1 1 1 .data 0 0 secretLayout false 0, .access 0 secretCap secretEv none 0,
-   .free 0 secretCap 0 0, .switchDomain 0 1]
+   .free 0 secretCap 0 0, .switchDomain 0 1 shp]
 def runConfinement : Run := [.spawn 0 0 0]
 def runLock : Run := [.lockRelease 0 1]
 def runAsk : Run := [.ask 0 1, .ask 0 1]

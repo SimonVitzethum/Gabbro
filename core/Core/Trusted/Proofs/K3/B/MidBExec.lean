@@ -188,16 +188,16 @@ theorem memWB_no_spawn {evs : List Ev}
 
 /-- No forced exit stands in a list whose events are the four gate events. -/
 theorem memWB_no_preempt {evs : List Ev}
-    (hmem : ∀ (i : Nat) (e : Ev), evs[i]? = some e → e = sendEvN ∨ e = wbEvN ∨ e = tickEvN ∨ e = touchEvN)
-    {i c c' : Nat} {hs : List Handle} (hi : evs[i]? = some (.preempt c c' hs)) : False := by
+    (hmem : ∀ (i : Nat) (e : Ev) shp, evs[i]? = some e → e = sendEvN ∨ e = wbEvN ∨ e = tickEvN ∨ e = touchEvN)
+    {i c c' : Nat} {hs : List Handle} (hi : evs[i]? = some (.preempt c c' hs shp)) : False := by
   have hc := hmem i _ hi
   rcases hc with hcase | hcase | hcase | hcase <;> simp only [sendEvN, wbEvN, tickEvN,
     touchEvN, reduceCtorEq] at hcase
 
 /-- No domain switch stands in a list whose events are the four gate events. -/
 theorem memWB_no_switch {evs : List Ev}
-    (hmem : ∀ (i : Nat) (e : Ev), evs[i]? = some e → e = sendEvN ∨ e = wbEvN ∨ e = tickEvN ∨ e = touchEvN)
-    {i c d : Nat} (hi : evs[i]? = some (.switchDomain c d)) : False := by
+    (hmem : ∀ (i : Nat) (e : Ev) shp, evs[i]? = some e → e = sendEvN ∨ e = wbEvN ∨ e = tickEvN ∨ e = touchEvN)
+    {i c d : Nat} (hi : evs[i]? = some (.switchDomain c d shp)) : False := by
   have hc := hmem i _ hi
   rcases hc with hcase | hcase | hcase | hcase <;> simp only [sendEvN, wbEvN, tickEvN,
     touchEvN, reduceCtorEq] at hcase

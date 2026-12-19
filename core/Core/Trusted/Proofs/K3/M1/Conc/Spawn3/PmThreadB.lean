@@ -47,7 +47,7 @@ def PmBInv0 (t : TCtl) : Prop :=
 /-- An event of a context-`0`-shaped thread of `p_preempt`. -/
 def PmAllowedB0Ev (c : Ctx) (e : Ev) : Prop :=
   e = .send c ⟨2, 0, 2⟩ 0 false none ∨ e = .send c ⟨0, 0, 0⟩ 0 false none ∨
-  e = .spawn c 2 0 ∨ (∃ hs, e = .preempt c 2 hs) ∨ e = .endCtx c ∨
+  e = .spawn c 2 0 ∨ (∃ hs shp, e = .preempt c 2 hs shp) ∨ e = .endCtx c shp ∨
   (∃ d rd, e = .tick c d rd) ∨
   (∃ cell w, e = .touch c cell w) ∨
   (∃ m, e = .recv c m) ∨

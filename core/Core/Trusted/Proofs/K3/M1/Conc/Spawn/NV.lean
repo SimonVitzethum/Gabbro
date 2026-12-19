@@ -60,9 +60,9 @@ theorem k3m1_nv485_spawnjoin_spawn {M : CodeModel} (hE : M.elaborate = elaborate
 
 /-- The end of context `1` occurs at `p_spawnjoin`: after the spawn, context `1`'s stop fires. -/
 theorem k3m1_nv485_spawnjoin_endctx {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    ∃ h, M.rowsHold p_spawnjoin h ∧ ∃ s t d cell w,
+    ∃ h, M.rowsHold p_spawnjoin h ∧ ∃ s t d cell w shp,
       Reaches (M.step p_spawnjoin h) (M.init p_spawnjoin) s ∧
-      M.step p_spawnjoin h s (some (.act 1 (some (.endCtx 1)) true d cell w false)) t := by
+      M.step p_spawnjoin h s (some (.act 1 (some (.endCtx 1 shp)) true d cell w false)) t := by
   obtain ⟨h, hrows, hf, hc⟩ := sj_rowsHold_witness hE
   refine ⟨h, hrows, ?_⟩
   rw [sj_init_of hE, sj_step_of hE]
@@ -123,8 +123,8 @@ theorem k3m1_nv485_spawnjoin_join {M : CodeModel} (hE : M.elaborate = elaborateT
 theorem k3m1_nv485_spawnjoin_steps {M : CodeModel} (hE : M.elaborate = elaborateText) :
     (∃ h, M.rowsHold p_spawnjoin h ∧ ∃ s t e', Reaches (M.step p_spawnjoin h) (M.init p_spawnjoin) s ∧
       M.step p_spawnjoin h s e' t ∧ (.spawn 0 1 0 : Step) ∈ CEv.emit e') ∧
-    (∃ h, M.rowsHold p_spawnjoin h ∧ ∃ s t e', Reaches (M.step p_spawnjoin h) (M.init p_spawnjoin) s ∧
-      M.step p_spawnjoin h s e' t ∧ (.endCtx 1 : Step) ∈ CEv.emit e') ∧
+    (∃ h, M.rowsHold p_spawnjoin h ∧ ∃ s t e' shp, Reaches (M.step p_spawnjoin h) (M.init p_spawnjoin) s ∧
+      M.step p_spawnjoin h s e' t ∧ (.endCtx 1 shp : Step) ∈ CEv.emit e') ∧
     (∃ h, M.rowsHold p_spawnjoin h ∧ ∃ s t e', Reaches (M.step p_spawnjoin h) (M.init p_spawnjoin) s ∧
       M.step p_spawnjoin h s e' t ∧ (.join 0 1 : Step) ∈ CEv.emit e') := by
   obtain ⟨h1, hr1, s1, t1, d1, c1, w1, hreach1, hstep1⟩ := k3m1_nv485_spawnjoin_spawn hE

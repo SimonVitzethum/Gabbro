@@ -91,7 +91,7 @@ theorem evsCrypto4_no_noise {i cell w : Nat}
 
 /-- No forced exit stands in the crypto list. -/
 theorem evsCrypto4_no_preempt {i c c' : Nat} {hs : List Handle}
-    (hi : evsCrypto4[i]? = some (.preempt c c' hs)) : False := by
+    (hi : evsCrypto4[i]? = some (.preempt c c' hs shp)) : False := by
   have hc := evsCrypto4_cases hi
   rcases hc with hcase | hcase | hcase <;>
     simp only [cryptoEv4, tickEvN, touchEvN, reduceCtorEq] at hcase
@@ -157,7 +157,7 @@ theorem k3m1_nv230_j12 {M : CodeModel} (hE : M.elaborate = elaborateText)
     rcases he with rfl | rfl | rfl <;> exact ⟨rfl, rfl⟩
   have hctx0 : ∀ (i : Nat) (e : Ev), evsCrypto4[i]? = some e → e.ctx = 0 :=
     fun i e hi => (hctxOf e (List.mem_of_getElem? hi)).1
-  have hsw : ∀ (i c d : Nat), evsCrypto4[i]? ≠ some (Ev.switchDomain c d) := by
+  have hsw : ∀ (i c d : Nat) shp, evsCrypto4[i]? ≠ some (Ev.switchDomain c d shp) := by
     intro i c d hi
     have hc := evsCrypto4_cases hi
     rcases hc with hcase | hcase | hcase <;>

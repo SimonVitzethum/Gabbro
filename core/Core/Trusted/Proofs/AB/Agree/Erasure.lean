@@ -116,7 +116,7 @@ theorem cell_fields_keeps {dom : Ctx → Domain} {run : Run} {base m l : Nat} {c
     a secret cell of the domain that is still the newest at its base has been overwritten since, or a crash came
     since and the word lies outside the durable region. -/
 theorem agree_erasure_cells {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run) :
-    ∀ i c d', (readX dom dR run).event i = some (.switchDomain c d') → ∀ d, (readX dom dR run).DomainAt c i d →
+    ∀ i c d' shp, (readX dom dR run).event i = some (.switchDomain c d' shp) → ∀ d, (readX dom dR run).DomainAt c i d →
     ∀ w h e a dur, (readX dom dR run).event w = some (.access h e a dur) → e.kind.writes = true →
       decl.outside e.ctx = false → w < i →
       (∃ n size label kind purpose, (readX dom dR run).Created n h.base size h.gen d label kind purpose ∧ 0 < label) →

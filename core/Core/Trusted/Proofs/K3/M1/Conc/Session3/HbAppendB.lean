@@ -249,18 +249,18 @@ theorem sess_hb_append_rev {dom : Ctx → Nat} {y : Execution} (hWF : y.WellForm
         obtain ⟨e, he, hi'⟩ := getElem_evList hWF hi
         rw [he, Option.some.inj (hi'.symm.trans h2)])) rfl).elim
     · exact (sessB_not_endCtx (hcls _ _ (by
-        have h2 : (evList y ++ tail)[_]? = some (Ev.endCtx c') := hEnd
+        have h2 : (evList y ++ tail)[_]? = some (Ev.endCtx c' shp) := hEnd
         rw [List.getElem?_append_left (by rw [length_evList hWF]; exact hi)] at h2
         obtain ⟨e, he, hi'⟩ := getElem_evList hWF hi
         rw [he, Option.some.inj (hi'.symm.trans h2)])) rfl).elim
     · rcases hpre with ⟨c, c', hs, e, hpreJ, -⟩ | ⟨c, c', hs, c'', hpreI, -⟩
       · exact (sessB_not_preempt (hcls _ _ (by
-          have h2 : (evList y ++ tail)[_]? = some (Ev.preempt c c' hs) := hpreJ
+          have h2 : (evList y ++ tail)[_]? = some (Ev.preempt c c' hs shp) := hpreJ
           rw [List.getElem?_append_left (by rw [length_evList hWF]; exact hj)] at h2
           obtain ⟨e, he, hi'⟩ := getElem_evList hWF hj
           rw [he, Option.some.inj (hi'.symm.trans h2)])) rfl).elim
       · exact (sessB_not_preempt (hcls _ _ (by
-          have h2 : (evList y ++ tail)[_]? = some (Ev.preempt c c' hs) := hpreI
+          have h2 : (evList y ++ tail)[_]? = some (Ev.preempt c c' hs shp) := hpreI
           rw [List.getElem?_append_left (by rw [length_evList hWF]; exact hi)] at h2
           obtain ⟨e, he, hi'⟩ := getElem_evList hWF hi
           rw [he, Option.some.inj (hi'.symm.trans h2)])) rfl).elim

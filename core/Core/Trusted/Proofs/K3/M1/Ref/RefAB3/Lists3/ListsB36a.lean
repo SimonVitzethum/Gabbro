@@ -121,8 +121,8 @@ theorem evsEraseB13_no_devWrite : ∀ {i : Nat} {hh : Handle} {e : Event}, evsEr
     ⟨-, hcase⟩ <;>
     simp only [allocEvB13, clockEvB13, storeEvB13, switchEvB13, tickEvN, touchEvN,
       reduceCtorEq] at hcase
-theorem evsEraseB13_noPreempt : ∀ {i c c' : Nat} {hs : List Handle},
-    evsEraseB13[i]? = some (.preempt c c' hs) → False := by
+theorem evsEraseB13_noPreempt : ∀ {i c c' : Nat} {hs : List Handle} shp,
+    evsEraseB13[i]? = some (.preempt c c' hs shp) → False := by
   intro i c c' hs hi
   have hc := evsEraseB13_cases hi
   rcases hc with ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ | ⟨-, hcase⟩ |

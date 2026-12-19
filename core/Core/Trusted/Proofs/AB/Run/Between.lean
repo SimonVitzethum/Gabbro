@@ -114,11 +114,11 @@ theorem emitted_block {code : Code} {decl : Decl} {hw : Hw} :
 theorem reading_between {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {es : List (Option CEv)}
     {u₀ u : CSys} (hreach : ReachesBy (CStep code decl hw) u₀ es u) (hR : RunOk decl hw dom dR (emitted CEv.emit es))
     {c : Ctx} (hc : decl.outside c = false) :
-    ∀ j c₀ hs, (readX dom dR (emitted CEv.emit es)).event j = some (.preempt c₀ c hs) →
+    ∀ j c₀ hs shp, (readX dom dR (emitted CEv.emit es)).event j = some (.preempt c₀ c hs shp) →
       ∀ p ∈ evsFrom (readX dom dR (emitted CEv.emit es)) c 0, p.1 < j →
       (∀ q ∈ evsFrom (readX dom dR (emitted CEv.emit es)) c 0, p.1 < q.1 → q.1 < j → ∃ m, q.2 = .recv c m) →
       (∃ m, p.2 = .recv c m) ∨ p.2 = .crash ∨ (∃ cell w, p.2 = .touch c cell w) ∨
-      (∃ pc n cell w sc ds, p.2 = .spec c pc n cell w sc ds) ∨ ∃ pc r v h, p.2 = .glitch c pc r v h := by
+      (∃ pc n cell w sc ds, p.2 = .spec c pc n cell w sc ds) ∨ ∃ pc r v h shp, p.2 = .glitch c pc r v h := by
   have hblk := emitted_block hreach
   generalize emitted CEv.emit es = run at hR hblk ⊢
   intro j c₀ hs hj p hp hpj hlast
@@ -129,7 +129,7 @@ theorem reading_between {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Dom
   · exact Or.inr (Or.inl hpcr)
   obtain ⟨hpl, hep⟩ := reading_at (hpe : (readRun (State.empty dom dR) [] run)[p.1]? = _)
   obtain ⟨hjl, hjs⟩ := reading_at (hj : (readRun (State.empty dom dR) [] run)[j]? = _)
-  have hrj : run[j] = .preempt c₀ c := by
+  have hrj : run[j] = .preempt c₀ c shp := by
     revert hjs
     generalize run[j] = r
     intro hjs
@@ -140,7 +140,7 @@ theorem reading_between {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Dom
     obtain ⟨m, hm⟩ := hlast (k, e)
       ((mem_evsFrom hdom _ 0 rfl _).mpr ⟨Nat.zero_le _, he, mine_iff.mpr (Or.inl ⟨hc1, hc2⟩)⟩) h1 h2
     exact hnr m hm
-  have hnext : ∀ r', run[p.1 + 1]? = some r' → (∀ a b, r' ≠ .preempt a b) → p.1 + 1 < j := by
+  have hnext : ∀ r', run[p.1 + 1]? = some r' → (∀ a b shp, r' ≠ .preempt a b shp) → p.1 + 1 < j := by
     intro r' hr' hnp
     rcases Nat.lt_or_ge (p.1 + 1) j with h | h
     · exact h

@@ -28,7 +28,7 @@ open Gabbro.Core.Goal
 theorem thread_transfer_append_ends {M : CodeModel} (hE : M.elaborate = elaborateText)
     {h : Hw} (hrows : M.rowsHold p_ends h) {y : Execution} (hyE : M.execsB p_ends h y)
     (hcrashfree : ∀ i, y.event i ≠ some .crash)
-    (hnotended : ∀ i, y.event i ≠ some (.endCtx 0)) :
+    (hnotended : ∀ i shp, y.event i ≠ some (.endCtx 0 shp)) :
     ∀ {t : TCtl} {evs : List (Nat × Ev)}, Thread y (M.code p_ends) h 0 t evs → endsInvX y t →
       (∀ p ∈ evs, y.event p.1 = some p.2) →
       ((∃ j, y.event j = some (.ask 0 0)) ∨ (t.pc = 6 ∧ t.owed = none)) →
@@ -38,7 +38,7 @@ theorem thread_transfer_append_ends {M : CodeModel} (hE : M.elaborate = elaborat
           0 tu (evs ++ idxList (evList y).length tail) ∧
         (∀ e ∈ tail, endsTailForm e) ∧
         ((∃ k : Nat, tail[k]? = some (Ev.ask 0 0)) ∨
-          (∃ k : Nat, tail[k]? = some (Ev.endCtx 0)) ∨
+          (∃ k : Nat shp, tail[k]? = some (Ev.endCtx 0 shp)) ∨
           (∃ k : Nat, ∃ cell w, tail[k]? = some (Ev.touch 0 cell w)) ∨
           ∃ k : Nat, ∃ m, tail[k]? = some (Ev.send 0 m 0 false none)) ∧
         ((∃ k : Nat, ∃ cell w, tail[k]? = some (Ev.touch 0 cell w)) →
@@ -86,7 +86,7 @@ theorem thread_transfer_append_ends {M : CodeModel} (hE : M.elaborate = elaborat
             h 0 tu (evs ++ idxList (evList y).length tail) ∧
           (∀ e ∈ tail, endsTailForm e) ∧
           ((∃ k : Nat, tail[k]? = some (Ev.ask 0 0)) ∨
-            (∃ k : Nat, tail[k]? = some (Ev.endCtx 0)) ∨
+            (∃ k : Nat shp, tail[k]? = some (Ev.endCtx 0 shp)) ∨
             (∃ k : Nat, ∃ cell w, tail[k]? = some (Ev.touch 0 cell w)) ∨
             ∃ k : Nat, ∃ m, tail[k]? = some (Ev.send 0 m 0 false none)) ∧
           ((∃ k : Nat, ∃ cell w, tail[k]? = some (Ev.touch 0 cell w)) →

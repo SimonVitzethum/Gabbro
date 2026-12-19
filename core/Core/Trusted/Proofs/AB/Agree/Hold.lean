@@ -64,7 +64,7 @@ theorem agree_holdWithin {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
   · have hld := hR.guar.lockDiscipline
     have hri : run[i]? = some (.lockAcquire c l rank) := run_acquire_of he
     obtain ⟨hjl, hsj⟩ := reading_at (hej : (readRun (State.empty dom dR) [] run)[j]? = _)
-    have hrj : run[j] = .switchDomain c d := by
+    have hrj : run[j] = .switchDomain c d shp := by
       revert hsj
       generalize run[j] = st
       intro hsj

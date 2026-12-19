@@ -101,7 +101,7 @@ theorem started_origin (dom : Ctx → Domain) (run : Run) (c : Ctx) (hc : c ≠ 
     context requires it started) and every step of it is an outside step. -/
 theorem not_started_of_no_spawn (dom : Ctx → Domain) (run : Run) (c : Ctx) (hc : c ≠ 0)
     {n : Nat} (hn : n ≤ run.length)
-    (hno : ∀ k, k < n → ∀ c₀ d, run[k]? ≠ some (.spawn c₀ c d)) :
+    (hno : ∀ k, k < n → ∀ c₀ d shp, run[k]? ≠ some (.spawn c₀ c d)) :
     ((State.empty dom dR).after (run.take n)).started c = false := by
   cases hst : ((State.empty dom dR).after (run.take n)).started c with
   | false => rfl
@@ -112,13 +112,13 @@ theorem not_started_of_no_spawn (dom : Ctx → Domain) (run : Run) (c : Ctx) (hc
 /-- A context not ended at `n` whose end step lies before `n` was crashed since that step: only a crash
     resets `ended`, an end of the context sets it, and every other step keeps it. -/
 theorem ended_of_endStep {s : State} {c c' : Ctx} (hcc : c = c') :
-    (Step.apply s (.endCtx c')).ended c = true ∧ (Step.apply s (.preempt c c')).ended c = true := by
+    (Step.apply s (.endCtx c' shp)).ended c = true ∧ (Step.apply s (.preempt c c' shp)).ended c = true := by
   subst hcc
   exact ⟨if_pos rfl, if_pos rfl⟩
 
 theorem ended_crash_origin (dom : Ctx → Domain) (run : Run) (c : Ctx) :
     ∀ n, n ≤ run.length → ((State.empty dom dR).after (run.take n)).ended c = false →
-      ∀ e, e < n → (run[e]? = some (.endCtx c) ∨ ∃ c0, run[e]? = some (.preempt c0 c)) →
+      ∀ e shp, e < n → (run[e]? = some (.endCtx c shp) ∨ ∃ c0 shp, run[e]? = some (.preempt c0 c shp)) →
         ∃ k, e ≤ k ∧ k < n ∧ run[k]? = some .crash := by
   intro n
   induction n with
@@ -137,7 +137,7 @@ theorem ended_crash_origin (dom : Ctx → Domain) (run : Run) (c : Ctx) :
           by_cases hcc : c = c'
           · subst hcc
             rw [hr] at hended
-            have ht : (Step.apply ((State.empty dom dR).after (run.take n)) (.endCtx c)).ended c = true :=
+            have ht : (Step.apply ((State.empty dom dR).after (run.take n)) (.endCtx c shp)).ended c = true :=
               (ended_of_endStep rfl).1
             rw [ht] at hended
             cases hended
@@ -153,7 +153,7 @@ theorem ended_crash_origin (dom : Ctx → Domain) (run : Run) (c : Ctx) :
           by_cases hcc : c = c'
           · subst hcc
             rw [hr] at hended
-            have ht : (Step.apply ((State.empty dom dR).after (run.take n)) (.preempt c0 c)).ended c = true :=
+            have ht : (Step.apply ((State.empty dom dR).after (run.take n)) (.preempt c0 c shp)).ended c = true :=
               (ended_of_endStep rfl).2
             rw [ht] at hended
             cases hended
@@ -173,13 +173,13 @@ theorem ended_crash_origin (dom : Ctx → Domain) (run : Run) (c : Ctx) :
       rw [hen2] at hstep
       rw [List.getElem?_eq_getElem hnl] at hstep
       rcases hstep with hstep | ⟨c0, hstep⟩
-      · have hr : run[n] = .endCtx c := Option.some.inj hstep
+      · have hr : run[n] = .endCtx c shp := Option.some.inj hstep
         have htrue : (Step.apply ((State.empty dom dR).after (run.take n)) run[n]).ended c = true := by
           rw [hr]
           exact (ended_of_endStep rfl).1
         rw [htrue] at hended
         cases hended
-      · have hr : run[n] = .preempt c0 c := Option.some.inj hstep
+      · have hr : run[n] = .preempt c0 c shp := Option.some.inj hstep
         have htrue : (Step.apply ((State.empty dom dR).after (run.take n)) run[n]).ended c = true := by
           rw [hr]
           exact (ended_of_endStep rfl).2

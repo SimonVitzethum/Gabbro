@@ -33,8 +33,8 @@ def EndsHist1 (u0 : CSys) (h : List Choice) : Prop :=
       ((lastState u0 h).ctl 0).pc = 13) →
     ((lastState u0 h).ctl 0).msg 1 = some (endsMsg 1)) ∧
   (((lastState u0 h).ctl 0).pc = 9 → ((lastState u0 h).ctl 0).reg 2 = 1) ∧
-  (∀ ch ∈ h, ∀ vv dd cell w rd, ch.1 ≠
-    some (.act 0 (some (.endCtx 0)) vv dd cell w rd))
+  (∀ ch ∈ h, ∀ vv dd cell w rd shp, ch.1 ≠
+    some (.act 0 (some (.endCtx 0 shp)) vv dd cell w rd))
 
 /-- The short-path history predicate at `p_ends`: the drawn payload is `0`,
     context `0` walks to the stop, and once ended an ending choice is in
@@ -51,8 +51,8 @@ def EndsHist0 (u0 : CSys) (h : List Choice) : Prop :=
   (((lastState u0 h).ctl 0).pc = 9 → ((lastState u0 h).ctl 0).reg 2 = 0) ∧
   (((lastState u0 h).ref.ended 0 = true → ((lastState u0 h).ctl 0).pc = 10) ∧
   ((lastState u0 h).ref.ended 0 = true →
-    ∃ ch ∈ h, ∃ vv dd cell w rd, ch.1 =
-      some (.act 0 (some (.endCtx 0)) vv dd cell w rd)))
+    ∃ ch ∈ h, ∃ vv dd cell w rd shp, ch.1 =
+      some (.act 0 (some (.endCtx 0 shp)) vv dd cell w rd)))
 
 /-- Steps to the stop on the short path, by address. -/
 def endsDist0 (u : CSys) : Nat :=
@@ -365,7 +365,7 @@ theorem endsHist0_step {M : CodeModel} (hE : M.elaborate = elaborateText)
         · have h1 := hendSuccFalse (by omega)
           rw [h1] at hendSuccT
           cases hendSuccT
-        · have hr6 : r = some (.endCtx 0) := (hfacts.2.2.2.2.2.1 hpc).2
+        · have hr6 : r = some (.endCtx 0 shp) := (hfacts.2.2.2.2.2.1 hpc).2
           rw [hAdv]
           refine ⟨actChoice (elaborateText p_ends) hw (lastState (M.init p_ends) h) 0,
             List.mem_append_right _ (List.mem_singleton_self _), vv, dd, cell, w, rd, ?_⟩

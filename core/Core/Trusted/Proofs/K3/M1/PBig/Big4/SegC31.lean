@@ -247,7 +247,7 @@ theorem act_stop112 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
     · exact hpc
     · refine ⟨?_, fun h => absurd h (by omega), fun _ => rfl⟩
       intro c' hc'
-      show (Step.apply u.ref (.endCtx 0)).ended c' = false
+      show (Step.apply u.ref (.endCtx 0 shp)).ended c' = false
       show upd u.ref.ended 0 true c' = false
       rw [updAtOther _ _ hc']
       exact hu.ended.1 c' hc'

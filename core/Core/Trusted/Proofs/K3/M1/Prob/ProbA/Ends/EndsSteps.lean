@@ -73,8 +73,8 @@ theorem ends_reg2_of_pc5 {u : CSys} {m : Msg} (hu : InvEnds u) (hpc : (u.ctl 0).
 theorem ends_actChoice_ne_endCtx {hw : Hw} {u : CSys} (hu : InvEnds u)
     (hpc : (u.ctl 0).pc = 7 ∨ (u.ctl 0).pc = 8 ∨ (u.ctl 0).pc = 9 ∨
       (u.ctl 0).pc = 11 ∨ (u.ctl 0).pc = 12 ∨ (u.ctl 0).pc = 13) :
-    ∀ vv dd cell w rd, (actChoice (elaborateText p_ends) hw u 0).1 ≠
-      some (.act 0 (some (.endCtx 0)) vv dd cell w rd) := by
+    ∀ vv dd cell w rd shp, (actChoice (elaborateText p_ends) hw u 0).1 ≠
+      some (.act 0 (some (.endCtx 0 shp)) vv dd cell w rd) := by
   have hex := ends_instr_exists_of_invEnds hu
   obtain ⟨i, hi⟩ := hex
   have hev : (actChoice (elaborateText p_ends) hw u 0).1 =

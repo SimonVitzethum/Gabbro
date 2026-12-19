@@ -79,7 +79,7 @@ theorem term_not_spawn {e : Ev} (h : termBEventForm e) {c c' d : Nat} :
 
 /-- A classified event of `p_term` is no forced exit. -/
 theorem term_not_preempt {e : Ev} (h : termBEventForm e) {c c' : Nat} {hs : List Handle} :
-    e ≠ .preempt c c' hs := by
+    e ≠ .preempt c c' hs shp := by
   intro heq
   subst heq
   rcases h with hcase | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ |
@@ -88,7 +88,7 @@ theorem term_not_preempt {e : Ev} (h : termBEventForm e) {c c' : Nat} {hs : List
 
 /-- A classified event of `p_term` is no domain switch. -/
 theorem term_not_switch {e : Ev} (h : termBEventForm e) {c d : Nat} :
-    e ≠ .switchDomain c d := by
+    e ≠ .switchDomain c d shp := by
   intro heq
   subst heq
   rcases h with hcase | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ |
@@ -130,7 +130,7 @@ theorem ctx0_of_term {e : Ev} (h : termBEventForm e) : e.ctx = 0 := by
     label `0` with a word payload, or the end of context `0`. -/
 def termTailForm (e : Ev) : Prop :=
   e = .ask 0 0 ∨ (∃ d _rd, e = .tick 0 d _rd) ∨ (∃ cell w, e = .touch 0 cell w) ∨
-    (∃ m, e = .recv 0 m ∧ m.label = 0 ∧ m.payload < 2 ^ 64) ∨ e = .endCtx 0
+    (∃ m shp, e = .recv 0 m ∧ m.label = 0 ∧ m.payload < 2 ^ 64) ∨ e = .endCtx 0 shp
 
 /-- A built event has the classified form of `p_term`. -/
 theorem termTailForm_term {e : Ev} (h : termTailForm e) : termBEventForm e := by

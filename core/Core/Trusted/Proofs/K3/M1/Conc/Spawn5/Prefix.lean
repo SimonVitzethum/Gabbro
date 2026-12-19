@@ -396,7 +396,7 @@ theorem uarchAt_append_eq {y : Execution} (hWF : y.WellFormed)
     contain no domain switch of `c` and whose spawns of `c` name domain `0`. -/
 theorem domainAt_ofList_spawn0 {L : List Ev} {dom0 : Ctx → Nat}
     {dur : Option (Nat × Nat)} {c : Nat} (hdomc0 : dom0 c = 0)
-    (hno : ∀ e ∈ L, (∀ d', e ≠ .switchDomain c d') ∧
+    (hno : ∀ e ∈ L, (∀ d' shp, e ≠ .switchDomain c d' shp) ∧
       (∀ c0 d', e = .spawn c0 c d' → d' = 0)) (i : Nat) :
     (Execution.ofList L dom0 dur).DomainAt c i 0 := by
   have hWFZ : (Execution.ofList L dom0 dur).WellFormed := ofList_wellFormed_any

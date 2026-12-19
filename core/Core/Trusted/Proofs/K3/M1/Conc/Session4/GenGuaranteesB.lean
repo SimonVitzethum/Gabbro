@@ -131,17 +131,17 @@ theorem k3m1_sessGenFam_bGuarantees {M : CodeModel} {txt : String} {outFirst : B
     rcases hform i _ hi with heq | ⟨v, heq, -⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ |
       ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ |
       ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;> cases heq
-  have hno_preempt : ∀ i c c' hs, x.event i ≠ some (.preempt c c' hs) := by
+  have hno_preempt : ∀ i c c' hs shp, x.event i ≠ some (.preempt c c' hs shp) := by
     intro i c c' hs hi
     rcases hform i _ hi with heq | ⟨v, heq, -⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ |
       ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ |
       ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;> cases heq
-  have hno_endCtx : ∀ i c, x.event i ≠ some (.endCtx c) := by
+  have hno_endCtx : ∀ i c shp, x.event i ≠ some (.endCtx c shp) := by
     intro i c hi
     rcases hform i _ hi with heq | ⟨v, heq, -⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ |
       ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ |
       ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;> cases heq
-  have hno_switch : ∀ i c d, x.event i ≠ some (.switchDomain c d) := by
+  have hno_switch : ∀ i c d shp, x.event i ≠ some (.switchDomain c d shp) := by
     intro i c d hi
     rcases hform i _ hi with heq | ⟨v, heq, -⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ |
       ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ |
@@ -192,12 +192,12 @@ theorem k3m1_sessGenFam_bGuarantees {M : CodeModel} {txt : String} {outFirst : B
     rcases hform i _ hi with heq | ⟨v, heq, -⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ |
       ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ |
       ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;> cases heq
-  have hno_quarantine : ∀ i c hh, x.event i ≠ some (.quarantine c hh) := by
+  have hno_quarantine : ∀ i c hh shp, x.event i ≠ some (.quarantine c hh shp) := by
     intro i c hh hi
     rcases hform i _ hi with heq | ⟨v, heq, -⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ |
       ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ |
       ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;> cases heq
-  have hno_revoke : ∀ i c hh, x.event i ≠ some (.revoke c hh) := by
+  have hno_revoke : ∀ i c hh shp, x.event i ≠ some (.revoke c hh shp) := by
     intro i c hh hi
     rcases hform i _ hi with heq | ⟨v, heq, -⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ |
       ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ |

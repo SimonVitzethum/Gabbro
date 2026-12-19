@@ -85,9 +85,9 @@ theorem f1_forms_no_join {lbl ch : Nat} {qlab : Nat → Nat} {evs : List Ev}
 /-- No forced exit stands in a list of built events. -/
 theorem f1_forms_no_preempt {lbl ch : Nat} {qlab : Nat → Nat} {evs : List Ev}
     {dom : Ctx → Nat} {dur : Option (Nat × Nat)}
-    (hforms : ∀ e ∈ evs, f1YEvForm lbl ch qlab e) {i c c' : Nat} {hs : List Handle}
-    (hi : (Execution.ofList evs dom dur).event i = some (.preempt c c' hs)) : False := by
-  have hi' : evs[i]? = some (.preempt c c' hs) := hi
+    (hforms : ∀ e ∈ evs shp, f1YEvForm lbl ch qlab e) {i c c' : Nat} {hs : List Handle}
+    (hi : (Execution.ofList evs dom dur).event i = some (.preempt c c' hs shp)) : False := by
+  have hi' : evs[i]? = some (.preempt c c' hs shp) := hi
   have hc := hforms _ (List.mem_of_getElem? hi')
   rcases hc with hcase | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ | hcase <;>
     simp only [f1SendEv, reduceCtorEq] at hcase

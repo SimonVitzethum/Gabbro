@@ -150,16 +150,16 @@ theorem thread_append_ask_term {M : CodeModel} {L : List Ev}
 /-- From a control standing at the stop owing nothing, the end of the context alone
     extends the thread by one event. -/
 theorem thread_append_stop_term {M : CodeModel} {L : List Ev}
-    (hL : ∀ e ∈ L, termBEventForm e) {t : TCtl}
+    (hL : ∀ e ∈ L shp, termBEventForm e) {t : TCtl}
     (hown : t.owed = none) (hinstr : (M.code p_term).instr t.pc = some .stop) {hw : Hw} :
-    Thread (Execution.ofList (L ++ [.endCtx 0]) (M.initDom p_term) none) (M.code p_term) hw 0 t
-      (idxList L.length [.endCtx 0]) := by
-  have hforms : ∀ e ∈ [.endCtx 0], termTailForm e := by
+    Thread (Execution.ofList (L ++ [.endCtx 0 shp]) (M.initDom p_term) none) (M.code p_term) hw 0 t
+      (idxList L.length [.endCtx 0 shp]) := by
+  have hforms : ∀ e ∈ [.endCtx 0 shp] shp, termTailForm e := by
     intro e he
     simp only [List.mem_singleton] at he
     subst he
     exact Or.inr (Or.inr (Or.inr (Or.inr rfl)))
-  have htail : StopTail (Execution.ofList (L ++ [.endCtx 0]) (M.initDom p_term) none) hw 0 0 t
+  have htail : StopTail (Execution.ofList (L ++ [.endCtx 0 shp]) (M.initDom p_term) none) hw 0 0 t
       [] :=
     ⟨fun p hp => (List.not_mem_nil hp).elim, fun p hp => (List.not_mem_nil hp).elim,
       fun p hp => (List.not_mem_nil hp).elim⟩

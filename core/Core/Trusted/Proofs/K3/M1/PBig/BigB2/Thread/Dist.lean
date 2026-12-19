@@ -44,8 +44,8 @@ def BasesDistB (x : Execution) (i : Nat) (t : TCtl) : Prop :=
 /-- An event ends the cell of handle `h`: a free, a quarantine or a revoke of
     that handle. -/
 def EndsCapForm (e : Ev) (h : Handle) : Prop :=
-  (∃ c d shp, e = .free c h d shp) ∨ (∃ c, e = .quarantine c h) ∨
-    (∃ c, e = .revoke c h)
+  (∃ c d shp, e = .free c h d shp) ∨ (∃ c shp, e = .quarantine c h shp) ∨
+    (∃ c shp, e = .revoke c h shp)
 
 /-- The thread-history clause at index `i`: every event before `i` that ends a
     cell ends a cell created before that event and recorded not freed at that
@@ -86,8 +86,8 @@ theorem cellsAt_eq_of_quiet {x : Execution} :
     ∀ (j i base : Nat), i ≤ j →
       (∀ f e, x.event f = some e → i ≤ f → f < j →
         (∀ c h d shp, e = .free c h d shp → h.base ≠ base) ∧
-        (∀ c h, e = .quarantine c h → h.base ≠ base) ∧
-        (∀ c h, e = .revoke c h → h.base ≠ base) ∧ e ≠ .crash ∧
+        (∀ c h shp, e = .quarantine c h shp → h.base ≠ base) ∧
+        (∀ c h shp, e = .revoke c h shp → h.base ≠ base) ∧ e ≠ .crash ∧
         (∀ c sz gn ow lb kd pu du ly shp, e = .alloc c base sz gn ow lb kd pu du ly shp →
           False)) →
       x.cellsAt j base = x.cellsAt i base := by
@@ -142,8 +142,8 @@ theorem noEndsAll_between {x : Execution} {pw : Nat} {evs : List (Nat × Ev)} {i
     (hbform : ∀ f e, f < j → x.event f = some e → BEventFormBig pw e) :
     ∀ (base : Nat) (f : Nat) (e : Ev), x.event f = some e → i < f → f < j →
       (∀ c h d shp, e = .free c h d shp → h.base ≠ base) ∧
-      (∀ c h, e = .quarantine c h → h.base ≠ base) ∧
-      (∀ c h, e = .revoke c h → h.base ≠ base) ∧ e ≠ .crash ∧
+      (∀ c h shp, e = .quarantine c h shp → h.base ≠ base) ∧
+      (∀ c h shp, e = .revoke c h shp → h.base ≠ base) ∧ e ≠ .crash ∧
       (∀ c sz gn ow lb kd pu du ly shp, e = .alloc c base sz gn ow lb kd pu du ly shp →
         False) := by
   intro base f e hf hif hfj
@@ -176,8 +176,8 @@ theorem noEndsAll_between {x : Execution} {pw : Nat} {evs : List (Nat × Ev)} {i
 theorem basesDistB_transfer {x : Execution} {i j : Nat} {t : TCtl} (hij : i ≤ j)
     (hq : ∀ (base f : Nat) (e : Ev), x.event f = some e → i ≤ f → f < j →
       (∀ c h d shp, e = .free c h d shp → h.base ≠ base) ∧
-      (∀ c h, e = .quarantine c h → h.base ≠ base) ∧
-      (∀ c h, e = .revoke c h → h.base ≠ base) ∧ e ≠ .crash ∧
+      (∀ c h shp, e = .quarantine c h shp → h.base ≠ base) ∧
+      (∀ c h shp, e = .revoke c h shp → h.base ≠ base) ∧ e ≠ .crash ∧
       (∀ c sz gn ow lb kd pu du ly shp, e = .alloc c base sz gn ow lb kd pu du ly shp →
         False))
     (h : BasesDistB x i t) : BasesDistB x j t := by

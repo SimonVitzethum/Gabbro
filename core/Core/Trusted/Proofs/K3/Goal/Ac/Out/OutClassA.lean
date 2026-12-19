@@ -41,7 +41,7 @@ theorem outRefInv_recv {hw : Hw} {s : State} (hs : OutRefInv hw s)
     to the forcing context, every cell fact unchanged. -/
 theorem outRefInv_preempt {hw : Hw} {s : State} (hs : OutRefInv hw s)
     {c c' : Ctx} :
-    OutRefInv hw (Step.apply s (.preempt c c')) := by
+    OutRefInv hw (Step.apply s (.preempt c c' shp)) := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17,
     h18, h19, h20, h21, h22, h23, h24, h25⟩ := hs
   refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, ?_, h14, h15, h16, h17,
@@ -470,7 +470,7 @@ theorem out_env_free {hw : Hw} (hconf1 : hw.confined 1 = true)
       rw [updAtOther _ _ hx]
       exact hendedOther x hx
     · intro h
-      have ht : (Step.apply u.ref (.preempt 1 0)).ended 0 = true := by
+      have ht : (Step.apply u.ref (.preempt 1 0 shp)).ended 0 = true := by
         change upd u.ref.ended 0 true 0 = true
         rw [updAtSelf]
       rw [ht] at h

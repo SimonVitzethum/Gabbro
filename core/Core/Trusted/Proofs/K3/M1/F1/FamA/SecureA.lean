@@ -103,7 +103,7 @@ theorem f1_view_of_incourse {decl : Decl} : ∀ {n : Nat} {x : Execution} {evsy 
     (hpwy : isy.Pairwise (· < ·))
     (hmemy : ∀ i, i ∈ isy ↔ x.InCourse decl.outside 0 n i)
     (hxev : ∀ i e, x.event i = some e → e ∈ evsy)
-    (hnoendy : ∀ e ∈ evsy, ∀ c, e ≠ .endCtx c),
+    (hnoendy : ∀ e ∈ evsy, ∀ c shp, e ≠ .endCtx c shp),
     x.InputViewIn decl.outside 0 n
       (isy.map (fun i => if x.InputAt decl.outside i then
         (x.event i).map Ev.untimed else none)) := by
@@ -118,7 +118,7 @@ theorem f1_view_of_incourse {decl : Decl} : ∀ {n : Nat} {x : Execution} {evsy 
     obtain ⟨h1, h2 | h2⟩ := hi
     · exact (hmemy i).mpr h2
     · exact (hmemy i).mpr ⟨h1, fun j _ _ hje => by
-        have hmem2 : Ev.endCtx 0 ∈ evsy := hxev j _ hje
+        have hmem2 : Ev.endCtx 0 shp ∈ evsy := hxev j _ hje
         exact hnoendy _ hmem2 0 rfl⟩
 theorem f1_es_of_map : ∀ {evsy : List Ev} {isy : List Nat} {esy : List Ev},
     isy.map (fun i => (evsy[i]?).map Ev.untimed) = esy.map some →

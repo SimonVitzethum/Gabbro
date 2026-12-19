@@ -100,7 +100,7 @@ theorem pBig_formX_require_ctx {h : Hw} {s : State} {c : Ctx} {p : Nat}
 
 /-- A classified step ending a context is by context `0`. -/
 theorem pBig_formX_endCtx_ctx {h : Hw} {s : State} {c : Ctx}
-    (hf : PBigFormX h s (.endCtx c)) : c = 0 := by
+    (hf : PBigFormX h s (.endCtx c shp)) : c = 0 := by
   rcases hf.1 with ⟨c', dd', rd', heq, hc⟩ | ⟨c', cell', w', heq, hc⟩ | ⟨c', pc, n, cell', w', sc, ds, heq, hc⟩ |
       ⟨cell', w', heq⟩ | ⟨m', heq, -⟩ | heq | ⟨l', heq⟩ | ⟨cap', ev', aa', dd'', cell'', heq, -⟩ |
       ⟨base', size', label', kind', purpose', dd'', layout', exec', shp', heq, -⟩ |

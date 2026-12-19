@@ -336,8 +336,8 @@ theorem quiet_clauses {x : Execution} {pw j : Nat} {evs : List (Nat × Ev)}
       e0 = .alloc c base sz gn ow lb kd pu du ly shp → False) :
     ∀ base f e, x.event f = some e → j ≤ f → f < nextIndex x evs →
       (∀ c h d shp, e = .free c h d shp → h.base ≠ base) ∧
-      (∀ c h, e = .quarantine c h → h.base ≠ base) ∧
-      (∀ c h, e = .revoke c h → h.base ≠ base) ∧ e ≠ .crash ∧
+      (∀ c h shp, e = .quarantine c h shp → h.base ≠ base) ∧
+      (∀ c h shp, e = .revoke c h shp → h.base ≠ base) ∧ e ≠ .crash ∧
       (∀ c sz gn ow lb kd pu du ly shp,
         e = .alloc c base sz gn ow lb kd pu du ly shp → False) := by
   intro base f e hf hf1 hf2
@@ -426,7 +426,7 @@ theorem allowed_touch {pw : Nat} {c : Ctx} {cell w : Nat} :
 
 /-- Ending a context is allowed. -/
 theorem allowed_endCtx {pw : Nat} {c : Ctx} :
-    AllowedBEvBig pw c (.endCtx c) :=
+    AllowedBEvBig pw c (.endCtx c shp) :=
     Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
     Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
     Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
@@ -436,7 +436,7 @@ theorem allowed_endCtx {pw : Nat} {c : Ctx} :
 theorem thread_big_stop {x : Execution} {hw : Hw} {c : Ctx}
     {t : TCtl} {i : Nat} {evs : List (Nat × Ev)} {dm N : Nat}
     (htail : StopTail x hw c dm t evs) :
-    ∀ q ∈ (i, .endCtx c) :: evs, q.1 < N → AllowedBEvBig hw.pageWords c q.2 := by
+    ∀ q ∈ (i shp, .endCtx c shp) :: evs, q.1 < N → AllowedBEvBig hw.pageWords c q.2 := by
   intro q hq _
   simp only [List.mem_cons] at hq
   rcases hq with rfl | hq

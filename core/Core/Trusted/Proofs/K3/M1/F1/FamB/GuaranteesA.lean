@@ -56,13 +56,13 @@ theorem allowed_ne_lockAcquire {lbl ch : Nat} {qlab : Nat → Nat} {r : Step} (h
     ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, v, rfl, -⟩ <;> intro h <;> cases h
 
 /-- An allowed step ends no context. -/
-theorem allowed_ne_endCtx {lbl ch : Nat} {qlab : Nat → Nat} {r : Step} (hr : f1AllowedStep lbl ch qlab r) {c : Ctx} : r ≠ .endCtx c := by
+theorem allowed_ne_endCtx {lbl ch : Nat} {qlab : Nat → Nat} {r : Step} (hr : f1AllowedStep lbl ch qlab r) {c : Ctx} : r ≠ .endCtx c shp := by
   rcases hr with rfl | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
     ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, v, rfl, -⟩ <;> intro h <;> cases h
 
 /-- An allowed step switches no domain. -/
 theorem allowed_ne_switchDomain {lbl ch : Nat} {qlab : Nat → Nat} {r : Step} (hr : f1AllowedStep lbl ch qlab r) {c : Ctx} {d : Domain} :
-    r ≠ .switchDomain c d := by
+    r ≠ .switchDomain c d shp := by
   rcases hr with rfl | ⟨dd, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
     ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, v, rfl, -⟩ <;> intro h <;> cases h
 

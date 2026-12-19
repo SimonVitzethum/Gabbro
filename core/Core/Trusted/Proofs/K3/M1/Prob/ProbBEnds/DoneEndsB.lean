@@ -191,11 +191,11 @@ theorem thread_append_send_ends {M : CodeModel} {L : List Ev}
 /-- From a control standing at the stop owing nothing, the end of the context alone
     extends the thread by one event. -/
 theorem thread_append_stop_ends {M : CodeModel} {L : List Ev}
-    (hL : ∀ e ∈ L, endsBEventForm e) {t : TCtl}
+    (hL : ∀ e ∈ L shp, endsBEventForm e) {t : TCtl}
     (hown : t.owed = none) (hinstr : (M.code p_ends).instr t.pc = some .stop) {hw : Hw} :
-    Thread (Execution.ofList (L ++ [.endCtx 0]) (M.initDom p_ends) none) (M.code p_ends) hw 0 t
-      (idxList L.length [.endCtx 0]) := by
-  have hforms : ∀ e ∈ [.endCtx 0], endsTailForm e := by
+    Thread (Execution.ofList (L ++ [.endCtx 0 shp]) (M.initDom p_ends) none) (M.code p_ends) hw 0 t
+      (idxList L.length [.endCtx 0 shp]) := by
+  have hforms : ∀ e ∈ [.endCtx 0 shp] shp, endsTailForm e := by
     intro e he
     simp only [List.mem_singleton] at he
     subst he
@@ -205,7 +205,7 @@ theorem thread_append_stop_ends {M : CodeModel} {L : List Ev}
     apply Or.inr
     apply Or.inr
     exact rfl
-  have htail : StopTail (Execution.ofList (L ++ [.endCtx 0]) (M.initDom p_ends) none) hw 0 0 t
+  have htail : StopTail (Execution.ofList (L ++ [.endCtx 0 shp]) (M.initDom p_ends) none) hw 0 0 t
       [] :=
     ⟨fun p hp => (List.not_mem_nil hp).elim, fun p hp => (List.not_mem_nil hp).elim,
       fun p hp => (List.not_mem_nil hp).elim⟩

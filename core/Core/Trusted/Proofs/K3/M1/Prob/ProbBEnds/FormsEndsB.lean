@@ -52,7 +52,7 @@ theorem ends_not_spawn {e : Ev} (h : endsBEventForm e) {c c' d : Nat} :
 
 /-- A classified event of `p_ends` is no forced exit. -/
 theorem ends_not_preempt {e : Ev} (h : endsBEventForm e) {c c' : Nat} {hs : List Handle} :
-    e ≠ .preempt c c' hs := by
+    e ≠ .preempt c c' hs shp := by
   intro heq
   subst heq
   rcases h with hcase | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ |
@@ -61,7 +61,7 @@ theorem ends_not_preempt {e : Ev} (h : endsBEventForm e) {c c' : Nat} {hs : List
 
 /-- A classified event of `p_ends` is no domain switch. -/
 theorem ends_not_switch {e : Ev} (h : endsBEventForm e) {c d : Nat} :
-    e ≠ .switchDomain c d := by
+    e ≠ .switchDomain c d shp := by
   intro heq
   subst heq
   rcases h with hcase | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ |
@@ -105,7 +105,7 @@ theorem ctx0_of_ends {e : Ev} (h : endsBEventForm e) : e.ctx = 0 := by
 def endsTailForm (e : Ev) : Prop :=
   e = .ask 0 0 ∨ (∃ d _rd, e = .tick 0 d _rd) ∨ (∃ cell w, e = .touch 0 cell w) ∨
     (∃ m, e = .recv 0 m ∧ m.label = 0 ∧ m.payload < 2 ^ 64) ∨
-    (∃ m, e = .send 0 m 0 false none ∧ m.qid = 0 ∧ m.payload = 0) ∨ e = .endCtx 0
+    (∃ m shp, e = .send 0 m 0 false none ∧ m.qid = 0 ∧ m.payload = 0) ∨ e = .endCtx 0 shp
 
 /-- A built event has the classified form of `p_ends`. -/
 theorem endsTailForm_ends {e : Ev} (h : endsTailForm e) : endsBEventForm e := by

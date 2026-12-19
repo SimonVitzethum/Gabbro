@@ -75,7 +75,7 @@ theorem pm_bGuarantees {M : CodeModel} {p : String} {qlab : Nat → Nat}
       ⟨m2, heq, -, -⟩ | ⟨m2, heq, -, -⟩ | heq |
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨pc, n, cell, w, sc, ds, heq, -⟩ |
       ⟨l0, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;> cases heq
-  have hno_switch : ∀ i c d, x.event i ≠ some (.switchDomain c d) := by
+  have hno_switch : ∀ i c d shp, x.event i ≠ some (.switchDomain c d shp) := by
     intro i c d hi
     rcases hform i _ hi with heq | heq | heq | heq | ⟨hsP, heq⟩ | heq |
       ⟨dd, _rd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨cell, w, heq⟩ |
@@ -153,14 +153,14 @@ theorem pm_bGuarantees {M : CodeModel} {p : String} {qlab : Nat → Nat}
       ⟨m2, heq, -, -⟩ | ⟨m2, heq, -, -⟩ | heq |
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨pc, n, cell, w, sc, ds, heq, -⟩ |
       ⟨l0, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;> cases heq
-  have hno_quarantine : ∀ i c hh, x.event i ≠ some (.quarantine c hh) := by
+  have hno_quarantine : ∀ i c hh shp, x.event i ≠ some (.quarantine c hh shp) := by
     intro i c hh hi
     rcases hform i _ hi with heq | heq | heq | heq | ⟨hsP, heq⟩ | heq |
       ⟨dd, _rd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨cell, w, heq⟩ |
       ⟨m2, heq, -, -⟩ | ⟨m2, heq, -, -⟩ | heq |
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨pc, n, cell, w, sc, ds, heq, -⟩ |
       ⟨l0, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;> cases heq
-  have hno_revoke : ∀ i c hh, x.event i ≠ some (.revoke c hh) := by
+  have hno_revoke : ∀ i c hh shp, x.event i ≠ some (.revoke c hh shp) := by
     intro i c hh hi
     rcases hform i _ hi with heq | heq | heq | heq | ⟨hsP, heq⟩ | heq |
       ⟨dd, _rd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨cell, w, heq⟩ |
@@ -370,10 +370,10 @@ theorem pm_bGuarantees {M : CodeModel} {p : String} {qlab : Nat → Nat}
       obtain ⟨-, -, -, -, -, -, -, -, -, -, hctxs, -⟩ := hexec
       obtain ⟨evs0, hevOf, hcInfo⟩ := hctxs 0
       have hth := (hcInfo.1 (hout 0)).1
-      have hmem : (j, Ev.preempt 0 2 hs) ∈ evs0 := hevOf.1 j _ hi (Or.inl ⟨rfl, rfl⟩)
+      have hmem : (j, Ev.preempt 0 2 hs shp) ∈ evs0 := hevOf.1 j _ hi (Or.inl ⟨rfl, rfl⟩)
       obtain ⟨s, c0, d, hsev, hslt, hnc⟩ :=
         thread_preempt_spawn (c := 0) (tgt := 2) (fun h => by cases h) hth
-          (j, Ev.preempt 0 2 hs) hmem hs rfl
+          (j, Ev.preempt 0 2 hs shp) hmem hs rfl
       have hsp : c0 = 0 ∧ d = 0 := by
         rcases hform s _ hsev with heq | heq | heq | heq | ⟨hsP, heq⟩ | heq |
           ⟨dd, _rd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨cell, w, heq⟩ |

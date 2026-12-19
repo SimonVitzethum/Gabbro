@@ -110,12 +110,12 @@ theorem no305_spawn {i c c' d : Nat} (hi : evs305[i]? = some (.spawn c c' d)) :
     simp only [sendEv305, tickEv305, touchEv305, reduceCtorEq] at hcase
 
 theorem no305_preempt {i c c' : Nat} {hs : List Handle}
-    (hi : evs305[i]? = some (.preempt c c' hs)) : False := by
+    (hi : evs305[i]? = some (.preempt c c' hs shp)) : False := by
   have hc := evs305_cases hi
   rcases hc with hcase | hcase | hcase <;>
     simp only [sendEv305, tickEv305, touchEv305, reduceCtorEq] at hcase
 
-theorem no305_switch {i c d : Nat} (hi : evs305[i]? = some (.switchDomain c d)) :
+theorem no305_switch {i c d : Nat} (hi : evs305[i]? = some (.switchDomain c d shp)) :
     False := by
   have hc := evs305_cases hi
   rcases hc with hcase | hcase | hcase <;>

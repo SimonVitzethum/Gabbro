@@ -40,7 +40,7 @@ def AllowedEndsFree (r : Step) : Prop :=
   (∃ m, r = .recv 0 m ∧ m.label = 0 ∧ m.payload < 2 ^ 64) ∨ r = .crash ∨
   (∃ l, r = .writeBack l) ∨
   (∃ pc n cell w sc ds, r = .spec 0 pc n cell w sc ds) ∨
-  (∃ cell w, r = .noise cell w) ∨ r = .endCtx 0
+  (∃ cell w shp, r = .noise cell w) ∨ r = .endCtx 0 shp
 
 /-- The events of a free-start step at `p_ends`. -/
 def EndsEvForm (u : CSys) (e : Option CEv) : Prop :=
@@ -49,7 +49,7 @@ def EndsEvForm (u : CSys) (e : Option CEv) : Prop :=
   (∃ q d cell w vv rd, e = some (.act 0 (some (.send 0 ⟨q, 0, q⟩ 0 false none))
     vv d cell w rd) ∧ (u.ctl 0).pc = 12 ∧ (u.ctl 0).reg 0 = q) ∨
   (∃ d cell w vv rd, e = some (.act 0 none vv d cell w rd)) ∨
-  (∃ d cell w vv rd, e = some (.act 0 (some (.endCtx 0)) vv d cell w rd) ∧
+  (∃ d cell w vv rd shp, e = some (.act 0 (some (.endCtx 0 shp)) vv d cell w rd) ∧
     (u.ctl 0).pc = 10) ∨
   (∃ m, e = some (.env (.recv 0 m)) ∧ m.label = 0 ∧ m.payload < 2 ^ 64) ∨
   e = some (.env .crash) ∨ (∃ l, e = some (.env (.writeBack l))) ∨

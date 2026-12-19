@@ -27,7 +27,7 @@ theorem thread_done_append_ends {M : CodeModel} (hE : M.elaborate = elaborateTex
     (hAsk : (∃ j, y.event j = some (.ask 0 0)) ∨ (t.pc = 6 ∧ t.owed = none)) :
     ∃ (tu : TCtl) (tail : List Ev),
       CtrlRel t tu ∧ (∀ e ∈ tail, endsTailForm e) ∧
-      ((∃ k : Nat, tail[k]? = some (Ev.ask 0 0)) ∨ (∃ k : Nat, tail[k]? = some (Ev.endCtx 0)) ∨
+      ((∃ k : Nat, tail[k]? = some (Ev.ask 0 0)) ∨ (∃ k : Nat shp, tail[k]? = some (Ev.endCtx 0 shp)) ∨
         (∃ k : Nat, ∃ cell w, tail[k]? = some (Ev.touch 0 cell w)) ∨
         ∃ k : Nat, ∃ m, tail[k]? = some (Ev.send 0 m 0 false none)) ∧
       ((∃ k : Nat, ∃ cell w, tail[k]? = some (Ev.touch 0 cell w)) → ∃ j, y.event j = some (.ask 0 0)) ∧
@@ -42,7 +42,7 @@ theorem thread_done_append_ends {M : CodeModel} (hE : M.elaborate = elaborateTex
   have happ : ∀ {p : Pending}, t.owed = some p →
       ∃ (tu : TCtl) (tail : List Ev),
         CtrlRel t tu ∧ (∀ e ∈ tail, endsTailForm e) ∧
-        ((∃ k : Nat, tail[k]? = some (Ev.ask 0 0)) ∨ (∃ k : Nat, tail[k]? = some (Ev.endCtx 0)) ∨
+        ((∃ k : Nat, tail[k]? = some (Ev.ask 0 0)) ∨ (∃ k : Nat shp, tail[k]? = some (Ev.endCtx 0 shp)) ∨
           (∃ k : Nat, ∃ cell w, tail[k]? = some (Ev.touch 0 cell w)) ∨
           ∃ k : Nat, ∃ m, tail[k]? = some (Ev.send 0 m 0 false none)) ∧
         ((∃ k : Nat, ∃ cell w, tail[k]? = some (Ev.touch 0 cell w)) → ∃ j, y.event j = some (.ask 0 0)) ∧
@@ -261,7 +261,7 @@ theorem thread_done_append_ends {M : CodeModel} (hE : M.elaborate = elaborateTex
   · -- Idle at the stop, pc = 10.
     have hth := thread_append_stop_ends (M := M) hL ho (by rw [hpc]; exact pEnds_instr_stop hE)
       (hw := h)
-    refine ⟨t, [.endCtx 0], Or.inl rfl, ?_, Or.inr (Or.inl ⟨0, rfl⟩), ?_, ?_, hth⟩
+    refine ⟨t, [.endCtx 0 shp], Or.inl rfl, ?_, Or.inr (Or.inl ⟨0, rfl⟩), ?_, ?_, hth⟩
     · intro e he
       simp only [List.mem_singleton] at he
       subst he

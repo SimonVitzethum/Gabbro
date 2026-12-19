@@ -98,8 +98,8 @@ theorem readRun_get_join {s : State} {evs : List Ev} {rs : List Step} {k c c' : 
 /-- A forced-exit step at position `k` of a run is read as a forced-exit event at
     that index, with some held list. -/
 theorem readRun_get_preempt {s : State} {evs : List Ev} {rs : List Step} {k c c' : Nat}
-    (hk : rs[k]? = some (.preempt c c')) :
-    ∃ hs, (AB.readRun s evs rs)[evs.length + k]? = some (.preempt c c' hs) := by
+    (hk : rs[k]? = some (.preempt c c' shp)) :
+    ∃ hs shp, (AB.readRun s evs rs)[evs.length + k]? = some (.preempt c c' hs shp) := by
   induction rs generalizing s evs k with
   | nil =>
     simp only [List.getElem?_nil, reduceCtorEq] at hk
@@ -108,7 +108,7 @@ theorem readRun_get_preempt {s : State} {evs : List Ev} {rs : List Step} {k c c'
     | zero =>
       simp only [List.getElem?_cons_zero, Option.some.injEq] at hk
       subst hk
-      have hfirst := readRun_first (s := s) (evs := evs) (r0 := Step.preempt c c') (rs := rs)
+      have hfirst := readRun_first (s := s) (evs := evs) (r0 := Step.preempt c c' shp) (rs := rs)
       refine ⟨(s.held c').map AB.toHandle, ?_⟩
       simp only [Nat.add_zero, AB.readStep] at hfirst ⊢
       exact hfirst

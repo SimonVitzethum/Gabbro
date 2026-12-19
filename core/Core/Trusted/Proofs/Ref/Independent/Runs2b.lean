@@ -62,7 +62,7 @@ def runSpawnAccessRevoke : Run :=
 theorem runSpawnAccessRevoke_not_sync : ¬ stepSync runSpawnAccessRevoke 3 4 := by
   have hi3 : runSpawnAccessRevoke[3]? = some (.access 1 (capAt 1) w6 none 0) := rfl
   have h4crash : runSpawnAccessRevoke[4]? ≠ some Step.crash := fun hh => by cases hh
-  have h4pre : ∀ c c', runSpawnAccessRevoke[4]? ≠ some (Step.preempt c c') :=
+  have h4pre : ∀ c c' shp, runSpawnAccessRevoke[4]? ≠ some (Step.preempt c c' shp) :=
     fun c c' hh => by cases hh
   rintro ⟨-, h⟩
   rcases h with ⟨_, _, _, _, h1, _⟩ | ⟨_, _, _, _, h1, _⟩ | ⟨_, _, h1, _⟩ | ⟨_, h2⟩ | ⟨h1, _⟩ |

@@ -170,13 +170,13 @@ theorem sw_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x : Execution) 
   have hspawn : ∀ k c c' d, (recvMap φ x).event k = some (.spawn c c' d) ↔
       x.event k = some (.spawn c c' d) :=
     fun k c c' d => recvMap_event_eq_of_not_recv hφ (fun c0 m hc => by cases hc)
-  have hend : ∀ k c, (recvMap φ x).event k = some (.endCtx c) ↔ x.event k = some (.endCtx c) :=
+  have hend : ∀ k c shp, (recvMap φ x).event k = some (.endCtx c shp) ↔ x.event k = some (.endCtx c shp) :=
     fun k c => recvMap_event_eq_of_not_recv hφ (fun c0 m hc => by cases hc)
   have hjoin : ∀ k c c', (recvMap φ x).event k = some (.join c c') ↔
       x.event k = some (.join c c') :=
     fun k c c' => recvMap_event_eq_of_not_recv hφ (fun c0 m hc => by cases hc)
-  have hpre : ∀ k c c' hs, (recvMap φ x).event k = some (.preempt c c' hs) ↔
-      x.event k = some (.preempt c c' hs) :=
+  have hpre : ∀ k c c' hs shp, (recvMap φ x).event k = some (.preempt c c' hs shp) ↔
+      x.event k = some (.preempt c c' hs shp) :=
     fun k c c' hs => recvMap_event_eq_of_not_recv hφ (fun c0 m hc => by cases hc)
   have hgrant : ∀ k c d hh a shp, (recvMap φ x).event k = some (.grant c d hh a shp) ↔
       x.event k = some (.grant c d hh a shp) :=
@@ -187,8 +187,8 @@ theorem sw_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x : Execution) 
   have hdev : ∀ (k : Nat) (hh : Handle) (e : Event),
       (recvMap φ x).event k = some (.devWrite hh e) ↔ x.event k = some (.devWrite hh e) :=
     fun k hh e => recvMap_event_eq_of_not_recv hφ (fun c m hc => by cases hc)
-  have hrev : ∀ (k : Nat) (c : Ctx) (hh : Handle),
-      (recvMap φ x).event k = some (.revoke c hh) ↔ x.event k = some (.revoke c hh) :=
+  have hrev : ∀ (k : Nat) (c : Ctx) (hh : Handle) shp,
+      (recvMap φ x).event k = some (.revoke c hh shp) ↔ x.event k = some (.revoke c hh shp) :=
     fun k c hh => recvMap_event_eq_of_not_recv hφ (fun c0 m hc => by cases hc)
   have hcr : ∀ k : Nat,
       (recvMap φ x).event k = some .crash ↔ x.event k = some .crash :=
@@ -369,8 +369,8 @@ theorem startDomainAt_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x : 
 /-- The domain of a context at an event is the same for a partner execution. -/
 theorem domainAt_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x : Execution)
     {c i d : Nat} : (recvMap φ x).DomainAt c i d ↔ x.DomainAt c i d := by
-  have hsw : ∀ k d', (recvMap φ x).event k = some (.switchDomain c d') ↔
-      x.event k = some (.switchDomain c d') :=
+  have hsw : ∀ k d' shp, (recvMap φ x).event k = some (.switchDomain c d' shp) ↔
+      x.event k = some (.switchDomain c d' shp) :=
     fun k d' => recvMap_event_eq_of_not_recv hφ (fun c1 m hc => by cases hc)
   simp only [Execution.DomainAt]
   constructor <;> intro h

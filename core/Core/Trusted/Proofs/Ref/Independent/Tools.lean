@@ -73,8 +73,8 @@ theorem not_stepHb_next {run : Run} {i : Nat} {a b : Step} (ha : run[i]? = some 
     handle. -/
 theorem not_stepSync_access {run : Run} {i j : Nat} {c1 : Ctx} {v1 : Cap} {e1 : Event} {a1 : Option Msg} {d1 : Nat}
     (hi : run[i]? = some (Step.access c1 v1 e1 a1 d1)) (hrel : e1.order.releases = false)
-    (hjc : run[j]? ≠ some Step.crash) (hjp : ∀ c c', run[j]? ≠ some (Step.preempt c c'))
-    (hjr : ∀ c h, run[j]? ≠ some (Step.revoke c h)) : ¬ stepSync run i j := by
+    (hjc : run[j]? ≠ some Step.crash) (hjp : ∀ c c' shp, run[j]? ≠ some (Step.preempt c c' shp))
+    (hjr : ∀ c h shp, run[j]? ≠ some (Step.revoke c h shp)) : ¬ stepSync run i j := by
   rintro ⟨_, h⟩
   rcases h with ⟨_, _, _, _, h1, _⟩ | ⟨_, _, _, _, h1, _⟩ | ⟨_, _, h1, _⟩ | ⟨_, h2⟩ | ⟨h1, _⟩ | ⟨_, _, _, h1, _⟩ |
     ⟨_, _, _, _, _, _, _, _, h1, _⟩ | ⟨_, _, _, h1, _⟩ | ⟨_, _, e, _, _, _, _, _, _, _, h1, _, _, hr, _⟩ |

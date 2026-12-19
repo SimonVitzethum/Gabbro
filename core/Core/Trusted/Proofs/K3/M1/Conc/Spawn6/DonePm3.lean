@@ -21,9 +21,9 @@ open Gabbro.Core.Goal.M1.Spawn5
     of `p_preempt` followed by built tail events, when its spawns name `0`. -/
 theorem pm_domainAt_append {L tail : List Ev} {dom0 : Ctx → Nat}
     {dur : Option (Nat × Nat)} {qlab : Nat → Nat} {c : Ctx} (hdomc : dom0 c = 0)
-    (hprops : ∀ e, PmBEventForm qlab e → (∀ d', e ≠ .switchDomain c d') ∧
+    (hprops : ∀ e, PmBEventForm qlab e → (∀ d' shp, e ≠ .switchDomain c d' shp) ∧
       (∀ c0 d', e = .spawn c0 c d' → d' = 0))
-    (hpropsT : ∀ e, PmTailForm e → (∀ d', e ≠ .switchDomain c d') ∧
+    (hpropsT : ∀ e, PmTailForm e → (∀ d' shp, e ≠ .switchDomain c d' shp) ∧
       (∀ c0 d', e = .spawn c0 c d' → d' = 0))
     (hL : ∀ e ∈ L, PmBEventForm qlab e) (htail : ∀ e ∈ tail, PmTailForm e) (i : Nat) :
     (Execution.ofList (L ++ tail) dom0 dur).DomainAt c i 0 := by

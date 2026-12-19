@@ -92,7 +92,7 @@ theorem evsUnlock7_no_noise {i cell w : Nat}
 
 /-- No forced exit stands in the unlock list. -/
 theorem evsUnlock7_no_preempt {i c c' : Nat} {hs : List Handle}
-    (hi : evsUnlock7[i]? = some (.preempt c c' hs)) : False := by
+    (hi : evsUnlock7[i]? = some (.preempt c c' hs shp)) : False := by
   have hc := evsUnlock7_cases hi
   rcases hc with hcase | hcase | hcase <;>
     simp only [unlockEv7, tickEvN, touchEvN, reduceCtorEq] at hcase
@@ -155,7 +155,7 @@ theorem k3m1_nv230_j8 {M : CodeModel} (hE : M.elaborate = elaborateText)
     rcases he with rfl | rfl | rfl <;> exact ⟨rfl, rfl⟩
   have hctx0 : ∀ (i : Nat) (e : Ev), evsUnlock7[i]? = some e → e.ctx = 0 :=
     fun i e hi => (hctxOf e (List.mem_of_getElem? hi)).1
-  have hsw : ∀ (i c d : Nat), evsUnlock7[i]? ≠ some (Ev.switchDomain c d) := by
+  have hsw : ∀ (i c d : Nat) shp, evsUnlock7[i]? ≠ some (Ev.switchDomain c d shp) := by
     intro i c d hi
     have hc := evsUnlock7_cases hi
     rcases hc with hcase | hcase | hcase <;>
@@ -297,7 +297,7 @@ theorem evsSend3_no_noise {i cell w : Nat} (hi : evsSend3[i]? = some (.noise cel
 
 /-- No forced exit stands in the send list. -/
 theorem evsSend3_no_preempt {i c c' : Nat} {hs : List Handle}
-    (hi : evsSend3[i]? = some (.preempt c c' hs)) : False := by
+    (hi : evsSend3[i]? = some (.preempt c c' hs shp)) : False := by
   have hc := evsSend3_cases hi
   rcases hc with hcase | hcase | hcase <;>
     simp only [sendEv3, tickEvN, touchEvN, reduceCtorEq] at hcase
@@ -363,7 +363,7 @@ theorem k3m1_nv230_j11 {M : CodeModel} (hE : M.elaborate = elaborateText)
     rcases he with rfl | rfl | rfl <;> exact ⟨rfl, rfl⟩
   have hctx0 : ∀ (i : Nat) (e : Ev), evsSend3[i]? = some e → e.ctx = 0 :=
     fun i e hi => (hctxOf e (List.mem_of_getElem? hi)).1
-  have hsw : ∀ (i c d : Nat), evsSend3[i]? ≠ some (Ev.switchDomain c d) := by
+  have hsw : ∀ (i c d : Nat) shp, evsSend3[i]? ≠ some (Ev.switchDomain c d shp) := by
     intro i c d hi
     have hc := evsSend3_cases hi
     rcases hc with hcase | hcase | hcase <;>

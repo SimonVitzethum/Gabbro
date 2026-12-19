@@ -153,8 +153,8 @@ def OutEvForm (hw : Hw) (u : CSys) (e : Option CEv) : Prop :=
     ev.value < 2 ^ 64 ∧ (ev.kind = .write ∨ ev.kind = .read) ∧ ev.order = .rlx ∧
     ev.rf = none ∧ cap.write = true) ∨
   (∃ m, e = some (.env (.recv 0 m)) ∧ m.label = 0 ∧ m.payload < 2 ^ 64) ∨
-  (∃ loc gen, e = some (.env (.flushDev 1 loc gen))) ∨
-  (e = some (.env (.preempt 1 0)) ∧ hw.noSignals = false) ∨
+  (∃ loc gen shp, e = some (.env (.flushDev 1 loc gen))) ∨
+  (e = some (.env (.preempt 1 0 shp)) ∧ hw.noSignals = false) ∨
   (∃ base size pup, e = some (.env (.alloc 1 base size 0 .data pup 0 (rawLayout size)
       false 0)) ∧ 0 < size ∧ base % hw.pageWords = 0 ∧ size % hw.pageWords = 0 ∧
     base + size ≤ 2 ^ 64 ∧
@@ -182,8 +182,8 @@ def AllowedOutFree (hw : Hw) (r : Step) : Prop :=
     ev.value < 2 ^ 64 ∧ (ev.kind = .write ∨ ev.kind = .read) ∧ ev.order = .rlx ∧
     ev.rf = none ∧ cap.write = true) ∨
   (∃ m, r = .recv 0 m ∧ m.label = 0 ∧ m.payload < 2 ^ 64) ∨
-  (∃ loc gen, r = .flushDev 1 loc gen) ∨
-  (r = .preempt 1 0 ∧ hw.noSignals = false) ∨
+  (∃ loc gen shp, r = .flushDev 1 loc gen) ∨
+  (r = .preempt 1 0 shp ∧ hw.noSignals = false) ∨
   (∃ base size pup, r = .alloc 1 base size 0 .data pup 0 (rawLayout size) false 0 ∧
     0 < size ∧ base % hw.pageWords = 0 ∧ size % hw.pageWords = 0 ∧
     base + size ≤ 2 ^ 64) ∨

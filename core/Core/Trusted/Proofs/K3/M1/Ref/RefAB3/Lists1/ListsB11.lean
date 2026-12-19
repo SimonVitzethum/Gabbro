@@ -278,10 +278,10 @@ theorem mem_no_devWrite {evs : List Ev}
 
 /-- No forced exit stands in an event list all of whose events are classified. -/
 theorem mem_no_preempt {evs : List Ev}
-    (hclass : ∀ e ∈ evs, classifiedEv e = true)
+    (hclass : ∀ e ∈ evs shp, classifiedEv e = true)
     {i c c' : Nat} {hs : List Handle}
-    (hi : evs[i]? = some (.preempt c c' hs)) : False := by
-  have hm : (.preempt c c' hs) ∈ evs := List.mem_of_getElem? hi
+    (hi : evs[i]? = some (.preempt c c' hs shp)) : False := by
+  have hm : (.preempt c c' hs shp) ∈ evs := List.mem_of_getElem? hi
   have hc := hclass _ hm
   simp only [classifiedEv, Bool.false_eq_true] at hc
 
@@ -319,9 +319,9 @@ theorem mem_no_recv {evs : List Ev}
 
 /-- No domain switch stands in an event list all of whose events are classified. -/
 theorem mem_no_switch {evs : List Ev}
-    (hclass : ∀ e ∈ evs, classifiedEv e = true)
-    {i c d : Nat} (hi : evs[i]? = some (.switchDomain c d)) : False := by
-  have hm : (.switchDomain c d) ∈ evs := List.mem_of_getElem? hi
+    (hclass : ∀ e ∈ evs shp, classifiedEv e = true)
+    {i c d : Nat} (hi : evs[i]? = some (.switchDomain c d shp)) : False := by
+  have hm : (.switchDomain c d shp) ∈ evs := List.mem_of_getElem? hi
   have hc := hclass _ hm
   simp only [classifiedEv, Bool.false_eq_true] at hc
 

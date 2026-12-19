@@ -72,7 +72,7 @@ theorem emits_append_gen {y : Execution} (hWF : y.WellFormed)
       have hheld : (Execution.ofList (evList y ++ tail) dom0 dur).heldList (t.reg r) i =
           y.heldList (t.reg r) i := (hfold (t.reg r)).1
       rw [← hheld]
-      refine Emits.preempt r hne ?_ ?_ ⟨?_, ?_⟩
+      refine Emits.preempt r hne shp ?_ ?_ ⟨?_, ?_⟩
       · rcases hspawn with h0 | ⟨s, c0, d, hs1, hs2, hs3⟩
         · exact Or.inl h0
         · refine Or.inr ⟨s, c0, d, ?_, hs2, ?_⟩
@@ -269,10 +269,10 @@ theorem domainAt_append_at_size {y : Execution} (hWF : y.WellFormed)
     (hspawnZ0 : ∀ s c0 d',
       (Execution.ofList (evList y ++ tail) dom0 dur).event s =
         some (.spawn c0 c d') → d' = 0)
-    (hswitchY : ∀ s d', y.event s = some (.switchDomain c d') → False)
-    (hswitchZ : ∀ s d',
+    (hswitchY : ∀ s d' shp, y.event s = some (.switchDomain c d' shp) → False)
+    (hswitchZ : ∀ s d' shp,
       (Execution.ofList (evList y ++ tail) dom0 dur).event s =
-        some (.switchDomain c d') → False)
+        some (.switchDomain c d' shp) → False)
     (hd : y.DomainAt c y.size d) {j : Nat} (hj : y.size ≤ j) :
     (Execution.ofList (evList y ++ tail) dom0 dur).DomainAt c j d := by
   have hWFZ : (Execution.ofList (evList y ++ tail) dom0 dur).WellFormed :=
@@ -335,10 +335,10 @@ theorem thread_append_gen {C : Code}
     (hspawnZ0 : ∀ s c0 d',
       (Execution.ofList (evList y ++ tail) dom0 dur).event s =
         some (.spawn c0 c d') → d' = 0)
-    (hswitchY : ∀ s d', y.event s = some (.switchDomain c d') → False)
-    (hswitchZ : ∀ s d',
+    (hswitchY : ∀ s d' shp, y.event s = some (.switchDomain c d' shp) → False)
+    (hswitchZ : ∀ s d' shp,
       (Execution.ofList (evList y ++ tail) dom0 dur).event s =
-        some (.switchDomain c d') → False) :
+        some (.switchDomain c d' shp) → False) :
     ∀ {t : TCtl} {evs : List (Nat × Ev)}, Thread y C hw c t evs →
       (∀ p ∈ evs, p.1 < y.size) →
       Thread (Execution.ofList (evList y ++ tail) dom0 dur) C hw c t evs := by

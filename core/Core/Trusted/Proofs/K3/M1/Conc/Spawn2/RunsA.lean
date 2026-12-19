@@ -58,8 +58,8 @@ def PmInv (u : CSys) : Prop :=
 /-- A reference step of a run at `p_preempt`. -/
 def PmAllowedStep (r : Step) : Prop :=
   r = .send 0 ⟨2, 0, 2⟩ 0 false none ∨ r = .send 0 ⟨0, 0, 0⟩ 0 false none ∨
-  r = .send 2 ⟨0, 0, 0⟩ 0 false none ∨ r = .spawn 0 2 0 ∨ r = .preempt 0 2 ∨
-  r = .endCtx 0 ∨
+  r = .send 2 ⟨0, 0, 0⟩ 0 false none ∨ r = .spawn 0 2 0 ∨ r = .preempt 0 2 shp ∨
+  r = .endCtx 0 shp ∨
   (∃ c d rd, r = .tick c d rd ∧ (c = 0 ∨ c = 2)) ∨
   (∃ c cell w, r = .touch c cell w ∧ (c = 0 ∨ c = 2)) ∨
   (∃ c m, r = .recv c m ∧ (c = 0 ∨ c = 2) ∧ m.label = 0 ∧ m.payload < 2 ^ 64) ∨
@@ -82,9 +82,9 @@ def PmEvForm (u : CSys) (e : Option CEv) : Prop :=
     (u.ctl 0).pc = 9) ∨
   (∃ d cell w, e = some (.act 0 (some (.spawn 0 2 0)) true d cell w false) ∧
     (u.ctl 0).pc = 6 ∧ u.ref.started 2 = false) ∨
-  (∃ d cell w, e = some (.act 0 (some (.preempt 0 2)) true d cell w false) ∧
+  (∃ d cell w shp, e = some (.act 0 (some (.preempt 0 2 shp)) true d cell w false) ∧
     (u.ctl 0).pc = 7 ∧ u.ref.started 2 = true ∧ u.ref.ended 2 = false) ∨
-  (∃ d cell w, e = some (.act 0 (some (.endCtx 0)) true d cell w false) ∧
+  (∃ d cell w shp, e = some (.act 0 (some (.endCtx 0 shp)) true d cell w false) ∧
     (u.ctl 0).pc = 10) ∨
   (∃ d cell w, e = some (.act 2 (some (.send 2 ⟨0, 0, 0⟩ 0 false none)) true d cell w false) ∧
     (u.ctl 2).pc = 11) ∨
@@ -294,7 +294,7 @@ theorem pmRefInv_spawn_gen {s : State} (hs : PMRefInv s) {t : Nat} (ht : t = 2) 
 /-- The preempt of context `2` by context `0` keeps the reference invariant: context `2`
     ends and every held list stays empty. -/
 theorem pmRefInv_preempt {s : State} (hs : PMRefInv s) :
-    PMRefInv (Step.apply s (.preempt 0 2)) := by
+    PMRefInv (Step.apply s (.preempt 0 2 shp)) := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18⟩ := hs
   refine ⟨h1, h2, ?_, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, ?_, h17, h18⟩
   · intro c hc
@@ -316,7 +316,7 @@ theorem pmRefInv_preempt {s : State} (hs : PMRefInv s) :
 
 /-- The end of context `0` keeps the (weakened) reference invariant. -/
 theorem pmRefInv_endCtx {s : State} (hs : PMRefInv s) :
-    PMRefInv (Step.apply s (.endCtx 0)) := by
+    PMRefInv (Step.apply s (.endCtx 0 shp)) := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18⟩ := hs
   refine ⟨h1, h2, ?_, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, ?_, h17, h18⟩
   · intro c hc

@@ -459,7 +459,7 @@ theorem run_give_of {dom : Ctx → Domain} {run : Run} {k : Nat} {c d : Ctx} {h 
 
 /-- A forced exit of the reading is one of the run, of the same context. -/
 theorem run_preempt_of {dom : Ctx → Domain} {run : Run} {k : Nat} {c₀ d : Ctx} {hs : List Handle}
-    (he : (readX dom dR run).event k = some (.preempt c₀ d hs)) : run[k]? = some (.preempt c₀ d) := by
+    (he : (readX dom dR run).event k = some (.preempt c₀ d hs shp)) : run[k]? = some (.preempt c₀ d shp) := by
   obtain ⟨hk, hst⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[k]? = _)
   rw [List.getElem?_eq_getElem hk]
   revert hst

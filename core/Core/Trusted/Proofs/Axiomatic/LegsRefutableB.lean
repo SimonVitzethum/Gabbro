@@ -233,7 +233,7 @@ theorem stepsWithoutEndB_blocked_erfuellbar :
       cases he
     · rw [hnone i hi] at htev
       cases htev
-  have hne : ∀ i, (Execution.ofList [.ask 0 7] (fun _ => 0)).event i ≠ some (.endCtx 0) := by
+  have hne : ∀ i shp, (Execution.ofList [.ask 0 7] (fun _ => 0)).event i ≠ some (.endCtx 0 shp) := by
     intro i hi
     cases i with
     | zero =>

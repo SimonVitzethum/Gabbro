@@ -45,9 +45,9 @@ def PBigForm (s : State) (r : Step) : Prop :=
         (kind = .nonce ∧ purpose = 0))) ∨
   (∃ cap d shp, r = .free 0 cap d shp ∧ Usable s 0 cap ∧ cap.write = true) ∨
   (∃ cap, r = .erase 0 cap ∧ Usable s 0 cap ∧ cap.write = true) ∨
-  (∃ cap, r = .quarantine 0 cap ∧ Usable s 0 cap) ∨
+  (∃ cap shp, r = .quarantine 0 cap shp ∧ Usable s 0 cap) ∨
   (∃ cap, r = .persist 0 cap ∧ Usable s 0 cap) ∨
-  (∃ cap, r = .revoke 0 cap ∧ Usable s 0 cap) ∨
+  (∃ cap shp, r = .revoke 0 cap shp ∧ Usable s 0 cap) ∨
   (∃ cap, r = .protect 0 cap ∧ Usable s 0 cap ∧ cap.write = true) ∨
   (∃ key nloc purpose alg d cell ncell ncap, r = .crypto 0 key (some nloc) purpose alg d ∧
     alg = none ∧ purpose = 3 ∧ Usable s 0 key ∧ s.cells key.loc = some cell ∧
@@ -66,15 +66,15 @@ def PBigForm (s : State) (r : Step) : Prop :=
     (∃ cell, s.cells a.loc = some cell ∧ cell.kind = .data ∧ (0 < cell.size ∧ cell.size ≤ 512)) ∧
     (∃ cell, s.cells b.loc = some cell ∧ cell.kind = .data ∧ (0 < cell.size ∧ cell.size ≤ 512)) ∧
     s.word a.loc = 7 ∧ s.word b.loc = 7) ∨
-  (∃ o, r = .fence 0 o ∧ o = .sc) ∨
+  (∃ o shp, r = .fence 0 o ∧ o = .sc) ∨
   (r = .lockAcquire 0 0 0) ∨ (r = .lockWait 0 0) ∨ (r = .lockRelease 0 0) ∨
   (r = .mark 0 0) ∨ (r = .require 0 0) ∨ (r = .clause 0 true) ∨
-  (r = .switchDomain 0 1 ∧ s.dom 0 = 0) ∨ (r = .switchDomain 0 0 ∧ s.dom 0 = 1) ∨
+  (r = .switchDomain 0 1 shp ∧ s.dom 0 = 0) ∨ (r = .switchDomain 0 0 shp ∧ s.dom 0 = 1) ∨
   (r = .ask 0 0) ∨
   (∃ m ch, r = .send 0 m ch false none ∧ ch = 0 ∧ m.qid = 0 ∧ m.label = 0) ∨
   (∃ m, r = .send 0 m 0 true none ∧ m.qid = 512 ∧ m.label = 0) ∨
-  (∃ m, r = .send 0 m 0 false none ∧ m.qid = 512 ∧ m.label = 0) ∨
-  (r = .endCtx 0)
+  (∃ m shp, r = .send 0 m 0 false none ∧ m.qid = 512 ∧ m.label = 0) ∨
+  (r = .endCtx 0 shp)
 
 /-- The form of an event of a run at `p_big` from state `u`. -/
 def PBigEvForm (u : CSys) (e : Option CEv) : Prop :=

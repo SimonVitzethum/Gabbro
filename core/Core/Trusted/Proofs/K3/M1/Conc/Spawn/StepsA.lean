@@ -211,8 +211,8 @@ theorem join_step_sj {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
 /-- The stop step of context `1` from an invariant state where it has started and not ended. -/
 theorem stop_step_sj {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     {u : CSys} (hu : SjInv u) (hst1 : u.ref.started 1 = true) (hend1 : u.ref.ended 1 = false) :
-    ∃ d cell w v, CStep (elaborateText p_spawnjoin) (Decl.ofText p_spawnjoin) h u
-        (some (.act 1 (some (.endCtx 1)) true d cell w false)) v ∧
+    ∃ d cell w v shp, CStep (elaborateText p_spawnjoin) (Decl.ofText p_spawnjoin) h u
+        (some (.act 1 (some (.endCtx 1 shp)) true d cell w false)) v ∧
       SjInv v ∧ (v.ctl 1).pc = 11 ∧ v.ref.ended 1 = true ∧ (v.ctl 0) = (u.ctl 0) := by
   obtain ⟨href, hpcDisj, hcorr1, hcorr2, hcorr3, hpc1, hpcOther, hctlInv⟩ := hu
   have hinstr : (elaborateText p_spawnjoin).instr (u.ctl 1).pc = some .stop := by
@@ -221,11 +221,11 @@ theorem stop_step_sj {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
   have hexec : Exec h u.ref 1 ((u.ctl 1).atJoin (elaborateText p_spawnjoin))
       (h.dur .stop (u.uarch (h.timingCell (u.ref.dom 1)))
         (ctlView (u.ctl 1) .stop)) u.wallTimeline
-      .stop (some (.endCtx 1)) ((u.ctl 1).atJoin (elaborateText p_spawnjoin)) :=
+      .stop (some (.endCtx 1 shp)) ((u.ctl 1).atJoin (elaborateText p_spawnjoin)) :=
     Exec.stop
   have hstep0 := CStep.act (sj_not_codeFinal ⟨href, hpcDisj, hcorr1, hcorr2, hcorr3, hpc1, hpcOther,
       hctlInv⟩) (sj_not_outside 1) hst1 hend1 hinstr hexec
-  have hvis : visibleTo u.ref (some (.endCtx 1)) = true := by
+  have hvis : visibleTo u.ref (some (.endCtx 1 shp)) = true := by
     simp only [visibleTo]
   rw [hvis] at hstep0
   refine ⟨_, _, _, _, hstep0,

@@ -336,7 +336,7 @@ theorem thread_big_class {M : CodeModel} (F : PBigFacts M)
     rcases List.mem_cons.mp hq with rfl | hq
     · exact allowed_endCtx
     · rcases List.mem_append.mp hq with hq | hq
-      · exact thread_big_stop (i := i) htail q (List.mem_cons_of_mem (i, .endCtx 0) hq) hqN
+      · exact thread_big_stop (i := i) htail q (List.mem_cons_of_mem (i, .endCtx 0 shp) hq) hqN
       · rcases List.mem_cons.mp hq with rfl | hq
         · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
           (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
@@ -382,12 +382,12 @@ theorem thread_big_class {M : CodeModel} (F : PBigFacts M)
         Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr (
         Or.inr ( Or.inr ( Or.inl rfl ) ) ) ) ) ) ) ) ) ) ) ) ) ) ) ) ) ) ) ) )
         ) ) ) ) ) ) ) ) ) )
-            have hbform_rest : ∀ f e0, f < N → (f, e0) ∉ rest →
+            have hbform_rest : ∀ f e0 shp, f < N → (f, e0) ∉ rest →
                 x.event f = some e0 → BEventFormBig hw.pageWords e0 := by
               intro f e0 hfN hnot hf
-              by_cases hhead1 : (f, e0) = (i, .endCtx 0)
+              by_cases hhead1 : (f, e0) = (i, .endCtx 0 shp)
               · have hfi : f = i := congrArg Prod.fst hhead1
-                have hee : e0 = .endCtx 0 := congrArg Prod.snd hhead1
+                have hee : e0 = .endCtx 0 shp := congrArg Prod.snd hhead1
                 subst hfi
                 subst hee
                 exact bevent_of_allowed allowed_endCtx (fun m hm => by cases hm)
@@ -430,7 +430,7 @@ theorem thread_big_class {M : CodeModel} (F : PBigFacts M)
                 · exact hcapB.2 f e0 h hfi hev0 hends
                 · by_cases hfeq : f = i
                   · subst hfeq
-                    have hee : e0 = .endCtx 0 :=
+                    have hee : e0 = .endCtx 0 shp :=
                       Option.some.inj (hev0.symm.trans (hev f _ List.mem_cons_self))
                     subst hee
                     rcases hends with ⟨cf, d, shp, hcon⟩ | ⟨cf, hcon⟩ | ⟨cf, hcon⟩
@@ -449,7 +449,7 @@ theorem thread_big_class {M : CodeModel} (F : PBigFacts M)
                           rcases hends with ⟨cf, d, shp, hcon⟩ | ⟨cf, hcon⟩ | ⟨cf, hcon⟩
                             <;> rw [show e0 = (f, e0).2 from rfl] at hcon <;> rw [hm] at hcon <;> cases hcon
                       · have hnotmem : (f, e0) ∉
-                            (i, .endCtx 0) :: (evs ++ (k, .crash) :: rest) := by
+                            (i, .endCtx 0 shp) :: (evs ++ (k, .crash) :: rest) := by
                           intro hm
                           rcases List.mem_cons.mp hm with h | h
                           · have hfi2 : f = i := congrArg Prod.fst h

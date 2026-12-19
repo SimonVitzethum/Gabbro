@@ -119,11 +119,11 @@ theorem noLoop_spawn {n i c c' d : Nat} (hi : (loopEvs n)[i]? = some (.spawn c c
   rcases hc with h | h <;> simp only [reduceCtorEq] at h
 
 theorem noLoop_preempt {n i c c' : Nat} {hs : List Handle}
-    (hi : (loopEvs n)[i]? = some (.preempt c c' hs)) : False := by
+    (hi : (loopEvs n)[i]? = some (.preempt c c' hs shp)) : False := by
   have hc := loopEvs_cases hi
   rcases hc with h | h <;> simp only [reduceCtorEq] at h
 
-theorem noLoop_switch {n i c d : Nat} (hi : (loopEvs n)[i]? = some (.switchDomain c d)) :
+theorem noLoop_switch {n i c d : Nat} (hi : (loopEvs n)[i]? = some (.switchDomain c d shp)) :
     False := by
   have hc := loopEvs_cases hi
   rcases hc with h | h <;> simp only [reduceCtorEq] at h

@@ -215,9 +215,9 @@ theorem sjCex_thread0 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : H
     tick and touch of the stop at the interleaved indices. -/
 theorem sjCex_thread1 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
     (hdur : ∀ ins w v, hw.dur ins w v = 1)
-    (htouch : ∀ w ins t, hw.touch w ins t = 0) (tcell : ∀ d, hw.timingCell d = 0) :
+    (htouch : ∀ w ins t, hw.touch w ins t = 0) (tcell : ∀ d shp, hw.timingCell d = 0) :
     Thread xSjCex (M.code p_spawnjoin) hw 1 (TCtl.init (M.code p_spawnjoin) 1)
-      [(6, .endCtx 1), (8, .tick 1 1 false), (10, .touch 1 0 0)] := by
+      [(6, .endCtx 1 shp), (8, .tick 1 1 false), (10, .touch 1 0 0)] := by
   have hcode : M.code p_spawnjoin = elaborateText p_spawnjoin := pSpawnJoin_code_of hE
   set C : Code := M.code p_spawnjoin with hCdef
   set t1 : TCtl := TCtl.init C 1 with ht1def

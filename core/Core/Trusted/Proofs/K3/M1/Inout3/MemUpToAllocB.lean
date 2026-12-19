@@ -26,8 +26,8 @@ theorem cellsAt_live {x : Execution} :
     ∀ (i b sz gen : Nat) (st : CellState),
       x.cellsAt i b = some (sz, gen, st) → st ≠ CellState.freed →
       (∀ j, j < i → (∀ c h d shp, x.event j ≠ some (.free c h d shp)) ∧
-        (∀ c h, x.event j ≠ some (.quarantine c h)) ∧
-        (∀ c h, x.event j ≠ some (.revoke c h))) →
+        (∀ c h shp, x.event j ≠ some (.quarantine c h shp)) ∧
+        (∀ c h shp, x.event j ≠ some (.revoke c h shp))) →
       ∃ a c' owner label kind purpose dur ly shp,
         x.event a = some (.alloc c' b sz gen owner label kind purpose dur ly shp) ∧ a < i ∧
         ∀ k, a < k → k < i → x.event k ≠ some .crash := by
@@ -42,8 +42,8 @@ theorem cellsAt_live {x : Execution} :
     have hstep : Execution.cellsStep (x.event i) (x.cellsAt i) b = some (sz, gen, st) := h
     have hendsi := hends i (Nat.lt_succ_self i)
     have hrestr : ∀ j, j < i → (∀ c h d shp, x.event j ≠ some (.free c h d shp)) ∧
-        (∀ c h, x.event j ≠ some (.quarantine c h)) ∧
-        (∀ c h, x.event j ≠ some (.revoke c h)) :=
+        (∀ c h shp, x.event j ≠ some (.quarantine c h shp)) ∧
+        (∀ c h shp, x.event j ≠ some (.revoke c h shp)) :=
       fun j hj => hends j (lt_trans hj (Nat.lt_succ_self i))
     have ihStep : ∀ {e0 : Ev}, x.event i = some e0 → e0 ≠ .crash →
         Execution.cellsStep (some e0) (x.cellsAt i) b = x.cellsAt i b →
@@ -245,8 +245,8 @@ theorem mem_allocFail_absurd {base : Nat} {x : Execution} {hw : Hw} (hdur : x.du
       st ≠ CellState.freed → b < 512 → False := by
     intro b sz gen st hcell hst hb512
     have hends : ∀ j, j < i → (∀ c h d shp, x.event j ≠ some (.free c h d shp)) ∧
-        (∀ c h, x.event j ≠ some (.quarantine c h)) ∧
-        (∀ c h, x.event j ≠ some (.revoke c h)) := by
+        (∀ c h shp, x.event j ≠ some (.quarantine c h shp)) ∧
+        (∀ c h shp, x.event j ≠ some (.revoke c h shp)) := by
       intro j hj
       refine ⟨?_, ?_, ?_⟩
       · intro c2 h d shp heq

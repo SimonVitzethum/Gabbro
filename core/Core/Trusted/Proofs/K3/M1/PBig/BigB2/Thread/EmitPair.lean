@@ -103,8 +103,8 @@ theorem cellsAt_freed_persist {x : Execution} :
       x.cellsAt i1 base = some (sz, g, CellState.freed) →
       (∀ f e, x.event f = some e → i1 ≤ f → f < j →
         (∀ c h d shp, e = .free c h d shp → h.base ≠ base) ∧
-        (∀ c h, e = .quarantine c h → h.base ≠ base) ∧
-        (∀ c h, e = .revoke c h → h.base ≠ base) ∧
+        (∀ c h shp, e = .quarantine c h shp → h.base ≠ base) ∧
+        (∀ c h shp, e = .revoke c h shp → h.base ≠ base) ∧
         (∀ c sz' gn' ow' lb' kd' pu' du' ly' shp',
           e = .alloc c base sz' gn' ow' lb' kd' pu' du' ly' shp' → False)) →
       x.cellsAt j base = some (sz, g, CellState.freed) := by

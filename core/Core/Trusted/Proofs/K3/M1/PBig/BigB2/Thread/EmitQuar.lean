@@ -33,12 +33,12 @@ theorem cellsAt_quarantined {x : Execution} :
         (∀ f e, x.event f = some e → a < f → f < i →
           ∀ c sz' gn' ow' lb' kd' pu' du' ly' shp',
             e = .alloc c base sz' gn' ow' lb' kd' pu' du' ly' shp' → False) ∧
-        ∃ q cq hq, a < q ∧ q < i ∧ hq.base = base ∧
-          (x.event q = some (.quarantine cq hq) ∨ x.event q = some (.revoke cq hq)) ∧
+        ∃ q cq hq shp, a < q ∧ q < i ∧ hq.base = base ∧
+          (x.event q = some (.quarantine cq hq shp) ∨ x.event q = some (.revoke cq hq shp)) ∧
           ∀ f e, x.event f = some e → q < f → f < i →
             (∀ c h d shp, e = .free c h d shp → h.base ≠ base) ∧
-            (∀ c h, e = .quarantine c h → h.base ≠ base) ∧
-            (∀ c h, e = .revoke c h → h.base ≠ base) ∧ e ≠ .crash ∧
+            (∀ c h shp, e = .quarantine c h shp → h.base ≠ base) ∧
+            (∀ c h shp, e = .revoke c h shp → h.base ≠ base) ∧ e ≠ .crash ∧
             (∀ c sz' gn' ow' lb' kd' pu' du' ly' shp',
               e = .alloc c base sz' gn' ow' lb' kd' pu' du' ly' shp' → False) := by
   intro i
@@ -390,9 +390,9 @@ theorem alloc_base_live_false' {x : Execution} (hdisj : Disjoint x)
               Option.map_some]
           rcases hqev with hqe | hqe
           · exact firstEnd q le_rfl (f + 1) (by omega) hfree1 (by omega)
-              (.quarantine cq hq) hq hqe (Or.inr (Or.inl ⟨cq, rfl⟩)) hhbase
+              (.quarantine cq hq shp) hq hqe (Or.inr (Or.inl ⟨cq, rfl⟩)) hhbase
           · exact firstEnd q le_rfl (f + 1) (by omega) hfree1 (by omega)
-              (.revoke cq hq) hq hqe (Or.inr (Or.inr ⟨cq, rfl⟩)) hhbase
+              (.revoke cq hq shp) hq hqe (Or.inr (Or.inr ⟨cq, rfl⟩)) hhbase
         · subst hfq
           rcases hqev with hqe | hqe <;> rw [hqe] at hf <;> cases hf
         · exact (hqno f (.free cf hh df shpf) hf hfq hfi).1 cf hh df shpf rfl hhb
@@ -404,9 +404,9 @@ theorem alloc_base_live_false' {x : Execution} (hdisj : Disjoint x)
             simp only [Execution.cellsAt, Execution.cellsStep, hk, hcellk, Option.map_some]
           rcases hqev with hqe | hqe
           · exact firstEnd q le_rfl (k + 1) (by omega) hcrash1 (by omega)
-              (.quarantine cq hq) hq hqe (Or.inr (Or.inl ⟨cq, rfl⟩)) hhbase
+              (.quarantine cq hq shp) hq hqe (Or.inr (Or.inl ⟨cq, rfl⟩)) hhbase
           · exact firstEnd q le_rfl (k + 1) (by omega) hcrash1 (by omega)
-              (.revoke cq hq) hq hqe (Or.inr (Or.inr ⟨cq, rfl⟩)) hhbase
+              (.revoke cq hq shp) hq hqe (Or.inr (Or.inr ⟨cq, rfl⟩)) hhbase
         · subst hkq
           rcases hqev with hqe | hqe <;> rw [hqe] at hk <;> cases hk
         · exact (hqno k .crash hk hkq hki).2.2.2.1 rfl

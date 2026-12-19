@@ -64,7 +64,7 @@ theorem out_hallowed {M : CodeModel} (hE : M.elaborate = elaborateText) :
     `noSignals = false`: its classification has it, because an outside `preempt`
     step occurs only on hardware without row `22`. -/
 theorem out_free_preempt_noSignals {hw : Hw} {r : Step} (hr : AllowedOutFree hw r)
-    (hpre : r = .preempt 1 0) : hw.noSignals = false := by
+    (hpre : r = .preempt 1 0 shp) : hw.noSignals = false := by
   rw [hpre] at hr
   rcases hr with ⟨b, d, h⟩ | ⟨d, h⟩ | ⟨b, g, d, h⟩ | ⟨b, g, h⟩ | ⟨b, g, h⟩ |
     ⟨b, g, h⟩ | ⟨q, h⟩ | ⟨cap, ev, h, -⟩ | ⟨m, h, -⟩ | ⟨loc, gen, h⟩ |
@@ -103,7 +103,7 @@ theorem out_free_ne_lockAcquire {hw : Hw} {r : Step} (hr : AllowedOutFree hw r)
 
 /-- An allowed step of `p_out` ends no context. -/
 theorem out_free_ne_endCtx {hw : Hw} {r : Step} (hr : AllowedOutFree hw r) {c : Ctx} :
-    r ≠ .endCtx c := by
+    r ≠ .endCtx c shp := by
   rcases hr with ⟨b, d, rfl⟩ | ⟨d, rfl⟩ | ⟨b, g, d, rfl⟩ | ⟨b, g, rfl⟩ | ⟨b, g, rfl⟩ |
     ⟨b, g, rfl⟩ | ⟨q, rfl⟩ | ⟨cap, ev, rfl, -, -, -, -, -, -, -⟩ | ⟨m, rfl, -, -⟩ |
     ⟨loc, gen, rfl⟩ | ⟨rfl, -⟩ | ⟨base, size, pup, rfl, -, -, -, -⟩ | ⟨dd, cap, rfl, -, -⟩ |
@@ -112,7 +112,7 @@ theorem out_free_ne_endCtx {hw : Hw} {r : Step} (hr : AllowedOutFree hw r) {c : 
 
 /-- An allowed step of `p_out` switches no domain. -/
 theorem out_free_ne_switchDomain {hw : Hw} {r : Step} (hr : AllowedOutFree hw r)
-    {c : Ctx} {d : Domain} : r ≠ .switchDomain c d := by
+    {c : Ctx} {d : Domain} : r ≠ .switchDomain c d shp := by
   rcases hr with ⟨b, d, rfl⟩ | ⟨d, rfl⟩ | ⟨b, g, d, rfl⟩ | ⟨b, g, rfl⟩ | ⟨b, g, rfl⟩ |
     ⟨b, g, rfl⟩ | ⟨q, rfl⟩ | ⟨cap, ev, rfl, -, -, -, -, -, -, -⟩ | ⟨m, rfl, -, -⟩ |
     ⟨loc, gen, rfl⟩ | ⟨rfl, -⟩ | ⟨base, size, pup, rfl, -, -, -, -⟩ | ⟨dd, cap, rfl, -, -⟩ |

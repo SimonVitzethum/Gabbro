@@ -29,7 +29,7 @@ structure StopAt (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (τs : Nat) (
   own : t.owed = none
   ins : code.instr t.pc = some .stop
   dom : x.DomainAt c τs dm
-  endc : x.event τs = some (.endCtx c)
+  endc : x.event τs = some (.endCtx c shp)
   tick : x.event (τs + 1) = some (.tick c (hw.dur .stop (x.uarchAt (τs + 1) (hw.timingCell dm)) (t.view .stop)) false)
   touch : x.event (τs + 2) =
     some (.touch c (hw.timingCell dm) (hw.touch (x.uarchAt (τs + 2) (hw.timingCell dm)) .stop (t.touchOf t .stop)))
@@ -187,7 +187,7 @@ theorem simInv_final {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain
     exact Thread.stop dm hS.own hS.ins hS.dom (stopTail_build hLp)
 
 theorem exec_not_endCtx {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List (Ctx × Nat)} {i : Instr} {r : Step} {l' : Ctl}
-    (hx : Exec hw s c l d tl i (some r) l') (hstop : i ≠ .stop) : ∀ c', r ≠ .endCtx c' := by
+    (hx : Exec hw s c l d tl i (some r) l') (hstop : i ≠ .stop) : ∀ c' shp, r ≠ .endCtx c' shp := by
   cases hx <;> first | exact absurd rfl hstop | (intro c' h; cases h)
 
 theorem exec_not_crash {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List (Ctx × Nat)} {i : Instr} {r : Step} {l' : Ctl}
@@ -196,8 +196,8 @@ theorem exec_not_crash {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl :
   subst h
   cases hx
 
-theorem apply_ended_noend (s : State) (r : Step) (c : Ctx) (h : ∀ c', r ≠ .endCtx c') (hc : r ≠ .crash)
-    (hp : ∀ c₀, r ≠ .preempt c₀ c) : (Step.apply s r).ended c = s.ended c := by
+theorem apply_ended_noend (s : State) (r : Step) (c : Ctx) (h : ∀ c' shp, r ≠ .endCtx c' shp) (hc : r ≠ .crash)
+    (hp : ∀ c₀ shp, r ≠ .preempt c₀ c shp) : (Step.apply s r).ended c = s.ended c := by
   cases r with
   | endCtx c' => exact absurd rfl (h c')
   | crash => exact absurd rfl hc
@@ -207,7 +207,7 @@ theorem apply_ended_noend (s : State) (r : Step) (c : Ctx) (h : ∀ c', r ≠ .e
   | _ => rfl
 
 theorem exec_not_preempt_self {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List (Ctx × Nat)} {i : Instr} {r : Step} {l' : Ctl}
-    (hx : Exec hw s c l d tl i (some r) l') : ∀ c₀, r ≠ .preempt c₀ c := by
+    (hx : Exec hw s c l d tl i (some r) l') : ∀ c₀ shp, r ≠ .preempt c₀ c shp := by
   intro c₀ he
   cases hx with
   | preempt q hne =>
@@ -216,7 +216,7 @@ theorem exec_not_preempt_self {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat
   | _ => cases he
 
 theorem apply_ended_ne (s : State) (r : Step) (c : Ctx) (h : r.ctx ≠ c) (hc : r ≠ .crash)
-    (hp : ∀ c₀, r ≠ .preempt c₀ c) : (Step.apply s r).ended c = s.ended c := by
+    (hp : ∀ c₀ shp, r ≠ .preempt c₀ c shp) : (Step.apply s r).ended c = s.ended c := by
   cases r with
   | endCtx c' =>
     show (if c = c' then true else s.ended c) = s.ended c

@@ -252,12 +252,12 @@ theorem inv_stateStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {st : Step} 
 theorem inv_switchStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {domv d w : Nat}
     {rd : Bool} (hu : PBigInv u) (hc0 : c = 0) (hl0 : l0 = (u.ctl c).atJoin code)
     (hpcge : (u.ctl 0).pc ≤ l0.cleared.pc)
-    (hphase : PBigPhase ⟨Step.apply (Step.apply u.ref (.switchDomain c domv)) (.tick c d rd),
+    (hphase : PBigPhase ⟨Step.apply (Step.apply u.ref (.switchDomain c domv shp)) (.tick c d rd),
       upd u.ctl c l0.cleared, upd u.uarch c w,
-      u.timeline ++ [(c, (Step.apply u.ref (.switchDomain c domv)).dom c, d)]⟩) :
-    PBigInv ⟨Step.apply (Step.apply u.ref (.switchDomain c domv)) (.tick c d rd),
+      u.timeline ++ [(c, (Step.apply u.ref (.switchDomain c domv shp)).dom c, d)]⟩) :
+    PBigInv ⟨Step.apply (Step.apply u.ref (.switchDomain c domv shp)) (.tick c d rd),
       upd u.ctl c l0.cleared, upd u.uarch c w,
-      u.timeline ++ [(c, (Step.apply u.ref (.switchDomain c domv)).dom c, d)]⟩ := by
+      u.timeline ++ [(c, (Step.apply u.ref (.switchDomain c domv shp)).dom c, d)]⟩ := by
   subst hc0
   obtain ⟨hEnded, hPc, hDom, hReg0a, hReg0b, hReg0c, hRegVals, hReg5, hCap1, hCapKey, hCap4, hCap2,
     hCap3, hCapDist, hContent, hMarked, hAsked, hRel6, hNoncesS, hKeysUS, hKeysOS,

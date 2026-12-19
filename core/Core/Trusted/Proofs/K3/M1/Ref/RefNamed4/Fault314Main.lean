@@ -108,12 +108,12 @@ theorem no314_spawn {i c c' d : Nat} (hi : evs314[i]? = some (.spawn c c' d)) :
     simp only [markEv314, tickEv314, touchEv314, reduceCtorEq] at h
 
 theorem no314_preempt {i c c' : Nat} {hs : List Handle}
-    (hi : evs314[i]? = some (.preempt c c' hs)) : False := by
+    (hi : evs314[i]? = some (.preempt c c' hs shp)) : False := by
   have hc := evs314_cases hi
   rcases hc with h | h | h <;>
     simp only [markEv314, tickEv314, touchEv314, reduceCtorEq] at h
 
-theorem no314_switch {i c d : Nat} (hi : evs314[i]? = some (.switchDomain c d)) :
+theorem no314_switch {i c d : Nat} (hi : evs314[i]? = some (.switchDomain c d shp)) :
     False := by
   have hc := evs314_cases hi
   rcases hc with h | h | h <;>

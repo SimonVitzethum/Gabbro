@@ -100,7 +100,7 @@ def r286EsBD : List Ev :=
   [.tick 0 0 false,
     .access ⟨0, 0, false⟩ ⟨0, .write, 0, .rlx, 1, none, 8, 0, 0⟩ none 0, .tick 0 0 false,
     .access ⟨0, 0, false⟩ ⟨0, .read, 0, .rlx, 9, none, 8, 0, 0⟩ none 0, .tick 0 0 false,
-    .send 0 ⟨1, 1 <<< 64, 9⟩ 0 false none, .tick 0 0 false, .endCtx 0, .tick 0 0 false]
+    .send 0 ⟨1, 1 <<< 64, 9⟩ 0 false none, .tick 0 0 false, .endCtx 0 shp, .tick 0 0 false]
 
 /-- The invariant and the step at index `k` of a fault-free trace. -/
 theorem inv312_trace_step {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
@@ -156,14 +156,14 @@ theorem exec_load_step {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat}
     {tl : List (Ctx × Nat)} {r k off ty width : Nat} {o : Order}
     {step : Option Step} {l' : Ctl}
     (hexec : Exec hw s c l d tl (.load r k off o ty width) step l') :
-    ∃ c' via ev au du, step = some (.access c' via ev au du) := by
+    ∃ c' via ev au du shp, step = some (.access c' via ev au du) := by
   cases hexec
   exact ⟨_, _, _, _, _, rfl⟩
 
 /-- The step of a stop execution ends the context. -/
 theorem exec_stop_step {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat}
     {tl : List (Ctx × Nat)} {step : Option Step} {l' : Ctl}
-    (hexec : Exec hw s c l d tl .stop step l') : step = some (.endCtx c) := by
+    (hexec : Exec hw s c l d tl .stop step l') : step = some (.endCtx c shp) := by
   cases hexec
   rfl
 
@@ -306,7 +306,7 @@ theorem k3m1_nv312 {M : CodeModel} (hE : M.elaborate = elaborateText)
                     · intro p hp
                       simp only [List.mem_singleton] at hp
                       subst hp
-                      exact hpo (by omega) (ea := Ev.endCtx 0) (eb := Ev.tick 0 1 false)
+                      exact hpo (by omega) (ea := Ev.endCtx 0 shp) (eb := Ev.tick 0 1 false)
                         rfl rfl rfl rfl rfl
                     · exact List.Pairwise.cons (fun p hp => absurd hp List.not_mem_nil)
                         List.Pairwise.nil
@@ -345,7 +345,7 @@ theorem k3m1_nv312 {M : CodeModel} (hE : M.elaborate = elaborateText)
   have hfilX : r286EsBD.filter (fun e => e.isSend || e.isRecv || e.isAccessWrite ||
       e.isEffect) =
       [.access ⟨0, 0, false⟩ ⟨0, .write, 0, .rlx, 1, none, 8, 0, 0⟩ none 0,
-        .send 0 ⟨1, 1 <<< 64, 9⟩ 0 false none, .endCtx 0] := by
+        .send 0 ⟨1, 1 <<< 64, 9⟩ 0 false none, .endCtx 0 shp] := by
     simp only [r286EsBD, List.filter_cons, List.filter_nil, Ev.isSend, Ev.isRecv,
       Ev.isAccessWrite, Ev.isEffect, AccessKind.writes, Bool.or_false, Bool.false_or,
       ↓reduceIte, Bool.false_eq_true]

@@ -100,7 +100,7 @@ theorem sessB_not_spawn {e : Ev} (h : SessBEventForm e) {c c' d : Nat} :
 
 /-- A classified session event is no forced exit. -/
 theorem sessB_not_preempt {e : Ev} (h : SessBEventForm e) {c c' : Nat}
-    {hs : List Handle} : e ≠ .preempt c c' hs := by
+    {hs : List Handle} : e ≠ .preempt c c' hs shp := by
   intro heq
   subst heq
   rcases h with hcase | ⟨v, hcase, -⟩ | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ |
@@ -110,7 +110,7 @@ theorem sessB_not_preempt {e : Ev} (h : SessBEventForm e) {c c' : Nat}
 
 /-- A classified session event is no domain switch. -/
 theorem sessB_not_switch {e : Ev} (h : SessBEventForm e) {c d : Nat} :
-    e ≠ .switchDomain c d := by
+    e ≠ .switchDomain c d shp := by
   intro heq
   subst heq
   rcases h with hcase | ⟨v, hcase, -⟩ | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ |
@@ -150,7 +150,7 @@ theorem sessB_not_lockWait {e : Ev} (h : SessBEventForm e) {c l : Nat} :
 
 /-- A classified session event is no end of a context. -/
 theorem sessB_not_endCtx {e : Ev} (h : SessBEventForm e) {c : Nat} :
-    e ≠ .endCtx c := by
+    e ≠ .endCtx c shp := by
   intro heq
   subst heq
   rcases h with hcase | ⟨v, hcase, -⟩ | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ |
@@ -416,7 +416,7 @@ theorem sessB_thread_crashPairs {C : Code} {dom : Ctx → Nat}
 /-- Context `0` is in domain `0` at every index of an execution from a list with
     no domain switch and no spawn, when context `0` starts in domain `0`. -/
 theorem sess_domainAt_ofList {dom : Ctx → Nat} (hdom0 : dom 0 = 0) {evs : List Ev}
-    (hno : ∀ (i : Nat) (e : Ev), evs[i]? = some e → (∀ c d, e ≠ Ev.switchDomain c d) ∧
+    (hno : ∀ (i : Nat) (e : Ev), evs[i]? = some e → (∀ c d shp, e ≠ Ev.switchDomain c d shp) ∧
       ∀ c c' d, e ≠ Ev.spawn c c' d) (i : Nat) :
     (Execution.ofList evs dom none).DomainAt 0 i 0 := by
   refine Or.inr ⟨?_, Or.inr ⟨?_, ?_⟩⟩
