@@ -50,7 +50,7 @@ theorem secretAdv_reached (v : Nat) (h : List Choice) (hr : ReachedF true (secDe
     have hd : (Option.map (fun r => r.2.2) (randomDraw (secDecl) (secretAdv v h).1)) = none := by
       rw [secretAdv_draw]
       rfl
-    rw [hd, lastState_snoc]
+    simp only [rndF, hd, lastState_snoc]
     obtain ⟨h1, h2, h3⟩ := ih
     unfold secretAdv
     rw [if_pos ⟨h1, h2⟩]
@@ -85,6 +85,7 @@ theorem secretAdv_valid (v : Nat) (hv : v < 2 ^ 64) : (secretAdv v).ValidF true 
   have hw : withDraw (secDecl) (lastState emptyStart h) (secretAdv v h) d = secretAdv v h := by
     unfold withDraw
     rw [secretAdv_draw]
+  simp only [withDrawF]
   rw [hw]
   unfold secretAdv
   split
@@ -111,9 +112,23 @@ theorem probNoninterferent_refutable :
     secretAdv_match v v hr hr'
   have hs : (secretAdv 5).SameLowF true (secDecl) emptyStart 0 (firstAnswer 0) (secretAdv 0) := fun _ _ hr hr' _ =>
     secretAdv_match 5 0 hr hr'
-  have he := h _ _ (secretAdv_valid 5
-    (Nat.lt_of_lt_of_le (by decide : (5 : Nat) < 2 ^ 3) (Nat.pow_le_pow_right (by decide) (by decide))))
-    (secretAdv_valid 0 (Nat.two_pow_pos 64)) (hb 5) (hb 0) hs 1 (fun o => o = some 5)
+  have honce : ∀ v, plainHw.freshRandom = true →
+      (secretAdv v).OncePerAskF plainHw.freshRandom secDecl emptyStart :=
+    fun v hf => by rw [show plainHw.freshRandom = false from rfl] at hf; cases hf
+  have hv5 := (Gabbro.Core.Goal.M1.ProbFresh.validF_congr_noRandom (fun q => rfl) true
+    plainHw.freshRandom emptyCode plainHw emptyStart (secretAdv 5)).1
+    (secretAdv_valid 5
+      (Nat.lt_of_lt_of_le (by decide : (5 : Nat) < 2 ^ 3) (Nat.pow_le_pow_right (by decide) (by decide))))
+  have hv0 := (Gabbro.Core.Goal.M1.ProbFresh.validF_congr_noRandom (fun q => rfl) true
+    plainHw.freshRandom emptyCode plainHw emptyStart (secretAdv 0)).1
+    (secretAdv_valid 0 (Nat.two_pow_pos 64))
+  have hb5 := (Gabbro.Core.Goal.M1.ProbFresh.blindAtF_congr_noRandom (fun q => rfl) true
+    plainHw.freshRandom emptyStart 0 (firstAnswer 0) (secretAdv 5)).1 (hb 5)
+  have hb0 := (Gabbro.Core.Goal.M1.ProbFresh.blindAtF_congr_noRandom (fun q => rfl) true
+    plainHw.freshRandom emptyStart 0 (firstAnswer 0) (secretAdv 0)).1 (hb 0)
+  have hs' := (Gabbro.Core.Goal.M1.ProbFresh.sameLowF_congr_noRandom (fun q => rfl) true
+    plainHw.freshRandom emptyStart 0 (firstAnswer 0) (secretAdv 5) (secretAdv 0)).1 hs
+  have he := h.2 _ _ hv5 hv0 (honest 5) (honest 0) hb5 hb0 hs' 1 (fun o => o = some 5)
   have h5 : probOf (secDecl) emptyStart (secretAdv 5) (fun h => firstAnswer 0 h = some 5) 1 = 1 := by
     rw [secretAdv_prob, if_pos (secretAdv_first 5)]
   have h0 : probOf (secDecl) emptyStart (secretAdv 0) (fun h => firstAnswer 0 h = some 5) 1 = 0 := by
