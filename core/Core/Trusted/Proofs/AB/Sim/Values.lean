@@ -187,7 +187,7 @@ theorem shownUpdate_vis {s : State} {evs pre : List Ev} {τ : Nat} (hvis : VisIn
               apply lastWhere_of hlt
               · rw [hw2]
                 change (ee.kind.writes && decide (ee.loc = l')) = true
-                rw [hwrites, decide_eq_true (hlocl'.trans hl'eq.symm), Bool.and_true]
+                rw [hwrites, decide_eq_true ((decide_eq_true_eq.mp hlocl').trans hl'eq.symm), Bool.and_true]
               · intro v hwv hvi
                 have h1v := List.all_eq_true.mp hall1 v (List.mem_range.mpr hvi)
                 cases hv2 : pre[v]? with
@@ -203,7 +203,7 @@ theorem shownUpdate_vis {s : State} {evs pre : List Ev} {τ : Nat} (hvis : VisIn
                     exact h1v'
                   | _ => rfl
             refine Or.inr (Or.inr (Or.inl ⟨l', w, hh, ee, hx.symm, hl'eq,
-              by rw [← hpre w (hlt.trans hiτ), hw2], hwrites, hlocl',
+              by rw [← hpre w (hlt.trans hiτ), hw2], hwrites, decide_eq_true_eq.mp hlocl',
               (by simp only [valueIn, hev]
                   show ee.value = ((lastWhere i fun k => match pre[k]? with
                     | some (.devWrite hh ee) => ee.kind.writes && decide (ee.loc = l') | _ => false).bind
@@ -236,7 +236,7 @@ theorem shownUpdate_vis {s : State} {evs pre : List Ev} {τ : Nat} (hvis : VisIn
                 have h2' : !(decide (w < k) && true) = true := by
                   rw [hev2] at h2; exact h2
                 rw [decide_eq_true hk1] at h2'
-                exact absurd h2' (by decide))⟩))
+                exact absurd h2' (by decide)⟩))
           | _ => cases hpred
       | _ => cases hdrain
 
