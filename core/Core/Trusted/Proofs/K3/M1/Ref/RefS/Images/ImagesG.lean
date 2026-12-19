@@ -66,7 +66,7 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
           rw [hst8]
           by_cases hj : thr.args.getD 0 0 = 0
           · simp only [hj, ↓reduceIte]
-          · simp only [hj, ↓reduceIte, hthreads (thr.args.getD 0 0), if_neg hj, hstop0, List.map_nil, show decide (thr.args.getD 0 0 ∈ ([] : List Nat)) = false from rfl, Option.bind_none]
+          · simp only [hj, ↓reduceIte, hthreads (thr.args.getD 0 0), if_neg hj, hstop0, List.map_nil, show decide (thr.args.getD 0 0 ∈ ([] : List Nat)) = false from rfl, Bool.false_eq_true, if_false, Option.bind_none]
         · have hst8 : S.genericOs.stops (thr.reg .rax) thr.args = none := by
             show (if thr.reg .rax = 8 then some (thr.args.getD 0 0) else none) = none
             rw [if_neg h8]
