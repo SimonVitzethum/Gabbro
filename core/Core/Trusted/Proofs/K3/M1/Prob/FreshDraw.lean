@@ -106,6 +106,30 @@ theorem probOfF_eq_probOf_of_noRandom {decl : Decl} (h : ∀ q, decl.random q = 
     probOfF fresh decl u₀ A P n = probOf decl u₀ A P n :=
   expOfF_eq_expOf_of_noRandom h fresh u₀ A _ n []
 
+-/-- Without a random declaration, deciding from the observation is the same under either field. -/
+theorem blindAtF_congr_noRandom {Obs : Type} {decl : Decl} (h : ∀ q, decl.random q = [])
+    (f₁ f₂ : Bool) (u₀ : CSys) (ℓ : Nat) (obs : List Choice → Obs) (A : Adversary) :
+    A.BlindAtF f₁ decl u₀ ℓ obs ↔ A.BlindAtF f₂ decl u₀ ℓ obs := by
+  constructor
+  · intro hb hh hh' hr hr' ho
+    exact hb hh hh' ((reachedF_congr_noRandom h f₂ f₁ u₀ A hh).1 hr)
+      ((reachedF_congr_noRandom h f₂ f₁ u₀ A hh').1 hr') ho
+  · intro hb hh hh' hr hr' ho
+    exact hb hh hh' ((reachedF_congr_noRandom h f₁ f₂ u₀ A hh).1 hr)
+      ((reachedF_congr_noRandom h f₁ f₂ u₀ A hh').1 hr') ho
+
+/-- Without a random declaration, making the same choices is the same under either field. -/
+theorem sameLowF_congr_noRandom {Obs : Type} {decl : Decl} (h : ∀ q, decl.random q = [])
+    (f₁ f₂ : Bool) (u₀ : CSys) (ℓ : Nat) (obs : List Choice → Obs) (A A' : Adversary) :
+    A.SameLowF f₁ decl u₀ ℓ obs A' ↔ A.SameLowF f₂ decl u₀ ℓ obs A' := by
+  constructor
+  · intro hb hh hh' hr hr' ho
+    exact hb hh hh' ((reachedF_congr_noRandom h f₂ f₁ u₀ A hh).1 hr)
+      ((reachedF_congr_noRandom h f₁ f₂ u₀ A' hh').1 hr') ho
+  · intro hb hh hh' hr hr' ho
+    exact hb hh hh' ((reachedF_congr_noRandom h f₁ f₂ u₀ A hh).1 hr)
+      ((reachedF_congr_noRandom h f₂ f₁ u₀ A' hh').1 hr') ho
+
 /-! ### Machine B -/
 
 /-- Without a random declaration no new event is a random draw. -/
