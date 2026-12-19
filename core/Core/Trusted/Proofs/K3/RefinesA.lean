@@ -268,7 +268,7 @@ theorem send_step_exists {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fa
       authMsg, visibleTo, Bool.false_eq_true, ite_false]
     rfl
   · simp only [upd, ↓reduceIte]
-    show ((u.ctl 0).atJoin (M0.code p0)).pc + 1 = 4
+    show ((u.ctl 0).atJoin (M0.code p0)).pc + 1 = 5
     rw [haj.1, hpc]
   · exact (cstep_p0_class hf' hc' hu hstepC).1
   · rfl
@@ -288,7 +288,7 @@ theorem jump_step_exists {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fa
     rfl
   have hinstr : (M0.code p0).instr (u.ctl 0).pc = some (.jump 4) := by
     rw [hpc, p0_code_instr]
-    simp only [show ¬ ((4 : Nat) = 3) by omega, ↓reduceIte]
+    simp only [show ¬ ((5 : Nat) = 4) by omega, ↓reduceIte]
   have hexec := Exec.jump (hw := hw') (s := u.ref) (c := (0 : Ctx))
     (l := (u.ctl 0).atJoin (M0.code p0))
     (d := hw'.dur (.jump 4) (u.uarch (hw'.timingCell (u.ref.dom 0)))
@@ -298,7 +298,7 @@ theorem jump_step_exists {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fa
     (not_codeFinal_p0 hu) (p0_declAt.1 0) hstarted (hu.1.2.1 0) hinstr hexec
   have hinstr1 : (M0.code p0).instr 4 = some (.jump 4) := by
     rw [p0_code_instr]
-    simp only [show ¬ ((4 : Nat) = 3) by omega, ↓reduceIte]
+    simp only [show ¬ ((5 : Nat) = 4) by omega, ↓reduceIte]
   refine ⟨_, ⟨some _, fun _ => 0, hstepC, ?_⟩, ?_, ?_, ?_⟩
   · simp only [Option.map_some, CEv.untimed, Option.map_none, jumpLabel, Instr.readsArrival]
     simp only [visibleTo]
@@ -345,7 +345,7 @@ theorem openUnitA_p0_pc1 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fa
     rfl
   have hinstr : (M0.code p0).instr (u.ctl 0).pc = some (.jump 4) := by
     rw [hpc, p0_code_instr]
-    simp only [show ¬ ((4 : Nat) = 3) by omega, ↓reduceIte]
+    simp only [show ¬ ((5 : Nat) = 4) by omega, ↓reduceIte]
   have hexec := Exec.jump (hw := hw') (s := u.ref) (c := (0 : Ctx))
     (l := (u.ctl 0).atJoin (M0.code p0))
     (d := hw'.dur (.jump 4) (u.uarch (hw'.timingCell (u.ref.dom 0)))
@@ -355,7 +355,7 @@ theorem openUnitA_p0_pc1 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fa
     (not_codeFinal_p0 hu) (p0_declAt.1 0) hstarted (hu.1.2.1 0) hinstr hexec
   have hinstr1 : (M0.code p0).instr 4 = some (.jump 4) := by
     rw [p0_code_instr]
-    simp only [show ¬ ((4 : Nat) = 3) by omega, ↓reduceIte]
+    simp only [show ¬ ((5 : Nat) = 4) by omega, ↓reduceIte]
   refine ⟨some _, fun _ => 0, _, hstepC, none, false,
     hw'.dur (.jump 4) (u.uarch (hw'.timingCell (u.ref.dom 0))) (ctlView (u.ctl 0) (.jump 4)),
     hw'.timingCell (u.ref.dom 0),

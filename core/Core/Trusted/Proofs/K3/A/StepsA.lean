@@ -37,7 +37,7 @@ theorem send_step_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     {u : CSys} (hu : P0Inv u) (hpc : (u.ctl 0).pc = 4) :
     ∃ d cell w v, CStep (M0.code p0) (M0.decl p0) h u
         (some (.act 0 (some (.send 0 ⟨0, 0, 0⟩ 0 false none)) true d cell w false)) v ∧
-      P0Inv v ∧ (v.ctl 0).pc = 4 := by
+      P0Inv v ∧ (v.ctl 0).pc = 5 := by
   obtain ⟨href, hpcInv, hpcOther, hctlInv⟩ := hu
   obtain ⟨hctlReg0, hctlLab0, -, -, -, -, -, -, hctl0⟩ := hctlInv 0 0
   have haj := ctl_atJoin_fields hctl0 (M0.code p0)
@@ -88,13 +88,13 @@ theorem send_step_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
   rw [hvis, hr] at hstep0
   refine ⟨_, _, _, _, hstep0, (cstep_p0_class hf hc ⟨href, hpcInv, hpcOther, hctlInv⟩ hstep0).1, ?_⟩
   simp only [upd, ↓reduceIte]
-  show ((u.ctl 0).atJoin (M0.code p0)).pc + 1 = 4
+  show ((u.ctl 0).atJoin (M0.code p0)).pc + 1 = 5
   rw [haj.1, hpc]
 
 /-- The jump step of context `0` from an invariant state at address `1`: it is a step of machine
     A through control only, the successor keeps the invariant and stands at address `0`. -/
 theorem jump_step_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
-    {u : CSys} (hu : P0Inv u) (hpc : (u.ctl 0).pc = 4) :
+    {u : CSys} (hu : P0Inv u) (hpc : (u.ctl 0).pc = 5) :
     ∃ d cell w v, CStep (M0.code p0) (M0.decl p0) h u
         (some (.act 0 none false d cell w false)) v ∧
       P0Inv v ∧ (v.ctl 0).pc = 4 := by
@@ -102,7 +102,7 @@ theorem jump_step_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
   obtain ⟨-, -, -, -, -, -, -, -, hctl0⟩ := hctlInv 0 0
   have hinstr : (M0.code p0).instr (u.ctl 0).pc = some (.jump 4) := by
     rw [hpc, p0_code_instr]
-    simp only [show ¬ ((4 : Nat) = 3) by omega, ↓reduceIte, ↓reduceIte]
+    simp only [show ¬ ((5 : Nat) = 4) by omega, ↓reduceIte, ↓reduceIte]
   have hexec : Exec h u.ref 0 ((u.ctl 0).atJoin (M0.code p0))
       (h.dur (.jump 4) (u.uarch (h.timingCell (u.ref.dom 0)))
         (ctlView (u.ctl 0) (.jump 4))) u.wallTimeline
@@ -134,7 +134,7 @@ theorem act_form_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     {c : Ctx} {r : Option Step} {vv : Bool} {d cell w : Nat} {rd : Bool}
     (he : e = some (.act c r vv d cell w rd)) :
     c = 0 ∧ (((u.ctl 0).pc = 4 ∧ r = some (.send 0 ⟨0, 0, 0⟩ 0 false none) ∧ vv = true) ∨
-      ((u.ctl 0).pc = 4 ∧ r = none ∧ vv = false)) := by
+      ((u.ctl 0).pc = 5 ∧ r = none ∧ vv = false)) := by
   obtain ⟨-, hev, -⟩ := cstep_p0_class hf hc hu hs
   rw [he] at hev
   rcases hev with hcase | hcase | hcase | hcase | hcase | hcase | hcase
@@ -351,7 +351,7 @@ theorem trace_preState_shadowInv_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpu
         have hinstr : (M0.code p0).instr ((preState (M0.init p0) tr k).ctl 0).pc =
             some (.jump 4) := by
           rw [hpc1, p0_code_instr]
-          simp only [show ¬ ((4 : Nat) = 3) by omega, ↓reduceIte, ↓reduceIte]
+          simp only [show ¬ ((5 : Nat) = 4) by omega, ↓reduceIte, ↓reduceIte]
         simp only [hinstr, ↓reduceIte]
         apply shadowInv_step_p0 (hshadowk 0) (Or.inr rfl)
       · have hne : ¬ ((0 : Ctx) = c) := fun hh => hc0 hh.symm

@@ -75,7 +75,7 @@ theorem trace_act_at_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
     simp only [↓reduceIte]
   · refine Or.inr ⟨hpc, hr, hvv, ?_⟩
     rw [hpc, p0_code_instr]
-    simp only [show ¬ ((4 : Nat) = 3) by omega, ↓reduceIte, ↓reduceIte]
+    simp only [show ¬ ((5 : Nat) = 4) by omega, ↓reduceIte, ↓reduceIte]
 
 /-- Effects over A for `p0` are faithful: the one site of the text is the send at address `0`,
     every address mapped to it is `0`, the send step has exactly the effect its site names,

@@ -38,7 +38,7 @@ theorem act_send_pc_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
     obtain (⟨-, rfl⟩ | ⟨-, rfl⟩) := p0_code_instr_cases _ _ hinstr
     · cases hexec
       simp only [upd, ↓reduceIte]
-      show ((u.ctl 0).atJoin (M0.code p0)).pc + 1 = 4
+      show ((u.ctl 0).atJoin (M0.code p0)).pc + 1 = 5
       rw [haj.1, hpc]
     · cases hexec
       simp only [Option.some.injEq, CEv.act.injEq] at heq
