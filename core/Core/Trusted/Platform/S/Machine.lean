@@ -313,6 +313,6 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
       hw.noPartialReset = false → s.threads k = some t →
       SStep code os hw s (.resetDev k)
         { s with threads := fun j => if j = k then some (Thread.reset t) else s.threads j,
-          flushing := s.flushing.filter fun p => p.1 != k }
+                 flushing := s.flushing.filter fun p => p.1 != k }
 
 end Gabbro.Core.S
