@@ -447,7 +447,7 @@ theorem endsSchedPath_call_input {M : CodeModel} {os : S.Os} {hw : S.SHw}
     simp only [show S.drawSF (M.simage p_ends) os
         (schedPick (M.simage p_ends) os hw hos 999 0 (endsSchedPath M os hw hos k)) = some [1, 1] from by
       simp only [S.drawSF, hosf, hdraw], hds] at hs
-    simp only [hpick, S.fillS, ht0] at hs
+    simp only [S.fillSF, hosf, hpick, S.fillS, ht0] at hs
     exact hs
   · rw [hlaststate]
     rcases sched_pick_step hE hf ht hos hhw 0 hpriv0 hinv
