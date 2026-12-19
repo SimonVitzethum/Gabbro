@@ -54,7 +54,7 @@ theorem agree_temporal {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
     · exact hab
     · obtain ⟨c1, d1, y1, shp1, ha'⟩ := ha
       obtain ⟨c2, d2, y2, shp2, hb'⟩ := hb
-      exact (reading_freshGen _ run dom a b _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hab ha' hb').elim
+      exact (reading_freshGen _ run dom a b _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (fun _ => 0) (fun _ => 0) hab (Or.inl ha') (Or.inl hb')).elim
 
 
 end Gabbro.Core.AB
