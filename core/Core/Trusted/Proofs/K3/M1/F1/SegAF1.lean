@@ -250,7 +250,6 @@ theorem f1_seg_aux {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Nat 
                 have hcontra := (impl_shown_jump (h := h)).symm.trans hh; cases hcontra)
             rw [stepA, stepB]
           convert hoist_append_left hhoist' using 2
-          · exact eObs
           · exact eR
         · -- receive stands between send and jump
           obtain ⟨hpath1', hacc'⟩ := happend hstep rfl rfl (fun x => impl_actor_recv)
@@ -312,7 +311,6 @@ theorem f1_seg_aux {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Nat 
                   (impl M p h).shown) := (List.filter_append ..).symm
             simp only [← List.append_assoc]
             rw [stepA]
-            simp only [List.append_assoc]
           have eR : ((((some (f1SendLabel lbl ch) :: acc) : List (Option (impl M p h).Label)) ++
                 ((some (CEv.env .crash, false) :: ls) :
                   List (Option (impl M p h).Label))).filter (impl M p h).shown) =
@@ -340,7 +338,6 @@ theorem f1_seg_aux {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Nat 
             rw [stepA, stepB, stepC]
             rfl
           convert hoist_append_left (hoist_append_left hhoist') using 2
-          · exact eObs
           · exact eR
         · -- write-back stands between send and jump
           obtain ⟨hpath1', hacc'⟩ := happend hstep rfl rfl (fun x => impl_actor_writeBack)
