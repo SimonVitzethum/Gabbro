@@ -24,7 +24,7 @@ theorem sched_pick_step {M : CodeModel} {os : S.Os} {hw : S.SHw}
     (hos : S.OsOk S.genericContract os) (hhw : M.hwOkS p_ends hw) (privA : Nat)
     (hprivA : privA < 2 ^ 64)
     {h : List S.SChoice} (hinv : endsInv (S.lastS os h)) (d : Nat)
-    (hd : Ref.Drawable (S.drawS (M.simage p_ends)
+    (hd : Ref.Drawable (S.drawSF (M.simage p_ends) os
       (schedPick (M.simage p_ends) os hw hos 999 privA h)) d) :
     ((S.pickSF (M.simage p_ends) os hw (schedPick (M.simage p_ends) os hw hos 999 privA) h d).1 = none ∧
       (S.pickSF (M.simage p_ends) os hw (schedPick (M.simage p_ends) os hw hos 999 privA) h d).2 =

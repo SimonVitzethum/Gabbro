@@ -65,7 +65,7 @@ theorem endsAdv_inv_counts {M : CodeModel} (hE : M.elaborate = elaborateText)
     have hnone : ∀ ch ∈ h0, ¬ ch.byHardware := noByHardware_of_beforeHw_eq hseg0
     cases hrnd : randomDraw (M.decl p_ends) (endsAdv hw (M.init p_ends) h0).1 with
     | none =>
-      simp only [CodeModel.decl, hrnd, Option.map_none]
+      simp only [CodeModel.decl, Gabbro.Core.Goal.M1.ProbFresh.rndF_true, hrnd, Option.map_none]
       by_cases hcond : (lastState (M.init p_ends) h0).ref.started 0 = true ∧
           (lastState (M.init p_ends) h0).ref.ended 0 = false
       · cases hrecvAt : recvAtEnds (lastState (M.init p_ends) h0) with
@@ -235,7 +235,7 @@ theorem endsAdv_inv_counts {M : CodeModel} (hE : M.elaborate = elaborateText)
         have h2 : randomDraw (M.decl p_ends) (endsAdv hw (M.init p_ends) h0).1 =
             some (0, endsMsg 0, [1, 1]) := h1
         rw [h2]; rfl
-      simp only [CodeModel.decl, hrndEq, Option.map_some]
+      simp only [CodeModel.decl, Gabbro.Core.Goal.M1.ProbFresh.rndF_true, hrndEq, Option.map_some]
       have hlast : lastState (M.init p_ends)
           (h0 ++ [withDraw (Decl.ofText p_ends) (lastState (M.init p_ends) h0)
             (endsAdv hw (M.init p_ends) h0) d]) =

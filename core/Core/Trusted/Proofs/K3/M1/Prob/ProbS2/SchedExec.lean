@@ -23,7 +23,7 @@ theorem sched_pick_exec {M : CodeModel} {os : S.Os} {hw : S.SHw}
     {h : List S.SChoice} {t : S.Thread} {d : Nat}
     (ht0 : (S.lastS os h).threads 0 = some t)
     (hstopping : (S.lastS os h).stopping = [])
-    (hd : Ref.Drawable (S.drawS (M.simage p_ends)
+    (hd : Ref.Drawable (S.drawSF (M.simage p_ends) os
       (schedPick (M.simage p_ends) os hw hos 999 privA h)) d)
     (hbuf : t.buf = []) (hrip16 : t.rip ≤ 16)
     (hio : (M.simage p_ends).io = S.genericContract.io)
