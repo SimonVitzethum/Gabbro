@@ -28,14 +28,14 @@ theorem pick_couple_f1 {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : 
       (pc = head ∧ i = .send 0 0 lbl ch false none) ∨ (pc = head + 1 ∧ i = .jump head))
     (hentry : ∀ c, (M.code p).entry c = head)
     (hout : ∀ c, (M.decl p).outside c = false)
-    (hlabel : ∀ q, labelOfText p q = qlab q) {h : Hw} (hcpu : h.cpuFaults = false)
+    (hlabel : ∀ q, labelOfText p q = qlab q) {h : Hw} {fresh : Bool} (hcpu : h.cpuFaults = false)
     (hdom0init : ∀ c, M.initDom p c = 0)
     (hrandom : ∀ q, (M.decl p).random q = []) {ℓ : Nat} {A A' : AdversaryB}
-    (hvalid : A.ValidF true (M.execsB p h) (M.decl p) (M.initDom p))
-    (hvalid' : A'.ValidF true (M.execsB p h) (M.decl p) (M.initDom p))
-    (hsame : A.SameLowF true (M.decl p) (M.initDom p) ℓ (M.lowObsB p h ℓ) A')
-    {hs hs' : List Execution} (hr : ReachedBF true (M.decl p) (M.initDom p) A hs)
-    (hr' : ReachedBF true (M.decl p) (M.initDom p) A' hs')
+    (hvalid : A.ValidF fresh (M.execsB p h) (M.decl p) (M.initDom p))
+    (hvalid' : A'.ValidF fresh (M.execsB p h) (M.decl p) (M.initDom p))
+    (hsame : A.SameLowF fresh (M.decl p) (M.initDom p) ℓ (M.lowObsB p h ℓ) A')
+    {hs hs' : List Execution} (hr : ReachedBF fresh (M.decl p) (M.initDom p) A hs)
+    (hr' : ReachedBF fresh (M.decl p) (M.initDom p) A' hs')
     (hchain : ChainEqvZ (M.initDom p) ℓ hs hs') :
     ExecEqv (zeroMap ℓ (A hs)) (zeroMap ℓ (A' hs')) ∧
       ChainEqvZ (M.initDom p) ℓ (hs ++ [A hs]) (hs' ++ [A' hs']) := by

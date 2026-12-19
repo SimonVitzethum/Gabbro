@@ -75,19 +75,30 @@ theorem fillB_self (dom0 : Ctx → Nat) (hh : List Execution) (x : Execution) :
 
 /-- A valid adversary's pick at a reached chain extends the last execution by one event and
     is itself an execution. -/
-theorem valid_pick_execsB_f1 {M : CodeModel} {p : String} {h : Hw} {A : AdversaryB}
+theorem valid_pick_execsB_f1 {M : CodeModel} {p : String} {h : Hw} {A : AdversaryB} {fresh : Bool}
     (hrandom : ∀ q, (M.decl p).random q = [])
-    (hvalid : A.ValidF true (M.execsB p h) (M.decl p) (M.initDom p))
-    {hs : List Execution} (hr : ReachedBF true (M.decl p) (M.initDom p) A hs) :
+    (hvalid : A.ValidF fresh (M.execsB p h) (M.decl p) (M.initDom p))
+    {hs : List Execution} (hr : ReachedBF fresh (M.decl p) (M.initDom p) A hs) :
     (lastExec (M.initDom p) hs).Extends (A hs) ∧
       (A hs).size = (lastExec (M.initDom p) hs).size + 1 ∧ M.execsB p h (A hs) := by
   obtain ⟨d, hd⟩ := fillB_self (M.initDom p) hs (A hs)
-  have hdraw : Drawable (rndB (M.decl p) (M.initDom p) hs (A hs)) d := by
+  have hdraw : Drawable (rndBF fresh (M.decl p) (M.initDom p) hs (A hs)) d := by
     intro ws hw2
-    rw [rndB_none_f1 hrandom] at hw2
-    simp only [↓reduceCtorEq] at hw2
+    cases fresh with
+    | false =>
+      simp only [rndBF] at hw2
+      cases hw2
+    | true =>
+      simp only [Gabbro.Core.Goal.M1.ProbFresh.rndBF_true, rndB_none_f1 hrandom] at hw2
+      cases hw2
   obtain ⟨h1, h2, h3⟩ := hvalid hs d hr hdraw
-  rw [Gabbro.Core.Goal.M1.ProbFresh.fillBF_true, hd] at h1 h2 h3
+  have hfill : fillBF fresh (M.initDom p) hs (A hs) d = A hs := by
+    cases fresh with
+    | false => rfl
+    | true =>
+      simp only [Gabbro.Core.Goal.M1.ProbFresh.fillBF_true]
+      exact hd
+  rw [hfill] at h1 h2 h3
   exact ⟨h1, h2, h3⟩
 
 /-- Below the size every index carries an event. -/
@@ -168,23 +179,23 @@ theorem ChainEqvZ.lastExec {dom0 : Ctx → Nat} {ℓ : Nat} {hs hs' : List Execu
 
 /-- The last execution of a nonempty reached chain is an execution. -/
 theorem execsB_lastExec_of_reached_f1 {M : CodeModel} {p : String} {h : Hw}
-    {A : AdversaryB} (hrandom : ∀ q, (M.decl p).random q = [])
-    (hvalid : A.ValidF true (M.execsB p h) (M.decl p) (M.initDom p))
-    {hs : List Execution} (hr : ReachedBF true (M.decl p) (M.initDom p) A hs) (hne : hs ≠ []) :
+    {A : AdversaryB} {fresh : Bool} (hrandom : ∀ q, (M.decl p).random q = [])
+    (hvalid : A.ValidF fresh (M.execsB p h) (M.decl p) (M.initDom p))
+    {hs : List Execution} (hr : ReachedBF fresh (M.decl p) (M.initDom p) A hs) (hne : hs ≠ []) :
     M.execsB p h (lastExec (M.initDom p) hs) := by
-  have hrG : ReachedG (rndB (M.decl p) (M.initDom p)) (fillB (M.initDom p)) A hs := hr
+  have hrG : ReachedG (rndBF fresh (M.decl p) (M.initDom p)) (fillBF fresh (M.initDom p)) A hs := hr
   cases hrG with
   | nil => exact (hne rfl).elim
   | step d hd hpre =>
-      simp only [rndB_none_f1 hrandom, lastExec, List.getLast?_append, List.getLast?_singleton,
-        Option.some_or, Option.getD_some]
+      simp only [Gabbro.Core.Goal.M1.ProbFresh.rndBF_none_of hrandom, lastExec,
+        List.getLast?_append, List.getLast?_singleton, Option.some_or, Option.getD_some]
       exact (valid_pick_execsB_f1 hrandom hvalid hpre).2.2
 
 /-- A reached chain stays reached under taking a prefix. -/
-theorem reachedB_take {decl : Decl} {dom0 : Ctx → Nat} {A : AdversaryB}
-    {hs : List Execution} (hr : ReachedBF true decl dom0 A hs) :
-    ∀ j, ReachedBF true decl dom0 A (hs.take j) := by
-  have hrG : ReachedG (rndB decl dom0) (fillB dom0) A hs := hr
+theorem reachedB_take {decl : Decl} {dom0 : Ctx → Nat} {A : AdversaryB} {fresh : Bool}
+    {hs : List Execution} (hr : ReachedBF fresh decl dom0 A hs) :
+    ∀ j, ReachedBF fresh decl dom0 A (hs.take j) := by
+  have hrG : ReachedG (rndBF fresh decl dom0) (fillBF fresh dom0) A hs := hr
   clear hr
   induction hrG with
   | nil =>
@@ -241,12 +252,12 @@ theorem lowObsB_eq_of_chainEqvZ_f1 {M : CodeModel} {p : String} {head lbl ch : N
       (pc = head ∧ i = .send 0 0 lbl ch false none) ∨ (pc = head + 1 ∧ i = .jump head))
     (hentry : ∀ c, (M.code p).entry c = head)
     (hout : ∀ c, (M.decl p).outside c = false)
-    (hlabel : ∀ q, labelOfText p q = qlab q) {h : Hw} (hcpu : h.cpuFaults = false)
+    (hlabel : ∀ q, labelOfText p q = qlab q) {h : Hw} {fresh : Bool} (hcpu : h.cpuFaults = false)
     (hrandom : ∀ q, (M.decl p).random q = []) {ℓ : Nat} {A A' : AdversaryB}
-    (hvalid : A.ValidF true (M.execsB p h) (M.decl p) (M.initDom p))
-    (hvalid' : A'.ValidF true (M.execsB p h) (M.decl p) (M.initDom p))
-    {hs hs' : List Execution} (hr : ReachedBF true (M.decl p) (M.initDom p) A hs)
-    (hr' : ReachedBF true (M.decl p) (M.initDom p) A' hs')
+    (hvalid : A.ValidF fresh (M.execsB p h) (M.decl p) (M.initDom p))
+    (hvalid' : A'.ValidF fresh (M.execsB p h) (M.decl p) (M.initDom p))
+    {hs hs' : List Execution} (hr : ReachedBF fresh (M.decl p) (M.initDom p) A hs)
+    (hr' : ReachedBF fresh (M.decl p) (M.initDom p) A' hs')
     (hchain : ChainEqvZ (M.initDom p) ℓ hs hs') :
     M.lowObsB p h ℓ hs = M.lowObsB p h ℓ hs' := by
   by_cases hne : hs = []
