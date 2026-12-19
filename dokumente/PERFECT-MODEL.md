@@ -393,8 +393,9 @@ kinds, and only the first two kinds are premises of the promise at all:
   without the row a `physObs` step observes any word at observer level zero) and `noRestore` (kind 27:
   no snapshot restore, rollback, fork or duplicate of the running state; without the row a `restore`
   step rewinds the whole state, key and nonce bookkeeping included, and the hygiene legs see the
-  second use of a rewound key). On S the filtering of undeclared parties (`OutsideKeeps`) is justified
-  by kind 24 through `hwOkS` alone: under the row the undeclared steps cannot occur. A link row (`authenticLink`) states whether the wire into the program is authentic: without it
+  second use of a rewound key). On S, `OutsideKeeps` filters no run the goal speaks of: the
+  undeclared steps are excluded by kind 24 through `hwOkS` together with the step guard, not by
+  `OutsideKeeps`. A link row (`authenticLink`) states whether the wire into the program is authentic: without it
   the environment may delay, reorder, duplicate, discard and corrupt linked messages in flight (payload only,
   the label fixed), a sender's crash retracting nothing already sent; with it no message is forged on a fed
   question, and linked messages arrive in the order sent, exactly once and uncorrupted. A memory row states that memory holds what was written only together with a hammering defence —
