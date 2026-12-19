@@ -49,12 +49,12 @@ theorem sjBInv0_init_gen {C : Code} {c : Ctx} (hentry : C.entry c = 4) :
 def SjBInv1 (t : TCtl) : Prop :=
   (∀ r, t.reg r = 0) ∧ (∀ r, t.lab r = 0) ∧ (∀ r, t.rel r = false) ∧
   (∀ r, t.cap r = noHandle) ∧ (∀ r, t.capLab r = 0) ∧
-  (∀ r, t.msg r = none) ∧ (∀ r shp, t.msgLab r = 0) ∧ t.ctl = [] ∧ t.pc = 11 ∧ t.owed = none
+  (∀ r, t.msg r = none) ∧ (∀ r, t.msgLab r = 0) ∧ t.ctl = [] ∧ t.pc = 11 ∧ t.owed = none
 
 /-- An event of a context-`1`-shaped thread of `p_spawnjoin`: its end, the tick and touch its
     stop owes, an answer, a crash, or a transient run at its stop. -/
 def SjAllowedB1Ev (c : Ctx) (e : Ev) : Prop :=
-  e = .endCtx c shp ∨ (∃ d rd, e = .tick c d rd) ∨ (∃ cell w, e = .touch c cell w) ∨
+  (∃ shp, e = .endCtx c shp) ∨ (∃ d rd, e = .tick c d rd) ∨ (∃ cell w, e = .touch c cell w) ∨
   (∃ m, e = .recv c m) ∨ e = .crash ∨
   ∃ pc n cell w sc ds, e = .spec c pc n cell w sc ds ∧ pc = 11
 
