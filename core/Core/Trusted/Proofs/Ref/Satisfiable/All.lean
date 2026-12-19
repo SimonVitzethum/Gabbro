@@ -6,11 +6,14 @@ public import Core.Trusted.Proofs.Ref.Satisfiable.Cells
 import Mathlib.Tactic.IntervalCases
 
 /-
-  The guarantees of A leave room for every kind of step: questions, answers and effects resting on them,
+  The guarantees of A leave room for every kind of step except the six steps of rows 24–27,
+  each of which breaks a guarantee of A by design (`memorySafeAt` is `False` for
+  `undRead`/`undWrite`/`undReg`/`copyOut`/`physObs`, `cryptoHygienicAt` is `False` for
+  `restore`): questions, answers and effects resting on them,
   marks and clauses, fences, clock readings, waits, timing steps, spawns, joins and faults of memory and of
   registers are taken
   in a run that keeps every guarantee; together with the runs of locks, secrets, crashes, keys and cells,
-  every kind of step occurs in a run that keeps the whole bundle the goal states of a run of A.
+  every kind of step except those six occurs in a run that keeps the whole bundle the goal states of a run of A.
 -/
 
 @[expose] public section
@@ -150,8 +153,43 @@ theorem covers {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} {i : N
     ∃ decl hw dom run, (∃ r' ∈ run, r'.ctorIdx = r.ctorIdx) ∧ ABundle decl hw (State.empty dom) run :=
   ⟨decl, hw, dom, run, ⟨r', List.mem_of_getElem? hi, hc⟩, h⟩
 
-/-- Every kind of step of A is taken in a list of steps that keeps every guarantee of A: the guarantees, as
-    predicates on step lists, are consistent with each other and leave room for every kind of step. That the
+/-- A run whose only step is an undeclared read is not memory-safe: `memorySafeAt` is
+    `False` on that step. -/
+theorem not_memorySafe_undRead {dom : Ctx → Domain} {l : Loc} :
+    ¬ MemorySafe (State.empty dom dR) [.undRead l] :=
+  fun h => (allSteps_at h (show (0 : Nat) < 1 by omega) : False)
+
+/-- A run whose only step is an undeclared write is not memory-safe. -/
+theorem not_memorySafe_undWrite {dom : Ctx → Domain} {l : Loc} {v : Nat} :
+    ¬ MemorySafe (State.empty dom dR) [.undWrite l v] :=
+  fun h => (allSteps_at h (show (0 : Nat) < 1 by omega) : False)
+
+/-- A run whose only step is an undeclared register setting is not memory-safe. -/
+theorem not_memorySafe_undReg {dom : Ctx → Domain} :
+    ¬ MemorySafe (State.empty dom dR) [.undReg 0 0 0 0 ⟨0, 0, false⟩ 0] :=
+  fun h => (allSteps_at h (show (0 : Nat) < 1 by omega) : False)
+
+/-- A run whose only step is a copy out is not memory-safe. -/
+theorem not_memorySafe_copyOut {dom : Ctx → Domain} {l : Loc} :
+    ¬ MemorySafe (State.empty dom dR) [.copyOut l] :=
+  fun h => (allSteps_at h (show (0 : Nat) < 1 by omega) : False)
+
+/-- A run whose only step is a physical observation is not memory-safe. -/
+theorem not_memorySafe_physObs {dom : Ctx → Domain} {l : Loc} :
+    ¬ MemorySafe (State.empty dom dR) [.physObs l] :=
+  fun h => (allSteps_at h (show (0 : Nat) < 1 by omega) : False)
+
+/-- A run whose only step is a restore is not cryptographically hygienic. -/
+theorem not_cryptoHygienic_restore {dom : Ctx → Domain} {snap : Snap} :
+    ¬ CryptoHygienic (State.empty dom dR) [.restore snap] :=
+  fun h => (allSteps_at h.1 (show (0 : Nat) < 1 by omega) : False)
+
+/-- Every kind of step of A except the six steps of rows 24–27, each of which breaks a
+    guarantee of A by design, is taken in a list of steps that keeps every guarantee of A: the
+    guarantees, as predicates on step lists, are consistent with each other and leave room for
+    every remaining kind of step. Their refuters are `not_memorySafe_undRead`,
+    `not_memorySafe_undWrite`, `not_memorySafe_undReg`, `not_memorySafe_copyOut`,
+    `not_memorySafe_physObs` and `not_cryptoHygienic_restore` below. That the
     runs of A of accepted programs keep them is the goal, not this lemma. -/
 theorem aBundle_erfuellbar (r : Step)
     (hr0 : ∀ (l : Nat), r ≠ .undRead l) (hr1 : ∀ l v : Nat, r ≠ .undWrite l v)

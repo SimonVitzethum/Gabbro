@@ -289,12 +289,24 @@ def GuaranteesIndependent : Prop :=
     (∀ j, j < guaranteeCount → j ≠ k → (GuaranteeList x d budget recover outside)[j]!) ∧
       ¬ (GuaranteeList x d budget recover outside)[k]!
 
-/-- Every kind of event occurs in some consistent run, with the parameters (`d`, budget, recover, outside)
-    chosen freely per event kind. -/
+/-- Every kind of event except `restore` occurs in some consistent run, with the parameters
+    (`d`, budget, recover, outside) chosen freely per event kind. `restore` is excepted because
+    `CryptoHygiene`, one of the 19 guarantees of `Consistent`, forbids it in every execution;
+    the other attacker events of rows 24–26 do occur, because `Typed`, which forbids them, is
+    not among those 19. -/
 def EveryEventOccurs : Prop :=
   ∀ e : Ev, e ≠ .restore → ∃ (x : Execution) (d : Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool)
     (outside : Gabbro.Core.Ref.Ctx → Bool), Consistent x d budget recover outside ∧ ∃ i f, x.event i = some f ∧
       f.ctorIdx = e.ctorIdx
+
+/-- No consistent execution contains a restore: `Consistent` includes `CryptoHygiene`, whose
+    last clause forbids the restore event in every execution. -/
+theorem not_consistent_restore {x : Execution} {d : Nat} {budget : Nat → Option Nat}
+    {recover : (Nat → Nat) → Bool} {outside : Gabbro.Core.Ref.Ctx → Bool}
+    (h : Consistent x d budget recover outside) : ∀ i, x.event i ≠ some .restore := by
+  intro i hi
+  obtain ⟨_, _, _, _, _, _, _, hr⟩ := h.cryptoHygiene
+  exact hr i hi
 
 /-- B's guarantee predicates are not degenerate: they are independent over abstract executions, and every
     kind of event occurs in a consistent run, the parameters chosen freely per witness in both. -/

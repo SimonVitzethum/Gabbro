@@ -426,12 +426,6 @@ inductive Thread (x : Execution) (code : Code) (hw : Hw) (c : Ctx) : TCtl → Li
       Thread x code hw c
         { t.put r v (1 <<< 64) with cap := fun q => if q = r then h else t.cap q, pc := npc } evs →
       Thread x code hw c t ((i, .undSet c t.pc r v h npc) :: evs)
-    /-- A host restore (row 27): the context's thread becomes whatever control the snapshot
-      carries, as a snapshot restore, rollback or fork leaves it; only hardware without row 27
-      (`Hw.noRestore = false`) admits the event in an execution (the `ExecutionOf` clause), and
-      the restored thread is unconstrained here because the snapshot is unconstrained. -/
-  | restore {t t' : TCtl} {i : Nat} {evs : List (Nat × Ev)} :
-      hw.noRestore = false → Thread x code hw c t' evs → Thread x code hw c t ((i, .restore) :: evs)
 
 /-- `x` is an execution of the code `code` in B on the hardware `hw`, with outside parties `outside` and starting
 domains `dom0`: every context of the program

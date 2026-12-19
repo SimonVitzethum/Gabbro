@@ -393,7 +393,9 @@ kinds, and only the first two kinds are premises of the promise at all:
   without the row a `physObs` step observes any word at observer level zero) and `noRestore` (kind 27:
   no snapshot restore, rollback, fork or duplicate of the running state; without the row a `restore`
   step rewinds the whole state, key and nonce bookkeeping included, and the hygiene legs see the
-  second use of a rewound key). On S, `OutsideKeeps` filters no run the goal speaks of: the
+  second use of a rewound key). On B a restore is the hardware event `.restore`, which
+  `CryptoHygiene` forbids in every execution; its effect on the contexts is not modelled, since
+  every execution containing it already breaks that leg. On S, `OutsideKeeps` filters no run the goal speaks of: the
   undeclared steps are excluded by kind 24 through `hwOkS` together with the step guard, not by
   `OutsideKeeps`. A link row (`authenticLink`) states whether the wire into the program is authentic: without it
   the environment may delay, reorder, duplicate, discard and corrupt linked messages in flight (payload only,
@@ -704,8 +706,8 @@ without flags has one configuration.
 interrupt delivery, devices, firmware, operating-system interfaces, float hardware, the loader. A program SELECTS
 rows by name and never writes one (AGENTS.md §1: the user "chooses named assumptions" = selects rows). A row's
 vocabulary is hardware and environment entities only; it never mentions the program's functions or carriers
-except through regions granted to it. In the built catalogue the rows above are kinds 17 (`freshRandom`),
-  18 (`imageIntact`), 19 (`fair`), 20 (`authenticLink`), 21 (`iommuFlush`) and 22 (`noSignals`) beside kinds 0–16, and a text that selects a kind above 22 (the last kind) is refused.
+except through regions granted to it. In the built catalogue the rows above are kinds 17–22 and
+24–27 beside kinds 0–16, and a text that selects kind 23 or a kind above 27 is refused.
   Satisfiability is proved jointly for the rows a platform uses. Hardware
 events in a run come only from rows. Same-address-space foreign code (`extern fn`) does not exist; in-image
 bindings are ordinary Gabbro functions.
