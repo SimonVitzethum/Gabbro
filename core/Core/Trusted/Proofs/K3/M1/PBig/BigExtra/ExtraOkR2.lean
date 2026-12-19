@@ -85,7 +85,19 @@ theorem pBigExtraR_act_high {M : CodeModel} (hM : M.elaborate = elaborateText) {
           · intro _ hk; cases hk
         · rw [(atJoin_fields).2.2.2.2.1]
           exact hcap.1
-      · exact absurd hpc (by omega)
+      · have hcap : CapLive u.ref ((u.ctl 0).cap 1) .data 0 :=
+          hu.inv.capLive1.1 (by omega)
+        refine ⟨pBigExtraR_access ?_ ?_ rfl ?_, pBigExtraCap_access ?_ hu.sinceStart⟩
+        · intro _
+          rw [(atJoin_fields).2.2.2.2.1]
+          exact hcap.2.1
+        · intro cell hcell
+          exact pBigInv_cell_bound hu.inv hcell
+        · refine ⟨?_, ?_⟩
+          · intro i hi; cases hi
+          · intro _ hk; cases hk
+        · rw [(atJoin_fields).2.2.2.2.1]
+          exact hcap.1
     | swap r0 k0 off0 v0 o0 ty0 w0 =>
       simp only [Option.some.injEq] at hst
       cases hst
