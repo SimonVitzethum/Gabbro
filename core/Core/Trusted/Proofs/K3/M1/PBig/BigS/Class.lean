@@ -109,9 +109,14 @@ theorem big_scontract_facts {M : CodeModel} :
     (M.scontract p_big).spawnCall = 3 ∧ (M.scontract p_big).exitCall = 4 := by
   have hos : osOfText p_big = 0 := pBig_text.2.2.1
   have hdur : durableOfText p_big = none := pBig_text.2.2.2.2
-  simp only [CodeModel.scontract, hos, hdur, S.osCatalogue, Option.getD_some,
-    S.genericContract]
-  exact ⟨True.intro, True.intro, True.intro⟩
+  refine ⟨?_, ?_, ?_⟩
+  · show ((S.osCatalogue (osOfText p_big)).getD S.genericContract).io =
+      S.genericContract.io
+    rw [hos]
+  · show ((S.osCatalogue (osOfText p_big)).getD S.genericContract).spawnCall = 3
+    rw [hos]
+  · show ((S.osCatalogue (osOfText p_big)).getD S.genericContract).exitCall = 4
+    rw [hos]
 
 /-- The hardware facts of `hwOkS` for `p_big` that the classification needs: no processor
     faults and a bounded store buffer. -/
