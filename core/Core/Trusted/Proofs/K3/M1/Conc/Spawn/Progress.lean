@@ -34,11 +34,11 @@ theorem sj_act_form {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
         r = some (.send 0 ⟨1, 0, 1⟩ 0 false none) ∧ vv = true) ∨
       ((u.ctl 0).pc = 6 ∧ r = some (.spawn 0 1 0) ∧ vv = true) ∨
       ((u.ctl 0).pc = 8 ∧ r = some (.join 0 1) ∧ vv = true))) ∨
-    (c = 1 ∧ (u.ctl 1).pc = 11 ∧ r = some (.endCtx 1 shp) ∧ vv = true) := by
+    (c = 1 ∧ (u.ctl 1).pc = 11 ∧ (∃ shp, r = some (.endCtx 1 shp)) ∧ vv = true) := by
   obtain ⟨-, hev, -⟩ := cstep_sj_class hf hc hu hs
   rw [he] at hev
   rcases hev with (⟨d', cell', w', h1, hpc⟩ | ⟨d', cell', w', h1, hpc⟩ |
-    ⟨d', cell', w', h1, hpc, -⟩ | ⟨d', cell', w', h1, hpc, -⟩ | ⟨d', cell', w', h1, hpc⟩ |
+    ⟨d', cell', w', h1, hpc, -⟩ | ⟨d', cell', w', h1, hpc, -⟩ | ⟨d', cell', w', shp, h1, hpc⟩ |
     ⟨c', m, h1, -, -, -⟩ | h1 | ⟨l, h1⟩ | ⟨c', pc, n, cell', w', sc, ds, h1, -⟩ |
     ⟨cell', w', h1⟩)
   · simp only [Option.some.injEq, CEv.act.injEq] at h1
@@ -55,7 +55,7 @@ theorem sj_act_form {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     exact Or.inl ⟨hc0, Or.inr (Or.inr (Or.inr ⟨hpc, hr, hvv⟩))⟩
   · simp only [Option.some.injEq, CEv.act.injEq] at h1
     obtain ⟨hc1, hr, hvv, -, -, -, -⟩ := h1
-    exact Or.inr ⟨hc1, hpc, hr, hvv⟩
+    exact Or.inr ⟨hc1, hpc, _, hr, hvv⟩
   · cases h1
   · cases h1
   · cases h1
