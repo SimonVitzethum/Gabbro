@@ -88,4 +88,29 @@ theorem pBig_layout_of_alloc_instr {M : CodeModel} (hM : M.elaborate = elaborate
       | injection hins with _ _ _ _ _ hlay _
         exact hlay.symm
 
+/-- The only `crypto` instruction of `p_big` is the one of the crypto/wrap
+    segment, with key register `1`, nonce register `2` and purpose `3`. -/
+theorem pBig_instr_crypto {M : CodeModel} (hM : M.elaborate = elaborateText)
+    {pc k p : Nat} {n a : Option Nat}
+    (hins : (M.code p_big).instr pc = some (.crypto k n p a)) :
+    k = 1 ∧ n = some 2 ∧ p = 3 := by
+  obtain ⟨h1, h2⟩ := pBig_instr_range hM hins
+  obtain ⟨s0, hs0⟩ : ∃ s0, pBigS[pc - pBigBase]? = some s0 := by
+    have hne : pBigS[pc - pBigBase]? ≠ none := by
+      intro hh
+      rw [List.getElem?_eq_none_iff, pBigS_length] at hh
+      omega
+    obtain ⟨s0, hs0⟩ := Option.ne_none_iff_exists.mp hne
+    exact ⟨s0, hs0.symm⟩
+  have hi2 := pBig_instr_at hM hs0
+  rw [show pBigBase + (pc - pBigBase) = pc by omega] at hi2
+  rw [hi2] at hins
+  simp only [Option.some.injEq] at hins
+  cases s0 <;> simp only [elaborateStmt] at hins
+  all_goals
+    first
+      | exact absurd hins (by simp only [reduceCtorEq, not_false_eq_true])
+      | injection hins with h1 h2 h3 _
+        exact ⟨h1.symm, h2.symm, h3.symm⟩
+
 end Gabbro.Core.Goal.M1

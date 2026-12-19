@@ -116,18 +116,19 @@ theorem pBigInvR_heldTail_step {M : CodeModel} (hM : M.elaborate = elaborateText
     {e : Option CEv} {v : CSys}
     (hstep : CStep (M.code p_big) (M.decl p_big) h u e v)
     (hge : pBigBase + 143 ≤ (v.ctl 0).pc) : v.ref.held 0 = [] := by
+  generalize hgen : (v.ctl 0).pc = y at hge
   cases hstep with
   | act hfin hout hstarted hended hinstr hexec =>
     have hc0 := pBig_ctx_eq_zero hu hstarted
     subst hc0
     rename_i iS rS lS
-    change pBigBase + 143 ≤ lS.pc at hge
+    change lS.pc = y at hgen
     by_cases h142 : (u.ctl 0).pc = pBigBase + 142
     · rw [h142] at hinstr
       rw [pBig_instr_142 hM] at hinstr
       simp only [Option.some.injEq] at hinstr
       subst hinstr
-      clear hge
+      clear hge hgen
       cases hexec
       exact rfl
     · by_cases hge3 : pBigBase + 143 ≤ (u.ctl 0).pc
@@ -141,37 +142,37 @@ theorem pBigInvR_heldTail_step {M : CodeModel} (hM : M.elaborate = elaborateText
           rw [pBig_instr_143 hM] at hinstr
           simp only [Option.some.injEq] at hinstr
           subst hinstr
-          clear hge
+          clear hge hgen
           cases hexec
           exact hheld0 hge3
         · rw [hpc] at hinstr
           rw [pBig_instr_144 hM] at hinstr
           simp only [Option.some.injEq] at hinstr
           subst hinstr
-          clear hge
+          clear hge hgen
           cases hexec
           exact hheld0 hge3
         · rw [hpc] at hinstr
           rw [pBig_instr_145 hM] at hinstr
           simp only [Option.some.injEq] at hinstr
           subst hinstr
-          clear hge
+          clear hge hgen
           cases hexec
           exact hheld0 hge3
         · rw [hpc] at hinstr
           rw [pBig_instr_146 hM] at hinstr
           simp only [Option.some.injEq] at hinstr
           subst hinstr
-          clear hge
+          clear hge hgen
           cases hexec
           exact hheld0 hge3
         · rw [hpc] at hinstr
           rw [pBig_instr_147 hM] at hinstr
           simp only [Option.some.injEq] at hinstr
           subst hinstr
-          clear hge
+          clear hge hgen
           cases hexec
-          exact rfl
+          exact hheld0 hge3
       · have hsucc := exec_succPc hexec
         have hjoin : (((u.ctl 0).atJoin (M.code p_big))).pc = (u.ctl 0).pc :=
           (atJoin_fields).1
@@ -192,19 +193,19 @@ theorem pBigInvR_heldTail_step {M : CodeModel} (hM : M.elaborate = elaborateText
     rcases outsideStep_pBig_class hf hu.started hu.devPending houtStep with
       (⟨c, m, rfl, hc0, -, -⟩ | rfl | ⟨l, rfl⟩)
     · subst hc0
-      change pBigBase + 143 ≤ (u.ctl 0).pc at hge
-      exact hheld0 hge
-    · change pBigBase + 143 ≤ (M.code p_big).entry 0 at hge
+      change (u.ctl 0).pc = y at hgen
+      exact hheld0 (by omega)
+    · change (M.code p_big).entry 0 = y at hgen
       have hentry : (M.code p_big).entry 0 = pBigBase := pBig_entry hM 0
       omega
-    · change pBigBase + 143 ≤ (u.ctl 0).pc at hge
-      exact hheld0 hge
+    · change (u.ctl 0).pc = y at hgen
+      exact hheld0 (by omega)
   | spec hfin hout hstarted hended hpcEq hwin htrans =>
-    change pBigBase + 143 ≤ (u.ctl 0).pc at hge
-    exact hheld0 hge
+    change (u.ctl 0).pc = y at hgen
+    exact hheld0 (by omega)
   | noise htouches =>
-    change pBigBase + 143 ≤ (u.ctl 0).pc at hge
-    exact hheld0 hge
+    change (u.ctl 0).pc = y at hgen
+    exact hheld0 (by omega)
   | glitch hfin hcpu hout hstarted hended =>
     rw [hc] at hcpu
     cases hcpu

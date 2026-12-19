@@ -292,14 +292,25 @@ theorem pBigExtraR_act {M : CodeModel} (hM : M.elaborate = elaborateText) {h : H
     all_goals exact ⟨hUsK, pBigExtraCap_usable_cap rfl hUsK hu.sinceStart⟩
   · cases hexec with
     | mac r0 key0 data0 pu0 =>
+      simp only [Option.some.injEq] at hst
+      cases hst
       obtain ⟨hpc132, rfl⟩ := hmac r0 key0 data0 pu0 rfl
       have hUs : Usable u.ref 0 (((u.ctl 0).atJoin (M.code p_big)).cap 1) := by
         rw [(atJoin_fields).2.2.2.2.1]
         exact (hu.inv.capLive1.2.1 (by omega)).1
       exact ⟨hUs, pBigExtraCap_usable_cap rfl hUs hu.sinceStart⟩
+    | crypto key0 nonce0 pu0 al0 =>
+      obtain ⟨-, hn2, -⟩ := pBig_instr_crypto hM hinstr
+      simp only [Option.some.injEq, Step.crypto.injEq] at hst
+      obtain ⟨_, _, hnoncemap, _, _, -⟩ := hst
+      rw [hn2] at hnoncemap
+      simp only [Option.map_some] at hnoncemap
+      cases hnoncemap
     | _ => cases hst
   · cases hexec with
     | wrap key0 dest0 =>
+      simp only [Option.some.injEq] at hst
+      cases hst
       obtain ⟨hpc15, rfl, rfl⟩ := hwrap key0 dest0 rfl
       have hUsK : Usable u.ref 0 (((u.ctl 0).atJoin (M.code p_big)).cap 1) := by
         rw [(atJoin_fields).2.2.2.2.1]
@@ -313,6 +324,8 @@ theorem pBigExtraR_act {M : CodeModel} (hM : M.elaborate = elaborateText) {h : H
     | _ => cases hst
   · cases hexec with
     | ctEq r0 a0 b0 =>
+      simp only [Option.some.injEq] at hst
+      cases hst
       obtain ⟨hpc118, rfl, rfl⟩ := hct r0 a0 b0 rfl
       refine ⟨⟨?_, ?_⟩, pBigExtraCap_none rfl⟩
       · rw [(atJoin_fields).2.2.2.2.1]
@@ -323,6 +336,8 @@ theorem pBigExtraR_act {M : CodeModel} (hM : M.elaborate = elaborateText) {h : H
   · exact ⟨True.intro, pBigExtraCap_none rfl⟩
   · cases hexec with
     | lock _ _ hpn1 hpn2 =>
+      simp only [Option.some.injEq] at hst
+      cases hst
       refine ⟨⟨?_, ?_, ?_, ?_⟩, pBigExtraCap_none rfl⟩
       · intro l' r' hl'
         by_cases hl0 : l' = 0
@@ -360,7 +375,7 @@ theorem pBigExtraR_act {M : CodeModel} (hM : M.elaborate = elaborateText) {h : H
   · cases hexec with
     | switchDomain d0 =>
       obtain ⟨hpc141, rfl⟩ | ⟨hpc142, rfl⟩ := hswitch d0 rfl
-      · refine ⟨?_, ?_, ?_, ?_⟩
+      · refine ⟨⟨?_, ?_, ?_, ?_⟩, pBigExtraCap_none rfl⟩
         · intro b cell hb _ hlab c l _ _ _
           have h0 := (hu.inv.cells b cell hb).2.1
           omega
@@ -383,7 +398,7 @@ theorem pBigExtraR_act {M : CodeModel} (hM : M.elaborate = elaborateText) {h : H
   · cases hexec with
     | switchDomain d0 =>
       obtain ⟨hpc141, rfl⟩ | ⟨hpc142, rfl⟩ := hswitch d0 rfl
-      · refine ⟨?_, ?_, ?_, ?_⟩
+      · refine ⟨⟨?_, ?_, ?_, ?_⟩, pBigExtraCap_none rfl⟩
         · intro b cell hb _ hlab c l _ _ _
           have h0 := (hu.inv.cells b cell hb).2.1
           omega
