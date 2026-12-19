@@ -425,9 +425,9 @@ theorem apply_canon_b2b {s s' : State} (h : coreEquivState s s') {t : Step}
   | undWrite l v => exact coreEquivState_undWrite hcore l v
   | restore snap => exact coreEquivState_restore hcore snap
   | _ =>
-    cases hhalf : stepFirstHalf t <;> first
-      | exact apply_canon_b2b_generic_a hcore hh hq hnorm hhalf
-      | exact apply_canon_b2b_generic_b hcore hh hq hnorm hhalf
+    first
+      | exact apply_canon_b2b_generic_a hcore hh hq hnorm rfl
+      | exact apply_canon_b2b_generic_b hcore hh hq hnorm rfl
 
 /-- Application congruence to the canonical form. -/
 theorem apply_canon {s s' : State} (h : coreEquivState s s') {t : Step}
