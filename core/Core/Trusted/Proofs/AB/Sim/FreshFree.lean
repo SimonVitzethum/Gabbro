@@ -774,7 +774,7 @@ theorem eraseCreatedBound_append {dom : Ctx → Domain} {dur : Option (Nat × Na
       simp [readStep, hstw2] at hstev
   have hfres : FreshGen (Execution.ofList (readRun (State.empty dom dur) [] run ++
       [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r]) domB dur) := by
-    have h := reading_freshGen (State.empty dom dur) (run ++ [r]) dom
+    have h := reading_freshGen (dR := dur) (State.empty dom dur) (run ++ [r]) dom
     rwa [readRun_snoc] at h
   have ha0app : ∃ c₁ o₁ l₁ k₁ p₁ du₁ ly₁ shp₁, (Execution.ofList (readRun (State.empty dom dur) [] run ++
         [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r]) domB dur).Created
