@@ -106,20 +106,18 @@ theorem runRaceFree_cryptohygiene : CryptoHygiene runRaceFree := by
     · cases heq
     · cases heq
       have ha0 := runRaceFree_allocAt n 0 size 0 owner label CellKind.key purpose hcr
-      obtain ⟨c, dur, _, _, hev⟩ := hcr
       obtain ⟨rfl, hb0, hg0⟩ := ha0
       have eA0 : runRaceFree.event 0 =
           some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => some (0, 1)) 0) := rfl
-      rw [eA0] at hev
-      cases hev
+      rcases hcr with ⟨c, dur, _, _, hev⟩ | ⟨c, dur, _, _, _, hev⟩ <;> rw [eA0] at hev <;>
+        cases hev
     · cases heq
       have ha0 := runRaceFree_allocAt n 0 size 0 owner label CellKind.key purpose hcr
-      obtain ⟨c, dur, _, _, hev⟩ := hcr
       obtain ⟨rfl, hb0, hg0⟩ := ha0
       have eA0 : runRaceFree.event 0 =
           some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => some (0, 1)) 0) := rfl
-      rw [eA0] at hev
-      cases hev
+      rcases hcr with ⟨c, dur, _, _, hev⟩ | ⟨c, dur, _, _, _, hev⟩ <;> rw [eA0] at hev <;>
+        cases hev
   · intro i c key nonce purpose algo d nf hcr
     rcases runRaceFree_event i _ hcr with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
       ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq

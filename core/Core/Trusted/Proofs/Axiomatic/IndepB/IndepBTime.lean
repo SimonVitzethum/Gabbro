@@ -117,12 +117,20 @@ theorem xTime_temporal : Temporal xTime := by
   · intro f g base gen hf hg
     exact (xTime_noEnds f base gen hf).elim
   · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 p2 hca hcb
-    obtain ⟨c, dur, _, _, heq⟩ := hca
-    obtain ⟨c', dur', _, _, heq'⟩ := hcb
-    rcases xTime_cases a _ heq with ⟨rfl, _⟩ | ⟨_, heq2⟩
-    · rcases xTime_cases b _ heq' with ⟨rfl, _⟩ | ⟨_, heq3⟩
+    rcases hca with ⟨c, dur, _, _, heq⟩ | ⟨c, dur, _, _, _, heq⟩ <;>
+      rcases hcb with ⟨c', dur', _, _, heq'⟩ | ⟨c', dur', _, _, _, heq'⟩ <;>
+      rcases xTime_cases a _ heq with ⟨rfl, heq2⟩ | ⟨_, heq2⟩
+    · rcases xTime_cases b _ heq' with ⟨rfl, heq3⟩ | ⟨_, heq3⟩
       · rfl
       · cases heq3
+    · cases heq2
+    · rcases xTime_cases b _ heq' with ⟨rfl, heq3⟩ | ⟨_, heq3⟩
+      · rfl
+      · cases heq3
+    · cases heq2
+    · cases heq2
+    · cases heq2
+    · cases heq2
     · cases heq2
 
 /-- The time run satisfies every guarantee that needs a memory event. -/
@@ -131,10 +139,12 @@ theorem xTime_memory : Spatial xTime ∧ Disjoint xTime ∧ RaceFree xTime ∧
   have hsize : ∀ a b s g o l k p, xTime.Created a b s g o l k p →
       0 < s ∧ b + s ≤ 2 ^ 64 := by
     intro a b s g o l k p ha
-    obtain ⟨c, dur, _, _, heq⟩ := ha
-    rcases xTime_cases a _ heq with ⟨_, heq2⟩ | ⟨_, heq2⟩
+    rcases ha with ⟨c, dur, _, _, heq⟩ | ⟨c, dur, _, _, _, heq⟩ <;>
+      rcases xTime_cases a _ heq with ⟨_, heq2⟩ | ⟨_, heq2⟩
     · cases heq2
       exact ⟨by omega, by omega⟩
+    · cases heq2
+    · cases heq2
     · cases heq2
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
   · refine ⟨?_, fun i c a b dur fa fb hi h hh => ?_⟩
@@ -146,12 +156,20 @@ theorem xTime_memory : Spatial xTime ∧ Disjoint xTime ∧ RaceFree xTime ∧
         rcases hh with rfl | rfl <;> exact ⟨0, 1, 0, 0, .data, 0, ⟨0, 0, _, _, rfl⟩, by omega, by omega⟩
   · refine ⟨hsize, ?_⟩
     intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 ha hb hne h1 h2
-    obtain ⟨c, dur, _, _, heq⟩ := ha
-    obtain ⟨c', dur', _, _, heq'⟩ := hb
-    rcases xTime_cases a _ heq with ⟨rfl, _⟩ | ⟨_, heq2⟩
+    rcases ha with ⟨c, dur, _, _, heq⟩ | ⟨c, dur, _, _, _, heq⟩ <;>
+      rcases hb with ⟨c', dur', _, _, heq'⟩ | ⟨c', dur', _, _, _, heq'⟩ <;>
+      rcases xTime_cases a _ heq with ⟨rfl, _⟩ | ⟨_, heq2⟩
     · rcases xTime_cases b _ heq' with ⟨rfl, _⟩ | ⟨_, heq3⟩
       · exact absurd rfl hne
       · cases heq3
+    · cases heq2
+    · rcases xTime_cases b _ heq' with ⟨rfl, _⟩ | ⟨_, heq3⟩
+      · exact absurd rfl hne
+      · cases heq3
+    · cases heq2
+    · cases heq2
+    · cases heq2
+    · cases heq2
     · cases heq2
   · intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hctx hlo hwr hat
     rcases xTime_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
@@ -191,8 +209,8 @@ theorem xTime_memory : Spatial xTime ∧ Disjoint xTime ∧ RaceFree xTime ∧
 theorem xTime_crypto : CryptoHygiene xTime := by
   refine ⟨?_, ?_, ?_, ?_, CryptoHygiene.wrapClauses_of_noWrap ?_⟩
   · intro i h e a d hi n size owner label purpose hc
-    obtain ⟨c, dur, _, _, heq⟩ := hc
-    rcases xTime_cases i _ hi with ⟨_, heq2⟩ | ⟨_, heq2⟩ <;> cases heq2
+    rcases hc with ⟨c, dur, _, _, heq⟩ | ⟨c, dur, _, _, _, heq⟩ <;>
+      rcases xTime_cases i _ hi with ⟨_, heq2⟩ | ⟨_, heq2⟩ <;> cases heq2
   · intro i c key nonce purpose algo d nf hi
     rcases xTime_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c key dest hi
@@ -202,15 +220,19 @@ theorem xTime_crypto : CryptoHygiene xTime := by
     · rcases xTime_cases i _ hct with ⟨_, heq⟩ | ⟨_, heq⟩
       · cases heq
       · cases heq
-        obtain ⟨c, dur, _, _, ha⟩ := hc
-        rcases xTime_cases n _ ha with ⟨_, heq2⟩ | ⟨_, heq2⟩
+        rcases hc with ⟨c, dur, _, _, ha⟩ | ⟨c, dur, _, _, _, ha⟩ <;>
+          rcases xTime_cases n _ ha with ⟨_, heq2⟩ | ⟨_, heq2⟩
+        · simp only [Ev.alloc.injEq, reduceCtorEq, false_and, and_false] at heq2
+        · cases heq2
         · simp only [Ev.alloc.injEq, reduceCtorEq, false_and, and_false] at heq2
         · cases heq2
     · rcases xTime_cases i _ hct with ⟨_, heq⟩ | ⟨_, heq⟩
       · cases heq
       · cases heq
-        obtain ⟨c, dur, _, _, ha⟩ := hc
-        rcases xTime_cases n _ ha with ⟨_, heq2⟩ | ⟨_, heq2⟩
+        rcases hc with ⟨c, dur, _, _, ha⟩ | ⟨c, dur, _, _, _, ha⟩ <;>
+          rcases xTime_cases n _ ha with ⟨_, heq2⟩ | ⟨_, heq2⟩
+        · simp only [Ev.alloc.injEq, reduceCtorEq, false_and, and_false] at heq2
+        · cases heq2
         · simp only [Ev.alloc.injEq, reduceCtorEq, false_and, and_false] at heq2
         · cases heq2
   · intro i c key dest hi

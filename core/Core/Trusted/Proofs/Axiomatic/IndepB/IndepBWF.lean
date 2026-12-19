@@ -35,9 +35,8 @@ theorem xWfBad_rest : Spatial xWfBad ∧ Temporal xWfBad ∧ Disjoint xWfBad ∧
   have hsize : ∀ a b s g o l k p, xWfBad.Created a b s g o l k p →
       0 < s ∧ b + s ≤ 2 ^ 64 := by
     intro a b s g o l k p ha
-    obtain ⟨c, dur, _, _, heq⟩ := ha
-    rw [xWfBad_event] at heq
-    cases heq
+    rcases ha with ⟨c, dur, _, _, heq⟩ | ⟨c, dur, _, _, _, heq⟩ <;>
+      rw [xWfBad_event] at heq <;> cases heq
   refine ⟨?_, ⟨?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · refine ⟨?_, fun i _ _ _ _ _ _ hi => by rw [xWfBad_event] at hi; cases hi⟩
     intro i h e a d hi
@@ -57,14 +56,12 @@ theorem xWfBad_rest : Spatial xWfBad ∧ Temporal xWfBad ∧ Disjoint xWfBad ∧
     rcases hf with ⟨c, h, d, _, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ <;>
       rw [xWfBad_event] at heq <;> cases heq
   · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 p2 hca hcb
-    obtain ⟨c, dur, _, _, heq⟩ := hca
-    rw [xWfBad_event] at heq
-    cases heq
+    rcases hca with ⟨c, dur, _, _, heq⟩ | ⟨c, dur, _, _, _, heq⟩ <;>
+      rw [xWfBad_event] at heq <;> cases heq
   · refine ⟨hsize, ?_⟩
     intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 ha hb hne h1 h2
-    obtain ⟨c, dur, _, _, heq⟩ := ha
-    rw [xWfBad_event] at heq
-    cases heq
+    rcases ha with ⟨c, dur, _, _, heq⟩ | ⟨c, dur, _, _, _, heq⟩ <;>
+      rw [xWfBad_event] at heq <;> cases heq
   · intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hctx hlo hwr hat
     rw [xWfBad_event] at hi
     cases hi
@@ -130,9 +127,8 @@ theorem xWfBad_rest : Spatial xWfBad ∧ Temporal xWfBad ∧ Disjoint xWfBad ∧
     cases hi
   · refine ⟨?_, ?_, ?_, ?_, CryptoHygiene.wrapClauses_of_noWrap ?_⟩
     · intro i h e a d hi n size owner label purpose hc
-      obtain ⟨c, dur, _, _, heq⟩ := hc
-      rw [xWfBad_event] at heq
-      cases heq
+      rcases hc with ⟨c, dur, _, _, heq⟩ | ⟨c, dur, _, _, _, heq⟩ <;>
+        rw [xWfBad_event] at heq <;> cases heq
     · intro i c key nonce purpose algo d nf hi
       rw [xWfBad_event] at hi
       cases hi

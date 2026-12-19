@@ -151,47 +151,50 @@ theorem xKey_temporal : Temporal xKey := by
   · intro f g base gen hf hg
     exact (xKey_noEndsLoses.1 f base gen hf).elim
   · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 p2 hca hcb
-    obtain ⟨c, dur, _, _, heq⟩ := hca
-    obtain ⟨c', dur', _, _, heq'⟩ := hcb
-    have ha0 : a = 0 := by
-      have hc := xKey_cases a _ heq
-      rcases hc with ⟨h, _⟩ | ⟨_, heq2⟩
-      · exact h
-      · cases heq2
-    have hb0 : b = 0 := by
-      have hc := xKey_cases b _ heq'
-      rcases hc with ⟨h, _⟩ | ⟨_, heq2⟩
-      · exact h
-      · cases heq2
-    exact ha0.trans hb0.symm
+    rcases hca with ⟨c, dur, _, _, heq⟩ | ⟨c, dur, _, _, _, heq⟩ <;>
+      rcases hcb with ⟨c', dur', _, _, heq'⟩ | ⟨c', dur', _, _, _, heq'⟩
+    all_goals
+      have ha0 : a = 0 := by
+        have hc := xKey_cases a _ heq
+        rcases hc with ⟨h, _⟩ | ⟨_, heq2⟩
+        · exact h
+        · cases heq2
+      have hb0 : b = 0 := by
+        have hc := xKey_cases b _ heq'
+        rcases hc with ⟨h, _⟩ | ⟨_, heq2⟩
+        · exact h
+        · cases heq2
+      exact ha0.trans hb0.symm
 
 /-- The key run is disjoint and race free. -/
 theorem xKey_disjointRace : Disjoint xKey ∧ RaceFree xKey := by
   have hsize : ∀ a b s g o l k p, xKey.Created a b s g o l k p →
       0 < s ∧ b + s ≤ 2 ^ 64 := by
     intro a b s g o l k p ha
-    obtain ⟨c, dur, _, _, heq⟩ := ha
-    have hc := xKey_cases a _ heq
-    rcases hc with ⟨_, heq2⟩ | ⟨_, heq2⟩
+    rcases ha with ⟨c, dur, _, _, heq⟩ | ⟨c, dur, _, _, _, heq⟩ <;>
+      have hc := xKey_cases a _ heq <;> rcases hc with ⟨_, heq2⟩ | ⟨_, heq2⟩
     · cases heq2
       exact ⟨by omega, by omega⟩
+    · cases heq2
+    · cases heq2
     · cases heq2
   refine ⟨?_, ?_⟩
   · refine ⟨hsize, ?_⟩
     intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 ha hb hne h1 h2
-    obtain ⟨c, dur, _, _, heq⟩ := ha
-    obtain ⟨c', dur', _, _, heq'⟩ := hb
-    have ha0 : a = 0 := by
-      have hc := xKey_cases a _ heq
-      rcases hc with ⟨h, _⟩ | ⟨_, heq2⟩
-      · exact h
-      · cases heq2
-    have hb0 : b = 0 := by
-      have hc := xKey_cases b _ heq'
-      rcases hc with ⟨h, _⟩ | ⟨_, heq2⟩
-      · exact h
-      · cases heq2
-    exact absurd (ha0.trans hb0.symm) hne
+    rcases ha with ⟨c, dur, _, _, heq⟩ | ⟨c, dur, _, _, _, heq⟩ <;>
+      rcases hb with ⟨c', dur', _, _, heq'⟩ | ⟨c', dur', _, _, _, heq'⟩
+    all_goals
+      have ha0 : a = 0 := by
+        have hc := xKey_cases a _ heq
+        rcases hc with ⟨h, _⟩ | ⟨_, heq2⟩
+        · exact h
+        · cases heq2
+      have hb0 : b = 0 := by
+        have hc := xKey_cases b _ heq'
+        rcases hc with ⟨h, _⟩ | ⟨_, heq2⟩
+        · exact h
+        · cases heq2
+      exact absurd (ha0.trans hb0.symm) hne
   · intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hctx hlo hwr hat
     have hi1 : i = 1 := by
       have hc := xKey_cases i _ hi

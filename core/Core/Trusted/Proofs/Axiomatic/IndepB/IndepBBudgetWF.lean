@@ -109,17 +109,18 @@ theorem xBudget_temporal : Temporal xBudget := by
     rcases hf with ⟨c, h, d, _, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ <;>
       rcases xBudget_mem_cases (xBudget_mem_of heq) with h <;> cases h
   · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 p2 hca hcb
-    obtain ⟨c, dur, _, _, heq⟩ := hca
-    obtain ⟨c', dur', _, _, heq'⟩ := hcb
-    have ha0 : a = 0 := by
-      have hc := xBudget_cases a _ heq
-      rcases hc with ⟨h, _⟩
-      exact h
-    have hb0 : b = 0 := by
-      have hc := xBudget_cases b _ heq'
-      rcases hc with ⟨h, _⟩
-      exact h
-    exact ha0.trans hb0.symm
+    rcases hca with ⟨c, dur, _, _, heq⟩ | ⟨c, dur, _, _, _, heq⟩ <;>
+      rcases hcb with ⟨c', dur', _, _, heq'⟩ | ⟨c', dur', _, _, _, heq'⟩
+    all_goals
+      have ha0 : a = 0 := by
+        have hc := xBudget_cases a _ heq
+        rcases hc with ⟨h, _⟩
+        exact h
+      have hb0 : b = 0 := by
+        have hc := xBudget_cases b _ heq'
+        rcases hc with ⟨h, _⟩
+        exact h
+      exact ha0.trans hb0.symm
 
 /-- The budget run satisfies every guarantee but budgets. -/
 theorem xBudget_rest :
@@ -127,10 +128,8 @@ theorem xBudget_rest :
   have hsize : ∀ a b s g o l k p, xBudget.Created a b s g o l k p →
       0 < s ∧ b + s ≤ 2 ^ 64 := by
     intro a b s g o l k p ha
-    obtain ⟨c, dur, _, _, heq⟩ := ha
-    have hc := xBudget_cases a _ heq
-    rcases hc with ⟨_, heq2⟩
-    cases heq2
+    rcases ha with ⟨c, dur, _, _, heq⟩ | ⟨c, dur, _, _, _, heq⟩ <;>
+      have hc := xBudget_cases a _ heq <;> rcases hc with ⟨_, heq2⟩ <;> cases heq2
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · refine ⟨?_, spatialCompare_ofList _ _ rfl⟩
     intro i h e a d hi
@@ -139,17 +138,18 @@ theorem xBudget_rest :
     cases heq
   · refine ⟨hsize, ?_⟩
     intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 ha hb hne h1 h2
-    obtain ⟨c, dur, _, _, heq⟩ := ha
-    obtain ⟨c', dur', _, _, heq'⟩ := hb
-    have ha0 : a = 0 := by
-      have hc := xBudget_cases a _ heq
-      rcases hc with ⟨h, _⟩
-      exact h
-    have hb0 : b = 0 := by
-      have hc := xBudget_cases b _ heq'
-      rcases hc with ⟨h, _⟩
-      exact h
-    exact absurd (ha0.trans hb0.symm) hne
+    rcases ha with ⟨c, dur, _, _, heq⟩ | ⟨c, dur, _, _, _, heq⟩ <;>
+      rcases hb with ⟨c', dur', _, _, heq'⟩ | ⟨c', dur', _, _, _, heq'⟩
+    all_goals
+      have ha0 : a = 0 := by
+        have hc := xBudget_cases a _ heq
+        rcases hc with ⟨h, _⟩
+        exact h
+      have hb0 : b = 0 := by
+        have hc := xBudget_cases b _ heq'
+        rcases hc with ⟨h, _⟩
+        exact h
+      exact absurd (ha0.trans hb0.symm) hne
   · intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hctx hlo hwr hat
     have hc := xBudget_cases i _ hi
     rcases hc with ⟨_, heq⟩
@@ -233,10 +233,8 @@ theorem xBudget_rest :
     cases heq
   · refine ⟨?_, ?_, ?_, ?_, CryptoHygiene.wrapClauses_of_noWrap ?_⟩
     · intro i h e a d hi n size owner label purpose hc
-      obtain ⟨c, dur, _, _, heq⟩ := hc
-      have hcases := xBudget_cases n _ heq
-      rcases hcases with ⟨_, heq2⟩
-      simp only [Ev.alloc.injEq, reduceCtorEq, false_and, and_false] at heq2
+      rcases hc with ⟨c, dur, _, _, heq⟩ | ⟨c, dur, _, _, _, heq⟩ <;>
+        have hcases := xBudget_cases n _ heq <;> rcases hcases with ⟨_, heq2⟩ <;> simp only [Ev.alloc.injEq, reduceCtorEq, false_and, and_false] at heq2
     · intro i c key nonce purpose algo d nf hi
       have hc := xBudget_cases i _ hi
       rcases hc with ⟨_, heq⟩
