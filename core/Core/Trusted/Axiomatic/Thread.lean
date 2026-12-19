@@ -436,7 +436,9 @@ domains `dom0`: every context of the program
      recording of the access: where it lands inside a live (unrevoked) cell, the recorded pair is the layout slot
      it hits (`ly (e.loc - h.base) = some (e.ty, e.width)`), as in A; on the rest of the page, and after a revocation
      through the cached translation, the recording stays free. An unconfined
-     one writes any word, outside parties create cells outside the durable region and grant or share, never to a
+     one writes any word, outside parties create cells outside the durable region (of their clearance
+     label, which the creation's shape field carries, as in A) and grant or share (with shape field their
+     clearance, as in A), never to a
      context of a
     declared device (`device`), only handles they
      hold of cells in use (as A's `Usable`), an outside party preempts a context of the program only
@@ -444,7 +446,8 @@ domains `dom0`: every context of the program
      and lets no handler run in one), the memory has faults, the machine crashes and the outside touches a timing
      cell only when the hardware lets it, the
     runtime holds, and its handoff edges are exactly the canonical ones its events justify (`canonicalHandoff`). -/
-def ExecutionOf (code : Code) (hw : Hw) (outside device : Ctx → Bool) (dom0 : Ctx → Nat) (x : Execution) : Prop :=
+def ExecutionOf (code : Code) (hw : Hw) (outside device : Ctx → Bool) (clearance : Ctx → Nat)
+    (dom0 : Ctx → Nat) (x : Execution) : Prop :=
   x.WellFormed ∧ x.domain0 = dom0 ∧ Runtime x ∧ (∀ i l v, x.event i = some (.fault l v) → hw.faults = true) ∧
   (∀ i, x.event i = some .crash → hw.crashes = true) ∧ (hw.mca = true → x.MultiCopyAtomic outside) ∧
   (∀ i cell w, x.event i = some (.noise cell w) → hw.outsideTouches cell = true) ∧
@@ -484,11 +487,11 @@ def ExecutionOf (code : Code) (hw : Hw) (outside device : Ctx → Bool) (dom0 : 
         p.2 = .alloc c base size gen owner label .data purpose 0 (rawLayout size) label ∧
         (∀ b n, x.durRegion = some (b, n) → base + size ≤ b ∨ b + n ≤ base) ∧
         0 < size ∧ base % hw.pageWords = 0 ∧ size % hw.pageWords = 0 ∧ base + size ≤ 2 ^ 64 ∧
-        gen = ((x.cellsAt p.1 base).elim 0 fun c => c.2.1 + 1)) ∨
-      (∃ d h shp, p.2 = .grant c d h none shp ∧ outside d = false ∧ device d = false ∧ x.Holds c h p.1 ∧
-        x.LiveAt p.1 h.base h.gen) ∨
-      (∃ d h shp, p.2 = .share c d h shp ∧ outside d = false ∧ device d = false ∧ x.Holds c h p.1 ∧
-        x.LiveAt p.1 h.base h.gen) ∨
+        gen = ((x.cellsAt p.1 base).elim 0 fun c => c.2.1 + 1) ∧ label = clearance c) ∨
+      (∃ d h shp, p.2 = .grant c d h none shp ∧ shp = clearance c ∧ outside d = false ∧ device d = false ∧
+        x.Holds c h p.1 ∧ x.LiveAt p.1 h.base h.gen) ∨
+      (∃ d h shp, p.2 = .share c d h shp ∧ shp = clearance c ∧ outside d = false ∧ device d = false ∧
+        x.Holds c h p.1 ∧ x.LiveAt p.1 h.base h.gen) ∨
       (∃ c' hs shp, p.2 = .preempt c c' hs shp ∧ outside c' = false ∧ hw.noSignals = false) ∨
       (∃ l g, p.2 = .flushDev c l g))) ∧
   x.handoff = canonicalHandoff x.event

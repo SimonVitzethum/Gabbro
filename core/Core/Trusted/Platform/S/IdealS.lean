@@ -134,14 +134,26 @@ noncomputable def transportSEvS (a b : SState) : SEv → SEv
   | .wait k => .wait k
   | .offer k n => .offer k n
   | .stopNow j k => .stopNow j k
-/-- Whether a step event of S is visible, as in `implS.visible`. -/
+/-- Whether a mark ends or begins a region (a region end, a revoke or a mapping): such a step is
+    visible, as an allocation or free is on B (`visibleAfter`), wherever it stands. -/
+def isRegionMark : Option SOp → Bool
+  | some (.finishRegion ..) => true
+  | some (.revoke ..) => true
+  | some (.alloc ..) => true
+  | _ => false
+
+/-- Whether a step event of S is visible, as in `implS.visible`: an atomic or shared access, and every
+    region-ending or mapping step (its annotation ends or begins a region), which closes the unit as an
+    allocation or free does on B. -/
 def SEv.visibleB (img : SImage) : SEv → Bool
   | .exec _ rip => match img.code rip with
     | some (.xchg ..) => true
     | some (.cmpxchg ..) => true
-    | some (.load ..) => isAtomicMark (img.ann rip) || isSharedMark (img.ann rip)
-    | some (.store ..) => isAtomicMark (img.ann rip) || isSharedMark (img.ann rip)
-    | _ => false
+    | some (.load ..) => isAtomicMark (img.ann rip) || isSharedMark (img.ann rip) ||
+        isRegionMark (img.ann rip)
+    | some (.store ..) => isAtomicMark (img.ann rip) || isSharedMark (img.ann rip) ||
+        isRegionMark (img.ann rip)
+    | _ => isRegionMark (img.ann rip)
   | .sampled (.key ..) _ | .sampled (.env _) _ | .sampled Src.zero _ | .sampled Src.quot _ |
       .sampled Src.rem _ => true
   | .fault .. | .glitch .. | .spec .. | .sampled .. | .wait _ | .offer .. => false

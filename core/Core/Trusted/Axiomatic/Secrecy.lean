@@ -270,26 +270,45 @@ def Execution.SecretsZero (x : Execution) (outside : Ctx → Bool) (clearance : 
   ∀ i c d h shp, x.event i = some (.share c d h shp) → outside c = true → outside d = false →
     ¬ Flows (clearance c) ℓ → h.base = 0 ∧ h.gen = 0
 
-/-- The allocation requests of `x` in order, each with its outcome: the request is the acting context, the
-    size, the cell's label and the kind of the cell; the outcome is whether the provider granted it and, when
-    it did, the base it granted. A refused request has base `0`. The provider is a party of the run whose
-    choices a matching run may not remake freely (as S's host is pinned by `SameHostChoices`). -/
-def Execution.allocRequests (x : Execution) : List ((Ctx × Nat × Nat × Nat) × (Bool × Nat)) :=
+/-- How many allocation requests of context `c` precede event `i` in `x`: the place of a request in its
+    own context's stream, so a request of another context (or an extra request in a secret branch of
+    another context) does not move it. -/
+def Execution.allocOrd (x : Execution) (i : Nat) (c : Ctx) : Nat :=
+  ((List.range i).filter fun j => match x.event j with
+    | some (.alloc c' _ _ _ _ _ _ _ _ _ _) => c' == c
+    | some (.allocFail c' _ _ _ _ _ _ _) => c' == c
+    | _ => false).length
+
+/-- The allocation requests of `x`, each with its outcome: the request is the acting context, its place
+    among that context's requests, the size, the cell's label and kind, its purpose, whether the cell is
+    executable, its owner domain, the memory shape before the request (`shapeAt i`, which a provider's
+    fitting answer depends on) and the request's own shape field (its size's label joined with the open
+    control; `0` for a refusal, whose event carries none; a refusal's owner is likewise `0`). The outcome
+    is whether the provider granted the request and, when it did, the base and generation it granted; a
+    refused request has base and generation `0`. The provider is a party of the run whose choices a
+    matching run may not remake freely (as S's host is pinned by `SameHostChoices`). -/
+def Execution.allocRequests (x : Execution) :
+    List ((Ctx × Nat × Nat × Nat × Nat × Nat × Bool × Nat × Nat × Nat) × (Bool × Nat × Nat)) :=
   (List.range x.size).filterMap fun i => match x.event i with
-    | some (.alloc c base size _ _ label kind _ _ _ _) =>
-        some ((c, size, label, match kind with
-          | .data => 0 | .key => 1 | .nonce => 2 | .code => 3), (true, base))
-    | some (.allocFail c size label kind _ _ _ _) =>
-        some ((c, size, label, match kind with
-          | .data => 0 | .key => 1 | .nonce => 2 | .code => 3), (false, 0))
+    | some (.alloc c base size gen owner label kind purpose _ _ shp) =>
+        some ((c, x.allocOrd i c, size, label, match kind with
+          | .data => 0 | .key => 1 | .nonce => 2 | .code => 3, purpose,
+          match kind with | .code => true | _ => false, owner, x.shapeAt i, shp), (true, base, gen))
+    | some (.allocFail c size label kind purpose _ _ ex) =>
+        some ((c, x.allocOrd i c, size, label, match kind with
+          | .data => 0 | .key => 1 | .nonce => 2 | .code => 3, purpose, ex, 0, x.shapeAt i, 0),
+          (false, 0, 0))
     | _ => none
 
-/-- The provider's choices are pinned between two runs: at the same place among the allocation requests,
-    where the two runs make the same request (context, size, label, kind), the provider answers it the same,
-    in grant or refusal and in the base granted; a request that differs may be answered differently. -/
+/-- The provider's choices are pinned between two runs: where the two runs make the same request — same
+    context, same place among that context's requests, same size, label, kind, purpose, executability and
+    owner, and the same memory shape and shape field at the request — the provider answers it the same,
+    in grant or refusal, in the base granted and in its generation; a request that differs in any of
+    these may be answered differently. The provider answer is thus a function of the request and the
+    form history at it, pinned relationally: a matching run may not remake the provider's answer to a
+    request it repeats under the same form. -/
 def Execution.SameAllocatorChoices (x x' : Execution) : Prop :=
-  ∀ (i : Nat) (a b : (Ctx × Nat × Nat × Nat) × (Bool × Nat)), x'.allocRequests[i]? = some a →
-    x.allocRequests[i]? = some b → a.1 = b.1 → a.2 = b.2
+  ∀ a b, a ∈ x.allocRequests → b ∈ x'.allocRequests → a.1 = b.1 → a.2 = b.2
 
 /-- The first `j` events of `x`, with its relations restricted to them. -/
 def Execution.truncate (x : Execution) (j : Nat) : Execution := { x with size := j }
