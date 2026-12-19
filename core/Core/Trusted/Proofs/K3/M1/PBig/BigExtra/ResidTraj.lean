@@ -161,9 +161,7 @@ theorem pBig_wrap_trajectory {M : CodeModel} (hM : M.elaborate = elaborateText)
           exact Or.inr (Or.inl ⟨_ :: es1, es2, cap, d, shp, vis, dd, cell, w, rd, rfl, hloc, hgen⟩)
         · exact Or.inr (Or.inr h3)
       · exact Or.inl ⟨[], _, rfl⟩
-      · have hpc' : ((esA.ctl 0).atJoin (elaborateText p_big)).pc + 1 = (u0.ctl 0).pc := rfl
-        have hcap3' : ((esA.ctl 0).atJoin (elaborateText p_big)).cap 3 = cap3 := hcap3
-        rcases ih hmid (by rw [hpc']; exact hpc) hcap3' with h1 | h2 | h3
+      · rcases ih hmid hpc hcap3 with h1 | h2 | h3
         · obtain ⟨es1, es2, rfl⟩ := h1
           exact Or.inl ⟨_ :: es1, es2, rfl⟩
         · obtain ⟨es1, es2, cap, d, shp, vis, dd, cell, w, rd, rfl, hloc, hgen⟩ := h2

@@ -14,7 +14,7 @@ open Gabbro.Core.Goal
 theorem pBig_emit_length_le_three : ∀ e : Option CEv, (CEv.emit e).length ≤ 3 := by
   intro e
   cases e with
-  | none => simp only [CEv.emit, Option.toList_none, List.length_nil]
+  | none => simp only [CEv.emit, Option.toList_none, List.length_nil]; omega
   | some ev =>
     cases ev with
     | act c r _ d cell w rd =>
@@ -22,10 +22,10 @@ theorem pBig_emit_length_le_three : ∀ e : Option CEv, (CEv.emit e).length ≤ 
       simp only [CEv.emit, Option.toList_some, List.length_append, List.length_cons,
         List.length_nil]
       omega
-    | env r0 => simp only [CEv.emit, List.length_cons, List.length_nil]
-    | spec c2 pc n cell w sc ds => simp only [CEv.emit, List.length_cons, List.length_nil]
-    | noise cell w => simp only [CEv.emit, List.length_cons, List.length_nil]
-    | glitch c2 pc r0 v cap => simp only [CEv.emit, List.length_cons, List.length_nil]
+    | env r0 => simp only [CEv.emit, List.length_cons, List.length_nil]; omega
+    | spec c2 pc n cell w sc ds => simp only [CEv.emit, List.length_cons, List.length_nil]; omega
+    | noise cell w => simp only [CEv.emit, List.length_cons, List.length_nil]; omega
+    | glitch c2 pc r0 v cap => simp only [CEv.emit, List.length_cons, List.length_nil]; omega
 
 /-- The lock release-or-crash clause of `PBigRunOkResid` over a reachable
     run. -/
@@ -210,15 +210,9 @@ theorem pBig_lock_release_or_crash {M : CodeModel} (hM : M.elaborate = elaborate
         obtain ⟨-, hlkeq, -⟩ := hoff2
         exact hpn1
       | _ =>
-        have hoff3 : off2 < 3 := by
-          have h2 := List.getElem?_eq_some_iff.mp hoff2
-          obtain ⟨hlt, -⟩ := h2
-          have hb := pBig_emit_length_le_three e2
-          omega
         subst hoff02
-        simp only [CEv.emit, Option.toList_some, List.getElem?_cons_zero,
-          Option.some.injEq] at hoff2
-        cases hoff2
+        simp only [CEv.emit, Option.toList_some, Option.toList_none, List.nil_append,
+          List.cons_append, List.getElem?_cons_zero, Option.some.injEq, reduceCtorEq] at hoff2
     | env houtStep =>
       subst hoff02
       simp only [CEv.emit, List.getElem?_cons_zero, Option.some.injEq] at hoff2
