@@ -453,7 +453,7 @@ theorem hb_swapIdx {x : Execution} {dom : Ctx → Nat} {dur : Option (Nat × Nat
       · rw [heb'] at hyevb
         exact hyevb
       · intro w' h' e' hw1 hw2 hev' hl''
-        have hw'lt : w' < x.size := (hwf.domain w').mp (by rw [hev']; rfl)
+        have hw'lt : w' < x.size := (List.getElem?_eq_some_iff.mp hev').1
         have hmsize : swapIdx pre.length w' < x.size := by
           by_cases hk1' : w' = pre.length
           · rw [hk1']
@@ -561,7 +561,7 @@ theorem hb_swapIdx {x : Execution} {dom : Ctx → Nat} {dur : Option (Nat × Nat
             exact absurd hk2 (lt_irrefl _)
           · have hpair'' : ¬ (j = pre.length ∧ swapIdx pre.length k = pre.length + 1) := by
               rintro ⟨rfl, hm⟩
-              have hxm' : x.event (pre.length + 1) = some .crash := hm ▸ hxm
+              have hxm' : x.event (pre.length + 1) = some (.drainDev ll) := hm ▸ hxm
               rw [ht_ev] at hxm'
               cases hxm'
             have hle2 := swapIdx_lt hlt' hpair''
