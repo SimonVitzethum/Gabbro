@@ -213,28 +213,28 @@ theorem replay_sj {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
                   (sj_started1_eq_of_pc_eq hinvv hinv1' (by rw [hpcval0, hpcval1', ← hpcEq]))
                   (by rw [hendedv, hended1''])
               have hbook0 : Gabbro.Core.Goal.M1.Ac.CtlBook (s0.ctl 1) := by
-                refine ⟨fun r => (hu.2.2.2.2.2.2.2.1 1 r).2.1,
-                  fun r => (hu.2.2.2.2.2.2.2.1 1 r).2.2.2.2.2.1,
-                  fun r => (hu.2.2.2.2.2.2.2.1 1 r).2.2.2.2.2.2.1,
-                  fun r => (hu.2.2.2.2.2.2.2.1 1 r).2.2.1, ?_,
-                  fun r _ => (hu.2.2.2.2.2.2.2.1 1 r).2.2.2.2.1, ?_⟩
+                refine ⟨fun r => (hu.2.2.2.2.2.2.2 1 r).2.1,
+                  fun r => (hu.2.2.2.2.2.2.2 1 r).2.2.2.2.2.1,
+                  fun r => (hu.2.2.2.2.2.2.2 1 r).2.2.2.2.2.2.1,
+                  fun r => (hu.2.2.2.2.2.2.2 1 r).2.2.1, ?_,
+                  fun r _ => (hu.2.2.2.2.2.2.2 1 r).2.2.2.2.1, ?_⟩
                 · intro e he
-                  rw [(hu.2.2.2.2.2.2.2.1 1 0).2.2.2.2.2.2.2.2] at he
+                  rw [(hu.2.2.2.2.2.2.2 1 0).2.2.2.2.2.2.2.2] at he
                   cases he
                 · intro m hm
-                  rw [(hu.2.2.2.2.2.2.2.1 1 1).2.2.2.2.1] at hm
+                  rw [(hu.2.2.2.2.2.2.2 1 1).2.2.2.2.1] at hm
                   cases hm
               have hbook1' : Gabbro.Core.Goal.M1.Ac.CtlBook (u'.ctl 1) := by
-                refine ⟨fun r => (hu'.2.2.2.2.2.2.2.1 1 r).2.1,
-                  fun r => (hu'.2.2.2.2.2.2.2.1 1 r).2.2.2.2.2.1,
-                  fun r => (hu'.2.2.2.2.2.2.2.1 1 r).2.2.2.2.2.2.1,
-                  fun r => (hu'.2.2.2.2.2.2.2.1 1 r).2.2.1, ?_,
-                  fun r _ => (hu'.2.2.2.2.2.2.2.1 1 r).2.2.2.2.1, ?_⟩
+                refine ⟨fun r => (hu'.2.2.2.2.2.2.2 1 r).2.1,
+                  fun r => (hu'.2.2.2.2.2.2.2 1 r).2.2.2.2.2.1,
+                  fun r => (hu'.2.2.2.2.2.2.2 1 r).2.2.2.2.2.2.1,
+                  fun r => (hu'.2.2.2.2.2.2.2 1 r).2.2.1, ?_,
+                  fun r _ => (hu'.2.2.2.2.2.2.2 1 r).2.2.2.2.1, ?_⟩
                 · intro e he
-                  rw [(hu'.2.2.2.2.2.2.2.1 1 0).2.2.2.2.2.2.2.2] at he
+                  rw [(hu'.2.2.2.2.2.2.2 1 0).2.2.2.2.2.2.2.2] at he
                   cases he
                 · intro m hm
-                  rw [(hu'.2.2.2.2.2.2.2.1 1 1).2.2.2.2.1] at hm
+                  rw [(hu'.2.2.2.2.2.2.2 1 1).2.2.2.2.1] at hm
                   cases hm
               have hshp0 : shp = 0 := by
                 have h2 := hstep
