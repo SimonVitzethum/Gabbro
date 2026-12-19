@@ -500,7 +500,7 @@ theorem updates_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Na
                   rw [hev2] at h1
                   exact h1
                 rw [decide_eq_true hlt2, hw'w, decide_eq_true hlocEq] at h1'
-                cases h1',
+                exact absurd h1' (by decide),
               fun k hk1 hk2 hkEv => by
                 have h2 := List.all_eq_true.mp hall2 k (List.mem_range.mpr hk2)
                 unfold consumesAt at h2
@@ -510,7 +510,7 @@ theorem updates_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Na
                   rw [hev2] at h2
                   exact h2
                 rw [decide_eq_true hk1, decide_eq_true rfl] at h2'
-                cases h2',
+                exact absurd h2' (by decide),
               fun k hk1 hk2 hkEv => by
                 have h2 := List.all_eq_true.mp hall2 k (List.mem_range.mpr hk2)
                 unfold consumesAt at h2
@@ -520,7 +520,7 @@ theorem updates_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Na
                   rw [hev2] at h2
                   exact h2
                 rw [decide_eq_true hk1] at h2'
-                cases h2'⟩)
+                exact absurd h2' (by decide)⟩)
           | _ => cases hpred
       | _ => cases hdrain
 
