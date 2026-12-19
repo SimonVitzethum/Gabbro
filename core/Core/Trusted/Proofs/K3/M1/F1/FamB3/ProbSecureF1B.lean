@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.F1.FamB3.CanonF1B
+public import Core.Trusted.Proofs.K3.M1.Prob.FreshDraw
 public import Core.Trusted.Proofs.K3.M1.F1.FamB.PartnerSecureB
 
 @[expose] public section
@@ -86,7 +87,7 @@ theorem valid_pick_execsB_f1 {M : CodeModel} {p : String} {h : Hw} {A : Adversar
     rw [rndB_none_f1 hrandom] at hw2
     simp only [↓reduceCtorEq] at hw2
   obtain ⟨h1, h2, h3⟩ := hvalid hs d hr hdraw
-  rw [hd] at h1 h2 h3
+  rw [Gabbro.Core.Goal.M1.ProbFresh.fillBF_true, hd] at h1 h2 h3
   exact ⟨h1, h2, h3⟩
 
 /-- Below the size every index carries an event. -/
