@@ -123,7 +123,7 @@ theorem reading_lockFifo {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
       rw [reading_at_step hr]
       rfl
     exact Hb.trans (Hb.po ⟨ht1, _, _, hXa₁, hXt, rfl, rfl, rfl⟩)
-      (release_before_acquire hld l dom (a₂ + 1) a₂ (Nat.lt_succ_self _) t c₁ c₂ r₂ (by omega) hr ra₂)
+      (release_before_acquire hld (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) l dom (a₂ + 1) a₂ (Nat.lt_succ_self _) t c₁ c₂ r₂ (by omega) hr ra₂)
   · rw [hrc] at hr
     exact absurd hr (hnc t (by omega) (by omega))
 
@@ -249,7 +249,7 @@ theorem reading_runtime {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
     reading_coherent hg.memorySafe (reading_hb_forward horig hg) (reading_freshGen _ run dom (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic))
       (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic)
       (not_mem_undWrite_of_memorySafe hg.memorySafe),
-    reading_lockExclusive hg.lockDiscipline dom,
+    reading_lockExclusive hg.lockDiscipline (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) dom,
     reading_fresh hg.memorySafe (reading_hb_forward horig hg) (reading_freshGen _ run dom (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic))
       (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic)
       (not_mem_undWrite_of_memorySafe hg.memorySafe),
