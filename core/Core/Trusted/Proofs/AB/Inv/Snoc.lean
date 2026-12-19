@@ -118,6 +118,22 @@ theorem drainedAt_snoc {evs : List Ev} {e : Ev} {u : Nat} (hu : u < evs.length) 
   | some x =>
     cases x with
     | drainDev l' =>
+      show (decide (l' = l) && (List.range u).any (fun w =>
+          match (evs ++ [e])[w]? with
+          | some (.devWrite _ ee) => ee.kind.writes && decide (ee.loc = l) &&
+              ((List.range u).all (fun w' => match (evs ++ [e])[w']? with
+                | some (.devWrite _ ee') =>
+                    !(decide (w < w') && ee'.kind.writes && decide (ee'.loc = l)) | _ => true) &&
+              ((List.range u).all (fun k => !(decide (w < k) && consumesAt (evs ++ [e]) l k)))
+          | _ => false)) =
+        (decide (l' = l) && (List.range u).any (fun w =>
+          match evs[w]? with
+          | some (.devWrite _ ee) => ee.kind.writes && decide (ee.loc = l) &&
+              ((List.range u).all (fun w' => match evs[w']? with
+                | some (.devWrite _ ee') =>
+                    !(decide (w < w') && ee'.kind.writes && decide (ee'.loc = l)) | _ => true) &&
+              ((List.range u).all (fun k => !(decide (w < k) && consumesAt evs l k)))
+          | _ => false))
       congr 1
       apply List.any_congr
       intro w hw
