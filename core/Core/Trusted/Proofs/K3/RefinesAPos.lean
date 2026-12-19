@@ -187,6 +187,7 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
                 rw [stepA, stepB]
               rw [eL]
               exact eR ▸ hoist_append_left hhoist'
+            · exfalso; omega
         · -- receive stands in the unit
           have hmid0 : (impl M0 p0 h).midCan s (some (CEv.env (.recv 0 m), false)) 0 = true :=
             impl_mid_recv_pc1 hf hc hu hpc1
