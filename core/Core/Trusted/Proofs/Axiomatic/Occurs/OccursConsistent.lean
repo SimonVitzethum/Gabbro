@@ -54,8 +54,20 @@ theorem occursNoGives99 : ∀ h s, ¬ occursX.Gives 99 h s := by
   · obtain ⟨_, _, hev, _⟩ := hg
     exact absurd (uniqPreempt _ _ _ _ hev).2.1 (by decide)
 
+theorem occursNoDevWrite {i : Nat} {h : Handle} {e : Event}
+    (hev : occursX.event i = some (Ev.devWrite h e)) : False := by
+  have hlt : i < occursEvs.length := (List.getElem?_eq_some_iff.mp hev).1
+  interval_cases i <;> simp only [occursEvs, List.getElem?_cons_zero, List.getElem?_cons_succ,
+    Option.some.injEq] at hev <;> cases hev
+
+theorem occursNoDrain {i : Nat} {l : Nat}
+    (hev : occursX.event i = some (Ev.drainDev l)) : False := by
+  have hlt : i < occursEvs.length := (List.getElem?_eq_some_iff.mp hev).1
+  interval_cases i <;> simp only [occursEvs, List.getElem?_cons_zero, List.getElem?_cons_succ,
+    Option.some.injEq] at hev <;> cases hev
+
 theorem occursSpatial : Spatial occursX := by
-  refine ⟨?_, fun i cc aa bb dd fa fb hev h hh => ?_⟩
+  refine ⟨⟨?_, ?_⟩, fun i cc aa bb dd fa fb hev h hh => ?_⟩
   swap
   · obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ := uniqCtEq i cc aa bb dd fa fb hev
     rcases hh with rfl | rfl <;> exact ⟨1, 1, 0, 0, .data, 0, ⟨0, 0, _, _, rfl⟩, by decide⟩
@@ -67,6 +79,8 @@ theorem occursSpatial : Spatial occursX := by
   · show (100 : Nat) < 2 ^ 64
     omega
   · exact ⟨1, 1, 0, 0, .data, 0, ⟨0, 0, _, _, rfl⟩, by decide, by decide, by omega, by show (100 : Nat) + 1 ≤ 2 ^ 64; omega, fun _ h => by cases h⟩
+  · intro i h e hev
+    exact (occursNoDevWrite hev).elim
 
 theorem occursTemporal : Temporal occursX := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
@@ -83,7 +97,7 @@ theorem occursTemporal : Temporal occursX := by
     | writeBack _ => cases huses
     | glitch _ _ _ _ _ => cases huses
     | preempt _ _ _ => cases huses
-    | devWrite _ _ => cases huses
+    | devWrite _ _ => exact (occursNoDevWrite hev).elim
     | drainDev _ => cases huses
     | flushDev _ _ _ => cases huses
     | free cf hf df shp =>
@@ -195,10 +209,15 @@ theorem occursTemporal : Temporal occursX := by
   · exact occursCreatedOnce
 
 theorem occursRaceFree : RaceFree occursX := by
+  refine ⟨?_, ?_, ?_⟩
   intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hne hloc hw hna
   obtain ⟨rfl, _, rfl, _, _⟩ := uniqAccess i h1 e1 a1 d1 hi
   obtain ⟨rfl, _, rfl, _, _⟩ := uniqAccess j h2 e2 a2 d2 hj
   exact absurd rfl hne
+  · intro i j h e a d l w hh ee _ hdrain _ _ _ _ _ _ _ _ _
+    exact (occursNoDrain hdrain).elim
+  · intro i j l w hh ee h e a d hdrain _ _ _ _ _ _ _ _ _ _
+    exact (occursNoDrain hdrain).elim
 
 theorem occursCurrent : Current occursX := by
   refine ⟨?_, ?_, ?_⟩
