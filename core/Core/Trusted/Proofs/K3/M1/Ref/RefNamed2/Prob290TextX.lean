@@ -33,10 +33,10 @@ theorem r290x_decls : DeclsWellFormed r290x := by
       List.length_cons, List.length_nil, exists_false, false_and, and_false, not_false_eq_true,
       List.filterMap_cons, List.filterMap_nil, DeclLine.key, Option.toList_some,
       List.append_nil, List.nodup_cons, List.nodup_nil, and_true] <;>
-      (try simp only [Domain, Ctx, Lock]) <;> (try rcases ‹_ ∧ _› with ⟨rfl, rfl⟩) <;> try (first | rfl | exact Nat.le_of_ble_eq_true rfl | (refine ⟨?_, ?_⟩ <;> first | exact Nat.le_of_ble_eq_true rfl) | omega)) <;>
+      (try simp only [Domain, Ctx, Lock]) <;> (try rcases ‹_ ∧ _› with ⟨rfl, rfl⟩) <;> try (first | rfl | exact Nat.le_of_ble_eq_true rfl | (refine ⟨?_, ?_⟩ <;> (first | rfl | exact Nat.le_of_ble_eq_true rfl | (intro h; exact absurd h (by decide)))) | (intro h; exact absurd h (by decide)))) <;>
     (try simp only [List.filterMap_nil, List.nodup_nil, List.foldl_nil]) <;>
     (try refine ⟨by first | exact Nat.le_of_ble_eq_true rfl, fun w hw => by rcases hw with rfl | rfl <;> (first | exact Nat.le_of_ble_eq_true rfl)⟩) <;>
-    (try (simp only [Prod.mk.injEq]; omega))
+    (try (simp only [Prod.mk.injEq, reduceCtorEq, and_false, not_false_eq_true]))
 
 theorem r290x_wellFormed : WellFormedText r290x := by
   refine wellFormedText_printTextOf r290x_declPrintable r290_textOk r290x_ne r290x_decls rfl ?_ ?_
