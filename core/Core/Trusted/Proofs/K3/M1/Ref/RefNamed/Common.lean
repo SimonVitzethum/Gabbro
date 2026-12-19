@@ -264,7 +264,8 @@ theorem declsWellFormed_printTextOf {ds : List DeclLine} {ss : List Stmt}
     exact h19 n (hmem h)
   · intro i h
     obtain ⟨h1, h2, h3⟩ := h20 i (hmem h)
-    exact ⟨h1, h2, h3⟩
+    refine ⟨h1, ?_, h3⟩
+    interval_cases h : i % 32 <;> decide
   · intro n i h₁ h₂
     exact h21 n i (hmem h₁) (hmem h₂)
   · intro i j h₁ h₂
