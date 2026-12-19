@@ -64,7 +64,6 @@ theorem implStep_p0_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = f
             false := by
           simp only [readsOthers, hpc0, hinstr3]
         rw [hro]
-        rfl
       refine ⟨hinv, Or.inr (Or.inl hconst), ?_, ?_, ?_, ?_, ?_⟩
       · intro hs2
         rw [hconst] at hs2

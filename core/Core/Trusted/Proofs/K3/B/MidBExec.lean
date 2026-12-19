@@ -78,7 +78,7 @@ theorem xWB_eventsOf_zero :
       · rw [show xWB.event 3 = some wbEvN from rfl] at hi
         cases hi
       · exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-          (List.mem_cons_of_mem _ List.mem_cons_self)))
+          List.mem_cons_self))
       · rw [show xWB.event 5 = some touchEvN from rfl] at hi
         cases hi
     · interval_cases i
@@ -92,7 +92,7 @@ theorem xWB_eventsOf_zero :
       · rw [show xWB.event 4 = some tickEvN from rfl] at hi
         cases hi
       · exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-          (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))))
+          (List.mem_cons_of_mem _ List.mem_cons_self)))
   · intro p hp
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hp
     rcases hp with rfl | rfl | rfl | rfl | rfl
