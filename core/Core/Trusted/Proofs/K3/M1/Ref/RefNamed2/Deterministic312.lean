@@ -96,11 +96,11 @@ noncomputable def r286X312 {M : CodeModel} : Execution :=
   Execution.ofList (r286EvsX (M := M)) (M.initDom r286) (durableOfText r286)
 
 /-- The course of context `0` in the fault trace, untimed and before any detection. -/
-def r286EsBD : List Ev :=
+noncomputable def r286EsBD {M : CodeModel} : List Ev :=
   [.tick 0 0 false,
     .access ⟨0, 0, false⟩ ⟨0, .write, 0, .rlx, 1, none, 8, 0, 0⟩ none 0, .tick 0 0 false,
     .access ⟨0, 0, false⟩ ⟨0, .read, 0, .rlx, 9, none, 8, 0, 0⟩ none 0, .tick 0 0 false,
-    .send 0 ⟨1, 1 <<< 64, 9⟩ 0 false none, .tick 0 0 false, .endCtx 0 0, .tick 0 0 false]
+    .send 0 ⟨1, 1 <<< 64, 9⟩ 0 false none, .tick 0 0 false, .endCtx 0 ((((r286XS (M := M)).ctl 0).atJoin (M.code r286)).ctlLab), .tick 0 0 false]
 
 /-- The invariant and the step at index `k` of a fault-free trace. -/
 theorem inv312_trace_step {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
@@ -232,7 +232,7 @@ theorem k3m1_nv312 {M : CodeModel} (hE : M.elaborate = elaborateText)
     subst hl
     exact List.mem_singleton_self 0
   have hdetX : ∀ i, (r286X312 (M := M)).detects none i = false := fun i => rfl
-  have hxBD : (r286X312 (M := M)).BeforeDetection Ev.untimed 0 none r286EsBD := by
+  have hxBD : (r286X312 (M := M)).BeforeDetection Ev.untimed 0 none (r286EsBD (M := M)) := by
     have hev : ∀ i, (r286X312 (M := M)).event i = (r286EvsX (M := M))[i]? := fun i => rfl
     refine ⟨[0, 2, 3, 6, 7, 9, 10, 12, 13], ?_, ?_, ?_⟩
     · have hpo : ∀ {a b : Nat} {ea eb : Ev}, a < b → (r286EvsX (M := M))[a]? = some ea →
@@ -342,10 +342,10 @@ theorem k3m1_nv312 {M : CodeModel} (hE : M.elaborate = elaborateText)
     · simp only [hdetX, Bool.not_false, List.takeWhile_cons, hev, r286EvsX, r286EsBD,
         List.getElem?_cons_succ, List.getElem?_cons_zero, Option.map_some, Ev.untimed,
         List.map_cons, List.map_nil, List.takeWhile_nil, ↓reduceIte, Bool.false_eq_true]
-  have hfilX : r286EsBD.filter (fun e => e.isSend || e.isRecv || e.isAccessWrite ||
+  have hfilX : (r286EsBD (M := M)).filter (fun e => e.isSend || e.isRecv || e.isAccessWrite ||
       e.isEffect) =
       [.access ⟨0, 0, false⟩ ⟨0, .write, 0, .rlx, 1, none, 8, 0, 0⟩ none 0,
-        .send 0 ⟨1, 1 <<< 64, 9⟩ 0 false none, .endCtx 0 0] := by
+        .send 0 ⟨1, 1 <<< 64, 9⟩ 0 false none, .endCtx 0 ((((r286XS (M := M)).ctl 0).atJoin (M.code r286)).ctlLab)] := by
     simp only [r286EsBD, List.filter_cons, List.filter_nil, Ev.isSend, Ev.isRecv,
       Ev.isAccessWrite, Ev.isEffect, AccessKind.writes, Bool.or_false, Bool.false_or,
       ↓reduceIte, Bool.false_eq_true]

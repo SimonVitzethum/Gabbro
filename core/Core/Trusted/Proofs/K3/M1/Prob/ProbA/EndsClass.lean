@@ -317,7 +317,7 @@ theorem ends_class {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false
         ?_, hreg0, hreg1,
         Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨hpc, hreg2, hmsg,
           ?_, True.intro⟩)))))))⟩, ?_, ?_, ?_, ?_, ?_⟩
-      · exact refCore_actRef hcore (Or.inr (Or.inr (Or.inr rfl))) 0 _ false
+      · exact refCore_actRef hcore (Or.inr (Or.inr (Or.inr ⟨_, rfl⟩))) 0 _ false
       · intro c hc2
         show upd u.ref.ended 0 true c = false
         rw [updAtOther _ _ hc2]
