@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Decl.Text
 public import Core.Trusted.Decl.TextWords
+public import Core.Trusted.Platform.Hardware
 
 /-! Well-formedness of the declarations of a program text: what the goal requires of every accepted text. -/
 
@@ -110,7 +111,7 @@ def DeclsWellFormed (text : String) : Prop :=
       ((splitCharsAll (· == '\n') (stripText 0 text.toList)).takeWhile headerLine).length ≤ l ∧
       l < (splitCharsAll (· == '\n') (stripText 0 text.toList)).length) ∧
     (∀ n, some (DeclLine.constTime n) ∈ declsOf text → 0 < n ∧ n < 2 ^ 64) ∧
-    (∀ i, some (DeclLine.row i) ∈ declsOf text → i < 2 ^ 64 ∧ i % 32 ≤ 31 ∧
+    (∀ i, some (DeclLine.row i) ∈ declsOf text → i < 2 ^ 64 ∧ i % 32 ∈ rowKinds ∧
       ((i % 32 = 4 ∨ i % 32 = 6) → 0 < i / 32)) ∧
     (∀ n i, some (DeclLine.constTime n) ∈ declsOf text → some (DeclLine.row i) ∈ declsOf text →
       (i % 32 = 6 → i / 32 = n) ∧ (i % 32 = 4 → n ≤ i / 32)) ∧
