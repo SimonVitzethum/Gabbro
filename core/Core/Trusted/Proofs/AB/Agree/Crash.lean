@@ -264,7 +264,7 @@ theorem value_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
         rcases Nat.lt_trichotomy w w' with hlt2 | heq2 | hgt2
         · exact ((hmax.1 w' h' e' hlt2 hlt' hev' hwr') hloc').elim
         · exact heq2
-        · exact (hmax' w hh e hgt2 hlt hkw hloc hval).elim
+        · exact (hmax' w hh e hgt2 hlt hkw hval hloc).elim
       subst hweq
       rw [hev'] at hkw
       cases hkw
