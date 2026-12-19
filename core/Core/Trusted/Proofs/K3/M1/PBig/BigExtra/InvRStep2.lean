@@ -198,14 +198,14 @@ theorem pBigInvR_heldTail_env {M : CodeModel} (hM : M.elaborate = elaborateText)
     rw [heq] at hge
     rw [heq]
     simp only [afterOutside] at hge
+    simp only [Step.apply]
     exact hheld0 hge
-  · rw [heq] at hge
-    simp only [afterOutside, Ctl.init] at hge
-    rw [pBig_entry hM 0] at hge
-    omega
+  · rw [heq]
+    simp only [Step.apply]
   · rw [heq] at hge
     rw [heq]
     simp only [afterOutside] at hge
+    simp only [Step.apply]
     exact hheld0 hge
 
 /-- The held handles stay empty from the authenticate segment on, along one
