@@ -86,7 +86,7 @@ theorem xEx_wf : xEx.WellFormed := ofList_wellFormed _ _ xEx_noSw
 theorem xEx_noGives : ∀ c h s, ¬ xEx.Gives c h s := by
   intro c h s hg
   simp only [Execution.Gives] at hg
-  rcases hg with ⟨size, owner, label, kind, purpose, dur, _, _, heq, _⟩ | ⟨d, a, _, heq⟩ | ⟨d, _, heq⟩ | ⟨h0, heq, _, _, _⟩ | ⟨_, _, heq, _⟩ <;>
+  rcases hg with ⟨size, owner, label, kind, purpose, dur, _, _, heq, _⟩ | ⟨d, a, _, heq⟩ | ⟨d, _, heq⟩ | ⟨h0, heq, _, _, _⟩ | ⟨_, _, _, heq, _⟩ <;>
     rcases xEx_mem_cases (xEx_mem_of heq) with h | h <;> cases h
 
 /-- No context holds a handle in the exclusion run. -/
