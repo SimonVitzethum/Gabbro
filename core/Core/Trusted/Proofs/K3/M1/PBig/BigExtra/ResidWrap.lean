@@ -398,6 +398,7 @@ theorem pBig_wrap_converges {M : CodeModel} (hM : M.elaborate = elaborateText)
             emitted CEv.emit es1 ++ [Step.crash] ++ emitted CEv.emit es2 := by
           rw [hsubeq]
           simp only [emitted, List.flatMap_append, List.flatMap_cons, CEv.emit, List.append_assoc]
+        rw [h2]
         simp only [hkcdef, List.append_assoc]
         rw [List.getElem?_append_right (by omega), List.getElem?_append_right (by omega)]
         simp only [Nat.add_sub_cancel_left, List.getElem?_cons_zero]
@@ -416,7 +417,7 @@ theorem pBig_wrap_converges {M : CodeModel} (hM : M.elaborate = elaborateText)
             (emitted CEv.emit es1).length + 1 + (emitted CEv.emit es2).length := by
           rw [hsubeq]
           simp only [emitted, List.flatMap_append, List.flatMap_cons, CEv.emit,
-            List.length_append, List.length_cons, List.length_nil]
+            List.length_append, List.length_cons, List.length_nil]; omega
         omega
       exact hcrash0 (kc - (i + 1)) (by
         rw [List.length_take, List.length_drop]
@@ -430,6 +431,7 @@ theorem pBig_wrap_converges {M : CodeModel} (hM : M.elaborate = elaborateText)
               emitted CEv.emit es2 := by
           rw [hsubeq]
           simp only [emitted, List.flatMap_append, List.flatMap_cons]
+        rw [h2]
         simp only [hkcdef, List.append_assoc]
         rw [List.getElem?_append_right (by omega), List.getElem?_append_right (by omega)]
         simp only [Nat.add_sub_cancel_left, CEv.emit, Option.toList_some, List.getElem?_cons_zero]
@@ -448,7 +450,7 @@ theorem pBig_wrap_converges {M : CodeModel} (hM : M.elaborate = elaborateText)
             (emitted CEv.emit es1).length + 3 + (emitted CEv.emit es2).length := by
           rw [hsubeq]
           simp only [emitted, List.flatMap_append, List.flatMap_cons, CEv.emit,
-            Option.toList_some, List.length_append, List.length_cons, List.length_nil]
+            Option.toList_some, List.length_append, List.length_cons, List.length_nil]; omega
         omega
       have hloc2 : cap.loc = dest0 := hloc.trans hdest1
       have hsegEq := hsegStep kc (.free 0 cap d shp) hkstep hkcgt hkclt
