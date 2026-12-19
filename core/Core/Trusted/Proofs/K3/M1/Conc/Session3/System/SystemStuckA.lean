@@ -369,12 +369,14 @@ theorem k3m1_sess_sysStuck {M : CodeModel} (hE : M.elaborate = elaborateText)
         p'.1 p.1 0 ⟨0, 0, vv⟩ := by
       refine ⟨hdelm, t'w, ht'w, ?_⟩
       obtain ⟨mm, qq, hst, hne, hins, hnewest, hfeeds⟩ := hwait
+      rw [hp2] at hst hne hnewest
       have hins0 := hins
+      rw [hp2] at hins0
       rw [hp2, hpc5, hFp.instrTake] at hins
       simp only [Option.some.injEq, Instr.take.injEq] at hins
       obtain ⟨hmm, hqq⟩ := hins
       refine ⟨mm, qq, hst, hne, hins0, ?_, hnewest, ?_⟩
-      · rw [← hqq, hp2]
+      · rw [← hqq]
         exact hreg0
       · rw [← hqq, hp2, hreg0] at hfeeds
         exact hfeeds
