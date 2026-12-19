@@ -4,6 +4,8 @@ public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.ResidMarkLock
 public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.ResidTraj
 public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.ResidLock
 import Mathlib.Tactic.IntervalCases
+public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.ResidLock
+import Mathlib.Tactic.IntervalCases
 
 @[expose] public section
 
@@ -124,18 +126,14 @@ theorem pBig_wrap_converges {M : CodeModel} (hM : M.elaborate = elaborateText)
       subst hc0
       cases hexec with
       | wrap key1 dest1 =>
-        have hcls : (∀ r0 key data pu, i = .mac r0 key data pu →
-              (u1.ctl 0).pc = pBigBase + 132 ∧ key = 1) ∧
-            (∀ key dest, i = .wrap key dest →
-              (u1.ctl 0).pc = pBigBase + 15 ∧ key = 1 ∧ dest = 3) := by
+        have hwrap1 : ∀ key dest, Instr.wrap key1 dest1 = .wrap key dest →
+            (u1.ctl 0).pc = pBigBase + 15 ∧ key = 1 ∧ dest = 3 := by
           by_cases hpc93 : (u1.ctl 0).pc ≤ pBigBase + 93
-          · obtain ⟨-, -, -, hmac1, hwrap1, -⟩ :=
-              pBig_class_extra_low hM hinstr hu1.inv.pcRange hpc93
-            exact ⟨hmac1, hwrap1⟩
-          · obtain ⟨-, -, -, hmac1, hwrap1, -⟩ :=
-              pBig_class_extra_high hM hinstr hu1.inv.pcRange (by omega)
-            exact ⟨hmac1, hwrap1⟩
-        obtain ⟨hpc15, -, rfl⟩ := hcls.2 key1 dest1 rfl
+          · exact (pBig_class_extra_low hM hinstr
+              ⟨hu1.inv.pcRange.1, hu1.inv.pcRange.2.1⟩ hpc93).2.2.2.2.1
+          · exact (pBig_class_extra_high hM hinstr
+              ⟨hu1.inv.pcRange.1, hu1.inv.pcRange.2.1⟩ (by omega)).2.2.2.2.1
+        obtain ⟨hpc15, -, rfl⟩ := hwrap1 key1 dest1 rfl
         refine ⟨hpc15, ?_⟩
         simp only [CEv.emit, Option.toList_some, List.getElem?_cons_zero,
           Option.some.injEq] at hoff1
@@ -159,11 +157,7 @@ theorem pBig_wrap_converges {M : CodeModel} (hM : M.elaborate = elaborateText)
       rw [hc] at hcpu
       cases hcpu
   obtain ⟨hpc15, hdest1⟩ := hpc15dest
-  have ht2le : t2 ≤ es.length := by
-    by_contra hcon
-    have h1 : es.take t2 = es := List.take_all_of_le (by omega)
-    rw [h1] at hj_eq
-    omega
+  have ht2le : t2 ≤ es.length := (List.getElem?_eq_some_iff.mp he2).1.le
   have ht1t2 : t1 < t2 := by
     by_contra hle
     push_neg at hle
@@ -172,9 +166,8 @@ theorem pBig_wrap_converges {M : CodeModel} (hM : M.elaborate = elaborateText)
   have htake2 : es.take t2 = es.take t1 ++ (es.drop t1).take (t2 - t1) := by
     have h1 : ((es.drop t1).take (t2 - t1)) = (es.take t2).drop t1 := by
       rw [List.drop_take]
-      congr 1
-      omega
-    rw [h1, ← List.take_append_drop t1 (es.take t2)]
+    rw [h1]
+    nth_rewrite 1 [← List.take_append_drop t1 (es.take t2)]
     congr 1
     rw [List.take_take]
     simp only [show min t1 t2 = t1 by omega]
@@ -189,19 +182,20 @@ theorem pBig_wrap_converges {M : CodeModel} (hM : M.elaborate = elaborateText)
   have hum2Inv : PBigInvR um2 := pBigInvR_reaches hM hc hf hpw hu1 hsub
   have hpcUm2 : pBigBase + 35 ≤ (um2.ctl 0).pc := by
     have hee2 : ((es.drop (t1 + 1)).drop (t2 - (t1 + 1)))[0]? = some e2 := by
-      rw [List.getElem?_drop, List.getElem?_drop, he2]
-      congr 2
-      omega
-    cases hm2b with
-    | cons e hstep _ =>
-      have hee : e = e2 := by
-        have h1 : ((es.drop (t1 + 1)).drop (t2 - (t1 + 1)))[0]? = some e := by
-          simp only [List.getElem?_cons_zero]
-        rw [hee2] at h1
-        injection h1 with h1
-        exact h1
-      subst hee
-      exact hpcj um2 e2 _ hum2Inv hstep ⟨stj, hoff2, hkindj⟩
+      rw [List.getElem?_drop, List.getElem?_drop]
+      have hidx : t1 + 1 + (t2 - (t1 + 1) + 0) = t2 := by omega
+      rw [hidx]
+      exact he2
+    obtain ⟨ub, um, e, he, h1, hstep, -⟩ :=
+      reachesBy_split hm2b (t := 0) (List.getElem?_eq_some_iff.mp hee2).1
+    have hee : e = e2 := by
+      rw [hee2] at he
+      injection he with he
+      exact he
+    subst hee
+    have hub : ub = um2 := by cases h1; rfl
+    subst hub
+    exact hpcj um2 e2 um hum2Inv hstep ⟨stj, hoff2, hkindj⟩
   have hsegState : (u0.ref.after ((emitted CEv.emit es).take (i + 1))).cells dest0 =
       some dcell ∧ dcell.state = .live := by
     have htake : (emitted CEv.emit es).take (i + 1) =
