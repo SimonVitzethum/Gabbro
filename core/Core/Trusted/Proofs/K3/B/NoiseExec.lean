@@ -33,16 +33,17 @@ def tickEvN : Ev := .tick 0 1 false
 /-- The touch of the send instruction on timing cell `0`, leaving it in state `0`. -/
 def touchEvN : Ev := .touch 0 0 0
 
-/-- The event list with the noise between the send and its tick. -/
-def evsNoise : List Ev := [sendEvN, noiseEvN, tickEvN, touchEvN]
+/-- The event list with the noise between the send and its tick: the write's tick and touch
+    first, then the send, the noise, and the send's tick and touch. -/
+def evsNoise : List Ev := [tickEvN, touchEvN, sendEvN, noiseEvN, tickEvN, touchEvN]
 
-/-- The event list of one send instruction without the noise. -/
-def evsPlain : List Ev := [sendEvN, tickEvN, touchEvN]
+/-- The event list of one write and send instruction without the noise. -/
+def evsPlain : List Ev := [tickEvN, touchEvN, sendEvN, tickEvN, touchEvN]
 
 /-- The execution with the noise between the send and its tick. -/
 def xNoise : Execution := Execution.ofList evsNoise (fun _ => 0) none
 
-/-- The execution of one send instruction of `p0` without noise. -/
+/-- The execution of one write and send instruction of `p0` without noise. -/
 def xPlain : Execution := Execution.ofList evsPlain (fun _ => 0) none
 
 /-- Every event of the noise list is one of its four events. -/
@@ -50,7 +51,9 @@ theorem evsNoise_cases {i : Nat} {e : Ev} (h : evsNoise[i]? = some e) :
     e = sendEvN ∨ e = noiseEvN ∨ e = tickEvN ∨ e = touchEvN := by
   have hm : e ∈ evsNoise := List.mem_of_getElem? h
   simp only [evsNoise, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hm
-  rcases hm with rfl | rfl | rfl | rfl
+  rcases hm with rfl | rfl | rfl | rfl | rfl | rfl
+  · exact Or.inr (Or.inr (Or.inl rfl))
+  · exact Or.inr (Or.inr (Or.inr rfl))
   · exact Or.inl rfl
   · exact Or.inr (Or.inl rfl)
   · exact Or.inr (Or.inr (Or.inl rfl))
@@ -61,7 +64,9 @@ theorem evsPlain_cases {i : Nat} {e : Ev} (h : evsPlain[i]? = some e) :
     e = sendEvN ∨ e = noiseEvN ∨ e = tickEvN ∨ e = touchEvN := by
   have hm : e ∈ evsPlain := List.mem_of_getElem? h
   simp only [evsPlain, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hm
-  rcases hm with rfl | rfl | rfl
+  rcases hm with rfl | rfl | rfl | rfl | rfl
+  · exact Or.inr (Or.inr (Or.inl rfl))
+  · exact Or.inr (Or.inr (Or.inr rfl))
   · exact Or.inl rfl
   · exact Or.inr (Or.inr (Or.inl rfl))
   · exact Or.inr (Or.inr (Or.inr rfl))
