@@ -32,7 +32,7 @@ theorem occursNoGives2 : ∀ h s, ¬ occursX.Gives 2 h s := by
   · obtain ⟨h0, hev, _, _, _⟩ := hg
     obtain ⟨_, hc, _⟩ := uniqProtect s 2 h0 hev
     exact absurd hc (by decide)
-  · obtain ⟨_, _, hev, _⟩ := hg
+  · obtain ⟨_, _, _shp, hev, _⟩ := hg
     exact absurd (uniqPreempt _ _ _ _ _ hev).2.1 (by decide)
 
 /-- No handle is ever given to context 99. -/
@@ -51,7 +51,7 @@ theorem occursNoGives99 : ∀ h s, ¬ occursX.Gives 99 h s := by
   · obtain ⟨h0, hev, _, _, _⟩ := hg
     obtain ⟨_, hc, _⟩ := uniqProtect s 99 h0 hev
     exact absurd hc (by decide)
-  · obtain ⟨_, _, hev, _⟩ := hg
+  · obtain ⟨_, _, _shp, hev, _⟩ := hg
     exact absurd (uniqPreempt _ _ _ _ _ hev).2.1 (by decide)
 
 theorem occursSpatial : Spatial occursX := by
@@ -410,7 +410,7 @@ theorem occursCryptoHygiene : CryptoHygiene occursX := by
     exact absurd hb (by omega)
 
 theorem occursErasure : Erasure occursX (fun _ => false) := by
-  refine ⟨fun i c d' _ d _ w h e a dur hw hwr _ _ _ => ?_, fun i c d' _ d _ w h e a dur hw hwr _ _ _ _ => ?_⟩
+  refine ⟨fun i c d' _ _ _ w h e a dur hw hwr _ _ _ => ?_, fun i c d' _ _ _ w h e a dur hw hwr _ _ _ _ => ?_⟩
   all_goals
     obtain ⟨_, _, he, _, _⟩ := uniqAccess w h e a dur hw
     subst he

@@ -101,9 +101,9 @@ theorem trailingRecv_erfuellbar :
       (fun c n i hi => by
         have h0 := ((hincy c n i).mp hi).2.2; subst h0; rw [hf0, he0])
   have hren : ∀ (z : Execution),
-      (∀ c n i shp, z.InCourse (fun _ => false) c n i ↔ (c = 0 ∧ n = 0 ∧ i = 0)) →
+      (∀ c n i, z.InCourse (fun _ => false) c n i ↔ (c = 0 ∧ n = 0 ∧ i = 0)) →
       z.event 0 = some (Ev.endCtx 0 0) →
-      ∀ (c n : Nat) (es : List Ev) shp, z.CourseIn (fun _ => false) c n es →
+      ∀ (c n : Nat) (es : List Ev), z.CourseIn (fun _ => false) c n es →
         es.map (Ev.renamed id) = es := by
     intro z hinc hz c n es hc
     obtain ⟨is, hp, hm, hmap⟩ := hc
