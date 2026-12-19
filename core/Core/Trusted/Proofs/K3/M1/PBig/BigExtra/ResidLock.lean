@@ -10,6 +10,23 @@ namespace Gabbro.Core.Goal.M1
 open Gabbro.Core.Ref
 open Gabbro.Core.Goal
 
+/-- An event emits at most three steps. -/
+theorem pBig_emit_length_le_three : ∀ e : Option CEv, (CEv.emit e).length ≤ 3 := by
+  intro e
+  cases e with
+  | none => simp only [CEv.emit, Option.toList_none, List.length_nil]
+  | some ev =>
+    cases ev with
+    | act c r _ d cell w rd =>
+      have hr2 : r.toList.length ≤ 1 := by cases r <;> simp
+      simp only [CEv.emit, Option.toList_some, List.length_append, List.length_cons,
+        List.length_nil]
+      omega
+    | env r0 => simp only [CEv.emit, List.length_cons, List.length_nil]
+    | spec c2 pc n cell w sc ds => simp only [CEv.emit, List.length_cons, List.length_nil]
+    | noise cell w => simp only [CEv.emit, List.length_cons, List.length_nil]
+    | glitch c2 pc r0 v cap => simp only [CEv.emit, List.length_cons, List.length_nil]
+
 /-- The lock release-or-crash clause of `PBigRunOkResid` over a reachable
     run. -/
 theorem pBig_lock_release_or_crash {M : CodeModel} (hM : M.elaborate = elaborateText)
@@ -191,28 +208,13 @@ theorem pBig_lock_release_or_crash {M : CodeModel} (hM : M.elaborate = elaborate
         simp only [CEv.emit, Option.toList_some, List.getElem?_cons_zero,
           Option.some.injEq, Step.lockAcquire.injEq] at hoff2
         obtain ⟨-, hlkeq, -⟩ := hoff2
-        subst hlkeq
         exact hpn1
       | _ =>
-        have hle : ∀ o : Option Step, o.toList.length ≤ 1 := fun o => by cases o <;> simp
         have hoff3 : off2 < 3 := by
           have h2 := List.getElem?_eq_some_iff.mp hoff2
           obtain ⟨hlt, -⟩ := h2
-          cases e2 with
-          | none => simp only [CEv.emit, Option.toList_none, List.length_nil] at hlt; omega
-          | some ev =>
-            cases ev with
-            | act c r _ d cell w rd =>
-              have hr2 := hle r
-              simp only [CEv.emit, Option.toList_some, List.length_append,
-                List.length_cons, List.length_nil] at hlt
-              omega
-            | env r0 => simp only [CEv.emit, List.length_cons, List.length_nil] at hlt; omega
-            | spec c2 pc n cell w sc ds =>
-              simp only [CEv.emit, List.length_cons, List.length_nil] at hlt; omega
-            | noise cell w => simp only [CEv.emit, List.length_cons, List.length_nil] at hlt; omega
-            | glitch c2 pc r0 v cap =>
-              simp only [CEv.emit, List.length_cons, List.length_nil] at hlt; omega
+          have hb := pBig_emit_length_le_three e2
+          omega
         subst hoff02
         simp only [CEv.emit, Option.toList_some, List.getElem?_cons_zero,
           Option.some.injEq] at hoff2
