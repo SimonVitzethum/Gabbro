@@ -30,7 +30,8 @@ theorem alloc_fate {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
       (∃ f e, a < f ∧ f < a + 1 + d ∧ (run[f]?).bind Step.capEnded = some e ∧ e.loc = base ∧
         e.gen = (((State.empty dom dR).after (run.take a)).cells base).elim 0 (fun cell => cell.gen + 1)) ∨
       ∃ f, a < f ∧ f < a + 1 + d ∧ run[f]? = some .crash := by
-  have hal : a < run.length := (List.getElem?_eq_some_iff.mp ha).1
+  have hal : a < run.length := by
+    rcases ha with ha | ⟨content, ha⟩ <;> exact (List.getElem?_eq_some_iff.mp ha).1
   intro d
   induction d with
   | zero =>
@@ -143,8 +144,9 @@ theorem created_of_holds {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
 
 /-- One step leaves the creator of a creation recorded, unless it creates the cell at that base and generation. -/
 theorem apply_creator (s : State) (r : Step) (base g : Nat) :
-    (Step.apply s r).creator base g = s.creator base g ∨ ∃ c₂ s₂ lb₂ kd₂ p₂ du₂ ly₂ ex₂ shp₂,
-      r = .alloc c₂ base s₂ lb₂ kd₂ p₂ du₂ ly₂ ex₂ shp₂ ∧ (s.cells base).elim 0 (fun cell => cell.gen + 1) = g ∨
+    (Step.apply s r).creator base g = s.creator base g ∨
+    (∃ c₂ s₂ lb₂ kd₂ p₂ du₂ ly₂ ex₂ shp₂,
+      r = .alloc c₂ base s₂ lb₂ kd₂ p₂ du₂ ly₂ ex₂ shp₂ ∧ (s.cells base).elim 0 (fun cell => cell.gen + 1) = g) ∨
     ∃ c₂ s₂ lb₂ kd₂ p₂ du₂ ly₂ ex₂ shp₂ content₂,
       r = .allocFresh c₂ base s₂ lb₂ kd₂ p₂ du₂ ly₂ ex₂ shp₂ content₂ ∧
         (s.cells base).elim 0 (fun cell => cell.gen + 1) = g := by
@@ -153,7 +155,7 @@ theorem apply_creator (s : State) (r : Step) (base g : Nat) :
     show (if base = b₂ ∧ g = (s.cells b₂).elim 0 (fun cell => cell.gen + 1) then c₂ else s.creator base g) = _ ∨ _
     by_cases h : base = b₂ ∧ g = (s.cells b₂).elim 0 (fun cell => cell.gen + 1)
     · obtain ⟨rfl, rfl⟩ := h
-      exact Or.inr ⟨_, _, _, _, _, _, _, _, shp₂, rfl, rfl⟩
+      exact Or.inr (Or.inl ⟨_, _, _, _, _, _, _, _, shp₂, rfl, rfl⟩)
     · rw [if_neg h]
       exact Or.inl rfl
   | allocFresh c₂ b₂ s₂ lb₂ kd₂ p₂ du₂ ly₂ ex₂ shp₂ content₂ =>
@@ -174,10 +176,10 @@ theorem creator_until {s₀ : State} {run : Run} {a : Nat} {c : Ctx} {base size 
     ∀ d, a + 1 + d ≤ run.length →
       (s₀.after (run.take (a + 1 + d))).creator base
           (((s₀.after (run.take a)).cells base).elim 0 (fun cell => cell.gen + 1)) = c ∨
-      ∃ k c₂ s₂ lb₂ kd₂ p₂ du₂ ly₂ ex₂ shp₂, a < k ∧ k < a + 1 + d ∧
+      (∃ k c₂ s₂ lb₂ kd₂ p₂ du₂ ly₂ ex₂ shp₂, a < k ∧ k < a + 1 + d ∧
         run[k]? = some (.alloc c₂ base s₂ lb₂ kd₂ p₂ du₂ ly₂ ex₂ shp₂) ∧
         ((s₀.after (run.take k)).cells base).elim 0 (fun cell => cell.gen + 1) =
-          ((s₀.after (run.take a)).cells base).elim 0 (fun cell => cell.gen + 1) ∨
+          ((s₀.after (run.take a)).cells base).elim 0 (fun cell => cell.gen + 1)) ∨
       ∃ k c₂ s₂ lb₂ kd₂ p₂ du₂ ly₂ ex₂ shp₂ content₂, a < k ∧ k < a + 1 + d ∧
         run[k]? = some (.allocFresh c₂ base s₂ lb₂ kd₂ p₂ du₂ ly₂ ex₂ shp₂ content₂) ∧
         ((s₀.after (run.take k)).cells base).elim 0 (fun cell => cell.gen + 1) =
