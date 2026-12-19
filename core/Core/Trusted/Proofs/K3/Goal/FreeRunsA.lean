@@ -107,7 +107,7 @@ theorem cstep_p0_class_free {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults =
       simp only [Ctl.ctlLab, haj.2.2.2.2.2.2, List.foldl_nil]
     obtain (⟨hpc0, rfl⟩ | ⟨hpc1, rfl⟩ | ⟨hpc2, rfl⟩) := p0_code_instr_cases _ _ hinstr
     · cases hexec
-      refine ⟨⟨?_, ?_, ?_, ?_⟩, ?_, ?_, ?_⟩
+      refine ⟨⟨?_, ?_, ?_, ?_, ?_⟩, ?_, ?_⟩
       · exact p0RefInv_tick href _ _ false
       · refine Or.inr (Or.inl ?_)
         simp only [upd, ↓reduceIte]
@@ -180,7 +180,7 @@ theorem cstep_p0_class_free {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults =
       have hregA : ((u.ctl 0).atJoin (M0.code p0)).reg 0 = 0 :=
         (haj.2.1 0).trans hlabreg4.2
       cases hexec
-      refine ⟨⟨?_, ?_, ?_, ?_⟩, ?_, ?_, ?_⟩
+      refine ⟨⟨?_, ?_, ?_, ?_, ?_⟩, ?_, ?_⟩
       · exact p0RefInv_tick href _ _ false
       · refine Or.inr (Or.inr ?_)
         simp only [upd, ↓reduceIte]
@@ -232,7 +232,7 @@ theorem cstep_p0_class_free {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults =
         simp only [haj.2.1, hlabA, hctlLabA, Bool.false_and, ↓reduceIte, joinLabel_zero_zero,
           authMsg, visibleTo, Bool.false_eq_true, ite_false, Instr.readsArrival]
     · cases hexec
-      refine ⟨⟨?_, ?_, ?_, ?_⟩, ?_, ?_, ?_⟩
+      refine ⟨⟨?_, ?_, ?_, ?_, ?_⟩, ?_, ?_⟩
       · exact p0RefInv_tick href _ _ false
       · refine Or.inl ?_
         simp only [upd, ↓reduceIte]
