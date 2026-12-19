@@ -173,6 +173,21 @@ inductive Step where
     so no later write uses them. Row 21 (`iommuFlush`) guarantees this flush at the revocation itself;
     without the row the flush is a step the outside may take or not. -/
   | flushDev (c : Ctx) (loc : Loc) (gen : Nat)
+    /-- The wall clock jumps: the timeline gains the entry `(c, d)` and the clock thereafter shows what
+      the hardware's wall function gives that timeline. Only hardware without row 28 (`monotonicClock`)
+      takes this step, and only where the jump deviates from the row's clause at the current timeline,
+      backwards included; the reference state does not change. -/
+  | clockJump (c d : Nat)
+    /-- A partial reset of device context `d` (its hardware reset, FLR): the device context's cells lose
+      their volatile contents and their durable contents, its handles and its queued device writes and
+      cached translations are forgotten, and it starts again at its entry, while every other context and
+      cell runs on. Only hardware without row 30 (`noPartialReset`) takes this step. -/
+  | resetDev (d : Ctx)
+    /-- An allocation whose contents are not zeroed (hardware without row 31, `zeroesFresh`): the cell is
+      created as by `alloc`, but its words take the free contents `content` (the earlier owner's), in
+      memory and in their durable contents, and stay labelled top where read unwritten (`State.freshFree`). -/
+  | allocFresh (c : Ctx) (base size : Nat) (label : Label) (kind : Kind) (purpose : Nat) (dur : Nat)
+      (layout : Nat → Option (Nat × Nat)) (exec : Bool) (shape : Label) (content : Loc → Nat)
 
 /-- The state. `word` holds the contents, `dom` the domain of a context, `elapsed` the summed duration per domain,
 `noncesSeen` the (key, nonce value) pairs used,
@@ -275,6 +290,10 @@ structure State where
     context and the recorded device-write event, newest first; a drain makes the newest value at
     its word the contents and records the drained write as an event of its own. -/
   devPending : List (Ctx × Event) := []
+    /-- The words whose current contents a fresh allocation left free (hardware without row 31) and no
+      write, erasure, fault or drain has since given a value: reading one shows top label, whatever the
+      cell's label says, until it is written. -/
+  freshFree : List Loc := []
 
 /-- The start state: no allocation, no event, every context running in its domain `dom c`, with the durable region `dur`
 the text declares. -/
@@ -306,6 +325,12 @@ def cellLabel (s : State) (cap : Cap) : Nat :=
   match s.cells cap.loc with
   | some cell => if cell.gen = cap.gen ∧ cell.state ≠ .freed then cell.label else 1 <<< 64
   | none => 1 <<< 64
+
+/-- The label a read of the word `l` through handle `cap` carries: top while the word's contents are the
+    free contents of a fresh allocation (`State.freshFree`, hardware without row 31), the cell's label
+    otherwise. -/
+def State.wordLabel (s : State) (cap : Cap) (l : Loc) : Label :=
+  if l ∈ s.freshFree then 1 <<< 64 else cellLabel s cap
 
 /-- The word `l` lies in the declared durable region. -/
 def State.inDurable (s : State) (l : Loc) : Bool :=

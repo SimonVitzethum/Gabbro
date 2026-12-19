@@ -64,7 +64,7 @@ def callState (os : Os) (hw : SHw) (s : SState) (k : Nat) (t : Thread) (r : Nat)
     | some _ => let d1 := drainAll k t.buf s.mem s.stale; drainAll k ps d1.1 d1.2
     | none => (s.mem, s.stale)
   let mem0 : Bytes := match rng with
-    | some (a, len) => fun x => if a ≤ x ∧ x < a + len ∧ os.persistent x = false then 0 else dm'.1 x
+    | some (a, len) => fun x => if a ≤ x ∧ x < a + len ∧ os.persistent x = false ∧ os.zeroesMaps = true then 0 else dm'.1 x
     | none => dm'.1
   let mapped' : List (Nat × Nat) := match rng with
     | some (a, len) => (a, len) :: s.mapped
@@ -187,17 +187,21 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
           else none, fun x => if os.persistent x then s.durable x else 0,
           s.durable, s.stale.map (fun e => (e.1, e.2.1, e.2.2.1, [])), s.starts + 1, s.quot, [], [], [], s.hist, []⟩
   | fault {s : SState} {a v : Nat} :
-      hw.faults = true → v < 256 → SStep code os hw s (.fault a v)
+      (hw.faults = true ∨ hw.stableHw = false) → v < 256 → SStep code os hw s (.fault a v)
         ⟨s.threads, setByte s.mem a v, if os.persistent a then setByte s.durable a v else s.durable,
           (none, a / 8 * 8, read64 s.mem (a / 8 * 8), []) :: s.stale, s.starts, s.quot, s.flushing, s.mapped, s.offer, s.hist, s.stopping⟩
   | glitch {s : SState} {k : Nat} {t : Thread} {r : GReg} {v : Nat} :
-      hw.cpuFaults = true → v < 2 ^ 64 → s.threads k = some t → t.done = false → t.blocked = false →
+      (hw.cpuFaults = true ∨ hw.stableHw = false) → v < 2 ^ 64 → s.threads k = some t → t.done = false → t.blocked = false →
       k ∉ s.stopping →
       SStep code os hw s (.glitch k r v) ⟨fun j => if j = k then some (t.set r v) else s.threads j, s.mem, s.durable,
         s.stale, s.starts, s.quot, s.flushing, s.mapped, s.offer, s.hist, s.stopping⟩
   | spec {s : SState} {k : Nat} {t : Thread} {sc : List SpecStep} {obs : List (Nat × Nat × Nat)} :
-      s.threads k = some t → t.done = false → t.blocked = false → Transient code hw (s.sampleOf hw k) s.starts t s.mem
-        sc obs → k ∉ s.stopping →
+      s.threads k = some t → t.done = false → t.blocked = false →
+      (Transient code hw (s.sampleOf hw k) s.starts t s.mem sc obs ∨
+      (hw.stableHw = false ∧ Transient code
+        { hw with sampling := true, specBarrier := false, specFollowsCode := false, doit := false }
+        (s.sampleOf { hw with sampling := true, specBarrier := false, specFollowsCode := false, doit := false } k)
+        s.starts t s.mem sc obs)) → k ∉ s.stopping →
       SStep code os hw s (.spec k sc obs) { s with quot := (lastQuot obs).getD s.quot }
   | outside {s : SState} {party a v : Nat} :
       v < 256 → SStep code os hw s (.outside party a v)
@@ -208,7 +212,7 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
       no thread of the program at a load; where speculation does not follow the code, another process reads
       the memory and the registers and flags the host saved for a thread that runs, never for a dead one. -/
   | sampled {s : SState} {src : Src} {v : Nat} :
-      (hw.sampling = true ∨ (hw.specFollowsCode = false ∧
+      (hw.sampling = true ∨ hw.stableHw = false ∨ (hw.specFollowsCode = false ∧
         ((∃ a, src = .mem a) ∨ (∃ j r, src = .reg j r) ∨ ∃ j, src = .flags j))) →
       ((∀ j r, src = .reg j r → ∃ t, s.threads j = some t ∧ t.done = false) ∧ ∀ j, src = .flags j → ∃ t, s.threads j =
         some t ∧ t.done = false) →
@@ -292,5 +296,19 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
       SStep code os hw s (.stopNow j k)
         ⟨fun x => if x = j then some (Thread.stopped u) else s.threads x, s.mem, s.durable,
           s.stale, s.starts, s.quot, s.flushing, s.mapped, s.offer, s.hist, s.stopping.erase j⟩
+  /-- The wall clock jumps (hardware without row 28): no thread, memory or history changes; the jump is
+    the visible event. -/
+  | clockJump {s : SState} {v : Nat} :
+      hw.monotonicClock = false → SStep code os hw s (.clockJump v) s
+  /-- A partial reset (hardware without row 30): thread `k` starts again at its entry with cleared
+    registers but its stack pointer, an empty buffer and no pending flush, while every other thread
+    and all memory run on. -/
+  | resetDev {s : SState} {k : Nat} {t : Thread} :
+      hw.noPartialReset = false → s.threads k = some t →
+      SStep code os hw s (.resetDev k)
+        { s with threads := fun j => if j = k then some
+          { t with rip := t.entry, reg := fun q => if q = .rsp then t.reg q else 0,
+            flags := cmpFlags 0 0, buf := [], done := false, blocked := false } else s.threads j,
+          flushing := s.flushing.filter fun p => p.1 != k }
 
 end Gabbro.Core.S

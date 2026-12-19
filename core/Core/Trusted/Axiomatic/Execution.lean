@@ -114,7 +114,8 @@ structure Execution.WellFormed (x : Execution) : Prop where
 
 /-- The cell `(base, gen)` was created by event `a` with the given extent, owner, label, kind, purpose. -/
 def Execution.Created (x : Execution) (a base size gen owner label : Nat) (kind : CellKind) (purpose : Nat) : Prop :=
-  ∃ c dur ly shp, x.event a = some (.alloc c base size gen owner label kind purpose dur ly shp)
+  (∃ c dur ly shp, x.event a = some (.alloc c base size gen owner label kind purpose dur ly shp)) ∨
+  (∃ c dur ly shp content, x.event a = some (.allocFresh c base size gen owner label kind purpose dur ly shp content))
 
 /-- Event `f` ends the life of the cell `(base, gen)`: a free, a quarantine or a revoke, which quarantines the cell of
 the revoked handle. -/
@@ -146,6 +147,8 @@ def Execution.cellsStep (e : Option Ev) (cells : Nat → Option (Nat × Nat × C
   match e with
   | some (.alloc _ base size gen _ _ _ _ _ _ _) =>
       if b = base then some (size, gen, CellState.live) else cells b
+  | some (.allocFresh _ base size gen _ _ _ _ _ _ _ _) =>
+      if b = base then some (size, gen, CellState.live) else cells b
   | some (.free _ h _ _) =>
       if b = h.base then (cells b).map fun c => (c.1, c.2.1, CellState.freed) else cells b
   | some (.quarantine _ h) =>
@@ -169,6 +172,8 @@ def Execution.youngestAllocLabel (x : Execution) (base : Nat) : Nat → Nat
   | n + 1 => match x.event n with
       | some (.alloc _ b _ _ _ label _ _ _ _ _) =>
           if b = base then label else x.youngestAllocLabel base n
+      | some (.allocFresh _ b _ _ _ label _ _ _ _ _ _) =>
+          if b = base then label else x.youngestAllocLabel base n
       | _ => x.youngestAllocLabel base n
 
 /-- The label of the cell of handle `h` before index `n`, as A's `cellLabel` reads it: the label of its
@@ -187,6 +192,7 @@ def Execution.shapeAt (x : Execution) : Nat → Nat
   | 0 => 0
   | i + 1 => match x.event i with
       | some (.alloc _ _ _ _ _ _ _ _ _ _ sh) => joinLabel (x.shapeAt i) sh
+      | some (.allocFresh _ _ _ _ _ _ _ _ _ _ sh _) => joinLabel (x.shapeAt i) sh
       | some (.free _ _ _ sh) => joinLabel (x.shapeAt i) sh
       | some (.grant _ _ _ _ sh) => joinLabel (x.shapeAt i) sh
       | some (.share _ _ _ sh) => joinLabel (x.shapeAt i) sh
@@ -203,6 +209,7 @@ def Execution.Loses (x : Execution) (c : Ctx) (h : Handle) (l : Nat) : Prop :=
   x.event l = some (.protect c h) ∨
   x.event l = some (.endCtx c) ∨
   x.event l = some .crash ∨
+  x.event l = some (.resetDev c) ∨
   (∃ c₀ hs, x.event l = some (.preempt c₀ c hs)) ∨
   ∃ d, x.event l = some (.switchDomain c d)
 
@@ -212,6 +219,10 @@ or a share to `c`, a protect of a handle `c`
 def Execution.Gives (x : Execution) (c : Ctx) (h : Handle) (s : Nat) : Prop :=
   (∃ size owner label kind purpose dur ly shp,
     x.event s = some (.alloc c h.base size h.gen owner label kind purpose dur ly shp)
+    ∧
+      h.write = true) ∨
+  (∃ size owner label kind purpose dur ly shp content,
+    x.event s = some (.allocFresh c h.base size h.gen owner label kind purpose dur ly shp content)
     ∧
       h.write = true) ∨
   (∃ d a shp, x.event s = some (.grant d c h a shp)) ∨ (∃ d shp, x.event s = some (.share d c h shp)) ∨
@@ -287,11 +298,40 @@ def Execution.Zeroes (x : Execution) (u l : Nat) : Prop :=
         ¬ x.KeepsAt u) ∨
   (∃ c h, x.event u = some (.erase c h) ∧ x.Covers h l)
 
+/-- Event `u` creates a cell covering `l` without zeroing it (hardware without row 31): the word takes
+    the free contents the event carries, in memory and in durable contents. -/
+def Execution.FreshAt (x : Execution) (u l : Nat) : Prop :=
+  ∃ c base size gen owner label kind purpose d ly shp content,
+    x.event u = some (.allocFresh c base size gen owner label kind purpose d ly shp content) ∧
+    base ≤ l ∧ l < base + size
+
+/-- Event `u` is a partial reset of a device (hardware without row 30) that zeroes the word `l` of a cell
+    the device context created, in memory and in durable contents. -/
+def Execution.ResetsAt (x : Execution) (u l : Nat) : Prop :=
+  ∃ d a c base size gen owner label kind purpose,
+    x.event u = some (.resetDev d) ∧ c = d ∧ base ≤ l ∧ l < base + size ∧
+    ((∃ dur ly shp, x.event a = some (.alloc c base size gen owner label kind purpose dur ly shp)) ∨
+     (∃ dur ly shp content, x.event a = some (.allocFresh c base size gen owner label kind purpose dur ly shp content)))
+
 /-- Event `u` is a fault that sets the word `l` to `v`, in memory and in its durable contents. -/
 def Execution.Faults (x : Execution) (u l v : Nat) : Prop := x.event u = some (.fault l v)
 
-/-- Event `u` updates the word `l`: a write, a zeroing or a fault. -/
-def Execution.Updates (x : Execution) (u l : Nat) : Prop := x.WritesAt u l ∨ x.Zeroes u l ∨ ∃ v, x.Faults u l v
+/-- Event `u` updates the word `l`: a write, a zeroing, a fresh (unzeroed) creation, a partial reset
+    zeroing it or a fault. -/
+def Execution.Updates (x : Execution) (u l : Nat) : Prop :=
+  x.WritesAt u l ∨ x.Zeroes u l ∨ x.FreshAt u l ∨ x.ResetsAt u l ∨ ∃ v, x.Faults u l v
+
+/-- The word `l` is unwritten fresh content at event `i`: a fresh allocation covering it created it, no
+    crash and no later update of it stands between. A read of it carries top label. -/
+def Execution.FreshWord (x : Execution) (i l : Nat) : Prop :=
+  ∃ u, x.FreshAt u l ∧ u < i ∧ ¬ x.CrashBetween u i ∧
+    ∀ w, u < w → w < i → ¬ x.Updates w l
+
+open Classical in
+/-- The label a read of word `l` at `i` through a cell labelled `lb` carries: top while the word is
+    unwritten fresh content, `lb` otherwise. -/
+noncomputable def Execution.wordLabel (x : Execution) (i l lb : Nat) : Nat :=
+  if x.FreshWord i l then 1 <<< 64 else lb
 
 /-- Event `p` makes the current contents of the word `l` durable: a persist of a cell that covers `l`, or a write-back
 of `l` by the cache. -/
@@ -310,7 +350,7 @@ def Execution.NoCrashBetween (x : Execution) (a b : Nat) : Prop :=
     contents it made survive every later crash. A write lost at an earlier crash stays
     lost: a write-back before that crash is an event of its own. -/
 def Execution.MayPersist (x : Execution) (u l k : Nat) : Prop :=
-  x.Zeroes u l ∨ (∃ v, x.Faults u l v) ∨ (∃ p, x.Persists p l ∧ ¬ Hb x p u ∧ Hb x p k ∧ x.NoCrashBetween u p ∧ u < p) ∨
+  x.Zeroes u l ∨ x.FreshAt u l ∨ x.ResetsAt u l ∨ (∃ v, x.Faults u l v) ∨ (∃ p, x.Persists p l ∧ ¬ Hb x p u ∧ Hb x p k ∧ x.NoCrashBetween u p ∧ u < p) ∨
     (x.WritesAt u l ∧ x.NoCrashBetween u k) ∨ (∃ p, x.Persists p l ∧ Hb x u p ∧ Hb x p k ∧ x.NoCrashBetween u p)
 
 /-- The update `u` of `l` is certainly made durable before the crash `k`: a persist of a cell covering `l` by the
@@ -342,6 +382,10 @@ def Execution.UpdateValue (x : Execution) (u v : Nat) : Prop :=
     e.kind.writes = true ∧ e.loc = l' ∧ e.value = v ∧ w < u ∧
     (∀ w' h' e', w < w' → w' < u → x.event w' = some (.devWrite h' e') →
       e'.kind.writes = true → e'.loc ≠ l')) ∨
+  (∃ c base size gen owner label kind purpose d ly shp content l,
+    x.event u = some (.allocFresh c base size gen owner label kind purpose d ly shp content) ∧
+    base ≤ l ∧ l < base + size ∧ content l = v) ∨
+  (∃ l, x.ResetsAt u l ∧ v = 0) ∨
   ∃ l, x.Faults u l v
 
 end Gabbro.Core.Axiomatic

@@ -265,6 +265,14 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
   -- choice without row 17) breaks a probabilistic leg of a program that declares random weights.
   (∃ p, ¬ M.accepts p ∧ 7 ∉ rowsOfText p) ∧
   (∃ p, ¬ M.accepts p ∧ (∃ q, (M.decl p).random q ≠ []) ∧ 17 ∉ rowsOfText p) ∧
+  -- The clock, partial-reset and fresh-allocation rows are not vacuous either: a text that reads the
+  -- clock but does not select row 28 is refused, a text with a device but without row 30 is refused,
+  -- and a text whose fresh allocations are not zeroed (row 31 unselected) exists to be refused when
+  -- it reads unwritten fresh contents. Row 29 is selected by every text (`rowsOfText`), so its
+  -- refuter is the hardware choice without the field breaking a leg (the step-existence conjuncts).
+  (∃ p, ¬ M.accepts p ∧ (∃ pc r, (M.code p).instr pc = some (.clock r)) ∧ 28 ∉ rowsOfText p) ∧
+  (∃ p, ¬ M.accepts p ∧ devicesOfText p ≠ [] ∧ 30 ∉ rowsOfText p) ∧
+  (∃ p, ¬ M.accepts p ∧ 31 ∉ rowsOfText p) ∧
   (∃ p h, h.freshRandom = false ∧ (∃ q, (M.decl p).random q ≠ []) ∧
     ¬ ProbGuaranteesB (M.execsB p h) (M.decl p) h.outsideTouches h.wall h.isolated
       h.freshRandom 0 (M.initDom p)) ∧

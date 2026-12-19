@@ -16,10 +16,11 @@ public import Core.Trusted.Platform.S.TraceOut
   stands still at its next instruction boundary and drains its buffer only afterwards, and has no step
   for a stop that names the calling thread itself; the answer to a call may depend on the whole host
   history of the start (earlier calls and their answers), on the call's arguments, the memory it reads
-  and the mapped ranges, and on nothing else; opens and
+  and the mapped ranges, and on nothing else;   opens and
   closes windows exactly for the window calls; maps at the address the program passes for the fixed mapping;
-  and maps fresh memory: the machine zeroes a fresh range itself (`SStep.call` with `Os.maps`, which `OsOk`
-  ties to this contract), persistent bytes keeping their contents, and keeps the host's own ranges apart,
+  and maps fresh memory: the machine zeroes a fresh range itself exactly where the host zeroes it
+  (`Os.zeroesMaps`, tied to this contract by `OsOk.zeroesMaps` under row 31; a host that does not zero
+  leaves the earlier bytes there), persistent bytes keeping their contents either way, and keeps the host's own ranges apart,
   choosing a host-chosen range from the ranges mapped in this start that every answer is given.
 -/
 
@@ -39,6 +40,9 @@ structure OsContract where
   freshRandom : Bool := false
   /-- The program selects row 19 (`fair`) for its host contract: the host's scheduler is fair. -/
   fairSched : Bool := false
+  /-- The program selects row 31 (`zeroesFresh`) for its host contract: the host zeroes a fresh range
+      it maps (`Os.zeroesMaps`, `OsOk.zeroesMaps`); without it the machine leaves the earlier bytes. -/
+  zeroesMaps : Bool := false
 
 /-- The memory `v` and `v'` agree wherever the call `n` with `args` reads under the contract `c`. -/
 def SameReads (c : OsContract) (n : Nat) (args : List Nat) (v v' : Bytes) : Prop :=
@@ -124,6 +128,10 @@ structure OsOk (c : OsContract) (os : Os) : Prop where
       os.answer hist n args view mapped r ps → os.answer hist' n args view' mapped' r ps
   /-- Where the contract selects row 19 (`fair`), the host's scheduler is fair (`Os.fairSched`). -/
   fairSched : c.fairSched = true → os.fairSched = true
+  /-- Where the contract selects row 31 (`zeroesFresh`), the host zeroes fresh ranges it maps
+      (`Os.zeroesMaps`): the machine zeroes a fresh range only under this field, so a host that does
+      not zero keeps no contract with a text that selects the row. -/
+  zeroesMaps : c.zeroesMaps = true → os.zeroesMaps = true
 
 /-- The generic contract: call `0` asks the question `rdi` and returns the answer in `rax`; call `1` sends `rdx` on
 channel `rdi` as an answer to
@@ -164,6 +172,7 @@ def genericContract : OsContract where
       blocks := fun n _ => n == 0 }
   spawnCall := 3
   exitCall := 4
+  zeroesMaps := true
 
 /-- The generic contract with a blind output path (`SysIO.blind`): the host hands an output's payload to the
     channel's party only and handles it in time and footprint independent of its value. -/

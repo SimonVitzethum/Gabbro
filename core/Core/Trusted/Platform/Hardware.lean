@@ -146,6 +146,24 @@ structure Hw where
       single thread without this row, without giving the outside party its handles, is open work
       of the model (PERFECT-MODEL), not an assumption here. -/
   noSignals : Bool := false
+  /-- The shared memory system (DRAM banks and row buffers, the memory controller, the interconnect, the
+      package frequency and SMT ports) is partitioned for domain `d` (rows 1 and 2, `memPartitioned`):
+      outside noise from another domain then never reaches the timing cell of `d` through the shared
+      memory system; without it a `noise` step may set that cell's state, so coupling through the shared
+      memory system is a run. -/
+  memPartitioned : Nat → Bool := fun _ => false
+  /-- Frequency and every row field stay as they are over the whole run (row 29, `stableHw`): no DVFS that
+      changes a duration, no microcode or firmware change of the speculation or fault fields mid-run.
+      Without it those fields may change mid-run (`noise` on any cell, a fault, a register glitch and a
+      transient run under the patched fields are steps then). -/
+  stableHw : Bool := false
+  /-- No partial reset (row 30, `noPartialReset`): no device reset (FLR), CPU or memory offline or suspend
+      mid-run; without it a `resetDev` step resets one device context and its pending device writes and
+      cached translations while the rest runs on. -/
+  noPartialReset : Bool := false
+  /-- A fresh allocation is zeroed (row 31, `zeroesFresh`); without it the contents of a fresh allocation are
+      free (`Step.allocFresh`, labelled top where read unwritten), as at a free start. -/
+  zeroesFresh : Bool := false
 
 /-- The cryptographic hardness the goal assumes of the hardware's hash functions and key store, as a
     predicate on the hardware choice: the keyed hash reveals nothing of its data to one who lacks the key
@@ -172,8 +190,11 @@ def Hw.CryptoOk (h : Hw) : Prop :=
       h.mac (h.keyOf b'' g'') d' ≠ h.mac (h.keyOf b g) d')
 
 /-- The platform assumptions beyond `CryptoOk`: a page is a power of two words of exponent at most `63`
-    (one page lies in the address space), every instruction takes
-    positive time, and the unshared clock starts at zero and advances by every appended duration.
+    (one page lies in the address space) and every instruction takes
+    positive time. The unshared clock's starting at zero and advancing by every appended duration is
+    row 28 (`monotonicClock`), a row a text that reads the clock selects, never a premise of
+    `PlatformOk`: without it the wall clock is an arbitrary function of the timeline (a real-time clock
+    with an offset or jumps), and a `clockJump` step may move it backwards.
     Coherent DMA (row 13, `Hw.dmaCoherent`), a flush of every device translation cache at a revocation
     (row 21, `Hw.iommuFlushOnRevoke`) and eight aligned bytes persisting atomically (row 11,
     `Hw.persistAtomic8`) are catalogue rows a text selects, never premises of `PlatformOk`: without
@@ -189,8 +210,7 @@ def Hw.CryptoOk (h : Hw) : Prop :=
     words and claims no injectivity over register-truncated outputs; a realising hash and mac must be
     collision-resistant and unforgeable at their uses. -/
 def Hw.PlatformOk (h : Hw) : Prop :=
-  h.CryptoOk ∧ (∃ k, k ≤ 63 ∧ h.pageWords = 2 ^ k) ∧ (∀ ins w v, 0 < h.dur ins w v) ∧
-    h.wall [] = 0 ∧ (∀ tl x, h.wall tl + x.2 ≤ h.wall (tl ++ [x]))
+  h.CryptoOk ∧ (∃ k, k ≤ 63 ∧ h.pageWords = 2 ^ k) ∧ (∀ ins w v, 0 < h.dur ins w v)
 
 /-- The trivial hardware choice: no duration, no timing state, nothing isolated or confined, no faults
     or crashes, the outside touching every timing cell. -/
@@ -294,14 +314,21 @@ translation
     delivers in the order sent, exactly once and uncorrupted); kind 21 is a flush of every device
     translation cache at a revocation (`iommuFlushOnRevoke`); kind 22 is no signals (`noSignals`:
     the host stops no single context of the program and lets no handler run in one, so no outside
-    `preempt` step occurs). Kinds 23 to 31 are no rows yet:
+    `preempt` step occurs); kind 28 is a monotonic clock starting at zero (without it a `clockJump` step may
+    move the wall clock by deviating from that clause at the current timeline, backwards included); kind 29
+    is stable hardware (frequency and every row field unchanged over the run; without it the duration scale
+    through the timing-cell state and the speculation and fault fields may change mid-run); kind 30 is no
+    partial reset (no device reset, offline or suspend mid-run; without it a `resetDev` step resets one
+    device context alone); kind 31 is zeroed fresh allocations (without it a fresh allocation's contents
+    are free and labelled top where read unwritten). Kinds 23 to 27 are rows of their own (crypto and the
+    undeclared-access, residence, physical-observation and restore rows); kinds beyond 31 are no rows yet:
     `DeclsWellFormed` refuses a text that selects one. -/
 def catalogue (i : Nat) : Row :=
   match i % 32 with
   | 0 => ⟨"confined", fun h => h.confined (i / 32) = true ∧ h.pageWords ≠ 0⟩
-  | 1 => ⟨"isolated", fun h => h.isolated (i / 32) = true⟩
+  | 1 => ⟨"isolated", fun h => h.isolated (i / 32) = true ∧ h.memPartitioned (i / 32) = true⟩
   | 2 => ⟨"partitioned", fun h => (∀ d, d ≠ i / 32 → h.timingCell d ≠ h.timingCell (i / 32)) ∧
-      h.outsideTouches (h.timingCell (i / 32)) = false⟩
+      h.outsideTouches (h.timingCell (i / 32)) = false ∧ h.memPartitioned (i / 32) = true⟩
   | 3 => ⟨"reliable", fun h => h.faults = false⟩
   | 4 => ⟨"bounded", fun h => 0 < i / 32 ∧ ∀ ins w v, h.dur ins w v ≤ i / 32 * (1 + allocWords h.pageWords ins v)⟩
   | 5 => ⟨"dataIndependent", fun h =>
@@ -337,6 +364,10 @@ def catalogue (i : Nat) : Row :=
   | 20 => ⟨"authenticLink", fun h => h.authenticLink = true⟩
   | 21 => ⟨"iommuFlush", fun h => h.iommuFlushOnRevoke = true⟩
   | 22 => ⟨"noSignals", fun h => h.noSignals = true⟩
+  | 28 => ⟨"monotonicClock", fun h => h.wall [] = 0 ∧ ∀ tl x, h.wall tl + x.2 ≤ h.wall (tl ++ [x])⟩
+  | 29 => ⟨"stableHw", fun h => h.stableHw = true⟩
+  | 30 => ⟨"noPartialReset", fun h => h.noPartialReset = true⟩
+  | 31 => ⟨"zeroesFresh", fun h => h.zeroesFresh = true⟩
   | _ => ⟨"none", fun _ => False⟩
 
 end Gabbro.Core.Ref

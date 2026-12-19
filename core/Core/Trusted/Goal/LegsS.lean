@@ -38,7 +38,8 @@ def CodeModel.scontract (_ : CodeModel) (p : String) : S.OsContract :=
       | some (b, n) => decide (8 * b ≤ x ∧ x < 8 * b + 8 * n)
       | none => false,
     freshRandom := decide (17 ∈ rowsOfText p),
-    fairSched := decide (19 ∈ rowsOfText p) }
+    fairSched := decide (19 ∈ rowsOfText p),
+    zeroesMaps := decide (31 ∈ rowsOfText p) }
 
 /-- The image of program `p` on machine S: the code its rules produce, with its declarations and the
     classification of system calls of its host contract. -/
@@ -74,7 +75,9 @@ the rows of S (`rowsOfS`)
     or eIBRS on), confines exactly
     the parties the row `confined` names to the windows the program opens to them, holds at least one store in its
     buffer, keeps the image intact where row 18 (`imageIntact`) is selected, and does not fault in the processor
-    where row 7 (`reliableCompute`) is selected. The host exposes no
+    where row 7 (`reliableCompute`) is selected, has a monotonic clock where row 28 is selected, stable
+    hardware where row 29 is selected, no partial reset where row 30 is selected, and a partitioned
+    shared memory system for a domain whose isolation or partitioning rows (1, 2) are selected. The host exposes no
     counter of the execution and refuses supervisor access to the program's pages: duties of the platform in
     `Goal.Legs`, not fields of `SHw`. Eight
     aligned bytes persist atomically only under row 11 (`Hw.persistAtomic8`), as the flush completion of S
@@ -93,6 +96,10 @@ def CodeModel.hwOkS (M : CodeModel) (p : String) (hw : S.SHw) : Prop :=
     ((∃ i ∈ M.rowsOfS p, i % 32 = 12) → hw.specFollowsCode = true) ∧
     ((∃ i ∈ M.rowsOfS p, i % 32 = 7) → hw.cpuFaults = false) ∧
     ((∃ i ∈ M.rowsOfS p, i % 32 = 18) → hw.imageIntact = true) ∧
+    ((∃ i ∈ M.rowsOfS p, i % 32 = 28) → hw.monotonicClock = true) ∧
+    ((∃ i ∈ M.rowsOfS p, i % 32 = 29) → hw.stableHw = true) ∧
+    ((∃ i ∈ M.rowsOfS p, i % 32 = 30) → hw.noPartialReset = true) ∧
+    (∀ d, (∃ i ∈ M.rowsOfS p, (i % 32 = 1 ∨ i % 32 = 2) ∧ i / 32 = d) → hw.memPartitioned d = true) ∧
     (∃ n, hw.bufLimit = some n) ∧
     (∀ c, hw.confined c = true ↔ ∃ i ∈ M.rowsOfS p, i % 32 = 0 ∧ i / 32 = c) ∧
     hw.rflags = S.Flags.rflagsWord

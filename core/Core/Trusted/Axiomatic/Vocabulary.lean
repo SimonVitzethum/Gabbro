@@ -149,6 +149,16 @@ inductive Ev where
     the stale translation a revocation left behind is forgotten (row 21 guarantees it at the
     revocation; without the row this step may come late or never). -/
   | flushDev (c : Ctx) (l gen : Nat)
+  /-- The wall clock jumps by the timeline entry `(c, d)`; only hardware deviating from row 28
+    (`monotonicClock`) at that timeline takes it. In no program order. -/
+  | clockJump (c d : Nat)
+  /-- A partial reset of device context `d`: its cells' words become zero, and it starts again at its
+    entry; only hardware without row 30 (`noPartialReset`) takes it. In no program order. -/
+  | resetDev (d : Ctx)
+  /-- An allocation whose contents are not zeroed (hardware without row 31, `zeroesFresh`): created as
+    `alloc`, but its words take the free contents `content`, read at top label while unwritten. -/
+  | allocFresh (c : Ctx) (base size gen owner label : Nat) (kind : CellKind) (purpose dur : Nat)
+      (layout : Nat → Option (Nat × Nat)) (shape : Nat) (content : Loc → Nat)
 
 /-- The event is the hardware's: a crash, a fault of memory, noise or a write-back of the cache. `Ev.ctx` files
     it under context `0`, but it is in no context's program order. -/
@@ -158,6 +168,8 @@ def Ev.ofHw : Ev → Bool
   | .noise .. => true
   | .writeBack .. => true
   | .drainDev .. => true
+  | .clockJump .. => true
+  | .resetDev .. => true
   | _ => false
 
 /-- The context that acts in an event. -/
@@ -203,6 +215,9 @@ def Ev.ctx : Ev → Ctx
   | .devWrite _ e => e.ctx
   | .drainDev _ => 0
   | .flushDev c .. => c
+  | .clockJump .. => 0
+  | .resetDev d => d
+  | .allocFresh c .. => c
 
 /-- The duration an event charges to its context's domain: a tick charges the duration of its instruction;
     the duration fields of other events record the duration of their instruction, which its tick charges. -/

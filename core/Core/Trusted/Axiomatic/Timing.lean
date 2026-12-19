@@ -42,10 +42,12 @@ def Ev.noiseOf : Ev → Option Ev
 def Execution.uarchAt (x : Execution) (j cell : Nat) : Nat :=
   (List.range j).foldl (fun w i => ((x.event i).bind Ev.setsCell).elim w fun p => if p.1 = cell then p.2 else w) 0
 
-/-- The ticks before event `j`, each with its context and duration, in order: the program's timeline, as A
-    keeps it. -/
+/-- The ticks before event `j`, each with its context and duration, in order, with the entries a clock
+    jump added: the program's timeline, as A keeps it. -/
 def Execution.timelineBefore (x : Execution) (j : Nat) : List (Ctx × Nat) :=
-  (List.range j).filterMap fun i => (x.event i).bind Ev.tickOf
+  (List.range j).filterMap fun i => match x.event i with
+    | some (.clockJump c d) => some (c, d)
+    | ev => ev.bind Ev.tickOf
 
 /-- The time domain `dm` has taken before event `j`, each tick charged by `f`. -/
 def Execution.elapsedWith (x : Execution) (f : Nat → Nat) (dm j : Nat) : Nat :=
@@ -55,7 +57,8 @@ def Execution.elapsedWith (x : Execution) (f : Nat → Nat) (dm j : Nat) : Nat :
     transient runs, noise, write-backs and register faults have none and are timed when they happen. -/
 def Ev.hasTick : Ev → Bool
   | .tick .. => true
-  | .recv .. | .crash | .fault .. | .noise .. | .writeBack .. | .spec .. | .touch .. | .glitch .. => false
+  | .recv .. | .crash | .fault .. | .noise .. | .writeBack .. | .spec .. | .touch .. | .glitch .. | .clockJump .. |
+      .resetDev .. => false
   | _ => true
 
 open Classical in

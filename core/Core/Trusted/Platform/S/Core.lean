@@ -340,6 +340,18 @@ structure SHw where
       uncorrupted; without it the environment may delay, reorder, duplicate, discard and corrupt linked
       messages in flight (`Platform/S/System.lean`). -/
   authenticLink : Bool := false
+  /-- The clock is monotonic (row 28, `monotonicClock`; bound by `hwOkS`): without it a `clockJump`
+    step may move the wall clock. S has no clock value of its own; the step is the visible jump. -/
+  monotonicClock : Bool := false
+  /-- Frequency and every row field stay (row 29, `stableHw`; bound by `hwOkS`): without it the
+    speculation and fault fields may change mid-run (a fault, a register change and buffer sampling
+    are steps then even where their own field forbids them). -/
+  stableHw : Bool := false
+  /-- No partial reset (row 30, `noPartialReset`; bound by `hwOkS`): without it a `resetDev` step resets
+    one thread while the rest runs on. -/
+  noPartialReset : Bool := false
+  /-- The shared memory system is partitioned for domain `d` (rows 1 and 2; bound by `hwOkS`). -/
+  memPartitioned : Nat → Bool := fun _ => false
 
 /-- The trivial S hardware choice: no crashes or faults, no store-buffer bound, unit flags. -/
 def shwZero : SHw where
@@ -411,8 +423,11 @@ structure Os where
       outside act makes exactly this call ready (`SStep.outsideOffer`) and answers only with its answer (`SStep.call`).
       -/
   blocks : Nat → List Nat → Bool := fun _ _ => false
+  /-- The host zeroes a fresh range it maps (row 31, `zeroesFresh`; `OsOk.zeroesMaps` binds it and
+      `callState` zeroes only under it): without it a fresh range holds the earlier bytes. -/
+  zeroesMaps : Bool := true
   /-- The ranges a call maps memory into, as the contract classifies them: the machine zeroes a fresh range
-      (bytes the host backs persistently keep their contents) and keeps host-chosen ranges apart. -/
+      exactly where `zeroesMaps` holds (persistent bytes keep their contents either way) and keeps host-chosen ranges apart. -/
   maps : Nat → List Nat → Nat → Option (Nat × Nat) := fun _ _ _ => none
   /-- The mappings at an address the program passes. -/
   fixed : Nat → Bool := fun _ => false

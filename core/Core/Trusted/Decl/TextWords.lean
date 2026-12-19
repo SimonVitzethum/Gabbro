@@ -229,11 +229,14 @@ def deviceBaseOfText (text : String) : Nat :=
 def osOfText (text : String) : Nat :=
   (declLines text).foldl (fun b d => match d with | .os n => n | _ => b) 0
 
-/-- The rows of the catalogue a program text selects. -/
+/-- The rows of the catalogue a program text selects: its `declare row` lines and its `constTime`
+    durations, and row 29 (`stableHw`) with every text, as a `constTime` carries its comparison row:
+    frequency and every row field holding over the whole run is a duty of the language's platform,
+    selected by every text alike (`GabbroGoal` names it). -/
 def rowsOfText (text : String) : List Nat :=
-  (declLines text).filterMap fun d => match d with
+  ((declLines text).filterMap fun d => match d with
     | .row i => some i
     | .constTime n => some (32 * n + 6)
-    | _ => none
+    | _ => none) ++ [29]
 
 end Gabbro.Core.Ref
