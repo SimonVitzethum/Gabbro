@@ -84,14 +84,16 @@ structure Shadow (α : Type) where
   /-- Memory faults at event indices below this bound have been planted in `memAns` (on B, where faults are
       not steps of a context; on A they are steps and plant themselves). -/
   faultsTo : Nat
-  /-- The label of the memory shape this context's allocations and frees have contributed: of every `alloc`,
-      `allocS` or `allocP` the label of its size and control, of every `free` the label of its handle, its
-      cell and its control (as the machine's `shapeLab`/`shapeAt` collects them). Whether a further
-      allocation fits depends on the shape, so an allocation's clause reads it. -/
+  /-- The label of the memory shape, globally: of every shape-carrying step of every context and of the
+      outside (an allocation's size and control; a free, grant, share, quarantine or revoke's cell, handle
+      and control; a preempt's passed-on cells, victim and control; an end's or domain change's control), as
+      the machine's `shapeLab`/`shapeAt` collects them. Whether a further allocation fits and which handle
+      a `pick` sees depends on the whole shape, so every context's shadow collects all of it. -/
   shape : Nat
   /-- The answers the shape label depends on, as `shape` collects them: an allocation's status and handle
-      carry the shape answers from before it, and each allocation and free adds its own (the answers of its
-      size or handle and its control) for the allocations after it. -/
+      and a picked handle carry the shape answers from before it, and each shape-carrying step adds its own
+      (the answers of its size or handle and its control, of the acting or outside step) for the steps after
+      it. -/
   shapeAns : List α
 
 variable {α : Type}
@@ -167,12 +169,39 @@ def Shadow.inAns (sh : Shadow α) (ins : Instr) (msgAns : Reg → List α) : Lis
     | .msgPresent _ m => msgAns m
     | _ => []
 
+/-- The answers a shape-carrying instruction contributes to the shape answers: an allocation's, an end's
+    and a domain change's input answers; a free, grant, share, quarantine or revoke's handle answers with
+    its control; a preempt's victim answers with its control. -/
+def Shadow.shapeAnsOf (sh : Shadow α) (ins : Instr) (msgAns : Reg → List α) : List α :=
+  match ins with
+  | .alloc .. | .allocS .. | .allocP .. | .stop | .switchDomain _ => sh.inAns ins msgAns
+  | .free k | .grant k _ _ | .share k _ | .quarantine k | .revoke k => sh.capAns k ++ sh.ctlAns
+  | .preempt r => sh.ans r ++ sh.ctlAns
+  | _ => []
+
+/-- The shape label a step contributes to the machine's memory shape: its `shape` field for the
+    shape-carrying steps, zero otherwise. -/
+def Step.shapeContrib : Step → Nat
+  | .alloc _ _ _ _ _ _ _ _ _ shp => shp
+  | .free _ _ _ shp => shp
+  | .grant _ _ _ _ shp => shp
+  | .share _ _ _ shp => shp
+  | .quarantine _ _ shp => shp
+  | .revoke _ _ shp => shp
+  | .endCtx _ shp => shp
+  | .switchDomain _ _ shp => shp
+  | .preempt _ _ shp => shp
+  | _ => 0
+
 /-- The shadow after instruction `ins` at `pc`, with join, post labels (`post` for number registers,
     `postCap` for handle registers: the machine's own labels after the step, which for an allocation carry
     the memory shape before it, so the shadow never labels a written handle below the machine does; for
-    `.pick` the machine label is already the index register's label joined with the open control, which
-    `lb` carries as well), message answers, the answer a take
-    took, memory words, and the clock's timeline phantom `ph` under sentinel `phQ` (current itself). -/
+    `.pick` the machine label is the index register's label joined with the open control and the memory
+    shape before it, which `postCap` carries, and the picked handle's answers carry the shape answers,
+    as the handle it names depends on the whole held-list history), message answers, the answer a take
+    took, memory words, and the clock's timeline phantom `ph` under sentinel `phQ` (current itself).
+    The parameter `freeLab` is the label of the cell an instruction frees, grants, shares, quarantines or
+    revokes, and for a `preempt` the labels of the cells of the handles that pass on. -/
 def Shadow.step (sh0 : Shadow α) (pc : Nat) (ins : Instr) (join : Option Nat) (post : Reg → Nat)
     (postCap : Reg → Nat)
     (msgAns : Reg → List α) (took : Option (Nat × Option α)) (words : List Nat)
@@ -200,8 +229,8 @@ def Shadow.step (sh0 : Shadow α) (pc : Nat) (ins : Instr) (join : Option Nat) (
       course := sh.course
       memAns := sh.memAns
       faultsTo := sh.faultsTo
-      shape := sh.shape
-      shapeAns := sh.shapeAns }
+      shape := sh.shape ||| lb
+      shapeAns := sh.shapeAns ++ sh0.shapeAnsOf ins msgAns }
   | .take m _ =>
     let sh := { sh with msgLab := fun x => if x = m then lb ||| sh.course ||| tookLab else sh.msgLab x }
     match took with
@@ -215,18 +244,31 @@ def Shadow.step (sh0 : Shadow α) (pc : Nat) (ins : Instr) (join : Option Nat) (
     let allocIns := match ins with
       | .alloc .. | .allocS .. | .allocP .. => true
       | _ => false
-    let freeIns := match ins with
-      | .free _ => true
+    let handleIns := match ins with
+      | .free _ | .grant _ _ _ | .share _ _ | .quarantine _ | .revoke _ => true
+      | _ => false
+    let preemptIns := match ins with
+      | .preempt _ => true
+      | _ => false
+    let pickIns := match ins with
+      | .pick _ _ => true
+      | _ => false
+    let stopIns := match ins with
+      | .stop => true
       | _ => false
     { sh with
       lab := fun q => if q ∈ ins.flow.1 then post q ||| lb else sh.lab q
       ans := fun q => if q ∈ ins.flow.1 then (if allocIns then as ++ sh0.shapeAns else as) else sh.ans q
       capLab := fun q => if q ∈ ins.flow.2.2.1 then postCap q ||| lb else sh.capLab q
-      capAns := fun q => if q ∈ ins.flow.2.2.1 then (if allocIns then as ++ sh0.shapeAns else as)
+      capAns := fun q => if q ∈ ins.flow.2.2.1 then
+        (if allocIns || pickIns then as ++ sh0.shapeAns else as)
         else sh.capAns q
       shape := if allocIns then sh.shape ||| lb
-        else if freeIns then sh.shape ||| lb ||| freeLab else sh.shape
-      shapeAns := if allocIns || freeIns then sh.shapeAns ++ as0 else sh.shapeAns }
+        else if handleIns || preemptIns then sh.shape ||| lb ||| freeLab
+        else if stopIns then sh.shape ||| lb else sh.shape
+      shapeAns := if allocIns then sh.shapeAns ++ as0
+        else if handleIns || preemptIns || stopIns then sh.shapeAns ++ sh0.shapeAnsOf ins msgAns
+        else sh.shapeAns }
 
 /-- The label a send carries to its channel, with its control: its declared label, its question and its
     payload, unless the payload is the result of a release function a declared release sends (its authority
@@ -260,7 +302,10 @@ noncomputable def shadowOf (code : Code) (u₀ : CSys) (tr : List (Option CEv ×
               | .take _ q => ((newestReceived (preState u₀ tr k).ref c (l.reg q)).elim 0 Msg.label)
               | _ => 0)
             (match ins with
-              | .free kk => cellLabel (preState u₀ tr k).ref (l.cap kk)
+              | .free kk | .grant kk _ _ | .share kk _ | .quarantine kk | .revoke kk =>
+                  cellLabel (preState u₀ tr k).ref (l.cap kk)
+              | .preempt rr => ((preState u₀ tr k).ref.held (l.reg rr)).foldl
+                  (fun a h => joinLabel a (cellLabel (preState u₀ tr k).ref h)) 0
               | _ => 0)
             ⟨2 ^ 64, 0, 2 ^ 64⟩ (2 ^ 64)
           match ins with
@@ -295,7 +340,15 @@ noncomputable def shadowOf (code : Code) (u₀ : CSys) (tr : List (Option CEv ×
             sh.clearMem b sz
           | _ => sh
         | none => shadowOf code u₀ tr k c
-      else shadowOf code u₀ tr k c
+      else
+        let shC := shadowOf code u₀ tr k c
+        match r, code.instr ((preState u₀ tr k).ctl c').pc with
+        | some st, some ins =>
+          { shC with shape := shC.shape ||| st.shapeContrib
+                     shapeAns := shC.shapeAns ++ (shadowOf code u₀ tr k c').shapeAnsOf ins
+                       (fun m => (((preState u₀ tr k).ctl c').msg m).toList) }
+        | some st, none => { shC with shape := shC.shape ||| st.shapeContrib }
+        | none, _ => shC
     | some (some (.env .crash)) =>
       (shadowOf code u₀ tr k c).keepDur (preState u₀ tr k).ref.inDurable
     | some (some (.glitch c' _ r _ _)) =>
@@ -303,6 +356,9 @@ noncomputable def shadowOf (code : Code) (u₀ : CSys) (tr : List (Option CEv ×
     | some (some (.env (.fault l _))) =>
       { shadowOf code u₀ tr k c with
         memAns := fun x => if x = l then [⟨0, 0, 2 ^ 64⟩] else (shadowOf code u₀ tr k c).memAns x }
+    | some (some (.env st)) =>
+      { shadowOf code u₀ tr k c with
+        shape := (shadowOf code u₀ tr k c).shape ||| st.shapeContrib }
     | _ => shadowOf code u₀ tr k c
 
 /-- Flows through control in A: on every run, every effect of a context, with what it reads and its open control,
@@ -326,9 +382,9 @@ def FlowsKept (step : CSys → Option CEv → CSys → Prop) (code : Code) (leve
     match ins with
     | .send qid payload label ch released _ => Flows (sh.sendLab qid payload label released (l.rel payload)) ch
     | .ask _ => (sh.course ||| lb) = 0
-    | .alloc _ _ label .. => Flows (lb ||| sh.shape) label
-    | .allocS _ _ _ label .. => Flows (lb ||| sh.shape) label
-    | .allocP _ _ _ label _ => Flows (lb ||| sh.shape) label
+    | .alloc _ _ label .. => Flows (lb ||| u.ref.shapeLab) label
+    | .allocS _ _ _ label .. => Flows (lb ||| u.ref.shapeLab) label
+    | .allocP _ _ _ label _ => Flows (lb ||| u.ref.shapeLab) label
     | .store h .. | .swap _ h .. => Flows lb (cellLabel u.ref (l.cap h)) ∧
       (sh.ctlLab = 0 ∨ (u.ref.cells (l.cap h).loc).elim False fun cell =>
         cell.owner = u.ref.dom c ∧ cell.gen = (l.cap h).gen)
