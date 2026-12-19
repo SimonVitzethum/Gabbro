@@ -169,7 +169,7 @@ theorem sessWaitsGroupWitnessS {M : CodeModel} (hE : M.elaborate = elaborateText
               cases hrest2 with
               | nil =>
                   cases hstep2 with
-                  | exec _ _ _ _ _ _ _ _ _ _ _ =>
+                  | exec _ _ _ _ _ _ _ _ _ _ =>
                       exact List.not_mem_nil hmem
     intro p hp
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hp
