@@ -195,7 +195,8 @@ theorem pBigInvR_heldTail_env {M : CodeModel} (hM : M.elaborate = elaborateText)
   rcases outsideStep_pBig_class hf hu.started hu.devPending hr with
     ⟨c, m, heq, hc0, -, -⟩ | heq | ⟨l, heq⟩
   · subst hc0
-    rw [heq] at hge ⊢
+    rw [heq] at hge
+    rw [heq]
     simp only [afterOutside] at hge
     exact hheld0 hge
   · rw [heq] at hge
@@ -203,6 +204,7 @@ theorem pBigInvR_heldTail_env {M : CodeModel} (hM : M.elaborate = elaborateText)
     rw [pBig_entry hM 0] at hge
     omega
   · rw [heq] at hge
+    rw [heq]
     simp only [afterOutside] at hge
     exact hheld0 hge
 
