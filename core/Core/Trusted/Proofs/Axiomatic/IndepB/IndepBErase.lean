@@ -132,7 +132,7 @@ theorem xErase_ends : ∀ f base gen, xErase.Ends f base gen → f = 2 ∧ base 
 theorem xErase_noLoses : ∀ c h l, l ≠ 2 ∧ l ≠ 3 → ¬ xErase.Loses c h l := by
   intro c h l hl2 hL
   simp only [Execution.Loses] at hL
-  rcases hL with ⟨d, a, _, heq⟩ | ⟨d, _, heq⟩ | heq | heq | heq | heq | heq | ⟨_, _, heq⟩ | ⟨d, heq⟩
+  rcases hL with ⟨d, a, _, heq⟩ | ⟨d, _, heq⟩ | heq | heq | heq | heq | heq | heq | ⟨_, _, heq⟩ | ⟨d, heq⟩
   · rcases xErase_mem_cases (xErase_mem_of heq) with h | h | h | h <;> cases h
   · rcases xErase_cases l _ heq with ⟨h1, he⟩ | ⟨h1, he⟩ | ⟨h1, he⟩ | ⟨h1, he⟩
     · cases he
@@ -140,6 +140,7 @@ theorem xErase_noLoses : ∀ c h l, l ≠ 2 ∧ l ≠ 3 → ¬ xErase.Loses c h 
     · subst h1
       exact absurd rfl hl2.1
     · cases he
+  · rcases xErase_mem_cases (xErase_mem_of heq) with h | h | h | h <;> cases h
   · rcases xErase_mem_cases (xErase_mem_of heq) with h | h | h | h <;> cases h
   · rcases xErase_mem_cases (xErase_mem_of heq) with h | h | h | h <;> cases h
   · rcases xErase_mem_cases (xErase_mem_of heq) with h | h | h | h <;> cases h
@@ -169,7 +170,7 @@ theorem xErase_spatial : Spatial xErase := by
       rfl
     · show (0 : Nat) < 2 ^ 64
       omega
-    · exact ⟨0, 1, 0, 1, .data, 0, ⟨0, 0, _, _, rfl⟩, le_rfl, (by show (0:ℕ) < 1; omega), (by omega), (by show (0 : Nat) + 1 ≤ 2 ^ 64; omega), fun _ h => by cases h⟩
+    · exact ⟨0, 1, 0, 1, .data, 0, Or.inl ⟨0, 0, _, _, rfl⟩, le_rfl, (by show (0:ℕ) < 1; omega), (by omega), (by show (0 : Nat) + 1 ≤ 2 ^ 64; omega), fun _ h => by cases h⟩
   · cases heq
   · cases heq
 
@@ -191,7 +192,7 @@ theorem xErase_temporal : Temporal xErase := by
             have a1 := xErase_hb 0 l h1
             have a2 := xErase_hb l 1 h2
             omega)⟩
-      · exact ⟨0, 1, 0, 1, .data, 0, ⟨0, 0, _, _, rfl⟩, Hb.po xErase_po01, noCrashBetween_ofList rfl,
+      · exact ⟨0, 1, 0, 1, .data, 0, Or.inl ⟨0, 0, _, _, rfl⟩, Hb.po xErase_po01, noCrashBetween_ofList rfl,
           fun f hf => by
             obtain ⟨hf2, -, -⟩ := xErase_ends f 0 0 hf
             subst hf2
@@ -207,7 +208,7 @@ theorem xErase_temporal : Temporal xErase := by
             have a1 := xErase_hb 0 l h1
             have a2 := xErase_hb l 2 h2
             omega)⟩
-      · exact ⟨0, 1, 0, 1, .data, 0, ⟨0, 0, _, _, rfl⟩,
+      · exact ⟨0, 1, 0, 1, .data, 0, Or.inl ⟨0, 0, _, _, rfl⟩,
           (Hb.po xErase_po01).trans (Hb.po xErase_po12), noCrashBetween_ofList rfl,
           fun f hf => by
             obtain ⟨hf2, -, -⟩ := xErase_ends f 0 0 hf
@@ -342,6 +343,7 @@ theorem xErase_noEffectLeak : Current xErase ∧ NoLeak xErase ∧ Confined xEra
         intro _
         obtain ⟨s, -, hg, -⟩ := hh
         rcases hg with ⟨size, owner, label, kind, purpose, dur, ly, shp, hev, -⟩ |
+          ⟨size, owner, label, kind, purpose, dur, ly, shp, _, hev, -⟩ |
           ⟨d', a', _, hev⟩ | ⟨d', _, hev⟩ | ⟨h0, hev, -, -, -⟩ | ⟨c', hs, hev, -, -⟩
         · rcases xErase_cases s _ hev with ⟨rfl, he2⟩ | ⟨-, he2⟩ | ⟨-, he2⟩ | ⟨-, he2⟩
           · have hb0 : h.base = 0 ∧ h.gen = 0 := by
@@ -351,6 +353,7 @@ theorem xErase_noEffectLeak : Current xErase ∧ NoLeak xErase ∧ Confined xEra
           · cases he2
           · cases he2
           · cases he2
+        · rcases xErase_cases s _ hev with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
         · rcases xErase_cases s _ hev with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
         · rcases xErase_cases s _ hev with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
         · rcases xErase_cases s _ hev with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
