@@ -84,53 +84,101 @@ theorem exec_reg_lt {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : Li
     (try simp only [Ctl.set, Ctl.setRel, Ctl.next, Ctl.branched, Ctl.withCap, Ctl.withCapLab,
       Ctl.cleared, upd]) <;> (try split) <;> first | omega | exact hword _
 
-/-- An instruction step from a state whose words are below `2 ^ 64`, with registers below
-`2 ^ 64`, writes no word at or above `2 ^ 64`: the only word write takes a register value. -/
-theorem exec_word_lt {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List (Ctx × Nat)}
+/-- An instruction step from a state whose words and durable contents are below `2 ^ 64`, with
+registers below `2 ^ 64`, writes no word or durable word at or above `2 ^ 64`: the only word
+write takes a register value, and the only durable write copies a word. -/
+theorem exec_state_lt {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List (Ctx × Nat)}
     {ins : Instr} {r : Option Step} {l' : Ctl} (hx : Exec hw s c l d tl ins r l')
-    (hword : ∀ x, s.word x < 2 ^ 64) (hreg : ∀ q, l.reg q < 2 ^ 64) :
-    ∀ x, (applyOpt s r).word x < 2 ^ 64 := by
-  cases hx <;> intro x <;> have hw1 := hword x <;>
+    (hword : ∀ x, s.word x < 2 ^ 64) (hdurable : ∀ x, s.durable x < 2 ^ 64)
+    (hreg : ∀ q, l.reg q < 2 ^ 64) :
+    (∀ x, (applyOpt s r).word x < 2 ^ 64) ∧ ∀ x, (applyOpt s r).durable x < 2 ^ 64 := by
+  cases hx <;> constructor <;> intro x <;> have hw1 := hword x <;> have hd1 := hdurable x <;>
     (try simp only [applyOpt, Step.apply, upd]) <;> (try split) <;>
-    first | exact hw1 | exact hword _ | exact hreg _ | omega |
-      exact Nat.mod_lt _ (show (0 : Nat) < 2 ^ 64 by omega)
+    first | exact hw1 | exact hd1 | exact hword _ | exact hdurable _ | exact hreg _ | omega
 
-/-- One code step keeps registers and words below `2 ^ 64`, unless it emits a restore or an
-undeclared write (both excluded): register writes mask to 64 bits, word writes take a register
-value or a device value the outside step bounds, and the other steps leave them alone. -/
+/-- One code step keeps registers, words, durable contents and queued device values below
+`2 ^ 64`, unless it emits a restore or an undeclared write (both excluded): register writes mask
+to 64 bits, word writes take a register value, a device value the outside step bounds, a queued
+device value, or the durable contents on a crash, and the other steps leave them alone. -/
 theorem cstep_bounds {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {e : Option CEv}
     (hst : CStep code decl hw u e t)
     (hreg : ∀ c r, (u.ctl c).reg r < 2 ^ 64) (hword : ∀ l, u.ref.word l < 2 ^ 64)
+    (hdurable : ∀ l, u.ref.durable l < 2 ^ 64)
+    (hpend : ∀ p ∈ u.ref.devPending, p.2.value < 2 ^ 64)
     (hres : ∀ snap : Snap, .restore snap ∉ CEv.emit e)
     (huw : ∀ l v, .undWrite l v ∉ CEv.emit e) :
-    (∀ c r, (t.ctl c).reg r < 2 ^ 64) ∧ ∀ l, t.ref.word l < 2 ^ 64 := by
+    (∀ c r, (t.ctl c).reg r < 2 ^ 64) ∧ (∀ l, t.ref.word l < 2 ^ 64) ∧
+      (∀ l, t.ref.durable l < 2 ^ 64) ∧ ∀ p ∈ t.ref.devPending, p.2.value < 2 ^ 64 := by
   cases hst with
   | @act c ins ro l _ _ _ _ _ hx =>
-    refine ⟨fun c' q => ?_, fun x => ?_⟩
+    refine ⟨fun c' q => ?_, (exec_state_lt hx hword hdurable (fun q => hreg c q)).1,
+      (exec_state_lt hx hword hdurable (fun q => hreg c q)).2, fun p hp => ?_⟩
     · by_cases hcc : c' = c
       · simp only [upd, if_pos hcc]
         exact exec_reg_lt hx (fun q => hreg c q) hword q
       · simp only [upd, if_neg hcc]
         exact hreg c' q
-    · exact exec_word_lt hx hword (fun q => hreg c q) x
-  | spec => exact ⟨hreg, fun x => hword x⟩
-  | noise => exact ⟨hreg, fun x => hword x⟩
+    · cases hx <;> simp only [applyOpt, Step.apply] at hp <;> exact hpend p hp
+  | spec => exact ⟨hreg, fun x => hword x, fun x => hdurable x, hpend⟩
+  | noise => exact ⟨hreg, fun x => hword x, fun x => hdurable x, hpend⟩
   | @env r' ho =>
     cases r' with
     | undWrite l v =>
       exact absurd (by simp [CEv.emit]) (huw l v)
     | devWrite c0 via ev =>
-      refine ⟨hreg, fun x => ?_⟩
-      by_cases hxx : x = ev.loc
-      · subst hxx
-        simp only [Step.apply, ho.2.2.1, upd, if_pos rfl]
-        exact ho.2.2.2.2.2.2.2.2
-      · simp only [Step.apply, ho.2.2.1, upd, if_neg hxx]
-        exact hword x
+      refine ⟨hreg, fun x => hword x, fun x => hdurable x, fun p hp => ?_⟩
+      simp only [Step.apply, List.mem_cons] at hp
+      rcases hp with rfl | hp
+      · exact ho.2.2.2.2.2.2.2.2
+      · exact hpend p hp
     | crash =>
-      refine ⟨fun c r => by show (0 : Nat) < 2 ^ 64; omega,
-        fun x => by have hx2 := hword x; simp only [Step.apply, upd]; (try split) <;> omega⟩
-    | _ => exact ⟨hreg, fun x => by have hx2 := hword x; simp only [Step.apply, upd]; (try split) <;> omega⟩
+      refine ⟨fun c r => by show (0 : Nat) < 2 ^ 64; omega, fun x => hdurable x,
+        fun x => hdurable x, fun p hp => by simp [Step.apply] at hp⟩
+    | fault l v =>
+      refine ⟨hreg, fun x => ?_, fun x => ?_, hpend⟩
+      · by_cases hxx : x = l
+        · subst hxx
+          simp only [Step.apply, upd, if_pos rfl]
+          exact ho.2
+        · simp only [Step.apply, upd, if_neg hxx]
+          exact hword x
+      · by_cases hxx : x = l
+        · subst hxx
+          simp only [Step.apply, upd, if_pos rfl]
+          exact ho.2
+        · simp only [Step.apply, upd, if_neg hxx]
+          exact hdurable x
+    | drainDev l =>
+      refine ⟨hreg, fun x => ?_, fun x => hdurable x, fun p hp => ?_⟩
+      · by_cases hxx : x = l
+        · subst hxx
+          simp only [Step.apply, if_pos rfl]
+          cases hfind : u.ref.devPending.find? (fun p => p.2.loc = l) with
+          | none => exact hword l
+          | some p =>
+            simp only [hfind]
+            exact hpend p (List.find?_mem hfind)
+        · simp only [Step.apply, if_neg hxx]
+          exact hword x
+      · simp only [Step.apply, List.mem_filter] at hp
+        exact hpend p hp.1
+    | restore snap =>
+      exact absurd (by simp [CEv.emit]) (hres snap)
+    | _ => exact ⟨by
+        intro c r
+        exact hreg c r, fun x => by
+        have hx2 := hword x
+        have hx3 := hdurable x
+        simp only [Step.apply, upd]
+        (try split) <;> first | exact hx2 | exact hx3 | exact hword _ | exact hdurable _ | omega,
+        fun x => by
+        have hx2 := hword x
+        have hx3 := hdurable x
+        simp only [Step.apply, upd]
+        (try split) <;> first | exact hx2 | exact hx3 | exact hword _ | exact hdurable _ | omega,
+        fun p hp => by
+        simp only [Step.apply] at hp
+        exact hpend p hp⟩
   | glitch =>
     rename_i c0 r0 v0 cap0
     refine ⟨fun c' q => by
@@ -139,7 +187,7 @@ theorem cstep_bounds {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {e : Opt
       · simp only [Ctl.set, upd, if_pos hcc]
         split <;> omega
       · simp only [upd, if_neg hcc]
-        exact hq, fun x => by have hx2 := hword x; simp only [Step.apply, upd]; (try split) <;> omega⟩
+        exact hq, fun x => hword x, fun x => hdurable x, hpend⟩
   | undSet =>
     rename_i c0 r0 v0 cap0 npc0
     refine ⟨fun c' q => by
@@ -148,7 +196,7 @@ theorem cstep_bounds {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {e : Opt
       · simp only [Ctl.set, upd, if_pos hcc]
         split <;> omega
       · simp only [upd, if_neg hcc]
-        exact hq, fun x => by have hx2 := hword x; simp only [Step.apply, upd]; (try split) <;> omega⟩
+        exact hq, fun x => hword x, fun x => hdurable x, hpend⟩
   | restore =>
     exact absurd (by simp [CEv.emit]) (hres _)
 
