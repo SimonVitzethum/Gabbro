@@ -349,9 +349,15 @@ theorem k3m1_sess_sysStuck {M : CodeModel} (hE : M.elaborate = elaborateText)
     -- delivery, which `StuckOn` excludes.
     have hbufmem : (p'.1, p.1, 0, ⟨0, 0, vv⟩) ∈ (state (m + 1)).2 :=
       sessStep_send_buffered (hstep m) hp1'lt hp1lt (fun hh => hpne hh.symm) hlabm
-    have hcountEq : (state (m + 1)).2.count (p'.1, p.1, 0, ⟨0, 0, vv⟩) =
-        (state m).2.count (p'.1, p.1, 0, ⟨0, 0, vv⟩) + 1 := by
-      cases hstep m
+    have hcountKey : ∀ (u : (Nat → CSys) × Buffer) (e : Nat → Option CEv)
+        (v : (Nat → CSys) × Buffer),
+        SysStep (fun k => M.code (sessPair.getD k "")) (fun k => M.decl (sessPair.getD k "")) hs 2
+          sessWiring u e v →
+        deliver (sessWiring.out p'.1) (e p'.1) = some (p.1, 0, ⟨0, 0, vv⟩) →
+        e p'.1 = some (.act 0 (some (.send 0 ⟨0, 0, vv⟩ 0 false none)) true d cell w false) →
+        v.2.count (p'.1, p.1, 0, ⟨0, 0, vv⟩) = u.2.count (p'.1, p.1, 0, ⟨0, 0, vv⟩) + 1 := by
+      intro u e v hst hdelm hlabm
+      cases hst
       case sendIns kk jj e0 v0 c0 m0 _ _ _ hdel =>
         by_cases hkk : p'.1 = kk
         · simp only [only, hkk, ↓reduceIte] at hlabm hdelm
@@ -390,9 +396,6 @@ theorem k3m1_sess_sysStuck {M : CodeModel} (hE : M.elaborate = elaborateText)
       case wait =>
         simp only [] at hlabm
         cases hlabm
-    have hi_lt : (state m).2.count (p'.1, p.1, 0, ⟨0, 0, vv⟩) <
-        (state (m + 1)).2.count (p'.1, p.1, 0, ⟨0, 0, vv⟩) := by
-      rw [hcountEq]; omega
     have hdelm : deliver (sessWiring.out p'.1) (label m p'.1) =
         some (p.1, 0, ⟨0, 0, vv⟩) := by
       rw [hlabm]
@@ -403,6 +406,12 @@ theorem k3m1_sess_sysStuck {M : CodeModel} (hE : M.elaborate = elaborateText)
       · have hp10 : p.1 = 0 := by omega
         rw [hh, hp10]
         exact deliver_sess_send1
+    have hcountEq : (state (m + 1)).2.count (p'.1, p.1, 0, ⟨0, 0, vv⟩) =
+        (state m).2.count (p'.1, p.1, 0, ⟨0, 0, vv⟩) + 1 :=
+      hcountKey (state m) (label m) (state (m + 1)) (hstep m) hdelm hlabm
+    have hi_lt : (state m).2.count (p'.1, p.1, 0, ⟨0, 0, vv⟩) <
+        (state (m + 1)).2.count (p'.1, p.1, 0, ⟨0, 0, vv⟩) := by
+      rw [hcountEq]; omega
     have hFp : SessFacts M (sessPair.getD p.1 "") := by
       rcases (by omega : p.1 = 0 ∨ p.1 = 1) with hh | hh
       · rw [hh]
