@@ -33,6 +33,7 @@ structure EmitCtx (s : State) (c : Ctx) (evs pre : List Ev) (domB : Ctx → Nat)
   dom : (Execution.ofList evs domB dR).DomainAt c τ (s.dom c)
   hb : ∀ i j, Hb (Execution.ofList evs domB dR) i j → i < j
   fresh : FreshGen (Execution.ofList evs domB dR)
+  freshIn : ∀ w, w ∈ s.freshFree ↔ (Execution.ofList evs domB dR).FreshIn τ w
   cov : CovInv pre
   here : (evs[τ]?).isSome = true
   take : TakeFacts evs domB dR c τ τ (newestReceived s c)
