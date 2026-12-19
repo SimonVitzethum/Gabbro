@@ -255,11 +255,11 @@ theorem x34_hb_lt {v n a b : Nat} (h : Hb (x34 v n) a b) : a < b := by
     exact h2.1
   | sw h =>
     rcases h with ⟨_, _, _, _, _, _, _, _, hi, hj, -, -, -, -, _, hlt⟩ |
-      h | ⟨c, c', d, e, hlt, -, -, -, -⟩ | ⟨c, c', -, -, hlt⟩ |
-      ⟨hlt, hor⟩ | ⟨_, _, _, _, _, _, -, -, -, -, hlt, -, -, -⟩ |
-      ⟨_, _, _, _, -, -, -, -, hlt, -, -, -⟩ |
-      ⟨_, _, _, _, _, _, _, _, _, _, _, hlt, -, -, -⟩ |
-      ⟨_, _, _, _, _, _, _, _, _, _, hlt, -, -, -⟩
+      h | ⟨c, c', d, e, hlt, -, -, -, -⟩ | ⟨c, c', -, -, -, hlt⟩ |
+      ⟨hlt, hor⟩ | ⟨_, _, _, _, _, _, -, -, -, -, -, hlt, -, -, -⟩ |
+      ⟨_, _, _, _, -, -, -, -, -, hlt, -, -, -⟩ |
+      ⟨_, _, _, _, _, _, _, _, _, _, _, -, hlt, -, -, -⟩ |
+      ⟨_, _, _, _, _, _, _, _, _, _, -, hlt, -, -, -⟩
     · exact hlt
     · exact h.1
     · exact hlt
@@ -413,7 +413,7 @@ theorem mca34 {v n : Nat} {outside : Ctx → Bool} (hout : ∀ c, outside c = fa
 /-- Context `0` is in domain `0` at every index of a prefix execution. -/
 theorem domainAt34 (v n i : Nat) : (x34 v n).DomainAt 0 i 0 := by
   refine Or.inr ⟨?_, Or.inr ⟨?_, rfl⟩⟩
-  · intro s d' _ hsw
+  · intro s d' _ _ hsw
     exact (no34_switch hsw).elim
   · intro s c0 d' hsp
     exact (no34_spawn hsp).elim
