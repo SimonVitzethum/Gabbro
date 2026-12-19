@@ -97,7 +97,7 @@ theorem xDevW_consistent : Consistent xDevW (some 0) (fun _ => none) (fun _ => t
           by show (0 : Nat) + 1 ≤ 2 ^ 64; omega, fun _ h => by cases h⟩
     · simp only [evsDevW, List.all_cons, List.all_nil]
       rfl
-  · refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
     · intro i ev c h hi hu
       rcases xDevW_cases i _ hi with ⟨rfl, rfl⟩ | ⟨rfl, heq⟩
       · exact (hu : False).elim
@@ -128,6 +128,8 @@ theorem xDevW_consistent : Consistent xDevW (some 0) (fun _ => none) (fun _ => t
         · exact h
         · cases heq2
       exact ha0.trans hb0.symm
+    · intro i l w h e hi _
+      rcases xDevW_cases i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · refine ⟨hsize, ?_⟩
     intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 ha hb hne _ _
     obtain ⟨c, dur, _, _, heq⟩ := ha
