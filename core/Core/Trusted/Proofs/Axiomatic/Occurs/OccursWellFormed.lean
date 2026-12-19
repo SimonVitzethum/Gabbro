@@ -129,7 +129,9 @@ theorem occursWf : occursX.WellFormed := by
     · exact Or.inr (Or.inr (Or.inl ⟨c, d, h, a, e, hrel, hacq, he⟩))
     · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨⟨e, hrel⟩, hacq⟩)))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c, d, h, e, hrel, hacq, he⟩))))
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨⟨c, h, d, shf, hrel⟩, c2, b, s, g, o, l, k, p, du, ly, sha, hacq⟩)))))
+    · rcases hacq with hev | ⟨cv, hev⟩
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨⟨c, h, d, shf, hrel⟩, c2, b, s, g, o, l, k, p, du, ly, sha, Or.inl hev⟩)))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨⟨c, h, d, shf, hrel⟩, c2, b, s, g, o, l, k, p, du, ly, sha, Or.inr ⟨c2, b, s, g, o, l, k, p, du, ly, sha, cv, hev⟩⟩)))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c, q, m, hrel, hacq, hq⟩))))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hrel, e, hacq⟩)))))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨c, c', lw, hrel, hacq⟩)))))))
