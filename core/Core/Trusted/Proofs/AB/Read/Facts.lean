@@ -235,7 +235,7 @@ theorem exec_preempt_other {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {
 
 theorem cstep_forcedEnded {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {e : Option CEv}
     (hst : CStep code decl hw u e t) (h : ForcedEnded u.ref)
-    (hres : ∀ snap : Snap, e ≠ some (.env (.restore snap))) :
+    (hres : ∀ snap : Snap, e ≠ some (.restore snap)) :
     ForcedEnded t.ref := by
   cases hst with
   | @act c i r l _ _ _ _ _ hx =>
@@ -245,12 +245,12 @@ theorem cstep_forcedEnded {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {e 
     | some r => exact apply_forcedEnded _ r h (exec_ne_restore hx)
     exact fun snap heq => by cases heq
   | env hov =>
-    refine apply_forcedEnded _ _ h (fun snap heq => hres snap ?_)
-    rw [heq]
+    refine apply_forcedEnded _ _ h (fun snap heq => by subst heq; exact (hov : False).elim)
   | spec => exact h
   | noise => exact h
   | glitch => exact h
   | undSet _ _ _ _ _ _ _ _ => exact h
+  | restore _ => exact absurd rfl (hres _)
 
 /-- A code run reaches the reference state of the steps it emits, and each of them has its origin. -/
 theorem reaches_origin {code : Code} {decl : Decl} {hw : Hw} {u₀ u : CSys} {es : List (Option CEv)}
