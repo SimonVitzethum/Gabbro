@@ -128,9 +128,9 @@ theorem k3m1_nv485_spawnjoin_steps {M : CodeModel} (hE : M.elaborate = elaborate
     (∃ h, M.rowsHold p_spawnjoin h ∧ ∃ s t e', Reaches (M.step p_spawnjoin h) (M.init p_spawnjoin) s ∧
       M.step p_spawnjoin h s e' t ∧ (.join 0 1 : Step) ∈ CEv.emit e') := by
   obtain ⟨h1, hr1, s1, t1, d1, c1, w1, hreach1, hstep1⟩ := k3m1_nv485_spawnjoin_spawn hE
-  obtain ⟨h2, hr2, s2, t2, d2, c2, w2, hreach2, hstep2⟩ := k3m1_nv485_spawnjoin_endctx hE
+  obtain ⟨h2, hr2, s2, t2, d2, c2, w2, shp2, hreach2, hstep2⟩ := k3m1_nv485_spawnjoin_endctx hE
   obtain ⟨h3, hr3, s3, t3, d3, c3, w3, hreach3, hstep3⟩ := k3m1_nv485_spawnjoin_join hE
-  refine ⟨⟨h1, hr1, s1, t1, _, hreach1, hstep1, ?_⟩, ⟨h2, hr2, s2, t2, _, hreach2, hstep2, ?_⟩,
+  refine ⟨⟨h1, hr1, s1, t1, _, hreach1, hstep1, ?_⟩, ⟨h2, hr2, s2, t2, _, shp2, hreach2, hstep2, ?_⟩,
     ⟨h3, hr3, s3, t3, _, hreach3, hstep3, ?_⟩⟩
   · simp only [CEv.emit, Option.toList_some, List.cons_append, List.nil_append, List.mem_cons,
       List.not_mem_nil]
