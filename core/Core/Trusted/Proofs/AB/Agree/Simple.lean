@@ -147,25 +147,12 @@ theorem agree_typed {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.em
         show some (Ev.allocFresh c' via.loc cell.size cell.gen cell.owner cell.label (toCellKind cell.kind cell.exec) cell.purpose du cell.layout shp' cv) =
           some (Ev.allocFresh c' via.loc cell.size via.gen cell.owner cell.label (toCellKind cell.kind cell.exec) cell.purpose du cell.layout shp' cv)
         rw [hgen]
-    refine Exists.intro n ?_
-    refine Exists.intro c' ?_
-    refine Exists.intro cell.size ?_
-    refine Exists.intro cell.owner ?_
-    refine Exists.intro cell.label ?_
-    refine Exists.intro (toCellKind cell.kind cell.exec) ?_
-    refine Exists.intro cell.purpose ?_
-    refine Exists.intro du ?_
-    refine Exists.intro cell.layout ?_
-    refine Exists.intro shp' ?_
-    apply And.intro hCreated
-    apply And.intro hnlt
-    apply And.intro hlo
-    apply And.intro hly
-    apply And.intro (hposw _ _ _ hly)
-    apply And.intro hfit
-    intro hw
-    · rw [hexec hw]
-      cases cell.kind <;> exact fun h => CellKind.noConfusion h
+    exact Exists.intro n (Exists.intro c' (Exists.intro cell.size (Exists.intro cell.owner (Exists.intro cell.label
+      (Exists.intro (toCellKind cell.kind cell.exec) (Exists.intro cell.purpose (Exists.intro du (Exists.intro cell.layout
+      (Exists.intro shp' (And.intro hCreated (And.intro hnlt (And.intro hlo (And.intro hly
+      (And.intro (hposw _ _ _ hly) (And.intro hfit (fun hw => by
+        rw [hexec hw]
+        cases cell.kind <;> exact fun h => CellKind.noConfusion h))))))))))))))
   | _ => cases hstep
 
 /-- Every access of the reading of a memory-safe run lies in the extent of the cell its handle names, and

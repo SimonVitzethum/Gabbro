@@ -126,6 +126,147 @@ theorem reading_noise {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     · exact hn.2 cell' w' rfl
   | _ => rw [hr] at he; cases he
 
+/-- A partial reset in the reading comes from a declared device on hardware without row 30. -/
+theorem reading_resetDev {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
+    (horig : AllSteps (State.empty dom dR) run (Origin decl hw)) :
+    ∀ i d, (readX dom dR run).event i = some (.resetDev d) → decl.device d = true ∧ hw.noPartialReset = false := by
+  intro i d hi
+  obtain ⟨hk, he⟩ := reading_at (hi : (readRun (State.empty dom dR) [] run)[i]? = _)
+  have ho := allSteps_at horig hk
+  cases hr : run[i] with
+  | resetDev d' =>
+    rw [hr] at ho he
+    have hd : d' = d := by cases he; rfl
+    subst hd
+    rcases ho with ⟨_, _, _, _, _, hp, _⟩ | ho | ⟨hTk, _⟩
+    · exact hp.elim
+    · exact ⟨ho.1, ho.2.1⟩
+    · cases hTk
+  | _ => rw [hr] at he; cases he
+
+/-- A clock jump in the reading deviates from the wall timeline before it, as the step that made it does. -/
+theorem reading_clockJump {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
+    (hR : RunOk decl hw dom dR run) :
+    ∀ (u : CSys) (es : List (Option CEv)) (u2 : CSys), ReachesBy (CStep code decl hw) u es u2 →
+    ∀ τ, τ ≤ run.length → run.drop τ = emitted CEv.emit es → u.ref = (State.empty dom dR).after (run.take τ) →
+      TimeInv dom dR run τ u → ∀ i ≥ τ, ∀ c d, (readX dom dR run).event i = some (.clockJump c d) →
+        hw.wall (((readX dom dR run).timelineBefore i) ++ [(c, d)]) <
+          hw.wall ((readX dom dR run).timelineBefore i) + d := by
+  intro u es u2 hreach
+  induction hreach with
+  | refl =>
+    intro τ hτ hdrop hu htime i _ c d hi
+    cases hi
+  | @cons u u1 u2 e es hst _ ih =>
+    intro τ hτ hdrop hu htime i hiτ c d hi
+    cases hst with
+    | @act c' ins ro l _ _ hst' hend hins hx =>
+      cases ro with
+      | none =>
+        obtain ⟨hτl0, hrun, hdrop1⟩ := drop_cons (hdrop : run.drop τ = .tick c' _ _ :: .touch c' _ _ :: emitted CEv.emit es)
+        obtain ⟨hτl, hrun1, hdrop'⟩ := drop_cons hdrop1
+        by_cases hi2 : i < τ + 1 + 1
+        · have hi01 : i = τ ∨ i = τ + 1 := by omega
+          rcases hi01 with rfl | rfl
+          · rw [tick_at hτl0 hrun] at hi; cases hi
+          · rw [touch_at hτl hrun1] at hi; cases hi
+        · refine ih (τ + 1 + 1) hτl hdrop' ?_ ?_ i (by omega) c d hi
+          · show Step.apply u.ref (.tick c' (hw.dur ins (u.uarch (hw.timingCell (u.ref.dom c'))) (ctlView (u.ctl c') ins)) ins.readsArrival) = _
+            rw [after_succ _ run hτl, hrun1, after_succ _ run hτl0, hrun, hu]
+            rfl
+          · exact timeInv_set (u := ⟨u.ref, u.ctl, u.uarch, u.timeline ++ [(c', _, _)]⟩) hτl hrun1 rfl rfl rfl rfl
+              (timeInv_tick (u := u) hτl0 hrun rfl rfl htime)
+      | some r =>
+        obtain ⟨hτl0, hrun, hdrop1⟩ :=
+          drop_cons (hdrop : run.drop τ = r :: .tick c' _ _ :: .touch c' _ _ :: emitted CEv.emit es)
+        obtain ⟨hτl1, hrun1, hdrop2⟩ := drop_cons hdrop1
+        obtain ⟨hτl, hrun2, hdrop'⟩ := drop_cons hdrop2
+        have hnt : r.isTime = false := by cases hx <;> rfl
+        by_cases hi2 : i < τ + 1 + 1 + 1
+        · have hi012 : i = τ ∨ i = τ + 1 ∨ i = τ + 1 + 1 := by omega
+          rcases hi012 with rfl | rfl | rfl
+          · rw [readX_at hτl0 hrun] at hi
+            cases r with
+            | clockJump c0 d0 => exact (exec_progStep hx : False).elim
+            | _ => simp only [readStep] at hi; cases hi
+          · rw [tick_at hτl1 hrun1] at hi; cases hi
+          · rw [touch_at hτl hrun2] at hi; cases hi
+        · refine ih (τ + 1 + 1 + 1) hτl hdrop' ?_ ?_ i (by omega) c d hi
+          · show Step.apply (Step.apply u.ref r) (.tick c' (hw.dur ins (u.uarch (hw.timingCell (u.ref.dom c'))) (ctlView (u.ctl c') ins)) ins.readsArrival) = _
+            rw [after_succ _ run hτl, hrun2, after_succ _ run hτl1, hrun1, after_succ _ run hτl0, hrun, hu]
+            rfl
+          · exact timeInv_set (u := ⟨u.ref, u.ctl, u.uarch, u.timeline ++ [(c', _, _)]⟩) hτl hrun2 rfl rfl rfl rfl
+              (timeInv_tick (u := u) hτl1 hrun1 rfl rfl (timeInv_untimed (u' := u) hτl0 hrun hnt rfl rfl htime))
+    | @env r ho =>
+      obtain ⟨hτl, hrun, hdrop'⟩ := drop_cons (hdrop : run.drop τ = r :: emitted CEv.emit es)
+      have hnt : r.isTime = false := by cases r <;> first | rfl | exact (ho : False).elim
+      by_cases hi0 : i < τ + 1
+      · have hiτ' : i = τ := by omega
+        subst hiτ'
+        rw [readX_at hτl hrun] at hi
+        cases r with
+        | clockJump c0 d0 => exact (ho : False).elim
+        | _ => simp only [readStep] at hi; cases hi
+      · refine ih (τ + 1) hτl hdrop' ?_ ?_ i (by omega) c d hi
+        · show Step.apply u.ref r = _
+          rw [after_succ _ run hτl, hrun, hu]
+        · exact timeInv_untimed hτl hrun hnt rfl rfl htime
+    | @spec c' pc n w ds sc _ hout hst' hend' hfc hbound htr =>
+      obtain ⟨hτl, hrun, hdrop'⟩ := drop_cons (hdrop : run.drop τ = .spec c' pc n _ w sc ds :: emitted CEv.emit es)
+      by_cases hi0 : i < τ + 1
+      · have hiτ' : i = τ := by omega
+        subst hiτ'
+        rw [readX_at hτl hrun] at hi
+        simp only [readStep] at hi
+        cases hi
+      · refine ih (τ + 1) hτl hdrop' ?_ ?_ i (by omega) c d hi
+        · show (Step.spec c' pc n (hw.timingCell (u.ref.dom c')) w sc ds).apply u.ref = _
+          rw [after_succ _ run hτl, hrun, hu]
+        · exact timeInv_spec hτl hrun rfl rfl htime
+    | @noise cell w hn =>
+      obtain ⟨hτl, hrun, hdrop'⟩ := drop_cons (hdrop : run.drop τ = .noise cell w :: emitted CEv.emit es)
+      by_cases hi0 : i < τ + 1
+      · have hiτ' : i = τ := by omega
+        subst hiτ'
+        rw [readX_at hτl hrun] at hi
+        simp only [readStep] at hi
+        cases hi
+      · refine ih (τ + 1) hτl hdrop' ?_ ?_ i (by omega) c d hi
+        · show u.ref = _
+          rw [after_succ _ run hτl, hrun, hu]
+          rfl
+        · exact timeInv_set hτl hrun rfl rfl rfl rfl htime
+    | @clockJump c0 d0 hwlt =>
+      obtain ⟨hτl, hrun, hdrop'⟩ := drop_cons (hdrop : run.drop τ = .clockJump c0 d0 :: emitted CEv.emit es)
+      by_cases hi0 : i < τ + 1
+      · have hiτ' : i = τ := by omega
+        subst hiτ'
+        have hinj : c = c0 ∧ d = d0 := by
+          have h1 := Option.some.inj (hi.symm.trans (readX_at hτl hrun))
+          simp only [readStep, Ev.clockJump.injEq] at h1
+          exact h1
+        obtain ⟨rfl, rfl⟩ := hinj
+        rw [htime.2]
+        exact hwlt
+      · refine ih (τ + 1) hτl hdrop' ?_ ?_ i (by omega) c d hi
+        · show u.ref = _
+          rw [after_succ _ run hτl, hrun, hu]
+          rfl
+        · exact timeInv_clockJump (u := u) (u' := ⟨u.ref, u.ctl, u.uarch, u.timeline ++ [(c, u.ref.dom c, d)]⟩) hτl hrun rfl rfl htime
+    | @glitch c' r v cap _ hcf _ _ hend' =>
+      obtain ⟨hτl, hrun, hdrop'⟩ := drop_cons (hdrop : run.drop τ = .glitch c' (u.ctl c').pc r v cap :: emitted CEv.emit es)
+      by_cases hi0 : i < τ + 1
+      · have hiτ' : i = τ := by omega
+        subst hiτ'
+        rw [readX_at hτl hrun] at hi
+        simp only [readStep] at hi
+        cases hi
+      · refine ih (τ + 1) hτl hdrop' ?_ ?_ i (by omega) c d hi
+        · show u.ref = _
+          rw [after_succ _ run hτl, hrun, hu]
+          rfl
+        · exact timeInv_untimed hτl hrun rfl rfl htime
+
 /-- A write-back of the cache in the reading comes from hardware that may crash. -/
 theorem reading_writeBack {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     (horig : AllSteps (State.empty dom dR) run (Origin decl hw)) :
