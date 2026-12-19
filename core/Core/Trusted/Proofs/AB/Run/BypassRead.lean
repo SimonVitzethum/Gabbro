@@ -65,6 +65,7 @@ theorem bypassAt_lt (x : Execution) : ∀ n, ∀ p ∈ x.bypassAt n, p.2.2.1 < n
       simp only [hev] at hp
       exact Nat.lt_succ_of_lt (ih p hp)
     | some e =>
+      obtain ⟨e', hev'⟩ : ∃ e', x.event n = some e' := ⟨_, hev⟩
       cases e with
       | access h e2 auth dur =>
         by_cases hw : e2.kind.writes = true
@@ -122,9 +123,7 @@ theorem bypassAt_lt (x : Execution) : ∀ n, ∀ p ∈ x.bypassAt n, p.2.2.1 < n
             | _ =>
               simp only [hu] at hq
               exact Nat.lt_succ_of_lt (ih q hq)) p hp
-      | _ =>
-        next ev =>
-        cases ev <;> simp only [hev] at hp <;> exact Nat.lt_succ_of_lt (ih p hp)
+      | _ => cases e' <;> simp only [hev'] at hp <;> exact Nat.lt_succ_of_lt (ih p hp)
 
 /-- A's entry for an update made at step `j`, as B reads it: the value is the word at `j`. -/
 abbrev entryOf (dom : Ctx → Domain) (dR : Option (Nat × Nat)) (run : Run) (p : Ctx × Nat × Nat × Bool) :
