@@ -221,7 +221,7 @@ theorem k3_portableB : ∀ p h h', M0.accepts p → M0.rowsHold p h → M0.rowsH
         some (.preempt c₀ c hs shp) → ∀ p ∈ l, j < p.1 →
       (∃ m, p.2 = .recv c m) ∨ p.2 = .crash ∨ ∃ k, j < k ∧ k < p.1 ∧
         (Execution.ofList tail (M0.initDom p0) none).event k = some .crash :=
-    fun c j c₀ hs l hj => (forms_no_preempt hforms' hj).elim
+    fun c j c₀ hs l shp hj => (forms_no_preempt hforms' hj).elim
   have hpre2 : ∀ (c : Ctx) (j : Nat) (c₀ : Ctx) (hs : List Handle) (l : List (Nat × Ev)) shp,
       (Execution.ofList tail (M0.initDom p0) none).event j =
         some (.preempt c₀ c hs shp) → ∀ p ∈ l, p.1 < j →
@@ -229,7 +229,7 @@ theorem k3_portableB : ∀ p h h', M0.accepts p → M0.rowsHold p h → M0.rowsH
       (∃ m, p.2 = .recv c m) ∨ p.2 = .crash ∨ (∃ cell w, p.2 = .touch c cell w) ∨
         (∃ pc n cell w sc ds, p.2 = .spec c pc n cell w sc ds) ∨
         ∃ pc r v hh, p.2 = .glitch c pc r v hh :=
-    fun c j c₀ hs l hj => (forms_no_preempt hforms' hj).elim
+    fun c j c₀ hs l shp hj => (forms_no_preempt hforms' hj).elim
   refine ⟨Execution.ofList tail (M0.initDom p0) none, ?_, ?_⟩
   · refine ⟨⟨ofList_wellFormed_forms hforms', rfl, forms_runtime hforms',
       fun i l v hi => (forms_no_fault hforms' hi).elim, ?_,
