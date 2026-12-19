@@ -166,7 +166,7 @@ theorem typedRun_of_memorySafe {dom : Ctx → Domain} {run : Run}
         intro off ty w hoff hl
         exact (hmsn.2.2.2.2.2.1 off ty w (hs0.symm ▸ hoff) hl).1
       | _ => cases hsn
-    exact ⟨cell, h1, hlo, h5, h6, hposw (ev.loc - via.loc) ev.ty ev.width (by omega) h5, h7⟩
+    exact ⟨cell, h1, hlo, h5, fun _ => h6, hposw (ev.loc - via.loc) ev.ty ev.width ((Nat.sub_lt_iff_lt_add' hlo).mpr hlt) h5, h7⟩
   | free c via d shp => exact hm.2
   | erase c via => exact hm.2
   | _ => exact True.intro
