@@ -42,7 +42,7 @@ theorem v19_decl_decls : DeclsWellFormed v19 := by
     (fun i hi => by
       simp only [v19D, List.mem_cons, List.not_mem_nil, or_false, DeclLine.row.injEq, reduceCtorEq, false_or] at hi
       rcases hi with rfl | rfl | rfl <;>
-        exact ⟨lt_of_lt_of_le (by omega) h512, by decide, fun h => absurd h (by decide),
+        exact ⟨lt_of_lt_of_le (Nat.zero_lt_succ _) h512, by decide, fun h => absurd h (by decide),
           by decide⟩)
     ?_
     (fun i j hi hj => by
@@ -64,6 +64,7 @@ theorem v19_decl_decls : DeclsWellFormed v19 := by
         | exact Iff.rfl
         | (simp only [domain_eq_nat]; omega)
         | (refine ⟨?_, ?_⟩ <;> (repeat intro) <;> omega)
+        | (simp only [DeclLine.os.injEq] at *; omega)
         | (exfalso
            simp_all only [hof, v19D, List.mem_cons, List.mem_singleton,
              List.not_mem_nil, or_false, false_or, exists_false, and_true, true_and,
@@ -270,7 +271,7 @@ theorem v20_decl_decls : DeclsWellFormed v20 := by
     (fun i hi => by
       simp only [v20D, List.mem_cons, List.not_mem_nil, or_false, DeclLine.row.injEq, reduceCtorEq, false_or] at hi
       rcases hi with rfl | rfl | rfl | rfl <;>
-        exact ⟨lt_of_lt_of_le (by omega) h512, by decide, fun h => absurd h (by decide),
+        exact ⟨lt_of_lt_of_le (Nat.zero_lt_succ _) h512, by decide, fun h => absurd h (by decide),
           by decide⟩)
     ?_
     (fun i j hi hj => by
@@ -282,10 +283,10 @@ theorem v20_decl_decls : DeclsWellFormed v20 := by
       simp only [v20D, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false,
         reduceCtorEq, false_or, DeclLine.session.injEq] at hts
       obtain ⟨rfl, rfl, rfl, rfl⟩ := hts
-      exact ⟨lt_of_lt_of_le (by omega) h512, lt_of_lt_of_le (by omega) h512, fun t ht => by
+      exact ⟨lt_of_lt_of_le (Nat.zero_lt_succ _) h512, lt_of_lt_of_le (Nat.zero_lt_succ _) h512, fun t ht => by
         simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at ht
         subst ht
-        exact ⟨lt_of_lt_of_le (by omega) h512, lt_of_lt_of_le (by omega) h512, lt_of_lt_of_le (by omega) h512⟩⟩) ?_ ?_
+        exact ⟨lt_of_lt_of_le (Nat.zero_lt_succ _) h512, lt_of_lt_of_le (Nat.zero_lt_succ _) h512, lt_of_lt_of_le (Nat.zero_lt_succ _) h512⟩⟩) ?_ ?_
     ?_ ?_ ?_ ?_ ?_ ?_ ?_
     (by simp only [v20D, List.filterMap_cons, List.filterMap_nil, DeclLine.key]; exact List.nodup_cons.mpr ⟨List.not_mem_nil, List.nodup_nil⟩)
     ?_ ?_ ?_
