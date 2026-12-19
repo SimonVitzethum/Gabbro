@@ -228,25 +228,46 @@ theorem r336_decls : DeclsWellFormed r336 := by
       (try simp only [Domain, Ctx, Lock]) <;> try omega) <;>
     (simp only [List.filterMap_nil, List.nodup_nil])
 
-/-- `r336` is a well-formed text. -/
-theorem r336_wellFormed : WellFormedText r336 := by
-  refine wellFormedText_printTextOf (ds := []) (fun d hd => by cases hd) r336_textOk
-    r336_ne r336_decls rfl ?_ ?_
-  · intro t ht
-    obtain ⟨s, hs, hst⟩ := ht
-    simp only [r336S, List.mem_cons, List.not_mem_nil, or_false] at hs
-    rcases hs with rfl
-    rcases hst with h | ⟨r, h⟩ <;>
-      simp only [p0Send, Stmt.send.injEq, reduceCtorEq] at h
-  · intro c l hl
-    cases hl
+/-- The line forms of `r336`: the one sending line. -/
+theorem r336_lineForms : lineForms r336 = [LineForm.atom p0Send] := by
+  show lineForms (printTextOf [] r336S) = [LineForm.atom p0Send]
+  rw [lineForms_printTextOf r336_textOk r336_ne]
+  simp only [List.map_nil, List.nil_append, r336S, List.map_cons, List.map_nil]
 
-/-- NV:336: a refused well-formed text whose elaboration is not closed. -/
+/-- `r336` is not well formed: its only body line's fall-through is the halt address, which
+    `lineReads` refuses. -/
+theorem r336_not_wellFormed : ¬ WellFormedText r336 := by
+  have hh : headerLen r336 = 0 := by
+    show headerLen (printTextOf [] r336S) = 0
+    rw [headerLen_printTextOf r336_textOk r336_ne]
+    rfl
+  intro hw
+  have hreads := hw.2.2.1 0 (LineForm.atom p0Send) (by rw [r336_lineForms])
+  rw [hh] at hreads
+  rcases hreads with h | h
+  · omega
+  · have hplaced : (placed r336)[1]? = none := by
+      show (placed (printTextOf [] r336S))[1]? = none
+      rw [List.getElem?_eq_none_iff, placed_length_printTextOf r336_textOk r336_ne]
+      simp only [r336S, List.length_cons, List.length_nil]
+    have hfalse : lineReads r336 (lineForms r336)
+        ((lineForms r336).map (LineForm.size (namedRegs r336) (tempBase r336))) 0
+        (LineForm.atom p0Send) = false := by
+      rw [r336_lineForms]
+      dsimp only [lineReads, lineFragment, fragSuccsOkFrom, p0Send, Stmt.relocate,
+        elaborateStmt, elaborateOperand, Instr.succs, Option.elim, LineForm.size, addrIn]
+      simp only [hplaced, Option.bind_none, Bool.and_true, Bool.false_and]
+    rw [hfalse] at h
+    cases h
+
+/-- NV:336: a refused text, refused only by the successor check of `lineReads` (every line past
+    its header parses to a form), whose elaboration is not closed. -/
 theorem k3m1_nv336 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts r336 = false) :
-    ∃ p, ¬ M.accepts p ∧ WellFormedText p ∧ ¬ Code.Closed (M.elaborate p) := by
+    ∃ p, ¬ M.accepts p ∧ ¬ WellFormedText p ∧ ¬ Code.Closed (M.elaborate p) ∧
+      ∀ f ∈ (lineForms p).drop (headerLen p), f ≠ .bad := by
   refine ⟨r336, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
-    r336_wellFormed, ?_⟩
+    r336_not_wellFormed, ?_, ?_⟩
   intro hclosed
   rw [hE] at hclosed
   have hinstr : (elaborateText r336).instr 0 = some (.send 0 0 0 0 false none) := by
@@ -259,5 +280,15 @@ theorem k3m1_nv336 {M : CodeModel} (hE : M.elaborate = elaborateText)
     elaborateText_instr_none_ge r336_textOk r336_ne (by
       simp only [List.length_nil, r336S, List.length_cons, List.length_nil]; omega)
   exact hsucc hnone
+  · intro f hf
+    have hh : headerLen r336 = 0 := by
+      show headerLen (printTextOf [] r336S) = 0
+      rw [headerLen_printTextOf r336_textOk r336_ne]
+      rfl
+    rw [hh, r336_lineForms] at hf
+    simp only [List.drop_zero, List.mem_singleton] at hf
+    subst hf
+    intro hbad
+    cases hbad
 
 end Gabbro.Core.Goal.M1.RefNamed
