@@ -222,9 +222,9 @@ theorem reading_sw_forward {decl : Decl} {hw : Hw} {s₀ : State} {run : Run} (d
   intro i j hsw
   rcases hsw with ⟨_, _, _, _, h2, e2, a2, d2, _, hj, _, _, _, hrf, _, hij⟩ | hh |
     ⟨c, c', d, e, hij, hi, hj, hctx, _⟩ |
-    ⟨c, c', hi, hj, hij⟩ | ⟨hlt, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, hij, _⟩ |
-    ⟨_, _, _, _, _, _, _, _, hij, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩
+    ⟨c, c', _shp, hi, hj, hij⟩ | ⟨hlt, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, hij, _⟩ |
+    ⟨_, _, _, _, _, _, _, _, _, hij, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ |
+    ⟨_, _, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩
   · exact hij
   · exact hh.1
   · exact hij
