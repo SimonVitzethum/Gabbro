@@ -100,18 +100,23 @@ theorem b_class0 {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false) 
           (hcInfo.1 (hout e.ctx)).2.1 hc0 (i, e) hmem (fun hcontra => hcr hcontra)
         exact absurd hs (hspawn s c₀ e.ctx d)
 
-/-- The phase of context `0` in a prefix of machine B at `p0`: at the send (`p0`), after the send
-    before its tick (`ps1`), after the tick before its touch (`ps2`), after the send's touch with
-    the jump outstanding (`pj1`), after the jump's tick (`pj2`). A crash resets to `p0`; answers,
-    transient runs, noise and write-backs do not change the phase. -/
+/-- The phase of context `0` in a prefix of machine B at `p0`: before the write (`p0`), the
+    write before its tick (`pc1`) and touch (`pc2`), at the send (`ps0`), after the send before
+    its tick (`ps1`) and touch (`ps2`), after the send's touch with the jump outstanding (`pj1`),
+    after the jump's tick (`pj2`). A crash resets to `p0`; answers, transient runs, noise and
+    write-backs do not change the phase. -/
 inductive BPhaseL where
-  | p0 | ps1 | ps2 | pj1 | pj2
+  | p0 | ps1 | ps2 | pj1 | pj2 | pc1 | pc2 | ps0
 
 /-- One step of the list phase: a crash resets, the send of context `0` starts the sending
     instruction, its tick (not reading) and touch advance it, and the silent jump's tick and touch
     close it; every other event leaves the phase. -/
 def phaseStep : BPhaseL → Ev → BPhaseL
   | _, .crash => .p0
+  | .p0, .tick c _ false => if c = 0 then .pc1 else .p0
+  | .pc1, .touch c _ _ => if c = 0 then .pc2 else .pc1
+  | .pc2, .touch c _ _ => if c = 0 then .ps0 else .pc2
+  | .ps0, .send c _ _ _ _ => if c = 0 then .ps1 else .ps0
   | .p0, .send c _ _ _ _ => if c = 0 then .ps1 else .p0
   | .ps1, .tick c _ false => if c = 0 then .ps2 else .ps1
   | .ps2, .touch c _ _ => if c = 0 then .pj1 else .ps2
@@ -145,6 +150,19 @@ theorem phaseStep_stay (φ : BPhaseL) {c : Nat} {m : Message} {pc n cell w : Nat
 theorem phaseStep_send_p0 {ch : Nat} {m : Message} {rel : Bool} {auth : Option Nat} :
     phaseStep .p0 (.send 0 m ch rel auth) = .ps1 := rfl
 
+/-- The tick of context `0` at phase `p0` is the write's tick: it advances to `pc1`. -/
+theorem phaseStep_tick_p0 {d : Nat} : phaseStep .p0 (.tick 0 d false) = .pc1 := rfl
+
+/-- The touch of context `0` after the write's tick advances `pc1` to `pc2`. -/
+theorem phaseStep_touch_pc1 {cell w : Nat} : phaseStep .pc1 (.touch 0 cell w) = .pc2 := rfl
+
+/-- The touch of context `0` after the write's touch stands at the send (`ps0`). -/
+theorem phaseStep_touch_pc2 {cell w : Nat} : phaseStep .pc2 (.touch 0 cell w) = .ps0 := rfl
+
+/-- After the write's touch, the send of context `0` advances `ps0` to `ps1`. -/
+theorem phaseStep_send_ps0 {ch : Nat} {m : Message} {rel : Bool} {auth : Option Nat} :
+    phaseStep .ps0 (.send 0 m ch rel auth) = .ps1 := rfl
+
 /-- The tick of context `0` after the send advances `ps1` to `ps2` (the tick does not read). -/
 theorem phaseStep_tick_ps1 {d : Nat} : phaseStep .ps1 (.tick 0 d false) = .ps2 := rfl
 
@@ -169,10 +187,15 @@ def BCore (t : TCtl) : Prop :=
 def BPhaseOf (t : TCtl) : BPhaseL → Prop
   | .p0 => BCore t ∧ t.owed = none ∧ t.pc = 3
   | .ps1 => BCore t ∧ ∃ p, t.owed = some p ∧ p.ins = .send 0 0 0 0 false none ∧
-      p.ticked = false ∧ t.pc = 4
+      p.ticked = false ∧ t.pc = 5
   | .ps2 => BCore t ∧ ∃ p, t.owed = some p ∧ p.ins = .send 0 0 0 0 false none ∧
+      p.ticked = true ∧ t.pc = 5
+  | .pc1 => BCore t ∧ ∃ p, t.owed = some p ∧ p.ins = .const 0 0 ∧
+      p.ticked = false ∧ t.pc = 4
+  | .pc2 => BCore t ∧ ∃ p, t.owed = some p ∧ p.ins = .const 0 0 ∧
       p.ticked = true ∧ t.pc = 4
-  | .pj1 => BCore t ∧ ((t.owed = none ∧ t.pc = 4) ∨
+  | .ps0 => BCore t ∧ t.owed = none ∧ t.pc = 4
+  | .pj1 => BCore t ∧ ((t.owed = none ∧ t.pc = 5) ∨
       ∃ p, t.owed = some p ∧ p.ins = .jump 3 ∧ p.ticked = false ∧ t.pc = 3)
   | .pj2 => BCore t ∧ ∃ p, t.owed = some p ∧ p.ins = .jump 3 ∧ p.ticked = true ∧ t.pc = 3
 
@@ -196,14 +219,28 @@ theorem bPhaseOf_bInv {t : TCtl} {φ : BPhaseL} (h : BPhaseOf t φ) : BInv t := 
     obtain ⟨hcore, hrest⟩ := h
     obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8⟩ := hcore
     rcases hrest with ⟨hown, hpc⟩ | ⟨p, hp, hins, htk, hpc⟩
-    · exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, Or.inl ⟨hown, Or.inr hpc⟩⟩
+    · exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, Or.inl ⟨hown, Or.inr (Or.inr hpc)⟩⟩
     · exact ⟨h1, h2, h3, h4, h5, h6, h7, h8,
         Or.inr (Or.inr (Or.inr (Or.inl ⟨p, hp, hins, htk, hpc⟩)))⟩
   | pj2 =>
     obtain ⟨hcore, p, hp, hins, htk, hpc⟩ := h
     obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8⟩ := hcore
     exact ⟨h1, h2, h3, h4, h5, h6, h7, h8,
-      Or.inr (Or.inr (Or.inr (Or.inr ⟨p, hp, hins, htk, hpc⟩)))⟩
+      Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨p, hp, hins, htk, hpc⟩))))⟩
+  | pc1 =>
+    obtain ⟨hcore, p, hp, hins, htk, hpc⟩ := h
+    obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8⟩ := hcore
+    exact ⟨h1, h2, h3, h4, h5, h6, h7, h8,
+      Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨p, hp, hins, htk, hpc⟩)))))⟩
+  | pc2 =>
+    obtain ⟨hcore, p, hp, hins, htk, hpc⟩ := h
+    obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8⟩ := hcore
+    exact ⟨h1, h2, h3, h4, h5, h6, h7, h8,
+      Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨p, hp, hins, htk, hpc⟩)))))⟩
+  | ps0 =>
+    obtain ⟨hcore, hown, hpc⟩ := h
+    obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8⟩ := hcore
+    exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, Or.inl ⟨hown, Or.inr (Or.inl hpc)⟩⟩
 
 /-- The starting control of a context at `p0` stands in phase `p0`. -/
 theorem bPhaseOf_init (c : Ctx) : BPhaseOf (TCtl.init (M0.code p0) c) .p0 := by
