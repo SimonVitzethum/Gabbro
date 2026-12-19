@@ -170,7 +170,7 @@ theorem executionOf_recvMap {M : CodeModel} {p : String} {head lbl ch : Nat} {ql
     (hout : ∀ c, (M.decl p).outside c = false)
     (hlabel : ∀ q, labelOfText p q = qlab q) {h : Hw} (hcpu : h.cpuFaults = false)
     {x : Execution} (hx : M.execsB p h x) :
-    ExecutionOf (M.code p) h (M.decl p).outside (M.decl p).device (M.initDom p) (recvMap φ x) := by
+    ExecutionOf (M.code p) h (M.decl p).outside (M.decl p).device (M.decl p).clearance (M.initDom p) (recvMap φ x) := by
   have hform : ∀ i e, x.event i = some e → f1BEventForm head lbl ch qlab e :=
     f1_b_class hInstr hentry hout hlabel hcpu hx
   obtain ⟨hwf, hdom0, hrun, hfault, hcrashx, hmca, hnoise, hwb, hdrain, hdevW, hctxs, hhand⟩ := hx.1
