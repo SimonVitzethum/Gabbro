@@ -208,11 +208,11 @@ theorem r433_hwOkS_exists {M : CodeModel} (hE : M.elaborate = elaborateText)
     rw [hpage]
   · have hi5 : i < 5 := by
       by_contra hcon
-      rw [hcode5 i (le_of_not_lt hcon)] at hi
+      rw [hcode5 i (Nat.le_of_not_lt hcon)] at hi
       cases hi
     have hj5 : j < 5 := by
       by_contra hcon
-      rw [hcode5 j (le_of_not_lt hcon)] at hj
+      rw [hcode5 j (Nat.le_of_not_lt hcon)] at hj
       cases hj
     show i % 2 ^ 32 < j % 2 ^ 32
     rw [Nat.mod_eq_of_lt (Nat.lt_of_lt_of_le hi5 (Nat.le_of_ble_eq_true rfl)),
