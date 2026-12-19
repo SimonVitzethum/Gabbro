@@ -154,7 +154,7 @@ theorem sess_execsB_append {M : CodeModel} {txt : String} (F : SessFacts M txt)
         some (Ev.preempt c₀ c hs shp) → ∀ p ∈ l, j < p.1 →
       (∃ m, p.2 = .recv c m) ∨ p.2 = .crash ∨ ∃ k, j < k ∧ k < p.1 ∧
         (Execution.ofList (evList y ++ tail) dom0 none).event k = some .crash := by
-    intro c j c₀ hs l hj
+    intro c j c₀ hs l shp hj
     exact (sessB_not_preempt (hformsZ _ (List.mem_of_getElem? hj)) rfl).elim
   have hpre2 : ∀ (c : Ctx) (j : Nat) (c₀ : Ctx) (hs : List Handle) (l : List (Nat × Ev)) shp,
       (Execution.ofList (evList y ++ tail) (M.initDom txt) none).event j =
@@ -163,7 +163,7 @@ theorem sess_execsB_append {M : CodeModel} {txt : String} (F : SessFacts M txt)
       (∃ m, p.2 = .recv c m) ∨ p.2 = .crash ∨ (∃ cell w, p.2 = .touch c cell w) ∨
         (∃ pc n cell w sc ds, p.2 = .spec c pc n cell w sc ds) ∨
         ∃ pc r v hh, p.2 = .glitch c pc r v hh :=
-    fun c j c₀ hs l hj => (sessB_not_preempt (hformsZ _ (List.mem_of_getElem? hj)) rfl).elim
+    fun c j c₀ hs l shp hj => (sessB_not_preempt (hformsZ _ (List.mem_of_getElem? hj)) rfl).elim
   have hCrashZ : ∀ i, (Execution.ofList (evList y ++ tail) (M.initDom txt) none).event i =
         some .crash → h.crashes = true := by
     intro i hi

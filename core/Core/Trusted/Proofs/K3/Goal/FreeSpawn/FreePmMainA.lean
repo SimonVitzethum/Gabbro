@@ -60,7 +60,7 @@ theorem k3m1_preempt_aGuaranteesFree {M : CodeModel} (hE : M.elaborate = elabora
       obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hpend⟩ := hu.1
       obtain ⟨-, hev, -⟩ := cstep_pm_class_free hf hc hu hstep
       rcases hev with (⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ |
-        ⟨d, cell, w, rfl, -, -⟩ | ⟨d, cell, w, rfl, -, -, -⟩ | ⟨d, cell, w, rfl, -⟩ |
+        ⟨d, cell, w, rfl, -, -⟩ | ⟨d, cell, w, shp, rfl, -, -, -⟩ | ⟨d, cell, w, shp, rfl, -⟩ |
         ⟨q, d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ |
         ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩) <;>
         simp only [CEv.emit, Option.toList_some, Option.toList_none, List.cons_append,
@@ -231,7 +231,7 @@ theorem k3m1_preempt_aGuaranteesFree {M : CodeModel} (hE : M.elaborate = elabora
           change (Decl.ofText p_preempt).holdLimit l = some lim at hlim
           rw [hhold l] at hlim
           cases hlim
-        · intro c d hsw
+        · intro c d _shp hsw
           exact absurd hsw (pm_allowed_ne_free_switchDomain hr))
     · exact pm_allSteps_allowed_free hallowed (by
         intro s r hr
