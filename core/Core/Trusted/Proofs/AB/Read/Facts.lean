@@ -322,14 +322,21 @@ theorem reaches_origin {code : Code} {decl : Decl} {hw : Hw} {u₀ u : CSys} {es
         hall⟩⟩
 
 /-- A property every step keeps holds after every list of steps. -/
-theorem foldl_keeps {Q : State → Prop} (hQ : ∀ s r, Q s → Q (Step.apply s r)) (rest : Run) (t : State)
+theorem foldl_keeps {Q : State → Prop}
+    (hQ : ∀ s r, (∀ snap : Snap, r ≠ .restore snap) → Q s → Q (Step.apply s r))
+    (rest : Run) (hres : ∀ snap : Snap, .restore snap ∉ rest) (t : State)
     (ht : Q t) : Q (List.foldl Step.apply t rest) := by
   induction rest generalizing t with
   | nil => exact ht
-  | cons r rest ih => exact ih (Step.apply t r) (hQ t r ht)
+  | cons r rest ih =>
+    exact ih (fun snap hmem => hres snap (List.mem_cons_of_mem r hmem)) (Step.apply t r)
+      (hQ t r (fun snap heq => hres snap (heq ▸ List.mem_cons_self)) ht)
 
 /-- A property every step keeps holds after every longer prefix of a run. -/
-theorem after_take_mono {Q : State → Prop} (hQ : ∀ s r, Q s → Q (Step.apply s r)) (s : State) (run : Run)
+theorem after_take_mono {Q : State → Prop}
+    (hQ : ∀ s r, (∀ snap : Snap, r ≠ .restore snap) → Q s → Q (Step.apply s r))
+    (s : State) (run : Run)
+    (hres : ∀ snap : Snap, .restore snap ∉ run)
     {i j : Nat} (hij : i ≤ j) (hi : Q (s.after (run.take i))) : Q (s.after (run.take j)) := by
   have hsplit : run.take j = run.take i ++ (run.take j).drop i := by
     have h := (List.take_append_drop i (run.take j)).symm
@@ -338,6 +345,6 @@ theorem after_take_mono {Q : State → Prop} (hQ : ∀ s r, Q s → Q (Step.appl
   rw [hsplit]
   show Q (List.foldl Step.apply s (run.take i ++ (run.take j).drop i))
   rw [List.foldl_append]
-  exact foldl_keeps hQ _ _ hi
+  exact foldl_keeps hQ _ (fun snap hmem => hres snap (List.mem_of_mem_drop i hmem)) _ hi
 
 end Gabbro.Core.AB

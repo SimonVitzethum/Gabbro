@@ -277,7 +277,7 @@ theorem emitCtx_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
   cl := fun _ _ hc hg hst => cellLabel_agrees (Nat.le_of_lt hτ) dom hc hg hst
   dom := domainAt_of h.origin h.guar.confinement h.guar.outsideCleared h.guar.faithful (not_mem_restore_of_cryptoHygienic h.guar.cryptoHygienic) he hctx hhw hst
   hb := h.hb
-  fresh := reading_freshGen (State.empty dom dR) run dom
+  fresh := reading_freshGen (State.empty dom dR) run dom (not_mem_restore_of_cryptoHygienic h.guar.cryptoHygienic)
   cov := (vis_run dom run h.guar.memorySafe (not_mem_restore_of_cryptoHygienic h.guar.cryptoHygienic) (not_mem_undWrite_of_memorySafe h.guar.memorySafe) τ (Nat.le_of_lt hτ)).2
   here := by rw [he]; rfl
   take := by
