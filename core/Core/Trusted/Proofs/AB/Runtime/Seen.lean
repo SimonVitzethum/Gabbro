@@ -34,7 +34,7 @@ theorem after_durRegion (s : State) (run : Run)
   | nil => rfl
   | cons r rest ih =>
     show ((Step.apply s r).after rest).durRegion = s.durRegion
-    rw [ih (fun snap hmem => hr snap (List.mem_cons_of_mem r hmem))]
+    rw [ih (Step.apply s r) (fun snap hmem => hr snap (List.mem_cons_of_mem r hmem))]
     exact apply_durRegion (fun snap heq => hr snap (heq ▸ List.mem_cons_self r rest))
 
 theorem empty_after_durRegion (d : Ctx → Domain) (dur : Option (Nat × Nat)) (run : Run)

@@ -428,7 +428,9 @@ theorem apply_canon_b2a {s s' : State} (h : coreEquivState s s') {t : Step}
                   | (apply List.Perm.filter <;> assumption) | (simp only [← hcells, hdevCache, hdevPending]; split <;> split <;> simp only [hdevCache, hdevPending, ↓reduceIte]) | (simp_all only [hshapeLab, hdevPending, hdevCache, ← hcells, ↓reduceIte, eq_self_iff_true])))
 
 
-theorem apply_canon_b2b {s s' : State} (h : coreEquivState s s') {t : Step}
+/-- The generic remaining-constructors case of `apply_canon_b2b`, factored out for its
+    heartbeat budget. -/
+theorem apply_canon_b2b_generic {s s' : State} (h : coreEquivState s s') {t : Step}
     (hh : halfA t = false) (hq : quarterB t = false) (hnorm : Step.untimed t = t) :
     coreEquivState (t.apply s) (t.apply s') := by
   have hcore := h
@@ -441,19 +443,7 @@ theorem apply_canon_b2b {s s' : State} (h : coreEquivState s s') {t : Step}
     fun c base size label kind exec => by
       cases h1 : s.durRegion <;> cases h2 : s.cells base <;>
         simp only [State.keeps, h1, h2, ← hdurRegion, ← hcells, ← hdom]
-  cases t with
-  | devWrite c via ev =>
-    show coreEquivState ((Step.devWrite c via ev).apply s) ((Step.devWrite c via ev).apply s')
-    exact apply_devWrite_coreEquiv hcore
-  | drainDev l =>
-    show coreEquivState ((Step.drainDev l).apply s) ((Step.drainDev l).apply s')
-    exact apply_drainDev_coreEquiv hcore
-  | flushDev c loc gen =>
-    show coreEquivState ((Step.flushDev c loc gen).apply s) ((Step.flushDev c loc gen).apply s')
-    exact apply_flushDev_coreEquiv hcore
-  | undWrite l v => exact coreEquivState_undWrite hcore l v
-  | restore snap => exact coreEquivState_restore hcore snap
-  | _ =>
+  cases t <;>
     first
       | (dsimp only [quarterB] at hq; exact ((by decide : ¬(true = false)) hq).elim)
       | (apply apply_access_coreEquiv hcore <;> rfl)
@@ -499,6 +489,33 @@ theorem apply_canon_b2b {s s' : State} (h : coreEquivState s s') {t : Step}
                       | (simp only [← hword, ← hcells]; exact List.Perm.refl _))
                   | ((try simp only [← hword, ← hdom, ← hcells]); apply List.Perm.cons <;> first | rfl | exact List.Perm.refl _ | assumption)
                   | (apply List.Perm.filter <;> assumption) | (simp only [← hcells, hdevCache, hdevPending]; split <;> split <;> simp only [hdevCache, hdevPending, ↓reduceIte]) | (simp_all only [hshapeLab, hdevPending, hdevCache, ← hcells, ↓reduceIte, eq_self_iff_true])))
+
+theorem apply_canon_b2b {s s' : State} (h : coreEquivState s s') {t : Step}
+    (hh : halfA t = false) (hq : quarterB t = false) (hnorm : Step.untimed t = t) :
+    coreEquivState (t.apply s) (t.apply s') := by
+  have hcore := h
+  obtain ⟨hcells, hword, hdurable, hheld, hdom, hstartDom, hended, hstarted, helapsed, harchElapsed, hlocks,
+    hlockRank, hacquiredAt, hacquiredDom, hnextTicket, hserving, hticket, hdurRegion, hcreator,
+    hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, hevents, hnonces,
+    hkeysUsed, hkeysOnce, hwritten, hdirty, hsecret, hbypass, hsince, hrevoked, hshared, hforced, hshapeLab, hdevPending, hdevCache⟩ := h
+  have hkeeps : ∀ (c : Ctx) (base size : Nat) (label : Label) (kind : Kind) (exec : Bool),
+      s.keeps c base size label kind exec = s'.keeps c base size label kind exec :=
+    fun c base size label kind exec => by
+      cases h1 : s.durRegion <;> cases h2 : s.cells base <;>
+        simp only [State.keeps, h1, h2, ← hdurRegion, ← hcells, ← hdom]
+  cases t with
+  | devWrite c via ev =>
+    show coreEquivState ((Step.devWrite c via ev).apply s) ((Step.devWrite c via ev).apply s')
+    exact apply_devWrite_coreEquiv hcore
+  | drainDev l =>
+    show coreEquivState ((Step.drainDev l).apply s) ((Step.drainDev l).apply s')
+    exact apply_drainDev_coreEquiv hcore
+  | flushDev c loc gen =>
+    show coreEquivState ((Step.flushDev c loc gen).apply s) ((Step.flushDev c loc gen).apply s')
+    exact apply_flushDev_coreEquiv hcore
+  | undWrite l v => exact coreEquivState_undWrite hcore l v
+  | restore snap => exact coreEquivState_restore hcore snap
+  | _ => exact apply_canon_b2b_generic hcore hh hq hnorm
 
 /-- Application congruence to the canonical form. -/
 theorem apply_canon {s s' : State} (h : coreEquivState s s') {t : Step}
