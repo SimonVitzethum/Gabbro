@@ -60,7 +60,6 @@ theorem k3_continues {h : Hw} (hrows : M0.rowsHold p0 h) (hcpu : h.cpuFaults = f
       simp only [List.mem_cons, List.mem_singleton, or_false, Option.some.injEq,
         CEv.env.injEq, CEv.act.injEq, reduceCtorEq] at hh
       rcases hh with hh | hh | hh <;> cases hh
-      rcases hh with hh | hh | hh <;> cases hh
     · intro l vv hh
       simp only [List.mem_cons, List.mem_singleton, or_false, Option.some.injEq,
         CEv.env.injEq, CEv.act.injEq, reduceCtorEq] at hh

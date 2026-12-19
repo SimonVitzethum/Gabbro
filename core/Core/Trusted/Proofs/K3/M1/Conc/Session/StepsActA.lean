@@ -66,8 +66,83 @@ theorem cstep_sess_act {M : CodeModel} {txt : String}
     exact hlabInv 0
   have hctlLabA : ((u.ctl 0).atJoin (M.code txt)).ctlLab = 0 := by
     simp only [Ctl.ctlLab, haj.2.2.2.2.2.2, List.foldl_nil]
-  obtain (⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩) :=
+  obtain (⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩) :=
     F.instrCases _ _ hinstr
+  · cases hexec
+    refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩,
+      Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h.dur (.const 0 0) (u.uarch (h.timingCell (u.ref.dom 0)))
+        (ctlView (u.ctl 0) (.const 0 0)), h.timingCell (u.ref.dom 0),
+        h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.const 0 0)
+          (touchOf (u.ctl 0) ((((u.ctl 0).atJoin (M.code txt)).set 0 0
+            (((u.ctl 0).atJoin (M.code txt)).ctlLab)).next) (.const 0 0)), ?_, hpc⟩))),
+      allowed_emit_sess (u := u) ?_⟩
+    · exact sessRefInv_tick href _ _ false
+    · refine Or.inr (Or.inl ?_)
+      show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 5
+      rw [haj.1, hpc]
+    · intro c hcne
+      simp only [upd, hcne, ↓reduceIte]
+      exact hpcOther c hcne
+    · refine ⟨fun r hr => by
+        by_cases hr0 : r = 0
+        · subst hr0
+          show upd ((u.ctl 0).atJoin (M.code txt)).reg 0 (0 % 2 ^ 64) 0 = 0
+          rw [updAtSelf]
+        · show upd ((u.ctl 0).atJoin (M.code txt)).reg 0 (0 % 2 ^ 64) r = 0
+          rw [updAtOther _ _ hr0, hregA r]
+          exact hregInv r hr,
+        by
+          show upd ((u.ctl 0).atJoin (M.code txt)).reg 0 (0 % 2 ^ 64) 2 < 2 ^ 64
+          rw [updAtOther _ _ (show ¬ ((2 : Reg) = 0) by omega), hregA 2]
+          exact hreg2Inv,
+        fun r => by
+          by_cases hr0 : r = 0
+          · subst hr0
+            show upd ((u.ctl 0).atJoin (M.code txt)).lab 0
+                (((u.ctl 0).atJoin (M.code txt)).ctlLab) 0 = 0
+            rw [updAtSelf, hctlLabA]
+          · show upd ((u.ctl 0).atJoin (M.code txt)).lab 0
+                (((u.ctl 0).atJoin (M.code txt)).ctlLab) r = 0
+            rw [updAtOther _ _ hr0, hlabA r]
+            exact hlabInv r,
+        fun r => by
+          by_cases hr0 : r = 0
+          · subst hr0
+            show upd ((u.ctl 0).atJoin (M.code txt)).rel 0 false 0 = false
+            rw [updAtSelf]
+          · show upd ((u.ctl 0).atJoin (M.code txt)).rel 0 false r = false
+            rw [updAtOther _ _ hr0, hrelA r]
+            exact hrelInv r,
+        fun r => by
+          show ((u.ctl 0).atJoin (M.code txt)).cap r = noCap
+          rw [haj.2.2.2.2.1 r]; exact hcapInv r,
+        fun r => hcapLabInv r, fun r => hmsgLabInv r, haj.2.2.2.2.2.2,
+        fun r hr => by
+          show ((u.ctl 0).atJoin (M.code txt)).msg r = none
+          rw [hmsgA r]; exact hmsgInv r hr,
+        fun m hm => hmsg1Inv m (by rw [← hmsgA 1]; exact hm),
+        fun r hr => htakenInv r hr⟩
+    · intro hbad
+      change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 4 at hbad
+      rw [haj.1, hpc] at hbad
+      omega
+    · intro hle
+      exact absurd hle (by omega)
+    · exact htakenLe
+    · exact hmsgMem
+    · intro hbad
+      rcases hbad with hbad | hbad
+      · change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 9 at hbad
+        rw [haj.1, hpc] at hbad
+        omega
+    · simp only [visibleTo, Instr.readsArrival]
+    · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h.dur (.const 0 0)
+        (u.uarch (h.timingCell (u.ref.dom 0)))
+        (ctlView (u.ctl 0) (.const 0 0)), h.timingCell (u.ref.dom 0),
+        h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.const 0 0)
+          (touchOf (u.ctl 0) ((((u.ctl 0).atJoin (M.code txt)).set 0 0
+            (((u.ctl 0).atJoin (M.code txt)).ctlLab)).next) (.const 0 0)), ?_, hpc⟩)))
+      simp only [visibleTo, Instr.readsArrival]
   · cases hexec
     refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩,
       Or.inl ⟨h.dur (.ask 0) (u.uarch (h.timingCell (u.ref.dom 0)))
@@ -78,8 +153,8 @@ theorem cstep_sess_act {M : CodeModel} {txt : String}
     · rw [hregA0]
       exact sessRefInv_tick (sessRefInv_ask href
         ⟨(hbaseCorr hpc).2.1, (hbaseCorr hpc).1⟩) _ _ false
-    · refine Or.inr (Or.inl ?_)
-      show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 5
+    · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ?_))))
+      show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 9
       rw [haj.1, hpc]
     · intro c hcne
       simp only [upd, hcne, ↓reduceIte]
@@ -116,10 +191,10 @@ theorem cstep_sess_act {M : CodeModel} {txt : String}
     · exact hmsgMem
     · intro hbad
       rcases hbad with hbad | hbad
-      · change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 7 at hbad
+      · change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 8 at hbad
         rw [haj.1, hpc] at hbad
         omega
-      · change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 8 at hbad
+      · change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 9 at hbad
         rw [haj.1, hpc] at hbad
         omega
     · simp only [hregA0, visibleTo, Instr.readsArrival]
@@ -213,7 +288,7 @@ theorem cstep_sess_act {M : CodeModel} {txt : String}
       rw [haj.1, hpc] at hbad
       omega
     · intro hle
-      have hle2 : 5 ≤ ((u.ctl 0).atJoin (M.code txt)).pc + 1 := hle
+      have hle2 : 6 ≤ ((u.ctl 0).atJoin (M.code txt)).pc + 1 := hle
       rw [haj.1] at hle2
       exact haftInv (by omega)
     · show u.ref.received.length ≤ u.ref.received.length
@@ -225,10 +300,10 @@ theorem cstep_sess_act {M : CodeModel} {txt : String}
       exact (hnew m hm2).2.2.2
     · intro hbad
       rcases hbad with hbad | hbad
-      · change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 7 at hbad
+      · change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 8 at hbad
         rw [haj.1, hpc] at hbad
         omega
-      · change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 8 at hbad
+      · change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 9 at hbad
         rw [haj.1, hpc] at hbad
         omega
     · simp only [visibleTo, Instr.readsArrival]
@@ -316,7 +391,7 @@ theorem cstep_sess_act {M : CodeModel} {txt : String}
       rw [haj.1, hpc] at hbad
       omega
     · intro hle
-      have hle2 : 5 ≤ ((u.ctl 0).atJoin (M.code txt)).pc + 1 := hle
+      have hle2 : 6 ≤ ((u.ctl 0).atJoin (M.code txt)).pc + 1 := hle
       rw [haj.1] at hle2
       exact haftInv (by omega)
     · exact htakenLe
@@ -376,7 +451,7 @@ theorem cstep_sess_act {M : CodeModel} {txt : String}
       rw [haj.1, hpc] at hbad
       omega
     · intro hle
-      have hle2 : 5 ≤ ((u.ctl 0).atJoin (M.code txt)).pc + 1 := hle
+      have hle2 : 6 ≤ ((u.ctl 0).atJoin (M.code txt)).pc + 1 := hle
       rw [haj.1] at hle2
       exact haftInv (by omega)
     · exact htakenLe
@@ -400,12 +475,12 @@ theorem cstep_sess_act {M : CodeModel} {txt : String}
       simp only [hregA0, hlabA0, hlabA2, hrelA2, hctlLabA, Bool.false_and, Bool.false_eq_true,
         authMsg, ↓reduceIte, joinLabel_zero_zero, hregA 2, visibleTo, Instr.readsArrival]
   · cases hexec
-    set d := h.dur (.jump 5) (u.uarch (h.timingCell (u.ref.dom 0)))
-      (ctlView (u.ctl 0) (.jump 5)) with hd
+    set d := h.dur (.jump 6) (u.uarch (h.timingCell (u.ref.dom 0)))
+      (ctlView (u.ctl 0) (.jump 6)) with hd
     set cell := h.timingCell (u.ref.dom 0) with hcell
-    set w := h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.jump 5)
-      (touchOf (u.ctl 0) ({ ((u.ctl 0).atJoin (M.code txt)) with pc := 5 })
-        (.jump 5)) with hw
+    set w := h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.jump 6)
+      (touchOf (u.ctl 0) ({ ((u.ctl 0).atJoin (M.code txt)) with pc := 6 })
+        (.jump 6)) with hw
     refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩,
       Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, cell, w, ?_, hpc⟩)))),
       allowed_emit_sess (u := u) ?_⟩
@@ -417,7 +492,7 @@ theorem cstep_sess_act {M : CodeModel} {txt : String}
       exact hpcOther c hcne
     · exact sessCtlInv_atJoin hctlInvFull (M.code txt)
     · intro hbad
-      change (5 : Nat) = 4 at hbad
+      change (6 : Nat) = 4 at hbad
       omega
     · intro hle
       exact haftInv (by omega)
@@ -425,9 +500,9 @@ theorem cstep_sess_act {M : CodeModel} {txt : String}
     · exact hmsgMem
     · intro hbad
       rcases hbad with hbad | hbad
-      · change (5 : Nat) = 7 at hbad
+      · change (6 : Nat) = 8 at hbad
         omega
-      · change (5 : Nat) = 8 at hbad
+      · change (6 : Nat) = 9 at hbad
         omega
     · simp only [visibleTo, Instr.readsArrival]
     · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, cell, w, ?_, hpc⟩))))
