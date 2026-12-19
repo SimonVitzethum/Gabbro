@@ -284,6 +284,11 @@ theorem uniqCrash : ∀ i, occursEvs[i]? = some .crash → i = 0 := by
   have hb := occursEvLt i _ h
   interval_cases i <;> cases h <;> rfl
 
+theorem uniqResetDev : ∀ i d, occursEvs[i]? = some (.resetDev d) → False := by
+  intro i d h
+  have hb := occursEvLt i _ h
+  interval_cases i <;> cases h
+
 theorem uniqPreempt : ∀ (i : Nat) (c c' : Ctx) (hs : List Handle), occursEvs[i]? = some (Ev.preempt c c' hs) →
     i = 55 ∧ c = 0 ∧ c' = 1 ∧ hs = [] := by
   intro i c c' hs h
