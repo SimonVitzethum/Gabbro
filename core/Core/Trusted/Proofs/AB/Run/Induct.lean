@@ -222,10 +222,13 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
           rw [← Option.some.inj he']
           exact not_mine_hw rfl rfl
         | undReg o pc r v cap npc =>
-          refine simInv_other (fun e' he' => ?_) rfl rfl hinv
-          rw [he] at he'
-          rw [← Option.some.inj he']
-          exact not_mine_hw rfl rfl
+          by_cases hoc : o = c
+          · subst hoc
+            exact absurd rfl (by decide : ¬ (o = o))
+          · refine simInv_other (fun e' he' => ?_) rfl rfl hinv
+            rw [he] at he'
+            rw [← Option.some.inj he']
+            exact not_mine hoc rfl
         | copyOut l =>
           refine simInv_other (fun e' he' => ?_) rfl rfl hinv
           rw [he] at he'
