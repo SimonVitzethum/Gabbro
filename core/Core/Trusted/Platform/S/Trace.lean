@@ -181,16 +181,16 @@ def STrace.endsEnd (tr : STrace) (s : SState) (i k : Nat) : Prop :=
     (st.threads k).map Thread.done = some false ∧ i + 1 = tr.length ∧
     (s.threads k).map Thread.done = some true)
 
-/-- The step at `i` signals thread `j` to stop: the first stop call of another thread in this
-    start that names it while it runs (a repeated stop of an already signalled thread is
-    coalesced and signals nothing new, `SState.stopped`). The thread stands still only later,
-    at its `stopNow` step (`STrace.stopEnds`). -/
+/-- The step at `i` signals thread `j` to stop: the stop call of another thread that names it
+    while it runs and is not yet under a pending stop (`SState.stopped`: the state `s` bound in
+    `tr[i]?` is the state before step `i`, as `STrace.threadAt` reads it; a repeated stop of an
+    already signalled thread — or a stop naming a thread that does not exist or has ended —
+    signals nothing new and is no `stops` step, exactly as the machine queues no pair for it in
+    `callState` and `exchangesAll` emits no exchange). The thread stands still only later, at
+    its `stopNow` step (`STrace.stopEnds`). -/
 def STrace.stops (tr : STrace) (img : SImage) (i j : Nat) : Prop :=
   ∃ s k n args r ps t, tr[i]? = some (s, SEv.call k n args r ps) ∧ img.io.stops n = true ∧ args.getD 0 0 = j ∧
-    k ≠ j ∧ s.threads j = some t ∧ t.done = false ∧
-    ∀ i' s' k' n' args' r' ps', i' < i → ¬ CrashBetween tr i' i →
-      tr[i']? = some (s', SEv.call k' n' args' r' ps') → img.io.stops n' = true →
-      args'.getD 0 0 ≠ j
+    k ≠ j ∧ s.threads j = some t ∧ t.done = false ∧ j ∉ s.stopping.map Prod.fst
 
 /-- The step at `i` starts thread `t`: a system call after which the slot `t` holds a thread. -/
 def STrace.starts (tr : STrace) (i t : Nat) : Prop :=
@@ -251,7 +251,8 @@ def STrace.storesIn (tr : STrace) (img : SImage) (k a n : Nat) : Nat :=
 
 /-- The stores of thread `k` that reached memory in the steps `[a, n)`: by a drain step, and silently by a
     mapping call of `k` (its buffer and the answer's stores) and by a trap of `k` (its buffer). A stop of
-    `k` drains nothing by itself: its buffer reaches memory by drain steps after it stands still. -/
+    `k` drains nothing by itself: its buffer reaches memory by drain steps, before and after the
+    standstill. -/
 def STrace.drainsIn (tr : STrace) (img : SImage) (k a n : Nat) : Nat :=
   ((List.range (n - a)).map fun i => match tr[a + i]? with
     | some (_, .drain k' _) => if k' = k then 1 else 0
