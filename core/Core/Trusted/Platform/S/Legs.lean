@@ -196,7 +196,8 @@ def Disjoint : Prop :=
   ∀ i c c' b s l b' s' l', LiveAt tr img c i → LiveAt tr img c' i → Allocates tr img c b s l →
     Allocates tr img c' b' s' l' → b < b' + s' → b' < b + s → c = c'
 
-/-- Race freedom on S over every memory access (`STrace.touches`: instructions, system calls, drained buffered stores, outside parties):
+/-- Race freedom on S over every memory access (`STrace.touches`: instructions, system calls,
+    drained buffered stores, outside parties):
     two accesses by different actors to overlapping bytes, one of them writing, are ordered by happens-before
     unless both are atomic and either one is an outside party's (a device writes bytes of a word the program
     accesses atomically) or both are atomic accesses of the same word. -/
