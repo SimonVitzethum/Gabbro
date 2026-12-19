@@ -126,7 +126,6 @@ theorem viewOf_alloc_isSome (decl : Decl) (ch : Choice) :
     | noise cell w => rfl
     | glitch c pc r' v cap => rfl
     | clockJump c d => rfl
-    | clockJump c d => rfl
 
 /-- Counting allocations in a history and in its view agree. -/
 theorem countP_allocBase_viewOf (decl : Decl) : ∀ h : List Choice,
@@ -196,7 +195,7 @@ theorem noOutsideStep_idle (r : Step) :
     OutsideStep privacyDecl plainHw plainHw.confined plainHw.faults plainHw.crashes idleStart.ref r → False := by
   intro ho
   cases r <;> simp only [OutsideStep, privacyDecl, probDecl, plainHw, idleStart, Bool.false_eq_true, Bool.true_eq_false, Bool.false_or, Bool.or_false] at ho <;>
-    first | cases ho | cases ho.1 | cases ho.2
+    first | cases ho | cases ho.1 | cases ho.2 | (exact absurd ho.1 (by simp only [privacyDecl]))
 
 /-- A valid adversary from `idleStart` waits at every reached history. -/
 theorem wait_of_valid_idle (A : Adversary) (hA : A.Valid emptyCode privacyDecl plainHw idleStart)
@@ -230,7 +229,7 @@ theorem wait_of_valid_idle (A : Adversary) (hA : A.Valid emptyCode privacyDecl p
       | glitch _ _ _ hstart _ =>
         simp only [idleStart] at hstart
         cases hstart
-      | clockJump _ _ hdev =>
+      | clockJump hdev =>
         simp only [plainHw, List.foldl_append, List.foldl_cons, List.foldl_nil] at hdev
         exact absurd hdev (Nat.lt_irrefl _)
     · exact Prod.ext h1 h2

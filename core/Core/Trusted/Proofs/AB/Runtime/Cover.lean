@@ -273,7 +273,7 @@ theorem keepsAt_iff (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Nat}
                   decide (k' = kind)) = true at hf
                 rw [Bool.and_eq_true, Bool.and_eq_true, decide_eq_true_eq, decide_eq_true_eq,
                   decide_eq_true_eq, Prod.mk.injEq] at hf
-                refine ⟨c, b', _, gen, owner, label, kind, purpose, d, ly, shp, rfl, Or.inl (by rw [hx u (Nat.le_refl _), hu']),
+                refine ⟨c, b', _, gen, owner, label, kind, purpose, d, ly, shp, rfl, Or.inr ⟨content, by rw [hx u (Nat.le_refl _), hu']⟩,
                   a, c', s', g', o', l', k', p', d', y', shp', hau, Or.inl (by rw [hx a (by omega), ha]), hf.1.1, hf.1.2.1, hf.2,
                   fun a' c'' s'' g'' o'' l'' k'' p'' d'' y'' q'' h1 h2 => ⟨fun hev => ?_, fun content hev => ?_⟩⟩
                 · rw [hx a' (by omega)] at hev
@@ -325,13 +325,18 @@ theorem zeroes_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Nat
   have hx : (Execution.ofList R dom dR).event u = evs[u]? := hpre u hu
   have hnk : ¬ (Execution.ofList R dom dR).KeepsAt u := fun h' => by rw [(keepsAt_iff hpre hu).mp h'] at hk; cases hk
   cases he : evs[u]? with
-  | none => rw [he] at h; cases h
+  | none =>
+    unfold zeroesIn at h
+    rw [he] at h
+    cases h
   | some e =>
     rw [he] at h hx
     cases e with
     | allocFresh c base size gen o lb k p du ly shp content =>
       exact (hform c base size gen o lb k p du ly shp content he).elim
     | alloc c base size gen o lb k p du ly shp =>
+      unfold zeroesIn at h
+      rw [he] at h
       change (decide (base ≤ l) && decide (l < base + size)) = true at h
       rw [Bool.and_eq_true, decide_eq_true_eq, decide_eq_true_eq] at h
       exact Or.inl ⟨c, base, size, gen, o, lb, k, p, du, ly, shp, hx, h.1, h.2, hnk⟩
@@ -366,18 +371,46 @@ theorem covers_to_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfresh 
   | none => rw [hsz] at hs; cases hs
   | some sz =>
     obtain ⟨n, c, o, lb, k, p, du, shp, ly, hn⟩ := cellSizeIn_alloc evs hsz
-    have hnl : n < evs.length := (List.getElem?_eq_some_iff.mp hn).1
-    obtain ⟨m, size, owner, label, kind, purpose, ⟨c', dur, ly', q', hm⟩, h1, h2⟩ := hc
-    have hn' : (Execution.ofList R dom dR).event n = some (.alloc c h.base sz h.gen o lb k p du ly shp) := by
-      show R[n]? = _
-      rw [hpre n hnl, hn]
-    have hsize : size = sz := by
-      by_cases hmn : m = n
-      · subst hmn
-        rw [hm] at hn'
-        cases hn'
-        rfl
-      · exact (hfresh m n c' c h.base size sz h.gen owner o label lb kind k purpose p dur du ly' ly q' shp hmn hm hn').elim
+    obtain ⟨m, size, owner, label, kind, purpose, hcr, h1, h2⟩ := hc
+    have hsize : size = sz ∨ size = sz := Or.inl (by
+      rcases hn with hn | ⟨cv, hn⟩ <;> rcases hcr with ⟨c', dur, ly', q', hm⟩ | ⟨c', dur, ly', q', cv2, hm⟩
+      · have hn' : (Execution.ofList R dom dR).event n = some (.alloc c h.base sz h.gen o lb k p du ly shp) := by
+          show R[n]? = _
+          rw [hpre n (List.getElem?_eq_some_iff.mp hn).1, hn]
+        by_cases hmn : m = n
+        · subst hmn
+          rw [hm] at hn'
+          cases hn'
+          rfl
+        · exact (hfresh m n c' c h.base size sz h.gen owner o label lb kind k purpose p dur du ly' ly q' shp hmn hm hn').elim
+      · have hn' : (Execution.ofList R dom dR).event n = some (.allocFresh c h.base sz h.gen o lb k p du ly shp cv) := by
+          show R[n]? = _
+          rw [hpre n (List.getElem?_eq_some_iff.mp hn).1, hn]
+        by_cases hmn : m = n
+        · subst hmn
+          rw [hm] at hn'
+          cases hn'
+        · exact (reading_freshGenG (dR := dR) R dom m n c' c h.base size sz h.gen owner o label lb kind k purpose p dur du ly' ly q' shp
+            (fun _ => 0) cv hmn (Or.inl hm) (Or.inr ⟨cv, hn'⟩)).elim
+      · have hn' : (Execution.ofList R dom dR).event n = some (.alloc c h.base sz h.gen o lb k p du ly shp) := by
+          show R[n]? = _
+          rw [hpre n (List.getElem?_eq_some_iff.mp hn).1, hn]
+        by_cases hmn : m = n
+        · subst hmn
+          rw [hm] at hn'
+          cases hn'
+        · exact (reading_freshGenG (dR := dR) R dom m n c' c h.base size sz h.gen owner o label lb kind k purpose p dur du ly' ly q' shp
+            cv2 (fun _ => 0) hmn (Or.inr ⟨cv2, hm⟩) (Or.inl hn')).elim
+      · have hn' : (Execution.ofList R dom dR).event n = some (.allocFresh c h.base sz h.gen o lb k p du ly shp cv) := by
+          show R[n]? = _
+          rw [hpre n (List.getElem?_eq_some_iff.mp hn).1, hn]
+        by_cases hmn : m = n
+        · subst hmn
+          rw [hm] at hn'
+          exact (Ev.allocFresh.inj (Option.some.inj hn')).2.2.1.symm
+        · exact (reading_freshGenG (dR := dR) R dom m n c' c h.base size sz h.gen owner o label lb kind k purpose p dur du ly' ly q' shp
+            cv2 cv hmn (Or.inr ⟨cv2, hm⟩) (Or.inr ⟨cv, hn'⟩)).elim)
+    have hsize : size = sz := hsize.elim id id
     unfold coversIn
     rw [hsz, ← hsize]
     show (decide (h.base ≤ l) && decide (l < h.base + size)) = true
@@ -390,11 +423,13 @@ theorem zeroes_to_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfresh 
   have hx : (Execution.ofList R dom dR).event u = evs[u]? := hpre u hu
   rcases h with ⟨c, base, size, gen, o, lb, k, p, du, ly, shp, he, h1, h2, _⟩ | ⟨c, hh, he, hc⟩
   · rw [hx] at he
+    unfold zeroesIn
     rw [he]
     show (decide (base ≤ l) && decide (l < base + size)) = true
     rw [decide_eq_true h1, decide_eq_true h2]
     rfl
   · rw [hx] at he
+    unfold zeroesIn
     rw [he]
     exact covers_to_in hpre hfresh (hcov u c hh (Or.inl he)) hc
 
