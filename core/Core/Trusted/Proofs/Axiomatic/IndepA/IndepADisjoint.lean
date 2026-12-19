@@ -61,12 +61,14 @@ theorem runDisjoint_allocAt : ∀ a base size gen owner label kind purpose,
     runDisjoint.Created a base size gen owner label kind purpose →
     (a = 0 ∧ base = 0 ∧ gen = 0) ∨ (a = 1 ∧ base = 5 ∧ gen = 0) := by
   intro a base size gen owner label kind purpose hcr
-  obtain ⟨c, dur, _, _, hev⟩ := hcr
-  rcases runDisjoint_event a _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩
+  rcases hcr with ⟨c, dur, _, _, hev⟩ | ⟨c, dur, _, _, _, hev⟩ <;>
+    rcases runDisjoint_event a _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩
   · cases heq
     exact Or.inl (And.intro rfl (And.intro rfl rfl))
   · cases heq
     exact Or.inr (And.intro rfl (And.intro rfl rfl))
+  · cases heq
+  · cases heq
 
 /-- Synchronisation of the run goes forward (there is none). -/
 theorem runDisjoint_sw : ∀ i j, Sw runDisjoint i j → i < j := by
@@ -122,8 +124,8 @@ theorem runDisjoint_temporal : Temporal runDisjoint := by
 
 theorem runDisjoint_not_disjoint : ¬ Disjoint runDisjoint := by
   intro h
-  have ha0 : runDisjoint.Created 0 0 10 0 0 0 CellKind.data 0 := ⟨0, 0, _, _, rfl⟩
-  have ha1 : runDisjoint.Created 1 5 10 0 0 0 CellKind.data 0 := ⟨0, 0, _, _, rfl⟩
+  have ha0 : runDisjoint.Created 0 0 10 0 0 0 CellKind.data 0 := Or.inl ⟨0, 0, _, _, rfl⟩
+  have ha1 : runDisjoint.Created 1 5 10 0 0 0 CellKind.data 0 := Or.inl ⟨0, 0, _, _, rfl⟩
   have hdisj := h.2 0 1 0 10 0 0 0 CellKind.data 0 5 10 0 0 0 CellKind.data 0 ha0 ha1
     (by omega) (by omega) (by omega)
   obtain ⟨_, _, hdisj⟩ := hdisj

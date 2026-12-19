@@ -166,7 +166,6 @@ theorem erasesOrdered_of (h : noClash eraseClash evs = true) (h2 : noClash touch
               simp only [decide_eq_false hcx, Bool.not_false, Bool.true_and]
               exact List.any_eq_true.mpr ⟨_, hmem, hmatch⟩
             rw [hc] at hcl
-            cases hcl
       have hofe : e.ofHw = false := ofHw_of_touch htouch
       rcases Nat.lt_or_gt_of_ne hne with hlt | hgt
       · exact Or.inl (Hb.po ⟨hlt, e, _, hi, hj, hctx, hofe, rfl⟩)

@@ -474,7 +474,8 @@ theorem faults_to_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Nat
     (h : (Execution.ofList R dom dR).Faults u l v) : faultsIn evs l u = true := by
   have hx : (Execution.ofList R dom dR).event u = evs[u]? := hpre u hu
   have hf : evs[u]? = some (.fault l v) := by rw [← hx]; exact h
-  simp only [faultsIn, hf, decide_eq_true rfl]
+  simp only [faultsIn, hf]
+  exact decide_eq_true rfl
 
 /-- An event that creates no cell creates no durable cell again. -/
 theorem keepsIn_none_of {evs : List Ev} {u : Nat} (h : allocExtent evs[u]? = none) : keepsIn dR evs u = false := by
@@ -572,9 +573,8 @@ theorem updates_to_upd (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfres
       refine ⟨?_, by rw [Bool.not_eq_true']; exact keepsIn_none_of (by rw [hf']; rfl)⟩
       rw [Bool.or_eq_true]
       left
-      rw [hf']
-      show (zeroesIn evs l u || decide (l = l)) = true
-      rw [decide_eq_true rfl, Bool.or_true]
+      simp only [updatesIn, hf', setsIn, zeroesIn, faultsIn, Bool.false_or]
+      exact decide_eq_true rfl
 
 /-- An update of B is one the reading counts. -/
 theorem updates_to_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfresh : FreshGen (Execution.ofList R dom dR))
@@ -642,7 +642,7 @@ theorem updates_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Na
                 ⟨fun hev => (hno a' h1 h2).1 ((hpre a' (by omega)).trans hev),
                  fun content hev => (hno a' h1 h2).2 content ((hpre a' (by omega)).trans hev)⟩⟩)))
       | _ =>
-        simp only [updatesIn, he, setsIn, zeroesIn, faultsIn, Bool.or_false] at hup
+        simp only [updatesIn, he, setsIn, faultsIn, Bool.or_false] at hup
         exact Or.inr (Or.inl (zeroes_of_in hpre hu (fun c base size gen o lb k p du ly shp content hcon => by rw [he] at hcon; cases hcon) (fun d hcon => by rw [he] at hcon; cases hcon) (by exact hup) h.2))
   · cases he : evs[u]? with
     | none =>
