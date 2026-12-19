@@ -183,7 +183,7 @@ theorem trailingRecv_pre :
       rw [he] at he1 <;>
       first | (have hrfl := Option.some.inj he1.symm; subst hrfl; obtain ⟨w, hw⟩ := hg; exact False.elim hw) |
         (cases he1; simp only [Ev.ReadsFrom] at hread) | cases he1
-  have hinpx : ∀ i shp, x.InputAt (fun _ => false) i ↔ i = 3 := by
+  have hinpx : ∀ i, x.InputAt (fun _ => false) i ↔ i = 3 := by
     intro i
     by_cases hi : i < 4
     · interval_cases i
@@ -210,7 +210,7 @@ theorem trailingRecv_pre :
           ⟨c, s, l, k, p, d, ly, ex, he⟩ | ⟨e, he, -, -, hread⟩ | ⟨e, j, he, hread, -⟩ <;>
           rw [henx i (by omega)] at he <;> cases he
       · intro h; omega
-  have hinpy : ∀ i shp, ¬ y.InputAt (fun _ => false) i := by
+  have hinpy : ∀ i, ¬ y.InputAt (fun _ => false) i := by
     intro i h
     by_cases hi : i < 3
     · interval_cases i
