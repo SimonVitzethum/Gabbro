@@ -323,9 +323,7 @@ theorem pBig_wrap_converges {M : CodeModel} (hM : M.elaborate = elaborateText)
           some (.alloc c base size label kind pu d lay ex shp) := by
         have h1 : (((emitted CEv.emit es).drop (i + 1)).take (j - (i + 1)))[t]? =
             ((emitted CEv.emit es).drop (i + 1))[t]? :=
-          getElem?_take_of_ltR (by
-            simp only [List.length_take, List.length_drop] at htlen ⊢
-            omega)
+          getElem?_take_of_ltR (by omega)
         rw [h1] at htstep
         have h2 : ((emitted CEv.emit es).drop (i + 1))[t]? =
             (emitted CEv.emit es)[i + 1 + t]? := by
