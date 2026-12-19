@@ -120,7 +120,9 @@ theorem thread_p0_class {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) {c
               show (if (0 : Reg) = 0 then (0 : Nat) % 2 ^ 64 else
                 (t.atJoin (M0.code p0).joinAt).reg 0) = 0
               simp only [↓reduceIte]
-            · show (t.atJoin (M0.code p0).joinAt).reg x = 0
+            · show (if x = 0 then (0 : Nat) % 2 ^ 64 else
+                  (t.atJoin (M0.code p0).joinAt).reg x) = 0
+              rw [if_neg hx]
               exact hreg x
           have hlab' : ∀ x, (((t.atJoin (M0.code p0).joinAt).put 0 0
                 ((t.atJoin (M0.code p0).joinAt).ctlLab)).next).lab x = 0 := by
@@ -130,7 +132,9 @@ theorem thread_p0_class {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) {c
               show (if (0 : Reg) = 0 then (t.atJoin (M0.code p0).joinAt).ctlLab else
                 (t.atJoin (M0.code p0).joinAt).lab 0) = 0
               simp only [↓reduceIte, hctlLab]
-            · show (t.atJoin (M0.code p0).joinAt).lab x = 0
+            · show (if x = 0 then (t.atJoin (M0.code p0).joinAt).ctlLab else
+                  (t.atJoin (M0.code p0).joinAt).lab x) = 0
+              rw [if_neg hx]
               exact hlab x
           have hrel' : ∀ x, (((t.atJoin (M0.code p0).joinAt).put 0 0
                 ((t.atJoin (M0.code p0).joinAt).ctlLab)).next).rel x = false := by
@@ -140,7 +144,9 @@ theorem thread_p0_class {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) {c
               show (if (0 : Reg) = 0 then false else
                 (t.atJoin (M0.code p0).joinAt).rel 0) = false
               simp only [↓reduceIte]
-            · show (t.atJoin (M0.code p0).joinAt).rel x = false
+            · show (if x = 0 then false else
+                  (t.atJoin (M0.code p0).joinAt).rel x) = false
+              rw [if_neg hx]
               exact hrel x
           have hpc' : (((t.atJoin (M0.code p0).joinAt).put 0 0
                 ((t.atJoin (M0.code p0).joinAt).ctlLab)).next).pc = 4 := by
@@ -237,7 +243,7 @@ theorem thread_p0_class {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) {c
       subst hpp
       have hsucc : BInv { t with owed := some { p0 with ticked := true } } :=
         ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
-          Or.inr (Or.inr (Or.inr (Or.inr ⟨_, rfl, hins, rfl, hpc⟩)))⟩
+          Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, rfl, hins, rfl, hpc⟩))))⟩
       simp only [List.mem_cons] at hq
       rcases hq with rfl | hq
       · exact Or.inr (Or.inl ⟨hw.dur p0.ins p0.w p0.view, p0.ins.readsArrival, rfl⟩)
