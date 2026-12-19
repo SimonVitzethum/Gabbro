@@ -137,7 +137,7 @@ theorem sbEx_sw_false {i j : Nat} (h : Sw sbEx i j) : False := by
                   · obtain ⟨_, _, _, _, _, _, hev, -⟩ := hrv
                     rcases sbEx_event_cases hev with ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ |
                       ⟨rfl, h2⟩ <;> cases h2
-                  · obtain ⟨_, _, _, _, _, _, _, _, _, hev, -⟩ := hrv
+                  · obtain ⟨_, _, _, _, _, _, _, _, hev, -⟩ := hrv
                     rcases sbEx_event_cases hev with ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ |
                       ⟨rfl, h2⟩ <;> cases h2
                   · obtain ⟨_, _, _, _, _, _, _, hev, -⟩ := hrv
