@@ -58,12 +58,8 @@ def Step.ctx : Step → Ctx
   | .devWrite c .. => c
   | .drainDev .. => 0
   | .flushDev c .. => c
-  | .undRead .. => 0
-  | .undWrite .. => 0
+  | .undRead .. | .undWrite .. | .copyOut .. | .physObs .. | .restore .. => 0
   | .undReg c .. => c
-  | .copyOut .. => 0
-  | .physObs .. => 0
-  | .restore .. => 0
 
 /-- Context `c` holds the handle `cap`, and it names the live allocation of its generation. -/
 def Usable (s : State) (c : Ctx) (cap : Cap) : Prop :=
@@ -110,14 +106,9 @@ def memorySafeAt (s : State) : Step → Prop
   | .share c _ cap _ => Usable s c cap
   | .drainDev l => ∃ c ev, (c, ev) ∈ s.devPending ∧ ev.loc = l
   | .devWrite _ _ ev => ev.kind = .write
-    /- Undeclared access (row 24), a copy out of memory (row 25) and a physical observation
-      (row 26) are accesses by a party that holds no cell: never memory-safe. They occur only
-      on hardware without the row, which no accepted text selects. -/
-  | .undRead _ => False
-  | .undWrite _ _ => False
-  | .undReg .. => False
-  | .copyOut _ => False
-  | .physObs _ => False
+    /- Rows 24-26: accesses by a party holding no cell are never memory-safe. -/
+  | .undRead _ | .copyOut _ | .physObs _ => False
+  | .undWrite _ _ | .undReg .. => False
   | _ => True
 
 /-- Memory safety of a run: every step satisfies `memorySafeAt` in the state before it, the steps of outside parties and
@@ -166,11 +157,7 @@ def Step.ofHw : Step → Bool
   | .noise .. => true
   | .writeBack .. => true
   | .drainDev .. => true
-  | .undRead .. => true
-  | .undWrite .. => true
-  | .copyOut .. => true
-  | .physObs .. => true
-  | .restore .. => true
+  | .undRead .. | .undWrite .. | .copyOut .. | .physObs .. | .restore .. => true
   | _ => false
 
 /-- The index in the event list of the event-recording step at step `i`: the recorded events
@@ -466,8 +453,7 @@ def cryptoHygienicAt (s : State) : Step → Prop
         ∃ dcap, Usable s c dcap ∧ dcap.loc = dest ∧ dcap.write = true
   | .ctEq _ a b _ => (∀ cell, s.cells a.loc = some cell → cell.kind ≠ .key) ∧
       (∀ cell, s.cells b.loc = some cell → cell.kind ≠ .key)
-    /- A restore (row 27) rewinds the key and nonce bookkeeping: a key the snapshot had not
-      used may be used again, so a run with a restore is never cryptographically hygienic. -/
+    /- Row 27: a restore rewinds the key bookkeeping, so the run is never hygienic. -/
   | .restore _ => False
   | _ => True
 
