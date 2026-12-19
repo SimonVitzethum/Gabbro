@@ -122,10 +122,19 @@ theorem cstep_sess_act {M : CodeModel} {txt : String}
           rw [hmsgA r]; exact hmsgInv r hr,
         fun m hm => hmsg1Inv m (by rw [← hmsgA 1]; exact hm),
         fun r hr => htakenInv r hr⟩
-    · intro hbad
-      change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 4 at hbad
-      rw [haj.1, hpc] at hbad
-      omega
+    · intro _
+      have hpre := hbaseCorr (Or.inl hpc)
+      refine ⟨?_, ?_, ?_, ?_, ?_⟩
+      · exact hpre.1
+      · exact hpre.2.1
+      · show ((u.ctl 0).atJoin (M.code txt)).msg 1 = none
+        rw [hmsgA 1]
+        exact hpre.2.2.1
+      · show ((u.ctl 0).atJoin (M.code txt)).taken 1 = 0
+        exact hpre.2.2.2.1
+      · show upd ((u.ctl 0).atJoin (M.code txt)).reg 0 (0 % 2 ^ 64) 2 = 0
+        rw [updAtOther _ _ (show ¬ ((2 : Nat) = 0) from by omega), hregA 2]
+        exact hpre.2.2.2.2
     · intro hle
       change (6 : Nat) ≤ ((u.ctl 0).atJoin (M.code txt)).pc + 1 at hle
       exact absurd hle (by omega)
@@ -156,7 +165,7 @@ theorem cstep_sess_act {M : CodeModel} {txt : String}
       allowed_emit_sess (u := u) ?_⟩
     · rw [hregA0]
       exact sessRefInv_tick (sessRefInv_ask href
-        ⟨(hbaseCorr hpc).2.1, (hbaseCorr hpc).1⟩) _ _ false
+        ⟨(hbaseCorr (Or.inr hpc)).2.1, (hbaseCorr (Or.inr hpc)).1⟩) _ _ false
     · refine Or.inr (Or.inr (Or.inl ?_))
       show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 6
       rw [haj.1, hpc]
@@ -180,16 +189,20 @@ theorem cstep_sess_act {M : CodeModel} {txt : String}
         fun m hm => hmsg1Inv m (by rw [← hmsgA 1]; exact hm),
         fun r hr => htakenInv r hr⟩
     · intro hbad
-      change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 4 at hbad
-      rw [haj.1, hpc] at hbad
-      omega
+      rcases hbad with hbad | hbad
+      · change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 4 at hbad
+        rw [haj.1, hpc] at hbad
+        omega
+      · change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 5 at hbad
+        rw [haj.1, hpc] at hbad
+        omega
     · intro _
       refine ⟨?_, ?_⟩
       · show u.ref.askedBy ++ [(0, ((u.ctl 0).atJoin (M.code txt)).reg 0)] = [(0, 0)]
-        rw [(hbaseCorr hpc).1, hregA0]
+        rw [(hbaseCorr (Or.inr hpc)).1, hregA0]
         rfl
       · show u.ref.asked ++ [((u.ctl 0).atJoin (M.code txt)).reg 0] = [0]
-        rw [(hbaseCorr hpc).2.1, hregA0]
+        rw [(hbaseCorr (Or.inr hpc)).2.1, hregA0]
         rfl
     · exact htakenLe
     · exact hmsgMem
