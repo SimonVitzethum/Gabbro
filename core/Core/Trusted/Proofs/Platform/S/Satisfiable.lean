@@ -332,6 +332,30 @@ theorem memSafe_erfuellbar : ∃ img tr, MemSafe tr img ∧
     exact absurd hend hends
   · intro i s k htr
     exact htrap htr
+  · intro i s party a v hi
+    have hlt : i < 3 := List.getElem?_eq_some_iff.mp hi |>.1
+    interval_cases i <;> simp only [witTrace, List.getElem?_cons_zero, List.getElem?_cons_succ] at hi <;>
+      cases hi
+  · intro i s party a hi
+    have hlt : i < 3 := List.getElem?_eq_some_iff.mp hi |>.1
+    interval_cases i <;> simp only [witTrace, List.getElem?_cons_zero, List.getElem?_cons_succ] at hi <;>
+      cases hi
+  · intro i s k r v hi
+    have hlt : i < 3 := List.getElem?_eq_some_iff.mp hi |>.1
+    interval_cases i <;> simp only [witTrace, List.getElem?_cons_zero, List.getElem?_cons_succ] at hi <;>
+      cases hi
+  · intro i s k npc hi
+    have hlt : i < 3 := List.getElem?_eq_some_iff.mp hi |>.1
+    interval_cases i <;> simp only [witTrace, List.getElem?_cons_zero, List.getElem?_cons_succ] at hi <;>
+      cases hi
+  · intro i s a v hi
+    have hlt : i < 3 := List.getElem?_eq_some_iff.mp hi |>.1
+    interval_cases i <;> simp only [witTrace, List.getElem?_cons_zero, List.getElem?_cons_succ] at hi <;>
+      cases hi
+  · intro i s a v hi
+    have hlt : i < 3 := List.getElem?_eq_some_iff.mp hi |>.1
+    interval_cases i <;> simp only [witTrace, List.getElem?_cons_zero, List.getElem?_cons_succ] at hi <;>
+      cases hi
   · have h2 : witTrace.access witImg 2 = some ⟨0, word (2 ^ 32), false, 0, false, false⟩ := rfl
     rw [h2, wit_word32]
 
