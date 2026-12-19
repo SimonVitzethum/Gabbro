@@ -24,7 +24,7 @@ def SjReadForm (ev : Ev) : Prop :=
 /-- Reading an allowed step of `p_spawnjoin` gives an event of the read form. -/
 theorem sj_readStep_form {r : Step} (hr : SjAllowedStep r) (s : State) (evs : List Ev) :
     SjReadForm (AB.readStep s evs r) := by
-  rcases hr with rfl | rfl | rfl | rfl | ⟨c, d, rd, rfl, -⟩ | ⟨c, cell, w, rfl, -⟩ |
+  rcases hr with rfl | rfl | rfl | ⟨_shp, rfl⟩ | ⟨c, d, rd, rfl, -⟩ | ⟨c, cell, w, rfl, -⟩ |
     ⟨c, m, rfl, -, hl, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ |
     ⟨cell, w, rfl⟩ <;>
     simp only [AB.readStep] <;>
@@ -80,7 +80,7 @@ theorem sj_readStep_form {r : Step} (hr : SjAllowedStep r) (s : State) (evs : Li
 theorem sj_readStep_eq_of_allowed {r : Step} (hr : SjAllowedStep r)
     (σ σ' : State) (evs evs' : List Ev) :
     AB.readStep σ evs r = AB.readStep σ' evs' r := by
-  rcases hr with rfl | rfl | rfl | rfl | ⟨c, d, rd, rfl, -⟩ | ⟨c, cell, w, rfl, -⟩ |
+  rcases hr with rfl | rfl | rfl | ⟨_shp, rfl⟩ | ⟨c, d, rd, rfl, -⟩ | ⟨c, cell, w, rfl, -⟩ |
     ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ |
     ⟨cell, w, rfl⟩ <;> rfl
 
@@ -167,15 +167,15 @@ theorem k3m1_spawnjoin_secureA {M : CodeModel} (hE : M.elaborate = elaborateText
     (hrows : M.rowsHold p_spawnjoin h) (ℓ : Nat) :
     M.SecureA p_spawnjoin h ℓ := by
   intro tr htr
-  refine ⟨tr, htr, sj_readOf_secretsZero hE hrows ℓ htr, (fun i a b ha hb _ => congrArg Prod.snd (Option.some.inj (ha.symm.trans hb))), rfl, rfl, rfl, rfl, rfl, ?_, ?_⟩
+  refine ⟨tr, htr, sj_readOf_secretsZero hE hrows ℓ htr, (sameAlloc_refl _), rfl, rfl, rfl, rfl, rfl, ?_, ?_⟩
   · intro z hz hzi
     obtain ⟨suf, hsuf⟩ := hzi
     subst hsuf
-    exact ⟨tr ++ suf, hz, ⟨suf, rfl⟩, sj_readOf_secretsZero hE hrows ℓ hz, (fun i a b ha hb _ => congrArg Prod.snd (Option.some.inj (ha.symm.trans hb))), rfl, rfl, rfl,
+    exact ⟨tr ++ suf, hz, ⟨suf, rfl⟩, sj_readOf_secretsZero hE hrows ℓ hz, (sameAlloc_refl _), rfl, rfl, rfl,
       rfl, rfl⟩
   · intro z hz hzi
     obtain ⟨suf, hsuf⟩ := hzi
     subst hsuf
-    exact ⟨tr ++ suf, hz, ⟨suf, rfl⟩, (fun i a b ha hb _ => congrArg Prod.snd (Option.some.inj (ha.symm.trans hb))), rfl, rfl, rfl, rfl, rfl⟩
+    exact ⟨tr ++ suf, hz, ⟨suf, rfl⟩, (sameAlloc_refl _), rfl, rfl, rfl, rfl, rfl⟩
 
 end Gabbro.Core.Goal.M1
