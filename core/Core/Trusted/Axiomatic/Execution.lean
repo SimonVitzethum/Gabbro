@@ -285,7 +285,8 @@ declared durable region, and the last cell
     that flows into its label. -/
 def Execution.KeepsAt (x : Execution) (u : Nat) : Prop :=
   ∃ c b n gen owner label kind purpose d ly shp, x.durRegion = some (b, n) ∧
-    x.event u = some (.alloc c b n gen owner label kind purpose d ly shp) ∧
+    (x.event u = some (.alloc c b n gen owner label kind purpose d ly shp) ∨
+      ∃ content, x.event u = some (.allocFresh c b n gen owner label kind purpose d ly shp content)) ∧
     ∃ a c' s' g' o' l' k' p' d' y' q', a < u ∧
       (x.event a = some (.alloc c' b s' g' o' l' k' p' d' y' q') ∨
         ∃ content, x.event a = some (.allocFresh c' b s' g' o' l' k' p' d' y' q' content)) ∧
