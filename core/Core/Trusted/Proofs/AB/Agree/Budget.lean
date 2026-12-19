@@ -43,19 +43,19 @@ theorem startDomainAt_unique {x : Execution} {dev : Ctx → Bool} (hso : SpawnsC
     start. -/
 theorem domainAt_unique {x : Execution} (wf : x.WellFormed) {dev : Ctx → Bool} (hso : SpawnsConfined x dev) {c : Ctx} {i d d' : Nat}
     (h1 : x.DomainAt c i d) (h2 : x.DomainAt c i d') : d = d' := by
-  rcases h1 with ⟨s, hsi, hs, hnc, hlast⟩ | ⟨hall, hst⟩
-  · rcases h2 with ⟨s', hs'i, hs', hnc', hlast'⟩ | ⟨hall', _⟩
+  rcases h1 with ⟨s, _shp, hsi, hs, hnc, hlast⟩ | ⟨hall, hst⟩
+  · rcases h2 with ⟨s', _shp', hs'i, hs', hnc', hlast'⟩ | ⟨hall', _⟩
     · by_cases hss : s = s'
       · subst hss
         rw [hs] at hs'
         cases hs'
         rfl
       · rcases wf.poTotal s s' _ _ hss hs hs' rfl rfl rfl with h | h
-        · exact (hlast s' d' h hs'i hs').elim
-        · exact (hlast' s d h hsi hs).elim
-    · exact (hnc (hall' s d hsi hs)).elim
-  · rcases h2 with ⟨s', hs'i, hs', hnc', _⟩ | ⟨_, hst'⟩
-    · exact (hnc' (hall s' d' hs'i hs')).elim
+        · exact (hlast s' d' _shp' h hs'i hs').elim
+        · exact (hlast' s d _shp h hsi hs).elim
+    · exact (hnc (hall' s d _shp hsi hs)).elim
+  · rcases h2 with ⟨s', _shp', hs'i, hs', hnc', _⟩ | ⟨_, hst'⟩
+    · exact (hnc' (hall s' d' _shp' hs'i hs')).elim
     · exact startDomainAt_unique hso hst hst'
 
 /-- The architectural time a tick at `k` charges the domain `d`, with ticks charged by `f`. -/
