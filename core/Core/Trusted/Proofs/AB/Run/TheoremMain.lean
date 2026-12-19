@@ -334,7 +334,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
         cases h2
       | preempt o c' =>
         rw [hr] at ho hctx hep
-        obtain ⟨_, hout', _, _, hnoSig⟩ := h
+        obtain ⟨_, hout', _, _, hnoSig⟩ := ho
         have hoc : o = c := hctx
         subst hoc
         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c' , _, hep, hout', hnoSig⟩))))))))
@@ -378,9 +378,6 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
         have hout'' := (hTb.1 c'' rfl).2
         rw [hcc, hc] at hout''
         cases hout''
-      | clockJump c' d =>
-        rw [hr] at hep
-        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨c', d, hep⟩)))))
       | _ =>
         rw [hr] at hTk
         cases hTk
