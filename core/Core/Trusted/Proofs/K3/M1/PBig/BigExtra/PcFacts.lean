@@ -109,6 +109,7 @@ theorem pBig_succPc_ge_143 {M : CodeModel} (hM : M.elaborate = elaborateText) {h
     {u : CSys} (hu : PBigInv u) {e : Option CEv} {v : CSys}
     (hstep : CStep (M.code p_big) (M.decl p_big) h u e v)
     (hge : pBigBase + 143 ≤ (v.ctl 0).pc) : pBigBase + 142 ≤ (u.ctl 0).pc := by
+  generalize hgen : (v.ctl 0).pc = y at hge
   cases hstep with
   | act hfin hout hstarted hended hinstr hexec =>
     have hc0 := pBig_ctx_eq_zero hu hstarted
@@ -124,6 +125,7 @@ theorem pBig_succPc_ge_143 {M : CodeModel} (hM : M.elaborate = elaborateText) {h
           h.dur iS (u.uarch (h.timingCell (u.ref.dom 0))) (ctlView (u.ctl 0) iS))]⟩ : CSys).ctl 0).pc =
         lS.pc := by
       simp only [updAtSelf]
+    rw [hpcv] at hgen
     have hjoin : (((u.ctl 0).atJoin (M.code p_big))).pc = (u.ctl 0).pc :=
       (atJoin_fields).1
     rcases hsucc with h1 | h1 | ⟨t, hit, h1⟩ | ⟨r0, t, hit, h1⟩
