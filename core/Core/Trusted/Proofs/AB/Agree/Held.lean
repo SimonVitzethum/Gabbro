@@ -63,7 +63,7 @@ theorem apply_held_keep (s : State) (r : Step) {c : Ctx} {cap : Cap} (hc : cap �
       subst h
       by_cases hv : cap = via
       · subst hv
-        exact Or.inr (Or.inr (Or.inr (Or.inl rfl)))
+        exact Or.inr (Or.inr (Or.inr (Or.inl ⟨_, rfl⟩)))
       · exact Or.inl (List.mem_filter.mpr ⟨hc, decide_eq_true hv⟩)
     · exact Or.inl hc
   | protect c' via =>
@@ -83,7 +83,7 @@ theorem apply_held_keep (s : State) (r : Step) {c : Ctx} {cap : Cap} (hc : cap �
       subst h
       by_cases hv : cap = via
       · subst hv
-        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))
+        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, rfl⟩)))))
       · exact Or.inl (List.mem_filter.mpr ⟨hc, decide_eq_true hv⟩)
     · exact Or.inl hc
   | endCtx c' =>
@@ -91,7 +91,7 @@ theorem apply_held_keep (s : State) (r : Step) {c : Ctx} {cap : Cap} (hc : cap �
     split
     · next h =>
       subst h
-      exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))
+      exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, rfl⟩))))))
     · exact Or.inl hc
   | share c' d' cap' =>
     left
