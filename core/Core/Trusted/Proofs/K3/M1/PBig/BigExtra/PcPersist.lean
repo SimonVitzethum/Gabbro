@@ -47,7 +47,7 @@ theorem pBig_persist_class {M : CodeModel} (hM : M.elaborate = elaborateText)
         pBigMarkSeg, pBigAssertSeg, pBigSwitchSeg, pBigAuthSeg, pBigTailSeg,
         allocPairBody, allocOpBody, List.getElem?_cons_succ, List.getElem?_cons_zero,
         Option.some.injEq] at hs0 <;>
-      try simp only [Option.some.injEq] at hs0 <;> subst hs0 <;> rw [hi2] at hi <;>
+      (try simp only [Option.some.injEq] at hs0) <;> subst hs0 <;> rw [hi2] at hi <;>
       simp only [Option.some.injEq, elaborateStmt, elaborateOperand] at hi <;>
       injection hi with h1 <;> exact ⟨by omega, h1.symm⟩
   by_cases hr4 : k0 < 22
@@ -63,7 +63,7 @@ theorem pBig_persist_class {M : CodeModel} (hM : M.elaborate = elaborateText)
         pBigMarkSeg, pBigAssertSeg, pBigSwitchSeg, pBigAuthSeg, pBigTailSeg,
         allocPairBody, allocOpBody, List.getElem?_cons_succ, List.getElem?_cons_zero,
         Option.some.injEq] at hs0 <;>
-      try simp only [Option.some.injEq] at hs0 <;> subst hs0 <;> rw [hi2] at hi <;>
+      (try simp only [Option.some.injEq] at hs0) <;> subst hs0 <;> rw [hi2] at hi <;>
       simp only [Option.some.injEq, elaborateStmt, elaborateOperand] at hi <;>
       injection hi with h1 <;> exact ⟨by omega, h1.symm⟩
   by_cases hr22 : k0 < 27
@@ -79,7 +79,7 @@ theorem pBig_persist_class {M : CodeModel} (hM : M.elaborate = elaborateText)
         pBigMarkSeg, pBigAssertSeg, pBigSwitchSeg, pBigAuthSeg, pBigTailSeg,
         allocPairBody, allocOpBody, List.getElem?_cons_succ, List.getElem?_cons_zero,
         Option.some.injEq] at hs0 <;>
-      try simp only [Option.some.injEq] at hs0 <;> subst hs0 <;> rw [hi2] at hi <;>
+      (try simp only [Option.some.injEq] at hs0) <;> subst hs0 <;> rw [hi2] at hi <;>
       simp only [Option.some.injEq, elaborateStmt, elaborateOperand] at hi <;>
       injection hi with h1 <;> exact ⟨by omega, h1.symm⟩
   by_cases hr27 : k0 < 29
@@ -95,7 +95,7 @@ theorem pBig_persist_class {M : CodeModel} (hM : M.elaborate = elaborateText)
         pBigMarkSeg, pBigAssertSeg, pBigSwitchSeg, pBigAuthSeg, pBigTailSeg,
         allocPairBody, allocOpBody, List.getElem?_cons_succ, List.getElem?_cons_zero,
         Option.some.injEq] at hs0 <;>
-      try simp only [Option.some.injEq] at hs0 <;> subst hs0 <;> rw [hi2] at hi <;>
+      (try simp only [Option.some.injEq] at hs0) <;> subst hs0 <;> rw [hi2] at hi <;>
       simp only [Option.some.injEq, elaborateStmt, elaborateOperand] at hi <;>
       injection hi with h1 <;> exact ⟨by omega, h1.symm⟩
   by_cases hr29 : k0 < 38
@@ -111,7 +111,7 @@ theorem pBig_persist_class {M : CodeModel} (hM : M.elaborate = elaborateText)
         pBigMarkSeg, pBigAssertSeg, pBigSwitchSeg, pBigAuthSeg, pBigTailSeg,
         allocPairBody, allocOpBody, List.getElem?_cons_succ, List.getElem?_cons_zero,
         Option.some.injEq] at hs0 <;>
-      try simp only [Option.some.injEq] at hs0 <;> subst hs0 <;> rw [hi2] at hi <;>
+      (try simp only [Option.some.injEq] at hs0) <;> subst hs0 <;> rw [hi2] at hi <;>
       simp only [Option.some.injEq, elaborateStmt, elaborateOperand] at hi <;>
       injection hi with h1 <;> exact ⟨by omega, h1.symm⟩
   by_cases hr38 : k0 < 47
@@ -127,7 +127,7 @@ theorem pBig_persist_class {M : CodeModel} (hM : M.elaborate = elaborateText)
         pBigMarkSeg, pBigAssertSeg, pBigSwitchSeg, pBigAuthSeg, pBigTailSeg,
         allocPairBody, allocOpBody, List.getElem?_cons_succ, List.getElem?_cons_zero,
         Option.some.injEq] at hs0 <;>
-      try simp only [Option.some.injEq] at hs0 <;> subst hs0 <;> rw [hi2] at hi <;>
+      (try simp only [Option.some.injEq] at hs0) <;> subst hs0 <;> rw [hi2] at hi <;>
       simp only [Option.some.injEq, elaborateStmt, elaborateOperand] at hi <;>
       injection hi with h1 <;> exact ⟨by omega, h1.symm⟩
   by_cases hr47 : k0 < 52
@@ -143,7 +143,7 @@ theorem pBig_persist_class {M : CodeModel} (hM : M.elaborate = elaborateText)
         pBigMarkSeg, pBigAssertSeg, pBigSwitchSeg, pBigAuthSeg, pBigTailSeg,
         allocPairBody, allocOpBody, List.getElem?_cons_succ, List.getElem?_cons_zero,
         Option.some.injEq] at hs0 <;>
-      try simp only [Option.some.injEq] at hs0 <;> subst hs0 <;> rw [hi2] at hi <;>
+      (try simp only [Option.some.injEq] at hs0) <;> subst hs0 <;> rw [hi2] at hi <;>
       simp only [Option.some.injEq, elaborateStmt, elaborateOperand] at hi <;>
       injection hi with h1 <;> exact ⟨by omega, h1.symm⟩
   by_cases hr52 : k0 < 60
@@ -159,7 +159,7 @@ theorem pBig_persist_class {M : CodeModel} (hM : M.elaborate = elaborateText)
         pBigMarkSeg, pBigAssertSeg, pBigSwitchSeg, pBigAuthSeg, pBigTailSeg,
         allocPairBody, allocOpBody, List.getElem?_cons_succ, List.getElem?_cons_zero,
         Option.some.injEq] at hs0 <;>
-      try simp only [Option.some.injEq] at hs0 <;> subst hs0 <;> rw [hi2] at hi <;>
+      (try simp only [Option.some.injEq] at hs0) <;> subst hs0 <;> rw [hi2] at hi <;>
       simp only [Option.some.injEq, elaborateStmt, elaborateOperand] at hi <;>
       injection hi with h1 <;> exact ⟨by omega, h1.symm⟩
   by_cases hr60 : k0 < 69
@@ -175,7 +175,7 @@ theorem pBig_persist_class {M : CodeModel} (hM : M.elaborate = elaborateText)
         pBigMarkSeg, pBigAssertSeg, pBigSwitchSeg, pBigAuthSeg, pBigTailSeg,
         allocPairBody, allocOpBody, List.getElem?_cons_succ, List.getElem?_cons_zero,
         Option.some.injEq] at hs0 <;>
-      try simp only [Option.some.injEq] at hs0 <;> subst hs0 <;> rw [hi2] at hi <;>
+      (try simp only [Option.some.injEq] at hs0) <;> subst hs0 <;> rw [hi2] at hi <;>
       simp only [Option.some.injEq, elaborateStmt, elaborateOperand] at hi <;>
       injection hi with h1 <;> exact ⟨by omega, h1.symm⟩
   by_cases hr69 : k0 < 78
@@ -191,7 +191,7 @@ theorem pBig_persist_class {M : CodeModel} (hM : M.elaborate = elaborateText)
         pBigMarkSeg, pBigAssertSeg, pBigSwitchSeg, pBigAuthSeg, pBigTailSeg,
         allocPairBody, allocOpBody, List.getElem?_cons_succ, List.getElem?_cons_zero,
         Option.some.injEq] at hs0 <;>
-      try simp only [Option.some.injEq] at hs0 <;> subst hs0 <;> rw [hi2] at hi <;>
+      (try simp only [Option.some.injEq] at hs0) <;> subst hs0 <;> rw [hi2] at hi <;>
       simp only [Option.some.injEq, elaborateStmt, elaborateOperand] at hi <;>
       injection hi with h1 <;> exact ⟨by omega, h1.symm⟩
   by_cases hr78 : k0 < 86
@@ -207,7 +207,7 @@ theorem pBig_persist_class {M : CodeModel} (hM : M.elaborate = elaborateText)
         pBigMarkSeg, pBigAssertSeg, pBigSwitchSeg, pBigAuthSeg, pBigTailSeg,
         allocPairBody, allocOpBody, List.getElem?_cons_succ, List.getElem?_cons_zero,
         Option.some.injEq] at hs0 <;>
-      try simp only [Option.some.injEq] at hs0 <;> subst hs0 <;> rw [hi2] at hi <;>
+      (try simp only [Option.some.injEq] at hs0) <;> subst hs0 <;> rw [hi2] at hi <;>
       simp only [Option.some.injEq, elaborateStmt, elaborateOperand] at hi <;>
       injection hi with h1 <;> exact ⟨by omega, h1.symm⟩
   by_cases hr86 : k0 < 94
@@ -223,7 +223,7 @@ theorem pBig_persist_class {M : CodeModel} (hM : M.elaborate = elaborateText)
         pBigMarkSeg, pBigAssertSeg, pBigSwitchSeg, pBigAuthSeg, pBigTailSeg,
         allocPairBody, allocOpBody, List.getElem?_cons_succ, List.getElem?_cons_zero,
         Option.some.injEq] at hs0 <;>
-      try simp only [Option.some.injEq] at hs0 <;> subst hs0 <;> rw [hi2] at hi <;>
+      (try simp only [Option.some.injEq] at hs0) <;> subst hs0 <;> rw [hi2] at hi <;>
       simp only [Option.some.injEq, elaborateStmt, elaborateOperand] at hi <;>
       injection hi with h1 <;> exact ⟨by omega, h1.symm⟩
   by_cases hr94 : k0 < 100
@@ -239,7 +239,7 @@ theorem pBig_persist_class {M : CodeModel} (hM : M.elaborate = elaborateText)
         pBigMarkSeg, pBigAssertSeg, pBigSwitchSeg, pBigAuthSeg, pBigTailSeg,
         allocPairBody, allocOpBody, List.getElem?_cons_succ, List.getElem?_cons_zero,
         Option.some.injEq] at hs0 <;>
-      try simp only [Option.some.injEq] at hs0 <;> subst hs0 <;> rw [hi2] at hi <;>
+      (try simp only [Option.some.injEq] at hs0) <;> subst hs0 <;> rw [hi2] at hi <;>
       simp only [Option.some.injEq, elaborateStmt, elaborateOperand] at hi <;>
       injection hi with h1 <;> exact ⟨by omega, h1.symm⟩
   by_cases hr100 : k0 < 107
@@ -255,7 +255,7 @@ theorem pBig_persist_class {M : CodeModel} (hM : M.elaborate = elaborateText)
         pBigMarkSeg, pBigAssertSeg, pBigSwitchSeg, pBigAuthSeg, pBigTailSeg,
         allocPairBody, allocOpBody, List.getElem?_cons_succ, List.getElem?_cons_zero,
         Option.some.injEq] at hs0 <;>
-      try simp only [Option.some.injEq] at hs0 <;> subst hs0 <;> rw [hi2] at hi <;>
+      (try simp only [Option.some.injEq] at hs0) <;> subst hs0 <;> rw [hi2] at hi <;>
       simp only [Option.some.injEq, elaborateStmt, elaborateOperand] at hi <;>
       injection hi with h1 <;> exact ⟨by omega, h1.symm⟩
   by_cases hr107 : k0 < 123
@@ -271,7 +271,7 @@ theorem pBig_persist_class {M : CodeModel} (hM : M.elaborate = elaborateText)
         pBigMarkSeg, pBigAssertSeg, pBigSwitchSeg, pBigAuthSeg, pBigTailSeg,
         allocPairBody, allocOpBody, List.getElem?_cons_succ, List.getElem?_cons_zero,
         Option.some.injEq] at hs0 <;>
-      try simp only [Option.some.injEq] at hs0 <;> subst hs0 <;> rw [hi2] at hi <;>
+      (try simp only [Option.some.injEq] at hs0) <;> subst hs0 <;> rw [hi2] at hi <;>
       simp only [Option.some.injEq, elaborateStmt, elaborateOperand] at hi <;>
       injection hi with h1 <;> exact ⟨by omega, h1.symm⟩
   by_cases hr123 : k0 < 124
@@ -287,7 +287,7 @@ theorem pBig_persist_class {M : CodeModel} (hM : M.elaborate = elaborateText)
         pBigMarkSeg, pBigAssertSeg, pBigSwitchSeg, pBigAuthSeg, pBigTailSeg,
         allocPairBody, allocOpBody, List.getElem?_cons_succ, List.getElem?_cons_zero,
         Option.some.injEq] at hs0 <;>
-      try simp only [Option.some.injEq] at hs0 <;> subst hs0 <;> rw [hi2] at hi <;>
+      (try simp only [Option.some.injEq] at hs0) <;> subst hs0 <;> rw [hi2] at hi <;>
       simp only [Option.some.injEq, elaborateStmt, elaborateOperand] at hi <;>
       injection hi with h1 <;> exact ⟨by omega, h1.symm⟩
   by_cases hr124 : k0 < 127
@@ -303,7 +303,7 @@ theorem pBig_persist_class {M : CodeModel} (hM : M.elaborate = elaborateText)
         pBigMarkSeg, pBigAssertSeg, pBigSwitchSeg, pBigAuthSeg, pBigTailSeg,
         allocPairBody, allocOpBody, List.getElem?_cons_succ, List.getElem?_cons_zero,
         Option.some.injEq] at hs0 <;>
-      try simp only [Option.some.injEq] at hs0 <;> subst hs0 <;> rw [hi2] at hi <;>
+      (try simp only [Option.some.injEq] at hs0) <;> subst hs0 <;> rw [hi2] at hi <;>
       simp only [Option.some.injEq, elaborateStmt, elaborateOperand] at hi <;>
       injection hi with h1 <;> exact ⟨by omega, h1.symm⟩
   by_cases hr127 : k0 < 134
@@ -319,7 +319,7 @@ theorem pBig_persist_class {M : CodeModel} (hM : M.elaborate = elaborateText)
         pBigMarkSeg, pBigAssertSeg, pBigSwitchSeg, pBigAuthSeg, pBigTailSeg,
         allocPairBody, allocOpBody, List.getElem?_cons_succ, List.getElem?_cons_zero,
         Option.some.injEq] at hs0 <;>
-      try simp only [Option.some.injEq] at hs0 <;> subst hs0 <;> rw [hi2] at hi <;>
+      (try simp only [Option.some.injEq] at hs0) <;> subst hs0 <;> rw [hi2] at hi <;>
       simp only [Option.some.injEq, elaborateStmt, elaborateOperand] at hi <;>
       injection hi with h1 <;> exact ⟨by omega, h1.symm⟩
   by_cases hr134 : k0 < 135
@@ -335,7 +335,7 @@ theorem pBig_persist_class {M : CodeModel} (hM : M.elaborate = elaborateText)
         pBigMarkSeg, pBigAssertSeg, pBigSwitchSeg, pBigAuthSeg, pBigTailSeg,
         allocPairBody, allocOpBody, List.getElem?_cons_succ, List.getElem?_cons_zero,
         Option.some.injEq] at hs0 <;>
-      try simp only [Option.some.injEq] at hs0 <;> subst hs0 <;> rw [hi2] at hi <;>
+      (try simp only [Option.some.injEq] at hs0) <;> subst hs0 <;> rw [hi2] at hi <;>
       simp only [Option.some.injEq, elaborateStmt, elaborateOperand] at hi <;>
       injection hi with h1 <;> exact ⟨by omega, h1.symm⟩
   by_cases hr135 : k0 < 137
@@ -351,7 +351,7 @@ theorem pBig_persist_class {M : CodeModel} (hM : M.elaborate = elaborateText)
         pBigMarkSeg, pBigAssertSeg, pBigSwitchSeg, pBigAuthSeg, pBigTailSeg,
         allocPairBody, allocOpBody, List.getElem?_cons_succ, List.getElem?_cons_zero,
         Option.some.injEq] at hs0 <;>
-      try simp only [Option.some.injEq] at hs0 <;> subst hs0 <;> rw [hi2] at hi <;>
+      (try simp only [Option.some.injEq] at hs0) <;> subst hs0 <;> rw [hi2] at hi <;>
       simp only [Option.some.injEq, elaborateStmt, elaborateOperand] at hi <;>
       injection hi with h1 <;> exact ⟨by omega, h1.symm⟩
   by_cases hr137 : k0 < 139
@@ -367,7 +367,7 @@ theorem pBig_persist_class {M : CodeModel} (hM : M.elaborate = elaborateText)
         pBigMarkSeg, pBigAssertSeg, pBigSwitchSeg, pBigAuthSeg, pBigTailSeg,
         allocPairBody, allocOpBody, List.getElem?_cons_succ, List.getElem?_cons_zero,
         Option.some.injEq] at hs0 <;>
-      try simp only [Option.some.injEq] at hs0 <;> subst hs0 <;> rw [hi2] at hi <;>
+      (try simp only [Option.some.injEq] at hs0) <;> subst hs0 <;> rw [hi2] at hi <;>
       simp only [Option.some.injEq, elaborateStmt, elaborateOperand] at hi <;>
       injection hi with h1 <;> exact ⟨by omega, h1.symm⟩
   by_cases hr139 : k0 < 141
@@ -383,7 +383,7 @@ theorem pBig_persist_class {M : CodeModel} (hM : M.elaborate = elaborateText)
         pBigMarkSeg, pBigAssertSeg, pBigSwitchSeg, pBigAuthSeg, pBigTailSeg,
         allocPairBody, allocOpBody, List.getElem?_cons_succ, List.getElem?_cons_zero,
         Option.some.injEq] at hs0 <;>
-      try simp only [Option.some.injEq] at hs0 <;> subst hs0 <;> rw [hi2] at hi <;>
+      (try simp only [Option.some.injEq] at hs0) <;> subst hs0 <;> rw [hi2] at hi <;>
       simp only [Option.some.injEq, elaborateStmt, elaborateOperand] at hi <;>
       injection hi with h1 <;> exact ⟨by omega, h1.symm⟩
   by_cases hr141 : k0 < 143
@@ -399,7 +399,7 @@ theorem pBig_persist_class {M : CodeModel} (hM : M.elaborate = elaborateText)
         pBigMarkSeg, pBigAssertSeg, pBigSwitchSeg, pBigAuthSeg, pBigTailSeg,
         allocPairBody, allocOpBody, List.getElem?_cons_succ, List.getElem?_cons_zero,
         Option.some.injEq] at hs0 <;>
-      try simp only [Option.some.injEq] at hs0 <;> subst hs0 <;> rw [hi2] at hi <;>
+      (try simp only [Option.some.injEq] at hs0) <;> subst hs0 <;> rw [hi2] at hi <;>
       simp only [Option.some.injEq, elaborateStmt, elaborateOperand] at hi <;>
       injection hi with h1 <;> exact ⟨by omega, h1.symm⟩
   by_cases hr143 : k0 < 147
@@ -415,7 +415,7 @@ theorem pBig_persist_class {M : CodeModel} (hM : M.elaborate = elaborateText)
         pBigMarkSeg, pBigAssertSeg, pBigSwitchSeg, pBigAuthSeg, pBigTailSeg,
         allocPairBody, allocOpBody, List.getElem?_cons_succ, List.getElem?_cons_zero,
         Option.some.injEq] at hs0 <;>
-      try simp only [Option.some.injEq] at hs0 <;> subst hs0 <;> rw [hi2] at hi <;>
+      (try simp only [Option.some.injEq] at hs0) <;> subst hs0 <;> rw [hi2] at hi <;>
       simp only [Option.some.injEq, elaborateStmt, elaborateOperand] at hi <;>
       injection hi with h1 <;> exact ⟨by omega, h1.symm⟩
   by_cases hr147 : k0 < 148
@@ -431,7 +431,7 @@ theorem pBig_persist_class {M : CodeModel} (hM : M.elaborate = elaborateText)
         pBigMarkSeg, pBigAssertSeg, pBigSwitchSeg, pBigAuthSeg, pBigTailSeg,
         allocPairBody, allocOpBody, List.getElem?_cons_succ, List.getElem?_cons_zero,
         Option.some.injEq] at hs0 <;>
-      try simp only [Option.some.injEq] at hs0 <;> subst hs0 <;> rw [hi2] at hi <;>
+      (try simp only [Option.some.injEq] at hs0) <;> subst hs0 <;> rw [hi2] at hi <;>
       simp only [Option.some.injEq, elaborateStmt, elaborateOperand] at hi <;>
       injection hi with h1 <;> exact ⟨by omega, h1.symm⟩
   omega
