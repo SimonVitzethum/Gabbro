@@ -42,11 +42,15 @@ theorem cstep_pBig_class_free {M : CodeModel} (hM : M.elaborate = elaborateText)
     rename_i iS rS lS
     obtain ⟨hpc1, -, -⟩ := hu.pcRange
     by_cases h1 : (u.ctl 0).pc ≤ pBigBase + 3
-    · obtain ⟨hinv, hform⟩ := act_branchFree hM hu rfl ⟨hpc1, h1⟩ hinstr hexec
+    · obtain ⟨hinv, hform⟩ := act_branchFree
+          (w := h.touch (u.uarch (h.timingCell (u.ref.dom 0))) iS (touchOf (u.ctl 0) lS iS))
+          (rd := iS.readsArrival) hM hu rfl ⟨hpc1, h1⟩ hinstr hexec
       exact ⟨pBigInvFree_same_ref_ctl hinv rfl rfl, Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩,
         pBig_allowed_emit (Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩)⟩
     · have hpc4 : (u.ctl 0).pc = pBigBase + 4 := by omega
-      obtain ⟨hinv, hform⟩ := act_crypto7Free hM hu rfl hpc4 hinstr hexec
+      obtain ⟨hinv, hform⟩ := act_crypto7Free
+          (w := h.touch (u.uarch (h.timingCell (u.ref.dom 0))) iS (touchOf (u.ctl 0) lS iS))
+          (rd := iS.readsArrival) hM hu rfl hpc4 hinstr hexec
       exact ⟨pBigInvFree_same_ref_ctl hinv rfl rfl, Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩,
         pBig_allowed_emit (Or.inl ⟨_, _, _, _, _, _, rfl, hform⟩)⟩
   | env houtStep =>
