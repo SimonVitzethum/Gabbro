@@ -51,8 +51,8 @@ theorem probGuarantees_refutable :
     ¬ ProbGuarantees emptyCode (probDecl [(0, 0, 1, 1)]) plainHw (codeInit emptyCode fun _ => 0) 0 := by
   intro h
   obtain ⟨-, hpos⟩ := h
-  obtain ⟨h1, -⟩ := hpos (waitAdversary _) (waitAdversary_valid _ _ _ _)
-    (fun _ => waitAdversary_once _ _)
+  obtain ⟨h1, -⟩ := hpos (waitAdversary _) (waitAdversary_valid _ _ _ _ _)
+    (fun _ => waitAdversary_once _ _ _)
   have hb := h1 0 0 1 1 (List.mem_singleton_self _) 0
   have hp : probOfF plainHw.freshRandom (probDecl [(0, 0, 1, 1)]) (codeInit emptyCode fun _ => 0) (waitAdversary (codeInit emptyCode fun _ => 0))
       (fun h => StepsWithoutEnd emptyCode (probDecl [(0, 0, 1, 1)]) plainHw (codeInit emptyCode fun _ => 0) 0 0 (beforeHw h)) 0 = 1 := by
@@ -257,7 +257,7 @@ theorem lastState_idleStart (A : Adversary) (hA : A.ValidF true emptyCode privac
       rw [hAh]
     refine ⟨hlast, wait_of_valid_idle A hA _ (ReachedG.step d (by
       intro ws hw
-      rw [hrnd] at hw
+      simp only [rndF, hrnd, Option.map_none] at hw
       cases hw) hr) hlast⟩
 
 /-- Two valid adversaries from `idleStart` give every expectation the same value: both only wait. -/
