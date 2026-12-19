@@ -385,7 +385,10 @@ theorem sess_duty_delivery {state : Nat → (Nat → CSys) × Buffer}
     · exact ⟨s, hs, hthr⟩
     · exact ⟨t', ht'm, hthr⟩
   obtain ⟨s, hs1, hsle⟩ := hexists
-  obtain ⟨s0, hs0ge, hs0le, hfirst⟩ := exists_first_ge s hs1 hsle
+  obtain ⟨s0, hs0ge, hs0le, hfirst⟩ := exists_first_ge
+    (f := fun s => (state (s + 1)).2.count (p', p, 0, ⟨0, 0, vv⟩))
+    (thr := (state (m + 1)).2.count (p', p, 0, ⟨0, 0, vv⟩) - 1 -
+      (state m).2.count (p', p, 0, ⟨0, 0, vv⟩)) (lo := m + 1) s hs1 hsle
   obtain ⟨mm', hrec', hqid', hpay', -⟩ := hnotLostExp s0 hs0ge hs0le hfirst
   exact ⟨s0, hs0ge, mm', hrec', hqid', hpay'⟩
 
