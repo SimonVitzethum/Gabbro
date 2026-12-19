@@ -274,7 +274,7 @@ theorem outRefInv_revoke {hw : Hw} {s : State} (hs : OutRefInv hw s)
       change upd s.cells via.loc _ b = some cell at h
       rw [updAtOther _ _ hbb] at h
       exact h
-  refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, ?_, ?_, ?_, ?_, by rw [h14, hshp], h15, h16, h17,
+  refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, ?_, ?_, ?_, ?_, by show s.shapeLab ||| shp = 0; rw [h14, hshp], h15, h16, h17,
     h18, h19, h20, h21, h22, h23, h24, h25⟩
   · intro b cell hb
     rcases hcellmap b cell hb with ⟨rfl, cell0, hb0, rfl⟩ | ⟨-, hb0⟩
