@@ -184,7 +184,7 @@ theorem visible_row18_refuted :
   · rw [v18_rows]
     intro hm
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
-    rcases hm with h | h <;> omega
+    rcases hm with h | h | h <;> omega
   · rw [v18_rows]
     exact List.mem_cons_self
   · rw [v18_rows]
@@ -382,7 +382,7 @@ theorem visible_row17_refuted :
   · rw [v17_rows]
     intro hm
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
-    rcases hm with h | h | h | h | h | h <;> omega
+    rcases hm with h | h | h | h | h | h | h <;> omega
   · rw [v17_rows]
     exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
       List.mem_cons_self))

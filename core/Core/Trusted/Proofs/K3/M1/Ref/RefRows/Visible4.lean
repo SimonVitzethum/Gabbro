@@ -179,6 +179,13 @@ theorem visible_crypto23_refuted :
       ((M1.decl p).faults = none → 3 ∈ rowsOfText p) ∧
       ((∃ q, (M1.decl p).random q ≠ []) → 17 ∈ rowsOfText p) ∧
       ((∃ q a b k, (M1.decl p).guess q = some (a, b, k)) → 17 ∈ rowsOfText p) ∧
+      (((∃ pc r k d pu, (M1.code p).instr pc = some (.mac r k d pu)) ∨
+        (∃ pc k n pu al, (M1.code p).instr pc = some (.crypto k n pu al)) ∨
+        (∃ pc k d, (M1.code p).instr pc = some (.wrap k d)) ∨
+        (∃ pc k sz lb pu ly ex, (M1.code p).instr pc = some (.alloc k sz lb 1 pu ly ex)) ∨
+        ∃ pc k st sz lb pu ly ex, (M1.code p).instr pc =
+          some (.allocS k st sz lb 1 pu ly ex)) →
+        5 ∈ rowsOfText p ∧ 10 ∈ rowsOfText p ∧ 12 ∈ rowsOfText p ∧ 15 ∈ rowsOfText p) ∧
       (((∃ q, labelOfText p q ≠ 0) ∨
         (∃ c, (M1.decl p).clearance c ≠ 0) ∨
         (∃ c, (M1.decl p).device c = true ∧ (M1.decl p).level (domainsOfText p c) ≠ 0) ∨
@@ -198,11 +205,11 @@ theorem visible_crypto23_refuted :
         13 ∈ rowsOfText p ∧ 21 ∈ rowsOfText p ∧ 22 ∈ rowsOfText p) := by
   have hacc : M1.accepts v23 = false := m1_accepts_false_of_not_mem v23_not_mem_L
   refine ⟨v23, by simp only [hacc, Bool.false_eq_true, not_false_eq_true], v23_wellFormed,
-    Or.inl ⟨v23D.length + 0, 0, 1, 2, 0, v23_mac_instr⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    Or.inl ⟨v23D.length + 0, 0, 1, 2, 0, v23_mac_instr⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · rw [v23_rows]
     intro hm
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
-    rcases hm with h | h | h | h | h | h | h <;> omega
+    rcases hm with h | h | h | h | h | h | h | h <;> omega
   · rw [v23_rows]
     exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
       (List.mem_cons_of_mem _ List.mem_cons_self)))
@@ -225,6 +232,12 @@ theorem visible_crypto23_refuted :
   · rintro ⟨q, a, b, k, hq⟩
     rw [v23_guess q] at hq
     cases hq
+  · intro _
+    rw [v23_rows]
+    exact ⟨List.mem_cons_self, List.mem_cons_of_mem _ List.mem_cons_self,
+      List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self),
+      List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+        List.mem_cons_self))⟩
   · intro _
     rw [v23_rows]
     refine ⟨List.mem_cons_self, List.mem_cons_of_mem _ (List.mem_cons_of_mem _

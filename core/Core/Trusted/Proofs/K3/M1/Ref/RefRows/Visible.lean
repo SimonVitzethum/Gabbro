@@ -227,7 +227,7 @@ theorem visible_row7_refuted :
   · rw [v7_rows]
     intro hm
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
-    rcases hm with h | h <;> omega
+    rcases hm with h | h | h <;> omega
   · rw [v7_rows]
     exact List.mem_cons_of_mem _ List.mem_cons_self
   · rw [v7_rows]
