@@ -225,7 +225,7 @@ theorem wait_of_valid_idle (A : Adversary) (hA : A.Valid emptyCode privacyDecl p
         cases hstart
       | noise htouch =>
         simp only [plainHw] at htouch
-        cases htouch
+        rcases htouch with h | ⟨d, -, h⟩ | h <;> cases h
       | glitch _ _ _ hstart _ =>
         simp only [idleStart] at hstart
         cases hstart
