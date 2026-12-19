@@ -69,9 +69,9 @@ theorem r290e_decls : DeclsWellFormed r290e := by
       List.length_cons, List.length_nil, exists_false, false_and, and_false, not_false_eq_true,
       List.filterMap_cons, List.filterMap_nil, DeclLine.key, Option.toList_some,
       List.append_nil, List.nodup_cons, List.nodup_nil, and_true] <;>
-      (try simp only [Domain, Ctx, Lock]) <;> (try rcases ‹_ ∧ _› with ⟨rfl, rfl⟩) <;> try (first | rfl | exact Nat.le_of_ble_eq_true rfl | (refine ⟨?_, ?_⟩ <;> first | exact Nat.le_of_ble_eq_true rfl | omega) | omega)) <;>
+      (try simp only [Domain, Ctx, Lock]) <;> (try rcases ‹_ ∧ _› with ⟨rfl, rfl⟩) <;> try (first | rfl | exact Nat.le_of_ble_eq_true rfl | (refine ⟨?_, ?_⟩ <;> first | exact Nat.le_of_ble_eq_true rfl) | omega)) <;>
     (try simp only [List.filterMap_nil, List.nodup_nil, List.foldl_nil]) <;>
-    (try refine ⟨by first | exact Nat.le_of_ble_eq_true rfl | omega, fun w hw => by rcases hw with rfl | rfl <;> (first | exact Nat.le_of_ble_eq_true rfl | omega)⟩)
+    (try refine ⟨by first | exact Nat.le_of_ble_eq_true rfl, fun w hw => by rcases hw with rfl | rfl <;> (first | exact Nat.le_of_ble_eq_true rfl)⟩)
 
 theorem r290e_wellFormed : WellFormedText r290e := by
   refine wellFormedText_printTextOf r290e_declPrintable r290_textOk r290e_ne r290e_decls rfl ?_ ?_
@@ -217,9 +217,9 @@ theorem r290t_decls : DeclsWellFormed r290t := by
       List.length_cons, List.length_nil, exists_false, false_and, and_false, not_false_eq_true,
       List.filterMap_cons, List.filterMap_nil, DeclLine.key, Option.toList_some,
       List.append_nil, List.nodup_cons, List.nodup_nil, and_true] <;>
-      (try simp only [Domain, Ctx, Lock]) <;> (try rcases ‹_ ∧ _› with ⟨rfl, rfl⟩) <;> try (first | rfl | exact Nat.le_of_ble_eq_true rfl | (refine ⟨?_, ?_⟩ <;> first | exact Nat.le_of_ble_eq_true rfl | omega) | omega)) <;>
+      (try simp only [Domain, Ctx, Lock]) <;> (try rcases ‹_ ∧ _› with ⟨rfl, rfl⟩) <;> try (first | rfl | exact Nat.le_of_ble_eq_true rfl | (refine ⟨?_, ?_⟩ <;> first | exact Nat.le_of_ble_eq_true rfl) | omega)) <;>
     (try simp only [List.filterMap_nil, List.nodup_nil, List.foldl_nil]) <;>
-    (try refine ⟨by first | exact Nat.le_of_ble_eq_true rfl | omega, fun w hw => by rcases hw with rfl | rfl <;> (first | exact Nat.le_of_ble_eq_true rfl | omega)⟩)
+    (try refine ⟨by first | exact Nat.le_of_ble_eq_true rfl, fun w hw => by rcases hw with rfl | rfl <;> (first | exact Nat.le_of_ble_eq_true rfl)⟩)
 
 theorem r290t_wellFormed : WellFormedText r290t := by
   refine wellFormedText_printTextOf r290t_declPrintable r290_textOk r290t_ne r290t_decls rfl ?_ ?_
