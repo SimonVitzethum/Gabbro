@@ -30,7 +30,7 @@ theorem outRefInv_after_emit_take {hw : Hw} (hpw : hw.pageWords ≠ 0)
       hlive, -, -⟩ | ⟨b, g, shp, d, cell, w, vv, rd, rfl, -, hshp, hlive, -, -⟩ |
     ⟨b, g, shp, d, cell, w, vv, rd, rfl, -, hshp, hlive, -, -⟩ | ⟨q, d, cell, w, vv, rd, rfl, -, -⟩ |
     ⟨cap, ev, rfl, -, hlab, -, -, -, -, -⟩ | ⟨m, rfl, hl, hp⟩ | ⟨loc, gen, rfl⟩ |
-    ⟨rfl, -⟩ | ⟨base, size, pup, rfl, hsizepos, hbasealign, hsizealign, hbound, hover,
+    ⟨⟨shp, rfl, hshp0⟩, -⟩ | ⟨base, size, pup, rfl, hsizepos, hbasealign, hsizealign, hbound, hover,
       hfreed⟩ | ⟨dd, cap, rfl, -, hwr, husable⟩ | ⟨dd, cap, rfl, -, hwr, husable⟩ |
     rfl | ⟨l, rfl⟩ | ⟨pc, nn, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩)
   · have hemit : CEv.emit (some (.act 0 none vv d cell w rd)) =
@@ -168,7 +168,7 @@ theorem outRefInv_after_emit_take {hw : Hw} (hpw : hw.pageWords ≠ 0)
     have hn2 : n ≤ 1 := hn
     rcases (show n = 0 ∨ n = 1 by omega) with rfl | rfl
     · exact href0
-    · exact outRefInv_preempt href0
+    · exact outRefInv_preempt href0 hshp0
   · have hemit : CEv.emit (some (.env (.alloc 1 base size 0 .data pup 0
         (rawLayout size) false 0))) =
         [.alloc 1 base size 0 .data pup 0 (rawLayout size) false 0] := rfl
