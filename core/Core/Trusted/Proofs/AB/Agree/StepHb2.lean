@@ -114,7 +114,7 @@ theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
         rw [hl']
         exact hlatest w' hw1 hw2 c' v' E' hrw,
       fun k hk1 hk2 hkEv => hnodrain k hk1 hk2 (run_drain_of hkEv),
-      fun k hk1 hk2 hkEv => hnoc k hk1 hk2 ((crash_reading (dR := dR) (dom := dom)).mpr hkEv)⟩))))))))
+      fun k hk1 hk2 hkEv => hnoc k hk1 hk2 ((crash_reading (dR := dR) (dom := dom)).mpr hkEv)⟩))))))))))
 
 /-- A's happens-before on the steps of a run is part of B's on its reading. -/
 theorem stepHb_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
@@ -233,7 +233,7 @@ theorem agree_raceFree {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
       rw [hstepw] at hf
       exact hf.1
     have hpend : (c2, v2, E2) ∈ ((State.empty dom dR).after (run.take j)).devPending :=
-      devPending_of_devWrite hrw hl2 hwlt (Nat.le_of_lt hjlen) (fun k hk1 hk2 =>
+      devPending_of_devWrite hrw (hl2.symm.trans hloc') hwlt (Nat.le_of_lt hjlen) (fun k hk1 hk2 =>
         ⟨fun hk3 => hnodrain k hk1 hk2 (ev_of_run hk3),
           fun hk3 => hnocrash k hk1 hk2 (ev_of_run hk3)⟩)
     by_cases hij : StepHb run i j
@@ -242,7 +242,7 @@ theorem agree_raceFree {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
       · exact Or.inr (stepHb_read hR hji)
       · exfalso
         refine hR.guar.raceFree.1 i j (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-          ⟨c1, v1, E1, a1', d1', l, c2, v2, E2, hri, hrj, hl1.symm.trans hloc, ?_, hpend, hl2, hij, hji⟩))))))))))
+          ⟨c1, v1, E1, a1', d1', l, c2, v2, E2, hri, hrj, hl1.symm.trans hloc, ?_, hpend, hl2.symm.trans hloc', hij, hji⟩))))))))))
         exact fun hh => hctx' (by rw [hc2, hf2, hc1, hf1, hh])
   · intro i j l w h' e' h e a d hi hj hloc hctx' hloc' hev' hw'w hwlt hlatest hnodrain hnocrash
     have hri : run[i]? = some (.drainDev l) := run_drain_of hi
@@ -264,7 +264,7 @@ theorem agree_raceFree {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
       rw [hstepw] at hf
       exact hf.1
     have hpend : (c2, v2, E2) ∈ ((State.empty dom dR).after (run.take i)).devPending :=
-      devPending_of_devWrite hrw hl2 hwlt (Nat.le_of_lt hilen) (fun k hk1 hk2 =>
+      devPending_of_devWrite hrw (hl2.symm.trans hloc') hwlt (Nat.le_of_lt hilen) (fun k hk1 hk2 =>
         ⟨fun hk3 => hnodrain k hk1 hk2 (ev_of_run hk3),
           fun hk3 => hnocrash k hk1 hk2 (ev_of_run hk3)⟩)
     by_cases hij : StepHb run i j
@@ -273,7 +273,7 @@ theorem agree_raceFree {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
       · exact Or.inr (stepHb_read hR hji)
       · exfalso
         refine hR.guar.raceFree.1 i j (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-          ⟨l, c2, v2, E2, c1, v1, E1, a1', d1', hri, hrj, hl1.symm.trans hloc, ?_, hpend, hl2, hij, hji⟩)))))))))))
+          ⟨l, c2, v2, E2, c1, v1, E1, a1', d1', hri, hrj, hl1.symm.trans hloc, ?_, hpend, hl2.symm.trans hloc', hij, hji⟩)))))))))))
         exact fun hh => hctx' (by rw [hc2, hf2, hc1, hf1, hh])
 
 end Gabbro.Core.AB
