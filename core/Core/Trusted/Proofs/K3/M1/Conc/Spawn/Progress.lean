@@ -55,7 +55,7 @@ theorem sj_act_form {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     exact Or.inl ⟨hc0, Or.inr (Or.inr (Or.inr ⟨hpc, hr, hvv⟩))⟩
   · simp only [Option.some.injEq, CEv.act.injEq] at h1
     obtain ⟨hc1, hr, hvv, -, -, -, -⟩ := h1
-    exact Or.inr ⟨hc1, hpc, _, hr, hvv⟩
+    exact Or.inr ⟨hc1, hpc, ⟨_, hr⟩, hvv⟩
   · cases h1
   · cases h1
   · cases h1
@@ -91,7 +91,7 @@ theorem sj_enabled_zero {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
 theorem sj_enabled_one {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     {u : CSys} (hu : SjInv u) (hst1 : u.ref.started 1 = true) (hend1 : u.ref.ended 1 = false) :
     Enabled (elaborateText p_spawnjoin) (Decl.ofText p_spawnjoin) h u 1 := by
-  obtain ⟨d, cell, w, v, hstep, -, -⟩ := stop_step_sj hf hc hu hst1 hend1
+  obtain ⟨d, cell, w, v, shp, hstep, -, -, -, -⟩ := stop_step_sj hf hc hu hst1 hend1
   exact ⟨some (.endCtx 1 shp), true, d, cell, w, false, v, hstep⟩
 
 /-- A step that is no acting step of context `0` and no crash keeps the address of context
@@ -276,14 +276,14 @@ theorem k3m1_spawnjoin_continues {M : CodeModel} (hE : M.elaborate = elaborateTe
           | false => rfl
           | true => exact absurd h1 hend1
         have hst1 : u.ref.started 1 = true := hinv.2.2.2.2.1 (Or.inr (Or.inl hpc))
-        obtain ⟨d1, cell1, w1, v1, hs1, hinv1, -, hend1', hctl01⟩ :=
+        obtain ⟨d1, cell1, w1, v1, shp1, hs1, hinv1, -, hend1', hctl01⟩ :=
           stop_step_sj hf hcpu hinv hst1 hend1f
         have hpc5v1 : (v1.ctl 0).pc = 8 := (congrArg Ctl.pc hctl01).trans hpc
         obtain ⟨d2, cell2, w2, v2, hs2, hinv2, hpc2⟩ :=
           join_step_sj hf hcpu hinv1 hpc5v1 hend1'
         obtain ⟨d, cell, w, v, hstep, -, -⟩ :=
           send_step_sj hf hcpu hinv2 (Or.inr (Or.inr (Or.inl hpc2)))
-        refine Or.inr ⟨[some (.act 1 (some (.endCtx 1 shp)) true d1 cell1 w1 false),
+        refine Or.inr ⟨[some (.act 1 (some (.endCtx 1 shp1)) true d1 cell1 w1 false),
             some (.act 0 (some (.join 0 1)) true d2 cell2 w2 false)], v2,
           .send 0 ⟨1, 0, 1⟩ 0 false none, true, d, cell, w, false, v,
           ReachesBy.cons _ hs1 (ReachesBy.cons _ hs2 (ReachesBy.refl v2)), ?_, ?_, ?_, hstep,
@@ -337,7 +337,7 @@ theorem k3m1_spawnjoin_continues {M : CodeModel} (hE : M.elaborate = elaborateTe
       · intro c' pc r' vv cap hh
         simp only [List.mem_singleton] at hh
         cases hh
-  · obtain ⟨d, cell, w, v, hstep, -, -, -, -⟩ := stop_step_sj hf hcpu hinv hstarted hended
+  · obtain ⟨d, cell, w, v, shp, hstep, -, -, -, -⟩ := stop_step_sj hf hcpu hinv hstarted hended
     refine Or.inr ⟨[], u, .endCtx 1 shp, true, d, cell, w, false, v,
       ReachesBy.refl u, List.not_mem_nil, fun _ _ => List.not_mem_nil,
       fun _ _ _ _ _ => List.not_mem_nil, hstep, rfl, True.intro⟩
