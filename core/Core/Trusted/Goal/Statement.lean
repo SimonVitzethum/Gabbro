@@ -35,8 +35,10 @@ def GabbroGoal (M : CodeModel) : Prop :=
   -- (`osOfText` folds from `0`). Row 7 (`reliableCompute`) and row 18 (`imageIntact`) always; row 3
   -- (`reliable`) without a fault envelope; row 17 (`freshRandom`) with a declared random question or
   -- guessing bound; rows 5, 10, 12, 15 and 23 (`crypto`) with a keyed operation or a key allocation;
-  -- rows 5, 12 and 15 with a secret (a label above zero anywhere, a declared random, privacy or guessing
-  -- bound, a labelled allocation or a constant-time comparison); row `32 * c` for every declared outside
+  -- rows 5, 12 and 15 with a secret (a label above zero anywhere: a declared question label, the clearance
+  -- of an outside party whose provided memory carries that label, or the domain level of a declared device
+  -- whose writes carry it; a declared random, privacy or guessing bound, a labelled allocation or send, or
+  -- a constant-time comparison); row `32 * c` for every declared outside
   -- party `c`; rows 13, 21 and 22 with a declared device or outside party (below). The
   -- `cpuFaults = false` hypothesis of the legs below then follows from the selected rows through
   -- `rowsHold`, and `faults = false` only without a fault envelope (`(M.decl p).faults = none`): a text
@@ -54,13 +56,17 @@ def GabbroGoal (M : CodeModel) : Prop :=
       ∃ pc k st sz lb pu ly ex, (M.code p).instr pc =
         some (.allocS k st sz lb 1 pu ly ex)) →
     5 ∈ M.rowsOf p ∧ 10 ∈ M.rowsOf p ∧ 12 ∈ M.rowsOf p ∧ 15 ∈ M.rowsOf p ∧ 23 ∈ M.rowsOf p) ∧
-  -- A text that holds a secret — a label above zero declared for a question, a declared random, privacy
-  -- or guessing bound, an allocation of label above zero, or a constant-time comparison (which compares
-  -- words that may be secret) — selects the rows that keep a secret out of the timing and transient
-  -- behaviour: data-independent timing (5), speculation following the code (12) and no buffer sampling
-  -- (15). The trigger overapproximates deliberately: refusal follows visibly from the text's selection.
+  -- A text that holds a secret — a label above zero declared for a question, memory an outside party
+  -- provides at its clearance above zero, what a declared device writes at the level of its domain above
+  -- zero, a declared random, privacy or guessing bound, an allocation of label above zero, a send of
+  -- label above zero, or a constant-time comparison (which compares words that may be secret) — selects
+  -- the rows that keep a secret out of the timing and transient behaviour: data-independent timing (5),
+  -- speculation following the code (12) and no buffer sampling (15). The trigger overapproximates
+  -- deliberately: refusal follows visibly from the text's selection.
   (∀ p, M.accepts p →
     ((∃ q, labelOfText p q ≠ 0) ∨
+      (∃ c, (M.decl p).clearance c ≠ 0) ∨
+      (∃ c, (M.decl p).device c = true ∧ (M.decl p).level (domainsOfText p c) ≠ 0) ∨
       (∃ q, (M.decl p).random q ≠ []) ∨
       (∃ q a b, (M.decl p).privacy q = some (a, b)) ∨
       (∃ q a b k, (M.decl p).guess q = some (a, b, k)) ∨

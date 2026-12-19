@@ -42,6 +42,8 @@ def GabbroGoalLegs (M : CodeModel) : Prop :=
     5 ∈ M.rowsOf p ∧ 10 ∈ M.rowsOf p ∧ 12 ∈ M.rowsOf p ∧ 15 ∈ M.rowsOf p ∧ 23 ∈ M.rowsOf p) ∧
   (∀ p, M.accepts p →
     ((∃ q, labelOfText p q ≠ 0) ∨
+      (∃ c, (M.decl p).clearance c ≠ 0) ∨
+      (∃ c, (M.decl p).device c = true ∧ (M.decl p).level (domainsOfText p c) ≠ 0) ∨
       (∃ q, (M.decl p).random q ≠ []) ∨
       (∃ q a b, (M.decl p).privacy q = some (a, b)) ∨
       (∃ q a b k, (M.decl p).guess q = some (a, b, k)) ∨

@@ -23,7 +23,7 @@ public import Core.Trusted.Machine
   stronger than any declared start. The model's own starts are admissible: `CodeModel.start` is
   `State.empty` of the text's declared domains and durable region by definition (`Goal.Legs2`), and
   the goal quantifies its A legs over every admissible start at the text's declared domains and
-  region (`GabbroGoal`), so   the empty start is one legal start among them, not the only one. That
+  region (`GabbroGoal`), so the empty start is one legal start among them, not the only one. That
   the image a start runs is the elaborated image, delivered exactly and kept intact afterwards, is not
   part of this predicate and is not bound by `LoaderOkFree` (which judges only the state handed over):
   it is the platform duty the goal names (`Hw.imageIntact` in `Platform.Hardware`, row 18 — RX/W^X

@@ -403,8 +403,10 @@ kinds, and only the first two kinds are premises of the promise at all:
   `declare constTime n` selects row `32n + 6`, and no `declare os` selects host contract `0`): the goal
   requires every accepted text to select rows `7` and `18`, row `3` without a fault envelope, row `17`
   with a declared random question or guessing bound, rows `5`, `10`, `12`, `15` and `23` with a keyed
-  operation or a key allocation, rows `5`, `12` and `15` with a secret (a label above zero anywhere, a
-  declared random, privacy or guessing bound, a labelled allocation or a constant-time comparison),
+  operation or a key allocation, rows `5`, `12` and `15` with a secret (a label above zero anywhere: a
+  declared question label, the clearance of an outside party whose provided memory carries that label, or
+  the domain level of a declared device whose writes carry it; a declared random, privacy or guessing
+  bound, a labelled allocation or send, or a constant-time comparison),
   row `32c` for every declared outside party `c`, and rows `13`, `21`, `22` with a declared device or
   outside party, so the `cpuFaults = false` premise of the legs follows from the visible rows through
   `rowsHold`, and `faults = false` only without a fault envelope.
@@ -539,7 +541,7 @@ theorem gabbro_confined :                       -- dependencies act only with gr
   is the same on every schedule and every target.
 - A context's course ends with its end (`endCtx`); an answer arriving afterwards is input to the run without
   course effect, since the ended context takes no further program step.
--   `compile a` is the image the verified compiler makes from `a` (C10); `Verifies q h` checks a quote against a
+- `compile a` is the image the verified compiler makes from `a` (C10); `Verifies q h` checks a quote against a
   hash, `RunsImage m i` says machine `m` runs image `i` from its measured boot on. A digest that passes
   through a register is truncated to a word there, so no injectivity of the hash or the mac over register
   outputs is assumed, and no clause claims collision resistance or unforgeability of either at any use:
