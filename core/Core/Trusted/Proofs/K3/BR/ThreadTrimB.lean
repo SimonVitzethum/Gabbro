@@ -201,7 +201,7 @@ theorem thread_trim_head {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) :
               have hi : i = nextIndex x evs := by omega
               cases hsub with
               | tick hown' htk' hu' hsub' =>
-                rename_i uu pp ii evv
+                rename_i evv ii pp uu
                 have hni : ii = nextIndex x evs := rfl
                 rcases List.mem_cons.mp hmem with hpair | htail
                 · cases hpair
@@ -209,7 +209,7 @@ theorem thread_trim_head {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) :
                 · have hhead := (List.pairwise_cons.mp hsorted).1 (i, e) htail
                   omega
               | touch hown' htk' hsub' =>
-                rename_i uu pp ii evv
+                rename_i evv ii pp uu
                 have hp : pp = ⟨.const 0 0, t.view (.const 0 0), t.touchOf
                   ((t.atJoin (M0.code p0).joinAt).put 0 0
                     (t.atJoin (M0.code p0).joinAt).ctlLab).next (.const 0 0),
@@ -217,13 +217,13 @@ theorem thread_trim_head {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) :
                 subst hp
                 exact absurd htk' (fun hh => by change (false : Bool) = true at hh; cases hh)
               | emit hown' hins' hem' hdm' hsub' =>
-                exact absurd hown' (fun hh => by cases hh)
+                simp only [reduceCtorEq] at hown'
               | silent hown' hins' hs' hdm' hsub' =>
-                exact absurd hown' (fun hh => by cases hh)
+                simp only [reduceCtorEq] at hown'
               | spec hown' hdom' hpcEq' hn' htr' hsub' =>
-                exact absurd hown' (fun hh => by cases hh)
+                simp only [reduceCtorEq] at hown'
               | answer hsub' =>
-                rename_i ii mm evv
+                rename_i evv mm ii
                 have hni : ii = nextIndex x evs := rfl
                 rcases List.mem_cons.mp hmem with hpair | htail
                 · cases hpair
@@ -231,7 +231,7 @@ theorem thread_trim_head {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) :
                 · have hhead := (List.pairwise_cons.mp hsorted).1 (i, e) htail
                   omega
               | crash hsub' =>
-                rename_i ii evv
+                rename_i evv ii
                 have hni : ii = nextIndex x evs := rfl
                 rcases List.mem_cons.mp hmem with hpair | htail
                 · cases hpair
@@ -306,13 +306,13 @@ theorem thread_trim_head {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) :
               | tick hown' htk' hu' hsub' => exact List.mem_cons_self
               | touch hown' htk' hsub' => cases htk'
               | emit hown' hins' hem' hdm' hsub' =>
-                exact absurd hown' (fun hh => by cases hh)
+                simp only [reduceCtorEq] at hown'
               | silent hown' hins' hs' hdm' hsub' =>
-                exact absurd hown' (fun hh => by cases hh)
+                simp only [reduceCtorEq] at hown'
               | spec hown' hdom' hpcEq' hn' htr' hsub' =>
-                exact absurd hown' (fun hh => by cases hh)
+                simp only [reduceCtorEq] at hown'
               | answer hsub' =>
-                rename_i ii mm evv
+                rename_i evv mm ii
                 exfalso
                 have hhead := (List.pairwise_cons.mp hsorted).1
                 have hni : ii = nextIndex x evs := rfl
@@ -322,7 +322,7 @@ theorem thread_trim_head {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) :
                 · have hh := hhead _ htail
                   omega
               | crash hsub' =>
-                rename_i ii evv
+                rename_i evv ii
                 exfalso
                 have hhead := (List.pairwise_cons.mp hsorted).1
                 have hni : ii = nextIndex x evs := rfl
@@ -366,13 +366,13 @@ theorem thread_trim_head {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) :
                 rfl
               | touch hown' htk' hsub' => cases htk'
               | emit hown' hins' hem' hdm' hsub' =>
-                exact absurd hown' (fun hh => by cases hh)
+                simp only [reduceCtorEq] at hown'
               | silent hown' hins' hs' hdm' hsub' =>
-                exact absurd hown' (fun hh => by cases hh)
+                simp only [reduceCtorEq] at hown'
               | spec hown' hdom' hpcEq' hn' htr' hsub' =>
-                exact absurd hown' (fun hh => by cases hh)
+                simp only [reduceCtorEq] at hown'
               | answer hsub' =>
-                rename_i ii mm evv
+                rename_i evv mm ii
                 exfalso
                 have hhead := (List.pairwise_cons.mp hsorted).1
                 have hni : ii = nextIndex x evs := rfl
@@ -382,7 +382,7 @@ theorem thread_trim_head {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) :
                 · have hh := hhead _ htail
                   omega
               | crash hsub' =>
-                rename_i ii evv
+                rename_i evv ii
                 exfalso
                 have hhead := (List.pairwise_cons.mp hsorted).1
                 have hni : ii = nextIndex x evs := rfl
