@@ -59,7 +59,7 @@ theorem runConfined_sw : ∀ i j, Sw runConfined i j → i < j := by
   · obtain ⟨_, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ := h
     exact hij
   · obtain ⟨_, _, _, hp, -⟩ := h
-    obtain ⟨rfl, heq⟩ := runConfined_event i _ hi
+    obtain ⟨rfl, heq⟩ := runConfined_event i _ hp.1
     cases heq
 theorem runConfined_wf : runConfined.WellFormed := by
   have w := ofList_wf [Ev.grant 0 0 ⟨0, 0, true⟩ none 0] (fun _ => 0)
