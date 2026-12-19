@@ -230,7 +230,7 @@ theorem mem4_no_sw {evs : List Ev}
       exact mem4_no_lockWait hmem hi
   · obtain ⟨c, c', d, e, -, hi, -⟩ := h
     exact mem4_no_spawn hmem hi
-  · obtain ⟨c, c', -, hj, -⟩ := h
+  · obtain ⟨c, c', -, _, hj, -⟩ := h
     exact mem4_no_join hmem hj
   · obtain ⟨-, hor⟩ := h
     rcases hor with hor | hor

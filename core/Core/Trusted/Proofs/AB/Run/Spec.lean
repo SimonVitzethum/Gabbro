@@ -125,7 +125,7 @@ theorem dead_stays (s₀ : State) (run : Run) {base g a : Nat} (h0 : Dead base g
 /-- The step `r` ends the cell `(base, g)` in the reading. -/
 theorem ends_step {dom : Ctx → Domain} {run : Run} {f base g : Nat} (h : (readX dom dR run).Ends f base g) :
     ∃ hf : f < run.length, ∃ c via, via.loc = base ∧ via.gen = g ∧
-      ((∃ d shp, run[f] = .free c via d shp) ∨ run[f] = .quarantine c via shp ∨ run[f] = .revoke c via shp) := by
+      ((∃ d shp, run[f] = .free c via d shp) ∨ (∃ shp, run[f] = .quarantine c via shp) ∨ (∃ shp, run[f] = .revoke c via shp)) := by
   rcases h with ⟨c, h, d, shp, he, hb, hg⟩ | ⟨c, h, _, he, hb, hg⟩ | ⟨c, h, _, he, hb, hg⟩
   all_goals
     obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[f]? = _)
@@ -140,12 +140,12 @@ theorem ends_step {dom : Ctx → Domain} {run : Run} {f base g : Nat} (h : (read
       rw [hr] at hstep
       simp only [readStep] at hstep
       cases hstep
-      all_goals exact ⟨_, via, hb, hg, Or.inr (Or.inl rfl)⟩
+      all_goals exact ⟨_, via, hb, hg, Or.inr (Or.inl ⟨shp, rfl⟩)⟩
     | revoke c' via shp =>
       rw [hr] at hstep
       simp only [readStep] at hstep
       cases hstep
-      all_goals exact ⟨_, via, hb, hg, Or.inr (Or.inr rfl)⟩
+      all_goals exact ⟨_, via, hb, hg, Or.inr (Or.inr ⟨shp, rfl⟩)⟩
     | _ => rw [hr] at hstep; simp only [readStep] at hstep; cases hstep
 
 /-- A cell live in generation `g` at point `τ` of a memory-safe run did not end in that generation before. -/
@@ -159,7 +159,7 @@ theorem noEnds (dom : Ctx → Domain) (run : Run) (hms : MemorySafe (State.empty
   have hdead : Dead base g ((State.empty dom dR).after (run.take (f + 1))) := by
     rw [after_succ _ run hk]
     subst hb hgv
-    rcases hr with ⟨d, shp, hr⟩ | hr | hr <;> rw [hr] at hsafe ⊢
+    rcases hr with ⟨d, shp, hr⟩ | ⟨shp, hr⟩ | ⟨shp, hr⟩ <;> rw [hr] at hsafe ⊢
     · obtain ⟨⟨_, cell', hc', hl', hg'⟩, _⟩ := hsafe
       exact ⟨{ cell' with state := .freed }, by rw [apply_free_cells, if_pos rfl, hc']; try rfl,
         Nat.le_of_eq hg', fun _ h => by cases h⟩
