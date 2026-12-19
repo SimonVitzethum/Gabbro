@@ -243,7 +243,7 @@ theorem k3_aGuarantees : ∀ p h, M0.accepts p → M0.rowsHold p h → h.faults 
           first
             | (intro d lim hlim; rw [hmem d] at hlim; cases hlim)
             | (intro l lim c rank hlim _; rw [hhold l] at hlim; cases hlim)
-            | (intro c d hsw; cases hsw))
+            | (intro c d shp hsw; cases hsw))
     · exact allSteps_allowed hallowed (by
         intro s r hr
         rcases hr with rfl | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
