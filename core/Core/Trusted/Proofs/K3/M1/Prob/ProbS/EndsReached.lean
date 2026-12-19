@@ -69,14 +69,13 @@ theorem endsHistInv_of_reached {M : CodeModel} {os : S.Os} {hw : S.SHw}
     endsHistInv (M := M) (os := os) (hw := hw) A h := by
   induction hreach with
   | nil => exact endsHistInv_nil
-  | step d hd _ ih =>
-      rename_i h
+  | @step hh d hd _ ih =>
       have hosf : os.freshRandom = true := (hos0.freshRandom (by
         show decide (17 ∈ rowsOfText p_ends) = true
         rw [pEnds_text.2.1]
         simp only [decide_eq_true_eq]
         exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)))).1
-      have hdS : Ref.Drawable (S.drawS (M.simage p_ends) (A h)) d := by
+      have hdS : Ref.Drawable (S.drawS (M.simage p_ends) (A hh)) d := by
         simpa only [S.drawSF, hosf] using hd
       exact endsHistInv_preserved hE hf ht hos hos0 hhw hvalid ih hdS
 
