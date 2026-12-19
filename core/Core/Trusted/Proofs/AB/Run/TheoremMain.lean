@@ -154,9 +154,28 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
                     (toCellKind cellU.kind cellU.exec) cellU.purpose du cellU.layout shp cv)
                 rw [hgenU]
                 exact he
-            exact Exists.intro a (Exists.intro c' (Exists.intro cellU.size (Exists.intro cellU.owner (Exists.intro cellU.label
-              (Exists.intro (toCellKind cellU.kind cellU.exec) (Exists.intro cellU.purpose (Exists.intro du (Exists.intro cellU.layout
-              (Exists.intro shp (And.intro hCreated ⟨hpg.1, fun _ => hpg.2⟩))))))))))
+            exact 
+              (Exists.intro a 
+              (Exists.intro c' 
+              (Exists.intro cellU.size 
+              (Exists.intro cellU.owner 
+              (Exists.intro cellU.label 
+              (Exists.intro (toCellKind cellU.kind cellU.exec) 
+              (Exists.intro cellU.purpose 
+              (Exists.intro du 
+              (Exists.intro cellU.layout 
+              (Exists.intro shp (And.intro (by
+                rcases hCreated with h | ⟨cv, h⟩
+                · obtain ⟨c₀, du₀, ly₀, shp₀, h⟩ := h
+                  have h2 := h.symm.trans hev
+                  simp only [Ev.alloc.injEq] at h2
+                  obtain ⟨rfl, -, rfl, -, -, -, -, -, -, rfl, rfl⟩ := h2
+                  exact Or.inl h
+                · obtain ⟨c₀, du₀, ly₀, shp₀, cv₀, h⟩ := h
+                  have h2 := h.symm.trans hev
+                  simp only [Ev.allocFresh.injEq] at h2
+                  obtain ⟨rfl, -, rfl, -, -, -, -, -, -, rfl, rfl, rfl⟩ := h2
+                  exact Or.inr ⟨cv₀, h⟩) ⟨hpg.1, fun _ => hpg.2⟩)))))))))))
           · obtain ⟨r, _, c', via', cellU, hrlt, hrevstep, hloc', hgen', hcellU, hgenU, hszU, hfree⟩ :=
               devCache_mem_revoke (run := emitted CEv.emit es) p.1 (Nat.le_of_lt hpl) cap.loc cap.gen sz hcache
             obtain ⟨a, c'', du, shp, _, he⟩ :=
@@ -176,15 +195,34 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
                     (toCellKind cellU.kind cellU.exec) cellU.purpose du cellU.layout shp cv)
                 rw [← hgenU]
                 exact he
-            exact Exists.intro a (Exists.intro c'' (Exists.intro cellU.size (Exists.intro cellU.owner (Exists.intro cellU.label
-              (Exists.intro (toCellKind cellU.kind cellU.exec) (Exists.intro cellU.purpose (Exists.intro du (Exists.intro cellU.layout
-              (Exists.intro shp (And.intro hCreated (fun hw2 hk => by
+            exact 
+              (Exists.intro a 
+              (Exists.intro c'' 
+              (Exists.intro cellU.size 
+              (Exists.intro cellU.owner 
+              (Exists.intro cellU.label 
+              (Exists.intro (toCellKind cellU.kind cellU.exec) 
+              (Exists.intro cellU.purpose 
+              (Exists.intro du 
+              (Exists.intro cellU.layout 
+              (Exists.intro shp (And.intro (by
+                rcases hCreated with h | ⟨cv, h⟩
+                · obtain ⟨c₀, du₀, ly₀, shp₀, h⟩ := h
+                  have h2 := h.symm.trans hev
+                  simp only [Ev.alloc.injEq] at h2
+                  obtain ⟨rfl, -, rfl, -, -, -, -, -, -, rfl, rfl⟩ := h2
+                  exact Or.inl h
+                · obtain ⟨c₀, du₀, ly₀, shp₀, cv₀, h⟩ := h
+                  have h2 := h.symm.trans hev
+                  simp only [Ev.allocFresh.injEq] at h2
+                  obtain ⟨rfl, -, rfl, -, -, -, -, -, -, rfl, rfl, rfl⟩ := h2
+                  exact Or.inr ⟨cv₀, h⟩) (fun hw2 hk => by
                 rw [hszU]
                 exact ⟨hpg, fun hno _ _ =>
                   (hno r c' (toHandle via') hrlt
                     (reading_at_step (s₀ := State.empty dom dR)
                       ((List.getElem?_eq_getElem (by omega : r < (emitted CEv.emit es).length)).trans
-                        (congrArg some hrevstep))) ⟨hloc', hgen'⟩).elim⟩))))))))))
+                        (congrArg some hrevstep))) ⟨hloc', hgen'⟩).elim⟩))))))))))))
       | devWrite o via ev =>
         right
         right
