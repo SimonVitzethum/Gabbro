@@ -129,6 +129,7 @@ public import Core.Trusted.Proofs.AB.Agree.Lock
 public import Core.Trusted.Proofs.AB.Agree.Budget
 public import Core.Trusted.Proofs.AB.Agree.Hold
 public import Core.Trusted.Proofs.AB.Agree.Protocol
+public import Core.Trusted.Proofs.AB.StepHbFree
 public import Core.Trusted.Proofs.AB.Agree.StepHb
 public import Core.Trusted.Proofs.AB.Agree.Life
 public import Core.Trusted.Proofs.AB.Agree.Temporal
