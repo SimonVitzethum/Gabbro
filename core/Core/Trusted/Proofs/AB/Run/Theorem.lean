@@ -126,23 +126,103 @@ theorem reading_noise {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     · exact hn.2 cell' w' rfl
   | _ => rw [hr] at he; cases he
 
-/-- A partial reset in the reading comes from a declared device on hardware without row 30. -/
-theorem reading_resetDev {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
-    (horig : AllSteps (State.empty dom dR) run (Origin decl hw)) :
-    ∀ i d, (readX dom dR run).event i = some (.resetDev d) → decl.device d = true ∧ hw.noPartialReset = false := by
-  intro i d hi
-  obtain ⟨hk, he⟩ := reading_at (hi : (readRun (State.empty dom dR) [] run)[i]? = _)
-  have ho := allSteps_at horig hk
-  cases hr : run[i] with
-  | resetDev d' =>
-    rw [hr] at ho he
-    have hd : d' = d := by cases he; rfl
-    subst hd
-    rcases ho with ⟨_, _, _, _, _, hp, _⟩ | ho | ⟨hTk, _⟩
-    · exact hp.elim
-    · exact ⟨ho.1, ho.2.1⟩
-    · cases hTk
-  | _ => rw [hr] at he; cases he
+"/-- A partial reset in the reading comes from a declared device on hardware without row 30. -/
+theorem reading_resetDev {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
+    (hR : RunOk decl hw dom dR run) :
+    ∀ (u : CSys) (es : List (Option CEv)) (u2 : CSys), ReachesBy (CStep code decl hw) u es u2 →
+    ∀ τ, τ ≤ run.length → run.drop τ = emitted CEv.emit es →
+      ∀ i ≥ τ, ∀ d, (readX dom dR run).event i = some (.resetDev d) →
+        decl.device d = true ∧ hw.noPartialReset = false := by
+  intro u es u2 hreach
+  induction hreach with
+  | refl =>
+    intro τ hτ hdrop i hiτ d hi
+    have hlen2 : run.length ≤ τ := by
+      have h2 := congrArg List.length hdrop
+      simp only [List.length_drop] at h2
+      omega
+    have hnone : (readX dom dR run).event i = none :=
+      List.getElem?_eq_none_iff.mpr (by rw [readRun_length]; simp only [List.length_nil, Nat.zero_add]; omega)
+    rw [hnone] at hi
+    cases hi
+  | @cons u u1 u2 e es hst _ ih =>
+    intro τ hτ hdrop i hiτ d hi
+    cases hst with
+    | @act c' ins ro l _ _ hst' hend hins hx =>
+      cases ro with
+      | none =>
+        obtain ⟨hτl0, hrun, hdrop1⟩ := drop_cons (hdrop : run.drop τ = .tick c' _ _ :: .touch c' _ _ :: emitted CEv.emit es)
+        obtain ⟨hτl, hrun1, hdrop'⟩ := drop_cons hdrop1
+        by_cases hi2 : i < τ + 1 + 1
+        · have hi01 : i = τ ∨ i = τ + 1 := by omega
+          rcases hi01 with rfl | rfl
+          · rw [tick_at hτl0 hrun] at hi; cases hi
+          · rw [touch_at hτl hrun1] at hi; cases hi
+        · exact ih (τ + 1 + 1) hτl hdrop' i (by omega) d hi
+      | some r =>
+        obtain ⟨hτl0, hrun, hdrop1⟩ :=
+          drop_cons (hdrop : run.drop τ = r :: .tick c' _ _ :: .touch c' _ _ :: emitted CEv.emit es)
+        obtain ⟨hτl1, hrun1, hdrop2⟩ := drop_cons hdrop1
+        obtain ⟨hτl, hrun2, hdrop'⟩ := drop_cons hdrop2
+        by_cases hi2 : i < τ + 1 + 1 + 1
+        · have hi012 : i = τ ∨ i = τ + 1 ∨ i = τ + 1 + 1 := by omega
+          rcases hi012 with rfl | rfl | rfl
+          · rw [readX_at hτl0 hrun] at hi
+            cases r with
+            | resetDev d0 => cases hx
+            | _ => simp only [readStep] at hi; cases hi
+          · rw [tick_at hτl1 hrun1] at hi; cases hi
+          · rw [touch_at hτl hrun2] at hi; cases hi
+        · exact ih (τ + 1 + 1 + 1) hτl hdrop' i (by omega) d hi
+    | @env r ho =>
+      obtain ⟨hτl, hrun, hdrop'⟩ := drop_cons (hdrop : run.drop τ = r :: emitted CEv.emit es)
+      by_cases hi0 : i < τ + 1
+      · have hiτ' : i = τ := by omega
+        subst hiτ'
+        rw [readX_at hτl hrun] at hi
+        cases r with
+        | resetDev d0 =>
+          simp only [readStep, Ev.resetDev.injEq, Option.some.injEq] at hi
+          obtain ⟨rfl⟩ := hi
+          exact ⟨ho.1, ho.2.1⟩
+        | _ => simp only [readStep] at hi; cases hi
+      · exact ih (τ + 1) hτl hdrop' i (by omega) d hi
+    | @spec c' pc n w ds sc _ hout hst' hend' hfc hbound htr =>
+      obtain ⟨hτl, hrun, hdrop'⟩ := drop_cons (hdrop : run.drop τ = .spec c' pc n _ w sc ds :: emitted CEv.emit es)
+      by_cases hi0 : i < τ + 1
+      · have hiτ' : i = τ := by omega
+        subst hiτ'
+        rw [readX_at hτl hrun] at hi
+        simp only [readStep] at hi
+        cases hi
+      · exact ih (τ + 1) hτl hdrop' i (by omega) d hi
+    | @noise cell w hn =>
+      obtain ⟨hτl, hrun, hdrop'⟩ := drop_cons (hdrop : run.drop τ = .noise cell w :: emitted CEv.emit es)
+      by_cases hi0 : i < τ + 1
+      · have hiτ' : i = τ := by omega
+        subst hiτ'
+        rw [readX_at hτl hrun] at hi
+        simp only [readStep] at hi
+        cases hi
+      · exact ih (τ + 1) hτl hdrop' i (by omega) d hi
+    | @clockJump c0 d0 hwlt =>
+      obtain ⟨hτl, hrun, hdrop'⟩ := drop_cons (hdrop : run.drop τ = .clockJump c0 d0 :: emitted CEv.emit es)
+      by_cases hi0 : i < τ + 1
+      · have hiτ' : i = τ := by omega
+        subst hiτ'
+        rw [readX_at hτl hrun] at hi
+        simp only [readStep] at hi
+        cases hi
+      · exact ih (τ + 1) hτl hdrop' i (by omega) d hi
+    | @glitch c' r v cap _ hcf _ _ hend' =>
+      obtain ⟨hτl, hrun, hdrop'⟩ := drop_cons (hdrop : run.drop τ = .glitch c' (u.ctl c').pc r v cap :: emitted CEv.emit es)
+      by_cases hi0 : i < τ + 1
+      · have hiτ' : i = τ := by omega
+        subst hiτ'
+        rw [readX_at hτl hrun] at hi
+        simp only [readStep] at hi
+        cases hi
+      · exact ih (τ + 1) hτl hdrop' i (by omega) d hi
 
 /-- A clock jump in the reading deviates from the wall timeline before it, as the step that made it does. -/
 theorem reading_clockJump {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
