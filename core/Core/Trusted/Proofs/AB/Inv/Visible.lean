@@ -41,7 +41,9 @@ structure VisInv (s : State) (evs : List Ev) : Prop where
   word : ∀ l, s.word l = valueIn l evs (visibleUpdate s.durRegion evs l)
   durable : ∀ l, s.durable l = valueIn l evs (durableUpdate s.durRegion evs l)
   labels : ∀ b, (s.cells b).map cellKey = lastKeyAt evs b evs.length
-  pending : ∀ l c ev, s.devPending.find? (fun p => p.2.loc = l) = some (c, ev) →
+  creator : ∀ b, (s.cells b).map (fun cell => (s.creator b cell.gen, cell.size)) =
+    lastCreationAt evs b evs.length
+  pending : ∀ l c ev, (c, ev) ∈ s.devPending → ev.loc = l →
     ∃ (w : Nat) (h : Handle) (e : Event), evs[w]? = some (Ev.devWrite h e) ∧ e.kind.writes = true ∧
       e.loc = l ∧ e.value = ev.value ∧
       ∀ (w' : Nat) (h' : Handle) (e' : Event), w < w' → evs[w']? = some (Ev.devWrite h' e') →
