@@ -349,7 +349,7 @@ def Execution.FreshIn (x : Execution) (i l : Nat) : Prop :=
       (∀ c base size gen owner label kind purpose d ly shp content,
         x.event w = some (.allocFresh c base size gen owner label kind purpose d ly shp content) →
         ¬ (base ≤ l ∧ l < base + size)) ∧
-      (∀ l' hh ee, x.event w = some (.drainDev l') → l' = l →
+      (∀ l', x.event w = some (.drainDev l') → l' = l →
         ∀ w' hh' ee', x.event w' = some (.devWrite hh' ee') → ee'.kind.writes = true → ee'.loc = l → w' < w →
           ∃ k, w' < k ∧ k < w ∧ (x.event k = some (.drainDev l) ∨ x.event k = some .crash ∨
             ∃ d, x.event k = some (.resetDev d)))
