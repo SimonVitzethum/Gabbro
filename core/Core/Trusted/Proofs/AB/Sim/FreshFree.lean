@@ -1121,6 +1121,7 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
         · simp only [Step.apply, hkeep, List.mem_filter, ih1, hupd, readStep, hevlen'', reduceCtorEq,
             not_true_eq_false, false_and, and_true, true_and, Execution.FreshAt, iff_true, Bool.true_or,
             false_implies, forall_true_left, not_false_eq_true]
+          tauto
         · have hkf : ((State.empty dom dur).after run).keeps c base size label kind exec = false := by
             cases hk : ((State.empty dom dur).after run).keeps c base size label kind exec with
             | false => rfl
@@ -1179,10 +1180,10 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
               rcases hU with (⟨hh, e', a', d', hev', -, -⟩ | ⟨l', w', hh', ee', hev', -, -, -, -, -⟩) |
                 (⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', hev', -, -, -⟩ |
                  ⟨cc, hh2, hev', -⟩) | hF | hR | ⟨v, hfv⟩
-              · simp at hev'
-              · simp at hev'
-              · simp at hev'
-              · simp at hev'
+              · cases hev'
+              · cases hev'
+              · cases hev'
+              · cases hev'
               · obtain ⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', content', hev', hb1, hb2, hnk⟩ := hF
                 exact hnk (hkeepsiff.mpr hkeep)
               · simp at hR
