@@ -52,7 +52,7 @@ theorem xBudget_noSw : ∀ i j, ¬ Sw xBudget i j := by
     ⟨_, ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩⟩ | ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩ |
     ⟨_, _, _, _, hi, _, _, _, _, _⟩ |
     ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩
+    ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hi, _, _, _, _, _⟩
   · have hc := xBudget_cases i _ hi
     rcases hc with ⟨_, heq⟩
     cases heq
@@ -84,6 +84,9 @@ theorem xBudget_noSw : ∀ i j, ¬ Sw xBudget i j := by
     rcases hc with ⟨_, heq⟩
     cases heq
   · have hc := xBudget_cases _ _ hi
+    rcases hc with ⟨_, heq⟩
+    cases heq
+  · have hc := xBudget_cases i _ hi
     rcases hc with ⟨_, heq⟩
     cases heq
 
@@ -132,11 +135,15 @@ theorem xBudget_rest :
     rcases hc with ⟨_, heq2⟩
     cases heq2
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · refine ⟨?_, spatialCompare_ofList _ _ rfl⟩
+  · refine ⟨⟨?_, ?_⟩, spatialCompare_ofList _ _ rfl⟩
     intro i h e a d hi
     have hc := xBudget_cases i _ hi
     rcases hc with ⟨_, heq⟩
     cases heq
+    · intro i h e hi
+      have hc := xBudget_cases i _ hi
+      rcases hc with ⟨_, heq⟩
+      cases heq
   · refine ⟨hsize, ?_⟩
     intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 ha hb hne h1 h2
     obtain ⟨c, dur, _, _, heq⟩ := ha
@@ -150,10 +157,19 @@ theorem xBudget_rest :
       rcases hc with ⟨h, _⟩
       exact h
     exact absurd (ha0.trans hb0.symm) hne
-  · intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hctx hlo hwr hat
+  · refine ⟨?_, ?_, ?_⟩
+    intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hctx hlo hwr hat
     have hc := xBudget_cases i _ hi
     rcases hc with ⟨_, heq⟩
     cases heq
+    · intro i j h e a d l w hh ee _ hdrain _ _ _ _ _ _ _ _ _
+      have hc := xBudget_cases j _ hdrain
+      rcases hc with ⟨_, heq⟩
+      cases heq
+    · intro i j l w hh ee h e a d hdrain _ _ _ _ _ _ _ _ _ _
+      have hc := xBudget_cases i _ hdrain
+      rcases hc with ⟨_, heq⟩
+      cases heq
   · refine ⟨?_, ?_, ?_⟩
     · intro i h e a d hi
       have hc := xBudget_cases i _ hi
