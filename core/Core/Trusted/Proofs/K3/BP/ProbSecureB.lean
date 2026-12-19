@@ -69,18 +69,26 @@ theorem fillB_self (dom0 : Ctx → Nat) (hh : List Execution) (x : Execution) :
 
 /-- A valid adversary's pick at a reached chain extends the last execution by one event and
     is itself an execution of `p0` (its fill at its own payload). -/
-theorem valid_pick_execsB {hw : Hw} {A : AdversaryB}
-    (hvalid : A.ValidF true (M0.execsB p0 hw) (M0.decl p0) (M0.initDom p0))
-    {hs : List Execution} (hr : ReachedBF true (M0.decl p0) (M0.initDom p0) A hs) :
+theorem valid_pick_execsB {hw : Hw} {A : AdversaryB} {fresh : Bool}
+    (hvalid : A.ValidF fresh (M0.execsB p0 hw) (M0.decl p0) (M0.initDom p0))
+    {hs : List Execution} (hr : ReachedBF fresh (M0.decl p0) (M0.initDom p0) A hs) :
     (lastExec (M0.initDom p0) hs).Extends (A hs) ∧
       (A hs).size = (lastExec (M0.initDom p0) hs).size + 1 ∧ M0.execsB p0 hw (A hs) := by
   obtain ⟨d, hd⟩ := fillB_self (M0.initDom p0) hs (A hs)
-  have hdraw : Drawable (rndB (M0.decl p0) (M0.initDom p0) hs (A hs)) d := by
+  have hdraw : Drawable (rndBF fresh (M0.decl p0) (M0.initDom p0) hs (A hs)) d := by
     intro ws hw2
-    rw [rndB_none_p0 (M0.initDom p0) hs (A hs)] at hw2
-    simp only [↓reduceCtorEq] at hw2
+    cases fresh with
+    | false => simp only [rndBF] at hw2
+    | true =>
+      simp only [Gabbro.Core.Goal.M1.ProbFresh.rndBF_true, rndB_none_p0 (M0.initDom p0) hs (A hs)] at hw2
   obtain ⟨h1, h2, h3⟩ := hvalid hs d hr hdraw
-  rw [hd] at h1 h2 h3
+  have hfill : fillBF fresh (M0.initDom p0) hs (A hs) d = A hs := by
+    cases fresh with
+    | false => rfl
+    | true =>
+      simp only [Gabbro.Core.Goal.M1.ProbFresh.fillBF_true]
+      exact hd
+  rw [hfill] at h1 h2 h3
   exact ⟨h1, h2, h3⟩
 
 /-- Below the size every index carries an event. -/
@@ -185,12 +193,12 @@ theorem execsB_lastExec_of_reached {hw : Hw} {A : AdversaryB}
       exact (valid_pick_execsB hvalid hpre).2.2
 
 /-- Coupled reached chains have the same observation at every level. -/
-theorem lowObsB_eq_of_chainEqv {hw : Hw} (hrows : M0.rowsHold p0 hw) {ℓ : Nat}
+theorem lowObsB_eq_of_chainEqv {hw : Hw} {fresh : Bool} (hrows : M0.rowsHold p0 hw) {ℓ : Nat}
     {A A' : AdversaryB}
-    (hvalid : A.ValidF true (M0.execsB p0 hw) (M0.decl p0) (M0.initDom p0))
-    (hvalid' : A'.ValidF true (M0.execsB p0 hw) (M0.decl p0) (M0.initDom p0))
-    {hs hs' : List Execution} (hr : ReachedBF true (M0.decl p0) (M0.initDom p0) A hs)
-    (hr' : ReachedBF true (M0.decl p0) (M0.initDom p0) A' hs') (hchain : ChainEqv hs hs') :
+    (hvalid : A.ValidF fresh (M0.execsB p0 hw) (M0.decl p0) (M0.initDom p0))
+    (hvalid' : A'.ValidF fresh (M0.execsB p0 hw) (M0.decl p0) (M0.initDom p0))
+    {hs hs' : List Execution} (hr : ReachedBF fresh (M0.decl p0) (M0.initDom p0) A hs)
+    (hr' : ReachedBF fresh (M0.decl p0) (M0.initDom p0) A' hs') (hchain : ChainEqv hs hs') :
     M0.lowObsB p0 hw ℓ hs = M0.lowObsB p0 hw ℓ hs' := by
   have hlen := hchain.1
   have hlastEqv := hchain.lastExec
@@ -258,12 +266,12 @@ theorem mem_coupled_of_bEventForm {x : Execution} {evs eh : List (Nat × Ev)} {N
 /-- The step of the coupling: on coupled reached chains, two valid adversaries that add the
     same events at level `ℓ` add observationally equivalent executions, and the extended
     chains stay coupled. -/
-theorem pick_couple_p0 {hw : Hw} (hrows : M0.rowsHold p0 hw) {ℓ : Nat} {A A' : AdversaryB}
-    (hvalid : A.ValidF true (M0.execsB p0 hw) (M0.decl p0) (M0.initDom p0))
-    (hvalid' : A'.ValidF true (M0.execsB p0 hw) (M0.decl p0) (M0.initDom p0))
+theorem pick_couple_p0 {hw : Hw} {fresh : Bool} (hrows : M0.rowsHold p0 hw) {ℓ : Nat} {A A' : AdversaryB}
+    (hvalid : A.ValidF fresh (M0.execsB p0 hw) (M0.decl p0) (M0.initDom p0))
+    (hvalid' : A'.ValidF fresh (M0.execsB p0 hw) (M0.decl p0) (M0.initDom p0))
     (hsame : A.SameLowF true (M0.decl p0) (M0.initDom p0) ℓ (M0.lowObsB p0 hw ℓ) A')
-    {hs hs' : List Execution} (hr : ReachedBF true (M0.decl p0) (M0.initDom p0) A hs)
-    (hr' : ReachedBF true (M0.decl p0) (M0.initDom p0) A' hs') (hchain : ChainEqv hs hs') :
+    {hs hs' : List Execution} (hr : ReachedBF fresh (M0.decl p0) (M0.initDom p0) A hs)
+    (hr' : ReachedBF fresh (M0.decl p0) (M0.initDom p0) A' hs') (hchain : ChainEqv hs hs') :
     ExecEqv (A hs) (A' hs') ∧ ChainEqv (hs ++ [A hs]) (hs' ++ [A' hs']) := by
   obtain ⟨hfaults, hcpu⟩ := p0_rowsHold_faultfree hrows
   obtain ⟨hExt, hsizeA, hpickE⟩ := valid_pick_execsB hvalid hr
@@ -378,54 +386,59 @@ theorem k3_probNoninterferentB {hw : Hw} (hrows : M0.rowsHold p0 hw) (ℓ : Nat)
     ProbNoninterferentB (M0.execsB p0 hw) (M0.decl p0) (M0.initDom p0) ℓ
       (M0.lowObsB p0 hw ℓ) hw.freshRandom := by
   classical
-  intro A A' hvalid hvalid' _ _ hsame k T
-  have key : ∀ (n : Nat) (hs hs' : List Execution),
-      ReachedBF true (M0.decl p0) (M0.initDom p0) A hs →
-      ReachedBF true (M0.decl p0) (M0.initDom p0) A' hs' → ChainEqv hs hs' →
-      expOfG (rndB (M0.decl p0) (M0.initDom p0)) (fillB (M0.initDom p0)) A
-          (fun hh => if T (M0.lowObsB p0 hw ℓ hh) then 1 else 0) n hs =
-        expOfG (rndB (M0.decl p0) (M0.initDom p0)) (fillB (M0.initDom p0)) A'
-          (fun hh => if T (M0.lowObsB p0 hw ℓ hh) then 1 else 0) n hs' := by
-    intro n
-    induction n with
-    | zero =>
-        intro hs hs' hr hr' hchain
-        have hobs := lowObsB_eq_of_chainEqv (ℓ := ℓ) hrows hvalid hvalid' hr hr' hchain
-        show (if T (M0.lowObsB p0 hw ℓ hs) then (1 : ℚ) else 0) =
-          (if T (M0.lowObsB p0 hw ℓ hs') then (1 : ℚ) else 0)
-        rw [hobs]
-    | succ n ih =>
-        intro hs hs' hr hr' hchain
-        obtain ⟨-, hchain'⟩ := pick_couple_p0 hrows hvalid hvalid' hsame hr hr' hchain
-        have hrnd := rndB_none_p0 (M0.initDom p0) hs (A hs)
-        have hrnd' := rndB_none_p0 (M0.initDom p0) hs' (A' hs')
-        have hdraw : Drawable (rndB (M0.decl p0) (M0.initDom p0) hs (A hs)) 0 := by
-          intro ws hw2
-          rw [hrnd] at hw2
-          simp only [↓reduceCtorEq] at hw2
-        have hdraw' : Drawable (rndB (M0.decl p0) (M0.initDom p0) hs' (A' hs')) 0 := by
-          intro ws hw2
-          rw [hrnd'] at hw2
-          simp only [↓reduceCtorEq] at hw2
-        have hreach1 : ReachedBF true (M0.decl p0) (M0.initDom p0) A (hs ++ [A hs]) := by
-          have h1 : (hs ++ [match rndB (M0.decl p0) (M0.initDom p0) hs (A hs) with
-              | some _ => fillB (M0.initDom p0) hs (A hs) 0 | none => A hs]) = hs ++ [A hs] := by
-            simp only [hrnd]
-          rw [← h1]
-          exact ReachedG.step 0 hdraw hr
-        have hreach1' : ReachedBF true (M0.decl p0) (M0.initDom p0) A' (hs' ++ [A' hs']) := by
-          have h1 : (hs' ++ [match rndB (M0.decl p0) (M0.initDom p0) hs' (A' hs') with
-              | some _ => fillB (M0.initDom p0) hs' (A' hs') 0 | none => A' hs']) =
-              hs' ++ [A' hs'] := by
-            simp only [hrnd']
-          rw [← h1]
-          exact ReachedG.step 0 hdraw' hr'
-        simp only [expOfG, hrnd, hrnd']
-        exact ih _ _ hreach1 hreach1' hchain'
   have hrandom : ∀ q, (M0.decl p0).random q = [] := p0_decl_probB.2.2.1
-  simp only [Gabbro.Core.Goal.M1.ProbFresh.probBF_eq_probB_of_noRandom hrandom]
-  refine key k [] [] ReachedG.nil ReachedG.nil ⟨rfl, ?_⟩
-  intro j
-  exact ⟨rfl, fun _ => rfl, rfl, rfl, fun _ _ _ _ => Iff.rfl, fun _ _ => Iff.rfl⟩
+  refine ⟨?_, ?_⟩
+  · intro q ws hws hne
+    rw [hrandom q] at hws
+    exact absurd hws.symm hne
+  · intro A A' hvalid hvalid' _ _ _ _ hsame k T
+    have key : ∀ (n : Nat) (hs hs' : List Execution),
+        ReachedBF hw.freshRandom (M0.decl p0) (M0.initDom p0) A hs →
+        ReachedBF hw.freshRandom (M0.decl p0) (M0.initDom p0) A' hs' → ChainEqv hs hs' →
+        expOfG (rndB (M0.decl p0) (M0.initDom p0)) (fillB (M0.initDom p0)) A
+            (fun hh => if T (M0.lowObsB p0 hw ℓ hh) then 1 else 0) n hs =
+          expOfG (rndB (M0.decl p0) (M0.initDom p0)) (fillB (M0.initDom p0)) A'
+            (fun hh => if T (M0.lowObsB p0 hw ℓ hh) then 1 else 0) n hs' := by
+      intro n
+      induction n with
+      | zero =>
+          intro hs hs' hr hr' hchain
+          have hobs := lowObsB_eq_of_chainEqv (ℓ := ℓ) hrows hvalid hvalid' hr hr' hchain
+          show (if T (M0.lowObsB p0 hw ℓ hs) then (1 : ℚ) else 0) =
+            (if T (M0.lowObsB p0 hw ℓ hs') then (1 : ℚ) else 0)
+          rw [hobs]
+      | succ n ih =>
+          intro hs hs' hr hr' hchain
+          obtain ⟨-, hchain'⟩ := pick_couple_p0 hrows hvalid hvalid' hsame hr hr' hchain
+          have hrnd := rndB_none_p0 (M0.initDom p0) hs (A hs)
+          have hrnd' := rndB_none_p0 (M0.initDom p0) hs' (A' hs')
+          have hdraw : Drawable (rndBF hw.freshRandom (M0.decl p0) (M0.initDom p0) hs (A hs)) 0 := by
+            intro ws hw2
+            rw [Gabbro.Core.Goal.M1.ProbFresh.rndBF_none_of hrandom] at hw2
+            simp only [↓reduceCtorEq] at hw2
+          have hdraw' : Drawable (rndBF hw.freshRandom (M0.decl p0) (M0.initDom p0) hs' (A' hs')) 0 := by
+            intro ws hw2
+            rw [Gabbro.Core.Goal.M1.ProbFresh.rndBF_none_of hrandom] at hw2
+            simp only [↓reduceCtorEq] at hw2
+          have hreach1 : ReachedBF hw.freshRandom (M0.decl p0) (M0.initDom p0) A (hs ++ [A hs]) := by
+            have h1 : (hs ++ [match rndBF hw.freshRandom (M0.decl p0) (M0.initDom p0) hs (A hs) with
+                | some _ => fillBF hw.freshRandom (M0.initDom p0) hs (A hs) 0 | none => A hs]) = hs ++ [A hs] := by
+              simp only [Gabbro.Core.Goal.M1.ProbFresh.rndBF_none_of hrandom]
+            rw [← h1]
+            exact ReachedG.step 0 hdraw hr
+          have hreach1' : ReachedBF hw.freshRandom (M0.decl p0) (M0.initDom p0) A' (hs' ++ [A' hs']) := by
+            have h1 : (hs' ++ [match rndB (M0.decl p0) (M0.initDom p0) hs' (A' hs') with
+                | some _ => fillB (M0.initDom p0) hs' (A' hs') 0 | none => A' hs']) =
+                hs' ++ [A' hs'] := by
+              simp only [hrnd']
+            rw [← h1]
+            exact ReachedG.step 0 hdraw' hr'
+          simp only [expOfG, hrnd, hrnd']
+          exact ih _ _ hreach1 hreach1' hchain'
+    have hrandom : ∀ q, (M0.decl p0).random q = [] := p0_decl_probB.2.2.1
+    simp only [Gabbro.Core.Goal.M1.ProbFresh.probBF_eq_probB_of_noRandom hrandom]
+    refine key k [] [] ReachedG.nil ReachedG.nil ⟨rfl, ?_⟩
+    intro j
+    exact ⟨rfl, fun _ => rfl, rfl, rfl, fun _ _ _ _ => Iff.rfl, fun _ _ => Iff.rfl⟩
 
 end Gabbro.Core.Goal
