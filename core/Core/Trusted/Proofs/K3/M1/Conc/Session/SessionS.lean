@@ -163,12 +163,14 @@ theorem sessWaitsGroupWitnessS {M : CodeModel} (hE : M.elaborate = elaborateText
         simp only [sessPairTrace, hk, ↓reduceIte, if_true]
       rw [htr] at hrun
       cases hrun with
-      | cons _ hrest =>
+      | cons hstep1 hrest =>
           cases hrest with
-          | cons _ hrest2 =>
+          | cons hstep2 hrest2 =>
               cases hrest2 with
               | nil =>
-                  exact List.not_mem_nil hmem
+                  cases hstep2 with
+                  | exec _ _ _ _ _ _ _ _ _ _ _ =>
+                      exact List.not_mem_nil hmem
     intro p hp
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hp
     rcases hp with rfl | rfl

@@ -55,7 +55,7 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
       obtain ⟨rfl, rfl⟩ := inOut_thread_eq hthreads hk
       have hstoppednone : s.stopped S.genericOs 0 thr = none := by
         show (match S.genericOs.stops (thr.reg .rax) thr.args with
-          | some j => if j = 0 then none else (s.threads j).bind fun u => if u.done then none else some (j, u)
+          | some j => if j = 0 then none else if decide (j ∈ List.map Prod.fst s.stopping) then none else (s.threads j).bind fun u => if u.done then none else some (j, u)
           | none => none) = none
         by_cases h8 : thr.reg .rax = 8
         · have hst8 : S.genericOs.stops (thr.reg .rax) thr.args =
@@ -75,7 +75,7 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
       · exact inOut_step_call hcode0 hcode2 hcode3 hcode5 hk hcode hblocks hr hans
           ⟨thr, hthreads, hphase⟩
       · show (match s.stopped S.genericOs 0 thr with
-          | some (j, _) => (j, 0) :: s.stopping.erase (j, 0) | none => s.stopping) = []
+          | some (j, _) => (j, 0) :: s.stopping | none => s.stopping) = []
         rw [hstoppednone, hstop0]
   | flush hk hdone hblocked hcode henc _ =>
       obtain ⟨rfl, rfl⟩ := inOut_thread_eq hthreads hk

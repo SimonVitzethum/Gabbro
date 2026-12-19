@@ -51,7 +51,7 @@ theorem big_step_call {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
   have hnum := bigCallTable_num_cases hn
   have hstop : s.stopped os 0 t = none := by
     show (match os.stops (t.reg .rax) t.args with
-      | some j => if j = 0 then none else (s.threads j).bind fun u => if u.done then none else some (j, u)
+      | some j => if j = 0 then none else if decide (j ∈ List.map Prod.fst s.stopping) then none else (s.threads j).bind fun u => if u.done then none else some (j, u)
       | none => none) = none
     rw [hn_eq]
     cases hst : os.stops n t.args with
@@ -112,7 +112,7 @@ theorem big_step_call {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
   · simp only [S.callState]
     exact hinv_flushing
   · show (match s.stopped os 0 t with
-      | some (j, _) => (j, 0) :: s.stopping.erase (j, 0) | none => s.stopping) = []
+      | some (j, _) => (j, 0) :: s.stopping | none => s.stopping) = []
     rw [hstop, hinv_stopping]
 
 /-- One step of a run of the image of `p_big` preserves the invariant and is classified. -/
