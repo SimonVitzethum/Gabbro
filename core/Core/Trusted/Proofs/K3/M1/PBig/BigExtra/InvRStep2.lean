@@ -118,8 +118,8 @@ theorem pBigInvR_heldTail_exec {M : CodeModel} (hM : M.elaborate = elaborateText
     {i : Instr} {r : Option Step} {l : Ctl} {d : Nat} {tl : List (Ctx × Nat)}
     (hinstr : (M.code p_big).instr (u.ctl 0).pc = some i)
     (hexec : Exec h u.ref 0 (((u.ctl 0).atJoin (M.code p_big))) d tl i r l)
-    (hge : pBigBase + 143 ≤ l.pc) {d0 : Nat} {rd : Bool} :
-    (Step.apply (applyOpt u.ref r) (.tick 0 d0 rd)).held 0 = [] := by
+    (hge : pBigBase + 143 ≤ l.pc) :
+    (applyOpt u.ref r).held 0 = [] := by
   by_cases h142 : (u.ctl 0).pc = pBigBase + 142
   · rw [h142] at hinstr
     rw [pBig_instr_142 hM] at hinstr
@@ -163,7 +163,7 @@ theorem pBigInvR_heldTail_exec {M : CodeModel} (hM : M.elaborate = elaborateText
         simp only [Option.some.injEq] at hinstr
         subst hinstr
         cases hexec
-        exact hheld0 hge3
+        exact rfl
     · have hsucc := exec_succPc hexec
       have hjoin : (((u.ctl 0).atJoin (M.code p_big))).pc = (u.ctl 0).pc :=
         (atJoin_fields).1

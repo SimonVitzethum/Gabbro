@@ -380,7 +380,8 @@ theorem pBigExtraR_act {M : CodeModel} (hM : M.elaborate = elaborateText) {h : H
       · refine ⟨⟨?_, ?_, ?_, ?_⟩, pBigExtraCap_none rfl⟩
         · intro b cell hb _ hlab c l _ _ _
           have h0 := (hu.inv.cells b cell hb).2.1
-          exact absurd h0 (by omega)
+          rw [h0] at hlab
+          exact absurd hlab (by omega)
         · intro w hw
           rw [hu.secretWrites] at hw
           cases hw
@@ -399,7 +400,8 @@ theorem pBigExtraR_act {M : CodeModel} (hM : M.elaborate = elaborateText) {h : H
       · refine ⟨⟨?_, ?_, ?_, ?_⟩, pBigExtraCap_none rfl⟩
         · intro b cell hb _ hlab c l _ _ _
           have h0 := (hu.inv.cells b cell hb).2.1
-          exact absurd h0 (by omega)
+          rw [h0] at hlab
+          exact absurd hlab (by omega)
         · intro w hw
           rw [hu.secretWrites] at hw
           cases hw
@@ -422,7 +424,8 @@ theorem pBigExtraR_act {M : CodeModel} (hM : M.elaborate = elaborateText) {h : H
       · refine ⟨⟨?_, ?_, ?_, ?_⟩, pBigExtraCap_none rfl⟩
         · intro b cell hb _ hlab c l _ _ _
           have h0 := (hu.inv.cells b cell hb).2.1
-          exact absurd h0 (by omega)
+          rw [h0] at hlab
+          exact absurd hlab (by omega)
         · intro w hw
           rw [hu.secretWrites] at hw
           cases hw
@@ -441,7 +444,8 @@ theorem pBigExtraR_act {M : CodeModel} (hM : M.elaborate = elaborateText) {h : H
       · refine ⟨⟨?_, ?_, ?_, ?_⟩, pBigExtraCap_none rfl⟩
         · intro b cell hb _ hlab c l _ _ _
           have h0 := (hu.inv.cells b cell hb).2.1
-          exact absurd h0 (by omega)
+          rw [h0] at hlab
+          exact absurd hlab (by omega)
         · intro w hw
           rw [hu.secretWrites] at hw
           cases hw
