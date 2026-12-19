@@ -30,16 +30,18 @@ theorem rB3_ne : ([] : List DeclLine).length + rB3S.length ≠ 0 := by
 
 theorem rB3_textOk : ∀ s ∈ rB3S, StmtTextOk s := by
   intro s hs
-  simp only [rB3S, List.mem_singleton] at hs
-  subst hs
-  exact stmtTextOk_grant_none
+  simp only [rB3S, List.mem_cons, List.not_mem_nil, or_false] at hs
+  rcases hs with rfl | rfl
+  · exact stmtTextOk_grant_none
+  · exact stmtTextOk_stop
 
 theorem rB3_wellFormed : WellFormedText rB3 :=
   wellFormed_printNil rB3_textOk rB3_ne (by rfl) (fun t ht => by
     obtain ⟨s, hs, hst⟩ := ht
-    simp only [rB3S, List.mem_singleton] at hs
-    subst hs
-    rcases hst with h | ⟨r, h⟩ <;> cases h)
+    simp only [rB3S, List.mem_cons, List.not_mem_nil, or_false] at hs
+    rcases hs with rfl | rfl
+    · rcases hst with h | ⟨r, h⟩ <;> cases h
+    · rcases hst with h | ⟨r, h⟩ <;> cases h)
 
 /-- The grant event of the confinement refuter: the empty handle to `0`. -/
 def grantEvB3 : Ev := .grant 0 0 noHandle none (1 <<< 64)
@@ -130,16 +132,18 @@ theorem rB4_ne : ([] : List DeclLine).length + rB4S.length ≠ 0 := by
 
 theorem rB4_textOk : ∀ s ∈ rB4S, StmtTextOk s := by
   intro s hs
-  simp only [rB4S, List.mem_singleton] at hs
-  subst hs
-  exact stmtTextOk_erase
+  simp only [rB4S, List.mem_cons, List.not_mem_nil, or_false] at hs
+  rcases hs with rfl | rfl
+  · exact stmtTextOk_erase
+  · exact stmtTextOk_stop
 
 theorem rB4_wellFormed : WellFormedText rB4 :=
   wellFormed_printNil rB4_textOk rB4_ne (by rfl) (fun t ht => by
     obtain ⟨s, hs, hst⟩ := ht
-    simp only [rB4S, List.mem_singleton] at hs
-    subst hs
-    rcases hst with h | ⟨r, h⟩ <;> cases h)
+    simp only [rB4S, List.mem_cons, List.not_mem_nil, or_false] at hs
+    rcases hs with rfl | rfl
+    · rcases hst with h | ⟨r, h⟩ <;> cases h
+    · rcases hst with h | ⟨r, h⟩ <;> cases h)
 
 /-- The erase event of the typed refuter: the empty handle. -/
 def eraseEvB4 : Ev := .erase 0 noHandle

@@ -34,9 +34,12 @@ theorem rB6_textOk : ∀ s ∈ rB6S, StmtTextOk s := by
   rcases h2 with h | h
   · subst h
     exact stmtTextOk_ctEq
-  · have h3 := List.mem_singleton.mp h
-    subst h3
-    exact stmtTextOk_send_none
+  · have h3 := List.mem_cons.mp h
+    rcases h3 with rfl | h3
+    · exact stmtTextOk_send_none
+    · have hStop := List.mem_singleton.mp h3
+      subst hStop
+      exact stmtTextOk_stop
 
 theorem rB6_wellFormed : WellFormedText rB6 :=
   wellFormed_printNil rB6_textOk rB6_ne (by rfl) (fun t ht => by
@@ -45,9 +48,12 @@ theorem rB6_wellFormed : WellFormedText rB6 :=
     rcases h2 with h | h
     · subst h
       rcases hst with h | ⟨r, h⟩ <;> cases h
-    · have h3 := List.mem_singleton.mp h
-      subst h3
-      rcases hst with h | ⟨r, h⟩ <;> cases h)
+    · have h3 := List.mem_cons.mp h
+      rcases h3 with rfl | h3
+      · rcases hst with h | ⟨r, h⟩ <;> cases h
+      · have hStop := List.mem_singleton.mp h3
+        subst hStop
+        rcases hst with h | ⟨r, h⟩ <;> cases h)
 
 /-- The comparison event of the releases refuter. -/
 def ctEqEvB6 : Ev := .ctEq 0 noHandle noHandle 1 none none

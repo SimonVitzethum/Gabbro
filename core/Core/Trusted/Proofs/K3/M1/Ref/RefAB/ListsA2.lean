@@ -27,16 +27,18 @@ theorem r7_ne : ([] : List DeclLine).length + r7S.length ≠ 0 := by
 
 theorem r7_textOk : ∀ s ∈ r7S, StmtTextOk s := by
   intro s hs
-  simp only [r7S, List.mem_singleton] at hs
-  subst hs
-  exact stmtTextOk_unlock
+  simp only [r7S, List.mem_cons, List.not_mem_nil, or_false] at hs
+  rcases hs with rfl | rfl
+  · exact stmtTextOk_unlock
+  · exact stmtTextOk_stop
 
 theorem r7_wellFormed : WellFormedText r7 :=
   wellFormed_printNil r7_textOk r7_ne rfl (fun t ht => by
     obtain ⟨s, hs, hst⟩ := ht
-    simp only [r7S, List.mem_singleton] at hs
-    subst hs
-    rcases hst with h | ⟨r, h⟩ <;> cases h)
+    simp only [r7S, List.mem_cons, List.not_mem_nil, or_false] at hs
+    rcases hs with rfl | rfl
+    · rcases hst with h | ⟨r, h⟩ <;> cases h
+    · rcases hst with h | ⟨r, h⟩ <;> cases h)
 
 /-- NV:228 index `7` (`LockDiscipline`): releasing a lock nobody holds. -/
 theorem k3m1_nv228_j7 {M : CodeModel} (hE : M.elaborate = elaborateText)
@@ -95,25 +97,27 @@ theorem r4_ne : ([] : List DeclLine).length + r4S.length ≠ 0 := by
 
 theorem r4_textOk : ∀ s ∈ r4S, StmtTextOk s := by
   intro s hs
-  simp only [r4S, List.mem_singleton] at hs
-  subst hs
-  refine ⟨⟨True.intro, True.intro, True.intro⟩, ?_⟩
-  intro w hw
-  simp only [printStmt, printOperand, printOptOperand, List.mem_cons, List.not_mem_nil,
-    or_false] at hw
-  rcases hw with rfl | rfl | rfl | rfl | rfl
-  · exact wordOk_crypto_word
-  · exact wordOk_numWord 0
-  · exact wordOk_none_word
-  · exact wordOk_numWord 0
-  · exact wordOk_none_word
+  simp only [r4S, List.mem_cons, List.not_mem_nil, or_false] at hs
+  rcases hs with rfl | rfl
+  · refine ⟨⟨True.intro, True.intro, True.intro⟩, ?_⟩
+    intro w hw
+    simp only [printStmt, printOperand, printOptOperand, List.mem_cons, List.not_mem_nil,
+      or_false] at hw
+    rcases hw with rfl | rfl | rfl | rfl | rfl
+    · exact wordOk_crypto_word
+    · exact wordOk_numWord 0
+    · exact wordOk_none_word
+    · exact wordOk_numWord 0
+    · exact wordOk_none_word
 
+  · exact stmtTextOk_stop
 theorem r4_wellFormed : WellFormedText r4 :=
   wellFormed_printNil r4_textOk r4_ne rfl (fun t ht => by
     obtain ⟨s, hs, hst⟩ := ht
-    simp only [r4S, List.mem_singleton] at hs
-    subst hs
-    rcases hst with h | ⟨r, h⟩ <;> cases h)
+    simp only [r4S, List.mem_cons, List.not_mem_nil, or_false] at hs
+    rcases hs with rfl | rfl
+    · rcases hst with h | ⟨r, h⟩ <;> cases h
+    · rcases hst with h | ⟨r, h⟩ <;> cases h)
 
 /-- NV:228 index `4` (`CryptoHygienic`): the key handle names no key cell. -/
 theorem k3m1_nv228_j4 {M : CodeModel} (hE : M.elaborate = elaborateText)
@@ -187,16 +191,18 @@ theorem r6_ne : ([] : List DeclLine).length + r6S.length ≠ 0 := by
 
 theorem r6_textOk : ∀ s ∈ r6S, StmtTextOk s := by
   intro s hs
-  simp only [r6S, List.mem_singleton] at hs
-  subst hs
-  exact stmtTextOk_spawn
+  simp only [r6S, List.mem_cons, List.not_mem_nil, or_false] at hs
+  rcases hs with rfl | rfl
+  · exact stmtTextOk_spawn
+  · exact stmtTextOk_stop
 
 theorem r6_wellFormed : WellFormedText r6 :=
   wellFormed_printNil r6_textOk r6_ne rfl (fun t ht => by
     obtain ⟨s, hs, hst⟩ := ht
-    simp only [r6S, List.mem_singleton] at hs
-    subst hs
-    rcases hst with h | ⟨r, h⟩ <;> cases h)
+    simp only [r6S, List.mem_cons, List.not_mem_nil, or_false] at hs
+    rcases hs with rfl | rfl
+    · rcases hst with h | ⟨r, h⟩ <;> cases h
+    · rcases hst with h | ⟨r, h⟩ <;> cases h)
 
 /-- The spawn step from the start state of the spawn refuter text. -/
 theorem r6_step {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw} :

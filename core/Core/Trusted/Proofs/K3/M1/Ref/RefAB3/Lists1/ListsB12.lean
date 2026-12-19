@@ -34,9 +34,12 @@ theorem rB5_textOk : ∀ s ∈ rB5S, StmtTextOk s := by
   rcases h2 with h | h
   · subst h
     exact stmtTextOk_const
-  · have h3 := List.mem_singleton.mp h
-    subst h3
-    exact stmtTextOk_grant_none
+  · have h3 := List.mem_cons.mp h
+    rcases h3 with rfl | h3
+    · exact stmtTextOk_grant_none
+    · have hStop := List.mem_singleton.mp h3
+      subst hStop
+      exact stmtTextOk_stop
 
 theorem rB5_wellFormed : WellFormedText rB5 :=
   wellFormed_printNil rB5_textOk rB5_ne (by rfl) (fun t ht => by
@@ -45,9 +48,12 @@ theorem rB5_wellFormed : WellFormedText rB5 :=
     rcases h2 with h | h
     · subst h
       rcases hst with h | ⟨r, h⟩ <;> cases h
-    · have h3 := List.mem_singleton.mp h
-      subst h3
-      rcases hst with h | ⟨r, h⟩ <;> cases h)
+    · have h3 := List.mem_cons.mp h
+      rcases h3 with rfl | h3
+      · rcases hst with h | ⟨r, h⟩ <;> cases h
+      · have hStop := List.mem_singleton.mp h3
+        subst hStop
+        rcases hst with h | ⟨r, h⟩ <;> cases h)
 
 /-- The grant event of the outside-cleared refuter: the empty handle to
     context `1`. -/

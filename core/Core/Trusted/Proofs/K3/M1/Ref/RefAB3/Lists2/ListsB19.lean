@@ -114,9 +114,10 @@ theorem rB8_declPrintable : ∀ d ∈ rB8D, DeclPrintable d := by
 
 theorem rB8_textOk : ∀ s ∈ rB8S, StmtTextOk s := by
   intro s hs
-  simp only [rB8S, List.mem_singleton] at hs
-  subst hs
-  exact stmtTextOk_lock
+  simp only [rB8S, List.mem_cons, List.not_mem_nil, or_false] at hs
+  rcases hs with rfl | rfl
+  · exact stmtTextOk_lock
+  · exact stmtTextOk_stop
 
 theorem rB8_decls : DeclsWellFormed rB8 := by
   refine Gabbro.Core.Goal.M1.RefNamed.declsWellFormed_printTextOf
@@ -146,9 +147,10 @@ theorem rB8_wellFormed : WellFormedText rB8 := by
     rB8_declPrintable rB8_textOk rB8_ne rB8_decls (by rfl) ?_ ?_
   · intro t ht
     obtain ⟨s, hs, hst⟩ := ht
-    simp only [rB8S, List.mem_singleton] at hs
-    subst hs
-    rcases hst with h | ⟨r, h⟩ <;> cases h
+    simp only [rB8S, List.mem_cons, List.not_mem_nil, or_false] at hs
+    rcases hs with rfl | rfl
+    · rcases hst with h | ⟨r, h⟩ <;> cases h
+    · rcases hst with h | ⟨r, h⟩ <;> cases h
   · intro c l hl
     simp only [rB8D, List.mem_singleton, List.not_mem_nil, or_false] at hl
     exact absurd hl (by simp only [reduceCtorEq, not_false_eq_true])
