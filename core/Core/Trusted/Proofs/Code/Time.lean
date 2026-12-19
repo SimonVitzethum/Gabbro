@@ -106,12 +106,10 @@ theorem cstep_time_isolated {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {
     cases r with
     | drainDev l =>
       cases hf : u.ref.devPending.find? (fun p => p.2.loc = l) <;> simp only [Step.apply, hf]
-    | restore snap =>
-      have hno : hw.noRestore = false := ho
-      rw [hres] at hno
-      cases hno
+    | restore snap => exact ho.elim
     | _ => first | rfl | exact ho.elim
   | glitch _ _ _ _ _ => exact ⟨rfl, rfl⟩
   | undSet _ _ _ _ _ _ _ _ => exact ⟨rfl, rfl⟩
+  | restore hno => rw [hres] at hno; cases hno
 
 end Gabbro.Core.Ref
