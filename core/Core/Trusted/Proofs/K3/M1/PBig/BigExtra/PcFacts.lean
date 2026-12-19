@@ -115,7 +115,15 @@ theorem pBig_succPc_ge_143 {M : CodeModel} (hM : M.elaborate = elaborateText) {h
     subst hc0
     rename_i iS rS lS
     have hsucc := exec_succPc hexec
-    simp only [updAtSelf] at hge
+    have hpcv : ((⟨Step.apply (applyOpt u.ref rS) (.tick 0
+        (h.dur iS (u.uarch (h.timingCell (u.ref.dom 0))) (ctlView (u.ctl 0) iS)) iS.readsArrival),
+        upd u.ctl 0 lS,
+        upd u.uarch (h.timingCell (u.ref.dom 0))
+          (h.touch (u.uarch (h.timingCell (u.ref.dom 0))) iS (touchOf (u.ctl 0) lS iS)),
+        u.timeline ++ [(0, (applyOpt u.ref rS).dom 0,
+          h.dur iS (u.uarch (h.timingCell (u.ref.dom 0))) (ctlView (u.ctl 0) iS))]⟩ : CSys).ctl 0).pc =
+        lS.pc := by
+      simp only [updAtSelf]
     have hjoin : (((u.ctl 0).atJoin (M.code p_big))).pc = (u.ctl 0).pc :=
       (atJoin_fields).1
     rcases hsucc with h1 | h1 | ⟨t, hit, h1⟩ | ⟨r0, t, hit, h1⟩
@@ -135,18 +143,34 @@ theorem pBig_succPc_ge_143 {M : CodeModel} (hM : M.elaborate = elaborateText) {h
     rcases outsideStep_pBig_class hf hu.started hu.devPending houtStep with
       (⟨c, m, rfl, hc0, -, -⟩ | rfl | ⟨l, rfl⟩)
     · subst hc0
-      simp only [] at hge
+      have hpcv : ((⟨Step.apply u.ref (.recv 0 m),
+          afterOutside (M.code p_big) (.recv 0 m) u.ctl, u.uarch, u.timeline⟩ : CSys).ctl 0).pc =
+          (u.ctl 0).pc := by
+        simp only [afterOutside]
       omega
-    · simp only [afterOutside, Ctl.init] at hge
+    · have hpcv : ((⟨Step.apply u.ref .crash,
+          afterOutside (M.code p_big) .crash u.ctl, u.uarch, u.timeline⟩ : CSys).ctl 0).pc =
+          (M.code p_big).entry 0 := by
+        simp only [afterOutside, Ctl.init]
       have hentry : (M.code p_big).entry 0 = pBigBase := pBig_entry hM 0
       omega
-    · simp only [] at hge
+    · have hpcv : ((⟨Step.apply u.ref (.writeBack l),
+          afterOutside (M.code p_big) (.writeBack l) u.ctl, u.uarch, u.timeline⟩ : CSys).ctl 0).pc =
+          (u.ctl 0).pc := by
+        simp only [afterOutside]
       omega
   | spec hfin hout hstarted hended hpcEq hwin htrans =>
-    simp only [] at hge
+    have hc0 := pBig_ctx_eq_zero hu hstarted
+    subst hc0
+    rename_i pcS nS wS dsS scS
+    have hpcv : ((⟨(Step.spec 0 pcS nS (h.timingCell (u.ref.dom 0)) wS scS dsS).apply u.ref,
+        u.ctl, upd u.uarch (h.timingCell (u.ref.dom 0)) wS,
+        u.timeline ++ [(0, u.ref.dom 0, dsS)]⟩ : CSys).ctl 0).pc = (u.ctl 0).pc := rfl
     omega
   | noise htouches =>
-    simp only [] at hge
+    rename_i cellS wS
+    have hpcv : ((⟨u.ref, u.ctl, upd u.uarch cellS wS, u.timeline⟩ : CSys).ctl 0).pc =
+        (u.ctl 0).pc := rfl
     omega
   | glitch hfin hcpu hout hstarted hended =>
     rw [hc] at hcpu
