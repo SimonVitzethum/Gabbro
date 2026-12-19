@@ -233,7 +233,7 @@ theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List
   | switchDomain dom =>
     have hE := Emits.switchDomain (x := Execution.ofList evs domB dR) (hw := hw) (dur := dur) (c := c) (i := τ) (t := t) dom
     rw [← hctl] at hE
-    exact ⟨_, readStep s pre _, hE, rfl, fun w => Iff.rfl, fun du pre' => Iff.rfl, hrel.cleared.lab'⟩
+    exact ⟨_, readStep s pre (.switchDomain c dom l.ctlLab), hE, rfl, fun w => Iff.rfl, fun du pre' => Iff.rfl, hrel.cleared.lab'⟩
   | clock r v hiv =>
     refine ⟨_, readStep s pre _, Emits.clock r v ⟨s.dom c, E.dom, fun hiso => by rw [htl]; exact hiv.2 hiso,
         fun hiso => ⟨F, hF, by rw [hel]; exact hiv.1 hiso⟩⟩, rfl, fun w => Iff.rfl, fun du pre' => Iff.rfl, ?_⟩
