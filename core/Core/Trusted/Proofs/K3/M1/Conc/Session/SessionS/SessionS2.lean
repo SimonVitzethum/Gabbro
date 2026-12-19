@@ -61,7 +61,7 @@ theorem sess_step0 {img : S.SImage} {hw : S.SHw} (hbuf : hw.bufLimit = some 0)
         show sessThread1.buf.length ≤ 1
         exact Nat.zero_le _) (fun h => by cases h) (fun o r h => by
         rcases h with h | h <;> cases h)
-      (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping.map Prod.fst; decide)
+      List.not_mem_nil
   exact hstep
 
 /-- The second move step on S. -/
@@ -86,7 +86,7 @@ theorem sess_step1 {img : S.SImage} {hw : S.SHw} (hbuf : hw.bufLimit = some 0)
         show sessThread2.buf.length ≤ 1
         exact Nat.zero_le _) (fun h => by cases h) (fun o r h => by
         rcases h with h | h <;> cases h)
-      (by show (0 : Nat) ∉ sessState1.stopping.map Prod.fst; decide)
+      List.not_mem_nil
   rw [hrip1] at hstep
   exact hstep
 

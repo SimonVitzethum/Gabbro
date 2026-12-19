@@ -121,7 +121,7 @@ theorem ref232_19 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       have hb : ((t0.set .rdi 0).next).buf = [] := rfl
       rw [hb]
       simp only [List.length_nil]
-      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping.map Prod.fst; decide)
+      omega) List.not_mem_nil
   set t1 : S.Thread := (t0.set .rdi 0).next with ht1def
   set s1 := execSucc (S.SState.start S.genericOs) 0 t1 (S.SState.start S.genericOs).mem with hs1def
   have ht1 : s1.threads 0 = some t1 := by
@@ -136,7 +136,7 @@ theorem ref232_19 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       have hb : ((t1.set .rsi 0).next).buf = [] := rfl
       rw [hb]
       simp only [List.length_nil]
-      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping.map Prod.fst; decide)
+      omega) List.not_mem_nil
   set t2 : S.Thread := (t1.set .rsi 0).next with ht2def
   set s2 := execSucc s1 0 t2 s1.mem with hs2def
   have ht2 : s2.threads 0 = some t2 := by
@@ -151,7 +151,7 @@ theorem ref232_19 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       have hb : ((t2.set .rdx 0).next).buf = [] := rfl
       rw [hb]
       simp only [List.length_nil]
-      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping.map Prod.fst; decide)
+      omega) List.not_mem_nil
   set t3 : S.Thread := (t2.set .rdx 0).next with ht3def
   set s3 := execSucc s2 0 t3 s2.mem with hs3def
   have ht3 : s3.threads 0 = some t3 := by
@@ -166,7 +166,7 @@ theorem ref232_19 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       have hb : ((t3.set .r8 0).next).buf = [] := rfl
       rw [hb]
       simp only [List.length_nil]
-      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping.map Prod.fst; decide)
+      omega) List.not_mem_nil
   set t4 : S.Thread := (t3.set .r8 0).next with ht4def
   set s4 := execSucc s3 0 t4 s3.mem with hs4def
   have ht4 : s4.threads 0 = some t4 := by
@@ -181,7 +181,7 @@ theorem ref232_19 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       have hb : ((t4.set .rax 1).next).buf = [] := rfl
       rw [hb]
       simp only [List.length_nil]
-      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping.map Prod.fst; decide)
+      omega) List.not_mem_nil
   set t5 : S.Thread := (t4.set .rax 1).next with ht5def
   set s5 := execSucc s4 0 t5 s4.mem with hs5def
   have ht5 : s5.threads 0 = some t5 := by
@@ -221,7 +221,7 @@ theorem ref232_19 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     (fun p hp => absurd hp List.not_mem_nil)
     (by
       rw [hrax5]
-      exact generic_answer_output_zero (args := t5.args) rfl rfl rfl) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping.map Prod.fst; decide)
+      exact generic_answer_output_zero (args := t5.args) rfl rfl rfl) List.not_mem_nil
   set s6 := S.callState S.genericOs hw s5 0 t5 0 [] with hs6def
   have ht6some : (s6.threads 0).isSome := by
     simp only [hs6def, S.callState, hstopS, hrngS, hspawnS, ↓reduceIte, Option.isSome_some]
@@ -245,7 +245,7 @@ theorem ref232_19 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       have hb : ((t6.set .rax 1).next).buf = [] := ht6facts.2.2.2.1
       rw [hb]
       simp only [List.length_nil]
-      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping.map Prod.fst; decide)
+      omega) List.not_mem_nil
   set t7 : S.Thread := (t6.set .rax 1).next with ht7def
   set s7 := execSucc s6 0 t7 s6.mem with hs7def
   have ht7 : s7.threads 0 = some t7 := by
@@ -291,7 +291,7 @@ theorem ref232_19 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     (fun p hp => absurd hp List.not_mem_nil)
     (by
       rw [hrax7]
-      exact generic_answer_output_zero (args := t7.args) ht7rdi ht7rsi ht7r8) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping.map Prod.fst; decide)
+      exact generic_answer_output_zero (args := t7.args) ht7rdi ht7rsi ht7r8) List.not_mem_nil
   set s8 := S.callState S.genericOs hw s7 0 t7 0 [] with hs8def
   have hstep6' : S.SStep (M.simage (rText [.protocol 0 [(0, 0, 1)], .switch 10019 10019])).code S.genericOs hw s6
       (.exec 0 6) s7 := ht6facts.1 ▸ hstep6
@@ -322,7 +322,8 @@ theorem ref232_19 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
         (s6, S.SEv.exec 0 6), (s7, S.SEv.call 0 (t7.reg .rax) t7.args 0 [])], s8,
     by rw [hacc]; exact Bool.false_ne_true,
     rText_wellFormed hprint
-      (declsWF_switch_append (ds := [.protocol 0 [(0, 0, 1)]]) (n := 10019) hprint hentry (by omega) declsWF_protocol)
+      (declsWF_switch_append (ds := [.protocol 0 [(0, 0, 1)]]) (n := 10019) hprint hentry (Nat.le_of_ble_eq_true rfl) 
+      declsWF_protocol)
       (rText_entries hprint hentry), hhw,
     rText_osOk_generic hprint hos hdur, ⟨⟨s8, hrun⟩, hkeep⟩, hrun, hkeep, ?_⟩
   intro hget
@@ -348,7 +349,8 @@ theorem ref232_19 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
         some ((s7, S.SEv.call 0 (t7.reg .rax) t7.args 0 [])) := rfl
   have hio : (M.simage (rText [.protocol 0 [(0, 0, 1)], .switch 10019 10019])).io = S.genericContract.io := by
     show (M.scontract (rText [.protocol 0 [(0, 0, 1)], .switch 10019 10019])).io = S.genericContract.io
-    simp only [CodeModel.scontract, rText_osOfText hprint hos, S.osCatalogue, Option.getD_some]
+    rw [rText_scontract hprint hos hdur (by rw [hrowsText]; exact List.not_mem_nil)
+      (by rw [hrowsText]; exact List.not_mem_nil)]
   have hprotocol0 : (M.simage (rText [.protocol 0 [(0, 0, 1)], .switch 10019 10019])).decl.protocol 0 =
       some [(0, 0, 1)] := by
     have h1 : (Decl.ofText (rText [.protocol 0 [(0, 0, 1)], .switch 10019 10019])).protocol 0 = some [(0, 0, 1)] := by

@@ -173,7 +173,7 @@ theorem ref235_3 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
         have hb : ({ t0 with rip := 0 } : S.Thread).buf = [] := rfl
         rw [hb]
         simp only [List.length_nil]
-        omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping.map Prod.fst; decide)
+        omega) List.not_mem_nil
     have ht0rip : t0.rip = 0 := rfl
     have hseq : execSucc (S.SState.start S.genericOs) 0 { t0 with rip := 0 }
         (S.SState.start S.genericOs).mem = S.SState.start S.genericOs := by
@@ -253,7 +253,8 @@ theorem ref235_3 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     simp only [List.foldl_cons, List.foldl_nil, ↓reduceIte]
   refine ⟨S.genericOs, hw, by rw [hacc]; exact Bool.false_ne_true,
     rText_wellFormed hprint
-      (declsWF_switch_append (ds := [.expected 0 0]) (n := 20003) hprint hentry (by omega) declsWF_expected)
+      (declsWF_switch_append (ds := [.expected 0 0]) (n := 20003) hprint hentry (Nat.le_of_ble_eq_true rfl) 
+      declsWF_expected)
       (rText_entries hprint hentry), hhw,
     rText_osOk_generic hprint hos hdur, ?_⟩
   intro hget

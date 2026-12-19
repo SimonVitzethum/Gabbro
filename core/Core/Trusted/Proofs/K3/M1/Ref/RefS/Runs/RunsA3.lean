@@ -46,7 +46,7 @@ theorem ref232_14 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       have hb : ((t0.set .rax 0).next).buf = [] := rfl
       rw [hb]
       simp only [List.length_nil]
-      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping.map Prod.fst; decide)
+      omega) List.not_mem_nil
   set s1 := execSucc (S.SState.start S.genericOs) 0 ((t0.set .rax 0).next)
     (S.SState.start S.genericOs).mem with hs1def
   have hrun : S.SRun (M.simage (rText [.switch 10014 10014])) S.genericOs hw (S.SState.start S.genericOs)
@@ -60,7 +60,8 @@ theorem ref232_14 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       exact ⟨fun party a v hv => S.SEv.noConfusion hv, fun party a hv => S.SEv.noConfusion hv⟩)
   refine ⟨S.genericOs, hw, [(S.SState.start S.genericOs, .exec 0 0)], s1,
     by rw [hacc]; exact Bool.false_ne_true,
-    (wellFormed_rText_switch (n := 10014) (by omega)), hhw, osOk_switch, ⟨⟨s1, hrun⟩, hkeep⟩, hrun, hkeep, ?_⟩
+    (wellFormed_rText_switch (n := 10014) (Nat.le_of_ble_eq_true rfl)),
+    hhw, osOk_switch, ⟨⟨s1, hrun⟩, hkeep⟩, hrun, hkeep, ?_⟩
   intro hget
   change S.CryptoHygiene [(S.SState.start S.genericOs, .exec 0 0)] (M.simage (rText [.switch 10014 10014])) at hget
   obtain ⟨_, _, _, hcrypto, _, _, _, _, _, _, _⟩ := hget
@@ -119,7 +120,7 @@ theorem ref232_24 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       have hb : ((t0.set .rax 0).next).buf = [] := rfl
       rw [hb]
       simp only [List.length_nil]
-      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping.map Prod.fst; decide)
+      omega) List.not_mem_nil
   set s1 := execSucc (S.SState.start S.genericOs) 0 ((t0.set .rax 0).next)
     (S.SState.start S.genericOs).mem with hs1def
   have hrun : S.SRun (M.simage (rText [.switch 10024 10024])) S.genericOs hw (S.SState.start S.genericOs)
@@ -133,7 +134,8 @@ theorem ref232_24 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       exact ⟨fun party a v hv => S.SEv.noConfusion hv, fun party a hv => S.SEv.noConfusion hv⟩)
   refine ⟨S.genericOs, hw, [(S.SState.start S.genericOs, .exec 0 0)], s1,
     by rw [hacc]; exact Bool.false_ne_true,
-    (wellFormed_rText_switch (n := 10024) (by omega)), hhw, osOk_switch, ⟨⟨s1, hrun⟩, hkeep⟩, hrun, hkeep, ?_⟩
+    (wellFormed_rText_switch (n := 10024) (Nat.le_of_ble_eq_true rfl)),
+    hhw, osOk_switch, ⟨⟨s1, hrun⟩, hkeep⟩, hrun, hkeep, ?_⟩
   intro hget
   change S.SwitchesDeclared [(S.SState.start S.genericOs, .exec 0 0)] (M.simage (rText [.switch 10024 10024])) at hget
   have htr0 : [(S.SState.start S.genericOs, S.SEv.exec 0 0)][0]? =
@@ -206,18 +208,18 @@ theorem ref232_27 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   set t0 : S.Thread := S.Thread.start S.genericOs.startRegs S.genericOs.startFlags with ht0def
   have ht0 : (S.SState.start S.genericOs).threads 0 = some t0 := rfl
   have hreg0 : ∀ q, t0.reg q = 0 := fun q => start_reg q
-  have hword1 : S.word 1 = 1 := Nat.mod_eq_of_lt (show (1 : Nat) < 2 ^ 64 by omega)
+  have hword1 : S.word 1 = 1 := Nat.mod_eq_of_lt (show (1 : Nat) < 2 ^ 64 by exact Nat.le_of_ble_eq_true rfl)
   have haddr : t0.addr ⟨.rbx, 1⟩ = 1 := by
     simp only [S.Thread.addr, hreg0, Nat.zero_add, hword1]
   have hstep := step_load (os := S.genericOs) (hw := hw) ht0 thread_start_facts.2.1
     thread_start_facts.2.2.1 hcode0
-    (by simp only [S.Mem.encodable, decide_eq_true_eq]; exact Or.inl (by omega))
+    (by simp only [S.Mem.encodable, decide_eq_true_eq]; exact Or.inl (Nat.le_of_ble_eq_true rfl))
     (fun n hn => by
       have hb : ((t0.set .rax (S.read64 (t0.view (S.SState.start S.genericOs).mem)
           (t0.addr ⟨.rbx, 1⟩))).next).buf = [] := rfl
       rw [hb]
       simp only [List.length_nil]
-      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping.map Prod.fst; decide)
+      omega) List.not_mem_nil
   set s1 := execSucc (S.SState.start S.genericOs) 0
     ((t0.set .rax (S.read64 (t0.view (S.SState.start S.genericOs).mem)
       (t0.addr ⟨.rbx, 1⟩))).next) (S.SState.start S.genericOs).mem with hs1def
@@ -232,7 +234,8 @@ theorem ref232_27 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       exact ⟨fun party a v hv => S.SEv.noConfusion hv, fun party a hv => S.SEv.noConfusion hv⟩)
   refine ⟨S.genericOs, hw, [(S.SState.start S.genericOs, .exec 0 0)], s1,
     by rw [hacc]; exact Bool.false_ne_true,
-    (wellFormed_rText_switch (n := 10027) (by omega)), hhw, osOk_switch, ⟨⟨s1, hrun⟩, hkeep⟩, hrun, hkeep, ?_⟩
+    (wellFormed_rText_switch (n := 10027) (Nat.le_of_ble_eq_true rfl)),
+    hhw, osOk_switch, ⟨⟨s1, hrun⟩, hkeep⟩, hrun, hkeep, ?_⟩
   intro hget
   change S.Typed [(S.SState.start S.genericOs, .exec 0 0)] (M.simage (rText [.switch 10027 10027])) at hget
   have htr0 : [(S.SState.start S.genericOs, S.SEv.exec 0 0)][0]? =
