@@ -282,7 +282,12 @@ theorem endsSchedPath_exec {M : CodeModel} {os : S.Os} {hw : S.SHw}
   have hpriv0 : (0 : Nat) < 2 ^ 64 := by
     have h22 := Gabbro.Core.Goal.M1.RefAB.pow64_ge_22
     omega
-  have hdrawable : Ref.Drawable (S.drawS (M.simage p_ends)
+    have hosf : os.freshRandom = true := (hos0.freshRandom (by
+    show decide (17 ∈ rowsOfText p_ends) = true
+    rw [pEnds_text.2.1]
+    simp only [decide_eq_true_eq]
+    exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)))).1
+have hdrawable : Ref.Drawable (S.drawS (M.simage p_ends)
       (schedPick (M.simage p_ends) os hw hos 999 0 (endsSchedPath M os hw hos k)))
       ((fun j => if j = 4 then 1 else 0) k) := by
     rw [hdraw]
@@ -291,8 +296,10 @@ theorem endsSchedPath_exec {M : CodeModel} {os : S.Os} {hw : S.SHw}
   have hpick_eq : S.pickSF (M.simage p_ends) os hw
         (schedPick (M.simage p_ends) os hw hos 999 0) (endsSchedPath M os hw hos k)
         ((fun j => if j = 4 then 1 else 0) k) = (some ev, st') := by
-    simp only [S.pickSF, hdraw]
-    exact hpick
+    unfold S.pickSF
+    rw [show S.drawSF (M.simage p_ends) os
+        (schedPick (M.simage p_ends) os hw hos 999 0 (endsSchedPath M os hw hos k)) = none from by
+      simp only [S.drawSF, hosf, hdraw], hpick]
   have hpath_pick : endsSchedPath M os hw hos (k + 1) = endsSchedPath M os hw hos k ++
       [S.pickSF (M.simage p_ends) os hw (schedPick (M.simage p_ends) os hw hos 999 0)
         (endsSchedPath M os hw hos k) ((fun j => if j = 4 then 1 else 0) k)] := by
@@ -300,8 +307,8 @@ theorem endsSchedPath_exec {M : CodeModel} {os : S.Os} {hw : S.SHw}
         (schedPick (M.simage p_ends) os hw hos 999 0
           (fillPath (fun _ ch => S.drawS (M.simage p_ends) ch) (S.fillS os hw)
             (schedPick (M.simage p_ends) os hw hos 999 0) (fun j => if j = 4 then 1 else 0) k)) with
-    | none => simp only [endsSchedPath, fillPath_succ, S.pickSF, hdrawcase]
-    | some ws => simp only [endsSchedPath, fillPath_succ, S.pickSF, hdrawcase]
+    | none => simp only [endsSchedPath, fillPath_succ, S.pickSF, S.drawSF, hosf, hdrawcase, S.fillSF]
+    | some ws => simp only [endsSchedPath, fillPath_succ, S.pickSF, S.drawSF, hosf, hdrawcase, S.fillSF]
   have hlaststate : S.lastS os (endsSchedPath M os hw hos (k + 1)) = st' := by
     rw [hpath_pick, hpick_eq]
     simp only [S.lastS, List.getLast?_append, List.getLast?_singleton, Option.map_some,
@@ -309,13 +316,13 @@ theorem endsSchedPath_exec {M : CodeModel} {os : S.Os} {hw : S.SHw}
     rfl
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · rw [hpath_pick, hpick_eq]
-    have hs := ReachedG.step ((fun j => if j = 4 then 1 else 0) k) hdrawable hreached
+    have hs := ReachedG.step ((fun j => if j = 4 then 1 else 0) k) (by simpa only [S.drawSF, hosf] using hdrawable) hreached
     simp only [hdraw] at hs
     rw [hpick] at hs
     exact hs
   · rw [hlaststate]
     rcases sched_pick_step hE hf ht hos hhw 0 hpriv0 hinv
-        ((fun j => if j = 4 then 1 else 0) k) hdrawable with ⟨h1none, -⟩ | ⟨e, -, hstepk, -⟩
+        ((fun j => if j = 4 then 1 else 0) k) (by simpa only [S.drawSF, hosf] using hdrawable) with ⟨h1none, -⟩ | ⟨e, -, hstepk, -⟩
     · rw [hpick_eq] at h1none
       cases h1none
     · rw [hpick_eq] at hstepk
@@ -397,7 +404,12 @@ theorem endsSchedPath_call_input {M : CodeModel} {os : S.Os} {hw : S.SHw}
   have hpriv0 : (0 : Nat) < 2 ^ 64 := by
     have h22 := Gabbro.Core.Goal.M1.RefAB.pow64_ge_22
     omega
-  have hdrawable : Ref.Drawable (S.drawS (M.simage p_ends)
+    have hosf : os.freshRandom = true := (hos0.freshRandom (by
+    show decide (17 ∈ rowsOfText p_ends) = true
+    rw [pEnds_text.2.1]
+    simp only [decide_eq_true_eq]
+    exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)))).1
+have hdrawable : Ref.Drawable (S.drawS (M.simage p_ends)
       (schedPick (M.simage p_ends) os hw hos 999 0 (endsSchedPath M os hw hos k)))
       ((fun j => if j = 4 then 1 else 0) k) := by
     rw [hdraw, hds]
@@ -410,7 +422,7 @@ theorem endsSchedPath_call_input {M : CodeModel} {os : S.Os} {hw : S.SHw}
         ((fun j => if j = 4 then 1 else 0) k) =
       (some (.call 0 0 t.args 1 []),
         S.callState os hw (S.lastS os (endsSchedPath M os hw hos k)) 0 t 1 []) := by
-    simp only [S.pickSF, hdraw, hds]
+    simp only [S.pickSF, S.drawSF, hosf, hdraw, hds, S.fillSF]
     simp only [S.fillS, hpick, ht0]
   have hpath_pick : endsSchedPath M os hw hos (k + 1) = endsSchedPath M os hw hos k ++
       [S.pickSF (M.simage p_ends) os hw (schedPick (M.simage p_ends) os hw hos 999 0)
@@ -419,8 +431,8 @@ theorem endsSchedPath_call_input {M : CodeModel} {os : S.Os} {hw : S.SHw}
         (schedPick (M.simage p_ends) os hw hos 999 0
           (fillPath (fun _ ch => S.drawS (M.simage p_ends) ch) (S.fillS os hw)
             (schedPick (M.simage p_ends) os hw hos 999 0) (fun j => if j = 4 then 1 else 0) k)) with
-    | none => simp only [endsSchedPath, fillPath_succ, S.pickSF, hdrawcase]
-    | some ws => simp only [endsSchedPath, fillPath_succ, S.pickSF, hdrawcase]
+    | none => simp only [endsSchedPath, fillPath_succ, S.pickSF, S.drawSF, hosf, hdrawcase, S.fillSF]
+    | some ws => simp only [endsSchedPath, fillPath_succ, S.pickSF, S.drawSF, hosf, hdrawcase, S.fillSF]
   have hlaststate : S.lastS os (endsSchedPath M os hw hos (k + 1)) =
       S.callState os hw (S.lastS os (endsSchedPath M os hw hos k)) 0 t 1 [] := by
     rw [hpath_pick, hpick_eq]
@@ -429,13 +441,13 @@ theorem endsSchedPath_call_input {M : CodeModel} {os : S.Os} {hw : S.SHw}
     rfl
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · rw [hpath_pick, hpick_eq]
-    have hs := ReachedG.step ((fun j => if j = 4 then 1 else 0) k) hdrawable hreached
+    have hs := ReachedG.step ((fun j => if j = 4 then 1 else 0) k) (by simpa only [S.drawSF, hosf] using hdrawable) hreached
     simp only [hdraw, hds] at hs
     simp only [hpick, S.fillS, ht0] at hs
     exact hs
   · rw [hlaststate]
     rcases sched_pick_step hE hf ht hos hhw 0 hpriv0 hinv
-        ((fun j => if j = 4 then 1 else 0) k) hdrawable with ⟨h1none, -⟩ | ⟨e, -, hstepk, -⟩
+        ((fun j => if j = 4 then 1 else 0) k) (by simpa only [S.drawSF, hosf] using hdrawable) with ⟨h1none, -⟩ | ⟨e, -, hstepk, -⟩
     · rw [hpick_eq] at h1none
       cases h1none
     · rw [hpick_eq] at hstepk
