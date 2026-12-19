@@ -58,13 +58,14 @@ theorem f1Free_allowed_ne_lockAcquire {decl : Decl} {Ls Ch : Nat} {r : Step}
 
 /-- An allowed free-start step ends no context. -/
 theorem f1Free_allowed_ne_endCtx {decl : Decl} {Ls Ch : Nat} {r : Step} (hr : F1AllowedNFFree decl Ls Ch r)
-    {c : Ctx} : r ≠ .endCtx c shp := by
+    {c : Ctx} {shp : Label} : r ≠ .endCtx c shp := by
   rcases hr with ⟨x, rfl⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
     ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> intro h <;> cases h
 
 /-- An allowed free-start step switches no domain. -/
 theorem f1Free_allowed_ne_switchDomain {decl : Decl} {Ls Ch : Nat} {r : Step}
-    (hr : F1AllowedNFFree decl Ls Ch r) {c : Ctx} {d : Domain} : r ≠ .switchDomain c d shp := by
+    (hr : F1AllowedNFFree decl Ls Ch r) {c : Ctx} {d : Domain} {shp : Label} :
+    r ≠ .switchDomain c d shp := by
   rcases hr with ⟨x, rfl⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
     ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> intro h <;> cases h
 
@@ -219,13 +220,13 @@ theorem f1_aGuaranteesFree {M : CodeModel} {p : String} {K Ls Ch : Nat} {qlab le
         intro s r hr
         rcases hr with ⟨x, rfl⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
           ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> exact True.intro)
-    · refine ⟨fun i j hrace => ?_, fun i f c cap e hi _ _ _ _ _ =>
+    · refine ⟨fun i j hrace => ?_, fun i f c cap e _shp hi _ _ _ _ _ =>
         absurd rfl (f1Free_allowed_ne_endCtx (hallowed _ (List.mem_of_getElem? hi))),
-        fun i c d' z cz e hi _ _ =>
+        fun i c d' z cz e _shp hi _ _ =>
         absurd rfl (f1Free_allowed_ne_switchDomain (hallowed _ (List.mem_of_getElem? hi))),
         fun i j c v ev a d cz e hi _ _ _ _ _ =>
         absurd rfl (f1Free_allowed_ne_access (hallowed _ (List.mem_of_getElem? hi))),
-        fun i f c d' cap e hi _ _ _ _ _ =>
+        fun i f c d' cap e _shp hi _ _ _ _ _ =>
         absurd rfl (f1Free_allowed_ne_switchDomain (hallowed _ (List.mem_of_getElem? hi)))⟩
       rcases hrace with (⟨c₁, v₁, e₁, a₁, d₁, c₂, v₂, e₂, a₂, d₂, hi, -, -, -, -, -⟩ |
         ⟨u', e', hu, -, -, -, -, -⟩ | ⟨c, key, dest, e', hi, -, -, -, -⟩ |

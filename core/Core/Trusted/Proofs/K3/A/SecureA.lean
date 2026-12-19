@@ -146,19 +146,19 @@ theorem k3_secureA {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) (
     M0.SecureA p0 h ℓ := by
   intro tr htr
   refine ⟨tr, htr, readOf_secretsZero_p0 hf hc ℓ htr,
-    (fun i a b ha hb _ => congrArg Prod.snd (Option.some.inj (ha.symm.trans hb))),
+    (sameAlloc_refl _),
     rfl, rfl, rfl, rfl, rfl, ?_, ?_⟩
   · intro z hz hzi
     obtain ⟨suf, hsuf⟩ := hzi
     subst hsuf
     exact ⟨tr ++ suf, hz, ⟨suf, rfl⟩, readOf_secretsZero_p0 hf hc ℓ hz,
-      (fun i a b ha hb _ => congrArg Prod.snd (Option.some.inj (ha.symm.trans hb))),
+      (sameAlloc_refl _),
       rfl, rfl, rfl, rfl, rfl⟩
   · intro z hz hzi
     obtain ⟨suf, hsuf⟩ := hzi
     subst hsuf
     exact ⟨tr ++ suf, hz, ⟨suf, rfl⟩,
-      (fun i a b ha hb _ => congrArg Prod.snd (Option.some.inj (ha.symm.trans hb))),
+      (sameAlloc_refl _),
       rfl, rfl, rfl, rfl, rfl⟩
 
 end Gabbro.Core.Goal
