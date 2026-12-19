@@ -121,10 +121,11 @@ theorem viewOf_alloc_isSome (decl : Decl) (ch : Choice) :
            · show (allocBase (if decl.random m.qid ≠ [] ∨ (decl.privacy m.qid).isSome then
                  some (.env (.recv c { m with payload := 0 })) else some (.env (.recv c m)))).isSome =
                (allocBase (some (.env (.recv c m)))).isSome
-             rw [if_neg hcond])
+              rw [if_neg hcond])
     | spec c pc n cell w sc => rfl
     | noise cell w => rfl
     | glitch c pc r' v cap => rfl
+    | undSet c pc r v cap npc => rfl
 
 /-- Counting allocations in a history and in its view agree. -/
 theorem countP_allocBase_viewOf (decl : Decl) : ∀ h : List Choice,
@@ -185,6 +186,7 @@ theorem randomDraw_privacyDecl_none (ch : Choice) : randomDraw privacyDecl ch.1 
     | spec c pc n cell w sc => rfl
     | noise cell w => rfl
     | glitch c pc r' v cap => rfl
+    | undSet c pc r v cap npc => rfl
 
 /-- No outside step is possible from `idleStart`: every step is an outside step by a party the
     declarations do not have, a crash or fault the hardware does not have, or a message to a context
@@ -225,6 +227,9 @@ theorem wait_of_valid_idle (A : Adversary) (hA : A.Valid emptyCode privacyDecl p
         simp only [plainHw] at htouch
         cases htouch
       | glitch _ _ _ hstart _ =>
+        simp only [idleStart] at hstart
+        cases hstart
+      | undSet _ _ _ hstart _ _ _ _ =>
         simp only [idleStart] at hstart
         cases hstart
     · exact Prod.ext h1 h2
