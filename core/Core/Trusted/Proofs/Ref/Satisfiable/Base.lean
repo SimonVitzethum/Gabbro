@@ -163,7 +163,7 @@ theorem boundsMet_of_total {decl : Decl} {init : State} {run : Run} (hm : ∀ d,
     (hsw : (run.all fun r => !r.isSwitch) = true) :
     BoundsMet decl init run := by
   intro k st hk
-  refine ⟨fun d lim hd => ?_, fun l lim c rank hl _ => ?_, fun c d hr => ?_⟩
+  refine ⟨fun d lim hd => ?_, fun l lim c rank hl _ => ?_, fun c d shp hr => ?_⟩
   rotate_right
   · subst hr
     have := List.all_eq_true.mp hsw _ (List.mem_of_getElem? hk)
