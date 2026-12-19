@@ -123,9 +123,10 @@ theorem xGr_temporal : Temporal xGr := by
       · cases heq2
     exact ha0.trans hb0.symm
 
-/-- The grant run is disjoint and race free. -/
   · intro i l w h e hi _
     rcases xGr_cases i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+
+/-- The grant run is disjoint and race free. -/
 
 theorem xGr_disjointRace : Disjoint xGr ∧ RaceFree xGr := by
   have hsize : ∀ a b s g o l k p, xGr.Created a b s g o l k p →

@@ -150,10 +150,11 @@ theorem xAF_temporal : Temporal xAF := by
     obtain ⟨c, dur, _, _, heq⟩ := hca
     rcases xAF_cases _ _ heq with ⟨_, heq⟩; cases heq
 
-/-- Disjointness of the allocation-failure run: it creates no cell. -/
   · intro i l w h e hi _
     obtain ⟨rfl, heq⟩ := xAF_cases i _ hi
     cases heq
+
+/-- Disjointness of the allocation-failure run: it creates no cell. -/
 
 theorem xAF_disjoint : Disjoint xAF := by
   have hsize : ∀ a b s g o l k p, xAF.Created a b s g o l k p →

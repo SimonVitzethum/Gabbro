@@ -202,9 +202,10 @@ theorem xErase_temporal : Temporal xErase := by
       · cases heq2
     exact ha0.trans hb0.symm
 
-/-- The erasure run is disjoint and race free. -/
   · intro i l w h e hi _
     rcases xErase_cases i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+
+/-- The erasure run is disjoint and race free. -/
 
 theorem xErase_disjointRace : Disjoint xErase ∧ RaceFree xErase := by
   have hsize : ∀ a b s g o l k p, xErase.Created a b s g o l k p →

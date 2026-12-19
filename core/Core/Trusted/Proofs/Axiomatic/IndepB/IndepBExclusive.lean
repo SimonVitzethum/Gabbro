@@ -121,9 +121,10 @@ theorem xEx_temporal : Temporal xEx := by
     have hc := xEx_cases a _ heq
     rcases hc with ⟨_, heq2⟩ | ⟨_, heq2⟩ <;> cases heq2
 
-/-- Program order relates no two events of the exclusion run: they belong to different contexts. -/
   · intro i l w h e hi _
     rcases xEx_cases i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+
+/-- Program order relates no two events of the exclusion run: they belong to different contexts. -/
 
 theorem xEx_noPo : ∀ s i, ¬ xEx.po s i := by
   intro s i hpo

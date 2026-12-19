@@ -141,9 +141,10 @@ theorem xShB_temporal : Temporal xShB := by
       · cases heq2
     exact ha0.trans hb0.symm
 
-/-- The unheld share run is disjoint and race free. -/
   · intro i l w h e hi _
     rcases xShB_cases i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+
+/-- The unheld share run is disjoint and race free. -/
 
 theorem xShB_disjointRace : Disjoint xShB ∧ RaceFree xShB := by
   have hsize : ∀ a b s g o l k p, xShB.Created a b s g o l k p →
