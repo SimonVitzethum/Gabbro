@@ -225,8 +225,8 @@ def Step.apply (s : State) : Step → State
   | .allocFail .. => s
   | .clockJump .. => s
   | .resetDev d =>
-      let devCell : Loc → Bool := fun l => match s.cells l with
-        | some cell => decide (s.creator l cell.gen = d)
+      let devCell : Loc → Bool := fun l => (List.range (l + 1)).any fun b => match s.cells b with
+        | some cell => decide (s.creator b cell.gen = d ∧ l < b + cell.size)
         | none => false
       { s with
         word := fun l => if devCell l then 0 else s.word l

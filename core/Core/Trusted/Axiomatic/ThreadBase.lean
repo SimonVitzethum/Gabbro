@@ -206,34 +206,41 @@ def coversIn (evs : List Ev) (h : Handle) (l : Nat) : Bool :=
   match cellSizeIn evs h with
   | some size => decide (h.base ≤ l) && decide (l < h.base + size)
   | none => false
-/-- Some event among `evs` created a cell covering `l` in context `d`. -/
-def createdByIn (evs : List Ev) (d l : Nat) : Bool :=
-  evs.any fun e => match e with
-    | .alloc c base size _ _ _ _ _ _ _ _ => decide (c = d) && decide (base ≤ l) && decide (l < base + size)
-    | .allocFresh c base size _ _ _ _ _ _ _ _ _ => decide (c = d) && decide (base ≤ l) && decide (l < base + size)
-    | _ => false
-/-- Whether the event `e` is not a partial reset of device `d`. -/
-def Ev.resetDevNe (d : Nat) : Ev → Bool
-  | .resetDev d' => d != d'
-  | _ => true
-/-- The event `e` sets the word `l` to zero: an allocation or an erasure of a cell that covers it. -/
-def zeroesIn (evs : List Ev) (l : Nat) : Option Ev → Bool
+/-- The last creation at base `b` among the first `u` events, as its context and extent, if any. -/
+def lastCreationAt (evs : List Ev) (b : Nat) : Nat → Option (Nat × Nat)
+  | 0 => none
+  | u + 1 => match evs[u]? with
+    | some (.alloc c b' size ..) => if b' = b then some (c, size) else lastCreationAt evs b u
+    | some (.allocFresh c b' size ..) => if b' = b then some (c, size) else lastCreationAt evs b u
+    | _ => lastCreationAt evs b u
+/-- The partial reset at `u` of device `d` zeroes the word `l`: some base `b ≤ l` whose last creation
+    before `u` is `d`'s and covers `l`. -/
+def resetZeroes (evs : List Ev) (d l u : Nat) : Bool :=
+  (List.range (l + 1)).any fun b => match lastCreationAt evs b u with
+    | some (c, size) => decide (c = d) && decide (l < b + size)
+    | none => false
+/-- Event `u` sets the word `l` to zero: an allocation or an erasure of a cell that covers it, or a
+    partial reset of the device whose current cell covers it. -/
+def zeroesIn (evs : List Ev) (l u : Nat) : Bool :=
+  match evs[u]? with
   | some (.alloc _ base size _ _ _ _ _ _ _ _) => decide (base ≤ l) && decide (l < base + size)
   | some (.allocFresh _ base size _ _ _ _ _ _ _ _ _) => decide (base ≤ l) && decide (l < base + size)
-  | some (.resetDev d) => createdByIn (evs.takeWhile (Ev.resetDevNe d)) d l
+  | some (.resetDev d) => resetZeroes evs d l u
   | some (.erase _ h) => coversIn evs h l
   | _ => false
-/-- The event `e` is a fault of the word `l`. -/
-def faultsIn (l : Nat) : Option Ev → Bool
+/-- Event `u` is a fault of the word `l`. -/
+def faultsIn (evs : List Ev) (l u : Nat) : Bool :=
+  match evs[u]? with
   | some (.fault l' _) => decide (l' = l)
   | _ => false
-/-- The event `e` sets the word `l` and its durable contents at once: a zeroing or a fault. -/
-def setsIn (evs : List Ev) (l : Nat) (e : Option Ev) : Bool := zeroesIn evs l e || faultsIn l e
-/-- The event `e` updates the word `l`: it writes `l`, or sets it with its durable contents. -/
-def updatesIn (evs : List Ev) (l : Nat) : Option Ev → Bool
+/-- Event `u` sets the word `l` and its durable contents at once: a zeroing or a fault. -/
+def setsIn (evs : List Ev) (l u : Nat) : Bool := zeroesIn evs l u || faultsIn evs l u
+/-- Event `u` updates the word `l`: it writes `l`, or sets it with its durable contents. -/
+def updatesIn (evs : List Ev) (l u : Nat) : Bool :=
+  match evs[u]? with
   | some (.access _ e _ _) => e.kind.writes && decide (e.loc = l)
   | some (.devWrite _ _) => false
-  | e => setsIn evs l e
+  | _ => setsIn evs l u
 /-- The event `e` makes the word `l` durable: a persist of a cell that covers it. -/
 def persistsIn (evs : List Ev) (l : Nat) : Option Ev → Bool
   | some (.persist _ h) => coversIn evs h l
@@ -246,7 +253,7 @@ def isCrash : Option Ev → Bool
 /-- The update at `u` of the word `l` still holds after the events read so far: it set the word to zero,
     or every crash after it comes after a persist of the word after it. -/
 def survivesIn (evs : List Ev) (l : Nat) (u : Nat) : Bool :=
-  setsIn evs l evs[u]? ||
+  setsIn evs l u ||
     (List.range evs.length).all fun k => !(decide (u < k) && isCrash evs[k]?) ||
       (List.range k).any fun p => decide (u < p) && persistsIn evs l evs[p]?
 /-- The event creates a cell at `b`. -/
@@ -293,7 +300,7 @@ def drainedAt (evs : List Ev) (l : Nat) (u : Nat) : Bool :=
 /-- The update a read of `l` reads from: a queued device write counts only once drained. -/
 def visibleUpdate (dur : Option (Nat × Nat)) (evs : List Ev) (l : Nat) : Option Nat :=
   (List.range evs.length).reverse.find? fun u =>
-    (updatesIn evs l evs[u]? || drainedAt evs l u) && !keepsIn dur evs u && survivesIn evs l u
+    (updatesIn evs l u || drainedAt evs l u) && !keepsIn dur evs u && survivesIn evs l u
 /-- The first `n` events of an execution, in order. -/
 def Execution.upTo (x : Execution) (n : Nat) : List Ev := (List.range n).filterMap x.event
 /-- The entries for the bypass after event `i`, from those before it (`L`): a write adds one for its word, an

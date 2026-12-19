@@ -179,14 +179,14 @@ theorem keepsAt_iff (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Nat}
                   fun a' c'' s'' g'' o'' l'' k'' p'' d'' y'' q'' h1 h2 hev => ?_⟩
                 rw [hx a' (by omega)] at hev
                 have hfa := hno a' h1 h2
-                rw [hev, show allocAt b' (some (Ev.alloc c'' b' s'' g'' o'' l'' k'' p'' d'' y'' q'')) = true from
+                rw [hev, show allocAt b' evs.length = true from
                   decide_eq_true rfl] at hfa
                 cases hfa
               | _ => rw [ha] at hpa; cases hpa
         | _ => cases h
 
 theorem zeroes_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Nat} {l : Loc} (hu : u < evs.length)
-    (h : zeroesIn evs l evs[u]? = true) (hk : keepsIn dR evs u = false) :
+    (h : zeroesIn evs l u = true) (hk : keepsIn dR evs u = false) :
     (Execution.ofList R dom dR).Zeroes u l := by
   have hx : (Execution.ofList R dom dR).event u = evs[u]? := hpre u hu
   have hnk : ¬ (Execution.ofList R dom dR).KeepsAt u := fun h' => by rw [(keepsAt_iff hpre hu).mp h'] at hk; cases hk
@@ -250,7 +250,7 @@ theorem covers_to_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfresh 
 
 theorem zeroes_to_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfresh : FreshGen (Execution.ofList R dom dR))
     (hcov : CovInv evs) {u : Nat} {l : Loc} (hu : u < evs.length) (h : (Execution.ofList R dom dR).Zeroes u l) :
-    zeroesIn evs l evs[u]? = true := by
+    zeroesIn evs l u = true := by
   have hx : (Execution.ofList R dom dR).event u = evs[u]? := hpre u hu
   rcases h with ⟨c, base, size, gen, o, lb, k, p, du, ly, shp, he, h1, h2, _⟩ | ⟨c, hh, he, hc⟩
   · rw [hx] at he
@@ -289,7 +289,7 @@ theorem persists_to_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfres
     exact decide_eq_true rfl
 
 theorem faults_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Nat} {l : Loc} (hu : u < evs.length)
-    (h : faultsIn l evs[u]? = true) : ∃ v, (Execution.ofList R dom dR).Faults u l v := by
+    (h : faultsIn evs l u = true) : ∃ v, (Execution.ofList R dom dR).Faults u l v := by
   have hx : (Execution.ofList R dom dR).event u = evs[u]? := hpre u hu
   cases he : evs[u]? with
   | none => rw [he] at h; cases h
@@ -304,7 +304,7 @@ theorem faults_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Nat
     | _ => cases h
 
 theorem faults_to_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Nat} {l v : Loc} (hu : u < evs.length)
-    (h : (Execution.ofList R dom dR).Faults u l v) : faultsIn l evs[u]? = true := by
+    (h : (Execution.ofList R dom dR).Faults u l v) : faultsIn evs l u = true := by
   have hx : (Execution.ofList R dom dR).event u = evs[u]? := hpre u hu
   have hf : evs[u]? = some (.fault l v) := by rw [← hx]; exact h
   rw [hf]
@@ -374,7 +374,7 @@ theorem updates_to_upd (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfres
       rw [Bool.or_eq_true]
       left
       rw [hf']
-      show (zeroesIn evs l (some (Ev.fault l v)) || decide (l = l)) = true
+      show (zeroesIn evs l evs.length || decide (l = l)) = true
       rw [decide_eq_true rfl, Bool.or_true]
 
 /-- An update of B is one the reading counts. -/

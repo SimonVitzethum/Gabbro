@@ -83,7 +83,7 @@ theorem lastWhere_congr {n : Nat} {P Q : Nat → Bool} (h : ∀ v, v < n → P v
 /-- The event at `u` updates the word `l` as the reading counts it under the durable region `dur`: it updates
     `l` and is no creation of the durable cell that keeps its contents. -/
 def effIn (dur : Option (Nat × Nat)) (evs : List Ev) (l : Loc) (u : Nat) : Bool :=
-  (updatesIn evs l evs[u]? || drainedAt evs l u) && !keepsIn dur evs u
+  (updatesIn evs l u || drainedAt evs l u) && !keepsIn dur evs u
 
 theorem visibleUpdate_eq (dur : Option (Nat × Nat)) (evs : List Ev) (l : Loc) :
     visibleUpdate dur evs l = lastWhere evs.length fun u => effIn dur evs l u && survivesIn evs l u := rfl
@@ -91,7 +91,7 @@ theorem visibleUpdate_eq (dur : Option (Nat × Nat)) (evs : List Ev) (l : Loc) :
 /-- The update at `u` of the word `l` is made durable after the events read so far: it set the word to zero, or
     a persist of the word after it came before any crash after it. -/
 def persistedIn (evs : List Ev) (l : Loc) (u : Nat) : Bool :=
-  setsIn evs l evs[u]? ||
+  setsIn evs l u ||
     (List.range evs.length).any fun p => decide (u < p) && persistsIn evs l evs[p]? &&
       (List.range p).all fun k => !(decide (u < k) && isCrash evs[k]?)
 
@@ -100,7 +100,7 @@ def durableUpdate (dur : Option (Nat × Nat)) (evs : List Ev) (l : Loc) : Option
   lastWhere evs.length fun u => effIn dur evs l u && persistedIn evs l u
 
 theorem survivesIn_iff {evs : List Ev} {l : Loc} {u : Nat} :
-    survivesIn evs l u = true ↔ setsIn evs l evs[u]? = true ∨
+    survivesIn evs l u = true ↔ setsIn evs l u = true ∨
       ∀ k, k < evs.length → u < k → isCrash evs[k]? = true →
         ∃ p, p < k ∧ u < p ∧ persistsIn evs l evs[p]? = true := by
   unfold survivesIn
@@ -135,7 +135,7 @@ theorem survivesIn_iff {evs : List Ev} {l : Loc} {u : Nat} :
 def NoCrashIn (evs : List Ev) (u p : Nat) : Prop := ∀ k, u < k → k < p → isCrash evs[k]? = false
 
 theorem persistedIn_iff {evs : List Ev} {l : Loc} {u : Nat} :
-    persistedIn evs l u = true ↔ setsIn evs l evs[u]? = true ∨
+    persistedIn evs l u = true ↔ setsIn evs l u = true ∨
       ∃ p, p < evs.length ∧ u < p ∧ persistsIn evs l evs[p]? = true ∧ NoCrashIn evs u p := by
   unfold persistedIn
   rw [Bool.or_eq_true]

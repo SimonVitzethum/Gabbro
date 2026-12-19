@@ -81,7 +81,7 @@ theorem survivesIn_of_surely (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?)
     (hfwd : ∀ i j, Hb (Execution.ofList R dom dR) i j → i < j) (hfresh : FreshGen (Execution.ofList R dom dR))
     (hcov : CovInv evs) {u : Nat} {l : Loc} (hu : u < evs.length) (hjR : (R[evs.length]?).isSome = true)
     (hs : (Execution.ofList R dom dR).SurelySurvives u l evs.length) : survivesIn evs l u = true := by
-  by_cases hz : setsIn evs l evs[u]? = true
+  by_cases hz : setsIn evs l u = true
   · exact survivesIn_iff.mpr (Or.inl hz)
   · apply survivesIn_iff.mpr
     right
@@ -134,7 +134,7 @@ theorem reading_readsFrom {decl : Decl} {hw : Hw} {dom' : Ctx → Domain} {run :
     rw [empty_after_durRegion] at hE
     unfold effIn at hE
     rw [Bool.and_eq_true, Bool.not_eq_true'] at hE
-    have hval : ev.kind = .read → ev.value = valueIn (readRun (State.empty dom' dR) [] (run.take j)) (some i) := by
+    have hval : ev.kind = .read → ev.value = valueIn ev.loc (readRun (State.empty dom' dR) [] (run.take j)) (some i) := by
       intro hrd
       have ho := allSteps_at horig hk
       rw [hr] at ho
