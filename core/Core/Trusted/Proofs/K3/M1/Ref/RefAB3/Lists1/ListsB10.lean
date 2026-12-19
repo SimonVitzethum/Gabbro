@@ -28,16 +28,18 @@ theorem rB1_ne : ([] : List DeclLine).length + rB1S.length ≠ 0 := by
 
 theorem rB1_textOk : ∀ s ∈ rB1S, StmtTextOk s := by
   intro s hs
-  simp only [rB1S, List.mem_singleton] at hs
-  subst hs
-  exact stmtTextOk_ctEq
+  simp only [rB1S, List.mem_cons, List.not_mem_nil, or_false] at hs
+  rcases hs with rfl | rfl
+  · exact stmtTextOk_ctEq
+  · exact stmtTextOk_stop
 
 theorem rB1_wellFormed : WellFormedText rB1 :=
   wellFormed_printNil rB1_textOk rB1_ne (by rfl) (fun t ht => by
     obtain ⟨s, hs, hst⟩ := ht
-    simp only [rB1S, List.mem_singleton] at hs
-    subst hs
-    rcases hst with h | ⟨r, h⟩ <;> cases h)
+    simp only [rB1S, List.mem_cons, List.not_mem_nil, or_false] at hs
+    rcases hs with rfl | rfl
+    · rcases hst with h | ⟨r, h⟩ <;> cases h
+    · rcases hst with h | ⟨r, h⟩ <;> cases h)
 
 /-- The comparison event of the spatial refuter: the empty handle against
     itself, at duration `1` with no updates read. -/
@@ -138,16 +140,18 @@ theorem rB2_ne : ([] : List DeclLine).length + rB2S.length ≠ 0 := by
 
 theorem rB2_textOk : ∀ s ∈ rB2S, StmtTextOk s := by
   intro s hs
-  simp only [rB2S, List.mem_singleton] at hs
-  subst hs
-  exact stmtTextOk_free
+  simp only [rB2S, List.mem_cons, List.not_mem_nil, or_false] at hs
+  rcases hs with rfl | rfl
+  · exact stmtTextOk_free
+  · exact stmtTextOk_stop
 
 theorem rB2_wellFormed : WellFormedText rB2 :=
   wellFormed_printNil rB2_textOk rB2_ne (by rfl) (fun t ht => by
     obtain ⟨s, hs, hst⟩ := ht
-    simp only [rB2S, List.mem_singleton] at hs
-    subst hs
-    rcases hst with h | ⟨r, h⟩ <;> cases h)
+    simp only [rB2S, List.mem_cons, List.not_mem_nil, or_false] at hs
+    rcases hs with rfl | rfl
+    · rcases hst with h | ⟨r, h⟩ <;> cases h
+    · rcases hst with h | ⟨r, h⟩ <;> cases h)
 
 /-- The free event of the temporal refuter: the empty handle at duration `1`. -/
 def freeEvB2 : Ev := .free 0 noHandle 1 (1 <<< 64)

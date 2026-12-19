@@ -27,16 +27,18 @@ theorem r25_ne : ([] : List DeclLine).length + r25S.length ≠ 0 := by
 
 theorem r25_textOk : ∀ s ∈ r25S, StmtTextOk s := by
   intro s hs
-  simp only [r25S, List.mem_singleton] at hs
-  subst hs
-  exact stmtTextOk_share
+  simp only [r25S, List.mem_cons, List.not_mem_nil, or_false] at hs
+  rcases hs with rfl | rfl
+  · exact stmtTextOk_share
+  · exact stmtTextOk_stop
 
 theorem r25_wellFormed : WellFormedText r25 :=
   wellFormed_printNil r25_textOk r25_ne rfl (fun t ht => by
     obtain ⟨s, hs, hst⟩ := ht
-    simp only [r25S, List.mem_singleton] at hs
-    subst hs
-    rcases hst with h | ⟨r, h⟩ <;> cases h)
+    simp only [r25S, List.mem_cons, List.not_mem_nil, or_false] at hs
+    rcases hs with rfl | rfl
+    · rcases hst with h | ⟨r, h⟩ <;> cases h
+    · rcases hst with h | ⟨r, h⟩ <;> cases h)
 
 /-- NV:228 index `25` (`SharesConfinedRun`): the shared handle is not usable. -/
 theorem k3m1_nv228_j25 {M : CodeModel} (hE : M.elaborate = elaborateText)
@@ -102,28 +104,30 @@ theorem r1_ne : ([] : List DeclLine).length + r1S.length ≠ 0 := by
 
 theorem r1_textOk : ∀ s ∈ r1S, StmtTextOk s := by
   intro s hs
-  simp only [r1S, List.mem_singleton] at hs
-  subst hs
-  refine ⟨⟨True.intro, True.intro, True.intro, optPrintable_num 0⟩, ?_⟩
-  intro w hw
-  simp only [printStmt, printOperand, optSuffix, List.mem_cons, List.not_mem_nil,
-    or_false] at hw
-  rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact wordOk_store_word
-  · exact wordOk_numWord 0
-  · exact wordOk_numWord 0
-  · exact wordOk_numWord 0
-  · exact wordOk_wordOfOrder .sc
-  · exact wordOk_numWord 0
-  · exact wordOk_numWord 1
-  · exact wordOk_numWord 0
+  simp only [r1S, List.mem_cons, List.not_mem_nil, or_false] at hs
+  rcases hs with rfl | rfl
+  · refine ⟨⟨True.intro, True.intro, True.intro, optPrintable_num 0⟩, ?_⟩
+    intro w hw
+    simp only [printStmt, printOperand, optSuffix, List.mem_cons, List.not_mem_nil,
+      or_false] at hw
+    rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    · exact wordOk_store_word
+    · exact wordOk_numWord 0
+    · exact wordOk_numWord 0
+    · exact wordOk_numWord 0
+    · exact wordOk_wordOfOrder .sc
+    · exact wordOk_numWord 0
+    · exact wordOk_numWord 1
+    · exact wordOk_numWord 0
 
+  · exact stmtTextOk_stop
 theorem r1_wellFormed : WellFormedText r1 :=
   wellFormed_printNil r1_textOk r1_ne rfl (fun t ht => by
     obtain ⟨s, hs, hst⟩ := ht
-    simp only [r1S, List.mem_singleton] at hs
-    subst hs
-    rcases hst with h | ⟨r, h⟩ <;> cases h)
+    simp only [r1S, List.mem_cons, List.not_mem_nil, or_false] at hs
+    rcases hs with rfl | rfl
+    · rcases hst with h | ⟨r, h⟩ <;> cases h
+    · rcases hst with h | ⟨r, h⟩ <;> cases h)
 
 /-- NV:228 index `1` (`ToctouFree`): the store's authority is the phantom answer to
     question `0`, which context `0` never received. -/

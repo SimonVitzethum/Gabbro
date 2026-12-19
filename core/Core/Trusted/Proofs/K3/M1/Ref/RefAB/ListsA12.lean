@@ -253,9 +253,10 @@ theorem r29_declPrintable : ∀ d ∈ r29D, DeclPrintable d := by
 
 theorem r29_textOk : ∀ s ∈ r29S, StmtTextOk s := by
   intro s hs
-  simp only [r29S, List.mem_singleton] at hs
-  subst hs
-  exact stmtTextOk_send_none
+  simp only [r29S, List.mem_cons, List.not_mem_nil, or_false] at hs
+  rcases hs with rfl | rfl
+  · exact stmtTextOk_send_none
+  · exact stmtTextOk_stop
 
 theorem r29_decls : DeclsWellFormed r29 := by
   refine declsWellFormed_printTextOf r29_declPrintable r29_textOk r29_ne
@@ -310,9 +311,10 @@ theorem r29_wellFormed : WellFormedText r29 := by
   refine wellFormedText_printTextOf r29_declPrintable r29_textOk r29_ne r29_decls (by rfl) ?_ ?_
   · intro t ht
     obtain ⟨s, hs, hst⟩ := ht
-    simp only [r29S, List.mem_singleton] at hs
-    subst hs
-    rcases hst with h | ⟨r, h⟩ <;> cases h
+    simp only [r29S, List.mem_cons, List.not_mem_nil, or_false] at hs
+    rcases hs with rfl | rfl
+    · rcases hst with h | ⟨r, h⟩ <;> cases h
+    · rcases hst with h | ⟨r, h⟩ <;> cases h
   · intro c l hl
     simp only [r29D, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hl
     rcases hl with h | h <;> cases h
