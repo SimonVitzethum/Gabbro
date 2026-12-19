@@ -344,4 +344,3 @@ theorem noLeak_locks {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
         stepHb_read hR (StepHb.po hk2 hacq hri hctx.symm rfl hof)⟩
 
 end Gabbro.Core.AB
-end Gabbro.Core.AB
