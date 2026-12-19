@@ -391,65 +391,42 @@ def lastKeyAt (evs : List Ev) (b u : Nat) : Option (Nat × Nat × CellKind) :=
 def keyFlowsInto : Option (Nat × Nat × CellKind) → Option (Nat × Nat × CellKind) → Bool
   | some a, some b => decide (Flows a.1 b.1) && decide (a.2 = b.2) && decide (a.2.2 = b.2.2)
   | _, _ => false
-/-- The event at `u` creates the cell of the durable region `dur` again and keeps its contents, as A does
-    (`State.keeps`): it creates the region, and the last cell created at its base before it has the same owner
-    and kind and a label that flows into its label. -/
-def keepsIn (dur : Option (Nat × Nat)) (evs : List Ev) (u : Nat) : Bool :=
-  match dur with
-  | some (b, n) => allocAt b evs[u]? && decide (allocExtent evs[u]? = some n) &&
-      keyFlowsInto (lastKeyAt evs b u) (allocKey evs[u]?)
-  | none => false
-/-- The event creates a cell at `b`. -/
-def allocAt (b : Nat) : Option Ev → Bool
-  | some (.alloc _ base ..) => decide (base = b)
-  | some (.allocFresh _ base ..) => decide (base = b)
-  | _ => false
-/-- The extent of the cell the event creates, if it creates one. -/
-def allocExtent : Option Ev → Option Nat
-  | some (.alloc _ _ size ..) => some size
-  | some (.allocFresh _ _ size ..) => some size
-  | _ => none
-/-- What the contents of the cell the event creates may pass on to: its label, its owner and its kind, if it
-    creates one. -/
-def allocKey : Option Ev → Option (Nat × Nat × CellKind)
-  | some (.alloc _ _ _ _ owner label kind ..) => some (label, owner, kind)
-  | some (.allocFresh _ _ _ _ owner label kind ..) => some (label, owner, kind)
-  | _ => none
-/-- The label, owner and kind of the last cell created at `b` among the first `u` events, if any. -/
-def lastKeyAt (evs : List Ev) (b u : Nat) : Option (Nat × Nat × CellKind) :=
-  ((List.range u).reverse.find? fun a => allocAt b evs[a]?).bind fun a => allocKey evs[a]?
-/-- The contents of a cell with the first label, owner and kind may pass to a cell with the second: the label
-    flows, and owner and kind are the same (as A's `Cell.keepsFor`). -/
-def keyFlowsInto : Option (Nat × Nat × CellKind) → Option (Nat × Nat × CellKind) → Bool
-  | some a, some b => decide (Flows a.1 b.1) && decide (a.2 = b.2) && decide (a.2.2 = b.2.2)
-  | _, _ => false
-/-- The event at `u` creates the cell of the durable region `dur` again and keeps its contents, as A does
-    (`State.keeps`): it creates the region, and the last cell created at its base before it has the same owner
-    and kind and a label that flows into its label. -/
-def keepsIn (dur : Option (Nat × Nat)) (evs : List Ev) (u : Nat) : Bool :=
-  match dur with
-  | some (b, n) => allocAt b evs[u]? && decide (allocExtent evs[u]? = some n) &&
-      keyFlowsInto (lastKeyAt evs b u) (allocKey evs[u]?)
-  | none => false
-/-- The B index of the update a read of the word `l` reads from after the events read so far: the latest
-    update of `l` that still holds, skipping a creation of the durable cell that keeps its contents (under the
-    durable region `dur`); none when there is none and the word holds zero. -/
 /-- `keepsIn` at `u` reads only the first `u + 1` events. -/
 theorem keepsIn_take_succ (dR : Option (Nat × Nat)) (evs : List Ev) (u : Nat) :
     keepsIn dR evs u = keepsIn dR (evs.take (u + 1)) u := by
-  unfold keepsIn lastKeyAt
+  have htake : ∀ a, a < u + 1 → (evs.take (u + 1))[a]? = evs[a]? := by
+    intro a ha
+    rw [List.getElem?_take]
+    simp only [ha, ↓reduceIte]
   rcases dR with _ | ⟨b, n⟩
   · rfl
-  · simp only [List.getElem?_take]
-    congr 1
-    · simp only [Nat.lt_succ_self, ↓reduceIte]
-    · congr 2
-      · simp only [Nat.lt_succ_self, ↓reduceIte]
-      · congr 1
-        apply List.find?_congr
-        intro a ha
-        simp only [List.mem_reverse, List.mem_range] at ha
-        simp only [List.getElem?_take, show a < u + 1 by omega, ↓reduceIte]
+  · have hlast : lastKeyAt evs b u = lastKeyAt (evs.take (u + 1)) b u := by
+      unfold lastKeyAt
+      cases hf : (List.range u).reverse.find? (fun a => allocAt b evs[a]?) with
+      | none =>
+        have hf2 : (List.range u).reverse.find? (fun a => allocAt b (evs.take (u + 1))[a]?) = none := by
+          rw [List.find?_eq_none_iff] at hf ⊢
+          intro a ha
+          rw [List.mem_reverse, List.mem_range] at ha
+          rw [htake a (by omega)]
+          exact hf a (by rw [List.mem_reverse, List.mem_range]; exact ha)
+        rw [hf, hf2]
+      | some a0 =>
+        have ha0 : a0 < u := by
+          have hmem : a0 ∈ (List.range u).reverse := (List.find?_eq_some_iff.mp hf).1.1
+          rwa [List.mem_reverse, List.mem_range] at hmem
+        have hf2 : (List.range u).reverse.find? (fun a => allocAt b (evs.take (u + 1))[a]?) = some a0 := by
+          rw [List.find?_eq_some_iff] at hf ⊢
+          refine ⟨⟨hf.1.1, ?_⟩, fun i hi1 hi2 => ?_⟩
+          · rw [htake a0 (by omega)]
+            exact hf.1.2
+          · have hi3 : i < u := List.mem_range.mp (List.mem_reverse.mp hi1)
+            rw [htake i (by omega)]
+            exact hf.2 i hi1 hi2
+        rw [hf, hf2, htake a0 (by omega)]
+    unfold keepsIn
+    rw [hlast]
+    simp only [List.getElem?_take, show u < u + 1 by omega, ↓reduceIte]
 
 def drainedAt (evs : List Ev) (l : Nat) (u : Nat) : Bool :=
   match evs[u]? with
