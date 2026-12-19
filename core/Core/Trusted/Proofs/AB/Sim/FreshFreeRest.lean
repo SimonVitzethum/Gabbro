@@ -94,20 +94,22 @@ theorem freshFree_append_erase {dom : Ctx → Domain} {dur : Option (Nat × Nat)
             · have hev2' : ((readRun (State.empty dom dur) [] run) ++
                   [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.erase c via)])[n]? =
                   some (.alloc c₂ via.loc size via.gen owner label kind purpose du₂ ly₂ shp₂) := hev2
-              injection (hev2'.symm.trans hev0) with _ _ hsz
+              have h2 := Option.some.inj (hev2'.symm.trans hev0)
+              injection h2 with _ _ hsz
               exact hsz
             · have hev2' : ((readRun (State.empty dom dur) [] run) ++
                   [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.erase c via)])[n]? =
                   some (.alloc c₂ via.loc size via.gen owner label kind purpose du₂ ly₂ shp₂) := hev2
-              injection (hev2'.symm.trans hev0)
+              injection (Option.some.inj (hev2'.symm.trans hev0))
             · have hev2' : ((readRun (State.empty dom dur) [] run) ++
                   [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.erase c via)])[n]? =
                   some (.allocFresh c₂ via.loc size via.gen owner label kind purpose du₂ ly₂ shp₂ cv₂) := hev2
-              injection (hev2'.symm.trans hev0)
+              injection (Option.some.inj (hev2'.symm.trans hev0))
             · have hev2' : ((readRun (State.empty dom dur) [] run) ++
                   [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.erase c via)])[n]? =
                   some (.allocFresh c₂ via.loc size via.gen owner label kind purpose du₂ ly₂ shp₂ cv₂) := hev2
-              injection (hev2'.symm.trans hev0) with _ _ hsz
+              have h2 := Option.some.inj (hev2'.symm.trans hev0)
+              injection h2 with _ _ hsz
               exact hsz
           omega
       · rintro ⟨hb1, hb2⟩
