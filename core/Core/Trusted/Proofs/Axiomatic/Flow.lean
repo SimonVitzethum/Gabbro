@@ -71,7 +71,7 @@ theorem wrapX_noEnds : ∀ f base gen, ¬ wrapX.Ends f base gen := by
 
 theorem wrapX_noLoses : ∀ c h l, ¬ wrapX.Loses c h l := by
   intro c h l hL
-  rcases hL with ⟨_, _, _, heq⟩ | ⟨_, _, heq⟩ | heq | heq | heq | heq | heq | ⟨_, _, heq⟩ | ⟨d, heq⟩ <;>
+  rcases hL with ⟨_, _, _, heq⟩ | ⟨_, _, heq⟩ | heq | heq | heq | heq | heq | heq | ⟨_, _, heq⟩ | ⟨d, heq⟩ <;>
     rcases wrapX_cases l _ heq with ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ <;> cases h
 
 /-- The strengthened `CryptoHygiene` (wrap read-backs by index, as in A) and `Erasure` (only a covering
@@ -91,14 +91,14 @@ theorem cryptoErasure_erfuellbar :
       rintro ⟨k, hk, -, -⟩
       rcases wrapX_cases k _ hk with ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ <;> cases h
     have hlive : wrapX.LiveAt 3 2 0 :=
-      ⟨1, 1, 0, 0, .data, 0, ⟨0, 0, _, _, rfl⟩, wrapX_hb13, hnb,
+      ⟨1, 1, 0, 0, .data, 0, Or.inl ⟨0, 0, _, _, rfl⟩, wrapX_hb13, hnb,
         fun f hf => (wrapX_noEnds f 2 0 hf).elim⟩
     have hholds : wrapX.Holds 0 wrapDestH 3 :=
       ⟨1, wrapX_hb13, Or.inl ⟨1, 0, 0, .data, 0, 0, _, _, rfl, rfl⟩,
         fun l _ _ hl => wrapX_noLoses 0 wrapDestH l hl⟩
     rcases wrapX_cases i _ hi with ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨rfl, h⟩ | ⟨_, h⟩ <;> cases h
-    refine ⟨⟨0, 1, 0, 0, 5, ⟨0, 0, _, _, rfl⟩, Nat.zero_lt_one⟩,
-      ⟨2, 1, 0, 0, 0, .data, 0, 1, ⟨0, 0, _, _, rfl⟩, rfl, Nat.zero_lt_one, hlive, rfl,
+    refine ⟨⟨0, 1, 0, 0, 5, Or.inl ⟨0, 0, _, _, rfl⟩, Nat.zero_lt_one⟩,
+      ⟨2, 1, 0, 0, 0, .data, 0, 1, Or.inl ⟨0, 0, _, _, rfl⟩, rfl, Nat.zero_lt_one, hlive, rfl,
         ⟨wrapDestH, hholds, rfl, rfl, rfl⟩⟩, True.intro⟩
   · intro i c a b dur fa fb hi
     rcases wrapX_cases i _ hi with ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ <;> cases h
