@@ -154,9 +154,9 @@ theorem actAdv290_draw {M : CodeModel} {t : String} {hw : Hw} {u0 : CSys}
       rfl
 
 /-- Every history the acting adversary reaches is invariant. -/
-theorem inv290r_reached_actAdv {M : CodeModel} {t : String} {hw : Hw} {u0 : CSys}
+theorem inv290r_reached_actAdv {M : CodeModel} {t : String} {hw : Hw} {u0 : CSys} {fresh : Bool}
     (hu0 : Inv290r u0) {h : List Choice}
-    (hr : ReachedF true (M.decl t) u0 (actAdv290 (M := M) (t := t) hw u0) h) :
+    (hr : ReachedF fresh (M.decl t) u0 (actAdv290 (M := M) (t := t) hw u0) h) :
     Inv290r (lastState u0 h) := by
   have hsnoc : ∀ (hh : List Choice) (x : Choice), lastState u0 (hh ++ [x]) = x.2 := by
     intro hh x
@@ -165,10 +165,10 @@ theorem inv290r_reached_actAdv {M : CodeModel} {t : String} {hw : Hw} {u0 : CSys
   induction hr with
   | nil => exact hu0
   | @step hh d _ _ ih =>
-    have hd : Option.map (fun r => r.2.2)
-        (randomDraw (M.decl t) ((actAdv290 (M := M) (t := t) hw u0) hh).1) = none := by
-      rw [actAdv290_draw]
-      rfl
+    have hd : rndF fresh (M.decl t) ((actAdv290 (M := M) (t := t) hw u0) hh).1 = none := by
+      cases fresh with
+      | false => rfl
+      | true => simp only [rndF, actAdv290_draw, Option.map_none]
     simp only [hd, hsnoc]
     have hpc := ih.2.2.2
     unfold actAdv290
@@ -179,20 +179,21 @@ theorem inv290r_reached_actAdv {M : CodeModel} {t : String} {hw : Hw} {u0 : CSys
       exact inv290r_succJump ih
 
 /-- The acting adversary is valid on the loop texts. -/
-theorem actAdv290_valid {M : CodeModel} {t : String} {hw : Hw} {u0 : CSys}
+theorem actAdv290_valid {M : CodeModel} {t : String} {hw : Hw} {u0 : CSys} {fresh : Bool}
     (hcode : ∀ pc, (M.code t).instr pc =
       if pc = 4 then some (.const 0 7)
       else if pc = 5 then some (.jump 4) else none)
     (hout : ∀ c, (M.decl t).outside c = false)
     (hu0 : Inv290r u0) :
-    (actAdv290 (M := M) (t := t) hw u0).ValidF true (M.code t) (M.decl t) hw u0 := by
+    (actAdv290 (M := M) (t := t) hw u0).ValidF fresh (M.code t) (M.decl t) hw u0 := by
   intro h d hreach _
   have hInv := inv290r_reached_actAdv hu0 hreach
   obtain ⟨-, hstarted0, hended, hpc⟩ := hInv
-  have hwith : withDraw (M.decl t) (lastState u0 h) ((actAdv290 (M := M) (t := t) hw u0) h) d =
+  have hwith : withDrawF fresh (M.decl t) (lastState u0 h) ((actAdv290 (M := M) (t := t) hw u0) h) d =
       (actAdv290 (M := M) (t := t) hw u0) h := by
-    unfold withDraw
-    rw [actAdv290_draw]
+    cases fresh with
+    | false => rfl
+    | true => simp only [withDrawF, withDraw, actAdv290_draw]
   rw [hwith]
   have hnotfinal : ¬ CodeFinal (M.decl t) (lastState u0 h) := by
     intro hfin
@@ -219,8 +220,8 @@ theorem actAdv290_valid {M : CodeModel} {t : String} {hw : Hw} {u0 : CSys}
     · exact Exec.jump 4
 
 /-- The acting adversary answers each question at most once: it answers none. -/
-theorem actAdv290_once {M : CodeModel} {t : String} {hw : Hw} {u0 : CSys} :
-    (actAdv290 (M := M) (t := t) hw u0).OncePerAskF true (M.decl t) u0 := by
+theorem actAdv290_once {M : CodeModel} {t : String} {hw : Hw} {u0 : CSys} {fresh : Bool} :
+    (actAdv290 (M := M) (t := t) hw u0).OncePerAskF fresh (M.decl t) u0 := by
   intro h c m ws _ hdraw
   rw [actAdv290_draw] at hdraw
   cases hdraw
