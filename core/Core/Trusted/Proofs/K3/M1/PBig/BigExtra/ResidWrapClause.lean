@@ -57,7 +57,7 @@ theorem pBig_pc35_of_step {M : CodeModel} (hM : M.elaborate = elaborateText) {h 
         (u_b.ctl 0).pc = pBigBase + 68 ∨ (u_b.ctl 0).pc = pBigBase + 77 ∨ (u_b.ctl 0).pc = pBigBase + 119 ∨
         (u_b.ctl 0).pc = pBigBase + 122 ∨ (u_b.ctl 0).pc = pBigBase + 133) ∧ k = 1) ∨
       ((u_b.ctl 0).pc = pBigBase + 17 ∧ k = 2) ∨ ((u_b.ctl 0).pc = pBigBase + 18 ∧ k = 3) ∨
-      ((u_b.ctl 0).pc = pBigBase + 20 ∧ k = 2) ∨ ((u_b.ctl 0).pc = pBigBase + 120 ∧ k = 4)) 
+      ((u_b.ctl 0).pc = pBigBase + 20 ∧ k = 2) ∨ ((u_b.ctl 0).pc = pBigBase + 120 ∧ k = 4)) := by
       by_cases hpc93 : (u_b.ctl 0).pc ≤ pBigBase + 93
       · obtain ⟨hstore, hload, hswap, -, -, hct, -⟩ :=
           pBig_class_extra_low hM hinstr ⟨hu_b.inv.pcRange.1, hu_b.inv.pcRange.2.1⟩ hpc93
