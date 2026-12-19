@@ -55,7 +55,7 @@ theorem path_env_irun_prepend {M : IdealRun.Impl} {E : Nat → Prop} {susp : Lis
         rw [List.filter_cons, List.filter_cons]
         split <;> simp only [List.cons_append, List.nil_append, List.filter_nil, List.append_assoc]
       rw [hobs]
-      exact IRun.cons (IStep.env hstep (hactor s l u hstep List.mem_cons_self))
+      exact IRun.cons (IStep.env hstep (hactor _ l _ hstep List.mem_cons_self))
         (fun c hc => by cases hc) hrun'
 
 end Gabbro.Core.IdealRun
