@@ -476,8 +476,7 @@ theorem sstep_transport {img : SImage} {os : Os} {hw : SHw} {a b : SState} (h : 
       simp only [transportSEvS]
       exact SStep.physObs hno (by rw [← hmem]; exact hv)
   | restore hno =>
-      rename_i t
-      refine ⟨_, t, rfl, SStep.restore hno, ?_⟩
+      refine ⟨_, u, rfl, SStep.restore hno, ?_⟩
       exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Perm.refl _⟩
 
 end Gabbro.Core.IdealRun
