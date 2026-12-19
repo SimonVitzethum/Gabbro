@@ -100,8 +100,11 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
             cases hcell
             obtain ⟨n', c', du', shp', _, he'⟩ := cells_created_kind dom run i (Nat.le_of_lt hil) nl0 ncell hnc
             rw [hnk] at he'
-            exact ⟨n', ncell.size, ncell.owner, ncell.label, ncell.purpose,
-              ⟨c', du', ncell.layout, shp', by rw [show (toHandle ncap).gen = ncell.gen from hgen]; exact he'⟩, hpos⟩
+            rcases he' with he' | ⟨cv', he'⟩
+            · exact ⟨n', ncell.size, ncell.owner, ncell.label, ncell.purpose,
+                Or.inl ⟨c', du', ncell.layout, shp', by rw [show (toHandle ncap).gen = ncell.gen from hgen]; exact he'⟩, hpos⟩
+            · exact ⟨n', ncell.size, ncell.owner, ncell.label, ncell.purpose,
+                Or.inr ⟨c', du', ncell.layout, shp', cv', by rw [show (toHandle ncap).gen = ncell.gen from hgen]; exact he'⟩, hpos⟩
           refine ⟨toHandle ncap, hholds, hncl, ?_, hcrN⟩
           obtain ⟨a0, size, o, lb, kd, p0, hcr, hb0⟩ := created_hb_holds hR hholds
           obtain ⟨_, cell, hcell, hlive, hgen⟩ := hncU
@@ -178,32 +181,59 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
       obtain ⟨_, cell'', hc'', _, hg''⟩ := hdU
       rw [hdloc, hdc] at hc''
       cases hc''
-      refine ⟨dest, dcell.size, dcell.gen, dcell.owner, dcell.label, toCellKind dcell.kind dcell.exec, dcell.purpose, n',
-        ⟨c', du', dcell.layout, shp', he'⟩, rfl, hpos, ?_, ?_,
-        toHandle dcap, hholds, hdloc, hg'', hdw⟩
-      rotate_left
-      · have hk : dcell.kind = .data := by
-          rw [hdc] at hdc2
-          cases hdc2
-          exact hdk
-        rw [hdex, hk]
-        rfl
-      obtain ⟨a, size, o, lb, kd, p, hcr, hb⟩ := created_hb_of_holds hR hholds
-      have hcr' : (readX dom dR run).Created a dest size dcell.gen o lb kd p := by
-        rw [← hdloc, ← hg'']; exact hcr
-      refine ⟨a, size, o, lb, kd, p, hcr', hb, noCrash_of_live hR (Nat.le_of_lt hil) hdc hdl hcr',
-        fun f hf => ?_⟩
-      rcases Nat.lt_trichotomy f i with hlt | heq | hgt
-      · exact (noEnds dom run hR.guar.memorySafe (Nat.le_of_lt hil) hdc rfl hdl f hlt hf).elim
-      · exact Or.inl heq
-      · right
-        obtain ⟨hfl, c', via, hvb, _, hrf⟩ := ends_step hf
-        have hend : (run[f]?).bind Step.capEnded = some via := by
-          rw [List.getElem?_eq_getElem hfl]
-          rcases hrf with ⟨d, _, hrf⟩ | hrf | hrf <;> rw [hrf] <;> rfl
-        by_cases hif : StepHb run i f
-        · exact stepHb_read hR hif
-        · exact (hR.guar.raceFree.1 i f (Or.inr (Or.inr (Or.inl ⟨c, key', dest, via, hr, hend, hvb, hgt, hif⟩)))).elim
+      rcases he' with he' | ⟨cv', he'⟩
+      · refine ⟨dest, dcell.size, dcell.gen, dcell.owner, dcell.label, toCellKind dcell.kind dcell.exec, dcell.purpose, n',
+          Or.inl ⟨c', du', dcell.layout, shp', he'⟩, rfl, hpos, ?_, ?_,
+          toHandle dcap, hholds, hdloc, hg'', hdw⟩
+        rotate_left
+        · have hk : dcell.kind = .data := by
+            rw [hdc] at hdc2
+            cases hdc2
+            exact hdk
+          rw [hdex, hk]
+          rfl
+        obtain ⟨a, size, o, lb, kd, p, hcr, hb⟩ := created_hb_of_holds hR hholds
+        have hcr' : (readX dom dR run).Created a dest size dcell.gen o lb kd p := by
+          rw [← hdloc, ← hg'']; exact hcr
+        refine ⟨a, size, o, lb, kd, p, hcr', hb, noCrash_of_live hR (Nat.le_of_lt hil) hdc hdl hcr',
+          fun f hf => ?_⟩
+        rcases Nat.lt_trichotomy f i with hlt | heq | hgt
+        · exact (noEnds dom run hR.guar.memorySafe (Nat.le_of_lt hil) hdc rfl hdl f hlt hf).elim
+        · exact Or.inl heq
+        · right
+          obtain ⟨hfl, c', via, hvb, _, hrf⟩ := ends_step hf
+          have hend : (run[f]?).bind Step.capEnded = some via := by
+            rw [List.getElem?_eq_getElem hfl]
+            rcases hrf with ⟨d, _, hrf⟩ | hrf | hrf <;> rw [hrf] <;> rfl
+          by_cases hif : StepHb run i f
+          · exact stepHb_read hR hif
+          · exact (hR.guar.raceFree.1 i f (Or.inr (Or.inr (Or.inl ⟨c, key', dest, via, hr, hend, hvb, hgt, hif⟩)))).elim
+      · refine ⟨dest, dcell.size, dcell.gen, dcell.owner, dcell.label, toCellKind dcell.kind dcell.exec, dcell.purpose, n',
+          Or.inr ⟨c', du', dcell.layout, shp', cv', he'⟩, rfl, hpos, ?_, ?_,
+          toHandle dcap, hholds, hdloc, hg'', hdw⟩
+        rotate_left
+        · have hk : dcell.kind = .data := by
+            rw [hdc] at hdc2
+            cases hdc2
+            exact hdk
+          rw [hdex, hk]
+          rfl
+        obtain ⟨a, size, o, lb, kd, p, hcr, hb⟩ := created_hb_of_holds hR hholds
+        have hcr' : (readX dom dR run).Created a dest size dcell.gen o lb kd p := by
+          rw [← hdloc, ← hg'']; exact hcr
+        refine ⟨a, size, o, lb, kd, p, hcr', hb, noCrash_of_live hR (Nat.le_of_lt hil) hdc hdl hcr',
+          fun f hf => ?_⟩
+        rcases Nat.lt_trichotomy f i with hlt | heq | hgt
+        · exact (noEnds dom run hR.guar.memorySafe (Nat.le_of_lt hil) hdc rfl hdl f hlt hf).elim
+        · exact Or.inl heq
+        · right
+          obtain ⟨hfl, c', via, hvb, _, hrf⟩ := ends_step hf
+          have hend : (run[f]?).bind Step.capEnded = some via := by
+            rw [List.getElem?_eq_getElem hfl]
+            rcases hrf with ⟨d, _, hrf⟩ | hrf | hrf <;> rw [hrf] <;> rfl
+          by_cases hif : StepHb run i f
+          · exact stepHb_read hR hif
+          · exact (hR.guar.raceFree.1 i f (Or.inr (Or.inr (Or.inl ⟨c, key', dest, via, hr, hend, hvb, hgt, hif⟩)))).elim
     · show (match (readX dom dR run).durRegion with
         | some (b, n) => ¬ (b ≤ dest ∧ dest < b + n)
         | none => True)
