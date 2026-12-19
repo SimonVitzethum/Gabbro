@@ -63,14 +63,6 @@ theorem not_keeps_premise {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx 
         ¬ (Flows l' label ∧ o' = s.dom c ∧ k' = (cellKindOf kind).withExec exec) := by
   intro b n hdur hb hn a' o' l' k' p' hne hcr ⟨hfl, how, hkind⟩
   have hdurS : s.durRegion = some (b, n) := by rw [E.durEq]; exact hdur
-  have hxev : ∀ c₁ du ly shp cv, evs[a']? =
-      some (.alloc c₁ base size (((s.cells base).elim 0 (fun cell => cell.gen + 1)) - 1) o' l' k' p' du ly shp) ∨
-      evs[a']? = some (.allocFresh c₁ base size (((s.cells base).elim 0 (fun cell => cell.gen + 1)) - 1)
-        o' l' k' p' du ly shp cv) := by
-    intro c₁ du ly shp cv
-    rcases hcr with ⟨c₂, du₂, ly₂, shp₂, hev⟩ | ⟨c₂, du₂, ly₂, shp₂, cv₂, hev⟩
-    · exact Or.inl hev
-    · exact Or.inr hev
   cases hc : s.cells base with
   | none =>
     have hlk : lastKeyAt pre base τ = none := by
@@ -87,16 +79,10 @@ theorem not_keeps_premise {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx 
           simp [lastKeyAt] at hlk
       rw [List.find?_eq_none_iff] at hfind
       have hcontra := hfind a' (by simp [List.mem_reverse, List.mem_range, hlt])
-      have hevpre : pre[a']? =
-          some (.alloc c₁ base size 0 o' l' k' p' du ly shp) ∨
-          pre[a']? = some (.allocFresh c₁ base size 0 o' l' k' p' du ly shp cv) := by
-        have h := hxev
-        rw [hgen] at h
-        have hpre := E.hpre a' hlt
-        rcases h c₁ du ly shp cv with hev | hev
-        · exact Or.inl (hpre.symm.trans hev)
-        · exact Or.inr (hpre.symm.trans hev)
-      rcases hevpre with hev | hev <;> exact hcontra (by simp [allocAt, hev, hb])
+      rcases hcr with ⟨c₂, du₂, ly₂, shp₂, hev⟩ | ⟨c₂, du₂, ly₂, shp₂, cv₂, hev⟩ <;>
+        rw [hgen] at hev
+      · exact hcontra (by rw [E.hpre a' hlt, hev]; simp [allocAt])
+      · exact hcontra (by rw [E.hpre a' hlt, hev]; simp [allocAt])
     · obtain ⟨c₁, o₁, l₁, k₁, p₁, du₁, ly₁, shp₁, cv₁, hτev⟩ := hτfresh
       have hgen0 : (((s.cells base).elim 0 (fun cell => cell.gen + 1)) - 1) = 0 := by rw [hc]; rfl
       have hevτ : (Execution.ofList evs domB dR).event τ =
@@ -104,10 +90,10 @@ theorem not_keeps_premise {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx 
         rw [hc] at hτev
         exact hτev
       rcases hcr with ⟨c₂, du₂, ly₂, shp₂, hev⟩ | ⟨c₂, du₂, ly₂, shp₂, cv₂, hev⟩
-      · rw [hc] at hev
+      · rw [hgen0] at hev
         exact E.fresh a' τ c₂ c₁ base size size 0 o' o₁ l' l₁ k' k₁ p' p₁ du₂ du₁ ly₂ ly₁ shp₂ shp₁ cv₂ cv₁
           hne (Or.inl hev) (Or.inr hevτ)
-      · rw [hc] at hev
+      · rw [hgen0] at hev
         exact E.fresh a' τ c₂ c₁ base size size 0 o' o₁ l' l' k' k₁ p' p₁ du₂ du₁ ly₂ ly₁ shp₂ shp₁ cv₂ cv₁
           hne (Or.inr hev) (Or.inr hevτ)
   | some cell =>
@@ -137,12 +123,12 @@ theorem not_keeps_premise {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx 
         rw [he0] at hkey0
         cases e0 with
         | alloc c₁ b₁ s₁ g₁ o₁ l₁ k₁ p₁ du ly shp =>
-          simp only [allocKey] at hkey0
-          obtain ⟨hl1, ho1, hk1⟩ := Prod.mk.injEq .. |>.mp (Option.some.inj hkey0)
+          simp only [allocKey, Option.some.injEq, Prod.mk.injEq] at hkey0
+          obtain ⟨hl1, ho1, hk1⟩ := hkey0
           exact ⟨c₁, o₁, l₁, k₁, p₁, du, ly, shp, Or.inl ⟨by rw [← hpre0, he0]; rfl, hl1, ho1, hk1⟩⟩
         | allocFresh c₁ b₁ s₁ g₁ o₁ l₁ k₁ p₁ du ly shp cv =>
-          simp only [allocKey] at hkey0
-          obtain ⟨hl1, ho1, hk1⟩ := Prod.mk.injEq .. |>.mp (Option.some.inj hkey0)
+          simp only [allocKey, Option.some.injEq, Prod.mk.injEq] at hkey0
+          obtain ⟨hl1, ho1, hk1⟩ := hkey0
           exact ⟨c₁, o₁, l₁, k₁, p₁, du, ly, shp, Or.inr ⟨cv, by rw [← hpre0, he0]; rfl, hl1, ho1, hk1⟩⟩
         | _ => simp [allocKey] at hkey0
     obtain ⟨c₁, o₁, l₁, k₁, p₁, du₁, ly₁, shp₁, ha0ev'⟩ := ha0ev
@@ -177,10 +163,9 @@ theorem not_keeps_premise {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx 
       simp only [decide_eq_true hfl, decide_eq_true how, Bool.true_and]
       have hkindParts : cell.kind = kindOf kind ∧ (kindOf kind = .data → cell.exec = exec) := by
         have hk2 : toCellKind cell.kind cell.exec = (cellKindOf kind).withExec exec := hcell.2.2.trans hkind
-        cases hkn : cell.kind <;> cases hkn2 : kind with
-        | .data => cases hkn2 <;> simp [cellKindOf, toCellKind, CellKind.withExec, kindOf] at hk2 ⊢ <;> tauto
-        | .key => cases hkn2 <;> simp [cellKindOf, toCellKind, CellKind.withExec, kindOf] at hk2 ⊢
-        | .nonce => cases hkn2 <;> simp [cellKindOf, toCellKind, CellKind.withExec, kindOf] at hk2 ⊢
+        cases hkn : cell.kind <;> rcases (show kind = 0 ∨ kind = 1 ∨ 2 ≤ kind by omega) with rfl | rfl | hk2bound <;>
+          cases cell.exec <;> cases exec <;>
+          simp [cellKindOf, toCellKind, CellKind.withExec, kindOf, hkn, hk2bound] at hk2 ⊢
       rw [decide_eq_true hkindParts.1, decide_eq_true hkindParts.2]
     rw [hkeeps] at hkeep
     cases hkeep

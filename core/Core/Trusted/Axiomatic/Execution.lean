@@ -351,6 +351,7 @@ def Execution.FreshIn (x : Execution) (i l : Nat) : Prop :=
 
 /-- The label a read of word `l` at `i` through a cell labelled `lb` carries: top while the word is
     unwritten fresh content, `lb` otherwise. -/
+open Classical in
 noncomputable def Execution.wordLabel (x : Execution) (i l lb : Nat) : Nat :=
   if x.FreshIn i l then 1 <<< 64 else lb
 
