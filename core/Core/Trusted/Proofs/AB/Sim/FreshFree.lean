@@ -929,8 +929,9 @@ theorem resetsAt_append {pre : List Ev} {domB : Ctx → Nat} {dur : Option (Nat 
   · rintro ⟨d', a, c, base, size, gen, owner, label, kind, purpose, hevU, hcd, hb1, hb2, hcr, hau, hno⟩
     have hd' : d' = d := by
       rw [hevlen] at hevU
-      exact (Ev.resetDev.injEq.mp (Option.some.inj hevU)).symm
-    subst hd'
+      injection Option.some.inj hevU with hdd
+      exact hdd.symm
+    subst d'
     apply List.any_eq_true.mpr
     refine ⟨base, List.mem_range.mpr (by omega), ?_⟩
     have hlast : lastCreationAt pre base pre.length = some (c, size) := by
@@ -976,11 +977,14 @@ theorem resetsAt_append {pre : List Ev} {domB : Ctx → Nat} {dur : Option (Nat 
             rw [hpt a hau]
             exact hea⟩, hau, ?_⟩
         intro a' c'' s'' g'' o'' l'' k'' p'' d'' y'' q'' h1 h2
-        obtain ⟨h5, h6⟩ := hno a' c'' s'' g'' o'' l'' k'' p'' d'' y'' q'' h1 h2
-        refine ⟨fun hev' => h5 ?_, fun content' hev' => h6 content' ?_⟩ <;>
-          · show pre[a']? = _
-            rw [← hpt a' (by omega)] at hev'
-            exact hev'
+        obtain ⟨h5, h6⟩ := hno a' h1 h2 c'' s'' g'' o'' l'' k'' p'' d'' y'' q''
+        refine ⟨fun hev' => h5 (by
+          show pre[a']? = some (.alloc c'' b s'' g'' o'' l'' k'' p'' d'' y'' q'')
+          rw [← hpt a' (by omega)]
+          exact hev'), fun content' hev' => h6 content' (by
+          show pre[a']? = some (.allocFresh c'' b s'' g'' o'' l'' k'' p'' d'' y'' q'' content')
+          rw [← hpt a' (by omega)]
+          exact hev')⟩
       · refine ⟨d, a, c, b, size, g', o', l', k', p', hevlen, hb'.1, hb1, hb'.2,
           Or.inr ⟨du, ly, shp, cv', by
             show (pre ++ [.resetDev d])[a]? =
@@ -988,10 +992,13 @@ theorem resetsAt_append {pre : List Ev} {domB : Ctx → Nat} {dur : Option (Nat 
             rw [hpt a hau]
             exact hea⟩, hau, ?_⟩
         intro a' c'' s'' g'' o'' l'' k'' p'' d'' y'' q'' h1 h2
-        obtain ⟨h5, h6⟩ := hno a' c'' s'' g'' o'' l'' k'' p'' d'' y'' q'' h1 h2
-        refine ⟨fun hev' => h5 ?_, fun content' hev' => h6 content' ?_⟩ <;>
-          · show pre[a']? = _
-            rw [← hpt a' (by omega)] at hev'
-            exact hev'
+        obtain ⟨h5, h6⟩ := hno a' h1 h2 c'' s'' g'' o'' l'' k'' p'' d'' y'' q''
+        refine ⟨fun hev' => h5 (by
+          show pre[a']? = some (.alloc c'' b s'' g'' o'' l'' k'' p'' d'' y'' q'')
+          rw [← hpt a' (by omega)]
+          exact hev'), fun content' hev' => h6 content' (by
+          show pre[a']? = some (.allocFresh c'' b s'' g'' o'' l'' k'' p'' d'' y'' q'' content')
+          rw [← hpt a' (by omega)]
+          exact hev')⟩
 
 end Gabbro.Core.AB
