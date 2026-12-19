@@ -25,7 +25,8 @@ def isDomStep (c : Ctx) : Step → Bool
   | .crash => true
   | _ => false
 
-theorem apply_dom_other (s : State) (r : Step) (c : Ctx) (h : isDomStep c r = false) :
+theorem apply_dom_other (s : State) (r : Step) (c : Ctx) (h : isDomStep c r = false)
+    (hr : ∀ snap : Snap, r ≠ .restore snap) :
     (Step.apply s r).dom c = s.dom c := by
   cases r with
   | spawn c0 c' d =>
@@ -37,16 +38,19 @@ theorem apply_dom_other (s : State) (r : Step) (c : Ctx) (h : isDomStep c r = fa
     show (if c = c' then d else s.dom c) = s.dom c
     rw [if_neg hne]
   | crash => cases h
+  | restore snap => exact absurd rfl (hr snap)
   | _ => rfl
 
 /-- Only a spawn of `c` sets the domain `c` starts in. -/
-theorem apply_startDom_other (s : State) (r : Step) (c : Ctx) (h : ∀ c0 d, r ≠ .spawn c0 c d) :
+theorem apply_startDom_other (s : State) (r : Step) (c : Ctx) (h : ∀ c0 d, r ≠ .spawn c0 c d)
+    (hr : ∀ snap : Snap, r ≠ .restore snap) :
     (Step.apply s r).startDom c = s.startDom c := by
   cases r with
   | spawn c0 c' d =>
     have hne : c ≠ c' := fun he => by subst he; exact h c0 d rfl
     show (if c = c' then d else s.startDom c) = s.startDom c
     rw [if_neg hne]
+  | restore snap => exact absurd rfl (hr snap)
   | _ => rfl
 
 theorem isDomStep_true {c : Ctx} {r : Step} (h : isDomStep c r = true) :
@@ -78,7 +82,8 @@ def DomCase (dom : Ctx → Domain) (dR : Option (Nat × Nat)) (run : Run) (τ : 
         ((State.empty dom dR).after (run.take τ)).dom c = ((State.empty dom dR).after (run.take τ)).startDom c)) ∧
     ∀ s' (hs' : s' < run.length), s < s' → s' < τ → isDomStep c run[s'] = false
 
-theorem domCase (dom : Ctx → Domain) (run : Run) (c : Ctx) : ∀ τ, τ ≤ run.length → DomCase dom dR run τ c := by
+theorem domCase (dom : Ctx → Domain) (run : Run) (c : Ctx)
+    (hres : ∀ snap : Snap, .restore snap ∉ run) : ∀ τ, τ ≤ run.length → DomCase dom dR run τ c := by
   intro τ
   induction τ with
   | zero => intro _; exact Or.inl ⟨fun s _ h => absurd h (Nat.not_lt_zero s), rfl⟩
@@ -109,7 +114,7 @@ theorem domCase (dom : Ctx → Domain) (run : Run) (c : Ctx) : ∀ τ, τ ≤ ru
         rfl
     | false =>
       have hns : ∀ c0 d, run[τ] ≠ .spawn c0 c d := fun c0 d h => by rw [h, isDomStep_spawn] at hd; cases hd
-      rw [apply_dom_other _ _ c hd, apply_startDom_other _ _ c hns]
+      rw [apply_dom_other _ _ c hd (fun snap heq => hres snap (heq ▸ List.getElem_mem hl)), apply_startDom_other _ _ c hns (fun snap heq => hres snap (heq ▸ List.getElem_mem hl))]
       rcases ih (by omega) with ⟨hnone, hdom⟩ | ⟨s, hs, hset, hlast⟩
       · refine Or.inl ⟨fun s hs' h => ?_, hdom⟩
         by_cases hsτ : s = τ
@@ -129,7 +134,8 @@ def StartCase (dom : Ctx → Domain) (dR : Option (Nat × Nat)) (run : Run) (τ 
   ∃ s c0, s < τ ∧ run[s]? = some (.spawn c0 c (((State.empty dom dR).after (run.take τ)).startDom c)) ∧
     ∀ s' c1 d, s < s' → s' < τ → run[s']? ≠ some (.spawn c1 c d)
 
-theorem startCase (dom : Ctx → Domain) (run : Run) (c : Ctx) : ∀ τ, τ ≤ run.length → StartCase dom dR run τ c := by
+theorem startCase (dom : Ctx → Domain) (run : Run) (c : Ctx)
+    (hres : ∀ snap : Snap, .restore snap ∉ run) : ∀ τ, τ ≤ run.length → StartCase dom dR run τ c := by
   intro τ
   induction τ with
   | zero => intro _; exact Or.inl ⟨fun s _ _ h => absurd h (Nat.not_lt_zero s), rfl⟩
@@ -149,7 +155,7 @@ theorem startCase (dom : Ctx → Domain) (run : Run) (c : Ctx) : ∀ τ, τ ≤ 
       have hns' : ∀ c0 d, run[τ]? ≠ some (.spawn c0 c d) := fun c0 d h => by
         rw [List.getElem?_eq_getElem hl] at h
         exact hns c0 d (Option.some.inj h)
-      rw [apply_startDom_other _ _ c hns]
+      rw [apply_startDom_other _ _ c hns (fun snap heq => hres snap (heq ▸ List.getElem_mem hl))]
       rcases ih (by omega) with ⟨hnone, hdom⟩ | ⟨s, c0, hs, hset, hlast⟩
       · refine Or.inl ⟨fun s c0 d h => ?_, hdom⟩
         by_cases hsτ : s = τ
@@ -213,7 +219,7 @@ theorem domainAt_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
   -- the domain `c` starts in, at `τ`
   have hstart : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).StartDomainAt c τ
       (((State.empty dom dR).after (run.take τ)).startDom c) := by
-    rcases startCase dom run c τ (Nat.le_of_lt hτl) with ⟨hnone, hsd⟩ | ⟨s, c0, hs, hset, hlastsp⟩
+    rcases startCase dom run c hres τ (Nat.le_of_lt hτl) with ⟨hnone, hsd⟩ | ⟨s, c0, hs, hset, hlastsp⟩
     · refine Or.inr ⟨fun s c0 d' hev hb => ?_, hsd.symm⟩
       have hlt := hfwd _ _ hb
       have hsl : s < run.length := by omega
@@ -248,7 +254,7 @@ theorem domainAt_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
         rw [List.getElem?_eq_getElem hs'l, hr] at hk3
         cases hk3
       · exact hlt
-  rcases domCase dom run c τ (Nat.le_of_lt hτl) with ⟨hnone, hdom⟩ | ⟨s, hs, hset, hlast⟩
+  rcases domCase dom run c hres τ (Nat.le_of_lt hτl) with ⟨hnone, hdom⟩ | ⟨s, hs, hset, hlast⟩
   · refine Or.inr ⟨fun s d' hpo hev => ?_, ?_⟩
     · have hsl : s < run.length := by have := hpo.1; omega
       have := hnone s hsl hpo.1
