@@ -162,7 +162,7 @@ theorem agree_typed {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.em
           obtain ⟨rfl, -, rfl, -, -, -, -, -, -, rfl, rfl, rfl⟩ := h2
           exact Or.inr ⟨cv₀, h⟩)
       (And.intro hnlt (And.intro hlo (And.intro hly (And.intro (hposw _ _ _ hly)
-      (And.intro hfit (fun hw => by rw [hexec hw]; cases cell.kind <;> exact fun h => CellKind.noConfusion h))))))))))))))
+      (And.intro hfit (fun hw => by rw [hexec hw]; cases cell.kind <;> exact fun h => CellKind.noConfusion h)))))))))))))))))
   | _ => cases hstep
 
 /-- Every access of the reading of a memory-safe run lies in the extent of the cell its handle names, and
