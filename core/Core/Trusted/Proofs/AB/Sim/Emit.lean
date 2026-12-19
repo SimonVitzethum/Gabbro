@@ -429,7 +429,7 @@ theorem sim_emit {code : Code} {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Na
           hw.dur (.allocP k st pages label purpose) w (ctlView l (.allocP k st pages label purpose)),
           rawLayout (((l.atJoin code).reg pages) * hw.pageWords),
           joinLabel ((l.atJoin code).lab pages) ((l.atJoin code).ctlLab), content,
-          by rw [hτ]; simp only [readStep, hrel.reg]⟩ b n hdur hb hn)
+          by rw [hτ]; simp only [readStep, hrel.reg, kindOf]⟩ b n hdur hb hn)
       (by rw [E.cells base]; cases hc : s.cells base <;> rfl)
     rw [hrel.reg, hrel.lab, hrel.ctlLab, E.shapeEq]
     exact hE
