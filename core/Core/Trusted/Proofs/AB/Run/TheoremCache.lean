@@ -90,7 +90,7 @@ theorem devCache_mem_revoke {dom : Ctx → Domain} {run : Run} :
               obtain ⟨x, hxmem, hx⟩ := List.any_eq_true.mp hheld
               refine ⟨n, by omega, c', via', cell, Nat.lt_succ_self n, ?_, hloc', hgen', hcell,
                 hgen.trans hgen', hsz', hdmem,
-                ⟨x, hxmem, beq_iff_eq.mp (Bool.and_eq_true.mp hx).1, beq_iff_eq.mp (Bool.and_eq_true.mp hx).2⟩,
+                ⟨x, hxmem, beq_iff_eq.mp (Eq.mp Bool.and_eq_true hx).1, beq_iff_eq.mp (Eq.mp Bool.and_eq_true hx).2⟩,
                 fun f hf1 hf2 _ _ => by omega, fun k hk1 hk2 _ _ => by omega⟩
               first
                 | exact Or.inl hgenx
