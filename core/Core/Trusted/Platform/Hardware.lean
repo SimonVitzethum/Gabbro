@@ -13,7 +13,9 @@ public import Mathlib.Data.Nat.Pairing
   (`Hw.fair`, row 19): it is a property of a run (`FairRun`), and the progress legs name the field beside it, so
   a text that wants progress selects the row. The random source's freshness (row 17, `Hw.freshRandom`) and the
   platform keeping the image and the runtime's bookkeeping intact (row 18, `Hw.imageIntact`) are fields too,
-  selected like every row, never silent premises of the probabilistic legs or of the goal. A row of the
+  selected like every row; the probabilistic legs name the field in their premises
+  (`ValidF`/`BlindF` under `hw.freshRandom`, `os.freshRandom` on S), so freshness is never a silent
+  premise of a leg or of the goal. A row of the
   catalogue is a named property of hardware choices; a program selects rows, and the goal assumes the
   selected rows of the one fixed catalogue `catalogue` defined here, with the named assumptions of `Goal.Legs`. The
   model of the language selects
@@ -123,9 +125,13 @@ structure Hw where
   /-- The source that answers a declared random question answers each ask at most once, with a fresh draw
       independent of every earlier draw and of everything the outside chooses (row 17, `freshRandom`).
       The declared weights are the semantics of the `random` question, not of the device: sampling at
-      them is the language form's draw (`expOfF`), which replaces the answer's payload only under this
-      row. Without it the payload is the adversary's, as for every other answer, and the probabilistic
-      legs quantify over every source, replaying and correlated ones included. -/
+      them is the language form's draw (`expOfF` on A, `probBF` on B, `probSF` on S), which replaces
+      the answer's payload only under this row. Without it the payload is the adversary's, as for
+      every other answer, and the probabilistic legs quantify over every adversary valid under the
+      field's policy (raw picks are machine steps; payloads arbitrary words), replaying and
+      correlated sources included. The catalogue predicate of kind 17 is this field itself: at most
+      once is the legs' gated `OncePerAskF` premise where the field is set (on S, the structural
+      `OnceS` clause), not a further checkable restriction of the field. -/
   freshRandom : Bool := false
   /-- The platform keeps the program's image and the runtime's bookkeeping (which cells exist, which
       handles and locks are held, the return addresses) intact: no fault of memory and no party outside
@@ -185,8 +191,9 @@ def Hw.CryptoOk (h : Hw) : Prop :=
     host's behaviour, no undeclared bus master, no physical observation): timing-partition rows hold only
     where the memory controller, DRAM banks and interconnect are time-partitioned too (a timing flush only
     where shared timing state is partitioned or held still), a wrap reveals neither key (no field or clause
-    of `CryptoOk` carries it), and cache lines are 64 bytes. The random source for the probabilistic legs is
-    fresh and independent only under row 17 (`freshRandom`), the image and bookkeeping intact only under
+    of `CryptoOk` carries it), and cache lines are 64 bytes. The random source's draw replacement in the
+    probabilistic legs (`expOfF`/`probBF`/`probSF`, with premises `ValidF`/`BlindF` over the same
+    histories) is fresh and independent only under row 17 (`freshRandom`), the image and bookkeeping intact only under
     row 18 (`imageIntact`), and fairness only under row 19 (`fair`). `CryptoOk` idealises over unbounded
     words and claims no injectivity over register-truncated outputs; a realising hash and mac must be
     collision-resistant and unforgeable at their uses. -/
@@ -289,8 +296,9 @@ translation
     hardware by `2 ^ arg` words, which a program that allocates whole pages for an outside party selects so
     that a page allocation of it has room in the address word; kind 17 is a random source that answers each
     ask at most once with a fresh draw independent of every earlier draw and of everything the outside
-    chooses (the declared weights are the semantics of the `random` question, not of the device:
-    `Hw.freshRandom`); kind 18 is a platform that keeps the image and the
+    chooses (the declared weights are the semantics of the `random` question, not of the device; the
+    catalogue predicate is the field `Hw.freshRandom` itself: `expOfF`/`probBF`/`probSF` draw afresh
+    only under it, and at most once is the legs' gated premise there); kind 18 is a platform that keeps the image and the
     runtime's bookkeeping intact against faults of memory and every outside party (`Hw.imageIntact`); kind
     19 is fairness of hardware and host (`Hw.fair`: a context enabled again and again also acts again and
     again); kind 20 is an authentic link (the wire into the program forges nothing on a fed question,

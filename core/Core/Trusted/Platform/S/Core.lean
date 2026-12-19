@@ -421,8 +421,9 @@ structure Os where
   fairSched : Bool := false
   /-- The host's random service answers each input that asks a declared random question with a fresh draw,
       independent of every earlier answer and of the memory and mappings the host has seen (row 17,
-      `freshRandom`; the field-dependent `drawSF`/`fillSF` draw only under it, and the declared weights
-      are the semantics of the `random` question, not of the host, `OsOk.freshRandom`). -/
+      `freshRandom`). This field names that semantics: in the model, freshness comes from `fillSF`
+      under this field together with `OsOk.freshRandom` (relation independence above); the declared
+      weights are the semantics of the `random` question, not of the host. -/
   freshRandom : Bool := false
 
 /-- The arguments of a system call. -/
