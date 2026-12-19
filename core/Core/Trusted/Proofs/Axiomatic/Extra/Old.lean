@@ -41,7 +41,7 @@ theorem runRaceFree_sharesConfined : SharesConfined runRaceFree := by
   have hl : l = 1 := by omega
   subst hl
   have e1eq : runRaceFree.event 1 = some (Ev.spawn 0 1 0) := rfl
-  rcases hlos with ⟨d, a, shp, hev⟩ | ⟨d, _, hev⟩ | hev | hev | hev | hev | hev | ⟨_, _, hev⟩ | ⟨d, hev⟩ <;>
+  rcases hlos with ⟨d, a, shp, hev⟩ | ⟨d, _, hev⟩ | ⟨_, hev⟩ | ⟨_, hev⟩ | hev | ⟨_, hev⟩ | hev | ⟨_, _, _, hev⟩ | ⟨d, _, hev⟩ <;>
     (rw [e1eq] at hev; cases hev)
 
 theorem extra_runRaceFree : ∀ j, j < 16 → (bExtraList runRaceFree (BParams.neutral (some 0) (fun _ => none) (fun _ => true))).getD j True :=
@@ -118,8 +118,8 @@ theorem extra_occursX : ∀ j, j < 16 →
     (bExtraList occursX (BParams.neutral (some 0) (fun _ => none) (fun _ => false))).getD j True :=
   extra_of_neutral (storesWithinLabel_of rfl) (clausesKept_of rfl) (sharesConfined_of rfl) (typed_of rfl)
     (askOnce_of rfl) ⟨(spawnOnce_base (dom := fun _ => 0) rfl rfl).1, (spawnOnce_base (dom := fun _ => 0) rfl rfl).2,
-      fun j c c' hs he => by
-        obtain ⟨rfl, rfl, rfl, rfl⟩ := uniqPreempt j c c' hs he
+      fun j c c' hs shp he => by
+        obtain ⟨rfl, rfl, rfl, rfl⟩ := uniqPreempt j c c' hs shp he
         exact ⟨rfl, 25, 0, rfl, by decide, fun k h1 _ hk => by have := uniqCrash k hk; omega⟩⟩
     (lockRanked_of rfl) (erasesOrdered_of rfl rfl rfl rfl)
     (crashScoped_of rfl occursHbForward) (switchesDeclared_of rfl)
