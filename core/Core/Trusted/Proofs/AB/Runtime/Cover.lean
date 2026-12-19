@@ -320,6 +320,7 @@ theorem keepsAt_iff (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Nat}
 
 theorem zeroes_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Nat} {l : Loc} (hu : u < evs.length)
     (hform : ∀ c base size gen o lb k p du ly shp content, evs[u]? ≠ some (.allocFresh c base size gen o lb k p du ly shp content))
+    (hform2 : ∀ d, evs[u]? ≠ some (.resetDev d))
     (h : zeroesIn evs l u = true) (hk : keepsIn dR evs u = false) :
     (Execution.ofList R dom dR).Zeroes u l := by
   have hx : (Execution.ofList R dom dR).event u = evs[u]? := hpre u hu
@@ -340,6 +341,7 @@ theorem zeroes_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Nat
       rw [Bool.and_eq_true, decide_eq_true_eq, decide_eq_true_eq] at h
       exact Or.inl ⟨c, base, size, gen, o, lb, k, p, du, ly, shp, hx, h.1, h.2, hnk⟩
     | erase c hh => exact Or.inr ⟨c, hh, hx, covers_of_in hpre h⟩
+    | resetDev d => exact absurd he (hform2 d)
     | _ => cases h
 
 theorem persists_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Nat} {l : Loc} (hu : u < evs.length)
@@ -392,8 +394,8 @@ theorem covers_to_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfresh 
         · subst hmn
           rw [hm] at hn'
           cases hn'
-        · exact (reading_freshGenG (dR := dR) R dom m n c' c h.base size sz h.gen owner o label lb kind k purpose p dur du ly' ly q' shp
-            (fun _ => 0) cv hmn (Or.inl hm) (Or.inr ⟨cv, hn'⟩)).elim
+        · exact (hfresh m n c' c h.base size sz h.gen owner o label lb kind k purpose p dur du ly' ly q' shp
+            (fun _ => 0) cv hmn (Or.inl hm) (Or.inr hn')).elim
       · have hn' : (Execution.ofList R dom dR).event n = some (.allocFresh c h.base sz h.gen o lb k p du ly shp cv) := by
           show R[n]? = _
           rw [hpre n (List.getElem?_eq_some_iff.mp hn).1, hn]
@@ -602,8 +604,8 @@ theorem updates_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Na
         subst hup
         exact Or.inr (Or.inr ⟨v, hx⟩)
       | _ =>
-        simp only [updatesIn, setsIn, faultsIn, Bool.or_false] at hup
-        exact Or.inr (Or.inl (zeroes_of_in hpre hu (fun c base size gen o lb k p du ly shp content hcon => by rw [he] at hcon; cases hcon) (by exact hup) h.2))
+        simp only [updatesIn, he, setsIn, zeroesIn, faultsIn, Bool.or_false] at hup
+        exact Or.inr (Or.inl (zeroes_of_in hpre hu (fun c base size gen o lb k p du ly shp content hcon => by rw [he] at hcon; cases hcon) (fun d hcon => by rw [he] at hcon; cases hcon) (by exact hup) h.2))
   · cases he : evs[u]? with
     | none =>
       unfold drainedAt at hdrain
