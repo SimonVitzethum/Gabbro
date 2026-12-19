@@ -189,7 +189,7 @@ theorem k3m1_sessFam_bGuarantees {M : CodeModel} {txt : String} (F : SessFacts M
       ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ |
       ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;> cases heq
   have hno_erase : ∀ i c hh, x.event i ≠ some (.erase c hh) := by
-    intro i c hh shp hi
+    intro i c hh hi
     rcases hform i _ hi with heq | ⟨v, heq, -⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ |
       ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ |
       ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;> cases heq
@@ -254,7 +254,7 @@ theorem k3m1_sessFam_bGuarantees {M : CodeModel} {txt : String} (F : SessFacts M
         ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;>
         rw [heq] at huses <;> cases huses
     · intro f g base gen hf _
-      rcases hf with ⟨c, hh, d, shp, he⟩ | ⟨c, hh, he⟩ | ⟨c, hh, he⟩
+      rcases hf with ⟨c, hh, d, shp, he⟩ | ⟨c, hh, _shp, he⟩ | ⟨c, hh, _shp, he⟩
       · exact (hno_free f c hh d shp he.1).elim
       · exact (hno_quarantine f c hh he.1).elim
       · exact (hno_revoke f c hh he.1).elim
