@@ -147,7 +147,22 @@ theorem agree_typed {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.em
         show some (Ev.allocFresh c' via.loc cell.size cell.gen cell.owner cell.label (toCellKind cell.kind cell.exec) cell.purpose du cell.layout shp' cv) =
           some (Ev.allocFresh c' via.loc cell.size via.gen cell.owner cell.label (toCellKind cell.kind cell.exec) cell.purpose du cell.layout shp' cv)
         rw [hgen]
-    exact (Exists.intro n (Exists.intro c' (Exists.intro cell.size (Exists.intro cell.owner (Exists.intro cell.label (Exists.intro (toCellKind cell.kind cell.exec) (Exists.intro cell.purpose (Exists.intro du (Exists.intro cell.layout (Exists.intro shp' (And.intro (by rcases hCreated with h | ⟨cv, h⟩
+    exact Exists.intro n (Exists.intro c' (Exists.intro cell.size (Exists.intro cell.owner (Exists.intro cell.label
+      (Exists.intro (toCellKind cell.kind cell.exec) (Exists.intro cell.purpose (Exists.intro du (Exists.intro cell.layout
+      (Exists.intro shp' (And.intro (by
+        rcases hCreated with h | ⟨cv, h⟩
+        · obtain ⟨c₀, du₀, ly₀, shp₀, h⟩ := h
+          have h2 := h.symm.trans hev
+          simp only [Ev.alloc.injEq] at h2
+          obtain ⟨rfl, -, rfl, -, -, -, -, -, -, rfl, rfl⟩ := h2
+          exact Or.inl h
+        · obtain ⟨c₀, du₀, ly₀, shp₀, cv₀, h⟩ := h
+          have h2 := h.symm.trans hev
+          simp only [Ev.allocFresh.injEq] at h2
+          obtain ⟨rfl, -, rfl, -, -, -, -, -, -, rfl, rfl, rfl⟩ := h2
+          exact Or.inr ⟨cv₀, h⟩)
+      (And.intro hnlt (And.intro hlo (And.intro hly (And.intro (hposw _ _ _ hly)
+      (And.intro hfit (fun hw => by rw [hexec hw]; cases cell.kind <;> exact fun h => CellKind.noConfusion h))))))))))))))
         · obtain ⟨c₀, du₀, ly₀, shp₀, h⟩ := h
           have h2 := h.symm.trans hev
           simp only [Ev.alloc.injEq] at h2
