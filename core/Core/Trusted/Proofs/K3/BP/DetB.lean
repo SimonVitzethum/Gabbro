@@ -74,7 +74,7 @@ theorem domainAt_zero_of_execsB {h : Hw} (hrows : M0.rowsHold p0 h) {z : Executi
   have hdom0 : z.domain0 = M0.initDom p0 := hz.1.2.1
   have hform : ∀ i e, z.event i = some e → BEventForm e := b_class hrows hz
   intro i d hd
-  rcases hd with ⟨s, -, hs, -⟩ | ⟨-, hstart⟩
+  rcases hd with ⟨s, _shp, -, hs, -⟩ | ⟨-, hstart⟩
   · rcases hform s _ hs with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;> cases heq
   · rcases hstart with ⟨s, c0, hs, -⟩ | ⟨-, hdom⟩
