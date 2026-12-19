@@ -559,8 +559,8 @@ theorem keepsIn_last_iff_keeps {s : State} {pre : List Ev} {dur : Option (Nat ×
       rw [hkind1]
       cases kind with
       | data => simp [toCellKind, CellKind.withExec, hexec]
-      | key => simp [toCellKind]
-      | nonce => simp [toCellKind]
+      | key => simp [toCellKind, CellKind.withExec]
+      | nonce => simp [toCellKind, CellKind.withExec]
     simp only [decide_true, Bool.true_and, keyFlowsInto, Prod.mk.injEq,
       decide_eq_true hfl, decide_eq_true (how2.trans hown.symm), hkind2, hn, how2, hown]
 
@@ -1117,18 +1117,19 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
             · simp at hfv
           · rintro ⟨hkeep, hb1, hb2⟩
             exact Or.inr (Or.inl (Or.inl ⟨c, base, size, Option.elim (((State.empty dom dur).after run).cells base) (0 : Nat) (fun cell : Cell => cell.gen + 1), ((State.empty dom dur).after run).dom c, label,
-              (toCellKind kind exec), purpose, dstep, layout, shp, hevlen'', hb1, hb2,
+              (toCellKind kind exec), purpose, dstep, layout, shp, rfl, hb1, hb2,
               fun hk => hkeep (hkeepsiff.mp hk)⟩))
         by_cases hkeep : ((State.empty dom dur).after run).keeps c base size label kind exec = true
         · simp only [Step.apply, hkeep, List.mem_filter, ih1, hupd, readStep, hevlen'', reduceCtorEq,
             not_true_eq_false, false_and, and_true, true_and, Execution.FreshAt, iff_true]
           constructor
           · intro hold
-            exact Or.inl ⟨hold, fun h => (by simp [readStep] at h), fun _ hU => (hupd.mp hU).1 hkeep,
+            obtain ⟨holdF, -⟩ := hold
+            exact Or.inl ⟨holdF, fun h => (by simp [readStep] at h), fun _ hU => (hupd.mp hU).1 hkeep,
               fun h => (by simp [readStep] at h), fun _ _ _ _ _ _ _ _ => (by simp [readStep] at *)⟩
           · rintro (⟨holdF, -, -, -, -⟩ | ⟨c', base', size', gen', owner', label', kind', purpose',
               d', ly', shp', content', heq, -, -, -⟩)
-            · exact holdF
+            · exact ⟨holdF, rfl⟩
             · simp [readStep] at heq
         · have hkf : ((State.empty dom dur).after run).keeps c base size label kind exec = false := by
             cases hk : ((State.empty dom dur).after run).keeps c base size label kind exec with
@@ -1238,9 +1239,10 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
           simp only [hevlen', reduceCtorEq, or_false, false_or, exists_false, Execution.FreshAt, Execution.ResetsAt,
             Ev.access.injEq]
           constructor
-          · rintro ⟨hh, e', a', d', hev', hw', hl'⟩ | ⟨l', w', hh, ee, hev', -, -, -, -, -⟩ |
-              ⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', hev', -, -, -⟩ |
-              ⟨cc, hh2, hev', -⟩ | hF | hR | ⟨v, hfv⟩
+          · intro hU
+            rcases hU with (⟨hh, e', a', d', hev', hw', hl'⟩ | ⟨l', w', hh, ee, hev', -, -, -, -, -⟩) |
+              (⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', hev', -, -, -⟩ |
+               ⟨cc, hh2, hev', -⟩) | hF | hR | ⟨v, hfv⟩
             · injection Option.some.inj hev' with _ _ _ _
               exact ⟨hw', hl'⟩
             · simp at hev'
