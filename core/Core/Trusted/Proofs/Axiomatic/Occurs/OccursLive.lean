@@ -300,7 +300,8 @@ theorem liveH500at48 : occursX.LiveAt 48 500 0 := by
     or ticket is outstanding. -/
 theorem occursNoLeakSwitch :
     (∀ i c d h, occursX.event i = some (.switchDomain c d) → occursX.Holds c h i →
-      (∀ n c' size o lb k pu du ly shp, occursX.event n = some (.alloc c' h.base size h.gen o lb k pu du ly shp) →
+      (∀ n c' size o lb k pu du ly shp, (occursX.event n = some (.alloc c' h.base size h.gen o lb k pu du ly shp) ∨
+          ∃ content, occursX.event n = some (.allocFresh c' h.base size h.gen o lb k pu du ly shp content)) →
         c' = 0 ∨ ∃ s c₀ d, occursX.event s = some (.spawn c₀ c' d) ∧ s < i ∧
           ∀ k, s < k → k < i → occursX.event k ≠ some .crash) →
       ∃ f, occursX.Ends f h.base h.gen ∧ Hb occursX f i) ∧
