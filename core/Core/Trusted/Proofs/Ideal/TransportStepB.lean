@@ -204,7 +204,7 @@ theorem apply_canon_a2b_rest {s s' : State} (h : coreEquivState s s') {t : Step}
   | spec a1 a2 a3 a4 a5 a6 a7 => dsimp only [thirdC] at hthird; cases hthird
   | noise a1 a2 => dsimp only [thirdC] at hthird; cases hthird
   | writeBack a1 => dsimp only [thirdC] at hthird; cases hthird
-  | undRead l => exact h
+  | undRead l => exact hcore
   | undWrite l v =>
     refine ⟨hcells, ?_, ?_, hheld, hdom, hstartDom, hended, hstarted, helapsed, harchElapsed,
       hlocks, hlockRank, hacquiredAt, hacquiredDom, hnextTicket, hserving, hticket, hdurRegion,
@@ -215,16 +215,15 @@ theorem apply_canon_a2b_rest {s s' : State} (h : coreEquivState s s') {t : Step}
       rw [hword]
     · show upd s.durable l v = upd s'.durable l v
       rw [hdurable]
-    · show s.dirty.filter (fun p => !decide (p.1 = l)) =
-        s'.dirty.filter (fun p => !decide (p.1 = l))
-      rw [hdirty]
-  | undReg c pc r v cap npc => exact h
-  | copyOut l => exact h
-  | physObs l => exact h
+    · exact List.Perm.filter _ hdirty
+  | undReg c pc r v cap npc => exact hcore
+  | copyOut l => exact hcore
+  | physObs l => exact hcore
   | restore snap =>
     exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl,
-      rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, hevents, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl,
-      rfl, rfl, rfl, rfl, rfl, rfl⟩
+      rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, hevents, List.Perm.refl _, List.Perm.refl _,
+      List.Perm.refl _, List.Perm.refl _, List.Perm.refl _, List.Perm.refl _, List.Perm.refl _,
+      List.Perm.refl _, List.Perm.refl _, List.Perm.refl _, List.Perm.refl _, rfl, rfl, rfl⟩
   | _ =>
     first
       | (dsimp only [quarterB] at hq; exact ((by decide : ¬(true = false)) hq).elim)
@@ -436,7 +435,7 @@ theorem apply_canon_b2b {s s' : State} (h : coreEquivState s s') {t : Step}
   | flushDev c loc gen =>
     show coreEquivState ((Step.flushDev c loc gen).apply s) ((Step.flushDev c loc gen).apply s')
     exact apply_flushDev_coreEquiv hcore
-  | undRead l => exact h
+  | undRead l => exact hcore
   | undWrite l v =>
     refine ⟨hcells, ?_, ?_, hheld, hdom, hstartDom, hended, hstarted, helapsed, harchElapsed,
       hlocks, hlockRank, hacquiredAt, hacquiredDom, hnextTicket, hserving, hticket, hdurRegion,
@@ -447,16 +446,15 @@ theorem apply_canon_b2b {s s' : State} (h : coreEquivState s s') {t : Step}
       rw [hword]
     · show upd s.durable l v = upd s'.durable l v
       rw [hdurable]
-    · show s.dirty.filter (fun p => !decide (p.1 = l)) =
-        s'.dirty.filter (fun p => !decide (p.1 = l))
-      rw [hdirty]
-  | undReg c pc r v cap npc => exact h
-  | copyOut l => exact h
-  | physObs l => exact h
+    · exact List.Perm.filter _ hdirty
+  | undReg c pc r v cap npc => exact hcore
+  | copyOut l => exact hcore
+  | physObs l => exact hcore
   | restore snap =>
     exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl,
-      rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, hevents, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl,
-      rfl, rfl, rfl, rfl, rfl, rfl⟩
+      rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, hevents, List.Perm.refl _, List.Perm.refl _,
+      List.Perm.refl _, List.Perm.refl _, List.Perm.refl _, List.Perm.refl _, List.Perm.refl _,
+      List.Perm.refl _, List.Perm.refl _, List.Perm.refl _, List.Perm.refl _, rfl, rfl, rfl⟩
   | _ =>
     first
       | (dsimp only [quarterB] at hq; exact ((by decide : ¬(true = false)) hq).elim)
