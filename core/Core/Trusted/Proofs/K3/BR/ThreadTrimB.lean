@@ -239,7 +239,7 @@ theorem thread_trim_head {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) :
           cases hem
         · have hctl' : (t.atJoin (M0.code p0).joinAt).ctl = [] := by
             show t.ctl.filter (fun e => (M0.code p0).joinAt e.2 != some t.pc) = []
-            rw [hctl]
+            simp only [hctl, List.filter_nil]
           have hreg0 : (t.atJoin (M0.code p0).joinAt).reg 0 = 0 := hreg 0
           have hlab0 : (t.atJoin (M0.code p0).joinAt).lab 0 = 0 := hlab 0
           have hrel0 : (t.atJoin (M0.code p0).joinAt).rel 0 = false := hrel 0
