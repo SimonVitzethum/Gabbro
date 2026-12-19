@@ -46,7 +46,7 @@ theorem hb_lt_of_bounds {x : Execution} (hpo : ∀ a b, x.po a b → a < b)
         ⟨-, -, -, -, hlt, -⟩ | ⟨-, -, -, -, hlt⟩ | ⟨hlt, -⟩ |
         ⟨-, -, -, -, -, -, -, -, -, -, hlt, -⟩ | ⟨-, -, -, -, -, -, -, -, hlt, -⟩ |
         ⟨-, -, -, -, -, -, -, -, -, -, -, hlt, -, -, -⟩ | ⟨-, -, -, -, -, -, -, -, -, -, hlt, -, -, -⟩ |
-        ⟨-, -, -, hpdr, -⟩
+        ⟨hd1, ed1, ld1, hpdr, hj1⟩
       · exact hlt
       · exact hhand _ _ h
       · exact hlt
