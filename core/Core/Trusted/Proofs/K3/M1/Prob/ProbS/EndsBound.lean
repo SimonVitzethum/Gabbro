@@ -362,7 +362,7 @@ theorem k3m1_ends_probGuaranteesS {M : CodeModel} (hE : M.elaborate = elaborateT
         Gabbro.Core.Goal.M1.ProbB.pEnds_random.2 q hq
       rw [hrq] at hws
       exact absurd hws.symm hne
-  · intro A hvalid
+  · intro A hvalid _
     refine ⟨?_, ?_, ?_, ?_, ?_⟩
     · intro c n p r hmem m
       have hends : (M.simage p_ends).decl.ends = [(0, 100, 1, 2)] := pEnds_decl.1
