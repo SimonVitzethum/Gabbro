@@ -201,15 +201,14 @@ theorem thread_trim_head {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) :
               have hi : i = nextIndex x evs := by omega
               cases hsub with
               | tick hown' htk' hu' hsub' =>
-                rename_i evv ii pp uu
-                have hni : ii = nextIndex x evs := rfl
+                have hni : (evs.head?.map Prod.fst).getD (x.size + 1) = nextIndex x evs := rfl
+                dsimp only at hni
                 rcases List.mem_cons.mp hmem with hpair | htail
                 · cases hpair
                   exact Or.inl ⟨_, rfl⟩
                 · have hhead := (List.pairwise_cons.mp hsorted).1 (i, e) htail
                   omega
               | touch hown' htk' hsub' =>
-                rename_i evv ii pp uu
                 have hp : pp = ⟨.const 0 0, t.view (.const 0 0), t.touchOf
                   ((t.atJoin (M0.code p0).joinAt).put 0 0
                     (t.atJoin (M0.code p0).joinAt).ctlLab).next (.const 0 0),
@@ -223,16 +222,16 @@ theorem thread_trim_head {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) :
               | spec hown' hdom' hpcEq' hn' htr' hsub' =>
                 simp only [reduceCtorEq] at hown'
               | answer hsub' =>
-                rename_i evv mm ii
-                have hni : ii = nextIndex x evs := rfl
+                have hni : (evs.head?.map Prod.fst).getD (x.size + 1) = nextIndex x evs := rfl
+                dsimp only at hni
                 rcases List.mem_cons.mp hmem with hpair | htail
                 · cases hpair
                   exact Or.inr (Or.inr (Or.inr (Or.inl ⟨_, rfl⟩)))
                 · have hhead := (List.pairwise_cons.mp hsorted).1 (i, e) htail
                   omega
               | crash hsub' =>
-                rename_i evv ii
-                have hni : ii = nextIndex x evs := rfl
+                have hni : (evs.head?.map Prod.fst).getD (x.size + 1) = nextIndex x evs := rfl
+                dsimp only at hni
                 rcases List.mem_cons.mp hmem with hpair | htail
                 · cases hpair
                   exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr rfl)))))
@@ -312,20 +311,20 @@ theorem thread_trim_head {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) :
               | spec hown' hdom' hpcEq' hn' htr' hsub' =>
                 simp only [reduceCtorEq] at hown'
               | answer hsub' =>
-                rename_i evv mm ii
                 exfalso
                 have hhead := (List.pairwise_cons.mp hsorted).1
-                have hni : ii = nextIndex x evs := rfl
+                have hni : (evs.head?.map Prod.fst).getD (x.size + 1) = nextIndex x evs := rfl
+                dsimp only at hni
                 rcases List.mem_cons.mp htickmem with hpair | htail
                 · simp only [Prod.mk.injEq] at hpair
                   cases hpair.2
                 · have hh := hhead _ htail
                   omega
               | crash hsub' =>
-                rename_i evv ii
                 exfalso
                 have hhead := (List.pairwise_cons.mp hsorted).1
-                have hni : ii = nextIndex x evs := rfl
+                have hni : (evs.head?.map Prod.fst).getD (x.size + 1) = nextIndex x evs := rfl
+                dsimp only at hni
                 rcases List.mem_cons.mp htickmem with hpair | htail
                 · simp only [Prod.mk.injEq] at hpair
                   cases hpair.2
@@ -372,20 +371,20 @@ theorem thread_trim_head {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) :
               | spec hown' hdom' hpcEq' hn' htr' hsub' =>
                 simp only [reduceCtorEq] at hown'
               | answer hsub' =>
-                rename_i evv mm ii
                 exfalso
                 have hhead := (List.pairwise_cons.mp hsorted).1
-                have hni : ii = nextIndex x evs := rfl
+                have hni : (evs.head?.map Prod.fst).getD (x.size + 1) = nextIndex x evs := rfl
+                dsimp only at hni
                 rcases List.mem_cons.mp htickmem with hpair | htail
                 · simp only [Prod.mk.injEq] at hpair
                   cases hpair.2
                 · have hh := hhead _ htail
                   omega
               | crash hsub' =>
-                rename_i evv ii
                 exfalso
                 have hhead := (List.pairwise_cons.mp hsorted).1
-                have hni : ii = nextIndex x evs := rfl
+                have hni : (evs.head?.map Prod.fst).getD (x.size + 1) = nextIndex x evs := rfl
+                dsimp only at hni
                 rcases List.mem_cons.mp htickmem with hpair | htail
                 · simp only [Prod.mk.injEq] at hpair
                   cases hpair.2
