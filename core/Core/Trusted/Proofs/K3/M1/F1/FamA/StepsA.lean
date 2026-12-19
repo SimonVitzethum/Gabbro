@@ -21,23 +21,26 @@ open Gabbro.Core.Axiomatic
     context is an outside party. -/
 structure F1Facts (code : Code) (decl : Decl) (K Ls Ch : Nat) : Prop where
   formula : ∀ pc, code.instr pc =
-    if pc = K then some (.send 0 0 Ls Ch false none)
-    else if pc = K + 1 then some (.jump K) else none
+    if pc = K then some (.const 0 0)
+    else if pc = K + 1 then some (.send 0 0 Ls Ch false none)
+    else if pc = K + 2 then some (.jump K) else none
   entry : ∀ c, code.entry c = K
   outside : ∀ c, decl.outside c = false
 
 /-- Every instruction of an F1 program is the send or the jump. -/
 theorem F1Facts.cases {code : Code} {decl : Decl} {K Ls Ch : Nat} (hF : F1Facts code decl K Ls Ch) :
     ∀ pc i, code.instr pc = some i →
-      (pc = K ∧ i = .send 0 0 Ls Ch false none) ∨ (pc = K + 1 ∧ i = .jump K) :=
+      (pc = K ∧ i = .const 0 0) ∨ (pc = K + 1 ∧ i = .send 0 0 Ls Ch false none) ∨
+        (pc = K + 2 ∧ i = .jump K) :=
   f1_instr_cases_of_formula hF.formula
 
 /-- The code facts of a program under a model with the trusted elaboration. -/
 theorem f1Facts_mk {M : CodeModel} {p : String} {K Ls Ch : Nat}
     (hE : ∀ q, M.elaborate q = elaborateText q) (hdev : devicesOfText p = [])
     (hformula : ∀ pc, (elaborateText p).instr pc =
-      if pc = K then some (.send 0 0 Ls Ch false none)
-      else if pc = K + 1 then some (.jump K) else none)
+      if pc = K then some (.const 0 0)
+      else if pc = K + 1 then some (.send 0 0 Ls Ch false none)
+      else if pc = K + 2 then some (.jump K) else none)
     (hentry : ∀ c, (elaborateText p).entry c = K)
     (hout : ∀ c, (M.decl p).outside c = false) :
     F1Facts (M.code p) (M.decl p) K Ls Ch :=
@@ -53,13 +56,44 @@ theorem f1_not_codeFinal {decl : Decl} {K : Nat} (hout : ∀ c, decl.outside c =
   rw [hu.1.2.1 0] at hended
   cases hended
 
-/-- The send step of context `0` from an invariant state at the head. -/
-theorem f1_send_step {code : Code} {decl : Decl} {K Ls Ch : Nat} (hF : F1Facts code decl K Ls Ch)
+/-- The write step of context `0` from an invariant state at the head. -/
+theorem f1_const_step {code : Code} {decl : Decl} {K Ls Ch : Nat} (hF : F1Facts code decl K Ls Ch)
     {h : Hw} (hc : h.cpuFaults = false)
     {u : CSys} (hu : F1Inv decl K u) (hpc : (u.ctl 0).pc = K) :
     ∃ d cell w v, CStep code decl h u
-        (some (.act 0 (some (.send 0 ⟨0, Ls, 0⟩ Ch false none)) true d cell w false)) v ∧
+        (some (.act 0 none false d cell w false)) v ∧
       F1Inv decl K v ∧ (v.ctl 0).pc = K + 1 := by
+  obtain ⟨href, hpcInv, hpcOther, hctlInv⟩ := hu
+  obtain ⟨-, -, -, -, -, -, -, -, hctl0⟩ := hctlInv 0 0
+  have hinstr : code.instr (u.ctl 0).pc = some (.const 0 0) := by
+    rw [hpc, hF.formula]
+    simp only [↓reduceIte]
+  have hexec : Exec h u.ref 0 ((u.ctl 0).atJoin code)
+      (h.dur (.const 0 0) (u.uarch (h.timingCell (u.ref.dom 0)))
+        (ctlView (u.ctl 0) (.const 0 0))) u.wallTimeline
+      (.const 0 0) none
+      ((((u.ctl 0).atJoin code).set 0 0 (((u.ctl 0).atJoin code).ctlLab)).next) :=
+    Exec.const 0 0
+  have hstep0 := CStep.act (f1_not_codeFinal hF.outside ⟨href, hpcInv, hpcOther, hctlInv⟩)
+    (hF.outside 0) (f1_started_zero ⟨href, hpcInv, hpcOther, hctlInv⟩) (href.2.1 0)
+    hinstr hexec
+  have hvis : visibleTo u.ref (none : Option Step) = false := rfl
+  rw [hvis] at hstep0
+  refine ⟨_, _, _, _, hstep0,
+    (cstep_f1_class hF.cases hF.entry hF.outside hc ⟨href, hpcInv, hpcOther, hctlInv⟩
+      hstep0).1, ?_⟩
+  simp only [upd, ↓reduceIte]
+  show ((u.ctl 0).atJoin code).pc + 1 = K + 1
+  have haj := ctl_atJoin_fields hctl0 code
+  rw [haj.1, hpc]
+
+/-- The send step of context `0` from an invariant state at the head. -/
+theorem f1_send_step {code : Code} {decl : Decl} {K Ls Ch : Nat} (hF : F1Facts code decl K Ls Ch)
+    {h : Hw} (hc : h.cpuFaults = false)
+    {u : CSys} (hu : F1Inv decl K u) (hpc : (u.ctl 0).pc = K + 1) :
+    ∃ d cell w v, CStep code decl h u
+        (some (.act 0 (some (.send 0 ⟨0, Ls, 0⟩ Ch false none)) true d cell w false)) v ∧
+      F1Inv decl K v ∧ (v.ctl 0).pc = K + 2 := by
   obtain ⟨href, hpcInv, hpcOther, hctlInv⟩ := hu
   obtain ⟨hctlReg0, hctlLab0, -, -, -, -, -, -, hctl0⟩ := hctlInv 0 0
   have haj := ctl_atJoin_fields hctl0 code
@@ -69,7 +103,7 @@ theorem f1_send_step {code : Code} {decl : Decl} {K Ls Ch : Nat} (hF : F1Facts c
     simp only [Ctl.ctlLab, haj.2.2.2.2.2.2, List.foldl_nil]
   have hinstr : code.instr (u.ctl 0).pc = some (.send 0 0 Ls Ch false none) := by
     rw [hpc, hF.formula]
-    simp only [↓reduceIte]
+    simp only [show ¬ ((K + 1 : Nat) = K) by omega, ↓reduceIte, ↓reduceIte]
   have hexec : Exec h u.ref 0 ((u.ctl 0).atJoin code)
       (h.dur (.send 0 0 Ls Ch false none) (u.uarch (h.timingCell (u.ref.dom 0)))
         (ctlView (u.ctl 0) (.send 0 0 Ls Ch false none))) u.wallTimeline
@@ -112,13 +146,13 @@ theorem f1_send_step {code : Code} {decl : Decl} {K Ls Ch : Nat} (hF : F1Facts c
     (cstep_f1_class hF.cases hF.entry hF.outside hc ⟨href, hpcInv, hpcOther, hctlInv⟩
       hstep0).1, ?_⟩
   simp only [upd, ↓reduceIte]
-  show ((u.ctl 0).atJoin code).pc + 1 = K + 1
+  show ((u.ctl 0).atJoin code).pc + 1 = K + 2
   rw [haj.1, hpc]
 
 /-- The jump step of context `0` from an invariant state just past the head. -/
 theorem f1_jump_step {code : Code} {decl : Decl} {K Ls Ch : Nat} (hF : F1Facts code decl K Ls Ch)
     {h : Hw} (hc : h.cpuFaults = false)
-    {u : CSys} (hu : F1Inv decl K u) (hpc : (u.ctl 0).pc = K + 1) :
+    {u : CSys} (hu : F1Inv decl K u) (hpc : (u.ctl 0).pc = K + 2) :
     ∃ d cell w v, CStep code decl h u
         (some (.act 0 none false d cell w false)) v ∧
       F1Inv decl K v ∧ (v.ctl 0).pc = K := by
@@ -126,7 +160,8 @@ theorem f1_jump_step {code : Code} {decl : Decl} {K Ls Ch : Nat} (hF : F1Facts c
   obtain ⟨-, -, -, -, -, -, -, -, hctl0⟩ := hctlInv 0 0
   have hinstr : code.instr (u.ctl 0).pc = some (.jump K) := by
     rw [hpc, hF.formula]
-    simp only [show ¬ ((K + 1 : Nat) = K) by omega, ↓reduceIte, ↓reduceIte]
+    simp only [show ¬ ((K + 2 : Nat) = K) by omega, show ¬ ((K + 2 : Nat) = K + 1) by omega,
+      ↓reduceIte, ↓reduceIte, ↓reduceIte]
   have hexec : Exec h u.ref 0 ((u.ctl 0).atJoin code)
       (h.dur (.jump K) (u.uarch (h.timingCell (u.ref.dom 0)))
         (ctlView (u.ctl 0) (.jump K))) u.wallTimeline
@@ -146,7 +181,9 @@ theorem f1_jump_step {code : Code} {decl : Decl} {K Ls Ch : Nat} (hF : F1Facts c
 theorem f1_enabled_zero {code : Code} {decl : Decl} {K Ls Ch : Nat} (hF : F1Facts code decl K Ls Ch)
     {h : Hw} (hc : h.cpuFaults = false)
     {u : CSys} (hu : F1Inv decl K u) : Enabled code decl h u 0 := by
-  obtain (hpc | hpc) := hu.2.1
+  obtain (hpc | hpc | hpc) := hu.2.1
+  · obtain ⟨d, cell, w, v, hstep, -, -⟩ := f1_const_step hF hc hu hpc
+    exact ⟨none, false, d, cell, w, false, v, hstep⟩
   · obtain ⟨d, cell, w, v, hstep, -, -⟩ := f1_send_step hF hc hu hpc
     exact ⟨some (.send 0 ⟨0, Ls, 0⟩ Ch false none), true, d, cell, w, false, v, hstep⟩
   · obtain ⟨d, cell, w, v, hstep, -, -⟩ := f1_jump_step hF hc hu hpc
@@ -160,11 +197,16 @@ theorem f1_act_form {code : Code} {decl : Decl} {K Ls Ch : Nat} (hF : F1Facts co
     (hs : CStep code decl h u e v)
     {c : Ctx} {r : Option Step} {vv : Bool} {d cell w : Nat} {rd : Bool}
     (he : e = some (.act c r vv d cell w rd)) :
-    c = 0 ∧ (((u.ctl 0).pc = K ∧ r = some (.send 0 ⟨0, Ls, 0⟩ Ch false none) ∧ vv = true) ∨
-      ((u.ctl 0).pc = K + 1 ∧ r = none ∧ vv = false)) := by
+    c = 0 ∧ (((u.ctl 0).pc = K ∧ r = none ∧ vv = false) ∨
+      ((u.ctl 0).pc = K + 1 ∧ r = some (.send 0 ⟨0, Ls, 0⟩ Ch false none) ∧ vv = true) ∨
+      ((u.ctl 0).pc = K + 2 ∧ r = none ∧ vv = false)) := by
   obtain ⟨-, hev, -⟩ := cstep_f1_class hF.cases hF.entry hF.outside hc hu hs
   rw [he] at hev
-  rcases hev with hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase
+  rcases hev with hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase
+  · obtain ⟨_, _, _, h1, hpc⟩ := hcase
+    simp only [Option.some.injEq, CEv.act.injEq] at h1
+    obtain ⟨hc0, hr, hvv, -, -, -, -⟩ := h1
+    exact ⟨hc0, Or.inr (Or.inl ⟨hpc, hr, hvv⟩)⟩
   · obtain ⟨_, _, _, h1, hpc⟩ := hcase
     simp only [Option.some.injEq, CEv.act.injEq] at h1
     obtain ⟨hc0, hr, hvv, -, -, -, -⟩ := h1
@@ -172,7 +214,7 @@ theorem f1_act_form {code : Code} {decl : Decl} {K Ls Ch : Nat} (hF : F1Facts co
   · obtain ⟨_, _, _, h1, hpc⟩ := hcase
     simp only [Option.some.injEq, CEv.act.injEq] at h1
     obtain ⟨hc0, hr, hvv, -, -, -, -⟩ := h1
-    exact ⟨hc0, Or.inr ⟨hpc, hr, hvv⟩⟩
+    exact ⟨hc0, Or.inr (Or.inr ⟨hpc, hr, hvv⟩)⟩
   · obtain ⟨_, h1, -, -⟩ := hcase
     cases h1
   · cases hcase
@@ -185,18 +227,39 @@ theorem f1_act_form {code : Code} {decl : Decl} {K Ls Ch : Nat} (hF : F1Facts co
   · obtain ⟨_, _, h1⟩ := hcase
     cases h1
 
+/-- The write step: an acting step of context `0` at the head lands just past it. -/
+theorem f1_act_const_pc {code : Code} {decl : Decl} {K Ls Ch : Nat} (hF : F1Facts code decl K Ls Ch)
+    {h : Hw} (hc : h.cpuFaults = false)
+    {u v : CSys} (hu : F1Inv decl K u) (hpcK : (u.ctl 0).pc = K) {d cell w : Nat} {rd : Bool}
+    (hs : CStep code decl h u (some (.act 0 none false d cell w rd)) v)
+    : (v.ctl 0).pc = K + 1 := by
+  obtain ⟨-, hform⟩ := f1_act_form hF hc hu hs rfl
+  rcases hform with ⟨-, -, -⟩ | ⟨-, hr, -⟩ | ⟨hpcK2, -, -⟩
+  · cases hs with
+    | act hfin hout hstarted hended hinstr hexec =>
+      obtain (⟨-, rfl⟩ | ⟨-, rfl⟩ | ⟨-, rfl⟩) := hF.cases _ _ hinstr
+      · cases hexec
+        show (u.ctl 0).pc + 1 = K + 1
+        rw [hpcK]
+      · cases hexec
+      · cases hexec
+  · cases hr
+  · omega
+
 /-- The jump back: an acting step of context `0` just past the head lands at the head. -/
 theorem f1_act_jump_pc {code : Code} {decl : Decl} {K Ls Ch : Nat} (hF : F1Facts code decl K Ls Ch)
     {h : Hw} (hc : h.cpuFaults = false)
-    {u v : CSys} (hu : F1Inv decl K u) {d cell w : Nat} {rd : Bool}
+    {u v : CSys} (hu : F1Inv decl K u) (hpcK2 : (u.ctl 0).pc = K + 2) {d cell w : Nat} {rd : Bool}
     (hs : CStep code decl h u (some (.act 0 none false d cell w rd)) v)
     : (v.ctl 0).pc = K := by
   obtain ⟨-, hform⟩ := f1_act_form hF hc hu hs rfl
-  rcases hform with ⟨-, hr, -⟩ | ⟨-, -, -⟩
+  rcases hform with ⟨hpcK, -, -⟩ | ⟨-, hr, -⟩ | ⟨-, -, -⟩
+  · omega
   · cases hr
   · cases hs with
     | act hfin hout hstarted hended hinstr hexec =>
-      obtain (⟨-, rfl⟩ | ⟨-, rfl⟩) := hF.cases _ _ hinstr
+      obtain (⟨-, rfl⟩ | ⟨-, rfl⟩ | ⟨-, rfl⟩) := hF.cases _ _ hinstr
+      · cases hexec
       · cases hexec
       · cases hexec
         simp only [upd, ↓reduceIte]
@@ -267,17 +330,48 @@ theorem f1_trace_step_at {code : Code} {decl : Decl} {K Ls Ch : Nat} (hF : F1Fac
       rw [hpre]
       exact ⟨hstep', hpreInv, hv⟩
 
-/-- A send or a jump step of the shadow: an untainted shadow stays untainted. -/
+/-- A write, send or jump step of the shadow: an untainted shadow stays untainted, the
+    write's destination label being `0` (`post` there, by hypothesis) and its input label `0`. -/
 theorem f1_shadowInv_step {sh : Shadow Msg} {K Ls Ch : Nat} (h : ShadowInv sh) {pc : Nat}
-    {ins : Instr} (hins : ins = .send 0 0 Ls Ch false none ∨ ins = .jump K)
+    {ins : Instr} (hins : ins = .const 0 0 ∨ ins = .send 0 0 Ls Ch false none ∨ ins = .jump K)
     (join : Option Nat) (post : Reg → Nat) (postCap : Reg → Nat) (msgAns : Reg → List Msg)
-    (took : Option (Nat × Option Msg)) (words : List Nat) (tookLab freeLab : Nat) (ph : Msg) (phQ : Nat) :
+    (took : Option (Nat × Option Msg)) (words : List Nat) (tookLab freeLab : Nat) (ph : Msg) (phQ : Nat)
+    (hpost : ∀ q ∈ ins.flow.1, post q = 0) (hlb : (sh.at pc).inLab ins = 0) :
     ShadowInv (sh.step pc ins join post postCap msgAns took words tookLab freeLab ph phQ) := by
   obtain ⟨hlab, hcapLab, hans, hcapAns, hctl⟩ := h
   have hat := shadowInv_at ⟨hlab, hcapLab, hans, hcapAns, hctl⟩ pc
-  rcases hins with rfl | rfl <;>
-    simp only [Shadow.step, Shadow.at, hctl, List.filter_nil, Instr.flow, List.mem_nil_iff,
-      Bool.false_eq_true, ↓reduceIte] <;>
+  rcases hins with rfl | rfl | rfl
+  · refine ⟨fun q => ?_, hat.2.1, fun q => ?_, hat.2.2.2.1, hat.2.2.2.2⟩
+    · by_cases hq : q ∈ (Instr.const 0 0).flow.1
+      · have hq0 : q = 0 := by
+          simp only [Instr.flow, List.mem_singleton] at hq
+          exact hq
+        subst hq0
+        simp only [Shadow.step, Instr.flow, List.mem_singleton, ↓reduceIte]
+        rw [hlb, hpost 0 (List.mem_singleton_self 0), Nat.or_zero]
+      · have hq0 : ¬ (q = 0) := by
+          simp only [Instr.flow, List.mem_singleton] at hq
+          exact hq
+        simp only [Shadow.step, Instr.flow, List.mem_singleton, hq0, ↓reduceIte]
+        exact hat.1 q
+    · by_cases hq : q ∈ (Instr.const 0 0).flow.1
+      · have hq0 : q = 0 := by
+          simp only [Instr.flow, List.mem_singleton] at hq
+          exact hq
+        subst hq0
+        simp only [Shadow.step, Instr.flow, Shadow.inAns, Shadow.ctlAns, hat.2.2.2.2,
+          List.mem_singleton, ↓reduceIte, List.flatMap_nil, List.append_nil, Bool.false_eq_true,
+          ite_false]
+      · have hq0 : ¬ (q = 0) := by
+          simp only [Instr.flow, List.mem_singleton] at hq
+          exact hq
+        simp only [Shadow.step, Instr.flow, List.mem_singleton, hq0, ↓reduceIte]
+        exact hat.2.2.1 q
+  · simp only [Shadow.step, Shadow.at, hctl, List.filter_nil, Instr.flow, List.mem_nil_iff,
+      Bool.false_eq_true, ↓reduceIte]
+    exact ⟨hat.1, hat.2.1, hat.2.2.1, hat.2.2.2.1, rfl⟩
+  · simp only [Shadow.step, Shadow.at, hctl, List.filter_nil, Instr.flow, List.mem_nil_iff,
+      Bool.false_eq_true, ↓reduceIte]
     exact ⟨hat.1, hat.2.1, hat.2.2.1, hat.2.2.2.1, rfl⟩
 
 /-- Along a trace at F1, the invariant holds before every step and the shadow of every
@@ -315,7 +409,8 @@ theorem f1_trace_preState_shadowInv {code : Code} {decl : Decl} {K Ls Ch : Nat}
     refine ⟨hpre, fun c => ?_⟩
     obtain ⟨-, hform, -⟩ := cstep_f1_class hF.cases hF.entry hF.outside hc hinvk hstepk
     simp only [shadowOf, hk, Option.map_some]
-    rcases hform with ⟨d, cell, w, rfl, hpc0⟩ | ⟨d, cell, w, rfl, hpc1⟩ |
+    rcases hform with ⟨d, cell, w, rfl, hpc0⟩ | ⟨d, cell, w, rfl, hpcC⟩ |
+      ⟨d, cell, w, rfl, hpc1⟩ |
       ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨l, v, rfl, -, -⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ |
       ⟨cell, w, rfl⟩
     · by_cases hc0 : c = 0
@@ -323,9 +418,39 @@ theorem f1_trace_preState_shadowInv {code : Code} {decl : Decl} {K Ls Ch : Nat}
         have hinstr : code.instr ((preState u0 tr k).ctl 0).pc =
             some (.send 0 0 Ls Ch false none) := by
           rw [hpc0, hF.formula]
+          simp only [show ¬ ((K + 1 : Nat) = K) by omega, ↓reduceIte, ↓reduceIte]
+        simp only [hinstr, ↓reduceIte]
+        refine f1_shadowInv_step (K := K) (Ls := Ls) (Ch := Ch) (hshadowk 0) (Or.inr (Or.inl rfl))
+          _ _ _ _ _ _ _ _ _ _ ?_ ?_
+        · intro q hq
+          simp only [Instr.flow, List.mem_nil_iff] at hq
+        · simp only [Shadow.inLab, Shadow.ctlLab, Instr.flow, Shadow.at, (hshadowk 0).1,
+            (hshadowk 0).2.1, (hshadowk 0).2.2.2.2, List.filter_nil, List.map_cons, List.map_nil,
+            List.map_append, List.append_nil, Option.toList_none, List.foldl_cons,
+            List.foldl_nil, Nat.or_zero]
+      · have hne : ¬ ((0 : Ctx) = c) := fun hh => hc0 hh.symm
+        simp only [hne, ↓reduceIte]
+        exact hshadowk c
+    · by_cases hc0 : c = 0
+      · subst hc0
+        have hinstr : code.instr ((preState u0 tr k).ctl 0).pc =
+            some (.const 0 0) := by
+          rw [hpcC, hF.formula]
           simp only [↓reduceIte]
         simp only [hinstr, ↓reduceIte]
-        exact f1_shadowInv_step (K := K) (Ls := Ls) (Ch := Ch) (hshadowk 0) (Or.inl rfl) _ _ _ _ _ _ _ _ _ _
+        refine f1_shadowInv_step (K := K) (Ls := Ls) (Ch := Ch) (hshadowk 0) (Or.inl rfl)
+          _ _ _ _ _ _ _ _ _ _ ?_ ?_
+        · intro q hq
+          have hq0 : q = 0 := by
+            simp only [Instr.flow, List.mem_singleton] at hq
+            exact hq
+          subst hq0
+          have hdef : preState u0 tr (k + 1) = v := by
+            simp only [preState, hk, Option.map_some, Option.getD_some]
+          rw [hdef]
+          exact (hinvv.2.2.2 0 0).2.1
+        · simp only [Shadow.inLab, Shadow.ctlLab, Instr.flow, Shadow.at, (hshadowk 0).2.2.2.2,
+            List.filter_nil, List.map_nil, List.append_nil, List.foldl_nil, Nat.or_zero]
       · have hne : ¬ ((0 : Ctx) = c) := fun hh => hc0 hh.symm
         simp only [hne, ↓reduceIte]
         exact hshadowk c
@@ -334,9 +459,15 @@ theorem f1_trace_preState_shadowInv {code : Code} {decl : Decl} {K Ls Ch : Nat}
         have hinstr : code.instr ((preState u0 tr k).ctl 0).pc =
             some (.jump K) := by
           rw [hpc1, hF.formula]
-          simp only [show ¬ ((K + 1 : Nat) = K) by omega, ↓reduceIte, ↓reduceIte]
+          simp only [show ¬ ((K + 2 : Nat) = K) by omega, show ¬ ((K + 2 : Nat) = K + 1) by omega,
+            ↓reduceIte, ↓reduceIte, ↓reduceIte]
         simp only [hinstr, ↓reduceIte]
-        exact f1_shadowInv_step (K := K) (Ls := Ls) (Ch := Ch) (ins := .jump K) (hshadowk 0) (Or.inr rfl) _ _ _ _ _ _ _ _ _ _
+        refine f1_shadowInv_step (K := K) (Ls := Ls) (Ch := Ch) (ins := .jump K) (hshadowk 0)
+          (Or.inr (Or.inr rfl)) _ _ _ _ _ _ _ _ _ _ ?_ ?_
+        · intro q hq
+          simp only [Instr.flow, List.mem_nil_iff] at hq
+        · simp only [Shadow.inLab, Shadow.ctlLab, Instr.flow, Shadow.at, (hshadowk 0).2.2.2.2,
+            List.filter_nil, List.map_nil, List.append_nil, List.foldl_nil, Nat.or_zero]
       · have hne : ¬ ((0 : Ctx) = c) := fun hh => hc0 hh.symm
         simp only [hne, ↓reduceIte]
         exact hshadowk c
