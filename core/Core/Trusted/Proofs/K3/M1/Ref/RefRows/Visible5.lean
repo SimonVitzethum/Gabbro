@@ -278,7 +278,14 @@ theorem v20_decl_decls : DeclsWellFormed v20 := by
       rcases hi with rfl | rfl | rfl | rfl <;> rcases hj with rfl | rfl | rfl | rfl <;>
         exact ⟨fun _ _ => by decide, fun _ _ => by decide⟩)
     ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
-    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ (fun ch q side ts hts => by
+      simp only [v20D, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false,
+        reduceCtorEq, false_or, DeclLine.session.injEq] at hts
+      obtain ⟨rfl, rfl, rfl, rfl⟩ := hts
+      exact ⟨by omega, by omega, fun t ht => by
+        simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at ht
+        subst ht
+        exact ⟨by omega, by omega, by omega⟩⟩)
     ?_ ?_ ?_ ?_ ?_ ?_ ?_
     (by simp only [v20D, List.filterMap_cons, List.filterMap_nil, DeclLine.key]; exact List.nodup_cons.mpr ⟨List.not_mem_nil, List.nodup_nil⟩)
     ?_ ?_ ?_
