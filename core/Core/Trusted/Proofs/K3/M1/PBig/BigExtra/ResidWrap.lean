@@ -139,8 +139,8 @@ theorem pBig_wrap_converges {M : CodeModel} (hM : M.elaborate = elaborateText)
         refine ⟨hpc15, ?_⟩
         simp only [CEv.emit, Option.toList_some, List.getElem?_cons_zero,
           Option.some.injEq] at hoff1
-        injection hoff1 with hdest
-        rw [← hdest, congrFun (atJoin_fields).2.2.2.2.1 3]
+        cases hoff1
+        rw [congrFun (atJoin_fields).2.2.2.2.1 3]
       | _ =>
         simp only [CEv.emit, Option.toList_some, List.getElem?_cons_zero,
           Option.some.injEq] at hoff1
@@ -284,7 +284,7 @@ theorem pBig_wrap_converges {M : CodeModel} (hM : M.elaborate = elaborateText)
       calc es = es.take t2 ++ es.drop t2 := (List.take_append_drop t2 es).symm
         _ = (es.take t1 ++ (e1 :: (es.drop (t1 + 1)).take (t2 - (t1 + 1)))) ++ es.drop t2 := by
             rw [htake2']
-    rw [h1]
+    nth_rewrite 1 [h1]
     simp only [emitted, List.flatMap_append, List.append_assoc]
   have hlenSub : (emitted CEv.emit (e1 :: (es.drop (t1 + 1)).take (t2 - (t1 + 1)))).length =
       j - i := by
@@ -305,7 +305,7 @@ theorem pBig_wrap_converges {M : CodeModel} (hM : M.elaborate = elaborateText)
             (emitted CEv.emit es).length := by
           have hmono := emitted_take_length_mono (es := es) ht2le
           rwa [List.take_of_length_le (Nat.le_refl _)] at hmono
-        simp only [List.length_take, List.length_drop]
+        rw [List.length_take, List.length_drop]
         omega)
     rw [h1, List.getElem?_drop]
     have hidx : i + 1 + (kc - (i + 1)) = kc := by omega
@@ -403,7 +403,7 @@ theorem pBig_wrap_converges {M : CodeModel} (hM : M.elaborate = elaborateText)
         have h2 : emitted CEv.emit (e1 :: (es.drop (t1 + 1)).take (t2 - (t1 + 1))) =
             emitted CEv.emit es1 ++ [Step.crash] ++ emitted CEv.emit es2 := by
           rw [hsubeq]
-          simp only [emitted, List.flatMap_append, List.flatMap_cons, CEv.emit]
+          simp only [emitted, List.flatMap_append, List.flatMap_cons, CEv.emit, List.append_assoc]
         rw [h2, List.getElem?_append_right (by simp only [hkcdef]; omega)]
         simp only [hkcdef, Nat.add_sub_cancel_left, List.getElem?_append_right (Nat.le_refl _),
           Nat.add_sub_cancel_left, List.getElem?_cons_zero]
@@ -425,7 +425,7 @@ theorem pBig_wrap_converges {M : CodeModel} (hM : M.elaborate = elaborateText)
             List.length_append, List.length_cons, List.length_nil]
         omega
       exact hcrash0 (kc - (i + 1)) (by
-        simp only [List.length_take, List.length_drop]
+        rw [List.length_take, List.length_drop]
         omega) (hsegStep kc .crash hkstep hkcgt hkclt)
     · set kc := (emitted CEv.emit (es.take t1)).length + (emitted CEv.emit es1).length with hkcdef
       have hkstep : (emitted CEv.emit es)[kc]? = some (.free 0 cap d shp) := by
@@ -460,7 +460,7 @@ theorem pBig_wrap_converges {M : CodeModel} (hM : M.elaborate = elaborateText)
       have hloc2 : cap.loc = dest0 := hloc.trans hdest1
       have hsegEq := hsegStep kc (.free 0 cap d shp) hkstep hkcgt hkclt
       rcases hfree0 (kc - (i + 1)) (by
-        simp only [List.length_take, List.length_drop]
+        rw [List.length_take, List.length_drop]
         omega) 0 cap d shp hsegEq with h | h
       · exact h hsegEq
       · exact h hloc2
