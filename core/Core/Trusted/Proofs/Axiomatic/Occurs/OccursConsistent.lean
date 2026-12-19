@@ -57,7 +57,7 @@ theorem occursNoGives99 : ∀ h s, ¬ occursX.Gives 99 h s := by
 theorem occursNoDevWrite {i : Nat} {h : Handle} {e : Event}
     (hev : occursX.event i = some (Ev.devWrite h e)) : False := by
   have hlt : i < occursEvs.length := (List.getElem?_eq_some_iff.mp hev).1
-  have hlen : occursEvs.length = 65 := rfl
+  have hlen : occursEvs.length = 62 := rfl
   rw [hlen] at hlt
   interval_cases i <;> simp only [occursEvs, List.getElem?_cons_zero, List.getElem?_cons_succ,
     Option.some.injEq] at hev <;> cases hev
@@ -65,7 +65,7 @@ theorem occursNoDevWrite {i : Nat} {h : Handle} {e : Event}
 theorem occursNoDrain {i : Nat} {l : Nat}
     (hev : occursX.event i = some (Ev.drainDev l)) : False := by
   have hlt : i < occursEvs.length := (List.getElem?_eq_some_iff.mp hev).1
-  have hlen : occursEvs.length = 65 := rfl
+  have hlen : occursEvs.length = 62 := rfl
   rw [hlen] at hlt
   interval_cases i <;> simp only [occursEvs, List.getElem?_cons_zero, List.getElem?_cons_succ,
     Option.some.injEq] at hev <;> cases hev
