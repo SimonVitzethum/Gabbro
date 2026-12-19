@@ -262,7 +262,7 @@ theorem big_step_class {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
       have hk0 : k = 0 := hk_of_thread hk
       subst hk0
       obtain ⟨hentry, hrip_le, hrip8, hraxtab, hblockedrip, hdoneclause⟩ := hinv0 t hk
-      refine ⟨⟨?_, ?_, ?_, hinv_stopping⟩, rfl⟩
+      refine ⟨⟨?_, ?_, ?_, rfl⟩, rfl⟩
       · intro j hj
         change (s.threads j).map _ = none
         rw [hinv_threads j hj]
@@ -328,7 +328,7 @@ theorem big_step_class {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
       have hk0 : k = 0 := hk_of_thread hk
       subst hk0
       obtain ⟨hentry, hrip_le, hrip8, hraxtab, hblockedrip, hdoneclause⟩ := hinv0 t hk
-      refine ⟨⟨?_, ?_, ?_, hinv_stopping⟩, rfl⟩
+      refine ⟨⟨?_, ?_, ?_, rfl⟩, rfl⟩
       · intro j hj
         change (s.threads j).map _ = none
         rw [hinv_threads j hj]
@@ -353,8 +353,7 @@ theorem big_step_class {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
             rw [if_neg hr]
           · rfl
       · exact hinv_flushing
-  | outsideOffer hk _ _ _ _ =>
-      rename_i k t _ _ _
+  | @outsideOffer k t hk _ _ _ _ =>
       have hk0 : k = 0 := hk_of_thread hk
       subst hk0
       exact ⟨hinv_all, rfl⟩
@@ -363,7 +362,7 @@ theorem big_step_class {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
       have hk0 : k = 0 := hk_of_thread hk
       subst hk0
       obtain ⟨hentry, hrip_le, hrip8, hraxtab, hblockedrip, hdoneclause⟩ := hinv0 t hk
-      refine ⟨⟨?_, ?_, ?_, hinv_stopping⟩, rfl⟩
+      refine ⟨⟨?_, ?_, ?_, rfl⟩, rfl⟩
       · intro j hj
         change (s.threads j).map _ = none
         rw [hinv_threads j hj]
