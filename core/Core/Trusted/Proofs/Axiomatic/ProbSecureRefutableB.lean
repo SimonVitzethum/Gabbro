@@ -69,6 +69,7 @@ theorem advB_valid (v : Nat) : (advB v).ValidF true (fun _ => True) (probDecl []
   intro h d hr _
   have hp := advB_reached v hr
   simp only [fillBF]
+  unfold fillB
   rw [advB_new v hr]
   refine ⟨⟨?_, ?_, ?_, ?_⟩, ?_, trivial⟩
   · rw [hp.1]
@@ -214,10 +215,8 @@ theorem probNoninterferentB_refutable :
   have hs : (advB 5).SameLowF true (probDecl []) (fun _ => 0) 0 (fun h => (lastExec (fun _ => 0) h).firstAnswer 0)
       (advB 0) := fun _ _ hr hr' _ => advB_match 5 0 hr hr'
   have honce : ∀ v, true = true → (advB v).OncePerAskF true (probDecl []) (fun _ => 0) :=
-    fun v _ hh c m _ _ hrand => by
-      rw [show (probDecl []).random m.qid = [] from rfl] at hrand
-      cases hrand
-  have he := h.2 _ _ (advB_valid 5) (advB_valid 0) (honest 5 rfl) (honest 0 rfl) (hb 5) (hb 0) hs 1
+    fun v _ _ _ _ _ hrand => (hrand rfl).elim
+  have he := h.2 _ _ (advB_valid 5) (advB_valid 0) (honce 5 rfl) (honce 0 rfl) (hb 5) (hb 0) hs 1
     (fun o => o = some 5)
   rw [Gabbro.Core.Goal.M1.ProbFresh.probBF_true, Gabbro.Core.Goal.M1.ProbFresh.probBF_true,
     advB_prob, advB_prob] at he
