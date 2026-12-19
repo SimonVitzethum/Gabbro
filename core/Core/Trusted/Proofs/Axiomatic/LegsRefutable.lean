@@ -95,8 +95,8 @@ theorem progressesB_refutable (hw : Hw) :
       cases hc
   obtain ⟨y, hy, _, _, i, hi, e, he, _⟩ := (h markOnly rfl 0 rfl (Or.inl rfl) markOnly rfl hext hnc
     (fun i hi => by
-      rcases hi with hi | ⟨_, _, hi⟩
-      · exact absurd hi (hend i)
+      rcases hi with hi | ⟨_, _, _, hi⟩
+      · exact absurd hi (hend i _)
       · cases i with
         | zero =>
           change [Ev.mark 0 0][0]? = some _ at hi
