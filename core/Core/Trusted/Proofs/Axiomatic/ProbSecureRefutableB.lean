@@ -215,8 +215,8 @@ theorem probNoninterferentB_refutable :
   have hs : (advB 5).SameLowF true (probDecl []) (fun _ => 0) 0 (fun h => (lastExec (fun _ => 0) h).firstAnswer 0)
       (advB 0) := fun _ _ hr hr' _ => advB_match 5 0 hr hr'
   have honce : ∀ v, true = true → (advB v).OncePerAskF true (probDecl []) (fun _ => 0) :=
-    fun v _ _ _ _ _ hrand => (hrand rfl).elim
-  have he := h.2 _ _ (advB_valid 5) (advB_valid 0) (honce 5 rfl) (honce 0 rfl) (hb 5) (hb 0) hs 1
+    fun v _ _ c m _ _ hrand => (hrand rfl).elim
+  have he := h.2 _ _ (advB_valid 5) (advB_valid 0) (honce 5) (honce 0) (hb 5) (hb 0) hs 1
     (fun o => o = some 5)
   rw [Gabbro.Core.Goal.M1.ProbFresh.probBF_true, Gabbro.Core.Goal.M1.ProbFresh.probBF_true,
     advB_prob, advB_prob] at he
