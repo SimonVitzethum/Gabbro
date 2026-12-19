@@ -20,7 +20,7 @@ def emptyCode : Code := { instr := fun _ => none, entry := fun _ => 0 }
 def plainHw : Hw :=
   { dur := fun _ _ => 1, timingCell := fun _ => 0, touch := fun w _ _ => w, isolated := fun _ => false,
     hash := fun a b => a + b, confined := fun _ => false, faults := false,
-    outsideTouches := fun _ => false, wall := fun _ => 0, cpuFaults := false, crashes := false, specBarrier := false, mca := false }
+    outsideTouches := fun _ => false, wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0, cpuFaults := false, crashes := false, specBarrier := false, mca := false, memPartitioned := fun _ => true, stableHw := true, noPartialReset := true, zeroesFresh := true }
 
 /-- Declarations with the given probabilistic bounds and nothing else. -/
 def probDecl (ends : List (Ctx × Nat × Nat × Nat)) : Decl :=
@@ -125,6 +125,8 @@ theorem viewOf_alloc_isSome (decl : Decl) (ch : Choice) :
     | spec c pc n cell w sc => rfl
     | noise cell w => rfl
     | glitch c pc r' v cap => rfl
+    | clockJump c d => rfl
+    | clockJump c d => rfl
 
 /-- Counting allocations in a history and in its view agree. -/
 theorem countP_allocBase_viewOf (decl : Decl) : ∀ h : List Choice,
@@ -185,6 +187,7 @@ theorem randomDraw_privacyDecl_none (ch : Choice) : randomDraw privacyDecl ch.1 
     | spec c pc n cell w sc => rfl
     | noise cell w => rfl
     | glitch c pc r' v cap => rfl
+    | clockJump c d => rfl
 
 /-- No outside step is possible from `idleStart`: every step is an outside step by a party the
     declarations do not have, a crash or fault the hardware does not have, or a message to a context
@@ -192,8 +195,8 @@ theorem randomDraw_privacyDecl_none (ch : Choice) : randomDraw privacyDecl ch.1 
 theorem noOutsideStep_idle (r : Step) :
     OutsideStep privacyDecl plainHw plainHw.confined plainHw.faults plainHw.crashes idleStart.ref r → False := by
   intro ho
-  cases r <;> simp only [OutsideStep, privacyDecl, probDecl, plainHw, idleStart] at ho <;>
-    first | cases ho.1 | cases ho
+  cases r <;> simp only [OutsideStep, privacyDecl, probDecl, plainHw, idleStart, Bool.false_eq_true, Bool.true_eq_false, Bool.false_or, Bool.or_false] at ho <;>
+    first | cases ho | cases ho.1 | cases ho.2
 
 /-- A valid adversary from `idleStart` waits at every reached history. -/
 theorem wait_of_valid_idle (A : Adversary) (hA : A.Valid emptyCode privacyDecl plainHw idleStart)
@@ -227,6 +230,9 @@ theorem wait_of_valid_idle (A : Adversary) (hA : A.Valid emptyCode privacyDecl p
       | glitch _ _ _ hstart _ =>
         simp only [idleStart] at hstart
         cases hstart
+      | clockJump _ _ hdev =>
+        simp only [plainHw, List.foldl_append, List.foldl_cons, List.foldl_nil] at hdev
+        exact absurd hdev (Nat.lt_irrefl _)
     · exact Prod.ext h1 h2
   have hpair : A h = ((A h).1, (A h).2) := (Prod.ext rfl rfl).symm
   rw [hpair]

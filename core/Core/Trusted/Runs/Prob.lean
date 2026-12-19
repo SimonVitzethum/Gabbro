@@ -136,6 +136,8 @@ def viewOf (decl : Decl) (ch : Choice) : Option CEv :=
   match ch.1 with
   | some (.act c (some (.alloc _ base size _ k _ _ _ _ _)) v _ _ _ rd) =>
     some (.act c (some (.alloc c base size 0 k 0 0 (fun _ => none) false 0)) v 0 0 0 rd)
+  | some (.act c (some (.allocFresh _ base size _ k _ _ _ _ _ _)) v _ _ _ rd) =>
+    some (.act c (some (.allocFresh c base size 0 k 0 0 (fun _ => none) false 0 0 (fun _ => 0))) v 0 0 0 rd)
   | some (.act c r v _ _ _ rd) => some (.act c (r.map fun st => match st with
       | .access _ _ ev _ _ => .mark c (1000 + (match ev.kind with | .read => 1 | .write => 2 | .rmw => 3))
       | .ask _ q => .mark c (2000 + q)
@@ -165,12 +167,14 @@ noncomputable def advView (decl : Decl) (hw : Hw) (h : List Choice) :
 /-- The base of the allocation a step makes, if it makes one. -/
 def allocBase : Option CEv → Option Nat
   | some (.act _ (some (.alloc _ base ..)) ..) => some base
+  | some (.act _ (some (.allocFresh _ base ..)) ..) => some base
   | _ => none
 
 /-- Whether the allocation a step makes succeeds (`true`) or is refused (`false`), if the step allocates: the
     provider decides it, so it is the adversary's choice. -/
 def allocOutcome : Option CEv → Option Bool
   | some (.act _ (some (.alloc ..)) ..) => some true
+  | some (.act _ (some (.allocFresh ..)) ..) => some true
   | some (.act _ (some (.allocFail ..)) ..) => some false
   | _ => none
 
