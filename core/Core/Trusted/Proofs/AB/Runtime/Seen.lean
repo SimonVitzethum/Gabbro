@@ -235,9 +235,9 @@ theorem reading_readsFrom {decl : Decl} {hw : Hw} {dom' : Ctx → Domain} {run :
           simp only [updatesIn, hev, setsIn, zeroesIn, faultsIn, Bool.false_or, Bool.false_eq_true] at hup2
         | allocFresh c b size gen o lb k p du ly shp content =>
           have h1 := hup2
-          simp only [updatesIn, zeroesIn, hev, Bool.or_false] at h1
+          simp only [updatesIn, hev, setsIn, zeroesIn, faultsIn, Bool.or_false] at h1
           rw [Bool.and_eq_true, decide_eq_true_eq, decide_eq_true_eq] at h1
-          refine Or.inr (Or.inr (Or.inr (Or.inr ⟨c, b, size, gen, o, lb, k, p, du, ly, shp, content, hx, h1.1, h1.2, hij, hnot, fun hrd => ?_⟩)))
+          refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c, b, size, gen, o, lb, k, p, du, ly, shp, content, hx, h1.1, h1.2, hij, hnot, fun hrd => ?_⟩))))
           rw [hval hrd]
           simp only [valueIn, hev]
         | resetDev d =>
@@ -264,18 +264,20 @@ theorem reading_readsFrom {decl : Decl} {hw : Hw} {dom' : Ctx → Domain} {run :
             refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨?_, hij, hnot, fun hrd => ?_⟩))))
             · rcases hcreation with ⟨g', o', l', k', p', d', y', q', hea⟩ |
                 ⟨g', o', l', k', p', d', y', q', cv', hea⟩
-              · exact ⟨d, a, c', b, sz', g', o', l', k', p', hev, hb'.1, hb1, hb'.2,
-                  Or.inl ⟨d', y', q', hea⟩, hau,
+              · exact ⟨d, a, c', b, sz', g', o', l', k', p', hx, hb'.1, hb1, hb'.2,
+                  Or.inl ⟨d', y', q', (hpre a (by omega)).trans hea⟩, hau,
                   fun a' c'' s'' g'' o'' l'' k'' p'' d'' y'' q'' h1 h2 =>
-                    ⟨fun hev' => (hno a' h1 h2 c'' s'' g'' o'' l'' k'' p'' d'' y'' q'').1 hev',
+                    ⟨fun hev' => (hno a' h1 h2 c'' s'' g'' o'' l'' k'' p'' d'' y'' q'').1
+                        ((hpre a' (by omega)).symm.trans hev'),
                      fun content' hev' => (hno a' h1 h2 c'' s'' g'' o'' l'' k'' p'' d'' y'' q'').2
-                        content' hev'⟩⟩
-              · exact ⟨d, a, c', b, sz', g', o', l', k', p', hev, hb'.1, hb1, hb'.2,
-                  Or.inr ⟨d', y', q', cv', hea⟩, hau,
+                        content' ((hpre a' (by omega)).symm.trans hev')⟩⟩
+              · exact ⟨d, a, c', b, sz', g', o', l', k', p', hx, hb'.1, hb1, hb'.2,
+                  Or.inr ⟨d', y', q', cv', (hpre a (by omega)).trans hea⟩, hau,
                   fun a' c'' s'' g'' o'' l'' k'' p'' d'' y'' q'' h1 h2 =>
-                    ⟨fun hev' => (hno a' h1 h2 c'' s'' g'' o'' l'' k'' p'' d'' y'' q'').1 hev',
+                    ⟨fun hev' => (hno a' h1 h2 c'' s'' g'' o'' l'' k'' p'' d'' y'' q'').1
+                        ((hpre a' (by omega)).symm.trans hev'),
                      fun content' hev' => (hno a' h1 h2 c'' s'' g'' o'' l'' k'' p'' d'' y'' q'').2
-                        content' hev'⟩⟩
+                        content' ((hpre a' (by omega)).symm.trans hev')⟩⟩
             · rw [hval hrd]
               simp only [valueIn, hev]
         | _ =>
@@ -324,9 +326,9 @@ theorem reading_readsFrom {decl : Decl} {hw : Hw} {dom' : Ctx → Domain} {run :
             | devWrite hh ee =>
               change (ee.kind.writes && decide (ee.loc = ev.loc)) = true at hpred
               rw [Bool.and_eq_true, decide_eq_true_eq] at hpred
-              refine Or.inr (Or.inr (Or.inr ⟨ev.loc, w, hh, ee, hx, rfl,
+              refine Or.inr (Or.inr (Or.inr (Or.inl ⟨ev.loc, w, hh, ee, hx, rfl,
                 (hpre w (hlt.trans hil)).trans hw2, hpred.1, hpred.2, hlt, hij, hnot,
-                fun hrd => ?_⟩))
+                fun hrd => ?_⟩)))
               rw [hval hrd]
               simp only [valueIn, hev]
               show ((lastWhere i (fun k => match (readRun (State.empty dom' dR) [] (run.take j))[k]? with
