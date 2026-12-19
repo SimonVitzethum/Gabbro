@@ -87,14 +87,6 @@ def readsAnswerSinceCrash (evs : List Ev) (c : Ctx) : Bool :=
     | .crash => false
     | _ => st || (e.ctx == c && e.readsAnswer)) false
 
-/-- Whether an answer for `c` stands in `evs` since the last crash (as A's `received` of this start
-    holds none): a crash closes the start, so only the events after the last one count. -/
-def recvSinceCrash (evs : List Ev) (c : Ctx) : Bool :=
-  evs.foldl (fun st e => match e with
-    | .crash => false
-    | .recv c' _ => st || (c' == c)
-    | _ => st) false
-
 /-- `c` has an instruction open in `evs` (effect/tick present); only a crash closes it, a touch does not. -/
 def openInstr (outside : Ctx → Bool) (evs : List Ev) (c : Ctx) : Bool :=
   evs.foldl (fun st e => match e with
@@ -144,11 +136,15 @@ def Ev.probeTouchesEv (p x : Ev) : Bool :=
   | _ => false
 open Classical in
 /-- Executions `E` of `code` as a machine: a step adds the next event; faults are errors, transient runs
-probes, a preempt forces its context out, a crash ends every context. An answer is mid-instruction only
-under the common conditions of both machines: the context has an instruction open, no event of it since
-the last crash reads an answer and no answer for it since the last crash stands in the list, and no
-instruction reading an answer is reachable in `code` (from its entry address, the reachable
-over-approximation the event list carries; A's `midACan` reads from the current address). -/
+probes, a preempt forces its context out, a crash ends every context. Over B an instruction's effect,
+tick and touch are separate events, so an environment event between them can stand inside the unit
+only as a middle step: an answer arriving while an instruction of `c` is open is a middle step
+exactly when `c` has an instruction open, no event of `c` since the last crash reads an answer, and
+no instruction reading an answer is reachable in `code` from its entry address (the reachable
+over-approximation the event list carries; A's `midACan` reads from the current address and
+additionally requires that `c` received none and took none this start). Noise, a write-back and a
+device drain arriving while an instruction is open are middle steps likewise (open instruction
+only); over A the same events fall between atomic steps instead. -/
 noncomputable def implB (code : Code) (E : Execution → Prop) (outside : Ctx → Bool)
     (dur : Option (Nat × Nat)) : IdealRun.Impl where
   State := List Ev
@@ -166,10 +162,10 @@ noncomputable def implB (code : Code) (E : Execution → Prop) (outside : Ctx �
   probe l := match l with | some (.spec c .., _) => some c | _ => none
   midCan evs l c := match l with
     | some (.recv c' _, _) => c' == c && openInstr outside evs c &&
-        !readsAnswerSinceCrash evs c && !recvSinceCrash evs c &&
-        !decide (ReachReadsB code (code.entry c))
+        !readsAnswerSinceCrash evs c && !decide (ReachReadsB code (code.entry c))
     | some (.noise _ _, _) => openInstr outside evs c
     | some (.writeBack _, _) => openInstr outside evs c
+    | some (.drainDev _, _) => openInstr outside evs c
     | _ => false
   equiv a b := (a.map Ev.untimed).Perm (b.map Ev.untimed) ∧
     (∀ c, (a.filter fun e => e.ctx == c).map Ev.untimed =

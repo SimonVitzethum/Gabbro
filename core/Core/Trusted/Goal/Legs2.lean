@@ -327,12 +327,15 @@ inductive InstrReachReads (code : Code) : Nat → Prop where
   | stepT {pc t : Nat} : code.instr pc = some (.jump t) → InstrReachReads code (pc + 1) →
       InstrReachReads code pc
 open Classical in
-/-- Noise, a write-back, and an answer that stands inside `c`'s open unit. An answer may stand inside only
-    under the common conditions of both machines: the context has read no answer since its last crash or
-    start and no instruction reading an answer is reachable from its current address. Read no answer,
-    as the state carries it: the context took none this start (`taken` is zero in every register,
-    which a crash resets) and received none this start (`received` holds no answer for `c`, which a
-    crash likewise clears). -/
+/-- Noise, a write-back, and an answer that stands inside `c`'s open unit over A. An answer may
+    stand inside only when `c` has an open unit, received none this start (`received` holds no
+    answer for `c`, which a crash clears) and took none this start (`taken` is zero in every
+    register, which a crash resets), and no instruction reading an answer is reachable from its
+    current address. Over B the past condition is weaker (no event of `c` since the last crash
+    reads an answer; an unread arrival already standing there does not bar a further one): B
+    separates an instruction's effect, tick and touch into events, so an environment event between
+    them can stand inside the unit only as a middle step, whereas over A it falls between atomic
+    steps and the stricter past condition is met by splitting the unit around it. -/
 noncomputable def midACan (code : Code) (decl : Decl) (hw : Hw) (s : CSys)
     (l : Option (CEv × Bool)) (c : Nat) : Bool :=
   match l with
