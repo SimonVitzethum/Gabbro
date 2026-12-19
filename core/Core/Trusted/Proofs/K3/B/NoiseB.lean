@@ -332,7 +332,13 @@ theorem threadNoise {hw : Hw} (hdur : ∀ ins w v, hw.dur ins w v = 1)
       ((TCtl.init (M0.code p0) 0).view (.const 0 0))) false from by
     simp only [tickEvN, hdur]]
   exact Thread.silent 0 0 rfl hinstrC (Silent.const 0 0) hdomC
-    (Thread.tick rfl rfl hu0 htouchC)
+    (@Thread.tick xNoise (M0.code p0) hw 0 _ ⟨.const 0 0,
+      (TCtl.init (M0.code p0) 0).view (.const 0 0),
+      (TCtl.init (M0.code p0) 0).touchOf
+        ((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+          (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next)
+        (.const 0 0), hw.timingCell 0, 0, false⟩ 0
+      [(1, touchEvN), (2, sendEvN), (4, tickEvN), (5, touchEvN)] rfl rfl hu0 htouchC)
 
 /-- The thread of context `0` for the plain execution: the write instruction and its tick and
     touch, then the send, its tick and its touch. -/
@@ -477,7 +483,13 @@ theorem threadPlain {hw : Hw} (hdur : ∀ ins w v, hw.dur ins w v = 1)
       ((TCtl.init (M0.code p0) 0).view (.const 0 0))) false from by
     simp only [tickEvN, hdur]]
   exact Thread.silent 0 0 rfl hinstrC (Silent.const 0 0) hdomC
-    (Thread.tick rfl rfl hu0 htouchC)
+    (@Thread.tick xPlain (M0.code p0) hw 0 _ ⟨.const 0 0,
+      (TCtl.init (M0.code p0) 0).view (.const 0 0),
+      (TCtl.init (M0.code p0) 0).touchOf
+        ((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+          (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next)
+        (.const 0 0), hw.timingCell 0, 0, false⟩ 0
+      [(1, touchEvN), (2, sendEvN), (3, tickEvN), (4, touchEvN)] rfl rfl hu0 htouchC)
 
 
 /-- An execution whose events are the four gate events, whose context `0` thread is `evs0`, is an
