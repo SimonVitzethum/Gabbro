@@ -227,7 +227,7 @@ theorem k3m1_nv230_j33 {M : CodeModel} (hE : M.elaborate = elaborateText)
       (((TCtl.init (M.code rB11) 1).atJoin (M.code rB11).joinAt).next) := by
     have hcell : xCrashB11.CellLabel 25 noHandle (1 <<< 64) := Or.inr ⟨fun a size owner l kind purpose st hc => by
         have hc25 : xCrashB11.cellsAt 25 noHandle.base = some (512, 1, CellState.live) := by rfl
-        obtain ⟨-, hcells, -⟩ := hc; rw [hc25] at hcells
+        obtain ⟨-, -, hcells, -⟩ := hc; rw [hc25] at hcells
         simp only [Option.some.injEq, Prod.mk.injEq] at hcells; exact absurd hcells.2.1 (by decide), rfl⟩
     convert Emits.free (x := xCrashB11) (hw := h')
       (dur := fun ins' => h'.dur ins' 0 ((TCtl.init (M.code rB11) 1).view ins')) (c := 1) (i := 25)

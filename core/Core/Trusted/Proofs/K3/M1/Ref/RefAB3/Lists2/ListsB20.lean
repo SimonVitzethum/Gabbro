@@ -20,7 +20,7 @@ open Gabbro.Core.Goal.M1.RefAB
 
 /-- The body of the lock-ranked refuter: lock `0` at rank `1`, unlock
     `0`, lock `0` at rank `2`. -/
-def rB9S : List Stmt := [.lock 0 1, .unlock 0, .lock 0 2]
+def rB9S : List Stmt := [.lock 0 1, .unlock 0, .lock 0 2, .stop]
 
 /-- The lock-ranked refuter text. -/
 def rB9 : String := printTextOf [] rB9S
@@ -38,9 +38,12 @@ theorem rB9_textOk : ∀ s ∈ rB9S, StmtTextOk s := by
     rcases h3 with h | h
     · subst h
       exact stmtTextOk_unlock
-    · have h4 := List.mem_singleton.mp h
-      subst h4
-      exact stmtTextOk_lock
+    · have h4 := List.mem_cons.mp h
+      rcases h4 with rfl | h4
+      · exact stmtTextOk_lock
+      · have hStop := List.mem_singleton.mp h4
+        subst hStop
+        exact stmtTextOk_stop
 
 theorem rB9_wellFormed : WellFormedText rB9 :=
   wellFormed_printNil rB9_textOk rB9_ne (by rfl) (fun t ht => by
@@ -53,9 +56,12 @@ theorem rB9_wellFormed : WellFormedText rB9 :=
       rcases h3 with h | h
       · subst h
         rcases hst with h | ⟨r, h⟩ <;> cases h
-      · have h4 := List.mem_singleton.mp h
-        subst h4
-        rcases hst with h | ⟨r, h⟩ <;> cases h)
+      · have h4 := List.mem_cons.mp h
+        rcases h4 with rfl | h4
+        · rcases hst with h | ⟨r, h⟩ <;> cases h
+        · have hStop := List.mem_singleton.mp h4
+          subst hStop
+          rcases hst with h | ⟨r, h⟩ <;> cases h)
 
 /-- The lock-wait event of the lock-ranked refuter. -/
 def lockWaitEvB9 : Ev := .lockWait 0 0
