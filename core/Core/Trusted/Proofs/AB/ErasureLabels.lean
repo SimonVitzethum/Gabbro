@@ -351,7 +351,7 @@ theorem agree_erasure_labels {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
           (fun k hk1 hk2 hkcr hknd => hcr ⟨k, by omega, by omega, hkcr, hknd⟩)
         rwa [show w + 1 + (z - (w + 1)) = z by omega] at hst
       have hzi2 : Hb (readX dom dR run) z i :=
-        stepHb_read hR (hR.guar.raceFree.2.2.1 i c d' z cz e' hri hrz hzi
+        stepHb_read hR (hR.guar.raceFree.2.2.1 i c d' z cz e' _shp hri hrz hzi
           ⟨E.loc, v.loc, v.gen, by rw [hdc]; exact hrecZ, hzl, hzh⟩)
       exact Or.inl ⟨z, Or.inl ⟨⟨cz, toHandle e', ev_of_run (dom := dom) (dR := dR) hrz,
         covers_of_erase hR hrz hzl hzh⟩, hzw, hzi2⟩⟩
