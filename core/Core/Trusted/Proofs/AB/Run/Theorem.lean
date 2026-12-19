@@ -528,7 +528,7 @@ theorem reading_undRead {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Dom
     rw [hr] at he hb
     simp only [readStep] at he
     cases he
-    exact ⟨hb.1 l' rfl, hkw i l'⟩
+    exact ⟨hb.1 l rfl, hkw i l⟩
   | _ => rw [hr] at he; cases he
 
 /-- An undeclared write in the reading: hardware without the row, with the written value
@@ -546,7 +546,7 @@ theorem reading_undWrite {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Do
     rw [hr] at he hb
     simp only [readStep] at he
     cases he
-    exact hb l' v' rfl
+    exact hb l v rfl
   | _ => rw [hr] at he; cases he
 
 /-- An undeclared register setting in the reading: hardware without the row, the context not
@@ -564,7 +564,7 @@ theorem reading_undSet {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Doma
     rw [hr] at he hb
     simp only [readStep] at he
     cases he
-    exact hb c' pc' r' v' cap' npc' rfl
+    exact hb c pc r v cap' npc rfl
   | _ => rw [hr] at he; cases he
 
 /-- A copy out in the reading: memory not resident-private, and the copied word below
@@ -587,7 +587,7 @@ theorem reading_copyOut {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Dom
     rw [hr] at he hb
     simp only [readStep] at he
     cases he
-    exact ⟨hb l' rfl, hkw i l'⟩
+    exact ⟨hb l rfl, hkw i l⟩
   | _ => rw [hr] at he; cases he
 
 /-- A physical observation in the reading: hardware with physical observation, and the
@@ -610,7 +610,7 @@ theorem reading_physObs {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Dom
     rw [hr] at he hb
     simp only [readStep] at he
     cases he
-    exact ⟨hb l' rfl, hkw i l'⟩
+    exact ⟨hb l rfl, hkw i l⟩
   | _ => rw [hr] at he; cases he
 
 /-- A restore in the reading: hardware without the row. -/
