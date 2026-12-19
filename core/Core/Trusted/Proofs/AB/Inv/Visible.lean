@@ -215,7 +215,7 @@ theorem snoc_crash_visible {evs : List Ev} (hcov : CovInv evs) (l : Loc) :
     visibleUpdate dur (evs ++ [.crash]) l = durableUpdate dur evs l := by
   have hp : persistsIn (evs ++ [.crash]) l (some .crash) = false := rfl
   unfold durableUpdate
-  rw [visibleUpdate_eq dur, length_snoc, lastWhere_succ, effIn_last_false (evs := evs) (e := .crash) (l := l) (Or.inl (by simp only [updatesIn, zeroesIn, faultsIn, setsIn, get_snoc_eq])) (by unfold drainedAt; rw [get_snoc_eq]), Bool.false_and]
+  rw [visibleUpdate_eq dur, length_snoc, lastWhere_succ, effIn_last_false (evs := evs) (e := .crash) (l := l) (Or.inl (by simp only [updatesIn, zeroesIn, faultsIn, setsIn, get_snoc_eq, Bool.false_or])) (by unfold drainedAt; rw [get_snoc_eq]), Bool.false_and]
   refine lastWhere_congr fun v hv => ?_
   rw [effIn_snoc hcov hv]
   congr 1
@@ -244,7 +244,7 @@ theorem snoc_crash_visible {evs : List Ev} (hcov : CovInv evs) (l : Loc) :
 theorem snoc_crash_durable {evs : List Ev} (hcov : CovInv evs) (l : Loc) :
     durableUpdate dur (evs ++ [.crash]) l = durableUpdate dur evs l := by
   unfold durableUpdate
-  rw [length_snoc, lastWhere_succ, effIn_last_false (evs := evs) (e := .crash) (l := l) (Or.inl (by simp only [updatesIn, zeroesIn, faultsIn, setsIn, get_snoc_eq])) (by unfold drainedAt; rw [get_snoc_eq]), Bool.false_and]
+  rw [length_snoc, lastWhere_succ, effIn_last_false (evs := evs) (e := .crash) (l := l) (Or.inl (by simp only [updatesIn, zeroesIn, faultsIn, setsIn, get_snoc_eq, Bool.false_or])) (by unfold drainedAt; rw [get_snoc_eq]), Bool.false_and]
   exact lastWhere_congr fun v hv => by rw [effIn_snoc hcov hv, persistedIn_snoc hcov rfl hv]
 
 end Gabbro.Core.AB
