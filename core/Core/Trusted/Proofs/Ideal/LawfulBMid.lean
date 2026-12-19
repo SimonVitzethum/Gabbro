@@ -67,7 +67,7 @@ theorem trailingRecv_erfuellbar :
           rw [← Option.some.inj he] at hctx <;> exact hctx.symm
       · rw [henx i (by omega)] at he; cases he
     subst hc0
-    exact ⟨0, Or.inl he0⟩
+    exact ⟨0, 0, Or.inl he0⟩
   have hcompy : y.Complete (fun _ => false) := by
     intro c _ h
     obtain ⟨i, e, he, hctx, -⟩ := h
@@ -77,7 +77,7 @@ theorem trailingRecv_erfuellbar :
           rw [← Option.some.inj he] at hctx <;> exact hctx.symm
       · rw [heny i (by omega)] at he; cases he
     subst hc0
-    exact ⟨0, Or.inl hf0⟩
+    exact ⟨0, 0, Or.inl hf0⟩
   have hcoursetr : ∀ (a b : Execution),
       (∀ c n i, a.InCourse (fun _ => false) c n i ↔ b.InCourse (fun _ => false) c n i) →
       (∀ c n i, a.InCourse (fun _ => false) c n i → a.event i = b.event i) →
