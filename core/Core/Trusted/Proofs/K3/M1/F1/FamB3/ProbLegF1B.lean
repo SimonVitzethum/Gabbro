@@ -33,56 +33,60 @@ theorem f1_probNoninterferentB {M : CodeModel} {p : String} {head lbl ch : Nat}
     ProbNoninterferentB (M.execsB p h) (M.decl p) (M.initDom p) ℓ
       (M.lowObsB p h ℓ) h.freshRandom := by
   classical
-  intro A A' hvalid hvalid' _ _ hsame k T
-  have key : ∀ (n : Nat) (hs hs' : List Execution),
-      ReachedBF true (M.decl p) (M.initDom p) A hs →
-      ReachedBF true (M.decl p) (M.initDom p) A' hs' → ChainEqvZ (M.initDom p) ℓ hs hs' →
-      expOfG (rndB (M.decl p) (M.initDom p)) (fillB (M.initDom p)) A
-          (fun hh => if T (M.lowObsB p h ℓ hh) then 1 else 0) n hs =
-        expOfG (rndB (M.decl p) (M.initDom p)) (fillB (M.initDom p)) A'
-          (fun hh => if T (M.lowObsB p h ℓ hh) then 1 else 0) n hs' := by
-    intro n
-    induction n with
-    | zero =>
-        intro hs hs' hr hr' hchain
-        have hobs := lowObsB_eq_of_chainEqvZ_f1 hInstr hentry hout hlabel hcpu hrandom
-          hvalid hvalid' hr hr' hchain
-        show (if T (M.lowObsB p h ℓ hs) then (1 : ℚ) else 0) =
-          (if T (M.lowObsB p h ℓ hs') then (1 : ℚ) else 0)
-        rw [hobs]
-    | succ n ih =>
-        intro hs hs' hr hr' hchain
-        obtain ⟨-, hchain'⟩ := pick_couple_f1 hInstr hentry hout hlabel hcpu hdom0init
-          hrandom hvalid hvalid' hsame hr hr' hchain
-        have hrnd := rndB_none_f1 hrandom (M.initDom p) hs (A hs)
-        have hrnd' := rndB_none_f1 hrandom (M.initDom p) hs' (A' hs')
-        have hdraw : Drawable (rndB (M.decl p) (M.initDom p) hs (A hs)) 0 := by
-          intro ws hw2
-          rw [hrnd] at hw2
-          simp only [↓reduceCtorEq] at hw2
-        have hdraw' : Drawable (rndB (M.decl p) (M.initDom p) hs' (A' hs')) 0 := by
-          intro ws hw2
-          rw [hrnd'] at hw2
-          simp only [↓reduceCtorEq] at hw2
-        have hreach1 : ReachedBF true (M.decl p) (M.initDom p) A (hs ++ [A hs]) := by
-          have h1 : (hs ++ [match rndB (M.decl p) (M.initDom p) hs (A hs) with
-              | some _ => fillB (M.initDom p) hs (A hs) 0 | none => A hs]) = hs ++ [A hs] := by
-            simp only [hrnd]
-          rw [← h1]
-          exact ReachedG.step 0 hdraw hr
-        have hreach1' : ReachedBF true (M.decl p) (M.initDom p) A' (hs' ++ [A' hs']) := by
-          have h1 : (hs' ++ [match rndB (M.decl p) (M.initDom p) hs' (A' hs') with
-              | some _ => fillB (M.initDom p) hs' (A' hs') 0 | none => A' hs']) =
-              hs' ++ [A' hs'] := by
-            simp only [hrnd']
-          rw [← h1]
-          exact ReachedG.step 0 hdraw' hr'
-        simp only [expOfG, hrnd, hrnd']
-        exact ih _ _ hreach1 hreach1' hchain'
-  simp only [Gabbro.Core.Goal.M1.ProbFresh.probBF_eq_probB_of_noRandom hrandom]
-  refine key k [] [] ReachedG.nil ReachedG.nil ⟨rfl, ?_⟩
-  intro j
-  exact ⟨rfl, fun _ => rfl, rfl, rfl, fun _ _ _ _ => Iff.rfl, fun _ _ => Iff.rfl⟩
+  refine ⟨?_, ?_⟩
+  · intro q ws hws hne
+    rw [hrandom q] at hws
+    exact absurd hws.symm hne
+  · intro A A' hvalid hvalid' _ _ _ _ hsame k T
+      have key : ∀ (n : Nat) (hs hs' : List Execution),
+        ReachedBF h.freshRandom (M.decl p) (M.initDom p) A hs →
+        ReachedBF h.freshRandom (M.decl p) (M.initDom p) A' hs' → ChainEqvZ (M.initDom p) ℓ hs hs' →
+        expOfG (rndB (M.decl p) (M.initDom p)) (fillB (M.initDom p)) A
+            (fun hh => if T (M.lowObsB p h ℓ hh) then 1 else 0) n hs =
+          expOfG (rndB (M.decl p) (M.initDom p)) (fillB (M.initDom p)) A'
+            (fun hh => if T (M.lowObsB p h ℓ hh) then 1 else 0) n hs' := by
+      intro n
+      induction n with
+      | zero =>
+          intro hs hs' hr hr' hchain
+          have hobs := lowObsB_eq_of_chainEqvZ_f1 hInstr hentry hout hlabel hcpu hrandom
+            hvalid hvalid' hr hr' hchain
+          show (if T (M.lowObsB p h ℓ hs) then (1 : ℚ) else 0) =
+            (if T (M.lowObsB p h ℓ hs') then (1 : ℚ) else 0)
+          rw [hobs]
+      | succ n ih =>
+          intro hs hs' hr hr' hchain
+          obtain ⟨-, hchain'⟩ := pick_couple_f1 hInstr hentry hout hlabel hcpu hdom0init
+            hrandom hvalid hvalid' hsame hr hr' hchain
+          have hrnd := rndB_none_f1 hrandom (M.initDom p) hs (A hs)
+          have hrnd' := rndB_none_f1 hrandom (M.initDom p) hs' (A' hs')
+          have hdraw : Drawable (rndBF h.freshRandom (M.decl p) (M.initDom p) hs (A hs)) 0 := by
+            intro ws hw2
+            rw [Gabbro.Core.Goal.M1.ProbFresh.rndBF_none_of hrandom] at hw2
+            simp only [↓reduceCtorEq] at hw2
+          have hdraw' : Drawable (rndBF h.freshRandom (M.decl p) (M.initDom p) hs' (A' hs')) 0 := by
+            intro ws hw2
+            rw [Gabbro.Core.Goal.M1.ProbFresh.rndBF_none_of hrandom] at hw2
+            simp only [↓reduceCtorEq] at hw2
+          have hreach1 : ReachedBF h.freshRandom (M.decl p) (M.initDom p) A (hs ++ [A hs]) := by
+            have h1 : (hs ++ [match rndBF h.freshRandom (M.decl p) (M.initDom p) hs (A hs) with
+                | some _ => fillBF h.freshRandom (M.initDom p) hs (A hs) 0 | none => A hs]) = hs ++ [A hs] := by
+              simp only [Gabbro.Core.Goal.M1.ProbFresh.rndBF_none_of hrandom]
+            rw [← h1]
+            exact ReachedG.step 0 hdraw hr
+          have hreach1' : ReachedBF h.freshRandom (M.decl p) (M.initDom p) A' (hs' ++ [A' hs']) := by
+            have h1 : (hs' ++ [match rndBF h.freshRandom (M.decl p) (M.initDom p) hs' (A' hs') with
+                | some _ => fillBF h.freshRandom (M.initDom p) hs' (A' hs') 0 | none => A' hs']) =
+                hs' ++ [A' hs'] := by
+              simp only [Gabbro.Core.Goal.M1.ProbFresh.rndBF_none_of hrandom]
+            rw [← h1]
+            exact ReachedG.step 0 hdraw' hr'
+          simp only [expOfG, hrnd, hrnd']
+          exact ih _ _ hreach1 hreach1' hchain'
+    simp only [Gabbro.Core.Goal.M1.ProbFresh.probBF_eq_probB_of_noRandom hrandom]
+    refine key k [] [] ReachedG.nil ReachedG.nil ⟨rfl, ?_⟩
+    intro j
+    exact ⟨rfl, fun _ => rfl, rfl, rfl, fun _ _ _ _ => Iff.rfl, fun _ _ => Iff.rfl⟩
 
 /-- The `ProbNoninterferentB` leg (LegsGoal:36-37, B part) at `p_det`. -/
 theorem k3m1_pDet_probNoninterferentB {M : CodeModel} (hE : M.elaborate = elaborateText)
