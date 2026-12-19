@@ -269,6 +269,18 @@ def PickMatchB (decl : Decl) (ℓ : Nat) (x x' : Execution) (a b : Option Ev) : 
     (a.bind (progCtx decl) = none → a.bind glitchOfB = none → a.map (pickB decl ℓ x) = b.map (pickB decl ℓ x')) ∧
     (∀ p q, a.bind allocOutcomeB = some p → b.bind allocOutcomeB = some q → p = q)
 
+/-- The events of the execution that satisfy `p`. -/
+def Execution.countEv (x : Execution) (p : Ev → Bool) : Nat :=
+  ((List.range x.size).filter fun i => (x.event i).any p).length
+
+/-- The adversary lets an answer to a random question reach a context only for a question the context asked
+    and not yet had answered, as over A (`Adversary.OncePerAsk`): the source policy of row 17, assumed by
+    `ProbGuaranteesB` only where its `freshRandom` argument is set. -/
+def AdversaryB.OncePerAskF (freshRandom : Bool) (decl : Decl) (dom0 : Ctx → Nat) (A : AdversaryB) : Prop :=
+  ∀ h c m, ReachedBF freshRandom decl dom0 A h → newEvent dom0 h (A h) = some (.recv c m) → decl.random m.qid ≠ [] →
+    (lastExec dom0 h).countEv (fun e => match e with | .recv c' m' => c' == c && m'.qid == m.qid | _ => false) <
+      (lastExec dom0 h).countEv (fun e => match e with | .ask c' q => c' == c && q == m.qid | _ => false)
+
 /-- The adversary decides at level `ℓ` from what the observer sees (`obs`): on chains it reaches with the
     same observation, the events it adds look the same at `ℓ`. -/
 def AdversaryB.BlindAtF {Obs : Type} (freshRandom : Bool) (decl : Decl) (dom0 : Ctx → Nat) (ℓ : Nat) (obs : List Execution → Obs)
@@ -340,18 +352,6 @@ def AdversaryB.BlindF (freshRandom : Bool) (E : Execution → Prop) (decl : Decl
     (newEvent dom0 h (A h)).bind (privPayloadB decl) = (newEvent dom0 h' (A h')).bind (privPayloadB decl) ∧
     (∀ p q, (newEvent dom0 h (A h)).bind allocOutcomeB = some p →
       (newEvent dom0 h' (A h')).bind allocOutcomeB = some q → p = q)
-
-/-- The events of the execution that satisfy `p`. -/
-def Execution.countEv (x : Execution) (p : Ev → Bool) : Nat :=
-  ((List.range x.size).filter fun i => (x.event i).any p).length
-
-/-- The adversary lets an answer to a random question reach a context only for a question the context asked
-    and not yet had answered, as over A (`Adversary.OncePerAsk`): the source policy of row 17, assumed by
-    `ProbGuaranteesB` only where its `freshRandom` argument is set. -/
-def AdversaryB.OncePerAskF (freshRandom : Bool) (decl : Decl) (dom0 : Ctx → Nat) (A : AdversaryB) : Prop :=
-  ∀ h c m, ReachedBF freshRandom decl dom0 A h → newEvent dom0 h (A h) = some (.recv c m) → decl.random m.qid ≠ [] →
-    (lastExec dom0 h).countEv (fun e => match e with | .recv c' m' => c' == c && m'.qid == m.qid | _ => false) <
-      (lastExec dom0 h).countEv (fun e => match e with | .ask c' q => c' == c && q == m.qid | _ => false)
 
 /-- `A` and `A'` differ in at most one answer to the private question `q`. -/
 def NeighbourB (dom0 : Ctx → Nat) (q : Nat) (A A' : AdversaryB) : Prop :=
