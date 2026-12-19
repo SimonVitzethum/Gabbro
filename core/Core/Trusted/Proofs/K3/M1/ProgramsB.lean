@@ -58,7 +58,7 @@ theorem pInout_declPrintable : ∀ d ∈ pInoutD, DeclPrintable d := by
   intro d hd
   simp only [pInoutD, m1RowDecls_eq, List.cons_append, List.nil_append, List.mem_cons,
     List.not_mem_nil, or_false] at hd
-  rcases hd with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> exact True.intro
+  rcases hd with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> exact True.intro
 
 theorem pInout_textOk : ∀ s ∈ pInoutS, StmtTextOk s :=
   inoutBody_textOk pInoutD.length
@@ -68,7 +68,7 @@ theorem pInout_code : ∀ i s, pInoutS[i]? = some s →
       some (elaborateStmt (namedRegs p_inout) s) :=
   fun i s hs => elaborateText_printTextOf_instr pInout_textOk pInout_ne hs
 
-theorem pInout_text : declLines p_inout = pInoutD ∧ rowsOfText p_inout = [7, 3, 18, 20, 19, 24, 25, 26, 27] ∧
+theorem pInout_text : declLines p_inout = pInoutD ∧ rowsOfText p_inout = [7, 3, 18, 19, 24, 25, 26, 27] ∧
     osOfText p_inout = 0 ∧ entriesOfText p_inout = [] ∧ durableOfText p_inout = none := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;>
     simp only [p_inout, declLines_printTextOf pInout_declPrintable pInout_textOk pInout_ne,
@@ -119,7 +119,7 @@ theorem pSessA_declPrintable : ∀ d ∈ pSessAD, DeclPrintable d := by
   intro d hd
   simp only [pSessAD, m1RowDecls_eq, List.cons_append, List.nil_append, List.mem_cons,
     List.not_mem_nil, or_false] at hd
-  rcases hd with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> exact True.intro
+  rcases hd with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> exact True.intro
 
 theorem pSessA_textOk : ∀ s ∈ pSessAS, StmtTextOk s :=
   inoutBody_textOk pSessAD.length
@@ -258,7 +258,7 @@ theorem pMem_code : ∀ i s, pMemS[i]? = some s →
       some (elaborateStmt (namedRegs p_mem) s) :=
   fun i s hs => elaborateText_printTextOf_instr pMem_textOk pMem_ne hs
 
-theorem pMem_text : declLines p_mem = pMemD ∧ rowsOfText p_mem = [7, 3, 18, 20, 19, 24, 25, 26, 27] ∧
+theorem pMem_text : declLines p_mem = pMemD ∧ rowsOfText p_mem = [7, 3, 18, 19, 24, 25, 26, 27] ∧
     osOfText p_mem = 0 ∧ entriesOfText p_mem = [] ∧ durableOfText p_mem = none := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;>
     simp only [p_mem, declLines_printTextOf pMem_declPrintable pMem_textOk pMem_ne,
@@ -328,7 +328,7 @@ theorem pSpawnJoin_code : ∀ i s, pSpawnJoinS[i]? = some s →
   fun i s hs => elaborateText_printTextOf_instr pSpawnJoin_textOk pSpawnJoin_ne hs
 
 theorem pSpawnJoin_text : declLines p_spawnjoin = pSpawnJoinD ∧
-    rowsOfText p_spawnjoin = [7, 3, 18, 20, 19, 24, 25, 26, 27] ∧ osOfText p_spawnjoin = 0 ∧
+    rowsOfText p_spawnjoin = [7, 3, 18, 19, 24, 25, 26, 27] ∧ osOfText p_spawnjoin = 0 ∧
     entriesOfText p_spawnjoin = [(1, 4 + m1Rows.length + 7)] ∧ durableOfText p_spawnjoin = none := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;>
     simp only [p_spawnjoin,
@@ -395,7 +395,7 @@ theorem pPreempt_code : ∀ i s, pPreemptS[i]? = some s →
       some (elaborateStmt (namedRegs p_preempt) s) :=
   fun i s hs => elaborateText_printTextOf_instr pPreempt_textOk pPreempt_ne hs
 
-theorem pPreempt_text : declLines p_preempt = pPreemptD ∧ rowsOfText p_preempt = [7, 3, 18, 20, 19, 24, 25, 26, 27] ∧
+theorem pPreempt_text : declLines p_preempt = pPreemptD ∧ rowsOfText p_preempt = [7, 3, 18, 19, 24, 25, 26, 27] ∧
     osOfText p_preempt = 0 ∧ entriesOfText p_preempt = [(2, 4 + m1Rows.length + 7)] ∧
     durableOfText p_preempt = none := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;>
