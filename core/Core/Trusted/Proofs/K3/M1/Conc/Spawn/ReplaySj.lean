@@ -240,7 +240,6 @@ theorem replay_sj {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
                 have h1 : shp = ((s0.ctl 1).atJoin (elaborateText p_spawnjoin)).ctlLab := by
                   have h2 := hstep
                   set e0' : Option CEv := some (.act 1 (some (.endCtx 1 shp)) true d cell w false) with hev
-                  rw [← hev] at h2
                   cases h2 with
                   | act hfin hout hstarted hended hinstr hexec =>
                     have hpc1 : (s0.ctl 1).pc = 11 := hu.2.2.2.2.2.1
@@ -262,7 +261,6 @@ theorem replay_sj {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
                 have h1 : shp' = ((u'.ctl 1).atJoin (elaborateText p_spawnjoin)).ctlLab := by
                   have h2 := hstep1'
                   set e0' : Option CEv := some (.act 1 (some (.endCtx 1 shp')) true d' cell' w' false) with hev
-                  rw [← hev] at h2
                   cases h2 with
                   | act hfin hout hstarted hended hinstr hexec =>
                     have hpc1' : (u'.ctl 1).pc = 11 := hu'.2.2.2.2.2.1
