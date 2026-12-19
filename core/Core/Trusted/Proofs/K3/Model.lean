@@ -396,12 +396,17 @@ theorem p0_scontract : (M0.scontract p0).io = S.genericContract.io ∧
     (∀ x, (M0.scontract p0).persistent x = false) := by
   have hos : osOfText p0 = 0 := p0_selections.2.1
   have hdur : durableOfText p0 = none := p0_selections.2.2.1
-  refine ⟨?_, ?_, ?_, ?_⟩ <;>
-    simp only [CodeModel.scontract, hos, hdur, S.osCatalogue, S.genericContract,
-      Option.getD_some] <;>
-    first
-      | rfl
-      | (intro _; exact True.intro)
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · show ((S.osCatalogue (osOfText p0)).getD S.genericContract).io = S.genericContract.io
+    rw [hos]
+  · show ((S.osCatalogue (osOfText p0)).getD S.genericContract).spawnCall = 3
+    rw [hos]
+  · show ((S.osCatalogue (osOfText p0)).getD S.genericContract).exitCall = 4
+    rw [hos]
+  · intro x
+    show (match durableOfText p0 with
+      | some (b, n) => decide (8 * b ≤ x ∧ x < 8 * b + 8 * n) | none => false) = false
+    rw [hdur]
 
 /-- The image facts of `p0` on S. -/
 theorem p0_simage : (M0.simage p0).decl = M0.sdeclOf p0 ∧
