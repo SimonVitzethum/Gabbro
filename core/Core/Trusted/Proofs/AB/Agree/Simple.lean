@@ -151,24 +151,18 @@ theorem agree_typed {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.em
       (Exists.intro (toCellKind cell.kind cell.exec) (Exists.intro cell.purpose (Exists.intro du (Exists.intro cell.layout
       (Exists.intro shp' (And.intro (by
         rcases hev with hev | ⟨cv, hev⟩
-        · rcases hCreated with h | ⟨cv2, h⟩
-          · obtain ⟨c₀, du₀, ly₀, shp₀, h⟩ := h
-            have h2 := h.symm.trans hev
-            simp only [Ev.alloc.injEq] at h2
+        · rcases hCreated with ⟨c₀, du₀, ly₀, shp₀, h⟩ | ⟨c₀, du₀, ly₀, shp₀, cv₀, h⟩
+          · have h2 := h.symm.trans hev
+            simp only [Option.some.injEq, Ev.alloc.injEq] at h2
             obtain ⟨rfl, -, rfl, -, -, -, -, -, -, rfl, rfl⟩ := h2
             exact Or.inl h
-          · obtain ⟨c₀, du₀, ly₀, shp₀, cv₀, h⟩ := h
-            have h2 := h.symm.trans hev
+          · have h2 := h.symm.trans hev
             simp only [Option.some.injEq, reduceCtorEq] at h2
-            cases h2
-        · rcases hCreated with h | ⟨cv2, h⟩
-          · obtain ⟨c₀, du₀, ly₀, shp₀, h⟩ := h
-            have h2 := h.symm.trans hev
+        · rcases hCreated with ⟨c₀, du₀, ly₀, shp₀, h⟩ | ⟨c₀, du₀, ly₀, shp₀, cv₀, h⟩
+          · have h2 := h.symm.trans hev
             simp only [Option.some.injEq, reduceCtorEq] at h2
-            cases h2
-          · obtain ⟨c₀, du₀, ly₀, shp₀, cv₀, h⟩ := h
-            have h2 := h.symm.trans hev
-            simp only [Ev.allocFresh.injEq] at h2
+          · have h2 := h.symm.trans hev
+            simp only [Option.some.injEq, Ev.allocFresh.injEq] at h2
             obtain ⟨rfl, -, rfl, -, -, -, -, -, -, rfl, rfl, rfl⟩ := h2
             exact Or.inr ⟨cv₀, h⟩)
       (And.intro hnlt (And.intro hlo (And.intro hly (And.intro (hposw _ _ _ hly)
