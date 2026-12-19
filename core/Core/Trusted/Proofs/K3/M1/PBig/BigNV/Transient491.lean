@@ -50,7 +50,7 @@ theorem pBig_rows_fields {M : CodeModel} (hM : M.elaborate = elaborateText) {h :
     rw [hblindEq]
     exact Bool.false_ne_true
   have hfaults : (M.decl p_big).faults = none := pBig_declAt.2.2.2.2.2.2.2.2.2.1
-  have hrowsEq : M.rowsOf p_big = [304, 5, 10, 12, 15, 7, 3, 18] := by
+  have hrowsEq : M.rowsOf p_big = [304, 5, 10, 12, 15, 7, 3, 18, 23] := by
     simp only [CodeModel.rowsOf, pBig_text.2.1]
   have h5m : 5 ∈ M.rowsOf p_big := by
     rw [hrowsEq]

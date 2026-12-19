@@ -109,7 +109,7 @@ theorem pShare_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
 
 /-- The rows of `p_secret`: rows `7` and `3`. -/
 theorem pSecret_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    M.rowsOf p_secret = [7, 3, 18] := by
+    M.rowsOf p_secret = [7, 3, 18, 5, 12, 15] := by
   have hmac : ¬ ((∃ pc r k d pu, (M.code p_secret).instr pc = some (.mac r k d pu)) ∨
       (∃ pc k n pu al, (M.code p_secret).instr pc = some (.crypto k n pu al)) ∨
       (∃ pc k d, (M.code p_secret).instr pc = some (.wrap k d)) ∨
@@ -132,7 +132,7 @@ theorem pSecret_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
 
 /-- The rows of `p_blind`: the blind rows `5` and `15`, then `7` and `3`. -/
 theorem pBlind_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    M.rowsOf p_blind = [5, 15, 7, 3, 18] := by
+    M.rowsOf p_blind = [5, 15, 12, 7, 3, 18] := by
   have hmac : ¬ ((∃ pc r k d pu, (M.code p_blind).instr pc = some (.mac r k d pu)) ∨
       (∃ pc k n pu al, (M.code p_blind).instr pc = some (.crypto k n pu al)) ∨
       (∃ pc k d, (M.code p_blind).instr pc = some (.wrap k d)) ∨
@@ -185,10 +185,11 @@ theorem pBlind_rowsHold_faultfree {M : CodeModel} (hE : M.elaborate = elaborateT
     (hr : M.rowsHold p_blind h) : h.faults = false ∧ h.cpuFaults = false := by
   have h3 : 3 ∈ M.rowsOf p_blind := by
     rw [pBlind_rowsOf hE]
-    exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))
+    exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+      (List.mem_cons_of_mem _ List.mem_cons_self)))
   have h7 : 7 ∈ M.rowsOf p_blind := by
     rw [pBlind_rowsOf hE]
-    exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)
+    exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))
   exact ⟨rowsHold_faults_of_mem hr h3, rowsHold_cpuFaults_of_mem hr h7⟩
 
 /-- Holding the rows of `p_fault` forces no cpu faults (its row `3` is gone). -/

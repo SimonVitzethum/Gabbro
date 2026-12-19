@@ -109,19 +109,19 @@ theorem pShare_entry : ∀ c, (elaborateText p_share).entry c = 4 := by
   exact h
 
 /-- The head of `p_secret` supplies no entry declaration, so every context enters at `1`. -/
-theorem pSecret_entry : ∀ c, (elaborateText p_secret).entry c = 4 := by
+theorem pSecret_entry : ∀ c, (elaborateText p_secret).entry c = 7 := by
   intro c
   have h := entry_printTextOf_default pSecret_declPrintable pSecret_textOk pSecret_ne c
     (by rfl)
-  show (elaborateText (printTextOf pSecretD pSecretS)).entry c = 4
+  show (elaborateText (printTextOf pSecretD pSecretS)).entry c = 7
   exact h
 
 /-- The head of `p_blind` supplies no entry declaration, so every context enters at `2`. -/
-theorem pBlind_entry : ∀ c, (elaborateText p_blind).entry c = 7 := by
+theorem pBlind_entry : ∀ c, (elaborateText p_blind).entry c = 8 := by
   intro c
   have h := entry_printTextOf_default pBlind_declPrintable pBlind_textOk pBlind_ne c
     (by rfl)
-  show (elaborateText (printTextOf pBlindD pBlindS)).entry c = 7
+  show (elaborateText (printTextOf pBlindD pBlindS)).entry c = 8
   exact h
 
 /-- The instructions of `p_det`. -/
@@ -144,15 +144,15 @@ theorem pShare_instr : ∀ pc, (elaborateText p_share).instr pc =
 
 /-- The instructions of `p_secret`. -/
 theorem pSecret_instr : ∀ pc, (elaborateText p_secret).instr pc =
-    if pc = 4 then some (.send 0 0 0 0 false none)
-    else if pc = 5 then some (.jump 4) else none :=
+    if pc = 7 then some (.send 0 0 0 0 false none)
+    else if pc = 8 then some (.jump 7) else none :=
   f1_instr_formula pSecret_textOk pSecret_ne rfl rfl (by rfl)
     (by rfl)
 
 /-- The instructions of `p_blind`. -/
 theorem pBlind_instr : ∀ pc, (elaborateText p_blind).instr pc =
-    if pc = 7 then some (.send 0 0 1 1 false none)
-    else if pc = 8 then some (.jump 7) else none :=
+    if pc = 8 then some (.send 0 0 1 1 false none)
+    else if pc = 9 then some (.jump 8) else none :=
   f1_instr_formula pBlind_textOk pBlind_ne rfl rfl (by rfl) (by rfl)
 
 /-- The code of an F1 program under a model with the trusted elaboration is its
@@ -243,7 +243,7 @@ theorem pShare_rowsOf {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateText
   simp only [CodeModel.rowsOf, pShare_text.2.1]
 
 theorem pSecret_rowsOf {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateText q) :
-    M.rowsOf p_secret = [7, 3, 18] := by
+    M.rowsOf p_secret = [7, 3, 18, 5, 12, 15] := by
   simp only [CodeModel.rowsOf, pSecret_text.2.1]
 
 theorem pFault_rowsOf {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateText q) :
@@ -251,7 +251,7 @@ theorem pFault_rowsOf {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateText
   simp only [CodeModel.rowsOf, pFault_text.2.1]
 
 theorem pBlind_rowsOf {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateText q) :
-    M.rowsOf p_blind = [5, 15, 7, 3, 18] := by
+    M.rowsOf p_blind = [5, 15, 12, 7, 3, 18] := by
   simp only [CodeModel.rowsOf, pBlind_text.2.1]
 
 /-- Rows `7` and `3` of the fault-free F1 programs hold only of fault-free hardware. -/
@@ -265,7 +265,7 @@ theorem f1_rowsHold_faultfree {r : List Nat} {h : Hw}
 theorem f1_hw_witness (bf bb : Bool) : ∃ h, h.PlatformOk ∧ h.faults = bf ∧
     h.cpuFaults = false ∧ h.crashes = false ∧ h.blindHost = bb ∧
     (catalogue 5).holds h ∧ (catalogue 15).holds h ∧ (catalogue 7).holds h ∧
-    (catalogue 18).holds h := by
+    (catalogue 18).holds h ∧ (catalogue 12).holds h := by
   obtain ⟨h0, hh0⟩ := Hw.CryptoOk_erfuellbar
   set h : Hw := { h0 with
     pageWords := 512, dur := fun _ _ _ => 1, touch := fun _ _ _ => 0,
@@ -280,13 +280,14 @@ theorem f1_hw_witness (bf bb : Bool) : ∃ h, h.PlatformOk ∧ h.faults = bf ∧
     show tl.foldl (fun acc p => acc + p.2) 0 + x.2 ≤ (tl ++ [x]).foldl (fun acc p => acc + p.2) 0
     rw [List.foldl_append]
     exact Nat.le_refl _
-  refine ⟨h, hplat, rfl, rfl, rfl, rfl, ?_, rfl, rfl, rfl⟩
+  refine ⟨h, hplat, rfl, rfl, rfl, rfl, ?_, rfl, rfl, rfl, ?_⟩
   refine ⟨fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ => rfl, fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ => rfl, rfl⟩
+  rfl
 
 /-- Some hardware satisfies the rows of `p_det` (and faults and cpu faults are off). -/
 theorem pDet_rowsHold_witness {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateText q) :
     ∃ h, M.rowsHold p_det h ∧ h.faults = false ∧ h.cpuFaults = false := by
-  obtain ⟨h, hplat, hf, hcpu, -, hb, h5, h15, h7, h18⟩ := f1_hw_witness false false
+  obtain ⟨h, hplat, hf, hcpu, -, hb, h5, h15, h7, h18, h12⟩ := f1_hw_witness false false
   refine ⟨h, ⟨?_, hplat, ?_⟩, hf, hcpu⟩
   · intro i hi
     rw [pDet_rowsOf hE] at hi
@@ -300,7 +301,7 @@ theorem pDet_rowsHold_witness {M : CodeModel} (hE : ∀ q, M.elaborate q = elabo
 
 theorem pShare_rowsHold_witness {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateText q) :
     ∃ h, M.rowsHold p_share h ∧ h.faults = false ∧ h.cpuFaults = false := by
-  obtain ⟨h, hplat, hf, hcpu, -, hb, h5, h15, h7, h18⟩ := f1_hw_witness false false
+  obtain ⟨h, hplat, hf, hcpu, -, hb, h5, h15, h7, h18, h12⟩ := f1_hw_witness false false
   refine ⟨h, ⟨?_, hplat, ?_⟩, hf, hcpu⟩
   · intro i hi
     rw [pShare_rowsOf hE] at hi
@@ -314,22 +315,25 @@ theorem pShare_rowsHold_witness {M : CodeModel} (hE : ∀ q, M.elaborate q = ela
 
 theorem pSecret_rowsHold_witness {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateText q) :
     ∃ h, M.rowsHold p_secret h ∧ h.faults = false ∧ h.cpuFaults = false := by
-  obtain ⟨h, hplat, hf, hcpu, -, hb, h5, h15, h7, h18⟩ := f1_hw_witness false false
+  obtain ⟨h, hplat, hf, hcpu, -, hb, h5, h15, h7, h18, h12⟩ := f1_hw_witness false false
   refine ⟨h, ⟨?_, hplat, ?_⟩, hf, hcpu⟩
   · intro i hi
     rw [pSecret_rowsOf hE] at hi
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-    rcases hi with rfl | rfl | rfl
+    rcases hi with rfl | rfl | rfl | rfl | rfl | rfl
     · exact h7
     · show h.faults = false
       exact hf
     · exact h18
+    · exact h5
+    · exact h12
+    · exact h15
   · rw [hb, f1_blind_false_of_os_zero pSecret_text.2.2.1]
 
 /-- Some faulting hardware satisfies the rows of `p_fault` (row `7` only). -/
 theorem pFault_rowsHold_witness {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateText q) :
     ∃ h, M.rowsHold p_fault h ∧ h.faults = true ∧ h.cpuFaults = false := by
-  obtain ⟨h, hplat, hf, hcpu, -, hb, h5, h15, h7, h18⟩ := f1_hw_witness true false
+  obtain ⟨h, hplat, hf, hcpu, -, hb, h5, h15, h7, h18, h12⟩ := f1_hw_witness true false
   refine ⟨h, ⟨?_, hplat, ?_⟩, hf, hcpu⟩
   · intro i hi
     rw [pFault_rowsOf hE] at hi
@@ -342,14 +346,15 @@ theorem pFault_rowsHold_witness {M : CodeModel} (hE : ∀ q, M.elaborate q = ela
 /-- Some blind hardware satisfies the rows of `p_blind`. -/
 theorem pBlind_rowsHold_witness {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateText q) :
     ∃ h, M.rowsHold p_blind h ∧ h.faults = false ∧ h.cpuFaults = false := by
-  obtain ⟨h, hplat, hf, hcpu, -, hb, h5, h15, h7, h18⟩ := f1_hw_witness false true
+  obtain ⟨h, hplat, hf, hcpu, -, hb, h5, h15, h7, h18, h12⟩ := f1_hw_witness false true
   refine ⟨h, ⟨?_, hplat, ?_⟩, hf, hcpu⟩
   · intro i hi
     rw [pBlind_rowsOf hE] at hi
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-    rcases hi with rfl | rfl | rfl | rfl | rfl
+    rcases hi with rfl | rfl | rfl | rfl | rfl | rfl
     · exact h5
     · exact h15
+    · exact h12
     · exact h7
     · show h.faults = false
       exact hf

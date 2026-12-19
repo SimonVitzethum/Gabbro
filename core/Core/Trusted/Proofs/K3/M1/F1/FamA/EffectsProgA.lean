@@ -36,15 +36,15 @@ theorem pShare_siteOfAddr : ∀ pc, siteOfAddr p_share pc = if pc = 4 then some 
     (by simp only [p0Send]; exact lineSites_printStmt_send) lineSites_printStmt_jump
 
 /-- The site of each address of `p_secret`: address `4` alone, at site `0`. -/
-theorem pSecret_siteOfAddr : ∀ pc, siteOfAddr p_secret pc = if pc = 4 then some 0 else none :=
-  f1_siteOfAddr (ds := pSecretD) (ss0 := p0Send) (ss1 := .jump 4) (K := 4) pSecret_textOk
+theorem pSecret_siteOfAddr : ∀ pc, siteOfAddr p_secret pc = if pc = 7 then some 0 else none :=
+  f1_siteOfAddr (ds := pSecretD) (ss0 := p0Send) (ss1 := .jump 7) (K := 7) pSecret_textOk
     (by simp only [pSecretD, List.length_cons, List.length_nil]; omega) rfl
     (by simp only [p0Send]; exact lineSites_printStmt_send) lineSites_printStmt_jump
 
 /-- The site of each address of `p_blind`: address `7` alone, at site `0`. -/
-theorem pBlind_siteOfAddr : ∀ pc, siteOfAddr p_blind pc = if pc = 7 then some 0 else none :=
+theorem pBlind_siteOfAddr : ∀ pc, siteOfAddr p_blind pc = if pc = 8 then some 0 else none :=
   f1_siteOfAddr (ds := pBlindD) (ss0 := .send (.num 0) (.num 0) 1 1 false none)
-    (ss1 := .jump 7) (K := 7) pBlind_textOk
+    (ss1 := .jump 8) (K := 8) pBlind_textOk
     (by simp only [pBlindD, List.length_cons, List.length_nil]; omega) rfl
     lineSites_printStmt_send lineSites_printStmt_jump
 
@@ -140,7 +140,7 @@ theorem k3m1_p_fault_siteReached {M : CodeModel} (hE : ∀ q, M.elaborate q = el
       ∃ h, M.rowsHold p_fault h ∧
         SiteReached (M.step p_fault h) (M.init p_fault) (M.siteOf p_fault) (deviceCtx p_fault) s := by
   have hwit : ∃ h, M.rowsHold p_fault h ∧ h.faults = false ∧ h.cpuFaults = false := by
-    obtain ⟨h, hplat, hf, hcpu, -, hb, h5, h15, h7, h18⟩ := f1_hw_witness false false
+    obtain ⟨h, hplat, hf, hcpu, -, hb, h5, h15, h7, h18, -⟩ := f1_hw_witness false false
     refine ⟨h, ⟨?_, hplat, ?_⟩, hf, hcpu⟩
     · intro i hi
       rw [pFault_rowsOf hE] at hi
@@ -298,15 +298,15 @@ theorem k3m1_nv_secret {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateTex
         afterOutside (M.code p_secret) (.recv 0 ⟨0, 1, 1⟩) (M.init p_secret).ctl,
         (M.init p_secret).uarch, (M.init p_secret).timeline⟩ :=
     CStep.env ⟨hstarted, hlabel, hpayload⟩
-  have hinv1 : F1Inv (M.decl p_secret) 4
+  have hinv1 : F1Inv (M.decl p_secret) 7
       ⟨(Step.recv 0 ⟨0, 1, 1⟩).apply (M.init p_secret).ref,
         afterOutside (M.code p_secret) (.recv 0 ⟨0, 1, 1⟩) (M.init p_secret).ctl,
         (M.init p_secret).uarch, (M.init p_secret).timeline⟩ :=
     (cstep_f1_class hF.cases hF.entry hF.outside hc hu0 hstep1).1
   have hpc1 : ((afterOutside (M.code p_secret) (.recv 0 ⟨0, 1, 1⟩)
-      (M.init p_secret).ctl) 0).pc = 4 := by
-    show ((M.init p_secret).ctl 0).pc = 4
-    show (Ctl.init (M.code p_secret) 0).pc = 4
+      (M.init p_secret).ctl) 0).pc = 7 := by
+    show ((M.init p_secret).ctl 0).pc = 7
+    show (Ctl.init (M.code p_secret) 0).pc = 7
     simp only [Ctl.init, hF.entry]
   obtain ⟨d, cell, w, v2, hstep2, -, -⟩ := f1_send_step hF hc hinv1 hpc1
   refine ⟨p_secret, h, 0,

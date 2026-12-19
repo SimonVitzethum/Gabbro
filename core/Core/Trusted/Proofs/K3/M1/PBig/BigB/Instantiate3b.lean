@@ -282,7 +282,7 @@ theorem pBigFacts_of_elaborate {M : CodeModel} (hM : M.elaborate = elaborateText
     rw [hblindEq]
     exact Bool.false_ne_true
   have hfault : (M.decl p_big).faults = none := hf
-  have hrowsEq : M.rowsOf p_big = [304, 5, 10, 12, 15, 7, 3, 18] := by
+  have hrowsEq : M.rowsOf p_big = [304, 5, 10, 12, 15, 7, 3, 18, 23] := by
     simp only [CodeModel.rowsOf, pBig_text.2.1]
   have h3m : 3 ∈ M.rowsOf p_big := by
     rw [hrowsEq]
