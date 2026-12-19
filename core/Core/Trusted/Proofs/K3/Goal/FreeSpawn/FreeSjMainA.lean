@@ -67,7 +67,7 @@ theorem k3m1_spawnjoin_aGuaranteesFree {M : CodeModel} (hE : M.elaborate = elabo
     obtain ⟨-, hev, -⟩ := cstep_sj_class_free hf hc hu hstep
     obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, hlocks, htickets, hheld, -⟩ := hu.1
     rcases hev with (⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -, -⟩ |
-      ⟨d, cell, w, rfl, -, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ |
+      ⟨d, cell, w, rfl, -, -⟩ | ⟨d, cell, w, shp, rfl, -⟩ | ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ |
       ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩) <;>
       simp only [CEv.emit, Option.toList_some, Option.toList_none, List.cons_append,
         List.nil_append] at hk
@@ -133,7 +133,7 @@ theorem k3m1_spawnjoin_aGuaranteesFree {M : CodeModel} (hE : M.elaborate = elabo
     intro u hu e v hstep k st hk
     obtain ⟨-, hev, -⟩ := cstep_sj_class_free hf hc hu hstep
     rcases hev with (⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -, hst1⟩ |
-      ⟨d, cell, w, rfl, -, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ |
+      ⟨d, cell, w, rfl, -, -⟩ | ⟨d, cell, w, shp, rfl, -⟩ | ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ |
       ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩) <;>
       simp only [CEv.emit, Option.toList_some, Option.toList_none, List.cons_append,
         List.nil_append] at hk
@@ -187,7 +187,7 @@ theorem k3m1_spawnjoin_aGuaranteesFree {M : CodeModel} (hE : M.elaborate = elabo
     intro u hu e v hstep k st hk
     obtain ⟨-, hev, -⟩ := cstep_sj_class_free hf hc hu hstep
     rcases hev with (⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -, -⟩ |
-      ⟨d, cell, w, rfl, -, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ |
+      ⟨d, cell, w, rfl, -, -⟩ | ⟨d, cell, w, shp, rfl, -⟩ | ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ |
       ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩) <;>
       simp only [CEv.emit, Option.toList_some, Option.toList_none, List.cons_append,
         List.nil_append] at hk
@@ -243,7 +243,7 @@ theorem k3m1_spawnjoin_aGuaranteesFree {M : CodeModel} (hE : M.elaborate = elabo
     obtain ⟨-, hev, -⟩ := cstep_sj_class_free hf hc hu hstep
     obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hheld, -⟩ := hu.1
     rcases hev with (⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -, -⟩ |
-      ⟨d, cell, w, rfl, -, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ |
+      ⟨d, cell, w, rfl, -, -⟩ | ⟨d, cell, w, shp, rfl, -⟩ | ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ |
       ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩) <;>
       simp only [CEv.emit, Option.toList_some, Option.toList_none, List.cons_append,
         List.nil_append] at hk

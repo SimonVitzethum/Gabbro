@@ -142,20 +142,20 @@ theorem domainAt_of_eqv {x x' : Execution} (heqv : ExecEqv x x')
   have hpoeq := heqv.2.2.2.2.1
   have hi' : i < x'.size := by rw [← hsize]; exact hi
   intro h
-  rcases h with ⟨s, hs1, hs2, hs3, hs4⟩ | ⟨hsw, hstart⟩
+  rcases h with ⟨s, _shp, hs1, hs2, hs3, hs4⟩ | ⟨hsw, hstart⟩
   · have hslt : s < x.size := by
       have hsi := hpo s i hs1
       omega
     refine Or.inl ⟨s, (hpoeq s i hslt hi).mp hs1, by rw [← hev s]; exact hs2, ?_, ?_⟩
     · intro hcb
       exact hs3 ((crashBetween_agree heqv hpo hpo' hhand hhand' hslt hi).mpr hcb)
-    · intro t d' ht1 ht2 ht3
+    · intro t d' _shp ht1 ht2 ht3
       have hti : t < i := hpo' t i ht2
       have htlt : t < x.size := by omega
       exact hs4 t d' ((hpoeq s t hslt htlt).mpr ht1) ((hpoeq t i htlt hi).mpr ht2)
         (by rw [hev t]; exact ht3)
   · refine Or.inr ⟨?_, ?_⟩
-    · intro s d' hsPo hsEv
+    · intro s d' shp hsPo hsEv
       have hslt : s < x.size := lt_trans (hpo' s i hsPo) hi
       have hsx : x.event s = some (.switchDomain c d' shp) := (hev s).trans hsEv
       have hcb := hsw s d' ((hpoeq s i hslt hi).mpr hsPo) hsx
