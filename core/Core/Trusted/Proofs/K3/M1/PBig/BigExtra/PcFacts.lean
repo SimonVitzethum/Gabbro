@@ -135,18 +135,18 @@ theorem pBig_succPc_ge_143 {M : CodeModel} (hM : M.elaborate = elaborateText) {h
     rcases outsideStep_pBig_class hf hu.started hu.devPending houtStep with
       (⟨c, m, rfl, hc0, -, -⟩ | rfl | ⟨l, rfl⟩)
     · subst hc0
-      change pBigBase + 143 ≤ (u.ctl 0).pc at hge
+      have hvv : (v.ctl 0).pc = (u.ctl 0).pc := rfl
       omega
-    · simp only [afterOutside, Ctl.init] at hge
+    · have hvv : (v.ctl 0).pc = (M.code p_big).entry 0 := rfl
       have hentry : (M.code p_big).entry 0 = pBigBase := pBig_entry hM 0
       omega
-    · change pBigBase + 143 ≤ (u.ctl 0).pc at hge
+    · have hvv : (v.ctl 0).pc = (u.ctl 0).pc := rfl
       omega
   | spec hfin hout hstarted hended hpcEq hwin htrans =>
-    change pBigBase + 143 ≤ (u.ctl 0).pc at hge
+    have hvv : (v.ctl 0).pc = (u.ctl 0).pc := rfl
     omega
   | noise htouches =>
-    change pBigBase + 143 ≤ (u.ctl 0).pc at hge
+    have hvv : (v.ctl 0).pc = (u.ctl 0).pc := rfl
     omega
   | glitch hfin hcpu hout hstarted hended =>
     rw [hc] at hcpu
