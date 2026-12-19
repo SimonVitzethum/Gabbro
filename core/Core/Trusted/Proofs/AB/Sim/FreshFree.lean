@@ -482,14 +482,14 @@ theorem keepsIn_last_iff_keeps {s : State} {pre : List Ev} {dur : Option (Nat ×
       have hkin' : allocAt b (pre ++ [e])[pre.length]? &&
           decide (allocExtent (pre ++ [e])[pre.length]? = some n) &&
           keyFlowsInto (lastKeyAt (pre ++ [e]) b pre.length) (allocKey (pre ++ [e])[pre.length]?) = true := hkin
-      have h1 : allocAt b (pre ++ [e])[pre.length]? = true := (Iff.mp Bool.and_eq_true hkin').1
-      have h2 : decide (allocExtent (pre ++ [e])[pre.length]? = some n) = true := (Iff.mp Bool.and_eq_true (Iff.mp Bool.and_eq_true hkin').2).1
+      have h1 : allocAt b (pre ++ [e])[pre.length]? = true := (Eq.mp Bool.and_eq_true hkin').1
+      have h2 : decide (allocExtent (pre ++ [e])[pre.length]? = some n) = true := (Eq.mp Bool.and_eq_true (Eq.mp Bool.and_eq_true hkin').2).1
       have h3 : keyFlowsInto (lastKeyAt (pre ++ [e]) b pre.length) (allocKey (pre ++ [e])[pre.length]?) = true :=
-        (Iff.mp Bool.and_eq_true (Iff.mp Bool.and_eq_true hkin').2).2
+        (Eq.mp Bool.and_eq_true (Eq.mp Bool.and_eq_true hkin').2).2
       rw [hallocAt] at h1
       have hb : base = b := decide_eq_true_iff.mp h1
       rw [hallocExtent] at h2
-      have hn : size = n := Option.some.inj h2
+      have hn : size = n := Option.some.inj (decide_eq_true_iff.mp h2)
       subst hb
       subst hn
       rw [hlast, hallocKey] at h3
@@ -500,15 +500,17 @@ theorem keepsIn_last_iff_keeps {s : State} {pre : List Ev} {dur : Option (Nat ×
           simp [keyFlowsInto] at h3
         · obtain ⟨t, ht⟩ := Option.ne_none_iff_exists.mp hl
           obtain ⟨l', o', k'⟩ := t
-          refine ⟨l', o', k', ht, ?_, ?_, ?_⟩ <;> simp [keyFlowsInto, Bool.and_eq_true, decide_eq_true_eq, ht] at h3 ⊢ <;> tauto
+          refine ⟨l', o', k', ht.symm, ?_, ?_, ?_⟩ <;> simp [keyFlowsInto, Bool.and_eq_true, decide_eq_true_eq, ← ht] at h3 ⊢ <;> tauto
       obtain ⟨l', o', k', hl', hfl, how2, hkind2⟩ := hlk
       have hcells : ∃ cell, s.cells base = some cell ∧ cellKey cell = (l', o', k') := by
         have h := hvis.labels base
         rw [hl'] at h
-        obtain ⟨cell, hcell, hkey⟩ := Option.map_eq_some_iff.mp h.symm
-        exact ⟨cell, hcell, hkey.symm⟩
+        obtain ⟨cell, hcell, hkey⟩ := Option.map_eq_some_iff.mp h
+        exact ⟨cell, hcell, hkey⟩
       obtain ⟨cell, hcell, hkey⟩ := hcells
-      have hcell1 : cell.label = l' ∧ cell.owner = o' ∧ toCellKind cell.kind cell.exec = k' := hkey
+      have hcell1 : cell.label = l' ∧ cell.owner = o' ∧ toCellKind cell.kind cell.exec = k' := by
+        simp only [Prod.mk.injEq] at hkey
+        exact hkey
       have hkindParts : cell.kind = kindOf kind ∧ (kindOf kind = .data → cell.exec = exec) := by
         have hk2 : toCellKind cell.kind cell.exec = (cellKindOf kind).withExec exec := hcell1.2.2.trans hkind2
         obtain ⟨szc, ownc, genc, labc, kindc, purpc, stc, layc, execc⟩ := cell
