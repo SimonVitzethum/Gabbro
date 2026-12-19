@@ -271,7 +271,7 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
   -- Row 18 is not vacuous either: a text without it is refused, and the row itself is satisfiable
   -- together with `PlatformOk` (which does not mention the field).
   (∃ p, ¬ M.accepts p ∧ 18 ∉ rowsOfText p) ∧
-  (∃ h, h.PlatformOk ∧ h.imageIntact = true) ∧
+  (∃ h : Hw, h.PlatformOk ∧ h.imageIntact = true) ∧
   -- The secret, confinement and crypto row conjuncts are not vacuous: a text holding a secret without
   -- row 12, a text declaring an outside party without its confinement row, and a text with a keyed
   -- operation but without row 23 are each refused.
