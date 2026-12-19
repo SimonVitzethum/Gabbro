@@ -95,8 +95,8 @@ theorem reading_joinEnded {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : 
     · exact hp
     · exact (ho : False).elim
     · cases hTk
-  obtain ⟨k, hkj, hrk, hnc⟩ := ended_origin dom run c' j (Nat.le_of_lt hjl) hend
-  refine ⟨k, ?_, hkj, fun m h1 h2 hm => ?_⟩
+  obtain ⟨k, shp, hkj, hrk, hnc⟩ := ended_origin dom run c' j (Nat.le_of_lt hjl) hend
+  refine ⟨k, shp, ?_, hkj, fun m h1 h2 hm => ?_⟩
   · rcases hrk with hrk | ⟨c₀, hrk⟩
     · exact Or.inl (reading_at_step (s₀ := State.empty dom dR) hrk)
     · exact Or.inr ⟨c₀, _, reading_at_step (s₀ := State.empty dom dR) hrk⟩
