@@ -80,6 +80,7 @@ theorem p0_sizes : (lineForms p0).map (LineForm.size (namedRegs p0) (tempBase p0
     (p0D.map fun _ => 1) ++ [1, 1] := by
   simp only [p0_lineForms, p0Stmts, List.map_append, List.map_map, Function.comp_apply,
     LineForm.size, List.map_cons, List.map_nil]
+  congr 1
 
 /-- The address of every line of `p0` is the line itself. -/
 theorem p0_addrOfText : ∀ l, addrOfText p0 l = l :=
@@ -228,7 +229,7 @@ theorem p0_declsWellFormed : DeclsWellFormed p0 := by
         reduceCtorEq, DeclLine.row.injEq, exists_false, false_and, and_false, not_false_eq_true,
         List.filterMap_cons, List.filterMap_nil, DeclLine.key, Option.toList_some, List.append_nil,
         List.nodup_cons, List.nodup_nil, and_true] <;>
-      (try (repeat' (rcases ‹_ ∨ _› with rfl | rfl))) <;>
+      (repeat' (rcases ‹_ ∨ _› with rfl | rfl)) <;>
       (try omega) <;> (try contradiction) <;> (try rfl))
 
 /-- A jump line reads when its target reaches an instruction (stated over variables, so the decision
@@ -264,7 +265,9 @@ theorem p0_lineReads : ∀ i f, (lineForms p0)[i]? = some f → i < headerLen p0
       intro n hn
       rw [p0_sizes] at hn
       simp only [List.mem_append, List.mem_map] at hn
-      rcases hn with ⟨a, -, rfl⟩ | rfl | rfl
+      rcases hn with ⟨a, -, ha⟩ | rfl | rfl
+      · simp only [] at ha
+        omega
     have haddr := addrIn_ones hones p0D.length
     have hnot : ¬ (p0D.length < p0D.length) := by omega
     have hlt2 : p0D.length < p0D.length + p0Stmts.length := by
@@ -290,7 +293,9 @@ theorem p0_lineReads : ∀ i f, (lineForms p0)[i]? = some f → i < headerLen p0
       intro n hn
       rw [p0_sizes] at hn
       simp only [List.mem_append, List.mem_map] at hn
-      rcases hn with ⟨a, -, rfl⟩ | rfl | rfl
+      rcases hn with ⟨a, -, ha⟩ | rfl | rfl
+      · simp only [] at ha
+        omega
     have haddr := addrIn_ones hones p0D.length
     have hnot : ¬ (p0D.length < p0D.length) := by omega
     have hlt2 : p0D.length < p0D.length + p0Stmts.length := by
