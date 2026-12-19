@@ -119,7 +119,7 @@ theorem pBig_step_eventR {M : CodeModel} (hM : M.elaborate = elaborateText) {h :
             List.flatMap_nil, List.append_nil, List.length_append]
         omega
     · obtain ⟨k', rfl⟩ : ∃ k', k = (CEv.emit e).length + k' := ⟨k - (CEv.emit e).length, by omega⟩
-      have hk' : (emitted CEv.emit _)[k']? = some st := by
+      have hk' : (emitted CEv.emit esA)[k']? = some st := by
         have hk2 : (CEv.emit e ++ emitted CEv.emit esA)[(CEv.emit e).length + k']? = some st := by
           simpa only [emitted, List.flatMap_cons] using hk
         rwa [List.getElem?_append_right (by omega)] at hk2
@@ -129,15 +129,15 @@ theorem pBig_step_eventR {M : CodeModel} (hM : M.elaborate = elaborateText) {h :
         exact he'
       · simp only [List.take_succ_cons]
         exact ReachesBy.cons e hstep h1
-      · have hlen : (emitted CEv.emit (List.take (t + 1) (e :: _))).length =
+      · have hlen : (emitted CEv.emit (List.take (t + 1) (e :: esA))).length =
             (CEv.emit e).length + (emitted CEv.emit (List.take t _)).length := by
           simp only [List.take_succ_cons, emitted, List.flatMap_cons, List.length_append]
         omega
-      · have hlen : (emitted CEv.emit (List.take (t + 1 + 1) (e :: _))).length =
+      · have hlen : (emitted CEv.emit (List.take (t + 1 + 1) (e :: esA))).length =
             (CEv.emit e).length + (emitted CEv.emit (List.take (t + 1) _)).length := by
           simp only [List.take_succ_cons, emitted, List.flatMap_cons, List.length_append]
         omega
-      · have hlen : (emitted CEv.emit (List.take (t + 1) (e :: _))).length =
+      · have hlen : (emitted CEv.emit (List.take (t + 1) (e :: esA))).length =
             (CEv.emit e).length + (emitted CEv.emit (List.take t _)).length := by
           simp only [List.take_succ_cons, emitted, List.flatMap_cons, List.length_append]
         omega
