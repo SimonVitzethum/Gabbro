@@ -264,15 +264,15 @@ theorem value_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
         rcases Nat.lt_trichotomy w w' with hlt2 | heq2 | hgt2
         · exact ((hmax.1 w' h' e' hlt2 hlt' hev' hwr') hloc').elim
         · exact heq2
-        · exact (hmax' w hh e hgt2 hlt hew hloc hkw).elim
+        · exact (hmax' w hh e hgt2 hlt hkw hloc hval).elim
       subst hweq
-      rw [hev'] at hew
-      cases hew
+      rw [hev'] at hkw
+      cases hkw
       show (((State.empty dom dR).after (run.take u)).devPending.find?
         (fun p => p.2.2.loc = l')).elim (((State.empty dom dR).after (run.take u)).word l')
         (fun p => p.2.2.value) = v
       rw [hp0]
-      exact hval'.symm.trans hval
+      exact hval'.symm.trans hew
     | _ => cases he'
   · cases r with
     | fault l' v' => injection he' with _ h2; exact h2.symm
@@ -503,10 +503,11 @@ theorem agree_erasesOrdered {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
     obtain ⟨c2, v2, E2, hrw, hh2, hl2, hc2, hk2, ho2⟩ := run_devWrite_of hev'
     have hlatest' : ∀ k, w < k → k < i → ∀ c v e, run[k]? = some (.devWrite c v e) → e.loc ≠ l := by
       intro k hk1 hk2 c v e hk3
+      have hklen : k < run.length := (List.getElem?_eq_some_iff.mp hk3).1
       have hms := allSteps_at hR.guar.memorySafe (List.getElem?_eq_some_iff.mp hk3).1
       rw [show run[k] = .devWrite c v e from
         Option.some.inj ((List.getElem?_eq_getElem (List.getElem?_eq_some_iff.mp hk3).1).symm.trans hk3)] at hms
-      exact hlatest k (toHandle v) e hk1 hk2 (ev_of_run hk3) (by rw [hms.1])
+      exact hlatest k (toHandle v) e hk1 hk2 (ev_of_run hk3) (by rw [hms.1]; rfl)
     have hpend : ((State.empty dom dR).after (run.take i)).devPending.find?
         (fun p => p.2.2.loc = l) = some (c2, v2, E2) :=
       devPending_find_of_devWrite hrw (hl2.symm.trans hloc') hwlt
