@@ -111,7 +111,7 @@ theorem sessFacts_p_sessA {M : CodeModel} (hE : M.elaborate = elaborateText) :
     hproto, hreach, hshare, hbudget, hmem, hhold, hconst, hrecover, hrelease, hswitches,
     hdeviceDecl, -, hdomains, -⟩ := pSessA_declSess
   have hcode := pSessA_code_eq hE
-  refine ⟨hcode, pSessA_entry hE, ?_, ?_, ?_, ?_, ?_, fun pc i hi => pSessA_instr_cases hE hi,
+  refine ⟨hcode, pSessA_entry hE, ?_, ?_, ?_, ?_, ?_, ?_, fun pc i hi => pSessA_instr_cases hE hi,
     ?_, ?_, hout, hqlab, hproto, hreach, hbudget, hmem, hhold, hrecover, hconst, hdet, hf,
     hrand, hends, hterm, hexp, hpriv, hguess, hshare, hclear, hlevel, hrelease, hswitches,
     hdeviceDecl, hdomains, pSessA_text.2.2.2.2⟩
@@ -120,14 +120,15 @@ theorem sessFacts_p_sessA {M : CodeModel} (hE : M.elaborate = elaborateText) :
   · rw [pSessA_instr hE]; rfl
   · rw [pSessA_instr hE]; rfl
   · rw [pSessA_instr hE]; rfl
+  · rw [pSessA_instr hE]; rfl
   · intro pc hpc
     rw [pSessA_instr hE]
     simp only [show ¬ (pc = 4) by omega, show ¬ (pc = 5) by omega, show ¬ (pc = 6) by omega,
-      show ¬ (pc = 7) by omega, show ¬ (pc = 8) by omega, ↓reduceIte]
+      show ¬ (pc = 7) by omega, show ¬ (pc = 8) by omega, show ¬ (pc = 9) by omega, ↓reduceIte]
   · intro pc hpc
     rw [pSessA_instr hE]
     simp only [show ¬ (pc = 4) by omega, show ¬ (pc = 5) by omega, show ¬ (pc = 6) by omega,
-      show ¬ (pc = 7) by omega, show ¬ (pc = 8) by omega, ↓reduceIte]
+      show ¬ (pc = 7) by omega, show ¬ (pc = 8) by omega, show ¬ (pc = 9) by omega, ↓reduceIte]
 
 /-- The `SessFacts` of `p_sessB` under an `elaborateText` model. -/
 theorem sessFacts_p_sessB {M : CodeModel} (hE : M.elaborate = elaborateText) :
@@ -136,7 +137,7 @@ theorem sessFacts_p_sessB {M : CodeModel} (hE : M.elaborate = elaborateText) :
     hproto, hreach, hshare, hbudget, hmem, hhold, hconst, hrecover, hrelease, hswitches,
     hdeviceDecl, -, hdomains, -⟩ := pSessB_declSess
   have hcode := pSessB_code_eq hE
-  refine ⟨hcode, pSessB_entry hE, ?_, ?_, ?_, ?_, ?_, fun pc i hi => pSessB_instr_cases hE hi,
+  refine ⟨hcode, pSessB_entry hE, ?_, ?_, ?_, ?_, ?_, ?_, fun pc i hi => pSessB_instr_cases hE hi,
     ?_, ?_, hout, hqlab, hproto, hreach, hbudget, hmem, hhold, hrecover, hconst, hdet, hf,
     hrand, hends, hterm, hexp, hpriv, hguess, hshare, hclear, hlevel, hrelease, hswitches,
     hdeviceDecl, hdomains, pSessB_text.2.2.2.2⟩
@@ -145,13 +146,14 @@ theorem sessFacts_p_sessB {M : CodeModel} (hE : M.elaborate = elaborateText) :
   · rw [pSessB_instr hE]; rfl
   · rw [pSessB_instr hE]; rfl
   · rw [pSessB_instr hE]; rfl
+  · rw [pSessB_instr hE]; rfl
   · intro pc hpc
     rw [pSessB_instr hE]
     simp only [show ¬ (pc = 4) by omega, show ¬ (pc = 5) by omega, show ¬ (pc = 6) by omega,
-      show ¬ (pc = 7) by omega, show ¬ (pc = 8) by omega, ↓reduceIte]
+      show ¬ (pc = 7) by omega, show ¬ (pc = 8) by omega, show ¬ (pc = 9) by omega, ↓reduceIte]
   · intro pc hpc
     rw [pSessB_instr hE]
     simp only [show ¬ (pc = 4) by omega, show ¬ (pc = 5) by omega, show ¬ (pc = 6) by omega,
-      show ¬ (pc = 7) by omega, show ¬ (pc = 8) by omega, ↓reduceIte]
+      show ¬ (pc = 7) by omega, show ¬ (pc = 8) by omega, show ¬ (pc = 9) by omega, ↓reduceIte]
 
 end Gabbro.Core.Goal.M1.Session
