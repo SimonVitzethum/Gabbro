@@ -121,7 +121,7 @@ theorem viewOf_alloc_isSome (decl : Decl) (ch : Choice) :
            · show (allocBase (if decl.random m.qid ≠ [] ∨ (decl.privacy m.qid).isSome then
                  some (.env (.recv c { m with payload := 0 })) else some (.env (.recv c m)))).isSome =
                (allocBase (some (.env (.recv c m)))).isSome
-              rw [if_neg hcond])
+             rw [if_neg hcond])
     | spec c pc n cell w sc => rfl
     | noise cell w => rfl
     | glitch c pc r' v cap => rfl
