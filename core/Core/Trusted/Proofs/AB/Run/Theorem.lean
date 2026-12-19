@@ -165,7 +165,7 @@ theorem cstep_bounds {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {e : Opt
           cases hfind : u.ref.devPending.find? (fun p => p.2.loc = ll) with
           | none => exact hword x
           | some p =>
-            exact hpend p (List.find?_mem hfind)
+            exact hpend p (List.find?_eq_some_iff.mp hfind).1
         · simp only [Step.apply, if_neg hxx]
           exact hword x
       · simp only [Step.apply, List.mem_filter] at hp
@@ -208,23 +208,29 @@ theorem cstep_bounds {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {e : Opt
         fun p hp => by
         simp only [Step.apply] at hp
         exact hpend p hp⟩
-  | glitch _ hcpu _ _ _ =>
+  | glitch hfin hcpu hout hstart hend =>
     rename_i c0 r0 v0 cap0
     refine ⟨fun c' q => by
       have hq := hreg c' q
+      have hq0 := hreg c0 q
       by_cases hcc : c' = c0
-      · simp only [Ctl.set, upd, if_pos hcc]
-        split <;> omega
-      · simp only [upd, if_neg hcc]
+      · simp only [upd, if_pos hcc]
+        show upd (u.ctl c0).reg r0 (v0 % 2 ^ 64) q < 2 ^ 64
+        rcases upd_cases _ _ _ q with h | h <;> rw [h] <;> omega
+      · unfold upd
+        rw [if_neg hcc]
         exact hq, fun x => hword x, fun x => hdurable x, hpend⟩
-  | undSet _ hno _ _ _ _ _ _ =>
+  | undSet hfin hno hout hstart hend hv hn hreg' =>
     rename_i c0 r0 v0 cap0 npc0
     refine ⟨fun c' q => by
       have hq := hreg c' q
+      have hq0 := hreg c0 q
       by_cases hcc : c' = c0
-      · simp only [Ctl.set, upd, if_pos hcc]
-        split <;> omega
-      · simp only [upd, if_neg hcc]
+      · simp only [upd, if_pos hcc]
+        show upd (u.ctl c0).reg r0 (v0 % 2 ^ 64) q < 2 ^ 64
+        rcases upd_cases _ _ _ q with h | h <;> rw [h] <;> omega
+      · unfold upd
+        rw [if_neg hcc]
         exact hq, fun x => hword x, fun x => hdurable x, hpend⟩
   | restore =>
     exact absurd (by simp [CEv.emit]) (hres _)
