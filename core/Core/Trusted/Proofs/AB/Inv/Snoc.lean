@@ -120,64 +120,55 @@ theorem drainedAt_snoc {evs : List Ev} {e : Ev} {u : Nat} (hu : u < evs.length) 
     | drainDev l' =>
       dsimp only
       congr 1
-      have hpoint : ∀ w, w < u →
-          (match (evs ++ [e])[w]? with
-           | some (.devWrite _ ee) => ee.kind.writes && decide (ee.loc = l) &&
-               ((List.range u).all fun w' => match (evs ++ [e])[w']? with
-                 | some (.devWrite _ ee') =>
-                     !(decide (w < w') && ee'.kind.writes && decide (ee'.loc = l))
-                 | _ => true) &&
-               ((List.range u).all fun k => !(decide (w < k) && consumesAt (evs ++ [e]) l k))
-           | _ => false) =
-          (match evs[w]? with
-           | some (.devWrite _ ee) => ee.kind.writes && decide (ee.loc = l) &&
-               ((List.range u).all fun w' => match evs[w']? with
-                 | some (.devWrite _ ee') =>
-                     !(decide (w < w') && ee'.kind.writes && decide (ee'.loc = l))
-                 | _ => true) &&
-               ((List.range u).all fun k => !(decide (w < k) && consumesAt evs l k))
-           | _ => false) := by
-        intro w hw
-        rw [get_snoc_lt (hw.trans hu)]
-        cases hev : evs[w]? with
-        | none => rfl
-        | some x =>
-          cases x with
-          | devWrite hh ee =>
-            dsimp only
-            refine congrArg₂ _ ?_ ?_
-            · refine congrArg₂ _ rfl ?_
-              apply Bool.eq_iff_iff.mpr
-              simp only [List.all_eq_true, List.mem_range]
-              constructor
-              · intro h w' hw'
-                have h2 := h w' hw'
-                rw [get_snoc_lt (hw'.trans hu)] at h2
-                exact h2
-              · intro h w' hw'
-                rw [get_snoc_lt (hw'.trans hu)]
-                exact h w' hw'
-            · apply Bool.eq_iff_iff.mpr
-              simp only [List.all_eq_true, List.mem_range]
-              constructor
-              · intro h k hk
-                have h2 := h k hk
-                unfold consumesAt at h2 ⊢
-                rw [get_snoc_lt (hk.trans hu)] at h2
-                exact h2
-              · intro h k hk
-                have h2 := h k hk
-                unfold consumesAt at h2 ⊢
-                rw [get_snoc_lt (hk.trans hu)]
-                exact h2
-          | _ => rfl
       apply Bool.eq_iff_iff.mpr
       simp only [List.any_eq_true, List.mem_range]
       constructor
       · rintro ⟨w, hw, h⟩
-        exact ⟨w, hw, by simp only [← hpoint w hw]; exact h⟩
+        refine ⟨w, hw, ?_⟩
+        rw [get_snoc_lt (hw.trans hu)] at h
+        cases hev : evs[w]? with
+        | none => exact h
+        | some x =>
+          cases x with
+          | devWrite hh ee =>
+            dsimp only at h ⊢
+            simp only [Bool.and_eq_true] at h ⊢
+            obtain ⟨⟨-, h1⟩, h2⟩ := h
+            refine ⟨⟨h.1.1, ?_⟩, ?_⟩
+            · simp only [List.all_eq_true, List.mem_range] at h1 ⊢
+              intro x hx
+              have h2 := h1 x hx
+              rw [get_snoc_lt (hx.trans hu)] at h2
+              exact h2
+            · simp only [List.all_eq_true, List.mem_range] at h2 ⊢
+              intro k hk
+              have h3 := h2 k hk
+              unfold consumesAt at h3 ⊢
+              rw [get_snoc_lt (hk.trans hu)] at h3
+              exact h3
+          | _ => exact h
       · rintro ⟨w, hw, h⟩
-        exact ⟨w, hw, by simp only [hpoint w hw]; exact h⟩
+        refine ⟨w, hw, ?_⟩
+        rw [get_snoc_lt (hw.trans hu)]
+        cases hev : evs[w]? with
+        | none => exact h
+        | some x =>
+          cases x with
+          | devWrite hh ee =>
+            dsimp only at h ⊢
+            simp only [Bool.and_eq_true] at h ⊢
+            obtain ⟨⟨-, h1⟩, h2⟩ := h
+            refine ⟨⟨h.1.1, ?_⟩, ?_⟩
+            · simp only [List.all_eq_true, List.mem_range] at h1 ⊢
+              intro x hx
+              rw [get_snoc_lt (hx.trans hu)]
+              exact h1 x hx
+            · simp only [List.all_eq_true, List.mem_range] at h2 ⊢
+              intro k hk
+              unfold consumesAt at h2 ⊢
+              rw [get_snoc_lt (hk.trans hu)]
+              exact h2 k hk
+          | _ => exact h
     | _ => rfl
 
 theorem effIn_snoc {dur : Option (Nat × Nat)} {evs : List Ev} {e : Ev} (hcov : CovInv evs) {u : Nat}
