@@ -188,7 +188,7 @@ theorem simInv_final {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain
 
 theorem exec_not_endCtx {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List (Ctx × Nat)} {i : Instr} {r : Step} {l' : Ctl}
     (hx : Exec hw s c l d tl i (some r) l') (hstop : i ≠ .stop) : ∀ c' shp, r ≠ .endCtx c' shp := by
-  cases hx <;> first | exact absurd rfl hstop | (intro c' h; cases h)
+  cases hx <;> first | exact absurd rfl hstop | (intro c' shp h; cases h)
 
 theorem exec_not_crash {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List (Ctx × Nat)} {i : Instr} {r : Step} {l' : Ctl}
     (hx : Exec hw s c l d tl i (some r) l') : r ≠ .crash := by
