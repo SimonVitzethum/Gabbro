@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.ResidWrap
 public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.PcPersist
+import Mathlib.Tactic.IntervalCases
 
 @[expose] public section
 
@@ -34,24 +35,25 @@ theorem pBig_pc35_of_step {M : CodeModel} (hM : M.elaborate = elaborateText) {h 
   | act hfin hout hstarted hended hinstr hexec =>
     have hc0 := pBig_ctx_eq_zero hu_b.inv hstarted
     subst hc0
-    have hcls : (∀ k off v o ty w a, i = .store k off v o ty w a →
+    rename_i iS rS lS
+    have hcls : (∀ k off v o ty w a, iS = .store k off v o ty w a →
           ((u_b.ctl 0).pc = pBigBase + 117 ∧ k = 4) ∨
           ((u_b.ctl 0).pc = pBigBase + 35 ∨ (u_b.ctl 0).pc = pBigBase + 44 ∨
             (u_b.ctl 0).pc = pBigBase + 58 ∨ (u_b.ctl 0).pc = pBigBase + 66 ∨
             (u_b.ctl 0).pc = pBigBase + 75 ∨ (u_b.ctl 0).pc = pBigBase + 84 ∨
             (u_b.ctl 0).pc = pBigBase + 92 ∨ (u_b.ctl 0).pc = pBigBase + 116) ∧ k = 1)) ∧
-        (∀ r0 k off o ty w, i = .load r0 k off o ty w →
+        (∀ r0 k off o ty w, iS = .load r0 k off o ty w →
           (u_b.ctl 0).pc = pBigBase + 36 ∧ k = 1) ∧
-        (∀ r0 k off v o ty w, i = .swap r0 k off v o ty w →
+        (∀ r0 k off v o ty w, iS = .swap r0 k off v o ty w →
           (u_b.ctl 0).pc = pBigBase + 45 ∧ k = 1) ∧
-        (∀ r0 a b, i = .ctEq r0 a b →
+        (∀ r0 a b, iS = .ctEq r0 a b →
           (u_b.ctl 0).pc = pBigBase + 118 ∧ a = 1 ∧ b = 4) := by
       by_cases hpc93 : (u_b.ctl 0).pc ≤ pBigBase + 93
       · obtain ⟨hstore, hload, hswap, -, -, hct, -⟩ :=
-          pBig_class_extra_low hM hinstr hu_b.inv.pcRange hpc93
+          pBig_class_extra_low hM hinstr ⟨hu_b.inv.pcRange.1, hu_b.inv.pcRange.2.1⟩ hpc93
         exact ⟨hstore, hload, hswap, hct⟩
       · obtain ⟨hstore, hload, hswap, -, -, hct, -⟩ :=
-          pBig_class_extra_high hM hinstr hu_b.inv.pcRange (by omega)
+          pBig_class_extra_high hM hinstr ⟨hu_b.inv.pcRange.1, hu_b.inv.pcRange.2.1⟩ (by omega)
         exact ⟨hstore, hload, hswap, hct⟩
     obtain ⟨hstore, hload, hswap, hct⟩ := hcls
     cases hexec with
@@ -117,22 +119,47 @@ theorem pBig_wrap_access_resid {M : CodeModel} (hM : M.elaborate = elaborateText
       have hoff3 : off2 < 3 := by
         have h2 := List.getElem?_eq_some_iff.mp hoff2
         obtain ⟨hlt, -⟩ := h2
-        simp only [CEv.emit, Option.toList_some, List.length_append, List.length_cons,
-          List.length_nil] at hlt
+        have hb := pBig_emit_length_le_three e2
         omega
       interval_cases off2
       · rfl
-      · simp only [CEv.emit, Option.toList_some, List.getElem?_cons_succ,
-          List.getElem?_cons_zero, Option.some.injEq] at hoff2
-        cases hoff2
-      · simp only [CEv.emit, Option.toList_some, List.getElem?_cons_succ,
-          List.getElem?_cons_zero, Option.some.injEq] at hoff2
-        cases hoff2
+      · cases e2 with
+        | none => simp only [CEv.emit, Option.toList_none, List.getElem?_nil, reduceCtorEq] at hoff2
+        | some ev =>
+          cases ev with
+          | act c r _ d cell w rd =>
+            cases r <;> simp only [CEv.emit, Option.toList_some, Option.toList_none,
+              List.nil_append, List.cons_append, List.getElem?_cons_succ, List.getElem?_cons_zero,
+              List.getElem?_nil, Option.some.injEq, reduceCtorEq] at hoff2
+          | env r0 => simp only [CEv.emit, List.getElem?_cons_succ, List.getElem?_nil,
+              reduceCtorEq] at hoff2
+          | spec c2 pc n cell w sc ds => simp only [CEv.emit, List.getElem?_cons_succ,
+              List.getElem?_nil, reduceCtorEq] at hoff2
+          | noise cell w => simp only [CEv.emit, List.getElem?_cons_succ,
+              List.getElem?_nil, reduceCtorEq] at hoff2
+          | glitch c2 pc r0 v cap => simp only [CEv.emit, List.getElem?_cons_succ,
+              List.getElem?_nil, reduceCtorEq] at hoff2
+      · cases e2 with
+        | none => simp only [CEv.emit, Option.toList_none, List.getElem?_nil, reduceCtorEq] at hoff2
+        | some ev =>
+          cases ev with
+          | act c r _ d cell w rd =>
+            cases r <;> simp only [CEv.emit, Option.toList_some, Option.toList_none,
+              List.nil_append, List.cons_append, List.getElem?_cons_succ, List.getElem?_cons_zero,
+              List.getElem?_nil, Option.some.injEq, reduceCtorEq] at hoff2
+          | env r0 => simp only [CEv.emit, List.getElem?_cons_succ, List.getElem?_nil,
+              reduceCtorEq] at hoff2
+          | spec c2 pc n cell w sc ds => simp only [CEv.emit, List.getElem?_cons_succ,
+              List.getElem?_nil, reduceCtorEq] at hoff2
+          | noise cell w => simp only [CEv.emit, List.getElem?_cons_succ,
+              List.getElem?_nil, reduceCtorEq] at hoff2
+          | glitch c2 pc r0 v cap => simp only [CEv.emit, List.getElem?_cons_succ,
+              List.getElem?_nil, reduceCtorEq] at hoff2
     subst hoff02
     have hstate2 : u0.ref.after ((emitted CEv.emit es).take j) = u2.ref := by
       have hsplit : emitted CEv.emit es =
           emitted CEv.emit (es.take t2) ++ emitted CEv.emit (es.drop t2) := by
-        rw [← List.take_append_drop t2 es]
+        nth_rewrite 1 [← List.take_append_drop t2 es]
         simp only [emitted, List.flatMap_append]
       have hj_eq : j = (emitted CEv.emit (es.take t2)).length := by omega
       rw [hsplit, hj_eq, List.take_left]
@@ -143,7 +170,7 @@ theorem pBig_wrap_access_resid {M : CodeModel} (hM : M.elaborate = elaborateText
       · cases h1
       · cases h1
       · obtain ⟨-, -, hUs, ⟨cell, hcell, -, -, -, -, -, hloc, -, -, -, -, -, -⟩, -, -⟩ :=
-          pBig_access_formX hfX
+          pBig_access_formX (pBigFormXR_to_formX hfX (by intro c' d' hcon; cases hcon))
         obtain ⟨-, cell2, hcell2, hlive2, -⟩ := hUs
         have hcc : cell2 = cell := Option.some.inj (hcell2.symm.trans hcell)
         subst hcc
@@ -191,7 +218,7 @@ theorem pBig_wrap_ctEq_resid {M : CodeModel} (hM : M.elaborate = elaborateText)
     have hstate2 : u0.ref.after ((emitted CEv.emit es).take j) = u2.ref := by
       have hsplit : emitted CEv.emit es =
           emitted CEv.emit (es.take t2) ++ emitted CEv.emit (es.drop t2) := by
-        rw [← List.take_append_drop t2 es]
+        nth_rewrite 1 [← List.take_append_drop t2 es]
         simp only [emitted, List.flatMap_append]
       have hj_eq : j = (emitted CEv.emit (es.take t2)).length := by omega
       rw [hsplit, hj_eq, List.take_left]
@@ -201,7 +228,7 @@ theorem pBig_wrap_ctEq_resid {M : CodeModel} (hM : M.elaborate = elaborateText)
       rcases hfX with ⟨d, rd, h1⟩ | ⟨cell, w, h1⟩ | hfX
       · cases h1
       · cases h1
-      · obtain ⟨-, hUsA, hUsB, -, -, -, -⟩ := pBig_ctEq_formX hfX
+      · obtain ⟨-, hUsA, hUsB, -, -, -, -⟩ := pBig_ctEq_formX (pBigFormXR_to_formX hfX (by intro c' d' hcon; cases hcon))
         rcases hdisj with ⟨hlocA, -⟩ | ⟨hlocB, -⟩
         · obtain ⟨-, cellA, hcellA, hliveA, -⟩ := hUsA
           exact ⟨cellA, by rwa [hlocA, hstate2] at hcellA, hliveA⟩
@@ -247,7 +274,7 @@ theorem pBig_wrap_persist_resid {M : CodeModel} (hM : M.elaborate = elaborateTex
     have hstate2 : u0.ref.after ((emitted CEv.emit es).take j) = u2.ref := by
       have hsplit : emitted CEv.emit es =
           emitted CEv.emit (es.take t2) ++ emitted CEv.emit (es.drop t2) := by
-        rw [← List.take_append_drop t2 es]
+        nth_rewrite 1 [← List.take_append_drop t2 es]
         simp only [emitted, List.flatMap_append]
       have hj_eq : j = (emitted CEv.emit (es.take t2)).length := by omega
       rw [hsplit, hj_eq, List.take_left]
@@ -257,7 +284,7 @@ theorem pBig_wrap_persist_resid {M : CodeModel} (hM : M.elaborate = elaborateTex
       rcases hfX with ⟨d, rd, h1⟩ | ⟨cell, w, h1⟩ | hfX
       · cases h1
       · cases h1
-      · obtain ⟨-, hUs⟩ := pBig_persist_formX hfX
+      · obtain ⟨-, hUs⟩ := pBig_persist_formX (pBigFormXR_to_formX hfX (by intro c' d' hcon; cases hcon))
         obtain ⟨-, cellP, hcellP, hliveP, -⟩ := hUs
         exact ⟨cellP, by rwa [hlocVia, hstate2] at hcellP, hliveP⟩
     exact ⟨t2, u2, e2, u2m, .persist c2 via0, hr2, hu2, he2, hstep2, hoff2,
