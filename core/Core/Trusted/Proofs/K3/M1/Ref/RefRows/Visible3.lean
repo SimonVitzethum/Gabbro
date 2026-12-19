@@ -329,7 +329,8 @@ theorem vc_decl_decls : DeclsWellFormed vc := by
       List.not_mem_nil, or_false, false_or, exists_false, and_true, true_and,
       and_false, false_and, reduceCtorEq, eq_self_iff_true,
       DeclLine.row.injEq, DeclLine.outside.injEq, List.length_cons, List.length_nil,
-      List.sum_cons, List.sum_nil, List.mem_map, Option.some.injEq] <;>
+      List.sum_cons, List.sum_nil, List.mem_map, Option.some.injEq, exists_eq_left,
+      exists_eq_right] <;>
       first
         | omega
         | exact Iff.rfl
