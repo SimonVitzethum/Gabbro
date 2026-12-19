@@ -51,11 +51,16 @@ theorem rowsOfText_printTextOf {ds : List DeclLine} {ss : List Stmt}
     (hds : ∀ d ∈ ds, DeclPrintable d) (hss : ∀ s ∈ ss, StmtTextOk s)
     (hne : ds.length + ss.length ≠ 0) :
     rowsOfText (printTextOf ds ss) =
-      ds.filterMap fun d =>
+      (ds.filterMap fun d =>
         match d with
         | .row i => some i
         | .constTime n => some (32 * n + 6)
-        | _ => none := by
+        | _ => none) ++ [29] ++
+      (if ds.any (fun d =>
+          match d with
+          | .device .. => true
+          | .outside .. => true
+          | _ => false) then [30] else []) := by
   simp only [rowsOfText, declLines_printTextOf hds hss hne]
   rfl
 
