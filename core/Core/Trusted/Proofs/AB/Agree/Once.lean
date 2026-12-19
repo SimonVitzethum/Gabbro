@@ -94,7 +94,7 @@ theorem spawn_crash {dom : Ctx → Domain} {run : Run} (h : Confinement (State.e
 /-- No context of the reading of a confined run is spawned twice in one start, and context `0` never. -/
 theorem agree_spawnOnce {dom : Ctx → Domain} {run : Run} (h : Confinement (State.empty dom dR) run) :
     SpawnsConfined (readX dom dR run) (fun _ => false) := by
-  refine ⟨fun i c d he => ?_, fun i j c₁ c₂ c' d₁ d₂ hi hj hne => ?_, fun j c c' hs he => ?_⟩
+  refine ⟨fun i c d he => ?_, fun i j c₁ c₂ c' d₁ d₂ hi hj hne => ?_, fun j c c' hs shp he => ?_⟩
   · obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
     have hr : run[i] = .spawn c 0 d := by
       revert hs
@@ -111,7 +111,7 @@ theorem agree_spawnOnce {dom : Ctx → Domain} {run : Run} (h : Confinement (Sta
     · exact Or.inl (spawn_crash h hi hj hlt)
     · exact Or.inr (spawn_crash h hj hi hlt)
   · obtain ⟨hk, hst⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[j]? = _)
-    have hr : run[j] = .preempt c c' shp := by
+    have hr : run[j] = .preempt c c' hs shp := by
       revert hst
       generalize run[j] = r
       intro hst
@@ -130,9 +130,9 @@ theorem agree_spawnsConfined {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
     (hoc : Gabbro.Core.Ref.OutsideCleared decl hw (State.empty dom dR) run) :
     SpawnsConfined (readX dom dR run) decl.device := by
   obtain ⟨h1, h2, h3⟩ := agree_spawnOnce h
-  refine ⟨h1, h2, fun j c c' hs he => ⟨?_, (h3 j c c' hs he).2⟩⟩
+  refine ⟨h1, h2, fun j c c' hs shp he => ⟨?_, (h3 j c c' hs shp he).2⟩⟩
   obtain ⟨hk, hst⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[j]? = _)
-  have hr : run[j] = .preempt c c' shp := by
+  have hr : run[j] = .preempt c c' hs shp := by
     revert hst
     generalize run[j] = r
     intro hst
