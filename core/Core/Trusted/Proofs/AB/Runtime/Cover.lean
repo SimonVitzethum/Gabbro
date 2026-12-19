@@ -115,38 +115,39 @@ theorem keepsAt_iff (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Nat}
     subst hd'
     rw [hx u (Nat.le_refl _)] at hu'
     rw [hx a (by omega)] at ha
-    rcases ha with ha | ⟨cv, ha⟩
-    have hlast : lastKeyAt evs b u = some (l', o', k') := by
-      show (lastWhere u fun a => allocAt b evs[a]?).bind (fun a => allocKey evs[a]?) = _
-      have hw : lastWhere u (fun a => allocAt b evs[a]?) = some a := by
-        refine lastWhere_of hau (by rw [ha]; exact decide_eq_true rfl) fun v h1 h2 => ?_
-        cases hv : evs[v]? with
-        | none => rfl
-        | some e =>
-          cases e with
-          | alloc c'' base s'' g'' o'' l'' k'' p'' d'' y'' shp =>
-            show decide (base = b) = false
-            apply decide_eq_false
-            rintro rfl
-            exact (hno v c'' s'' g'' o'' l'' k'' p'' d'' y'' shp h1 h2).1 (by rw [hx v (by omega)]; exact hv)
-          | allocFresh c'' base s'' g'' o'' l'' k'' p'' d'' y'' shp content'' =>
-            show decide (base = b) = false
-            apply decide_eq_false
-            rintro rfl
-            exact (hno v c'' s'' g'' o'' l'' k'' p'' d'' y'' shp h1 h2).2 content'' (by rw [hx v (by omega)]; exact hv)
-          | _ => rfl
-      rw [hw]
-      show allocKey evs[a]? = some (l', o', k')
-      rw [ha]
+    rcases ha with ha | ⟨cv, ha⟩ <;> rcases hu' with hu' | ⟨cv2, hu'⟩ <;> (
+      have hlast : lastKeyAt evs b u = some (l', o', k') := by
+        show (lastWhere u fun a => allocAt b evs[a]?).bind (fun a => allocKey evs[a]?) = _
+        have hw : lastWhere u (fun a => allocAt b evs[a]?) = some a := by
+          refine lastWhere_of hau (by rw [ha]; exact decide_eq_true rfl) fun v h1 h2 => ?_
+          cases hv : evs[v]? with
+          | none => rfl
+          | some e =>
+            cases e with
+            | alloc c'' base s'' g'' o'' l'' k'' p'' d'' y'' shp =>
+              show decide (base = b) = false
+              apply decide_eq_false
+              rintro rfl
+              exact (hno v c'' s'' g'' o'' l'' k'' p'' d'' y'' shp h1 h2).1 (by rw [hx v (by omega)]; exact hv)
+            | allocFresh c'' base s'' g'' o'' l'' k'' p'' d'' y'' shp content'' =>
+              show decide (base = b) = false
+              apply decide_eq_false
+              rintro rfl
+              exact (hno v c'' s'' g'' o'' l'' k'' p'' d'' y'' shp h1 h2).2 content'' (by rw [hx v (by omega)]; exact hv)
+            | _ => rfl
+        rw [hw]
+        show allocKey evs[a]? = some (l', o', k')
+        rw [ha]
+        rfl
+      show (allocAt b evs[u]? && decide (allocExtent evs[u]? = some n) &&
+        keyFlowsInto (lastKeyAt evs b u) (allocKey evs[u]?)) = true
+      rw [hu', hlast]
+      show (decide (b = b) && decide (some n = some n) &&
+        (decide (Flows l' label) && decide ((o', k') = (owner, kind)) && decide (k' = kind))) = true
+      rw [decide_eq_true rfl, decide_eq_true rfl, decide_eq_true hfl, decide_eq_true (by rw [hown, hkind]),
+        decide_eq_true hkind]
       rfl
-    show (allocAt b evs[u]? && decide (allocExtent evs[u]? = some n) &&
-      keyFlowsInto (lastKeyAt evs b u) (allocKey evs[u]?)) = true
-    rw [hu', hlast]
-    show (decide (b = b) && decide (some n = some n) &&
-      (decide (Flows l' label) && decide ((o', k') = (owner, kind)) && decide (k' = kind))) = true
-    rw [decide_eq_true rfl, decide_eq_true rfl, decide_eq_true hfl, decide_eq_true (by rw [hown, hkind]),
-      decide_eq_true hkind]
-    rfl
+    )
   · intro h
     rcases dR with _ | ⟨b, n⟩
     · cases h
@@ -193,17 +194,17 @@ theorem keepsAt_iff (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Nat}
                   decide (k' = kind)) = true at hf
                 rw [Bool.and_eq_true, Bool.and_eq_true, decide_eq_true_eq, decide_eq_true_eq,
                   decide_eq_true_eq, Prod.mk.injEq] at hf
-                refine ⟨c, b', _, gen, owner, label, kind, purpose, d, ly, shp, rfl, by rw [hx u (Nat.le_refl _), hu'],
+                refine ⟨c, b', _, gen, owner, label, kind, purpose, d, ly, shp, rfl, Or.inl (by rw [hx u (Nat.le_refl _), hu']),
                   a, c', s', g', o', l', k', p', d', y', shp', hau, Or.inl (by rw [hx a (by omega), ha]), hf.1.1, hf.1.2.1, hf.2,
                   fun a' c'' s'' g'' o'' l'' k'' p'' d'' y'' q'' h1 h2 => ⟨fun hev => ?_, fun content hev => ?_⟩⟩
                 · rw [hx a' (by omega)] at hev
                   have hfa := hno a' h1 h2
-                  rw [hev, show allocAt b' evs.length = true from
+                  rw [hev, show allocAt b' (some (Ev.alloc c'' b' s'' g'' o'' l'' k'' p'' d'' y'' q'')) = true from
                     decide_eq_true rfl] at hfa
                   cases hfa
                 · rw [hx a' (by omega)] at hev
                   have hfa := hno a' h1 h2
-                  rw [hev, show allocAt b' evs.length = true from
+                  rw [hev, show allocAt b' (some (Ev.allocFresh c'' b' s'' g'' o'' l'' k'' p'' d'' y'' q'' content)) = true from
                     decide_eq_true rfl] at hfa
                   cases hfa
               | allocFresh c' b' s' g' o' l' k' p' d' y' shp' content' =>
@@ -222,17 +223,17 @@ theorem keepsAt_iff (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Nat}
                   decide (k' = kind)) = true at hf
                 rw [Bool.and_eq_true, Bool.and_eq_true, decide_eq_true_eq, decide_eq_true_eq,
                   decide_eq_true_eq, Prod.mk.injEq] at hf
-                refine ⟨c, b', _, gen, owner, label, kind, purpose, d, ly, shp, rfl, by rw [hx u (Nat.le_refl _), hu'],
+                refine ⟨c, b', _, gen, owner, label, kind, purpose, d, ly, shp, rfl, Or.inl (by rw [hx u (Nat.le_refl _), hu']),
                   a, c', s', g', o', l', k', p', d', y', shp', hau, Or.inr ⟨content', by rw [hx a (by omega), ha]⟩, hf.1.1, hf.1.2.1, hf.2,
                   fun a' c'' s'' g'' o'' l'' k'' p'' d'' y'' q'' h1 h2 => ⟨fun hev => ?_, fun content hev => ?_⟩⟩
                 · rw [hx a' (by omega)] at hev
                   have hfa := hno a' h1 h2
-                  rw [hev, show allocAt b' evs.length = true from
+                  rw [hev, show allocAt b' (some (Ev.alloc c'' b' s'' g'' o'' l'' k'' p'' d'' y'' q'')) = true from
                     decide_eq_true rfl] at hfa
                   cases hfa
                 · rw [hx a' (by omega)] at hev
                   have hfa := hno a' h1 h2
-                  rw [hev, show allocAt b' evs.length = true from
+                  rw [hev, show allocAt b' (some (Ev.allocFresh c'' b' s'' g'' o'' l'' k'' p'' d'' y'' q'' content)) = true from
                     decide_eq_true rfl] at hfa
                   cases hfa
               | _ => rw [ha] at hpa; cases hpa
@@ -272,17 +273,17 @@ theorem keepsAt_iff (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Nat}
                   decide (k' = kind)) = true at hf
                 rw [Bool.and_eq_true, Bool.and_eq_true, decide_eq_true_eq, decide_eq_true_eq,
                   decide_eq_true_eq, Prod.mk.injEq] at hf
-                refine ⟨c, b', _, gen, owner, label, kind, purpose, d, ly, shp, rfl, by rw [hx u (Nat.le_refl _), hu'],
+                refine ⟨c, b', _, gen, owner, label, kind, purpose, d, ly, shp, rfl, Or.inl (by rw [hx u (Nat.le_refl _), hu']),
                   a, c', s', g', o', l', k', p', d', y', shp', hau, Or.inl (by rw [hx a (by omega), ha]), hf.1.1, hf.1.2.1, hf.2,
                   fun a' c'' s'' g'' o'' l'' k'' p'' d'' y'' q'' h1 h2 => ⟨fun hev => ?_, fun content hev => ?_⟩⟩
                 · rw [hx a' (by omega)] at hev
                   have hfa := hno a' h1 h2
-                  rw [hev, show allocAt b' evs.length = true from
+                  rw [hev, show allocAt b' (some (Ev.alloc c'' b' s'' g'' o'' l'' k'' p'' d'' y'' q'')) = true from
                     decide_eq_true rfl] at hfa
                   cases hfa
                 · rw [hx a' (by omega)] at hev
                   have hfa := hno a' h1 h2
-                  rw [hev, show allocAt b' evs.length = true from
+                  rw [hev, show allocAt b' (some (Ev.allocFresh c'' b' s'' g'' o'' l'' k'' p'' d'' y'' q'' content)) = true from
                     decide_eq_true rfl] at hfa
                   cases hfa
               | allocFresh c' b' s' g' o' l' k' p' d' y' shp' content' =>
@@ -301,17 +302,17 @@ theorem keepsAt_iff (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Nat}
                   decide (k' = kind)) = true at hf
                 rw [Bool.and_eq_true, Bool.and_eq_true, decide_eq_true_eq, decide_eq_true_eq,
                   decide_eq_true_eq, Prod.mk.injEq] at hf
-                refine ⟨c, b', _, gen, owner, label, kind, purpose, d, ly, shp, rfl, by rw [hx u (Nat.le_refl _), hu'],
+                refine ⟨c, b', _, gen, owner, label, kind, purpose, d, ly, shp, rfl, Or.inr ⟨content, by rw [hx u (Nat.le_refl _), hu']⟩,
                   a, c', s', g', o', l', k', p', d', y', shp', hau, Or.inr ⟨content', by rw [hx a (by omega), ha]⟩, hf.1.1, hf.1.2.1, hf.2,
                   fun a' c'' s'' g'' o'' l'' k'' p'' d'' y'' q'' h1 h2 => ⟨fun hev => ?_, fun content hev => ?_⟩⟩
                 · rw [hx a' (by omega)] at hev
                   have hfa := hno a' h1 h2
-                  rw [hev, show allocAt b' evs.length = true from
+                  rw [hev, show allocAt b' (some (Ev.alloc c'' b' s'' g'' o'' l'' k'' p'' d'' y'' q'')) = true from
                     decide_eq_true rfl] at hfa
                   cases hfa
                 · rw [hx a' (by omega)] at hev
                   have hfa := hno a' h1 h2
-                  rw [hev, show allocAt b' evs.length = true from
+                  rw [hev, show allocAt b' (some (Ev.allocFresh c'' b' s'' g'' o'' l'' k'' p'' d'' y'' q'' content)) = true from
                     decide_eq_true rfl] at hfa
                   cases hfa
               | _ => rw [ha] at hpa; cases hpa
