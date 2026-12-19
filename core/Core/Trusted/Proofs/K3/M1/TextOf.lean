@@ -123,7 +123,7 @@ theorem p0_selections : rowsOfText p0 = [7, 3, 18, 29] ∧ osOfText p0 = 0 ∧
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
     simp only [rowsOfText, osOfText, durableOfText, devicesOfText, deviceBaseOfText,
       entriesOfText, hdl, p0D, List.foldl_cons, List.foldl_nil, List.filterMap_cons,
-      List.filterMap_nil, List.any_cons, List.any_nil, List.append_nil, reduceCtorEq,
+      List.filterMap_nil, List.any_cons, List.any_nil, List.append_nil, List.cons_append, List.nil_append, reduceCtorEq,
       Bool.false_or, Bool.false_eq_true, ↓reduceIte]
 
 end Gabbro.Core.Goal
