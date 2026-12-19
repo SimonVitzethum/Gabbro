@@ -151,3 +151,7 @@ public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.ResidWrapClause
 
 
 public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.Resid
+
+public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.ResidCells
+
+public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.ResidLock

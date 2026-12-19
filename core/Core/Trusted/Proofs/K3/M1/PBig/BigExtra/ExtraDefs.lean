@@ -59,7 +59,7 @@ theorem pBig_layout_of_allocS_instr {M : CodeModel} (hM : M.elaborate = elaborat
   cases s0 <;> simp only [elaborateStmt] at hins
   all_goals
     first
-      | exact absurd hins (by simp)
+      | exact absurd hins (by simp only [reduceCtorEq, not_false_eq_true])
       | (injection hins with _ _ _ _ _ _ hlay _
         exact hlay.symm)
 
@@ -84,7 +84,7 @@ theorem pBig_layout_of_alloc_instr {M : CodeModel} (hM : M.elaborate = elaborate
   cases s0 <;> simp only [elaborateStmt] at hins
   all_goals
     first
-      | exact absurd hins (by simp)
+      | exact absurd hins (by simp only [reduceCtorEq, not_false_eq_true])
       | (injection hins with _ _ _ _ _ hlay _
         exact hlay.symm)
 
