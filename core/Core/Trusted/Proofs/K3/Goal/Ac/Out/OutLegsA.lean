@@ -67,7 +67,7 @@ theorem out_free_preempt_noSignals {hw : Hw} {r : Step} (hr : AllowedOutFree hw 
     {shp : Label} (hpre : r = .preempt 1 0 shp) : hw.noSignals = false := by
   rw [hpre] at hr
   rcases hr with ⟨b, d, h⟩ | ⟨d, h⟩ | ⟨b, g, d, h⟩ | ⟨b, g, h⟩ | ⟨b, g, h⟩ |
-    ⟨b, g, h⟩ | ⟨q, h⟩ | ⟨cap, ev, h, -⟩ | ⟨m, h, -⟩ | ⟨loc, gen, h⟩ |
+    ⟨b, g, shp, h⟩ | ⟨q, h⟩ | ⟨cap, ev, h, -⟩ | ⟨m, h, -⟩ | ⟨loc, gen, h⟩ |
     ⟨⟨_shp, h⟩, hsig⟩ | ⟨base, size, pup, h, -⟩ | ⟨dd, cap, h, -⟩ |
     ⟨dd, cap, h, -⟩ | ⟨d, rd, h⟩ | ⟨cell, w, h⟩ | h | ⟨l, h⟩ |
     ⟨pc, n, cell, w, sc, ds, h⟩ | ⟨cell, w, h⟩ <;> first
@@ -78,7 +78,7 @@ theorem out_free_preempt_noSignals {hw : Hw} {r : Step} (hr : AllowedOutFree hw 
 theorem out_free_ne_wrap {hw : Hw} {r : Step} (hr : AllowedOutFree hw r) {c : Ctx}
     {key : Cap} {dest : Loc} : r ≠ .wrap c key dest := by
   rcases hr with ⟨b, d, rfl⟩ | ⟨d, rfl⟩ | ⟨b, g, d, rfl⟩ | ⟨b, g, rfl⟩ | ⟨b, g, rfl⟩ |
-    ⟨b, g, rfl⟩ | ⟨q, rfl⟩ | ⟨cap, ev, rfl, -, -, -, -, -, -, -⟩ | ⟨m, rfl, -, -⟩ |
+    ⟨b, g, shp, rfl⟩ | ⟨q, rfl⟩ | ⟨cap, ev, rfl, -, -, -, -, -, -, -⟩ | ⟨m, rfl, -, -⟩ |
     ⟨loc, gen, rfl⟩ | ⟨⟨_shp, rfl⟩, -⟩ | ⟨base, size, pup, rfl, -, -, -, -⟩ | ⟨dd, cap, rfl, -, -⟩ |
     ⟨dd, cap, rfl, -, -⟩ | ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | rfl | ⟨l, rfl⟩ |
     ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> intro h <;> cases h
@@ -87,7 +87,7 @@ theorem out_free_ne_wrap {hw : Hw} {r : Step} (hr : AllowedOutFree hw r) {c : Ct
 theorem out_free_ne_require {hw : Hw} {r : Step} (hr : AllowedOutFree hw r) {c : Ctx}
     {p : Nat} : r ≠ .require c p := by
   rcases hr with ⟨b, d, rfl⟩ | ⟨d, rfl⟩ | ⟨b, g, d, rfl⟩ | ⟨b, g, rfl⟩ | ⟨b, g, rfl⟩ |
-    ⟨b, g, rfl⟩ | ⟨q, rfl⟩ | ⟨cap, ev, rfl, -, -, -, -, -, -, -⟩ | ⟨m, rfl, -, -⟩ |
+    ⟨b, g, shp, rfl⟩ | ⟨q, rfl⟩ | ⟨cap, ev, rfl, -, -, -, -, -, -, -⟩ | ⟨m, rfl, -, -⟩ |
     ⟨loc, gen, rfl⟩ | ⟨⟨_shp, rfl⟩, -⟩ | ⟨base, size, pup, rfl, -, -, -, -⟩ | ⟨dd, cap, rfl, -, -⟩ |
     ⟨dd, cap, rfl, -, -⟩ | ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | rfl | ⟨l, rfl⟩ |
     ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> intro h <;> cases h
@@ -96,7 +96,7 @@ theorem out_free_ne_require {hw : Hw} {r : Step} (hr : AllowedOutFree hw r) {c :
 theorem out_free_ne_lockAcquire {hw : Hw} {r : Step} (hr : AllowedOutFree hw r)
     {c : Ctx} {l rk : Nat} : r ≠ .lockAcquire c l rk := by
   rcases hr with ⟨b, d, rfl⟩ | ⟨d, rfl⟩ | ⟨b, g, d, rfl⟩ | ⟨b, g, rfl⟩ | ⟨b, g, rfl⟩ |
-    ⟨b, g, rfl⟩ | ⟨q, rfl⟩ | ⟨cap, ev, rfl, -, -, -, -, -, -, -⟩ | ⟨m, rfl, -, -⟩ |
+    ⟨b, g, shp, rfl⟩ | ⟨q, rfl⟩ | ⟨cap, ev, rfl, -, -, -, -, -, -, -⟩ | ⟨m, rfl, -, -⟩ |
     ⟨loc, gen, rfl⟩ | ⟨⟨_shp, rfl⟩, -⟩ | ⟨base, size, pup, rfl, -, -, -, -⟩ | ⟨dd, cap, rfl, -, -⟩ |
     ⟨dd, cap, rfl, -, -⟩ | ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | rfl | ⟨l, rfl⟩ |
     ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> intro h <;> cases h
@@ -105,7 +105,7 @@ theorem out_free_ne_lockAcquire {hw : Hw} {r : Step} (hr : AllowedOutFree hw r)
 theorem out_free_ne_endCtx {hw : Hw} {r : Step} (hr : AllowedOutFree hw r) {c : Ctx} :
     r ≠ .endCtx c shp := by
   rcases hr with ⟨b, d, rfl⟩ | ⟨d, rfl⟩ | ⟨b, g, d, rfl⟩ | ⟨b, g, rfl⟩ | ⟨b, g, rfl⟩ |
-    ⟨b, g, rfl⟩ | ⟨q, rfl⟩ | ⟨cap, ev, rfl, -, -, -, -, -, -, -⟩ | ⟨m, rfl, -, -⟩ |
+    ⟨b, g, shp, rfl⟩ | ⟨q, rfl⟩ | ⟨cap, ev, rfl, -, -, -, -, -, -, -⟩ | ⟨m, rfl, -, -⟩ |
     ⟨loc, gen, rfl⟩ | ⟨⟨_shp, rfl⟩, -⟩ | ⟨base, size, pup, rfl, -, -, -, -⟩ | ⟨dd, cap, rfl, -, -⟩ |
     ⟨dd, cap, rfl, -, -⟩ | ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | rfl | ⟨l, rfl⟩ |
     ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> intro h <;> cases h
@@ -114,7 +114,7 @@ theorem out_free_ne_endCtx {hw : Hw} {r : Step} (hr : AllowedOutFree hw r) {c : 
 theorem out_free_ne_switchDomain {hw : Hw} {r : Step} (hr : AllowedOutFree hw r)
     {c : Ctx} {d : Domain} : r ≠ .switchDomain c d shp := by
   rcases hr with ⟨b, d, rfl⟩ | ⟨d, rfl⟩ | ⟨b, g, d, rfl⟩ | ⟨b, g, rfl⟩ | ⟨b, g, rfl⟩ |
-    ⟨b, g, rfl⟩ | ⟨q, rfl⟩ | ⟨cap, ev, rfl, -, -, -, -, -, -, -⟩ | ⟨m, rfl, -, -⟩ |
+    ⟨b, g, shp, rfl⟩ | ⟨q, rfl⟩ | ⟨cap, ev, rfl, -, -, -, -, -, -, -⟩ | ⟨m, rfl, -, -⟩ |
     ⟨loc, gen, rfl⟩ | ⟨⟨_shp, rfl⟩, -⟩ | ⟨base, size, pup, rfl, -, -, -, -⟩ | ⟨dd, cap, rfl, -, -⟩ |
     ⟨dd, cap, rfl, -, -⟩ | ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | rfl | ⟨l, rfl⟩ |
     ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> intro h <;> cases h
@@ -123,7 +123,7 @@ theorem out_free_ne_switchDomain {hw : Hw} {r : Step} (hr : AllowedOutFree hw r)
 theorem out_free_ne_erase {hw : Hw} {r : Step} (hr : AllowedOutFree hw r) {c : Ctx}
     {via : Cap} : r ≠ .erase c via := by
   rcases hr with ⟨b, d, rfl⟩ | ⟨d, rfl⟩ | ⟨b, g, d, rfl⟩ | ⟨b, g, rfl⟩ | ⟨b, g, rfl⟩ |
-    ⟨b, g, rfl⟩ | ⟨q, rfl⟩ | ⟨cap, ev, rfl, -, -, -, -, -, -, -⟩ | ⟨m, rfl, -, -⟩ |
+    ⟨b, g, shp, rfl⟩ | ⟨q, rfl⟩ | ⟨cap, ev, rfl, -, -, -, -, -, -, -⟩ | ⟨m, rfl, -, -⟩ |
     ⟨loc, gen, rfl⟩ | ⟨⟨_shp, rfl⟩, -⟩ | ⟨base, size, pup, rfl, -, -, -, -⟩ | ⟨dd, cap, rfl, -, -⟩ |
     ⟨dd, cap, rfl, -, -⟩ | ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | rfl | ⟨l, rfl⟩ |
     ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> intro h <;> cases h
@@ -132,7 +132,7 @@ theorem out_free_ne_erase {hw : Hw} {r : Step} (hr : AllowedOutFree hw r) {c : C
 theorem out_free_ne_spawn {hw : Hw} {r : Step} (hr : AllowedOutFree hw r)
     {c c' dom : Nat} : r ≠ .spawn c c' dom := by
   rcases hr with ⟨b, d, rfl⟩ | ⟨d, rfl⟩ | ⟨b, g, d, rfl⟩ | ⟨b, g, rfl⟩ | ⟨b, g, rfl⟩ |
-    ⟨b, g, rfl⟩ | ⟨q, rfl⟩ | ⟨cap, ev, rfl, -, -, -, -, -, -, -⟩ | ⟨m, rfl, -, -⟩ |
+    ⟨b, g, shp, rfl⟩ | ⟨q, rfl⟩ | ⟨cap, ev, rfl, -, -, -, -, -, -, -⟩ | ⟨m, rfl, -, -⟩ |
     ⟨loc, gen, rfl⟩ | ⟨⟨_shp, rfl⟩, -⟩ | ⟨base, size, pup, rfl, -, -, -, -⟩ | ⟨dd, cap, rfl, -, -⟩ |
     ⟨dd, cap, rfl, -, -⟩ | ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | rfl | ⟨l, rfl⟩ |
     ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> intro h <;> cases h
@@ -141,7 +141,7 @@ theorem out_free_ne_spawn {hw : Hw} {r : Step} (hr : AllowedOutFree hw r)
 theorem out_free_ne_ctEq {hw : Hw} {r : Step} (hr : AllowedOutFree hw r) {c : Ctx}
     {a b : Cap} {d : Nat} : r ≠ .ctEq c a b d := by
   rcases hr with ⟨b, d, rfl⟩ | ⟨d, rfl⟩ | ⟨b, g, d, rfl⟩ | ⟨b, g, rfl⟩ | ⟨b, g, rfl⟩ |
-    ⟨b, g, rfl⟩ | ⟨q, rfl⟩ | ⟨cap, ev, rfl, -, -, -, -, -, -, -⟩ | ⟨m, rfl, -, -⟩ |
+    ⟨b, g, shp, rfl⟩ | ⟨q, rfl⟩ | ⟨cap, ev, rfl, -, -, -, -, -, -, -⟩ | ⟨m, rfl, -, -⟩ |
     ⟨loc, gen, rfl⟩ | ⟨⟨_shp, rfl⟩, -⟩ | ⟨base, size, pup, rfl, -, -, -, -⟩ | ⟨dd, cap, rfl, -, -⟩ |
     ⟨dd, cap, rfl, -, -⟩ | ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | rfl | ⟨l, rfl⟩ |
     ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> intro h <;> cases h
@@ -150,7 +150,7 @@ theorem out_free_ne_ctEq {hw : Hw} {r : Step} (hr : AllowedOutFree hw r) {c : Ct
 theorem out_free_not_readsMem {hw : Hw} {r : Step} (hr : AllowedOutFree hw r)
     {l : Loc} : ¬ r.ReadsMem l := by
   rcases hr with ⟨b, d, rfl⟩ | ⟨d, rfl⟩ | ⟨b, g, d, rfl⟩ | ⟨b, g, rfl⟩ | ⟨b, g, rfl⟩ |
-    ⟨b, g, rfl⟩ | ⟨q, rfl⟩ | ⟨cap, ev, rfl, -, -, -, -, -, -, -⟩ | ⟨m, rfl, -, -⟩ |
+    ⟨b, g, shp, rfl⟩ | ⟨q, rfl⟩ | ⟨cap, ev, rfl, -, -, -, -, -, -, -⟩ | ⟨m, rfl, -, -⟩ |
     ⟨loc, gen, rfl⟩ | ⟨⟨_shp, rfl⟩, -⟩ | ⟨base, size, pup, rfl, -, -, -, -⟩ | ⟨dd, cap, rfl, -, -⟩ |
     ⟨dd, cap, rfl, -, -⟩ | ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | rfl | ⟨l, rfl⟩ |
     ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> intro h <;> exact h
@@ -159,7 +159,7 @@ theorem out_free_not_readsMem {hw : Hw} {r : Step} (hr : AllowedOutFree hw r)
 theorem out_free_not_writesMem {hw : Hw} {r : Step} (hr : AllowedOutFree hw r)
     {l : Loc} : ¬ r.WritesMem l := by
   rcases hr with ⟨b, d, rfl⟩ | ⟨d, rfl⟩ | ⟨b, g, d, rfl⟩ | ⟨b, g, rfl⟩ | ⟨b, g, rfl⟩ |
-    ⟨b, g, rfl⟩ | ⟨q, rfl⟩ | ⟨cap, ev, rfl, -, -, -, -, -, -, -⟩ | ⟨m, rfl, -, -⟩ |
+    ⟨b, g, shp, rfl⟩ | ⟨q, rfl⟩ | ⟨cap, ev, rfl, -, -, -, -, -, -, -⟩ | ⟨m, rfl, -, -⟩ |
     ⟨loc, gen, rfl⟩ | ⟨⟨_shp, rfl⟩, -⟩ | ⟨base, size, pup, rfl, -, -, -, -⟩ | ⟨dd, cap, rfl, -, -⟩ |
     ⟨dd, cap, rfl, -, -⟩ | ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | rfl | ⟨l, rfl⟩ |
     ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> intro h <;> exact h
