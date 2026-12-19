@@ -223,7 +223,7 @@ theorem freshIn_congr {evs pre : List Ev} {domB : Ctx → Nat} {τ l : Nat}
           rw [show (Execution.ofList evs domB dR).event w = evs[w]? from rfl, h w hw2]
           exact hev') hl' w' hh' ee' (by
           rw [show (Execution.ofList evs domB dR).event w' = evs[w']? from rfl, h w' (by omega)]
-          exact hev'') hw' hwlt
+          exact hev'') hw' hloc' hwlt
         refine ⟨k, hk1, hk2, ?_⟩
         rcases hk3 with hk3 | hk3 | ⟨d, hk3⟩
         · exact Or.inl (by
@@ -259,7 +259,7 @@ theorem freshIn_congr {evs pre : List Ev} {domB : Ctx → Nat} {τ l : Nat}
           rw [show (Execution.ofList pre domB dR).event w = pre[w]? from rfl, ← h w hw2]
           exact hev') hl' w' hh' ee' (by
           rw [show (Execution.ofList pre domB dR).event w' = pre[w']? from rfl, ← h w' (by omega)]
-          exact hev'') hw' hwlt
+          exact hev'') hw' hloc' hwlt
         refine ⟨k, hk1, hk2, ?_⟩
         rcases hk3 with hk3 | hk3 | ⟨d, hk3⟩
         · exact Or.inl (by
@@ -277,7 +277,7 @@ theorem freshIn_congr {evs pre : List Ev} {domB : Ctx → Nat} {τ l : Nat}
 
 /-- Freshness over an appended event, in index order. -/
 theorem freshIn_append {evs : List Ev} {domB : Ctx → Nat} {e : Ev} {l : Loc}
-    (herase : EraseCreatedBound dR (evs ++ [e]) domB (evs.length + 1)) :
+    (herase : EraseCreatedBound dR (evs ++ [e]) domB evs.length) :
     (Execution.ofList (evs ++ [e]) domB dR).FreshIn (evs.length + 1) l ↔
     (((Execution.ofList evs domB dR).FreshIn evs.length l ∧ e ≠ .crash ∧
       ((∀ l', e = .drainDev l' → l' ≠ l) → ¬ (Execution.ofList (evs ++ [e]) domB dR).Updates evs.length l) ∧
@@ -315,22 +315,24 @@ theorem freshIn_append {evs : List Ev} {domB : Ctx → Nat} {e : Ev} {l : Loc}
       · intro w hw1 hw2
         obtain ⟨h1, h2, h3⟩ := hupd w hw1 (by omega)
         refine ⟨?_, ?_, ?_⟩
-        · intro hdrain
+        · intro hdrain hU
           exact h1 (fun l' hl' => hdrain l' (by
-            show evs[w]? = some (.drainDev l')
-            rw [← hpt w (by omega)]
-            exact hl'))
+            show (evs ++ [e])[w]? = some (.drainDev l')
+            rw [hpt w (by omega)]
+            exact hl')) ((updates_congr hpt (by simp) le_rfl hw2 herase rfl).mpr hU)
         · intro c base size gen owner label kind purpose d ly shp content hev' hcov
           exact h2 c base size gen owner label kind purpose d ly shp content (by
-            show evs[w]? = some (.allocFresh c base size gen owner label kind purpose d ly shp content)
-            rw [← hpt w (by omega)]
+            show (evs ++ [e])[w]? = some (.allocFresh c base size gen owner label kind purpose d ly shp content)
+            rw [hpt w (by omega)]
             exact hev') hcov
         · intro l' hev' hl' w' hh' ee' hev'' hw' hloc' hwlt
           obtain ⟨k, hk1, hk2, hk3⟩ := h3 l' (by
-            rw [← hpt w (by omega)]
+            show (evs ++ [e])[w]? = some (.drainDev l')
+            rw [hpt w (by omega)]
             exact hev') hl' w' hh' ee' (by
-            rw [← hpt w' (by omega)]
-            exact hev'') hw' hwlt
+            show (evs ++ [e])[w']? = some (.devWrite hh' ee')
+            rw [hpt w' (by omega)]
+            exact hev'') hw' hloc' hwlt
           refine ⟨k, hk1, by omega, ?_⟩
           rcases hk3 with hk3 | hk3 | ⟨d, hk3⟩
           · exact Or.inl (by
@@ -381,20 +383,24 @@ theorem freshIn_append {evs : List Ev} {domB : Ctx → Nat} {e : Ev} {l : Loc}
         rcases Nat.lt_succ_iff_lt_or_eq.mp hw2 with hlt | rfl
         · obtain ⟨h1, h2, h3⟩ := hupd w hw1 hlt
           refine ⟨?_, ?_, ?_⟩
-          · intro hdrain
+          · intro hdrain hU
             exact h1 (fun l' hl' => hdrain l' (by
-              rw [← hpt w hlt]
-              exact hl'))
+              show (evs ++ [e])[w]? = some (.drainDev l')
+              rw [hpt w hlt]
+              exact hl')) ((updates_congr hpt (by simp) le_rfl hlt herase rfl).mp hU)
           · intro c base size gen owner label kind purpose d ly shp content hev' hcov
             exact h2 c base size gen owner label kind purpose d ly shp content (by
-              rw [← hpt w hlt]
+              show (evs ++ [e])[w]? = some (.allocFresh c base size gen owner label kind purpose d ly shp content)
+              rw [hpt w hlt]
               exact hev') hcov
           · intro l' hev' hl' w' hh' ee' hev'' hw' hloc' hwlt
             obtain ⟨k, hk1, hk2, hk3⟩ := h3 l' (by
-              rw [← hpt w hlt]
+              show (evs ++ [e])[w]? = some (.drainDev l')
+              rw [hpt w hlt]
               exact hev') hl' w' hh' ee' (by
-              rw [← hpt w' (by omega)]
-              exact hev'') hw' hwlt
+              show (evs ++ [e])[w']? = some (.devWrite hh' ee')
+              rw [hpt w' (by omega)]
+              exact hev'') hw' hloc' hwlt
             refine ⟨k, hk1, by omega, ?_⟩
             rcases hk3 with hk3 | hk3 | ⟨d, hk3⟩
             · exact Or.inl (by
