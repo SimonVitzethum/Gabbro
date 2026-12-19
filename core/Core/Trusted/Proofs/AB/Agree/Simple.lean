@@ -154,7 +154,7 @@ theorem agree_typed {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.em
         · rcases hCreated with ⟨c₀, du₀, ly₀, shp₀, h⟩ | ⟨c₀, du₀, ly₀, shp₀, cv₀, h⟩
           · have h2 := h.symm.trans hev
             simp only [Option.some.injEq, Ev.alloc.injEq] at h2
-            obtain ⟨rfl, -, rfl, -, -, -, -, -, -, rfl, rfl⟩ := h2
+            obtain ⟨rfl, -, -, -, -, -, -, -, rfl, rfl, rfl⟩ := h2
             exact Or.inl h
           · have h2 := h.symm.trans hev
             simp only [Option.some.injEq, reduceCtorEq] at h2
@@ -163,7 +163,7 @@ theorem agree_typed {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.em
             simp only [Option.some.injEq, reduceCtorEq] at h2
           · have h2 := h.symm.trans hev
             simp only [Option.some.injEq, Ev.allocFresh.injEq] at h2
-            obtain ⟨rfl, -, rfl, -, -, -, -, -, -, rfl, rfl, rfl⟩ := h2
+            obtain ⟨rfl, -, -, -, -, -, -, -, rfl, rfl, rfl, rfl⟩ := h2
             exact Or.inr ⟨cv₀, h⟩)
       (And.intro hnlt (And.intro hlo (And.intro hly (And.intro (hposw _ _ _ hly)
       (And.intro hfit (fun hw => by rw [hexec hw]; cases cell.kind <;> exact fun h => CellKind.noConfusion h)))))))))))))))))
