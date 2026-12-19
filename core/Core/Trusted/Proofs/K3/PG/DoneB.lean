@@ -72,7 +72,7 @@ theorem thread_append_send {L : List Ev} (hL : ∀ e ∈ L, BEventForm e) {u : T
 /-- From a control standing at the jump owing nothing, the jump's tick and touch and the next
     send extend the thread. -/
 theorem thread_append_jump {L : List Ev} (hL : ∀ e ∈ L, BEventForm e) {u : TCtl}
-    (hu : BInv u) (h0 : u.owed = none) (hpc : u.pc = 4) {hw : Hw} :
+    (hu : BInv u) (h0 : u.owed = none) (hpc : u.pc = 5) {hw : Hw} :
     ∃ tickEv touchEv,
       Thread (Execution.ofList (L ++ [tickEv, touchEv, sendEvN]) (M0.initDom p0) none)
           (M0.code p0) hw 0 u (idxList L.length [tickEv, touchEv, sendEvN]) ∧
