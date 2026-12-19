@@ -153,9 +153,9 @@ public import Core.Trusted.Axiomatic.FlowB
   the same view;
   the host backs the durable region with storage whose contents at a start are free (whatever a previous
   deployment, a disk from another system or loader boot data left there: no start reads zero there by
-  promise; the start cell stands at the top label, so its contents pass only into a top-labelled
-  durable cell, and a program carrying a declared recovery invariant carries it for every such
-  contents (a sanitising step cannot precede a crash at the first step); outside the region a start
+  promise; a first allocation of the region zeroes its words (no earlier cell there keeps them),
+  and a program carrying a declared recovery invariant carries it for every such contents (a
+  sanitising step cannot precede a crash at the first step); outside the region a start
   reads zero), and
   between starts nothing but the program changes it, and the platform makes a line written back (a completed
   flush, an eviction) durable at once — eight aligned bytes atomically on power failure only under row 11

@@ -592,10 +592,11 @@ whose refusers remain open (the G2 row above). The start leg being definitional 
 make start contents vacuous: `AdmissibleStart` admits every durable contents the declared region holds (free at a
 start, `State.at`) and free entry registers at the top label (`AdmissibleCtl`), the A safety legs quantify over
 every such start at the text's declared domains and region (the relational, probabilistic, progress and B legs
-quantify from the model's empty start only — that restriction is stated, not hidden), the start cell at the top
-label keeps its contents only into a top-labelled durable cell, and the model's loader field is judged in the goal
-(`LoaderOkFreeCtl M.loadFree`), so a program that reads its first durable contents or an entry register reads
-attacker-chosen values observably. Likewise DMA is not
+quantify from the model's empty start only — that restriction is stated, not hidden), a first allocation of the
+region zeroes its words (the free contents act at a crash through the recovery invariant), and the model's loader
+field is judged in the goal
+(`LoaderOkFreeCtl M.loadFree`), so a program whose recovery invariant fails on attacker-chosen contents, or that
+reads an entry register, is caught observably. Likewise DMA is not
 coherent or flushed by platform fiat: device writes are queued and become visible on draining (coherent at once
 only under the `dmaCoherent` row), a device may write through a stale cached translation after revocation until
 a flush (only under the `iommuFlushOnRevoke` row), and eight aligned bytes persist atomically only under the

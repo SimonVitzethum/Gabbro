@@ -12,11 +12,11 @@ public import Core.Trusted.Code
   deployment, a disk from another system or a loader's boot data left there: the contents of the
   declared durable region are free (`durable` there is any function, and `word` there is those
   contents), and every word outside the region is zero. A program therefore may not read its
-  durable cell at a start as if it were fresh: the start cell stands there at the top label
-  (`State.keeps` keeps its contents only into a top-labelled cell), and its declared recovery
-  invariant must hold for every such starting contents (`crashConsistentAt` at the first crash
-  quantifies over exactly those contents, sanitising in code cannot precede a crash at the first
-  step). The register contents a context starts with are likewise free in value at the top label
+  durable cell at a start as if it were fresh: a first allocation of the region zeroes its words
+  (no earlier cell there keeps them, `State.keeps`), and its declared recovery invariant must hold
+  for every such starting contents (`crashConsistentAt` at the first crash quantifies over exactly
+  those contents, sanitising in code cannot precede a crash at the first step). The register
+  contents a context starts with are likewise free in value at the top label
   (`AdmissibleCtl`: at its entry address, number and handle registers holding any word or handle
   below `2 ^ 64`, no answer taken); a program that reads a register before writing it reads
   loader-chosen contents at that label. `State.at dom dur img` is the start at the declared domains and

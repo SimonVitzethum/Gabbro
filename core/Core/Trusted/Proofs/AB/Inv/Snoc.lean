@@ -104,13 +104,9 @@ theorem keepsIn_snoc {dur : Option (Nat × Nat)} {evs : List Ev} {e : Ev} {u : N
   rcases dur with _ | ⟨b, n⟩
   · rfl
   · show (allocAt b (evs ++ [e])[u]? && decide (allocExtent (evs ++ [e])[u]? = some n) &&
-        (keyFlowsInto (lastKeyAt (evs ++ [e]) b u) (allocKey (evs ++ [e])[u]?) ||
-          ((lastKeyAt (evs ++ [e]) b u).isNone &&
-            decide (Flows (1 <<< 64) ((allocKey (evs ++ [e])[u]?).elim 0 Prod.fst))))) =
+        keyFlowsInto (lastKeyAt (evs ++ [e]) b u) (allocKey (evs ++ [e])[u]?)) =
       (allocAt b evs[u]? && decide (allocExtent evs[u]? = some n) &&
-        (keyFlowsInto (lastKeyAt evs b u) (allocKey evs[u]?) ||
-          ((lastKeyAt evs b u).isNone &&
-            decide (Flows (1 <<< 64) ((allocKey evs[u]?).elim 0 Prod.fst)))))
+        keyFlowsInto (lastKeyAt evs b u) (allocKey evs[u]?))
     rw [get_snoc_lt hu, lastKeyAt_snoc (Nat.le_of_lt hu)]
 
 theorem drainedAt_snoc {evs : List Ev} {e : Ev} {u : Nat} (hu : u < evs.length) (l : Loc) :
