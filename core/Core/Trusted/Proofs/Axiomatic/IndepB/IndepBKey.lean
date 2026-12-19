@@ -61,7 +61,7 @@ theorem xKey_noSw : ∀ i j, ¬ Sw xKey i j := by
     ⟨_, ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩⟩ | ⟨_, _, _, _, _, _, hi, hj, _, _, _, _⟩ |
     ⟨_, _, _, _, hi, _, _, _, _, _⟩ |
     ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩
+    ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hi, _, _, _, _, _⟩
   · obtain ⟨hr1, _, _⟩ := hw2
     have hc := xKey_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨rfl, he⟩
@@ -89,6 +89,8 @@ theorem xKey_noSw : ∀ i j, ¬ Sw xKey i j := by
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · have hc := xKey_cases _ _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · have hc := xKey_cases i _ hi
+    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
 /-- Happens-before of the key run goes forward. -/
 theorem xKey_hb : ∀ a b, Hb xKey a b → a < b := ofList_hb_lt xKey_noSw
@@ -114,7 +116,7 @@ theorem xKey_noEndsLoses : (∀ f base gen, ¬ xKey.Ends f base gen) ∧
 
 /-- The key run is spatially safe. -/
 theorem xKey_spatial : Spatial xKey := by
-  refine ⟨?_, spatialCompare_ofList _ _ rfl⟩
+  refine ⟨⟨?_, ?_⟩, spatialCompare_ofList _ _ rfl⟩
   intro i h e a d hi
   have hc := xKey_cases i _ hi
   rcases hc with ⟨_, heq⟩ | ⟨rfl, he⟩
@@ -126,6 +128,9 @@ theorem xKey_spatial : Spatial xKey := by
     · show (0 : Nat) < 2 ^ 64
       omega
     · exact ⟨0, 1, 0, 0, .key, 0, ⟨0, 0, _, _, rfl⟩, le_rfl, (by show (0:ℕ) < 1; omega), (by omega), (by show (0 : Nat) + 1 ≤ 2 ^ 64; omega), fun _ h => by cases h⟩
+  · intro i h e hi
+    have hc := xKey_cases i _ hi
+    rcases hc with ⟨_, heq⟩ | ⟨rfl, he⟩ <;> first | cases heq | cases he
 
 /-- The key run is temporally safe. -/
 theorem xKey_temporal : Temporal xKey := by
@@ -192,7 +197,8 @@ theorem xKey_disjointRace : Disjoint xKey ∧ RaceFree xKey := by
       · exact h
       · cases heq2
     exact absurd (ha0.trans hb0.symm) hne
-  · intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hctx hlo hwr hat
+  · refine ⟨?_, ?_, ?_⟩
+    intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hctx hlo hwr hat
     have hi1 : i = 1 := by
       have hc := xKey_cases i _ hi
       rcases hc with ⟨_, heq⟩ | ⟨h, _⟩
@@ -210,6 +216,12 @@ theorem xKey_disjointRace : Disjoint xKey ∧ RaceFree xKey := by
     have he12 : e2 = e1 := hi.2.1
     rw [he12] at hctx
     exact (hctx rfl).elim
+    · intro i j h e a d l w hh ee _ hdrain _ _ _ _ _ _ _ _ _
+      have hc := xKey_cases j _ hdrain
+      rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · intro i j l w hh ee h e a d hdrain _ _ _ _ _ _ _ _ _ _
+      have hc := xKey_cases i _ hdrain
+      rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
 /-- The key run has no pending effects, leaks or grants. -/
 theorem xKey_noEffectLeak : Current xKey ∧ NoLeak xKey ∧ Confined xKey := by
