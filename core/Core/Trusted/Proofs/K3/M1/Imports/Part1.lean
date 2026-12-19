@@ -304,7 +304,7 @@ public import Core.Trusted.Proofs.K3.M1.Conc.Spawn2.ClassReachA
 public import Core.Trusted.Proofs.K3.M1.Conc.Spawn2.StepsA
 public import Core.Trusted.Proofs.K3.M1.Conc.Spawn2.GuaranteesA
 public import Core.Trusted.Proofs.K3.M1.Conc.Spawn2.GuaranteesMain2A
-public import Core.Trusted.Proofs.K3.M1.Conc.Spawn2.GuaranteesMainA
+public import Core.Trusted.Proofs.K3.M1.Conc.Spawn2.Guarantees.GuaranteesMainA
 public import Core.Trusted.Proofs.K3.M1.Conc.Spawn2.Secure
 public import Core.Trusted.Proofs.K3.M1.Conc.Spawn2.Progress
 public import Core.Trusted.Proofs.K3.M1.Conc.Spawn2.Progresses
@@ -312,7 +312,7 @@ public import Core.Trusted.Proofs.K3.M1.Conc.Spawn2.PortableA
 public import Core.Trusted.Proofs.K3.M1.Conc.Spawn2.ActPcA
 public import Core.Trusted.Proofs.K3.M1.Conc.Spawn2.ActPcB
 public import Core.Trusted.Proofs.K3.M1.Conc.Spawn2.ActPcC
-public import Core.Trusted.Proofs.K3.M1.Conc.Spawn2.ReplayPm
+public import Core.Trusted.Proofs.K3.M1.Conc.Spawn2.Replay.ReplayPm
 public import Core.Trusted.Proofs.K3.M1.Conc.Spawn3.PortableMainPm
 public import Core.Trusted.Proofs.K3.M1.Conc.Spawn2.Bridge
 public import Core.Trusted.Proofs.K3.M1.Conc.Spawn2.RunsB

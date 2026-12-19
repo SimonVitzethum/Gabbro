@@ -93,7 +93,8 @@ theorem allocRequests_eq_of_corr {x y : Execution} (hsize : x.size = y.size)
     induction l with
     | nil => rfl
     | cons a l ih =>
-      simp only [List.filterMap_cons, hh a (by simp), ih (fun x hx => hh x (List.mem_cons_of_mem _ hx))]
+      simp only [List.filterMap_cons, hh a List.mem_cons_self,
+        ih (fun x hx => hh x (List.mem_cons_of_mem _ hx))]
   apply hcong
   intro i _
   cases hx : x.event i with

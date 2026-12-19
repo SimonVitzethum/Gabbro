@@ -106,6 +106,34 @@ theorem fixedAnswer_eq_iff {args : List Nat} :
     · simp only [ha, ↓reduceIte] at h
       exact ha h.symm
 
+/-- A text not selecting row 17 has a contract that does not select it either. -/
+theorem scontract_freshRandom_false_of_not_mem {p : String} (h : ¬ (17 ∈ rowsOfText p)) :
+    (M0.scontract p).freshRandom = false := by
+  show decide (17 ∈ rowsOfText p) = false
+  exact decide_eq_false h
+
+/-- A text not selecting row 19 has a contract that does not select it either. -/
+theorem scontract_fairSched_false_of_not_mem {p : String} (h : ¬ (19 ∈ rowsOfText p)) :
+    (M0.scontract p).fairSched = false := by
+  show decide (19 ∈ rowsOfText p) = false
+  exact decide_eq_false h
+
+/-- The contract of `p0` does not select row 17: its rows are `7`, `3` and `18`. -/
+theorem p0_freshRandom_false : (M0.scontract p0).freshRandom = false :=
+  scontract_freshRandom_false_of_not_mem (by
+    rw [p0_selections.1]
+    simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false]
+    intro h
+    rcases h with h | h | h <;> exact absurd h (by decide))
+
+/-- The contract of `p0` does not select row 19: its rows are `7`, `3` and `18`. -/
+theorem p0_fairSched_false : (M0.scontract p0).fairSched = false :=
+  scontract_fairSched_false_of_not_mem (by
+    rw [p0_selections.1]
+    simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false]
+    intro h
+    rcases h with h | h | h <;> exact absurd h (by decide))
+
 /-- The concrete host keeps the host contract `p0` selects. -/
 theorem os0_ok : S.OsOk (M0.scontract p0) os0 := by
   have hio : ∀ n, (M0.scontract p0).io.fixed n = decide (n = 5) := by
