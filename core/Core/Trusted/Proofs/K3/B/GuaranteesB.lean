@@ -209,7 +209,10 @@ theorem k3_bGuarantees : ∀ p h, M0.accepts p → M0.rowsHold p h → h.faults 
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | hd <;> first | (obtain ⟨ld, hd2⟩ := hd; cases hd2) | cases heq | simp_all only [reduceCtorEq]
   · refine ⟨fun i hh e a d hi => (hno_access i hh e a d hi).elim,
       fun i c hh d shp hi => (hno_free i c hh d shp hi).elim,
-      fun i c hh hi => (hno_erase i c hh hi).elim, ?_⟩
+      fun i c hh hi => (hno_erase i c hh hi).elim, ?_,
+      fun i hh e hi _ _ _ => (hno_devWrite i hh e hi).elim,
+      fun i c base size gen owner label kind purpose dur ly shp hi =>
+        (hno_alloc i c base size gen owner label kind purpose dur ly shp hi).elim⟩
     intro i c base size gen owner label kind purpose dur ly shp hi
     exact (hno_alloc i c base size gen owner label kind purpose dur ly shp hi).elim
   · intro ch ts hts
