@@ -199,9 +199,8 @@ theorem pBigInvR_heldTail_env {M : CodeModel} (hM : M.elaborate = elaborateText)
     subst hc0
     exact hheld0 hge
   · intro hge
-    have hentry : (afterOutside (M.code p_big) .crash u.ctl 0).pc = pBigBase :=
-      pBig_entry hM 0
-    rw [hentry] at hge
+    simp only [afterOutside, Ctl.init] at hge
+    rw [pBig_entry hM 0] at hge
     omega
   · intro hge
     exact hheld0 hge
