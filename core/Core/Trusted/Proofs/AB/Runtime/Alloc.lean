@@ -408,17 +408,17 @@ theorem disjoint_lt {s₀ : State} {run : Run} (dom : Ctx → Nat) (hms : Memory
             some (.alloc c'' via.loc sz'' via.gen o'' l'' k'' p'' d'' ly'' shp'') := heq'
         rw [hloc, hgen] at heq''
         rcases hea' with h | ⟨cv, h⟩
-        · exact reading_freshGenG s₀ run dom a a' ca c'' b1 b1 s1 sz'' g1 g1 o1 o'' l1 l'' k1 k'' p1 p''
-            da d'' ya ly'' qa shp'' (fun _ => 0) content (by omega) (Or.inl h) (Or.inl heq'')
-        · exact reading_freshGenG s₀ run dom a a' ca c'' b1 b1 s1 sz'' g1 g1 o1 o'' l1 l'' k1 k'' p1 p''
-            da d'' ya ly'' qa shp'' cv content (by omega) (Or.inr h) (Or.inl heq'')
+        · exact reading_freshGenG s₀ run dom a a' ca c'' b1 s1 sz'' g1 o1 o'' l1 l'' k1 k'' p1 p''
+            da d'' ya ly'' qa shp'' (fun _ => 0) (fun _ => 0) (by omega) (Or.inl h) (Or.inl heq'')
+        · exact reading_freshGenG s₀ run dom a a' ca c'' b1 s1 sz'' g1 o1 o'' l1 l'' k1 k'' p1 p''
+            da d'' ya ly'' qa shp'' cv (fun _ => 0) (by omega) (Or.inr h) (Or.inl heq'')
       · have heq'' : (Execution.ofList (readRun s₀ [] run) dom dR).event a' =
             some (.allocFresh c'' via.loc sz'' via.gen o'' l'' k'' p'' d'' ly'' shp'' content) := heq'
         rw [hloc, hgen] at heq''
         rcases hea' with h | ⟨cv, h⟩
-        · exact reading_freshGenG s₀ run dom a a' ca c'' b1 b1 s1 sz'' g1 g1 o1 o'' l1 l'' k1 k'' p1 p''
+        · exact reading_freshGenG s₀ run dom a a' ca c'' b1 s1 sz'' g1 o1 o'' l1 l'' k1 k'' p1 p''
             da d'' ya ly'' qa shp'' (fun _ => 0) content (by omega) (Or.inl h) (Or.inr heq'')
-        · exact reading_freshGenG s₀ run dom a a' ca c'' b1 b1 s1 sz'' g1 g1 o1 o'' l1 l'' k1 k'' p1 p''
+        · exact reading_freshGenG s₀ run dom a a' ca c'' b1 s1 sz'' g1 o1 o'' l1 l'' k1 k'' p1 p''
             da d'' ya ly'' qa shp'' cv content (by omega) (Or.inr h) (Or.inr heq'')
     · rcases heb' with h | ⟨cv, h⟩
       · exact Or.inl h
