@@ -90,11 +90,11 @@ theorem k3m1_nv292_k0 {M : CodeModel} (hE : M.elaborate = elaborateText)
   obtain ⟨hendsB, -, -, -, -⟩ := hpos loopAdvB
     (loopAdvB_valid hexecs) (fun _ => loopAdvB_once)
   have hb := hendsB 0 10 1 2 (by rw [hends]; exact List.mem_singleton_self _) 20
-  have hp : probB (M.decl r290e) (fun _ => 0) loopAdvB
+  have hp : probBF h0'.freshRandom (M.decl r290e) (fun _ => 0) loopAdvB
       (fun hh => StepsWithoutEndB (M.execsB r290e h0') (M.decl r290e).outside
         (fun _ => 0) 0 10 (beforeHwB hh)) 20 = 1 :=
-    probB_loop_eq_one (fun h' hr' hlen =>
-      stepsB_of_reached hr' hlen (Nat.le_refl 10))
+    probBF_loop_eq_one (fun h' hr' hlen =>
+      stepsB_of_reachedBF hr' hlen (Nat.le_refl 10))
   rw [hp] at hb
   norm_num at hb
 
@@ -167,11 +167,11 @@ theorem k3m1_nv292_k1 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (loopAdvB_valid hexecs) (fun _ => loopAdvB_once)
   obtain ⟨n, hn⟩ := htermB 0 ht (1 / 2) (by norm_num)
   have hb := hn (2 * n)
-  have hp : probB (M.decl r290t) (fun _ => 0) loopAdvB
+  have hp : probBF h0'.freshRandom (M.decl r290t) (fun _ => 0) loopAdvB
       (fun hh => StepsWithoutEndB (M.execsB r290t h0') (M.decl r290t).outside
         (fun _ => 0) 0 n (beforeHwB hh)) (2 * n) = 1 :=
-    probB_loop_eq_one (fun h' hr' hlen =>
-      stepsB_of_reached hr' hlen (Nat.le_refl n))
+    probBF_loop_eq_one (fun h' hr' hlen =>
+      stepsB_of_reachedBF hr' hlen (Nat.le_refl n))
   rw [hp] at hb
   norm_num at hb
 
@@ -243,15 +243,15 @@ theorem k3m1_nv292_k2 {M : CodeModel} (hE : M.elaborate = elaborateText)
   obtain ⟨-, -, hexpB, -, -⟩ := hpos loopAdvB
     (loopAdvB_valid hexecs) (fun _ => loopAdvB_once)
   have hb := hexpB 0 1 hx 4
-  have he : expB (M.decl r290x) (fun _ => 0) loopAdvB
+  have he : expBF h0'.freshRandom (M.decl r290x) (fun _ => 0) loopAdvB
       (fun hh => ((lastExec (fun _ => 0) (beforeHwB hh)).actsOf 0 : ℚ)) 4 = 2 :=
-    expB_loop_eq (fun h' hr' hlen => by
+    expBF_loop_eq (fun h' hr' hlen => by
       have hcf : ∀ x ∈ h', ∀ i, x.event i ≠ some .crash ∧
           ∀ l v, x.event i ≠ some (.fault l v) := by
         intro x hx i
-        obtain ⟨mm, rfl⟩ := (loopAdvB_reached hr').1 x hx
+        obtain ⟨mm, rfl⟩ := (loopAdvB_reachedBF hr').1 x hx
         exact ⟨fun hh => (noLoop_crash hh).elim, fun l v hh => (noLoop_fault hh).elim⟩
-      rw [beforeHwB_eq_of_crashfree hcf, (loopAdvB_reached hr').2, hlen]
+      rw [beforeHwB_eq_of_crashfree hcf, (loopAdvB_reachedBF hr').2, hlen]
       show ((prefixExec (2 * 2)).actsOf 0 : ℚ) = 2
       rw [actsOf_prefixExec_even]
       norm_num)
