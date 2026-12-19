@@ -86,7 +86,7 @@ theorem p0_addrOfText : ∀ l, addrOfText p0 l = l := by
     rw [p0_sizes]
     intro n hn
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hn
-    rcases hn with rfl | rfl | rfl | rfl | rfl <;> rfl
+    rcases hn with rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
   exact addrIn_ones hones l
 
 /-- The elaboration of the sending form, with any register allocation. -/
