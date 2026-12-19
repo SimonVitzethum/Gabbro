@@ -33,11 +33,15 @@ def probDecl (ends : List (Ctx × Nat × Nat × Nat)) : Decl :=
 /-- The adversary that only waits. -/
 def waitAdversary (u₀ : CSys) : Adversary := fun h => (none, lastState u₀ h)
 
-theorem waitAdversary_valid (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) :
-    (waitAdversary u₀).ValidF true code decl hw u₀ :=
-  fun _ _ _ _ => Or.inr ⟨rfl, rfl⟩
+theorem waitAdversary_valid (fresh : Bool) (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) :
+    (waitAdversary u₀).ValidF fresh code decl hw u₀ := by
+  intro hh d _ _
+  cases fresh with
+  | false => exact Or.inr ⟨rfl, rfl⟩
+  | true => exact Or.inr ⟨rfl, rfl⟩
 
-theorem waitAdversary_once (decl : Decl) (u₀ : CSys) : (waitAdversary u₀).OncePerAskF true decl u₀ :=
+theorem waitAdversary_once (fresh : Bool) (decl : Decl) (u₀ : CSys) :
+    (waitAdversary u₀).OncePerAskF fresh decl u₀ :=
   fun _ _ _ _ _ hd => by cases hd
 
 open Classical in
@@ -209,6 +213,7 @@ theorem wait_of_valid_idle (A : Adversary) (hA : A.ValidF true emptyCode privacy
   have hfill : withDraw privacyDecl (lastState idleStart h) (A h) 0 = A h := by
     unfold withDraw
     rw [hrnd]
+  simp only [withDrawF] at hstep
   rw [hfill, hl] at hstep
   have key : ∀ e v, CStepOrWait emptyCode privacyDecl plainHw idleStart e v → (e, v) = (none, idleStart) := by
     intro e v hstep
@@ -247,7 +252,7 @@ theorem lastState_idleStart (A : Adversary) (hA : A.ValidF true emptyCode privac
         | none => A h)]) = idleStart := by
       simp only [lastState, List.getLast?_append, List.getLast?_singleton, Option.some_or, Option.map_some,
         Option.getD_some]
-      rw [hrnd]
+      simp only [rndF, withDrawF, hrnd, Option.map_none]
       show (A h).2 = idleStart
       rw [hAh]
     refine ⟨hlast, wait_of_valid_idle A hA _ (ReachedG.step d (by
@@ -280,11 +285,11 @@ theorem expOf_eq_of_idle (A A' : Adversary)
       cases hw
     have hstep : ReachedF true privacyDecl idleStart A (h ++ [(none, idleStart)]) := by
       have hs := ReachedG.step 0 hd hr
-      rw [hrnd, hAh] at hs
+      simp only [rndF, withDrawF, hrnd, hAh] at hs
       exact hs
     have hstep' : ReachedF true privacyDecl idleStart A' (h ++ [(none, idleStart)]) := by
       have hs := ReachedG.step 0 hd' hr'
-      rw [hrnd', hA'h] at hs
+      simp only [rndF, withDrawF, hrnd', hA'h] at hs
       exact hs
     unfold expOf
     simp only [expOfG, hrnd, hrnd', Option.map_none, hAh, hA'h]
@@ -318,7 +323,13 @@ theorem probGuarantees_privacyFull_erfuellbar :
           (fun h => T (sendsOf h, sendTimes plainHw h, sharedSeen plainHw h,
             enabledChanges emptyCode privacyDecl plainHw idleStart 0 h)) k := by
       unfold probOf
-      exact expOf_eq_of_idle A A' hA hA'Valid _ k [] ReachedG.nil ReachedG.nil
+      have hA1 : A.ValidF true emptyCode privacyDecl plainHw idleStart :=
+        (Gabbro.Core.Goal.M1.ProbFresh.validF_congr_noRandom (fun q => rfl) plainHw.freshRandom
+          true emptyCode plainHw idleStart A).1 hA
+      have hA'1 : A'.ValidF true emptyCode privacyDecl plainHw idleStart :=
+        (Gabbro.Core.Goal.M1.ProbFresh.validF_congr_noRandom (fun q => rfl) plainHw.freshRandom
+          true emptyCode plainHw idleStart A').1 hA'Valid
+      exact expOf_eq_of_idle A A' hA1 hA'1 _ k [] ReachedG.nil ReachedG.nil
     rw [Gabbro.Core.Goal.M1.ProbFresh.probOfF_eq_probOf_of_noRandom (fun q => rfl),
       Gabbro.Core.Goal.M1.ProbFresh.probOfF_eq_probOf_of_noRandom (fun q => rfl), hprob]
     simp only [Nat.cast_one, div_one, one_mul]
