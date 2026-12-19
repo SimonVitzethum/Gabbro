@@ -444,6 +444,9 @@ theorem apply_canon_b2b_generic {s s' : State} (h : coreEquivState s s') {t : St
       cases h1 : s.durRegion <;> cases h2 : s.cells base <;>
         simp only [State.keeps, h1, h2, ← hdurRegion, ← hcells, ← hdom]
   cases t with
+  | devWrite c via ev => exact apply_devWrite_coreEquiv hcore
+  | drainDev l => exact apply_drainDev_coreEquiv hcore
+  | flushDev c loc gen => exact apply_flushDev_coreEquiv hcore
   | undRead l => exact hcore
   | undWrite l v => exact coreEquivState_undWrite hcore l v
   | undReg c pc r v cap npc => exact hcore
@@ -456,7 +459,7 @@ theorem apply_canon_b2b_generic {s s' : State} (h : coreEquivState s s') {t : St
       | (apply apply_access_coreEquiv hcore <;> rfl)
       | (cases hnorm;
           refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, apply_devPending_self hdevPending _, apply_devCache_self hcells hdevCache _⟩ <;>
-            dsimp only [hshapeLab, ← hcells, Step.apply, State.charge, List.map_append, List.map_cons, List.map_nil] <;>
+            dsimp only [hshapeLab, ← hcells, Step.apply, Step.untimed, Step.ofUntimed, State.charge, List.map_append, List.map_cons, List.map_nil] <;>
             first
               | rfl
               | (exact True.intro)

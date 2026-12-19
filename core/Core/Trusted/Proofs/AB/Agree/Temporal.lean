@@ -105,7 +105,7 @@ theorem ctEq_use {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
       cases b'
       cases hh
       rfl
-  obtain ⟨g, hg, hgive, hnone⟩ := held_inv dom run dom i (Nat.le_of_lt hk) c cap hcapU.1 (notEnded_ctEq hR hri)
+  obtain ⟨g, hg, hgive, hnone⟩ := held_inv dom run dom (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) i (Nat.le_of_lt hk) c cap hcapU.1 (notEnded_ctEq hR hri)
   have hholds : (readX dom dR run).Holds c (toHandle cap) i :=
     holds_of_given hR.sw (Nat.le_refl i) (ev_of_run hri) (Or.inl ⟨ctx_of_run hR hri, rfl⟩)
       (fun l _ h1 h2 _ => absurd h2 (by omega)) hg hgive hnone

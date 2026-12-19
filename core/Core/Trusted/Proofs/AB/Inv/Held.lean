@@ -43,7 +43,7 @@ theorem mem_filter_ne {cap via : Cap} {l : List Cap} (h : cap ∈ l.filter fun x
   cases h2
 
 /-- A held handle was held before the step or is newly given by it. -/
-theorem held_sub (s : State) (r : Step) (c : Ctx) (cap : Cap) (h : cap ∈ (Step.apply s r).held c) :
+theorem held_sub (s : State) (r : Step) (hr : ∀ snap : Snap, r ≠ .restore snap) (c : Ctx) (cap : Cap) (h : cap ∈ (Step.apply s r).held c) :
     cap ∈ s.held c ∨ NewHeld s c cap r := by
   cases r with
   | alloc c0 base size label kind purpose dur layout exec shp =>
@@ -140,6 +140,7 @@ theorem held_sub (s : State) (r : Step) (c : Ctx) (cap : Cap) (h : cap ∈ (Step
     split at h
     · exact absurd h List.not_mem_nil
     · exact Or.inl h
+  | restore snap => exact absurd rfl (hr snap)
   | _ => exact Or.inl h
 
 theorem readStep_preempt_inv {s : State} {evs : List Ev} {r : Step} {c c' : Ctx} {hs : List Handle}
@@ -278,7 +279,8 @@ theorem new_gives {s : State} {pre : List Ev} {r : Step} {x : Execution} {n : Na
   | _ => exact hnew.elim
 
 /-- Every handle a context holds was given to it by an earlier event and not lost since. -/
-theorem held_inv' (dom : Ctx → Domain) (run : Run) (domB : Ctx → Nat) :
+theorem held_inv' (dom : Ctx → Domain) (run : Run) (domB : Ctx → Nat)
+    (hres : ∀ snap : Snap, .restore snap ∉ run) :
     ∀ n, n ≤ run.length → ∀ c cap, cap ∈ ((State.empty dom dR).after (run.take n)).held c →
       ∃ g, g < n ∧ (Execution.ofList (readRun (State.empty dom dR) [] run) domB dR).Gives c (toHandle cap) g ∧
         ∀ l, g < l → l < n → ¬ (Execution.ofList (readRun (State.empty dom dR) [] run) domB dR).Loses c (toHandle cap) l := by
@@ -296,7 +298,7 @@ theorem held_inv' (dom : Ctx → Domain) (run : Run) (domB : Ctx → Nat) :
     rw [after_succ _ run hnl] at h
     by_cases hnew : NewHeld ((State.empty dom dR).after (run.take n)) c cap run[n]
     · exact ⟨n, by omega, new_gives hev hnew, fun l h1 h2 => absurd h2 (by omega)⟩
-    · have hold := (held_sub _ _ c cap h).resolve_right hnew
+    · have hold := (held_sub _ _ (fun snap heq => hres snap (heq ▸ List.getElem_mem hnl)) c cap h).resolve_right hnew
       obtain ⟨g, hg, hgive, hnone⟩ := ih (by omega) c cap hold
       refine ⟨g, by omega, hgive, fun l h1 h2 hl => ?_⟩
       by_cases hln : l = n
@@ -306,12 +308,13 @@ theorem held_inv' (dom : Ctx → Domain) (run : Run) (domB : Ctx → Nat) :
 
 /-- Every handle a context holds while it has not ended was given to it by an earlier event and not lost
     since. -/
-theorem held_inv (dom : Ctx → Domain) (run : Run) (domB : Ctx → Nat) (n : Nat) (hn : n ≤ run.length) (c : Ctx)
+theorem held_inv (dom : Ctx → Domain) (run : Run) (domB : Ctx → Nat)
+    (hres : ∀ snap : Snap, .restore snap ∉ run) (n : Nat) (hn : n ≤ run.length) (c : Ctx)
     (cap : Cap) (h : cap ∈ ((State.empty dom dR).after (run.take n)).held c)
     (_ : ((State.empty dom dR).after (run.take n)).ended c = false) :
     ∃ g, g < n ∧ (Execution.ofList (readRun (State.empty dom dR) [] run) domB dR).Gives c (toHandle cap) g ∧
       ∀ l, g < l → l < n → ¬ (Execution.ofList (readRun (State.empty dom dR) [] run) domB dR).Loses c (toHandle cap) l :=
-  held_inv' dom run domB n hn c cap h
+  held_inv' dom run domB hres n hn c cap h
 
 /-- An event that loses a handle of a context is an event of that context, a crash, or a forced exit of the
     context by another. -/
