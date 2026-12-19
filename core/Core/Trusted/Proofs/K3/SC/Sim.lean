@@ -59,7 +59,7 @@ theorem sim_thread_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false
           simp only [TCtl.atJoin, hctl, List.filter_nil]
         cases hs with
         | jump k =>
-          have hpc1u : (u.ctl 0).pc = 4 := hpcCorr.trans hpc
+          have hpc1u : (u.ctl 0).pc = 5 := hpcCorr.trans hpc
           obtain ⟨d, cell, wA, u1, hstep, hinv1, hpc0u1⟩ :=
             jump_step_p0 hf hc hu hpc1u
           obtain ⟨esTail, u', hrTail, hinv', hallowTail, hcorrTail⟩ :=
