@@ -368,8 +368,8 @@ theorem priv_rowsHold_faultfree {M : CodeModel} {h : Hw} (hE : M.elaborate = ela
 theorem k3m1_priv_probGuarantees_rest {M : CodeModel} (hE : M.elaborate = elaborateText)
     {h : Hw} (hrows : M.rowsHold p_priv h) (ℓ : Nat) :
     (∀ q ws, (M.decl p_priv).random q = ws → ws ≠ [] → 0 < ws.sum) ∧
-    ∀ A, A.Valid (M.code p_priv) (M.decl p_priv) h (M.init p_priv) →
-      A.OncePerAsk (M.decl p_priv) (M.init p_priv) →
+    ∀ A, A.ValidF true (M.code p_priv) (M.decl p_priv) h (M.init p_priv) →
+      A.OncePerAskF true (M.decl p_priv) (M.init p_priv) →
       (∀ c n p r, (c, n, p, r) ∈ (M.decl p_priv).ends → ∀ k,
         probOf (M.decl p_priv) (M.init p_priv) A
           (fun hh => StepsWithoutEnd (M.code p_priv) (M.decl p_priv) h (M.init p_priv)
@@ -383,7 +383,7 @@ theorem k3m1_priv_probGuarantees_rest {M : CodeModel} (hE : M.elaborate = elabor
           (fun hh => (actsCount c (beforeHw hh) : ℚ)) k [] ≤ b) ∧
       (∀ q p r b, (M.decl p_priv).guess q = some (p, r, b) →
         (M.decl p_priv).random q ≠ [] →
-        A.Blind (M.code p_priv) (M.decl p_priv) h (M.init p_priv) ℓ →
+        A.BlindF true (M.code p_priv) (M.decl p_priv) h (M.init p_priv) ℓ →
         ∀ (G : (List (Option CEv) × List (Ctx × Nat × Nat × Nat) ×
             List ((Nat → Option Nat) × Nat) × List Nat) ×
           List ((Ctx → Prop) × Nat) → Nat) k,

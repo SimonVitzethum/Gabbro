@@ -37,8 +37,8 @@ theorem f1_reached_inv {M : CodeModel} {p : String} {K Ls Ch : Nat}
     (hdom : ∀ c, domainsOfText p c = 0) (hdur : durableOfText p = none)
     (hrandom : ∀ q, (M.decl p).random q = [])
     {h : Hw} (hc : h.cpuFaults = false) {A : Adversary}
-    (hvalid : A.Valid (M.code p) (M.decl p) h (M.init p)) :
-    ∀ {hist : List Choice}, Reached (M.decl p) (M.init p) A hist →
+    (hvalid : A.ValidF true (M.code p) (M.decl p) h (M.init p)) :
+    ∀ {hist : List Choice}, ReachedF true (M.decl p) (M.init p) A hist →
       F1Inv (M.decl p) K (lastState (M.init p) hist) := by
   intro hist hreach
   induction hreach with

@@ -51,8 +51,8 @@ theorem withDraw_mem {M : CodeModel} {txt : String} {base : Nat}
 /-- Every history a valid adversary reaches in `p_mem` keeps the invariant. -/
 theorem reached_inv_mem {M : CodeModel} {txt : String} {base : Nat}
     (F : MemFacts M txt base) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
-    {A : Adversary} (hvalid : A.Valid (M.code txt) (M.decl txt) h (M.init txt)) :
-    ∀ {hist : List Choice}, Reached (M.decl txt) (M.init txt) A hist →
+    {A : Adversary} (hvalid : A.ValidF true (M.code txt) (M.decl txt) h (M.init txt)) :
+    ∀ {hist : List Choice}, ReachedF true (M.decl txt) (M.init txt) A hist →
       MemInv base (lastState (M.init txt) hist) := by
   intro hist hreach
   induction hreach with
@@ -327,11 +327,11 @@ theorem choice_eq_of_pickMatch_mem {M : CodeModel} {txt : String} {base : Nat}
 theorem coupling_mem {M : CodeModel} {txt : String} {base : Nat}
     (F : MemFacts M txt base) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     {ℓ : Nat} {A A' : Adversary}
-    (hvalid : A.Valid (M.code txt) (M.decl txt) h (M.init txt))
-    (hvalid' : A'.Valid (M.code txt) (M.decl txt) h (M.init txt))
-    (hsame : A.SameLow (M.decl txt) (M.init txt) ℓ (M.lowObs txt h ℓ) A') :
-    ∀ {hist : List Choice}, Reached (M.decl txt) (M.init txt) A hist →
-      Reached (M.decl txt) (M.init txt) A' hist → A hist = A' hist := by
+    (hvalid : A.ValidF true (M.code txt) (M.decl txt) h (M.init txt))
+    (hvalid' : A'.ValidF true (M.code txt) (M.decl txt) h (M.init txt))
+    (hsame : A.SameLowF true (M.decl txt) (M.init txt) ℓ (M.lowObs txt h ℓ) A') :
+    ∀ {hist : List Choice}, ReachedF true (M.decl txt) (M.init txt) A hist →
+      ReachedF true (M.decl txt) (M.init txt) A' hist → A hist = A' hist := by
   intro hist hr hr'
   have hu : MemInv base (lastState (M.init txt) hist) :=
     reached_inv_mem F hf hc hvalid hr
@@ -359,7 +359,7 @@ theorem k3m1_memFam_probNoninterferent {M : CodeModel} {txt : String} {base : Na
   classical
   intro A A' hvalid hvalid' _ _ hsame k T
   have key : ∀ (n : Nat) (hist : List Choice),
-      Reached (M.decl txt) (M.init txt) A hist → Reached (M.decl txt) (M.init txt) A' hist →
+      ReachedF true (M.decl txt) (M.init txt) A hist → ReachedF true (M.decl txt) (M.init txt) A' hist →
       expOfG (fun _ ch => (randomDraw (M.decl txt) ch.1).map fun r => r.2.2)
           (fun hist ch d => withDraw (M.decl txt) (lastState (M.init txt) hist) ch d) A
           (fun hh => if T (M.lowObs txt h ℓ hh) then 1 else 0) n hist =
@@ -380,7 +380,7 @@ theorem k3m1_memFam_probNoninterferent {M : CodeModel} {txt : String} {base : Na
         have hrnd' : (randomDraw (M.decl txt) (A' hist).1).map (fun r => r.2.2) = none := by
           rw [randomDraw_mem_none F]
           rfl
-        have hstep_reach : Reached (M.decl txt) (M.init txt) A (hist ++ [A hist]) := by
+        have hstep_reach : ReachedF true (M.decl txt) (M.init txt) A (hist ++ [A hist]) := by
           have h1 : (hist ++ [match (randomDraw (M.decl txt) (A hist).1).map
                 (fun r => r.2.2) with
               | some _ => withDraw (M.decl txt) (lastState (M.init txt) hist) (A hist) 0
@@ -392,7 +392,7 @@ theorem k3m1_memFam_probNoninterferent {M : CodeModel} {txt : String} {base : Na
             rw [hrnd]
             intro ws hws
             cases hws) hr
-        have hstep_reach' : Reached (M.decl txt) (M.init txt) A' (hist ++ [A' hist]) := by
+        have hstep_reach' : ReachedF true (M.decl txt) (M.init txt) A' (hist ++ [A' hist]) := by
           have h1 : (hist ++ [match (randomDraw (M.decl txt) (A' hist).1).map
                 (fun r => r.2.2) with
               | some _ => withDraw (M.decl txt) (lastState (M.init txt) hist) (A' hist) 0

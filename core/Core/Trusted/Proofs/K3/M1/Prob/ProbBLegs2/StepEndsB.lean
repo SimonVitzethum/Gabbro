@@ -25,15 +25,15 @@ open Gabbro.Core.Goal
     the potential. -/
 theorem endsVal_step_none {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
     (hrows : M.rowsHold p_ends h) {A : AdversaryB}
-    (hvalid : A.Valid (M.execsB p_ends h) (M.decl p_ends) (M.initDom p_ends))
-    (honce : A.OncePerAsk (M.decl p_ends) (M.initDom p_ends)) :
-    ∀ hh, ReachedB (M.decl p_ends) (M.initDom p_ends) A hh →
+    (hvalid : A.ValidF true (M.execsB p_ends h) (M.decl p_ends) (M.initDom p_ends))
+    (honce : A.OncePerAskF true (M.decl p_ends) (M.initDom p_ends)) :
+    ∀ hh, ReachedBF true (M.decl p_ends) (M.initDom p_ends) A hh →
       rndB (M.decl p_ends) (M.initDom p_ends) hh (A hh) = none →
         endsVal (lastExec (M.initDom p_ends) (beforeHwB (hh ++ [A hh]))) ≤
           endsVal (lastExec (M.initDom p_ends) (beforeHwB hh)) := by
   classical
   have hrand0 : (M.decl p_ends).random 0 = [1, 1] := pEnds_random.1
-  have hyE : ∀ {hh : List Execution}, ReachedB (M.decl p_ends) (M.initDom p_ends) A hh →
+  have hyE : ∀ {hh : List Execution}, ReachedBF true (M.decl p_ends) (M.initDom p_ends) A hh →
       M.execsB p_ends h (lastExec (M.initDom p_ends) (beforeHwB hh)) ∧
       (∀ i, (lastExec (M.initDom p_ends) (beforeHwB hh)).event i ≠ some .crash) := by
     intro hh hr

@@ -12,7 +12,7 @@ open Gabbro.Core.Axiomatic
 /-!
   The history invariant of `p_ends` at every reached history (assignment K3-W9): the start
   history satisfies it, and one filled pick of a valid adversary preserves it
-  (`endsHistInv_preserved`), so induction on `ReachedS` gives it everywhere. From it, a
+  (`endsHistInv_preserved`), so induction on `ReachedSF` gives it everywhere. From it, a
   history whose first answer to question `0` is not `1` has at most `2 * 16 + 4 + 2` steps of
   context `0` before the first hardware choice and has not stopped: the basis of the ending
   bound of `p_ends` on S.
@@ -21,7 +21,7 @@ open Gabbro.Core.Axiomatic
 /-- The empty history satisfies the history invariant of `p_ends`. -/
 theorem endsHistInv_nil {M : CodeModel} {os : S.Os} {hw : S.SHw} {A : S.SAdversary} :
     endsHistInv (M := M) (os := os) (hw := hw) A [] := by
-  have hreach : S.ReachedS (M.simage p_ends) os hw A [] := ReachedG.nil
+  have hreach : S.ReachedSF (M.simage p_ends) os hw A [] := ReachedG.nil
   have hstart : (S.SState.start os).threads 0 =
       some (S.Thread.start os.startRegs os.startFlags) := rfl
   refine ⟨hreach, endsInv_start os, ?_, ?_⟩
@@ -64,8 +64,8 @@ theorem endsHistInv_of_reached {M : CodeModel} {os : S.Os} {hw : S.SHw}
     (hf : M.srules.forms p_ends = [p_ends]) (ht : M.srules.template p_ends = endsTemplate)
     (hos : S.OsOk S.genericContract os) (hos0 : S.OsOk (M.scontract p_ends) os)
     (hhw : M.hwOkS p_ends hw) {A : S.SAdversary}
-    (hvalid : S.ValidS (M.simage p_ends) os hw A) {h : List S.SChoice}
-    (hreach : S.ReachedS (M.simage p_ends) os hw A h) :
+    (hvalid : S.ValidSF (M.simage p_ends) os hw A) {h : List S.SChoice}
+    (hreach : S.ReachedSF (M.simage p_ends) os hw A h) :
     endsHistInv (M := M) (os := os) (hw := hw) A h := by
   induction hreach with
   | nil => exact endsHistInv_nil
@@ -81,8 +81,8 @@ theorem ends_not_withoutEnd_of_not_one {M : CodeModel} {os : S.Os} {hw : S.SHw}
     (hf : M.srules.forms p_ends = [p_ends]) (ht : M.srules.template p_ends = endsTemplate)
     (hos : S.OsOk S.genericContract os) (hos0 : S.OsOk (M.scontract p_ends) os)
     (hhw : M.hwOkS p_ends hw) {A : S.SAdversary}
-    (hvalid : S.ValidS (M.simage p_ends) os hw A) {h : List S.SChoice}
-    (hreach : S.ReachedS (M.simage p_ends) os hw A h)
+    (hvalid : S.ValidSF (M.simage p_ends) os hw A) {h : List S.SChoice}
+    (hreach : S.ReachedSF (M.simage p_ends) os hw A h)
     (hane : S.firstAnswerS (M.simage p_ends) 0 (S.beforeHwS h) ≠ some 1) :
     ¬ S.WithoutEndS (M.simage p_ends) os 0 100 (S.beforeHwS h) := by
   obtain ⟨-, hinv0, hcomp, hstop⟩ :=

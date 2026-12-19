@@ -20,14 +20,14 @@ open Classical in
 /-- The draw step of the expectation bound at `p_ends`. -/
 theorem ends_expOf_le_draw {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
     (hf : hw.faults = false) (hc : hw.cpuFaults = false) {A : Adversary}
-    (hValid : A.Valid (M.code p_ends) (M.decl p_ends) hw (M.init p_ends))
-    (hOnce : A.OncePerAsk (M.decl p_ends) (M.init p_ends)) {k : Nat}
-    (ih : ∀ (h : List Choice), Reached (M.decl p_ends) (M.init p_ends) A h →
+    (hValid : A.ValidF true (M.code p_ends) (M.decl p_ends) hw (M.init p_ends))
+    (hOnce : A.OncePerAskF true (M.decl p_ends) (M.init p_ends)) {k : Nat}
+    (ih : ∀ (h : List Choice), ReachedF true (M.decl p_ends) (M.init p_ends) A h →
       expOf (M.decl p_ends) (M.init p_ends) A
         (fun hh => if StepsWithoutEnd (elaborateText p_ends) (Decl.ofText p_ends) hw
           (M.init p_ends) 0 100 (beforeHw hh) then (1 : ℚ) else 0) k h ≤
         endsBh hw (M.init p_ends) h)
-    {h : List Choice} (hr : Reached (M.decl p_ends) (M.init p_ends) A h)
+    {h : List Choice} (hr : ReachedF true (M.decl p_ends) (M.init p_ends) A h)
     (hby : ¬ ∃ ch ∈ h, ch.byHardware) {c : Ctx} {m : Msg}
     (hA1 : (A h).1 = some (.env (.recv c m))) (hmq : m.qid = 0)
     (hrnd : randomDraw (M.decl p_ends) (A h).1 = some (c, m, [1, 1])) (d : Nat)
@@ -36,7 +36,7 @@ theorem ends_expOf_le_draw {M : CodeModel} (hE : M.elaborate = elaborateText) {h
         (fun hh => if StepsWithoutEnd (elaborateText p_ends) (Decl.ofText p_ends) hw
           (M.init p_ends) 0 100 (beforeHw hh) then (1 : ℚ) else 0) (k + 1) h ≤
       endsBh hw (M.init p_ends) h := by
-  have hValid' : A.Valid (elaborateText p_ends) (Decl.ofText p_ends) hw (M.init p_ends) := by
+  have hValid' : A.ValidF true (elaborateText p_ends) (Decl.ofText p_ends) hw (M.init p_ends) := by
     rw [ends_code_eq hE] at hValid
     exact hValid
   have hnone : ∀ ch ∈ h, ¬ ch.byHardware := fun ch hch hchby => hby ⟨ch, hch, hchby⟩
@@ -142,7 +142,7 @@ theorem ends_expOf_le_draw {M : CodeModel} (hE : M.elaborate = elaborateText) {h
     · simp only [hpc3, if_false, endsBh, if_neg hnot, happend, hlast, endsB, hendEq, hpcEq,
         hmsgEq, hregEq, ↓reduceIte, Bool.false_eq_true]
   have hrnext_d : ∀ dd : Nat, dd < 2 →
-      Reached (M.decl p_ends) (M.init p_ends) A
+      ReachedF true (M.decl p_ends) (M.init p_ends) A
         (h ++ [recvChoice (lastState (M.init p_ends) h) 0 { m with payload := dd }]) := by
     intro dd hdd
     have hd_d : Drawable ((randomDraw (M.decl p_ends) (A h).1).map (fun r => r.2.2)) dd := by
@@ -150,7 +150,7 @@ theorem ends_expOf_le_draw {M : CodeModel} (hE : M.elaborate = elaborateText) {h
       simp only [CodeModel.decl, hrndMap, Option.some.injEq] at hw'
       subst hw'
       interval_cases dd <;> exact ⟨by omega, Nat.zero_lt_one⟩
-    have hst : Reached (M.decl p_ends) (M.init p_ends) A
+    have hst : ReachedF true (M.decl p_ends) (M.init p_ends) A
         (h ++ [match (randomDraw (M.decl p_ends) (A h).1).map (fun r => r.2.2) with
           | some _ => withDraw (M.decl p_ends) (lastState (M.init p_ends) h) (A h) dd
           | none => A h]) :=

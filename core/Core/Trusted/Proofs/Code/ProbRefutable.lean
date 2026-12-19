@@ -34,10 +34,10 @@ def probDecl (ends : List (Ctx × Nat × Nat × Nat)) : Decl :=
 def waitAdversary (u₀ : CSys) : Adversary := fun h => (none, lastState u₀ h)
 
 theorem waitAdversary_valid (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) :
-    (waitAdversary u₀).Valid code decl hw u₀ :=
+    (waitAdversary u₀).ValidF true code decl hw u₀ :=
   fun _ _ _ _ => Or.inr ⟨rfl, rfl⟩
 
-theorem waitAdversary_once (decl : Decl) (u₀ : CSys) : (waitAdversary u₀).OncePerAsk decl u₀ :=
+theorem waitAdversary_once (decl : Decl) (u₀ : CSys) : (waitAdversary u₀).OncePerAskF true decl u₀ :=
   fun _ _ _ _ _ hd => by cases hd
 
 open Classical in
@@ -140,10 +140,10 @@ theorem countP_allocBase_viewOf (decl : Decl) : ∀ h : List Choice,
     base it handed out before, so it may give the next base from that count and still decide from its view
     only; and the view does tell its past bases apart. -/
 theorem blind_allocator_erfuellbar :
-    (allocAdv idleStart).Blind emptyCode (probDecl []) plainHw idleStart 0 ∧
+    (allocAdv idleStart).BlindF true emptyCode (probDecl []) plainHw idleStart 0 ∧
     allocBase (allocAdv idleStart []).1 = some 0 ∧
     allocBase (allocAdv idleStart [allocAdv idleStart []]).1 = some 1 ∧
-    Reached (probDecl []) idleStart (allocAdv idleStart) [allocAdv idleStart []] ∧
+    ReachedF true (probDecl []) idleStart (allocAdv idleStart) [allocAdv idleStart []] ∧
     viewOf (probDecl []) (allocAdv idleStart []) ≠
       viewOf (probDecl []) (allocAdv idleStart [allocAdv idleStart []]) := by
   refine ⟨?_, rfl, rfl, ?_, ?_⟩
@@ -197,8 +197,8 @@ theorem noOutsideStep_idle (r : Step) :
     first | cases ho.1 | cases ho
 
 /-- A valid adversary from `idleStart` waits at every reached history. -/
-theorem wait_of_valid_idle (A : Adversary) (hA : A.Valid emptyCode privacyDecl plainHw idleStart)
-    (h : List Choice) (hr : Reached privacyDecl idleStart A h)
+theorem wait_of_valid_idle (A : Adversary) (hA : A.ValidF true emptyCode privacyDecl plainHw idleStart)
+    (h : List Choice) (hr : ReachedF true privacyDecl idleStart A h)
     (hl : lastState idleStart h = idleStart) : A h = (none, idleStart) := by
   have hrnd : randomDraw privacyDecl (A h).1 = none := randomDraw_privacyDecl_none (A h)
   have hd : Drawable ((randomDraw privacyDecl (A h).1).map fun r => r.2.2) 0 := by
@@ -234,8 +234,8 @@ theorem wait_of_valid_idle (A : Adversary) (hA : A.Valid emptyCode privacyDecl p
   exact key _ _ hstep
 
 /-- Every history a valid adversary reaches from `idleStart` is a waiting history there. -/
-theorem lastState_idleStart (A : Adversary) (hA : A.Valid emptyCode privacyDecl plainHw idleStart) :
-    ∀ h, Reached privacyDecl idleStart A h → lastState idleStart h = idleStart ∧ A h = (none, idleStart) := by
+theorem lastState_idleStart (A : Adversary) (hA : A.ValidF true emptyCode privacyDecl plainHw idleStart) :
+    ∀ h, ReachedF true privacyDecl idleStart A h → lastState idleStart h = idleStart ∧ A h = (none, idleStart) := by
   intro h hr
   induction hr with
   | nil => exact ⟨rfl, wait_of_valid_idle A hA [] ReachedG.nil rfl⟩
@@ -257,9 +257,9 @@ theorem lastState_idleStart (A : Adversary) (hA : A.Valid emptyCode privacyDecl 
 
 /-- Two valid adversaries from `idleStart` give every expectation the same value: both only wait. -/
 theorem expOf_eq_of_idle (A A' : Adversary)
-    (hA : A.Valid emptyCode privacyDecl plainHw idleStart)
-    (hA' : A'.Valid emptyCode privacyDecl plainHw idleStart) (f : List Choice → ℚ) :
-    ∀ k h, Reached privacyDecl idleStart A h → Reached privacyDecl idleStart A' h →
+    (hA : A.ValidF true emptyCode privacyDecl plainHw idleStart)
+    (hA' : A'.ValidF true emptyCode privacyDecl plainHw idleStart) (f : List Choice → ℚ) :
+    ∀ k h, ReachedF true privacyDecl idleStart A h → ReachedF true privacyDecl idleStart A' h →
       expOf privacyDecl idleStart A f k h = expOf privacyDecl idleStart A' f k h := by
   intro k
   induction k with
@@ -278,11 +278,11 @@ theorem expOf_eq_of_idle (A A' : Adversary)
       intro ws hw
       rw [hrnd'] at hw
       cases hw
-    have hstep : Reached privacyDecl idleStart A (h ++ [(none, idleStart)]) := by
+    have hstep : ReachedF true privacyDecl idleStart A (h ++ [(none, idleStart)]) := by
       have hs := ReachedG.step 0 hd hr
       rw [hrnd, hAh] at hs
       exact hs
-    have hstep' : Reached privacyDecl idleStart A' (h ++ [(none, idleStart)]) := by
+    have hstep' : ReachedF true privacyDecl idleStart A' (h ++ [(none, idleStart)]) := by
       have hs := ReachedG.step 0 hd' hr'
       rw [hrnd', hA'h] at hs
       exact hs

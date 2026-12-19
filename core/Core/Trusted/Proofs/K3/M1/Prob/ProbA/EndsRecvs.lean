@@ -29,13 +29,13 @@ theorem countP_recv_emit_act {r : Option Step} {vv : Bool} {d cell w : Nat} {rd 
 /-- The receive count of the segment equals its question-`0` answers. -/
 theorem recvsBy_beforeHw_eq {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
     (hf : hw.faults = false) (hc : hw.cpuFaults = false) {A : Adversary}
-    (hValid : A.Valid (M.code p_ends) (M.decl p_ends) hw (M.init p_ends))
-    (hOnce : A.OncePerAsk (M.decl p_ends) (M.init p_ends)) :
-    ∀ {h : List Choice}, Reached (M.decl p_ends) (M.init p_ends) A h →
+    (hValid : A.ValidF true (M.code p_ends) (M.decl p_ends) hw (M.init p_ends))
+    (hOnce : A.OncePerAskF true (M.decl p_ends) (M.init p_ends)) :
+    ∀ {h : List Choice}, ReachedF true (M.decl p_ends) (M.init p_ends) A h →
       recvsBy 0 0 (beforeHw h) =
         ((lastState (M.init p_ends) (beforeHw h)).ref.received.filter
           (fun p => p.2.qid == 0)).length := by
-  have hValid' : A.Valid (elaborateText p_ends) (Decl.ofText p_ends) hw (M.init p_ends) := by
+  have hValid' : A.ValidF true (elaborateText p_ends) (Decl.ofText p_ends) hw (M.init p_ends) := by
     rw [ends_code_eq hE] at hValid
     exact hValid
   intro h hr

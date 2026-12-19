@@ -40,8 +40,8 @@ theorem drawS_none (ch : S.SChoice) : S.drawS (M0.simage p0) ch = none := by
 /-- Every reached history of a valid adversary for the image of `p0` keeps the invariant, and
     the adversary's next pick draws nothing. -/
 theorem reached_inv {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
-    (hhw : M0.hwOkS p0 hw) {A : S.SAdversary} (hvalid : S.ValidS (M0.simage p0) os hw A) :
-    ∀ {h : List S.SChoice}, S.ReachedS (M0.simage p0) os hw A h →
+    (hhw : M0.hwOkS p0 hw) {A : S.SAdversary} (hvalid : S.ValidSF (M0.simage p0) os hw A) :
+    ∀ {h : List S.SChoice}, S.ReachedSF (M0.simage p0) os hw A h →
       p0Inv (S.lastS os h) ∧ S.drawS (M0.simage p0) (A h) = none := by
   intro h hreach
   induction hreach with
@@ -50,8 +50,8 @@ theorem reached_inv {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
   | step d hd hreach_h ih =>
       rename_i h
       obtain ⟨hw1, hw2⟩ := ih
-      have hpick : S.pickS (M0.simage p0) os hw A h d = A h := by
-        simp only [S.pickS, hw2]
+      have hpick : S.pickSF (M0.simage p0) os hw A h d = A h := by
+        simp only [S.pickSF, hw2]
       have hvalid_step := hvalid.2 h d hreach_h hd
       rw [hpick] at hvalid_step
       rw [hw2]
@@ -104,17 +104,17 @@ theorem viewS_some_exists (img : S.SImage) (ℓ : Nat) (e : S.SEv) :
 /-- Two valid adversaries blind to each other pick literally alike on a common reached history. -/
 theorem coupling {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
     (hhw : M0.hwOkS p0 hw) {ℓ : Nat} {A A' : S.SAdversary}
-    (hvalid : S.ValidS (M0.simage p0) os hw A) (hvalid' : S.ValidS (M0.simage p0) os hw A')
-    (hblind : S.BlindS (M0.simage p0) os hw ℓ A A') :
-    ∀ {h : List S.SChoice}, S.ReachedS (M0.simage p0) os hw A h →
-      S.ReachedS (M0.simage p0) os hw A' h → A h = A' h := by
+    (hvalid : S.ValidSF (M0.simage p0) os hw A) (hvalid' : S.ValidSF (M0.simage p0) os hw A')
+    (hblind : S.BlindSF (M0.simage p0) os hw ℓ A A') :
+    ∀ {h : List S.SChoice}, S.ReachedSF (M0.simage p0) os hw A h →
+      S.ReachedSF (M0.simage p0) os hw A' h → A h = A' h := by
   intro h hreach hreach'
   obtain ⟨hinv, -⟩ := reached_inv hos hhw hvalid hreach
   have hview := hblind h h hreach hreach' rfl rfl rfl
-  have hpick : S.pickS (M0.simage p0) os hw A h 0 = A h := by
-    simp only [S.pickS, drawS_none]
-  have hpick' : S.pickS (M0.simage p0) os hw A' h 0 = A' h := by
-    simp only [S.pickS, drawS_none]
+  have hpick : S.pickSF (M0.simage p0) os hw A h 0 = A h := by
+    simp only [S.pickSF, drawS_none]
+  have hpick' : S.pickSF (M0.simage p0) os hw A' h 0 = A' h := by
+    simp only [S.pickSF, drawS_none]
   have hdraw : Ref.Drawable (S.drawS (M0.simage p0) (A h)) 0 := by
     rw [drawS_none]
     intro ws hws
@@ -150,7 +150,7 @@ theorem k3_s_probSecure {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
   classical
   intro A A' hvalid hvalid' _ _ hblind k T
   have key : ∀ (n : Nat) (h : List S.SChoice),
-      S.ReachedS (M0.simage p0) os hw A h → S.ReachedS (M0.simage p0) os hw A' h →
+      S.ReachedSF (M0.simage p0) os hw A h → S.ReachedSF (M0.simage p0) os hw A' h →
       expOfG (fun _ ch => S.drawS (M0.simage p0) ch) (S.fillS os hw) A
           (fun hh => if T (S.observe (M0.simage p0) hw ℓ (S.traceOf os hh),
             S.enabledSeenS (M0.simage p0) os hw hh) then 1 else 0) n h =
@@ -167,7 +167,7 @@ theorem k3_s_probSecure {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
         have hA : A h = A' h := coupling hos hhw hvalid hvalid' hblind hreach hreach'
         have hdrawh : S.drawS (M0.simage p0) (A h) = none := drawS_none _
         have hdrawh' : S.drawS (M0.simage p0) (A' h) = none := drawS_none _
-        have hstep_reach : S.ReachedS (M0.simage p0) os hw A (h ++ [A h]) := by
+        have hstep_reach : S.ReachedSF (M0.simage p0) os hw A (h ++ [A h]) := by
           have h1 : (h ++ [match S.drawS (M0.simage p0) (A h) with
               | some _ => S.fillS os hw h (A h) 0
               | none => A h]) = h ++ [A h] := by
@@ -178,7 +178,7 @@ theorem k3_s_probSecure {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
             rw [hdrawh]
             intro ws hws
             cases hws) hreach
-        have hstep_reach' : S.ReachedS (M0.simage p0) os hw A' (h ++ [A' h]) := by
+        have hstep_reach' : S.ReachedSF (M0.simage p0) os hw A' (h ++ [A' h]) := by
           have h1 : (h ++ [match S.drawS (M0.simage p0) (A' h) with
               | some _ => S.fillS os hw h (A' h) 0
               | none => A' h]) = h ++ [A' h] := by

@@ -160,7 +160,7 @@ theorem pTerm_progressEnabledB {M : CodeModel} (hE : M.elaborate = elaborateText
     ending are never taken on a reached chain. -/
 theorem k3m1_pTerm_terminatesB {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
     (hrows : M.rowsHold p_term h) {A : AdversaryB}
-    (hvalid : A.Valid (M.execsB p_term h) (M.decl p_term) (M.initDom p_term)) :
+    (hvalid : A.ValidF true (M.execsB p_term h) (M.decl p_term) (M.initDom p_term)) :
     ∀ c, (M.decl p_term).terminates c = true → ∀ ε : ℚ, 0 < ε → ∃ n, ∀ k,
       probB (M.decl p_term) (M.initDom p_term) A
         (fun hh => StepsWithoutEndB (M.execsB p_term h) (M.decl p_term).outside
@@ -173,7 +173,7 @@ theorem k3m1_pTerm_terminatesB {M : CodeModel} (hE : M.elaborate = elaborateText
     exact hc.symm
   subst hc0
   refine ⟨66, fun k => ?_⟩
-  have hP : ∀ hh, ReachedB (M.decl p_term) (M.initDom p_term) A hh →
+  have hP : ∀ hh, ReachedBF true (M.decl p_term) (M.initDom p_term) A hh →
       ¬ StepsWithoutEndB (M.execsB p_term h) (M.decl p_term).outside (M.initDom p_term) 0 66
         (beforeHwB hh) := by
     intro hh hr hW

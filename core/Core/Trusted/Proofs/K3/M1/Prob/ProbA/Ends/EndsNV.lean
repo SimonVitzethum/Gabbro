@@ -82,7 +82,7 @@ theorem schedAdv_inv_of_reached {code : Code} {decl : Decl} {hw : Hw} {u0 : CSys
       Drawable ((randomDraw decl (recvChoice u c m).1).map (fun r => r.2.2)) d →
       Inv (withDraw decl u (recvChoice u c m) d).2)
     {h : List Choice}
-    (hr : Reached decl u0 (schedAdv code hw u0 c recvAt) h) :
+    (hr : ReachedF true decl u0 (schedAdv code hw u0 c recvAt) h) :
     Inv (lastState u0 h) := by
   induction hr with
   | nil =>
@@ -158,7 +158,7 @@ theorem schedAdv_valid {code : Code} {decl : Decl} {hw : Hw} {u0 : CSys}
       CStepOrWait code decl hw u (withDraw decl u (recvChoice u c m) d).1
         (withDraw decl u (recvChoice u c m) d).2 ∧
       Inv (withDraw decl u (recvChoice u c m) d).2) :
-    Adversary.Valid code decl hw u0 (schedAdv code hw u0 c recvAt) := by
+    Adversary.ValidF true code decl hw u0 (schedAdv code hw u0 c recvAt) := by
   intro h d hr hd
   have hinv := schedAdv_inv_of_reached hInit hrand hact
     (fun u m dd hu hst hm hdd => (hrecv u m dd hu hst hm hdd).2) hr
@@ -193,10 +193,10 @@ theorem schedAdv_valid {code : Code} {decl : Decl} {hw : Hw} {u0 : CSys}
 theorem schedAdv_once {code : Code} {decl : Decl} {hw : Hw} {u0 : CSys}
     {c : Ctx} {recvAt : CSys → Option Msg}
     (hrand : ∀ u m, recvAt u = some m → decl.random m.qid ≠ [])
-    (hOnceCond : ∀ h, Reached decl u0 (schedAdv code hw u0 c recvAt) h →
+    (hOnceCond : ∀ h, ReachedF true decl u0 (schedAdv code hw u0 c recvAt) h →
       ∀ m, recvAt (lastState u0 h) = some m →
         recvsBy c m.qid h < asksBy c m.qid h) :
-    Adversary.OncePerAsk decl u0 (schedAdv code hw u0 c recvAt) := by
+    Adversary.OncePerAskF true decl u0 (schedAdv code hw u0 c recvAt) := by
   intro h cc m ws hr hrnd
   have hex : ∃ mm, recvAt (lastState u0 h) = some mm ∧ cc = c ∧ m = mm := by
     by_cases hcond : (lastState u0 h).ref.started c = true ∧
@@ -277,12 +277,12 @@ theorem expOf_iterHist_of_noDraw {decl : Decl} {u0 : CSys} {A : Adversary}
     reached. -/
 theorem reached_singleton_of_none {decl : Decl} {u0 : CSys} {A : Adversary}
     (hrnd : randomDraw decl (A []).1 = none) :
-    Reached decl u0 A [A []] := by
+    ReachedF true decl u0 A [A []] := by
   have hd0 : Drawable ((randomDraw decl (A []).1).map (fun r => r.2.2)) 0 := by
     intro ws hw'
     simp only [hrnd, Option.map_none] at hw'
     cases hw'
-  have hr0 : Reached decl u0 A ([] : List Choice) := ReachedG.nil
+  have hr0 : ReachedF true decl u0 A ([] : List Choice) := ReachedG.nil
   have hst := ReachedG.step 0 hd0 hr0
   have hrnd2 : ((randomDraw decl (A []).1).map (fun r => r.2.2)) = none := by
     simp only [hrnd, Option.map_none]

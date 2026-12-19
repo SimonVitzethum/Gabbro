@@ -30,17 +30,17 @@ open Gabbro.Core.Goal
 /-- The ending bound of `p_ends` over B. -/
 theorem k3m1_pEnds_endsBoundB {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
     (hrows : M.rowsHold p_ends h) {A : AdversaryB}
-    (hvalid : A.Valid (M.execsB p_ends h) (M.decl p_ends) (M.initDom p_ends))
-    (honce : A.OncePerAsk (M.decl p_ends) (M.initDom p_ends)) (k : Nat) :
+    (hvalid : A.ValidF true (M.execsB p_ends h) (M.decl p_ends) (M.initDom p_ends))
+    (honce : A.OncePerAskF true (M.decl p_ends) (M.initDom p_ends)) (k : Nat) :
     probB (M.decl p_ends) (M.initDom p_ends) A
       (fun hh => StepsWithoutEndB (M.execsB p_ends h) (M.decl p_ends).outside
         (M.initDom p_ends) 0 100 (beforeHwB hh)) k ≤ 1 / 2 := by
   classical
   have hrand0 : (M.decl p_ends).random 0 = [1, 1] := pEnds_random.1
-  have hΦnn : ∀ hh, ReachedB (M.decl p_ends) (M.initDom p_ends) A hh →
+  have hΦnn : ∀ hh, ReachedBF true (M.decl p_ends) (M.initDom p_ends) A hh →
       0 ≤ endsVal (lastExec (M.initDom p_ends) (beforeHwB hh)) :=
     fun hh _ => endsVal_nonneg _
-  have hyE : ∀ {hh : List Execution}, ReachedB (M.decl p_ends) (M.initDom p_ends) A hh →
+  have hyE : ∀ {hh : List Execution}, ReachedBF true (M.decl p_ends) (M.initDom p_ends) A hh →
       M.execsB p_ends h (lastExec (M.initDom p_ends) (beforeHwB hh)) ∧
       (∀ i, (lastExec (M.initDom p_ends) (beforeHwB hh)).event i ≠ some .crash) := by
     intro hh hr
@@ -57,7 +57,7 @@ theorem k3m1_pEnds_endsBoundB {M : CodeModel} (hE : M.elaborate = elaborateText)
       have hmem : lastExec (M.initDom p_ends) (beforeHwB hh) ∈ hh :=
         List.takeWhile_subset _ hmem1
       exact ⟨reached_mem_execs hvalid hr hmem, mem_beforeHwB_crashfree hmem1⟩
-  have h0 : ∀ hh, ReachedB (M.decl p_ends) (M.initDom p_ends) A hh →
+  have h0 : ∀ hh, ReachedBF true (M.decl p_ends) (M.initDom p_ends) A hh →
       (if StepsWithoutEndB (M.execsB p_ends h) (M.decl p_ends).outside
           (M.initDom p_ends) 0 100 (beforeHwB hh) then (1 : ℚ) else 0) ≤
         endsVal (lastExec (M.initDom p_ends) (beforeHwB hh)) := by
@@ -82,7 +82,7 @@ theorem k3m1_pEnds_endsBoundB {M : CodeModel} (hE : M.elaborate = elaborateText)
       · rw [endsVal_of_bad hnotendExists hbad]
     · rw [if_neg hSteps]
       exact endsVal_nonneg _
-  have hstep : ∀ hh, ReachedB (M.decl p_ends) (M.initDom p_ends) A hh →
+  have hstep : ∀ hh, ReachedBF true (M.decl p_ends) (M.initDom p_ends) A hh →
       (rndB (M.decl p_ends) (M.initDom p_ends) hh (A hh) = none →
         endsVal (lastExec (M.initDom p_ends) (beforeHwB (hh ++ [A hh]))) ≤
           endsVal (lastExec (M.initDom p_ends) (beforeHwB hh))) ∧

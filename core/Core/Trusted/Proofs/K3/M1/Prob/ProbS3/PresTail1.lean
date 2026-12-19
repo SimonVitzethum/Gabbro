@@ -30,8 +30,8 @@ theorem endsHistInv_preserved_drain
     (hrip16 : t.rip ≤ 16) (hdonei : t.done = true → t.rip = 9)
     (hctx0 : (M.simage p_ends).decl.ctxOf 0 = some 0)
     (hctx_of_t : (M.simage p_ends).decl.ctxOf t.entry = some 0)
-    (hreach' : S.ReachedS (M.simage p_ends) os hw A (h ++ [S.pickS (M.simage p_ends) os hw A h d]))
-    (hlast : S.lastS os (h ++ [S.pickS (M.simage p_ends) os hw A h d]) = (S.pickS (M.simage p_ends) os hw A h d).2)
+    (hreach' : S.ReachedSF (M.simage p_ends) os hw A (h ++ [S.pickSF (M.simage p_ends) os hw A h d]))
+    (hlast : S.lastS os (h ++ [S.pickSF (M.simage p_ends) os hw A h d]) = (S.pickSF (M.simage p_ends) os hw A h d).2)
     (hnotbad : ∀ c ∈ h, c.1 ≠ some .crash ∧ ∀ a v, c.1 ≠ some (.fault a v))
     (hfrozen : S.beforeHwS h = h)
     (hstop : ¬ S.StoppedS (M.simage p_ends) os 0 (S.beforeHwS h))
@@ -58,7 +58,7 @@ theorem endsHistInv_preserved_drain
       S.firstAnswerS (M.simage p_ends) 0 h = some 1)
     (hsteps : S.firstAnswerS (M.simage p_ends) 0 h ≠ some 1 →
       S.stepsOfS (M.simage p_ends) os 0 h ≤ 2 * t.rip + 4 + (if t.blocked then 2 else 1))
-    (hgen2 : (S.pickS (M.simage p_ends) os hw A h d).2 = st') (he1 : (S.pickS (M.simage p_ends) os hw A h d).1 = some e)
+    (hgen2 : (S.pickSF (M.simage p_ends) os hw A h d).2 = st') (he1 : (S.pickSF (M.simage p_ends) os hw A h d).1 = some e)
     (hio : (M.simage p_ends).io = S.genericContract.io) (hcpu : hw.cpuFaults = false)
     (hsys : (M.simage p_ends).code t.rip = some .syscall →
       t.reg .rax = 0 ∨ t.reg .rax = 1 ∨ t.reg .rax = 4)
@@ -73,7 +73,7 @@ theorem endsHistInv_preserved_drain
     {k : Nat} {tt : S.Thread} {p : S.Pending} {rest : List S.Pending}
     (hk : (S.lastS os h).threads k = some tt) (hbufk : tt.buf = p :: rest)
     : endsHistInv (M := M) (os := os) (hw := hw) A
-      (h ++ [S.pickS (M.simage p_ends) os hw A h d]) := by
+      (h ++ [S.pickSF (M.simage p_ends) os hw A h d]) := by
   have hk0 : k = 0 := by
     by_cases hk0 : k = 0
     · exact hk0
@@ -98,8 +98,8 @@ theorem endsHistInv_preserved_flush
     (hrip16 : t.rip ≤ 16) (hdonei : t.done = true → t.rip = 9)
     (hctx0 : (M.simage p_ends).decl.ctxOf 0 = some 0)
     (hctx_of_t : (M.simage p_ends).decl.ctxOf t.entry = some 0)
-    (hreach' : S.ReachedS (M.simage p_ends) os hw A (h ++ [S.pickS (M.simage p_ends) os hw A h d]))
-    (hlast : S.lastS os (h ++ [S.pickS (M.simage p_ends) os hw A h d]) = (S.pickS (M.simage p_ends) os hw A h d).2)
+    (hreach' : S.ReachedSF (M.simage p_ends) os hw A (h ++ [S.pickSF (M.simage p_ends) os hw A h d]))
+    (hlast : S.lastS os (h ++ [S.pickSF (M.simage p_ends) os hw A h d]) = (S.pickSF (M.simage p_ends) os hw A h d).2)
     (hnotbad : ∀ c ∈ h, c.1 ≠ some .crash ∧ ∀ a v, c.1 ≠ some (.fault a v))
     (hfrozen : S.beforeHwS h = h)
     (hstop : ¬ S.StoppedS (M.simage p_ends) os 0 (S.beforeHwS h))
@@ -126,7 +126,7 @@ theorem endsHistInv_preserved_flush
       S.firstAnswerS (M.simage p_ends) 0 h = some 1)
     (hsteps : S.firstAnswerS (M.simage p_ends) 0 h ≠ some 1 →
       S.stepsOfS (M.simage p_ends) os 0 h ≤ 2 * t.rip + 4 + (if t.blocked then 2 else 1))
-    (hgen2 : (S.pickS (M.simage p_ends) os hw A h d).2 = st') (he1 : (S.pickS (M.simage p_ends) os hw A h d).1 = some e)
+    (hgen2 : (S.pickSF (M.simage p_ends) os hw A h d).2 = st') (he1 : (S.pickSF (M.simage p_ends) os hw A h d).1 = some e)
     (hio : (M.simage p_ends).io = S.genericContract.io) (hcpu : hw.cpuFaults = false)
     (hsys : (M.simage p_ends).code t.rip = some .syscall →
       t.reg .rax = 0 ∨ t.reg .rax = 1 ∨ t.reg .rax = 4)
@@ -143,7 +143,7 @@ theorem endsHistInv_preserved_flush
     (hblockedf : tt.blocked = false) (hcodef : (M.simage p_ends).code tt.rip = some (.clflush o))
     (henc : o.encodable = true)
     : endsHistInv (M := M) (os := os) (hw := hw) A
-      (h ++ [S.pickS (M.simage p_ends) os hw A h d]) := by
+      (h ++ [S.pickSF (M.simage p_ends) os hw A h d]) := by
   have hk0 : k = 0 := by
     by_cases hk0 : k = 0
     · exact hk0
@@ -169,8 +169,8 @@ theorem endsHistInv_preserved_glitch
     (hrip16 : t.rip ≤ 16) (hdonei : t.done = true → t.rip = 9)
     (hctx0 : (M.simage p_ends).decl.ctxOf 0 = some 0)
     (hctx_of_t : (M.simage p_ends).decl.ctxOf t.entry = some 0)
-    (hreach' : S.ReachedS (M.simage p_ends) os hw A (h ++ [S.pickS (M.simage p_ends) os hw A h d]))
-    (hlast : S.lastS os (h ++ [S.pickS (M.simage p_ends) os hw A h d]) = (S.pickS (M.simage p_ends) os hw A h d).2)
+    (hreach' : S.ReachedSF (M.simage p_ends) os hw A (h ++ [S.pickSF (M.simage p_ends) os hw A h d]))
+    (hlast : S.lastS os (h ++ [S.pickSF (M.simage p_ends) os hw A h d]) = (S.pickSF (M.simage p_ends) os hw A h d).2)
     (hnotbad : ∀ c ∈ h, c.1 ≠ some .crash ∧ ∀ a v, c.1 ≠ some (.fault a v))
     (hfrozen : S.beforeHwS h = h)
     (hstop : ¬ S.StoppedS (M.simage p_ends) os 0 (S.beforeHwS h))
@@ -197,7 +197,7 @@ theorem endsHistInv_preserved_glitch
       S.firstAnswerS (M.simage p_ends) 0 h = some 1)
     (hsteps : S.firstAnswerS (M.simage p_ends) 0 h ≠ some 1 →
       S.stepsOfS (M.simage p_ends) os 0 h ≤ 2 * t.rip + 4 + (if t.blocked then 2 else 1))
-    (hgen2 : (S.pickS (M.simage p_ends) os hw A h d).2 = st') (he1 : (S.pickS (M.simage p_ends) os hw A h d).1 = some e)
+    (hgen2 : (S.pickSF (M.simage p_ends) os hw A h d).2 = st') (he1 : (S.pickSF (M.simage p_ends) os hw A h d).1 = some e)
     (hio : (M.simage p_ends).io = S.genericContract.io) (hcpu : hw.cpuFaults = false)
     (hsys : (M.simage p_ends).code t.rip = some .syscall →
       t.reg .rax = 0 ∨ t.reg .rax = 1 ∨ t.reg .rax = 4)
@@ -213,7 +213,7 @@ theorem endsHistInv_preserved_glitch
     (hv : v < 2 ^ 64) (hk : (S.lastS os h).threads k = some tt) (hdonef : tt.done = false)
     (hblockedf : tt.blocked = false)
     : endsHistInv (M := M) (os := os) (hw := hw) A
-      (h ++ [S.pickS (M.simage p_ends) os hw A h d]) := by
+      (h ++ [S.pickSF (M.simage p_ends) os hw A h d]) := by
   rw [hcpu] at hgl
   cases hgl
 end Gabbro.Core.Goal.M1

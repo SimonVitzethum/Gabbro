@@ -76,8 +76,8 @@ theorem fillB_self (dom0 : Ctx → Nat) (hh : List Execution) (x : Execution) :
     is itself an execution. -/
 theorem valid_pick_execsB_f1 {M : CodeModel} {p : String} {h : Hw} {A : AdversaryB}
     (hrandom : ∀ q, (M.decl p).random q = [])
-    (hvalid : A.Valid (M.execsB p h) (M.decl p) (M.initDom p))
-    {hs : List Execution} (hr : ReachedB (M.decl p) (M.initDom p) A hs) :
+    (hvalid : A.ValidF true (M.execsB p h) (M.decl p) (M.initDom p))
+    {hs : List Execution} (hr : ReachedBF true (M.decl p) (M.initDom p) A hs) :
     (lastExec (M.initDom p) hs).Extends (A hs) ∧
       (A hs).size = (lastExec (M.initDom p) hs).size + 1 ∧ M.execsB p h (A hs) := by
   obtain ⟨d, hd⟩ := fillB_self (M.initDom p) hs (A hs)
@@ -168,8 +168,8 @@ theorem ChainEqvZ.lastExec {dom0 : Ctx → Nat} {ℓ : Nat} {hs hs' : List Execu
 /-- The last execution of a nonempty reached chain is an execution. -/
 theorem execsB_lastExec_of_reached_f1 {M : CodeModel} {p : String} {h : Hw}
     {A : AdversaryB} (hrandom : ∀ q, (M.decl p).random q = [])
-    (hvalid : A.Valid (M.execsB p h) (M.decl p) (M.initDom p))
-    {hs : List Execution} (hr : ReachedB (M.decl p) (M.initDom p) A hs) (hne : hs ≠ []) :
+    (hvalid : A.ValidF true (M.execsB p h) (M.decl p) (M.initDom p))
+    {hs : List Execution} (hr : ReachedBF true (M.decl p) (M.initDom p) A hs) (hne : hs ≠ []) :
     M.execsB p h (lastExec (M.initDom p) hs) := by
   have hrG : ReachedG (rndB (M.decl p) (M.initDom p)) (fillB (M.initDom p)) A hs := hr
   cases hrG with
@@ -181,8 +181,8 @@ theorem execsB_lastExec_of_reached_f1 {M : CodeModel} {p : String} {h : Hw}
 
 /-- A reached chain stays reached under taking a prefix. -/
 theorem reachedB_take {decl : Decl} {dom0 : Ctx → Nat} {A : AdversaryB}
-    {hs : List Execution} (hr : ReachedB decl dom0 A hs) :
-    ∀ j, ReachedB decl dom0 A (hs.take j) := by
+    {hs : List Execution} (hr : ReachedBF true decl dom0 A hs) :
+    ∀ j, ReachedBF true decl dom0 A (hs.take j) := by
   have hrG : ReachedG (rndB decl dom0) (fillB dom0) A hs := hr
   clear hr
   induction hrG with
@@ -242,10 +242,10 @@ theorem lowObsB_eq_of_chainEqvZ_f1 {M : CodeModel} {p : String} {head lbl ch : N
     (hout : ∀ c, (M.decl p).outside c = false)
     (hlabel : ∀ q, labelOfText p q = qlab q) {h : Hw} (hcpu : h.cpuFaults = false)
     (hrandom : ∀ q, (M.decl p).random q = []) {ℓ : Nat} {A A' : AdversaryB}
-    (hvalid : A.Valid (M.execsB p h) (M.decl p) (M.initDom p))
-    (hvalid' : A'.Valid (M.execsB p h) (M.decl p) (M.initDom p))
-    {hs hs' : List Execution} (hr : ReachedB (M.decl p) (M.initDom p) A hs)
-    (hr' : ReachedB (M.decl p) (M.initDom p) A' hs')
+    (hvalid : A.ValidF true (M.execsB p h) (M.decl p) (M.initDom p))
+    (hvalid' : A'.ValidF true (M.execsB p h) (M.decl p) (M.initDom p))
+    {hs hs' : List Execution} (hr : ReachedBF true (M.decl p) (M.initDom p) A hs)
+    (hr' : ReachedBF true (M.decl p) (M.initDom p) A' hs')
     (hchain : ChainEqvZ (M.initDom p) ℓ hs hs') :
     M.lowObsB p h ℓ hs = M.lowObsB p h ℓ hs' := by
   by_cases hne : hs = []

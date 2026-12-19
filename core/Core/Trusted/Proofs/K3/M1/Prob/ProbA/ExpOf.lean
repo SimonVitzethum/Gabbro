@@ -266,22 +266,22 @@ theorem reachedG_of_prefix {X : Type} {rnd : List X → X → Option (List Nat)}
 
 /-- The history before the first hardware step of a reached history is reached. -/
 theorem reached_beforeHw {decl : Decl} {u₀ : CSys} {A : Adversary} {h : List Choice}
-    (hr : Reached decl u₀ A h) : Reached decl u₀ A (beforeHw h) := by
+    (hr : ReachedF true decl u₀ A h) : ReachedF true decl u₀ A (beforeHw h) := by
   have heq : h = beforeHw h ++ h.dropWhile (fun ch => !ch.byHardware) :=
     List.takeWhile_append_dropWhile.symm
   exact reachedG_of_prefix hr heq
 
 /-- The expectation over machine A is at most `B` when every reached history satisfies it. -/
 theorem expOf_le_of_reached {decl : Decl} {u₀ : CSys} {A : Adversary} {f : List Choice → ℚ}
-    {B : ℚ} (hB0 : 0 ≤ B) (hB : ∀ h, Reached decl u₀ A h → f h ≤ B) :
-    ∀ n h, Reached decl u₀ A h → expOf decl u₀ A f n h ≤ B := by
+    {B : ℚ} (hB0 : 0 ≤ B) (hB : ∀ h, ReachedF true decl u₀ A h → f h ≤ B) :
+    ∀ n h, ReachedF true decl u₀ A h → expOf decl u₀ A f n h ≤ B := by
   intro n h hr
   exact expOfG_le_of_reached hB0 hB n h hr
 
 open Classical in
 /-- The probability of an event that holds on no reached history is at most any `ε > 0`. -/
 theorem probOf_le_of_none_reached {decl : Decl} {u₀ : CSys} {A : Adversary}
-    {P : List Choice → Prop} (hP : ∀ h, Reached decl u₀ A h → ¬ P h) :
+    {P : List Choice → Prop} (hP : ∀ h, ReachedF true decl u₀ A h → ¬ P h) :
     ∀ n, probOf decl u₀ A P n ≤ 0 := by
   intro n
   have hle := expOf_le_of_reached (decl := decl) (u₀ := u₀) (A := A)

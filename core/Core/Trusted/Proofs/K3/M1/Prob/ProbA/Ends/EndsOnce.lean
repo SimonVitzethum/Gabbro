@@ -43,7 +43,7 @@ theorem actChoice_not_byHardware_ends {hw : Hw} {u : CSys}
     arrived while none is newest, and the ask happened at the take. -/
 theorem endsAdv_inv_counts {M : CodeModel} (hE : M.elaborate = elaborateText)
     {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false) {h : List Choice}
-    (hr : Reached (M.decl p_ends) (M.init p_ends) (endsAdv hw (M.init p_ends)) h) :
+    (hr : ReachedF true (M.decl p_ends) (M.init p_ends) (endsAdv hw (M.init p_ends)) h) :
     InvEnds (lastState (M.init p_ends) h) ∧ beforeHw h = h ∧
       (newestReceived (lastState (M.init p_ends) h).ref 0 0 = none →
         recvsBy 0 0 h = 0) ∧
@@ -291,9 +291,9 @@ theorem endsAdv_inv_counts {M : CodeModel} (hE : M.elaborate = elaborateText)
     ask. -/
 theorem endsAdv_once {M : CodeModel} (hE : M.elaborate = elaborateText)
     {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false) :
-    Adversary.OncePerAsk (M.decl p_ends) (M.init p_ends)
+    Adversary.OncePerAskF true (M.decl p_ends) (M.init p_ends)
       (endsAdv hw (M.init p_ends)) := by
-  show Adversary.OncePerAsk (Decl.ofText p_ends) (M.init p_ends)
+  show Adversary.OncePerAskF true (Decl.ofText p_ends) (M.init p_ends)
     (schedAdv (elaborateText p_ends) hw (M.init p_ends) 0 recvAtEnds)
   apply schedAdv_once
   · intro u m hm

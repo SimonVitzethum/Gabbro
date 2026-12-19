@@ -70,8 +70,8 @@ theorem fillB_self (dom0 : Ctx → Nat) (hh : List Execution) (x : Execution) :
 /-- A valid adversary's pick at a reached chain extends the last execution by one event and
     is itself an execution of `p0` (its fill at its own payload). -/
 theorem valid_pick_execsB {hw : Hw} {A : AdversaryB}
-    (hvalid : A.Valid (M0.execsB p0 hw) (M0.decl p0) (M0.initDom p0))
-    {hs : List Execution} (hr : ReachedB (M0.decl p0) (M0.initDom p0) A hs) :
+    (hvalid : A.ValidF true (M0.execsB p0 hw) (M0.decl p0) (M0.initDom p0))
+    {hs : List Execution} (hr : ReachedBF true (M0.decl p0) (M0.initDom p0) A hs) :
     (lastExec (M0.initDom p0) hs).Extends (A hs) ∧
       (A hs).size = (lastExec (M0.initDom p0) hs).size + 1 ∧ M0.execsB p0 hw (A hs) := by
   obtain ⟨d, hd⟩ := fillB_self (M0.initDom p0) hs (A hs)
@@ -173,8 +173,8 @@ theorem ChainEqv.lastExec {hs hs' : List Execution} (h : ChainEqv hs hs') :
 
 /-- The last execution of a nonempty reached chain is an execution of `p0`. -/
 theorem execsB_lastExec_of_reached {hw : Hw} {A : AdversaryB}
-    (hvalid : A.Valid (M0.execsB p0 hw) (M0.decl p0) (M0.initDom p0))
-    {hs : List Execution} (hr : ReachedB (M0.decl p0) (M0.initDom p0) A hs) (hne : hs ≠ []) :
+    (hvalid : A.ValidF true (M0.execsB p0 hw) (M0.decl p0) (M0.initDom p0))
+    {hs : List Execution} (hr : ReachedBF true (M0.decl p0) (M0.initDom p0) A hs) (hne : hs ≠ []) :
     M0.execsB p0 hw (lastExec (M0.initDom p0) hs) := by
   have hrG : ReachedG (rndB (M0.decl p0) (M0.initDom p0)) (fillB (M0.initDom p0)) A hs := hr
   cases hrG with
@@ -187,10 +187,10 @@ theorem execsB_lastExec_of_reached {hw : Hw} {A : AdversaryB}
 /-- Coupled reached chains have the same observation at every level. -/
 theorem lowObsB_eq_of_chainEqv {hw : Hw} (hrows : M0.rowsHold p0 hw) {ℓ : Nat}
     {A A' : AdversaryB}
-    (hvalid : A.Valid (M0.execsB p0 hw) (M0.decl p0) (M0.initDom p0))
-    (hvalid' : A'.Valid (M0.execsB p0 hw) (M0.decl p0) (M0.initDom p0))
-    {hs hs' : List Execution} (hr : ReachedB (M0.decl p0) (M0.initDom p0) A hs)
-    (hr' : ReachedB (M0.decl p0) (M0.initDom p0) A' hs') (hchain : ChainEqv hs hs') :
+    (hvalid : A.ValidF true (M0.execsB p0 hw) (M0.decl p0) (M0.initDom p0))
+    (hvalid' : A'.ValidF true (M0.execsB p0 hw) (M0.decl p0) (M0.initDom p0))
+    {hs hs' : List Execution} (hr : ReachedBF true (M0.decl p0) (M0.initDom p0) A hs)
+    (hr' : ReachedBF true (M0.decl p0) (M0.initDom p0) A' hs') (hchain : ChainEqv hs hs') :
     M0.lowObsB p0 hw ℓ hs = M0.lowObsB p0 hw ℓ hs' := by
   have hlen := hchain.1
   have hlastEqv := hchain.lastExec
@@ -259,11 +259,11 @@ theorem mem_coupled_of_bEventForm {x : Execution} {evs eh : List (Nat × Ev)} {N
     same events at level `ℓ` add observationally equivalent executions, and the extended
     chains stay coupled. -/
 theorem pick_couple_p0 {hw : Hw} (hrows : M0.rowsHold p0 hw) {ℓ : Nat} {A A' : AdversaryB}
-    (hvalid : A.Valid (M0.execsB p0 hw) (M0.decl p0) (M0.initDom p0))
-    (hvalid' : A'.Valid (M0.execsB p0 hw) (M0.decl p0) (M0.initDom p0))
-    (hsame : A.SameLow (M0.decl p0) (M0.initDom p0) ℓ (M0.lowObsB p0 hw ℓ) A')
-    {hs hs' : List Execution} (hr : ReachedB (M0.decl p0) (M0.initDom p0) A hs)
-    (hr' : ReachedB (M0.decl p0) (M0.initDom p0) A' hs') (hchain : ChainEqv hs hs') :
+    (hvalid : A.ValidF true (M0.execsB p0 hw) (M0.decl p0) (M0.initDom p0))
+    (hvalid' : A'.ValidF true (M0.execsB p0 hw) (M0.decl p0) (M0.initDom p0))
+    (hsame : A.SameLowF true (M0.decl p0) (M0.initDom p0) ℓ (M0.lowObsB p0 hw ℓ) A')
+    {hs hs' : List Execution} (hr : ReachedBF true (M0.decl p0) (M0.initDom p0) A hs)
+    (hr' : ReachedBF true (M0.decl p0) (M0.initDom p0) A' hs') (hchain : ChainEqv hs hs') :
     ExecEqv (A hs) (A' hs') ∧ ChainEqv (hs ++ [A hs]) (hs' ++ [A' hs']) := by
   obtain ⟨hfaults, hcpu⟩ := p0_rowsHold_faultfree hrows
   obtain ⟨hExt, hsizeA, hpickE⟩ := valid_pick_execsB hvalid hr
@@ -380,8 +380,8 @@ theorem k3_probNoninterferentB {hw : Hw} (hrows : M0.rowsHold p0 hw) (ℓ : Nat)
   classical
   intro A A' hvalid hvalid' _ _ hsame k T
   have key : ∀ (n : Nat) (hs hs' : List Execution),
-      ReachedB (M0.decl p0) (M0.initDom p0) A hs →
-      ReachedB (M0.decl p0) (M0.initDom p0) A' hs' → ChainEqv hs hs' →
+      ReachedBF true (M0.decl p0) (M0.initDom p0) A hs →
+      ReachedBF true (M0.decl p0) (M0.initDom p0) A' hs' → ChainEqv hs hs' →
       expOfG (rndB (M0.decl p0) (M0.initDom p0)) (fillB (M0.initDom p0)) A
           (fun hh => if T (M0.lowObsB p0 hw ℓ hh) then 1 else 0) n hs =
         expOfG (rndB (M0.decl p0) (M0.initDom p0)) (fillB (M0.initDom p0)) A'
@@ -407,13 +407,13 @@ theorem k3_probNoninterferentB {hw : Hw} (hrows : M0.rowsHold p0 hw) (ℓ : Nat)
           intro ws hw2
           rw [hrnd'] at hw2
           simp only [↓reduceCtorEq] at hw2
-        have hreach1 : ReachedB (M0.decl p0) (M0.initDom p0) A (hs ++ [A hs]) := by
+        have hreach1 : ReachedBF true (M0.decl p0) (M0.initDom p0) A (hs ++ [A hs]) := by
           have h1 : (hs ++ [match rndB (M0.decl p0) (M0.initDom p0) hs (A hs) with
               | some _ => fillB (M0.initDom p0) hs (A hs) 0 | none => A hs]) = hs ++ [A hs] := by
             simp only [hrnd]
           rw [← h1]
           exact ReachedG.step 0 hdraw hr
-        have hreach1' : ReachedB (M0.decl p0) (M0.initDom p0) A' (hs' ++ [A' hs']) := by
+        have hreach1' : ReachedBF true (M0.decl p0) (M0.initDom p0) A' (hs' ++ [A' hs']) := by
           have h1 : (hs' ++ [match rndB (M0.decl p0) (M0.initDom p0) hs' (A' hs') with
               | some _ => fillB (M0.initDom p0) hs' (A' hs') 0 | none => A' hs']) =
               hs' ++ [A' hs'] := by

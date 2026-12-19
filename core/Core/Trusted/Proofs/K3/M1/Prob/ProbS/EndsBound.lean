@@ -73,11 +73,11 @@ open Classical in
     change along the pick. -/
 theorem ends_expOfG_le_none {M : CodeModel} {os : S.Os} {hw : S.SHw}
     (hf : M.srules.forms p_ends = [p_ends]) {A : S.SAdversary} {n : Nat}
-    (ih : ∀ h : List S.SChoice, S.ReachedS (M.simage p_ends) os hw A h →
+    (ih : ∀ h : List S.SChoice, S.ReachedSF (M.simage p_ends) os hw A h →
       Ref.expOfG (fun _ ch => S.drawS (M.simage p_ends) ch) (S.fillS os hw) A
         (fun hh => if S.WithoutEndS (M.simage p_ends) os 0 100 (S.beforeHwS hh)
           then (1 : ℚ) else 0) n h ≤ endsBoundS (M := M) h)
-    {h : List S.SChoice} (hreach : S.ReachedS (M.simage p_ends) os hw A h)
+    {h : List S.SChoice} (hreach : S.ReachedSF (M.simage p_ends) os hw A h)
     (hdraw : S.drawS (M.simage p_ends) (A h) = none) :
     Ref.expOfG (fun _ ch => S.drawS (M.simage p_ends) ch) (S.fillS os hw) A
       (fun hh => if S.WithoutEndS (M.simage p_ends) os 0 100 (S.beforeHwS hh)
@@ -89,7 +89,7 @@ theorem ends_expOfG_le_none {M : CodeModel} {os : S.Os} {hw : S.SHw}
     intro h' hh'
     simp only [endsBoundS, hh']
   simp only [expOfG, hdraw]
-  have hreach' : S.ReachedS (M.simage p_ends) os hw A (h ++ [A h]) := by
+  have hreach' : S.ReachedSF (M.simage p_ends) os hw A (h ++ [A h]) := by
     have hs := ReachedG.step 0
       (show Ref.Drawable ((fun _ ch => S.drawS (M.simage p_ends) ch) h (A h)) 0 from
         by
@@ -108,9 +108,9 @@ theorem ends_expOfG_le_none {M : CodeModel} {os : S.Os} {hw : S.SHw}
 open Classical in
 /-- A filled drawn pick of `p_ends` at a reached history is reached. -/
 theorem ends_reached_fill {M : CodeModel} {os : S.Os} {hw : S.SHw} {A : S.SAdversary}
-    {h : List S.SChoice} (hreach : S.ReachedS (M.simage p_ends) os hw A h) {d : Nat}
+    {h : List S.SChoice} (hreach : S.ReachedSF (M.simage p_ends) os hw A h) {d : Nat}
     (hd : d < 2) (hdraw : S.drawS (M.simage p_ends) (A h) = some [1, 1]) :
-    S.ReachedS (M.simage p_ends) os hw A (h ++ [S.fillS os hw h (A h) d]) := by
+    S.ReachedSF (M.simage p_ends) os hw A (h ++ [S.fillS os hw h (A h) d]) := by
   have hwpos : 0 < ([1, 1] : List Nat).getD d 0 := by
     rcases Nat.le_iff_lt_or_eq.mp (Nat.lt_succ_iff.mp hd) with hd01 | hd01
     · rw [Nat.lt_one_iff.mp hd01]
@@ -128,8 +128,8 @@ theorem ends_reached_fill {M : CodeModel} {os : S.Os} {hw : S.SHw} {A : S.SAdver
 
 /-- A valid adversary's drawn call of `p_ends` acts on an existing thread. -/
 theorem ends_threads_of_valid_call {M : CodeModel} {os : S.Os} {hw : S.SHw}
-    {A : S.SAdversary} (hvalid : S.ValidS (M.simage p_ends) os hw A)
-    {h : List S.SChoice} (hreach : S.ReachedS (M.simage p_ends) os hw A h)
+    {A : S.SAdversary} (hvalid : S.ValidSF (M.simage p_ends) os hw A)
+    {h : List S.SChoice} (hreach : S.ReachedSF (M.simage p_ends) os hw A h)
     {k n r : Nat} {args : List Nat} {ps : List S.Pending}
     (hA1 : (A h).1 = some (.call k n args r ps))
     (hdraw : S.drawS (M.simage p_ends) (A h) = some [1, 1]) :
@@ -142,7 +142,7 @@ theorem ends_threads_of_valid_call {M : CodeModel} {os : S.Os} {hw : S.SHw}
     · exfalso
       have h1' : (S.fillS os hw h (A h) 0).1 = none := by
         have hh2 := h1
-        simp only [S.pickS, hdraw] at hh2
+        simp only [S.pickSF, hdraw] at hh2
         exact hh2
       cases ht : (S.lastS os h).threads k with
       | none =>
@@ -162,8 +162,8 @@ theorem ends_threads_of_valid_call {M : CodeModel} {os : S.Os} {hw : S.SHw}
           exfalso
           have hfill : S.fillS os hw h (A h) 0 = A h := by
             simp only [S.fillS, hA1, ht]
-          have h2 : S.pickS (M.simage p_ends) os hw A h 0 = A h := by
-            simp only [S.pickS, hdraw, hfill]
+          have h2 : S.pickSF (M.simage p_ends) os hw A h 0 = A h := by
+            simp only [S.pickSF, hdraw, hfill]
           have he1' : (A h).1 = some e := by
             have hh2 := he1
             rw [h2] at hh2
@@ -238,12 +238,12 @@ open Classical in
     filled pick. -/
 theorem ends_sum_le_endsB {M : CodeModel} {os : S.Os} {hw : S.SHw} {A : S.SAdversary}
     {n : Nat} {h : List S.SChoice}
-    (ih : ∀ h : List S.SChoice, S.ReachedS (M.simage p_ends) os hw A h →
+    (ih : ∀ h : List S.SChoice, S.ReachedSF (M.simage p_ends) os hw A h →
       Ref.expOfG (fun _ ch => S.drawS (M.simage p_ends) ch) (S.fillS os hw) A
         (fun hh => if S.WithoutEndS (M.simage p_ends) os 0 100 (S.beforeHwS hh)
           then (1 : ℚ) else 0) n h ≤ endsBoundS (M := M) h)
     (hreach_fill : ∀ d, d < 2 →
-      S.ReachedS (M.simage p_ends) os hw A (h ++ [S.fillS os hw h (A h) d])) :
+      S.ReachedSF (M.simage p_ends) os hw A (h ++ [S.fillS os hw h (A h) d])) :
     ((List.range [1, 1].length).map fun d =>
       ((([1, 1] : List Nat).getD d 0 : ℚ) / (([1, 1] : List Nat).sum : ℚ)) *
         Ref.expOfG (fun _ ch => S.drawS (M.simage p_ends) ch) (S.fillS os hw) A
@@ -263,12 +263,12 @@ open Classical in
     picks averages to at most the bound along the history. -/
 theorem ends_expOfG_le_some {M : CodeModel} {os : S.Os} {hw : S.SHw}
     (hf : M.srules.forms p_ends = [p_ends]) {A : S.SAdversary} {n : Nat}
-    (ih : ∀ h : List S.SChoice, S.ReachedS (M.simage p_ends) os hw A h →
+    (ih : ∀ h : List S.SChoice, S.ReachedSF (M.simage p_ends) os hw A h →
       Ref.expOfG (fun _ ch => S.drawS (M.simage p_ends) ch) (S.fillS os hw) A
         (fun hh => if S.WithoutEndS (M.simage p_ends) os 0 100 (S.beforeHwS hh)
           then (1 : ℚ) else 0) n h ≤ endsBoundS (M := M) h)
-    (hvalid : S.ValidS (M.simage p_ends) os hw A)
-    {h : List S.SChoice} (hreach : S.ReachedS (M.simage p_ends) os hw A h)
+    (hvalid : S.ValidSF (M.simage p_ends) os hw A)
+    {h : List S.SChoice} (hreach : S.ReachedSF (M.simage p_ends) os hw A h)
     {ws : List Nat} (hdraw : S.drawS (M.simage p_ends) (A h) = some ws) :
     Ref.expOfG (fun _ ch => S.drawS (M.simage p_ends) ch) (S.fillS os hw) A
       (fun hh => if S.WithoutEndS (M.simage p_ends) os 0 100 (S.beforeHwS hh)
@@ -280,7 +280,7 @@ theorem ends_expOfG_le_some {M : CodeModel} {os : S.Os} {hw : S.SHw}
     show ((2 : Nat) : ℚ) ≠ 0
     exact_mod_cast Nat.succ_ne_zero 1
   have hreach_fill : ∀ d, d < 2 →
-      S.ReachedS (M.simage p_ends) os hw A (h ++ [S.fillS os hw h (A h) d]) :=
+      S.ReachedSF (M.simage p_ends) os hw A (h ++ [S.fillS os hw h (A h) d]) :=
     fun d hd => ends_reached_fill hreach hd hdraw
   refine le_trans (ends_sum_le_endsB ih hreach_fill) ?_
   cases hfa : S.firstAnswerS (M.simage p_ends) 0 (S.beforeHwS h) with
@@ -312,8 +312,8 @@ theorem ends_expOfG_le {M : CodeModel} {os : S.Os} {hw : S.SHw}
     (hf : M.srules.forms p_ends = [p_ends]) (ht : M.srules.template p_ends = endsTemplate)
     (hos : S.OsOk S.genericContract os) (hos0 : S.OsOk (M.scontract p_ends) os)
     (hhw : M.hwOkS p_ends hw) {A : S.SAdversary}
-    (hvalid : S.ValidS (M.simage p_ends) os hw A) :
-    ∀ (n : Nat) (h : List S.SChoice), S.ReachedS (M.simage p_ends) os hw A h →
+    (hvalid : S.ValidSF (M.simage p_ends) os hw A) :
+    ∀ (n : Nat) (h : List S.SChoice), S.ReachedSF (M.simage p_ends) os hw A h →
       Ref.expOfG (fun _ ch => S.drawS (M.simage p_ends) ch) (S.fillS os hw) A
         (fun hh => if S.WithoutEndS (M.simage p_ends) os 0 100 (S.beforeHwS hh)
           then (1 : ℚ) else 0) n h ≤ endsBoundS (M := M) h := by

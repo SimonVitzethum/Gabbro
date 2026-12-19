@@ -48,7 +48,7 @@ theorem schedAdv_inv_of_reached_gen {code : Code} {decl : Decl} {hw : Hw} {u0 : 
     (hrecvN : ∀ u m, Inv u → u.ref.started c = true → recvAt u = some m →
       decl.random m.qid = [] → Inv (recvChoice u c m).2)
     {h : List Choice}
-    (hr : Reached decl u0 (schedAdv code hw u0 c recvAt) h) :
+    (hr : ReachedF true decl u0 (schedAdv code hw u0 c recvAt) h) :
     Inv (lastState u0 h) := by
   induction hr with
   | nil =>
@@ -127,7 +127,7 @@ theorem schedAdv_valid_gen {code : Code} {decl : Decl} {hw : Hw} {u0 : CSys}
       CStepOrWait code decl hw u (withDraw decl u (recvChoice u c m) d).1
         (withDraw decl u (recvChoice u c m) d).2 ∧
       Inv (withDraw decl u (recvChoice u c m) d).2) :
-    Adversary.Valid code decl hw u0 (schedAdv code hw u0 c recvAt) := by
+    Adversary.ValidF true code decl hw u0 (schedAdv code hw u0 c recvAt) := by
   have hrecvN : ∀ u m, Inv u → u.ref.started c = true → recvAt u = some m →
       decl.random m.qid = [] → Inv (recvChoice u c m).2 := by
     intro u m hu hst hm hrq
@@ -172,10 +172,10 @@ theorem schedAdv_valid_gen {code : Code} {decl : Decl} {hw : Hw} {u0 : CSys}
     private receives draw nothing and never trigger the condition. -/
 theorem schedAdv_once_gen {code : Code} {decl : Decl} {hw : Hw} {u0 : CSys}
     {c : Ctx} {recvAt : CSys → Option Msg}
-    (hOnceCond : ∀ h, Reached decl u0 (schedAdv code hw u0 c recvAt) h →
+    (hOnceCond : ∀ h, ReachedF true decl u0 (schedAdv code hw u0 c recvAt) h →
       ∀ m, recvAt (lastState u0 h) = some m → decl.random m.qid ≠ [] →
         recvsBy c m.qid h < asksBy c m.qid h) :
-    Adversary.OncePerAsk decl u0 (schedAdv code hw u0 c recvAt) := by
+    Adversary.OncePerAskF true decl u0 (schedAdv code hw u0 c recvAt) := by
   intro h cc m ws hr hrnd
   have hex : ∃ mm, recvAt (lastState u0 h) = some mm ∧ cc = c ∧ m = mm ∧
       decl.random mm.qid ≠ [] := by
@@ -236,15 +236,15 @@ theorem allocOutcome_actChoice {code : Code} {hw : Hw} {u : CSys} {c : Ctx} :
     receive. -/
 theorem schedAdv_blind_of_det {code : Code} {decl : Decl} {hw : Hw} {u0 : CSys}
     {c : Ctx} {recvAt : CSys → Option Msg} {ℓ : Nat}
-    (hdet : ∀ h h', Reached decl u0 (schedAdv code hw u0 c recvAt) h →
-      Reached decl u0 (schedAdv code hw u0 c recvAt) h' →
+    (hdet : ∀ h h', ReachedF true decl u0 (schedAdv code hw u0 c recvAt) h →
+      ReachedF true decl u0 (schedAdv code hw u0 c recvAt) h' →
       advView decl hw h = advView decl hw h' →
       enabledChanges code decl hw u0 ℓ h = enabledChanges code decl hw u0 ℓ h' →
       ((lastState u0 h).ctl c).pc = ((lastState u0 h').ctl c).pc ∧
       (lastState u0 h).ref.started c = (lastState u0 h').ref.started c ∧
       (lastState u0 h).ref.ended c = (lastState u0 h').ref.ended c ∧
       recvAt (lastState u0 h) = recvAt (lastState u0 h')) :
-    Adversary.Blind code decl hw u0 ℓ (schedAdv code hw u0 c recvAt) := by
+    Adversary.BlindF true code decl hw u0 ℓ (schedAdv code hw u0 c recvAt) := by
   intro h h' hr hr' hview henc
   obtain ⟨hpc, hst, hend, hrecvAt⟩ := hdet h h' hr hr' hview henc
   by_cases hcond : (lastState u0 h).ref.started c = true ∧
@@ -328,14 +328,14 @@ theorem schedAdv_blind_of_det {code : Code} {decl : Decl} {hw : Hw} {u0 : CSys}
 
 /-- A draw-free deterministic continuation of a reached history is reached. -/
 theorem reached_iterHist_of_noDraw {decl : Decl} {u0 : CSys} {A : Adversary}
-    (hnd : ∀ h, Reached decl u0 A h → randomDraw decl (A h).1 = none) :
-    ∀ n {h}, Reached decl u0 A h → Reached decl u0 A (iterHist A h n) := by
+    (hnd : ∀ h, ReachedF true decl u0 A h → randomDraw decl (A h).1 = none) :
+    ∀ n {h}, ReachedF true decl u0 A h → ReachedF true decl u0 A (iterHist A h n) := by
   intro n
   induction n with
   | zero => intro h hr; exact hr
   | succ n ih =>
     intro h hr
-    have hstep : Reached decl u0 A (h ++ [A h]) := by
+    have hstep : ReachedF true decl u0 A (h ++ [A h]) := by
       have hd0 : Drawable ((randomDraw decl (A h).1).map (fun r => r.2.2)) 0 :=
         drawable_none (hnd h hr) 0
       have hst := ReachedG.step 0 hd0 hr

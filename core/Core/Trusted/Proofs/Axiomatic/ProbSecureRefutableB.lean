@@ -50,7 +50,7 @@ theorem rndB_none (dom0 : Ctx → Nat) (h : List Execution) (x : Execution) :
 theorem lastExec_snoc (dom0 : Ctx → Nat) (h : List Execution) (x : Execution) : lastExec dom0 (h ++ [x]) = x := by
   simp only [lastExec, List.getLast?_append, List.getLast?_singleton, Option.some_or, Option.getD_some]
 
-theorem advB_reached (v : Nat) {h : List Execution} (hr : ReachedB (probDecl []) (fun _ => 0) (advB v) h) :
+theorem advB_reached (v : Nat) {h : List Execution} (hr : ReachedBF true (probDecl []) (fun _ => 0) (advB v) h) :
     RecvShape v (lastExec (fun _ => 0) h) h.length := by
   induction hr with
   | nil => exact empty_shape v
@@ -58,14 +58,14 @@ theorem advB_reached (v : Nat) {h : List Execution} (hr : ReachedB (probDecl [])
     rw [rndB_none, lastExec_snoc, List.length_append, List.length_singleton]
     exact recvExec_shape (h.length + 1) v
 
-theorem advB_new (v : Nat) {h : List Execution} (hr : ReachedB (probDecl []) (fun _ => 0) (advB v) h) :
+theorem advB_new (v : Nat) {h : List Execution} (hr : ReachedBF true (probDecl []) (fun _ => 0) (advB v) h) :
     newEvent (fun _ => 0) h (advB v h) = some (.recv 0 (secretB v)) := by
   unfold newEvent
   rw [(advB_reached v hr).1, if_pos (show h.length < (advB v h).size from Nat.lt_succ_self _)]
   show (if h.length + 1 - 1 < h.length + 1 then some (Ev.recv 0 (secretB v)) else none) = _
   exact if_pos (by omega)
 
-theorem advB_valid (v : Nat) : (advB v).Valid (fun _ => True) (probDecl []) (fun _ => 0) := by
+theorem advB_valid (v : Nat) : (advB v).ValidF true (fun _ => True) (probDecl []) (fun _ => 0) := by
   intro h d hr _
   have hp := advB_reached v hr
   unfold fillB
@@ -87,15 +87,15 @@ theorem advB_valid (v : Nat) : (advB v).Valid (fun _ => True) (probDecl []) (fun
   · rw [hp.1]
     rfl
 
-theorem advB_pick (v : Nat) {h : List Execution} (hr : ReachedB (probDecl []) (fun _ => 0) (advB v) h) :
+theorem advB_pick (v : Nat) {h : List Execution} (hr : ReachedBF true (probDecl []) (fun _ => 0) (advB v) h) :
     (newEvent (fun _ => 0) h (advB v h)).map (pickB (probDecl []) 0 (advB v h)) = some (.recv 0 (secretB 0)) := by
   rw [advB_new v hr]
   show some (if Flows 1 0 then _ else _) = _
   rw [if_neg (by decide)]
   rfl
 
-theorem advB_match (v w : Nat) {h h' : List Execution} (hr : ReachedB (probDecl []) (fun _ => 0) (advB v) h)
-    (hr' : ReachedB (probDecl []) (fun _ => 0) (advB w) h') :
+theorem advB_match (v w : Nat) {h h' : List Execution} (hr : ReachedBF true (probDecl []) (fun _ => 0) (advB v) h)
+    (hr' : ReachedBF true (probDecl []) (fun _ => 0) (advB w) h') :
     PickMatchB (probDecl []) 0 (advB v h) (advB w h') (newEvent (fun _ => 0) h (advB v h))
       (newEvent (fun _ => 0) h' (advB w h')) := by
   refine ⟨?_, fun p q hp => ?_, fun p q hp => ?_, ?_, fun _ _ => by rw [advB_pick v hr, advB_pick w hr'],
@@ -209,9 +209,9 @@ theorem probNoninterferentB_refutable :
     ¬ ProbNoninterferentB (fun _ => True) (probDecl []) (fun _ => 0) 0
       (fun h => (lastExec (fun _ => 0) h).firstAnswer 0) true := by
   intro h
-  have hb : ∀ v, (advB v).BlindAt (probDecl []) (fun _ => 0) 0 (fun h => (lastExec (fun _ => 0) h).firstAnswer 0) :=
+  have hb : ∀ v, (advB v).BlindAtF true (probDecl []) (fun _ => 0) 0 (fun h => (lastExec (fun _ => 0) h).firstAnswer 0) :=
     fun v _ _ hr hr' _ => advB_match v v hr hr'
-  have hs : (advB 5).SameLow (probDecl []) (fun _ => 0) 0 (fun h => (lastExec (fun _ => 0) h).firstAnswer 0)
+  have hs : (advB 5).SameLowF true (probDecl []) (fun _ => 0) 0 (fun h => (lastExec (fun _ => 0) h).firstAnswer 0)
       (advB 0) := fun _ _ hr hr' _ => advB_match 5 0 hr hr'
   have he := h _ _ (advB_valid 5) (advB_valid 0) (hb 5) (hb 0) hs 1 (fun o => o = some 5)
   rw [Gabbro.Core.Goal.M1.ProbFresh.probBF_true, Gabbro.Core.Goal.M1.ProbFresh.probBF_true,

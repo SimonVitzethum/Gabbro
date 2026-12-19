@@ -46,8 +46,8 @@ theorem withDraw_inout {M : CodeModel} {txt : String} {base : Nat}
     invariant. -/
 theorem reached_inv_inout {M : CodeModel} {txt : String} {base : Nat}
     (F : InoutFacts M txt base) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
-    {A : Adversary} (hvalid : A.Valid (M.code txt) (M.decl txt) h (M.init txt)) :
-    ∀ {hist : List Choice}, Reached (M.decl txt) (M.init txt) A hist →
+    {A : Adversary} (hvalid : A.ValidF true (M.code txt) (M.decl txt) h (M.init txt)) :
+    ∀ {hist : List Choice}, ReachedF true (M.decl txt) (M.init txt) A hist →
       InoutInv base (lastState (M.init txt) hist) := by
   intro hist hreach
   induction hreach with

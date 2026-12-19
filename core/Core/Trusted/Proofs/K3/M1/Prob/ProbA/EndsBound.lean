@@ -26,14 +26,14 @@ open Classical in
     ask at most once. -/
 theorem ends_expOf_le {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
     (hf : hw.faults = false) (hc : hw.cpuFaults = false) {A : Adversary}
-    (hValid : A.Valid (M.code p_ends) (M.decl p_ends) hw (M.init p_ends))
-    (hOnce : A.OncePerAsk (M.decl p_ends) (M.init p_ends)) :
-    ∀ (k : Nat) (h : List Choice), Reached (M.decl p_ends) (M.init p_ends) A h →
+    (hValid : A.ValidF true (M.code p_ends) (M.decl p_ends) hw (M.init p_ends))
+    (hOnce : A.OncePerAskF true (M.decl p_ends) (M.init p_ends)) :
+    ∀ (k : Nat) (h : List Choice), ReachedF true (M.decl p_ends) (M.init p_ends) A h →
       expOf (M.decl p_ends) (M.init p_ends) A
         (fun hh => if StepsWithoutEnd (elaborateText p_ends) (Decl.ofText p_ends) hw
           (M.init p_ends) 0 100 (beforeHw hh) then (1 : ℚ) else 0) k h ≤
         endsBh hw (M.init p_ends) h := by
-  have hValid' : A.Valid (elaborateText p_ends) (Decl.ofText p_ends) hw (M.init p_ends) := by
+  have hValid' : A.ValidF true (elaborateText p_ends) (Decl.ofText p_ends) hw (M.init p_ends) := by
     rw [ends_code_eq hE] at hValid
     exact hValid
   intro k
@@ -73,7 +73,7 @@ theorem ends_expOf_le {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : H
       rw [hBh0]
       cases hrnd : randomDraw (Decl.ofText p_ends) (A h).1 with
       | none =>
-        have hrnext : Reached (M.decl p_ends) (M.init p_ends) A (h ++ [A h]) := by
+        have hrnext : ReachedF true (M.decl p_ends) (M.init p_ends) A (h ++ [A h]) := by
           have hd0 : Drawable ((randomDraw (M.decl p_ends) (A h).1).map (fun r => r.2.2)) 0 := by
             intro ws hw'
             simp only [CodeModel.decl, hrnd, Option.map_none] at hw'
@@ -164,7 +164,7 @@ theorem ends_expOf_le {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : H
             simp only [CodeModel.decl, hrndMap, Option.some.injEq] at hw'
             subst hw'
             interval_cases d <;> exact ⟨by omega, Nat.zero_lt_one⟩
-          have hrnext : Reached (M.decl p_ends) (M.init p_ends) A
+          have hrnext : ReachedF true (M.decl p_ends) (M.init p_ends) A
               (h ++ [withDraw (Decl.ofText p_ends) (lastState (M.init p_ends) h) (A h) d]) := by
             have hst := ReachedG.step d hd_d hr
             simp only [CodeModel.decl, hrndMap] at hst
@@ -212,7 +212,7 @@ theorem ends_expOf_le {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : H
                 (M.init p_ends) 0 100 (beforeHw hh) then (1 : ℚ) else 0) k (h ++ [A h]) := by
           simp only [expOf, expOfG, CodeModel.decl, hrnd, Option.map_none]
         rw [hexp]
-        have hrnext : Reached (M.decl p_ends) (M.init p_ends) A (h ++ [A h]) := by
+        have hrnext : ReachedF true (M.decl p_ends) (M.init p_ends) A (h ++ [A h]) := by
           have hd0 : Drawable ((randomDraw (M.decl p_ends) (A h).1).map (fun r => r.2.2)) 0 := by
             intro ws hw'
             simp only [CodeModel.decl, hrnd, Option.map_none] at hw'
@@ -356,10 +356,10 @@ theorem k3m1_ends_probGuarantees {M : CodeModel} (hE : M.elaborate = elaborateTe
       rw [ends_rowsOf hE]
       exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _
         (List.mem_cons_of_mem _ List.mem_cons_self)))
-    have hValidM : A.Valid (M.code p_ends) (M.decl p_ends) h (M.init p_ends) := by
+    have hValidM : A.ValidF true (M.code p_ends) (M.decl p_ends) h (M.init p_ends) := by
       rw [hcode, hdecl]
       exact hValid
-    have hOnceM : A.OncePerAsk (M.decl p_ends) (M.init p_ends) := by
+    have hOnceM : A.OncePerAskF true (M.decl p_ends) (M.init p_ends) := by
       rw [hdecl]
       have h17 : h.freshRandom = true := hrows.1 17 (by
         rw [ends_rowsOf hE]

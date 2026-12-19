@@ -15,11 +15,11 @@ open Gabbro.Core.Axiomatic
 theorem coupling_inout {M : CodeModel} {txt : String} {base : Nat}
     (F : InoutFacts M txt base) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     {ℓ : Nat} {A A' : Adversary}
-    (hvalid : A.Valid (M.code txt) (M.decl txt) h (M.init txt))
-    (hvalid' : A'.Valid (M.code txt) (M.decl txt) h (M.init txt))
-    (hsame : A.SameLow (M.decl txt) (M.init txt) ℓ (M.lowObs txt h ℓ) A') :
-    ∀ {hist : List Choice}, Reached (M.decl txt) (M.init txt) A hist →
-      Reached (M.decl txt) (M.init txt) A' hist → A hist = A' hist := by
+    (hvalid : A.ValidF true (M.code txt) (M.decl txt) h (M.init txt))
+    (hvalid' : A'.ValidF true (M.code txt) (M.decl txt) h (M.init txt))
+    (hsame : A.SameLowF true (M.decl txt) (M.init txt) ℓ (M.lowObs txt h ℓ) A') :
+    ∀ {hist : List Choice}, ReachedF true (M.decl txt) (M.init txt) A hist →
+      ReachedF true (M.decl txt) (M.init txt) A' hist → A hist = A' hist := by
   intro hist hr hr'
   have hu : InoutInv base (lastState (M.init txt) hist) :=
     reached_inv_inout F hf hc hvalid hr
@@ -47,7 +47,7 @@ theorem k3m1_inoutFam_probNoninterferent {M : CodeModel} {txt : String} {base : 
   classical
   intro A A' hvalid hvalid' _ _ hsame k T
   have key : ∀ (n : Nat) (hist : List Choice),
-      Reached (M.decl txt) (M.init txt) A hist → Reached (M.decl txt) (M.init txt) A' hist →
+      ReachedF true (M.decl txt) (M.init txt) A hist → ReachedF true (M.decl txt) (M.init txt) A' hist →
       expOfG (fun _ ch => (randomDraw (M.decl txt) ch.1).map fun r => r.2.2)
           (fun hist ch d => withDraw (M.decl txt) (lastState (M.init txt) hist) ch d) A
           (fun hh => if T (M.lowObs txt h ℓ hh) then 1 else 0) n hist =
@@ -68,7 +68,7 @@ theorem k3m1_inoutFam_probNoninterferent {M : CodeModel} {txt : String} {base : 
         have hrnd' : (randomDraw (M.decl txt) (A' hist).1).map (fun r => r.2.2) = none := by
           rw [randomDraw_inout_none F]
           rfl
-        have hstep_reach : Reached (M.decl txt) (M.init txt) A (hist ++ [A hist]) := by
+        have hstep_reach : ReachedF true (M.decl txt) (M.init txt) A (hist ++ [A hist]) := by
           have h1 : (hist ++ [match (randomDraw (M.decl txt) (A hist).1).map
                 (fun r => r.2.2) with
               | some _ => withDraw (M.decl txt) (lastState (M.init txt) hist) (A hist) 0
@@ -80,7 +80,7 @@ theorem k3m1_inoutFam_probNoninterferent {M : CodeModel} {txt : String} {base : 
             rw [hrnd]
             intro ws hws
             cases hws) hr
-        have hstep_reach' : Reached (M.decl txt) (M.init txt) A' (hist ++ [A' hist]) := by
+        have hstep_reach' : ReachedF true (M.decl txt) (M.init txt) A' (hist ++ [A' hist]) := by
           have h1 : (hist ++ [match (randomDraw (M.decl txt) (A' hist).1).map
                 (fun r => r.2.2) with
               | some _ => withDraw (M.decl txt) (lastState (M.init txt) hist) (A' hist) 0

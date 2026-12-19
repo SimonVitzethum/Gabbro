@@ -32,12 +32,12 @@ theorem sched_pick_syscall1 {M : CodeModel} {os : S.Os} {hw : S.SHw}
     (hdone_t : t.done = false) (hcode : (M.simage p_ends).code t.rip = some .syscall)
     (hrax0 : ¬ t.reg .rax = 0) (hrax : t.reg .rax = 1)
     :
-    ((S.pickS (M.simage p_ends) os hw (schedPick (M.simage p_ends) os hw hos 999 privA) h d).1 = none ∧
-      (S.pickS (M.simage p_ends) os hw (schedPick (M.simage p_ends) os hw hos 999 privA) h d).2 =
+    ((S.pickSF (M.simage p_ends) os hw (schedPick (M.simage p_ends) os hw hos 999 privA) h d).1 = none ∧
+      (S.pickSF (M.simage p_ends) os hw (schedPick (M.simage p_ends) os hw hos 999 privA) h d).2 =
         S.lastS os h) ∨
-    ∃ e, (S.pickS (M.simage p_ends) os hw (schedPick (M.simage p_ends) os hw hos 999 privA) h d).1 = some e ∧
+    ∃ e, (S.pickSF (M.simage p_ends) os hw (schedPick (M.simage p_ends) os hw hos 999 privA) h d).1 = some e ∧
       S.SStep (M.simage p_ends).code os hw (S.lastS os h) e
-        (S.pickS (M.simage p_ends) os hw (schedPick (M.simage p_ends) os hw hos 999 privA) h d).2 ∧
+        (S.pickSF (M.simage p_ends) os hw (schedPick (M.simage p_ends) os hw hos 999 privA) h d).2 ∧
       ((∃ k rip, e = .exec k rip) ∨ (∃ k n args r ps, e = .call k n args r ps) ∨
         e = .wait 0 ∨ (∃ n, e = .offer 0 n)) := by
     · have hpick : schedPick (M.simage p_ends) os hw hos 999 privA h =
@@ -80,7 +80,7 @@ theorem sched_pick_syscall1 {M : CodeModel} {os : S.Os} {hw : S.SHw}
                 (S.lastS os h).mapped) []) = none := by
         rw [← hpick]
         exact hdraw0
-      have hpickS : S.pickS (M.simage p_ends) os hw
+      have hpickS : S.pickSF (M.simage p_ends) os hw
           (schedPick (M.simage p_ends) os hw hos 999 privA) h d =
           (some (.call 0 (t.reg .rax) t.args
             (answerOf hos (S.lastS os h).hist 999 privA (t.reg .rax) t.args (t.view (S.lastS os h).mem)
@@ -88,7 +88,7 @@ theorem sched_pick_syscall1 {M : CodeModel} {os : S.Os} {hw : S.SHw}
             S.callState os hw (S.lastS os h) 0 t
               (answerOf hos (S.lastS os h).hist 999 privA (t.reg .rax) t.args (t.view (S.lastS os h).mem)
                 (S.lastS os h).mapped) []) := by
-        simp only [S.pickS, hpick, hdraw0'] <;> rfl
+        simp only [S.pickSF, hpick, hdraw0'] <;> rfl
       refine Or.inr ⟨.call 0 (t.reg .rax) t.args
         (answerOf hos (S.lastS os h).hist 999 privA (t.reg .rax) t.args (t.view (S.lastS os h).mem)
           (S.lastS os h).mapped) [], by rw [hpickS], ?_,
@@ -137,12 +137,12 @@ theorem sched_pick_syscall4 {M : CodeModel} {os : S.Os} {hw : S.SHw}
     (hdone_t : t.done = false) (hcode : (M.simage p_ends).code t.rip = some .syscall)
     (hrax0 : ¬ t.reg .rax = 0) (hrax : t.reg .rax = 4)
     :
-    ((S.pickS (M.simage p_ends) os hw (schedPick (M.simage p_ends) os hw hos 999 privA) h d).1 = none ∧
-      (S.pickS (M.simage p_ends) os hw (schedPick (M.simage p_ends) os hw hos 999 privA) h d).2 =
+    ((S.pickSF (M.simage p_ends) os hw (schedPick (M.simage p_ends) os hw hos 999 privA) h d).1 = none ∧
+      (S.pickSF (M.simage p_ends) os hw (schedPick (M.simage p_ends) os hw hos 999 privA) h d).2 =
         S.lastS os h) ∨
-    ∃ e, (S.pickS (M.simage p_ends) os hw (schedPick (M.simage p_ends) os hw hos 999 privA) h d).1 = some e ∧
+    ∃ e, (S.pickSF (M.simage p_ends) os hw (schedPick (M.simage p_ends) os hw hos 999 privA) h d).1 = some e ∧
       S.SStep (M.simage p_ends).code os hw (S.lastS os h) e
-        (S.pickS (M.simage p_ends) os hw (schedPick (M.simage p_ends) os hw hos 999 privA) h d).2 ∧
+        (S.pickSF (M.simage p_ends) os hw (schedPick (M.simage p_ends) os hw hos 999 privA) h d).2 ∧
       ((∃ k rip, e = .exec k rip) ∨ (∃ k n args r ps, e = .call k n args r ps) ∨
         e = .wait 0 ∨ (∃ n, e = .offer 0 n)) := by
     · have hpick : schedPick (M.simage p_ends) os hw hos 999 privA h =
@@ -185,7 +185,7 @@ theorem sched_pick_syscall4 {M : CodeModel} {os : S.Os} {hw : S.SHw}
                 (S.lastS os h).mapped) []) = none := by
         rw [← hpick]
         exact hdraw0
-      have hpickS : S.pickS (M.simage p_ends) os hw
+      have hpickS : S.pickSF (M.simage p_ends) os hw
           (schedPick (M.simage p_ends) os hw hos 999 privA) h d =
           (some (.call 0 (t.reg .rax) t.args
             (answerOf hos (S.lastS os h).hist 999 privA (t.reg .rax) t.args (t.view (S.lastS os h).mem)
@@ -193,7 +193,7 @@ theorem sched_pick_syscall4 {M : CodeModel} {os : S.Os} {hw : S.SHw}
             S.callState os hw (S.lastS os h) 0 t
               (answerOf hos (S.lastS os h).hist 999 privA (t.reg .rax) t.args (t.view (S.lastS os h).mem)
                 (S.lastS os h).mapped) []) := by
-        simp only [S.pickS, hpick, hdraw0'] <;> rfl
+        simp only [S.pickSF, hpick, hdraw0'] <;> rfl
       refine Or.inr ⟨.call 0 (t.reg .rax) t.args
         (answerOf hos (S.lastS os h).hist 999 privA (t.reg .rax) t.args (t.view (S.lastS os h).mem)
           (S.lastS os h).mapped) [], by rw [hpickS], ?_,

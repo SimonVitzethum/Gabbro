@@ -213,7 +213,7 @@ theorem endsSchedPath_draw {M : CodeModel} {os : S.Os} {hw : S.SHw}
         beforeHwS_of_not_bad (by
           have hinv8 := endsSchedPath_inv hE hf ht hos hos0 hhw 8
           exact hinv8.2.2.2.2.2.1)
-      have hvalid : S.ValidS (M.simage p_ends) os hw
+      have hvalid : S.ValidSF (M.simage p_ends) os hw
           (schedPick (M.simage p_ends) os hw hos 999 0) :=
         sched_valid_ends hE hf ht hos hos0 hhw 0 (by
           have h22 := Gabbro.Core.Goal.M1.RefAB.pow64_ge_22; omega)
@@ -319,7 +319,7 @@ theorem k3m1_nv437 {M : CodeModel} (hE : M.elaborate = elaborateText)
     ∃ p os hw c n pr r, ∃ A : S.SAdversary, M.accepts p ∧ M.hwOkS p hw ∧
       S.OsOk (M.scontract p) os ∧
       (c, n, pr, r) ∈ (M.simage p).decl.ends ∧ 0 < pr ∧ (pr : ℚ) < (r : ℚ) ∧
-      S.ValidS (M.simage p) os hw A ∧
+      S.ValidSF (M.simage p) os hw A ∧
       ∃ m, 0 < S.probS (M.simage p) os hw A
           (fun h => S.WithoutEndS (M.simage p) os c n (S.beforeHwS h)) m ∧
         S.probS (M.simage p) os hw A
@@ -331,7 +331,7 @@ theorem k3m1_nv437 {M : CodeModel} (hE : M.elaborate = elaborateText)
   have hpriv0 : (0 : Nat) < 2 ^ 64 := by
     have h22 := Gabbro.Core.Goal.M1.RefAB.pow64_ge_22
     omega
-  have hvalid : S.ValidS (M.simage p_ends) S.genericOs hw
+  have hvalid : S.ValidSF (M.simage p_ends) S.genericOs hw
       (schedPick (M.simage p_ends) S.genericOs hw hos 999 0) :=
     sched_valid_ends hE hf ht hos hos0 hhw 0 hpriv0
   have hends : (M.simage p_ends).decl.ends = [(0, 100, 1, 2)] := pEnds_decl.1
@@ -359,7 +359,7 @@ theorem k3m1_nv437 {M : CodeModel} (hE : M.elaborate = elaborateText)
       · rw [hsteps120]
         exact Nat.le_of_ble_eq_true rfl
       · rw [hentry120]; exact hctx0
-    have hf0 : ∀ h, S.ReachedS (M.simage p_ends) S.genericOs hw
+    have hf0 : ∀ h, S.ReachedSF (M.simage p_ends) S.genericOs hw
         (schedPick (M.simage p_ends) S.genericOs hw hos 999 0) h →
         0 ≤ (if S.WithoutEndS (M.simage p_ends) S.genericOs 0 100 (S.beforeHwS h)
           then 1 else 0 : ℚ) := by
@@ -377,7 +377,7 @@ theorem k3m1_nv437 {M : CodeModel} (hE : M.elaborate = elaborateText)
         (S.beforeHwS (endsSchedPath M S.genericOs hw hos 120)) then 1 else 0) := by
       rw [if_pos hwithout]
       exact zero_lt_one
-    have hreached120 : ∀ k, k ≤ 120 → S.ReachedS (M.simage p_ends) S.genericOs hw
+    have hreached120 : ∀ k, k ≤ 120 → S.ReachedSF (M.simage p_ends) S.genericOs hw
         (schedPick (M.simage p_ends) S.genericOs hw hos 999 0)
         (endsSchedPath M S.genericOs hw hos k) :=
       fun k _ => (endsSchedPath_inv hE hf ht hos hos0 hhw k).1

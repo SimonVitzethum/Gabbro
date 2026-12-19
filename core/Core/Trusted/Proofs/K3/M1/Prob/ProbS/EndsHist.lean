@@ -206,7 +206,7 @@ theorem stepsOfS_append {img : S.SImage} {os : S.Os} {c : Nat}
 /-- The history invariant for the probabilistic leg of `p_ends`. -/
 def endsHistInv {M : CodeModel} {os : S.Os} {hw : S.SHw} (A : S.SAdversary)
     (h : List S.SChoice) : Prop :=
-  S.ReachedS (M.simage p_ends) os hw A h ∧
+  S.ReachedSF (M.simage p_ends) os hw A h ∧
   endsInv (S.lastS os (S.beforeHwS h)) ∧
   (∀ t, (S.lastS os (S.beforeHwS h)).threads 0 = some t →
     (S.firstAnswerS (M.simage p_ends) 0 (S.beforeHwS h) = none ↔ t.rip ≤ 2) ∧

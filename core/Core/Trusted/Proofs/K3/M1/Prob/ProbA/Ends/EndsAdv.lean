@@ -248,10 +248,10 @@ theorem endsAdv_act_facts {M : CodeModel} (hE : M.elaborate = elaborateText)
 /-- The target adversary at `p_ends` is valid. -/
 theorem endsAdv_valid {M : CodeModel} (hE : M.elaborate = elaborateText)
     {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false) :
-    Adversary.Valid (M.code p_ends) (M.decl p_ends) hw (M.init p_ends)
+    Adversary.ValidF true (M.code p_ends) (M.decl p_ends) hw (M.init p_ends)
       (endsAdv hw (M.init p_ends)) := by
   rw [ends_code_eq hE]
-  show Adversary.Valid (elaborateText p_ends) (Decl.ofText p_ends) hw (M.init p_ends)
+  show Adversary.ValidF true (elaborateText p_ends) (Decl.ofText p_ends) hw (M.init p_ends)
     (schedAdv (elaborateText p_ends) hw (M.init p_ends) 0 recvAtEnds)
   apply schedAdv_valid (Inv := InvEnds)
   · exact invEnds_init hE

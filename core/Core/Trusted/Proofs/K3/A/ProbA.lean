@@ -109,8 +109,8 @@ theorem withDraw_p0 (u : CSys) (ch : Choice) (d : Nat) :
 
 /-- Every history a valid adversary reaches at `p0` keeps the invariant. -/
 theorem reached_inv_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
-    {A : Adversary} (hvalid : A.Valid (M0.code p0) (M0.decl p0) h (M0.init p0)) :
-    ∀ {hist : List Choice}, Reached (M0.decl p0) (M0.init p0) A hist →
+    {A : Adversary} (hvalid : A.ValidF true (M0.code p0) (M0.decl p0) h (M0.init p0)) :
+    ∀ {hist : List Choice}, ReachedF true (M0.decl p0) (M0.init p0) A hist →
       P0Inv (lastState (M0.init p0) hist) := by
   intro hist hreach
   induction hreach with

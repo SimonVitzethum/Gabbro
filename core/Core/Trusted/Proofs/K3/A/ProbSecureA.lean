@@ -203,11 +203,11 @@ theorem choice_eq_of_pickMatch_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFa
     alike on a common reached history. -/
 theorem coupling_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {ℓ : Nat}
     {A A' : Adversary}
-    (hvalid : A.Valid (M0.code p0) (M0.decl p0) h (M0.init p0))
-    (hvalid' : A'.Valid (M0.code p0) (M0.decl p0) h (M0.init p0))
-    (hsame : A.SameLow (M0.decl p0) (M0.init p0) ℓ (M0.lowObs p0 h ℓ) A') :
-    ∀ {hist : List Choice}, Reached (M0.decl p0) (M0.init p0) A hist →
-      Reached (M0.decl p0) (M0.init p0) A' hist → A hist = A' hist := by
+    (hvalid : A.ValidF true (M0.code p0) (M0.decl p0) h (M0.init p0))
+    (hvalid' : A'.ValidF true (M0.code p0) (M0.decl p0) h (M0.init p0))
+    (hsame : A.SameLowF true (M0.decl p0) (M0.init p0) ℓ (M0.lowObs p0 h ℓ) A') :
+    ∀ {hist : List Choice}, ReachedF true (M0.decl p0) (M0.init p0) A hist →
+      ReachedF true (M0.decl p0) (M0.init p0) A' hist → A hist = A' hist := by
   intro hist hr hr'
   have hu : P0Inv (lastState (M0.init p0) hist) := reached_inv_p0 hf hc hvalid hr
   have hpm := hsame hist hist hr hr' rfl
@@ -233,7 +233,7 @@ theorem k3_probNoninterferent {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults
   classical
   intro A A' hvalid hvalid' _ _ hsame k T
   have key : ∀ (n : Nat) (hist : List Choice),
-      Reached (M0.decl p0) (M0.init p0) A hist → Reached (M0.decl p0) (M0.init p0) A' hist →
+      ReachedF true (M0.decl p0) (M0.init p0) A hist → ReachedF true (M0.decl p0) (M0.init p0) A' hist →
       expOfG (fun _ ch => (randomDraw (M0.decl p0) ch.1).map fun r => r.2.2)
           (fun hist ch d => withDraw (M0.decl p0) (lastState (M0.init p0) hist) ch d) A
           (fun hh => if T (M0.lowObs p0 h ℓ hh) then 1 else 0) n hist =
@@ -254,7 +254,7 @@ theorem k3_probNoninterferent {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults
         have hrnd' : (randomDraw (M0.decl p0) (A' hist).1).map (fun r => r.2.2) = none := by
           rw [randomDraw_p0_none]
           rfl
-        have hstep_reach : Reached (M0.decl p0) (M0.init p0) A (hist ++ [A hist]) := by
+        have hstep_reach : ReachedF true (M0.decl p0) (M0.init p0) A (hist ++ [A hist]) := by
           have h1 : (hist ++ [match (randomDraw (M0.decl p0) (A hist).1).map (fun r => r.2.2) with
               | some _ => withDraw (M0.decl p0) (lastState (M0.init p0) hist) (A hist) 0
               | none => A hist]) = hist ++ [A hist] := by
@@ -265,7 +265,7 @@ theorem k3_probNoninterferent {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults
             rw [hrnd]
             intro ws hws
             cases hws) hr
-        have hstep_reach' : Reached (M0.decl p0) (M0.init p0) A' (hist ++ [A' hist]) := by
+        have hstep_reach' : ReachedF true (M0.decl p0) (M0.init p0) A' (hist ++ [A' hist]) := by
           have h1 : (hist ++ [match (randomDraw (M0.decl p0) (A' hist).1).map (fun r => r.2.2) with
               | some _ => withDraw (M0.decl p0) (lastState (M0.init p0) hist) (A' hist) 0
               | none => A' hist]) = hist ++ [A' hist] := by

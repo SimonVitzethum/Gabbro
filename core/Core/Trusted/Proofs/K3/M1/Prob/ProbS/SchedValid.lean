@@ -66,7 +66,7 @@ theorem sched_reached_ends {M : CodeModel} {os : S.Os} {hw : S.SHw}
     (hos : S.OsOk S.genericContract os) (hos0 : S.OsOk (M.scontract p_ends) os)
     (hhw : M.hwOkS p_ends hw) (privA : Nat) (hprivA : privA < 2 ^ 64) :
     ∀ {h : List S.SChoice},
-      S.ReachedS (M.simage p_ends) os hw (schedPick (M.simage p_ends) os hw hos 999 privA) h →
+      S.ReachedSF (M.simage p_ends) os hw (schedPick (M.simage p_ends) os hw hos 999 privA) h →
       endsInv (S.lastS os h) ∧ ∀ ch ∈ h, ch.1 = none ∨
         (∃ k rip, ch.1 = some (.exec k rip)) ∨
         (∃ k n args r ps, ch.1 = some (.call k n args r ps)) ∨
@@ -79,13 +79,13 @@ theorem sched_reached_ends {M : CodeModel} {os : S.Os} {hw : S.SHw}
       rename_i h
       obtain ⟨ihinv, ihallowed⟩ := ih
       have hstep := sched_pick_step hE hf ht hos hhw privA hprivA ihinv d hd
-      have hlast : S.lastS os (h ++ [S.pickS (M.simage p_ends) os hw
+      have hlast : S.lastS os (h ++ [S.pickSF (M.simage p_ends) os hw
           (schedPick (M.simage p_ends) os hw hos 999 privA) h d]) =
-          (S.pickS (M.simage p_ends) os hw
+          (S.pickSF (M.simage p_ends) os hw
             (schedPick (M.simage p_ends) os hw hos 999 privA) h d).2 := by
         simp only [S.lastS, List.getLast?_append, List.getLast?_singleton, Option.map_some,
           Option.getD_some] <;> rfl
-      have hnext : endsInv (S.lastS os (h ++ [S.pickS (M.simage p_ends) os hw
+      have hnext : endsInv (S.lastS os (h ++ [S.pickSF (M.simage p_ends) os hw
           (schedPick (M.simage p_ends) os hw hos 999 privA) h d])) := by
         rw [hlast]
         rcases hstep with ⟨-, hstate⟩ | ⟨e, -, hstep', -⟩
@@ -112,7 +112,7 @@ theorem sched_valid_ends {M : CodeModel} {os : S.Os} {hw : S.SHw}
     (hf : M.srules.forms p_ends = [p_ends]) (ht : M.srules.template p_ends = endsTemplate)
     (hos : S.OsOk S.genericContract os) (hos0 : S.OsOk (M.scontract p_ends) os)
     (hhw : M.hwOkS p_ends hw) (privA : Nat) (hprivA : privA < 2 ^ 64) :
-    S.ValidS (M.simage p_ends) os hw (schedPick (M.simage p_ends) os hw hos 999 privA) := by
+    S.ValidSF (M.simage p_ends) os hw (schedPick (M.simage p_ends) os hw hos 999 privA) := by
   refine ⟨fun h hreach => ?_, fun h d hreach hd => ?_⟩
   · obtain ⟨-, hallowed⟩ := sched_reached_ends hE hf ht hos hos0 hhw privA hprivA hreach
     refine ⟨fun i s party a v hi => ?_, fun i s party a hi => ?_⟩

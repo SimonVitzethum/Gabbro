@@ -22,7 +22,7 @@ theorem f1_probNoninterferent {M : CodeModel} {p : String} {K Ls Ch : Nat}
   classical
   intro A A' hvalid hvalid' _ _ hsame k T
   have key : ∀ (n : Nat) (hist hist' : List Choice),
-      Reached (M.decl p) (M.init p) A hist → Reached (M.decl p) (M.init p) A' hist' →
+      ReachedF true (M.decl p) (M.init p) A hist → ReachedF true (M.decl p) (M.init p) A' hist' →
       F1PairHistProb (M.code p) (M.decl p) h K ℓ (M.init p) (M.init p) hist hist' →
       expOfG (fun _ ch => (randomDraw (M.decl p) ch.1).map fun r => r.2.2)
           (fun hist ch d => withDraw (M.decl p) (lastState (M.init p) hist) ch d) A
@@ -72,7 +72,7 @@ theorem f1_probNoninterferent {M : CodeModel} {p : String} {K Ls Ch : Nat}
         have hrnd' : (randomDraw (M.decl p) (A' hist').1).map (fun r => r.2.2) = none := by
           rw [f1_randomDraw_none hrandom]
           rfl
-        have hstep_reach : Reached (M.decl p) (M.init p) A (hist ++ [A hist]) := by
+        have hstep_reach : ReachedF true (M.decl p) (M.init p) A (hist ++ [A hist]) := by
           have h1 : (hist ++ [match (randomDraw (M.decl p) (A hist).1).map (fun r => r.2.2) with
               | some _ => withDraw (M.decl p) (lastState (M.init p) hist) (A hist) 0
               | none => A hist]) = hist ++ [A hist] := by
@@ -83,7 +83,7 @@ theorem f1_probNoninterferent {M : CodeModel} {p : String} {K Ls Ch : Nat}
             rw [hrnd]
             intro ws hws
             cases hws) hr
-        have hstep_reach' : Reached (M.decl p) (M.init p) A' (hist' ++ [A' hist']) := by
+        have hstep_reach' : ReachedF true (M.decl p) (M.init p) A' (hist' ++ [A' hist']) := by
           have h1 : (hist' ++ [match (randomDraw (M.decl p) (A' hist').1).map (fun r => r.2.2) with
               | some _ => withDraw (M.decl p) (lastState (M.init p) hist') (A' hist') 0
               | none => A' hist']) = hist' ++ [A' hist'] := by

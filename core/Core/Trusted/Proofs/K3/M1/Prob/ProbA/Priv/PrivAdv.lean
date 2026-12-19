@@ -19,8 +19,8 @@ open Gabbro.Core.Ref
 theorem privAdv_once {M : CodeModel} (hE : M.elaborate = elaborateText)
     {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false)
     {a : Nat} (ha : a < 2 ^ 64) :
-    Adversary.OncePerAsk (M.decl p_priv) (M.init p_priv) (privAdv hw (M.init p_priv) a) := by
-  show Adversary.OncePerAsk (Decl.ofText p_priv) (M.init p_priv)
+    Adversary.OncePerAskF true (M.decl p_priv) (M.init p_priv) (privAdv hw (M.init p_priv) a) := by
+  show Adversary.OncePerAskF true (Decl.ofText p_priv) (M.init p_priv)
     (schedAdv (elaborateText p_priv) hw (M.init p_priv) 0 (recvAtPriv a))
   apply schedAdv_once_gen
   intro h hr m hm hrq
@@ -47,8 +47,8 @@ theorem privAdv_once {M : CodeModel} (hE : M.elaborate = elaborateText)
 theorem privAdv_det {M : CodeModel} (hE : M.elaborate = elaborateText)
     {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false)
     {a : Nat} (ha : a < 2 ^ 64) {ℓ : Nat} :
-    ∀ h h', Reached (Decl.ofText p_priv) (M.init p_priv) (privAdv hw (M.init p_priv) a) h →
-      Reached (Decl.ofText p_priv) (M.init p_priv) (privAdv hw (M.init p_priv) a) h' →
+    ∀ h h', ReachedF true (Decl.ofText p_priv) (M.init p_priv) (privAdv hw (M.init p_priv) a) h →
+      ReachedF true (Decl.ofText p_priv) (M.init p_priv) (privAdv hw (M.init p_priv) a) h' →
       advView (Decl.ofText p_priv) hw h = advView (Decl.ofText p_priv) hw h' →
       enabledChanges (elaborateText p_priv) (Decl.ofText p_priv) hw (M.init p_priv) ℓ h =
         enabledChanges (elaborateText p_priv) (Decl.ofText p_priv) hw (M.init p_priv) ℓ h' →
@@ -105,10 +105,10 @@ theorem privAdv_det {M : CodeModel} (hE : M.elaborate = elaborateText)
 theorem privAdv_blind {M : CodeModel} (hE : M.elaborate = elaborateText)
     {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false)
     {a : Nat} (ha : a < 2 ^ 64) {ℓ : Nat} :
-    Adversary.Blind (M.code p_priv) (M.decl p_priv) hw (M.init p_priv) ℓ
+    Adversary.BlindF true (M.code p_priv) (M.decl p_priv) hw (M.init p_priv) ℓ
       (privAdv hw (M.init p_priv) a) := by
   rw [priv_code_eq hE]
-  show Adversary.Blind (elaborateText p_priv) (Decl.ofText p_priv) hw (M.init p_priv) ℓ
+  show Adversary.BlindF true (elaborateText p_priv) (Decl.ofText p_priv) hw (M.init p_priv) ℓ
     (schedAdv (elaborateText p_priv) hw (M.init p_priv) 0 (recvAtPriv a))
   exact schedAdv_blind_of_det (privAdv_det hE hf hc ha)
 

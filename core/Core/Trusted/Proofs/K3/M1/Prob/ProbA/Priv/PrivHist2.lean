@@ -14,7 +14,7 @@ open Gabbro.Core.Ref
 theorem priv_hist_facts {M : CodeModel} (hE : M.elaborate = elaborateText)
     {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false)
     {a : Nat} (ha : a < 2 ^ 64) {h : List Choice}
-    (hr : Reached (Decl.ofText p_priv) (M.init p_priv) (privAdv hw (M.init p_priv) a) h) :
+    (hr : ReachedF true (Decl.ofText p_priv) (M.init p_priv) (privAdv hw (M.init p_priv) a) h) :
     InvPriv (lastState (M.init p_priv) h) ∧
     ((((lastState (M.init p_priv) h).ctl 0).pc = 10 + actsCount 0 h ∧
         (lastState (M.init p_priv) h).ref.ended 0 = false) ∨

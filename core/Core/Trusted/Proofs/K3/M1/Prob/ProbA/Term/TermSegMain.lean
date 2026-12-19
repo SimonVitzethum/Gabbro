@@ -32,10 +32,10 @@ theorem term_decl_random_cases : ∀ q, (Decl.ofText p_term).random q =
     `p_term`. -/
 theorem term_segInv {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
     (hf : hw.faults = false) (hc : hw.cpuFaults = false) {A : Adversary}
-    (hValid : A.Valid (M.code p_term) (M.decl p_term) hw (M.init p_term)) :
-    ∀ {h : List Choice}, Reached (M.decl p_term) (M.init p_term) A h →
+    (hValid : A.ValidF true (M.code p_term) (M.decl p_term) hw (M.init p_term)) :
+    ∀ {h : List Choice}, ReachedF true (M.decl p_term) (M.init p_term) A h →
       TermSegInv (M.init p_term) h := by
-  have hValid' : A.Valid (elaborateText p_term) (Decl.ofText p_term) hw (M.init p_term) := by
+  have hValid' : A.ValidF true (elaborateText p_term) (Decl.ofText p_term) hw (M.init p_term) := by
     rw [term_code_eq hE] at hValid
     exact hValid
   intro h hr

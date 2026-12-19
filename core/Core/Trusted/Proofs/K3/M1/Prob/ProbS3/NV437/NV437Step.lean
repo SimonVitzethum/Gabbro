@@ -22,7 +22,7 @@ theorem endsSchedPath_succ_execState {M : CodeModel} {os : S.Os} {hw : S.SHw}
     (hf : M.srules.forms p_ends = [p_ends]) (ht : M.srules.template p_ends = endsTemplate)
     (hos : S.OsOk S.genericContract os) (hos0 : S.OsOk (M.scontract p_ends) os)
     (hhw : M.hwOkS p_ends hw) {k : Nat} {t t'' : S.Thread} {ev : S.SEv}
-    (hreached : S.ReachedS (M.simage p_ends) os hw
+    (hreached : S.ReachedSF (M.simage p_ends) os hw
       (schedPick (M.simage p_ends) os hw hos 999 0) (endsSchedPath M os hw hos k))
     (hinv : endsInv (S.lastS os (endsSchedPath M os hw hos k)))
     (ht0 : (S.lastS os (endsSchedPath M os hw hos k)).threads 0 = some t)
@@ -42,7 +42,7 @@ theorem endsSchedPath_succ_execState {M : CodeModel} {os : S.Os} {hw : S.SHw}
         if (M.simage p_ends).io.input n args = some 0 then some r else none
       | _ => none) = none)
     (hevnotbad : ev ≠ .crash ∧ ∀ a v, ev ≠ .fault a v) :
-    S.ReachedS (M.simage p_ends) os hw (schedPick (M.simage p_ends) os hw hos 999 0)
+    S.ReachedSF (M.simage p_ends) os hw (schedPick (M.simage p_ends) os hw hos 999 0)
         (endsSchedPath M os hw hos (k + 1)) ∧
       endsInv (S.lastS os (endsSchedPath M os hw hos (k + 1))) ∧
       S.stepsOfS (M.simage p_ends) os 0 (endsSchedPath M os hw hos (k + 1)) =
@@ -79,7 +79,7 @@ theorem endsSchedPath_succ_early1 {M : CodeModel} {os : S.Os} {hw : S.SHw}
   have hpriv0 : (0 : Nat) < 2 ^ 64 := by
     have h22 := Gabbro.Core.Goal.M1.RefAB.pow64_ge_22
     omega
-  have hvalid : S.ValidS (M.simage p_ends) os hw
+  have hvalid : S.ValidSF (M.simage p_ends) os hw
       (schedPick (M.simage p_ends) os hw hos 999 0) :=
     sched_valid_ends hE hf ht hos hos0 hhw 0 hpriv0
   obtain ⟨-, -, hcompk, -⟩ := endsHistInv_of_reached hE hf ht hos hos0 hhw hvalid hreached
