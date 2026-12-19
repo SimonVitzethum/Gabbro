@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.ExtraOkR1
+public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.ExtraOkR2
 public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.InvRStep2
 
 @[expose] public section
