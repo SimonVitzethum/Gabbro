@@ -27,7 +27,7 @@ theorem p0_not_device : ∀ c, deviceCtx p0 c = false := by
   simp only [deviceCtx, p0_selections.2.2.2.1, List.any_nil]
 
 /-- The site map of `M0` at `p0`: address `0` alone, site `0`. -/
-theorem p0_siteOf : ∀ pc, M0.siteOf p0 pc = if pc = 3 then some 0 else none :=
+theorem p0_siteOf : ∀ pc, M0.siteOf p0 pc = if pc = 4 then some 0 else none :=
   fun pc => p0_siteOfAddr pc
 
 /-- An acting step at index `k` of a trace of `p0`: the state before it keeps the invariant,
@@ -44,7 +44,7 @@ theorem trace_act_at_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
           r = some (.send 0 ⟨0, 0, 0⟩ 0 false none) ∧ vv = true ∧
           (M0.code p0).instr ((preState (M0.init p0) tr k).ctl 0).pc =
             some (.send 0 0 0 0 false none)) ∨
-        (((preState (M0.init p0) tr k).ctl 0).pc = 4 ∧
+        (((preState (M0.init p0) tr k).ctl 0).pc = 5 ∧
           r = none ∧ vv = false ∧
           (M0.code p0).instr ((preState (M0.init p0) tr k).ctl 0).pc =
             some (.jump 4))) := by
@@ -89,14 +89,14 @@ theorem k3_effectsA {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) 
     simp only [List.length_cons, List.length_nil] at hs
     have hs0 : s = 0 := by omega
     subst hs0
-    exact ⟨3, by rw [p0_siteOf]; simp only [↓reduceIte]⟩
+    exact ⟨4, by rw [p0_siteOf]; simp only [↓reduceIte]⟩
   · intro pc pc' s h1 h2
-    have hpc : pc = 3 := by
+    have hpc : pc = 4 := by
       by_contra hne
       rw [p0_siteOf] at h1
       simp only [hne, ↓reduceIte] at h1
       cases h1
-    have hpc' : pc' = 3 := by
+    have hpc' : pc' = 4 := by
       by_contra hne
       rw [p0_siteOf] at h2
       simp only [hne, ↓reduceIte] at h2
