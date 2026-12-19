@@ -35,7 +35,7 @@ theorem visInv_step {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) (
         change ((c0, via, ev) :: s.devPending).find? (fun p => p.2.2.loc = l) = some (c, via0, E) at hf
         rw [hf1] at hf
         cases hf
-        refine ⟨evs.length, toHandle via, E, ?_, by rw [hdevw c via E rfl]; rfl, hl, rfl, ?_, ?_, ?_⟩
+        refine ⟨evs.length, toHandle via0, E, ?_, by rw [hdevw c via0 E rfl]; rfl, hl, rfl, ?_, ?_, ?_⟩
         · rw [get_snoc_eq]
           rfl
         · intro w' h' e' hw' hev
@@ -43,8 +43,10 @@ theorem visInv_step {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) (
           rw [length_snoc] at h2
           omega
         · intro k hk1 hk2 _
+          rw [length_snoc] at hk2
           omega
         · intro k hk1 hk2 _
+          rw [length_snoc] at hk2
           omega
       · have hf' : s.devPending.find? (fun p => p.2.2.loc = l) = some (c, via0, E) := by
           change ((c0, via, ev) :: s.devPending).find? (fun p => p.2.2.loc = l) =
@@ -68,7 +70,7 @@ theorem visInv_step {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) (
             exact Or.inl hl
         · intro k hk1 hk2 hkEv
           by_cases hkn : k < evs.length
-          · exact hnod k hk1 hkn hkEv
+          · exact hnod k hk1 hkn (by rw [get_snoc_lt hkn] at hkEv; exact hkEv)
           · have hkeq : k = evs.length := by
               have h2 := (List.getElem?_eq_some_iff.mp hkEv).1
               rw [length_snoc] at h2
@@ -79,7 +81,7 @@ theorem visInv_step {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) (
             cases hkEv
         · intro k hk1 hk2 hkEv
           by_cases hkn : k < evs.length
-          · exact hnoc k hk1 hkn hkEv
+          · exact hnoc k hk1 hkn (by rw [get_snoc_lt hkn] at hkEv; exact hkEv)
           · have hkeq : k = evs.length := by
               have h2 := (List.getElem?_eq_some_iff.mp hkEv).1
               rw [length_snoc] at h2
@@ -134,7 +136,7 @@ theorem visInv_step {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) (
             cases hev
         · intro k hk1 hk2 hkEv
           by_cases hkn : k < evs.length
-          · exact hnod k hk1 hkn hkEv
+          · exact hnod k hk1 hkn (by rw [get_snoc_lt hkn] at hkEv; exact hkEv)
           · have hkeq : k = evs.length := by
               have h2 := (List.getElem?_eq_some_iff.mp hkEv).1
               rw [length_snoc] at h2
@@ -146,7 +148,7 @@ theorem visInv_step {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) (
             exact hl rfl
         · intro k hk1 hk2 hkEv
           by_cases hkn : k < evs.length
-          · exact hnoc k hk1 hkn hkEv
+          · exact hnoc k hk1 hkn (by rw [get_snoc_lt hkn] at hkEv; exact hkEv)
           · have hkeq : k = evs.length := by
               have h2 := (List.getElem?_eq_some_iff.mp hkEv).1
               rw [length_snoc] at h2
@@ -173,28 +175,28 @@ theorem visInv_step {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) (
           subst hlen
           rw [get_snoc_eq] at hev
           cases hev
-        · intro k hk1 hk2 hkEv
-          by_cases hkn : k < evs.length
-          · exact hnod k hk1 hkn hkEv
-          · have hkeq : k = evs.length := by
-              have h2 := (List.getElem?_eq_some_iff.mp hkEv).1
-              rw [length_snoc] at h2
-              omega
-            subst hkeq
-            rw [get_snoc_eq] at hkEv
-            simp only [readStep] at hkEv
-            cases hkEv
-        · intro k hk1 hk2 hkEv
-          by_cases hkn : k < evs.length
-          · exact hnoc k hk1 hkn hkEv
-          · have hkeq : k = evs.length := by
-              have h2 := (List.getElem?_eq_some_iff.mp hkEv).1
-              rw [length_snoc] at h2
-              omega
-            subst hkeq
-            rw [get_snoc_eq] at hkEv
-            simp only [readStep] at hkEv
-            cases hkEv
+      · intro k hk1 hk2 hkEv
+        by_cases hkn : k < evs.length
+        · exact hnod k hk1 hkn (by rw [get_snoc_lt hkn] at hkEv; exact hkEv)
+        · have hkeq : k = evs.length := by
+            have h2 := (List.getElem?_eq_some_iff.mp hkEv).1
+            rw [length_snoc] at h2
+            omega
+          subst hkeq
+          rw [get_snoc_eq] at hkEv
+          simp only [readStep] at hkEv
+          cases hkEv
+      · intro k hk1 hk2 hkEv
+        by_cases hkn : k < evs.length
+        · exact hnoc k hk1 hkn (by rw [get_snoc_lt hkn] at hkEv; exact hkEv)
+        · have hkeq : k = evs.length := by
+            have h2 := (List.getElem?_eq_some_iff.mp hkEv).1
+            rw [length_snoc] at h2
+            omega
+          subst hkeq
+          rw [get_snoc_eq] at hkEv
+          simp only [readStep] at hkEv
+          cases hkEv
 
 /-- A step of A keeps `CovInv`. -/
 theorem covInv_step {s : State} {evs : List Ev} (r : Step) (hcov : CovInv evs)
