@@ -60,6 +60,10 @@ def NextForm : BPhaseL → Ev → Prop
       (∃ n cell w sc ds, e = .spec 0 4 n cell w sc ds) ∨ e = .crash
   | .ps1 => fun e => (∃ d, e = .tick 0 d false) ∨ (∃ m, e = .recv 0 m) ∨ e = .crash
   | .ps2 => fun e => (∃ cell w, e = .touch 0 cell w) ∨ (∃ m, e = .recv 0 m) ∨ e = .crash
+  | .pc1 => fun e => (∃ d, e = .tick 0 d false) ∨ (∃ m, e = .recv 0 m) ∨ e = .crash
+  | .pc2 => fun e => (∃ cell w, e = .touch 0 cell w) ∨ (∃ m, e = .recv 0 m) ∨ e = .crash
+  | .ps0 => fun e => e = .send 0 ⟨0, 0, 0⟩ 0 false none ∨ (∃ m, e = .recv 0 m) ∨
+      (∃ n cell w sc ds, e = .spec 0 4 n cell w sc ds) ∨ e = .crash
   | .pj1 => fun e => (∃ d, e = .tick 0 d false) ∨ (∃ m, e = .recv 0 m) ∨
       (∃ n cell w sc ds, e = .spec 0 5 n cell w sc ds) ∨ e = .crash
   | .pj2 => fun e => (∃ cell w, e = .touch 0 cell w) ∨ (∃ m, e = .recv 0 m) ∨ e = .crash
@@ -144,21 +148,149 @@ theorem thread_trim_head {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) :
     obtain ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl⟩ := hcore
     cases φ with
     | p0 =>
-      have hat := bInv_atJoin (bPhaseOf_bInv ht) (M0.code p0).joinAt
-      obtain ⟨hregA, hlabA, hrelA, -, -, -, -, hctlA, -⟩ := hat
-      rcases ht.2 with ⟨hown0, hpc0⟩ | ⟨q, hq, -, -, -⟩ | ⟨q, hq, -, -, -⟩
-      · obtain (⟨hpc3, rins⟩ | ⟨-, rins⟩ | ⟨hpc, -⟩) := p0_code_instr_cases t.pc ins hins
-        · subst rins
-          have hctl' : (t.atJoin (M0.code p0).joinAt).ctl = [] := hctlA
-          cases hs with
-          | const r v =>
-            have ht1 : BPhaseOf
+      have ht0 : BPhaseOf t .p0 := ht
+      obtain ⟨-, -, hpc0⟩ := ht
+      obtain (⟨hpc3, rins⟩ | ⟨-, rins⟩ | ⟨hpc, -⟩) := p0_code_instr_cases t.pc ins hins
+      · subst rins
+        have hctl' : (t.atJoin (M0.code p0).joinAt).ctl = [] := by
+          simp only [TCtl.atJoin, hctl, List.filter_nil]
+        cases hs with
+        | const r v =>
+          by_cases hn : n ≤ nextIndex x evs
+          · refine ⟨.p0, t, ht0, ?_, ?_, ?_⟩
+            · have hnil : evs.filter (fun p => decide (p.1 < n)) = [] :=
+                filter_eq_nil_of_all (fun p hp => by
+                  have hle : nextIndex x evs ≤ p.1 := by
+                    cases evs with
+                    | nil => cases hp
+                    | cons q evs' =>
+                      rcases List.mem_cons.mp hp with hpair | htail
+                      · cases hpair
+                        exact le_refl _
+                      · exact le_of_lt ((List.pairwise_cons.mp hsorted).1 (p) htail)
+                  show decide (p.1 < n) = false
+                  rw [decide_eq_false_iff_not]
+                  omega)
+              rw [hnil]
+              rfl
+            · have hself : evs.filter (fun p => decide (n ≤ p.1)) = evs :=
+                filter_eq_self_of_all (fun p hp => by
+                  have hle : nextIndex x evs ≤ p.1 := by
+                    cases evs with
+                    | nil => cases hp
+                    | cons q evs' =>
+                      rcases List.mem_cons.mp hp with hpair | htail
+                      · cases hpair
+                        exact le_refl _
+                      · exact le_of_lt ((List.pairwise_cons.mp hsorted).1 (p) htail)
+                  show decide (n ≤ p.1) = true
+                  exact decide_eq_true (by omega))
+              rw [hself]
+              exact Thread.silent dm w hown hins hs hdm hsub
+            · intro i e hmem hin
+              have hle : nextIndex x evs ≤ i := by
+                cases evs with
+                | nil => cases hmem
+                | cons q evs' =>
+                  rcases List.mem_cons.mp hmem with hpair | htail
+                  · cases hpair
+                    exact le_refl _
+                  · exact le_of_lt ((List.pairwise_cons.mp hsorted).1 (i, e) htail)
+              have hi : i = nextIndex x evs := by omega
+              subst hi
+              cases hsub with
+              | tick hown' htk' hu' hsub' =>
+                rcases List.mem_cons.mp hmem with hpair | htail
+                · cases hpair
+                  exact Or.inl ⟨_, rfl⟩
+                · have hhead := (List.pairwise_cons.mp hsorted).1 (i, e) htail
+                  omega
+              | touch hown' htk' hsub' => cases htk'
+              | emit hown' hins' hem' hdm' hsub' =>
+                have hqe : ({ ((t.atJoin (M0.code p0).joinAt).put 0 0
+                    (t.atJoin (M0.code p0).joinAt).ctlLab).next with
+                    owed := some ⟨.const 0 0, t.view (.const 0 0), t.touchOf
+                      ((t.atJoin (M0.code p0).joinAt).put 0 0
+                        (t.atJoin (M0.code p0).joinAt).ctlLab).next (.const 0 0),
+                      hw.timingCell dm, w, false⟩ } : TCtl).owed =
+                    some ⟨.const 0 0, t.view (.const 0 0), t.touchOf
+                      ((t.atJoin (M0.code p0).joinAt).put 0 0
+                        (t.atJoin (M0.code p0).joinAt).ctlLab).next (.const 0 0),
+                      hw.timingCell dm, w, false⟩ := rfl
+                rw [hqe] at hown'
+                cases hown'
+              | silent hown' hins' hs' hdm' hsub' =>
+                have hqe : ({ ((t.atJoin (M0.code p0).joinAt).put 0 0
+                    (t.atJoin (M0.code p0).joinAt).ctlLab).next with
+                    owed := some ⟨.const 0 0, t.view (.const 0 0), t.touchOf
+                      ((t.atJoin (M0.code p0).joinAt).put 0 0
+                        (t.atJoin (M0.code p0).joinAt).ctlLab).next (.const 0 0),
+                      hw.timingCell dm, w, false⟩ } : TCtl).owed =
+                    some ⟨.const 0 0, t.view (.const 0 0), t.touchOf
+                      ((t.atJoin (M0.code p0).joinAt).put 0 0
+                        (t.atJoin (M0.code p0).joinAt).ctlLab).next (.const 0 0),
+                      hw.timingCell dm, w, false⟩ := rfl
+                rw [hqe] at hown'
+                cases hown'
+              | spec hown' hdom' hpcEq' hn' htr' hsub' =>
+                have hqe : ({ ((t.atJoin (M0.code p0).joinAt).put 0 0
+                    (t.atJoin (M0.code p0).joinAt).ctlLab).next with
+                    owed := some ⟨.const 0 0, t.view (.const 0 0), t.touchOf
+                      ((t.atJoin (M0.code p0).joinAt).put 0 0
+                        (t.atJoin (M0.code p0).joinAt).ctlLab).next (.const 0 0),
+                      hw.timingCell dm, w, false⟩ } : TCtl).owed =
+                    some ⟨.const 0 0, t.view (.const 0 0), t.touchOf
+                      ((t.atJoin (M0.code p0).joinAt).put 0 0
+                        (t.atJoin (M0.code p0).joinAt).ctlLab).next (.const 0 0),
+                      hw.timingCell dm, w, false⟩ := rfl
+                rw [hqe] at hown'
+                cases hown'
+              | answer hsub' =>
+                rcases List.mem_cons.mp hmem with hpair | htail
+                · cases hpair
+                  exact Or.inr (Or.inr (Or.inr (Or.inl ⟨_, rfl⟩)))
+                · have hhead := (List.pairwise_cons.mp hsorted).1 (i, e) htail
+                  omega
+              | crash hsub' =>
+                rcases List.mem_cons.mp hmem with hpair | htail
+                · cases hpair
+                  exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr rfl)))))
+                · have hhead := (List.pairwise_cons.mp hsorted).1 (i, e) htail
+                  omega
+              | glitch hg hown' hsub' =>
+                rw [hc] at hg
+                cases hg
+              | stop hown' hins' hdom' htail' =>
+                have hpc4 : ({ ((t.atJoin (M0.code p0).joinAt).put 0 0
+                    (t.atJoin (M0.code p0).joinAt).ctlLab).next with
+                    owed := some ⟨.const 0 0, t.view (.const 0 0), t.touchOf
+                      ((t.atJoin (M0.code p0).joinAt).put 0 0
+                        (t.atJoin (M0.code p0).joinAt).ctlLab).next (.const 0 0),
+                      hw.timingCell dm, w, false⟩ } : TCtl).pc = 4 := by
+                  show t.pc + 1 = 4
+                  rw [hpc3]
+                rw [hpc4, p0_code_instr] at hins'
+                simp only [show ¬ ((4 : Nat) = 3) by omega, ↓reduceIte] at hins'
+                cases hins'
+              | stopCrash hown' hins' hdom' htail' hsub' =>
+                have hpc4 : ({ ((t.atJoin (M0.code p0).joinAt).put 0 0
+                    (t.atJoin (M0.code p0).joinAt).ctlLab).next with
+                    owed := some ⟨.const 0 0, t.view (.const 0 0), t.touchOf
+                      ((t.atJoin (M0.code p0).joinAt).put 0 0
+                        (t.atJoin (M0.code p0).joinAt).ctlLab).next (.const 0 0),
+                      hw.timingCell dm, w, false⟩ } : TCtl).pc = 4 := by
+                  show t.pc + 1 = 4
+                  rw [hpc3]
+                rw [hpc4, p0_code_instr] at hins'
+                simp only [show ¬ ((4 : Nat) = 3) by omega, ↓reduceIte] at hins'
+                cases hins'
+          · have ht1 : BPhaseOf
                 { ((t.atJoin (M0.code p0).joinAt).put 0 0
                     (t.atJoin (M0.code p0).joinAt).ctlLab).next with
                   owed := some ⟨.const 0 0, t.view (.const 0 0), t.touchOf
                     ((t.atJoin (M0.code p0).joinAt).put 0 0
-                      (t.atJoin (M0.code p0).joinAt).ctlLab).next (.const 0 0), hw.timingCell dm, w,
-                    false⟩ } .p0 :=
+                      (t.atJoin (M0.code p0).joinAt).ctlLab).next (.const 0 0),
+                    hw.timingCell dm, w, false⟩ } .pc1 :=
               ⟨⟨fun r => by
                 show (if r = 0 then 0 % 2 ^ 64 else (t.atJoin (M0.code p0).joinAt).reg r) = 0
                 by_cases hr : r = 0
@@ -182,16 +314,197 @@ theorem thread_trim_head {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) :
                 · rw [if_neg hr]
                   exact hrelA r,
               hcap, hcapLab, hmsg, hmsgLab, hctl'⟩,
-              Or.inr (Or.inl ⟨_, rfl, rfl, rfl,
-                by show t.pc + 1 = 4; rw [hpc3]⟩)⟩
-            exact ih .p0 ht1 hsorted n
+              ⟨_, rfl, rfl, rfl, by show t.pc + 1 = 4; rw [hpc3]⟩⟩
+            obtain ⟨φ', t', hb, hph, hth', hnext⟩ := ih .pc1 ht1 hsorted n
+            refine ⟨φ', t', hb, ?_, hth', hnext⟩
+            have htickmem : (nextIndex x evs, Ev.tick 0 (hw.dur (.const 0 0) w
+                (t.view (.const 0 0))) false) ∈ evs := by
+              cases hsub with
+              | tick hown' htk' hu' hsub' => exact List.mem_cons_self
+              | touch hown' htk' hsub' => cases htk'
+              | emit hown' hins' hem' hdm' hsub' =>
+                have hqe : ({ ((t.atJoin (M0.code p0).joinAt).put 0 0
+                    (t.atJoin (M0.code p0).joinAt).ctlLab).next with
+                    owed := some ⟨.const 0 0, t.view (.const 0 0), t.touchOf
+                      ((t.atJoin (M0.code p0).joinAt).put 0 0
+                        (t.atJoin (M0.code p0).joinAt).ctlLab).next (.const 0 0),
+                      hw.timingCell dm, w, false⟩ } : TCtl).owed =
+                    some ⟨.const 0 0, t.view (.const 0 0), t.touchOf
+                      ((t.atJoin (M0.code p0).joinAt).put 0 0
+                        (t.atJoin (M0.code p0).joinAt).ctlLab).next (.const 0 0),
+                      hw.timingCell dm, w, false⟩ := rfl
+                rw [hqe] at hown'
+                cases hown'
+              | silent hown' hins' hs' hdm' hsub' =>
+                have hqe : ({ ((t.atJoin (M0.code p0).joinAt).put 0 0
+                    (t.atJoin (M0.code p0).joinAt).ctlLab).next with
+                    owed := some ⟨.const 0 0, t.view (.const 0 0), t.touchOf
+                      ((t.atJoin (M0.code p0).joinAt).put 0 0
+                        (t.atJoin (M0.code p0).joinAt).ctlLab).next (.const 0 0),
+                      hw.timingCell dm, w, false⟩ } : TCtl).owed =
+                    some ⟨.const 0 0, t.view (.const 0 0), t.touchOf
+                      ((t.atJoin (M0.code p0).joinAt).put 0 0
+                        (t.atJoin (M0.code p0).joinAt).ctlLab).next (.const 0 0),
+                      hw.timingCell dm, w, false⟩ := rfl
+                rw [hqe] at hown'
+                cases hown'
+              | spec hown' hdom' hpcEq' hn' htr' hsub' =>
+                have hqe : ({ ((t.atJoin (M0.code p0).joinAt).put 0 0
+                    (t.atJoin (M0.code p0).joinAt).ctlLab).next with
+                    owed := some ⟨.const 0 0, t.view (.const 0 0), t.touchOf
+                      ((t.atJoin (M0.code p0).joinAt).put 0 0
+                        (t.atJoin (M0.code p0).joinAt).ctlLab).next (.const 0 0),
+                      hw.timingCell dm, w, false⟩ } : TCtl).owed =
+                    some ⟨.const 0 0, t.view (.const 0 0), t.touchOf
+                      ((t.atJoin (M0.code p0).joinAt).put 0 0
+                        (t.atJoin (M0.code p0).joinAt).ctlLab).next (.const 0 0),
+                      hw.timingCell dm, w, false⟩ := rfl
+                rw [hqe] at hown'
+                cases hown'
+              | answer hsub' =>
+                rcases List.mem_cons.mp (show (nextIndex x evs, Ev.tick 0
+                    (hw.dur (.const 0 0) w (t.view (.const 0 0))) false) ∈
+                    (nextIndex x evs, Ev.recv 0 _) :: evs from List.mem_cons_self) with hpair | _
+                | answer2 => cases hpair
+              | crash hsub' =>
+                rcases List.mem_cons.mp (show (nextIndex x evs, Ev.tick 0
+                    (hw.dur (.const 0 0) w (t.view (.const 0 0))) false) ∈
+                    (nextIndex x evs, Ev.crash) :: evs from List.mem_cons_self) with hpair | _
+                | crash2 => cases hpair
+              | glitch hg hown' hsub' =>
+                rw [hc] at hg
+                cases hg
+              | stop hown' hins' hdom' htail' =>
+                have hpc4 : ({ ((t.atJoin (M0.code p0).joinAt).put 0 0
+                    (t.atJoin (M0.code p0).joinAt).ctlLab).next with
+                    owed := some ⟨.const 0 0, t.view (.const 0 0), t.touchOf
+                      ((t.atJoin (M0.code p0).joinAt).put 0 0
+                        (t.atJoin (M0.code p0).joinAt).ctlLab).next (.const 0 0),
+                      hw.timingCell dm, w, false⟩ } : TCtl).pc = 4 := by
+                  show t.pc + 1 = 4
+                  rw [hpc3]
+                rw [hpc4, p0_code_instr] at hins'
+                simp only [show ¬ ((4 : Nat) = 3) by omega, ↓reduceIte] at hins'
+                cases hins'
+              | stopCrash hown' hins' hdom' htail' hsub' =>
+                have hpc4 : ({ ((t.atJoin (M0.code p0).joinAt).put 0 0
+                    (t.atJoin (M0.code p0).joinAt).ctlLab).next with
+                    owed := some ⟨.const 0 0, t.view (.const 0 0), t.touchOf
+                      ((t.atJoin (M0.code p0).joinAt).put 0 0
+                        (t.atJoin (M0.code p0).joinAt).ctlLab).next (.const 0 0),
+                      hw.timingCell dm, w, false⟩ } : TCtl).pc = 4 := by
+                  show t.pc + 1 = 4
+                  rw [hpc3]
+                rw [hpc4, p0_code_instr] at hins'
+                simp only [show ¬ ((4 : Nat) = 3) by omega, ↓reduceIte] at hins'
+                cases hins'
+            have hfilter : evs.filter (fun p => decide (p.1 < n)) =
+                (nextIndex x evs, Ev.tick 0 (hw.dur (.const 0 0) w
+                  (t.view (.const 0 0))) false) ::
+                  (evs.filter (fun p => decide (p.1 < n))).tail := by
+              cases hsub with
+              | tick hown' htk' hu' hsub' =>
+                rw [List.filter_cons_of_pos (decide_eq_true (show nextIndex x evs < n by omega))]
+                rfl
+              | touch hown' htk' hsub' => cases htk'
+              | emit hown' hins' hem' hdm' hsub' =>
+                have hqe : ({ ((t.atJoin (M0.code p0).joinAt).put 0 0
+                    (t.atJoin (M0.code p0).joinAt).ctlLab).next with
+                    owed := some ⟨.const 0 0, t.view (.const 0 0), t.touchOf
+                      ((t.atJoin (M0.code p0).joinAt).put 0 0
+                        (t.atJoin (M0.code p0).joinAt).ctlLab).next (.const 0 0),
+                      hw.timingCell dm, w, false⟩ } : TCtl).owed =
+                    some ⟨.const 0 0, t.view (.const 0 0), t.touchOf
+                      ((t.atJoin (M0.code p0).joinAt).put 0 0
+                        (t.atJoin (M0.code p0).joinAt).ctlLab).next (.const 0 0),
+                      hw.timingCell dm, w, false⟩ := rfl
+                rw [hqe] at hown'
+                cases hown'
+              | silent hown' hins' hs' hdm' hsub' =>
+                have hqe : ({ ((t.atJoin (M0.code p0).joinAt).put 0 0
+                    (t.atJoin (M0.code p0).joinAt).ctlLab).next with
+                    owed := some ⟨.const 0 0, t.view (.const 0 0), t.touchOf
+                      ((t.atJoin (M0.code p0).joinAt).put 0 0
+                        (t.atJoin (M0.code p0).joinAt).ctlLab).next (.const 0 0),
+                      hw.timingCell dm, w, false⟩ } : TCtl).owed =
+                    some ⟨.const 0 0, t.view (.const 0 0), t.touchOf
+                      ((t.atJoin (M0.code p0).joinAt).put 0 0
+                        (t.atJoin (M0.code p0).joinAt).ctlLab).next (.const 0 0),
+                      hw.timingCell dm, w, false⟩ := rfl
+                rw [hqe] at hown'
+                cases hown'
+              | spec hown' hdom' hpcEq' hn' htr' hsub' =>
+                have hqe : ({ ((t.atJoin (M0.code p0).joinAt).put 0 0
+                    (t.atJoin (M0.code p0).joinAt).ctlLab).next with
+                    owed := some ⟨.const 0 0, t.view (.const 0 0), t.touchOf
+                      ((t.atJoin (M0.code p0).joinAt).put 0 0
+                        (t.atJoin (M0.code p0).joinAt).ctlLab).next (.const 0 0),
+                      hw.timingCell dm, w, false⟩ } : TCtl).owed =
+                    some ⟨.const 0 0, t.view (.const 0 0), t.touchOf
+                      ((t.atJoin (M0.code p0).joinAt).put 0 0
+                        (t.atJoin (M0.code p0).joinAt).ctlLab).next (.const 0 0),
+                      hw.timingCell dm, w, false⟩ := rfl
+                rw [hqe] at hown'
+                cases hown'
+              | answer hsub' =>
+                rcases List.mem_cons.mp (show (nextIndex x evs, Ev.tick 0
+                    (hw.dur (.const 0 0) w (t.view (.const 0 0))) false) ∈
+                    (nextIndex x evs, Ev.recv 0 _) :: evs from List.mem_cons_self) with hpair | _
+                | answer2 => cases hpair
+              | crash hsub' =>
+                rcases List.mem_cons.mp (show (nextIndex x evs, Ev.tick 0
+                    (hw.dur (.const 0 0) w (t.view (.const 0 0))) false) ∈
+                    (nextIndex x evs, Ev.crash) :: evs from List.mem_cons_self) with hpair | _
+                | crash2 => cases hpair
+              | glitch hg hown' hsub' =>
+                rw [hc] at hg
+                cases hg
+              | stop hown' hins' hdom' htail' =>
+                have hpc4 : ({ ((t.atJoin (M0.code p0).joinAt).put 0 0
+                    (t.atJoin (M0.code p0).joinAt).ctlLab).next with
+                    owed := some ⟨.const 0 0, t.view (.const 0 0), t.touchOf
+                      ((t.atJoin (M0.code p0).joinAt).put 0 0
+                        (t.atJoin (M0.code p0).joinAt).ctlLab).next (.const 0 0),
+                      hw.timingCell dm, w, false⟩ } : TCtl).pc = 4 := by
+                  show t.pc + 1 = 4
+                  rw [hpc3]
+                rw [hpc4, p0_code_instr] at hins'
+                simp only [show ¬ ((4 : Nat) = 3) by omega, ↓reduceIte] at hins'
+                cases hins'
+              | stopCrash hown' hins' hdom' htail' hsub' =>
+                have hpc4 : ({ ((t.atJoin (M0.code p0).joinAt).put 0 0
+                    (t.atJoin (M0.code p0).joinAt).ctlLab).next with
+                    owed := some ⟨.const 0 0, t.view (.const 0 0), t.touchOf
+                      ((t.atJoin (M0.code p0).joinAt).put 0 0
+                        (t.atJoin (M0.code p0).joinAt).ctlLab).next (.const 0 0),
+                      hw.timingCell dm, w, false⟩ } : TCtl).pc = 4 := by
+                  show t.pc + 1 = 4
+                  rw [hpc3]
+                rw [hpc4, p0_code_instr] at hins'
+                simp only [show ¬ ((4 : Nat) = 3) by omega, ↓reduceIte] at hins'
+                cases hins'
+            rw [hph, hfilter, phaseAfter_cons, phaseStep_tick_p0, phaseAfter_cons]
+            rfl
         · rw [rins] at hs
           cases hs
         · rcases hpc0 with h3 | h4 <;> omega
-      · rw [hq] at hown
-        cases hown
-      · rw [hq] at hown
-        cases hown
+    | pc1 =>
+      obtain ⟨-, q, hq, -, -, -⟩ := ht
+      rw [hq] at hown
+      cases hown
+    | pc2 =>
+      obtain ⟨-, q, hq, -, -, -⟩ := ht
+      rw [hq] at hown
+      cases hown
+    | ps0 =>
+      obtain ⟨-, -, hpc0⟩ := ht
+      obtain (⟨hpc, -⟩ | ⟨-, rins⟩ | ⟨hpc, -⟩) := p0_code_instr_cases t.pc ins hins
+      · rw [hpc0] at hpc
+        cases hpc
+      · rw [rins] at hs
+        cases hs
+      · rw [hpc0] at hpc
+        cases hpc
     | ps1 =>
       obtain ⟨-, q, hq, -, -, -⟩ := ht
       rw [hq] at hown
