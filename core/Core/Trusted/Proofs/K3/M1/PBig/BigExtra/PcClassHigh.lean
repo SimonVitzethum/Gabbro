@@ -74,7 +74,7 @@ theorem pBig_class_extra_high {M : CodeModel} (hM : M.elaborate = elaborateText)
         allocPairBody, allocOpBody, List.getElem?_cons_succ, List.getElem?_cons_zero,
         Option.some.injEq] at hs0 <;>
       subst hs0 <;> simp only [elaborateStmt, elaborateOperand] at hi2 <;> rw [hi] at hi2 <;>
-      simp only [Option.some.injEq] at hi2 <;> subst hi2 <;> rw [hkpc] <;>
+      simp only [Option.some.injEq] at hi2 <;> subst hi2 <;>
       refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · intro k off v o ty w a he; cases he
     · intro r k off o ty w he; cases he
@@ -101,7 +101,7 @@ theorem pBig_class_extra_high {M : CodeModel} (hM : M.elaborate = elaborateText)
         allocPairBody, allocOpBody, List.getElem?_cons_succ, List.getElem?_cons_zero,
         Option.some.injEq] at hs0 <;>
       subst hs0 <;> simp only [elaborateStmt, elaborateOperand] at hi2 <;> rw [hi] at hi2 <;>
-      simp only [Option.some.injEq] at hi2 <;> subst hi2 <;> rw [hkpc] <;>
+      simp only [Option.some.injEq] at hi2 <;> subst hi2 <;>
       refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · intro k off v o ty w a he; cases he
     · intro r k off o ty w he; cases he
@@ -128,7 +128,7 @@ theorem pBig_class_extra_high {M : CodeModel} (hM : M.elaborate = elaborateText)
         allocPairBody, allocOpBody, List.getElem?_cons_succ, List.getElem?_cons_zero,
         Option.some.injEq] at hs0 <;>
       subst hs0 <;> simp only [elaborateStmt, elaborateOperand] at hi2 <;> rw [hi] at hi2 <;>
-      simp only [Option.some.injEq] at hi2 <;> subst hi2 <;> rw [hkpc] <;>
+      simp only [Option.some.injEq] at hi2 <;> subst hi2 <;>
       refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · intro k off v o ty w a he; cases he
       first
@@ -164,7 +164,7 @@ theorem pBig_class_extra_high {M : CodeModel} (hM : M.elaborate = elaborateText)
         allocPairBody, allocOpBody, List.getElem?_cons_succ, List.getElem?_cons_zero,
         Option.some.injEq] at hs0 <;>
       subst hs0 <;> simp only [elaborateStmt, elaborateOperand] at hi2 <;> rw [hi] at hi2 <;>
-      simp only [Option.some.injEq] at hi2 <;> subst hi2 <;> rw [hkpc] <;>
+      simp only [Option.some.injEq] at hi2 <;> subst hi2 <;>
       refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · intro k off v o ty w a he; cases he
     · intro r k off o ty w he; cases he
@@ -191,7 +191,7 @@ theorem pBig_class_extra_high {M : CodeModel} (hM : M.elaborate = elaborateText)
         allocPairBody, allocOpBody, List.getElem?_cons_succ, List.getElem?_cons_zero,
         Option.some.injEq] at hs0 <;>
       subst hs0 <;> simp only [elaborateStmt, elaborateOperand] at hi2 <;> rw [hi] at hi2 <;>
-      simp only [Option.some.injEq] at hi2 <;> subst hi2 <;> rw [hkpc] <;>
+      simp only [Option.some.injEq] at hi2 <;> subst hi2 <;>
       refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · intro k off v o ty w a he; cases he
     · intro r k off o ty w he; cases he
@@ -218,7 +218,7 @@ theorem pBig_class_extra_high {M : CodeModel} (hM : M.elaborate = elaborateText)
         allocPairBody, allocOpBody, List.getElem?_cons_succ, List.getElem?_cons_zero,
         Option.some.injEq] at hs0 <;>
       subst hs0 <;> simp only [elaborateStmt, elaborateOperand] at hi2 <;> rw [hi] at hi2 <;>
-      simp only [Option.some.injEq] at hi2 <;> subst hi2 <;> rw [hkpc] <;>
+      simp only [Option.some.injEq] at hi2 <;> subst hi2 <;>
       refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · intro k off v o ty w a he; cases he
     · intro r k off o ty w he; cases he
@@ -251,7 +251,7 @@ theorem pBig_class_extra_high {M : CodeModel} (hM : M.elaborate = elaborateText)
         allocPairBody, allocOpBody, List.getElem?_cons_succ, List.getElem?_cons_zero,
         Option.some.injEq] at hs0 <;>
       subst hs0 <;> simp only [elaborateStmt, elaborateOperand] at hi2 <;> rw [hi] at hi2 <;>
-      simp only [Option.some.injEq] at hi2 <;> subst hi2 <;> rw [hkpc] <;>
+      simp only [Option.some.injEq] at hi2 <;> subst hi2 <;>
       refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · intro k off v o ty w a he; cases he
     · intro r k off o ty w he; cases he
@@ -278,7 +278,7 @@ theorem pBig_class_extra_high {M : CodeModel} (hM : M.elaborate = elaborateText)
         allocPairBody, allocOpBody, List.getElem?_cons_succ, List.getElem?_cons_zero,
         Option.some.injEq] at hs0 <;>
       subst hs0 <;> simp only [elaborateStmt, elaborateOperand] at hi2 <;> rw [hi] at hi2 <;>
-      simp only [Option.some.injEq] at hi2 <;> subst hi2 <;> rw [hkpc] <;>
+      simp only [Option.some.injEq] at hi2 <;> subst hi2 <;>
       refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · intro k off v o ty w a he; cases he
     · intro r k off o ty w he; cases he
@@ -305,7 +305,7 @@ theorem pBig_class_extra_high {M : CodeModel} (hM : M.elaborate = elaborateText)
         allocPairBody, allocOpBody, List.getElem?_cons_succ, List.getElem?_cons_zero,
         Option.some.injEq] at hs0 <;>
       subst hs0 <;> simp only [elaborateStmt, elaborateOperand] at hi2 <;> rw [hi] at hi2 <;>
-      simp only [Option.some.injEq] at hi2 <;> subst hi2 <;> rw [hkpc] <;>
+      simp only [Option.some.injEq] at hi2 <;> subst hi2 <;>
       refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · intro k off v o ty w a he; cases he
     · intro r k off o ty w he; cases he
@@ -332,7 +332,7 @@ theorem pBig_class_extra_high {M : CodeModel} (hM : M.elaborate = elaborateText)
         allocPairBody, allocOpBody, List.getElem?_cons_succ, List.getElem?_cons_zero,
         Option.some.injEq] at hs0 <;>
       subst hs0 <;> simp only [elaborateStmt, elaborateOperand] at hi2 <;> rw [hi] at hi2 <;>
-      simp only [Option.some.injEq] at hi2 <;> subst hi2 <;> rw [hkpc] <;>
+      simp only [Option.some.injEq] at hi2 <;> subst hi2 <;>
       refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · intro k off v o ty w a he; cases he
     · intro r k off o ty w he; cases he
@@ -359,7 +359,7 @@ theorem pBig_class_extra_high {M : CodeModel} (hM : M.elaborate = elaborateText)
         allocPairBody, allocOpBody, List.getElem?_cons_succ, List.getElem?_cons_zero,
         Option.some.injEq] at hs0 <;>
       subst hs0 <;> simp only [elaborateStmt, elaborateOperand] at hi2 <;> rw [hi] at hi2 <;>
-      simp only [Option.some.injEq] at hi2 <;> subst hi2 <;> rw [hkpc] <;>
+      simp only [Option.some.injEq] at hi2 <;> subst hi2 <;>
       refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · intro k off v o ty w a he; cases he
     · intro r k off o ty w he; cases he
@@ -389,7 +389,7 @@ theorem pBig_class_extra_high {M : CodeModel} (hM : M.elaborate = elaborateText)
         allocPairBody, allocOpBody, List.getElem?_cons_succ, List.getElem?_cons_zero,
         Option.some.injEq] at hs0 <;>
       subst hs0 <;> simp only [elaborateStmt, elaborateOperand] at hi2 <;> rw [hi] at hi2 <;>
-      simp only [Option.some.injEq] at hi2 <;> subst hi2 <;> rw [hkpc] <;>
+      simp only [Option.some.injEq] at hi2 <;> subst hi2 <;>
       refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · intro k off v o ty w a he; cases he
     · intro r k off o ty w he; cases he
@@ -416,7 +416,7 @@ theorem pBig_class_extra_high {M : CodeModel} (hM : M.elaborate = elaborateText)
         allocPairBody, allocOpBody, List.getElem?_cons_succ, List.getElem?_cons_zero,
         Option.some.injEq] at hs0 <;>
       subst hs0 <;> simp only [elaborateStmt, elaborateOperand] at hi2 <;> rw [hi] at hi2 <;>
-      simp only [Option.some.injEq] at hi2 <;> subst hi2 <;> rw [hkpc] <;>
+      simp only [Option.some.injEq] at hi2 <;> subst hi2 <;>
       refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · intro k off v o ty w a he; cases he
     · intro r k off o ty w he; cases he

@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Proofs.K3.M1.PBig.Big.Index3
 public import Core.Trusted.Proofs.K3.M1.PBig.Big.Code
+import Mathlib.Tactic.IntervalCases
 
 @[expose] public section
 
