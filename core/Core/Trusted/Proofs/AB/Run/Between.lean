@@ -257,5 +257,9 @@ theorem reading_between {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Dom
     have hk := (List.getElem?_eq_some_iff.mp hn).1
     exact hno (p.1 + 1) (.tick c d _rd) (by omega) (hnext _ hn fun _ _ h => by cases h)
       (readX_at hk (List.getElem?_eq_some_iff.mp hn).2) rfl rfl fun _ h => by cases h
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (by rw [hr] at hep; exact hep))))))
+  · have hc' : c' = c := by rw [hr] at hctx; exact hctx
+    subst hc'
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨d, by rw [hr] at hep; exact hep⟩)))))
 
 end Gabbro.Core.AB
