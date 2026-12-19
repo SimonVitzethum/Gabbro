@@ -64,13 +64,12 @@ theorem takeWhile_snoc_reset {evs : List Ev} {e : Ev} {d u : Nat}
     | succ u =>
       simp only [List.getElem?_cons_succ] at hu
       have ih' := ih hu
-      cases hx : (fun e => match e with | Ev.resetDev d' => d != d' | _ => true) x with
+      cases hx : (match x with | Ev.resetDev d' => d != d' | _ => true) with
       | false =>
         simp only [List.cons_append, List.takeWhile_cons, hx, ↓reduceIte]
       | true =>
         simp only [List.cons_append, List.takeWhile_cons, hx, ↓reduceIte]
-        congr 1
-        exact ih'
+        rw [ih']
 
 theorem zeroesIn_snoc {evs : List Ev} {e : Ev} (hcov : CovInv evs) {u : Nat} (hu : u < evs.length) (l : Loc) :
     zeroesIn (evs ++ [e]) l (evs ++ [e])[u]? = zeroesIn evs l evs[u]? := by
