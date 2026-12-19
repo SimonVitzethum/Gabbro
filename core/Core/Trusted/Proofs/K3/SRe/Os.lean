@@ -1,7 +1,6 @@
 module
 
 public import Core.Trusted.Proofs.K3.S.ImageS
-public import Core.Trusted.Proofs.K3.M1.Prob.ProbS.StepClassA
 
 @[expose] public section
 
