@@ -166,7 +166,7 @@ def CodeModel.NonVacuousRest (M : CodeModel) : Prop :=
     A.ValidF h.freshRandom (M.code p) (M.decl p) h (M.init p) ∧ A.OncePerAskF h.freshRandom (M.decl p) (M.init p) ∧ A.BlindF h.freshRandom (M.code p) (M.decl p) h
       (M.init p) ℓ ∧
     A'.ValidF h.freshRandom (M.code p) (M.decl p) h (M.init p) ∧ A'.OncePerAskF h.freshRandom (M.decl p) (M.init p) ∧ A'.BlindF h.freshRandom (M.code p) (M.decl p) h
-      (M.init p) ℓ ∧ Neighbour (M.init p) q A A' ∧
+      (M.init p) ℓ ∧ NeighbourF h.freshRandom (M.decl p) (M.init p) q A A' ∧
     (∃ hs, ReachedF h.freshRandom (M.decl p) (M.init p) A hs ∧ ReachedF h.freshRandom (M.decl p) (M.init p) A' hs ∧ A hs ≠ A' hs ∧ beforeHw hs = hs) ∧
     ∃ k, ∃ T : List (Ctx × Nat × Nat × Nat) × List Nat → Prop, probOfF h.freshRandom (M.decl p) (M.init p) A (fun hs => T (sendsOf hs,
       sendTimes h hs)) k ≠
@@ -204,7 +204,7 @@ def CodeModel.NonVacuousRest (M : CodeModel) : Prop :=
       (M.decl p) h.outsideTouches h.wall h.isolated ℓ (M.initDom p) ∧
     A'.ValidF h.freshRandom (M.execsB p h) (M.decl p) (M.initDom p) ∧ A'.OncePerAskF h.freshRandom (M.decl p) (M.initDom p) ∧ A'.BlindF h.freshRandom (M.execsB p h)
       (M.decl p) h.outsideTouches h.wall h.isolated ℓ (M.initDom p) ∧
-    NeighbourB (M.initDom p) q A A' ∧
+    NeighbourBF h.freshRandom (M.decl p) (M.initDom p) q A A' ∧
     (∃ hs, ReachedBF h.freshRandom (M.decl p) (M.initDom p) A hs ∧ ReachedBF h.freshRandom (M.decl p) (M.initDom p) A' hs ∧ A hs ≠ A' hs ∧ beforeHwB
       hs = hs) ∧
     ∃ k, ∃ T : List (Ctx × Nat × Nat × Nat) × List Nat → Prop,
@@ -244,7 +244,7 @@ def CodeModel.NonVacuousRest (M : CodeModel) : Prop :=
       S.expSF (M.simage p) os hw A (fun hh => (S.stepsOfS (M.simage p) os c (S.beforeHwS hh) : ℚ)) m ≤ b) ∧
   (∃ p os hw q pr r ℓ, ∃ A A' : S.SAdversary, M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧
     (M.simage p).decl.privacy q = some (pr, r) ∧ (M.simage p).decl.random q = [] ∧
-    S.ValidSF (M.simage p) os hw A ∧ S.ValidSF (M.simage p) os hw A' ∧ S.NeighbourS (M.simage p) q A A' ∧
+    S.ValidSF (M.simage p) os hw A ∧ S.ValidSF (M.simage p) os hw A' ∧ S.NeighbourSF (M.simage p) os hw q A A' ∧
     S.BlindSF (M.simage p) os hw ℓ A A ∧ S.BlindSF (M.simage p) os hw ℓ A' A' ∧ S.PayloadBlindSF (M.simage p) os hw ℓ A ∧
     S.PayloadBlindSF (M.simage p) os hw ℓ A' ∧
     (∃ h, S.ReachedSF (M.simage p) os hw A h ∧ S.ReachedSF (M.simage p) os hw A' h ∧ A h ≠ A' h ∧ S.beforeHwS h = h) ∧

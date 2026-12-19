@@ -228,8 +228,8 @@ def firstAnswerS (q : Nat) (h : List SChoice) : Option Nat :=
     | _ => none
 /-- The adversaries differ in at most one answer to the private question `q` (with its stores, at the same
     addresses). -/
-def NeighbourS (q : Nat) (A A' : SAdversary) : Prop :=
-  ∃ j, ∀ h, A' h = A h ∨
+def NeighbourSF (q : Nat) (A A' : SAdversary) : Prop :=
+  ∃ j, ∀ h, ReachedSF img os hw A' h → A' h = A h ∨
     (answersOfS img q h = j ∧ ∃ k n args r r' ps ps', (A h).1 = some (.call k n args r ps) ∧
       img.io.input n args = some q ∧ (A' h).1 = some (.call k n args r' ps') ∧
       ps'.map (fun p => p.addr) = ps.map (fun p => p.addr))
@@ -253,7 +253,7 @@ def ProbGuaranteesS : Prop :=
       probSF img os hw A (fun h => WithoutEndS img os c n (beforeHwS h)) m ≤ ε) ∧
     (∀ c b, img.decl.expected c = some b → ∀ m, expSF img os hw A (fun h => (stepsOfS img os c (beforeHwS h) : ℚ)) m ≤ b)
       ∧
-    (∀ q p r A' ℓ, img.decl.privacy q = some (p, r) → ValidSF img os hw A' → OnceS img os hw A' → NeighbourS img q A A' →
+    (∀ q p r A' ℓ, img.decl.privacy q = some (p, r) → ValidSF img os hw A' → OnceS img os hw A' → NeighbourSF img os hw q A A' →
       BlindSF img os hw ℓ A A → BlindSF img os hw ℓ A' A' → PayloadBlindSF img os hw ℓ A → PayloadBlindSF img os hw ℓ A' →
       ∀ m (T : List SObs × List (Nat → Prop) × List ((Nat × Nat × Nat) × List Nat) → Prop),
         probSF img os hw A (fun h => T (observe img hw ℓ (traceOf os (beforeHwS h)), enabledSeenS img os hw (beforeHwS

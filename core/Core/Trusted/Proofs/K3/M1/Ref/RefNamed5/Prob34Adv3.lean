@@ -389,9 +389,9 @@ theorem adv34_once {decl : Decl} (hrand : decl.random 0 = [1, 1]) :
   exact Nat.zero_lt_one
 
 /-- `adv34 0` and `adv34 1` differ only in the forced answer payload. -/
-theorem adv34_neighbour :
-    NeighbourB (fun _ => 0) 0 (adv34 0 (fun _ => 0)) (adv34 1 (fun _ => 0)) := by
-  refine ⟨0, fun hh => ?_⟩
+theorem adv34_neighbour {decl : Decl} :
+    NeighbourBF true decl (fun _ => 0) 0 (adv34 0 (fun _ => 0)) (adv34 1 (fun _ => 0)) := by
+  refine ⟨0, fun hh _ => ?_⟩
   by_cases hn3 : (lastExec (fun _ => 0) hh).size = 3
   · by_cases hans : (lastExec (fun _ => 0) hh).answersTo 0 = 0
     · right
