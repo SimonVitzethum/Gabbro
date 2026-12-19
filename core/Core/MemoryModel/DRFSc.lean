@@ -131,9 +131,15 @@ theorem rf_sameLoc {x : Execution} {co : Nat → Nat → Prop} (hk : Rc11Consist
               rw [ha] at hz
               cases hz
           | inr h02 =>
-              obtain ⟨_l', _w, _hh, _ee, he1, -, -, -, -, -, -, -, -⟩ := h02
-              rw [ha] at he1
-              cases he1
+              cases h02 with
+              | inl h02 =>
+                  obtain ⟨_l', _w, _hh, _ee, he1, -, -, -, -, -, -, -, -⟩ := h02
+                  rw [ha] at he1
+                  cases he1
+              | inr h02 =>
+                  obtain ⟨_c, _base, _size, _gen, _own, _lab, _kind, _purp, _d, _ly, _shp, _content, hz, -, -, -, -⟩ := h02
+                  rw [ha] at hz
+                  cases hz
 
 /-- On a consistent execution, the direction of an `eco` pair that `hbR` orders in either
     direction is the `eco` direction. -/
@@ -184,9 +190,15 @@ theorem swR_of_rf_sc {x : Execution} {co : Nat → Nat → Prop} (hk : Rc11Consi
                 rw [hav] at hz
                 cases hz
             | inr h02 =>
-                obtain ⟨_l', _w, _hh, _ee, he1, -, -, -, -, -, -, -, -⟩ := h02
-                rw [hav] at he1
-                cases he1
+                cases h02 with
+                | inl h02 =>
+                    obtain ⟨_l', _w, _hh, _ee, he1, -, -, -, -, -, -, -, -⟩ := h02
+                    rw [hav] at he1
+                    cases he1
+                | inr h02 =>
+                    obtain ⟨_c, _base, _size, _gen, _own, _lab, _kind, _purp, _d, _ly, _shp, _content, hz, -, -, -, -⟩ := h02
+                    rw [hav] at hz
+                    cases hz
   exact ⟨h1, e1, a1, d1, h2, e2, a2, d2, hav, hbv, writes_true hkind, sc_releases hsc1,
     sc_acquires hsc2, hrf, hloclt.1, hloclt.2⟩
 
