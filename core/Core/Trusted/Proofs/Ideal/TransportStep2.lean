@@ -182,6 +182,12 @@ theorem outsideStep_congr {decl : Decl} {hw : Hw} {a b : State} (h : coreEquivSt
   · obtain ⟨h1, c, v, hm⟩ := hout
     exact ⟨h1, c, v, by rw [← hdevPending]; exact hm⟩
   · exact hout
+  · exact hout
+  · exact hout
+  · exact hout
+  · exact hout
+  · exact hout
+  · exact hout
 
 /-- Untimed-equal optional steps store the same words. -/
 theorem stores_congr {x y : Option Step} (h : y.map Step.untimed = x.map Step.untimed) :
