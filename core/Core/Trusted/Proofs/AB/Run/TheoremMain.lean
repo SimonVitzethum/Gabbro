@@ -119,7 +119,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
             · right
               obtain ⟨r, _, c', via', cellU, hrlt, hstep, hloc', hgen', hcellU, hgenU, hszU, -, -, hfree, hnocr⟩ :=
                 devCache_mem_revoke (run := emitted CEv.emit es) p.1 (Nat.le_of_lt hpl) o cap.loc cap.gen sz hcache
-              refine ⟨r, hrlt, ?_, ?_, ?_, ?_⟩
+              refine Or.inl ⟨r, hrlt, ?_, ?_, ?_, ?_⟩
               · rcases hstep with hrevstep | ⟨d, shp, hfreestep⟩ | hquarstep
                 · exact Or.inr (Or.inr ⟨c', toHandle via', reading_at_step (s₀ := State.empty dom dR)
                     ((List.getElem?_eq_getElem (by omega : r < (emitted CEv.emit es).length)).trans
@@ -240,7 +240,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
             · right
               obtain ⟨r, _, c', via', cellU, hrlt, hstep, hloc', hgen', hcellU, hgenU, hszU, -, -, hfree, hnocr⟩ :=
                 devCache_mem_revoke (run := emitted CEv.emit es) p.1 (Nat.le_of_lt hpl) o via.loc via.gen sz hcache
-              refine ⟨r, hrlt, ?_, ?_, ?_, ?_⟩
+              refine Or.inl ⟨r, hrlt, ?_, ?_, ?_, ?_⟩
               · rcases hstep with hrevstep | ⟨d, shp, hfreestep⟩ | hquarstep
                 · exact Or.inr (Or.inr ⟨c', toHandle via', reading_at_step (s₀ := State.empty dom dR)
                     ((List.getElem?_eq_getElem (by omega : r < (emitted CEv.emit es).length)).trans
