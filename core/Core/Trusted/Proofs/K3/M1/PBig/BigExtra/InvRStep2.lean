@@ -90,6 +90,7 @@ theorem pBigInvR_locks_step {M : CodeModel} (hM : M.elaborate = elaborateText)
             · intro l _
               rfl
   | env houtStep =>
+    intro hge
     rcases outsideStep_pBig_class hf hu.started hu.devPending houtStep with
       (⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩)
     · exact ⟨hlocks, hlrank, hticket⟩
@@ -104,6 +105,7 @@ theorem pBigInvR_locks_step {M : CodeModel} (hM : M.elaborate = elaborateText)
   | noise htouches =>
     exact ⟨hlocks, hlrank, hticket⟩
   | glitch hfin hcpu hout hstarted hended =>
+    intro _
     rw [hc] at hcpu
     cases hcpu
 
@@ -190,12 +192,15 @@ theorem pBigInvR_heldTail_step {M : CodeModel} (hM : M.elaborate = elaborateText
     {e : Option CEv} {v : CSys}
     (hstep : CStep (M.code p_big) (M.decl p_big) h u e v)
     (hge : pBigBase + 143 ≤ (v.ctl 0).pc) : v.ref.held 0 = [] := by
+  revert hge
   cases hstep with
   | act hfin hout hstarted hended hinstr hexec =>
+    intro hge
     have hc0 := pBig_ctx_eq_zero hu hstarted
     subst hc0
     exact pBigInvR_heldTail_exec hM hu hheld0 hinstr hexec hge
   | env houtStep =>
+    intro hge
     rcases outsideStep_pBig_class hf hu.started hu.devPending houtStep with
       (⟨c, m, rfl, hc0, -, -⟩ | rfl | ⟨l, rfl⟩)
     · subst hc0
@@ -207,12 +212,15 @@ theorem pBigInvR_heldTail_step {M : CodeModel} (hM : M.elaborate = elaborateText
     · change pBigBase + 143 ≤ (u.ctl 0).pc at hge
       exact hheld0 hge
   | spec hfin hout hstarted hended hpcEq hwin htrans =>
+    intro hge
     change pBigBase + 143 ≤ (u.ctl 0).pc at hge
     exact hheld0 hge
   | noise htouches =>
+    intro hge
     change pBigBase + 143 ≤ (u.ctl 0).pc at hge
     exact hheld0 hge
   | glitch hfin hcpu hout hstarted hended =>
+    intro _
     rw [hc] at hcpu
     cases hcpu
 
