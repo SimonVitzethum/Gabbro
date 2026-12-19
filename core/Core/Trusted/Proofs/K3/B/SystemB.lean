@@ -86,10 +86,10 @@ theorem k3_systemKeptB : ∀ (ps : List String) (hs : Nat → Hw) w,
     simp only [wireOf, Wiring.out, List.filterMap_nil, List.nil_append, List.find?_nil] at hwiresome
     cases hwiresome
   · intro _ xs dlvs _ _ hcontra
-    obtain ⟨t₀, g, hg, -, hgwaits⟩ := hcontra
+    obtain ⟨t₀, g, hg, -, -, hgwaits⟩ := hcontra
     obtain ⟨p, hp⟩ := List.exists_mem_of_ne_nil g hg
     obtain ⟨hplt, hdisj⟩ := hgwaits p hp
-    rcases hdisj with ⟨p', -, -, hwaits⟩ | ⟨p', -, hwaits0, -⟩
+    rcases hdisj with ⟨p', -, -, hwaits⟩ | ⟨p', -, hwaits0, -, -⟩
     · obtain ⟨t', -, hwaits⟩ := hwaits t₀ (Nat.le_refl t₀)
       exact (hfalse p.1 p'.1 p.2 (xs t' p.1) hplt hwaits).elim
     · obtain ⟨t', -, hwaits⟩ := hwaits0 t₀ (Nat.le_refl t₀)
