@@ -85,7 +85,7 @@ theorem forms_no_spawn {evs : List Ev} {dom : Ctx → Nat} {dur : Option (Nat ×
 
 /-- No forced exit stands in a list of built events. -/
 theorem forms_no_preempt {evs : List Ev} {dom : Ctx → Nat} {dur : Option (Nat × Nat)}
-    (hforms : ∀ e ∈ evs shp, YEvForm e) {i c c' : Nat} {hs : List Handle}
+    (hforms : ∀ e ∈ evs, YEvForm e) {i c c' : Nat} {hs : List Handle} {shp : Nat}
     (hi : (Execution.ofList evs dom dur).event i = some (.preempt c c' hs shp)) : False := by
   have hi' : evs[i]? = some (.preempt c c' hs shp) := hi
   have hc := hforms _ (List.mem_of_getElem? hi')
@@ -94,7 +94,7 @@ theorem forms_no_preempt {evs : List Ev} {dom : Ctx → Nat} {dur : Option (Nat 
 
 /-- No domain switch stands in a list of built events. -/
 theorem forms_no_switch {evs : List Ev} {dom : Ctx → Nat} {dur : Option (Nat × Nat)}
-    (hforms : ∀ e ∈ evs shp, YEvForm e) {i c d : Nat}
+    (hforms : ∀ e ∈ evs, YEvForm e) {i c d shp : Nat}
     (hi : (Execution.ofList evs dom dur).event i = some (.switchDomain c d shp)) : False := by
   have hi' : evs[i]? = some (.switchDomain c d shp) := hi
   have hc := hforms _ (List.mem_of_getElem? hi')
