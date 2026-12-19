@@ -99,31 +99,6 @@ theorem outsideCleared_of {hw : Hw} (h : grantsRun evs = true) (hs : sharesRun e
       rw [hee'] at hc
       exact absurd rfl hc
 
-  · intro i l v hi
-    have he' : evs[i]? = some (.undRead l v) := hi
-    have hc := List.all_eq_true.mp h i (List.mem_range.mpr (List.getElem_of_getElem? he').1)
-    rw [he'] at hc
-    cases hc
-  · intro i l v hi
-    have he' : evs[i]? = some (.undWrite l v) := hi
-    have hc := List.all_eq_true.mp h i (List.mem_range.mpr (List.getElem_of_getElem? he').1)
-    rw [he'] at hc
-    cases hc
-  · intro i c pc r v hh npc hi
-    have he' : evs[i]? = some (.undSet c pc r v hh npc) := hi
-    have hc := List.all_eq_true.mp h i (List.mem_range.mpr (List.getElem_of_getElem? he').1)
-    rw [he'] at hc
-    cases hc
-  · intro i l v hi
-    have he' : evs[i]? = some (.copyOut l v) := hi
-    have hc := List.all_eq_true.mp h i (List.mem_range.mpr (List.getElem_of_getElem? he').1)
-    rw [he'] at hc
-    cases hc
-  · intro i l v hi
-    have he' : evs[i]? = some (.physObs l v) := hi
-    have hc := List.all_eq_true.mp h i (List.mem_range.mpr (List.getElem_of_getElem? he').1)
-    rw [he'] at hc
-    cases hc
 
 /-- No share. -/
 def noShare (evs : List Ev) : Bool := evs.all fun e => match e with
@@ -187,4 +162,29 @@ theorem typed_of (h : typedOk evs = true) : Typed (Execution.ofList evs dom) := 
     have he' : evs[i]? = some (.erase c hh) := he
     have hc := List.all_eq_true.mp h i (List.mem_range.mpr (List.getElem_of_getElem? he').1)
     rw [he'] at hc; exact hc
+  · intro i l v hi
+    have he' : evs[i]? = some (.undRead l v) := hi
+    have hc := List.all_eq_true.mp h i (List.mem_range.mpr (List.getElem_of_getElem? he').1)
+    rw [he'] at hc
+    cases hc
+  · intro i l v hi
+    have he' : evs[i]? = some (.undWrite l v) := hi
+    have hc := List.all_eq_true.mp h i (List.mem_range.mpr (List.getElem_of_getElem? he').1)
+    rw [he'] at hc
+    cases hc
+  · intro i c pc r v hh npc hi
+    have he' : evs[i]? = some (.undSet c pc r v hh npc) := hi
+    have hc := List.all_eq_true.mp h i (List.mem_range.mpr (List.getElem_of_getElem? he').1)
+    rw [he'] at hc
+    cases hc
+  · intro i l v hi
+    have he' : evs[i]? = some (.copyOut l v) := hi
+    have hc := List.all_eq_true.mp h i (List.mem_range.mpr (List.getElem_of_getElem? he').1)
+    rw [he'] at hc
+    cases hc
+  · intro i l v hi
+    have he' : evs[i]? = some (.physObs l v) := hi
+    have hc := List.all_eq_true.mp h i (List.mem_range.mpr (List.getElem_of_getElem? he').1)
+    rw [he'] at hc
+    cases hc
 
