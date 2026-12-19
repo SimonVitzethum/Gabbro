@@ -53,11 +53,11 @@ theorem ref232_8 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     simp only [List.mem_cons, List.mem_singleton, List.mem_nil_iff, or_false] at hd
     rcases hd with rfl | rfl <;> cases h
   have hrowsText : rowsOfText (rText [.memLimit 0 1, .switch 10008 10008]) = [] := by
-    show rowsOfText (printTextOf [.memLimit 0 1, .switch 10008 10008] [p0Send]) = []
+    show rowsOfText (printTextOf [.memLimit 0 1, .switch 10008 10008] [p0Send, .stop]) = []
     rw [rowsOfText_printTextOf hprint rText_textOk (rText_ne _)]
     simp only [List.filterMap_cons, List.filterMap_nil]
   have hfaults : (Decl.ofText (rText [.memLimit 0 1, .switch 10008 10008])).faults = none := by
-    show (Decl.ofText (printTextOf [.memLimit 0 1, .switch 10008 10008] [p0Send])).faults = none
+    show (Decl.ofText (printTextOf [.memLimit 0 1, .switch 10008 10008] [p0Send, .stop])).faults = none
     rw [decl_faults_printTextOf hprint rText_textOk (rText_ne _)]
     simp only [List.foldl_cons, List.foldl_nil]
   have hrows : M.rowsOfS (rText [.memLimit 0 1, .switch 10008 10008]) = [] := by
@@ -170,7 +170,7 @@ theorem ref232_8 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       (s2, .exec 0 2)][2]? = some (s2, .exec 0 2) := rfl
   have hmemLim : (M.simage (rText [.memLimit 0 1, .switch 10008 10008])).decl.memLimit 0 = some 1 := by
     have h1 : (Decl.ofText (rText [.memLimit 0 1, .switch 10008 10008])).memLimit 0 = some 1 := by
-      show (Decl.ofText (printTextOf [.memLimit 0 1, .switch 10008 10008] [p0Send])).memLimit 0 = some 1
+      show (Decl.ofText (printTextOf [.memLimit 0 1, .switch 10008 10008] [p0Send, .stop])).memLimit 0 = some 1
       rw [decl_memLimit_printTextOf hprint rText_textOk (rText_ne _)]
       simp only [List.foldl_cons, List.foldl_nil, ↓reduceIte]
     exact h1
@@ -193,7 +193,7 @@ theorem ref232_8 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     simp only [↓reduceIte]
   have hdom0 : (M.simage (rText [.memLimit 0 1, .switch 10008 10008])).decl.domain0 0 = 0 := by
     have h1 : domainsOfText (rText [.memLimit 0 1, .switch 10008 10008]) 0 = 0 := by
-      show domainsOfText (printTextOf [.memLimit 0 1, .switch 10008 10008] [p0Send]) 0 = 0
+      show domainsOfText (printTextOf [.memLimit 0 1, .switch 10008 10008] [p0Send, .stop]) 0 = 0
       rw [domainsOfText_printTextOf hprint rText_textOk (rText_ne _)]
       simp only [List.foldl_cons, List.foldl_nil]
     exact h1
@@ -288,11 +288,11 @@ theorem ref232_16 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     simp only [List.mem_cons, List.mem_singleton, List.mem_nil_iff, or_false] at hd
     rcases hd with rfl | rfl <;> cases h
   have hrowsText : rowsOfText (rText [.budget 0 1, .switch 10016 10016]) = [] := by
-    show rowsOfText (printTextOf [.budget 0 1, .switch 10016 10016] [p0Send]) = []
+    show rowsOfText (printTextOf [.budget 0 1, .switch 10016 10016] [p0Send, .stop]) = []
     rw [rowsOfText_printTextOf hprint rText_textOk (rText_ne _)]
     simp only [List.filterMap_cons, List.filterMap_nil]
   have hfaults : (Decl.ofText (rText [.budget 0 1, .switch 10016 10016])).faults = none := by
-    show (Decl.ofText (printTextOf [.budget 0 1, .switch 10016 10016] [p0Send])).faults = none
+    show (Decl.ofText (printTextOf [.budget 0 1, .switch 10016 10016] [p0Send, .stop])).faults = none
     rw [decl_faults_printTextOf hprint rText_textOk (rText_ne _)]
     simp only [List.foldl_cons, List.foldl_nil]
   have hrows : M.rowsOfS (rText [.budget 0 1, .switch 10016 10016]) = [] := by
@@ -377,7 +377,7 @@ theorem ref232_16 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     simp only [S.STrace.thread, htr1, Option.bind_some]
   have hbudget : (M.simage (rText [.budget 0 1, .switch 10016 10016])).decl.budget 0 = some 1 := by
     have h1 : (Decl.ofText (rText [.budget 0 1, .switch 10016 10016])).budget 0 = some 1 := by
-      show (Decl.ofText (printTextOf [.budget 0 1, .switch 10016 10016] [p0Send])).budget 0 = some 1
+      show (Decl.ofText (printTextOf [.budget 0 1, .switch 10016 10016] [p0Send, .stop])).budget 0 = some 1
       rw [decl_budget_printTextOf hprint rText_textOk (rText_ne _)]
       simp only [List.foldl_cons, List.foldl_nil, ↓reduceIte]
     exact h1
@@ -386,7 +386,7 @@ theorem ref232_16 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     simp only [↓reduceIte]
   have hdom0 : (M.simage (rText [.budget 0 1, .switch 10016 10016])).decl.domain0 0 = 0 := by
     have h1 : domainsOfText (rText [.budget 0 1, .switch 10016 10016]) 0 = 0 := by
-      show domainsOfText (printTextOf [.budget 0 1, .switch 10016 10016] [p0Send]) 0 = 0
+      show domainsOfText (printTextOf [.budget 0 1, .switch 10016 10016] [p0Send, .stop]) 0 = 0
       rw [domainsOfText_printTextOf hprint rText_textOk (rText_ne _)]
       simp only [List.foldl_cons, List.foldl_nil]
     exact h1
