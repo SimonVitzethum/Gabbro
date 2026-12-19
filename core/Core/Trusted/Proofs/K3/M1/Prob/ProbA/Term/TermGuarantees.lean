@@ -198,6 +198,7 @@ theorem k3m1_term_probGuarantees {M : CodeModel} (hE : M.elaborate = elaborateTe
       exact absurd hq.symm hne
   · intro A hValid hOnce
     have hValidM : A.ValidF true (M.code p_term) (M.decl p_term) h (M.init p_term) := by
+      rw [h17] at hValid
       rw [hcode, hdecl]
       exact hValid
     refine ⟨?_, ?_, ?_, ?_, ?_⟩
