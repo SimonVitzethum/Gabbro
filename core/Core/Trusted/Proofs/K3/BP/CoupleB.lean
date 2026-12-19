@@ -55,7 +55,7 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
         cases hs with
         | jump k =>
             have htj := bInvD_atJoin ht (M0.code p0).joinAt
-            have hpcj : (t.atJoin (M0.code p0).joinAt).pc = 4 := hpc1
+            have hpcj : (t.atJoin (M0.code p0).joinAt).pc = 5 := hpc1
             have ht1post : BInvD hw { { (t.atJoin (M0.code p0).joinAt) with pc := 4 } with
                 owed := some (⟨.jump 4, t.view (.jump 4),
                   t.touchOf { (t.atJoin (M0.code p0).joinAt) with pc := 4 } (.jump 4),
@@ -84,7 +84,7 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
           | send q p label channel released auth ai hAuth =>
               have hph1 : bPhase t = 0 := by
                 simp only [bPhase, hown, hpc1] <;> rfl
-            have hpcj : (t.atJoin (M0.code p0).joinAt).pc = 5 := hpc1
+              have hpcj : (t.atJoin (M0.code p0).joinAt).pc = 4 := hpc1
               have ht1post := bInvD_emit_send (w := w) (bInvD_atJoin ht _) hpcj (hDom i dm hdm)
               cases h2 with
               | @silent t2 t2' ins2 evs2 dm2 w2 hown2 hins2 hs2 hdm2 htail2 =>
@@ -108,7 +108,7 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
                       cases hem2 with
                       | send q2 p2 label2 channel2 released2 auth2 ai2 hAuth2 => rfl
                     rw [ht2'eq] at htail2
-                    have hpcj2 : (t2.atJoin (M0.code p0).joinAt).pc = 5 := hpc2
+                    have hpcj2 : (t2.atJoin (M0.code p0).joinAt).pc = 4 := hpc2
                     have ht2post := bInvD_emit_send (w := w2) (bInvD_atJoin ht2 _) hpcj2
                       (hDom' _ dm2 hdm2)
                     obtain ⟨th, th2, eh, eh', hth1, hth2, hB1, hB2, hrel', hb1, hb2,
