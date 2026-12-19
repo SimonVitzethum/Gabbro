@@ -35,7 +35,7 @@ theorem pBigS_target_le {s : Stmt} (hs : s ∈ pBigS) {t : Nat}
         pBigMarkSeg, pBigAssertSeg, pBigSwitchSeg, pBigAuthSeg, pBigTailSeg,
         allocPairBody, allocOpBody, List.getElem?_cons_succ, List.getElem?_cons_zero,
         Option.some.injEq] at hs0 <;>
-      simp only [Option.some.injEq] at hs0 <;> subst hs0 <;>
+      try simp only [Option.some.injEq] at hs0 <;> subst hs0 <;>
       rcases ht with ht | ⟨r, ht⟩ <;> cases ht <;> omega
   by_cases hr4 : idx < 22
   · obtain ⟨kk, hkk⟩ : ∃ kk, idx = 4 + kk := ⟨idx - 4, by omega⟩
@@ -50,7 +50,7 @@ theorem pBigS_target_le {s : Stmt} (hs : s ∈ pBigS) {t : Nat}
         pBigMarkSeg, pBigAssertSeg, pBigSwitchSeg, pBigAuthSeg, pBigTailSeg,
         allocPairBody, allocOpBody, List.getElem?_cons_succ, List.getElem?_cons_zero,
         Option.some.injEq] at hs0 <;>
-      simp only [Option.some.injEq] at hs0 <;> subst hs0 <;>
+      try simp only [Option.some.injEq] at hs0 <;> subst hs0 <;>
       rcases ht with ht | ⟨r, ht⟩ <;> cases ht <;> omega
   by_cases hr22 : idx < 27
   · obtain ⟨kk, hkk⟩ : ∃ kk, idx = 22 + kk := ⟨idx - 22, by omega⟩
@@ -65,7 +65,7 @@ theorem pBigS_target_le {s : Stmt} (hs : s ∈ pBigS) {t : Nat}
         pBigMarkSeg, pBigAssertSeg, pBigSwitchSeg, pBigAuthSeg, pBigTailSeg,
         allocPairBody, allocOpBody, List.getElem?_cons_succ, List.getElem?_cons_zero,
         Option.some.injEq] at hs0 <;>
-      simp only [Option.some.injEq] at hs0 <;> subst hs0 <;>
+      try simp only [Option.some.injEq] at hs0 <;> subst hs0 <;>
       rcases ht with ht | ⟨r, ht⟩ <;> cases ht <;> omega
   by_cases hr27 : idx < 29
   · obtain ⟨kk, hkk⟩ : ∃ kk, idx = 27 + kk := ⟨idx - 27, by omega⟩
@@ -80,7 +80,7 @@ theorem pBigS_target_le {s : Stmt} (hs : s ∈ pBigS) {t : Nat}
         pBigMarkSeg, pBigAssertSeg, pBigSwitchSeg, pBigAuthSeg, pBigTailSeg,
         allocPairBody, allocOpBody, List.getElem?_cons_succ, List.getElem?_cons_zero,
         Option.some.injEq] at hs0 <;>
-      simp only [Option.some.injEq] at hs0 <;> subst hs0 <;>
+      try simp only [Option.some.injEq] at hs0 <;> subst hs0 <;>
       rcases ht with ht | ⟨r, ht⟩ <;> cases ht <;> omega
   by_cases hr29 : idx < 38
   · obtain ⟨kk, hkk⟩ : ∃ kk, idx = 29 + kk := ⟨idx - 29, by omega⟩
@@ -95,7 +95,7 @@ theorem pBigS_target_le {s : Stmt} (hs : s ∈ pBigS) {t : Nat}
         pBigMarkSeg, pBigAssertSeg, pBigSwitchSeg, pBigAuthSeg, pBigTailSeg,
         allocPairBody, allocOpBody, List.getElem?_cons_succ, List.getElem?_cons_zero,
         Option.some.injEq] at hs0 <;>
-      simp only [Option.some.injEq] at hs0 <;> subst hs0 <;>
+      try simp only [Option.some.injEq] at hs0 <;> subst hs0 <;>
       rcases ht with ht | ⟨r, ht⟩ <;> cases ht <;> omega
   by_cases hr38 : idx < 47
   · obtain ⟨kk, hkk⟩ : ∃ kk, idx = 38 + kk := ⟨idx - 38, by omega⟩
@@ -110,7 +110,7 @@ theorem pBigS_target_le {s : Stmt} (hs : s ∈ pBigS) {t : Nat}
         pBigMarkSeg, pBigAssertSeg, pBigSwitchSeg, pBigAuthSeg, pBigTailSeg,
         allocPairBody, allocOpBody, List.getElem?_cons_succ, List.getElem?_cons_zero,
         Option.some.injEq] at hs0 <;>
-      simp only [Option.some.injEq] at hs0 <;> subst hs0 <;>
+      try simp only [Option.some.injEq] at hs0 <;> subst hs0 <;>
       rcases ht with ht | ⟨r, ht⟩ <;> cases ht <;> omega
   by_cases hr47 : idx < 52
   · obtain ⟨kk, hkk⟩ : ∃ kk, idx = 47 + kk := ⟨idx - 47, by omega⟩
@@ -125,7 +125,7 @@ theorem pBigS_target_le {s : Stmt} (hs : s ∈ pBigS) {t : Nat}
         pBigMarkSeg, pBigAssertSeg, pBigSwitchSeg, pBigAuthSeg, pBigTailSeg,
         allocPairBody, allocOpBody, List.getElem?_cons_succ, List.getElem?_cons_zero,
         Option.some.injEq] at hs0 <;>
-      simp only [Option.some.injEq] at hs0 <;> subst hs0 <;>
+      try simp only [Option.some.injEq] at hs0 <;> subst hs0 <;>
       rcases ht with ht | ⟨r, ht⟩ <;> cases ht <;> omega
   by_cases hr52 : idx < 60
   · obtain ⟨kk, hkk⟩ : ∃ kk, idx = 52 + kk := ⟨idx - 52, by omega⟩
@@ -140,7 +140,7 @@ theorem pBigS_target_le {s : Stmt} (hs : s ∈ pBigS) {t : Nat}
         pBigMarkSeg, pBigAssertSeg, pBigSwitchSeg, pBigAuthSeg, pBigTailSeg,
         allocPairBody, allocOpBody, List.getElem?_cons_succ, List.getElem?_cons_zero,
         Option.some.injEq] at hs0 <;>
-      simp only [Option.some.injEq] at hs0 <;> subst hs0 <;>
+      try simp only [Option.some.injEq] at hs0 <;> subst hs0 <;>
       rcases ht with ht | ⟨r, ht⟩ <;> cases ht <;> omega
   by_cases hr60 : idx < 69
   · obtain ⟨kk, hkk⟩ : ∃ kk, idx = 60 + kk := ⟨idx - 60, by omega⟩
@@ -155,7 +155,7 @@ theorem pBigS_target_le {s : Stmt} (hs : s ∈ pBigS) {t : Nat}
         pBigMarkSeg, pBigAssertSeg, pBigSwitchSeg, pBigAuthSeg, pBigTailSeg,
         allocPairBody, allocOpBody, List.getElem?_cons_succ, List.getElem?_cons_zero,
         Option.some.injEq] at hs0 <;>
-      simp only [Option.some.injEq] at hs0 <;> subst hs0 <;>
+      try simp only [Option.some.injEq] at hs0 <;> subst hs0 <;>
       rcases ht with ht | ⟨r, ht⟩ <;> cases ht <;> omega
   by_cases hr69 : idx < 78
   · obtain ⟨kk, hkk⟩ : ∃ kk, idx = 69 + kk := ⟨idx - 69, by omega⟩
@@ -170,7 +170,7 @@ theorem pBigS_target_le {s : Stmt} (hs : s ∈ pBigS) {t : Nat}
         pBigMarkSeg, pBigAssertSeg, pBigSwitchSeg, pBigAuthSeg, pBigTailSeg,
         allocPairBody, allocOpBody, List.getElem?_cons_succ, List.getElem?_cons_zero,
         Option.some.injEq] at hs0 <;>
-      simp only [Option.some.injEq] at hs0 <;> subst hs0 <;>
+      try simp only [Option.some.injEq] at hs0 <;> subst hs0 <;>
       rcases ht with ht | ⟨r, ht⟩ <;> cases ht <;> omega
   by_cases hr78 : idx < 86
   · obtain ⟨kk, hkk⟩ : ∃ kk, idx = 78 + kk := ⟨idx - 78, by omega⟩
@@ -185,7 +185,7 @@ theorem pBigS_target_le {s : Stmt} (hs : s ∈ pBigS) {t : Nat}
         pBigMarkSeg, pBigAssertSeg, pBigSwitchSeg, pBigAuthSeg, pBigTailSeg,
         allocPairBody, allocOpBody, List.getElem?_cons_succ, List.getElem?_cons_zero,
         Option.some.injEq] at hs0 <;>
-      simp only [Option.some.injEq] at hs0 <;> subst hs0 <;>
+      try simp only [Option.some.injEq] at hs0 <;> subst hs0 <;>
       rcases ht with ht | ⟨r, ht⟩ <;> cases ht <;> omega
   by_cases hr86 : idx < 94
   · obtain ⟨kk, hkk⟩ : ∃ kk, idx = 86 + kk := ⟨idx - 86, by omega⟩
@@ -200,7 +200,7 @@ theorem pBigS_target_le {s : Stmt} (hs : s ∈ pBigS) {t : Nat}
         pBigMarkSeg, pBigAssertSeg, pBigSwitchSeg, pBigAuthSeg, pBigTailSeg,
         allocPairBody, allocOpBody, List.getElem?_cons_succ, List.getElem?_cons_zero,
         Option.some.injEq] at hs0 <;>
-      simp only [Option.some.injEq] at hs0 <;> subst hs0 <;>
+      try simp only [Option.some.injEq] at hs0 <;> subst hs0 <;>
       rcases ht with ht | ⟨r, ht⟩ <;> cases ht <;> omega
   by_cases hr94 : idx < 100
   · obtain ⟨kk, hkk⟩ : ∃ kk, idx = 94 + kk := ⟨idx - 94, by omega⟩
@@ -215,7 +215,7 @@ theorem pBigS_target_le {s : Stmt} (hs : s ∈ pBigS) {t : Nat}
         pBigMarkSeg, pBigAssertSeg, pBigSwitchSeg, pBigAuthSeg, pBigTailSeg,
         allocPairBody, allocOpBody, List.getElem?_cons_succ, List.getElem?_cons_zero,
         Option.some.injEq] at hs0 <;>
-      simp only [Option.some.injEq] at hs0 <;> subst hs0 <;>
+      try simp only [Option.some.injEq] at hs0 <;> subst hs0 <;>
       rcases ht with ht | ⟨r, ht⟩ <;> cases ht <;> omega
   by_cases hr100 : idx < 107
   · obtain ⟨kk, hkk⟩ : ∃ kk, idx = 100 + kk := ⟨idx - 100, by omega⟩
@@ -230,7 +230,7 @@ theorem pBigS_target_le {s : Stmt} (hs : s ∈ pBigS) {t : Nat}
         pBigMarkSeg, pBigAssertSeg, pBigSwitchSeg, pBigAuthSeg, pBigTailSeg,
         allocPairBody, allocOpBody, List.getElem?_cons_succ, List.getElem?_cons_zero,
         Option.some.injEq] at hs0 <;>
-      simp only [Option.some.injEq] at hs0 <;> subst hs0 <;>
+      try simp only [Option.some.injEq] at hs0 <;> subst hs0 <;>
       rcases ht with ht | ⟨r, ht⟩ <;> cases ht <;> omega
   by_cases hr107 : idx < 123
   · obtain ⟨kk, hkk⟩ : ∃ kk, idx = 107 + kk := ⟨idx - 107, by omega⟩
@@ -245,7 +245,7 @@ theorem pBigS_target_le {s : Stmt} (hs : s ∈ pBigS) {t : Nat}
         pBigMarkSeg, pBigAssertSeg, pBigSwitchSeg, pBigAuthSeg, pBigTailSeg,
         allocPairBody, allocOpBody, List.getElem?_cons_succ, List.getElem?_cons_zero,
         Option.some.injEq] at hs0 <;>
-      simp only [Option.some.injEq] at hs0 <;> subst hs0 <;>
+      try simp only [Option.some.injEq] at hs0 <;> subst hs0 <;>
       rcases ht with ht | ⟨r, ht⟩ <;> cases ht <;> omega
   by_cases hr123 : idx < 124
   · obtain ⟨kk, hkk⟩ : ∃ kk, idx = 123 + kk := ⟨idx - 123, by omega⟩
@@ -260,7 +260,7 @@ theorem pBigS_target_le {s : Stmt} (hs : s ∈ pBigS) {t : Nat}
         pBigMarkSeg, pBigAssertSeg, pBigSwitchSeg, pBigAuthSeg, pBigTailSeg,
         allocPairBody, allocOpBody, List.getElem?_cons_succ, List.getElem?_cons_zero,
         Option.some.injEq] at hs0 <;>
-      simp only [Option.some.injEq] at hs0 <;> subst hs0 <;>
+      try simp only [Option.some.injEq] at hs0 <;> subst hs0 <;>
       rcases ht with ht | ⟨r, ht⟩ <;> cases ht <;> omega
   by_cases hr124 : idx < 127
   · obtain ⟨kk, hkk⟩ : ∃ kk, idx = 124 + kk := ⟨idx - 124, by omega⟩
@@ -275,7 +275,7 @@ theorem pBigS_target_le {s : Stmt} (hs : s ∈ pBigS) {t : Nat}
         pBigMarkSeg, pBigAssertSeg, pBigSwitchSeg, pBigAuthSeg, pBigTailSeg,
         allocPairBody, allocOpBody, List.getElem?_cons_succ, List.getElem?_cons_zero,
         Option.some.injEq] at hs0 <;>
-      simp only [Option.some.injEq] at hs0 <;> subst hs0 <;>
+      try simp only [Option.some.injEq] at hs0 <;> subst hs0 <;>
       rcases ht with ht | ⟨r, ht⟩ <;> cases ht <;> omega
   by_cases hr127 : idx < 134
   · obtain ⟨kk, hkk⟩ : ∃ kk, idx = 127 + kk := ⟨idx - 127, by omega⟩
@@ -290,7 +290,7 @@ theorem pBigS_target_le {s : Stmt} (hs : s ∈ pBigS) {t : Nat}
         pBigMarkSeg, pBigAssertSeg, pBigSwitchSeg, pBigAuthSeg, pBigTailSeg,
         allocPairBody, allocOpBody, List.getElem?_cons_succ, List.getElem?_cons_zero,
         Option.some.injEq] at hs0 <;>
-      simp only [Option.some.injEq] at hs0 <;> subst hs0 <;>
+      try simp only [Option.some.injEq] at hs0 <;> subst hs0 <;>
       rcases ht with ht | ⟨r, ht⟩ <;> cases ht <;> omega
   by_cases hr134 : idx < 135
   · obtain ⟨kk, hkk⟩ : ∃ kk, idx = 134 + kk := ⟨idx - 134, by omega⟩
@@ -305,7 +305,7 @@ theorem pBigS_target_le {s : Stmt} (hs : s ∈ pBigS) {t : Nat}
         pBigMarkSeg, pBigAssertSeg, pBigSwitchSeg, pBigAuthSeg, pBigTailSeg,
         allocPairBody, allocOpBody, List.getElem?_cons_succ, List.getElem?_cons_zero,
         Option.some.injEq] at hs0 <;>
-      simp only [Option.some.injEq] at hs0 <;> subst hs0 <;>
+      try simp only [Option.some.injEq] at hs0 <;> subst hs0 <;>
       rcases ht with ht | ⟨r, ht⟩ <;> cases ht <;> omega
   by_cases hr135 : idx < 137
   · obtain ⟨kk, hkk⟩ : ∃ kk, idx = 135 + kk := ⟨idx - 135, by omega⟩
@@ -320,7 +320,7 @@ theorem pBigS_target_le {s : Stmt} (hs : s ∈ pBigS) {t : Nat}
         pBigMarkSeg, pBigAssertSeg, pBigSwitchSeg, pBigAuthSeg, pBigTailSeg,
         allocPairBody, allocOpBody, List.getElem?_cons_succ, List.getElem?_cons_zero,
         Option.some.injEq] at hs0 <;>
-      simp only [Option.some.injEq] at hs0 <;> subst hs0 <;>
+      try simp only [Option.some.injEq] at hs0 <;> subst hs0 <;>
       rcases ht with ht | ⟨r, ht⟩ <;> cases ht <;> omega
   by_cases hr137 : idx < 139
   · obtain ⟨kk, hkk⟩ : ∃ kk, idx = 137 + kk := ⟨idx - 137, by omega⟩
@@ -335,7 +335,7 @@ theorem pBigS_target_le {s : Stmt} (hs : s ∈ pBigS) {t : Nat}
         pBigMarkSeg, pBigAssertSeg, pBigSwitchSeg, pBigAuthSeg, pBigTailSeg,
         allocPairBody, allocOpBody, List.getElem?_cons_succ, List.getElem?_cons_zero,
         Option.some.injEq] at hs0 <;>
-      simp only [Option.some.injEq] at hs0 <;> subst hs0 <;>
+      try simp only [Option.some.injEq] at hs0 <;> subst hs0 <;>
       rcases ht with ht | ⟨r, ht⟩ <;> cases ht <;> omega
   by_cases hr139 : idx < 141
   · obtain ⟨kk, hkk⟩ : ∃ kk, idx = 139 + kk := ⟨idx - 139, by omega⟩
@@ -350,7 +350,7 @@ theorem pBigS_target_le {s : Stmt} (hs : s ∈ pBigS) {t : Nat}
         pBigMarkSeg, pBigAssertSeg, pBigSwitchSeg, pBigAuthSeg, pBigTailSeg,
         allocPairBody, allocOpBody, List.getElem?_cons_succ, List.getElem?_cons_zero,
         Option.some.injEq] at hs0 <;>
-      simp only [Option.some.injEq] at hs0 <;> subst hs0 <;>
+      try simp only [Option.some.injEq] at hs0 <;> subst hs0 <;>
       rcases ht with ht | ⟨r, ht⟩ <;> cases ht <;> omega
   by_cases hr141 : idx < 143
   · obtain ⟨kk, hkk⟩ : ∃ kk, idx = 141 + kk := ⟨idx - 141, by omega⟩
@@ -365,7 +365,7 @@ theorem pBigS_target_le {s : Stmt} (hs : s ∈ pBigS) {t : Nat}
         pBigMarkSeg, pBigAssertSeg, pBigSwitchSeg, pBigAuthSeg, pBigTailSeg,
         allocPairBody, allocOpBody, List.getElem?_cons_succ, List.getElem?_cons_zero,
         Option.some.injEq] at hs0 <;>
-      simp only [Option.some.injEq] at hs0 <;> subst hs0 <;>
+      try simp only [Option.some.injEq] at hs0 <;> subst hs0 <;>
       rcases ht with ht | ⟨r, ht⟩ <;> cases ht <;> omega
   by_cases hr143 : idx < 147
   · obtain ⟨kk, hkk⟩ : ∃ kk, idx = 143 + kk := ⟨idx - 143, by omega⟩
@@ -380,7 +380,7 @@ theorem pBigS_target_le {s : Stmt} (hs : s ∈ pBigS) {t : Nat}
         pBigMarkSeg, pBigAssertSeg, pBigSwitchSeg, pBigAuthSeg, pBigTailSeg,
         allocPairBody, allocOpBody, List.getElem?_cons_succ, List.getElem?_cons_zero,
         Option.some.injEq] at hs0 <;>
-      simp only [Option.some.injEq] at hs0 <;> subst hs0 <;>
+      try simp only [Option.some.injEq] at hs0 <;> subst hs0 <;>
       rcases ht with ht | ⟨r, ht⟩ <;> cases ht <;> omega
   by_cases hr147 : idx < 148
   · obtain ⟨kk, hkk⟩ : ∃ kk, idx = 147 + kk := ⟨idx - 147, by omega⟩
@@ -395,7 +395,7 @@ theorem pBigS_target_le {s : Stmt} (hs : s ∈ pBigS) {t : Nat}
         pBigMarkSeg, pBigAssertSeg, pBigSwitchSeg, pBigAuthSeg, pBigTailSeg,
         allocPairBody, allocOpBody, List.getElem?_cons_succ, List.getElem?_cons_zero,
         Option.some.injEq] at hs0 <;>
-      simp only [Option.some.injEq] at hs0 <;> subst hs0 <;>
+      try simp only [Option.some.injEq] at hs0 <;> subst hs0 <;>
       rcases ht with ht | ⟨r, ht⟩ <;> cases ht <;> omega
   omega
 
