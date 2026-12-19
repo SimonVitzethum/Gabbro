@@ -260,7 +260,7 @@ inductive CStep (code : Code) (decl : Decl) (hw : Hw) : CSys → Option CEv → 
       u.ref.started c = true → u.ref.ended c = false → v < 2 ^ 64 → npc < 2 ^ 64 → r < 64 →
       CStep code decl hw u (some (.undSet c (u.ctl c).pc r v cap npc))
         ⟨u.ref, upd u.ctl c
-          { ((u.ctl c).set r v (1 <<< 64) with cap := upd (u.ctl c).cap r cap) with pc := npc },
+          { (u.ctl c).set r v (1 <<< 64) with cap := upd (u.ctl c).cap r cap, pc := npc },
           u.uarch, u.timeline⟩
 
 /-- The reference steps an event emits: an instruction its step, if any, then its tick and then its touch of the timing
