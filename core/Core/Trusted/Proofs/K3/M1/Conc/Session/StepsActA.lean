@@ -53,25 +53,15 @@ theorem cstep_sess_act {M : CodeModel} {txt : String}
   have hmsgA : ∀ r, ((u.ctl 0).atJoin (M.code txt)).msg r = (u.ctl 0).msg r :=
     haj.2.2.2.2.2.1
   have hnext : SessCtlInv (((u.ctl 0).atJoin (M.code txt)).next) :=
-    ⟨fun r hr => by
-      show ((u.ctl 0).atJoin (M.code txt)).reg r = 0
-      rw [hregA r]; exact hregInv r hr,
+    ⟨fun r hr => (hregA r).trans (hregInv r hr),
     by
       show ((u.ctl 0).atJoin (M.code txt)).reg 2 < 2 ^ 64
       rw [hregA 2]; exact hreg2Inv,
-    fun r => by
-      show ((u.ctl 0).atJoin (M.code txt)).lab r = 0
-      rw [hlabA r]; exact hlabInv r,
-    fun r => by
-      show ((u.ctl 0).atJoin (M.code txt)).rel r = false
-      rw [hrelA r]; exact hrelInv r,
-    fun r => by
-      show ((u.ctl 0).atJoin (M.code txt)).cap r = noCap
-      rw [haj.2.2.2.2.1 r]; exact hcapInv r,
+    fun r => (hlabA r).trans (hlabInv r),
+    fun r => (hrelA r).trans (hrelInv r),
+    fun r => (haj.2.2.2.2.1 r).trans (hcapInv r),
     fun r => hcapLabInv r, fun r => hmsgLabInv r, haj.2.2.2.2.2.2,
-    fun r hr => by
-      show ((u.ctl 0).atJoin (M.code txt)).msg r = none
-      rw [hmsgA r]; exact hmsgInv r hr,
+    fun r hr => (hmsgA r).trans (hmsgInv r hr),
     fun m hm => hmsg1Inv m (by rw [← hmsgA 1]; exact hm),
     fun r hr => htakenInv r hr⟩
   have hregA0 : ((u.ctl 0).atJoin (M.code txt)).reg 0 = 0 := by
