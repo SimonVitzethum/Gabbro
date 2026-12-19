@@ -64,8 +64,8 @@ theorem occursSwForward : ∀ i j, Sw occursX i j → i < j := by
     exact hij
   · obtain ⟨_, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ := h
     exact hij
-  · obtain ⟨_, _, _, _, _, _, hij, _, _, _⟩ := h
-    exact hij
+  · obtain ⟨_, _, _, hpdr, _⟩ := h
+    exact hpdr.2.2.2.1
 
 /-- Every happens-before edge of the witness run goes forward in the list. -/
 theorem occursHbForward : ∀ i j, Hb occursX i j → i < j := by
