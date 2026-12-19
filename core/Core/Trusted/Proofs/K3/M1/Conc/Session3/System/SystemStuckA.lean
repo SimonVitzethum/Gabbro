@@ -373,13 +373,10 @@ theorem k3m1_sess_sysStuck {M : CodeModel} (hE : M.elaborate = elaborateText)
       rw [hp2, hpc5, hFp.instrTake] at hins
       simp only [Option.some.injEq, Instr.take.injEq] at hins
       obtain ⟨hmm, hqq⟩ := hins
-      subst hmm
-      subst hqq
       refine ⟨mm, qq, hst, hne, hins0, ?_, hnewest, ?_⟩
-      · rw [hp2]
+      · rw [← hqq, hp2]
         exact hreg0
-      · rw [hp2] at hfeeds
-        rw [hreg0] at hfeeds
+      · rw [← hqq, hp2, hreg0] at hfeeds
         exact hfeeds
     obtain ⟨hcrashExp, hnotLostExp⟩ := hexpected m p'.1 p.1 0 ⟨0, 0, vv⟩ ⟨p, hp, rfl, hp2⟩ hexp
     obtain ⟨t', ht'm, mm', hrec, hqid0⟩ : ∃ t', m + 1 ≤ t' ∧ ∃ mm',
