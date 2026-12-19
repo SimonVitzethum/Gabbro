@@ -81,8 +81,8 @@ theorem exec_reg_lt {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : Li
     {ins : Instr} {r : Option Step} {l' : Ctl} (hx : Exec hw s c l d tl ins r l')
     (h : ∀ q, l.reg q < 2 ^ 64) (hword : ∀ x, s.word x < 2 ^ 64) : ∀ q, l'.reg q < 2 ^ 64 := by
   cases hx <;> intro q <;> have hq := h q <;>
-    simp only [Ctl.set, Ctl.setRel, Ctl.next, Ctl.branched, Ctl.withCap, Ctl.withCapLab,
-      Ctl.cleared, upd] <;> try split <;> first | omega | exact hword _
+    (try simp only [Ctl.set, Ctl.setRel, Ctl.next, Ctl.branched, Ctl.withCap, Ctl.withCapLab,
+      Ctl.cleared, upd]) <;> (try split) <;> first | omega | exact hword _
 
 /-- An instruction step from a state whose words are below `2 ^ 64`, with registers below
 `2 ^ 64`, writes no word at or above `2 ^ 64`: the only word write takes a register value. -/
@@ -91,7 +91,7 @@ theorem exec_word_lt {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : L
     (hword : ∀ x, s.word x < 2 ^ 64) (hreg : ∀ q, l.reg q < 2 ^ 64) :
     ∀ x, (applyOpt s r).word x < 2 ^ 64 := by
   cases hx <;> intro x <;> have hw1 := hword x <;>
-    try simp only [applyOpt, Step.apply] <;> try split <;>
+    (try simp only [applyOpt, Step.apply]) <;> (try split) <;>
     first | omega | exact hreg _ | exact Nat.mod_lt _ (by omega)
 
 /-- One code step keeps registers and words below `2 ^ 64`, unless it emits a restore or an
