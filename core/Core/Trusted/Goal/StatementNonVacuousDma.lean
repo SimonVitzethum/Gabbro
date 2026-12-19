@@ -62,47 +62,87 @@ theorem dmaRaceEx_hb {a b : Nat} (h : Hb dmaRaceEx a b) : a = 1 ∧ b = 2 := by
       ⟨_, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ | ⟨_, _, _, _, hi, hj, _, _, _, _, _, _⟩ |
       ⟨_, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ | ⟨_, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ |
       ⟨_, _, _, hi, hj, _, _, _, _, _⟩
-    · obtain ⟨ha, -⟩ := dmaRaceEx_cases hi
-      obtain ⟨hb, -⟩ := dmaRaceEx_cases hj
-      subst ha; subst hb
-      cases hi <;> cases hj <;> exact ⟨rfl, rfl⟩
+    ·       rcases dmaRaceEx_cases hi with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
+        rcases dmaRaceEx_cases hj with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
+        cases hi <;> cases hj <;> omega
     · exact False.elim hh
-    · obtain ⟨ha, -⟩ := dmaRaceEx_cases hi
-      obtain ⟨hb, -⟩ := dmaRaceEx_cases hj
-      subst ha; subst hb
-      cases hi <;> cases hj <;> exact ⟨rfl, rfl⟩
-    · obtain ⟨ha, -⟩ := dmaRaceEx_cases hi
-      obtain ⟨hb, -⟩ := dmaRaceEx_cases hj
-      subst ha; subst hb
-      cases hi <;> cases hj <;> exact ⟨rfl, rfl⟩
-    · obtain ⟨ha, -⟩ := dmaRaceEx_cases hi
-      obtain ⟨hb, -⟩ := dmaRaceEx_cases hj
-      subst ha; subst hb
-      cases hi <;> cases hj <;> exact ⟨rfl, rfl⟩
-    · obtain ⟨ha, -⟩ := dmaRaceEx_cases hi
-      obtain ⟨hb, -⟩ := dmaRaceEx_cases hj
-      subst ha; subst hb
-      cases hi <;> cases hj <;> exact ⟨rfl, rfl⟩
-    · obtain ⟨ha, -⟩ := dmaRaceEx_cases hi
-      obtain ⟨hb, -⟩ := dmaRaceEx_cases hj
-      subst ha; subst hb
-      cases hi <;> cases hj <;> exact ⟨rfl, rfl⟩
-    · obtain ⟨ha, -⟩ := dmaRaceEx_cases hi
-      obtain ⟨hb, -⟩ := dmaRaceEx_cases hj
-      subst ha; subst hb
-      cases hi <;> cases hj <;> exact ⟨rfl, rfl⟩
-    · obtain ⟨ha, -⟩ := dmaRaceEx_cases hi
-      obtain ⟨hb, -⟩ := dmaRaceEx_cases hj
-      subst ha; subst hb
-      cases hi <;> cases hj <;> exact ⟨rfl, rfl⟩
-    · obtain ⟨ha, -⟩ := dmaRaceEx_cases hi
-      obtain ⟨hb, -⟩ := dmaRaceEx_cases hj
-      subst ha; subst hb
-      cases hi <;> cases hj <;> exact ⟨rfl, rfl⟩
+    ·       rcases dmaRaceEx_cases hi with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
+        rcases dmaRaceEx_cases hj with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
+        cases hi <;> cases hj <;> omega
+    ·       rcases dmaRaceEx_cases hi with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
+        rcases dmaRaceEx_cases hj with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
+        cases hi <;> cases hj <;> omega
+    ·       rcases dmaRaceEx_cases hi with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
+        rcases dmaRaceEx_cases hj with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
+        cases hi <;> cases hj <;> omega
+    ·       rcases dmaRaceEx_cases hi with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
+        rcases dmaRaceEx_cases hj with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
+        cases hi <;> cases hj <;> omega
+    ·       rcases dmaRaceEx_cases hi with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
+        rcases dmaRaceEx_cases hj with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
+        cases hi <;> cases hj <;> omega
+    ·       rcases dmaRaceEx_cases hi with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
+        rcases dmaRaceEx_cases hj with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
+        cases hi <;> cases hj <;> omega
+    ·       rcases dmaRaceEx_cases hi with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
+        rcases dmaRaceEx_cases hj with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
+        cases hi <;> cases hj <;> omega
+    ·       rcases dmaRaceEx_cases hi with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
+        rcases dmaRaceEx_cases hj with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
+        cases hi <;> cases hj <;> omega
+    ·       rcases dmaRaceEx_cases hi with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
+        rcases dmaRaceEx_cases hj with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
+        cases hi <;> cases hj <;> omega
+    ·       rcases dmaRaceEx_cases hi with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
+        rcases dmaRaceEx_cases hj with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
+        cases hi <;> cases hj <;> omega
   | trans _ _ ih1 ih2 =>
     obtain ⟨rfl, rfl⟩ := ih1
     obtain ⟨h1, -⟩ := ih2
     cases h1
+
+/-- The access/drain conjunct of `RaceFree` is satisfiable (vacuously, on the empty execution). -/
+theorem raceFree_drain_erfuellbar :
+    ∃ x : Execution, ∀ i j h e a d l w h' e', x.event i = some (.access h e a d) →
+      x.event j = some (.drainDev l) → e.loc = l → e'.ctx ≠ e.ctx → e'.loc = l →
+      x.event w = some (.devWrite h' e') → e'.kind.writes = true → w < j →
+      (∀ w' h'' e'', w < w' → w' < j → x.event w' = some (.devWrite h'' e'') →
+        e''.kind.writes = true → e''.loc ≠ l) →
+      (∀ k, w < k → k < j → x.event k ≠ some (.drainDev l)) →
+      (∀ k, w < k → k < j → x.event k ≠ some .crash) → Hb x i j ∨ Hb x j i := by
+  exact ⟨emptyEx, fun i j h e a d l w h' e' hi => by cases hi⟩
+
+/-- The access/drain conjunct of `RaceFree` can fail: an access and a drain of another context's
+    queued write, unordered either way. -/
+theorem raceFree_drain_refutable :
+    ∃ x : Execution, ¬ ∀ i j h e a d l w h' e', x.event i = some (.access h e a d) →
+      x.event j = some (.drainDev l) → e.loc = l → e'.ctx ≠ e.ctx → e'.loc = l →
+      x.event w = some (.devWrite h' e') → e'.kind.writes = true → w < j →
+      (∀ w' h'' e'', w < w' → w' < j → x.event w' = some (.devWrite h'' e'') →
+        e''.kind.writes = true → e''.loc ≠ l) →
+      (∀ k, w < k → k < j → x.event k ≠ some (.drainDev l)) →
+      (∀ k, w < k → k < j → x.event k ≠ some .crash) → Hb x i j ∨ Hb x j i := by
+  refine ⟨dmaRaceEx, fun h => ?_⟩
+  have hlatest : ∀ w' h'' e'', 1 < w' → w' < 2 → dmaRaceEx.event w' = some (.devWrite h'' e'') →
+      e''.kind.writes = true → e''.loc ≠ 0 := by
+    intro w' h'' e'' hw1 hw2 hev' _
+    rcases dmaRaceEx_cases hev' with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩
+    · exact absurd hw1 (by omega)
+    · exact absurd hw1 (by omega)
+    · cases hev'
+  have hnodrain : ∀ k, 1 < k → k < 2 → dmaRaceEx.event k ≠ some (.drainDev 0) := by
+    intro k hk1 hk2 hkEv
+    exact absurd hk2 (by omega)
+  have hnocrash : ∀ k, 1 < k → k < 2 → dmaRaceEx.event k ≠ some .crash := by
+    intro k hk1 hk2 hkEv
+    exact absurd hk2 (by omega)
+  have h2 := h 0 2 ⟨0, 0, true⟩ _ none 0 0 1 ⟨1, 0, true⟩ _ rfl rfl rfl Nat.one_ne_zero rfl rfl rfl
+    (by omega) hlatest hnodrain hnocrash
+  · rcases h2 with h2 | h2
+    · obtain ⟨h1, -⟩ := dmaRaceEx_hb h2
+      cases h1
+    · obtain ⟨-, h2'⟩ := dmaRaceEx_hb h2
+      cases h2'
 
 /-- The device-write execution with a single queued write and no creation. -/
 def dmaTypedEx : Execution where
@@ -148,7 +188,7 @@ theorem typed_devWrite_refutable :
   cases hn
 
 /-- `LayoutOk` is satisfiable: the constant one-word layout on a one-word cell. -/
-theorem layoutOk_erfuellbar : ∃ size (layout : Nat → Option (Nat × Nat)), LayoutOk size layout := by
+theorem layoutOk_erfuellbar : ∃ (size : Nat) (layout : Nat → Option (Nat × Nat)), LayoutOk size layout := by
   refine ⟨1, fun _ => some (0, 1), fun off ty w hoff hl => ?_⟩
   injection hl with h1
   injection h1 with hty hw
@@ -156,7 +196,7 @@ theorem layoutOk_erfuellbar : ∃ size (layout : Nat → Option (Nat × Nat)), L
   exact ⟨by omega, by omega⟩
 
 /-- `LayoutOk` can fail: a slot wider than the cell overruns its end. -/
-theorem layoutOk_refutable : ∃ size (layout : Nat → Option (Nat × Nat)), ¬ LayoutOk size layout := by
+theorem layoutOk_refutable : ∃ (size : Nat) (layout : Nat → Option (Nat × Nat)), ¬ LayoutOk size layout := by
   refine ⟨1, fun _ => some (0, 2), fun h => ?_⟩
   exact absurd (h 0 0 2 (by omega) rfl).2 (by omega)
 
@@ -206,7 +246,8 @@ theorem memorySafeAt_drain_refutable : ∃ s : State, ¬ memorySafeAt s (.drainD
       some (0, ⟨0, 0, true⟩,
         { ctx := 0, kind := .write, loc := 0, order := .rlx, value := 0, rf := none, width := 1,
           ty := 0 }) := rfl
-  injection hfind0.symm.trans hfind with _ hvia _
+  injection hfind0.symm.trans hfind with h1
+  injection h1 with _ hvia _
   subst hvia
   obtain ⟨_, cell, hcell, _, hgen⟩ := hu
   have hcell1 : cell =
