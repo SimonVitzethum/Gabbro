@@ -179,7 +179,7 @@ theorem priv_outside_free {hw : Hw} (hf : hw.faults = false) {s : State} (hs : R
       exact hl
   · exact Or.inr (Or.inl rfl)
   · exact Or.inr (Or.inr ⟨_, rfl⟩)
-  · obtain ⟨-, c, v, hmem, -⟩ := hOut
+  · obtain ⟨-, c, v, ev0, hmem, -⟩ := hOut
     rw [hpend] at hmem
     cases hmem
 

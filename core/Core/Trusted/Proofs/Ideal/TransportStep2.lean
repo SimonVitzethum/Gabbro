@@ -66,7 +66,7 @@ theorem tick_coreEquiv {s s' : State} (h : coreEquivState s s') (c : Ctx) (d : N
     hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, hevents, hnonces,
     hkeysUsed, hkeysOnce, hwritten, hdirty, hsecret, hbypass, hsince, hrevoked, hshared, hforced, hshapeLab, hdevPending, hdevCache⟩ := h
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
-    (try dsimp only [hshapeLab, hdevPending.1, hdevCache, State.charge]) <;>
+    (try dsimp only [hshapeLab, hdevPending, hdevCache, State.charge]) <;>
     first
       | rfl
       | exact List.Perm.refl _
@@ -82,7 +82,7 @@ theorem tickApply_coreEquiv {s s' : State} (h : coreEquivState s s') (c : Ctx) (
     hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, hevents, hnonces,
     hkeysUsed, hkeysOnce, hwritten, hdirty, hsecret, hbypass, hsince, hrevoked, hshared, hforced, hshapeLab, hdevPending, hdevCache⟩ := h
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
-    (try dsimp only [hshapeLab, hdevPending.1, hdevCache, Step.apply, State.charge]) <;>
+    (try dsimp only [hshapeLab, hdevPending, hdevCache, Step.apply, State.charge]) <;>
     first
       | rfl
       | exact List.Perm.refl _
@@ -186,7 +186,7 @@ theorem outsideStep_congr {decl : Decl} {hw : Hw} {a b : State} (h : coreEquivSt
       · exact Or.inl hio
       · exact Or.inr (fun hm => hnotrev ((List.Perm.mem_iff hrevoked).mpr hm))
   · obtain ⟨h1, c, v, hm⟩ := hout
-    exact ⟨h1, c, v, by rw [← hdevPending.1]; exact hm⟩
+    exact ⟨h1, c, v, by rw [← hdevPending]; exact hm⟩
   · exact hout
 
 /-- Untimed-equal optional steps store the same words. -/
