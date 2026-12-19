@@ -84,13 +84,13 @@ theorem v7_decl_decls : DeclsWellFormed v7 := by
     ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     (fun i hi => by
-      simp only [v7D, List.mem_cons, List.not_mem_nil, or_false, DeclLine.row.injEq] at hi
+      simp only [v7D, List.mem_cons, List.not_mem_nil, or_false, DeclLine.row.injEq, reduceCtorEq, false_or] at hi
       rcases hi with rfl | rfl <;>
         exact ⟨lt_of_lt_of_le (by omega) h512, by decide, fun h => absurd h (by decide),
           by decide⟩)
     ?_
     (fun i j hi hj => by
-      simp only [v7D, List.mem_cons, List.not_mem_nil, or_false, DeclLine.row.injEq] at hi hj
+      simp only [v7D, List.mem_cons, List.not_mem_nil, or_false, DeclLine.row.injEq, reduceCtorEq, false_or] at hi hj
       rcases hi with rfl | rfl <;> rcases hj with rfl | rfl <;>
         exact ⟨fun _ _ => by decide, fun _ _ => by decide⟩)
     ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
