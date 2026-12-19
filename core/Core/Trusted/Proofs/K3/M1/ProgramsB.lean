@@ -58,7 +58,7 @@ theorem pInout_declPrintable : ∀ d ∈ pInoutD, DeclPrintable d := by
   intro d hd
   simp only [pInoutD, m1RowDecls_eq, List.cons_append, List.nil_append, List.mem_cons,
     List.not_mem_nil, or_false] at hd
-  rcases hd with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> exact True.intro
+  (repeat' (rcases ‹_ ∨ _› with rfl | rfl)) <;> exact True.intro
 
 theorem pInout_textOk : ∀ s ∈ pInoutS, StmtTextOk s :=
   inoutBody_textOk pInoutD.length
@@ -119,7 +119,7 @@ theorem pSessA_declPrintable : ∀ d ∈ pSessAD, DeclPrintable d := by
   intro d hd
   simp only [pSessAD, m1RowDecls_eq, List.cons_append, List.nil_append, List.mem_cons,
     List.not_mem_nil, or_false] at hd
-  rcases hd with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> exact True.intro
+  (repeat' (rcases ‹_ ∨ _› with rfl | rfl)) <;> exact True.intro
 
 theorem pSessA_textOk : ∀ s ∈ pSessAS, StmtTextOk s :=
   inoutBody_textOk pSessAD.length
@@ -171,7 +171,7 @@ theorem pSessB_declPrintable : ∀ d ∈ pSessBD, DeclPrintable d := by
   intro d hd
   simp only [pSessBD, m1RowDecls_eq, List.cons_append, List.nil_append, List.mem_cons,
     List.not_mem_nil, or_false] at hd
-  rcases hd with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> exact True.intro
+  (repeat' (rcases ‹_ ∨ _› with rfl | rfl)) <;> exact True.intro
 
 theorem pSessB_textOk : ∀ s ∈ pSessBS, StmtTextOk s :=
   inoutBody_textOk pSessBD.length
@@ -235,7 +235,7 @@ theorem pMem_declPrintable : ∀ d ∈ pMemD, DeclPrintable d := by
   intro d hd
   simp only [pMemD, m1RowDecls_eq, List.cons_append, List.nil_append, List.mem_cons,
     List.not_mem_nil, or_false] at hd
-  rcases hd with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> exact True.intro
+  (repeat' (rcases ‹_ ∨ _› with rfl | rfl)) <;> exact True.intro
 
 theorem pMem_textOk : ∀ s ∈ pMemS, StmtTextOk s := by
   intro s hs
@@ -305,7 +305,7 @@ theorem pSpawnJoin_declPrintable : ∀ d ∈ pSpawnJoinD, DeclPrintable d := by
   intro d hd
   simp only [pSpawnJoinD, m1RowDecls_eq, List.cons_append, List.nil_append, List.mem_cons,
     List.not_mem_nil, or_false] at hd
-  rcases hd with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> exact True.intro
+  (repeat' (rcases ‹_ ∨ _› with rfl | rfl)) <;> exact True.intro
 
 theorem pSpawnJoin_textOk : ∀ s ∈ pSpawnJoinS, StmtTextOk s := by
   intro s hs
@@ -374,7 +374,7 @@ theorem pPreempt_declPrintable : ∀ d ∈ pPreemptD, DeclPrintable d := by
   intro d hd
   simp only [pPreemptD, m1RowDecls_eq, List.cons_append, List.nil_append, List.mem_cons,
     List.not_mem_nil, or_false] at hd
-  rcases hd with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> exact True.intro
+  (repeat' (rcases ‹_ ∨ _› with rfl | rfl)) <;> exact True.intro
 
 theorem pPreempt_textOk : ∀ s ∈ pPreemptS, StmtTextOk s := by
   intro s hs
