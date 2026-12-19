@@ -85,6 +85,7 @@ theorem devCache_mem_revoke {dom : Ctx → Domain} {run : Run} :
               injection hd with hd'
               simp only [Prod.mk.injEq] at hd'
               obtain ⟨rfl, hloc', hgen', hsz'⟩ := hd'
+              rw [hloc'] at hcell
               refine ⟨n, by omega, c', via', cell, Nat.lt_succ_self n, ?_, hloc', hgen', hcell,
                 hgen.trans hgen', hsz', hdmem, hheld,
                 fun f cf hf1 hf2 _ _ => by omega, fun k hk1 hk2 _ _ => by omega⟩
@@ -154,8 +155,8 @@ theorem devCache_mem_revoke {dom : Ctx → Domain} {run : Run} :
           subst hfn
           rw [hgenx] at hcon
           cases hcon
-          simp only [Bool.not_eq_true, decide_eq_false_iff_not] at hne
-          exact hne ⟨rfl, rfl, rfl⟩
+          simp only [Bool.not_eq_true', decide_eq_false_iff_not] at hne
+          exact hne ⟨rfl, by trivial, by trivial⟩
       · intro k hk1 hk2 _ hkcon
         by_cases hk3 : k < n
         · exact hnocr0 k hk1 hk3 (by omega) hkcon
