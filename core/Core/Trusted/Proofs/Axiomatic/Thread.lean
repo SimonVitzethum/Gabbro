@@ -38,9 +38,9 @@ theorem Emits.allocS_erfuellbar :
     0, 0, 0, 0, 0, 0, fun _ => none, false, 0, 0, 0, ?_⟩
   refine Emits.allocS 0 0 0 0 0 0 (fun _ => none) false 0 0 0 ?_ ?_ ?_ ?_ ?_ rfl
   · refine Or.inr ⟨?_, Or.inr ⟨?_, rfl⟩⟩
-    · intro s c0 d' he
+    · intro s c0 d' _shp he
       cases he
-    · intro s c0 d' he
+    · intro s c0 d' _shp he
       cases he
   · show (0 : Nat) < 1
     omega
@@ -82,7 +82,9 @@ theorem Emits.allocFail_zero_erfuellbar :
 /-- The forced exit is inhabited on B too: after a spawn in the execution the victim holds no lock and no ticket. -/
 theorem Emits.preempt_erfuellbar :
     ∃ (x : Execution) (hw : Hw) (dur : Instr → Nat) (c i : Nat) (t : TCtl) (r : Reg),
-      Emits x hw dur c i t (.preempt r) (.preempt c (t.reg r) (x.heldList (t.reg r) i))
+      Emits x hw dur c i t (.preempt r) (.preempt c (t.reg r) (x.heldList (t.reg r) i)
+        (joinLabel (joinLabel ((x.heldList (t.reg r) i).foldl
+          (fun a h => joinLabel a (x.createdLabelAt h i)) 0) (t.lab r)) t.ctlLab))
         (t.put r (distinct (x.heldList (t.reg r) i)).length (joinLabel (1 <<< 64) t.ctlLab)).next := by
   refine ⟨Execution.ofList [.spawn 0 1 0] (fun _ => 0), hwZero, fun _ => 0, 0, 1,
     { TCtl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 }, 0, ?_⟩
@@ -92,12 +94,11 @@ theorem Emits.preempt_erfuellbar :
       subst he0
       have e0 : (Execution.ofList [Ev.spawn 0 1 0] (fun _ => 0)).event 0 =
           some (.spawn 0 1 0) := rfl
-      rcases hEnd with h | h
+      rcases hEnd with ⟨_shp, h⟩ | ⟨c0, hs, _shp, h⟩
       · rw [e0] at h
         cases h
-      · obtain ⟨c0, hs, hsp⟩ := h
-        rw [e0] at hsp
-        cases hsp)
+      · rw [e0] at h
+        cases h)
     ⟨fun l rk hl => ?_, fun l => rfl⟩
   change (none : Option (Ctx × Nat)) = some (1, rk) at hl
   cases hl
@@ -123,9 +124,9 @@ theorem Emits.allocP_erfuellbar :
     { TCtl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 },
     0, 0, 0, 0, 0, 0, 0, 0, Emits.allocP 0 0 0 0 0 0 0 0 ?_ ?_ ?_ ?_ ?_ rfl, ?_⟩
   · refine Or.inr ⟨?_, Or.inr ⟨?_, rfl⟩⟩
-    · intro s c0 d' he
+    · intro s c0 d' _shp he
       cases he
-    · intro s c0 d' he
+    · intro s c0 d' _shp he
       cases he
   · show (0 : Nat) < 1
     omega
