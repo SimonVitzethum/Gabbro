@@ -138,7 +138,8 @@ theorem cstep_inout_act {M : CodeModel} {txt : String} {base : Nat}
       change (base + 2) ≤ ((u.ctl 0).atJoin (M.code txt)).pc + 1 at hle
       exact absurd hle (by omega)
     · exact htakenLe
-    · exact fun m hm => hmsgMem m (by rw [← hmsgA 1]; exact hm)
+    · trace_state
+      exact fun m hm => hmsgMem m (by rw [← hmsgA 1]; exact hm)
     · intro hbad
       change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 4 ∨
           ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 5 at hbad
