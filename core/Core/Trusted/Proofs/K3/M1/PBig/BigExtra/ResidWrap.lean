@@ -240,9 +240,7 @@ theorem pBig_wrap_converges {M : CodeModel} (hM : M.elaborate = elaborateText)
         some (.alloc c base size label kind pu d lay ex shp) := by
       have h1 : (((emitted CEv.emit es).drop (i + 1)).take (j - (i + 1)))[t]? =
           ((emitted CEv.emit es).drop (i + 1))[t]? :=
-        getElem?_take_of_ltR (by
-          simp only [List.length_take, List.length_drop] at ht ⊢
-          omega)
+        getElem?_take_of_ltR (by omega)
       rw [h1] at ht'
       have h2 : ((emitted CEv.emit es).drop (i + 1))[t]? =
           (emitted CEv.emit es)[i + 1 + t]? := by
@@ -403,7 +401,7 @@ theorem pBig_wrap_converges {M : CodeModel} (hM : M.elaborate = elaborateText)
         rw [h2]
         simp only [hkcdef, List.append_assoc]
         rw [List.getElem?_append_right (by omega), List.getElem?_append_right (by omega)]
-        simp only [Nat.add_sub_cancel_left, Nat.sub_self, List.getElem?_cons_zero]
+        simp only [Nat.add_sub_cancel_left, Nat.sub_self, List.cons_append, List.getElem?_cons_zero]
       have hkcgt : i < kc := by
         by_contra hle
         push_neg at hle
@@ -436,7 +434,7 @@ theorem pBig_wrap_converges {M : CodeModel} (hM : M.elaborate = elaborateText)
         rw [h2]
         simp only [hkcdef, List.append_assoc]
         rw [List.getElem?_append_right (by omega), List.getElem?_append_right (by omega)]
-        simp only [Nat.add_sub_cancel_left, Nat.sub_self, CEv.emit, Option.toList_some, List.getElem?_cons_zero]
+        simp only [Nat.add_sub_cancel_left, Nat.sub_self, List.cons_append, CEv.emit, Option.toList_some, List.getElem?_cons_zero]
       have hkcgt : i < kc := by
         by_contra hle
         push_neg at hle
@@ -458,7 +456,7 @@ theorem pBig_wrap_converges {M : CodeModel} (hM : M.elaborate = elaborateText)
       have hsegEq := hsegStep kc (.free 0 cap d shp) hkstep hkcgt hkclt
       rcases hfree0 (kc - (i + 1)) (by
         rw [List.length_take, List.length_drop]
-        omega) 0 cap d shp hsegEq with h | h
+        omega) 0 cap d shp with h | h
       · exact h hsegEq
       · exact h hloc2
     · omega
