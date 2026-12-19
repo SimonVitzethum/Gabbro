@@ -149,62 +149,67 @@ theorem termAdv_withDraw_act {hw : Hw} {u0 : CSys} {h : List Choice} {d : Nat}
 /-- Every state reached under the acting adversary at `p_term` keeps the
     invariant. -/
 theorem termInv_of_reached_termAdv {M : CodeModel} (hE : M.elaborate = elaborateText)
-    {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false) {h : List Choice}
-    (hr : ReachedF true (M.decl p_term) (M.init p_term) (termAdv hw (M.init p_term)) h) :
+    {hw : Hw} {fresh : Bool} (hf : hw.faults = false) (hc : hw.cpuFaults = false) {h : List Choice}
+    (hr : ReachedF fresh (M.decl p_term) (M.init p_term) (termAdv hw (M.init p_term)) h) :
     TermInv (lastState (M.init p_term) h) := by
   induction hr with
   | nil =>
     simp only [lastState, List.getLast?_nil, Option.map_none, Option.getD_none]
     exact termInv_init hE
   | @step h0 d hd hr ih =>
-    cases hrnd : randomDraw (M.decl p_term) (termAdv hw (M.init p_term) h0).1 with
-    | none =>
-      simp only [CodeModel.decl, rndF, hrnd, Option.map_none]
-      have hlast : lastState (M.init p_term) (h0 ++ [termAdv hw (M.init p_term) h0]) =
-          (termAdv hw (M.init p_term) h0).2 := by
-        simp only [lastState, List.getLast?_append, List.getLast?_singleton, Option.some_or,
-          Option.map_some, Option.getD_some]
-      by_cases hcond : (lastState (M.init p_term) h0).ref.started 0 = true ∧
-          (lastState (M.init p_term) h0).ref.ended 0 = false
-      · rw [hlast, termAdv_act hcond]
-        exact (term_actChoice_step hf hc ih hcond.2).2
-      · rw [hlast, termAdv_wait hcond]
-        exact ih
-    | some x =>
-      have hnone : randomDraw (M.decl p_term) (termAdv hw (M.init p_term) h0).1 = none :=
-        termAdv_randomDraw_none
-      rw [hnone] at hrnd
-      cases hrnd
+    have hdf : rndF fresh (M.decl p_term) (termAdv hw (M.init p_term) h0).1 = none := by
+      cases fresh with
+      | false => rfl
+      | true =>
+        simp only [Gabbro.Core.Goal.M1.ProbFresh.rndF_true, termAdv_randomDraw_none,
+          Option.map_none]
+    simp only [hdf]
+    have hlast : lastState (M.init p_term) (h0 ++ [termAdv hw (M.init p_term) h0]) =
+        (termAdv hw (M.init p_term) h0).2 := by
+      simp only [lastState, List.getLast?_append, List.getLast?_singleton, Option.some_or,
+        Option.map_some, Option.getD_some]
+    by_cases hcond : (lastState (M.init p_term) h0).ref.started 0 = true ∧
+        (lastState (M.init p_term) h0).ref.ended 0 = false
+    · rw [hlast, termAdv_act hcond]
+      exact (term_actChoice_step hf hc ih hcond.2).2
+    · rw [hlast, termAdv_wait hcond]
+      exact ih
 
 /-- The acting adversary at `p_term` is valid. -/
 theorem termAdv_valid {M : CodeModel} (hE : M.elaborate = elaborateText)
-    {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false) :
-    Adversary.ValidF true (M.code p_term) (M.decl p_term) hw (M.init p_term)
+    {hw : Hw} {fresh : Bool} (hf : hw.faults = false) (hc : hw.cpuFaults = false) :
+    Adversary.ValidF fresh (M.code p_term) (M.decl p_term) hw (M.init p_term)
       (termAdv hw (M.init p_term)) := by
   intro h d hr hd
   rw [term_code_eq hE]
   have hinv := termInv_of_reached_termAdv hE hf hc hr
   by_cases hcond : (lastState (M.init p_term) h).ref.started 0 = true ∧
       (lastState (M.init p_term) h).ref.ended 0 = false
-  · have hwd : withDraw (M.decl p_term) (lastState (M.init p_term) h)
+  · have hwd : withDrawF fresh (M.decl p_term) (lastState (M.init p_term) h)
         (termAdv hw (M.init p_term) h) d =
-        actChoice (elaborateText p_term) hw (lastState (M.init p_term) h) 0 :=
-      termAdv_withDraw_act hcond
+        actChoice (elaborateText p_term) hw (lastState (M.init p_term) h) 0 := by
+      cases fresh with
+      | false => exact termAdv_act hcond
+      | true =>
+        rw [Gabbro.Core.Goal.M1.ProbFresh.withDrawF_true]
+        exact termAdv_withDraw_act hcond
     refine Or.inl ?_
-    rw [Gabbro.Core.Goal.M1.ProbFresh.withDrawF_true, hwd]
+    rw [hwd]
     exact (term_actChoice_step hf hc hinv hcond.2).1
   · have hAdv := termAdv_wait (hw := hw) hcond
-    have hwd : withDraw (M.decl p_term) (lastState (M.init p_term) h)
+    have hwd : withDrawF fresh (M.decl p_term) (lastState (M.init p_term) h)
         (termAdv hw (M.init p_term) h) d =
         (none, lastState (M.init p_term) h) := by
-      simp only [Gabbro.Core.Goal.M1.ProbFresh.withDrawF_true, withDraw, hAdv]
-      rfl
-    refine Or.inr ⟨?_, ?_⟩ <;> rw [Gabbro.Core.Goal.M1.ProbFresh.withDrawF_true, hwd]
+      cases fresh with
+      | false => exact termAdv_wait hcond
+      | true =>
+        simp only [Gabbro.Core.Goal.M1.ProbFresh.withDrawF_true, withDraw, hAdv]
+    refine Or.inr ⟨?_, ?_⟩ <;> rw [hwd]
 
 /-- The acting adversary at `p_term` draws no random answer, so it answers
     every ask at most once. -/
-theorem termAdv_once {M : CodeModel} {hw : Hw} :
-    Adversary.OncePerAskF true (M.decl p_term) (M.init p_term) (termAdv hw (M.init p_term)) := by
+theorem termAdv_once {M : CodeModel} {hw : Hw} {fresh : Bool} :
+    Adversary.OncePerAskF fresh (M.decl p_term) (M.init p_term) (termAdv hw (M.init p_term)) := by
   intro h c m ws hr hrnd
   have hnone := termAdv_randomDraw_none (hw := hw) (u0 := M.init p_term) (h := h)
   have hrnd2 : randomDraw (Decl.ofText p_term) (termAdv hw (M.init p_term) h).1 =
@@ -214,10 +219,10 @@ theorem termAdv_once {M : CodeModel} {hw : Hw} :
 
 /-- The first acting choice of the acting adversary at `p_term`, its reached
     one-step history, and the acting count and expectation of that history. -/
-theorem termAdv_first {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw} :
+theorem termAdv_first {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw} {fresh : Bool} :
     termAdv hw (M.init p_term) [] =
         actChoice (elaborateText p_term) hw (M.init p_term) 0 ∧
-    ReachedF true (M.decl p_term) (M.init p_term) (termAdv hw (M.init p_term))
+    ReachedF fresh (M.decl p_term) (M.init p_term) (termAdv hw (M.init p_term))
       [termAdv hw (M.init p_term) []] ∧
     actsCount 0 (beforeHw [termAdv hw (M.init p_term) []]) = 1 := by
   have hinv0 := termInv_init hE
@@ -269,29 +274,22 @@ theorem termAdv_first {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : H
       ([] ++ [actChoice (elaborateText p_term) hw (M.init p_term) 0]) from rfl,
       actsCount_append, hch1]
     rfl
-  have hreach : ReachedF true (M.decl p_term) (M.init p_term) (termAdv hw (M.init p_term))
+  have hreach : ReachedF fresh (M.decl p_term) (M.init p_term) (termAdv hw (M.init p_term))
       [termAdv hw (M.init p_term) []] := by
-    have hd0 : Drawable ((randomDraw (M.decl p_term) (termAdv hw (M.init p_term) []).1).map
-        (fun r => r.2.2)) 0 := by
+    have hdf : rndF fresh (M.decl p_term) (termAdv hw (M.init p_term) []).1 = none := by
+      cases fresh with
+      | false => rfl
+      | true =>
+        simp only [Gabbro.Core.Goal.M1.ProbFresh.rndF_true, termAdv_randomDraw_none,
+          Option.map_none]
+    have hd0 : Drawable (rndF fresh (M.decl p_term) (termAdv hw (M.init p_term) []).1) 0 := by
       intro ws hw'
-      have hnone := termAdv_randomDraw_none (hw := hw) (u0 := M.init p_term)
-        (h := ([] : List Choice))
-      have hrnd2 : randomDraw (Decl.ofText p_term) (termAdv hw (M.init p_term) []).1 =
-          (randomDraw (M.decl p_term) (termAdv hw (M.init p_term) []).1) := rfl
-      rw [← hrnd2, hnone] at hw'
-      simp only [Option.map_none] at hw'
+      rw [hdf] at hw'
       cases hw'
-    have hr0 : ReachedF true (M.decl p_term) (M.init p_term) (termAdv hw (M.init p_term)) [] :=
+    have hr0 : ReachedF fresh (M.decl p_term) (M.init p_term) (termAdv hw (M.init p_term)) [] :=
       ReachedG.nil
     have hst := ReachedG.step 0 hd0 hr0
-    have hrnd : ((randomDraw (M.decl p_term) (termAdv hw (M.init p_term) []).1).map
-        (fun r => r.2.2)) = none := by
-      have hnone := termAdv_randomDraw_none (hw := hw) (u0 := M.init p_term)
-        (h := ([] : List Choice))
-      have hrnd2 : randomDraw (Decl.ofText p_term) (termAdv hw (M.init p_term) []).1 =
-          (randomDraw (M.decl p_term) (termAdv hw (M.init p_term) []).1) := rfl
-      simp only [← hrnd2, hnone, Option.map_none]
-    simp only [List.nil_append, hrnd] at hst
+    simp only [List.nil_append, hdf] at hst
     exact hst
   refine ⟨hAdv0, hreach, ?_⟩
   rw [hAdv0, hseg1]
@@ -302,10 +300,10 @@ theorem k3m1_nv360 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts p_term) {hw : Hw} (hrows : M.rowsHold p_term hw) :
     ∃ p h c, ∃ A : Adversary, M.accepts p ∧ M.rowsHold p h ∧
       (M.decl p).terminates c = true ∧
-      A.ValidF true (M.code p) (M.decl p) h (M.init p) ∧
-      A.OncePerAskF true (M.decl p) (M.init p) ∧
-      ∃ hs, ReachedF true (M.decl p) (M.init p) A hs ∧ 0 < actsCount c (beforeHw hs) ∧
-      (∀ ε : ℚ, 0 < ε → ∃ n, ∀ k, probOf (M.decl p) (M.init p) A
+      A.ValidF h.freshRandom (M.code p) (M.decl p) h (M.init p) ∧
+      A.OncePerAskF h.freshRandom (M.decl p) (M.init p) ∧
+      ∃ hs, ReachedF h.freshRandom (M.decl p) (M.init p) A hs ∧ 0 < actsCount c (beforeHw hs) ∧
+      (∀ ε : ℚ, 0 < ε → ∃ n, ∀ k, probOfF h.freshRandom (M.decl p) (M.init p) A
         (fun hh => StepsWithoutEnd (M.code p) (M.decl p) h (M.init p) c n (beforeHw hh))
         k ≤ ε) := by
   obtain ⟨hf, hc⟩ := term_rowsHold_faultfree hE hrows
@@ -322,19 +320,19 @@ theorem k3m1_nv360 {M : CodeModel} (hE : M.elaborate = elaborateText)
   · intro ε hε
     obtain ⟨n, hn⟩ := (hG.2 _ (termAdv_valid hE hf hc) (fun _ => termAdv_once)).2.1
       0 pTerm_decl.1 ε hε
-    exact ⟨n, fun k => by simpa only [hw17, Gabbro.Core.Goal.M1.ProbFresh.probOfF_true] using hn k⟩
+    exact ⟨n, hn⟩
 
 /-- NV:365 for `p_term` over A. -/
 theorem k3m1_nv365 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts p_term) {hw : Hw} (hrows : M.rowsHold p_term hw) :
     ∃ p h c b, ∃ A : Adversary, M.accepts p ∧ M.rowsHold p h ∧
       (M.decl p).expected c = some b ∧
-      A.ValidF true (M.code p) (M.decl p) h (M.init p) ∧
-      A.OncePerAskF true (M.decl p) (M.init p) ∧
-      ∃ hs, ReachedF true (M.decl p) (M.init p) A hs ∧ 0 < actsCount c (beforeHw hs) ∧
-      ∃ k, 0 < expOf (M.decl p) (M.init p) A
+      A.ValidF h.freshRandom (M.code p) (M.decl p) h (M.init p) ∧
+      A.OncePerAskF h.freshRandom (M.decl p) (M.init p) ∧
+      ∃ hs, ReachedF h.freshRandom (M.decl p) (M.init p) A hs ∧ 0 < actsCount c (beforeHw hs) ∧
+      ∃ k, 0 < expOfF h.freshRandom (M.decl p) (M.init p) A
           (fun hh => (actsCount c (beforeHw hh) : ℚ)) k [] ∧
-        expOf (M.decl p) (M.init p) A (fun hh => (actsCount c (beforeHw hh) : ℚ)) k [] ≤
+        expOfF h.freshRandom (M.decl p) (M.init p) A (fun hh => (actsCount c (beforeHw hh) : ℚ)) k [] ≤
           b := by
   obtain ⟨hf, hc⟩ := term_rowsHold_faultfree hE hrows
   have hw17 : hw.freshRandom = true := hrows.1 17 (by
@@ -343,8 +341,9 @@ theorem k3m1_nv365 {M : CodeModel} (hE : M.elaborate = elaborateText)
       (List.mem_cons_of_mem _ List.mem_cons_self)))
   have hG := k3m1_term_probGuarantees hE hrows 0
   have hfirst := termAdv_first hE (hw := hw)
-  have hexp : expOf (M.decl p_term) (M.init p_term) (termAdv hw (M.init p_term))
+  have hexp : expOfF hw.freshRandom (M.decl p_term) (M.init p_term) (termAdv hw (M.init p_term))
       (fun hh => (actsCount 0 (beforeHw hh) : ℚ)) 1 [] = 1 := by
+    rw [hw17, Gabbro.Core.Goal.M1.ProbFresh.expOfF_true]
     have hrnd : ((randomDraw (M.decl p_term) (termAdv hw (M.init p_term) []).1).map
         (fun r => r.2.2)) = none := by
       have hnone := termAdv_randomDraw_none (hw := hw) (u0 := M.init p_term)
@@ -362,6 +361,6 @@ theorem k3m1_nv365 {M : CodeModel} (hE : M.elaborate = elaborateText)
     norm_num
   · have hh := (hG.2 _ (termAdv_valid hE hf hc) (fun _ => termAdv_once)).2.2.1 0 1000
       pTerm_decl.2.1 1
-    rwa [hw17, Gabbro.Core.Goal.M1.ProbFresh.expOfF_true] at hh
+    exact hh
 
 end Gabbro.Core.Goal.M1
