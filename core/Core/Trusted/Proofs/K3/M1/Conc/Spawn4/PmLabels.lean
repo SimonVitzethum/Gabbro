@@ -36,11 +36,11 @@ def pmSpawnLabel : CEv × Bool :=
 
 /-- The label of context `0`'s preempt of context `2` at `p_preempt`. -/
 def pmPreemptLabel : CEv × Bool :=
-  (.act 0 (some (.preempt 0 2 shp)) true 0 0 0 false, false)
+  (.act 0 (some (.preempt 0 2 0)) true 0 0 0 false, false)
 
 /-- The label of context `0`'s stop at `p_preempt`. -/
 def pmEnd0Label : CEv × Bool :=
-  (.act 0 (some (.endCtx 0 shp)) true 0 0 0 false, false)
+  (.act 0 (some (.endCtx 0 0)) true 0 0 0 false, false)
 
 /-- The label of context `2`'s jump at `p_preempt`. -/
 def pmJump2Label : CEv × Bool := (.act 2 none false 0 0 0 false, false)

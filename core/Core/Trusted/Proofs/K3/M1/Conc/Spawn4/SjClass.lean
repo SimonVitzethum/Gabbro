@@ -341,16 +341,20 @@ theorem implStep_sj_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
         have hvpc0 : ((upd u.ctl 1 ((u.ctl 1).atJoin (elaborateText p_spawnjoin))) 0).pc =
             (u.ctl 0).pc := by
           simp only [upd, show ¬ ((0 : Ctx) = 1) from Nat.zero_ne_one, ↓reduceIte]
-        have hbook1 : CtlBook (u.ctl 1) :=
-          ⟨fun r => (hctlInv 1 r).2.1, fun r => (hctlInv 1 r).2.2.2.2.2.1,
-            fun r => (hctlInv 1 r).2.2.2.2.2.2.1, fun r => (hctlInv 1 r).2.2.1,
-            by intro e he; rw [(hctlInv 1 0).2.2.2.2.2.2.2.2] at he; cases he,
-            fun r _ => (hctlInv 1 r).2.2.2.2.1,
-            by intro m hm; rw [(hctlInv 1 1).2.2.2.2.1] at hm; cases hm⟩
+        have hbook1 : Gabbro.Core.Goal.M1.Ac.CtlBook (u.ctl 1) := by
+          refine ⟨fun r => (hctlInv 1 r).2.1, fun r => (hctlInv 1 r).2.2.2.2.2.1,
+            fun r => (hctlInv 1 r).2.2.2.2.2.2.1, fun r => (hctlInv 1 r).2.2.1, ?_,
+            fun r _ => (hctlInv 1 r).2.2.2.2.1, ?_⟩
+          · intro e he
+            rw [(hctlInv 1 0).2.2.2.2.2.2.2.2] at he
+            cases he
+          · intro m hm
+            rw [(hctlInv 1 1).2.2.2.2.1] at hm
+            cases hm
         have hlab : l = some sjEndLabel := by
           rw [hl]
           simp only [Option.map_some, CEv.untimed, Option.map_some, Step.untimed,
-            sjEndLabel, readsOthers, ctlLab_atJoin_zero hbook1]
+            sjEndLabel, readsOthers, Gabbro.Core.Goal.M1.Ac.ctlLab_atJoin_zero hbook1]
           simp only [visibleTo, Instr.readsArrival]
         apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inl
         exact ⟨hlab, hstarted, hended, hvpc0, hvpc1⟩
