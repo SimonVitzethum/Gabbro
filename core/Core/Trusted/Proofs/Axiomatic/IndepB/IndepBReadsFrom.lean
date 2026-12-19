@@ -110,7 +110,7 @@ theorem xRf_noEndsLoses : (∀ f base gen, ¬ xRf.Ends f base gen) ∧
       rcases xRf_mem_cases (xRf_mem_of heq) with h | h <;> cases h
   · intro c h l hL
     simp only [Execution.Loses] at hL
-    rcases hL with ⟨d, a, _, heq⟩ | ⟨d, _, heq⟩ | heq | heq | heq | heq | heq | ⟨_, _, heq⟩ | ⟨d, heq⟩ <;>
+    rcases hL with ⟨d, a, _, heq⟩ | ⟨d, _, heq⟩ | heq | heq | heq | heq | heq | heq | ⟨_, _, heq⟩ | ⟨d, heq⟩ <;>
       rcases xRf_mem_cases (xRf_mem_of heq) with h | h <;> cases h
 
 /-- The reads-from run is spatially safe. -/
@@ -126,7 +126,7 @@ theorem xRf_spatial : Spatial xRf := by
       cases hw
     · show (0 : Nat) < 2 ^ 64
       omega
-    · exact ⟨0, 1, 0, 0, .data, 0, ⟨0, 0, _, _, rfl⟩, le_rfl, (by show (0:ℕ) < 1; omega), (by omega), (by show (0 : Nat) + 1 ≤ 2 ^ 64; omega), fun _ h => by cases h⟩
+    · exact ⟨0, 1, 0, 0, .data, 0, Or.inl ⟨0, 0, _, _, rfl⟩, le_rfl, (by show (0:ℕ) < 1; omega), (by omega), (by show (0 : Nat) + 1 ≤ 2 ^ 64; omega), fun _ h => by cases h⟩
 
 /-- Spatial safety of accesses with the creation bound is satisfiable. -/
 theorem spatialAccess_erfuellbar : ∃ x : Execution, SpatialAccess x :=
@@ -151,7 +151,7 @@ theorem xRf_temporal : Temporal xRf := by
       refine ⟨?_, ?_⟩
       · exact ⟨0, Hb.po xRf_po01, Or.inl ⟨1, 0, 0, .data, 0, 0, _, _, rfl, rfl⟩,
           fun l _ _ => xRf_noEndsLoses.2 _ _ _⟩
-      · exact ⟨0, 1, 0, 0, .data, 0, ⟨0, 0, _, _, rfl⟩, Hb.po xRf_po01, noCrashBetween_ofList rfl,
+      · exact ⟨0, 1, 0, 0, .data, 0, Or.inl ⟨0, 0, _, _, rfl⟩, Hb.po xRf_po01, noCrashBetween_ofList rfl,
           fun f hf => (xRf_noEndsLoses.1 f 0 0 hf).elim⟩
   · intro i c key dest hev
     rcases xRf_cases i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
@@ -330,8 +330,12 @@ theorem xRf_crypto : CryptoHygiene xRf := by
 theorem xRf_viol : ¬ ReadsFromReal xRf := by
   intro h
   rcases h 1 hRf eRf none 0 0 rfl rfl with ⟨_, _, _, _, h0, _⟩ | ⟨_, _, _, hv⟩ | ⟨_, hf, _⟩ |
-    ⟨_l', _w, _hh, _ee, he1, -, -, -, -, -, -, -, -⟩
+    ⟨_l', _w, _hh, _ee, he1, -, -, -, -, -, -, -, -⟩ |
+    ⟨_, _, _, _, _, _, _, _, _, _, _, _, hev, -, -, -, -, -⟩
   rotate_right
+  · have h0' : xRf.event 0 = some (.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0) := rfl
+    rw [h0'] at hev
+    cases hev
   · have h0' : xRf.event 0 = some (.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0) := rfl
     rw [h0'] at he1
     cases he1
