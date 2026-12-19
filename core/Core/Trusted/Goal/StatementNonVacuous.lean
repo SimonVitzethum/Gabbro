@@ -260,6 +260,15 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
           false, false, false⟩).length →
     ∃ p os hw, ¬ M.accepts p ∧ WellFormedText p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧
       ¬ (sImageList (M.simage p) os hw).getD j True) ∧
+  -- The free-start A leg is not vacuous: some accepted program keeps every canonical leg from the
+  -- empty start and breaks the free-start leg from a catalogue-conformant start (entry registers
+  -- at the top label), so replacing that leg by `True` falsifies this conjunct.
+  (∃ p h s ctl, M.accepts p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.cpuFaults = false ∧
+    AdmissibleStart s ∧ s.dom = M.initDom p ∧ s.durRegion = durableOfText p ∧
+    AdmissibleCtl (M.code p) ctl ∧
+    (∀ {es u}, ReachesBy (M.step p h) (M.init p) es u → M.AGuarantees p h es) ∧
+    ∃ es u, ReachesBy (M.step p h) ⟨s, ctl, fun _ => 0, []⟩ es u ∧
+      ¬ M.AGuaranteesFrom p h s es) ∧
   -- The visible-row conjuncts of `GabbroGoal` are not vacuous: a text without row 7 is refused, a text
   -- with a declared random question but without row 17 is refused, and a replaying source (a hardware
   -- choice without row 17) breaks a probabilistic leg of a program that declares random weights.
