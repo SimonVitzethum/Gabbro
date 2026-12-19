@@ -66,8 +66,8 @@ theorem outsideCleared_of {hw : Hw} (h : grantsRun evs = true) (hs : sharesRun e
       rw [show evs[k]? = some .crash from hk] at hc
       cases hc
   · have hc := hend e he
-    rcases hee with ⟨shp2, hee⟩ | ⟨c₀, hs, shp2, hee⟩
-    · have hee' : evs[e]? = some (.endCtx d shp2) := hee
+    rcases hee with hee | ⟨c₀, hs, shp2, hee⟩
+    · have hee' : evs[e]? = some (.endCtx d _shp) := hee
       rw [hee'] at hc
       exact absurd rfl hc
     · have hee' : evs[e]? = some (.preempt c₀ d hs shp2) := hee
@@ -91,8 +91,8 @@ theorem outsideCleared_of {hw : Hw} (h : grantsRun evs = true) (hs : sharesRun e
       rw [show evs[k]? = some .crash from hk] at hc
       cases hc
   · have hc := hend e he
-    rcases hee with ⟨shp2, hee⟩ | ⟨c₀, hsx, shp2, hee⟩
-    · have hee' : evs[e]? = some (.endCtx d shp2) := hee
+    rcases hee with hee | ⟨c₀, hsx, shp2, hee⟩
+    · have hee' : evs[e]? = some (.endCtx d _shp) := hee
       rw [hee'] at hc
       exact absurd rfl hc
     · have hee' : evs[e]? = some (.preempt c₀ d hsx shp2) := hee
