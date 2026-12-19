@@ -143,7 +143,7 @@ theorem xEr_temporal : Temporal xEr := by
     · exact (hu : False).elim
     · exact (hu : False).elim
     · obtain ⟨rfl, rfl⟩ := hu
-      exact ⟨⟨2, xEr_hb23, Or.inr (Or.inr (Or.inr (Or.inl ⟨1, 0, rfl⟩))), fun l h1 h2 _ => by
+      exact ⟨⟨2, xEr_hb23, Or.inr (Or.inr (Or.inr (Or.inl ⟨0, 0, rfl⟩))), fun l h1 h2 _ => by
         have := xEr_hb _ _ h1
         have := xEr_hb _ _ h2
         omega⟩, xEr_live 3 (Hb.trans xEr_hb12 xEr_hb23)⟩
@@ -253,8 +253,8 @@ theorem xEr_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} : ∀ j, j < guarantee
       fun i c key dest hi => ?_, fun i c a b dur fa fb hi => ?_,
       fun i c key dest j h e a d hi => ?_, fun i c key dest j c' a b dur fa fb hi => ?_,
       fun i c key dest j c' hh hi => ?_⟩
-    · obtain ⟨_, _, _, _, hn⟩ := hc
-      rcases xEr_cases n _ hn with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;>
+    · rcases hc with ⟨c, dur, _, _, hn⟩ | ⟨c, dur, _, _, _, hn⟩ <;>
+        rcases xEr_cases n _ hn with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;>
         first | (simp only [Ev.alloc.injEq, reduceCtorEq, and_false, false_and] at heq) | cases heq
     all_goals rcases xEr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · show Erasure xEr o
