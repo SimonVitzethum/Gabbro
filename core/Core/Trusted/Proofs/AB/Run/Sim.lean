@@ -89,7 +89,7 @@ theorem simInv_other3 {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run}
 /-- A fault of a register of context `c` at its address: the context in B changes the same register at the
     glitch event the reading records. -/
 theorem simInv_glitch {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run} {c : Ctx} {τ : Nat} {u u' : CSys}
-    {r : Reg} {v : Nat} {cap : Cap} (hcf : hw.cpuFaults = true) (href : u'.ref = u.ref)
+    {r : Reg} {v : Nat} {cap : Cap} (hcf : hw.cpuFaults = true ∨ hw.stableHw = false) (href : u'.ref = u.ref)
     (hctl : u'.ctl c = { (u.ctl c).set r v ((u.ctl c).lab r) with cap := upd (u.ctl c).cap r cap })
     (hnend : u.ref.ended c = false) (hτ : τ < (readX dom dR run).size)
     (hev : (readX dom dR run).event τ = some (.glitch c (u.ctl c).pc r v (toHandle cap)))
@@ -155,8 +155,24 @@ theorem simInv_crash {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
   · exact Or.inl ⟨_, Upto.crash hup hτ hev, rfl, Or.inl ⟨hend, by rw [hctl]; exact ctlRel_init _ code c _⟩⟩
   · obtain ⟨L, hL, hLp⟩ := stopped_split hdom hS.rest
     have htouch : (readX dom dR run).event (τs + 1 + 1) = _ := hS.touch
-    exact Or.inl ⟨_, Upto.restart dm hup hS.own hS.ins hS.dom (by omega) hS.endc hS.tick htouch hL hLp hτ hev, rfl,
+    exact Or.inl ⟨_, Upto.restart dm hup hS.own hS.ins hS.dom (by omega) hS.endc hS.tick htouch hL hLp hτ (Or.inl hev), rfl,
       Or.inl ⟨hend, by rw [hctl]; exact ctlRel_init _ code c _⟩⟩
+
+theorem simInv_resetDev {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run} {c : Ctx} {τ : Nat}
+    {u u' : CSys} (hdom : ∀ i, ((readX dom dR run).event i).isSome = true ↔ i < (readX dom dR run).size)
+    (hτ : τ < (readX dom dR run).size) (hev : (readX dom dR run).event τ = some (.resetDev c))
+    (hctl : u'.ctl c = Ctl.init code c) (hend : u'.ref.ended c = u.ref.ended c)
+    (h : SimInv code hw dom dR run c τ u) :
+    SimInv code hw dom dR run c (τ + 1) u' := by
+  rcases h with ⟨t, hup, hown, ⟨he, _⟩ | hdone | hpre⟩ | ⟨he, τs, t, dm, hlt, hup, hS⟩
+  · exact Or.inl ⟨_, Upto.resetDev hup hτ hev, rfl, Or.inl ⟨by rw [hend]; exact he, by rw [hctl]; exact ctlRel_init _ code c _⟩⟩
+  · rw [evsFrom_mine (c := c) hτ hev rfl rfl] at hdone
+    cases hdone
+  · exact Or.inl ⟨_, Upto.resetDev hup hτ hev, rfl, Or.inr (Or.inr (by rw [hend]; exact hpre))⟩
+  · obtain ⟨L, hL, hLp⟩ := stopped_split hdom hS.rest
+    have htouch : (readX dom dR run).event (τs + 1 + 1) = _ := hS.touch
+    exact Or.inl ⟨_, Upto.restart dm hup hS.own hS.ins hS.dom (by omega) hS.endc hS.tick htouch hL hLp hτ (Or.inr hev), rfl,
+      Or.inr (Or.inr (by rw [hend]; exact he))⟩
 
 theorem readX_size (dom : Ctx → Domain) (run : Run) : (readX dom dR run).size = run.length := by
   show (readRun (State.empty dom dR) [] run).length = run.length

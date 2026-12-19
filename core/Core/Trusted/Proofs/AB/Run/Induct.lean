@@ -147,6 +147,13 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
           rw [he] at he'
           rw [← Option.some.inj he']
           exact not_mine hoc rfl
+        | allocFresh o base size label kind purpose dur layout exec shp content =>
+          have hout := ho.1
+          have hoc : o ≠ c := fun h => by rw [h, hc] at hout; cases hout
+          refine simInv_other (fun e' he' => ?_) rfl rfl hinv
+          rw [he] at he'
+          rw [← Option.some.inj he']
+          exact not_mine hoc rfl
         | grant o d cap a =>
           have hout := ho.1
           have hoc : o ≠ c := fun h => by rw [h, hc] at hout; cases hout
@@ -210,6 +217,15 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
           rw [he] at he'
           rw [← Option.some.inj he']
           exact not_mine hoc rfl
+        | resetDev d =>
+          by_cases hd : d = c
+          · subst hd
+            have hτs : τ < (readX dom dR run).size := by rw [readX_size]; exact hτl
+            exact simInv_resetDev (u := u) hR.wf.domain hτs he rfl rfl hinv
+          · refine simInv_other (fun e' he' => ?_) rfl rfl hinv
+            rw [he] at he'
+            rw [← Option.some.inj he']
+            exact not_mine hd rfl
         | _ => exact (ho : False).elim
     | @spec c' pc n w ds sc _ hout hst' hend' hfc hbound htr =>
       obtain ⟨hτl, hrun, hdrop'⟩ := drop_cons (hdrop : run.drop τ = .spec c' pc n _ w sc ds :: emitted CEv.emit es)
@@ -237,7 +253,7 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
         exact not_mine_hw rfl rfl
     | @clockJump c d _ =>
       obtain ⟨hτl, hrun, hdrop'⟩ := drop_cons (hdrop : run.drop τ = .clockJump c d :: emitted CEv.emit es)
-      refine ih (τ + 1) hτl hdrop' ?_ ?_ (timeInv_clockJump hτl hrun rfl rfl htime)
+      refine ih (τ + 1) hτl hdrop' ?_ ?_ (timeInv_clockJump (u := u) (u' := ⟨u.ref, u.ctl, u.uarch, u.timeline ++ [(c, u.ref.dom c, d)]⟩) hτl hrun rfl rfl htime)
       · show u.ref = _
         rw [after_succ _ run hτl, hrun, hu]
         rfl

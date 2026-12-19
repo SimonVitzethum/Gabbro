@@ -463,6 +463,10 @@ inductive Thread (x : Execution) (code : Code) (hw : Hw) (c : Ctx) : TCtl → Li
       t.owed = none → code.instr t.pc = some .stop → x.DomainAt c i dm → StopTail x hw c dm t evs →
       Thread x code hw c (TCtl.init code c) rest →
       Thread x code hw c t ((i, .endCtx c) :: (evs ++ (k, .crash) :: rest))
+  | stopResetDev {t : TCtl} {i k : Nat} {evs rest : List (Nat × Ev)} (dm : Nat) :
+      t.owed = none → code.instr t.pc = some .stop → x.DomainAt c i dm → StopTail x hw c dm t evs →
+      Thread x code hw c (TCtl.init code c) rest →
+      Thread x code hw c t ((i, .endCtx c) :: (evs ++ (k, .resetDev c) :: rest))
   /-- An answer arrives. -/
   | answer {t : TCtl} {i : Nat} {m : Message} {evs : List (Nat × Ev)} :
       Thread x code hw c t evs → Thread x code hw c t ((i, .recv c m) :: evs)

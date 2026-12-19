@@ -170,6 +170,8 @@ inductive Upto (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (t₀ : TCtl) :
       Upto x code hw c t₀ (τ + 1) t
   | crash {τ : Nat} {t : TCtl} : Upto x code hw c t₀ τ t → τ < x.size → x.event τ = some .crash →
       Upto x code hw c t₀ (τ + 1) (TCtl.init code c)
+  | resetDev {τ : Nat} {t : TCtl} : Upto x code hw c t₀ τ t → τ < x.size → x.event τ = some (.resetDev c) →
+      Upto x code hw c t₀ (τ + 1) (TCtl.init code c)
   | glitch {τ : Nat} {t : TCtl} {r : Reg} {v : Nat} {h : Handle} : Upto x code hw c t₀ τ t →
       hw.cpuFaults = true → t.owed = none → τ < x.size → x.event τ = some (.glitch c t.pc r v h) →
       Upto x code hw c t₀ (τ + 1) { t.put r v (t.lab r) with cap := fun q => if q = r then h else t.cap q }
@@ -183,7 +185,8 @@ inductive Upto (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (t₀ : TCtl) :
         some (.touch c (hw.timingCell dm) (hw.touch (x.uarchAt (τs + 1 + 1) (hw.timingCell dm)) .stop (t.touchOf t .stop))) →
       evsFrom x c (τs + 1 + 1 + 1) = L ++ evsFrom x c τ →
       (∀ p ∈ L, ∃ m, p.2 = .recv c m) →
-      τ < x.size → x.event τ = some .crash → Upto x code hw c t₀ (τ + 1) (TCtl.init code c)
+      τ < x.size → (x.event τ = some .crash ∨ x.event τ = some (.resetDev c)) →
+      Upto x code hw c t₀ (τ + 1) (TCtl.init code c)
 
 /-- The tail after a stop: its tick and touch, then answers. -/
 theorem stopTail_build {x : Execution} {hw : Hw} {c : Ctx} {dm τs : Nat} {t : TCtl} {L : List (Nat × Ev)}
@@ -284,6 +287,11 @@ theorem upto_thread {x : Execution} {code : Code} {hw : Hw} {c : Ctx} {t₀ t : 
     apply ih
     rw [evsFrom_crash hτ he]
     exact Thread.crash ht
+  | resetDev _ hτ he ih =>
+    intro ht
+    apply ih
+    rw [evsFrom_mine (c := c) hτ he rfl rfl]
+    exact Thread.resetDev ht
   | glitch _ hg hown hτ he ih =>
     intro ht
     apply ih
@@ -293,8 +301,12 @@ theorem upto_thread {x : Execution} {code : Code} {hw : Hw} {c : Ctx} {t₀ t : 
     intro ht
     apply ih
     rw [evsFrom_mine (c := c) (by omega) hend rfl rfl, evsFrom_mine (c := c) (by omega) htick rfl rfl,
-      evsFrom_mine (c := c) hsz htouch rfl rfl, hsplit, evsFrom_crash hτ hev]
-    exact Thread.stopCrash dm hown hins hdm (stopTail_build hL) ht
+      evsFrom_mine (c := c) hsz htouch rfl rfl, hsplit]
+    rcases hev with hev | hev
+    · rw [evsFrom_crash hτ hev]
+      exact Thread.stopCrash dm hown hins hdm (stopTail_build hL) ht
+    · rw [evsFrom_mine (c := c) hτ hev rfl rfl]
+      exact Thread.stopResetDev dm hown hins hdm (stopTail_build hL) ht
 
 /-- After a stop only answers of the context follow. -/
 theorem stopped_recv {x : Execution} {c : Ctx} (hdom : ∀ i, (x.event i).isSome = true ↔ i < x.size)
