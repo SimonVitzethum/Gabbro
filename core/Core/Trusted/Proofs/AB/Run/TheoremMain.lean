@@ -182,7 +182,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
                     exact Or.inr ⟨cv₀, h⟩) ⟨hpg.1, fun _ => hpg.2⟩)))))))))))
           · obtain ⟨r, _, c', via', cellU, hrlt, hrevstep, hloc', hgen', hcellU, hgenU, hszU, hfree⟩ :=
               devCache_mem_revoke (run := emitted CEv.emit es) p.1 (Nat.le_of_lt hpl) cap.loc cap.gen sz hcache
-            obtain ⟨a, c'', du, shp, _, he⟩ :=
+            obtain ⟨a, c'', du, shp, hnlt, he⟩ :=
               cells_created_kind dom (emitted CEv.emit es) r (by omega) cap.loc cellU hcellU
             have hCreated : (Execution.ofList (readRun (State.empty dom dR) [] (emitted CEv.emit es)) dom dR).Created a (toHandle cap).base cellU.size (toHandle cap).gen cellU.owner cellU.label
                 (toCellKind cellU.kind cellU.exec) cellU.purpose := by
@@ -224,14 +224,14 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
                   · have h2 := h.symm.trans he
                     simp only [Option.some.injEq, Ev.allocFresh.injEq] at h2
                     obtain ⟨rfl, -, -, -, -, -, -, -, rfl, rfl, rfl, rfl⟩ := h2
-                    exact Or.inr ⟨cv₀, h⟩) (by
-                intro hw2 hk
-                rw [hszU]
-                exact ⟨hpg, fun hno _ _ =>
-                  (hno r c' (toHandle via') hrlt
-                    (reading_at_step (s₀ := State.empty dom dR)
-                      ((List.getElem?_eq_getElem (by omega : r < (emitted CEv.emit es).length)).trans
-                        (congrArg some hrevstep))) ⟨hloc', hgen'⟩).elim⟩))))))))))))
+                    exact Or.inr ⟨cv₀, h⟩) ?_)
+            · refine ⟨hnlt, hlo, hly, hposw _ _ _ hly, hfit, fun hw2 hk => ?_⟩
+              rw [hszU]
+              exact ⟨hpg, fun hno _ _ =>
+                (hno r c' (toHandle via') hrlt
+                  (reading_at_step (s₀ := State.empty dom dR)
+                    ((List.getElem?_eq_getElem (by omega : r < (emitted CEv.emit es).length)).trans
+                      (congrArg some hrevstep))) ⟨hloc', hgen'⟩).elim⟩)))))))))))
       | devWrite o via ev =>
         right
         right
@@ -367,7 +367,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
         subst hcc
         obtain ⟨g, hg', hgive, hnone⟩ := held_inv dom _ dom p.1 (Nat.le_of_lt hpl) c' cap hheld
           (outside_not_ended hR hc p.1 (Nat.le_of_lt hpl))
-        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, _, shp, hep, hd, hdev,
+        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, _, shp, hep, hd, hdev,
           holds_of_given hR.sw (Nat.le_refl _) hpe (Or.inl hpc) (fun l _ h1 h2 _ => absurd h2 (by omega))
             hg' hgive hnone, (hconf _ _ _ _ _ _ (hep ▸ hpe)).2⟩)))))))
       | share c' d cap shp =>
@@ -377,9 +377,9 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
         subst hcc
         obtain ⟨g, hg', hgive, hnone⟩ := held_inv dom _ dom p.1 (Nat.le_of_lt hpl) c' cap hheld
           (outside_not_ended hR hc p.1 (Nat.le_of_lt hpl))
-        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, _, shp, hep, hd, hdev,
+        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, _, shp, hep, hd, hdev,
           holds_of_given hR.sw (Nat.le_refl _) hpe (Or.inl hpc) (fun l _ h1 h2 _ => absurd h2 (by omega))
-            hg' hgive hnone, (hsh _ _ _ _ _ (hep ▸ hpe)).2⟩))))))
+            hg' hgive hnone, (hsh _ _ _ _ _ (hep ▸ hpe)).2⟩)))))))
       | writeBack l =>
         rw [hr] at hep
         have h2 := hpc.2
@@ -387,7 +387,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
         cases h2
       | preempt o c' =>
         rw [hr] at ho hctx hep
-        obtain ⟨_, hout', _, _, hnoSig⟩ := ho
+        obtain ⟨_, hout', _, _, hnoSig⟩ := h
         have hoc : o = c := hctx
         subst hoc
         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c' , _, hep, hout', hnoSig⟩)))))))))
@@ -395,7 +395,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
         rw [hr] at hep hctx
         have hoc : o = c := hctx
         subst hoc
-        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨loc, gen, hep⟩))))))))
+        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨loc, gen, hep⟩)))))))))
       | resetDev d =>
         rw [hr] at hep
         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨d, hep⟩))))))))
