@@ -298,7 +298,7 @@ theorem reading_mca {dom : Ctx → Domain} {run : Run} (outside : Ctx → Bool)
                   · have heq2 : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event k =
                         some (Ev.drainDev l'') := (hpre k (hk.trans hvl)).trans hev'
                     subst hl''
-                      exact absurd heq2 (hnodrain k hkw hk)
+                    exact absurd heq2 (hnodrain k hkw hk)
                   · simp only [decide_eq_false hl'', Bool.not_false]
                 | crash =>
                   have heq2 : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event k =
