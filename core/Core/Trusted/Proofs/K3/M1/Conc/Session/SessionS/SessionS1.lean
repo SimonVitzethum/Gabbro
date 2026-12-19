@@ -34,7 +34,7 @@ def sessTemplate : List (S.SInstr × Option S.SOp) :=
 
 /-- The one S link of the session pair: channel `0` of program `0` to channel `0` of
     program `1`. -/
-def sessSLink : S.SLink := ⟨0, 0, 1, 0⟩
+def sessSLink : S.SLink := ⟨0, 0, 1, 0, 0, 0⟩
 
 /-- The code the rules produce for a session text whose one form has the session
     template: the template itself, relocations by `0`. -/
@@ -84,14 +84,22 @@ theorem sess_simage_decl_session {M : CodeModel} {p : String} :
 
 /-- The host contract of `p_sessA`: the generic contract. -/
 theorem pSessA_scontract {M : CodeModel} : M.scontract p_sessA = S.genericContract := by
+  have hf : (rowsOfText p_sessA).contains 17 = false := by
+    rw [pSessA_text.2.1]; rfl
+  have hs19 : (rowsOfText p_sessA).contains 19 = false := by
+    rw [pSessA_text.2.1]; rfl
   simp only [CodeModel.scontract, pSessA_text.2.1, pSessA_text.2.2.1, pSessA_text.2.2.2.2,
-    S.osCatalogue, Option.getD_some]
+    S.osCatalogue, Option.getD_some, hf, hs19]
   rfl
 
 /-- The host contract of `p_sessB`: the generic contract. -/
 theorem pSessB_scontract {M : CodeModel} : M.scontract p_sessB = S.genericContract := by
+  have hf : (rowsOfText p_sessB).contains 17 = false := by
+    rw [pSessB_text.2.1]; rfl
+  have hs19 : (rowsOfText p_sessB).contains 19 = false := by
+    rw [pSessB_text.2.1]; rfl
   simp only [CodeModel.scontract, pSessB_text.2.1, pSessB_text.2.2.1, pSessB_text.2.2.2.2,
-    S.osCatalogue, Option.getD_some]
+    S.osCatalogue, Option.getD_some, hf, hs19]
   rfl
 
 /-- The generic host keeps the contract of both session texts. -/
@@ -121,7 +129,7 @@ theorem sess_hwOkS_exists {M : CodeModel} (hE : M.elaborate = elaborateText)
       (fun hc => by cases hc), (fun hc => by cases hc),
       fun i => Nat.mod_lt i (by omega), fun i j hi hj hij => ?_,
       fun hcon => ?_, fun hcon => ?_, fun hcon => ?_, fun hcon => ?_, (fun _ => rfl),
-      fun hcon => ?_, ⟨0, rfl⟩,
+      fun hcon => ?_, fun hcon => ?_, ⟨0, rfl⟩,
       fun c => ?_, rfl⟩
     · rw [hrowsS] at hi
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
@@ -164,6 +172,10 @@ theorem sess_hwOkS_exists {M : CodeModel} (hE : M.elaborate = elaborateText)
       have hi' : i ∈ ([7, 3, 18] : List Nat) := hrowsS ▸ hi
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi'
       rcases hi' with rfl | rfl | rfl <;> first | rfl | exact absurd hm (by omega)
+    · obtain ⟨i, hi, hm⟩ := hcon
+      have hi' : i ∈ ([7, 3, 18] : List Nat) := hrowsS ▸ hi
+      simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi'
+      rcases hi' with rfl | rfl | rfl <;> omega
     · constructor
       · intro hc
         cases hc

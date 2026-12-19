@@ -74,7 +74,7 @@ theorem apply_started_zero (s : State) (r : Step) (h : s.started 0 = true) : (St
     · exact h
   | crash => rfl
   | drainDev l =>
-    cases hf : s.devPending.find? (fun p => p.2.loc = l) with
+    cases hf : s.devPending.find? (fun p => p.2.2.loc = l) with
     | none =>
       simp only [Step.apply, hf]
       exact h
@@ -130,7 +130,7 @@ theorem apply_ended {s : State} {c : Ctx} (r : Step) (hc : r ≠ .crash) (h : s.
     · exact h
   | crash => exact absurd rfl hc
   | drainDev l =>
-    cases hf : s.devPending.find? (fun p => p.2.loc = l) with
+    cases hf : s.devPending.find? (fun p => p.2.2.loc = l) with
     | none =>
       simp only [Step.apply, hf]
       exact h
@@ -224,7 +224,7 @@ theorem reading_sw_forward {decl : Decl} {hw : Hw} {s₀ : State} {run : Run} (d
     ⟨c, c', d, e, hij, hi, hj, hctx, _⟩ |
     ⟨c, c', hi, hj, hij⟩ | ⟨hlt, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, hij, _⟩ |
     ⟨_, _, _, _, _, _, _, _, hij, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩
+    ⟨_, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ | ⟨_, _, _, hpdr, _⟩
   · exact hij
   · exact hh.1
   · exact hij
@@ -234,6 +234,7 @@ theorem reading_sw_forward {decl : Decl} {hw : Hw} {s₀ : State} {run : Run} (d
   · exact hij
   · exact hij
   · exact hij
+  · exact hpdr.2.2.2.1
 
 /-- The reading of a code run that keeps confinement, outside clearance and faithfulness is a well-formed run
     of B. -/

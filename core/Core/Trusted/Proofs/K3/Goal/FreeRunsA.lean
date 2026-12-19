@@ -22,8 +22,8 @@ open Gabbro.Core.Axiomatic
     entry, and canonical label bookkeeping in every control; number and handle registers are
     free, as a loader may leave them. -/
 def P0InvFree (u : CSys) : Prop :=
-  P0RefInv u.ref ∧ ((u.ctl 0).pc = 3 ∨ (u.ctl 0).pc = 4) ∧
-  (∀ c, c ≠ 0 → (u.ctl c).pc = 3) ∧
+  P0RefInv u.ref ∧ ((u.ctl 0).pc = 4 ∨ (u.ctl 0).pc = 5) ∧
+  (∀ c, c ≠ 0 → (u.ctl c).pc = 4) ∧
     ∀ c r, (u.ctl c).lab r = 0 ∧ (u.ctl c).rel r = false ∧ (u.ctl c).msg r = none ∧
       (u.ctl c).capLab r = 0 ∧ (u.ctl c).msgLab r = 0 ∧ (u.ctl c).taken r = 0 ∧ (u.ctl c).ctl = []
 
@@ -40,11 +40,11 @@ def AllowedStepFree (r : Step) : Prop :=
 /-- An event of a step at `p0` from a free start. -/
 def P0EvFormFree (u : CSys) (e : Option CEv) : Prop :=
   (∃ d cell w m, e = some (.act 0 (some (.send 0 m 0 false none)) true d cell w false) ∧
-    m.label = 0 ∧ (u.ctl 0).pc = 3) ∨
-  (∃ d cell w, e = some (.act 0 none false d cell w false) ∧ (u.ctl 0).pc = 4) ∨
+    m.label = 0 ∧ (u.ctl 0).pc = 4) ∨
+  (∃ d cell w, e = some (.act 0 none false d cell w false) ∧ (u.ctl 0).pc = 5) ∨
   (∃ m, e = some (.env (.recv 0 m)) ∧ m.label = 0 ∧ m.payload < 2 ^ 64) ∨
   e = some (.env .crash) ∨ (∃ l, e = some (.env (.writeBack l))) ∨
-  (∃ pc n cell w sc ds, e = some (.spec 0 pc n cell w sc ds) ∧ (pc = 3 ∨ pc = 4)) ∨
+  (∃ pc n cell w sc ds, e = some (.spec 0 pc n cell w sc ds) ∧ (pc = 4 ∨ pc = 5)) ∨
   ∃ cell w, e = some (.noise cell w)
 
 /-- The context of a step from a free-start invariant state which has started is `0`. -/
@@ -104,7 +104,7 @@ theorem cstep_p0_class_free {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults =
       · exact p0RefInv_tick href _ _ false
       · refine Or.inr ?_
         simp only [upd, ↓reduceIte]
-        show ((u.ctl 0).atJoin (M0.code p0)).pc + 1 = 4
+        show ((u.ctl 0).atJoin (M0.code p0)).pc + 1 = 5
         rw [haj.1, hpc0]
       · intro c hcne
         simp only [upd, hcne, ↓reduceIte]
@@ -180,17 +180,17 @@ theorem cstep_p0_class_free {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults =
             exact haj.2.2.2.2.2.2
         · simp only [upd, hc0', ↓reduceIte]
           exact hctlInv c r
-      · refine Or.inr (Or.inl ⟨h.dur (.jump 3) (u.uarch (h.timingCell (u.ref.dom 0)))
-            (ctlView (u.ctl 0) (.jump 3)), h.timingCell (u.ref.dom 0),
-          h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.jump 3)
-            (touchOf (u.ctl 0) ({ ((u.ctl 0).atJoin (M0.code p0)) with pc := 3 }) (.jump 3)),
+      · refine Or.inr (Or.inl ⟨h.dur (.jump 4) (u.uarch (h.timingCell (u.ref.dom 0)))
+            (ctlView (u.ctl 0) (.jump 4)), h.timingCell (u.ref.dom 0),
+          h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.jump 4)
+            (touchOf (u.ctl 0) ({ ((u.ctl 0).atJoin (M0.code p0)) with pc := 4 }) (.jump 4)),
           ?_, hpc1⟩)
         simp only [visibleTo, Instr.readsArrival]
       · refine allowed_emit_free (u := u) ?_
-        refine Or.inr (Or.inl ⟨h.dur (.jump 3) (u.uarch (h.timingCell (u.ref.dom 0)))
-            (ctlView (u.ctl 0) (.jump 3)), h.timingCell (u.ref.dom 0),
-          h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.jump 3)
-            (touchOf (u.ctl 0) ({ ((u.ctl 0).atJoin (M0.code p0)) with pc := 3 }) (.jump 3)),
+        refine Or.inr (Or.inl ⟨h.dur (.jump 4) (u.uarch (h.timingCell (u.ref.dom 0)))
+            (ctlView (u.ctl 0) (.jump 4)), h.timingCell (u.ref.dom 0),
+          h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.jump 4)
+            (touchOf (u.ctl 0) ({ ((u.ctl 0).atJoin (M0.code p0)) with pc := 4 }) (.jump 4)),
           ?_, hpc1⟩)
         simp only [visibleTo, Instr.readsArrival]
   | env houtStep =>
@@ -202,10 +202,10 @@ theorem cstep_p0_class_free {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults =
         refine Or.inr (Or.inr (Or.inl ⟨m, rfl, hl, hp⟩))
     · refine ⟨⟨p0RefInv_crash href, ?_, ?_, ?_⟩, ?_, ?_⟩
       · refine Or.inl ?_
-        show (Ctl.init (M0.code p0) 0).pc = 3
+        show (Ctl.init (M0.code p0) 0).pc = 4
         simp only [Ctl.init, p0_code_entry]
       · intro c _
-        show (Ctl.init (M0.code p0) c).pc = 3
+        show (Ctl.init (M0.code p0) c).pc = 4
         simp only [Ctl.init, p0_code_entry]
       · intro c r
         refine ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
@@ -279,7 +279,7 @@ theorem p0InvFree_init {s : State} {ctl : Ctx → Ctl} (hs : AdmissibleStart s)
     simp only [State.inDurable, hdurNone]
   refine ⟨⟨fun c => congrFun hstarted c, fun c => congrFun hended c, fun c => ?_, fun c => ?_,
     fun l => congrFun hcells l, fun l => ?_, fun l => ?_, hdurNone, hasked, haskedBy, hprompted,
-    hdirty, (fun p hp => by rw [hreceived] at hp; cases hp), hdevPending⟩, ?_, ?_, ?_⟩
+    hdirty, (fun p hp => by rw [hreceived] at hp; cases hp), hdevPending.1⟩, ?_, ?_, ?_⟩
   · exact (congrFun hdom c).trans (hdomains c)
   · exact (congrFun hstartDom c).trans ((congrFun hdom c).trans (hdomains c))
   · rw [congrFun hword l]
@@ -337,6 +337,18 @@ theorem allowedFree_ne_endCtx {r : Step} (hr : AllowedStepFree r) {c : Ctx} : r 
 /-- An allowed free-start step switches no domain. -/
 theorem allowedFree_ne_switchDomain {r : Step} (hr : AllowedStepFree r) {c : Ctx} {d : Domain} :
     r ≠ .switchDomain c d := by
+  rcases hr with ⟨m, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
+    ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> intro h <;> cases h
+
+/-- A free allowed step drains no device write. -/
+theorem allowedFree_ne_drainDev {r : Step} (hr : AllowedStepFree r) {l : Loc} :
+    r ≠ .drainDev l := by
+  rcases hr with ⟨m, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
+    ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> intro h <;> cases h
+
+/-- A free allowed step is no device write. -/
+theorem allowedFree_ne_devWrite {r : Step} (hr : AllowedStepFree r) {c : Ctx} {via : Cap} {ev : Event} :
+    r ≠ .devWrite c via ev := by
   rcases hr with ⟨m, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
     ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> intro h <;> cases h
 

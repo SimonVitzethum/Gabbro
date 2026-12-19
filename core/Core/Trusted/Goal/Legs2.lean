@@ -13,9 +13,10 @@ def CodeModel.decl (_ : CodeModel) (p : String) : Decl := Decl.ofText p
 /-- The domain every context of program `p` starts in, read from its text. -/
 def CodeModel.initDom (_ : CodeModel) (p : String) : Ctx → Domain := domainsOfText p
 /-- The catalogue rows program `p` selects: exactly the rows its text selects (`rowsOfText`), nothing
-    added. What an accepted text must select is stated in `GabbroGoal` (row `7` always, row `18` always,
+    added. What an accepted text must select is stated in `GabbroGoal` (rows `7`, `18` and `19` always,
     row `3` without a fault envelope, rows `5`, `10`, `12`, `15` with a keyed operation, row `17` with a
-    declared random question or guessing bound), so no deployment premise hides outside the text. -/
+    declared random question or guessing bound, row `20` with a declared session), so no deployment
+    premise hides outside the text. -/
 noncomputable def CodeModel.rowsOf (M : CodeModel) (p : String) : List Nat :=
   rowsOfText p
 /-- The selected rows hold of `h`, and its blind host matches the selected host contract. -/
@@ -299,7 +300,7 @@ def coreEquivState (a b : State) : Prop :=
   a.written.Perm b.written ∧ a.dirty.Perm b.dirty ∧ a.secretWrites.Perm b.secretWrites ∧
   a.bypass.Perm b.bypass ∧ a.sinceStart.Perm b.sinceStart ∧ a.revoked.Perm b.revoked ∧
   a.sharedCells.Perm b.sharedCells ∧ a.forced.Perm b.forced ∧ a.shapeLab = b.shapeLab ∧
-  a.devPending = b.devPending ∧ a.devCache = b.devCache
+  a.devPending = b.devPending ∧ a.devCache.Perm b.devCache ∧ a.capCtxs.Perm b.capCtxs
 /-- Two code states agree on the core, controls and timing cells; timeline as a multiset. -/
 def coreEquivCSys (a b : CSys) : Prop :=
   coreEquivState a.ref b.ref ∧ a.ctl = b.ctl ∧ a.uarch = b.uarch ∧ a.timeline.Perm b.timeline
@@ -326,21 +327,16 @@ inductive InstrReachReads (code : Code) : Nat → Prop where
       InstrReachReads code q → InstrReachReads code pc
   | stepT {pc t : Nat} : code.instr pc = some (.jump t) → InstrReachReads code (pc + 1) →
       InstrReachReads code pc
-/-- An instruction cites an answer its context received (an effect with an authority register). -/
-def instrCitesAnswer : Instr → Bool
-  | .store _ _ _ _ _ _ (some _) => true
-  | .send _ _ _ _ _ (some _) => true
-  | .grant _ _ (some _) => true
-  | .crypto _ _ _ (some _) => true
-  | _ => false
-
 open Classical in
-/-- Noise, a write-back, and an answer that stands inside `c`'s open unit. An answer may stand inside only
-    under the common conditions of both machines: the context has read no answer since its last crash or
-    start and no instruction reading an answer is reachable from its current address. Read no answer,
-    as the state carries it: the context took none this start (`taken` is zero in every register,
-    which a crash resets), and either it received none this start (which also rules out citing one,
-    since a crash clears `received`) or no instruction of the code cites an answer at all. -/
+/-- Noise, a write-back, and an answer that stands inside `c`'s open unit over A. An answer may
+    stand inside only when `c` has an open unit, received none this start (`received` holds no
+    answer for `c`, which a crash clears) and took none this start (`taken` is zero in every
+    register, which a crash resets), and no instruction reading an answer is reachable from its
+    current address. Over B the past condition is weaker (no event of `c` since the last crash
+    reads an answer; an unread arrival already standing there does not bar a further one): B
+    separates an instruction's effect, tick and touch into events, so an environment event between
+    them can stand inside the unit only as a middle step, whereas over A it falls between atomic
+    steps and the stricter past condition is met by splitting the unit around it. -/
 noncomputable def midACan (code : Code) (decl : Decl) (hw : Hw) (s : CSys)
     (l : Option (CEv × Bool)) (c : Nat) : Bool :=
   match l with
@@ -348,8 +344,7 @@ noncomputable def midACan (code : Code) (decl : Decl) (hw : Hw) (s : CSys)
   | some (.env (.writeBack _), _) => decide (openUnitA code decl hw s c)
   | some (.env (.recv c' _), _) => decide (c' = c ∧ openUnitA code decl hw s c ∧
       ¬ InstrReachReads code (s.ctl c).pc ∧ (∀ r, (s.ctl c).taken r = 0) ∧
-      ((s.ref.received.filter fun m => decide (m.1 = c)).length = 0 ∨
-        ∀ pc i, code.instr pc = some i → instrCitesAnswer i = false))
+      (s.ref.received.filter fun m => decide (m.1 = c)).length = 0)
   | _ => false
 /-- The implementation machine of `(code, decl, hw)` for the ideal construction. -/
 noncomputable def implOf (code : Code) (decl : Decl) (hw : Hw) : IdealRun.Impl where

@@ -205,7 +205,7 @@ theorem endsHistInv_preserved {M : CodeModel} {os : S.Os} {hw : S.SHw}
               hctx_of_t
               hreach' hlast hnotbad hfrozen hstop hinv0 hcomp haiff hav harax har12 haloop hsteps hgen2 he1 hio hcpu
               hsys hstops_ne hspawn_none hblocks0 hd hrdi hrax2 hrax8 hrax15 ⟨icode, hicode⟩ hreg hmem rfl rfl
-      | outsideOffer hk hdonex hcodei hblocks =>
+      | outsideOffer hk hdonex hcodei hblocks _ =>
           · exact endsHistInv_preserved_outsideOffer hE hf ht hos hos0 hhw hinv0' ht0' hentry hbuf hrip16 hdonei hctx0
               hctx_of_t
               hreach' hlast hnotbad hfrozen hstop hinv0 hcomp haiff hav harax har12 haloop hsteps hgen2 he1 hio hcpu

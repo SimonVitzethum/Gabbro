@@ -45,7 +45,8 @@ theorem hb_lt_of_bounds {x : Execution} (hpo : ∀ a b, x.po a b → a < b)
       rcases h with ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hlt⟩ | h |
         ⟨-, -, -, -, hlt, -⟩ | ⟨-, -, -, -, hlt⟩ | ⟨hlt, -⟩ |
         ⟨-, -, -, -, -, -, -, -, -, -, hlt, -⟩ | ⟨-, -, -, -, -, -, -, -, hlt, -⟩ |
-        ⟨-, -, -, -, -, -, -, -, -, -, -, hlt, -, -, -⟩ | ⟨-, -, -, -, -, -, -, -, -, -, hlt, -, -, -⟩
+        ⟨-, -, -, -, -, -, -, -, -, -, -, hlt, -, -, -⟩ | ⟨-, -, -, -, -, -, -, -, -, -, hlt, -, -, -⟩ |
+        ⟨hd1, ed1, ld1, hpdr, hj1⟩
       · exact hlt
       · exact hhand _ _ h
       · exact hlt
@@ -55,6 +56,7 @@ theorem hb_lt_of_bounds {x : Execution} (hpo : ∀ a b, x.po a b → a < b)
       · exact hlt
       · exact hlt
       · exact hlt
+      · exact hpdr.2.2.2.1
   | trans _ _ ih1 ih2 => omega
 
 /-- Happens-before below the size is the same for observationally equivalent executions. -/
@@ -71,7 +73,7 @@ theorem hb_agree {x x' : Execution} (heqv : ExecEqv x x')
         exact Hb.po ((hpoeq _ _ ha hb).mp h)
     | sw h =>
         intro _ _
-        simp only [Gabbro.Core.Axiomatic.Sw, hev, hhandEq] at h
+        simp only [Gabbro.Core.Axiomatic.Sw, Gabbro.Core.Axiomatic.newestDevWriteAt, hev, hhandEq] at h
         exact Hb.sw h
     | trans h1 h2 ih1 ih2 =>
         intro ha hb
@@ -91,7 +93,7 @@ theorem hb_agree {x x' : Execution} (heqv : ExecEqv x x')
           exact Hb.po ((hpoeq _ _ (by rw [hsize]; exact ha) (by rw [hsize]; exact hb)).mpr h)
       | sw h =>
           intro _ _
-          simp only [Gabbro.Core.Axiomatic.Sw, ← hev, ← hhandEq] at h
+          simp only [Gabbro.Core.Axiomatic.Sw, Gabbro.Core.Axiomatic.newestDevWriteAt, ← hev, ← hhandEq] at h
           exact Hb.sw h
       | trans h1 h2 ih1 ih2 =>
           intro ha hb
@@ -286,7 +288,7 @@ theorem flatMap_congr_mem {α β : Type} {f g : α → List β} (l : List α)
 def P0EventForm (e : Ev) : Prop :=
   e = .send 0 ⟨0, 0, 0⟩ 0 false none ∨ (∃ d _rd, e = .tick 0 d _rd) ∨
   (∃ cell w, e = .touch 0 cell w) ∨ (∃ m, e = .recv 0 m ∧ m.label = 0) ∨ e = .crash ∨
-  (∃ pc n cell w sc ds, e = .spec 0 pc n cell w sc ds ∧ (pc = 3 ∨ pc = 4)) ∨
+  (∃ pc n cell w sc ds, e = .spec 0 pc n cell w sc ds ∧ (pc = 4 ∨ pc = 5)) ∨
   (∃ cell w, e = .noise cell w) ∨ (∃ l, e = .writeBack l) ∨ ∃ l, e = .drainDev l
 
 /-- The timed observations of an execution of `p0` agree under observational equivalence. -/

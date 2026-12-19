@@ -129,7 +129,7 @@ theorem jmp_inv {img : S.SImage} {hw : S.SHw}
         exfalso
         rw [ht0rip, hcode0] at hcode
         rcases hcode with h | h <;> cases h
-    | outsideOffer hk hdone hcode hblocks =>
+    | outsideOffer hk hdone hcode hblocks _ =>
         obtain ⟨rfl, rfl⟩ := hk0t hk
         exfalso
         rw [ht0rip, hcode0] at hcode
@@ -211,7 +211,7 @@ theorem ref235_9 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   intro hget
   change S.Continues (M.simage (rText [.switch 20009 20009])) S.genericOs hw at hget
   have hdone0 : t0.done = false := thread_start_facts.2.1
-  rcases hget [] (S.SState.start S.genericOs) 0 t0 (S.SRun.nil _) hrunsNil ht0 hdone0 with
+  rcases hget [] (S.SState.start S.genericOs) 0 t0 (S.SRun.nil _) hrunsNil ht0 hdone0 List.not_mem_nil with
     hwait | ⟨tr', s', m, hrun', -, -, -, -, hm2, hadv⟩
   · obtain ⟨t, ht, -, hcode, -⟩ := hwait
     rw [ht0] at ht

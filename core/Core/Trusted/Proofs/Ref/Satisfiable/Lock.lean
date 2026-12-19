@@ -65,7 +65,7 @@ theorem lockRun_erfuellbar : ABundle lockDecl hwZero (State.empty fun _ => 0) lo
     · intro i j _ _ dest _ via hi
       have hlt : i < 10 := (List.getElem?_eq_some_iff.mp hi).1
       interval_cases i <;> simp only [lockRun] at hi <;> cases hi
-  refine ⟨⟨?_, ?_, ?_, ?_, hcrypto, ?_, ?_, lockRun_discipline, ?_, ?_, raceFree_of_oneCtx hctx,
+  refine ⟨⟨?_, ?_, ?_, ?_, hcrypto, ?_, ?_, lockRun_discipline, ?_, ?_, raceFree_of_oneCtx hctx (noDrain_of_all rfl),
       budgetsMet_of_total (fun _ => rfl) (fun _ _ h => by cases h; exact Nat.le_refl _), ⟨?_, requiredOrdered_of_all rfl⟩, ?_,
       crashImages_of_noCrash (noCrash_of_all rfl), ?_,
       boundsMet_of_total (fun _ => rfl) (fun _ => rfl) (fun _ _ h => by cases h; exact Nat.le_refl _) rfl, ?_, ?_⟩,

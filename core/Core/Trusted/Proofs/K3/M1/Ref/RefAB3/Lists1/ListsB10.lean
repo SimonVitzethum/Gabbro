@@ -18,7 +18,7 @@ open Gabbro.Core.Goal.M1.RefAB
 -/
 
 /-- The body of the spatial refuter: compare the empty handle with itself. -/
-def rB1S : List Stmt := [.ctEq (.num 0) (.num 0) (.num 0)]
+def rB1S : List Stmt := [.ctEq (.num 0) (.num 0) (.num 0), .stop]
 
 /-- The spatial refuter text. -/
 def rB1 : String := printTextOf [] rB1S
@@ -28,16 +28,18 @@ theorem rB1_ne : ([] : List DeclLine).length + rB1S.length ≠ 0 := by
 
 theorem rB1_textOk : ∀ s ∈ rB1S, StmtTextOk s := by
   intro s hs
-  simp only [rB1S, List.mem_singleton] at hs
-  subst hs
-  exact stmtTextOk_ctEq
+  simp only [rB1S, List.mem_cons, List.not_mem_nil, or_false] at hs
+  rcases hs with rfl | rfl
+  · exact stmtTextOk_ctEq
+  · exact stmtTextOk_stop
 
 theorem rB1_wellFormed : WellFormedText rB1 :=
   wellFormed_printNil rB1_textOk rB1_ne (by rfl) (fun t ht => by
     obtain ⟨s, hs, hst⟩ := ht
-    simp only [rB1S, List.mem_singleton] at hs
-    subst hs
-    rcases hst with h | ⟨r, h⟩ <;> cases h)
+    simp only [rB1S, List.mem_cons, List.not_mem_nil, or_false] at hs
+    rcases hs with rfl | rfl
+    · rcases hst with h | ⟨r, h⟩ <;> cases h
+    · rcases hst with h | ⟨r, h⟩ <;> cases h)
 
 /-- The comparison event of the spatial refuter: the empty handle against
     itself, at duration `1` with no updates read. -/
@@ -78,7 +80,7 @@ theorem k3m1_nv230_j1 {M : CodeModel} (hE : M.elaborate = elaborateText)
     rw [tcell 0]
     rfl
   have hcell : xCtEqB1.CellLabel 0 noHandle (1 <<< 64) :=
-    Or.inr ⟨fun a s o l kd pu st hc => not_created_three hclass hc.1, rfl⟩
+    Or.inr ⟨fun a s o l kd pu st hc => not_created_three hclass hc.2.1, rfl⟩
   have hreads : ReadsAt xCtEqB1 0 0 none 0 := by
     refine ⟨rfl, fun u _ hb _ => ?_⟩
     exact absurd (ofList_wellFormed_any.hbForward u 0 hb) (Nat.not_lt_zero u)
@@ -128,7 +130,7 @@ theorem k3m1_nv230_j1 {M : CodeModel} (hE : M.elaborate = elaborateText)
   exact not_created_three hclass hcreated
 
 /-- The body of the temporal refuter: free the empty handle. -/
-def rB2S : List Stmt := [.free (.num 0)]
+def rB2S : List Stmt := [.free (.num 0), .stop]
 
 /-- The temporal refuter text. -/
 def rB2 : String := printTextOf [] rB2S
@@ -138,16 +140,18 @@ theorem rB2_ne : ([] : List DeclLine).length + rB2S.length ≠ 0 := by
 
 theorem rB2_textOk : ∀ s ∈ rB2S, StmtTextOk s := by
   intro s hs
-  simp only [rB2S, List.mem_singleton] at hs
-  subst hs
-  exact stmtTextOk_free
+  simp only [rB2S, List.mem_cons, List.not_mem_nil, or_false] at hs
+  rcases hs with rfl | rfl
+  · exact stmtTextOk_free
+  · exact stmtTextOk_stop
 
 theorem rB2_wellFormed : WellFormedText rB2 :=
   wellFormed_printNil rB2_textOk rB2_ne (by rfl) (fun t ht => by
     obtain ⟨s, hs, hst⟩ := ht
-    simp only [rB2S, List.mem_singleton] at hs
-    subst hs
-    rcases hst with h | ⟨r, h⟩ <;> cases h)
+    simp only [rB2S, List.mem_cons, List.not_mem_nil, or_false] at hs
+    rcases hs with rfl | rfl
+    · rcases hst with h | ⟨r, h⟩ <;> cases h
+    · rcases hst with h | ⟨r, h⟩ <;> cases h)
 
 /-- The free event of the temporal refuter: the empty handle at duration `1`. -/
 def freeEvB2 : Ev := .free 0 noHandle 1 (1 <<< 64)
@@ -187,7 +191,7 @@ theorem k3m1_nv230_j2 {M : CodeModel} (hE : M.elaborate = elaborateText)
     rfl
   have hcell : xFreeB2.CellLabel 0 noHandle (1 <<< 64) :=
     Or.inr ⟨fun a size owner l kind purpose st hc => by
-      obtain ⟨c, dur, ly, shp, he⟩ := hc.1
+      obtain ⟨c, dur, ly, shp, he⟩ := hc.2.1
       exact three_no_alloc hclass he, rfl⟩
   have hemits : Emits xFreeB2 h
       (fun ins' => h.dur ins' 0 ((TCtl.init (M.code rB2) 0).view ins')) 0 0

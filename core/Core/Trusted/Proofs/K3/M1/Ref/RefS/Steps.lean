@@ -55,7 +55,7 @@ theorem exists_hwOkS_rText {M : CodeModel} {p : String} {rows : List Nat} {N : N
       exact h3 hi
     · exact ⟨by omega, fun _ _ _ _ _ => rfl⟩
   refine ⟨hw, ⟨h, ?_, hplat, rfl, rfl, rfl, rfl, rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-    (fun _ => rfl), ?_, ⟨0, rfl⟩, ?_, rfl⟩, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl,
+    (fun _ => rfl), ?_, ?_, ⟨0, rfl⟩, ?_, rfl⟩, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl,
     rfl, rfl⟩
   · intro i hi
     rw [hrows] at hi
@@ -93,6 +93,10 @@ theorem exists_hwOkS_rText {M : CodeModel} {p : String} {rows : List Nat} {N : N
     obtain ⟨i, hi, hm⟩ := hcon
     rw [hrows] at hi
     rcases hsub i hi with rfl | rfl | rfl <;> exact absurd hm (by omega)
+  · intro hcon
+    obtain ⟨i, hi, hm⟩ := hcon
+    rw [hrows] at hi
+    rcases hsub i hi with rfl | rfl | rfl <;> omega
   · intro c
     constructor
     · intro hc
@@ -112,7 +116,7 @@ theorem rText_scontract {M : CodeModel} {ds : List DeclLine} (hds : ∀ d ∈ ds
     M.scontract (rText ds) = S.genericContract := by
   have hos0 : osOfText (rText ds) = 0 := rText_osOfText hds hos
   have hdur0 : durableOfText (rText ds) = none := by
-    show durableOfText (printTextOf ds [p0Send]) = none
+    show durableOfText (printTextOf ds [p0Send, .stop]) = none
     rw [durableOfText_printTextOf hds rText_textOk (rText_ne ds)]
     have key : ∀ ds : List DeclLine, (∀ d ∈ ds, ∀ b n, d ≠ DeclLine.durable b n) →
         ds.foldl (fun o d => match d with | .durable b n => some (b, n) | _ => o) none = none := by
@@ -127,10 +131,14 @@ theorem rText_scontract {M : CodeModel} {ds : List DeclLine} (hds : ∀ d ∈ ds
           simp only [List.foldl_cons]
           exact ih (fun x hx => hh x (List.mem_cons_of_mem _ hx))
     exact key ds hdur
-  have hf : (decide (17 ∈ rowsOfText (rText ds))) = false := by
-    rw [decide_eq_false_iff_not]; exact h17
-  have hs : (decide (19 ∈ rowsOfText (rText ds))) = false := by
-    rw [decide_eq_false_iff_not]; exact h19
+  have hf : (rowsOfText (rText ds)).contains 17 = false := by
+    rcases Bool.eq_false_or_eq_true ((rowsOfText (rText ds)).contains 17) with h | h
+    · exact absurd (List.contains_iff_mem.1 h) h17
+    · exact h
+  have hs : (rowsOfText (rText ds)).contains 19 = false := by
+    rcases Bool.eq_false_or_eq_true ((rowsOfText (rText ds)).contains 19) with h | h
+    · exact absurd (List.contains_iff_mem.1 h) h19
+    · exact h
   simp only [CodeModel.scontract, hos0, hdur0, S.osCatalogue, Option.getD_some, hf, hs]
   rfl
 
@@ -202,7 +210,7 @@ theorem rText_osOk_generic {M : CodeModel} {ds : List DeclLine}
     S.OsOk (M.scontract (rText ds)) S.genericOs := by
   have hos0 : osOfText (rText ds) = 0 := rText_osOfText hds hos
   have hdur0 : durableOfText (rText ds) = none := by
-    show durableOfText (printTextOf ds [p0Send]) = none
+    show durableOfText (printTextOf ds [p0Send, .stop]) = none
     rw [durableOfText_printTextOf hds rText_textOk (rText_ne ds)]
     have key : ∀ ds : List DeclLine, (∀ d ∈ ds, ∀ b n, d ≠ DeclLine.durable b n) →
         ds.foldl (fun o d => match d with | .durable b n => some (b, n) | _ => o) none = none := by
@@ -230,7 +238,7 @@ theorem step_movRI {img : S.SImage} {os : S.Os} {hw : S.SHw} {s : S.SState} {k :
     (hblocked : t.blocked = false) (hcode : img.code t.rip = some (.movRI d v))
     (henc : v < 2 ^ 64)
     (hbuf : ∀ n, hw.bufLimit = some n → ((t.set d v).next).buf.length ≤ n + 1)
-    (hstopn : k ∉ s.stopping) :
+    (hstopn : k ∉ s.stopping.map Prod.fst) :
     S.SStep img.code os hw s (.exec k t.rip) (execSucc s k (t.set d v).next s.mem) := by
   refine S.SStep.exec hk hdone hblocked hcode ?_ (S.Exec.movRI d v) hbuf ?_ ?_ hstopn
   · simp only [S.SInstr.encodable, decide_eq_true_eq]
@@ -244,7 +252,7 @@ theorem step_movRR {img : S.SImage} {os : S.Os} {hw : S.SHw} {s : S.SState} {k :
     {t : S.Thread} {d src : S.GReg} (hk : s.threads k = some t) (hdone : t.done = false)
     (hblocked : t.blocked = false) (hcode : img.code t.rip = some (.movRR d src))
     (hbuf : ∀ n, hw.bufLimit = some n → ((t.set d (t.reg src)).next).buf.length ≤ n + 1)
-    (hstopn : k ∉ s.stopping) :
+    (hstopn : k ∉ s.stopping.map Prod.fst) :
     S.SStep img.code os hw s (.exec k t.rip) (execSucc s k (t.set d (t.reg src)).next s.mem) := by
   refine S.SStep.exec hk hdone hblocked hcode rfl (S.Exec.movRR d src) hbuf ?_ ?_ hstopn
   · intro h
@@ -258,7 +266,7 @@ theorem step_load {img : S.SImage} {os : S.Os} {hw : S.SHw} {s : S.SState} {k : 
     (henc : o.encodable = true)
     (hbuf : ∀ n, hw.bufLimit = some n →
       ((t.set d (S.read64 (t.view s.mem) (t.addr o))).next).buf.length ≤ n + 1)
-    (hstopn : k ∉ s.stopping) :
+    (hstopn : k ∉ s.stopping.map Prod.fst) :
     S.SStep img.code os hw s (.exec k t.rip)
       (execSucc s k (t.set d (S.read64 (t.view s.mem) (t.addr o))).next s.mem) := by
   refine S.SStep.exec hk hdone hblocked hcode henc (S.Exec.load d o) hbuf ?_ ?_ hstopn
@@ -274,7 +282,7 @@ theorem step_store {img : S.SImage} {os : S.Os} {hw : S.SHw} {s : S.SState} {k :
     (hbuf : ∀ n, hw.bufLimit = some n →
       ({ t.next with buf := t.buf ++ [⟨t.addr o, S.bytesOf (t.reg r)⟩] } : S.Thread).buf.length ≤
         n + 1)
-    (hstopn : k ∉ s.stopping) :
+    (hstopn : k ∉ s.stopping.map Prod.fst) :
     S.SStep img.code os hw s (.exec k t.rip)
       (execSucc s k { t.next with buf := t.buf ++ [⟨t.addr o, S.bytesOf (t.reg r)⟩] } s.mem) := by
   refine S.SStep.exec hk hdone hblocked hcode henc (S.Exec.store o r) hbuf ?_ ?_ hstopn
@@ -287,7 +295,7 @@ theorem step_jmp {img : S.SImage} {os : S.Os} {hw : S.SHw} {s : S.SState} {k : N
     {t : S.Thread} {target : Nat} (hk : s.threads k = some t) (hdone : t.done = false)
     (hblocked : t.blocked = false) (hcode : img.code t.rip = some (.jmp target))
     (hbuf : ∀ n, hw.bufLimit = some n → ({ t with rip := target } : S.Thread).buf.length ≤ n + 1)
-    (hstopn : k ∉ s.stopping) :
+    (hstopn : k ∉ s.stopping.map Prod.fst) :
     S.SStep img.code os hw s (.exec k t.rip) (execSucc s k { t with rip := target } s.mem) := by
   refine S.SStep.exec hk hdone hblocked hcode rfl (S.Exec.jmp target) hbuf ?_ ?_ hstopn
   · intro h
@@ -300,7 +308,7 @@ theorem step_cmp {img : S.SImage} {os : S.Os} {hw : S.SHw} {s : S.SState} {k : N
     (hblocked : t.blocked = false) (hcode : img.code t.rip = some (.cmp a b))
     (hbuf : ∀ n, hw.bufLimit = some n → ({ t.next with flags := S.cmpFlags (t.reg a) (t.reg b) } :
       S.Thread).buf.length ≤ n + 1)
-    (hstopn : k ∉ s.stopping) :
+    (hstopn : k ∉ s.stopping.map Prod.fst) :
     S.SStep img.code os hw s (.exec k t.rip)
       (execSucc s k { t.next with flags := S.cmpFlags (t.reg a) (t.reg b) } s.mem) := by
   refine S.SStep.exec hk hdone hblocked hcode rfl (S.Exec.cmp a b) hbuf ?_ ?_ hstopn
@@ -322,7 +330,7 @@ theorem step_call {img : S.SImage} {os : S.Os} {hw : S.SHw} {s : S.SState} {k : 
       t.blocked = true ∧ (k, t.reg .rax) ∈ s.offer)
     (hr : r < 2 ^ 64) (hbytes : ∀ p ∈ ps, ∀ b ∈ p.bytes, b < 256)
     (hans : os.answer s.hist (t.reg .rax) t.args (t.view s.mem) s.mapped r ps)
-    (hstopn : k ∉ s.stopping) :
+    (hstopn : k ∉ s.stopping.map Prod.fst) :
     S.SStep img.code os hw s (.call k (t.reg .rax) t.args r ps)
       (S.callState os hw s k t r ps) :=
   S.SStep.call hk hdone hcode hstop hspawn hbuf hblocks hr hbytes hans hstopn

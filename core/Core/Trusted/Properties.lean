@@ -77,12 +77,16 @@ def Usable (s : State) (c : Ctx) (cap : Cap) : Prop :=
     passes only a usable handle; a spawn's once-per-start confinement is `Confinement`'s
     conjunct beside this one. Executable memory holds code only (it is of kind data)
     and is never written; A runs only the instructions of its code, never memory, so no
-    written data is executed. -/
+    written data is executed. A queued device write (`devWrite`) is checked exactly as a writing
+    access, and its drain exactly as the visibility of that write: the pending entry's handle must
+    still name the live cell of its generation, in extent, layout, width end and non-executability,
+    so a device write through a cached translation after the cell ended (or a drain of one queued
+    before the end) breaks memory safety on the incoherent path exactly as on the coherent one. -/
 def memorySafeAt (s : State) : Step → Prop
   | .alloc _ base size _ kind _ _ layout exec _ =>
       (∀ b cell, s.cells b = some cell → cell.state ≠ .freed → b + cell.size ≤ base ∨ base + size ≤ b) ∧
         (∀ cell, s.cells base = some cell → cell.state = .freed) ∧ (exec = true → kind = .data) ∧
-        0 < size ∧ base + size ≤ 2 ^ 64 ∧ (∀ off ty w, layout off = some (ty, w) → 0 < w) ∧
+        0 < size ∧ base + size ≤ 2 ^ 64 ∧ LayoutOk size layout ∧
         ∀ b n, s.durRegion = some (b, n) → base + size ≤ b ∨ b + n ≤ base ∨ (base = b ∧ size = n)
   | .access c via ev .. =>
       Usable s c via ∧ ev.loc < 2 ^ 64 ∧ ∃ cell, s.cells via.loc = some cell ∧ via.loc ≤ ev.loc ∧ ev.loc < via.loc +
@@ -102,8 +106,15 @@ def memorySafeAt (s : State) : Step → Prop
       ∃ cell, s.cells b.loc = some cell ∧ 0 < cell.size
   | .grant c _ cap _ _ => Usable s c cap
   | .share c _ cap _ => Usable s c cap
-  | .drainDev l => ∃ c ev, (c, ev) ∈ s.devPending ∧ ev.loc = l
-  | .devWrite _ _ ev => ev.kind = .write
+  | .drainDev l => ∃ c via ev, s.devPending.find? (fun p => p.2.2.loc = l) = some (c, via, ev) ∧ ev.loc = l ∧ Usable s c via ∧ via.write = true ∧
+      ∃ cell, s.cells via.loc = some cell ∧ via.loc ≤ ev.loc ∧ ev.loc < via.loc + cell.size ∧
+        cell.layout (ev.loc - via.loc) = some (ev.ty, ev.width) ∧ cell.exec = false ∧
+        ev.loc - via.loc + ev.width ≤ cell.size
+  | .devWrite c via ev =>
+      ev.kind = .write ∧ Usable s c via ∧ ev.loc < 2 ^ 64 ∧ ∃ cell, s.cells via.loc = some cell ∧
+        via.loc ≤ ev.loc ∧ ev.loc < via.loc + cell.size ∧ via.write = true ∧
+        cell.layout (ev.loc - via.loc) = some (ev.ty, ev.width) ∧ cell.exec = false ∧
+        ev.loc - via.loc + ev.width ≤ cell.size
   | _ => True
 
 /-- Memory safety of a run: every step satisfies `memorySafeAt` in the state before it, the steps of outside parties and
@@ -153,8 +164,10 @@ def Step.ofHw : Step → Bool
   | _ => false
 
 /-- The index in the event list of the event-recording step at step `i`: the recorded events
-    before it. A drain of a memory-safe run records the drained write, so the count below is the
-    event-list index of an access or device write (and of its drain) in such a run. -/
+    before it. The count includes every `drainDev` step, also one with nothing queued, which
+    records no event; so the count is the event-list index of an access or device write (and of its
+    drain) only in a memory-safe run, where a drain requires a queued entry
+    (`memorySafeAt .drainDev`). Outside such a run the count can point past the event list. -/
 def evIndex (run : Run) (i : Nat) : Nat := ((run.take i).filter Step.isEvent).length
 
 /-- Step `i` synchronises with the later step `j` of the run: a lock released and then acquired with nothing of the lock
@@ -190,7 +203,10 @@ between, a context spawned and its steps, a
      context of the program other than `0` is started only by a spawn, so an access of a spawned context before a
      revoke stays unordered unless the program synchronises it). Without row `21` a device keeps writing through
      its stale translation cache after the revoke; those legs read that behaviour otherwise, so no edge is claimed
-     for it here. B carries the same edge (`Sw` there). -/
+      for it here. B carries the same edge (`Sw` there). A queued device write and the drain that
+      completes it also synchronise (the newest queued write at the drained word, no other drain of
+      that word and no crash between): the drain is the completion of the write, so a program that
+      is ordered after the write is ordered after its visibility. B carries this edge in `Sw`. -/
 def stepSync (run : Run) (i j : Nat) : Prop :=
   i < j ∧
   ((∃ c c' l r, run[i]? = some (.lockRelease c l) ∧ run[j]? = some (.lockAcquire c' l r) ∧
@@ -232,6 +248,10 @@ def stepSync (run : Run) (i j : Nat) : Prop :=
     (∃ c v dd shp c' h, run[i]? = some (.share c dd v shp) ∧ run[j]? = some (.revoke c' h) ∧
       v.loc = h.loc ∧ v.gen = h.gen ∧ c ≠ 0 ∧
       (∀ k, k < j → ∀ c₀ d, run[k]? ≠ some (.spawn c₀ c d)) ∧
+      ∀ k, i < k → k < j → run[k]? ≠ some .crash) ∨
+    (∃ c v e l, run[i]? = some (.devWrite c v e) ∧ run[j]? = some (.drainDev l) ∧ e.loc = l ∧
+      (∀ k, i < k → k < j → ∀ c' v' e', run[k]? = some (.devWrite c' v' e') → e'.loc ≠ l) ∧
+      (∀ k, i < k → k < j → run[k]? ≠ some (.drainDev l)) ∧
       ∀ k, i < k → k < j → run[k]? ≠ some .crash))
 
 /-- Happens-before on the steps of a run: program order (steps of one context in order, the hardware's steps in none)
@@ -255,6 +275,7 @@ def Step.capUsed : Step → Option Cap
   | .revoke _ via => some via
   | .grant _ _ cap _ _ => some cap
   | .share _ _ cap _ => some cap
+  | .devWrite _ via _ => some via
   | _ => none
 
 /-- The handle whose cell a step ends, if any. -/
@@ -282,9 +303,13 @@ def Step.WritesMem : Step → Loc → Prop
 atomic, ordered by no happens-before; or a
     use of a cell and a later end of the same cell that does not happen after the use; or a wrap into a cell and a later
     end unordered; or an access through a handle
-    and an erasure of its cell unordered; or a word a comparison, nonce or wrap touches and a write of it unordered; or
+    and an erasure of its     cell unordered; or a word a comparison, nonce or wrap touches and a write of it unordered; or
     a comparison or nonce and a later end of its
-    cell unordered; or such a step and an erasure of the cell it touches unordered. -/
+    cell unordered; or such a step and an erasure of the cell it touches unordered; or an access
+    and the drain that makes a device write of another context visible at its word unordered (the
+    drain is the visibility point of the queued write; the write itself synchronises with its
+    drain, `stepSync`), a device write and an erasure of its cell unordered, or a drain and an
+    erasure covering the drained word unordered. -/
 def StepRace (init : State) (run : Run) (i j : Nat) : Prop :=
   (∃ c1 v1 e1 a1 d1 c2 v2 e2 a2 d2, run[i]? = some (.access c1 v1 e1 a1 d1) ∧
     run[j]? = some (.access c2 v2 e2 a2 d2) ∧ Conflict e1 e2 ∧
@@ -306,6 +331,18 @@ def StepRace (init : State) (run : Run) (i j : Nat) : Prop :=
     e.loc = n ∧ i < j ∧ ¬ StepHb run i j) ∨
   (∃ ri l c' e, run[i]? = some ri ∧ (ri.ReadsMem l ∨ ri.WritesMem l) ∧ run[j]? = some (.erase c' e) ∧
     e.loc ≤ l ∧ l < e.loc + ((init.after (run.take j)).cells e.loc).elim 1 Cell.size ∧
+    ¬ StepHb run i j ∧ ¬ StepHb run j i) ∨
+  (∃ c v ev a d l cw vw ew, run[i]? = some (.access c v ev a d) ∧ run[j]? = some (.drainDev l) ∧ ev.loc = l ∧
+    cw ≠ c ∧ (init.after (run.take j)).devPending.find? (fun p => p.2.2.loc = l) = some (cw, vw, ew) ∧ ew.loc = l ∧
+    ¬ StepHb run i j ∧ ¬ StepHb run j i) ∨
+  (∃ l cw vw ew c v ev a d, run[i]? = some (.drainDev l) ∧ run[j]? = some (.access c v ev a d) ∧ ev.loc = l ∧
+    cw ≠ c ∧ (init.after (run.take i)).devPending.find? (fun p => p.2.2.loc = l) = some (cw, vw, ew) ∧ ew.loc = l ∧
+    ¬ StepHb run i j ∧ ¬ StepHb run j i) ∨
+  (∃ c v ev c' e, run[i]? = some (.devWrite c v ev) ∧ run[j]? = some (.erase c' e) ∧
+    e.loc = v.loc ∧ e.gen = v.gen ∧ ¬ StepHb run i j ∧ ¬ StepHb run j i) ∨
+  (∃ l cw vw ew c' e, run[i]? = some (.drainDev l) ∧ run[j]? = some (.erase c' e) ∧
+    (init.after (run.take i)).devPending.find? (fun p => p.2.2.loc = l) = some (cw, vw, ew) ∧ ew.loc = l ∧ e.loc ≤ l ∧
+    l < e.loc + ((init.after (run.take j)).cells e.loc).elim 1 Cell.size ∧
     ¬ StepHb run i j ∧ ¬ StepHb run j i)
 
 /-- Race freedom over the steps of the run, with the synchronisations of `stepSync` only (no release sequences, so it is
@@ -337,8 +374,8 @@ whose label the party may receive, that is no
     program; a grant or share to a context of the
     program goes to one that runs; and no context forces out a context that runs a declared device. -/
 def outsideClearAt (decl : Decl) (hw : Hw) (s : State) : Step → Prop
-  | .grant c d cap _ _ => (decl.outside d = true → (∃ cell, s.cells cap.loc = some cell) ∧ Flows ((s.cells cap.loc).elim 0
-    Cell.label) (decl.clearance d) ∧
+  | .grant c d cap _ _ => (decl.outside d = true → (∃ cell, s.cells cap.loc = some cell) ∧
+    Flows ((s.cells cap.loc).elim 0 Cell.label) (decl.clearance d) ∧
       (∀ cell, s.cells cap.loc = some cell → cell.kind ≠ .key) ∧
       ∀ cell, s.cells cap.loc = some cell → cap.loc % hw.pageWords = 0 ∧ cell.size % hw.pageWords = 0) ∧
       (decl.outside c = false → decl.outside d = false → s.started d = true ∧ s.ended d = false)
@@ -420,6 +457,7 @@ payload, the result of a release function, and
 def noDownFlowAt (s : State) : Step → Prop
   | .send _ m channel .. => Flows m.label channel
   | .access _ via ev _ _ => ev.kind.writes = true → Flows ev.label (cellLabel s via)
+  | .devWrite _ via ev => ev.kind.writes = true → Flows ev.label (cellLabel s via)
   | _ => True
 
 /-- No downward flow in a run: every step satisfies `noDownFlowAt`. -/

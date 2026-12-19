@@ -279,5 +279,5 @@ theorem sched_pick_syscall0 {M : CodeModel} {os : S.Os} {hw : S.SHw}
           rw [hdfSched, hpick]
         refine Or.inr ⟨.offer 0 (t.reg .rax), by rw [hpickS], ?_, Or.inr (Or.inr (Or.inr ⟨_, rfl⟩))⟩
         rw [hpickS]
-        exact S.SStep.outsideOffer ht0 hdone_t hcode (by rw [hrax0]; exact hblocks0)
+        exact S.SStep.outsideOffer ht0 hdone_t hcode (by rw [hrax0]; exact hblocks0) (by rw [hstopping]; exact List.not_mem_nil)
 end Gabbro.Core.Goal.M1
