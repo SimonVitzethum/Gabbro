@@ -1222,6 +1222,7 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
           · intro hold
             simp only [Step.apply, hkf, ↓reduceIte, List.mem_append, List.mem_map, List.mem_range,
               List.mem_filter] at hold
+            simp only [List.mem_append] at hold
             rcases hold with ⟨k, hk1, hk2⟩ | ⟨hold1, hold2⟩
             · exact Or.inr ⟨c, base, size, Option.elim (((State.empty dom dur).after run).cells base) (0 : Nat) (fun cell : Cell => cell.gen + 1), ((State.empty dom dur).after run).dom c, label,
                 (toCellKind kind exec), purpose, dstep, layout, shp, content, rfl, by omega, by omega,
