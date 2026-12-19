@@ -170,13 +170,13 @@ theorem storesWithinLabel_of (h : writesFit evs = true) : StoresWithinLabel (Exe
           | true => rw [hre] at hk; cases hk
         obtain ⟨st, hcells, hst⟩ := cellsAt_alloc_current (j := j) (base := hh.base) (size := size)
           (gen := hh.gen) hja hji hbad
-        rcases hcl with ⟨n, size', owner, kind', purpose, st', ⟨c', dur', ly', _, hn⟩, hcells',
+        rcases hcl with ⟨n, size', owner, kind', purpose, st', -, ⟨c', dur', ly', _, hn⟩, hcells',
           hst'⟩ | ⟨hnone, hlb⟩
         · have hthis := List.all_eq_true.mp hall _ (mem_of_event hn)
           simp only [isAllocOf, labelAbove, decide_true, Bool.and_self, Bool.not_true, Bool.false_or,
             decide_eq_true_eq] at hthis
           exact hthis
         · exfalso
-          exact hnone j size owner l kind purpose st ⟨⟨c, dur, ly, shp, hja⟩, hcells, hst⟩
+          exact hnone j size owner l kind purpose st ⟨hji, ⟨c, dur, ly, shp, hja⟩, hcells, hst⟩
       | _ => cases hallocOf
 
