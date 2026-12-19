@@ -104,8 +104,10 @@ theorem m0_freeStart_refuter :
   intro hg
   have hflow := hg.1.noDownFlow 0 (.send 0 ⟨1, 1 <<< 64, 1⟩ 0 false none) (by
     simp only [emitted, CEv.emit, Option.toList_some, List.flatMap_cons, List.flatMap_nil,
-      List.append_nil, List.getElem?_cons_zero])
-  have hpos : 0 < 1 <<< 64 := Nat.shiftLeft_pos (by omega) 64
+      List.append_nil, List.cons_append, List.getElem?_cons_zero])
+  have hpos : 0 < 1 <<< 64 := by
+    rw [Nat.one_shiftLeft]
+    exact Nat.two_pow_pos 64
   simp only [noDownFlowAt, State.after, List.take_zero, List.foldl_nil] at hflow
   have hzero : (1 <<< 64) &&& (0 : Nat) = 0 := Nat.and_zero _
   omega
