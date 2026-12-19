@@ -1197,15 +1197,15 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
               rcases hU with (⟨hh, e', a', d', hev', -, -⟩ | ⟨l', w', hh', ee', hev', -, -, -, -, -⟩) |
                 (⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', hev', -, -, -⟩ |
                  ⟨cc, hh2, hev', -⟩) | hF | hR | ⟨v, hfv⟩
-              · exact absurd (hevlen'.symm.trans hev') (by simp only [Option.some.injEq, reduceCtorEq, not_false_eq_true])
-              · exact absurd (hevlen'.symm.trans hev') (by simp only [Option.some.injEq, reduceCtorEq, not_false_eq_true])
-              · exact absurd (hevlen'.symm.trans hev') (by simp only [Option.some.injEq, reduceCtorEq, not_false_eq_true])
-              · exact absurd (hevlen'.symm.trans hev') (by simp only [Option.some.injEq, reduceCtorEq, not_false_eq_true])
+              · exact absurd (hevlen'.symm.trans hev') (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
+              · exact absurd (hevlen'.symm.trans hev') (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
+              · exact absurd (hevlen'.symm.trans hev') (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
+              · exact absurd (hevlen'.symm.trans hev') (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
               · obtain ⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', content', hev', hb1, hb2, hnk⟩ := hF
                 exact hnk (hkeepsiff.mpr hkeep)
               · obtain ⟨d', a', c', b', s', g', o', lab', k', p', hev', -⟩ := hR
-                exact absurd (hevlen'.symm.trans hev') (by simp only [Option.some.injEq, reduceCtorEq, not_false_eq_true])
-              · exact absurd (hevlen'.symm.trans hfv) (by simp only [Option.some.injEq, reduceCtorEq, not_false_eq_true])
+                exact absurd (hevlen'.symm.trans hev') (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
+              · exact absurd (hevlen'.symm.trans hfv) (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
             · rintro ⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', content', heq, hb1, hb2⟩
               obtain ⟨rfl, -, -, -, -, -, -, -, -, -, -, -⟩ := heq
               obtain ⟨hold1, hold2⟩ := hold
@@ -1271,13 +1271,13 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
                 exact hncov ⟨hb1, hb2⟩
               · intro l' heq' _ w' hh' ee' hev'' hw' hloc' hwlt
                 simp only [readStep, reduceCtorEq] at heq'
-          · rintro (⟨holdF, -, hcl1, hcl2, -⟩ | ⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', content', heq, hb1, hb2, hnk⟩)
-            · have happly : (Step.apply ((State.empty dom dur).after run)
-                  (.allocFresh c base size label kind purpose dstep layout exec shp content)).freshFree =
-                  (List.range size).map (fun k => base + k) ++
-                    ((State.empty dom dur).after run).freshFree.filter (fun l => !decide (base ≤ l ∧ l < base + size)) := by
-                simp only [Step.apply, hkf, ↓reduceIte] <;> rfl
-              rw [happly]
+          · have happly : (Step.apply ((State.empty dom dur).after run)
+                (.allocFresh c base size label kind purpose dstep layout exec shp content)).freshFree =
+                (List.range size).map (fun k => base + k) ++
+                  ((State.empty dom dur).after run).freshFree.filter (fun l => !decide (base ≤ l ∧ l < base + size)) := by
+              simp only [Step.apply, hkf, ↓reduceIte] <;> rfl
+            rintro (⟨holdF, -, hcl1, hcl2, -⟩ | ⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', content', heq, hb1, hb2, hnk⟩)
+            · rw [happly]
               simp only [List.mem_append, List.mem_map, List.mem_range, List.mem_filter]
               refine Or.inr ⟨ih1.mpr holdF, ?_⟩
               by_cases hcov : base ≤ l ∧ l < base + size
@@ -1289,7 +1289,9 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
               · simp only [hcov, decide_false, Bool.not_false]
             · simp only [readStep] at heq
               obtain ⟨rfl, -, -, -, -, -, -, -, -, -, -, -⟩ := heq
-              exact absurd hkeep (fun hk => hnk (hkeepsiff.mpr hk))
+              rw [happly]
+              simp only [List.mem_append, List.mem_map, List.mem_range]
+              exact Or.inl ⟨l - base, by omega, by omega⟩
 
       | access c via ev authBy dstep =>
         have hevlen' := hevlen
@@ -1304,16 +1306,16 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
             rcases hU with (⟨hh, e', a', d', hev', hw', hl'⟩ | ⟨l', w', hh, ee, hev', -, -, -, -, -⟩) |
               (⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', hev', -, -, -⟩ |
                ⟨cc, hh2, hev', -⟩) | hF | hR | ⟨v, hfv⟩
-            · obtain ⟨-, he2, -, -⟩ := Option.some.inj (hevlen'.symm.trans hev')
-              exact ⟨he2.symm ▸ hw', he2.symm ▸ hl'⟩
-            · exact absurd (hevlen'.symm.trans hev') (by simp only [Option.some.injEq, reduceCtorEq, not_false_eq_true])
-            · exact absurd (hevlen'.symm.trans hev') (by simp only [Option.some.injEq, reduceCtorEq, not_false_eq_true])
-            · exact absurd (hevlen'.symm.trans hev') (by simp only [Option.some.injEq, reduceCtorEq, not_false_eq_true])
+            · obtain ⟨-, -, -, -⟩ := Option.some.inj (hevlen'.symm.trans hev')
+              exact ⟨hw', hl'⟩
+            · exact absurd (hevlen'.symm.trans hev') (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
+            · exact absurd (hevlen'.symm.trans hev') (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
+            · exact absurd (hevlen'.symm.trans hev') (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
             · obtain ⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', content', hev', -, -, -⟩ := hF
-              exact absurd (hevlen'.symm.trans hev') (by simp only [Option.some.injEq, reduceCtorEq, not_false_eq_true])
+              exact absurd (hevlen'.symm.trans hev') (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
             · obtain ⟨d', a', c', b', s', g', o', lab', k', p', hev', -⟩ := hR
-              exact absurd (hevlen'.symm.trans hev') (by simp only [Option.some.injEq, reduceCtorEq, not_false_eq_true])
-            · exact absurd (hevlen'.symm.trans hfv) (by simp only [Option.some.injEq, reduceCtorEq, not_false_eq_true])
+              exact absurd (hevlen'.symm.trans hev') (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
+            · exact absurd (hevlen'.symm.trans hfv) (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
           · rintro ⟨hw', hl'⟩
             exact Or.inl (Or.inl ⟨toHandle via, _, _, _, hevlen', hw', hl'⟩)
         by_cases hw : ev.kind.writes = true
