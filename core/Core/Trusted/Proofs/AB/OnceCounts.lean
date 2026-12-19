@@ -125,9 +125,9 @@ theorem crashBetween_readX {dom : Ctx → Domain} {run : Run} {k j : Nat}
       isSome_of_lt (by rw [readRun_length]; simp only [List.length_nil]; omega)
     exact crash_between_of (by omega) hks hjs ⟨m, h1, h2, hm⟩
 
+open Classical in
 /-- The ask count at `j + 1` is the count at `j` (with crashes read at `j + 1`) plus the contribution
     of event `j`, when crash-betweenness is the same at `j` and at `j + 1`. -/
-open Classical in
 theorem askCount_succ_eq {x : Execution} {j : Nat}
     (hCB : ∀ k, x.CrashBetween k (j + 1) ↔ x.CrashBetween k j) (c q : Nat) :
     x.askCount (j + 1) c q = x.askCount j c q +
@@ -153,9 +153,9 @@ theorem askCount_succ_eq {x : Execution} {j : Nat}
         simp only [hek, decide_eq_false h1, decide_eq_false h2]
     | _ => rfl
 
+open Classical in
 /-- The receipt count at `j + 1` is the count at `j` plus the contribution of event `j`, when
     crash-betweenness is the same at `j` and at `j + 1`. -/
-open Classical in
 theorem recvCount_succ_eq {x : Execution} {j : Nat}
     (hCB : ∀ k, x.CrashBetween k (j + 1) ↔ x.CrashBetween k j) (c q : Nat) :
     x.recvCount (j + 1) c q = x.recvCount j c q +
