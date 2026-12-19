@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.K3.M1.Conc.Spawn2.GuaranteesMainA
+public import Core.Trusted.Proofs.K3.M1.Conc.Spawn2.Guarantees.GuaranteesMainA
 public import Core.Trusted.Proofs.K3.A.SecureA
 
 @[expose] public section
