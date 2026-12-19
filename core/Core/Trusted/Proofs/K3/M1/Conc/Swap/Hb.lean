@@ -265,7 +265,7 @@ theorem hb_swapIdx {x : Execution} {dom : Ctx → Nat} {dur : Option (Nat × Nat
         cases hev2
       obtain ⟨ea', hyeva, hu1, -, -⟩ := hσev_some hev1
       obtain ⟨eb', hyevb, hu2, -, -⟩ := hσev_some hev2
-      have hea' : ea' = .endCtx c' := untimed_endCtx_swap hu1
+      have hea' : ea' = .endCtx c' shp := untimed_endCtx_swap hu1
       have heb' : eb' = .join c0 c' := untimed_join_swap hu2
       refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inl ⟨c0, c', ?_, ?_, hσlt hlt hpair⟩))))
       · rw [hea'] at hyeva
@@ -281,7 +281,7 @@ theorem hb_swapIdx {x : Execution} {dom : Ctx → Nat} {dur : Option (Nat × Nat
         rcases hdisj with ⟨hctxe, hofe⟩ | ⟨c1, hh, aa, shp, rfl⟩ | ⟨c1, hh, shp, rfl⟩
         · obtain ⟨ea', hyeva, hu1, hctxa, hofa⟩ := hσev_some heve
           obtain ⟨eb', hyevb, hu2, hctxb, hofb⟩ := hσev_some hevpre
-          have heb' : eb' = .preempt c0 c' hs := untimed_preempt_swap hu2
+          have heb' : eb' = .preempt c0 c' hs shp := untimed_preempt_swap hu2
           refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hσlt hlt hpair,
             Or.inl ⟨c0, c', hs, ea', ?_, hyeva, Or.inl ⟨?_, ?_⟩⟩⟩)))))
           · rw [heb'] at hyevb
@@ -299,7 +299,7 @@ theorem hb_swapIdx {x : Execution} {dom : Ctx → Nat} {dur : Option (Nat × Nat
           cases hevjoin
         obtain ⟨ea', hyeva, hu1, -, -⟩ := hσev_some hevpre
         obtain ⟨eb', hyevb, hu2, -, -⟩ := hσev_some hevjoin
-        have hea' : ea' = .preempt c0 c' hs := untimed_preempt_swap hu1
+        have hea' : ea' = .preempt c0 c' hs shp := untimed_preempt_swap hu1
         have heb' : eb' = .join c'' c' := untimed_join_swap hu2
         refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hσlt hlt hpair,
           Or.inr ⟨c0, c', hs, c'', ?_, ?_⟩⟩)))))
@@ -317,7 +317,7 @@ theorem hb_swapIdx {x : Execution} {dom : Ctx → Nat} {dur : Option (Nat × Nat
       obtain ⟨ea', hyeva, hu1, -, -⟩ := hσev_some hev1
       obtain ⟨eb', hyevb, hu2, -, -⟩ := hσev_some hev2
       have hea' : ea' = .devWrite hh ev := untimed_devWrite_swap hu1
-      have heb' : eb' = .revoke c1 h2 := untimed_revoke_swap hu2
+      have heb' : eb' = .revoke c1 h2 shp := untimed_revoke_swap hu2
       refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hh, ev, c1, h2, ?_, ?_,
         hbase, hgen, hσlt hlt hpair, ?_, ?_, ?_⟩)))))))
       · rw [hea'] at hyeva

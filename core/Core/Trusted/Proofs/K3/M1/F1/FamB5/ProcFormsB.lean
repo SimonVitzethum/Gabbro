@@ -85,7 +85,7 @@ theorem f1B_not_spawn {head lbl ch : Nat} {qlab : Nat → Nat} {e : Ev}
 /-- A classified family event is no forced exit. -/
 theorem f1B_not_preempt {head lbl ch : Nat} {qlab : Nat → Nat} {e : Ev}
     (h : f1BEventForm head lbl ch qlab e) {c c' : Nat} {hs : List Handle} :
-    e ≠ .preempt c c' hs := by
+    e ≠ .preempt c c' hs shp := by
   intro heq
   subst heq
   rcases h with hcase | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ | hcase |
@@ -94,7 +94,7 @@ theorem f1B_not_preempt {head lbl ch : Nat} {qlab : Nat → Nat} {e : Ev}
 
 /-- A classified family event is no domain switch. -/
 theorem f1B_not_switch {head lbl ch : Nat} {qlab : Nat → Nat} {e : Ev}
-    (h : f1BEventForm head lbl ch qlab e) {c d : Nat} : e ≠ .switchDomain c d := by
+    (h : f1BEventForm head lbl ch qlab e) {c d : Nat} : e ≠ .switchDomain c d shp := by
   intro heq
   subst heq
   rcases h with hcase | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ | hcase |
@@ -130,7 +130,7 @@ theorem f1B_not_lockWait {head lbl ch : Nat} {qlab : Nat → Nat} {e : Ev}
 
 /-- A classified family event is no end of a context. -/
 theorem f1B_not_endCtx {head lbl ch : Nat} {qlab : Nat → Nat} {e : Ev}
-    (h : f1BEventForm head lbl ch qlab e) {c : Nat} : e ≠ .endCtx c := by
+    (h : f1BEventForm head lbl ch qlab e) {c : Nat} : e ≠ .endCtx c shp := by
   intro heq
   subst heq
   rcases h with hcase | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ | hcase |

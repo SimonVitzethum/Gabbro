@@ -19,16 +19,16 @@ open Gabbro.Core.Ref
 def runNoLeak : Execution :=
   Execution.ofList
     [Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => none) 0,
-     Ev.endCtx 0]
+     Ev.endCtx 0 shp]
     (fun _ => 0)
 
 /-- Every event of the run is the allocation or the end of the context. -/
-theorem runNoLeak_event : ∀ i v, runNoLeak.event i = some v →
+theorem runNoLeak_event : ∀ i v shp, runNoLeak.event i = some v →
     (i = 0 ∧ v = Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => none) 0) ∨
-    (i = 1 ∧ v = Ev.endCtx 0) := by
+    (i = 1 ∧ v = Ev.endCtx 0 shp) := by
   intro i v h
   have he : (([Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => none) 0,
-    Ev.endCtx 0] : List Ev)[i]? = some v) := h
+    Ev.endCtx 0 shp] : List Ev)[i]? = some v) := h
   have hlen : i < 2 := (List.getElem_of_getElem? he).1
   by_cases h0 : i = 0
   · subst h0
@@ -39,7 +39,7 @@ theorem runNoLeak_event : ∀ i v, runNoLeak.event i = some v →
     exact Or.inl (And.intro rfl rfl)
   · by_cases h1 : i = 1
     · subst h1
-      have e1 : runNoLeak.event 1 = some (Ev.endCtx 0) := rfl
+      have e1 : runNoLeak.event 1 = some (Ev.endCtx 0 shp) := rfl
       rw [e1] at h
       cases h
       exact Or.inr (And.intro rfl rfl)
@@ -94,7 +94,7 @@ theorem runNoLeak_sw : ∀ i j, Sw runNoLeak i j → i < j := by
 theorem runNoLeak_wf : runNoLeak.WellFormed := by
   have w := ofList_wf
     [Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => none) 0,
-     Ev.endCtx 0]
+     Ev.endCtx 0 shp]
     (fun _ => 0) runNoLeak_sw
   exact w
 
@@ -169,7 +169,7 @@ theorem runNoLeak_not_noleak : ¬ NoLeak runNoLeak := by
       have l1 := runNoLeak_fwd _ _ h1l
       have l2 := runNoLeak_fwd _ _ h2l
       omega⟩
-  have hend : runNoLeak.event 1 = some (Ev.endCtx 0) := rfl
+  have hend : runNoLeak.event 1 = some (Ev.endCtx 0 shp) := rfl
   have hleak := h.1 1 0 ⟨0, 0, true⟩ hend hholds fun n c' _ _ _ _ _ _ _ _ hn => by
     rcases runNoLeak_event n _ hn with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> exact Or.inl rfl
   obtain ⟨f, hends, _⟩ := hleak

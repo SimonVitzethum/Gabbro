@@ -68,7 +68,7 @@ theorem pm_opening_run {h : Hw} :
       CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h v2
           (some (.act 0 (some (.spawn 0 2 0)) true d3 c3 w3 false)) v3 ∧
       CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h v3
-          (some (.act 0 (some (.preempt 0 2)) true d4 c4 w4 false)) v4 ∧
+          (some (.act 0 (some (.preempt 0 2 shp)) true d4 c4 w4 false)) v4 ∧
       CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h v4
           (some (.act 0 none false d5 c5 w5 false)) v5 ∧
       CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h v5
@@ -156,9 +156,9 @@ theorem pm_opening_run {h : Hw} :
 
 /-- The preempt occurs at `p_preempt`: the opening run reaches the preempt step. -/
 theorem k3m1_nv485_preempt_preempt {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    ∃ h, M.rowsHold p_preempt h ∧ ∃ s t d cell w,
+    ∃ h, M.rowsHold p_preempt h ∧ ∃ s t d cell w shp,
       Reaches (M.step p_preempt h) (M.init p_preempt) s ∧
-      M.step p_preempt h s (some (.act 0 (some (.preempt 0 2)) true d cell w false)) t := by
+      M.step p_preempt h s (some (.act 0 (some (.preempt 0 2 shp)) true d cell w false)) t := by
   obtain ⟨h, hrows, hf, hc⟩ := pm_rowsHold_witness hE
   refine ⟨h, hrows, ?_⟩
   rw [pm_init_of hE, pm_step_of hE]

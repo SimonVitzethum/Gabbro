@@ -154,9 +154,9 @@ theorem refToctouFreeViolated : ∃ init steps, ¬ ToctouFree init steps := by
   injection h with heq
   exact hne heq
 
-theorem refLeakFreeViolated : ∃ init steps, ¬ LeakFree init steps := by
+theorem refLeakFreeViolated : ∃ init steps shp, ¬ LeakFree init steps := by
   let allocStep : Step := .alloc 0 7 1 0 .data 0 0 (fun off => if off < 1 then some (0, 1) else none) false 0
-  let endStep : Step := .endCtx 0
+  let endStep : Step := .endCtx 0 shp
   let cap : Cap := { loc := 7, gen := 0, write := true }
   let cell : Cell :=
     { size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0, state := .live,
@@ -199,7 +199,7 @@ theorem refCryptoHygienicViolated : ∃ init steps, ¬ CryptoHygienic init steps
   have hc := h1 cellVal rfl
   exact hc rfl
 
-theorem refErasureViolated : ∃ init steps, ¬ Erasure (fun _ => false) init steps := by
+theorem refErasureViolated : ∃ init steps shp, ¬ Erasure (fun _ => false) init steps := by
   let secretCell : Cell :=
     { size := 1, owner := 0, gen := 0, label := 1, kind := .data, purpose := 0, state := .live,
       layout := fun _ => none, exec := false }
@@ -207,7 +207,7 @@ theorem refErasureViolated : ∃ init steps, ¬ Erasure (fun _ => false) init st
     { State.empty (fun _ => 0) with
       cells := fun l => if l = 7 then some secretCell else none,
       written := [(0, 7)] }
-  let step : Step := .switchDomain 0 1
+  let step : Step := .switchDomain 0 1 shp
   refine ⟨init, [step], ?_⟩
   apply notAllSteps_of_notAt
   intro h

@@ -408,7 +408,7 @@ theorem f1_course_view {decl : Decl} {evs : List Ev} {dom : Ctx → Nat}
     {dur : Option (Nat × Nat)} {outside : Ctx → Bool} {n : Nat} {es : List Ev}
     {vs : List (Option Ev)}
     (hout : ∀ c, outside c = false)
-    (hnoend : ∀ e ∈ evs, ∀ c, e ≠ .endCtx c)
+    (hnoend : ∀ e ∈ evs, ∀ c shp, e ≠ .endCtx c shp)
     (hforms : ∀ e ∈ evs, F1EvForm2' decl 0 0 e)
     (hcourse : (Execution.ofList evs dom dur).CourseIn outside 0 n es)
     (hview : (Execution.ofList evs dom dur).InputViewIn outside 0 n vs) :
@@ -424,7 +424,7 @@ theorem f1_course_view {decl : Decl} {evs : List Ev} {dom : Ctx → Nat}
       rcases h1.2 with h2 | h2
       · exact (hmem i).mpr h2
       · exact (hmem i).mpr ⟨h1.1, fun j _ _ hje => by
-          have hmem2 : Ev.endCtx 0 ∈ evs := List.mem_of_getElem? hje
+          have hmem2 : Ev.endCtx 0 shp ∈ evs := List.mem_of_getElem? hje
           exact hnoend _ hmem2 0 rfl⟩
     · intro hi
       have h1 := (hmem i).mp hi

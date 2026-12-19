@@ -50,14 +50,14 @@ theorem f1BInv_pc {head lbl ch : Nat} {t : TCtl} (ht : f1BInv head lbl ch t) :
 
 /-- A built event is no domain switch and no spawn. -/
 theorem f1_yEvForm_ne {lbl ch : Nat} {qlab : Nat → Nat} {e : Ev} (h : f1YEvForm lbl ch qlab e) :
-    (∀ c d, e ≠ Ev.switchDomain c d) ∧ ∀ c c' d, e ≠ Ev.spawn c c' d := by
+    (∀ c d shp, e ≠ Ev.switchDomain c d shp) ∧ ∀ c c' d, e ≠ Ev.spawn c c' d := by
   rcases h with rfl | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl <;>
     refine ⟨fun c d hcontra => ?_, fun c c' d hcontra => ?_⟩ <;> cases hcontra
 
 /-- Context `0` is in domain `0` at every index of an execution from a list with no domain
     switch and no spawn, when context `0` starts in domain `0`. -/
 theorem f1_domainAt_ofList {dom : Ctx → Nat} (hdom0 : dom 0 = 0) {evs : List Ev}
-    (hno : ∀ (i : Nat) (e : Ev), evs[i]? = some e → (∀ c d, e ≠ Ev.switchDomain c d) ∧
+    (hno : ∀ (i : Nat) (e : Ev), evs[i]? = some e → (∀ c d shp, e ≠ Ev.switchDomain c d shp) ∧
       ∀ c c' d, e ≠ Ev.spawn c c' d) (i : Nat) :
     (Execution.ofList evs dom none).DomainAt 0 i 0 := by
   refine Or.inr ⟨?_, Or.inr ⟨?_, ?_⟩⟩

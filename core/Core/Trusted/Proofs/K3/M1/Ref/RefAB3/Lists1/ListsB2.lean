@@ -239,13 +239,13 @@ theorem execsB_ask8 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
     (htouch : ∀ w ins t, hw.touch w ins t = 0) (tcell : ∀ d, hw.timingCell d = 0)
     (hmca : hw.mca = false) (hout : ∀ c, (M.decl r8).outside c = false) :
     M.execsB r8 hw xAsk8 := by
-  have hpre : ∀ j c₀ hs, xAsk8.event j = some (.preempt c₀ 0 hs) →
+  have hpre : ∀ j c₀ hs shp, xAsk8.event j = some (.preempt c₀ 0 hs shp) →
       ∀ p ∈ [(0, askEv8), (1, tickEvN), (2, touchEvN), (3, askEv8), (4, tickEvN),
         (5, touchEvN)], j < p.1 →
       (∃ m, p.2 = .recv 0 m) ∨ p.2 = .crash ∨
         ∃ k, j < k ∧ k < p.1 ∧ xAsk8.event k = some .crash :=
     fun j c₀ hs hj => (evsAsk8_no_preempt hj).elim
-  have hpre2 : ∀ j c₀ hs, xAsk8.event j = some (.preempt c₀ 0 hs) →
+  have hpre2 : ∀ j c₀ hs shp, xAsk8.event j = some (.preempt c₀ 0 hs shp) →
       ∀ p ∈ [(0, askEv8), (1, tickEvN), (2, touchEvN), (3, askEv8), (4, tickEvN),
         (5, touchEvN)], p.1 < j →
       (∀ q ∈ [(0, askEv8), (1, tickEvN), (2, touchEvN), (3, askEv8), (4, tickEvN),
@@ -279,12 +279,12 @@ theorem execsB_ask8 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
           (5, touchEvN)], eventsOfAsk8_zero,
         fun _ => ⟨threadAsk8 hE hdur htouch tcell, fun hne => absurd rfl hne, hpre, hpre2⟩,
         fun ht => absurd ht (by rw [hout 0]; exact Bool.false_ne_true)⟩
-    · have hpreC : ∀ j c₀ hs, xAsk8.event j = some (.preempt c₀ c hs) →
+    · have hpreC : ∀ j c₀ hs shp, xAsk8.event j = some (.preempt c₀ c hs shp) →
           ∀ p ∈ ([] : List (Nat × Ev)), j < p.1 →
           (∃ m, p.2 = .recv c m) ∨ p.2 = .crash ∨
             ∃ k, j < k ∧ k < p.1 ∧ xAsk8.event k = some .crash :=
         fun j c₀ hs hj => (evsAsk8_no_preempt hj).elim
-      have hpreC2 : ∀ j c₀ hs, xAsk8.event j = some (.preempt c₀ c hs) →
+      have hpreC2 : ∀ j c₀ hs shp, xAsk8.event j = some (.preempt c₀ c hs shp) →
           ∀ p ∈ ([] : List (Nat × Ev)), p.1 < j →
           (∀ q ∈ ([] : List (Nat × Ev)), p.1 < q.1 → q.1 < j →
             ∃ m, q.2 = .recv c m) →
@@ -306,12 +306,12 @@ theorem execsB_spawn6 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : H
     (htouch : ∀ w ins t, hw.touch w ins t = 0) (tcell : ∀ d, hw.timingCell d = 0)
     (hmca : hw.mca = false) (hout : ∀ c, (M.decl r6).outside c = false) :
     M.execsB r6 hw xSpawn6 := by
-  have hpre : ∀ j c₀ hs, xSpawn6.event j = some (.preempt c₀ 0 hs) →
+  have hpre : ∀ j c₀ hs shp, xSpawn6.event j = some (.preempt c₀ 0 hs shp) →
       ∀ p ∈ [(0, spawnEv6), (1, tickEvN), (2, touchEvN)], j < p.1 →
       (∃ m, p.2 = .recv 0 m) ∨ p.2 = .crash ∨
         ∃ k, j < k ∧ k < p.1 ∧ xSpawn6.event k = some .crash :=
     fun j c₀ hs hj => (evsSpawn6_no_preempt hj).elim
-  have hpre2 : ∀ j c₀ hs, xSpawn6.event j = some (.preempt c₀ 0 hs) →
+  have hpre2 : ∀ j c₀ hs shp, xSpawn6.event j = some (.preempt c₀ 0 hs shp) →
       ∀ p ∈ [(0, spawnEv6), (1, tickEvN), (2, touchEvN)], p.1 < j →
       (∀ q ∈ [(0, spawnEv6), (1, tickEvN), (2, touchEvN)], p.1 < q.1 → q.1 < j →
         ∃ m, q.2 = .recv 0 m) →
@@ -343,12 +343,12 @@ theorem execsB_spawn6 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : H
       exact ⟨[(0, spawnEv6), (1, tickEvN), (2, touchEvN)], eventsOfSpawn6_zero,
         fun _ => ⟨threadSpawn6 hE hdur htouch tcell, fun hne => absurd rfl hne, hpre, hpre2⟩,
         fun ht => absurd ht (by rw [hout 0]; exact Bool.false_ne_true)⟩
-    · have hpreC : ∀ j c₀ hs, xSpawn6.event j = some (.preempt c₀ c hs) →
+    · have hpreC : ∀ j c₀ hs shp, xSpawn6.event j = some (.preempt c₀ c hs shp) →
           ∀ p ∈ ([] : List (Nat × Ev)), j < p.1 →
           (∃ m, p.2 = .recv c m) ∨ p.2 = .crash ∨
             ∃ k, j < k ∧ k < p.1 ∧ xSpawn6.event k = some .crash :=
         fun j c₀ hs hj => (evsSpawn6_no_preempt hj).elim
-      have hpreC2 : ∀ j c₀ hs, xSpawn6.event j = some (.preempt c₀ c hs) →
+      have hpreC2 : ∀ j c₀ hs shp, xSpawn6.event j = some (.preempt c₀ c hs shp) →
           ∀ p ∈ ([] : List (Nat × Ev)), p.1 < j →
           (∀ q ∈ ([] : List (Nat × Ev)), p.1 < q.1 → q.1 < j →
             ∃ m, q.2 = .recv c m) →

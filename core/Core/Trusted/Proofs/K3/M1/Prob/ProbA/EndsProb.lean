@@ -139,8 +139,8 @@ theorem actChoice_send_event {code : Code} {hw : Hw} {u : CSys}
 /-- The event of the acting choice at a stop. -/
 theorem actChoice_stop_event {code : Code} {hw : Hw} {u : CSys}
     (hi : code.instr (u.ctl 0).pc = some .stop) :
-    ∃ vv d cell w rd, (actChoice code hw u 0).1 =
-      some (.act 0 (some (.endCtx 0)) vv d cell w rd) := by
+    ∃ vv d cell w rd shp, (actChoice code hw u 0).1 =
+      some (.act 0 (some (.endCtx 0 shp)) vv d cell w rd) := by
   simp only [actChoice, hi, execStepOf]
   exact ⟨_, _, _, _, _, rfl⟩
 

@@ -77,7 +77,7 @@ noncomputable def r286raceA11 {M : CodeModel} : CSys :=
 
 /-- Trace A, after the stop of context `1`. -/
 noncomputable def r286raceA12 {M : CodeModel} : CSys :=
-  r286raceSucc (r286raceA11 (M := M)) 1 (some (.endCtx 1))
+  r286raceSucc (r286raceA11 (M := M)) 1 (some (.endCtx 1 shp))
     (((r286raceA11 (M := M)).ctl 1).atJoin (M.code r286race))
 
 /-- Trace A, after the store of context `0`. -/
@@ -97,7 +97,7 @@ noncomputable def r286raceA15 {M : CodeModel} : CSys :=
 
 /-- Trace A, after the stop of context `0`. -/
 noncomputable def r286raceA16 {M : CodeModel} : CSys :=
-  r286raceSucc (r286raceA15 (M := M)) 0 (some (.endCtx 0))
+  r286raceSucc (r286raceA15 (M := M)) 0 (some (.endCtx 0 shp))
     (((r286raceA15 (M := M)).ctl 0).atJoin (M.code r286race))
 
 /-- Trace A labels: the sixteen `act` labels of its steps. -/
@@ -113,11 +113,11 @@ noncomputable def r286raceLabelsA {M : CodeModel} : List (Option CEv) :=
     some (.act 1 (some (r286raceStoreStep M (r286raceA8 (M := M)) 1)) true 1 0 0 false),
     some (.act 1 (some (r286raceLoadStep M (r286raceA9 (M := M)) 1)) true 1 0 0 false),
     some (.act 1 (some (r286raceSendStep M (r286raceA10 (M := M)) 1)) true 1 0 0 false),
-    some (.act 1 (some (.endCtx 1)) true 1 0 0 false),
+    some (.act 1 (some (.endCtx 1 shp)) true 1 0 0 false),
     some (.act 0 (some (r286raceStoreStep M (r286raceA12 (M := M)) 0)) true 1 0 0 false),
     some (.act 0 (some (r286raceLoadStep M (r286raceA13 (M := M)) 0)) true 1 0 0 false),
     some (.act 0 (some (r286raceSendStep M (r286raceA14 (M := M)) 0)) true 1 0 0 false),
-    some (.act 0 (some (.endCtx 0)) true 1 0 0 false)]
+    some (.act 0 (some (.endCtx 0 shp)) true 1 0 0 false)]
 
 /-- Trace B, state `0`: the initial state. -/
 noncomputable def r286raceB0 {M : CodeModel} : CSys := M.init r286race
@@ -159,7 +159,7 @@ noncomputable def r286raceB7 {M : CodeModel} : CSys :=
 
 /-- Trace B, after the stop of context `0`. -/
 noncomputable def r286raceB8 {M : CodeModel} : CSys :=
-  r286raceSucc (r286raceB7 (M := M)) 0 (some (.endCtx 0))
+  r286raceSucc (r286raceB7 (M := M)) 0 (some (.endCtx 0 shp))
     (((r286raceB7 (M := M)).ctl 0).atJoin (M.code r286race))
 
 /-- Trace B, after the constant of context `1`. -/
@@ -188,7 +188,7 @@ noncomputable def r286raceB13 {M : CodeModel} : CSys :=
 
 /-- Trace B, after the stop of context `1`. -/
 noncomputable def r286raceB14 {M : CodeModel} : CSys :=
-  r286raceSucc (r286raceB13 (M := M)) 1 (some (.endCtx 1))
+  r286raceSucc (r286raceB13 (M := M)) 1 (some (.endCtx 1 shp))
     (((r286raceB13 (M := M)).ctl 1).atJoin (M.code r286race))
 
 /-- Trace B labels: the fourteen `act` labels of its steps. -/
@@ -200,13 +200,13 @@ noncomputable def r286raceLabelsB {M : CodeModel} : List (Option CEv) :=
     some (.act 0 (some (r286raceStoreStep M (r286raceB4 (M := M)) 0)) true 1 0 0 false),
     some (.act 0 (some (r286raceLoadStep M (r286raceB5 (M := M)) 0)) true 1 0 0 false),
     some (.act 0 (some (r286raceSendStep M (r286raceB6 (M := M)) 0)) true 1 0 0 false),
-    some (.act 0 (some (.endCtx 0)) true 1 0 0 false),
+    some (.act 0 (some (.endCtx 0 shp)) true 1 0 0 false),
     some (.act 1 none false 1 0 0 false),
     some (.act 1 (some (r286raceLoadStep M (r286raceB9 (M := M)) 1)) true 1 0 0 false),
     some (.act 1 none false 1 0 0 false),
     some (.act 1 (some (r286raceLoadStep M (r286raceB11 (M := M)) 1)) true 1 0 0 false),
     some (.act 1 (some (r286raceSendStep M (r286raceB12 (M := M)) 1)) true 1 0 0 false),
-    some (.act 1 (some (.endCtx 1)) true 1 0 0 false)]
+    some (.act 1 (some (.endCtx 1 shp)) true 1 0 0 false)]
 
 /-- Probe: the first load of trace A branches on `0`. -/
 theorem r286raceA2_reg1 {M : CodeModel} :
@@ -258,7 +258,7 @@ theorem r286raceApply_started_spawn {s : State} {c c' d : Ctx} {dom : Nat} :
 
 /-- Probe: the end step updates ended. -/
 theorem r286raceApply_ended_end {s : State} {c c' : Ctx} :
-    (Step.apply s (.endCtx c)).ended = upd s.ended c true := rfl
+    (Step.apply s (.endCtx c shp)).ended = upd s.ended c true := rfl
 
 /-- Probe: register `0` of context `0` in trace A at its spawn is `1`. -/
 theorem r286raceA3_reg0 {M : CodeModel} :
@@ -280,7 +280,7 @@ theorem r286raceApply_ended_spawn {s : State} {c c' d : Ctx} {dom : Nat} :
 
 /-- The end step preserves started. -/
 theorem r286raceApply_started_end {s : State} {c c' : Ctx} :
-    (Step.apply s (.endCtx c)).started c' = s.started c' := rfl
+    (Step.apply s (.endCtx c shp)).started c' = s.started c' := rfl
 
 /-- Every context starts at address `1` in the initial state. -/
 theorem r286race_init_pc {M : CodeModel} (hE : M.elaborate = elaborateText) (c : Ctx) :

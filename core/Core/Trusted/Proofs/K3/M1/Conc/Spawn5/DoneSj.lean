@@ -36,7 +36,7 @@ theorem cellFold_touch_append {cell : Nat} {L : List Ev} {c w : Nat} :
 /-- An event the spawnjoin appendage builds at context `0` or `1`. -/
 def SjTailForm (e : Ev) : Prop :=
   e = .send 0 ⟨1, 0, 1⟩ 0 false none ∨ e = .spawn 0 1 0 ∨ e = .join 0 1 ∨
-  e = .endCtx 1 ∨ (∃ d rd, e = .tick 0 d rd) ∨ (∃ d rd, e = .tick 1 d rd) ∨
+  e = .endCtx 1 shp ∨ (∃ d rd, e = .tick 0 d rd) ∨ (∃ d rd, e = .tick 1 d rd) ∨
   (∃ cell w, e = .touch 0 cell w) ∨ ∃ cell w, e = .touch 1 cell w
 
 /-- A built tail event of `p_spawnjoin` has the classified form. -/
@@ -57,7 +57,7 @@ theorem sjTailForm_class {qlab : Nat → Nat} {e : Ev} (h : SjTailForm e) :
 /-- No classified or built event of `p_spawnjoin` is a domain switch, and a spawn
     of context `0` never stands there while a spawn of context `1` names `0`. -/
 theorem sjForm_props1 {qlab : Nat → Nat} {e : Ev} (h : SjBEventForm qlab e) :
-    (∀ d', e ≠ .switchDomain 1 d') ∧ (∀ c0 d', e = .spawn c0 1 d' → d' = 0) := by
+    (∀ d' shp, e ≠ .switchDomain 1 d' shp) ∧ (∀ c0 d', e = .spawn c0 1 d' → d' = 0) := by
   rcases h with rfl | rfl | rfl | rfl | ⟨d, rd, rfl⟩ | ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ |
     ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | ⟨m, rfl, -, -⟩ | rfl |
     ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ |
@@ -84,7 +84,7 @@ theorem sjForm_props1 {qlab : Nat → Nat} {e : Ev} (h : SjBEventForm qlab e) :
 /-- No classified or built event of `p_spawnjoin` is a domain switch of context
     `0`, and no spawn of context `0` stands there. -/
 theorem sjForm_props0 {qlab : Nat → Nat} {e : Ev} (h : SjBEventForm qlab e) :
-    (∀ d', e ≠ .switchDomain 0 d') ∧ (∀ c0 d', e = .spawn c0 0 d' → d' = 0) := by
+    (∀ d' shp, e ≠ .switchDomain 0 d' shp) ∧ (∀ c0 d', e = .spawn c0 0 d' → d' = 0) := by
   rcases h with rfl | rfl | rfl | rfl | ⟨d, rd, rfl⟩ | ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ |
     ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | ⟨m, rfl, -, -⟩ | rfl |
     ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ |
@@ -94,12 +94,12 @@ theorem sjForm_props0 {qlab : Nat → Nat} {e : Ev} (h : SjBEventForm qlab e) :
 
 /-- Tail-form version of `sjForm_props1`. -/
 theorem sjTailForm_props1 {e : Ev} (h : SjTailForm e) :
-    (∀ d', e ≠ .switchDomain 1 d') ∧ (∀ c0 d', e = .spawn c0 1 d' → d' = 0) :=
+    (∀ d' shp, e ≠ .switchDomain 1 d' shp) ∧ (∀ c0 d', e = .spawn c0 1 d' → d' = 0) :=
   sjForm_props1 (sjTailForm_class (qlab := fun _ => 0) h)
 
 /-- Tail-form version of `sjForm_props0`. -/
 theorem sjTailForm_props0 {e : Ev} (h : SjTailForm e) :
-    (∀ d', e ≠ .switchDomain 0 d') ∧ (∀ c0 d', e = .spawn c0 0 d' → d' = 0) :=
+    (∀ d' shp, e ≠ .switchDomain 0 d' shp) ∧ (∀ c0 d', e = .spawn c0 0 d' → d' = 0) :=
   sjForm_props0 (sjTailForm_class (qlab := fun _ => 0) h)
 
 /-- `SjBInv0` is preserved by a silent step at the `p_spawnjoin` table. -/

@@ -42,7 +42,7 @@ def SjInv (u : CSys) : Prop :=
   ((u.ctl 0).pc = 7 ∨ (u.ctl 0).pc = 8 ∨ (u.ctl 0).pc = 9 ∨ (u.ctl 0).pc = 10 ∨
     (u.ctl 0).pc = 12 ∨ (u.ctl 0).pc = 13 → u.ref.started 1 = true) ∧
   (u.ctl 1).pc = 11 ∧ (∀ c, c ≠ 0 ∧ c ≠ 1 → (u.ctl c).pc = 4) ∧
-  ∀ c r, (u.ctl c).reg r = (if c = 0 ∧ r = 0 ∧ (u.ctl 0).pc ≠ 4 then 1 else 0) ∧
+  ∀ c r shp, (u.ctl c).reg r = (if c = 0 ∧ r = 0 ∧ (u.ctl 0).pc ≠ 4 then 1 else 0) ∧
     (u.ctl c).lab r = 0 ∧ (u.ctl c).rel r = false ∧ (u.ctl c).cap r = noCap ∧
     (u.ctl c).msg r = none ∧ (u.ctl c).capLab r = 0 ∧ (u.ctl c).msgLab r = 0 ∧
     (u.ctl c).taken r = 0 ∧ (u.ctl c).ctl = []
@@ -50,7 +50,7 @@ def SjInv (u : CSys) : Prop :=
 /-- A reference step of a run at `p_spawnjoin`. -/
 def SjAllowedStep (r : Step) : Prop :=
   r = .send 0 ⟨1, 0, 1⟩ 0 false none ∨ r = .spawn 0 1 0 ∨ r = .join 0 1 ∨
-  r = .endCtx 1 ∨
+  r = .endCtx 1 shp ∨
   (∃ c d rd, r = .tick c d rd ∧ (c = 0 ∨ c = 1)) ∨
   (∃ c cell w, r = .touch c cell w ∧ (c = 0 ∨ c = 1)) ∨
   (∃ c m, r = .recv c m ∧ (c = 0 ∨ c = 1) ∧ m.label = 0 ∧ m.payload < 2 ^ 64) ∨
@@ -73,7 +73,7 @@ def SjEvForm (u : CSys) (e : Option CEv) : Prop :=
     (u.ctl 0).pc = 6 ∧ u.ref.started 1 = false) ∨
   (∃ d cell w, e = some (.act 0 (some (.join 0 1)) true d cell w false) ∧
     (u.ctl 0).pc = 8 ∧ u.ref.ended 1 = true) ∨
-  (∃ d cell w, e = some (.act 1 (some (.endCtx 1)) true d cell w false) ∧
+  (∃ d cell w shp, e = some (.act 1 (some (.endCtx 1 shp)) true d cell w false) ∧
     (u.ctl 1).pc = 11) ∨
   (∃ c m, e = some (.env (.recv c m)) ∧ (c = 0 ∨ c = 1) ∧ m.label = 0 ∧
     m.payload < 2 ^ 64) ∨
@@ -235,7 +235,7 @@ theorem sjRefInv_spawn_gen {s : State} (hs : SJRefInv s) {t : Nat} (ht : t = 1) 
 
 /-- The end of context `1` keeps the reference invariant. -/
 theorem sjRefInv_endCtx {s : State} (hs : SJRefInv s) :
-    SJRefInv (Step.apply s (.endCtx 1)) := by
+    SJRefInv (Step.apply s (.endCtx 1 shp)) := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19⟩ := hs
   refine ⟨h1, h2, ?_, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, ?_, h17, h18, h19⟩
   · intro c hc

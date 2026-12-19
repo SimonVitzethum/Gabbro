@@ -245,12 +245,12 @@ theorem outRefInv_share {hw : Hw} {s : State} (hs : OutRefInv hw s)
     and a handle another context still holds to it now names a quarantined cell. -/
 theorem outRefInv_revoke {hw : Hw} {s : State} (hs : OutRefInv hw s)
     {c : Ctx} {via : Cap}
-    (hlive : ∃ cell, s.cells via.loc = some cell ∧ via.gen = cell.gen ∧
+    (hlive : ∃ cell shp, s.cells via.loc = some cell ∧ via.gen = cell.gen ∧
       cell.state = .live) :
-    OutRefInv hw (Step.apply s (.revoke c via)) := by
+    OutRefInv hw (Step.apply s (.revoke c via shp)) := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17,
     h18, h19, h20, h21, h22, h23, h24, h25⟩ := hs
-  have hcellmap : ∀ b cell, (Step.apply s (.revoke c via)).cells b = some cell →
+  have hcellmap : ∀ b cell shp, (Step.apply s (.revoke c via shp)).cells b = some cell →
       (b = via.loc ∧ ∃ cell0, s.cells via.loc = some cell0 ∧
         cell = { cell0 with state := .quarantined }) ∨
       (b ≠ via.loc ∧ s.cells b = some cell) := by

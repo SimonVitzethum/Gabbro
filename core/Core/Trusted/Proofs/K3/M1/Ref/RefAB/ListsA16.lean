@@ -49,7 +49,7 @@ theorem k3m1_nv228_j5 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hholds 7 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))), _, u, hreach, ?_⟩
   intro hg
   have h5 : Erasure (M.decl r5).outside (M.start r5) (emitted CEv.emit _) := hg
-  have h0 := h5 18 (.switchDomain 0 1) hidx
+  have h0 := h5 18 (.switchDomain 0 1 shp) hidx
   have h02 : ∀ w ∈ ((M.start r5).after (List.take 18 (emitted CEv.emit
       (r5Evs dC cell1 w1 visA dA cell2 w2 visBr dBr cellBr wBr visAsk dAsk cellAsk wAsk visTake dTake
         cellTake wTake visMsg dMsg cellMsg wMsg visStore dStore cellStore wStore

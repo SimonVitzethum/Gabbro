@@ -22,9 +22,9 @@ open Gabbro.Core.Axiomatic
 /-- An emitting forced exit carries the victim's held list at its index. -/
 theorem emits_preempt_hs {x : Execution} {hw : Hw} {dur : Instr → Nat} {c tgt i : Nat}
     {t : TCtl} {ins : Instr} {e : Ev} {t' : TCtl}
-    (hs : Emits x hw dur c i t ins e t') (he : ∃ hs, e = .preempt c tgt hs) :
+    (hs : Emits x hw dur c i t ins e t') (he : ∃ hs shp, e = .preempt c tgt hs shp) :
     ∃ r, ins = .preempt r ∧ t.reg r = tgt ∧
-      ∃ hs, e = .preempt c tgt hs ∧ hs = x.heldList tgt i := by
+      ∃ hs shp, e = .preempt c tgt hs shp ∧ hs = x.heldList tgt i := by
   obtain ⟨hs0, rfl⟩ := he
   cases hs with
   | preempt r _ _ _ _ =>
@@ -33,7 +33,7 @@ theorem emits_preempt_hs {x : Execution} {hw : Hw} {dur : Instr → Nat} {c tgt 
 /-- A forced exit in a thread carries the victim's held list at its own index. -/
 theorem thread_preempt_hs {C : Code} {x : Execution} {hw : Hw} {c tgt : Nat} :
     ∀ {t : TCtl} {evs : List (Nat × Ev)}, Thread x C hw c t evs →
-      ∀ p ∈ evs, ∀ hs, p.2 = .preempt c tgt hs → hs = x.heldList tgt p.1 := by
+      ∀ p ∈ evs, ∀ hs shp, p.2 = .preempt c tgt hs shp → hs = x.heldList tgt p.1 := by
   intro t evs hth
   induction hth with
   | @done t =>
@@ -158,15 +158,15 @@ theorem pm_holds_none {M : CodeModel} {p : String} {qlab : Nat → Nat}
   have hx2 := hx
   have hform : ∀ i e, x.event i = some e → PmBEventForm qlab e :=
     pm_b_class hInstr hentry0 hentry2 hout hlabel hcpu hx2
-  have hpreemptHs : ∀ (i : Nat) (hs : List Handle),
-      x.event i = some (.preempt 0 2 hs) → hs = [] := by
+  have hpreemptHs : ∀ (i : Nat) (hs : List Handle) shp,
+      x.event i = some (.preempt 0 2 hs shp) → hs = [] := by
     intro i hs hi
     obtain ⟨hexec, -, -, -, -, -⟩ := hx2
     obtain ⟨-, -, -, -, -, -, -, -, -, -, hctxs, -⟩ := hexec
     obtain ⟨evs0, hevOf, hcInfo⟩ := hctxs 0
     have hth := (hcInfo.1 (hout 0)).1
-    have hmem : (i, Ev.preempt 0 2 hs) ∈ evs0 := hevOf.1 i _ hi (Or.inl ⟨rfl, rfl⟩)
-    rw [thread_preempt_hs hth (i, Ev.preempt 0 2 hs) hmem hs rfl]
+    have hmem : (i, Ev.preempt 0 2 hs shp) ∈ evs0 := hevOf.1 i _ hi (Or.inl ⟨rfl, rfl⟩)
+    rw [thread_preempt_hs hth (i, Ev.preempt 0 2 hs shp) hmem hs rfl]
     exact pm_heldList_nil hform i
   intro hholds
   obtain ⟨s, -, hgives, -⟩ := hholds

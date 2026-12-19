@@ -227,8 +227,8 @@ theorem pm_preempt_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = 7)
     (hst2 : u.ref.started 2 = true) (hend2 : u.ref.ended 2 = false)
     (hlocks : ∀ lk, u.ref.locks lk = none) (htickets : ∀ lk, u.ref.ticket 2 lk = none)
     (hheld2 : u.ref.held 2 = []) :
-    ∃ d cell w v, CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h u
-        (some (.act 0 (some (.preempt 0 2)) true d cell w false)) v ∧
+    ∃ d cell w v shp, CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h u
+        (some (.act 0 (some (.preempt 0 2 shp)) true d cell w false)) v ∧
       (v.ctl 0).pc = 8 ∧ (v.ctl 0).reg 0 = 0 ∧ (v.ctl 0).lab 0 = 1 <<< 64 ∧
       (v.ctl 0).rel 0 = false ∧ (v.ctl 0).ctl = [] ∧
       v.ref.ended 2 = true ∧ v.ref.ended 0 = u.ref.ended 0 ∧
@@ -262,10 +262,10 @@ theorem pm_preempt_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = 7)
       ((((u.ctl 0).atJoin (elaborateText p_preempt)).set 0
         (distinct (u.ref.held (((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0))).length
         (joinLabel (1 <<< 64) ((u.ctl 0).atJoin (elaborateText p_preempt)).ctlLab)).next) :=
-    Exec.preempt 0 hprem
+    Exec.preempt 0 hprem shp
   have hstep0 := CStep.act hfin (pPreempt_declAt.1 0) hst0 hend0 hinstr hexec
   have hr : (some (.preempt 0 (((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0)) :
-      Option Step) = some (.preempt 0 2) := by
+      Option Step) = some (.preempt 0 2 shp) := by
     simp only [hregA, Option.some.injEq]
   have hvis : visibleTo u.ref (some (.preempt 0
       (((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0))) = true := by

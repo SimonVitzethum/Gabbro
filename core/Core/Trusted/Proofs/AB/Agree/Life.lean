@@ -126,7 +126,7 @@ theorem run_protect_of {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {h
 theorem created_preempt {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
     (n : Nat) (ihU : ∀ k, k < n → ∀ r cap, run[k]? = some r → r.capUsed = some cap →
       ∃ a size o lb kd p, (readX dom dR run).Created a cap.loc size cap.gen o lb kd p ∧ Hb (readX dom dR run) a k) :
-    ∀ s, s ≤ n → ∀ c₀ c'' cap, run[s]? = some (.preempt c₀ c'') →
+    ∀ s, s ≤ n → ∀ c₀ c'' cap shp, run[s]? = some (.preempt c₀ c'' shp) →
       cap ∈ ((State.empty dom dR).after (run.take s)).held c'' →
       ∃ a size o lb kd p, (readX dom dR run).Created a cap.loc size cap.gen o lb kd p ∧ Hb (readX dom dR run) a s := by
   intro s

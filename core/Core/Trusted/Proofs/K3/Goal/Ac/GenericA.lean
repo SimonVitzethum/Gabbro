@@ -41,14 +41,14 @@ theorem aGuaranteesFrom_of_allowed_gen {M : CodeModel} {p : String} {h : Hw}
     (hneLockRelease : ∀ {r : Step}, P r → ∀ {c : Ctx} {l : Nat},
       r ≠ .lockRelease c l)
     (hneRequire : ∀ {r : Step}, P r → ∀ {c : Ctx} {pt : Nat}, r ≠ .require c pt)
-    (hneSwitch : ∀ {r : Step}, P r → ∀ {c : Ctx} {d : Domain},
-      r ≠ .switchDomain c d)
+    (hneSwitch : ∀ {r : Step}, P r → ∀ {c : Ctx} {d : Domain} shp,
+      r ≠ .switchDomain c d shp)
     (hneGrant : ∀ {r : Step}, P r → ∀ {c d : Ctx} {cap : Cap} {a : Option Msg}
       {du : Nat}, r ≠ .grant c d cap a du)
     (hneShare : ∀ {r : Step}, P r → ∀ {c d : Ctx} {cap : Cap} {shp : Nat},
       r ≠ .share c d cap shp)
     (hneSpawn : ∀ {r : Step}, P r → ∀ {c c' dom : Nat}, r ≠ .spawn c c' dom)
-    (hnePreempt : ∀ {r : Step}, P r → ∀ {c c' : Ctx}, r ≠ .preempt c c')
+    (hnePreempt : ∀ {r : Step}, P r → ∀ {c c' : Ctx} shp, r ≠ .preempt c c' shp)
     (hneJoin : ∀ {r : Step}, P r → ∀ {c c' : Ctx}, r ≠ .join c c')
     (hneDevWrite : ∀ {r : Step}, P r → ∀ {c : Ctx} {via : Cap} {ev : Event},
       r ≠ .devWrite c via ev)

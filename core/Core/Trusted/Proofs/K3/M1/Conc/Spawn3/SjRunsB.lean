@@ -25,7 +25,7 @@ open Gabbro.Core.Axiomatic
 /-- An event of an execution of a `p_spawnjoin`-shaped program: the classified forms of
     contexts `0` and `1`, a crash, or a hardware fault, noise or write-back. -/
 def SjBEventForm (qlab : Nat → Nat) (e : Ev) : Prop :=
-  e = .send 0 ⟨1, 0, 1⟩ 0 false none ∨ e = .spawn 0 1 0 ∨ e = .join 0 1 ∨ e = .endCtx 1 ∨
+  e = .send 0 ⟨1, 0, 1⟩ 0 false none ∨ e = .spawn 0 1 0 ∨ e = .join 0 1 ∨ e = .endCtx 1 shp ∨
   (∃ d rd, e = .tick 0 d rd) ∨ (∃ d rd, e = .tick 1 d rd) ∨
   (∃ cell w, e = .touch 0 cell w) ∨ (∃ cell w, e = .touch 1 cell w) ∨
   (∃ m, e = .recv 0 m ∧ m.label = qlab m.qid ∧ m.payload < 2 ^ 64) ∨
@@ -132,7 +132,7 @@ theorem sj_b_class {M : CodeModel} {p : String} {qlab : Nat → Nat}
           (sjBInv1_init_gen (by rw [hc1]; exact hentry1)) (i, e) hmem
         rcases hform with hh | ⟨dd, _rd, hh⟩ | ⟨cell, w, hh⟩ | ⟨m, hh⟩ | hh |
           ⟨pc, n, cell, w, sc, ds, hh, hpc⟩
-        · have hh' : e = .endCtx e.ctx := hh
+        · have hh' : e = .endCtx e.ctx shp := hh
           rw [hh', hc1]
           exact Or.inr (Or.inr (Or.inr (Or.inl rfl)))
         · have hh' : e = .tick e.ctx dd _rd := hh

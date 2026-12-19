@@ -78,7 +78,7 @@ theorem refCore_ask {s : State} (hs : RefCore s) (q : Nat) :
 
 /-- Ending a context keeps the core: its held handles become empty. -/
 theorem refCore_endCtx {s : State} (hs : RefCore s) (c : Ctx) :
-    RefCore (Step.apply s (.endCtx c)) := by
+    RefCore (Step.apply s (.endCtx c shp)) := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18,
     h19, h20⟩ := hs
   refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, ?_, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20⟩
@@ -158,7 +158,7 @@ theorem refCore_crash {s : State} (hs : RefCore s) :
     an ask, a send, an end or no reference step, then the tick. -/
 theorem refCore_actRef {s : State} (hs : RefCore s) {r : Option Step}
     (hr : r = none ∨ (∃ q, r = some (.ask 0 q)) ∨
-      (∃ m ch rel a, r = some (.send 0 m ch rel a)) ∨ r = some (.endCtx 0))
+      (∃ m ch rel a shp, r = some (.send 0 m ch rel a)) ∨ r = some (.endCtx 0 shp))
     (c : Ctx) (d : Nat) (rd : Bool) :
     RefCore (Step.apply (applyOpt s r) (.tick c d rd)) := by
   rcases hr with rfl | ⟨q, rfl⟩ | ⟨m, ch, rel, a, rfl⟩ | rfl

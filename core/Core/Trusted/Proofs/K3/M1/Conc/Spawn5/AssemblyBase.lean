@@ -28,9 +28,9 @@ def BFormProps (F : Ev → Prop) : Prop :=
 theorem forms_runtime {evs : List Ev} {dom : Ctx → Nat} {dur : Option (Nat × Nat)}
     {F : Ev → Prop} (hforms : ∀ e ∈ evs, F e) (hprops : BFormProps F)
     (hjoin : ∀ j c c', (Execution.ofList evs dom dur).event j = some (.join c c') →
-      ∃ e, ((Execution.ofList evs dom dur).event e = some (.endCtx c') ∨
-        ∃ c₀ hs, (Execution.ofList evs dom dur).event e =
-          some (.preempt c₀ c' hs)) ∧ e < j ∧ ∀ k, e < k → k < j →
+      ∃ e shp, ((Execution.ofList evs dom dur).event e = some (.endCtx c' shp) ∨
+        ∃ c₀ hs shp, (Execution.ofList evs dom dur).event e =
+          some (.preempt c₀ c' hs shp)) ∧ e < j ∧ ∀ k, e < k → k < j →
         (Execution.ofList evs dom dur).event k ≠ some .crash) :
     Runtime (Execution.ofList evs dom dur) := by
   obtain ⟨hnoAlloc, hnoAcc, hnoAcq, hnoWait⟩ := hprops

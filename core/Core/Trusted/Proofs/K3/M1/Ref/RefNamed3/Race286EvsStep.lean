@@ -36,7 +36,7 @@ theorem readStep_spawn (s : State) (evs : List Ev) (c c' d : Ctx) :
 
 /-- An end step reads as itself. -/
 theorem readStep_endCtx (s : State) (evs : List Ev) (c : Ctx) :
-    AB.readStep s evs (.endCtx c) = .endCtx c := rfl
+    AB.readStep s evs (.endCtx c shp) = .endCtx c shp := rfl
 
 /-- The events of trace A, read concretely. -/
 def r286raceRunEvsA : List Ev :=
@@ -53,13 +53,13 @@ def r286raceRunEvsA : List Ev :=
     .access ⟨0, 0, false⟩ ⟨1, .read, 0, .rlx, 1, some 20, 8, 0, 0⟩ none 1,
     .tick 1 1 false, .touch 1 0 0,
     .send 1 ⟨0, 1 <<< 64, 1⟩ 0 false none, .tick 1 1 false, .touch 1 0 0,
-    .endCtx 1, .tick 1 1 false, .touch 1 0 0,
+    .endCtx 1 shp, .tick 1 1 false, .touch 1 0 0,
     .access ⟨0, 0, false⟩ ⟨0, .write, 0, .rlx, 1, none, 8, 0, 1 <<< 64⟩ none 1,
     .tick 0 1 false, .touch 0 0 0,
     .access ⟨0, 0, false⟩ ⟨0, .read, 0, .rlx, 1, some 32, 8, 0, 0⟩ none 1,
     .tick 0 1 false, .touch 0 0 0,
     .send 0 ⟨0, 1 <<< 64, 1⟩ 0 false none, .tick 0 1 false, .touch 0 0 0,
-    .endCtx 0, .tick 0 1 false, .touch 0 0 0]
+    .endCtx 0 shp, .tick 0 1 false, .touch 0 0 0]
 
 /-- The events of trace B, read concretely. -/
 def r286raceRunEvsB : List Ev :=
@@ -72,14 +72,14 @@ def r286raceRunEvsB : List Ev :=
     .access ⟨0, 0, false⟩ ⟨0, .read, 0, .rlx, 1, some 10, 8, 0, 0⟩ none 1,
     .tick 0 1 false, .touch 0 0 0,
     .send 0 ⟨0, 1 <<< 64, 1⟩ 0 false none, .tick 0 1 false, .touch 0 0 0,
-    .endCtx 0, .tick 0 1 false, .touch 0 0 0,
+    .endCtx 0 shp, .tick 0 1 false, .touch 0 0 0,
     .tick 1 1 false, .touch 1 0 0,
     .access ⟨0, 0, false⟩ ⟨1, .read, 0, .rlx, 1, some 10, 8, 0, 0⟩ none 1,
     .tick 1 1 false, .touch 1 0 0, .tick 1 1 false, .touch 1 0 0,
     .access ⟨0, 0, false⟩ ⟨1, .read, 0, .rlx, 1, some 10, 8, 0, 0⟩ none 1,
     .tick 1 1 false, .touch 1 0 0,
     .send 1 ⟨0, 1 <<< 64, 1⟩ 0 false none, .tick 1 1 false, .touch 1 0 0,
-    .endCtx 1, .tick 1 1 false, .touch 1 0 0]
+    .endCtx 1 shp, .tick 1 1 false, .touch 1 0 0]
 
 theorem r286raceRunEvsA_length : r286raceRunEvsA.length = 44 := rfl
 
@@ -402,7 +402,7 @@ theorem readStep_loadA13 {M : CodeModel} (hE : M.elaborate = elaborateText)
         [.tick 1 1 false] ++ [.touch 1 0 0] ++
         [.access ⟨0, 0, false⟩ ⟨1, .read, 0, .rlx, 1, some 20, 8, 0, 0⟩ none 1] ++
         [.tick 1 1 false] ++ [.touch 1 0 0] ++ [.send 1 ⟨0, 1 <<< 64, 1⟩ 0 false none] ++
-        [.tick 1 1 false] ++ [.touch 1 0 0] ++ [.endCtx 1] ++ [.tick 1 1 false] ++
+        [.tick 1 1 false] ++ [.touch 1 0 0] ++ [.endCtx 1 shp] ++ [.tick 1 1 false] ++
         [.touch 1 0 0] ++
         [.access ⟨0, 0, false⟩ ⟨0, .write, 0, .rlx, 1, none, 8, 0, 1 <<< 64⟩ none 1] ++
         [.tick 0 1 false] ++ [.touch 0 0 0])

@@ -118,7 +118,7 @@ theorem pTerm_execsB_empty {M : CodeModel} (hE : M.elaborate = elaborateText) {h
 theorem pTerm_progressEnabledB {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
     (hrows : M.rowsHold p_term h) {x : Execution} (hx : M.execsB p_term h x)
     (hcrashfree : ∀ i, x.event i ≠ some .crash)
-    (hnotended : ∀ i, x.event i ≠ some (.endCtx 0)) :
+    (hnotended : ∀ i shp, x.event i ≠ some (.endCtx 0 shp)) :
     ProgressEnabledB (M.execsB p_term h) (M.decl p_term).outside x 0 := by
   obtain ⟨evs0, hEvOf0, -, hth0⟩ := pTerm_thread0 hE hrows hx
   obtain ⟨tu, tail, hrel, hth, hforms, hprog, haskImpl, hnoc⟩ :=
@@ -141,10 +141,10 @@ theorem pTerm_progressEnabledB {M : CodeModel} (hE : M.elaborate = elaborateText
     intro z j hj
     refine ⟨.ask 0 0, hj, rfl, rfl, fun d hh hcase => ?_⟩
     rcases hcase with ⟨a, shp, hg⟩ | ⟨shp, hg⟩ <;> simp only [reduceCtorEq] at hg
-  have hAdvEnd : ∀ {z : Execution} {j : Nat}, z.event j = some (.endCtx 0) →
+  have hAdvEnd : ∀ {z : Execution} {j : Nat} shp, z.event j = some (.endCtx 0 shp) →
       z.AdvancesIn (M.decl p_term).outside 0 j := by
     intro z j hj
-    refine ⟨.endCtx 0, hj, rfl, rfl, fun d hh hcase => ?_⟩
+    refine ⟨.endCtx 0 shp, hj, rfl, rfl, fun d hh hcase => ?_⟩
     rcases hcase with ⟨a, shp, hg⟩ | ⟨shp, hg⟩ <;> simp only [reduceCtorEq] at hg
   refine ⟨Execution.ofList (evList x ++ tail) (M.initDom p_term) none, hzE, hExt, hNoBad, ?_⟩
   rcases hprog with ⟨k, hk⟩ | ⟨k, hk⟩ | ⟨k, cell, w, hk⟩
@@ -193,8 +193,8 @@ theorem k3m1_pTerm_terminatesB {M : CodeModel} (hE : M.elaborate = elaborateText
         intro i hi
         rw [hevnone i] at hi
         cases hi
-      have hnotended0 : ∀ i, (lastExec (M.initDom p_term) (beforeHwB hh)).event i ≠
-          some (.endCtx 0) := by
+      have hnotended0 : ∀ i shp, (lastExec (M.initDom p_term) (beforeHwB hh)).event i ≠
+          some (.endCtx 0 shp) := by
         intro i hi
         rw [hevnone i] at hi
         cases hi

@@ -90,7 +90,7 @@ inductive AfterCtl {x : Execution} {hw : Hw} (N : Nat) :
   | stop {t : TCtl} {i : Nat} {evs : List (Nat × Ev)} {dm : Nat}
       {hown : t.owed = none} {hins : (M0.code p0).instr t.pc = some .stop}
       {hdom : x.DomainAt 0 i dm} {htail : StopTail x hw 0 dm t evs} :
-      AfterCtl N (Thread.stop dm hown hins hdom htail) t ((i, Ev.endCtx 0) :: evs)
+      AfterCtl N (Thread.stop dm hown hins hdom htail) t ((i, Ev.endCtx 0 shp) :: evs)
   | stopCrashGo {t : TCtl} {i k : Nat} {evs rest : List (Nat × Ev)} {dm : Nat}
       {hown : t.owed = none} {hins : (M0.code p0).instr t.pc = some .stop}
       {hdom : x.DomainAt 0 i dm} {htail : StopTail x hw 0 dm t evs}
@@ -103,7 +103,7 @@ inductive AfterCtl {x : Execution} {hw : Hw} (N : Nat) :
       {hsub : Thread x (M0.code p0) hw 0 (TCtl.init (M0.code p0) 0) rest}
       (hi : ¬ i < N) :
       AfterCtl N (Thread.stopCrash dm hown hins hdom htail hsub) t
-        ((i, Ev.endCtx 0) :: (evs ++ (k, Ev.crash) :: rest))
+        ((i, Ev.endCtx 0 shp) :: (evs ++ (k, Ev.crash) :: rest))
   | answerGo {t : TCtl} {i : Nat} {m : Message} {evs : List (Nat × Ev)}
       {hsub : Thread x (M0.code p0) hw 0 t evs} {u : TCtl} {eh : List (Nat × Ev)}
       (hi : i < N) (h : AfterCtl N hsub u eh) :

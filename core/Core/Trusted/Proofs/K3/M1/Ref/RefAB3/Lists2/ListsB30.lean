@@ -59,7 +59,7 @@ theorem crashB11_no_writeBack {i l : Nat}
 
 /-- No forced exit stands in the crash-scoped list. -/
 theorem crashB11_no_preempt {i c c' : Nat} {hs : List Handle}
-    (hi : evsCrashB11[i]? = some (.preempt c c' hs)) : False := by
+    (hi : evsCrashB11[i]? = some (.preempt c c' hs shp)) : False := by
   have hm := evsCrashB11_mem hi
   simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false, tickEvN, touchEvN,
     allocEv16, allocEvB11, spawnEvB11, freeEvB11, tickEvB11, touchEvB11, reduceCtorEq] at hm
@@ -94,7 +94,7 @@ theorem crashB11_no_recv {i c : Nat} {m : Message}
 
 /-- No domain switch stands in the crash-scoped list. -/
 theorem crashB11_no_switch {i c d : Nat} :
-    evsCrashB11[i]? ≠ some (Ev.switchDomain c d) := by
+    evsCrashB11[i]? ≠ some (Ev.switchDomain c d shp) := by
   intro hi
   have hm := evsCrashB11_mem hi
   simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false, tickEvN, touchEvN,

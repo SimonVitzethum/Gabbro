@@ -30,7 +30,7 @@ theorem Erasure_independent :
     { State.empty (fun _ => 0) with
       cells := fun l => if l = 7 then some secretCell else none,
       written := [(0, 7)] }
-  let step : Step := .switchDomain 0 1
+  let step : Step := .switchDomain 0 1 shp
   refine ⟨init, [step], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · apply notAllSteps_of_notAt
     intro h

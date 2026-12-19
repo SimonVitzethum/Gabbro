@@ -110,7 +110,7 @@ theorem evsAsk8_no_noise {i cell w : Nat} (hi : evsAsk8[i]? = some (.noise cell 
 
 /-- No forced exit stands in the ask list. -/
 theorem evsAsk8_no_preempt {i c c' : Nat} {hs : List Handle}
-    (hi : evsAsk8[i]? = some (.preempt c c' hs)) : False := by
+    (hi : evsAsk8[i]? = some (.preempt c c' hs shp)) : False := by
   have hc := evsAsk8_cases hi
   rcases hc with hcase | hcase | hcase <;>
     simp only [askEv8, tickEvN, touchEvN, reduceCtorEq] at hcase
@@ -143,7 +143,7 @@ theorem evsAsk8_no_recv {i c : Nat} {m : Message} (hi : evsAsk8[i]? = some (.rec
     simp only [askEv8, tickEvN, touchEvN, reduceCtorEq] at hcase
 
 /-- No domain switch stands in the ask list. -/
-theorem evsAsk8_no_switch {i c d : Nat} (hi : evsAsk8[i]? = some (.switchDomain c d)) :
+theorem evsAsk8_no_switch {i c d : Nat} (hi : evsAsk8[i]? = some (.switchDomain c d shp)) :
     False := by
   have hc := evsAsk8_cases hi
   rcases hc with hcase | hcase | hcase <;>
@@ -206,7 +206,7 @@ theorem evsSpawn6_no_noise {i cell w : Nat} (hi : evsSpawn6[i]? = some (.noise c
 
 /-- No forced exit stands in the spawn list. -/
 theorem evsSpawn6_no_preempt {i c c' : Nat} {hs : List Handle}
-    (hi : evsSpawn6[i]? = some (.preempt c c' hs)) : False := by
+    (hi : evsSpawn6[i]? = some (.preempt c c' hs shp)) : False := by
   have hc := evsSpawn6_cases hi
   rcases hc with hcase | hcase | hcase <;>
     simp only [spawnEv6, tickEvN, touchEvN, reduceCtorEq] at hcase
@@ -239,7 +239,7 @@ theorem evsSpawn6_no_recv {i c : Nat} {m : Message} (hi : evsSpawn6[i]? = some (
     simp only [spawnEv6, tickEvN, touchEvN, reduceCtorEq] at hcase
 
 /-- No domain switch stands in the spawn list. -/
-theorem evsSpawn6_no_switch {i c d : Nat} (hi : evsSpawn6[i]? = some (.switchDomain c d)) :
+theorem evsSpawn6_no_switch {i c d : Nat} (hi : evsSpawn6[i]? = some (.switchDomain c d shp)) :
     False := by
   have hc := evsSpawn6_cases hi
   rcases hc with hcase | hcase | hcase <;>

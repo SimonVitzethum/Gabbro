@@ -66,10 +66,10 @@ theorem k3m1_pEnds_endsBoundB {M : CodeModel} (hE : M.elaborate = elaborateText)
         (M.initDom p_ends) 0 100 (beforeHwB hh)
     · rw [if_pos hSteps]
       obtain ⟨hyE', hycf⟩ := hyE hr
-      have hnotend : ∀ i, (lastExec (M.initDom p_ends) (beforeHwB hh)).event i ≠
-          some (.endCtx 0) := hSteps.2
-      have hnotendExists : ¬ ∃ i, (lastExec (M.initDom p_ends) (beforeHwB hh)).event i =
-          some (.endCtx 0) := fun ⟨i, hi⟩ => hnotend i hi
+      have hnotend : ∀ i shp, (lastExec (M.initDom p_ends) (beforeHwB hh)).event i ≠
+          some (.endCtx 0 shp) := hSteps.2
+      have hnotendExists : ¬ ∃ i shp, (lastExec (M.initDom p_ends) (beforeHwB hh)).event i =
+          some (.endCtx 0 shp) := fun ⟨i, hi⟩ => hnotend i hi
       rcases ((pEnds_b_class hE hrows hyE').2.1 hycf) with hacts | hbad
       · exfalso
         rcases hSteps.1 with h100 | ⟨i, c₀, hs, hi⟩ | hnoPE

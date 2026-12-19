@@ -149,16 +149,16 @@ theorem execsB_append_term {M : CodeModel} (hE : M.elaborate = elaborateText) {h
           rcases hcondp with ⟨hctxp, hofp⟩ | hcrp2
           · exact Hb.po ⟨hlt, p.2, q.2, hevp, hevq, by rw [hctxp, hctxq], hofp, hofq⟩
           · exact (hcrp hcrp2).elim
-  have hpre : ∀ (c : Ctx) (j : Nat) (c₀ : Ctx) (hs : List Handle) (l : List (Nat × Ev)),
+  have hpre : ∀ (c : Ctx) (j : Nat) (c₀ : Ctx) (hs : List Handle) (l : List (Nat × Ev)) shp,
       (Execution.ofList (evList y ++ tail) (M.initDom p_term) none).event j =
-        some (.preempt c₀ c hs) → ∀ p ∈ l, j < p.1 →
+        some (.preempt c₀ c hs shp) → ∀ p ∈ l, j < p.1 →
       (∃ m, p.2 = .recv c m) ∨ p.2 = .crash ∨ ∃ k, j < k ∧ k < p.1 ∧
         (Execution.ofList (evList y ++ tail) (M.initDom p_term) none).event k = some .crash := by
     intro c j c₀ hs l hj
     exact (term_not_preempt (hformsZ _ (List.mem_of_getElem? hj)) rfl).elim
-  have hpre2 : ∀ (c : Ctx) (j : Nat) (c₀ : Ctx) (hs : List Handle) (l : List (Nat × Ev)),
+  have hpre2 : ∀ (c : Ctx) (j : Nat) (c₀ : Ctx) (hs : List Handle) (l : List (Nat × Ev)) shp,
       (Execution.ofList (evList y ++ tail) (M.initDom p_term) none).event j =
-        some (.preempt c₀ c hs) → ∀ p ∈ l, p.1 < j →
+        some (.preempt c₀ c hs shp) → ∀ p ∈ l, p.1 < j →
       ( ∀ q ∈ l, p.1 < q.1 → q.1 < j → ∃ m, q.2 = .recv c m) →
       (∃ m, p.2 = .recv c m) ∨ p.2 = .crash ∨ (∃ cell w, p.2 = .touch c cell w) ∨
         (∃ pc n cell w sc ds, p.2 = .spec c pc n cell w sc ds) ∨

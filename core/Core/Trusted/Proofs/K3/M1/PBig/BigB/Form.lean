@@ -43,10 +43,10 @@ def AllowedBEvBig (pw : Nat) (c : Ctx) (e : Ev) : Prop :=
   (∃ b g w rf d, e = .access ⟨b, g, w⟩ ⟨c, .rmw, b, .sc, 7, rf, 1, 0, 0⟩ none d ∧
     b < 2 ^ 64) ∨
   (∃ h d shp, e = .free c h d shp ∧ shp = 0) ∨
-  (∃ h, e = .quarantine c h) ∨
+  (∃ h shp, e = .quarantine c h shp) ∨
   (∃ h, e = .erase c h) ∨
   (∃ h, e = .persist c h) ∨
-  (∃ h, e = .revoke c h) ∨
+  (∃ h shp, e = .revoke c h shp) ∨
   (∃ h, e = .protect c h) ∨
   (∃ key l v d nf, e = .crypto c key (some (l, v)) 3 none d nf) ∨
   (∃ key d, e = .crypto c key none 3 none d none) ∨
@@ -59,7 +59,7 @@ def AllowedBEvBig (pw : Nat) (c : Ctx) (e : Ev) : Prop :=
   e = .mark c 0 ∨
   e = .require c 0 ∨
   e = .clause c true ∨
-  (∃ d, e = .switchDomain c d ∧ (d = 0 ∨ d = 1)) ∨
+  (∃ d shp, e = .switchDomain c d shp ∧ (d = 0 ∨ d = 1)) ∨
   e = .ask c 0 ∨
   (∃ v, e = .send c ⟨512, 0, v⟩ 0 true none ∧ v < 2 ^ 64) ∨
   (∃ v, e = .send c ⟨0, 0, v⟩ 0 false none) ∨
@@ -67,9 +67,9 @@ def AllowedBEvBig (pw : Nat) (c : Ctx) (e : Ev) : Prop :=
   (∃ cell w, e = .touch c cell w) ∨
   (∃ m, e = .recv c m) ∨
   e = .crash ∨
-  (∃ pc n cell w sc ds, e = .spec c pc n cell w sc ds ∧
+  (∃ pc n cell w sc ds shp, e = .spec c pc n cell w sc ds ∧
     pBigBase ≤ pc ∧ pc ≤ pBigBase + 147) ∨
-  e = .endCtx c ∨
+  e = .endCtx c shp ∨
   (∃ v, e = .send c ⟨512, 0, v⟩ 0 false none ∧ v < 2 ^ 64)
 
 /-- An event of an execution of `p_big` over machine B: a thread event of context
@@ -95,10 +95,10 @@ def BEventFormBig (pw : Nat) (e : Ev) : Prop :=
   (∃ b g w rf d, e = .access ⟨b, g, w⟩ ⟨0, .rmw, b, .sc, 7, rf, 1, 0, 0⟩ none d ∧
     b < 2 ^ 64) ∨
   (∃ h d shp, e = .free 0 h d shp ∧ shp = 0) ∨
-  (∃ h, e = .quarantine 0 h) ∨
+  (∃ h shp, e = .quarantine 0 h shp) ∨
   (∃ h, e = .erase 0 h) ∨
   (∃ h, e = .persist 0 h) ∨
-  (∃ h, e = .revoke 0 h) ∨
+  (∃ h shp, e = .revoke 0 h shp) ∨
   (∃ h, e = .protect 0 h) ∨
   (∃ key l v d nf, e = .crypto 0 key (some (l, v)) 3 none d nf) ∨
   (∃ key d, e = .crypto 0 key none 3 none d none) ∨
@@ -111,7 +111,7 @@ def BEventFormBig (pw : Nat) (e : Ev) : Prop :=
   e = .mark 0 0 ∨
   e = .require 0 0 ∨
   e = .clause 0 true ∨
-  (∃ d, e = .switchDomain 0 d ∧ (d = 0 ∨ d = 1)) ∨
+  (∃ d shp, e = .switchDomain 0 d shp ∧ (d = 0 ∨ d = 1)) ∨
   e = .ask 0 0 ∨
   (∃ v, e = .send 0 ⟨512, 0, v⟩ 0 true none ∧ v < 2 ^ 64) ∨
   (∃ v, e = .send 0 ⟨0, 0, v⟩ 0 false none) ∨
@@ -119,9 +119,9 @@ def BEventFormBig (pw : Nat) (e : Ev) : Prop :=
   (∃ cell w, e = .touch 0 cell w) ∨
   (∃ m, e = .recv 0 m ∧ m.label = 0 ∧ m.payload < 2 ^ 64) ∨
   e = .crash ∨
-  (∃ pc n cell w sc ds, e = .spec 0 pc n cell w sc ds ∧
+  (∃ pc n cell w sc ds shp, e = .spec 0 pc n cell w sc ds ∧
     pBigBase ≤ pc ∧ pc ≤ pBigBase + 147) ∨
-  e = .endCtx 0 ∨
+  e = .endCtx 0 shp ∨
   (∃ v, e = .send 0 ⟨512, 0, v⟩ 0 false none ∧ v < 2 ^ 64) ∨
   (∃ cell w, e = .noise cell w) ∨
   (∃ l, e = .writeBack l) ∨

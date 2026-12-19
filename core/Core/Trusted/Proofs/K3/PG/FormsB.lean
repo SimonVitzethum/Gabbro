@@ -90,7 +90,7 @@ theorem bform_not_spawn {e : Ev} (h : BEventForm e) {c c' d : Nat} :
 
 /-- A classified event is no forced exit. -/
 theorem bform_not_preempt {e : Ev} (h : BEventForm e) {c c' : Nat} {hs : List Handle} :
-    e ≠ .preempt c c' hs := by
+    e ≠ .preempt c c' hs shp := by
   intro heq
   subst heq
   rcases h with hcase | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ | hcase |
@@ -99,7 +99,7 @@ theorem bform_not_preempt {e : Ev} (h : BEventForm e) {c c' : Nat} {hs : List Ha
 
 /-- A classified event is no domain switch. -/
 theorem bform_not_switch {e : Ev} (h : BEventForm e) {c d : Nat} :
-    e ≠ .switchDomain c d := by
+    e ≠ .switchDomain c d shp := by
   intro heq
   subst heq
   rcases h with hcase | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ | hcase |
@@ -133,7 +133,7 @@ theorem bform_not_lockWait {e : Ev} (h : BEventForm e) {c l : Nat} :
     simp only [reduceCtorEq] at hcase
 
 /-- A classified event is no end of a context. -/
-theorem bform_not_endCtx {e : Ev} (h : BEventForm e) {c : Nat} : e ≠ .endCtx c := by
+theorem bform_not_endCtx {e : Ev} (h : BEventForm e) {c : Nat} : e ≠ .endCtx c shp := by
   intro heq
   subst heq
   rcases h with hcase | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ | hcase |

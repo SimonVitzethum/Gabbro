@@ -134,7 +134,7 @@ theorem sj_act_none_ended {h : Hw} {u v : CSys} {d cell w : Nat} {rd : Bool}
     `1`. -/
 theorem sj_stop_started_ended {h : Hw} {u v : CSys} {d cell w : Nat} {rd : Bool}
     (hs : CStep (elaborateText p_spawnjoin) (Decl.ofText p_spawnjoin) h u
-      (some (.act 1 (some (.endCtx 1)) true d cell w rd)) v) :
+      (some (.act 1 (some (.endCtx 1 shp)) true d cell w rd)) v) :
     u.ref.started 1 = true ∧ u.ref.ended 1 = false := by
   cases hs with
   | act _ _ hstarted hended _ _ => exact ⟨hstarted, hended⟩
@@ -252,7 +252,7 @@ theorem sj_act_spawn_pc_ended {h : Hw} {u v : CSys} {d cell w : Nat} {rd : Bool}
 theorem sj_act_stop_pc_ended {h : Hw} {u v : CSys} {d cell w : Nat} {rd : Bool}
     (hu : SjInv u)
     (hs : CStep (elaborateText p_spawnjoin) (Decl.ofText p_spawnjoin) h u
-      (some (.act 1 (some (.endCtx 1)) true d cell w rd)) v) :
+      (some (.act 1 (some (.endCtx 1 shp)) true d cell w rd)) v) :
     (v.ctl 0).pc = (u.ctl 0).pc ∧ v.ref.ended 1 = true := by
   cases hs with
   | act _ _ _ _ hinstr hexec =>

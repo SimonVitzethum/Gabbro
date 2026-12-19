@@ -61,7 +61,7 @@ theorem runtime_of_classified {x : Execution}
 
 /-- The domain-switch event of the switch refuter: context `0` switches to
     domain `1`. -/
-def switchEv31 : Ev := .switchDomain 0 1
+def switchEv31 : Ev := .switchDomain 0 1 shp
 
 /-- The events of the switch refuter, with tick and touch. -/
 def evsSw31 : List Ev := [switchEv31, tickEvN, touchEvN]
@@ -136,7 +136,7 @@ theorem evsSw31_no_noise {i cell w : Nat}
 
 /-- No forced exit stands in the switch list. -/
 theorem evsSw31_no_preempt {i c c' : Nat} {hs : List Handle}
-    (hi : evsSw31[i]? = some (.preempt c c' hs)) : False := by
+    (hi : evsSw31[i]? = some (.preempt c c' hs shp)) : False := by
   have hc := evsSw31_cases hi
   rcases hc with hcase | hcase | hcase <;>
     simp only [switchEv31, tickEvN, touchEvN, reduceCtorEq] at hcase

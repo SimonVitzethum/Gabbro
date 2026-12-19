@@ -29,8 +29,8 @@ theorem f1_course_eq {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Na
       (∀ c n vs, x.InputViewIn (M.decl p).outside c n vs →
         vs = if c = 0 then (courseSeg evs n).map blanksMap else []) ∧
       (∀ n, x.InputViewIn (M.decl p).outside 0 n ((courseSeg evs n).map blanksMap)) ∧
-      (∀ i c, x.event i ≠ some (.endCtx c)) ∧
-      ∀ i c₀ c hs, x.event i ≠ some (.preempt c₀ c hs) := by
+      (∀ i c shp, x.event i ≠ some (.endCtx c shp)) ∧
+      ∀ i c₀ c hs shp, x.event i ≠ some (.preempt c₀ c hs shp) := by
   have hx0 := hx
   obtain ⟨hEx, -, -, -, -, -⟩ := hx
   obtain ⟨hwf, -, -, -, -, -, -, -, -, -, hctxs, -⟩ := hEx
@@ -44,13 +44,13 @@ theorem f1_course_eq {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Na
     fun hq => (mem_segPairs.mp hq).1
   have hseg_ne : ∀ {n : Nat} {q : Nat × Ev}, q ∈ segPairs evs n → q.2 ≠ .crash :=
     fun hq hcon => (mem_segPairs.mp hq).2.1 (congrArg Ev.ctorIdx hcon)
-  have hnoend : ∀ i c, x.event i ≠ some (.endCtx c) := by
+  have hnoend : ∀ i c shp, x.event i ≠ some (.endCtx c shp) := by
     intro i c hi
     have hf := hform i _ hi
     rcases hf with heq | ⟨dd, rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
       ⟨pc, n0, cell, w, sc, ds, heq, -⟩ | ⟨l, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;>
       cases heq
-  have hnopre : ∀ i c₀ c hs, x.event i ≠ some (.preempt c₀ c hs) := by
+  have hnopre : ∀ i c₀ c hs shp, x.event i ≠ some (.preempt c₀ c hs shp) := by
     intro i c₀ c hs hi
     have hf := hform i _ hi
     rcases hf with heq | ⟨dd, rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |

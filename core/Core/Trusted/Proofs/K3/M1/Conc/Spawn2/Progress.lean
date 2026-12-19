@@ -30,8 +30,8 @@ theorem pm_act_form {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
       (((u.ctl 0).pc = 5) ∧ r = some (.send 0 ⟨2, 0, 2⟩ 0 false none) ∧ vv = true) ∨
       (((u.ctl 0).pc = 9) ∧ r = some (.send 0 ⟨0, 0, 0⟩ 0 false none) ∧ vv = true) ∨
       ((u.ctl 0).pc = 6 ∧ r = some (.spawn 0 2 0) ∧ vv = true) ∨
-      ((u.ctl 0).pc = 7 ∧ r = some (.preempt 0 2) ∧ vv = true) ∨
-      ((u.ctl 0).pc = 10 ∧ r = some (.endCtx 0) ∧ vv = true))) ∨
+      ((u.ctl 0).pc = 7 ∧ r = some (.preempt 0 2 shp) ∧ vv = true) ∨
+      ((u.ctl 0).pc = 10 ∧ r = some (.endCtx 0 shp) ∧ vv = true))) ∨
     (c = 2 ∧ (((u.ctl 2).pc = 11 ∧ r = some (.send 2 ⟨0, 0, 0⟩ 0 false none) ∧ vv = true) ∨
       ((u.ctl 2).pc = 12 ∧ r = none ∧ vv = false))) := by
   obtain ⟨-, hev, -⟩ := cstep_pm_class hf hc hu hs
@@ -85,13 +85,13 @@ theorem pm_enabled_zero {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
     exact ⟨some (.spawn 0 2 0), true, d, cell, w, false, v, hstep⟩
   · obtain ⟨d, cell, w, v, hstep, -, -⟩ :=
       preempt_step_pm hf hc hu hpc (hu.2.2.2.2.2.1 (Or.inl hpc)) (hu.2.2.2.2.1 (Or.inr (Or.inr (Or.inr hpc))))
-    exact ⟨some (.preempt 0 2), true, d, cell, w, false, v, hstep⟩
+    exact ⟨some (.preempt 0 2 shp), true, d, cell, w, false, v, hstep⟩
   · obtain ⟨d, cell, w, v, hstep, -, -⟩ := const5_step_pm hf hc hu hpc
     exact ⟨none, false, d, cell, w, false, v, hstep⟩
   · obtain ⟨d, cell, w, v, hstep, -, -⟩ := send6_step_pm hf hc hu hpc
     exact ⟨some (.send 0 ⟨0, 0, 0⟩ 0 false none), true, d, cell, w, false, v, hstep⟩
   · obtain ⟨d, cell, w, v, hstep, -, -⟩ := stop0_step_pm hf hc hu hpc hend0
-    exact ⟨some (.endCtx 0), true, d, cell, w, false, v, hstep⟩
+    exact ⟨some (.endCtx 0 shp), true, d, cell, w, false, v, hstep⟩
 
 /-- Context `2` is enabled at an invariant state where it has started and not ended and
     context `0` has not ended. -/
@@ -172,7 +172,7 @@ theorem pm_act_const_pc {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
 theorem pm_act_preempt_pc {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     {u v : CSys} (hu : PmInv u) {d cell w : Nat} {rd : Bool}
     (hs : CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h u
-      (some (.act 0 (some (.preempt 0 2)) true d cell w rd)) v) :
+      (some (.act 0 (some (.preempt 0 2 shp)) true d cell w rd)) v) :
     (v.ctl 0).pc = 8 ∧ (v.ctl 2).pc = (u.ctl 2).pc := by
   cases hs with
   | act hfin hout hstarted hended hinstr hexec =>
@@ -267,7 +267,7 @@ theorem k3m1_preempt_continues {M : CodeModel} (hE : M.elaborate = elaborateText
           (hinv.2.2.2.2.1 (Or.inr (Or.inr (Or.inr hpc))))
       obtain ⟨d2, cell2, w2, v2, hs2, hinv2, hpc2⟩ := const5_step_pm hf hcpu hinv1 hpc1
       obtain ⟨d, cell, w, v, hstep, -, -⟩ := send6_step_pm hf hcpu hinv2 hpc2.1
-      refine Or.inr ⟨[some (.act 0 (some (.preempt 0 2)) true d1 cell1 w1 false),
+      refine Or.inr ⟨[some (.act 0 (some (.preempt 0 2 shp)) true d1 cell1 w1 false),
             some (.act 0 none false d2 cell2 w2 false)], v2,
           .send 0 ⟨0, 0, 0⟩ 0 false none, true, d, cell, w, false, v,
           ReachesBy.cons _ hs1 (ReachesBy.cons _ hs2 (ReachesBy.refl v2)), ?_, ?_, ?_, hstep,
@@ -300,7 +300,7 @@ theorem k3m1_preempt_continues {M : CodeModel} (hE : M.elaborate = elaborateText
         ReachesBy.refl u, List.not_mem_nil, fun _ _ => List.not_mem_nil,
         fun _ _ _ _ _ => List.not_mem_nil, hstep, rfl, True.intro⟩
     · obtain ⟨d, cell, w, v, hstep, -, -⟩ := stop0_step_pm hf hcpu hinv hpc hended
-      refine Or.inr ⟨[], u, .endCtx 0, true, d, cell, w, false, v,
+      refine Or.inr ⟨[], u, .endCtx 0 shp, true, d, cell, w, false, v,
         ReachesBy.refl u, List.not_mem_nil, fun _ _ => List.not_mem_nil,
         fun _ _ _ _ _ => List.not_mem_nil, hstep, rfl, True.intro⟩
   · rcases hinv.2.2.2.2.2.2.2.1 with hpc | hpc

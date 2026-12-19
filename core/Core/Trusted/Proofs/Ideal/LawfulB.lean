@@ -27,7 +27,7 @@ def sharedPred (b : Nat) (e : Ev) : Bool :=
   match e with
   | .share _ _ hh _ => hh.base == b
   | .grant _ _ hh _ _ => hh.base == b
-  | .preempt _ _ hs => hs.any (fun hh => hh.base == b)
+  | .preempt _ _ hs shp => hs.any (fun hh => hh.base == b)
   | _ => false
 
 /-- The share predicate of `sharedIn` reads only the untimed event. -/
@@ -104,8 +104,8 @@ theorem visibleAfter_eq_of_map_untimed {l l' : List Ev} {e e' : Ev}
             | .access _ ev _ _ => ev.kind | _ => AccessKind.read) he;
           have hb := congrArg (fun s : Ev => match s with
             | .access h _ _ _ => h.base | .alloc _ b _ _ _ _ _ _ _ _ _ => b
-            | .free _ h _ _ => h.base | .erase _ h => h.base | .quarantine _ h => h.base
-            | .revoke _ h => h.base | .protect _ h => h.base | .wrap _ _ d => d | _ => 0) he;
+            | .free _ h _ _ => h.base | .erase _ h => h.base | .quarantine _ h shp => h.base
+            | .revoke _ h shp => h.base | .protect _ h => h.base | .wrap _ _ d => d | _ => 0) he;
           have hb1 := congrArg (fun s : Ev => match s with
             | .ctEq _ a _ _ _ _ => a.base | _ => 0) he;
           have hb2 := congrArg (fun s : Ev => match s with

@@ -39,8 +39,8 @@ theorem execsB_of_classified_ctx0 {M : CodeModel} {p : String} {hw : Hw}
     (hNoDrain : ∀ (i l : Nat), evs[i]? = some (.drainDev l) → False)
     (hNoDevWrite : ∀ (i : Nat) (hh : Handle) (e : Event),
       evs[i]? = some (.devWrite hh e) → False)
-    (hNoPreempt : ∀ (i c c' : Nat) (hs : List Handle),
-      evs[i]? = some (.preempt c c' hs) → False)
+    (hNoPreempt : ∀ (i c c' : Nat) (hs : List Handle) shp,
+      evs[i]? = some (.preempt c c' hs shp) → False)
     (hRecv : ∀ (i c : Nat) (m : Message), evs[i]? = some (.recv c m) →
       m.label = labelOfText p m.qid ∧ m.payload < 2 ^ 64)
     (hAccess : ∀ (i : Nat) (hh : Handle) (e : Event) (a : Option Nat) (d : Nat),
@@ -58,14 +58,14 @@ theorem execsB_of_classified_ctx0 {M : CodeModel} {p : String} {hw : Hw}
           (Execution.ofList evs (fun _ => 0) none).event i = some (.share c d h shp) →
             (M.decl p).outside c = true → shp = (M.decl p).clearance c) :
     M.execsB p hw (Execution.ofList evs (fun _ => 0) none) := by
-  have hpre : ∀ j c₀ hs, (Execution.ofList evs (fun _ => 0) none).event j =
-      some (.preempt c₀ 0 hs) → ∀ p ∈ idx, j < p.1 →
+  have hpre : ∀ j c₀ hs shp, (Execution.ofList evs (fun _ => 0) none).event j =
+      some (.preempt c₀ 0 hs shp) → ∀ p ∈ idx, j < p.1 →
       (∃ m, p.2 = .recv 0 m) ∨ p.2 = .crash ∨
         ∃ k, j < k ∧ k < p.1 ∧
           (Execution.ofList evs (fun _ => 0) none).event k = some .crash :=
     fun j c₀ hs hj => (hNoPreempt j c₀ 0 hs hj).elim
-  have hpre2 : ∀ j c₀ hs, (Execution.ofList evs (fun _ => 0) none).event j =
-      some (.preempt c₀ 0 hs) → ∀ p ∈ idx, p.1 < j →
+  have hpre2 : ∀ j c₀ hs shp, (Execution.ofList evs (fun _ => 0) none).event j =
+      some (.preempt c₀ 0 hs shp) → ∀ p ∈ idx, p.1 < j →
       (∀ q ∈ idx, p.1 < q.1 → q.1 < j → ∃ m, q.2 = .recv 0 m) →
       (∃ m, p.2 = .recv 0 m) ∨ p.2 = .crash ∨ (∃ cell w, p.2 = .touch 0 cell w) ∨
         (∃ pc n cell w sc ds, p.2 = .spec 0 pc n cell w sc ds) ∨

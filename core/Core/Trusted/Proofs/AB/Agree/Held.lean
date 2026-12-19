@@ -19,9 +19,9 @@ variable {dR : Option (Nat × Nat)}
 
 /-- The step makes the context `c` lose the handle `cap` from its list. -/
 def LosesStep (r : Step) (c : Ctx) (cap : Cap) : Prop :=
-  (∃ d shp, r = .free c cap d shp) ∨ (∃ d a shp, r = .grant c d cap a shp ∧ d ≠ c) ∨ r = .quarantine c cap ∨
-    (r = .protect c cap) ∨ r = .revoke c cap ∨ r = .endCtx c ∨ r = .crash ∨ (∃ c₀, r = .preempt c₀ c) ∨
-    ∃ d, r = .switchDomain c d
+  (∃ d shp, r = .free c cap d shp) ∨ (∃ d a shp, r = .grant c d cap a shp ∧ d ≠ c) ∨ r = .quarantine c cap shp ∨
+    (r = .protect c cap) ∨ r = .revoke c cap shp ∨ r = .endCtx c shp ∨ r = .crash ∨ (∃ c₀ shp, r = .preempt c₀ c shp) ∨
+    ∃ d shp, r = .switchDomain c d shp
 
 /-- A step keeps a handle in a context's list unless it makes the context lose it. -/
 theorem apply_held_keep (s : State) (r : Step) {c : Ctx} {cap : Cap} (hc : cap ∈ s.held c) :

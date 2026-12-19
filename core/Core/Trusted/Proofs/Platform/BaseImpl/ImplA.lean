@@ -84,19 +84,19 @@ inductive ImplStepA (decl : Decl) (hw : Hw) : ImplStateA → Option CEv → Impl
       (hstart : u.ref.started c = true) (hend : u.ref.ended c = false)
       (hst : st c = .stop :: rest) :
       ImplStepA decl hw ⟨u, st⟩
-        (some (.act c (some (.endCtx c)) (visibleTo u.ref (some (.endCtx c)))
+        (some (.act c (some (.endCtx c shp)) (visibleTo u.ref (some (.endCtx c shp)))
           (hw.dur .stop (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) .stop))
           (hw.timingCell (u.ref.dom c))
           (hw.touch (u.uarch (hw.timingCell (u.ref.dom c))) .stop
             (touchOf (u.ctl c) (u.ctl c) .stop)) false))
-        ⟨⟨Step.apply (applyOpt u.ref (some (.endCtx c)))
+        ⟨⟨Step.apply (applyOpt u.ref (some (.endCtx c shp)))
             (.tick c (hw.dur .stop (u.uarch (hw.timingCell (u.ref.dom c)))
               (ctlView (u.ctl c) .stop)) false),
           upd u.ctl c (u.ctl c),
           upd u.uarch (hw.timingCell (u.ref.dom c))
             (hw.touch (u.uarch (hw.timingCell (u.ref.dom c))) .stop
               (touchOf (u.ctl c) (u.ctl c) .stop)),
-          u.timeline ++ [(c, (applyOpt u.ref (some (.endCtx c))).dom c, hw.dur .stop (u.uarch (hw.timingCell (u.ref.dom
+          u.timeline ++ [(c, (applyOpt u.ref (some (.endCtx c shp))).dom c, hw.dur .stop (u.uarch (hw.timingCell (u.ref.dom
             c)))
             (ctlView (u.ctl c) .stop))]⟩,
         upd st c []⟩

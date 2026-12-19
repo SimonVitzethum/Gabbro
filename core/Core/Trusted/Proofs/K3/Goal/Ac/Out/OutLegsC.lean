@@ -273,12 +273,12 @@ theorem k3m1_out_raceRestFree {M : CodeModel} (hE : M.elaborate = elaborateText)
     ∀ (s : State) (ctl : Ctx → Ctl), AdmissibleStart s → s.dom = M.initDom p_out →
       s.durRegion = durableOfText p_out → AdmissibleCtl (M.code p_out) ctl →
     ∀ {es u}, ReachesBy (M.step p_out h) ⟨s, ctl, fun _ => 0, []⟩ es u →
-    (∀ i f c cap e, (emitted CEv.emit es)[i]? = some (.endCtx c) →
+    (∀ i f c cap e shp, (emitted CEv.emit es)[i]? = some (.endCtx c shp) →
       cap ∈ (s.after ((emitted CEv.emit es).take i)).held c →
       ((emitted CEv.emit es)[f]?).bind Step.capEnded = some e → e.loc = cap.loc →
         e.gen = cap.gen → f < i →
         StepHb (emitted CEv.emit es) f i) ∧
-    (∀ i c d' z cz e, (emitted CEv.emit es)[i]? = some (.switchDomain c d') →
+    (∀ i c d' z cz e shp, (emitted CEv.emit es)[i]? = some (.switchDomain c d' shp) →
       (emitted CEv.emit es)[z]? = some (.erase cz e) → z < i →
       (∃ l b g, ((s.after ((emitted CEv.emit es).take i)).dom c, l, b, g) ∈
         (s.after ((emitted CEv.emit es).take z)).secretWrites ∧ e.loc ≤ l ∧
@@ -292,7 +292,7 @@ theorem k3m1_out_raceRestFree {M : CodeModel} (hE : M.elaborate = elaborateText)
         1 Cell.size) →
       (∀ k, w < k → k < z → (emitted CEv.emit es)[k]? ≠ some .crash) →
       StepHb (emitted CEv.emit es) w z) ∧
-    ∀ i f c d' cap e, (emitted CEv.emit es)[i]? = some (.switchDomain c d') →
+    ∀ i f c d' cap e shp, (emitted CEv.emit es)[i]? = some (.switchDomain c d' shp) →
       cap ∈ (s.after ((emitted CEv.emit es).take i)).held c →
       ((emitted CEv.emit es)[f]?).bind Step.capEnded = some e → e.loc = cap.loc →
         e.gen = cap.gen → f < i → StepHb (emitted CEv.emit es) f i := by
@@ -311,12 +311,12 @@ theorem k3m1_out_raceRestFree {M : CodeModel} (hE : M.elaborate = elaborateText)
 theorem k3m1_out_raceRest {M : CodeModel} (hE : M.elaborate = elaborateText) :
     ∀ h, M.rowsHold p_out h → h.faults = false → h.cpuFaults = false →
     ∀ {es u}, ReachesBy (M.step p_out h) (M.init p_out) es u →
-    (∀ i f c cap e, (emitted CEv.emit es)[i]? = some (.endCtx c) →
+    (∀ i f c cap e shp, (emitted CEv.emit es)[i]? = some (.endCtx c shp) →
       cap ∈ ((M.start p_out).after ((emitted CEv.emit es).take i)).held c →
       ((emitted CEv.emit es)[f]?).bind Step.capEnded = some e → e.loc = cap.loc →
         e.gen = cap.gen → f < i →
         StepHb (emitted CEv.emit es) f i) ∧
-    (∀ i c d' z cz e, (emitted CEv.emit es)[i]? = some (.switchDomain c d') →
+    (∀ i c d' z cz e shp, (emitted CEv.emit es)[i]? = some (.switchDomain c d' shp) →
       (emitted CEv.emit es)[z]? = some (.erase cz e) → z < i →
       (∃ l b g, (((M.start p_out).after ((emitted CEv.emit es).take i)).dom c, l, b, g) ∈
         ((M.start p_out).after ((emitted CEv.emit es).take z)).secretWrites ∧ e.loc ≤ l ∧
@@ -330,7 +330,7 @@ theorem k3m1_out_raceRest {M : CodeModel} (hE : M.elaborate = elaborateText) :
         e.loc).elim 1 Cell.size) →
       (∀ k, w < k → k < z → (emitted CEv.emit es)[k]? ≠ some .crash) →
       StepHb (emitted CEv.emit es) w z) ∧
-    ∀ i f c d' cap e, (emitted CEv.emit es)[i]? = some (.switchDomain c d') →
+    ∀ i f c d' cap e shp, (emitted CEv.emit es)[i]? = some (.switchDomain c d' shp) →
       cap ∈ ((M.start p_out).after ((emitted CEv.emit es).take i)).held c →
       ((emitted CEv.emit es)[f]?).bind Step.capEnded = some e → e.loc = cap.loc →
         e.gen = cap.gen → f < i → StepHb (emitted CEv.emit es) f i :=

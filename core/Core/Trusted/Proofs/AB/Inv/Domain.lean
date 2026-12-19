@@ -21,7 +21,7 @@ variable {dR : Option (Nat × Nat)}
 /-- Whether a step sets the domain of context `c`: its spawn, a switch of it, or a crash. -/
 def isDomStep (c : Ctx) : Step → Bool
   | .spawn _ c' _ => Nat.beq c' c
-  | .switchDomain c' _ => Nat.beq c' c
+  | .switchDomain c' _ shp => Nat.beq c' c
   | .crash => true
   | _ => false
 
@@ -33,7 +33,7 @@ theorem apply_dom_other (s : State) (r : Step) (c : Ctx) (h : isDomStep c r = fa
     show (if c = c' then d else s.dom c) = s.dom c
     rw [if_neg hne]
   | switchDomain c' d =>
-    have hne : c ≠ c' := fun he => by subst he; rw [show isDomStep c (.switchDomain c d) = true from Nat.beq_refl c] at h; cases h
+    have hne : c ≠ c' := fun he => by subst he; rw [show isDomStep c (.switchDomain c d shp) = true from Nat.beq_refl c] at h; cases h
     show (if c = c' then d else s.dom c) = s.dom c
     rw [if_neg hne]
   | crash => cases h
@@ -50,7 +50,7 @@ theorem apply_startDom_other (s : State) (r : Step) (c : Ctx) (h : ∀ c0 d, r �
   | _ => rfl
 
 theorem isDomStep_true {c : Ctx} {r : Step} (h : isDomStep c r = true) :
-    (∃ c0 d, r = .spawn c0 c d) ∨ (∃ d, r = .switchDomain c d) ∨ r = .crash := by
+    (∃ c0 d, r = .spawn c0 c d) ∨ (∃ d shp, r = .switchDomain c d shp) ∨ r = .crash := by
   cases r with
   | spawn c0 c' d =>
     have he : c' = c := Nat.eq_of_beq_eq_true h
@@ -65,7 +65,7 @@ theorem isDomStep_true {c : Ctx} {r : Step} (h : isDomStep c r = true) :
 
 theorem isDomStep_spawn (c0 c : Ctx) (d : Nat) : isDomStep c (.spawn c0 c d) = true := Nat.beq_refl c
 
-theorem isDomStep_switch (c : Ctx) (d : Nat) : isDomStep c (.switchDomain c d) = true := Nat.beq_refl c
+theorem isDomStep_switch (c : Ctx) (d : Nat) : isDomStep c (.switchDomain c d shp) = true := Nat.beq_refl c
 
 /-- The domain of `c` is its starting domain and no step set it, or the last step that set it names it: a spawn
     or switch with that domain, or a crash, after which it is the domain `c` started in. -/
@@ -100,7 +100,7 @@ theorem domCase (dom : Ctx → Domain) (run : Run) (c : Ctx) : ∀ τ, τ ≤ ru
       · right
         left
         rw [List.getElem?_eq_getElem hl, hr]
-        show some (Step.switchDomain c d) = some (Step.switchDomain c (if c = c then d else _))
+        show some (Step.switchDomain c d shp) = some (Step.switchDomain c (if c = c then d else _))
         rw [if_pos rfl]
       · right
         right
@@ -168,7 +168,7 @@ theorem apply_spawn_started (s : State) (c0 c : Ctx) (d : Nat) : (Step.apply s (
 
 /-- A switch event of the reading is a switch step of the run. -/
 theorem run_switch {dom : Ctx → Domain} {run : Run} {s : Nat} {c : Ctx} {d : Nat} (hs : s < run.length)
-    (hev : (readRun (State.empty dom dR) [] run)[s]? = some (.switchDomain c d)) : run[s] = .switchDomain c d := by
+    (hev : (readRun (State.empty dom dR) [] run)[s]? = some (.switchDomain c d shp)) : run[s] = .switchDomain c d shp := by
   have hre := reading_lock_event hs hev
   cases hrun : run[s] with
   | switchDomain a b => rw [hrun] at hre; cases hre; rfl
@@ -221,8 +221,8 @@ theorem domainAt_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
       exact hnone s c0 d' hlt (by rw [List.getElem?_eq_getElem hsl, hr])
     · exact hspawn s c0 _ hs hset hlastsp
   -- a switch of `c` before a spawn of it lies before a crash that comes before the spawn
-  have hnoearly : ∀ s c0 d s' d', s' < s → run[s]? = some (.spawn c0 c d) → ∀ (hs'l : s' < run.length),
-      run[s'] = .switchDomain c d' → ∃ k, s' < k ∧ k < s ∧ run[k]? = some .crash := by
+  have hnoearly : ∀ s c0 d s' d', s' < s → run[s]? = some (.spawn c0 c d) → ∀ (hs'l : s' < run.length) shp,
+      run[s'] = .switchDomain c d' shp → ∃ k, s' < k ∧ k < s ∧ run[k]? = some .crash := by
     intro s c0 d s' d' hlt' hsp hs'l hr
     have hsl : s < run.length := (List.getElem?_eq_some_iff.mp hsp).1
     have ho := allSteps_at horig hs'l
@@ -287,7 +287,7 @@ theorem domainAt_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
           cases hsp
         · obtain ⟨k, hk1, hk2, hk3⟩ := hnoearly s c0 _ s' d' hlt' hsp hs'l hr
           have hkR : (readRun (State.empty dom dR) [] run)[k]? = some .crash := reading_at_step (s₀ := State.empty dom dR) hk3
-          have hev' : (readRun (State.empty dom dR) [] run)[s']? = some (.switchDomain c d') := hev
+          have hev' : (readRun (State.empty dom dR) [] run)[s']? = some (.switchDomain c d' shp) := hev
           have hs'R : ((readRun (State.empty dom dR) [] run)[s']?).isSome = true := by rw [hev']; rfl
           exact ⟨k, hkR, hb_to_crash hk1 hs'R hkR, hb_from_crash (by omega) hkR heR⟩
     · -- the last setting step is a switch of `c`, and no crash came after it
@@ -322,7 +322,7 @@ theorem domainAt_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
           · have := hlast s' hs'l hlt' hpo.1
             rw [hr, isDomStep_switch] at this
             cases this
-      have hev' : (readRun (State.empty dom dR) [] run)[s']? = some (.switchDomain c d') := hev
+      have hev' : (readRun (State.empty dom dR) [] run)[s']? = some (.switchDomain c d' shp) := hev
       have hs'R : ((readRun (State.empty dom dR) [] run)[s']?).isSome = true := by rw [hev']; rfl
       exact ⟨s, hcrR, hb_to_crash hs's hs'R hcrR, hb_from_crash hs hcrR heR⟩
 

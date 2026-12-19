@@ -21,15 +21,15 @@ theorem pm_hPmem_free {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false
     CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h u e v →
     ∀ k st, (CEv.emit e)[k]? = some st →
       (fun s r => match r with
-        | .endCtx c => (∀ cap ∈ s.held c, ∀ cell, s.cells cap.loc = some cell →
+        | .endCtx c shp => (∀ cap ∈ s.held c, ∀ cell, s.cells cap.loc = some cell →
             cap.gen = cell.gen → s.started (s.creator cap.loc cap.gen) = true →
             cell.state ≠ .live) ∧ (∀ l r, s.locks l ≠ some (c, r)) ∧
           (∀ l, s.ticket c l = none)
-        | .switchDomain c _ => (∀ cap ∈ s.held c, ∀ cell, s.cells cap.loc = some cell →
+        | .switchDomain c _ shp => (∀ cap ∈ s.held c, ∀ cell, s.cells cap.loc = some cell →
             cap.gen = cell.gen → s.started (s.creator cap.loc cap.gen) = true →
             cell.state ≠ .live) ∧ (∀ l r, s.locks l ≠ some (c, r)) ∧
           (∀ l, s.ticket c l = none)
-        | .preempt _ c' => (∀ l r, s.locks l ≠ some (c', r)) ∧ (∀ l, s.ticket c' l = none)
+        | .preempt _ c' shp => (∀ l r, s.locks l ≠ some (c', r)) ∧ (∀ l, s.ticket c' l = none)
         | _ => True) (u.ref.after ((CEv.emit e).take k)) st := by
   intro u hu e v hstep k st hk
   obtain ⟨-, hev, -⟩ := cstep_pm_class_free hf hc hu hstep
@@ -266,7 +266,7 @@ theorem pm_hPrace_free {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
     ∀ {u : CSys} (hu : PmInvFree u) {e : Option CEv} {v : CSys},
     CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h u e v →
     ∀ k st, (CEv.emit e)[k]? = some st →
-      (fun s r => ∀ c' cap, r = .endCtx c' → cap ∈ s.held c' → False)
+      (fun s r => ∀ c' cap shp, r = .endCtx c' shp → cap ∈ s.held c' → False)
         (u.ref.after ((CEv.emit e).take k)) st := by
   intro u hu e v hstep k st hk
   obtain ⟨-, hev, -⟩ := cstep_pm_class_free hf hc hu hstep

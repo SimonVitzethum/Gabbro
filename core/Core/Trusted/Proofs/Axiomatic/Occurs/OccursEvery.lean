@@ -29,11 +29,11 @@ theorem occursAtCrypto : occursX.event 16 = some (.crypto 0 occursHkey none 5 no
 
 theorem occursAtProtect : occursX.event 18 = some (.protect 0 occursHp) := rfl
 
-theorem occursAtQuarantine : occursX.event 19 = some (.quarantine 0 occursHq) := rfl
+theorem occursAtQuarantine : occursX.event 19 = some (.quarantine 0 occursHq shp) := rfl
 
 theorem occursAtFree : occursX.event 20 = some (.free 0 occursHf 0 0) := rfl
 
-theorem occursAtRevoke : occursX.event 21 = some (.revoke 0 occursHr) := rfl
+theorem occursAtRevoke : occursX.event 21 = some (.revoke 0 occursHr shp) := rfl
 
 theorem occursAtSend : occursX.event 23 = some (.send 0 ⟨0, 0, 0⟩ 0 false none) := rfl
 
@@ -43,13 +43,13 @@ theorem occursAtSpawn : occursX.event 25 = some (.spawn 0 1 0) := rfl
 
 theorem occursAtRecv : occursX.event 26 = some (.recv 0 ⟨11, 0, 0⟩) := rfl
 
-theorem occursAtEndCtx : occursX.event 27 = some (.endCtx 2) := rfl
+theorem occursAtEndCtx : occursX.event 27 = some (.endCtx 2 shp) := rfl
 
 theorem occursAtJoin : occursX.event 28 = some (.join 0 2) := rfl
 
-theorem occursAtEndCtx99 : occursX.event 29 = some (.endCtx 99) := rfl
+theorem occursAtEndCtx99 : occursX.event 29 = some (.endCtx 99 shp) := rfl
 
-theorem occursAtSwitchDomain : occursX.event 49 = some (.switchDomain 0 1) := rfl
+theorem occursAtSwitchDomain : occursX.event 49 = some (.switchDomain 0 1 shp) := rfl
 
 theorem occursAtClockRead : occursX.event 31 = some (.clockRead 0 0) := rfl
 
@@ -76,7 +76,7 @@ theorem occursAtWriteBack : occursX.event 53 = some (.writeBack 1000) := rfl
 
 theorem occursAtGlitch : occursX.event 54 = some (.glitch 0 0 0 0 ⟨0, 0, false⟩) := rfl
 
-theorem occursAtPreempt : occursX.event 55 = some (.preempt 0 1 []) := rfl
+theorem occursAtPreempt : occursX.event 55 = some (.preempt 0 1 shp []) := rfl
 
 /-- The events of the allocation-failure witness run: one failed allocation. -/
 def evsAF : List Ev := [.allocFail 0 1 0 .data 0 0 (fun _ => none) false]

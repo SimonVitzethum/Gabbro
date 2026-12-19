@@ -136,7 +136,7 @@ theorem eraseB12_no_devWrite {i : Nat} {hh : Handle} {e : Event}
 
 /-- No forced exit stands in the erasure-ordered list. -/
 theorem eraseB12_no_preempt {i c c' : Nat} {hs : List Handle}
-    (hi : evsEraseB12[i]? = some (.preempt c c' hs)) : False := by
+    (hi : evsEraseB12[i]? = some (.preempt c c' hs shp)) : False := by
   have hm := evsEraseB12_mem hi
   simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false, tickEvN, touchEvN,
     allocEv16, spawnEvB11, storeEvB12, eraseEvB12, tickEvB11, touchEvB11, reduceCtorEq] at hm
@@ -169,7 +169,7 @@ theorem eraseB12_no_recv {i c : Nat} {m : Message}
     allocEv16, spawnEvB11, storeEvB12, eraseEvB12, tickEvB11, touchEvB11, reduceCtorEq] at hm
 
 /-- No domain switch stands in the erasure-ordered list. -/
-theorem eraseB12_no_switch {i c d : Nat} : evsEraseB12[i]? ≠ some (Ev.switchDomain c d) := by
+theorem eraseB12_no_switch {i c d : Nat} : evsEraseB12[i]? ≠ some (Ev.switchDomain c d shp) := by
   intro hi
   have hm := evsEraseB12_mem hi
   simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false, tickEvN, touchEvN,

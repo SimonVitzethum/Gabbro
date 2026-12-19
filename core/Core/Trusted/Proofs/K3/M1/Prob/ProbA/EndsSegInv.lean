@@ -201,7 +201,7 @@ theorem endsSegInv_transport {u0 : CSys} {h0 : List Choice} {ch : Choice}
     (hacts : actsCount 0 (h0 ++ [ch]) = actsCount 0 h0)
     (hasks : asksBy 0 0 (h0 ++ [ch]) = asksBy 0 0 h0)
     (hrecvs : recvsBy 0 0 (h0 ++ [ch]) = recvsBy 0 0 h0)
-    (hchform : ∀ x y vv d cell w rd, ch.1 ≠ some (.act x (some (.preempt x y)) vv d cell w rd))
+    (hchform : ∀ x y vv d cell w rd shp, ch.1 ≠ some (.act x (some (.preempt x y shp)) vv d cell w rd))
     (happend : beforeHw (h0 ++ [ch]) = h0 ++ [ch]) :
     EndsSegInv u0 (h0 ++ [ch]) := by
   obtain ⟨hinv0, hpc2acts, hpc3acts, hpc4acts, hpc5acts, hpc6actsF, hpc6actsT, hpc2new,

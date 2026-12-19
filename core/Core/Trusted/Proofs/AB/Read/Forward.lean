@@ -42,7 +42,7 @@ theorem readStep_spawn {s : State} {evs : List Ev} {r : Step} {c c' : Ctx} {d : 
   | _ => cases hr
 
 theorem readStep_endCtx {s : State} {evs : List Ev} {r : Step} {c : Ctx}
-    (hr : readStep s evs r = .endCtx c) : r = .endCtx c := by
+    (hr : readStep s evs r = .endCtx c shp) : r = .endCtx c shp := by
   cases r with
   | endCtx => cases hr; rfl
   | _ => cases hr

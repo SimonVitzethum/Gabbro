@@ -22,7 +22,7 @@ variable {dR : Option (Nat × Nat)}
     after it. -/
 theorem ended_origin (dom : Ctx → Domain) (run : Run) (c : Ctx) :
     ∀ n, n ≤ run.length → ((State.empty dom dR).after (run.take n)).ended c = true →
-      ∃ k, k < n ∧ (run[k]? = some (.endCtx c) ∨ ∃ c₀, run[k]? = some (.preempt c₀ c)) ∧
+      ∃ k shp, k < n ∧ (run[k]? = some (.endCtx c shp) ∨ ∃ c₀ shp, run[k]? = some (.preempt c₀ c shp)) ∧
         ∀ m, k < m → m < n → run[m]? ≠ some .crash := by
   intro n
   induction n with
@@ -80,8 +80,8 @@ theorem ended_origin (dom : Ctx → Domain) (run : Run) (c : Ctx) :
 theorem reading_joinEnded {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     (horig : AllSteps (State.empty dom dR) run (Origin decl hw)) :
     ∀ j c c', (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event j = some (.join c c') →
-      ∃ e, ((Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event e = some (.endCtx c') ∨
-          ∃ c₀ hs, (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event e = some (.preempt c₀ c' hs)) ∧
+      ∃ e shp, ((Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event e = some (.endCtx c' shp) ∨
+          ∃ c₀ hs shp, (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event e = some (.preempt c₀ c' hs shp)) ∧
         e < j ∧
         ∀ k, e < k → k < j →
           (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event k ≠ some .crash := by

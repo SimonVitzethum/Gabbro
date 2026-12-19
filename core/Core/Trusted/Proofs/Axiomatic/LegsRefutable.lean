@@ -72,7 +72,7 @@ theorem progressesB_refutable (hw : Hw) :
     ¬ ProgressesB (fun x => x = markOnly) { instr := fun _ => none, entry := fun _ => 0 } hw (fun _ => false) (fun _ => false) := by
   intro h
   replace h := h.1
-  have hend : ∀ i, markOnly.event i ≠ some (.endCtx 0) := by
+  have hend : ∀ i shp, markOnly.event i ≠ some (.endCtx 0 shp) := by
     intro i hi
     cases i with
     | zero =>

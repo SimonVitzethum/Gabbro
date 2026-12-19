@@ -26,9 +26,9 @@ open Gabbro.Core.Axiomatic
 
 /-- The end-followed-by-crash property passes to a tail whose head is no crash. -/
 theorem end_property_tail {a : Nat × Ev} {evs : List (Nat × Ev)} (ha : a.2 ≠ .crash)
-    (hEnd : ∀ p ∈ a :: evs, p.2 = .endCtx 0 →
+    (hEnd : ∀ p ∈ a :: evs shp, p.2 = .endCtx 0 shp →
       ∃ q ∈ a :: evs, p.1 < q.1 ∧ q.2 = .crash) :
-    ∀ p ∈ evs, p.2 = .endCtx 0 → ∃ q ∈ evs, p.1 < q.1 ∧ q.2 = .crash := by
+    ∀ p ∈ evs shp, p.2 = .endCtx 0 shp → ∃ q ∈ evs, p.1 < q.1 ∧ q.2 = .crash := by
   intro p hp hpEnd
   obtain ⟨q, hqmem, hqgt, hqcrash⟩ := hEnd p (List.mem_cons_of_mem _ hp) hpEnd
   refine ⟨q, ?_, hqgt, hqcrash⟩
@@ -39,9 +39,9 @@ theorem end_property_tail {a : Nat × Ev} {evs : List (Nat × Ev)} (ha : a.2 ≠
 /-- The end-followed-by-crash property passes a crash head in index order. -/
 theorem end_property_tail_crash {i : Nat} {evs : List (Nat × Ev)}
     (hIdx : ((i, .crash) :: evs).Pairwise (fun p q => p.1 < q.1))
-    (hEnd : ∀ p ∈ (i, .crash) :: evs, p.2 = .endCtx 0 →
+    (hEnd : ∀ p ∈ (i shp, .crash) :: evs, p.2 = .endCtx 0 shp →
       ∃ q ∈ (i, .crash) :: evs, p.1 < q.1 ∧ q.2 = .crash) :
-    ∀ p ∈ evs, p.2 = .endCtx 0 → ∃ q ∈ evs, p.1 < q.1 ∧ q.2 = .crash := by
+    ∀ p ∈ evs shp, p.2 = .endCtx 0 shp → ∃ q ∈ evs, p.1 < q.1 ∧ q.2 = .crash := by
   intro p hp hpEnd
   obtain ⟨q, hqmem, hqgt, hqcrash⟩ := hEnd p (List.mem_cons_of_mem _ hp) hpEnd
   refine ⟨q, ?_, hqgt, hqcrash⟩
@@ -102,7 +102,7 @@ theorem thread_exists_visits_end {x : Execution} {code : Code} {hw : Hw}
     ∀ {t : TCtl} {evs : List (Nat × Ev)}, Thread x code hw 0 t evs →
       ∀ {t0 : TCtl}, CtlRelT t0 t → Inv x t0 →
         evs.Pairwise (fun p q => p.1 < q.1) →
-        (∀ p ∈ evs, p.2 = .endCtx 0 → ∃ q ∈ evs, p.1 < q.1 ∧ q.2 = .crash) →
+        (∀ p ∈ evs shp, p.2 = .endCtx 0 shp → ∃ q ∈ evs, p.1 < q.1 ∧ q.2 = .crash) →
         ∃ u, Visits x code hw 0 t0 evs u [] ∧ Inv x u ∧
           ((∀ p ∈ evs, p.2 ≠ .crash) → ticksOf evs + pot u ≤ pot t0 ∨ Bad) := by
   intro t evs hth
@@ -270,7 +270,7 @@ theorem thread_exists_visits_end {x : Execution} {code : Code} {hw : Hw}
     · exact Or.inr hBad
   | @stop t i evs dm hown hinstr hdom htail =>
     intro t0 _ _ _ hEnd
-    obtain ⟨q, hqmem, -, hqcrash⟩ := hEnd (i, .endCtx 0) List.mem_cons_self rfl
+    obtain ⟨q, hqmem, -, hqcrash⟩ := hEnd (i, .endCtx 0 shp) List.mem_cons_self rfl
     rcases List.mem_cons.mp hqmem with rfl | hq
     · cases hqcrash
     · obtain (⟨m, hm⟩ | hm | hm) := htail.1 q hq <;> rw [hm] at hqcrash <;> cases hqcrash
@@ -282,7 +282,7 @@ theorem thread_exists_visits_end {x : Execution} {code : Code} {hw : Hw}
       (List.pairwise_cons.mp hIdx).2.sublist (List.sublist_append_right _ _)
     have hIdxRest : rest.Pairwise (fun p q => p.1 < q.1) :=
       (List.pairwise_cons.mp hIdxCrash).2
-    have hEndRest : ∀ p ∈ rest, p.2 = .endCtx 0 →
+    have hEndRest : ∀ p ∈ rest shp, p.2 = .endCtx 0 shp →
         ∃ q ∈ rest, p.1 < q.1 ∧ q.2 = .crash := by
       intro p hp hpEnd
       obtain ⟨q, hqmem, hqgt, hqcrash⟩ := hEnd p

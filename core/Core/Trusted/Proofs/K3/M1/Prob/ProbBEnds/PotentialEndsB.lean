@@ -94,31 +94,31 @@ theorem expOfG_le_of_potential {X : Type} {rnd : List X → X → Option (List N
 open Classical in
 /-- The potential of an execution of `p_ends`. -/
 noncomputable def endsVal (x : Execution) : ℚ :=
-  if ∃ i, x.event i = some (.endCtx 0) then 0
+  if ∃ i shp, x.event i = some (.endCtx 0 shp) then 0
   else if endsBadRecv x then 1
   else if ∃ j m, x.event j = some (.recv 0 m) ∧ m.qid = 0 then 0
   else 1 / 2
 
-theorem endsVal_of_ended {x : Execution} (h : ∃ i, x.event i = some (.endCtx 0)) :
+theorem endsVal_of_ended {x : Execution} (h : ∃ i shp, x.event i = some (.endCtx 0 shp)) :
     endsVal x = 0 := by
   classical
   unfold endsVal
   rw [if_pos h]
 
-theorem endsVal_of_bad {x : Execution} (h1 : ¬ ∃ i, x.event i = some (.endCtx 0))
+theorem endsVal_of_bad {x : Execution} (h1 : ¬ ∃ i shp, x.event i = some (.endCtx 0 shp))
     (h2 : endsBadRecv x) : endsVal x = 1 := by
   classical
   unfold endsVal
   rw [if_neg h1, if_pos h2]
 
-theorem endsVal_of_recv0 {x : Execution} (h1 : ¬ ∃ i, x.event i = some (.endCtx 0))
+theorem endsVal_of_recv0 {x : Execution} (h1 : ¬ ∃ i shp, x.event i = some (.endCtx 0 shp))
     (h2 : ¬ endsBadRecv x) (h3 : ∃ j m, x.event j = some (.recv 0 m) ∧ m.qid = 0) :
     endsVal x = 0 := by
   classical
   unfold endsVal
   rw [if_neg h1, if_neg h2, if_pos h3]
 
-theorem endsVal_of_none {x : Execution} (h1 : ¬ ∃ i, x.event i = some (.endCtx 0))
+theorem endsVal_of_none {x : Execution} (h1 : ¬ ∃ i shp, x.event i = some (.endCtx 0 shp))
     (h2 : ¬ endsBadRecv x) (h3 : ¬ ∃ j m, x.event j = some (.recv 0 m) ∧ m.qid = 0) :
     endsVal x = 1 / 2 := by
   classical
@@ -126,7 +126,7 @@ theorem endsVal_of_none {x : Execution} (h1 : ¬ ∃ i, x.event i = some (.endCt
   rw [if_neg h1, if_neg h2, if_neg h3]
 
 theorem endsVal_nonneg (x : Execution) : 0 ≤ endsVal x := by
-  by_cases h1 : ∃ i, x.event i = some (.endCtx 0)
+  by_cases h1 : ∃ i shp, x.event i = some (.endCtx 0 shp)
   · rw [endsVal_of_ended h1]
   · by_cases h2 : endsBadRecv x
     · rw [endsVal_of_bad h1 h2]; norm_num
@@ -135,7 +135,7 @@ theorem endsVal_nonneg (x : Execution) : 0 ≤ endsVal x := by
       · rw [endsVal_of_none h1 h2 h3]; norm_num
 
 theorem endsVal_le_one (x : Execution) : endsVal x ≤ 1 := by
-  by_cases h1 : ∃ i, x.event i = some (.endCtx 0)
+  by_cases h1 : ∃ i shp, x.event i = some (.endCtx 0 shp)
   · rw [endsVal_of_ended h1]; norm_num
   · by_cases h2 : endsBadRecv x
     · rw [endsVal_of_bad h1 h2]

@@ -197,7 +197,7 @@ theorem apply_forcedEnded (s : State) (r : Step) (h : ForcedEnded s) : ForcedEnd
       exact h c hc
   | _ => exact h c hc
 
-theorem notForced_apply {s : State} {c : Ctx} (r : Step) (hr : ∀ c₀, r ≠ .preempt c₀ c) (hc : c ∉ s.forced) :
+theorem notForced_apply {s : State} {c : Ctx} (r : Step) (hr : ∀ c₀ shp, r ≠ .preempt c₀ c shp) (hc : c ∉ s.forced) :
     c ∉ (Step.apply s r).forced := by
   cases r with
   | preempt c₀ c' =>
@@ -219,7 +219,7 @@ theorem notForced_apply {s : State} {c : Ctx} (r : Step) (hr : ∀ c₀, r ≠ .
   | _ => exact hc
 
 theorem exec_preempt_other {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List (Ctx × Nat)} {i : Instr} {r : Step} {l' : Ctl}
-    (hx : Exec hw s c l d tl i (some r) l') : ∀ c₀, r ≠ .preempt c₀ c := by
+    (hx : Exec hw s c l d tl i (some r) l') : ∀ c₀ shp, r ≠ .preempt c₀ c shp := by
   intro c₀ he
   cases hx with
   | preempt q hne =>

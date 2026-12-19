@@ -36,17 +36,17 @@ def PBigExtra (h : Hw) (s : State) (r : Step) : Prop :=
       (∀ cell, s.cells via.loc = some cell → via.loc + cell.size ≤ 2 ^ 64) ∧ ev.ctx = c ∧
       (∀ i, ev.rf = some i → ∃ w, s.events[i]? = some w ∧ w.kind.writes = true ∧ w.loc = ev.loc ∧
         (ev.kind ≠ .write → w.value = s.word ev.loc) ∧ (ev.kind = .read → ev.value = w.value) ∧
-        (∀ j w', i < j → s.events[j]? = some w' → w'.kind.writes = true → w'.loc ≠ ev.loc)) ∧
+        (∀ j w' shp, i < j → s.events[j]? = some w' → w'.kind.writes = true → w'.loc ≠ ev.loc)) ∧
       (ev.rf = none → ev.kind = .read → ev.value = s.word ev.loc)
   | .send .. => True
   | .recv .. => True
   | .grant _ d cap _ _ => PBigOutsidePart h s d cap
   | .quarantine .. => True
-  | .endCtx c => leakFreeAt s (.endCtx c)
+  | .endCtx c shp => leakFreeAt s (.endCtx c shp)
   | .spawn .. => True
   | .join .. => True
-  | .switchDomain c d => SecretsErased (Decl.ofText p_big).outside s (s.dom c) ∧
-      (∀ w ∈ s.secretWrites, w.1 ≠ s.dom c) ∧ leakFreeAt s (.switchDomain c d)
+  | .switchDomain c d shp => SecretsErased (Decl.ofText p_big).outside s (s.dom c) ∧
+      (∀ w ∈ s.secretWrites shp, w.1 ≠ s.dom c) ∧ leakFreeAt s (.switchDomain c d shp)
   | .clockRead .. => True
   | .crypto c key .. => Usable s c key
   | .wrap c key dest => Usable s c key ∧

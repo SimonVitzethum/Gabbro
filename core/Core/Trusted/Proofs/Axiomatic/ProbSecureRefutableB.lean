@@ -224,7 +224,7 @@ theorem probNoninterferentB_refutable :
   exact one_ne_zero he
 
 /-- A main context `0` spawns worker `1`; the worker ends, the main joins it and ends. -/
-def joinExecB : Execution := Execution.ofList [.spawn 0 1 0, .endCtx 1, .join 0 1, .endCtx 0] (fun _ => 0)
+def joinExecB : Execution := Execution.ofList [.spawn 0 1 0, .endCtx 1 shp, .join 0 1, .endCtx 0 shp] (fun _ => 0)
 
 /-- The start of the join run, where the main stands at its join of the unended worker. -/
 def joinStartB : Execution := Execution.ofList [.spawn 0 1 0] (fun _ => 0)
@@ -233,8 +233,8 @@ theorem joinExecB_clean : ∀ i, 1 ≤ i → (joinExecB.event i ≠ some .crash 
     (∀ l v, joinExecB.event i ≠ some (.fault l v)) ∧
       ∀ c' pc r v h, joinExecB.event i ≠ some (.glitch c' pc r v h)) := by
   intro i _
-  have hmem : ∀ e, joinExecB.event i = some e →
-      e ∈ ([.spawn 0 1 0, .endCtx 1, .join 0 1, .endCtx 0] : List Ev) :=
+  have hmem : ∀ e shp, joinExecB.event i = some e →
+      e ∈ ([.spawn 0 1 0, .endCtx 1 shp, .join 0 1, .endCtx 0 shp] : List Ev) :=
     fun e he => List.mem_of_getElem? he
   refine ⟨fun hc => ?_, fun l v hf => ?_, fun c' pc r v h hg => ?_⟩ <;>
     · have hm := hmem _ (by assumption)
@@ -259,7 +259,7 @@ theorem stepsWithoutEndB_joinNotBlocked_erfuellbar :
         interval_cases i <;> interval_cases j
         exact ⟨⟨fun h => absurd h.1 (Nat.lt_irrefl 0), fun h => absurd h.1 (Nat.lt_irrefl 0)⟩,
           ⟨fun h => absurd h.1 (Nat.lt_irrefl 0), fun h => absurd h.1 (Nat.lt_irrefl 0)⟩⟩⟩, fun i hi => joinExecB_clean i hi,
-      Or.inl ⟨3, Nat.le_of_ble_eq_true rfl, .endCtx 0, rfl, rfl, rfl, fun d h hh => by
+      Or.inl ⟨3, Nat.le_of_ble_eq_true rfl, .endCtx 0 shp, rfl, rfl, rfl, fun d h hh => by
         rcases hh with ⟨a, shp, ha⟩ | ⟨shp, ha⟩ <;> cases ha⟩⟩
   have hle : joinStartB.actsOf 0 ≤ 1 := by
     unfold Execution.actsOf
@@ -268,7 +268,7 @@ theorem stepsWithoutEndB_joinNotBlocked_erfuellbar :
             (Classical.propDecidable _)).length
         ≤ (List.range joinStartB.size).length := List.length_filter_le _ _
       _ = 1 := rfl
-  have hpre : ¬ ∃ i c₀ hs, joinStartB.event i = some (.preempt c₀ 0 hs) := by
+  have hpre : ¬ ∃ i c₀ hs shp, joinStartB.event i = some (.preempt c₀ 0 hs shp) := by
     rintro ⟨i, c₀, hs, hi⟩
     have hm := List.mem_of_getElem? hi
     simp only [joinStartB, Execution.ofList, List.mem_cons, List.not_mem_nil, or_false] at hm
@@ -322,20 +322,20 @@ theorem touchProgressB_erfuellbar :
 /-- Program `0` sends one message on the link; program `1` receives it and then ends. -/
 def endingExecs (k : Nat) : Execution :=
   if k = 0 then Execution.ofList [.send 0 ⟨1, 0, 0⟩ 7 false none] fun _ => 0
-  else Execution.ofList [.recv 0 ⟨4, 0, 0⟩, .endCtx 0] fun _ => 0
+  else Execution.ofList [.recv 0 ⟨4, 0, 0⟩, .endCtx 0 shp] fun _ => 0
 
 /-- Satisfiable: a receiver that ends after the delivery is a system execution of B: the arrival
     needed it alive at the arrival (it had not ended before, which is vacuous at the first event),
     though the whole execution has ended, so no whole-execution `NotEnded` holds of it. -/
 theorem endingReceiver_sysExecB_erfuellbar :
     ∃ (E : Nat → Execution → Prop) (qlabel : Nat → Nat → Nat) (auth : Nat → Bool) (n : Nat) (w : Wiring)
-      (xs : Nat → Execution) (dlv : DlvB),
-      SysExecB E qlabel auth n w xs dlv ∧ (xs 1).event 1 = some (.endCtx 0) ∧
+      (xs : Nat → Execution) (dlv : DlvB) shp,
+      SysExecB E qlabel auth n w xs dlv ∧ (xs 1).event 1 = some (.endCtx 0 shp) ∧
         ¬ (xs 1).NotEnded 0 ∧ dlv 0 0 0 = true := by
   have hnot : ¬ (endingExecs 1).NotEnded 0 := by
     intro h
     obtain ⟨k, hk1, hk2⟩ := h 1 (Or.inl rfl)
-    change ([Ev.recv 0 ⟨4, 0, 0⟩, Ev.endCtx 0] : List Ev)[k]? = some Ev.crash at hk2
+    change ([Ev.recv 0 ⟨4, 0, 0⟩, Ev.endCtx 0 shp] : List Ev)[k]? = some Ev.crash at hk2
     have hklt : k < 2 := (List.getElem?_eq_some_iff.mp hk2).1
     omega
   have hsys : SysExecB (fun k x => x = endingExecs k) (fun _ _ => 0) (fun _ => true) 2 [oneLink] endingExecs linkedDlv := by
@@ -363,11 +363,11 @@ theorem endingReceiver_sysExecB_erfuellbar :
       | 1, 0, _, _ => exact ⟨0, 0, rfl, rfl⟩
       | 1, 1, _, he =>
         exfalso
-        change (some (Ev.endCtx 0) : Option Ev) = some (.recv c m) at he
+        change (some (Ev.endCtx 0 shp) : Option Ev) = some (.recv c m) at he
         cases he
       | 1, i + 2, _, he =>
         exfalso
-        change ([Ev.recv 0 ⟨4, 0, 0⟩, Ev.endCtx 0] : List Ev)[i + 2]? = _ at he
+        change ([Ev.recv 0 ⟨4, 0, 0⟩, Ev.endCtx 0 shp] : List Ev)[i + 2]? = _ at he
         rw [List.getElem?_cons_succ, List.getElem?_cons_succ, List.getElem?_nil] at he
         cases he
       | j + 2, _, hj, _ => omega

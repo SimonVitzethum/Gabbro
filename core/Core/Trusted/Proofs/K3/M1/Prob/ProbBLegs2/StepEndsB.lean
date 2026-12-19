@@ -141,8 +141,8 @@ theorem endsVal_step_none {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
     rw [hΦ, hΦ0]
     rw [hbh] at hyE'
     have hy0E : M.execsB p_ends h (lastExec (M.initDom p_ends) hh) := hyE'
-    have htrEnd : (∃ i, (lastExec (M.initDom p_ends) hh).event i = some (.endCtx 0)) →
-        ∃ i, (A hh).event i = some (.endCtx 0) := by
+    have htrEnd : (∃ i shp, (lastExec (M.initDom p_ends) hh).event i = some (.endCtx 0 shp)) →
+        ∃ i shp, (A hh).event i = some (.endCtx 0 shp) := by
       intro hend
       obtain ⟨i, hi⟩ := hend
       have hlt : i < (lastExec (M.initDom p_ends) hh).size :=
@@ -174,7 +174,7 @@ theorem endsVal_step_none {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
         exact Or.inl ⟨i, m3, hi2, hqid3⟩
       · rw [he2] at he
         exact Or.inr ⟨m2, he, hqid2⟩
-    by_cases hend : ∃ i, (lastExec (M.initDom p_ends) hh).event i = some (.endCtx 0)
+    by_cases hend : ∃ i shp, (lastExec (M.initDom p_ends) hh).event i = some (.endCtx 0 shp)
     · rw [endsVal_of_ended (x := lastExec (M.initDom p_ends) hh) hend,
         endsVal_of_ended (x := A hh) (htrEnd hend)]
     · by_cases hbad : endsBadRecv (lastExec (M.initDom p_ends) hh)
@@ -183,7 +183,7 @@ theorem endsVal_step_none {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
       · by_cases hrecv : ∃ j m, (lastExec (M.initDom p_ends) hh).event j =
             some (.recv 0 m) ∧ m.qid = 0
         · rw [endsVal_of_recv0 hend hbad hrecv]
-          by_cases hendz : ∃ i, (A hh).event i = some (.endCtx 0)
+          by_cases hendz : ∃ i shp, (A hh).event i = some (.endCtx 0 shp)
           · rw [endsVal_of_ended hendz]
           · by_cases hbadz : endsBadRecv (A hh)
             · exfalso
@@ -198,7 +198,7 @@ theorem endsVal_step_none {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
                   (hy0E.1.1.domain j).mp (by rw [hj]; exact Option.isSome_some)
                 exact ⟨j, m, by rw [hzpre j hjlt]; exact hj, hqid⟩)]
         · rw [endsVal_of_none hend hbad hrecv]
-          by_cases hendz : ∃ i, (A hh).event i = some (.endCtx 0)
+          by_cases hendz : ∃ i shp, (A hh).event i = some (.endCtx 0 shp)
           · rw [endsVal_of_ended hendz]
             norm_num
           · by_cases hbadz : endsBadRecv (A hh)

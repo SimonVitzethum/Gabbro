@@ -25,7 +25,7 @@ theorem sj1_thread_done_append {C : Code} (hF : SjInstrTableF C) {hw : Hw}
     (ht : SjBInv1 t) :
     ∃ (tu : TCtl) (tail : List Ev),
       CtrlRel t tu ∧ (∀ e ∈ tail, SjTailForm e) ∧
-      (mode = true → ∃ (k : Nat) (e : Ev), tail[k]? = some e ∧ e = .endCtx 1) ∧
+      (mode = true → ∃ (k : Nat) (e : Ev) shp, tail[k]? = some e ∧ e = .endCtx 1 shp) ∧
       (mode = false → ∃ e0, tail = [e0] ∧ e0.ctx = 1 ∧
         (e0.acts = true ∨ ∃ cell w, e0 = .touch 1 cell w)) ∧
       (∀ e ∈ tail, e ≠ .crash) ∧
@@ -34,7 +34,7 @@ theorem sj1_thread_done_append {C : Code} (hF : SjInstrTableF C) {hw : Hw}
   by_cases hm : mode = true
   · obtain ⟨tickEv, touchEv, hth, htick, htouch⟩ :=
       sj1_thread_append_stop (hw := hw) (dur := dur) hF hdom1 hL ht
-    refine ⟨t, [.endCtx 1, tickEv, touchEv], Or.inl rfl, ?_, ?_, ?_, ?_, hth⟩
+    refine ⟨t, [.endCtx 1 shp, tickEv, touchEv], Or.inl rfl, ?_, ?_, ?_, ?_, hth⟩
     · intro e he
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at he
       rcases he with rfl | rfl | rfl
@@ -60,7 +60,7 @@ theorem sj1_thread_done_append {C : Code} (hF : SjInstrTableF C) {hw : Hw}
       | false => rfl
       | true => exact absurd hsm hm
     have hth := sj1_thread_append_stop1 (hw := hw) (dur := dur) hF hdom1 hL ht
-    refine ⟨t, [.endCtx 1], Or.inl rfl, ?_, ?_, ?_, ?_, hth⟩
+    refine ⟨t, [.endCtx 1 shp], Or.inl rfl, ?_, ?_, ?_, ?_, hth⟩
     · intro e he
       simp only [List.mem_singleton] at he
       subst he

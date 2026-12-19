@@ -119,7 +119,7 @@ theorem cellFold_append_single_none {cell : Nat} {l : List Ev} {e : Ev}
 /-- Context `0` is in domain `0` at every index of an execution from a list with no domain
     switch and no spawn. -/
 theorem domainAt_p0_ofList {evs : List Ev}
-    (hno : ∀ (i : Nat) (e : Ev), evs[i]? = some e → (∀ c d, e ≠ Ev.switchDomain c d) ∧
+    (hno : ∀ (i : Nat) (e : Ev), evs[i]? = some e → (∀ c d shp, e ≠ Ev.switchDomain c d shp) ∧
       ∀ c c' d, e ≠ Ev.spawn c c' d) (i : Nat) :
     (Execution.ofList evs (M0.initDom p0) none).DomainAt 0 i 0 := by
   obtain ⟨-, -, -, -, -, -, -, -, -, hdom, -⟩ := p0_declAt
@@ -147,7 +147,7 @@ def PendCorr (cell' : Nat) (t tu : TCtl) (lst : List Ev) : Prop :=
 
 /-- A built event is no domain switch and no spawn. -/
 theorem yEvForm_ne {e : Ev} (h : YEvForm e) :
-    (∀ c d, e ≠ Ev.switchDomain c d) ∧ ∀ c c' d, e ≠ Ev.spawn c c' d := by
+    (∀ c d shp, e ≠ Ev.switchDomain c d shp) ∧ ∀ c c' d, e ≠ Ev.spawn c c' d := by
   rcases h with rfl | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl <;>
     refine ⟨fun c d hcontra => ?_, fun c c' d hcontra => ?_⟩ <;> cases hcontra
 

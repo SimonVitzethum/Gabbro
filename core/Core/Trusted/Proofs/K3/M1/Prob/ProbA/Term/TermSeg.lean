@@ -26,10 +26,10 @@ def TermSegInv (u0 : CSys) (h : List Choice) : Prop :=
   TermInv (lastState u0 (beforeHw h)) ∧
   actsCount 0 (beforeHw h) + termRem (lastState u0 (beforeHw h)) ≤ 65 ∧
   ((lastState u0 (beforeHw h)).ref.ended 0 = true →
-    ∃ ch ∈ beforeHw h, ∃ vv d cell w rd,
-      ch.1 = some (.act 0 (some (.endCtx 0)) vv d cell w rd)) ∧
-  (∀ ch ∈ beforeHw h, ∀ x y vv d cell w rd,
-    ch.1 ≠ some (.act x (some (.preempt x y)) vv d cell w rd))
+    ∃ ch ∈ beforeHw h, ∃ vv d cell w rd shp,
+      ch.1 = some (.act 0 (some (.endCtx 0 shp)) vv d cell w rd)) ∧
+  (∀ ch ∈ beforeHw h, ∀ x y vv d cell w rd shp,
+    ch.1 ≠ some (.act x (some (.preempt x y shp)) vv d cell w rd))
 
 /-- The segment invariant after an acting step. -/
 theorem termSegInv_act {u0 : CSys} {h0 : List Choice} {hw : Hw} (hf : hw.faults = false)
@@ -47,9 +47,9 @@ theorem termSegInv_act {u0 : CSys} {h0 : List Choice} {hw : Hw} (hf : hw.faults 
       actsCount 0 h0 + 1 := by
     rw [actsCount_append]
     rfl
-  have hpre : ∀ x y vv' d' cell' w' rd',
+  have hpre : ∀ x y vv' d' cell' w' rd' shp,
       (some (.act 0 r vv d cell w rd) : Option CEv) ≠
-        some (.act x (some (.preempt x y)) vv' d' cell' w' rd') := by
+        some (.act x (some (.preempt x y shp)) vv' d' cell' w' rd') := by
     intro x y vv' d' cell' w' rd' hcon
     simp only [Option.some.injEq, CEv.act.injEq] at hcon
     obtain ⟨-, hrEq, -⟩ := hcon
@@ -380,7 +380,7 @@ theorem termSegInv_transport {u0 : CSys} {h0 : List Choice} {ch : Choice}
     (hended : ch.2.ref.ended 0 = (lastState u0 h0).ref.ended 0)
     (hInv : TermInv ch.2)
     (hacts : actsCount 0 (h0 ++ [ch]) = actsCount 0 h0)
-    (hchform : ∀ x y vv d cell w rd, ch.1 ≠ some (.act x (some (.preempt x y)) vv d cell w rd))
+    (hchform : ∀ x y vv d cell w rd shp, ch.1 ≠ some (.act x (some (.preempt x y shp)) vv d cell w rd))
     (happend : beforeHw (h0 ++ [ch]) = h0 ++ [ch]) :
     TermSegInv u0 (h0 ++ [ch]) := by
   obtain ⟨hinv0, hbound, hendMem, hnoPre⟩ := ih

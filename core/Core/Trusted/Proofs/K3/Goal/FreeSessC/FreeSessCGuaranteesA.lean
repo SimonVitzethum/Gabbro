@@ -61,14 +61,14 @@ theorem allowed_ne_lockAcquire_sessCFree {r : Step} (hr : AllowedStepSessCFree r
 
 /-- An allowed free-start step of `p_sessC` ends no context. -/
 theorem allowed_ne_endCtx_sessCFree {r : Step} (hr : AllowedStepSessCFree r) {c : Ctx} :
-    r ≠ .endCtx c := by
+    r ≠ .endCtx c shp := by
   rcases hr with ⟨q, v, rfl⟩ | ⟨q, v, rfl, -⟩ | ⟨d0, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
     ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;>
     intro h <;> cases h
 
 /-- An allowed free-start step of `p_sessC` switches no domain. -/
 theorem allowed_ne_switchDomain_sessCFree {r : Step} (hr : AllowedStepSessCFree r) {c : Ctx}
-    {d : Domain} : r ≠ .switchDomain c d := by
+    {d : Domain} : r ≠ .switchDomain c d shp := by
   rcases hr with ⟨q, v, rfl⟩ | ⟨q, v, rfl, -⟩ | ⟨d0, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
     ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;>
     intro h <;> cases h

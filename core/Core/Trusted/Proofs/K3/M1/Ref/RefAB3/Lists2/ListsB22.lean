@@ -18,7 +18,7 @@ open Gabbro.Core.Goal.M1.RefAB
 -/
 
 /-- The end-of-context event of the leak refuter. -/
-def endEvB6 : Ev := .endCtx 0
+def endEvB6 : Ev := .endCtx 0 shp
 
 /-- The events of the leak refuter: constant, allocation and stop,
     each with tick and touch. -/

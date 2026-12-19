@@ -99,13 +99,13 @@ theorem implStep_pm_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
         pmSpawnLabel, hro]
     · apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inl
       have hro : readsOthers (M.code p_preempt) u
-          (.act 0 (some (.preempt 0 2)) true d cell wt false) = false := rfl
+          (.act 0 (some (.preempt 0 2 shp)) true d cell wt false) = false := rfl
       rw [hl, he']
       simp only [Option.map_some, CEv.untimed, Option.map_some, Step.untimed,
         pmPreemptLabel, hro]
     · apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inl
       have hro : readsOthers (M.code p_preempt) u
-          (.act 0 (some (.endCtx 0)) true d cell wt false) = false := rfl
+          (.act 0 (some (.endCtx 0 shp)) true d cell wt false) = false := rfl
       rw [hl, he']
       simp only [Option.map_some, CEv.untimed, Option.map_some, Step.untimed,
         pmEnd0Label, hro]

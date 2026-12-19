@@ -48,7 +48,7 @@ theorem swap_untimed_spawn_setsCell {e : Ev} {c c' d : Nat}
 
 /-- An event whose untimed image is an end of context sets no timing cell. -/
 theorem swap_untimed_endCtx_setsCell {e : Ev} {c : Nat}
-    (h : e.untimed = .endCtx c) : e.setsCell = none := by
+    (h : e.untimed = .endCtx c shp) : e.setsCell = none := by
   cases e <;> simp only [Ev.untimed, reduceCtorEq] at h
   rfl
 
@@ -104,7 +104,7 @@ theorem swap_bind_setsCell_spawn {o : Option Ev} {c c' d : Nat}
 /-- The cell-setting effect at an optional position whose untimed image is an
     end of context is none. -/
 theorem swap_bind_setsCell_endCtx {o : Option Ev} {c : Nat}
-    (h : o.map Ev.untimed = some (.endCtx c)) :
+    (h : o.map Ev.untimed = some (.endCtx c shp)) :
     o.bind Ev.setsCell = none := by
   cases o with
   | none => cases h

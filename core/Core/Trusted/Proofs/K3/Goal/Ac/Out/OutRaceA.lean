@@ -41,7 +41,7 @@ theorem stepHb_le {run : Run} {a b : Nat} (h : StepHb run a b) : a ≤ b := by
 theorem not_stepHb_adjacent_programGrant_revoke {run : Run} {i c c' dd : Nat} {cap : Cap}
     {a : Option Msg} {shp : Nat}
     (hi : run[i]? = some (.grant c dd cap a shp))
-    (hj : run[i + 1]? = some (.revoke c' cap))
+    (hj : run[i + 1]? = some (.revoke c' cap shp))
     (hcc' : c ≠ c')
     (hc : c = 0 ∨ ∃ s c₀ d, s < i + 1 ∧ run[s]? = some (.spawn c₀ c d))
     {x y : Nat} (h : StepHb run x y) (hx : i ≤ x) (hy : y ≤ i + 1) : False := by
@@ -119,7 +119,7 @@ theorem programGrant_revoke_not_raceFree :
 theorem outsideGrant_revoke_stepHb {run : Run} {i j c dd c' : Nat} {cap : Cap}
     {a : Option Msg} {shp : Nat} (hij : i < j)
     (hi : run[i]? = some (.grant c dd cap a shp))
-    (hj : run[j]? = some (.revoke c' cap)) (hc0 : c ≠ 0)
+    (hj : run[j]? = some (.revoke c' cap shp)) (hc0 : c ≠ 0)
     (hnospawn : ∀ k, k < j → ∀ c₀ d, run[k]? ≠ some (.spawn c₀ c d))
     (hnocrash : ∀ k, i < k → k < j → run[k]? ≠ some .crash) :
     StepHb run i j :=

@@ -34,7 +34,7 @@ theorem sj_act_form {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
         r = some (.send 0 ⟨1, 0, 1⟩ 0 false none) ∧ vv = true) ∨
       ((u.ctl 0).pc = 6 ∧ r = some (.spawn 0 1 0) ∧ vv = true) ∨
       ((u.ctl 0).pc = 8 ∧ r = some (.join 0 1) ∧ vv = true))) ∨
-    (c = 1 ∧ (u.ctl 1).pc = 11 ∧ r = some (.endCtx 1) ∧ vv = true) := by
+    (c = 1 ∧ (u.ctl 1).pc = 11 ∧ r = some (.endCtx 1 shp) ∧ vv = true) := by
   obtain ⟨-, hev, -⟩ := cstep_sj_class hf hc hu hs
   rw [he] at hev
   rcases hev with (⟨d', cell', w', h1, hpc⟩ | ⟨d', cell', w', h1, hpc⟩ |
@@ -92,7 +92,7 @@ theorem sj_enabled_one {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
     {u : CSys} (hu : SjInv u) (hst1 : u.ref.started 1 = true) (hend1 : u.ref.ended 1 = false) :
     Enabled (elaborateText p_spawnjoin) (Decl.ofText p_spawnjoin) h u 1 := by
   obtain ⟨d, cell, w, v, hstep, -, -⟩ := stop_step_sj hf hc hu hst1 hend1
-  exact ⟨some (.endCtx 1), true, d, cell, w, false, v, hstep⟩
+  exact ⟨some (.endCtx 1 shp), true, d, cell, w, false, v, hstep⟩
 
 /-- A step that is no acting step of context `0` and no crash keeps the address of context
     `0`. -/
@@ -283,7 +283,7 @@ theorem k3m1_spawnjoin_continues {M : CodeModel} (hE : M.elaborate = elaborateTe
           join_step_sj hf hcpu hinv1 hpc5v1 hend1'
         obtain ⟨d, cell, w, v, hstep, -, -⟩ :=
           send_step_sj hf hcpu hinv2 (Or.inr (Or.inr (Or.inl hpc2)))
-        refine Or.inr ⟨[some (.act 1 (some (.endCtx 1)) true d1 cell1 w1 false),
+        refine Or.inr ⟨[some (.act 1 (some (.endCtx 1 shp)) true d1 cell1 w1 false),
             some (.act 0 (some (.join 0 1)) true d2 cell2 w2 false)], v2,
           .send 0 ⟨1, 0, 1⟩ 0 false none, true, d, cell, w, false, v,
           ReachesBy.cons _ hs1 (ReachesBy.cons _ hs2 (ReachesBy.refl v2)), ?_, ?_, ?_, hstep,
@@ -338,7 +338,7 @@ theorem k3m1_spawnjoin_continues {M : CodeModel} (hE : M.elaborate = elaborateTe
         simp only [List.mem_singleton] at hh
         cases hh
   · obtain ⟨d, cell, w, v, hstep, -, -, -, -⟩ := stop_step_sj hf hcpu hinv hstarted hended
-    refine Or.inr ⟨[], u, .endCtx 1, true, d, cell, w, false, v,
+    refine Or.inr ⟨[], u, .endCtx 1 shp, true, d, cell, w, false, v,
       ReachesBy.refl u, List.not_mem_nil, fun _ _ => List.not_mem_nil,
       fun _ _ _ _ _ => List.not_mem_nil, hstep, rfl, True.intro⟩
 

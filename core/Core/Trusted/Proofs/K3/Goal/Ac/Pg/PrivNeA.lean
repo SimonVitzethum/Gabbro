@@ -85,7 +85,7 @@ theorem privFree_ne_require {r : Step} (hr : AllowedPrivFree r) {c : Ctx} {pt : 
 
 /-- An allowed free-start step at `p_priv` switches no domain. -/
 theorem privFree_ne_switchDomain {r : Step} (hr : AllowedPrivFree r) {c : Ctx}
-    {d : Domain} : r ≠ .switchDomain c d := by
+    {d : Domain} : r ≠ .switchDomain c d shp := by
   rcases hr with ⟨q, -, rfl⟩ | ⟨v, rfl⟩ | ⟨d0, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
     ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ |
     rfl <;> intro h <;> cases h
@@ -113,7 +113,7 @@ theorem privFree_ne_spawn {r : Step} (hr : AllowedPrivFree r) {c c' dom : Nat} :
 
 /-- An allowed free-start step at `p_priv` is no preemption. -/
 theorem privFree_ne_preempt {r : Step} (hr : AllowedPrivFree r) {c c' : Ctx} :
-    r ≠ .preempt c c' := by
+    r ≠ .preempt c c' shp := by
   rcases hr with ⟨q, -, rfl⟩ | ⟨v, rfl⟩ | ⟨d0, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
     ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ |
     rfl <;> intro h <;> cases h

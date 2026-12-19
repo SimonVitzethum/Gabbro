@@ -253,8 +253,8 @@ theorem spawn_step_pm {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false
 theorem preempt_step_pm {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     {u : CSys} (hu : PmInv u) (hpc : (u.ctl 0).pc = 7)
     (hst2 : u.ref.started 2 = true) (hend2 : u.ref.ended 2 = false) :
-    ∃ d cell w v, CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h u
-        (some (.act 0 (some (.preempt 0 2)) true d cell w false)) v ∧
+    ∃ d cell w v shp, CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h u
+        (some (.act 0 (some (.preempt 0 2 shp)) true d cell w false)) v ∧
       PmInv v ∧ (v.ctl 0).pc = 8 ∧ v.ref.ended 2 = true ∧ (v.ctl 2).pc = (u.ctl 2).pc := by
   obtain ⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv, hspw⟩ := hu
   have hu' : PmInv u := ⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv, hspw⟩
@@ -289,11 +289,11 @@ theorem preempt_step_pm {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
       (((u.ctl 0).atJoin (elaborateText p_preempt)).set 0
         (distinct (u.ref.held (((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0))).length
         (joinLabel (1 <<< 64) ((u.ctl 0).atJoin (elaborateText p_preempt)).ctlLab)).next :=
-    Exec.preempt 0 hprem
+    Exec.preempt 0 hprem shp
   have hstep0 := CStep.act (pm_not_codeFinalS hu' (pm_not_ended_zero hu' (by omega)))
     (pm_not_outside 0) (pm_started_zero hu') (pm_not_ended_zero hu' (by omega)) hinstr hexec
   have hr : (some (.preempt 0 (((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0)) :
-      Option Step) = some (.preempt 0 2) := by
+      Option Step) = some (.preempt 0 2 shp) := by
     simp only [hregA, Option.some.injEq]
   have hvis : visibleTo u.ref (some (.preempt 0
       (((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0))) = true := by
@@ -310,8 +310,8 @@ theorem preempt_step_pm {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
     ended. -/
 theorem stop0_step_pm {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     {u : CSys} (hu : PmInv u) (hpc : (u.ctl 0).pc = 10) (hend0 : u.ref.ended 0 = false) :
-    ∃ d cell w v, CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h u
-        (some (.act 0 (some (.endCtx 0)) true d cell w false)) v ∧
+    ∃ d cell w v shp, CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h u
+        (some (.act 0 (some (.endCtx 0 shp)) true d cell w false)) v ∧
       PmInv v ∧ (v.ctl 0).pc = 10 ∧ v.ref.ended 0 = true ∧ (v.ctl 2).pc = (u.ctl 2).pc := by
   obtain ⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv, hspw⟩ := hu
   have hu' : PmInv u := ⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv, hspw⟩
@@ -324,11 +324,11 @@ theorem stop0_step_pm {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false
   have hexec : Exec h u.ref 0 ((u.ctl 0).atJoin (elaborateText p_preempt))
       (h.dur .stop (u.uarch (h.timingCell (u.ref.dom 0)))
         (ctlView (u.ctl 0) .stop)) u.wallTimeline
-      .stop (some (.endCtx 0)) ((u.ctl 0).atJoin (elaborateText p_preempt)) :=
+      .stop (some (.endCtx 0 shp)) ((u.ctl 0).atJoin (elaborateText p_preempt)) :=
     Exec.stop
   have hstep0 := CStep.act (pm_not_codeFinalS hu' hend0)
     (pm_not_outside 0) (pm_started_zero hu') hend0 hinstr hexec
-  have hvis : visibleTo u.ref (some (.endCtx 0)) = true := by
+  have hvis : visibleTo u.ref (some (.endCtx 0 shp)) = true := by
     simp only [visibleTo]
   rw [hvis] at hstep0
   refine ⟨_, _, _, _, hstep0, (cstep_pm_class hf hc hu' hstep0).1, ?_, ?_, rfl⟩

@@ -113,7 +113,7 @@ theorem implStep_sj_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
       simp only [Option.map_some, CEv.untimed, Option.map_some, Step.untimed, sjJoinLabel, hro]
     · apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inl
       have hro : readsOthers (M.code p_spawnjoin) u
-          (.act 1 (some (.endCtx 1)) true d cell wt false) = false := rfl
+          (.act 1 (some (.endCtx 1 shp)) true d cell wt false) = false := rfl
       rw [hl, he']
       simp only [Option.map_some, CEv.untimed, Option.map_some, Step.untimed, sjEndLabel, hro]
     · apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inl

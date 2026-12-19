@@ -16,8 +16,8 @@ def spawnedCtx : Option Ev → Option Ctx
   | _ => none
 
 def endedCtx : Option Ev → Option Ctx
-  | some (.endCtx d) => some d
-  | some (.preempt _ d _) => some d
+  | some (.endCtx d shp) => some d
+  | some (.preempt _ d _ shp) => some d
   | _ => none
 
 theorem spawnedCtx_some {o : Option Ev} {d : Ctx} (h : spawnedCtx o = some d) : ∃ c₀ dm, o = some (.spawn c₀ d dm) := by
@@ -67,10 +67,10 @@ theorem outsideCleared_of {hw : Hw} (h : grantsRun evs = true) (hs : sharesRun e
       cases hc
   · have hc := hend e he
     rcases hee with hee | ⟨c₀, hs, hee⟩
-    · have hee' : evs[e]? = some (.endCtx d) := hee
+    · have hee' : evs[e]? = some (.endCtx d shp) := hee
       rw [hee'] at hc
       exact absurd rfl hc
-    · have hee' : evs[e]? = some (.preempt c₀ d hs) := hee
+    · have hee' : evs[e]? = some (.preempt c₀ d hs shp) := hee
       rw [hee'] at hc
       exact absurd rfl hc
   have he' : evs[i]? = some (.share c d hh shp) := he
@@ -92,10 +92,10 @@ theorem outsideCleared_of {hw : Hw} (h : grantsRun evs = true) (hs : sharesRun e
       cases hc
   · have hc := hend e he
     rcases hee with hee | ⟨c₀, hsx, hee⟩
-    · have hee' : evs[e]? = some (.endCtx d) := hee
+    · have hee' : evs[e]? = some (.endCtx d shp) := hee
       rw [hee'] at hc
       exact absurd rfl hc
-    · have hee' : evs[e]? = some (.preempt c₀ d hsx) := hee
+    · have hee' : evs[e]? = some (.preempt c₀ d hsx shp) := hee
       rw [hee'] at hc
       exact absurd rfl hc
 

@@ -56,13 +56,13 @@ theorem allowedFree_ne_lockAcquire {r : Step} (hr : AllowedStepInoutFree r) {c :
 
 /-- An allowed free-start step ends no context. -/
 theorem allowedFree_ne_endCtx {r : Step} (hr : AllowedStepInoutFree r) {c : Ctx} :
-    r ≠ .endCtx c := by
+    r ≠ .endCtx c shp := by
   rcases hr with ⟨q, rfl⟩ | ⟨q, v, rfl, -⟩ | ⟨d0, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ |
     rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;> intro h <;> cases h
 
 /-- An allowed free-start step switches no domain. -/
 theorem allowedFree_ne_switchDomain {r : Step} (hr : AllowedStepInoutFree r) {c : Ctx}
-    {d : Domain} : r ≠ .switchDomain c d := by
+    {d : Domain} : r ≠ .switchDomain c d shp := by
   rcases hr with ⟨q, rfl⟩ | ⟨q, v, rfl, -⟩ | ⟨d0, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ |
     rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;> intro h <;> cases h
 

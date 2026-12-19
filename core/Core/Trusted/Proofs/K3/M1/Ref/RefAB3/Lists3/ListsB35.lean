@@ -186,7 +186,7 @@ def storeEvB13 : Ev :=
 
 /-- The switch event of the erasure refuter: switch to domain `1`
     without erasing. -/
-def switchEvB13 : Ev := .switchDomain 0 1
+def switchEvB13 : Ev := .switchDomain 0 1 shp
 
 /-- The allocation event of the erasure refuter: `512` words at base
     `0`, label `1`. -/

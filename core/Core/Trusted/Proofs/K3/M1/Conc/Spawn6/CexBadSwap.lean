@@ -26,7 +26,7 @@ open Gabbro.Core.Axiomatic
 /-- The prefix obtained from `evsSjBad` by swapping its last two touches. -/
 def evsSjBadSwap : List Ev :=
   [.tick 0 1 false, .touch 0 0 1, .send 0 ⟨1, 0, 1⟩ 0 false none, .tick 0 2 false,
-   .touch 0 0 2, .spawn 0 1 0, .endCtx 1, .tick 1 3 false, .tick 0 3 false,
+   .touch 0 0 2, .spawn 0 1 0, .endCtx 1 shp, .tick 1 3 false, .tick 0 3 false,
    .touch 0 0 4, .touch 1 0 3]
 
 /-- The touch of a context-`1`-shaped thread takes the successor of the timing
@@ -179,7 +179,7 @@ theorem sjBad_not_continuesUntimed_touchSwap {M : CodeModel}
       exact (swap_bind_setsCell_touch hs4).trans rfl
     · have hs5 : (y.event 5).map Ev.untimed = some (.spawn 0 1 0) := hs
       exact (swap_bind_setsCell_spawn hs5).trans rfl
-    · have hs6 : (y.event 6).map Ev.untimed = some (.endCtx 1) := hs
+    · have hs6 : (y.event 6).map Ev.untimed = some (.endCtx 1 shp) := hs
       exact (swap_bind_setsCell_endCtx hs6).trans rfl
     · have hs7 : (y.event 7).map Ev.untimed = some (.tick 1 0 false) := hs
       exact (swap_bind_setsCell_tick hs7).trans rfl

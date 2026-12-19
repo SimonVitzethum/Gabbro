@@ -21,7 +21,7 @@ theorem stepHb_lt {run : Run} {i j : Nat} (h : StepHb run i j) : i < j := by
 /-- The step uses or ends a cell, ends a context or switches its domain. -/
 def Step.touchesCell (r : Step) : Bool :=
   r.capUsed.isSome || match r with
-    | .endCtx _ => true
+    | .endCtx _ shp => true
     | .switchDomain .. => true
     | .ctEq .. => true
     | .preempt .. => true

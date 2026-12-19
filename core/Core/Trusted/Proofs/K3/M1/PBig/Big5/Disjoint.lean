@@ -128,7 +128,7 @@ theorem pBigCellsOk_apply_formX {h : Hw} {s : State} {r : Step} (hok : PBigCells
       rw [hlive]
       intro hh
       cases hh
-    have hcells : (Step.apply s (.quarantine 0 via)).cells =
+    have hcells : (Step.apply s (.quarantine 0 via shp)).cells =
         upd s.cells via.loc
           ((s.cells via.loc).map fun cell => { cell with state := CellState.quarantined }) := rfl
     refine ⟨?_, ?_⟩
@@ -170,7 +170,7 @@ theorem pBigCellsOk_apply_formX {h : Hw} {s : State} {r : Step} (hok : PBigCells
       rw [hlive]
       intro hh
       cases hh
-    have hcells : (Step.apply s (.revoke 0 via)).cells =
+    have hcells : (Step.apply s (.revoke 0 via shp)).cells =
         upd s.cells via.loc
           ((s.cells via.loc).map fun cell => { cell with state := CellState.quarantined }) := rfl
     refine ⟨?_, ?_⟩

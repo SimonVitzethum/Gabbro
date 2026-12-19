@@ -186,7 +186,7 @@ theorem pm_act_stop0_pc {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
     {u v : CSys} {d cell w : Nat} {rd : Bool}
     (hu : PmInv u)
     (hs : CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h u
-      (some (.act 0 (some (.endCtx 0)) true d cell w rd)) v) :
+      (some (.act 0 (some (.endCtx 0 shp)) true d cell w rd)) v) :
     (v.ctl 0).pc = (u.ctl 0).pc ∧ v.ref.ended 0 = true ∧ (v.ctl 2).pc = (u.ctl 2).pc := by
   cases hs with
   | act hfin hout hstarted hended hinstr hexec =>

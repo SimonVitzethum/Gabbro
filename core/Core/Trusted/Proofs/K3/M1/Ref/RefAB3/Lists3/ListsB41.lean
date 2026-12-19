@@ -68,7 +68,7 @@ theorem raceB14_no_devWrite {i : Nat} {hh : Handle} {e : Event}
 
 /-- No forced exit stands in the race list. -/
 theorem raceB14_no_preempt {i c c' : Nat} {hs : List Handle}
-    (hi : evsRaceB14[i]? = some (.preempt c c' hs)) : False := by
+    (hi : evsRaceB14[i]? = some (.preempt c c' hs shp)) : False := by
   have hm := evsRaceB14_mem hi
   simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false, tickEvN, touchEvN,
     allocEv16, spawnEvB11, storeEvB14C0, storeEvB14, tickEvB11, touchEvB11, reduceCtorEq] at hm
@@ -101,7 +101,7 @@ theorem raceB14_no_recv {i c : Nat} {m : Message}
     allocEv16, spawnEvB11, storeEvB14C0, storeEvB14, tickEvB11, touchEvB11, reduceCtorEq] at hm
 
 /-- No domain switch stands in the race list. -/
-theorem raceB14_no_switch {i c d : Nat} : evsRaceB14[i]? ≠ some (Ev.switchDomain c d) := by
+theorem raceB14_no_switch {i c d : Nat} : evsRaceB14[i]? ≠ some (Ev.switchDomain c d shp) := by
   intro hi
   have hm := evsRaceB14_mem hi
   simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false, tickEvN, touchEvN,

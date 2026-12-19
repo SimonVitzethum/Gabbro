@@ -374,7 +374,7 @@ theorem k3m1_preempt_progresses {M : CodeModel} (hE : M.elaborate = elaborateTex
                 | inr hF =>
                   have hr1 := hF.2.1
                   subst hr1
-                  exact ⟨m1, by omega, Or.inl (Or.inl ⟨.endCtx 0, vv1, d1, cell1, w1, rd1,
+                  exact ⟨m1, by omega, Or.inl (Or.inl ⟨.endCtx 0 shp, vv1, d1, cell1, w1, rd1,
                     hlab1, rfl, True.intro⟩)⟩
       | inr hR =>
         cases hR.1

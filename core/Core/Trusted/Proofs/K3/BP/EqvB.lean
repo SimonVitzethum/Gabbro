@@ -157,7 +157,7 @@ theorem domainAt_of_eqv {x x' : Execution} (heqv : ExecEqv x x')
   · refine Or.inr ⟨?_, ?_⟩
     · intro s d' hsPo hsEv
       have hslt : s < x.size := lt_trans (hpo' s i hsPo) hi
-      have hsx : x.event s = some (.switchDomain c d') := (hev s).trans hsEv
+      have hsx : x.event s = some (.switchDomain c d' shp) := (hev s).trans hsEv
       have hcb := hsw s d' ((hpoeq s i hslt hi).mpr hsPo) hsx
       exact (crashBetween_agree heqv hpo hpo' hhand hhand' hslt hi).mp hcb
     · rcases hstart with ⟨s, c0, hsEv, hsHb, hsMax⟩ | ⟨hspawn, hdom⟩

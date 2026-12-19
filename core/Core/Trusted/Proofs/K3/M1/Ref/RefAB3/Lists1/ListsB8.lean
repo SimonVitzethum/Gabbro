@@ -92,7 +92,7 @@ theorem evsRequire12_no_noise {i cell w : Nat}
 
 /-- No forced exit stands in the require list. -/
 theorem evsRequire12_no_preempt {i c c' : Nat} {hs : List Handle}
-    (hi : evsRequire12[i]? = some (.preempt c c' hs)) : False := by
+    (hi : evsRequire12[i]? = some (.preempt c c' hs shp)) : False := by
   have hc := evsRequire12_cases hi
   rcases hc with hcase | hcase | hcase <;>
     simp only [requireEv12, tickEvN, touchEvN, reduceCtorEq] at hcase
@@ -155,7 +155,7 @@ theorem k3m1_nv230_j15 {M : CodeModel} (hE : M.elaborate = elaborateText)
     rcases he with rfl | rfl | rfl <;> exact ⟨rfl, rfl⟩
   have hctx0 : ∀ (i : Nat) (e : Ev), evsRequire12[i]? = some e → e.ctx = 0 :=
     fun i e hi => (hctxOf e (List.mem_of_getElem? hi)).1
-  have hsw : ∀ (i c d : Nat), evsRequire12[i]? ≠ some (Ev.switchDomain c d) := by
+  have hsw : ∀ (i c d : Nat) shp, evsRequire12[i]? ≠ some (Ev.switchDomain c d shp) := by
     intro i c d hi
     have hc := evsRequire12_cases hi
     rcases hc with hcase | hcase | hcase <;>
@@ -299,7 +299,7 @@ theorem evsClause15_no_noise {i cell w : Nat}
 
 /-- No forced exit stands in the clause list. -/
 theorem evsClause15_no_preempt {i c c' : Nat} {hs : List Handle}
-    (hi : evsClause15[i]? = some (.preempt c c' hs)) : False := by
+    (hi : evsClause15[i]? = some (.preempt c c' hs shp)) : False := by
   have hc := evsClause15_cases hi
   rcases hc with hcase | hcase | hcase <;>
     simp only [clauseEv15, tickEvN, touchEvN, reduceCtorEq] at hcase
@@ -362,7 +362,7 @@ theorem k3m1_nv230_j21 {M : CodeModel} (hE : M.elaborate = elaborateText)
     rcases he with rfl | rfl | rfl <;> exact ⟨rfl, rfl⟩
   have hctx0 : ∀ (i : Nat) (e : Ev), evsClause15[i]? = some e → e.ctx = 0 :=
     fun i e hi => (hctxOf e (List.mem_of_getElem? hi)).1
-  have hsw : ∀ (i c d : Nat), evsClause15[i]? ≠ some (Ev.switchDomain c d) := by
+  have hsw : ∀ (i c d : Nat) shp, evsClause15[i]? ≠ some (Ev.switchDomain c d shp) := by
     intro i c d hi
     have hc := evsClause15_cases hi
     rcases hc with hcase | hcase | hcase <;>

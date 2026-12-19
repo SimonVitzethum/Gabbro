@@ -183,7 +183,7 @@ theorem revoked_apply (s : State) (r : Step) {p : Loc × Nat} (h : p ∈ s.revok
 
 /-- A cell revoked before step `n` stays among the revoked cells. -/
 theorem revoked_kept (s₀ : State) (run : Run) :
-    ∀ n, n ≤ run.length → ∀ r c cap, r < n → run[r]? = some (.revoke c cap) →
+    ∀ n, n ≤ run.length → ∀ r c cap shp, r < n → run[r]? = some (.revoke c cap shp) →
       (cap.loc, cap.gen) ∈ (s₀.after (run.take n)).revoked := by
   intro n
   induction n with
@@ -226,7 +226,7 @@ theorem forced_stays (dom : Ctx → Domain) (run : Run) (c : Ctx) {a : Nat}
     out has no tick, touch or transient run either. -/
 theorem reading_preempted {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
     {c : Ctx} (hc : decl.outside c = false) :
-    ∀ j c₀ hs, (readX dom dR run).event j = some (.preempt c₀ c hs) →
+    ∀ j c₀ hs shp, (readX dom dR run).event j = some (.preempt c₀ c hs shp) →
       ∀ p ∈ evsFrom (readX dom dR run) c 0, j < p.1 →
         (∃ m, p.2 = .recv c m) ∨ p.2 = .crash ∨
         ∃ k, j < k ∧ k < p.1 ∧ (readX dom dR run).event k = some .crash := by
@@ -236,10 +236,10 @@ theorem reading_preempted {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : 
   rcases mine_iff.mp hpm with hpc | hpcr
   rotate_left
   · exact Or.inr (Or.inl hpcr)
-  by_cases hcr : ∃ k, j < k ∧ k < p.1 ∧ (readX dom dR run).event k = some .crash
+  by_cases hcr : ∃ k shp, j < k ∧ k < p.1 ∧ (readX dom dR run).event k = some .crash
   · exact Or.inr (Or.inr hcr)
   obtain ⟨hjl, hjs⟩ := reading_at (hj : (readRun (State.empty dom dR) [] run)[j]? = _)
-  have hrj : run[j] = .preempt c₀ c := by
+  have hrj : run[j] = .preempt c₀ c shp := by
     revert hjs
     generalize run[j] = r
     intro hjs
@@ -361,7 +361,7 @@ revocation at its index (whose cell it names), and no flush of its window came s
 theorem devCache_mem_revoke {dom : Ctx → Domain} {run : Run} :
     ∀ n, n ≤ run.length → ∀ (l : Loc) (g sz : Nat),
       (l, g, sz) ∈ ((State.empty dom dR).after (run.take n)).devCache →
-      ∃ (r : Nat) (hrlen : r < run.length) (c' : Ctx) (via' : Cap) (cell : Cell), r < n ∧ run[r] = .revoke c' via' ∧ via'.loc = l ∧
+      ∃ (r : Nat) (hrlen : r < run.length) (c' : Ctx) (via' : Cap) (cell : Cell) shp, r < n ∧ run[r] = .revoke c' via' shp ∧ via'.loc = l ∧
         via'.gen = g ∧
         (((State.empty dom dR).after (run.take r)).cells l) = some cell ∧ cell.gen = g ∧
         cell.size = sz ∧

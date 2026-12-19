@@ -251,8 +251,8 @@ theorem actStopStep (code : Code) (decl : Decl) (hw : Hw) (u : CSys) (c : Ctx)
     (hfin : ¬ CodeFinal decl u) (hout : decl.outside c = false)
     (hstart : u.ref.started c = true) (hend : u.ref.ended c = false)
     (hinstr : code.instr (u.ctl c).pc = some .stop) :
-    ∃ (t : CSys) (v : Bool × Nat × Nat × Nat),
-      CStep code decl hw u (some (.act c (some (.endCtx c)) v.1 v.2.1 v.2.2.1 v.2.2.2 false)) t ∧
+    ∃ (t : CSys) (v : Bool × Nat × Nat × Nat) shp,
+      CStep code decl hw u (some (.act c (some (.endCtx c shp)) v.1 v.2.1 v.2.2.1 v.2.2.2 false)) t ∧
         t.ref.ended = upd u.ref.ended c true ∧ t.ref.started = u.ref.started ∧
         t.ctl = upd u.ctl c ((u.ctl c).atJoin code) := by
   refine ⟨_, ⟨_, _, _, _⟩, CStep.act hfin hout hstart hend hinstr Exec.stop, rfl, rfl, rfl⟩
@@ -321,9 +321,9 @@ theorem stepsWithoutEnd_joinNotBlocked_erfuellbar :
   obtain ⟨u3, v3, hstep3, -, -, -⟩ :=
     actStopStep joinWorkerCode (probDecl []) plainHw u2 0 hfin2 rfl hs02 he02 hinstr2
   have hprog : ProgressEnabled joinWorkerCode (probDecl []) plainHw joinWorkerState 0 := by
-    refine ⟨[some (.act 1 (some (.endCtx 1)) v1.1 v1.2.1 v1.2.2.1 v1.2.2.2 false),
+    refine ⟨[some (.act 1 (some (.endCtx 1 shp)) v1.1 v1.2.1 v1.2.2.1 v1.2.2.2 false),
       some (.act 0 (some (.join 0 ((u1.ctl 0).reg 0))) v2.1 v2.2.1 v2.2.2.1 v2.2.2.2 false)], u2,
-      .endCtx 0, v3.1, v3.2.1, v3.2.2.1, v3.2.2.2, false, u3,
+      .endCtx 0 shp, v3.1, v3.2.1, v3.2.2.1, v3.2.2.2, false, u3,
       ReachesBy.cons _ hstep1 (ReachesBy.cons _ hstep2 (ReachesBy.refl _)), ?_, hstep3, rfl, True.intro⟩
     intro e he
     simp only [List.mem_cons, List.mem_nil_iff, or_false] at he

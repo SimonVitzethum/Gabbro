@@ -58,13 +58,13 @@ theorem f1Free_allowed_ne_lockAcquire {decl : Decl} {Ls Ch : Nat} {r : Step}
 
 /-- An allowed free-start step ends no context. -/
 theorem f1Free_allowed_ne_endCtx {decl : Decl} {Ls Ch : Nat} {r : Step} (hr : F1AllowedNFFree decl Ls Ch r)
-    {c : Ctx} : r ≠ .endCtx c := by
+    {c : Ctx} : r ≠ .endCtx c shp := by
   rcases hr with ⟨x, rfl⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
     ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> intro h <;> cases h
 
 /-- An allowed free-start step switches no domain. -/
 theorem f1Free_allowed_ne_switchDomain {decl : Decl} {Ls Ch : Nat} {r : Step}
-    (hr : F1AllowedNFFree decl Ls Ch r) {c : Ctx} {d : Domain} : r ≠ .switchDomain c d := by
+    (hr : F1AllowedNFFree decl Ls Ch r) {c : Ctx} {d : Domain} : r ≠ .switchDomain c d shp := by
   rcases hr with ⟨x, rfl⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
     ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> intro h <;> cases h
 

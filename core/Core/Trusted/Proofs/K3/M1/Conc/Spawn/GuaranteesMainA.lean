@@ -55,15 +55,15 @@ theorem k3m1_spawnjoin_aGuarantees {M : CodeModel} (hE : M.elaborate = elaborate
       CStep (elaborateText p_spawnjoin) (Decl.ofText p_spawnjoin) h u e v →
       ∀ k st, (CEv.emit e)[k]? = some st →
         (fun s r => match r with
-          | .endCtx c => (∀ cap ∈ s.held c, ∀ cell, s.cells cap.loc = some cell →
+          | .endCtx c shp => (∀ cap ∈ s.held c, ∀ cell, s.cells cap.loc = some cell →
               cap.gen = cell.gen → s.started (s.creator cap.loc cap.gen) = true →
               cell.state ≠ .live) ∧ (∀ l r, s.locks l ≠ some (c, r)) ∧
             (∀ l, s.ticket c l = none)
-          | .switchDomain c _ => (∀ cap ∈ s.held c, ∀ cell, s.cells cap.loc = some cell →
+          | .switchDomain c _ shp => (∀ cap ∈ s.held c, ∀ cell, s.cells cap.loc = some cell →
               cap.gen = cell.gen → s.started (s.creator cap.loc cap.gen) = true →
               cell.state ≠ .live) ∧ (∀ l r, s.locks l ≠ some (c, r)) ∧
             (∀ l, s.ticket c l = none)
-          | .preempt _ c' => (∀ l r, s.locks l ≠ some (c', r)) ∧ (∀ l, s.ticket c' l = none)
+          | .preempt _ c' shp => (∀ l r, s.locks l ≠ some (c', r)) ∧ (∀ l, s.ticket c' l = none)
           | _ => True) (u.ref.after ((CEv.emit e).take k)) st := by
     intro u hu e v hstep k st hk
     obtain ⟨-, hev, -⟩ := cstep_sj_class hf hc hu hstep
@@ -239,7 +239,7 @@ theorem k3m1_spawnjoin_aGuarantees {M : CodeModel} (hE : M.elaborate = elaborate
   have hPrace : ∀ {u : CSys} (hu : SjInv u) {e : Option CEv} {v : CSys},
       CStep (elaborateText p_spawnjoin) (Decl.ofText p_spawnjoin) h u e v →
       ∀ k st, (CEv.emit e)[k]? = some st →
-        (fun s r => ∀ c' cap, r = .endCtx c' → cap ∈ s.held c' → False)
+        (fun s r => ∀ c' cap shp, r = .endCtx c' shp → cap ∈ s.held c' → False)
           (u.ref.after ((CEv.emit e).take k)) st := by
     intro u hu e v hstep k st hk
     obtain ⟨-, hev, -⟩ := cstep_sj_class hf hc hu hstep
@@ -349,8 +349,8 @@ theorem k3m1_spawnjoin_aGuarantees {M : CodeModel} (hE : M.elaborate = elaborate
           ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ |
           ⟨cell, w, rfl⟩ <;> exact True.intro)
     · refine ⟨fun i j hrace => ?_, fun i f c cap e hi hcap _ _ _ _ =>
-        (sj_allSteps_transfer (P := fun s r => ∀ c' cap, r = .endCtx c' → cap ∈ s.held c' → False)
-          hf hc hPrace sjInv_init hr' i (.endCtx c) hi c cap rfl
+        (sj_allSteps_transfer (P := fun s r => ∀ c' cap shp, r = .endCtx c' shp → cap ∈ s.held c' → False)
+          hf hc hPrace sjInv_init hr' i (.endCtx c shp) hi c cap rfl
           (by rwa [hstart] at hcap)).elim,
         fun i c d' z cz e hi _ _ =>
           absurd rfl (sj_allowed_ne_switchDomain (hallowed _ (List.mem_of_getElem? hi))),

@@ -101,7 +101,7 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
               rw [touch_at hτl hrun2] at he'
               rw [← Option.some.inj he']
               exact not_mine hcc rfl
-            by_cases hp : ∃ c₀, r = .preempt c₀ c
+            by_cases hp : ∃ c₀ shp, r = .preempt c₀ c shp
             · obtain ⟨c₀, hp⟩ := hp
               subst hp
               refine simInv_preempted hm0 hm1 hm2 ?_ hinv

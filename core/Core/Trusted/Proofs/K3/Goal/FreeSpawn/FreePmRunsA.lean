@@ -49,8 +49,8 @@ def PmInvFree (u : CSys) : Prop :=
     context `2`'s loop send carries its free register `0`. -/
 def PmAllowedStepFree (r : Step) : Prop :=
   r = .send 0 ⟨2, 0, 2⟩ 0 false none ∨ r = .send 0 ⟨0, 0, 0⟩ 0 false none ∨
-  (∃ q, r = .send 2 ⟨q, 0, q⟩ 0 false none) ∨ r = .spawn 0 2 0 ∨ r = .preempt 0 2 ∨
-  r = .endCtx 0 ∨
+  (∃ q shp, r = .send 2 ⟨q, 0, q⟩ 0 false none) ∨ r = .spawn 0 2 0 ∨ r = .preempt 0 2 shp ∨
+  r = .endCtx 0 shp ∨
   (∃ c d rd, r = .tick c d rd ∧ (c = 0 ∨ c = 2)) ∨
   (∃ c cell w, r = .touch c cell w ∧ (c = 0 ∨ c = 2)) ∨
   (∃ c m, r = .recv c m ∧ (c = 0 ∨ c = 2) ∧ m.label = 0 ∧ m.payload < 2 ^ 64) ∨
@@ -71,9 +71,9 @@ def PmEvFormFree (u : CSys) (e : Option CEv) : Prop :=
     (u.ctl 0).pc = 9) ∨
   (∃ d cell w, e = some (.act 0 (some (.spawn 0 2 0)) true d cell w false) ∧
     (u.ctl 0).pc = 6 ∧ u.ref.started 2 = false) ∨
-  (∃ d cell w, e = some (.act 0 (some (.preempt 0 2)) true d cell w false) ∧
+  (∃ d cell w shp, e = some (.act 0 (some (.preempt 0 2 shp)) true d cell w false) ∧
     (u.ctl 0).pc = 7 ∧ u.ref.started 2 = true ∧ u.ref.ended 2 = false) ∨
-  (∃ d cell w, e = some (.act 0 (some (.endCtx 0)) true d cell w false) ∧
+  (∃ d cell w shp, e = some (.act 0 (some (.endCtx 0 shp)) true d cell w false) ∧
     (u.ctl 0).pc = 10) ∨
   (∃ q d cell w, e = some (.act 2 (some (.send 2 ⟨q, 0, q⟩ 0 false none)) true d cell w false) ∧
     (u.ctl 2).pc = 11) ∨

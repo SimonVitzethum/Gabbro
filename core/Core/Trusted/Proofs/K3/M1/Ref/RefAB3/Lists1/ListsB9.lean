@@ -38,8 +38,8 @@ theorem execsB_of_classified_ctx0_out0 {M : CodeModel} {p : String} {hw : Hw}
     (hNoDrain : ∀ (i l : Nat), evs[i]? = some (.drainDev l) → False)
     (hNoDevWrite : ∀ (i : Nat) (hh : Handle) (e : Event),
       evs[i]? = some (.devWrite hh e) → False)
-    (hNoPreempt : ∀ (i c c' : Nat) (hs : List Handle),
-      evs[i]? = some (.preempt c c' hs) → False)
+    (hNoPreempt : ∀ (i c c' : Nat) (hs : List Handle) shp,
+      evs[i]? = some (.preempt c c' hs shp) → False)
     (hRecv : ∀ (i c : Nat) (m : Message), evs[i]? = some (.recv c m) →
       m.label = labelOfText p m.qid ∧ m.payload < 2 ^ 64)
     (hAccess : ∀ (i : Nat) (hh : Handle) (e : Event) (a : Option Nat) (d : Nat),
@@ -51,14 +51,14 @@ theorem execsB_of_classified_ctx0_out0 {M : CodeModel} {p : String} {hw : Hw}
       (M.decl p).outside c = true →
       label = (M.decl p).clearance c ∧ owner = M.initDom p c) :
     M.execsB p hw (Execution.ofList evs (fun _ => 0) none) := by
-  have hpre : ∀ j c₀ hs, (Execution.ofList evs (fun _ => 0) none).event j =
-      some (.preempt c₀ 0 hs) → ∀ p ∈ idx, j < p.1 →
+  have hpre : ∀ j c₀ hs shp, (Execution.ofList evs (fun _ => 0) none).event j =
+      some (.preempt c₀ 0 hs shp) → ∀ p ∈ idx, j < p.1 →
       (∃ m, p.2 = .recv 0 m) ∨ p.2 = .crash ∨
         ∃ k, j < k ∧ k < p.1 ∧
           (Execution.ofList evs (fun _ => 0) none).event k = some .crash :=
     fun j c₀ hs hj => (hNoPreempt j c₀ 0 hs hj).elim
-  have hpre2 : ∀ j c₀ hs, (Execution.ofList evs (fun _ => 0) none).event j =
-      some (.preempt c₀ 0 hs) → ∀ p ∈ idx, p.1 < j →
+  have hpre2 : ∀ j c₀ hs shp, (Execution.ofList evs (fun _ => 0) none).event j =
+      some (.preempt c₀ 0 hs shp) → ∀ p ∈ idx, p.1 < j →
       (∀ q ∈ idx, p.1 < q.1 → q.1 < j → ∃ m, q.2 = .recv 0 m) →
       (∃ m, p.2 = .recv 0 m) ∨ p.2 = .crash ∨
         (∃ cell w, p.2 = .touch 0 cell w) ∨
@@ -107,13 +107,13 @@ theorem execsB_of_classified_ctx0_out0 {M : CodeModel} {p : String} {hw : Hw}
       exact ⟨idx, hEvents,
         fun _ => ⟨hThread, fun hne => absurd rfl hne, hpre, hpre2⟩,
         fun ht => absurd ht (by rw [hout0]; exact Bool.false_ne_true)⟩
-    · have hpreC : ∀ j c₀ hs, (Execution.ofList evs (fun _ => 0) none).event j =
-          some (.preempt c₀ c hs) → ∀ p ∈ ([] : List (Nat × Ev)), j < p.1 →
+    · have hpreC : ∀ j c₀ hs shp, (Execution.ofList evs (fun _ => 0) none).event j =
+          some (.preempt c₀ c hs shp) → ∀ p ∈ ([] : List (Nat × Ev)), j < p.1 →
           (∃ m, p.2 = .recv c m) ∨ p.2 = .crash ∨ ∃ k, j < k ∧ k < p.1 ∧
             (Execution.ofList evs (fun _ => 0) none).event k = some .crash :=
         fun j c₀ hs hj => (hNoPreempt j c₀ c hs hj).elim
-      have hpreC2 : ∀ j c₀ hs, (Execution.ofList evs (fun _ => 0) none).event j =
-          some (.preempt c₀ c hs) → ∀ p ∈ ([] : List (Nat × Ev)), p.1 < j →
+      have hpreC2 : ∀ j c₀ hs shp, (Execution.ofList evs (fun _ => 0) none).event j =
+          some (.preempt c₀ c hs shp) → ∀ p ∈ ([] : List (Nat × Ev)), p.1 < j →
           (∀ q ∈ ([] : List (Nat × Ev)), p.1 < q.1 → q.1 < j → ∃ m, q.2 = .recv c m) →
           (∃ m, p.2 = .recv c m) ∨ p.2 = .crash ∨
             (∃ cell w, p.2 = .touch c cell w) ∨
@@ -274,7 +274,7 @@ theorem three_no_devWrite {ev : Ev} (hclass : classifiedEv ev = true)
 /-- No forced exit stands in a classified three-event list. -/
 theorem three_no_preempt {ev : Ev} (hclass : classifiedEv ev = true)
     {i c c' : Nat} {hs : List Handle}
-    (hi : [ev, tickEvN, touchEvN][i]? = some (.preempt c c' hs)) : False := by
+    (hi : [ev, tickEvN, touchEvN][i]? = some (.preempt c c' hs shp)) : False := by
   have hc := three_cases hi
   rcases hc with hcase | hcase | hcase
   · rw [← hcase] at hclass
@@ -328,7 +328,7 @@ theorem three_no_recv {ev : Ev} (hclass : classifiedEv ev = true)
 
 /-- No domain switch stands in a classified three-event list. -/
 theorem three_no_switch {ev : Ev} (hclass : classifiedEv ev = true)
-    {i c d : Nat} (hi : [ev, tickEvN, touchEvN][i]? = some (.switchDomain c d)) :
+    {i c d : Nat} (hi : [ev, tickEvN, touchEvN][i]? = some (.switchDomain c d shp)) :
     False := by
   have hc := three_cases hi
   rcases hc with hcase | hcase | hcase

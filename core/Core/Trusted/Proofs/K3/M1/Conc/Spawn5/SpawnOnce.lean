@@ -199,7 +199,7 @@ theorem thread_spawn_props {C : Code} {x : Execution} {hw : Hw} {c tgt spPc : Na
       · rcases hp with rfl | hp
         · obtain ⟨d, hd⟩ := hpSp
           cases hd
-        · exact Or.inr ⟨(i, .endCtx c) :: evs, rest, (k, .crash), rfl, rfl, hp⟩
+        · exact Or.inr ⟨(i, .endCtx c shp) :: evs, rest, (k, .crash), rfl, rfl, hp⟩
     · simp only [List.mem_cons, List.mem_append] at hp
       rcases hp with rfl | hp | hp
       · obtain ⟨d, hd⟩ := hpSp
@@ -211,7 +211,7 @@ theorem thread_spawn_props {C : Code} {x : Execution} {hw : Hw} {c tgt spPc : Na
         · obtain ⟨d, hd⟩ := hpSp
           cases hd
         · obtain ⟨pre, t2, evs2, hdecomp, hth2, hpost2⟩ := ihB p hp hpSp
-          refine ⟨(i, .endCtx c) :: (evs ++ (k, .crash) :: pre), t2, evs2, ?_, hth2, hpost2⟩
+          refine ⟨(i, .endCtx c shp) :: (evs ++ (k, .crash) :: pre), t2, evs2, ?_, hth2, hpost2⟩
           rw [hdecomp]
           simp only [List.cons_append, List.append_assoc]
   | @answer t i m evs hcont ih =>
@@ -340,7 +340,7 @@ theorem spawnOnce_execution {C : Code} {x : Execution} {hw : Hw} {c tgt spPc : N
     spawn premise of that constructor is the spawn of the victim in the same start. -/
 theorem emits_preempt {x : Execution} {hw : Hw} {dur : Instr → Nat} {c tgt i : Nat}
     {t : TCtl} {ins : Instr} {e : Ev} {t' : TCtl}
-    (hs : Emits x hw dur c i t ins e t') (he : ∃ hs, e = .preempt c tgt hs) :
+    (hs : Emits x hw dur c i t ins e t') (he : ∃ hs shp, e = .preempt c tgt hs shp) :
     ∃ r, ins = .preempt r ∧ t.reg r = tgt ∧
       (t.reg r = 0 ∨ ∃ s c₀ d, x.event s = some (.spawn c₀ (t.reg r) d) ∧ s < i ∧
         ∀ k, s < k → k < i → x.event k ≠ some .crash) := by
@@ -354,7 +354,7 @@ theorem emits_preempt {x : Execution} {hw : Hw} {dur : Instr → Nat} {c tgt i :
 theorem thread_preempt_spawn {C : Code} {x : Execution} {hw : Hw} {c tgt : Nat}
     (htgt : tgt ≠ 0) :
     ∀ {t : TCtl} {evs : List (Nat × Ev)}, Thread x C hw c t evs →
-      ∀ p ∈ evs, ∀ hs, p.2 = .preempt c tgt hs → ∃ s c₀ d,
+      ∀ p ∈ evs, ∀ hs shp, p.2 = .preempt c tgt hs shp → ∃ s c₀ d,
         x.event s = some (.spawn c₀ tgt d) ∧ s < p.1 ∧
         ∀ k, s < k → k < p.1 → x.event k ≠ some .crash := by
   intro t evs hth

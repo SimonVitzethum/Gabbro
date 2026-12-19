@@ -36,13 +36,13 @@ open Gabbro.Core.IdealRun
 def TickSwapIndep (f t : Ev) : Prop :=
   f.ctx ≠ t.ctx ∧ f ≠ .crash ∧
   (∀ c₀ c' d, f = .spawn c₀ c' d → c' ≠ t.ctx) ∧
-  (∀ c₀ c' hs, f = .preempt c₀ c' hs → c' ≠ t.ctx)
+  (∀ c₀ c' hs shp, f = .preempt c₀ c' hs shp → c' ≠ t.ctx)
 
 /-- The tick's context at a tick-shaped event is its acting context, and the
     independence conditions hold of a foreign event against it. -/
 theorem tickSwapIndep_ctx {f : Ev} {c d : Nat} {rd : Bool} (h : TickSwapIndep f (.tick c d rd)) :
     f.ctx ≠ c ∧ f ≠ .crash ∧ (∀ c₀ c' dd, f = .spawn c₀ c' dd → c' ≠ c) ∧
-      (∀ c₀ c' hs, f = .preempt c₀ c' hs → c' ≠ c) := h
+      (∀ c₀ c' hs shp, f = .preempt c₀ c' hs shp → c' ≠ c) := h
 
 /-- Swapping a tick with the foreign event before it permutes the untimed
     lists. -/
@@ -122,8 +122,8 @@ theorem visibleAfter_eq_of_sharedIn {l l' : List Ev} {e e' : Ev}
             | .access _ ev _ _ => ev.kind | _ => AccessKind.read) he;
           have hb := congrArg (fun s : Ev => match s with
             | .access h _ _ _ => h.base | .alloc _ b _ _ _ _ _ _ _ _ _ => b
-            | .free _ h _ _ => h.base | .erase _ h => h.base | .quarantine _ h => h.base
-            | .revoke _ h => h.base | .protect _ h => h.base | .wrap _ _ d => d | _ => 0) he;
+            | .free _ h _ _ => h.base | .erase _ h => h.base | .quarantine _ h shp => h.base
+            | .revoke _ h shp => h.base | .protect _ h => h.base | .wrap _ _ d => d | _ => 0) he;
           have hb1 := congrArg (fun s : Ev => match s with
             | .ctEq _ a _ _ _ _ => a.base | _ => 0) he;
           have hb2 := congrArg (fun s : Ev => match s with

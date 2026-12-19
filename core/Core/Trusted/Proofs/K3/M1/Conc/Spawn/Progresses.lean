@@ -110,7 +110,7 @@ theorem sj_join_ended {h : Hw} {u v : CSys} {vv : Bool} {d cell w : Nat} {rd : B
 /-- An ending step of context `1` at `p_spawnjoin` marks context `1` as ended. -/
 theorem sj_ended1_after_endctx {h : Hw} {u v : CSys} {vv : Bool} {d cell w : Nat} {rd : Bool}
     (hstep : CStep (elaborateText p_spawnjoin) (Decl.ofText p_spawnjoin) h u
-      (some (.act 1 (some (.endCtx 1)) vv d cell w rd)) v) :
+      (some (.act 1 (some (.endCtx 1 shp)) vv d cell w rd)) v) :
     v.ref.ended 1 = true := by
   cases hstep with
   | act _ _ _ _ _ hexec =>
@@ -410,7 +410,7 @@ theorem k3m1_spawnjoin_progresses {M : CodeModel} (hE : M.elaborate = elaborateT
         | inr hR =>
           have hr1 := hR.2.2.1
           subst hr1
-          exact ⟨m1, by omega, Or.inl (Or.inl ⟨.endCtx 1, vv1, d1, cell1, w1, rd1, hlab1, rfl,
+          exact ⟨m1, by omega, Or.inl (Or.inl ⟨.endCtx 1 shp, vv1, d1, cell1, w1, rd1, hlab1, rfl,
             True.intro⟩)⟩
 
 

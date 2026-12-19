@@ -342,7 +342,7 @@ theorem thread_ends_class {C : Code}
               hw.touch (x.uarchAt q.1 (hw.timingCell dm)) .stop (t.touchOf t .stop),
               h⟩))
     · intro _
-      have hnt : ticksOf ((i, .endCtx 0) :: evs) = ticksOf evs := by
+      have hnt : ticksOf ((i, .endCtx 0 shp) :: evs) = ticksOf evs := by
         apply ticksOf_cons_notick
         intro d rd hh
         cases hh

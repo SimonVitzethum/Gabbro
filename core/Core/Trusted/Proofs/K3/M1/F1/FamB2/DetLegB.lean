@@ -38,8 +38,8 @@ theorem deterministicRunsB_f1 {M : CodeModel} {p : String} {head lbl ch : Nat}
   have hnil : ∀ {z : Execution} {evz : List (Nat × Ev)}, z.EventsOf 0 evz →
       Thread z (M.code p) h 0 (TCtl.init (M.code p) 0) evz →
       z.Complete (M.decl p).outside →
-      (∀ i c, z.event i ≠ some (.endCtx c)) →
-      (∀ i c₀ c hs, z.event i ≠ some (.preempt c₀ c hs)) →
+      (∀ i c shp, z.event i ≠ some (.endCtx c shp)) →
+      (∀ i c₀ c hs shp, z.event i ≠ some (.preempt c₀ c hs shp)) →
       courseSeg evz n = [] := by
     intro z evz hevz hthz hcompz hnoendz hnoprez
     cases hcs : courseSeg evz n with
@@ -58,7 +58,7 @@ theorem deterministicRunsB_f1 {M : CodeModel} {p : String} {head lbl ch : Nat}
       have hne : e0 ≠ .crash :=
         fun hcon => (mem_segPairs.mp hqseg).2.1 (congrArg Ev.ctorIdx hcon)
       have hacted : ∀ {e1 : Ev}, z.event i = some e1 → e1.ctx = 0 → e1.ofHw = false →
-          ∃ j, z.event j = some (.endCtx 0) ∨ ∃ c0 hs, z.event j = some (.preempt c0 0 hs) :=
+          ∃ j shp, z.event j = some (.endCtx 0 shp) ∨ ∃ c0 hs shp, z.event j = some (.preempt c0 0 hs shp) :=
         fun hi2 hctx hof => hcompz 0 (hout 0) ⟨i, _, hi2, hctx, hof⟩
       rcases hall with rfl | ⟨dd, rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl⟩ | rfl |
         ⟨pc, n0, cell, w, sc, ds, rfl, -⟩

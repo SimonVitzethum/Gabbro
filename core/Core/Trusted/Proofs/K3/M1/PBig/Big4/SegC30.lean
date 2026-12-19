@@ -52,7 +52,7 @@ theorem act_switch106 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
       · subst hc'
         rfl
       · rw [if_neg hc']
-        show (Step.apply u.ref (.switchDomain 0 1)).dom c' = 0
+        show (Step.apply u.ref (.switchDomain 0 1 shp)).dom c' = 0
         show upd u.ref.dom 0 1 c' = 0
         rw [updAtOther _ _ hc', hu.dom c', if_neg hc']
     · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega), fun _ => rfl⟩
@@ -146,7 +146,7 @@ theorem act_switch107 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
       · subst hc'
         rfl
       · rw [if_neg hc']
-        show (Step.apply u.ref (.switchDomain 0 0)).dom c' = 0
+        show (Step.apply u.ref (.switchDomain 0 0 shp)).dom c' = 0
         show upd u.ref.dom 0 0 c' = 0
         rw [updAtOther _ _ hc', hu.dom c', if_neg hc']
     · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega), fun _ => rfl⟩

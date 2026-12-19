@@ -48,13 +48,13 @@ theorem ends_iterHist0 {M : CodeModel} (hE : M.elaborate = elaborateText)
     ∀ n {h : List Choice}, EndsHist0 (M.init p_ends) h →
       EndsHist0 (M.init p_ends) (iterHist (endsAdv hw (M.init p_ends)) h n) ∧
         ((lastState (M.init p_ends) h).ref.ended 0 = true →
-          ∃ ch ∈ iterHist (endsAdv hw (M.init p_ends)) h n, ∃ vv dd cell w rd, ch.1 =
-            some (.act 0 (some (.endCtx 0)) vv dd cell w rd)) ∧
+          ∃ ch ∈ iterHist (endsAdv hw (M.init p_ends)) h n, ∃ vv dd cell w rd shp, ch.1 =
+            some (.act 0 (some (.endCtx 0 shp)) vv dd cell w rd)) ∧
         (endsDist0 (lastState (M.init p_ends) h) ≤ n →
           (lastState (M.init p_ends) (iterHist (endsAdv hw (M.init p_ends)) h n)).ref.ended 0 =
             true ∧
-          ∃ ch ∈ iterHist (endsAdv hw (M.init p_ends)) h n, ∃ vv dd cell w rd, ch.1 =
-            some (.act 0 (some (.endCtx 0)) vv dd cell w rd)) := by
+          ∃ ch ∈ iterHist (endsAdv hw (M.init p_ends)) h n, ∃ vv dd cell w rd shp, ch.1 =
+            some (.act 0 (some (.endCtx 0 shp)) vv dd cell w rd)) := by
   intro n
   induction n with
   | zero =>
@@ -127,7 +127,7 @@ theorem ends_noEndCtx_h2 {M : CodeModel} (hE : M.elaborate = elaborateText)
         [withDraw (Decl.ofText p_ends)
           (lastState (M.init p_ends) [endsAdv hw (M.init p_ends) []])
           (endsAdv hw (M.init p_ends) [endsAdv hw (M.init p_ends) []]) d]),
-      ∀ vv dd cell w rd, ch.1 ≠ some (.act 0 (some (.endCtx 0)) vv dd cell w rd) := by
+      ∀ vv dd cell w rd shp, ch.1 ≠ some (.act 0 (some (.endCtx 0 shp)) vv dd cell w rd) := by
   have hfirst := endsAdv_first hE hf hc
   have hsecond := endsAdv_second hE hf hc hd
   intro ch hmem vv dd cell w rd hcon

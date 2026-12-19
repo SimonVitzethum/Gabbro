@@ -334,7 +334,7 @@ def r5Evs (dC cell1 w1 : Nat) (visA : Bool) (dA cell2 w2 : Nat) (visBr : Bool)
     some (.act 0 (some (.access 0 ⟨0, 0, true⟩
         ⟨0, .write, 7, .sc, 7, none, 1, 0, 1⟩ none dStore)) visStore dStore
       cellStore wStore (Instr.store 1 2 2 .sc 0 1 none).readsArrival),
-    some (.act 0 (some (.switchDomain 0 1)) visSw dSw cellSw wSw
+    some (.act 0 (some (.switchDomain 0 1 shp)) visSw dSw cellSw wSw
       (Instr.switchDomain 1).readsArrival)]
 
 end Gabbro.Core.Goal.M1.RefAB

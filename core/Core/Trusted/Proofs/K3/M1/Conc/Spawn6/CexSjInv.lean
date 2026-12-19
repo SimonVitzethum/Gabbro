@@ -180,7 +180,7 @@ noncomputable abbrev sjCexMB (h : Hw) : IdealRun.Impl := implB (M0.code p_spawnj
 def sjCexLabs : List (Option (Ev × Bool)) :=
   [some (.tick 0 0 false, false), some (.touch 0 0 0, false),
    some (.send 0 ⟨1, 0, 1⟩ 0 false none, true), some (.tick 0 0 false, false),
-   some (.touch 0 0 0, false), some (.spawn 0 1 0, true), some (.endCtx 1, true),
+   some (.touch 0 0 0, false), some (.spawn 0 1 0, true), some (.endCtx 1 shp, true),
    some (.tick 0 0 false, false), some (.tick 1 0 false, false),
    some (.touch 0 0 0, false), some (.touch 1 0 0, false)]
 
