@@ -115,7 +115,8 @@ theorem thread_f1_class {head lbl ch : Nat} {C : Code}
               show (if (0 : Reg) = 0 then (0 : Nat) % 2 ^ 64 else
                 (t.atJoin C.joinAt).reg 0) = 0
               simp only [↓reduceIte]
-            · show (t.atJoin C.joinAt).reg x = 0
+            · show (if x = 0 then (0 : Nat) % 2 ^ 64 else (t.atJoin C.joinAt).reg x) = 0
+              rw [if_neg hx]
               exact hreg x
           have hlab' : ∀ x, (((t.atJoin C.joinAt).put 0 0
                 ((t.atJoin C.joinAt).ctlLab)).next).lab x = 0 := by
@@ -125,7 +126,8 @@ theorem thread_f1_class {head lbl ch : Nat} {C : Code}
               show (if (0 : Reg) = 0 then (t.atJoin C.joinAt).ctlLab else
                 (t.atJoin C.joinAt).lab 0) = 0
               simp only [↓reduceIte, hctlLab]
-            · show (t.atJoin C.joinAt).lab x = 0
+            · show (if x = 0 then (t.atJoin C.joinAt).ctlLab else (t.atJoin C.joinAt).lab x) = 0
+              rw [if_neg hx]
               exact hlab x
           have hrel' : ∀ x, (((t.atJoin C.joinAt).put 0 0
                 ((t.atJoin C.joinAt).ctlLab)).next).rel x = false := by
@@ -135,7 +137,8 @@ theorem thread_f1_class {head lbl ch : Nat} {C : Code}
               show (if (0 : Reg) = 0 then false else
                 (t.atJoin C.joinAt).rel 0) = false
               simp only [↓reduceIte]
-            · show (t.atJoin C.joinAt).rel x = false
+            · show (if x = 0 then false else (t.atJoin C.joinAt).rel x) = false
+              rw [if_neg hx]
               exact hrel x
           have hpc' : (((t.atJoin C.joinAt).put 0 0
                 ((t.atJoin C.joinAt).ctlLab)).next).pc = head + 1 := by
@@ -195,6 +198,10 @@ theorem thread_f1_class {head lbl ch : Nat} {C : Code}
               Or.inr (Or.inl ⟨_, rfl, rins, rfl, hpc1⟩)⟩ q hq
       · rw [rins] at hem
         cases hem
+    · rw [h0] at hown
+      cases hown
+    · rw [h0] at hown
+      cases hown
     · rw [h0] at hown
       cases hown
     · rw [h0] at hown
@@ -348,7 +355,8 @@ theorem thread_f1_class {head lbl ch : Nat} {C : Code}
     since the last crash, and no spawn occurs. -/
 theorem f1_b_class {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Nat → Nat}
     (hInstr : ∀ pc i, (M.code p).instr pc = some i →
-      (pc = head ∧ i = .send 0 0 lbl ch false none) ∨ (pc = head + 1 ∧ i = .jump head))
+      (pc = head ∧ i = .const 0 0) ∨ (pc = head + 1 ∧ i = .send 0 0 lbl ch false none) ∨
+        (pc = head + 2 ∧ i = .jump head))
     (hentry : ∀ c, (M.code p).entry c = head)
     (hout : ∀ c, (M.decl p).outside c = false)
     (hlabel : ∀ q, labelOfText p q = qlab q) {h : Hw} (hcpu : h.cpuFaults = false)
