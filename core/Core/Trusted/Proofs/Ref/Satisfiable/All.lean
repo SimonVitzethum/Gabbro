@@ -111,6 +111,58 @@ theorem devRun_leakFree : LeakFree (State.empty fun _ => 0) devRun := by
        · intro l
          rfl)
 
+/-- The device run is race-free: it has no access, erasure, wrap, comparison or cryptographic step, its
+    steps touch no word by `ReadsMem` or `WritesMem`, and no step ends a cell. -/
+theorem devRun_raceFree : RaceFree (State.empty fun _ => 0) devRun := by
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · intro i j h
+    have hlt1 : i < 3 := by
+      rcases h with ⟨_, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ |
+        ⟨_, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, hi, _⟩ |
+        ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ |
+        ⟨_, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, _, _, _, hi, _⟩ |
+        ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, hi, _⟩ <;>
+        first
+          | exact (List.getElem?_eq_some_iff.mp hi).1
+          | exact (List.getElem?_eq_some_iff.mp (Option.bind_eq_some.mp hi).2.1).1
+    have hlt2 : j < 3 := by
+      rcases h with ⟨_, _, _, _, _, _, _, _, _, _, _, hj, _⟩ | ⟨_, _, _, hj, _⟩ | ⟨_, _, _, _, _, hj, _⟩ |
+        ⟨_, _, _, _, _, _, _, _, hj, _⟩ | ⟨_, _, _, _, _, _, _, _, _, hj, _⟩ | ⟨_, _, _, _, hj, _⟩ |
+        ⟨_, _, _, _, _, _, hj, _⟩ | ⟨_, _, _, _, _, _, _, _, hj, _⟩ | ⟨_, _, _, _, _, _, hj, _⟩ |
+        ⟨_, _, _, _, _, _, _, _, _, _, hj, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, hj, _⟩ |
+        ⟨_, _, _, _, _, _, hj, _⟩ | ⟨_, _, _, _, _, _, _, hj, _⟩ <;>
+        first
+          | exact (List.getElem?_eq_some_iff.mp hj).1
+          | exact (List.getElem?_eq_some_iff.mp (Option.bind_eq_some.mp hj).2.1).1
+    rcases h with ⟨_, _, _, _, _, _, _, _, _, _, hi, hj, _, _, _, _⟩ | ⟨_, _, hi, hj, _, _, _, _⟩ |
+      ⟨_, _, _, _, hi, hj, _, _, _⟩ | ⟨_, _, _, _, _, _, _, hi, hj, _, _, _, _⟩ |
+      ⟨_, _, _, _, _, _, _, hi, ht, hj, _, _, _, _⟩ | ⟨_, _, _, hi, hj, hwr, _, _, _, _⟩ |
+      ⟨_, _, _, _, _, hi, hj, _, _, _⟩ | ⟨_, _, _, _, _, _, _, hi, hj, _, _, _⟩ |
+      ⟨_, _, _, _, hi, ht, hj, _, _, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ |
+      ⟨_, _, _, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ | ⟨_, _, _, _, _, hi, hj, _, _, _, _⟩ |
+      ⟨_, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ <;>
+      interval_cases i <;> interval_cases j <;> simp only [devRun] at hi hj <;>
+      solve
+        | cases hi
+        | cases hj
+        | cases hwr
+        | (rcases ht with ht | ht <;> cases ht)
+        | (simp only [Step.capEnded] at hj <;> cases hj)
+        | (simp only [Step.capUsed] at hi <;> cases hi)
+        | (simp only [Step.capEnded] at hi <;> cases hi)
+  · intro i f c cap e hi
+    have hlt : i < 3 := (List.getElem?_eq_some_iff.mp hi).1
+    interval_cases i <;> simp only [devRun] at hi <;> cases hi
+  · intro i c d' z cz e hi
+    have hlt : i < 3 := (List.getElem?_eq_some_iff.mp hi).1
+    interval_cases i <;> simp only [devRun] at hi <;> cases hi
+  · intro w z c v ev a d cz e hw _ hz
+    have hlt : w < 3 := (List.getElem?_eq_some_iff.mp hw).1
+    interval_cases w <;> simp only [devRun] at hw <;> cases hw
+  · intro i f c d' cap e hi
+    have hlt : i < 3 := (List.getElem?_eq_some_iff.mp hi).1
+    interval_cases i <;> simp only [devRun] at hi <;> cases hi
+
 /-- The device steps keep every guarantee of A: the queued write is no access, the drain reads
     the queued word it drains, and the flush only drops a cache entry. -/
 theorem devRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 0) devRun := by
@@ -128,7 +180,7 @@ theorem devRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 0) 
     · intro i j _ _ dest _ via hi
       have hlt : i < 3 := (List.getElem?_eq_some_iff.mp hi).1
       interval_cases i <;> simp only [devRun] at hi <;> cases hi
-  refine ⟨⟨?_, ?_, devRun_leakFree, ?_, hcrypto, ?_, ?_, ?_, ?_, ?_, raceFree_of_oneCtx hctx (noDrain_of_all rfl), budgetsMet_none, ⟨?_, devRun_requiredOrdered⟩, ?_,
+  refine ⟨⟨?_, ?_, devRun_leakFree, ?_, hcrypto, ?_, ?_, ?_, ?_, ?_,       devRun_raceFree, budgetsMet_none, ⟨?_, devRun_requiredOrdered⟩, ?_,
       crashImages_of_noCrash (noCrash_of_all rfl), ?_, boundsMet_trivial, ?_, ?_⟩,
     ⟨disjointRun_of_small rfl (fun _ _ h => by cases h), lockExclusive_of_noAcquire (noAcquire_of_all rfl),
       ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, protocolsKept_none, ?_⟩
