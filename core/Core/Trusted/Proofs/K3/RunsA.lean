@@ -316,7 +316,6 @@ theorem cstep_p0_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
             · subst hr
               show upd ((u.ctl 0).atJoin (M0.code p0)).reg 0 (0 % 2 ^ 64) 0 = 0
               rw [updAtSelf]
-              simp only [Nat.zero_mod]
             · show upd ((u.ctl 0).atJoin (M0.code p0)).reg 0 (0 % 2 ^ 64) r = 0
               rw [updAtOther _ _ hr, haj.2.1 r]
               exact (hctlInv 0 r).1
@@ -372,7 +371,7 @@ theorem cstep_p0_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
     · cases hexec
       refine ⟨⟨?_, ?_, ?_, ?_⟩, ?_, ?_⟩
       · exact p0RefInv_tick href _ _ false
-      · refine Or.inr (Or.inl ?_)
+      · refine Or.inr (Or.inr ?_)
         simp only [upd, ↓reduceIte]
         show ((u.ctl 0).atJoin (M0.code p0)).pc + 1 = 5
         rw [haj.1, hpc1]
@@ -466,14 +465,14 @@ theorem cstep_p0_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
             (ctlView (u.ctl 0) (.jump 3)), h.timingCell (u.ref.dom 0),
           h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.jump 3)
             (touchOf (u.ctl 0) ({ ((u.ctl 0).atJoin (M0.code p0)) with pc := 3 }) (.jump 3)),
-          ?_, hpc2⟩)
+          ?_, hpc2⟩))
         simp only [visibleTo, Instr.readsArrival]
       · refine allowed_emit (u := u) ?_
         refine Or.inr (Or.inr (Or.inl ⟨h.dur (.jump 3) (u.uarch (h.timingCell (u.ref.dom 0)))
             (ctlView (u.ctl 0) (.jump 3)), h.timingCell (u.ref.dom 0),
           h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.jump 3)
             (touchOf (u.ctl 0) ({ ((u.ctl 0).atJoin (M0.code p0)) with pc := 3 }) (.jump 3)),
-          ?_, hpc2⟩)
+          ?_, hpc2⟩))
         simp only [visibleTo, Instr.readsArrival]
   | env houtStep =>
     rcases outsideStep_p0_class hf href houtStep with (⟨c, m, rfl, hc0, hl, hp⟩ | rfl | ⟨l, rfl⟩)
