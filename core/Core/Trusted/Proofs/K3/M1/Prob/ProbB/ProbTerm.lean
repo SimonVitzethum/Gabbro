@@ -63,11 +63,11 @@ theorem reached_mem_execs {E : Execution → Prop} {decl : Decl} {dom0 : Ctx →
     rcases List.mem_append.mp hx with hx | hx
     · exact ih hx
     · simp only [List.mem_singleton] at hx
-      cases hrnd : rndB decl dom0 h (A h) with
+      cases hrnd : rndBF true decl dom0 h (A h) with
       | none =>
         simp only [hrnd] at hx
         obtain ⟨d0, hd0⟩ := probFillB_self dom0 h (A h)
-        have hdraw : Drawable (rndB decl dom0 h (A h)) d0 := by
+        have hdraw : Drawable (rndBF true decl dom0 h (A h)) d0 := by
           rw [hrnd]
           exact fun ws hw => by cases hw
         rw [hx, ← hd0]
