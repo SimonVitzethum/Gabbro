@@ -73,7 +73,7 @@ theorem reading_lockFifo {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
     have hw₁' : (readRun (State.empty dom dR) [] run)[w₁]? = some (.lockWait c₁ l) := hw₁
     have ha₂' : (readRun (State.empty dom dR) [] run)[a₂]? = some (.lockAcquire c₂ l r₂) := ha₂
     exact ⟨k, hX, hb_to_crash h1 (by rw [hw₁']; rfl) hX, hb_from_crash h2 hX (by rw [ha₂']; rfl)⟩
-  obtain ⟨a₁, r₁, h1, h2, ha₁⟩ := fifo_run horig rw₁ rw₂ i12 ra₂ i2a hnc
+  obtain ⟨a₁, r₁, h1, h2, ha₁⟩ := fifo_run horig (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) rw₁ rw₂ i12 ra₂ i2a hnc
   have hXa₁ : (readRun (State.empty dom dR) [] run)[a₁]? = some (.lockAcquire c₁ l r₁) := by
     rw [reading_at_step ha₁]
     rfl
