@@ -168,6 +168,9 @@ theorem cstep_faithful {code : Code} {decl : Decl} {hw : Hw} {u t : CSys}
   | undSet _ _ _ _ _ _ _ _ =>
     rw [List.mem_singleton.mp he]
     exact True.intro
+  | restore _ =>
+    rw [List.mem_singleton.mp he]
+    exact True.intro
   | env ho =>
     have h2 := List.mem_singleton.mp he
     subst h2
