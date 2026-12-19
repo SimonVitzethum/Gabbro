@@ -47,12 +47,12 @@ theorem cellLabel_read {dom : Ctx → Domain} {run : Run} {τ : Nat} (hτ : τ �
     by_cases hna : a = n
     · subst hna
       rcases hev with hev | ⟨cv, hev⟩
-      · have hn : (readX dom dR run).event n =
+      · have hn : (readX dom dR run).event a =
             some (.alloc c' via.loc cell.size cell.gen o cell.label k p du cell.layout shp) := hev
         rw [hn] at ha'
         cases ha'
         rfl
-      · have hn : (readX dom dR run).event n =
+      · have hn : (readX dom dR run).event a =
             some (.allocFresh c' via.loc cell.size cell.gen o cell.label k p du cell.layout shp cv) := hev
         rw [hn] at ha'
         cases ha'
