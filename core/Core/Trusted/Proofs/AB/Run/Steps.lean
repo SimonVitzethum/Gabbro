@@ -220,7 +220,7 @@ theorem simInv_emit {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain}
       rw [hrun] at hch
       obtain ⟨t', hem, hrel'⟩ := sim_emit hx' rfl hstop (hrel.atJoin code) (emitCtx_of hR hτl0 he hctx hhw hst) he hms hto hch htime.2
         (fun k c' d _rd _ hk => tickDom_domainAt hR k c' d _rd hk)
-        (elapsed_read dom run τ (by omega) _)
+        (elapsed_read dom run (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) τ (by omega) _)
       rw [← hu] at hem he hctx
       have hv : (fun ins => hw.dur ins (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) ins)) =
           fun ins => hw.dur ins (u.uarch (hw.timingCell (u.ref.dom c))) (t.view ins) := by
