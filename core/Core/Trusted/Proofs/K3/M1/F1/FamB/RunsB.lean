@@ -32,13 +32,15 @@ def f1BInv (head lbl ch : Nat) (t : TCtl) : Prop :=
   (∀ r, t.reg r = 0) ∧ (∀ r, t.lab r = 0) ∧ (∀ r, t.rel r = false) ∧
   (∀ r, t.cap r = noHandle) ∧ (∀ r, t.capLab r = 0) ∧
   (∀ r, t.msg r = none) ∧ (∀ r, t.msgLab r = 0) ∧ t.ctl = [] ∧
-  ((t.owed = none ∧ (t.pc = head ∨ t.pc = head + 1)) ∨
+  ((t.owed = none ∧ (t.pc = head ∨ t.pc = head + 1 ∨ t.pc = head + 2)) ∨
    (∃ p, t.owed = some p ∧ p.ins = .send 0 0 lbl ch false none ∧ p.ticked = false ∧
-     t.pc = head + 1) ∨
+     t.pc = head + 2) ∨
    (∃ p, t.owed = some p ∧ p.ins = .send 0 0 lbl ch false none ∧ p.ticked = true ∧
-     t.pc = head + 1) ∨
+     t.pc = head + 2) ∨
    (∃ p, t.owed = some p ∧ p.ins = .jump head ∧ p.ticked = false ∧ t.pc = head) ∨
-   ∃ p, t.owed = some p ∧ p.ins = .jump head ∧ p.ticked = true ∧ t.pc = head)
+   (∃ p, t.owed = some p ∧ p.ins = .jump head ∧ p.ticked = true ∧ t.pc = head) ∨
+   (∃ p, t.owed = some p ∧ p.ins = .const 0 0 ∧ p.ticked = false ∧ t.pc = head + 1) ∨
+   ∃ p, t.owed = some p ∧ p.ins = .const 0 0 ∧ p.ticked = true ∧ t.pc = head + 1)
 
 /-- An event of a thread of a family program: the send of its context, a tick or a touch of
     that context, an answer to it, a crash, or a transient run of it standing at the head or
@@ -49,7 +51,7 @@ def f1AllowedBEv (head lbl ch : Nat) (c : Ctx) (e : Ev) : Prop :=
   (∃ cell w, e = .touch c cell w) ∨
   (∃ m, e = .recv c m) ∨
   e = .crash ∨
-  ∃ pc n cell w sc ds, e = .spec c pc n cell w sc ds ∧ (pc = head ∨ pc = head + 1)
+  ∃ pc n cell w sc ds, e = .spec c pc n cell w sc ds ∧ (pc = head ∨ pc = head + 1 ∨ pc = head + 2)
 
 /-- An event of an execution of a family program: the send of context `0`, a tick or touch
     of it, an answer to it at the label `qlab` declares for its question with a word payload,
@@ -61,7 +63,7 @@ def f1BEventForm (head lbl ch : Nat) (qlab : Nat → Nat) (e : Ev) : Prop :=
   (∃ cell w, e = .touch 0 cell w) ∨
   (∃ m, e = .recv 0 m ∧ m.label = qlab m.qid ∧ m.payload < 2 ^ 64) ∨
   e = .crash ∨
-  (∃ pc n cell w sc ds, e = .spec 0 pc n cell w sc ds ∧ (pc = head ∨ pc = head + 1)) ∨
+  (∃ pc n cell w sc ds, e = .spec 0 pc n cell w sc ds ∧ (pc = head ∨ pc = head + 1 ∨ pc = head + 2)) ∨
   (∃ l v, e = .fault l v) ∨
   (∃ cell w, e = .noise cell w) ∨
   (∃ l, e = .writeBack l) ∨
@@ -81,7 +83,8 @@ theorem f1BInv_init {C : Code} {head lbl ch : Nat}
     the head or after it. -/
 theorem thread_f1_class {head lbl ch : Nat} {C : Code}
     (hInstr : ∀ pc i, C.instr pc = some i →
-      (pc = head ∧ i = .send 0 0 lbl ch false none) ∨ (pc = head + 1 ∧ i = .jump head))
+      (pc = head ∧ i = .const 0 0) ∨ (pc = head + 1 ∧ i = .send 0 0 lbl ch false none) ∨
+        (pc = head + 2 ∧ i = .jump head))
     (hentry : ∀ c, C.entry c = head) {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false)
     {c : Ctx} :
     ∀ {t : TCtl} {evs : List (Nat × Ev)}, Thread x C hw c t evs → f1BInv head lbl ch t →
@@ -95,8 +98,51 @@ theorem thread_f1_class {head lbl ch : Nat} {C : Code}
     intro ht q hq
     obtain ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl, howed⟩ := ht
     rcases howed with ⟨-, -⟩ | ⟨qd, h0, -, -, -⟩ | ⟨qd, h0, -, -, -⟩ | ⟨qd, h0, -, -, -⟩ |
-      ⟨qd, h0, -, -, -⟩
-    · obtain (⟨hpc, rins⟩ | ⟨hpc, rins⟩) := hInstr t.pc ins hins
+      ⟨qd, h0, -, -, -⟩ | ⟨qd, h0, -, -, -⟩ | ⟨qd, h0, -, -, -⟩
+    · obtain (⟨hpc, rins⟩ | ⟨hpc, rins⟩ | ⟨hpc, rins⟩) := hInstr t.pc ins hins
+      · rw [rins] at hs
+        cases hs with
+        | const r v =>
+          have hctl' : (t.atJoin C.joinAt).ctl = [] := by
+            simp only [TCtl.atJoin, hctl, List.filter_nil]
+          have hctlLab : (t.atJoin C.joinAt).ctlLab = 0 := by
+            simp only [TCtl.ctlLab, hctl', List.foldl_nil]
+          have hreg' : ∀ x, ((((t.atJoin C.joinAt).put 0 0
+                ((t.atJoin C.joinAt).ctlLab)).next).reg x = 0 := by
+            intro x
+            by_cases hx : x = 0
+            · subst hx
+              show (if (0 : Reg) = 0 then (0 : Nat) % 2 ^ 64 else
+                (t.atJoin C.joinAt).reg 0) = 0
+              simp only [↓reduceIte]
+            · show (t.atJoin C.joinAt).reg x = 0
+              exact hreg x
+          have hlab' : ∀ x, ((((t.atJoin C.joinAt).put 0 0
+                ((t.atJoin C.joinAt).ctlLab)).next).lab x = 0 := by
+            intro x
+            by_cases hx : x = 0
+            · subst hx
+              show (if (0 : Reg) = 0 then (t.atJoin C.joinAt).ctlLab else
+                (t.atJoin C.joinAt).lab 0) = 0
+              simp only [↓reduceIte, hctlLab]
+            · show (t.atJoin C.joinAt).lab x = 0
+              exact hlab x
+          have hrel' : ∀ x, ((((t.atJoin C.joinAt).put 0 0
+                ((t.atJoin C.joinAt).ctlLab)).next).rel x = false := by
+            intro x
+            by_cases hx : x = 0
+            · subst hx
+              show (if (0 : Reg) = 0 then false else
+                (t.atJoin C.joinAt).rel 0) = false
+              simp only [↓reduceIte]
+            · show (t.atJoin C.joinAt).rel x = false
+              exact hrel x
+          have hpc' : ((((t.atJoin C.joinAt).put 0 0
+                ((t.atJoin C.joinAt).ctlLab)).next).pc = head + 1 := by
+            show t.pc + 1 = head + 1
+            rw [hpc]
+          exact ih ⟨hreg', hlab', hrel', hcap, hcapLab, hmsg, hmsgLab, hctl',
+            Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, rfl, rins, rfl, hpc'⟩)))))⟩ q hq
       · rw [rins] at hs
         cases hs
       · rw [rins] at hs
@@ -114,12 +160,18 @@ theorem thread_f1_class {head lbl ch : Nat} {C : Code}
       cases hown
     · rw [h0] at hown
       cases hown
+    · rw [h0] at hown
+      cases hown
+    · rw [h0] at hown
+      cases hown
   | @emit t t' ins i e evs dm w hown hins hem hdm _ ih =>
     intro ht q hq
     obtain ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl, howed⟩ := ht
     rcases howed with ⟨-, -⟩ | ⟨qd, h0, -, -, -⟩ | ⟨qd, h0, -, -, -⟩ | ⟨qd, h0, -, -, -⟩ |
-      ⟨qd, h0, -, -, -⟩
-    · obtain (⟨hpc, rins⟩ | ⟨hpc, rins⟩) := hInstr t.pc ins hins
+      ⟨qd, h0, -, -, -⟩ | ⟨qd, h0, -, -, -⟩ | ⟨qd, h0, -, -, -⟩
+    · obtain (⟨hpc, rins⟩ | ⟨hpc, rins⟩ | ⟨hpc, rins⟩) := hInstr t.pc ins hins
+      · rw [rins] at hem
+        cases hem
       · rw [rins] at hem
         have hctl' : (t.atJoin C.joinAt).ctl = [] := by
           simp only [TCtl.atJoin, hctl, List.filter_nil]
@@ -128,8 +180,8 @@ theorem thread_f1_class {head lbl ch : Nat} {C : Code}
         have hrel0 : (t.atJoin C.joinAt).rel 0 = false := hrel 0
         have hctlLab : (t.atJoin C.joinAt).ctlLab = 0 := by
           simp only [TCtl.ctlLab, hctl', List.foldl_nil]
-        have hpc1 : (t.atJoin C.joinAt).pc + 1 = head + 1 := by
-          show t.pc + 1 = head + 1
+        have hpc1 : (t.atJoin C.joinAt).pc + 1 = head + 2 := by
+          show t.pc + 1 = head + 2
           rw [hpc]
         cases hem with
         | send q0 p0 lb ch rel auth ai hA =>
@@ -155,7 +207,8 @@ theorem thread_f1_class {head lbl ch : Nat} {C : Code}
     intro ht q hq
     obtain ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl, howed⟩ := ht
     rcases howed with ⟨h0, -⟩ | ⟨qd, h0, hins, -, hpc⟩ | ⟨qd, h0, -, htk0, -⟩ |
-      ⟨qd, h0, hins, -, hpc⟩ | ⟨qd, h0, -, htk0, -⟩
+      ⟨qd, h0, hins, -, hpc⟩ | ⟨qd, h0, -, htk0, -⟩ | ⟨qd, h0, hins, -, hpc⟩ |
+      ⟨qd, h0, -, htk0, -⟩
     · rw [h0] at hown
       cases hown
     · have hpp : qd = pd := Option.some.inj (h0.symm.trans hown)
@@ -175,7 +228,20 @@ theorem thread_f1_class {head lbl ch : Nat} {C : Code}
       subst hpp
       have hsucc : f1BInv head lbl ch { t with owed := some { qd with ticked := true } } :=
         ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
-          Or.inr (Or.inr (Or.inr (Or.inr ⟨_, rfl, hins, rfl, hpc⟩)))⟩
+          Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, rfl, hins, rfl, hpc⟩))))⟩
+      simp only [List.mem_cons] at hq
+      rcases hq with rfl | hq
+      · exact Or.inr (Or.inl ⟨hw.dur qd.ins qd.w qd.view, qd.ins.readsArrival, rfl⟩)
+      · exact ih hsucc q hq
+    · have hpp : qd = pd := Option.some.inj (h0.symm.trans hown)
+      subst hpp
+      rw [htk0] at htk
+      cases htk
+    · have hpp : qd = pd := Option.some.inj (h0.symm.trans hown)
+      subst hpp
+      have hsucc : f1BInv head lbl ch { t with owed := some { qd with ticked := true } } :=
+        ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
+          Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, rfl, hins, rfl, hpc⟩)))))⟩
       simp only [List.mem_cons] at hq
       rcases hq with rfl | hq
       · exact Or.inr (Or.inl ⟨hw.dur qd.ins qd.w qd.view, qd.ins.readsArrival, rfl⟩)
@@ -188,7 +254,8 @@ theorem thread_f1_class {head lbl ch : Nat} {C : Code}
     intro ht q hq
     obtain ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl, howed⟩ := ht
     rcases howed with ⟨h0, -⟩ | ⟨qd, h0, -, htk0, -⟩ | ⟨qd, h0, -, -, hpc⟩ |
-      ⟨qd, h0, -, htk0, -⟩ | ⟨qd, h0, -, -, hpc⟩
+      ⟨qd, h0, -, htk0, -⟩ | ⟨qd, h0, -, -, hpc⟩ | ⟨qd, h0, -, htk0, -⟩ |
+      ⟨qd, h0, -, -, hpc⟩
     · rw [h0] at hown
       cases hown
     · have hpp : qd = pd := Option.some.inj (h0.symm.trans hown)
@@ -197,7 +264,7 @@ theorem thread_f1_class {head lbl ch : Nat} {C : Code}
       cases htk
     · have hsucc : f1BInv head lbl ch { t with owed := none } :=
         ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
-          Or.inl ⟨rfl, Or.inr hpc⟩⟩
+          Or.inl ⟨rfl, Or.inr (Or.inr hpc)⟩⟩
       simp only [List.mem_cons] at hq
       rcases hq with rfl | hq
       · exact Or.inr (Or.inr (Or.inl ⟨pd.cell,
@@ -215,12 +282,24 @@ theorem thread_f1_class {head lbl ch : Nat} {C : Code}
       · exact Or.inr (Or.inr (Or.inl ⟨pd.cell,
           hw.touch (x.uarchAt i pd.cell) pd.ins pd.touch, rfl⟩))
       · exact ih hsucc q hq
+    · have hpp : qd = pd := Option.some.inj (h0.symm.trans hown)
+      subst hpp
+      rw [htk0] at htk
+      cases htk
+    · have hsucc : f1BInv head lbl ch { t with owed := none } :=
+        ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
+          Or.inl ⟨rfl, Or.inr (Or.inl hpc)⟩⟩
+      simp only [List.mem_cons] at hq
+      rcases hq with rfl | hq
+      · exact Or.inr (Or.inr (Or.inl ⟨pd.cell,
+          hw.touch (x.uarchAt i pd.cell) pd.ins pd.touch, rfl⟩))
+      · exact ih hsucc q hq
   | @spec t i pc n w ds sc evs dm hown hdom hpcEq hn htr _ ih =>
     intro ht q hq
     have ht' := ht
     obtain ⟨-, -, -, -, -, -, -, -, howed⟩ := ht'
     rcases howed with ⟨-, hpc⟩ | ⟨qd, h0, -, -, -⟩ | ⟨qd, h0, -, -, -⟩ | ⟨qd, h0, -, -, -⟩ |
-      ⟨qd, h0, -, -, -⟩
+      ⟨qd, h0, -, -, -⟩ | ⟨qd, h0, -, -, -⟩ | ⟨qd, h0, -, -, -⟩
     · simp only [List.mem_cons] at hq
       rcases hq with rfl | hq
       · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨pc, n, hw.timingCell dm, w, sc, ds, rfl,
@@ -236,12 +315,16 @@ theorem thread_f1_class {head lbl ch : Nat} {C : Code}
       cases hown
     · rw [h0] at hown
       cases hown
+    · rw [h0] at hown
+      cases hown
+    · rw [h0] at hown
+      cases hown
   | @stop t i evs dm hown hins hdom htail =>
     intro _ q _
-    obtain (⟨-, heq⟩ | ⟨-, heq⟩) := hInstr t.pc .stop hins <;> cases heq
+    obtain (⟨-, heq⟩ | ⟨-, heq⟩ | ⟨-, heq⟩) := hInstr t.pc .stop hins <;> cases heq
   | @stopCrash t i k evs rest dm hown hins hdom htail _ ih =>
     intro _ q _
-    obtain (⟨-, heq⟩ | ⟨-, heq⟩) := hInstr t.pc .stop hins <;> cases heq
+    obtain (⟨-, heq⟩ | ⟨-, heq⟩ | ⟨-, heq⟩) := hInstr t.pc .stop hins <;> cases heq
   | @answer t i m evs _ ih =>
     intro ht q hq
     simp only [List.mem_cons] at hq
