@@ -228,5 +228,6 @@ def genericOs : Os where
   fixed := fun n => decide (n = 5)
   fairSched := true
   freshRandom := true
+  zeroesMaps := true
 
 end Gabbro.Core.S

@@ -11,7 +11,7 @@ namespace Gabbro.Core.S
 theorem osOk_genericOs : OsOk genericContract genericOs ∧ OsOk blindContract genericOs := by
   have hpos : 0 < 2 ^ 64 := Nat.lt_of_lt_of_le (by decide) (Nat.le_self_pow (Nat.ne_of_gt (by decide : 64 > 0)) 2)
   have hg : OsOk genericContract genericOs := by
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · intro hist n args view mapped
       by_cases h0 : n = 0
       · exact ⟨0, [], rfl, by rw [if_pos h0]; exact hpos⟩
@@ -240,10 +240,12 @@ theorem osOk_genericOs : OsOk genericContract genericOs ∧ OsOk blindContract g
       cases hfr
     · intro hfs
       cases hfs
+    · intro _
+      rfl
   refine ⟨hg, ⟨hg.total, hg.answerWord, hg.inputsFree, hg.readsOnly, hg.stores, hg.spawns, hg.exits,
     hg.stops, hg.spawnAnswers, hg.spawnFails, hg.stopAnswer, hg.mapsFixed, hg.persists, ?_,
     hg.revokeAnswer, hg.keepsRegs, hg.keepsFlags, hg.mapsAgree, hg.fixedAgree, hg.blocksAgree,
-    hg.disjointMaps, hg.freshRandom, hg.fairSched⟩⟩
+    hg.disjointMaps, hg.freshRandom, hg.fairSched, hg.zeroesMaps⟩⟩
   intro hist n args args' view mapped r ps hblind houtput hlen hagree hanswer
   have hn1 : n = 1 := by
     by_contra hn
@@ -277,7 +279,7 @@ theorem osOk_erfuellbar (c : OsContract)
       c₀.spawnCall = 3 → c₀.exitCall = 4 → c₀.io.input = genericContract.io.input →
       OsOk c { genericOs with persistent := c.persistent } := by
     intro c₀ hg hio h3₀ h4₀ hinput0
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · exact hg.total
     · exact hg.answerWord
     · intro hist n args view view' mapped r r' ps ps' hinput hanswer hr' hbytes hps'
@@ -350,6 +352,8 @@ theorem osOk_erfuellbar (c : OsContract)
       subst hn0
       obtain ⟨hps, hcond⟩ := hanswer
       exact ⟨hps, by rw [if_pos rfl]; exact hcond⟩
+    · intro _
+      rfl
     · intro _
       rfl
   rcases hc with hc | hc
