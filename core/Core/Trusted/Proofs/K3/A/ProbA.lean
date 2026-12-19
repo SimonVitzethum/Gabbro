@@ -128,7 +128,7 @@ theorem reached_inv_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
       have hlast : lastState (M0.init p0) (hist0 ++ [A hist0]) = (A hist0).2 := by
         simp only [lastState, List.getLast?_append, List.getLast?_singleton, Option.some_or,
           Option.map_some, Option.getD_some]
-      simp only [randomDraw_p0_none, Option.map_none]
+      simp only [Gabbro.Core.Goal.M1.ProbFresh.rndF_true, randomDraw_p0_none, Option.map_none]
       rw [hlast]
       rcases hstep with hstep | ⟨-, hstate⟩
       · exact (cstep_p0_class hf hc ih hstep).1
