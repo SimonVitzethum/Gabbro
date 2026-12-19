@@ -29,7 +29,7 @@ def v12 : String := printTextOf v12D [Stmt.stop]
 theorem v12D_declPrintable : ∀ d ∈ v12D, DeclPrintable d := by
   intro d hd
   simp only [v12D, List.mem_cons, List.not_mem_nil, or_false] at hd
-  rcases hd with rfl | rfl | rfl | rfl | rfl | rfl <;> exact True.intro
+  rcases hd with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> exact True.intro
 
 theorem v12_ne : v12D.length + [Stmt.stop].length ≠ 0 := stop_ne
 
@@ -231,7 +231,7 @@ def vc : String := printTextOf vcD [Stmt.stop]
 theorem vcD_declPrintable : ∀ d ∈ vcD, DeclPrintable d := by
   intro d hd
   simp only [vcD, List.mem_cons, List.not_mem_nil, or_false] at hd
-  rcases hd with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> exact True.intro
+  rcases hd with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> exact True.intro
 
 theorem vc_ne : vcD.length + [Stmt.stop].length ≠ 0 := stop_ne
 

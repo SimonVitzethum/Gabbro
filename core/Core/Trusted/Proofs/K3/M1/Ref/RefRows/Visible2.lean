@@ -29,7 +29,7 @@ def v18 : String := printTextOf v18D [Stmt.stop]
 theorem v18D_declPrintable : ∀ d ∈ v18D, DeclPrintable d := by
   intro d hd
   simp only [v18D, List.mem_cons, List.not_mem_nil, or_false] at hd
-  rcases hd with rfl | rfl <;> exact True.intro
+  rcases hd with rfl | rfl | rfl <;> exact True.intro
 
 theorem v18_ne : v18D.length + [Stmt.stop].length ≠ 0 := stop_ne
 
@@ -250,7 +250,7 @@ def v17 : String := printTextOf v17D [Stmt.stop]
 theorem v17D_declPrintable : ∀ d ∈ v17D, DeclPrintable d := by
   intro d hd
   simp only [v17D, List.mem_cons, List.not_mem_nil, or_false] at hd
-  rcases hd with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+  rcases hd with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
     first | exact True.intro | exact List.cons_ne_nil _ _
 
 theorem v17_ne : v17D.length + [Stmt.stop].length ≠ 0 := stop_ne
