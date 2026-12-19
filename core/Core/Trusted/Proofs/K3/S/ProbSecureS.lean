@@ -208,7 +208,8 @@ theorem k3_s_probSecure {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
               rw [hdrawh']
               intro ws hws
               cases hws) hreach'
-          simp only [expOfG, drawS_none, hA]
+          simp only [expOfG, show S.drawS (M0.simage p0) (A h) = none from drawS_none _,
+            show S.drawS (M0.simage p0) (A' h) = none from drawS_none _, hA]
           apply ih
           · rwa [hA] at hstep_reach
           · exact hstep_reach'
