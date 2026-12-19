@@ -41,7 +41,7 @@ def AllowedStepFree (r : Step) : Prop :=
 def P0EvFormFree (u : CSys) (e : Option CEv) : Prop :=
   (∃ d cell w m, e = some (.act 0 (some (.send 0 m 0 false none)) true d cell w false) ∧
     m.label = 0 ∧ (u.ctl 0).pc = 4) ∨
-  (∃ d cell w, e = some (.act 0 none false d cell w false) ∧ (u.ctl 0).pc = 4) ∨
+  (∃ d cell w, e = some (.act 0 none false d cell w false) ∧ (u.ctl 0).pc = 5) ∨
   (∃ m, e = some (.env (.recv 0 m)) ∧ m.label = 0 ∧ m.payload < 2 ^ 64) ∨
   e = some (.env .crash) ∨ (∃ l, e = some (.env (.writeBack l))) ∨
   (∃ pc n cell w sc ds, e = some (.spec 0 pc n cell w sc ds) ∧ (pc = 4 ∨ pc = 5)) ∨
