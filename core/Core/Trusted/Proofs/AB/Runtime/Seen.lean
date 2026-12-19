@@ -196,14 +196,38 @@ theorem reading_readsFrom {decl : Decl} {hw : Hw} {dom' : Ctx → Domain} {run :
         | drainDev l' =>
           change (decide (l' = ev.loc) && (List.range i).any (fun w =>
             match (readRun (State.empty dom' dR) [] (run.take j))[w]? with
-            | some (.devWrite hh ee) => ee.kind.writes && decide (ee.loc = ev.loc) | _ => false)) = true at hdrain
+            | some (.devWrite h e) =>
+              e.kind.writes && decide (e.loc = ev.loc) &&
+                ((List.range i).all fun w' =>
+                  match (readRun (State.empty dom' dR) [] (run.take j))[w']? with
+                  | some (.devWrite h e') => !(decide (w < w') && e'.kind.writes && decide (e'.loc = ev.loc))
+                  | _ => true) &&
+                ((List.range i).all fun k =>
+                  !(decide (w < k) && consumesAt (readRun (State.empty dom' dR) [] (run.take j)) ev.loc k))
+            | _ => false)) = true at hdrain
           rw [Bool.and_eq_true, decide_eq_true_eq] at hdrain
           obtain ⟨rfl, hdiag⟩ := hdrain
           have hex : ∃ w, lastWhere i (fun k => match (readRun (State.empty dom' dR) [] (run.take j))[k]? with
-              | some (.devWrite hh ee) => ee.kind.writes && decide (ee.loc = ev.loc) | _ => false) =
+              | some (.devWrite h e) =>
+                e.kind.writes && decide (e.loc = ev.loc) &&
+                  ((List.range i).all fun w' =>
+                    match (readRun (State.empty dom' dR) [] (run.take j))[w']? with
+                    | some (.devWrite h e') => !(decide (k < w') && e'.kind.writes && decide (e'.loc = ev.loc))
+                    | _ => true) &&
+                  ((List.range i).all fun k2 =>
+                    !(decide (k < k2) && consumesAt (readRun (State.empty dom' dR) [] (run.take j)) ev.loc k2))
+              | _ => false) =
               some w := by
             cases hlw : lastWhere i (fun k => match (readRun (State.empty dom' dR) [] (run.take j))[k]? with
-                | some (.devWrite hh ee) => ee.kind.writes && decide (ee.loc = ev.loc) | _ => false) with
+                | some (.devWrite h e) =>
+                  e.kind.writes && decide (e.loc = ev.loc) &&
+                    ((List.range i).all fun w' =>
+                      match (readRun (State.empty dom' dR) [] (run.take j))[w']? with
+                      | some (.devWrite h e') => !(decide (k < w') && e'.kind.writes && decide (e'.loc = ev.loc))
+                      | _ => true) &&
+                    ((List.range i).all fun k2 =>
+                      !(decide (k < k2) && consumesAt (readRun (State.empty dom' dR) [] (run.take j)) ev.loc k2))
+                | _ => false) with
             | none =>
               exfalso
               obtain ⟨w, hwmem, hpred⟩ := List.any_eq_true.mp hdiag
@@ -221,10 +245,36 @@ theorem reading_readsFrom {decl : Decl} {hw : Hw} {dom' : Ctx → Domain} {run :
             rw [hw2] at hpred
             cases e2 with
             | devWrite hh ee =>
-              change (ee.kind.writes && decide (ee.loc = ev.loc)) = true at hpred
-              rw [Bool.and_eq_true, decide_eq_true_eq] at hpred
+              change (ee.kind.writes && decide (ee.loc = ev.loc) &&
+                ((List.range i).all fun w' =>
+                  match (readRun (State.empty dom' dR) [] (run.take j))[w']? with
+                  | some (.devWrite h e') => !(decide (w < w') && e'.kind.writes && decide (e'.loc = ev.loc))
+                  | _ => true) &&
+                ((List.range i).all fun k =>
+                  !(decide (w < k) && consumesAt (readRun (State.empty dom' dR) [] (run.take j)) ev.loc k))) = true at hpred
+              simp only [Bool.and_eq_true] at hpred
+              obtain ⟨⟨⟨hwrites, hlocl⟩, hall1⟩, -⟩ := hpred
+              rw [decide_eq_true_eq] at hlocl
+              have hlw2 : lastWhere i (fun k => match (readRun (State.empty dom' dR) [] (run.take j))[k]? with
+                  | some (.devWrite _ e) => e.kind.writes && decide (e.loc = ev.loc) | _ => false) = some w := by
+                apply lastWhere_of hlt
+                · change (ee.kind.writes && decide (ee.loc = ev.loc)) = true
+                  rw [hwrites, decide_eq_true hlocl]
+                · intro v hwv hvi
+                  have h1v := List.all_eq_true.mp hall1 v (List.mem_range.mpr hvi)
+                  cases hv2 : (readRun (State.empty dom' dR) [] (run.take j))[v]? with
+                  | none => rw [hv2]
+                  | some e2 =>
+                    cases e2 with
+                    | devWrite hh' ee' =>
+                      have h1v' : !(decide (w < v) && ee'.kind.writes && decide (ee'.loc = ev.loc)) = true := by
+                        rw [hv2] at h1v; exact h1v
+                      rw [decide_eq_true hwv, Bool.true_and, Bool.not_eq_true'] at h1v'
+                      change (ee'.kind.writes && decide (ee'.loc = ev.loc)) = false
+                      exact h1v'
+                    | _ => rw [hv2]
               refine Or.inr (Or.inr (Or.inr ⟨ev.loc, w, hh, ee, hx, rfl,
-                (hpre w (hlt.trans hil)).trans hw2, hpred.1, hpred.2, hlt, hij, hnot,
+                (hpre w (hlt.trans hil)).trans hw2, hwrites, hlocl, hlt, hij, hnot,
                 fun hrd => ?_⟩))
               rw [hval hrd]
               simp only [valueIn, hev]
@@ -232,7 +282,7 @@ theorem reading_readsFrom {decl : Decl} {hw : Hw} {dom' : Ctx → Domain} {run :
                   | some (.devWrite hh ee) => ee.kind.writes && decide (ee.loc = ev.loc) | _ => false)).bind
                 (fun k => match (readRun (State.empty dom' dR) [] (run.take j))[k]? with
                   | some (.devWrite hh ee) => some ee.value | _ => none)).getD 0 = ee.value
-              rw [hlw]
+              rw [hlw2]
               simp only [Option.bind_some, hw2]
               rfl
             | _ => cases hpred
