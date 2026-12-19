@@ -309,7 +309,7 @@ theorem pBigExtraR_act_high {M : CodeModel} (hM : M.elaborate = elaborateText) {
     | stop =>
       have hpc147 : (u.ctl 0).pc = pBigBase + 147 := by
         obtain ⟨_, _, _, _, _, _, hstop, _, -, -, -⟩ :=
-          pBig_class_high hM hinstr hu.inv.pcRange (by omega)
+          pBig_class_high hM hinstr ⟨hu.inv.pcRange.1, hu.inv.pcRange.2.1⟩ (by omega)
         exact hstop rfl
       refine ⟨⟨?_, ?_, ?_⟩, pBigExtraCap_none rfl⟩
       · intro cap hcap _ _ _
