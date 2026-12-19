@@ -101,7 +101,7 @@ theorem cellSize_usable (dom : Ctx → Domain) (run : Run) {n : Nat} (hn : n ≤
       · exact hia
       · exact (reading_freshGenG (dR := dR) (State.empty dom dR) run dom i a c₂ c' via.loc sz' cell.size via.gen o' o lb' cell.label
           k' k pu' p du' du ly' cell.layout shp' shp cv2 (fun _ => 0) hia (Or.inr hi)
-          (by have h2 := ha; rw [← hgen] at h2; exact h2)).elim
+          (by have h2 := ha; rw [← hgen] at h2; exact Or.inl h2)).elim
   · have ha' : (readRun (State.empty dom dR) [] (run.take n))[a]? =
         some (.allocFresh c' (toHandle via).base cell.size (toHandle via).gen o cell.label k p du cell.layout shp cv) := by
       rw [← reading_get_prefix (State.empty dom dR) run han hn, ha, ← hgen]
@@ -116,7 +116,7 @@ theorem cellSize_usable (dom : Ctx → Domain) (run : Run) {n : Nat} (hn : n ≤
       · exact hia
       · exact (reading_freshGenG (dR := dR) (State.empty dom dR) run dom i a c₂ c' via.loc sz' cell.size via.gen o' o lb' cell.label
           k' k pu' p du' du ly' cell.layout shp' shp (fun _ => 0) cv hia (Or.inl hi)
-          (by have h2 := ha; rw [← hgen] at h2; exact h2)).elim
+          (by have h2 := ha; rw [← hgen] at h2; exact Or.inr h2)).elim
     · have hil : i < n := by
         have := (List.getElem?_eq_some_iff.mp hi).1
         rwa [readRun_take_length (State.empty dom dR) run hn] at this
@@ -125,7 +125,7 @@ theorem cellSize_usable (dom : Ctx → Domain) (run : Run) {n : Nat} (hn : n ≤
       · exact hia
       · exact (reading_freshGenG (dR := dR) (State.empty dom dR) run dom i a c₂ c' via.loc sz' cell.size via.gen o' o lb' cell.label
           k' k pu' p du' du ly' cell.layout shp' shp cv2 cv hia (Or.inr hi)
-          (by have h2 := ha; rw [← hgen] at h2; exact h2)).elim
+          (by have h2 := ha; rw [← hgen] at h2; exact Or.inr h2)).elim
 
 /-- At every point of a memory-safe run of A the words and their durable contents follow the updates of the
     reading. -/
