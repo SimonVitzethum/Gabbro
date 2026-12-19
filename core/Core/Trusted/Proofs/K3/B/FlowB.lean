@@ -44,16 +44,36 @@ theorem bShadowInv_keepDur {sh : Shadow Nat} (h : BShadowInv sh) (inDur : Nat �
     label, which is `0` here), so an untainted shadow stays untainted. -/
 theorem bShadowInv_step_p0 {sh : Shadow Nat} (h : BShadowInv sh) {pc : Nat}
     {ins : Instr} (hins : ins = .send 0 0 0 0 false none ∨ ins = .jump 0 ∨
-      ins = .const 0 0)
-    (join : Option Nat) (post : Reg → Nat) (postCap : Reg → Nat) (msgAns : Reg → List Nat)
+      ins = .const 0 0) (post : Reg → Nat) (hpost : post 0 = 0)
+    (join : Option Nat) (postCap : Reg → Nat) (msgAns : Reg → List Nat)
     (took : Option (Nat × Option Nat)) (words : List Nat) (tookLab freeLab : Nat) (ph : Nat) (phQ : Nat) :
     BShadowInv (sh.step pc ins join post postCap msgAns took words tookLab freeLab ph phQ) := by
   obtain ⟨hlab, hcapLab, hans, hcapAns, hctl⟩ := h
   have hat := bShadowInv_at ⟨hlab, hcapLab, hans, hcapAns, hctl⟩ pc
-  rcases hins with rfl | rfl | rfl <;>
-    simp only [Shadow.step, Shadow.at, hctl, List.filter_nil, Instr.flow, List.mem_nil_iff,
-      Bool.false_eq_true, ↓reduceIte] <;>
+  rcases hins with rfl | rfl | rfl
+  · simp only [Shadow.step, Shadow.at, hctl, List.filter_nil, Instr.flow, List.mem_nil_iff,
+      Bool.false_eq_true, ↓reduceIte]
     exact ⟨hat.1, hat.2.1, hat.2.2.1, hat.2.2.2.1, rfl⟩
+  · simp only [Shadow.step, Shadow.at, hctl, List.filter_nil, Instr.flow, List.mem_nil_iff,
+      Bool.false_eq_true, ↓reduceIte]
+    exact ⟨hat.1, hat.2.1, hat.2.2.1, hat.2.2.2.1, rfl⟩
+  · have hlb : (sh.at pc).inLab (.const 0 0) = 0 := by
+      simp only [Shadow.inLab, Shadow.ctlLab, Instr.flow, hat.2.2.2.2, List.map_nil,
+        List.append_nil, List.foldl_nil, Nat.zero_or]
+    simp only [Shadow.step, Shadow.at, hctl, List.filter_nil, Instr.flow, List.mem_nil_iff,
+      Bool.false_eq_true, ↓reduceIte, hlb, Shadow.inAns, Shadow.ctlAns, hat.2.2.1,
+      hat.2.2.2.1, hat.2.2.2.2, List.flatMap_nil, List.append_nil, List.nil_append]
+    refine ⟨fun r => ?_, hat.2.1, fun r => ?_, hat.2.2.2.1, rfl⟩
+    · by_cases hr : r = 0
+      · subst hr
+        simp only [List.mem_singleton_iff, ↓reduceIte, hpost, Nat.zero_or]
+      · simp only [List.mem_singleton_iff, hr, ↓reduceIte]
+        exact hat.1 r
+    · by_cases hr : r = 0
+      · subst hr
+        simp only [List.mem_singleton_iff, ↓reduceIte]
+      · simp only [List.mem_singleton_iff, hr, ↓reduceIte]
+        exact hat.2.2.1 r
 
 /-- Planting memory faults one index at a time in an untainted shadow keeps it untainted: a
     planted fault changes only the memory answers and the bound. -/
@@ -139,8 +159,10 @@ theorem shadowVisits_class {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false)
               · show (if r = 0 then false else t.rel r) = false
                 rw [if_neg hr]
                 exact hrel r
-          · exact bShadowInv_step_p0 (bShadowInv_applyFaults hsh) (Or.inr (Or.inr rfl))
-              _ _ _ _ _ _ _ _ _ _
+          · exact bShadowInv_step_p0 (bShadowInv_applyFaults hsh) (Or.inr (Or.inr rfl)) _
+              (by show (t.atJoin (M0.code p0).joinAt).ctlLab = 0
+                  simp only [TCtl.ctlLab, TCtl.atJoin, hctl, List.filter_nil, List.foldl_nil])
+              _ _ _ _ _ _ _ _ _
       · rw [rins] at hs
         cases hs
       · subst rins
@@ -157,7 +179,8 @@ theorem shadowVisits_class {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false)
                 (fun m => ((t.msg m).map Prod.fst).toList)
                 (tookB t { t.atJoin (M0.code p0).joinAt with pc := 0 } (.jump 0))
                 ((Instr.jump 0).memWords (fun r => (t.cap r).base) t.addr) 0 0 (x.size + 1) (2 ^ 64))
-            exact bShadowInv_step_p0 (bShadowInv_applyFaults hsh) (Or.inr rfl) _ _ _ _ _ _ _ _ _ _
+            exact bShadowInv_step_p0 (bShadowInv_applyFaults hsh) (Or.inr (Or.inl rfl)) _ (hlab 0)
+              _ _ _ _ _ _ _ _ _
     · rw [h0] at hown
       cases hown
     · rw [h0] at hown
@@ -194,7 +217,8 @@ theorem shadowVisits_class {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false)
                 (tookB t ((t.atJoin (M0.code p0).joinAt).next) (.send 0 0 0 0 false none))
                 ((Instr.send 0 0 0 0 false none).memWords (fun r => (t.cap r).base) t.addr)
                 0 0 (x.size + 1) (2 ^ 64))
-            exact bShadowInv_step_p0 (bShadowInv_applyFaults hsh) (Or.inl rfl) _ _ _ _ _ _ _ _ _ _
+            exact bShadowInv_step_p0 (bShadowInv_applyFaults hsh) (Or.inl rfl) _ (hlab 0)
+              _ _ _ _ _ _ _ _ _
       · rw [rins] at hem
         cases hem
     · rw [h0] at hown
@@ -295,8 +319,14 @@ theorem k3_flowsB : ∀ p h, M0.accepts p → M0.rowsHold p h → h.faults = fal
   constructor
   · intro x _ c evs u sh i e rest ins w t' _ _ hvis howed hins _
     obtain ⟨hu, hsh⟩ := shadowVisits_class hcpu hvis (bInv_init c) bShadowInv_empty
-    obtain (hpc | hpc) := bInv_pc hu
-    · obtain (⟨-, rins⟩ | ⟨hpc', rins⟩) := p0_code_instr_cases u.pc ins hins
+    obtain (hpc | hpc | hpc) := bInv_pc hu
+    · obtain (⟨-, rins⟩ | ⟨hpc', rins⟩ | ⟨hpc'', rins⟩) := p0_code_instr_cases u.pc ins hins
+      · rw [rins]
+        exact True.intro
+      · omega
+      · omega
+    · obtain (⟨hpc0, rins⟩ | ⟨-, rins⟩ | ⟨hpc2, rins⟩) := p0_code_instr_cases u.pc ins hins
+      · omega
       · rw [rins]
         have hat := bShadowInv_at hsh u.pc
         have hlab0 : ((sh.at u.pc).lab 0) = 0 := hat.1 0
@@ -310,19 +340,20 @@ theorem k3_flowsB : ∀ p h, M0.accepts p → M0.rowsHold p h → h.faults = fal
         rw [hsend0]
         simp only [Flows, Nat.zero_and]
       · omega
-    · obtain (⟨hpc', rins⟩ | ⟨-, rins⟩) := p0_code_instr_cases u.pc ins hins
+    · obtain (⟨hpc0, rins⟩ | ⟨hpc1, rins⟩ | ⟨-, rins⟩) := p0_code_instr_cases u.pc ins hins
+      · omega
       · omega
       · rw [rins]
         exact True.intro
   · intro x _ c evs u sh i rest _ _ hvis howed hins
     obtain ⟨hu, -⟩ := shadowVisits_class hcpu hvis (bInv_init c) bShadowInv_empty
-    obtain (hpc | hpc) := bInv_pc hu
-    · obtain (⟨-, rins⟩ | ⟨hpc', rins⟩) := p0_code_instr_cases u.pc .stop hins
-      · cases rins
-      · omega
-    · obtain (⟨hpc', rins⟩ | ⟨-, rins⟩) := p0_code_instr_cases u.pc .stop hins
-      · omega
-      · cases rins
+    obtain (hpc | hpc | hpc) := bInv_pc hu
+    · obtain (⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩) := p0_code_instr_cases u.pc .stop hins <;>
+        cases rins
+    · obtain (⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩) := p0_code_instr_cases u.pc .stop hins <;>
+        cases rins
+    · obtain (⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩) := p0_code_instr_cases u.pc .stop hins <;>
+        cases rins
 
 /-- Answers over B for `p0` are current: neither the send nor the jump depends on any answer,
     since every shadow register and control answer list along the visit is empty. -/
@@ -334,8 +365,22 @@ theorem k3_answersB : ∀ p h, M0.accepts p → M0.rowsHold p h → h.faults = f
   constructor
   · intro x _ c evs u sh i e rest ins w t' _ _ hvis howed hins _ j hm
     obtain ⟨hu, hsh⟩ := shadowVisits_class hcpu hvis (bInv_init c) bShadowInv_empty
-    obtain (hpc | hpc) := bInv_pc hu
-    · obtain (⟨-, rins⟩ | ⟨hpc', rins⟩) := p0_code_instr_cases u.pc ins hins
+    obtain (hpc | hpc | hpc) := bInv_pc hu
+    · obtain (⟨-, rins⟩ | ⟨hpc', rins⟩ | ⟨hpc'', rins⟩) := p0_code_instr_cases u.pc ins hins
+      · have hat := bShadowInv_at hsh u.pc
+        subst rins
+        have hdeps : ((sh.at u.pc).deps (.const 0 0)
+            (fun m => (((u.msg m).map Prod.fst)).toList)) = [] := by
+          simp only [Shadow.deps, Instr.effect, Bool.false_eq_true, ↓reduceIte, ite_false,
+            Shadow.inAns, Shadow.ctlAns, hat.2.2.2.2, hat.2.2.1, hat.2.2.2.1, Instr.flow,
+            Option.toList_none, List.append_nil, List.flatMap_nil, List.flatMap_cons,
+            List.nil_append]
+        rw [hdeps] at hm
+        cases hm
+      · omega
+      · omega
+    · obtain (⟨hpc0, rins⟩ | ⟨-, rins⟩ | ⟨hpc2, rins⟩) := p0_code_instr_cases u.pc ins hins
+      · omega
       · have hat := bShadowInv_at hsh u.pc
         subst rins
         have hdeps : ((sh.at u.pc).deps (.send 0 0 0 0 false none)
@@ -346,7 +391,8 @@ theorem k3_answersB : ∀ p h, M0.accepts p → M0.rowsHold p h → h.faults = f
         rw [hdeps] at hm
         cases hm
       · omega
-    · obtain (⟨hpc', rins⟩ | ⟨-, rins⟩) := p0_code_instr_cases u.pc ins hins
+    · obtain (⟨hpc0, rins⟩ | ⟨hpc1, rins⟩ | ⟨-, rins⟩) := p0_code_instr_cases u.pc ins hins
+      · omega
       · omega
       · subst rins
         have hdeps : ((sh.at u.pc).deps (.jump 3)
@@ -356,12 +402,12 @@ theorem k3_answersB : ∀ p h, M0.accepts p → M0.rowsHold p h → h.faults = f
         cases hm
   · intro x _ c evs u sh i rest _ _ hvis howed hins j hm
     obtain ⟨hu, -⟩ := shadowVisits_class hcpu hvis (bInv_init c) bShadowInv_empty
-    obtain (hpc | hpc) := bInv_pc hu
-    · obtain (⟨-, rins⟩ | ⟨hpc', rins⟩) := p0_code_instr_cases u.pc .stop hins
-      · cases rins
-      · omega
-    · obtain (⟨hpc', rins⟩ | ⟨-, rins⟩) := p0_code_instr_cases u.pc .stop hins
-      · omega
-      · cases rins
+    obtain (hpc | hpc | hpc) := bInv_pc hu
+    · obtain (⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩) := p0_code_instr_cases u.pc .stop hins <;>
+        cases rins
+    · obtain (⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩) := p0_code_instr_cases u.pc .stop hins <;>
+        cases rins
+    · obtain (⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩) := p0_code_instr_cases u.pc .stop hins <;>
+        cases rins
 
 end Gabbro.Core.Goal
