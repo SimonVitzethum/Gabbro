@@ -391,9 +391,14 @@ theorem updates_to_upd (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfres
               dsimp only
               by_cases hl'' : l'' = l
               · subst hl''
-                exact absurd ((hpre k (hk.trans hu)).trans hev') (hnodrain k hkw hk)
+                have heq2 : (Execution.ofList R dom dR).event k = some (Ev.drainDev l) :=
+                  (hpre k (hk.trans hu)).trans hev'
+                exact absurd heq2 (hnodrain k hkw hk)
               · simp only [decide_eq_false hl'', Bool.not_false]
-            | crash => exact absurd ((hpre k (hk.trans hu)).trans hev') (hnocrash k hkw hk)
+            | crash =>
+              have heq2 : (Execution.ofList R dom dR).event k = some Ev.crash :=
+                (hpre k (hk.trans hu)).trans hev'
+              exact absurd heq2 (hnocrash k hkw hk)
             | _ => rfl
         · simp only [decide_eq_false hkw, Bool.false_and, Bool.not_false]
   · have hz' := zeroes_to_in hpre hfresh hcov hu hz
@@ -490,7 +495,8 @@ theorem updates_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Na
                 have h1' : !(decide (w < w') && ee'.kind.writes && decide (ee'.loc = l)) = true := by
                   rw [hev2] at h1
                   exact h1
-                simp only [decide_eq_true hlt2, hw'w, decide_eq_true hlocEq, Bool.true_and, Bool.not_true] at h1',
+                rw [decide_eq_true hlt2, hw'w, decide_eq_true hlocEq] at h1'
+                cases h1',
               fun k hk1 hk2 hkEv => by
                 have h2 := List.all_eq_true.mp hall2 k (List.mem_range.mpr hk2)
                 unfold consumesAt at h2
@@ -499,7 +505,8 @@ theorem updates_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Na
                 have h2' : !(decide (w < k) && decide (l = l)) = true := by
                   rw [hev2] at h2
                   exact h2
-                simp only [decide_eq_true hk1, Bool.true_and, decide_eq_true rfl, Bool.not_true] at h2',
+                rw [decide_eq_true hk1, decide_eq_true rfl] at h2'
+                cases h2',
               fun k hk1 hk2 hkEv => by
                 have h2 := List.all_eq_true.mp hall2 k (List.mem_range.mpr hk2)
                 unfold consumesAt at h2
@@ -508,7 +515,8 @@ theorem updates_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Na
                 have h2' : !(decide (w < k) && true) = true := by
                   rw [hev2] at h2
                   exact h2
-                simp only [decide_eq_true hk1, Bool.true_and, Bool.not_true] at h2'⟩)
+                rw [decide_eq_true hk1] at h2'
+                cases h2'⟩)
           | _ => cases hpred
       | _ => cases hdrain
 
