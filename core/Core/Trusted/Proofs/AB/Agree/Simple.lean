@@ -89,7 +89,7 @@ theorem agree_typed {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.em
       subst hs0
       exact hms.2.2.2.2.2.2 b n (by rw [empty_after_durRegion]; exact hdr)
     | _ => cases hstep
-  · intro i h e he
+  · intro i hd e he
     obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
     have hms := allSteps_at h hk
     generalize run[i] = r at hstep hms
@@ -100,7 +100,7 @@ theorem agree_typed {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.em
       rw [hcell] at hcell'
       cases hcell'
       obtain ⟨n, c', du, shp', hnlt, hev⟩ := cells_created_kind dom run i (Nat.le_of_lt hk) via.loc cell hcell
-      have hposw : ∀ off ty w, cell.layout off = some (ty, w) → 0 < w := by
+      have hposw : ∀ off ty w, off < cell.size → cell.layout off = some (ty, w) → 0 < w := by
         obtain ⟨hnl, hsn⟩ := reading_at hev
         have hmsn := allSteps_at h hnl
         revert hsn hmsn
@@ -109,11 +109,12 @@ theorem agree_typed {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.em
         cases rn with
         | alloc c0 b0 s0 l0 k0 p0 d0 ly0 e0 shp =>
           injection hsn with _ _ hs0 _ _ _ _ _ _ hly0 _
-          rw [hly0]
-          exact hmsn.2.2.2.2.2.1
+          rw [← hs0, ← hly0]
+          intro off ty w hoff hl
+          exact (hmsn.2.2.2.2.2.1 off ty w hoff hl).1
         | _ => cases hsn
       refine ⟨n, c', cell.size, cell.owner, cell.label, toCellKind cell.kind cell.exec, cell.purpose, du, cell.layout, shp', ?_, hnlt, hlo,
-        hly, hposw _ _ _ hly, hfit, fun hw => ?_⟩
+        hly, hposw _ _ _ (by omega) hly, hfit, fun hw => ?_⟩
       · show (readRun (State.empty dom dR) [] run)[n]? = _
         rw [hev]
         show some (Ev.alloc c' via.loc cell.size cell.gen cell.owner cell.label (toCellKind cell.kind cell.exec) cell.purpose du
@@ -144,7 +145,7 @@ theorem agree_typed {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.em
     rw [hcell] at hcell'
     cases hcell'
     obtain ⟨n, c', du, shp', hnlt, hev⟩ := cells_created_kind dom run i (Nat.le_of_lt hk) via.loc cell hcell
-    have hposw : ∀ off ty w, cell.layout off = some (ty, w) → 0 < w := by
+    have hposw : ∀ off ty w, off < cell.size → cell.layout off = some (ty, w) → 0 < w := by
       obtain ⟨hnl, hsn⟩ := reading_at hev
       have hmsn := allSteps_at h hnl
       revert hsn hmsn
@@ -153,11 +154,12 @@ theorem agree_typed {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.em
       cases rn with
       | alloc c0 b0 s0 l0 k0 p0 d0 ly0 e0 shp =>
         injection hsn with _ _ hs0 _ _ _ _ _ _ hly0 _
-        rw [hly0]
-        exact hmsn.2.2.2.2.2.1
+        rw [← hs0, ← hly0]
+        intro off ty w hoff hl
+        exact (hmsn.2.2.2.2.2.1 off ty w hoff hl).1
       | _ => cases hsn
     refine ⟨n, c', cell.size, cell.owner, cell.label, toCellKind cell.kind cell.exec, cell.purpose, du, cell.layout, shp', ?_, hnlt, hlo,
-      hly, hposw _ _ _ hly, hfit, fun hw => ?_⟩
+        hly, hposw _ _ _ (by omega) hly, hfit, fun hw => ?_⟩
     · show (readRun (State.empty dom dR) [] run)[n]? = _
       rw [hev]
       show some (Ev.alloc c' via.loc cell.size cell.gen cell.owner cell.label (toCellKind cell.kind cell.exec) cell.purpose du
@@ -173,7 +175,7 @@ theorem agree_typed {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.em
     writes only through a writable handle. -/
 theorem agree_spatial {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.empty dom dR) run) :
     Spatial (readX dom dR run) := by
-  refine ⟨⟨fun i hd e a d he => ?_, fun i h e he => ?_⟩,
+  refine ⟨⟨fun i hd e a d he => ?_, fun i hd e he => ?_⟩,
     fun i c a b dur fa fb he hx hhx => ?_⟩
   · obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
     have hms := allSteps_at h hk
