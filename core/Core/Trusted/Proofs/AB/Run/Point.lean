@@ -345,7 +345,7 @@ theorem emitCtx_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
       · obtain ⟨hel, heq⟩ := reading_at hev
         right
         cases hr : run[e] with
-        | preempt c1 c2 hs2 shp2 =>
+        | preempt c1 c2 shp2 =>
             rw [hr] at heq
             simp only [readStep] at heq
             simp only [Ev.preempt.injEq] at heq
