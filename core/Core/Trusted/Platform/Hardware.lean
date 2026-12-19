@@ -179,8 +179,9 @@ def Hw.CryptoOk (h : Hw) : Prop :=
     `Hw.persistAtomic8`) are catalogue rows a text selects, never premises of `PlatformOk`: without
     row 13 a device write is visible only at its drain, without row 21 a device may still write
     through the translation it cached before a revocation until a flush step empties that cache, and
-    without row 11 a crash may tear a word between its old and new durable contents. Beyond any predicate on `Hw` the platform also owes what the legs' header lists (the
-    host's behaviour, no undeclared bus master, no physical observation): timing-partition rows hold only
+    without row 11 a crash may tear a word between its old and new durable contents. Beyond any
+    predicate on `Hw` the platform also owes what the legs' header lists (the host's behaviour, no
+    undeclared bus master, no physical observation): timing-partition rows hold only
     where the memory controller, DRAM banks and interconnect are time-partitioned too (a timing flush only
     where shared timing state is partitioned or held still), a wrap reveals neither key (no field or clause
     of `CryptoOk` carries it), and cache lines are 64 bytes. The random source for the probabilistic legs is
