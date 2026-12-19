@@ -40,11 +40,15 @@ def canonicalHandoff (event : Nat → Option Ev) : Nat → Nat → Prop :=
       Option (Nat × Nat))),
       event i = some (.free c h d shp) ∧ a < i ∧
       (∃ (c' : Ctx) (o' l' : Nat) (k' : CellKind) (p' d' shp' : Nat) (ly' : (Nat → Option (Nat × Nat))),
-        event a = some (.alloc c' h.base sz h.gen o' l' k' p' d' ly' shp') ∧
+        (event a = some (.alloc c' h.base sz h.gen o' l' k' p' d' ly' shp') ∨
+          ∃ content, event a = some (.allocFresh c' h.base sz h.gen o' l' k' p' d' ly' shp' content)) ∧
         ∀ (a' : Nat) (c'' : Ctx) (sz'' o'' l'' : Nat) (k'' : CellKind) (p'' d'' shp'' : Nat)
           (ly'' : (Nat → Option (Nat × Nat))),
-          a < a' → a' < i → event a' ≠ some (.alloc c'' h.base sz'' h.gen o'' l'' k'' p'' d'' ly'' shp'')) ∧
-      ∃ shp2, event j = some (.alloc c2 b s g o l k p du ly shp2) ∧ b < h.base + sz ∧ h.base < b + s) ∨
+          a < a' → a' < i → event a' ≠ some (.alloc c'' h.base sz'' h.gen o'' l'' k'' p'' d'' ly'' shp'') ∧
+            ∀ content, event a' ≠ some (.allocFresh c'' h.base sz'' h.gen o'' l'' k'' p'' d'' ly'' shp'' content)) ∧
+      ∃ shp2, (event j = some (.alloc c2 b s g o l k p du ly shp2) ∨
+        ∃ content, event j = some (.allocFresh c2 b s g o l k p du ly shp2 content)) ∧
+        b < h.base + sz ∧ h.base < b + s) ∨
     (∃ c q m, event i = some (.ask c q) ∧ event j = some (.recv c m) ∧ m.qid = q) ∨
     (event i = some .crash ∧ ∃ e, event j = some e) ∨
     (∃ c c' l, event i = some (.lockWait c l) ∧ event j = some (.lockWait c' l)))

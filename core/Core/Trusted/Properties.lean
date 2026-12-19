@@ -87,6 +87,11 @@ def memorySafeAt (s : State) : Step → Prop
         (∀ cell, s.cells base = some cell → cell.state = .freed) ∧ (exec = true → kind = .data) ∧
         0 < size ∧ base + size ≤ 2 ^ 64 ∧ (∀ off ty w, layout off = some (ty, w) → 0 < w) ∧
         ∀ b n, s.durRegion = some (b, n) → base + size ≤ b ∨ b + n ≤ base ∨ (base = b ∧ size = n)
+  | .allocFresh _ base size _ kind _ _ layout exec _ _ =>
+      (∀ b cell, s.cells b = some cell → cell.state ≠ .freed → b + cell.size ≤ base ∨ base + size ≤ b) ∧
+        (∀ cell, s.cells base = some cell → cell.state = .freed) ∧ (exec = true → kind = .data) ∧
+        0 < size ∧ base + size ≤ 2 ^ 64 ∧ (∀ off ty w, layout off = some (ty, w) → 0 < w) ∧
+        ∀ b n, s.durRegion = some (b, n) → base + size ≤ b ∨ b + n ≤ base ∨ (base = b ∧ size = n)
   | .access c via ev .. =>
       Usable s c via ∧ ev.loc < 2 ^ 64 ∧ ∃ cell, s.cells via.loc = some cell ∧ via.loc ≤ ev.loc ∧ ev.loc < via.loc +
         cell.size ∧
@@ -122,6 +127,8 @@ def Step.isAccess : Step → Bool
     records the drained device write, where one waits). -/
 def Step.isEvent : Step → Bool
   | .access .. => true
+  | .allocFresh .. => true
+  | .resetDev .. => true
   | .devWrite .. => true
   | .drainDev .. => true
   | .clockJump .. => true
@@ -130,6 +137,7 @@ def Step.isEvent : Step → Bool
 /-- The extent `(base, size)` a step allocates, if it is an allocation. -/
 def Step.allocExtent : Step → Option (Loc × Nat)
   | .alloc _ base size .. => some (base, size)
+  | .allocFresh _ base size .. => some (base, size)
   | _ => none
 
 /-- The step may change what a read of the word `l` sees: a write of `l`, a fault of `l`, an allocation covering `l`, an
@@ -139,6 +147,7 @@ erasure of a cell starting at or below `l`
 def Step.blocksRead (l : Loc) : Step → Bool
   | .access _ _ ev _ _ => ev.kind.writes && decide (ev.loc = l)
   | .alloc _ base size .. => decide (base ≤ l) && decide (l < base + size)
+  | .allocFresh _ base size .. => decide (base ≤ l) && decide (l < base + size)
   | .erase _ via => decide (via.loc ≤ l)
   | .fault l' _ => decide (l' = l)
   | .drainDev l' => decide (l' = l)
@@ -458,6 +467,8 @@ allocation covering `l` that does not keep its
 def Step.writeConverges (s : State) (l : Loc) : Step → Prop
   | .access _ _ ev _ _ => ev.kind.writes = true ∧ ev.loc = l
   | .alloc c base size label kind _ _ _ exec _ => s.keeps c base size label kind exec = false ∧
+    base ≤ l ∧ l < base + size
+  | .allocFresh c base size label kind _ _ _ exec _ _ => s.keeps c base size label kind exec = false ∧
     base ≤ l ∧ l < base + size
   | .erase _ via => ∃ cell, s.cells via.loc = some cell ∧ via.loc ≤ l ∧ l < via.loc + cell.size
   | .fault l' _ => l' = l
