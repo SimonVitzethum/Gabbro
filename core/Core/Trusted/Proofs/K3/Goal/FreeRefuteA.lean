@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Proofs.K3.GuaranteesA
 public import Core.Trusted.Proofs.K3.HardwareChoice
+public import Core.Trusted.Proofs.Platform.Start
 
 @[expose] public section
 
@@ -60,6 +61,7 @@ theorem m0_freeStart_refuter :
   have hregA : ((u0.ctl 0).atJoin (M0.code p0)).reg 0 = 1 := (haj.2.1 0).trans rfl
   have hlabA : ((u0.ctl 0).atJoin (M0.code p0)).lab 0 = 1 <<< 64 := (haj.2.2.1 0).trans rfl
   have hctlLabA : ((u0.ctl 0).atJoin (M0.code p0)).ctlLab = 0 := by
+    show ((p0FreeCtl 0).atJoin (M0.code p0)).ctlLab = 0
     simp only [Ctl.ctlLab, haj.2.2.2.2.2.2, List.foldl_nil]
   have hinstr : (M0.code p0).instr (u0.ctl 0).pc = some (.send 0 0 0 0 false none) := by
     rw [hpc, p0_code_instr]
@@ -100,7 +102,7 @@ theorem m0_freeStart_refuter :
     fun hr0 => k3_aGuarantees p0 h m0_accepts_p0 hrows hf hc hr0, _, _,
     ReachesBy.cons _ hstep0 (ReachesBy.refl _), ?_⟩
   intro hg
-  have hflow := hg.1.noDownFlow 0 (M0.start p0) (.send 0 ⟨1, 1 <<< 64, 1⟩ 0 false none) (by
+  have hflow := hg.1.noDownFlow 0 (.send 0 ⟨1, 1 <<< 64, 1⟩ 0 false none) (by
     simp only [emitted, CEv.emit, Option.toList_some, List.flatMap_cons, List.flatMap_nil,
       List.append_nil, List.getElem?_cons_zero])
   have hpos : 0 < 1 <<< 64 := Nat.shiftLeft_pos (by omega) 64
