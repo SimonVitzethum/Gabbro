@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Proofs.K3.M1.PBig.Big.Index3
 public import Core.Trusted.Proofs.K3.M1.PBig.Big.Code
+public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.PcTarget
 public import Core.Trusted.Proofs.K3.M1.PBig.Big4.RunsA
 
 @[expose] public section
@@ -20,82 +21,6 @@ open Gabbro.Core.Goal
   program counter can reach `pBigBase + 143` and beyond: only by fallthrough
   from `pBigBase + 142` or from beyond.
 -/
-
-/-- Every jump or branch target in the body of `p_big` is at most
-    `pBigBase + 142`. -/
-theorem pBigS_target_le {s : Stmt} (hs : s ∈ pBigS) {t : Nat}
-    (ht : s = .jump t ∨ ∃ r, s = .branch r t) : t ≤ pBigBase + 142 := by
-  simp only [pBigS, pBigBranchSeg, pBigCryptoWrapSeg, pBigAllocFreeSeg, pBigAllocFailSeg,
-    pBigAccessSeg, pBigSwapSeg, pBigQuarantineSeg, pBigEraseSeg, pBigPersistSeg, pBigProtectSeg,
-    pBigRevokeSeg, pBigGrantSeg, pBigShareSeg, pBigCtEqSeg, pBigReleasedSeg, pBigHashSeg,
-    pBigMacSeg, pBigFenceSeg, pBigLockSeg, pBigMarkSeg, pBigAssertSeg, pBigSwitchSeg,
-    pBigAuthSeg, pBigTailSeg, allocPairBody, allocOpBody, List.mem_append, List.mem_cons,
-    List.not_mem_nil, or_false] at hs
-  repeat' (try rcases hs with rfl | hs)
-  all_goals
-    first
-      | cases hs
-      | (rcases ht with ht | ⟨r, ht⟩ <;> cases ht <;> omega)
-
-/-- The form at a body address whose elaboration is a jump: a jump form. -/
-theorem pBigS_of_jump_instr {M : CodeModel} (hM : M.elaborate = elaborateText)
-    {pc t : Nat} (hins : (M.code p_big).instr pc = some (.jump t)) :
-    ∃ s, s ∈ pBigS ∧ s = .jump t := by
-  obtain ⟨h1, h2⟩ := pBig_instr_range hM hins
-  obtain ⟨s0, hs0⟩ : ∃ s0, pBigS[pc - pBigBase]? = some s0 := by
-    have hne : pBigS[pc - pBigBase]? ≠ none := by
-      intro hh
-      rw [List.getElem?_eq_none_iff, pBigS_length] at hh
-      omega
-    obtain ⟨s0, hs0⟩ := Option.ne_none_iff_exists.mp hne
-    exact ⟨s0, hs0.symm⟩
-  have hi2 := pBig_instr_at hM hs0
-  rw [show pBigBase + (pc - pBigBase) = pc by omega] at hi2
-  rw [hi2] at hins
-  simp only [Option.some.injEq] at hins
-  have hs0mem : s0 ∈ pBigS := List.mem_of_getElem? hs0
-  cases s0 <;> simp only [elaborateStmt] at hins
-  all_goals
-    first
-      | exact absurd hins (by simp)
-      | (injection hins with hins; refine ⟨_, hs0mem, ?_⟩; rw [hins])
-
-/-- The form at a body address whose elaboration is a branch: a branch form. -/
-theorem pBigS_of_branch_instr {M : CodeModel} (hM : M.elaborate = elaborateText)
-    {pc r t : Nat} (hins : (M.code p_big).instr pc = some (.branch r t)) :
-    ∃ s, s ∈ pBigS ∧ ∃ r0, s = .branch r0 t := by
-  obtain ⟨h1, h2⟩ := pBig_instr_range hM hins
-  obtain ⟨s0, hs0⟩ : ∃ s0, pBigS[pc - pBigBase]? = some s0 := by
-    have hne : pBigS[pc - pBigBase]? ≠ none := by
-      intro hh
-      rw [List.getElem?_eq_none_iff, pBigS_length] at hh
-      omega
-    obtain ⟨s0, hs0⟩ := Option.ne_none_iff_exists.mp hne
-    exact ⟨s0, hs0.symm⟩
-  have hi2 := pBig_instr_at hM hs0
-  rw [show pBigBase + (pc - pBigBase) = pc by omega] at hi2
-  rw [hi2] at hins
-  simp only [Option.some.injEq] at hins
-  have hs0mem : s0 ∈ pBigS := List.mem_of_getElem? hs0
-  cases s0 <;> simp only [elaborateStmt, elaborateOperand] at hins
-  all_goals
-    first
-      | exact absurd hins (by simp)
-      | (injection hins with h1' h2'; refine ⟨_, hs0mem, _, ?_⟩; rw [h2'])
-
-/-- Every jump target of `p_big` is at most `pBigBase + 142`. -/
-theorem pBig_instr_jump_target_le {M : CodeModel} (hM : M.elaborate = elaborateText)
-    {pc t : Nat} (hins : (M.code p_big).instr pc = some (.jump t)) :
-    t ≤ pBigBase + 142 := by
-  obtain ⟨s, hs, rfl⟩ := pBigS_of_jump_instr hM hins
-  exact pBigS_target_le hs (Or.inl rfl)
-
-/-- Every branch target of `p_big` is at most `pBigBase + 142`. -/
-theorem pBig_instr_branch_target_le {M : CodeModel} (hM : M.elaborate = elaborateText)
-    {pc r t : Nat} (hins : (M.code p_big).instr pc = some (.branch r t)) :
-    t ≤ pBigBase + 142 := by
-  obtain ⟨s, hs, r0, rfl⟩ := pBigS_of_branch_instr hM hins
-  exact pBigS_target_le hs (Or.inr ⟨r0, rfl⟩)
 
 /-- The instruction at `pBigBase + 142` of `p_big` is the second domain switch. -/
 theorem pBig_instr_142 {M : CodeModel} (hM : M.elaborate = elaborateText) :
@@ -190,7 +115,7 @@ theorem pBig_succPc_ge_143 {M : CodeModel} (hM : M.elaborate = elaborateText) {h
     subst hc0
     rename_i iS rS lS
     have hsucc := exec_succPc hexec
-    change pBigBase + 143 ≤ lS.pc at hge
+    simp only [updAtSelf] at hge
     have hjoin : (((u.ctl 0).atJoin (M.code p_big))).pc = (u.ctl 0).pc :=
       (atJoin_fields).1
     rcases hsucc with h1 | h1 | ⟨t, hit, h1⟩ | ⟨r0, t, hit, h1⟩
@@ -212,7 +137,7 @@ theorem pBig_succPc_ge_143 {M : CodeModel} (hM : M.elaborate = elaborateText) {h
     · subst hc0
       change pBigBase + 143 ≤ (u.ctl 0).pc at hge
       omega
-    · change pBigBase + 143 ≤ (M.code p_big).entry 0 at hge
+    · simp only [afterOutside] at hge
       have hentry : (M.code p_big).entry 0 = pBigBase := pBig_entry hM 0
       omega
     · change pBigBase + 143 ≤ (u.ctl 0).pc at hge
