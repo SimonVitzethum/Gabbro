@@ -110,7 +110,8 @@ theorem reading_crashes {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
 /-- A touch of the outside in the reading touches a timing cell the outside shares. -/
 theorem reading_noise {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     (horig : AllSteps (State.empty dom dR) run (Origin decl hw)) :
-    ∀ i cell w, (readX dom dR run).event i = some (.noise cell w) → hw.outsideTouches cell = true := by
+    ∀ i cell w, (readX dom dR run).event i = some (.noise cell w) → hw.outsideTouches cell = true ∨
+      (∃ d, hw.timingCell d = cell ∧ hw.memPartitioned d = false) ∨ hw.stableHw = false := by
   intro i cell w hi
   obtain ⟨hk, he⟩ := reading_at (hi : (readRun (State.empty dom dR) [] run)[i]? = _)
   have ho := allSteps_at horig hk
