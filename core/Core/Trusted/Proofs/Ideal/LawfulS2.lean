@@ -448,6 +448,7 @@ theorem sstep_transport {img : SImage} {os : Os} {hw : SHw} {a b : SState} (h : 
       refine ⟨?_, hmem.symm, hdur.symm, hstart.symm, hquot.symm, hflush.symm, hmapped.symm,
         hoffer.symm, hhist.symm, hstopping.symm, hstale.symm⟩
       funext j
+      dsimp only []
       by_cases hj : j = k
       · subst hj
         rw [if_pos rfl, if_pos rfl]
@@ -460,6 +461,7 @@ theorem sstep_transport {img : SImage} {os : Os} {hw : SHw} {a b : SState} (h : 
       refine ⟨?_, hmem.symm, hdur.symm, hstart.symm, hquot.symm, hflush.symm, hmapped.symm,
         hoffer.symm, hhist.symm, hstopping.symm, hstale.symm⟩
       funext j
+      dsimp only []
       by_cases hj : j = k
       · subst hj
         rw [if_pos rfl, if_pos rfl]
