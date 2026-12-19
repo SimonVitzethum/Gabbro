@@ -83,13 +83,13 @@ theorem runNoLeak_sw : ∀ i j, Sw runNoLeak i j → i < j := by
       · cases heq2
       · cases heq2
   · exact h.1
-  · obtain ⟨_, _, _, _, _, _, _, _, _, _, hij, _⟩ := h
+  · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, hij, _⟩ := h
     exact hij
-  · obtain ⟨_, _, _, _, _, _, _, _, hij, _⟩ := h
+  · obtain ⟨_, _, _, _, _, _, _, _, _, hij, _⟩ := h
+    exact hij
+  · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ := h
     exact hij
   · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ := h
-    exact hij
-  · obtain ⟨_, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ := h
     exact hij
 theorem runNoLeak_wf : runNoLeak.WellFormed := by
   have w := ofList_wf
@@ -215,7 +215,7 @@ theorem runNoLeak_cryptohygiene : CryptoHygiene runNoLeak := by
     rcases runNoLeak_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runNoLeak_erasure : Erasure runNoLeak (fun _ => false) := by
-  refine ⟨fun i c d' hsw => ?_, fun i c d' hsw => ?_⟩
+  refine ⟨fun i c d' shp hsw => ?_, fun i c d' shp hsw => ?_⟩
   all_goals
     rcases runNoLeak_event i _ hsw with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 

@@ -207,7 +207,7 @@ theorem runDisjoint_cryptohygiene : CryptoHygiene runDisjoint := by
     rcases runDisjoint_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runDisjoint_erasure : Erasure runDisjoint (fun _ => false) := by
-  refine ⟨fun i c d' hsw => ?_, fun i c d' hsw => ?_⟩
+  refine ⟨fun i c d' shp hsw => ?_, fun i c d' shp hsw => ?_⟩
   all_goals
     rcases runDisjoint_event i _ hsw with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 

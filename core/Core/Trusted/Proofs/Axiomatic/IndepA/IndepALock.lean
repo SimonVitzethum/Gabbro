@@ -47,17 +47,17 @@ theorem runLockDiscipline_sw : ∀ i j, Sw runLockDiscipline i j → i < j := by
   · obtain ⟨c, c', d, e, _, hi, hj, _⟩ := h
     obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hi
     cases heq
-  · obtain ⟨c, c', hi, hj⟩ := h
+  · obtain ⟨c, c', _shp, hi, hj⟩ := h
     obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hi
     cases heq
   · exact h.1
-  · obtain ⟨_, _, _, _, _, _, _, _, _, _, hij, _⟩ := h
+  · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, hij, _⟩ := h
     exact hij
-  · obtain ⟨_, _, _, _, _, _, _, _, hij, _⟩ := h
+  · obtain ⟨_, _, _, _, _, _, _, _, _, hij, _⟩ := h
+    exact hij
+  · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ := h
     exact hij
   · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ := h
-    exact hij
-  · obtain ⟨_, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ := h
     exact hij
 theorem runLockDiscipline_wf : runLockDiscipline.WellFormed := by
   have w := ofList_wf [Ev.lockRelease 0 7] (fun _ => 0) runLockDiscipline_sw
@@ -129,21 +129,21 @@ theorem runLockDiscipline_current : Current runLockDiscipline := by
 
 theorem runLockDiscipline_noleak : NoLeak runLockDiscipline := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · intro i c h hev hholds
+  · intro i c h shp hev hholds
     obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hev
     cases heq
-  · intro i c l r hev
+  · intro i c l r shp hev
     refine ⟨fun a ha => ?_, fun w hw => ?_⟩
     · obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hev; cases heq
     · obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hev; cases heq
-  · intro i c d h hev hholds
+  · intro i c d h shp hev hholds
     obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hev
     cases heq
-  · intro i c d l r hev
+  · intro i c d l r shp hev
     refine ⟨fun a ha => ?_, fun w hw => ?_⟩
     · obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hev; cases heq
     · obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hev; cases heq
-  · intro i c₀ c hsx l r hev
+  · intro i c₀ c hsx l r shp hev
     refine ⟨fun a ha => ?_, fun w hw => ?_⟩
     · obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hev; cases heq
     · obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hev; cases heq
@@ -199,7 +199,7 @@ theorem runLockDiscipline_cryptohygiene : CryptoHygiene runLockDiscipline := by
     cases heq
 
 theorem runLockDiscipline_erasure : Erasure runLockDiscipline (fun _ => false) := by
-  refine ⟨fun i c d' hsw => ?_, fun i c d' hsw => ?_⟩
+  refine ⟨fun i c d' shp hsw => ?_, fun i c d' shp hsw => ?_⟩
   all_goals
     obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hsw
     cases heq
