@@ -70,7 +70,7 @@ theorem pSessC_declPrintable : ∀ d ∈ pSessCD, DeclPrintable d := by
   intro d hd
   simp only [pSessCD, m1RowDecls_eq, List.cons_append, List.nil_append, List.mem_cons,
     List.not_mem_nil, or_false] at hd
-  rcases hd with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> exact True.intro
+  (repeat' (rcases ‹_ ∨ _› with rfl | rfl)) <;> exact True.intro
 
 theorem pSessC_textOk : ∀ s ∈ pSessCS, StmtTextOk s :=
   outBody_textOk pSessCD.length
