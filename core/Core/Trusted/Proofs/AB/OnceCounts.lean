@@ -169,7 +169,7 @@ between the endpoints. -/
 theorem recvCount_step_other {dom : Ctx → Domain} {run : Run} {j c q : Nat} {s : State} {evs : List Ev}
     {r : Step}
     (hevj : (readX dom dR run).event j = some (readStep s evs r))
-    (hnotrecv : ∀ c' m, readStep s evs r ≠ .recv c' m)
+    (hnotrecv : ∀ c' (m : Msg), readStep s evs r ≠ .recv c' (toMessage m))
     (hiff : ∀ k, (readX dom dR run).CrashBetween k (j + 1) ↔ (readX dom dR run).CrashBetween k j) :
     (readX dom dR run).recvCount (j + 1) c q = (readX dom dR run).recvCount j c q := by
   classical
@@ -438,7 +438,8 @@ theorem counts_agree {dom : Ctx → Domain} {run : Run} (c : Ctx) (q : Nat) :
         constructor
         · have hstepA : (readX dom dR run).askCount (j + 1) c q =
               (readX dom dR run).askCount j c q :=
-            askCount_step_other hevj (fun c' q' heq => by simp only [readStep] at heq; cases heq)
+            askCount_step_other hevj
+              (fun c' q' heq => by cases r <;> simp only [readStep] at heq <;> cases heq)
               hCBiffAll
           have hstepA' : (((State.empty dom dR).after (run.take (j + 1))).askedBy).count (c, q) =
               (((State.empty dom dR).after (run.take j)).askedBy).count (c, q) := by
@@ -448,7 +449,8 @@ theorem counts_agree {dom : Ctx → Domain} {run : Run} (c : Ctx) (q : Nat) :
           rw [hstepA, ihA, hstepA']
         · have hstepR : (readX dom dR run).recvCount (j + 1) c q =
               (readX dom dR run).recvCount j c q :=
-            recvCount_step_other hevj (fun c' m heq => by simp only [readStep] at heq; cases heq)
+            recvCount_step_other hevj
+              (fun c' m heq => by cases r <;> simp only [readStep] at heq <;> cases heq)
               hCBiffAll
           have hstepR' : (((State.empty dom dR).after (run.take (j + 1))).received).countP
                 (fun p => p.1 == c && p.2.qid == q) =
