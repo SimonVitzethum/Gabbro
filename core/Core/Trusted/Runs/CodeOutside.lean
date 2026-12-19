@@ -87,7 +87,7 @@ def OutsideStep (decl : Decl) (hw : Hw) (conf : Ctx → Bool) (faults crashes : 
   | .crash => crashes = true ∨ hw.stableHw = false
   | .fault _ v => (faults = true ∨ hw.stableHw = false) ∧ v < 2 ^ 64
   | .writeBack _ => crashes = true ∨ hw.stableHw = false
-  | .resetDev d => decl.device d = true ∧ hw.noPartialReset = false
+  | .resetDev d => decl.device d = true ∧ hw.noPartialReset = false ∧ s.started d = true ∧ s.ended d = false
   | .alloc c base size label kind _ dur layout exec shape => decl.outside c = true ∧ dur = 0 ∧ shape = label ∧
       kind = .data ∧ 0 < size ∧
       exec = false ∧ label = decl.clearance c ∧

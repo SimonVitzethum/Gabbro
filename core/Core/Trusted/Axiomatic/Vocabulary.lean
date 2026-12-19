@@ -169,7 +169,6 @@ def Ev.ofHw : Ev → Bool
   | .writeBack .. => true
   | .drainDev .. => true
   | .clockJump .. => true
-  | .resetDev .. => true
   | _ => false
 
 /-- The context that acts in an event. -/

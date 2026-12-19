@@ -107,6 +107,7 @@ def _root_.Gabbro.Core.Ref.Step.isTime : Step → Bool
   | .touch .. => true
   | .spec .. => true
   | .noise .. => true
+  | .clockJump .. => true
   | _ => false
 
 /-- The context whose timing a step charges or changes, if it is one of the program's. -/
@@ -125,7 +126,9 @@ def Origin (decl : Decl) (hw : Hw) (s : State) (r : Step) : Prop :=
     ∀ l v, r ≠ .fault l v) ∨
   OutsideStep decl hw hw.confined hw.faults hw.crashes s r ∨
   (r.isTime = true ∧ (∀ c, r.timedBy = some c → s.started c = true ∧ decl.outside c = false) ∧
-    (∀ c, r.timedBy = some c → c ∉ s.forced) ∧ ∀ cell w, r = .noise cell w → hw.outsideTouches cell = true)
+    (∀ c, r.timedBy = some c → c ∉ s.forced) ∧ ∀ cell w, r = .noise cell w →
+      hw.outsideTouches cell = true ∨ (∃ d, hw.timingCell d = cell ∧ hw.memPartitioned d = false) ∨
+        hw.stableHw = false)
 
 theorem apply_started {s : State} {c : Ctx} (r : Step) (hr : r ≠ .crash) (h : s.started c = true) :
     (Step.apply s r).started c = true := by
@@ -239,6 +242,7 @@ theorem cstep_forcedEnded {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {e 
   | spec => exact h
   | noise => exact h
   | glitch => exact h
+  | clockJump => exact h
 
 /-- A code run reaches the reference state of the steps it emits, and each of them has its origin. -/
 theorem reaches_origin {code : Code} {decl : Decl} {hw : Hw} {u₀ u : CSys} {es : List (Option CEv)}
@@ -295,6 +299,9 @@ theorem reaches_origin {code : Code} {decl : Decl} {hw : Hw} {u₀ u : CSys} {es
     | @glitch c _ _ _ _ _ hout hs hend =>
       exact ⟨hu, (allSteps_cons _ _ _).mpr ⟨Or.inl ⟨c, hs, hend, hout, rfl, True.intro, fun _ _ h => by cases h⟩,
         hall⟩⟩
+    | @clockJump c d _ =>
+      exact ⟨hu, (allSteps_cons _ _ _).mpr ⟨Or.inr (Or.inr ⟨rfl, fun c' hc' => by cases hc',
+        fun c' hc' => by cases hc', fun cell w h => by cases h⟩), hall⟩⟩
 
 /-- A property every step keeps holds after every list of steps. -/
 theorem foldl_keeps {Q : State → Prop} (hQ : ∀ s r, Q s → Q (Step.apply s r)) (rest : Run) (t : State)
