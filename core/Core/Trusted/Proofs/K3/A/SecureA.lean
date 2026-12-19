@@ -121,21 +121,21 @@ theorem readOf_secretsZero_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults
   · intro i c b sz g o l k pu du ly shp hev hout _
     have h0 : (M0.decl p0).outside c = false := by
       show (Decl.ofText (M1.printTextOf p0D p0Stmts)).outside c = false
-      rw [M1.decl_outside_printTextOf p0_declPrintable p0Stmts_textOk (by decide)]
+      rw [M1.decl_outside_printTextOf p0_declPrintable p0Stmts_textOk p0_ne]
       rfl
     rw [h0] at hout
     cases hout
   · intro i c d hh a shp hev hout _ _
     have h0 : (M0.decl p0).outside c = false := by
       show (Decl.ofText (M1.printTextOf p0D p0Stmts)).outside c = false
-      rw [M1.decl_outside_printTextOf p0_declPrintable p0Stmts_textOk (by decide)]
+      rw [M1.decl_outside_printTextOf p0_declPrintable p0Stmts_textOk p0_ne]
       rfl
     rw [h0] at hout
     cases hout
   · intro i c d hh shp hev hout _
     have h0 : (M0.decl p0).outside c = false := by
       show (Decl.ofText (M1.printTextOf p0D p0Stmts)).outside c = false
-      rw [M1.decl_outside_printTextOf p0_declPrintable p0Stmts_textOk (by decide)]
+      rw [M1.decl_outside_printTextOf p0_declPrintable p0Stmts_textOk p0_ne]
       rfl
     rw [h0] at hout
     cases hout

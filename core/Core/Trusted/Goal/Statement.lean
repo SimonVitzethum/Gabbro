@@ -82,7 +82,8 @@ def GabbroGoal (M : CodeModel) : Prop :=
     ProbNoninterferent (M.code p) (M.decl p) h (M.init p) ℓ (M.lowObs p h ℓ) ∧
     ProbNoninterferentB (M.execsB p h) (M.decl p) (M.initDom p) ℓ (M.lowObsB p h ℓ)) ∧
   (∀ p h, M.accepts p → M.rowsHold p h → IdealRun.RefinesIdeal (impl M p h) (M.init p) ∧
-    IdealRun.RefinesIdeal (implB (M.code p) (fun x => ∃ w, M.execsB p { h with isolated := fun _ => false, wall := w } x)
+    IdealRun.RefinesIdeal (implB (M.code p) (fun x => ∃ w, M.execsB p
+      { h with isolated := fun _ => false, wall := w } x)
       (M.decl p).outside (durableOfText p)) [] ∧
     (∀ os hw, M.hwOkS p hw → S.OsOk (M.scontract p) os → (S.implS (M.simage p) os hw).Lawful)) ∧
   -- Fairness is row 19: the progress and shares legs name `h.fair`, and a text that wants them selects
@@ -91,8 +92,8 @@ def GabbroGoal (M : CodeModel) : Prop :=
     IsInfRun (M.code p) (M.decl p) h (M.init p) state label → FairRun (M.code p) (M.decl p) h state label →
     M.Progresses p state label) ∧
   (∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false → M.Continues p h) ∧
-  (∀ p h, M.accepts p → M.rowsHold p h → h.fair = true → h.cpuFaults = false → ProgressesB (M.execsB p h) (M.code p) h (fun c => (M.decl
-    p).outside c || deviceCtx p c)
+  (∀ p h, M.accepts p → M.rowsHold p h → h.fair = true → h.cpuFaults = false → ProgressesB (M.execsB p h)
+    (M.code p) h (fun c => (M.decl p).outside c || deviceCtx p c)
     (deviceCtx p)) ∧
   (∀ p h, M.accepts p → M.rowsHold p h → Code.ScOnly (M.code p) → Code.ClockFree (M.code p) →
     ∀ x, M.execsB p h x → (x.NoOutsideWrites (M.decl p).outside ∨ h.mca = true) →

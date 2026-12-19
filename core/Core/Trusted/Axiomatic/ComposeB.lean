@@ -15,8 +15,9 @@ public import Core.Trusted.Runs.Compose
   sends of one program over one wire arrive in the order sent, each exactly as sent and at most once
   (no duplicates), and every
   answer on a question a link feeds to its very context is such an arrival, so a link is authentic there
-  while every other message of the outside stays free. Each end of a link sees the link as its sends on it and the arrivals over it, in the order of
-  its own events, in stretches that begin only when both ends have crashed since the stretch before: a send
+  while every other message of the outside stays free. Each end of a link sees the link as its sends on it
+  and the arrivals over it, in the order of its own events, in stretches that begin only when both ends
+  have crashed since the stretch before: a send
   that has not arrived ends its stretch, steps after a crash of one end alone are no stretch's steps (the
     surviving end cannot see the crash), and the first step (send or arrival) after crashes of both ends
     begins a new one; for `k`'s own send the peer crash that counts is its last crash before the send's
