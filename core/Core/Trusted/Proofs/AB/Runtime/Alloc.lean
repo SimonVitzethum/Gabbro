@@ -378,8 +378,8 @@ theorem disjoint_lt {s₀ : State} {run : Run} (dom : Ctx → Nat) (hms : Memory
       rw [List.getElem?_eq_getElem hfl] at hfr
       rw [Option.some.inj hfr]
       rfl
-    exact Or.inr ⟨f, hevf, hb_to_crash hf1 (by rcases hea' with h | ⟨cv, h⟩ <;> simp only [h]) hevf,
-      hb_from_crash hf2 hevf (by rcases heb' with h | ⟨cv, h⟩ <;> simp only [h])⟩
+    exact Or.inr ⟨f, hevf, hb_to_crash hf1 (by rcases hea' with h | ⟨cv, h⟩ <;> simp only [h, Option.isSome_some]) hevf,
+      hb_from_crash hf2 hevf (by rcases heb' with h | ⟨cv, h⟩ <;> simp only [h, Option.isSome_some])⟩
   · exfalso
     rcases hdisj b1 cell hc hstate with h | h
     · rw [hsz] at h
@@ -407,13 +407,19 @@ theorem disjoint_lt {s₀ : State} {run : Run} (dom : Ctx → Nat) (hms : Memory
       · have heq'' : (Execution.ofList (readRun s₀ [] run) dom dR).event a' =
             some (.alloc c'' via.loc sz'' via.gen o'' l'' k'' p'' d'' ly'' shp'') := heq'
         rw [hloc, hgen] at heq''
-        exact reading_freshGenG s₀ run dom a a' _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (by omega) hea'
-          (Or.inl heq'')
+        rcases hea' with h | ⟨cv, h⟩
+        · exact reading_freshGenG s₀ run dom a a' ca c'' b1 b1 s1 sz'' g1 g1 o1 o'' l1 l'' k1 k'' p1 p''
+            da d'' ya ly'' qa shp'' (fun _ => 0) content (by omega) (Or.inl h) (Or.inl heq'')
+        · exact reading_freshGenG s₀ run dom a a' ca c'' b1 b1 s1 sz'' g1 g1 o1 o'' l1 l'' k1 k'' p1 p''
+            da d'' ya ly'' qa shp'' cv content (by omega) (Or.inr h) (Or.inl heq'')
       · have heq'' : (Execution.ofList (readRun s₀ [] run) dom dR).event a' =
             some (.allocFresh c'' via.loc sz'' via.gen o'' l'' k'' p'' d'' ly'' shp'' content) := heq'
         rw [hloc, hgen] at heq''
-        exact reading_freshGenG s₀ run dom a a' _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (by omega) hea'
-          (Or.inr ⟨content, heq''⟩)
+        rcases hea' with h | ⟨cv, h⟩
+        · exact reading_freshGenG s₀ run dom a a' ca c'' b1 b1 s1 sz'' g1 g1 o1 o'' l1 l'' k1 k'' p1 p''
+            da d'' ya ly'' qa shp'' (fun _ => 0) content (by omega) (Or.inl h) (Or.inr heq'')
+        · exact reading_freshGenG s₀ run dom a a' ca c'' b1 b1 s1 sz'' g1 g1 o1 o'' l1 l'' k1 k'' p1 p''
+            da d'' ya ly'' qa shp'' cv content (by omega) (Or.inr h) (Or.inr heq'')
     · rcases heb' with h | ⟨cv, h⟩
       · exact Or.inl h
       · exact Or.inr ⟨cv, h⟩
