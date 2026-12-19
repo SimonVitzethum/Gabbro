@@ -275,7 +275,7 @@ theorem mca305 {outside : Ctx → Bool} : x305.MultiCopyAtomic outside := by
     domain switch occurs, and its starting domain is `0`. -/
 theorem domainAt305 (i : Nat) : x305.DomainAt 0 i 0 := by
   refine Or.inr ⟨?_, Or.inr ⟨?_, rfl⟩⟩
-  · intro s d' _ hsw
+  · intro s d' _ _ hsw
     exact (no305_switch hsw).elim
   · intro s c0 d' hsp
     exact (no305_spawn hsp).elim
