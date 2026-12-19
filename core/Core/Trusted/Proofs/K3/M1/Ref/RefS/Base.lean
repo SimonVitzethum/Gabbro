@@ -22,16 +22,25 @@ open Gabbro.Core.S
   gadgets use are proved over an arbitrary state/thread.
 -/
 
-/-- The refuter text with header `ds`: one sending line, no jump. -/
-def rText (ds : List DeclLine) : String := printTextOf ds [p0Send]
+/-- The stop form is fit for a printed line. -/
+theorem stmtTextOk_stop : StmtTextOk .stop := by
+  refine ⟨True.intro, ?_⟩
+  intro w hw
+  simp only [printStmt, List.mem_cons, List.not_mem_nil, or_false] at hw
+  rcases hw with rfl
+  exact wordOk_stop_word
 
-theorem rText_textOk : ∀ s ∈ [p0Send], StmtTextOk s := by
+/-- The refuter text with header `ds`: one sending line and a stop, no jump. -/
+def rText (ds : List DeclLine) : String := printTextOf ds [p0Send, .stop]
+
+theorem rText_textOk : ∀ s ∈ [p0Send, .stop], StmtTextOk s := by
   intro s hs
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hs
-  rcases hs with rfl
-  exact stmtTextOk_p0Send
+  simp only [List.mem_cons, List.mem_singleton] at hs
+  rcases hs with rfl | rfl
+  · exact stmtTextOk_p0Send
+  · exact stmtTextOk_stop
 
-theorem rText_ne (ds : List DeclLine) : ds.length + [p0Send].length ≠ 0 := by
+theorem rText_ne (ds : List DeclLine) : ds.length + [p0Send, .stop].length ≠ 0 := by
   simp only [List.length_cons, List.length_nil]
   omega
 
@@ -40,7 +49,7 @@ theorem rText_strip (ds : List DeclLine) :
   apply stripText?_zero_isSome
   have hlist : (rText ds).toList =
       joinLines ((ds.map fun d => joinWords (printDeclWords d)) ++
-        ([p0Send].map fun s => joinWords (printStmt s))) :=
+        ([p0Send, .stop].map fun s => joinWords (printStmt s))) :=
     String.toList_ofList
   rw [hlist]
   exact no_bad_chars_joinLines_printTextOf rText_textOk
@@ -57,24 +66,27 @@ theorem rText_headerLen (ds : List DeclLine) : headerLen (rText ds) = ds.length 
   headerLen_printTextOf rText_textOk (rText_ne ds)
 
 theorem rText_lineForms {ds : List DeclLine} :
-    lineForms (rText ds) = (ds.map fun _ => LineForm.bad) ++ [LineForm.atom p0Send] :=
+    lineForms (rText ds) = (ds.map fun _ => LineForm.bad) ++ [LineForm.atom p0Send, LineForm.atom .stop] :=
   lineForms_printTextOf rText_textOk (rText_ne ds)
 
 /-- The last well-formedness conjunct for a refuter text: after the header, only the
-    sending line remains, and it is no declaration line. -/
+    sending and stop lines remain, and neither is a declaration line. -/
 theorem rText_finalLine (ds : List DeclLine) :
     ∀ line ∈ (splitChars (· == '\n') (stripText 0 (rText ds).toList)).dropWhile headerLine,
       declareLine line = false ∨ isAssignHead line = true := by
   intro line hl
   change line ∈ (splitChars (· == '\n')
-    (stripText 0 (printTextOf ds [p0Send]).toList)).dropWhile headerLine at hl
+    (stripText 0 (printTextOf ds [p0Send, .stop]).toList)).dropWhile headerLine at hl
   rw [splitLines_printTextOf rText_textOk (rText_ne ds),
     dropWhile_printTextOf_lines rText_textOk] at hl
   simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hl
-  subst hl
-  refine Or.inl ?_
-  simp only [declareLine, wordsOf_printStmt stmtTextOk_p0Send, p0Send, printStmt]
-  rfl
+  rcases hl with rfl | rfl
+  · refine Or.inl ?_
+    simp only [declareLine, wordsOf_printStmt stmtTextOk_p0Send, p0Send, printStmt]
+    rfl
+  · refine Or.inl ?_
+    simp only [declareLine, wordsOf_printStmt stmtTextOk_stop, printStmt]
+    rfl
 
 /-- A refuter text is well formed when its declarations are and it declares no entry. -/
 theorem rText_wellFormed {ds : List DeclLine} (hds : ∀ d ∈ ds, DeclPrintable d)
@@ -85,25 +97,57 @@ theorem rText_wellFormed {ds : List DeclLine} (hds : ∀ d ∈ ds, DeclPrintable
     rw [rText_lineForms] at hi
     by_cases hlt : i < ds.length
     · exact Or.inl (by rw [rText_headerLen]; exact hlt)
-    · have hlen : i < ds.length + 1 := by
+    · have hlen : i < ds.length + 2 := by
         have h1 := (List.getElem?_eq_some_iff.mp hi).1
         simp only [List.length_append, List.length_map, List.length_cons, List.length_nil] at h1
         omega
-      have hi' : i = ds.length := by omega
-      subst hi'
-      have hf : f = LineForm.atom p0Send := by
-        have happ : ((ds.map fun _ => LineForm.bad) ++ [LineForm.atom p0Send])[ds.length]? =
-            some (LineForm.atom p0Send) := by
-          rw [List.getElem?_append_right (by rw [List.length_map]),
-            List.length_map]
-          simp only [Nat.sub_self, List.getElem?_cons_zero]
-        rw [happ] at hi
-        simp only [Option.some.injEq] at hi
-        exact hi.symm
-      subst hf
-      refine Or.inr ?_
-      show lineReads (rText ds) _ _ ds.length (LineForm.atom p0Send) = true
-      rfl
+      have hsizes : ∀ n ∈ ((lineForms (rText ds)).map
+          (LineForm.size (namedRegs (rText ds)) (tempBase (rText ds)))), n = 1 := by
+        intro n hn
+        rw [rText_lineForms] at hn
+        simp only [List.mem_map, List.mem_append, List.mem_cons, List.mem_singleton,
+          LineForm.size] at hn
+        rcases hn with ⟨_, _, rfl⟩ | ⟨_, (rfl | rfl), rfl⟩ <;> rfl
+      have hplaced1 : ((placed (rText ds))[ds.length + 1]?.bind Prod.fst).isSome = true := by
+        have hinstr := elaborateText_printTextOf_instr (ds := ds) (ss := [p0Send, .stop])
+          rText_textOk (rText_ne ds) (i := 1) (s := .stop) rfl
+        simp only [elaborateText] at hinstr
+        simp only [hinstr, Option.isSome_some]
+      rcases (show i = ds.length ∨ i = ds.length + 1 by omega) with hi' | hi'
+      · subst hi'
+        have hf : f = LineForm.atom p0Send := by
+          have happ : ((ds.map fun _ => LineForm.bad) ++
+              [LineForm.atom p0Send, LineForm.atom .stop])[ds.length]? =
+              some (LineForm.atom p0Send) := by
+            rw [List.getElem?_append_right (by rw [List.length_map]),
+              List.length_map]
+            simp only [Nat.sub_self, List.getElem?_cons_zero]
+          rw [happ] at hi
+          simp only [Option.some.injEq] at hi
+          exact hi.symm
+        subst hf
+        refine Or.inr ?_
+        show lineReads (rText ds) _ _ ds.length (LineForm.atom p0Send) = true
+        simp only [lineReads, lineFragment, fragSuccsOkFrom, addrIn_ones hsizes,
+          elaborate_p0Send, Instr.succs, List.all_cons, List.all_nil, Bool.and_true]
+        exact hplaced1
+      · subst hi'
+        have hf : f = LineForm.atom .stop := by
+          have happ : ((ds.map fun _ => LineForm.bad) ++
+              [LineForm.atom p0Send, LineForm.atom .stop])[ds.length + 1]? =
+              some (LineForm.atom .stop) := by
+            rw [List.getElem?_append_right (by rw [List.length_map]),
+              List.length_map]
+            simp only [Nat.add_sub_cancel_left, List.getElem?_cons_succ,
+              List.getElem?_cons_zero]
+          rw [happ] at hi
+          simp only [Option.some.injEq] at hi
+          exact hi.symm
+        subst hf
+        refine Or.inr ?_
+        show lineReads (rText ds) _ _ (ds.length + 1) (LineForm.atom .stop) = true
+        simp only [lineReads, lineFragment, fragSuccsOkFrom, elaborateStmt, Instr.succs,
+          List.all_nil]
   · intro c l hl
     rw [hentry] at hl
     cases hl
@@ -118,7 +162,7 @@ theorem filterMap_nil_of_forall_none {α β : Type} {f : α → Option β} {ds :
 
 theorem rText_entries {ds : List DeclLine} (hds : ∀ d ∈ ds, DeclPrintable d)
     (h : ∀ d ∈ ds, ∀ c l, d ≠ DeclLine.entry c l) : entriesOfText (rText ds) = [] := by
-  show entriesOfText (printTextOf ds [p0Send]) = []
+  show entriesOfText (printTextOf ds [p0Send, .stop]) = []
   rw [entriesOfText_printTextOf hds rText_textOk (rText_ne ds)]
   exact filterMap_nil_of_forall_none (fun d hd => by
     cases d with
@@ -196,8 +240,8 @@ theorem no_entry_append_switch {ds : List DeclLine}
 /-- Appending a switch tag does not change the selected rows of a refuter text. -/
 theorem rowsOfText_append_switch {ds : List DeclLine} (hds : ∀ d ∈ ds, DeclPrintable d)
     (n : Nat) : rowsOfText (rText (ds ++ [DeclLine.switch n n])) = rowsOfText (rText ds) := by
-  show rowsOfText (printTextOf (ds ++ [DeclLine.switch n n]) [p0Send]) =
-    rowsOfText (printTextOf ds [p0Send])
+  show rowsOfText (printTextOf (ds ++ [DeclLine.switch n n]) [p0Send, .stop]) =
+    rowsOfText (printTextOf ds [p0Send, .stop])
   rw [rowsOfText_printTextOf (printable_append_switch hds n) rText_textOk (rText_ne _),
     rowsOfText_printTextOf hds rText_textOk (rText_ne _), List.filterMap_append]
   simp only [List.filterMap_cons, List.filterMap_nil, List.append_nil]
@@ -207,8 +251,8 @@ theorem decl_faults_append_switch {ds : List DeclLine} (hds : ∀ d ∈ ds, Decl
     (n : Nat) :
     (Decl.ofText (rText (ds ++ [DeclLine.switch n n]))).faults =
       (Decl.ofText (rText ds)).faults := by
-  show (Decl.ofText (printTextOf (ds ++ [DeclLine.switch n n]) [p0Send])).faults =
-    (Decl.ofText (printTextOf ds [p0Send])).faults
+  show (Decl.ofText (printTextOf (ds ++ [DeclLine.switch n n]) [p0Send, .stop])).faults =
+    (Decl.ofText (printTextOf ds [p0Send, .stop])).faults
   rw [decl_faults_printTextOf (printable_append_switch hds n) rText_textOk (rText_ne _),
     decl_faults_printTextOf hds rText_textOk (rText_ne _), List.foldl_append]
   simp only [List.foldl_cons, List.foldl_nil]
@@ -217,8 +261,8 @@ theorem decl_faults_append_switch {ds : List DeclLine} (hds : ∀ d ∈ ds, Decl
 theorem labelOfText_append_switch {ds : List DeclLine} (hds : ∀ d ∈ ds, DeclPrintable d)
     (n q : Nat) :
     labelOfText (rText (ds ++ [DeclLine.switch n n])) q = labelOfText (rText ds) q := by
-  show labelOfText (printTextOf (ds ++ [DeclLine.switch n n]) [p0Send]) q =
-    labelOfText (printTextOf ds [p0Send]) q
+  show labelOfText (printTextOf (ds ++ [DeclLine.switch n n]) [p0Send, .stop]) q =
+    labelOfText (printTextOf ds [p0Send, .stop]) q
   rw [labelOfText_printTextOf (printable_append_switch hds n) rText_textOk (rText_ne _) q,
     labelOfText_printTextOf hds rText_textOk (rText_ne _) q, List.foldl_append]
   simp only [List.foldl_cons, List.foldl_nil]
@@ -228,34 +272,42 @@ theorem elaborate_p0Send (names : List (List Char)) :
     elaborateStmt names p0Send = .send 0 0 0 0 false none := by
   simp only [p0Send, elaborateStmt, elaborateOperand, Option.map_none]
 
-/-- The instruction of a refuter text at each address: the send at its body line, none
-    elsewhere. -/
+/-- The instruction of a refuter text at each address: the send at its body line, the stop
+    after it, none elsewhere. -/
 theorem rText_elaborate_instr {ds : List DeclLine} (a : Nat) :
     (elaborateText (rText ds)).instr a =
-      if a = ds.length then some (.send 0 0 0 0 false none) else none := by
-  show (elaborateText (printTextOf ds [p0Send])).instr a =
-    if a = ds.length then some (.send 0 0 0 0 false none) else none
+      if a = ds.length then some (.send 0 0 0 0 false none)
+      else if a = ds.length + 1 then some .stop else none := by
+  show (elaborateText (printTextOf ds [p0Send, .stop])).instr a =
+    if a = ds.length then some (.send 0 0 0 0 false none)
+    else if a = ds.length + 1 then some .stop else none
   by_cases ha : a = ds.length
   · subst ha
-    have h := elaborateText_printTextOf_instr (ds := ds) (ss := [p0Send]) rText_textOk
+    have h := elaborateText_printTextOf_instr (ds := ds) (ss := [p0Send, .stop]) rText_textOk
       (rText_ne ds) (i := 0) (s := p0Send) rfl
     simp only [Nat.add_zero] at h
     rw [h]
     simp only [elaborate_p0Send, ↓reduceIte]
-  · rw [if_neg ha]
-    by_cases hlt : a < ds.length
-    · exact elaborateText_printTextOf_instr_header rText_textOk (rText_ne ds) hlt
-    · have ha' : ds.length + 1 ≤ a := by omega
-      have hnone : (placed (printTextOf ds [p0Send]))[a]? = none := by
-        rw [placed_printTextOf rText_textOk (rText_ne ds), List.getElem?_eq_none_iff]
-        simp only [List.length_map, List.length_range, List.length_cons, List.length_nil]
-        omega
-      simp only [elaborateText, hnone, Option.bind_none]
+  · by_cases ha2 : a = ds.length + 1
+    · subst ha2
+      have h := elaborateText_printTextOf_instr (ds := ds) (ss := [p0Send, .stop]) rText_textOk
+        (rText_ne ds) (i := 1) (s := .stop) rfl
+      rw [if_neg ha, if_pos rfl, h]
+      simp only [elaborateStmt]
+    · rw [if_neg ha, if_neg ha2]
+      by_cases hlt : a < ds.length
+      · exact elaborateText_printTextOf_instr_header rText_textOk (rText_ne ds) hlt
+      · have ha' : ds.length + 2 ≤ a := by omega
+        have hnone : (placed (printTextOf ds [p0Send, .stop]))[a]? = none := by
+          rw [placed_printTextOf rText_textOk (rText_ne ds), List.getElem?_eq_none_iff]
+          simp only [List.length_map, List.length_range, List.length_cons, List.length_nil]
+          omega
+        simp only [elaborateText, hnone, Option.bind_none]
 
 theorem rText_devices {ds : List DeclLine} (hds : ∀ d ∈ ds, DeclPrintable d)
     (h : ∀ d ∈ ds, ∀ dv c ps, d ≠ DeclLine.device dv c ps) :
     devicesOfText (rText ds) = [] := by
-  show devicesOfText (printTextOf ds [p0Send]) = []
+  show devicesOfText (printTextOf ds [p0Send, .stop]) = []
   rw [devicesOfText_printTextOf hds rText_textOk (rText_ne ds)]
   exact congrArg (fun l : List (Gabbro.Core.LibAB.Device × Ctx ×
       Gabbro.Core.LibAB.DeviceParams) => l.foldl
@@ -272,7 +324,8 @@ theorem rText_code_instr {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateT
     {ds : List DeclLine} (hds : ∀ d ∈ ds, DeclPrintable d)
     (hdev : ∀ d ∈ ds, ∀ dv c ps, d ≠ DeclLine.device dv c ps) (a : Nat) :
     (M.code (rText ds)).instr a =
-      if a = ds.length then some (.send 0 0 0 0 false none) else none := by
+      if a = ds.length then some (.send 0 0 0 0 false none)
+      else if a = ds.length + 1 then some .stop else none := by
   have hdev' : devicesOfText (rText ds) = [] := rText_devices hds hdev
   simp only [CodeModel.code, hE, hdev', Gabbro.Core.LibAB.withDevices]
   exact rText_elaborate_instr a
@@ -292,7 +345,7 @@ theorem rText_osOfText {ds : List DeclLine} (hds : ∀ d ∈ ds, DeclPrintable d
       | _ =>
         simp only [List.foldl_cons]
         exact ih (fun x hx => hh x (List.mem_cons_of_mem _ hx))
-  show osOfText (printTextOf ds [p0Send]) = 0
+  show osOfText (printTextOf ds [p0Send, .stop]) = 0
   rw [osOfText_printTextOf hds rText_textOk (rText_ne ds)]
   exact key ds h
 

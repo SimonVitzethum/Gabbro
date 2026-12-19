@@ -20,7 +20,7 @@ open Gabbro.Core.Goal.M1.RefAB
 
 /-- The body of the provenance refuter: store through register `1`,
     citing register `1`. -/
-def rB10S : List Stmt := [.store (.num 1) (.num 1) (.num 1) .sc 0 1 (some (.num 1))]
+def rB10S : List Stmt := [.store (.num 1) (.num 1) (.num 1) .sc 0 1 (some (.num 1)), .stop]
 
 /-- The provenance refuter text. -/
 def rB10 : String := printTextOf [] rB10S

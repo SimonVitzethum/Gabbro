@@ -20,7 +20,7 @@ open Gabbro.Core.Goal.M1.RefAB
 -/
 
 /-- The body of the confinement refuter: grant the empty handle to `0`. -/
-def rB3S : List Stmt := [.grant (.num 0) (.num 0) none]
+def rB3S : List Stmt := [.grant (.num 0) (.num 0) none, .stop]
 
 /-- The confinement refuter text. -/
 def rB3 : String := printTextOf [] rB3S
@@ -120,7 +120,7 @@ theorem k3m1_nv230_j7 {M : CodeModel} (hE : M.elaborate = elaborateText)
   exact not_holds_three_zero ((h7 0 0 0 noHandle none (1 <<< 64) rfl).1)
 
 /-- The body of the typed refuter: erase the empty handle. -/
-def rB4S : List Stmt := [.erase (.num 0)]
+def rB4S : List Stmt := [.erase (.num 0), .stop]
 
 /-- The typed refuter text. -/
 def rB4 : String := printTextOf [] rB4S

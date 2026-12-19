@@ -22,7 +22,7 @@ open Gabbro.Core.Goal.M1.RefNamed
 def r11D : List DeclLine := [.budget 0 1]
 
 /-- Its body: three `const` instructions. -/
-def r11S : List Stmt := [.const (.num 0) 0, .const (.num 0) 0, .const (.num 0) 0]
+def r11S : List Stmt := [.const (.num 0) 0, .const (.num 0) 0, .const (.num 0) 0, .stop]
 
 /-- The budget refuter text. -/
 def r11 : String := printTextOf r11D r11S

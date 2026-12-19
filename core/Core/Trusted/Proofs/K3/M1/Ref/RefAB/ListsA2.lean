@@ -17,7 +17,7 @@ open Gabbro.Core.Axiomatic
 -/
 
 /-- The body of the lock refuter: release lock `0`, which nobody holds. -/
-def r7S : List Stmt := [.unlock 0]
+def r7S : List Stmt := [.unlock 0, .stop]
 
 /-- The lock refuter text. -/
 def r7 : String := printTextOf [] r7S
@@ -85,7 +85,7 @@ theorem k3m1_nv228_j7 {M : CodeModel} (hE : M.elaborate = elaborateText)
 
 /-- The body of the crypto refuter: `crypto` through handle register `0`, initially
     the empty handle. -/
-def r4S : List Stmt := [.crypto (.num 0) none 0 none]
+def r4S : List Stmt := [.crypto (.num 0) none 0 none, .stop]
 
 /-- The crypto refuter text. -/
 def r4 : String := printTextOf [] r4S
@@ -177,7 +177,7 @@ theorem k3m1_nv228_j4 {M : CodeModel} (hE : M.elaborate = elaborateText)
   cases hcell
 
 /-- The body of the spawn refuter: spawn context `0`, which already runs. -/
-def r6S : List Stmt := [.spawn (.num 0) 0]
+def r6S : List Stmt := [.spawn (.num 0) 0, .stop]
 
 /-- The spawn refuter text. -/
 def r6 : String := printTextOf [] r6S

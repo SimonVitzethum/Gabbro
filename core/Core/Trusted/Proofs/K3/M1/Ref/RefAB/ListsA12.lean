@@ -22,7 +22,7 @@ open Gabbro.Core.Goal.M1.RefNamed
 def r28D : List DeclLine := [.protocol 0 [(0, 0, 1)]]
 
 /-- Its body: question `1` in register `0`, then send on channel `0`. -/
-def r28S : List Stmt := [.const (.num 0) 1, .send (.num 0) (.num 1) 0 0 false none]
+def r28S : List Stmt := [.const (.num 0) 1, .send (.num 0) (.num 1) 0 0 false none, .stop]
 
 /-- The protocol refuter text. -/
 def r28 : String := printTextOf r28D r28S
@@ -238,7 +238,7 @@ theorem k3m1_nv228_j28 {M : CodeModel} (hE : M.elaborate = elaborateText)
 def r29D : List DeclLine := [.sends 0 [1], .asks 0 [0]]
 
 /-- Its body: one send on channel `0`. -/
-def r29S : List Stmt := [.send (.num 0) (.num 0) 0 0 false none]
+def r29S : List Stmt := [.send (.num 0) (.num 0) 0 0 false none, .stop]
 
 /-- The reach refuter text. -/
 def r29 : String := printTextOf r29D r29S

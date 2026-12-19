@@ -19,7 +19,7 @@ open Gabbro.Core.Axiomatic
 -/
 
 /-- The body of the clause refuter: assert register `0`, initially `0`. -/
-def r15S : List Stmt := [.assert (.num 0)]
+def r15S : List Stmt := [.assert (.num 0), .stop]
 
 /-- The clause refuter text. -/
 def r15 : String := printTextOf [] r15S
@@ -91,7 +91,7 @@ theorem k3m1_nv228_j15 {M : CodeModel} (hE : M.elaborate = elaborateText)
   exact Bool.noConfusion h0
 
 /-- The body of the flow refuter: one send at label `1` on channel `0`. -/
-def r3S : List Stmt := [.send (.num 0) (.num 0) 1 0 false none]
+def r3S : List Stmt := [.send (.num 0) (.num 0) 1 0 false none, .stop]
 
 /-- The downward-flow refuter text. -/
 def r3 : String := printTextOf [] r3S
@@ -168,7 +168,7 @@ theorem k3m1_nv228_j3 {M : CodeModel} (hE : M.elaborate = elaborateText)
   exact (by decide : ¬ ((1 : Nat) &&& 0 = 1)) h0
 
 /-- The body of the requirement refuter: require point `7`, never marked. -/
-def r12S : List Stmt := [.require 7]
+def r12S : List Stmt := [.require 7, .stop]
 
 /-- The requirement refuter text. -/
 def r12 : String := printTextOf [] r12S
@@ -232,7 +232,7 @@ theorem k3m1_nv228_j12 {M : CodeModel} (hE : M.elaborate = elaborateText)
   exact absurd h0 List.not_mem_nil
 
 /-- The body of the switch refuter: switch to domain `1`, undeclared. -/
-def r31S : List Stmt := [.switchDomain 1]
+def r31S : List Stmt := [.switchDomain 1, .stop]
 
 /-- The switch refuter text. -/
 def r31 : String := printTextOf [] r31S
