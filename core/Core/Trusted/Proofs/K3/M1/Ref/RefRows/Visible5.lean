@@ -147,7 +147,7 @@ theorem v19_not_mem_L : v19 ∉ L := by
        pPreempt_text.1, pSessA_text.1, pSessB_text.1, Session2.pSessC_text.1, pEnds_text.1,
        pTerm_text.1, pPriv_text.1, pGuess_text.1, pOut_text.1]
      intro hd
-     cases hd)
+     simp only [List.cons.injEq, reduceCtorEq, DeclLine.row.injEq] at hd)
 
 /-- A text without row `19` is refused, with every other forced row present: `v19` selects rows
     `7`, `3` and `18`, is well formed, and triggers nothing. -/
@@ -278,14 +278,14 @@ theorem v20_decl_decls : DeclsWellFormed v20 := by
       rcases hi with rfl | rfl | rfl | rfl <;> rcases hj with rfl | rfl | rfl | rfl <;>
         exact ⟨fun _ _ => by decide, fun _ _ => by decide⟩)
     ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
-    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ (fun ch q side ts hts => by
+    ?_ ?_ ?_ ?_ ?_ ?_ ?_ (fun ch q side ts hts => by
       simp only [v20D, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false,
         reduceCtorEq, false_or, DeclLine.session.injEq] at hts
       obtain ⟨rfl, rfl, rfl, rfl⟩ := hts
       exact ⟨by omega, by omega, fun t ht => by
         simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at ht
         subst ht
-        exact ⟨by omega, by omega, by omega⟩⟩)
+        exact ⟨by omega, by omega, by omega⟩⟩) ?_ ?_
     ?_ ?_ ?_ ?_ ?_ ?_ ?_
     (by simp only [v20D, List.filterMap_cons, List.filterMap_nil, DeclLine.key]; exact List.nodup_cons.mpr ⟨List.not_mem_nil, List.nodup_nil⟩)
     ?_ ?_ ?_
