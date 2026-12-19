@@ -75,6 +75,79 @@ theorem hb_of_mine {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
   · rw [hqc] at hq'
     exact hb_to_crash hpq (by rw [hp']; rfl) hq'
 
+/-- An instruction step from a control whose registers are below `2 ^ 64` reaches such a control:
+every register write masks to 64 bits. -/
+theorem exec_reg_lt {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List (Ctx × Nat)}
+    {ins : Instr} {r : Option Step} {l' : Ctl} (hx : Exec hw s c l d tl ins r l')
+    (h : ∀ q, l.reg q < 2 ^ 64) : ∀ q, l'.reg q < 2 ^ 64 := by
+  cases hx <;> intro q <;> have hq := h q <;>
+    simp only [Ctl.set, Ctl.setRel, Ctl.next, Ctl.branched, Ctl.withCap, Ctl.withCapLab,
+      Ctl.cleared, upd] <;> split <;> omega
+
+/-- An instruction step from a state whose words are below `2 ^ 64`, with registers below
+`2 ^ 64`, writes no word at or above `2 ^ 64`: the only word write takes a register value. -/
+theorem exec_word_lt {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List (Ctx × Nat)}
+    {ins : Instr} {r : Option Step} {l' : Ctl} (hx : Exec hw s c l d tl ins r l')
+    (hword : ∀ x, s.word x < 2 ^ 64) (hreg : ∀ q, l.reg q < 2 ^ 64) :
+    ∀ x, (applyOpt s r).word x < 2 ^ 64 := by
+  cases hx <;> intro x <;> have hw1 := hword x <;>
+    simp only [applyOpt, Step.apply] <;> split <;> first | omega | exact hreg _ | exact Nat.mod_lt _ (by omega)
+
+/-- One code step keeps registers and words below `2 ^ 64`, unless it emits a restore or an
+undeclared write (both excluded): register writes mask to 64 bits, word writes take a register
+value or a device value the outside step bounds, and the other steps leave them alone. -/
+theorem cstep_bounds {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {e : Option CEv}
+    (hst : CStep code decl hw u e t)
+    (hreg : ∀ c r, (u.ctl c).reg r < 2 ^ 64) (hword : ∀ l, u.ref.word l < 2 ^ 64)
+    (hres : ∀ snap : Snap, .restore snap ∉ CEv.emit e)
+    (huw : ∀ l v, .undWrite l v ∉ CEv.emit e) :
+    (∀ c r, (t.ctl c).reg r < 2 ^ 64) ∧ ∀ l, t.ref.word l < 2 ^ 64 := by
+  cases hst with
+  | @act c ins ro l _ _ _ _ _ hx =>
+    refine ⟨fun c' q => ?_, fun x => ?_⟩
+    · by_cases hcc : c' = c
+      · subst hcc
+        simp only [upd, if_pos rfl]
+        exact exec_reg_lt hx (fun q => hreg c q) q
+      · simp only [upd, if_neg hcc]
+        exact hreg c' q
+    · exact exec_word_lt hx hword (fun q => hreg c q) x
+  | spec => exact ⟨hreg, fun x => by have hx2 := hword x; simp only [Step.apply]; split <;> omega⟩
+  | noise => exact ⟨hreg, fun x => by have hx2 := hword x; simp only [Step.apply]; split <;> omega⟩
+  | @env r' ho =>
+    cases r' with
+    | undWrite l v =>
+      exact absurd (by simp [CEv.emit]) (huw l v)
+    | devWrite h ev =>
+      refine ⟨hreg, fun x => ?_⟩
+      simp only [Step.apply]
+      split
+      · next hxx =>
+        subst hxx
+        exact ho.2.2.2.2
+      · exact hword x
+    | _ => exact ⟨hreg, fun x => by have hx2 := hword x; simp only [Step.apply]; split <;> omega⟩
+  | glitch =>
+    refine ⟨fun c' q => by
+      have hq := hreg c' q
+      by_cases hcc : c' = c
+      · subst hcc
+        simp only [Ctl.set, upd, if_pos rfl]
+        split <;> omega
+      · simp only [upd, if_neg hcc]
+        exact hq, fun x => by have hx2 := hword x; simp only [Step.apply]; split <;> omega⟩
+  | undSet =>
+    refine ⟨fun c' q => by
+      have hq := hreg c' q
+      by_cases hcc : c' = c
+      · subst hcc
+        simp only [Ctl.set, upd, if_pos rfl]
+        split <;> omega
+      · simp only [upd, if_neg hcc]
+        exact hq, fun x => by have hx2 := hword x; simp only [Step.apply]; split <;> omega⟩
+  | restore =>
+    exact absurd (by simp [CEv.emit]) (hres _)
+
 /-- A fault in the reading comes from a fault of the memory, which only hardware with faults makes. -/
 theorem reading_faults {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     (horig : AllSteps (State.empty dom dR) run (Origin decl hw)) :
