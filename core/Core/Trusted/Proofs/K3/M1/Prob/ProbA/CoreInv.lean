@@ -158,7 +158,7 @@ theorem refCore_crash {s : State} (hs : RefCore s) :
     an ask, a send, an end or no reference step, then the tick. -/
 theorem refCore_actRef {s : State} (hs : RefCore s) {r : Option Step}
     (hr : r = none ∨ (∃ q, r = some (.ask 0 q)) ∨
-      (∃ m ch rel a shp, r = some (.send 0 m ch rel a)) ∨ r = some (.endCtx 0 shp))
+      (∃ m ch rel a, r = some (.send 0 m ch rel a)) ∨ r = some (.endCtx 0 shp))
     (c : Ctx) (d : Nat) (rd : Bool) :
     RefCore (Step.apply (applyOpt s r) (.tick c d rd)) := by
   rcases hr with rfl | ⟨q, rfl⟩ | ⟨m, ch, rel, a, rfl⟩ | rfl
