@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.AB.Agree.Protocol
+public import Core.Trusted.Proofs.AB.Agree.StepHb2
 
 /-
   A's happens-before on the steps of a run is part of B's happens-before on its reading. Program order is
@@ -304,7 +305,8 @@ theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     ⟨c, v, e, a, d, c', h, hI, hJ, hloc, hgen, hc0, hnospawn, hnoc⟩ |
     ⟨c, v, e, c', h, hI, hJ, hloc, hgen, hc0, hnospawn, hnoc⟩ |
     ⟨c, v, dd, a, shp, c', h, hI, hJ, hloc, hgen, hc0, hnospawn, hnoc⟩ |
-    ⟨c, v, dd, shp, c', h, hI, hJ, hloc, hgen, hc0, hnospawn, hnoc⟩
+    ⟨c, v, dd, shp, c', h, hI, hJ, hloc, hgen, hc0, hnospawn, hnoc⟩ |
+    ⟨c, v, e, l, hI, hJ, hloc, hlatest, hnodrain, hnoc⟩
   · exact Hb.sw (Or.inr (Or.inl ⟨hij, Or.inl ⟨c, c', l, r, ev_of_run hI, ev_of_run hJ,
       fun k k1 k2 c'' r'' => ⟨fun he => (hno k k1 k2 c'' r'').1 (run_release_of (dR := dR) (dom := dom) he),
         fun he => (hno k k1 k2 c'' r'').2 (run_acquire_of (dR := dR) (dom := dom) he)⟩⟩⟩))
@@ -382,12 +384,20 @@ theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     intro hsp
     obtain ⟨s, c₀, d, hsj, hev⟩ := hsp
     exact no_spawn_read (ctx := c) hnospawn ⟨s, c₀, d, hsj, hev⟩
-  · refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨toHandle v, c, dd, shp, c', toHandle h,
+  · refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨toHandle v, c, dd, shp, c', toHandle h,
       ev_of_run hI, ev_of_run hJ, hloc, hgen, hij,
-      fun k k1 k2 hev => hnoc k k1 k2 ((crash_reading (dR := dR) (dom := dom)).mpr hev), hc0, ?_⟩))))))))
+      fun k k1 k2 hev => hnoc k k1 k2 ((crash_reading (dR := dR) (dom := dom)).mpr hev), hc0, ?_⟩)))))))))
     intro hsp
     obtain ⟨s, c₀, d, hsj, hev⟩ := hsp
     exact no_spawn_read (ctx := c) hnospawn ⟨s, c₀, d, hsj, hev⟩
+  · refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+      ⟨toHandle v, e, l, ev_of_run hI, ev_of_run hJ, hloc, hij,
+      fun w' h' e' hw1 hw2 hev' => by
+        obtain ⟨c', v', E', hrw, hl', -, -, -, -⟩ := run_devWrite_of hev'
+        rw [hl']
+        exact hlatest w' hw1 hw2 c' v' E' hrw,
+      fun k hk1 hk2 hkEv => hnodrain k hk1 hk2 (run_drain_of hkEv),
+      fun k hk1 hk2 hkEv => hnoc k hk1 hk2 ((crash_reading (dR := dR) (dom := dom)).mpr hkEv)⟩))))))))
 
 /-- A's happens-before on the steps of a run is part of B's on its reading. -/
 theorem stepHb_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
@@ -470,20 +480,5 @@ theorem run_preempt_of {dom : Ctx → Domain} {run : Run} {k : Nat} {c₀ d : Ct
     cases hst
     rfl
   | _ => cases hst
-
-/-- The reading of a race-free run of A is race-free. -/
-theorem agree_raceFree {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run) :
-    Gabbro.Core.Axiomatic.RaceFree (readX dom dR run) := by
-  intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hctx hloc hwr hat
-  obtain ⟨c1, v1, E1, a1', d1', hri, hl1, hc1, hk1, ho1⟩ := run_access_of hi
-  obtain ⟨c2, v2, E2, a2', d2', hrj, hl2, hc2, hk2, ho2⟩ := run_access_of hj
-  by_cases hij : StepHb run i j
-  · exact Or.inl (stepHb_read hR hij)
-  · by_cases hji : StepHb run j i
-    · exact Or.inr (stepHb_read hR hji)
-    · exfalso
-      refine hR.guar.raceFree.1 i j (Or.inl ⟨c1, v1, E1, a1', d1', c2, v2, E2, a2', d2', hri, hrj,
-        ⟨by rw [← hl1, ← hl2]; exact hloc, by rw [← hc1, ← hc2]; exact hctx, by rw [← hk1, ← hk2]; exact hwr⟩,
-        by rw [← ho1, ← ho2]; exact hat, hij, hji⟩)
 
 end Gabbro.Core.AB
