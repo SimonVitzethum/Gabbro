@@ -198,7 +198,7 @@ theorem gives_noCrash {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     ⟨c'', hs, hes, _, hmem⟩
   · obtain ⟨c0, du0, ly0, shp0, hea⟩ := hcr
     rw [hb, hg] at hes
-    exact reading_freshGen _ run dom a s _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (by omega) hea hes
+    exact reading_freshGen _ run dom (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) a s _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (by omega) hea hes
   · obtain ⟨cap', a'', _, hrs, hcap'⟩ := run_grant_of hes
     refine noCrash_of_use hR hrs rfl (a := a) (size := size) (o := o) (lb := lb) (kd := kd) (p := p) ?_ ⟨f, hfB, hf1, hf2⟩
     rw [show cap'.loc = base from (congrArg Handle.base hcap').trans hb,
@@ -294,7 +294,7 @@ theorem noLeak_cell {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
           reading_at_step (s₀ := State.empty dom dR) h3
         rw [h4] at hek
         rw [hgen] at hea
-        exact reading_freshGen _ run dom a k _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (by omega) hea hek
+        exact reading_freshGen _ run dom (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) a k _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (by omega) hea hek
     rw [hcr]
     rcases hprog a c' size o lb kd p du ly shp' hea with h0 | ⟨s, c₀, d, hs, hsi, hnc⟩
     · rw [h0]

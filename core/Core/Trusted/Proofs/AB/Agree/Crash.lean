@@ -85,7 +85,7 @@ theorem cover_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR
       · subst hnn
         rw [hn'] at hn
         exact (Ev.alloc.inj (Option.some.inj hn)).2.2.1.symm
-      · exact (reading_freshGen _ run dom n n' _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hnn hn hn').elim
+      · exact (reading_freshGen _ run dom (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) n n' _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hnn hn hn').elim
     exact ⟨cell, hcell, h1, by rw [← hsz]; exact h2⟩
 
 /-- An update B reads is an update of the same step of A. -/

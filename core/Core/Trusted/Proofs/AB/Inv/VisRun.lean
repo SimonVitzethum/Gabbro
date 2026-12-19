@@ -54,7 +54,8 @@ theorem cellSizeIn_of_unique {h : Handle} {sz : Nat} :
         by have := huniq (i + 1) c' sz' o' lb' k' pu' du' ly' shp hi; omega
 
 /-- The extent of the cell of a usable handle among the events read so far is the extent A uses. -/
-theorem cellSize_usable (dom : Ctx → Domain) (run : Run) {n : Nat} (hn : n ≤ run.length) {c : Ctx} {via : Cap}
+theorem cellSize_usable (dom : Ctx → Domain) (run : Run) {n : Nat} (hn : n ≤ run.length)
+    (hres : ∀ snap : Snap, .restore snap ∉ run) {c : Ctx} {via : Cap}
     (hu : Usable ((State.empty dom dR).after (run.take n)) c via) :
     cellSizeIn (readRun (State.empty dom dR) [] (run.take n)) (toHandle via) =
       some (capSize ((State.empty dom dR).after (run.take n)) via) := by
@@ -76,7 +77,7 @@ theorem cellSize_usable (dom : Ctx → Domain) (run : Run) {n : Nat} (hn : n ≤
   rw [← reading_get_prefix (State.empty dom dR) run hil hn] at hi
   by_cases hia : i = a
   · exact hia
-  · exact (reading_freshGen (dR := dR) (State.empty dom dR) run dom i a c₂ c' via.loc sz' cell.size via.gen o' o lb' cell.label
+  · exact (reading_freshGen (dR := dR) (State.empty dom dR) run dom (fun snap hmem => hres snap (List.mem_of_mem_take hmem)) i a c₂ c' via.loc sz' cell.size via.gen o' o lb' cell.label
       k' k pu' p du' du ly' cell.layout shp' shp hia hi (by show (readRun (State.empty dom dR) [] run)[a]? = _; rw [ha, hgen])).elim
 
 /-- A crypto-hygienic run contains no restore step: a restore is never hygienic. -/
@@ -122,8 +123,8 @@ theorem vis_run (dom : Ctx → Domain) (run : Run) (hms : MemorySafe (State.empt
       intro c via hr
       have hms' := allSteps_at hms hnl
       rcases hr with hr | hr <;> rw [hr] at hms'
-      · exact cellSize_usable dom run (by omega) hms'.1
-      · exact cellSize_usable dom run (by omega) hms'
+      · exact cellSize_usable dom run (by omega) hres hms'.1
+      · exact cellSize_usable dom run (by omega) hres hms'
     have hms'' := allSteps_at hms hnl
     have hdev : ∀ l, run[n] = .drainDev l →
         ∃ c ev, (c, ev) ∈ ((State.empty dom dR).after (run.take n)).devPending ∧ ev.loc = l := by

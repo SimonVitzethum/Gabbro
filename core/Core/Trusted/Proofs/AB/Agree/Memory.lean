@@ -175,7 +175,7 @@ theorem member_facts {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
   have haa : a' = a := by
     by_cases h : a' = a
     · exact h
-    · exact (reading_freshGen _ run dom a' a _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ h ha' he).elim
+    · exact (reading_freshGen _ run dom (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) a' a _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ h ha' he).elim
   subst haa
   have hai := hR.hb _ _ hb'
   have hil := lt_of_hb hb'

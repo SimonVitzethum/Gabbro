@@ -38,7 +38,7 @@ theorem cellLabel_read {dom : Ctx → Domain} {run : Run} {τ : Nat} (hτ : τ �
       rw [hn] at ha'
       cases ha'
       rfl
-    · exact (reading_freshGen _ run dom a n _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hna ha' hn).elim
+    · exact (reading_freshGen _ run dom (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) a n _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hna ha' hn).elim
   · exact (hnone n cell.size o cell.label k p cell.state ⟨⟨c', du, cell.layout, shp, by
       rw [show (toHandle via).gen = cell.gen from hgen]; exact hn⟩, by
       show (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).cellsAt τ via.loc =
@@ -85,7 +85,7 @@ theorem size_read {dom : Ctx → Domain} {run : Run} {τ : Nat} (hτ : τ ≤ ru
   · subst hna
     rw [hn] at ha
     exact (Ev.alloc.inj (Option.some.inj ha)).2.2.1.symm
-  · exact (reading_freshGen _ run dom a n _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hna ha hn).elim
+  · exact (reading_freshGen _ run dom (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) a n _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hna ha hn).elim
 
 /-- A cell A records under a handle of its generation is a key when B creates it as a key. -/
 theorem key_read {dom : Ctx → Domain} {run : Run} {τ : Nat} (hτ : τ ≤ run.length) {via : Cap} {cell : Cell}
@@ -103,7 +103,7 @@ theorem key_read {dom : Ctx → Domain} {run : Run} {τ : Nat} (hτ : τ ≤ run
     rw [hn] at ha
     have hk := (Ev.alloc.inj (Option.some.inj ha)).2.2.2.2.2.2.1
     exact ((toCellKind_eq_iff cell.kind .key cell.exec false).mp hk).1
-  · exact (reading_freshGen _ run dom a n _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hna ha hn).elim
+  · exact (reading_freshGen _ run dom (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) a n _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hna ha hn).elim
 
 /-- A grant of the reading to a context of the program goes to one that runs: context `0` or one spawned
     before with no crash since, and not ended since its last crash, as A requires. -/
