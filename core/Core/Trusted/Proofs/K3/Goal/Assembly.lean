@@ -133,18 +133,23 @@ theorem k3_goal_legs_of
   · intro p hp hsecret
     have hp0 : p = p0 := (m0_accepts_iff p).mp hp
     subst hp0
-    obtain ⟨-, -, -, hqlab, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -⟩ :=
+    obtain ⟨-, hclear, -, hqlab, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hdevice, -, -, -⟩ :=
       p0_decl
     have hlab : ∀ q, labelOfText p0 q = 0 := fun q => hqlab q
     have hrand : ∀ q, (M0.decl p0).random q = [] := p0_decl_prob.2.2.1
     have hpriv : ∀ q, (M0.decl p0).privacy q = none := p0_decl_prob.2.2.2.2.2.2.1
     have hguess : ∀ q, (M0.decl p0).guess q = none := p0_decl_prob.2.2.2.2.2.2.2.1
-    rcases hsecret with ⟨q, hq⟩ | ⟨q, hq⟩ | ⟨q, a, b, hq⟩ | ⟨q, a, b, k, hq⟩ |
+    rcases hsecret with ⟨q, hq⟩ | ⟨c, hc⟩ | ⟨c, hdev, -⟩ | ⟨q, hq⟩ | ⟨q, a, b, hq⟩ |
+      ⟨q, a, b, k, hq⟩ |
       ⟨pc, k, sz, lb, kd, pu, ly, ex, hpc, -⟩ | ⟨pc, k, st, sz, lb, kd, pu, ly, ex, hpc, -⟩ |
       ⟨pc, k, st, pg, lb, pu, hpc, -⟩ | ⟨pc, q, pl, lb, ch, rel, au, hpc, hlb⟩ |
       ⟨pc, r, a, b, hpc⟩
     · rw [hlab q] at hq
       exact (hq rfl).elim
+    · rw [hclear c] at hc
+      exact (hc rfl).elim
+    · rw [hdevice c] at hdev
+      cases hdev
     · rw [hrand q] at hq
       exact (hq rfl).elim
     · rw [hpriv q] at hq
