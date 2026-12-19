@@ -138,9 +138,13 @@ theorem out_act_free_late {hw : Hw} (hpw : hw.pageWords ≠ 0)
         have hcl : cellLabel u.ref ⟨b, g, true⟩ = 0 := by
           have hcond : cell.gen = g ∧ cell.state ≠ .freed :=
             ⟨hgen, by rw [hstate]; intro hh; cases hh⟩
-          simp only [cellLabel, hcells, hcond, ↓reduceIte]
+          unfold cellLabel
+          rw [hcells]
+          dsimp only
+          rw [if_pos hcond]
           exact hlab0
-        simp only [hcl, hbook.2.1 1, ctlLab_atJoin_zero hbook, Nat.or_zero, Nat.zero_or]
+        simp only [hcl, (ctlBook_atJoin hbook).2.1 1, ctlLab_atJoin_zero hbook,
+          Nat.or_zero, Nat.zero_or]
       refine ⟨⟨outRefInv_tick (outRefInv_revoke href0 _ hshp0 ⟨cell, hcells, hgen.symm, hstate⟩)
           0 _ (Instr.revoke 1).readsArrival,
         fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
