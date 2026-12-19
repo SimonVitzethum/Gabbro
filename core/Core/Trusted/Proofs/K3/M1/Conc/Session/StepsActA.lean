@@ -301,9 +301,13 @@ theorem cstep_sess_act {M : CodeModel} {txt : String}
           rw [updAtOther _ _ hr]
           exact htakenInv r hr⟩
     · intro hbad
-      change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 4 at hbad
-      rw [haj.1, hpc] at hbad
-      omega
+      rcases hbad with hbad | hbad
+      · change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 4 at hbad
+        rw [haj.1, hpc] at hbad
+        omega
+      · change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 5 at hbad
+        rw [haj.1, hpc] at hbad
+        omega
     · intro hle
       have hle2 : 6 ≤ ((u.ctl 0).atJoin (M.code txt)).pc + 1 := hle
       rw [haj.1] at hle2
@@ -404,9 +408,13 @@ theorem cstep_sess_act {M : CodeModel} {txt : String}
         fun m hm => hmsg1Inv m (by rw [← hmsgA 1]; exact hm),
         fun r hr => htakenInv r hr⟩
     · intro hbad
-      change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 4 at hbad
-      rw [haj.1, hpc] at hbad
-      omega
+      rcases hbad with hbad | hbad
+      · change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 4 at hbad
+        rw [haj.1, hpc] at hbad
+        omega
+      · change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 5 at hbad
+        rw [haj.1, hpc] at hbad
+        omega
     · intro hle
       have hle2 : 6 ≤ ((u.ctl 0).atJoin (M.code txt)).pc + 1 := hle
       rw [haj.1] at hle2
@@ -464,9 +472,13 @@ theorem cstep_sess_act {M : CodeModel} {txt : String}
         fun m hm => hmsg1Inv m (by rw [← hmsgA 1]; exact hm),
         fun r hr => htakenInv r hr⟩
     · intro hbad
-      change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 4 at hbad
-      rw [haj.1, hpc] at hbad
-      omega
+      rcases hbad with hbad | hbad
+      · change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 4 at hbad
+        rw [haj.1, hpc] at hbad
+        omega
+      · change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 5 at hbad
+        rw [haj.1, hpc] at hbad
+        omega
     · intro hle
       have hle2 : 6 ≤ ((u.ctl 0).atJoin (M.code txt)).pc + 1 := hle
       rw [haj.1] at hle2
@@ -509,8 +521,11 @@ theorem cstep_sess_act {M : CodeModel} {txt : String}
       exact hpcOther c hcne
     · exact sessCtlInv_atJoin hctlInvFull (M.code txt)
     · intro hbad
-      change (6 : Nat) = 4 at hbad
-      omega
+      rcases hbad with hbad | hbad
+      · change (6 : Nat) = 4 at hbad
+        omega
+      · change (6 : Nat) = 5 at hbad
+        omega
     · intro hle
       exact haftInv (by omega)
     · exact htakenLe
