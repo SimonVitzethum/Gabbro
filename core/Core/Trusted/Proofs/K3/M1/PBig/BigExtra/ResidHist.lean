@@ -117,7 +117,7 @@ theorem marked_history : ∀ (rs : Run) (s0 : State),
           cases k with
           | zero =>
             simp only [List.getElem?_cons_zero] at hkcrash
-            exact hcrash hkcrash.symm
+            exact hcrash (Option.some.inj hkcrash)
           | succ k' =>
             simp only [List.getElem?_cons_succ] at hkcrash
             exact hnoc k' (by simp only [List.length_cons] at hk ⊢; omega) hkcrash
