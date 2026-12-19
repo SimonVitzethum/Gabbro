@@ -47,8 +47,8 @@ theorem transientB_transfer_pg {x z : Execution} {hw : Hw} {c i : Nat}
         rw [← hview]
         have htouch : t2.touchOf {t2 with pc := 4} (.jump 4) =
             t.touchOf {t with pc := 4} (.jump 4) := by
-          show (⟨t2.pc, 3, 0, t2.reg, t2.reg, [], 0⟩ : Touch) =
-            ⟨t.pc, 3, 0, t.reg, t.reg, [], 0⟩
+          show (⟨t2.pc, 4, 0, t2.reg, t2.reg, [], 0⟩ : Touch) =
+            ⟨t.pc, 4, 0, t.reg, t.reg, [], 0⟩
           rw [hpc, show t2.reg = t.reg from funext hreg]
         refine TransientB.silent lab (by rw [hpc]; exact hinstr) htrans hpass
           (Silent.jump 4) ?_
