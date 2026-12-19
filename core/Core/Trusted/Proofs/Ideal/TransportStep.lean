@@ -137,9 +137,10 @@ theorem apply_devCache_canon {s s' : State} (hcells : s.cells = s'.cells) (hheld
       | exact hdevCache
       | exact List.Perm.refl _
       | exact List.Perm.filter _ hdevCache
-      | (split <;> try split_ifs <;> first
-          | exact hdevCache
-          | exact List.Perm.append (List.Perm.filterMap _ hcapCtxs) hdevCache)
+      | (split <;> try split_ifs <;>
+          (first
+            | exact hdevCache
+            | exact List.Perm.append (List.Perm.filterMap _ hcapCtxs) hdevCache))
 
 /-- The plain form of `apply_devCache_canon`. -/
 theorem apply_devCache_self {s s' : State} (hcells : s.cells = s'.cells) (hheld : s.held = s'.held)
@@ -150,9 +151,10 @@ theorem apply_devCache_self {s s' : State} (hcells : s.cells = s'.cells) (hheld 
       | exact hdevCache
       | exact List.Perm.refl _
       | exact List.Perm.filter _ hdevCache
-      | (try split <;> try split_ifs <;> first
-          | exact hdevCache
-          | exact List.Perm.append (List.Perm.filterMap _ hcapCtxs) hdevCache)
+      | (try split <;> try split_ifs <;>
+          (first
+            | exact hdevCache
+            | exact List.Perm.append (List.Perm.filterMap _ hcapCtxs) hdevCache))
 
 /-- The queued device writes after a step: only a device write (which queues) and a drain (which
     drops the drained location) change them, and both read only the queue itself. -/

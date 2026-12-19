@@ -499,7 +499,6 @@ theorem updates_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Na
               (hpre w (hlt.trans hu)).trans hw2, hwrites, hlocl, hlt,
               fun w' hh' ee' hlt2 hlt3 hev' hw'w hlocEq => by
                 have h1 := List.all_eq_true.mp hall1 w' (List.mem_range.mpr hlt3)
-                dsimp only at h1
                 have hev2 : evs[w']? = some (Ev.devWrite hh' ee') :=
                   ((hpre w' (hlt3.trans hu)).symm.trans hev')
                 have h1' : !(decide (w < w') && ee'.kind.writes && decide (ee'.loc = l)) = true := by
@@ -509,7 +508,6 @@ theorem updates_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Na
                 exact absurd h1' (by decide),
               fun k hk1 hk2 hkEv => by
                 have h2 := List.all_eq_true.mp hall2 k (List.mem_range.mpr hk2)
-                dsimp only at h2
                 unfold consumesAt at h2
                 have hev2 : evs[k]? = some (Ev.drainDev l) :=
                   ((hpre k (hk2.trans hu)).symm.trans hkEv)
@@ -520,7 +518,6 @@ theorem updates_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Na
                 exact absurd h2' (by decide),
               fun k hk1 hk2 hkEv => by
                 have h2 := List.all_eq_true.mp hall2 k (List.mem_range.mpr hk2)
-                dsimp only at h2
                 unfold consumesAt at h2
                 have hev2 : evs[k]? = some Ev.crash :=
                   ((hpre k (hk2.trans hu)).symm.trans hkEv)
