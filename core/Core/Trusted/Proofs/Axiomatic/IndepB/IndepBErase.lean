@@ -67,11 +67,11 @@ theorem xErase_mem_of {l : Nat} {e : Ev} (h : xErase.event l = some e) : e ∈ e
 theorem xErase_sw : ∀ i j, Sw xErase i j → i < j := by
   intro i j h
   rcases h with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw1, hw2⟩ | h | ⟨c, c', d, e, _, hi, hj⟩ |
-    ⟨c, c', hi, hj⟩ |
-    ⟨_, ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩⟩ | ⟨_, _, _, _, _, _, hi, hj, _, _, _, _⟩ |
-    ⟨_, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩
+    ⟨c, c', _shp, hi, hj⟩ |
+    ⟨_, ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _⟩⟩ | ⟨_, _, _, _, _, _, _, hi, hj, _, _, _, _⟩ |
+    ⟨_, _, _, _, _, hi, _, _, _, _, _⟩ |
+    ⟨_, _, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
+    ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩
   · obtain ⟨hr1, _, _⟩ := hw2
     have hc := xErase_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨rfl, he⟩ | ⟨_, heq⟩ | ⟨_, heq⟩
@@ -132,7 +132,7 @@ theorem xErase_ends : ∀ f base gen, xErase.Ends f base gen → f = 2 ∧ base 
 theorem xErase_noLoses : ∀ c h l, l ≠ 2 ∧ l ≠ 3 → ¬ xErase.Loses c h l := by
   intro c h l hl2 hL
   simp only [Execution.Loses] at hL
-  rcases hL with ⟨d, a, _, heq⟩ | ⟨d, _, heq⟩ | heq | heq | heq | heq | heq | ⟨_, _, heq⟩ | ⟨d, heq⟩
+  rcases hL with ⟨d, a, _, heq⟩ | ⟨d, _, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | heq | ⟨_, heq⟩ | heq | ⟨_, _, _, heq⟩ | ⟨d, _, heq⟩
   · rcases xErase_mem_cases (xErase_mem_of heq) with h | h | h | h <;> cases h
   · rcases xErase_cases l _ heq with ⟨h1, he⟩ | ⟨h1, he⟩ | ⟨h1, he⟩ | ⟨h1, he⟩
     · cases he
@@ -316,10 +316,10 @@ theorem xErase_noEffectLeak : Current xErase ∧ NoLeak xErase ∧ Confined xEra
       have hc := xErase_cases i _ hi
       rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · refine ⟨?_, ?_, ?_, ?_, ?_⟩
-    · intro i c h hi hh
+    · intro i c h shp hi hh
       have hc := xErase_cases i _ hi
       rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-    · intro i c l r hi
+    · intro i c l r shp hi
       refine ⟨?_, ?_⟩
       · intro a ha hai
         have hc := xErase_cases i _ hi
@@ -327,7 +327,7 @@ theorem xErase_noEffectLeak : Current xErase ∧ NoLeak xErase ∧ Confined xEra
       · intro w hw hwi
         have hc := xErase_cases i _ hi
         rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-    · intro i c d h hi hh
+    · intro i c d h shp hi hh
       have hc := xErase_cases i _ hi
       rcases hc with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩
       · cases heq
@@ -350,13 +350,13 @@ theorem xErase_noEffectLeak : Current xErase ∧ NoLeak xErase ∧ Confined xEra
         · rcases xErase_cases s _ hev with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
         · rcases xErase_cases s _ hev with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
         · rcases xErase_cases s _ hev with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-    · intro i c d l r hi
+    · intro i c d l r shp hi
       refine ⟨?_, ?_⟩
       · intro a ha hai
         rcases xErase_cases a _ ha with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
       · intro w hw hwi
         rcases xErase_cases w _ hw with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-    · intro i c₀ c hsx l r hi
+    · intro i c₀ c hsx l r shp hi
       refine ⟨?_, ?_⟩
       · intro a ha hai
         have hc := xErase_cases i _ hi

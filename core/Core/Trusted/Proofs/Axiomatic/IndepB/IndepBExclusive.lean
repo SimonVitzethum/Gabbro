@@ -50,11 +50,11 @@ theorem xEx_mem_of {l : Nat} {e : Ev} (h : xEx.event l = some e) : e ∈ evsX :=
 theorem xEx_noSw : ∀ i j, ¬ Sw xEx i j := by
   intro i j h
   rcases h with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw1, hw2⟩ | h | ⟨c, c', d, e, _, hi, hj⟩ |
-    ⟨c, c', hi, hj⟩ |
-    ⟨_, ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩⟩ | ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩
+    ⟨c, c', _shp, hi, hj⟩ |
+    ⟨_, ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _⟩⟩ | ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
+    ⟨_, _, _, _, _, hi, _, _, _, _, _⟩ |
+    ⟨_, _, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
+    ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩
   · have hc := xEx_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, hi, _, _⟩ | ⟨_, hi⟩ |
@@ -99,7 +99,7 @@ theorem xEx_noHolds : ∀ c h i, ¬ xEx.Holds c h i := by
 theorem xEx_noEnds : ∀ f base gen, ¬ xEx.Ends f base gen := by
   intro f base gen hE
   simp only [Execution.Ends] at hE
-  rcases hE with ⟨c, h, d, _, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ <;>
+  rcases hE with ⟨c, h, d, _, heq, _, _⟩ | ⟨c, h, _, heq, _, _⟩ | ⟨c, h, _, heq, _, _⟩ <;>
     rcases xEx_mem_cases (xEx_mem_of heq) with h | h <;> cases h
 
 /-- The exclusion run is temporally safe. -/
@@ -159,10 +159,10 @@ theorem xEx_memory : Spatial xEx ∧ Disjoint xEx ∧ RaceFree xEx ∧
       have hc := xEx_cases i _ hi
       rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · refine ⟨?_, ?_, ?_, ?_, ?_⟩
-    · intro i c h hi hh
+    · intro i c h shp hi hh
       have hc := xEx_cases i _ hi
       rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-    · intro i c l r hi
+    · intro i c l r shp hi
       refine ⟨?_, ?_⟩
       · intro a ha hai
         have hc := xEx_cases i _ hi
@@ -170,10 +170,10 @@ theorem xEx_memory : Spatial xEx ∧ Disjoint xEx ∧ RaceFree xEx ∧
       · intro w hw hwi
         have hc := xEx_cases i _ hi
         rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-    · intro i c d h hi hh
+    · intro i c d h shp hi hh
       have hc := xEx_cases i _ hi
       rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-    · intro i c d l r hi
+    · intro i c d l r shp hi
       refine ⟨?_, ?_⟩
       · intro a ha hai
         have hc := xEx_cases i _ hi
@@ -181,7 +181,7 @@ theorem xEx_memory : Spatial xEx ∧ Disjoint xEx ∧ RaceFree xEx ∧
       · intro w hw hwi
         have hc := xEx_cases i _ hi
         rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-    · intro i c₀ c hsx l r hi
+    · intro i c₀ c hsx l r shp hi
       refine ⟨?_, ?_⟩
       · intro a ha hai
         have hc := xEx_cases i _ hi
@@ -230,7 +230,7 @@ theorem xEx_rest :
   · intro i c m ch r a hi
     have hc := xEx_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · refine ⟨fun i c d' hi => ?_, fun i c d' hi => ?_⟩
+  · refine ⟨fun i c d' shp hi => ?_, fun i c d' shp hi => ?_⟩
     all_goals
       have hc := xEx_cases i _ hi
       rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
