@@ -29,12 +29,8 @@ theorem k3_continues {h : Hw} (hrows : M0.rowsHold p0 h) (hcpu : h.cpuFaults = f
   have hinv : P0Inv u := (a_class_p0 hrows hr).1
   have hc0 : c = 0 := p0_ctx_eq_zero hinv hstarted
   subst hc0
-  obtain (hpc | hpc) := hinv.2.1
-  · obtain ⟨d, cell, w, v, hstep, -, -⟩ := send_step_p0 hf hcpu hinv hpc
-    refine Or.inr ⟨[], u, .send 0 ⟨0, 0, 0⟩ 0 false none, true, d, cell, w, false, v,
-      ReachesBy.refl u, List.not_mem_nil, fun _ _ => List.not_mem_nil,
-      fun _ _ _ _ _ => List.not_mem_nil, hstep, rfl, True.intro⟩
-  · obtain ⟨d1, cell1, w1, v1, hstep1, hinv1, hpc1⟩ := jump_step_p0 hf hcpu hinv hpc
+  obtain (hpc | hpc | hpc) := hinv.2.1
+  · obtain ⟨d1, cell1, w1, v1, hstep1, hinv1, hpc1⟩ := const_step_p0 hf hcpu hinv hpc
     obtain ⟨d, cell, w, v, hstep, -, -⟩ := send_step_p0 hf hcpu hinv1 hpc1
     refine Or.inr ⟨[some (.act 0 none false d1 cell1 w1 false)], v1,
       .send 0 ⟨0, 0, 0⟩ 0 false none, true, d, cell, w, false, v,
@@ -48,6 +44,27 @@ theorem k3_continues {h : Hw} (hrows : M0.rowsHold p0 h) (hcpu : h.cpuFaults = f
     · intro c' pc r' vv cap hh
       simp only [List.mem_singleton] at hh
       cases hh
+  · obtain ⟨d, cell, w, v, hstep, -, -⟩ := send_step_p0 hf hcpu hinv hpc
+    refine Or.inr ⟨[], u, .send 0 ⟨0, 0, 0⟩ 0 false none, true, d, cell, w, false, v,
+      ReachesBy.refl u, List.not_mem_nil, fun _ _ => List.not_mem_nil,
+      fun _ _ _ _ _ => List.not_mem_nil, hstep, rfl, True.intro⟩
+  · obtain ⟨d1, cell1, w1, v1, hstep1, hinv1, hpc1⟩ := jump_step_p0 hf hcpu hinv hpc
+    obtain ⟨d2, cell2, w2, v2, hstep2, hinv2, hpc2⟩ := const_step_p0 hf hcpu hinv1 hpc1
+    obtain ⟨d, cell, w, v, hstep, -, -⟩ := send_step_p0 hf hcpu hinv2 hpc2
+    refine Or.inr ⟨[some (.act 0 none false d1 cell1 w1 false),
+        some (.act 0 none false d2 cell2 w2 false)], v2,
+      .send 0 ⟨0, 0, 0⟩ 0 false none, true, d, cell, w, false, v,
+      ReachesBy.cons _ hstep1 (ReachesBy.cons _ hstep2 (ReachesBy.refl v2)), ?_, ?_, ?_, hstep,
+      rfl, True.intro⟩
+    · intro hh
+      simp only [List.mem_cons, List.mem_singleton, or_false] at hh
+      rcases hh with hh | hh <;> cases hh
+    · intro l vv hh
+      simp only [List.mem_cons, List.mem_singleton, or_false] at hh
+      rcases hh with hh | hh <;> cases hh
+    · intro c' pc r' vv cap hh
+      simp only [List.mem_cons, List.mem_singleton, or_false] at hh
+      rcases hh with hh | hh <;> cases hh
 
 /-- Progress over A for `p0`: on an infinite run on which hardware and host are fair, context
     `0` sends after the last fault, glitch and crash -- its first act there is a send, or a
@@ -85,15 +102,59 @@ theorem k3_progresses {h : Hw} (hrows : M0.rowsHold p0 h) (hcpu : h.cpuFaults = 
     · rw [hwait] at hlab1
       cases hlab1
   obtain ⟨-, hform1⟩ := act_form_p0 hf hcpu (hinv_all m1) hstep1 rfl
-  rcases hform1 with ⟨-, hr1, -⟩ | ⟨hpcj, hr1, hvv1⟩
+  have key : ∀ m0, ((state m0).ctl 0).pc = 4 → m1 ≤ m0 →
+      ∃ m, n ≤ m ∧ (AdvancesAt (M0.code p0) (deviceCtx p0) (M0.decl p0).outside state label m 0 ∨
+        (state m).ref.ended 0 = true ∨
+          ∃ t, n ≤ t ∧ t ≤ m ∧ label t = some (.env .crash)) := by
+    intro m0 hpc4 hm0
+    have hex : ∃ m, m0 ≤ m ∧ ActsAt label m 0 := hfair 0 henabled m0
+    set m2 := Nat.find hex with hm2def
+    have hm2 : m0 ≤ m2 ∧ ActsAt label m2 0 := Nat.find_spec hex
+    obtain ⟨r2, vv2, d2, cell2, w2, _rd2, hlab2⟩ := hm2.2
+    have hpc_all : ∀ k, m0 ≤ k → k ≤ m2 → ((state k).ctl 0).pc = 4 := by
+      intro k hk1 hk2
+      induction k, hk1 using Nat.le_induction with
+      | base =>
+        exact hpc4
+      | succ k hk1 ih =>
+        have hk2' : k ≤ m2 := by omega
+        have hih := ih (by omega)
+        rcases hinf.2 k with hstep | ⟨-, hwait⟩
+        · have hnoact : ∀ r vv d cell w rd, label k ≠ some (.act 0 r vv d cell w rd) := by
+            intro r vv d cell w _rd heq
+            exact Nat.find_min hex (by omega) ⟨hk1, ⟨r, vv, d, cell, w, _rd, heq⟩⟩
+          have hnocrash : label k ≠ some (.env .crash) :=
+            (hN k (Nat.le_trans hNa (Nat.le_trans ham1 (Nat.le_trans hm0 hk1)))).2.2
+          have hpres := pc_preserved_p0 hf hcpu (hinv_all k) hstep hnoact hnocrash
+          rw [hpres, hih]
+        · rw [hwait]
+          exact hih
+    have hpc2 : ((state m2).ctl 0).pc = 4 := hpc_all m2 hm2.1 (Nat.le_refl m2)
+    have hstep2 : CStep (M0.code p0) (M0.decl p0) h (state m2)
+        (some (.act 0 r2 vv2 d2 cell2 w2 _rd2)) (state (m2 + 1)) := by
+      rcases hinf.2 m2 with hstep | ⟨hwait, -⟩
+      · rwa [hlab2] at hstep
+      · rw [hwait] at hlab2
+        cases hlab2
+    obtain ⟨-, hform2⟩ := act_form_p0 hf hcpu (hinv_all m2) hstep2 rfl
+    rcases hform2 with ⟨hpc3, -, -⟩ | ⟨-, hr2, -⟩ | ⟨hpc5, -, -⟩
+    · rw [hpc2] at hpc3
+      cases hpc3
+    · subst hr2
+      exact ⟨m2, Nat.le_trans hna (Nat.le_trans ham1 (Nat.le_trans hm0 hm2.1)), Or.inl (Or.inl
+        ⟨.send 0 ⟨0, 0, 0⟩ 0 false none, vv2, d2, cell2, w2, _rd2, hlab2, rfl, True.intro⟩)⟩
+    · rw [hpc2] at hpc5
+      cases hpc5
+  rcases hform1 with ⟨hpc3, -, -⟩ | ⟨-, hr1, -⟩ | ⟨hpc5, -, -⟩
+  · have hpc_next : ((state (m1 + 1)).ctl 0).pc = 4 :=
+      act_const_pc_p0 hf hcpu (hinv_all m1) hpc3 hstep1
+    exact key (m1 + 1) hpc_next (Nat.le_succ m1)
   · subst hr1
     exact ⟨m1, Nat.le_trans hna ham1, Or.inl (Or.inl
       ⟨.send 0 ⟨0, 0, 0⟩ 0 false none, vv1, d1, cell1, w1, _rd1, hlab1, rfl, True.intro⟩)⟩
   · classical
-    subst hr1
-    subst hvv1
     have hpc_next : ((state (m1 + 1)).ctl 0).pc = 3 :=
-      act_jump_pc_p0 hf hcpu (hinv_all m1) hstep1
+      act_jump_pc_p0 hf hcpu (hinv_all m1) hpc5 hstep1
     have hex2 : ∃ m, m1 + 1 ≤ m ∧ ActsAt label m 0 := hfair 0 henabled (m1 + 1)
     set m2 := Nat.find hex2 with hm2def
     have hm2 : m1 + 1 ≤ m2 ∧ ActsAt label m2 0 := Nat.find_spec hex2
@@ -124,11 +185,13 @@ theorem k3_progresses {h : Hw} (hrows : M0.rowsHold p0 h) (hcpu : h.cpuFaults = 
       · rw [hwait] at hlab2
         cases hlab2
     obtain ⟨-, hform2⟩ := act_form_p0 hf hcpu (hinv_all m2) hstep2 rfl
-    rcases hform2 with ⟨-, hr2, -⟩ | ⟨hpcj2, -, -⟩
-    · subst hr2
-      exact ⟨m2, Nat.le_trans hna (Nat.le_trans ham1 (Nat.le_trans (Nat.le_succ m1) hm2.1)), Or.inl (Or.inl
-        ⟨.send 0 ⟨0, 0, 0⟩ 0 false none, vv2, d2, cell2, w2, _rd2, hlab2, rfl, True.intro⟩)⟩
-    · rw [hpc2] at hpcj2
-      cases hpcj2
+    rcases hform2 with ⟨hpc3, -, -⟩ | ⟨hpc4, -, -⟩ | ⟨hpc5, -, -⟩
+    · have hpc_next4 : ((state (m2 + 1)).ctl 0).pc = 4 :=
+        act_const_pc_p0 hf hcpu (hinv_all m2) hpc3 hstep2
+      exact key (m2 + 1) hpc_next4 (by omega)
+    · rw [hpc2] at hpc4
+      cases hpc4
+    · rw [hpc2] at hpc5
+      cases hpc5
 
 end Gabbro.Core.Goal
