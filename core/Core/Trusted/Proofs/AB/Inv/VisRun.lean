@@ -23,8 +23,10 @@ variable {dR : Option (Nat × Nat)}
 /-- The size of a cell from its one allocation among the events. -/
 theorem cellSizeIn_of_unique {h : Handle} {sz : Nat} :
     ∀ (evs : List Ev) (a : Nat) (c o lb pu du : Nat) (k : CellKind) (ly : (Nat → Option (Nat × Nat))),
-      evs[a]? = some (.alloc c h.base sz h.gen o lb k pu du ly shp) →
-      (∀ i c' sz' o' lb' k' pu' du' ly' shp, evs[i]? = some (.alloc c' h.base sz' h.gen o' lb' k' pu' du' ly' shp) → i = a) →
+      (evs[a]? = some (.alloc c h.base sz h.gen o lb k pu du ly shp) ∨
+        ∃ content, evs[a]? = some (.allocFresh c h.base sz h.gen o lb k pu du ly shp content)) →
+      (∀ i c' sz' o' lb' k' pu' du' ly' shp, (evs[i]? = some (.alloc c' h.base sz' h.gen o' lb' k' pu' du' ly' shp) ∨
+        ∃ content, evs[i]? = some (.allocFresh c' h.base sz' h.gen o' lb' k' pu' du' ly' shp content)) → i = a) →
       cellSizeIn evs h = some sz := by
   intro evs
   induction evs with
@@ -35,10 +37,15 @@ theorem cellSizeIn_of_unique {h : Handle} {sz : Nat} :
     rw [List.findSome?_cons]
     cases a with
     | zero =>
-      have hx : x = .alloc c h.base sz h.gen o lb k pu du ly shp := Option.some.inj ha
-      subst hx
-      have hs : allocSize h (.alloc c h.base sz h.gen o lb k pu du ly shp) = some sz := if_pos ⟨rfl, rfl⟩
-      rw [hs]
+      rcases ha with h | ⟨cv, h⟩
+      · have hx : x = .alloc c h.base sz h.gen o lb k pu du ly shp := Option.some.inj h
+        subst hx
+        have hs : allocSize h (.alloc c h.base sz h.gen o lb k pu du ly shp) = some sz := if_pos ⟨rfl, rfl⟩
+        rw [hs]
+      · have hx : x = .allocFresh c h.base sz h.gen o lb k pu du ly shp cv := Option.some.inj h
+        subst hx
+        have hs : allocSize h (.allocFresh c h.base sz h.gen o lb k pu du ly shp cv) = some sz := if_pos ⟨rfl, rfl⟩
+        rw [hs]
     | succ a =>
       have hx : allocSize h x = none := by
         cases x with
@@ -48,6 +55,12 @@ theorem cellSizeIn_of_unique {h : Handle} {sz : Nat} :
           rintro ⟨hb, hg⟩
           subst hb hg
           exact absurd (huniq 0 c' s' o' l' k' p' d' y' shp rfl) (by omega)
+        | allocFresh c' b' s' g' o' l' k' p' d' y' shp' content =>
+          show (if b' = h.base ∧ g' = h.gen then some s' else none) = none
+          rw [if_neg]
+          rintro ⟨hb, hg⟩
+          subst hb hg
+          exact absurd (huniq 0 c' s' o' l' k' p' d' y' shp' (Or.inr ⟨content, rfl⟩)) (by omega)
         | _ => rfl
       rw [hx]
       exact ih a c o lb pu du k ly ha fun i c' sz' o' lb' k' pu' du' ly' shp hi =>
@@ -65,19 +78,60 @@ theorem cellSize_usable (dom : Ctx → Domain) (run : Run) {n : Nat} (hn : n ≤
     rw [hcell]
     rfl
   rw [hcap]
-  have ha' : (readRun (State.empty dom dR) [] (run.take n))[a]? =
-      some (.alloc c' (toHandle via).base cell.size (toHandle via).gen o cell.label k p du cell.layout shp) := by
-    rw [← reading_get_prefix (State.empty dom dR) run han hn, ha, ← hgen]
-    rfl
-  refine cellSizeIn_of_unique _ a c' o cell.label p du k cell.layout ha' fun i c₂ sz' o' lb' k' pu' du' ly' shp' hi => ?_
-  have hil : i < n := by
-    have := (List.getElem?_eq_some_iff.mp hi).1
-    rwa [readRun_take_length (State.empty dom dR) run hn] at this
-  rw [← reading_get_prefix (State.empty dom dR) run hil hn] at hi
-  by_cases hia : i = a
-  · exact hia
-  · exact (reading_freshGen (dR := dR) (State.empty dom dR) run dom i a c₂ c' via.loc sz' cell.size via.gen o' o lb' cell.label
-      k' k pu' p du' du ly' cell.layout shp' shp hia hi (by show (readRun (State.empty dom dR) [] run)[a]? = _; rw [ha, hgen])).elim
+  rcases ha with ha | ⟨cv, ha⟩
+  · have ha' : (readRun (State.empty dom dR) [] (run.take n))[a]? =
+        some (.alloc c' (toHandle via).base cell.size (toHandle via).gen o cell.label k p du cell.layout shp) := by
+      rw [← reading_get_prefix (State.empty dom dR) run han hn, ha, ← hgen]
+      rfl
+    refine cellSizeIn_of_unique _ a c' o cell.label p du k cell.layout (Or.inl ha') fun i c₂ sz' o' lb' k' pu' du' ly' shp' hi => ?_
+    rcases hi with hi | ⟨cv2, hi⟩
+    · have hil : i < n := by
+        have := (List.getElem?_eq_some_iff.mp hi).1
+        rwa [readRun_take_length (State.empty dom dR) run hn] at this
+      rw [← reading_get_prefix (State.empty dom dR) run hil hn] at hi
+      by_cases hia : i = a
+      · exact hia
+      · exact (reading_freshGen (dR := dR) (State.empty dom dR) run dom i a c₂ c' via.loc sz' cell.size via.gen o' o lb' cell.label
+          k' k pu' p du' du ly' cell.layout shp' shp hia hi (by show (readRun (State.empty dom dR) [] run)[a]? = _; rw [ha, hgen])).elim
+    · have hil : i < n := by
+        have := (List.getElem?_eq_some_iff.mp hi).1
+        rwa [readRun_take_length (State.empty dom dR) run hn] at this
+      rw [← reading_get_prefix (State.empty dom dR) run hil hn] at hi
+      by_cases hia : i = a
+      · exact hia
+      · exact (reading_freshGenG (dR := dR) (State.empty dom dR) run dom i a c₂ c' via.loc sz' cell.size via.gen o' o lb' cell.label
+          k' k pu' p du' du ly' cell.layout shp' shp cv2 (fun _ => 0) hia (Or.inr hi)
+          (by show (readRun (State.empty dom dR) [] run)[a]? =
+            some (.alloc c' via.loc cell.size via.gen o cell.label k p du cell.layout shp)
+          rw [← hgen]; exact ha)).elim
+  · have ha' : (readRun (State.empty dom dR) [] (run.take n))[a]? =
+        some (.allocFresh c' (toHandle via).base cell.size (toHandle via).gen o cell.label k p du cell.layout shp cv) := by
+      rw [← reading_get_prefix (State.empty dom dR) run han hn, ha, ← hgen]
+      rfl
+    refine cellSizeIn_of_unique _ a c' o cell.label p du k cell.layout (Or.inr ⟨cv, ha'⟩) fun i c₂ sz' o' lb' k' pu' du' ly' shp' hi => ?_
+    rcases hi with hi | ⟨cv2, hi⟩
+    · have hil : i < n := by
+        have := (List.getElem?_eq_some_iff.mp hi).1
+        rwa [readRun_take_length (State.empty dom dR) run hn] at this
+      rw [← reading_get_prefix (State.empty dom dR) run hil hn] at hi
+      by_cases hia : i = a
+      · exact hia
+      · exact (reading_freshGenG (dR := dR) (State.empty dom dR) run dom i a c₂ c' via.loc sz' cell.size via.gen o' o lb' cell.label
+          k' k pu' p du' du ly' cell.layout shp' shp (fun _ => 0) cv hia (Or.inl hi)
+          (by show (readRun (State.empty dom dR) [] run)[a]? =
+            some (.allocFresh c' via.loc cell.size via.gen o cell.label k p du cell.layout shp cv)
+          rw [← hgen]; exact ha)).elim
+    · have hil : i < n := by
+        have := (List.getElem?_eq_some_iff.mp hi).1
+        rwa [readRun_take_length (State.empty dom dR) run hn] at this
+      rw [← reading_get_prefix (State.empty dom dR) run hil hn] at hi
+      by_cases hia : i = a
+      · exact hia
+      · exact (reading_freshGenG (dR := dR) (State.empty dom dR) run dom i a c₂ c' via.loc sz' cell.size via.gen o' o lb' cell.label
+          k' k pu' p du' du ly' cell.layout shp' shp cv2 cv hia (Or.inr hi)
+          (by show (readRun (State.empty dom dR) [] run)[a]? =
+            some (.allocFresh c' via.loc cell.size via.gen o cell.label k p du cell.layout shp cv)
+          rw [← hgen]; exact ha)).elim
 
 /-- At every point of a memory-safe run of A the words and their durable contents follow the updates of the
     reading. -/
@@ -88,7 +142,7 @@ theorem vis_run (dom : Ctx → Domain) (run : Run) (hms : MemorySafe (State.empt
   induction n with
   | zero =>
     intro _
-    refine ⟨⟨fun l => rfl, fun l => rfl, fun b => rfl, fun l c ev h => by cases h⟩, fun u c h hu => ?_⟩
+    refine ⟨⟨fun l => rfl, fun l => rfl, fun b => rfl, fun b => rfl, fun l c ev h => by cases h⟩, fun u c h hu => ?_⟩
     rcases hu with hu | hu <;> cases hu
   | succ n ih =>
     intro hn
