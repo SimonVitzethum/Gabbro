@@ -211,6 +211,31 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
           rw [he] at he'
           rw [← Option.some.inj he']
           exact not_mine hoc rfl
+        | undRead l =>
+          refine simInv_other (fun e' he' => ?_) rfl rfl hinv
+          rw [he] at he'
+          rw [← Option.some.inj he']
+          exact not_mine_hw rfl rfl
+        | undWrite l v =>
+          refine simInv_other (fun e' he' => ?_) rfl rfl hinv
+          rw [he] at he'
+          rw [← Option.some.inj he']
+          exact not_mine_hw rfl rfl
+        | undReg o pc r v cap npc =>
+          refine simInv_other (fun e' he' => ?_) rfl rfl hinv
+          rw [he] at he'
+          rw [← Option.some.inj he']
+          exact not_mine_hw rfl rfl
+        | copyOut l =>
+          refine simInv_other (fun e' he' => ?_) rfl rfl hinv
+          rw [he] at he'
+          rw [← Option.some.inj he']
+          exact not_mine_hw rfl rfl
+        | physObs l =>
+          refine simInv_other (fun e' he' => ?_) rfl rfl hinv
+          rw [he] at he'
+          rw [← Option.some.inj he']
+          exact not_mine_hw rfl rfl
         | _ => exact (ho : False).elim
     | @spec c' pc n w ds sc _ hout hst' hend' hfc hbound htr =>
       obtain ⟨hτl, hrun, hdrop'⟩ := drop_cons (hdrop : run.drop τ = .spec c' pc n _ w sc ds :: emitted CEv.emit es)
