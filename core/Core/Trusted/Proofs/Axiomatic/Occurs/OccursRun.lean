@@ -152,6 +152,12 @@ theorem allocCases : ∀ i c b s g o l k p d ly shp,
   · exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl, rfl, rfl⟩))))))))⟩
   · exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (⟨rfl, rfl, rfl, rfl⟩)))))))))⟩
 
+theorem allocFreshCases : ∀ i c b s g o l k p d ly shp content,
+    occursEvs[i]? = some (.allocFresh c b s g o l k p d ly shp content) → False := by
+  intro i c b s g o l k p d ly shp content h
+  have hb := occursEvLt i _ h
+  interval_cases i <;> cases h
+
 theorem uniqAccess : ∀ i h e a d, occursEvs[i]? = some (.access h e a d) →
     i = 11 ∧ h = occursH0 ∧ e = occursRead ∧ a = none ∧ d = 0 := by
   intro i h e a d h

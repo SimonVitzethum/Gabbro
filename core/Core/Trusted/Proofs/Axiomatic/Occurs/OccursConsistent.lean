@@ -19,11 +19,13 @@ open Gabbro.Core.Ref
 
 theorem occursNoGives2 : ∀ h s, ¬ occursX.Gives 2 h s := by
   intro h s hg
-  rcases hg with hg | hg | hg | hg | hg
+  rcases hg with hg | hg | hg | hg | hg | hg
   · obtain ⟨size, owner, label, kind, purpose, dur, _, _, hev, _⟩ := hg
     have hA := allocCases s 2 h.base size h.gen owner label kind purpose dur _ _ hev
     obtain ⟨hc, _, _, _, _, _, _⟩ := hA
     exact absurd hc (by decide)
+  · obtain ⟨size, owner, label, kind, purpose, dur, _, _, _, hev, _⟩ := hg
+    exact (allocFreshCases s 2 h.base size h.gen owner label kind purpose dur _ _ _ hev).elim
   · obtain ⟨d, a, shp, hev⟩ := hg
     obtain ⟨_, _, hd, _, _, _⟩ := uniqGrant s d 2 h a shp hev
     exact absurd hd (by decide)
@@ -38,11 +40,13 @@ theorem occursNoGives2 : ∀ h s, ¬ occursX.Gives 2 h s := by
 /-- No handle is ever given to context 99. -/
 theorem occursNoGives99 : ∀ h s, ¬ occursX.Gives 99 h s := by
   intro h s hg
-  rcases hg with hg | hg | hg | hg | hg
+  rcases hg with hg | hg | hg | hg | hg | hg
   · obtain ⟨size, owner, label, kind, purpose, dur, _, _, hev, _⟩ := hg
     have hA := allocCases s 99 h.base size h.gen owner label kind purpose dur _ _ hev
     obtain ⟨hc, _, _, _, _, _, _⟩ := hA
     exact absurd hc (by decide)
+  · obtain ⟨size, owner, label, kind, purpose, dur, _, _, _, hev, _⟩ := hg
+    exact (allocFreshCases s 99 h.base size h.gen owner label kind purpose dur _ _ _ hev).elim
   · obtain ⟨d, a, shp, hev⟩ := hg
     obtain ⟨_, _, hd, _, _, _⟩ := uniqGrant s d 99 h a shp hev
     exact absurd hd (by decide)

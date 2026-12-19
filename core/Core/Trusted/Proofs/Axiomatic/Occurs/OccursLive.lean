@@ -315,7 +315,7 @@ theorem occursNoLeakSwitch :
   · intro i c d h hev hh _
     obtain ⟨rfl, rfl, rfl⟩ := uniqSwitchDomain i c d hev
     obtain ⟨s, -, hg, -⟩ := hh
-    rcases hg with hg | hg | hg | hg | hg
+    rcases hg with hg | hg | hg | hg | hg | hg
     · obtain ⟨size, owner, label, kind, purpose, dur, _, _, hes, _⟩ := hg
       have hA := allocCases s 0 h.base size h.gen owner label kind purpose dur _ _ hes
       obtain ⟨-, -, hg0, -, -, -, ha⟩ := hA
@@ -341,6 +341,8 @@ theorem occursNoLeakSwitch :
           Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
       · exact ⟨48, Or.inl ⟨0, occursH500, 0, 0, rfl, hb.symm, hg0.symm⟩,
           Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
+    · obtain ⟨size, owner, label, kind, purpose, dur, _, _, _, hes, _⟩ := hg
+      exact (allocFreshCases s 0 h.base size h.gen owner label kind purpose dur _ _ _ hes).elim
     · obtain ⟨d, a, shp, hes⟩ := hg
       obtain ⟨rfl, rfl, -, rfl, rfl, rfl⟩ := uniqGrant s d 0 h a shp hes
       exact ⟨43, Or.inl ⟨0, occursH1, 0, 0, rfl, rfl, rfl⟩,
