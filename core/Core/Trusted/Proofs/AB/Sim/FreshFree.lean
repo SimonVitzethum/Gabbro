@@ -45,9 +45,11 @@ theorem cellsAt_congr {evs pre : List Ev} {domB : Ctx → Nat} :
         ((Execution.ofList evs domB dR).cellsAt τ) b =
       Execution.cellsStep ((Execution.ofList pre domB dR).event τ)
         ((Execution.ofList pre domB dR).cellsAt τ) b
-    simp only [show (Execution.ofList evs domB dR).event τ = evs[τ]? from rfl,
-      show (Execution.ofList pre domB dR).event τ = pre[τ]? from rfl, h τ (by omega),
-      ih (fun a ha => h a (by omega))]
+    rw [show (Execution.ofList evs domB dR).event τ = evs[τ]? from rfl,
+      show (Execution.ofList pre domB dR).event τ = pre[τ]? from rfl, h τ (by omega)]
+    congr 1
+    funext b
+    exact ih (fun a ha => h a (by omega)) b
 
 /-- One step at the end of `lastKeyAt`: the last allocation at or before the index. -/
 theorem lastKeyAt_succ {evs : List Ev} {b τ : Nat} :
@@ -79,7 +81,7 @@ theorem keepsIn_congr {evs pre : List Ev} {τ u : Nat} (h : ∀ a, a < τ → ev
         keyFlowsInto (lastKeyAt evs b u) (allocKey evs[u]?)) =
       (allocAt b pre[u]? && decide (allocExtent pre[u]? = some n) &&
         keyFlowsInto (lastKeyAt pre b u) (allocKey pre[u]?))
-    rw [h u hu, lastKeyAt_congr (fun a ha => h a (by omega))]
+    rw [h u hu, lastKeyAt_congr u (fun a ha => h a (by omega))]
 
 /-- `KeepsAt` only reads the events at or below its index. -/
 theorem keepsAt_congr {evs pre : List Ev} {domB : Ctx → Nat} {τ u : Nat}
@@ -96,7 +98,8 @@ theorem created_congr {evs pre : List Ev} {domB : Ctx → Nat} {τ n base size g
     (Execution.ofList evs domB dR).Created n base size gen owner label kind purpose ↔
     (Execution.ofList pre domB dR).Created n base size gen owner label kind purpose := by
   unfold Execution.Created
-  rw [h n hn]
+  have heq : (Execution.ofList evs domB dR).event n = (Execution.ofList pre domB dR).event n := h n hn
+  rw [heq]
 
 /-- `FreshAt` only reads the events at or below its index. -/
 theorem freshAt_congr {evs pre : List Ev} {domB : Ctx → Nat} {τ u l : Nat}
@@ -108,12 +111,12 @@ theorem freshAt_congr {evs pre : List Ev} {domB : Ctx → Nat} {τ u l : Nat}
     · show pre[u]? = some (.allocFresh c base size gen owner label kind purpose d ly shp content)
       rw [← h u hu]
       exact hev
-    · exact (keepsAt_congr h hle hle' hu).mp hnk
+    · exact (fun hk => hnk ((keepsAt_congr h hle hle' hu).mpr hk))
   · refine ⟨c, base, size, gen, owner, label, kind, purpose, d, ly, shp, content, ?_, hb1, hb2, ?_⟩
     · show evs[u]? = some (.allocFresh c base size gen owner label kind purpose d ly shp content)
       rw [h u hu]
       exact hev
-    · exact (keepsAt_congr h hle hle' hu).mpr hnk
+    · exact (fun hk => hnk ((keepsAt_congr h hle hle' hu).mp hk))
 
 /-- Erasures in the longer list erase cells created below the bound (the hypothesis the
     transport of `Updates` needs for its erasure arm). -/
@@ -140,12 +143,12 @@ theorem updates_congr {evs pre : List Ev} {domB : Ctx → Nat} {τ w l : Nat}
     · exact Or.inl (Or.inr ⟨l', w', hh, ee, by rw [← heq w hw]; exact hev, hl',
         by rw [← heq w' (by omega)]; exact hew, hw2, hl, hlt⟩)
     · exact Or.inr (Or.inl (Or.inl ⟨c, base, size, gen, owner, label, kind, purpose, d, ly, shp,
-        by rw [← heq w hw]; exact hev, hb1, hb2, (keepsAt_congr h hle hle' hw).mp hnk⟩))
+        by rw [← heq w hw]; exact hev, hb1, hb2, (fun hk => hnk ((keepsAt_congr h hle hle' hw).mpr hk))⟩))
     · obtain ⟨n, size, owner, label, kind, purpose, hcr, hb1, hb2⟩ := hcov
       have hn : n < τ := herase w c hh hw hev n size owner label kind purpose hcr
       exact Or.inr (Or.inl (Or.inr ⟨c, hh, by rw [← heq w hw]; exact hev,
         ⟨n, size, owner, label, kind, purpose, (created_congr h hn).mp hcr, hb1, hb2⟩⟩))
-    · exact Or.inr (Or.inr (Or.inl (freshAt_congr h hle hle' hw).mp hF))
+    · exact Or.inr (Or.inr (Or.inl ((freshAt_congr h hle hle' hw).mp hF)))
     · obtain ⟨d, a, c, base, size, gen, owner, label, kind, purpose, hevU, hcd, hb1, hb2, hcr, hau, hno⟩ := hR
       refine Or.inr (Or.inr (Or.inr (Or.inl ⟨d, a, c, base, size, gen, owner, label, kind, purpose,
         by rw [← heq w hw]; exact hevU, hcd, hb1, hb2, ?_, hau, ?_⟩)))
@@ -155,9 +158,9 @@ theorem updates_congr {evs pre : List Ev} {domB : Ctx → Nat} {τ w l : Nat}
       · intro a' c'' s'' g'' o'' l'' k'' p'' d'' y'' q'' h1 h2
         obtain ⟨h5, h6⟩ := hno a' c'' s'' g'' o'' l'' k'' p'' d'' y'' q'' h1 h2
         refine ⟨fun hev' => h5 ?_, fun content' hev' => h6 content' ?_⟩
-        · rw [heq a' (by omega)] at hev'
+        · rw [← heq a' (by omega)] at hev'
           exact hev'
-        · rw [heq a' (by omega)] at hev'
+        · rw [← heq a' (by omega)] at hev'
           exact hev'
     · exact Or.inr (Or.inr (Or.inr (Or.inr ⟨v, by rw [← heq w hw]; exact hfv⟩)))
   · rcases hup with (⟨hh, e, a, d, hev, hw2, hl⟩ | ⟨l', w', hh, ee, hev, hl', hew, hw2, hl, hlt⟩) |
@@ -167,7 +170,7 @@ theorem updates_congr {evs pre : List Ev} {domB : Ctx → Nat} {τ w l : Nat}
     · exact Or.inl (Or.inr ⟨l', w', hh, ee, by rw [heq w hw]; exact hev, hl',
         by rw [heq w' (by omega)]; exact hew, hw2, hl, hlt⟩)
     · exact Or.inr (Or.inl (Or.inl ⟨c, base, size, gen, owner, label, kind, purpose, d, ly, shp,
-        by rw [heq w hw]; exact hev, hb1, hb2, (keepsAt_congr h hle hle' hw).mpr hnk⟩))
+        by rw [heq w hw]; exact hev, hb1, hb2, (fun hk => hnk ((keepsAt_congr h hle hle' hw).mp hk))⟩))
     · obtain ⟨n, size, owner, label, kind, purpose, hcr, hb1, hb2⟩ := hcov
       have hn : n < τ := by
         have hlt : n < pre.length := by
@@ -176,7 +179,7 @@ theorem updates_congr {evs pre : List Ev} {domB : Ctx → Nat} {τ w l : Nat}
         omega
       exact Or.inr (Or.inl (Or.inr ⟨c, hh, by rw [heq w hw]; exact hev,
         ⟨n, size, owner, label, kind, purpose, (created_congr h hn).mpr hcr, hb1, hb2⟩⟩))
-    · exact Or.inr (Or.inr (Or.inl (freshAt_congr h hle hle' hw).mpr hF))
+    · exact Or.inr (Or.inr (Or.inl ((freshAt_congr h hle hle' hw).mpr hF)))
     · obtain ⟨d, a, c, base, size, gen, owner, label, kind, purpose, hevU, hcd, hb1, hb2, hcr, hau, hno⟩ := hR
       refine Or.inr (Or.inr (Or.inr (Or.inl ⟨d, a, c, base, size, gen, owner, label, kind, purpose,
         by rw [heq w hw]; exact hevU, hcd, hb1, hb2, ?_, hau, ?_⟩)))
@@ -186,9 +189,9 @@ theorem updates_congr {evs pre : List Ev} {domB : Ctx → Nat} {τ w l : Nat}
       · intro a' c'' s'' g'' o'' l'' k'' p'' d'' y'' q'' h1 h2
         obtain ⟨h5, h6⟩ := hno a' c'' s'' g'' o'' l'' k'' p'' d'' y'' q'' h1 h2
         refine ⟨fun hev' => h5 ?_, fun content' hev' => h6 content' ?_⟩
-        · rw [← heq a' (by omega)] at hev'
+        · rw [heq a' (by omega)] at hev'
           exact hev'
-        · rw [← heq a' (by omega)] at hev'
+        · rw [heq a' (by omega)] at hev'
           exact hev'
     · exact Or.inr (Or.inr (Or.inr (Or.inr ⟨v, by rw [heq w hw]; exact hfv⟩)))
 
