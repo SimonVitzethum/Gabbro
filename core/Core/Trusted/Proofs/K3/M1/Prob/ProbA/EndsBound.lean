@@ -202,8 +202,8 @@ theorem ends_expOf_le {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : H
           cases hw'
         have hstep0 := hValid' h 0 hr hd0
         have hwd : withDraw (Decl.ofText p_ends) (lastState (M.init p_ends) h) (A h) 0 = A h := by
-          simp only [withDraw, hrnd]
-        rw [hwd] at hstep0
+          simp only [Gabbro.Core.Goal.M1.ProbFresh.withDrawF_true, withDraw, hrnd]
+        rw [Gabbro.Core.Goal.M1.ProbFresh.withDrawF_true, hwd] at hstep0
         have hexp : expOf (M.decl p_ends) (M.init p_ends) A
             (fun hh => if StepsWithoutEnd (elaborateText p_ends) (Decl.ofText p_ends) hw
               (M.init p_ends) 0 100 (beforeHw hh) then (1 : ℚ) else 0) (k + 1) h =

@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbA.Ends.EndsNV
+public import Core.Trusted.Proofs.K3.M1.Prob.FreshDraw
 
 @[expose] public section
 
@@ -226,7 +227,7 @@ theorem ends_recv_facts {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = 
         some (endsMsg d) := hrecvClause.2.2.1 rfl
     have hpcEq : ((recvChoice u 0 (endsMsg d)).2.ctl 0).pc = (u.ctl 0).pc := by
       rw [hrecvClause.1]
-    rw [hwd]
+    rw [Gabbro.Core.Goal.M1.ProbFresh.withDrawF_true, hwd]
     exact ⟨hstep, hclass.1, hnew, hpcEq⟩
   · have hne : (recvChoice u 0 (endsMsg d)).1 ≠ none := by
       show (some (CEv.env (Step.recv 0 (endsMsg d))) : Option CEv) ≠ none

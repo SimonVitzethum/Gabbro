@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.Inout.SecureProbA
+public import Core.Trusted.Proofs.K3.M1.Prob.FreshDraw
 
 @[expose] public section
 
@@ -40,7 +41,7 @@ theorem randomDraw_inout_none {M : CodeModel} {txt : String} {base : Nat}
 theorem withDraw_inout {M : CodeModel} {txt : String} {base : Nat}
     (F : InoutFacts M txt base) (u : CSys) (ch : Choice) (d : Nat) :
     withDraw (M.decl txt) u ch d = ch := by
-  simp only [withDraw, randomDraw_inout_none F ch]
+  simp only [Gabbro.Core.Goal.M1.ProbFresh.withDrawF_true, withDraw, randomDraw_inout_none F ch]
 
 /-- Every history a valid adversary reaches in the ask-once family keeps the
     invariant. -/
@@ -59,7 +60,7 @@ theorem reached_inv_inout {M : CodeModel} {txt : String} {base : Nat}
         intro ws hws
         cases hws
       have hstep := hvalid hist0 d hreach hd0
-      rw [withDraw_inout F] at hstep
+      rw [Gabbro.Core.Goal.M1.ProbFresh.withDrawF_true, withDraw_inout F] at hstep
       have hlast : lastState (M.init txt) (hist0 ++ [A hist0]) = (A hist0).2 := by
         simp only [lastState, List.getLast?_append, List.getLast?_singleton, Option.some_or,
           Option.map_some, Option.getD_some]
