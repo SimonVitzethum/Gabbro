@@ -61,15 +61,15 @@ theorem f1_bGuarantees {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : 
     rcases hform i _ hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;> cases heq
   have hno_preempt : ∀ i c c' hs shp, x.event i ≠ some (.preempt c c' hs shp) := by
-    intro i c c' hs hi
+    intro i c c' hs shp hi
     rcases hform i _ hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;> cases heq
   have hno_endCtx : ∀ i c shp, x.event i ≠ some (.endCtx c shp) := by
-    intro i c hi
+    intro i c shp hi
     rcases hform i _ hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;> cases heq
   have hno_switch : ∀ i c d shp, x.event i ≠ some (.switchDomain c d shp) := by
-    intro i c d hi
+    intro i c d shp hi
     rcases hform i _ hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;> cases heq
   have hno_lockAcquire : ∀ i c l r, x.event i ≠ some (.lockAcquire c l r) := by
