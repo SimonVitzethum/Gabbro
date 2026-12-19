@@ -157,7 +157,7 @@ theorem dup_sysExec :
     have h1 : (dupExecs 1).event 1 = some (.recv 0 ⟨4, 0, 0⟩) := rfl
     refine ⟨Nat.zero_lt_two, 0, ⟨0, 0, 0⟩, 7, false, none, ⟨7, 1, 0, 4⟩, rfl, rfl, ?_,
       ⟨4, 0, 0⟩, ?_, rfl, rfl, fun hm => rfl⟩
-    · intro i' hi' hend
+    · intro i' shp hi' hend
       rcases hj with rfl | rfl
       · exact absurd hi' (Nat.not_lt_zero i')
       · have hi0 : i' = 0 := by omega
@@ -198,7 +198,7 @@ theorem waitsOnB_notEnded_erfuellbar : ∃ (w : Wiring) (code : Code) (hw : Hw) 
     (x : Execution) (c : Ctx), WaitsOnB w code hw k k' x c ∧ x.NotEnded c := by
   have ho : Wiring.out [⟨0, 1, 0, 0, 0, 0, 0, 0⟩] 0 = [⟨0, 1, 0, 0⟩] := rfl
   have hne : emptyExec.NotEnded 0 := by
-    intro i hi
+    intro i shp hi
     have h1 : emptyExec.event i = none := List.getElem?_nil
     rcases hi with hi | ⟨_, _, _, hi⟩ <;> rw [h1] at hi <;> cases hi
   refine ⟨[⟨0, 1, 0, 0, 0, 0, 0, 0⟩], { instr := fun _ => some (.take 0 0), entry := fun _ => 0 },
