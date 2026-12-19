@@ -218,11 +218,23 @@ theorem thread_trim_head {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) :
                 subst hp
                 exact absurd htk' (fun hh => by change (false : Bool) = true at hh; cases hh)
               | emit hown' hins' hem' hdm' hsub' =>
-                dsimp only at hown'; cases hown'
+                change (some ⟨.const 0 0, t.view (.const 0 0), t.touchOf
+                  ((t.atJoin (M0.code p0).joinAt).put 0 0
+                    (t.atJoin (M0.code p0).joinAt).ctlLab).next (.const 0 0),
+                  hw.timingCell dm, w, false⟩ : Option Pending) = none at hown'
+                cases hown'
               | silent hown' hins' hs' hdm' hsub' =>
-                dsimp only at hown'; cases hown'
+                change (some ⟨.const 0 0, t.view (.const 0 0), t.touchOf
+                  ((t.atJoin (M0.code p0).joinAt).put 0 0
+                    (t.atJoin (M0.code p0).joinAt).ctlLab).next (.const 0 0),
+                  hw.timingCell dm, w, false⟩ : Option Pending) = none at hown'
+                cases hown'
               | spec hown' hdom' hpcEq' hn' htr' hsub' =>
-                dsimp only at hown'; cases hown'
+                change (some ⟨.const 0 0, t.view (.const 0 0), t.touchOf
+                  ((t.atJoin (M0.code p0).joinAt).put 0 0
+                    (t.atJoin (M0.code p0).joinAt).ctlLab).next (.const 0 0),
+                  hw.timingCell dm, w, false⟩ : Option Pending) = none at hown'
+                cases hown'
               | answer hsub' =>
                 rename_i ii mm evv
                 have hni : ii = nextIndex x ((ii, Ev.recv 0 mm) :: evv) := rfl
@@ -264,7 +276,7 @@ theorem thread_trim_head {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) :
                   rw [hpc3]
                 simp only [p0_code_instr, hpc4, show ¬ ((4 : Nat) = 3) by omega, ↓reduceIte] at hins'
                 cases hins'
-              | done hmem' => cases hmem'
+              | done => cases hmem
           · have ht1 : BPhaseOf
                 { ((t.atJoin (M0.code p0).joinAt).put 0 0
                     (t.atJoin (M0.code p0).joinAt).ctlLab).next with
@@ -307,11 +319,23 @@ theorem thread_trim_head {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) :
               | tick hown' htk' hu' hsub' => exact List.mem_cons_self
               | touch hown' htk' hsub' => cases htk'
               | emit hown' hins' hem' hdm' hsub' =>
-                dsimp only at hown'; cases hown'
+                change (some ⟨.const 0 0, t.view (.const 0 0), t.touchOf
+                  ((t.atJoin (M0.code p0).joinAt).put 0 0
+                    (t.atJoin (M0.code p0).joinAt).ctlLab).next (.const 0 0),
+                  hw.timingCell dm, w, false⟩ : Option Pending) = none at hown'
+                cases hown'
               | silent hown' hins' hs' hdm' hsub' =>
-                dsimp only at hown'; cases hown'
+                change (some ⟨.const 0 0, t.view (.const 0 0), t.touchOf
+                  ((t.atJoin (M0.code p0).joinAt).put 0 0
+                    (t.atJoin (M0.code p0).joinAt).ctlLab).next (.const 0 0),
+                  hw.timingCell dm, w, false⟩ : Option Pending) = none at hown'
+                cases hown'
               | spec hown' hdom' hpcEq' hn' htr' hsub' =>
-                dsimp only at hown'; cases hown'
+                change (some ⟨.const 0 0, t.view (.const 0 0), t.touchOf
+                  ((t.atJoin (M0.code p0).joinAt).put 0 0
+                    (t.atJoin (M0.code p0).joinAt).ctlLab).next (.const 0 0),
+                  hw.timingCell dm, w, false⟩ : Option Pending) = none at hown'
+                cases hown'
               | answer hsub' =>
                 rename_i ii mm evv
                 have hni : ii = nextIndex x ((ii, Ev.recv 0 mm) :: evv) := rfl
@@ -359,6 +383,7 @@ theorem thread_trim_head {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) :
                   rw [hpc3]
                 simp only [p0_code_instr, hpc4, show ¬ ((4 : Nat) = 3) by omega, ↓reduceIte] at hins'
                 cases hins'
+              | done => exact (hev rfl).elim
             have hfilter : evs.filter (fun p => decide (p.1 < n)) =
                 (nextIndex x evs, Ev.tick 0 (hw.dur (.const 0 0) w
                   (t.view (.const 0 0))) false) ::
@@ -369,11 +394,23 @@ theorem thread_trim_head {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) :
                 rfl
               | touch hown' htk' hsub' => cases htk'
               | emit hown' hins' hem' hdm' hsub' =>
-                dsimp only at hown'; cases hown'
+                change (some ⟨.const 0 0, t.view (.const 0 0), t.touchOf
+                  ((t.atJoin (M0.code p0).joinAt).put 0 0
+                    (t.atJoin (M0.code p0).joinAt).ctlLab).next (.const 0 0),
+                  hw.timingCell dm, w, false⟩ : Option Pending) = none at hown'
+                cases hown'
               | silent hown' hins' hs' hdm' hsub' =>
-                dsimp only at hown'; cases hown'
+                change (some ⟨.const 0 0, t.view (.const 0 0), t.touchOf
+                  ((t.atJoin (M0.code p0).joinAt).put 0 0
+                    (t.atJoin (M0.code p0).joinAt).ctlLab).next (.const 0 0),
+                  hw.timingCell dm, w, false⟩ : Option Pending) = none at hown'
+                cases hown'
               | spec hown' hdom' hpcEq' hn' htr' hsub' =>
-                dsimp only at hown'; cases hown'
+                change (some ⟨.const 0 0, t.view (.const 0 0), t.touchOf
+                  ((t.atJoin (M0.code p0).joinAt).put 0 0
+                    (t.atJoin (M0.code p0).joinAt).ctlLab).next (.const 0 0),
+                  hw.timingCell dm, w, false⟩ : Option Pending) = none at hown'
+                cases hown'
               | answer hsub' =>
                 rename_i ii mm evv
                 have hni : ii = nextIndex x ((ii, Ev.recv 0 mm) :: evv) := rfl
@@ -421,6 +458,7 @@ theorem thread_trim_head {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) :
                   rw [hpc3]
                 simp only [p0_code_instr, hpc4, show ¬ ((4 : Nat) = 3) by omega, ↓reduceIte] at hins'
                 cases hins'
+              | done => exact (hev rfl).elim
             rw [hph, hfilter, phaseAfter_cons, phaseStep_tick_p0, phaseAfter_cons]
             rfl
         · rw [rins] at hs
