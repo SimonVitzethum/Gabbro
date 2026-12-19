@@ -252,6 +252,12 @@ def allocWords (pw : Nat) (ins : Instr) (v : View) : Nat := match ins with
   | .allocP _ _ pages .. => v.reg pages * pw
   | _ => 0
 
+/-- Exactly the row kinds that have a catalogue row: 0 to 22 and 24 to 27. Kind 23 and kinds
+28 to 31 have no row yet and are refused by `DeclsWellFormed` (which requires the kind of every
+selected row to lie in this list). -/
+def rowKinds : List Nat :=
+  [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 24, 25, 26, 27]
+
 /-- The one catalogue of rows. Row `i` is read as `i = 32 * arg + kind`: kind 0 confines the outside
     party `arg` to the pages of the cells it holds (an IOMMU or the host's memory protection, which map whole
     pages, `OnPages`), until the program revokes the cell (the unmapping and the invalidation of the
@@ -330,12 +336,6 @@ translation
     running state, key and nonce bookkeeping included). Kinds 23 and 28 to 31 are no rows:
     `rowKinds` is exactly 0 to 22 and 24 to 27, and `DeclsWellFormed` refuses a text that
     selects any other kind. -/
-/-- Exactly the row kinds that have a catalogue row: 0 to 22 and 24 to 27. Kind 23 and kinds
-28 to 31 have no row yet and are refused by `DeclsWellFormed` (which requires the kind of every
-selected row to lie in this list). -/
-def rowKinds : List Nat :=
-  [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 24, 25, 26, 27]
-
 def catalogue (i : Nat) : Row :=
   match i % 32 with
   | 0 => ⟨"confined", fun h => h.confined (i / 32) = true ∧ h.pageWords ≠ 0⟩
