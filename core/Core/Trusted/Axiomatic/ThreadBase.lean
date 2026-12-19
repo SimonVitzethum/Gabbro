@@ -268,7 +268,7 @@ theorem lastCreationAt_spec {evs : List Ev} {b u c size : Nat}
     by_cases hu0 : u = 0
     · subst hu0
       simp only [lastCreationAt] at h
-      exact ⟨0, by omega, h, fun i h1 h2 => by omega⟩
+      exact ⟨0, by omega, h, (fun i h1 h2 => absurd h2 (by omega))⟩
     · simp only [lastCreationAt] at h
       cases hev : evs[u]? with
       | none =>
@@ -317,8 +317,8 @@ theorem lastCreationAt_spec {evs : List Ev} {b u c size : Nat}
             · exact hno i h1 (by omega) c'' sz'' g'' o'' l'' k'' p'' d'' y'' q''
         | _ =>
           simp only [hev] at h
-          obtain ⟨a, ha, hcrea, hno⟩ := ih h
-          refine ⟨a, by omega, hcrea, fun i h1 h2 => ?_⟩
+          obtain ⟨a, ha, hcrea, hcreation, hno⟩ := ih h
+          refine ⟨a, by omega, hcrea, hcreation, fun i h1 h2 => ?_⟩
           intro c'' sz'' g'' o'' l'' k'' p'' d'' y'' q''
           by_cases hiu : i = u
           · subst hiu
