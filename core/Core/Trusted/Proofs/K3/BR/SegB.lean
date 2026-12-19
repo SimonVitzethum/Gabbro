@@ -82,9 +82,8 @@ theorem midCan_recv_true_of_any {h : Hw} {s : List Ev} {m : Message} {v : Bool}
     (hnoans : (s.any fun e => e.ctx == 0 && e.readsAnswer) = false) :
     (MB0 h).midCan s (some (.recv 0 m, v)) 0 = true := by
   letI := Classical.propDecidable (ReachReadsB (M0.code p0) ((M0.code p0).entry 0))
-  exact (midCan_label_recv s m v).trans
-    (midCan_form_true hopen (readsAnswerSinceCrash_eq_false_of_any hnoans)
-      (p0_not_reachReadsB ((M0.code p0).entry 0)))
+  exact midCan_form_true hopen (readsAnswerSinceCrash_eq_false_of_any hnoans)
+    (p0_not_reachReadsB ((M0.code p0).entry 0))
 
 /-- The sending instruction at `p0` as one unit, from the send on: middle steps stand in the unit, a crash
     or the run end ends it suspended, and the jump's touch closes it. Continued by `ihmain`. -/
