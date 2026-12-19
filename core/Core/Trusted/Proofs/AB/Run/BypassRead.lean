@@ -130,7 +130,7 @@ theorem pending_find_reading {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
     have hev := readX_at (dR := dR) (dom := dom) hnl rfl
     rw [after_succ _ run hnl] at hf
     revert hf hf2 hms2 hev
-    generalize run[n] = st
+    generalize hst : run[n] = st
     intro hf hf2 hms2 hev
     cases st with
     | devWrite c0 via ev =>
@@ -214,7 +214,7 @@ theorem pending_find_reading {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
       change (([] : List (Ctx × Event)).find? (fun p => p.2.loc = l)) = some (c, E) at hf
       cases hf
     | restore snap =>
-      exact absurd (hr ▸ List.getElem_mem hnl)
+      exact absurd (hst ▸ List.getElem_mem hnl)
         (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic snap)
     | _ =>
       obtain ⟨w, hh, e, he1, hctx, hwr, hloc, hval, hlt, hmax⟩ := ih (by omega) l c E hf hlE
@@ -253,7 +253,7 @@ theorem bypass_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
     unfold Execution.bypassStep
     rw [hev]
     revert hf hms hup
-    generalize run[n] = st
+    generalize hst : run[n] = st
     intro hf hms hup
     cases st with
     | access c via ev a d =>
@@ -355,7 +355,7 @@ theorem bypass_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
             ((State.empty dom dR).after (run.take n)).bypass
         simp only [hfA, Option.elim]
     | restore snap =>
-      exact absurd (hr ▸ List.getElem_mem hnl)
+      exact absurd (hst ▸ List.getElem_mem hnl)
         (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic snap)
     | _ => simp only [readStep]; exact hih
 

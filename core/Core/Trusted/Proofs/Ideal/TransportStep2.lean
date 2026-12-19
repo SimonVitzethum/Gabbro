@@ -106,7 +106,7 @@ theorem outsideStep_congr {decl : Decl} {hw : Hw} {a b : State} (h : coreEquivSt
     · intro bb nn hb; rw [← hdurRegion] at hb; exact hreg bb nn hb
     · intro bb cell hb; rw [← hcells] at hb; exact hdisj bb cell hb
     · intro cell hc1; rw [← hcells] at hc1; exact hfree cell hc1
-  · cases hout
+  · exact hout
   · have hdecl := hout.1
     have hdma := hout.2.1
     have hconf := hout.2.2.1
@@ -126,7 +126,7 @@ theorem outsideStep_congr {decl : Decl} {hw : Hw} {a b : State} (h : coreEquivSt
           by rw [← hcells]; exact hc1, hc2, hpg⟩
       · exact Or.inr ⟨hflush, sz, by rw [← hdevCache]; exact hcache, hpg⟩
     · exact ⟨hval.1, fun hk => by rw [← hword]; exact hval.2 hk⟩
-  · cases hout
+  · exact hout
   · refine ⟨?_, hout.2.1, hout.2.2⟩
     rw [← hstarted]; exact hout.1
   · obtain ⟨hdecl, houtd, husable, hauth, hdev⟩ := hout
@@ -134,43 +134,43 @@ theorem outsideStep_congr {decl : Decl} {hw : Hw} {a b : State} (h : coreEquivSt
     simp only [Usable] at husable
     obtain ⟨h1, cell, hc1, hc2, hc3⟩ := husable
     exact ⟨by rw [← hheld]; exact h1, cell, by rw [← hcells]; exact hc1, hc2, hc3⟩
-  · cases hout
-  · cases hout
-  · cases hout
-  · cases hout
-  · cases hout
-  · cases hout
-  · cases hout
-  · cases hout
-  · cases hout
-  · cases hout
-  · cases hout
-  · cases hout
-  · cases hout
-  · cases hout
-  · cases hout
-  · cases hout
-  · cases hout
-  · cases hout
-  · cases hout
   · exact hout
-  · cases hout
+  · exact hout
+  · exact hout
+  · exact hout
+  · exact hout
+  · exact hout
+  · exact hout
+  · exact hout
+  · exact hout
+  · exact hout
+  · exact hout
+  · exact hout
+  · exact hout
+  · exact hout
+  · exact hout
+  · exact hout
+  · exact hout
+  · exact hout
+  · exact hout
+  · exact hout
+  · exact hout
   · obtain ⟨hdecl, houtd, husable, hdev⟩ := hout
     refine ⟨hdecl, houtd, ?_, hdev⟩
     simp only [Usable] at husable
     obtain ⟨h1, cell, hc1, hc2, hc3⟩ := husable
     exact ⟨by rw [← hheld]; exact h1, cell, by rw [← hcells]; exact hc1, hc2, hc3⟩
   · exact hout
-  · cases hout
-  · cases hout
-  · cases hout
-  · cases hout
-  · cases hout
   · exact hout
-  · cases hout
+  · exact hout
+  · exact hout
+  · exact hout
+  · exact hout
+  · exact hout
+  · exact hout
   · obtain ⟨h1, h2, h3, h4⟩ := hout
     exact ⟨h1, h2, by rw [← hstarted]; exact h3, by rw [← hended]; exact h4⟩
-  · cases hout
+  · exact hout
   · obtain ⟨hdecl, hdma, hkind, hconf, hctx, horder, hrf, hlabel, hval⟩ := hout
     refine ⟨hdecl, hdma, hkind, fun hc => ?_, hctx, horder, hrf, hlabel, hval⟩
     obtain ⟨h1, h2, h4⟩ := hconf hc
