@@ -264,7 +264,7 @@ theorem domainAt_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
       rw [hr, isDomStep_spawn] at this
       cases this
   · have hsl : s < run.length := by omega
-    rcases hset with ⟨c0, hsp⟩ | hswd | ⟨hcr, hdc⟩
+    rcases hset with ⟨c0, hsp⟩ | ⟨shp, hswd⟩ | ⟨hcr, hdc⟩
     · -- the last setting step is a spawn of `c`; every switch of `c` before it lies before a crash
       have hlastsp : ∀ s' c1 d', s < s' → s' < τ → run[s']? ≠ some (.spawn c1 c d') := by
         intro s' c1 d' h1 h2 hsp'
@@ -286,14 +286,14 @@ theorem domainAt_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
           subst heq
           rw [List.getElem?_eq_getElem hs'l, hr] at hsp
           cases hsp
-        · obtain ⟨k, hk1, hk2, hk3⟩ := hnoearly s c0 _ s' d' hlt' hsp hs'l hr
+        · obtain ⟨k, hk1, hk2, hk3⟩ := hnoearly s c0 _ s' d' hlt' hsp hs'l shp hr
           have hkR : (readRun (State.empty dom dR) [] run)[k]? = some .crash := reading_at_step (s₀ := State.empty dom dR) hk3
           have hev' : (readRun (State.empty dom dR) [] run)[s']? = some (.switchDomain c d' shp) := hev
           have hs'R : ((readRun (State.empty dom dR) [] run)[s']?).isSome = true := by rw [hev']; rfl
           exact ⟨k, hkR, hb_to_crash hk1 hs'R hkR, hb_from_crash (by omega) hkR heR⟩
     · -- the last setting step is a switch of `c`, and no crash came after it
       have hes := reading_at_step (s₀ := State.empty dom dR) hswd
-      refine Or.inl ⟨s, ⟨hs, _, _, hes, he, hctx.symm, rfl, hhw⟩, hes, ?_, fun t d' hpo1 hpo2 hev => ?_⟩
+      refine Or.inl ⟨s, shp, ⟨hs, _, _, hes, he, hctx.symm, rfl, hhw⟩, hes, ?_, fun t d' _ hpo1 hpo2 hev => ?_⟩
       · rintro ⟨k, hk, h1, h2⟩
         have hsk := hfwd _ _ h1
         have hkτ := hfwd _ _ h2
