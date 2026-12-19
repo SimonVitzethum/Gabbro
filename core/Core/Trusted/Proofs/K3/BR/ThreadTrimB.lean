@@ -144,7 +144,7 @@ theorem thread_trim_head {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) :
     obtain ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl⟩ := hcore
     cases φ with
     | p0 =>
-      have hat := bInv_atJoin ht (M0.code p0).joinAt
+      have hat := bInv_atJoin (bPhaseOf_bInv ht) (M0.code p0).joinAt
       obtain ⟨hregA, hlabA, hrelA, -, -, -, -, hctlA, -⟩ := hat
       rcases ht.2 with ⟨hown0, hpc0⟩ | ⟨q, hq, -, -, -⟩ | ⟨q, hq, -, -, -⟩
       · obtain (⟨hpc3, rins⟩ | ⟨-, rins⟩ | ⟨hpc, -⟩) := p0_code_instr_cases t.pc ins hins
@@ -238,34 +238,34 @@ theorem thread_trim_head {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) :
           cases hem
         · have hctl' : (t.atJoin (M0.code p0).joinAt).ctl = [] := by
           simp only [TCtl.atJoin, hctl, List.filter_nil]
-        have hreg0 : (t.atJoin (M0.code p0).joinAt).reg 0 = 0 := hreg 0
-        have hlab0 : (t.atJoin (M0.code p0).joinAt).lab 0 = 0 := hlab 0
-        have hrel0 : (t.atJoin (M0.code p0).joinAt).rel 0 = false := hrel 0
-        have hctlLab : (t.atJoin (M0.code p0).joinAt).ctlLab = 0 := by
-          simp only [TCtl.ctlLab, hctl', List.foldl_nil]
-        have hpc1 : (t.atJoin (M0.code p0).joinAt).pc + 1 = 5 := by
-          show t.pc + 1 = 5
-          rw [hpc]
-        have he : e = .send 0 ⟨0, 0, 0⟩ 0 false none := by
-          rw [rins] at hem
-          cases hem with
-          | send q0 p0r lb ch rel auth ai hA =>
-            have hai : ai = none := hA
-            simp only [hreg0, hlab0, hrel0, hctlLab, hai, Bool.false_and, ↓reduceIte, joinLabel,
-              Nat.or_zero]
-            rfl
-        have ht1 : BPhaseOf
-            { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell dm, w,
-              false⟩ } .ps1 := by
-          rw [rins] at hem ⊢
-          cases hem with
-          | send q0 p0r lb ch rel auth ai hA =>
-            exact ⟨⟨fun r => hreg r, fun r => hlab r, fun r => hrel r, fun r => hcap r,
-              fun r => hcapLab r, fun r => hmsg r, fun r => hmsgLab r, hctl'⟩,
-              ⟨_, rfl, rfl, rfl, hpc1⟩⟩
-        exact trim_step (by rw [he]; exact phaseStep_send_p0) ht0 hhead
-          (ih .ps1 ht1 htailpw n) (Thread.emit dm w hown hins hem hdm hsub)
-          (by rw [he]; exact Or.inr (Or.inr (Or.inl rfl)))
+          have hreg0 : (t.atJoin (M0.code p0).joinAt).reg 0 = 0 := hreg 0
+          have hlab0 : (t.atJoin (M0.code p0).joinAt).lab 0 = 0 := hlab 0
+          have hrel0 : (t.atJoin (M0.code p0).joinAt).rel 0 = false := hrel 0
+          have hctlLab : (t.atJoin (M0.code p0).joinAt).ctlLab = 0 := by
+            simp only [TCtl.ctlLab, hctl', List.foldl_nil]
+          have hpc1 : (t.atJoin (M0.code p0).joinAt).pc + 1 = 5 := by
+            show t.pc + 1 = 5
+            rw [hpc]
+          have he : e = .send 0 ⟨0, 0, 0⟩ 0 false none := by
+            rw [rins] at hem
+            cases hem with
+            | send q0 p0r lb ch rel auth ai hA =>
+              have hai : ai = none := hA
+              simp only [hreg0, hlab0, hrel0, hctlLab, hai, Bool.false_and, ↓reduceIte, joinLabel,
+                Nat.or_zero]
+              rfl
+          have ht1 : BPhaseOf
+              { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell dm, w,
+                false⟩ } .ps1 := by
+            rw [rins] at hem ⊢
+            cases hem with
+            | send q0 p0r lb ch rel auth ai hA =>
+              exact ⟨⟨fun r => hreg r, fun r => hlab r, fun r => hrel r, fun r => hcap r,
+                fun r => hcapLab r, fun r => hmsg r, fun r => hmsgLab r, hctl'⟩,
+                ⟨_, rfl, rfl, rfl, hpc1⟩⟩
+          exact trim_step (by rw [he]; exact phaseStep_send_p0) ht0 hhead
+            (ih .ps1 ht1 htailpw n) (Thread.emit dm w hown hins hem hdm hsub)
+            (by rw [he]; exact Or.inr (Or.inr (Or.inl rfl)))
         · rcases hpc0 with h3 | h4 <;> omega
       · rw [hq] at hown
         cases hown
@@ -281,7 +281,9 @@ theorem thread_trim_head {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) :
       cases hown
     | pj1 =>
       rcases ht.2 with ⟨-, hpc1⟩ | ⟨q, hq, -, -, -⟩
-      · obtain (⟨hpc, -⟩ | ⟨-, rins⟩) := p0_code_instr_cases t.pc ins hins
+      · obtain (⟨hpc, -⟩ | ⟨hpc, -⟩ | ⟨-, rins⟩) := p0_code_instr_cases t.pc ins hins
+        · rw [hpc1] at hpc
+          cases hpc
         · rw [hpc1] at hpc
           cases hpc
         · rw [rins] at hem
