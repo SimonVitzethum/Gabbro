@@ -233,10 +233,11 @@ theorem rowsOf_inout {M : CodeModel} (hE : M.elaborate = elaborateText)
     simp only [CodeModel.code, hE, hdev, Gabbro.Core.LibAB.withDevices]
   have hcases : ∀ pc i,
       (elaborateText (printTextOf ds (inoutBody ds.length))).instr pc = some i →
-      (pc = ds.length ∧ i = .ask 0) ∨ (pc = ds.length + 1 ∧ i = .take 1 0) ∨
-      (pc = ds.length + 2 ∧ i = .msgPayload 2 1) ∨
-      (pc = ds.length + 3 ∧ i = .send 0 2 0 0 false none) ∨
-      (pc = ds.length + 4 ∧ i = .jump (ds.length + 1)) :=
+      (pc = ds.length ∧ i = .const 0 0) ∨ (pc = ds.length + 1 ∧ i = .ask 0) ∨
+      (pc = ds.length + 2 ∧ i = .take 1 0) ∨
+      (pc = ds.length + 3 ∧ i = .msgPayload 2 1) ∨
+      (pc = ds.length + 4 ∧ i = .send 0 2 0 0 false none) ∨
+      (pc = ds.length + 5 ∧ i = .jump (ds.length + 2)) :=
     fun pc i hi => inout_elaborate_instr_cases hds hi
   have hno : ¬ ((∃ pc r k d pu, (M.code (printTextOf ds (inoutBody ds.length))).instr pc =
         some (.mac r k d pu)) ∨
@@ -251,12 +252,12 @@ theorem rowsOf_inout {M : CodeModel} (hE : M.elaborate = elaborateText)
     rw [hcode]
     rintro (⟨pc, r, k, d, pu, hi⟩ | ⟨pc, k, n, pu, al, hi⟩ | ⟨pc, k, d, hi⟩ |
       ⟨pc, k, sz, lb, pu, ly, ex, hi⟩ | ⟨pc, k, st, sz, lb, pu, ly, ex, hi⟩) <;>
-      rcases hcases pc _ hi with ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ <;> cases h
+      rcases hcases pc _ hi with ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ <;> cases h
   have hnoct : ¬ ∃ pc r a b, (M.code (printTextOf ds (inoutBody ds.length))).instr pc =
       some (.ctEq r a b) := by
     rw [hcode]
     rintro ⟨pc, r, a, b, hi⟩
-    rcases hcases pc _ hi with ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ <;> cases h
+    rcases hcases pc _ hi with ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ <;> cases h
   have hrowstext : rowsOfText (printTextOf ds (inoutBody ds.length)) = [] := by
     rw [rowsOfText_printTextOf hds hok hne]
     have key : ∀ ds : List DeclLine, (∀ d ∈ ds, ∃ ch q side ts, d = .session ch q side ts) →
