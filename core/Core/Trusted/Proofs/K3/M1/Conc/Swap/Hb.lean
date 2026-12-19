@@ -433,9 +433,9 @@ theorem hb_swapIdx {x : Execution} {dom : Ctx → Nat} {dur : Option (Nat × Nat
             rw [swapIdx_swapIdx] at hle2
             omega
         exact hnospawn ⟨swapIdx pre.length s, cs, ds, hsj', hxm⟩
-    · obtain ⟨hh, cg, ddg, ag, shpg, cg', h2, hev1, -, -, -, -, -, -, -⟩ := hgra
+    · obtain ⟨hh, cg, ddg, ag, shpg, cg', h2, _shp2, hev1, -, -, -, -, -, -, -⟩ := hgra
       exact ((hform i _ hev1).2.2.2.2.2.2.1 cg ddg hh ag shpg rfl).elim
-    · obtain ⟨hh, csh, ddsh, shpsh, csh', h2, hev1, -, -, -, -, -, -⟩ := hshr
+    · obtain ⟨hh, csh, ddsh, shpsh, csh', h2, _shp2, hev1, -, -, -, -, -, -⟩ := hshr
       exact ((hform i _ hev1).2.2.2.2.2.2.2.1 csh ddsh hh shpsh rfl).elim
   | @trans i j k h1 h2 ih1 ih2 =>
     have hjlt : j < x.size := by
