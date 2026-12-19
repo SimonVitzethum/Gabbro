@@ -315,7 +315,7 @@ def execStepOf (c : Ctx) (s : State) (l : Ctl) : Instr → Option Step
       (rel && l.rel pl) (authMsg s c l au))
   | .ask q => some (.ask c (l.reg q))
   | .take _ _ => none
-  | .stop => some (.endCtx c shp)
+  | .stop => some (.endCtx c l.ctlLab)
   | .msgPayload _ _ => none
   | _ => none
 
