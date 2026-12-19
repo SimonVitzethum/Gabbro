@@ -22,21 +22,21 @@ open Gabbro.Core.Ref
 /-- An allowed step at `p_preempt` is no access. -/
 theorem pm_allowed_ne_access {r : Step} (hr : PmAllowedStep r) {c : Ctx} {cap : Cap} {ev : Event}
     {a : Option Msg} {d : Nat} : r ≠ .access c cap ev a d := by
-  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | ⟨c₁, d₁, rd, rfl, -⟩ | ⟨c₁, cell, w, rfl, -⟩ |
+  rcases hr with rfl | rfl | rfl | rfl | ⟨_shp, rfl⟩ | ⟨_shp, rfl⟩ | ⟨c₁, d₁, rd, rfl, -⟩ | ⟨c₁, cell, w, rfl, -⟩ |
     ⟨c₁, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c₁, pc, n, cell, w, sc, ds, rfl, -⟩ |
     ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;> intro h <;> cases h
 
 /-- An allowed step at `p_preempt` is no wrap. -/
 theorem pm_allowed_ne_wrap {r : Step} (hr : PmAllowedStep r) {c : Ctx} {key : Cap} {dest : Loc} :
     r ≠ .wrap c key dest := by
-  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | ⟨c₁, d₁, rd, rfl, -⟩ | ⟨c₁, cell, w, rfl, -⟩ |
+  rcases hr with rfl | rfl | rfl | rfl | ⟨_shp, rfl⟩ | ⟨_shp, rfl⟩ | ⟨c₁, d₁, rd, rfl, -⟩ | ⟨c₁, cell, w, rfl, -⟩ |
     ⟨c₁, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c₁, pc, n, cell, w, sc, ds, rfl, -⟩ |
     ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;> intro h <;> cases h
 
 /-- An allowed step at `p_preempt` is no constant-time comparison. -/
 theorem pm_allowed_ne_ctEq {r : Step} (hr : PmAllowedStep r) {c : Ctx} {a b : Cap} {d : Nat} :
     r ≠ .ctEq c a b d := by
-  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | ⟨c₁, d₁, rd, rfl, -⟩ | ⟨c₁, cell, w, rfl, -⟩ |
+  rcases hr with rfl | rfl | rfl | rfl | ⟨_shp, rfl⟩ | ⟨_shp, rfl⟩ | ⟨c₁, d₁, rd, rfl, -⟩ | ⟨c₁, cell, w, rfl, -⟩ |
     ⟨c₁, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c₁, pc, n, cell, w, sc, ds, rfl, -⟩ |
     ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;> intro h <;> cases h
 
@@ -44,41 +44,41 @@ theorem pm_allowed_ne_ctEq {r : Step} (hr : PmAllowedStep r) {c : Ctx} {a b : Ca
 theorem pm_allowed_ne_crypto {r : Step} (hr : PmAllowedStep r) {c : Ctx} {key : Cap}
     {n : Option Loc} {p : Nat} {al : Option Msg} {d : Nat} :
     r ≠ .crypto c key n p al d := by
-  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | ⟨c₁, d₁, rd, rfl, -⟩ | ⟨c₁, cell, w, rfl, -⟩ |
+  rcases hr with rfl | rfl | rfl | rfl | ⟨_shp, rfl⟩ | ⟨_shp, rfl⟩ | ⟨c₁, d₁, rd, rfl, -⟩ | ⟨c₁, cell, w, rfl, -⟩ |
     ⟨c₁, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c₁, pc, n, cell, w, sc, ds, rfl, -⟩ |
     ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;> intro h <;> cases h
 
 /-- An allowed step at `p_preempt` is no erasure. -/
 theorem pm_allowed_ne_erase {r : Step} (hr : PmAllowedStep r) {c : Ctx} {via : Cap} :
     r ≠ .erase c via := by
-  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | ⟨c₁, d₁, rd, rfl, -⟩ | ⟨c₁, cell, w, rfl, -⟩ |
+  rcases hr with rfl | rfl | rfl | rfl | ⟨_shp, rfl⟩ | ⟨_shp, rfl⟩ | ⟨c₁, d₁, rd, rfl, -⟩ | ⟨c₁, cell, w, rfl, -⟩ |
     ⟨c₁, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c₁, pc, n, cell, w, sc, ds, rfl, -⟩ |
     ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;> intro h <;> cases h
 
 /-- An allowed step at `p_preempt` is no lock acquisition. -/
 theorem pm_allowed_ne_lockAcquire {r : Step} (hr : PmAllowedStep r) {c : Ctx} {l : Nat}
     {rk : Nat} : r ≠ .lockAcquire c l rk := by
-  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | ⟨c₁, d₁, rd, rfl, -⟩ | ⟨c₁, cell, w, rfl, -⟩ |
+  rcases hr with rfl | rfl | rfl | rfl | ⟨_shp, rfl⟩ | ⟨_shp, rfl⟩ | ⟨c₁, d₁, rd, rfl, -⟩ | ⟨c₁, cell, w, rfl, -⟩ |
     ⟨c₁, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c₁, pc, n, cell, w, sc, ds, rfl, -⟩ |
     ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;> intro h <;> cases h
 
 /-- An allowed step at `p_preempt` switches no domain. -/
 theorem pm_allowed_ne_switchDomain {r : Step} (hr : PmAllowedStep r) {c : Ctx} {d : Domain} :
     r ≠ .switchDomain c d shp := by
-  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | ⟨c₁, d₁, rd, rfl, -⟩ | ⟨c₁, cell, w, rfl, -⟩ |
+  rcases hr with rfl | rfl | rfl | rfl | ⟨_shp, rfl⟩ | ⟨_shp, rfl⟩ | ⟨c₁, d₁, rd, rfl, -⟩ | ⟨c₁, cell, w, rfl, -⟩ |
     ⟨c₁, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c₁, pc, n, cell, w, sc, ds, rfl, -⟩ |
     ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;> intro h <;> cases h
 
 /-- An allowed step at `p_preempt` requires no point. -/
 theorem pm_allowed_ne_require {r : Step} (hr : PmAllowedStep r) {c : Ctx} {p : Nat} :
     r ≠ .require c p := by
-  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | ⟨c₁, d₁, rd, rfl, -⟩ | ⟨c₁, cell, w, rfl, -⟩ |
+  rcases hr with rfl | rfl | rfl | rfl | ⟨_shp, rfl⟩ | ⟨_shp, rfl⟩ | ⟨c₁, d₁, rd, rfl, -⟩ | ⟨c₁, cell, w, rfl, -⟩ |
     ⟨c₁, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c₁, pc, n, cell, w, sc, ds, rfl, -⟩ |
     ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;> intro h <;> cases h
 
 /-- An allowed step at `p_preempt` uses no handle. -/
 theorem pm_allowed_capUsed_none {r : Step} (hr : PmAllowedStep r) : r.capUsed = none := by
-  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | ⟨c₁, d₁, rd, rfl, -⟩ | ⟨c₁, cell, w, rfl, -⟩ |
+  rcases hr with rfl | rfl | rfl | rfl | ⟨_shp, rfl⟩ | ⟨_shp, rfl⟩ | ⟨c₁, d₁, rd, rfl, -⟩ | ⟨c₁, cell, w, rfl, -⟩ |
     ⟨c₁, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c₁, pc, n, cell, w, sc, ds, rfl, -⟩ |
     ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;> rfl
 
@@ -99,7 +99,7 @@ theorem pm_allowed_bind_capUsed_false {run : Run} (hallowed : ∀ r ∈ run, PmA
 /-- An allowed step at `p_preempt` writes no word by wrapping. -/
 theorem pm_allowed_not_writesMem {r : Step} (hr : PmAllowedStep r) {l : Loc} :
     ¬ r.WritesMem l := by
-  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | ⟨c₁, d₁, rd, rfl, -⟩ | ⟨c₁, cell, w, rfl, -⟩ |
+  rcases hr with rfl | rfl | rfl | rfl | ⟨_shp, rfl⟩ | ⟨_shp, rfl⟩ | ⟨c₁, d₁, rd, rfl, -⟩ | ⟨c₁, cell, w, rfl, -⟩ |
     ⟨c₁, m, rfl, -, -, -⟩ | rfl | ⟨l₁, rfl⟩ | ⟨c₁, pc, n, cell, w, sc, ds, rfl, -⟩ |
     ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;> intro h <;> exact h
 
@@ -121,7 +121,7 @@ theorem pm_cells_none_after {init : State} (hinit : ∀ l, init.cells l = none) 
     have hr := hallowed r List.mem_cons_self
     have hcells' : ∀ x, (r.apply init).cells x = none := by
       intro x
-      rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | ⟨c₁, d₁, rd, rfl, -⟩ |
+      rcases hr with rfl | rfl | rfl | rfl | ⟨_shp, rfl⟩ | ⟨_shp, rfl⟩ | ⟨c₁, d₁, rd, rfl, -⟩ |
         ⟨c₁, cell, w, rfl, -⟩ | ⟨c₁, m, rfl, -, -, -⟩ | rfl | ⟨l₁, rfl⟩ |
         ⟨c₁, pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;>
         first
