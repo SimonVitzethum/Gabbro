@@ -539,7 +539,7 @@ theorem updates_to_upd (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfres
     refine ⟨?_, by
       rw [Bool.not_eq_true']
       cases hc : keepsIn dR evs u with
-      | false => exact fun h => by cases h
+      | false => rfl
       | true => exact absurd ((keepsAt_iff hpre hu).mpr hc) hnk⟩
     rw [Bool.or_eq_true]
     left
