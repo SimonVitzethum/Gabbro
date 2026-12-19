@@ -94,10 +94,10 @@ theorem cellsAt_live {x : Execution} :
         exact (hendsi.1 c h d shp hev).elim
       | access h e a d =>
         exact ihStep hev (by intro hcr; cases hcr) (by simp only [Execution.cellsStep, hev])
-      | quarantine c h =>
-        exact (hendsi.2.1 c h hev).elim
-      | revoke c h =>
-        exact (hendsi.2.2 c h hev).elim
+      | quarantine c h shp =>
+        exact (hendsi.2.1 c h shp hev).elim
+      | revoke c h shp =>
+        exact (hendsi.2.2 c h shp hev).elim
       | crash =>
         exfalso
         cases hc : x.cellsAt i b with
@@ -196,6 +196,11 @@ theorem shapeAt_eq_zero_mem {base : Nat} {x : Execution} {i : Nat}
       | some (.free _ _ _ sh) => joinLabel (x.shapeAt i) sh
       | some (.grant _ _ _ _ sh) => joinLabel (x.shapeAt i) sh
       | some (.share _ _ _ sh) => joinLabel (x.shapeAt i) sh
+      | some (.quarantine _ _ sh) => joinLabel (x.shapeAt i) sh
+      | some (.revoke _ _ sh) => joinLabel (x.shapeAt i) sh
+      | some (.endCtx _ sh) => joinLabel (x.shapeAt i) sh
+      | some (.switchDomain _ _ sh) => joinLabel (x.shapeAt i) sh
+      | some (.preempt _ _ _ sh) => joinLabel (x.shapeAt i) sh
       | _ => x.shapeAt i) = 0
     cases hev : x.event i with
     | none =>
@@ -254,12 +259,12 @@ theorem mem_allocFail_absurd {base : Nat} {x : Execution} {hw : Hw} (hdur : x.du
           ⟨b1, g1, rf, v, d1, heq1⟩ | ⟨d1, _rd, heq1⟩ | ⟨cell, w, heq1⟩ | heq1 |
           ⟨m, heq1, -, -⟩ | heq1 | ⟨pc, n, cell, w, sc, ds, heq1, -⟩ | ⟨cell, w, heq1⟩ |
           ⟨l, heq1⟩ | ⟨l', heq1⟩ <;> cases heq1
-      · intro c2 h heq
+      · intro c2 h shp heq
         rcases hup j _ hj heq with ⟨b1, g1, o1, d1, heq1, -⟩ | ⟨d1, heq1⟩ | ⟨b1, g1, d1, heq1⟩ |
           ⟨b1, g1, rf, v, d1, heq1⟩ | ⟨d1, _rd, heq1⟩ | ⟨cell, w, heq1⟩ | heq1 |
           ⟨m, heq1, -, -⟩ | heq1 | ⟨pc, n, cell, w, sc, ds, heq1, -⟩ | ⟨cell, w, heq1⟩ |
           ⟨l, heq1⟩ | ⟨l', heq1⟩ <;> cases heq1
-      · intro c2 h heq
+      · intro c2 h shp heq
         rcases hup j _ hj heq with ⟨b1, g1, o1, d1, heq1, -⟩ | ⟨d1, heq1⟩ | ⟨b1, g1, d1, heq1⟩ |
           ⟨b1, g1, rf, v, d1, heq1⟩ | ⟨d1, _rd, heq1⟩ | ⟨cell, w, heq1⟩ | heq1 |
           ⟨m, heq1, -, -⟩ | heq1 | ⟨pc, n, cell, w, sc, ds, heq1, -⟩ | ⟨cell, w, heq1⟩ |
