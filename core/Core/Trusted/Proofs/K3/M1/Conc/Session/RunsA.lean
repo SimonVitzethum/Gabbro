@@ -47,15 +47,15 @@ def SessCtlZeroInv (l : Ctl) : Prop :=
 def SessInv (u : CSys) : Prop :=
   SessRefInv u.ref ∧
   ((u.ctl 0).pc = 4 ∨ (u.ctl 0).pc = 5 ∨ (u.ctl 0).pc = 6 ∨
-    (u.ctl 0).pc = 7 ∨ (u.ctl 0).pc = 8) ∧
+    (u.ctl 0).pc = 7 ∨ (u.ctl 0).pc = 8 ∨ (u.ctl 0).pc = 9) ∧
   (∀ c, c ≠ 0 → (u.ctl c).pc = 4 ∧ SessCtlZeroInv (u.ctl c)) ∧
   SessCtlInv (u.ctl 0) ∧
   ((u.ctl 0).pc = 4 → u.ref.askedBy = [] ∧ u.ref.asked = [] ∧
     (u.ctl 0).msg 1 = none ∧ (u.ctl 0).taken 1 = 0 ∧ (u.ctl 0).reg 2 = 0) ∧
-  (5 ≤ (u.ctl 0).pc → u.ref.askedBy = [(0, 0)] ∧ u.ref.asked = [0]) ∧
+  (6 ≤ (u.ctl 0).pc → u.ref.askedBy = [(0, 0)] ∧ u.ref.asked = [0]) ∧
   (u.ctl 0).taken 1 ≤ u.ref.received.length ∧
   (∀ m, (u.ctl 0).msg 1 = some m → (0, m) ∈ u.ref.received) ∧
-  (((u.ctl 0).pc = 7 ∨ (u.ctl 0).pc = 8) →
+  (((u.ctl 0).pc = 8 ∨ (u.ctl 0).pc = 9) →
     (u.ctl 0).reg 2 = ((u.ctl 0).msg 1).elim 0 Msg.payload)
 
 /-- The reference invariant at the start of a session text. -/
@@ -240,20 +240,22 @@ def AllowedStepSess (r : Step) : Prop :=
 /-- An event of a step of the session body. -/
 def SessEvForm (u : CSys) (e : Option CEv) : Prop :=
   (∃ d cell w, e = some (.act 0 (some (.ask 0 0)) true d cell w false) ∧
-    (u.ctl 0).pc = 4) ∨
-  (∃ d cell w, e = some (.act 0 none false d cell w true) ∧
     (u.ctl 0).pc = 5) ∨
-  (∃ d cell w, e = some (.act 0 none false d cell w false) ∧
+  (∃ d cell w, e = some (.act 0 none false d cell w true) ∧
     (u.ctl 0).pc = 6) ∨
-  (∃ v d cell w, e = some (.act 0 (some (.send 0 ⟨0, 0, v⟩ 0 false none)) true d cell w
-      false) ∧ (u.ctl 0).pc = 7 ∧ v < 2 ^ 64) ∨
   (∃ d cell w, e = some (.act 0 none false d cell w false) ∧
-    (u.ctl 0).pc = 8) ∨
+    (u.ctl 0).pc = 7) ∨
+  (∃ v d cell w, e = some (.act 0 (some (.send 0 ⟨0, 0, v⟩ 0 false none)) true d cell w
+      false) ∧ (u.ctl 0).pc = 8 ∧ v < 2 ^ 64) ∨
+  (∃ d cell w, e = some (.act 0 none false d cell w false) ∧
+    (u.ctl 0).pc = 9) ∨
+  (∃ d cell w, e = some (.act 0 none false d cell w false) ∧
+    (u.ctl 0).pc = 4) ∨
   (∃ m, e = some (.env (.recv 0 m)) ∧ m.label = 0 ∧ m.payload < 2 ^ 64) ∨
   e = some (.env .crash) ∨ (∃ l, e = some (.env (.writeBack l))) ∨
   (∃ pc n cell w sc ds, e = some (.spec 0 pc n cell w sc ds) ∧
     ((u.ctl 0).pc = 4 ∨ (u.ctl 0).pc = 5 ∨ (u.ctl 0).pc = 6 ∨
-      (u.ctl 0).pc = 7 ∨ (u.ctl 0).pc = 8)) ∨
+      (u.ctl 0).pc = 7 ∨ (u.ctl 0).pc = 8 ∨ (u.ctl 0).pc = 9)) ∨
   ∃ cell w, e = some (.noise cell w)
 
 /-- The steps a classified event emits are allowed steps. -/
@@ -262,7 +264,8 @@ theorem allowed_emit_sess {u : CSys} {e : Option CEv}
     ∀ st ∈ CEv.emit e, AllowedStepSess st := by
   intro st hst
   rcases he with (⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ |
-    ⟨v, d, cell, w, rfl, -, hv⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨m, rfl, hl, hp⟩ | rfl |
+    ⟨v, d, cell, w, rfl, -, hv⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ |
+    ⟨m, rfl, hl, hp⟩ | rfl |
     ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩) <;>
     simp only [CEv.emit, Option.toList_some, Option.toList_none, List.cons_append,
       List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hst
@@ -283,6 +286,9 @@ theorem allowed_emit_sess {u : CSys} {e : Option CEv}
   · rcases hst with rfl | rfl
     · exact Or.inr (Or.inr (Or.inl ⟨d, false, rfl⟩))
     · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩)))
+  · rcases hst with rfl | rfl
+    · exact Or.inr (Or.inl ⟨d, false, rfl⟩)
+    · exact Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩))
   · rcases hst with rfl
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨m, rfl, hl, hp⟩))))
   · rcases hst with rfl
