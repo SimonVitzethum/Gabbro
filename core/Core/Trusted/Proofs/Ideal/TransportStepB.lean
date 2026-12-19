@@ -42,7 +42,7 @@ theorem apply_canon_a2b_timing1 {s s' : State} (h : coreEquivState s s') {t : St
       | (dsimp only [Step.untimed, Step.ofUntimed]; exact apply_access_coreEquiv hcore rfl rfl rfl)
       | (refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, apply_devPending_canon hdevPending _, ⟨apply_devCache_canon hcells hheld hdevCache.1 hdevCache.2 _,
             by simp only [Step.apply, Step.untimed, Step.ofUntimed, State.charge] <;>
-              first | rfl | exact List.Perm.refl _ | exact hdevCache.2 | exact ⟨hdevCache.2⟩⟩⟩ <;>
+              first | rfl | exact List.Perm.refl _ | exact hdevCache.2 | exact List.Perm.cons _ (List.Perm.cons _ hdevCache.2) | exact List.Perm.cons _ hdevCache.2⟩⟩ <;>
           dsimp only [hshapeLab, ← hcells, Step.apply, Step.untimed, Step.ofUntimed, State.charge, List.map_append, List.map_cons,
             List.map_nil] <;>
           first
@@ -114,7 +114,7 @@ theorem apply_canon_a2b_timing2 {s s' : State} (h : coreEquivState s s') {t : St
       | (dsimp only [Step.untimed, Step.ofUntimed]; exact apply_access_coreEquiv hcore rfl rfl rfl)
       | (refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, apply_devPending_canon hdevPending _, ⟨apply_devCache_canon hcells hheld hdevCache.1 hdevCache.2 _,
             by simp only [Step.apply, Step.untimed, Step.ofUntimed, State.charge] <;>
-              first | rfl | exact List.Perm.refl _ | exact hdevCache.2 | exact ⟨hdevCache.2⟩⟩⟩ <;>
+              first | rfl | exact List.Perm.refl _ | exact hdevCache.2 | exact List.Perm.cons _ (List.Perm.cons _ hdevCache.2) | exact List.Perm.cons _ hdevCache.2⟩⟩ <;>
           dsimp only [hshapeLab, ← hcells, Step.apply, Step.untimed, Step.ofUntimed, State.charge, List.map_append, List.map_cons,
             List.map_nil] <;>
           first
@@ -203,7 +203,7 @@ theorem apply_canon_a2b_rest {s s' : State} (h : coreEquivState s s') {t : Step}
       | (dsimp only [Step.untimed, Step.ofUntimed]; exact apply_access_coreEquiv hcore rfl rfl rfl)
       | (refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, apply_devPending_canon hdevPending _, ⟨apply_devCache_canon hcells hheld hdevCache.1 hdevCache.2 _,
             by simp only [Step.apply, Step.untimed, Step.ofUntimed, State.charge] <;>
-              first | rfl | exact List.Perm.refl _ | exact hdevCache.2 | exact ⟨hdevCache.2⟩⟩⟩ <;>
+              first | rfl | exact List.Perm.refl _ | exact hdevCache.2 | exact List.Perm.cons _ (List.Perm.cons _ hdevCache.2) | exact List.Perm.cons _ hdevCache.2⟩⟩ <;>
           dsimp only [hshapeLab, ← hcells, Step.apply, Step.untimed, Step.ofUntimed, State.charge, List.map_append, List.map_cons,
             List.map_nil] <;>
           first
@@ -274,7 +274,7 @@ theorem apply_canon_b1 {s s' : State} (h : coreEquivState s s') {t : Step}
       | (cases hnorm;
           refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, apply_devPending_self hdevPending _, ⟨apply_devCache_self hcells hheld hdevCache.1 hdevCache.2 _,
           by simp only [Step.apply, State.charge] <;>
-            first | rfl | exact List.Perm.refl _ | exact hdevCache.2 | exact ⟨hdevCache.2⟩⟩⟩ <;>
+            first | rfl | exact List.Perm.refl _ | exact hdevCache.2 | exact List.Perm.cons _ (List.Perm.cons _ hdevCache.2) | exact List.Perm.cons _ hdevCache.2⟩⟩ <;>
             dsimp only [hshapeLab, ← hcells, Step.apply, Step.untimed, Step.ofUntimed, State.charge, List.map_append, List.map_cons, List.map_nil] <;>
             first
               | rfl
@@ -341,7 +341,7 @@ theorem apply_canon_b2a {s s' : State} (h : coreEquivState s s') {t : Step}
       | (cases hnorm;
           refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, apply_devPending_self hdevPending _, ⟨apply_devCache_self hcells hheld hdevCache.1 hdevCache.2 _,
           by simp only [Step.apply, State.charge] <;>
-            first | rfl | exact List.Perm.refl _ | exact hdevCache.2 | exact ⟨hdevCache.2⟩⟩⟩ <;>
+            first | rfl | exact List.Perm.refl _ | exact hdevCache.2 | exact List.Perm.cons _ (List.Perm.cons _ hdevCache.2) | exact List.Perm.cons _ hdevCache.2⟩⟩ <;>
             dsimp only [hshapeLab, ← hcells, Step.apply, Step.untimed, Step.ofUntimed, State.charge, List.map_append, List.map_cons, List.map_nil] <;>
             first
               | rfl
@@ -414,7 +414,7 @@ theorem apply_canon_b2b {s s' : State} (h : coreEquivState s s') {t : Step}
       | (cases hnorm;
           refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, apply_devPending_self hdevPending _, ⟨apply_devCache_self hcells hheld hdevCache.1 hdevCache.2 _,
           by simp only [Step.apply, State.charge] <;>
-            first | rfl | exact List.Perm.refl _ | exact hdevCache.2 | exact ⟨hdevCache.2⟩⟩⟩ <;>
+            first | rfl | exact List.Perm.refl _ | exact hdevCache.2 | exact List.Perm.cons _ (List.Perm.cons _ hdevCache.2) | exact List.Perm.cons _ hdevCache.2⟩⟩ <;>
             dsimp only [hshapeLab, ← hcells, Step.apply, Step.untimed, Step.ofUntimed, State.charge, List.map_append, List.map_cons, List.map_nil] <;>
             first
               | rfl
