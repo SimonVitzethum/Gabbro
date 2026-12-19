@@ -28,13 +28,14 @@ theorem freshFree_append_alloc {dom : Ctx → Domain} {dur : Option (Nat × Nat)
     (herase : EraseCreatedBound dur ((readRun (State.empty dom dur) [] run) ++
       [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.alloc c base size label kind purpose dstep layout exec shp)]) domB
       (readRun (State.empty dom dur) [] run).length) :
-    l ∈ (Step.apply ((State.empty dom dur).after run) (.alloc c base size label kind purpose dstep layout exec shp)).freshFree ↔
+    (l ∈ (Step.apply ((State.empty dom dur).after run) (.alloc c base size label kind purpose dstep layout exec shp)).freshFree ↔
       (Execution.ofList ((readRun (State.empty dom dur) [] run) ++
         [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.alloc c base size label kind purpose dstep layout exec shp)]) domB dur).FreshIn
-        ((readRun (State.empty dom dur) [] run).length + 1) l ∧
+        ((readRun (State.empty dom dur) [] run).length + 1) l) ∧
+    ((Step.apply ((State.empty dom dur).after run) (.alloc c base size label kind purpose dstep layout exec shp)).devPending.find? (fun p => p.2.loc = l) ≠ none ↔
       PendingAt ((readRun (State.empty dom dur) [] run) ++
         [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.alloc c base size label kind purpose dstep layout exec shp)])
-        ((readRun (State.empty dom dur) [] run).length + 1) l := by
+        ((readRun (State.empty dom dur) [] run).length + 1) l) := by
   have hpt : ∀ a, a < (readRun (State.empty dom dur) [] run).length →
       ((readRun (State.empty dom dur) [] run) ++ [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.alloc c base size label kind purpose dstep layout exec shp)])[a]? = (readRun (State.empty dom dur) [] run)[a]? := fun a ha => by
     rw [List.getElem?_append_left ha]
@@ -177,13 +178,14 @@ theorem freshFree_append_allocFresh {dom : Ctx → Domain} {dur : Option (Nat ×
     (herase : EraseCreatedBound dur ((readRun (State.empty dom dur) [] run) ++
       [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.allocFresh c base size label kind purpose dstep layout exec shp content)]) domB
       (readRun (State.empty dom dur) [] run).length) :
-    l ∈ (Step.apply ((State.empty dom dur).after run) (.allocFresh c base size label kind purpose dstep layout exec shp content)).freshFree ↔
+    (l ∈ (Step.apply ((State.empty dom dur).after run) (.allocFresh c base size label kind purpose dstep layout exec shp content)).freshFree ↔
       (Execution.ofList ((readRun (State.empty dom dur) [] run) ++
         [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.allocFresh c base size label kind purpose dstep layout exec shp content)]) domB dur).FreshIn
-        ((readRun (State.empty dom dur) [] run).length + 1) l ∧
+        ((readRun (State.empty dom dur) [] run).length + 1) l) ∧
+    ((Step.apply ((State.empty dom dur).after run) (.allocFresh c base size label kind purpose dstep layout exec shp content)).devPending.find? (fun p => p.2.loc = l) ≠ none ↔
       PendingAt ((readRun (State.empty dom dur) [] run) ++
         [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.allocFresh c base size label kind purpose dstep layout exec shp content)])
-        ((readRun (State.empty dom dur) [] run).length + 1) l := by
+        ((readRun (State.empty dom dur) [] run).length + 1) l) := by
   have hpt : ∀ a, a < (readRun (State.empty dom dur) [] run).length →
       ((readRun (State.empty dom dur) [] run) ++ [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.allocFresh c base size label kind purpose dstep layout exec shp content)])[a]? = (readRun (State.empty dom dur) [] run)[a]? := fun a ha => by
     rw [List.getElem?_append_left ha]
