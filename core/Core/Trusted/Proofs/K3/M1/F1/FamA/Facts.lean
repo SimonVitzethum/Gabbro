@@ -31,16 +31,18 @@ def F1DeclFacts (decl : Decl) (qlab lev : Nat → Nat) : Prop :=
   (∀ d, decl.level d = lev d) ∧ (∀ c, decl.clearance c = 0) ∧
   (∀ c ch, decl.release c ch = false)
 
-/-- The instruction formula of a two-line sending-loop body under a printed header:
-    the send at the head, the jump back just past it, nothing else. -/
+/-- The instruction formula of a three-line sending-loop body under a printed header:
+    the write at the head, the send just past it, the jump back just past that, nothing else. -/
 theorem f1_instr_formula {ds : List DeclLine} {ss : List Stmt} {Ls K Ch : Nat}
     (hss : ∀ s ∈ ss, StmtTextOk s) (hne : ds.length + ss.length ≠ 0)
-    (hK : ds.length = K) (hlen : ss.length = 2)
-    (h0 : ss[0]? = some (.send (.num 0) (.num 0) Ls Ch false none))
-    (h1 : ss[1]? = some (.jump K)) :
+    (hK : ds.length = K) (hlen : ss.length = 3)
+    (h0 : ss[0]? = some (.const (.num 0) 0))
+    (h1 : ss[1]? = some (.send (.num 0) (.num 0) Ls Ch false none))
+    (h2 : ss[2]? = some (.jump K)) :
     ∀ pc, (elaborateText (printTextOf ds ss)).instr pc =
-      if pc = K then some (.send 0 0 Ls Ch false none)
-      else if pc = K + 1 then some (.jump K) else none := by
+      if pc = K then some (.const 0 0)
+      else if pc = K + 1 then some (.send 0 0 Ls Ch false none)
+      else if pc = K + 2 then some (.jump K) else none := by
   intro pc
   by_cases hpc : pc = K
   · subst hpc
@@ -54,24 +56,34 @@ theorem f1_instr_formula {ds : List DeclLine} {ss : List Stmt} {Ls K Ch : Nat}
       simp only [hne0, ↓reduceIte] at h ⊢
       rw [hK] at h
       exact h
-    · simp only [hpc, hpc1, ↓reduceIte]
-      by_cases hlt : pc < ds.length
-      · exact elaborateText_printTextOf_instr_header hss hne hlt
-      · have hge : ds.length + 2 ≤ pc := by omega
-        have hnone : (placed (printTextOf ds ss))[pc]? = none := by
-          rw [placed_printTextOf hss hne]
-          apply List.getElem?_eq_none_iff.mpr
-          simp only [List.length_map, List.length_range, hlen]
-          omega
-        simp only [elaborateText, hnone, Option.bind_none]
+    · by_cases hpc2 : pc = K + 2
+      · subst hpc2
+        have h := elaborateText_printTextOf_instr hss hne h2
+        have hne0 : ¬ (K + 2 = K) := by omega
+        have hne1 : ¬ (K + 2 = K + 1) := by omega
+        simp only [hne0, hne1, ↓reduceIte] at h ⊢
+        rw [hK] at h
+        exact h
+      · simp only [hpc, hpc1, hpc2, ↓reduceIte]
+        by_cases hlt : pc < ds.length
+        · exact elaborateText_printTextOf_instr_header hss hne hlt
+        · have hge : ds.length + 3 ≤ pc := by omega
+          have hnone : (placed (printTextOf ds ss))[pc]? = none := by
+            rw [placed_printTextOf hss hne]
+            apply List.getElem?_eq_none_iff.mpr
+            simp only [List.length_map, List.length_range, hlen]
+            omega
+          simp only [elaborateText, hnone, Option.bind_none]
 
-/-- Every instruction of a two-line sending-loop body is the send or the jump. -/
+/-- Every instruction of a three-line sending-loop body is the write, the send or the jump. -/
 theorem f1_instr_cases_of_formula {code : Code} {K Ls Ch : Nat}
     (hf : ∀ pc, code.instr pc =
-      if pc = K then some (.send 0 0 Ls Ch false none)
-      else if pc = K + 1 then some (.jump K) else none) :
+      if pc = K then some (.const 0 0)
+      else if pc = K + 1 then some (.send 0 0 Ls Ch false none)
+      else if pc = K + 2 then some (.jump K) else none) :
     ∀ pc i, code.instr pc = some i →
-      (pc = K ∧ i = .send 0 0 Ls Ch false none) ∨ (pc = K + 1 ∧ i = .jump K) := by
+      (pc = K ∧ i = .const 0 0) ∨ (pc = K + 1 ∧ i = .send 0 0 Ls Ch false none) ∨
+        (pc = K + 2 ∧ i = .jump K) := by
   intro pc i hi
   rw [hf pc] at hi
   by_cases h0 : pc = K
@@ -81,9 +93,13 @@ theorem f1_instr_cases_of_formula {code : Code} {K Ls Ch : Nat}
   · by_cases h1 : pc = K + 1
     · subst h1
       simp only [h0, ↓reduceIte, ↓reduceIte, Option.some.injEq] at hi
-      exact Or.inr ⟨rfl, hi.symm⟩
-    · simp only [h0, h1, ↓reduceIte] at hi
-      cases hi
+      exact Or.inr (Or.inl ⟨rfl, hi.symm⟩)
+    · by_cases h2 : pc = K + 2
+      · subst h2
+        simp only [h0, h1, ↓reduceIte, ↓reduceIte, Option.some.injEq] at hi
+        exact Or.inr (Or.inr ⟨rfl, hi.symm⟩)
+      · simp only [h0, h1, h2, ↓reduceIte] at hi
+        cases hi
 
 /-- The head of `p_det` supplies no entry declaration, so every context enters at `1`. -/
 theorem pDet_entry : ∀ c, (elaborateText p_det).entry c = 4 := by
@@ -126,34 +142,39 @@ theorem pBlind_entry : ∀ c, (elaborateText p_blind).entry c = 7 := by
 
 /-- The instructions of `p_det`. -/
 theorem pDet_instr : ∀ pc, (elaborateText p_det).instr pc =
-    if pc = 4 then some (.send 0 0 0 0 false none)
-    else if pc = 5 then some (.jump 4) else none :=
-  f1_instr_formula pDet_textOk pDet_ne rfl rfl (by rfl) (by rfl)
+    if pc = 4 then some (.const 0 0)
+    else if pc = 5 then some (.send 0 0 0 0 false none)
+    else if pc = 6 then some (.jump 4) else none :=
+  f1_instr_formula pDet_textOk pDet_ne rfl rfl (by rfl) (by rfl) (by rfl)
 
 /-- The instructions of `p_fault`. -/
 theorem pFault_instr : ∀ pc, (elaborateText p_fault).instr pc =
-    if pc = 3 then some (.send 0 0 0 0 false none)
-    else if pc = 4 then some (.jump 3) else none :=
-  f1_instr_formula pFault_textOk pFault_ne rfl rfl (by rfl) (by rfl)
+    if pc = 3 then some (.const 0 0)
+    else if pc = 4 then some (.send 0 0 0 0 false none)
+    else if pc = 5 then some (.jump 3) else none :=
+  f1_instr_formula pFault_textOk pFault_ne rfl rfl (by rfl) (by rfl) (by rfl)
 
 /-- The instructions of `p_share`. -/
 theorem pShare_instr : ∀ pc, (elaborateText p_share).instr pc =
-    if pc = 4 then some (.send 0 0 0 0 false none)
-    else if pc = 5 then some (.jump 4) else none :=
-  f1_instr_formula pShare_textOk pShare_ne rfl rfl (by rfl) (by rfl)
+    if pc = 4 then some (.const 0 0)
+    else if pc = 5 then some (.send 0 0 0 0 false none)
+    else if pc = 6 then some (.jump 4) else none :=
+  f1_instr_formula pShare_textOk pShare_ne rfl rfl (by rfl) (by rfl) (by rfl)
 
 /-- The instructions of `p_secret`. -/
 theorem pSecret_instr : ∀ pc, (elaborateText p_secret).instr pc =
-    if pc = 4 then some (.send 0 0 0 0 false none)
-    else if pc = 5 then some (.jump 4) else none :=
-  f1_instr_formula pSecret_textOk pSecret_ne rfl rfl (by rfl)
+    if pc = 4 then some (.const 0 0)
+    else if pc = 5 then some (.send 0 0 0 0 false none)
+    else if pc = 6 then some (.jump 4) else none :=
+  f1_instr_formula pSecret_textOk pSecret_ne rfl rfl (by rfl) (by rfl)
     (by rfl)
 
 /-- The instructions of `p_blind`. -/
 theorem pBlind_instr : ∀ pc, (elaborateText p_blind).instr pc =
-    if pc = 7 then some (.send 0 0 1 1 false none)
-    else if pc = 8 then some (.jump 7) else none :=
-  f1_instr_formula pBlind_textOk pBlind_ne rfl rfl (by rfl) (by rfl)
+    if pc = 7 then some (.const 0 0)
+    else if pc = 8 then some (.send 0 0 1 1 false none)
+    else if pc = 9 then some (.jump 7) else none :=
+  f1_instr_formula pBlind_textOk pBlind_ne rfl rfl (by rfl) (by rfl) (by rfl)
 
 /-- The code of an F1 program under a model with the trusted elaboration is its
     elaboration: no devices are declared. -/
