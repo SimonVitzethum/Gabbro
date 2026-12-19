@@ -102,13 +102,14 @@ theorem started_origin (dom : Ctx → Domain) (run : Run) (c : Ctx) (hc : c ≠ 
     other than `0` only by a spawn, so without a spawn it has no program steps (an acting step of a
     context requires it started) and every step of it is an outside step. -/
 theorem not_started_of_no_spawn (dom : Ctx → Domain) (run : Run) (c : Ctx) (hc : c ≠ 0)
+    (hres : ∀ snap : Snap, .restore snap ∉ run)
     {n : Nat} (hn : n ≤ run.length)
     (hno : ∀ k, k < n → ∀ c₀ d, run[k]? ≠ some (.spawn c₀ c d)) :
     ((State.empty dom dR).after (run.take n)).started c = false := by
   cases hst : ((State.empty dom dR).after (run.take n)).started c with
   | false => rfl
   | true =>
-    obtain ⟨k, c₀, d, hk, hrk, -⟩ := started_origin dom run c hc n hn hst
+    obtain ⟨k, c₀, d, hk, hrk, -⟩ := started_origin dom run c hc hres n hn hst
     exact absurd hrk (hno k hk c₀ d)
 
 /-- A context not ended at `n` whose end step lies before `n` was crashed since that step: only a crash
