@@ -383,8 +383,7 @@ kinds, and only the first two kinds are premises of the promise at all:
   isolates it. A link row (`authenticLink`) states whether the wire into the program is authentic: without it
   the environment may delay, reorder, duplicate, discard and corrupt linked messages in flight (payload only,
   the label fixed), a sender's crash retracting nothing already sent; with it no message is forged on a fed
-  question at the context the wire names (on S: at the channel's wire context, the context that answers
-  on the channel; a forged receipt by a thread of another context of the receiving program stays
+  question at the context the wire names (`Wire.dst` on A and B, `SLink.dstOf` on S; a forged receipt by a thread of another context of the receiving program stays
   allowed, as on A and B outside the wire's context), and linked messages arrive in the order sent, exactly once and
   uncorrupted. A memory row states that memory holds what was written only together with a hammering defence —
   in hardware, or guard rows between domains that the checker decides for the program's frame allocator
@@ -1371,8 +1370,15 @@ sees none that certainly holds; crash consistency is a leg of both machines (in 
 crash may fall back to satisfies the declared recovery invariant); over links, sessions run only in
   stretches after crashes of both ends (a crash of one end alone starts no new stretch, since the
   surviving end cannot see it), so after a single crash only label flow, deadlock-freedom (excused only
-  where an awaited message was lost or one of its ends crashed) after the last crash of the awaited
-  send's ends
+  by a crash of a member from t₀ on, a crash of the sender of an expected send from its sending on,
+  or the loss (at any time) of an expected send -- expected by a member's waiting thread (S) or
+  context (A, B) at its question/channel; on S an input takes from every link feeding its channel,
+  so a loss on such a link blocks the waiter in fact; on A the buffer holds values, not send
+  identities: the occurrence of an expected send is attributed by net count as in `BufferFair`
+  (the first step at which the count of its entry falls to its threshold); copies (`dup`,
+  `dropBuf`, `corrupt`) exist only where the receiver lacks `authenticLink`, so under the selected
+  rows the attribution is exact; the external-sender case, whose context has ended for ever, is
+  the second disjunct on A, B and S)
   and, where the receiving end selects the `authenticLink` row (row 20, which every text declaring a session
   selects), not-linked authenticity remain of the composition (both ends select it only for the
   session-walk clause); the IOMMU engine caches translations like real hardware, so unmapping needs an invalidation and a

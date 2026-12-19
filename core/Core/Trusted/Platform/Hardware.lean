@@ -311,8 +311,8 @@ translation
      field's bound is only the named assumption's positive bound, not a leg's bound; the fields are the
      named assumption, no step reads them); kind 20 is an authentic link (the wire into the program
      forges
-     nothing on a fed question at the context the wire names -- on S, at the wire context of the
-     channel, the context that answers on it (`AnswersOn`); delivers in the order sent, exactly once
+     nothing on a fed question at the context the wire names (`SLink.dstOf` on S, `Wire.dst` on
+     A and B); delivers in the order sent, exactly once
      and uncorrupted); kind 21 is a flush of every device
     translation cache at a revocation (`iommuFlushOnRevoke`); kind 22 is no signals (`noSignals`:
     the host stops no single context of the program and lets no handler run in one, so no outside

@@ -135,10 +135,11 @@ def FaultsMasked (img : SImage) (os : Os) (hw : SHw) : Prop :=
 /-- A link: channel `ch₁` of program `a` joined to channel `ch₂` of program `b`, with the wire
     contexts: `c₂` is the context of `b` the wire names for messages `a` sends (as `Wire.dst` on
     A and B), and `c₁` the context of `a` for messages `b` sends. Both are required fields, named
-    by every wiring, never inherited defaults: a wiring that names a context no thread stands in
-    simply leaves that context's receipts forgeable (the goal quantifies over all wirings, so an
-    uncoupled context choice only makes more receipts forgeable and is safe; no coupling premise
-    is put on `DualLink`/`CallersBelow`, which would weaken the leg). -/
+    by every wiring, never inherited defaults. An uncoupled context choice makes more receipts
+    forgeable: the universal clauses get stronger, the extension clauses (∃ a run) weaker; the
+    goal quantifies over all wirings, so the coupled wirings, in which the named contexts are
+    those the receiving threads stand in, carry the full guarantee. No coupling premise is put on
+    `DualLink`/`CallersBelow`, which would weaken every clause. -/
 structure SLink where
   a : Nat
   ch₁ : Nat
@@ -281,7 +282,10 @@ def WaitsOnS (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (w :
 /-- Thread `t` of program `k` stands at the input of channel `q`, the receiving channel of link
     end `e` from `k'` (whether or not every send of `k'` has arrived: a lost send stays expected).
     On S any thread of the receiving program may take an input on the channel; the wire context
-    (`SLink.dstOf`) decides only which receipts are authentic (`SysRun`), not who awaits. -/
+    (`SLink.dstOf`) decides only which receipts are authentic (`SysRun`), not who awaits.
+    Expected on S is on the waiting member's channel: a send over any link that feeds that channel
+    (on S an input takes from every link feeding its channel; A and B have one feeder per question
+    by `DualSessions`). -/
 def WaitsOnSQ (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (w : List SLink)
     (trs : Nat → STrace) (k k' t q : Nat) (lk : SLink) (e : Nat × Nat × Nat × Nat) : Prop :=
   ∃ th, AtEndS imgs oss hws trs k t th ∧ th.done = false ∧
@@ -292,7 +296,8 @@ def WaitsOnSQ (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (w 
     thread `kt` of the receiving program from `t₀` on if at some chain step `t' ≥ t₀` that thread
     waits (`WaitsOnSQ`) on the receiving channel of `e`. Eternal waiting is excused only through
     such an expected send (its loss, or a crash of its sender from the sending on) or a crash of
-    a group member from `t₀` on -- never through a loss or crash elsewhere. -/
+    a group member from `t₀` on -- never through a loss of a send no member's waiting channel is
+    fed by, or a crash elsewhere. -/
 def ExpectedSendS (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (w : List SLink)
     (trs : Nat → Nat → STrace) (t₀ t i : Nat) (lk : SLink) (e : Nat × Nat × Nat × Nat) (v kt : Nat) : Prop :=
   lk ∈ w ∧ e ∈ lk.ends ∧ SendsOn (imgs e.1) (trs t e.1) i e.2.1 v ∧
@@ -353,8 +358,11 @@ def SystemFairS (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (
     of system runs (`SystemFairS`, which on S is scheduler fairness only) no group of threads waits
     for ever at a point from which no member crashes, no sender of a message feeding a waiting
     member's thread and channel crashes from its sending, and no such expected message is ever
-    lost, each for a linked message from another member's program that no longer comes (eternal
-    waiting excused only by loss of an awaited send or a crash of one of its ends). -/
+    lost, each for a linked message from another member's program that no longer comes or from an
+    external sender whose wire context has ended for ever (eternal waiting excused only by a crash
+    of a member from `t₀` on, a crash of the sender of an expected send from its sending on, or
+    the loss (at any time) of an expected send; on S an input takes from every link feeding its
+    channel, so a loss on such a link blocks the waiter in fact). -/
 def SystemKept (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (n : Nat) (w : List SLink) : Prop :=
   ((∀ l ∈ w, DualLink imgs l) → ∀ trs dlv, SysRun imgs oss hws n w trs dlv →
     (∀ l ∈ w, (hws l.a).authenticLink = true → (hws l.b).authenticLink = true →
@@ -395,6 +403,7 @@ def SystemKept (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (n
         (∀ t, t₀ ≤ t → ∃ t', t ≤ t' ∧ WaitsOnS imgs oss hws w (trs t') (dlvs t') p.1 p' p.2) ∧
         ∃ lk ∈ w, ∃ e ∈ lk.ends, e.1 = p.1 ∧ e.2.2.1 = p' ∧
           ∀ t, t₀ ≤ t → ∀ s, SRun (imgs p') (oss p') (hws p') (SState.start (oss p')) (trs t p') s →
+            (∃ th u, s.threads th = some u ∧ (imgs p').decl.ctxOf u.entry = some (lk.dstOf e)) ∧
             ∀ th u, s.threads th = some u → (imgs p').decl.ctxOf u.entry = some (lk.dstOf e) →
               u.done = true)))
 
