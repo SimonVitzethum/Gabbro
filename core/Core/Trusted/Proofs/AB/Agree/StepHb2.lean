@@ -110,11 +110,11 @@ theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
   · refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
       ⟨toHandle v, e, l, ev_of_run hI, ev_of_run hJ, hloc, hij,
       fun w' h' e' hw1 hw2 hev' => by
-        obtain ⟨c', v', E', hrw, hl', -, -, -, -⟩ := run_devWrite_of hev'
+        obtain ⟨c', v', E', hrw, hl', -, -, -⟩ := run_devWrite_of hev'
         rw [hl']
         exact hlatest w' hw1 hw2 c' v' E' hrw,
       fun k hk1 hk2 hkEv => hnodrain k hk1 hk2 (run_drain_of hkEv),
-      fun k hk1 hk2 hkEv => hnoc k hk1 hk2 ((crash_reading (dR := dR) (dom := dom)).mpr hkEv)⟩))))))))))
+      fun k hk1 hk2 hkEv => hnoc k hk1 hk2 ((crash_reading (dR := dR) (dom := dom)).mpr hkEv)⟩)))))))))
 
 /-- A's happens-before on the steps of a run is part of B's on its reading. -/
 theorem stepHb_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
