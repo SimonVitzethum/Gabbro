@@ -338,7 +338,7 @@ theorem port6_concrete {img : S.SImage}
         have hb : ((t0.set .rbx 60).next).buf = [] := rfl
         rw [hb]
         simp only [List.length_nil]
-        omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
+        omega) (List.not_mem_nil 0)
   set t1 : S.Thread := (t0.set .rbx 60).next with ht1def
   set s1 := execSucc (S.SState.start S.genericOs) 0 t1 (S.SState.start S.genericOs).mem
     with hs1def
@@ -357,7 +357,7 @@ theorem port6_concrete {img : S.SImage}
         have hb : ((t1.set .rax 7).next).buf = [] := rfl
         rw [hb]
         simp only [List.length_nil]
-        omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
+        omega) (List.not_mem_nil 0)
   set t2 : S.Thread := (t1.set .rax 7).next with ht2def
   set s2 := execSucc s1 0 t2 s1.mem with hs2def
   have ht2 : s2.threads 0 = some t2 := by
@@ -397,7 +397,7 @@ theorem port6_concrete {img : S.SImage}
         simp only [List.length_nil]
         omega)
       (fun h => by cases h)
-      (fun o r _ => Or.inl hspd) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
+      (fun o r _ => Or.inl hspd) (List.not_mem_nil 0)
   have hmem7 : S.read64 s3.mem 60 = 7 := by
     show S.read64 (S.write64 s2.mem (t2.addr ⟨.rbx, 0⟩) (t2.reg .rax)) 60 = 7
     rw [ht2addr, ht2rax]
@@ -430,7 +430,7 @@ theorem port6_concrete {img : S.SImage}
             [] := rfl
         rw [hb]
         simp only [List.length_nil]
-        omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
+        omega) (List.not_mem_nil 0)
   set t4 : S.Thread :=
     (t3.set .rdx (S.read64 (t3.view s3.mem) (t3.addr ⟨.rbx, 0⟩))).next with ht4def
   set s4 := execSucc s3 0 t4 s3.mem with hs4def
