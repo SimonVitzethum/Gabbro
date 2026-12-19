@@ -162,17 +162,20 @@ theorem sessWaitsGroupWitnessS {M : CodeModel} (hE : M.elaborate = elaborateText
       have htr : sessPairTrace k = sessTrace := by
         simp only [sessPairTrace, hk, ↓reduceIte, if_true]
       rw [htr] at hrun
+      have hexecStop : ∀ {img : S.SImage} {s0 s1 : S.SState} {k rip : Nat},
+          S.SStep img.code S.genericOs hw s0 (.exec k rip) s1 → s1.stopping = s0.stopping := by
+        intro img s0 s1 k rip hstep
+        cases hstep with
+        | exec _ _ _ _ _ _ _ _ _ _ => rfl
       cases hrun with
       | cons hstep1 hrest =>
           cases hrest with
           | cons hstep2 hrest2 =>
               cases hrest2 with
               | nil =>
-                  revert hmem
-                  cases hstep2 with
-                  | exec _ _ _ _ _ _ _ _ _ _ =>
-                      intro hmem
-                      exact List.not_mem_nil hmem
+                  have hstop : s.stopping = sessState1.stopping := hexecStop hstep2
+                  rw [hstop] at hmem
+                  exact List.not_mem_nil hmem
     intro p hp
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hp
     rcases hp with rfl | rfl
