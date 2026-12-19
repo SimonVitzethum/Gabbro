@@ -80,8 +80,9 @@ theorem midCan_form_true {x y : Bool} {p : Prop} [Decidable p]
 theorem midCan_recv_true_of_any {h : Hw} {s : List Ev} {m : Message} {v : Bool}
     (hopen : openInstr (fun _ => false) s 0 = true)
     (hnoans : (s.any fun e => e.ctx == 0 && e.readsAnswer) = false) :
-    (MB0 h).midCan s (some (.recv 0 m, v)) 0 = true :=
-  (midCan_label_recv s m v).trans
+    (MB0 h).midCan s (some (.recv 0 m, v)) 0 = true := by
+  letI := Classical.propDecidable (ReachReadsB (M0.code p0) ((M0.code p0).entry 0))
+  exact (midCan_label_recv s m v).trans
     (midCan_form_true hopen (readsAnswerSinceCrash_eq_false_of_any hnoans)
       (p0_not_reachReadsB ((M0.code p0).entry 0)))
 
