@@ -35,7 +35,6 @@ theorem noLeak_cell {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
         some (.allocFresh c' h.base size h.gen o lb k pu du ly shp content)) →
         c' = 0 ∨ ∃ s c₀ d, (readX dom dR run).event s = some (.spawn c₀ c' d) ∧ s < i ∧
           ∀ k, s < k → k < i → (readX dom dR run).event k ≠ some .crash) →
-          ∀ k, s < k → k < i → (readX dom dR run).event k ≠ some .crash) →
       ∃ f, (readX dom dR run).Ends f h.base h.gen ∧ Hb (readX dom dR run) f i := by
   intro h hh hprog
   have hil : i < run.length := (List.getElem?_eq_some_iff.mp hri).1
