@@ -98,7 +98,7 @@ theorem sessStep_send_buffered {M : CodeModel} {hs : Nat → Hw}
       exact List.mem_append_right _ (List.mem_singleton_self _)
     · simp only [only, hkk, ↓reduceIte] at he
       cases he
-  case deliverBuf _ jj c m v0 _ _ _ _ _ _ _ =>
+  case deliverBuf buf0 buf1 kk jj c m v0 _ _ _ _ _ _ =>
     by_cases hqj : q = jj
     · simp only [only, hqj, ↓reduceIte, Option.some.injEq] at he
       cases he
