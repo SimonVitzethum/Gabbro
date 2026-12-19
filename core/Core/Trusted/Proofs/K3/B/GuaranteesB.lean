@@ -51,15 +51,15 @@ theorem k3_bGuarantees : ∀ p h, M0.accepts p → M0.rowsHold p h → h.faults 
     rcases hform i _ hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨ld, hd2⟩ <;> simp_all only [reduceCtorEq]
   have hno_preempt : ∀ i c c' hs shp, x.event i ≠ some (.preempt c c' hs shp) := by
-    intro i c c' hs hi
+    intro i c c' hs shp hi
     rcases hform i _ hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨ld, hd2⟩ <;> simp_all only [reduceCtorEq]
   have hno_endCtx : ∀ i c shp, x.event i ≠ some (.endCtx c shp) := by
-    intro i c hi
+    intro i c shp hi
     rcases hform i _ hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨ld, hd2⟩ <;> simp_all only [reduceCtorEq]
   have hno_switch : ∀ i c d shp, x.event i ≠ some (.switchDomain c d shp) := by
-    intro i c d hi
+    intro i c d shp hi
     rcases hform i _ hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨ld, hd2⟩ <;> simp_all only [reduceCtorEq]
   have hno_lockAcquire : ∀ i c l r, x.event i ≠ some (.lockAcquire c l r) := by

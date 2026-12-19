@@ -124,8 +124,8 @@ theorem domainAt_p0_ofList {evs : List Ev}
     (Execution.ofList evs (M0.initDom p0) none).DomainAt 0 i 0 := by
   obtain ⟨-, -, -, -, -, -, -, -, -, hdom, -⟩ := p0_declAt
   refine Or.inr ⟨?_, Or.inr ⟨?_, ?_⟩⟩
-  · intro s d' _ hsw
-    exact ((hno s _ hsw).1 0 d' rfl).elim
+  · intro s d' shp _ hsw
+    exact ((hno s _ hsw).1 0 d' shp rfl).elim
   · intro s c0 d' hsp
     exact ((hno s _ hsp).2 c0 0 d' rfl).elim
   · show (M0.initDom p0) 0 = 0
