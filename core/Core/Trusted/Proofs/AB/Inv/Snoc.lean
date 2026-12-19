@@ -120,27 +120,61 @@ theorem drainedAt_snoc {evs : List Ev} {e : Ev} {u : Nat} (hu : u < evs.length) 
     | drainDev l' =>
       dsimp only
       congr 1
-      refine List.any_congr rfl ?_
-      intro w hw
-      rw [List.mem_range] at hw
-      rw [get_snoc_lt (hw.trans hu)]
-      cases hev : evs[w]? with
-      | none => rfl
-      | some x =>
-        cases x with
-        | devWrite h ee =>
-          congr 1
-          congr 1
-          · refine List.all_congr rfl ?_
-            intro w' hw'
-            rw [List.mem_range] at hw'
-            rw [get_snoc_lt (hw'.trans hu)]
-          · refine List.all_congr rfl ?_
-            intro k hk
-            rw [List.mem_range] at hk
-            unfold consumesAt
-            rw [get_snoc_lt (hk.trans hu)]
-        | _ => rfl
+      have hpoint : ∀ w, w < u →
+          (match (evs ++ [e])[w]? with
+           | some (.devWrite _ ee) => ee.kind.writes && decide (ee.loc = l) &&
+               ((List.range u).all (fun w' => match (evs ++ [e])[w']? with
+                 | some (.devWrite _ ee') =>
+                     !(decide (w < w') && ee'.kind.writes && decide (ee'.loc = l))
+                 | _ => true) &&
+               ((List.range u).all (fun k => !(decide (w < k) && consumesAt (evs ++ [e]) l k)))
+           | _ => false) =
+          (match evs[w]? with
+           | some (.devWrite _ ee) => ee.kind.writes && decide (ee.loc = l) &&
+               ((List.range u).all (fun w' => match evs[w']? with
+                 | some (.devWrite _ ee') =>
+                     !(decide (w < w') && ee'.kind.writes && decide (ee'.loc = l))
+                 | _ => true) &&
+               ((List.range u).all (fun k => !(decide (w < k) && consumesAt evs l k)))
+           | _ => false) := by
+        intro w hw
+        rw [get_snoc_lt (hw.trans hu)]
+        cases hev : evs[w]? with
+        | none => rfl
+        | some x =>
+          cases x with
+          | devWrite hh ee =>
+            dsimp only
+            congr 1
+            congr 1
+            · apply Bool.eq_iff_iff.mpr
+              simp only [List.all_eq_true, List.mem_range]
+              constructor
+              · rintro ⟨w', hw', h⟩
+                exact ⟨w', hw', by rw [get_snoc_lt (hw'.trans hu)] at h; exact h⟩
+              · rintro ⟨w', hw', h⟩
+                exact ⟨w', hw', by rw [get_snoc_lt (hw'.trans hu)]; exact h⟩
+            · apply Bool.eq_iff_iff.mpr
+              simp only [List.all_eq_true, List.mem_range]
+              constructor
+              · rintro ⟨k, hk, h⟩
+                refine ⟨k, hk, ?_⟩
+                unfold consumesAt at h ⊢
+                rw [get_snoc_lt (hk.trans hu)] at h
+                exact h
+              · rintro ⟨k, hk, h⟩
+                refine ⟨k, hk, ?_⟩
+                unfold consumesAt at h ⊢
+                rw [get_snoc_lt (hk.trans hu)]
+                exact h
+          | _ => rfl
+      apply Bool.eq_iff_iff.mpr
+      simp only [List.any_eq_true, List.mem_range]
+      constructor
+      · rintro ⟨w, hw, h⟩
+        exact ⟨w, hw, by rw [← hpoint w hw]; exact h⟩
+      · rintro ⟨w, hw, h⟩
+        exact ⟨w, hw, by rw [hpoint w hw]; exact h⟩
     | _ => rfl
 
 theorem effIn_snoc {dur : Option (Nat × Nat)} {evs : List Ev} {e : Ev} (hcov : CovInv evs) {u : Nat}
