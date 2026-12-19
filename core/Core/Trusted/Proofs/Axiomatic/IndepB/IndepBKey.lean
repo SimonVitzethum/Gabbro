@@ -125,7 +125,7 @@ theorem xKey_spatial : Spatial xKey := by
       cases hw
     · show (0 : Nat) < 2 ^ 64
       omega
-    · exact ⟨0, 1, 0, 0, .key, 0, ⟨0, 0, _, _, rfl⟩, le_rfl, (by show (0:ℕ) < 1; omega), (by omega), (by show (0 : Nat) + 1 ≤ 2 ^ 64; omega), fun _ h => by cases h⟩
+    · exact ⟨0, 1, 0, 0, .key, 0, Or.inl ⟨0, 0, _, _, rfl⟩, le_rfl, (by show (0:ℕ) < 1; omega), (by omega), (by show (0 : Nat) + 1 ≤ 2 ^ 64; omega), fun _ h => by cases h⟩
 
 /-- The key run is temporally safe. -/
 theorem xKey_temporal : Temporal xKey := by
@@ -142,7 +142,7 @@ theorem xKey_temporal : Temporal xKey := by
       refine ⟨?_, ?_⟩
       · exact ⟨0, Hb.po xKey_po01, Or.inl ⟨1, 0, 0, .key, 0, 0, _, _, rfl, rfl⟩,
           fun l _ _ => xKey_noEndsLoses.2 _ _ _⟩
-      · exact ⟨0, 1, 0, 0, .key, 0, ⟨0, 0, _, _, rfl⟩, Hb.po xKey_po01, noCrashBetween_ofList rfl,
+      · exact ⟨0, 1, 0, 0, .key, 0, Or.inl ⟨0, 0, _, _, rfl⟩, Hb.po xKey_po01, noCrashBetween_ofList rfl,
           fun f hf => (xKey_noEndsLoses.1 f 0 0 hf).elim⟩
   · intro i c key dest hev
     rcases xKey_cases i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
@@ -301,7 +301,7 @@ theorem xKey_rest :
 /-- The key run violates cryptographic hygiene: it reads a key cell. -/
 theorem xKey_viol : ¬ CryptoHygiene xKey := by
   intro h
-  exact h.1 1 hK eK none 0 rfl 0 1 0 0 0 ⟨0, 0, _, _, rfl⟩
+  exact h.1 1 hK eK none 0 rfl 0 1 0 0 0 Or.inl ⟨0, 0, _, _, rfl⟩
 
 /-- Cryptographic hygiene is independent: the key run satisfies every other guarantee. -/
 theorem cryptoHygiene_independent_core :

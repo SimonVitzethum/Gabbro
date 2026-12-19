@@ -78,7 +78,7 @@ theorem xEr_noLoses : ∀ c h l, ¬ xEr.Loses c h l := by
     rcases xEr_cases l _ heq with ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ <;> cases h
 
 theorem xEr_live (i : Nat) (hi : Hb xEr 1 i) : xEr.LiveAt i 0 0 :=
-  ⟨1, 1, 0, 0, .data, 0, ⟨0, 0, _, _, rfl⟩, hi, noCrashBetween_ofList rfl, fun f hf => (xEr_noEnds f 0 0 hf).elim⟩
+  ⟨1, 1, 0, 0, .data, 0, Or.inl ⟨0, 0, _, _, rfl⟩, hi, noCrashBetween_ofList rfl, fun f hf => (xEr_noEnds f 0 0 hf).elim⟩
 
 theorem xEr_holds0 (i : Nat) (hi : Hb xEr 1 i) : xEr.Holds 0 hC i :=
   ⟨1, hi, Or.inl ⟨1, 0, 0, .data, 0, 0, _, _, rfl, rfl⟩, fun l _ _ hl => xEr_noLoses _ _ _ hl⟩
@@ -171,7 +171,7 @@ theorem xEr_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} : ∀ j, j < guarantee
     refine ⟨?_, spatialCompare_ofList _ _ rfl⟩
     intro i h e a d hi
     rcases xEr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨rfl, heq⟩ | ⟨_, heq⟩ <;> cases heq
-    exact ⟨fun hw => (by cases hw), by show (0 : Nat) < 2 ^ 64; omega, 1, 1, 0, 0, .data, 0, ⟨0, 0, _, _, rfl⟩, le_rfl, (by show (0:ℕ) < 0 + 1; omega), (by omega), (by show (0 : Nat) + 1 ≤ 2 ^ 64; omega), fun _ h => by cases h⟩
+    exact ⟨fun hw => (by cases hw), by show (0 : Nat) < 2 ^ 64; omega, 1, 1, 0, 0, .data, 0, Or.inl ⟨0, 0, _, _, rfl⟩, le_rfl, (by show (0:ℕ) < 0 + 1; omega), (by omega), (by show (0 : Nat) + 1 ≤ 2 ^ 64; omega), fun _ h => by cases h⟩
   · exact xEr_temporal
   · show Disjoint xEr
     refine ⟨?_, ?_⟩
@@ -306,7 +306,7 @@ theorem indepCr : (∀ j, j < bLegCount → j ≠ 33 → (bFullList xCr PCr).get
     ¬ (bFullList xCr PCr).getD 33 True := by
   refine ⟨bFull_of (fun j hj _ => xCell_guarantees j hj) extraCr, fun h => ?_⟩
   have h' : CrashScoped xCr (fun _ => false) (some (0, 2)) := h
-  have := (h'.2 0 0 1 0 0 0 .data 0 0 2 ⟨0, 0, _, _, rfl⟩ rfl (by omega) (by omega)).2
+  have := (h'.2 0 0 1 0 0 0 .data 0 0 2 Or.inl ⟨0, 0, _, _, rfl⟩ rfl (by omega) (by omega)).2
   omega
 
 end Gabbro.Core.Axiomatic
