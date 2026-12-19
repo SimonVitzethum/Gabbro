@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.Conc.Spawn2.GuaranteesMain2A
+public import Core.Trusted.Proofs.K3.M1.Conc.Spawn2.Guarantees.GuaranteesMainAux
 public import Mathlib.Tactic.IntervalCases
 
 @[expose] public section
@@ -28,33 +29,14 @@ theorem k3m1_preempt_aGuarantees {M : CodeModel} (hE : M.elaborate = elaborateTe
   obtain ⟨-, -, hproto, hreach, hbudget, hmem, hhold, hrecover, -, -, -, -, -, -, -, -, -, -,
     -, -, -, -, -, -, -⟩ := pPreempt_declAt
   obtain ⟨-, -, hallowed⟩ := pm_a_class_of hE hrows hr
-  have hdurable : durableOfText p_preempt = none := by
-    obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hd⟩ :=
-      pPreempt_declAt
-    exact hd
   have hstart : M.start p_preempt =
-      State.empty (domainsOfText p_preempt) none := by
-    show State.empty (domainsOfText p_preempt) (durableOfText p_preempt) = _
-    rw [hdurable]
+      State.empty (domainsOfText p_preempt) none := pm_start_preempt
   have hr' : ReachesBy (CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h)
       (codeInit (elaborateText p_preempt) (domainsOfText p_preempt) none) es u := by
     rwa [pm_init_of_class hE, pm_step_of_class hE] at hr
-  have hdisj : DisjointRun (M.start p_preempt) (emitted CEv.emit es) := by
-    refine ⟨fun n _ b cell hcell => ?_, fun n _ b b' cell cell' hb _ => ?_⟩
-    · have hnone := pm_cells_none_after (init := M.start p_preempt) (fun l => rfl)
-        (run := (emitted CEv.emit es).take n)
-        (fun r hr' => hallowed r (List.mem_of_mem_take hr')) b
-      rw [hnone] at hcell
-      cases hcell
-    · have hnone := pm_cells_none_after (init := M.start p_preempt) (fun l => rfl)
-        (run := (emitted CEv.emit es).take n)
-        (fun r hr' => hallowed r (List.mem_of_mem_take hr')) b
-      rw [hnone] at hb
-      cases hb
-  have hdevice : (M.decl p_preempt).device 2 = false := by
-    show (Decl.ofText p_preempt).device 2 = false
-    rw [p_preempt, decl_device_printTextOf pPreempt_declPrintable pPreempt_textOk pPreempt_ne]
-    simp only [pPreemptD, List.any_cons, List.any_nil, Bool.or_false]
+  have hdisj : DisjointRun (M.start p_preempt) (emitted CEv.emit es) :=
+    pm_disjoint_preempt hallowed
+  have hdevice : (M.decl p_preempt).device 2 = false := pm_device2_preempt
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · rw [hstart]

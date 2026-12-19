@@ -63,10 +63,18 @@ theorem sessC_simage_code_none {M : CodeModel}
   rfl
 
 /-- The host contract of `p_sessC`: the generic contract. -/
-theorem pSessC_scontract {M : CodeModel} : M.scontract p_sessC = S.genericContract := by
-  simp only [CodeModel.scontract, pSessC_text.2.1, pSessC_text.2.2.1, pSessC_text.2.2.2.2,
-    S.osCatalogue, Option.getD_some]
-  rfl
+theorem pSessC_scontract {M : CodeModel} : M.scontract p_sessC = S.genericContract :=
+  Session.scontract_eq_generic_of pSessC_text.2.2.1 pSessC_text.2.2.2.2
+    (by
+      rw [pSessC_text.2.1]
+      simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false]
+      intro h
+      rcases h with h | h | h <;> exact absurd h (by decide))
+    (by
+      rw [pSessC_text.2.1]
+      simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false]
+      intro h
+      rcases h with h | h | h <;> exact absurd h (by decide))
 
 /-- The generic host keeps the contract of `p_sessC`. -/
 theorem sessC_osOk {M : CodeModel} :
