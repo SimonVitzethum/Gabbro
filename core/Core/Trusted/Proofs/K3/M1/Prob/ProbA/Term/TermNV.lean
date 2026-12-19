@@ -161,8 +161,9 @@ theorem termInv_of_reached_termAdv {M : CodeModel} (hE : M.elaborate = elaborate
       cases fresh with
       | false => rfl
       | true =>
-        simp only [Gabbro.Core.Goal.M1.ProbFresh.rndF_true, termAdv_randomDraw_none,
-          Option.map_none]
+        simp only [Gabbro.Core.Goal.M1.ProbFresh.rndF_true]
+        rw [show randomDraw (M.decl p_term) (termAdv hw (M.init p_term) h0).1 = none from
+          termAdv_randomDraw_none]
     simp only [hdf]
     have hlast : lastState (M.init p_term) (h0 ++ [termAdv hw (M.init p_term) h0]) =
         (termAdv hw (M.init p_term) h0).2 := by
@@ -203,7 +204,7 @@ theorem termAdv_valid {M : CodeModel} (hE : M.elaborate = elaborateText)
       cases fresh with
       | false => exact termAdv_wait hcond
       | true =>
-        simp only [Gabbro.Core.Goal.M1.ProbFresh.withDrawF_true, withDraw, hAdv]
+        rw [Gabbro.Core.Goal.M1.ProbFresh.withDrawF_true, hAdv]
     refine Or.inr ⟨?_, ?_⟩ <;> rw [hwd]
 
 /-- The acting adversary at `p_term` draws no random answer, so it answers
@@ -280,8 +281,9 @@ theorem termAdv_first {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : H
       cases fresh with
       | false => rfl
       | true =>
-        simp only [Gabbro.Core.Goal.M1.ProbFresh.rndF_true, termAdv_randomDraw_none,
-          Option.map_none]
+        simp only [Gabbro.Core.Goal.M1.ProbFresh.rndF_true]
+        rw [show randomDraw (M.decl p_term) (termAdv hw (M.init p_term) []).1 = none from
+          termAdv_randomDraw_none]
     have hd0 : Drawable (rndF fresh (M.decl p_term) (termAdv hw (M.init p_term) []).1) 0 := by
       intro ws hw'
       rw [hdf] at hw'
@@ -312,7 +314,7 @@ theorem k3m1_nv360 {M : CodeModel} (hE : M.elaborate = elaborateText)
     exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _
       (List.mem_cons_of_mem _ List.mem_cons_self)))
   have hG := k3m1_term_probGuarantees hE hrows 0
-  have hfirst := termAdv_first hE (hw := hw)
+  have hfirst := termAdv_first (fresh := hw.freshRandom) hE (hw := hw)
   refine ⟨p_term, hw, 0, termAdv hw (M.init p_term), hacc, hrows, pTerm_decl.1,
     termAdv_valid hE hf hc, termAdv_once, [termAdv hw (M.init p_term) []], hfirst.2.1, ?_, ?_⟩
   · have h1 := hfirst.2.2
@@ -340,7 +342,7 @@ theorem k3m1_nv365 {M : CodeModel} (hE : M.elaborate = elaborateText)
     exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _
       (List.mem_cons_of_mem _ List.mem_cons_self)))
   have hG := k3m1_term_probGuarantees hE hrows 0
-  have hfirst := termAdv_first hE (hw := hw)
+  have hfirst := termAdv_first (fresh := hw.freshRandom) hE (hw := hw)
   have hexp : expOfF hw.freshRandom (M.decl p_term) (M.init p_term) (termAdv hw (M.init p_term))
       (fun hh => (actsCount 0 (beforeHw hh) : ℚ)) 1 [] = 1 := by
     rw [hw17, Gabbro.Core.Goal.M1.ProbFresh.expOfF_true]
