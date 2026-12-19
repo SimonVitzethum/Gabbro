@@ -189,7 +189,7 @@ def ticketStep (tk : (Ctx → Nat → Option Nat) × (Nat → Nat)) : Ev → (Ct
   | .lockWait c l => ((fun c' => if c' = c then (fun l' => if l' = l then some (tk.2 l) else tk.1 c l') else tk.1 c'),
     (fun l' => if l' = l then tk.2 l + 1 else tk.2 l'))
   | .crash => (fun _ _ => none, tk.2)
-  | .resetDev d => (Gabbro.Core.Ref.upd tk.1 d (fun _ => none), tk.2)
+  | .resetDev d => ((fun c' => if c' = d then (fun _ => none) else tk.1 c'), tk.2)
   | _ => tk
 /-- The locks held before event `i` and the tickets outstanding with their next numbers before it, folded from the
 events before it. -/
