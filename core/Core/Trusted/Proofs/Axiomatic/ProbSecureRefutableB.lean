@@ -55,7 +55,7 @@ theorem advB_reached (v : Nat) {h : List Execution} (hr : ReachedBF true (probDe
   induction hr with
   | nil => exact empty_shape v
   | @step h d _ _ _ =>
-    rw [rndB_none, lastExec_snoc, List.length_append, List.length_singleton]
+    simp only [rndBF, rndB_none, lastExec_snoc, List.length_append, List.length_singleton]
     exact recvExec_shape (h.length + 1) v
 
 theorem advB_new (v : Nat) {h : List Execution} (hr : ReachedBF true (probDecl []) (fun _ => 0) (advB v) h) :
@@ -68,7 +68,7 @@ theorem advB_new (v : Nat) {h : List Execution} (hr : ReachedBF true (probDecl [
 theorem advB_valid (v : Nat) : (advB v).ValidF true (fun _ => True) (probDecl []) (fun _ => 0) := by
   intro h d hr _
   have hp := advB_reached v hr
-  unfold fillB
+  simp only [fillBF]
   rw [advB_new v hr]
   refine ⟨⟨?_, ?_, ?_, ?_⟩, ?_, trivial⟩
   · rw [hp.1]
@@ -213,7 +213,12 @@ theorem probNoninterferentB_refutable :
     fun v _ _ hr hr' _ => advB_match v v hr hr'
   have hs : (advB 5).SameLowF true (probDecl []) (fun _ => 0) 0 (fun h => (lastExec (fun _ => 0) h).firstAnswer 0)
       (advB 0) := fun _ _ hr hr' _ => advB_match 5 0 hr hr'
-  have he := h _ _ (advB_valid 5) (advB_valid 0) (hb 5) (hb 0) hs 1 (fun o => o = some 5)
+  have honce : ∀ v, true = true → (advB v).OncePerAskF true (probDecl []) (fun _ => 0) :=
+    fun v _ hh c m _ _ hrand => by
+      rw [show (probDecl []).random m.qid = [] from rfl] at hrand
+      cases hrand
+  have he := h.2 _ _ (advB_valid 5) (advB_valid 0) (honest 5 rfl) (honest 0 rfl) (hb 5) (hb 0) hs 1
+    (fun o => o = some 5)
   rw [Gabbro.Core.Goal.M1.ProbFresh.probBF_true, Gabbro.Core.Goal.M1.ProbFresh.probBF_true,
     advB_prob, advB_prob] at he
   have h5 : (lastExec (fun _ => 0) ([] ++ [advB 5 []])).firstAnswer 0 = some 5 := rfl
