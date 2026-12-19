@@ -352,7 +352,6 @@ theorem devPending_find_of_devWrite {dom : Ctx → Domain} {run : Run} {w j : Na
       change ((c2, v2, E2) :: ((State.empty dom dR).after (run.take w)).devPending).find?
         (fun p => p.2.2.loc = l) = some (c2, v2, E2)
       rw [List.find?_cons, decide_eq_true hl2]
-      simp only [↓reduceIte]
     | succ m hm1 ih =>
       intro hmj hno hlatest
       have hfind := ih (by omega) (fun k hk1 hk2 => hno k hk1 (by omega))
