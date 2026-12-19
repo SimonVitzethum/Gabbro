@@ -136,6 +136,9 @@ theorem cstep_sess_act {M : CodeModel} {txt : String}
       · change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 8 at hbad
         rw [haj.1, hpc] at hbad
         omega
+      · change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 9 at hbad
+        rw [haj.1, hpc] at hbad
+        omega
     · simp only [visibleTo, Instr.readsArrival]
     · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h.dur (.const 0 0)
         (u.uarch (h.timingCell (u.ref.dom 0)))
@@ -154,7 +157,7 @@ theorem cstep_sess_act {M : CodeModel} {txt : String}
     · rw [hregA0]
       exact sessRefInv_tick (sessRefInv_ask href
         ⟨(hbaseCorr hpc).2.1, (hbaseCorr hpc).1⟩) _ _ false
-    · refine Or.inr (Or.inr (Or.inl ?_)))
+    · refine Or.inr (Or.inr (Or.inl ?_))
       show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 6
       rw [haj.1, hpc]
     · intro c hcne
