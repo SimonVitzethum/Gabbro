@@ -58,7 +58,7 @@ theorem recvsBy_beforeHw_eq {M : CodeModel} (hE : M.elaborate = elaborateText) {
             A h0 := by
           simp only [Gabbro.Core.Goal.M1.ProbFresh.withDrawF_true, withDraw, hrnd]
         rw [Gabbro.Core.Goal.M1.ProbFresh.withDrawF_true, hwd] at hstep0
-        simp only [CodeModel.decl, hrnd, Option.map_none]
+        simp only [CodeModel.decl, rndF, hrnd, Option.map_none]
         by_cases hbych : (A h0).byHardware
         · rw [beforeHw_append_of_byHw_choice hnone hbych, hseg0]
           exact ih
@@ -280,7 +280,7 @@ theorem recvsBy_beforeHw_eq {M : CodeModel} (hE : M.elaborate = elaborateText) {
           simp only [Gabbro.Core.Goal.M1.ProbFresh.withDrawF_true, withDraw, hA1, randomDraw, hmq, ends_decl_random_cases, ↓reduceIte,
             show ¬(([1, 1] : List Nat) = []) from List.cons_ne_nil 1 [1], recvChoice]
         rw [Gabbro.Core.Goal.M1.ProbFresh.withDrawF_true, hwd] at hstep0
-        simp only [CodeModel.decl, hrnd, Option.map_some]
+        simp only [CodeModel.decl, rndF, hrnd, Option.map_some]
         rw [Gabbro.Core.Goal.M1.ProbFresh.withDrawF_true, hwd] at ⊢
         have hstep : CStep (elaborateText p_ends) (Decl.ofText p_ends) hw
             (lastState (M.init p_ends) h0) (some (.env (.recv c { m with payload := d })))
