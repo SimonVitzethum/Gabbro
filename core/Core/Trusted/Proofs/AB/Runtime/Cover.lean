@@ -563,7 +563,8 @@ theorem updates_to_upd (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfres
         · exact (hno i c' sz' g' o' l' k' p' d' y' q' h1 h2).1 ((hpre i (by omega)).trans hev)
         · exact (hno i c' sz' g' o' l' k' p' d' y' q' h1 h2).2 content ((hpre i (by omega)).trans hev)
     rw [hlast]
-    exact Bool.and_eq_true.mpr ⟨decide_eq_true rfl, decide_eq_true h2⟩
+    simp only [Bool.and_eq_true]
+    exact ⟨decide_eq_true rfl, decide_eq_true h2⟩
   · cases hfault with
     | intro v hf =>
       have hf' : evs[u]? = some (.fault l v) := by rw [← hx]; exact hf
@@ -590,7 +591,7 @@ theorem updates_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Na
   have hx : (Execution.ofList R dom dR).event u = evs[u]? := hpre u hu
   rcases h.1 with hup | hdrain
   · cases he : evs[u]? with
-    | none => simp only [updatesIn, he, Bool.false_eq_true] at hup
+    | none => simp only [updatesIn, he, setsIn, zeroesIn, faultsIn, Bool.false_eq_true] at hup
     | some e =>
       simp only [updatesIn, he] at hup
       rw [he] at hx
@@ -598,11 +599,48 @@ theorem updates_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Na
       | access hh ev a d =>
         change (ev.kind.writes && decide (ev.loc = l)) = true at hup
         rw [Bool.and_eq_true, decide_eq_true_eq] at hup
-        exact Or.inl (Or.inl ⟨hh, ev, a, d, hx, hup.1, hup.2⟩)
+        exact Or.inl ⟨hh, ev, a, d, hx, hup.1, hup.2⟩
       | fault l' v =>
         simp only [updatesIn, he, setsIn, zeroesIn, faultsIn, Bool.false_or, decide_eq_true_eq] at hup
         subst hup
-        exact Or.inr (Or.inr ⟨v, hx⟩)
+        exact Or.inr (Or.inr (Or.inr (Or.inr ⟨v, hx⟩)))
+      | allocFresh c base size gen o lb k p du ly shp cv =>
+        have hup2 := hup
+        simp only [updatesIn, he, setsIn, zeroesIn, faultsIn, Bool.or_false] at hup2
+        rw [Bool.and_eq_true, decide_eq_true_eq, decide_eq_true_eq] at hup2
+        exact Or.inr (Or.inr (Or.inl ⟨c, base, size, gen, o, lb, k, p, du, ly, shp, cv, hx, hup2.1, hup2.2⟩))
+      | resetDev d =>
+        have hup2 := hup
+        simp only [updatesIn, he, setsIn, zeroesIn, faultsIn, Bool.or_false] at hup2
+        obtain ⟨b, hbmem, hb⟩ := List.any_eq_true.mp hup2
+        have hb1 : b ≤ l := by
+          have := List.mem_range.mp hbmem
+          omega
+        cases hlast : lastCreationAt evs b u with
+        | none =>
+          rw [hlast] at hb
+          simp only [Bool.false_eq_true] at hb
+        | some p =>
+          obtain ⟨c', sz'⟩ := p
+          have hb' : decide (c' = d) && decide (l < b + sz') = true := by
+            rw [hlast] at hb
+            exact hb
+          rw [Bool.and_eq_true, decide_eq_true_eq, decide_eq_true_eq] at hb'
+          obtain ⟨a, hau, hcrea, hcreation, hno⟩ := lastCreationAt_spec hlast
+          have hevE : evs[u]? = some (.resetDev d) := he
+          rcases hcreation with ⟨g', o', l', k', p', d', y', q', hea⟩ | ⟨g', o', l', k', p', d', y', q', cv', hea⟩
+          · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨d, a, c', b, sz', g', o', l', k', p',
+              by rw [hx]; exact hevE, hb'.1, hb1, hb'.2,
+              Or.inl ⟨d', y', q', (hpre a (by omega)).trans hea⟩, hau,
+              fun a' c'' s'' g'' o'' l'' k'' p'' d'' y'' q'' h1 h2 =>
+                ⟨fun hev => (hno a' h1 h2).1 ((hpre a' (by omega)).trans hev),
+                 fun content hev => (hno a' h1 h2).2 content ((hpre a' (by omega)).trans hev)⟩⟩)))
+          · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨d, a, c', b, sz', g', o', l', k', p',
+              by rw [hx]; exact hevE, hb'.1, hb1, hb'.2,
+              Or.inr ⟨d', y', q', cv', (hpre a (by omega)).trans hea⟩, hau,
+              fun a' c'' s'' g'' o'' l'' k'' p'' d'' y'' q'' h1 h2 =>
+                ⟨fun hev => (hno a' h1 h2).1 ((hpre a' (by omega)).trans hev),
+                 fun content hev => (hno a' h1 h2).2 content ((hpre a' (by omega)).trans hev)⟩⟩)))
       | _ =>
         simp only [updatesIn, he, setsIn, zeroesIn, faultsIn, Bool.or_false] at hup
         exact Or.inr (Or.inl (zeroes_of_in hpre hu (fun c base size gen o lb k p du ly shp content hcon => by rw [he] at hcon; cases hcon) (fun d hcon => by rw [he] at hcon; cases hcon) (by exact hup) h.2))
