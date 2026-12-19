@@ -138,7 +138,7 @@ theorem os0_ok : S.OsOk (M0.scontract p0) os0 := by
     intro n
     rw [p0_scontract.1]
     rfl
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro hist n args view mapped
     by_cases hn5 : n = 5
     · subst hn5
@@ -348,5 +348,8 @@ theorem os0_ok : S.OsOk (M0.scontract p0) os0 := by
   · intro hf
     rw [p0_fairSched_false] at hf
     cases hf
+  · intro hb
+    rw [p0_scontract.1] at hb
+    cases hb
 
 end Gabbro.Core.Goal
