@@ -213,6 +213,9 @@ theorem pending_find_reading {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
     | crash =>
       change (([] : List (Ctx × Event)).find? (fun p => p.2.loc = l)) = some (c, E) at hf
       cases hf
+    | restore snap =>
+      exact absurd (hr ▸ List.getElem_mem hnl)
+        (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic snap)
     | _ =>
       obtain ⟨w, hh, e, he1, hctx, hwr, hloc, hval, hlt, hmax⟩ := ih (by omega) l c E hf hlE
       refine ⟨w, hh, e, he1, hctx, hwr, hloc, hval, Nat.lt_succ_of_lt hlt, ?_⟩
@@ -282,7 +285,7 @@ theorem bypass_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
     | erase c via =>
       have hsz : (cellSizeIn ((readX dom dR run).upTo n) (toHandle via)).getD 0 =
           capSize ((State.empty dom dR).after (run.take n)) via := by
-        rw [upTo_readX dom run (Nat.le_of_lt hnl), cellSize_usable dom run (Nat.le_of_lt hnl) hms.1]
+        rw [upTo_readX dom run (Nat.le_of_lt hnl), cellSize_usable dom run (Nat.le_of_lt hnl) (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) hms.1]
         rfl
       show (List.map _ (List.range (capSize ((State.empty dom dR).after (run.take n)) via)) ++ _) =
         List.map _ (List.map _ (List.range ((cellSizeIn ((readX dom dR run).upTo n) (toHandle via)).getD 0)) ++ _)
@@ -351,6 +354,9 @@ theorem bypass_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
           (p0.1, l, ((State.empty dom dR).after (run.take n)).word l, false) ::
             ((State.empty dom dR).after (run.take n)).bypass
         simp only [hfA, Option.elim]
+    | restore snap =>
+      exact absurd (hr ▸ List.getElem_mem hnl)
+        (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic snap)
     | _ => simp only [readStep]; exact hih
 
 /-- A read of the reading sees the newest update of each word it reads that still holds. -/
