@@ -54,8 +54,104 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
     obtain ⟨hregA, hlabA, hrelA, hcapA, hcapLabA, hmsgA, hmsgLabA, hctlA, -⟩ := hat
     obtain ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl, howed⟩ := ht
     rcases howed with ⟨-, -⟩ | ⟨p0, h0, -, -, -⟩ | ⟨p0, h0, -, -, -⟩ | ⟨p0, h0, -, -, -⟩ |
-      ⟨p0, h0, -, -, -⟩
-    · obtain (⟨hpcx, rins⟩ | ⟨hpcx, rins⟩) := p0_code_instr_cases t.pc ins hins
+      ⟨p0, h0, -, -, -⟩ | ⟨p0, h0, -, -, -⟩ | ⟨p0, h0, -, -, -⟩
+    · obtain (⟨hpcx, rins⟩ | ⟨hpcx, rins⟩ | ⟨hpcx, rins⟩) := p0_code_instr_cases t.pc ins hins
+      · subst rins
+        have hctl' : (t.atJoin (M0.code p0).joinAt).ctl = [] := hctlA
+        have hownTu : tu.owed = none := by
+          rcases hpend with ⟨-, h2⟩ | ⟨px, p', h1, -, -, -, -, -⟩
+          · exact h2
+          · rw [hown] at h1
+            cases h1
+        have hpcTu : tu.pc = 3 := by rw [hpc, hpcx]
+        have hinstrTu : (M0.code p0).instr tu.pc = some (.const 0 0) := by
+          rw [hpcTu, p0_code_instr]
+          simp only [↓reduceIte]
+        cases hs with
+        | const r v =>
+          have hctlTu : (tu.atJoin (M0.code p0).joinAt).ctl = [] := by
+            simp only [TCtl.atJoin, hu.2.2.2.2.2.2.2.1, List.filter_nil]
+          have hsuccInv : BInv { ((tu.atJoin (M0.code p0).joinAt).put 0 0
+                (tu.atJoin (M0.code p0).joinAt).ctlLab).next with
+              owed := some ⟨.const 0 0, tu.view (.const 0 0),
+                tu.touchOf ((tu.atJoin (M0.code p0).joinAt).put 0 0
+                  (tu.atJoin (M0.code p0).joinAt).ctlLab).next (.const 0 0),
+                h'.timingCell 0, cellFold (h'.timingCell 0) lst, false⟩ } :=
+            ⟨fun r => by
+              show (if r = 0 then 0 % 2 ^ 64 else tu.reg r) = 0
+              by_cases hr : r = 0
+              · subst hr
+                simp only [↓reduceIte, Nat.zero_mod]
+              · rw [if_neg hr]
+                exact hu.1 r,
+            fun r => by
+              show (if r = 0 then (tu.atJoin (M0.code p0).joinAt).ctlLab else tu.lab r) = 0
+              by_cases hr : r = 0
+              · subst hr
+                simp only [↓reduceIte, TCtl.ctlLab, hctlTu, List.foldl_nil]
+              · rw [if_neg hr]
+                exact hu.2.1 r,
+            fun r => by
+              show (if r = 0 then false else tu.rel r) = false
+              by_cases hr : r = 0
+              · subst hr
+                simp only [↓reduceIte]
+              · rw [if_neg hr]
+                exact hu.2.2.1 r,
+            hu.2.2.2.1, hu.2.2.2.2.1, hu.2.2.2.2.2.1, hu.2.2.2.2.2.2.1, hctlTu,
+              Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, rfl, rfl, rfl,
+                by show tu.pc + 1 = 4; rw [hpcTu]⟩)))))⟩
+          have hpend' : PendCorr (h'.timingCell 0)
+              { ((t.atJoin (M0.code p0).joinAt).put 0 0
+                  (t.atJoin (M0.code p0).joinAt).ctlLab).next with
+                owed := some ⟨.const 0 0, t.view (.const 0 0),
+                  t.touchOf ((t.atJoin (M0.code p0).joinAt).put 0 0
+                    (t.atJoin (M0.code p0).joinAt).ctlLab).next (.const 0 0),
+                  h.timingCell dm, w, false⟩ }
+              { ((tu.atJoin (M0.code p0).joinAt).put 0 0
+                  (tu.atJoin (M0.code p0).joinAt).ctlLab).next with
+                owed := some ⟨.const 0 0, tu.view (.const 0 0),
+                  tu.touchOf ((tu.atJoin (M0.code p0).joinAt).put 0 0
+                    (tu.atJoin (M0.code p0).joinAt).ctlLab).next (.const 0 0),
+                  h'.timingCell 0, cellFold (h'.timingCell 0) lst, false⟩ } lst :=
+            Or.inr ⟨_, _, rfl, rfl, rfl, rfl, rfl, rfl⟩
+          obtain ⟨tail', tu'', tEnd, hth', hforms', hu'', htEnd, hpcEnd, hpendEnd, hsurv',
+            hcrash'⟩ :=
+            ih ⟨fun r => by
+                show (if r = 0 then 0 % 2 ^ 64 else t.reg r) = 0
+                by_cases hr : r = 0
+                · subst hr
+                  simp only [↓reduceIte, Nat.zero_mod]
+                · rw [if_neg hr]
+                  exact hreg r,
+              fun r => by
+                show (if r = 0 then (t.atJoin (M0.code p0).joinAt).ctlLab else t.lab r) = 0
+                by_cases hr : r = 0
+                · subst hr
+                  simp only [↓reduceIte, TCtl.ctlLab, hctl', List.foldl_nil]
+                · rw [if_neg hr]
+                  exact hlab r,
+              fun r => by
+                show (if r = 0 then false else t.rel r) = false
+                by_cases hr : r = 0
+                · subst hr
+                  simp only [↓reduceIte]
+                · rw [if_neg hr]
+                  exact hrel r,
+              hcap, hcapLab, hmsg, hmsgLab, hctl',
+              Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, rfl, rfl, rfl,
+                by show t.pc + 1 = 4; rw [hpcx]⟩)))))⟩ hev _ lst hsuccInv rfl
+              hlst hpend'
+          refine ⟨tail', tu'', tEnd, ?_, hforms', hu'', htEnd, hpcEnd, hpendEnd, hsurv',
+            hcrash'⟩
+          have hforms : ∀ e ∈ lst ++ tail', YEvForm e :=
+            fun e he => (List.mem_append.mp he).elim (hlst e) (hforms' e)
+          have hdom : (Execution.ofList (lst ++ tail') (M0.initDom p0) none).DomainAt 0
+              (nextIndex (Execution.ofList (lst ++ tail') (M0.initDom p0) none)
+                (idxList lst.length tail')) 0 :=
+            domainAt_ofForms hforms _
+          refine Thread.silent 0 (cellFold (h'.timingCell 0) lst) hownTu hinstrTu ?_ hdom hth'
+          exact Silent.const 0 0
       · rw [rins] at hs
         cases hs
       · subst rins
@@ -65,10 +161,11 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
           · exact h2
           · rw [hown] at h1
             cases h1
-        have hpcTu : tu.pc = 4 := by rw [hpc, hpcx]
+        have hpcTu : tu.pc = 5 := by rw [hpc, hpcx]
         have hinstrTu : (M0.code p0).instr tu.pc = some (.jump 3) := by
           rw [hpcTu, p0_code_instr]
-          simp only [show ¬ ((4 : Nat) = 3) by omega, ↓reduceIte]
+          simp only [show ¬ ((5 : Nat) = 3) by omega, show ¬ ((5 : Nat) = 4) by omega,
+            ↓reduceIte, ↓reduceIte]
         cases hs with
         | jump k =>
           have hctlTu : (tu.atJoin (M0.code p0).joinAt).ctl = [] := by
@@ -113,24 +210,30 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
       cases hown
     · rw [h0] at hown
       cases hown
+    · rw [h0] at hown
+      cases hown
+    · rw [h0] at hown
+      cases hown
   | @emit t t' ins i e evs dm w hown hins hem hdm hsub ih =>
     intro ht hev tu lst hu hpc hlst hpend
     have hat := bInv_atJoin ht (M0.code p0).joinAt
     obtain ⟨hregA, hlabA, hrelA, hcapA, hcapLabA, hmsgA, hmsgLabA, hctlA, -⟩ := hat
     obtain ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl, howed⟩ := ht
     rcases howed with ⟨-, -⟩ | ⟨p0, h0, -, -, -⟩ | ⟨p0, h0, -, -, -⟩ | ⟨p0, h0, -, -, -⟩ |
-      ⟨p0, h0, -, -, -⟩
-    · obtain (⟨hpcx, rins⟩ | ⟨hpcx, rins⟩) := p0_code_instr_cases t.pc ins hins
+      ⟨p0, h0, -, -, -⟩ | ⟨p0, h0, -, -, -⟩ | ⟨p0, h0, -, -, -⟩
+    · obtain (⟨hpcx, rins⟩ | ⟨hpcx, rins⟩ | ⟨hpcx, rins⟩) := p0_code_instr_cases t.pc ins hins
+      · rw [rins] at hem
+        cases hem
       · subst rins
         have hownTu : tu.owed = none := by
           rcases hpend with ⟨-, h2⟩ | ⟨px, p', h1, -, -, -, -, -⟩
           · exact h2
           · rw [hown] at h1
             cases h1
-        have hpcTu : tu.pc = 3 := by rw [hpc, hpcx]
+        have hpcTu : tu.pc = 4 := by rw [hpc, hpcx]
         have hinstrTu : (M0.code p0).instr tu.pc = some (.send 0 0 0 0 false none) := by
           rw [hpcTu, p0_code_instr]
-          simp only [↓reduceIte]
+          simp only [show ¬ ((4 : Nat) = 3) by omega, ↓reduceIte, ↓reduceIte]
         have hatu := bInv_atJoin hu (M0.code p0).joinAt
         obtain ⟨hregTu, hlabTu, hrelTu, hcapTu, hcapLabTu, hmsgTu, hmsgLabTu, hctlTu, -⟩ := hatu
         have hsuccInvX : BInv
@@ -140,14 +243,14 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
           cases hem with
           | send q0 p0 lb ch rel auth ai hA =>
             exact ⟨hregA, hlabA, hrelA, hcapA, hcapLabA, hmsgA, hmsgLabA, hctlA,
-              Or.inr (Or.inl ⟨_, rfl, rfl, rfl, by show t.pc + 1 = 4; rw [hpcx]⟩)⟩
+              Or.inr (Or.inl ⟨_, rfl, rfl, rfl, by show t.pc + 1 = 5; rw [hpcx]⟩)⟩
         have hsuccInv : BInv
             { (tu.atJoin (M0.code p0).joinAt).next with
               owed := some ⟨.send 0 0 0 0 false none, tu.view (.send 0 0 0 0 false none),
                 tu.touchOf (tu.atJoin (M0.code p0).joinAt).next (.send 0 0 0 0 false none),
                 h'.timingCell 0, cellFold (h'.timingCell 0) lst, false⟩ } :=
           ⟨hregTu, hlabTu, hrelTu, hcapTu, hcapLabTu, hmsgTu, hmsgLabTu, hctlTu,
-            Or.inr (Or.inl ⟨_, rfl, rfl, rfl, by show tu.pc + 1 = 4; rw [hpc, hpcx]⟩)⟩
+            Or.inr (Or.inl ⟨_, rfl, rfl, rfl, by show tu.pc + 1 = 5; rw [hpc, hpcx]⟩)⟩
         have hpend' : PendCorr (h'.timingCell 0)
             { t' with owed := some ⟨.send 0 0 0 0 false none,
                 t.view (.send 0 0 0 0 false none),
@@ -240,6 +343,10 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
       cases hown
     · rw [h0] at hown
       cases hown
+    · rw [h0] at hown
+      cases hown
+    · rw [h0] at hown
+      cases hown
   | @tick t p i evs hown htk hu _ ih =>
     intro ht hev tu lst huTu hpc hlst hpend
     exact simTickStep hc hrecv hown htk ih ht hev tu lst huTu hpc hlst hpend
@@ -261,22 +368,22 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
       exact ⟨p, List.mem_cons_of_mem _ hp, hp2⟩
   | @stop t i evs dm hown hins hdom htail =>
     intro ht _ _ _ _ _ _ _
-    obtain (hpc | hpc) := bInv_pc ht
-    · obtain (⟨-, rins⟩ | ⟨hpc', rins⟩) := p0_code_instr_cases t.pc .stop hins
-      · cases rins
-      · omega
-    · obtain (⟨hpc', rins⟩ | ⟨-, rins⟩) := p0_code_instr_cases t.pc .stop hins
-      · omega
-      · cases rins
+    obtain (hpc | hpc | hpc) := bInv_pc ht
+    · obtain (⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩) := p0_code_instr_cases t.pc .stop hins <;>
+        cases rins
+    · obtain (⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩) := p0_code_instr_cases t.pc .stop hins <;>
+        cases rins
+    · obtain (⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩) := p0_code_instr_cases t.pc .stop hins <;>
+        cases rins
   | @stopCrash t i k evs rest dm hown hins hdom htail _ ih =>
     intro ht _ _ _ _ _ _ _
-    obtain (hpc | hpc) := bInv_pc ht
-    · obtain (⟨-, rins⟩ | ⟨hpc', rins⟩) := p0_code_instr_cases t.pc .stop hins
-      · cases rins
-      · omega
-    · obtain (⟨hpc', rins⟩ | ⟨-, rins⟩) := p0_code_instr_cases t.pc .stop hins
-      · omega
-      · cases rins
+    obtain (hpc | hpc | hpc) := bInv_pc ht
+    · obtain (⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩) := p0_code_instr_cases t.pc .stop hins <;>
+        cases rins
+    · obtain (⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩) := p0_code_instr_cases t.pc .stop hins <;>
+        cases rins
+    · obtain (⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩) := p0_code_instr_cases t.pc .stop hins <;>
+        cases rins
   | @answer t i m evs _ ih =>
     intro ht hev tu lst hu hpc hlst hpend
     have hmrecv : m.label = 0 ∧ m.payload < 2 ^ 64 :=
