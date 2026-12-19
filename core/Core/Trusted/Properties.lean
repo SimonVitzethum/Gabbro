@@ -115,6 +115,7 @@ def memorySafeAt (s : State) : Step → Prop
       on hardware without the row, which no accepted text selects. -/
   | .undRead _ => False
   | .undWrite _ _ => False
+  | .undReg .. => False
   | .copyOut _ => False
   | .physObs _ => False
   | _ => True
@@ -389,9 +390,6 @@ def faithfulAt (s : State) : Step → Prop
         (∀ j w', i < j → s.events[j]? = some w' → w'.kind.writes = true → w'.loc ≠ ev.loc)) ∧
       (ev.rf = none → ev.kind = .read → ev.value = s.word ev.loc)
   | .devWrite c _ ev => ev.ctx = c ∧ ev.rf = none
-    /- An undeclared party setting a register and the instruction pointer (row 24) is no
-      faithful step of the context: the step is never faithful. -/
-  | .undReg .. => False
   | _ => True
 
 /-- Faithful events in a run: every step satisfies `faithfulAt` in the state before it. -/
