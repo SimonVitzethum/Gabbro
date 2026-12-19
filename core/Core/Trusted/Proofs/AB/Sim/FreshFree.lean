@@ -482,10 +482,10 @@ theorem keepsIn_last_iff_keeps {s : State} {pre : List Ev} {dur : Option (Nat ×
       have hkin' : allocAt b (pre ++ [e])[pre.length]? &&
           decide (allocExtent (pre ++ [e])[pre.length]? = some n) &&
           keyFlowsInto (lastKeyAt (pre ++ [e]) b pre.length) (allocKey (pre ++ [e])[pre.length]?) = true := hkin
-      have h1 : allocAt b (pre ++ [e])[pre.length]? = true := (Bool.and_eq_true.mp hkin').1
-      have h2 : decide (allocExtent (pre ++ [e])[pre.length]? = some n) = true := (Bool.and_eq_true.mp (Bool.and_eq_true.mp hkin').2).1
+      have h1 : allocAt b (pre ++ [e])[pre.length]? = true := (Iff.mp Bool.and_eq_true hkin').1
+      have h2 : decide (allocExtent (pre ++ [e])[pre.length]? = some n) = true := (Iff.mp Bool.and_eq_true (Iff.mp Bool.and_eq_true hkin').2).1
       have h3 : keyFlowsInto (lastKeyAt (pre ++ [e]) b pre.length) (allocKey (pre ++ [e])[pre.length]?) = true :=
-        (Bool.and_eq_true.mp (Bool.and_eq_true.mp hkin').2).2
+        (Iff.mp Bool.and_eq_true (Iff.mp Bool.and_eq_true hkin').2).2
       rw [hallocAt] at h1
       have hb : base = b := decide_eq_true_iff.mp h1
       rw [hallocExtent] at h2
@@ -495,16 +495,17 @@ theorem keepsIn_last_iff_keeps {s : State} {pre : List Ev} {dur : Option (Nat ×
       rw [hlast, hallocKey] at h3
       have hlk : ∃ l' o' k', lastKeyAt pre base pre.length = some (l', o', k') ∧
           Flows l' label ∧ o' = owner ∧ k' = (cellKindOf kind).withExec exec := by
-        rcases Option.eq_none_or_exists (lastKeyAt pre base pre.length) with hl | ⟨t, hl⟩
+        by_cases hl : lastKeyAt pre base pre.length = none
         · rw [hl] at h3
           simp [keyFlowsInto] at h3
-        · obtain ⟨l', o', k'⟩ := t
-          refine ⟨l', o', k', hl, ?_, ?_, ?_⟩ <;> simp [keyFlowsInto, Bool.and_eq_true, decide_eq_true_eq] at h3 ⊢ <;> tauto
+        · obtain ⟨t, ht⟩ := Option.ne_none_iff_exists.mp hl
+          obtain ⟨l', o', k'⟩ := t
+          refine ⟨l', o', k', ht, ?_, ?_, ?_⟩ <;> simp [keyFlowsInto, Bool.and_eq_true, decide_eq_true_eq, ht] at h3 ⊢ <;> tauto
       obtain ⟨l', o', k', hl', hfl, how2, hkind2⟩ := hlk
       have hcells : ∃ cell, s.cells base = some cell ∧ cellKey cell = (l', o', k') := by
         have h := hvis.labels base
         rw [hl'] at h
-        obtain ⟨cell, hcell, hkey⟩ := Option.map_eq_some.mp h.symm
+        obtain ⟨cell, hcell, hkey⟩ := Option.map_eq_some_iff.mp h.symm
         exact ⟨cell, hcell, hkey.symm⟩
       obtain ⟨cell, hcell, hkey⟩ := hcells
       have hcell1 : cell.label = l' ∧ cell.owner = o' ∧ toCellKind cell.kind cell.exec = k' := hkey
@@ -522,9 +523,8 @@ theorem keepsIn_last_iff_keeps {s : State} {pre : List Ev} {dur : Option (Nat ×
       unfold State.keeps
       rw [hdur, hdur] at *
       rw [hcell]
-      simp only [hdur, decide_eq_true rfl, Bool.true_and, decide_eq_true hfl, decide_eq_true (hcell1.2.1.trans how2),
-        decide_eq_true hkindParts.1, decide_eq_true hkindParts.2, Cell.keepsFor]
-      exact ⟨by simp [hcell1.1, hfl], by simp [hcell1.2.1, how2, hown]⟩
+      simp only [Cell.keepsFor, hcell1.1, hcell1.2.1, decide_eq_true hfl,
+        decide_eq_true (how2.trans hown), decide_eq_true hkindParts.1, decide_eq_true hkindParts.2]
   · intro hkeeps
     have hdurS : ∃ b n, s.durRegion = some (b, n) := by
       cases hd2 : s.durRegion with
