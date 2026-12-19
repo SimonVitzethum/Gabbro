@@ -255,19 +255,19 @@ theorem sw_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x : Execution) 
         (hgrant i cg ddg hh ag shpg).mp hi1, (hrev j c h2).mp hi2, hb, hg, hlt,
         fun k k1 k2 hev => hncrash k k1 k2 ((hcr k).mpr hev), hctxne,
         fun ⟨s, c0, d0, hsj, hev⟩ => hnospawn ⟨s, c0, d0, hsj, (hspawn s c0 cg d0).mpr hev⟩⟩)))))))
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨hh, csh, ddsh, shpsh, c, h2,
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hh, csh, ddsh, shpsh, c, h2,
         (hshare i csh ddsh hh shpsh).mp hi1, (hrev j c h2).mp hi2, hb, hg, hlt,
         fun k k1 k2 hev => hncrash k k1 k2 ((hcr k).mpr hev), hctxne,
-        fun ⟨s, c0, d0, hsj, hev⟩ => hnospawn ⟨s, c0, d0, hsj, (hspawn s c0 csh d0).mpr hev⟩⟩)))))))
+        fun ⟨s, c0, d0, hsj, hev⟩ => hnospawn ⟨s, c0, d0, hsj, (hspawn s c0 csh d0).mpr hev⟩⟩))))))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨hh, e, l,
-        ⟨(hdev i hh e).mp hnew.1, hnew.2.1, hnew.2.2.1, hnew.2.2.2.1,
+        ⟨(hdev i hh e).mpr hnew.1, hnew.2.1, hnew.2.2.1, hnew.2.2.2.1,
           fun w' h' e' hw1 hw2 hdev' hww =>
             hnew.2.2.2.2.1 w' h' e' hw1 hw2 ((hdev w' h' e').mp hdev') hww,
           fun k hk1 hk2 hev =>
             hnew.2.2.2.2.2.1 k hk1 hk2
               ((recvMap_event_eq_of_not_recv hφ (fun c m hc => by cases hc)).mp hev),
           fun k hk1 hk2 hev => hnew.2.2.2.2.2.2 k hk1 hk2 ((hcr k).mp hev)⟩,
-        (recvMap_event_eq_of_not_recv hφ (fun c m hc => by cases hc)).mp hdrain⟩)))))))))
+        (recvMap_event_eq_of_not_recv hφ (fun c m hc => by cases hc)).mpr hdrain⟩)))))))))
   · rcases h with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi1, hi2, hw, hr, ha, hrf, hloc, hlt⟩ |
       h | ⟨c, c', d, e, hlt, hi1, hi2, hctx, hof⟩ | ⟨c, c', hi1, hi2, hlt⟩ |
       ⟨hlt, (⟨c, c', hs, e, hjpre, hi2, hcases⟩ | ⟨c0, c1, hs, c2, hi1, hi2⟩)⟩ |
@@ -323,19 +323,19 @@ theorem sw_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x : Execution) 
         (hgrant i cg ddg hh ag shpg).mpr hi1, (hrev j c h2).mpr hi2, hb, hg, hlt,
         fun k k1 k2 hev => hncrash k k1 k2 ((hcr k).mp hev), hctxne,
         fun ⟨s, c0, d0, hsj, hev⟩ => hnospawn ⟨s, c0, d0, hsj, (hspawn s c0 cg d0).mp hev⟩⟩)))))))
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨hh, csh, ddsh, shpsh, c, h2,
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hh, csh, ddsh, shpsh, c, h2,
         (hshare i csh ddsh hh shpsh).mpr hi1, (hrev j c h2).mpr hi2, hb, hg, hlt,
         fun k k1 k2 hev => hncrash k k1 k2 ((hcr k).mp hev), hctxne,
-        fun ⟨s, c0, d0, hsj, hev⟩ => hnospawn ⟨s, c0, d0, hsj, (hspawn s c0 csh d0).mp hev⟩⟩)))))))
+        fun ⟨s, c0, d0, hsj, hev⟩ => hnospawn ⟨s, c0, d0, hsj, (hspawn s c0 csh d0).mp hev⟩⟩))))))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨hh, e, l,
-        ⟨(hdev i hh e).mpr hnew.1, hnew.2.1, hnew.2.2.1, hnew.2.2.2.1,
+        ⟨(hdev i hh e).mp hnew.1, hnew.2.1, hnew.2.2.1, hnew.2.2.2.1,
           fun w' h' e' hw1 hw2 hdev' hww =>
             hnew.2.2.2.2.1 w' h' e' hw1 hw2 ((hdev w' h' e').mpr hdev') hww,
           fun k hk1 hk2 hev =>
             hnew.2.2.2.2.2.1 k hk1 hk2
               ((recvMap_event_eq_of_not_recv hφ (fun c m hc => by cases hc)).mpr hev),
           fun k hk1 hk2 hev => hnew.2.2.2.2.2.2 k hk1 hk2 ((hcr k).mpr hev)⟩,
-        (recvMap_event_eq_of_not_recv hφ (fun c m hc => by cases hc)).mpr hdrain⟩)))))))))
+        (recvMap_event_eq_of_not_recv hφ (fun c m hc => by cases hc)).mp hdrain⟩)))))))))
 
 /-- Happens-before is the same for a partner execution. -/
 theorem hb_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x : Execution) {i j : Nat} :
