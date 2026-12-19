@@ -150,38 +150,6 @@ theorem genB_alive {x : Execution} {i pc : Nat} {t : TCtl} (hgenB : GenB x i pc 
     have h00 := hgenB K hK (1 <<< 64) htop
     omega
 
-/-- The generation facts transfer over an index interval on which the control
-    (registers, handles and address) does not change and no cell ends. -/
-theorem genB_transfer {x : Execution} {i j pc : Nat} {t t' : TCtl}
-    (hall0 : ∀ a base size gen owner l kind purpose,
-      x.Created a base size gen owner l kind purpose → l = 0)
-    (hij : i ≤ j) (hgenB : GenB x i pc t)
-    (hcap : ∀ K, t'.cap K = t.cap K) (hpc' : t'.pc = pc) (hreg : ∀ r, t'.reg r = t.reg r)
-    (hends : ∀ (base : Nat) (f : Nat) (e : Ev), x.event f = some e → i ≤ f → f < j →
-      (∀ c h d shp, e = .free c h d shp → h.base ≠ base) ∧ e ≠ .crash ∧
-      (∀ c sz gn ow lb kd pu du ly shp, e = .alloc c base sz gn ow lb kd pu du ly shp →
-        False)) :
-    GenB x j t'.pc t' := by
-  intro K hK lb hl
-  rw [hpc'] at hK
-  rcases hl with ⟨a2, sz2, ow2, kd2, pu2, st2, hai2, hcr2, hcell2, hne2⟩ | ⟨hnocr, htop⟩
-  · exact hall0 a2 _ sz2 _ ow2 lb kd2 pu2 hcr2
-  · exfalso
-    have hK2 : GenCapRange pc K ∨ ∃ st, LinkPair pc K st ∧ t.reg st ≠ 0 := by
-      rcases hK with h | ⟨st, hl2, hr⟩
-      · exact Or.inl h
-      · exact Or.inr ⟨st, hl2, by rw [← hreg st]; exact hr⟩
-    obtain ⟨a3, sz3, own3, l3, kd3, pu3, st3, hcr3, hcell3, hst3ne⟩ := genB_alive hgenB hK2
-    obtain ⟨a4, own4, l4, kd4, pu4, hcr4, ha4i⟩ :=
-      cellsAt_some_created i (t.cap K).base sz3 (t.cap K).gen st3 hcell3
-    obtain ⟨st4, hcell4, hst4ne⟩ := cellsAt_alive_of_alive j i (t.cap K).base sz3
-      (t.cap K).gen st3 hij hcell3 hst3ne
-      (fun f e hf hf1 hf2 => hends (t.cap K).base f e hf hf1 hf2)
-    refine hnocr a4 sz3 own4 l4 kd4 pu4 st4 ⟨by omega, ?_, ?_, hst4ne⟩
-    · rw [hcap K]; exact hcr4
-    · rw [hcap K]; exact hcell4
-
-
 /-- A recorded cell was allocated at some earlier index. -/
 theorem cellsAt_some_created {x : Execution} :
     ∀ (i base sz gen : Nat) (st : CellState),
@@ -291,6 +259,38 @@ theorem cellsAt_some_created {x : Execution} :
         simp only [Execution.cellsAt, Execution.cellsStep, hev] at h
         obtain ⟨a, own, l, kd, pu, ha⟩ := ih base sz gen st h
         exact ⟨a, own, l, kd, pu, ha.1, by omega⟩
+
+/-- The generation facts transfer over an index interval on which the control
+    (registers, handles and address) does not change and no cell ends. -/
+theorem genB_transfer {x : Execution} {i j pc : Nat} {t t' : TCtl}
+    (hall0 : ∀ a base size gen owner l kind purpose,
+      x.Created a base size gen owner l kind purpose → l = 0)
+    (hij : i ≤ j) (hgenB : GenB x i pc t)
+    (hcap : ∀ K, t'.cap K = t.cap K) (hpc' : t'.pc = pc) (hreg : ∀ r, t'.reg r = t.reg r)
+    (hends : ∀ (base : Nat) (f : Nat) (e : Ev), x.event f = some e → i ≤ f → f < j →
+      (∀ c h d shp, e = .free c h d shp → h.base ≠ base) ∧ e ≠ .crash ∧
+      (∀ c sz gn ow lb kd pu du ly shp, e = .alloc c base sz gn ow lb kd pu du ly shp →
+        False)) :
+    GenB x j t'.pc t' := by
+  intro K hK lb hl
+  rw [hpc'] at hK
+  rcases hl with ⟨a2, sz2, ow2, kd2, pu2, st2, hai2, hcr2, hcell2, hne2⟩ | ⟨hnocr, htop⟩
+  · exact hall0 a2 _ sz2 _ ow2 lb kd2 pu2 hcr2
+  · exfalso
+    have hK2 : GenCapRange pc K ∨ ∃ st, LinkPair pc K st ∧ t.reg st ≠ 0 := by
+      rcases hK with h | ⟨st, hl2, hr⟩
+      · exact Or.inl h
+      · exact Or.inr ⟨st, hl2, by rw [← hreg st]; exact hr⟩
+    obtain ⟨a3, sz3, own3, l3, kd3, pu3, st3, hcr3, hcell3, hst3ne⟩ := genB_alive hgenB hK2
+    obtain ⟨a4, own4, l4, kd4, pu4, hcr4, ha4i⟩ :=
+      cellsAt_some_created i (t.cap K).base sz3 (t.cap K).gen st3 hcell3
+    obtain ⟨st4, hcell4, hst4ne⟩ := cellsAt_alive_of_alive j i (t.cap K).base sz3
+      (t.cap K).gen st3 hij hcell3 hst3ne
+      (fun f e hf hf1 hf2 => hends (t.cap K).base f e hf hf1 hf2)
+    refine hnocr a4 sz3 own4 l4 kd4 pu4 st4 ⟨by omega, ?_, ?_, hst4ne⟩
+    · rw [hcap K]; exact hcr4
+    · rw [hcap K]; exact hcell4
+
 
 /-- A recorded cell stays recorded (in some state) at later indices. -/
 theorem cellsAt_some_of_some {x : Execution} :
