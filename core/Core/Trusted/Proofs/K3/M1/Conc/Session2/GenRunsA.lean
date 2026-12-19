@@ -350,7 +350,7 @@ theorem outsideStep_sessGen_class {M : CodeModel} {txt : String} {outFirst : Boo
       exact hl
   · exact Or.inr (Or.inl rfl)
   · exact Or.inr (Or.inr ⟨_, rfl⟩)
-  · obtain ⟨-, c1, v1, hp, -⟩ := hOut
+  · obtain ⟨-, c1, v1, ev0, hp, -⟩ := hOut
     rw [hs.2.2.2.2.2.2.2.2.2.2.2.2.1] at hp
     cases hp
 
