@@ -259,7 +259,7 @@ theorem r336_not_wellFormed : ¬ WellFormedText r336 := by
       dsimp only [lineReads, lineFragment, fragSuccsOkFrom, p0Send, Stmt.relocate,
         elaborateStmt, elaborateOperand, Instr.succs, Option.elim, LineForm.size, addrIn]
       simp only [List.take_zero, List.sum_nil, Nat.zero_sub, Nat.zero_add, Nat.add_zero,
-        hplaced, Option.bind_none, Bool.and_true, Bool.false_and]
+        List.all_cons, List.all_nil, hplaced, Option.bind_none, Bool.and_true, Bool.false_and]
     rw [hfalse] at h
     cases h
 
