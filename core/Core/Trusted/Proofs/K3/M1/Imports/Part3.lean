@@ -126,3 +126,11 @@ public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.PcFacts
 public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.InvRStep
 
 public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.InvRStep2
+
+public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.PcClassLow
+
+public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.PcClassHigh
+
+public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.ExtraDefs
+
+public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.ExtraOkR1

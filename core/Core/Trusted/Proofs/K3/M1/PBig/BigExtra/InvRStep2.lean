@@ -174,7 +174,8 @@ theorem pBigInvR_heldTail_step {M : CodeModel} (hM : M.elaborate = elaborateText
     · subst hc0
       change pBigBase + 143 ≤ (u.ctl 0).pc at hge
       exact hheld0 hge
-    · have hentry : (v.ctl 0).pc = pBigBase := pBig_entry hM 0
+    · change pBigBase + 143 ≤ (M.code p_big).entry 0 at hge
+      have hentry : (M.code p_big).entry 0 = pBigBase := pBig_entry hM 0
       omega
     · change pBigBase + 143 ≤ (u.ctl 0).pc at hge
       exact hheld0 hge
