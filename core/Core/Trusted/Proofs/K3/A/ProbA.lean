@@ -106,7 +106,7 @@ theorem randomDraw_p0_none (ch : Choice) : randomDraw (M0.decl p0) ch.1 = none :
 /-- The step taken at `p0` when a draw is filled is the adversary's pick, since nothing draws. -/
 theorem withDraw_p0 (u : CSys) (ch : Choice) (d : Nat) :
     withDraw (M0.decl p0) u ch d = ch := by
-  simp only [withDraw, randomDraw_p0_none ch]
+  simp only [Gabbro.Core.Goal.M1.ProbFresh.withDrawF_true, withDraw, randomDraw_p0_none ch]
 
 /-- Every history a valid adversary reaches at `p0` keeps the invariant. -/
 theorem reached_inv_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)

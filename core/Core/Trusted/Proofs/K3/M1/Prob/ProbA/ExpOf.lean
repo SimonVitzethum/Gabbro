@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Runs.Prob
+public import Core.Trusted.Proofs.K3.M1.Prob.FreshDraw
 public import Core.Trusted.Proofs.K3.RunsA
 public import Mathlib.Tactic.NormNum
 
@@ -138,10 +139,10 @@ theorem expOfG_le_of_reached {X : Type} {rnd : List X → X → Option (List Nat
             intro ws' hw'
             rw [hrnd] at hw'
             cases hw'
-            exact ⟨hdlt, by rw [hwd]; exact Nat.succ_pos m⟩
+            exact ⟨hdlt, by rw [Gabbro.Core.Goal.M1.ProbFresh.withDrawF_true, hwd]; exact Nat.succ_pos m⟩
           have hr' := ReachedG.step (rnd := rnd) (fill := fill) (A := A) d hd hr
           rw [hrnd] at hr'
-          rw [hwd] at hcoeff
+          rw [Gabbro.Core.Goal.M1.ProbFresh.withDrawF_true, hwd] at hcoeff
           exact mul_le_mul_of_nonneg_left (ih _ hr') hcoeff
       calc ((List.range ws.length).map fun d =>
               ((ws.getD d 0 : ℚ) / (ws.sum : ℚ)) *
@@ -207,7 +208,7 @@ theorem expOfG_eq_of_const {X : Type} {rnd : List X → X → Option (List Nat)}
             intro ws' hw'
             rw [hrnd] at hw'
             cases hw'
-            exact ⟨hdlt, by rw [hwd]; exact Nat.succ_pos m⟩
+            exact ⟨hdlt, by rw [Gabbro.Core.Goal.M1.ProbFresh.withDrawF_true, hwd]; exact Nat.succ_pos m⟩
           have hr' := ReachedG.step (rnd := rnd) (fill := fill) (A := A) d hd hr
           rw [hrnd] at hr'
           rw [ih _ hr']
@@ -474,17 +475,17 @@ theorem withDraw_recvChoice (decl : Decl) (u : CSys) (c : Ctx) (m : Msg) (d : Na
     withDraw decl u (recvChoice u c m) d =
       (some (.env (.recv c { m with payload := d })),
         ⟨(Step.recv c { m with payload := d }).apply u.ref, u.ctl, u.uarch, u.timeline⟩) := by
-  simp only [withDraw, randomDraw_recvChoice, hrnd, ↓reduceIte]
+  simp only [Gabbro.Core.Goal.M1.ProbFresh.withDrawF_true, withDraw, randomDraw_recvChoice, hrnd, ↓reduceIte]
 
 /-- The draw-filled acting choice is the acting choice. -/
 theorem withDraw_actChoice (decl : Decl) (code : Code) (hw : Hw) (u : CSys) (c : Ctx)
     (d : Nat) :
     withDraw decl u (actChoice code hw u c) d = actChoice code hw u c := by
-  simp only [withDraw, randomDraw_actChoice]
+  simp only [Gabbro.Core.Goal.M1.ProbFresh.withDrawF_true, withDraw, randomDraw_actChoice]
 
 /-- The draw-filled waiting choice is the waiting choice. -/
 theorem withDraw_wait (decl : Decl) (u : CSys) (d : Nat) :
     withDraw decl u (none, u) d = (none, u) := by
-  simp only [withDraw, randomDraw]
+  simp only [Gabbro.Core.Goal.M1.ProbFresh.withDrawF_true, withDraw, randomDraw]
 
 end Gabbro.Core.Goal.M1

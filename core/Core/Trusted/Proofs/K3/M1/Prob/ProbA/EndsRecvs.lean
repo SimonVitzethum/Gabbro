@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbA.EndsSegMain
+public import Core.Trusted.Proofs.K3.M1.Prob.FreshDraw
 
 @[expose] public section
 
@@ -55,8 +56,8 @@ theorem recvsBy_beforeHw_eq {M : CodeModel} (hE : M.elaborate = elaborateText) {
         have hstep0 := hValid' h0 d hr hd
         have hwd : withDraw (Decl.ofText p_ends) (lastState (M.init p_ends) h0) (A h0) d =
             A h0 := by
-          simp only [withDraw, hrnd]
-        rw [hwd] at hstep0
+          simp only [Gabbro.Core.Goal.M1.ProbFresh.withDrawF_true, withDraw, hrnd]
+        rw [Gabbro.Core.Goal.M1.ProbFresh.withDrawF_true, hwd] at hstep0
         simp only [CodeModel.decl, hrnd, Option.map_none]
         by_cases hbych : (A h0).byHardware
         · rw [beforeHw_append_of_byHw_choice hnone hbych, hseg0]
@@ -276,11 +277,11 @@ theorem recvsBy_beforeHw_eq {M : CodeModel} (hE : M.elaborate = elaborateText) {
         have hstep0 := hValid' h0 d hr hd
         have hwd : withDraw (Decl.ofText p_ends) (lastState (M.init p_ends) h0) (A h0) d =
             recvChoice (lastState (M.init p_ends) h0) c { m with payload := d } := by
-          simp only [withDraw, hA1, randomDraw, hmq, ends_decl_random_cases, ↓reduceIte,
+          simp only [Gabbro.Core.Goal.M1.ProbFresh.withDrawF_true, withDraw, hA1, randomDraw, hmq, ends_decl_random_cases, ↓reduceIte,
             show ¬(([1, 1] : List Nat) = []) from List.cons_ne_nil 1 [1], recvChoice]
-        rw [hwd] at hstep0
+        rw [Gabbro.Core.Goal.M1.ProbFresh.withDrawF_true, hwd] at hstep0
         simp only [CodeModel.decl, hrnd, Option.map_some]
-        rw [hwd] at ⊢
+        rw [Gabbro.Core.Goal.M1.ProbFresh.withDrawF_true, hwd] at ⊢
         have hstep : CStep (elaborateText p_ends) (Decl.ofText p_ends) hw
             (lastState (M.init p_ends) h0) (some (.env (.recv c { m with payload := d })))
             (recvChoice (lastState (M.init p_ends) h0) c { m with payload := d }).2 := by

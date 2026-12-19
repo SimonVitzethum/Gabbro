@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbA.Ends.ViewCount
+public import Core.Trusted.Proofs.K3.M1.Prob.FreshDraw
 
 @[expose] public section
 
@@ -21,7 +22,7 @@ open Gabbro.Core.Ref
 /-- With no draw, the filled choice is the choice itself. -/
 theorem withDraw_of_none {decl : Decl} {u : CSys} {ch : Choice} {d : Nat}
     (h : randomDraw decl ch.1 = none) : withDraw decl u ch d = ch := by
-  simp only [withDraw, h]
+  simp only [Gabbro.Core.Goal.M1.ProbFresh.withDrawF_true, withDraw, h]
 
 /-- Every value is drawable where nothing is drawn. -/
 theorem drawable_none {decl : Decl} {ch : Choice}
@@ -136,7 +137,7 @@ theorem schedAdv_valid_gen {code : Code} {decl : Decl} {hw : Hw} {u0 : CSys}
     have hd0 := hrecv u m 0 hu hst hm (drawable_none hrnd 0)
     have hwd : withDraw decl u (recvChoice u c m) 0 = recvChoice u c m :=
       withDraw_of_none hrnd
-    rw [hwd] at hd0
+    rw [Gabbro.Core.Goal.M1.ProbFresh.withDrawF_true, hwd] at hd0
     exact hd0.2
   intro h d hr hd
   have hinv := schedAdv_inv_of_reached_gen hInit hact
@@ -151,7 +152,7 @@ theorem schedAdv_valid_gen {code : Code} {decl : Decl} {hw : Hw} {u0 : CSys}
         rw [hAdv]
         exact withDraw_actChoice decl code hw _ c d
       refine Or.inl ?_
-      rw [hwd]
+      rw [Gabbro.Core.Goal.M1.ProbFresh.withDrawF_true, hwd]
       exact (hact _ hinv hcond.1 hcond.2 hrecvAt).1
     | some m =>
       have hAdv := schedAdv_recv (code := code) (hw := hw) (m := m) hcond hrecvAt
@@ -165,7 +166,7 @@ theorem schedAdv_valid_gen {code : Code} {decl : Decl} {hw : Hw} {u0 : CSys}
         (none, lastState u0 h) := by
       rw [hAdv]
       exact withDraw_wait decl _ d
-    refine Or.inr ⟨?_, ?_⟩ <;> rw [hwd]
+    refine Or.inr ⟨?_, ?_⟩ <;> rw [Gabbro.Core.Goal.M1.ProbFresh.withDrawF_true, hwd]
 
 /-- A schedule adversary lets each random answer arrive once per ask when, at
     every reached receive state, fewer answers than asks are in the history;

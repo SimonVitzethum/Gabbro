@@ -93,9 +93,9 @@ theorem term_segInv {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
         have hstep0 := hValid' h0 d hr hd
         have hwd : withDraw (Decl.ofText p_term) (lastState (M.init p_term) h0) (A h0) d =
             A h0 := by
-          simp only [withDraw, hrnd]
+          simp only [Gabbro.Core.Goal.M1.ProbFresh.withDrawF_true, withDraw, hrnd]
         simp only [withDrawF] at hstep0
-        rw [hwd] at hstep0
+        rw [Gabbro.Core.Goal.M1.ProbFresh.withDrawF_true, hwd] at hstep0
         simp only [CodeModel.decl, rndF, hrnd, Option.map_none]
         by_cases hbych : (A h0).byHardware
         · simp only [TermSegInv, beforeHw_append_of_byHw_choice hnone hbych, hseg0]
@@ -275,12 +275,12 @@ theorem term_segInv {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
         obtain ⟨hA1, hmq, hws⟩ := hform
         have hchEq : withDraw (Decl.ofText p_term) (lastState (M.init p_term) h0) (A h0) d =
             recvChoice (lastState (M.init p_term) h0) c { m with payload := d } := by
-          simp only [withDraw, hA1, randomDraw, hmq, term_decl_random_cases, ↓reduceIte,
+          simp only [Gabbro.Core.Goal.M1.ProbFresh.withDrawF_true, withDraw, hA1, randomDraw, hmq, term_decl_random_cases, ↓reduceIte,
             List.cons_ne_nil 1 [1], recvChoice, hws]
         have hstep0 := hValid' h0 d hr hd
         simp only [withDrawF] at hstep0
         simp only [CodeModel.decl, rndF, hrnd, Option.map_some]
-        rw [hchEq] at hstep0
+        rw [Gabbro.Core.Goal.M1.ProbFresh.withDrawF_true, hchEq] at hstep0
         rw [Gabbro.Core.Goal.M1.ProbFresh.withDrawF_true, hchEq]
         rcases hstep0 with hCStep | ⟨hve1, hve2⟩
         · cases hCStep with

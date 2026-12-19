@@ -46,7 +46,7 @@ theorem randomDraw_mem_none {M : CodeModel} {txt : String} {base : Nat}
 theorem withDraw_mem {M : CodeModel} {txt : String} {base : Nat}
     (F : MemFacts M txt base) (u : CSys) (ch : Choice) (d : Nat) :
     withDraw (M.decl txt) u ch d = ch := by
-  simp only [withDraw, randomDraw_mem_none F ch]
+  simp only [Gabbro.Core.Goal.M1.ProbFresh.withDrawF_true, withDraw, randomDraw_mem_none F ch]
 
 /-- Every history a valid adversary reaches in `p_mem` keeps the invariant. -/
 theorem reached_inv_mem {M : CodeModel} {txt : String} {base : Nat}
@@ -64,7 +64,7 @@ theorem reached_inv_mem {M : CodeModel} {txt : String} {base : Nat}
         intro ws hws
         cases hws
       have hstep := hvalid hist0 d hreach hd0
-      rw [withDraw_mem F] at hstep
+      rw [Gabbro.Core.Goal.M1.ProbFresh.withDrawF_true, withDraw_mem F] at hstep
       have hlast : lastState (M.init txt) (hist0 ++ [A hist0]) = (A hist0).2 := by
         simp only [lastState, List.getLast?_append, List.getLast?_singleton, Option.some_or,
           Option.map_some, Option.getD_some]
@@ -346,7 +346,7 @@ theorem coupling_mem {M : CodeModel} {txt : String} {base : Nat}
     cases hws
   have hs1 := hvalid hist 0 hr hd
   have hs2 := hvalid' hist 0 hr' hd'
-  rw [withDraw_mem F] at hs1 hs2
+  rw [Gabbro.Core.Goal.M1.ProbFresh.withDrawF_true, withDraw_mem F] at hs1 hs2
   exact choice_eq_of_pickMatch_mem F hf hc ℓ hu hs1 hs2 hpm
 
 /-- Probabilistic noninterference over A for `p_mem`: nothing draws, and on a common

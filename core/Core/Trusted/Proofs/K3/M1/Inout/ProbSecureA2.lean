@@ -34,7 +34,7 @@ theorem coupling_inout {M : CodeModel} {txt : String} {base : Nat}
     cases hws
   have hs1 := hvalid hist 0 hr hd
   have hs2 := hvalid' hist 0 hr' hd'
-  rw [withDraw_inout F] at hs1 hs2
+  rw [Gabbro.Core.Goal.M1.ProbFresh.withDrawF_true, withDraw_inout F] at hs1 hs2
   exact choice_eq_of_pickMatch_inout F hf hc ℓ hu hs1 hs2 hpm
 
 /-- Probabilistic noninterference over A for the ask-once family: nothing draws, and

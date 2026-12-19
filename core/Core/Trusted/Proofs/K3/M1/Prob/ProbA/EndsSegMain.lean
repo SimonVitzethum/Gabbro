@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbA.EndsSegRecv
+public import Core.Trusted.Proofs.K3.M1.Prob.FreshDraw
 
 @[expose] public section
 
@@ -97,8 +98,8 @@ theorem ends_segInv {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
         have hstep0 := hValid' h0 d hr hd
         have hwd : withDraw (Decl.ofText p_ends) (lastState (M.init p_ends) h0) (A h0) d =
             A h0 := by
-          simp only [withDraw, hrnd]
-        rw [hwd] at hstep0
+          simp only [Gabbro.Core.Goal.M1.ProbFresh.withDrawF_true, withDraw, hrnd]
+        rw [Gabbro.Core.Goal.M1.ProbFresh.withDrawF_true, hwd] at hstep0
         simp only [CodeModel.decl, hrnd, Option.map_none]
         by_cases hbych : (A h0).byHardware
         · simp only [EndsSegInv, beforeHw_append_of_byHw_choice hnone hbych, hseg0]
@@ -304,11 +305,11 @@ theorem ends_segInv {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
         have hd1 : d < 2 := (hd [1, 1] hrnd2).1
         have hchEq : withDraw (Decl.ofText p_ends) (lastState (M.init p_ends) h0) (A h0) d =
             recvChoice (lastState (M.init p_ends) h0) c { m with payload := d } := by
-          simp only [withDraw, hA1, randomDraw, hmq, ends_decl_random_cases, ↓reduceIte,
+          simp only [Gabbro.Core.Goal.M1.ProbFresh.withDrawF_true, withDraw, hA1, randomDraw, hmq, ends_decl_random_cases, ↓reduceIte,
             List.cons_ne_nil 1 [1], recvChoice, hws]
         have hstep0 := hValid' h0 d hr hd
         simp only [CodeModel.decl, hrnd, Option.map_some]
-        rw [hchEq] at hstep0 ⊢
+        rw [Gabbro.Core.Goal.M1.ProbFresh.withDrawF_true, hchEq] at hstep0 ⊢
         rcases hstep0 with hCStep | ⟨hve1, hve2⟩
         · cases hCStep with
           | env hout =>

@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbA.EndsSegMain
+public import Core.Trusted.Proofs.K3.M1.Prob.FreshDraw
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbA.EndsRecvs
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbA.EndsGuarantees
 import Mathlib.Tactic.IntervalCases
@@ -56,7 +57,7 @@ theorem ends_expOf_le_draw {M : CodeModel} (hE : M.elaborate = elaborateText) {h
   have hchEq : ∀ dd : Nat, withDraw (Decl.ofText p_ends) (lastState (M.init p_ends) h) (A h) dd =
       recvChoice (lastState (M.init p_ends) h) c { m with payload := dd } := by
     intro dd
-    simp only [withDraw, hA1, randomDraw, hmq, ends_decl_random_cases, ↓reduceIte,
+    simp only [Gabbro.Core.Goal.M1.ProbFresh.withDrawF_true, withDraw, hA1, randomDraw, hmq, ends_decl_random_cases, ↓reduceIte,
       show ¬(([1, 1] : List Nat) = []) from List.cons_ne_nil 1 [1], recvChoice]
   have hstep0 := hValid' h d hr hd
   have hrndD : randomDraw (Decl.ofText p_ends) (A h).1 = some (c, m, [1, 1]) := hrnd

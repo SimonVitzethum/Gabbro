@@ -1,5 +1,6 @@
 module
 public import Core.Trusted.Proofs.K3.M1.F1.FamA.SecureA
+public import Core.Trusted.Proofs.K3.M1.Prob.FreshDraw
 public import Core.Trusted.Proofs.K3.M1.F1.FamA.EffectsA
 @[expose] public section
 namespace Gabbro.Core.Goal.M1.FamA
@@ -31,7 +32,7 @@ theorem f1_randomDraw_none {decl : Decl} (hrandom : ∀ q, decl.random q = [])
 theorem f1_withDraw {decl : Decl} (hrandom : ∀ q, decl.random q = [])
     (u : CSys) (ch : Choice) (d : Nat) :
     withDraw decl u ch d = ch := by
-  simp only [withDraw, f1_randomDraw_none hrandom ch, Option.map_none]
+  simp only [Gabbro.Core.Goal.M1.ProbFresh.withDrawF_true, withDraw, f1_randomDraw_none hrandom ch, Option.map_none]
 theorem f1_reached_inv {M : CodeModel} {p : String} {K Ls Ch : Nat}
     (hF : F1Facts (M.code p) (M.decl p) K Ls Ch)
     (hdom : ∀ c, domainsOfText p c = 0) (hdur : durableOfText p = none)

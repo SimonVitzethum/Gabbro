@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbA.EndsBound
+public import Core.Trusted.Proofs.K3.M1.Prob.FreshDraw
 
 @[expose] public section
 
@@ -172,7 +173,7 @@ theorem schedAdv_valid {code : Code} {decl : Decl} {hw : Hw} {u0 : CSys}
         rw [hAdv]
         exact withDraw_actChoice decl code hw _ c d
       refine Or.inl ?_
-      rw [hwd]
+      rw [Gabbro.Core.Goal.M1.ProbFresh.withDrawF_true, hwd]
       exact (hact _ hinv hcond.1 hcond.2 hrecvAt).1
     | some m =>
       have hAdv := schedAdv_recv (code := code) (hw := hw) (m := m) hcond hrecvAt
@@ -186,7 +187,7 @@ theorem schedAdv_valid {code : Code} {decl : Decl} {hw : Hw} {u0 : CSys}
         (none, lastState u0 h) := by
       rw [hAdv]
       exact withDraw_wait decl _ d
-    refine Or.inr ⟨?_, ?_⟩ <;> rw [hwd]
+    refine Or.inr ⟨?_, ?_⟩ <;> rw [Gabbro.Core.Goal.M1.ProbFresh.withDrawF_true, hwd]
 
 /-- A schedule adversary lets each random answer arrive once per ask when, at
     every reached receive state, fewer answers than asks are in the history. -/

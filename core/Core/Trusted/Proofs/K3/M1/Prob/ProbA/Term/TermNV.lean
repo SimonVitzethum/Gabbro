@@ -143,7 +143,7 @@ theorem termAdv_withDraw_act {hw : Hw} {u0 : CSys} {h : List Choice} {d : Nat}
   have hnone := termAdv_randomDraw_none (hw := hw) (u0 := u0) (h := h)
   have hwd0 : withDraw (Decl.ofText p_term) (lastState u0 h) (termAdv hw u0 h) d =
       termAdv hw u0 h := by
-    simp only [withDraw, hnone]
+    simp only [Gabbro.Core.Goal.M1.ProbFresh.withDrawF_true, withDraw, hnone]
   rw [hwd0, hAdv]
 
 /-- Every state reached under the acting adversary at `p_term` keeps the
@@ -191,15 +191,15 @@ theorem termAdv_valid {M : CodeModel} (hE : M.elaborate = elaborateText)
         actChoice (elaborateText p_term) hw (lastState (M.init p_term) h) 0 :=
       termAdv_withDraw_act hcond
     refine Or.inl ?_
-    rw [hwd]
+    rw [Gabbro.Core.Goal.M1.ProbFresh.withDrawF_true, hwd]
     exact (term_actChoice_step hf hc hinv hcond.2).1
   · have hAdv := termAdv_wait (hw := hw) hcond
     have hwd : withDraw (M.decl p_term) (lastState (M.init p_term) h)
         (termAdv hw (M.init p_term) h) d =
         (none, lastState (M.init p_term) h) := by
-      simp only [withDraw, hAdv]
+      simp only [Gabbro.Core.Goal.M1.ProbFresh.withDrawF_true, withDraw, hAdv]
       rfl
-    refine Or.inr ⟨?_, ?_⟩ <;> rw [hwd]
+    refine Or.inr ⟨?_, ?_⟩ <;> rw [Gabbro.Core.Goal.M1.ProbFresh.withDrawF_true, hwd]
 
 /-- The acting adversary at `p_term` draws no random answer, so it answers
     every ask at most once. -/
