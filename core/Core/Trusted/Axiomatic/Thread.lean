@@ -431,7 +431,7 @@ inductive Thread (x : Execution) (code : Code) (hw : Hw) (c : Ctx) : TCtl → Li
       (`Hw.noRestore = false`) admits the event in an execution (the `ExecutionOf` clause), and
       the restored thread is unconstrained here because the snapshot is unconstrained. -/
   | restore {t t' : TCtl} {i : Nat} {evs : List (Nat × Ev)} :
-      Thread x code hw c t' evs → Thread x code hw c t ((i, .restore) :: evs)
+      hw.noRestore = false → Thread x code hw c t' evs → Thread x code hw c t ((i, .restore) :: evs)
 
 /-- `x` is an execution of the code `code` in B on the hardware `hw`, with outside parties `outside` and starting
 domains `dom0`: every context of the program

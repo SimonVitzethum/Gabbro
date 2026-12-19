@@ -33,6 +33,7 @@ theorem pm_bGuarantees {M : CodeModel} {p : String} {qlab : Nat → Nat}
     (hentry0 : ∀ c, c ≠ 2 → (M.code p).entry c = 4) (hentry2 : (M.code p).entry 2 = 11)
     (hout : ∀ c, (M.decl p).outside c = false)
     (hlabel : ∀ q, labelOfText p q = qlab q) {h : Hw} (hcpu : h.cpuFaults = false)
+    (hnd : h.noUndeclaredAccess = true) (hnr : h.noRestore = true)
     (hbudget : ∀ d, (M.decl p).budget d = none)
     (hmemLimit : ∀ d, (M.decl p).memLimit d = none)
     (hrecover : ∀ w, (M.decl p).recover w = true)
@@ -354,7 +355,7 @@ theorem pm_bGuarantees {M : CodeModel} {p : String} {qlab : Nat → Nat}
           intro pc hpre hpost
           rcases hpre with rfl | rfl | rfl <;>
             rcases hpost with h | h | h | h <;> omega)
-        hentryPre0 hx.1.1 hth hevOf.2.2 (fun p hp => (hevOf.2.1 p hp).1)
+        hentryPre0 hnd hnr hx.1.1 hth hevOf.2.2 (fun p hp => (hevOf.2.1 p hp).1)
         hmem i j 0 0 hi hj hij
     · intro j c c' hs hi
       have hpre : c = 0 ∧ c' = 2 := by
@@ -372,7 +373,7 @@ theorem pm_bGuarantees {M : CodeModel} {p : String} {qlab : Nat → Nat}
       have hth := (hcInfo.1 (hout 0)).1
       have hmem : (j, Ev.preempt 0 2 hs) ∈ evs0 := hevOf.1 j _ hi (Or.inl ⟨rfl, rfl⟩)
       obtain ⟨s, c0, d, hsev, hslt, hnc⟩ :=
-        thread_preempt_spawn (c := 0) (tgt := 2) (fun h => by cases h) hth
+        thread_preempt_spawn (c := 0) (tgt := 2) (fun h => by cases h) hnd hnr hth
           (j, Ev.preempt 0 2 hs) hmem hs rfl
       have hsp : c0 = 0 ∧ d = 0 := by
         rcases hform s _ hsev with heq | heq | heq | heq | ⟨hsP, heq⟩ | heq |
@@ -461,7 +462,8 @@ theorem k3m1_preempt_bGuarantees {M : CodeModel} (hE : M.elaborate = elaborateTe
     rw [hdevEq]
     simp only [pPreemptD, List.any_cons, List.any_nil, Bool.or_false]
   refine pm_bGuarantees (pmInstrTable_preempt hE) (pmEntry_preempt hE).1
-    (pmEntry_preempt hE).2 hout (fun q => pm_labelOfText q) hc ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ hx
+    (pmEntry_preempt hE).2 hout (fun q => pm_labelOfText q) hc (_hr.1 24 (by decide))
+    (_hr.1 27 (by decide)) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ hx
   · intro d
     rw [hdecl]
     exact hbudget' d

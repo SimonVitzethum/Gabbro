@@ -18,6 +18,7 @@ theorem sj_bGuarantees {M : CodeModel} {p : String} {qlab : Nat → Nat}
     (hentry0 : ∀ c, c ≠ 1 → (M.code p).entry c = 4) (hentry1 : (M.code p).entry 1 = 11)
     (hout : ∀ c, (M.decl p).outside c = false)
     (hlabel : ∀ q, labelOfText p q = qlab q) {h : Hw} (hcpu : h.cpuFaults = false)
+    (hnd : h.noUndeclaredAccess = true) (hnr : h.noRestore = true)
     (hbudget : ∀ d, (M.decl p).budget d = none)
     (hmemLimit : ∀ d, (M.decl p).memLimit d = none)
     (hrecover : ∀ w, (M.decl p).recover w = true)
@@ -310,7 +311,7 @@ theorem sj_bGuarantees {M : CodeModel} {p : String} {qlab : Nat → Nat}
           intro pc hpre hpost
           rcases hpre with rfl | rfl | rfl <;>
             rcases hpost with h | h | h | h | h | h <;> omega)
-        hentryPre0 hx.1.1 hth hevOf.2.2 (fun p hp => (hevOf.2.1 p hp).1)
+        hentryPre0 hnd hnr hx.1.1 hth hevOf.2.2 (fun p hp => (hevOf.2.1 p hp).1)
         hmem i j 0 0 hi hj hij
   · intro i j c c' l r r' hi
     exact (hno_lockAcquire i c l r hi).elim
@@ -372,7 +373,8 @@ theorem k3m1_spawnjoin_bGuarantees {M : CodeModel} (hE : M.elaborate = elaborate
     rw [hdecl]
     exact hout' c
   refine sj_bGuarantees (sjInstrTable_spawnjoin hE) (sjEntry_spawnjoin hE).1
-    (sjEntry_spawnjoin hE).2 hout (fun q => sj_labelOfText q) hc ?_ ?_ ?_ ?_ ?_ ?_ ?_ hx
+    (sjEntry_spawnjoin hE).2 hout (fun q => sj_labelOfText q) hc (_hr.1 24 (by decide))
+    (_hr.1 27 (by decide)) ?_ ?_ ?_ ?_ ?_ ?_ ?_ hx
   · intro d
     rw [hdecl]
     exact hbudget' d
