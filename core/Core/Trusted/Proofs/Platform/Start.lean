@@ -79,16 +79,16 @@ theorem canonicalLoaderFreeCtl_ok : LoaderOkFreeCtl canonicalLoaderFreeCtl :=
 theorem admissibleCtl_freeInit (code : Code) : AdmissibleCtl code (Ctl.freeInit code) := by
   intro c
   refine ⟨rfl, fun r => ⟨rfl, rfl, rfl, rfl, rfl, rfl, ?_, ?_⟩, rfl⟩
-  · exact by positivity
-  · exact by positivity
+  · exact Nat.two_pow_pos 64
+  · exact Nat.two_pow_pos 64
 
 /-- The free entry controls on B are admissible. -/
 theorem admissibleTCtl_freeInit (code : Code) :
     Gabbro.Core.Axiomatic.AdmissibleTCtl code (Gabbro.Core.Axiomatic.TCtl.freeInit code) := by
   intro c
   refine ⟨rfl, fun r => ⟨rfl, rfl, rfl, rfl, rfl, ?_, ?_⟩, rfl, rfl⟩
-  · exact by positivity
-  · exact by positivity
+  · exact Nat.two_pow_pos 64
+  · exact Nat.two_pow_pos 64
 
 /-- The free loader delivers the empty start at zero contents. -/
 theorem State.at_zero (dom : Ctx → Domain) (dur : Option (Nat × Nat)) :
