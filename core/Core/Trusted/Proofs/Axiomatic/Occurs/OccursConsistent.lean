@@ -361,11 +361,11 @@ theorem occursCryptoHygiene : CryptoHygiene occursX := by
     obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ := uniqCtEq i c a b dur fa fb hev
     constructor <;> intro n size owner label purpose hc
     · have ha' : ∃ c dur ly shp, occursX.event n =
-     some (.alloc c 100 size 0 owner label .key purpose dur ly shp) := by
-   rcases hc with ⟨c, dur, ly, shp, ha⟩ | ⟨c, dur, ly, shp, content, ha⟩
-   · exact ⟨c, dur, ly, shp, ha⟩
-   · exact (allocFreshCases n c 100 size 0 owner label .key purpose dur _ _ _ ha).elim
- obtain ⟨c, dur, _, _, ha⟩ := ha'
+        some (.alloc c 100 size 0 owner label .key purpose dur ly shp) := by
+        rcases hc with ⟨c, dur, ly, shp, ha⟩ | ⟨c, dur, ly, shp, content, ha⟩
+        · exact ⟨c, dur, ly, shp, ha⟩
+        · exact (allocFreshCases n c 100 size 0 owner label .key purpose dur _ _ _ ha).elim
+      obtain ⟨c, dur, _, _, ha⟩ := ha'
       have hA := allocCases n c 100 size 0 owner label .key purpose dur _ _ ha
       obtain ⟨_, _, _, _, _, _, hOr⟩ := hA
       rcases hOr with h' | h' | h' | h' | h' | h' | h' | h' | h' | h'
@@ -390,11 +390,11 @@ theorem occursCryptoHygiene : CryptoHygiene occursX := by
       · obtain ⟨_, hbb, _, _⟩ := h'
         cases hbb
     · have ha' : ∃ c dur ly shp, occursX.event n =
-     some (.alloc c 100 size 0 owner label .key purpose dur ly shp) := by
-   rcases hc with ⟨c, dur, ly, shp, ha⟩ | ⟨c, dur, ly, shp, content, ha⟩
-   · exact ⟨c, dur, ly, shp, ha⟩
-   · exact (allocFreshCases n c 100 size 0 owner label .key purpose dur _ _ _ ha).elim
- obtain ⟨c, dur, _, _, ha⟩ := ha'
+        some (.alloc c 100 size 0 owner label .key purpose dur ly shp) := by
+        rcases hc with ⟨c, dur, ly, shp, ha⟩ | ⟨c, dur, ly, shp, content, ha⟩
+        · exact ⟨c, dur, ly, shp, ha⟩
+        · exact (allocFreshCases n c 100 size 0 owner label .key purpose dur _ _ _ ha).elim
+      obtain ⟨c, dur, _, _, ha⟩ := ha'
       have hA := allocCases n c 100 size 0 owner label .key purpose dur _ _ ha
       obtain ⟨_, _, _, _, _, _, hOr⟩ := hA
       rcases hOr with h' | h' | h' | h' | h' | h' | h' | h' | h' | h'
