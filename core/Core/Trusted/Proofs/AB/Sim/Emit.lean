@@ -71,6 +71,8 @@ theorem cellsAt_some_creation {evs : List Ev} {domB : Ctx → Nat} :
         Execution.cellsStep ((Execution.ofList evs domB dR).event τ)
           ((Execution.ofList evs domB dR).cellsAt τ) b := rfl
     rw [hstep] at h
+    have hevE : (Execution.ofList evs domB dR).event τ = evs[τ]? := rfl
+    rw [hevE] at h
     by_cases halloc : allocAt b evs[τ]? = true
     · cases hev : evs[τ]? with
       | none =>
@@ -81,10 +83,10 @@ theorem cellsAt_some_creation {evs : List Ev} {domB : Ctx → Nat} :
           simp only [allocAt, hev] at halloc
           have hb1 : b₁ = b := by
             have := decide_eq_true_iff.mp halloc
-            exact this.symm
+            exact this
           subst hb1
-          simp [Execution.cellsStep, hev] at h
-          obtain ⟨rfl, rfl, rfl⟩ := h
+          simp only [Execution.cellsStep, hev, Option.some.injEq, Prod.mk.injEq, reduceCtorEq, and_true] at h
+          obtain ⟨rfl, rfl, -⟩ := h
           refine ⟨τ, c₁, o₁, l₁, k₁, p₁, du, ly, shp, by omega, ?_, Or.inl hev⟩
           rw [hlast]
           simp [allocAt, hev, allocKey]
@@ -92,10 +94,10 @@ theorem cellsAt_some_creation {evs : List Ev} {domB : Ctx → Nat} :
           simp only [allocAt, hev] at halloc
           have hb1 : b₁ = b := by
             have := decide_eq_true_iff.mp halloc
-            exact this.symm
+            exact this
           subst hb1
-          simp [Execution.cellsStep, hev] at h
-          obtain ⟨rfl, rfl, rfl⟩ := h
+          simp only [Execution.cellsStep, hev, Option.some.injEq, Prod.mk.injEq, reduceCtorEq, and_true] at h
+          obtain ⟨rfl, rfl, -⟩ := h
           refine ⟨τ, c₁, o₁, l₁, k₁, p₁, du, ly, shp, by omega, ?_, Or.inr ⟨cv, hev⟩⟩
           rw [hlast]
           simp [allocAt, hev, allocKey]
@@ -121,45 +123,42 @@ theorem cellsAt_some_creation {evs : List Ev} {domB : Ctx → Nat} :
               simpa [Execution.cellsStep, hev, hb1] using h
           | free c₁ hh d shp =>
             by_cases hb1 : b = hh.base
-            · subst hb1
-              cases hcτ : (Execution.ofList evs domB dR).cellsAt τ b with
+            · cases hcτ : (Execution.ofList evs domB dR).cellsAt τ b with
               | none =>
-                simp [Execution.cellsStep, hev, hcτ] at h
+                simp [Execution.cellsStep, hev, hcτ, hb1] at h
               | some cell =>
                 obtain ⟨sz', g', st'⟩ := cell
                 refine ⟨st', ?_⟩
                 rw [hcτ] at h ⊢
-                simp [Execution.cellsStep, hev] at h
+                simp [Execution.cellsStep, hev, hb1] at h
                 obtain ⟨rfl, rfl, -⟩ := h
                 rfl
             · refine ⟨st, ?_⟩
               simpa [Execution.cellsStep, hev, hb1] using h
           | quarantine c₁ hh =>
             by_cases hb1 : b = hh.base
-            · subst hb1
-              cases hcτ : (Execution.ofList evs domB dR).cellsAt τ b with
+            · cases hcτ : (Execution.ofList evs domB dR).cellsAt τ b with
               | none =>
-                simp [Execution.cellsStep, hev, hcτ] at h
+                simp [Execution.cellsStep, hev, hcτ, hb1] at h
               | some cell =>
                 obtain ⟨sz', g', st'⟩ := cell
                 refine ⟨st', ?_⟩
                 rw [hcτ] at h ⊢
-                simp [Execution.cellsStep, hev] at h
+                simp [Execution.cellsStep, hev, hb1] at h
                 obtain ⟨rfl, rfl, -⟩ := h
                 rfl
             · refine ⟨st, ?_⟩
               simpa [Execution.cellsStep, hev, hb1] using h
           | revoke c₁ hh =>
             by_cases hb1 : b = hh.base
-            · subst hb1
-              cases hcτ : (Execution.ofList evs domB dR).cellsAt τ b with
+            · cases hcτ : (Execution.ofList evs domB dR).cellsAt τ b with
               | none =>
-                simp [Execution.cellsStep, hev, hcτ] at h
+                simp [Execution.cellsStep, hev, hcτ, hb1] at h
               | some cell =>
                 obtain ⟨sz', g', st'⟩ := cell
                 refine ⟨st', ?_⟩
                 rw [hcτ] at h ⊢
-                simp [Execution.cellsStep, hev] at h
+                simp [Execution.cellsStep, hev, hb1] at h
                 obtain ⟨rfl, rfl, -⟩ := h
                 rfl
             · refine ⟨st, ?_⟩
@@ -167,7 +166,7 @@ theorem cellsAt_some_creation {evs : List Ev} {domB : Ctx → Nat} :
           | crash =>
             cases hcτ : (Execution.ofList evs domB dR).cellsAt τ b with
             | none =>
-              simp [Execution.cellsStep, hev, hcτ] at h
+              simp [Execution.cellsStep, hev, hcτ, hb1] at h
             | some cell =>
               obtain ⟨sz', g', st'⟩ := cell
               refine ⟨st', ?_⟩
