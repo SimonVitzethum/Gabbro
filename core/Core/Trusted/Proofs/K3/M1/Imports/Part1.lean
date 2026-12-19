@@ -53,7 +53,6 @@ public import Core.Trusted.Proofs.K3.M1.F1.FamB.GuaranteesA
 public import Core.Trusted.Proofs.K3.M1.F1.FamB.BridgeB
 public import Core.Trusted.Proofs.K3.M1.F1.FamB.RefinesA
 public import Core.Trusted.Proofs.K3.M1.F1.FamB.RefinesASteps
-public import Core.Trusted.Proofs.K3.M1.F1.SegAF1
 public import Core.Trusted.Proofs.K3.M1.F1.FamB.RefinesAPos
 public import Core.Trusted.Proofs.K3.M1.F1.FamB.PartnerB
 public import Core.Trusted.Proofs.K3.M1.F1.FamB.PartnerHandB
