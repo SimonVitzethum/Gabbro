@@ -210,7 +210,7 @@ theorem call_entry_p0 {s : S.SState} {t : S.Thread} {args : List Nat} {r : Nat}
   have hsent : S.sentBytes (M0.simage p0) s 0 1 args = [] := by
     simp only [S.sentBytes, ht, hreads, List.range_zero, List.map_nil]
   have hstops1 : (M0.simage p0).io.stops 1 = false := by
-    rw [p0_scontract.1]
+    rw [p0_simage.2.2.1]
     rfl
   simp only [sExchEntry, ht, hentry, p0_simage_ctxOf, hout, hsent, hstops1, Option.bind_some,
     Bool.false_eq_true, false_and, ↓reduceIte]
