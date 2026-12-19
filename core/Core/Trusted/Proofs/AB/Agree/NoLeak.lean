@@ -23,7 +23,7 @@ holds has ended before, and its locks and tickets are settled before it, as at i
 theorem agree_noLeak {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run) :
     NoLeak (readX dom dR run) := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · intro i c shp h he hh hprog
+  · intro i c h shp he hh hprog
     have hri : run[i]? = some (.endCtx c shp) := by
       obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
       rw [List.getElem?_eq_getElem hk]
@@ -53,7 +53,7 @@ theorem agree_noLeak {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
     exact noLeak_cell hR he rfl rfl hri hnend hleak.1
       (fun f cap e hcap he2 hl hg hf => hR.guar.raceFree.2.1 i f c cap e hri hcap he2 hl hg hf)
       h hh hprog
-  · intro i c l r hev
+  · intro i c l r shp hev
     have hri : run[i]? = some (.endCtx c shp) := by
       obtain ⟨hk, hs⟩ := reading_at (hev : (readRun (State.empty dom dR) [] run)[i]? = _)
       rw [List.getElem?_eq_getElem hk]
