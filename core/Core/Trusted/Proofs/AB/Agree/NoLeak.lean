@@ -181,7 +181,7 @@ theorem agree_noLeak {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
           intro hs
           cases st <;> cases hs
           rfl
-        obtain ⟨k, hk1, hk2, hk3⟩ := ticket_none_between dom run c l i (Nat.le_of_lt hil) (hleak.2 l) w hwi' hrw
+        obtain ⟨k, hk1, hk2, hk3⟩ := ticket_none_between dom run c l (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) i (Nat.le_of_lt hil) (hleak.2 l) w hwi' hrw
         rcases hk3 with hcrash | ⟨rk, hacq⟩
         · exact Or.inl ⟨k, (crash_reading (dR := dR) (dom := dom)).mp hcrash,
             hb_to_crash hk1 (hss hrw) ((crash_reading (dR := dR) (dom := dom)).mp hcrash),

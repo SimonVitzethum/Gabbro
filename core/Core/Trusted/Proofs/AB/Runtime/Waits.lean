@@ -111,6 +111,7 @@ theorem ticket_none_between (dom : Ctx → Domain) (run : Run) (c : Ctx) (l : Lo
     acquisition of the lock by the context between them. -/
 theorem reading_waitBeforeAcquire {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     (horig : AllSteps (State.empty dom dR) run (Origin decl hw))
+    (hres : ∀ snap : Snap, .restore snap ∉ run)
     (hfwd : ∀ i j, Hb (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR) i j → i < j) :
     ∀ a c l r, (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event a = some (.lockAcquire c l r) →
       ∃ w, (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event w = some (.lockWait c l) ∧
@@ -130,7 +131,7 @@ theorem reading_waitBeforeAcquire {decl : Decl} {hw : Hw} {dom : Ctx → Domain}
     · exact hp
     · exact (ho : False).elim
     · cases hTk
-  obtain ⟨w, hwa, hrw, hbet⟩ := ticket_some_origin dom run c l a (Nat.le_of_lt hal) _ ht
+  obtain ⟨w, hwa, hrw, hbet⟩ := ticket_some_origin dom run c l hres a (Nat.le_of_lt hal) _ ht
   have hew := reading_at_step (s₀ := State.empty dom dR) hrw
   have hea : (readRun (State.empty dom dR) [] run)[a]? = some (Ev.lockAcquire c l r) := ha
   refine ⟨w, hew, Hb.po ⟨hwa, _, _, hew, hea, rfl, rfl, rfl⟩, ?_, ?_⟩
@@ -150,6 +151,7 @@ theorem reading_waitBeforeAcquire {decl : Decl} {hw : Hw} {dom : Ctx → Domain}
 /-- Between two waits of a context for a lock in the reading lies an acquisition of it or a crash. -/
 theorem reading_waitOnce {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     (horig : AllSteps (State.empty dom dR) run (Origin decl hw))
+    (hres : ∀ snap : Snap, .restore snap ∉ run)
     (hfwd : ∀ i j, Hb (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR) i j → i < j) :
     ∀ w₁ w₂ c l, (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event w₁ = some (.lockWait c l) →
       (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event w₂ = some (.lockWait c l) →
@@ -171,7 +173,7 @@ theorem reading_waitOnce {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
     · exact hp
     · exact (ho : False).elim
     · cases hTk
-  obtain ⟨k, hk1, hk2, hk⟩ := ticket_none_between dom run c l w₂ (Nat.le_of_lt hl2) ht w₁ hlt
+  obtain ⟨k, hk1, hk2, hk⟩ := ticket_none_between dom run c l hres w₂ (Nat.le_of_lt hl2) ht w₁ hlt
     (by rw [List.getElem?_eq_getElem hl1, hr1])
   have hek : ∀ r', run[k]? = some r' →
       (readRun (State.empty dom dR) [] run)[k]? = some (readStep ((State.empty dom dR).after (run.take k))
