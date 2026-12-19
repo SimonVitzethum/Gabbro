@@ -61,7 +61,7 @@ theorem trailingRecv_pre :
     · rw [heny k (by omega)] at hk; cases hk
   have hsx : ∀ i, x.startOf i = 0 := fun i => startOf_eq_zero hcrx i
   have hsy : ∀ i, y.startOf i = 0 := fun i => startOf_eq_zero hcry i
-  have hcandy : ∀ c n i shp, y.CourseCand (fun _ => false) c n i ↔
+  have hcandy : ∀ c n i, y.CourseCand (fun _ => false) c n i ↔
       (c = 0 ∧ n = 0 ∧ (i = 0 ∨ i = 1)) := by
     intro c n i
     by_cases hi : i < 3
