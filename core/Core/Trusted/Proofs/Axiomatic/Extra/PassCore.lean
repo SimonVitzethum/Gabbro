@@ -231,7 +231,7 @@ theorem xShB_rest : CryptoHygiene xShB ∧ (∀ o : Gabbro.Core.Ref.Ctx → Bool
   · intro i c key dest hi
     rcases xShB_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro o
-    refine ⟨fun i c d' shp hi => ?_, fun i c d' hi => ?_⟩ <;>
+    refine ⟨fun i c d' shp hi => ?_, fun i c d' shp hi => ?_⟩ <;>
       rcases xShB_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · exact ofList_budgetsMet _ 0 0
       (by intro e he
