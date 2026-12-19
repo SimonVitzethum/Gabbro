@@ -65,7 +65,7 @@ theorem xCell_noSw : ∀ i j, ¬ Sw (xCell lbl wl ly) i j := by
     ⟨_, ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩⟩ | ⟨_, _, _, _, _, _, hi, hj, _, _, _, _⟩ |
     ⟨_, _, _, _, hi, _, _, _, _, _⟩ |
     ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hi, _, _, _, _, _⟩
+    ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hp, -⟩
   · obtain ⟨hr1, _, _⟩ := hw2
     have hc := xCell_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨rfl, he⟩
@@ -94,7 +94,7 @@ theorem xCell_noSw : ∀ i j, ¬ Sw (xCell lbl wl ly) i j := by
   · have hc := xCell_cases _ _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
-  · have hc := xCell_cases i _ hi
+  · have hc := xCell_cases i _ hp.1
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
 /-- Happens-before of the cell run goes forward. -/
@@ -223,9 +223,9 @@ theorem xCell_disjointRace : Disjoint (xCell lbl wl ly) ∧ RaceFree (xCell lbl 
       have he12 : e2 = e1 := hi.2.1
       rw [he12] at hctx
       exact (hctx rfl).elim
-    · intro i j h e a d l w hh ee _ hdrain _ _ _ _ _ _ _ _ _
+    · intro i j h e a d l w hh ee _ hdrain _ _ _
       rcases xCell_cases j _ hdrain with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
-    · intro i j l w hh ee h e a d hdrain _ _ _ _ _ _ _ _ _ _
+    · intro i j l w hh ee h e a d hdrain _ _ _
       rcases xCell_cases i _ hdrain with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 /-- The cell run has no pending effects, leaks or grants. -/

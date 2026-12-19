@@ -52,7 +52,7 @@ theorem xBudget_noSw : ∀ i j, ¬ Sw xBudget i j := by
     ⟨_, ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩⟩ | ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩ |
     ⟨_, _, _, _, hi, _, _, _, _, _⟩ |
     ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hi, _, _, _, _, _⟩
+    ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hp, -⟩
   · have hc := xBudget_cases i _ hi
     rcases hc with ⟨_, heq⟩
     cases heq
@@ -86,7 +86,7 @@ theorem xBudget_noSw : ∀ i j, ¬ Sw xBudget i j := by
   · have hc := xBudget_cases _ _ hi
     rcases hc with ⟨_, heq⟩
     cases heq
-  · have hc := xBudget_cases i _ hi
+  · have hc := xBudget_cases i _ hp.1
     rcases hc with ⟨_, heq⟩
     cases heq
 
@@ -167,11 +167,11 @@ theorem xBudget_rest :
     have hc := xBudget_cases i _ hi
     rcases hc with ⟨_, heq⟩
     cases heq
-    · intro i j h e a d l w hh ee _ hdrain _ _ _ _ _ _ _ _ _
+    · intro i j h e a d l w hh ee _ hdrain _ _ _
       have hc := xBudget_cases j _ hdrain
       rcases hc with ⟨_, heq⟩
       cases heq
-    · intro i j l w hh ee h e a d hdrain _ _ _ _ _ _ _ _ _ _
+    · intro i j l w hh ee h e a d hdrain _ _ _
       have hc := xBudget_cases i _ hdrain
       rcases hc with ⟨_, heq⟩
       cases heq

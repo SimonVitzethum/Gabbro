@@ -27,7 +27,7 @@ theorem xErase_sw : ∀ i j, Sw xErase i j → i < j := by
     ⟨_, ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩⟩ | ⟨_, _, _, _, _, _, hi, hj, _, _, _, _⟩ |
     ⟨_, _, _, _, hi, _, _, _, _, _⟩ |
     ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hi, _, _, _, _, _⟩
+    ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hp, -⟩
   · obtain ⟨hr1, _, _⟩ := hw2
     have hc := xErase_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨rfl, he⟩ | ⟨_, heq⟩ | ⟨_, heq⟩
@@ -53,7 +53,7 @@ theorem xErase_sw : ∀ i j, Sw xErase i j → i < j := by
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · have hc := xErase_cases _ _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · have hc := xErase_cases i _ hi
+  · have hc := xErase_cases i _ hp.1
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
 /-- Happens-before of the erasure run goes forward. -/
@@ -262,10 +262,10 @@ theorem xErase_disjointRace : Disjoint xErase ∧ RaceFree xErase := by
     have he12 : e2 = e1 := hi.2.1
     rw [he12] at hctx
     exact (hctx rfl).elim
-    · intro i j h e a d l w hh ee _ hdrain _ _ _ _ _ _ _ _ _
+    · intro i j h e a d l w hh ee _ hdrain _ _ _
       have hc := xErase_cases j _ hdrain
       rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-    · intro i j l w hh ee h e a d hdrain _ _ _ _ _ _ _ _ _ _
+    · intro i j l w hh ee h e a d hdrain _ _ _
       have hc := xErase_cases i _ hdrain
       rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 

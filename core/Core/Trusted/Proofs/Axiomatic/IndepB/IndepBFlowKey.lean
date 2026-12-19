@@ -51,7 +51,7 @@ theorem xFlow_noSw : ∀ i j, ¬ Sw xFlow i j := by
     ⟨_, ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩⟩ | ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩ |
     ⟨_, _, _, _, hi, _, _, _, _, _⟩ |
     ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hi, _, _, _, _, _⟩
+    ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hp, -⟩
   · have hc := xFlow_cases i _ hi
     rcases hc with ⟨_, heq⟩
     cases heq
@@ -85,7 +85,7 @@ theorem xFlow_noSw : ∀ i j, ¬ Sw xFlow i j := by
   · have hc := xFlow_cases _ _ hi
     rcases hc with ⟨_, heq⟩
     cases heq
-  · have hc := xFlow_cases i _ hi
+  · have hc := xFlow_cases i _ hp.1
     rcases hc with ⟨_, heq⟩
     cases heq
 
@@ -161,11 +161,11 @@ theorem xFlow_memory :
     have hc := xFlow_cases i _ hi
     rcases hc with ⟨_, heq⟩
     cases heq
-    · intro i j h e a d l w hh ee _ hdrain _ _ _ _ _ _ _ _ _
+    · intro i j h e a d l w hh ee _ hdrain _ _ _
       have hc := xFlow_cases j _ hdrain
       rcases hc with ⟨_, heq⟩
       cases heq
-    · intro i j l w hh ee h e a d hdrain _ _ _ _ _ _ _ _ _ _
+    · intro i j l w hh ee h e a d hdrain _ _ _
       have hc := xFlow_cases i _ hdrain
       rcases hc with ⟨_, heq⟩
       cases heq

@@ -156,7 +156,7 @@ theorem erasesOrdered_of (h : noClash eraseClash evs = true) (h2 : noClash touch
       cases hj
     · have := noClash_spec h hi hj hne
       simp only [eraseClash, hb, hg, decide_true, Bool.and_self, Bool.true_eq_false] at this
-  · intro i j l w hh ee c h' hi hj hdev hw hlw hloc hlatest hnod hnoc hl
+  · intro i j l w hh ee c h' hi hj hp hl
     by_cases hne : i = j
     · subst hne
       rw [hi] at hj
