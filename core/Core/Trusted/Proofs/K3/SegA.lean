@@ -202,13 +202,16 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
                 (impl M0 p0 h).touches x a = false := by
             intro l hl hvis x _ a ht
             rcases List.mem_append.mp hl with hmem | hmem
-            · have hl2 : l = some sendLabel := List.mem_singleton.mp hmem
+            · have hl2 : l = (some sendLabel : Option (impl M0 p0 h).Label) :=
+                List.mem_singleton.mp hmem
               subst hl2
               rw [impl_visible_send] at hvis
               cases hvis
-            · have hl2 : l = some jumpLabel := List.mem_singleton.mp hmem
+            · have hl2 : l = (some jumpLabel : Option (impl M0 p0 h).Label) :=
+                List.mem_singleton.mp hmem
               subst hl2
-              have htf : (impl M0 p0 h).touches (some jumpLabel) a = false := rfl
+              have htf : (impl M0 p0 h).touches
+                  (some jumpLabel : Option (impl M0 p0 h).Label) a = false := rfl
               rw [htf] at ht
               cases ht
           refine ⟨t', _, IRun.split hup1 (List.cons_ne_nil _ _) (by intro hc; cases hc)
@@ -247,8 +250,9 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
               List.filter_cons_of_neg (fun hh => by
                 have hcontra := (impl_shown_jump (h := h)).symm.trans hh; cases hcontra)
             rw [stepA, stepB]
-          rw [eObs, eR]
-          exact hoist_append_left hhoist'
+          convert hoist_append_left hhoist' using 2
+          · exact eObs
+          · exact eR
         · -- receive stands between send and jump
           have hpath1' : Path (impl M0 p0 h) (fun _ _ => True) s1
               (acc ++ ([some (CEv.env (.recv 0 m), false)] : List (Option (impl M0 p0 h).Label))) u :=
@@ -318,6 +322,7 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
                   (acc.filter (impl M0 p0 h).shown)) =
                 (((some sendLabel :: acc) : List (Option (impl M0 p0 h).Label)).filter
                   (impl M0 p0 h).shown) := (List.filter_append ..).symm
+            simp only [← List.append_assoc]
             rw [stepA]
             simp only [List.append_assoc]
           have eR : ((((some sendLabel :: acc) : List (Option (impl M0 p0 h).Label)) ++
@@ -346,8 +351,9 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
               List.filter_cons_of_pos impl_shown_crash
             rw [stepA, stepB, stepC]
             rfl
-          rw [eObs, eR]
-          exact hoist_append_left (hoist_append_left hhoist')
+          convert hoist_append_left (hoist_append_left hhoist') using 2
+          · exact eObs
+          · exact eR
         · -- write-back stands between send and jump
           have hpath1' : Path (impl M0 p0 h) (fun _ _ => True) s1
               (acc ++ ([some (CEv.env (.writeBack x), false)] : List (Option (impl M0 p0 h).Label))) u :=
