@@ -16,7 +16,7 @@ theorem term_act_msgPayload {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
         TermInv v ∧
     (∀ r' vv' d' cell' w' rd', (some (.act 0 r vv d cell w rd) : Option CEv) =
       some (.act 0 r' vv' d' cell' w' rd') →
-      (r = none ∨ (∃ q shp, r = some (.ask 0 q)) ∨ r = some (.endCtx 0 shp)) ∧
+      (r = none ∨ (∃ q, r = some (.ask 0 q)) ∨ (∃ shp, r = some (.endCtx 0 shp))) ∧
       u.ref.ended 0 = false ∧
       ((v.ctl 0).pc = (u.ctl 0).pc + 1 ∨
         ((u.ctl 0).pc = 13 ∧ (u.ctl 0).reg 2 ≠ 0 ∧ (v.ctl 0).pc = 17) ∨
@@ -121,7 +121,7 @@ theorem term_act_branch9 {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
         TermInv v ∧
     (∀ r' vv' d' cell' w' rd', (some (.act 0 r vv d cell w rd) : Option CEv) =
       some (.act 0 r' vv' d' cell' w' rd') →
-      (r = none ∨ (∃ q shp, r = some (.ask 0 q)) ∨ r = some (.endCtx 0 shp)) ∧
+      (r = none ∨ (∃ q, r = some (.ask 0 q)) ∨ (∃ shp, r = some (.endCtx 0 shp))) ∧
       u.ref.ended 0 = false ∧
       ((v.ctl 0).pc = (u.ctl 0).pc + 1 ∨
         ((u.ctl 0).pc = 13 ∧ (u.ctl 0).reg 2 ≠ 0 ∧ (v.ctl 0).pc = 17) ∨
@@ -208,7 +208,7 @@ theorem term_act_add {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
         TermInv v ∧
     (∀ r' vv' d' cell' w' rd', (some (.act 0 r vv d cell w rd) : Option CEv) =
       some (.act 0 r' vv' d' cell' w' rd') →
-      (r = none ∨ (∃ q shp, r = some (.ask 0 q)) ∨ r = some (.endCtx 0 shp)) ∧
+      (r = none ∨ (∃ q, r = some (.ask 0 q)) ∨ (∃ shp, r = some (.endCtx 0 shp))) ∧
       u.ref.ended 0 = false ∧
       ((v.ctl 0).pc = (u.ctl 0).pc + 1 ∨
         ((u.ctl 0).pc = 13 ∧ (u.ctl 0).reg 2 ≠ 0 ∧ (v.ctl 0).pc = 17) ∨
