@@ -152,7 +152,7 @@ theorem created_preempt {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
   rcases hgive with ⟨size, o, lb, kd, p, du, ly, shp, hge, _⟩ |
     ⟨size, o, lb, kd, p, du, ly, shp, content, hge, _⟩ | ⟨d, a, shp2, hge⟩ | ⟨d, shp2, hge⟩ |
     ⟨h0, hge, hb0, hg0, _⟩ | ⟨c3, hs3, hge, _, hm3⟩
-  · exact ⟨g, size, o, lb, kd, p, ⟨c'', du, ly, shp, hge⟩, hsw _ hge ⟨rfl, rfl⟩⟩
+  · exact ⟨g, size, o, lb, kd, p, Or.inl ⟨c'', du, ly, shp, hge⟩, hsw _ hge ⟨rfl, rfl⟩⟩
   · exact ⟨g, size, o, lb, kd, p, Or.inr ⟨c'', du, ly, shp, content, hge⟩, hsw _ hge ⟨rfl, rfl⟩⟩
   · obtain ⟨cap', a', _, hrg, hcap'⟩ := run_grant_of hge
     have hc' := toHandle_inj hcap'
@@ -194,7 +194,7 @@ theorem created_hb {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
     rcases hgives with ⟨size, o, lb, kd, p, du, ly, shp, hes, _⟩ |
       ⟨size, o, lb, kd, p, du, ly, shp, content, hes, _⟩ | ⟨d, a, shp2, hes⟩ | ⟨d, shp2, hes⟩ |
       ⟨h0, hes, hb0, hg0, _⟩ | ⟨c3, hs3, hes, _, hm3⟩
-    · exact ⟨s, size, o, lb, kd, p, ⟨r.ctx, du, ly, shp, hes⟩, hsk⟩
+    · exact ⟨s, size, o, lb, kd, p, Or.inl ⟨r.ctx, du, ly, shp, hes⟩, hsk⟩
     · exact ⟨s, size, o, lb, kd, p, Or.inr ⟨r.ctx, du, ly, shp, content, hes⟩, hsk⟩
     · obtain ⟨cap', a', _, hrs, hcap⟩ := run_grant_of hes
       obtain ⟨a0, size, o, lb, kd, p, hcr, hb⟩ := ih s (by omega) _ cap' hrs rfl
@@ -253,7 +253,7 @@ theorem noCrash_of_live {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
     obtain ⟨cell', hc', _, hnl⟩ := hd
     cases hc'
     exact hnl rfl hlive
-  · obtain ⟨_, _, _, _, cell0, hc0, hg0, _, _⟩ := reading_allocFresh (s₀ := State.empty dom dR) (run := run) hea
+  · obtain ⟨_, _, _, cell0, hc0, hg0, _, _⟩ := reading_allocFresh (s₀ := State.empty dom dR) (run := run) hea
     have hge : GenAtLeast base cell.gen ((State.empty dom dR).after (run.take (a + 1))) :=
       ⟨cell0, hc0, Nat.le_of_eq hg0.symm⟩
     obtain ⟨cellk, hck, hgk⟩ := after_take_mono (Q := GenAtLeast base cell.gen)
