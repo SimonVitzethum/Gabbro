@@ -80,8 +80,8 @@ theorem k3m1_nv485_spawnjoin_endctx {M : CodeModel} (hE : M.elaborate = elaborat
     rw [he3, he2, he1]
     show (State.empty (domainsOfText p_spawnjoin) none).ended 1 = false
     rfl
-  obtain ⟨d4, c4, w4, v4, hs4, -, -, -⟩ := stop_step_sj hf hc hinv3 hst3 hend3
-  exact ⟨v3, v4, d4, c4, w4,
+  obtain ⟨d4, c4, w4, v4, shp4, hs4, -, -, -⟩ := stop_step_sj hf hc hinv3 hst3 hend3
+  exact ⟨v3, v4, d4, c4, w4, shp4,
     Reaches.cons _ hs1 (Reaches.cons _ hs2 (Reaches.cons _ hs3 (Reaches.refl v3))), hs4⟩
 
 /-- The join of context `1` occurs at `p_spawnjoin`: after the spawn and the end of context `1`,
@@ -107,7 +107,7 @@ theorem k3m1_nv485_spawnjoin_join {M : CodeModel} (hE : M.elaborate = elaborateT
     rw [he3, he2, he1]
     show (State.empty (domainsOfText p_spawnjoin) none).ended 1 = false
     rfl
-  obtain ⟨d4, c4, w4, v4, hs4, hinv4, -, hend4, hctl4⟩ := stop_step_sj hf hc hinv3 hst3 hend3
+  obtain ⟨d4, c4, w4, v4, shp4, hs4, hinv4, -, hend4, hctl4⟩ := stop_step_sj hf hc hinv3 hst3 hend3
   obtain ⟨d5, c5, w5, v5, hs5, hinv5, hpc5, he5⟩ :=
     send_step_sj hf hc hinv4 (Or.inr (Or.inl (by rw [hctl4]; exact hpc3)))
   obtain ⟨d6, c6, w6, v6, hs6, -, -⟩ :=
