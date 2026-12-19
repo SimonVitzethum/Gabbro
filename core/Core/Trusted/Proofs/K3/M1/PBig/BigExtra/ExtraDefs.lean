@@ -41,7 +41,7 @@ def PBigExtraOkR {M : CodeModel} (h : Hw) : Prop :=
 /-- The layout of an `allocS` instruction of `p_big` is the total one-word
     layout of its elaboration. -/
 theorem pBig_layout_of_allocS_instr {M : CodeModel} (hM : M.elaborate = elaborateText)
-    {pc k st sz lb kd pu ex : Nat} {layout : Nat → Option (Nat × Nat)}
+    {pc k st sz lb kd pu : Nat} {ex : Bool} {layout : Nat → Option (Nat × Nat)}
     (hins : (M.code p_big).instr pc = some (.allocS k st sz lb kd pu layout ex)) :
     layout = (fun _ => some (0, 1)) := by
   obtain ⟨h1, h2⟩ := pBig_instr_range hM hins
@@ -60,13 +60,13 @@ theorem pBig_layout_of_allocS_instr {M : CodeModel} (hM : M.elaborate = elaborat
   all_goals
     first
       | exact absurd hins (by simp only [reduceCtorEq, not_false_eq_true])
-      | (injection hins with _ _ _ _ _ _ hlay _
-        exact hlay.symm)
+      | injection hins with _ _ _ _ _ _ hlay _
+        exact hlay.symm
 
 /-- The layout of an `alloc` instruction of `p_big` is the total one-word
     layout of its elaboration. -/
 theorem pBig_layout_of_alloc_instr {M : CodeModel} (hM : M.elaborate = elaborateText)
-    {pc k sz lb kd pu ex : Nat} {layout : Nat → Option (Nat × Nat)}
+    {pc k sz lb kd pu : Nat} {ex : Bool} {layout : Nat → Option (Nat × Nat)}
     (hins : (M.code p_big).instr pc = some (.alloc k sz lb kd pu layout ex)) :
     layout = (fun _ => some (0, 1)) := by
   obtain ⟨h1, h2⟩ := pBig_instr_range hM hins
@@ -85,7 +85,7 @@ theorem pBig_layout_of_alloc_instr {M : CodeModel} (hM : M.elaborate = elaborate
   all_goals
     first
       | exact absurd hins (by simp only [reduceCtorEq, not_false_eq_true])
-      | (injection hins with _ _ _ _ _ hlay _
-        exact hlay.symm)
+      | injection hins with _ _ _ _ _ hlay _
+        exact hlay.symm
 
 end Gabbro.Core.Goal.M1
