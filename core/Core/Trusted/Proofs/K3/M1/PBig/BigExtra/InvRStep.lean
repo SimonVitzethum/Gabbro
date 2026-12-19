@@ -64,7 +64,7 @@ theorem pBigInvR_secretWrites_step {M : CodeModel} (hM : M.elaborate = elaborate
           | exact hsw
           | show (Step.apply u.ref .crash).secretWrites = []
             simp only [Step.apply, hsw, List.filter_nil]
-          | simp only [Step.apply, hsw, List.filter_nil]
+          | simp only [applyOpt, Step.apply, State.charge, hsw, List.filter_nil]
   | env houtStep =>
     rcases outsideStep_pBig_class hf hu.started hu.devPending houtStep with
       (⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩)
@@ -126,7 +126,7 @@ theorem pBigInvR_sinceStart_step {M : CodeModel} (hM : M.elaborate = elaborateTe
             by_cases hb0 : b = base'
             · subst hb0
               simp only [applyOpt, Step.apply, State.charge]
-              exact List.mem_cons_self _ _
+              exact List.mem_cons.mpr (Or.inl rfl)
             · have hb1 : u.ref.cells b = some cell := by
                 simp only [applyOpt, Step.apply, State.charge] at hb
                 rw [updAtOther _ _ hb0] at hb

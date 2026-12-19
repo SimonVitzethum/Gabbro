@@ -241,7 +241,7 @@ theorem pBigExtraR_act {M : CodeModel} (hM : M.elaborate = elaborateText) {h : H
           have hrf2 : readsFrom u.ref
               (((u.ctl 0).atJoin (M.code p_big)).addr 1 off0) = some i := hi
           obtain ⟨w, hw1, hw2, hw3, hw4⟩ := readsFrom_spec hrf2
-          exact ⟨w, hw1, hw2, hw3, fun _ => hw4, fun hk => absurd hk (by decide),
+          exact ⟨w, hw1, hw2, hw3, fun _ => hw4, fun hk => by simp only [reduceCtorEq] at hk,
             lastWriteAt_max (readsFrom_lastWriteAt hrf2)⟩
         · intro _ hk
           cases hk
@@ -274,8 +274,8 @@ theorem pBigExtraR_act {M : CodeModel} (hM : M.elaborate = elaborateText) {h : H
       intro off ty w hw
       exact rawLayout_pos hw
     | _ => cases hst
-  · cases hexec <;> try simp only [Option.some.injEq] at hst <;> try cases hst <;>
-      exact ⟨True.intro, pBigExtraCap_none rfl⟩
+  · cases hexec <;> try simp only [Option.some.injEq] at hst <;> try cases hst
+    all_goals exact ⟨True.intro, pBigExtraCap_none rfl⟩
   · cases hexec <;> try simp only [Option.some.injEq] at hst <;> try cases hst
     exact ⟨True.intro, pBigExtraCap_usable_cap rfl hUsFree hu.sinceStart⟩
   · cases hexec <;> try simp only [Option.some.injEq] at hst <;> try cases hst
