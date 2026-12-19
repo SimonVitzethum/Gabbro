@@ -153,13 +153,13 @@ theorem xTime_memory : Spatial xTime ∧ Disjoint xTime ∧ RaceFree xTime ∧
     · rcases xTime_cases i _ hi with ⟨_, heq⟩ | ⟨rfl, heq⟩
       · cases heq
       · cases heq
-        rcases hh with rfl | rfl <;> exact ⟨0, 1, 0, 0, .data, 0, ⟨0, 0, _, _, rfl⟩, by omega, by omega⟩
+        rcases hh with rfl | rfl <;> exact ⟨0, 1, 0, 0, .data, 0, Or.inl ⟨0, 0, _, _, rfl⟩, by omega, by omega⟩
   · refine ⟨hsize, ?_⟩
     intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 ha hb hne h1 h2
     rcases ha with ⟨c, dur, _, _, heq⟩ | ⟨c, dur, _, _, _, heq⟩ <;>
       rcases hb with ⟨c', dur', _, _, heq'⟩ | ⟨c', dur', _, _, _, heq'⟩ <;>
-      rcases xTime_cases a _ heq with ⟨rfl, _⟩ | ⟨_, heq2⟩
-    · rcases xTime_cases b _ heq' with ⟨rfl, _⟩ | ⟨_, heq3⟩
+      rcases xTime_cases a _ heq with ⟨rfl, heq2⟩ | ⟨_, heq2⟩
+    · rcases xTime_cases b _ heq' with ⟨rfl, heq3⟩ | ⟨_, heq3⟩
       · exact absurd rfl hne
       · cases heq3
     · cases heq2

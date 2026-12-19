@@ -111,7 +111,7 @@ theorem xShare_noEndsLoses : (∀ f base gen, ¬ xShare.Ends f base gen) ∧
       rcases xShare_mem_cases (xShare_mem_of heq) with h | h <;> cases h
   · intro c h l hL
     simp only [Execution.Loses] at hL
-    rcases hL with ⟨d, a, _, heq⟩ | ⟨d, _, heq⟩ | heq | heq | heq | heq | heq | ⟨_, _, heq⟩ | ⟨d, heq⟩ <;>
+    rcases hL with ⟨d, a, _, heq⟩ | ⟨d, _, heq⟩ | heq | heq | heq | heq | heq | heq | ⟨_, _, heq⟩ | ⟨d, heq⟩ <;>
       rcases xShare_mem_cases (xShare_mem_of heq) with h | h <;> cases h
 
 /-- The share run is spatially safe: it has no access. -/
@@ -134,42 +134,46 @@ theorem xShare_temporal : Temporal xShare := by
   · intro f g base gen hf _
     exact (xShare_noEndsLoses.1 f base gen hf).elim
   · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 p2 hca hcb
-    obtain ⟨c, dur, _, _, heq⟩ := hca
-    obtain ⟨c', dur', _, _, heq'⟩ := hcb
-    have ha0 : a = 0 := by
-      rcases xShare_cases a _ heq with ⟨h, _⟩ | ⟨_, heq2⟩
-      · exact h
-      · cases heq2
-    have hb0 : b = 0 := by
-      rcases xShare_cases b _ heq' with ⟨h, _⟩ | ⟨_, heq2⟩
-      · exact h
-      · cases heq2
-    exact ha0.trans hb0.symm
+    rcases hca with ⟨c, dur, _, _, heq⟩ | ⟨c, dur, _, _, _, heq⟩ <;>
+      rcases hcb with ⟨c', dur', _, _, heq'⟩ | ⟨c', dur', _, _, _, heq'⟩
+    all_goals
+      have ha0 : a = 0 := by
+        rcases xShare_cases a _ heq with ⟨h, _⟩ | ⟨_, heq2⟩
+        · exact h
+        · cases heq2
+      have hb0 : b = 0 := by
+        rcases xShare_cases b _ heq' with ⟨h, _⟩ | ⟨_, heq2⟩
+        · exact h
+        · cases heq2
+      exact ha0.trans hb0.symm
 
 /-- The share run is disjoint and race free. -/
 theorem xShare_disjointRace : Disjoint xShare ∧ RaceFree xShare := by
   have hsize : ∀ a b s g o l k p, xShare.Created a b s g o l k p →
       0 < s ∧ b + s ≤ 2 ^ 64 := by
     intro a b s g o l k p ha
-    obtain ⟨c, dur, _, _, heq⟩ := ha
-    rcases xShare_cases a _ heq with ⟨_, heq2⟩ | ⟨_, heq2⟩
+    rcases ha with ⟨c, dur, _, _, heq⟩ | ⟨c, dur, _, _, _, heq⟩ <;>
+      rcases xShare_cases a _ heq with ⟨_, heq2⟩ | ⟨_, heq2⟩
     · cases heq2
       exact ⟨by omega, by omega⟩
+    · cases heq2
+    · cases heq2
     · cases heq2
   refine ⟨?_, ?_⟩
   · refine ⟨hsize, ?_⟩
     intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 ha hb hne h1 h2
-    obtain ⟨c, dur, _, _, heq⟩ := ha
-    obtain ⟨c', dur', _, _, heq'⟩ := hb
-    have ha0 : a = 0 := by
-      rcases xShare_cases a _ heq with ⟨h, _⟩ | ⟨_, heq2⟩
-      · exact h
-      · cases heq2
-    have hb0 : b = 0 := by
-      rcases xShare_cases b _ heq' with ⟨h, _⟩ | ⟨_, heq2⟩
-      · exact h
-      · cases heq2
-    exact absurd (ha0.trans hb0.symm) hne
+    rcases ha with ⟨c, dur, _, _, heq⟩ | ⟨c, dur, _, _, _, heq⟩ <;>
+      rcases hb with ⟨c', dur', _, _, heq'⟩ | ⟨c', dur', _, _, _, heq'⟩
+    all_goals
+      have ha0 : a = 0 := by
+        rcases xShare_cases a _ heq with ⟨h, _⟩ | ⟨_, heq2⟩
+        · exact h
+        · cases heq2
+      have hb0 : b = 0 := by
+        rcases xShare_cases b _ heq' with ⟨h, _⟩ | ⟨_, heq2⟩
+        · exact h
+        · cases heq2
+      exact absurd (ha0.trans hb0.symm) hne
   · intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi
     rcases xShare_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
