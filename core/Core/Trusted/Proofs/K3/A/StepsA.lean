@@ -344,7 +344,11 @@ theorem trace_preState_shadowInv_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpu
         simp only [hinstr, ↓reduceIte]
         apply shadowInv_step_p0 (hshadowk 0) (Or.inl rfl)
       · have hne : ¬ ((0 : Ctx) = c) := fun hh => hc0 hh.symm
-        simp only [hne, ↓reduceIte]
+        have hinstr : (M0.code p0).instr ((preState (M0.init p0) tr k).ctl 0).pc =
+            some (.send 0 0 0 0 false none) := by
+          rw [hpc0, p0_code_instr]
+          simp only [↓reduceIte]
+        simp only [hinstr, hne, ↓reduceIte]
         exact hshadowk c
     · by_cases hc0 : c = 0
       · subst hc0
@@ -355,7 +359,11 @@ theorem trace_preState_shadowInv_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpu
         simp only [hinstr, ↓reduceIte]
         apply shadowInv_step_p0 (hshadowk 0) (Or.inr rfl)
       · have hne : ¬ ((0 : Ctx) = c) := fun hh => hc0 hh.symm
-        simp only [hne, ↓reduceIte]
+        have hinstr : (M0.code p0).instr ((preState (M0.init p0) tr k).ctl 0).pc =
+            some (.jump 3) := by
+          rw [hpc1, p0_code_instr]
+          simp only [show ¬ ((4 : Nat) = 3) by omega, ↓reduceIte, ↓reduceIte]
+        simp only [hinstr, hne, ↓reduceIte]
         exact hshadowk c
     · exact hshadowk c
     · exact shadowInv_keepDur (hshadowk c) _
