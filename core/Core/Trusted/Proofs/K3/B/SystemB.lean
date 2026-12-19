@@ -85,7 +85,7 @@ theorem k3_systemKeptB : ∀ (ps : List String) (hs : Nat → Hw) w,
   · intro xs dlv _ k i j c m ch r a x _ _ hwiresome
     simp only [wireOf, Wiring.out, List.filterMap_nil, List.nil_append, List.find?_nil] at hwiresome
     cases hwiresome
-  · intro _ xs dlvs _ _ _ hcontra
+  · intro _ xs dlvs _ _ hcontra
     obtain ⟨t₀, g, hg, -, hgwaits⟩ := hcontra
     obtain ⟨p, hp⟩ := List.exists_mem_of_ne_nil g hg
     obtain ⟨hplt, hdisj⟩ := hgwaits p hp
