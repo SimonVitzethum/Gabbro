@@ -90,7 +90,7 @@ theorem pBig_instr_class {M : CodeModel} (hM : M.elaborate = elaborateText) {pc 
       pc = pBigBase + 88 ∨ pc = pBigBase + 96 ∨ pc = pBigBase + 102 ∨
       pc = pBigBase + 109 ∨ pc = pBigBase + 112 ∨ pc = pBigBase + 129) →
       ∃ r tg, i = .branch r tg ∧ tg = pc + 2 ∧ (r = 5 ∨ r = 8 ∨ r = 9)) := by
-  have hb : pBigBase = 11 := pBigBase_eq
+  have hb : pBigBase = 12 := pBigBase_eq
   have h12 :     ((pc = pBigBase + 1 ∨ pc = pBigBase + 6 ∨ pc = pBigBase + 9 ∨
       pc = pBigBase + 12 ∨ pc = pBigBase + 24 ∨ pc = pBigBase + 31 ∨
       pc = pBigBase + 40 ∨ pc = pBigBase + 49 ∨ pc = pBigBase + 54 ∨
