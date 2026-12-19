@@ -216,7 +216,7 @@ theorem origin_ctx {decl : Decl} {hw : Hw} {s : State} {r : Step} (h : Origin de
     | drainDev l => exact absurd rfl hf
     | undRead l => exact absurd rfl hf
     | undWrite l v => exact absurd rfl hf
-    | undReg c _ r v _ npc => exact Or.inl ho.2.2.1
+    | undReg c _ r v _ npc => exact (ho : False).elim
     | copyOut l => exact absurd rfl hf
     | physObs l => exact absurd rfl hf
     | restore snap => exact absurd rfl hf
