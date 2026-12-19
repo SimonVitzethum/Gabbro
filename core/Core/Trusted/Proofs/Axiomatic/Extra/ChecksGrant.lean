@@ -129,14 +129,7 @@ def typedOk (evs : List Ev) : Bool :=
     | _ => true
 
 theorem typed_of (h : typedOk evs = true) : Typed (Execution.ofList evs dom) := by
-  have hdur : ∀ i c base size gen owner label kind purpose dur ly shp,
-      (Execution.ofList evs dom).event i =
-        some (.alloc c base size gen owner label kind purpose dur ly shp) →
-      ∀ b n, (Execution.ofList evs dom).durRegion = some (b, n) →
-        base + size ≤ b ∨ b + n ≤ base ∨ (base = b ∧ size = n) := by
-    intro i c base size gen owner label kind purpose dur ly shp hd
-    cases hd
-  refine ⟨?_, ?_, ?_, hdur, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨⟨?_, ?_, ?_, fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hd => by cases hd⟩, ?_, ?_, ?_, ?_, ?_⟩
   · intro i hh e a d he
     have he' : evs[i]? = some (.access hh e a d) := he
     have hc := List.all_eq_true.mp h i (List.mem_range.mpr (List.getElem_of_getElem? he').1)
