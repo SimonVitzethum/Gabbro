@@ -429,14 +429,12 @@ theorem wellFormedText_printTextOf {ds : List DeclLine} {ss : List Stmt}
         · cases hjump
       dsimp only [lineReads, lineFragment, fragSuccsOkFrom, elaborateStmt, Stmt.relocate,
         Instr.succs, Option.elim]
-      simp only [hadrin, List.all_cons, List.all_nil]
-      exact Bool.and_eq_true.mpr ⟨hplaced t htgt.1 htgt.2, hplaced (i + 1) (by omega) hlt⟩
+      simp only [hadrin, List.all_cons, List.all_nil, Bool.and_true, Bool.and_eq_true]
+      exact ⟨hplaced t htgt.1 htgt.2, hplaced (i + 1) (by omega) hlt⟩
     | alloc k sz lb kd pu ex =>
       have hall := List.all_eq_true.mp hnoalloc _ hmem
       exact Bool.noConfusion hall
-    | stop =>
-      dsimp only [lineReads, lineFragment, fragSuccsOkFrom, elaborateStmt, Instr.succs,
-        Option.elim]
+    | stop => rfl
     | _ =>
       have hlt : i + 1 < ds.length + ss.length := by
         rcases hfall with h | h | ⟨t, h⟩
