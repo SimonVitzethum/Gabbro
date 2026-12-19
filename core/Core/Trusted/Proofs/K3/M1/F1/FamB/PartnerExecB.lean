@@ -221,7 +221,7 @@ theorem executionOf_recvMap {M : CodeModel} {p : String} {head lbl ch : Nat} {ql
       (∃ d hh shp, p.2 = .share c d hh shp ∧ (M.decl p).outside d = false ∧ (M.decl p).device d = false ∧ (recvMap φ x).Holds c hh p.1 ∧
         (recvMap φ x).LiveAt p.1 hh.base hh.gen) ∨
       (∃ c' hs, p.2 = .preempt c c' hs ∧ (M.decl p).outside c' = false ∧ h.noSignals = false) ∨
-      (∃ l g, p.2 = .flushDev c l g))) := by
+      (∃ l g, p.2 = .flushDev c l g)) := by
     intro c
     obtain ⟨evs, hevOf, hinfo⟩ := hctxs c
     refine ⟨evs.map (fun p => (p.1, φ p.1 p.2)), eventsOf_recvMap hφ hevOf, ?_, fun htrue => ?_⟩
