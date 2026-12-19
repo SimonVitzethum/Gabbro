@@ -149,9 +149,11 @@ theorem created_preempt {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
       ⟨c₀, c'', r, hrs, hr, Or.inr hw, fun k h1 h2 hk => ?_⟩)))))))))
     exact hnone k h1 h2 (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
       ((crash_reading (dR := dR) (dom := dom)).mp hk))))))))
-  rcases hgive with ⟨size, o, lb, kd, p, du, ly, shp, hge, _⟩ | ⟨d, a, shp2, hge⟩ | ⟨d, shp2, hge⟩ | ⟨h0, hge, hb0, hg0, _⟩ |
-    ⟨c3, hs3, hge, _, hm3⟩
+  rcases hgive with ⟨size, o, lb, kd, p, du, ly, shp, hge, _⟩ |
+    ⟨size, o, lb, kd, p, du, ly, shp, content, hge, _⟩ | ⟨d, a, shp2, hge⟩ | ⟨d, shp2, hge⟩ |
+    ⟨h0, hge, hb0, hg0, _⟩ | ⟨c3, hs3, hge, _, hm3⟩
   · exact ⟨g, size, o, lb, kd, p, ⟨c'', du, ly, shp, hge⟩, hsw _ hge ⟨rfl, rfl⟩⟩
+  · exact ⟨g, size, o, lb, kd, p, Or.inr ⟨c'', du, ly, shp, content, hge⟩, hsw _ hge ⟨rfl, rfl⟩⟩
   · obtain ⟨cap', a', _, hrg, hcap'⟩ := run_grant_of hge
     have hc' := toHandle_inj hcap'
     subst hc'
@@ -189,9 +191,11 @@ theorem created_hb {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
     intro k hk r cap hr hu
     obtain ⟨s, hsk, hgives, _⟩ := holds_of_use hR hr hu
     have hsk' := hR.hb s k hsk
-    rcases hgives with ⟨size, o, lb, kd, p, du, ly, shp, hes, _⟩ | ⟨d, a, shp2, hes⟩ | ⟨d, shp2, hes⟩ | ⟨h0, hes, hb0, hg0, _⟩ |
-      ⟨c3, hs3, hes, _, hm3⟩
+    rcases hgives with ⟨size, o, lb, kd, p, du, ly, shp, hes, _⟩ |
+      ⟨size, o, lb, kd, p, du, ly, shp, content, hes, _⟩ | ⟨d, a, shp2, hes⟩ | ⟨d, shp2, hes⟩ |
+      ⟨h0, hes, hb0, hg0, _⟩ | ⟨c3, hs3, hes, _, hm3⟩
     · exact ⟨s, size, o, lb, kd, p, ⟨r.ctx, du, ly, shp, hes⟩, hsk⟩
+    · exact ⟨s, size, o, lb, kd, p, Or.inr ⟨r.ctx, du, ly, shp, content, hes⟩, hsk⟩
     · obtain ⟨cap', a', _, hrs, hcap⟩ := run_grant_of hes
       obtain ⟨a0, size, o, lb, kd, p, hcr, hb⟩ := ih s (by omega) _ cap' hrs rfl
       have hl : cap'.loc = cap.loc := congrArg Handle.base hcap
@@ -230,25 +234,43 @@ theorem noCrash_of_live {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
   rintro ⟨kc, hkc, h1, h2⟩
   have hak := hR.hb _ _ h1
   have hkk := hR.hb _ _ h2
-  obtain ⟨c0, du0, ly0, shp0, hea⟩ := hcr
-  obtain ⟨_, _, _, cell0, hc0, hg0, _, _⟩ := reading_alloc (s₀ := State.empty dom dR) (run := run) hea
-  have hge : GenAtLeast base cell.gen ((State.empty dom dR).after (run.take (a + 1))) :=
-    ⟨cell0, hc0, Nat.le_of_eq hg0.symm⟩
-  obtain ⟨cellk, hck, hgk⟩ := after_take_mono (Q := GenAtLeast base cell.gen)
-    (fun s r h => apply_genAtLeast s r h) _ run (by omega : a + 1 ≤ kc) hge
-  have hrk := (crash_reading (dR := dR) (dom := dom)).mpr hkc
-  have hkcl : kc < run.length := (List.getElem?_eq_some_iff.mp hrk).1
-  have hrk' : run[kc] = .crash := by
-    rw [List.getElem?_eq_getElem hkcl] at hrk
-    exact Option.some.inj hrk
-  have hdead : Dead base cell.gen ((State.empty dom dR).after (run.take (kc + 1))) := by
-    rw [after_succ _ run hkcl, hrk']
-    exact ⟨{ cellk with state := .freed }, by rw [apply_crash_cells, hck]; rfl, hgk, fun _ h => by cases h⟩
-  have hd := dead_stays _ run hdead (k - (kc + 1)) (by omega)
-  rw [show kc + 1 + (k - (kc + 1)) = k by omega, Dead, hcell] at hd
-  obtain ⟨cell', hc', _, hnl⟩ := hd
-  cases hc'
-  exact hnl rfl hlive
+  rcases hcr with ⟨c0, du0, ly0, shp0, hea⟩ | ⟨c0, du0, ly0, shp0, cv0, hea⟩
+  · obtain ⟨_, _, _, cell0, hc0, hg0, _, _⟩ := reading_alloc (s₀ := State.empty dom dR) (run := run) hea
+    have hge : GenAtLeast base cell.gen ((State.empty dom dR).after (run.take (a + 1))) :=
+      ⟨cell0, hc0, Nat.le_of_eq hg0.symm⟩
+    obtain ⟨cellk, hck, hgk⟩ := after_take_mono (Q := GenAtLeast base cell.gen)
+      (fun s r h => apply_genAtLeast s r h) _ run (by omega : a + 1 ≤ kc) hge
+    have hrk := (crash_reading (dR := dR) (dom := dom)).mpr hkc
+    have hkcl : kc < run.length := (List.getElem?_eq_some_iff.mp hrk).1
+    have hrk' : run[kc] = .crash := by
+      rw [List.getElem?_eq_getElem hkcl] at hrk
+      exact Option.some.inj hrk
+    have hdead : Dead base cell.gen ((State.empty dom dR).after (run.take (kc + 1))) := by
+      rw [after_succ _ run hkcl, hrk']
+      exact ⟨{ cellk with state := .freed }, by rw [apply_crash_cells, hck]; rfl, hgk, fun _ h => by cases h⟩
+    have hd := dead_stays _ run hdead (k - (kc + 1)) (by omega)
+    rw [show kc + 1 + (k - (kc + 1)) = k by omega, Dead, hcell] at hd
+    obtain ⟨cell', hc', _, hnl⟩ := hd
+    cases hc'
+    exact hnl rfl hlive
+  · obtain ⟨_, _, _, _, cell0, hc0, hg0, _, _⟩ := reading_allocFresh (s₀ := State.empty dom dR) (run := run) hea
+    have hge : GenAtLeast base cell.gen ((State.empty dom dR).after (run.take (a + 1))) :=
+      ⟨cell0, hc0, Nat.le_of_eq hg0.symm⟩
+    obtain ⟨cellk, hck, hgk⟩ := after_take_mono (Q := GenAtLeast base cell.gen)
+      (fun s r h => apply_genAtLeast s r h) _ run (by omega : a + 1 ≤ kc) hge
+    have hrk := (crash_reading (dR := dR) (dom := dom)).mpr hkc
+    have hkcl : kc < run.length := (List.getElem?_eq_some_iff.mp hrk).1
+    have hrk' : run[kc] = .crash := by
+      rw [List.getElem?_eq_getElem hkcl] at hrk
+      exact Option.some.inj hrk
+    have hdead : Dead base cell.gen ((State.empty dom dR).after (run.take (kc + 1))) := by
+      rw [after_succ _ run hkcl, hrk']
+      exact ⟨{ cellk with state := .freed }, by rw [apply_crash_cells, hck]; rfl, hgk, fun _ h => by cases h⟩
+    have hd := dead_stays _ run hdead (k - (kc + 1)) (by omega)
+    rw [show kc + 1 + (k - (kc + 1)) = k by omega, Dead, hcell] at hd
+    obtain ⟨cell', hc', _, hnl⟩ := hd
+    cases hc'
+    exact hnl rfl hlive
 
 /-- No crash lies between the creation of a cell and a step of A that uses a handle of it: a crash ends every
     cell, and A uses only live cells. -/
