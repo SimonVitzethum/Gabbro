@@ -293,29 +293,29 @@ theorem k3m1_sess_sysStuck {M : CodeModel} (hE : M.elaborate = elaborateText)
       (fun k => M.decl (sessPair.getD k "")) hs 2 sessWiring state label →
     ¬ ∃ (t₀ : Nat) (g : List (Nat × Ctx)), g ≠ [] ∧
       (∀ s, t₀ ≤ s → ∀ p ∈ g, label s p.1 ≠ some (.env .crash)) ∧
-      (∀ t k j c m s, t₀ ≤ t → (∃ p ∈ g, p.1 = j) →
-        deliver (sessWiring.out k) (label t k) = some (j, c, m) → t + 1 ≤ s →
-        (state (s + 1)).2.count (k, j, c, m) < (state s).2.count (k, j, c, m) →
-        ∃ m', label s j = some (.env (.recv c m')) ∧ m'.qid = m.qid ∧
-          m'.payload = m.payload ∧ (state (s + 1)).2 = (state s).2.erase (k, j, c, m)) ∧
+      (∀ t k j c m, (∃ p ∈ g, p.1 = j ∧ p.2 = c) →
+        ExpectedSend sessWiring (fun k => M.code (sessPair.getD k "")) state label t₀ t k j c m →
+        (∀ s, t ≤ s → label s k ≠ some (.env .crash)) ∧
+        (∀ s, t + 1 ≤ s → (state (s + 1)).2.count (k, j, c, m) < (state s).2.count (k, j, c, m) →
+          ∃ m', label s j = some (.env (.recv c m')) ∧ m'.qid = m.qid ∧
+            m'.payload = m.payload ∧ (state (s + 1)).2 = (state s).2.erase (k, j, c, m))) ∧
       ∀ p ∈ g,
         (∃ p' ∈ g, StuckOn sessWiring ((fun k => M.code (sessPair.getD k "")) p.1) p.1
           p'.1 (fun t => (state t).1) label t₀ p.2) ∨
         (∃ p', StuckOn sessWiring ((fun k => M.code (sessPair.getD k "")) p.1) p.1 p'
           (fun t => (state t).1) label t₀ p.2 ∧
-          (∀ s, t₀ ≤ s → label s p' ≠ some (.env .crash)) ∧
           ∃ x ∈ sessWiring.out p.1, x.prog = p' ∧ ∀ t, t₀ ≤ t →
             ((state t).1 p').ref.ended x.dst = true) := by
   intro _ hfairSys hex
   obtain ⟨hfair, hfairBuf⟩ := hfairSys
-  obtain ⟨t0, g, hgne, hcrashFree, hnotLost, hg⟩ := hex
+  obtain ⟨t0, g, hgne, hcrashFree, hexpected, hg⟩ := hex
   obtain ⟨p, hp⟩ := List.exists_mem_of_ne_nil g hgne
   obtain ⟨hinv, -⟩ := sessSysRun_inv hE hrows h0 hstep
-  rcases hg p hp with ⟨p', hp'mem, hstuck⟩ | ⟨p', hstuck, -, x, hx, hprog, hended⟩
+  rcases hg p hp with ⟨p', hp'mem, hstuck⟩ | ⟨p', hstuck, x, hx, hprog, hended⟩
   · -- The waiting member waits on the other, which nevertheless sends.
     obtain ⟨hnoRecv, hwaits⟩ := hstuck
-    obtain ⟨t', -, hwait⟩ := hwaits t0 (Nat.le_refl t0)
-    have hchar := sess_waitsOn_char hE (hinv t' p.1 (by
+    obtain ⟨t'w, ht'w, hwait⟩ := hwaits t0 (Nat.le_refl t0)
+    have hchar := sess_waitsOn_char hE (hinv t'w p.1 (by
       obtain ⟨mm, qq, -, -, -, -, hfeeds⟩ := hwait
       obtain ⟨xx, hxx, hprogx, -, -⟩ := hfeeds
       rcases sessWiring_out p'.1 xx hxx with ⟨-, rfl⟩ | ⟨-, rfl⟩
@@ -323,7 +323,7 @@ theorem k3m1_sess_sysStuck {M : CodeModel} (hE : M.elaborate = elaborateText)
         omega
       · have : p.1 = 0 := hprogx.symm
         omega)) hwait
-    obtain ⟨hp1lt, hp2, -, hpne, -, hp1'lt⟩ := hchar
+    obtain ⟨hp1lt, hp2, hpc5, hpne, hreg0, hp1'lt⟩ := hchar
     -- The fed-from program `p'.1` sends after `t0` (fair, crash-free there).
     have hcrash : ∀ k, t0 ≤ k → label k p'.1 ≠ some (.env .crash) :=
       fun k hk => hcrashFree k hk p' hp'mem
@@ -359,6 +359,29 @@ theorem k3m1_sess_sysStuck {M : CodeModel} (hE : M.elaborate = elaborateText)
       · have hp10 : p.1 = 0 := by omega
         rw [hh, hp10]
         exact deliver_sess_send1
+    have hFp : SessFacts M (sessPair.getD p.1 "") := by
+      rcases (by omega : p.1 = 0 ∨ p.1 = 1) with hh | hh
+      · rw [hh]
+        exact (sessPair_facts hE).1
+      · rw [hh]
+        exact (sessPair_facts hE).2
+    have hexp : ExpectedSend sessWiring (fun k => M.code (sessPair.getD k "")) state label t0 m
+        p'.1 p.1 0 ⟨0, 0, vv⟩ := by
+      refine ⟨hdelm, t'w, ht'w, ?_⟩
+      obtain ⟨mm, qq, hst, hne, hins, hnewest, hfeeds⟩ := hwait
+      have hins0 := hins
+      rw [hp2, hpc5, hFp.instrTake] at hins
+      simp only [Option.some.injEq, Instr.take.injEq] at hins
+      obtain ⟨hmm, hqq⟩ := hins
+      subst hmm
+      subst hqq
+      refine ⟨mm, qq, hst, hne, hins0, ?_, hnewest, ?_⟩
+      · rw [hp2]
+        exact hreg0
+      · rw [hp2] at hfeeds
+        rw [hreg0] at hfeeds
+        exact hfeeds
+    obtain ⟨hcrashExp, hnotLostExp⟩ := hexpected m p'.1 p.1 0 ⟨0, 0, vv⟩ ⟨p, hp, rfl, hp2⟩ hexp
     obtain ⟨t', ht'm, mm', hrec, hqid0⟩ : ∃ t', m + 1 ≤ t' ∧ ∃ mm',
         label t' p.1 = some (.env (.recv 0 mm')) ∧ mm'.qid = (⟨0, 0, vv⟩ : Msg).qid ∧
         mm'.payload = (⟨0, 0, vv⟩ : Msg).payload := by
@@ -366,10 +389,10 @@ theorem k3m1_sess_sysStuck {M : CodeModel} (hE : M.elaborate = elaborateText)
         ⟨s, hs, hlabcr⟩ | ⟨s, hs, hdrop, hnotdeliv, -⟩ |
         ⟨t', ht'm, hdeliv, -, -⟩
       · rcases hlabcr with hlab | hlab
-        · exact (hcrash s (le_trans (le_trans hm (Nat.le_succ m)) hs) hlab).elim
+        · exact (hcrashExp s (Nat.le_trans (Nat.le_succ m) hs) hlab).elim
         · exact (hcrashFree s (le_trans (le_trans hm (Nat.le_succ m)) hs) p hp hlab).elim
-      · obtain ⟨mm'', hrec', hqid', hpay', herase⟩ := hnotLost m p'.1 p.1 0 ⟨0, 0, vv⟩ s hm
-          ⟨p, hp, rfl⟩ hdelm hs hdrop
+      · obtain ⟨mm'', hrec', hqid', hpay', herase⟩ :=
+          hnotLostExp s hs hdrop
         exact (hnotdeliv ⟨mm'', hrec', hqid', hpay', herase⟩).elim
       · obtain ⟨mm', hrec', hqid', hpay'⟩ := hdeliv
         exact ⟨t', ht'm, mm', hrec', hqid', hpay'⟩
