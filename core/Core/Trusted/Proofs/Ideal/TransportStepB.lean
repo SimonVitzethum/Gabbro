@@ -451,11 +451,7 @@ theorem apply_canon_b2b {s s' : State} (h : coreEquivState s s') {t : Step}
   | flushDev c loc gen =>
     show coreEquivState ((Step.flushDev c loc gen).apply s) ((Step.flushDev c loc gen).apply s')
     exact apply_flushDev_coreEquiv hcore
-  | undRead l => exact hcore
   | undWrite l v => exact coreEquivState_undWrite hcore l v
-  | undReg c pc r v cap npc => exact hcore
-  | copyOut l => exact hcore
-  | physObs l => exact hcore
   | restore snap => exact coreEquivState_restore hcore snap
   | _ =>
     first

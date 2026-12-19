@@ -54,7 +54,7 @@ theorem crashRun_faithful : Faithful (State.empty fun _ => 0) crashRun := by
     (allSteps_step True.intro (allSteps_step True.intro (allSteps_done _))))
 
 theorem crashRun_typed : TypedRun (State.empty fun _ => 0) crashRun :=
-  typedRun_of_memorySafe crashRun_memorySafe
+  typedRun_of_memorySafe crashRun_memorySafe (by intro snap hmem; simp only [crashRun, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false, reduceCtorEq] at hmem)
 
 theorem crashRun_reads : ReadsFromRealRun (State.empty fun _ => 0) crashRun := by
   unfold ReadsFromRealRun crashRun
