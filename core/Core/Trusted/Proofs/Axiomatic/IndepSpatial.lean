@@ -201,8 +201,7 @@ theorem xSpatial_disjointRace : Disjoint xSpatial ∧ RaceFree xSpatial := by
       0 < s ∧ b + s ≤ 2 ^ 64 := by
     intro a b s g o l k p ha
     rcases ha with ⟨c, dur, _, _, heq⟩ | ⟨c, dur, _, _, _, heq⟩ <;>
-      have hc := xSpatial_cases a _ heq
-    rcases hc with ⟨_, heq2⟩ | ⟨_, heq2⟩ | ⟨_, heq2⟩
+      have hc := xSpatial_cases a _ heq <;> rcases hc with ⟨_, heq2⟩ | ⟨_, heq2⟩ | ⟨_, heq2⟩
     · cases heq2
       exact ⟨by omega, by omega⟩
     · cases heq2
@@ -329,8 +328,8 @@ theorem xSpatial_rest :
   · refine ⟨?_, ?_, ?_, ?_, CryptoHygiene.wrapClauses_of_noWrap ?_⟩
     · intro i h e a d hi n size owner label purpose hc
       rcases hc with ⟨c, dur, ly, _, heq⟩ | ⟨c, dur, ly, _, _, heq⟩ <;>
-        have hcases := xSpatial_cases n _ heq
-      rcases hcases with ⟨rfl, heq2⟩ | ⟨_, heq2⟩ | ⟨_, heq2⟩
+        have hcases := xSpatial_cases n _ heq <;>
+        rcases hcases with ⟨rfl, heq2⟩ | ⟨_, heq2⟩ | ⟨_, heq2⟩
       · simp only [Ev.alloc.injEq, reduceCtorEq, false_and, and_false] at heq2
       · cases heq2
       · cases heq2
