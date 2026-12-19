@@ -192,18 +192,17 @@ theorem pBigInvR_heldTail_env {M : CodeModel} (hM : M.elaborate = elaborateText)
     (hr : OutsideStep (M.decl p_big) h h.confined h.faults h.crashes u.ref r)
     (hge : pBigBase + 143 ≤ (afterOutside (M.code p_big) r u.ctl 0).pc) :
     (r.apply u.ref).held 0 = [] := by
-  revert hge
   rcases outsideStep_pBig_class hf hu.started hu.devPending hr with
-    (⟨c, m, rfl, hc0, -, -⟩ | rfl | ⟨l, rfl⟩)
-  · intro hge
-    subst hc0
+    ⟨c, m, heq, hc0, -, -⟩ | heq | ⟨l, heq⟩
+  · subst hc0
+    rw [heq] at hge ⊢
     simp only [afterOutside] at hge
     exact hheld0 hge
-  · intro hge
+  · rw [heq] at hge
     simp only [afterOutside, Ctl.init] at hge
     rw [pBig_entry hM 0] at hge
     omega
-  · intro hge
+  · rw [heq] at hge
     simp only [afterOutside] at hge
     exact hheld0 hge
 
