@@ -482,7 +482,8 @@ theorem keepsIn_last_iff_keeps {s : State} {pre : List Ev} {dur : Option (Nat ×
       have hkin' : allocAt b (pre ++ [e])[pre.length]? &&
           decide (allocExtent (pre ++ [e])[pre.length]? = some n) &&
           keyFlowsInto (lastKeyAt (pre ++ [e]) b pre.length) (allocKey (pre ++ [e])[pre.length]?) = true := hkin
-      obtain ⟨h12, h3⟩ := Eq.mp (Bool.and_eq_true _ _) hkin'
+      simp only [Bool.and_eq_true] at hkin'
+      obtain ⟨h12, h3⟩ := hkin'
       obtain ⟨h1, h2⟩ := h12
       rw [hallocAt] at h1
       have hb : base = b := decide_eq_true_iff.mp h1
