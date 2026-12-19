@@ -147,14 +147,14 @@ theorem shownUpdate_vis {s : State} {evs pre : List Ev} {τ : Nat} (hvis : VisIn
           rcases hcreation with ⟨g', o', l', k', p', d', y', q', hea⟩ |
             ⟨g', o', l', k', p', d', y', q', cv', hea⟩
           · exact ⟨d, a, c', b, sz', g', o', l', k', p', hx.symm, hb'.1, hb1, hb'.2,
-              Or.inl ⟨d', y', q', (hpre a (by omega)).trans hea⟩, hau,
+              Or.inl ⟨d', y', q', (hpre a (by omega)).symm.trans hea⟩, hau,
               fun a' c'' s'' g'' o'' l'' k'' p'' d'' y'' q'' h1 h2 =>
                 ⟨fun hev' => (hno a' h1 h2 c'' s'' g'' o'' l'' k'' p'' d'' y'' q'').1
                     ((hpre a' (by omega)).trans hev'),
                  fun content' hev' => (hno a' h1 h2 c'' s'' g'' o'' l'' k'' p'' d'' y'' q'').2
                     content' ((hpre a' (by omega)).trans hev')⟩⟩
           · exact ⟨d, a, c', b, sz', g', o', l', k', p', hx.symm, hb'.1, hb1, hb'.2,
-              Or.inr ⟨d', y', q', cv', (hpre a (by omega)).trans hea⟩, hau,
+              Or.inr ⟨d', y', q', cv', (hpre a (by omega)).symm.trans hea⟩, hau,
               fun a' c'' s'' g'' o'' l'' k'' p'' d'' y'' q'' h1 h2 =>
                 ⟨fun hev' => (hno a' h1 h2 c'' s'' g'' o'' l'' k'' p'' d'' y'' q'').1
                     ((hpre a' (by omega)).trans hev'),
@@ -226,13 +226,18 @@ theorem readValue_vis {s : State} {evs pre : List Ev} {domB : Ctx → Nat} {τ :
     exact hword
   | some i =>
     rcases (shownUpdate_vis hvis hpre hlen hv).2 with ⟨h, e, a, d, he, _, _, hval⟩ | ⟨hz, h0⟩ |
-      ⟨l', w, hh, ee, he1, hl'eq, he2, hw2, hl2, hval, hlt, hlast⟩ | hf
+      ⟨l', w, hh, ee, he1, hl'eq, he2, hw2, hl2, hval, hlt, hlast⟩ |
+      ⟨c, base, size, gen, owner, label, kind, purpose, dur, ly, shp, content, hev, h1, h2, hval⟩ |
+      ⟨l, hres, h0⟩ | hf
     · exact Or.inl ⟨h, e, a, d, he, hval⟩
     · exact Or.inr (Or.inl ⟨hz, h0⟩)
     · exact Or.inr (Or.inr (Or.inl ⟨l', w, hh, ee, he1, he2, hw2, hl2.trans hl'eq.symm,
         hval, hlt, fun w' h' e' hw' hwi hev' hw'w hloc =>
           hlast w' h' e' hw' hwi hev' hw'w (hloc.trans hl'eq)⟩))
-    · exact Or.inr (Or.inr (Or.inr ⟨addr, hf⟩))
+    · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨c, base, size, gen, owner, label, kind, purpose, dur, ly, shp,
+        content, addr, hev, h1, h2, hval⟩)))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, hres, h0⟩))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨addr, hf⟩))))
 
 /-- The update a word shows is an update among the events read so far, and A's word holds its value. -/
 theorem shown_update {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → Nat} {τ : Nat}
@@ -246,6 +251,10 @@ theorem shown_update {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → N
         e.kind.writes = true ∧ e.loc = addr ∧ e.value = s.word addr ∧ w < i ∧
         (∀ w' h' e', w < w' → w' < i → evs[w']? = some (.devWrite h' e') →
           e'.kind.writes = true → e'.loc ≠ addr)) ∨
+      (∃ c base size gen owner label kind purpose dur ly shp content,
+        evs[i]? = some (.allocFresh c base size gen owner label kind purpose dur ly shp content) ∧
+        base ≤ addr ∧ addr < base + size ∧ content addr = s.word addr) ∨
+      (∃ l, (Execution.ofList evs domB dR).ResetsAt i l ∧ s.word addr = 0) ∨
       evs[i]? = some (.fault addr (s.word addr))) :=
   shownUpdate_vis E.vis E.hpre E.hlen hv
 
@@ -289,13 +298,18 @@ theorem readsAt_of {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → Nat
       exact h1.2
     have hval : (Execution.ofList evs domB dR).UpdateValue w (s.word addr) := by
       rcases hcase with ⟨h, e, a, d, he, _, _, hval⟩ | ⟨hz, h0⟩ |
-        ⟨l', w, hh, ee, he1, hl'eq, he2, hw2, hl2, hval, hlt, hlast⟩ | hf
+        ⟨l', w, hh, ee, he1, hl'eq, he2, hw2, hl2, hval, hlt, hlast⟩ |
+        ⟨c, base, size, gen, owner, label, kind, purpose, dur, ly, shp, content, hev, h1, h2, hval⟩ |
+        ⟨l, hres, h0⟩ | hf
       · exact Or.inl ⟨h, e, a, d, he, hval⟩
       · exact Or.inr (Or.inl ⟨hz, h0⟩)
       · exact Or.inr (Or.inr (Or.inl ⟨l', w, hh, ee, he1, he2, hw2, hl2.trans hl'eq.symm,
           hval, hlt, fun w' h' e' hw' hwi hev' hw'w hloc =>
             hlast w' h' e' hw' hwi hev' hw'w (hloc.trans hl'eq)⟩))
-      · exact Or.inr (Or.inr (Or.inr ⟨addr, hf⟩))
+      · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨c, base, size, gen, owner, label, kind, purpose, dur, ly, shp,
+          content, addr, hev, h1, h2, hval⟩)))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, hres, h0⟩))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨addr, hf⟩))))
     refine ⟨updates_of_in hpre' hwl hP.1, hval, (by rw [← E.hlen]; exact hwl), fun hb => ?_,
       survives_of_in hpre' E.hb E.hlen.symm hP.2 hkw, fun u hu hwu huτ hsure => ?_⟩
     · have := E.hb _ _ hb
