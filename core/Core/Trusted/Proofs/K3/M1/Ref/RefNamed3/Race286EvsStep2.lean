@@ -12,7 +12,7 @@ open Gabbro.Core.Axiomatic
 /-!
   The store, send and load steps of the two race traces (NV:286) whose access label
   is positive, read step by step in two phases: first the access arms by their
-  own equations, then the remaining computation. Split out of `Race286EvsStep` for size.
+  own equations, then the remaining computation. Split out for size.
 -/
 
 /-- The store of context `0` in trace A reads as the relaxed write of `1` at word `0`. -/
@@ -21,7 +21,7 @@ theorem readStep_storeA13 {M : CodeModel} (hE : M.elaborate = elaborateText)
     AB.readStep s evs (r286raceStoreStep M (r286raceA12 (M := M)) 0) =
       .access ⟨0, 0, false⟩ ⟨0, .write, 0, .rlx, 1, none, 8, 0, 1 <<< 64⟩ none 1 := by
   have hjoin := r286race_joinAt_none hE
-    simp only [AB.readStep, r286raceStoreStep, AB.toHandle, Ctl.atJoin, hjoin, Ctl.addr,
+  simp only [AB.readStep, r286raceStoreStep, AB.toHandle, Ctl.atJoin, hjoin, Ctl.addr,
     wrapLoc, joinLabel, Ctl.ctlLab, r286raceA12, r286raceA11, r286raceA10, r286raceA9,
     r286raceA8, r286raceA7, r286raceA6, r286raceA5, r286raceA4, r286raceA3, r286raceA2,
     r286raceA1, r286raceA0, r286raceSucc, r286raceConstCtl, r286raceLoadCtl,
@@ -85,7 +85,7 @@ theorem readStep_sendA10 {M : CodeModel} (hE : M.elaborate = elaborateText)
     AB.readStep s evs (r286raceSendStep M (r286raceA10 (M := M)) 1) =
       .send 1 ⟨0, 1 <<< 64, 1⟩ 0 false none := by
   have hjoin := r286race_joinAt_none hE
-    simp only [AB.readStep, r286raceSendStep, AB.toMessage, Option.bind_none, Bool.false_and,
+  simp only [AB.readStep, r286raceSendStep, AB.toMessage, Option.bind_none, Bool.false_and,
     Ctl.addr, wrapLoc,
     Ctl.atJoin, hjoin, joinLabel, Ctl.ctlLab, r286raceA10, r286raceA9, r286raceA8,
     r286raceA7, r286raceA6, r286raceA5, r286raceA4, r286raceA3, r286raceA2, r286raceA1,
@@ -134,7 +134,7 @@ theorem readStep_sendA14 {M : CodeModel} (hE : M.elaborate = elaborateText)
     AB.readStep s evs (r286raceSendStep M (r286raceA14 (M := M)) 0) =
       .send 0 ⟨0, 1 <<< 64, 1⟩ 0 false none := by
   have hjoin := r286race_joinAt_none hE
-    simp only [AB.readStep, r286raceSendStep, AB.toMessage, Option.bind_none, Bool.false_and,
+  simp only [AB.readStep, r286raceSendStep, AB.toMessage, Option.bind_none, Bool.false_and,
     Ctl.addr, wrapLoc,
     Ctl.atJoin, hjoin, joinLabel, Ctl.ctlLab, r286raceA14, r286raceA13, r286raceA12,
     r286raceA11, r286raceA10, r286raceA9, r286raceA8, r286raceA7, r286raceA6, r286raceA5,
@@ -183,7 +183,7 @@ theorem readStep_sendB6 {M : CodeModel} (hE : M.elaborate = elaborateText)
     AB.readStep s evs (r286raceSendStep M (r286raceB6 (M := M)) 0) =
       .send 0 ⟨0, 1 <<< 64, 1⟩ 0 false none := by
   have hjoin := r286race_joinAt_none hE
-    simp only [AB.readStep, r286raceSendStep, AB.toMessage, Option.bind_none, Bool.false_and,
+  simp only [AB.readStep, r286raceSendStep, AB.toMessage, Option.bind_none, Bool.false_and,
     Ctl.addr, wrapLoc,
     Ctl.atJoin, hjoin, joinLabel, Ctl.ctlLab, r286raceB6, r286raceB5, r286raceB4,
     r286raceB3, r286raceB2, r286raceB1, r286raceB0, r286raceSucc, r286raceConstCtl,
@@ -236,7 +236,7 @@ theorem readStep_sendB12 {M : CodeModel} (hE : M.elaborate = elaborateText)
     AB.readStep s evs (r286raceSendStep M (r286raceB12 (M := M)) 1) =
       .send 1 ⟨0, 1 <<< 64, 1⟩ 0 false none := by
   have hjoin := r286race_joinAt_none hE
-    simp only [AB.readStep, r286raceSendStep, AB.toMessage, Option.bind_none, Bool.false_and,
+  simp only [AB.readStep, r286raceSendStep, AB.toMessage, Option.bind_none, Bool.false_and,
     Ctl.addr, wrapLoc,
     Ctl.atJoin, hjoin, joinLabel, Ctl.ctlLab, r286raceB12, r286raceB11, r286raceB10,
     r286raceB9, r286raceB8, r286raceB7, r286raceB6, r286raceB5, r286raceB4, r286raceB3,
@@ -349,7 +349,7 @@ theorem readStep_loadA9 {M : CodeModel} (hE : M.elaborate = elaborateText)
       .access ⟨0, 0, false⟩ ⟨1, .read, 0, .rlx, 1, some 20, 8, 0, 0⟩ none 1 := by
   show AB.readStep s (r286raceRunEvsA.take 23) (r286raceLoadStep M (r286raceA9 (M := M)) 1) = _
   have hjoin := r286race_joinAt_none hE
-    simp only [AB.readStep, r286raceLoadStep, AB.toHandle, Option.bind_none, hs, vuA9,
+  simp only [AB.readStep, r286raceLoadStep, AB.toHandle, Option.bind_none, hs, vuA9,
     Ctl.atJoin, hjoin, Ctl.addr, wrapLoc, joinLabel, Ctl.ctlLab, r286raceA9, r286raceA8,
     r286raceA7, r286raceA6, r286raceA5, r286raceA4, r286raceA3, r286raceA2, r286raceA1,
     r286raceA0, r286raceSucc, r286raceConstCtl, r286raceLoadCtl, r286raceSpawnStep,
@@ -405,7 +405,7 @@ theorem readStep_loadA13 {M : CodeModel} (hE : M.elaborate = elaborateText)
       .access ⟨0, 0, false⟩ ⟨0, .read, 0, .rlx, 1, some 32, 8, 0, 0⟩ none 1 := by
   show AB.readStep s (r286raceRunEvsA.take 35) (r286raceLoadStep M (r286raceA13 (M := M)) 0) = _
   have hjoin := r286race_joinAt_none hE
-    simp only [AB.readStep, r286raceLoadStep, AB.toHandle, Option.bind_none, hs, vuA13,
+  simp only [AB.readStep, r286raceLoadStep, AB.toHandle, Option.bind_none, hs, vuA13,
     Ctl.atJoin, hjoin, Ctl.addr, wrapLoc, joinLabel, Ctl.ctlLab, r286raceA13, r286raceA12,
     r286raceA11, r286raceA10, r286raceA9, r286raceA8, r286raceA7, r286raceA6, r286raceA5,
     r286raceA4, r286raceA3, r286raceA2, r286raceA1, r286raceA0, r286raceSucc,
