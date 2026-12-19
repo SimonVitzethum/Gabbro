@@ -195,8 +195,8 @@ theorem agree_holdWithin {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
     have hB := (allSteps_at hR.guar.boundsMet hKl).2.1 l lim c rank hlim
     rw [← after_succ _ run hKl] at hB
     have hA := (hB hheld).2
-    rw [hstab.1, hstab.2, hacq.1, hacq.2, arch_read dom run (K + 1) (by omega) dm0,
-      arch_read dom run i (by omega) dm0] at hA
+    rw [hstab.1, hstab.2, hacq.1, hacq.2, arch_read dom run (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (K + 1) (by omega) dm0,
+      arch_read dom run (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) i (by omega) dm0] at hA
     have hs := sum_le_range g i (K + 1) (by omega) (ks.filter p) (hnd.filter p)
       (fun x hx => ⟨by have := (hks x (List.mem_filter.mp hx).1).2.1; omega,
         by have := (hbound x hx).2; omega⟩)

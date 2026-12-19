@@ -289,7 +289,7 @@ theorem agree_budgetsMet {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
     obtain ⟨e, he, _⟩ := hdom t (List.mem_filter.mp htT).1
     exact (reading_at (he : (readRun (State.empty dom dR) [] run)[t]? = _)).1
   have hA := hR.guar.budgetsMet d b hb j (t + 1) (by omega) (fun m h1 h2 => hP m h1 (by omega))
-  rw [arch_read dom run (t + 1) (by omega) d, arch_read dom run j (by omega) d] at hA
+  rw [arch_read dom run (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (t + 1) (by omega) d, arch_read dom run (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) j (by omega) d] at hA
   have hs := sum_le_range (chargeOf (readX dom dR run) (tickDom dom dR run) d) j (t + 1) (by omega) (is.filter p)
     (hnd.filter p) (fun x hx => ⟨(hbound x hx).1, by have := (hbound x hx).2; omega⟩)
   omega
