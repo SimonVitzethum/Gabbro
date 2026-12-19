@@ -10,11 +10,10 @@ open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
 /-!
-  The acting case of the step classification for the session body over machine A
-  (assignment K3-W5, the `cstep_inout_act` pattern of W2b at base `1`): from an
-  invariant state, an `act` step of context `0` is classified by the five body
-  instructions (ask, take, msgPayload, send, jump), the invariant is preserved,
-  and the emitted steps are allowed. Proved once over `SessFacts`, for both texts.
+  The acting case of the step classification for the session body over machine A: from an
+  invariant state, an `act` step of context `0` is classified by the six body instructions
+  (write, ask, take, msgPayload, send, jump), the invariant is preserved, and the emitted
+  steps are allowed. Proved once over `SessFacts`, for both texts.
 -/
 
 /-- Step classification, acting case, for the session body over machine A. -/
@@ -141,13 +140,8 @@ theorem cstep_sess_act {M : CodeModel} {txt : String}
     · exact htakenLe
     · exact hmsgMem
     · intro hbad
-      rcases hbad with hbad | hbad
-      · change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 8 at hbad
-        rw [haj.1, hpc] at hbad
-        omega
-      · change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 9 at hbad
-        rw [haj.1, hpc] at hbad
-        omega
+      simp only [upd, ↓reduceIte, haj.1, hpc] at hbad
+      rcases hbad with hbad | hbad <;> omega
     · simp only [visibleTo, Instr.readsArrival]
     · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h.dur (.const 0 0)
         (u.uarch (h.timingCell (u.ref.dom 0)))
@@ -189,13 +183,8 @@ theorem cstep_sess_act {M : CodeModel} {txt : String}
         fun m hm => hmsg1Inv m (by rw [← hmsgA 1]; exact hm),
         fun r hr => htakenInv r hr⟩
     · intro hbad
-      rcases hbad with hbad | hbad
-      · change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 4 at hbad
-        rw [haj.1, hpc] at hbad
-        omega
-      · change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 5 at hbad
-        rw [haj.1, hpc] at hbad
-        omega
+      simp only [upd, ↓reduceIte, haj.1, hpc] at hbad
+      rcases hbad with hbad | hbad <;> omega
     · intro _
       refine ⟨?_, ?_⟩
       · show u.ref.askedBy ++ [(0, ((u.ctl 0).atJoin (M.code txt)).reg 0)] = [(0, 0)]
@@ -207,13 +196,8 @@ theorem cstep_sess_act {M : CodeModel} {txt : String}
     · exact htakenLe
     · exact hmsgMem
     · intro hbad
-      rcases hbad with hbad | hbad
-      · change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 8 at hbad
-        rw [haj.1, hpc] at hbad
-        omega
-      · change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 9 at hbad
-        rw [haj.1, hpc] at hbad
-        omega
+      simp only [upd, ↓reduceIte, haj.1, hpc] at hbad
+      rcases hbad with hbad | hbad <;> omega
     · simp only [hregA0, visibleTo, Instr.readsArrival]
     · refine Or.inl ⟨h.dur (.ask 0) (u.uarch (h.timingCell (u.ref.dom 0)))
         (ctlView (u.ctl 0) (.ask 0)), h.timingCell (u.ref.dom 0),
@@ -301,13 +285,8 @@ theorem cstep_sess_act {M : CodeModel} {txt : String}
           rw [updAtOther _ _ hr]
           exact htakenInv r hr⟩
     · intro hbad
-      rcases hbad with hbad | hbad
-      · change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 4 at hbad
-        rw [haj.1, hpc] at hbad
-        omega
-      · change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 5 at hbad
-        rw [haj.1, hpc] at hbad
-        omega
+      simp only [upd, ↓reduceIte, haj.1, hpc] at hbad
+      rcases hbad with hbad | hbad <;> omega
     · intro hle
       have hle2 : 6 ≤ ((u.ctl 0).atJoin (M.code txt)).pc + 1 := hle
       rw [haj.1] at hle2
@@ -320,13 +299,8 @@ theorem cstep_sess_act {M : CodeModel} {txt : String}
         hm
       exact (hnew m hm2).2.2.2
     · intro hbad
-      rcases hbad with hbad | hbad
-      · change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 8 at hbad
-        rw [haj.1, hpc] at hbad
-        omega
-      · change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 9 at hbad
-        rw [haj.1, hpc] at hbad
-        omega
+      simp only [upd, ↓reduceIte, haj.1, hpc] at hbad
+      rcases hbad with hbad | hbad <;> omega
     · simp only [visibleTo, Instr.readsArrival]
     · refine Or.inr (Or.inl ⟨d, cell, w, ?_, hpc⟩)
       simp only [visibleTo, Instr.readsArrival]
@@ -408,13 +382,8 @@ theorem cstep_sess_act {M : CodeModel} {txt : String}
         fun m hm => hmsg1Inv m (by rw [← hmsgA 1]; exact hm),
         fun r hr => htakenInv r hr⟩
     · intro hbad
-      rcases hbad with hbad | hbad
-      · change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 4 at hbad
-        rw [haj.1, hpc] at hbad
-        omega
-      · change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 5 at hbad
-        rw [haj.1, hpc] at hbad
-        omega
+      simp only [upd, ↓reduceIte, haj.1, hpc] at hbad
+      rcases hbad with hbad | hbad <;> omega
     · intro hle
       have hle2 : 6 ≤ ((u.ctl 0).atJoin (M.code txt)).pc + 1 := hle
       rw [haj.1] at hle2
@@ -472,13 +441,8 @@ theorem cstep_sess_act {M : CodeModel} {txt : String}
         fun m hm => hmsg1Inv m (by rw [← hmsgA 1]; exact hm),
         fun r hr => htakenInv r hr⟩
     · intro hbad
-      rcases hbad with hbad | hbad
-      · change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 4 at hbad
-        rw [haj.1, hpc] at hbad
-        omega
-      · change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 5 at hbad
-        rw [haj.1, hpc] at hbad
-        omega
+      simp only [upd, ↓reduceIte, haj.1, hpc] at hbad
+      rcases hbad with hbad | hbad <;> omega
     · intro hle
       have hle2 : 6 ≤ ((u.ctl 0).atJoin (M.code txt)).pc + 1 := hle
       rw [haj.1] at hle2
@@ -521,21 +485,15 @@ theorem cstep_sess_act {M : CodeModel} {txt : String}
       exact hpcOther c hcne
     · exact sessCtlInv_atJoin hctlInvFull (M.code txt)
     · intro hbad
-      rcases hbad with hbad | hbad
-      · change (6 : Nat) = 4 at hbad
-        omega
-      · change (6 : Nat) = 5 at hbad
-        omega
+      simp only [upd, ↓reduceIte] at hbad
+      rcases hbad with hbad | hbad <;> omega
     · intro hle
       exact haftInv (by omega)
     · exact htakenLe
     · exact hmsgMem
     · intro hbad
-      rcases hbad with hbad | hbad
-      · change (6 : Nat) = 8 at hbad
-        omega
-      · change (6 : Nat) = 9 at hbad
-        omega
+      simp only [upd, ↓reduceIte] at hbad
+      rcases hbad with hbad | hbad <;> omega
     · simp only [visibleTo, Instr.readsArrival]
     · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, cell, w, ?_, hpc⟩))))
       simp only [visibleTo, Instr.readsArrival]
