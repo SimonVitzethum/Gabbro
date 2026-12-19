@@ -367,7 +367,7 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
         · intro r'' h
           cases h
           exact Or.inl hseen
-        · exact hstop0
+        · exact rfl
   | stopNow _ _ hstopin _ =>
       rw [hstop0] at hstopin
       exact absurd hstopin List.not_mem_nil
