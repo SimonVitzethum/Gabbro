@@ -450,12 +450,12 @@ theorem freshIn_append {evs : List Ev} {domB : Ctx → Nat} {e : Ev} {l : Loc}
 /-- The last event keeps its contents in the reading exactly when A keeps them. -/
 theorem keepsIn_last_iff_keeps {s : State} {pre : List Ev} {dur : Option (Nat × Nat)}
     (hvis : VisInv s pre) (hdur : s.durRegion = dur)
-    {c base size gen owner label kind purpose d shp : Nat} {exec : Bool}
+    {c base size gen owner label purpose d shp : Nat} {exec : Bool} {kind : Kind}
     {ly : Nat → Option (Nat × Nat)} {e : Ev}
-    (he : e = .alloc c base size gen owner label ((cellKindOf kind).withExec exec) purpose d ly shp ∨
-          ∃ cv, e = .allocFresh c base size gen owner label ((cellKindOf kind).withExec exec) purpose d ly shp cv)
+    (he : e = .alloc c base size gen owner label (toCellKind kind exec) purpose d ly shp ∨
+          ∃ cv, e = .allocFresh c base size gen owner label (toCellKind kind exec) purpose d ly shp cv)
     (hown : owner = s.dom c) :
-    keepsIn dur (pre ++ [e]) pre.length = true ↔ s.keeps c base size label (kindOf kind) exec = true := by
+    keepsIn dur (pre ++ [e]) pre.length = true ↔ s.keeps c base size label kind exec = true := by
   have hevlen : (pre ++ [e])[pre.length]? = some e := by
     rw [List.getElem?_append_right (by simp)]
     simp
@@ -511,17 +511,11 @@ theorem keepsIn_last_iff_keeps {s : State} {pre : List Ev} {dur : Option (Nat ×
       have hcell1 : cell.label = l' ∧ cell.owner = o' ∧ toCellKind cell.kind cell.exec = k' := by
         simp only [cellKey, Prod.mk.injEq] at hkey
         exact hkey
-      have hkindParts : cell.kind = kindOf kind ∧ (kindOf kind = .data → cell.exec = exec) := by
-        have hk2 : toCellKind cell.kind cell.exec = (cellKindOf kind).withExec exec := hcell1.2.2.trans hkind2
+      have hkindParts : cell.kind = kind ∧ (kind = .data → cell.exec = exec) := by
+        have hk2 : toCellKind cell.kind cell.exec = toCellKind kind exec := hcell1.2.2.trans hkind2
         obtain ⟨szc, ownc, genc, labc, kindc, purpc, stc, layc, execc⟩ := cell
-        rcases (show kind = 0 ∨ kind = 1 ∨ 2 ≤ kind by omega) with rfl | rfl | hk2bound
-        · cases kindc <;> cases execc <;> cases exec <;>
-            simp [cellKindOf, toCellKind, CellKind.withExec, kindOf] at hk2 ⊢
-        · cases kindc <;> cases execc <;> cases exec <;>
-            simp [cellKindOf, toCellKind, CellKind.withExec, kindOf] at hk2 ⊢
-        · obtain ⟨k', rfl⟩ : ∃ k', kind = k' + 2 := ⟨kind - 2, by omega⟩
-          cases kindc <;> cases execc <;> cases exec <;>
-            simp [cellKindOf, toCellKind, CellKind.withExec, kindOf] at hk2 ⊢
+        cases kindc <;> cases kind <;> cases execc <;> cases exec <;>
+          simp [toCellKind, CellKind.withExec] at hk2 ⊢
       unfold State.keeps
       rw [hdur, hdur] at *
       rw [hcell, hd]
@@ -536,8 +530,8 @@ theorem keepsIn_last_iff_keeps {s : State} {pre : List Ev} {dur : Option (Nat ×
       | some bn => exact ⟨bn.1, bn.2, rfl⟩
     obtain ⟨b, n, hdb⟩ := hdurS
     have hcell : ∃ cell, s.cells base = some cell ∧
-        Flows cell.label label ∧ cell.owner = s.dom c ∧ cell.kind = kindOf kind ∧
-        (kindOf kind = .data → cell.exec = exec) ∧ base = b ∧ size = n := by
+        Flows cell.label label ∧ cell.owner = s.dom c ∧ cell.kind = kind ∧
+        (kind = .data → cell.exec = exec) ∧ base = b ∧ size = n := by
       unfold State.keeps at hkeeps
       rw [hdb] at hkeeps
       cases hc : s.cells base with
@@ -561,13 +555,12 @@ theorem keepsIn_last_iff_keeps {s : State} {pre : List Ev} {dur : Option (Nat ×
       rw [hcell] at h
       simpa [cellKey] using h.symm
     rw [hlk]
-    have hkind2 : toCellKind cell.kind cell.exec = (cellKindOf kind).withExec exec := by
-      rw [hkind1, toCellKind_kindOf]
-      rcases (show kind = 0 ∨ kind = 1 ∨ 2 ≤ kind by omega) with rfl | rfl | hk2bound
-      · simp [cellKindOf, CellKind.withExec, kindOf, hexec rfl]
-      · simp [cellKindOf, CellKind.withExec, kindOf]
-      · obtain ⟨k', rfl⟩ : ∃ k', kind = k' + 2 := ⟨kind - 2, by omega⟩
-        simp [cellKindOf, CellKind.withExec, kindOf]
+    have hkind2 : toCellKind cell.kind cell.exec = toCellKind kind exec := by
+      rw [hkind1]
+      cases kind with
+      | data => simp [toCellKind, CellKind.withExec, hexec]
+      | key => simp [toCellKind]
+      | nonce => simp [toCellKind]
     simp only [decide_true, Bool.true_and, keyFlowsInto, Prod.mk.injEq,
       decide_eq_true hfl, decide_eq_true (how2.trans hown.symm), hkind2, hn, how2, hown]
 
@@ -1087,12 +1080,11 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
             (readRun (State.empty dom dur) [] run).length =
             some (.alloc c base size (Option.elim (((State.empty dom dur).after run).cells base) (0 : Nat) (fun cell : Cell => cell.gen + 1)) (((State.empty dom dur).after run).dom c) label
               (toCellKind kind exec) purpose dstep layout shp) := hevlen
-        rw [toCellKind_kindOf] at hevlen''
         have hkeepsiff : (Execution.ofList (readRun (State.empty dom dur) [] run ++
               [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run)
                 (.alloc c base size label kind purpose dstep layout exec shp)]) domB dur).KeepsAt
               (readRun (State.empty dom dur) [] run).length ↔
-            ((State.empty dom dur).after run).keeps c base size label (kindOf kind) exec = true := by
+            ((State.empty dom dur).after run).keeps c base size label kind exec = true := by
           rw [keepsAt_iff (R := readRun (State.empty dom dur) [] run ++
               [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run)
                 (.alloc c base size label kind purpose dstep layout exec shp)])
@@ -1106,7 +1098,7 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
               [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run)
                 (.alloc c base size label kind purpose dstep layout exec shp)]) domB dur).Updates
               (readRun (State.empty dom dur) [] run).length l ↔
-            ¬ ((State.empty dom dur).after run).keeps c base size label (kindOf kind) exec = true ∧
+            ¬ ((State.empty dom dur).after run).keeps c base size label kind exec = true ∧
               base ≤ l ∧ l < base + size := by
           unfold Execution.Updates Execution.WritesAt Execution.Zeroes Execution.Faults
           simp only [hevlen'', reduceCtorEq, or_false, false_or, exists_false, Execution.FreshAt, Execution.ResetsAt]
@@ -1125,9 +1117,9 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
             · simp at hfv
           · rintro ⟨hkeep, hb1, hb2⟩
             exact Or.inr (Or.inl (Or.inl ⟨c, base, size, Option.elim (((State.empty dom dur).after run).cells base) (0 : Nat) (fun cell : Cell => cell.gen + 1), ((State.empty dom dur).after run).dom c, label,
-              (cellKindOf kind).withExec exec, purpose, dstep, layout, shp, hevlen'', hb1, hb2,
+              (toCellKind kind exec), purpose, dstep, layout, shp, hevlen'', hb1, hb2,
               fun hk => hkeep (hkeepsiff.mp hk)⟩))
-        by_cases hkeep : ((State.empty dom dur).after run).keeps c base size label (kindOf kind) exec = true
+        by_cases hkeep : ((State.empty dom dur).after run).keeps c base size label kind exec = true
         · simp only [Step.apply, hkeep, List.mem_filter, ih1, hupd, readStep, hevlen'', reduceCtorEq,
             not_true_eq_false, false_and, and_true, true_and, Execution.FreshAt, iff_true]
           constructor
@@ -1138,8 +1130,8 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
               d', ly', shp', content', heq, -, -, -⟩)
             · exact holdF
             · simp [readStep] at heq
-        · have hkf : ((State.empty dom dur).after run).keeps c base size label (kindOf kind) exec = false := by
-            cases hk : ((State.empty dom dur).after run).keeps c base size label (kindOf kind) exec with
+        · have hkf : ((State.empty dom dur).after run).keeps c base size label kind exec = false := by
+            cases hk : ((State.empty dom dur).after run).keeps c base size label kind exec with
             | false => rfl
             | true => exact absurd hk hkeep
           simp only [Step.apply, hkf, List.mem_filter, ih1, hupd, readStep, hevlen'', reduceCtorEq,
@@ -1167,12 +1159,11 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
             (readRun (State.empty dom dur) [] run).length =
             some (.allocFresh c base size (Option.elim (((State.empty dom dur).after run).cells base) (0 : Nat) (fun cell : Cell => cell.gen + 1)) (((State.empty dom dur).after run).dom c) label
               (toCellKind kind exec) purpose dstep layout shp content) := hevlen
-        rw [toCellKind_kindOf] at hevlen'
         have hkeepsiff : (Execution.ofList (readRun (State.empty dom dur) [] run ++
               [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run)
                 (.allocFresh c base size label kind purpose dstep layout exec shp content)]) domB dur).KeepsAt
               (readRun (State.empty dom dur) [] run).length ↔
-            ((State.empty dom dur).after run).keeps c base size label (kindOf kind) exec = true := by
+            ((State.empty dom dur).after run).keeps c base size label kind exec = true := by
           rw [keepsAt_iff (R := readRun (State.empty dom dur) [] run ++
               [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run)
                 (.allocFresh c base size label kind purpose dstep layout exec shp content)])
@@ -1182,7 +1173,7 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
           exact keepsIn_last_iff_keeps hvis hdurS (Or.inr ⟨content, by
             rw [hevlen']
             congr 2⟩) rfl
-        by_cases hkeep : ((State.empty dom dur).after run).keeps c base size label (kindOf kind) exec = true
+        by_cases hkeep : ((State.empty dom dur).after run).keeps c base size label kind exec = true
         · simp only [Step.apply, hkeep, List.mem_filter, ih1, readStep, hevlen', reduceCtorEq,
             Execution.Updates, Execution.WritesAt, Execution.Zeroes, Execution.FreshAt, Execution.ResetsAt,
             Execution.Faults, hkeepsiff]
@@ -1193,8 +1184,8 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
             · exact hold.1
             · obtain ⟨rfl, -, -, -, -, -, -, -, -, -, -⟩ := Eq.symm heq
               exact absurd (hkeepsiff.mp hnk) (by simp [hkeep])
-        · have hkf : ((State.empty dom dur).after run).keeps c base size label (kindOf kind) exec = false := by
-            cases hk : ((State.empty dom dur).after run).keeps c base size label (kindOf kind) exec with
+        · have hkf : ((State.empty dom dur).after run).keeps c base size label kind exec = false := by
+            cases hk : ((State.empty dom dur).after run).keeps c base size label kind exec with
             | false => rfl
             | true => exact absurd hk hkeep
           simp only [Step.apply, hkf, List.mem_filter, List.mem_append, List.mem_range, ih1, readStep, hevlen',
@@ -1203,7 +1194,7 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
           constructor
           · rintro (hold | hold)
             · exact Or.inr ⟨c, base, size, Option.elim (((State.empty dom dur).after run).cells base) (0 : Nat) (fun cell : Cell => cell.gen + 1), ((State.empty dom dur).after run).dom c, label,
-                (cellKindOf kind).withExec exec, purpose, dstep, layout, shp, content, rfl,
+                (toCellKind kind exec), purpose, dstep, layout, shp, content, rfl,
                 hold.1, hold.2, fun hk => by rw [hkf] at hk; cases hk⟩
             · refine Or.inl ⟨hold.1, fun h => (by simp [readStep] at h), ?_, ?_, ?_⟩
               · intro _ hU
@@ -1235,12 +1226,12 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
                 have := hnk
                 simp at this
                 exact this), by simp [hb1, hb2]⟩
-      | access c via ev authBy dur =>
+      | access c via ev authBy dstep =>
         have hevlen' := hevlen
         simp only [readStep] at hevlen'
         have hupd : (Execution.ofList (readRun (State.empty dom dur) [] run ++
               [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run)
-                (.access c via ev authBy dur)]) domB dur).Updates
+                (.access c via ev authBy dstep)]) domB dur).Updates
               (readRun (State.empty dom dur) [] run).length l ↔
             ev.kind.writes = true ∧ ev.loc = l := by
           unfold Execution.Updates Execution.WritesAt Execution.Zeroes Execution.Faults
@@ -1273,12 +1264,12 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
               exact (Or.inl ⟨toHandle via, _, _, _, hevlen', hw, hloc.symm⟩ :
                 (Execution.ofList (readRun (State.empty dom dur) [] run ++
                   [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run)
-                    (.access c via ev authBy dur)]) domB dur).Updates
+                    (.access c via ev authBy dstep)]) domB dur).Updates
                   (readRun (State.empty dom dur) [] run).length l) |>.elim (fun _ => by
                 have hU := Or.inl (Or.inl ⟨toHandle via, _, _, _, hevlen', hw, hloc.symm⟩ :
                   (Execution.ofList (readRun (State.empty dom dur) [] run ++
                     [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run)
-                      (.access c via ev authBy dur)]) domB dur).Updates
+                      (.access c via ev authBy dstep)]) domB dur).Updates
                     (readRun (State.empty dom dur) [] run).length l)
                 exact absurd hloc (by simp [hloc] at hU ⊢; exact hU))
             · simp [readStep] at heq
