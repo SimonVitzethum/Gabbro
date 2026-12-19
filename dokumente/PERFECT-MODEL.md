@@ -1197,8 +1197,8 @@ model reports at the granularity the language offers:
    release memory outside items 1–3, the release of a region (`Ref.Step.free`) and the quarantine of §2.2.
 5. **Typed memory.** A `Ref` cell carries the layout its allocation was made for, and an access carries the type
    and width it reads or writes at its offset; `memorySafeAt` requires them to match the layout of the live
-   generation. The layout is well formed (`LayoutOk`): by the start convention it is defined only where a
-   slot begins — an interior word of a multi-word slot, padding and an untyped field are holes with no
+   generation. The layout is well formed (`LayoutOk`): the elaborated layouts define it only at slot starts
+   — an interior word of a multi-word slot, padding and an untyped field are holes with no
    entry — every slot has positive width and a slot inside the cell ends inside it. Reading a variant's payload under another case, a slot under a foreign type, or one location with
    accesses of different widths is a `MemorySafe` violation; a checked decoding (a `format` view, L3) is the only way
    to read bytes as a type, and it is an access of that type.
@@ -1324,7 +1324,8 @@ nothing and projects nothing.
    proposition about the program's runs.
 6. **The only premises are hardware and OS.** `rows` (the selected hardware rows) is the only premise of
    every guarantee; fairness of hardware and host is added only for progress, as a property of the run
-   (`FairRun`: a context enabled at infinitely many steps acts at infinitely many steps); durations are the
+   (`FairRun`: a context enabled at infinitely many steps acts at infinitely many steps, and, where
+   device DMA is not coherent, a device write that stays queued is drained later); durations are the
     hardware's. Fair runs exist from every state (`fairRun_exists`), so the progress leg is never vacuous.
     The selection itself is fixed: every program selects row 7 (`reliableCompute`), so no register of a
     computer faults, and a program that declares no fault envelope also selects row 3 (`reliable`); a
