@@ -27,9 +27,9 @@ theorem outside_not_ended {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : 
   cases he : ((State.empty dom dR).after (run.take n)).ended c with
   | false => rfl
   | true =>
-    obtain ⟨k, hk, hrk, _⟩ := ended_origin dom run c n hn he
+    obtain ⟨k, _shp, hk, hrk, -⟩ := ended_origin dom run c n hn he
     have hkl : k < run.length := by omega
-    rcases hrk with hrk | ⟨c₀, hrk⟩
+    rcases hrk with hrk | ⟨c₀, _shp2, hrk⟩
     · have ho := allSteps_at hR.origin hkl
       rw [List.getElem?_eq_getElem hkl] at hrk
       rw [Option.some.inj hrk] at ho
@@ -189,11 +189,11 @@ theorem revoked_kept (s₀ : State) (run : Run) :
   induction n with
   | zero => intro _ r c cap hr; omega
   | succ n ih =>
-    intro hn r c cap hr hrr
+    intro hn r c cap shp hr hrr
     have hnl : n < run.length := by omega
     rw [after_succ _ run hnl]
     rcases Nat.lt_or_ge r n with h | h
-    · exact revoked_apply _ run[n] (ih (by omega) r c cap h hrr)
+    · exact revoked_apply _ run[n] (ih (by omega) r c cap shp h hrr)
     · have hrn : r = n := by omega
       subst hrn
       rw [List.getElem?_eq_getElem hnl] at hrr
@@ -361,7 +361,7 @@ revocation at its index (whose cell it names), and no flush of its window came s
 theorem devCache_mem_revoke {dom : Ctx → Domain} {run : Run} :
     ∀ n, n ≤ run.length → ∀ (l : Loc) (g sz : Nat),
       (l, g, sz) ∈ ((State.empty dom dR).after (run.take n)).devCache →
-      ∃ (r : Nat) (hrlen : r < run.length) (c' : Ctx) (via' : Cap) (cell : Cell) shp, r < n ∧ run[r] = .revoke c' via' shp ∧ via'.loc = l ∧
+      ∃ (r : Nat) (hrlen : r < run.length) (c' : Ctx) (via' : Cap) (cell : Cell) (shp : Nat), r < n ∧ run[r] = .revoke c' via' shp ∧ via'.loc = l ∧
         via'.gen = g ∧
         (((State.empty dom dR).after (run.take r)).cells l) = some cell ∧ cell.gen = g ∧
         cell.size = sz ∧
