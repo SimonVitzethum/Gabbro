@@ -289,12 +289,14 @@ def CodeModel.NonVacuousRest (M : CodeModel) : Prop :=
       some (LineForm.atom (.alloc k size label kind purpose exec))) ∧
   (∃ p, ¬ M.accepts p ∧ ¬ WellFormedText p ∧
     ∃ c l, (c, l) ∈ entriesOfText p ∧ addrOfText p l = (placed p).length) ∧
-  (∃ p, ¬ M.accepts p ∧
+  (∃ p, ¬ M.accepts p ∧ ¬ WellFormedText p ∧
     ∃ pc k size label kind purpose layout exec, (M.code p).instr pc =
-      some (.alloc k size label kind purpose layout exec)) ∧
-  (∃ p, ¬ M.accepts p ∧ (∃ c, deviceCtx p c = true) ∧
+      some (.alloc k size label kind purpose layout exec) ∧
+      ∃ i kk ss, (lineForms p)[i]? = some (LineForm.atom (.alloc kk ss label kind purpose exec))) ∧
+  (∃ p, ¬ M.accepts p ∧ ¬ WellFormedText p ∧ (∃ c, deviceCtx p c = true) ∧
     ∃ pc k size label kind purpose layout exec, (M.code p).instr pc =
-      some (.alloc k size label kind purpose layout exec))
+      some (.alloc k size label kind purpose layout exec) ∧
+      ∃ i kk ss, (lineForms p)[i]? = some (LineForm.atom (.alloc kk ss label kind purpose exec)))
 
 
 end Gabbro.Core.Goal

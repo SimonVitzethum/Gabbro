@@ -116,7 +116,7 @@ def ARunsAreBExecutionsAussage : Prop :=
     (es : List (Option CEv)) (u : CSys),
     ReachesBy (CStep code decl hw) (codeInit code dom dur) es u →
     RunGuarantees decl (State.empty dom dur) (emitted CEv.emit es) hw →
-    ExecutionOf code hw decl.outside decl.device dom
+    ExecutionOf code hw decl.outside decl.device decl.clearance dom
       (Execution.ofList (readRun (State.empty dom dur) [] (emitted CEv.emit es)) dom dur)
 
 end Gabbro.Core.AB
