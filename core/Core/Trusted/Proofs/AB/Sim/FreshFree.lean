@@ -880,11 +880,11 @@ theorem pending_append {pre : List Ev} {e : Ev} {l : Nat} :
           have := h3 d
           rwa [hpt k hk2] at this
       · intro h
-        exact (hclear pre.length hlt (by omega)).1 (by rw [hevlen]; exact congrArg some h.symm)
+        exact (hclear pre.length hlt (by omega)).1 (by rw [hevlen]; exact congrArg some h)
       · intro h
-        exact (hclear pre.length hlt (by omega)).2.1 (by rw [hevlen]; exact congrArg some h.symm)
+        exact (hclear pre.length hlt (by omega)).2.1 (by rw [hevlen]; exact congrArg some h)
       · intro d h
-        exact (hclear pre.length hlt (by omega)).2.2 d (by rw [hevlen]; exact congrArg some h.symm)
+        exact (hclear pre.length hlt (by omega)).2.2 d (by rw [hevlen]; exact congrArg some h)
     · right
       rw [hevlen] at hev
       exact ⟨hh, ee, Option.some.inj hev, hw2, hl⟩
@@ -896,11 +896,11 @@ theorem pending_append {pre : List Ev} {e : Ev} {l : Nat} :
         rcases Nat.lt_succ_iff_lt_or_eq.mp hk2 with hlt | rfl
         · obtain ⟨h1, h2, h3⟩ := hclear k hk1 hlt
           refine ⟨?_, ?_, ?_⟩
-          · rwa [hpt k hlt] at h1
-          · rwa [hpt k hlt] at h2
+          · rwa [← hpt k hlt] at h1
+          · rwa [← hpt k hlt] at h2
           · intro d
             have := h3 d
-            rwa [hpt k hlt] at this
+            rwa [← hpt k hlt] at this
         · refine ⟨?_, ?_, ?_⟩
           · rw [hevlen]
             exact fun h => hne1 (Option.some.inj h)
@@ -929,15 +929,22 @@ theorem resetsAt_append {pre : List Ev} {domB : Ctx → Nat} {dur : Option (Nat 
   · rintro ⟨d', a, c, base, size, gen, owner, label, kind, purpose, hevU, hcd, hb1, hb2, hcr, hau, hno⟩
     have hd' : d' = d := by
       rw [hevlen] at hevU
-      exact (Option.some.inj hevU).symm
+      exact (Ev.resetDev.injEq.mp (Option.some.inj hevU)).symm
     subst hd'
     apply List.any_eq_true.mpr
     refine ⟨base, List.mem_range.mpr (by omega), ?_⟩
     have hlast : lastCreationAt pre base pre.length = some (c, size) := by
       apply lastCreationAt_stable hau
       · unfold lastCreationAt
-        rcases hcr with ⟨du, ly, shp, hea⟩ | ⟨du, ly, shp, cv, hea⟩ <;>
-          rw [← hpt a hau] at hea <;> simp [hea]
+        rcases hcr with ⟨du, ly, shp, hea⟩ | ⟨du, ly, shp, cv, hea⟩
+        · have hea' : pre[a]? = some (.alloc c base size gen owner label kind purpose du ly shp) := by
+            rw [← hpt a hau]
+            exact hea
+          simp [hea']
+        · have hea' : pre[a]? = some (.allocFresh c base size gen owner label kind purpose du ly shp cv) := by
+            rw [← hpt a hau]
+            exact hea
+          simp [hea']
       · intro i hi1 hi2 c' sz' g' o' l' k' p' d' y' q'
         obtain ⟨h5, h6⟩ := hno i c' sz' g' o' l' k' p' d' y' q' hi1 hi2
         refine ⟨fun hev' => h5 ?_, fun content' hev' => h6 content' ?_⟩ <;>
@@ -957,28 +964,34 @@ theorem resetsAt_append {pre : List Ev} {domB : Ctx → Nat} {dur : Option (Nat 
       cases hb
     | some p =>
       obtain ⟨c, size⟩ := p
+      rw [hl] at hb
       have hb' : (decide (c = d) && decide (l < b + size)) = true := hb
       simp only [Bool.and_eq_true, decide_eq_true_eq] at hb'
       obtain ⟨a, hau, -, hcr, hno⟩ := lastCreationAt_spec hl
-      refine ⟨d, a, c, b, size, ?_, hb'.1, hb1, hb'.2, ?_, hau, ?_⟩
-      · exact hevlen
-      · rcases hcr with ⟨g', o', l', k', p', d', y', q', hea⟩ | ⟨g', o', l', k', p', d', y', q', cv', hea⟩
-        · exact Or.inl ⟨g', o', l', k', p', d', y', q', by
+      rcases hcr with ⟨g', o', l', k', p', du, ly, shp, hea⟩ | ⟨g', o', l', k', p', cv', hea⟩
+      · refine ⟨d, a, c, b, size, g', o', l', k', p', hevlen, hb'.1, hb1, hb'.2,
+          Or.inl ⟨du, ly, shp, by
             show (pre ++ [.resetDev d])[a]? =
-              some (.alloc c b size g' o' l' k' p' d' y' q')
+              some (.alloc c b size g' o' l' k' p' du ly shp)
             rw [hpt a hau]
-            exact hea⟩
-        · exact Or.inr ⟨g', o', l', k', p', d', y', q', cv', by
-            show (pre ++ [.resetDev d])[a]? =
-              some (.allocFresh c b size g' o' l' k' p' d' y' q' cv')
-            rw [hpt a hau]
-            exact hea⟩
-      · intro a' c'' s'' g'' o'' l'' k'' p'' d'' y'' q'' h1 h2
+            exact hea⟩, hau, ?_⟩
+        intro a' c'' s'' g'' o'' l'' k'' p'' d'' y'' q'' h1 h2
         obtain ⟨h5, h6⟩ := hno a' c'' s'' g'' o'' l'' k'' p'' d'' y'' q'' h1 h2
         refine ⟨fun hev' => h5 ?_, fun content' hev' => h6 content' ?_⟩ <;>
           · show pre[a']? = _
             rw [← hpt a' (by omega)] at hev'
             exact hev'
-
+      · refine ⟨d, a, c, b, size, g', o', l', k', p', hevlen, hb'.1, hb1, hb'.2,
+          Or.inr ⟨du, ly, shp, cv', by
+            show (pre ++ [.resetDev d])[a]? =
+              some (.allocFresh c b size g' o' l' k' p' du ly shp cv')
+            rw [hpt a hau]
+            exact hea⟩, hau, ?_⟩
+        intro a' c'' s'' g'' o'' l'' k'' p'' d'' y'' q'' h1 h2
+        obtain ⟨h5, h6⟩ := hno a' c'' s'' g'' o'' l'' k'' p'' d'' y'' q'' h1 h2
+        refine ⟨fun hev' => h5 ?_, fun content' hev' => h6 content' ?_⟩ <;>
+          · show pre[a']? = _
+            rw [← hpt a' (by omega)] at hev'
+            exact hev'
 
 end Gabbro.Core.AB
