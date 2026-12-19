@@ -125,6 +125,98 @@ theorem crashBetween_readX {dom : Ctx → Domain} {run : Run} {k j : Nat}
       isSome_of_lt (by rw [readRun_length]; simp only [List.length_nil]; omega)
     exact crash_between_of (by omega) hks hjs ⟨m, h1, h2, hm⟩
 
+/-- The ask count at `j + 1` is the count at `j` (with crashes read at `j + 1`) plus the contribution
+    of event `j`, when crash-betweenness is the same at `j` and at `j + 1`. -/
+theorem askCount_succ_eq {x : Execution} {j : Nat}
+    (hCB : ∀ k, x.CrashBetween k (j + 1) ↔ x.CrashBetween k j) (c q : Nat) :
+    x.askCount (j + 1) c q = x.askCount j c q +
+      (if (match x.event j with
+           | some (.ask c' q') => (c' == c && q' == q) && !(decide (x.CrashBetween j (j + 1)))
+           | _ => false) then 1 else 0) := by
+  unfold Execution.askCount
+  rw [List.range_succ, List.countP_append, List.countP_singleton]
+  congr 1
+  first
+    | (apply List.countP_congr; intro k _)
+    | funext k
+  cases hek : x.event k with
+  | none => rfl
+  | some e =>
+    cases e with
+    | ask c'' q'' =>
+      by_cases h1 : x.CrashBetween k j
+      · have h2 := (hCB k).mpr h1
+        simp only [hek, decide_eq_true h1, decide_eq_true h2]
+      · have h2 : ¬ x.CrashBetween k (j + 1) := fun h => h1 ((hCB k).mp h)
+        simp only [hek, decide_eq_false h1, decide_eq_false h2]
+    | _ => rfl
+
+/-- The receipt count at `j + 1` is the count at `j` plus the contribution of event `j`, when
+    crash-betweenness is the same at `j` and at `j + 1`. -/
+theorem recvCount_succ_eq {x : Execution} {j : Nat}
+    (hCB : ∀ k, x.CrashBetween k (j + 1) ↔ x.CrashBetween k j) (c q : Nat) :
+    x.recvCount (j + 1) c q = x.recvCount j c q +
+      (if (match x.event j with
+           | some (.recv c' m) => (c' == c && m.qid == q) && !(decide (x.CrashBetween j (j + 1)))
+           | _ => false) then 1 else 0) := by
+  unfold Execution.recvCount
+  rw [List.range_succ, List.countP_append, List.countP_singleton]
+  congr 1
+  first
+    | (apply List.countP_congr; intro k _)
+    | funext k
+  cases hek : x.event k with
+  | none => rfl
+  | some e =>
+    cases e with
+    | recv c'' m =>
+      by_cases h1 : x.CrashBetween k j
+      · have h2 := (hCB k).mpr h1
+        simp only [hek, decide_eq_true h1, decide_eq_true h2]
+      · have h2 : ¬ x.CrashBetween k (j + 1) := fun h => h1 ((hCB k).mp h)
+        simp only [hek, decide_eq_false h1, decide_eq_false h2]
+    | _ => rfl
+
+/-- With a crash at `j`, every earlier ask has a crash between it and `j + 1`: the count is zero. -/
+theorem askCount_succ_of_crash {x : Execution} {j : Nat} (hj : x.event j = some .crash)
+    (hCB : ∀ k, k < j → x.CrashBetween k (j + 1)) (c q : Nat) :
+    x.askCount (j + 1) c q = 0 := by
+  unfold Execution.askCount
+  rw [List.countP_eq_zero]
+  intro k hk htrue
+  have hklt : k < j + 1 := List.mem_range.mp hk
+  by_cases hkj : k = j
+  · subst hkj
+    simp only [hj, reduceCtorEq] at htrue
+  · have hCBk : x.CrashBetween k (j + 1) := hCB k (by omega)
+    cases hek : x.event k with
+    | none => simp only [hek, reduceCtorEq] at htrue
+    | some e =>
+      cases e with
+      | ask c' q' => simp only [hek, decide_eq_true hCBk, Bool.not_true, Bool.and_false,
+          reduceCtorEq] at htrue
+      | _ => simp only [hek, reduceCtorEq] at htrue
+
+/-- With a crash at `j`, every earlier receipt has a crash between it and `j + 1`: the count is zero. -/
+theorem recvCount_succ_of_crash {x : Execution} {j : Nat} (hj : x.event j = some .crash)
+    (hCB : ∀ k, k < j → x.CrashBetween k (j + 1)) (c q : Nat) :
+    x.recvCount (j + 1) c q = 0 := by
+  unfold Execution.recvCount
+  rw [List.countP_eq_zero]
+  intro k hk htrue
+  have hklt : k < j + 1 := List.mem_range.mp hk
+  by_cases hkj : k = j
+  · subst hkj
+    simp only [hj, reduceCtorEq] at htrue
+  · have hCBk : x.CrashBetween k (j + 1) := hCB k (by omega)
+    cases hek : x.event k with
+    | none => simp only [hek, reduceCtorEq] at htrue
+    | some e =>
+      cases e with
+      | recv c' m => simp only [hek, decide_eq_true hCBk, Bool.not_true, Bool.and_false,
+          reduceCtorEq] at htrue
+      | _ => simp only [hek, reduceCtorEq] at htrue
+
 /-- The counts B makes at an event of the reading (asks and receipts of one context and question in
     this start) are the counts A keeps (`askedBy`, `received`). -/
 theorem counts_agree {dom : Ctx → Domain} {run : Run} (c : Ctx) (q : Nat) :
@@ -167,43 +259,19 @@ theorem counts_agree {dom : Ctx → Domain} {run : Run} (c : Ctx) (q : Nat) :
         reading_at_step (s₀ := State.empty dom dR) (run := run) (k := j) (r := Step.crash)
           (by rw [hstepEq, hcrash])
       constructor
-      · have hB : (readX dom dR run).askCount (j + 1) c q = 0 := by
-          unfold Execution.askCount
-          rw [List.countP_eq_zero]
-          intro k hk htrue
-          have hklt : k < j + 1 := List.mem_range.mp hk
-          by_cases hkj : k = j
-          · subst hkj
-            simp only [hevj, reduceCtorEq] at htrue
-          · have hCBk : (readX dom dR run).CrashBetween k (j + 1) :=
-              (crashBetween_readX (by omega) hj).mpr ⟨j, by omega, by omega, by rw [hstepEq, hcrash]⟩
-            cases hek : (readX dom dR run).event k with
-            | none => simp only [hek, reduceCtorEq] at htrue
-            | some e =>
-              cases e with
-              | ask c' q' => simp only [hek, decide_eq_true hCBk, Bool.not_true, Bool.and_false,
-                  reduceCtorEq] at htrue
+      · have hB : (readX dom dR run).askCount (j + 1) c q = 0 :=
+          askCount_succ_of_crash hevj
+            (fun k hk => (crashBetween_readX (by omega) hj).mpr
+              ⟨j, by omega, by omega, by rw [hstepEq, hcrash]⟩) c q
               | _ => simp only [hek, reduceCtorEq] at htrue
         have hA0 : (((State.empty dom dR).after (run.take (j + 1))).askedBy).count (c, q) = 0 := by
           rw [after_succ _ run hj', hcrash]
           rfl
         rw [hB, hA0]
-      · have hB : (readX dom dR run).recvCount (j + 1) c q = 0 := by
-          unfold Execution.recvCount
-          rw [List.countP_eq_zero]
-          intro k hk htrue
-          have hklt : k < j + 1 := List.mem_range.mp hk
-          by_cases hkj : k = j
-          · subst hkj
-            simp only [hevj, reduceCtorEq] at htrue
-          · have hCBk : (readX dom dR run).CrashBetween k (j + 1) :=
-              (crashBetween_readX (by omega) hj).mpr ⟨j, by omega, by omega, by rw [hstepEq, hcrash]⟩
-            cases hek : (readX dom dR run).event k with
-            | none => simp only [hek, reduceCtorEq] at htrue
-            | some e =>
-              cases e with
-              | recv c' m => simp only [hek, decide_eq_true hCBk, Bool.not_true, Bool.and_false,
-                  reduceCtorEq] at htrue
+      · have hB : (readX dom dR run).recvCount (j + 1) c q = 0 :=
+          recvCount_succ_of_crash hevj
+            (fun k hk => (crashBetween_readX (by omega) hj).mpr
+              ⟨j, by omega, by omega, by rw [hstepEq, hcrash]⟩) c q
               | _ => simp only [hek, reduceCtorEq] at htrue
         have hA0 : (((State.empty dom dR).after (run.take (j + 1))).received).countP
             (fun p => p.1 == c && p.2.qid == q) = 0 := by
@@ -242,25 +310,8 @@ theorem counts_agree {dom : Ctx → Domain} {run : Run} (c : Ctx) (q : Nat) :
         constructor
         · have hstepA : (readX dom dR run).askCount (j + 1) c q =
               (readX dom dR run).askCount j c q + (if c' == c && q' == q then 1 else 0) := by
-            unfold Execution.askCount
-            rw [List.range_succ, List.countP_append, List.countP_singleton]
+            rw [askCount_succ_eq hCBiffAll]
             simp only [hevj, decide_eq_false hncj, Bool.not_false, Bool.and_true]
-            congr 1
-            first
-              | (apply List.countP_congr; intro k _)
-              | funext k
-            cases hek : (readX dom dR run).event k with
-            | none => rfl
-            | some e =>
-              cases e with
-              | ask c'' q'' =>
-                by_cases h1 : (readX dom dR run).CrashBetween k j
-                · have h2 := (hCBiffAll k).mpr h1
-                  simp only [hek, decide_eq_true h1, decide_eq_true h2]
-                · have h2 : ¬ (readX dom dR run).CrashBetween k (j + 1) :=
-                    fun h => h1 ((hCBiffAll k).mp h)
-                  simp only [hek, decide_eq_false h1, decide_eq_false h2]
-              | _ => rfl
           have hstepA' : (((State.empty dom dR).after (run.take (j + 1))).askedBy).count (c, q) =
               (((State.empty dom dR).after (run.take j)).askedBy).count (c, q) +
                 (if c' == c && q' == q then 1 else 0) := by
@@ -269,150 +320,8 @@ theorem counts_agree {dom : Ctx → Domain} {run : Run} (c : Ctx) (q : Nat) :
           rw [hstepA, ihA, hstepA']
         · have hstepR : (readX dom dR run).recvCount (j + 1) c q =
               (readX dom dR run).recvCount j c q := by
-            unfold Execution.recvCount
-            rw [List.range_succ, List.countP_append, List.countP_singleton]
-            simp only [hevj, reduceCtorEq, Bool.false_eq_true, if_false, Nat.add_zero]
-            congr 1
-            first
-              | (apply List.countP_congr; intro k _)
-              | funext k
-            cases hek : (readX dom dR run).event k with
-            | none => rfl
-            | some e =>
-              cases e with
-              | recv c'' m =>
-                by_cases h1 : (readX dom dR run).CrashBetween k j
-                · have h2 := (hCBiffAll k).mpr h1
-                  simp only [hek, decide_eq_true h1, decide_eq_true h2]
-                · have h2 : ¬ (readX dom dR run).CrashBetween k (j + 1) :=
-                    fun h => h1 ((hCBiffAll k).mp h)
-                  simp only [hek, decide_eq_false h1, decide_eq_false h2]
-              | _ => rfl
-          have hstepR' : (((State.empty dom dR).after (run.take (j + 1))).received).countP
-                (fun p => p.1 == c && p.2.qid == q) =
-              (((State.empty dom dR).after (run.take j)).received).countP
-                (fun p => p.1 == c && p.2.qid == q) := by
-            rw [after_succ _ run hj', hst, received_countP_apply (by intro h; cases h) c q]
-            simp only [recvPred, Bool.false_eq_true, if_false, Nat.add_zero]
-          rw [hstepR, ihR, hstepR']
-      | recv c' m =>
-        have hevj : (readX dom dR run).event j = some (.recv c' (toMessage m)) :=
-          reading_at_step (s₀ := State.empty dom dR) (run := run) (k := j) (r := Step.recv c' m)
-            (by rw [hstepEq, hst])
-        have hncj : ¬ (readX dom dR run).CrashBetween j (j + 1) := by
-          rw [crashBetween_readX hj' hj]
-          rintro ⟨m, hm1, hm2, _⟩
-          omega
-        constructor
-        · have hstepA : (readX dom dR run).askCount (j + 1) c q =
-              (readX dom dR run).askCount j c q := by
-            unfold Execution.askCount
-            rw [List.range_succ, List.countP_append, List.countP_singleton]
-            simp only [hevj, reduceCtorEq, Bool.false_eq_true, if_false, Nat.add_zero]
-            congr 1
-            first
-              | (apply List.countP_congr; intro k _)
-              | funext k
-            cases hek : (readX dom dR run).event k with
-            | none => rfl
-            | some e =>
-              cases e with
-              | ask c'' q'' =>
-                by_cases h1 : (readX dom dR run).CrashBetween k j
-                · have h2 := (hCBiffAll k).mpr h1
-                  simp only [hek, decide_eq_true h1, decide_eq_true h2]
-                · have h2 : ¬ (readX dom dR run).CrashBetween k (j + 1) :=
-                    fun h => h1 ((hCBiffAll k).mp h)
-                  simp only [hek, decide_eq_false h1, decide_eq_false h2]
-              | _ => rfl
-          have hstepA' : (((State.empty dom dR).after (run.take (j + 1))).askedBy).count (c, q) =
-              (((State.empty dom dR).after (run.take j)).askedBy).count (c, q) := by
-            rw [after_succ _ run hj', hst, askedBy_count_apply (by intro h; cases h) c q]
-            simp only [askPred, Bool.false_eq_true, if_false, Nat.add_zero]
-          rw [hstepA, ihA, hstepA']
-        · have hstepR : (readX dom dR run).recvCount (j + 1) c q =
-              (readX dom dR run).recvCount j c q + (if c' == c && m.qid == q then 1 else 0) := by
-            unfold Execution.recvCount
-            rw [List.range_succ, List.countP_append, List.countP_singleton]
-            simp only [hevj, decide_eq_false hncj, Bool.not_false, Bool.and_true]
-            congr 1
-            first
-              | (apply List.countP_congr; intro k _)
-              | funext k
-            cases hek : (readX dom dR run).event k with
-            | none => rfl
-            | some e =>
-              cases e with
-              | recv c'' m =>
-                by_cases h1 : (readX dom dR run).CrashBetween k j
-                · have h2 := (hCBiffAll k).mpr h1
-                  simp only [hek, decide_eq_true h1, decide_eq_true h2]
-                · have h2 : ¬ (readX dom dR run).CrashBetween k (j + 1) :=
-                    fun h => h1 ((hCBiffAll k).mp h)
-                  simp only [hek, decide_eq_false h1, decide_eq_false h2]
-              | _ => rfl
-          have hstepR' : (((State.empty dom dR).after (run.take (j + 1))).received).countP
-                (fun p => p.1 == c && p.2.qid == q) =
-              (((State.empty dom dR).after (run.take j)).received).countP
-                (fun p => p.1 == c && p.2.qid == q) +
-                (if c' == c && m.qid == q then 1 else 0) := by
-            rw [after_succ _ run hj', hst, received_countP_apply (by intro h; cases h) c q]
-            rfl
-          rw [hstepR, ihR, hstepR']
-      | _ =>
-        have hevj : (readX dom dR run).event j =
-            some (readStep ((State.empty dom dR).after (run.take j))
-              (readRun (State.empty dom dR) [] (run.take j)) run[j]) :=
-          reading_at_step (s₀ := State.empty dom dR) (run := run) (k := j) hstepEq
-        constructor
-        · have hstepA : (readX dom dR run).askCount (j + 1) c q =
-              (readX dom dR run).askCount j c q := by
-            unfold Execution.askCount
-            rw [List.range_succ, List.countP_append, List.countP_singleton]
+            rw [recvCount_succ_eq hCBiffAll]
             simp only [hevj, hst, readStep, reduceCtorEq, Bool.false_eq_true, if_false, Nat.add_zero]
-            congr 1
-            first
-              | (apply List.countP_congr; intro k _)
-              | funext k
-            cases hek : (readX dom dR run).event k with
-            | none => rfl
-            | some e =>
-              cases e with
-              | ask c'' q'' =>
-                by_cases h1 : (readX dom dR run).CrashBetween k j
-                · have h2 := (hCBiffAll k).mpr h1
-                  simp only [hek, decide_eq_true h1, decide_eq_true h2]
-                · have h2 : ¬ (readX dom dR run).CrashBetween k (j + 1) :=
-                    fun h => h1 ((hCBiffAll k).mp h)
-                  simp only [hek, decide_eq_false h1, decide_eq_false h2]
-              | _ => rfl
-          have hstepA' : (((State.empty dom dR).after (run.take (j + 1))).askedBy).count (c, q) =
-              (((State.empty dom dR).after (run.take j)).askedBy).count (c, q) := by
-            rw [after_succ _ run hj', askedBy_count_apply
-              (fun h => by rw [hst] at h; cases h) c q]
-            simp only [hst, askPred, Bool.false_eq_true, if_false, Nat.add_zero]
-          rw [hstepA, ihA, hstepA']
-        · have hstepR : (readX dom dR run).recvCount (j + 1) c q =
-              (readX dom dR run).recvCount j c q := by
-            unfold Execution.recvCount
-            rw [List.range_succ, List.countP_append, List.countP_singleton]
-            simp only [hevj, hst, readStep, reduceCtorEq, Bool.false_eq_true, if_false, Nat.add_zero]
-            congr 1
-            first
-              | (apply List.countP_congr; intro k _)
-              | funext k
-            cases hek : (readX dom dR run).event k with
-            | none => rfl
-            | some e =>
-              cases e with
-              | recv c'' m =>
-                by_cases h1 : (readX dom dR run).CrashBetween k j
-                · have h2 := (hCBiffAll k).mpr h1
-                  simp only [hek, decide_eq_true h1, decide_eq_true h2]
-                · have h2 : ¬ (readX dom dR run).CrashBetween k (j + 1) :=
-                    fun h => h1 ((hCBiffAll k).mp h)
-                  simp only [hek, decide_eq_false h1, decide_eq_false h2]
-              | _ => rfl
           have hstepR' : (((State.empty dom dR).after (run.take (j + 1))).received).countP
                 (fun p => p.1 == c && p.2.qid == q) =
               (((State.empty dom dR).after (run.take j)).received).countP
