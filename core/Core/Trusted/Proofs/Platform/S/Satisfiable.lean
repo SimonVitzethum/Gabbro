@@ -342,7 +342,7 @@ theorem exec_erfuellbar : ∃ s e s', SStep (fun _ => some (.cmp .rax .rax)) gen
       (.exec 0 0) s' := ⟨_, @SStep.exec (fun _ => some (.cmp .rax .rax)) genericOs shwZero (SState.start genericOs) 0 (Thread.start genericOs.startRegs genericOs.startFlags) _ (.cmp .rax .rax) _ rfl rfl rfl rfl rfl (Exec.cmp .rax .rax)
         (fun n h => by change (none : Option Nat) = some n at h; cases h)
         (by intro h; cases h)
-        (by intro o r h; rcases h with h | h <;> cases h) (by decide)⟩
+        (by intro o r h; rcases h with h | h <;> cases h) (List.not_mem_nil 0)⟩
   obtain ⟨s', hs'⟩ := hstep
   exact ⟨SState.start genericOs, .exec 0 0, s', hs', rfl⟩
 
@@ -352,20 +352,20 @@ theorem transient_movRI_erfuellbar : ∃ s s' obs,
       (SInstr.movRI .rax 5).encodable = true ∧ 5 < 2 ^ 64 := by
   refine ⟨SState.start genericOs,
     { (SState.start genericOs) with quot := (lastQuot [(2, 5, 0)]).getD (SState.start genericOs).quot },
-    [(2, 5, 0)], ?_, ?_, by omega⟩
-  · refine SStep.spec rfl rfl rfl ?_ (by decide)
-    exact Transient.exec rfl (by simp only [SInstr.encodable, decide_eq_true_eq]; omega)
+    [(2, 5, 0)], ?_, ?_, Nat.le_of_ble_eq_true rfl⟩
+  · refine SStep.spec rfl rfl rfl ?_ (List.not_mem_nil 0)
+    exact Transient.exec rfl (by simp only [SInstr.encodable, decide_eq_true_eq]; exact Nat.le_of_ble_eq_true rfl)
       (fun h => by cases h) (fun h => by cases h) (fun d k a h => by cases h)
       (Exec.movRI .rax 5) (Transient.stop _ _)
   · simp only [SInstr.encodable, decide_eq_true_eq]
-    omega
+    exact Nat.le_of_ble_eq_true rfl
 
 /-- Satisfiable: a faulting division ends every thread (`SStep.trap`: the whole program ends), with every
     register but `rsp` and the flags cleared, as `Erasure` demands at a trap. -/
 theorem trap_erfuellbar : ∃ s s', SStep (fun a => if a = 0 then some (.div .rax) else none) genericOs
     shwZero s (.trap 0) s' ∧ ∀ j t, s'.threads j = some t → t.done = true ∧ t.buf = [] ∧
       (∀ r, r ≠ .rsp → t.reg r = 0) ∧ t.flags = cmpFlags 0 0 := by
-  refine ⟨SState.start genericOs, _, SStep.trap rfl rfl rfl rfl (fun h => h.1 rfl) (by decide), ?_⟩
+  refine ⟨SState.start genericOs, _, SStep.trap rfl rfl rfl rfl (fun h => h.1 rfl) (List.not_mem_nil 0), ?_⟩
   · intro j t hj
     change ((SState.start genericOs).threads j).map (fun u => { u with done := true, buf := if j = 0 then [] else u.buf, reg := fun q => if q = .rsp then u.reg q else 0, flags := cmpFlags 0 0 }) = some t at hj
     cases h : (SState.start genericOs).threads j with
@@ -397,7 +397,7 @@ theorem sessionWalksStarts_erfuellbar :
 theorem erasureTrap_erfuellbar : ∃ (s s' : SState),
     SStep (fun a => if a = 0 then some (.div .rax) else none) genericOs shwZero s (.trap 0) s' ∧
     Erasure [(s, SEv.trap 0)] witImg s' := by
-  refine ⟨SState.start genericOs, _, SStep.trap rfl rfl rfl rfl (fun h => h.1 rfl) (by decide), ⟨?_, ?_⟩⟩
+  refine ⟨SState.start genericOs, _, SStep.trap rfl rfl rfl rfl (fun h => h.1 rfl) (List.not_mem_nil 0), ⟨?_, ?_⟩⟩
   · intro i k kt st htr
     cases i with
     | succ n =>
@@ -447,10 +447,10 @@ theorem erasureTrap_erfuellbar : ∃ (s s' : SState),
         exact absurd hw (Nat.not_lt_zero w)
       · have h0 : (STrace.taint [(SState.start genericOs, SEv.trap 0)] witImg (0 + 1)).reg k .rsp = 0 := rfl
         simp only [LFlows, h0]
-        decide
+        rfl
       · have h0 : (STrace.taint [(SState.start genericOs, SEv.trap 0)] witImg (0 + 1)).quot = 0 := rfl
         simp only [LFlows, h0]
-        decide
+        rfl
   · intro i k d' hthread hop
     cases i with
     | succ n =>
@@ -465,7 +465,7 @@ theorem erasureTrap_erfuellbar : ∃ (s s' : SState),
 theorem splitTrap_erfuellbar : ∃ s s', SStep
     (fun a => if a = 0 then some (.xchg ⟨.rax, 60⟩ .rax) else none) genericOs
     { shwZero with splitDetect := true } s (.trap 0) s' := by
-  exact ⟨SState.start genericOs, _, SStep.splitTrap rfl rfl rfl rfl rfl (Or.inl rfl) (by decide) (by decide)⟩
+  exact ⟨SState.start genericOs, _, SStep.splitTrap rfl rfl rfl rfl rfl (Or.inl rfl) (by decide) (List.not_mem_nil 0)⟩
 
 /-- Satisfiable: the answer to a call unblocks its caller (`callState` sets `blocked := false`), so a
     further blocking call waits again. -/

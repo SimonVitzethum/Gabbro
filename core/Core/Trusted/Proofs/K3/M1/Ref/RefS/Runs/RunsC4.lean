@@ -53,7 +53,7 @@ theorem ref232_22 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       have hb : ((t0.set .rdi 0).next).buf = [] := rfl
       rw [hb]
       simp only [List.length_nil]
-      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
+      omega) (List.not_mem_nil 0)
   set t1 : S.Thread := (t0.set .rdi 0).next with ht1def
   set s1 := execSucc (S.SState.start S.genericOs) 0 t1 (S.SState.start S.genericOs).mem
     with hs1def
@@ -69,7 +69,7 @@ theorem ref232_22 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       have hb : ((t1.set .rsi 0).next).buf = [] := rfl
       rw [hb]
       simp only [List.length_nil]
-      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
+      omega) (List.not_mem_nil 0)
   set t2 : S.Thread := (t1.set .rsi 0).next with ht2def
   set s2 := execSucc s1 0 t2 s1.mem with hs2def
   have ht2 : s2.threads 0 = some t2 := by
@@ -84,7 +84,7 @@ theorem ref232_22 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       have hb : ((t2.set .rax 3).next).buf = [] := rfl
       rw [hb]
       simp only [List.length_nil]
-      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
+      omega) (List.not_mem_nil 0)
   set t3 : S.Thread := (t2.set .rax 3).next with ht3def
   set s3 := execSucc s2 0 t3 s2.mem with hs3def
   have ht3 : s3.threads 0 = some t3 := by
@@ -144,7 +144,7 @@ theorem ref232_22 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     (fun p hp => absurd hp List.not_mem_nil)
     (by
       rw [hrax3]
-      exact generic_answer_spawn pow64_pair.2) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
+      exact generic_answer_spawn pow64_pair.2) (List.not_mem_nil 0)
   set s4 := S.callState S.genericOs hw s3 0 t3 1 [] with hs4def
   have hspawnthread : ∃ t, s4.threads 1 = some t ∧ t.entry = 0 := by
     rw [hs4def]
@@ -245,7 +245,7 @@ theorem ref232_23 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       have hb : ((t0.set .rdi 999).next).buf = [] := rfl
       rw [hb]
       simp only [List.length_nil]
-      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
+      omega) (List.not_mem_nil 0)
   set t1 : S.Thread := (t0.set .rdi 999).next with ht1def
   set s1 := execSucc (S.SState.start S.genericOs) 0 t1 (S.SState.start S.genericOs).mem
     with hs1def
@@ -261,7 +261,7 @@ theorem ref232_23 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       have hb : ((t1.set .rsi 0).next).buf = [] := rfl
       rw [hb]
       simp only [List.length_nil]
-      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
+      omega) (List.not_mem_nil 0)
   set t2 : S.Thread := (t1.set .rsi 0).next with ht2def
   set s2 := execSucc s1 0 t2 s1.mem with hs2def
   have ht2 : s2.threads 0 = some t2 := by
@@ -276,7 +276,7 @@ theorem ref232_23 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       have hb : ((t2.set .rax 3).next).buf = [] := rfl
       rw [hb]
       simp only [List.length_nil]
-      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
+      omega) (List.not_mem_nil 0)
   set t3 : S.Thread := (t2.set .rax 3).next with ht3def
   set s3 := execSucc s2 0 t3 s2.mem with hs3def
   have ht3 : s3.threads 0 = some t3 := by
@@ -336,7 +336,7 @@ theorem ref232_23 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     (fun p hp => absurd hp List.not_mem_nil)
     (by
       rw [hrax3]
-      exact generic_answer_spawn pow64_pair.2) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
+      exact generic_answer_spawn pow64_pair.2) (List.not_mem_nil 0)
   set s4 := S.callState S.genericOs hw s3 0 t3 1 [] with hs4def
   have hspawnthread : ∃ t, s4.threads 1 = some t ∧ t.entry = 999 := by
     rw [hs4def]
