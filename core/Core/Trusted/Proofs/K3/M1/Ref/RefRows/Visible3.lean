@@ -354,7 +354,8 @@ theorem visible_confinement_refuted :
   have hacc : M1.accepts vc = false := m1_accepts_false_of_not_mem vc_not_mem_L
   refine ⟨vc, 1, by simp only [hacc, Bool.false_eq_true, not_false_eq_true], vc_wellFormed,
     vc_outside1, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [vc_rows]
+  · show (32 : Nat) ∉ rowsOfText vc
+    rw [vc_rows]
     intro hm
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
     rcases hm with h | h | h | h | h | h <;> omega
