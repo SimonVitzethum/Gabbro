@@ -331,7 +331,7 @@ theorem holds_of_given {evs : List Ev} {domB : Ctx → Nat}
     (hg : g < n) (hgive : (Execution.ofList evs domB dR).Gives c h g)
     (hnone : ∀ l, g < l → l < n → ¬ (Execution.ofList evs domB dR).Loses c h l)
     (hnop : ∀ l c₀ hs shp, n ≤ l → l < i → (Execution.ofList evs domB dR).event l ≠ some (.preempt c₀ c hs shp) := by
-      intro l _ _ h1 h2; exact absurd h2 (by omega)) :
+      intro l _ _ _ h1 h2; exact absurd h2 (by omega)) :
     (Execution.ofList evs domB dR).Holds c h i := by
   have hgi : g < i := by omega
   have hb : Hb (Execution.ofList evs domB dR) g i := by

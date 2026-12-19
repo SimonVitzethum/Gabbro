@@ -106,8 +106,8 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
           · left
             intro r c' h' hrp hev hbg
             obtain ⟨_, hs⟩ := reading_at (hev : (readRun (State.empty dom dR) [] (emitted CEv.emit es))[r]? = _)
-            obtain ⟨cap0, hr0, hh⟩ := readStep_revoke_inv hs.symm
-            have hin := revoked_kept (State.empty dom dR) (emitted CEv.emit es) p.1 (Nat.le_of_lt hpl) r c' cap0 hrp
+            obtain ⟨cap0, _shp, hr0, hh⟩ := readStep_revoke_inv hs.symm
+            have hin := revoked_kept (State.empty dom dR) (emitted CEv.emit es) p.1 (Nat.le_of_lt hpl) r c' cap0 _shp hrp
               (by rw [List.getElem?_eq_getElem (by omega), hr0])
             obtain ⟨hb, hg⟩ := hbg
             rw [hh] at hb hg
@@ -116,9 +116,9 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
             rw [hl, hgg] at hin
             exact hnotrev hin
           · right
-            obtain ⟨r, _, c', via', cellU, hrlt, hrevstep, hloc', hgen', hcellU, hgenU, hszU, hfree⟩ :=
+            obtain ⟨r, _, c', via', cellU, shp2, hrlt, hrevstep, hloc', hgen', hcellU, hgenU, hszU, hfree⟩ :=
               devCache_mem_revoke (run := emitted CEv.emit es) p.1 (Nat.le_of_lt hpl) cap.loc cap.gen sz hcache
-            refine ⟨hflush, r, c', toHandle via', hrlt, ?_, ?_, ?_, ?_⟩
+            refine ⟨hflush, r, c', toHandle via', shp2, hrlt, ?_, ?_, ?_, ?_⟩
             · exact reading_at_step (s₀ := State.empty dom dR)
                 ((List.getElem?_eq_getElem (by omega : r < (emitted CEv.emit es).length)).trans
                   (congrArg some hrevstep))
