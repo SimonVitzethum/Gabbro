@@ -174,7 +174,7 @@ theorem cstep_p0_class_free {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults =
             (touchOf (u.ctl 0) ((((u.ctl 0).atJoin (M0.code p0)).set 0 0
               (((u.ctl 0).atJoin (M0.code p0)).ctlLab)).next) (.const 0 0)), ?_, hpc0⟩)
         simp only [visibleTo, Instr.readsArrival]
-    · have hlabreg4 := hlabreg (c := 0) (by rw [hpc1]; omega)
+    · have hlabreg4 := hlabreg (by rw [hpc1]; omega)
       have hlabA : ((u.ctl 0).atJoin (M0.code p0)).lab 0 = 0 :=
         (haj.2.2.1 0).trans hlabreg4.1
       have hregA : ((u.ctl 0).atJoin (M0.code p0)).reg 0 = 0 :=
@@ -265,7 +265,7 @@ theorem cstep_p0_class_free {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults =
         · simp only [upd, hc0', ↓reduceIte]
           exact hctlInv c r
       · intro hne
-        simp only [upd, ↓reduceIte] at hne
+        exact absurd (show ((upd u.ctl 0 ({ ((u.ctl 0).atJoin (M0.code p0)) with pc := 3 }) 0).pc) = 3 from rfl) hne
       · refine Or.inr (Or.inr (Or.inl ⟨h.dur (.jump 3) (u.uarch (h.timingCell (u.ref.dom 0)))
             (ctlView (u.ctl 0) (.jump 3)), h.timingCell (u.ref.dom 0),
           h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.jump 3)
@@ -304,7 +304,7 @@ theorem cstep_p0_class_free {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults =
       · refine allowed_emit_free (u := u) ?_
         refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩)))))
   | spec hfin hout hstarted hended hpcEq hwin htrans =>
-    have hc0 := p0_ctx_eq_zero_free ⟨href, hpcInv, hpcOther, hctlInv⟩ hstarted
+    have hc0 := p0_ctx_eq_zero_free ⟨href, hpcInv, hpcOther, hctlInv, hlabreg⟩ hstarted
     subst hc0
     rename_i pcS nS wS dsS scS
     refine ⟨⟨?_, hpcInv, hpcOther, hctlInv, hlabreg⟩, ?_, ?_⟩
@@ -366,7 +366,7 @@ theorem p0InvFree_init {s : State} {ctl : Ctx → Ctl} (hs : AdmissibleStart s)
     simp only [State.inDurable, hdurNone]
   refine ⟨⟨fun c => congrFun hstarted c, fun c => congrFun hended c, fun c => ?_, fun c => ?_,
     fun l => congrFun hcells l, fun l => ?_, fun l => ?_, hdurNone, hasked, haskedBy, hprompted,
-    hdirty, (fun p hp => by rw [hreceived] at hp; cases hp), hdevPending⟩, ?_, ?_, ?_⟩
+    hdirty, (fun p hp => by rw [hreceived] at hp; cases hp), hdevPending⟩, ?_, ?_, ?_, ?_⟩
   · exact (congrFun hdom c).trans (hdomains c)
   · exact (congrFun hstartDom c).trans ((congrFun hdom c).trans (hdomains c))
   · rw [congrFun hword l]
