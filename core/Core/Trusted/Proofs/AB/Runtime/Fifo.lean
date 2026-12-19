@@ -179,7 +179,7 @@ theorem fifo_run {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
   rcases hA (k - (w₁ + 1)) (by omega) with ⟨a, r1, h1, h2, h3⟩ | hcur
   · exact ⟨a, r1, h1, by omega, h3⟩
   · rw [show w₁ + 1 + (k - (w₁ + 1)) = k by omega] at hcur
-    have hcc := (ticketInv_run horig l k (by omega)).2.2 c c₁ t₁ hck hcur
+    have hcc := (ticketInv_run horig l hres k (by omega)).2.2 c c₁ t₁ hck hcur
     subst hcc
     exact ⟨k, r, hk1, hka, hkr⟩
 

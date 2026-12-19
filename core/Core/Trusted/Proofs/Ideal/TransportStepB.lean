@@ -443,7 +443,14 @@ theorem apply_canon_b2b_generic {s s' : State} (h : coreEquivState s s') {t : St
     fun c base size label kind exec => by
       cases h1 : s.durRegion <;> cases h2 : s.cells base <;>
         simp only [State.keeps, h1, h2, ← hdurRegion, ← hcells, ← hdom]
-  cases t <;>
+  cases t with
+  | undRead l => exact hcore
+  | undWrite l v => exact coreEquivState_undWrite hcore l v
+  | undReg c pc r v cap npc => exact hcore
+  | copyOut l => exact hcore
+  | physObs l => exact hcore
+  | restore snap => exact coreEquivState_restore hcore snap
+  | _ =>
     first
       | (dsimp only [quarterB] at hq; exact ((by decide : ¬(true = false)) hq).elim)
       | (apply apply_access_coreEquiv hcore <;> rfl)
