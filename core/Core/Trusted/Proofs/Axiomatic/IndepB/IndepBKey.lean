@@ -170,9 +170,10 @@ theorem xKey_temporal : Temporal xKey := by
       · cases heq2
     exact ha0.trans hb0.symm
 
-/-- The key run is disjoint and race free. -/
   · intro i l w h e hi _
     rcases xKey_cases i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+
+/-- The key run is disjoint and race free. -/
 
 theorem xKey_disjointRace : Disjoint xKey ∧ RaceFree xKey := by
   have hsize : ∀ a b s g o l k p, xKey.Created a b s g o l k p →

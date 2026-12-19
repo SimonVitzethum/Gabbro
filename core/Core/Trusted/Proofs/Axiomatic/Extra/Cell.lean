@@ -169,9 +169,10 @@ theorem xCell_temporal : Temporal (xCell lbl wl ly) := by
       · cases heq2
     exact ha0.trans hb0.symm
 
-/-- The cell run is disjoint and race free. -/
   · intro i l w h e hi _
     rcases xCell_cases i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+
+/-- The cell run is disjoint and race free. -/
 
 theorem xCell_disjointRace : Disjoint (xCell lbl wl ly) ∧ RaceFree (xCell lbl wl ly) := by
   have hsize : ∀ a b s g o l k p, (xCell lbl wl ly).Created a b s g o l k p →

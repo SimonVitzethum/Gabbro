@@ -126,9 +126,10 @@ theorem xTime_temporal : Temporal xTime := by
       · cases heq3
     · cases heq2
 
-/-- The time run satisfies every guarantee that needs a memory event. -/
   · intro i l w h e hi _
     rcases xTime_cases i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+
+/-- The time run satisfies every guarantee that needs a memory event. -/
 
 theorem xTime_memory : Spatial xTime ∧ Disjoint xTime ∧ RaceFree xTime ∧
     Current xTime ∧ NoLeak xTime ∧ Confined xTime := by

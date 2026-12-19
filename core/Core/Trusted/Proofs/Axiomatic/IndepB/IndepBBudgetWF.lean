@@ -124,10 +124,11 @@ theorem xBudget_temporal : Temporal xBudget := by
       exact h
     exact ha0.trans hb0.symm
 
-/-- The budget run satisfies every guarantee but budgets. -/
   · intro i l w h e hi _
     obtain ⟨rfl, heq⟩ := xBudget_cases i _ hi
     cases heq
+
+/-- The budget run satisfies every guarantee but budgets. -/
 
 theorem xBudget_rest :
     Spatial xBudget ∧ Disjoint xBudget ∧ RaceFree xBudget ∧ Current xBudget ∧ NoLeak xBudget ∧ Confined xBudget ∧ LockDiscipline xBudget ∧ AskProvenance xBudget ∧ ConstTime xBudget (some 0) ∧ NoDownFlow xBudget ∧ CryptoHygiene xBudget ∧ Erasure xBudget (fun _ => false) := by

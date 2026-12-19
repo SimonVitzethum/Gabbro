@@ -125,10 +125,11 @@ theorem xFlow_temporal : Temporal xFlow := by
     rcases hc with ⟨_, heq2⟩
     cases heq2
 
-/-- The flow run satisfies every memory, effect and lock guarantee. -/
   · intro i l w h e hi _
     obtain ⟨rfl, heq⟩ := xFlow_cases i _ hi
     cases heq
+
+/-- The flow run satisfies every memory, effect and lock guarantee. -/
 
 theorem xFlow_memory :
     Spatial xFlow ∧ Disjoint xFlow ∧ RaceFree xFlow ∧ NoLeak xFlow ∧ Confined xFlow ∧ LockDiscipline xFlow ∧ AskProvenance xFlow ∧ ConstTime xFlow (some 0) := by

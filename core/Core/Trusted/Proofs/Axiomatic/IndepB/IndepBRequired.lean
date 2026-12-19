@@ -130,10 +130,11 @@ theorem xReq_temporal : Temporal xReq := by
     rcases hc with ⟨_, heq2⟩
     cases heq2
 
-/-- The requirement run satisfies every guarantee that needs a memory event. -/
   · intro i l w h e hi _
     obtain ⟨rfl, heq⟩ := xReq_cases i _ hi
     cases heq
+
+/-- The requirement run satisfies every guarantee that needs a memory event. -/
 
 theorem xReq_memory : Spatial xReq ∧ Disjoint xReq ∧ RaceFree xReq ∧
     Current xReq ∧ NoLeak xReq ∧ Confined xReq := by

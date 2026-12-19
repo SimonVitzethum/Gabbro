@@ -179,9 +179,10 @@ theorem xRf_temporal : Temporal xRf := by
       · cases heq2
     exact ha0.trans hb0.symm
 
-/-- The reads-from run is disjoint and race free. -/
   · intro i l w h e hi _
     rcases xRf_cases i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+
+/-- The reads-from run is disjoint and race free. -/
 
 theorem xRf_disjointRace : Disjoint xRf ∧ RaceFree xRf := by
   have hsize : ∀ a b s g o l k p, xRf.Created a b s g o l k p →
