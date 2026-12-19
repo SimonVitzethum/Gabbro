@@ -466,7 +466,7 @@ theorem out_env_free {hw : Hw} (hconf1 : hw.confined 1 = true)
       have hzero : ∀ h ∈ u.ref.held 0, cellLabel u.ref h = 0 := by
         intro h hh
         obtain ⟨_, cell, hcells, hgen, hst⟩ :=
-          href0.2.2.2.2.2.2.2.2.2.2.2.1 0 h hh
+          href0.2.2.2.2.2.2.2.2.2.2.2.2.1 0 h hh
         have hlab : cell.label = 0 :=
           (href0.2.2.2.2.2.2.2.2.2.1 h.loc cell hcells).2.2.2.2.2.2.1
         have hne : cell.state ≠ .freed := by
@@ -485,8 +485,8 @@ theorem out_env_free {hw : Hw} (hconf1 : hw.confined 1 = true)
         | cons h t ih =>
           intro a ha hl
           simp only [List.foldl_cons, joinLabel, ha,
-            hl h (List.mem_cons_self h t), Nat.zero_or]
-          exact ih rfl (fun x hx => hl x (List.mem_cons_of_mem h hx))
+            hl h List.mem_cons_self, Nat.zero_or]
+          exact ih 0 rfl (fun x hx => hl x (List.mem_cons_of_mem h hx))
       rw [_hshpEq, hclear1]
       simp only [joinLabel, Nat.or_zero]
       exact hfold _ rfl hzero

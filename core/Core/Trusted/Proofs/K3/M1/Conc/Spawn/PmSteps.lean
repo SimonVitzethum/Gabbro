@@ -258,17 +258,29 @@ theorem pm_preempt_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = 7)
       (h.dur (.preempt 0) (u.uarch (h.timingCell (u.ref.dom 0)))
         (ctlView (u.ctl 0) (.preempt 0))) u.wallTimeline
       (.preempt 0)
-      (some (.preempt 0 (((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0)))
+      (some (.preempt 0 (((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0) (joinLabel (joinLabel ((u.ref.held (((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0)).foldl
+        (fun a h => joinLabel a (cellLabel u.ref h)) 0)
+      (((u.ctl 0).atJoin (elaborateText p_preempt)).lab 0))
+    (((u.ctl 0).atJoin (elaborateText p_preempt)).ctlLab))))
       ((((u.ctl 0).atJoin (elaborateText p_preempt)).set 0
         (distinct (u.ref.held (((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0))).length
         (joinLabel (1 <<< 64) ((u.ctl 0).atJoin (elaborateText p_preempt)).ctlLab)).next) :=
-    Exec.preempt 0 hprem shp
+    Exec.preempt 0 hprem
   have hstep0 := CStep.act hfin (pPreempt_declAt.1 0) hst0 hend0 hinstr hexec
-  have hr : (some (.preempt 0 (((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0)) :
-      Option Step) = some (.preempt 0 2 shp) := by
+  have hr : (some (.preempt 0 (((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0) (joinLabel (joinLabel ((u.ref.held (((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0)).foldl
+        (fun a h => joinLabel a (cellLabel u.ref h)) 0)
+      (((u.ctl 0).atJoin (elaborateText p_preempt)).lab 0))
+    (((u.ctl 0).atJoin (elaborateText p_preempt)).ctlLab))) :
+      Option Step) = some (.preempt 0 2 (joinLabel (joinLabel ((u.ref.held (((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0)).foldl
+        (fun a h => joinLabel a (cellLabel u.ref h)) 0)
+      (((u.ctl 0).atJoin (elaborateText p_preempt)).lab 0))
+    (((u.ctl 0).atJoin (elaborateText p_preempt)).ctlLab))) := by
     simp only [hregA, Option.some.injEq]
   have hvis : visibleTo u.ref (some (.preempt 0
-      (((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0))) = true := by
+      (((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0) (joinLabel (joinLabel ((u.ref.held (((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0)).foldl
+        (fun a h => joinLabel a (cellLabel u.ref h)) 0)
+      (((u.ctl 0).atJoin (elaborateText p_preempt)).lab 0))
+    (((u.ctl 0).atJoin (elaborateText p_preempt)).ctlLab)))) = true := by
     simp only [hr, visibleTo]
   rw [hvis, hr] at hstep0
   refine ⟨_, _, _, _, hstep0, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
