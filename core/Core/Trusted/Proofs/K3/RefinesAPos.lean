@@ -57,7 +57,7 @@ theorem refines_p0_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
             have hup0 : UnitPath (impl M0 p0 h) 0 (unitPred h 0) s [some sendLabel] u 1 :=
               UnitPath.cons hstep (Or.inl ⟨impl_actor_send, impl_error_send⟩) (.nil u)
             exact seg_aux hf hc ihmain ls' hup0 (Path.nil u)
-              (fun l hl => (List.not_mem_nil l hl).elim) hu hu' (hsendPc rfl).2 (by
+              (fun l hl => (List.not_mem_nil hl).elim) hu hu' (hsendPc rfl).2 (by
               have e1 : ((some sendLabel :: ls') : List (Option (impl M0 p0 h).Label)).length = ls'.length + 1 :=
                 @List.length_cons (Option (impl M0 p0 h).Label) (some sendLabel) ls'
               simp only [List.length_nil]
