@@ -212,7 +212,69 @@ theorem xFlow_memory :
 /-- The flow run is current, keeps hygiene and secrets, and meets its budgets. -/
 theorem xFlow_rest : Current xFlow ∧ CryptoHygiene xFlow ∧ Erasure xFlow (fun _ => false) ∧
     BudgetsMet xFlow (fun _ => some 0) := by
-  refine ⟨?_, ⟨?_, ?_, ?_, ?_, CryptoHygiene.wrapClauses_of_noWrap ?_⟩, ?_, ?_⟩
+  have hnw : ∀ i c key dest, xFlow.event i ≠ some (.wrap c key dest) := by
+    intro i c key dest hi
+    have hc := xFlow_cases i _ hi
+    rcases hc with ⟨_, heq⟩
+    cases heq
+  · intro i c a b dur fa fb hct
+    constructor <;> intro n size owner label purpose hc
+    · have hc := xFlow_cases i _ hct
+      rcases hc with ⟨_, heq⟩
+      cases heq
+    · have hc := xFlow_cases i _ hct
+      rcases hc with ⟨_, heq⟩
+      cases heq
+  · intro i c key dest hi
+    have hc := xFlow_cases i _ hi
+    rcases hc with ⟨_, heq⟩
+    cases heq
+  · refine ⟨fun i c d' hi => ?_, fun i c d' hi => ?_⟩
+    all_goals
+      have hc := xFlow_cases i _ hi
+      rcases hc with ⟨_, heq⟩
+      cases heq
+  · exact ofList_budgetsMet _ 0 0
+      (by intro e he
+          rcases xFlow_mem_cases he with rfl
+          exact le_rfl)
+      (by show (0:ℕ) ≤ 0; omega)
+
+/-- The flow run violates no downward flow: its label exceeds the channel without release. -/
+theorem xFlow_viol : ¬ NoDownFlow xFlow := by
+  intro h
+  have h5 : Flows 5 3 := h 0 0 ⟨0, 5, 42⟩ 3 false none rfl
+  exact absurd h5 (by decide)
+
+/-- No downward flow is independent: the flow run satisfies every other guarantee. -/
+theorem noDownFlow_independent_core :
+    (∀ j, j < guaranteeCount → j ≠ 11 → (GuaranteeList xFlow (some 0) (fun _ => some 0) (fun _ => true) (fun _ => false))[j]!) ∧
+    ¬ (GuaranteeList xFlow (some 0) (fun _ => some 0) (fun _ => true) (fun _ => false))[11]! := by
+  refine ⟨?_, ?_⟩
+  · intro j hj hne
+    have hj' : j < 19 := hj
+    interval_cases j
+    · show xFlow.WellFormed; exact xFlow_wf
+    · show Spatial xFlow; exact xFlow_memory.1
+    · show Temporal xFlow; exact xFlow_temporal
+    · show Disjoint xFlow; exact xFlow_memory.2.1
+    · show RaceFree xFlow; exact xFlow_memory.2.2.1
+    · show Current xFlow; exact xFlow_rest.1
+    · show NoLeak xFlow; exact xFlow_memory.2.2.2.1
+    · show Confined xFlow; exact xFlow_memory.2.2.2.2.1
+    · show LockDiscipline xFlow; exact xFlow_memory.2.2.2.2.2.1
+    · show AskProvenance xFlow; exact xFlow_memory.2.2.2.2.2.2.1
+    · show ConstTime xFlow (some 0); exact xFlow_memory.2.2.2.2.2.2.2
+    · exact (hne rfl).elim
+    · show CryptoHygiene xFlow; exact xFlow_rest.2.1
+    · show Erasure xFlow (fun _ => false); exact xFlow_rest.2.2.1
+    · show BudgetsMet xFlow (fun _ => some 0); exact xFlow_rest.2.2.2
+    · show Required xFlow; exact required_ofList _ _ rfl
+    · show CrashConsistent xFlow (fun _ => true); exact crash_ofList _ _ rfl
+    · show LockExclusive xFlow; exact exclusive_ofList _ _ rfl
+    · show ReadsFromReal xFlow; exact readsFromReal_ofList _ _ rfl
+  · show ¬ NoDownFlow xFlow; exact xFlow_viol
+  refine ⟨?_, ⟨?_, ?_, ?_, ?_, (CryptoHygiene.wrapClauses_of_noWrap hnw).1, (CryptoHygiene.wrapClauses_of_noWrap hnw).2.1, ⟨(CryptoHygiene.wrapClauses_of_noWrap hnw).2.2, ?_⟩⟩, ?_, ?_⟩
   · refine ⟨?_, ?_, ?_⟩
     · intro i h e a d hi
       have hc := xFlow_cases i _ hi
@@ -236,7 +298,7 @@ theorem xFlow_rest : Current xFlow ∧ CryptoHygiene xFlow ∧ Erasure xFlow (fu
     have hc := xFlow_cases i _ hi
     rcases hc with ⟨_, heq⟩
     cases heq
-  · intro i c key dest hi
+  · intro i hi
     have hc := xFlow_cases i _ hi
     rcases hc with ⟨_, heq⟩
     cases heq

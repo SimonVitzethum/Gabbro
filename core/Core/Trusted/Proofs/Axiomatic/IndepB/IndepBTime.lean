@@ -189,13 +189,90 @@ theorem xTime_memory : Spatial xTime ∧ Disjoint xTime ∧ RaceFree xTime ∧
     rcases xTime_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 /-- The time run keeps cryptographic hygiene. -/
 theorem xTime_crypto : CryptoHygiene xTime := by
-  refine ⟨?_, ?_, ?_, ?_, CryptoHygiene.wrapClauses_of_noWrap ?_⟩
+  have hnw : ∀ i c key dest, xTime.event i ≠ some (.wrap c key dest) := by
+    intro i c key dest hi
+    rcases xTime_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · intro i c a b dur fa fb hct
+    constructor <;> intro n size owner label purpose hc
+    · rcases xTime_cases i _ hct with ⟨_, heq⟩ | ⟨_, heq⟩
+      · cases heq
+      · cases heq
+        obtain ⟨c, dur, _, _, ha⟩ := hc
+        rcases xTime_cases n _ ha with ⟨_, heq2⟩ | ⟨_, heq2⟩
+        · simp only [Ev.alloc.injEq, reduceCtorEq, false_and, and_false] at heq2
+        · cases heq2
+    · rcases xTime_cases i _ hct with ⟨_, heq⟩ | ⟨_, heq⟩
+      · cases heq
+      · cases heq
+        obtain ⟨c, dur, _, _, ha⟩ := hc
+        rcases xTime_cases n _ ha with ⟨_, heq2⟩ | ⟨_, heq2⟩
+        · simp only [Ev.alloc.injEq, reduceCtorEq, false_and, and_false] at heq2
+        · cases heq2
+  · intro i c key dest hi
+    rcases xTime_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+
+/-- The time run satisfies every control, flow and secret guarantee but time. -/
+theorem xTime_rest :
+    LockDiscipline xTime ∧ AskProvenance xTime ∧ NoDownFlow xTime ∧ Erasure xTime (fun _ => false) ∧ BudgetsMet xTime (fun _ => some 8) := by
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · constructor
+    · intro i c l rank hi
+      rcases xTime_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · intro i c l hi
+      rcases xTime_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · intro _ _ i c m _ _ hi
+    rcases xTime_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · intro i c m ch r a hi
+    rcases xTime_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · refine ⟨fun i c d' hi => ?_, fun i c d' hi => ?_⟩
+    all_goals
+      rcases xTime_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · exact ofList_budgetsMet _ 1 8
+      (by intro e he
+          rcases xTime_mem_cases he with rfl | rfl <;> first | exact Nat.zero_le _ | exact Nat.le_refl _)
+      (by show 2 * 1 ≤ 8; omega)
+
+/-- The time run violates constant time: its comparison does not take the declared duration. -/
+theorem xTime_viol : ¬ ConstTime xTime (some 0) := by
+  intro h
+  have hdur := h 1 0 hT hT 1 none none 0 rfl rfl
+  cases hdur
+
+/-- Constant time is independent: the time run satisfies every other guarantee. -/
+theorem constTime_independent_core :
+    (∀ j, j < guaranteeCount → j ≠ 10 → (GuaranteeList xTime (some 0) (fun _ => some 8) (fun _ => true) (fun _ => false))[j]!) ∧
+    ¬ (GuaranteeList xTime (some 0) (fun _ => some 8) (fun _ => true) (fun _ => false))[10]! := by
+  refine ⟨?_, ?_⟩
+  · intro j hj hne
+    have hj' : j < 19 := hj
+    interval_cases j
+    · show xTime.WellFormed; exact xTime_wf
+    · show Spatial xTime; exact xTime_memory.1
+    · show Temporal xTime; exact xTime_temporal
+    · show Disjoint xTime; exact xTime_memory.2.1
+    · show RaceFree xTime; exact xTime_memory.2.2.1
+    · show Current xTime; exact xTime_memory.2.2.2.1
+    · show NoLeak xTime; exact xTime_memory.2.2.2.2.1
+    · show Confined xTime; exact xTime_memory.2.2.2.2.2
+    · show LockDiscipline xTime; exact xTime_rest.1
+    · show AskProvenance xTime; exact xTime_rest.2.1
+    · exact (hne rfl).elim
+    · show NoDownFlow xTime; exact xTime_rest.2.2.1
+    · show CryptoHygiene xTime; exact xTime_crypto
+    · show Erasure xTime (fun _ => false); exact xTime_rest.2.2.2.1
+    · show BudgetsMet xTime (fun _ => some 8); exact xTime_rest.2.2.2.2
+    · show Required xTime; exact required_ofList _ _ rfl
+    · show CrashConsistent xTime (fun _ => true); exact crash_ofList _ _ rfl
+    · show LockExclusive xTime; exact exclusive_ofList _ _ rfl
+    · show ReadsFromReal xTime; exact readsFromReal_ofList _ _ rfl
+  · show ¬ ConstTime xTime (some 0); exact xTime_viol
+  refine ⟨?_, ?_, ?_, ?_, (CryptoHygiene.wrapClauses_of_noWrap hnw).1, (CryptoHygiene.wrapClauses_of_noWrap hnw).2.1, ⟨(CryptoHygiene.wrapClauses_of_noWrap hnw).2.2, ?_⟩⟩
   · intro i h e a d hi n size owner label purpose hc
     obtain ⟨c, dur, _, _, heq⟩ := hc
     rcases xTime_cases i _ hi with ⟨_, heq2⟩ | ⟨_, heq2⟩ <;> cases heq2
   · intro i c key nonce purpose algo d nf hi
     rcases xTime_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · intro i c key dest hi
+  · intro i hi
     rcases xTime_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c a b dur fa fb hct
     constructor <;> intro n size owner label purpose hc
