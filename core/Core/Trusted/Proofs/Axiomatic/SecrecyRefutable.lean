@@ -61,12 +61,6 @@ theorem sameAlloc_refl (x : Execution) : x.SameAllocatorChoices x := by
   rw [Execution.allocRequests, List.mem_filterMap] at ha hb
   obtain ⟨i, _, hi⟩ := ha
   obtain ⟨j, _, hj⟩ := hb
-  have hsucc : ∀ {e : Ev} {k : Nat}, x.event k = some e →
-      (match x.event k with
-       | some (.alloc c' _ _ _ _ _ _ _ _ _ _) => c' == c
-       | some (.allocFail c' _ _ _ _ _ _ _) => c' == c
-       | _ => false) = true → True := fun _ _ => trivial
-  clear hsucc
   cases hxi : x.event i with
   | none => simp [hxi] at hi
   | some e =>
@@ -94,7 +88,11 @@ theorem sameAlloc_refl (x : Execution) : x.SameAllocatorChoices x := by
       | alloc c base size gen owner label kind purpose dur ly shp =>
         cases e2 with
         | alloc c2 base2 size2 gen2 owner2 label2 kind2 purpose2 dur2 ly2 shp2 =>
+          rw [hxi] at hi
+            rw [hxi] at hi
           have hai := Option.some.inj hi
+          rw [hxj] at hj
+            rw [hxj] at hj
           have hbj := Option.some.inj hj
           rw [← hai, ← hbj] at hreq
           have hctx : c = c2 := congrArg Prod.fst hreq
@@ -107,7 +105,11 @@ theorem sameAlloc_refl (x : Execution) : x.SameAllocatorChoices x := by
           cases hee
           exact congrArg Prod.snd (hai.symm.trans hbj)
         | allocFail c2 size2 label2 kind2 purpose2 dur2 ly2 ex2 =>
+          rw [hxi] at hi
+            rw [hxi] at hi
           have hai := Option.some.inj hi
+          rw [hxj] at hj
+            rw [hxj] at hj
           have hbj := Option.some.inj hj
           rw [← hai, ← hbj] at hreq
           have hctx : c = c2 := congrArg Prod.fst hreq
@@ -120,7 +122,11 @@ theorem sameAlloc_refl (x : Execution) : x.SameAllocatorChoices x := by
       | allocFail c size label kind purpose dur ly ex =>
         cases e2 with
         | alloc c2 base2 size2 gen2 owner2 label2 kind2 purpose2 dur2 ly2 shp2 =>
+          rw [hxi] at hi
+            rw [hxi] at hi
           have hai := Option.some.inj hi
+          rw [hxj] at hj
+            rw [hxj] at hj
           have hbj := Option.some.inj hj
           rw [← hai, ← hbj] at hreq
           have hctx : c = c2 := congrArg Prod.fst hreq
@@ -130,7 +136,11 @@ theorem sameAlloc_refl (x : Execution) : x.SameAllocatorChoices x := by
           rw [hxj] at hxi
           cases hxi
         | allocFail c2 size2 label2 kind2 purpose2 dur2 ly2 ex2 =>
+          rw [hxi] at hi
+            rw [hxi] at hi
           have hai := Option.some.inj hi
+          rw [hxj] at hj
+            rw [hxj] at hj
           have hbj := Option.some.inj hj
           rw [← hai, ← hbj] at hreq
           have hctx : c = c2 := congrArg Prod.fst hreq

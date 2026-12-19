@@ -73,7 +73,7 @@ theorem progressesB_refutable (hw : Hw) :
   intro h
   replace h := h.1
   have hend : ∀ i shp, markOnly.event i ≠ some (.endCtx 0 shp) := by
-    intro i hi
+    intro i shp hi
     cases i with
     | zero =>
       change [Ev.mark 0 0][0]? = some _ at hi
