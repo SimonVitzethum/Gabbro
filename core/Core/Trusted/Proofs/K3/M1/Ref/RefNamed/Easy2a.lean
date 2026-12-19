@@ -242,7 +242,8 @@ theorem r336_not_wellFormed : ¬ WellFormedText r336 := by
     rw [headerLen_printTextOf r336_textOk r336_ne]
     rfl
   intro hw
-  have hreads := hw.2.2.1 0 (LineForm.atom p0Send) (by rw [r336_lineForms])
+  have hreads := hw.2.2.1 0 (LineForm.atom p0Send) (by simp only [r336_lineForms,
+    List.getElem?_cons_zero])
   rw [hh] at hreads
   rcases hreads with h | h
   · omega
@@ -250,13 +251,15 @@ theorem r336_not_wellFormed : ¬ WellFormedText r336 := by
       show (placed (printTextOf [] r336S))[1]? = none
       rw [List.getElem?_eq_none_iff, placed_length_printTextOf r336_textOk r336_ne]
       simp only [r336S, List.length_cons, List.length_nil]
+      omega
     have hfalse : lineReads r336 (lineForms r336)
         ((lineForms r336).map (LineForm.size (namedRegs r336) (tempBase r336))) 0
         (LineForm.atom p0Send) = false := by
       rw [r336_lineForms]
       dsimp only [lineReads, lineFragment, fragSuccsOkFrom, p0Send, Stmt.relocate,
         elaborateStmt, elaborateOperand, Instr.succs, Option.elim, LineForm.size, addrIn]
-      simp only [hplaced, Option.bind_none, Bool.and_true, Bool.false_and]
+      simp only [List.take_zero, List.sum_nil, Nat.zero_sub, Nat.zero_add, Nat.add_zero,
+        hplaced, Option.bind_none, Bool.and_true, Bool.false_and]
     rw [hfalse] at h
     cases h
 
