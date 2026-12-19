@@ -221,13 +221,13 @@ theorem forced_stays (dom : Ctx → Domain) (run : Run) (c : Ctx) {a : Nat}
     rw [show a + (d + 1) = a + d + 1 by omega, after_succ _ run hk]
     have hnr : run[a + d] ≠ .crash := fun he => hnc (a + d) (by omega) (by omega)
       (by rw [List.getElem?_eq_getElem hk, he])
-    generalize run[a + d] = r at hnr
+    generalize hrgen : run[a + d] = r at hnr
     cases r with
     | preempt c₀ c' => exact List.mem_cons_of_mem _ hp
     | crash => exact absurd rfl hnr
     | restore snap =>
       exact (hres snap (List.mem_of_getElem? (by
-        rw [List.getElem?_eq_getElem hk]))).elim
+        rw [List.getElem?_eq_getElem hk, hrgen]))).elim
     | _ => exact hp
 
 /-- After a forced exit of a context of the program, the reading has nothing of that context before the next
