@@ -1014,7 +1014,20 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
       PendingAt (readRun (State.empty dom dur) [] run) (readRun (State.empty dom dur) [] run).length l) := by
   induction run using List.reverseRecOn with
   | nil =>
-    simp [State.after, State.empty, Execution.FreshIn, PendingAt]
+    constructor
+    · constructor
+      · intro h
+        simp [State.after, State.empty] at h
+      · intro h
+        obtain ⟨u, -, hu, -⟩ := h
+        omega
+    · constructor
+      · intro h
+        simp [State.after, State.empty] at h
+      · intro h
+        obtain ⟨w', hw', -⟩ := h
+        simp only [readRun, List.length_nil] at hw'
+        omega
   | append_singleton run r ih =>
     obtain ⟨hsrun, hmsr⟩ := memorySafe_snoc hs
     obtain ⟨ih1, ih2⟩ := ih hsrun
@@ -1053,6 +1066,446 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
         [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r]).length =
         (readRun (State.empty dom dur) [] run).length + 1 := by simp
     rw [hlen2, freshIn_append herase, pending_append]
-    sorry
-
+    have hpt : ∀ a, a < (readRun (State.empty dom dur) [] run).length →
+        (readRun (State.empty dom dur) [] run ++
+          [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r])[a]? =
+        (readRun (State.empty dom dur) [] run)[a]? := fun a ha => by
+      rw [List.getElem?_append_left ha]
+    have hevlen' : (Execution.ofList (readRun (State.empty dom dur) [] run ++
+        [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r]) domB dur).event
+        (readRun (State.empty dom dur) [] run).length =
+        some (readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r) := hevlen
+    constructor
+    · cases r with
+      | alloc c base size label kind purpose dur layout exec shp =>
+        have hevlen'' : (Execution.ofList (readRun (State.empty dom dur) [] run ++
+            [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run)
+              (.alloc c base size label kind purpose dur layout exec shp)]) domB dur).event
+            (readRun (State.empty dom dur) [] run).length =
+            some (.alloc c base size (((State.empty dom dur).after run).cells base).elim 0
+              (fun cell => cell.gen + 1) (((State.empty dom dur).after run).dom c) label
+              (toCellKind kind exec) purpose dur layout shp) := hevlen
+        rw [toCellKind_kindOf] at hevlen''
+        have hkeepsiff : (Execution.ofList (readRun (State.empty dom dur) [] run ++
+              [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run)
+                (.alloc c base size label kind purpose dur layout exec shp)]) domB dur).KeepsAt
+              (readRun (State.empty dom dur) [] run).length ↔
+            ((State.empty dom dur).after run).keeps c base size label (kindOf kind) exec = true := by
+          rw [keepsAt_iff (R := readRun (State.empty dom dur) [] run ++
+              [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run)
+                (.alloc c base size label kind purpose dur layout exec shp)])
+            (evs := readRun (State.empty dom dur) [] run ++
+              [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run)
+                (.alloc c base size label kind purpose dur layout exec shp)]) (fun i _ => rfl) (by simp)]
+          exact keepsIn_last_iff_keeps hvis hdurS (Or.inl (by
+            rw [hevlen']
+            congr 2)) rfl
+        have hupd : (Execution.ofList (readRun (State.empty dom dur) [] run ++
+              [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run)
+                (.alloc c base size label kind purpose dur layout exec shp)]) domB dur).Updates
+              (readRun (State.empty dom dur) [] run).length l ↔
+            ¬ ((State.empty dom dur).after run).keeps c base size label (kindOf kind) exec = true ∧
+              base ≤ l ∧ l < base + size := by
+          unfold Execution.Updates Execution.WritesAt Execution.Zeroes Execution.Faults
+          simp only [hevlen'', reduceCtorEq, or_false, false_or, exists_false, Execution.FreshAt, Execution.ResetsAt]
+          constructor
+          · rintro (⟨hh, e', a', d', hev', -, -⟩ | ⟨l', w', hh, ee, hev', -, -, -, -, -⟩) |
+              (⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', hev', hb1, hb2, hnk⟩ |
+               ⟨cc, hh2, hev', -⟩) | hF | hR | ⟨v, hfv⟩
+            · simp at hev'
+            · simp at hev'
+            · obtain ⟨rfl, rfl, rfl, -, -, -, -, -, -, -, -⟩ := Option.some.inj hev'
+              exact ⟨fun hk => hnk (hkeepsiff.mpr hk), hb1, hb2⟩
+            · simp at hev'
+            · simp at hF
+            · simp at hR
+            · simp at hfv
+          · rintro ⟨hkeep, hb1, hb2⟩
+            exact Or.inr (Or.inl (Or.inl ⟨c, base, size, (((State.empty dom dur).after run).cells base).elim 0
+              (fun cell => cell.gen + 1), ((State.empty dom dur).after run).dom c, label,
+              (cellKindOf kind).withExec exec, purpose, dur, layout, shp, hevlen'', hb1, hb2,
+              fun hk => hkeep (hkeepsiff.mp hk)⟩))
+        by_cases hkeep : ((State.empty dom dur).after run).keeps c base size label (kindOf kind) exec = true
+        · simp only [Step.apply, hkeep, List.mem_filter, ih1, hupd, readStep, hevlen'', reduceCtorEq,
+            not_true_eq_false, false_and, and_true, true_and, Execution.FreshAt, iff_true]
+          constructor
+          · intro hold
+            exact Or.inl ⟨hold, fun h => (by simp [readStep] at h), fun _ hU => (hupd.mp hU).1 hkeep,
+              fun h => (by simp [readStep] at h), fun _ _ _ _ _ _ _ _ => (by simp [readStep] at *)⟩
+          · rintro (⟨holdF, -, -, -, -⟩ | ⟨c', base', size', gen', owner', label', kind', purpose',
+              d', ly', shp', content', heq, -, -, -⟩)
+            · exact holdF
+            · simp [readStep] at heq
+        · have hkf : ((State.empty dom dur).after run).keeps c base size label (kindOf kind) exec = false := by
+            cases hk : ((State.empty dom dur).after run).keeps c base size label (kindOf kind) exec with
+            | false => rfl
+            | true => exact absurd hk hkeep
+          simp only [Step.apply, hkf, List.mem_filter, ih1, hupd, readStep, hevlen'', reduceCtorEq,
+            Execution.FreshAt]
+          constructor
+          · intro hold
+            refine Or.inl ⟨hold.1, fun h => (by simp [readStep] at h), ?_, ?_, ?_⟩
+            · intro _ hU
+              exact hold.2 ⟨(hupd.mp hU).2.1, (hupd.mp hU).2.2⟩
+            · rintro ⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', content', heq, -, -⟩
+              simp [readStep] at heq
+            · intro l' heq' _ w' hh' ee' hev'' hw' hloc' hwlt
+              simp [readStep] at heq'
+          · rintro (⟨holdF, -, hcl1, -, -⟩ | ⟨c', base', size', gen', owner', label', kind', purpose',
+              d', ly', shp', content', heq, -, -, -⟩)
+            · refine ⟨ih1.mpr holdF, ?_⟩
+              by_contra hcov
+              simp only [Bool.not_eq_true, decide_eq_false_iff] at hcov
+              exact hcl1 (fun l' hl' => by simp [readStep] at hl') (hupd.mpr ⟨hkeep, hcov.1, hcov.2⟩)
+            · simp [readStep] at heq
+      | allocFresh c base size label kind purpose dur layout exec shp content =>
+        have hevlen' : (Execution.ofList (readRun (State.empty dom dur) [] run ++
+            [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run)
+              (.allocFresh c base size label kind purpose dur layout exec shp content)]) domB dur).event
+            (readRun (State.empty dom dur) [] run).length =
+            some (.allocFresh c base size (((State.empty dom dur).after run).cells base).elim 0
+              (fun cell => cell.gen + 1) (((State.empty dom dur).after run).dom c) label
+              (toCellKind kind exec) purpose dur layout shp content) := hevlen
+        rw [toCellKind_kindOf] at hevlen'
+        have hkeepsiff : (Execution.ofList (readRun (State.empty dom dur) [] run ++
+              [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run)
+                (.allocFresh c base size label kind purpose dur layout exec shp content)]) domB dur).KeepsAt
+              (readRun (State.empty dom dur) [] run).length ↔
+            ((State.empty dom dur).after run).keeps c base size label (kindOf kind) exec = true := by
+          rw [keepsAt_iff (R := readRun (State.empty dom dur) [] run ++
+              [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run)
+                (.allocFresh c base size label kind purpose dur layout exec shp content)])
+            (evs := readRun (State.empty dom dur) [] run ++
+              [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run)
+                (.allocFresh c base size label kind purpose dur layout exec shp content)]) (fun i _ => rfl) (by simp)]
+          exact keepsIn_last_iff_keeps hvis hdurS (Or.inr ⟨content, by
+            rw [hevlen']
+            congr 2⟩) rfl
+        by_cases hkeep : ((State.empty dom dur).after run).keeps c base size label (kindOf kind) exec = true
+        · simp only [Step.apply, hkeep, List.mem_filter, ih1, readStep, hevlen', reduceCtorEq,
+            Execution.Updates, Execution.WritesAt, Execution.Zeroes, Execution.FreshAt, Execution.ResetsAt,
+            Execution.Faults, hkeepsiff]
+          constructor
+          · rintro hold
+            exact absurd hold (by simp)
+          · rintro (hold | ⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', content', heq, hb1, hb2, hnk⟩)
+            · exact hold.1
+            · obtain ⟨rfl, -, -, -, -, -, -, -, -, -, -⟩ := Eq.symm heq
+              exact absurd (hkeepsiff.mp hnk) (by simp [hkeep])
+        · have hkf : ((State.empty dom dur).after run).keeps c base size label (kindOf kind) exec = false := by
+            cases hk : ((State.empty dom dur).after run).keeps c base size label (kindOf kind) exec with
+            | false => rfl
+            | true => exact absurd hk hkeep
+          simp only [Step.apply, hkf, List.mem_filter, List.mem_append, List.mem_range, ih1, readStep, hevlen',
+            reduceCtorEq, Execution.Updates, Execution.WritesAt, Execution.Zeroes, Execution.FreshAt,
+            Execution.ResetsAt, Execution.Faults, hkeepsiff]
+          constructor
+          · rintro (hold | hold)
+            · exact Or.inr ⟨c, base, size, (((State.empty dom dur).after run).cells base).elim 0
+                (fun cell => cell.gen + 1), ((State.empty dom dur).after run).dom c, label,
+                (cellKindOf kind).withExec exec, purpose, dur, layout, shp, content, rfl,
+                hold.1, hold.2, fun hk => by rw [hkf] at hk; cases hk⟩
+            · refine Or.inl ⟨hold.1, fun h => (by simp [readStep] at h), ?_, ?_, ?_⟩
+              · intro _ hU
+                simp only [Execution.Updates, Execution.WritesAt, Execution.Zeroes, Execution.FreshAt,
+                  Execution.ResetsAt, Execution.Faults, hevlen', reduceCtorEq, or_false, false_or] at hU
+                rcases hU with (⟨hh, e', a', d', hev', -, -⟩ | ⟨l', w', hh', ee', hev', -, -, -, -, -⟩) |
+                  (⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', hev', -, -, -⟩ |
+                   ⟨cc, hh2, hev', -⟩) | hF | hR | ⟨v, hfv⟩
+                · simp at hev'
+                · simp at hev'
+                · simp at hev'
+                · simp at hev'
+                · obtain ⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', content', hev', hb1, hb2, -⟩ := hF
+                  obtain ⟨rfl, -, -, -, -, -, -, -, -, -, -⟩ := Option.some.inj hev'
+                  exact (hold.2 ⟨hb1, hb2⟩).elim
+                · simp at hR
+                · simp at hfv
+              · rintro ⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', content', heq, hb1, hb2⟩
+                obtain ⟨rfl, -, -, -, -, -, -, -, -, -, -⟩ := Eq.symm heq
+                exact (hold.2 ⟨hb1, hb2⟩).elim
+              · intro l' heq' _ w' hh' ee' hev'' hw' hloc' hwlt
+                simp [readStep] at heq'
+          · rintro (⟨holdF, -, -, -, -⟩ | ⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', content', heq, hb1, hb2, hnk⟩)
+            · refine Or.inr ⟨ih1.mpr holdF, ?_⟩
+              simp only [Step.apply, hkf, List.mem_append, List.mem_filter]
+              exact Or.inl ⟨by omega, by omega⟩
+            · obtain ⟨rfl, -, -, -, -, -, -, -, -, -, -⟩ := Eq.symm heq
+              exact Or.inl ⟨ih1.mpr (by
+                have := hnk
+                simp at this
+                exact this), by simp [hb1, hb2]⟩
+      | access c via ev authBy dur =>
+        by_cases hw : ev.kind.writes = true
+        · simp only [Step.apply, hw, List.mem_filter, ih1, readStep, Execution.Updates, Execution.WritesAt,
+            Execution.Zeroes, Execution.FreshAt, Execution.ResetsAt, Execution.Faults, hevlen, reduceCtorEq]
+          tauto
+        · have hrf : ev.kind.writes = false := by
+            cases h : ev.kind.writes with
+            | false => rfl
+            | true => exact absurd h hw
+          simp only [Step.apply, hrf, ih1, readStep, Execution.Updates, Execution.WritesAt, Execution.Zeroes,
+            Execution.FreshAt, Execution.ResetsAt, Execution.Faults, hevlen, reduceCtorEq]
+          tauto
+      | devWrite c via ev =>
+        simp only [Step.apply, ih1, readStep, Execution.Updates, Execution.WritesAt, Execution.Zeroes,
+          Execution.FreshAt, Execution.ResetsAt, Execution.Faults, hevlen, reduceCtorEq]
+        tauto
+      | drainDev l0 =>
+        by_cases hl : l0 = l
+        · subst hl
+          by_cases hfind : ((State.empty dom dur).after run).devPending.find? (fun p => p.2.loc = l) = none
+          · simp only [Step.apply, hfind, ih1, readStep, Execution.Updates, Execution.WritesAt,
+              Execution.Zeroes, Execution.FreshAt, Execution.ResetsAt, Execution.Faults, hevlen, reduceCtorEq]
+            constructor
+            · intro hold
+              refine Or.inl ⟨hold, fun h => (by simp [readStep] at h), ?_, ?_, ?_⟩
+              · intro hdrain hU
+                simp only [Execution.Updates, Execution.WritesAt, Execution.Zeroes, Execution.FreshAt,
+                  Execution.ResetsAt, Execution.Faults, hevlen, reduceCtorEq] at hU
+                rcases hU with (⟨hh, e', a', d', hev', -, -⟩ | ⟨l', w', hh', ee', hev', -, -, -, -, -⟩) |
+                  (⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', hev', -, -, -⟩ |
+                   ⟨cc, hh2, hev', -⟩) | hF | hR | ⟨v, hfv⟩
+                · simp at hev'
+                · obtain ⟨rfl, -, -, -, -, -⟩ := Option.some.inj hev'
+                  have hpend : PendingAt (readRun (State.empty dom dur) [] run)
+                      (readRun (State.empty dom dur) [] run).length l :=
+                    ih2.mpr (by simp [hfind])
+                  obtain ⟨w', hw', ⟨hhx, eex, hevx, hw3, hlx⟩, hclearx⟩ := hpend
+                  exact (hclearx w' (by omega) hlt).elim
+                · simp at hev'
+                · simp at hev'
+                · simp at hF
+                · simp at hR
+                · simp at hfv
+              · rintro ⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', content', heq, -, -⟩
+                simp [readStep] at heq
+              · intro l' heq' hl' w' hh' ee' hev'' hw' hloc' hwlt
+                by_cases hcl : ∃ k, w' < k ∧ k < (readRun (State.empty dom dur) [] run).length ∧
+                    ((readRun (State.empty dom dur) [] run)[k]? = some (.drainDev l) ∨
+                      (readRun (State.empty dom dur) [] run)[k]? = some .crash ∨
+                      ∃ d, (readRun (State.empty dom dur) [] run)[k]? = some (.resetDev d))
+                · exact hcl
+                · exfalso
+                  apply ih2.mp (s := ((State.empty dom dur).after run)) (l := l) |>.mpr
+                  exact ⟨w', hwlt, ⟨hh', ee', hev'', hw', hloc'⟩, fun k hk1 hk2 => by
+                    have hk3 : ¬ (((readRun (State.empty dom dur) [] run)[k]? = some (.drainDev l)) ∨
+                        ((readRun (State.empty dom dur) [] run)[k]? = some .crash) ∨
+                        ∃ d, (readRun (State.empty dom dur) [] run)[k]? = some (.resetDev d)) :=
+                      fun h => hcl ⟨k, hk1, hk2, h⟩
+                    simp only [not_or] at hk3
+                    exact hk3⟩
+            · rintro (⟨holdF, -, -, -, -⟩ | ⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', content', heq, -, -, -⟩)
+              · exact holdF
+              · simp [readStep] at heq
+          · simp only [Step.apply, hfind, ih1, readStep, Execution.Updates, Execution.WritesAt,
+              Execution.Zeroes, Execution.FreshAt, Execution.ResetsAt, Execution.Faults, hevlen, reduceCtorEq,
+              Option.isSome_iff_ne_none]
+            constructor
+            · intro hold
+              exact absurd hold (by simp)
+            · rintro (⟨holdF, -, -, -, -⟩ | ⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', content', heq, -, -, -⟩)
+              · obtain ⟨w', hw', ⟨hh', ee', hev', hw3, hl3⟩, hclearx⟩ : PendingAt (readRun (State.empty dom dur) [] run)
+                    (readRun (State.empty dom dur) [] run).length l :=
+                  ih2.mpr (by simp [hfind])
+                exact absurd ⟨w', hwlt, ⟨hh', ee', hev', hw3, hl3⟩, hclearx⟩ (by simp [hfind] at hfind ⊢; exact hfind)
+              · simp [readStep] at heq
+        · simp only [Step.apply, ih1, readStep, Execution.Updates, Execution.WritesAt, Execution.Zeroes,
+            Execution.FreshAt, Execution.ResetsAt, Execution.Faults, hevlen, reduceCtorEq, ih2]
+          tauto
+      | erase c via =>
+        have hmsr' : memorySafeAt ((State.empty dom dur).after run) (.erase c via) := hmsr
+        obtain ⟨⟨-, cell, hcell, -, hgen⟩, -⟩ := hmsr'
+        have hsize : (((State.empty dom dur).after run).cells via.loc).elim 1 (fun cell => cell.size) = cell.size := by
+          rw [hcell]
+          rfl
+        have hcov : (Execution.ofList (readRun (State.empty dom dur) [] run ++
+              [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run)
+                (.erase c via)]) domB dur).Covers (toHandle via) l ↔ via.loc ≤ l ∧ l < via.loc + cell.size := by
+          have hcells : (Execution.ofList (readRun (State.empty dom dur) [] run ++
+                [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run)
+                  (.erase c via)]) domB dur).cellsAt (readRun (State.empty dom dur) [] run).length via.loc =
+              some (cell.size, via.gen, cell.state) := by
+            rw [cellsAt_congr hpt]
+            rw [cellsAt_after dom domB run (readRun (State.empty dom dur) [] run).length (by
+              rw [readRun_length]
+              simp) via.loc]
+            simp only [readRun_length, List.length_nil, hcell, Option.map_some, hgen]
+            rfl
+          obtain ⟨a0, c₀, o₀, l₀, k₀, p₀, du₀, ly₀, shp₀, ha0, -, hev0⟩ :=
+            cellsAt_some_creation (readRun (State.empty dom dur) [] run).length via.loc cell.size via.gen cell.state hcells
+          constructor
+          · rintro ⟨n, size, owner, label, kind, purpose, hcr, hb1, hb2⟩
+            have hn : n < (readRun (State.empty dom dur) [] run).length + 1 :=
+              herase (readRun (State.empty dom dur) [] run).length c (toHandle via) (by omega) hevlen
+                n size owner label kind purpose hcr
+            have hna : n = a0 := by
+              by_contra hne2
+              rcases hcr with ⟨c₂, du₂, ly₂, shp₂, hev2⟩ | ⟨c₂, du₂, ly₂, shp₂, cv₂, hev2⟩ <;>
+                rcases hev0 with hev0 | ⟨cv0, hev0⟩
+              · exact hfres n a0 c₂ c₀ via.loc size cell.size via.gen owner o₀ label l₀ kind k₀ purpose p₀
+                  du₂ du₀ ly₂ ly₀ shp₂ shp₀ (fun _ => 0) (fun _ => 0) hne2 (Or.inl hev2) (Or.inl hev0)
+              · exact hfres n a0 c₂ c₀ via.loc size cell.size via.gen owner o₀ label l₀ kind k₀ purpose p₀
+                  du₂ du₀ ly₂ ly₀ shp₂ shp₀ (fun _ => 0) cv0 hne2 (Or.inl hev2) (Or.inr hev0)
+              · exact hfres n a0 c₂ c₀ via.loc size cell.size via.gen owner o₀ label l₀ kind k₀ purpose p₀
+                  du₂ du₀ ly₂ ly₀ shp₂ shp₀ cv₂ (fun _ => 0) hne2 (Or.inr hev2) (Or.inl hev0)
+              · exact hfres n a0 c₂ c₀ via.loc size cell.size via.gen owner o₀ label l₀ kind k₀ purpose p₀
+                  du₂ du₀ ly₂ ly₀ shp₂ shp₀ cv₂ cv0 hne2 (Or.inr hev2) (Or.inr hev0)
+            subst hna
+            constructor
+            · exact hb1
+            · have hsizeeq : size = cell.size := by
+                rcases hev0 with hev0 | ⟨cv0, hev0⟩ <;> simp at hev0 ⊢ <;> tauto
+              omega
+          · rintro ⟨hb1, hb2⟩
+            refine ⟨a0, cell.size, o₀, l₀, k₀, p₀, ?_, hb1, hb2⟩
+            rcases hev0 with hev0 | ⟨cv0, hev0⟩
+            · exact Or.inl ⟨du₀, ly₀, shp₀, by rw [List.getElem?_append_left (by omega : a0 < (readRun (State.empty dom dur) [] run).length)]; exact hev0⟩
+            · exact Or.inr ⟨du₀, ly₀, shp₀, cv0, by rw [List.getElem?_append_left (by omega : a0 < (readRun (State.empty dom dur) [] run).length)]; exact hev0⟩
+        simp only [Step.apply, hsize, ih1, readStep, Execution.Updates, Execution.WritesAt, Execution.Zeroes,
+          Execution.FreshAt, Execution.ResetsAt, Execution.Faults, hevlen, reduceCtorEq, hcov]
+        tauto
+      | fault l₀ v =>
+        simp only [Step.apply, ih1, readStep, Execution.Updates, Execution.WritesAt, Execution.Zeroes,
+          Execution.FreshAt, Execution.ResetsAt, Execution.Faults, hevlen, reduceCtorEq]
+        tauto
+      | crash =>
+        simp only [Step.apply, ih1, readStep, Execution.Updates, Execution.WritesAt, Execution.Zeroes,
+          Execution.FreshAt, Execution.ResetsAt, Execution.Faults, hevlen, reduceCtorEq]
+      | resetDev d =>
+        have hupd : (Execution.ofList (readRun (State.empty dom dur) [] run ++
+              [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run)
+                (.resetDev d)]) domB dur).Updates (readRun (State.empty dom dur) [] run).length l ↔
+            resetZeroes (readRun (State.empty dom dur) [] run) d l (readRun (State.empty dom dur) [] run).length = true := by
+          unfold Execution.Updates Execution.WritesAt Execution.Zeroes Execution.Faults
+          simp only [hevlen, reduceCtorEq, or_false, false_or, exists_false, Execution.FreshAt, Execution.ResetsAt,
+            resetsAt_append]
+          tauto
+        simp only [Step.apply, ih1, readStep, hevlen, hupd, reduceCtorEq, resetZeroes_iff_devCell hvis]
+        simp only [List.mem_filter, List.any_eq_true]
+        tauto
+      | _ =>
+        simp only [Step.apply, ih1, readStep, Execution.Updates, Execution.WritesAt, Execution.Zeroes,
+          Execution.FreshAt, Execution.ResetsAt, Execution.Faults, hevlen, reduceCtorEq]
+        tauto
+    · cases r with
+      | devWrite c via ev =>
+        by_cases hl : ev.loc = l
+        · have hmsr' : memorySafeAt ((State.empty dom dur).after run) (.devWrite c via ev) := hmsr
+          have hwk : ev.kind = .write := hmsr'
+          simp only [Step.apply, hl, List.find?_cons, decide_eq_true_eq, reduceCtorEq, ih2, PendingAt, readStep, hevlen]
+          constructor
+          · intro _
+            exact Or.inr ⟨toHandle via, ev, rfl, by simp [AccessKind.writes, hwk], hl⟩
+          · rintro (⟨-, -, -, -⟩ | ⟨hh, ee, heq, hw3, hl3⟩)
+            · simp [hl, readStep] at heq
+            · simp [hl] at hl3
+              rw [hl] at hl3
+              simp [hl3] at heq
+              exact (by simp : (ev.loc = l → ev.loc = l) hl3).elim
+        · simp only [Step.apply, hl, List.find?_cons, decide_eq_false, ih2, PendingAt, readStep, hevlen,
+            reduceCtorEq]
+          constructor
+          · intro h
+            obtain ⟨w', hw', ⟨hh', ee', hev', hw3, hl3⟩, hclearx⟩ := ih2.mpr h
+            refine Or.inl ⟨⟨w', by omega, ⟨hh', ee', by rw [hpt w' (by omega)]; exact hev', hw3, hl3⟩, ?_⟩, ?_, ?_, ?_⟩
+            · intro k hk1 hk2
+              rcases Nat.lt_succ_iff_lt_or_eq.mp hk2 with hlt | rfl
+              · obtain ⟨h1, h2, h3⟩ := hclearx k hk1 hlt
+                refine ⟨?_, ?_, ?_⟩
+                · rwa [hpt k hlt] at h1
+                · rwa [hpt k hlt] at h2
+                · intro d
+                  have := h3 d
+                  rwa [hpt k hlt] at this
+              · refine ⟨?_, ?_, ?_⟩
+                · rw [hevlen]
+                  exact fun h => by simp [readStep] at h
+                · rw [hevlen]
+                  exact fun h => by simp [readStep] at h
+                · intro d
+                  rw [hevlen]
+                  exact fun h => by simp [readStep] at h
+            · simp [readStep]
+            · simp [readStep]
+            · intro d
+              simp [readStep]
+          · rintro (⟨⟨w', hw', ⟨hh', ee', hev', hw3, hl3⟩, hclearx⟩, -, -, -⟩ | ⟨hh', ee', heq, -, -⟩)
+            · exact ih2.mp ⟨w', by omega, ⟨hh', ee', by rwa [hpt w' (by omega)] at hev'; exact hev', hw3, hl3⟩, fun k hk1 hk2 => by
+                obtain ⟨h1, h2, h3⟩ := hclearx k hk1 (by omega)
+                exact ⟨fun h => h1 (by rwa [hpt k (by omega)] at h), fun h => h2 (by rwa [hpt k (by omega)] at h),
+                  fun d h => h3 d (by rwa [hpt k (by omega)] at h)⟩⟩
+            · simp [readStep] at heq
+              rw [← heq] at hl3
+              exact absurd hl3 hl
+      | drainDev l₀ =>
+        by_cases hl : l₀ = l
+        · subst hl
+          simp only [Step.apply, List.find?_eq_none, List.mem_filter, PendingAt, readStep, hevlen, ih2,
+            reduceCtorEq]
+          constructor
+          · intro h
+            exact absurd h (by simp)
+          · rintro (⟨⟨w', hw', -, hclearx⟩, hne1, -, -⟩ | ⟨hh, ee, heq, -, -⟩)
+            · exact absurd rfl hne1
+            · simp [readStep] at heq
+        · simp only [Step.apply, List.find?_eq_none, List.mem_filter, ih2, PendingAt, readStep, hevlen,
+            reduceCtorEq, hl]
+          constructor
+          · intro h
+            refine Or.inl ⟨?_, ?_, ?_, ?_⟩
+            · obtain ⟨w', hw', hdev, hclearx⟩ := h
+              exact ⟨w', by omega, hdev, fun k hk1 hk2 => by
+                obtain ⟨h1, h2, h3⟩ := hclearx k hk1 (by omega)
+                exact ⟨fun h => h1 (by rwa [hpt k (by omega)] at h), fun h => h2 (by rwa [hpt k (by omega)] at h),
+                  fun d h => h3 d (by rwa [hpt k (by omega)] at h)⟩⟩
+            · simp [readStep, hl]
+            · simp [readStep]
+            · intro d
+              simp [readStep]
+          · rintro (⟨⟨w', hw', ⟨hh', ee', hev', hw3, hl3⟩, hclearx⟩, -, -, -⟩ | ⟨hh', ee', heq, -, -⟩)
+            · refine ⟨w', by omega, ⟨hh', ee', by rwa [hpt w' (by omega)] at hev'; exact hev', hw3, hl3⟩, fun k hk1 hk2 => by
+                obtain ⟨h1, h2, h3⟩ := hclearx k hk1 (by omega)
+                exact ⟨fun h => h1 (by rwa [hpt k (by omega)] at h), fun h => h2 (by rwa [hpt k (by omega)] at h),
+                  fun d h => h3 d (by rwa [hpt k (by omega)] at h)⟩⟩
+            · simp [readStep] at heq
+      | crash =>
+        simp only [Step.apply, ih2, PendingAt, readStep, hevlen, reduceCtorEq]
+        constructor
+        · intro h
+          simp at h
+        · rintro (⟨-, -, -, hne, -⟩ | ⟨hh, ee, heq, -, -⟩)
+          · exact absurd rfl hne
+          · simp [readStep] at heq
+      | resetDev d =>
+        simp only [Step.apply, ih2, PendingAt, readStep, hevlen, reduceCtorEq]
+        constructor
+        · intro h
+          simp at h
+        · rintro (⟨-, -, -, -, hne⟩ | ⟨hh, ee, heq, -, -⟩)
+          · exact absurd rfl (hne d)
+          · simp [readStep] at heq
+      | _ =>
+        simp only [Step.apply, ih2, PendingAt, readStep, hevlen, reduceCtorEq, hpt]
+        constructor
+        · intro h
+          obtain ⟨w', hw', hdev, hclearx⟩ := ih2.mp h
+          refine Or.inl ⟨⟨w', by omega, ?_, ?_⟩, by simp [readStep], by simp [readStep], by intro d; simp [readStep]⟩
+          · obtain ⟨hh', ee', hev', hw3, hl3⟩ := hdev
+            exact ⟨hh', ee', by rw [hpt w' (by omega)]; exact hev', hw3, hl3⟩
+          · intro k hk1 hk2
+            obtain ⟨h1, h2, h3⟩ := hclearx k hk1 (by omega)
+            refine ⟨?_, ?_, ?_⟩
+            · rwa [hpt k (by omega)] at h1
+            · rwa [hpt k (by omega)] at h2
+            · intro d
+              have := h3 d
+              rwa [hpt k (by omega)] at this
+        · rintro (⟨⟨w', hw', ⟨hh', ee', hev', hw3, hl3⟩, hclearx⟩, -, -, -⟩ | ⟨hh', ee', heq, -, -⟩)
+          · exact ih2.mpr ⟨w', by omega, ⟨hh', ee', by rwa [hpt w' (by omega)] at hev'; exact hev', hw3, hl3⟩,
+              fun k hk1 hk2 => by
+                obtain ⟨h1, h2, h3⟩ := hclearx k hk1 (by omega)
+                exact ⟨fun h => h1 (by rwa [hpt k (by omega)] at h), fun h => h2 (by rwa [hpt k (by omega)] at h),
+                  fun d h => h3 d (by rwa [hpt k (by omega)] at h)⟩⟩
+          · simp [readStep] at heq
 end Gabbro.Core.AB
