@@ -224,7 +224,7 @@ theorem reading_sw_forward {decl : Decl} {hw : Hw} {s₀ : State} {run : Run} (d
     ⟨c, c', d, e, hij, hi, hj, hctx, _⟩ |
     ⟨c, c', hi, hj, hij⟩ | ⟨hlt, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, hij, _⟩ |
     ⟨_, _, _, _, _, _, _, _, hij, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ | ⟨_, _, _, _, _, _, hij, _, _, _⟩
+    ⟨_, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ | ⟨_, _, _, hpdr, _⟩
   · exact hij
   · exact hh.1
   · exact hij
@@ -234,7 +234,7 @@ theorem reading_sw_forward {decl : Decl} {hw : Hw} {s₀ : State} {run : Run} (d
   · exact hij
   · exact hij
   · exact hij
-  · exact hij
+  · exact hpdr.2.2.2.1
 
 /-- The reading of a code run that keeps confinement, outside clearance and faithfulness is a well-formed run
     of B. -/
