@@ -19,15 +19,152 @@ open Gabbro.Core.Axiomatic
 
 /-- The address, received-list, register and message facts of an ask step. -/
 structure SessAskFacts (u v : CSys) : Prop where
-  pcEq : (v.ctl 0).pc = 5
+  pcEq : (v.ctl 0).pc = 6
   recEq : v.ref.received = u.ref.received
   regEq : (v.ctl 0).reg 0 = 0
   msgEq : (v.ctl 0).msg 1 = (u.ctl 0).msg 1
 
-/-- The ask step of the session body from the head address `1`. -/
-theorem ask_step_sess {M : CodeModel} {txt : String}
+
+/-- The write step of the session body from the head address `4`: it lands at the ask `5`,
+    the received list and message register `1` unchanged. -/
+theorem const_step_sess {M : CodeModel} {txt : String}
     (F : SessFacts M txt) {h : Hw} {u : CSys} (hu : SessInv u)
     (hpc : (u.ctl 0).pc = 4) :
+    ∃ d cell w v, CStep (M.code txt) (M.decl txt) h u
+      (some (.act 0 none false d cell w false)) v ∧
+      SessInv v ∧ (v.ctl 0).pc = 5 ∧ v.ref.received = u.ref.received ∧
+      (v.ctl 0).msg 1 = (u.ctl 0).msg 1 := by
+  have hu0 := hu
+  obtain ⟨href, hpcInv, hpcOther, hctlInv, hbaseCorr, haftInv, htakenLe, hmsgMem,
+    hsendCorr⟩ := hu
+  obtain ⟨hregInv, hreg2Inv, hlabInv, hrelInv, hcapInv, hcapLabInv, hmsgLabInv, hctlInv0,
+    hmsgInv, hmsg1Inv, htakenInv⟩ := hctlInv
+  have haj := ctl_atJoin_fields hctlInv0 (M.code txt)
+  have hregA : ∀ r, ((u.ctl 0).atJoin (M.code txt)).reg r = (u.ctl 0).reg r := haj.2.1
+  have hlabA : ∀ r, ((u.ctl 0).atJoin (M.code txt)).lab r = (u.ctl 0).lab r := haj.2.2.1
+  have hrelA : ∀ r, ((u.ctl 0).atJoin (M.code txt)).rel r = (u.ctl 0).rel r :=
+    haj.2.2.2.1
+  have hmsgA : ∀ r, ((u.ctl 0).atJoin (M.code txt)).msg r = (u.ctl 0).msg r :=
+    haj.2.2.2.2.2.1
+  have hctlLabA : ((u.ctl 0).atJoin (M.code txt)).ctlLab = 0 := by
+    simp only [Ctl.ctlLab, haj.2.2.2.2.2.2, List.foldl_nil]
+  have hinstr : (M.code txt).instr (u.ctl 0).pc = some (.const 0 0) := by
+    rw [hpc]
+    exact F.instrConst
+  have hexec : Exec h u.ref 0 ((u.ctl 0).atJoin (M.code txt))
+      (h.dur (.const 0 0) (u.uarch (h.timingCell (u.ref.dom 0)))
+        (ctlView (u.ctl 0) (.const 0 0))) u.wallTimeline
+      (.const 0 0) none
+      ((((u.ctl 0).atJoin (M.code txt)).put 0 0
+        (((u.ctl 0).atJoin (M.code txt)).ctlLab)).next) :=
+    Exec.const 0 0
+  have hstarted0 : u.ref.started 0 = true := by
+    rw [href.1 0]
+    rfl
+  have hstep : CStep (M.code txt) (M.decl txt) h u
+      (some (.act 0 none false
+        (h.dur (.const 0 0) (u.uarch (h.timingCell (u.ref.dom 0)))
+          (ctlView (u.ctl 0) (.const 0 0)))
+        (h.timingCell (u.ref.dom 0))
+        (h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.const 0 0)
+          (touchOf (u.ctl 0) ((((u.ctl 0).atJoin (M.code txt)).put 0 0
+            (((u.ctl 0).atJoin (M.code txt)).ctlLab)).next) (.const 0 0))) false))
+      ⟨Step.apply (applyOpt u.ref none)
+          (.tick 0 (h.dur (.const 0 0) (u.uarch (h.timingCell (u.ref.dom 0)))
+            (ctlView (u.ctl 0) (.const 0 0))) false),
+        upd u.ctl 0 ((((u.ctl 0).atJoin (M.code txt)).put 0 0
+          (((u.ctl 0).atJoin (M.code txt)).ctlLab)).next),
+        upd u.uarch (h.timingCell (u.ref.dom 0))
+          (h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.const 0 0)
+            (touchOf (u.ctl 0) ((((u.ctl 0).atJoin (M.code txt)).put 0 0
+              (((u.ctl 0).atJoin (M.code txt)).ctlLab)).next) (.const 0 0))),
+        u.timeline ++ [(0, (applyOpt u.ref none).dom 0,
+          h.dur (.const 0 0) (u.uarch (h.timingCell (u.ref.dom 0)))
+            (ctlView (u.ctl 0) (.const 0 0)))]⟩ :=
+    CStep.act (not_codeFinal_sess F hu0) (F.outsideF 0) hstarted0 (href.2.1 0)
+      hinstr hexec
+  refine ⟨_, _, _, _, hstep, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, rfl, ?_⟩
+  · exact sessRefInv_tick href _ _ false
+  · refine Or.inr (Or.inl ?_)
+    show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 5
+    rw [haj.1, hpc]
+  · intro c hcne
+    simp only [upd, hcne, ↓reduceIte]
+    exact hpcOther c hcne
+  · refine ⟨fun r hr => by
+        by_cases hr0 : r = 0
+        · subst hr0
+          show upd ((u.ctl 0).atJoin (M.code txt)).reg 0 (0 % 2 ^ 64) 0 = 0
+          rw [updAtSelf]
+        · show upd ((u.ctl 0).atJoin (M.code txt)).reg 0 (0 % 2 ^ 64) r = 0
+          rw [updAtOther _ _ hr0, hregA r]
+          exact hregInv r hr,
+      by
+        show upd ((u.ctl 0).atJoin (M.code txt)).reg 0 (0 % 2 ^ 64) 2 < 2 ^ 64
+        rw [updAtOther _ _ (show ¬ ((2 : Nat) = 0) from by omega), hregA 2]
+        exact hreg2Inv,
+      fun r => by
+        by_cases hr0 : r = 0
+        · subst hr0
+          show upd ((u.ctl 0).atJoin (M.code txt)).lab 0
+              (((u.ctl 0).atJoin (M.code txt)).ctlLab) 0 = 0
+          rw [updAtSelf, hctlLabA]
+        · show upd ((u.ctl 0).atJoin (M.code txt)).lab 0
+              (((u.ctl 0).atJoin (M.code txt)).ctlLab) r = 0
+          rw [updAtOther _ _ hr0, hlabA r]
+          exact hlabInv r,
+      fun r => by
+        by_cases hr0 : r = 0
+        · subst hr0
+          show upd ((u.ctl 0).atJoin (M.code txt)).rel 0 false 0 = false
+          rw [updAtSelf]
+        · show upd ((u.ctl 0).atJoin (M.code txt)).rel 0 false r = false
+          rw [updAtOther _ _ hr0, hrelA r]
+          exact hrelInv r,
+      fun r => by
+        show ((u.ctl 0).atJoin (M.code txt)).cap r = noCap
+        rw [haj.2.2.2.2.1 r]; exact hcapInv r,
+      fun r => hcapLabInv r, fun r => hmsgLabInv r, haj.2.2.2.2.2.2,
+      fun r hr => by
+        show ((u.ctl 0).atJoin (M.code txt)).msg r = none
+        rw [hmsgA r]; exact hmsgInv r hr,
+      fun m hm => hmsg1Inv m (by rw [← hmsgA 1]; exact hm),
+      fun r hr => htakenInv r hr⟩
+  · intro _
+    have hpre := hbaseCorr (Or.inl hpc)
+    refine ⟨?_, ?_, ?_, ?_, ?_⟩
+    · exact hpre.1
+    · exact hpre.2.1
+    · show ((u.ctl 0).atJoin (M.code txt)).msg 1 = none
+      rw [hmsgA 1]
+      exact hpre.2.2.1
+    · show ((u.ctl 0).atJoin (M.code txt)).taken 1 = 0
+      exact hpre.2.2.2.1
+    · show upd ((u.ctl 0).atJoin (M.code txt)).reg 0 (0 % 2 ^ 64) 2 = 0
+      rw [updAtOther _ _ (show ¬ ((2 : Nat) = 0) from by omega), hregA 2]
+      exact hpre.2.2.2.2
+  · intro hle
+    change (6 : Nat) ≤ ((u.ctl 0).atJoin (M.code txt)).pc + 1 at hle
+    exact absurd hle (by omega)
+  · exact htakenLe
+  · exact hmsgMem
+  · intro hbad
+    rcases hbad with hbad | hbad
+    · change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 8 at hbad
+      rw [haj.1, hpc] at hbad
+      omega
+    · change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 9 at hbad
+      rw [haj.1, hpc] at hbad
+      omega
+  · show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 5
+    rw [haj.1, hpc]
+  · show ((u.ctl 0).atJoin (M.code txt)).msg 1 = (u.ctl 0).msg 1
+    exact haj.2.2.2.2.2.1 1
+
+/-- The ask step of the session body from the ask address `5`. -/
+theorem ask_step_sess {M : CodeModel} {txt : String}
+    (F : SessFacts M txt) {h : Hw} {u : CSys} (hu : SessInv u)
+    (hpc : (u.ctl 0).pc = 5) :
     ∃ d cell w v, CStep (M.code txt) (M.decl txt) h u
       (some (.act 0 (some (.ask 0 0)) true d cell w false)) v ∧
       SessInv v ∧ SessAskFacts u v := by
@@ -73,8 +210,8 @@ theorem ask_step_sess {M : CodeModel} {txt : String}
   refine ⟨_, _, _, _, hstep, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_, ?_⟩⟩
   · exact sessRefInv_tick (sessRefInv_ask href
       ⟨(hbaseCorr (Or.inr hpc)).2.1, (hbaseCorr (Or.inr hpc)).1⟩) _ _ false
-  · refine Or.inr (Or.inl ?_)
-    show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 5
+  · refine Or.inr (Or.inr (Or.inl ?_))
+    show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 6
     rw [haj.1, hpc]
   · intro c hcne
     simp only [upd, hcne, ↓reduceIte]
@@ -96,9 +233,13 @@ theorem ask_step_sess {M : CodeModel} {txt : String}
       fun m hm => hmsg1Inv m (by rw [← haj.2.2.2.2.2.1 1]; exact hm),
       fun r hr => htakenInv r hr⟩
   · intro hbad
-    change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 4 at hbad
-    rw [haj.1, hpc] at hbad
-    omega
+    rcases hbad with hbad | hbad
+    · change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 4 at hbad
+      rw [haj.1, hpc] at hbad
+      omega
+    · change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 5 at hbad
+      rw [haj.1, hpc] at hbad
+      omega
   · intro _
     refine ⟨?_, ?_⟩
     · show u.ref.askedBy ++ [(0, 0)] = [(0, 0)]
@@ -111,13 +252,13 @@ theorem ask_step_sess {M : CodeModel} {txt : String}
   · exact hmsgMem
   · intro hbad
     rcases hbad with hbad | hbad
-    · change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 7 at hbad
-      rw [haj.1, hpc] at hbad
-      omega
     · change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 8 at hbad
       rw [haj.1, hpc] at hbad
       omega
-  · show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 5
+    · change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 9 at hbad
+      rw [haj.1, hpc] at hbad
+      omega
+  · show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 6
     rw [haj.1, hpc]
   · rfl
   · show ((u.ctl 0).atJoin (M.code txt)).reg 0 = 0
