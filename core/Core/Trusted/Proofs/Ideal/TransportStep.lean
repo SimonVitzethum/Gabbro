@@ -132,7 +132,7 @@ def halfA : Step → Bool
 theorem apply_devCache_canon {s s' : State} (hcells : s.cells = s'.cells) (hheld : s.held = s'.held)
     (hdevCache : s.devCache.Perm s'.devCache) (hcapCtxs : s.capCtxs.Perm s'.capCtxs) (t : Step) :
     ((t.apply s).devCache).Perm (((Step.ofUntimed (Step.untimed t)).apply s').devCache) := by
-  cases t <;> simp only [Step.apply, Step.untimed, Step.ofUntimed, State.charge, State.staleEntries, ← hcells, ← hheld] <;> split <;>
+  cases t <;> simp only [Step.apply, Step.untimed, Step.ofUntimed, State.charge, State.staleEntries, ← hcells, ← hheld] <;> try split <;>
     first
       | exact hdevCache
       | exact List.Perm.refl _
@@ -143,7 +143,7 @@ theorem apply_devCache_canon {s s' : State} (hcells : s.cells = s'.cells) (hheld
 theorem apply_devCache_self {s s' : State} (hcells : s.cells = s'.cells) (hheld : s.held = s'.held)
     (hdevCache : s.devCache.Perm s'.devCache) (hcapCtxs : s.capCtxs.Perm s'.capCtxs) (t : Step) :
     ((t.apply s).devCache).Perm ((t.apply s').devCache) := by
-  cases t <;> simp only [Step.apply, State.charge, State.staleEntries, ← hcells, ← hheld] <;> split <;>
+  cases t <;> simp only [Step.apply, State.charge, State.staleEntries, ← hcells, ← hheld] <;> try split <;>
     first
       | exact hdevCache
       | exact List.Perm.refl _
