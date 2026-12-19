@@ -351,8 +351,8 @@ theorem occursNoLeakSwitch :
       obtain ⟨rfl, -, rfl⟩ := uniqProtect s 0 h0 hes
       exact ⟨46, Or.inr (Or.inl ⟨0, occursHpR, 0, rfl, hb0, hg0⟩),
         Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
-    · obtain ⟨c', hs, hes, -, hmem⟩ := hg
-      obtain ⟨-, -, -, rfl⟩ := uniqPreempt s 0 c' hs hes
+    · obtain ⟨c', hs, _shp, hes, -, hmem⟩ := hg
+      obtain ⟨-, -, -, rfl⟩ := uniqPreempt s 0 c' hs _shp hes
       exact absurd hmem List.not_mem_nil
   · intro i c d l r shp hev
     obtain ⟨rfl, rfl, rfl⟩ := uniqSwitchDomain i c d shp hev
