@@ -106,6 +106,9 @@ public import Core.Trusted.Proofs.AB.Sim.Upto
 public import Core.Trusted.Proofs.AB.Sim.Base
 public import Core.Trusted.Proofs.AB.Sim.Silent
 public import Core.Trusted.Proofs.AB.Sim.FreshFree
+public import Core.Trusted.Proofs.AB.Sim.FreshFreeAlloc
+public import Core.Trusted.Proofs.AB.Sim.FreshFreeAccess
+public import Core.Trusted.Proofs.AB.Sim.FreshFreeRest
 public import Core.Trusted.Proofs.AB.Sim.Values
 public import Core.Trusted.Proofs.AB.Sim.Emit
 public import Core.Trusted.Proofs.AB.Run.Facts
