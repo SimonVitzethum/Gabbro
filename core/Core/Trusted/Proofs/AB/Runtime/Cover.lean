@@ -565,7 +565,7 @@ theorem updates_to_upd (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfres
         · exact (hno i c' sz' g' o' l' k' p' d' y' q' h1 h2).2 content ((hpre i (by omega)).trans hev)
     rw [hlast]
     simp only [Bool.and_eq_true]
-    exact ⟨True.intro, decide_eq_true h2⟩
+    exact ⟨Eq.refl true, decide_eq_true h2⟩
   · cases hfault with
     | intro v hf =>
       have hf' : evs[u]? = some (.fault l v) := by rw [← hx]; exact hf
