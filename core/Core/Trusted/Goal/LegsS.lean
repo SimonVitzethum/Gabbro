@@ -171,11 +171,11 @@ each running thread stands:
 def CodeModel.EndRel (M : CodeModel) (p : String) (tr : S.STrace) (s : S.SState) (u : CSys) : Prop :=
   ∀ c, (M.decl p).outside c = false → (M.sdeclOf p).device c = false →
     (∀ k t, s.threads k = some t → (M.simage p).decl.ctxOf t.entry = some c →
-       u.ref.started c = true ∧ (t.done || decide (k ∈ s.stopping.map Prod.fst)) = u.ref.ended c ∧
+       u.ref.started c = true ∧ (t.done || (s.stopping.map Prod.fst).contains k) = u.ref.ended c ∧
        S.DomainAtEnd tr (M.simage p) k t (u.ref.dom c)) ∧
     (c ≠ 0 → u.ref.started c = true → ∃ k t, s.threads k = some t ∧
        (M.simage p).decl.ctxOf t.entry = some c ∧
-       (t.done || decide (k ∈ s.stopping.map Prod.fst)) = u.ref.ended c ∧
+       (t.done || (s.stopping.map Prod.fst).contains k) = u.ref.ended c ∧
        S.DomainAtEnd tr (M.simage p) k t (u.ref.dom c))
 
 /-- Program `p` runs on S as it is meant to: every run of its code on S, under an operating system that keeps

@@ -264,10 +264,9 @@ theorem endRel_p0 {tr : S.STrace} {s : S.SState} {u : CSys}
     · show u.ref.started 0 = true
       rw [hu.1.1 0]
       rfl
-    · show (t.done || decide (0 ∈ s.stopping.map Prod.fst)) = u.ref.ended 0
+    · show (t.done || (s.stopping.map Prod.fst).contains 0) = u.ref.ended 0
       have hinvstop : s.stopping = [] := hs.2.2.2.2
       rw [hdone0, hinvstop, hu.1.2.1 0]
-      rfl
     · show S.DomainAtEnd tr (M0.simage p0) 0 t (u.ref.dom 0)
       rw [hu.1.2.2.1 0]
       refine Or.inr ⟨?_, 0, ?_, ?_⟩
