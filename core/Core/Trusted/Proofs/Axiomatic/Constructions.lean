@@ -30,10 +30,10 @@ theorem emptyEx_noHb (a b : Nat) : ¬ Hb emptyEx a b := by
   induction hb with
   | po h => exact h
   | sw h =>
-    rcases h with ⟨_, _, _, _, _, _, _, _, hi, _⟩ | h | ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, hi, _⟩ |
-      ⟨_, ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩⟩ | ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩ |
-      ⟨_, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
-      ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩
+    rcases h with ⟨_, _, _, _, _, _, _, _, hi, _⟩ | h | ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, _, hi, _⟩ |
+      ⟨_, ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _⟩⟩ | ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
+      ⟨_, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
+      ⟨_, _, _, _, _, _, _, _, hi, _, _, _, _, _⟩
     · exact emptyEx_event_none hi
     · exact h
     · exact emptyEx_event_none hi
@@ -87,10 +87,10 @@ theorem oneAccess_noHb (a b : Nat) : ¬ Hb oneAccess a b := by
   induction hb with
   | po h => exact h
   | sw h =>
-    rcases h with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw, _⟩ | h | ⟨c, c', d, e, _, hi, _⟩ | ⟨c, c', hi, _⟩ |
-      ⟨_, ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩⟩ | ⟨_, _, _, _, _, _, _, hj, _, _, _, _⟩ |
-      ⟨_, _, _, _, _, hj, _, _, _, _⟩ | ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
-      ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩
+    rcases h with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw, _⟩ | h | ⟨c, c', d, e, _, hi, _⟩ | ⟨c, c', _, hi, _⟩ |
+      ⟨_, ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _⟩⟩ | ⟨_, _, _, _, _, _, _, _, hj, _, _, _, _⟩ |
+      ⟨_, _, _, _, _, _, hj, _, _, _, _⟩ | ⟨_, _, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
+      ⟨_, _, _, _, _, _, _, _, hi, _, _, _, _, _⟩
     · have hev := oneAccess_event_some hi
       cases hev
       exact absurd hw (by decide)
