@@ -304,7 +304,7 @@ theorem threadNoise {hw : Hw} (hdur : ∀ ins w v, hw.dur ins w v = 1)
               (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next)
             (.const 0 0), hw.timingCell 0, 0, true⟩ }
       [(1, touchEvN), (2, sendEvN), (4, tickEvN), (5, touchEvN)] := by
-    rw [show touchEvN = .touch 0 (hw.timingCell 0)
+    nth_rewrite 1 [show touchEvN = .touch 0 (hw.timingCell 0)
         (hw.touch (xNoise.uarchAt 1 (hw.timingCell 0)) (.const 0 0)
           ((TCtl.init (M0.code p0) 0).touchOf
             ((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
@@ -328,7 +328,7 @@ theorem threadNoise {hw : Hw} (hdur : ∀ ins w v, hw.dur ins w v = 1)
   have hu0 : xNoise.uarchAt 0 (hw.timingCell 0) = 0 := by
     rw [tcell 0]
     rfl
-  rw [show tickEvN = .tick 0 (hw.dur (.const 0 0) 0
+  nth_rewrite 1 [show tickEvN = .tick 0 (hw.dur (.const 0 0) 0
       ((TCtl.init (M0.code p0) 0).view (.const 0 0))) false from by
     simp only [tickEvN, hdur]]
   exact Thread.silent 0 0 rfl hinstrC (Silent.const 0 0) hdomC
@@ -449,7 +449,7 @@ theorem threadPlain {hw : Hw} (hdur : ∀ ins w v, hw.dur ins w v = 1)
               (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next)
             (.const 0 0), hw.timingCell 0, 0, true⟩ }
       [(1, touchEvN), (2, sendEvN), (3, tickEvN), (4, touchEvN)] := by
-    rw [show touchEvN = .touch 0 (hw.timingCell 0)
+    nth_rewrite 1 [show touchEvN = .touch 0 (hw.timingCell 0)
         (hw.touch (xPlain.uarchAt 1 (hw.timingCell 0)) (.const 0 0)
           ((TCtl.init (M0.code p0) 0).touchOf
             ((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
@@ -473,7 +473,7 @@ theorem threadPlain {hw : Hw} (hdur : ∀ ins w v, hw.dur ins w v = 1)
   have hu0 : xPlain.uarchAt 0 (hw.timingCell 0) = 0 := by
     rw [tcell 0]
     rfl
-  rw [show tickEvN = .tick 0 (hw.dur (.const 0 0) 0
+  nth_rewrite 1 [show tickEvN = .tick 0 (hw.dur (.const 0 0) 0
       ((TCtl.init (M0.code p0) 0).view (.const 0 0))) false from by
     simp only [tickEvN, hdur]]
   exact Thread.silent 0 0 rfl hinstrC (Silent.const 0 0) hdomC
