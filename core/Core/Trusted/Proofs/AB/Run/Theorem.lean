@@ -75,6 +75,14 @@ theorem hb_of_mine {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
   · rw [hqc] at hq'
     exact hb_to_crash hpq (by rw [hp']; rfl) hq'
 
+/-- A function update at a point takes the new value there and the old value elsewhere. -/
+theorem upd_cases {α β : Type} [DecidableEq α] (f : α → β) (a : α) (b : β) (x : α) :
+    upd f a b x = b ∨ upd f a b x = f x := by
+  unfold upd
+  split
+  · exact Or.inl rfl
+  · exact Or.inr rfl
+
 /-- An instruction step from a control whose registers are below `2 ^ 64` reaches such a control:
 every register write masks to 64 bits. -/
 theorem exec_reg_lt {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List (Ctx × Nat)}
@@ -93,8 +101,10 @@ theorem exec_state_lt {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : 
     (hreg : ∀ q, l.reg q < 2 ^ 64) :
     (∀ x, (applyOpt s r).word x < 2 ^ 64) ∧ ∀ x, (applyOpt s r).durable x < 2 ^ 64 := by
   cases hx <;> constructor <;> intro x <;> have hw1 := hword x <;> have hd1 := hdurable x <;>
-    (try simp only [applyOpt, Step.apply]) <;> (try unfold upd) <;> (try split) <;>
-    first | exact hw1 | exact hd1 | exact hword _ | exact hdurable _ | exact hreg _ | omega
+    (try simp only [applyOpt, Step.apply]) <;> (try split) <;>
+    first | exact hw1 | exact hd1 | exact hword _ | exact hdurable _ | exact hreg _ | omega |
+      (rcases upd_cases _ _ _ x with h | h <;> rw [h] <;>
+        first | exact hw1 | exact hd1 | exact hword _ | exact hdurable _ | exact hreg _ | omega)
 
 /-- One code step keeps registers, words, durable contents and queued device values below
 `2 ^ 64`, unless it emits a restore or an undeclared write (both excluded): register writes mask
@@ -151,8 +161,7 @@ theorem cstep_bounds {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {e : Opt
     | drainDev ll =>
       refine ⟨hreg, fun x => ?_, fun x => hdurable x, fun p hp => ?_⟩
       · by_cases hxx : x = ll
-        · subst hxx
-          simp only [Step.apply, if_pos rfl]
+        · simp only [Step.apply, if_pos hxx]
           cases hfind : u.ref.devPending.find? (fun p => p.2.loc = ll) with
           | none => exact hword ll
           | some p =>
@@ -164,6 +173,16 @@ theorem cstep_bounds {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {e : Opt
         exact hpend p hp.1
     | restore snap =>
       exact absurd (by simp [CEv.emit]) (hres snap)
+    | access c0 via ev a dur =>
+      refine ⟨hreg, fun x => ?_, fun x => hdurable x, hpend⟩
+      by_cases hxx : x = ev.loc
+      · subst hxx
+        rcases upd_cases _ _ _ ev.loc with h | h <;> rw [h]
+        · exact ho.2.2.2.2.2.2.2.2.2.2.1
+        · exact hword ev.loc
+      · rcases upd_cases _ _ _ x with h | h <;> rw [h]
+        · exact absurd hxx (by rw [h])
+        · exact hword x
     | _ => exact ⟨by
         intro c r
         exact hreg c r, fun x => by

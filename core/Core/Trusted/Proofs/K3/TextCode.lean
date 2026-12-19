@@ -80,8 +80,6 @@ theorem p0_sizes : (lineForms p0).map (LineForm.size (namedRegs p0) (tempBase p0
     (p0D.map fun _ => 1) ++ [1, 1] := by
   simp only [p0_lineForms, p0Stmts, List.map_append, List.map_map, Function.comp_apply,
     LineForm.size, List.map_cons, List.map_nil]
-  congr 1
-  exact List.map_congr_left fun x _ => rfl
 
 /-- The address of every line of `p0` is the line itself. -/
 theorem p0_addrOfText : ∀ l, addrOfText p0 l = l :=
