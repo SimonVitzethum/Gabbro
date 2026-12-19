@@ -38,7 +38,8 @@ theorem agree_askOnce {dom : Ctx → Domain} {run : Run} (h : AskProvenance (Sta
   rw [hrj] at hap
   exact hap
 
-theorem started_zero (dom : Ctx → Domain) (run : Run) :
+theorem started_zero (dom : Ctx → Domain) (run : Run)
+    (hres : ∀ snap : Snap, .restore snap ∉ run) :
     ∀ n, n ≤ run.length → ((State.empty dom dR).after (run.take n)).started 0 = true := by
   intro n
   induction n with
@@ -49,9 +50,11 @@ theorem started_zero (dom : Ctx → Domain) (run : Run) :
     by_cases hc : run[n] = .crash
     · rw [hc]
       rfl
-    · exact apply_started _ hc (ih (by omega))
+    · exact apply_started _ hc
+        (fun snap heq => hres snap (heq ▸ List.getElem_mem (show n < run.length by omega))) (ih (by omega))
 
-theorem spawn_crash {dom : Ctx → Domain} {run : Run} (h : Confinement (State.empty dom dR) run) {i j : Nat}
+theorem spawn_crash {dom : Ctx → Domain} {run : Run} (h : Confinement (State.empty dom dR) run)
+    (hres : ∀ snap : Snap, .restore snap ∉ run) {i j : Nat}
     {c₁ c₂ c' : Ctx} {d₁ d₂ : Nat} (hi : (readX dom dR run).event i = some (.spawn c₁ c' d₁))
     (hj : (readX dom dR run).event j = some (.spawn c₂ c' d₂)) (hij : i < j) : (readX dom dR run).CrashBetween i j := by
   obtain ⟨hki, hsi⟩ := reading_at (hi : (readRun (State.empty dom dR) [] run)[i]? = _)
@@ -82,9 +85,23 @@ theorem spawn_crash {dom : Ctx → Domain} {run : Run} (h : Confinement (State.e
       show (upd _ c' true) c' = true
       unfold upd
       rw [if_pos rfl]
-    have hst := keeps_until_crash _ run (fun s => s.started c' = true) (fun s r hr h => apply_started r hr h) hin
-      (j - (i + 1)) (by omega) (fun m h1 h2 h3 => hc ⟨m, by omega, by omega, h3⟩)
-    rw [show i + 1 + (j - (i + 1)) = j by omega] at hst
+    have hst : ((State.empty dom dR).after (run.take j)).started c' = true := by
+      have hgen : ∀ k, i + 1 + k ≤ run.length →
+          (∀ m, i + 1 ≤ m → m < i + 1 + k → run[m]? ≠ some .crash) →
+          ((State.empty dom dR).after (run.take (i + 1 + k))).started c' = true := by
+        intro k
+        induction k with
+        | zero => intro _ _; simpa only [Nat.add_zero] using hin
+        | succ k ih =>
+          intro hk hnc
+          rw [← Nat.add_assoc, after_succ _ run (by omega)]
+          refine apply_started _ (fun hcr => hnc (i + 1 + k) (by omega) (by omega) ?_)
+            (fun snap heq => hres snap (heq ▸ List.getElem_mem (show i + 1 + k < run.length by omega)))
+            (ih (by omega) (fun m h1 h2 => hnc m h1 (by omega)))
+          rw [List.getElem?_eq_getElem (by omega : i + 1 + k < run.length)]
+          exact congrArg some hcr
+      have := hgen (j - (i + 1)) (by omega) (fun m h1 h2 h3 => hc ⟨m, by omega, by omega, h3⟩)
+      rwa [show i + 1 + (j - (i + 1)) = j by omega] at this
     have hcf := allSteps_at h hkj
     rw [hrj] at hcf
     change ((State.empty dom dR).after (run.take j)).started c' = false at hcf
@@ -92,7 +109,8 @@ theorem spawn_crash {dom : Ctx → Domain} {run : Run} (h : Confinement (State.e
     cases hcf
 
 /-- No context of the reading of a confined run is spawned twice in one start, and context `0` never. -/
-theorem agree_spawnOnce {dom : Ctx → Domain} {run : Run} (h : Confinement (State.empty dom dR) run) :
+theorem agree_spawnOnce {dom : Ctx → Domain} {run : Run} (h : Confinement (State.empty dom dR) run)
+    (hres : ∀ snap : Snap, .restore snap ∉ run) :
     SpawnsConfined (readX dom dR run) (fun _ => false) := by
   refine ⟨fun i c d he => ?_, fun i j c₁ c₂ c' d₁ d₂ hi hj hne => ?_, fun j c c' hs he => ?_⟩
   · obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
@@ -105,11 +123,11 @@ theorem agree_spawnOnce {dom : Ctx → Domain} {run : Run} (h : Confinement (Sta
     have hcf := allSteps_at h hk
     rw [hr] at hcf
     change ((State.empty dom dR).after (run.take i)).started 0 = false at hcf
-    rw [started_zero dom run i (Nat.le_of_lt hk)] at hcf
+    rw [started_zero dom run hres i (Nat.le_of_lt hk)] at hcf
     cases hcf
   · rcases Nat.lt_or_gt_of_ne hne with hlt | hlt
-    · exact Or.inl (spawn_crash h hi hj hlt)
-    · exact Or.inr (spawn_crash h hj hi hlt)
+    · exact Or.inl (spawn_crash h hres hi hj hlt)
+    · exact Or.inr (spawn_crash h hres hj hi hlt)
   · obtain ⟨hk, hst⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[j]? = _)
     have hr : run[j] = .preempt c c' := by
       revert hst
@@ -127,9 +145,10 @@ theorem agree_spawnOnce {dom : Ctx → Domain} {run : Run} (h : Confinement (Sta
 
 /-- The reading of a confined run that keeps outside clearance forces out no context of a declared device. -/
 theorem agree_spawnsConfined {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h : Confinement (State.empty dom dR) run)
-    (hoc : Gabbro.Core.Ref.OutsideCleared decl hw (State.empty dom dR) run) :
+    (hoc : Gabbro.Core.Ref.OutsideCleared decl hw (State.empty dom dR) run)
+    (hres : ∀ snap : Snap, .restore snap ∉ run) :
     SpawnsConfined (readX dom dR run) decl.device := by
-  obtain ⟨h1, h2, h3⟩ := agree_spawnOnce h
+  obtain ⟨h1, h2, h3⟩ := agree_spawnOnce h hres
   refine ⟨h1, h2, fun j c c' hs he => ⟨?_, (h3 j c c' hs he).2⟩⟩
   obtain ⟨hk, hst⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[j]? = _)
   have hr : run[j] = .preempt c c' := by

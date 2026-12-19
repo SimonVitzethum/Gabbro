@@ -298,7 +298,7 @@ theorem noLeak_cell {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
     rw [hcr]
     rcases hprog a c' size o lb kd p du ly shp' hea with h0 | ⟨s, c₀, d, hs, hsi, hnc⟩
     · rw [h0]
-      exact started_zero dom run i (by omega)
+      exact started_zero dom run (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) i (by omega)
     · obtain ⟨hsl, hsr⟩ := reading_at (hs : (readRun (State.empty dom dR) [] run)[s]? = _)
       have hrs : run[s] = .spawn c₀ c' d := by
         revert hsr
@@ -309,7 +309,7 @@ theorem noLeak_cell {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
       have hst : ((State.empty dom dR).after (run.take (s + 1))).started c' = true := by
         rw [after_succ _ run hsl, hrs]
         exact apply_spawn_started _ _ _ _
-      rcases started_until hst i (by omega) (by omega) with h' | ⟨k, h1, h2, h3⟩
+      rcases started_until (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) hst i (by omega) (by omega) with h' | ⟨k, h1, h2, h3⟩
       · exact h'
       · exact absurd ((crash_reading (dR := dR) (dom := dom)).mp h3) (hnc k (by omega) h2)
   · rw [show a + 1 + (i - (a + 1)) = i by omega] at h2

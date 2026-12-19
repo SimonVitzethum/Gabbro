@@ -324,7 +324,7 @@ theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
       rw [hI'] at hconf
       change ((State.empty dom dR).after (run.take i)).started c' = false at hconf
       have hc0 : c' ≠ 0 := fun hc' => by
-        rw [hc', started_zero dom run i (Nat.le_of_lt hil)] at hconf
+        rw [hc', started_zero dom run (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) i (Nat.le_of_lt hil)] at hconf
         cases hconf
       have hof : s.ofHw = false := by
         cases s with

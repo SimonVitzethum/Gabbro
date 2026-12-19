@@ -65,7 +65,8 @@ theorem readStep_ctx {s : State} {evs : List Ev} {r : Step} (hf : faithfulAt s r
   | devWrite c via ev => exact hf.1
   | _ => rfl
 
-theorem apply_started_zero (s : State) (r : Step) (h : s.started 0 = true) : (Step.apply s r).started 0 = true := by
+theorem apply_started_zero (s : State) (r : Step) (hres : ∀ snap : Snap, r ≠ .restore snap)
+    (h : s.started 0 = true) : (Step.apply s r).started 0 = true := by
   cases r with
   | spawn a c' d =>
     show (if (0 : Ctx) = c' then true else s.started 0) = true
@@ -73,6 +74,7 @@ theorem apply_started_zero (s : State) (r : Step) (h : s.started 0 = true) : (St
     · rfl
     · exact h
   | crash => rfl
+  | restore snap => exact absurd rfl (hres snap)
   | drainDev l =>
     cases hf : s.devPending.find? (fun p => p.2.loc = l) with
     | none =>
@@ -92,7 +94,9 @@ theorem after_take_succ_fw (s₀ : State) (run : Run) {n : Nat} (hn : n < run.le
   rfl
 
 /-- A context started at `a` is still started at `b`, or a crash lies between. -/
-theorem started_until {s₀ : State} {run : Run} {c : Ctx} {a : Nat} (ha : (s₀.after (run.take a)).started c = true) :
+theorem started_until {s₀ : State} {run : Run} {c : Ctx} {a : Nat}
+    (hres : ∀ snap : Snap, .restore snap ∉ run)
+    (ha : (s₀.after (run.take a)).started c = true) :
     ∀ b, a ≤ b → b ≤ run.length →
       (s₀.after (run.take b)).started c = true ∨ ∃ k, a ≤ k ∧ k < b ∧ run[k]? = some .crash := by
   intro b
@@ -112,7 +116,8 @@ theorem started_until {s₀ : State} {run : Run} {c : Ctx} {a : Nat} (ha : (s₀
       · rw [after_take_succ_fw s₀ run hbl]
         by_cases hr : run[b] = .crash
         · exact Or.inr ⟨b, by omega, by omega, by rw [List.getElem?_eq_getElem hbl, hr]⟩
-        · exact Or.inl (apply_started _ hr hs)
+        · exact Or.inl (apply_started _ hr
+            (fun snap heq => hres snap (heq ▸ List.getElem_mem hbl)) hs)
       · exact Or.inr ⟨k, h1, by omega, h3⟩
 
 theorem apply_ended {s : State} {c : Ctx} (r : Step) (hc : r ≠ .crash) (h : s.ended c = true) :
