@@ -23,10 +23,15 @@ theorem allocOrd_succ {x : Execution} {j c : Nat} :
            | _ => false) = true then 1 else 0) := by
   unfold Execution.allocOrd
   rw [List.range_succ, List.filter_append, List.length_append]
-  by_cases hj : (match x.event j with
-      | some (.alloc c' _ _ _ _ _ _ _ _ _ _) => c' == c
-      | some (.allocFail c' _ _ _ _ _ _ _) => c' == c
-      | _ => false) = true <;> simp [hj]
+  cases hxj : x.event j with
+  | none => simp [hxj]
+  | some e =>
+    cases e with
+    | alloc c' base size gen owner label kind purpose dur ly shp =>
+      by_cases hcc : c' = c <;> simp [hxj, hcc]
+    | allocFail c' size label kind purpose dur ly ex =>
+      by_cases hcc : c' = c <;> simp [hxj, hcc]
+    | _ => simp [hxj]
 
 /-- A context's request place strictly grows along its own requests. -/
 theorem allocOrd_lt_of_alloc {x : Execution} {i j c : Nat} (hij : i < j)
@@ -47,6 +52,7 @@ theorem allocOrd_lt_of_alloc {x : Execution} {i j c : Nat} (hij : i < j)
       have heq : i + 1 + (m + 1) = (i + 1 + m) + 1 := by omega
       rw [heq, hs]
       omega
+  have hk := hmono k
   omega
 
 /-- An execution stands for itself allocator-wise: equal requests at equal places get equal answers. -/
@@ -77,11 +83,12 @@ theorem sameAlloc_refl (x : Execution) : x.SameAllocatorChoices x := by
            | some (.allocFail c'' _ _ _ _ _ _ _) => c'' == c
            | _ => false) = true → i = j := by
         intro c c' hcc hord hpi hpj
+        subst hcc
         rcases Nat.lt_trichotomy i j with h | h | h
         · have hlt := allocOrd_lt_of_alloc h hpi
           omega
         · exact h
-        · have hlt := allocOrd_lt_of_alloc h (by rw [← hcc] at hpj; exact hpj)
+        · have hlt := allocOrd_lt_of_alloc h hpj
           omega
       cases e with
       | alloc c base size gen owner label kind purpose dur ly shp =>
@@ -92,7 +99,7 @@ theorem sameAlloc_refl (x : Execution) : x.SameAllocatorChoices x := by
           rw [← hai, ← hbj] at hreq
           have hctx : c = c2 := congrArg Prod.fst hreq
           have hord : x.allocOrd i c = x.allocOrd j c2 := congrArg (fun r => r.2.1) hreq
-          have hij : i = j := hord_of hctx hord (by simp [hxi]) (by simp [hxj, ← hctx])
+          have hij : i = j := hord_of hctx hord (by rw [hxi]; simp) (by rw [hxj]; simp [hctx])
           subst hij
           have hee : Ev.alloc c2 base2 size2 gen2 owner2 label2 kind2 purpose2 dur2 ly2 shp2 =
               Ev.alloc c base size gen owner label kind purpose dur ly shp :=
@@ -105,7 +112,7 @@ theorem sameAlloc_refl (x : Execution) : x.SameAllocatorChoices x := by
           rw [← hai, ← hbj] at hreq
           have hctx : c = c2 := congrArg Prod.fst hreq
           have hord : x.allocOrd i c = x.allocOrd j c2 := congrArg (fun r => r.2.1) hreq
-          have hij : i = j := hord_of hctx hord (by simp [hxi]) (by simp [hxj, ← hctx])
+          have hij : i = j := hord_of hctx hord (by rw [hxi]; simp) (by rw [hxj]; simp [hctx])
           subst hij
           rw [hxj] at hxi
           cases hxi
@@ -118,7 +125,7 @@ theorem sameAlloc_refl (x : Execution) : x.SameAllocatorChoices x := by
           rw [← hai, ← hbj] at hreq
           have hctx : c = c2 := congrArg Prod.fst hreq
           have hord : x.allocOrd i c = x.allocOrd j c2 := congrArg (fun r => r.2.1) hreq
-          have hij : i = j := hord_of hctx hord (by simp [hxi]) (by simp [hxj, ← hctx])
+          have hij : i = j := hord_of hctx hord (by rw [hxi]; simp) (by rw [hxj]; simp [hctx])
           subst hij
           rw [hxj] at hxi
           cases hxi
@@ -128,7 +135,7 @@ theorem sameAlloc_refl (x : Execution) : x.SameAllocatorChoices x := by
           rw [← hai, ← hbj] at hreq
           have hctx : c = c2 := congrArg Prod.fst hreq
           have hord : x.allocOrd i c = x.allocOrd j c2 := congrArg (fun r => r.2.1) hreq
-          have hij : i = j := hord_of hctx hord (by simp [hxi]) (by simp [hxj, ← hctx])
+          have hij : i = j := hord_of hctx hord (by rw [hxi]; simp) (by rw [hxj]; simp [hctx])
           subst hij
           have hee : Ev.allocFail c2 size2 label2 kind2 purpose2 dur2 ly2 ex2 =
               Ev.allocFail c size label kind purpose dur ly ex :=
