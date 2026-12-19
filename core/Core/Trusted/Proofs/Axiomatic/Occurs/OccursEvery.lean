@@ -235,10 +235,10 @@ theorem xAF_cryptoHygiene : CryptoHygiene xAF := by
   have hnw : ∀ i c key dest, xAF.event i ≠ some (.wrap c key dest) := by
     intro i c key dest hi
     rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
-  · intro i c a b dur fa fb hct
-    rcases xAF_cases i _ hct with ⟨_, heq⟩; cases heq
-  · intro i c key dest hi
-    rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
+  refine ⟨(CryptoHygiene.wrapClauses_of_noWrap hnw).1, (CryptoHygiene.wrapClauses_of_noWrap hnw).2.1,
+    ⟨(CryptoHygiene.wrapClauses_of_noWrap hnw).2.2, ?_⟩⟩
+  intro i hi
+  rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
 
 /-- Erasure of the allocation-failure run: it switches no domain. -/
 theorem xAF_erasure : Erasure xAF (fun _ => false) := by
@@ -291,22 +291,6 @@ def EveryEventOccurs : Prop :=
     kind of event occurs in a consistent run, the parameters chosen freely per witness in both. -/
 def NonVacuousB : Prop :=
   GuaranteesIndependent ∧ EveryEventOccurs
-  refine ⟨?_, ?_, ?_, ?_, (CryptoHygiene.wrapClauses_of_noWrap hnw).1, (CryptoHygiene.wrapClauses_of_noWrap hnw).2.1, ⟨(CryptoHygiene.wrapClauses_of_noWrap hnw).2.2, ?_⟩⟩
-  · intro i h e a d hi n size owner label purpose hc
-    rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
-  · intro i c key nonce purpose algo d nf hi
-    rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
-  · intro i hi
-    rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
-  · intro i c a b dur fa fb hct
-    rcases xAF_cases i _ hct with ⟨_, heq⟩; cases heq
-  · intro i c key dest hi
-    rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
-
-/-- Erasure of the allocation-failure run: it switches no domain. -/
-theorem xAF_erasure : Erasure xAF (fun _ => false) := by
-  refine ⟨fun i c d' hi => ?_, fun i c d' hi => ?_⟩
-  all_goals rcases xAF_cases _ _ hi with ⟨_, heq⟩ <;> cases heq
 
 /-- Budgets of the allocation-failure run: its only event takes no time. -/
 theorem xAF_budgetsMet : BudgetsMet xAF (fun _ => some 0) := by

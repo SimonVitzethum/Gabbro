@@ -89,7 +89,8 @@ public import Core.Trusted.Axiomatic.FlowB
   hold for   accepted programs. The assumptions are the selected rows of the hardware catalogue — the host duties
   named below that rows 24 to 27 name (no undeclared access, resident private memory, no physical
   observation, no restore) are conjuncts of `GabbroGoal`: every accepted text selects all four rows, and
-  without a row the attacker step of the row occurs on A, B and S and breaks a leg; the remaining host
+  without a row one step per machine under the same guard, with the same effect, occurs on A, B
+  and S and breaks a leg; the remaining host
   duties (signals or handlers in a thread beyond row 22, no counter exposed) are tier-3 named assumptions of the
   platform outside the Lean statement, as PERFECT-MODEL §7 lists them (for S also
   that an x86-64 processor runs the instructions of S as S defines them, with x86-TSO and no transient

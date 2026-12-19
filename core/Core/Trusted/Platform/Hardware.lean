@@ -152,8 +152,9 @@ structure Hw where
       no tracer, debugger or profiler (ptrace, /proc, perf, a core dump) reaches a word or a
       register of the program; only when this field is `false` may an `undeclared` step read or
       write any word or set any register, the instruction pointer included. Every accepted text
-      selects the row, so the filtering of undeclared parties on S (`S.OutsideKeeps`) is justified
-      by the row through `hwOkS`, never silently. -/
+      selects all four rows 24 to 27, so on S an undeclared party cannot occur, and
+      `S.OutsideKeeps` filters no run the goal speaks of: the protection is the row through
+      `hwOkS` together with the step guard, never the filtering of `OutsideKeeps`. -/
   noUndeclaredAccess : Bool := true
   /-- The program's mapping stays resident and private (row 25, `residentPrivate`): no copy of its
       pages leaves memory (no swap or compression, no hibernation or snapshot image, no host
@@ -326,8 +327,15 @@ translation
     remap, merging or aliasing); kind 26 is no physical observation (`noPhysicalObservation`: no
     power, electromagnetic or bus measurement and no remanence after a power loss observes a word);
     kind 27 is no restore (`noRestore`: no snapshot restore, rollback, fork or duplicate of the
-    running state, key and nonce bookkeeping included). Kinds 23 and 28 to 31 are no rows yet:
-    `DeclsWellFormed` refuses a text that selects one. -/
+    running state, key and nonce bookkeeping included). Kinds 23 and 28 to 31 are no rows:
+    `rowKinds` is exactly 0 to 22 and 24 to 27, and `DeclsWellFormed` refuses a text that
+    selects any other kind. -/
+/-- Exactly the row kinds that have a catalogue row: 0 to 22 and 24 to 27. Kind 23 and kinds
+28 to 31 have no row yet and are refused by `DeclsWellFormed` (which requires the kind of every
+selected row to lie in this list). -/
+def rowKinds : List Nat :=
+  [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 24, 25, 26, 27]
+
 def catalogue (i : Nat) : Row :=
   match i % 32 with
   | 0 => ⟨"confined", fun h => h.confined (i / 32) = true ∧ h.pageWords ≠ 0⟩
