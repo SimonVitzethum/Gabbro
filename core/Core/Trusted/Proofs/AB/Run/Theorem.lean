@@ -358,8 +358,7 @@ theorem word_lt_take {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Domain
       have htake : (emitted CEv.emit (e :: es)).take i =
           CEv.emit e ++ (emitted CEv.emit es).take (i - (CEv.emit e).length) := by
         simp only [emitted, List.flatMap_cons]
-        apply List.take_append_of_le_length
-        omega
+        rw [List.take_append, List.take_of_length_le (by omega : (CEv.emit e).length ≤ i)]
       have happ : u₀.ref.after (CEv.emit e ++ (emitted CEv.emit es).take (i - (CEv.emit e).length)) =
           (u₀.ref.after (CEv.emit e)).after ((emitted CEv.emit es).take (i - (CEv.emit e).length)) := by
         simp only [State.after, List.foldl_append]
@@ -370,7 +369,7 @@ theorem word_lt_take {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Domain
 read, write or register setting, a copy out, a physical observation and a restore each come
 from their guarded step, with the guard's bounds. -/
 theorem emitted_und_bounds {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Domain} :
-    ∀ {u₀ es u}, ReachesBy (CStep code decl hw) u₀ es u → ∀ i (r : Step),
+    ∀ {u₀ es u}, ReachesBy (CStep code decl hw) u₀ es u → ∀ (i : Nat) (r : Step),
       (emitted CEv.emit es)[i]? = some r →
       (∀ l, r = Step.undRead l → hw.noUndeclaredAccess = false) ∧
       (∀ l v, r = Step.undWrite l v → hw.noUndeclaredAccess = false ∧ v < 2 ^ 64) ∧
