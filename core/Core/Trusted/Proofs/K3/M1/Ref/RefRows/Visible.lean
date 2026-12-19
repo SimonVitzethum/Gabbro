@@ -49,7 +49,9 @@ theorem stopOnly_instr {ds : List DeclLine}
   have hE : M1.elaborate = elaborateText := funext m1_elaborate_pin
   rw [code_eq_elaborate hE hdev] at hi
   obtain ⟨j, s, hj, -, hsj, rfl⟩ := elaborateText_instr_cases stop_textOk stop_ne hi
-  have hj0 : j = 0 := by omega
+  have hj0 : j = 0 := by
+    simp only [List.length_cons, List.length_nil] at hj
+    omega
   subst hj0
   simp only [List.getElem?_cons_zero, Option.some.injEq] at hsj
   subst hsj
@@ -114,12 +116,12 @@ theorem v7_declLines : declLines v7 = v7D :=
   declLines_printTextOf v7D_declPrintable stop_textOk v7_ne
 
 theorem v7_rows : rowsOfText v7 = [3, 18] := by
-  simp only [v7, rowsOfText_printTextOf v7D_declPrintable stop_textOk v7_ne, v7D,
-    List.filterMap_cons, List.filterMap_nil] <;> rfl
+  simp only [v7, rowsOfText_printTextOf v7D_declPrintable stop_textOk v7_ne] <;>
+    simp only [v7D, List.filterMap_cons, List.filterMap_nil] <;> rfl
 
 theorem v7_devices : devicesOfText v7 = [] := by
-  simp only [v7, devicesOfText_printTextOf v7D_declPrintable stop_textOk v7_ne, v7D,
-    List.filterMap_cons, List.filterMap_nil] <;> rfl
+  simp only [v7, devicesOfText_printTextOf v7D_declPrintable stop_textOk v7_ne] <;>
+    simp only [v7D, List.filterMap_cons, List.filterMap_nil] <;> rfl
 
 theorem v7_random : ∀ q, (M1.decl v7).random q = [] := by
   intro q
@@ -138,8 +140,8 @@ theorem v7_guess : ∀ q, (M1.decl v7).guess q = none := by
 
 theorem v7_label : ∀ q, labelOfText v7 q = 0 := by
   intro q
-  simp only [v7, labelOfText_printTextOf v7D_declPrintable stop_textOk v7_ne, v7D,
-    List.foldl_cons, List.foldl_nil] <;> rfl
+  simp only [v7, labelOfText_printTextOf v7D_declPrintable stop_textOk v7_ne] <;>
+    simp only [v7D, List.foldl_cons, List.foldl_nil] <;> rfl
 
 theorem v7_clearance : ∀ c, (M1.decl v7).clearance c = 0 := by
   intro c

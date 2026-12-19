@@ -73,12 +73,12 @@ theorem v18_declLines : declLines v18 = v18D :=
   declLines_printTextOf v18D_declPrintable stop_textOk v18_ne
 
 theorem v18_rows : rowsOfText v18 = [7, 3] := by
-  simp only [v18, rowsOfText_printTextOf v18D_declPrintable stop_textOk v18_ne, v18D,
-    List.filterMap_cons, List.filterMap_nil] <;> rfl
+  simp only [v18, rowsOfText_printTextOf v18D_declPrintable stop_textOk v18_ne] <;>
+    simp only [v18D, List.filterMap_cons, List.filterMap_nil] <;> rfl
 
 theorem v18_devices : devicesOfText v18 = [] := by
-  simp only [v18, devicesOfText_printTextOf v18D_declPrintable stop_textOk v18_ne, v18D,
-    List.filterMap_cons, List.filterMap_nil] <;> rfl
+  simp only [v18, devicesOfText_printTextOf v18D_declPrintable stop_textOk v18_ne] <;>
+    simp only [v18D, List.filterMap_cons, List.filterMap_nil] <;> rfl
 
 theorem v18_random : ∀ q, (M1.decl v18).random q = [] := by
   intro q
@@ -97,8 +97,8 @@ theorem v18_guess : ∀ q, (M1.decl v18).guess q = none := by
 
 theorem v18_label : ∀ q, labelOfText v18 q = 0 := by
   intro q
-  simp only [v18, labelOfText_printTextOf v18D_declPrintable stop_textOk v18_ne, v18D,
-    List.foldl_cons, List.foldl_nil] <;> rfl
+  simp only [v18, labelOfText_printTextOf v18D_declPrintable stop_textOk v18_ne] <;>
+    simp only [v18D, List.foldl_cons, List.foldl_nil] <;> rfl
 
 theorem v18_clearance : ∀ c, (M1.decl v18).clearance c = 0 := by
   intro c
@@ -275,12 +275,12 @@ theorem v17_declLines : declLines v17 = v17D :=
   declLines_printTextOf v17D_declPrintable stop_textOk v17_ne
 
 theorem v17_rows : rowsOfText v17 = [5, 12, 15, 7, 3, 18] := by
-  simp only [v17, rowsOfText_printTextOf v17D_declPrintable stop_textOk v17_ne, v17D,
-    List.filterMap_cons, List.filterMap_nil] <;> rfl
+  simp only [v17, rowsOfText_printTextOf v17D_declPrintable stop_textOk v17_ne] <;>
+    simp only [v17D, List.filterMap_cons, List.filterMap_nil] <;> rfl
 
 theorem v17_devices : devicesOfText v17 = [] := by
-  simp only [v17, devicesOfText_printTextOf v17D_declPrintable stop_textOk v17_ne, v17D,
-    List.filterMap_cons, List.filterMap_nil] <;> rfl
+  simp only [v17, devicesOfText_printTextOf v17D_declPrintable stop_textOk v17_ne] <;>
+    simp only [v17D, List.filterMap_cons, List.filterMap_nil] <;> rfl
 
 theorem v17_random0 : (M1.decl v17).random 0 = [1, 1] := by
   show (Decl.ofText v17).random 0 = [1, 1]
