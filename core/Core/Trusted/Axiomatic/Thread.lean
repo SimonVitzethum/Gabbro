@@ -456,9 +456,11 @@ def ExecutionOf (code : Code) (hw : Hw) (outside device : Ctx → Bool) (dom0 : 
         (∃ m, p.2 = .recv c m) ∨ p.2 = .crash ∨ (∃ cell w, p.2 = .touch c cell w) ∨
         (∃ pc n cell w sc ds, p.2 = .spec c pc n cell w sc ds) ∨ ∃ pc r v h, p.2 = .glitch c pc r v h) ∧
     (outside c = true → ∀ p ∈ evs, (∃ m, p.2 = .recv c m) ∨ (∃ h e, p.2 = .access h e none 0 ∧
-      (e.kind = .write ∨ e.kind = .read) ∧ e.order = .rlx ∧ e.label = 0 ∧ (hw.confined c = true → x.Holds c h p.1 ∧ (e.kind = .write → h.write = true) ∧
+      (e.kind = .write ∨ e.kind = .read) ∧ e.order = .rlx ∧ e.label = 0 ∧
+        (hw.confined c = true → x.Holds c h p.1 ∧ (e.kind = .write → h.write = true) ∧
         ((∀ r c' h', r < p.1 → x.event r = some (.revoke c' h') → ¬ (h'.base = h.base ∧ h'.gen = h.gen)) ∨
-        (hw.iommuFlushOnRevoke = false ∧ ∃ r c' h', r < p.1 ∧ x.event r = some (.revoke c' h') ∧ h'.base = h.base ∧ h'.gen = h.gen ∧
+        (hw.iommuFlushOnRevoke = false ∧ ∃ r c' h', r < p.1 ∧ x.event r = some (.revoke c' h') ∧ h'.base = h.base ∧
+          h'.gen = h.gen ∧
           ∀ f, r < f → f < p.1 → x.event f ≠ some (.flushDev c h.base h.gen))) ∧
         ∃ n c' size o lb k pu du ly shp, x.event n = some (.alloc c' h.base size h.gen o lb k pu du ly shp) ∧
           OnPages hw h.base size e.loc ∧
@@ -467,7 +469,8 @@ def ExecutionOf (code : Code) (hw : Hw) (outside device : Ctx → Bool) (dom0 : 
       (∃ h e, p.2 = .devWrite h e ∧ e.kind = .write ∧ hw.dmaCoherent = false ∧ e.order = .rlx ∧ e.label = 0 ∧
         (hw.confined c = true → x.Holds c h p.1 ∧ h.write = true ∧
         ((∀ r c' h', r < p.1 → x.event r = some (.revoke c' h') → ¬ (h'.base = h.base ∧ h'.gen = h.gen)) ∨
-        (hw.iommuFlushOnRevoke = false ∧ ∃ r c' h', r < p.1 ∧ x.event r = some (.revoke c' h') ∧ h'.base = h.base ∧ h'.gen = h.gen ∧
+        (hw.iommuFlushOnRevoke = false ∧ ∃ r c' h', r < p.1 ∧ x.event r = some (.revoke c' h') ∧ h'.base = h.base ∧
+          h'.gen = h.gen ∧
           ∀ f, r < f → f < p.1 → x.event f ≠ some (.flushDev c h.base h.gen))) ∧
         ∃ n c' size o lb k pu du ly shp, x.event n = some (.alloc c' h.base size h.gen o lb k pu du ly shp) ∧
           OnPages hw h.base size e.loc ∧

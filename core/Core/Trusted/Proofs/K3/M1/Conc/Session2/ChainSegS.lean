@@ -351,7 +351,7 @@ theorem cSegStateAt_stopping {hw : S.SHw} {s0 : S.SState} {t0 : S.Thread}
   have hrax4 : (cSegT2w t0).reg .rax = 0 := (hreg 4 (by omega)).1
   have hrax11 : (cSegT9 hw t0).reg .rax = 1 := by
     show (cSegThreadAt hw t0 11).reg .rax = 1
-    simpa using (hreg 11 (by omega)).1
+    simpa only [cSegThreadAt, ↓reduceIte] using (hreg 11 (by omega)).1
   have hword1 : (1 : Nat) % S.wordMod = 1 :=
     Nat.mod_eq_of_lt (by rw [S.wordMod]; omega)
   have h18 : ¬ ((1 : Nat) = 8) := by omega
@@ -381,7 +381,7 @@ theorem cSeg_step {M : CodeModel} {hw : S.SHw} (hbuf : hw.bufLimit = some 0)
   have hrax4 : (cSegT2w t0).reg .rax = 0 := (hreg 4 (by omega)).1
   have hrax11 : (cSegT9 hw t0).reg .rax = 1 := by
     show (cSegThreadAt hw t0 11).reg .rax = 1
-    simpa using (hreg 11 (by omega)).1
+    simpa only [cSegThreadAt, ↓reduceIte] using (hreg 11 (by omega)).1
   have hword1 : (1 : Nat) % S.wordMod = 1 :=
     Nat.mod_eq_of_lt (by rw [S.wordMod]; omega)
   have h18 : ¬ ((1 : Nat) = 8) := by omega

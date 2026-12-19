@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Proofs.K3.M1.Conc.Spawn2.ActPcB
 public import Core.Trusted.Proofs.K3.M1.Conc.Spawn2.ActPcC
+public import Core.Trusted.Proofs.K3.M1.Conc.Spawn2.Replay.ReplayPmCorr
 
 @[expose] public section
 
@@ -17,25 +18,6 @@ open Gabbro.Core.Axiomatic
   and ended flags of context `2`, the ended flag of context `0` and the spawner of context
   `2` agree throughout.
 -/
-/-- The emitted steps of an acting step with a result step correspond under replay. -/
-theorem pm_corr_emit_act_some {c : Ctx} {r : Step} {d cell w d' cell' w' : Nat} :
-    PmCorrSteps (CEv.emit (some (.act c (some r) true d cell w false)))
-      (CEv.emit (some (.act c (some r) true d' cell' w' false))) := by
-  simp only [CEv.emit, Option.toList_some]
-  exact PmCorrSteps.keep (Or.inl rfl)
-    (PmCorrSteps.keep (Or.inr (Or.inl ⟨c, d, d', false, rfl, rfl⟩))
-      (PmCorrSteps.keep (Or.inr (Or.inr ⟨c, cell, w, cell', w', rfl, rfl⟩))
-        PmCorrSteps.nil))
-
-/-- The emitted steps of a control-only acting step correspond under replay. -/
-theorem pm_corr_emit_act_none {c : Ctx} {d cell w d' cell' w' : Nat} :
-    PmCorrSteps (CEv.emit (some (.act c none false d cell w false)))
-      (CEv.emit (some (.act c none false d' cell' w' false))) := by
-  simp only [CEv.emit, Option.toList_none, List.nil_append]
-  exact PmCorrSteps.keep (Or.inr (Or.inl ⟨c, d, d', false, rfl, rfl⟩))
-    (PmCorrSteps.keep (Or.inr (Or.inr ⟨c, cell, w, cell', w', rfl, rfl⟩))
-      PmCorrSteps.nil)
-
 theorem replay_pm {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     (hf' : h'.faults = false) (hc' : h'.cpuFaults = false) (hcrashEq : h.crashes = h'.crashes) :
     ∀ {u : CSys} {es : List (Option CEv)} {v : CSys},
@@ -59,18 +41,15 @@ theorem replay_pm {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     intro hu u' hu' hpcEq hpc2Eq hstartedEq hended2Eq hended0Eq hspwEq
     obtain ⟨hinvv, hevform, -⟩ := cstep_pm_class hf hc hu hstep
     have hseg : emitted CEv.emit (e0 :: tr') =
-        CEv.emit e0 ++ emitted CEv.emit tr' := by
-      simp only [emitted, List.flatMap_cons]
+        CEv.emit e0 ++ emitted CEv.emit tr' := emitted_cons_pm
     rcases hevform with h1 | hrest
     · -- control-only act of context 0: the two consts
       obtain ⟨d, cell, w, he, hpc⟩ := h1
       subst he
       have hpres0 := pm_act_none_preserved hstep
       rcases hpc with hpc1 | hpc1
-      · have hpcval : (v0.ctl 0).pc = 5 := by
-          have h2 := pm_act_const_pc hf hc hu hstep (Or.inl hpc1)
-          rw [hpc1] at h2
-          exact h2
+      · have hpcval : (v0.ctl 0).pc = 5 :=
+          pm_act_const_pc_val hf hc hu hstep hpc1 (Or.inl hpc1)
         have hpc'0 : (u'.ctl 0).pc = 4 := by rw [← hpcEq]; exact hpc1
         obtain ⟨d', cell', w', v1', hstep1', hinv1', hpc1', hpc21', hspw1'⟩ :=
           const1_step_pm hf' hc' hu' hpc'0
@@ -88,10 +67,8 @@ theorem replay_pm {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
         rw [hseg]
         simp only [emitted, List.flatMap_cons]
         exact PmCorrSteps.append pm_corr_emit_act_none hcorr
-      · have hpcval : (v0.ctl 0).pc = 9 := by
-          have h2 := pm_act_const_pc hf hc hu hstep (Or.inr hpc1)
-          rw [hpc1] at h2
-          exact h2
+      · have hpcval : (v0.ctl 0).pc = 9 :=
+          pm_act_const_pc_val hf hc hu hstep hpc1 (Or.inr hpc1)
         have hpc'0 : (u'.ctl 0).pc = 8 := by rw [← hpcEq]; exact hpc1
         obtain ⟨d', cell', w', v1', hstep1', hinv1', hpc1', hpc21', hspw1'⟩ :=
           const5_step_pm hf' hc' hu' hpc'0
