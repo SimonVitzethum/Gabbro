@@ -313,7 +313,7 @@ theorem term_act_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = fa
         ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
-      refine ⟨⟨refCore_actRef hcore (Or.inr (Or.inr (Or.inr rfl))) 0 _ false,
+      refine ⟨⟨refCore_actRef hcore (Or.inr (Or.inr (Or.inr ⟨_, rfl⟩))) 0 _ false,
         fun c hc => ⟨(congrArg Ctl.pc (updAtOther _ _ hc)).trans (hother c hc).1, ?_⟩,
         ?_, ctlBook_atJoin hbook,
         ⟨q, ?_, ⟨?_, ?_⟩, ?_, ?_, ?_, hpend⟩⟩, ?_⟩
