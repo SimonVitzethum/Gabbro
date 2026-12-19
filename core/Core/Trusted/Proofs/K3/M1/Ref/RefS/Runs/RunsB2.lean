@@ -54,11 +54,11 @@ theorem ref232_17 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     simp only [List.mem_cons, List.mem_singleton, List.mem_nil_iff, or_false] at hd
     rcases hd with rfl | rfl <;> cases h
   have hrowsText : rowsOfText (rText [.holdLimit 0 1, .switch 10017 10017]) = [] := by
-    show rowsOfText (printTextOf [.holdLimit 0 1, .switch 10017 10017] [p0Send]) = []
+    show rowsOfText (printTextOf [.holdLimit 0 1, .switch 10017 10017] [p0Send, .stop]) = []
     rw [rowsOfText_printTextOf hprint rText_textOk (rText_ne _)]
     simp only [List.filterMap_cons, List.filterMap_nil]
   have hfaults : (Decl.ofText (rText [.holdLimit 0 1, .switch 10017 10017])).faults = none := by
-    show (Decl.ofText (printTextOf [.holdLimit 0 1, .switch 10017 10017] [p0Send])).faults = none
+    show (Decl.ofText (printTextOf [.holdLimit 0 1, .switch 10017 10017] [p0Send, .stop])).faults = none
     rw [decl_faults_printTextOf hprint rText_textOk (rText_ne _)]
     simp only [List.foldl_cons, List.foldl_nil]
   have hrows : M.rowsOfS (rText [.holdLimit 0 1, .switch 10017 10017]) = [] := by
@@ -176,7 +176,7 @@ theorem ref232_17 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     rfl
   have hholdLim : (M.simage (rText [.holdLimit 0 1, .switch 10017 10017])).decl.holdLimit 0 = some 1 := by
     have h1 : (Decl.ofText (rText [.holdLimit 0 1, .switch 10017 10017])).holdLimit 0 = some 1 := by
-      show (Decl.ofText (printTextOf [.holdLimit 0 1, .switch 10017 10017] [p0Send])).holdLimit 0 = some 1
+      show (Decl.ofText (printTextOf [.holdLimit 0 1, .switch 10017 10017] [p0Send, .stop])).holdLimit 0 = some 1
       rw [decl_holdLimit_printTextOf hprint rText_textOk (rText_ne _)]
       simp only [List.foldl_cons, List.foldl_nil, ↓reduceIte]
     exact h1
@@ -185,7 +185,7 @@ theorem ref232_17 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     simp only [↓reduceIte]
   have hdom0 : (M.simage (rText [.holdLimit 0 1, .switch 10017 10017])).decl.domain0 0 = 0 := by
     have h1 : domainsOfText (rText [.holdLimit 0 1, .switch 10017 10017]) 0 = 0 := by
-      show domainsOfText (printTextOf [.holdLimit 0 1, .switch 10017 10017] [p0Send]) 0 = 0
+      show domainsOfText (printTextOf [.holdLimit 0 1, .switch 10017 10017] [p0Send, .stop]) 0 = 0
       rw [domainsOfText_printTextOf hprint rText_textOk (rText_ne _)]
       simp only [List.foldl_cons, List.foldl_nil]
     exact h1
@@ -280,11 +280,11 @@ theorem ref232_15 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     simp only [List.mem_cons, List.mem_singleton, List.mem_nil_iff, or_false] at hd
     rcases hd with rfl | rfl <;> cases h
   have hrowsText : rowsOfText (rText [.constTime 1, .switch 10015 10015]) = [38] := by
-    show rowsOfText (printTextOf [.constTime 1, .switch 10015 10015] [p0Send]) = [38]
+    show rowsOfText (printTextOf [.constTime 1, .switch 10015 10015] [p0Send, .stop]) = [38]
     rw [rowsOfText_printTextOf hprint rText_textOk (rText_ne _)]
     rfl
   have hfaults : (Decl.ofText (rText [.constTime 1, .switch 10015 10015])).faults = none := by
-    show (Decl.ofText (printTextOf [.constTime 1, .switch 10015 10015] [p0Send])).faults = none
+    show (Decl.ofText (printTextOf [.constTime 1, .switch 10015 10015] [p0Send, .stop])).faults = none
     rw [decl_faults_printTextOf hprint rText_textOk (rText_ne _)]
     simp only [List.foldl_cons, List.foldl_nil]
   have hrows : M.rowsOfS (rText [.constTime 1, .switch 10015 10015]) = [38] := by
@@ -383,7 +383,7 @@ theorem ref232_15 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     rfl
   have hctDur : (M.simage (rText [.constTime 1, .switch 10015 10015])).decl.ctDuration = some 1 := by
     have h1 : (Decl.ofText (rText [.constTime 1, .switch 10015 10015])).constDuration = some 1 := by
-      show (Decl.ofText (printTextOf [.constTime 1, .switch 10015 10015] [p0Send])).constDuration = some 1
+      show (Decl.ofText (printTextOf [.constTime 1, .switch 10015 10015] [p0Send, .stop])).constDuration = some 1
       rw [decl_constDuration_printTextOf hprint rText_textOk (rText_ne _)]
       simp only [List.foldl_cons, List.foldl_nil]
     exact h1
