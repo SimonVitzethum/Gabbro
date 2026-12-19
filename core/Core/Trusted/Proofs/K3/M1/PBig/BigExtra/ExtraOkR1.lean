@@ -5,6 +5,7 @@ public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.PcClassLow
 public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.PcClassHigh
 public import Core.Trusted.Proofs.K3.M1.PBig.Big3.SegC4
 public import Core.Trusted.Proofs.K3.M1.PBig.Big3.SegC2
+public import Core.Trusted.Proofs.K3.M1.PBig.BigNV.ClassLow
 
 @[expose] public section
 
@@ -355,7 +356,7 @@ theorem pBigExtraR_act_low {M : CodeModel} (hM : M.elaborate = elaborateText) {h
     | stop =>
       have hpc147 : (u.ctl 0).pc = pBigBase + 147 := by
         obtain ⟨_, _, _, _, _, _, hstop, _, -, -, -⟩ :=
-          pBig_class_high hM hinstr hu.inv.pcRange (by omega)
+          pBig_class_low hM hinstr hu.inv.pcRange hpc93
         exact hstop rfl
       exact absurd hpc147 (by omega)
     | _ => cases hst

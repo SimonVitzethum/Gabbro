@@ -192,15 +192,17 @@ theorem pBigInvR_heldTail_env {M : CodeModel} (hM : M.elaborate = elaborateText)
     (hr : OutsideStep (M.decl p_big) h h.confined h.faults h.crashes u.ref r)
     (hge : pBigBase + 143 ≤ (afterOutside (M.code p_big) r u.ctl 0).pc) :
     (r.apply u.ref).held 0 = [] := by
+  revert hge
   rcases outsideStep_pBig_class hf hu.started hu.devPending hr with
     (⟨c, m, rfl, hc0, -, -⟩ | rfl | ⟨l, rfl⟩)
-  · subst hc0
-    change pBigBase + 143 ≤ (u.ctl 0).pc at hge
+  · intro hge
+    subst hc0
     exact hheld0 hge
-  · change pBigBase + 143 ≤ (M.code p_big).entry 0 at hge
-    have hentry : (M.code p_big).entry 0 = pBigBase := pBig_entry hM 0
-    omega
-  · change pBigBase + 143 ≤ (u.ctl 0).pc at hge
+  · have hentry : (M.code p_big).entry 0 = pBigBase := pBig_entry hM 0
+    intro hge
+    change pBigBase + 143 ≤ (M.code p_big).entry 0 at hge
+    exact absurd hge (by omega)
+  · intro hge
     exact hheld0 hge
 
 /-- The held handles stay empty from the authenticate segment on, along one
