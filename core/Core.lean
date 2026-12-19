@@ -344,7 +344,7 @@ public import Core.Trusted.Proofs.K3.RunsA
 public import Core.Trusted.Proofs.K3.GuaranteesA
 public import Core.Trusted.Proofs.K3.RefinesA
 public import Core.Trusted.Proofs.K3.RefinesASteps
-public import Core.Trusted.Proofs.K3.SegA
+public import Core.Trusted.Proofs.K3.A.SegA
 public import Core.Trusted.Proofs.K3.RefinesAPos
 public import Core.Trusted.Proofs.K3.B.NoiseExec
 public import Core.Trusted.Proofs.K3.B.NoiseB
