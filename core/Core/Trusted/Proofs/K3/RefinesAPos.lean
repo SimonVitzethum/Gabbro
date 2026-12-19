@@ -49,14 +49,18 @@ theorem hoist_append_left {M : IdealRun.Impl} {a x y : List (Option M.Label)}
     (h : Hoist M x y) : Hoist M (a ++ x) (a ++ y) := by
   induction h with
   | refl l => exact Hoist.refl _
-  | swap he hv hend hs ht hp => by
-      simp only [← List.append_assoc]; exact Hoist.swap he hv hend hs ht hp
-  | late he hv hend hs ht hp => by
-      simp only [← List.append_assoc]; exact Hoist.late he hv hend hs ht hp
-  | probe he hv hx ht hpt ha hf hend => by
-      simp only [← List.append_assoc]; exact Hoist.probe he hv hx ht hpt ha hf hend
-  | probe' he hv hx ht hpt ha hf hend => by
-      simp only [← List.append_assoc]; exact Hoist.probe' he hv hx ht hpt ha hf hend
+  | swap he hv hend hs ht hp =>
+      simp only [← List.append_assoc]
+      exact Hoist.swap he hv hend hs ht hp
+  | late he hv hend hs ht hp =>
+      simp only [← List.append_assoc]
+      exact Hoist.late he hv hend hs ht hp
+  | probe he hv hx ht hpt ha hf hend =>
+      simp only [← List.append_assoc]
+      exact Hoist.probe he hv hx ht hpt ha hf hend
+  | probe' he hv hx ht hpt ha hf hend =>
+      simp only [← List.append_assoc]
+      exact Hoist.probe' he hv hx ht hpt ha hf hend
   | trans _ _ ih1 ih2 => exact Hoist.trans ih1 ih2
 
 /-- The sending instruction at `p0` as one unit, from `5` (jump) or `3` (write) after the send:
@@ -184,7 +188,21 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
                   (ls.filter (impl M0 p0 h).shown) :=
                 List.filter_cons_of_neg (fun hh => by have hcontra := (impl_shown_jump (h := h)).symm.trans hh; cases hcontra)
               rw [stepA, stepB]
-            have eR : ((((some sendLabel :: acc) : List (Option (impl M0 p0 h).Label))++((some (CEv.env .crash, false) :: ls) : List (Option (impl M0 p0 h).Label))).filter
+              rw [eL]
+              exact eR ▸ hoist_append_left hhoist'
+        · -- crash: suspended beginning, then the crash releases
+          have hlenlt : ls.length < N := by
+            have e1 : ((some (CEv.env .crash, false) :: ls) : List (Option (impl M0 p0 h).Label)).length = ls.length + 1 :=
+              @List.length_cons (Option (impl M0 p0 h).Label) (some (CEv.env .crash, false)) ls
+            omega
+          obtain ⟨t', obs', hrun', hequiv', hhoist', hinv'⟩ :=
+            ihmain ls hlenlt hu' hpathrest
+          have hcrashstep : IRun (impl M0 p0 h) (fun c => ¬ Done (impl M0 p0 h) c t')
+              [0] s (([some (CEv.env .crash, false)]).filter (impl M0 p0 h).shown ++ obs') t' :=
+            IRun.cons (IStep.env hstep impl_actor_crash) (fun c hc => by cases hc) hrun'
+          refine ⟨t', _, IRun.part ⟨1, hup, le_refl 1⟩ (List.cons_ne_nil _ _)
+            (by intro hc; cases hc) hcrashstep, hequiv', ?_, hinv'⟩
+          have eR : ((((some sendLabel :: acc) : List (Option (impl M0 p0 h).Label))++((some (CEv.env .crash, false) :: ls) : List (Option (impl M0 p0 h).Label))).filter
                 (impl M0 p0 h).shown) =
               ((some sendLabel :: acc).filter (impl M0 p0 h).shown) ++
                 (([some (CEv.env .crash, false)]).filter (impl M0 p0 h).shown ++
