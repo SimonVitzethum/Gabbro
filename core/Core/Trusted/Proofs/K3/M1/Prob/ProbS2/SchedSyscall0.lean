@@ -181,7 +181,8 @@ theorem sched_pick_syscall0 {M : CodeModel} {os : S.Os} {hw : S.SHw}
             have hgetd : t.args.getD 0 0 = 0 := hrdi0
             have hAns0 : answerOf hos (S.lastS os h).hist 999 privA 0 t.args
                 (t.view (S.lastS os h).mem) (S.lastS os h).mapped = 0 := by
-              simp only [answerOf, hgetd, ↓reduceIte]
+              simp only [answerOf, hgetd]
+              rfl
             rw [hrax0, hAns0]
             exact hos.inputsFree (S.lastS os h).hist 0 t.args _ _ _ r0 0 [] []
               (by simp only [hinput0, Option.isSome_some]) hans0 (by omega)
