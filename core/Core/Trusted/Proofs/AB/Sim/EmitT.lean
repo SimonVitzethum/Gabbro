@@ -58,7 +58,7 @@ theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List
     rw [hrel.reg, hrel.lab, hrel.ctlLab, E.shapeEq]
     exact hE
   | allocFresh k size label kind purpose layout exec base content hz hkeep hpos halign hdisj hfreed hbnd hdur =>
-    refine ⟨_, _, ?_, rfl, fun w => Iff.rfl, fun du pre' => Iff.rfl, (hrel.withCapLab k _ (joinLabel (joinLabel (l.lab size) l.ctlLab) s.shapeLab)).lab'⟩
+    refine ⟨_, .alloc c base (t.reg size) ((s.cells base).elim 0 fun cell => cell.gen + 1) (s.dom c) label ((cellKindOf kind).withExec exec) purpose (dur (.alloc k size label kind purpose layout exec)) layout (joinLabel (t.lab size) t.ctlLab), ?_, rfl, fun w => Iff.rfl, fun du pre' => Iff.rfl, (hrel.withCapLab k _ (joinLabel (joinLabel (l.lab size) l.ctlLab) s.shapeLab)).lab'⟩
     have hE := Emits.alloc (x := Execution.ofList evs domB dR) (hw := hw) (dur := dur) (c := c) (i := τ)
       (t := t) k size label kind purpose layout exec base ((s.cells base).elim 0 fun cell => cell.gen + 1) (s.dom c)
       E.dom (by rw [← hrel.reg]; exact hpos) (by rw [← hrel.reg]; exact halign) (by rw [← hrel.reg]; exact hbnd) (fun b n h => by rw [← hrel.reg]; exact hdur b n (E.durEq.trans h))
@@ -84,7 +84,7 @@ theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List
     rw [hrel.reg, hrel.lab, hrel.ctlLab, E.shapeEq]
     exact hE
   | allocSFresh k st size label kind purpose layout exec base content hz hkeep hpos halign hdisj hfreed hbnd hdur =>
-    refine ⟨_, _, ?_, rfl, fun w => Iff.rfl, fun du pre' => Iff.rfl, ((hrel.withCapLab k _ (joinLabel (joinLabel (l.lab size) l.ctlLab) s.shapeLab)).set st 1 (joinLabel (joinLabel (l.lab size) l.ctlLab) s.shapeLab)).lab'⟩
+    refine ⟨_, .alloc c base (t.reg size) ((s.cells base).elim 0 fun cell => cell.gen + 1) (s.dom c) label ((cellKindOf kind).withExec exec) purpose (dur (.allocS k st size label kind purpose layout exec)) layout (joinLabel (t.lab size) t.ctlLab), ?_, rfl, fun w => Iff.rfl, fun du pre' => Iff.rfl, ((hrel.withCapLab k _ (joinLabel (joinLabel (l.lab size) l.ctlLab) s.shapeLab)).set st 1 (joinLabel (joinLabel (l.lab size) l.ctlLab) s.shapeLab)).lab'⟩
     have hE := Emits.allocS (x := Execution.ofList evs domB dR) (hw := hw) (dur := dur) (c := c) (i := τ)
       (t := t) k st size label kind purpose layout exec base ((s.cells base).elim 0 fun cell => cell.gen + 1) (s.dom c)
       E.dom (by rw [← hrel.reg]; exact hpos) (by rw [← hrel.reg]; exact halign) (by rw [← hrel.reg]; exact hbnd) (fun b n h => by rw [← hrel.reg]; exact hdur b n (E.durEq.trans h))
@@ -110,7 +110,7 @@ theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List
     rw [hrel.reg, hrel.lab, hrel.ctlLab, E.shapeEq]
     exact hE
   | allocPFresh k st pages label purpose base content hz hkeep hpos halign hdisj hfreed hbnd hdur =>
-    refine ⟨_, _, ?_, rfl, fun w => Iff.rfl, fun du pre' => Iff.rfl,
+    refine ⟨_, .alloc c base (t.reg pages * hw.pageWords) ((s.cells base).elim 0 fun cell => cell.gen + 1) (s.dom c) label ((cellKindOf 0).withExec false) purpose (dur (.allocP k st pages label purpose)) (rawLayout (t.reg pages * hw.pageWords)) (joinLabel (t.lab pages) t.ctlLab), ?_, rfl, fun w => Iff.rfl, fun du pre' => Iff.rfl,
       ((hrel.withCapLab k _ (joinLabel (joinLabel (l.lab pages) l.ctlLab) s.shapeLab)).set st 1 (joinLabel (joinLabel (l.lab pages) l.ctlLab) s.shapeLab)).lab'⟩
     have hE := Emits.allocP (x := Execution.ofList evs domB dR) (hw := hw) (dur := dur) (c := c) (i := τ)
       (t := t) k st pages label purpose base ((s.cells base).elim 0 fun cell => cell.gen + 1) (s.dom c)
