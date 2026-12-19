@@ -381,7 +381,7 @@ theorem pBigExtraR_act {M : CodeModel} (hM : M.elaborate = elaborateText) {h : H
         · intro b cell hb _ hlab c l _ _ _
           have h0 := (hu.inv.cells b cell hb).2.1
           rw [h0] at hlab
-          exact absurd hlab (by omega)
+          exact (Nat.lt_irrefl 0 hlab).elim
         · intro w hw
           rw [hu.secretWrites] at hw
           cases hw
@@ -401,7 +401,7 @@ theorem pBigExtraR_act {M : CodeModel} (hM : M.elaborate = elaborateText) {h : H
         · intro b cell hb _ hlab c l _ _ _
           have h0 := (hu.inv.cells b cell hb).2.1
           rw [h0] at hlab
-          exact absurd hlab (by omega)
+          exact (Nat.lt_irrefl 0 hlab).elim
         · intro w hw
           rw [hu.secretWrites] at hw
           cases hw
@@ -425,7 +425,7 @@ theorem pBigExtraR_act {M : CodeModel} (hM : M.elaborate = elaborateText) {h : H
         · intro b cell hb _ hlab c l _ _ _
           have h0 := (hu.inv.cells b cell hb).2.1
           rw [h0] at hlab
-          exact absurd hlab (by omega)
+          exact (Nat.lt_irrefl 0 hlab).elim
         · intro w hw
           rw [hu.secretWrites] at hw
           cases hw
@@ -445,7 +445,7 @@ theorem pBigExtraR_act {M : CodeModel} (hM : M.elaborate = elaborateText) {h : H
         · intro b cell hb _ hlab c l _ _ _
           have h0 := (hu.inv.cells b cell hb).2.1
           rw [h0] at hlab
-          exact absurd hlab (by omega)
+          exact (Nat.lt_irrefl 0 hlab).elim
         · intro w hw
           rw [hu.secretWrites] at hw
           cases hw
@@ -468,7 +468,7 @@ theorem pBigExtraR_act {M : CodeModel} (hM : M.elaborate = elaborateText) {h : H
       refine ⟨?_, pBigExtraCap_none rfl⟩
       rw [hu.inv.askedCount (by omega)]
       exact Nat.zero_le _
-    | _ => cases hst
+    | _ => exact absurd hst (by simp only [Option.some.injEq, reduceCtorEq, not_false_eq_true])
   · exact ⟨True.intro, pBigExtraCap_none rfl⟩
   · exact ⟨True.intro, pBigExtraCap_none rfl⟩
   · exact ⟨True.intro, pBigExtraCap_none rfl⟩
