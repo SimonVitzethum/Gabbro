@@ -21,7 +21,7 @@ theorem upd_congr {α β : Type} [DecidableEq α] {f f' : α → β} {a a' : α}
 /-- A reference state is core-equivalent to itself. -/
 theorem state_coreEquiv_refl (s : State) : coreEquivState s s := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
-    first | rfl | exact List.Perm.refl _ | exact ⟨rfl, List.Perm.refl _⟩
+    first | rfl | exact List.Perm.refl _ | exact ⟨List.Perm.refl _, List.Perm.refl _⟩
 
 /-- Core equivalence of reference states is symmetric. -/
 theorem state_coreEquiv_symm {a b : State} (h : coreEquivState a b) : coreEquivState b a := by
