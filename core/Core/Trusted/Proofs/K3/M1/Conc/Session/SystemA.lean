@@ -85,7 +85,7 @@ theorem sessSysStep_inv {M : CodeModel} (hE : M.elaborate = elaborateText)
         exact (sessStep_inv hE hrows hk (hu kk hk) hC).2
       · left
         simp only [only, hkk, ↓reduceIte]
-  case deliverBuf kk jj c m v0 hj _ _ _ hended hC =>
+  case deliverBuf _ jj c m v0 hj _ _ _ hended hC =>
     refine ⟨fun k hk2 => ?_, fun k hk2 => ?_⟩
     · by_cases hkk : k = jj
       · simp only [upd, hkk, ↓reduceIte]
