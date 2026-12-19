@@ -37,17 +37,27 @@ theorem pBig_pc35_of_step {M : CodeModel} (hM : M.elaborate = elaborateText) {h 
     subst hc0
     rename_i iS rS lS
     have hcls : (∀ k off v o ty w a, iS = .store k off v o ty w a →
-          (u_b.ctl 0).pc = pBigBase + 117 ∧ k = 4) ∨
-          ((u_b.ctl 0).pc = pBigBase + 35 ∨ (u_b.ctl 0).pc = pBigBase + 44 ∨
-            (u_b.ctl 0).pc = pBigBase + 58 ∨ (u_b.ctl 0).pc = pBigBase + 66 ∨
-            (u_b.ctl 0).pc = pBigBase + 75 ∨ (u_b.ctl 0).pc = pBigBase + 84 ∨
-            (u_b.ctl 0).pc = pBigBase + 92 ∨ (u_b.ctl 0).pc = pBigBase + 116) ∧ k = 1)) ∧
-        (∀ r0 k off o ty w, iS = .load r0 k off o ty w →
-          (u_b.ctl 0).pc = pBigBase + 36 ∧ k = 1) ∧
-        (∀ r0 k off v o ty w, iS = .swap r0 k off v o ty w →
-          (u_b.ctl 0).pc = pBigBase + 45 ∧ k = 1) ∧
-        (∀ r0 a b, iS = .ctEq r0 a b →
-          (u_b.ctl 0).pc = pBigBase + 118 ∧ a = 1 ∧ b = 4) := by
+      ((u_b.ctl 0).pc = pBigBase + 117 ∧ k = 4) ∨
+      (((u_b.ctl 0).pc = pBigBase + 35 ∨ (u_b.ctl 0).pc = pBigBase + 44 ∨ (u_b.ctl 0).pc = pBigBase + 58 ∨
+        (u_b.ctl 0).pc = pBigBase + 66 ∨ (u_b.ctl 0).pc = pBigBase + 75 ∨ (u_b.ctl 0).pc = pBigBase + 84 ∨
+        (u_b.ctl 0).pc = pBigBase + 92 ∨ (u_b.ctl 0).pc = pBigBase + 116) ∧ k = 1)) ∧
+    (∀ r k off o ty w, iS = .load r k off o ty w → (u_b.ctl 0).pc = pBigBase + 36 ∧ k = 1) ∧
+    (∀ r k off v o ty w, iS = .swap r k off v o ty w → (u_b.ctl 0).pc = pBigBase + 45 ∧ k = 1) ∧
+    (∀ r key data pu, iS = .mac r key data pu → (u_b.ctl 0).pc = pBigBase + 132 ∧ key = 1) ∧
+    (∀ key dest, iS = .wrap key dest → (u_b.ctl 0).pc = pBigBase + 15 ∧ key = 1 ∧ dest = 3) ∧
+    (∀ r a b, iS = .ctEq r a b → (u_b.ctl 0).pc = pBigBase + 118 ∧ a = 1 ∧ b = 4) ∧
+    (∀ l, iS = .unlock l → (u_b.ctl 0).pc = pBigBase + 136 ∧ l = 0) ∧
+    (∀ q, iS = .ask q → (u_b.ctl 0).pc = pBigBase + 143 ∧ q = 0) ∧
+    (∀ p, iS = .require p → (u_b.ctl 0).pc = pBigBase + 138 ∧ p = 0) ∧
+    (∀ d, iS = .switchDomain d →
+      ((u_b.ctl 0).pc = pBigBase + 141 ∧ d = 1) ∨ ((u_b.ctl 0).pc = pBigBase + 142 ∧ d = 0)) ∧
+    (∀ k, iS = .free k →
+      (((u_b.ctl 0).pc = pBigBase + 16 ∨ (u_b.ctl 0).pc = pBigBase + 21 ∨ (u_b.ctl 0).pc = pBigBase + 26 ∨
+        (u_b.ctl 0).pc = pBigBase + 37 ∨ (u_b.ctl 0).pc = pBigBase + 46 ∨ (u_b.ctl 0).pc = pBigBase + 51 ∨
+        (u_b.ctl 0).pc = pBigBase + 68 ∨ (u_b.ctl 0).pc = pBigBase + 77 ∨ (u_b.ctl 0).pc = pBigBase + 119 ∨
+        (u_b.ctl 0).pc = pBigBase + 122 ∨ (u_b.ctl 0).pc = pBigBase + 133) ∧ k = 1) ∨
+      ((u_b.ctl 0).pc = pBigBase + 17 ∧ k = 2) ∨ ((u_b.ctl 0).pc = pBigBase + 18 ∧ k = 3) ∨
+      ((u_b.ctl 0).pc = pBigBase + 20 ∧ k = 2) ∨ ((u_b.ctl 0).pc = pBigBase + 120 ∧ k = 4)) 
       by_cases hpc93 : (u_b.ctl 0).pc ≤ pBigBase + 93
       · obtain ⟨hstore, hload, hswap, -, -, hct, -⟩ :=
           pBig_class_extra_low hM hinstr ⟨hu_b.inv.pcRange.1, hu_b.inv.pcRange.2.1⟩ hpc93
@@ -285,17 +295,42 @@ theorem pBig_wrap_persist_resid {M : CodeModel} (hM : M.elaborate = elaborateTex
       have hoff3 : off2 < 3 := by
         have h2 := List.getElem?_eq_some_iff.mp hoff2
         obtain ⟨hlt, -⟩ := h2
-        simp only [CEv.emit, Option.toList_some, List.length_append, List.length_cons,
-          List.length_nil] at hlt
+        have hb := pBig_emit_length_le_three e2
         omega
       interval_cases off2
       · rfl
-      · simp only [CEv.emit, Option.toList_some, List.getElem?_cons_succ,
-          List.getElem?_cons_zero, Option.some.injEq] at hoff2
-        cases hoff2
-      · simp only [CEv.emit, Option.toList_some, List.getElem?_cons_succ,
-          List.getElem?_cons_zero, Option.some.injEq] at hoff2
-        cases hoff2
+      · cases e2 with
+        | none => simp only [CEv.emit, Option.toList_none, List.getElem?_nil, reduceCtorEq] at hoff2
+        | some ev =>
+          cases ev with
+          | act c r _ d cell w rd =>
+            cases r <;> simp only [CEv.emit, Option.toList_some, Option.toList_none,
+              List.nil_append, List.cons_append, List.getElem?_cons_succ, List.getElem?_cons_zero,
+              List.getElem?_nil, Option.some.injEq, reduceCtorEq] at hoff2
+          | env r0 => simp only [CEv.emit, List.getElem?_cons_succ, List.getElem?_nil,
+              reduceCtorEq] at hoff2
+          | spec c2 pc n cell w sc ds => simp only [CEv.emit, List.getElem?_cons_succ,
+              List.getElem?_nil, reduceCtorEq] at hoff2
+          | noise cell w => simp only [CEv.emit, List.getElem?_cons_succ,
+              List.getElem?_nil, reduceCtorEq] at hoff2
+          | glitch c2 pc r0 v cap => simp only [CEv.emit, List.getElem?_cons_succ,
+              List.getElem?_nil, reduceCtorEq] at hoff2
+      · cases e2 with
+        | none => simp only [CEv.emit, Option.toList_none, List.getElem?_nil, reduceCtorEq] at hoff2
+        | some ev =>
+          cases ev with
+          | act c r _ d cell w rd =>
+            cases r <;> simp only [CEv.emit, Option.toList_some, Option.toList_none,
+              List.nil_append, List.cons_append, List.getElem?_cons_succ, List.getElem?_cons_zero,
+              List.getElem?_nil, Option.some.injEq, reduceCtorEq] at hoff2
+          | env r0 => simp only [CEv.emit, List.getElem?_cons_succ, List.getElem?_nil,
+              reduceCtorEq] at hoff2
+          | spec c2 pc n cell w sc ds => simp only [CEv.emit, List.getElem?_cons_succ,
+              List.getElem?_nil, reduceCtorEq] at hoff2
+          | noise cell w => simp only [CEv.emit, List.getElem?_cons_succ,
+              List.getElem?_nil, reduceCtorEq] at hoff2
+          | glitch c2 pc r0 v cap => simp only [CEv.emit, List.getElem?_cons_succ,
+              List.getElem?_nil, reduceCtorEq] at hoff2
     subst hoff02
     have hstate2 : u0.ref.after ((emitted CEv.emit es).take j) = u2.ref := by
       have hsplit : emitted CEv.emit es =
