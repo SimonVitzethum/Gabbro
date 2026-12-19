@@ -68,7 +68,7 @@ theorem reached_inv_mem {M : CodeModel} {txt : String} {base : Nat}
       have hlast : lastState (M.init txt) (hist0 ++ [A hist0]) = (A hist0).2 := by
         simp only [lastState, List.getLast?_append, List.getLast?_singleton, Option.some_or,
           Option.map_some, Option.getD_some]
-      simp only [randomDraw_mem_none F, Option.map_none]
+      simp only [Gabbro.Core.Goal.M1.ProbFresh.rndF_true, randomDraw_mem_none F, Option.map_none]
       rw [hlast]
       rcases hstep with hstep | ⟨-, hstate⟩
       · exact (cstep_mem_class F hf hc ih hstep).1
@@ -357,8 +357,21 @@ theorem k3m1_memFam_probNoninterferent {M : CodeModel} {txt : String} {base : Na
     (ℓ : Nat) :
     ProbNoninterferent (M.code txt) (M.decl txt) h (M.init txt) ℓ (M.lowObs txt h ℓ) := by
   classical
-  intro A A' hvalid hvalid' _ _ hsame k T
-  have key : ∀ (n : Nat) (hist : List Choice),
+  refine ⟨?_, ?_⟩
+  · intro q ws hws hne
+    rw [F.randomF q] at hws
+    exact absurd hws.symm hne
+  · intro A A' hvalid hvalid' _ _ _ _ hsame k T
+    have hvalid : A.ValidF true (M.code txt) (M.decl txt) h (M.init txt) :=
+      (Gabbro.Core.Goal.M1.ProbFresh.validF_congr_noRandom F.randomF h.freshRandom true
+        (M.code txt) h (M.init txt) A).1 hvalid
+    have hvalid' : A'.ValidF true (M.code txt) (M.decl txt) h (M.init txt) :=
+      (Gabbro.Core.Goal.M1.ProbFresh.validF_congr_noRandom F.randomF h.freshRandom true
+        (M.code txt) h (M.init txt) A').1 hvalid'
+    have hsame : A.SameLowF true (M.decl txt) (M.init txt) ℓ (M.lowObs txt h ℓ) A' :=
+      (Gabbro.Core.Goal.M1.ProbFresh.sameLowF_congr_noRandom F.randomF h.freshRandom true
+        (M.init txt) ℓ (M.lowObs txt h ℓ) A A').1 hsame
+    have key : ∀ (n : Nat) (hist : List Choice),
       ReachedF true (M.decl txt) (M.init txt) A hist → ReachedF true (M.decl txt) (M.init txt) A' hist →
       expOfG (fun _ ch => (randomDraw (M.decl txt) ch.1).map fun r => r.2.2)
           (fun hist ch d => withDraw (M.decl txt) (lastState (M.init txt) hist) ch d) A
@@ -366,50 +379,50 @@ theorem k3m1_memFam_probNoninterferent {M : CodeModel} {txt : String} {base : Na
         expOfG (fun _ ch => (randomDraw (M.decl txt) ch.1).map fun r => r.2.2)
           (fun hist ch d => withDraw (M.decl txt) (lastState (M.init txt) hist) ch d) A'
           (fun hh => if T (M.lowObs txt h ℓ hh) then 1 else 0) n hist := by
-    intro n
-    induction n with
-    | zero =>
-        intro hist _ _
-        rfl
-    | succ n ih =>
-        intro hist hr hr'
-        have hA : A hist = A' hist := coupling_mem F hf hc hvalid hvalid' hsame hr hr'
-        have hrnd : (randomDraw (M.decl txt) (A hist).1).map (fun r => r.2.2) = none := by
-          rw [randomDraw_mem_none F]
+      intro n
+      induction n with
+      | zero =>
+          intro hist _ _
           rfl
-        have hrnd' : (randomDraw (M.decl txt) (A' hist).1).map (fun r => r.2.2) = none := by
-          rw [randomDraw_mem_none F]
-          rfl
-        have hstep_reach : ReachedF true (M.decl txt) (M.init txt) A (hist ++ [A hist]) := by
-          have h1 : (hist ++ [match (randomDraw (M.decl txt) (A hist).1).map
-                (fun r => r.2.2) with
-              | some _ => withDraw (M.decl txt) (lastState (M.init txt) hist) (A hist) 0
-              | none => A hist]) = hist ++ [A hist] := by
-            rw [hrnd]
-          rw [← h1]
-          exact ReachedG.step 0 (by
-            show Drawable ((randomDraw (M.decl txt) (A hist).1).map fun r => r.2.2) 0
-            rw [hrnd]
-            intro ws hws
-            cases hws) hr
-        have hstep_reach' : ReachedF true (M.decl txt) (M.init txt) A' (hist ++ [A' hist]) := by
-          have h1 : (hist ++ [match (randomDraw (M.decl txt) (A' hist).1).map
-                (fun r => r.2.2) with
-              | some _ => withDraw (M.decl txt) (lastState (M.init txt) hist) (A' hist) 0
-              | none => A' hist]) = hist ++ [A' hist] := by
-            rw [hrnd']
-          rw [← h1]
-          exact ReachedG.step 0 (by
-            show Drawable ((randomDraw (M.decl txt) (A' hist).1).map fun r => r.2.2) 0
-            rw [hrnd']
-            intro ws hws
-            cases hws) hr'
-        simp only [expOfG, hrnd, hrnd', hA]
-        apply ih
-        · rwa [hA] at hstep_reach
-        · exact hstep_reach'
-  simp only [Gabbro.Core.Goal.M1.ProbFresh.probOfF_eq_probOf_of_noRandom F.randomF]
-  exact key k [] ReachedG.nil ReachedG.nil
+      | succ n ih =>
+          intro hist hr hr'
+          have hA : A hist = A' hist := coupling_mem F hf hc hvalid hvalid' hsame hr hr'
+          have hrnd : (randomDraw (M.decl txt) (A hist).1).map (fun r => r.2.2) = none := by
+            rw [randomDraw_mem_none F]
+            rfl
+          have hrnd' : (randomDraw (M.decl txt) (A' hist).1).map (fun r => r.2.2) = none := by
+            rw [randomDraw_mem_none F]
+            rfl
+          have hstep_reach : ReachedF true (M.decl txt) (M.init txt) A (hist ++ [A hist]) := by
+            have h1 : (hist ++ [match (randomDraw (M.decl txt) (A hist).1).map
+                  (fun r => r.2.2) with
+                | some _ => withDraw (M.decl txt) (lastState (M.init txt) hist) (A hist) 0
+                | none => A hist]) = hist ++ [A hist] := by
+              rw [hrnd]
+            rw [← h1]
+            exact ReachedG.step 0 (by
+              show Drawable ((randomDraw (M.decl txt) (A hist).1).map fun r => r.2.2) 0
+              rw [hrnd]
+              intro ws hws
+              cases hws) hr
+          have hstep_reach' : ReachedF true (M.decl txt) (M.init txt) A' (hist ++ [A' hist]) := by
+            have h1 : (hist ++ [match (randomDraw (M.decl txt) (A' hist).1).map
+                  (fun r => r.2.2) with
+                | some _ => withDraw (M.decl txt) (lastState (M.init txt) hist) (A' hist) 0
+                | none => A' hist]) = hist ++ [A' hist] := by
+              rw [hrnd']
+            rw [← h1]
+            exact ReachedG.step 0 (by
+              show Drawable ((randomDraw (M.decl txt) (A' hist).1).map fun r => r.2.2) 0
+              rw [hrnd']
+              intro ws hws
+              cases hws) hr'
+          simp only [expOfG, hrnd, hrnd', hA]
+          apply ih
+          · rwa [hA] at hstep_reach
+          · exact hstep_reach'
+    simp only [Gabbro.Core.Goal.M1.ProbFresh.probOfF_eq_probOf_of_noRandom F.randomF]
+    exact key k [] ReachedG.nil ReachedG.nil
 
 /-- Probabilistic noninterference over A at `p_mem`, for a model elaborating by
     `elaborateText`. -/
