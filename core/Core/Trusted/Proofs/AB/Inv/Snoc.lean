@@ -155,7 +155,7 @@ theorem drainedAt_snoc {evs : List Ev} {e : Ev} {u : Nat} (hu : u < evs.length) 
                 rw [get_snoc_lt (hw'.trans hu)] at h2
                 exact h2
               · intro h w' hw'
-                rw [← get_snoc_lt (hw'.trans hu)]
+                rw [get_snoc_lt (hw'.trans hu)]
                 exact h w' hw'
             · apply Bool.eq_iff_iff.mpr
               simp only [List.all_eq_true, List.mem_range]
@@ -168,16 +168,16 @@ theorem drainedAt_snoc {evs : List Ev} {e : Ev} {u : Nat} (hu : u < evs.length) 
               · intro h k hk
                 have h2 := h k hk
                 unfold consumesAt at h2 ⊢
-                rw [← get_snoc_lt (hk.trans hu)]
+                rw [get_snoc_lt (hk.trans hu)]
                 exact h2
           | _ => rfl
       apply Bool.eq_iff_iff.mpr
       simp only [List.any_eq_true, List.mem_range]
       constructor
       · rintro ⟨w, hw, h⟩
-        exact ⟨w, hw, Eq.mpr (congrArg (fun b => b = true) (hpoint w hw).symm) h⟩
-      · rintro ⟨w, hw, h⟩
         exact ⟨w, hw, Eq.mpr (congrArg (fun b => b = true) (hpoint w hw)) h⟩
+      · rintro ⟨w, hw, h⟩
+        exact ⟨w, hw, Eq.mpr (congrArg (fun b => b = true) (hpoint w hw).symm) h⟩
     | _ => rfl
 
 theorem effIn_snoc {dur : Option (Nat × Nat)} {evs : List Ev} {e : Ev} (hcov : CovInv evs) {u : Nat}
