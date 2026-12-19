@@ -241,7 +241,7 @@ theorem expOfG_nonneg_of_reached {X : Type} {rnd : List X → X → Option (List
     chains (`expB` form). -/
 theorem expB_le_of_reached {decl : Decl} {dom0 : Ctx → Nat} {A : AdversaryB}
     {f : List Execution → ℚ} {B : ℚ} (hB : 0 ≤ B)
-    (hf : ∀ h, ReachedB decl dom0 A h → f h ≤ B) (n : Nat) :
+    (hf : ∀ h, ReachedBF true decl dom0 A h → f h ≤ B) (n : Nat) :
     expB decl dom0 A f n ≤ B :=
   expOfG_le_of_reached (rnd := rndB decl dom0) (fill := fillB dom0)
     (A := A) (f := f) hB hf n [] ReachedG.nil
@@ -249,7 +249,7 @@ theorem expB_le_of_reached {decl : Decl} {dom0 : Ctx → Nat} {A : AdversaryB}
 /-- The probability over B of a predicate that holds on no reached chain is zero. -/
 theorem probB_eq_zero_of_reached {decl : Decl} {dom0 : Ctx → Nat} {A : AdversaryB}
     {P : List Execution → Prop}
-    (hP : ∀ h, ReachedB decl dom0 A h → ¬ P h) (n : Nat) :
+    (hP : ∀ h, ReachedBF true decl dom0 A h → ¬ P h) (n : Nat) :
     probB decl dom0 A P n = 0 := by
   classical
   have hle : probB decl dom0 A P n ≤ 0 := by
