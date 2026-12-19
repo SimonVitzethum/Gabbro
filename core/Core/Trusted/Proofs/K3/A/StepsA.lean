@@ -194,6 +194,25 @@ theorem act_form_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
   · obtain ⟨_, _, h1⟩ := hcase
     cases h1
 
+/-- The write step: an acting step of context `0` at address `3` (control only) lands at
+    address `4`. -/
+theorem act_const_pc_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+    {u v : CSys} (hu : P0Inv u) (hpc3 : (u.ctl 0).pc = 3) {d cell w : Nat} {rd : Bool}
+    (hs : CStep (M0.code p0) (M0.decl p0) h u (some (.act 0 none false d cell w rd)) v)
+    : (v.ctl 0).pc = 4 := by
+  obtain ⟨-, hform⟩ := act_form_p0 hf hc hu hs rfl
+  rcases hform with ⟨-, -, -⟩ | ⟨-, hr, -⟩ | ⟨hpc5, -, -⟩
+  · cases hs with
+    | act hfin hout hstarted hended hinstr hexec =>
+      obtain (⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩) := p0_code_instr_cases _ _ hinstr
+      · cases hexec
+        show (u.ctl 0).pc + 1 = 4
+        rw [hpc3]
+      · cases hexec
+      · omega
+  · cases hr
+  · omega
+
 /-- The jump back: an acting step of context `0` at address `5` (control only) lands at
     address `3`. -/
 theorem act_jump_pc_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
