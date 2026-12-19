@@ -258,12 +258,13 @@ theorem reading_readsFrom {decl : Decl} {hw : Hw} {dom' : Ctx → Domain} {run :
               have hlw2 : lastWhere i (fun k => match (readRun (State.empty dom' dR) [] (run.take j))[k]? with
                   | some (.devWrite _ e) => e.kind.writes && decide (e.loc = ev.loc) | _ => false) = some w := by
                 apply lastWhere_of hlt
-                · change (ee.kind.writes && decide (ee.loc = ev.loc)) = true
+                · rw [hw2]
+                  change (ee.kind.writes && decide (ee.loc = ev.loc)) = true
                   rw [hwrites, decide_eq_true hlocl]
                 · intro v hwv hvi
                   have h1v := List.all_eq_true.mp hall1 v (List.mem_range.mpr hvi)
                   cases hv2 : (readRun (State.empty dom' dR) [] (run.take j))[v]? with
-                  | none => rw [hv2]
+                  | none => rfl
                   | some e2 =>
                     cases e2 with
                     | devWrite hh' ee' =>
@@ -272,7 +273,7 @@ theorem reading_readsFrom {decl : Decl} {hw : Hw} {dom' : Ctx → Domain} {run :
                       rw [decide_eq_true hwv, Bool.true_and, Bool.not_eq_true'] at h1v'
                       change (ee'.kind.writes && decide (ee'.loc = ev.loc)) = false
                       exact h1v'
-                    | _ => rw [hv2]
+                    | _ => rfl
               refine Or.inr (Or.inr (Or.inr ⟨ev.loc, w, hh, ee, hx, rfl,
                 (hpre w (hlt.trans hil)).trans hw2, hwrites, hlocl, hlt, hij, hnot,
                 fun hrd => ?_⟩))
