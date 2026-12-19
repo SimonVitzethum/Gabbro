@@ -111,11 +111,7 @@ theorem Hw.CryptoOk_erfuellbar : ∃ h : Hw, h.CryptoOk := by
     and the summed timeline as its clock. -/
 theorem Hw.PlatformOk_erfuellbar : ∃ h : Hw, h.PlatformOk := by
   obtain ⟨h, hh⟩ := Hw.CryptoOk_erfuellbar
-  refine ⟨{ h with pageWords := 512, dur := fun _ _ _ => 1, wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0, dmaCoherent := true, iommuFlushOnRevoke := true, persistAtomic8 := true }, hh, ⟨9, by decide, rfl⟩, fun _ _ _ => Nat.zero_lt_one, rfl, ?_⟩
-  intro tl x
-  show tl.foldl (fun acc p => acc + p.2) 0 + x.2 ≤ (tl ++ [x]).foldl (fun acc p => acc + p.2) 0
-  rw [List.foldl_append]
-  exact Nat.le_refl _
+  exact ⟨{ h with pageWords := 512, dur := fun _ _ _ => 1, wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0, dmaCoherent := true, iommuFlushOnRevoke := true, persistAtomic8 := true }, hh, ⟨9, by decide, rfl⟩, fun _ _ _ => Nat.zero_lt_one⟩
 
 /-- The page-bound row is satisfiable together with the platform premises: the platform witness has 512-word pages,
     so it satisfies the bound `2 ^ 9` (row `32 * 9 + 16`), and no bound below its page size. -/
@@ -123,14 +119,51 @@ theorem catalogue_pageBound_erfuellbar :
     ∃ h : Hw, h.PlatformOk ∧ (catalogue (32 * 9 + 16)).holds h ∧ ¬ (catalogue (32 * 8 + 16)).holds h := by
   obtain ⟨h, hh⟩ := Hw.CryptoOk_erfuellbar
   refine ⟨{ h with pageWords := 512, dur := fun _ _ _ => 1, wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0, dmaCoherent := true, iommuFlushOnRevoke := true, persistAtomic8 := true },
-    ⟨hh, ⟨9, by decide, rfl⟩, fun _ _ _ => Nat.zero_lt_one, rfl, ?_⟩, ?_, ?_⟩
-  · intro tl x
-    show tl.foldl (fun acc p => acc + p.2) 0 + x.2 ≤ (tl ++ [x]).foldl (fun acc p => acc + p.2) 0
-    rw [List.foldl_append]
-    exact Nat.le_refl _
+    ⟨hh, ⟨9, by decide, rfl⟩, fun _ _ _ => Nat.zero_lt_one⟩, ?_, ?_⟩
   · show (512 : Nat) ≤ 2 ^ 9
     omega
   · show ¬ (512 : Nat) ≤ 2 ^ 8
     omega
+
+/-- Row 28 (`monotonicClock`) is satisfiable with the platform premises: the summed timeline clock. -/
+theorem catalogue_monotonicClock_erfuellbar :
+    ∃ h : Hw, h.PlatformOk ∧ (catalogue 28).holds h := by
+  obtain ⟨h, hh⟩ := Hw.CryptoOk_erfuellbar
+  refine ⟨{ h with pageWords := 512, dur := fun _ _ _ => 1, wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0 },
+    ⟨hh, ⟨9, by decide, rfl⟩, fun _ _ _ => Nat.zero_lt_one⟩, rfl, ?_⟩
+  intro tl x
+  show tl.foldl (fun acc p => acc + p.2) 0 + x.2 ≤ (tl ++ [x]).foldl (fun acc p => acc + p.2) 0
+  rw [List.foldl_append]
+  exact Nat.le_refl _
+
+/-- Row 29 (`stableHw`) is satisfiable with the platform premises. -/
+theorem catalogue_stableHw_erfuellbar :
+    ∃ h : Hw, h.PlatformOk ∧ (catalogue 29).holds h := by
+  obtain ⟨h, hh⟩ := Hw.CryptoOk_erfuellbar
+  exact ⟨{ h with pageWords := 512, dur := fun _ _ _ => 1, stableHw := true },
+    ⟨hh, ⟨9, by decide, rfl⟩, fun _ _ _ => Nat.zero_lt_one⟩, rfl⟩
+
+/-- Row 30 (`noPartialReset`) is satisfiable with the platform premises. -/
+theorem catalogue_noPartialReset_erfuellbar :
+    ∃ h : Hw, h.PlatformOk ∧ (catalogue 30).holds h := by
+  obtain ⟨h, hh⟩ := Hw.CryptoOk_erfuellbar
+  exact ⟨{ h with pageWords := 512, dur := fun _ _ _ => 1, noPartialReset := true },
+    ⟨hh, ⟨9, by decide, rfl⟩, fun _ _ _ => Nat.zero_lt_one⟩, rfl⟩
+
+/-- Row 31 (`zeroesFresh`) is satisfiable with the platform premises. -/
+theorem catalogue_zeroesFresh_erfuellbar :
+    ∃ h : Hw, h.PlatformOk ∧ (catalogue 31).holds h := by
+  obtain ⟨h, hh⟩ := Hw.CryptoOk_erfuellbar
+  exact ⟨{ h with pageWords := 512, dur := fun _ _ _ => 1, zeroesFresh := true },
+    ⟨hh, ⟨9, by decide, rfl⟩, fun _ _ _ => Nat.zero_lt_one⟩, rfl⟩
+
+/-- Rows 1 and 2 with the partitioned shared memory system are satisfiable with the platform premises. -/
+theorem catalogue_isolatedPartitioned_erfuellbar :
+    ∃ h : Hw, h.PlatformOk ∧ (catalogue 1).holds h ∧ (catalogue 2).holds h := by
+  obtain ⟨h, hh⟩ := Hw.CryptoOk_erfuellbar
+  refine ⟨{ h with pageWords := 512, dur := fun _ _ _ => 1, isolated := fun _ => true,
+      memPartitioned := fun _ => true, timingCell := fun d => d, outsideTouches := fun _ => false },
+    ⟨hh, ⟨9, by decide, rfl⟩, fun _ _ _ => Nat.zero_lt_one⟩, ⟨rfl, rfl⟩, ?_, rfl, rfl⟩
+  exact fun d hd => by simpa using hd
 
 end Gabbro.Core.Ref
