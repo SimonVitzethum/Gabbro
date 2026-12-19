@@ -142,7 +142,7 @@ theorem xWfBad_rest : Spatial xWfBad ∧ Temporal xWfBad ∧ Disjoint xWfBad ∧
     · intro i c key nonce purpose algo d nf hi
       rw [xWfBad_event] at hi
       cases hi
-    · intro i hi
+    · intro i c key dest hi
       rw [xWfBad_event] at hi
       cases hi
     · intro i c a b dur fa fb hct
@@ -151,7 +151,7 @@ theorem xWfBad_rest : Spatial xWfBad ∧ Temporal xWfBad ∧ Disjoint xWfBad ∧
         cases hct
       · rw [xWfBad_event] at hct
         cases hct
-    · intro i c key dest hi
+    · intro i hi
       rw [xWfBad_event] at hi
       cases hi
   · refine ⟨fun i c d' hi => ?_, fun i c d' hi => ?_⟩
