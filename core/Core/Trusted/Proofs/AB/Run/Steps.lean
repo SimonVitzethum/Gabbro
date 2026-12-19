@@ -68,7 +68,7 @@ theorem tickDom_domainAt {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
       unfold tickDom
       rw [hget, hr]
     rw [htd]
-    exact domainAt_of hR.origin hR.guar.confinement hR.guar.outsideCleared hR.guar.faithful he rfl rfl hst
+    exact domainAt_of hR.origin hR.guar.confinement hR.guar.outsideCleared hR.guar.faithful (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) he rfl rfl hst
   | _ => rw [hr] at hstep; cases hstep
 
 /-- Every transient run of the reading lies in the domain A charges it to. -/
@@ -94,7 +94,7 @@ theorem specDom_domainAt {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
       unfold tickDom
       rw [hget, hr]
     rw [htd]
-    exact domainAt_of hR.origin hR.guar.confinement hR.guar.outsideCleared hR.guar.faithful he rfl rfl hst
+    exact domainAt_of hR.origin hR.guar.confinement hR.guar.outsideCleared hR.guar.faithful (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) he rfl rfl hst
   | _ => rw [hr] at hstep; cases hstep
 
 theorem simInv_silent {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run}
