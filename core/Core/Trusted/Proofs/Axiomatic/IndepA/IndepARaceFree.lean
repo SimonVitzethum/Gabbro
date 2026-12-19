@@ -153,8 +153,8 @@ theorem runRaceFree_sw : ∀ i j, Sw runRaceFree i j → i < j := by
     exact hij
   · obtain ⟨_, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ := h
     exact hij
-  · obtain ⟨hh, ee, ll, hi, hj, -, -, -, -, -⟩ := h
-    rcases runRaceFree_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
+  · obtain ⟨hh, ee, ll, hp, hj⟩ := h
+    rcases runRaceFree_event i _ hp.1 with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
       ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 theorem runRaceFree_wf : runRaceFree.WellFormed := by
   have w := ofList_wf
@@ -289,9 +289,9 @@ theorem runRaceFree_noHb3 (k : Nat) (hb : Hb runRaceFree 3 k) : False := by
         have e3eq : (Ev.access ⟨0, 0, true⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0) =
             Ev.share csh ddsh hh shpsh := Option.some.inj hi
         exact Ev.noConfusion e3eq
-      · obtain ⟨hh, ee, ll, hi, hj, -, -, -, -, -⟩ := h
+      · obtain ⟨hh, ee, ll, hp, hj⟩ := h
         have e3eq : (Ev.access ⟨0, 0, true⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0) =
-            Ev.devWrite hh ee := Option.some.inj hi
+            Ev.devWrite hh ee := Option.some.inj hp.1
         exact Ev.noConfusion e3eq
     | trans h1 h2 ih1 ih2 =>
       intro hm

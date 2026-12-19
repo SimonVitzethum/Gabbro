@@ -131,8 +131,8 @@ theorem runCurrent_sw : ∀ i j, Sw runCurrent i j → i < j := by
     exact hij
   · obtain ⟨_, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ := h
     exact hij
-  · obtain ⟨hh, ee, ll, hi, hj, -, -, -, -, -⟩ := h
-    rcases runCurrent_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
+  · obtain ⟨hh, ee, ll, hp, hj⟩ := h
+    rcases runCurrent_event i _ hp.1 with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
       ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 theorem runCurrent_wf : runCurrent.WellFormed := by
   have w := ofList_wf
