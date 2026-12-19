@@ -66,15 +66,45 @@ theorem readsAnswerSinceCrash_eq_false_of_any {s : List Ev}
   exact key s false rfl h
 
 
+/-- If no event of a list is a receipt for context `0`, the fold since the last crash is `false`. -/
+theorem recvSinceCrash_eq_false_of_any {s : List Ev}
+    (h : (s.any fun e => match e with | .recv c _ => c == 0 | _ => false) = false) :
+    recvSinceCrash s 0 = false := by
+  have key : ∀ (t : List Ev) (st : Bool), st = false →
+      (t.any fun e => match e with | .recv c _ => c == 0 | _ => false) = false →
+      t.foldl (fun st e => match e with
+        | .crash => false
+        | .recv c' _ => st || (c' == 0)
+        | _ => st) st = false := by
+    intro t
+    induction t with
+    | nil =>
+      intro st hst _
+      exact hst
+    | cons e t ih =>
+      intro st hst hany
+      rw [List.any_cons, Bool.or_eq_false_iff] at hany
+      obtain ⟨he, ht⟩ := hany
+      cases e with
+      | crash => exact ih false rfl ht
+      | recv c' _ =>
+        simp only [List.foldl_cons, hst, he, Bool.false_or] at *
+        exact ih false rfl ht
+      | _ => simp only [List.foldl_cons, hst, he, Bool.false_or]; exact ih false rfl ht
+  unfold recvSinceCrash
+  exact key s false rfl h
+
+
 /-- The `midCan` test for a receipt at `p0` from an open instruction over a list none of whose
-    events reads an answer of context `0`. -/
+    events reads an answer of context `0` and in which no receipt for context `0` stands. -/
 theorem midCan_recv_true_of_any {h : Hw} {s : List Ev} {m : Message} {v : Bool}
     (hopen : openInstr (fun _ => false) s 0 = true)
-    (hnoans : (s.any fun e => e.ctx == 0 && e.readsAnswer) = false) :
+    (hnoans : (s.any fun e => e.ctx == 0 && e.readsAnswer) = false)
+    (hnorecv : recvSinceCrash s 0 = false) :
     (MB0 h).midCan s (some (.recv 0 m, v)) 0 = true := by
   rw [midCan_label_recv]
   letI := Classical.propDecidable (ReachReadsB (M0.code p0) ((M0.code p0).entry 0))
-  simp only [hopen, readsAnswerSinceCrash_eq_false_of_any hnoans,
+  simp only [hopen, readsAnswerSinceCrash_eq_false_of_any hnoans, hnorecv,
     decide_eq_false (p0_not_reachReadsB _)]
   rfl
 
