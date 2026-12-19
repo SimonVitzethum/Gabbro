@@ -38,11 +38,21 @@ theorem v18_decl_decls : DeclsWellFormed v18 := by
     have h9 : (2 : Nat) ^ 9 ≤ 2 ^ 64 := Nat.pow_le_pow_right (by omega) (by omega)
     omega
   refine declsWellFormed_printTextOf v18D_declPrintable stop_textOk v18_ne
-    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ 
-    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ 
-    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ 
-    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ 
-    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ 
+    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+    (fun i hi => by
+      simp only [v18D, List.mem_cons, List.not_mem_nil, or_false, DeclLine.row.injEq] at hi
+      rcases hi with rfl | rfl <;>
+        exact ⟨lt_of_lt_of_le (by omega) h512, by decide, fun h => absurd h (by decide),
+          by decide⟩)
+    ?_
+    (fun i j hi hj => by
+      simp only [v18D, List.mem_cons, List.not_mem_nil, or_false, DeclLine.row.injEq] at hi hj
+      rcases hi with rfl | rfl <;> rcases hj with rfl | rfl <;>
+        exact ⟨fun _ _ => by decide, fun _ _ => by decide⟩)
+    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+    ?_ ?_ ?_ ?_ ?_ ?_ ?_
     (by simp only [v18D, List.filterMap_cons, List.filterMap_nil, DeclLine.key]; exact List.nodup_nil)
     ?_ ?_ ?_
     (fun s hs => Gabbro.Core.Goal.M1.RefAB.declareLine_printStmt (stop_textOk s hs)) <;>
@@ -238,11 +248,21 @@ theorem v17_decl_decls : DeclsWellFormed v17 := by
     have h9 : (2 : Nat) ^ 9 ≤ 2 ^ 64 := Nat.pow_le_pow_right (by omega) (by omega)
     omega
   refine declsWellFormed_printTextOf v17D_declPrintable stop_textOk v17_ne
-    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ 
-    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ 
-    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ 
-    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ 
-    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ 
+    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+    (fun i hi => by
+      simp only [v17D, List.mem_cons, List.not_mem_nil, or_false, DeclLine.row.injEq] at hi
+      rcases hi with rfl | rfl | rfl | rfl | rfl | rfl <;>
+        exact ⟨lt_of_lt_of_le (by omega) h512, by decide, fun h => absurd h (by decide),
+          by decide⟩)
+    ?_
+    (fun i j hi hj => by
+      simp only [v17D, List.mem_cons, List.not_mem_nil, or_false, DeclLine.row.injEq] at hi hj
+      rcases hi with rfl | rfl | rfl | rfl | rfl | rfl <;> rcases hj with rfl | rfl | rfl | rfl | rfl | rfl <;>
+        exact ⟨fun _ _ => by decide, fun _ _ => by decide⟩)
+    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+    ?_ ?_ ?_ ?_ ?_ ?_ ?_
     (by simp only [v17D, List.filterMap_cons, List.filterMap_nil, DeclLine.key];
         exact List.nodup_cons.mpr ⟨List.not_mem_nil, List.nodup_nil⟩)
     ?_ ?_ ?_

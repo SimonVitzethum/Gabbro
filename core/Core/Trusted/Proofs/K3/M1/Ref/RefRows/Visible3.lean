@@ -38,11 +38,21 @@ theorem v12_decl_decls : DeclsWellFormed v12 := by
     have h9 : (2 : Nat) ^ 9 ≤ 2 ^ 64 := Nat.pow_le_pow_right (by omega) (by omega)
     omega
   refine declsWellFormed_printTextOf v12D_declPrintable stop_textOk v12_ne
-    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ 
-    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ 
-    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ 
-    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ 
-    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ 
+    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+    (fun i hi => by
+      simp only [v12D, List.mem_cons, List.not_mem_nil, or_false, DeclLine.row.injEq] at hi
+      rcases hi with rfl | rfl | rfl | rfl | rfl <;>
+        exact ⟨lt_of_lt_of_le (by omega) h512, by decide, fun h => absurd h (by decide),
+          by decide⟩)
+    ?_
+    (fun i j hi hj => by
+      simp only [v12D, List.mem_cons, List.not_mem_nil, or_false, DeclLine.row.injEq] at hi hj
+      rcases hi with rfl | rfl | rfl | rfl | rfl <;> rcases hj with rfl | rfl | rfl | rfl | rfl <;>
+        exact ⟨fun _ _ => by decide, fun _ _ => by decide⟩)
+    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+    ?_ ?_ ?_ ?_ ?_ ?_ ?_
     (by simp only [v12D, List.filterMap_cons, List.filterMap_nil, DeclLine.key];
         exact List.nodup_cons.mpr ⟨List.not_mem_nil, List.nodup_nil⟩)
     ?_ ?_ ?_
@@ -218,17 +228,27 @@ theorem vc_decl_decls : DeclsWellFormed vc := by
     have h9 : (2 : Nat) ^ 9 ≤ 2 ^ 64 := Nat.pow_le_pow_right (by omega) (by omega)
     omega
   refine declsWellFormed_printTextOf vcD_declPrintable stop_textOk vc_ne
-    ?_ ?_ ?_ ?_ ?_ ?_ 
+    ?_ ?_ ?_ ?_ ?_ ?_
     (fun k hk => by
       simp only [vcD, List.mem_cons, List.not_mem_nil, or_false, reduceCtorEq,
         DeclLine.outside.injEq] at hk
       obtain ⟨h1, -⟩ := hk
       omega)
-    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ 
-    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ 
-    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ 
-    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ 
+    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     ?_
+    (fun i hi => by
+      simp only [vcD, List.mem_cons, List.not_mem_nil, or_false, DeclLine.row.injEq] at hi
+      rcases hi with rfl | rfl | rfl | rfl | rfl | rfl <;>
+        exact ⟨lt_of_lt_of_le (by omega) h512, by decide, fun h => absurd h (by decide),
+          by decide⟩)
+    ?_
+    (fun i j hi hj => by
+      simp only [vcD, List.mem_cons, List.not_mem_nil, or_false, DeclLine.row.injEq] at hi hj
+      rcases hi with rfl | rfl | rfl | rfl | rfl | rfl <;> rcases hj with rfl | rfl | rfl | rfl | rfl | rfl <;>
+        exact ⟨fun _ _ => by decide, fun _ _ => by decide⟩)
+    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+    ?_ ?_ ?_ ?_ ?_ ?_ ?_
     (by simp only [vcD, List.filterMap_cons, List.filterMap_nil, DeclLine.key];
         exact List.nodup_cons.mpr ⟨List.not_mem_nil, List.nodup_nil⟩)
     ?_ ?_ ?_
