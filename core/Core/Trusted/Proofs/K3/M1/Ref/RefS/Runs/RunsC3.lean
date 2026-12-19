@@ -57,11 +57,11 @@ theorem ref232_20 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     simp only [List.mem_cons, List.mem_singleton, List.mem_nil_iff, or_false] at hd
     rcases hd with rfl | rfl | rfl <;> cases h
   have hrowsText : rowsOfText (rText [.sends 0 [], .asks 0 [], .switch 10020 10020]) = [] := by
-    show rowsOfText (printTextOf [.sends 0 [], .asks 0 [], .switch 10020 10020] [p0Send]) = []
+    show rowsOfText (printTextOf [.sends 0 [], .asks 0 [], .switch 10020 10020] [p0Send, .stop]) = []
     rw [rowsOfText_printTextOf hprint rText_textOk (rText_ne _)]
     simp only [List.filterMap_cons, List.filterMap_nil]
   have hfaults : (Decl.ofText (rText [.sends 0 [], .asks 0 [], .switch 10020 10020])).faults = none := by
-    show (Decl.ofText (printTextOf [.sends 0 [], .asks 0 [], .switch 10020 10020] [p0Send])).faults = none
+    show (Decl.ofText (printTextOf [.sends 0 [], .asks 0 [], .switch 10020 10020] [p0Send, .stop])).faults = none
     rw [decl_faults_printTextOf hprint rText_textOk (rText_ne _)]
     simp only [List.foldl_cons, List.foldl_nil]
   have hrows : M.rowsOfS (rText [.sends 0 [], .asks 0 [], .switch 10020 10020]) = [] := by
@@ -255,7 +255,7 @@ theorem ref232_20 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       ht5facts.2.2.2.2, hctxOf0]
   have hreach0 : (M.simage (rText [.sends 0 [], .asks 0 [], .switch 10020 10020])).decl.reach 0 = some ([], []) := by
     have h1 : (Decl.ofText (rText [.sends 0 [], .asks 0 [], .switch 10020 10020])).reach 0 = some ([], []) := by
-      show (Decl.ofText (printTextOf [.sends 0 [], .asks 0 [], .switch 10020 10020] [p0Send])).reach 0 = some ([], [])
+      show (Decl.ofText (printTextOf [.sends 0 [], .asks 0 [], .switch 10020 10020] [p0Send, .stop])).reach 0 = some ([], [])
       rw [decl_reach_printTextOf hprint rText_textOk (rText_ne _)]
       rfl
     exact h1

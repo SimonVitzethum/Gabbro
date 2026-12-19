@@ -112,7 +112,7 @@ theorem rText_scontract {M : CodeModel} {ds : List DeclLine} (hds : ∀ d ∈ ds
     M.scontract (rText ds) = S.genericContract := by
   have hos0 : osOfText (rText ds) = 0 := rText_osOfText hds hos
   have hdur0 : durableOfText (rText ds) = none := by
-    show durableOfText (printTextOf ds [p0Send]) = none
+    show durableOfText (printTextOf ds [p0Send, .stop]) = none
     rw [durableOfText_printTextOf hds rText_textOk (rText_ne ds)]
     have key : ∀ ds : List DeclLine, (∀ d ∈ ds, ∀ b n, d ≠ DeclLine.durable b n) →
         ds.foldl (fun o d => match d with | .durable b n => some (b, n) | _ => o) none = none := by
@@ -202,7 +202,7 @@ theorem rText_osOk_generic {M : CodeModel} {ds : List DeclLine}
     S.OsOk (M.scontract (rText ds)) S.genericOs := by
   have hos0 : osOfText (rText ds) = 0 := rText_osOfText hds hos
   have hdur0 : durableOfText (rText ds) = none := by
-    show durableOfText (printTextOf ds [p0Send]) = none
+    show durableOfText (printTextOf ds [p0Send, .stop]) = none
     rw [durableOfText_printTextOf hds rText_textOk (rText_ne ds)]
     have key : ∀ ds : List DeclLine, (∀ d ∈ ds, ∀ b n, d ≠ DeclLine.durable b n) →
         ds.foldl (fun o d => match d with | .durable b n => some (b, n) | _ => o) none = none := by

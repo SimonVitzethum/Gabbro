@@ -23,7 +23,7 @@ def r24D : List DeclLine := [.label 0 1]
 
 /-- Its body: ask `0`, take the answer, read its payload, store it. -/
 def r24S : List Stmt := [.ask (.num 0), .take (.num 1) (.num 0), .msgPayload (.num 2) (.num 1),
-  .store (.num 0) (.num 0) (.num 2) .sc 0 1 none]
+  .store (.num 0) (.num 0) (.num 2) .sc 0 1 none, .stop]
 
 /-- The stored-label refuter text. -/
 def r24 : String := printTextOf r24D r24S
@@ -51,9 +51,12 @@ theorem r24_textOk : ∀ s ∈ r24S, StmtTextOk s := by
       rcases h4 with h | h
       · subst h
         exact stmtTextOk_msgPayload
-      · have h5 := List.mem_singleton.mp h
-        subst h5
-        exact stmtTextOk_store
+      · have h5 := List.mem_cons.mp h
+        rcases h5 with rfl | h5
+        · exact stmtTextOk_store
+        · have hStop := List.mem_singleton.mp h5
+          subst hStop
+          exact stmtTextOk_stop
 
 theorem r24_decls : DeclsWellFormed r24 := by
   refine declsWellFormed_printTextOf r24_declPrintable r24_textOk r24_ne
@@ -91,9 +94,12 @@ theorem r24_wellFormed : WellFormedText r24 := by
         rcases h4 with h | h
         · subst h
           rcases hst with h | ⟨r, h⟩ <;> cases h
-        · have h5 := List.mem_singleton.mp h
-          subst h5
-          rcases hst with h | ⟨r, h⟩ <;> cases h
+        · have h5 := List.mem_cons.mp h
+          rcases h5 with rfl | h5
+          · rcases hst with h | ⟨r, h⟩ <;> cases h
+          · have hStop := List.mem_singleton.mp h5
+            subst hStop
+            rcases hst with h | ⟨r, h⟩ <;> cases h
   · intro c l hl
     simp only [r24D, List.mem_singleton, List.not_mem_nil, or_false] at hl
     exact absurd hl (by simp only [reduceCtorEq, not_false_eq_true])

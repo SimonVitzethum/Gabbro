@@ -328,19 +328,17 @@ theorem impl_mid_noise_pc1 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = 
 /-- The chosen receive at program counter `1` is a middle step of context `0`: from the silent jump
     there no answer-reading instruction is reachable over successors. -/
 theorem impl_mid_recv_pc1 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
-    {u : CSys} (hu : P0Inv u) (hpc : (u.ctl 0).pc = 4) {m : Msg} :
+    {u : CSys} (hu : P0Inv u) (hpc : (u.ctl 0).pc = 4)
+    (hrec : (u.ref.received.filter fun p => decide (p.1 = 0)).length = 0) {m : Msg} :
     (impl M0 p0 h).midCan u (some (recvLabel m)) 0 = true := by
   classical
   have h1 : (impl M0 p0 h).midCan u (some (recvLabel m)) 0 =
       decide (0 = 0 ∧ openUnitA (M0.code p0) (M0.decl p0) h u 0 ∧
         ¬ InstrReachReads (M0.code p0) (u.ctl 0).pc ∧ (∀ r, (u.ctl 0).taken r = 0) ∧
-        ((u.ref.received.filter fun p => decide (p.1 = 0)).length = 0 ∨
-          ∀ pc i, (M0.code p0).instr pc = some i → instrCitesAnswer i = false)) := rfl
+        (u.ref.received.filter fun p => decide (p.1 = 0)).length = 0) := rfl
   rw [h1, decide_eq_true_eq]
-  refine ⟨rfl, openUnitA_p0_pc1 hf hc hu hpc, fun hr => by rw [hpc] at hr; exact p0_not_reachReads hr,
-    fun r => (hu.2.2.2 0 r).2.2.2.2.2.2.2.1, Or.inr ?_⟩
-  intro pc i hi
-  obtain ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ := p0_code_instr_cases pc i hi <;> rfl
+  exact ⟨rfl, openUnitA_p0_pc1 hf hc hu hpc, fun hr => by rw [hpc] at hr; exact p0_not_reachReads hr,
+    fun r => (hu.2.2.2 0 r).2.2.2.2.2.2.2.1, hrec⟩
 
 /-- The chosen write-back at program counter `1` is a middle step of context `0`. -/
 theorem impl_mid_writeBack_pc1 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)

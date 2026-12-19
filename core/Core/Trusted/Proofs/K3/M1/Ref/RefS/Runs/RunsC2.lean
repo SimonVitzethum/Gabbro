@@ -214,7 +214,7 @@ theorem ref232_21 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     subst hd
     cases h
   have hrowsText1 : rowsOfText (rText [.switch 10021 10021]) = [] := by
-    show rowsOfText (printTextOf [.switch 10021 10021] [p0Send]) = []
+    show rowsOfText (printTextOf [.switch 10021 10021] [p0Send, .stop]) = []
     rw [rowsOfText_printTextOf hprint1 rText_textOk (rText_ne _)]
     simp only [List.filterMap_cons, List.filterMap_nil]
   have hio : (M.simage (rText [.switch 10021 10021])).io = S.genericContract.io := by
@@ -245,7 +245,7 @@ theorem ref232_21 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   cases hctx
   have hrelfalse : (M.simage (rText [.switch 10021 10021])).decl.release 0 0 = false := by
     have h1 : (Decl.ofText (rText [.switch 10021 10021])).release 0 0 = false := by
-      show (Decl.ofText (printTextOf [DeclLine.switch 10021 10021] [p0Send])).release 0 0 =
+      show (Decl.ofText (printTextOf [DeclLine.switch 10021 10021] [p0Send, .stop])).release 0 0 =
         false
       rw [decl_release_printTextOf hprint1 rText_textOk (rText_ne _)]
       simp only [List.any_cons, List.any_nil, Bool.or_false]
