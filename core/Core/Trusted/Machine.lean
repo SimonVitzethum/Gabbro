@@ -235,9 +235,7 @@ def Step.apply (s : State) : Step → State
         dirty := s.dirty.filter fun p => !devCell p.1
         held := upd s.held d []
         devPending := []
-        devCache := []
-        locks := fun l => (s.locks l).filter fun p => decide (p.1 ≠ d)
-        ticket := upd s.ticket d fun _ => none }
+        devCache := [] }
 
 /-- A run is a list of steps. -/
 abbrev Run := List Step

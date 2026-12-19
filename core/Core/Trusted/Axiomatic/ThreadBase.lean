@@ -182,14 +182,12 @@ def lockStep (lk : Nat → Option (Ctx × Nat)) : Ev → Nat → Option (Ctx × 
   | .lockAcquire c l rank => fun l' => if l' = l then some (c, rank) else lk l'
   | .lockRelease c l => fun l' => if l' = l ∧ (lk l).map Prod.fst = some c then none else lk l'
   | .crash => fun _ => none
-  | .resetDev d => fun l => (lk l).filter fun p => decide (p.1 ≠ d)
   | _ => lk
 def ticketStep (tk : (Ctx → Nat → Option Nat) × (Nat → Nat)) : Ev → (Ctx → Nat → Option Nat) × (Nat → Nat)
   | .lockAcquire c l _ => ((fun c' => if c' = c then (fun l' => if l' = l then none else tk.1 c l') else tk.1 c'), tk.2)
   | .lockWait c l => ((fun c' => if c' = c then (fun l' => if l' = l then some (tk.2 l) else tk.1 c l') else tk.1 c'),
     (fun l' => if l' = l then tk.2 l + 1 else tk.2 l'))
   | .crash => (fun _ _ => none, tk.2)
-  | .resetDev d => ((fun c' => if c' = d then (fun _ => none) else tk.1 c'), tk.2)
   | _ => tk
 /-- The locks held before event `i` and the tickets outstanding with their next numbers before it, folded from the
 events before it. -/
