@@ -293,14 +293,14 @@ theorem execsB_of_mem {evs : List Ev}
       some (.preempt c₀ 0 hs shp) → ∀ p ∈ evs0, j < p.1 →
       (∃ m, p.2 = .recv 0 m) ∨ p.2 = .crash ∨ ∃ k, j < k ∧ k < p.1 ∧
         (Execution.ofList evs (fun _ => 0) none).event k = some .crash :=
-    fun j c₀ hs hj => (mem4_no_preempt hmem hj).elim
+    fun j c₀ hs shp hj => (mem4_no_preempt hmem hj).elim
   have hpre2 : ∀ j c₀ hs shp, (Execution.ofList evs (fun _ => 0) none).event j =
       some (.preempt c₀ 0 hs shp) → ∀ p ∈ evs0, p.1 < j →
       (∀ q ∈ evs0, p.1 < q.1 → q.1 < j → ∃ m, q.2 = .recv 0 m) →
       (∃ m, p.2 = .recv 0 m) ∨ p.2 = .crash ∨ (∃ cell w, p.2 = .touch 0 cell w) ∨
         (∃ pc n cell w sc ds, p.2 = .spec 0 pc n cell w sc ds) ∨
         ∃ pc r v h, p.2 = .glitch 0 pc r v h :=
-    fun j c₀ hs hj => (mem4_no_preempt hmem hj).elim
+    fun j c₀ hs shp hj => (mem4_no_preempt hmem hj).elim
   refine ⟨⟨ofList_wellFormed evs _ (mem4_no_sw hmem), ?_, mem4_runtime hmem,
     fun i l v hi => (mem4_no_fault hmem hi).elim,
     fun i hi => (mem4_no_crash hmem hi).elim, fun _ => mem4_mca hmem,
@@ -324,14 +324,14 @@ theorem execsB_of_mem {evs : List Ev}
           some (.preempt c₀ c hs shp) → ∀ p ∈ ([] : List (Nat × Ev)), j < p.1 →
           (∃ m, p.2 = .recv c m) ∨ p.2 = .crash ∨ ∃ k, j < k ∧ k < p.1 ∧
             (Execution.ofList evs (fun _ => 0) none).event k = some .crash :=
-        fun j c₀ hs hj => (mem4_no_preempt hmem hj).elim
+        fun j c₀ hs shp hj => (mem4_no_preempt hmem hj).elim
       have hpreC2 : ∀ j c₀ hs shp, (Execution.ofList evs (fun _ => 0) none).event j =
           some (.preempt c₀ c hs shp) → ∀ p ∈ ([] : List (Nat × Ev)), p.1 < j →
           (∀ q ∈ ([] : List (Nat × Ev)), p.1 < q.1 → q.1 < j → ∃ m, q.2 = .recv c m) →
           (∃ m, p.2 = .recv c m) ∨ p.2 = .crash ∨ (∃ cell w, p.2 = .touch c cell w) ∨
             (∃ pc n cell w sc ds, p.2 = .spec c pc n cell w sc ds) ∨
             ∃ pc r v h, p.2 = .glitch c pc r v h :=
-        fun j c₀ hs hj => (mem4_no_preempt hmem hj).elim
+        fun j c₀ hs shp hj => (mem4_no_preempt hmem hj).elim
       exact ⟨[], mem4_eventsOf_ne_zero hmem hc,
         fun _ => ⟨Thread.done _, fun _ p hp => absurd hp List.not_mem_nil, hpreC, hpreC2⟩,
         fun ht => absurd ht (by rw [houtside c]; exact Bool.false_ne_true)⟩
