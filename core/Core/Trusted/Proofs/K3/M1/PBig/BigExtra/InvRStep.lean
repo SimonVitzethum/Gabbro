@@ -36,7 +36,10 @@ theorem pBigInvR_secretWrites_step {M : CodeModel} (hM : M.elaborate = elaborate
     cases rS with
     | none => exact hsw
     | some st0 =>
-      have hf0 : PBigForm u.ref st0 := hform st0 rfl
+      have hf0 : PBigForm u.ref st0 := hform st0 (by
+        simp only [CEv.emit, Option.toList_some, List.cons_append, List.nil_append,
+          List.append_assoc, List.mem_cons, List.not_mem_nil, or_false]
+        exact Or.inl rfl)
       rcases hf0 with ⟨c', dd', rd', rfl, -⟩ | ⟨c', cell', w', rfl, -⟩ |
         ⟨c', pc', n', cell', w', sc', ds', rfl, -⟩ | ⟨cell', w', rfl⟩ | ⟨m', rfl, -, -⟩ | rfl |
         ⟨l', rfl⟩ | ⟨cap', ev', aa', dd'', cell'', rfl, -, -, -, -, -, -, -, -, -, -, -, -,
@@ -52,14 +55,14 @@ theorem pBigInvR_secretWrites_step {M : CodeModel} (hM : M.elaborate = elaborate
         ⟨key', dest', dcell', dcap', rfl, -, -, -, -, -⟩ |
         ⟨aa'', bb', dd'', rfl, -, -, -, -⟩ | ⟨o', rfl, -⟩ | rfl | rfl | rfl |
         rfl | rfl | rfl | ⟨rfl, -⟩ | ⟨rfl, -⟩ | rfl | ⟨m', ch', rfl, -, -, -, -⟩ |
-        ⟨m', rfl, -, -⟩ | ⟨m', rfl, -, -⟩ | rfl
+        ⟨m', rfl, -, -⟩ | ⟨m', rfl, -, -⟩ | ⟨m', rfl, -, -⟩ | rfl
       all_goals
         first
-          | (show (if ev'.kind.writes && decide (0 < ev'.label) then
+          | show (if ev'.kind.writes && decide (0 < ev'.label) then
               (u.ref.dom 0, ev'.loc, cap'.loc, cap'.gen) :: u.ref.secretWrites
             else u.ref.secretWrites) = []
             rw [hevlab, hsw]
-            simp only [show decide (0 < 0) = false from rfl, Bool.and_false, ↓reduceIte])
+            simp only [show decide (0 < 0) = false from rfl, Bool.and_false, ↓reduceIte]
           | exact hsw
           | simp only [Step.apply, hsw, List.filter_nil]
   | env houtStep =>
@@ -98,7 +101,10 @@ theorem pBigInvR_sinceStart_step {M : CodeModel} (hM : M.elaborate = elaborateTe
       intro b cell hb hne
       exact hcov b cell hb hne
     | some st0 =>
-      have hf0 : PBigForm u.ref st0 := hform st0 rfl
+      have hf0 : PBigForm u.ref st0 := hform st0 (by
+        simp only [CEv.emit, Option.toList_some, List.cons_append, List.nil_append,
+          List.append_assoc, List.mem_cons, List.not_mem_nil, or_false]
+        exact Or.inl rfl)
       rcases hf0 with ⟨c', dd', rd', rfl, -⟩ | ⟨c', cell', w', rfl, -⟩ |
         ⟨c', pc', n', cell', w', sc', ds', rfl, -⟩ | ⟨cell', w', rfl⟩ | ⟨m', rfl, -, -⟩ | rfl |
         ⟨l', rfl⟩ | ⟨cap', ev', aa', dd'', cell'', rfl, -, hUs, -, -, -, -, -, -, -, -, -, -,
@@ -114,12 +120,12 @@ theorem pBigInvR_sinceStart_step {M : CodeModel} (hM : M.elaborate = elaborateTe
         ⟨key', dest', dcell', dcap', rfl, -, -, -, -, -⟩ |
         ⟨aa'', bb', dd'', rfl, -, -, -, -⟩ | ⟨o', rfl, -⟩ | rfl | rfl | rfl |
         rfl | rfl | rfl | ⟨rfl, -⟩ | ⟨rfl, -⟩ | rfl | ⟨m', ch', rfl, -, -, -, -⟩ |
-        ⟨m', rfl, -, -⟩ | ⟨m', rfl, -, -⟩ | rfl
+        ⟨m', rfl, -, -⟩ | ⟨m', rfl, -, -⟩ | ⟨m', rfl, -, -⟩ | rfl
       all_goals
         first
-          | (intro b cell hb hne
-            exact hcov b cell hb hne)
-          | (intro b cell hb hne
+          | intro b cell hb hne
+            exact hcov b cell hb hne
+          | intro b cell hb hne
             by_cases hb0 : b = base'
             · subst hb0
               exact List.mem_cons_self _ _
@@ -133,8 +139,8 @@ theorem pBigInvR_sinceStart_step {M : CodeModel} (hM : M.elaborate = elaborateTe
               have hb1 : (Step.apply u.ref (.alloc 0 base' size' label' kind' purpose' dd''
                   layout' exec' shp')).cells b = some cell := hb
               rw [hcc, updAtOther _ _ hb0] at hb1
-              exact List.mem_cons_of_mem _ (hcov b cell hb1 hne))
-          | (intro b cell hb hne
+              exact List.mem_cons_of_mem _ (hcov b cell hb1 hne)
+          | intro b cell hb hne
             by_cases hb0 : b = cap'.loc
             · subst hb0
               have hcc : (Step.apply u.ref (.free 0 cap' dd'' shp')).cells =
@@ -159,8 +165,8 @@ theorem pBigInvR_sinceStart_step {M : CodeModel} (hM : M.elaborate = elaborateTe
                       { cell0 with state := .freed }) := rfl
                 have hb1 : (Step.apply u.ref (.free 0 cap' dd'' shp')).cells b = some cell := hb
                 rw [hcc, updAtOther _ _ hb0] at hb1
-                exact hcov b cell hb1 hne)
-          | (intro b cell hb hne
+                exact hcov b cell hb1 hne
+          | intro b cell hb hne
             by_cases hb0 : b = cap'.loc
             · subst hb0
               have hcc : (Step.apply u.ref (.quarantine 0 cap')).cells =
@@ -190,8 +196,8 @@ theorem pBigInvR_sinceStart_step {M : CodeModel} (hM : M.elaborate = elaborateTe
                       { cell0 with state := .quarantined }) := rfl
                 have hb1 : (Step.apply u.ref (.quarantine 0 cap')).cells b = some cell := hb
                 rw [hcc, updAtOther _ _ hb0] at hb1
-                exact hcov b cell hb1 hne)
-          | (intro b cell hb hne
+                exact hcov b cell hb1 hne
+          | intro b cell hb hne
             by_cases hb0 : b = cap'.loc
             · subst hb0
               have hcc : (Step.apply u.ref (.revoke 0 cap')).cells =
@@ -221,8 +227,8 @@ theorem pBigInvR_sinceStart_step {M : CodeModel} (hM : M.elaborate = elaborateTe
                       { cell0 with state := .quarantined }) := rfl
                 have hb1 : (Step.apply u.ref (.revoke 0 cap')).cells b = some cell := hb
                 rw [hcc, updAtOther _ _ hb0] at hb1
-                exact hcov b cell hb1 hne)
-          | (intro b cell hb hne
+                exact hcov b cell hb1 hne
+          | intro b cell hb hne
             have hb1 : (Step.apply u.ref .crash).cells b = some cell := hb
             have hcc : (Step.apply u.ref .crash).cells =
                 fun l => (u.ref.cells l).map fun (cell0 : Cell) =>
@@ -236,7 +242,7 @@ theorem pBigInvR_sinceStart_step {M : CodeModel} (hM : M.elaborate = elaborateTe
               rw [hcb] at hb1
               simp only [Option.map_some, Option.some.injEq] at hb1
               subst hb1
-              exact absurd rfl hne)
+              exact absurd rfl hne
   | env houtStep =>
     rcases outsideStep_pBig_class hf hu.started hu.devPending houtStep with
       (⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩)
