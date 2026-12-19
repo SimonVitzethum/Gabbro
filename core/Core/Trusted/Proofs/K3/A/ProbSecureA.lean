@@ -221,6 +221,7 @@ theorem coupling_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) 
     cases hws
   have hs1 := hvalid hist 0 hr hd
   have hs2 := hvalid' hist 0 hr' hd'
+  rw [Gabbro.Core.Goal.M1.ProbFresh.withDrawF_true] at hs1 hs2
   rw [withDraw_p0] at hs1 hs2
   exact choice_eq_of_pickMatch_p0 hf hc ℓ hu hs1 hs2 hpm
 
@@ -231,7 +232,18 @@ theorem k3_probNoninterferent {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults
     (ℓ : Nat) :
     ProbNoninterferent (M0.code p0) (M0.decl p0) h (M0.init p0) ℓ (M0.lowObs p0 h ℓ) := by
   classical
-  intro A A' hvalid hvalid' _ _ hsame k T
+  obtain ⟨-, -, hrandom, -, -, -, -, -, -⟩ := p0_decl_prob
+  refine ⟨?_, ?_⟩
+  · intro q ws hws hne
+    rw [hrandom q] at hws
+    exact absurd hws.symm hne
+  · intro A A' hvalid hvalid' _ _ _ _ hsame k T
+    have hvalid : A.ValidF true (M0.code p0) (M0.decl p0) h (M0.init p0) :=
+      (Gabbro.Core.Goal.M1.ProbFresh.validF_congr_noRandom hrandom h.freshRandom true
+        (M0.code p0) h (M0.init p0) A).1 hvalid
+    have hvalid' : A'.ValidF true (M0.code p0) (M0.decl p0) h (M0.init p0) :=
+      (Gabbro.Core.Goal.M1.ProbFresh.validF_congr_noRandom hrandom h.freshRandom true
+        (M0.code p0) h (M0.init p0) A').1 hvalid'
   have key : ∀ (n : Nat) (hist : List Choice),
       ReachedF true (M0.decl p0) (M0.init p0) A hist → ReachedF true (M0.decl p0) (M0.init p0) A' hist →
       expOfG (fun _ ch => (randomDraw (M0.decl p0) ch.1).map fun r => r.2.2)
@@ -280,7 +292,6 @@ theorem k3_probNoninterferent {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults
         apply ih
         · rwa [hA] at hstep_reach
         · exact hstep_reach'
-  obtain ⟨-, -, hrandom, -, -, -, -, -, -⟩ := p0_decl_prob
   simp only [Gabbro.Core.Goal.M1.ProbFresh.probOfF_eq_probOf_of_noRandom hrandom]
   exact key k [] ReachedG.nil ReachedG.nil
 
