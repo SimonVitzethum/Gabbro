@@ -44,7 +44,7 @@ theorem osOk_generic_of_scontract {M : CodeModel} {p : String} {os : S.Os}
     (hos : S.OsOk (M.scontract p) os) : S.OsOk S.genericContract os := by
   obtain ⟨hio, hsp, hex, hpers⟩ := scontract_generic (M := M) hos0 hdur0
   refine ⟨hos.total, hos.answerWord, ?_, ?_, ?_, ?_, ?_, ?_, hos.spawnAnswers, ?_, ?_,
-    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hos.disjointMaps, ?_, ?_⟩
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hos.disjointMaps, ?_, ?_, ?_⟩
   · intro hist n args view view' mapped r r' ps ps' hinput hanswer hr' hps'
     exact hos.inputsFree hist n args view view' mapped r r' ps ps' (by rw [hio]; exact hinput)
       hanswer hr' hps'
@@ -78,13 +78,12 @@ theorem osOk_generic_of_scontract {M : CodeModel} {p : String} {os : S.Os}
   · intro x
     rw [hos.persists x]
     exact hpers x
-  · intro hist n args args' view mapped r ps hblind houtput hlen hagree hanswer
-    have hagree' : ∀ j, (M.scontract p).io.payloadArg n ≠ some j →
-        args[j]? = args'[j]? := by
-      intro j hj
-      exact hagree j (by rw [← hio]; exact hj)
-    exact hos.blindAnswers hist n args args' view mapped r ps (by rw [hio]; exact hblind)
-      (by rw [hio]; exact houtput) hlen hagree' hanswer
+  · intro hist hist' n args args' view mapped r ps heq hblind houtput hlen hagree hanswer
+    simp only [S.HistBlindEq] at heq
+    rw [← hio] at heq
+    exact hos.blindAnswers hist hist' n args args' view mapped r ps heq (by rw [hio]; exact hblind)
+      (by rw [hio]; exact houtput) hlen
+      (fun j hj => hagree j (fun hc => hj (by rw [hio]; exact hc))) hanswer
   · intro hist n args view mapped r ps h1 hanswer
     exact hos.revokeAnswer hist n args view mapped r ps (by rw [hio]; exact h1) hanswer
   · intro n args regs f r h
@@ -104,6 +103,8 @@ theorem osOk_generic_of_scontract {M : CodeModel} {p : String} {os : S.Os}
     cases hf
   · intro hf
     cases hf
+  · intro hb
+    cases hb
 
 /-- The generic host keeps the selected contract of a program with os `0` and no durable
     region: it is fresh (`Os.freshRandom`) with history-independent input answers, and its
@@ -114,7 +115,7 @@ theorem osOk_scontract_genericOs {M : CodeModel} {p : String}
   obtain ⟨hio, hsp, hex, hpers⟩ := scontract_generic (M := M) hos0 hdur0
   have hg := S.osOk_genericOs.1
   refine ⟨hg.total, hg.answerWord, ?_, ?_, ?_, ?_, ?_, ?_, hg.spawnAnswers, ?_, ?_,
-    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hg.disjointMaps, ?_, ?_⟩
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hg.disjointMaps, ?_, ?_, ?_⟩
   · intro hist n args view view' mapped r r' ps ps' hinput hanswer hr' hps'
     rw [hio] at hinput
     exact hg.inputsFree hist n args view view' mapped r r' ps ps' hinput hanswer hr' hps'
@@ -151,9 +152,11 @@ theorem osOk_scontract_genericOs {M : CodeModel} {p : String}
   · intro x
     rw [hpers x]
     rfl
-  · intro hist n args args' view mapped r ps hblind houtput hlen hagree hanswer
+  · intro hist hist' n args args' view mapped r ps heq hblind houtput hlen hagree hanswer
     rw [hio] at hblind houtput hagree
-    exact hg.blindAnswers hist n args args' view mapped r ps hblind houtput hlen hagree hanswer
+    simp only [S.HistBlindEq] at heq
+    rw [hio] at heq
+    exact hg.blindAnswers hist hist' n args args' view mapped r ps heq hblind houtput hlen hagree hanswer
   · intro hist n args view mapped r ps h1 hanswer
     rw [hio] at h1
     exact hg.revokeAnswer hist n args view mapped r ps h1 hanswer
@@ -185,6 +188,9 @@ theorem osOk_scontract_genericOs {M : CodeModel} {p : String}
     exact ⟨hps, by rw [if_pos rfl] at hcond ⊢; exact hcond⟩
   · intro hf
     exact ⟨rfl, Nat.zero_lt_one⟩
+  · intro hb n args hout
+    rw [hio] at hb
+    cases hb
 
 /-- A hardware whose selected rows include `7` and `3` has no processor fault and no memory
     fault. -/

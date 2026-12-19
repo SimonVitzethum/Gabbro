@@ -231,7 +231,7 @@ theorem port6_preserve {img : S.SImage} {hw : S.SHw}
               rcases hcode with h | h <;> cases h
             · refine ⟨⟨(⟨thr.rip, (fun q => if q = .rsp then thr.reg q else 0),
                   S.cmpFlags 0 0, [], true, thr.entry, thr.blocked⟩ : S.Thread),
-                ?_, Or.inr (Or.inr (Or.inr ⟨rfl, ?_, rfl⟩)), ?_⟩, hstop0⟩
+                ?_, Or.inr (Or.inr (Or.inr ⟨rfl, ?_, rfl⟩)), ?_⟩, rfl⟩
               · intro j
                 by_cases hj : j = 0
                 · subst hj
@@ -247,7 +247,7 @@ theorem port6_preserve {img : S.SImage} {hw : S.SHw}
                 exact hmem
             · rw [hdone_t] at hdone
               cases hdone
-        | outsideOffer hk hdone hcode hblocks =>
+        | outsideOffer hk hdone hcode hblocks _ =>
             obtain ⟨rfl, rfl⟩ := inOut_thread_eq hthreads hk
             rcases hphase with ⟨hrip, -, -, -, -, -⟩ | ⟨hrip, -, -, -, -, -⟩ |
               ⟨hrip, -, -, -, -, -⟩ | ⟨-, hrip, -⟩

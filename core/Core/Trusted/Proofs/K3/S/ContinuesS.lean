@@ -373,7 +373,7 @@ theorem not_waitsOutside_p0 {s : S.SState} (hinv : p0Inv s) {k : Nat} {t : S.Thr
     output call within the template. -/
 theorem k3_s_continues {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
     (hhw : M0.hwOkS p0 hw) : S.Continues (M0.simage p0) os hw := by
-  intro tr s k t hrun hruns hth hdone
+  intro tr s k t hrun hruns hth hdone _hstop
   obtain ⟨hinv_s, -⟩ := s_trace_class hos hhw hrun
   obtain ⟨_, hkeep⟩ := hruns
   have hk0 : k = 0 := by

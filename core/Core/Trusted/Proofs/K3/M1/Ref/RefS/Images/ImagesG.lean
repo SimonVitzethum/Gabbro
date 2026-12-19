@@ -55,7 +55,7 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
       obtain ⟨rfl, rfl⟩ := inOut_thread_eq hthreads hk
       have hstoppednone : s.stopped S.genericOs 0 thr = none := by
         show (match S.genericOs.stops (thr.reg .rax) thr.args with
-          | some j => if j = 0 then none else (s.threads j).map fun u => (j, u)
+          | some j => if j = 0 then none else if decide (j ∈ List.map Prod.fst s.stopping) then none else (s.threads j).bind fun u => if u.done then none else some (j, u)
           | none => none) = none
         by_cases h8 : thr.reg .rax = 8
         · have hst8 : S.genericOs.stops (thr.reg .rax) thr.args =
@@ -66,7 +66,7 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
           rw [hst8]
           by_cases hj : thr.args.getD 0 0 = 0
           · simp only [hj, ↓reduceIte]
-          · simp only [hj, ↓reduceIte, hthreads (thr.args.getD 0 0), if_neg hj, Option.map_none]
+          · simp only [hj, ↓reduceIte, hthreads (thr.args.getD 0 0), if_neg hj, hstop0, List.map_nil, show decide (thr.args.getD 0 0 ∈ ([] : List Nat)) = false from rfl, Bool.false_eq_true, if_false, Option.bind_none]
         · have hst8 : S.genericOs.stops (thr.reg .rax) thr.args = none := by
             show (if thr.reg .rax = 8 then some (thr.args.getD 0 0) else none) = none
             rw [if_neg h8]
@@ -75,7 +75,7 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
       · exact inOut_step_call hcode0 hcode2 hcode3 hcode5 hk hcode hblocks hr hans
           ⟨thr, hthreads, hphase⟩
       · show (match s.stopped S.genericOs 0 thr with
-          | some (j, _) => j :: s.stopping | none => s.stopping) = []
+          | some (j, _) => (j, 0) :: s.stopping | none => s.stopping) = []
         rw [hstoppednone, hstop0]
   | flush hk hdone hblocked hcode henc _ =>
       obtain ⟨rfl, rfl⟩ := inOut_thread_eq hthreads hk
@@ -251,7 +251,7 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
       · have h5 := hcode5 5 (Nat.le_refl 5)
         rw [hrip, h5] at hcode
         rcases hcode with h | h <;> cases h
-  | outsideOffer hk hdone hcode hblocks =>
+  | outsideOffer hk hdone hcode hblocks _ =>
       obtain ⟨rfl, rfl⟩ := inOut_thread_eq hthreads hk
       rcases hphase with ⟨hrip, hraxe, hrdx, hrdi, hblocked_t, hbuf_t, hseen⟩ |
         ⟨hrip, hraxe, hrdx, hrdi, hblocked_t, hbuf_t, hseen⟩ |
@@ -367,7 +367,7 @@ theorem inOut_step {img : S.SImage} {hw : S.SHw}
         · intro r'' h
           cases h
           exact Or.inl hseen
-        · exact hstop0
+        · exact rfl
   | stopNow _ _ hstopin _ =>
       rw [hstop0] at hstopin
       exact absurd hstopin List.not_mem_nil
