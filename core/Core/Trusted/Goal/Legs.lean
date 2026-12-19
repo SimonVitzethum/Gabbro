@@ -179,7 +179,8 @@ public import Core.Trusted.Axiomatic.FlowB
   privileged software below the program — a hypervisor without confidential computing,
   system-management or secure-monitor firmware, a management engine — and a second process with
   tracer rights are the undeclared parties whose reads, writes and register settings the row's
-  steps show and the rows of every accepted text exclude), that a crash ends every window the host gave an outside party (the platform resets its memory
+  steps show and the rows of every accepted text exclude), that a crash ends every window the host
+  gave an outside party (the platform resets its memory
   protection and its devices with the program, and non-durable memory reads zero at every start, as a loader zeroes
   recycled pages), that a fault of the processor hits data only (the
   instruction pointer, the flags and the fetched code keep their values, `Hw.cpuFaults`), and on S that the
