@@ -13,58 +13,152 @@ open Gabbro.Core.IdealRun
 theorem threadWB {hw : Hw} (hdur : ∀ ins w v, hw.dur ins w v = 1)
     (htouch : ∀ w ins t, hw.touch w ins t = 0) (tcell : ∀ d, hw.timingCell d = 0) :
     Thread xWB (M0.code p0) hw 0 (TCtl.init (M0.code p0) 0)
-      [(0, sendEvN), (2, tickEvN), (3, touchEvN)] := by
+      [(0, tickEvN), (1, touchEvN), (2, sendEvN), (4, tickEvN), (5, touchEvN)] := by
   have hpc : (TCtl.init (M0.code p0) 0).pc = 3 := p0_code_entry 0
-  have hinstr : (M0.code p0).instr (TCtl.init (M0.code p0) 0).pc =
-      some (.send 0 0 0 0 false none) := by
+  have hinstrC : (M0.code p0).instr (TCtl.init (M0.code p0) 0).pc =
+      some (.const 0 0) := by
     rw [hpc, p0_code_instr]
     simp only [↓reduceIte]
+  have hdomC : xWB.DomainAt 0
+      (nextIndex xWB [(0, tickEvN), (1, touchEvN), (2, sendEvN), (4, tickEvN), (5, touchEvN)]) 0 :=
+    memWB_domainAt_zero (fun i e hi => evsWB_cases hi) _
+  have hpc1 : (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+      (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next.pc = 4 := by
+    show (TCtl.init (M0.code p0) 0).pc + 1 = 4
+    rw [hpc]
+  have hinstrS : (M0.code p0).instr
+        ((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+          (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next).pc =
+      some (.send 0 0 0 0 false none) := by
+    rw [hpc1, p0_code_instr]
+    simp only [show ¬ ((4 : Nat) = 3) by omega, ↓reduceIte, ↓reduceIte]
   have hemits : Emits xWB hw (fun ins' => hw.dur ins' 0
-        ((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt |>.view ins')) 0 0
-      ((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt)
+        (((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+          (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next.atJoin
+          (M0.code p0).joinAt).view ins')) 0 2
+      ((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+        (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next.atJoin
+        (M0.code p0).joinAt)
       (.send 0 0 0 0 false none) sendEvN
-      ((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).next :=
+      ((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+        (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next.atJoin
+        (M0.code p0).joinAt).next :=
     Emits.send 0 0 0 0 false none none rfl
-  have hdom : xWB.DomainAt 0 0 0 := memWB_domainAt_zero (fun i e hi => evsWB_cases hi) 0
+  have hdomS : xWB.DomainAt 0 2 0 := memWB_domainAt_zero (fun i e hi => evsWB_cases hi) 2
   have hrest : Thread xWB (M0.code p0) hw 0
-      { ((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).next with
+      { (((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+          (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next.atJoin
+          (M0.code p0).joinAt).next) with
         owed := some ⟨.send 0 0 0 0 false none,
-          (TCtl.init (M0.code p0) 0).view (.send 0 0 0 0 false none),
-          (TCtl.init (M0.code p0) 0).touchOf
-            ((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).next
-            (.send 0 0 0 0 false none), hw.timingCell 0, 0, false⟩ }
-      [(2, tickEvN), (3, touchEvN)] := by
-    have hu : xWB.uarchAt 2 (hw.timingCell 0) = 0 := by
+          ((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+            (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next).view
+            (.send 0 0 0 0 false none),
+          ((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+            (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next).touchOf
+            (((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+              (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next.atJoin
+              (M0.code p0).joinAt).next) (.send 0 0 0 0 false none), hw.timingCell 0, 0, false⟩ }
+      [(4, tickEvN), (5, touchEvN)] := by
+    have hu : xWB.uarchAt 4 (hw.timingCell 0) = 0 := by
       rw [tcell 0]
       rfl
     have htick : Thread xWB (M0.code p0) hw 0
-        { ((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).next with
+        { (((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+            (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next.atJoin
+            (M0.code p0).joinAt).next) with
           owed := some ⟨.send 0 0 0 0 false none,
-            (TCtl.init (M0.code p0) 0).view (.send 0 0 0 0 false none),
-            (TCtl.init (M0.code p0) 0).touchOf
-              ((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).next
-              (.send 0 0 0 0 false none), hw.timingCell 0, 0, true⟩ }
-        [(3, touchEvN)] := by
+            ((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+              (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next).view
+              (.send 0 0 0 0 false none),
+            ((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+              (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next).touchOf
+              (((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+                (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next.atJoin
+                (M0.code p0).joinAt).next) (.send 0 0 0 0 false none), hw.timingCell 0, 0, true⟩ }
+        [(5, touchEvN)] := by
       rw [show touchEvN = .touch 0 (hw.timingCell 0)
-          (hw.touch (xWB.uarchAt 3 (hw.timingCell 0)) (.send 0 0 0 0 false none)
-            ((TCtl.init (M0.code p0) 0).touchOf
-              ((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).next
-              (.send 0 0 0 0 false none))) from by
+          (hw.touch (xWB.uarchAt 5 (hw.timingCell 0)) (.send 0 0 0 0 false none)
+            (((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+              (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next).touchOf
+              (((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+                (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next.atJoin
+                (M0.code p0).joinAt).next) (.send 0 0 0 0 false none))) from by
         simp only [touchEvN, tcell 0, htouch]]
       exact @Thread.touch xWB (M0.code p0) hw 0 _ ⟨.send 0 0 0 0 false none,
-            (TCtl.init (M0.code p0) 0).view (.send 0 0 0 0 false none),
-            (TCtl.init (M0.code p0) 0).touchOf
-              ((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).next
-              (.send 0 0 0 0 false none), hw.timingCell 0, 0, true⟩ 3 [] rfl rfl (Thread.done _)
+            ((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+              (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next).view
+              (.send 0 0 0 0 false none),
+            ((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+              (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next).touchOf
+              (((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+                (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next.atJoin
+                (M0.code p0).joinAt).next) (.send 0 0 0 0 false none), hw.timingCell 0, 0, true⟩
+            5 [] rfl rfl (Thread.done _)
     rw [show tickEvN = .tick 0 (hw.dur (.send 0 0 0 0 false none) 0
-        ((TCtl.init (M0.code p0) 0).view (.send 0 0 0 0 false none))) false from by
+        (((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+          (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next).view
+          (.send 0 0 0 0 false none))) false from by
       simp only [tickEvN, hdur]]
     exact @Thread.tick xWB (M0.code p0) hw 0 _ ⟨.send 0 0 0 0 false none,
-            (TCtl.init (M0.code p0) 0).view (.send 0 0 0 0 false none),
+            ((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+              (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next).view
+              (.send 0 0 0 0 false none),
+            ((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+              (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next).touchOf
+              (((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+                (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next.atJoin
+                (M0.code p0).joinAt).next) (.send 0 0 0 0 false none), hw.timingCell 0, 0, false⟩
+            4 [(5, touchEvN)] rfl rfl hu htick
+  have hsend : Thread xWB (M0.code p0) hw 0
+      ((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+        (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next)
+      [(2, sendEvN), (4, tickEvN), (5, touchEvN)] :=
+    Thread.emit 0 0 rfl hinstrS hemits hdomS hrest
+  have htouchC : Thread xWB (M0.code p0) hw 0
+      { ((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+          (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next) with
+        owed := some ⟨.const 0 0, (TCtl.init (M0.code p0) 0).view (.const 0 0),
+          (TCtl.init (M0.code p0) 0).touchOf
+            ((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+              (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next)
+            (.const 0 0), hw.timingCell 0, 0, true⟩ }
+      [(1, touchEvN), (2, sendEvN), (4, tickEvN), (5, touchEvN)] := by
+    nth_rewrite 1 [show touchEvN = .touch 0 (hw.timingCell 0)
+        (hw.touch (xWB.uarchAt 1 (hw.timingCell 0)) (.const 0 0)
+          ((TCtl.init (M0.code p0) 0).touchOf
+            ((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+              (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next)
+            (.const 0 0))) from by
+      simp only [touchEvN, tcell 0, htouch]]
+    exact @Thread.touch xWB (M0.code p0) hw 0
+        { ((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+            (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next) with
+          owed := some ⟨.const 0 0, (TCtl.init (M0.code p0) 0).view (.const 0 0),
             (TCtl.init (M0.code p0) 0).touchOf
-              ((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).next
-              (.send 0 0 0 0 false none), hw.timingCell 0, 0, false⟩ 2 [(3, touchEvN)] rfl rfl hu htick
-  exact Thread.emit 0 0 rfl hinstr hemits hdom hrest
+              ((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+                (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next)
+              (.const 0 0), hw.timingCell 0, 0, true⟩ } ⟨.const 0 0,
+          (TCtl.init (M0.code p0) 0).view (.const 0 0),
+          (TCtl.init (M0.code p0) 0).touchOf
+            ((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+              (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next)
+            (.const 0 0), hw.timingCell 0, 0, true⟩
+        1 [(2, sendEvN), (4, tickEvN), (5, touchEvN)] rfl rfl hsend
+  have hu0 : xWB.uarchAt 0 (hw.timingCell 0) = 0 := by
+    rw [tcell 0]
+    rfl
+  nth_rewrite 1 [show tickEvN = .tick 0 (hw.dur (.const 0 0) 0
+      ((TCtl.init (M0.code p0) 0).view (.const 0 0))) false from by
+    simp only [tickEvN, hdur]]
+  exact Thread.silent 0 0 rfl hinstrC (Silent.const 0 0) hdomC
+    (@Thread.tick xWB (M0.code p0) hw 0 _ ⟨.const 0 0,
+      (TCtl.init (M0.code p0) 0).view (.const 0 0),
+      (TCtl.init (M0.code p0) 0).touchOf
+        ((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+          (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next)
+        (.const 0 0), hw.timingCell 0, 0, false⟩ 0
+      [(1, touchEvN), (2, sendEvN), (4, tickEvN), (5, touchEvN)] rfl rfl hu0 htouchC)
+
 theorem execsBWB_of_mem {evs : List Ev}
     (hmem : ∀ (i : Nat) (e : Ev), evs[i]? = some e → e = sendEvN ∨ e = wbEvN ∨ e = tickEvN ∨ e = touchEvN)
     {evs0 : List (Nat × Ev)} (hev0 : (Execution.ofList evs (fun _ => 0) none).EventsOf 0 evs0)
