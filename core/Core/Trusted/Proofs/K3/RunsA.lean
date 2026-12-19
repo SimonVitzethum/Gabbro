@@ -504,10 +504,10 @@ theorem cstep_p0_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
     refine ⟨⟨?_, hpcInv, hpcOther, hctlInv⟩, ?_, ?_⟩
     · exact p0RefInv_spec href 0 pcS nS (h.timingCell (u.ref.dom 0)) wS scS dsS
     · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨pcS, nS, h.timingCell (u.ref.dom 0),
-        wS, scS, dsS, rfl, hpcEq.symm ▸ hpcInv⟩)))))
+        wS, scS, dsS, rfl, hpcEq.symm ▸ hpcInv⟩))))))
     · refine allowed_emit (u := u) ?_
       refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨pcS, nS, h.timingCell (u.ref.dom 0),
-        wS, scS, dsS, rfl, hpcEq.symm ▸ hpcInv⟩)))))
+        wS, scS, dsS, rfl, hpcEq.symm ▸ hpcInv⟩))))))
   | noise htouches =>
     refine ⟨⟨href, hpcInv, hpcOther, hctlInv⟩, ?_, ?_⟩
     · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, _, rfl⟩))))))
