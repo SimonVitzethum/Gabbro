@@ -58,15 +58,20 @@ theorem takeWhile_snoc_reset {evs : List Ev} {e : Ev} {d u : Nat}
     | zero =>
       simp only [List.getElem?_cons_zero, Option.some.injEq] at hu
       subst hu
-      simp only [List.cons_append, List.takeWhile_cons, bne, beq_self_eq_true, Bool.false_eq_true, ↓reduceIte]
+      rw [List.cons_append, List.takeWhile_cons, List.takeWhile_cons]
+      simp only [bne, beq_self_eq_true]
+      rw [if_neg (fun h => Bool.noConfusion h), if_neg (fun h => Bool.noConfusion h)]
     | succ u =>
       simp only [List.getElem?_cons_succ] at hu
       rw [List.cons_append, List.takeWhile_cons, List.takeWhile_cons]
-      by_cases hx : (fun e => match e with | Ev.resetDev d' => d != d' | _ => true) x = true
-      · simp only [hx, ↓reduceIte]
-        congr 1
-        exact ih hu
-      · simp only [hx, ↓reduceIte]
+      split
+      · split
+        · congr 1
+          exact ih hu
+        · contradiction
+      · split
+        · contradiction
+        · rfl
 
 theorem zeroesIn_snoc {evs : List Ev} {e : Ev} (hcov : CovInv evs) {u : Nat} (hu : u < evs.length) (l : Loc) :
     zeroesIn (evs ++ [e]) l (evs ++ [e])[u]? = zeroesIn evs l evs[u]? := by
@@ -79,7 +84,7 @@ theorem zeroesIn_snoc {evs : List Ev} {e : Ev} (hcov : CovInv evs) {u : Nat} (hu
     | resetDev d =>
       change createdByIn ((evs ++ [e]).takeWhile (fun e => match e with | Ev.resetDev d' => d != d' | _ => true)) d l =
         createdByIn (evs.takeWhile (fun e => match e with | Ev.resetDev d' => d != d' | _ => true)) d l
-      rw [takeWhile_snoc_reset he]
+      exact congrArg (fun z => createdByIn z d l) (takeWhile_snoc_reset he)
     | _ => rfl
 
 theorem setsIn_snoc {evs : List Ev} {e : Ev} (hcov : CovInv evs) {u : Nat} (hu : u < evs.length) (l : Loc) :
