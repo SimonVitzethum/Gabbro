@@ -197,6 +197,7 @@ def Execution.ticketsAt (x : Execution) (i : Nat) : (Ctx → Nat → Option Nat)
 /-- The size of the cell an event allocates, if it allocates the cell of the handle `h`. -/
 def allocSize (h : Handle) : Ev → Option Nat
   | .alloc _ base size gen _ _ _ _ _ _ _ => if base = h.base ∧ gen = h.gen then some size else none
+  | .allocFresh _ base size gen _ _ _ _ _ _ _ _ => if base = h.base ∧ gen = h.gen then some size else none
   | _ => none
 /-- The size of the cell of the handle `h`, from the allocation among the events read so far that created it. -/
 def cellSizeIn (evs : List Ev) (h : Handle) : Option Nat := evs.findSome? (allocSize h)
@@ -205,9 +206,17 @@ def coversIn (evs : List Ev) (h : Handle) (l : Nat) : Bool :=
   match cellSizeIn evs h with
   | some size => decide (h.base ≤ l) && decide (l < h.base + size)
   | none => false
+/-- Some event among `evs` created a cell covering `l` in context `d`. -/
+def createdByIn (evs : List Ev) (d l : Nat) : Bool :=
+  evs.any fun e => match e with
+    | .alloc c base size _ _ _ _ _ _ _ _ => decide (c = d) && decide (base ≤ l) && decide (l < base + size)
+    | .allocFresh c base size _ _ _ _ _ _ _ _ _ => decide (c = d) && decide (base ≤ l) && decide (l < base + size)
+    | _ => false
 /-- The event `e` sets the word `l` to zero: an allocation or an erasure of a cell that covers it. -/
 def zeroesIn (evs : List Ev) (l : Nat) : Option Ev → Bool
   | some (.alloc _ base size _ _ _ _ _ _ _ _) => decide (base ≤ l) && decide (l < base + size)
+  | some (.allocFresh _ base size _ _ _ _ _ _ _ _ _) => decide (base ≤ l) && decide (l < base + size)
+  | some (.resetDev d) => createdByIn evs d l
   | some (.erase _ h) => coversIn evs h l
   | _ => false
 /-- The event `e` is a fault of the word `l`. -/
@@ -239,15 +248,18 @@ def survivesIn (evs : List Ev) (l : Nat) (u : Nat) : Bool :=
 /-- The event creates a cell at `b`. -/
 def allocAt (b : Nat) : Option Ev → Bool
   | some (.alloc _ base ..) => decide (base = b)
+  | some (.allocFresh _ base ..) => decide (base = b)
   | _ => false
 /-- The extent of the cell the event creates, if it creates one. -/
 def allocExtent : Option Ev → Option Nat
   | some (.alloc _ _ size ..) => some size
+  | some (.allocFresh _ _ size ..) => some size
   | _ => none
 /-- What the contents of the cell the event creates may pass on to: its label, its owner and its kind, if it
     creates one. -/
 def allocKey : Option Ev → Option (Nat × Nat × CellKind)
   | some (.alloc _ _ _ _ owner label kind ..) => some (label, owner, kind)
+  | some (.allocFresh _ _ _ _ owner label kind ..) => some (label, owner, kind)
   | _ => none
 /-- The label, owner and kind of the last cell created at `b` among the first `u` events, if any. -/
 def lastKeyAt (evs : List Ev) (b u : Nat) : Option (Nat × Nat × CellKind) :=
@@ -289,6 +301,8 @@ def Execution.bypassStep (x : Execution) (i : Nat) (L : List (Ctx × Nat × Nat 
   match x.event i with
   | some (.access _ e _ _) => if e.kind.writes then (e.ctx, e.loc, i, false) :: L else L
   | some (.alloc c base size _ _ _ _ _ _ _ _) =>
+    if keepsIn x.durRegion (x.upTo (i + 1)) i then L else (List.range size).map (fun k => (c, base + k, i, false)) ++ L
+  | some (.allocFresh c base size _ _ _ _ _ _ _ _ _) =>
     if keepsIn x.durRegion (x.upTo (i + 1)) i then L else (List.range size).map (fun k => (c, base + k, i, false)) ++ L
   | some (.erase c h) => ((List.range ((cellSizeIn (x.upTo i) h).getD 0)).map fun k => (c, h.base + k, i, false)) ++ L
   | some (.fence c _) => L.map fun p => if p.1 = c then (p.1, p.2.1, p.2.2.1, true) else p

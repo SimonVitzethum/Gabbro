@@ -9,7 +9,11 @@ namespace Gabbro.Core.Ref
 /-- The state after one step. A new allocation starts with all its words zero, in memory and in their
     durable contents, so no data of an earlier owner of the same addresses is visible through it, not
     even after a crash; only the durable cell created again keeps its contents (`State.keeps`), and a
-    secret written into the earlier cell is then still owed its erasure. An erasure of a cell covering a
+    secret written into the earlier cell is then still owed its erasure. That zeroing is the step `alloc`
+    on hardware with row 31 (`zeroesFresh`); hardware without the row creates the cell by `allocFresh`,
+    whose words hold the earlier owner's contents free, labelled top where read unwritten
+    (`State.freshFree`) and still owing their erasure, as device-local allocators that do not zero do.
+    An erasure of a cell covering a
     word discharges every secret written there, whichever cell it was written through (so the durable
     cell created again can erase what was written into the earlier one, as in B and S), and a creation
     covering a word that does not keep its contents discharges the secrets written there, as it zeroes
@@ -32,6 +36,26 @@ def Step.apply (s : State) : Step → State
         dirty := s.dirty.filter fun p => keep || !decide (base ≤ p.1 ∧ p.1 < base + size)
         secretWrites := s.secretWrites.filter fun p => keep || !decide (base ≤ p.2.1 ∧ p.2.1 < base + size)
         written := s.written.filter fun p => keep || !decide (base ≤ p.2 ∧ p.2 < base + size)
+        freshFree := s.freshFree.filter fun l => keep || !decide (base ≤ l ∧ l < base + size)
+        held := upd s.held c ({ loc := base, gen := gen, write := true } :: s.held c) })
+  | .allocFresh c base size label kind purpose dur layout exec shape content =>
+      let gen : Nat := (s.cells base).elim 0 fun cell => cell.gen + 1
+      let keep : Bool := s.keeps c base size label kind exec
+      ({ s with
+        shapeLab := s.shapeLab ||| shape
+        cells := upd s.cells base (some
+          { size := size, owner := s.dom c, gen := gen, label := label, kind := kind, purpose := purpose,
+            state := .live, layout := layout, exec := exec })
+        sinceStart := base :: s.sinceStart
+        creator := fun l g => if l = base ∧ g = gen then c else s.creator l g
+        bypass := if keep then s.bypass else
+          (List.range size).map (fun k => (c, base + k, s.word (base + k), false)) ++ s.bypass
+        word := fun l => if keep = false ∧ base ≤ l ∧ l < base + size then content l else s.word l
+        durable := fun l => if keep = false ∧ base ≤ l ∧ l < base + size then content l else s.durable l
+        dirty := s.dirty.filter fun p => keep || !decide (base ≤ p.1 ∧ p.1 < base + size)
+        freshFree := if keep then s.freshFree.filter fun l => !(base ≤ l ∧ l < base + size) else
+          (List.range size).map (fun k => base + k) ++
+            s.freshFree.filter fun l => !(base ≤ l ∧ l < base + size)
         held := upd s.held c ({ loc := base, gen := gen, write := true } :: s.held c) })
   | .free c via dur shape =>
       ({ s with
@@ -46,6 +70,7 @@ def Step.apply (s : State) : Step → State
             (s.dom c, ev.loc, via.loc, via.gen) :: s.secretWrites else s.secretWrites
         word := if ev.kind.writes then upd s.word ev.loc ev.value else s.word
         dirty := if ev.kind.writes then (ev.loc, ev.value) :: s.dirty else s.dirty
+        freshFree := if ev.kind.writes then s.freshFree.filter fun l => decide (l ≠ ev.loc) else s.freshFree
         written := if ev.kind.writes then (c, ev.loc) :: s.written else s.written })
   | .send .. => s
   | .recv c m =>
@@ -115,6 +140,7 @@ def Step.apply (s : State) : Step → State
         word := fun l => if via.loc ≤ l ∧ l < via.loc + size then 0 else s.word l
         durable := fun l => if via.loc ≤ l ∧ l < via.loc + size then 0 else s.durable l
         dirty := s.dirty.filter fun p => !decide (via.loc ≤ p.1 ∧ p.1 < via.loc + size)
+        freshFree := s.freshFree.filter fun l => !decide (via.loc ≤ l ∧ l < via.loc + size)
         written := s.written.filter fun p => !decide (via.loc ≤ p.2 ∧ p.2 < via.loc + size)
         secretWrites := s.secretWrites.filter fun p => !decide (via.loc ≤ p.2.1 ∧ p.2.1 < via.loc + size) }
   | .mark _ p => { s with marked := s.marked ++ [p] }
@@ -146,6 +172,7 @@ def Step.apply (s : State) : Step → State
         marked := []
         ended := fun _ => false
         spawner := fun _ => none
+        freshFree := []
         forced := []
         sinceStart := [] }
   | .clause .. => s
@@ -158,6 +185,7 @@ def Step.apply (s : State) : Step → State
       { s with
         word := upd s.word l v
         durable := upd s.durable l v
+        freshFree := s.freshFree.filter fun x => decide (x ≠ l)
         dirty := s.dirty.filter fun p => !decide (p.1 = l)
         secretWrites := if v = 0 then s.secretWrites.filter fun p => !decide (p.2.1 = l) else s.secretWrites
         written := if v = 0 then s.written.filter fun p => !decide (p.2 = l) else s.written }
@@ -189,10 +217,27 @@ def Step.apply (s : State) : Step → State
           (fun p => (p.1, l, s.word l, false) :: s.bypass),
         dirty := (s.devPending.find? (fun p => p.2.loc = l)).elim s.dirty
           (fun p => (l, p.2.value) :: s.dirty),
+        freshFree := (s.devPending.find? (fun p => p.2.loc = l)).elim s.freshFree
+          (fun _ => s.freshFree.filter fun x => decide (x ≠ l)),
         devPending := s.devPending.filter fun p => p.2.loc ≠ l }
   | .flushDev _ loc gen =>
       { s with devCache := s.devCache.filter fun e => !(e.1 = loc ∧ e.2.1 = gen) }
   | .allocFail .. => s
+  | .clockJump .. => s
+  | .resetDev d =>
+      let devCell : Loc → Bool := fun l => match s.cells l with
+        | some cell => decide (s.creator l cell.gen = d)
+        | none => false
+      { s with
+        word := fun l => if devCell l then 0 else s.word l
+        durable := fun l => if devCell l then 0 else s.durable l
+        freshFree := s.freshFree.filter fun l => !devCell l
+        dirty := s.dirty.filter fun p => !devCell p.1
+        held := upd s.held d []
+        devPending := s.devPending.filter fun p => decide (p.1 ≠ d)
+        devCache := []
+        locks := fun l => (s.locks l).filter fun p => decide (p.1 ≠ d)
+        ticket := upd s.ticket d fun _ => none }
 
 /-- A run is a list of steps. -/
 abbrev Run := List Step

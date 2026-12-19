@@ -197,6 +197,22 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (C
           (joinLabel (l.lab size) l.ctlLab)))
         ((l.withCap k ⟨base, (s.cells base).elim 0 fun cell => cell.gen + 1, true⟩).withCapLab k
           (joinLabel (joinLabel (l.lab size) l.ctlLab) s.shapeLab))
+  /-- An allocation on hardware without row 31 (`zeroesFresh`): the cell is created with the free contents
+      `content` the earlier owner left there, labelled top where read unwritten. -/
+  | allocFresh (k : Reg) (size : Reg) (label : Nat) (kind : Nat) (purpose : Nat) (layout : Nat → Option (Nat × Nat)) (exec :
+    Bool) (base : Nat) (content : Loc → Nat) :
+      hw.zeroesFresh = false →
+      s.keeps c base (l.reg size) label (kindOf kind) exec = false →
+      0 < l.reg size →
+      (0 < l.reg size → l.reg size % hw.pageWords = 0 → base % hw.pageWords = 0) →
+      (∀ b cell, s.cells b = some cell → cell.state ≠ .freed → b + cell.size ≤ base ∨ base + l.reg size ≤ b) →
+      (∀ cell, s.cells base = some cell → cell.state = .freed) → base + l.reg size ≤ 2 ^ 64 →
+      (∀ b n, s.durRegion = some (b, n) → base + l.reg size ≤ b ∨ b + n ≤ base ∨ (base = b ∧ l.reg size = n)) →
+      Exec hw s c l d tl (.alloc k size label kind purpose layout exec)
+        (some (.allocFresh c base (l.reg size) label (kindOf kind) purpose d layout exec
+          (joinLabel (l.lab size) l.ctlLab) content))
+        ((l.withCap k ⟨base, (s.cells base).elim 0 fun cell => cell.gen + 1, true⟩).withCapLab k
+          (joinLabel (joinLabel (l.lab size) l.ctlLab) s.shapeLab))
   /-- A free adds to the memory shape the label of the freed cell, of its handle and of the open control: which cell
       is freed decides where a later allocation fits, and a handle may name a cell chosen by a secret (the order
       of grants decides `pick`). A quarantine, revoke, erase or end of a context frees no base (a quarantined cell
@@ -207,7 +223,7 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (C
       Exec hw s c l d tl (.load r k off order ty width)
         (some (.access c (l.cap k) ⟨c, .read, l.addr k off, order, s.word (l.addr k off),
           readsFrom s (l.addr k off), width, ty, 0⟩ none d))
-        (l.set r (s.word (l.addr k off)) (joinLabel (joinLabel (cellLabel s (l.cap k)) (l.lab off)) (joinLabel (l.capLab
+        (l.set r (s.word (l.addr k off)) (joinLabel (joinLabel (s.wordLabel (l.cap k) (l.addr k off)) (l.lab off)) (joinLabel (l.capLab
           k) l.ctlLab))).next
   | store (k : Reg) (off : Reg) (v : Reg) (order : Order) (ty : Nat) (width : Nat) (auth : Option Reg) :
       Exec hw s c l d tl (.store k off v order ty width auth)
@@ -219,7 +235,7 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (C
       Exec hw s c l d tl (.swap r k off v order ty width)
         (some (.access c (l.cap k) ⟨c, .rmw, l.addr k off, order, l.reg v, readsFrom s (l.addr k off),
           width, ty, joinLabel (joinLabel (l.lab v) (l.lab off)) (joinLabel (l.capLab k) l.ctlLab)⟩ none d))
-        (l.set r (s.word (l.addr k off)) (joinLabel (joinLabel (cellLabel s (l.cap k)) (l.lab off)) (joinLabel (l.capLab
+        (l.set r (s.word (l.addr k off)) (joinLabel (joinLabel (s.wordLabel (l.cap k) (l.addr k off)) (l.lab off)) (joinLabel (l.capLab
           k) l.ctlLab))).next
   | fence (order : Order) : Exec hw s c l d tl (.fence order) (some (.fence c order)) l.next
   | send (qid : Reg) (payload : Reg) (label : Nat) (channel : Nat) (released : Bool) (auth : Option Reg) :
@@ -269,7 +285,7 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (C
   | ctEq (r : Reg) (a : Reg) (b : Reg) :
       Exec hw s c l d tl (.ctEq r a b) (some (.ctEq c (l.cap a) (l.cap b) d))
         (l.setRel r (if s.word (l.cap a).loc = s.word (l.cap b).loc then 1 else 0)
-          (joinLabel (joinLabel (joinLabel (cellLabel s (l.cap a)) (cellLabel s (l.cap b)))
+          (joinLabel (joinLabel (joinLabel (s.wordLabel (l.cap a) (l.cap a).loc) (s.wordLabel (l.cap b) (l.cap b).loc))
             (joinLabel (l.capLab a) (l.capLab b))) l.ctlLab)).next
   | mark (p : Nat) : Exec hw s c l d tl (.mark p) (some (.mark c p)) l.next
   | require (p : Nat) : Exec hw s c l d tl (.require p) (some (.require c p)) l.next
@@ -314,6 +330,22 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (C
         (((l.withCap k ⟨base, (s.cells base).elim 0 fun cell => cell.gen + 1, true⟩).withCapLab k
           (joinLabel (joinLabel (l.lab size) l.ctlLab) s.shapeLab)).set st 1
           (joinLabel (joinLabel (l.lab size) l.ctlLab) s.shapeLab))
+  /-- A reporting allocation on hardware without row 31 (`zeroesFresh`), with free contents. -/
+  | allocSFresh (k st size : Reg) (label kind purpose : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool) (base : Nat)
+      (content : Loc → Nat) :
+      hw.zeroesFresh = false →
+      s.keeps c base (l.reg size) label (kindOf kind) exec = false →
+      0 < l.reg size →
+      (0 < l.reg size → l.reg size % hw.pageWords = 0 → base % hw.pageWords = 0) →
+      (∀ b cell, s.cells b = some cell → cell.state ≠ .freed → b + cell.size ≤ base ∨ base + l.reg size ≤ b) →
+      (∀ cell, s.cells base = some cell → cell.state = .freed) → base + l.reg size ≤ 2 ^ 64 →
+      (∀ b n, s.durRegion = some (b, n) → base + l.reg size ≤ b ∨ b + n ≤ base ∨ (base = b ∧ l.reg size = n)) →
+      Exec hw s c l d tl (.allocS k st size label kind purpose layout exec)
+        (some (.allocFresh c base (l.reg size) label (kindOf kind) purpose d layout exec
+          (joinLabel (l.lab size) l.ctlLab) content))
+        (((l.withCap k ⟨base, (s.cells base).elim 0 fun cell => cell.gen + 1, true⟩).withCapLab k
+          (joinLabel (joinLabel (l.lab size) l.ctlLab) s.shapeLab)).set st 1
+          (joinLabel (joinLabel (l.lab size) l.ctlLab) s.shapeLab))
   /-- A failed allocation, reporting failure in register `st`: the provider may refuse any allocation, and one no base
       admits or of size zero always fails. The status carries the label of the size, of the open control and of the
       memory shape before it (`s.shapeLab`). -/
@@ -336,6 +368,22 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (C
       Exec hw s c l d tl (.allocP k st pages label purpose)
         (some (.alloc c base (l.reg pages * hw.pageWords) label .data purpose d (rawLayout (l.reg pages * hw.pageWords))
           false (joinLabel (l.lab pages) l.ctlLab)))
+        (((l.withCap k ⟨base, (s.cells base).elim 0 fun cell => cell.gen + 1, true⟩).withCapLab k
+          (joinLabel (joinLabel (l.lab pages) l.ctlLab) s.shapeLab)).set st 1
+          (joinLabel (joinLabel (l.lab pages) l.ctlLab) s.shapeLab))
+  /-- A page allocation on hardware without row 31 (`zeroesFresh`), with free contents. -/
+  | allocPFresh (k st pages : Reg) (label purpose : Nat) (base : Nat) (content : Loc → Nat) :
+      hw.zeroesFresh = false →
+      s.keeps c base (l.reg pages * hw.pageWords) label .data false = false →
+      0 < l.reg pages → base % hw.pageWords = 0 →
+      (∀ b cell, s.cells b = some cell → cell.state ≠ .freed →
+        b + cell.size ≤ base ∨ base + l.reg pages * hw.pageWords ≤ b) →
+      (∀ cell, s.cells base = some cell → cell.state = .freed) → base + l.reg pages * hw.pageWords ≤ 2 ^ 64 →
+      (∀ b n, s.durRegion = some (b, n) → base + l.reg pages * hw.pageWords ≤ b ∨ b + n ≤ base ∨
+        (base = b ∧ l.reg pages * hw.pageWords = n)) →
+      Exec hw s c l d tl (.allocP k st pages label purpose)
+        (some (.allocFresh c base (l.reg pages * hw.pageWords) label .data purpose d (rawLayout (l.reg pages * hw.pageWords))
+          false (joinLabel (l.lab pages) l.ctlLab) content))
         (((l.withCap k ⟨base, (s.cells base).elim 0 fun cell => cell.gen + 1, true⟩).withCapLab k
           (joinLabel (joinLabel (l.lab pages) l.ctlLab) s.shapeLab)).set st 1
           (joinLabel (joinLabel (l.lab pages) l.ctlLab) s.shapeLab))
@@ -379,6 +427,7 @@ def visibleTo (s : State) : Option Step → Bool
   | some (.access _ cap ev _ _) =>
       ev.order.atomic || s.sharedCells.contains cap.loc || (ev.kind.writes && s.inDurable ev.loc)
   | some (.alloc _ base ..) => s.sharedCells.contains base
+  | some (.allocFresh _ base ..) => s.sharedCells.contains base
   | some (.allocFail ..) => false
   | some (.free _ via _ _) => s.sharedCells.contains via.loc
   | some (.erase _ via) => s.sharedCells.contains via.loc

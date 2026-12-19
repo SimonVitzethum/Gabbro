@@ -36,6 +36,13 @@ def GabbroGoal (M : CodeModel) : Prop :=
   -- legs below then follow from the selected rows through `rowsHold`, not from a silent premise.
   (∀ p, M.accepts p → 7 ∈ M.rowsOf p) ∧
   (∀ p, M.accepts p → 18 ∈ M.rowsOf p) ∧
+  -- Row 29 (`stableHw`) always: frequency and every row field hold over the whole run (no DVFS with
+  -- an effect on durations, no microcode or firmware change of the speculation or fault fields), so
+  -- no selected row is silently switched off mid-run. Row 28 (`monotonicClock`) with a clock read:
+  -- the wall clock then starts at zero and advances by every appended duration, as the clock legs
+  -- read it; without it a `clockJump` step may move the clock, backwards included.
+  (∀ p, M.accepts p → 29 ∈ M.rowsOf p) ∧
+  (∀ p, M.accepts p → (∃ pc r, (M.code p).instr pc = some (.clock r)) → 28 ∈ M.rowsOf p) ∧
   (∀ p, M.accepts p → (M.decl p).faults = none → 3 ∈ M.rowsOf p) ∧
   (∀ p, M.accepts p → (∃ q, (M.decl p).random q ≠ []) → 17 ∈ M.rowsOf p) ∧
   (∀ p, M.accepts p → (∃ q a b k, (M.decl p).guess q = some (a, b, k)) → 17 ∈ M.rowsOf p) ∧
@@ -49,11 +56,12 @@ def GabbroGoal (M : CodeModel) : Prop :=
     5 ∈ M.rowsOf p ∧ 10 ∈ M.rowsOf p ∧ 12 ∈ M.rowsOf p ∧ 15 ∈ M.rowsOf p) ∧
   -- A text that declares a device or an outside party, whose writes reach memory through handles
   -- and cached translations, selects the DMA rows: coherence (13) and a flush of every device
-  -- translation cache at a revocation (21); and row 22 (`noSignals`), under which the host stops
+  -- translation cache at a revocation (21); row 22 (`noSignals`), under which the host stops
   -- no single context of the program and lets no handler run in one, so no outside preemption
-  -- hands a stopped context's handles to the outside party.
+  -- hands a stopped context's handles to the outside party; and row 30 (`noPartialReset`), under
+  -- which no device reset, offline or suspend resets one device context mid-run while the rest runs on.
   (∀ p, M.accepts p → (devicesOfText p ≠ [] ∨ (∃ c, (M.decl p).outside c = true)) →
-    13 ∈ M.rowsOf p ∧ 21 ∈ M.rowsOf p ∧ 22 ∈ M.rowsOf p) ∧
+    13 ∈ M.rowsOf p ∧ 21 ∈ M.rowsOf p ∧ 22 ∈ M.rowsOf p ∧ 30 ∈ M.rowsOf p) ∧
   (∀ p h, M.accepts p → M.rowsHold p h → h.faults = false → h.cpuFaults = false → ∀ {es u}, ReachesBy (M.step p h)
     (M.init p) es u →
     M.AGuarantees p h es) ∧

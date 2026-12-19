@@ -82,6 +82,10 @@ inductive SEv where
   | wait (k : Nat)
   | offer (k n : Nat)
   | stopNow (j k : Nat)
+  /-- The wall clock jumps to `v`; only hardware without row 28 (`monotonicClock`) takes this step. -/
+  | clockJump (v : Nat)
+  /-- A partial reset resets thread `k` alone; only hardware without row 30 (`noPartialReset`) takes it. -/
+  | resetDev (k : Nat)
 
 /-- The thread after a row of the target table: `rcx`, `r11` and the flags as `u` gives them, `d` holds `v`. -/
 def Thread.afterRow (t : Thread) (u : Nat × Nat × Flags) (d : GReg) (v : Nat) : Thread :=

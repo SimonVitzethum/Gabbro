@@ -62,7 +62,7 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
       Emits x hw dur c i t (.load r k off order ty width)
         (.access (t.cap k) ⟨c, .read, t.addr k off, order, v, rf, width, ty, 0⟩ none
           (dur (.load r k off order ty width)))
-        (t.put r v (joinLabel (joinLabel lb (t.lab off)) (joinLabel (t.capLab k) t.ctlLab))).next
+        (t.put r v (joinLabel (joinLabel (x.wordLabel i (t.addr k off) lb) (t.lab off)) (joinLabel (t.capLab k) t.ctlLab))).next
   | store (k off v : Reg) (order : Order) (ty width : Nat) (auth : Option Reg) (ai : Option Nat) :
       AuthIdx x c i t auth ai →
       Emits x hw dur c i t (.store k off v order ty width auth)
@@ -76,7 +76,7 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
         (.access (t.cap k) ⟨c, .rmw, t.addr k off, order, t.reg v, rf, width, ty, joinLabel (joinLabel (t.lab v) (t.lab
           off)) (joinLabel (t.capLab k) t.ctlLab)⟩ none
           (dur (.swap r k off v order ty width)))
-        (t.put r old (joinLabel (joinLabel lb (t.lab off)) (joinLabel (t.capLab k) t.ctlLab))).next
+        (t.put r old (joinLabel (joinLabel (x.wordLabel i (t.addr k off) lb) (t.lab off)) (joinLabel (t.capLab k) t.ctlLab))).next
   | fence (order : Order) : Emits x hw dur c i t (.fence order) (.fence c order) t.next
   | send (q p : Reg) (label channel : Nat) (released : Bool) (auth : Option Reg) (ai : Option Nat) :
       AuthIdx x c i t auth ai →
@@ -119,7 +119,8 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
       x.CellLabel i (t.cap a) la → x.CellLabel i (t.cap b) lb →
       ReadsAt x i (t.cap a).base fa va → ReadsAt x i (t.cap b).base fb vb →
       Emits x hw dur c i t (.ctEq r a b) (.ctEq c (t.cap a) (t.cap b) (dur (.ctEq r a b)) fa fb)
-        (t.putRel r (if va = vb then 1 else 0) (joinLabel (joinLabel (joinLabel la lb) (joinLabel (t.capLab a) (t.capLab
+        (t.putRel r (if va = vb then 1 else 0) (joinLabel (joinLabel (joinLabel (x.wordLabel i (t.cap a).base la)
+          (x.wordLabel i (t.cap b).base lb)) (joinLabel (t.capLab a) (t.capLab
           b))) t.ctlLab)).next
   | mark (p : Nat) : Emits x hw dur c i t (.mark p) (.mark c p) t.next
   | require (p : Nat) : Emits x hw dur c i t (.require p) (.require c p) t.next
@@ -211,6 +212,63 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
           cap := fun r => if r = k then noHandle else t.cap r,
           capLab := fun r => if r = k then joinLabel (joinLabel (t.lab pages) t.ctlLab) (x.shapeAt i) else t.capLab r,
           pc := t.pc + 1 }).put st 0 (joinLabel (joinLabel (t.lab pages) t.ctlLab) (x.shapeAt i)))
+
+  /-- An allocation with free contents, on hardware without row 31 (`zeroesFresh`), of a cell that is not
+      the durable region recreated with kept contents. -/
+  | allocFresh (k size : Reg) (label kind purpose : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool)
+      (base gen owner : Nat) (content : Loc → Nat) :
+      hw.zeroesFresh = false →
+      x.DomainAt c i owner → 0 < t.reg size →
+      (0 < t.reg size → t.reg size % hw.pageWords = 0 → base % hw.pageWords = 0) →
+      base + t.reg size ≤ 2 ^ 64 →
+      (∀ b n, x.durRegion = some (b, n) → base + t.reg size ≤ b ∨ b + n ≤ base ∨ (base = b ∧ t.reg size = n)) →
+      (∀ b n, x.durRegion = some (b, n) → base = b → t.reg size = n →
+        ∀ a' o' l' k' p', x.Created a' base (t.reg size) (gen - 1) o' l' k' p' →
+          ¬ (Flows l' label ∧ o' = owner ∧ k' = (cellKindOf kind).withExec exec)) →
+      gen = ((x.cellsAt i base).elim 0 fun c => c.2.1 + 1) →
+      Emits x hw dur c i t (.alloc k size label kind purpose layout exec)
+        (.allocFresh c base (t.reg size) gen owner label ((cellKindOf kind).withExec exec) purpose
+          (dur (.alloc k size label kind purpose layout exec)) layout
+          (joinLabel (t.lab size) t.ctlLab) content)
+        { t with cap := fun r => if r = k then ⟨base, gen, true⟩ else t.cap r, capLab := fun r => if r = k then
+          joinLabel (joinLabel (t.lab size) t.ctlLab) (x.shapeAt i) else t.capLab r, pc := t.pc + 1 }
+  | allocSFresh (k st size : Reg) (label kind purpose : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool)
+      (base gen owner : Nat) (content : Loc → Nat) :
+      hw.zeroesFresh = false →
+      x.DomainAt c i owner → 0 < t.reg size →
+      (0 < t.reg size → t.reg size % hw.pageWords = 0 → base % hw.pageWords = 0) →
+      base + t.reg size ≤ 2 ^ 64 →
+      (∀ b n, x.durRegion = some (b, n) → base + t.reg size ≤ b ∨ b + n ≤ base ∨ (base = b ∧ t.reg size = n)) →
+      (∀ b n, x.durRegion = some (b, n) → base = b → t.reg size = n →
+        ∀ a' o' l' k' p', x.Created a' base (t.reg size) (gen - 1) o' l' k' p' →
+          ¬ (Flows l' label ∧ o' = owner ∧ k' = (cellKindOf kind).withExec exec)) →
+      gen = ((x.cellsAt i base).elim 0 fun c => c.2.1 + 1) →
+      Emits x hw dur c i t (.allocS k st size label kind purpose layout exec)
+        (.allocFresh c base (t.reg size) gen owner label ((cellKindOf kind).withExec exec) purpose
+          (dur (.allocS k st size label kind purpose layout exec)) layout
+          (joinLabel (t.lab size) t.ctlLab) content)
+        (({ t with
+          cap := fun r => if r = k then ⟨base, gen, true⟩ else t.cap r,
+          capLab := fun r => if r = k then joinLabel (joinLabel (t.lab size) t.ctlLab) (x.shapeAt i) else t.capLab r,
+          pc := t.pc + 1 }).put st 1 (joinLabel (joinLabel (t.lab size) t.ctlLab) (x.shapeAt i)))
+  | allocPFresh (k st pages : Reg) (label purpose : Nat) (base gen owner : Nat) (content : Loc → Nat) :
+      hw.zeroesFresh = false →
+      x.DomainAt c i owner → 0 < t.reg pages → base % hw.pageWords = 0 →
+      base + t.reg pages * hw.pageWords ≤ 2 ^ 64 →
+      (∀ b n, x.durRegion = some (b, n) → base + t.reg pages * hw.pageWords ≤ b ∨ b + n ≤ base ∨
+        (base = b ∧ t.reg pages * hw.pageWords = n)) →
+      (∀ b n, x.durRegion = some (b, n) → base = b → t.reg pages * hw.pageWords = n →
+        ∀ a' o' l' k' p', x.Created a' base (t.reg pages * hw.pageWords) (gen - 1) o' l' k' p' →
+          ¬ (Flows l' label ∧ o' = owner ∧ k' = (cellKindOf 0).withExec false)) →
+      gen = ((x.cellsAt i base).elim 0 fun c => c.2.1 + 1) →
+      Emits x hw dur c i t (.allocP k st pages label purpose)
+        (.allocFresh c base (t.reg pages * hw.pageWords) gen owner label ((cellKindOf 0).withExec false) purpose
+          (dur (.allocP k st pages label purpose)) (rawLayout (t.reg pages * hw.pageWords))
+          (joinLabel (t.lab pages) t.ctlLab) content)
+        (({ t with
+          cap := fun r => if r = k then ⟨base, gen, true⟩ else t.cap r,
+          capLab := fun r => if r = k then joinLabel (joinLabel (t.lab pages) t.ctlLab) (x.shapeAt i) else t.capLab r,
+          pc := t.pc + 1 }).put st 1 (joinLabel (joinLabel (t.lab pages) t.ctlLab) (x.shapeAt i)))
 
 inductive TransientB (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (i : Nat) :
     List (Ctx × Nat) → List (Nat × Nat) → Nat → TCtl → Nat → Nat → Nat → List TChoice → Prop where
@@ -389,7 +447,10 @@ inductive Thread (x : Execution) (code : Code) (hw : Hw) (c : Ctx) : TCtl → Li
     timing cell of its domain. -/
   | spec {t : TCtl} {i pc n w ds : Nat} {sc : List TChoice} {evs : List (Nat × Ev)} (dm : Nat) :
       t.owed = none → x.DomainAt c i dm → pc = t.pc → n ≤ hw.specWindow →
-      TransientB x code hw c i [] [] n { t with pc := pc } (x.uarchAt i (hw.timingCell dm)) w ds sc →
+      (TransientB x code hw c i [] [] n { t with pc := pc } (x.uarchAt i (hw.timingCell dm)) w ds sc ∨
+      (hw.stableHw = false ∧ TransientB x code
+        { hw with specBarrier := false, specFollowsCode := false, bufferSampling := true, storeBypass := true }
+        c i [] [] n { t with pc := pc } (x.uarchAt i (hw.timingCell dm)) w ds sc)) →
       Thread x code hw c t evs → Thread x code hw c t ((i, .spec c pc n (hw.timingCell dm) w sc ds) :: evs)
     /-- The context ends; nothing of it follows but the tick and the touch of its stop and answers that still arrive,
     and no crash. -/
@@ -405,14 +466,17 @@ inductive Thread (x : Execution) (code : Code) (hw : Hw) (c : Ctx) : TCtl → Li
   /-- An answer arrives. -/
   | answer {t : TCtl} {i : Nat} {m : Message} {evs : List (Nat × Ev)} :
       Thread x code hw c t evs → Thread x code hw c t ((i, .recv c m) :: evs)
-  /-- A crash: the context starts again from its entry. -/
+    /-- A crash: the context starts again from its entry. -/
   | crash {t : TCtl} {i : Nat} {evs : List (Nat × Ev)} :
       Thread x code hw c (TCtl.init code c) evs → Thread x code hw c t ((i, .crash) :: evs)
+    /-- A partial reset of this context (a device): it starts again from its entry, the rest runs on. -/
+  | resetDev {t : TCtl} {i : Nat} {evs : List (Nat × Ev)} :
+      Thread x code hw c (TCtl.init code c) evs → Thread x code hw c t ((i, .resetDev c) :: evs)
     /-- On hardware whose registers may fail, a register changes by itself between two instructions, as an event that
     names the address the context is at: its number
       and its handle. -/
   | glitch {t : TCtl} {i : Nat} {r : Reg} {v : Nat} {h : Handle} {evs : List (Nat × Ev)} :
-      hw.cpuFaults = true → t.owed = none →
+      (hw.cpuFaults = true ∨ hw.stableHw = false) → t.owed = none →
       Thread x code hw c
         { t.put r v (t.lab r) with cap := fun q => if q = r then h else t.cap q } evs →
       Thread x code hw c t ((i, .glitch c t.pc r v h) :: evs)
@@ -439,10 +503,15 @@ domains `dom0`: every context of the program
      cell only when the hardware lets it, the
     runtime holds, and its handoff edges are exactly the canonical ones its events justify (`canonicalHandoff`). -/
 def ExecutionOf (code : Code) (hw : Hw) (outside device : Ctx → Bool) (dom0 : Ctx → Nat) (x : Execution) : Prop :=
-  x.WellFormed ∧ x.domain0 = dom0 ∧ Runtime x ∧ (∀ i l v, x.event i = some (.fault l v) → hw.faults = true) ∧
-  (∀ i, x.event i = some .crash → hw.crashes = true) ∧ (hw.mca = true → x.MultiCopyAtomic outside) ∧
-  (∀ i cell w, x.event i = some (.noise cell w) → hw.outsideTouches cell = true) ∧
-  (∀ i l, x.event i = some (.writeBack l) → hw.crashes = true) ∧
+  x.WellFormed ∧ x.domain0 = dom0 ∧ Runtime x ∧ (∀ i l v, x.event i = some (.fault l v) →
+    hw.faults = true ∨ hw.stableHw = false) ∧
+  (∀ i, x.event i = some .crash → hw.crashes = true ∨ hw.stableHw = false) ∧ (hw.mca = true → x.MultiCopyAtomic outside) ∧
+  (∀ i cell w, x.event i = some (.noise cell w) → hw.outsideTouches cell = true ∨
+    (∃ d, hw.timingCell d = cell ∧ hw.memPartitioned d = false) ∨ hw.stableHw = false) ∧
+  (∀ i c d, x.event i = some (.clockJump c d) →
+    hw.wall (x.timelineBefore i ++ [(c, d)]) < hw.wall (x.timelineBefore i) + d) ∧
+  (∀ i d, x.event i = some (.resetDev d) → device d = true ∧ hw.noPartialReset = false) ∧
+  (∀ i l, x.event i = some (.writeBack l) → hw.crashes = true ∨ hw.stableHw = false) ∧
   (∀ i l, x.event i = some (.drainDev l) → hw.dmaCoherent = false) ∧
   (∀ i h e, x.event i = some (.devWrite h e) → hw.dmaCoherent = false) ∧
   (∀ c, ∃ evs, x.EventsOf c evs ∧
@@ -460,7 +529,8 @@ def ExecutionOf (code : Code) (hw : Hw) (outside device : Ctx → Bool) (dom0 : 
         ((∀ r c' h', r < p.1 → x.event r = some (.revoke c' h') → ¬ (h'.base = h.base ∧ h'.gen = h.gen)) ∨
         (hw.iommuFlushOnRevoke = false ∧ ∃ r c' h', r < p.1 ∧ x.event r = some (.revoke c' h') ∧ h'.base = h.base ∧ h'.gen = h.gen ∧
           ∀ f, r < f → f < p.1 → x.event f ≠ some (.flushDev c h.base h.gen))) ∧
-        ∃ n c' size o lb k pu du ly shp, x.event n = some (.alloc c' h.base size h.gen o lb k pu du ly shp) ∧
+        ∃ n c' size o lb k pu du ly shp, (x.event n = some (.alloc c' h.base size h.gen o lb k pu du ly shp) ∨
+          ∃ content, x.event n = some (.allocFresh c' h.base size h.gen o lb k pu du ly shp content)) ∧
           OnPages hw h.base size e.loc ∧
           ((∀ r c' h', r < p.1 → x.event r = some (.revoke c' h') → ¬ (h'.base = h.base ∧ h'.gen = h.gen)) →
             h.base ≤ e.loc → e.loc < h.base + size → ly (e.loc - h.base) = some (e.ty, e.width)))) ∨
@@ -469,13 +539,20 @@ def ExecutionOf (code : Code) (hw : Hw) (outside device : Ctx → Bool) (dom0 : 
         ((∀ r c' h', r < p.1 → x.event r = some (.revoke c' h') → ¬ (h'.base = h.base ∧ h'.gen = h.gen)) ∨
         (hw.iommuFlushOnRevoke = false ∧ ∃ r c' h', r < p.1 ∧ x.event r = some (.revoke c' h') ∧ h'.base = h.base ∧ h'.gen = h.gen ∧
           ∀ f, r < f → f < p.1 → x.event f ≠ some (.flushDev c h.base h.gen))) ∧
-        ∃ n c' size o lb k pu du ly shp, x.event n = some (.alloc c' h.base size h.gen o lb k pu du ly shp) ∧
+        ∃ n c' size o lb k pu du ly shp, (x.event n = some (.alloc c' h.base size h.gen o lb k pu du ly shp) ∨
+          ∃ content, x.event n = some (.allocFresh c' h.base size h.gen o lb k pu du ly shp content)) ∧
           OnPages hw h.base size e.loc ∧
           ((∀ r c' h', r < p.1 → x.event r = some (.revoke c' h') → ¬ (h'.base = h.base ∧ h'.gen = h.gen)) →
             h.base ≤ e.loc → e.loc < h.base + size → ly (e.loc - h.base) = some (e.ty, e.width)))) ∨
         p.2 = .crash ∨
       (∃ base size gen owner label purpose,
         p.2 = .alloc c base size gen owner label .data purpose 0 (rawLayout size) label ∧
+        (∀ b n, x.durRegion = some (b, n) → base + size ≤ b ∨ b + n ≤ base) ∧
+        0 < size ∧ base % hw.pageWords = 0 ∧ size % hw.pageWords = 0 ∧ base + size ≤ 2 ^ 64 ∧
+        gen = ((x.cellsAt p.1 base).elim 0 fun c => c.2.1 + 1)) ∨
+      (∃ base size gen owner label purpose content,
+        p.2 = .allocFresh c base size gen owner label .data purpose 0 (rawLayout size) label content ∧
+        hw.zeroesFresh = false ∧
         (∀ b n, x.durRegion = some (b, n) → base + size ≤ b ∨ b + n ≤ base) ∧
         0 < size ∧ base % hw.pageWords = 0 ∧ size % hw.pageWords = 0 ∧ base + size ≤ 2 ^ 64 ∧
         gen = ((x.cellsAt p.1 base).elim 0 fun c => c.2.1 + 1)) ∨

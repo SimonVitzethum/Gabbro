@@ -197,6 +197,10 @@ inductive CEv where
     result of an instruction): its number to `v`
       and its handle to `cap`, which may be any handle, since a pointer is a number in a register. -/
   | glitch (c : Ctx) (pc : Nat) (r : Reg) (v : Nat) (cap : Cap)
+    /-- The wall clock jumps by the timeline entry `(c, d)`: the clock thereafter shows what the
+      hardware's wall function gives the extended timeline. Only hardware that deviates from row 28
+      (`monotonicClock`) at the current timeline takes this step. -/
+  | clockJump (c d : Nat)
 
 /-- Apply an optional reference step. -/
 def applyOpt (s : State) : Option Step → State
@@ -207,6 +211,7 @@ def applyOpt (s : State) : Option Step → State
 def afterOutside (code : Code) (r : Step) (ctl : Ctx → Ctl) : Ctx → Ctl :=
   match r with
   | .crash => Ctl.init code
+  | .resetDev d => upd ctl d ((Ctl.init code) d)
   | _ => ctl
 
 /-- One step of the code `code` with declarations `decl` under the hardware choice `hw`: the duration of an instruction
@@ -236,20 +241,29 @@ inductive CStep (code : Code) (decl : Decl) (hw : Hw) : CSys → Option CEv → 
   | spec {u : CSys} {c : Ctx} {pc n w ds : Nat} {sc : List TChoice} :
       ¬ CodeFinal decl u → decl.outside c = false → u.ref.started c = true → u.ref.ended c = false →
       pc = (u.ctl c).pc → n ≤ hw.specWindow →
-      Transient code hw u.ref c u.wallTimeline [] [] n { u.ctl c with pc := pc } (u.uarch (hw.timingCell (u.ref.dom c)))
-        w ds sc →
+      (Transient code hw u.ref c u.wallTimeline [] [] n { u.ctl c with pc := pc } (u.uarch (hw.timingCell (u.ref.dom c)))
+        w ds sc ∨
+      (hw.stableHw = false ∧ Transient code
+        { hw with specBarrier := false, specFollowsCode := false, bufferSampling := true, storeBypass := true }
+        u.ref c u.wallTimeline [] [] n { u.ctl c with pc := pc } (u.uarch (hw.timingCell (u.ref.dom c)))
+        w ds sc)) →
       CStep code decl hw u (some (.spec c pc n (hw.timingCell (u.ref.dom c)) w sc ds)) ⟨(Step.spec c pc n (hw.timingCell
         (u.ref.dom c)) w sc ds).apply u.ref, u.ctl, upd u.uarch (hw.timingCell (u.ref.dom c)) w, u.timeline ++ [(c,
         u.ref.dom c, ds)]⟩
   | noise {u : CSys} {cell w : Nat} :
-      hw.outsideTouches cell = true →
+      (hw.outsideTouches cell = true ∨
+        (∃ d, hw.timingCell d = cell ∧ hw.memPartitioned d = false) ∨ hw.stableHw = false) →
       CStep code decl hw u (some (.noise cell w)) ⟨u.ref, u.ctl, upd u.uarch cell w, u.timeline⟩
   | glitch {u : CSys} {c : Ctx} {r : Reg} {v : Nat} {cap : Cap} :
-      ¬ CodeFinal decl u → hw.cpuFaults = true → decl.outside c = false → u.ref.started c = true →
+      ¬ CodeFinal decl u → (hw.cpuFaults = true ∨ hw.stableHw = false) → decl.outside c = false → u.ref.started c = true →
       u.ref.ended c = false →
       CStep code decl hw u (some (.glitch c (u.ctl c).pc r v cap))
         ⟨u.ref, upd u.ctl c { (u.ctl c).set r v ((u.ctl c).lab r) with cap := upd (u.ctl c).cap r cap },
           u.uarch, u.timeline⟩
+  | clockJump {u : CSys} {c d : Nat} :
+      hw.wall (u.wallTimeline ++ [(c, d)]) < hw.wall u.wallTimeline + d →
+      CStep code decl hw u (some (.clockJump c d))
+        ⟨u.ref, u.ctl, u.uarch, u.timeline ++ [(c, u.ref.dom c, d)]⟩
 
 /-- The reference steps an event emits: an instruction its step, if any, then its tick and then its touch of the timing
 cell; an outside step itself; a transient run
@@ -261,6 +275,7 @@ def CEv.emit : Option CEv → List Step
   | some (.spec c pc n cell w sc ds) => [.spec c pc n cell w sc ds]
   | some (.noise cell w) => [.noise cell w]
   | some (.glitch c pc r v cap) => [.glitch c pc r v cap]
+  | some (.clockJump c d) => [.clockJump c d]
   | none => []
 
 /-- The start of a code run: the empty reference state and every context at its entry. -/

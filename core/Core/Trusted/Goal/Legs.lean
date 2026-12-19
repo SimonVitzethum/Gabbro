@@ -215,9 +215,12 @@ public import Core.Trusted.Axiomatic.FlowB
   verifier learns the attestation key of each start (as a TPM certifies a fresh attestation key under its
   persistent endorsement key, which no program reaches and which certifies only keys) is assumed of the
   platform that declares such a unit. A crash closes every channel to the outside, so a peer begins a new
-  session with the restarted program (the protocol legs walk each start anew). A microcode update a unit installs during
-  a run changes no row: the
-  selected rows hold of the hardware before and after every update. The source that answers a declared random question
+  session with the restarted program (the protocol legs walk each start anew). Frequency and every
+  selected row hold over the whole run only under row 29 (`stableHw`, which every accepted text
+  selects): a microcode or firmware update a unit installs during a run, or a frequency change,
+  is a step of the machines without that row (`Hw.stableHw` on A and B, `SHw.stableHw` on S, bound
+  by `hwOkS`), under which the speculation and fault fields and the duration scale may change
+  mid-run. The source that answers a declared random question
   (an entropy device
   of the catalogue or the host's random service, under the host contract) is fresh only under row 17
   (`Hw.freshRandom` on A and B, `Os.freshRandom` under the selected contract on S, tied by
