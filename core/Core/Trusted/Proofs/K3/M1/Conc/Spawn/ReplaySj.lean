@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.Conc.Spawn.PortableA
+public import Core.Trusted.Proofs.K3.Goal.Ac.BookA
 
 @[expose] public section
 
@@ -211,18 +212,30 @@ theorem replay_sj {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
                 ih hinvv hinv1' (by rw [hpcval0, hpcval1', ← hpcEq])
                   (sj_started1_eq_of_pc_eq hinvv hinv1' (by rw [hpcval0, hpcval1', ← hpcEq]))
                   (by rw [hendedv, hended1''])
-              have hbook0 : CtlBook (s0.ctl 1) :=
-                ⟨fun r => (hu.2.2.2.2.2.2.2.1 1 r).2.1, fun r => (hu.2.2.2.2.2.2.1 1 r).2.2.2.2.2.1,
-                  fun r => (hu.2.2.2.2.2.2.1 1 r).2.2.2.2.2.2.1, fun r => (hu.2.2.2.2.2.2.1 1 r).2.2.1,
-                  by intro e he; rw [(hu.2.2.2.2.2.2.2.1 1 0).2.2.2.2.2.2.2.2] at he; cases he,
-                  fun r _ => (hu.2.2.2.2.2.2.1 1 r).2.2.2.2.1,
-                  by intro m hm; rw [(hu.2.2.2.2.2.2.2.1 1 1).2.2.2.2.1] at hm; cases hm⟩
-              have hbook1' : CtlBook (u'.ctl 1) :=
-                ⟨fun r => (hu'.2.2.2.2.2.2.2.1 1 r).2.1, fun r => (hu'.2.2.2.2.2.2.2.1 1 r).2.2.2.2.2.1,
-                  fun r => (hu'.2.2.2.2.2.2.2.1 1 r).2.2.2.2.2.2.1, fun r => (hu'.2.2.2.2.2.2.2.1 1 r).2.2.1,
-                  by intro e he; rw [(hu'.2.2.2.2.2.2.2.1 1 0).2.2.2.2.2.2.2.2] at he; cases he,
-                  fun r _ => (hu'.2.2.2.2.2.2.2.1 1 r).2.2.2.2.1,
-                  by intro m hm; rw [(hu'.2.2.2.2.2.2.2.1 1 1).2.2.2.2.1] at hm; cases hm⟩
+              have hbook0 : CtlBook (s0.ctl 1) := by
+                refine ⟨fun r => (hu.2.2.2.2.2.2.2.1 1 r).2.1,
+                  fun r => (hu.2.2.2.2.2.2.2.1 1 r).2.2.2.2.2.1,
+                  fun r => (hu.2.2.2.2.2.2.2.1 1 r).2.2.2.2.2.2.1,
+                  fun r => (hu.2.2.2.2.2.2.2.1 1 r).2.2.1, ?_,
+                  fun r _ => (hu.2.2.2.2.2.2.2.1 1 r).2.2.2.2.1, ?_⟩
+                · intro e he
+                  rw [(hu.2.2.2.2.2.2.2.1 1 0).2.2.2.2.2.2.2.2] at he
+                  cases he
+                · intro m hm
+                  rw [(hu.2.2.2.2.2.2.2.1 1 1).2.2.2.2.1] at hm
+                  cases hm
+              have hbook1' : CtlBook (u'.ctl 1) := by
+                refine ⟨fun r => (hu'.2.2.2.2.2.2.2.1 1 r).2.1,
+                  fun r => (hu'.2.2.2.2.2.2.2.1 1 r).2.2.2.2.2.1,
+                  fun r => (hu'.2.2.2.2.2.2.2.1 1 r).2.2.2.2.2.2.1,
+                  fun r => (hu'.2.2.2.2.2.2.2.1 1 r).2.2.1, ?_,
+                  fun r _ => (hu'.2.2.2.2.2.2.2.1 1 r).2.2.2.2.1, ?_⟩
+                · intro e he
+                  rw [(hu'.2.2.2.2.2.2.2.1 1 0).2.2.2.2.2.2.2.2] at he
+                  cases he
+                · intro m hm
+                  rw [(hu'.2.2.2.2.2.2.2.1 1 1).2.2.2.2.1] at hm
+                  cases hm
               have hshp0 : shp = 0 := by
                 have h2 := hstep
                 cases h2 with
