@@ -311,7 +311,14 @@ theorem threadNoise {hw : Hw} (hdur : ∀ ins w v, hw.dur ins w v = 1)
               (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next)
             (.const 0 0))) from by
       simp only [touchEvN, tcell 0, htouch]]
-    exact @Thread.touch xNoise (M0.code p0) hw 0 _ ⟨.const 0 0,
+    exact @Thread.touch xNoise (M0.code p0) hw 0
+        { ((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+            (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next) with
+          owed := some ⟨.const 0 0, (TCtl.init (M0.code p0) 0).view (.const 0 0),
+            (TCtl.init (M0.code p0) 0).touchOf
+              ((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+                (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next)
+              (.const 0 0), hw.timingCell 0, 0, true⟩ } ⟨.const 0 0,
           (TCtl.init (M0.code p0) 0).view (.const 0 0),
           (TCtl.init (M0.code p0) 0).touchOf
             ((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
@@ -449,7 +456,14 @@ theorem threadPlain {hw : Hw} (hdur : ∀ ins w v, hw.dur ins w v = 1)
               (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next)
             (.const 0 0))) from by
       simp only [touchEvN, tcell 0, htouch]]
-    exact @Thread.touch xPlain (M0.code p0) hw 0 _ ⟨.const 0 0,
+    exact @Thread.touch xPlain (M0.code p0) hw 0
+        { ((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+            (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next) with
+          owed := some ⟨.const 0 0, (TCtl.init (M0.code p0) 0).view (.const 0 0),
+            (TCtl.init (M0.code p0) 0).touchOf
+              ((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
+                (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next)
+              (.const 0 0), hw.timingCell 0, 0, true⟩ } ⟨.const 0 0,
           (TCtl.init (M0.code p0) 0).view (.const 0 0),
           (TCtl.init (M0.code p0) 0).touchOf
             ((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
