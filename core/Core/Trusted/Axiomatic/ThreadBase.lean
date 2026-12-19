@@ -248,7 +248,7 @@ theorem lastCreationAt_stable {evs : List Ev} {b a c size : Nat} :
         | allocFresh c' b' sz' g' o' l' k' p' d' y' q' content =>
           by_cases hb : b' = b
           · subst hb
-            exact absurd hev (hno u hau' (by omega) c' sz' g' o' l' k' p' d' y' q').2 content
+            exact absurd hev ((hno u hau' (by omega) c' sz' g' o' l' k' p' d' y' q').2 content)
           · simp only [hb, ↓reduceIte]
             exact h1
         | _ => exact h1
@@ -270,6 +270,7 @@ theorem lastCreationAt_spec {evs : List Ev} {b u c size : Nat}
     · simp only [lastCreationAt] at h
       cases hev : evs[u]? with
       | none =>
+        simp only [hev] at h
         obtain ⟨a, ha, hcrea, hno⟩ := ih h
         exact ⟨a, by omega, hcrea, fun i h1 h2 => hno i h1 (by omega)⟩
       | some e =>
@@ -281,7 +282,7 @@ theorem lastCreationAt_spec {evs : List Ev} {b u c size : Nat}
             obtain ⟨rfl, rfl⟩ := h
             refine ⟨u, by omega, ?_, fun i h1 h2 => by omega⟩
             simp only [lastCreationAt, hev, hb, ↓reduceIte]
-          · simp only [hb, ↓reduceIte] at h
+          · simp only [hev, hb, ↓reduceIte] at h
             obtain ⟨a, ha, hcrea, hno⟩ := ih h
             refine ⟨a, by omega, hcrea, fun i h1 h2 c'' sz'' g'' o'' l'' k'' p'' d'' y'' q'' => ?_⟩
             by_cases hiu : i = u
@@ -299,7 +300,7 @@ theorem lastCreationAt_spec {evs : List Ev} {b u c size : Nat}
             obtain ⟨rfl, rfl⟩ := h
             refine ⟨u, by omega, ?_, fun i h1 h2 => by omega⟩
             simp only [lastCreationAt, hev, hb, ↓reduceIte]
-          · simp only [hb, ↓reduceIte] at h
+          · simp only [hev, hb, ↓reduceIte] at h
             obtain ⟨a, ha, hcrea, hno⟩ := ih h
             refine ⟨a, by omega, hcrea, fun i h1 h2 c'' sz'' g'' o'' l'' k'' p'' d'' y'' q'' => ?_⟩
             by_cases hiu : i = u
@@ -311,6 +312,7 @@ theorem lastCreationAt_spec {evs : List Ev} {b u c size : Nat}
                 cases heq
             · exact hno i h1 (by omega) c'' sz'' g'' o'' l'' k'' p'' d'' y'' q''
         | _ =>
+          simp only [hev] at h
           obtain ⟨a, ha, hcrea, hno⟩ := ih h
           exact ⟨a, by omega, hcrea, fun i h1 h2 => hno i h1 (by omega)⟩
 
