@@ -85,7 +85,7 @@ theorem f1_forms_no_join {lbl ch : Nat} {qlab : Nat → Nat} {evs : List Ev}
 /-- No forced exit stands in a list of built events. -/
 theorem f1_forms_no_preempt {lbl ch : Nat} {qlab : Nat → Nat} {evs : List Ev}
     {dom : Ctx → Nat} {dur : Option (Nat × Nat)}
-    (hforms : ∀ e ∈ evs shp, f1YEvForm lbl ch qlab e) {i c c' : Nat} {hs : List Handle}
+    (hforms : ∀ e ∈ evs, f1YEvForm lbl ch qlab e) {i c c' shp : Nat} {hs : List Handle}
     (hi : (Execution.ofList evs dom dur).event i = some (.preempt c c' hs shp)) : False := by
   have hi' : evs[i]? = some (.preempt c c' hs shp) := hi
   have hc := hforms _ (List.mem_of_getElem? hi')
@@ -214,9 +214,9 @@ theorem f1_ofList_wellFormed_forms {lbl ch : Nat} {qlab : Nat → Nat} {evs : Li
       exact h.1
     | sw h =>
       rcases h with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, -, -, -, -, -, -, hij⟩ |
-        h | ⟨c, c', d, e, hij, -, -⟩ | ⟨c, c', -, -, hij⟩ | ⟨hij, -⟩ |
-        ⟨_, _, _, _, _, _, _, _, _, _, hij, _⟩ | ⟨_, _, _, _, _, _, _, _, hij, _⟩ |
-        ⟨_, _, _, _, _, _, _, _, _, _, _, hij, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, hij, _⟩
+        h | ⟨c, c', d, e, hij, -, -⟩ | ⟨c, c', -, -, -, hij⟩ | ⟨hij, -⟩ |
+        ⟨_, _, _, _, _, _, _, _, _, _, _, hij, _⟩ | ⟨_, _, _, _, _, _, _, _, _, hij, _⟩ |
+        ⟨_, _, _, _, _, _, _, _, _, _, _, _, hij, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, hij, _⟩
       · exact hij
       · exact h.1
       · exact hij
