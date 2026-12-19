@@ -230,7 +230,7 @@ theorem erasesOrdered_drain_refutable :
     exact absurd hk2 (by omega)
   have h2 := h 2 3 0 1 ⟨0, 0, true⟩ _ 0 ⟨0, 0, true⟩ rfl rfl
     ⟨rfl, rfl, rfl, by omega, hlatest, hnodrain, hnocrash⟩
-    ⟨0, 1, 0, 0, .data, 0, ⟨0, 0, fun _ => some (0, 1), 0, rfl⟩, by decide, by decide⟩
+    ⟨0, 1, 0, 0, .data, 0, ⟨0, 0, fun _ => some (0, 1), 0, rfl⟩, by show (0 : Nat) ≤ 0; omega, by show (0 : Nat) < 0 + 1; omega⟩
   rcases h2 with h2 | h2
   · obtain ⟨h1, -⟩ := dmaDrainEraseEx_hb h2
     cases h1
@@ -253,7 +253,7 @@ theorem spatialAccess_devWrite_pos_erfuellbar :
   · injection he with hh hee
     subst hh
     subst hee
-    exact ⟨fun _ => rfl, by decide, 0, 1, 0, 0, .data, 0,
+    exact ⟨fun _ => rfl, by show (0 : Nat) < 2 ^ 64; exact Nat.two_pow_pos 64, 0, 1, 0, 0, .data, 0,
       ⟨0, 0, fun _ => some (0, 1), 0, rfl⟩, by decide, by decide, by omega,
       by show (1 : Nat) ≤ 2 ^ 64; exact Nat.one_le_pow 64 2 (by decide),
       by intro _ hcon; cases hcon⟩
