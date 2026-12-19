@@ -50,25 +50,23 @@ theorem takeWhile_snoc_reset {evs : List Ev} {e : Ev} {d u : Nat}
     (evs ++ [e]).takeWhile (fun e => match e with | Ev.resetDev d' => d != d' | _ => true) =
       evs.takeWhile (fun e => match e with | Ev.resetDev d' => d != d' | _ => true) := by
   induction evs generalizing u with
-  | nil => simp at hu
+  | nil =>
+    simp only [List.getElem?_nil] at hu
+    cases hu
   | cons x xs ih =>
     cases u with
     | zero =>
-      simp only [List.getElem?_cons_zero] at hu
+      simp only [List.getElem?_cons_zero, Option.some.injEq] at hu
       subst hu
-      simp only [List.cons_append, List.takeWhile_cons, List.getElem?_cons_zero]
+      simp only [List.cons_append, List.takeWhile_cons, bne, beq_self_eq_true, ↓reduceIte]
     | succ u =>
+      simp only [List.getElem?_cons_succ] at hu
+      rw [List.cons_append, List.takeWhile_cons, List.takeWhile_cons]
       by_cases hx : (match x with | Ev.resetDev d' => d != d' | _ => true) = true
-      · rw [List.cons_append, List.takeWhile_cons]
-        simp only [hx, if_true]
-        rw [List.takeWhile_cons]
-        simp only [hx, if_true]
+      · simp only [hx, ↓reduceIte]
         congr 1
         exact ih hu
-      · rw [List.cons_append, List.takeWhile_cons]
-        simp only [hx, if_false]
-        rw [List.takeWhile_cons]
-        simp only [hx, if_false]
+      · simp only [hx, ↓reduceIte]
 
 theorem zeroesIn_snoc {evs : List Ev} {e : Ev} (hcov : CovInv evs) {u : Nat} (hu : u < evs.length) (l : Loc) :
     zeroesIn (evs ++ [e]) l (evs ++ [e])[u]? = zeroesIn evs l evs[u]? := by
