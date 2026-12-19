@@ -149,14 +149,14 @@ theorem p0_code_instr : ∀ pc, (M0.code p0).instr pc =
     have h := M1.elaborateText_printTextOf_instr (ds := p0D) (ss := p0Stmts)
       p0Stmts_textOk p0_ne (i := 0) (s := p0Send)
       (by simp only [p0Stmts, List.getElem?_cons_zero])
-    simpa only [Nat.add_zero, elaborateStmt_p0Send] using h
+    simpa only [Nat.add_zero, p0, elaborateStmt_p0Send] using h
   by_cases h1 : pc = p0D.length + 1
   · subst h1
     simp only [h0, ↓reduceIte]
     have h := M1.elaborateText_printTextOf_instr (ds := p0D) (ss := p0Stmts)
       p0Stmts_textOk p0_ne (i := 1) (s := .jump p0D.length)
       (by simp only [p0Stmts, List.getElem?_cons_succ, List.getElem?_cons_zero])
-    simpa only [Nat.add_zero] using h
+    simpa only [Nat.add_zero, p0] using h
   · simp only [h0, h1, ↓reduceIte, elaborateText, p0_placed]
     have hnone : ((List.range (p0D.length + p0Stmts.length)).map
         (fun j => if j < p0D.length then ((none, none) : Option Instr × Option Nat)
@@ -227,17 +227,17 @@ theorem p0_blind_false :
   rfl
 
 /-- The rows `M0` selects for `p0`: exactly the rows its text selects. -/
-theorem p0_rowsOf : M0.rowsOf p0 = [7, 3, 18, 24, 25, 26, 27] := by
+theorem p0_rowsOf : M0.rowsOf p0 = [7, 3, 18, 19, 24, 25, 26, 27] := by
   simp only [CodeModel.rowsOf, p0_selections.1]
 
 /-- The rows of `p0` on S: exactly its rows of A. -/
-theorem p0_rowsOfS : M0.rowsOfS p0 = [7, 3, 18, 24, 25, 26, 27] := by
+theorem p0_rowsOfS : M0.rowsOfS p0 = [7, 3, 18, 19, 24, 25, 26, 27] := by
   simp only [CodeModel.rowsOfS, p0_rowsOf]
 
 /-- The entry bound of `p0`: no declared entries, every context starts at `0`, below the
     device base and at an instruction. -/
 theorem p0_entryBound : M0.EntryBound p0 := by
-  have hlen : p0D.length = 7 := rfl
+  have hlen : p0D.length = 8 := rfl
   have hbase : deviceBaseOfText p0 = 2 ^ 40 := p0_selections.2.2.2.2.1
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro c l hl
@@ -275,7 +275,7 @@ theorem p0_bounded_closed : Code.Bounded (M0.code p0) ∧ Code.Closed (M0.elabor
     (∀ pc i, pc + 1 = deviceBaseOfText p0 → (M0.code p0).instr pc = some i →
       (∃ t, i = .jump t) ∨ i = .stop) := by
   have hbase : deviceBaseOfText p0 = 2 ^ 40 := p0_selections.2.2.2.2.1
-  have hlen : p0D.length = 7 := rfl
+  have hlen : p0D.length = 8 := rfl
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro pc i hi
     obtain (⟨-, rfl⟩ | ⟨-, rfl⟩) := p0_code_instr_cases pc i hi

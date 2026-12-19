@@ -271,7 +271,7 @@ theorem counts_agree {dom : Ctx → Domain} {run : Run} (c : Ctx) (q : Nat) :
           have hstepA' : (((State.empty dom dR).after (run.take (j + 1))).askedBy).count (c, q) =
               (((State.empty dom dR).after (run.take j)).askedBy).count (c, q) +
                 (if c' == c && q' == q then 1 else 0) := by
-            rw [after_succ _ run hj', askedBy_count_apply (by intro h; cases h) (fun snap heq => absurd (hst.symm.trans heq) (by simp only [reduceCtorEq, not_false_eq_true])) c q, hst]
+            rw [after_succ _ run hj', askedBy_count_apply (fun h => absurd (hst.symm.trans h) (by simp only [reduceCtorEq, not_false_eq_true])) (fun snap heq => absurd (hst.symm.trans heq) (by simp only [reduceCtorEq, not_false_eq_true])) c q, hst]
             rfl
           rw [hstepA, ihA, hstepA']
         · have hstepR : (readX dom dR run).recvCount (j + 1) c q =
@@ -299,7 +299,7 @@ theorem counts_agree {dom : Ctx → Domain} {run : Run} (c : Ctx) (q : Nat) :
                 (fun p => p.1 == c && p.2.qid == q) =
               (((State.empty dom dR).after (run.take j)).received).countP
                 (fun p => p.1 == c && p.2.qid == q) := by
-            rw [after_succ _ run hj', received_countP_apply (by intro h; cases h) (fun snap heq => absurd (hst.symm.trans heq) (by simp only [reduceCtorEq, not_false_eq_true])) c q, hst]
+            rw [after_succ _ run hj', received_countP_apply (fun h => absurd (hst.symm.trans h) (by simp only [reduceCtorEq, not_false_eq_true])) (fun snap heq => absurd (hst.symm.trans heq) (by simp only [reduceCtorEq, not_false_eq_true])) c q, hst]
             simp only [recvPred, Bool.false_eq_true, if_false, Nat.add_zero]
           rw [hstepR, ihR, hstepR']
       | recv c' m =>
@@ -334,7 +334,7 @@ theorem counts_agree {dom : Ctx → Domain} {run : Run} (c : Ctx) (q : Nat) :
               | _ => rfl
           have hstepA' : (((State.empty dom dR).after (run.take (j + 1))).askedBy).count (c, q) =
               (((State.empty dom dR).after (run.take j)).askedBy).count (c, q) := by
-            rw [after_succ _ run hj', askedBy_count_apply (by intro h; cases h) (fun snap heq => absurd (hst.symm.trans heq) (by simp only [reduceCtorEq, not_false_eq_true])) c q, hst]
+            rw [after_succ _ run hj', askedBy_count_apply (fun h => absurd (hst.symm.trans h) (by simp only [reduceCtorEq, not_false_eq_true])) (fun snap heq => absurd (hst.symm.trans heq) (by simp only [reduceCtorEq, not_false_eq_true])) c q, hst]
             simp only [askPred, Bool.false_eq_true, if_false, Nat.add_zero]
           rw [hstepA, ihA, hstepA']
         · have hstepR : (readX dom dR run).recvCount (j + 1) c q =
@@ -363,7 +363,7 @@ theorem counts_agree {dom : Ctx → Domain} {run : Run} (c : Ctx) (q : Nat) :
               (((State.empty dom dR).after (run.take j)).received).countP
                 (fun p => p.1 == c && p.2.qid == q) +
                 (if c' == c && m.qid == q then 1 else 0) := by
-            rw [after_succ _ run hj', received_countP_apply (by intro h; cases h) (fun snap heq => absurd (hst.symm.trans heq) (by simp only [reduceCtorEq, not_false_eq_true])) c q, hst]
+            rw [after_succ _ run hj', received_countP_apply (fun h => absurd (hst.symm.trans h) (by simp only [reduceCtorEq, not_false_eq_true])) (fun snap heq => absurd (hst.symm.trans heq) (by simp only [reduceCtorEq, not_false_eq_true])) c q, hst]
             rfl
           rw [hstepR, ihR, hstepR']
       | _ =>
