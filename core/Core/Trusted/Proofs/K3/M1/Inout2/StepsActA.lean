@@ -138,8 +138,8 @@ theorem cstep_inout_act {M : CodeModel} {txt : String} {base : Nat}
       change (base + 2) ≤ ((u.ctl 0).atJoin (M.code txt)).pc + 1 at hle
       exact absurd hle (by omega)
     · exact htakenLe
-    · show ∀ m, ((u.ctl 0).atJoin (M.code txt)).msg 1 = some m → (0, m) ∈ u.ref.received
-      intro m hm
+    · intro m hm
+      simp only [upd, ↓reduceIte, applyOpt, Step.apply] at hm ⊢
       exact hmsgMem m (by rw [← hmsgA 1]; exact hm)
     · intro hbad
       change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 4 ∨
@@ -493,8 +493,8 @@ theorem cstep_inout_act {M : CodeModel} {txt : String} {base : Nat}
       Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, cell, w, ?_, hpc⟩)))),
       allowed_emit_inout (base := base) (u := u) ?_⟩
     · exact inoutRefInv_tick href _ _ false
-    · refine Or.inr (Or.inl ?_)
-      rfl
+    · refine Or.inr (Or.inr (Or.inl ?_))
+      simp only [upd, ↓reduceIte]
     · intro c hcne
       simp only [upd, hcne, ↓reduceIte]
       exact hpcOther c hcne
