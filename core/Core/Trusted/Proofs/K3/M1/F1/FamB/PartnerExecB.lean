@@ -188,23 +188,24 @@ theorem executionOf_recvMap {M : CodeModel} {p : String} {head lbl ch : Nat} {ql
         (∃ m, pp.2 = .recv c m) ∨ pp.2 = .crash ∨ (∃ cell w, pp.2 = .touch c cell w) ∨
         (∃ pc n cell w sc ds, pp.2 = .spec c pc n cell w sc ds) ∨ ∃ pc r v h, pp.2 = .glitch c pc r v h) ∧
     ((M.decl p).outside c = true → ∀ pp ∈ evs, (∃ m, pp.2 = .recv c m) ∨ (∃ hh e, pp.2 = .access hh e none 0 ∧
-      (e.kind = .write ∨ e.kind = .read) ∧ e.order = .rlx ∧ e.label = 0 ∧ (h.confined c = true → (recvMap φ x).Holds c hh pp.1 ∧ (e.kind = .write → hh.write = true) ∧
-        ((∀ r c' h', r < pp.1 → (recvMap φ x).event r = some (.revoke c' h') → ¬ (h'.base = hh.base ∧ h'.gen = hh.gen)) ∨
+      (e.kind = .write ∨ e.kind = .read) ∧ e.order = .rlx ∧ e.label = 0 ∧
+      (e.kind = .write → h.dmaCoherent = true) ∧ (h.confined c = true → (recvMap φ x).Holds c hh pp.1 ∧ (e.kind = .write → hh.write = true) ∧
+        ((∀ r c' h', r < pp.1 → (recvMap φ x).event r = some (.revoke c' h') → ¬ (h'.base = hh.base ∧ h'.gen = hh.gen)) ∨ (recvMap φ x).StaleBefore h c hh pp.1 ∨
         (h.iommuFlushOnRevoke = false ∧ ∃ r c' h', r < pp.1 ∧ (recvMap φ x).event r = some (.revoke c' h') ∧ h'.base = hh.base ∧ h'.gen = hh.gen ∧
           ∀ f, r < f → f < pp.1 → (recvMap φ x).event f ≠ some (.flushDev c hh.base hh.gen))) ∧
         ∃ n c' size o lb k pu du ly shp, (recvMap φ x).event n = some (.alloc c' hh.base size hh.gen o lb k pu du ly shp) ∧
           OnPages h hh.base size e.loc ∧
-          ((∀ r c' h', r < pp.1 → (recvMap φ x).event r = some (.revoke c' h') → ¬ (h'.base = hh.base ∧ h'.gen = hh.gen)) →
-            hh.base ≤ e.loc → e.loc < hh.base + size → ly (e.loc - hh.base) = some (e.ty, e.width)))) ∨
+          (¬ (recvMap φ x).EndedBefore hh.base hh.gen pp.1 →
+            hh.base ≤ e.loc → e.loc < hh.base + size → ly (e.loc - hh.base) = none ∨ ly (e.loc - hh.base) = some (e.ty, e.width)))) ∨
       (∃ hh e, pp.2 = .devWrite hh e ∧ e.kind = .write ∧ h.dmaCoherent = false ∧ e.order = .rlx ∧ e.label = 0 ∧
         (h.confined c = true → (recvMap φ x).Holds c hh pp.1 ∧ hh.write = true ∧
-        ((∀ r c' h', r < pp.1 → (recvMap φ x).event r = some (.revoke c' h') → ¬ (h'.base = hh.base ∧ h'.gen = hh.gen)) ∨
+        ((∀ r c' h', r < pp.1 → (recvMap φ x).event r = some (.revoke c' h') → ¬ (h'.base = hh.base ∧ h'.gen = hh.gen)) ∨ (recvMap φ x).StaleBefore h c hh pp.1 ∨
         (h.iommuFlushOnRevoke = false ∧ ∃ r c' h', r < pp.1 ∧ (recvMap φ x).event r = some (.revoke c' h') ∧ h'.base = hh.base ∧ h'.gen = hh.gen ∧
           ∀ f, r < f → f < pp.1 → (recvMap φ x).event f ≠ some (.flushDev c hh.base hh.gen))) ∧
         ∃ n c' size o lb k pu du ly shp, (recvMap φ x).event n = some (.alloc c' hh.base size hh.gen o lb k pu du ly shp) ∧
           OnPages h hh.base size e.loc ∧
-          ((∀ r c' h', r < pp.1 → (recvMap φ x).event r = some (.revoke c' h') → ¬ (h'.base = hh.base ∧ h'.gen = hh.gen)) →
-            hh.base ≤ e.loc → e.loc < hh.base + size → ly (e.loc - hh.base) = some (e.ty, e.width)))) ∨
+          (¬ (recvMap φ x).EndedBefore hh.base hh.gen pp.1 →
+            hh.base ≤ e.loc → e.loc < hh.base + size → ly (e.loc - hh.base) = none ∨ ly (e.loc - hh.base) = some (e.ty, e.width)))) ∨
         pp.2 = .crash ∨
       (∃ base size gen owner label purpose,
         pp.2 = .alloc c base size gen owner label .data purpose 0 (rawLayout size) label ∧

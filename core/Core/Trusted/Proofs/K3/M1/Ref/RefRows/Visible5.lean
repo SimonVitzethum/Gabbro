@@ -64,9 +64,9 @@ theorem v19_decl_decls : DeclsWellFormed v19 := by
         | exact Iff.rfl
         | (simp only [domain_eq_nat]; omega)
         | (refine ⟨?_, ?_⟩ <;> (repeat intro) <;> omega)
-        | (simp only [DeclLine.os.injEq] at *; omega)
+        | (simp_all only [DeclLine.os.injEq]; omega)
         | (exfalso
-           simp_all only [hof, v19D, List.mem_cons, List.mem_singleton,
+           simp_all only [v19D, List.mem_cons, List.mem_singleton,
              List.not_mem_nil, or_false, false_or, exists_false, and_true, true_and,
              and_false, false_and, reduceCtorEq, eq_self_iff_true,
              DeclLine.row.injEq, DeclLine.outside.injEq, DeclLine.session.injEq, DeclLine.os.injEq,
