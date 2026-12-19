@@ -131,7 +131,7 @@ theorem cellsAt_some_creation {evs : List Ev} {domB : Ctx → Nat} :
                 refine ⟨st', ?_⟩
                 simp only [Execution.cellsStep, hev, if_pos hb1, hcτ, Option.map_some, Option.some.injEq, Prod.mk.injEq] at h
                 obtain ⟨rfl, rfl, -⟩ := h
-                rw [hcτ]
+                first | exact hcτ | rfl
             · refine ⟨st, ?_⟩
               simpa [Execution.cellsStep, hev, hb1] using h
           | quarantine c₁ hh =>
@@ -144,7 +144,7 @@ theorem cellsAt_some_creation {evs : List Ev} {domB : Ctx → Nat} :
                 refine ⟨st', ?_⟩
                 simp only [Execution.cellsStep, hev, if_pos hb1, hcτ, Option.map_some, Option.some.injEq, Prod.mk.injEq] at h
                 obtain ⟨rfl, rfl, -⟩ := h
-                rw [hcτ]
+                first | exact hcτ | rfl
             · refine ⟨st, ?_⟩
               simpa [Execution.cellsStep, hev, hb1] using h
           | revoke c₁ hh =>
@@ -157,7 +157,7 @@ theorem cellsAt_some_creation {evs : List Ev} {domB : Ctx → Nat} :
                 refine ⟨st', ?_⟩
                 simp only [Execution.cellsStep, hev, if_pos hb1, hcτ, Option.map_some, Option.some.injEq, Prod.mk.injEq] at h
                 obtain ⟨rfl, rfl, -⟩ := h
-                rw [hcτ]
+                first | exact hcτ | rfl
             · refine ⟨st, ?_⟩
               simpa [Execution.cellsStep, hev, hb1] using h
           | crash =>
@@ -169,7 +169,7 @@ theorem cellsAt_some_creation {evs : List Ev} {domB : Ctx → Nat} :
               refine ⟨st', ?_⟩
               simp only [Execution.cellsStep, hev, hcτ, Option.map_some, Option.some.injEq, Prod.mk.injEq] at h
               obtain ⟨rfl, rfl, -⟩ := h
-              rw [hcτ]
+              first | exact hcτ | rfl
           | _ =>
             refine ⟨st, ?_⟩
             simpa [Execution.cellsStep, hev] using h
@@ -202,13 +202,20 @@ theorem not_keeps_premise {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx 
       simpa using h.symm
     have hgen : (((s.cells base).elim 0 (fun cell => cell.gen + 1)) - 1) = 0 := by rw [hc]; rfl
     rcases Nat.lt_or_ge a' τ with hlt | hge
-    · have hfind : ((List.range τ).reverse.find? (fun a => allocAt base pre[a]?)) = none := by
-        cases hf : (List.range τ).reverse.find? (fun a => allocAt base pre[a]?) with
-        | none => rfl
-        | some a0 =>
-          unfold lastKeyAt at hlk
-          rw [hf] at hlk
-          cases hlk
+      have hfind : ((List.range τ).reverse.find? (fun a => allocAt base pre[a]?)) = none := by
+        by_contra hne
+        obtain ⟨a0, hf⟩ := Option.ne_none_iff_exists.mp hne
+        have hmem := List.mem_of_find?_eq_some hf
+        have ha0τ : a0 < τ := by
+          rwa [List.mem_reverse, List.mem_range] at hmem
+        have hpa : allocAt base pre[a0]? = true := (List.find?_eq_some_iff.mp hf).2.1
+        unfold lastKeyAt at hlk
+        rw [hf] at hlk
+        simp only [Option.bind_some] at hlk
+        cases hev : pre[a0]? with
+        | none => simp [allocAt, hev] at hpa
+        | some e =>
+          cases e <;> simp [allocAt, allocKey, hev] at hpa hlk
       rw [List.find?_eq_none] at hfind
       have hcontra := hfind a' (by simp [List.mem_reverse, List.mem_range, hlt])
       rcases hcr with ⟨c₂, du₂, ly₂, shp₂, hev⟩ | ⟨c₂, du₂, ly₂, shp₂, cv₂, hev⟩ <;>
@@ -226,41 +233,27 @@ theorem not_keeps_premise {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx 
         exact E.fresh a' τ c₂ c₁ base size size 0 o' o₁ l' l₁ k' k₁ p' p₁ du₂ du₁ ly₂ ly₁ shp₂ shp₁ (fun _ => 0) cv₁
           hne (Or.inl hev) (Or.inr hevτ)
       · rw [hgen0] at hev
-        exact E.fresh a' τ c₂ c₁ base size size 0 o' o₁ l' l' k' k₁ p' p₁ du₂ du₁ ly₂ ly₁ shp₂ shp₁ cv₂ cv₁
+        exact E.fresh a' τ c₂ c₁ base size size 0 o' o₁ l' l₁ k' k₁ p' p₁ du₂ du₁ ly₂ ly₁ shp₂ shp₁ cv₂ cv₁
           hne (Or.inr hev) (Or.inr hevτ)
   | some cell =>
     have hlk : lastKeyAt pre base τ = some (cell.label, cell.owner, toCellKind cell.kind cell.exec) := by
       have h := E.vis.labels base
       rw [hc, E.hlen] at h
       simpa [cellKey] using h.symm
-    obtain ⟨a0, ha0, hkey0⟩ : ∃ a0, a0 < τ ∧ allocKey pre[a0]? =
-        some (cell.label, cell.owner, toCellKind cell.kind cell.exec) := by
-      unfold lastKeyAt at hlk
-      obtain ⟨a0, ha0find, ha0key⟩ := Option.bind_eq_some.mp hlk
-      obtain ⟨ha0mem, -, -⟩ := List.find?_eq_some_iff.mp ha0find
-      refine ⟨a0, ?_, ha0key⟩
-      simp [List.mem_reverse, List.mem_range] at ha0mem
-      exact ha0mem
     have hcells : (Execution.ofList evs domB dR).cellsAt τ base = some (cell.size, cell.gen, cell.state) := by
       rw [E.cells base, hc]
       rfl
     obtain ⟨a0, c₁, o₁, l₁, k₁, p₁, du₁, ly₁, shp₁, ha0, hlk0, hev0⟩ :=
       cellsAt_some_creation τ base cell.size cell.gen cell.state hcells
     have hlkEq : lastKeyAt evs base τ = lastKeyAt pre base τ := by
-      unfold lastKeyAt
-      have hfind : (List.range τ).reverse.find? (fun a => allocAt base evs[a]?) =
-          (List.range τ).reverse.find? (fun a => allocAt base pre[a]?) := by
-        apply List.find?_congr
-        intro a ha
-        rw [List.mem_reverse, List.mem_range] at ha
-        rw [← E.hpre a ha]
-      rw [hfind]
-      cases hf : (List.range τ).reverse.find? (fun a => allocAt base pre[a]?) with
+      show (lastWhere τ (fun a => allocAt base evs[a]?)).bind (fun a => allocKey evs[a]?) =
+        (lastWhere τ (fun a => allocAt base pre[a]?)).bind (fun a => allocKey pre[a]?)
+      rw [lastWhere_congr (fun a ha => by rw [← E.hpre a ha])]
+      cases hw : lastWhere τ (fun a => allocAt base pre[a]?) with
       | none => rfl
       | some a1 =>
-        have ha1 : a1 < τ := by
-          have hmem := List.mem_of_find?_eq_some hf
-          rwa [List.mem_reverse, List.mem_range] at hmem
+        have ha1 : a1 < τ := (lastWhere_some hw).1
+        show allocKey evs[a1]? = allocKey pre[a1]?
         rw [← E.hpre a1 ha1]
     have htriple : (l₁, o₁, k₁) = (cell.label, cell.owner, toCellKind cell.kind cell.exec) := by
       have h1 : lastKeyAt evs base τ = some (l₁, o₁, k₁) := hlk0
@@ -287,18 +280,15 @@ theorem not_keeps_premise {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx 
     subst haa
     have hcell : cell.label = l' ∧ cell.owner = o' ∧ toCellKind cell.kind cell.exec = k' := by
       have hcomp : l₁ = l' ∧ o₁ = o' ∧ k₁ = k' := by
-        rcases hcr with ⟨c₂, du₂, ly₂, shp₂, hev⟩ | ⟨c₂, du₂, ly₂, shp₂, cv₂, hev⟩ <;>
-          rcases hev0 with hev0 | ⟨cv0, hev0⟩ <;>
-          rw [hev] at hev0 <;>
-          simp only [Ev.alloc.injEq, Ev.allocFresh.injEq, reduceCtorEq, and_false, false_and] at hev0
-        · obtain ⟨-, -, -, -, ho1, hl1, hk1, -⟩ := hev0
-          exact ⟨hl1.symm, ho1.symm, hk1.symm⟩
-        · obtain ⟨-, -, -, -, ho1, hl1, hk1, -⟩ := hev0
-          exact ⟨hl1.symm, ho1.symm, hk1.symm⟩
-        · obtain ⟨-, -, -, -, ho1, hl1, hk1, -⟩ := hev0
-          exact ⟨hl1.symm, ho1.symm, hk1.symm⟩
-        · obtain ⟨-, -, -, -, ho1, hl1, hk1, -⟩ := hev0
-          exact ⟨hl1.symm, ho1.symm, hk1.symm⟩
+        have hkey : allocKey evs[a']? = some (l', o', k') := by
+          show allocKey ((Execution.ofList evs domB dR).event a') = _
+          rcases hcr with ⟨c₂, du₂, ly₂, shp₂, hev⟩ | ⟨c₂, du₂, ly₂, shp₂, cv₂, hev⟩ <;>
+            simp [allocKey, hev]
+        have hkey0 : allocKey evs[a']? = some (l₁, o₁, k₁) := by
+          rcases hev0 with hev0 | ⟨cv0, hev0⟩ <;> simp [allocKey, hev0]
+        rw [hkey] at hkey0
+        obtain ⟨h1, h2, h3⟩ := Prod.mk.injEq .. |>.mp (Option.some.inj hkey0)
+        exact ⟨h1.symm, h2.symm, h3.symm⟩
       obtain ⟨rfl, rfl, rfl⟩ := Prod.mk.injEq .. |>.mp htriple
       exact ⟨rfl, rfl, rfl⟩
 
