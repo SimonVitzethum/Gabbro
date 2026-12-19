@@ -202,7 +202,7 @@ theorem not_keeps_premise {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx 
       simpa using h.symm
     have hgen : (((s.cells base).elim 0 (fun cell => cell.gen + 1)) - 1) = 0 := by rw [hc]; rfl
     rcases Nat.lt_or_ge a' τ with hlt | hge
-    · · have hfind : ((List.range τ).reverse.find? (fun a => allocAt base pre[a]?)) = none := by
+    · have hfind : ((List.range τ).reverse.find? (fun a => allocAt base pre[a]?)) = none := by
         by_contra hne
         obtain ⟨a0, hf⟩ := Option.ne_none_iff_exists.mp hne
         have hmem := List.mem_of_find?_eq_some hf
@@ -287,10 +287,11 @@ theorem not_keeps_premise {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx 
         have hkey0 : allocKey evs[a']? = some (l₁, o₁, k₁) := by
           rcases hev0 with hev0 | ⟨cv0, hev0⟩ <;> simp [allocKey, hev0]
         rw [hkey] at hkey0
-        obtain ⟨h1, h2, h3⟩ := Prod.mk.injEq .. |>.mp (Option.some.inj hkey0)
+        simp only [Option.some.injEq, Prod.mk.injEq] at hkey0
+        obtain ⟨h1, h2, h3⟩ := hkey0
         exact ⟨h1.symm, h2.symm, h3.symm⟩
       obtain ⟨rfl, rfl, rfl⟩ := Prod.mk.injEq .. |>.mp htriple
-      exact ⟨rfl, rfl, rfl⟩
+      exact ⟨hcomp.1, hcomp.2.1, hcomp.2.2⟩
 
     have hkeeps : s.keeps c base size label (kindOf kind) exec = true := by
       unfold State.keeps
