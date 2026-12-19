@@ -112,18 +112,18 @@ theorem progress_possible {code : Code} {decl : Decl} {hw : Hw} {u₀ s : CSys} 
   have hfair' : FairRun code decl hw state label := by
     refine ⟨fun c' hinf' N => ?_, fun l n hcoh hpend => ?_⟩
     ·
-    have hst' : ∀ N, ∃ m, N ≤ m ∧ Enabled code decl hw (st m) c' := by
-      intro N
-      obtain ⟨m, hm, he⟩ := hinf' (N + k)
-      refine ⟨m - k, by omega, ?_⟩
-      rw [hstate_ge m (by omega)] at he
-      exact he
-    obtain ⟨m, hm, ha⟩ := hfair.1 c' hst' N
-    refine ⟨m + k, by omega, ?_⟩
-    obtain ⟨r, v, d, cell, w, rd, hl⟩ := ha
-    refine ⟨r, v, d, cell, w, rd, ?_⟩
-    rw [hlabel_ge (m + k) (by omega), Nat.add_sub_cancel]
-    exact hl
+      have hst' : ∀ N, ∃ m, N ≤ m ∧ Enabled code decl hw (st m) c' := by
+        intro N
+        obtain ⟨m, hm, he⟩ := hinf' (N + k)
+        refine ⟨m - k, by omega, ?_⟩
+        rw [hstate_ge m (by omega)] at he
+        exact he
+      obtain ⟨m, hm, ha⟩ := hfair.1 c' hst' N
+      refine ⟨m + k, by omega, ?_⟩
+      obtain ⟨r, v, d, cell, w, rd, hl⟩ := ha
+      refine ⟨r, v, d, cell, w, rd, ?_⟩
+      rw [hlabel_ge (m + k) (by omega), Nat.add_sub_cancel]
+      exact hl
     · obtain ⟨m, hm, hl⟩ := hfair.2 l n hcoh (fun t ht => by
         have h1 := hpend (t + k) (by omega)
         rw [hstate_ge (t + k) (by omega), Nat.add_sub_cancel] at h1

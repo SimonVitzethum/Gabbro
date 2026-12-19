@@ -141,12 +141,7 @@ theorem erasesOrdered_of (h : noClash eraseClash evs = true) (h2 : noClash touch
             | drainDev l =>
               rcases htouch with ht | ht <;> cases ht
             | _ =>
-              show (!decide (e.ctx = c) &&
-                evs.any (fun x => match x with
-                  | .alloc _ b sz g _ _ _ _ _ _ shp => decide (b = h'.base ∧ g = h'.gen) &&
-                      (List.range sz).any (fun off => readsB e (h'.base + off) || writesB e (h'.base + off))
-                  | _ => false)) = true
-              simp only [decide_eq_false hcx, Bool.not_false, Bool.true_and]
+              simp only [eraseTouchClash, decide_eq_false hcx, Bool.not_false, Bool.true_and]
               exact List.any_eq_true.mpr ⟨_, hmem, hmatch⟩
           rw [hc] at hcl
           cases hcl
