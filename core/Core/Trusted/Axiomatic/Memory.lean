@@ -107,17 +107,9 @@ def RaceFree (x : Execution) : Prop :=
     (e1.kind.writes = true ∨ e2.kind.writes = true) → (e1.order.atomic = false ∨ e2.order.atomic = false) →
     Hb x i j ∨ Hb x j i) ∧
   (∀ i j h e a d l w h' e', x.event i = some (.access h e a d) → x.event j = some (.drainDev l) →
-    e.loc = l → e'.ctx ≠ e.ctx → e'.loc = l → x.event w = some (.devWrite h' e') → e'.kind.writes = true →
-    w < j → (∀ w' h'' e'', w < w' → w' < j → x.event w' = some (.devWrite h'' e'') →
-      e''.kind.writes = true → e''.loc ≠ l) →
-    (∀ k, w < k → k < j → x.event k ≠ some (.drainDev l)) →
-    (∀ k, w < k → k < j → x.event k ≠ some .crash) → Hb x i j ∨ Hb x j i) ∧
+    e.loc = l → e'.ctx ≠ e.ctx → newestDevWriteAt x.event l w j h' e' → Hb x i j ∨ Hb x j i) ∧
   ∀ i j l w h' e' h e a d, x.event i = some (.drainDev l) → x.event j = some (.access h e a d) →
-    e.loc = l → e'.ctx ≠ e.ctx → e'.loc = l → x.event w = some (.devWrite h' e') → e'.kind.writes = true →
-    w < i → (∀ w' h'' e'', w < w' → w' < i → x.event w' = some (.devWrite h'' e'') →
-      e''.kind.writes = true → e''.loc ≠ l) →
-    (∀ k, w < k → k < i → x.event k ≠ some (.drainDev l)) →
-    (∀ k, w < k → k < i → x.event k ≠ some .crash) → Hb x i j ∨ Hb x j i
+    e.loc = l → e'.ctx ≠ e.ctx → newestDevWriteAt x.event l w i h' e' → Hb x i j ∨ Hb x j i
 
 /-- Erasures and the words of comparisons, nonces and wraps are ordered: an access through a handle and an erasure of
 its cell are ordered by happens-before, so no
@@ -138,11 +130,7 @@ def ErasesOrdered (x : Execution) : Prop :=
   (∀ i j h e c h', x.event i = some (.devWrite h e) → x.event j = some (.erase c h') → h'.base = h.base →
     h'.gen = h.gen → Hb x i j ∨ Hb x j i) ∧
   ∀ i j l w h' e' c h, x.event i = some (.drainDev l) → x.event j = some (.erase c h) →
-    x.event w = some (.devWrite h' e') → e'.kind.writes = true → e'.loc = l → w < i →
-    (∀ w'' h'' e'', w < w'' → w'' < i → x.event w'' = some (.devWrite h'' e'') →
-      e''.kind.writes = true → e''.loc ≠ l) →
-    (∀ k, w < k → k < i → x.event k ≠ some (.drainDev l)) →
-    (∀ k, w < k → k < i → x.event k ≠ some .crash) →
+    newestDevWriteAt x.event l w i h' e' →
     (∃ a size o lb kd pu, x.Created a h.base size h.gen o lb kd pu ∧ h.base ≤ l ∧ l < h.base + size) →
     Hb x i j ∨ Hb x j i
 

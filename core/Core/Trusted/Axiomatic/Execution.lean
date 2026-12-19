@@ -31,6 +31,17 @@ structure Execution where
   domain0 : Ctx → Nat
   durRegion : Option (Nat × Nat) := none
 
+/-- The device write `e` through handle `h` at `w` is the newest unconsumed device write at `l`
+    before `u`: it writes `l`, no later writing device write at `l` intervenes, and no drain of
+    `l` and no crash between it and `u` consumed or forgot it (the propositional form of the
+    queue discipline `drainedAt` computes). -/
+def newestDevWriteAt (event : Nat → Option Ev) (l w u : Nat) (h : Handle) (e : Event) : Prop :=
+  event w = some (.devWrite h e) ∧ e.kind.writes = true ∧ e.loc = l ∧ w < u ∧
+  (∀ w' h' e', w < w' → w' < u → event w' = some (.devWrite h' e') →
+    e'.kind.writes = true → e'.loc ≠ l) ∧
+  (∀ k, w < k → k < u → event k ≠ some (.drainDev l)) ∧
+  ∀ k, w < k → k < u → event k ≠ some .crash
+
 /-- Synchronises-with: a releasing write read by an acquiring access of the same word (as A's `stepSync`, but without
 A's blocker condition and without a non-write condition on the reader: a pure write's `rf` is none in code executions,
 and B's currency of a read is `ReadsFromReal` with coherence where A's blocker is its operational newest read); a
@@ -77,10 +88,7 @@ def Sw (x : Execution) (i j : Nat) : Prop :=
       h.base = h2.base ∧ h.gen = h2.gen ∧ i < j ∧
       (∀ k, i < k → k < j → x.event k ≠ some .crash) ∧ c ≠ 0 ∧
       ¬ ∃ s c₀ d, s < j ∧ x.event s = some (.spawn c₀ c d)) ∨
-  (∃ h e l, x.event i = some (.devWrite h e) ∧ x.event j = some (.drainDev l) ∧ e.loc = l ∧ i < j ∧
-      (∀ w' h' e', i < w' → w' < j → x.event w' = some (.devWrite h' e') → e'.loc ≠ l) ∧
-      (∀ k, i < k → k < j → x.event k ≠ some (.drainDev l)) ∧
-      ∀ k, i < k → k < j → x.event k ≠ some .crash))
+  (∃ h e l, newestDevWriteAt x.event l i j h e ∧ x.event j = some (.drainDev l)))
 
 /-- Happens-before: the transitive closure of program order and synchronises-with. -/
 inductive Hb (x : Execution) : Nat → Nat → Prop where
@@ -148,17 +156,6 @@ def Execution.StaleBefore (x : Execution) (hw : Hw) (c : Ctx) (h : Handle) (i : 
     (∀ f, r < f → f < i → x.event f ≠ some (.flushDev c h.base h.gen)) ∧
     (∀ k, r < k → k < i → x.event k ≠ some .crash) ∧
     ((∃ c' h', x.event r = some (.revoke c' h')) → hw.iommuFlushOnRevoke = false)
-
-/-- The device write `e` through handle `h` at `w` is the newest unconsumed device write at `l`
-    before `u`: it writes `l`, no later writing device write at `l` intervenes, and no drain of
-    `l` and no crash between it and `u` consumed or forgot it (the propositional form of the
-    queue discipline `drainedAt` computes). -/
-def newestDevWriteAt (event : Nat → Option Ev) (l w u : Nat) (h : Handle) (e : Event) : Prop :=
-  event w = some (.devWrite h e) ∧ e.kind.writes = true ∧ e.loc = l ∧ w < u ∧
-  (∀ w' h' e', w < w' → w' < u → event w' = some (.devWrite h' e') →
-    e'.kind.writes = true → e'.loc ≠ l) ∧
-  (∀ k, w < k → k < u → event k ≠ some (.drainDev l)) ∧
-  ∀ k, w < k → k < u → event k ≠ some .crash
 
 /-- Event `i` writes the location `l`. A drain writes `l` only through the newest queued device
     write at `l` before it that no earlier drain of `l` and no crash has consumed or forgotten

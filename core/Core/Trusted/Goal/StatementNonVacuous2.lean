@@ -299,19 +299,11 @@ def CodeModel.NonVacuousRest (M : CodeModel) : Prop :=
     ∃ pc k size label kind purpose layout exec, (M.code p).instr pc =
       some (.alloc k size label kind purpose layout exec)) ∧
   (∃ x : Execution, ∀ i j h e a d l w h' e', x.event i = some (.access h e a d) →
-    x.event j = some (.drainDev l) → e.loc = l → e'.ctx ≠ e.ctx → e'.loc = l →
-    x.event w = some (.devWrite h' e') → e'.kind.writes = true → w < j →
-    (∀ w' h'' e'', w < w' → w' < j → x.event w' = some (.devWrite h'' e'') →
-      e''.kind.writes = true → e''.loc ≠ l) →
-    (∀ k, w < k → k < j → x.event k ≠ some (.drainDev l)) →
-    (∀ k, w < k → k < j → x.event k ≠ some .crash) → Hb x i j ∨ Hb x j i) ∧
+    x.event j = some (.drainDev l) → e.loc = l → e'.ctx ≠ e.ctx →
+    newestDevWriteAt x.event l w j h' e' → Hb x i j ∨ Hb x j i) ∧
   (∃ x : Execution, ¬ ∀ i j h e a d l w h' e', x.event i = some (.access h e a d) →
-    x.event j = some (.drainDev l) → e.loc = l → e'.ctx ≠ e.ctx → e'.loc = l →
-    x.event w = some (.devWrite h' e') → e'.kind.writes = true → w < j →
-    (∀ w' h'' e'', w < w' → w' < j → x.event w' = some (.devWrite h'' e'') →
-      e''.kind.writes = true → e''.loc ≠ l) →
-    (∀ k, w < k → k < j → x.event k ≠ some (.drainDev l)) →
-    (∀ k, w < k → k < j → x.event k ≠ some .crash) → Hb x i j ∨ Hb x j i) ∧
+    x.event j = some (.drainDev l) → e.loc = l → e'.ctx ≠ e.ctx →
+    newestDevWriteAt x.event l w j h' e' → Hb x i j ∨ Hb x j i) ∧
   (∃ x : Execution, ∀ i h e, x.event i = some (.devWrite h e) →
     ∃ n c size owner label kind purpose dur ly shp,
       x.event n = some (.alloc c h.base size h.gen owner label kind purpose dur ly shp) ∧ n < i ∧
@@ -331,7 +323,41 @@ def CodeModel.NonVacuousRest (M : CodeModel) : Prop :=
     ¬ x.EndedBefore h.base h.gen i) ∧
   (∃ x : Execution, ¬ ∀ i l w h e, x.event i = some (.drainDev l) →
     newestDevWriteAt x.event l w i h e → x.LiveAt w h.base h.gen ∧
-    ¬ x.EndedBefore h.base h.gen i)
+    ¬ x.EndedBefore h.base h.gen i) ∧
+  (∃ x : Execution, ∀ i j l w h' e' h e a d, x.event i = some (.drainDev l) →
+    x.event j = some (.access h e a d) → e.loc = l → e'.ctx ≠ e.ctx →
+    newestDevWriteAt x.event l w i h' e' → Hb x i j ∨ Hb x j i) ∧
+  (∃ x : Execution, ¬ ∀ i j l w h' e' h e a d, x.event i = some (.drainDev l) →
+    x.event j = some (.access h e a d) → e.loc = l → e'.ctx ≠ e.ctx →
+    newestDevWriteAt x.event l w i h' e' → Hb x i j ∨ Hb x j i) ∧
+  (∃ x : Execution, ∀ i j h e c h', x.event i = some (.devWrite h e) →
+    x.event j = some (.erase c h') → h'.base = h.base → h'.gen = h.gen →
+    Hb x i j ∨ Hb x j i) ∧
+  (∃ x : Execution, ¬ ∀ i j h e c h', x.event i = some (.devWrite h e) →
+    x.event j = some (.erase c h') → h'.base = h.base → h'.gen = h.gen →
+    Hb x i j ∨ Hb x j i) ∧
+  (∃ x : Execution, ∀ i j l w h' e' c h, x.event i = some (.drainDev l) →
+    x.event j = some (.erase c h) → newestDevWriteAt x.event l w i h' e' →
+    (∃ a size o lb kd pu, x.Created a h.base size h.gen o lb kd pu ∧ h.base ≤ l ∧
+      l < h.base + size) → Hb x i j ∨ Hb x j i) ∧
+  (∃ x : Execution, ¬ ∀ i j l w h' e' c h, x.event i = some (.drainDev l) →
+    x.event j = some (.erase c h) → newestDevWriteAt x.event l w i h' e' →
+    (∃ a size o lb kd pu, x.Created a h.base size h.gen o lb kd pu ∧ h.base ≤ l ∧
+      l < h.base + size) → Hb x i j ∨ Hb x j i) ∧
+  (∃ x : Execution, ∀ i h e, x.event i = some (.devWrite h e) →
+    (e.kind.writes = true → h.write = true) ∧ e.loc < 2 ^ 64 ∧
+    ∃ n size owner label kind purpose, x.Created n h.base size h.gen owner label kind purpose ∧
+      h.base ≤ e.loc ∧ e.loc < h.base + size ∧ n < i ∧ h.base + size ≤ 2 ^ 64 ∧
+      (e.kind.writes = true → kind ≠ .code)) ∧
+  (∃ x : Execution, ¬ ∀ i h e, x.event i = some (.devWrite h e) →
+    (e.kind.writes = true → h.write = true) ∧ e.loc < 2 ^ 64 ∧
+    ∃ n size owner label kind purpose, x.Created n h.base size h.gen owner label kind purpose ∧
+      h.base ≤ e.loc ∧ e.loc < h.base + size ∧ n < i ∧ h.base + size ≤ 2 ^ 64 ∧
+      (e.kind.writes = true → kind ≠ .code)) ∧
+  (∃ x : Execution, ∀ i h e, x.event i = some (.devWrite h e) → e.kind.writes = true →
+    ∀ lb, x.CellLabel i h lb → Flows e.label lb) ∧
+  (∃ x : Execution, ¬ ∀ i h e, x.event i = some (.devWrite h e) → e.kind.writes = true →
+    ∀ lb, x.CellLabel i h lb → Flows e.label lb)
 
 
 end Gabbro.Core.Goal
