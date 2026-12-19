@@ -877,7 +877,9 @@ assumed of the environment is hardware only (cores step, interrupts are delivere
 leg's bound -- the shares legs quantify over every positive bound) on
 A and B and the `fairSched` field of the selected host contract on S name the platform's duty that
 real runs are fair; the progress legs quantify over fair runs themselves, and the composition legs
-over fair system runs, whose buffer delivery belongs to the fairness. A kernel's
+over fair system runs (on A with buffer delivery as part of fairness, per message; on B and S
+scheduler fairness only, the delivery duties in the stuck and extension clauses, loss there being
+the absence of delivery). A kernel's
 scheduler is code, never assumed. `WithinBounds` compares the cost, memory and stack determined by the run with the
 concrete bounds of `E`; for `timed` blocks §3.4 fixes which time observation `I` shares and where its values come
 from (catalogue rows). A numeric time bound holds only under a selected row with a guaranteed maximum
@@ -1358,7 +1360,9 @@ crash since may have kept and sees no update that certainly holds after it, and 
 sees none that certainly holds; crash consistency is a leg of both machines (in B: every durable contents a
 crash may fall back to satisfies the declared recovery invariant); over links, sessions run only in
   stretches after crashes of both ends (a crash of one end alone starts no new stretch, since the
-  surviving end cannot see it), so after a single crash only label flow, deadlock-freedom after the last crash
+  surviving end cannot see it), so after a single crash only label flow, deadlock-freedom (excused only
+  where an awaited message was lost or one of its ends crashed) after the last crash of the awaited
+  send's ends
   and, where the receiving end selects the `authenticLink` row (row 20, which every text declaring a session
   selects), not-linked authenticity remain of the composition (both ends select it only for the
   session-walk clause); the IOMMU engine caches translations like real hardware, so unmapping needs an invalidation and a

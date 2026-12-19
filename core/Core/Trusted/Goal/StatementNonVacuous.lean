@@ -99,7 +99,8 @@ open Gabbro.Core.Axiomatic
     a fault of a division and a trap aside: S assumes reliable registers, and a division of an accepted program
     never faults (S could not realise it on A). The progress, shares and system witnesses carry the
     row-19 premise bundle (the fair field with its positive bound, bounded runs at that bound, and on
-    systems `SystemFair`/`SystemFairB`/`SystemFairS` with buffer delivery), and rows 19 and 20 have
+    systems `SystemFair` (with buffer delivery) / `SystemFairB` / `SystemFairS` (scheduler fairness
+    only; delivery duties live in the stuck and extension clauses)), and rows 19 and 20 have
     refused-program witnesses beside row 7's. -/
 def CodeModel.NonVacuous (M : CodeModel) : Prop :=
   (∃ p, M.accepts p) ∧
@@ -170,21 +171,19 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
     DualSessions (fun k => M.decl (ps.getD k "")) ps.length w ∧
     SysChainB (fun k => M.execsB (ps.getD k "") (hs k)) (fun k => (M.decl (ps.getD k "")).qlabel)
       (fun k => (hs k).authenticLink) ps.length w xs dlvs ∧
-    FairSysChainB (fun k => M.execsB (ps.getD k "") (hs k)) (fun k => (M.decl (ps.getD k "")).qlabel)
+    SystemFairB (fun k => M.execsB (ps.getD k "") (hs k)) (fun k => (M.decl (ps.getD k "")).qlabel)
       (fun k => (hs k).authenticLink) ps.length w xs dlvs ∧
     (∀ t k i, k < ps.length → (xs t k).event i ≠ some .crash) ∧
-    (∀ k, k < ps.length → (hs k).fair = true ∧ 0 < (hs k).fairBound) ∧
-    ArrivesB w ps.length xs dlvs) ∧
+    (∀ k, k < ps.length → (hs k).fair = true ∧ 0 < (hs k).fairBound)) ∧
   (∃ (ps : List String) (oss : Nat → S.Os) (hws : Nat → S.SHw) (w : List S.SLink) (trs : Nat → Nat → S.STrace)
     (dlvs : Nat → Nat → Nat → Option Nat), w ≠ [] ∧
     (∀ p ∈ ps, M.accepts p) ∧ (∀ k, k < ps.length → M.hwOkS (ps.getD k "") (hws k) ∧
       S.OsOk (M.scontract (ps.getD k "")) (oss k)) ∧
     S.CallersBelow (fun k => M.simage (ps.getD k "")) w ∧ (∀ l ∈ w, S.DualLink (fun k => M.simage (ps.getD k "")) l) ∧
     S.SysChainS (fun k => M.simage (ps.getD k "")) oss hws ps.length w trs dlvs ∧
-    S.FairSysS (fun k => M.simage (ps.getD k "")) oss hws ps.length w trs dlvs ∧
+    S.SystemFairS (fun k => M.simage (ps.getD k "")) oss hws ps.length w trs dlvs ∧
     (∀ t k (i : Nat) (s : S.SState), k < ps.length → (trs t k)[i]? ≠ some (s, S.SEv.crash)) ∧
-    (∀ k, k < ps.length → (oss k).fairSched = true ∧ 0 < (oss k).fairBound) ∧
-    S.ArrivesS (fun k => M.simage (ps.getD k "")) oss hws ps.length w trs dlvs) ∧
+    (∀ k, k < ps.length → (oss k).fairSched = true ∧ 0 < (oss k).fairBound)) ∧
   M.WaitsGroupWitnessA ∧ M.WaitsGroupWitnessB ∧ M.WaitsGroupWitnessS ∧
   (∃ p h k state label i c n, M.accepts p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.crashes = false ∧
     h.cpuFaults = false ∧

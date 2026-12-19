@@ -17,9 +17,10 @@ public import Core.Trusted.Runs.Fair
   the crash. And, when the links go up a ranking (`Wiring.Ranked`), on fair system runs (`SystemFair`:
   fair per program and every buffered message delivered unless loss of that message or a crash of
   its sender or receiver ends the duty) no group of contexts waits for ever at a point from which
-  no member crashes and no message between members is lost, each for a linked message from another
-  member or a program whose receiver has ended for ever (no cycle of waits; eternal waiting is
-  excused only where the awaited message was lost or an end crashed).
+  no member crashes, no sender of an expected message crashes from its sending, and no expected
+  message (feeding a waiting context and question) is ever lost, each for a linked message from
+  another member or a program whose receiver has ended for ever (no cycle of waits; eternal
+  waiting is excused only where an awaited message was lost or one of its ends crashed).
 -/
 
 @[expose] public section
@@ -143,6 +144,25 @@ def StuckOn (w : Wiring) (code : Code) (k k' : Nat) (state : Nat → Nat → CSy
   (∀ t m, t₀ ≤ t → label t k = some (.env (.recv c m)) → ¬ w.Feeds k' k c m.qid) ∧
   ∀ t, t₀ ≤ t → ∃ t', t ≤ t' ∧ WaitsOn w code k k' (state t' k) c
 
+/-- Context `c` of program `k` waits at question `qid` for a linked message from program `k'`
+    in state `u`: `WaitsOn` with the waiting question named (the register of its `take`
+    instruction holds `qid`, and a link from `k'` feeds `qid` to `c`). -/
+def WaitsOnQ (w : Wiring) (code : Code) (k k' : Nat) (u : CSys) (c qid : Nat) : Prop :=
+  ∃ m q, u.ref.started c = true ∧ u.ref.ended c = false ∧
+    code.instr (u.ctl c).pc = some (.take m q) ∧ (u.ctl c).reg q = qid ∧
+    (newestReceived u.ref c ((u.ctl c).reg q) = none ∨
+      (u.ctl c).msg m = newestReceived u.ref c ((u.ctl c).reg q)) ∧ w.Feeds k' k c qid
+
+/-- A send at step `t` by program `k` delivering `(j, c, m)` is *expected* by waiting context
+    `(j, c)` from `t₀` on if at some step `t' ≥ t₀` that context waits (`WaitsOnQ`) at question
+    `m.qid` for a linked message from `k`. Eternal waiting is excused only through such an
+    expected send (its loss, or a crash of its sender from the sending on) or a crash of a
+    group member from `t₀` on -- never through a loss or crash elsewhere. -/
+def ExpectedSend (w : Wiring) (codes : Nat → Code) (state : Nat → (Nat → CSys) × Buffer)
+    (label : Nat → Nat → Option CEv) (t₀ t k j c : Nat) (m : Msg) : Prop :=
+  deliver (w.out k) (label t k) = some (j, c, m) ∧
+  ∃ t', t₀ ≤ t' ∧ WaitsOnQ w (codes j) j k ((state t').1 j) c m.qid
+
 /-- Step `t` of a system run loses a linked message (the environment discards a buffered one) or
     crashes a program. -/
 def Broken (w : Wiring) (n : Nat) (state : Nat → (Nat → CSys) × Buffer)
@@ -160,10 +180,11 @@ def Broken (w : Wiring) (n : Nat) (state : Nat → (Nat → CSys) × Buffer)
     corrupted entry a new message in flight from then on); or this occurrence is delivered at
     or after `t` (a `recv` of its payload at `c` of `j` that erases exactly this entry; the
     delivery rewrites only its label, to the receiver's declared label of its question).
-    Occurrences are discharged in order: occurrence `i` is discharged by the `(i+1)`-th
-    count-reducing event for this entry (two identical sendings are two duties). A crash or
+    Occurrences are discharged in order by net count: occurrence `i` is discharged once the
+    count of this entry has dropped, net of any insertions in between, to `count_t - 1 - i`
+    (two identical sendings are two duties). A crash or
     loss of another program or message discharges nothing. -/
-def BufferFair (w : Wiring) (n : Nat) (state : Nat → (Nat → CSys) × Buffer)
+def BufferFair (state : Nat → (Nat → CSys) × Buffer)
     (label : Nat → Nat → Option CEv) : Prop :=
   ∀ t k j c m i, i < (state t).2.count (k, j, c, m) →
     (∃ s, t ≤ s ∧ (label s k = some (.env .crash) ∨ label s j = some (.env .crash))) ∨
@@ -184,7 +205,7 @@ def BufferFair (w : Wiring) (n : Nat) (state : Nat → (Nat → CSys) × Buffer)
 def SystemFair (codes : Nat → Code) (decls : Nat → Decl) (hws : Nat → Hw) (n : Nat) (w : Wiring)
     (state : Nat → (Nat → CSys) × Buffer) (label : Nat → Nat → Option CEv) : Prop :=
   (∀ k, k < n → FairRun (codes k) (decls k) (hws k) (fun t => (state t).1 k)
-    (fun t => label t k)) ∧ BufferFair w n state label
+    (fun t => label t k)) ∧ BufferFair state label
 
 /-- The session steps a system label makes on link `l`: a send of `a` on `ch₁` (direction `false`) or
     of `b` on `ch₂` (direction `true`), with the question its sender gave. Under an authentic buffer
@@ -241,11 +262,12 @@ and the stretch, no message for the link is in flight at the stretch's start and
 inside it (a lost message ends a stretch, and a stretch after a crash of one end alone is none, since
 the surviving end cannot see it), the messages over the link walk its session from the start state;
 and, when the links go up a ranking, on every fair run (`SystemFair`) no group of contexts waits
-for ever (`StuckOn`) at a point from which no member crashes and no message sent between members
-is lost, each for a linked message from another member's program that no longer comes or whose
-receiving context has ended for ever (eternal waiting is excused only where the awaited message
-was lost or an end crashed -- the stuck existence below says so per group, never by a break
-elsewhere); and, as in B and S,
+for ever (`StuckOn`) at a point from which no member crashes, no sender of a message feeding a
+waiting member's context and question crashes from its sending, and no such expected message is
+ever lost, each for a linked message from another member's program that no longer comes or whose
+receiving context has ended for ever (eternal waiting is excused only where an awaited message
+was lost or one of its ends crashed -- the stuck existence below says so per expected send,
+never by a break elsewhere); and, as in B and S,
 wherever such a group waits after the last loss or crash before a step, the run extends without a loss,
 a crash, a fault or a glitch to a synchronising step of a member. A single loss or crash ends only its
 own stretch. -/
@@ -266,15 +288,16 @@ def SystemKept (codes : Nat → Code) (decls : Nat → Decl) (hws : Nat → Hw) 
     (w.Ranked → SystemFair codes decls hws n w state label →
       ¬ ∃ (t₀ : Nat) (g : List (Nat × Ctx)), g ≠ [] ∧
         (∀ s, t₀ ≤ s → ∀ p ∈ g, label s p.1 ≠ some (.env .crash)) ∧
-        (∀ t k j c m s, t₀ ≤ t → (∃ p ∈ g, p.1 = j) →
-          deliver (w.out k) (label t k) = some (j, c, m) → t + 1 ≤ s →
-          (state (s + 1)).2.count (k, j, c, m) < (state s).2.count (k, j, c, m) →
-          ∃ m', label s j = some (.env (.recv c m')) ∧ m'.qid = m.qid ∧
-            m'.payload = m.payload ∧ (state (s + 1)).2 = (state s).2.erase (k, j, c, m)) ∧
+        (∀ t k j c m, (∃ p ∈ g, p.1 = j ∧ p.2 = c) →
+          ExpectedSend w codes state label t₀ t k j c m →
+          (∀ s, t ≤ s → label s k ≠ some (.env .crash)) ∧
+          (∀ s, t + 1 ≤ s →
+            (state (s + 1)).2.count (k, j, c, m) < (state s).2.count (k, j, c, m) →
+            ∃ m', label s j = some (.env (.recv c m')) ∧ m'.qid = m.qid ∧
+              m'.payload = m.payload ∧ (state (s + 1)).2 = (state s).2.erase (k, j, c, m))) ∧
         ∀ p ∈ g,
         (∃ p' ∈ g, StuckOn w (codes p.1) p.1 p'.1 (fun t => (state t).1) label t₀ p.2) ∨
         (∃ p', StuckOn w (codes p.1) p.1 p' (fun t => (state t).1) label t₀ p.2 ∧
-          (∀ s, t₀ ≤ s → label s p' ≠ some (.env .crash)) ∧
           ∃ x ∈ w.out p.1, x.prog = p' ∧ ∀ t, t₀ ≤ t → ((state t).1 p').ref.ended x.dst = true)) ∧
     (w.Ranked → ∀ m t0, t0 ≤ m → (∀ s, t0 ≤ s → s < m → ¬ Broken w n state label s) →
       (∀ s, s < m → Broken w n state label s → s < t0) → (t0 = 0 ∨ Broken w n state label (t0 - 1)) →
