@@ -232,10 +232,17 @@ theorem agree_raceFree {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
       have hf := allSteps_at hR.guar.faithful hwlen
       rw [hstepw] at hf
       exact hf.1
-    have hpend : (c2, v2, E2) ∈ ((State.empty dom dR).after (run.take j)).devPending :=
-      devPending_of_devWrite hrw (hl2.symm.trans hloc') hwlt (Nat.le_of_lt hjlen) (fun k hk1 hk2 =>
-        ⟨fun hk3 => hnodrain k hk1 hk2 (ev_of_run hk3),
-          fun hk3 => hnocrash k hk1 hk2 (ev_of_run hk3)⟩)
+    have hlatest' : ∀ k, w < k → k < j → ∀ c v e, run[k]? = some (.devWrite c v e) → e.loc ≠ l := by
+      intro k hk1 hk2 c v e hk3
+      have hms := allSteps_at hR.guar.memorySafe (List.getElem?_eq_some_iff.mp hk3).1
+      rw [show run[k] = .devWrite c v e from
+        Option.some.inj ((List.getElem?_eq_getElem (List.getElem?_eq_some_iff.mp hk3).1).symm.trans hk3)] at hms
+      exact hlatest k (toHandle v) e hk1 hk2 (ev_of_run hk3) (by rw [hms.1])
+    have hpend : ((State.empty dom dR).after (run.take j)).devPending.find?
+        (fun p => p.2.2.loc = l) = some (c2, v2, E2) :=
+      devPending_find_of_devWrite hrw (hl2.symm.trans hloc') hwlt (Nat.le_of_lt hjlen)
+        (fun k hk1 hk2 => ⟨fun hk3 => hnodrain k hk1 hk2 (ev_of_run hk3),
+          fun hk3 => hnocrash k hk1 hk2 (ev_of_run hk3)⟩) hlatest'
     by_cases hij : StepHb run i j
     · exact Or.inl (stepHb_read hR hij)
     · by_cases hji : StepHb run j i
@@ -263,10 +270,17 @@ theorem agree_raceFree {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
       have hf := allSteps_at hR.guar.faithful hwlen
       rw [hstepw] at hf
       exact hf.1
-    have hpend : (c2, v2, E2) ∈ ((State.empty dom dR).after (run.take i)).devPending :=
-      devPending_of_devWrite hrw (hl2.symm.trans hloc') hwlt (Nat.le_of_lt hilen) (fun k hk1 hk2 =>
-        ⟨fun hk3 => hnodrain k hk1 hk2 (ev_of_run hk3),
-          fun hk3 => hnocrash k hk1 hk2 (ev_of_run hk3)⟩)
+    have hlatest' : ∀ k, w < k → k < i → ∀ c v e, run[k]? = some (.devWrite c v e) → e.loc ≠ l := by
+      intro k hk1 hk2 c v e hk3
+      have hms := allSteps_at hR.guar.memorySafe (List.getElem?_eq_some_iff.mp hk3).1
+      rw [show run[k] = .devWrite c v e from
+        Option.some.inj ((List.getElem?_eq_getElem (List.getElem?_eq_some_iff.mp hk3).1).symm.trans hk3)] at hms
+      exact hlatest k (toHandle v) e hk1 hk2 (ev_of_run hk3) (by rw [hms.1])
+    have hpend : ((State.empty dom dR).after (run.take i)).devPending.find?
+        (fun p => p.2.2.loc = l) = some (c2, v2, E2) :=
+      devPending_find_of_devWrite hrw (hl2.symm.trans hloc') hwlt (Nat.le_of_lt hilen)
+        (fun k hk1 hk2 => ⟨fun hk3 => hnodrain k hk1 hk2 (ev_of_run hk3),
+          fun hk3 => hnocrash k hk1 hk2 (ev_of_run hk3)⟩) hlatest'
     by_cases hij : StepHb run i j
     · exact Or.inl (stepHb_read hR hij)
     · by_cases hji : StepHb run j i

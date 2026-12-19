@@ -108,7 +108,7 @@ theorem vis_run (dom : Ctx → Domain) (run : Run) (hms : MemorySafe (State.empt
       intro l hl
       rw [hl] at hms''
       obtain ⟨c, via, ev, hmem, hloc, -⟩ := hms''
-      exact ⟨c, via, ev, hmem, hloc⟩
+      exact ⟨c, via, ev, List.mem_of_find?_eq_some hmem, hloc⟩
     have hdevw : ∀ c via ev, run[n] = .devWrite c via ev → ev.kind = .write := by
       intro c via ev hl
       rw [hl] at hms''

@@ -296,10 +296,13 @@ structure State where
   capCtxs : List Ctx := []
 
 /-- The stale-translation entries ending the cell of `via` (of the given extent) leaves behind in
-    `devCache`: one entry per context that has held a handle and still holds `via` in the state before
-    the ending step, as a device keeps the translation it cached for that cell. -/
+    `devCache`: one entry per context that has held a handle and still holds a handle of the same
+    `(loc, gen)` in the state before the ending step (the write right decides only whether a stale
+    write is admissible, not whether the translation was cached), as a device keeps the translation
+    it cached for that cell. -/
 def State.staleEntries (s : State) (via : Cap) (size : Nat) : List (Ctx × Loc × Nat × Nat) :=
-  s.capCtxs.filterMap fun d => if via ∈ s.held d then some (d, via.loc, via.gen, size) else none
+  s.capCtxs.filterMap fun d => if (s.held d).any (fun x => x.loc == via.loc && x.gen == via.gen)
+    then some (d, via.loc, via.gen, size) else none
 
 /-- The start state: no allocation, no event, every context running in its domain `dom c`, with the durable region `dur`
 the text declares. -/

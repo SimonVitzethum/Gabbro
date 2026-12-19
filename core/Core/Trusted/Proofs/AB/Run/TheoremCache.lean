@@ -23,7 +23,7 @@ theorem devCache_mem_revoke {dom : Ctx → Domain} {run : Run} :
           run[r] = .quarantine c' via') ∧ via'.loc = l ∧ via'.gen = g ∧
         (((State.empty dom dR).after (run.take r)).cells l) = some cell ∧ cell.gen = g ∧
         cell.size = sz ∧ c0 ∈ ((State.empty dom dR).after (run.take r)).capCtxs ∧
-        via' ∈ ((State.empty dom dR).after (run.take r)).held c0 ∧
+        (∃ x ∈ ((State.empty dom dR).after (run.take r)).held c0, x.loc = via'.loc ∧ x.gen = via'.gen) ∧
         (∀ f, r < f → f < n → ∀ (hf : f < run.length), run[f] ≠ .flushDev c0 l g) ∧
         ∀ k, r < k → k < n → ∀ (hk : k < run.length), run[k] ≠ .crash := by
   intro n
@@ -80,14 +80,17 @@ theorem devCache_mem_revoke {dom : Ctx → Domain} {run : Run} :
           simp only [State.staleEntries] at h
           rcases List.mem_append.mp h with hhead | htail
           · obtain ⟨d, hdmem, hd⟩ := List.mem_filterMap.mp hhead
-            by_cases hheld : via' ∈ ((State.empty dom dR).after (run.take n)).held d
+            by_cases hheld : (((State.empty dom dR).after (run.take n)).held d).any
+                (fun x => x.loc == via'.loc && x.gen == via'.gen) = true
             · simp only [hheld, ↓reduceIte] at hd
               injection hd with hd'
               simp only [Prod.mk.injEq] at hd'
               obtain ⟨rfl, hloc', hgen', hsz'⟩ := hd'
               rw [hloc'] at hcell
+              obtain ⟨x, hxmem, hx⟩ := List.any_eq_true.mp hheld
               refine ⟨n, by omega, c', via', cell, Nat.lt_succ_self n, ?_, hloc', hgen', hcell,
-                hgen.trans hgen', hsz', hdmem, hheld,
+                hgen.trans hgen', hsz', hdmem,
+                ⟨x, hxmem, beq_iff_eq.mp (Bool.and_eq_true.mp hx).1, beq_iff_eq.mp (Bool.and_eq_true.mp hx).2⟩,
                 fun f hf1 hf2 _ _ => by omega, fun k hk1 hk2 _ _ => by omega⟩
               first
                 | exact Or.inl hgenx

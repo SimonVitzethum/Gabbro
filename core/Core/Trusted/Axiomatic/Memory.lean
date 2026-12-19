@@ -68,7 +68,8 @@ def Spatial (x : Execution) : Prop := SpatialAccess x ∧ SpatialCompare x
 
 /-- Temporal safety: every event that uses a handle (other than a grant or a share, see `Confined` and `SharesConfined`)
 uses a held handle of a cell alive at that event, a wrap destination and a cryptographic nonce cell are held and alive
-there too; a cell is ended at most once, and a cell is created once. -/
+there too; the cell of the newest queued device write a drain takes is alive at the write and has not ended before
+the drain; a cell is ended at most once, and a cell is created once. -/
 def Temporal (x : Execution) : Prop :=
   (∀ i ev c h, x.event i = some ev → ev.Uses c h → x.Holds c h i ∧ x.LiveAt i h.base h.gen) ∧
   (∀ i c key dest, x.event i = some (.wrap c key dest) →
@@ -77,7 +78,9 @@ def Temporal (x : Execution) : Prop :=
     ∃ hn, x.Holds c hn i ∧ hn.base = nl ∧ x.LiveAt i hn.base hn.gen) ∧
   (∀ f g base gen, x.Ends f base gen → x.Ends g base gen → f = g) ∧
   (∀ a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 p2,
-      x.Created a base size1 gen o1 l1 k1 p1 → x.Created b base size2 gen o2 l2 k2 p2 → a = b)
+      x.Created a base size1 gen o1 l1 k1 p1 → x.Created b base size2 gen o2 l2 k2 p2 → a = b) ∧
+  (∀ i l w h e, x.event i = some (.drainDev l) → newestDevWriteAt x.event l w i h e →
+    x.LiveAt w h.base h.gen ∧ ¬ x.EndedBefore h.base h.gen i)
 
 /-- The cell `(base, gen)` is freed by event `f`. -/
 def Execution.Frees (x : Execution) (f base gen : Nat) : Prop :=
