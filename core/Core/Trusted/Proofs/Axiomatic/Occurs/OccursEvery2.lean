@@ -48,14 +48,10 @@ theorem xDevW_noSw : ∀ i j, ¬ Sw xDevW i j := by
   · rcases xDevW_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases xDevW_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · exact h.1
-  · obtain ⟨_, _, _, _, _, _, _, _, _, _, hij, _⟩ := h
-    exact hij
-  · obtain ⟨_, _, _, _, _, _, _, _, hij, _⟩ := h
-    exact hij
-  · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ := h
-    exact hij
-  · obtain ⟨_, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ := h
-    exact hij
+  · exact hij
+  · exact hij
+  · exact hij
+  · exact hij
   · rcases xDevW_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
 theorem xDevW_po01 : xDevW.po 0 1 := ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩
@@ -96,7 +92,7 @@ theorem xDevW_consistent : Consistent xDevW (some 0) (fun _ => none) (fun _ => t
       · cases heq
       · cases heq
         refine ⟨fun _ => rfl, by show (0 : Nat) < 2 ^ 64; omega, 0, 1, 0, 0, .data, 0,
-          ⟨0, 0, _, _, rfl⟩, le_rfl, by omega, by omega,
+          ⟨0, 0, _, _, rfl⟩, le_rfl, by decide, by decide,
           by show (0 : Nat) + 1 ≤ 2 ^ 64; omega, fun _ h => by cases h⟩
     · simp only [evsDevW, List.all_cons, List.all_nil]
       rfl
