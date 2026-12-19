@@ -42,7 +42,7 @@ theorem dmaEraseDevEx_hb {a b : Nat} (h : Hb dmaEraseDevEx a b) : False := by
     rcases hs with ⟨_, _, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ | hh | ⟨_, _, _, _, _, hi, hj, _, _⟩ |
       ⟨_, _, hi, hj, _⟩ | ⟨_, ⟨_, _, _, _, hj, hi, _⟩ | ⟨_, _, _, _, hi, hj⟩⟩ |
       ⟨_, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ | ⟨_, _, _, _, hi, hj, _, _, _, _, _, _⟩ |
-      ⟨_, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ | ⟨_, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ |
+      ⟨_, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ | ⟨_, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ |
       ⟨_, _, _, hp, hj⟩
     ·       rcases dmaEraseDevEx_cases hi with ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
         rcases dmaEraseDevEx_cases hj with ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
@@ -149,7 +149,7 @@ theorem dmaDrainEraseEx_hb {a b : Nat} (h : Hb dmaDrainEraseEx a b) : a = 1 ∧ 
     rcases hs with ⟨_, _, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ | hh | ⟨_, _, _, _, _, hi, hj, _, _⟩ |
       ⟨_, _, hi, hj, _⟩ | ⟨_, ⟨_, _, _, _, hj, hi, _⟩ | ⟨_, _, _, _, hi, hj⟩⟩ |
       ⟨_, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ | ⟨_, _, _, _, hi, hj, _, _, _, _, _, _⟩ |
-      ⟨_, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ | ⟨_, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ |
+      ⟨_, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ | ⟨_, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ |
       ⟨_, _, _, hp, hj⟩
     ·       rcases dmaDrainEraseEx_cases hi with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
         rcases dmaDrainEraseEx_cases hj with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
@@ -198,7 +198,7 @@ theorem erasesOrdered_drain_pos_erfuellbar :
       (∃ w h e, x.event w = some (.devWrite h e)) ∧
       ∃ i l, x.event i = some (.drainDev l) := by
   refine ⟨dmaDrainEraseExHb, ?_, ⟨1, _, _, rfl⟩, ⟨2, 0, rfl⟩⟩
-  intro i j l w h' e' c h hi hj _ _ _
+  intro i j l w h' e' c h hi hj _ _
   rcases dmaDrainEraseEx_cases hi with ⟨rfl, he1⟩ | ⟨rfl, he1⟩ | ⟨rfl, he1⟩ | ⟨rfl, he1⟩ <;>
     rcases dmaDrainEraseEx_cases hj with ⟨rfl, he2⟩ | ⟨rfl, he2⟩ | ⟨rfl, he2⟩ | ⟨rfl, he2⟩ <;>
     cases he1 <;> cases he2
@@ -224,12 +224,12 @@ theorem erasesOrdered_drain_refutable :
     exact absurd hk2 (by omega)
   have h2 := h 2 3 0 1 ⟨0, 0, true⟩ _ 0 ⟨0, 0, true⟩ rfl rfl
     ⟨rfl, rfl, rfl, by omega, hlatest, hnodrain, hnocrash⟩
-    ⟨0, 1, 0, 0, .data, 0, ⟨0, 0, fun _ => some (0, 1), 0, rfl⟩, by omega, by omega⟩
+    ⟨0, 1, 0, 0, .data, 0, ⟨0, 0, fun _ => some (0, 1), 0, rfl⟩, by decide, by decide⟩
   rcases h2 with h2 | h2
   · obtain ⟨h1, -⟩ := dmaDrainEraseEx_hb h2
     cases h1
-  · obtain ⟨-, h2'⟩ := dmaDrainEraseEx_hb h2
-    cases h2'
+  · obtain ⟨h1, -⟩ := dmaDrainEraseEx_hb h2
+    cases h1
 
 /-- The device-write conjunct of `SpatialAccess` holds with a queued device write inside its
     live cell. -/
@@ -247,8 +247,9 @@ theorem spatialAccess_devWrite_pos_erfuellbar :
   · injection he with hh hee
     subst hh
     subst hee
-    exact ⟨fun _ => rfl, by omega, 0, 1, 0, 0, .data, 0,
-      ⟨0, 0, fun _ => some (0, 1), 0, rfl⟩, by omega, by omega, by omega, by omega,
+    exact ⟨fun _ => rfl, by show (0 : Nat) < 2 ^ 64; positivity, 0, 1, 0, 0, .data, 0,
+      ⟨0, 0, fun _ => some (0, 1), 0, rfl⟩, by decide, by decide, by omega,
+      by show (1 : Nat) ≤ 2 ^ 64; exact Nat.one_le_pow 64 2 (by decide),
       by intro _ hcon; cases hcon⟩
   · cases he
   · cases he
@@ -291,7 +292,7 @@ theorem storesWithinLabel_devWrite_pos_erfuellbar :
   obtain ⟨rfl, he⟩ := dmaTypedEx_cases hi
   injection he with hh hee
   subst hee
-  exact Nat.zero_land lb
+  exact rfl
 
 /-- The device-write conjunct of `StoresWithinLabel` can fail: a device write labelled `1` on a
     cell labelled `0`. -/

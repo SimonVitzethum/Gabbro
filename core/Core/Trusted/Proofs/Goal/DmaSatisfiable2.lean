@@ -67,8 +67,8 @@ theorem raceFree_drain2_refutable :
   rcases h2 with h2 | h2
   · obtain ⟨h1, -⟩ := dmaRaceEx_hb h2
     cases h1
-  · obtain ⟨-, h2'⟩ := dmaRaceEx_hb h2
-    cases h2'
+  · obtain ⟨h1, -⟩ := dmaRaceEx_hb h2
+    cases h1
 
 /-- The device-write conjunct of `Typed` holds with a queued device write at a well-typed hole
     of its live cell. -/
@@ -86,8 +86,8 @@ theorem typed_devWrite_pos_erfuellbar :
   · injection he with hh hee
     subst hh
     subst hee
-    exact ⟨0, 0, 1, 0, 0, .data, 0, 0, fun _ => some (0, 1), 0, rfl, by omega, by omega, rfl,
-      by omega, by omega, by intro _ hcon; cases hcon⟩
+    exact ⟨0, 0, 1, 0, 0, .data, 0, 0, fun _ => some (0, 1), 0, rfl, by omega, by decide, rfl,
+      by decide, by decide, by intro _ hcon; cases hcon⟩
   · cases he
   · cases he
 

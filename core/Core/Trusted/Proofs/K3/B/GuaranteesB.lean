@@ -127,8 +127,8 @@ theorem k3_bGuarantees : ∀ p h, M0.accepts p → M0.rowsHold p h → h.faults 
         fun i l w hh e hi hnew => ((hno_devWrite w hh e) hnew.1).elim⟩
       disjoint := hx.1.2.2.1.disjoint
       raceFree := ⟨fun i j h1 e1 a1 d1 h2 e2 a2 d2 hi => (hno_access i h1 e1 a1 d1 hi).elim,
-        fun i j h e a d l w hh ee hi _ _ _ _ _ _ _ _ _ _ => (hno_access i h e a d hi).elim,
-        fun i j l w hh ee h e a d _ _ _ _ _ hev' _ _ _ _ _ => (hno_devWrite w hh ee hev').elim⟩
+        fun i j h e a d l w hh ee hi _ _ _ _ => (hno_access i h e a d hi).elim,
+        fun i j l w hh ee h e a d _ _ _ _ hp => (hno_devWrite w hh ee hp.1).elim⟩
       current := ⟨fun i hh e a d hi => (hno_access i hh e a d hi).elim, ?_,
         fun i c d hh a hi => (hno_grant i c d hh a hi).elim⟩
       noLeak := ⟨fun i c hh hi => (hno_endCtx i c hi).elim,
@@ -257,8 +257,8 @@ theorem k3_bGuarantees : ∀ p h, M0.accepts p → M0.rowsHold p h → h.faults 
           simp_all only [reduceCtorEq]
     · intro i j hh e c hh' hi hj hb hg
       exact (hno_devWrite i hh e hi).elim
-    · intro i j l w hh ee c hh2 hi hj hev' _ _ _ _ _ _ _
-      exact (hno_devWrite w hh ee hev').elim
+    · intro i j l w hh ee c hh2 hi hj hp _
+      exact (hno_devWrite w hh ee hp.1).elim
   · refine ⟨?_, ?_⟩
     · intro i e c hh hi huse
       rcases hform i e hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
