@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.ResidStep
+import Mathlib.Tactic.IntervalCases
 
 @[expose] public section
 
@@ -118,17 +119,18 @@ theorem pBig_mark_before_require {M : CodeModel} (hM : M.elaborate = elaborateTe
     | act hfin hout hstarted hended hinstr hexec =>
       have hc0 := pBig_ctx_eq_zero hu_b.inv hstarted
       subst hc0
+      rename_i iS rS lS
       cases hexec with
       | require p0 =>
-        have hcls : ∀ p1, i = .require p1 → (u_b.ctl 0).pc = pBigBase + 138 ∧ p1 = 0 := by
+        have hcls : ∀ p1, iS = .require p1 → (u_b.ctl 0).pc = pBigBase + 138 ∧ p1 = 0 := by
           by_cases hpc93 : (u_b.ctl 0).pc ≤ pBigBase + 93
           · intro p1 hp1
             obtain ⟨_, _, _, _, _, _, _, _, hp1eq, _, _⟩ :=
-              pBig_class_extra_low hM hinstr hu_b.inv.pcRange hpc93
+              pBig_class_extra_low hM hinstr ⟨hu_b.inv.pcRange.1, hu_b.inv.pcRange.2.1⟩ hpc93
             exact absurd (hp1eq p1 hp1) (by omega)
           · intro p1 hp1
             obtain ⟨_, _, _, _, _, _, _, _, hp1eq, _, _⟩ :=
-              pBig_class_extra_high hM hinstr hu_b.inv.pcRange (by omega)
+              pBig_class_extra_high hM hinstr ⟨hu_b.inv.pcRange.1, hu_b.inv.pcRange.2.1⟩ (by omega)
             exact hp1eq p1 hp1
         have hoff3 : off < 3 := by
           have h2 := List.getElem?_eq_some_iff.mp hoff
