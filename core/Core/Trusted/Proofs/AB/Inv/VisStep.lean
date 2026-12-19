@@ -394,7 +394,7 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
         show (decide (base ≤ l) && decide (l < base + size)) = true
         rw [decide_eq_true hin.1, decide_eq_true hin.2]
         rfl
-      refine vis_fresh ?_ ?_ (by rw [updatesIn_last]; show setsIn _ l _ = true; unfold setsIn; rw [hz]; rfl) hz ?_ hk
+      refine vis_fresh (v := content l) ?_ ?_ (by rw [updatesIn_last]; show setsIn _ l _ = true; unfold setsIn; rw [hz]; rfl) hz ?_ hk
       · show (if s.keeps c base size label kind exec = false ∧ base ≤ l ∧ l < base + size then content l else s.word l) = content l
         rw [if_pos ⟨hkeep, hin⟩]
       · show (if s.keeps c base size label kind exec = false ∧ base ≤ l ∧ l < base + size then content l else s.durable l) = content l
@@ -482,10 +482,10 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
         (by rw [hu, Bool.true_or])
       rw [snoc_update_visible hu2 (keepsIn_last_of rfl), snoc_zero_durable hu (keepsIn_last_of rfl) (by have h2 := hu; rw [updatesIn_last] at h2; exact h2)]
       refine ⟨?_, ?_⟩
-      · show (if l' = l' then v else s.word l') = valueIn l (evs ++ [Ev.fault l' v]) (some evs.length)
+      · show (if l' = l' then v else s.word l') = valueIn l' (evs ++ [Ev.fault l' v]) (some evs.length)
         rw [if_pos rfl]
         simp only [valueIn, get_snoc_eq]
-      · show (if l' = l' then v else s.durable l') = valueIn l (evs ++ [Ev.fault l' v]) (some evs.length)
+      · show (if l' = l' then v else s.durable l') = valueIn l' (evs ++ [Ev.fault l' v]) (some evs.length)
         rw [if_pos rfl]
         simp only [valueIn, get_snoc_eq]
     · refine vis_keep hv hcov ?_ ?_ (Or.inl ?_) (by unfold drainedAt; rw [get_snoc_eq]; rfl) rfl rfl
@@ -555,7 +555,7 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
             rw [if_pos rfl, hf]
             rfl
           rw [hword]
-          show p0.2.value = valueIn l (evs ++ [readStep s evs (.drainDev l')]) (some evs.length)
+          show p0.2.value = valueIn l' (evs ++ [readStep s evs (.drainDev l')]) (some evs.length)
           simp only [valueIn, get_snoc_eq, readStep]
           have hlw : lastWhere evs.length (fun k => match (evs ++ [Ev.drainDev l'])[k]? with
               | some (.devWrite _ ee) => ee.kind.writes && decide (ee.loc = l') | _ => false) = some w := by
@@ -617,7 +617,8 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
           cases hb2
         | some cell =>
           simp only [hc, Option.map_some, Option.some.injEq] at hb2
-          obtain ⟨h1, h2⟩ := Bool.and_eq_true.mp hb2
+          simp only [Bool.and_eq_true] at hb2
+          obtain ⟨h1, h2⟩ := hb2
           show (match s.cells b with
             | some cell => decide (s.creator b cell.gen = d ∧ l < b + cell.size)
             | none => false) = true
@@ -666,7 +667,8 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
           | some cell =>
             simp only [hc, Option.map_some] at hb2 ⊢
             obtain ⟨h1, h2⟩ := decide_eq_true_iff.mp hb2
-            exact Bool.and_eq_true.mpr ⟨decide_eq_true h1, decide_eq_true h2⟩
+            simp only [Bool.and_eq_true]
+            exact ⟨decide_eq_true h1, decide_eq_true h2⟩
       refine vis_keep hv hcov ?_ ?_ (Or.inl ?_) (by unfold drainedAt; rw [get_snoc_eq]; rfl) rfl rfl
       · show (if (List.range (l + 1)).any (fun b => match s.cells b with
             | some cell => decide (s.creator b cell.gen = d ∧ l < b + cell.size)
