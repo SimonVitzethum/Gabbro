@@ -1291,6 +1291,8 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
               obtain ⟨rfl, -, -, -, -, -, -, -, -, -, -, -⟩ := heq
               rw [happly]
               simp only [List.mem_append, List.mem_map, List.mem_range]
+              have hb1' : base ≤ l := hb1
+              have hb2' : l < base + size := hb2
               exact Or.inl ⟨l - base, by omega, by omega⟩
 
       | access c via ev authBy dstep =>
@@ -1319,35 +1321,34 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
           · rintro ⟨hw', hl'⟩
             exact Or.inl (Or.inl ⟨toHandle via, _, _, _, hevlen', hw', hl'⟩)
         by_cases hw : ev.kind.writes = true
-        · simp only [Step.apply, hw, List.mem_filter, ih1, hupd, readStep, hevlen', reduceCtorEq]
+        · simp only [Step.apply, hw, ↓reduceIte, List.mem_filter, ih1, hupd, readStep, hevlen', reduceCtorEq]
           constructor
           · rintro ⟨hold1, hold2⟩
-            exact Or.inl ⟨hold1, fun h => (by simp only [readStep, Option.some.injEq, reduceCtorEq] at h), fun _ hU => hold2 (hupd.mp hU).2,
-              fun h => (by simp only [readStep, Option.some.injEq, reduceCtorEq] at h), fun _ _ _ _ _ _ _ _ => (by simp only [readStep, Option.some.injEq, reduceCtorEq] at *)⟩
-          · rintro (⟨holdF, -, -, -, -⟩ | ⟨c', base', size', gen', owner', label', kind', purpose',
+            refine Or.inl ⟨hold1, fun h => (by simp only [readStep, Option.some.injEq, reduceCtorEq] at h), ?_,
+              fun h => (by simp only [readStep, Option.some.injEq, reduceCtorEq] at h),
+              fun _ _ _ _ _ _ _ _ => (by simp only [readStep, Option.some.injEq, reduceCtorEq] at *)⟩
+            · intro _ hU
+              exact (decide_eq_true_iff.mp hold2) hU.2.symm
+          · rintro (⟨holdF, -, hcl1, -, -⟩ | ⟨c', base', size', gen', owner', label', kind', purpose',
               d', ly', shp', content', heq, -, -, -⟩)
             · refine ⟨holdF, ?_⟩
-              by_contra hloc
-              exact (Or.inl ⟨toHandle via, _, _, _, hevlen', hw, hloc.symm⟩ :
-                (Execution.ofList (readRun (State.empty dom dur) [] run ++
-                  [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run)
-                    (.access c via ev authBy dstep)]) domB dur).Updates
-                  (readRun (State.empty dom dur) [] run).length l) |>.elim (fun _ => by
-                have hU := Or.inl (Or.inl ⟨toHandle via, _, _, _, hevlen', hw, hloc.symm⟩ :
-                  (Execution.ofList (readRun (State.empty dom dur) [] run ++
-                    [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run)
-                      (.access c via ev authBy dstep)]) domB dur).Updates
-                    (readRun (State.empty dom dur) [] run).length l)
-                exact absurd hloc (by simp [hloc] at hU ⊢; exact hU))
+              apply decide_eq_true
+              intro hloc
+              exact hcl1 (fun l' hl' => by simp only [hevlen', readStep, Option.some.injEq, reduceCtorEq] at hl')
+                (Or.inl (Or.inl ⟨toHandle via, _, _, _, hevlen', hw, hloc.symm⟩))
             · simp only [readStep, Option.some.injEq, reduceCtorEq] at heq
         · have hrf : ev.kind.writes = false := by
             cases h : ev.kind.writes with
             | false => rfl
             | true => exact absurd h hw
-          simp only [Step.apply, hrf, ih1, hupd, readStep, hevlen', reduceCtorEq]
+          simp only [Step.apply, hrf, ↓reduceIte, ih1, hupd, readStep, hevlen', reduceCtorEq]
           constructor
           · intro hold
-            exact Or.inl ⟨hold, fun h => (by simp only [readStep, Option.some.injEq, reduceCtorEq] at h), fun _ hU => (hupd.mp hU).1 (by simp [hrf] at hw), fun h => (by simp only [readStep, Option.some.injEq, reduceCtorEq] at h), fun _ _ _ _ _ _ _ _ => (by simp only [readStep, Option.some.injEq, reduceCtorEq] at *)⟩
+            refine Or.inl ⟨hold, fun h => (by simp only [readStep, Option.some.injEq, reduceCtorEq] at h), ?_,
+              fun h => (by simp only [readStep, Option.some.injEq, reduceCtorEq] at h),
+              fun _ _ _ _ _ _ _ _ => (by simp only [readStep, Option.some.injEq, reduceCtorEq] at *)⟩
+            · intro _ hU
+              simp only [hrf, Bool.false_eq_true, false_and] at hU
           · rintro (⟨holdF, -, -, -, -⟩ | ⟨c', base', size', gen', owner', label', kind', purpose',
               d', ly', shp', content', heq, -, -, -⟩)
             · exact holdF
