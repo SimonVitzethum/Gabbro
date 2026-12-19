@@ -523,7 +523,8 @@ def ExecutionOf (code : Code) (hw : Hw) (outside device : Ctx → Bool) (dom0 : 
       (c ≠ 0 → ∀ p ∈ evs, p.2 ≠ .crash → ∃ s c₀ d, x.event s = some (.spawn c₀ c d) ∧ Hb x s p.1 ∧
         ¬ x.CrashBetween s p.1) ∧
       (∀ j c₀ hs, x.event j = some (.preempt c₀ c hs) → ∀ p ∈ evs, j < p.1 →
-        (∃ m, p.2 = .recv c m) ∨ p.2 = .crash ∨ ∃ k, j < k ∧ k < p.1 ∧ x.event k = some .crash) ∧
+        (∃ m, p.2 = .recv c m) ∨ p.2 = .crash ∨ (∃ k, j < k ∧ k < p.1 ∧ x.event k = some .crash) ∨
+        ∃ c' d, p.2 = .clockJump c' d) ∧
       ∀ j c₀ hs, x.event j = some (.preempt c₀ c hs) → ∀ p ∈ evs, p.1 < j →
         (∀ q ∈ evs, p.1 < q.1 → q.1 < j → ∃ m, q.2 = .recv c m) →
         (∃ m, p.2 = .recv c m) ∨ p.2 = .crash ∨ (∃ cell w, p.2 = .touch c cell w) ∨

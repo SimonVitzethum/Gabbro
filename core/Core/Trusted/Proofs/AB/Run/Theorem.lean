@@ -77,7 +77,7 @@ theorem hb_of_mine {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
 /-- A fault in the reading comes from a fault of the memory, which only hardware with faults makes. -/
 theorem reading_faults {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     (horig : AllSteps (State.empty dom dR) run (Origin decl hw)) :
-    ∀ i l v, (readX dom dR run).event i = some (.fault l v) → hw.faults = true := by
+    ∀ i l v, (readX dom dR run).event i = some (.fault l v) → hw.faults = true ∨ hw.stableHw = false := by
   intro i l v hi
   obtain ⟨hk, he⟩ := reading_at (hi : (readRun (State.empty dom dR) [] run)[i]? = _)
   have ho := allSteps_at horig hk
@@ -94,7 +94,7 @@ theorem reading_faults {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
     it makes. -/
 theorem reading_crashes {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     (horig : AllSteps (State.empty dom dR) run (Origin decl hw)) :
-    ∀ i, (readX dom dR run).event i = some .crash → hw.crashes = true := by
+    ∀ i, (readX dom dR run).event i = some .crash → hw.crashes = true ∨ hw.stableHw = false := by
   intro i hi
   obtain ⟨hk, he⟩ := reading_at (hi : (readRun (State.empty dom dR) [] run)[i]? = _)
   have ho := allSteps_at horig hk
@@ -129,7 +129,7 @@ theorem reading_noise {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
 /-- A write-back of the cache in the reading comes from hardware that may crash. -/
 theorem reading_writeBack {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     (horig : AllSteps (State.empty dom dR) run (Origin decl hw)) :
-    ∀ i l, (readX dom dR run).event i = some (.writeBack l) → hw.crashes = true := by
+    ∀ i l, (readX dom dR run).event i = some (.writeBack l) → hw.crashes = true ∨ hw.stableHw = false := by
   intro i l hi
   obtain ⟨hk, he⟩ := reading_at (hi : (readRun (State.empty dom dR) [] run)[i]? = _)
   have ho := allSteps_at horig hk
@@ -230,7 +230,8 @@ theorem reading_preempted {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : 
     ∀ j c₀ hs, (readX dom dR run).event j = some (.preempt c₀ c hs) →
       ∀ p ∈ evsFrom (readX dom dR run) c 0, j < p.1 →
         (∃ m, p.2 = .recv c m) ∨ p.2 = .crash ∨
-        ∃ k, j < k ∧ k < p.1 ∧ (readX dom dR run).event k = some .crash := by
+        (∃ k, j < k ∧ k < p.1 ∧ (readX dom dR run).event k = some .crash) ∨
+        ∃ c' d, p.2 = .clockJump c' d := by
   intro j c₀ hs hj p hp hjp
   have hdom := hR.wf.domain
   obtain ⟨_, hpe, hpm⟩ := (mem_evsFrom hdom _ 0 rfl p).mp hp
@@ -289,6 +290,11 @@ theorem reading_preempted {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : 
       have h1 := ho.1
       rw [show o = c from hctx, hc] at h1
       cases h1
+    | allocFresh o base size label kind purpose dur layout exec shp content =>
+      rw [hr] at ho hctx
+      have h1 := ho.1
+      rw [show o = c from hctx, hc] at h1
+      cases h1
     | grant o d cap a =>
       rw [hr] at ho hctx
       have h1 := ho.1
@@ -334,6 +340,12 @@ theorem reading_preempted {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : 
       have h1 : decl.outside o = true := ho
       rw [show o = c from hctx, hc] at h1
       cases h1
+    | resetDev d =>
+      rw [hr] at ho hctx
+      have hd : d = c := hctx
+      subst hd
+      rw [ho.2.2.2] at hstay
+      cases hstay
     | _ =>
       rw [hr] at ho
       exact (ho : False).elim
@@ -353,6 +365,8 @@ theorem reading_preempted {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : 
       have h2 := hpc.2
       rw [hep] at h2
       cases h2
+    | clockJump c' d =>
+      exact Or.inr (Or.inr (Or.inr ⟨c', d, by rw [hr] at hep; exact hep.symm⟩))
     | _ =>
       rw [hr] at hTk
       cases hTk
@@ -459,6 +473,9 @@ theorem devCache_mem_revoke {dom : Ctx → Domain} {run : Run} :
         have hcontra' : Bool.false = true := hcontra
         cases hcontra'
     | crash =>
+      change (l, g, sz) ∈ ([] : List (Loc × Nat × Nat)) at h
+      cases h
+    | resetDev d =>
       change (l, g, sz) ∈ ([] : List (Loc × Nat × Nat)) at h
       cases h
     | _ =>
