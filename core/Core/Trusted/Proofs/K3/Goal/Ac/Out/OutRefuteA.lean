@@ -41,7 +41,7 @@ theorem out_preempt_legal_free {hw : Hw} (hns : hw.noSignals = false) {u : CSys}
       (.preempt 1 0 (joinLabel ((u.ref.held 0).foldl (fun a h => joinLabel a (cellLabel u.ref h)) 0)
       ((Decl.ofText p_out).clearance 1))) := by
   simp only [OutsideStep]
-  exact ⟨pOut_decl.1, out_outside0, hu.1.1 0, hended0, hns, rfl⟩
+  exact ⟨pOut_decl.1, out_outside0, hu.1.1 0, hended0, hns, trivial⟩
 
 /-- With row `22` (`hw.noSignals = true`) no outside preemption of context
     `0` is a legal outside step, in any state. -/
@@ -72,7 +72,7 @@ theorem out_preempt_first_step_canonical {hw : Hw} (hns : hw.noSignals = false) 
       (M1.init p_out).ref (.preempt 1 0 (joinLabel (((M1.init p_out).ref.held 0).foldl (fun a h => joinLabel a (cellLabel (M1.init p_out).ref h)) 0)
       ((Decl.ofText p_out).clearance 1))) := by
     simp only [OutsideStep]
-    exact ⟨pOut_decl.1, out_outside0, rfl, rfl, hns, rfl⟩
+    exact ⟨pOut_decl.1, out_outside0, rfl, rfl, hns, trivial⟩
   exact ⟨_, CStep.env hout⟩
 
 /-- The one-step emitted run of that preemption breaks confinement from the

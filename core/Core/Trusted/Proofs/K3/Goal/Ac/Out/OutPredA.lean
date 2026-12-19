@@ -38,7 +38,7 @@ def OutStepPred (hw : Hw) (s : State) (r : Step) : Prop :=
        Flows ev.label (cellLabel s via)
    | _ => True) ∧
   (match r with
-   | .access _ _ ev _ _ => ∀ i, ev.rf = some i → ∃ w shp, s.events[i]? = some w ∧
+   | .access _ _ ev _ _ => ∀ i, ev.rf = some i → ∃ w, s.events[i]? = some w ∧
        w.kind.writes = true ∧ w.loc = ev.loc ∧ (ev.kind = .read → ev.value = w.value)
    | _ => True) ∧
   outsideClearAt (Decl.ofText p_out) hw s r ∧
@@ -287,8 +287,8 @@ theorem outStepPred_event {hw : Hw} (hpw : hw.pageWords ≠ 0)
     exact Gabbro.Core.Goal.M1.Inout.allSteps_cons (htrue2 (cell := cell) (w := w) (d := d) (rd := rd)).1
       (Gabbro.Core.Goal.M1.Inout.allSteps_cons (htrue2 (cell := cell) (w := w) (d := d) (rd := rd)).2
         Gabbro.Core.Goal.M1.Inout.allSteps_nil)
-  · have hemit : CEv.emit (some (.act 0 (some (.revoke 0 ⟨b, g, true⟩)) vv d cell w rd)) =
-        [.revoke 0 ⟨b, g, true⟩, .tick 0 d rd, .touch 0 cell w] := rfl
+  · have hemit : CEv.emit (some (.act 0 (some (.revoke 0 ⟨b, g, true⟩ shp)) vv d cell w rd)) =
+        [.revoke 0 ⟨b, g, true⟩ shp, .tick 0 d rd, .touch 0 cell w] := rfl
     rw [hemit]
     obtain ⟨cellp, hcells, hgen, hstate⟩ := hlive
     have husable : Usable u.ref 0 ⟨b, g, true⟩ :=
