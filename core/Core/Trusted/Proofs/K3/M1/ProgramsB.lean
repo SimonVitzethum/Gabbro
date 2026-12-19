@@ -68,7 +68,7 @@ theorem pInout_code : ∀ i s, pInoutS[i]? = some s →
       some (elaborateStmt (namedRegs p_inout) s) :=
   fun i s hs => elaborateText_printTextOf_instr pInout_textOk pInout_ne hs
 
-theorem pInout_text : declLines p_inout = pInoutD ∧ rowsOfText p_inout = [7, 3, 18, 24, 25, 26, 27] ∧
+theorem pInout_text : declLines p_inout = pInoutD ∧ rowsOfText p_inout = [7, 3, 18, 20, 19, 24, 25, 26, 27] ∧
     osOfText p_inout = 0 ∧ entriesOfText p_inout = [] ∧ durableOfText p_inout = none := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;>
     simp only [p_inout, declLines_printTextOf pInout_declPrintable pInout_textOk pInout_ne,
@@ -102,7 +102,7 @@ theorem pInout_sites : sitesOf p_inout = [[Effect.ask], [Effect.send]] := by
 /-- The header of `p_sessA`: channel `0`, question `0`, the caller side of a session
     whose transitions accept the two answers `0` and `1`. -/
 def pSessAD : List DeclLine :=
-  [.session 0 0 false [(0, false, 0, 0), (0, true, 0, 0)], .row 7, .row 3, .row 18] ++
+  [.session 0 0 false [(0, false, 0, 0), (0, true, 0, 0)], .row 7, .row 3, .row 18, .row 20] ++
     m1RowDecls
 
 /-- The body of `p_sessA`: the ask-once echo loop, its head at line `pSessAD.length + 1`. -/
@@ -129,7 +129,7 @@ theorem pSessA_code : ∀ i s, pSessAS[i]? = some s →
       some (elaborateStmt (namedRegs p_sessA) s) :=
   fun i s hs => elaborateText_printTextOf_instr pSessA_textOk pSessA_ne hs
 
-theorem pSessA_text : declLines p_sessA = pSessAD ∧ rowsOfText p_sessA = [7, 3, 18, 24, 25, 26, 27] ∧
+theorem pSessA_text : declLines p_sessA = pSessAD ∧ rowsOfText p_sessA = [7, 3, 18, 20, 19, 24, 25, 26, 27] ∧
     osOfText p_sessA = 0 ∧ entriesOfText p_sessA = [] ∧ durableOfText p_sessA = none := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;>
     simp only [p_sessA, declLines_printTextOf pSessA_declPrintable pSessA_textOk pSessA_ne,
@@ -154,7 +154,7 @@ theorem pSessA_sites : sitesOf p_sessA = [[Effect.ask], [Effect.send]] := by
 
 /-- The header of `p_sessB`: channel `0`, question `0`, the callee side of the session. -/
 def pSessBD : List DeclLine :=
-  [.session 0 0 true [(0, false, 0, 0), (0, true, 0, 0)], .row 7, .row 3, .row 18] ++
+  [.session 0 0 true [(0, false, 0, 0), (0, true, 0, 0)], .row 7, .row 3, .row 18, .row 20] ++
     m1RowDecls
 
 /-- The body of `p_sessB`: the ask-once echo loop, its head at line `pSessBD.length + 1`. -/
@@ -181,7 +181,7 @@ theorem pSessB_code : ∀ i s, pSessBS[i]? = some s →
       some (elaborateStmt (namedRegs p_sessB) s) :=
   fun i s hs => elaborateText_printTextOf_instr pSessB_textOk pSessB_ne hs
 
-theorem pSessB_text : declLines p_sessB = pSessBD ∧ rowsOfText p_sessB = [7, 3, 18, 24, 25, 26, 27] ∧
+theorem pSessB_text : declLines p_sessB = pSessBD ∧ rowsOfText p_sessB = [7, 3, 18, 20, 19, 24, 25, 26, 27] ∧
     osOfText p_sessB = 0 ∧ entriesOfText p_sessB = [] ∧ durableOfText p_sessB = none := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;>
     simp only [p_sessB, declLines_printTextOf pSessB_declPrintable pSessB_textOk pSessB_ne,
@@ -258,7 +258,7 @@ theorem pMem_code : ∀ i s, pMemS[i]? = some s →
       some (elaborateStmt (namedRegs p_mem) s) :=
   fun i s hs => elaborateText_printTextOf_instr pMem_textOk pMem_ne hs
 
-theorem pMem_text : declLines p_mem = pMemD ∧ rowsOfText p_mem = [7, 3, 18, 24, 25, 26, 27] ∧
+theorem pMem_text : declLines p_mem = pMemD ∧ rowsOfText p_mem = [7, 3, 18, 20, 19, 24, 25, 26, 27] ∧
     osOfText p_mem = 0 ∧ entriesOfText p_mem = [] ∧ durableOfText p_mem = none := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;>
     simp only [p_mem, declLines_printTextOf pMem_declPrintable pMem_textOk pMem_ne,
@@ -328,7 +328,7 @@ theorem pSpawnJoin_code : ∀ i s, pSpawnJoinS[i]? = some s →
   fun i s hs => elaborateText_printTextOf_instr pSpawnJoin_textOk pSpawnJoin_ne hs
 
 theorem pSpawnJoin_text : declLines p_spawnjoin = pSpawnJoinD ∧
-    rowsOfText p_spawnjoin = [7, 3, 18, 24, 25, 26, 27] ∧ osOfText p_spawnjoin = 0 ∧
+    rowsOfText p_spawnjoin = [7, 3, 18, 20, 19, 24, 25, 26, 27] ∧ osOfText p_spawnjoin = 0 ∧
     entriesOfText p_spawnjoin = [(1, 4 + m1Rows.length + 7)] ∧ durableOfText p_spawnjoin = none := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;>
     simp only [p_spawnjoin,
@@ -395,7 +395,7 @@ theorem pPreempt_code : ∀ i s, pPreemptS[i]? = some s →
       some (elaborateStmt (namedRegs p_preempt) s) :=
   fun i s hs => elaborateText_printTextOf_instr pPreempt_textOk pPreempt_ne hs
 
-theorem pPreempt_text : declLines p_preempt = pPreemptD ∧ rowsOfText p_preempt = [7, 3, 18, 24, 25, 26, 27] ∧
+theorem pPreempt_text : declLines p_preempt = pPreemptD ∧ rowsOfText p_preempt = [7, 3, 18, 20, 19, 24, 25, 26, 27] ∧
     osOfText p_preempt = 0 ∧ entriesOfText p_preempt = [(2, 4 + m1Rows.length + 7)] ∧
     durableOfText p_preempt = none := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;>
