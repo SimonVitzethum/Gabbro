@@ -73,13 +73,13 @@ theorem k3_goal_legs_of
       Code.ClockFree (M0.code p) → ∀ x, M0.execsB p h x →
       (x.NoOutsideWrites (M0.decl p).outside ∨ h.mca = true) →
       ∃ y, M0.execsA p h y ∧ SameThreadsComm x y)
-    (hpb : ∀ p h, M0.accepts p → M0.rowsHold p h → h.fair = true → h.cpuFaults = false →
+    (hpb : ∀ p h, M0.accepts p → M0.rowsHold p h → h.cpuFaults = false →
       ProgressesB (M0.execsB p h) (M0.code p) h
         (fun c => (M0.decl p).outside c || deviceCtx p c) (deviceCtx p))
     (hsr : ∀ p, M0.accepts p → M0.SRealises p) :
     GabbroGoalLegs M0 := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, 
-    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro p hp
     have hp0 : p = p0 := (m0_accepts_iff p).mp hp
     subst hp0
@@ -105,6 +105,20 @@ theorem k3_goal_legs_of
     subst hp0
     rw [p0_rowsOf]
     exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)
+  · intro p hp
+    have hp0 : p = p0 := (m0_accepts_iff p).mp hp
+    subst hp0
+    rw [p0_rowsOf]
+    exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+      (List.mem_cons_of_mem _ List.mem_cons_self))
+  · intro p hp hsession
+    have hp0 : p = p0 := (m0_accepts_iff p).mp hp
+    subst hp0
+    obtain ⟨ch, q, side, ts, hch⟩ := hsession
+    obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, hsess, _, _, _, _, _, _, _, _, _, _, _, _, _⟩ :=
+      p0_decl
+    rw [hsess ch] at hch
+    cases hch
   · intro p hp hf
     have hp0 : p = p0 := (m0_accepts_iff p).mp hp
     subst hp0
@@ -150,7 +164,7 @@ theorem k3_goal_legs_of
   · intro p h hp hr
     refine ⟨k3_refinesIdealA p h hp hr, implB_refines_p0 p h hp hr,
       fun os hw h1 h2 => k3_s_lawful_goal p h hp hr os hw h1 h2⟩
-  · intro p h hp hr _ hcpu state label hinf hfair
+  · intro p h hp hr hcpu state label hinf hfair
     have hp0 : p = p0 := (m0_accepts_iff p).mp hp
     subst hp0
     exact k3_progresses hr hcpu state label hinf hfair
@@ -173,7 +187,7 @@ theorem k3_goal_legs_of
     have hp0 : p = p0 := (m0_accepts_iff p).mp hp
     subst hp0
     exact ⟨k3_probGuarantees ℓ, k3_probGuaranteesB ℓ⟩
-  · intro p h hp _ _ _
+  · intro p h hp _ _
     have hp0 : p = p0 := (m0_accepts_iff p).mp hp
     subst hp0
     exact ⟨k3_shares, k3_sharesB⟩
