@@ -59,7 +59,7 @@ theorem pm_init_of {M : CodeModel} (hE : M.elaborate = elaborateText) :
     six acting events and the successor states. -/
 theorem pm_opening_run {h : Hw} :
     ∃ d1 c1 w1 d2 c2 w2 d3 c3 w3 d4 c4 w4 d5 c5 w5 d6 c6 w6
-      v1 v2 v3 v4 v5 v6,
+      v1 v2 v3 v4 v5 v6 shp,
       CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h
           (codeInit (elaborateText p_preempt) (domainsOfText p_preempt) none)
           (some (.act 0 none false d1 c1 w1 false)) v1 ∧
@@ -131,7 +131,7 @@ theorem pm_opening_run {h : Hw} :
     pm_not_codeFinal hst03 hend03 (pPreempt_declAt.1 0)
   have hheld23 : v3.ref.held 2 = [] :=
     (hheld3 2).trans ((congrFun hheld2eq 2).trans ((congrFun hheld1eq 2).trans rfl))
-  obtain ⟨d4, c4, w4, v4, hs4, hpc4, hreg4, hlab4, hrel4, hctl4, -, -, -, hst04, hend04⟩ :=
+  obtain ⟨d4, c4, w4, v4, shp4, hs4, hpc4, hreg4, hlab4, hrel4, hctl4, -, -, -, hst04, hend04⟩ :=
     pm_preempt_step (u := v3) hpc3 hreg3 hctl3 hst03 hend03 hfin3 hst3 hend23 hlocks3
       (fun lk => htickets3 2 lk) hheld23
   have hfin4 : ¬ CodeFinal (Decl.ofText p_preempt) v4 :=
@@ -152,7 +152,7 @@ theorem pm_opening_run {h : Hw} :
   obtain ⟨d6, c6, w6, v6, hs6, -⟩ :=
     pm_send0_step (u := v5) hpc5 hreg5 hlab5 hrel5 hctl5 hst05 hend05 hfin5
   exact ⟨d1, c1, w1, d2, c2, w2, d3, c3, w3, d4, c4, w4, d5, c5, w5, d6, c6, w6,
-    v1, v2, v3, v4, v5, v6, hs1, hs2, hs3, hs4, hs5, hs6⟩
+    v1, v2, v3, v4, v5, v6, shp4, hs1, hs2, hs3, hs4, hs5, hs6⟩
 
 /-- The preempt occurs at `p_preempt`: the opening run reaches the preempt step. -/
 theorem k3m1_nv485_preempt_preempt {M : CodeModel} (hE : M.elaborate = elaborateText) :
@@ -163,8 +163,8 @@ theorem k3m1_nv485_preempt_preempt {M : CodeModel} (hE : M.elaborate = elaborate
   refine ⟨h, hrows, ?_⟩
   rw [pm_init_of hE, pm_step_of hE]
   obtain ⟨d1, c1, w1, d2, c2, w2, d3, c3, w3, d4, c4, w4, -, -, -, -, -, -, v1, v2, v3, v4, -, -,
-    hs1, hs2, hs3, hs4, -, -⟩ := pm_opening_run (h := h)
-  exact ⟨v3, v4, d4, c4, w4,
+    shp4, hs1, hs2, hs3, hs4, -, -⟩ := pm_opening_run (h := h)
+  exact ⟨v3, v4, d4, c4, w4, shp4,
     Reaches.cons _ hs1 (Reaches.cons _ hs2 (Reaches.cons _ hs3 (Reaches.refl v3))), hs4⟩
 
 end Gabbro.Core.Goal.M1
