@@ -40,11 +40,12 @@ theorem outRefInv_recv {hw : Hw} {s : State} (hs : OutRefInv hw s)
 /-- A preemption keeps the reference invariant: the forced context's handles pass
     to the forcing context, every cell fact unchanged. -/
 theorem outRefInv_preempt {hw : Hw} {s : State} (hs : OutRefInv hw s)
-    {c c' : Ctx} {shp : Label} :
+    {c c' : Ctx} {shp : Label} (hshp : shp = 0) :
     OutRefInv hw (Step.apply s (.preempt c c' shp)) := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17,
     h18, h19, h20, h21, h22, h23, h24, h25⟩ := hs
-  refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, ?_, h14, h15, h16, h17,
+  refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, ?_,
+    by show s.shapeLab ||| shp = 0; simp only [h14, hshp, Nat.or_zero], h15, h16, h17,
     h18, h19, h20, h21, h22, h23, h24, h25⟩
   intro x cap hcap
   by_cases hxc' : x = c'
@@ -461,10 +462,38 @@ theorem out_env_free {hw : Hw} (hconf1 : hw.confined 1 = true)
       simp only [decide_eq_true_eq] at hdec
       exact hdec
     subst hc'0
-    refine ⟨⟨outRefInv_preempt href0, hother, ?_, hbook, hpcrange, hreg3f, hreg0f, hreg2f,
+    have hshp0 : shp = 0 := by
+      have hzero : ∀ h ∈ u.ref.held 0, cellLabel u.ref h = 0 := by
+        intro h hh
+        obtain ⟨_, cell, hcells, hgen, hst⟩ :=
+          href0.2.2.2.2.2.2.2.2.2.2.2.1 0 h hh
+        have hlab : cell.label = 0 :=
+          (href0.2.2.2.2.2.2.2.2.2.1 h.loc cell hcells).2.2.2.2.2.2.1
+        have hne : cell.state ≠ .freed := by
+          rcases hst with h1 | ⟨h1, -⟩ <;> rw [h1] <;> intro hh2 <;> cases hh2
+        unfold cellLabel
+        rw [hcells]
+        dsimp only
+        rw [if_pos ⟨hgen.symm, hne⟩]
+        exact hlab
+      have hfold : ∀ (l : List Cap) (a : Nat), a = 0 →
+          (∀ h ∈ l, cellLabel u.ref h = 0) →
+          l.foldl (fun acc h => joinLabel acc (cellLabel u.ref h)) a = 0 := by
+        intro l
+        induction l with
+        | nil => intro a ha _; exact ha
+        | cons h t ih =>
+          intro a ha hl
+          simp only [List.foldl_cons, joinLabel, ha,
+            hl h (List.mem_cons_self h t), Nat.zero_or]
+          exact ih rfl (fun x hx => hl x (List.mem_cons_of_mem h hx))
+      rw [_hshpEq, hclear1]
+      simp only [joinLabel, Nat.or_zero]
+      exact hfold _ rfl hzero
+    refine ⟨⟨outRefInv_preempt href0 hshp0, hother, ?_, hbook, hpcrange, hreg3f, hreg0f, hreg2f,
       ?_⟩,
       Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-        (Or.inr (Or.inl ⟨⟨shp, rfl⟩, hnoSig⟩)))))))))))⟩
+        (Or.inr (Or.inl ⟨⟨shp, rfl, hshp0⟩, hnoSig⟩)))))))))))⟩
     · intro x hx
       change upd u.ref.ended 0 true x = false
       rw [updAtOther _ _ hx]
