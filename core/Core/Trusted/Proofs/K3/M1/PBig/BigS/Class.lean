@@ -109,20 +109,10 @@ theorem big_scontract_facts {M : CodeModel} :
     (M.scontract p_big).spawnCall = 3 ∧ (M.scontract p_big).exitCall = 4 := by
   have hos : osOfText p_big = 0 := pBig_text.2.2.1
   have hdur : durableOfText p_big = none := pBig_text.2.2.2.2
-  have hf : (decide (17 ∈ rowsOfText p_big)) = false := by
-    rw [decide_eq_false_iff_not]
-    intro hm
-    rw [pBig_text.2.1] at hm
-    simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false,
-      reduceCtorEq] at hm
-    omega
-  have hs19 : (decide (19 ∈ rowsOfText p_big)) = false := by
-    rw [decide_eq_false_iff_not]
-    intro hm
-    rw [pBig_text.2.1] at hm
-    simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false,
-      reduceCtorEq] at hm
-    omega
+  have hf : (rowsOfText p_big).contains 17 = false := by
+    rw [pBig_text.2.1]; rfl
+  have hs19 : (rowsOfText p_big).contains 19 = false := by
+    rw [pBig_text.2.1]; rfl
   simp only [CodeModel.scontract, hos, hdur, S.osCatalogue, Option.getD_some,
     S.genericContract, hf, hs19]
   exact ⟨True.intro, True.intro, True.intro⟩

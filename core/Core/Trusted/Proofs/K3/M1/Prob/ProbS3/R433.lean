@@ -220,7 +220,9 @@ theorem r433_hwOkS_exists {M : CodeModel} (hE : M.elaborate = elaborateText)
   · obtain ⟨i, hi, hi5⟩ := hcon
     rw [hrows] at hi
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-    omega
+    rcases hi with rfl | rfl
+    · exact absurd hi5 (by decide)
+    · exact absurd hi5 (by decide)
   · obtain ⟨i, hi, hi10⟩ := hcon
     rw [hrows] at hi
   · obtain ⟨i, hi, hi15⟩ := hcon
@@ -230,7 +232,9 @@ theorem r433_hwOkS_exists {M : CodeModel} (hE : M.elaborate = elaborateText)
   · obtain ⟨i, hi, hi18⟩ := hcon
     rw [hrows] at hi
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-    omega
+    rcases hi with rfl | rfl
+    · exact absurd hi18 (by decide)
+    · exact absurd hi18 (by decide)
   · obtain ⟨i, hi, hm⟩ := hcon
     rw [hrows] at hi
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
@@ -244,6 +248,8 @@ theorem r433_hwOkS_exists {M : CodeModel} (hE : M.elaborate = elaborateText)
       obtain ⟨i, hi, hi0, -⟩ := hcon
       rw [hrows] at hi
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-      omega
+      rcases hi with rfl | rfl
+      · exact absurd hi0 (by decide)
+      · exact absurd hi0 (by decide)
 
 end Gabbro.Core.Goal.M1
