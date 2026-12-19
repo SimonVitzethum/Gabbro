@@ -351,7 +351,7 @@ theorem osOk_erfuellbar (c : OsContract)
       obtain ⟨hps, hcond⟩ := hanswer
       exact ⟨hps, by rw [if_pos rfl]; exact hcond⟩
     · intro _
-      rfl
+      exact ⟨rfl, Nat.zero_lt_one⟩
   rcases hc with hc | hc
   · exact ⟨_, transfer osOk_genericOs.1 hc rfl rfl rfl⟩
   · exact ⟨_, transfer osOk_genericOs.2 hc rfl rfl rfl⟩
