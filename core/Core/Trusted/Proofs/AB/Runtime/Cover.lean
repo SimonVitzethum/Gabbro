@@ -524,13 +524,13 @@ theorem updates_to_upd (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfres
     rw [Bool.or_eq_true]
     left
     cases he : evs[u]? with
-    | none => simp only [zeroesIn, he, Bool.false_eq_true] at hz'; cases hz'
+    | none => simp only [zeroesIn, he, Bool.false_eq_true] at hz'
     | some e =>
       cases e with
-      | access => simp only [zeroesIn, he, Bool.false_eq_true] at hz'; cases hz'
-      | devWrite _ _ => simp only [zeroesIn, he, Bool.false_eq_true] at hz'; cases hz'
-      | drainDev _ => simp only [zeroesIn, he, Bool.false_eq_true] at hz'; cases hz'
-      | flushDev _ _ _ => simp only [zeroesIn, he, Bool.false_eq_true] at hz'; cases hz'
+      | access => simp only [zeroesIn, he, Bool.false_eq_true] at hz'
+      | devWrite _ _ => simp only [zeroesIn, he, Bool.false_eq_true] at hz'
+      | drainDev _ => simp only [zeroesIn, he, Bool.false_eq_true] at hz'
+      | flushDev _ _ _ => simp only [zeroesIn, he, Bool.false_eq_true] at hz'
       | _ => simp only [updatesIn, he, setsIn, hz', Bool.true_or]
   · obtain ⟨c, base, size, gen, o, lb, k, p, du, ly, shp, cv, hev, h1, h2⟩ := hfreshAt
     rw [hx] at hev
@@ -538,16 +538,15 @@ theorem updates_to_upd (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfres
     refine ⟨?_, by rw [Bool.not_eq_true']; exact hk⟩
     rw [Bool.or_eq_true]
     left
-    simp only [updatesIn, hev, setsIn, zeroesIn]
-    rw [decide_eq_true h1, decide_eq_true h2, Bool.true_or]
+    simp only [updatesIn, hev, setsIn, zeroesIn, decide_eq_true h1, decide_eq_true h2, Bool.true_and,
+      Bool.true_or]
   · obtain ⟨d, a, c, base, size, gen, o, lb, k, p, hevU, hcd, h1, h2, hcr, hno⟩ := hreset
-    subst hcd
     rw [Bool.and_eq_true]
     refine ⟨?_, by rw [Bool.not_eq_true']; exact hk⟩
     rw [Bool.or_eq_true]
     left
     have hevE : evs[u]? = some (.resetDev d) := by rw [← hx]; exact hevU
-    unfold updatesIn zeroesIn
+    unfold updatesIn setsIn zeroesIn
     rw [hevE]
     show (resetZeroes evs d l u || faultsIn evs l u) = true
     rw [Bool.or_eq_true]
@@ -562,7 +561,7 @@ theorem updates_to_upd (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfres
             · have := (List.getElem?_eq_some_iff.mp ((hpre a (by omega)).symm.trans hea)).1
               omega)
       · rcases hcr with ⟨du, ly, shp, hea⟩ | ⟨du, ly, shp, cv, hea⟩ <;>
-          simp only [lastCreationAt, (hpre a (by omega)).symm.trans hea, ↓reduceIte]
+          simp only [lastCreationAt, (hpre a (by omega)).symm.trans hea, hcd, ↓reduceIte]
       · intro i h1 h2 c' sz' g' o' l' k' p' d' y' q'
         refine ⟨fun hev => ?_, fun content hev => ?_⟩
         · exact (hno i c' sz' g' o' l' k' p' d' y' q' h1 h2).1 (by rw [← hpre i (by omega)]; exact hev)
@@ -595,9 +594,10 @@ theorem updates_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Na
   have hx : (Execution.ofList R dom dR).event u = evs[u]? := hpre u hu
   rcases h.1 with hup | hdrain
   · cases he : evs[u]? with
-    | none => rw [he] at hup; cases hup
+    | none => simp only [updatesIn, he, Bool.false_eq_true] at hup
     | some e =>
-      rw [he] at hup hx
+      simp only [updatesIn, he] at hup
+      rw [he] at hx
       cases e with
       | access hh ev a d =>
         change (ev.kind.writes && decide (ev.loc = l)) = true at hup
