@@ -57,14 +57,14 @@ theorem k3_continues {h : Hw} (hrows : M0.rowsHold p0 h) (hcpu : h.cpuFaults = f
       ReachesBy.cons _ hstep1 (ReachesBy.cons _ hstep2 (ReachesBy.refl v2)), ?_, ?_, ?_, hstep,
       rfl, True.intro⟩
     · intro hh
-      simp only [List.mem_cons, List.mem_singleton, or_false] at hh
-      rcases hh with hh | hh <;> cases hh
+      simp only [List.mem_cons, List.mem_singleton, or_false, Option.some.injEq,
+        CEv.env.injEq, CEv.act.injEq, reduceCtorEq] at hh
     · intro l vv hh
-      simp only [List.mem_cons, List.mem_singleton, or_false] at hh
-      rcases hh with hh | hh <;> cases hh
+      simp only [List.mem_cons, List.mem_singleton, or_false, Option.some.injEq,
+        CEv.env.injEq, CEv.act.injEq, reduceCtorEq] at hh
     · intro c' pc r' vv cap hh
-      simp only [List.mem_cons, List.mem_singleton, or_false] at hh
-      rcases hh with hh | hh <;> cases hh
+      simp only [List.mem_cons, List.mem_singleton, or_false, Option.some.injEq,
+        CEv.env.injEq, CEv.act.injEq, reduceCtorEq] at hh
 
 /-- Progress over A for `p0`: on an infinite run on which hardware and host are fair, context
     `0` sends after the last fault, glitch and crash -- its first act there is a send, or a
@@ -107,6 +107,7 @@ theorem k3_progresses {h : Hw} (hrows : M0.rowsHold p0 h) (hcpu : h.cpuFaults = 
         (state m).ref.ended 0 = true ∨
           ∃ t, n ≤ t ∧ t ≤ m ∧ label t = some (.env .crash)) := by
     intro m0 hpc4 hm0
+    classical
     have hex : ∃ m, m0 ≤ m ∧ ActsAt label m 0 := hfair 0 henabled m0
     set m2 := Nat.find hex with hm2def
     have hm2 : m0 ≤ m2 ∧ ActsAt label m2 0 := Nat.find_spec hex
@@ -145,14 +146,18 @@ theorem k3_progresses {h : Hw} (hrows : M0.rowsHold p0 h) (hcpu : h.cpuFaults = 
         ⟨.send 0 ⟨0, 0, 0⟩ 0 false none, vv2, d2, cell2, w2, _rd2, hlab2, rfl, True.intro⟩)⟩
     · rw [hpc2] at hpc5
       cases hpc5
-  rcases hform1 with ⟨hpc3, -, -⟩ | ⟨-, hr1, -⟩ | ⟨hpc5, -, -⟩
-  · have hpc_next : ((state (m1 + 1)).ctl 0).pc = 4 :=
+  rcases hform1 with ⟨hpc3, hr1, hvv1⟩ | ⟨-, hr1, -⟩ | ⟨hpc5, hr1, hvv1⟩
+  · subst hr1
+    subst hvv1
+    have hpc_next : ((state (m1 + 1)).ctl 0).pc = 4 :=
       act_const_pc_p0 hf hcpu (hinv_all m1) hpc3 hstep1
     exact key (m1 + 1) hpc_next (Nat.le_succ m1)
   · subst hr1
     exact ⟨m1, Nat.le_trans hna ham1, Or.inl (Or.inl
       ⟨.send 0 ⟨0, 0, 0⟩ 0 false none, vv1, d1, cell1, w1, _rd1, hlab1, rfl, True.intro⟩)⟩
   · classical
+    subst hr1
+    subst hvv1
     have hpc_next : ((state (m1 + 1)).ctl 0).pc = 3 :=
       act_jump_pc_p0 hf hcpu (hinv_all m1) hpc5 hstep1
     have hex2 : ∃ m, m1 + 1 ≤ m ∧ ActsAt label m 0 := hfair 0 henabled (m1 + 1)
