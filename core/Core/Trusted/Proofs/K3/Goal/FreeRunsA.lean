@@ -12,9 +12,9 @@ open Gabbro.Core.Axiomatic
 /-!
   Machine-A classification at `p0` from a free start: every catalogue-conformant start at `p0`'s
   declared domains and durable region (here `none`, so the reference state is the empty start),
-  with entry registers and handles holding any word or handle a loader may leave. The send of
-  `p0` then carries the free register value as its payload, at label `0` (the label bookkeeping
-  of an admissible entry control is canonical), and every guarantee of A still holds.
+  with entry registers and handles holding any word or handle a loader may leave, at the top
+  label. The write at the entry then fixes register `0` to `0` at label `0` before the send
+  reads it, so the send is public and every guarantee of A still holds.
 -/
 
 /-- The invariant of the states reachable at `p0` from a free admissible start: the reference
@@ -22,10 +22,13 @@ open Gabbro.Core.Axiomatic
     entry, and canonical label bookkeeping in every control; number and handle registers are
     free, as a loader may leave them. -/
 def P0InvFree (u : CSys) : Prop :=
-  P0RefInv u.ref ∧ ((u.ctl 0).pc = 3 ∨ (u.ctl 0).pc = 4) ∧
+  P0RefInv u.ref ∧ ((u.ctl 0).pc = 3 ∨ (u.ctl 0).pc = 4 ∨ (u.ctl 0).pc = 5) ∧
   (∀ c, c ≠ 0 → (u.ctl c).pc = 3) ∧
-    ∀ c r, (u.ctl c).lab r = 0 ∧ (u.ctl c).rel r = false ∧ (u.ctl c).msg r = none ∧
-      (u.ctl c).capLab r = 0 ∧ (u.ctl c).msgLab r = 0 ∧ (u.ctl c).taken r = 0 ∧ (u.ctl c).ctl = []
+    (∀ c r, ((u.ctl c).lab r = 0 ∨ (u.ctl c).lab r = 1 <<< 64) ∧ (u.ctl c).rel r = false ∧
+      (u.ctl c).msg r = none ∧
+      ((u.ctl c).capLab r = 0 ∨ (u.ctl c).capLab r = 1 <<< 64) ∧ (u.ctl c).msgLab r = 0 ∧
+      (u.ctl c).taken r = 0 ∧ (u.ctl c).ctl = []) ∧
+    ((u.ctl 0).pc ≠ 3 → (u.ctl 0).lab 0 = 0 ∧ (u.ctl 0).reg 0 = 0)
 
 /-- A reference step of a run at `p0` from a free start: the send of context `0` with any
     question and payload at label `0`, its tick or touch, a receive, a crash, a write-back, a
@@ -40,11 +43,13 @@ def AllowedStepFree (r : Step) : Prop :=
 /-- An event of a step at `p0` from a free start. -/
 def P0EvFormFree (u : CSys) (e : Option CEv) : Prop :=
   (∃ d cell w m, e = some (.act 0 (some (.send 0 m 0 false none)) true d cell w false) ∧
-    m.label = 0 ∧ (u.ctl 0).pc = 3) ∨
-  (∃ d cell w, e = some (.act 0 none false d cell w false) ∧ (u.ctl 0).pc = 4) ∨
+    m.label = 0 ∧ (u.ctl 0).pc = 4) ∨
+  (∃ d cell w, e = some (.act 0 none false d cell w false) ∧ (u.ctl 0).pc = 3) ∨
+  (∃ d cell w, e = some (.act 0 none false d cell w false) ∧ (u.ctl 0).pc = 5) ∨
   (∃ m, e = some (.env (.recv 0 m)) ∧ m.label = 0 ∧ m.payload < 2 ^ 64) ∨
   e = some (.env .crash) ∨ (∃ l, e = some (.env (.writeBack l))) ∨
-  (∃ pc n cell w sc ds, e = some (.spec 0 pc n cell w sc ds) ∧ (pc = 3 ∨ pc = 4)) ∨
+  (∃ pc n cell w sc ds, e = some (.spec 0 pc n cell w sc ds) ∧
+    (pc = 3 ∨ pc = 4 ∨ pc = 5)) ∨
   ∃ cell w, e = some (.noise cell w)
 
 /-- The context of a step from a free-start invariant state which has started is `0`. -/
@@ -60,12 +65,16 @@ theorem p0_ctx_eq_zero_free {u : CSys} (hu : P0InvFree u) {c : Ctx} (hst : u.ref
 theorem allowed_emit_free {u : CSys} {e : Option CEv} (he : @P0EvFormFree u e) :
     ∀ st ∈ CEv.emit e, AllowedStepFree st := by
   intro st hst
-  rcases he with (⟨d, cell, w, m, rfl, hmlab, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨m, rfl, hl, hp⟩ | rfl |
+  rcases he with (⟨d, cell, w, m, rfl, hmlab, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ |
+    ⟨m, rfl, hl, hp⟩ | rfl |
     ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩) <;>
     simp only [CEv.emit, Option.toList_some, Option.toList_none, List.cons_append,
       List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hst
   · rcases hst with rfl | rfl | rfl
     · exact Or.inl ⟨m, rfl, hmlab⟩
+    · exact Or.inr (Or.inl ⟨d, false, rfl⟩)
+    · exact Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩))
+  · rcases hst with rfl | rfl
     · exact Or.inr (Or.inl ⟨d, false, rfl⟩)
     · exact Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩))
   · rcases hst with rfl | rfl
@@ -87,22 +96,20 @@ theorem cstep_p0_class_free {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults =
     {u : CSys} (hu : P0InvFree u) {e : Option CEv} {v : CSys}
     (hstep : CStep (M0.code p0) (M0.decl p0) h u e v) :
     P0InvFree v ∧ @P0EvFormFree u e ∧ (∀ st ∈ CEv.emit e, AllowedStepFree st) := by
-  obtain ⟨href, hpcInv, hpcOther, hctlInv⟩ := hu
+  obtain ⟨href, hpcInv, hpcOther, hctlInv, hlabreg⟩ := hu
   cases hstep with
   | act hfin hout hstarted hended hinstr hexec =>
-    have hc0 := p0_ctx_eq_zero_free ⟨href, hpcInv, hpcOther, hctlInv⟩ hstarted
+    have hc0 := p0_ctx_eq_zero_free ⟨href, hpcInv, hpcOther, hctlInv, hlabreg⟩ hstarted
     subst hc0
     have hctl0 : (u.ctl 0).ctl = [] := (hctlInv 0 0).2.2.2.2.2.2
     have haj := ctl_atJoin_fields hctl0 (M0.code p0)
-    have hlabA : ((u.ctl 0).atJoin (M0.code p0)).lab 0 = 0 :=
-      (haj.2.2.1 0).trans (hctlInv 0 0).1
     have hctlLabA : ((u.ctl 0).atJoin (M0.code p0)).ctlLab = 0 := by
       simp only [Ctl.ctlLab, haj.2.2.2.2.2.2, List.foldl_nil]
-    obtain (⟨hpc0, rfl⟩ | ⟨hpc1, rfl⟩) := p0_code_instr_cases _ _ hinstr
+    obtain (⟨hpc0, rfl⟩ | ⟨hpc1, rfl⟩ | ⟨hpc2, rfl⟩) := p0_code_instr_cases _ _ hinstr
     · cases hexec
-      refine ⟨⟨?_, ?_, ?_, ?_⟩, ?_, ?_⟩
+      refine ⟨⟨?_, ?_, ?_, ?_⟩, ?_, ?_, ?_⟩
       · exact p0RefInv_tick href _ _ false
-      · refine Or.inr ?_
+      · refine Or.inr (Or.inl ?_)
         simp only [upd, ↓reduceIte]
         show ((u.ctl 0).atJoin (M0.code p0)).pc + 1 = 4
         rw [haj.1, hpc0]
@@ -114,16 +121,30 @@ theorem cstep_p0_class_free {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults =
         · subst hc0'
           simp only [upd, ↓reduceIte]
           refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-          · show ((u.ctl 0).atJoin (M0.code p0)).lab r = 0
-            rw [haj.2.2.1 r]
-            exact (hctlInv 0 r).1
-          · show ((u.ctl 0).atJoin (M0.code p0)).rel r = false
-            rw [haj.2.2.2.1 r]
-            exact (hctlInv 0 r).2.1
+          · show (upd ((u.ctl 0).atJoin (M0.code p0)).lab 0
+                (((u.ctl 0).atJoin (M0.code p0)).ctlLab) r = 0 ∨
+              upd ((u.ctl 0).atJoin (M0.code p0)).lab 0
+                (((u.ctl 0).atJoin (M0.code p0)).ctlLab) r = 1 <<< 64)
+            by_cases hr : r = 0
+            · subst hr
+              refine Or.inl ?_
+              show upd ((u.ctl 0).atJoin (M0.code p0)).lab 0
+                  (((u.ctl 0).atJoin (M0.code p0)).ctlLab) 0 = 0
+              rw [updAtSelf, hctlLabA]
+            · rw [updAtOther _ _ hr, haj.2.2.1 r]
+              exact (hctlInv 0 r).1
+          · show (upd ((u.ctl 0).atJoin (M0.code p0)).rel 0 false r) = false
+            by_cases hr : r = 0
+            · subst hr
+              show upd ((u.ctl 0).atJoin (M0.code p0)).rel 0 false 0 = false
+              rw [updAtSelf]
+            · show upd ((u.ctl 0).atJoin (M0.code p0)).rel 0 false r = false
+              rw [updAtOther _ _ hr, haj.2.2.2.1 r]
+              exact (hctlInv 0 r).2.1
           · show ((u.ctl 0).atJoin (M0.code p0)).msg r = none
             rw [haj.2.2.2.2.2.1 r]
             exact (hctlInv 0 r).2.2.1
-          · show (u.ctl 0).capLab r = 0
+          · show (u.ctl 0).capLab r = 0 ∨ (u.ctl 0).capLab r = 1 <<< 64
             exact (hctlInv 0 r).2.2.2.1
           · show (u.ctl 0).msgLab r = 0
             exact (hctlInv 0 r).2.2.2.2.1
@@ -133,11 +154,73 @@ theorem cstep_p0_class_free {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults =
             exact haj.2.2.2.2.2.2
         · simp only [upd, hc0', ↓reduceIte]
           exact hctlInv c r
+      · intro _
+        refine ⟨?_, ?_⟩
+        · show upd ((u.ctl 0).atJoin (M0.code p0)).lab 0
+              (((u.ctl 0).atJoin (M0.code p0)).ctlLab) 0 = 0
+          rw [updAtSelf, hctlLabA]
+        · show upd ((u.ctl 0).atJoin (M0.code p0)).reg 0 (0 % 2 ^ 64) 0 = 0
+          rw [updAtSelf]
+      · refine Or.inr (Or.inl ⟨h.dur (.const 0 0) (u.uarch (h.timingCell (u.ref.dom 0)))
+            (ctlView (u.ctl 0) (.const 0 0)), h.timingCell (u.ref.dom 0),
+          h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.const 0 0)
+            (touchOf (u.ctl 0) ((((u.ctl 0).atJoin (M0.code p0)).set 0 0
+              (((u.ctl 0).atJoin (M0.code p0)).ctlLab)).next) (.const 0 0)), ?_, hpc0⟩)
+        simp only [visibleTo, Instr.readsArrival]
+      · refine allowed_emit_free (u := u) ?_
+        refine Or.inr (Or.inl ⟨h.dur (.const 0 0) (u.uarch (h.timingCell (u.ref.dom 0)))
+            (ctlView (u.ctl 0) (.const 0 0)), h.timingCell (u.ref.dom 0),
+          h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.const 0 0)
+            (touchOf (u.ctl 0) ((((u.ctl 0).atJoin (M0.code p0)).set 0 0
+              (((u.ctl 0).atJoin (M0.code p0)).ctlLab)).next) (.const 0 0)), ?_, hpc0⟩)
+        simp only [visibleTo, Instr.readsArrival]
+    · have hlabreg4 := hlabreg (c := 0) (by rw [hpc1]; omega)
+      have hlabA : ((u.ctl 0).atJoin (M0.code p0)).lab 0 = 0 :=
+        (haj.2.2.1 0).trans hlabreg4.1
+      have hregA : ((u.ctl 0).atJoin (M0.code p0)).reg 0 = 0 :=
+        (haj.2.1 0).trans hlabreg4.2
+      cases hexec
+      refine ⟨⟨?_, ?_, ?_, ?_⟩, ?_, ?_, ?_⟩
+      · exact p0RefInv_tick href _ _ false
+      · refine Or.inr (Or.inr ?_)
+        simp only [upd, ↓reduceIte]
+        show ((u.ctl 0).atJoin (M0.code p0)).pc + 1 = 5
+        rw [haj.1, hpc1]
+      · intro c hcne
+        simp only [upd, hcne, ↓reduceIte]
+        exact hpcOther c hcne
+      · intro c r
+        by_cases hc0' : c = 0
+        · subst hc0'
+          simp only [upd, ↓reduceIte]
+          refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+          · show ((u.ctl 0).atJoin (M0.code p0)).lab r = 0 ∨
+                ((u.ctl 0).atJoin (M0.code p0)).lab r = 1 <<< 64
+            rw [haj.2.2.1 r]
+            exact (hctlInv 0 r).1
+          · show ((u.ctl 0).atJoin (M0.code p0)).rel r = false
+            rw [haj.2.2.2.1 r]
+            exact (hctlInv 0 r).2.1
+          · show ((u.ctl 0).atJoin (M0.code p0)).msg r = none
+            rw [haj.2.2.2.2.2.1 r]
+            exact (hctlInv 0 r).2.2.1
+          · show (u.ctl 0).capLab r = 0 ∨ (u.ctl 0).capLab r = 1 <<< 64
+            exact (hctlInv 0 r).2.2.2.1
+          · show (u.ctl 0).msgLab r = 0
+            exact (hctlInv 0 r).2.2.2.2.1
+          · show (u.ctl 0).taken r = 0
+            exact (hctlInv 0 r).2.2.2.2.2.1
+          · show ((u.ctl 0).atJoin (M0.code p0)).ctl = []
+            exact haj.2.2.2.2.2.2
+        · simp only [upd, hc0', ↓reduceIte]
+          exact hctlInv c r
+      · intro _
+        exact ⟨hlabA, hregA⟩
       · refine Or.inl ⟨h.dur (.send 0 0 0 0 false none) (u.uarch (h.timingCell (u.ref.dom 0)))
             (ctlView (u.ctl 0) (.send 0 0 0 0 false none)), h.timingCell (u.ref.dom 0),
           h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.send 0 0 0 0 false none)
             (touchOf (u.ctl 0) (((u.ctl 0).atJoin (M0.code p0)).next)
-              (.send 0 0 0 0 false none)), ⟨(u.ctl 0).reg 0, 0, (u.ctl 0).reg 0⟩, ?_, rfl, hpc0⟩
+              (.send 0 0 0 0 false none)), ⟨(u.ctl 0).reg 0, 0, (u.ctl 0).reg 0⟩, ?_, rfl, hpc1⟩
         simp only [haj.2.1, hlabA, hctlLabA, Bool.false_and, ↓reduceIte, joinLabel_zero_zero,
           authMsg, visibleTo, Bool.false_eq_true, ite_false, Instr.readsArrival]
       · refine allowed_emit_free (u := u) ?_
@@ -145,11 +228,11 @@ theorem cstep_p0_class_free {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults =
             (ctlView (u.ctl 0) (.send 0 0 0 0 false none)), h.timingCell (u.ref.dom 0),
           h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.send 0 0 0 0 false none)
             (touchOf (u.ctl 0) (((u.ctl 0).atJoin (M0.code p0)).next)
-              (.send 0 0 0 0 false none)), ⟨(u.ctl 0).reg 0, 0, (u.ctl 0).reg 0⟩, ?_, rfl, hpc0⟩
+              (.send 0 0 0 0 false none)), ⟨(u.ctl 0).reg 0, 0, (u.ctl 0).reg 0⟩, ?_, rfl, hpc1⟩
         simp only [haj.2.1, hlabA, hctlLabA, Bool.false_and, ↓reduceIte, joinLabel_zero_zero,
           authMsg, visibleTo, Bool.false_eq_true, ite_false, Instr.readsArrival]
     · cases hexec
-      refine ⟨⟨?_, ?_, ?_, ?_⟩, ?_, ?_⟩
+      refine ⟨⟨?_, ?_, ?_, ?_⟩, ?_, ?_, ?_⟩
       · exact p0RefInv_tick href _ _ false
       · refine Or.inl ?_
         simp only [upd, ↓reduceIte]
@@ -161,7 +244,8 @@ theorem cstep_p0_class_free {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults =
         · subst hc0'
           simp only [upd, ↓reduceIte]
           refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-          · show ((u.ctl 0).atJoin (M0.code p0)).lab r = 0
+          · show ((u.ctl 0).atJoin (M0.code p0)).lab r = 0 ∨
+                ((u.ctl 0).atJoin (M0.code p0)).lab r = 1 <<< 64
             rw [haj.2.2.1 r]
             exact (hctlInv 0 r).1
           · show ((u.ctl 0).atJoin (M0.code p0)).rel r = false
@@ -170,7 +254,7 @@ theorem cstep_p0_class_free {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults =
           · show ((u.ctl 0).atJoin (M0.code p0)).msg r = none
             rw [haj.2.2.2.2.2.1 r]
             exact (hctlInv 0 r).2.2.1
-          · show (u.ctl 0).capLab r = 0
+          · show (u.ctl 0).capLab r = 0 ∨ (u.ctl 0).capLab r = 1 <<< 64
             exact (hctlInv 0 r).2.2.2.1
           · show (u.ctl 0).msgLab r = 0
             exact (hctlInv 0 r).2.2.2.2.1
@@ -180,27 +264,29 @@ theorem cstep_p0_class_free {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults =
             exact haj.2.2.2.2.2.2
         · simp only [upd, hc0', ↓reduceIte]
           exact hctlInv c r
-      · refine Or.inr (Or.inl ⟨h.dur (.jump 3) (u.uarch (h.timingCell (u.ref.dom 0)))
+      · intro hne
+        simp only [upd, ↓reduceIte] at hne
+      · refine Or.inr (Or.inr (Or.inl ⟨h.dur (.jump 3) (u.uarch (h.timingCell (u.ref.dom 0)))
             (ctlView (u.ctl 0) (.jump 3)), h.timingCell (u.ref.dom 0),
           h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.jump 3)
             (touchOf (u.ctl 0) ({ ((u.ctl 0).atJoin (M0.code p0)) with pc := 3 }) (.jump 3)),
-          ?_, hpc1⟩)
+          ?_, hpc2⟩)
         simp only [visibleTo, Instr.readsArrival]
       · refine allowed_emit_free (u := u) ?_
-        refine Or.inr (Or.inl ⟨h.dur (.jump 3) (u.uarch (h.timingCell (u.ref.dom 0)))
+        refine Or.inr (Or.inr (Or.inl ⟨h.dur (.jump 3) (u.uarch (h.timingCell (u.ref.dom 0)))
             (ctlView (u.ctl 0) (.jump 3)), h.timingCell (u.ref.dom 0),
           h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.jump 3)
             (touchOf (u.ctl 0) ({ ((u.ctl 0).atJoin (M0.code p0)) with pc := 3 }) (.jump 3)),
-          ?_, hpc1⟩)
+          ?_, hpc2⟩)
         simp only [visibleTo, Instr.readsArrival]
   | env houtStep =>
     rcases outsideStep_p0_class hf href houtStep with (⟨c, m, rfl, hc0, hl, hp⟩ | rfl | ⟨l, rfl⟩)
     · subst hc0
-      refine ⟨⟨p0RefInv_recv href hl hp, hpcInv, hpcOther, hctlInv⟩, ?_, ?_⟩
-      · refine Or.inr (Or.inr (Or.inl ⟨m, rfl, hl, hp⟩))
+      refine ⟨⟨p0RefInv_recv href hl hp, hpcInv, hpcOther, hctlInv, hlabreg⟩, ?_, ?_⟩
+      · refine Or.inr (Or.inr (Or.inr (Or.inl ⟨m, rfl, hl, hp⟩)))
       · refine allowed_emit_free (u := u) ?_
-        refine Or.inr (Or.inr (Or.inl ⟨m, rfl, hl, hp⟩))
-    · refine ⟨⟨p0RefInv_crash href, ?_, ?_, ?_⟩, ?_, ?_⟩
+        refine Or.inr (Or.inr (Or.inr (Or.inl ⟨m, rfl, hl, hp⟩)))
+    · refine ⟨⟨p0RefInv_crash href, ?_, ?_, ?_, ?_⟩, ?_, ?_⟩
       · refine Or.inl ?_
         show (Ctl.init (M0.code p0) 0).pc = 3
         simp only [Ctl.init, p0_code_entry]
@@ -208,30 +294,31 @@ theorem cstep_p0_class_free {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults =
         show (Ctl.init (M0.code p0) c).pc = 3
         simp only [Ctl.init, p0_code_entry]
       · intro c r
-        refine ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-      · refine Or.inr (Or.inr (Or.inr (Or.inl rfl)))
+        refine ⟨Or.inl rfl, rfl, rfl, Or.inl rfl, rfl, rfl, rfl⟩
+      · exact fun hne => (hne (p0_code_entry 0)).elim
+      · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))
       · refine allowed_emit_free (u := u) ?_
-        refine Or.inr (Or.inr (Or.inr (Or.inl rfl)))
-    · refine ⟨⟨p0RefInv_writeBack href l, hpcInv, hpcOther, hctlInv⟩, ?_, ?_⟩
-      · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩))))
+        refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))
+    · refine ⟨⟨p0RefInv_writeBack href l, hpcInv, hpcOther, hctlInv, hlabreg⟩, ?_, ?_⟩
+      · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩)))))
       · refine allowed_emit_free (u := u) ?_
-        refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩))))
+        refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩)))))
   | spec hfin hout hstarted hended hpcEq hwin htrans =>
     have hc0 := p0_ctx_eq_zero_free ⟨href, hpcInv, hpcOther, hctlInv⟩ hstarted
     subst hc0
     rename_i pcS nS wS dsS scS
-    refine ⟨⟨?_, hpcInv, hpcOther, hctlInv⟩, ?_, ?_⟩
+    refine ⟨⟨?_, hpcInv, hpcOther, hctlInv, hlabreg⟩, ?_, ?_⟩
     · exact p0RefInv_spec href 0 pcS nS (h.timingCell (u.ref.dom 0)) wS scS dsS
-    · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨pcS, nS, h.timingCell (u.ref.dom 0),
-        wS, scS, dsS, rfl, hpcEq.symm ▸ hpcInv⟩)))))
+    · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨pcS, nS, h.timingCell (u.ref.dom 0),
+        wS, scS, dsS, rfl, hpcEq.symm ▸ hpcInv⟩))))))
     · refine allowed_emit_free (u := u) ?_
-      refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨pcS, nS, h.timingCell (u.ref.dom 0),
-        wS, scS, dsS, rfl, hpcEq.symm ▸ hpcInv⟩)))))
+      refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨pcS, nS, h.timingCell (u.ref.dom 0),
+        wS, scS, dsS, rfl, hpcEq.symm ▸ hpcInv⟩))))))
   | noise htouches =>
-    refine ⟨⟨href, hpcInv, hpcOther, hctlInv⟩, ?_, ?_⟩
-    · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, _, rfl⟩)))))
+    refine ⟨⟨href, hpcInv, hpcOther, hctlInv, hlabreg⟩, ?_, ?_⟩
+    · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, _, rfl⟩))))))
     · refine allowed_emit_free (u := u) ?_
-      refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, _, rfl⟩)))))
+      refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, _, rfl⟩))))))
   | glitch hfin hcpu hout hstarted hended =>
     rw [hc] at hcpu
     cases hcpu
@@ -290,8 +377,10 @@ theorem p0InvFree_init {s : State} {ctl : Ctx → Ctl} (hs : AdmissibleStart s)
   · intro c _
     exact (hctl c).1.trans (p0_code_entry c)
   · intro c r
-    exact ⟨(hctl c).2.1 r |>.1, (hctl c).2.1 r |>.2.2.2.1, (hctl c).2.1 r |>.2.2.2.2.1,
-      (hctl c).2.1 r |>.2.1, (hctl c).2.1 r |>.2.2.1, (hctl c).2.1 r |>.2.2.2.2.2, (hctl c).2.2⟩
+    exact ⟨Or.inr ((hctl c).2.1 r |>.1), (hctl c).2.1 r |>.2.2.2.1, (hctl c).2.1 r |>.2.2.2.2.1,
+      Or.inr ((hctl c).2.1 r |>.2.1), (hctl c).2.1 r |>.2.2.1, (hctl c).2.1 r |>.2.2.2.2.2.1,
+      (hctl c).2.2⟩
+  · exact fun hne => (hne ((hctl 0).1.trans (p0_code_entry 0))).elim
 
 /-- An allowed free-start step is no access. -/
 theorem allowedFree_ne_access {r : Step} (hr : AllowedStepFree r) {c : Ctx} {cap : Cap} {ev : Event}
