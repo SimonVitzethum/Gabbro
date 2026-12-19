@@ -91,7 +91,8 @@ theorem sched_pick_syscall1 {M : CodeModel} {os : S.Os} {hw : S.SHw}
             S.callState os hw (S.lastS os h) 0 t
               (answerOf hos (S.lastS os h).hist 999 privA (t.reg .rax) t.args (t.view (S.lastS os h).mem)
                 (S.lastS os h).mapped) []) := by
-        simp only [S.pickSF, hpick, hdfSched']
+        unfold S.pickSF
+        rw [hdfSched, hpick]
       refine Or.inr ⟨.call 0 (t.reg .rax) t.args
         (answerOf hos (S.lastS os h).hist 999 privA (t.reg .rax) t.args (t.view (S.lastS os h).mem)
           (S.lastS os h).mapped) [], by rw [hpickS], ?_,
@@ -198,7 +199,8 @@ theorem sched_pick_syscall4 {M : CodeModel} {os : S.Os} {hw : S.SHw}
             S.callState os hw (S.lastS os h) 0 t
               (answerOf hos (S.lastS os h).hist 999 privA (t.reg .rax) t.args (t.view (S.lastS os h).mem)
                 (S.lastS os h).mapped) []) := by
-        simp only [S.pickSF, hpick, hdfSched']
+        unfold S.pickSF
+        rw [hdfSched, hpick]
       refine Or.inr ⟨.call 0 (t.reg .rax) t.args
         (answerOf hos (S.lastS os h).hist 999 privA (t.reg .rax) t.args (t.view (S.lastS os h).mem)
           (S.lastS os h).mapped) [], by rw [hpickS], ?_,
