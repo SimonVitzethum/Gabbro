@@ -210,13 +210,13 @@ theorem sim_emit {code : Code} {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Na
     refine ⟨(t.atJoin code.joinAt).next, ?_, hnext⟩
     have hE := Emits.quarantine (x := Execution.ofList evs domB dR) (hw := hw) (dur := fun ins => hw.dur ins w (ctlView l ins)) (c := c)
       (i := τ) (t := t.atJoin code.joinAt) k
-    rw [← hrel.cap k] at hE
+    rw [← hrel.cap k, ← hrel.capLab, ← hctl, E.createdLab] at hE
     exact hE
   | revoke k =>
     refine ⟨(t.atJoin code.joinAt).next, ?_, hnext⟩
     have hE := Emits.revoke (x := Execution.ofList evs domB dR) (hw := hw) (dur := fun ins => hw.dur ins w (ctlView l ins)) (c := c) (i := τ)
       (t := t.atJoin code.joinAt) k
-    rw [← hrel.cap k] at hE
+    rw [← hrel.cap k, ← hrel.capLab, ← hctl, E.createdLab] at hE
     exact hE
   | erase k =>
     refine ⟨(t.atJoin code.joinAt).next, ?_, hnext⟩
@@ -249,7 +249,12 @@ theorem sim_emit {code : Code} {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Na
     have hE := Emits.preempt (x := Execution.ofList evs domB dR) (hw := hw)
       (dur := fun ins => hw.dur ins w (ctlView l ins)) (c := c) (i := τ) (t := t.atJoin code.joinAt) r (by rw [← hrel.reg]; exact hne.1)
       (by rw [← hrel.reg]; simp only [Execution.ofList]; exact E.startedB (l.reg r) hne.2.1)
-      (by rw [← hrel.reg]; simp only [Execution.ofList]; exact E.endedB (l.reg r) hne.2.2.1)
+      (by
+        rw [← hrel.reg]
+        intro e _ hdisj
+        rcases hdisj with ⟨shp, he⟩ | ⟨c0, hs, shp, he⟩
+        · exact E.endedB (l.reg r) hne.2.2.1 e shp (by assumption) (Or.inl he)
+        · exact E.endedB (l.reg r) hne.2.2.1 e shp (by assumption) (Or.inr ⟨c0, hs, he⟩))
       ⟨fun ll rk hl => hne.2.2.2.1 ll rk (by
         have hf : ((Execution.ofList evs domB dR).locksAt τ) ll = s.locks ll :=
           congrFun E.locksAt ll
@@ -261,7 +266,11 @@ theorem sim_emit {code : Code} {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Na
     rw [← hrel.reg, ← hctl, E.held, distinct_map_toHandle, List.length_map] at hE
     exact hE
   | stop => exact absurd rfl hstop
-  | switchDomain dom => exact ⟨_, Emits.switchDomain dom, hrel.cleared.mono (Nat.le_succ τ) hnc1⟩
+  | switchDomain dom =>
+    have hE := Emits.switchDomain (x := Execution.ofList evs domB dR) (hw := hw)
+      (dur := fun ins => hw.dur ins w (ctlView l ins)) (c := c) (i := τ) (t := t.atJoin code.joinAt) dom
+    rw [← hctl] at hE
+    exact ⟨_, hE, hrel.cleared.mono (Nat.le_succ τ) hnc1⟩
   | clock r v hiv =>
     refine ⟨_, Emits.clock r v ⟨s.dom c, E.dom, fun hiso => by rw [htl]; exact hiv.2 hiso,
         fun hiso => ⟨F, hF, by rw [hel]; exact hiv.1 hiso⟩⟩, ?_⟩
