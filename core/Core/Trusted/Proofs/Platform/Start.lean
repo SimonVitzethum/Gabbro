@@ -43,7 +43,7 @@ theorem admissibleStart_iff (s : State) :
 theorem admissibleStart_empty (dom : Ctx → Domain) (dur : Option (Nat × Nat)) :
     AdmissibleStart (State.empty dom dur) := by
   refine ⟨rfl, ?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, ?_, rfl, rfl, rfl, rfl, rfl,
-    rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, ⟨rfl, rfl⟩⟩
+    rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, ⟨rfl, rfl, rfl⟩⟩
   · funext l
     show (0 : Nat) = (if (State.empty dom dur).inDurable l then 0 else 0)
     cases hb : (State.empty dom dur).inDurable l <;> simp only [hb, Bool.false_eq_true, if_false, if_true]
