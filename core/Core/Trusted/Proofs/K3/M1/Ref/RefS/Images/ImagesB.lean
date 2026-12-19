@@ -144,11 +144,11 @@ theorem ref235_3 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   have hentries : entriesOfText (rText [.expected 0 0, .switch 20003 20003]) = [] :=
     rText_entries hprint hentry
   have hrowsText : rowsOfText (rText [.expected 0 0, .switch 20003 20003]) = [] := by
-    show rowsOfText (printTextOf [.expected 0 0, .switch 20003 20003] [p0Send]) = []
+    show rowsOfText (printTextOf [.expected 0 0, .switch 20003 20003] [p0Send, .stop]) = []
     rw [rowsOfText_printTextOf hprint rText_textOk (rText_ne _)]
     simp only [List.filterMap_cons, List.filterMap_nil]
   have hfaultsNone : (Decl.ofText (rText [.expected 0 0, .switch 20003 20003])).faults = none := by
-    show (Decl.ofText (printTextOf [.expected 0 0, .switch 20003 20003] [p0Send])).faults = none
+    show (Decl.ofText (printTextOf [.expected 0 0, .switch 20003 20003] [p0Send, .stop])).faults = none
     rw [decl_faults_printTextOf hprint rText_textOk (rText_ne _)]
     simp only [List.foldl_cons, List.foldl_nil]
   have hrows : M.rowsOfS (rText [.expected 0 0, .switch 20003 20003]) = [] := by
@@ -173,7 +173,7 @@ theorem ref235_3 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
         have hb : ({ t0 with rip := 0 } : S.Thread).buf = [] := rfl
         rw [hb]
         simp only [List.length_nil]
-        omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
+        omega) List.not_mem_nil
     have ht0rip : t0.rip = 0 := rfl
     have hseq : execSucc (S.SState.start S.genericOs) 0 { t0 with rip := 0 }
         (S.SState.start S.genericOs).mem = S.SState.start S.genericOs := by
@@ -248,12 +248,13 @@ theorem ref235_3 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       · rw [hpick, hlast_start hreach]
         exact hstep
   have hexpImg : (M.simage (rText [.expected 0 0, .switch 20003 20003])).decl.expected 0 = some 0 := by
-    show (Decl.ofText (printTextOf [.expected 0 0, .switch 20003 20003] [p0Send])).expected 0 = some 0
+    show (Decl.ofText (printTextOf [.expected 0 0, .switch 20003 20003] [p0Send, .stop])).expected 0 = some 0
     rw [decl_expected_printTextOf hprint rText_textOk (rText_ne _)]
     simp only [List.foldl_cons, List.foldl_nil, ↓reduceIte]
   refine ⟨S.genericOs, hw, by rw [hacc]; exact Bool.false_ne_true,
     rText_wellFormed hprint
-      (declsWF_switch_append (ds := [.expected 0 0]) (n := 20003) hprint hentry (by omega) declsWF_expected)
+      (declsWF_switch_append (ds := [.expected 0 0]) (n := 20003) hprint hentry (Nat.le_of_ble_eq_true rfl) 
+      declsWF_expected)
       (rText_entries hprint hentry), hhw,
     rText_osOk_generic hprint hos hdur, ?_⟩
   intro hget

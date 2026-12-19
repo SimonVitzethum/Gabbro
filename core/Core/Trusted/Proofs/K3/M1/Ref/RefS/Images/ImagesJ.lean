@@ -37,7 +37,7 @@ theorem inOut_concrete {img : S.SImage} {hw : S.SHw}
       rw [thread_start_facts.1]; exact hcode0) (by omega)
     (fun m hm => by
       have hb : ((t0.set .rax 0).next).buf = [] := rfl
-      rw [hb]; simp only [List.length_nil]; omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
+      rw [hb]; simp only [List.length_nil]; omega) List.not_mem_nil
   set t1 : S.Thread := (t0.set .rax 0).next with ht1def
   set s1 := execSucc (S.SState.start S.genericOs) 0 t1 (S.SState.start S.genericOs).mem
     with hs1def
@@ -54,7 +54,7 @@ theorem inOut_concrete {img : S.SImage} {hw : S.SHw}
       (.wait 0)
       ⟨fun j => if j = 0 then some { t1 with blocked := true } else s1.threads j, s1.mem,
         s1.durable, s1.stale, s1.starts, s1.quot, s1.flushing, s1.mapped, s1.offer, s1.hist, s1.stopping⟩ :=
-    S.SStep.wait ht1 ht1done (by rw [ht1rip]; exact hcode1) hblocks1 ht1blocked (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
+    S.SStep.wait ht1 ht1done (by rw [ht1rip]; exact hcode1) hblocks1 ht1blocked List.not_mem_nil
   set t2 : S.Thread := { t1 with blocked := true } with ht2def
   set s2 : S.SState := ⟨fun j => if j = 0 then some t2 else s1.threads j, s1.mem, s1.durable,
     s1.stale, s1.starts, s1.quot, s1.flushing, s1.mapped, s1.offer, s1.hist, s1.stopping⟩ with hs2def
@@ -69,7 +69,7 @@ theorem inOut_concrete {img : S.SImage} {hw : S.SHw}
     rw [ht2rax]; rfl
   have hstep2 : S.SStep img.code S.genericOs hw s2
       (.offer 0 (t2.reg .rax)) { s2 with offer := (0, t2.reg .rax) :: s2.offer } :=
-    S.SStep.outsideOffer ht2 ht2done (by rw [ht2rip]; exact hcode1) hblocks2
+    S.SStep.outsideOffer ht2 ht2done (by rw [ht2rip]; exact hcode1) hblocks2 List.not_mem_nil
   set s3 : S.SState := { s2 with offer := (0, t2.reg .rax) :: s2.offer } with hs3def
   have ht3 : s3.threads 0 = some t2 := ht2
   have hstop2 : S.genericOs.stops (t2.reg .rax) t2.args ≠ some 0 := by
@@ -90,7 +90,7 @@ theorem inOut_concrete {img : S.SImage} {hw : S.SHw}
       rw [ht2buf]; simp only [List.append_nil, List.length_nil]; omega)
     (fun _ => ⟨ht2blocked, List.mem_cons_self⟩)
     pow64_pair.2 (fun p hp => absurd hp List.not_mem_nil) (by
-      rw [ht2rax]; exact generic_answer_input pow64_pair.2) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
+      rw [ht2rax]; exact generic_answer_input pow64_pair.2) List.not_mem_nil
   set tc : S.Thread := { t2 with
     reg := fun q => S.word (S.genericOs.callRegs (t2.reg .rax) t2.args t2.reg t2.flags q),
     flags := S.genericOs.callFlags (t2.reg .rax) t2.args t2.reg t2.flags } with htcdef
@@ -110,7 +110,7 @@ theorem inOut_concrete {img : S.SImage} {hw : S.SHw}
     rw [ht3rip]; exact hcode2)
     (fun m hm => by
       have hb : ((t3.set .rdx (t3.reg .rax)).next).buf = [] := rfl
-      rw [hb]; simp only [List.length_nil]; omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
+      rw [hb]; simp only [List.length_nil]; omega) List.not_mem_nil
   set t4 : S.Thread := (t3.set .rdx (t3.reg .rax)).next with ht4def
   set s5 := execSucc s4 0 t4 s4.mem with hs5def
   have ht4 : s5.threads 0 = some t4 := by
@@ -125,7 +125,7 @@ theorem inOut_concrete {img : S.SImage} {hw : S.SHw}
     rw [ht4rip]; exact hcode3) pow64_pair.2
     (fun m hm => by
       have hb : ((t4.set .rax 1).next).buf = [] := rfl
-      rw [hb]; simp only [List.length_nil]; omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
+      rw [hb]; simp only [List.length_nil]; omega) List.not_mem_nil
   set t5 : S.Thread := (t4.set .rax 1).next with ht5def
   set s6 := execSucc s5 0 t5 s5.mem with hs6def
   have ht5 : s6.threads 0 = some t5 := by
@@ -161,7 +161,7 @@ theorem inOut_concrete {img : S.SImage} {hw : S.SHw}
       rw [ht5buf]; simp only [List.append_nil, List.length_nil]; omega)
     (fun hh => by rw [ht5rax] at hh; cases hh)
     pow64_pair.1 (fun p hp => absurd hp List.not_mem_nil) (by
-      rw [ht5rax]; exact generic_answer_output_zero hargs0 hargs1 hargs4) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
+      rw [ht5rax]; exact generic_answer_output_zero hargs0 hargs1 hargs4) List.not_mem_nil
   set s7 := S.callState S.genericOs hw s6 0 t5 0 [] with hs7def
   set tr : S.STrace := [(S.SState.start S.genericOs, S.SEv.exec 0 0), (s1, S.SEv.wait 0),
     (s2, S.SEv.offer 0 (t2.reg .rax)), (s3, S.SEv.call 0 (t2.reg .rax) t2.args 1 []),

@@ -55,11 +55,11 @@ theorem filter_eq_self_of_all {α : Type} {p : α → Bool} {l : List α}
     the jump outstanding after the send's touch, also a transient run at `1`. -/
 def NextForm : BPhaseL → Ev → Prop
   | .p0 => fun e => e = .send 0 ⟨0, 0, 0⟩ 0 false none ∨ (∃ m, e = .recv 0 m) ∨
-      (∃ n cell w sc ds, e = .spec 0 3 n cell w sc ds) ∨ e = .crash
+      (∃ n cell w sc ds, e = .spec 0 4 n cell w sc ds) ∨ e = .crash
   | .ps1 => fun e => (∃ d, e = .tick 0 d false) ∨ (∃ m, e = .recv 0 m) ∨ e = .crash
   | .ps2 => fun e => (∃ cell w, e = .touch 0 cell w) ∨ (∃ m, e = .recv 0 m) ∨ e = .crash
   | .pj1 => fun e => (∃ d, e = .tick 0 d false) ∨ (∃ m, e = .recv 0 m) ∨
-      (∃ n cell w sc ds, e = .spec 0 4 n cell w sc ds) ∨ e = .crash
+      (∃ n cell w sc ds, e = .spec 0 5 n cell w sc ds) ∨ e = .crash
   | .pj2 => fun e => (∃ cell w, e = .touch 0 cell w) ∨ (∃ m, e = .recv 0 m) ∨ e = .crash
 
 /-- One event step of a trim: with the successor in phase `φ₁` after the head event, the split at
@@ -196,8 +196,8 @@ theorem thread_trim_head {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) :
         have hrel0 : (t.atJoin (M0.code p0).joinAt).rel 0 = false := hrel 0
         have hctlLab : (t.atJoin (M0.code p0).joinAt).ctlLab = 0 := by
           simp only [TCtl.ctlLab, hctl', List.foldl_nil]
-        have hpc1 : (t.atJoin (M0.code p0).joinAt).pc + 1 = 4 := by
-          show t.pc + 1 = 4
+        have hpc1 : (t.atJoin (M0.code p0).joinAt).pc + 1 = 5 := by
+          show t.pc + 1 = 5
           rw [hpc]
         have he : e = .send 0 ⟨0, 0, 0⟩ 0 false none := by
           rw [rins] at hem
@@ -338,7 +338,7 @@ theorem thread_trim_head {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) :
     | p0 =>
       have ht0 : BPhaseOf t .p0 := ht
       obtain ⟨-, hown0, hpc0⟩ := ht
-      have hpc0' : pc = 3 := by
+      have hpc0' : pc = 4 := by
         rw [hpcEq]
         exact hpc0
       have hstep : phaseStep .p0 (.spec 0 pc n (hw.timingCell dm) w sc ds) = .p0 := rfl
@@ -356,7 +356,7 @@ theorem thread_trim_head {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) :
     | pj1 =>
       have ht0 : BPhaseOf t .pj1 := ht
       rcases ht.2 with ⟨-, hpc1⟩ | ⟨q, hq, -, -, -⟩
-      · have hpc1' : pc = 4 := by
+      · have hpc1' : pc = 5 := by
           rw [hpcEq]
           exact hpc1
         have hstep : phaseStep .pj1 (.spec 0 pc n (hw.timingCell dm) w sc ds) = .pj1 := rfl
@@ -371,11 +371,11 @@ theorem thread_trim_head {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) :
       cases hown
   | @stop t i evs dm hown hins hdom htail =>
     intro φ ht _ _
-    have hpc : t.pc = 3 ∨ t.pc = 4 := bInv_pc (bPhaseOf_bInv ht)
+    have hpc : t.pc = 4 ∨ t.pc = 5 := bInv_pc (bPhaseOf_bInv ht)
     obtain (⟨-, heq⟩ | ⟨-, heq⟩) := p0_code_instr_cases t.pc .stop hins <;> cases heq
   | @stopCrash t i k evs rest dm hown hins hdom htail hsub ih =>
     intro φ ht _ _
-    have hpc : t.pc = 3 ∨ t.pc = 4 := bInv_pc (bPhaseOf_bInv ht)
+    have hpc : t.pc = 4 ∨ t.pc = 5 := bInv_pc (bPhaseOf_bInv ht)
     obtain (⟨-, heq⟩ | ⟨-, heq⟩) := p0_code_instr_cases t.pc .stop hins <;> cases heq
   | @answer t i m evs hsub ih =>
     intro φ ht hsorted n

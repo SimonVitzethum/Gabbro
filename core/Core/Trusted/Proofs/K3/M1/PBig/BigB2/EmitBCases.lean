@@ -178,7 +178,7 @@ theorem actB_false_of_allocFail {t t' : TCtl} {K k stReg : Nat}
     no-creation hypothesis of the top-label case of `CellLabel`. -/
 theorem false_of_newHandle {x : Execution} {i : Nat} {t' : TCtl} {K base gen : Nat}
     (hnocr : ∀ a size owner l kind purpose st,
-      ¬(x.Created a (t'.cap K).base size (t'.cap K).gen owner l kind purpose ∧
+      ¬(a < i + 1 ∧ x.Created a (t'.cap K).base size (t'.cap K).gen owner l kind purpose ∧
         x.cellsAt (i + 1) (t'.cap K).base = some (size, (t'.cap K).gen, st) ∧
         st ≠ CellState.freed))
     (hcap : t'.cap K = ⟨base, gen, true⟩)
@@ -186,7 +186,7 @@ theorem false_of_newHandle {x : Execution} {i : Nat} {t' : TCtl} {K base gen : N
     {ly : Nat → Option (Nat × Nat)}
     (hev : x.event i = some (.alloc c base sz gen owner label kind purpose dur ly shp)) :
     False := by
-  refine hnocr i sz owner label kind purpose CellState.live ⟨?_, ?_, ?_⟩
+  refine hnocr i sz owner label kind purpose CellState.live ⟨Nat.lt_succ_self i, ?_, ?_, ?_⟩
   · rw [hcap]
     exact ⟨c, dur, ly, shp, hev⟩
   · rw [hcap]

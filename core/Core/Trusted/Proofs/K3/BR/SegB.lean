@@ -66,17 +66,24 @@ theorem readsAnswerSinceCrash_eq_false_of_any {s : List Ev}
   exact key s false rfl h
 
 
+/-- The receipt form of the `midCan` test is `true` once the instruction is open, no
+    answer was read since the last crash and the deciding proposition does not hold,
+    stated generically over the proposition so no concrete decision is evaluated. -/
+theorem midCan_form_true {x y : Bool} {p : Prop} [Decidable p]
+    (hx : x = true) (hy : y = false) (hp : ¬p) :
+    ((0 == 0) && x && !y && !decide p) = true := by
+  rw [hx, hy, decide_eq_false hp]
+  rfl
+
 /-- The `midCan` test for a receipt at `p0` from an open instruction over a list none of whose
     events reads an answer of context `0`. -/
 theorem midCan_recv_true_of_any {h : Hw} {s : List Ev} {m : Message} {v : Bool}
     (hopen : openInstr (fun _ => false) s 0 = true)
     (hnoans : (s.any fun e => e.ctx == 0 && e.readsAnswer) = false) :
     (MB0 h).midCan s (some (.recv 0 m, v)) 0 = true := by
-  rw [midCan_label_recv]
   letI := Classical.propDecidable (ReachReadsB (M0.code p0) ((M0.code p0).entry 0))
-  simp only [hopen, readsAnswerSinceCrash_eq_false_of_any hnoans,
-    decide_eq_false (p0_not_reachReadsB _)]
-  rfl
+  exact midCan_form_true hopen (readsAnswerSinceCrash_eq_false_of_any hnoans)
+    (p0_not_reachReadsB ((M0.code p0).entry 0))
 
 /-- The sending instruction at `p0` as one unit, from the send on: middle steps stand in the unit, a crash
     or the run end ends it suspended, and the jump's touch closes it. Continued by `ihmain`. -/

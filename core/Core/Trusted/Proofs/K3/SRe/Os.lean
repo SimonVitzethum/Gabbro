@@ -46,6 +46,8 @@ def os0 : S.Os where
       r % 4096 = 0 ∧ r + args.getD (if n = 2 then 0 else 1) 0 ≤ 2 ^ 47
     then some (r, args.getD (if n = 2 then 0 else 1) 0) else none
   fixed := fun n => decide (n = 5)
+  fairSched := true
+  fairBound := 1
 
 /-- The condition under which the concrete host maps. -/
 theorem os0_maps_some {n : Nat} {args : List Nat} {r a len : Nat}
@@ -104,13 +106,38 @@ theorem fixedAnswer_eq_iff {args : List Nat} :
     · simp only [ha, ↓reduceIte] at h
       exact ha h.symm
 
+/-- A text not selecting row 17 has a contract that does not select it either. -/
+theorem scontract_freshRandom_false_of_not_mem {p : String} (h : ¬ (17 ∈ rowsOfText p)) :
+    (M0.scontract p).freshRandom = false := by
+  show decide (17 ∈ rowsOfText p) = false
+  exact decide_eq_false h
+
+/-- A text not selecting row 19 has a contract that does not select it either. -/
+theorem scontract_fairSched_false_of_not_mem {p : String} (h : ¬ (19 ∈ rowsOfText p)) :
+    (M0.scontract p).fairSched = false := by
+  show decide (19 ∈ rowsOfText p) = false
+  exact decide_eq_false h
+
+/-- The contract of `p0` does not select row 17: its rows are `7`, `3`, `18` and `19`. -/
+theorem p0_freshRandom_false : (M0.scontract p0).freshRandom = false :=
+  scontract_freshRandom_false_of_not_mem (by
+    rw [p0_selections.1]
+    simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false]
+    intro h
+    rcases h with h | h | h | h <;> exact absurd h (by decide))
+
+/-- The contract of `p0` selects row 19: its rows are `7`, `3`, `18` and `19`. -/
+theorem p0_fairSched_true : (M0.scontract p0).fairSched = true := by
+  show (rowsOfText p0).contains 19 = true
+  rw [p0_selections.1]; rfl
+
 /-- The concrete host keeps the host contract `p0` selects. -/
 theorem os0_ok : S.OsOk (M0.scontract p0) os0 := by
   have hio : ∀ n, (M0.scontract p0).io.fixed n = decide (n = 5) := by
     intro n
     rw [p0_scontract.1]
     rfl
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro hist n args view mapped
     by_cases hn5 : n = 5
     · subst hn5
@@ -260,7 +287,7 @@ theorem os0_ok : S.OsOk (M0.scontract p0) os0 := by
     show os0.persistent x = (M0.scontract p0).persistent x
     rw [p0_scontract.2.2.2 x]
     rfl
-  · intro hist n args args' view mapped r ps hblind _ _ _ hans
+  · intro hist _ n args args' view mapped r ps _ hblind _ _ _ hans
     rw [p0_scontract.1] at hblind
     change (false = true) at hblind
     cases hblind
@@ -312,21 +339,18 @@ theorem os0_ok : S.OsOk (M0.scontract p0) os0 := by
           · simp only [hn5, hn0, hn3, ↓reduceIte] at hr
             rw [hr] at h32
             have hpos : 0 < 2 ^ 32 := pow_pos (by omega) 32
-            omega
+            exact absurd h32 (Nat.not_le_of_gt hpos)
       · exact (hn5 hn5').elim
   · intro hf
-    have h1 : (M0.scontract p0).freshRandom = decide (17 ∈ rowsOfText p0) := rfl
-    rw [h1] at hf
-    have hm : (17 : Nat) ∈ rowsOfText p0 := of_decide_eq_true hf
-    rw [p0_selections.1] at hm
-    simp only [List.mem_cons, List.not_mem_nil, or_false, reduceCtorEq] at hm
-    rcases hm with h | h | h <;> omega
+    have hf17 : (rowsOfText p0).contains 17 = false := by
+      rw [p0_selections.1]; rfl
+    have hfr : (M0.scontract p0).freshRandom = false := hf17
+    rw [hfr] at hf
+    cases hf
   · intro hf
-    have h1 : (M0.scontract p0).fairSched = decide (19 ∈ rowsOfText p0) := rfl
-    rw [h1] at hf
-    have hm : (19 : Nat) ∈ rowsOfText p0 := of_decide_eq_true hf
-    rw [p0_selections.1] at hm
-    simp only [List.mem_cons, List.not_mem_nil, or_false, reduceCtorEq] at hm
-    rcases hm with h | h | h <;> omega
+    exact ⟨rfl, Nat.zero_lt_one⟩
+  · intro hb
+    rw [p0_scontract.1] at hb
+    cases hb
 
 end Gabbro.Core.Goal

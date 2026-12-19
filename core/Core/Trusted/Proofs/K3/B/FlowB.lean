@@ -138,7 +138,7 @@ theorem shadowVisits_class {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false)
       ⟨p0, h0, -, -, -⟩
     · obtain (⟨hpc, rins⟩ | ⟨hpc, rins⟩) := p0_code_instr_cases t.pc ins hins
       · subst rins
-        have hpc1 : t.pc + 1 = 4 := by rw [hpc]
+        have hpc1 : t.pc + 1 = 5 := by rw [hpc]
         cases hem with
         | send q0 p0 lb ch rel auth ai hA =>
           have hctl' : (t.atJoin (M0.code p0).joinAt).ctl = [] := by
@@ -288,7 +288,7 @@ theorem k3_answersB : ∀ p h, M0.accepts p → M0.rowsHold p h → h.faults = f
     · obtain (⟨hpc', rins⟩ | ⟨-, rins⟩) := p0_code_instr_cases u.pc ins hins
       · omega
       · subst rins
-        have hdeps : ((sh.at u.pc).deps (.jump 3)
+        have hdeps : ((sh.at u.pc).deps (.jump 4)
             (fun m => (((u.msg m).map Prod.fst)).toList)) = [] := by
           simp only [Shadow.deps, Instr.effect, Bool.false_eq_true, ↓reduceIte, ite_false]
         rw [hdeps] at hm

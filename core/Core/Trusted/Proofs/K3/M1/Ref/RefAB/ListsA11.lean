@@ -19,7 +19,7 @@ open Gabbro.Core.Axiomatic
 /-- The body of the release refuter: `mac` into register `1`, then send it as a
     declared release on channel `0`. -/
 def r27S : List Stmt := [.mac (.num 1) (.num 0) (.num 0) 0,
-  .send (.num 0) (.num 1) 0 0 true none]
+  .send (.num 0) (.num 1) 0 0 true none, .stop]
 
 /-- The release refuter text. -/
 def r27 : String := printTextOf [] r27S
@@ -33,9 +33,12 @@ theorem r27_textOk : ∀ s ∈ r27S, StmtTextOk s := by
   rcases h2 with h | h
   · subst h
     exact stmtTextOk_mac
-  · have h3 := List.mem_singleton.mp h
-    subst h3
-    exact stmtTextOk_send_none
+  · have h3 := List.mem_cons.mp h
+    rcases h3 with rfl | h3
+    · exact stmtTextOk_send_none
+    · have hStop := List.mem_singleton.mp h3
+      subst hStop
+      exact stmtTextOk_stop
 
 theorem r27_wellFormed : WellFormedText r27 :=
   wellFormed_printNil r27_textOk r27_ne (by rfl) (fun t ht => by
@@ -44,9 +47,12 @@ theorem r27_wellFormed : WellFormedText r27 :=
     rcases h2 with h | h
     · subst h
       rcases hst with h | ⟨r, h⟩ <;> cases h
-    · have h3 := List.mem_singleton.mp h
-      subst h3
-      rcases hst with h | ⟨r, h⟩ <;> cases h)
+    · have h3 := List.mem_cons.mp h
+      rcases h3 with rfl | h3
+      · rcases hst with h | ⟨r, h⟩ <;> cases h
+      · have hStop := List.mem_singleton.mp h3
+        subst hStop
+        rcases hst with h | ⟨r, h⟩ <;> cases h)
 
 /-- NV:228 index `27` (`ReleasesDeclared`): the `mac` result sent as a release on a
     channel no `release` line declares. -/

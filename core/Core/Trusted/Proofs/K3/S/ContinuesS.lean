@@ -103,7 +103,7 @@ theorem step_exec_mov {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) o
         s.starts, s.quot, s.flushing, s.mapped, s.offer, s.hist, s.stopping⟩ :=
     S.SStep.exec ht0 hdone hblocked hcode (p0_simage_encodable t.rip _ hcode) (S.Exec.movRI d imm)
       hbuflim (fun h => by cases h) (fun o r h => by rcases h with h | h <;> cases h)
-      (by rw [hinvstop]; simp)
+      (by rw [hinvstop]; exact List.not_mem_nil)
   exact ⟨_, hstep, (s_step_class hos hhw hinv_copy hstep).1, rfl⟩
 
 /-- The jump-back step of the image of `p0` from address `7` reaches address `0`. -/
@@ -128,7 +128,7 @@ theorem step_exec_jmp {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) o
         s.durable, s.stale, s.starts, s.quot, s.flushing, s.mapped, s.offer, s.hist, s.stopping⟩ :=
     S.SStep.exec ht0 hdone hblocked hcode (p0_simage_encodable t.rip _ hcode) (S.Exec.jmp 0)
       hbuflim (fun h => by cases h) (fun o r h => by rcases h with h | h <;> cases h)
-      (by rw [hinvstop]; simp)
+      (by rw [hinvstop]; exact List.not_mem_nil)
   exact ⟨_, hstep, (s_step_class hos hhw hinv_copy hstep).1, ⟨{ t with rip := 0 }, rfl, rfl⟩⟩
 
 /-- The output call of the image of `p0` at address `6` is a step with no stores. -/
@@ -167,7 +167,7 @@ theorem step_call_one {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) o
     · rw [hrax1]
       exact hans
     · rw [hinvstop]
-      simp
+      exact List.not_mem_nil
   rw [hrax1] at hstep
   exact ⟨_, r, hstep, (s_step_class hos hhw hinv_copy hstep).1⟩
 
@@ -373,7 +373,7 @@ theorem not_waitsOutside_p0 {s : S.SState} (hinv : p0Inv s) {k : Nat} {t : S.Thr
     output call within the template. -/
 theorem k3_s_continues {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
     (hhw : M0.hwOkS p0 hw) : S.Continues (M0.simage p0) os hw := by
-  intro tr s k t hrun hruns hth hdone
+  intro tr s k t hrun hruns hth hdone _hstop
   obtain ⟨hinv_s, -⟩ := s_trace_class hos hhw hrun
   obtain ⟨_, hkeep⟩ := hruns
   have hk0 : k = 0 := by

@@ -39,7 +39,7 @@ theorem sessB_hwOkS_exists {M : CodeModel} (hE : M.elaborate = elaborateText)
       (fun hc => by cases hc), (fun hc => by cases hc),
       fun i => Nat.mod_lt i (by omega), fun i j hi hj hij => ?_,
       fun hcon => ?_, fun hcon => ?_, fun hcon => ?_, fun hcon => ?_, (fun _ => rfl),
-      fun hcon => ?_, ⟨0, rfl⟩,
+      fun hcon => ?_, fun hcon => ?_, ⟨0, rfl⟩,
       fun c => ?_, rfl⟩
     · rw [hrowsS] at hi
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
@@ -82,6 +82,10 @@ theorem sessB_hwOkS_exists {M : CodeModel} (hE : M.elaborate = elaborateText)
       have hi' : i ∈ ([7, 3, 18] : List Nat) := hrowsS ▸ hi
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi'
       rcases hi' with rfl | rfl | rfl <;> first | rfl | exact absurd hm (by omega)
+    · obtain ⟨i, hi, hm⟩ := hcon
+      have hi' : i ∈ ([7, 3, 18] : List Nat) := hrowsS ▸ hi
+      simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi'
+      rcases hi' with rfl | rfl | rfl <;> omega
     · constructor
       · intro hc
         cases hc
@@ -175,7 +179,7 @@ theorem sessPair_sysRunS {M : CodeModel} {hwC hwB : S.SHw}
         obtain ⟨rfl, rfl⟩ := pairDlv0_eq hd
         obtain ⟨rfl, -, -⟩ := sendsOn_c hs
         exact absurd hii' (by omega)
-      · intro j v hrec _
+      · intro j v hrec _ k ps _ _
         obtain ⟨rfl, -, rfl⟩ := recvsOn_b hrec
         exact ⟨5, pairDlv0_5, sendsOn_c5⟩
     · refine ⟨?_, ?_, ?_⟩
@@ -187,7 +191,7 @@ theorem sessPair_sysRunS {M : CodeModel} {hwC hwB : S.SHw}
         obtain ⟨rfl, rfl⟩ := pairDlv1_eq hd
         obtain ⟨rfl, -, -⟩ := sendsOn_b hs
         exact absurd hii' (by omega)
-      · intro j v hrec _
+      · intro j v hrec _ k ps _ _
         obtain ⟨rfl, -, rfl⟩ := recvsOn_c hrec
         exact ⟨11, pairDlv1_11, sendsOn_b11⟩
   · refine ⟨fun k i => if k = 0 then (if i ≤ 5 then i else i + 12) else i + 6, ?_, ?_⟩

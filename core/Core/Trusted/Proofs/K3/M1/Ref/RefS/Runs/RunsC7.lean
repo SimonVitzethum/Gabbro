@@ -59,7 +59,7 @@ theorem ref232_6 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       have hb : ((t0.set .rax 0).next).buf = [] := rfl
       rw [hb]
       simp only [List.length_nil]
-      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
+      omega) List.not_mem_nil
   set t1 : S.Thread := (t0.set .rax 0).next with ht1def
   set s1 := execSucc (S.SState.start S.genericOs) 0 t1 (S.SState.start S.genericOs).mem
     with hs1def
@@ -75,7 +75,7 @@ theorem ref232_6 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       have hb : ((t1.set .rax 4).next).buf = [] := rfl
       rw [hb]
       simp only [List.length_nil]
-      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
+      omega) List.not_mem_nil
   set t2 : S.Thread := (t1.set .rax 4).next with ht2def
   set s2 := execSucc s1 0 t2 s1.mem with hs2def
   have ht2 : s2.threads 0 = some t2 := by
@@ -122,7 +122,7 @@ theorem ref232_6 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     (by
       rw [hrax2]
       exact generic_answer_other (by omega) (by omega) (by omega) (by omega) (by omega))
-    (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
+    List.not_mem_nil
   set s3 := S.callState S.genericOs hw s2 0 t2 0 [] with hs3def
   have hrun : S.SRun (M.simage (rText [.switch 10006 10006])) S.genericOs hw (S.SState.start S.genericOs)
       [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1),
@@ -141,7 +141,8 @@ theorem ref232_6 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1),
       (s2, .call 0 (t2.reg .rax) t2.args 0 [])], s3,
     by rw [hacc]; exact Bool.false_ne_true,
-    (wellFormed_rText_switch (n := 10006) (by omega)), hhw, osOk_switch, ⟨⟨s3, hrun⟩, hkeep⟩, hrun, hkeep, ?_⟩
+    (wellFormed_rText_switch (n := 10006) (Nat.le_of_ble_eq_true rfl)),
+    hhw, osOk_switch, ⟨⟨s3, hrun⟩, hkeep⟩, hrun, hkeep, ?_⟩
   intro hget
   change S.NoLeak [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1),
       (s2, .call 0 (t2.reg .rax) t2.args 0 [])] (M.simage (rText [.switch 10006 10006])) s3 at hget
@@ -196,7 +197,7 @@ theorem ref232_6 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       omega
     subst hl
     rcases hloses with ⟨-, to2, w2, hop1⟩ | hends | ⟨-, -, -, hop3, -, -⟩ | hoprev |
-      hendsThread | ⟨d, -, hop6⟩
+      hendsThread | hstops | ⟨d, -, hop6⟩
     · rw [hop1none] at hop1
       cases hop1
     · rcases hends with ⟨r, hr⟩ | hr <;> rw [hop1none] at hr <;> cases hr
@@ -212,6 +213,9 @@ theorem ref232_6 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
         cases hi
       · rw [htr1] at hi
         cases hi
+    · obtain ⟨s, k2, n, args, r, ps, t2', hi, -, -, -, -, -⟩ := hstops
+      rw [htr1] at hi
+      cases hi
     · rw [hop1none] at hop6
       cases hop6
   have hHolds : S.HoldsAt [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1),
