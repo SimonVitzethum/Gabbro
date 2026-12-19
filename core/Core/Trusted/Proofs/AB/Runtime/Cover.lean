@@ -330,6 +330,7 @@ theorem zeroes_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Nat
     rw [he] at h
     cases h
   | some e =>
+    unfold zeroesIn at h
     rw [he] at h hx
     cases e with
     | allocFresh c base size gen o lb k p du ly shp content =>
@@ -383,15 +384,6 @@ theorem covers_to_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfresh 
           cases hn'
           rfl
         · exact (hfresh m n c' c h.base size sz h.gen owner o label lb kind k purpose p dur du ly' ly q' shp hmn hm hn').elim
-      · have hn' : (Execution.ofList R dom dR).event n = some (.allocFresh c h.base sz h.gen o lb k p du ly shp cv) := by
-          show R[n]? = _
-          rw [hpre n (List.getElem?_eq_some_iff.mp hn).1, hn]
-        by_cases hmn : m = n
-        · subst hmn
-          rw [hm] at hn'
-          cases hn'
-        · exact (reading_freshGenG (dR := dR) R dom m n c' c h.base size sz h.gen owner o label lb kind k purpose p dur du ly' ly q' shp
-            (fun _ => 0) cv hmn (Or.inl hm) (Or.inr ⟨cv, hn'⟩)).elim
       · have hn' : (Execution.ofList R dom dR).event n = some (.alloc c h.base sz h.gen o lb k p du ly shp) := by
           show R[n]? = _
           rw [hpre n (List.getElem?_eq_some_iff.mp hn).1, hn]
@@ -407,7 +399,16 @@ theorem covers_to_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfresh 
         by_cases hmn : m = n
         · subst hmn
           rw [hm] at hn'
-          exact (Ev.allocFresh.inj (Option.some.inj hn')).2.2.1.symm
+          cases hn'
+        · exact (reading_freshGenG (dR := dR) R dom m n c' c h.base size sz h.gen owner o label lb kind k purpose p dur du ly' ly q' shp
+            (fun _ => 0) cv hmn (Or.inl hm) (Or.inr ⟨cv, hn'⟩)).elim
+      · have hn' : (Execution.ofList R dom dR).event n = some (.allocFresh c h.base sz h.gen o lb k p du ly shp cv) := by
+          show R[n]? = _
+          rw [hpre n (List.getElem?_eq_some_iff.mp hn).1, hn]
+        by_cases hmn : m = n
+        · subst hmn
+          rw [hm] at hn'
+          exact (Ev.allocFresh.inj (Option.some.inj hn')).2.2.1
         · exact (reading_freshGenG (dR := dR) R dom m n c' c h.base size sz h.gen owner o label lb kind k purpose p dur du ly' ly q' shp
             cv2 cv hmn (Or.inr ⟨cv2, hm⟩) (Or.inr ⟨cv, hn'⟩)).elim)
     have hsize : size = sz := hsize.elim id id
