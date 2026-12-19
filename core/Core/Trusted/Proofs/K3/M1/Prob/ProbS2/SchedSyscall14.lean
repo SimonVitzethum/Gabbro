@@ -81,6 +81,8 @@ theorem sched_pick_syscall1 {M : CodeModel} {os : S.Os} {hw : S.SHw}
                 (S.lastS os h).mapped) []) = none := by
         rw [← hpick]
         exact hdraw0
+      have hdfSched : S.drawSF (M.simage p_ends) os (schedPick (M.simage p_ends) os hw hos 999 privA h) = none :=
+        Gabbro.Core.Goal.M1.ProbFresh.drawSF_none_of_drawS_none _ hdraw0
       have hpickS : S.pickSF (M.simage p_ends) os hw
           (schedPick (M.simage p_ends) os hw hos 999 privA) h d =
           (some (.call 0 (t.reg .rax) t.args
@@ -89,7 +91,7 @@ theorem sched_pick_syscall1 {M : CodeModel} {os : S.Os} {hw : S.SHw}
             S.callState os hw (S.lastS os h) 0 t
               (answerOf hos (S.lastS os h).hist 999 privA (t.reg .rax) t.args (t.view (S.lastS os h).mem)
                 (S.lastS os h).mapped) []) := by
-        simp only [S.pickSF, hpick, Gabbro.Core.Goal.M1.ProbFresh.drawSF_none_of_drawS_none _ hdraw0']
+        simp only [S.pickSF, hpick, hdfSched']
       refine Or.inr ⟨.call 0 (t.reg .rax) t.args
         (answerOf hos (S.lastS os h).hist 999 privA (t.reg .rax) t.args (t.view (S.lastS os h).mem)
           (S.lastS os h).mapped) [], by rw [hpickS], ?_,
@@ -186,6 +188,8 @@ theorem sched_pick_syscall4 {M : CodeModel} {os : S.Os} {hw : S.SHw}
                 (S.lastS os h).mapped) []) = none := by
         rw [← hpick]
         exact hdraw0
+      have hdfSched : S.drawSF (M.simage p_ends) os (schedPick (M.simage p_ends) os hw hos 999 privA h) = none :=
+        Gabbro.Core.Goal.M1.ProbFresh.drawSF_none_of_drawS_none _ hdraw0
       have hpickS : S.pickSF (M.simage p_ends) os hw
           (schedPick (M.simage p_ends) os hw hos 999 privA) h d =
           (some (.call 0 (t.reg .rax) t.args
@@ -194,7 +198,7 @@ theorem sched_pick_syscall4 {M : CodeModel} {os : S.Os} {hw : S.SHw}
             S.callState os hw (S.lastS os h) 0 t
               (answerOf hos (S.lastS os h).hist 999 privA (t.reg .rax) t.args (t.view (S.lastS os h).mem)
                 (S.lastS os h).mapped) []) := by
-        simp only [S.pickSF, hpick, Gabbro.Core.Goal.M1.ProbFresh.drawSF_none_of_drawS_none _ hdraw0']
+        simp only [S.pickSF, hpick, hdfSched']
       refine Or.inr ⟨.call 0 (t.reg .rax) t.args
         (answerOf hos (S.lastS os h).hist 999 privA (t.reg .rax) t.args (t.view (S.lastS os h).mem)
           (S.lastS os h).mapped) [], by rw [hpickS], ?_,
