@@ -755,7 +755,8 @@ theorem eraseCreatedBound_append {dom : Ctx → Domain} {dur : Option (Nat × Na
       simp only [readStep, Ev.erase.injEq] at hstev
       obtain ⟨rfl, hvia⟩ := hstev
       obtain ⟨⟨_, cell, hcell, -, hgen⟩, -⟩ := hms
-      have hhgen : hh.gen = cell.gen := by
+      obtain ⟨szc, ownc, genc, labc, kindc, purpc, stc, layc, execc⟩ := cell
+      have hhgen : hh.gen = genc := by
         rw [← hvia]
         exact hgen
       have hhbase : hh.base = via.loc := by
@@ -804,7 +805,7 @@ theorem eraseCreatedBound_append {dom : Ctx → Domain} {dur : Option (Nat × Na
     device context created, as recorded in A. -/
 theorem resetZeroes_iff_devCell {s : State} {pre : List Ev} {d l : Nat} (hvis : VisInv s pre) :
     resetZeroes pre d l pre.length = true ↔
-    ∃ b cell, b ≤ l ∧ s.cells b = some cell ∧ s.creator b cell.gen = d ∧ l < b + szc := by
+    ∃ b cell, b ≤ l ∧ s.cells b = some cell ∧ s.creator b cell.gen = d ∧ l < b + cell.size := by
   unfold resetZeroes
   constructor
   · intro h
@@ -813,7 +814,7 @@ theorem resetZeroes_iff_devCell {s : State} {pre : List Ev} {d l : Nat} (hvis : 
       have := List.mem_range.mp hbmem
       omega
     have hcr : lastCreationAt pre b pre.length =
-        (s.cells b).map (fun cell => (s.creator b cell.gen, szc)) := (hvis.creator b).symm
+        (s.cells b).map (fun cell => (s.creator b cell.gen, cell.size)) := (hvis.creator b).symm
     cases hc : s.cells b with
     | none =>
       rw [hc] at hcr
@@ -829,7 +830,7 @@ theorem resetZeroes_iff_devCell {s : State} {pre : List Ev} {d l : Nat} (hvis : 
   · rintro ⟨b, cell, hb1, hc, hcd, hlt⟩
     apply List.any_eq_true.mpr
     refine ⟨b, List.mem_range.mpr (by omega), ?_⟩
-    have hcr : lastCreationAt pre b pre.length = some (s.creator b cell.gen, szc) := by
+    have hcr : lastCreationAt pre b pre.length = some (s.creator b cell.gen, cell.size) := by
       have h := hvis.creator b
       rw [hc] at h
       simpa using h.symm
