@@ -123,8 +123,10 @@ structure OsOk (c : OsContract) (os : Os) : Prop where
   freshRandom : c.freshRandom = true → os.freshRandom = true ∧
     ∀ hist hist' n args view view' mapped mapped' r ps, (c.io.input n args).isSome →
       os.answer hist n args view mapped r ps → os.answer hist' n args view' mapped' r ps
-  /-- Where the contract selects row 19 (`fair`), the host's scheduler is fair (`Os.fairSched`). -/
-  fairSched : c.fairSched = true → os.fairSched = true
+  /-- Where the contract selects row 19 (`fair`), the host owes fair runs with a bound (`Os.fairSched`
+      and `0 < Os.fairBound`): the named assumption that real runs are fair (`Fair`, `BoundedFair`),
+      as on A and B (`Hw.fair`, `Hw.fairBound`). -/
+  fairSched : c.fairSched = true → os.fairSched = true ∧ 0 < os.fairBound
 
 /-- The generic contract: call `0` asks the question `rdi` and returns the answer in `rax`; call `1` sends `rdx` on
 channel `rdi` as an answer to
@@ -219,6 +221,7 @@ def genericOs : Os where
     else none
   fixed := fun n => decide (n = 5)
   fairSched := true
+  fairBound := 1
   freshRandom := true
 
 end Gabbro.Core.S

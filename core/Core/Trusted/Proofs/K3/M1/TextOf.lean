@@ -32,7 +32,7 @@ theorem p0_declPrintable : ∀ d ∈ p0D, DeclPrintable d := by
   intro d hd
   simp only [p0D, m1RowDecls, m1Rows, List.map_cons, List.map_nil, List.cons_append,
     List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hd
-  rcases hd with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> exact True.intro
+  rcases hd with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> exact True.intro
 
 /-- The raw lines of `p0`. -/
 theorem p0_rawLines : rawLines p0 =
@@ -53,7 +53,7 @@ theorem p0_splitLines : splitChars (· == '\n') (stripText 0 p0.toList) =
     (p0D.map fun d => joinWords (printDeclWords d)) ++ [p0SendLine, p0JumpLine] :=
   M1.splitLines_printTextOf p0Stmts_textOk p0_ne
 
-/-- The header lines of `p0` are its three declaration lines. -/
+/-- The header lines of `p0` are its four declaration lines. -/
 theorem p0_headerOf : headerOf p0 = p0D.map fun d => joinWords (printDeclWords d) :=
   M1.headerOf_printTextOf p0Stmts_textOk p0_ne
 

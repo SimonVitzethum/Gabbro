@@ -37,8 +37,8 @@ def CodeModel.scontract (_ : CodeModel) (p : String) : S.OsContract :=
     persistent := fun x => match durableOfText p with
       | some (b, n) => decide (8 * b ≤ x ∧ x < 8 * b + 8 * n)
       | none => false,
-    freshRandom := decide (17 ∈ rowsOfText p),
-    fairSched := decide (19 ∈ rowsOfText p) }
+    freshRandom := (rowsOfText p).contains 17,
+    fairSched := (rowsOfText p).contains 19 }
 
 /-- The image of program `p` on machine S: the code its rules produce, with its declarations and the
     classification of system calls of its host contract. -/
@@ -73,7 +73,8 @@ the rows of S (`rowsOfS`)
     `speculationFollowsCode` is (hardware may do each also where its row is not selected: an MDS-immune processor, DOIT
     or eIBRS on), confines exactly
     the parties the row `confined` names to the windows the program opens to them, holds at least one store in its
-    buffer, keeps the image intact where row 18 (`imageIntact`) is selected, and does not fault in the processor
+    buffer, keeps the image intact where row 18 (`imageIntact`) is selected, carries authentic links
+    where row 20 (`authenticLink`) is selected, and does not fault in the processor
     where row 7 (`reliableCompute`) is selected, admits no undeclared access where row 24
     (`noUndeclaredAccess`) is selected, keeps the program's memory resident and private where
     row 25 (`residentPrivate`) is selected, admits no physical observation where row 26
@@ -99,6 +100,7 @@ def CodeModel.hwOkS (M : CodeModel) (p : String) (hw : S.SHw) : Prop :=
     ((∃ i ∈ M.rowsOfS p, i % 32 = 12) → hw.specFollowsCode = true) ∧
     ((∃ i ∈ M.rowsOfS p, i % 32 = 7) → hw.cpuFaults = false) ∧
     ((∃ i ∈ M.rowsOfS p, i % 32 = 18) → hw.imageIntact = true) ∧
+    ((∃ i ∈ M.rowsOfS p, i % 32 = 20) → hw.authenticLink = true) ∧
     ((∃ i ∈ M.rowsOfS p, i % 32 = 24) → hw.noUndeclaredAccess = true) ∧
     ((∃ i ∈ M.rowsOfS p, i % 32 = 25) → hw.residentPrivate = true) ∧
     ((∃ i ∈ M.rowsOfS p, i % 32 = 26) → hw.noPhysicalObservation = true) ∧
