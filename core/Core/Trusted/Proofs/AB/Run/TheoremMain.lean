@@ -107,7 +107,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
             intro r c' h' hrp hev hbg
             obtain ⟨_, hs⟩ := reading_at (hev : (readRun (State.empty dom dR) [] (emitted CEv.emit es))[r]? = _)
             obtain ⟨cap0, hr0, hh⟩ := readStep_revoke_inv hs.symm
-            have hin := revoked_kept (State.empty dom dR) (emitted CEv.emit es) p.1 (Nat.le_of_lt hpl) r c' cap0 hrp
+            have hin := revoked_kept (State.empty dom dR) (emitted CEv.emit es) (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) p.1 (Nat.le_of_lt hpl) r c' cap0 hrp
               (by rw [List.getElem?_eq_getElem (by omega), hr0])
             obtain ⟨hb, hg⟩ := hbg
             rw [hh] at hb hg
@@ -117,7 +117,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
             exact hnotrev hin
           · right
             obtain ⟨r, _, c', via', cellU, hrlt, hrevstep, hloc', hgen', hcellU, hgenU, hszU, hfree⟩ :=
-              devCache_mem_revoke (run := emitted CEv.emit es) p.1 (Nat.le_of_lt hpl) cap.loc cap.gen sz hcache
+              devCache_mem_revoke (run := emitted CEv.emit es) (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) p.1 (Nat.le_of_lt hpl) cap.loc cap.gen sz hcache
             refine ⟨hflush, r, c', toHandle via', hrlt, ?_, ?_, ?_, ?_⟩
             · exact reading_at_step (s₀ := State.empty dom dR)
                 ((List.getElem?_eq_getElem (by omega : r < (emitted CEv.emit es).length)).trans
@@ -145,7 +145,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
             rw [hgenU]
             exact he
           · obtain ⟨r, _, c', via', cellU, hrlt, hrevstep, hloc', hgen', hcellU, hgenU, hszU, hfree⟩ :=
-              devCache_mem_revoke (run := emitted CEv.emit es) p.1 (Nat.le_of_lt hpl) cap.loc cap.gen sz hcache
+              devCache_mem_revoke (run := emitted CEv.emit es) (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) p.1 (Nat.le_of_lt hpl) cap.loc cap.gen sz hcache
             obtain ⟨a, c'', du, shp, _, he⟩ :=
               cells_created_kind dom (emitted CEv.emit es) r (by omega) cap.loc cellU hcellU
             refine ⟨a, c'', cellU.size, cellU.owner, cellU.label, toCellKind cellU.kind cellU.exec,
@@ -180,7 +180,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
             intro r c' h' hrp hev hbg
             obtain ⟨_, hs⟩ := reading_at (hev : (readRun (State.empty dom dR) [] (emitted CEv.emit es))[r]? = _)
             obtain ⟨cap0, hr0, hh⟩ := readStep_revoke_inv hs.symm
-            have hin := revoked_kept (State.empty dom dR) (emitted CEv.emit es) p.1 (Nat.le_of_lt hpl) r c' cap0 hrp
+            have hin := revoked_kept (State.empty dom dR) (emitted CEv.emit es) (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) p.1 (Nat.le_of_lt hpl) r c' cap0 hrp
               (by rw [List.getElem?_eq_getElem (by omega), hr0])
             obtain ⟨hb, hg⟩ := hbg
             rw [hh] at hb hg
@@ -190,7 +190,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
             exact hnotrev hin
           · right
             obtain ⟨r, _, c', via', cellU, hrlt, hrevstep, hloc', hgen', hcellU, hgenU, hszU, hfree⟩ :=
-              devCache_mem_revoke (run := emitted CEv.emit es) p.1 (Nat.le_of_lt hpl) via.loc via.gen sz hcache
+              devCache_mem_revoke (run := emitted CEv.emit es) (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) p.1 (Nat.le_of_lt hpl) via.loc via.gen sz hcache
             refine ⟨hflush, r, c', toHandle via', hrlt, ?_, ?_, ?_, ?_⟩
             · exact reading_at_step (s₀ := State.empty dom dR)
                 ((List.getElem?_eq_getElem (by omega : r < (emitted CEv.emit es).length)).trans
@@ -218,7 +218,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
             rw [hgenU]
             exact he
           · obtain ⟨r, _, c', via', cellU, hrlt, hrevstep, hloc', hgen', hcellU, hgenU, hszU, hfree⟩ :=
-              devCache_mem_revoke (run := emitted CEv.emit es) p.1 (Nat.le_of_lt hpl) via.loc via.gen sz hcache
+              devCache_mem_revoke (run := emitted CEv.emit es) (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) p.1 (Nat.le_of_lt hpl) via.loc via.gen sz hcache
             obtain ⟨a, c'', du, shp, _, he⟩ :=
               cells_created_kind dom (emitted CEv.emit es) r (by omega) via.loc cellU hcellU
             refine ⟨a, c'', cellU.size, cellU.owner, cellU.label, toCellKind cellU.kind cellU.exec,

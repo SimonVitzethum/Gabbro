@@ -27,7 +27,8 @@ theorem outside_not_ended {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : 
   cases he : ((State.empty dom dR).after (run.take n)).ended c with
   | false => rfl
   | true =>
-    obtain ⟨k, hk, hrk, _⟩ := ended_origin dom run c n hn he
+    obtain ⟨k, hk, hrk, _⟩ :=
+      ended_origin dom run c (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) n hn he
     have hkl : k < run.length := by omega
     rcases hrk with hrk | ⟨c₀, hrk⟩
     · have ho := allSteps_at hR.origin hkl
@@ -175,14 +176,16 @@ theorem reading_devWrite {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
 
 /-- The reading of a run of A is an execution of B, given that B finds every grant and share of the reading on
     a held handle of a live cell (`Agree.Temporal` proves both). -/
-theorem revoked_apply (s : State) (r : Step) {p : Loc × Nat} (h : p ∈ s.revoked) :
+theorem revoked_apply (s : State) (r : Step) {p : Loc × Nat} (h : p ∈ s.revoked)
+    (hres : ∀ snap : Snap, r ≠ .restore snap) :
     p ∈ (Step.apply s r).revoked := by
   cases r with
+  | restore snap => exact absurd rfl (hres snap)
   | revoke c via => exact List.mem_cons_of_mem _ h
   | _ => exact h
 
 /-- A cell revoked before step `n` stays among the revoked cells. -/
-theorem revoked_kept (s₀ : State) (run : Run) :
+theorem revoked_kept (s₀ : State) (run : Run) (hres : ∀ snap : Snap, .restore snap ∉ run) :
     ∀ n, n ≤ run.length → ∀ r c cap, r < n → run[r]? = some (.revoke c cap) →
       (cap.loc, cap.gen) ∈ (s₀.after (run.take n)).revoked := by
   intro n
@@ -194,6 +197,8 @@ theorem revoked_kept (s₀ : State) (run : Run) :
     rw [after_succ _ run hnl]
     rcases Nat.lt_or_ge r n with h | h
     · exact revoked_apply _ run[n] (ih (by omega) r c cap h hrr)
+        (fun snap heq => hres snap (List.mem_of_getElem? (by
+          rw [List.getElem?_eq_getElem (show n < run.length by omega), heq])))
     · have hrn : r = n := by omega
       subst hrn
       rw [List.getElem?_eq_getElem hnl] at hrr
@@ -202,7 +207,8 @@ theorem revoked_kept (s₀ : State) (run : Run) :
 
 /-- A context forced out stays forced out until a crash. -/
 theorem forced_stays (dom : Ctx → Domain) (run : Run) (c : Ctx) {a : Nat}
-    (h : c ∈ ((State.empty dom dR).after (run.take a)).forced) :
+    (h : c ∈ ((State.empty dom dR).after (run.take a)).forced)
+    (hres : ∀ snap : Snap, .restore snap ∉ run) :
     ∀ d, a + d ≤ run.length → (∀ m, a ≤ m → m < a + d → run[m]? ≠ some .crash) →
       c ∈ ((State.empty dom dR).after (run.take (a + d))).forced := by
   intro d
@@ -219,6 +225,9 @@ theorem forced_stays (dom : Ctx → Domain) (run : Run) (c : Ctx) {a : Nat}
     cases r with
     | preempt c₀ c' => exact List.mem_cons_of_mem _ hp
     | crash => exact absurd rfl hnr
+    | restore snap =>
+      exact (hres snap (List.mem_of_getElem? (by
+        rw [List.getElem?_eq_getElem hk]))).elim
     | _ => exact hp
 
 /-- After a forced exit of a context of the program, the reading has nothing of that context before the next
@@ -263,7 +272,8 @@ theorem reading_preempted {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : 
         (by rw [show j + 1 + (p.1 - (j + 1)) = p.1 by omega]; exact he)
       exact (hcr ⟨k, by omega, by omega, (crash_reading (dR := dR) (dom := dom)).mp h3⟩).elim
   have hstayF : c ∈ ((State.empty dom dR).after (run.take p.1)).forced := by
-    have := forced_stays dom run c hinF (p.1 - (j + 1)) (by omega) (fun m h1 h2 hm =>
+    have := forced_stays dom run c hinF (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic)
+      (p.1 - (j + 1)) (by omega) (fun m h1 h2 hm =>
       hcr ⟨m, by omega, by omega, (crash_reading (dR := dR) (dom := dom)).mp hm⟩)
     rw [show j + 1 + (p.1 - (j + 1)) = p.1 by omega] at this
     exact this
@@ -333,6 +343,34 @@ theorem reading_preempted {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : 
       have h1 : decl.outside o = true := ho
       rw [show o = c from hctx, hc] at h1
       cases h1
+    | undRead l =>
+      rw [hr] at hep
+      have h2 := hpc.2
+      rw [hep] at h2
+      cases h2
+    | undWrite l v =>
+      rw [hr] at hep
+      have h2 := hpc.2
+      rw [hep] at h2
+      cases h2
+    | undReg c' pc' rg v cap npc =>
+      rw [hr] at ho
+      exact (ho : False).elim
+    | copyOut l =>
+      rw [hr] at hep
+      have h2 := hpc.2
+      rw [hep] at h2
+      cases h2
+    | physObs l =>
+      rw [hr] at hep
+      have h2 := hpc.2
+      rw [hep] at h2
+      cases h2
+    | restore snap =>
+      rw [hr] at hep
+      have h2 := hpc.2
+      rw [hep] at h2
+      cases h2
     | _ =>
       rw [hr] at ho
       exact (ho : False).elim
@@ -358,7 +396,8 @@ theorem reading_preempted {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : 
 
 /-- A device translation cache entry still present after the first `n` steps was seeded by the
 revocation at its index (whose cell it names), and no flush of its window came since. -/
-theorem devCache_mem_revoke {dom : Ctx → Domain} {run : Run} :
+theorem devCache_mem_revoke {dom : Ctx → Domain} {run : Run}
+    (hres : ∀ snap : Snap, .restore snap ∉ run) :
     ∀ n, n ≤ run.length → ∀ (l : Loc) (g sz : Nat),
       (l, g, sz) ∈ ((State.empty dom dR).after (run.take n)).devCache →
       ∃ (r : Nat) (hrlen : r < run.length) (c' : Ctx) (via' : Cap) (cell : Cell), r < n ∧ run[r] = .revoke c' via' ∧ via'.loc = l ∧
@@ -460,6 +499,8 @@ theorem devCache_mem_revoke {dom : Ctx → Domain} {run : Run} :
     | crash =>
       change (l, g, sz) ∈ ([] : List (Loc × Nat × Nat)) at h
       cases h
+    | restore snap =>
+      exact absurd (List.mem_of_getElem? (hgenx ▸ List.getElem?_eq_getElem hnl)) (hres snap)
     | _ =>
       obtain ⟨r, hrlen, c0, via0, cell0, hr, hstep, hloc, hgen0, hcell0, hgen00, hsz0, hfree⟩ :=
         ih (by omega) l g sz h
