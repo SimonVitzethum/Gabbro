@@ -53,7 +53,7 @@ theorem runAskProvenance_sw : ∀ i j, Sw runAskProvenance i j → i < j := by
     exact hij
   · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ := h
     exact hij
-  · obtain ⟨_, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ := h
+  · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ := h
     exact hij
 theorem runAskProvenance_wf : runAskProvenance.WellFormed := by
   have w := ofList_wf [Ev.recv 0 ⟨0, 0, 0⟩, Ev.send 0 ⟨0, 0, 0⟩ 0 true (some 0)] (fun _ => 0) runAskProvenance_sw
