@@ -350,6 +350,18 @@ theorem sim_emit {code : Code} {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Na
     rw [← toCellKind_kindOf] at hE
     rw [hrel.reg, hrel.lab, hrel.ctlLab, E.shapeEq]
     exact hE
+  | allocFresh k size label kind purpose layout exec base content hz hkeep hpos halign hdisj hfreed hbnd hdur =>
+    refine ⟨_, ?_, (hrel.withCapLab k _ (joinLabel (joinLabel ((l.atJoin code).lab size) (l.atJoin code).ctlLab) s.shapeLab)).mono (Nat.le_succ τ) hnc1⟩
+    have hE := Emits.allocFresh (x := Execution.ofList evs domB dR) (hw := hw) (dur := fun ins => hw.dur ins w (ctlView l ins)) (c := c) (i := τ)
+      (t := t.atJoin code.joinAt) k size label kind purpose layout exec base ((s.cells base).elim 0 fun cell => cell.gen + 1) (s.dom c) content
+      hz E.dom (by rw [← hrel.reg]; exact hpos) (by rw [← hrel.reg]; exact halign) (by rw [← hrel.reg]; exact hbnd)
+      (fun b n h => by rw [← hrel.reg]; exact hdur b n (E.durEq.trans h))
+      (fun b n hdur hb hn => not_keeps_premise E hkeep
+        ⟨c, s.dom c, label, _, purpose, d, layout, _, content, by rw [hτ]; rfl⟩ b n hdur hb (by rw [hrel.reg]; exact hn))
+      (by rw [E.cells base]; cases hc : s.cells base <;> rfl)
+    rw [← toCellKind_kindOf] at hE
+    rw [hrel.reg, hrel.lab, hrel.ctlLab, E.shapeEq]
+    exact hE
   | allocFail k size label kind purpose layout exec =>
     refine ⟨{ (t.atJoin code.joinAt) with cap := fun r => if r = k then noHandle else (t.atJoin code.joinAt).cap r, capLab := fun r => if r = k then joinLabel (joinLabel ((l.atJoin code).lab size) (l.atJoin code).ctlLab) s.shapeLab else (t.atJoin code.joinAt).capLab r, pc := (t.atJoin code.joinAt).pc + 1 }, ?_,
       (hrel.withCapLab k noCap (joinLabel (joinLabel ((l.atJoin code).lab size) (l.atJoin code).ctlLab) s.shapeLab)).mono (Nat.le_succ τ) hnc1⟩
@@ -363,6 +375,18 @@ theorem sim_emit {code : Code} {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Na
     have hE := Emits.allocS (x := Execution.ofList evs domB dR) (hw := hw) (dur := fun ins => hw.dur ins w (ctlView l ins)) (c := c) (i := τ)
       (t := t.atJoin code.joinAt) k st size label kind purpose layout exec base ((s.cells base).elim 0 fun cell => cell.gen + 1) (s.dom c)
       E.dom (by rw [← hrel.reg]; exact hpos) (by rw [← hrel.reg]; exact halign) (by rw [← hrel.reg]; exact hbnd) (fun b n h => by rw [← hrel.reg]; exact hdur b n (E.durEq.trans h))
+      (by rw [E.cells base]; cases hc : s.cells base <;> rfl)
+    rw [← toCellKind_kindOf] at hE
+    rw [hrel.reg, hrel.lab, hrel.ctlLab, E.shapeEq]
+    exact hE
+  | allocSFresh k st size label kind purpose layout exec base content hz hkeep hpos halign hdisj hfreed hbnd hdur =>
+    refine ⟨_, ?_, ((hrel.withCapLab k _ (joinLabel (joinLabel ((l.atJoin code).lab size) (l.atJoin code).ctlLab) s.shapeLab)).set st 1 (joinLabel (joinLabel ((l.atJoin code).lab size) (l.atJoin code).ctlLab) s.shapeLab)).mono (Nat.le_succ τ) hnc1⟩
+    have hE := Emits.allocSFresh (x := Execution.ofList evs domB dR) (hw := hw) (dur := fun ins => hw.dur ins w (ctlView l ins)) (c := c) (i := τ)
+      (t := t.atJoin code.joinAt) k st size label kind purpose layout exec base ((s.cells base).elim 0 fun cell => cell.gen + 1) (s.dom c) content
+      hz E.dom (by rw [← hrel.reg]; exact hpos) (by rw [← hrel.reg]; exact halign) (by rw [← hrel.reg]; exact hbnd)
+      (fun b n h => by rw [← hrel.reg]; exact hdur b n (E.durEq.trans h))
+      (fun b n hdur hb hn => not_keeps_premise E hkeep
+        ⟨c, s.dom c, label, _, purpose, d, layout, _, content, by rw [hτ]; rfl⟩ b n hdur hb (by rw [hrel.reg]; exact hn))
       (by rw [E.cells base]; cases hc : s.cells base <;> rfl)
     rw [← toCellKind_kindOf] at hE
     rw [hrel.reg, hrel.lab, hrel.ctlLab, E.shapeEq]
@@ -382,6 +406,19 @@ theorem sim_emit {code : Code} {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Na
       (t := t.atJoin code.joinAt) k st pages label purpose base ((s.cells base).elim 0 fun cell => cell.gen + 1) (s.dom c)
       E.dom (by rw [← hrel.reg]; exact hpos) halign (by rw [← hrel.reg]; exact hbnd)
       (fun b n h => by rw [← hrel.reg]; exact hdur b n (E.durEq.trans h))
+      (by rw [E.cells base]; cases hc : s.cells base <;> rfl)
+    rw [hrel.reg, hrel.lab, hrel.ctlLab, E.shapeEq]
+    exact hE
+  | allocPFresh k st pages label purpose base content hz hkeep hpos halign hdisj hfreed hbnd hdur =>
+    refine ⟨_, ?_, ((hrel.withCapLab k _ (joinLabel (joinLabel ((l.atJoin code).lab pages) (l.atJoin code).ctlLab) s.shapeLab)).set st 1
+      (joinLabel (joinLabel ((l.atJoin code).lab pages) (l.atJoin code).ctlLab) s.shapeLab)).mono (Nat.le_succ τ) hnc1⟩
+    have hE := Emits.allocPFresh (x := Execution.ofList evs domB dR) (hw := hw)
+      (dur := fun ins => hw.dur ins w (ctlView l ins)) (c := c) (i := τ)
+      (t := t.atJoin code.joinAt) k st pages label purpose base ((s.cells base).elim 0 fun cell => cell.gen + 1) (s.dom c) content
+      hz E.dom (by rw [← hrel.reg]; exact hpos) halign (by rw [← hrel.reg]; exact hbnd)
+      (fun b n h => by rw [← hrel.reg]; exact hdur b n (E.durEq.trans h))
+      (fun b n hdur hb hn => not_keeps_premise E hkeep
+        ⟨c, s.dom c, label, _, purpose, d, _, _, _, content, by rw [hτ]; rfl⟩ b n hdur hb (by rw [hrel.reg]; exact hn))
       (by rw [E.cells base]; cases hc : s.cells base <;> rfl)
     rw [hrel.reg, hrel.lab, hrel.ctlLab, E.shapeEq]
     exact hE
