@@ -337,7 +337,7 @@ theorem xErase_noEffectLeak : Current xErase ∧ NoLeak xErase ∧ Confined xEra
         intro _
         obtain ⟨s, -, hg, -⟩ := hh
         rcases hg with ⟨size, owner, label, kind, purpose, dur, ly, shp, hev, -⟩ |
-          ⟨d', a', _, hev⟩ | ⟨d', _, hev⟩ | ⟨h0, hev, -, -, -⟩ | ⟨c', hs, hev, -, -⟩
+          ⟨d', a', _, hev⟩ | ⟨d', _, hev⟩ | ⟨h0, hev, -, -, -⟩ | ⟨c', hs, _shp, hev, -, -⟩
         · rcases xErase_cases s _ hev with ⟨rfl, he2⟩ | ⟨-, he2⟩ | ⟨-, he2⟩ | ⟨-, he2⟩
           · have hb0 : h.base = 0 ∧ h.gen = 0 := by
               simp only [Ev.alloc.injEq] at he2
@@ -434,9 +434,9 @@ theorem xErase_viol : ¬ Erasure xErase (fun _ => false) := by
   have hnosp : ∀ s c0 d', xErase.event s = some (.spawn c0 0 d') → ¬ Hb xErase s 3 := by
     intro s c0 d' hs _
     rcases xErase_cases s _ hs with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  have hdom : xErase.DomainAt 0 3 0 := Or.inr ⟨fun s d' hpo hev => absurd hev (hno s d' hpo), Or.inr ⟨hnosp, rfl⟩⟩
+  have hdom : xErase.DomainAt 0 3 0 := Or.inr ⟨fun s d' shp hpo hev => absurd hev (hno s d' shp hpo), Or.inr ⟨hnosp, rfl⟩⟩
   have hdom1 : xErase.DomainAt 0 1 0 :=
-    Or.inr ⟨fun s d' hpo hev => (by
+    Or.inr ⟨fun s d' shp hpo hev => (by
       have hlt := xErase_hb _ _ (Hb.po hpo)
       rcases xErase_cases s _ hev with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨hs2, _⟩
       · cases heq
@@ -444,7 +444,7 @@ theorem xErase_viol : ¬ Erasure xErase (fun _ => false) := by
       · cases heq
       · omega), Or.inr ⟨fun s c0 d' hs _ => (by
       rcases xErase_cases s _ hs with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq), rfl⟩⟩
-  rcases h.1 3 0 5 rfl 0 hdom 1 hE eWrE none 0 rfl rfl (by show (0 : Nat) < 1; omega) hdom1
+  rcases h.1 3 0 5 0 rfl 0 hdom 1 hE eWrE none 0 rfl rfl (by show (0 : Nat) < 1; omega) hdom1
     (by omega) with ⟨z, hzdisj⟩ | ⟨hcr, _⟩
   · rcases hzdisj with ⟨⟨c, h, hev, -⟩, -, -⟩ | ⟨hz1, h1z, hz2⟩
     · rcases xErase_cases z _ hev with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
