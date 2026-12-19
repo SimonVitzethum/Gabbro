@@ -274,8 +274,8 @@ theorem k3m1_nv296 {M : CodeModel} (hE : M.elaborate = elaborateText)
     have hc := evs296_cases hi
     rcases hc with h | h <;> simp only [tickEvN, touchEvN, reduceCtorEq] at h
   have hNotEnded : x296.NotEnded 0 := by
-    intro i hi
-    rcases hi with h | ⟨c₀, hs, h⟩
+    intro i _shp hi
+    rcases hi with h | ⟨c₀, hs, _shp2, h⟩
     · have hc := evs296_cases h
       rcases hc with h2 | h2 <;> simp only [tickEvN, touchEvN, reduceCtorEq] at h2
     · have hc := evs296_cases h
