@@ -345,6 +345,6 @@ theorem after_take_mono {Q : State → Prop}
   rw [hsplit]
   show Q (List.foldl Step.apply s (run.take i ++ (run.take j).drop i))
   rw [List.foldl_append]
-  exact foldl_keeps hQ _ (fun snap hmem => hres snap (List.mem_of_mem_drop i hmem)) _ hi
+  exact foldl_keeps hQ _ (fun snap hmem => hres snap (List.mem_of_mem_drop hmem)) _ hi
 
 end Gabbro.Core.AB

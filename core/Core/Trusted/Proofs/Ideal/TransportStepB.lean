@@ -32,6 +32,12 @@ theorem apply_canon_a2b_timing1 {s s' : State} (h : coreEquivState s s') {t : St
   | glitch a1 a2 a3 a4 a5 => dsimp only [thirdC] at hthird; cases hthird
   | preempt a1 a2 => dsimp only [thirdC] at hthird; cases hthird
   | allocFail a1 a2 a3 a4 a5 a6 a7 a8 => dsimp only [thirdC] at hthird; cases hthird
+  | undRead a1 => dsimp only [thirdC] at hthird; cases hthird
+  | undWrite a1 a2 => dsimp only [thirdC] at hthird; cases hthird
+  | undReg a1 a2 a3 a4 a5 a6 => dsimp only [thirdC] at hthird; cases hthird
+  | copyOut a1 => dsimp only [thirdC] at hthird; cases hthird
+  | physObs a1 => dsimp only [thirdC] at hthird; cases hthird
+  | restore a1 => dsimp only [thirdC] at hthird; cases hthird
   | spec a1 a2 a3 a4 a5 a6 a7 => dsimp only [fourthD] at hfourth; cases hfourth
   | noise a1 a2 => dsimp only [fourthD] at hfourth; cases hfourth
   | writeBack a1 => dsimp only [fourthD] at hfourth; cases hfourth
@@ -102,6 +108,12 @@ theorem apply_canon_a2b_timing2 {s s' : State} (h : coreEquivState s s') {t : St
   | glitch a1 a2 a3 a4 a5 => dsimp only [thirdC] at hthird; cases hthird
   | preempt a1 a2 => dsimp only [thirdC] at hthird; cases hthird
   | allocFail a1 a2 a3 a4 a5 a6 a7 a8 => dsimp only [thirdC] at hthird; cases hthird
+  | undRead a1 => dsimp only [thirdC] at hthird; cases hthird
+  | undWrite a1 a2 => dsimp only [thirdC] at hthird; cases hthird
+  | undReg a1 a2 a3 a4 a5 a6 => dsimp only [thirdC] at hthird; cases hthird
+  | copyOut a1 => dsimp only [thirdC] at hthird; cases hthird
+  | physObs a1 => dsimp only [thirdC] at hthird; cases hthird
+  | restore a1 => dsimp only [thirdC] at hthird; cases hthird
   | lockWait a1 a2 => dsimp only [fourthD] at hfourth; cases hfourth
   | tick a1 a2 a3 => dsimp only [fourthD] at hfourth; cases hfourth
   | touch a1 a2 a3 => dsimp only [fourthD] at hfourth; cases hfourth
@@ -192,6 +204,27 @@ theorem apply_canon_a2b_rest {s s' : State} (h : coreEquivState s s') {t : Step}
   | spec a1 a2 a3 a4 a5 a6 a7 => dsimp only [thirdC] at hthird; cases hthird
   | noise a1 a2 => dsimp only [thirdC] at hthird; cases hthird
   | writeBack a1 => dsimp only [thirdC] at hthird; cases hthird
+  | undRead l => exact h
+  | undWrite l v =>
+    refine ⟨hcells, ?_, ?_, hheld, hdom, hstartDom, hended, hstarted, helapsed, harchElapsed,
+      hlocks, hlockRank, hacquiredAt, hacquiredDom, hnextTicket, hserving, hticket, hdurRegion,
+      hcreator, hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, hevents, hnonces,
+      hkeysUsed, hkeysOnce, hwritten, ?_, hsecret, hbypass, hsince, hrevoked, hshared, hforced,
+      hshapeLab, hdevPending, hdevCache⟩
+    · show upd s.word l v = upd s'.word l v
+      rw [hword]
+    · show upd s.durable l v = upd s'.durable l v
+      rw [hdurable]
+    · show s.dirty.filter (fun p => !decide (p.1 = l)) =
+        s'.dirty.filter (fun p => !decide (p.1 = l))
+      rw [hdirty]
+  | undReg c pc r v cap npc => exact h
+  | copyOut l => exact h
+  | physObs l => exact h
+  | restore snap =>
+    exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl,
+      rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, hevents, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl,
+      rfl, rfl, rfl, rfl, rfl, rfl⟩
   | _ =>
     first
       | (dsimp only [quarterB] at hq; exact ((by decide : ¬(true = false)) hq).elim)
@@ -326,6 +359,12 @@ theorem apply_canon_b2a {s s' : State} (h : coreEquivState s s') {t : Step}
   | devWrite c via ev => dsimp only [quarterB] at hq; cases hq
   | drainDev l => dsimp only [quarterB] at hq; cases hq
   | flushDev c loc gen => dsimp only [quarterB] at hq; cases hq
+  | undRead a1 => dsimp only [quarterB] at hq; cases hq
+  | undWrite a1 a2 => dsimp only [quarterB] at hq; cases hq
+  | undReg a1 a2 a3 a4 a5 a6 => dsimp only [quarterB] at hq; cases hq
+  | copyOut a1 => dsimp only [quarterB] at hq; cases hq
+  | physObs a1 => dsimp only [quarterB] at hq; cases hq
+  | restore a1 => dsimp only [quarterB] at hq; cases hq
   | _ =>
     first
       | (dsimp only [quarterB] at hq; exact (Bool.false_ne_true hq).elim)
@@ -397,6 +436,27 @@ theorem apply_canon_b2b {s s' : State} (h : coreEquivState s s') {t : Step}
   | flushDev c loc gen =>
     show coreEquivState ((Step.flushDev c loc gen).apply s) ((Step.flushDev c loc gen).apply s')
     exact apply_flushDev_coreEquiv hcore
+  | undRead l => exact h
+  | undWrite l v =>
+    refine ⟨hcells, ?_, ?_, hheld, hdom, hstartDom, hended, hstarted, helapsed, harchElapsed,
+      hlocks, hlockRank, hacquiredAt, hacquiredDom, hnextTicket, hserving, hticket, hdurRegion,
+      hcreator, hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, hevents, hnonces,
+      hkeysUsed, hkeysOnce, hwritten, ?_, hsecret, hbypass, hsince, hrevoked, hshared, hforced,
+      hshapeLab, hdevPending, hdevCache⟩
+    · show upd s.word l v = upd s'.word l v
+      rw [hword]
+    · show upd s.durable l v = upd s'.durable l v
+      rw [hdurable]
+    · show s.dirty.filter (fun p => !decide (p.1 = l)) =
+        s'.dirty.filter (fun p => !decide (p.1 = l))
+      rw [hdirty]
+  | undReg c pc r v cap npc => exact h
+  | copyOut l => exact h
+  | physObs l => exact h
+  | restore snap =>
+    exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl,
+      rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, hevents, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl,
+      rfl, rfl, rfl, rfl, rfl, rfl⟩
   | _ =>
     first
       | (dsimp only [quarterB] at hq; exact ((by decide : ¬(true = false)) hq).elim)
