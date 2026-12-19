@@ -191,7 +191,7 @@ theorem readStep_protect_inv {s : State} {evs : List Ev} {r : Step} {c : Ctx} {h
 theorem lose_kept {s : State} {pre : List Ev} {r : Step} {x : Execution} {n : Nat} {c : Ctx} {cap : Cap}
     (hev : x.event n = some (readStep s pre r)) (hl : x.Loses c (toHandle cap) n)
     (h : cap ∈ (Step.apply s r).held c) : NewHeld s c cap r := by
-  rcases hl with ⟨d, a, _, he⟩ | ⟨d, _, he⟩ | ⟨_, he⟩ | ⟨_, he⟩ | he | ⟨_, he⟩ | he | ⟨c₀, hs, _, he⟩ | ⟨d, _, he⟩ <;> rw [hev] at he <;>
+  rcases hl with ⟨d, a, _, he⟩ | ⟨d, _, he⟩ | ⟨_, he⟩ | ⟨_, he⟩ | he | ⟨_, he⟩ | he | ⟨c₀, hs, _, he⟩ | ⟨d, shp, he⟩ <;> rw [hev] at he <;>
     have he := Option.some.inj he
   · obtain ⟨cap0, auth, rfl, hh⟩ := readStep_grant_inv he
     have hc := toHandle_inj hh
@@ -203,19 +203,19 @@ theorem lose_kept {s : State} {pre : List Ev} {r : Step} {x : Execution} {n : Na
       exact ⟨rfl, rfl⟩
     · rw [if_neg hcd, if_pos rfl] at h
       exact absurd rfl (mem_filter_ne h).2
-  · obtain ⟨cap0, rfl, hh⟩ := readStep_free_inv he
+  · obtain ⟨cap0, _shp, rfl, hh⟩ := readStep_free_inv he
     have hc := toHandle_inj hh
     subst cap0
     change cap ∈ (if c = c then (s.held c).filter (fun x => decide (x ≠ cap)) else s.held c) at h
     rw [if_pos rfl] at h
     exact absurd rfl (mem_filter_ne h).2
-  · obtain ⟨cap0, rfl, hh⟩ := readStep_quarantine_inv he
+  · obtain ⟨cap0, _shp, rfl, hh⟩ := readStep_quarantine_inv he
     have hc := toHandle_inj hh
     subst cap0
     change cap ∈ (if c = c then (s.held c).filter (fun x => decide (x ≠ cap)) else s.held c) at h
     rw [if_pos rfl] at h
     exact absurd rfl (mem_filter_ne h).2
-  · obtain ⟨cap0, rfl, hh⟩ := readStep_revoke_inv he
+  · obtain ⟨cap0, _shp, rfl, hh⟩ := readStep_revoke_inv he
     have hc := toHandle_inj hh
     subst cap0
     change cap ∈ (if c = c then (s.held c).filter (fun x => decide (x ≠ cap)) else s.held c) at h
@@ -249,7 +249,7 @@ theorem lose_kept {s : State} {pre : List Ev} {r : Step} {x : Execution} {n : Na
     exact absurd h List.not_mem_nil
   · have hr : r = .switchDomain c d shp := by
       cases r with
-      | switchDomain c' d' => cases he; rfl
+      | switchDomain c' d' shp' => cases he; rfl
       | _ => cases he
     subst hr
     change cap ∈ (if c = c then [] else s.held c) at h
@@ -357,6 +357,6 @@ theorem holds_of_given {evs : List Ev} {domB : Ctx → Nat}
   · rcases loses_ctx hl with ⟨e', he', hc', hf'⟩ | hcr | ⟨c₀, hs, hpe⟩
     · exact hnoc l e' (by omega) h2 he' (Or.inl ⟨hc', hf'⟩)
     · exact hnoc l .crash (by omega) h2 hcr (Or.inr rfl)
-    · exact hnop l c₀ hs (by omega) h2 hpe
+    · exact hnop l c₀ hs _ (by omega) h2 hpe
 
 end Gabbro.Core.AB
