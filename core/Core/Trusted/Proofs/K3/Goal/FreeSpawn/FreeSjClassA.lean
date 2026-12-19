@@ -438,13 +438,13 @@ theorem cstep_sj_class_free {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults =
           (u.uarch (h.timingCell (u.ref.dom 1))) (ctlView (u.ctl 1) .stop),
           h.timingCell (u.ref.dom 1),
           h.touch (u.uarch (h.timingCell (u.ref.dom 1))) .stop
-          (touchOf (u.ctl 1) ((u.ctl 1).atJoin (elaborateText p_spawnjoin)) .stop), by
+          (touchOf (u.ctl 1) ((u.ctl 1).atJoin (elaborateText p_spawnjoin)) .stop), ((u.ctl 1).atJoin (elaborateText p_spawnjoin)).ctlLab, by
           simp only [visibleTo, Instr.readsArrival], hpc1⟩))))
       · exact sj_allowed_emit (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h.dur .stop
           (u.uarch (h.timingCell (u.ref.dom 1))) (ctlView (u.ctl 1) .stop),
           h.timingCell (u.ref.dom 1),
           h.touch (u.uarch (h.timingCell (u.ref.dom 1))) .stop
-          (touchOf (u.ctl 1) ((u.ctl 1).atJoin (elaborateText p_spawnjoin)) .stop), by
+          (touchOf (u.ctl 1) ((u.ctl 1).atJoin (elaborateText p_spawnjoin)) .stop), ((u.ctl 1).atJoin (elaborateText p_spawnjoin)).ctlLab, by
           simp only [visibleTo, Instr.readsArrival], hpc1⟩)))))
   | env houtStep =>
     rcases sj_outside_class_free hf ⟨href, hpcDisj, hcorr1, hcorr2, hcorr3, hpc1, hpcOther, hctlInv⟩ houtStep
