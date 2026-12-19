@@ -48,7 +48,8 @@ instance (c : Ctx) (e : Ev) : Decidable (Mine c e) := by
 theorem cellSizeIn_alloc {h : Handle} {sz : Nat} :
     ∀ (evs : List Ev), cellSizeIn evs h = some sz →
       ∃ (n : Nat) (c : Ctx) (o lb : Nat) (k : CellKind) (p du shp : Nat) (ly : (Nat → Option (Nat × Nat))),
-        evs[n]? = some (Ev.alloc c h.base sz h.gen o lb k p du ly shp) := by
+        evs[n]? = some (Ev.alloc c h.base sz h.gen o lb k p du ly shp) ∨
+          ∃ content, evs[n]? = some (Ev.allocFresh c h.base sz h.gen o lb k p du ly shp content) := by
   intro evs
   induction evs with
   | nil => intro h; cases h
@@ -67,7 +68,16 @@ theorem cellSizeIn_alloc {h : Handle} {sz : Nat} :
         · rw [if_pos hbg] at hx'
           cases hx'
           obtain ⟨rfl, rfl⟩ := hbg
-          exact ⟨0, c, o, lb, k, p, du, shp, ly, rfl⟩
+          exact ⟨0, c, o, lb, k, p, du, shp, ly, Or.inl rfl⟩
+        · rw [if_neg hbg] at hx'
+          cases hx'
+      | allocFresh c b' s g o lb k p du ly shp content =>
+        have hx' : (if b' = h.base ∧ g = h.gen then some s else none) = some sz := hx
+        by_cases hbg : b' = h.base ∧ g = h.gen
+        · rw [if_pos hbg] at hx'
+          cases hx'
+          obtain ⟨rfl, rfl⟩ := hbg
+          exact ⟨0, c, o, lb, k, p, du, shp, ly, Or.inr ⟨content, rfl⟩⟩
         · rw [if_neg hbg] at hx'
           cases hx'
       | _ => cases hx
@@ -88,8 +98,11 @@ theorem covers_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {h : Han
     change (decide (h.base ≤ l) && decide (l < h.base + sz)) = true at hc
     rw [Bool.and_eq_true, decide_eq_true_eq, decide_eq_true_eq] at hc
     obtain ⟨n, c, o, lb, k, p, du, shp, ly, hn⟩ := cellSizeIn_alloc evs hs
-    have hnl : n < evs.length := (List.getElem?_eq_some_iff.mp hn).1
-    exact ⟨n, sz, o, lb, k, p, ⟨c, du, ly, shp, by show R[n]? = _; rw [hpre n hnl, hn]⟩, hc.1, hc.2⟩
+    rcases hn with hn | ⟨cv, hn⟩
+    · have hnl : n < evs.length := (List.getElem?_eq_some_iff.mp hn).1
+      exact ⟨n, sz, o, lb, k, p, Or.inl ⟨c, du, ly, shp, by show R[n]? = _; rw [hpre n hnl, hn]⟩, hc.1, hc.2⟩
+    · have hnl : n < evs.length := (List.getElem?_eq_some_iff.mp hn).1
+      exact ⟨n, sz, o, lb, k, p, Or.inr ⟨c, du, ly, shp, cv, by show R[n]? = _; rw [hpre n hnl, hn]⟩, hc.1, hc.2⟩
 
 /-- The reading's creation of the durable cell again is B's. -/
 theorem keepsAt_iff (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Nat} (hu : u < evs.length) :
@@ -102,6 +115,7 @@ theorem keepsAt_iff (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Nat}
     subst hd'
     rw [hx u (Nat.le_refl _)] at hu'
     rw [hx a (by omega)] at ha
+    rcases ha with ha | ⟨cv, ha⟩
     have hlast : lastKeyAt evs b u = some (l', o', k') := by
       show (lastWhere u fun a => allocAt b evs[a]?).bind (fun a => allocKey evs[a]?) = _
       have hw : lastWhere u (fun a => allocAt b evs[a]?) = some a := by
@@ -114,7 +128,12 @@ theorem keepsAt_iff (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Nat}
             show decide (base = b) = false
             apply decide_eq_false
             rintro rfl
-            exact hno v c'' s'' g'' o'' l'' k'' p'' d'' y'' shp h1 h2 (by rw [hx v (by omega)]; exact hv)
+            exact (hno v c'' s'' g'' o'' l'' k'' p'' d'' y'' shp h1 h2).1 (by rw [hx v (by omega)]; exact hv)
+          | allocFresh c'' base s'' g'' o'' l'' k'' p'' d'' y'' shp content'' =>
+            show decide (base = b) = false
+            apply decide_eq_false
+            rintro rfl
+            exact (hno v c'' s'' g'' o'' l'' k'' p'' d'' y'' shp h1 h2).2 content'' (by rw [hx v (by omega)]; exact hv)
           | _ => rfl
       rw [hw]
       show allocKey evs[a]? = some (l', o', k')
@@ -175,17 +194,131 @@ theorem keepsAt_iff (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Nat}
                 rw [Bool.and_eq_true, Bool.and_eq_true, decide_eq_true_eq, decide_eq_true_eq,
                   decide_eq_true_eq, Prod.mk.injEq] at hf
                 refine ⟨c, b', _, gen, owner, label, kind, purpose, d, ly, shp, rfl, by rw [hx u (Nat.le_refl _), hu'],
-                  a, c', s', g', o', l', k', p', d', y', shp', hau, by rw [hx a (by omega), ha], hf.1.1, hf.1.2.1, hf.2,
-                  fun a' c'' s'' g'' o'' l'' k'' p'' d'' y'' q'' h1 h2 hev => ?_⟩
-                rw [hx a' (by omega)] at hev
-                have hfa := hno a' h1 h2
-                rw [hev, show allocAt b' evs.length = true from
-                  decide_eq_true rfl] at hfa
-                cases hfa
+                  a, c', s', g', o', l', k', p', d', y', shp', hau, Or.inl (by rw [hx a (by omega), ha]), hf.1.1, hf.1.2.1, hf.2,
+                  fun a' c'' s'' g'' o'' l'' k'' p'' d'' y'' q'' h1 h2 => ⟨fun hev => ?_, fun content hev => ?_⟩⟩
+                · rw [hx a' (by omega)] at hev
+                  have hfa := hno a' h1 h2
+                  rw [hev, show allocAt b' evs.length = true from
+                    decide_eq_true rfl] at hfa
+                  cases hfa
+                · rw [hx a' (by omega)] at hev
+                  have hfa := hno a' h1 h2
+                  rw [hev, show allocAt b' evs.length = true from
+                    decide_eq_true rfl] at hfa
+                  cases hfa
+              | allocFresh c' b' s' g' o' l' k' p' d' y' shp' content' =>
+                have hb' : b' = base := by
+                  rw [ha] at hpa
+                  exact decide_eq_true_iff.mp hpa
+                subst hb'
+                have hlab : lastKeyAt evs b' u = some (l', o', k') := by
+                  show (lastWhere u fun a => allocAt b' evs[a]?).bind (fun a => allocKey evs[a]?) = _
+                  rw [hl]
+                  show allocKey evs[a]? = _
+                  rw [ha]
+                  rfl
+                rw [hlab] at hf
+                change (decide (Flows l' label) && decide ((o', k') = (owner, kind)) &&
+                  decide (k' = kind)) = true at hf
+                rw [Bool.and_eq_true, Bool.and_eq_true, decide_eq_true_eq, decide_eq_true_eq,
+                  decide_eq_true_eq, Prod.mk.injEq] at hf
+                refine ⟨c, b', _, gen, owner, label, kind, purpose, d, ly, shp, rfl, by rw [hx u (Nat.le_refl _), hu'],
+                  a, c', s', g', o', l', k', p', d', y', shp', hau, Or.inr ⟨content', by rw [hx a (by omega), ha]⟩, hf.1.1, hf.1.2.1, hf.2,
+                  fun a' c'' s'' g'' o'' l'' k'' p'' d'' y'' q'' h1 h2 => ⟨fun hev => ?_, fun content hev => ?_⟩⟩
+                · rw [hx a' (by omega)] at hev
+                  have hfa := hno a' h1 h2
+                  rw [hev, show allocAt b' evs.length = true from
+                    decide_eq_true rfl] at hfa
+                  cases hfa
+                · rw [hx a' (by omega)] at hev
+                  have hfa := hno a' h1 h2
+                  rw [hev, show allocAt b' evs.length = true from
+                    decide_eq_true rfl] at hfa
+                  cases hfa
+              | _ => rw [ha] at hpa; cases hpa
+        | allocFresh c base size gen owner label kind purpose d ly shp content =>
+          change (decide (base = b) && decide (some size = some n) &&
+            keyFlowsInto (lastKeyAt evs b u) (some (label, owner, kind))) = true at h
+          rw [Bool.and_eq_true, Bool.and_eq_true, decide_eq_true_eq, decide_eq_true_eq] at h
+          obtain ⟨⟨rfl, hsz⟩, hf⟩ := h
+          cases hsz
+          cases hl : lastWhere u (fun a => allocAt base evs[a]?) with
+          | none =>
+            have hn : lastKeyAt evs base u = none := by
+              show (lastWhere u fun a => allocAt base evs[a]?).bind (fun a => allocKey evs[a]?) = none
+              rw [hl]
+              rfl
+            rw [hn] at hf
+            cases hf
+          | some a =>
+            obtain ⟨hau, hpa, hno⟩ := lastWhere_some hl
+            cases ha : evs[a]? with
+            | none => rw [ha] at hpa; cases hpa
+            | some ea =>
+              cases ea with
+              | alloc c' b' s' g' o' l' k' p' d' y' shp' =>
+                have hb' : b' = base := by
+                  rw [ha] at hpa
+                  exact decide_eq_true_iff.mp hpa
+                subst hb'
+                have hlab : lastKeyAt evs b' u = some (l', o', k') := by
+                  show (lastWhere u fun a => allocAt b' evs[a]?).bind (fun a => allocKey evs[a]?) = _
+                  rw [hl]
+                  show allocKey evs[a]? = _
+                  rw [ha]
+                  rfl
+                rw [hlab] at hf
+                change (decide (Flows l' label) && decide ((o', k') = (owner, kind)) &&
+                  decide (k' = kind)) = true at hf
+                rw [Bool.and_eq_true, Bool.and_eq_true, decide_eq_true_eq, decide_eq_true_eq,
+                  decide_eq_true_eq, Prod.mk.injEq] at hf
+                refine ⟨c, b', _, gen, owner, label, kind, purpose, d, ly, shp, rfl, by rw [hx u (Nat.le_refl _), hu'],
+                  a, c', s', g', o', l', k', p', d', y', shp', hau, Or.inl (by rw [hx a (by omega), ha]), hf.1.1, hf.1.2.1, hf.2,
+                  fun a' c'' s'' g'' o'' l'' k'' p'' d'' y'' q'' h1 h2 => ⟨fun hev => ?_, fun content hev => ?_⟩⟩
+                · rw [hx a' (by omega)] at hev
+                  have hfa := hno a' h1 h2
+                  rw [hev, show allocAt b' evs.length = true from
+                    decide_eq_true rfl] at hfa
+                  cases hfa
+                · rw [hx a' (by omega)] at hev
+                  have hfa := hno a' h1 h2
+                  rw [hev, show allocAt b' evs.length = true from
+                    decide_eq_true rfl] at hfa
+                  cases hfa
+              | allocFresh c' b' s' g' o' l' k' p' d' y' shp' content' =>
+                have hb' : b' = base := by
+                  rw [ha] at hpa
+                  exact decide_eq_true_iff.mp hpa
+                subst hb'
+                have hlab : lastKeyAt evs b' u = some (l', o', k') := by
+                  show (lastWhere u fun a => allocAt b' evs[a]?).bind (fun a => allocKey evs[a]?) = _
+                  rw [hl]
+                  show allocKey evs[a]? = _
+                  rw [ha]
+                  rfl
+                rw [hlab] at hf
+                change (decide (Flows l' label) && decide ((o', k') = (owner, kind)) &&
+                  decide (k' = kind)) = true at hf
+                rw [Bool.and_eq_true, Bool.and_eq_true, decide_eq_true_eq, decide_eq_true_eq,
+                  decide_eq_true_eq, Prod.mk.injEq] at hf
+                refine ⟨c, b', _, gen, owner, label, kind, purpose, d, ly, shp, rfl, by rw [hx u (Nat.le_refl _), hu'],
+                  a, c', s', g', o', l', k', p', d', y', shp', hau, Or.inr ⟨content', by rw [hx a (by omega), ha]⟩, hf.1.1, hf.1.2.1, hf.2,
+                  fun a' c'' s'' g'' o'' l'' k'' p'' d'' y'' q'' h1 h2 => ⟨fun hev => ?_, fun content hev => ?_⟩⟩
+                · rw [hx a' (by omega)] at hev
+                  have hfa := hno a' h1 h2
+                  rw [hev, show allocAt b' evs.length = true from
+                    decide_eq_true rfl] at hfa
+                  cases hfa
+                · rw [hx a' (by omega)] at hev
+                  have hfa := hno a' h1 h2
+                  rw [hev, show allocAt b' evs.length = true from
+                    decide_eq_true rfl] at hfa
+                  cases hfa
               | _ => rw [ha] at hpa; cases hpa
         | _ => cases h
 
 theorem zeroes_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Nat} {l : Loc} (hu : u < evs.length)
+    (hform : ∀ c base size gen o lb k p du ly shp content, evs[u]? ≠ some (.allocFresh c base size gen o lb k p du ly shp content))
     (h : zeroesIn evs l u = true) (hk : keepsIn dR evs u = false) :
     (Execution.ofList R dom dR).Zeroes u l := by
   have hx : (Execution.ofList R dom dR).event u = evs[u]? := hpre u hu
@@ -195,6 +328,8 @@ theorem zeroes_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Nat
   | some e =>
     rw [he] at h hx
     cases e with
+    | allocFresh c base size gen o lb k p du ly shp content =>
+      exact (hform c base size gen o lb k p du ly shp content he).elim
     | alloc c base size gen o lb k p du ly shp =>
       change (decide (base ≤ l) && decide (l < base + size)) = true at h
       rw [Bool.and_eq_true, decide_eq_true_eq, decide_eq_true_eq] at h
@@ -406,7 +541,7 @@ theorem updates_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Na
         exact Or.inr (Or.inr ⟨v, hx⟩)
       | _ =>
         simp only [updatesIn, setsIn, faultsIn, Bool.or_false] at hup
-        exact Or.inr (Or.inl (zeroes_of_in hpre hu (by rw [he]; exact hup) h.2))
+        exact Or.inr (Or.inl (zeroes_of_in hpre hu (fun c base size gen o lb k p du ly shp content hcon => by rw [he] at hcon; cases hcon) (by rw [he]; exact hup) h.2))
   · cases he : evs[u]? with
     | none =>
       unfold drainedAt at hdrain

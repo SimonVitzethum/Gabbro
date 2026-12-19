@@ -286,9 +286,12 @@ declared durable region, and the last cell
 def Execution.KeepsAt (x : Execution) (u : Nat) : Prop :=
   ∃ c b n gen owner label kind purpose d ly shp, x.durRegion = some (b, n) ∧
     x.event u = some (.alloc c b n gen owner label kind purpose d ly shp) ∧
-    ∃ a c' s' g' o' l' k' p' d' y' q', a < u ∧ x.event a = some (.alloc c' b s' g' o' l' k' p' d' y' q') ∧
+    ∃ a c' s' g' o' l' k' p' d' y' q', a < u ∧
+      (x.event a = some (.alloc c' b s' g' o' l' k' p' d' y' q') ∨
+        ∃ content, x.event a = some (.allocFresh c' b s' g' o' l' k' p' d' y' q' content)) ∧
       Flows l' label ∧ o' = owner ∧ k' = kind ∧ ∀ a' c'' s'' g'' o'' l'' k'' p'' d'' y'' q'', a < a' → a' < u →
-        x.event a' ≠ some (.alloc c'' b s'' g'' o'' l'' k'' p'' d'' y'' q'')
+        x.event a' ≠ some (.alloc c'' b s'' g'' o'' l'' k'' p'' d'' y'' q'') ∧
+        ∀ content, x.event a' ≠ some (.allocFresh c'' b s'' g'' o'' l'' k'' p'' d'' y'' q'' content)
 
 /-- Event `u` sets the word `l` to zero, in memory and in its durable contents: an allocation of a cell that covers `l`
 and does not keep its contents, or an erasure

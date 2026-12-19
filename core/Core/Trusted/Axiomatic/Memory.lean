@@ -175,7 +175,11 @@ def ReadsFromReal (x : Execution) : Prop :=
     (∃ v, x.Faults i e.loc v ∧ i < j ∧ ¬ Hb x j i ∧ (e.kind = .read → e.value = v)) ∨
     (∃ l' w h e', x.event i = some (.drainDev l') ∧ l' = e.loc ∧ x.event w = some (.devWrite h e') ∧
       e'.kind.writes = true ∧ e'.loc = e.loc ∧ w < i ∧ i < j ∧ ¬ Hb x j i ∧
-      (e.kind = .read → e.value = e'.value))
+      (e.kind = .read → e.value = e'.value)) ∨
+    (∃ c base size gen owner label kind purpose d ly shp content,
+      x.event i = some (.allocFresh c base size gen owner label kind purpose d ly shp content) ∧
+      base ≤ e.loc ∧ e.loc < base + size ∧ i < j ∧ ¬ Hb x j i ∧
+      (e.kind = .read → e.value = content e.loc))
 
 /-- A crash ends the memory of its start, as on S and in A: an event of a program context uses, grants or shares no
 handle to a cell created before a crash that lies
