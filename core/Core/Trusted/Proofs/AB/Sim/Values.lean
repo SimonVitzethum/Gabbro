@@ -259,9 +259,8 @@ theorem readValue_vis {s : State} {evs pre : List Ev} {domB : Ctx → Nat} {τ :
         hval, hlt, fun w' h' e' hw' hwi hev' hw'w hloc =>
           hlast w' h' e' hw' hwi hev' hw'w (hloc.trans hl'eq),
         fun k hk1 hk2 hkEv => hnodrain k hk1 hk2 (by
-          rw [hpre k (hk2.trans hshown.1), ← hl'eq]; exact hkEv),
-        fun k hk1 hk2 hkEv => hnocrash k hk1 hk2 (by
-          rw [hpre k (hk2.trans hshown.1)]; exact hkEv)⟩))
+          rw [← hl'eq]; exact hkEv),
+        fun k hk1 hk2 hkEv => hnocrash k hk1 hk2 hkEv⟩))
     · exact Or.inr (Or.inr (Or.inr ⟨addr, hf⟩))
 
 /-- The update a word shows is an update among the events read so far, and A's word holds its value. -/
@@ -332,9 +331,8 @@ theorem readsAt_of {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → Nat
           hval, hlt, fun w' h' e' hw' hwi hev' hw'w hloc =>
             hlast w' h' e' hw' hwi hev' hw'w (hloc.trans hl'eq),
           fun k hk1 hk2 hkEv => hnodrain k hk1 hk2 (by
-            rw [E.hpre k (hk2.trans hwτ), ← hl'eq]; exact hkEv),
-          fun k hk1 hk2 hkEv => hnocrash k hk1 hk2 (by
-            rw [E.hpre k (hk2.trans hwτ)]; exact hkEv)⟩))
+            rw [← hl'eq]; exact hkEv),
+          fun k hk1 hk2 hkEv => hnocrash k hk1 hk2 hkEv⟩))
       · exact Or.inr (Or.inr (Or.inr ⟨addr, hf⟩))
     refine ⟨updates_of_in hpre' hwl hP.1, hval, (by rw [← E.hlen]; exact hwl), fun hb => ?_,
       survives_of_in hpre' E.hb E.hlen.symm hP.2 hkw, fun u hu hwu huτ hsure => ?_⟩
