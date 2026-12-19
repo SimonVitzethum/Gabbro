@@ -110,6 +110,7 @@ theorem visInv_step {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) (
             cases hev
     | crash =>
       cases hf
+    | restore snap => exact absurd rfl (hres snap)
     | _ =>
       have hf' : s.devPending.find? (fun p => p.2.loc = l) = some (c, E) := hf
       obtain ⟨w, _hh, e, hw, hkind, hloc, hval, hmax⟩ := hv.pending l c E hf'
