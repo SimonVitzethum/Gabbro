@@ -202,7 +202,7 @@ theorem out_allowed_emit {hw : Hw} {u : CSys} {e : Option CEv} (he : OutEvForm h
     ⟨d, cell, w, vv, rd, rfl, -⟩ | ⟨b, g, d, cell, w, vv, rd, rfl, -, -, -, -⟩ |
     ⟨b, g, shp, d, cell, w, vv, rd, rfl, -, hshp, -, -, -⟩ |
     ⟨b, g, shp, d, cell, w, vv, rd, rfl, -, hshp, -, -, -⟩ |
-    ⟨b, g, d, cell, w, vv, rd, rfl, -, -, -, -⟩ | ⟨q, d, cell, w, vv, rd, rfl, -, -⟩ |
+    ⟨b, g, shp, d, cell, w, vv, rd, rfl, -, hshp, -, -, -⟩ | ⟨q, d, cell, w, vv, rd, rfl, -, -⟩ |
     ⟨cap, ev, rfl, h1, h2, h3, h4, h5, h6, h7⟩ | ⟨m, rfl, h1, h2⟩ |
     ⟨loc, gen, rfl⟩ | ⟨rfl, hsig⟩ | ⟨base, size, pup, rfl, h1, h2, h3, h4, -, -⟩ |
     ⟨dd, cap, rfl, h1, h2, -⟩ | ⟨dd, cap, rfl, h1, h2, -⟩ | rfl | ⟨l, rfl⟩ |
@@ -247,7 +247,7 @@ theorem out_allowed_emit {hw : Hw} {u : CSys} {e : Option CEv} (he : OutEvForm h
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
         (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩)))))))))))))))
   · rcases hst with rfl | rfl | rfl
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨b, g, rfl⟩)))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨b, g, shp, rfl⟩)))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
         (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, rd, rfl⟩))))))))))))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
