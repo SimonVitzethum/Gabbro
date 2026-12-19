@@ -62,7 +62,7 @@ theorem xRf_noSw : ∀ i j, ¬ Sw xRf i j := by
     ⟨_, ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩⟩ | ⟨_, _, _, _, _, _, hi, hj, _, _, _, _⟩ |
     ⟨_, _, _, _, hi, _, _, _, _, _⟩ |
     ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩
+    ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hi, _, _, _, _, _⟩
   · obtain ⟨hr1, _, _⟩ := hw2
     have hc := xRf_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨rfl, he⟩
@@ -112,10 +112,12 @@ theorem xRf_noEndsLoses : (∀ f base gen, ¬ xRf.Ends f base gen) ∧
     simp only [Execution.Loses] at hL
     rcases hL with ⟨d, a, _, heq⟩ | ⟨d, _, heq⟩ | heq | heq | heq | heq | heq | ⟨_, _, heq⟩ | ⟨d, heq⟩ <;>
       rcases xRf_mem_cases (xRf_mem_of heq) with h | h <;> cases h
+  · have hc := xRf_cases i _ hi
+    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
 /-- The reads-from run is spatially safe. -/
 theorem xRf_spatial : Spatial xRf := by
-  refine ⟨?_, spatialCompare_ofList _ _ rfl⟩
+  refine ⟨⟨?_, ?_⟩, spatialCompare_ofList _ _ rfl⟩
   intro i h e a d hi
   have hc := xRf_cases i _ hi
   rcases hc with ⟨_, heq⟩ | ⟨rfl, he⟩
@@ -127,6 +129,10 @@ theorem xRf_spatial : Spatial xRf := by
     · show (0 : Nat) < 2 ^ 64
       omega
     · exact ⟨0, 1, 0, 0, .data, 0, ⟨0, 0, _, _, rfl⟩, le_rfl, (by show (0:ℕ) < 1; omega), (by omega), (by show (0 : Nat) + 1 ≤ 2 ^ 64; omega), fun _ h => by cases h⟩
+
+  · intro i h e hi
+    have hc := xRf_cases i _ hi
+    rcases hc with ⟨_, heq⟩ | ⟨rfl, he⟩ <;> first | cases heq | cases he
 
 /-- Spatial safety of accesses with the creation bound is satisfiable. -/
 theorem spatialAccess_erfuellbar : ∃ x : Execution, SpatialAccess x :=
@@ -201,7 +207,8 @@ theorem xRf_disjointRace : Disjoint xRf ∧ RaceFree xRf := by
       · exact h
       · cases heq2
     exact absurd (ha0.trans hb0.symm) hne
-  · intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hctx hlo hwr hat
+  · refine ⟨?_, ?_, ?_⟩
+    intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hctx hlo hwr hat
     have hi1 : i = 1 := by
       have hc := xRf_cases i _ hi
       rcases hc with ⟨_, heq⟩ | ⟨h, _⟩
@@ -219,6 +226,13 @@ theorem xRf_disjointRace : Disjoint xRf ∧ RaceFree xRf := by
     have he12 : e2 = e1 := hi.2.1
     rw [he12] at hctx
     exact (hctx rfl).elim
+
+  · intro i j h e a d l w hh ee _ hdrain _ _ _ _ _ _ _ _ _
+    have hc := xRf_cases j _ hdrain
+    rcases hc with ⟨_, heq⟩ | ⟨rfl, he⟩ <;> first | cases heq | cases he
+  · intro i j l w hh ee h e a d hdrain _ _ _ _ _ _ _ _ _ _
+    have hc := xRf_cases i _ hdrain
+    rcases hc with ⟨_, heq⟩ | ⟨rfl, he⟩ <;> first | cases heq | cases he
 
 /-- The reads-from run has no pending effects, leaks or grants. -/
 theorem xRf_noEffectLeak : Current xRf ∧ NoLeak xRf ∧ Confined xRf := by
