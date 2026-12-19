@@ -1052,7 +1052,9 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
         [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r]) domB dur) := by
       have h := reading_freshGen (dR := dur) (State.empty dom dur) (run ++ [r]) dom
       rwa [readRun_snoc] at h
-    have herase := eraseCreatedBound_append hs
+    have herase : EraseCreatedBound dur (readRun (State.empty dom dur) [] run ++
+        [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r]) domB
+      (readRun (State.empty dom dur) [] run).length := eraseCreatedBound_append hs
     have hevlen : (Execution.ofList (readRun (State.empty dom dur) [] run ++
         [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r]) domB dur).event
         (readRun (State.empty dom dur) [] run).length =
