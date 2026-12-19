@@ -135,7 +135,8 @@ def Current (x : Execution) : Prop :=
     outstanding ticket. -/
 def NoLeak (x : Execution) : Prop :=
   (∀ i c h, x.event i = some (.endCtx c) → x.Holds c h i →
-    (∀ n c' size o lb k pu du ly shp, x.event n = some (.alloc c' h.base size h.gen o lb k pu du ly shp) →
+    (∀ n c' size o lb k pu du ly shp, (x.event n = some (.alloc c' h.base size h.gen o lb k pu du ly shp) ∨
+        ∃ content, x.event n = some (.allocFresh c' h.base size h.gen o lb k pu du ly shp content)) →
       c' = 0 ∨ ∃ s c₀ d, x.event s = some (.spawn c₀ c' d) ∧ s < i ∧ ∀ k, s < k → k < i → x.event k ≠ some .crash) →
     ∃ f, x.Ends f h.base h.gen ∧ Hb x f i) ∧
   (∀ i c l r, x.event i = some (.endCtx c) → (∀ a, x.event a = some (.lockAcquire c l r) → Hb x a i →
@@ -143,7 +144,8 @@ def NoLeak (x : Execution) : Prop :=
       ∀ w, x.event w = some (.lockWait c l) → Hb x w i →
         x.CrashBetween w i ∨ ∃ a r', x.event a = some (.lockAcquire c l r') ∧ Hb x w a ∧ Hb x a i) ∧
   (∀ i c d h, x.event i = some (.switchDomain c d) → x.Holds c h i →
-    (∀ n c' size o lb k pu du ly shp, x.event n = some (.alloc c' h.base size h.gen o lb k pu du ly shp) →
+    (∀ n c' size o lb k pu du ly shp, (x.event n = some (.alloc c' h.base size h.gen o lb k pu du ly shp) ∨
+        ∃ content, x.event n = some (.allocFresh c' h.base size h.gen o lb k pu du ly shp content)) →
       c' = 0 ∨ ∃ s c₀ d, x.event s = some (.spawn c₀ c' d) ∧ s < i ∧ ∀ k, s < k → k < i → x.event k ≠ some .crash) →
     ∃ f, x.Ends f h.base h.gen ∧ Hb x f i) ∧
   (∀ i c d l r, x.event i = some (.switchDomain c d) → (∀ a, x.event a = some (.lockAcquire c l r) → Hb x a i →
