@@ -141,7 +141,7 @@ theorem pBig_mark_before_require {M : CodeModel} (hM : M.elaborate = elaborateTe
         · simp only [CEv.emit, Option.toList_some, List.getElem?_cons_zero,
             Option.some.injEq] at hoff
           cases hoff
-          exact (hcls p0 rfl).1
+          exact (hcls _ rfl).1
         · simp only [CEv.emit, Option.toList_some, List.getElem?_cons_succ,
             List.getElem?_cons_zero, Option.some.injEq] at hoff
           cases hoff
@@ -199,18 +199,60 @@ theorem pBig_mark_before_require {M : CodeModel} (hM : M.elaborate = elaborateTe
     have hi_eq : i = (emitted CEv.emit (es.take t1)).length := by
       have hoff0 : off = 0 := by
         by_contra hne
+        have hle : ∀ o : Option Step, o.toList.length ≤ 1 := fun o => by
+          cases o <;> simp
         have hoff3 : off < 3 := by
           have h2 := List.getElem?_eq_some_iff.mp hoff
           obtain ⟨hlt, -⟩ := h2
-          simp only [CEv.emit, Option.toList_some, Option.toList_none, List.length_append,
-            List.length_cons, List.length_nil] at hlt
-          omega
+          cases e1 with
+          | none => simp only [CEv.emit, Option.toList_none, List.length_nil] at hlt; omega
+          | some ev =>
+            cases ev with
+            | act c r _ d cell w rd =>
+              have hr2 := hle r
+              simp only [CEv.emit, Option.toList_some, List.length_append,
+                List.length_cons, List.length_nil] at hlt
+              omega
+            | env r0 => simp only [CEv.emit, List.length_cons, List.length_nil] at hlt; omega
+            | spec c2 pc n cell w sc ds =>
+              simp only [CEv.emit, List.length_cons, List.length_nil] at hlt; omega
+            | noise cell w => simp only [CEv.emit, List.length_cons, List.length_nil] at hlt; omega
+            | glitch c2 pc r0 v cap =>
+              simp only [CEv.emit, List.length_cons, List.length_nil] at hlt; omega
         interval_cases off
         · exact absurd rfl hne
-        · simp only [CEv.emit, Option.toList_some, List.getElem?_cons_succ,
-            List.getElem?_cons_zero, Option.some.injEq, reduceCtorEq] at hoff
-        · simp only [CEv.emit, Option.toList_some, List.getElem?_cons_succ,
-            List.getElem?_cons_zero, Option.some.injEq, reduceCtorEq] at hoff
+        · cases e1 with
+          | none => simp only [CEv.emit, Option.toList_none] at hoff
+          | some ev =>
+            cases ev with
+            | act c r _ d cell w rd =>
+              cases r <;> simp only [CEv.emit, Option.toList_some, Option.toList_none,
+                List.getElem?_cons_succ, List.getElem?_cons_zero, List.getElem?_nil,
+                Option.some.injEq, reduceCtorEq] at hoff
+            | env r0 => simp only [CEv.emit, List.getElem?_cons_succ, List.getElem?_nil,
+                reduceCtorEq] at hoff
+            | spec c2 pc n cell w sc ds => simp only [CEv.emit, List.getElem?_cons_succ,
+                List.getElem?_nil, reduceCtorEq] at hoff
+            | noise cell w => simp only [CEv.emit, List.getElem?_cons_succ,
+                List.getElem?_nil, reduceCtorEq] at hoff
+            | glitch c2 pc r0 v cap => simp only [CEv.emit, List.getElem?_cons_succ,
+                List.getElem?_nil, reduceCtorEq] at hoff
+        · cases e1 with
+          | none => simp only [CEv.emit, Option.toList_none] at hoff
+          | some ev =>
+            cases ev with
+            | act c r _ d cell w rd =>
+              cases r <;> simp only [CEv.emit, Option.toList_some, Option.toList_none,
+                List.getElem?_cons_succ, List.getElem?_cons_zero, List.getElem?_nil,
+                Option.some.injEq, reduceCtorEq] at hoff
+            | env r0 => simp only [CEv.emit, List.getElem?_cons_succ, List.getElem?_nil,
+                reduceCtorEq] at hoff
+            | spec c2 pc n cell w sc ds => simp only [CEv.emit, List.getElem?_cons_succ,
+                List.getElem?_nil, reduceCtorEq] at hoff
+            | noise cell w => simp only [CEv.emit, List.getElem?_cons_succ,
+                List.getElem?_nil, reduceCtorEq] at hoff
+            | glitch c2 pc r0 v cap => simp only [CEv.emit, List.getElem?_cons_succ,
+                List.getElem?_nil, reduceCtorEq] at hoff
       omega
     rw [hsplit, hi_eq, List.take_left]
     exact (pBig_ref_after_emitted hr1).symm
