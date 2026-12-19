@@ -96,7 +96,7 @@ theorem agree_typed {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.em
     cases r with
     | devWrite c via ev =>
       cases hstep
-      obtain ⟨_, ⟨_, cell, hcell, _, hgen⟩, _, cell', hcell', hlo, _, _, hly, hexec, hfit⟩ := hms
+      obtain ⟨_, ⟨_, cell, hcell, _, hgen⟩, _, cell', hcell', hlo, hhi, _, hly, hexec, hfit⟩ := hms
       rw [hcell] at hcell'
       cases hcell'
       obtain ⟨n, c', du, shp', hnlt, hev⟩ := cells_created_kind dom run i (Nat.le_of_lt hk) via.loc cell hcell
@@ -109,7 +109,7 @@ theorem agree_typed {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.em
         cases rn with
         | alloc c0 b0 s0 l0 k0 p0 d0 ly0 e0 shp =>
           injection hsn with _ _ hs0 _ _ _ _ _ _ hly0 _
-          rw [← hs0, ← hly0]
+          rw [hs0, hly0]
           intro off ty w hoff hl
           exact (hmsn.2.2.2.2.2.1 off ty w hoff hl).1
         | _ => cases hsn
@@ -141,7 +141,7 @@ theorem agree_typed {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.em
   cases r with
   | access c via ev a' d' =>
     cases hstep
-    obtain ⟨⟨_, cell, hcell, _, hgen⟩, _, cell', hcell', hlo, _, _, hly, hexec, hfit⟩ := hms
+    obtain ⟨⟨_, cell, hcell, _, hgen⟩, _, cell', hcell', hlo, hhi, _, hly, hexec, hfit⟩ := hms
     rw [hcell] at hcell'
     cases hcell'
     obtain ⟨n, c', du, shp', hnlt, hev⟩ := cells_created_kind dom run i (Nat.le_of_lt hk) via.loc cell hcell
@@ -154,7 +154,7 @@ theorem agree_typed {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.em
       cases rn with
       | alloc c0 b0 s0 l0 k0 p0 d0 ly0 e0 shp =>
         injection hsn with _ _ hs0 _ _ _ _ _ _ hly0 _
-        rw [← hs0, ← hly0]
+        rw [hs0, hly0]
         intro off ty w hoff hl
         exact (hmsn.2.2.2.2.2.1 off ty w hoff hl).1
       | _ => cases hsn
