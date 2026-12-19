@@ -109,10 +109,15 @@ theorem agree_typed {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.em
         intro hsn hmsn
         cases rn with
         | alloc c0 b0 s0 l0 k0 p0 d0 ly0 e0 shp =>
-          cases hsn
+          injection hsn with _ _ hs0 _ _ _ _ _ _ hly0 _
+          rw [hly0]
+          exact hmsn.2.2.2.2.2.1
         | allocFresh c0 b0 s0 l0 k0 p0 d0 ly0 e0 shp cv0 =>
           simp only [readStep] at hsn
-          injection hsn with _ _ hs0 _ _ _ _ _ _ hly0 _ _
+          have hly0 : ly0 = cell.layout := by
+            have h2 := Option.some.inj hsn
+            simp only [Ev.allocFresh.injEq] at h2
+            exact h2.2.2.2.2.2.2.2.2.1
           rw [hly0]
           exact hmsn.2.2.2.2.2.1
         | _ => cases hsn
@@ -123,20 +128,21 @@ theorem agree_typed {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.em
         intro hsn hmsn
         cases rn with
         | alloc c0 b0 s0 l0 k0 p0 d0 ly0 e0 shp =>
-          injection hsn with _ _ hs0 _ _ _ _ _ _ hly0 _
-          rw [hly0]
-          exact hmsn.2.2.2.2.2.1
+          cases hsn
         | allocFresh c0 b0 s0 l0 k0 p0 d0 ly0 e0 shp cv0 =>
           simp only [readStep] at hsn
-          injection hsn with _ _ hs0 _ _ _ _ _ _ hly0 _ _
+          have hly0 : ly0 = cell.layout := by
+            have h2 := Option.some.inj hsn
+            simp only [Ev.allocFresh.injEq] at h2
+            exact h2.2.2.2.2.2.2.2.2.1
           rw [hly0]
           exact hmsn.2.2.2.2.2.1
         | _ => cases hsn
     refine ⟨n, c', cell.size, cell.owner, cell.label, toCellKind cell.kind cell.exec, cell.purpose, du, cell.layout, shp', ?_, hnlt, hlo,
       hly, hposw _ _ _ hly, hfit, fun hw => ?_⟩
     · rcases hev with hev | ⟨cv, hev⟩
-      · exact Or.inl ⟨c', du, cell.layout, shp', by rw [hev, hgen]⟩
-      · exact Or.inr ⟨c', du, cell.layout, shp', cv, by rw [hev, hgen]⟩
+      · exact Or.inl (by rw [hev, hgen])
+      · exact Or.inr ⟨cv, by rw [hev, hgen]⟩
     · rw [hexec hw]
       cases cell.kind <;> exact fun h => CellKind.noConfusion h
   | _ => cases hstep
@@ -186,14 +192,10 @@ theorem agree_spatial {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.
             exact hmsn.2.2.2.2.1
           | _ => cases hsn
       refine ⟨hw, hloc, n, cell.size, cell.owner, cell.label, toCellKind cell.kind cell.exec, cell.purpose,
-        ⟨c', du, cell.layout, shp', ?_⟩, hlo, hhi, hnlt, hbdd, fun hw2 hk => ?_⟩
-      · show (readRun (State.empty dom dR) [] run)[n]? = _
-        rw [hev]
-        show some (Ev.alloc c' via.loc cell.size cell.gen cell.owner cell.label (toCellKind cell.kind cell.exec)
-            cell.purpose du cell.layout shp') =
-          some (Ev.alloc c' via.loc cell.size via.gen cell.owner cell.label (toCellKind cell.kind cell.exec)
-            cell.purpose du cell.layout shp')
-        rw [hgen]
+        ?_, hlo, hhi, hnlt, hbdd, fun hw2 hk => ?_⟩
+      · rcases hev with hev | ⟨cv, hev⟩
+        · exact Or.inl ⟨c', du, cell.layout, shp', by rw [hev, hgen]⟩
+        · exact Or.inr ⟨c', du, cell.layout, shp', cv, by rw [hev, hgen]⟩
       · cases hkind : cell.kind <;> cases hex : cell.exec
         · simp only [toCellKind, CellKind.withExec, hkind, hex] at hk
           cases hk
