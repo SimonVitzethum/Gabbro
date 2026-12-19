@@ -245,7 +245,7 @@ theorem bPhaseOf_bInv {t : TCtl} {φ : BPhaseL} (h : BPhaseOf t φ) : BInv t := 
 /-- The starting control of a context at `p0` stands in phase `p0`. -/
 theorem bPhaseOf_init (c : Ctx) : BPhaseOf (TCtl.init (M0.code p0) c) .p0 := by
   refine ⟨⟨fun _ => rfl, fun _ => rfl, fun _ => rfl, fun _ => rfl, fun _ => rfl,
-    fun _ => rfl, fun _ => rfl, rfl⟩, Or.inl ⟨rfl, Or.inl ?_⟩⟩
+    fun _ => rfl, fun _ => rfl, rfl⟩, rfl, ?_⟩
   exact p0_code_entry c
 
 /-- The actor of a step label at machine B is the context of the untimed event, unless the event
