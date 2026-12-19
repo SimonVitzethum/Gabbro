@@ -420,8 +420,8 @@ theorem sess_domainAt_ofList {dom : Ctx → Nat} (hdom0 : dom 0 = 0) {evs : List
       ∀ c c' d, e ≠ Ev.spawn c c' d) (i : Nat) :
     (Execution.ofList evs dom none).DomainAt 0 i 0 := by
   refine Or.inr ⟨?_, Or.inr ⟨?_, ?_⟩⟩
-  · intro s d' _ hsw
-    exact ((hno s _ hsw).1 0 d' rfl).elim
+  · intro s d' _shp _ hsw
+    exact ((hno s _ hsw).1 0 d' _shp rfl).elim
   · intro s c0 d' hsp
     exact ((hno s _ hsp).2 c0 0 d' rfl).elim
   · exact hdom0
@@ -436,7 +436,7 @@ theorem sess_domainAt_append {dom : Ctx → Nat} (hdom0 : dom 0 = 0)
   have hform : SessBEventForm e :=
     (List.mem_append.mp (List.mem_of_getElem? hj)).elim (hL e)
       (fun hh => sessY_to_sessB (htail e hh))
-  exact ⟨fun c d => sessB_not_switch hform, fun c c' d => sessB_not_spawn hform⟩
+  exact ⟨fun c d shp => sessB_not_switch hform c d shp, fun c c' d => sessB_not_spawn hform⟩
 
 /-- Context `0` is in domain `0` at every index of every session execution. -/
 theorem sess_domainAt_zero {M : CodeModel} {txt : String} (F : SessFacts M txt)
@@ -446,7 +446,7 @@ theorem sess_domainAt_zero {M : CodeModel} {txt : String} (F : SessFacts M txt)
   have hform : ∀ i e, z.event i = some e → SessBEventForm e :=
     sess_b_class F hc hz
   intro i d hd
-  rcases hd with ⟨s, -, hs, -⟩ | ⟨-, hstart⟩
+  rcases hd with ⟨s, _shp, -, hs, -⟩ | ⟨-, hstart⟩
   · rcases hform s _ hs with heq | ⟨v, heq, -⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ |
       ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l, v, heq⟩ |
       ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;> cases heq
