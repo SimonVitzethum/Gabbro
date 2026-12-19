@@ -250,8 +250,7 @@ theorem cstep_forcedEnded {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {e 
   | spec => exact h
   | noise => exact h
   | glitch => exact h
-  | undSet _ _ _ _ _ =>
-    exact apply_forcedEnded _ _ h (fun snap heq => by cases heq)
+  | undSet _ _ _ _ _ _ _ _ => exact h
 
 /-- A code run reaches the reference state of the steps it emits, and each of them has its origin. -/
 theorem reaches_origin {code : Code} {decl : Decl} {hw : Hw} {u₀ u : CSys} {es : List (Option CEv)}
