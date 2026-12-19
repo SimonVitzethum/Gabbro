@@ -112,26 +112,54 @@ theorem linkStep_sess_form {M : CodeModel} (hE : M.elaborate = elaborateText)
       ⟨m, hev, -, -⟩ | hev | ⟨l, hev⟩ | ⟨pc, n, cell, w, sc, ds, hev, -⟩ |
       ⟨cell, w, hev⟩) <;>
       simp only [linkStep, sessLink, h0n, hev, List.nil_append, List.append_nil] <;>
-      trace_state <;> trivial
+      first
+        | exact Or.inl True.intro
+        | exact Or.inr (Or.inl True.intro)
+        | exact True.intro
+        | exact rfl
+        | exact Or.inl rfl
+        | exact Or.inr (Or.inl rfl)
+        | exact Or.inr (Or.inr rfl)
   · rcases h0form with (⟨d, cell, w, hev, -⟩ | ⟨d, cell, w, hev, -⟩ |
       ⟨d, cell, w, hev, -⟩ | ⟨v, d, cell, w, hev, -, -⟩ | ⟨d, cell, w, hev, -⟩ |
       ⟨m, hev, -, -⟩ | hev | ⟨l, hev⟩ | ⟨pc, n, cell, w, sc, ds, hev, -⟩ |
       ⟨cell, w, hev⟩) <;>
       simp only [linkStep, sessLink, h1n, hev, List.nil_append, List.append_nil] <;>
-      trace_state <;> trivial
+      first
+        | exact Or.inl True.intro
+        | exact Or.inr (Or.inl True.intro)
+        | exact True.intro
+        | exact rfl
+        | exact Or.inl rfl
+        | exact Or.inr (Or.inl rfl)
+        | exact Or.inr (Or.inr rfl)
   · rcases hone with h0n | h1n
     · rcases h1form with (⟨d', cell', w', hev', -⟩ | ⟨d', cell', w', hev', -⟩ |
         ⟨d', cell', w', hev', -⟩ | ⟨v', d', cell', w', hev', -, -⟩ |
         ⟨d', cell', w', hev', -⟩ | ⟨m', hev', -, -⟩ | hev' | ⟨l', hev'⟩ |
         ⟨pc', n', cell', w', sc', ds', hev', -⟩ | ⟨cell', w', hev'⟩) <;>
         simp only [linkStep, sessLink, h0n, hev', List.nil_append, List.append_nil] <;>
-        trace_state <;> trivial
+        first
+          | exact Or.inl True.intro
+          | exact Or.inr (Or.inl True.intro)
+          | exact True.intro
+          | exact rfl
+          | exact Or.inl rfl
+          | exact Or.inr (Or.inl rfl)
+          | exact Or.inr (Or.inr rfl)
     · rcases h0form with (⟨d, cell, w, hev, -⟩ | ⟨d, cell, w, hev, -⟩ |
         ⟨d, cell, w, hev, -⟩ | ⟨v, d, cell, w, hev, -, -⟩ | ⟨d, cell, w, hev, -⟩ |
         ⟨m, hev, -, -⟩ | hev | ⟨l, hev⟩ | ⟨pc, n, cell, w, sc, ds, hev, -⟩ |
         ⟨cell, w, hev⟩) <;>
         simp only [linkStep, sessLink, h1n, hev, List.nil_append, List.append_nil] <;>
-        trace_state <;> trivial
+        first
+          | exact Or.inl True.intro
+          | exact Or.inr (Or.inl True.intro)
+          | exact True.intro
+          | exact rfl
+          | exact Or.inl rfl
+          | exact Or.inr (Or.inl rfl)
+          | exact Or.inr (Or.inr rfl)
 
 /-- The session-walks clause of `SystemKept` for the session pair over A: over
     every stretch, the delivered steps of the pair walk the session from `0`. -/
