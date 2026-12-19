@@ -417,7 +417,7 @@ theorem pBigExtraR_act {M : CodeModel} (hM : M.elaborate = elaborateText) {h : H
           · subst hl0
             exact hu.inv.ticketLocks.2.2.2.1 (by omega)
           · exact hu.ticketNe l hl0
-    | _ => cases hst
+    | _ => exact absurd hst (by simp only [Option.some.injEq, reduceCtorEq, not_false_eq_true])
   · cases hexec with
     | switchDomain d0 =>
       obtain ⟨hpc141, rfl⟩ | ⟨hpc142, rfl⟩ := hswitch d0 rfl
@@ -461,7 +461,7 @@ theorem pBigExtraR_act {M : CodeModel} (hM : M.elaborate = elaborateText) {h : H
           · subst hl0
             exact hu.inv.ticketLocks.2.2.2.1 (by omega)
           · exact hu.ticketNe l hl0
-    | _ => cases hst
+    | _ => exact absurd hst (by simp only [Option.some.injEq, reduceCtorEq, not_false_eq_true])
   · cases hexec with
     | ask q0 =>
       obtain ⟨hpc143, rfl⟩ := hask q0 rfl
