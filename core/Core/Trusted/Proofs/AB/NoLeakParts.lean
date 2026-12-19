@@ -284,4 +284,64 @@ theorem gives_noCrash {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     · exact ih g hgs c'' (toHandle cap) (by rw [hch]; exact hb) (by rw [hch]; exact hg) hgive
         ⟨f, hfB, hf1, hb_from_crash hgf hfB (hsome g (by omega))⟩
 
+/-- The lock component of `NoLeak` at a step of `c` (an end or a domain switch) whose lock and ticket
+facts are given: an acquisition before it is released before it, a wait before it is answered by an
+acquisition before it, unless a crash intervenes. -/
+theorem noLeak_locks {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
+    {i : Nat} {c : Ctx} {r : Step} (hri : run[i]? = some r) (hctx : r.ctx = c) (hof : r.ofHw = false)
+    (hlock : ∀ l r', ((State.empty dom dR).after (run.take i)).locks l ≠ some (c, r'))
+    (htick : ∀ l, ((State.empty dom dR).after (run.take i)).ticket c l = none) :
+    ∀ l r', (∀ a, (readX dom dR run).event a = some (.lockAcquire c l r') →
+        Hb (readX dom dR run) a i →
+        (readX dom dR run).CrashBetween a i ∨ ∃ t, Hb (readX dom dR run) a t ∧
+          Hb (readX dom dR run) t i ∧ (readX dom dR run).event t = some (.lockRelease c l)) ∧
+      ∀ w, (readX dom dR run).event w = some (.lockWait c l) → Hb (readX dom dR run) w i →
+        (readX dom dR run).CrashBetween w i ∨ ∃ a r'', (readX dom dR run).event a =
+          some (.lockAcquire c l r'') ∧ Hb (readX dom dR run) w a ∧ Hb (readX dom dR run) a i := by
+  intro l r'
+  have hil : i < run.length := (List.getElem?_eq_some_iff.mp hri).1
+  have hss : ∀ {k : Nat} {s : Step}, run[k]? = some s →
+      ((readRun (State.empty dom dR) [] run)[k]?).isSome = true :=
+    fun {k s} h => by rw [reading_at_step h]; exact rfl
+  refine ⟨fun a ha hai => ?_, fun w hw hwi => ?_⟩
+  · by_cases hcr : (readX dom dR run).CrashBetween a i
+    · exact Or.inl hcr
+    · right
+      by_contra hno
+      push_neg at hno
+      have hai' : a < i := hR.hb _ _ hai
+      have hacq : run[a]? = some (.lockAcquire c l r') := run_acquire_of ha
+      have hnc : ∀ t, a < t → t < i → run[t]? ≠ some .crash := by
+        intro t ht1 ht2 htc
+        apply hcr
+        have hkB : (readX dom dR run).event t = some .crash :=
+          (crash_reading (dR := dR) (dom := dom)).mp htc
+        exact ⟨t, hkB, hb_to_crash ht1 (hss hacq) hkB, hb_from_crash ht2 hkB (hss hri)⟩
+      have hnrel : ∀ t, a < t → t < i → run[t]? ≠ some (.lockRelease c l) := by
+        intro t ht1 ht2 htr
+        have htB : (readX dom dR run).event t = some (.lockRelease c l) := ev_of_run htr
+        have hb1 : Hb (readX dom dR run) a t :=
+          stepHb_read hR (StepHb.po ht1 hacq htr rfl rfl rfl)
+        have hb2 : Hb (readX dom dR run) t i :=
+          stepHb_read hR (StepHb.po ht2 htr hri hctx.symm rfl hof)
+        exact hno t hb1 hb2 htB
+      exact hlock l r' (held_forward hR.guar.lockDiscipline hacq hai' (Nat.le_of_lt hil) hnc hnrel)
+  · have hwi' : w < i := hR.hb _ _ hwi
+    have hrw : run[w]? = some (.lockWait c l) := by
+      obtain ⟨hk, hs⟩ := reading_at (hw : (readRun (State.empty dom dR) [] run)[w]? = _)
+      rw [List.getElem?_eq_getElem hk]
+      revert hs
+      generalize run[w] = st
+      intro hs
+      cases st <;> cases hs
+      rfl
+    obtain ⟨k, hk1, hk2, hk3⟩ := ticket_none_between dom run c l i (Nat.le_of_lt hil) (htick l) w hwi' hrw
+    rcases hk3 with hcrash | ⟨rk, hacq⟩
+    · exact Or.inl ⟨k, (crash_reading (dR := dR) (dom := dom)).mp hcrash,
+        hb_to_crash hk1 (hss hrw) ((crash_reading (dR := dR) (dom := dom)).mp hcrash),
+        hb_from_crash hk2 ((crash_reading (dR := dR) (dom := dom)).mp hcrash) (hss hri)⟩
+    · exact Or.inr ⟨k, rk, ev_of_run hacq, stepHb_read hR (StepHb.po hk1 hrw hacq rfl rfl rfl),
+        stepHb_read hR (StepHb.po hk2 hacq hri hctx.symm rfl hof)⟩
+
+end Gabbro.Core.AB
 end Gabbro.Core.AB
