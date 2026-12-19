@@ -66,7 +66,8 @@ open Gabbro.Core.Axiomatic
     rules' templates rather than on a text alone) carry no program refuter, and pinning the rules' templates to
     reference rules is M0.2; every refuter here is over a well-formed text except the `DeclsWellFormed` refuter, the
     text-leg refuter, the plain-`alloc`-line and halt-entry text refuters and the plain-`alloc`-in-code refuters
-    (a well-formed text has no plain `alloc` line, so no well-formed text carries one in its code); the `WaitsOn`/`StuckOn`
+    (a well-formed text has no plain `alloc` line, so no well-formed text carries one in its code);
+    the `WaitsOn`/`StuckOn`
     extension conjuncts are sub-conjuncts of the system legs and are refuted with them; an accepted program with a
     secret above a level that sends at that level
     with its time, over A and over B, so noninterference speaks of programs that hold secrets; the systems of linked
@@ -146,7 +147,8 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
     w ≠ [] ∧ w.Ranked ∧ (∀ p ∈ ps, M.accepts p) ∧
     (∀ k, k < ps.length → M.rowsHold (ps.getD k "") (hs k)) ∧ DualSessions (fun k => M.decl (ps.getD k "")) ps.length w
       ∧
-    SysExecB (fun k => M.execsB (ps.getD k "") (hs k)) (fun k => (M.decl (ps.getD k "")).qlabel) (fun k => (hs k).authenticLink) ps.length w xs dlv ∧
+    SysExecB (fun k => M.execsB (ps.getD k "") (hs k)) (fun k => (M.decl (ps.getD k "")).qlabel)
+      (fun k => (hs k).authenticLink) ps.length w xs dlv ∧
       SysIntactB w ps.length xs dlv ∧
     LinksFlow (fun k => M.decl (ps.getD k "")) w ∧ ∃ k i j, dlv k i j = true) ∧
   (∃ (ps : List String) (oss : Nat → S.Os) (hws : Nat → S.SHw) (w : List S.SLink) (trs : Nat → S.STrace)
@@ -161,9 +163,10 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
   (∃ (ps : List String) (hs : Nat → Hw) (w : Wiring) (xs : Nat → Nat → Execution) (dlvs : Nat → DlvB),
     w ≠ [] ∧ w.Ranked ∧ (∀ p ∈ ps, M.accepts p) ∧ (∀ k, k < ps.length → M.rowsHold (ps.getD k "") (hs k)) ∧
     DualSessions (fun k => M.decl (ps.getD k "")) ps.length w ∧
-    SysChainB (fun k => M.execsB (ps.getD k "") (hs k)) (fun k => (M.decl (ps.getD k "")).qlabel) (fun k => (hs k).authenticLink) ps.length w xs dlvs ∧
-    FairSysChainB (fun k => M.execsB (ps.getD k "") (hs k)) (fun k => (M.decl (ps.getD k "")).qlabel) (fun k => (hs k).authenticLink) ps.length w xs
-      dlvs ∧
+    SysChainB (fun k => M.execsB (ps.getD k "") (hs k)) (fun k => (M.decl (ps.getD k "")).qlabel)
+      (fun k => (hs k).authenticLink) ps.length w xs dlvs ∧
+    FairSysChainB (fun k => M.execsB (ps.getD k "") (hs k)) (fun k => (M.decl (ps.getD k "")).qlabel)
+      (fun k => (hs k).authenticLink) ps.length w xs dlvs ∧
     (∀ t k i, k < ps.length → (xs t k).event i ≠ some .crash) ∧
     (∀ t k i, (sendWire w (xs t) k i).isSome → ∃ t' j, dlvs t' k i j = true)) ∧
   (∃ (ps : List String) (oss : Nat → S.Os) (hws : Nat → S.SHw) (w : List S.SLink) (trs : Nat → Nat → S.STrace)
@@ -248,8 +251,9 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
     S.OsOk (M.scontract p) os ∧ S.Runs (M.simage p) os hw tr ∧ S.SRun (M.simage p) os hw (S.SState.start os) tr s ∧
     S.OutsideKeeps tr (M.simage p) hw hw.confined ∧ ¬
       (sRunList tr (M.simage p) hw s).getD j True) ∧
-  (∀ j, j < (sImageList (M.simage "") ⟨fun _ _ _ _ _ _ _ => False, fun _ _ => none, fun _ => false, fun _ => false, fun _
-    => 0, ⟨false, false, false, false, false, false, false⟩, fun _ _ _ _ _ => 0, fun _ _ _ _ => ⟨false, false, false,
+  (∀ j, j < (sImageList (M.simage "") ⟨fun _ _ _ _ _ _ _ => False, fun _ _ => none, fun _ => false,
+    fun _ => false, fun _ => 0, ⟨false, false, false, false, false, false, false⟩, fun _ _ _ _ _ => 0,
+    fun _ _ _ _ => ⟨false, false, false,
     false, false, false, false⟩, fun _ _ => none,
       fun _ _ => 0, fun _ => ⟨false, false, false, false, false, false, false⟩, fun _ _ regs _ => regs, fun _ _ _ f =>
         f, fun _ _ => false, fun _ _ _ => none, fun _ => false, true, true⟩
