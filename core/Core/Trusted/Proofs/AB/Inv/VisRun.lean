@@ -92,7 +92,8 @@ theorem cellSize_usable (dom : Ctx → Domain) (run : Run) {n : Nat} (hn : n ≤
       by_cases hia : i = a
       · exact hia
       · exact (reading_freshGen (dR := dR) (State.empty dom dR) run dom i a c₂ c' via.loc sz' cell.size via.gen o' o lb' cell.label
-          k' k pu' p du' du ly' cell.layout shp' shp hia hi (by show (readRun (State.empty dom dR) [] run)[a]? = _; rw [ha, hgen])).elim
+          k' k pu' p du' du ly' cell.layout shp' shp (fun _ => 0) (fun _ => 0) hia (Or.inl hi)
+          (Or.inl (by show (readRun (State.empty dom dR) [] run)[a]? = _; rw [ha, hgen]))).elim
     · have hil : i < n := by
         have := (List.getElem?_eq_some_iff.mp hi).1
         rwa [readRun_take_length (State.empty dom dR) run hn] at this
