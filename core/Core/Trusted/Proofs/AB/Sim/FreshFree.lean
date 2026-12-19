@@ -482,10 +482,10 @@ theorem keepsIn_last_iff_keeps {s : State} {pre : List Ev} {dur : Option (Nat ×
       have hkin' : allocAt b (pre ++ [e])[pre.length]? &&
           decide (allocExtent (pre ++ [e])[pre.length]? = some n) &&
           keyFlowsInto (lastKeyAt (pre ++ [e]) b pre.length) (allocKey (pre ++ [e])[pre.length]?) = true := hkin
-      have h1 : allocAt b (pre ++ [e])[pre.length]? = true := (Eq.mp Bool.and_eq_true hkin').1
-      have h2 : decide (allocExtent (pre ++ [e])[pre.length]? = some n) = true := (Eq.mp Bool.and_eq_true (Eq.mp Bool.and_eq_true hkin').2).1
+      have h1 : allocAt b (pre ++ [e])[pre.length]? = true := (Eq.mp (Bool.and_eq_true _ _) hkin').1
+      have h2 : decide (allocExtent (pre ++ [e])[pre.length]? = some n) = true := (Eq.mp (Bool.and_eq_true _ _) (Eq.mp (Bool.and_eq_true _ _) hkin').2).1
       have h3 : keyFlowsInto (lastKeyAt (pre ++ [e]) b pre.length) (allocKey (pre ++ [e])[pre.length]?) = true :=
-        (Eq.mp Bool.and_eq_true (Eq.mp Bool.and_eq_true hkin').2).2
+        (Eq.mp (Bool.and_eq_true _ _) (Eq.mp (Bool.and_eq_true _ _) hkin').2).2
       rw [hallocAt] at h1
       have hb : base = b := decide_eq_true_iff.mp h1
       rw [hallocExtent] at h2
@@ -509,7 +509,7 @@ theorem keepsIn_last_iff_keeps {s : State} {pre : List Ev} {dur : Option (Nat ×
         exact ⟨cell, hcell, hkey⟩
       obtain ⟨cell, hcell, hkey⟩ := hcells
       have hcell1 : cell.label = l' ∧ cell.owner = o' ∧ toCellKind cell.kind cell.exec = k' := by
-        simp only [Prod.mk.injEq] at hkey
+        simp only [cellKey, Prod.mk.injEq] at hkey
         exact hkey
       have hkindParts : cell.kind = kindOf kind ∧ (kindOf kind = .data → cell.exec = exec) := by
         have hk2 : toCellKind cell.kind cell.exec = (cellKindOf kind).withExec exec := hcell1.2.2.trans hkind2
