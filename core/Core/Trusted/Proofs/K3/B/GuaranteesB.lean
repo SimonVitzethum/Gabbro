@@ -111,17 +111,24 @@ theorem k3_bGuarantees : ∀ p h, M0.accepts p → M0.rowsHold p h → h.faults 
     intro i c hh hi
     rcases hform i _ hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | hd <;> first | (obtain ⟨ld, hd2⟩ := hd; cases hd2) | cases heq | simp_all only [reduceCtorEq]
+  have hno_devWrite : ∀ i hh e, x.event i ≠ some (.devWrite hh e) := by
+    intro i hh e hi
+    rcases hform i _ hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
+      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨ld, hd2⟩ <;> simp_all only [reduceCtorEq]
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · refine {
       wellFormed := hx.1.1
-      spatial := ⟨fun i hh e a d hi => (hno_access i hh e a d hi).elim,
+      spatial := ⟨⟨fun i hh e a d hi => (hno_access i hh e a d hi).elim,
+        fun i hh e hi => (hno_devWrite i hh e hi).elim⟩,
         fun i c a b dd fa fb hi => (hno_ctEq i c a b dd fa fb hi).elim⟩
       temporal := ⟨?_, fun i c key dest hi => (hno_wrap i c key dest hi).elim,
         fun i c key nl v purpose algo dur nf hi =>
-          (hno_crypto i c key (some (nl, v)) purpose algo dur nf hi).elim, ?_, ?_⟩
+          (hno_crypto i c key (some (nl, v)) purpose algo dur nf hi).elim, ?_, ?_,
+        fun i l w hh e hi hnew => ((hno_devWrite w hh e) hnew.1).elim⟩
       disjoint := hx.1.2.2.1.disjoint
-      raceFree := fun i j h1 e1 a1 d1 h2 e2 a2 d2 hi =>
-        (hno_access i h1 e1 a1 d1 hi).elim
+      raceFree := ⟨fun i j h1 e1 a1 d1 h2 e2 a2 d2 hi => (hno_access i h1 e1 a1 d1 hi).elim,
+        fun i j h e a d l w hh ee hi _ _ _ _ _ _ _ _ _ _ => (hno_access i h e a d hi).elim,
+        fun i j l w hh ee h e a d _ _ _ _ _ hev' _ _ _ _ _ => (hno_devWrite w hh ee hev').elim⟩
       current := ⟨fun i hh e a d hi => (hno_access i hh e a d hi).elim, ?_,
         fun i c d hh a hi => (hno_grant i c d hh a hi).elim⟩
       noLeak := ⟨fun i c hh hi => (hno_endCtx i c hi).elim,
