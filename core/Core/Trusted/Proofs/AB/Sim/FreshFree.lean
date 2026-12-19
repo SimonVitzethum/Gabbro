@@ -782,22 +782,32 @@ theorem eraseCreatedBound_append {dom : Ctx → Domain} {dur : Option (Nat × Na
     rcases hev0 with hev0 | ⟨cv0, hev0⟩
     · exact ⟨c₀, o₀, l₀, p₀, du₀, shp₀, k₀, ly₀, by
         unfold Execution.Created
-        exact Or.inl ⟨c₀, du₀, ly₀, shp₀, by rw [List.getElem?_append_left (by omega : a0 < (readRun (State.empty dom dur) [] run).length)]; exact hev0⟩⟩
+        exact Or.inl ⟨c₀, du₀, ly₀, shp₀, by
+          show (readRun (State.empty dom dur) [] run ++
+            [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r])[a0]? =
+            some (.alloc c₀ hh.base szc hh.gen o₀ l₀ k₀ p₀ du₀ ly₀ shp₀)
+          rw [List.getElem?_append_left (by omega : a0 < (readRun (State.empty dom dur) [] run).length)]
+          exact hev0⟩⟩
     · exact ⟨c₀, o₀, l₀, p₀, du₀, shp₀, k₀, ly₀, by
         unfold Execution.Created
-        exact Or.inr ⟨c₀, du₀, ly₀, shp₀, cv0, by rw [List.getElem?_append_left (by omega : a0 < (readRun (State.empty dom dur) [] run).length)]; exact hev0⟩⟩
+        exact Or.inr ⟨c₀, du₀, ly₀, shp₀, cv0, by
+          show (readRun (State.empty dom dur) [] run ++
+            [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r])[a0]? =
+            some (.allocFresh c₀ hh.base szc hh.gen o₀ l₀ k₀ p₀ du₀ ly₀ shp₀ cv0)
+          rw [List.getElem?_append_left (by omega : a0 < (readRun (State.empty dom dur) [] run).length)]
+          exact hev0⟩⟩
   obtain ⟨c₁, o₁, l₁, p₁, du₁, shp₁, k₁, ly₁, hcr0⟩ := ha0app
   have hna : n = a0 := by
     by_contra hne2
     rcases hcr with ⟨c₂, du₂, ly₂, shp₂, hev2⟩ | ⟨c₂, du₂, ly₂, shp₂, cv₂, hev2⟩ <;>
       rcases hcr0 with ⟨c₃, du₃, ly₃, shp₃, hev3⟩ | ⟨c₃, du₃, ly₃, shp₃, cv₃, hev3⟩
-    · exact hfres n a0 c₂ c₃ hh.base size szc hh.gen owner o₁ label l₁ kind k₁ purpose p₁ du₂ du₁ ly₂ ly₁ shp₂ shp₁
+    · exact hfres n a0 c₂ c₃ hh.base size szc hh.gen owner o₁ label l₁ kind k₁ purpose p₁ du₂ du₃ ly₂ ly₃ shp₂ shp₃
         (fun _ => 0) (fun _ => 0) hne2 (Or.inl hev2) (Or.inl hev3)
-    · exact hfres n a0 c₂ c₃ hh.base size szc hh.gen owner o₁ label l₁ kind k₁ purpose p₁ du₂ du₁ ly₂ ly₁ shp₂ shp₁
+    · exact hfres n a0 c₂ c₃ hh.base size szc hh.gen owner o₁ label l₁ kind k₁ purpose p₁ du₂ du₃ ly₂ ly₃ shp₂ shp₃
         (fun _ => 0) cv₃ hne2 (Or.inl hev2) (Or.inr hev3)
-    · exact hfres n a0 c₂ c₃ hh.base size szc hh.gen owner o₁ label l₁ kind k₁ purpose p₁ du₂ du₁ ly₂ ly₁ shp₂ shp₁
+    · exact hfres n a0 c₂ c₃ hh.base size szc hh.gen owner o₁ label l₁ kind k₁ purpose p₁ du₂ du₃ ly₂ ly₃ shp₂ shp₃
         cv₂ (fun _ => 0) hne2 (Or.inr hev2) (Or.inl hev3)
-    · exact hfres n a0 c₂ c₃ hh.base size szc hh.gen owner o₁ label l₁ kind k₁ purpose p₁ du₂ du₁ ly₂ ly₁ shp₂ shp₁
+    · exact hfres n a0 c₂ c₃ hh.base size szc hh.gen owner o₁ label l₁ kind k₁ purpose p₁ du₂ du₃ ly₂ ly₃ shp₂ shp₃
         cv₂ cv₃ hne2 (Or.inr hev2) (Or.inr hev3)
   omega
 
