@@ -49,8 +49,8 @@ def PmInvFree (u : CSys) : Prop :=
     context `2`'s loop send carries its free register `0`. -/
 def PmAllowedStepFree (r : Step) : Prop :=
   r = .send 0 ⟨2, 0, 2⟩ 0 false none ∨ r = .send 0 ⟨0, 0, 0⟩ 0 false none ∨
-  (∃ q shp, r = .send 2 ⟨q, 0, q⟩ 0 false none) ∨ r = .spawn 0 2 0 ∨ r = .preempt 0 2 shp ∨
-  r = .endCtx 0 shp ∨
+  (∃ q, r = .send 2 ⟨q, 0, q⟩ 0 false none) ∨ r = .spawn 0 2 0 ∨ (∃ shp, r = .preempt 0 2 shp) ∨
+  (∃ shp, r = .endCtx 0 shp) ∨
   (∃ c d rd, r = .tick c d rd ∧ (c = 0 ∨ c = 2)) ∨
   (∃ c cell w, r = .touch c cell w ∧ (c = 0 ∨ c = 2)) ∨
   (∃ c m, r = .recv c m ∧ (c = 0 ∨ c = 2) ∧ m.label = 0 ∧ m.payload < 2 ^ 64) ∨
@@ -91,8 +91,8 @@ theorem pm_allowed_emit_free {u : CSys} {e : Option CEv} (he : PmEvFormFree u e)
     ∀ st ∈ CEv.emit e, PmAllowedStepFree st := by
   intro st hst
   rcases he with (⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ |
-    ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -, -⟩ | ⟨d, cell, w, rfl, -, -, -⟩ |
-    ⟨d, cell, w, rfl, -⟩ | ⟨q, d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ |
+    ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -, -⟩ | ⟨d, cell, w, shp, rfl, -, -, -⟩ |
+    ⟨d, cell, w, shp, rfl, -⟩ | ⟨q, d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ |
     ⟨c, m, rfl, hc, hl, hp⟩ | rfl | ⟨l, rfl⟩ |
     ⟨c, pc, n, cell, w, sc, ds, rfl, hpc⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩) <;>
     simp only [CEv.emit, Option.toList_some, Option.toList_none, List.cons_append,
@@ -113,11 +113,11 @@ theorem pm_allowed_emit_free {u : CSys} {e : Option CEv} (he : PmEvFormFree u e)
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨0, d, false, rfl, Or.inl rfl⟩))))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨0, cell, w, rfl, Or.inl rfl⟩)))))))
   · rcases hst with rfl | rfl | rfl
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨shp, rfl⟩))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨0, d, false, rfl, Or.inl rfl⟩))))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨0, cell, w, rfl, Or.inl rfl⟩)))))))
   · rcases hst with rfl | rfl | rfl
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨shp, rfl⟩)))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨0, d, false, rfl, Or.inl rfl⟩))))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨0, cell, w, rfl, Or.inl rfl⟩)))))))
   · rcases hst with rfl | rfl | rfl
