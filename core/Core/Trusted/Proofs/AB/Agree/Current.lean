@@ -130,7 +130,7 @@ theorem agree_askProvenance {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
       c₀ = c ∧ a < i ∧ ∃ q, (readX dom dR run).event q = some (.ask c m.qid) ∧ Hb (readX dom dR run) q a ∧
         ¬ (readX dom dR run).CrashBetween q a ∧ ¬ (readX dom dR run).CrashBetween a i := by
     intro c₀ msg hp ha
-    obtain ⟨q, hq, hb, hae, hqa, hai, hnc⟩ := cite_asked hk hp ha
+    obtain ⟨q, hq, hb, hae, hqa, hai, hnc⟩ := cite_asked hk (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) hp ha
     rw [hrecv] at hae
     cases hae
     refine ⟨rfl, hai, q, hq, hb, ?_, ?_⟩

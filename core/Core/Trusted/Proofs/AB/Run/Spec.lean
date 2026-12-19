@@ -380,7 +380,7 @@ theorem sim_transient {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
         exact h1
       · obtain ⟨t', e, hem, hsteq, hreads, hvisE, hrel'⟩ := sim_emitT (fun ins' => hw.dur ins' w (t.view ins')) hx
           (congrArg (hw.dur i w) (view_rel hrel i)) hstop hrel E he hctx hhw htl
-          hF (elapsed_read dom run τ (Nat.le_of_lt hτl) _)
+          hF (elapsed_read dom run (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) τ (Nat.le_of_lt hτl) _)
         have hvis : (readStep ((State.empty dom dR).after (run.take τ)) (readRun (State.empty dom dR) [] (run.take τ))
             st).RfVisible (readX dom dR run).durRegion ((readX dom dR run).upTo τ) := by
           have := rfVisible_readStep ((State.empty dom dR).after (run.take τ))
@@ -403,7 +403,7 @@ theorem sim_transient {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
     · refine ⟨((State.empty dom dR).after (run.take τ)).dom c, E.dom,
         fun hiso => by rw [htl]; exact hv.2 hiso,
         fun hiso => ⟨tickDom dom dR run, hF, by
-          rw [elapsed_read dom run τ (Nat.le_of_lt hτl) _]; exact hv.1 hiso⟩⟩
+          rw [elapsed_read dom run (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) τ (Nat.le_of_lt hτl) _]; exact hv.1 hiso⟩⟩
     · have h1 := ih _ ((hrel.set cr v 0).next.lab')
       rw [touchOf_rel hrel ((hrel.set cr v 0).next.lab') (.clock cr),
         view_rel hrel (.clock cr)] at h1

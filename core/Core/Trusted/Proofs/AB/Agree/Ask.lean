@@ -31,7 +31,8 @@ theorem noCrashIn_succ {run : Run} {j n : Nat} (h : NoCrashIn' run j n) (hn : ru
 theorem noCrashIn_self (run : Run) (n : Nat) : NoCrashIn' run n (n + 1) := fun _ h1 h2 => absurd h2 (by omega)
 
 /-- A question A finds asked by a context was asked by it in an earlier step, with no crash since. -/
-theorem askedBy_from (dom : Ctx → Domain) (run : Run) :
+theorem askedBy_from (dom : Ctx → Domain) (run : Run)
+    (hres : ∀ snap : Snap, .restore snap ∉ run) :
     ∀ n, n ≤ run.length → ∀ c q, (c, q) ∈ ((State.empty dom dR).after (run.take n)).askedBy →
       ∃ j, j < n ∧ run[j]? = some (.ask c q) ∧ NoCrashIn' run j n := by
   intro n
@@ -53,13 +54,15 @@ theorem askedBy_from (dom : Ctx → Domain) (run : Run) :
         cases he
         exact ⟨n, by omega, hget, noCrashIn_self run n⟩
     | crash => cases hq
+    | restore snap => exact absurd (hget ▸ List.getElem_mem (by omega)) (hres snap)
     | _ =>
       obtain ⟨j, hj, hm, hnc⟩ := ih (by omega) c q hq
       exact ⟨j, by omega, hm, noCrashIn_succ hnc (by rw [hget]; intro e; cases e)⟩
 
 /-- An answer A finds prompted was received by an earlier step while its question was asked, with no crash
     since. -/
-theorem prompted_from (dom : Ctx → Domain) (run : Run) :
+theorem prompted_from (dom : Ctx → Domain) (run : Run)
+    (hres : ∀ snap : Snap, .restore snap ∉ run) :
     ∀ n, n ≤ run.length → ∀ c m, (c, m) ∈ ((State.empty dom dR).after (run.take n)).prompted →
       ∃ j, j < n ∧ run[j]? = some (.recv c m) ∧ (c, m.qid) ∈ ((State.empty dom dR).after (run.take j)).askedBy ∧
         NoCrashIn' run j n := by
@@ -87,6 +90,7 @@ theorem prompted_from (dom : Ctx → Domain) (run : Run) :
       · obtain ⟨j, hj, hr, ha, hnc⟩ := ih (by omega) c m hp
         exact ⟨j, by omega, hr, ha, noCrashIn_succ hnc (by rw [hget]; intro e; cases e)⟩
     | crash => cases hp
+    | restore snap => exact absurd (hget ▸ List.getElem_mem (by omega)) (hres snap)
     | _ =>
       obtain ⟨j, hj, hr, ha, hnc⟩ := ih (by omega) c m hp
       exact ⟨j, by omega, hr, ha, noCrashIn_succ hnc (by rw [hget]; intro e; cases e)⟩
@@ -138,13 +142,14 @@ theorem answerIndex_spec {evs : List Ev} {c : Ctx} {m : Msg} {k : Nat} (h : answ
 
 /-- An answer an effect of A cites, received to a question asked before, has its asking by the same context
     handed to the receipt the reading cites, with no crash of the run between the asking and the citing step. -/
-theorem cite_asked {dom : Ctx → Domain} {run : Run} {i : Nat} (hi : i < run.length) {c : Ctx} {msg : Msg}
+theorem cite_asked {dom : Ctx → Domain} {run : Run} {i : Nat} (hi : i < run.length)
+    (hres : ∀ snap : Snap, .restore snap ∉ run) {c : Ctx} {msg : Msg}
     (hp : (c, msg) ∈ ((State.empty dom dR).after (run.take i)).prompted) {a : Nat}
     (ha : answerIndex (readRun (State.empty dom dR) [] (run.take i)) c msg = some a) :
     ∃ q, (readX dom dR run).event q = some (.ask c msg.qid) ∧ Hb (readX dom dR run) q a ∧
       (readX dom dR run).event a = some (.recv c (toMessage msg)) ∧ q < a ∧ a < i ∧ NoCrashIn' run q i := by
-  obtain ⟨j, hj, hrj, hq, hnj⟩ := prompted_from dom run i (Nat.le_of_lt hi) c msg hp
-  obtain ⟨q, hqj, hrq, hnq⟩ := askedBy_from dom run j (by omega) c msg.qid hq
+  obtain ⟨j, hj, hrj, hq, hnj⟩ := prompted_from dom run hres i (Nat.le_of_lt hi) c msg hp
+  obtain ⟨q, hqj, hrq, hnq⟩ := askedBy_from dom run hres j (by omega) c msg.qid hq
   have hjl : j < run.length := by omega
   have hjp : (readRun (State.empty dom dR) [] (run.take i))[j]? = some (.recv c (toMessage msg)) := by
     rw [← reading_get_prefix _ run hj (Nat.le_of_lt hi), readRun_get _ run j hjl]

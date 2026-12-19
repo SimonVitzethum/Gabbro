@@ -66,7 +66,8 @@ def chargeOf (x : Execution) (f : Nat → Nat) (d k : Nat) : Nat :=
 
 /-- The architectural time B charges a domain in the reading, each tick to the domain A charges it
     to, is A's architectural elapsed time of the domain. -/
-theorem arch_read (dom : Ctx → Domain) (run : Run) :
+theorem arch_read (dom : Ctx → Domain) (run : Run)
+    (hres : ∀ snap : Snap, .restore snap ∉ run) :
     ∀ τ, τ ≤ run.length → ∀ d, ((State.empty dom dR).after (run.take τ)).archElapsed d =
       ((List.range τ).map (chargeOf (readX dom dR run) (tickDom dom dR run) d)).sum := by
   intro τ
@@ -92,14 +93,16 @@ theorem arch_read (dom : Ctx → Domain) (run : Run) :
         rw [htd]
       rw [hch]
     | spec c pc n cell w sc ds =>
-      rw [apply_archElapsed_notick _ _ (fun _ _ _ h => by cases h)]
+      rw [apply_archElapsed_notick _ _ (fun _ _ _ h => by cases h)
+        (fun snap heq => by rw [hr] at heq; cases heq)]
       have hch : chargeOf (readX dom dR run) (tickDom dom dR run) d τ = 0 := by
         unfold chargeOf
         rw [readX_at hl hr]
         rfl
       rw [hch, Nat.add_zero]
     | _ =>
-      rw [apply_archElapsed_notick _ _ (fun _ _ _ h => by cases h)]
+      rw [apply_archElapsed_notick _ _ (fun _ _ _ h => by cases h)
+        (fun snap heq => hres snap (heq ▸ List.getElem_mem hl))]
       have hch : chargeOf (readX dom dR run) (tickDom dom dR run) d τ = 0 := by
         unfold chargeOf
         rw [readX_at hl hr]
