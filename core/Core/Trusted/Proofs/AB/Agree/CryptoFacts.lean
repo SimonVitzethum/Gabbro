@@ -315,7 +315,7 @@ theorem crypto_updates_of_converges {decl : Decl} {hw : Hw} {dom : Ctx → Domai
   | fault l' v =>
       simp only [Step.writeConverges] at hc
       subst hc
-      exact Or.inr (Or.inr ⟨v, ev_of_run hr⟩)
+      exact Or.inr (Or.inr (Or.inr (Or.inr ⟨v, ev_of_run hr⟩)))
   | _ => simp only [Step.writeConverges] at hc
 
 
