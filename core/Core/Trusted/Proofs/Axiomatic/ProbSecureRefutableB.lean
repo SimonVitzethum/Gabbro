@@ -344,7 +344,7 @@ theorem endingReceiver_sysExecB_erfuellbar :
       fun k i j _ hij _ => by show k + i < k + j; omega, fun k i j x h hx => ?_⟩
     · obtain ⟨rfl, rfl, rfl⟩ := linkedDlv_eq h
       exact ⟨Nat.zero_lt_two, 0, ⟨1, 0, 0⟩, 7, false, none, ⟨7, 1, 0, 4⟩, rfl, rfl,
-        fun i' hi' => absurd hi' (Nat.not_lt_zero i'), ⟨4, 0, 0⟩, rfl, rfl, rfl, fun _ => rfl⟩
+        fun i' _ hi' _ => absurd hi' (Nat.not_lt_zero i'), ⟨4, 0, 0⟩, rfl, rfl, rfl, fun _ => rfl⟩
     · obtain ⟨rfl, rfl, rfl⟩ := linkedDlv_eq h
       obtain ⟨_, rfl, rfl⟩ := linkedDlv_eq h'
       exact absurd hi (Nat.lt_irrefl 0)
