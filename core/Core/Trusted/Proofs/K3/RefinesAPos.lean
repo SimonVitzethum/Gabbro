@@ -5,17 +5,14 @@ public import Core.Trusted.Proofs.K3.RefinesASteps
 @[expose] public section
 
 namespace Gabbro.Core.Goal
-
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 open Gabbro.Core.IdealRun
-
 /-!
   The A leg of `RefinesIdeal` for `M0` at `p0`: a run groups into the sending instruction as one
   unit (write, send, middle steps, jump), single environment steps, and a suspended beginning at
   a crash or the run's end. Middle steps are shown and count not.
 -/
-
 /-- The predicate of the steps of a unit of context `c` in the ideal construction. -/
 def unitPred (h : Hw) (c : Nat) : CSys → Option (impl M0 p0 h).Label → Prop :=
   fun s l => (impl M0 p0 h).actor s l = some c ∧ (impl M0 p0 h).error l = false ∨
@@ -164,32 +161,32 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
                 ihmain ls hlenlt hu' (Or.inr hpcu) hpathrest
               refine ⟨t', _, IRun.cons (IStep.unit hunit) (fun c _ hc => by cases hc) hrun',
                 hequiv', ?_, hinv'⟩
-            have eL : (((some sendLabel :: acc) ++ [some jumpLabel]).filter
-                  (impl M0 p0 h).shown) ++ obs' =
-                ((some sendLabel :: acc).filter (impl M0 p0 h).shown) ++ obs' := by
-              have stepA : (((some sendLabel :: acc) ++ [some jumpLabel]).filter
+              have eL : (((some sendLabel :: acc) ++ [some jumpLabel]).filter
+                    (impl M0 p0 h).shown) ++ obs' =
+                  ((some sendLabel :: acc).filter (impl M0 p0 h).shown) ++ obs' := by
+                have stepA : (((some sendLabel :: acc) ++ [some jumpLabel]).filter
+                      (impl M0 p0 h).shown) =
+                    ((some sendLabel :: acc).filter (impl M0 p0 h).shown) ++
+                      ([some jumpLabel].filter (impl M0 p0 h).shown) :=
+                  @List.filter_append _ (impl M0 p0 h).shown (some sendLabel :: acc) [some jumpLabel]
+                have stepB : ([some jumpLabel].filter (impl M0 p0 h).shown) = [] :=
+                  List.filter_cons_of_neg (fun hh => by have hcontra := (impl_shown_jump (h := h)).symm.trans hh; cases hcontra)
+                rw [stepA, stepB, List.append_nil]
+              have eR : ((((some sendLabel :: acc) : List (Option (impl M0 p0 h).Label)) ++ ((some jumpLabel :: ls) : List (Option (impl M0 p0 h).Label))).filter
                     (impl M0 p0 h).shown) =
                   ((some sendLabel :: acc).filter (impl M0 p0 h).shown) ++
-                    ([some jumpLabel].filter (impl M0 p0 h).shown) :=
-                @List.filter_append _ (impl M0 p0 h).shown (some sendLabel :: acc) [some jumpLabel]
-              have stepB : ([some jumpLabel].filter (impl M0 p0 h).shown) = [] :=
-                List.filter_cons_of_neg (fun hh => by have hcontra := (impl_shown_jump (h := h)).symm.trans hh; cases hcontra)
-              rw [stepA, stepB, List.append_nil]
-            have eR : ((((some sendLabel :: acc) : List (Option (impl M0 p0 h).Label)) ++ ((some jumpLabel :: ls) : List (Option (impl M0 p0 h).Label))).filter
-                  (impl M0 p0 h).shown) =
-                ((some sendLabel :: acc).filter (impl M0 p0 h).shown) ++
-                  (ls.filter (impl M0 p0 h).shown) := by
-              have stepA : ((((some sendLabel :: acc) : List (Option (impl M0 p0 h).Label)) ++ ((some jumpLabel :: ls) : List (Option (impl M0 p0 h).Label))).filter
-                    (impl M0 p0 h).shown) =
-                  ((some sendLabel :: acc).filter (impl M0 p0 h).shown) ++
-                    ((some jumpLabel :: ls).filter (impl M0 p0 h).shown) :=
-                @List.filter_append _ (impl M0 p0 h).shown ((some sendLabel :: acc) : List (Option (impl M0 p0 h).Label)) ((some jumpLabel :: ls) : List (Option (impl M0 p0 h).Label))
-              have stepB : ((some jumpLabel :: ls).filter (impl M0 p0 h).shown) =
-                  (ls.filter (impl M0 p0 h).shown) :=
-                List.filter_cons_of_neg (fun hh => by have hcontra := (impl_shown_jump (h := h)).symm.trans hh; cases hcontra)
-              rw [stepA, stepB]
-              rw [eL]
-              exact eR ▸ hoist_append_left hhoist'
+                    (ls.filter (impl M0 p0 h).shown) := by
+                have stepA : ((((some sendLabel :: acc) : List (Option (impl M0 p0 h).Label)) ++ ((some jumpLabel :: ls) : List (Option (impl M0 p0 h).Label))).filter
+                      (impl M0 p0 h).shown) =
+                    ((some sendLabel :: acc).filter (impl M0 p0 h).shown) ++
+                      ((some jumpLabel :: ls).filter (impl M0 p0 h).shown) :=
+                  @List.filter_append _ (impl M0 p0 h).shown ((some sendLabel :: acc) : List (Option (impl M0 p0 h).Label)) ((some jumpLabel :: ls) : List (Option (impl M0 p0 h).Label))
+                have stepB : ((some jumpLabel :: ls).filter (impl M0 p0 h).shown) =
+                    (ls.filter (impl M0 p0 h).shown) :=
+                  List.filter_cons_of_neg (fun hh => by have hcontra := (impl_shown_jump (h := h)).symm.trans hh; cases hcontra)
+                rw [stepA, stepB]
+                rw [eL]
+                exact eR ▸ hoist_append_left hhoist'
         · -- receive stands in the unit
           have hmid0 : (impl M0 p0 h).midCan s (some (CEv.env (.recv 0 m), false)) 0 = true :=
             impl_mid_recv_pc1 hf hc hu hpc1
@@ -225,7 +222,7 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
               @List.length_cons (Option (impl M0 p0 h).Label) (some (CEv.env .crash, false)) ls
             omega
           obtain ⟨t', obs', hrun', hequiv', hhoist', hinv'⟩ :=
-            ihmain ls hlenlt hu' hpathrest
+            ihmain ls hlenlt hu' (Or.inl (hcrashPc rfl)) hpathrest
           have hcrashstep : IRun (impl M0 p0 h) (fun c => ¬ Done (impl M0 p0 h) c t')
               [0] s (([some (CEv.env .crash, false)]).filter (impl M0 p0 h).shown ++ obs') t' :=
             IRun.cons (IStep.env hstep impl_actor_crash) (fun c hc => by cases hc) hrun'
