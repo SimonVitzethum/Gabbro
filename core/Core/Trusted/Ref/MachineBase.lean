@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Event
+public import Core.Trusted.Instr
 
 /- The reference machine `Ref` (PERFECT-MODEL §2.7): the one small vocabulary in which every guarantee is stated. It is
 a TRACE semantics. A step records what
