@@ -218,7 +218,7 @@ theorem fairSched_pending_empty {code : Code} {decl : Decl} {hw : Hw} {u₀ : CS
   obtain ⟨k, rfl⟩ : ∃ k, m = u₀.ref.devPending.length + k := ⟨m - u₀.ref.devPending.length, by omega⟩
   clear hm
   induction k with
-  | zero => simpa using hempty0
+  | zero => simpa only [Nat.add_zero] using hempty0
   | succ k ih =>
     rw [Nat.add_succ]
     exact fairSched_pending_empty_step ih
