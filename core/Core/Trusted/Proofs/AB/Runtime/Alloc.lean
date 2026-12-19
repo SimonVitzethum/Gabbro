@@ -127,7 +127,8 @@ def Alive (base gen size : Nat) (s : State) : Prop :=
   ∃ cell, s.cells base = some cell ∧ cell.gen = gen ∧ cell.size = size ∧ cell.state ≠ .freed
 
 /-- A memory-safe step keeps a cell that is not freed, unless it is the free of that cell or a crash. -/
-theorem apply_alive {base g sz : Nat} {s : State} {r : Step} (h : Alive base g sz s) (hms : memorySafeAt s r) :
+theorem apply_alive {base g sz : Nat} {s : State} {r : Step} (h : Alive base g sz s)
+    (hr : ∀ snap : Snap, r ≠ .restore snap) (hms : memorySafeAt s r) :
     Alive base g sz (Step.apply s r) ∨ (∃ c via d shp, r = .free c via d shp ∧ via.loc = base ∧ via.gen = g) ∨
       r = .crash := by
   obtain ⟨cell, hc, hg, hsz, hst⟩ := h
@@ -176,6 +177,7 @@ theorem apply_alive {base g sz : Nat} {s : State} {r : Step} (h : Alive base g s
         exact ⟨_, rfl, hg, hsz, fun h => by cases h⟩
       · exact ⟨cell, hc, hg, hsz, hst⟩
     | crash => exact Or.inr (Or.inr rfl)
+    | restore snap => exact absurd rfl (hr snap)
     | _ => cases ht
 
 theorem after_succ (s₀ : State) (run : Run) {n : Nat} (hn : n < run.length) :
@@ -184,7 +186,8 @@ theorem after_succ (s₀ : State) (run : Run) {n : Nat} (hn : n < run.length) :
 
 /-- A cell created at step `a` is, at every later point, still recorded and not freed, or freed by a step
     between, or a crash lies between. -/
-theorem alive_or_freed {s₀ : State} {run : Run} (hms : MemorySafe s₀ run) {a base g sz : Nat}
+theorem alive_or_freed {s₀ : State} {run : Run} (hms : MemorySafe s₀ run)
+    (hres : ∀ snap : Snap, .restore snap ∉ run) {a base g sz : Nat}
     (h0 : Alive base g sz (s₀.after (run.take (a + 1)))) :
     ∀ k, a + 1 + k ≤ run.length → Alive base g sz (s₀.after (run.take (a + 1 + k))) ∨
       (∃ f c via d shp, a < f ∧ f < a + 1 + k ∧ run[f]? = some (.free c via d shp) ∧ via.loc = base ∧ via.gen = g) ∨
@@ -198,7 +201,7 @@ theorem alive_or_freed {s₀ : State} {run : Run} (hms : MemorySafe s₀ run) {a
     have heq : a + 1 + (k + 1) = a + 1 + k + 1 := rfl
     rcases ih (by omega) with hal | ⟨f, c, via, d, shp, hf1, hf2, hfr, hloc, hgen⟩ | ⟨f, hf1, hf2, hfr⟩
     · rw [heq, after_succ s₀ run hn]
-      rcases apply_alive hal (allSteps_at hms hn) with hal' | ⟨c, via, d, shp, hr, hloc, hgen⟩ | hr
+      rcases apply_alive hal (fun snap heq => hres snap (heq ▸ List.getElem_mem hn)) (allSteps_at hms hn) with hal' | ⟨c, via, d, shp, hr, hloc, hgen⟩ | hr
       · exact Or.inl hal'
       · exact Or.inr (Or.inl ⟨a + 1 + k, c, via, d, shp, by omega, by omega,
           by rw [List.getElem?_eq_getElem hn, hr], hloc, hgen⟩)
@@ -270,7 +273,7 @@ theorem disjoint_lt {s₀ : State} {run : Run} (dom : Ctx → Nat) (hms : Memory
   rw [hrb] at hmsb
   obtain ⟨hdisj, _, _⟩ := hmsb
   have hk : a + 1 + (b - a - 1) = b := by omega
-  have hst := alive_or_freed hms halive (b - a - 1) (by omega)
+  have hst := alive_or_freed hms hres halive (b - a - 1) (by omega)
   rw [hk] at hst
   rcases hst with ⟨cell, hc, _, hsz, hstate⟩ | ⟨f, c, via, d, shp, hf1, hf2, hfr, hloc, hgen⟩ | ⟨f, hf1, hf2, hfr⟩
   rotate_left 2
@@ -432,7 +435,8 @@ theorem lost_between {P : State → Prop} {init : State} {run : Run} {m : Nat} :
       exact ⟨k, h1, by omega, h3, h4⟩
 
 /-- Without an allocation at its base, the cell recorded there keeps its owner, label and size. -/
-theorem cell_fields_stay {dom : Ctx → Domain} {run : Run} {base m : Nat} {cell : Cell} :
+theorem cell_fields_stay {dom : Ctx → Domain} {run : Run} {base m : Nat} {cell : Cell}
+    (hres : ∀ snap : Snap, .restore snap ∉ run) :
     ∀ d, m + d ≤ run.length → ((State.empty dom dR).after (run.take m)).cells base = some cell →
       (∀ k, m ≤ k → k < m + d → ∀ c size lb kd p du ly ex shp, run[k]? ≠ some (.alloc c base size lb kd p du ly ex shp)) →
       ∃ cell', ((State.empty dom dR).after (run.take (m + d))).cells base = some cell' ∧ cell'.owner = cell.owner ∧
@@ -486,6 +490,8 @@ theorem cell_fields_stay {dom : Ctx → Domain} {run : Run} {base m : Nat} {cell
       | crash =>
         rw [apply_crash_cells, h1]
         exact ⟨_, rfl, ho, hl, hs⟩
+      | restore snap =>
+        exact absurd (List.mem_iff_getElem?.mpr ⟨m + d, hget⟩) (hres snap)
       | _ => cases ht
 
 end Gabbro.Core.AB
