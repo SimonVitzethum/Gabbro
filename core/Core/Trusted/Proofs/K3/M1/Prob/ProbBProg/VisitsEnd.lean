@@ -282,12 +282,12 @@ theorem thread_exists_visits_end {x : Execution} {code : Code} {hw : Hw}
       (List.pairwise_cons.mp hIdx).2.sublist (List.sublist_append_right _ _)
     have hIdxRest : rest.Pairwise (fun p q => p.1 < q.1) :=
       (List.pairwise_cons.mp hIdxCrash).2
-    have hEndRest : ∀ p ∈ rest shp, p.2 = .endCtx 0 shp →
+    have hEndRest : ∀ p ∈ rest, ∀ shp, p.2 = .endCtx 0 shp →
         ∃ q ∈ rest, p.1 < q.1 ∧ q.2 = .crash := by
-      intro p hp hpEnd
+      intro p hp shp hpEnd
       obtain ⟨q, hqmem, hqgt, hqcrash⟩ := hEnd p
         (List.mem_cons_of_mem _ (List.mem_append_right _
-          (List.mem_cons_of_mem _ hp))) hpEnd
+          (List.mem_cons_of_mem _ hp))) shp hpEnd
       refine ⟨q, ?_, hqgt, hqcrash⟩
       rcases List.mem_cons.mp hqmem with rfl | hq2
       · cases hqcrash
