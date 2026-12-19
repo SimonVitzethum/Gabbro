@@ -265,7 +265,7 @@ theorem declsWellFormed_printTextOf {ds : List DeclLine} {ss : List Stmt}
     exact h19 n (hmem h)
   · intro i h
     obtain ⟨h1, h2, h3, h4⟩ := h20 i (hmem h)
-    exact ⟨h1, by omega, h3, h4⟩
+    exact ⟨h1, Nat.le_trans h2 (Nat.le_of_ble_eq_true rfl), h3, h4⟩
   · intro n i h₁ h₂
     exact h21 n i (hmem h₁) (hmem h₂)
   · intro i j h₁ h₂

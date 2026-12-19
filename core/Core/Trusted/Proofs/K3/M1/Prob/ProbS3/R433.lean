@@ -235,7 +235,7 @@ theorem r433_hwOkS_exists {M : CodeModel} (hE : M.elaborate = elaborateText)
   · obtain ⟨i, hi, hi20⟩ := hcon
     rw [hrows] at hi
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-    omega
+    rcases hi with rfl | rfl <;> exact absurd hi20 (by decide)
   · constructor
     · intro hc
       cases hc
