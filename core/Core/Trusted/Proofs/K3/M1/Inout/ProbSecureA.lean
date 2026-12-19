@@ -64,7 +64,7 @@ theorem reached_inv_inout {M : CodeModel} {txt : String} {base : Nat}
       have hlast : lastState (M.init txt) (hist0 ++ [A hist0]) = (A hist0).2 := by
         simp only [lastState, List.getLast?_append, List.getLast?_singleton, Option.some_or,
           Option.map_some, Option.getD_some]
-      simp only [randomDraw_inout_none F, Option.map_none]
+      simp only [Gabbro.Core.Goal.M1.ProbFresh.rndF_true, randomDraw_inout_none F, Option.map_none]
       rw [hlast]
       rcases hstep with hstep | ⟨-, hstate⟩
       · exact (cstep_inout_class F hf hc ih hstep).1
