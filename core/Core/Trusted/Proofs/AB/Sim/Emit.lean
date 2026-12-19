@@ -208,7 +208,7 @@ theorem not_keeps_premise {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx 
         have hmem := List.mem_of_find?_eq_some hf.symm
         have ha0τ : a0 < τ := by
           rwa [List.mem_reverse, List.mem_range] at hmem
-        have hpa : allocAt base pre[a0]? = true := List.find?_eq_some hf.symm
+        have hpa : allocAt base pre[a0]? = true := List.find?_some hf.symm
         unfold lastKeyAt at hlk
         rw [hf.symm] at hlk
         simp only [Option.bind_some] at hlk
@@ -314,6 +314,7 @@ theorem not_keeps_premise {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx 
           cases kindc <;> cases execc <;> cases exec <;>
             simp [cellKindOf, toCellKind, CellKind.withExec, kindOf] at hk2 ⊢
       rw [decide_eq_true hkindParts.1, decide_eq_true hkindParts.2]
+      rfl
     rw [hkeeps] at hkeep
     cases hkeep
 
@@ -356,8 +357,8 @@ theorem sim_emit {code : Code} {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Na
       (t := t.atJoin code.joinAt) k size label kind purpose layout exec base ((s.cells base).elim 0 fun cell => cell.gen + 1) (s.dom c) content
       hz E.dom (by rw [← hrel.reg]; exact hpos) (by rw [← hrel.reg]; exact halign) (by rw [← hrel.reg]; exact hbnd)
       (fun b n h => by rw [← hrel.reg]; exact hdur b n (E.durEq.trans h))
-      (fun b n hdur hb hn => not_keeps_premise E hkeep
-        ⟨c, s.dom c, label, _, purpose, d, layout, _, content, by rw [hτ]; rfl⟩ b n hdur hb (by rw [hrel.reg]; exact hn))
+      (fun b n hdur hb hn => not_keeps_premise E (by rw [← hrel.reg]; exact hkeep)
+        ⟨c, s.dom c, label, _, purpose, _, layout, _, content, by rw [hτ]; rfl⟩ b n hdur hb hn)
       (by rw [E.cells base]; cases hc : s.cells base <;> rfl)
     rw [← toCellKind_kindOf] at hE
     rw [hrel.reg, hrel.lab, hrel.ctlLab, E.shapeEq]
@@ -385,8 +386,8 @@ theorem sim_emit {code : Code} {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Na
       (t := t.atJoin code.joinAt) k st size label kind purpose layout exec base ((s.cells base).elim 0 fun cell => cell.gen + 1) (s.dom c) content
       hz E.dom (by rw [← hrel.reg]; exact hpos) (by rw [← hrel.reg]; exact halign) (by rw [← hrel.reg]; exact hbnd)
       (fun b n h => by rw [← hrel.reg]; exact hdur b n (E.durEq.trans h))
-      (fun b n hdur hb hn => not_keeps_premise E hkeep
-        ⟨c, s.dom c, label, _, purpose, d, layout, _, content, by rw [hτ]; rfl⟩ b n hdur hb (by rw [hrel.reg]; exact hn))
+      (fun b n hdur hb hn => not_keeps_premise E (by rw [← hrel.reg]; exact hkeep)
+        ⟨c, s.dom c, label, _, purpose, _, layout, _, content, by rw [hτ]; rfl⟩ b n hdur hb hn)
       (by rw [E.cells base]; cases hc : s.cells base <;> rfl)
     rw [← toCellKind_kindOf] at hE
     rw [hrel.reg, hrel.lab, hrel.ctlLab, E.shapeEq]
@@ -417,8 +418,8 @@ theorem sim_emit {code : Code} {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Na
       (t := t.atJoin code.joinAt) k st pages label purpose base ((s.cells base).elim 0 fun cell => cell.gen + 1) (s.dom c) content
       hz E.dom (by rw [← hrel.reg]; exact hpos) halign (by rw [← hrel.reg]; exact hbnd)
       (fun b n h => by rw [← hrel.reg]; exact hdur b n (E.durEq.trans h))
-      (fun b n hdur hb hn => not_keeps_premise E hkeep
-        ⟨c, s.dom c, label, _, purpose, d, _, _, _, content, by rw [hτ]; rfl⟩ b n hdur hb (by rw [hrel.reg]; exact hn))
+      (fun b n hdur hb hn => not_keeps_premise E (by rw [← hrel.reg]; exact hkeep)
+        ⟨c, s.dom c, label, _, purpose, _, _, _, _, content, by rw [hτ]; rfl⟩ b n hdur hb hn)
       (by rw [E.cells base]; cases hc : s.cells base <;> rfl)
     rw [hrel.reg, hrel.lab, hrel.ctlLab, E.shapeEq]
     exact hE
