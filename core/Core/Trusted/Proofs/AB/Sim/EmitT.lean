@@ -64,7 +64,7 @@ theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List
       E.dom (by rw [← hrel.reg]; exact hpos) (by rw [← hrel.reg]; exact halign) (by rw [← hrel.reg]; exact hbnd) (fun b n h => by rw [← hrel.reg]; exact hdur b n (E.durEq.trans h))
       (by rw [E.cells base]; cases hc : s.cells base <;> rfl)
     rw [← toCellKind_kindOf] at hE
-    rw [hrel.reg, hrel.lab, hrel.ctlLab, E.shapeEq]
+    rw [E.shapeEq]
     exact hE
   | allocFail k size label kind purpose layout exec =>
     refine ⟨{ t with cap := fun r => if r = k then noHandle else t.cap r, capLab := fun r => if r = k then joinLabel (joinLabel (l.lab size) l.ctlLab) s.shapeLab else t.capLab r, pc := t.pc + 1 }, readStep s pre _, ?_, rfl, fun w => Iff.rfl, fun du pre' => Iff.rfl,
@@ -90,7 +90,7 @@ theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List
       E.dom (by rw [← hrel.reg]; exact hpos) (by rw [← hrel.reg]; exact halign) (by rw [← hrel.reg]; exact hbnd) (fun b n h => by rw [← hrel.reg]; exact hdur b n (E.durEq.trans h))
       (by rw [E.cells base]; cases hc : s.cells base <;> rfl)
     rw [← toCellKind_kindOf] at hE
-    rw [hrel.reg, hrel.lab, hrel.ctlLab, E.shapeEq]
+    rw [E.shapeEq]
     exact hE
   | allocSFail k st size label kind purpose layout exec =>
     refine ⟨_, readStep s pre _, ?_, rfl, fun w => Iff.rfl, fun du pre' => Iff.rfl, ((hrel.withCapLab k noCap (joinLabel (joinLabel (l.lab size) l.ctlLab) s.shapeLab)).set st 0 (joinLabel (joinLabel (l.lab size) l.ctlLab) s.shapeLab)).lab'⟩
@@ -117,7 +117,7 @@ theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List
       E.dom (by rw [← hrel.reg]; exact hpos) halign (by rw [← hrel.reg]; exact hbnd)
       (fun b n h => by rw [← hrel.reg]; exact hdur b n (E.durEq.trans h))
       (by rw [E.cells base]; cases hc : s.cells base <;> rfl)
-    rw [hrel.reg, hrel.lab, hrel.ctlLab, E.shapeEq]
+    rw [E.shapeEq]
     exact hE
   | allocPFail k st pages label purpose =>
     refine ⟨_, readStep s pre _, ?_, rfl, fun w => Iff.rfl, fun du pre' => Iff.rfl,
