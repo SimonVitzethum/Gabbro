@@ -1373,12 +1373,13 @@ crash may fall back to satisfies the declared recovery invariant); over links, s
   by a crash of a member from t₀ on, a crash of the sender of an expected send from its sending on,
   or the loss (at any time) of an expected send -- expected by a member's waiting thread (S) or
   context (A, B) at its question/channel; on S an input takes from every link feeding its channel,
-  so a loss on such a link blocks the waiter in fact; on A the buffer holds values, not send
+  so the model counts a loss on any such link as the loss of an expected send; on A the buffer holds values, not send
   identities: the occurrence of an expected send is attributed by net count as in `BufferFair`
   (the first step at which the count of its entry falls to its threshold); copies (`dup`,
   `dropBuf`, `corrupt`) exist only where the receiver lacks `authenticLink`, so under the selected
-  rows the attribution is exact; the external-sender case, whose context has ended for ever, is
-  the second disjunct on A, B and S)
+  rows the attribution is exact; the external-sender case, whose context has ended for ever (the
+  context the wire names in that program has a thread and every thread in it has ended, from t₀ on,
+  as A's `ended x.dst`), is the second disjunct on A, B and S)
   and, where the receiving end selects the `authenticLink` row (row 20, which every text declaring a session
   selects), not-linked authenticity remain of the composition (both ends select it only for the
   session-walk clause); the IOMMU engine caches translations like real hardware, so unmapping needs an invalidation and a
