@@ -478,8 +478,11 @@ theorem keepsIn_last_iff_keeps {s : State} {pre : List Ev} {dur : Option (Nat ×
     | some bn =>
       obtain ⟨b, n⟩ := bn
       rw [hd] at hkin
-      simp only [keepsIn, Bool.and_eq_true, decide_eq_true_eq] at hkin
-      obtain ⟨h1, h2, h3⟩ := hkin
+      have hkin' : allocAt b (pre ++ [e])[pre.length]? &&
+          decide (allocExtent (pre ++ [e])[pre.length]? = some n) &&
+          keyFlowsInto (lastKeyAt (pre ++ [e]) b pre.length) (allocKey (pre ++ [e])[pre.length]?) = true := hkin
+      simp only [Bool.and_eq_true, decide_eq_true_eq] at hkin'
+      obtain ⟨h1, h2, h3⟩ := hkin'
       rw [hallocAt] at h1
       have hb : base = b := decide_eq_true_iff.mp h1
       rw [hallocExtent] at h2
@@ -538,7 +541,7 @@ theorem keepsIn_last_iff_keeps {s : State} {pre : List Ev} {dur : Option (Nat ×
       | some cell =>
         rw [hc] at hkeeps
         simp only [Cell.keepsFor, Bool.and_eq_true, decide_eq_true_eq] at hkeeps
-        exact ⟨cell, rfl, hkeeps.2.1, hkeeps.2.2.1, hkeeps.2.2.2.1, hkeeps.2.2.2.2,
+        exact ⟨cell, rfl, hkeeps.2.1.1, hkeeps.2.1.2, hkeeps.2.2.1, hkeeps.2.2.2,
           hkeeps.1.1, hkeeps.1.2⟩
     obtain ⟨cell, hcell, hfl, how2, hkind1, hexec, hb, hn⟩ := hcell
     have hdurE : dur = some (b, n) := by rw [← hdur]; exact hdb
@@ -546,7 +549,7 @@ theorem keepsIn_last_iff_keeps {s : State} {pre : List Ev} {dur : Option (Nat ×
     show allocAt b (pre ++ [e])[pre.length]? &&
         decide (allocExtent (pre ++ [e])[pre.length]? = some n) &&
         keyFlowsInto (lastKeyAt (pre ++ [e]) b pre.length) (allocKey (pre ++ [e])[pre.length]?) = true
-    rw [← hb, hallocAt, hallocExtent, hlast, hallocKey, hlk]
+    rw [← hb, hallocAt, hallocExtent, hlast, hallocKey]
     have hlk : lastKeyAt pre base pre.length = some (cell.label, cell.owner, toCellKind cell.kind cell.exec) := by
       have h := hvis.labels base
       rw [hcell] at h
