@@ -24,16 +24,18 @@ open Gabbro.Core.Axiomatic
 structure InoutFacts (M : CodeModel) (txt : String) (base : Nat) : Prop where
   codeEq : M.code txt = elaborateText txt
   entryEq : ∀ c, (M.code txt).entry c = base
-  instrAsk : (M.code txt).instr base = some (.ask 0)
-  instrTake : (M.code txt).instr (base + 1) = some (.take 1 0)
-  instrMsg : (M.code txt).instr (base + 2) = some (.msgPayload 2 1)
-  instrSend : (M.code txt).instr (base + 3) = some (.send 0 2 0 0 false none)
-  instrJump : (M.code txt).instr (base + 4) = some (.jump (base + 1))
+  instrConst : (M.code txt).instr base = some (.const 0 0)
+  instrAsk : (M.code txt).instr (base + 1) = some (.ask 0)
+  instrTake : (M.code txt).instr (base + 2) = some (.take 1 0)
+  instrMsg : (M.code txt).instr (base + 3) = some (.msgPayload 2 1)
+  instrSend : (M.code txt).instr (base + 4) = some (.send 0 2 0 0 false none)
+  instrJump : (M.code txt).instr (base + 5) = some (.jump (base + 2))
   instrCases : ∀ pc i, (M.code txt).instr pc = some i →
-    (pc = base ∧ i = .ask 0) ∨ (pc = base + 1 ∧ i = .take 1 0) ∨
-    (pc = base + 2 ∧ i = .msgPayload 2 1) ∨
-    (pc = base + 3 ∧ i = .send 0 2 0 0 false none) ∨ (pc = base + 4 ∧ i = .jump (base + 1))
-  instrNoneAbove : ∀ pc, base + 5 ≤ pc → (M.code txt).instr pc = none
+    (pc = base ∧ i = .const 0 0) ∨ (pc = base + 1 ∧ i = .ask 0) ∨
+    (pc = base + 2 ∧ i = .take 1 0) ∨
+    (pc = base + 3 ∧ i = .msgPayload 2 1) ∨
+    (pc = base + 4 ∧ i = .send 0 2 0 0 false none) ∨ (pc = base + 5 ∧ i = .jump (base + 2))
+  instrNoneAbove : ∀ pc, base + 6 ≤ pc → (M.code txt).instr pc = none
   instrNoneBelow : ∀ pc, pc < base → (M.code txt).instr pc = none
   outsideF : ∀ c, (M.decl txt).outside c = false
   qlabelF : ∀ q, (M.decl txt).qlabel q = 0
@@ -122,27 +124,28 @@ theorem filterMap_session {α : Type} {ds : List DeclLine}
     · simp only [List.filterMap_cons, hrow, Option.toList_none, List.nil_append]
       exact ih (fun d hd => h d (List.mem_cons_of_mem _ hd))
 
-/-- No instruction of an ask-once text stands at or above `ds.length + 5`, and every
-    instruction there is one of the five body forms (the `instrCases` field). -/
+/-- No instruction of an ask-once text stands at or above `ds.length + 6`, and every
+    instruction there is one of the six body forms (the `instrCases` field). -/
 theorem inout_elaborate_instr_cases {ds : List DeclLine}
     (hds : ∀ d ∈ ds, DeclPrintable d) {pc : Nat} {i : Instr}
     (hi : (elaborateText (printTextOf ds (inoutBody ds.length))).instr pc = some i) :
-    (pc = ds.length ∧ i = .ask 0) ∨ (pc = ds.length + 1 ∧ i = .take 1 0) ∨
-    (pc = ds.length + 2 ∧ i = .msgPayload 2 1) ∨
-    (pc = ds.length + 3 ∧ i = .send 0 2 0 0 false none) ∨
-    (pc = ds.length + 4 ∧ i = .jump (ds.length + 1)) := by
+    (pc = ds.length ∧ i = .const 0 0) ∨ (pc = ds.length + 1 ∧ i = .ask 0) ∨
+    (pc = ds.length + 2 ∧ i = .take 1 0) ∨
+    (pc = ds.length + 3 ∧ i = .msgPayload 2 1) ∨
+    (pc = ds.length + 4 ∧ i = .send 0 2 0 0 false none) ∨
+    (pc = ds.length + 5 ∧ i = .jump (ds.length + 2)) := by
   have hok : ∀ s ∈ inoutBody ds.length, StmtTextOk s := inoutBody_textOk ds.length
   have hne : ds.length + (inoutBody ds.length).length ≠ 0 := by
     simp only [inoutBody, List.length_cons, List.length_nil]; omega
-  have hlen : (inoutBody ds.length).length = 5 := rfl
+  have hlen : (inoutBody ds.length).length = 6 := rfl
   by_cases hbelow : pc < ds.length
   · rw [elaborateText_printTextOf_instr_header hok hne hbelow] at hi
     cases hi
-  by_cases habove : ds.length + 5 ≤ pc
+  by_cases habove : ds.length + 6 ≤ pc
   · have hnone : (elaborateText (printTextOf ds (inoutBody ds.length))).instr pc = none := by
       have hplaced := placed_printTextOf (ds := ds) (ss := inoutBody ds.length) hok hne
       have hplen : (placed (printTextOf ds (inoutBody ds.length))).length =
-          ds.length + 5 := by
+          ds.length + 6 := by
         rw [hplaced]
         simp only [List.length_map, List.length_range, hlen]
       simp only [elaborateText]
@@ -151,39 +154,43 @@ theorem inout_elaborate_instr_cases {ds : List DeclLine}
     rw [hnone] at hi
     cases hi
   · have hpcases : pc = ds.length ∨ pc = ds.length + 1 ∨ pc = ds.length + 2 ∨
-        pc = ds.length + 3 ∨ pc = ds.length + 4 := by omega
-    rcases hpcases with rfl | rfl | rfl | rfl | rfl
+        pc = ds.length + 3 ∨ pc = ds.length + 4 ∨ pc = ds.length + 5 := by omega
+    rcases hpcases with rfl | rfl | rfl | rfl | rfl | rfl
     · have h := elaborateText_printTextOf_instr (ds := ds) (ss := inoutBody ds.length)
-        (i := 0) (s := .ask (.num 0)) hok hne rfl
+        (i := 0) (s := .const (.num 0) 0) hok hne rfl
       simp only [elaborateStmt, elaborateOperand, Nat.add_zero] at h
       exact Or.inl ⟨rfl, Option.some.inj (hi.symm.trans h)⟩
     · have h := elaborateText_printTextOf_instr (ds := ds) (ss := inoutBody ds.length)
-        (i := 1) (s := .take (.num 1) (.num 0)) hok hne rfl
+        (i := 1) (s := .ask (.num 0)) hok hne rfl
       simp only [elaborateStmt, elaborateOperand] at h
       exact Or.inr (Or.inl ⟨rfl, Option.some.inj (hi.symm.trans h)⟩)
     · have h := elaborateText_printTextOf_instr (ds := ds) (ss := inoutBody ds.length)
-        (i := 2) (s := .msgPayload (.num 2) (.num 1)) hok hne rfl
+        (i := 2) (s := .take (.num 1) (.num 0)) hok hne rfl
       simp only [elaborateStmt, elaborateOperand] at h
       exact Or.inr (Or.inr (Or.inl ⟨rfl, Option.some.inj (hi.symm.trans h)⟩))
     · have h := elaborateText_printTextOf_instr (ds := ds) (ss := inoutBody ds.length)
-        (i := 3) (s := .send (.num 0) (.num 2) 0 0 false none) hok hne rfl
+        (i := 3) (s := .msgPayload (.num 2) (.num 1)) hok hne rfl
       simp only [elaborateStmt, elaborateOperand] at h
       exact Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, Option.some.inj (hi.symm.trans h)⟩)))
     · have h := elaborateText_printTextOf_instr (ds := ds) (ss := inoutBody ds.length)
-        (i := 4) (s := .jump (ds.length + 1)) hok hne rfl
+        (i := 4) (s := .send (.num 0) (.num 2) 0 0 false none) hok hne rfl
       simp only [elaborateStmt, elaborateOperand] at h
-      exact Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, Option.some.inj (hi.symm.trans h)⟩)))
+      exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, Option.some.inj (hi.symm.trans h)⟩))))
+    · have h := elaborateText_printTextOf_instr (ds := ds) (ss := inoutBody ds.length)
+        (i := 5) (s := .jump (ds.length + 2)) hok hne rfl
+      simp only [elaborateStmt, elaborateOperand] at h
+      exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, Option.some.inj (hi.symm.trans h)⟩))))
 
 /-- No instruction of an ask-once text stands at or above `ds.length + 5`. -/
 theorem inout_elaborate_instr_none_above {ds : List DeclLine}
-    (hds : ∀ d ∈ ds, DeclPrintable d) {pc : Nat} (hpc : ds.length + 5 ≤ pc) :
+    (hds : ∀ d ∈ ds, DeclPrintable d) {pc : Nat} (hpc : ds.length + 6 ≤ pc) :
     (elaborateText (printTextOf ds (inoutBody ds.length))).instr pc = none := by
   have hok : ∀ s ∈ inoutBody ds.length, StmtTextOk s := inoutBody_textOk ds.length
   have hne : ds.length + (inoutBody ds.length).length ≠ 0 := by
     simp only [inoutBody, List.length_cons, List.length_nil]; omega
   have hplaced := placed_printTextOf (ds := ds) (ss := inoutBody ds.length) hok hne
   have hplen : (placed (printTextOf ds (inoutBody ds.length))).length =
-      ds.length + 5 := by
+      ds.length + 6 := by
     rw [hplaced]
     simp only [List.length_map, List.length_range, inoutBody, List.length_cons,
       List.length_nil]
@@ -303,26 +310,30 @@ theorem inoutFacts_print {M : CodeModel} (hE : M.elaborate = elaborateText)
     exact h2
   refine ⟨hcode, fun c => by rw [hcode]; exact hentry c, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_⟩
+    ?_, ?_, ?_⟩
   · rw [hcode]
     have h := elaborateText_printTextOf_instr (ds := ds) (ss := inoutBody ds.length)
-      (i := 0) (s := .ask (.num 0)) hok hne rfl
+      (i := 0) (s := .const (.num 0) 0) hok hne rfl
     simpa only [elaborateStmt, elaborateOperand, Nat.add_zero] using h
   · rw [hcode]
     have h := elaborateText_printTextOf_instr (ds := ds) (ss := inoutBody ds.length)
-      (i := 1) (s := .take (.num 1) (.num 0)) hok hne rfl
+      (i := 1) (s := .ask (.num 0)) hok hne rfl
     simpa only [elaborateStmt, elaborateOperand] using h
   · rw [hcode]
     have h := elaborateText_printTextOf_instr (ds := ds) (ss := inoutBody ds.length)
-      (i := 2) (s := .msgPayload (.num 2) (.num 1)) hok hne rfl
+      (i := 2) (s := .take (.num 1) (.num 0)) hok hne rfl
     simpa only [elaborateStmt, elaborateOperand] using h
   · rw [hcode]
     have h := elaborateText_printTextOf_instr (ds := ds) (ss := inoutBody ds.length)
-      (i := 3) (s := .send (.num 0) (.num 2) 0 0 false none) hok hne rfl
+      (i := 3) (s := .msgPayload (.num 2) (.num 1)) hok hne rfl
+    simpa only [elaborateStmt, elaborateOperand] using h
+  · rw [hcode]
+    have h := elaborateText_printTextOf_instr (ds := ds) (ss := inoutBody ds.length)
+      (i := 4) (s := .send (.num 0) (.num 2) 0 0 false none) hok hne rfl
     simpa only [elaborateStmt, elaborateOperand, Option.map_none] using h
   · rw [hcode]
     have h := elaborateText_printTextOf_instr (ds := ds) (ss := inoutBody ds.length)
-      (i := 4) (s := .jump (ds.length + 1)) hok hne rfl
+      (i := 5) (s := .jump (ds.length + 2)) hok hne rfl
     simpa only [elaborateStmt, elaborateOperand] using h
   · intro pc i hi
     rw [hcode] at hi
