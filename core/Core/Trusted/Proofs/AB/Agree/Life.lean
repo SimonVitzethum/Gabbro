@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.AB.Agree.StepHb
+public import Core.Trusted.Proofs.AB.Agree.StepHb2
 public import Core.Trusted.Proofs.AB.Run.Spec
 public import Core.Trusted.Proofs.AB.Run.Theorem
 
@@ -36,6 +37,7 @@ theorem notEnded_of_use {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
     | access c v ev a d => exact outside_not_ended hR ho.1 k (Nat.le_of_lt hk)
     | grant c d cap' a => exact outside_not_ended hR ho.1 k (Nat.le_of_lt hk)
     | share c d cap' => exact outside_not_ended hR ho.1 k (Nat.le_of_lt hk)
+    | devWrite c v ev => exact outside_not_ended hR ho.1 k (Nat.le_of_lt hk)
     | _ => first | exact (ho : False).elim | (simp only [Step.capUsed, reduceCtorEq] at hu; done)
   · cases r <;> first | (simp only [Step.capUsed, reduceCtorEq] at hu; done) | cases hT
 
@@ -59,6 +61,7 @@ theorem usable_of_use {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
   | revoke c v => cases hu; exact hs
   | grant c d cap' a => cases hu; exact hc
   | share c d cap' => cases hu; exact hc
+  | devWrite c v ev => cases hu; exact hs.2.1
   | _ => cases hu
 
 /-- B finds the handle a step of A uses held by the step's context. -/

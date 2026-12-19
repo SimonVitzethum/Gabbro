@@ -12,10 +12,12 @@ public import Core.Trusted.Platform.S.TraceOut
   answers every other call from its arguments and the memory the call reads, nothing else; stores only into the
   memory the call names; starts a thread exactly for the start call, at the address and with the stack the
   program passes, whether a start succeeds being a function of the call and its arguments in this model;
-  ends the calling thread exactly for the exit call; signals the thread a stop call names, which
-  stands still at its next instruction boundary and drains its buffer only afterwards, and has no step
+  ends the calling thread exactly for the exit call; signals the thread a stop call names (once per
+  thread in a start; a repeated stop of an already signalled thread signals nothing new), which
+  stands still at its next instruction boundary, its already buffered stores draining on meanwhile
+  (the stop itself drains nothing), and has no step
   for a stop that names the calling thread itself; the answer to a call may depend on the whole host
-  history of the start (earlier calls and their answers), on the call's arguments, the memory it reads
+  history of the run (earlier calls, their callers and their answers), on the call's arguments, the memory it reads
   and the mapped ranges, and on nothing else; opens and
   closes windows exactly for the window calls; maps at the address the program passes for the fixed mapping;
   and maps fresh memory: the machine zeroes a fresh range itself (`SStep.call` with `Os.maps`, which `OsOk`
@@ -43,6 +45,22 @@ structure OsContract where
 /-- The memory `v` and `v'` agree wherever the call `n` with `args` reads under the contract `c`. -/
 def SameReads (c : OsContract) (n : Nat) (args : List Nat) (v v' : Bytes) : Prop :=
   ∀ a b len, c.io.reads n args = some (b, len) → b ≤ a → a < b + len → v a = v' a
+
+/-- A host-history entry with an output call's payload argument, result and stores blanked: what a blind
+    host may not learn from the entry. Every other entry stands unchanged. -/
+def blindBlankEntry (io : SysIO) (e : Nat × Nat × List Nat × Nat × List Pending) :
+    Nat × Nat × List Nat × Nat × List Pending :=
+  let (k, n, args, r, ps) := e
+  if (io.output n args).isSome = true then
+    (k, n, args.mapIdx fun j a => if io.payloadArg n = some j then 0 else a, 0, [])
+  else e
+
+/-- Two host histories are blindly alike under `c`: they agree entry by entry once the payload argument,
+    the result and the stores of every output entry are blanked (`blindBlankEntry`). A blind host's
+    answer may not distinguish blindly alike histories, so a payload can reach no later answer through
+    the history either (not only at the call that carries it). -/
+def HistBlindEq (c : OsContract) (h h' : HostHist) : Prop :=
+  h.map (blindBlankEntry c.io) = h'.map (blindBlankEntry c.io)
 
 /-- The operating system `os` keeps the contract `c`. -/
 structure OsOk (c : OsContract) (os : Os) : Prop where
@@ -73,8 +91,9 @@ structure OsOk (c : OsContract) (os : Os) : Prop where
   exits : ∀ n, os.exits n = true ↔ n = c.exitCall
   /-- Exactly the stop calls signal a thread, the one their first argument names (a stop that names the
       calling thread has no step: the thread waits for ever, as on A): the call returns at once and the
-      signalled thread stands still at its next instruction boundary (`SStep.stopNow`), its buffer
-      draining only afterwards, as with a signal to another thread (`tgkill`). -/
+      signalled thread stands still at its next instruction boundary (`SStep.stopNow`), its already
+      buffered stores draining on meanwhile (also before the standstill), as with a signal to another
+      thread (`tgkill`). -/
   stops : ∀ n args k, os.stops n args = some k ↔ c.io.stops n = true ∧ k = args.getD 0 0
   /-- The start call may return any word: the machine returns the index of the thread it starts. -/
   spawnAnswers : ∀ hist n args view mapped r, (os.spawn n args).isSome → r < 2 ^ 64 →
@@ -90,12 +109,20 @@ structure OsOk (c : OsContract) (os : Os) : Prop where
     r = args.getD 0 0 → c.io.maps n args r ≠ none
   /-- The operating system backs exactly the addresses the contract names with persistent memory. -/
   persists : ∀ x, os.persistent x = c.persistent x
-  /-- Where the output path is blind, the host answers an output alike whatever its payload in the
-      arguments, at the same view; a payload the host reads from memory is part of the view and may
-      still shape the answer. -/
-  blindAnswers : ∀ hist n args args' view mapped r ps, c.io.blind = true → (c.io.output n args).isSome = true →
-    args.length = args'.length → (∀ j, c.io.payloadArg n ≠ some j → args[j]? = args'[j]?) →
-    os.answer hist n args view mapped r ps → os.answer hist n args' view mapped r ps
+  /-- Where the output path is blind, the host answers every non-input call alike on blindly alike
+      histories (`HistBlindEq`: histories differing only in output payloads and their results and
+      stores), at the same view and mapped ranges, and — for an output call — whatever its payload
+      in the arguments (the arguments agree at every position but the payload argument; for every
+      other call they agree everywhere), so no earlier payload reaches any later answer through
+      the history, not even washed through the answer of a non-output call, and no output payload
+      shapes its own answer; a payload the host reads from memory is part of the view and may
+      still shape the answer. Input calls are exempt: their answer is the outside's to choose
+      (under row 17, `freshRandom` binds them instead). -/
+  blindAnswers : ∀ hist hist' n args args' view mapped r ps, HistBlindEq c hist hist' → c.io.blind = true →
+    (c.io.input n args).isSome = false →
+    args.length = args'.length →
+    (∀ j, ¬((c.io.output n args).isSome = true ∧ c.io.payloadArg n = some j) → args[j]? = args'[j]?) →
+    os.answer hist n args view mapped r ps → os.answer hist' n args' view mapped r ps
   /-- A call that closes a window returns zero and closes it before it returns: a host whose unmapping may
       fail, or completes later, keeps no contract with a revoke call. -/
   revokeAnswer : ∀ hist n args view mapped r ps, (c.io.revokes n args).isSome = true →
@@ -127,6 +154,9 @@ structure OsOk (c : OsContract) (os : Os) : Prop where
       and `0 < Os.fairBound`): the named assumption that real runs are fair (`Fair`, `BoundedFair`),
       as on A and B (`Hw.fair`, `Hw.fairBound`). -/
   fairSched : c.fairSched = true → os.fairSched = true ∧ 0 < os.fairBound
+  /-- A blind contract names a payload argument for every output call (otherwise `blindBlankEntry`
+      could not blank the payload out of a history entry and `blindAnswers` would not bind). -/
+  blindPayload : c.io.blind = true → ∀ n args, (c.io.output n args).isSome → (c.io.payloadArg n).isSome
 
 /-- The generic contract: call `0` asks the question `rdi` and returns the answer in `rax`; call `1` sends `rdx` on
 channel `rdi` as an answer to
@@ -135,8 +165,8 @@ channel `rdi` as an answer to
     stack `rsi`; call `4` ends the calling thread; call `5` maps `rsi` bytes at the address `rdi`; call `6` opens to
     party `rdi` a window onto `rdx`
     bytes at `rsi`, writable when `r10` is not zero, and call `7` closes the window of party `rdi` at `rsi`; call `8`
-    signals the thread `rdi`, which stands still at its next instruction boundary and drains its buffer
-    only afterwards (a stop of the calling thread has no step; S blocks per thread, A per context, so a program whose
+    signals the thread `rdi`, which stands still at its next instruction boundary, its already buffered
+    stores draining on meanwhile (a stop of the calling thread has no step; S blocks per thread, A per context, so a program whose
     threads share a context and
     stop each other does not run on S as on A, `SRealises`). Every call keeps every register but `rax`, `rcx` and `r11`,
     and the flags (as Linux keeps

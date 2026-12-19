@@ -54,13 +54,13 @@ theorem lockish_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} (h : lockishOk evs
   · show (Execution.ofList evs dom).WellFormed
     exact hwf
   · show Spatial (Execution.ofList evs dom)
-    refine ⟨fun i hh e a du hi => ?_, fun i c a b d fa fb hi => ?_⟩ <;>
+    refine ⟨⟨fun i hh e a du hi => ?_, fun i hh e hi => ?_⟩, fun i c a b d fa fb hi => ?_⟩ <;>
     · have := hs hi
       cases this
   · show Temporal (Execution.ofList evs dom)
     refine ⟨fun i ev c hh hi hu => ?_, fun i c key dest hi => ?_,
       fun i c key nl v purpose algo dur nf hi => ?_, fun f g base gen hf _ => ?_, fun a b base s1 s2 gen o1 o2 l1 l2 k1 k2 p1 p2
-      ha _ => ?_⟩
+      ha _ => ?_, fun i l w hh e hi _ => ?_⟩
     · have := hs hi
       cases ev <;> first | (cases this; done) | cases hu
     · have := hs hi
@@ -71,6 +71,8 @@ theorem lockish_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} (h : lockishOk evs
         (have := hs hf; cases this)
     · obtain ⟨_, _, _, _, ha⟩ := ha
       have := hs ha
+      cases this
+    · have := hs hi
       cases this
   · show Disjoint (Execution.ofList evs dom)
     refine ⟨?_, ?_⟩
@@ -83,9 +85,16 @@ theorem lockish_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} (h : lockishOk evs
       have := hs ha
       cases this
   · show RaceFree (Execution.ofList evs dom)
-    intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi
-    have := hs hi
-    cases this
+    refine ⟨?_, ?_, ?_⟩
+    · intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi
+      have := hs hi
+      cases this
+    · intro i j h e a d l w hh ee _ hdrain _ _ _
+      have := hs hdrain
+      cases this
+    · intro i j l w hh ee h e a d hdrain _ _ _
+      have := hs hdrain
+      cases this
   · show Current (Execution.ofList evs dom)
     refine ⟨fun i hh e a du hi => ?_, fun i c m ch r a hi => ?_, fun i c d hh a shp hi => ?_⟩ <;>
       (have := hs hi; cases this)
@@ -163,7 +172,8 @@ theorem lockish_sw_lt (h : lockishOk evs = true) (hsp : noSpawn evs = true) :
   intro i j hs
   rcases hs with ⟨_, _, _, _, _, _, _, _, hi, _⟩ | ⟨hlt, _⟩ | ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, hi, _⟩ | ⟨hlt, _⟩ |
     ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩
+    ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩ |
+    ⟨_, _, _, hp, -⟩
   · have := lockish_of (dom := dom) h hi
     cases this
   · exact hlt
@@ -179,6 +189,9 @@ theorem lockish_sw_lt (h : lockishOk evs = true) (hsp : noSpawn evs = true) :
   · have := lockish_of (dom := dom) h hi
     cases this
   · have := lockish_of (dom := dom) h hi
+    cases this
+
+  · have := lockish_of (dom := dom) h hp.1
     cases this
 
 /-- Without a switch or a spawn, every context is in domain `0` at every event. -/

@@ -237,7 +237,7 @@ theorem upath10_ne {img : S.SImage} {os : S.Os} {hw : S.SHw}
     | flushDone _ =>
         simp only [S.SEv.thread] at h2
         cases h2
-    | outsideOffer _ _ _ _ =>
+    | outsideOffer _ _ _ _ _ =>
         simp only [S.SEv.thread] at h2
         cases h2
     | stopNow hk _ _ _ =>

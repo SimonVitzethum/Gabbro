@@ -238,7 +238,7 @@ theorem step_movRI {img : S.SImage} {os : S.Os} {hw : S.SHw} {s : S.SState} {k :
     (hblocked : t.blocked = false) (hcode : img.code t.rip = some (.movRI d v))
     (henc : v < 2 ^ 64)
     (hbuf : ∀ n, hw.bufLimit = some n → ((t.set d v).next).buf.length ≤ n + 1)
-    (hstopn : k ∉ s.stopping) :
+    (hstopn : k ∉ s.stopping.map Prod.fst) :
     S.SStep img.code os hw s (.exec k t.rip) (execSucc s k (t.set d v).next s.mem) := by
   refine S.SStep.exec hk hdone hblocked hcode ?_ (S.Exec.movRI d v) hbuf ?_ ?_ hstopn
   · simp only [S.SInstr.encodable, decide_eq_true_eq]
@@ -252,7 +252,7 @@ theorem step_movRR {img : S.SImage} {os : S.Os} {hw : S.SHw} {s : S.SState} {k :
     {t : S.Thread} {d src : S.GReg} (hk : s.threads k = some t) (hdone : t.done = false)
     (hblocked : t.blocked = false) (hcode : img.code t.rip = some (.movRR d src))
     (hbuf : ∀ n, hw.bufLimit = some n → ((t.set d (t.reg src)).next).buf.length ≤ n + 1)
-    (hstopn : k ∉ s.stopping) :
+    (hstopn : k ∉ s.stopping.map Prod.fst) :
     S.SStep img.code os hw s (.exec k t.rip) (execSucc s k (t.set d (t.reg src)).next s.mem) := by
   refine S.SStep.exec hk hdone hblocked hcode rfl (S.Exec.movRR d src) hbuf ?_ ?_ hstopn
   · intro h
@@ -266,7 +266,7 @@ theorem step_load {img : S.SImage} {os : S.Os} {hw : S.SHw} {s : S.SState} {k : 
     (henc : o.encodable = true)
     (hbuf : ∀ n, hw.bufLimit = some n →
       ((t.set d (S.read64 (t.view s.mem) (t.addr o))).next).buf.length ≤ n + 1)
-    (hstopn : k ∉ s.stopping) :
+    (hstopn : k ∉ s.stopping.map Prod.fst) :
     S.SStep img.code os hw s (.exec k t.rip)
       (execSucc s k (t.set d (S.read64 (t.view s.mem) (t.addr o))).next s.mem) := by
   refine S.SStep.exec hk hdone hblocked hcode henc (S.Exec.load d o) hbuf ?_ ?_ hstopn
@@ -282,7 +282,7 @@ theorem step_store {img : S.SImage} {os : S.Os} {hw : S.SHw} {s : S.SState} {k :
     (hbuf : ∀ n, hw.bufLimit = some n →
       ({ t.next with buf := t.buf ++ [⟨t.addr o, S.bytesOf (t.reg r)⟩] } : S.Thread).buf.length ≤
         n + 1)
-    (hstopn : k ∉ s.stopping) :
+    (hstopn : k ∉ s.stopping.map Prod.fst) :
     S.SStep img.code os hw s (.exec k t.rip)
       (execSucc s k { t.next with buf := t.buf ++ [⟨t.addr o, S.bytesOf (t.reg r)⟩] } s.mem) := by
   refine S.SStep.exec hk hdone hblocked hcode henc (S.Exec.store o r) hbuf ?_ ?_ hstopn
@@ -295,7 +295,7 @@ theorem step_jmp {img : S.SImage} {os : S.Os} {hw : S.SHw} {s : S.SState} {k : N
     {t : S.Thread} {target : Nat} (hk : s.threads k = some t) (hdone : t.done = false)
     (hblocked : t.blocked = false) (hcode : img.code t.rip = some (.jmp target))
     (hbuf : ∀ n, hw.bufLimit = some n → ({ t with rip := target } : S.Thread).buf.length ≤ n + 1)
-    (hstopn : k ∉ s.stopping) :
+    (hstopn : k ∉ s.stopping.map Prod.fst) :
     S.SStep img.code os hw s (.exec k t.rip) (execSucc s k { t with rip := target } s.mem) := by
   refine S.SStep.exec hk hdone hblocked hcode rfl (S.Exec.jmp target) hbuf ?_ ?_ hstopn
   · intro h
@@ -308,7 +308,7 @@ theorem step_cmp {img : S.SImage} {os : S.Os} {hw : S.SHw} {s : S.SState} {k : N
     (hblocked : t.blocked = false) (hcode : img.code t.rip = some (.cmp a b))
     (hbuf : ∀ n, hw.bufLimit = some n → ({ t.next with flags := S.cmpFlags (t.reg a) (t.reg b) } :
       S.Thread).buf.length ≤ n + 1)
-    (hstopn : k ∉ s.stopping) :
+    (hstopn : k ∉ s.stopping.map Prod.fst) :
     S.SStep img.code os hw s (.exec k t.rip)
       (execSucc s k { t.next with flags := S.cmpFlags (t.reg a) (t.reg b) } s.mem) := by
   refine S.SStep.exec hk hdone hblocked hcode rfl (S.Exec.cmp a b) hbuf ?_ ?_ hstopn
@@ -330,7 +330,7 @@ theorem step_call {img : S.SImage} {os : S.Os} {hw : S.SHw} {s : S.SState} {k : 
       t.blocked = true ∧ (k, t.reg .rax) ∈ s.offer)
     (hr : r < 2 ^ 64) (hbytes : ∀ p ∈ ps, ∀ b ∈ p.bytes, b < 256)
     (hans : os.answer s.hist (t.reg .rax) t.args (t.view s.mem) s.mapped r ps)
-    (hstopn : k ∉ s.stopping) :
+    (hstopn : k ∉ s.stopping.map Prod.fst) :
     S.SStep img.code os hw s (.call k (t.reg .rax) t.args r ps)
       (S.callState os hw s k t r ps) :=
   S.SStep.call hk hdone hcode hstop hspawn hbuf hblocks hr hbytes hans hstopn

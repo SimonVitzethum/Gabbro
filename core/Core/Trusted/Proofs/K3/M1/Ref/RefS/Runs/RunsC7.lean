@@ -197,7 +197,7 @@ theorem ref232_6 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       omega
     subst hl
     rcases hloses with ⟨-, to2, w2, hop1⟩ | hends | ⟨-, -, -, hop3, -, -⟩ | hoprev |
-      hendsThread | ⟨d, -, hop6⟩
+      hendsThread | hstops | ⟨d, -, hop6⟩
     · rw [hop1none] at hop1
       cases hop1
     · rcases hends with ⟨r, hr⟩ | hr <;> rw [hop1none] at hr <;> cases hr
@@ -213,6 +213,9 @@ theorem ref232_6 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
         cases hi
       · rw [htr1] at hi
         cases hi
+    · obtain ⟨s, k2, n, args, r, ps, t2', hi, -, -, -, -, -⟩ := hstops
+      rw [htr1] at hi
+      cases hi
     · rw [hop1none] at hop6
       cases hop6
   have hHolds : S.HoldsAt [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1),
