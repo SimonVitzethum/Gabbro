@@ -21,7 +21,7 @@ theorem upd_congr {α β : Type} [DecidableEq α] {f f' : α → β} {a a' : α}
 /-- A reference state is core-equivalent to itself. -/
 theorem state_coreEquiv_refl (s : State) : coreEquivState s s := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
-    first | rfl | exact List.Perm.refl _
+    first | rfl | exact List.Perm.refl _ | exact ⟨rfl, List.Perm.refl _⟩
 
 /-- Core equivalence of reference states is symmetric. -/
 theorem state_coreEquiv_symm {a b : State} (h : coreEquivState a b) : coreEquivState b a := by
@@ -34,7 +34,7 @@ theorem state_coreEquiv_symm {a b : State} (h : coreEquivState a b) : coreEquivS
     hnextTicket.symm, hserving.symm, hticket.symm, hdurRegion.symm, hcreator.symm, hspawner.symm,
     hreceived.symm, hprompted.symm, hasked.symm, haskedBy.symm, hmarked.symm,
     hevents.symm, hnonces.symm, hkeysUsed.symm, hkeysOnce.symm, hwritten.symm, hdirty.symm,
-    hsecret.symm, hbypass.symm, hsince.symm, hrevoked.symm, hshared.symm, hforced.symm, hshapeLab.symm, hdevPending.symm, hdevCache.1.symm, hdevCache.2.symm⟩
+    hsecret.symm, hbypass.symm, hsince.symm, hrevoked.symm, hshared.symm, hforced.symm, hshapeLab.symm, hdevPending.symm, hdevCache.symm, hcapCtxs.symm⟩
 
 /-- Core equivalence of reference states is transitive. -/
 theorem state_coreEquiv_trans {a b c : State} (h₁ : coreEquivState a b) (h₂ : coreEquivState b c) :
@@ -61,7 +61,7 @@ theorem state_coreEquiv_trans {a b c : State} (h₁ : coreEquivState a b) (h₂ 
     h1written.trans h2written, h1dirty.trans h2dirty, h1secret.trans h2secret,
     h1bypass.trans h2bypass, h1since.trans h2since, h1revoked.trans h2revoked,
     h1shared.trans h2shared, h1forced.trans h2forced, h1shapeLab.trans h2shapeLab,
-    h1devPending.trans h2devPending, h1devCache.1.trans h2devCache.1, h1devCache.2.trans h2devCache.2⟩
+    h1devPending.trans h2devPending, h1devCache.trans h2devCache, h1capCtxs.trans h2capCtxs⟩
 
 /-- A code state is core-equivalent to itself. -/
 theorem csys_coreEquiv_refl (s : CSys) : coreEquivCSys s s :=
