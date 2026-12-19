@@ -163,9 +163,8 @@ theorem reading_scOrder {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
     have hpre := prefix_get (dR := dR) (dom' := dom) hjl
     rcases hwr with ⟨h', e', a', d', hv', hw', hl'⟩ | ⟨l', w, hh, ee, hv', hl'eq, hew, hww, hlw, hltw⟩
     · have hvpre : (readRun (State.empty dom dR) [] (run.take j))[v]? = some (.access h' e' a' d') := by rw [← hpre v hvl]; exact hv'
-      have hU : updatesIn (readRun (State.empty dom dR) [] (run.take j)) e.loc
-          (readRun (State.empty dom dR) [] (run.take j))[v]? = true := by
-        rw [hvpre]
+      have hU : updatesIn (readRun (State.empty dom dR) [] (run.take j)) e.loc v = true := by
+        simp only [updatesIn, hvpre]
         show (e'.kind.writes && decide (e'.loc = e.loc)) = true
         rw [hw', decide_eq_true hl']
         rfl
@@ -242,7 +241,10 @@ theorem reading_runtime {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
     (horig : AllSteps (State.empty dom dR) run (Origin decl hw))
     (hg : RunGuarantees decl (State.empty dom dR) run hw) :
     Runtime (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR) :=
-  ⟨reading_disjoint dom hg.memorySafe, reading_freshGen _ run dom,
+  ⟨reading_disjoint dom hg.memorySafe,
+    fun a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ q₁ q₂ hne ha hb =>
+      reading_freshGen _ run dom a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ q₁ q₂
+        (fun _ => 0) (fun _ => 0) hne (Or.inl ha) (Or.inl hb),
     reading_readsFrom horig hg.memorySafe (reading_hb_forward horig hg),
     reading_coherent hg.memorySafe (reading_hb_forward horig hg) (reading_freshGen _ run dom),
     reading_lockExclusive hg.lockDiscipline dom,

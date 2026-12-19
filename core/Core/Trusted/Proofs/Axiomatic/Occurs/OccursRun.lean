@@ -152,8 +152,8 @@ theorem allocCases : ∀ i c b s g o l k p d ly shp,
   · exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl, rfl, rfl⟩))))))))⟩
   · exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (⟨rfl, rfl, rfl, rfl⟩)))))))))⟩
 
-theorem allocFreshCases : ∀ i c b s g o l k p d ly shp content,
-    occursEvs[i]? = some (.allocFresh c b s g o l k p d ly shp content) → False := by
+theorem allocFreshCases : ∀ i c b s g o l k p d ly shp (content : Nat → Nat),
+    occursEvs[i]? = some (Ev.allocFresh c b s g o l k p d ly shp content) → False := by
   intro i c b s g o l k p d ly shp content h
   have hb := occursEvLt i _ h
   interval_cases i <;> cases h
@@ -290,7 +290,7 @@ theorem uniqCrash : ∀ i, occursEvs[i]? = some .crash → i = 0 := by
   have hb := occursEvLt i _ h
   interval_cases i <;> cases h <;> rfl
 
-theorem uniqResetDev : ∀ i d, occursEvs[i]? = some (.resetDev d) → False := by
+theorem uniqResetDev : ∀ i (d : Nat), occursEvs[i]? = some (Ev.resetDev d) → False := by
   intro i d h
   have hb := occursEvLt i _ h
   interval_cases i <;> cases h
