@@ -242,8 +242,6 @@ theorem thread_spawn_props {C : Code} {x : Execution} {hw : Hw} {c tgt spPc : Na
       cases hd) (fun h => h) (ih hphase)
   | @undSet t i r v h npc evs hg _ _ ih =>
     rw [hnd] at hg; cases hg
-  | @restore t t' i evs hg ih =>
-    rw [hnr] at hg; cases hg
 
 /-- Two distinct members of a list stand one before the other in the list order. -/
 theorem mem_split_order {α : Type} {l : List α} {p q : α} (hp : p ∈ l) (hq : q ∈ l)
@@ -437,7 +435,5 @@ theorem thread_preempt_spawn {C : Code} {x : Execution} {hw : Hw} {c tgt : Nat}
     · exact ih p hp hs2 hpp
   | @undSet t i r v h npc evs hg _ _ ih =>
     rw [hnd] at hg; cases hg
-  | @restore t t' i evs hg _ ih =>
-    rw [hnr] at hg; cases hg
 
 end Gabbro.Core.Goal.M1
