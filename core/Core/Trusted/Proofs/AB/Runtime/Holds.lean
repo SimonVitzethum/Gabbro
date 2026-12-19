@@ -201,8 +201,8 @@ theorem reading_scOrder {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
         unfold drainedAt
         rw [hvpre]
         show (decide (l' = e.loc) && (List.range v).any (fun w => match (readRun (State.empty dom dR) [] (run.take j))[w]? with
-          | some (.devWrite h e) =>
-            e.kind.writes && decide (e.loc = e.loc) &&
+          | some (.devWrite h eo) =>
+            eo.kind.writes && decide (eo.loc = e.loc) &&
               ((List.range v).all fun w' =>
                 match (readRun (State.empty dom dR) [] (run.take j))[w']? with
                 | some (.devWrite h e') => !(decide (w < w') && e'.kind.writes && decide (e'.loc = e.loc))
