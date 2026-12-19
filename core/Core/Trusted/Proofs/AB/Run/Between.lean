@@ -193,12 +193,6 @@ theorem reading_between {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Dom
     subst hc'
     rw [hr] at hep
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨pc, rg, v, toHandle cap, hep⟩))))
-  · have hc' : c' = c := by rw [hr] at hctx; exact hctx
-    subst hc'
-    rw [hr] at hep
-    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨pc, rg, v, toHandle cap, npc, hep⟩))))
-  · rw [hr] at hofHw
-    cases hofHw
   · cases hr : run[p.1] with
     | recv c'' m =>
       rw [hr] at hctx hep
@@ -278,5 +272,12 @@ theorem reading_between {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Dom
     have hk := (List.getElem?_eq_some_iff.mp hn).1
     exact hno (p.1 + 1) (.tick c d _rd) (by omega) (hnext _ hn fun _ _ h => by cases h)
       (readX_at hk (List.getElem?_eq_some_iff.mp hn).2) rfl rfl fun _ h => by cases h
+
+  · have hc' : c' = c := by rw [hr] at hctx; exact hctx
+    subst hc'
+    rw [hr] at hep
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨pc, rg, v, toHandle cap, npc, hep⟩))))
+  · rw [hr] at hofHw
+    cases hofHw
 
 end Gabbro.Core.AB
