@@ -233,7 +233,8 @@ theorem ref232_20 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       some (s5, .call 0 (t5.reg .rax) t5.args 0 []) := rfl
   have hio : (M.simage (rText [.sends 0 [], .asks 0 [], .switch 10020 10020])).io = S.genericContract.io := by
     show (M.scontract (rText [.sends 0 [], .asks 0 [], .switch 10020 10020])).io = S.genericContract.io
-    simp only [CodeModel.scontract, rText_osOfText hprint hos, S.osCatalogue, Option.getD_some]
+    rw [rText_scontract hprint hos hdur (by rw [hrowsText]; exact List.not_mem_nil)
+      (by rw [hrowsText]; exact List.not_mem_nil)]
   have houtput : S.STrace.output [(S.SState.start S.genericOs, S.SEv.exec 0 0), (s1, .exec 0 1),
       (s2, .exec 0 2), (s3, .exec 0 3), (s4, .exec 0 4),
       (s5, .call 0 (t5.reg .rax) t5.args 0 [])]

@@ -315,13 +315,11 @@ theorem os0_ok : S.OsOk (M0.scontract p0) os0 := by
             exact absurd h32 (Nat.not_le_of_gt hpos)
       · exact (hn5 hn5').elim
   · intro hf
-    change decide ((17 : Nat) ∈ rowsOfText p0) = true at hf
     have hm : (17 : Nat) ∈ rowsOfText p0 := decide_eq_true_eq.mp hf
     rw [p0_selections.1] at hm
     simp only [List.mem_cons, List.not_mem_nil, or_false, reduceCtorEq] at hm
     rcases hm with h | h | h <;> omega
   · intro hf
-    change decide ((19 : Nat) ∈ rowsOfText p0) = true at hf
     have hm : (19 : Nat) ∈ rowsOfText p0 := decide_eq_true_eq.mp hf
     rw [p0_selections.1] at hm
     simp only [List.mem_cons, List.not_mem_nil, or_false, reduceCtorEq] at hm

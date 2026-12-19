@@ -349,7 +349,8 @@ theorem ref232_19 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
         some ((s7, S.SEv.call 0 (t7.reg .rax) t7.args 0 [])) := rfl
   have hio : (M.simage (rText [.protocol 0 [(0, 0, 1)], .switch 10019 10019])).io = S.genericContract.io := by
     show (M.scontract (rText [.protocol 0 [(0, 0, 1)], .switch 10019 10019])).io = S.genericContract.io
-    simp only [CodeModel.scontract, rText_osOfText hprint hos, S.osCatalogue, Option.getD_some]
+    rw [rText_scontract hprint hos hdur (by rw [hrowsText]; exact List.not_mem_nil)
+      (by rw [hrowsText]; exact List.not_mem_nil)]
   have hprotocol0 : (M.simage (rText [.protocol 0 [(0, 0, 1)], .switch 10019 10019])).decl.protocol 0 =
       some [(0, 0, 1)] := by
     have h1 : (Decl.ofText (rText [.protocol 0 [(0, 0, 1)], .switch 10019 10019])).protocol 0 = some [(0, 0, 1)] := by

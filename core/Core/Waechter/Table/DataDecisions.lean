@@ -13,10 +13,8 @@ namespace Gabbro.Core.Waechter
     audited declarations, fails the audit. Entries (measured over the tree, with reasons):
     the `declOfWords_<word>` theorems of `Core/Trusted/Proofs/Decl/DeclRoundTrip.lean`
     state the word alternatives of `declOfWords`, and their closed decisions are the word
-    matches themselves; `auditEnvironment` is the guard's own import loader;
-    `udTrap_erfuellbar` states the encodability of one displacement, which
-    `SInstr.encodable` defines as a decision, and proves it by `omega`, not by evaluating
-    the decision. A closed data decision in any other declaration, or under any other goal
+    matches themselves; `auditEnvironment` is the guard's own import loader. A closed
+    data decision in any other declaration, or under any other goal
     of a listed declaration, fails the audit. -/
 public meta def dataDecisionAllowlist : Array (Name × UInt64) := #[
   (`Gabbro.Core.Ref.declOfWords_asks, 1864765710),
@@ -46,7 +44,6 @@ public meta def dataDecisionAllowlist : Array (Name × UInt64) := #[
   (`Gabbro.Core.Ref.declOfWords_session, 3270818714),
   (`Gabbro.Core.Ref.declOfWords_session, 371326973),
   (`Gabbro.Core.Ref.declOfWords_session, 3073815152),
-  (`Gabbro.Core.Waechter.auditEnvironment, 963201857),
-  (`Gabbro.Core.S.udTrap_erfuellbar, 3418555784)]
+  (`Gabbro.Core.Waechter.auditEnvironment, 963201857)]
 
 end Gabbro.Core.Waechter
