@@ -97,7 +97,8 @@ def Disjoint (x : Execution) : Prop :=
 /-- Race freedom: two conflicting accesses of different contexts, one of which writes and one of which is non-atomic,
 are ordered by happens-before. An access and the drain that makes another context's queued device
 write visible at its word are likewise ordered (the drain is the visibility point of the write; the
-write itself happens-before its drain, `Sw`), in either order of the two events. -/
+write itself happens-before its drain, `Sw`), in either order of the two events, as long as no flush
+by the writing context of that window lies between the write and the drain. -/
 def RaceFree (x : Execution) : Prop :=
   (∀ i j h1 e1 a1 d1 h2 e2 a2 d2, x.event i = some (.access h1 e1 a1 d1) →
     x.event j = some (.access h2 e2 a2 d2) → e1.ctx ≠ e2.ctx → e1.loc = e2.loc →
@@ -108,13 +109,15 @@ def RaceFree (x : Execution) : Prop :=
     w < j → (∀ w' h'' e'', w < w' → w' < j → x.event w' = some (.devWrite h'' e'') →
       e''.kind.writes = true → e''.loc ≠ l) →
     (∀ k, w < k → k < j → x.event k ≠ some (.drainDev l)) →
-    (∀ k, w < k → k < j → x.event k ≠ some .crash) → Hb x i j ∨ Hb x j i) ∧
+    (∀ k, w < k → k < j → x.event k ≠ some .crash) →
+    (∀ f, w < f → f < j → x.event f ≠ some (.flushDev e'.ctx l e'.gen)) → Hb x i j ∨ Hb x j i) ∧
   ∀ i j l w h' e' h e a d, x.event i = some (.drainDev l) → x.event j = some (.access h e a d) →
     e.loc = l → e'.ctx ≠ e.ctx → e'.loc = l → x.event w = some (.devWrite h' e') → e'.kind.writes = true →
     w < i → (∀ w' h'' e'', w < w' → w' < i → x.event w' = some (.devWrite h'' e'') →
       e''.kind.writes = true → e''.loc ≠ l) →
     (∀ k, w < k → k < i → x.event k ≠ some (.drainDev l)) →
-    (∀ k, w < k → k < i → x.event k ≠ some .crash) → Hb x i j ∨ Hb x j i
+    (∀ k, w < k → k < i → x.event k ≠ some .crash) →
+    (∀ f, w < f → f < i → x.event f ≠ some (.flushDev e'.ctx l e'.gen)) → Hb x i j ∨ Hb x j i
 
 /-- Erasures and the words of comparisons, nonces and wraps are ordered: an access through a handle and an erasure of
 its cell are ordered by happens-before, so no
