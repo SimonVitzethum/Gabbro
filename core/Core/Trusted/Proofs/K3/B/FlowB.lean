@@ -66,13 +66,17 @@ theorem bShadowInv_step_p0 {sh : Shadow Nat} (h : BShadowInv sh) {pc : Nat}
     refine ⟨fun r => ?_, hat.2.1, fun r => ?_, hat.2.2.2.1, rfl⟩
     · by_cases hr : r = 0
       · subst hr
-        simp only [List.mem_singleton_iff, ↓reduceIte, hpost, Nat.zero_or]
-      · simp only [List.mem_singleton_iff, hr, ↓reduceIte]
+        rw [if_pos (List.mem_singleton_self 0), hpost]
+        simp only [Shadow.inLab, Shadow.ctlLab, Instr.flow, hat.2.2.2.2, List.map_nil,
+          List.append_nil, List.foldl_nil, Nat.zero_or, Nat.or_zero]
+      · rw [if_neg (by simp only [List.mem_cons, List.not_mem_nil, or_false]; exact hr)]
         exact hat.1 r
     · by_cases hr : r = 0
       · subst hr
-        simp only [List.mem_singleton_iff, ↓reduceIte]
-      · simp only [List.mem_singleton_iff, hr, ↓reduceIte]
+        rw [if_pos (List.mem_singleton_self 0)]
+        simp only [Shadow.inAns, Instr.flow, hat.2.2.1, hat.2.2.2.1, Shadow.ctlAns,
+          hat.2.2.2.2, List.flatMap_nil, List.append_nil, List.nil_append]
+      · rw [if_neg (by simp only [List.mem_cons, List.not_mem_nil, or_false]; exact hr)]
         exact hat.2.2.1 r
 
 /-- Planting memory faults one index at a time in an untainted shadow keeps it untainted: a
@@ -159,7 +163,18 @@ theorem shadowVisits_class {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false)
               · show (if r = 0 then false else t.rel r) = false
                 rw [if_neg hr]
                 exact hrel r
-          · exact bShadowInv_step_p0 (bShadowInv_applyFaults hsh) (Or.inr (Or.inr rfl)) _
+          · show BShadowInv ((Shadow.applyFaults x (nextIndex x evs) sh).step t.pc (.const 0 0)
+                ((M0.code p0).joinAt t.pc)
+                ((((t.atJoin (M0.code p0).joinAt).put 0 0
+                  (t.atJoin (M0.code p0).joinAt).ctlLab).next).lab
+                ((((t.atJoin (M0.code p0).joinAt).put 0 0
+                  (t.atJoin (M0.code p0).joinAt).ctlLab).next).capLab
+                (fun m => ((t.msg m).map Prod.fst).toList)
+                (tookB t (((t.atJoin (M0.code p0).joinAt).put 0 0
+                  (t.atJoin (M0.code p0).joinAt).ctlLab).next) (.const 0 0))
+                ((Instr.const 0 0).memWords (fun r => (t.cap r).base) t.addr)
+                0 0 (x.size + 1) (2 ^ 64))
+            exact bShadowInv_step_p0 (bShadowInv_applyFaults hsh) (Or.inr (Or.inr rfl)) _
               (by show (t.atJoin (M0.code p0).joinAt).ctlLab = 0
                   simp only [TCtl.ctlLab, TCtl.atJoin, hctl, List.filter_nil, List.foldl_nil])
               _ _ _ _ _ _ _ _ _
