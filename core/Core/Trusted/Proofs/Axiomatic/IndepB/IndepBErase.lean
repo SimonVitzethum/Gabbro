@@ -424,7 +424,7 @@ theorem xErase_rest : CryptoHygiene xErase ∧ BudgetsMet xErase (fun _ => some 
 theorem xErase_viol : ¬ Erasure xErase (fun _ => false) := by
   intro h
   have hno : ∀ s d' shp, xErase.po s 3 → xErase.event s ≠ some (.switchDomain 0 d' shp) := by
-    intro s d' hs heq
+    intro s d' shp hs heq
     have hlt := xErase_hb _ _ (Hb.po hs)
     rcases xErase_cases s _ heq with ⟨_, heq2⟩ | ⟨_, heq2⟩ | ⟨_, heq2⟩ | ⟨hs2, _⟩
     · cases heq2
