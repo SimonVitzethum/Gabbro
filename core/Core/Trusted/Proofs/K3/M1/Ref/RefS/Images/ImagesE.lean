@@ -60,7 +60,7 @@ theorem ref235_7 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
         have hb : ({ t0 with rip := 0 } : S.Thread).buf = [] := rfl
         rw [hb]
         simp only [List.length_nil]
-        omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
+        omega) List.not_mem_nil
     have hseq : execSucc (S.SState.start S.genericOs) 0 { t0 with rip := 0 }
         (S.SState.start S.genericOs).mem = S.SState.start S.genericOs := by
       simp only [execSucc, S.SState.start]
@@ -185,7 +185,8 @@ theorem ref235_7 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       (∀ k r v, lb m ≠ S.SEv.glitch k r v) ∧ lb m ≠ S.SEv.crash :=
     ⟨0, fun m _ => ⟨fun a v h => S.SEv.noConfusion h, fun k r v h => S.SEv.noConfusion h,
       fun h => S.SEv.noConfusion h⟩⟩
-  refine ⟨S.genericOs, hw, by rw [hacc]; exact Bool.false_ne_true, (wellFormed_rText_switch (n := 20007) (by omega)),
+  refine ⟨S.genericOs, hw, by rw [hacc]; exact Bool.false_ne_true,
+    (wellFormed_rText_switch (n := 20007) (Nat.le_of_ble_eq_true rfl)),
     hhw, osOk_switch, ?_⟩
   intro hget
   change S.Progresses (M.simage (rText [.switch 20007 20007])) S.genericOs hw at hget
