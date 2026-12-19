@@ -34,29 +34,29 @@ theorem ended_origin (dom : Ctx → Domain) (run : Run) (c : Ctx) :
     have hnl : n < run.length := by omega
     rw [after_succ _ run hnl] at h
     cases hr : run[n] with
-    | endCtx c' =>
+    | endCtx c' shp =>
       by_cases hcc : c = c'
       · subst hcc
-        exact ⟨n, by omega, Or.inl (by rw [List.getElem?_eq_getElem hnl, hr]), fun m h1 h2 => absurd h2 (by omega)⟩
+        exact ⟨n, shp, by omega, Or.inl (by rw [List.getElem?_eq_getElem hnl, hr]), fun m h1 h2 => absurd h2 (by omega)⟩
       · rw [hr] at h
         have h' : (if c = c' then true else ((State.empty dom dR).after (run.take n)).ended c) = true := h
         rw [if_neg hcc] at h'
-        obtain ⟨k, hk, hrk, hnc⟩ := ih (by omega) h'
-        refine ⟨k, by omega, hrk, fun m h1 h2 => ?_⟩
+        obtain ⟨k, _shp, hk, hrk, hnc⟩ := ih (by omega) h'
+        refine ⟨k, _shp, by omega, hrk, fun m h1 h2 => ?_⟩
         rcases Nat.lt_or_ge m n with hm | hm
         · exact hnc m h1 hm
         · rw [show m = n by omega, List.getElem?_eq_getElem hnl, hr]
           intro he
           cases he
-    | preempt c₀ c' =>
+    | preempt c₀ c' shp =>
       by_cases hcc : c = c'
       · subst hcc
-        exact ⟨n, by omega, Or.inr ⟨c₀, by rw [List.getElem?_eq_getElem hnl, hr]⟩, fun m h1 h2 => absurd h2 (by omega)⟩
+        exact ⟨n, shp, by omega, Or.inr ⟨c₀, shp, by rw [List.getElem?_eq_getElem hnl, hr]⟩, fun m h1 h2 => absurd h2 (by omega)⟩
       · rw [hr] at h
         have h' : (if c = c' then true else ((State.empty dom dR).after (run.take n)).ended c) = true := h
         rw [if_neg hcc] at h'
-        obtain ⟨k, hk, hrk, hnc⟩ := ih (by omega) h'
-        refine ⟨k, by omega, hrk, fun m h1 h2 => ?_⟩
+        obtain ⟨k, _shp, hk, hrk, hnc⟩ := ih (by omega) h'
+        refine ⟨k, _shp, by omega, hrk, fun m h1 h2 => ?_⟩
         rcases Nat.lt_or_ge m n with hm | hm
         · exact hnc m h1 hm
         · rw [show m = n by omega, List.getElem?_eq_getElem hnl, hr]
@@ -67,8 +67,8 @@ theorem ended_origin (dom : Ctx → Domain) (run : Run) (c : Ctx) :
       cases h
     | _ =>
       rw [hr] at h
-      obtain ⟨k, hk, hrk, hnc⟩ := ih (by omega) h
-      refine ⟨k, by omega, hrk, fun m h1 h2 => ?_⟩
+      obtain ⟨k, _shp, hk, hrk, hnc⟩ := ih (by omega) h
+      refine ⟨k, _shp, by omega, hrk, fun m h1 h2 => ?_⟩
       rcases Nat.lt_or_ge m n with hm | hm
       · exact hnc m h1 hm
       · rw [show m = n by omega, List.getElem?_eq_getElem hnl, hr]
