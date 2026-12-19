@@ -105,6 +105,10 @@ theorem f1_bGuarantees {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : 
     intro i c a b dur fa fb hi
     rcases hform i _ hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;> cases heq
+  have hno_devWrite : ∀ i hh e, x.event i ≠ some (.devWrite hh e) := by
+    intro i hh e hi
+    rcases hform i _ hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
+      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;> cases heq
   have hno_erase : ∀ i c hh, x.event i ≠ some (.erase c hh) := by
     intro i c hh hi
     rcases hform i _ hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
@@ -124,14 +128,17 @@ theorem f1_bGuarantees {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : 
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · refine {
       wellFormed := hx.1.1
-      spatial := ⟨fun i hh e a d hi => (hno_access i hh e a d hi).elim,
+      spatial := ⟨⟨fun i hh e a d hi => (hno_access i hh e a d hi).elim,
+        fun i hh e hi => (hno_devWrite i hh e hi).elim⟩,
         fun i c a b dd fa fb hi => (hno_ctEq i c a b dd fa fb hi).elim⟩
       temporal := ⟨?_, fun i c key dest hi => (hno_wrap i c key dest hi).elim,
         fun i c key nl v purpose algo dur nf hi =>
-          (hno_crypto i c key (some (nl, v)) purpose algo dur nf hi).elim, ?_, ?_⟩
+          (hno_crypto i c key (some (nl, v)) purpose algo dur nf hi).elim, ?_, ?_, ?_⟩
       disjoint := hx.1.2.2.1.disjoint
-      raceFree := fun i j h1 e1 a1 d1 h2 e2 a2 d2 hi =>
-        (hno_access i h1 e1 a1 d1 hi).elim
+      raceFree := ⟨fun i j h1 e1 a1 d1 h2 e2 a2 d2 hi =>
+        (hno_access i h1 e1 a1 d1 hi).elim,
+        fun i j h e a d l w h' e' hi _ _ _ _ => (hno_access i h e a d hi).elim,
+        fun i j l w h' e' h e a d _ hj _ _ _ => (hno_access j h e a d hj).elim⟩
       current := ⟨fun i hh e a d hi => (hno_access i hh e a d hi).elim, ?_,
         fun i c d hh a shp hi => (hno_grant i c d hh a shp hi).elim⟩
       noLeak := ⟨fun i c hh hi => (hno_endCtx i c hi).elim,
@@ -173,6 +180,8 @@ theorem f1_bGuarantees {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : 
     · intro a b base sz1 _sz2 gen o1 o2 l1 l2 k1 k2 p1 _p2 h1 _
       obtain ⟨c, dur, ly, shp, ha⟩ := h1
       exact (hno_alloc a c base sz1 gen o1 l1 k1 p1 dur ly shp ha).elim
+    · intro i l w hh e _ hnew
+      exact (hno_devWrite w hh e hnew.1).elim
     · intro i c m ch r a hi
       rcases hform i _ hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m2, heq, -, -⟩ | heq |
         ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;> cases heq
