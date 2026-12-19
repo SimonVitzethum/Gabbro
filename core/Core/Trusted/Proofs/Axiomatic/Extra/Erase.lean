@@ -47,7 +47,7 @@ theorem xEr_sw : ∀ i j, Sw xEr i j → i < j := by
   rcases hs with ⟨_, _, _, _, _, _, _, _, hi, _, hw, _⟩ | ⟨hlt, _⟩ | ⟨_, _, _, _, hlt, _, _, _, _⟩ | ⟨_, _, hi, _⟩ | ⟨hlt, _⟩ |
     ⟨_, _, _, _, _, _, _, _, _, _, hlt, _⟩ | ⟨_, _, _, _, _, _, _, _, hlt, _⟩ |
     ⟨_, _, _, _, _, _, _, _, _, _, _, hlt, _, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, hlt, _, _, _⟩ |
-    ⟨_, _, _, hi, _, _, hlt, _, _, _⟩
+    ⟨_, _, _, hp, -⟩
   · rcases xEr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     cases hw
   · exact hlt
@@ -59,7 +59,7 @@ theorem xEr_sw : ∀ i j, Sw xEr i j → i < j := by
   · exact hlt
   · exact hlt
 
-  · exact hlt
+  · exact hp.2.2.2.1
 
 theorem xEr_hb : ∀ a b, Hb xEr a b → a < b := fun _ _ h => hb_forward_of (ofList_po_forward _ _) xEr_sw h
 
@@ -112,7 +112,7 @@ theorem xEr_noHb2 : ∀ a b, Hb xEr a b → a = 3 → False := by
       ⟨_, ⟨_, _, _, _, hy, _⟩ | ⟨_, _, _, _, hx, _⟩⟩ | ⟨_, _, _, _, _, _, hx, hy, _, _, _, _⟩ |
       ⟨_, _, _, _, hx, hy, _, _, _, _⟩ | ⟨_, _, _, _, _, _, _, hx, hy, _, _, _, _⟩ |
       ⟨_, _, _, _, _, _, hx, hy, _, _, _, _⟩ |
-      ⟨_, _, _, hx, hy, _, _, _, _, _⟩
+      ⟨_, _, _, hp, hy⟩
     · rcases xEr_cases 3 _ hx with ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ | ⟨_, heq⟩ | ⟨h, _⟩
       · omega
       · omega
@@ -136,7 +136,7 @@ theorem xEr_noHb2 : ∀ a b, Hb xEr a b → a = 3 → False := by
     · rcases xEr_cases 3 _ hx with ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ | ⟨_, heq⟩ | ⟨h, _⟩ <;> first | omega | cases heq
     · rcases xEr_cases 3 _ hx with ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ | ⟨_, heq⟩ | ⟨h, _⟩ <;> first | omega | cases heq
     · rcases xEr_cases 3 _ hx with ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ | ⟨_, heq⟩ | ⟨h, _⟩ <;> first | omega | cases heq
-    · rcases xEr_cases 3 _ hx with ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ | ⟨_, heq⟩ | ⟨h, _⟩ <;> first | omega | cases heq
+    · rcases xEr_cases 3 _ hp.1 with ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ | ⟨_, heq⟩ | ⟨h, _⟩ <;> first | omega | cases heq
   | trans _ _ ih1 _ => exact ih1
 
 theorem xEr_temporal : Temporal xEr := by
