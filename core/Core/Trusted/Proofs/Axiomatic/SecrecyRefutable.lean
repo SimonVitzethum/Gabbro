@@ -14,9 +14,129 @@ namespace Gabbro.Core.Axiomatic
 
 open Gabbro.Core.Ref
 
+/-- The per-context request place at the next index counts a request there. -/
+theorem allocOrd_succ {x : Execution} {j c : Nat} :
+    x.allocOrd (j + 1) c = x.allocOrd j c +
+      (if (match x.event j with
+           | some (.alloc c' _ _ _ _ _ _ _ _ _ _) => c' == c
+           | some (.allocFail c' _ _ _ _ _ _ _) => c' == c
+           | _ => false) = true then 1 else 0) := by
+  unfold Execution.allocOrd
+  rw [List.range_succ, List.filter_append, List.length_append]
+  by_cases hj : (match x.event j with
+      | some (.alloc c' _ _ _ _ _ _ _ _ _ _) => c' == c
+      | some (.allocFail c' _ _ _ _ _ _ _) => c' == c
+      | _ => false) = true <;> simp [hj]
+
+/-- A context's request place strictly grows along its own requests. -/
+theorem allocOrd_lt_of_alloc {x : Execution} {i j c : Nat} (hij : i < j)
+    (hi : (match x.event i with
+      | some (.alloc c' _ _ _ _ _ _ _ _ _ _) => c' == c
+      | some (.allocFail c' _ _ _ _ _ _ _) => c' == c
+      | _ => false) = true) :
+    x.allocOrd i c < x.allocOrd j c := by
+  obtain ⟨k, rfl⟩ : ∃ k, j = i + 1 + k := ⟨j - (i + 1), by omega⟩
+  have h1 : x.allocOrd (i + 1) c = x.allocOrd i c + 1 := by
+    rw [allocOrd_succ, hi]; simp
+  have hmono : ∀ m, x.allocOrd (i + 1) c ≤ x.allocOrd (i + 1 + m) c := by
+    intro m
+    induction m with
+    | zero => exact Nat.le_refl _
+    | succ m ih =>
+      have hs := allocOrd_succ (x := x) (j := i + 1 + m) (c := c)
+      have heq : i + 1 + (m + 1) = (i + 1 + m) + 1 := by omega
+      rw [heq, hs]
+      omega
+  omega
+
 /-- An execution stands for itself allocator-wise: equal requests at equal places get equal answers. -/
-theorem sameAlloc_refl (x : Execution) : x.SameAllocatorChoices x :=
-  fun i a b ha hb _ => congrArg Prod.snd (Option.some.inj (ha.symm.trans hb))
+theorem sameAlloc_refl (x : Execution) : x.SameAllocatorChoices x := by
+  intro a b ha hb hreq
+  rw [Execution.allocRequests, List.mem_filterMap] at ha hb
+  obtain ⟨i, _, hi⟩ := ha
+  obtain ⟨j, _, hj⟩ := hb
+  have hsucc : ∀ {e : Ev} {k : Nat}, x.event k = some e →
+      (match x.event k with
+       | some (.alloc c' _ _ _ _ _ _ _ _ _ _) => c' == c
+       | some (.allocFail c' _ _ _ _ _ _ _) => c' == c
+       | _ => false) = true → True := fun _ _ => trivial
+  clear hsucc
+  cases hxi : x.event i with
+  | none => simp [hxi] at hi
+  | some e =>
+    cases hxj : x.event j with
+    | none => simp [hxj] at hj
+    | some e2 =>
+      have hord_of : ∀ {c c' : Nat}, c = c' → x.allocOrd i c = x.allocOrd j c' →
+          (match x.event i with
+           | some (.alloc c'' _ _ _ _ _ _ _ _ _ _) => c'' == c
+           | some (.allocFail c'' _ _ _ _ _ _ _) => c'' == c
+           | _ => false) = true →
+          (match x.event j with
+           | some (.alloc c'' _ _ _ _ _ _ _ _ _ _) => c'' == c
+           | some (.allocFail c'' _ _ _ _ _ _ _) => c'' == c
+           | _ => false) = true → i = j := by
+        intro c c' hcc hord hpi hpj
+        rcases Nat.lt_trichotomy i j with h | h | h
+        · have hlt := allocOrd_lt_of_alloc h hpi
+          omega
+        · exact h
+        · have hlt := allocOrd_lt_of_alloc h (by rw [← hcc] at hpj; exact hpj)
+          omega
+      cases e with
+      | alloc c base size gen owner label kind purpose dur ly shp =>
+        cases e2 with
+        | alloc c2 base2 size2 gen2 owner2 label2 kind2 purpose2 dur2 ly2 shp2 =>
+          have hai := Option.some.inj hi
+          have hbj := Option.some.inj hj
+          rw [← hai, ← hbj] at hreq
+          have hctx : c = c2 := congrArg Prod.fst hreq
+          have hord : x.allocOrd i c = x.allocOrd j c2 := congrArg (fun r => r.2.1) hreq
+          have hij : i = j := hord_of hctx hord (by simp [hxi]) (by simp [hxj, ← hctx])
+          subst hij
+          have hee : Ev.alloc c2 base2 size2 gen2 owner2 label2 kind2 purpose2 dur2 ly2 shp2 =
+              Ev.alloc c base size gen owner label kind purpose dur ly shp :=
+            Option.some.inj (hxj.symm.trans hxi)
+          cases hee
+          exact congrArg Prod.snd (hai.symm.trans hbj)
+        | allocFail c2 size2 label2 kind2 purpose2 dur2 ly2 ex2 =>
+          have hai := Option.some.inj hi
+          have hbj := Option.some.inj hj
+          rw [← hai, ← hbj] at hreq
+          have hctx : c = c2 := congrArg Prod.fst hreq
+          have hord : x.allocOrd i c = x.allocOrd j c2 := congrArg (fun r => r.2.1) hreq
+          have hij : i = j := hord_of hctx hord (by simp [hxi]) (by simp [hxj, ← hctx])
+          subst hij
+          rw [hxj] at hxi
+          cases hxi
+        | _ => simp [hxj] at hj
+      | allocFail c size label kind purpose dur ly ex =>
+        cases e2 with
+        | alloc c2 base2 size2 gen2 owner2 label2 kind2 purpose2 dur2 ly2 shp2 =>
+          have hai := Option.some.inj hi
+          have hbj := Option.some.inj hj
+          rw [← hai, ← hbj] at hreq
+          have hctx : c = c2 := congrArg Prod.fst hreq
+          have hord : x.allocOrd i c = x.allocOrd j c2 := congrArg (fun r => r.2.1) hreq
+          have hij : i = j := hord_of hctx hord (by simp [hxi]) (by simp [hxj, ← hctx])
+          subst hij
+          rw [hxj] at hxi
+          cases hxi
+        | allocFail c2 size2 label2 kind2 purpose2 dur2 ly2 ex2 =>
+          have hai := Option.some.inj hi
+          have hbj := Option.some.inj hj
+          rw [← hai, ← hbj] at hreq
+          have hctx : c = c2 := congrArg Prod.fst hreq
+          have hord : x.allocOrd i c = x.allocOrd j c2 := congrArg (fun r => r.2.1) hreq
+          have hij : i = j := hord_of hctx hord (by simp [hxi]) (by simp [hxj, ← hctx])
+          subst hij
+          have hee : Ev.allocFail c2 size2 label2 kind2 purpose2 dur2 ly2 ex2 =
+              Ev.allocFail c size label kind purpose dur ly ex :=
+            Option.some.inj (hxj.symm.trans hxi)
+          cases hee
+          exact congrArg Prod.snd (hai.symm.trans hbj)
+        | _ => simp [hxj] at hj
+      | _ => simp [hxi] at hi
 
 /-- The execution with one answer of label `1` and payload `v` to context `0`. -/
 def secretAnswer (v : Nat) : Execution := Execution.ofList [.recv 0 ⟨0, 1, v⟩] (fun _ => 0)
