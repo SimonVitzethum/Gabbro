@@ -108,6 +108,8 @@ theorem rText_wellFormed {ds : List DeclLine} (hds : ∀ d ∈ ds, DeclPrintable
         have hinstr := elaborateText_printTextOf_instr (ds := ds) (ss := [p0Send, .stop])
           rText_textOk (rText_ne ds) (i := 1) (s := .stop) rfl
         simp only [elaborateText] at hinstr
+        show ((placed (printTextOf ds [p0Send, .stop]))[ds.length + 1]?.bind Prod.fst).isSome =
+          true
         simp only [hinstr, Option.isSome_some]
       rcases (show i = ds.length ∨ i = ds.length + 1 by omega) with hi' | hi'
       · subst hi'
