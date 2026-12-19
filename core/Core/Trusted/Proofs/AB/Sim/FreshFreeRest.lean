@@ -50,7 +50,8 @@ theorem freshFree_append_erase {dom : Ctx → Domain} {dur : Option (Nat × Nat)
     simp
   rw [freshIn_append herase, pending_append]
   constructor
-  ·     have hmsr' : memorySafeAt ((State.empty dom dur).after run) (.erase c via) := hmsr
+  ·
+    have hmsr' : memorySafeAt ((State.empty dom dur).after run) (.erase c via) := hmsr
     obtain ⟨⟨-, cell, hcell, -, hgen⟩, -⟩ := hmsr'
     have hsize : (((State.empty dom dur).after run).cells via.loc).elim 1 (fun cell => cell.size) = cell.size := by
       rw [hcell]
@@ -101,7 +102,8 @@ theorem freshFree_append_erase {dom : Ctx → Domain} {dur : Option (Nat × Nat)
     simp only [Step.apply, hsize, ih1, readStep, Execution.Updates, Execution.WritesAt, Execution.Zeroes,
       Execution.FreshAt, Execution.ResetsAt, Execution.Faults, hevlen, reduceCtorEq, hcov]
     tauto
-  ·     simp only [Step.apply, ih2, PendingAt, readStep, hevlen, reduceCtorEq, hpt]
+  ·
+    simp only [Step.apply, ih2, PendingAt, readStep, hevlen, reduceCtorEq, hpt]
     constructor
     · intro h
       obtain ⟨w', hw', hdev, hclearx⟩ := ih2.mp h
@@ -156,10 +158,12 @@ theorem freshFree_append_fault {dom : Ctx → Domain} {dur : Option (Nat × Nat)
     simp
   rw [freshIn_append herase, pending_append]
   constructor
-  ·     simp only [Step.apply, ih1, readStep, Execution.Updates, Execution.WritesAt, Execution.Zeroes,
+  ·
+    simp only [Step.apply, ih1, readStep, Execution.Updates, Execution.WritesAt, Execution.Zeroes,
       Execution.FreshAt, Execution.ResetsAt, Execution.Faults, hevlen, reduceCtorEq,
       and_true, true_and, or_false]
-  ·     simp only [Step.apply, ih2, PendingAt, readStep, hevlen, reduceCtorEq, hpt]
+  ·
+    simp only [Step.apply, ih2, PendingAt, readStep, hevlen, reduceCtorEq, hpt]
     constructor
     · intro h
       obtain ⟨w', hw', hdev, hclearx⟩ := ih2.mp h
@@ -214,9 +218,11 @@ theorem freshFree_append_crash {dom : Ctx → Domain} {dur : Option (Nat × Nat)
     simp
   rw [freshIn_append herase, pending_append]
   constructor
-  ·     simp only [Step.apply, ih1, readStep, Execution.Updates, Execution.WritesAt, Execution.Zeroes,
+  ·
+    simp only [Step.apply, ih1, readStep, Execution.Updates, Execution.WritesAt, Execution.Zeroes,
       Execution.FreshAt, Execution.ResetsAt, Execution.Faults, hevlen, reduceCtorEq]
-  ·     simp only [Step.apply, ih2, PendingAt, readStep, hevlen, reduceCtorEq]
+  ·
+    simp only [Step.apply, ih2, PendingAt, readStep, hevlen, reduceCtorEq]
     constructor
     · intro h
       simp at h
@@ -257,7 +263,8 @@ theorem freshFree_append_resetDev {dom : Ctx → Domain} {dur : Option (Nat × N
     simp
   rw [freshIn_append herase, pending_append]
   constructor
-  ·     have hupd : (Execution.ofList (readRun (State.empty dom dur) [] run ++
+  ·
+    have hupd : (Execution.ofList (readRun (State.empty dom dur) [] run ++
           [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run)
             (.resetDev d)]) domB dur).Updates (readRun (State.empty dom dur) [] run).length l ↔
         resetZeroes (readRun (State.empty dom dur) [] run) d l (readRun (State.empty dom dur) [] run).length = true := by
@@ -268,7 +275,8 @@ theorem freshFree_append_resetDev {dom : Ctx → Domain} {dur : Option (Nat × N
     simp only [Step.apply, ih1, readStep, hevlen, hupd, reduceCtorEq, resetZeroes_iff_devCell hvis]
     simp only [List.mem_filter, List.any_eq_true]
     tauto
-  ·     simp only [Step.apply, ih2, PendingAt, readStep, hevlen, reduceCtorEq]
+  ·
+    simp only [Step.apply, ih2, PendingAt, readStep, hevlen, reduceCtorEq]
     constructor
     · intro h
       simp at h
@@ -308,10 +316,12 @@ theorem freshFree_append_generic {dom : Ctx → Domain} {dur : Option (Nat × Na
     simp
   rw [freshIn_append herase, pending_append]
   constructor
-  ·     simp only [Step.apply, ih1, readStep, Execution.Updates, Execution.WritesAt, Execution.Zeroes,
+  ·
+    simp only [Step.apply, ih1, readStep, Execution.Updates, Execution.WritesAt, Execution.Zeroes,
       Execution.FreshAt, Execution.ResetsAt, Execution.Faults, hevlen, reduceCtorEq,
       and_true, true_and, or_false]
-  ·     simp only [Step.apply, ih2, PendingAt, readStep, hevlen, reduceCtorEq, hpt]
+  ·
+    simp only [Step.apply, ih2, PendingAt, readStep, hevlen, reduceCtorEq, hpt]
     constructor
     · intro h
       obtain ⟨w', hw', hdev, hclearx⟩ := ih2.mp h
