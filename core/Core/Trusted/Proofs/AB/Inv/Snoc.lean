@@ -65,9 +65,9 @@ theorem takeWhile_snoc_reset {evs : List Ev} {e : Ev} {d u : Nat}
       have ih' := ih hu
       cases hx : Ev.resetDevNe d x with
       | false =>
-        simp only [List.cons_append, List.takeWhile_cons, hx, ↓reduceIte]
+        simp only [List.cons_append, List.takeWhile_cons, hx, Bool.false_eq_true, ↓reduceIte]
       | true =>
-        simp only [List.cons_append, List.takeWhile_cons, hx, ↓reduceIte]
+        simp only [List.cons_append, List.takeWhile_cons, hx, Bool.false_eq_true, ↓reduceIte]
         rw [ih']
 
 theorem zeroesIn_snoc {evs : List Ev} {e : Ev} (hcov : CovInv evs) {u : Nat} (hu : u < evs.length) (l : Loc) :
