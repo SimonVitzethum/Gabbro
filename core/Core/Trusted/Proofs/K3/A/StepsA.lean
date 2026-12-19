@@ -356,7 +356,8 @@ theorem shadowInv_step_p0 {sh : Shadow Msg} (h : ShadowInv sh) {pc : Nat}
           exact hq
         subst hq0
         simp only [Shadow.step, Instr.flow, Shadow.inAns, Shadow.ctlAns, hat.2.2.2.2,
-          List.mem_singleton, ↓reduceIte, List.flatMap_nil, List.append_nil]
+          List.mem_singleton, ↓reduceIte, List.flatMap_nil, List.append_nil, Bool.false_eq_true,
+          ite_false]
       · have hq0 : ¬ (q = 0) := by
           simp only [Instr.flow, List.mem_singleton] at hq
           exact hq
@@ -419,7 +420,8 @@ theorem trace_preState_shadowInv_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpu
           simp only [Instr.flow, List.mem_nil_iff] at hq
         · simp only [Shadow.inLab, Shadow.ctlLab, Instr.flow, Shadow.at, (hshadowk 0).1,
             (hshadowk 0).2.1, (hshadowk 0).2.2.2.2, List.filter_nil, List.map_cons, List.map_nil,
-            List.append_nil, List.foldl_cons, List.foldl_nil, Nat.or_zero]
+            List.map_append, List.append_nil, Option.toList_none, List.foldl_cons,
+            List.foldl_nil, Nat.or_zero]
       · have hne : ¬ ((0 : Ctx) = c) := fun hh => hc0 hh.symm
         simp only [hne, ↓reduceIte]
         exact hshadowk c
