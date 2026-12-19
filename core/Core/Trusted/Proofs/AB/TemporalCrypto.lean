@@ -68,7 +68,8 @@ theorem agree_temporal {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
     have hms := allSteps_at hR.guar.memorySafe (List.getElem?_eq_some_iff.mp hri).1
     rw [show run[i] = .drainDev l from
       Option.some.inj ((List.getElem?_eq_getElem (List.getElem?_eq_some_iff.mp hri).1).symm.trans hri)] at hms
-    obtain ⟨c3, via3, ev3, hfind, -, _, cell, hcell, hlive3, hgen3, -⟩ := hms
+    obtain ⟨c3, via3, ev3, hfind, -, hu, -, -⟩ := hms
+    obtain ⟨_, cell, hcell, hlive3, hgen3⟩ := hu
     have hlatest' : ∀ k, w < k → k < i → ∀ c v e, run[k]? = some (.devWrite c v e) → e.loc ≠ l := by
       intro k hk1 hk2 c v e hk3
       have hklen : k < run.length := (List.getElem?_eq_some_iff.mp hk3).1
