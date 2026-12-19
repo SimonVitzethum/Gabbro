@@ -41,7 +41,7 @@ theorem p0_rowsHold_faultfree {h : Hw} (hr : M0.rowsHold p0 h) :
     hr.1 3 (by rw [p0_rowsOf]; exact List.mem_cons_of_mem _ List.mem_cons_self)
   have h29 : (catalogue 29).holds h :=
     hr.1 29 (by rw [p0_rowsOf];
-      exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)))
+      exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))))
   exact ⟨h3, h7, h29⟩
 
 /-- The reference-state invariant of the states reachable at `p0`: only context `0` is started,
@@ -247,7 +247,7 @@ theorem allowed_emit {u : CSys} {e : Option CEv} (he : @P0EvForm u e) :
   · rcases hst with rfl
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨pc, n, cell, w, sc, ds, rfl⟩))))))
   · rcases hst with rfl
-    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨cell, w, rfl⟩))))))
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩)))))))
   · rcases hst with rfl
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨c, d, rfl⟩)))))))
 
@@ -448,13 +448,13 @@ theorem cstep_p0_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
         wS, scS, dsS, rfl, hpcEq.symm ▸ hpcInv⟩)))))
   | noise htouches =>
     refine ⟨⟨href, hpcInv, hpcOther, hctlInv⟩, ?_, ?_⟩
-    · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, _, rfl⟩)))))
+    · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩))))))
     · refine allowed_emit (u := u) ?_
-      refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, _, rfl⟩)))))
+      refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩))))))
   | glitch hfin hcpu hout hstarted hended =>
     all_goals exact absurd hcpu (by rw [hc]; simp only [reduceCtorEq])
   | clockJump _ =>
-    refine ⟨hu, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, _, rfl⟩)))))), ?_⟩
+    refine ⟨⟨href, hpcInv, hpcOther, hctlInv⟩, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, _, rfl⟩)))))), ?_⟩
     exact allowed_emit (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, _, rfl⟩)))))))
 
 /-- Reachable-state classification at `p0` (`a_class`): by induction on the run, the end state

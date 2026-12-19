@@ -56,8 +56,9 @@ theorem refHwExists : ∃ h : Hw, h.PlatformOk ∧ h.faults = false ∧ h.cpuFau
       iommuFlushOnRevoke := true, persistAtomic8 := true, blindHost := false,
       specWindow := 0, timingCell := fun _ => 0, confined := fun _ => true,
       mca := false, stableHw := true, imageIntact := true } with hhdef
-  refine ⟨h, hh0, ⟨9, by decide, rfl⟩, fun _ _ _ => Nat.zero_lt_one,
-    rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, ?_⟩
+  refine ⟨h, ?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl,
+    rfl, ?_⟩
+  · exact ⟨hh0, ⟨9, by decide, rfl⟩, fun _ _ _ => Nat.zero_lt_one⟩
   · intro i hi
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
     rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
