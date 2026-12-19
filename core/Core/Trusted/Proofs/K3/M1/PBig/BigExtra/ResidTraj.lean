@@ -20,7 +20,7 @@ theorem reachesBy_append_inv {Sys Ev : Type} {step : Sys → Option Ev → Sys �
     cases hr with
     | cons e hstep hr' =>
       obtain ⟨m, hm1, hm2⟩ := ih hr'
-      exact ⟨m, ReachesBy.cons e hstep hm1, hm2⟩
+      exact ⟨m, ReachesBy.cons a hstep hm1, hm2⟩
 
 /-- Along the crypto segment from the wrap, the destination cell is freed
     or a crash intervenes, unless the run ends inside the segment. -/
@@ -42,7 +42,7 @@ theorem pBig_wrap_trajectory {M : CodeModel} (hM : M.elaborate = elaborateText)
     refine Or.inr (Or.inr ?_)
     rcases hpc with h1 | h1 | h1 | h1 <;> omega
   | cons e hstep hr' ih =>
-    rename_i mid
+    rename_i esA uA smid sA
     have hmid : PBigInvR mid := (cstep_pBigInvR hM hc hf hpw hu0 hstep).1
     cases hstep with
     | act hfin hout hstarted hended hinstr hexec =>
@@ -72,9 +72,9 @@ theorem pBig_wrap_trajectory {M : CodeModel} (hM : M.elaborate = elaborateText)
           exact hcap3
         rcases ih hmid (Or.inr (Or.inl hpc16)) hcap3' with h1 | h2 | h3
         · obtain ⟨es1, es2, rfl⟩ := h1
-          exact Or.inl ⟨e :: es1, es2, rfl⟩
+          exact Or.inl ⟨_ :: es1, es2, rfl⟩
         · obtain ⟨es1, es2, cap, d, shp, vis, dd, cell, w, rd, rfl, hloc, hgen⟩ := h2
-          exact Or.inr (Or.inl ⟨e :: es1, es2, cap, d, shp, vis, dd, cell, w, rd, rfl, hloc, hgen⟩)
+          exact Or.inr (Or.inl ⟨_ :: es1, es2, cap, d, shp, vis, dd, cell, w, rd, rfl, hloc, hgen⟩)
         · exact Or.inr (Or.inr h3)
       · rw [pBig_code_eq hM] at hinstr hexec
         rw [hpc16] at hinstr
@@ -98,9 +98,9 @@ theorem pBig_wrap_trajectory {M : CodeModel} (hM : M.elaborate = elaborateText)
           exact hcap3
         rcases ih hmid (Or.inr (Or.inr (Or.inl hpc17))) hcap3' with h1 | h2 | h3
         · obtain ⟨es1, es2, rfl⟩ := h1
-          exact Or.inl ⟨e :: es1, es2, rfl⟩
+          exact Or.inl ⟨_ :: es1, es2, rfl⟩
         · obtain ⟨es1, es2, cap, d, shp, vis, dd, cell, w, rd, rfl, hloc, hgen⟩ := h2
-          exact Or.inr (Or.inl ⟨e :: es1, es2, cap, d, shp, vis, dd, cell, w, rd, rfl, hloc, hgen⟩)
+          exact Or.inr (Or.inl ⟨_ :: es1, es2, cap, d, shp, vis, dd, cell, w, rd, rfl, hloc, hgen⟩)
         · exact Or.inr (Or.inr h3)
       · rw [pBig_code_eq hM] at hinstr hexec
         rw [hpc17] at hinstr
@@ -124,9 +124,9 @@ theorem pBig_wrap_trajectory {M : CodeModel} (hM : M.elaborate = elaborateText)
           exact hcap3
         rcases ih hmid (Or.inr (Or.inr (Or.inr hpc18))) hcap3' with h1 | h2 | h3
         · obtain ⟨es1, es2, rfl⟩ := h1
-          exact Or.inl ⟨e :: es1, es2, rfl⟩
+          exact Or.inl ⟨_ :: es1, es2, rfl⟩
         · obtain ⟨es1, es2, cap, d, shp, vis, dd, cell, w, rd, rfl, hloc, hgen⟩ := h2
-          exact Or.inr (Or.inl ⟨e :: es1, es2, cap, d, shp, vis, dd, cell, w, rd, rfl, hloc, hgen⟩)
+          exact Or.inr (Or.inl ⟨_ :: es1, es2, cap, d, shp, vis, dd, cell, w, rd, rfl, hloc, hgen⟩)
         · exact Or.inr (Or.inr h3)
       · rw [pBig_code_eq hM] at hinstr hexec
         rw [hpc18] at hinstr
@@ -158,36 +158,36 @@ theorem pBig_wrap_trajectory {M : CodeModel} (hM : M.elaborate = elaborateText)
         have hcap3' : (mid.ctl 0).cap 3 = cap3 := hcap3
         rcases ih hmid (by rw [hpc']; exact hpc) hcap3' with h1 | h2 | h3
         · obtain ⟨es1, es2, rfl⟩ := h1
-          exact Or.inl ⟨e :: es1, es2, rfl⟩
+          exact Or.inl ⟨_ :: es1, es2, rfl⟩
         · obtain ⟨es1, es2, cap, d, shp, vis, dd, cell, w, rd, rfl, hloc, hgen⟩ := h2
-          exact Or.inr (Or.inl ⟨e :: es1, es2, cap, d, shp, vis, dd, cell, w, rd, rfl, hloc, hgen⟩)
+          exact Or.inr (Or.inl ⟨_ :: es1, es2, cap, d, shp, vis, dd, cell, w, rd, rfl, hloc, hgen⟩)
         · exact Or.inr (Or.inr h3)
       · exact Or.inl ⟨[], _, rfl⟩
       · have hpc' : (mid.ctl 0).pc = (u0.ctl 0).pc := rfl
         have hcap3' : (mid.ctl 0).cap 3 = cap3 := hcap3
         rcases ih hmid (by rw [hpc']; exact hpc) hcap3' with h1 | h2 | h3
         · obtain ⟨es1, es2, rfl⟩ := h1
-          exact Or.inl ⟨e :: es1, es2, rfl⟩
+          exact Or.inl ⟨_ :: es1, es2, rfl⟩
         · obtain ⟨es1, es2, cap, d, shp, vis, dd, cell, w, rd, rfl, hloc, hgen⟩ := h2
-          exact Or.inr (Or.inl ⟨e :: es1, es2, cap, d, shp, vis, dd, cell, w, rd, rfl, hloc, hgen⟩)
+          exact Or.inr (Or.inl ⟨_ :: es1, es2, cap, d, shp, vis, dd, cell, w, rd, rfl, hloc, hgen⟩)
         · exact Or.inr (Or.inr h3)
     | spec hfin hout hstarted hended hpcEq hwin htrans =>
       have hpc' : (mid.ctl 0).pc = (u0.ctl 0).pc := rfl
       have hcap3' : (mid.ctl 0).cap 3 = cap3 := hcap3
       rcases ih hmid (by rw [hpc']; exact hpc) hcap3' with h1 | h2 | h3
       · obtain ⟨es1, es2, rfl⟩ := h1
-        exact Or.inl ⟨e :: es1, es2, rfl⟩
+        exact Or.inl ⟨_ :: es1, es2, rfl⟩
       · obtain ⟨es1, es2, cap, d, shp, vis, dd, cell, w, rd, rfl, hloc, hgen⟩ := h2
-        exact Or.inr (Or.inl ⟨e :: es1, es2, cap, d, shp, vis, dd, cell, w, rd, rfl, hloc, hgen⟩)
+        exact Or.inr (Or.inl ⟨_ :: es1, es2, cap, d, shp, vis, dd, cell, w, rd, rfl, hloc, hgen⟩)
       · exact Or.inr (Or.inr h3)
     | noise htouches =>
       have hpc' : (mid.ctl 0).pc = (u0.ctl 0).pc := rfl
       have hcap3' : (mid.ctl 0).cap 3 = cap3 := hcap3
       rcases ih hmid (by rw [hpc']; exact hpc) hcap3' with h1 | h2 | h3
       · obtain ⟨es1, es2, rfl⟩ := h1
-        exact Or.inl ⟨e :: es1, es2, rfl⟩
+        exact Or.inl ⟨_ :: es1, es2, rfl⟩
       · obtain ⟨es1, es2, cap, d, shp, vis, dd, cell, w, rd, rfl, hloc, hgen⟩ := h2
-        exact Or.inr (Or.inl ⟨e :: es1, es2, cap, d, shp, vis, dd, cell, w, rd, rfl, hloc, hgen⟩)
+        exact Or.inr (Or.inl ⟨_ :: es1, es2, cap, d, shp, vis, dd, cell, w, rd, rfl, hloc, hgen⟩)
       · exact Or.inr (Or.inr h3)
     | glitch hfin hcpu hout hstarted hended =>
       rw [hc] at hcpu
@@ -204,7 +204,7 @@ theorem reachesBy_append_invR {Sys Ev : Type} {step : Sys → Option Ev → Sys 
     cases hr with
     | cons e hstep hr' =>
       obtain ⟨m, hm1, hm2⟩ := ih hr'
-      exact ⟨m, ReachesBy.cons e hstep hm1, hm2⟩
+      exact ⟨m, ReachesBy.cons a hstep hm1, hm2⟩
 
 /-- The emitted length of a take prefix is monotone. -/
 theorem emitted_take_length_mono {es : List (Option CEv)} {a b : Nat} (h : a ≤ b) :
