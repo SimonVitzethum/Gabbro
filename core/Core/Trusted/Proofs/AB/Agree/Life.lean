@@ -244,7 +244,7 @@ theorem noCrash_of_live {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
   have hdead : Dead base cell.gen ((State.empty dom dR).after (run.take (kc + 1))) := by
     rw [after_succ _ run hkcl, hrk']
     exact ⟨{ cellk with state := .freed }, by rw [apply_crash_cells, hck]; rfl, hgk, fun _ h => by cases h⟩
-  have hd := dead_stays _ run hdead (k - (kc + 1)) (by omega)
+  have hd := dead_stays _ run hdead (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (k - (kc + 1)) (by omega)
   rw [show kc + 1 + (k - (kc + 1)) = k by omega, Dead, hcell] at hd
   obtain ⟨cell', hc', _, hnl⟩ := hd
   cases hc'

@@ -62,7 +62,8 @@ theorem view_rel {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl}
 def Dead (base g : Nat) (s : State) : Prop :=
   ∃ cell, s.cells base = some cell ∧ g ≤ cell.gen ∧ (cell.gen = g → cell.state ≠ .live)
 
-theorem apply_dead {base g : Nat} (s : State) (r : Step) (h : Dead base g s) : Dead base g (Step.apply s r) := by
+theorem apply_dead {base g : Nat} (s : State) (r : Step) (hr : ∀ snap : Snap, r ≠ .restore snap)
+    (h : Dead base g s) : Dead base g (Step.apply s r) := by
   obtain ⟨cell, hc, hg, hl⟩ := h
   cases ht : touchesCells r with
   | false => exact ⟨cell, by rw [apply_cells_other s r ht]; exact hc, hg, hl⟩
@@ -110,9 +111,11 @@ theorem apply_dead {base g : Nat} (s : State) (r : Step) (h : Dead base g s) : D
       unfold Dead
       rw [apply_crash_cells, hc]
       exact ⟨_, rfl, hg, fun _ h => by cases h⟩
+    | restore snap => exact absurd rfl (hr snap)
     | _ => cases ht
 
-theorem dead_stays (s₀ : State) (run : Run) {base g a : Nat} (h0 : Dead base g (s₀.after (run.take a))) :
+theorem dead_stays (s₀ : State) (run : Run) {base g a : Nat} (h0 : Dead base g (s₀.after (run.take a)))
+    (hres : ∀ snap : Snap, .restore snap ∉ run) :
     ∀ k, a + k ≤ run.length → Dead base g (s₀.after (run.take (a + k))) := by
   intro k
   induction k with
@@ -120,7 +123,7 @@ theorem dead_stays (s₀ : State) (run : Run) {base g a : Nat} (h0 : Dead base g
   | succ k ih =>
     intro hk
     rw [← Nat.add_assoc, after_succ _ run (by omega)]
-    exact apply_dead _ _ (ih (by omega))
+    exact apply_dead _ _ (fun snap heq => hres snap (heq ▸ List.getElem_mem (show a + k < run.length by omega))) (ih (by omega))
 
 /-- The step `r` ends the cell `(base, g)` in the reading. -/
 theorem ends_step {dom : Ctx → Domain} {run : Run} {f base g : Nat} (h : (readX dom dR run).Ends f base g) :
