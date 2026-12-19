@@ -311,8 +311,8 @@ theorem p0_lineReads : ∀ i f, (lineForms p0)[i]? = some f → i < headerLen p0
           simp only [List.getElem?_cons_succ, List.getElem?_cons_zero, Option.some.injEq] at hi
           subst hi
           refine Or.inr (lineReads_jump_of ?_)
-          have h5addr : addrIn [1, 1, 1, 1, 1, 1] 5 = 5 := rfl
-          simp only [p0_sizes, h5addr, p0_placed, List.getElem?_cons_succ,
+          have h3addr : addrIn [1, 1, 1, 1, 1, 1] 3 = 3 := rfl
+          simp only [p0_sizes, h3addr, p0_placed, List.getElem?_cons_succ,
             List.getElem?_cons_zero, Option.bind_some, Option.isSome_some]
         · have hnone : ([LineForm.bad, LineForm.bad, LineForm.bad, LineForm.atom p0Const,
               LineForm.atom p0Send, LineForm.atom (.jump 3)] : List LineForm)[i]? = none :=
