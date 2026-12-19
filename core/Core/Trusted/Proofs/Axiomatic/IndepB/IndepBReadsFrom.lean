@@ -331,8 +331,13 @@ theorem xRf_viol : ¬ ReadsFromReal xRf := by
   intro h
   rcases h 1 hRf eRf none 0 0 rfl rfl with ⟨_, _, _, _, h0, _⟩ | ⟨_, _, _, hv⟩ | ⟨_, hf, _⟩ |
     ⟨_l', _w, _hh, _ee, he1, -, -, -, -, -, -, -, -⟩ |
-    ⟨_, _, _, _, _, _, _, _, _, _, _, _, hev, -, -, -, -, -⟩
+    ⟨_, _, _, _, _, _, _, _, _, _, _, _, hev, -, -, -, -, -⟩ |
+    ⟨hres, -, -, -⟩
   rotate_right
+  · have h0' : xRf.event 0 = some (.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0) := rfl
+    obtain ⟨_, _, _, _, _, _, _, _, _, _, hevU, -⟩ := hres
+    rw [h0'] at hevU
+    cases hevU
   · have h0' : xRf.event 0 = some (.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0) := rfl
     rw [h0'] at hev
     cases hev
