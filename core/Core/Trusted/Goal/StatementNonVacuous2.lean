@@ -297,7 +297,41 @@ def CodeModel.NonVacuousRest (M : CodeModel) : Prop :=
       some (.alloc k size label kind purpose layout exec)) ∧
   (∃ p, ¬ M.accepts p ∧ (∃ c, deviceCtx p c = true) ∧
     ∃ pc k size label kind purpose layout exec, (M.code p).instr pc =
-      some (.alloc k size label kind purpose layout exec))
+      some (.alloc k size label kind purpose layout exec)) ∧
+  (∃ x : Execution, ∀ i j h e a d l w h' e', x.event i = some (.access h e a d) →
+    x.event j = some (.drainDev l) → e.loc = l → e'.ctx ≠ e.ctx → e'.loc = l →
+    x.event w = some (.devWrite h' e') → e'.kind.writes = true → w < j →
+    (∀ w' h'' e'', w < w' → w' < j → x.event w' = some (.devWrite h'' e'') →
+      e''.kind.writes = true → e''.loc ≠ l) →
+    (∀ k, w < k → k < j → x.event k ≠ some (.drainDev l)) →
+    (∀ k, w < k → k < j → x.event k ≠ some .crash) → Hb x i j ∨ Hb x j i) ∧
+  (∃ x : Execution, ¬ ∀ i j h e a d l w h' e', x.event i = some (.access h e a d) →
+    x.event j = some (.drainDev l) → e.loc = l → e'.ctx ≠ e.ctx → e'.loc = l →
+    x.event w = some (.devWrite h' e') → e'.kind.writes = true → w < j →
+    (∀ w' h'' e'', w < w' → w' < j → x.event w' = some (.devWrite h'' e'') →
+      e''.kind.writes = true → e''.loc ≠ l) →
+    (∀ k, w < k → k < j → x.event k ≠ some (.drainDev l)) →
+    (∀ k, w < k → k < j → x.event k ≠ some .crash) → Hb x i j ∨ Hb x j i) ∧
+  (∃ x : Execution, ∀ i h e, x.event i = some (.devWrite h e) →
+    ∃ n c size owner label kind purpose dur ly shp,
+      x.event n = some (.alloc c h.base size h.gen owner label kind purpose dur ly shp) ∧ n < i ∧
+      h.base ≤ e.loc ∧ ly (e.loc - h.base) = some (e.ty, e.width) ∧ 0 < e.width ∧
+      e.loc - h.base + e.width ≤ size ∧ (e.kind.writes = true → kind ≠ .code)) ∧
+  (∃ x : Execution, ¬ ∀ i h e, x.event i = some (.devWrite h e) →
+    ∃ n c size owner label kind purpose dur ly shp,
+      x.event n = some (.alloc c h.base size h.gen owner label kind purpose dur ly shp) ∧ n < i ∧
+      h.base ≤ e.loc ∧ ly (e.loc - h.base) = some (e.ty, e.width) ∧ 0 < e.width ∧
+      e.loc - h.base + e.width ≤ size ∧ (e.kind.writes = true → kind ≠ .code)) ∧
+  (∃ size (layout : Nat → Option (Nat × Nat)), LayoutOk size layout) ∧
+  (∃ size (layout : Nat → Option (Nat × Nat)), ¬ LayoutOk size layout) ∧
+  (∃ s : State, memorySafeAt s (.drainDev 0)) ∧
+  (∃ s : State, ¬ memorySafeAt s (.drainDev 0)) ∧
+  (∃ x : Execution, ∀ i l w h e, x.event i = some (.drainDev l) →
+    newestDevWriteAt x.event l w i h e → x.LiveAt w h.base h.gen ∧
+    ¬ x.EndedBefore h.base h.gen i) ∧
+  (∃ x : Execution, ¬ ∀ i l w h e, x.event i = some (.drainDev l) →
+    newestDevWriteAt x.event l w i h e → x.LiveAt w h.base h.gen ∧
+    ¬ x.EndedBefore h.base h.gen i)
 
 
 end Gabbro.Core.Goal
