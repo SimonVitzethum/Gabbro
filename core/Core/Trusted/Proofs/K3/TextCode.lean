@@ -78,8 +78,8 @@ theorem p0_sitesOf : sitesOf p0 = [[Effect.send]] := by
 /-- The size of every line fragment of `p0` is one. -/
 theorem p0_sizes : (lineForms p0).map (LineForm.size (namedRegs p0) (tempBase p0)) =
     (p0D.map fun _ => 1) ++ [1, 1] := by
-  simp only [p0_lineForms, p0Stmts, List.map_append, List.map_map, LineForm.size,
-    List.map_cons, List.map_nil]
+  simp only [p0_lineForms, p0Stmts, List.map_append, List.map_map, Function.comp_apply,
+    LineForm.size, List.map_cons, List.map_nil]
 
 /-- The address of every line of `p0` is the line itself. -/
 theorem p0_addrOfText : ∀ l, addrOfText p0 l = l :=
@@ -114,7 +114,7 @@ theorem p0_lineOfAddr : ∀ pc, lineOfAddr p0 pc =
     simp only [↓reduceIte]
     have h := M1.lineOfAddr_printTextOf_body (ds := p0D) (ss := p0Stmts)
       p0Stmts_textOk p0_ne (i := 0) (by simp only [hlen2]; omega)
-    simpa only [Nat.add_zero] using h
+    simpa only [Nat.add_zero, p0] using h
   by_cases h1 : pc = p0D.length + 1
   · subst h1
     simp only [h0, ↓reduceIte]
@@ -228,8 +228,7 @@ theorem p0_declsWellFormed : DeclsWellFormed p0 := by
         reduceCtorEq, DeclLine.row.injEq, exists_false, false_and, and_false, not_false_eq_true,
         List.filterMap_cons, List.filterMap_nil, DeclLine.key, Option.toList_some, List.append_nil,
         List.nodup_cons, List.nodup_nil, and_true] <;>
-      (try rcases ‹_ ∨ _ ∨ _› with rfl | rfl | rfl) <;>
-      (try rcases ‹_ ∨ _› with rfl | rfl) <;>
+      (try (repeat' (rcases ‹_ ∨ _› with rfl | rfl))) <;>
       (try omega) <;> (try contradiction) <;> (try rfl))
 
 /-- A jump line reads when its target reaches an instruction (stated over variables, so the decision
@@ -255,18 +254,34 @@ theorem p0_lineReads : ∀ i f, (lineForms p0)[i]? = some f → i < headerLen p0
   · subst h0
     have hf : f = .atom p0Send := by
       rw [List.getElem?_append_right (by simp only [List.length_map]; omega)] at hi
-      simp only [Nat.sub_self, p0Stmts, List.map_cons, List.map_nil,
+      simp only [List.length_map, Nat.sub_self, p0Stmts, List.map_cons, List.map_nil,
         List.getElem?_cons_zero, Option.some.injEq] at hi
       exact hi.symm
     subst hf
-    exact Or.inr rfl
+    refine Or.inr ?_
+    have hones : ∀ n ∈ (lineForms p0).map
+        (LineForm.size (namedRegs p0) (tempBase p0)), n = 1 := by
+      intro n hn
+      rw [p0_sizes] at hn
+      simp only [List.mem_append, List.mem_map] at hn
+      rcases hn with ⟨a, -, rfl⟩ | rfl | rfl
+    have haddr := addrIn_ones hones p0D.length
+    have hnot : ¬ (p0D.length < p0D.length) := by omega
+    have hlt2 : p0D.length < p0D.length + p0Stmts.length := by
+      simp only [hlen2]; omega
+    dsimp only [lineReads, lineFragment, fragSuccsOkFrom, p0Send, Stmt.relocate,
+      elaborateStmt, elaborateOperand, Instr.succs, Option.elim, Option.map]
+    rw [haddr]
+    simp only [p0_placed, List.getElem?_map, List.getElem?_range hlt2, Option.map_some,
+      Option.bind_some, hnot, ↓reduceIte, Option.isSome_some, List.all_cons, List.all_nil,
+      Bool.and_true]
   by_cases h1 : i = p0D.length + 1
   · subst h1
     have hf : f = .atom (.jump p0D.length) := by
       rw [List.getElem?_append_right (by simp only [List.length_map]; omega)] at hi
       have hsub : p0D.length + 1 - p0D.length = 1 := Nat.add_sub_cancel_left _ _
-      simp only [hsub, p0Stmts, List.map_cons, List.map_nil, List.getElem?_cons_succ,
-        List.getElem?_cons_zero, Option.some.injEq] at hi
+      simp only [List.length_map, hsub, p0Stmts, List.map_cons, List.map_nil,
+        List.getElem?_cons_succ, List.getElem?_cons_zero, Option.some.injEq] at hi
       exact hi.symm
     subst hf
     refine Or.inr (lineReads_jump_of ?_)
