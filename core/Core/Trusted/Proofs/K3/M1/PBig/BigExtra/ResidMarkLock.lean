@@ -119,10 +119,9 @@ theorem pBig_mark_before_require {M : CodeModel} (hM : M.elaborate = elaborateTe
     | act hfin hout hstarted hended hinstr hexec =>
       have hc0 := pBig_ctx_eq_zero hu_b.inv hstarted
       subst hc0
-      rename_i iS rS lS
       cases hexec with
       | require p0 =>
-        have hcls : ∀ p1, iS = .require p1 → (u_b.ctl 0).pc = pBigBase + 138 ∧ p1 = 0 := by
+        have hcls : ∀ p1, Instr.require p0 = .require p1 → (u_b.ctl 0).pc = pBigBase + 138 ∧ p1 = 0 := by
           by_cases hpc93 : (u_b.ctl 0).pc ≤ pBigBase + 93
           · intro p1 hp1
             obtain ⟨_, _, _, _, _, _, _, _, hp1eq, _, _⟩ :=
@@ -135,14 +134,14 @@ theorem pBig_mark_before_require {M : CodeModel} (hM : M.elaborate = elaborateTe
         have hoff3 : off < 3 := by
           have h2 := List.getElem?_eq_some_iff.mp hoff
           obtain ⟨hlt, -⟩ := h2
-          simp only [CEv.emit, Option.toList_some, List.length_append, List.length_cons,
-            List.length_nil] at hlt
+          simp only [CEv.emit, Option.toList_some, Option.toList_none, List.length_append,
+            List.length_cons, List.length_nil] at hlt
           omega
         interval_cases off
         · simp only [CEv.emit, Option.toList_some, List.getElem?_cons_zero,
             Option.some.injEq] at hoff
           cases hoff
-          exact (hcls _ rfl).1
+          exact (hcls p0 rfl).1
         · simp only [CEv.emit, Option.toList_some, List.getElem?_cons_succ,
             List.getElem?_cons_zero, Option.some.injEq] at hoff
           cases hoff
@@ -153,8 +152,8 @@ theorem pBig_mark_before_require {M : CodeModel} (hM : M.elaborate = elaborateTe
         have hoff3 : off < 3 := by
           have h2 := List.getElem?_eq_some_iff.mp hoff
           obtain ⟨hlt, -⟩ := h2
-          simp only [CEv.emit, Option.toList_some, List.length_append, List.length_cons,
-            List.length_nil] at hlt
+          simp only [CEv.emit, Option.toList_some, Option.toList_none, List.length_append,
+            List.length_cons, List.length_nil] at hlt
           omega
         interval_cases off <;>
           simp only [CEv.emit, Option.toList_some, List.getElem?_cons_zero,
@@ -195,7 +194,7 @@ theorem pBig_mark_before_require {M : CodeModel} (hM : M.elaborate = elaborateTe
   have hstate : u0.ref.after ((emitted CEv.emit es).take i) = u_b.ref := by
     have hsplit : emitted CEv.emit es =
         emitted CEv.emit (es.take t1) ++ emitted CEv.emit (es.drop t1) := by
-      rw [← List.take_append_drop t1 es]
+      nth_rewrite 1 [← List.take_append_drop t1 es]
       simp only [emitted, List.flatMap_append]
     have hi_eq : i = (emitted CEv.emit (es.take t1)).length := by
       have hoff0 : off = 0 := by
@@ -203,17 +202,15 @@ theorem pBig_mark_before_require {M : CodeModel} (hM : M.elaborate = elaborateTe
         have hoff3 : off < 3 := by
           have h2 := List.getElem?_eq_some_iff.mp hoff
           obtain ⟨hlt, -⟩ := h2
-          simp only [CEv.emit, Option.toList_some, List.length_append, List.length_cons,
-            List.length_nil] at hlt
+          simp only [CEv.emit, Option.toList_some, Option.toList_none, List.length_append,
+            List.length_cons, List.length_nil] at hlt
           omega
         interval_cases off
         · exact absurd rfl hne
         · simp only [CEv.emit, Option.toList_some, List.getElem?_cons_succ,
-            List.getElem?_cons_zero, Option.some.injEq] at hoff
-          cases hoff
+            List.getElem?_cons_zero, Option.some.injEq, reduceCtorEq] at hoff
         · simp only [CEv.emit, Option.toList_some, List.getElem?_cons_succ,
-            List.getElem?_cons_zero, Option.some.injEq] at hoff
-          cases hoff
+            List.getElem?_cons_zero, Option.some.injEq, reduceCtorEq] at hoff
       omega
     rw [hsplit, hi_eq, List.take_left]
     exact (pBig_ref_after_emitted hr1).symm
