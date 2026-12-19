@@ -45,7 +45,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
   · intro hc
     refine ⟨sim_run hR c hc _ es u hreach (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) 0 (Nat.zero_le _) rfl rfl (simInv_init code hw dom _ c)
       (timeInv_init code dom _), ?_, reading_preempted hR hc, fun j c₀ hs hj p hp hpj hlast => by
-        rcases reading_between hreach hR hc j c₀ hs hj p hp hpj hlast with h | h | h | h | h | h
+        rcases reading_between hreach hR hc j c₀ hs hj p hp hpj hlast with h | h | h | h | h | ⟨pc, r, v, hh, npc, h⟩
         · exact Or.inl h
         · exact Or.inr (Or.inl h)
         · exact Or.inr (Or.inr (Or.inl h))
