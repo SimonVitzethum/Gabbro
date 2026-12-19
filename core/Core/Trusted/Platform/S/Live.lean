@@ -131,8 +131,10 @@ def Progresses (os : Os) (hw : SHw) : Prop :=
     domain with a share of `sh` that has not exited and is not under a pending stop waits at an input or
     can go on, within `sh` steps and
     without a crash or a fault, to an advancing step; and on an infinite run under a scheduler fair with
-    bound `b`, a thread of a domain with a share of `sh` that has not exited advances, or waits for the
-    outside, within `sh * b` steps, unless the machine crashes first. The premise asks only finitely many
+    bound `b`, a thread of a domain with a share of `sh` that has not exited and is not under a pending
+    stop advances, or waits for the outside, or spins on the outside, within `sh * b` steps, unless the
+    machine crashes first or the thread ends first (a thread signalled in the window ends at its
+    `stopNow`, which bounded fairness owes it within the bound). The premise asks only finitely many
     crashes and a fault- and glitch-free tail, on A, B and S alike: unbounded faults could keep setting
     back the word a thread waits on, so no share is promised through them. -/
 def SharesKept (os : Os) (hw : SHw) : Prop :=

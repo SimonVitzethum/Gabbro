@@ -263,7 +263,8 @@ structure SState where
   /-- The stops a stop call has signalled and that have not yet taken effect (`SStep.stopNow`), as
       pairs (signalled thread, stopping thread): a signalled thread executes no further instruction,
       but it is not yet ended, its registers are not yet cleared and its store buffer not yet drained.
-      A trap and a crash clear the list (every thread is ended there). -/
+      A trap clears the list (every thread of the start is ended there) and a crash clears it
+      with the threads of the old start (thread 0 of the new start runs). -/
   stopping : List (Nat × Nat) := []
 
 /-- What the hardware may do beyond executing the program (crash, change a byte of memory, or change a register
@@ -398,8 +399,9 @@ structure Os where
   /-- The thread the call signals a stop to, if any (a call that names its own thread has no
       step, as a context that
       preempts itself has none on A): the call returns at once, the signalled thread stands still at its
-      next instruction boundary (`SStep.stopNow`, its buffer draining only afterwards by ordinary drain
-      steps), as with a signal to another thread (`tgkill`). -/
+      next instruction boundary (`SStep.stopNow`; its already buffered stores drain on meanwhile
+      by ordinary drain steps, also before the standstill), as with a signal to another thread
+      (`tgkill`). A repeated stop of an already signalled thread signals nothing new. -/
   stops : Nat → List Nat → Option Nat := fun _ _ => none
   /-- The registers and flags the first thread of start `n` (after `n` crashes) begins with. -/
   restartRegs : Nat → GReg → Nat := fun _ _ => 0

@@ -24,16 +24,19 @@ def SState.start (os : Os) : SState :=
 def setByte (b : Bytes) (a v : Nat) : Bytes := fun x => if x = a then v % 256 else b x
 
 /-- A thread after a stop takes effect on it: done, every register but `rsp` cleared, flags cleared,
-    its store buffer kept (it drains afterwards). -/
+    its store buffer kept (buffered stores drain on, also before the standstill). -/
 def Thread.stopped (u : Thread) : Thread :=
   { u with done := true, reg := fun q => if q = .rsp then u.reg q else 0, flags := cmpFlags 0 0 }
 
 /-- The thread a call of thread `k` forces out, if it names an existing, not yet ended thread other
-    than `k`, with that thread. A stop of a thread that does not exist or has already ended signals
-    nothing (there is no thread to stand still), so no pending stop is queued for it. -/
+    than `k` that no earlier stop call in this start has signalled, with that thread. A stop of a
+    thread that does not exist, has already ended, or is already under a pending stop signals
+    nothing new (standard signals coalesce per thread: the call still answers as the contract
+    says, but it is no second stop), so no second pending stop is queued for it. -/
 def SState.stopped (os : Os) (s : SState) (k : Nat) (t : Thread) : Option (Nat × Thread) :=
   match os.stops (t.reg .rax) t.args with
-  | some j => if j = k then none else (s.threads j).bind fun u => if u.done then none else some (j, u)
+  | some j => if j = k then none else if decide (j ∈ s.stopping.map Prod.fst) then none else
+    (s.threads j).bind fun u => if u.done then none else some (j, u)
   | none => none
 
 /-- The addresses of the words of eight bytes that the bytes `[a, a + len)` touch. -/
@@ -54,8 +57,9 @@ def drainAll (j : Nat) (bs : List Pending) (m : Bytes) (st : List (Option Nat ×
     came, so a further blocking call waits again), its registers and flags as the host leaves them, the result in `rax`,
     the return address in `rcx`
     and the flags in `r11`, the thread ended when the call exits, a thread it signals a stop to put on the stopping list
-    as the pair (signalled thread, calling thread), once (it stands still at its next instruction boundary by `SStep.stopNow`,
-    its buffer draining only afterwards; the exchange and the passing of its held regions' obligation to
+    as the pair (signalled thread, calling thread), once per signalled thread (a repeated stop
+    of an already signalled thread queues nothing, `SState.stopped`; it stands still at its next instruction boundary by `SStep.stopNow`,
+    its buffered stores draining on meanwhile; the exchange and the passing of its held regions' obligation to
     the stopper happen at this call, the clearing of its registers at `SStep.stopNow`), and a new thread
     started at the least free index where the call spawns one. The call, with its calling thread, is
     appended to the host history. A call that maps memory drains the caller's buffer and
@@ -87,7 +91,7 @@ def callState (os : Os) (hw : SHw) (s : SState) (k : Nat) (t : Thread) (r : Nat)
       | none => s.threads j, mem0, s.durable, dm'.2, s.starts, s.quot, s.flushing, mapped', s.offer.erase (k, t.reg
         .rax), s.hist ++ [(k, t.reg .rax, t.args, r, ps)],
       (match s.stopped os k t with
-        | some (j, _) => (j, k) :: s.stopping.erase (j, k)
+        | some (j, _) => (j, k) :: s.stopping
         | none => s.stopping)⟩
 
 /-- The quotient and remainder of the last division a transient run completed (a division whose quotient
@@ -295,12 +299,13 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
       the pair `(j, k)` on the stopping list); `j` now stands still at this instruction boundary, its registers but
       `rsp` cleared and its store buffer kept (it drains by ordinary drain steps afterwards). Until this
       step the signalled thread executes nothing (`k ∉ s.stopping.map Prod.fst` premises above), but the stopper has
-      long returned from its call. Only the stopper that signalled `j` may take the stop into effect:
-      the premise names the pair, and exactly that pair leaves the list. -/
+      long returned from its call. Only a stopper that signalled `j` may take the stop into effect:
+      the premise names its pair, and every pending pair of this victim leaves the list. -/
   | stopNow {s : SState} {k j : Nat} {u : Thread} :
       s.threads j = some u → u.done = false → (j, k) ∈ s.stopping → j ≠ k →
       SStep code os hw s (.stopNow j k)
         ⟨fun x => if x = j then some (Thread.stopped u) else s.threads x, s.mem, s.durable,
-          s.stale, s.starts, s.quot, s.flushing, s.mapped, s.offer, s.hist, s.stopping.erase (j, k)⟩
+          s.stale, s.starts, s.quot, s.flushing, s.mapped, s.offer, s.hist,
+          s.stopping.filter (fun p => p.1 ≠ j)⟩
 
 end Gabbro.Core.S
