@@ -6,3 +6,4 @@
 module
 public import Core.Trusted.Proofs.K3.M1.Imports.Part1
 public import Core.Trusted.Proofs.K3.M1.Imports.Part2
+public import Core.Trusted.Proofs.K3.M1.Imports.Part3

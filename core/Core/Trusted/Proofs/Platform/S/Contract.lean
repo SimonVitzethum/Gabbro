@@ -433,10 +433,7 @@ theorem udTrap_erfuellbar : ∃ s s', SStep (fun _ => none) genericOs shwZero s 
         t.flags = cmpFlags 0 0) ∧
     ∃ s s', SStep (fun _ => some (.load .rax ⟨.rax, 2 ^ 63⟩)) genericOs shwZero s (.trap 0) s' ∧
       ∀ j t, s'.threads j = some t → (∀ r, r ≠ .rsp → t.reg r = 0) ∧ t.flags = cmpFlags 0 0 := by
-  have henc : SInstr.encodable (.load .rax ⟨.rax, 2 ^ 63⟩) = false := by
-    change decide ((2 : Nat) ^ 63 < 2 ^ 31 ∨ (2 ^ 64 - 2 ^ 31 ≤ 2 ^ 63 ∧ (2 : Nat) ^ 63 < 2 ^ 64)) = false
-    rw [decide_eq_false_iff_not]
-    omega
+  have henc : SInstr.encodable (.load .rax ⟨.rax, 2 ^ 63⟩) = false := rfl
   refine ⟨SState.start genericOs, _, SStep.udTrap rfl rfl rfl (Or.inl rfl) List.not_mem_nil, ?_,
     SState.start genericOs, _, SStep.udTrap rfl rfl rfl (Or.inr ⟨_, rfl, henc⟩) List.not_mem_nil, ?_⟩
   · intro j t hj

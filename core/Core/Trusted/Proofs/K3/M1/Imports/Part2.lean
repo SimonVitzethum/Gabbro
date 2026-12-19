@@ -276,7 +276,7 @@ public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Seg13
 public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Seg13b
 public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Seg14
 public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Labels
-public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.Main
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.Step.Main
 public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Class
 public import Core.Trusted.Proofs.K3.M1.PBig.Big4a.SegC21b
 public import Core.Trusted.Proofs.K3.M1.PBig.Big4a.SegC22b
@@ -320,40 +320,54 @@ public import Core.Trusted.Proofs.K3.M1.Inout3.MemThreadEmitAllocB
 public import Core.Trusted.Proofs.K3.M1.Inout3.MemThreadEmitStepsB
 public import Core.Trusted.Proofs.K3.M1.Ref.RefRows.Visible
 public import Core.Trusted.Proofs.K3.M1.Ref.RefAB3.Lists3.ListsB36a
-public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.Thread6
-public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.Thread4b
-public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.Thread5b
-public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.Thread5c
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.Step.Thread6
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.Step.Thread3Cases
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.Step.Thread4b
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.Step.Thread5b
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.Step.Thread5c
 public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.Dist
-public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.Emit
-public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.LiveB1
-public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.LiveB2
-public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.LiveB3
-public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.LiveB4
-public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.EmitB1
-public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.EmitB2
-public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.EmitB3
-public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.EmitB4
-public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.EmitB5
-public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.EmitB6
-public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.EmitB7
-public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.EmitB8
-public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.EmitB9
-public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.EmitB10
-public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.EmitB11
-public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.EmitB12
-public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.EmitB13
-public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.EmitB14
-public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.EmitB15
-public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.EmitB16
-public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.EmitB17
-public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.EmitB18
-public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.EmitB19
-public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.EmitB20
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.Emit.Emit
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.Live.LiveB1
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.Live.LiveB2
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.Live.LiveB3
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.Live.LiveB4
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.Gen.EmitB1
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.Gen.EmitB2
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.Gen.EmitB3
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.Gen.EmitB4
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.Gen.EmitB5
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.Gen.EmitB6
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.Bases.EmitB7a
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.Bases.EmitB7b
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.Bases.EmitB8a
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.Bases.EmitB8b
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.Bases.EmitB8c
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.Bases.EmitB9a
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.Bases.EmitB9b
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.Bases.EmitB10a
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.Bases.EmitB10b
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.Bases.EmitB10c
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.Bases.EmitB11a
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.Bases.EmitB11b
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.Bases.EmitB11c
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.Bases.EmitB12a
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.Bases.EmitB12b
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.Bases.EmitB12c
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.Bases.EmitB13a
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.Bases.EmitB13b
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.Bases.EmitB14a
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.Bases.EmitB14b
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.Gen.EmitB15
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.Gen.EmitB16a
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.Gen.EmitB16b
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.Gen.EmitB17
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.Gen.EmitB18
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.Gen.EmitB19
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB.Gen.EmitB20
 public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitB
-public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitCells
-public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitPair
-public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.EmitQuar
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.Emit.EmitCells
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.Emit.EmitPair
+public import Core.Trusted.Proofs.K3.M1.PBig.BigB2.Thread.Emit.EmitQuar
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbA.Priv.PrivHist2A
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbA.Priv.PrivHist2Ask
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbA.Priv.PrivHist2Rest
@@ -384,97 +398,3 @@ public import Core.Trusted.Proofs.K3.Goal.FreeInoutClassA
 public import Core.Trusted.Proofs.K3.Goal.FreeInoutGuaranteesA
 public import Core.Trusted.Proofs.K3.Goal.FreeSessA
 public import Core.Trusted.Proofs.K3.Goal.FreeAssemblyM1
-public import Core.Trusted.Proofs.K3.Goal.Ac.InitA
-public import Core.Trusted.Proofs.K3.Goal.Ac.BookA
-public import Core.Trusted.Proofs.K3.Goal.Ac.GenericA
-public import Core.Trusted.Proofs.K3.Goal.Ac.Pg.PrivInvA
-public import Core.Trusted.Proofs.K3.Goal.Ac.Pg.PrivActEarlyA
-public import Core.Trusted.Proofs.K3.Goal.Ac.Pg.PrivActMidA
-public import Core.Trusted.Proofs.K3.Goal.Ac.Pg.PrivActLateA
-public import Core.Trusted.Proofs.K3.Goal.Ac.Pg.PrivClassA
-public import Core.Trusted.Proofs.K3.Goal.FreeMem.FreeMemRunsA
-public import Core.Trusted.Proofs.K3.Goal.FreeMem.FreeMemAuxA
-public import Core.Trusted.Proofs.K3.Goal.FreeMem.FreeMemPrologA
-public import Core.Trusted.Proofs.K3.Goal.FreeMem.FreeMemBranchA
-public import Core.Trusted.Proofs.K3.Goal.FreeMem.FreeMemTailA
-public import Core.Trusted.Proofs.K3.Goal.FreeMem.FreeMemStepsActA
-public import Core.Trusted.Proofs.K3.Goal.FreeMem.FreeMemClassA
-public import Core.Trusted.Proofs.K3.Goal.FreeMem.FreeMemPredA
-public import Core.Trusted.Proofs.K3.Goal.FreeMem.FreeMemCrashA
-public import Core.Trusted.Proofs.K3.Goal.FreeMem.FreeMemGuaranteesA
-public import Core.Trusted.Proofs.K3.Goal.FreeSessC.FreeSessCRunsA
-public import Core.Trusted.Proofs.K3.Goal.FreeSessC.FreeSessCActA
-public import Core.Trusted.Proofs.K3.Goal.FreeSessC.FreeSessCClassA
-public import Core.Trusted.Proofs.K3.Goal.FreeSessC.FreeSessCGuaranteesA
-public import Core.Trusted.Proofs.K3.Goal.Ac.Pg.PrivNeA
-public import Core.Trusted.Proofs.K3.Goal.Ac.Pg.PrivLegsA
-public import Core.Trusted.Proofs.K3.Goal.Ac.Pg.PrivGuaranteesA
-
-public import Core.Trusted.Proofs.K3.M1.Inout.ProbSecureA2
-public import Core.Trusted.Proofs.K3.Goal.Ac.Pg.GuessInvA
-public import Core.Trusted.Proofs.K3.Goal.Ac.Pg.GuessActEarlyA
-public import Core.Trusted.Proofs.K3.Goal.Ac.Pg.GuessActLateA
-public import Core.Trusted.Proofs.K3.Goal.Ac.Pg.GuessClassA
-public import Core.Trusted.Proofs.K3.Goal.Ac.Pg.GuessNeA
-public import Core.Trusted.Proofs.K3.Goal.Ac.Pg.GuessLegsA
-public import Core.Trusted.Proofs.K3.Goal.Ac.Pg.GuessGuaranteesA
-public import Core.Trusted.Proofs.K3.Goal.Ac.EndsInvA
-public import Core.Trusted.Proofs.K3.Goal.Ac.EndsActA
-public import Core.Trusted.Proofs.K3.Goal.Ac.EndsClassA
-public import Core.Trusted.Proofs.K3.Goal.Ac.EndsNeA
-public import Core.Trusted.Proofs.K3.Goal.Ac.EndsLegsA
-public import Core.Trusted.Proofs.K3.Goal.Ac.EndsGuaranteesA
-public import Core.Trusted.Proofs.K3.Goal.Ac.TermInvA
-public import Core.Trusted.Proofs.K3.Goal.Ac.TermActA
-public import Core.Trusted.Proofs.K3.Goal.Ac.TermClassA
-public import Core.Trusted.Proofs.K3.Goal.Ac.TermNeA
-public import Core.Trusted.Proofs.K3.Goal.Ac.TermLegsA
-public import Core.Trusted.Proofs.K3.Goal.Ac.TermGuaranteesA
-public import Core.Trusted.Proofs.K3.Goal.FreeSpawn.FreeSjRunsA
-public import Core.Trusted.Proofs.K3.Goal.FreeSpawn.FreeSjRegsA
-public import Core.Trusted.Proofs.K3.Goal.FreeSpawn.FreeSjClassA
-public import Core.Trusted.Proofs.K3.Goal.FreeSpawn.FreeSjReachA
-public import Core.Trusted.Proofs.K3.Goal.FreeSpawn.FreeSjGuaranteesA
-public import Core.Trusted.Proofs.K3.Goal.FreeSpawn.FreeSjMainA
-public import Core.Trusted.Proofs.K3.Goal.FreeSpawn.FreePmRunsA
-public import Core.Trusted.Proofs.K3.Goal.FreeSpawn.FreePmRegsA
-public import Core.Trusted.Proofs.K3.Goal.FreeSpawn.FreePmSetA
-public import Core.Trusted.Proofs.K3.Goal.FreeSpawn.FreePmClass2A
-public import Core.Trusted.Proofs.K3.Goal.FreeSpawn.FreePmClassA
-public import Core.Trusted.Proofs.K3.Goal.FreeSpawn.FreePmReachA
-public import Core.Trusted.Proofs.K3.Goal.FreeSpawn.FreePmGuaranteesA
-public import Core.Trusted.Proofs.K3.Goal.FreeSpawn.FreePmMain2A
-public import Core.Trusted.Proofs.K3.Goal.FreeSpawn.FreePmMainA
-
-public import Core.Trusted.Proofs.K3.Goal.Ac.Out.OutInvA
-
-public import Core.Trusted.Proofs.K3.Goal.Ac.Out.OutRefA
-
-public import Core.Trusted.Proofs.K3.Goal.Ac.Out.OutActA
-
-public import Core.Trusted.Proofs.K3.Goal.Ac.Out.OutActB
-
-public import Core.Trusted.Proofs.K3.Goal.Ac.Out.OutActC
-public import Core.Trusted.Proofs.K3.Goal.Ac.Out.OutActD
-
-public import Core.Trusted.Proofs.K3.Goal.Ac.Out.OutClassA
-
-public import Core.Trusted.Proofs.K3.Goal.Ac.Out.OutClassB
-
-public import Core.Trusted.Proofs.K3.Goal.Ac.Out.OutClassC
-
-public import Core.Trusted.Proofs.K3.Goal.Ac.Out.OutRefuteA
-
-public import Core.Trusted.Proofs.K3.M1.F1.FamA2.EffectsA2
-
-public import Core.Trusted.Proofs.K3.Goal.Ac.Out.OutPredA
-
-public import Core.Trusted.Proofs.K3.Goal.Ac.Out.OutLegsA
-
-public import Core.Trusted.Proofs.K3.Goal.Ac.Out.OutLegsB
-
-public import Core.Trusted.Proofs.K3.Goal.Ac.Out.OutLegsC
-
-public import Core.Trusted.Proofs.K3.Goal.Ac.Out.OutRaceA
-
-public import Core.Trusted.Proofs.K3.Goal.Ac.Out.OutRaceB
