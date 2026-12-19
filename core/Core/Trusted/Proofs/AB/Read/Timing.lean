@@ -47,6 +47,7 @@ theorem timelineBefore_succ (x : Execution) (j : Nat) :
         | ev => ev.bind Ev.tickOf)).toList := by
   unfold Execution.timelineBefore
   rw [List.range_succ, List.filterMap_append, filterMap_single]
+  rfl
 
 theorem timelineBefore_succ_none {x : Execution} {j : Nat} {e : Ev} (he : x.event j = some e)
     (hn : e.tickOf = none) (hc : ∀ c d, e ≠ .clockJump c d) :
