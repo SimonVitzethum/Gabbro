@@ -289,7 +289,10 @@ theorem p0_bounded_closed : Code.Bounded (M0.code p0) ∧ Code.Closed (M0.elabor
   have hbase : deviceBaseOfText p0 = 2 ^ 40 := p0_selections.2.2.2.2.1
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro pc i hi
-    obtain (⟨-, rfl⟩ | ⟨-, rfl⟩) := p0_code_instr_cases pc i hi
+    obtain (⟨-, rfl⟩ | ⟨-, rfl⟩ | ⟨-, rfl⟩) := p0_code_instr_cases pc i hi
+    · simp only [Instr.Bounded]
+      exact ⟨pow_pos (show (0 : Nat) < 2 by omega) 64,
+        pow_pos (show (0 : Nat) < 2 by omega) 64⟩
     · simp only [Instr.Bounded]
       exact ⟨pow_pos (show (0 : Nat) < 2 by omega) 64,
         pow_pos (show (0 : Nat) < 2 by omega) 64,
@@ -297,11 +300,18 @@ theorem p0_bounded_closed : Code.Bounded (M0.code p0) ∧ Code.Closed (M0.elabor
         pow_pos (show (0 : Nat) < 2 by omega) 64, fun a ha => by cases ha⟩
     · exact True.intro
   · intro pc i hi t ht
-    obtain (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) := p0_elaborate_instr_cases pc i hi
+    obtain (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) := p0_elaborate_instr_cases pc i hi
     · have ht4 : t = 4 := List.mem_singleton.mp ht
       subst ht4
       rw [p0_elaborate_instr]
       simp only [show ¬ ((4 : Nat) = 3) by omega, ↓reduceIte, ↓reduceIte]
+      intro hcontra
+      cases hcontra
+    · have ht5 : t = 5 := List.mem_singleton.mp ht
+      subst ht5
+      rw [p0_elaborate_instr]
+      simp only [show ¬ ((5 : Nat) = 3) by omega, show ¬ ((5 : Nat) = 4) by omega, ↓reduceIte,
+        ↓reduceIte]
       intro hcontra
       cases hcontra
     · have ht3 : t = 3 := List.mem_singleton.mp ht
@@ -313,9 +323,11 @@ theorem p0_bounded_closed : Code.Bounded (M0.code p0) ∧ Code.Closed (M0.elabor
   · intro a ha
     rw [hbase] at ha
     rw [p0_elaborate_instr]
-    simp only [show a ≠ 3 by omega, show a ≠ 4 by omega, ↓reduceIte, ite_false]
+    simp only [show a ≠ 3 by omega, show a ≠ 4 by omega, show a ≠ 5 by omega, ↓reduceIte,
+      ite_false]
   · intro pc t _ hi
-    obtain (⟨-, hcontra⟩ | ⟨-, hí⟩) := p0_code_instr_cases pc _ hi
+    obtain (⟨-, hcontra⟩ | ⟨-, hcontra⟩ | ⟨-, hí⟩) := p0_code_instr_cases pc _ hi
+    · cases hcontra
     · cases hcontra
     · have ht3 : t = 3 := by
         cases hí
@@ -323,12 +335,14 @@ theorem p0_bounded_closed : Code.Bounded (M0.code p0) ∧ Code.Closed (M0.elabor
       rw [ht3, hbase]
       omega
   · intro pc r t _ hi
-    obtain (⟨-, hcontra⟩ | ⟨-, hcontra⟩) := p0_code_instr_cases pc _ hi <;> cases hcontra
+    obtain (⟨-, hcontra⟩ | ⟨-, hcontra⟩ | ⟨-, hcontra⟩) :=
+      p0_code_instr_cases pc _ hi <;> cases hcontra
   · intro pc i hpc hi
     have hpc3 : pc ≠ 3 := by omega
     have hpc4 : pc ≠ 4 := by omega
+    have hpc5 : pc ≠ 5 := by omega
     rw [p0_code_instr] at hi
-    simp only [hpc3, hpc4, ↓reduceIte] at hi
+    simp only [hpc3, hpc4, hpc5, ↓reduceIte] at hi
     cases hi
 
 /-- The durable region of `p0` (none) is mappable on S, vacuously. -/
