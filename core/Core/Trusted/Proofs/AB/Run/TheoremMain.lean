@@ -19,7 +19,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
     (hg : RunGuarantees decl (State.empty dom dR) (emitted CEv.emit es) hw)
     (hconf : Gabbro.Core.Axiomatic.Confined (readX dom dR (emitted CEv.emit es)))
     (hsh : SharesConfined (readX dom dR (emitted CEv.emit es))) :
-    ExecutionOf code hw decl.outside decl.device dom
+    ExecutionOf code hw decl.outside decl.device decl.clearance dom
       (Execution.ofList (readRun (State.empty dom dR) [] (emitted CEv.emit es)) dom dR) := by
   have horig := (reaches_origin hreach (fun _ h => absurd h List.not_mem_nil)).2
   have hR : RunOk decl hw dom dR (emitted CEv.emit es) := ⟨horig, hg⟩
