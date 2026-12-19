@@ -142,8 +142,8 @@ theorem execsB296_empty {M : CodeModel} (hE : M.elaborate = elaborateText) {hw :
   · intro c
     refine ⟨[], ⟨?_, fun p hp => absurd hp List.not_mem_nil, List.Pairwise.nil⟩,
       fun _ => ⟨Thread.done _, fun _ p hp => absurd hp List.not_mem_nil,
-        fun j c₀ hs hj => (mem4_no_preempt hmem hj).elim,
-        fun j c₀ hs hj => (mem4_no_preempt hmem hj).elim⟩,
+        fun j c₀ hs shp hj => (mem4_no_preempt hmem hj).elim,
+        fun j c₀ hs shp hj => (mem4_no_preempt hmem hj).elim⟩,
       fun ht => absurd ht (by rw [houtside c]; exact Bool.false_ne_true)⟩
     intro i e hi _
     change ([] : List Ev)[i]? = some e at hi
@@ -172,7 +172,7 @@ theorem execsB296 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
       ∀ p ∈ [(0, tickEvN), (1, touchEvN), (2, tickEvN), (3, touchEvN)], j < p.1 →
       (∃ m, p.2 = .recv 0 m) ∨ p.2 = .crash ∨ ∃ k, j < k ∧ k < p.1 ∧
         x296.event k = some .crash :=
-    fun j c₀ hs hj => (mem4_no_preempt evs296_mem hj).elim
+    fun j c₀ hs shp hj => (mem4_no_preempt evs296_mem hj).elim
   have hpre2 : ∀ j c₀ hs shp, x296.event j = some (.preempt c₀ 0 hs shp) →
       ∀ p ∈ [(0, tickEvN), (1, touchEvN), (2, tickEvN), (3, touchEvN)], p.1 < j →
       (∀ q ∈ [(0, tickEvN), (1, touchEvN), (2, tickEvN), (3, touchEvN)], p.1 < q.1 →
@@ -180,7 +180,7 @@ theorem execsB296 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
       (∃ m, p.2 = .recv 0 m) ∨ p.2 = .crash ∨ (∃ cell w, p.2 = .touch 0 cell w) ∨
         (∃ pc n cell w sc ds, p.2 = .spec 0 pc n cell w sc ds) ∨
         ∃ pc r v h, p.2 = .glitch 0 pc r v h :=
-    fun j c₀ hs hj => (mem4_no_preempt evs296_mem hj).elim
+    fun j c₀ hs shp hj => (mem4_no_preempt evs296_mem hj).elim
   refine ⟨⟨ofList_wellFormed evs296 _ (mem4_no_sw evs296_mem), ?_, mem4_runtime evs296_mem,
     fun i l v hi => (mem4_no_fault evs296_mem hi).elim,
     fun i hi => (mem4_no_crash evs296_mem hi).elim, fun _ => mem4_mca evs296_mem,
@@ -210,7 +210,7 @@ theorem execsB296 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
           ∀ p ∈ ([] : List (Nat × Ev)), j < p.1 →
           (∃ m, p.2 = .recv c m) ∨ p.2 = .crash ∨ ∃ k, j < k ∧ k < p.1 ∧
             x296.event k = some .crash :=
-        fun j c₀ hs hj => (mem4_no_preempt evs296_mem hj).elim
+        fun j c₀ hs shp hj => (mem4_no_preempt evs296_mem hj).elim
       have hpreC2 : ∀ j c₀ hs shp, x296.event j = some (.preempt c₀ c hs shp) →
           ∀ p ∈ ([] : List (Nat × Ev)), p.1 < j →
           (∀ q ∈ ([] : List (Nat × Ev)), p.1 < q.1 → q.1 < j → ∃ m, q.2 = .recv c m) →
@@ -218,7 +218,7 @@ theorem execsB296 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
             (∃ cell w, p.2 = .touch c cell w) ∨
             (∃ pc n cell w sc ds, p.2 = .spec c pc n cell w sc ds) ∨
             ∃ pc r v h, p.2 = .glitch c pc r v h :=
-        fun j c₀ hs hj => (mem4_no_preempt evs296_mem hj).elim
+        fun j c₀ hs shp hj => (mem4_no_preempt evs296_mem hj).elim
       exact ⟨[], mem4_eventsOf_ne_zero evs296_mem hc,
         fun _ => ⟨Thread.done _, fun _ p hp => absurd hp List.not_mem_nil, hpreC,
           hpreC2⟩,

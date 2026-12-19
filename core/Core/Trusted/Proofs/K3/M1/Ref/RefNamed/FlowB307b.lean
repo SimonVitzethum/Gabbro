@@ -123,7 +123,7 @@ theorem k3m1_nv307 {M : CodeModel} (hE : M.elaborate = elaborateText)
       ∀ p ∈ [(0, sendEv305), (1, tickEv305), (2, touchEv305)], j < p.1 →
       (∃ m, p.2 = .recv 0 m) ∨ p.2 = .crash ∨ ∃ k, j < k ∧ k < p.1 ∧
         x305.event k = some .crash :=
-    fun j c₀ hs hj => (no305_preempt hj).elim
+    fun j c₀ hs shp hj => (no305_preempt hj).elim
   have hpre2 : ∀ j c₀ hs shp, x305.event j = some (.preempt c₀ 0 hs shp) →
       ∀ p ∈ [(0, sendEv305), (1, tickEv305), (2, touchEv305)], p.1 < j →
       (∀ q ∈ [(0, sendEv305), (1, tickEv305), (2, touchEv305)], p.1 < q.1 → q.1 < j →
@@ -131,7 +131,7 @@ theorem k3m1_nv307 {M : CodeModel} (hE : M.elaborate = elaborateText)
       (∃ m, p.2 = .recv 0 m) ∨ p.2 = .crash ∨ (∃ cell w, p.2 = .touch 0 cell w) ∨
         (∃ pc n cell w sc ds, p.2 = .spec 0 pc n cell w sc ds) ∨
         ∃ pc r v h, p.2 = .glitch 0 pc r v h :=
-    fun j c₀ hs hj => (no305_preempt hj).elim
+    fun j c₀ hs shp hj => (no305_preempt hj).elim
   have houtside : ∀ c, (M.decl r305).outside c = false := by
     intro c
     show (Decl.ofText (printTextOf [] r305S)).outside c = false
@@ -165,7 +165,7 @@ theorem k3m1_nv307 {M : CodeModel} (hE : M.elaborate = elaborateText)
             ∀ p ∈ ([] : List (Nat × Ev)), j < p.1 →
             (∃ m, p.2 = .recv c m) ∨ p.2 = .crash ∨ ∃ k, j < k ∧ k < p.1 ∧
               x305.event k = some .crash :=
-          fun j c₀ hs hj => (no305_preempt hj).elim
+          fun j c₀ hs shp hj => (no305_preempt hj).elim
         have hpreC2 : ∀ j c₀ hs shp, x305.event j = some (.preempt c₀ c hs shp) →
             ∀ p ∈ ([] : List (Nat × Ev)), p.1 < j →
             (∀ q ∈ ([] : List (Nat × Ev)), p.1 < q.1 → q.1 < j → ∃ m, q.2 = .recv c m) →
@@ -173,7 +173,7 @@ theorem k3m1_nv307 {M : CodeModel} (hE : M.elaborate = elaborateText)
               (∃ cell w, p.2 = .touch c cell w) ∨
               (∃ pc n cell w sc ds, p.2 = .spec c pc n cell w sc ds) ∨
               ∃ pc r v h, p.2 = .glitch c pc r v h :=
-          fun j c₀ hs hj => (no305_preempt hj).elim
+          fun j c₀ hs shp hj => (no305_preempt hj).elim
         exact ⟨[], eventsOf305_ne hc,
           fun _ => ⟨Thread.done _, fun _ p hp => absurd hp List.not_mem_nil, hpreC,
             hpreC2⟩,
