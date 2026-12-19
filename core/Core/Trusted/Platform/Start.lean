@@ -53,7 +53,7 @@ def AdmissibleStart (s : State) : Prop :=
   s.nextTicket = (fun _ => 0) ∧ s.serving = (fun _ => 0) ∧ s.ticket = (fun _ _ => none) ∧
   s.bypass = [] ∧ s.sinceStart = [] ∧ s.revoked = [] ∧ s.creator = (fun _ _ => 0) ∧
   s.spawner = (fun _ => none) ∧ s.forced = [] ∧ s.shapeLab = 0 ∧ s.archElapsed = (fun _ => 0) ∧
-  s.devCache = [] ∧ s.devPending = []
+  s.devCache = [] ∧ s.devPending = [] ∧ s.freshFree = []
 
 def State.at (dom : Ctx → Domain) (dur : Option (Nat × Nat)) (img : Loc → Nat) : State :=
   { State.empty dom dur with

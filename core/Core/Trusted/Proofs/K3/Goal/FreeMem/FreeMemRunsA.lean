@@ -72,7 +72,7 @@ theorem memRefInvFree_init {s : State} (hs : AdmissibleStart s)
     hlocks, hasked, hmarked, hdurableS, hdirty, hreceived, hprompted, haskedBy, hlockRank,
     hsecret, hwritten, hstarted, _hacqAt, _hacqDom, hshared, hstartDom, _hnextTicket,
     _hserving, hticket, hbypass, hsince, hrevoked, hcreator, hspawner, hforced, _hshape,
-    _harch, _hdevCache, hdevPending⟩ := hs
+    _harch, _hdevCache, hdevPending, hfreshFree⟩ := hs
   have hinDur : ∀ l, s.inDurable l = false := fun l => by
     simp only [State.inDurable, hdurn]
   refine ⟨fun c => congrFun hstarted c, fun c => congrFun hended c, hdom, fun c => ?_,

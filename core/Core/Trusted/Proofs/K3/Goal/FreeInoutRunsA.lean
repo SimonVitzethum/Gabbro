@@ -69,7 +69,7 @@ theorem inoutRefInvFree_init {s : State} (hs : AdmissibleStart s)
     InoutRefInvFree s := by
   obtain ⟨hcells, hword, _, hended, _, _, _, _, _, _, hasked, _, hdurableS, hdirty, hreceived,
     hprompted, haskedBy, _, _, _, hstarted, _, _, _, hstartDom, _, _, _, _, _, _, _, _, _, _,
-    _, _, hdevPending⟩ := hs
+    _, _, hdevPending, hfreshFree⟩ := hs
   have hinDur : ∀ l, s.inDurable l = false := fun l => by
     simp only [State.inDurable, hdurn]
   refine ⟨fun c => congrFun hstarted c, fun c => congrFun hended c, hdom, fun c => ?_,

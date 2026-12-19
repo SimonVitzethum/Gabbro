@@ -36,7 +36,7 @@ theorem refCore_of_admissible {s : State} (hs : AdmissibleStart s)
     hkeysOnce, hlocks, hasked, hmarked, hdurableS, hdirty, hreceived, hprompted, haskedBy,
     hlockRank, hsecret, hwritten, hstarted, hacquiredAt, hacquiredDom, hshared, hstartDom,
     hnextTicket, hserving, hticket, hbypass, hsince, hrevoked, hcreator, hspawner,
-    hforced, hshapeLab, harchElapsed, hdevCache, hdevPending⟩ := hs
+    hforced, hshapeLab, harchElapsed, hdevCache, hdevPending, hfreshFree⟩ := hs
   have hinDur : ∀ l, s.inDurable l = false := fun l => by
     simp only [State.inDurable, hdur]
   refine ⟨fun c => congrFun hstarted c, hdom, fun c => ?_, fun l => congrFun hcells l,
