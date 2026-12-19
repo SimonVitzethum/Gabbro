@@ -78,7 +78,7 @@ theorem runCurrent_event : ∀ i v, runCurrent.event i = some v →
 /-- No cell ever ends in the run. -/
 theorem runCurrent_noEnds : ∀ f base gen, ¬ runCurrent.Ends f base gen := by
   intro f base gen hends
-  rcases hends with ⟨c, h, d, shp, hev, _, _⟩ | ⟨c, h, hev, _, _⟩ | ⟨c, h, hev, _, _⟩
+  rcases hends with ⟨c, h, d, shp, hev, _, _⟩ | ⟨c, h, shp, hev, _, _⟩ | ⟨c, h, shp, hev, _, _⟩
   · rcases runCurrent_event f _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
       ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · rcases runCurrent_event f _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
@@ -119,17 +119,17 @@ theorem runCurrent_sw : ∀ i j, Sw runCurrent i j → i < j := by
   · obtain ⟨c, c', d, e, _, hi, hj, _⟩ := h
     rcases runCurrent_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
       ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
-  · obtain ⟨c, c', hi, hj⟩ := h
+  · obtain ⟨c, c', _shp, hi, hj⟩ := h
     rcases runCurrent_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
       ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · exact h.1
-  · obtain ⟨_, _, _, _, _, _, _, _, _, _, hij, _⟩ := h
+  · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, hij, _⟩ := h
     exact hij
-  · obtain ⟨_, _, _, _, _, _, _, _, hij, _⟩ := h
+  · obtain ⟨_, _, _, _, _, _, _, _, _, hij, _⟩ := h
+    exact hij
+  · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ := h
     exact hij
   · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ := h
-    exact hij
-  · obtain ⟨_, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ := h
     exact hij
 theorem runCurrent_wf : runCurrent.WellFormed := by
   have w := ofList_wf
@@ -217,11 +217,11 @@ theorem runCurrent_temporal : Temporal runCurrent := by
         have e2eq : runCurrent.event 2 = some (Ev.recv 0 ⟨0, 0, 0⟩) := rfl
         have e3eq : runCurrent.event 3 = some (Ev.recv 0 ⟨0, 9, 0⟩) := rfl
         rcases hl with rfl | rfl | rfl <;> intro hlos
-        · rcases hlos with ⟨d, a, _, hev1⟩ | ⟨d, _, hev1⟩ | hev1 | hev1 | hev1 | hev1 | hev1 | ⟨_, _, hev1⟩ | ⟨d, hev1⟩ <;>
+        · rcases hlos with ⟨d, a, _, hev1⟩ | ⟨d, _, hev1⟩ | ⟨_, hev1⟩ | ⟨_, hev1⟩ | hev1 | ⟨_, hev1⟩ | hev1 | ⟨_, _, _, hev1⟩ | ⟨d, _, hev1⟩ <;>
             (rw [e1eq] at hev1; cases hev1)
-        · rcases hlos with ⟨d, a, _, hev2⟩ | ⟨d, _, hev2⟩ | hev2 | hev2 | hev2 | hev2 | hev2 | ⟨_, _, hev2⟩ | ⟨d, hev2⟩ <;>
+        · rcases hlos with ⟨d, a, _, hev2⟩ | ⟨d, _, hev2⟩ | ⟨_, hev2⟩ | ⟨_, hev2⟩ | hev2 | ⟨_, hev2⟩ | hev2 | ⟨_, _, _, hev2⟩ | ⟨d, _, hev2⟩ <;>
             (rw [e2eq] at hev2; cases hev2)
-        · rcases hlos with ⟨d, a, _, hev3⟩ | ⟨d, _, hev3⟩ | hev3 | hev3 | hev3 | hev3 | hev3 | ⟨_, _, hev3⟩ | ⟨d, hev3⟩ <;>
+        · rcases hlos with ⟨d, a, _, hev3⟩ | ⟨d, _, hev3⟩ | ⟨_, hev3⟩ | ⟨_, hev3⟩ | hev3 | ⟨_, hev3⟩ | hev3 | ⟨_, _, _, hev3⟩ | ⟨d, _, hev3⟩ <;>
             (rw [e3eq] at hev3; cases hev3)
       · have eAlloc : runCurrent.event 0 =
             some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => some (0, 1)) 0) := rfl
