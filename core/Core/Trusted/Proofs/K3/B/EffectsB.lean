@@ -13,8 +13,9 @@ open Gabbro.Core.Axiomatic
 /-!
   Effects over machine B for `p0` (assignment K3-B5): following the code of `p0` in an execution
   of B from a context's entry keeps the control invariant `BInv` (`visits_bInv`, by induction on
-  `Visits` as `thread_p0_class` for `Thread`), so a context comes to an instruction only at `0`
-  (the send) or at `1` (the jump); the send alone emits an event with an effect, and it is the
+  `Visits` as `thread_p0_class` for `Thread`), so a context comes to an instruction only at `4`
+  (the send) or at `3`/`5` (the write and the jump); the send alone emits an event with an
+  effect, and it is the
   effect `Effect.send` its one site names.
 -/
 
@@ -33,8 +34,14 @@ theorem visits_bInv {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) {c : C
     intro ht
     obtain ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl, howed⟩ := ht
     rcases howed with ⟨-, -⟩ | ⟨p0, h0, -, -, -⟩ | ⟨p0, h0, -, -, -⟩ | ⟨p0, h0, -, -, -⟩ |
-      ⟨p0, h0, -, -, -⟩
-    · obtain (⟨hpc, rins⟩ | ⟨hpc, rins⟩) := p0_code_instr_cases t.pc ins hins
+      ⟨p0, h0, -, -, -⟩ | ⟨p0, h0, -, -, -⟩ | ⟨p0, h0, -, -, -⟩
+    · obtain (⟨hpc, rins⟩ | ⟨hpc, rins⟩ | ⟨hpc, rins⟩) := p0_code_instr_cases t.pc ins hins
+      · rw [rins] at hs
+        cases hs with
+        | const r v =>
+          have hpc1 : t.pc + 1 = 4 := by rw [hpc]
+          exact ih ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
+            Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, rfl, rins, rfl, hpc1⟩)))))⟩
       · rw [rins] at hs
         cases hs
       · rw [rins] at hs
@@ -50,14 +57,20 @@ theorem visits_bInv {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) {c : C
       cases hown
     · rw [h0] at hown
       cases hown
+    · rw [h0] at hown
+      cases hown
+    · rw [h0] at hown
+      cases hown
   | @emit t t' u ins i e evs rest dm w hown hins hem hdm _ ih =>
     intro ht
     obtain ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl, howed⟩ := ht
     rcases howed with ⟨-, -⟩ | ⟨p0, h0, -, -, -⟩ | ⟨p0, h0, -, -, -⟩ | ⟨p0, h0, -, -, -⟩ |
-      ⟨p0, h0, -, -, -⟩
-    · obtain (⟨hpc, rins⟩ | ⟨hpc, rins⟩) := p0_code_instr_cases t.pc ins hins
+      ⟨p0, h0, -, -, -⟩ | ⟨p0, h0, -, -, -⟩ | ⟨p0, h0, -, -, -⟩
+    · obtain (⟨hpc, rins⟩ | ⟨hpc, rins⟩ | ⟨hpc, rins⟩) := p0_code_instr_cases t.pc ins hins
       · rw [rins] at hem
-        have hpc1 : t.pc + 1 = 4 := by rw [hpc]
+        cases hem
+      · rw [rins] at hem
+        have hpc1 : t.pc + 1 = 5 := by rw [hpc]
         cases hem with
         | send q0 p0 lb ch rel auth ai hA =>
           exact ih ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
@@ -72,11 +85,16 @@ theorem visits_bInv {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) {c : C
       cases hown
     · rw [h0] at hown
       cases hown
+    · rw [h0] at hown
+      cases hown
+    · rw [h0] at hown
+      cases hown
   | @tick t u p i evs rest hown htk hu _ ih =>
     intro ht
     obtain ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl, howed⟩ := ht
     rcases howed with ⟨h0, -⟩ | ⟨p0, h0, hins, -, hpc⟩ | ⟨p0, h0, -, htk0, -⟩ |
-      ⟨p0, h0, hins, -, hpc⟩ | ⟨p0, h0, -, htk0, -⟩
+      ⟨p0, h0, hins, -, hpc⟩ | ⟨p0, h0, -, htk0, -⟩ | ⟨p0, h0, hins, -, hpc⟩ |
+      ⟨p0, h0, -, htk0, -⟩
     · rw [h0] at hown
       cases hown
     · have hpp : p0 = p := Option.some.inj (h0.symm.trans hown)
@@ -90,7 +108,15 @@ theorem visits_bInv {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) {c : C
     · have hpp : p0 = p := Option.some.inj (h0.symm.trans hown)
       subst hpp
       exact ih ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
-        Or.inr (Or.inr (Or.inr (Or.inr ⟨_, rfl, hins, rfl, hpc⟩)))⟩
+        Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, rfl, hins, rfl, hpc⟩))))⟩
+    · have hpp : p0 = p := Option.some.inj (h0.symm.trans hown)
+      subst hpp
+      rw [htk0] at htk
+      cases htk
+    · have hpp : p0 = p := Option.some.inj (h0.symm.trans hown)
+      subst hpp
+      exact ih ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
+        Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, rfl, hins, rfl, hpc⟩)))))⟩
     · have hpp : p0 = p := Option.some.inj (h0.symm.trans hown)
       subst hpp
       rw [htk0] at htk
@@ -99,7 +125,8 @@ theorem visits_bInv {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) {c : C
     intro ht
     obtain ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl, howed⟩ := ht
     rcases howed with ⟨h0, -⟩ | ⟨p0, h0, -, htk0, -⟩ | ⟨p0, h0, -, -, hpc⟩ |
-      ⟨p0, h0, -, htk0, -⟩ | ⟨p0, h0, -, -, hpc⟩
+      ⟨p0, h0, -, htk0, -⟩ | ⟨p0, h0, -, -, hpc⟩ | ⟨p0, h0, -, htk0, -⟩ |
+      ⟨p0, h0, -, -, hpc⟩
     · rw [h0] at hown
       cases hown
     · have hpp : p0 = p := Option.some.inj (h0.symm.trans hown)
@@ -114,6 +141,12 @@ theorem visits_bInv {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) {c : C
       cases htk
     · exact ih ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
         Or.inl ⟨rfl, Or.inl hpc⟩⟩
+    · have hpp : p0 = p := Option.some.inj (h0.symm.trans hown)
+      subst hpp
+      rw [htk0] at htk
+      cases htk
+    · exact ih ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
+        Or.inl ⟨rfl, Or.inr (Or.inl hpc)⟩⟩
   | @spec t u i pc n w ds sc evs rest dm hown hdom hpcEq hn htr _ ih =>
     intro ht
     exact ih ht
@@ -129,7 +162,7 @@ theorem visits_bInv {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) {c : C
     cases hg
   | @stopCrash t u i k evs rest rest' dm hown hins hdom htail _ ih =>
     intro _
-    obtain (⟨-, heq⟩ | ⟨-, heq⟩) := p0_code_instr_cases t.pc .stop hins <;> cases heq
+    obtain (⟨-, heq⟩ | ⟨-, heq⟩ | ⟨-, heq⟩) := p0_code_instr_cases t.pc .stop hins <;> cases heq
 
 /-- Effects over B for `p0`: every site is mapped to an address and to one only, and wherever a
     context of the program comes to an instruction in an execution of `p0`, the only event with
@@ -147,14 +180,14 @@ theorem k3_effectsB : ∀ p h, M0.accepts p → M0.rowsHold p h → h.faults = f
     simp only [List.length_cons, List.length_nil] at hs
     have hs0 : s = 0 := by omega
     subst hs0
-    exact ⟨3, by rw [p0_siteOf]; simp only [↓reduceIte]⟩
+    exact ⟨4, by rw [p0_siteOf]; simp only [↓reduceIte]⟩
   · intro pc pc' s h1 h2
-    have hpc : pc = 3 := by
+    have hpc : pc = 4 := by
       by_contra hne
       rw [p0_siteOf] at h1
       simp only [hne, ↓reduceIte] at h1
       cases h1
-    have hpc' : pc' = 3 := by
+    have hpc' : pc' = 4 := by
       by_contra hne
       rw [p0_siteOf] at h2
       simp only [hne, ↓reduceIte] at h2
@@ -162,8 +195,20 @@ theorem k3_effectsB : ∀ p h, M0.accepts p → M0.rowsHold p h → h.faults = f
     rw [hpc, hpc']
   · intro x _ c evs u rest ins _ _ _ _ hvis howed hins
     have hu : BInv u := visits_bInv hcpu hvis (bInv_init c)
-    obtain (hpc | hpc) := bInv_pc hu
-    · obtain (⟨-, rins⟩ | ⟨hpc', rins⟩) := p0_code_instr_cases u.pc ins hins
+    obtain (hpc | hpc | hpc) := bInv_pc hu
+    · obtain (⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩) := p0_code_instr_cases u.pc ins hins
+      · constructor
+        · intro w i e t' ef hem hef
+          rw [rins] at hem
+          cases hem
+        · intro s es hsite _
+          rw [p0_siteOf, hpc] at hsite
+          simp only [show ¬ ((3 : Nat) = 4) by omega, ↓reduceIte] at hsite
+          cases hsite
+      · omega
+      · omega
+    · obtain (⟨-, rins⟩ | ⟨hpc', rins⟩ | ⟨-, rins⟩) := p0_code_instr_cases u.pc ins hins
+      · omega
       · constructor
         · intro w i e t' ef hem hef
           rw [rins] at hem
@@ -204,7 +249,8 @@ theorem k3_effectsB : ∀ p h, M0.accepts p → M0.rowsHold p h → h.faults = f
               refine ⟨Effect.send, ?_, List.mem_singleton.mpr rfl⟩
               simp only [Ev.effect]
       · omega
-    · obtain (⟨hpc', rins⟩ | ⟨-, rins⟩) := p0_code_instr_cases u.pc ins hins
+    · obtain (⟨-, rins⟩ | ⟨-, rins⟩ | ⟨hpc', rins⟩) := p0_code_instr_cases u.pc ins hins
+      · omega
       · omega
       · constructor
         · intro w i e t' ef hem _
@@ -212,7 +258,7 @@ theorem k3_effectsB : ∀ p h, M0.accepts p → M0.rowsHold p h → h.faults = f
           cases hem
         · intro s es hsite _
           rw [p0_siteOf, hpc] at hsite
-          simp only [show ¬ ((4 : Nat) = 3) by omega, ↓reduceIte] at hsite
+          simp only [show ¬ ((5 : Nat) = 4) by omega, ↓reduceIte] at hsite
           cases hsite
 
 end Gabbro.Core.Goal
