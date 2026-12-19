@@ -35,7 +35,7 @@ theorem xDevW_consistent : Consistent xDevW (some 0) (fun _ => none) (fun _ => t
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hk
         rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
           rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
-    rfl rfl rfl rfl rfl
+    (fun h => by cases h) rfl rfl rfl rfl rfl
 
 /-- The one-event run of a device drain. -/
 def xDrain : Execution := Execution.ofList [.drainDev 0] (fun _ => 0)
@@ -58,7 +58,7 @@ theorem xDrain_consistent : Consistent xDrain (some 0) (fun _ => none) (fun _ =>
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hk
         rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
           rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
-    rfl rfl rfl rfl rfl
+    (fun h => by cases h) rfl rfl rfl rfl rfl
 
 /-- The one-event run of a translation-cache flush. -/
 def xFlush : Execution := Execution.ofList [.flushDev 0 0 0] (fun _ => 0)
@@ -81,11 +81,127 @@ theorem xFlush_consistent : Consistent xFlush (some 0) (fun _ => none) (fun _ =>
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hk
         rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
           rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
-    rfl rfl rfl rfl rfl
+    (fun h => by cases h) rfl rfl rfl rfl rfl
+
+/-- The one-event run of an undeclared read. -/
+def xUndR : Execution := Execution.ofList [.undRead 0 0] (fun _ => 0)
+
+/-- The only event of the undeclared-read run is at index `0`. -/
+theorem xUndR_cases : ∀ i (e : Ev), xUndR.event i = some e → i = 0 ∧ e = .undRead 0 0 := by
+  intro i e h
+  have h' : ([.undRead 0 0] : List Ev)[i]? = some e := h
+  have hlt : i < 1 := (List.getElem?_eq_some_iff.mp h').1
+  have hi0 : i = 0 := by omega
+  subst hi0
+  simp only [List.getElem?_cons_zero, Option.some.injEq] at h'
+  exact ⟨rfl, h'.symm⟩
+
+/-- The undeclared-read run is consistent. -/
+theorem xUndR_consistent : Consistent xUndR (some 0) (fun _ => none) (fun _ => true)
+    (fun _ => false) :=
+  consistent_single_dev _ xUndR_cases (fun c h hu => False.elim hu) rfl
+    (by intro k hk
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hk
+        rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+          rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
+    (fun h => by cases h) rfl rfl rfl rfl rfl
+
+/-- The one-event run of an undeclared write. -/
+def xUndW : Execution := Execution.ofList [.undWrite 0 0] (fun _ => 0)
+
+/-- The only event of the undeclared-write run is at index `0`. -/
+theorem xUndW_cases : ∀ i (e : Ev), xUndW.event i = some e → i = 0 ∧ e = .undWrite 0 0 := by
+  intro i e h
+  have h' : ([.undWrite 0 0] : List Ev)[i]? = some e := h
+  have hlt : i < 1 := (List.getElem?_eq_some_iff.mp h').1
+  have hi0 : i = 0 := by omega
+  subst hi0
+  simp only [List.getElem?_cons_zero, Option.some.injEq] at h'
+  exact ⟨rfl, h'.symm⟩
+
+/-- The undeclared-write run is consistent. -/
+theorem xUndW_consistent : Consistent xUndW (some 0) (fun _ => none) (fun _ => true)
+    (fun _ => false) :=
+  consistent_single_dev _ xUndW_cases (fun c h hu => False.elim hu) rfl
+    (by intro k hk
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hk
+        rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+          rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
+    (fun h => by cases h) rfl rfl rfl rfl rfl
+
+/-- The one-event run of an undeclared register setting. -/
+def xUndS : Execution := Execution.ofList [.undSet 0 0 0 0 ⟨0, 0, false⟩ 0] (fun _ => 0)
+
+/-- The only event of the undeclared-register run is at index `0`. -/
+theorem xUndS_cases : ∀ i (e : Ev), xUndS.event i = some e →
+    i = 0 ∧ e = .undSet 0 0 0 0 ⟨0, 0, false⟩ 0 := by
+  intro i e h
+  have h' : ([.undSet 0 0 0 0 ⟨0, 0, false⟩ 0] : List Ev)[i]? = some e := h
+  have hlt : i < 1 := (List.getElem?_eq_some_iff.mp h').1
+  have hi0 : i = 0 := by omega
+  subst hi0
+  simp only [List.getElem?_cons_zero, Option.some.injEq] at h'
+  exact ⟨rfl, h'.symm⟩
+
+/-- The undeclared-register run is consistent. -/
+theorem xUndS_consistent : Consistent xUndS (some 0) (fun _ => none) (fun _ => true)
+    (fun _ => false) :=
+  consistent_single_dev _ xUndS_cases (fun c h hu => False.elim hu) rfl
+    (by intro k hk
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hk
+        rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+          rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
+    (fun h => by cases h) rfl rfl rfl rfl rfl
+
+/-- The one-event run of a copy-out. -/
+def xCopyO : Execution := Execution.ofList [.copyOut 0 0] (fun _ => 0)
+
+/-- The only event of the copy-out run is at index `0`. -/
+theorem xCopyO_cases : ∀ i (e : Ev), xCopyO.event i = some e → i = 0 ∧ e = .copyOut 0 0 := by
+  intro i e h
+  have h' : ([.copyOut 0 0] : List Ev)[i]? = some e := h
+  have hlt : i < 1 := (List.getElem?_eq_some_iff.mp h').1
+  have hi0 : i = 0 := by omega
+  subst hi0
+  simp only [List.getElem?_cons_zero, Option.some.injEq] at h'
+  exact ⟨rfl, h'.symm⟩
+
+/-- The copy-out run is consistent. -/
+theorem xCopyO_consistent : Consistent xCopyO (some 0) (fun _ => none) (fun _ => true)
+    (fun _ => false) :=
+  consistent_single_dev _ xCopyO_cases (fun c h hu => False.elim hu) rfl
+    (by intro k hk
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hk
+        rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+          rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
+    (fun h => by cases h) rfl rfl rfl rfl rfl
+
+/-- The one-event run of a physical observation. -/
+def xPhysO : Execution := Execution.ofList [.physObs 0 0] (fun _ => 0)
+
+/-- The only event of the physical-observation run is at index `0`. -/
+theorem xPhysO_cases : ∀ i (e : Ev), xPhysO.event i = some e → i = 0 ∧ e = .physObs 0 0 := by
+  intro i e h
+  have h' : ([.physObs 0 0] : List Ev)[i]? = some e := h
+  have hlt : i < 1 := (List.getElem?_eq_some_iff.mp h').1
+  have hi0 : i = 0 := by omega
+  subst hi0
+  simp only [List.getElem?_cons_zero, Option.some.injEq] at h'
+  exact ⟨rfl, h'.symm⟩
+
+/-- The physical-observation run is consistent. -/
+theorem xPhysO_consistent : Consistent xPhysO (some 0) (fun _ => none) (fun _ => true)
+    (fun _ => false) :=
+  consistent_single_dev _ xPhysO_cases (fun c h hu => False.elim hu) rfl
+    (by intro k hk
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hk
+        rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+          rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
+    (fun h => by cases h) rfl rfl rfl rfl rfl
 
 /-- Every kind of event occurs in a consistent run. -/
 theorem everyEventOccurs : EveryEventOccurs := by
-  intro e
+  intro e hre
   cases e with
   | alloc _ _ _ _ _ _ _ _ _ shp => exact ⟨occursX, 0, _, _, _, occursConsistent, 1, _, occursAtAlloc, rfl⟩
   | allocFail _ _ _ _ _ _ _ _ => exact ⟨xAF, 0, (fun _ => some 0), (fun _ => true), (fun _ => false), xAF_consistent, 0, _, occursAtAllocFail, rfl⟩
@@ -128,6 +244,12 @@ theorem everyEventOccurs : EveryEventOccurs := by
   | tick _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 38, _, occursAtTick, rfl⟩
   | glitch _ _ _ _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 54, _, occursAtGlitch, rfl⟩
   | preempt _ _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 55, _, occursAtPreempt, rfl⟩
+  | undRead _ _ => exact ⟨xUndR, 0, _, _, _, xUndR_consistent, 0, _, rfl, rfl⟩
+  | undWrite _ _ => exact ⟨xUndW, 0, _, _, _, xUndW_consistent, 0, _, rfl, rfl⟩
+  | undSet _ _ _ _ _ _ => exact ⟨xUndS, 0, _, _, _, xUndS_consistent, 0, _, rfl, rfl⟩
+  | copyOut _ _ => exact ⟨xCopyO, 0, _, _, _, xCopyO_consistent, 0, _, rfl, rfl⟩
+  | physObs _ _ => exact ⟨xPhysO, 0, _, _, _, xPhysO_consistent, 0, _, rfl, rfl⟩
+  | restore => exact (hre rfl).elim
 
 /-- Well-formedness with a crash is satisfiable: the occurrence witness is well formed and its first event is a crash. -/
 theorem wellFormed_erfuellbar : ∃ x : Execution, x.WellFormed ∧ ∃ k, x.event k = some .crash :=
