@@ -253,8 +253,8 @@ theorem sim_emit {code : Code} {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Na
         rw [← hrel.reg]
         intro e _ hdisj
         rcases hdisj with ⟨shp, he⟩ | ⟨c0, hs, shp, he⟩
-        · exact E.endedB (l.reg r) hne.2.2.1 e shp (by assumption) (Or.inl he)
-        · exact E.endedB (l.reg r) hne.2.2.1 e shp (by assumption) (Or.inr ⟨c0, hs, he⟩))
+        · exact E.endedB (l.reg r) hne.2.2.1 e shp (by assumption) (Or.inl (show evs[e]? = some (.endCtx (l.reg r) shp) from he))
+        · exact E.endedB (l.reg r) hne.2.2.1 e shp (by assumption) (Or.inr ⟨c0, hs, show evs[e]? = some (.preempt c0 (l.reg r) hs shp) from he⟩))
       ⟨fun ll rk hl => hne.2.2.2.1 ll rk (by
         have hf : ((Execution.ofList evs domB dR).locksAt τ) ll = s.locks ll :=
           congrFun E.locksAt ll
