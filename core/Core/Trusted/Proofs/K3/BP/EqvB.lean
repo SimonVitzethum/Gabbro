@@ -45,9 +45,11 @@ theorem hb_lt_of_bounds {x : Execution} (hpo : ∀ a b, x.po a b → a < b)
       rcases h with ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hlt⟩ | h |
         ⟨-, -, -, -, hlt, -⟩ | ⟨-, -, -, -, hlt⟩ | ⟨hlt, -⟩ |
         ⟨-, -, -, -, -, -, -, -, -, -, hlt, -⟩ | ⟨-, -, -, -, -, -, -, -, hlt, -⟩ |
-        ⟨-, -, -, -, -, -, -, -, -, -, -, hlt, -, -, -⟩ | ⟨-, -, -, -, -, -, -, -, -, -, hlt, -, -, -⟩
+        ⟨-, -, -, -, -, -, -, -, -, -, -, hlt, -, -, -⟩ | ⟨-, -, -, -, -, -, -, -, -, -, hlt, -, -, -⟩ |
+        ⟨-, -, -, -, -, -, hlt, -, -, -⟩
       · exact hlt
       · exact hhand _ _ h
+      · exact hlt
       · exact hlt
       · exact hlt
       · exact hlt
